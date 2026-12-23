@@ -5,13 +5,16 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PowersetProd
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Analysis.Convex.Mul
 public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.Nat.Choose.Cast
 
 /-!
 # The annealed free entropy of the antiferromagnetic Potts model on a random graph
@@ -25,7 +28,9 @@ vertices, and `q` is the number of colors, `θ = 1 - exp (-β) ∈ [0, 1]`.  The
 
 * `Potts.expect_sum_prod_eq`: the average over the edges factorizes;
 * `Potts.annealed_partition_mem_Icc`: the two-sided bound on `𝔼 Z`;
-* `Potts.tendsto_log_annealed_partition_div`: the annealed free entropy.
+* `Potts.tendsto_log_annealed_partition_div`: the annealed free entropy;
+* `Potts.annealed_fixedEdges_mem_Icc`, `Potts.tendsto_log_annealed_fixedEdges_div`: the same for
+  `G(N, M)`, where the `M` edges are distinct.
 -/
 
 @[expose] public section
@@ -125,6 +130,19 @@ private theorem sum_expect_ite [Nonempty V] [Nonempty Λ] :
     nsmul_eq_mul, Fintype.card_prod, Nat.cast_mul]
   field_simp
 
+/-- Jensen's inequality for `x ↦ x ^ M`: the sum of the `M`-th powers of nonnegative numbers is at
+least their number times the `M`-th power of their mean. -/
+private theorem card_mul_le_sum_pow_of_le_mean {ι : Type*} [Fintype ι] [Nonempty ι]
+    {f : ι → ℝ} (hf : ∀ i, 0 ≤ f i) {μ : ℝ} (hμ : (∑ i, f i) / Fintype.card ι = μ) (M : ℕ) :
+    (Fintype.card ι : ℝ) * μ ^ M ≤ ∑ i, f i ^ M := by
+  have hQ : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  have hJ := (convexOn_pow M).map_sum_le (t := (univ : Finset ι))
+    (w := fun _ => (Fintype.card ι : ℝ)⁻¹) (p := f) (fun _ _ => by positivity)
+    (by rw [sum_const, card_univ, nsmul_eq_mul, mul_inv_cancel₀ hQ.ne']) fun i _ => hf i
+  simp only [smul_eq_mul, ← mul_sum] at hJ
+  rw [le_inv_mul_iff₀ hQ, ← div_eq_inv_mul, hμ] at hJ
+  exact hJ
+
 /-- **The annealed partition function** of the antiferromagnetic Potts model:
 `q ^ N (1 - θ (1/q + (1 - 1/q)/N)) ^ M ≤ 𝔼 Z ≤ q ^ N (1 - θ/q) ^ M`. -/
 theorem annealed_partition_mem_Icc [Nonempty V] [Nonempty Λ] {β : ℝ} (hβ : 0 ≤ β) (M : ℕ) :
@@ -160,25 +178,47 @@ theorem annealed_partition_mem_Icc [Nonempty V] [Nonempty Λ] {β : ℝ} (hβ : 
     have : (0 : ℝ) < Fintype.card Λ := by exact_mod_cast Fintype.card_pos
     positivity
   constructor
-  · -- Jensen's inequality for `x ↦ x ^ M`
-    have hJ := (convexOn_pow M).map_sum_le (t := (univ : Finset (V → Λ)))
-      (w := fun _ => ((Fintype.card Λ : ℝ) ^ Fintype.card V)⁻¹) (p := fun s => 1 - θ * S s)
-      (fun _ _ => by positivity)
-      (by rw [sum_const, nsmul_eq_mul, hcard, mul_inv_cancel₀ hQ.ne'])
-      fun s _ => h0 s
-    simp only [smul_eq_mul, ← mul_sum] at hJ
-    rw [le_inv_mul_iff₀ hQ] at hJ
-    have hmean : ((Fintype.card Λ : ℝ) ^ Fintype.card V)⁻¹ * ∑ s : V → Λ, (1 - θ * S s) =
+  · have hmean : (∑ s : V → Λ, (1 - θ * S s)) / Fintype.card (V → Λ) =
         1 - θ * ((Fintype.card Λ : ℝ)⁻¹ + (1 - (Fintype.card Λ : ℝ)⁻¹) / Fintype.card V) := by
-      rw [sum_sub_distrib, sum_const, ← mul_sum, sum_expect_ite, nsmul_eq_mul, hcard]
+      rw [sum_sub_distrib, sum_const, ← mul_sum, sum_expect_ite, nsmul_eq_mul, card_univ,
+        Fintype.card_fun, Nat.cast_pow]
       field_simp
-    rw [hmean] at hJ
-    exact hJ
+    have hJ := card_mul_le_sum_pow_of_le_mean h0 hmean M
+    rwa [Fintype.card_fun, Nat.cast_pow] at hJ
   · rw [← hcard, ← nsmul_eq_mul]
     refine sum_le_card_nsmul _ _ _ fun s _ => pow_le_pow_left₀ (h0 s) ?_ M
     exact sub_le_sub_left (by
       rw [div_eq_mul_inv]
       exact mul_le_mul_of_nonneg_left (inv_card_le_expect_ite s) hθ0) _
+
+/-- A partition function squeezed between `q ^ N x_N ^ M_N` and `q ^ N y_N ^ M_N`, with
+`x_N, y_N → b > 0` and `M_N / N → c / 2`, has free entropy `log q + (c / 2) log b`. -/
+private theorem tendsto_log_div_of_mem_Icc_pow {q b c : ℝ} (hq : 0 < q) (hb : 0 < b) {M : ℕ → ℕ}
+    (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 (c / 2))) {x y Z : ℕ → ℝ}
+    (hx : Tendsto x atTop (𝓝 b)) (hy : Tendsto y atTop (𝓝 b))
+    (h : ∀ᶠ N in atTop, Z N ∈ Set.Icc (q ^ N * x N ^ M N) (q ^ N * y N ^ M N)) :
+    Tendsto (fun N : ℕ => log (Z N) / N) atTop (𝓝 (log q + c / 2 * log b)) := by
+  have hlim (z : ℕ → ℝ) (hz : Tendsto z atTop (𝓝 b)) :
+      Tendsto (fun N => log q + (M N : ℝ) / N * log (z N)) atTop (𝓝 (log q + c / 2 * log b)) :=
+    (hM.mul (hz.log hb.ne')).const_add _
+  have hval (N : ℕ) (hN : 1 ≤ N) (z : ℝ) (hz : 0 < z) :
+      log (q ^ N * z ^ M N) / N = log q + (M N : ℝ) / N * log z := by
+    have hN' : (N : ℝ) ≠ 0 := by positivity
+    rw [log_mul (pow_ne_zero _ hq.ne') (pow_ne_zero _ hz.ne'), log_pow, log_pow]
+    field_simp
+  have hev : ∀ᶠ N in atTop, 1 ≤ N ∧ 0 < x N ∧ 0 < y N :=
+    (eventually_ge_atTop 1).and ((hx.eventually_const_lt hb).and (hy.eventually_const_lt hb))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hlim x hx) (hlim y hy) ?_ ?_ <;>
+  · filter_upwards [h, hev] with N hN ⟨h1, hxN, hyN⟩
+    have hlow : 0 < q ^ N * x N ^ M N := mul_pos (pow_pos hq _) (pow_pos hxN _)
+    first
+    | rw [← hval N h1 _ hxN]
+      gcongr
+      exact hN.1
+    | rw [← hval N h1 _ hyN]
+      gcongr
+      · exact hlow.trans_le hN.1
+      · exact hN.2
 
 /-- **The annealed free entropy** (Section 6.6): with `N → ∞` vertices and `M ∼ c N / 2` uniform
 edges, `(1/N) log 𝔼 Z → log q + (c/2) log (1 - θ/q)`. -/
@@ -192,41 +232,209 @@ theorem tendsto_log_annealed_partition_div [Nonempty Λ] {β c : ℝ} (hβ : 0 �
   have hq1 : 1 ≤ q := by
     rw [hq]
     exact_mod_cast Fintype.card_pos (α := Λ)
-  have hq0 : 0 < q := one_pos.trans_le hq1
   have hθ0 : 0 ≤ θ := sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 hβ))
   have hθ1 : θ < 1 := sub_lt_self _ (exp_pos _)
-  have hpos : 0 < 1 - θ / q := sub_pos.2 ((div_le_self hθ0 hq1).trans_lt hθ1)
-  set b : ℕ → ℝ := fun N => 1 - θ * (q⁻¹ + (1 - q⁻¹) / N) with hb
-  have hblim : Tendsto b atTop (𝓝 (1 - θ / q)) := by
+  have hblim : Tendsto (fun N : ℕ => 1 - θ * (q⁻¹ + (1 - q⁻¹) / N)) atTop (𝓝 (1 - θ / q)) := by
     have h := ((tendsto_const_div_atTop_nhds_zero_nat (1 - q⁻¹)).const_add q⁻¹).const_mul θ
-    simpa [hb, div_eq_mul_inv] using h.const_sub 1
-  have hbpos (N : ℕ) (hN : 1 ≤ N) : 0 < b N := by
-    have h1 : q⁻¹ + (1 - q⁻¹) / N ≤ 1 := by
-      have : (1 - q⁻¹) / N ≤ 1 - q⁻¹ :=
-        div_le_self (sub_nonneg.2 (inv_le_one_of_one_le₀ hq1)) (by exact_mod_cast hN)
-      linarith
-    exact sub_pos.2 ((mul_le_of_le_one_right hθ0 h1).trans_lt hθ1)
-  have hlim (x : ℕ → ℝ) (y : ℝ) (hx : Tendsto x atTop (𝓝 y)) (hy : y ≠ 0) :
-      Tendsto (fun N => log q + (M N : ℝ) / N * log (x N)) atTop (𝓝 (log q + c / 2 * log y)) :=
-    (hM.mul (hx.log hy)).const_add _
-  have hval (N : ℕ) (hN : 1 ≤ N) (x : ℝ) (hx : 0 < x) :
-      log (q ^ N * x ^ M N) / N = log q + (M N : ℝ) / N * log x := by
-    have hN' : (N : ℝ) ≠ 0 := by positivity
-    rw [log_mul (pow_ne_zero _ hq0.ne') (pow_ne_zero _ hx.ne'), log_pow, log_pow]
+    simpa [div_eq_mul_inv] using h.const_sub 1
+  refine tendsto_log_div_of_mem_Icc_pow (one_pos.trans_le hq1)
+    (sub_pos.2 ((div_le_self hθ0 hq1).trans_lt hθ1)) hM hblim tendsto_const_nhds ?_
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
+  have h := annealed_partition_mem_Icc (V := Fin N) (Λ := Λ) hβ (M N)
+  rwa [Fintype.card_fin, ← hq, ← hθ] at h
+
+/-! ### A fixed number of distinct edges: the ensemble `G(N, M)` -/
+
+omit [Fintype Λ] in
+/-- Twice the number of monochromatic edges of the complete graph, plus the number of vertices, is
+the number of monochromatic ordered pairs. -/
+private theorem two_mul_card_filter_isDiag_add (s : V → Λ) :
+    2 * ((((⊤ : SimpleGraph V).edgeFinset.filter fun e => (e.map s).IsDiag).card : ℕ) : ℝ) +
+        Fintype.card V = ∑ e : V × V, if s e.1 = s e.2 then (1 : ℝ) else 0 := by
+  classical
+  set H : SimpleGraph V :=
+    { Adj := fun u v => u ≠ v ∧ s u = s v
+      symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
+      loopless := ⟨fun _ h => h.1 rfl⟩ } with hH
+  have hE : ((⊤ : SimpleGraph V).edgeFinset.filter fun e => (e.map s).IsDiag) = H.edgeFinset := by
+    ext e
+    induction e using Sym2.ind with
+    | _ u v => simp [hH]
+  have hdeg (u : V) : (H.degree u : ℝ) + 1 = ∑ v, if s u = s v then (1 : ℝ) else 0 := by
+    have hN : H.neighborFinset u = ({v | s u = s v} : Finset V).erase u := by
+      ext v
+      simp [hH, eq_comm]
+    rw [← H.card_neighborFinset_eq_degree, hN, sum_boole]
+    exact_mod_cast card_erase_add_one (s := ({v | s u = s v} : Finset V)) (a := u) (by simp)
+  rw [hE, Fintype.sum_prod_type]
+  simp only [← hdeg, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, mul_one]
+  exact_mod_cast congrArg (fun k : ℕ => (k : ℝ) + Fintype.card V)
+    H.sum_degrees_eq_twice_card_edges.symm
+
+omit [Fintype Λ] in
+/-- The total weight of the edges of the complete graph under the coloring `s`. -/
+private theorem sum_edgeFinset_weight [Nonempty V] (θ : ℝ) (s : V → Λ) :
+    ∑ e ∈ (⊤ : SimpleGraph V).edgeFinset, (1 - θ * if (e.map s).IsDiag then 1 else 0) =
+      (Fintype.card V).choose 2 - θ * (((Fintype.card V : ℝ) ^ 2 *
+        (𝔼 e : V × V, if s e.1 = s e.2 then (1 : ℝ) else 0) - Fintype.card V) / 2) := by
+  have hN : (Fintype.card V : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have h := two_mul_card_filter_isDiag_add s
+  rw [sum_sub_distrib, sum_const, nsmul_eq_mul, mul_one, ← mul_sum, sum_boole,
+    SimpleGraph.card_edgeFinset_top_eq_card_choose_two, Fintype.expect_eq_sum_div_card,
+    Fintype.card_prod, Nat.cast_mul, ← h]
+  congr 2
+  field_simp
+  ring
+
+/-- The total edge weight summed over the colorings: each edge is monochromatic with probability
+`1/q`. -/
+private theorem sum_sum_edgeFinset_weight [Nonempty V] [Nonempty Λ] (θ : ℝ) :
+    ∑ s : V → Λ, ∑ e ∈ (⊤ : SimpleGraph V).edgeFinset,
+        (1 - θ * if (e.map s).IsDiag then 1 else 0) =
+      (Fintype.card Λ : ℝ) ^ Fintype.card V *
+        ((Fintype.card V).choose 2 * (1 - θ / Fintype.card Λ)) := by
+  have hN : (Fintype.card V : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have hq : (Fintype.card Λ : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  simp only [sum_edgeFinset_weight]
+  rw [sum_sub_distrib, sum_const, ← mul_sum, ← sum_div, sum_sub_distrib, ← mul_sum,
+    sum_expect_ite, sum_const, card_univ, Fintype.card_fun, nsmul_eq_mul, nsmul_eq_mul,
+    Nat.cast_pow, Nat.cast_choose_two]
+  field_simp
+  ring
+
+/-- **The annealed partition function of `G(N, M)`:** the `M` edges are a uniform `M`-subset of the
+edges of the complete graph. With `n = N (N - 1) / 2` and `M ≤ exp (-β) n`, `M < n`,
+`q ^ N (1 - θ/q - M/n) ^ M ≤ 𝔼 Z ≤ q ^ N ((n - θ (N²/q - N) / 2) / (n - M)) ^ M`. -/
+theorem annealed_fixedEdges_mem_Icc [Nonempty V] [Nonempty Λ] {β : ℝ} (hβ : 0 ≤ β) {M : ℕ}
+    (hM : M < (Fintype.card V).choose 2)
+    (hMβ : (M : ℝ) ≤ exp (-β) * (Fintype.card V).choose 2) :
+    𝔼 S ∈ (⊤ : SimpleGraph V).edgeFinset.powersetCard M, ∑ s : V → Λ,
+        ∏ e ∈ S, exp (-(β * if (e.map s).IsDiag then 1 else 0)) ∈
+      Set.Icc
+        ((Fintype.card Λ : ℝ) ^ Fintype.card V *
+          (1 - (1 - exp (-β)) / Fintype.card Λ - M / (Fintype.card V).choose 2) ^ M)
+        ((Fintype.card Λ : ℝ) ^ Fintype.card V *
+          ((((Fintype.card V).choose 2 : ℝ) - (1 - exp (-β)) *
+              (((Fintype.card V : ℝ) ^ 2 / Fintype.card Λ - Fintype.card V) / 2)) /
+            ((Fintype.card V).choose 2 - M)) ^ M) := by
+  set θ := 1 - exp (-β) with hθ
+  set n := (Fintype.card V).choose 2 with hn
+  set E := (⊤ : SimpleGraph V).edgeFinset with hE
+  have hEn : #E = n := by rw [hE, hn, SimpleGraph.card_edgeFinset_top_eq_card_choose_two]
+  have hθ0 : 0 ≤ θ := sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 hβ))
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (Nat.zero_le M).trans_lt hM
+  have hQ : ((univ : Finset (V → Λ)).card : ℝ) = (Fintype.card Λ : ℝ) ^ Fintype.card V := by
+    rw [card_univ, Fintype.card_fun, Nat.cast_pow]
+  have hweight (s : V → Λ) (e : Sym2 V) : exp (-(β * if (e.map s).IsDiag then 1 else 0)) =
+      1 - θ * if (e.map s).IsDiag then 1 else 0 := by
+    split_ifs <;> simp [hθ]
+  set A : (V → Λ) → ℝ := fun s => ∑ e ∈ E, (1 - θ * if (e.map s).IsDiag then 1 else 0) with hA
+  have hAlow (s : V → Λ) : exp (-β) * n ≤ A s := by
+    rw [← hEn, mul_comm, ← nsmul_eq_mul]
+    refine card_nsmul_le_sum _ _ _ fun e _ => ?_
+    rw [← hweight s e, exp_le_exp, neg_le_neg_iff]
+    split_ifs <;> simp [hβ]
+  have hbounds (s : V → Λ) := expect_powersetCard_prod_mem_Icc (E := E)
+    (a := fun e => 1 - θ * if (e.map s).IsDiag then 1 else 0)
+    (fun e _ => hweight s e ▸ (exp_pos _).le) (b := 1)
+    (fun e _ => sub_le_self _ (mul_nonneg hθ0 (by positivity))) zero_le_one (m := M)
+    (hEn ▸ hM) (by rw [mul_one]; exact hMβ.trans (hAlow s))
+  simp only [hweight]
+  rw [expect_sum_comm]
+  simp only [hEn, mul_one] at hbounds
+  constructor
+  · have hmean : ∑ s : V → Λ, A s =
+        (Fintype.card Λ : ℝ) ^ Fintype.card V * (n * (1 - θ / Fintype.card Λ)) :=
+      sum_sum_edgeFinset_weight θ
+    have hbase : (∑ s : V → Λ, (A s - M) / n) / Fintype.card (V → Λ) =
+        1 - θ / Fintype.card Λ - M / n := by
+      have hQ0 : (Fintype.card Λ : ℝ) ^ Fintype.card V ≠ 0 :=
+        pow_ne_zero _ (by exact_mod_cast Fintype.card_ne_zero)
+      rw [← sum_div, sum_sub_distrib, sum_const, nsmul_eq_mul, hQ, hmean, Fintype.card_fun,
+        Nat.cast_pow]
+      field_simp
+    have hJ := card_mul_le_sum_pow_of_le_mean
+      (fun s => div_nonneg (sub_nonneg.2 (hMβ.trans (hAlow s))) hn0.le) hbase M
+    rw [Fintype.card_fun, Nat.cast_pow] at hJ
+    exact hJ.trans (sum_le_sum fun s _ => (hbounds s).1)
+  · rw [← hQ, ← nsmul_eq_mul]
+    refine sum_le_card_nsmul _ _ _ fun s _ => (hbounds s).2.trans ?_
+    have hnM : (0 : ℝ) < n - M := sub_pos.2 (by exact_mod_cast hM)
+    have hA0 : 0 ≤ A s := (mul_nonneg (exp_pos _).le hn0.le).trans (hAlow s)
+    refine pow_le_pow_left₀ (div_nonneg hA0 hnM.le) (div_le_div_of_nonneg_right ?_ hnM.le) M
+    simp only [hA, hE, sum_edgeFinset_weight, ← hn]
+    refine sub_le_sub_left (mul_le_mul_of_nonneg_left
+      (div_le_div_of_nonneg_right (sub_le_sub_right ?_ _) zero_le_two) hθ0) _
+    rw [div_eq_mul_inv]
+    exact mul_le_mul_of_nonneg_left (inv_card_le_expect_ite s) (by positivity)
+
+/-- The guaranteed fraction of monochromatic edges, `(N²/q - N) / (2 n)`, tends to `1/q`. -/
+private theorem tendsto_monochromatic_bound {q : ℝ} :
+    Tendsto (fun N : ℕ => (((N : ℝ) ^ 2 / q - N) / 2) / N.choose 2) atTop (𝓝 q⁻¹) := by
+  have h1 : Tendsto (fun N : ℕ => (N : ℝ) - 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
+  have h := (tendsto_const_nhds (x := q⁻¹ - 1)).div_atTop h1 |>.const_add q⁻¹
+  rw [add_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 2] with N hN
+  have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
+  have hN0 : (N : ℝ) ≠ 0 := by positivity
+  have hN1 : (N : ℝ) - 1 ≠ 0 := by linarith
+  rw [Nat.cast_choose_two]
+  field_simp
+  ring
+
+/-- **The annealed free entropy of `G(N, M)`** (Section 6.6): with `M ∼ c N / 2` distinct edges,
+`(1/N) log 𝔼 Z → log q + (c/2) log (1 - θ/q)`, as for independent uniform pairs. -/
+theorem tendsto_log_annealed_fixedEdges_div [Nonempty Λ] {β c : ℝ} (hβ : 0 ≤ β) (M : ℕ → ℕ)
+    (hM : Tendsto (fun N => (M N : ℝ) / N) atTop (𝓝 (c / 2))) :
+    Tendsto (fun N : ℕ => log (𝔼 S ∈ (⊤ : SimpleGraph (Fin N)).edgeFinset.powersetCard (M N),
+        ∑ s : Fin N → Λ, ∏ e ∈ S, exp (-(β * if (e.map s).IsDiag then 1 else 0))) / N) atTop
+      (𝓝 (log (Fintype.card Λ : ℝ) + c / 2 * log (1 - (1 - exp (-β)) / Fintype.card Λ))) := by
+  set q : ℝ := (Fintype.card Λ : ℝ) with hq
+  set θ := 1 - exp (-β) with hθ
+  have hq1 : 1 ≤ q := by
+    rw [hq]
+    exact_mod_cast Fintype.card_pos (α := Λ)
+  have hθ0 : 0 ≤ θ := sub_nonneg.2 (exp_le_one_iff.2 (neg_nonpos.2 hβ))
+  have hθ1 : θ < 1 := sub_lt_self _ (exp_pos _)
+  have h1 : Tendsto (fun N : ℕ => (N : ℝ) - 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop
+  have hMn : Tendsto (fun N : ℕ => (M N : ℝ) / N.choose 2) atTop (𝓝 0) := by
+    have h := (hM.const_mul 2).div_atTop h1
+    refine h.congr fun N => ?_
+    rw [Nat.cast_choose_two]
     field_simp
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hlim b _ hblim hpos.ne')
-    (hlim (fun _ => 1 - θ / q) _ tendsto_const_nhds hpos.ne') ?_ ?_ <;>
-  · filter_upwards [eventually_ge_atTop 1] with N hN
-    have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
-    have h := annealed_partition_mem_Icc (V := Fin N) (Λ := Λ) hβ (M N)
-    rw [Fintype.card_fin, ← hq, ← hθ] at h
-    have hlow : 0 < q ^ N * b N ^ M N := mul_pos (pow_pos hq0 _) (pow_pos (hbpos N hN) _)
-    first
-    | rw [← hval N hN _ (hbpos N hN)]
-      gcongr
-      exact h.1
-    | rw [← hval N hN _ hpos]
-      gcongr
-      exact h.2
+  have hmono := tendsto_monochromatic_bound (q := q)
+  have hx : Tendsto (fun N : ℕ => 1 - θ / q - (M N : ℝ) / N.choose 2) atTop (𝓝 (1 - θ / q)) := by
+    simpa using (tendsto_const_nhds (x := 1 - θ / q)).sub hMn
+  have hy : Tendsto (fun N : ℕ => (1 - θ * ((((N : ℝ) ^ 2 / q - N) / 2) / N.choose 2)) /
+      (1 - (M N : ℝ) / N.choose 2)) atTop (𝓝 (1 - θ / q)) := by
+    have h := ((hmono.const_mul θ).const_sub 1).div (hMn.const_sub 1)
+      (by rw [sub_zero]; exact one_ne_zero)
+    rw [sub_zero, div_one, ← div_eq_mul_inv] at h
+    exact h
+  refine tendsto_log_div_of_mem_Icc_pow (one_pos.trans_le hq1)
+    (sub_pos.2 ((div_le_self hθ0 hq1).trans_lt hθ1)) hM hx hy ?_
+  filter_upwards [eventually_ge_atTop 2,
+    hMn.eventually_lt_const (lt_min one_pos (exp_pos (-β)))] with N hN hsmall
+  have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 (by omega)
+  have hn0 : (0 : ℝ) < N.choose 2 := by exact_mod_cast Nat.choose_pos hN
+  have hlt : M N < N.choose 2 := by
+    have h := (div_lt_one hn0).1 (hsmall.trans_le (min_le_left _ _))
+    exact_mod_cast h
+  have h := annealed_fixedEdges_mem_Icc (V := Fin N) (Λ := Λ) hβ (M := M N)
+    (by rwa [Fintype.card_fin])
+    (by
+      rw [Fintype.card_fin]
+      exact ((div_lt_iff₀ hn0).1 (hsmall.trans_le (min_le_right _ _))).le)
+  rw [Fintype.card_fin, ← hq, ← hθ] at h
+  have hnM : (N.choose 2 : ℝ) - M N ≠ 0 := (sub_pos.2 (by exact_mod_cast hlt)).ne'
+  have hrw : (1 - θ * ((((N : ℝ) ^ 2 / q - N) / 2) / N.choose 2)) /
+      (1 - (M N : ℝ) / N.choose 2) =
+      ((N.choose 2 : ℝ) - θ * (((N : ℝ) ^ 2 / q - N) / 2)) / (N.choose 2 - M N) := by
+    field_simp
+  rwa [hrw]
 
 end Potts

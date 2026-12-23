@@ -628,9 +628,9 @@ private theorem stein_coord_pi_tilted_prod_gaussianReal [Fintype K]
       (fun p => A p.1 k) (S w) u ψ h1 h2
   have hG'_int : Integrable G'_fn γ_sh :=
     (integrable_finsetSum _ fun j _ => hRHS1_i j).sub (hRHS2_i.const_mul _)
-  have hstein := integral_eval_mul_pi_gaussianReal_eq_of_coord (fun _ : K => (1 : ℝ≥0)) k
+  have hstein := integral_eval_smul_pi_gaussianReal_eq_of_coord (fun _ : K => (1 : ℝ≥0)) k
     hG_der hLHS_i hG'_int
-  rw [NNReal.coe_one, one_mul] at hstein
+  rw [NNReal.coe_one, one_smul] at hstein
   refine hstein.trans ?_
   dsimp only [G'_fn]
   rw [integral_sub (integrable_finsetSum _ fun j _ => hRHS1_i j) (hRHS2_i.const_mul _),

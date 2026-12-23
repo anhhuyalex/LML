@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianClassRecurrence
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
+public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # Moments of the one-dimensional marginals of a standard Gaussian
@@ -126,6 +128,47 @@ theorem integral_inner_pow_stdGaussian (a : E) (k : ℕ) :
   simp_rw [mul_pow]
   exact integral_const_mul _ _
 
+/-- **Gaussian integration by parts for two linear forms**:
+`𝔼[⟪u, g⟫ F ⟪a, g⟫] = ⟪u, a⟫ 𝔼[F' ⟪a, g⟫]` for bounded `F` with bounded derivative. -/
+theorem integral_inner_mul_comp_inner_stdGaussian (u a : E) {F F' : ℝ → ℝ}
+    (hF : ∀ x, HasDerivAt F (F' x) x) {C D : ℝ} (hC : ∀ x, |F x| ≤ C) (hD : ∀ x, |F' x| ≤ D) :
+    ∫ g, ⟪u, g⟫ * F ⟪a, g⟫ ∂stdGaussian E = ⟪u, a⟫ * ∫ g, F' ⟪a, g⟫ ∂stdGaussian E := by
+  have hWX : HasGaussianLaw (fun g : E => (⟪u, g⟫, ⟪a, g⟫)) (stdGaussian E) :=
+    (IsGaussian.hasGaussianLaw_id (μ := stdGaussian E)).map_fun
+      ((innerSL ℝ u).prod (innerSL ℝ a))
+  have hfd (x : ℝ) : fderiv ℝ F x = (1 : ℝ →L[ℝ] ℝ).smulRight (F' x) :=
+    (hF x).hasFDerivAt.fderiv
+  have h := integral_smul_comp_eq_integral_fderiv_apply hWX (integral_inner_stdGaussian u)
+    (fun x => (hF x).differentiableAt) (C := C) (c := 0) (D := D) (d := 0)
+    (fun x => by simpa using hC x) fun x => by
+      rw [hfd, zero_mul, Real.exp_zero, mul_one, ContinuousLinearMap.norm_smulRight_apply]
+      simpa using hD x
+  simp only [smul_eq_mul] at h
+  rw [h, integral_inner_mul_inner_stdGaussian, ← integral_const_mul]
+  exact integral_congr_ae (ae_of_all _ fun g => by simp [hfd])
+
 end Inner
+
+/-- A unit vector built without the `j`-th of several independent standard Gaussian vectors has a
+bounded fourth moment against it. -/
+theorem lintegral_inner_pow_four_pi_stdGaussian_le {E κ : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [Fintype κ] [DecidableEq κ] (j : κ) {F : (κ → E) → E} (hF : Measurable F)
+    (hFj : ∀ g y, F (Function.update g j y) = F g) (hF1 : ∀ g, ‖F g‖ ≤ 1) :
+    ∫⁻ g, ENNReal.ofReal (inner ℝ (F g) (g j) ^ 4) ∂(Measure.pi fun _ : κ => stdGaussian E) ≤ 3
+    := by
+  have hm : Measurable fun g : κ → E => ENNReal.ofReal (inner ℝ (F g) (g j) ^ 4) := by
+    have h : Measurable fun g : κ → E => inner ℝ (F g) (g j) :=
+      Measurable.inner hF (measurable_pi_apply j)
+    exact (h.pow_const 4).ennreal_ofReal
+  refine (lintegral_le_of_lmarginal_le (μ := fun _ : κ => stdGaussian E) {j} hm
+    (measurable_const (a := (3 : ENNReal))) fun g => ?_).trans (by simp)
+  simp only [lmarginal_singleton, Function.update_self, hFj, lintegral_const, measure_univ,
+    mul_one]
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_inner_pow_stdGaussian (F g) 4)
+    (ae_of_all _ fun y => by positivity), integral_inner_pow_stdGaussian,
+    integral_pow_four_gaussianReal_zero_one]
+  exact (ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left zero_le_three
+    (pow_le_one₀ (norm_nonneg _) (hF1 g)))).trans_eq (by simp)
 
 end ProbabilityTheory

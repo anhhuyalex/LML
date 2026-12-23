@@ -32,7 +32,7 @@ replica computation, Wigner's semicircle law by the cavity method
 (Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}).
 \end{itemize}
 \emph{Not formalized.} Remark~\ref{rem:inference-zk:gap-status} lists every gap and says for each whether it is
-proved elsewhere in this chapter, planned, or left out on purpose.
+proved elsewhere in this chapter or left out on purpose.
 \end{remark}
 
 \begin{remark}[What is not formalized, and why]\label{rem:inference-zk:gap-status}
@@ -52,14 +52,10 @@ Theorem~\ref{thm:inference-zk:mp-almost-sure}.
 \item The absence of a field derivative of the Curie--Weiss pressure at $h'=0$, $\beta>1$, and its one-sided derivatives
 $\pm m^*$: \texttt{not\_differentiableAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_one\_lt} and
 \texttt{hasDerivWithinAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_one\_lt}.
-\end{itemize}
-\emph{B. Not proved yet, and planned} (the tasks are listed in \texttt{docs/Zdeborova\_plan.md}).
-\begin{itemize}
-\item Chapters~4 to~6: the zero-temperature limit of Section~4.2
-and the equivalence of the two random graph models in Section~6.
-\item Chapters~7 to~9: the I-MMSE relation for a prior with only a finite second moment; the Wishart analogue of the spike
-limit theorem; the overlap concentration behind (9.13) and (9.28) (plan: Remark~\ref{rem:inference-zk:plan-overlap}); state evolution
-for approximate message passing (Theorem~16; plan: Remark~\ref{rem:inference-zk:plan-state-evolution}).
+\item Chapters~8 and~9: the convergence of the posterior overlap $\mathbb E\langle(x\cdot x^\star/N)^2\rangle$ of the spiked
+Wigner model to $m^{*2}$ at a unique maximizer $m^*$ of the replica symmetric functional, so that (9.13) is an equation for the
+limit overlap itself: Theorem~\ref{thm:inference-zk:spike-overlap-limit}, proved by convexity in the signal-to-noise ratio
+rather than by the cavity computation of the notes.
 \end{itemize}
 \emph{C. Left out on purpose.}
 \begin{itemize}
@@ -69,6 +65,11 @@ thresholds): they are computations, not mathematical statements.
 \item The replica limit $n\to0$, the exchange of limits, the Fourier form of $\delta$-functions, contour integrals and saddle
 points in imaginary directions: as written in the notes these are not statements with a truth value. Where their conclusion is
 a theorem, it is proved by another route (group A).
+\item A free entropy limit for the Wishart-spike (bipartite) model of Chapter~8: the notes define the model and write its posterior,
+which is formalized (\texttt{posterior\_spikeWishart}), but state no theorem about its free entropy. It would not follow from the
+spike-Wigner proof: the lower bound there uses $\mathbb E\langle(Q-Nm)^2\rangle\ge0$, whereas the bipartite model leads to the product of two
+overlaps $(Q_u-a)(Q_v-b)$, which has no sign, and the limit is a sup--inf formula (Miolane, \emph{Fundamental limits of low-rank matrix
+estimation: the non-symmetric case}, 2017).
 \item Exercise~1.4 (Metropolis--Hastings): set aside by agreement with the person directing this formalization.
 \item Claims that the notes quote from physics without proof: Sections~4.3.2 to~4.3.5 (cavity construction on random graphs,
 self-averaging of cavity magnetizations, the matching upper bound) and the identification of metastable branches in
@@ -2513,8 +2514,9 @@ Let the fields be i.i.d.\ with $\mathbb E|h|<\infty$, and put $\Psi(m)=\mathbb E
   \lean{SpinGlasses.inv_mul_log_rfimPartition_le,
         SpinGlasses.exists_finset_Icc_net_mul_sq_div_two_lt,
         SpinGlasses.tendsto_inv_mul_log_rfimPartition_of_tendsto,
-        LipschitzWith.inv_card_smul_sum,
-        ProbabilityTheory.ae_forall_tendsto_inv_smul_sum_of_lipschitzWith,
+        tendsto_sub_of_tendsto_of_dist_le,
+        ProbabilityTheory.ae_forall_tendsto_inv_smul_sum_of_dist_le,
+        ProbabilityTheory.ae_forall_isCompact_tendsto_inv_smul_sum_sub,
         ProbabilityTheory.ae_forall_tendsto_inv_mul_sum_log_two_mul_cosh_add,
         SpinGlasses.ae_tendsto_inv_mul_log_rfimPartition}
   \leanok
@@ -5233,6 +5235,38 @@ about stationary points with positive beliefs. It does not say that a fixed poin
 and stationary points on the boundary of the simplex are not covered.
 \end{remark}
 
+\begin{theorem}[Section~4.2: at zero temperature belief propagation finds the ground state]\label{thm:inference-zk:ground-state}
+  \lean{exists_energy_le_localCost, SimpleGraph.pairEnergy_le_of_locallyConsistent,
+        SimpleGraph.sSup_betheValues_mem_Icc, SimpleGraph.tendsto_sSup_betheValues_div}
+  \leanok
+  \uses{thm:inference-zk:bethe-variational}
+\zksource{Chapter 4, Section~4.2, the remark on ferromagnetic models after the variational formulation}
+Let $G$ be any finite graph, $x\in\{0,1\}^V$, and
+$E(x)=\sum_ih_i(x_i)+\sum_{ij\in E}J_{ij}(x_i,x_j)$ with every pair cost submodular,
+$J_{ij}(0,0)+J_{ij}(1,1)\le J_{ij}(0,1)+J_{ij}(1,0)$. Then no locally consistent beliefs have expected energy below
+$\min E$, and for every $\beta\ge0$ the supremum $\Phi^\star_\beta$ of the Bethe free entropy of the model at inverse
+temperature $\beta$ over such beliefs satisfies $-\beta\min E\le\Phi^\star_\beta\le-\beta\min E+C_G$, where $C_G$ depends only
+on the graph. Hence $\Phi^\star_\beta/\beta\to-\min E$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Draw one uniform threshold $U\in[0,1)$ and set $x_i=1$ if $U<\mu_i(1)$. Then $x_i$ has the law $\mu_i$, and $(x_i,x_j)$ is the
+monotone coupling of $\mu_i$ and $\mu_j$, which gives the largest probability $\min(\mu_i(1),\mu_j(1))$ to $(1,1)$. For a
+submodular cost this coupling has the smallest expected cost among all couplings, so
+$\mathbb E\,E(x)$ is at most the expected energy of the beliefs, and some value of $U$ is at least as good. The Bethe free
+entropy is $-\beta$ times the expected energy plus an entropy term bounded by $C_G$, and a ground state, seen as
+deterministic beliefs, has entropy term zero.
+\end{proof}
+
+\begin{remark}[Comparison with the source: the zero-temperature limit]\label{rem:inference-zk:ground-state}
+The notes state without proof that ``in the limit of zero temperature, BP finds the ground state of the RFIM on any graph
+(through a mapping to linear programming)''. The statement proved is about the Bethe variational problem, whose interior
+stationary points are the belief propagation fixed points (Theorem~\ref{thm:inference-zk:bethe-variational}): its
+supremum gives the ground state energy. It does not say that the belief propagation iteration converges, which the
+notes do not argue either. The hypothesis of the source, ferromagnetic couplings with arbitrary fields, is the special
+case $J_{ij}(x,y)=-J\,s(x)s(y)$ with $J\ge0$, $s(x)=2x-1$.
+\end{remark}
+
 \begin{theorem}[Zero field on a regular tree]\label{thm:inference-zk:tree-critical}
   \lean{Real.exists_ne_zero_tanh_mul_artanh_iff, Real.one_lt_mul_tanh_iff}
   \leanok
@@ -6319,6 +6353,40 @@ $q^N\bigl(1/q+(1-1/q)/N\bigr)$ (the pairs $u\ne v$ are monochromatic for $q^{N-1
 Jensen's inequality for $x\mapsto x^M$ on the uniform average over colorings gives the lower bound. Take $\log/N$.
 \end{proof}
 
+\begin{theorem}[Chapter 6, Section~6.6: the annealed free entropy of $G(N,M)$]\label{thm:inference-zk:potts-annealed-fixed-edges}
+  \lean{Finset.sum_powersetCard_succ_sum_erase_eq_sum_sdiff,
+        Finset.factorial_mul_sum_powersetCard_prod_le_pow,
+        Finset.pow_sub_le_factorial_mul_sum_powersetCard_prod,
+        Finset.expect_powersetCard_prod_mem_Icc,
+        Potts.annealed_fixedEdges_mem_Icc, Potts.tendsto_log_annealed_fixedEdges_div}
+  \leanok
+  \uses{thm:inference-zk:potts-annealed}
+\zksource{Chapter 6, Section~6.6, the formula for $\mathbb E_{G(N,M)}[Z_G(\beta)]$ before (6.17)}
+Let the $M$ edges be a uniform $M$-subset of the $n=\binom N2$ edges of the complete graph, $q$ colors, $\beta\ge0$,
+$\theta=1-e^{-\beta}$. If $M<n$ and $M\le e^{-\beta}n$ then
+$$q^N\Bigl(1-\frac\theta q-\frac Mn\Bigr)^M\le\mathbb E[Z]\le
+q^N\Bigl(\frac{n-\theta(N^2/q-N)/2}{n-M}\Bigr)^M .$$
+If $M_N/N\to c/2$, then $\frac1N\log\mathbb E[Z]\to\log q+\frac c2\log(1-\theta/q)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For a finite set $E$ and weights $0\le a\le b$, double counting gives
+$(m+1)e_{m+1}=\sum_{|S|=m}\prod_Sa\sum_{E\setminus S}a$ for the elementary symmetric sums, hence by induction
+$(\sum_Ea-mb)^m\le m!\,e_m\le(\sum_Ea)^m$ when $mb\le\sum_Ea$. So the average of $\prod_Sa$ over $M$-subsets lies between
+$\bigl((\sum_Ea-Mb)/n\bigr)^M$ and $\bigl(\sum_Ea/(n-M)\bigr)^M$. Apply this to each coloring with
+$a_e=e^{-\beta\mathbf 1[e\text{ monochromatic}]}\in[e^{-\beta},1]$. The number of monochromatic edges is $(N^2S-N)/2$, where
+$S\ge1/q$ is the fraction of monochromatic ordered pairs, which gives the upper bound; its average over colorings is $n/q$,
+and Jensen's inequality for $x\mapsto x^M$ gives the lower bound. Take $\log/N$.
+\end{proof}
+
+\begin{remark}[Comparison with the source: the annealed average over $G(N,M)$]\label{rem:inference-zk:potts-annealed-fixed-edges}
+The notes write $\mathbb E_{G(N,M)}[Z]=q^N(1-\theta/q)^M$, ``using that the edges are independent'' and that balanced
+colorings dominate. In $G(N,M)$ the edges are distinct, so they are not independent, and the formula is not an identity at
+finite $N$; it holds after taking $\log/N$. The formalization assumes $\beta\ge0$ and $M_N/N\to c/2$, as the source does;
+no hypothesis on $c$ is needed. Theorem~\ref{thm:inference-zk:potts-annealed} is the same statement for independent uniform
+ordered pairs.
+\end{remark}
+
 \begin{lemma}[Chapter 6, Section~6.6, (6.21) and (6.23): Wald's identity and the variance of a random sum]\label{lem:inference-zk:random-sum}
   \lean{ProbabilityTheory.integrable_and_integral_sum_range_infinitePi,
         ProbabilityTheory.memLp_and_variance_sum_range_infinitePi}
@@ -6481,14 +6549,24 @@ the product of the prior and the Gaussian likelihood is the stated unnormalized 
         ProbabilityTheory.concaveOn_scalarChannelMutualInfo,
         MeasureTheory.hasDerivAt_integral_of_continuousOn_of_ae_mem,
         ProbabilityTheory.integral_id_mul_sub_gaussianReal_eq,
-        ProbabilityTheory.integral_prod_comp_add_eq_integral}
+        ProbabilityTheory.integral_prod_comp_add_eq_integral,
+        ProbabilityTheory.hasDerivAt_scalarChannelFreeEntropy_of_integrable_sq,
+        ProbabilityTheory.integral_mul_scalarChannelPosteriorMean_eq_overlap_of_integrable_sq,
+        ProbabilityTheory.scalarChannelMMSE_eq_of_integrable_sq,
+        ProbabilityTheory.hasDerivAt_scalarChannelMutualInfo_of_integrable_sq,
+        ProbabilityTheory.convexOn_scalarChannelFreeEntropy_of_integrable_sq,
+        ProbabilityTheory.concaveOn_scalarChannelMutualInfo_of_integrable_sq,
+        ProbabilityTheory.tendsto_scalarChannelFreeEntropy,
+        ProbabilityTheory.tendsto_integral_scalarChannel_observable,
+        MeasureTheory.tendsto_integral_of_norm_le_of_tendsto_integral}
   \leanok
 \zksource{Chapter 7, Section~7.2.5, Theorem~14, (7.42)--(7.50), Exercise~7.3}
-Let $\mu$ be a probability measure on $\mathbb R$ supported in $[-R,R]$, $x_0\sim\mu$, $Y=\sqrt\lambda\,x_0+z$ with $z\sim N(0,1)$, $\langle x\rangle$ the mean of
+Let $\mu$ be a probability measure on $\mathbb R$ with a finite second moment, $x_0\sim\mu$, $Y=\sqrt\lambda\,x_0+z$ with $z\sim N(0,1)$, $\langle x\rangle$ the mean of
 the posterior of $x_0$ given $Y$, $F(\lambda)=\mathbb E\log\mathcal Z(\lambda,Y)$, $q(\lambda)=\mathbb E\langle x\rangle^2$,
 $\mathrm{MMSE}(\lambda)=\mathbb E(x_0-\langle x\rangle)^2$ and $I(\lambda)=\tfrac\lambda2\mathbb E x_0^2-F(\lambda)$. For every $\lambda>0$:
 $F'(\lambda)=q(\lambda)/2$; the Nishimori identity $\mathbb E[x_0\langle x\rangle]=q(\lambda)$ holds and gives $\mathrm{MMSE}(\lambda)=\mathbb E x_0^2-q(\lambda)$;
-hence $I'(\lambda)=\mathrm{MMSE}(\lambda)/2$. Moreover $q'(\lambda)=\mathbb E[\mathrm{Var}(x\mid Y)^2]\ge0$, so $F$ is convex and $I$ is concave on $(0,\infty)$.
+hence $I'(\lambda)=\mathrm{MMSE}(\lambda)/2$. Moreover $F$ is convex and $I$ is concave on $(0,\infty)$, and if $\mu$ is supported in a bounded
+interval then $q'(\lambda)=\mathbb E[\mathrm{Var}(x\mid Y)^2]\ge0$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -6499,6 +6577,13 @@ Transfer every expectation over $(x_0,z)$ to an integral over $y$ against the de
 Nishimori follows by Bayes' formula in $y$. For $q'$, differentiate $\int\langle x\rangle^2\mathcal Z$ the same way: after Stein's lemma the integrand is
 $\mathcal Z(P_2/\mathcal Z-P_1^2/\mathcal Z^2)^2$ with $P_k=\int x^k e^{E}\,d\mu$, which is $\mathcal Z\,\mathrm{Var}(x\mid Y)^2\ge0$.
 Convexity follows from $F''=q'/2\ge0$ and concavity from $I''=-F''$.
+
+This proves the claims for a bounded prior. For a finite second moment, truncate the signal to $[-n,n]$. The free entropy converges by dominated
+convergence, since $-(\sqrt\lambda|y|\,\mathbb E|x_0|+\lambda\mathbb Ex_0^2/2)\le\log\mathcal Z\le y^2/2$. The expectation of an observable
+$\varphi(x_0,\langle x\rangle)$ with quadratic growth converges by Pratt's lemma (dominated convergence with moving bounds), with the bounds
+$C(1+x_0^2+\langle x^2\rangle)$, whose expectations converge by the Nishimori identity $\mathbb E\langle x^2\rangle=\mathbb Ex_0^2$. So $q$ and the MMSE are
+limits, the integrated identity $F(c)-F(b)=\int_b^cq/2$ passes to the limit, $q$ is continuous (the same two statements applied in $\lambda$), and
+convexity is preserved by pointwise limits.
 \end{proof}
 
 \begin{theorem}[Section 7.3, Theorem 15 and Lemmas 8--9: free entropy of sparse vector denoising]\label{thm:inference-zk:sparse-vector-free-entropy}
@@ -7191,8 +7276,8 @@ The Lean proof splits at $t=\sqrt{c\Delta}f/2$ instead, which works for every $\
 \zksource{Chapter 7}
 \emph{Hypotheses.} The channel results of Theorem~\ref{thm:inference-zk:gaussian-channel} hold on $\mathbb R^d$ for an arbitrary prior (the notes treat a density); the
 integrability of $\log\mathcal Z$ under the output law is assumed only for the KL identity (7.34) stated without a moment hypothesis; it is proved from a finite second moment (the bounds $-(\lambda\mathbb E\|x\|\,\|y\|+\lambda\mathbb E\|x\|^2/2)\le\log\mathcal Z\le\lambda\|y\|^2/2$), which the entropy and the mutual information assume; the notes
-assume neither. The I-MMSE theorem (Theorem~\ref{thm:inference-zk:immse}) is proved for a scalar prior supported in a bounded interval, whereas the notes need only a finite second moment
-(a truncation argument is not formalized); it is stated in the observation coordinate $y$ with $Y=\sqrt\lambda x_0+z$, which is the book's channel rescaled by $\sqrt\lambda$.
+assume neither. The I-MMSE theorem (Theorem~\ref{thm:inference-zk:immse}) is proved under the notes' hypothesis of a finite second moment, except the formula
+$q'=\mathbb E\,\mathrm{Var}^2$ of Exercise~7.3, which is proved for a bounded prior (its right side need not be finite without a fourth moment); it is stated in the observation coordinate $y$ with $Y=\sqrt\lambda x_0+z$, which is the book's channel rescaled by $\sqrt\lambda$.
 The Gauss--Bernoulli posterior is proved for $0<\rho<1$; the endpoints $\rho\in\{0,1\}$ degenerate to a point mass and to the Gaussian posterior.
 \emph{Stronger conclusions.} The decay estimate holds for every $\Delta>\Delta_c$ (the printed proof covers only $\Delta>3/(2\log2)$), the replicated moment identity holds for every $n$,
 and convexity of $F$ and concavity of $I$ are derived from the explicit formula $q'(\lambda)=\mathbb E[\mathrm{Var}(x\mid Y)^2]\ge0$ rather than quoted.
@@ -7241,9 +7326,10 @@ and $F(0)=N\Phi_{\rm den}(\lambda m)$; at $\theta=\pi/2$ the site noise drops ou
 The pair noises $\xi_{ij}$ are indexed by $i\le j$ with the diagonal included, as in the notes. \emph{Stronger conclusions.} The inequality holds at every finite $N$ with no remainder: in the notes the diagonal
 terms are dropped at an $O(1/N)$ cost in step~(c); here they have the favourable sign (they contribute $\sum_i(\mathbb E\langle x_i^2\rangle)^2\ge0$ to the bracket), so the bound is exact.
 The interpolation is in the angle $\theta$ instead of $t$, which avoids the non-differentiability of $\sqrt t$ and $\sqrt{1-t}$ at the endpoints. The channel lemmas are proved for an arbitrary standard Borel prior and an arbitrary finite
-family of observations, so the Wishart spike is the same proof with other features.
+family of observations, so they also apply to the Wishart-spike features; the sign of the overlap term does not (see
+Remark~\ref{rem:inference-zk:gap-status}).
 The fixed-overlap comparison is Proposition~\ref{prop:inference-zk:spike-fixed-overlap}; the matching upper bound, the limit theorem and Exercises 8.1--8.2 are Theorems~\ref{thm:inference-zk:spike-upper-bound}, \ref{thm:inference-zk:spike-limit} and \ref{thm:inference-zk:spike-thresholds}.
-\emph{Not formalized}: the numerical parts of Exercises 8.1(c) and 8.2 (model 2) and the Wishart analogue of the limit theorem.
+\emph{Not formalized}: the numerical parts of Exercises 8.1(c) and 8.2 (model 2).
 \end{remark}
 
 
@@ -7551,12 +7637,54 @@ Lemma~\ref{lem:inference-zk:monotone-iterates}: a start $m_0$ satisfies $m_0\le 
 maximizer is a fixed point.
 \end{proof}
 
+\begin{theorem}[Gaussian conditioning along predictably chosen directions]\label{thm:inference-zk:predictable-frame}
+  \lean{MeasureTheory.integral_prod_eq_one_of_predictable,
+        ProbabilityTheory.map_adaptive_observation_stdGaussian}
+  \leanok
+\zksource{Chapter 9, Theorem 16}
+Let $E,F$ be Euclidean spaces and let $T_k(y)\colon F\to E$, $k=1,\dots,K$, be partial isometries with orthogonal ranges
+such that $T_k$ depends measurably on $y_1,\dots,y_{k-1}$ only. Let $x$ be a standard Gaussian vector of $E$ and suppose
+that $y_k=T_k(y)^*x$. Then $y$ has the law of $(z_1,\dots,z_K)$ where $z_k=T_k(z)^*T_k(z)g_k$ and $g_1,\dots,g_K$ are
+independent standard Gaussian vectors of $F$.
+\end{theorem}
+\begin{proof}
+\leanok
+The product of the factors $\exp(i\langle T_kg_k,t\rangle+\|T_k^*t\|^2/2)$ has mean one. Realise $x$ as
+$\sum_kT_kg_k+(1-\sum_kT_kT_k^*)z$ with $z$ an independent standard Gaussian vector and compare characteristic functions.
+\end{proof}
+
+\begin{theorem}[Chapter 9: a Gaussian matrix queried adaptively]\label{thm:inference-zk:goe-adaptive}
+  \lean{ProbabilityTheory.map_goeMul_adaptive}
+  \leanok
+\uses{thm:inference-zk:predictable-frame}
+\zksource{Chapter 9, Theorem 16}
+Let $G$ be a matrix with independent standard Gaussian entries and $A=(G+G^\top)/\sqrt2$. Let queries $q_1,\dots,q_K$ be
+unit or zero vectors, mutually orthogonal, with $q_k$ a measurable function of the answers $Aq_1,\dots,Aq_{k-1}$. Then
+the answers $(Aq_k)_k$ have the law of the vectors $z_k$ given by $z_k=0$ if $q_k=0$ and otherwise
+\[
+z_k=g_k-\sum_{j<k}\langle q_j,g_k\rangle q_j+(\sqrt2-1)\langle q_k,g_k\rangle q_k+\sum_{j<k}\langle z_j,q_k\rangle q_j ,
+\]
+where $g_1,\dots,g_K$ are independent standard Gaussian vectors and $q_k$ is computed from $z_1,\dots,z_{k-1}$.
+\end{theorem}
+\begin{proof}
+\leanok
+The part of the answer $Aq_k$ not already determined by the earlier answers is the observation of $G$ along a predictable
+partial isometry into the space of matrices, orthogonal to the earlier ones. Apply
+Theorem~\ref{thm:inference-zk:predictable-frame}.
+\end{proof}
+
 \begin{remark}[Chapter 9: scope and misprints]\label{rem:inference-zk:chapter9-errata}
 \zksource{Chapter 9}
-\emph{Not formalized.} The book's derivation of (9.13) and (9.28) uses concentration of the overlaps of the cavity
-system without proof; the free entropy it yields is Theorem~\ref{thm:inference-zk:spike-limit}. Theorem 16 (the AMP
-iterates follow state evolution as $N\to\infty$; Bolthausen, Bayati--Montanari) is stated as informal in the book and is
-not formalized; only the analysis of the scalar recursion is.
+\emph{Proved by another route.} The book derives (9.13) and (9.28) by the cavity method, using concentration of the
+overlaps without proof. The free entropy of (9.28) is Theorem~\ref{thm:inference-zk:spike-limit}, proved by interpolation,
+and (9.13) holds at every maximizer (same theorem); overlap concentration itself is
+Theorem~\ref{thm:inference-zk:spike-overlap-concentration}, and at a unique maximizer $m^*$ the second moment of the
+overlap converges to $m^{*2}$ (Theorem~\ref{thm:inference-zk:spike-overlap-limit}). The cavity increments are not formalized: they would be a
+second proof of Theorem~\ref{thm:inference-zk:spike-limit}.
+\emph{Made precise.} Theorem 16 (the AMP iterates follow state evolution as $N\to\infty$) is stated as informal in the
+book. It is proved as Theorem~\ref{thm:inference-zk:amp-state-evolution} for a bounded prior, bounded denoisers with
+bounded and Lipschitz derivative, bounded Lipschitz test functions, a fixed number of iterations, and convergence in
+probability.
 \emph{Printed (9.4).} The second term is $x_0x_0^*\sum_ix_ix_i^*/N$. \emph{Correct.} It is $\lambda x_0x_0^*\sum_ix_ix_i^*/N$, as in (9.3).
 \emph{Counterexample.} Let $\lambda=2$, let all spins and signals be $1$ and let the noise be $0$. The corresponding term of (9.3) is
 $2N/(N+1)\to2$, while the printed term is $1$ for every $N$, so the difference is not $o(1)$. Theorem~\ref{thm:inference-zk:spike-cavity}
@@ -7566,65 +7694,218 @@ overlap enters quadratically, so the energy term of (9.28) is $-\lambda m^2/4$ f
 (9.35) has $\hat x^{t+1}$ inside the first argument of $\eta$, which should be $\hat x^t$, as in (9.43).
 \end{remark}
 
-\begin{remark}[Proof plan: the overlap concentration behind (9.13) and (9.28)]\label{rem:inference-zk:plan-overlap}
+\begin{theorem}[Chapter 9: overlap fluctuations are controlled by a side channel]\label{thm:inference-zk:overlap-side-channel}
+  \lean{ProbabilityTheory.quenchedPosterior_sq_sideOverlap_sub_le,
+        ProbabilityTheory.sideOverlap,
+        ProbabilityTheory.sideDerivative,
+        ProbabilityTheory.quenchedPosterior}
+  \leanok
 \zksource{Chapter 9, the cavity computation}
-\emph{Status: a plan, not a proof.} The free entropy limit itself is already Theorem~\ref{thm:inference-zk:spike-limit}; what
-is missing is the book's route to it. That route needs, for two posterior samples $x,x'$, that the overlap
-$R=N^{-1}\sum_ix_ix'_i$ be nearly non-random. This is false in general without a small perturbation of the model, so the
-statement holds on average over the perturbation. Sources: J.~Barbier,
-\href{https://arxiv.org/abs/1904.02808}{arXiv:1904.02808} (the route below); M.~Lelarge and L.~Miolane,
-\href{https://arxiv.org/abs/1611.03888}{arXiv:1611.03888}, Section~4 (the same conclusion by revealing coordinates and mutual
-information, which Mathlib does not have). Prior supported in $[-K,K]$.
-\begin{enumerate}
-\item \emph{Perturbation.} Observe in addition $y_i=\sqrt t\,x^\star_i+z_i$ with $t\in[s_N,2s_N]$, $s_N\to0$ slowly. These are
-site features of the separable Gaussian channel, so no new model is needed. The free entropy changes by $O(s_N)$.
-\item \emph{Derivative.} By the Nishimori identity, $\partial_t\,\mathbb E\Phi_N=\tfrac12\mathbb E\langle R_{x,x^\star}\rangle$.
-\item \emph{Concentration of $\Phi_N$.} In the noise by Gaussian concentration, in the signal by bounded differences:
-$\operatorname{Var}\Phi_N(t)\le C/N$.
-\item \emph{From values to derivatives.} After subtracting an explicit multiple of $\sqrt t\sum_i|z_i|$, $\Phi_N$ is convex in
-$\sqrt t$. Two close convex functions have close derivatives (\texttt{ConvexOn.abs\_deriv\_sub\_deriv\_le}), so the
-$t$-average of $\mathbb E\bigl|\langle\mathcal L\rangle-\mathbb E\langle\mathcal L\rangle\bigr|$ tends to $0$, where
-$\mathcal L=\partial_tH$.
-\item \emph{Conclusion.} The thermal variance of $\mathcal L$ and Gaussian integration by parts bound
-$\mathbb E\langle(R-\mathbb E\langle R\rangle)^2\rangle$, averaged over $t$, by the two fluctuations of $\mathcal L$.
-\item \emph{Cavity increments.} Write $\mathbb E\log Z_{N+1}-\mathbb E\log Z_N$ with the exact decomposition
-\texttt{sum\_spikeWignerEnergy\_withBot}. Given the $N$-spin disorder, the cavity field is Gaussian with covariance $R$; by
-step~5 it may be replaced by a field of constant variance, by Gaussian interpolation. Averaging the increments gives (9.28).
-\end{enumerate}
-The risk is in step~4 (the signal is random, so convexity must be handled for fixed $(x^\star,z)$) and in step~6 (the self
-consistency of $\mathbb E\langle R\rangle$ between sizes $N$ and $N+1$).
-\end{remark}
-
-\begin{remark}[Proof plan: Theorem 16, state evolution for approximate message passing]\label{rem:inference-zk:plan-state-evolution}
-\zksource{Chapter 9, Theorem 16}
-\emph{Status: a plan, not a proof.} Sources: O.~Feng, R.~Venkataramanan, C.~Rush and R.~Samworth,
-\href{https://arxiv.org/abs/2105.02180}{arXiv:2105.02180}, Theorem~2.1 and Section~6 (the route below);
-A.~Montanari and R.~Venkataramanan, \href{https://arxiv.org/abs/1711.01682}{arXiv:1711.01682} (the spiked matrix);
-R.~Berthier, A.~Montanari and P.-M.~Nguyen, \href{https://arxiv.org/abs/1708.03950}{arXiv:1708.03950} (non-separable
-denoisers, not needed here).
-
-\emph{Target.} Let $W$ be a GOE matrix of size $n$, let $\gamma\in\mathbb R^n$ have empirical laws converging to $\pi$ in
-Wasserstein distance, let $f_k(\cdot,\gamma)$ be Lipschitz and
-$h^{k+1}=Wm^k-b_km^{k-1}$, $m^k=f_k(h^k,\gamma)$, $b_k=n^{-1}\sum_if_k'(h^k_i,\gamma_i)$, with $m^0$ independent of $W$. Then
-for every $k$ and every pseudo-Lipschitz $\psi$,
+Let $Y_k=a_ku_k(x^\star)+z_k$, $k$ in a finite set, with bounded measurable features $u_k$, $z_k$ i.i.d. $N(0,1)$ and $x^\star\sim\nu$, and let $J$
+be a set of observations with $a_j\ne0$. Write $\langle\cdot\rangle$ for the posterior of $x$ and $\mathbb E$ for the expectation over $(x^\star,z)$,
+$Q=\sum_{j\in J}u_j(x)u_j(x^\star)$ and $L=\sum_{j\in J}\big(u_j(x)^2/2-u_j(x)u_j(x^\star)-u_j(x)z_j/(2a_j)\big)$. Then
 \[
-\frac1n\sum_i\psi(h^k_i,\gamma_i)\to\mathbb E\,\psi(G_k,\bar\gamma),\qquad G_k\sim N(0,\tau_k^2),\ \bar\gamma\sim\pi,\quad
-\tau_{k+1}^2=\mathbb E f_k(G_k,\bar\gamma)^2,
+\mathbb E\big\langle(Q-\mathbb E\langle Q\rangle)^2\big\rangle\le4\,\mathbb E\big\langle(L-\mathbb E\langle L\rangle)^2\big\rangle .
 \]
-in probability, with $G_k$ independent of $\bar\gamma$.
-\begin{enumerate}
-\item \emph{Gaussian conditioning.} The law of $W$ given $Wq_1=y_1,\dots,Wq_k=y_k$ is its conditional mean plus an
-independent $P^\perp\tilde WP^\perp$. For deterministic $q_j$ this is uncorrelated-implies-independent for Gaussian vectors;
-the repository has the orthogonal invariance of Gaussian matrices.
-\item \emph{Adaptive queries.} Here $q_{j}$ depends on $y_1,\dots,y_{j-1}$. Prove by induction on $j$ that the formula of
-step~1 still holds (Bolthausen's technique). This is the central new lemma and has no counterpart in the repository.
-\item \emph{Induction on the iterates.} Split $h^{k+1}$ into a combination of earlier iterates, a fresh Gaussian term and an
-error. The Onsager term cancels the bias by Gaussian integration by parts.
-\item \emph{Limits.} A law of large numbers for pseudo-Lipschitz functions of a Gaussian vector plus a fixed array; control
-of the Gram matrices of $(m^j)$, assumed non-degenerate at first and removed by a small perturbation.
-\item \emph{Spiked model.} Apply the recursion to $A=\frac{\sqrt\lambda}{n}v v^{\top}+W$ with $f_k$ the denoiser of
-Theorem~\ref{thm:inference-zk:amp-denoiser}, which is Lipschitz for a bounded prior. The limiting overlap obeys (9.45),
-whose analysis is Theorem~\ref{thm:inference-zk:state-evolution}.
-\end{enumerate}
-The size of this is that of a separate project: steps 2 and 4 are the bulk, and nothing in Mathlib covers them.
+\end{theorem}
+\begin{proof}
+\leanok
+Gaussian integration by parts in each $z_j$ and the Nishimori identity give $\mathbb E\langle L\rangle=-\mathbb E\langle Q\rangle/2$ and
+$\mathbb E\langle QL\rangle=-\mathbb E\langle Q^2\rangle+\tfrac12\mathbb E\sum_{j\in J}\langle Qu_j\rangle\langle u_j\rangle$. With the overlap $q(x,x')=\sum_{j\in J}u_j(x)u_j(x')$ of two samples,
+the sum is at most $(\langle Q^2\rangle+\langle\langle q^2\rangle\rangle)/2$ (arithmetic--geometric mean, then Jensen in $x'$), and $\mathbb E\langle\langle q^2\rangle\rangle=\mathbb E\langle Q^2\rangle$ by the Nishimori
+identity. Hence $\mathbb E\langle(Q-\mathbb E\langle Q\rangle)(L-\mathbb E\langle L\rangle)\rangle\le-\tfrac12\mathbb E\langle(Q-\mathbb E\langle Q\rangle)^2\rangle$, and the conclusion follows by expanding
+$0\le\mathbb E\langle\big((Q-\mathbb E\langle Q\rangle)/2+L-\mathbb E\langle L\rangle\big)^2\rangle$.
+\end{proof}
+
+\begin{theorem}[Chapter 9: fluctuations of the derivative of a random convex function]\label{thm:inference-zk:convex-derivative-variance}
+  \lean{ProbabilityTheory.hasDerivAt_integral_of_convexOn,
+        ProbabilityTheory.intervalIntegral_integral_sq_deriv_sub_le}
+  \leanok
+\zksource{Chapter 9, the cavity computation}
+Let $t\mapsto g_t(\omega)$ be random convex functions on $(0,\infty)$, differentiable, with $g_t\in L^2$, $g'_t\in L^1$, and
+$G(t)=\mathbb Eg_t$. Then $G'(t)=\mathbb Eg'_t$, and if $\operatorname{Var}g_t\le V$ on $[s-\delta,2s+\delta]$, $0<\delta<s$,
+\[
+\int_s^{2s}\mathbb E\big(g'_t-G'(t)\big)^2dt\le4\delta\big(G'(2s+\delta)-G'(s-\delta)\big)^2+\frac{18Vs}{\delta^2}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Convexity compares $g'_t-G'(t)$ with the increments of $g-G$ over distance $\delta$, up to $G'(t+\delta)-G'(t-\delta)$. Square,
+take expectations, and integrate: since $G'$ is monotone, the integral of its increments over $[s,2s]$ is at most $2\delta$
+times its total increment.
+\end{proof}
+
+\begin{theorem}[Chapter 9: overlap concentration from a side channel]\label{thm:inference-zk:side-channel-concentration}
+  \lean{ProbabilityTheory.intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le,
+        ProbabilityTheory.variance_separableLogZ_pi_le,
+        ProbabilityTheory.variance_separableLogZ_noise_le,
+        ProbabilityTheory.variance_integral_separableLogZ_le}
+  \leanok
+  \uses{thm:inference-zk:overlap-side-channel,thm:inference-zk:convex-derivative-variance}
+\zksource{Chapter 9, the cavity computation}
+Perturb a separable Gaussian channel with features bounded by $B$ by side observations $\sqrt t\,v_j(x^\star)+z'_j$,
+$j=1,\dots,N$, with $|v_j|\le B$, and suppose $\operatorname{Var}\log Z_t\le V$ for $t\in[s-\delta,2s+\delta]$, $0<\delta\le s/2$.
+Then with $Q=\sum_jv_j(x)v_j(x^\star)$ and $C=3B^2+2B/\sqrt{s/2}$,
+\[
+\int_s^{2s}\mathbb E\big\langle(Q-\mathbb E\langle Q\rangle)^2\big\rangle dt\le
+4\Big(NC+8\delta N^2C^2+\frac{36(2V+5B^2sN)s}{\delta^2}+\frac{B^2N}2\Big).
+\]
+For a product prior, $V\le2B^2\sum_ka_k^2+\sum_ic_i^2$, where $c_i$ bounds the change of
+$x\mapsto\sum_ka_k^2u_k(x^\star)u_k(x)$ when the coordinate $x^\star_i$ changes.
+\end{theorem}
+\begin{proof}
+\leanok
+$\log Z_t-B\sqrt t\sum_j|z'_j|$ is convex in $t$. Its second derivative dominates the posterior variance of the side-channel
+observable, which bounds the thermal fluctuations; Theorem~\ref{thm:inference-zk:convex-derivative-variance} bounds the
+fluctuations of the posterior mean; then apply Theorem~\ref{thm:inference-zk:overlap-side-channel}. The variance bound is
+Gaussian concentration in the noise and the Efron--Stein inequality in the signal.
+\end{proof}
+
+\begin{theorem}[Chapter 9: overlap concentration for the spiked Wigner model]\label{thm:inference-zk:spike-overlap-concentration}
+  \lean{ProbabilityTheory.tendsto_intervalIntegral_variance_overlap_spikeWigner,
+        ProbabilityTheory.card_filter_symPairs_mem_le}
+  \leanok
+  \uses{thm:inference-zk:side-channel-concentration}
+\zksource{Chapter 9, the cavity computation}
+Let the prior be a product of a law on $[-R,R]$, $\lambda\ge0$ and $s>0$. Observe the spiked Wigner matrix
+$\sqrt{\lambda/N}\,x^\star_ix^\star_j+z_{ij}$, $i\le j$, and $\sqrt t\,x^\star_i+z'_i$, and set $R_N=N^{-1}x\cdot x^\star$. Then
+\[
+\int_s^{2s}\mathbb E\big\langle(R_N-\mathbb E\langle R_N\rangle)^2\big\rangle dt\xrightarrow[N\to\infty]{}0.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Theorem~\ref{thm:inference-zk:side-channel-concentration} with $V=O(N)$ and $\delta=(s/2)N^{-1/3}$: only the $N$ pairs
+containing $i$ move when $x^\star_i$ changes, so $c_i=O(1)$.
+\end{proof}
+
+\begin{theorem}[Monotonicity of the error and convexity in the signal-to-noise ratio]\label{thm:inference-zk:separable-mmse}
+  \lean{ProbabilityTheory.integral_sq_sub_separablePosterior_le,
+        ProbabilityTheory.integral_sq_sub_separablePosterior_anti,
+        ProbabilityTheory.integral_sq_separableMean_mono,
+        ProbabilityTheory.hasDerivAt_separableFreeEntropy_sqrt,
+        ProbabilityTheory.convexOn_separableFreeEntropy_sqrt}
+  \leanok
+\zksource{Chapter 8, the I-MMSE relation}
+Observe $Y_k=a_ku_k(x^\star)+z_k$ with independent standard Gaussian $z_k$ and bounded $u_k$. The minimum mean square
+error of a bounded function of $x^\star$ does not increase when every $|a_k|$ increases. At strengths
+$a_k=\sqrt\lambda\,c_k$ the free entropy $F$ satisfies $F'(\lambda)=\sum_kc_k^2\,\mathbb E\langle u_k\rangle^2/2$, and for
+$c_k\ge0$ it is convex on $(0,\infty)$.
+\end{theorem}
+\begin{proof}
+\leanok
+Two independent observations of strengths $a_k$ and $b_k$ with $a_k^2+b_k^2=c_k^2$ have the sufficient statistic
+$(a_kY_k+b_kY'_k)/c_k$, of strength $c_k$, so the weaker channel is a degradation of the stronger one. The derivative is the
+Gaussian integration by parts, and it is nondecreasing by the monotonicity of the error.
+\end{proof}
+
+\begin{theorem}[The limit of the squared overlap]\label{thm:inference-zk:spike-overlap-limit}
+  \lean{ProbabilityTheory.hasDerivAt_sSup_spikeRSFreeEntropy,
+        ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner}
+  \leanok
+  \uses{thm:inference-zk:separable-mmse, thm:inference-zk:spike-limit}
+\zksource{Chapter 9, Eq. (9.13)}
+Let the prior be a law on $[-R,R]$, $\lambda>0$, and let $m^*$ be the unique maximizer on $[0,R^2]$ of
+$m\mapsto\Phi_{\rm den}(\lambda m)-\lambda m^2/4$. Then the supremum is differentiable in $\lambda$ with derivative
+$m^{*2}/4$, and $\mathbb E\langle(x\cdot x^\star/N)^2\rangle\to m^{*2}$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:separable-mmse, thm:inference-zk:spike-limit}
+The free entropies per site are convex in $\lambda$ and converge to the supremum, which is differentiable at $\lambda$ by
+the envelope theorem; hence their derivatives converge. By the Nishimori identity the finite-size derivative is
+$\mathbb E\langle(x\cdot x^\star/N)^2\rangle/4+O(1/N)$.
+\end{proof}
+
+\begin{remark}[The overlap concentration behind (9.13) and (9.28)]\label{rem:inference-zk:plan-overlap}
+  \uses{thm:inference-zk:spike-overlap-concentration}
+\zksource{Chapter 9, the cavity computation}
+The overlap of a posterior sample with the signal is nearly non-random once the model is slightly perturbed, on average
+over the perturbation (without a perturbation this is false in general). This is
+Theorem~\ref{thm:inference-zk:spike-overlap-concentration}, following J.~Barbier,
+\href{https://arxiv.org/abs/1904.02808}{arXiv:1904.02808}; M.~Lelarge and L.~Miolane,
+\href{https://arxiv.org/abs/1611.03888}{arXiv:1611.03888}, Section~4, reach the same conclusion by mutual information. Here
+the strength $s$ of the perturbation is fixed. The book's next step, the cavity increments
+$\mathbb E\log Z_{N+1}-\mathbb E\log Z_N$ with a perturbation $s_N\to0$, is not formalized: its conclusion (9.28) is already
+Theorem~\ref{thm:inference-zk:spike-limit}.
 \end{remark}
+
+\begin{theorem}[Chapter 9: the message passing iteration through the answers of the matrix]
+\label{thm:inference-zk:amp-representation}
+  \lean{ProbabilityTheory.exists_ampField_representation,
+        ProbabilityTheory.sum_inner_smul_answers,
+        ProbabilityTheory.norm_ampField_succ_sub_div_le,
+        ProbabilityTheory.ampQuery_eq_of_recursion}
+  \leanok
+\uses{thm:inference-zk:goe-adaptive}
+\zksource{Chapter 9, Theorem 16}
+Let $v\in\mathbb R^n$, let $f_k,f'_k$ be measurable and consider $h^0=v$ and
+\[
+h^{k+1}=Wm^k+\frac{\sqrt\lambda}{n}\langle v,m^k\rangle v-b_km^{k-1},\qquad m^k=f_k(h^k),\qquad
+b_k=\frac1n\sum_if'_k(h^k_i),
+\]
+with $b_0m^{-1}=0$ and $W=(G+G^\top)/\sqrt{2n}$. For every $K$ the law of $(h^0,\dots,h^K)$ is that of the same
+iteration with $Wm^k$ expressed through answers to the Gram--Schmidt orthonormalisation $q_0,q_1,\dots$ of
+$m^0,m^1,\dots$, the answers being built from independent standard Gaussian vectors $g_0,\dots,g_{K-1}$ as in
+Theorem~\ref{thm:inference-zk:goe-adaptive}; the query $q_l$ depends on $g_j$, $j<l$, only. Moreover, for $k<K$, with
+$r_j=\langle q_j,m^k\rangle/\sqrt n$, $a_i=\langle g_i,m^k\rangle/n$, $r'_i=\langle q_i,m^{k-1}\rangle/\sqrt n$ and
+$|f_k|\le B$,
+\[
+\frac1{\sqrt n}\Big\|h^{k+1}-\frac{\sqrt\lambda}{n}\langle v,m^k\rangle v-\sum_{j\le k}r_jg_j\Big\|
+\le\sum_{i<k}|a_i-b_kr'_i|+2B\sum_{j\le k}\sum_{l\le j}\frac{|\langle q_l,g_j\rangle|}{\sqrt n}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Expand $Wm^k=\sum_{j\le k}\langle q_j,m^k\rangle Wq_j$ and insert the formula for the answers. The terms along the
+earlier queries are cancelled, up to $a_i-b_kr'_i$, by the Onsager term; the rest is small in the overlaps
+$\langle q_l,g_j\rangle$.
+\end{proof}
+
+\begin{theorem}[Theorem 16: state evolution for approximate message passing]\label{thm:inference-zk:amp-state-evolution}
+  \lean{ProbabilityTheory.ampStateEvolution,
+        ProbabilityTheory.ae_tendsto_average_comp_sum_mul,
+        ProbabilityTheory.integral_prod_pi_gaussianReal_mul_comp_sum_mul,
+        ProbabilityTheory.tendsto_measureReal_ampField_goeAction}
+  \leanok
+\uses{thm:inference-zk:amp-representation}
+\zksource{Chapter 9, Theorem 16}
+In the iteration of Theorem~\ref{thm:inference-zk:amp-representation} let the entries of $v$ be independent with law
+$\mu$, $|v_i|\le R$, independent of $G$. Let $|f_k|\le B_k$, let $f'_k$ be the derivative of $f_k$, with $|f'_k|\le L_k$
+and $f'_k$ Lipschitz. Define $(\mu_0,\tau_0)=(1,0)$ and, with $V\sim\mu$ and $Z\sim N(0,1)$ independent,
+\[
+\mu_{k+1}=\sqrt\lambda\,\mathbb E\big[Vf_k(\mu_kV+\tau_kZ)\big],\qquad \tau_{k+1}^2=\mathbb Ef_k(\mu_kV+\tau_kZ)^2 .
+\]
+Then for every $k$ and every bounded measurable $\psi(h,v)$ which is Lipschitz in $h$ uniformly in $v$,
+\[
+\frac1n\sum_i\psi(h^k_i,v_i)\ \longrightarrow\ \mathbb E\,\psi(\mu_kV+\tau_kZ,V)\quad\text{in probability.}
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+By Theorem~\ref{thm:inference-zk:amp-representation} it suffices to treat the iteration written in the answers, on one
+probability space. There $\langle q_l,g_j\rangle/\sqrt n\to0$ almost surely for $l\le j$, because $q_l$ does not depend
+on $g_j$ and the fourth moments are summable. By induction on $k$, $h^k$ is close in root mean square to
+$\mu_kv+\sum_j\theta_jg_j$ with $\|\theta\|\to\tau_k$. A strong law uniform in the bounded coefficients $\theta$ gives the
+empirical averages, Gaussian integration by parts gives $a_i-b_kr'_i\to0$, and the estimate of
+Theorem~\ref{thm:inference-zk:amp-representation} gives the next step.
+\end{proof}
+
+\begin{theorem}[Chapter 9: state evolution of Bayes-optimal message passing]\label{thm:inference-zk:amp-bayes}
+  \lean{ProbabilityTheory.ampBayesDenoiser,
+        ProbabilityTheory.ampStateEvolution_ampBayesDenoiser,
+        ProbabilityTheory.tendsto_measureReal_ampField_denoiser,
+        ProbabilityTheory.abs_variance_denoiser_sub_le}
+  \leanok
+\uses{thm:inference-zk:amp-state-evolution,thm:inference-zk:state-evolution,thm:inference-zk:amp-denoiser}
+\zksource{Chapter 9, equations (9.43)--(9.45)}
+Let $\lambda\ge0$, $m_0=0$, $m_{k+1}=q(\lambda m_k)$ with $q$ the overlap of the scalar channel, $f_0=\mathbb EV$ and
+$f_k(h)=\eta(\lambda m_k,\sqrt\lambda h)$ for $k\ge1$. Then $(\mu_{k+1},\tau_{k+1})=(\sqrt\lambda m_{k+1},\sqrt{m_{k+1}})$,
+so that for $k\ge1$ the empirical averages of $\psi(h^k_i,v_i)$ converge in probability to
+$\mathbb E\,\psi(\sqrt\lambda m_kV+\sqrt{m_k}Z,V)$.
+\end{theorem}
+\begin{proof}
+\leanok
+$\mathbb E[V\eta]=\mathbb E[\eta^2]=q$ by the Nishimori identity. The denoisers are bounded by $R$, their derivatives are
+posterior variances, and these are Lipschitz.
+\end{proof}

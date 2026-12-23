@@ -9,6 +9,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Probability.Independence.Integration
+public import Mathlib.Probability.Moments.Variance
 
 /-!
 # Bounds on products of scaled Gaussian moments
@@ -147,5 +149,42 @@ theorem integrable_dist_sqrt_path_and_integral_le {μ ν : Measure ℝ} [IsProba
   calc |a| * ∫ t, |t| ∂μ + |b| * ∫ t, |t| ∂ν ≤ |a| * 1 + |b| * 1 := by gcongr
     _ ≤ 1 / √q₀ * |q - q₀| + 1 / √(1 - q₀) * |q - q₀| := by linarith
     _ = _ := by ring
+
+/-- The sum of the absolute values of the coordinates in `J` of a standard Gaussian vector has
+mean at most `card J`. -/
+theorem integral_sum_abs_eval_pi_gaussianReal_le {ι : Type*} [Fintype ι] (J : Finset ι) :
+    ∫ z, ∑ i ∈ J, |z i| ∂Measure.pi (fun _ : ι => gaussianReal 0 1) ≤ J.card := by
+  have hi (i : ι) : Integrable (fun z : ι → ℝ => |z i|)
+      (Measure.pi fun _ : ι => gaussianReal 0 1) :=
+    integrable_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i) (f := fun x : ℝ => |x|)
+      ((memLp_id_gaussianReal 1).integrable le_rfl).abs
+  rw [integral_finsetSum _ fun i _ => hi i]
+  refine (Finset.sum_le_sum fun i _ => ?_).trans_eq (by rw [Finset.sum_const, nsmul_one])
+  rw [integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i) (f := fun x : ℝ => |x|)
+    continuous_abs.aestronglyMeasurable]
+  exact integral_abs_gaussianReal_le_one
+
+/-- The sum of the absolute values of the coordinates in `J` of a standard Gaussian vector has
+variance at most `card J`. -/
+theorem variance_sum_abs_eval_pi_gaussianReal_le {ι : Type*} [Fintype ι] (J : Finset ι) :
+    Var[fun z => ∑ i ∈ J, |z i|; Measure.pi (fun _ : ι => gaussianReal 0 1)] ≤ J.card := by
+  have h2 : MemLp (fun x : ℝ => |x|) 2 (gaussianReal 0 1) := (memLp_id_gaussianReal 2).norm
+  have hL (i : ι) : MemLp (fun z : ι → ℝ => |z i|) 2
+      (Measure.pi fun _ : ι => gaussianReal 0 1) :=
+    h2.comp_measurePreserving (measurePreserving_eval (fun _ : ι => gaussianReal 0 1) i)
+  have hind : iIndepFun (fun (i : ι) (z : ι → ℝ) => |z i|)
+      (Measure.pi fun _ : ι => gaussianReal 0 1) :=
+    iIndepFun_pi (μ := fun _ : ι => gaussianReal 0 1) (X := fun _ x => |x|)
+      fun _ => continuous_abs.aemeasurable
+  have h := IndepFun.variance_sum (s := J) (fun i _ => hL i)
+    fun i _ j _ hij => hind.indepFun hij
+  rw [Finset.sum_fn] at h
+  rw [h]
+  refine (Finset.sum_le_sum fun i _ => ?_).trans_eq (by rw [Finset.sum_const, nsmul_one])
+  refine (variance_le_expectation_sq (hL i).aestronglyMeasurable).trans (le_of_eq ?_)
+  simp only [Pi.pow_apply, sq_abs]
+  rw [integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i) (f := fun x : ℝ => x ^ 2)
+    (continuous_pow 2).aestronglyMeasurable]
+  simpa using integral_pow_add_two_gaussianReal 0
 
 end ProbabilityTheory

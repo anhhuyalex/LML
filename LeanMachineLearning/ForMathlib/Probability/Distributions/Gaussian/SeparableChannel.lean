@@ -321,6 +321,16 @@ theorem measurable_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Measurable 
   exact Real.measurable_log.comp (h.stronglyMeasurable.integral_prod_right' (ν := ν)).measurable
 
 omit [IsFiniteMeasure ν] [NeZero ν] in
+/-- The posterior average of an observable depending on the signal and the noise is jointly
+measurable in them. -/
+theorem measurable_integral_separablePosterior_joint {u : K → α → ℝ}
+    (hu : ∀ k, Measurable (u k)) (a : K → ℝ) {G : α × (K → ℝ) → α → ℝ}
+    (hG : Measurable (Function.uncurry G)) :
+    Measurable fun p : α × (K → ℝ) => ∫ x, G p x ∂separablePosterior ν a u p.1 p.2 := by
+  simp_rw [separablePosterior_def]
+  exact measurable_integral_tilted_dep (measurable_separable_energy_joint hu a) hG
+
+omit [IsFiniteMeasure ν] [NeZero ν] in
 /-- The posterior mean of `u k` is jointly measurable in the signal and the noise. -/
 theorem measurable_separableMean {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) (a : K → ℝ)
     (k : K) : Measurable fun p : α × (K → ℝ) => separableMean ν a u p.1 p.2 k :=
@@ -421,6 +431,31 @@ theorem integrable_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Measurable 
     ((measurable_separableLogZ (ν := ν) hu a).comp
       (measurable_const.prodMk measurable_id)).aestronglyMeasurable
     (ae_of_all _ fun z => by simpa [Real.norm_eq_abs] using abs_separableLogZ_le hu hub a ha ξ z)
+
+/-- The log-partition function is square-integrable in a signal of any finite law and the
+noise. -/
+theorem memLp_separableLogZ (ρ : Measure α) [IsFiniteMeasure ρ] {u : K → α → ℝ}
+    (hu : ∀ k, Measurable (u k)) {B : ℝ} (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ) :
+    MemLp (fun p : α × (K → ℝ) => separableLogZ ν a u p.1 p.2) 2
+      (ρ.prod (Measure.pi fun _ : K => gaussianReal 0 1)) := by
+  set A := ∑ k, |a k|
+  have ha (k : K) : |a k| ≤ A :=
+    Finset.single_le_sum (fun i _ => abs_nonneg (a i)) (Finset.mem_univ k)
+  have hz (k : K) : MemLp (fun z : K → ℝ => |z k|) 2
+      (Measure.pi fun _ : K => gaussianReal 0 1) :=
+    ((memLp_id_gaussianReal 2).comp_measurePreserving
+      (measurePreserving_eval (fun _ : K => gaussianReal 0 1) k)).norm
+  have hbound : MemLp (fun z : K → ℝ => |Real.log (ν.real Set.univ)| +
+      ∑ k, ((A * B + |z k|) * (A * B) + (A * B) ^ 2 / 2)) 2
+      (Measure.pi fun _ : K => gaussianReal 0 1) := by
+    refine (memLp_const _).add (memLp_finsetSum _ fun k _ => .add ?_ (memLp_const _))
+    refine (((memLp_const (A * B)).add (hz k)).const_mul (A * B)).ae_eq
+      (ae_of_all _ fun z => ?_)
+    rw [Pi.add_apply, mul_comm]
+  refine (hbound.comp_snd ρ).of_le (measurable_separableLogZ hu a).aestronglyMeasurable
+    (ae_of_all _ fun p => ?_)
+  rw [Real.norm_eq_abs, Real.norm_eq_abs]
+  exact (abs_separableLogZ_le hu hub a ha p.1 p.2).trans (le_abs_self _)
 
 /-- The expected log-partition function over the noise is bounded by a constant independent of
 the hidden signal `ξ`. -/

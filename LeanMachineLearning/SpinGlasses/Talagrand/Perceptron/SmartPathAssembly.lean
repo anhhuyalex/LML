@@ -127,7 +127,7 @@ theorem integral_coupling_mul_smartPathDisorder {N M : ℕ} {Pold : Measure (Fin
   rw [integral_prod _ hq1, integral_prod _ hq2]
   refine integral_congr_ae ?_
   filter_upwards [hq1.prod_right_ae, hq2.prod_right_ae] with g ha1 ha2
-  have := integral_eval_mul_pi_gaussianReal_eq_of_coord (fun _ : Fin M => (1 : ℝ≥0)) k
+  have := integral_eval_smul_pi_gaussianReal_eq_of_coord (fun _ : Fin M => (1 : ℝ≥0)) k
     (G := fun a => Φ ((g, a), y)) (G' := fun a => Φ' ((g, a), y)) (fun a => hder g a y)
     ha1 ha2
   simpa using this

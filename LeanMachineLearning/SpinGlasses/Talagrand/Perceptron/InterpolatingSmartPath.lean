@@ -1573,7 +1573,8 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
       exact mul_le_mul_of_nonneg_left
         (abs_replicaPairAverage_le _ F_st (fun _ => (hCf _).trans (le_abs_self _)) hK₀)
         (by positivity)
-    have hStein := integral_id_mul_gaussianReal_eq_of_abs_deriv_le v hderiv hPAb
+    have hStein := integral_id_smul_gaussianReal_eq_of_norm_deriv_le v hderiv hPAb
+    simp only [smul_eq_mul] at hStein
     have hpt (y : ℝ) : replicaDiff (μ (mkΩ gaz z' zl y)) F_st
         (fun x => -((x.1.2 : ℤ) : ℝ) * y / (2 * q_t)) = (-(1 / (2 * q_t)) * y) * Gf y := by
       have hfun : (fun x : InterpSPState N M => -((x.1.2 : ℤ) : ℝ) * y / (2 * q_t)) =

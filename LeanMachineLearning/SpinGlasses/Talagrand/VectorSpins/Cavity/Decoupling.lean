@@ -101,7 +101,7 @@ theorem skVectorCavityAverage_zero_centered_mul_eq_zero {d N : ℕ} {Ω : Type*}
           skVectorFieldExponent ξ β ρ q (fun w => Y w ω) (σ (Fin.last N)) :=
       funext fun σ => skVectorCavityEnergy_zero ξ N β ρ q _ _ _ σ
     rw [hfun]
-    exact integral_pi_tilted_split μ
+    exact integral_pi_tilted_split_smul μ
       (fun τ => skVectorEnergy N (β * Real.sqrt ((N : ℝ) / ((N : ℝ) + 1))) (fun p => g p ω)
         (fun j => ξ (τ j)))
       (skVectorFieldExponent ξ β ρ q (fun w => Y w ω)) Ψ Ψ₂

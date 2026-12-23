@@ -14,7 +14,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianClassRe
 
 The pair recurrence (1.313), divided by `1 - β²(1 - 2q + q̂) ≥ 3/4`, has the coefficient
 `A² = (1 - 2q + q̂) / (1 - β²(1 - 2q + q̂))`, which is bounded by `4/3`. The generic Gaussian
-reference `exists_gaussian_class_moment_error` therefore gives Proposition 1.10.4: every mixed
+reference `exists_gaussian_class_moment_error_smul` therefore gives Proposition 1.10.4: every mixed
 `T`-moment equals the product, over classes of equal ordered replica pairs, of the Gaussian
 moments of variance `A² / (N+1)` of the class sizes, times the moment of the factors that are
 not pair factors, up to `O(k+1)`.
@@ -94,7 +94,7 @@ theorem sk_T_pair_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
     ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
       ∏ j ∈ s, T j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have hmain := exists_gaussian_class_moment_error (J := J) (ι := R × R) P
+  have hmain := exists_gaussian_class_moment_error_smul (J := J) (ι := R × R) P
     (fun j => (a j, b j)) valid F (fun θ => αf θ / (1 - θ.1 ^ 2 * αf θ)) (4 / 3)
     (fun θ hθ => div_nonneg (hα θ hθ).1 (by linarith only [hD θ hθ]))
     (fun θ hθ => by
@@ -129,7 +129,7 @@ theorem sk_T_pair_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
           field_simp
         exact key _ _ _ _ _ _ hDpos.ne' hN
       change |F (β, h, q) N s - _| ≤ _
-      rw [e, abs_div, abs_of_pos hDpos, div_le_iff₀ hDpos]
+      rw [smul_eq_mul, e, abs_div, abs_of_pos hDpos, div_le_iff₀ hDpos]
       have hy : 0 ≤ C₀ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by positivity
       have e4 : 4 / 3 * C₀ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) =
           4 / 3 * (C₀ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2)) := by ring
