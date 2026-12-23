@@ -83,19 +83,20 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
-      ∀ f : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ, (∀ z, 0 ≤ f z) →
+      ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ, (∀ x z, 0 ≤
+          f x z) →
       let η : Ω → ι → EuclideanSpace ℝ κ := fun ω i => WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ)
       let B : Set (EuclideanSpace ℝ κ) :=
         closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β))
       let G : Ω → Measure (EuclideanSpace ℝ κ) := fun ω => (volume.restrict B).tilted fun z =>
         ∑ i, Real.log (Real.cosh (β * ⟪η ω i, z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2
-      (∀ ω, MemLp f 2 ((hopfieldSmoothedGibbs β (fun _ => h) (η ω)).prod
+      (∀ ω, MemLp (f (η ω)) 2 ((hopfieldSmoothedGibbs β (fun _ => h) (η ω)).prod
         (hopfieldSmoothedGibbs β (fun _ => h) (η ω)))) →
-      ∫ ω, ∫ z, f z ∂(hopfieldSmoothedGibbs β (fun _ => h) (η ω)).prod
+      ∫ ω, ∫ z, f (η ω) z ∂(hopfieldSmoothedGibbs β (fun _ => h) (η ω)).prod
           (hopfieldSmoothedGibbs β (fun _ => h) (η ω)) ∂P ≤
-        ∫ ω, ∫ z, f z ∂(G ω).prod (G ω) ∂P +
+        ∫ ω, ∫ z, f (η ω) z ∂(G ω).prod (G ω) ∂P +
         K * Real.exp (-(Fintype.card ι / K)) *
-          √(∫ ω, ∫ z, f z ^ 2 ∂(hopfieldSmoothedGibbs β (fun _ => h) (η ω)).prod
+          √(∫ ω, ∫ z, f (η ω) z ^ 2 ∂(hopfieldSmoothedGibbs β (fun _ => h) (η ω)).prod
             (hopfieldSmoothedGibbs β (fun _ => h) (η ω)) ∂P) := by
   obtain ⟨L₀, hL₀, hloc⟩ :=
     exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le.{u, v, w}
@@ -118,10 +119,10 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
     (hopfieldSmoothedGibbs β (fun _ => h) (rows a)).prod
       (hopfieldSmoothedGibbs β (fun _ => h) (rows a))
   have key := integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt
-    (P := P) (fun ω => μ₂ (A ω)) (hBm.prod hBm) hf0 hf2
-    (hfin fun a => ∫ z, f z ∂(μ₂ a)[|B ×ˢ B])
+    (P := P) (fun ω => μ₂ (A ω)) (hBm.prod hBm) (fun ω => hf0 (η ω)) hf2
+    (hfin fun a => ∫ z, f (rows a) z ∂(μ₂ a)[|B ×ˢ B])
     (hfin fun a => (μ₂ a).real (B ×ˢ B)ᶜ)
-    (hfin fun a => ∫ z, f z ^ 2 ∂μ₂ a)
+    (hfin fun a => ∫ z, f (rows a) z ^ 2 ∂μ₂ a)
   simp only [μ₂, Measure.cond_prod, hopfieldSmoothedGibbs_cond_eq_tilted _ hβ0 hN _ hBm] at key
   refine key.trans (add_le_add_right (mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _)) _)
   -- the mass outside `B × B` is at most twice the mass outside `B`
@@ -346,7 +347,8 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
       (ψ ω))) (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j)
     (Continuous.measurable (by fun_prop))
     (c₀ := 1) hgrow hcenter hK₆.le hD
-    (fun f hf0 hf2 => htr' k₀ hpiv hind hlaw hN hlT f hf0 hf2) (fun j hj => ?_) hk hkN
+    (fun f hf0 hf2 => htr' k₀ hpiv hind hlaw hN hlT (fun _ => f) (fun _ => hf0) hf2) (fun j hj =>
+        ?_) hk hkN
   have h2 := (hP' j hj).2
   dsimp only at h2
   refine (le_of_eq (integral_congr_ae (ae_of_all _ fun ω => ?_))).trans h2

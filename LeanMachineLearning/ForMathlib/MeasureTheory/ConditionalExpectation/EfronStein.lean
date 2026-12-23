@@ -6,9 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.L2Projection
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.ConditionalExpectation
 public import Mathlib.Probability.Moments.Variance
@@ -23,7 +25,15 @@ of probability spaces and any square integrable `ψ i` not depending on the coor
 
 `MeasureTheory.variance_pi_le_sum_sq_of_abs_sub_le` is the bounded form: if `ψ i` does not depend on
 the coordinate `i` and `|φ - ψ i| ≤ c i`, then `Var φ ≤ ∑_i (c i)²`, with no integrability
-assumption.
+assumption. `MeasureTheory.integral_sq_sub_integral_le_sum_of_update_eq` is the `L²` form, and
+`MeasureTheory.integral_sq_sub_le_add_of_update` bounds one term `∫ (φ - ψ i)²` when the mean over
+the coordinate `i` is only controlled on an event which does not depend on this coordinate.
+`MeasureTheory.integral_integral_sq_sub_mean_le_of_update` is the version for the averages of a
+random probability measure.
+
+For fourth moments, `MeasureTheory.integral_sq_sq_sub_sq_le_of_update` bounds `∫ (φ² - ψ²)²` for one
+coordinate, and `MeasureTheory.integral_pow_four_le_of_update_eq` bounds `∫ φ⁴` by `(∫ φ²)²` plus
+the sum of these terms.
 
 `MeasureTheory.integral_sq_sub_integral_le_half_sum_integral_update` is the form with an
 independent copy `X^{(i)}` of the `i`-th coordinate (Krzakala--Zdeborová, Theorem 8):
@@ -221,6 +231,183 @@ theorem integral_sq_sub_integral_le_sum_update {Φ : (∀ i, Ω i) → ℝ} (hΦ
   · exact (hΦ.comp (measurable_update_const i (c i))).stronglyMeasurable
   · exact hΦ.comp (measurable_update_left)
 
+/-- **Efron-Stein with functions that ignore one coordinate.** For square integrable `φ` and
+`ψ i`, where `ψ i` is measurable and does not change when the coordinate `i` changes,
+`Var φ ≤ ∑_i ∫ (φ - ψ i)²`. This is `integral_sq_sub_integral_le_sum_pi` with the independence of
+the coordinate stated through `Function.update`. -/
+theorem integral_sq_sub_integral_le_sum_of_update_eq {φ : (∀ i, Ω i) → ℝ}
+    (hφ : MemLp φ 2 (Measure.pi μ)) {ψ : ι → (∀ i, Ω i) → ℝ} (hψ : ∀ i, Measurable (ψ i))
+    (hψ2 : ∀ i, MemLp (ψ i) 2 (Measure.pi μ))
+    (hψi : ∀ i ω c, ψ i (Function.update ω i c) = ψ i ω) :
+    ∫ ω, (φ ω - ∫ x, φ x ∂Measure.pi μ) ^ 2 ∂Measure.pi μ ≤
+      ∑ i, ∫ ω, (φ ω - ψ i ω) ^ 2 ∂Measure.pi μ := by
+  refine integral_sq_sub_integral_le_sum_pi μ hφ (ψ := ψ) (fun i => ?_) hψ2
+  obtain ⟨c₀⟩ : Nonempty (Ω i) := (μ i).nonempty_of_neZero
+  rw [show ψ i = ψ i ∘ fun ω => Function.update ω i c₀ from funext fun ω => (hψi i ω c₀).symm]
+  exact ((hψ i).comp (measurable_update_const i c₀)).stronglyMeasurable
+
+/-- **A leave-one-out difference on a good event.** Let `ψ` and the event `S` not depend on the
+coordinate `i`. If on `S` the mean of `(φ - ψ)²` over the coordinate `i` is at most `c`, and
+`|φ - ψ| ≤ D` everywhere, then `∫ (φ - ψ)² ≤ c + D² ℙ(Sᶜ)`. -/
+theorem integral_sq_sub_le_add_of_update {φ ψ : (∀ i, Ω i) → ℝ}
+    (hφ : AEStronglyMeasurable φ (Measure.pi μ)) (hψ : AEStronglyMeasurable ψ (Measure.pi μ))
+    (i : ι) {S : Set (∀ i, Ω i)} (hS : MeasurableSet S)
+    (hSi : ∀ ω c, Function.update ω i c ∈ S ↔ ω ∈ S)
+    (hψi : ∀ ω c, ψ (Function.update ω i c) = ψ ω) {c D : ℝ} (hc : 0 ≤ c)
+    (hle : ∀ ω ∈ S, ∫ t, (φ (Function.update ω i t) - ψ ω) ^ 2 ∂μ i ≤ c)
+    (hD : ∀ ω, |φ ω - ψ ω| ≤ D) :
+    ∫ ω, (φ ω - ψ ω) ^ 2 ∂Measure.pi μ ≤ c + D ^ 2 * (Measure.pi μ).real Sᶜ := by
+  have hsq : ∀ ω, (φ ω - ψ ω) ^ 2 ≤ D ^ 2 := fun ω => by
+    rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hD ω) 2
+  have hint : Integrable (fun ω => (φ ω - ψ ω) ^ 2) (Measure.pi μ) :=
+    Integrable.of_bound ((hφ.sub hψ).pow 2) (D ^ 2) (ae_of_all _ fun ω => by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]; exact hsq ω)
+  have hgood : ∫ ω in S, (φ ω - ψ ω) ^ 2 ∂Measure.pi μ ≤ c := by
+    rw [← integral_indicator hS]
+    refine integral_pi_le_of_integral_update_le μ i
+      (fun ω => Set.indicator_nonneg (fun _ _ => sq_nonneg _) ω) fun ω => ?_
+    by_cases hω : ω ∈ S
+    · simpa [Set.indicator_apply, hSi, hω, hψi] using hle ω hω
+    · simpa [Set.indicator_apply, hSi, hω] using hc
+  have hbad : ∫ ω in Sᶜ, (φ ω - ψ ω) ^ 2 ∂Measure.pi μ ≤ D ^ 2 * (Measure.pi μ).real Sᶜ :=
+    (setIntegral_mono hint.integrableOn (integrable_const _).integrableOn hsq).trans_eq
+      (by simp [mul_comm])
+  linarith [integral_add_compl hS hint]
+
+/-- **A leave-one-out difference of squares on a good event.** Let `ψ` and the event `S` not depend
+on the coordinate `i`. If on `S` the means of `(φ - ψ)²` and of `(φ - ψ)⁴` over the coordinate `i`
+are at most `c₂` and `c₄`, and `|φ|, |ψ| ≤ D` everywhere, then
+`∫ (φ² - ψ²)² ≤ 8 c₂ ∫ ψ² + 2 c₄ + D⁴ ℙ(Sᶜ)`. -/
+theorem integral_sq_sq_sub_sq_le_of_update {φ ψ : (∀ i, Ω i) → ℝ}
+    (hφ : AEStronglyMeasurable φ (Measure.pi μ)) (hψ : AEStronglyMeasurable ψ (Measure.pi μ))
+    (i : ι) {S : Set (∀ i, Ω i)} (hS : MeasurableSet S)
+    (hSi : ∀ ω c, Function.update ω i c ∈ S ↔ ω ∈ S)
+    (hψi : ∀ ω c, ψ (Function.update ω i c) = ψ ω) {c₂ c₄ D : ℝ} (hc₂ : 0 ≤ c₂) (hc₄ : 0 ≤ c₄)
+    (h₂ : ∀ ω ∈ S, ∫ t, (φ (Function.update ω i t) - ψ ω) ^ 2 ∂μ i ≤ c₂)
+    (h₄ : ∀ ω ∈ S, ∫ t, (φ (Function.update ω i t) - ψ ω) ^ 4 ∂μ i ≤ c₄)
+    (hi₂ : ∀ ω, Integrable (fun t => (φ (Function.update ω i t) - ψ ω) ^ 2) (μ i))
+    (hi₄ : ∀ ω, Integrable (fun t => (φ (Function.update ω i t) - ψ ω) ^ 4) (μ i))
+    (hφD : ∀ ω, |φ ω| ≤ D) (hψD : ∀ ω, |ψ ω| ≤ D) :
+    ∫ ω, (φ ω ^ 2 - ψ ω ^ 2) ^ 2 ∂Measure.pi μ ≤
+      8 * c₂ * ∫ ω, ψ ω ^ 2 ∂Measure.pi μ + 2 * c₄ + D ^ 4 * (Measure.pi μ).real Sᶜ := by
+  let f : (∀ i, Ω i) → ℝ := fun ω => 8 * ψ ω ^ 2 * (φ ω - ψ ω) ^ 2 + 2 * (φ ω - ψ ω) ^ 4
+  have hf0 : ∀ ω, 0 ≤ f ω := fun ω => by positivity
+  have hψ2 : Integrable (fun ω => ψ ω ^ 2) (Measure.pi μ) :=
+    .of_bound (hψ.pow 2) (D ^ 2) (ae_of_all _ fun ω => by
+      rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) (hψD ω) 2)
+  have hdD : ∀ ω, |φ ω - ψ ω| ≤ 2 * D := fun ω =>
+    (abs_sub _ _).trans ((add_le_add (hφD ω) (hψD ω)).trans_eq (two_mul D).symm)
+  have hfi : Integrable f (Measure.pi μ) :=
+    ((hψ2.const_mul 8).mul_bdd (c := (2 * D) ^ 2) ((hφ.sub hψ).pow 2) (ae_of_all _ fun ω => by
+      rw [Pi.pow_apply, Pi.sub_apply, Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) (hdD ω) 2)).add
+    ((Integrable.of_bound ((hφ.sub hψ).pow 4) ((2 * D) ^ 4) (ae_of_all _ fun ω => by
+      rw [Pi.pow_apply, Pi.sub_apply, norm_pow, Real.norm_eq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) (hdD ω) 4)).const_mul 2)
+  have hgood : ∫ ω in S, f ω ∂Measure.pi μ ≤ 8 * c₂ * ∫ ω, ψ ω ^ 2 ∂Measure.pi μ + 2 * c₄ := by
+    rw [← integral_indicator hS, integral_pi_eq_integral_update μ i (hfi.indicator hS)]
+    refine (integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun t =>
+      Set.indicator_nonneg (fun ω _ => hf0 ω) _) ((hψ2.const_mul (8 * c₂)).add
+        (integrable_const (2 * c₄))) (ae_of_all _ fun ω => ?_)).trans_eq ?_
+    · by_cases hω : ω ∈ S
+      · have he : ∀ t, S.indicator f (Function.update ω i t) = f (Function.update ω i t) :=
+          fun t => Set.indicator_of_mem ((hSi ω t).2 hω) f
+        simp only [he, f, hψi, Pi.add_apply]
+        rw [integral_add ((hi₂ ω).const_mul _) ((hi₄ ω).const_mul _), integral_const_mul,
+          integral_const_mul]
+        have := mul_le_mul_of_nonneg_left (h₂ ω hω) (by positivity : 0 ≤ 8 * ψ ω ^ 2)
+        linarith [h₄ ω hω]
+      · have he : ∀ t, S.indicator f (Function.update ω i t) = 0 :=
+          fun t => Set.indicator_of_notMem (fun h => hω ((hSi ω t).1 h)) f
+        simp only [he, integral_zero, Pi.add_apply]
+        positivity
+    · rw [integral_add' (hψ2.const_mul (8 * c₂)) (integrable_const _), integral_const_mul]
+      simp
+  have hbound : ∀ ω, (φ ω ^ 2 - ψ ω ^ 2) ^ 2 ≤
+      S.indicator f ω + Sᶜ.indicator (fun _ => D ^ 4) ω := fun ω => by
+    by_cases hω : ω ∈ S
+    · rw [Set.indicator_of_mem hω, Set.indicator_of_notMem (Set.notMem_compl_iff.2 hω), add_zero]
+      linarith [sq_nonneg ((φ ω - ψ ω) * (φ ω - 3 * ψ ω))]
+    · rw [Set.indicator_of_notMem hω, Set.indicator_of_mem (Set.mem_compl hω), zero_add]
+      have h : ∀ x : ℝ, |x| ≤ D → x ^ 2 ≤ D ^ 2 := fun x hx =>
+        (sq_abs x).symm.trans_le (pow_le_pow_left₀ (abs_nonneg _) hx 2)
+      have h1 := abs_sub_le_of_nonneg_of_le (sq_nonneg _) (h _ (hφD ω)) (sq_nonneg _) (h _ (hψD ω))
+      calc _ = |φ ω ^ 2 - ψ ω ^ 2| ^ 2 := (sq_abs _).symm
+        _ ≤ (D ^ 2) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
+        _ = _ := by ring
+  refine (integral_mono_of_nonneg (ae_of_all _ fun ω => sq_nonneg _) ((hfi.indicator hS).add
+    ((integrable_const (D ^ 4)).indicator hS.compl)) (ae_of_all _ hbound)).trans ?_
+  rw [integral_add' (hfi.indicator hS) ((integrable_const (D ^ 4)).indicator hS.compl),
+    integral_indicator hS, integral_indicator hS.compl]
+  simpa [mul_comm (D ^ 4)] using hgood
+
+/-- **Fourth moments from leave-one-out approximations of the square.** For bounded `φ` and `ψ i`,
+where `ψ i` does not depend on the coordinate `i`,
+`∫ φ⁴ ≤ (∫ φ²)² + ∑ i, ∫ (φ² - (ψ i)²)²`. -/
+theorem integral_pow_four_le_of_update_eq {φ : (∀ i, Ω i) → ℝ} (hφ : MemLp φ 4 (Measure.pi μ))
+    {ψ : ι → (∀ i, Ω i) → ℝ} (hψ : ∀ i, Measurable (ψ i)) (hψ4 : ∀ i, MemLp (ψ i) 4 (Measure.pi μ))
+    (hψi : ∀ i ω c, ψ i (Function.update ω i c) = ψ i ω) :
+    ∫ ω, φ ω ^ 4 ∂Measure.pi μ ≤ (∫ ω, φ ω ^ 2 ∂Measure.pi μ) ^ 2 +
+      ∑ i, ∫ ω, (φ ω ^ 2 - ψ i ω ^ 2) ^ 2 ∂Measure.pi μ := by
+  have hsq : ∀ {f : (∀ i, Ω i) → ℝ}, MemLp f 4 (Measure.pi μ) →
+      MemLp (fun ω => f ω ^ 2) 2 (Measure.pi μ) := fun {f} hf => by
+    refine (memLp_two_iff_integrable_sq (hf.aestronglyMeasurable.pow 2)).2 ?_
+    have := hf.integrable_norm_pow (p := 4) (by norm_num)
+    simpa only [Real.norm_eq_abs, (by decide : Even 4).pow_abs, Pi.pow_apply, ← pow_mul] using this
+  have h := integral_sq_sub_integral_le_sum_of_update_eq μ (hsq hφ)
+    (ψ := fun i ω => ψ i ω ^ 2) (fun i => (hψ i).pow_const 2) (fun i => hsq (hψ4 i))
+    fun i ω c => by rw [hψi]
+  rw [← variance_eq_integral (hsq hφ).aestronglyMeasurable.aemeasurable,
+    variance_eq_sub (hsq hφ)] at h
+  simp only [Pi.pow_apply, ← pow_mul] at h
+  linarith
+
+/-- **Total fluctuation of a random average.** Let `G ω` be a random probability measure and `f ω` a
+random function with `|f ω| ≤ D`. Suppose that the variance of `f ω` under `G ω` is at most `V` on
+the event `S`, and that the mean `∫ f ω dG ω` has leave-one-out approximations `ψ i`. Then the mean
+square distance of `f` to its total mean `m` is at most
+`V + D² ℙ(Sᶜ) + ∑ i, ∫ (∫ f ω dG ω - ψ i ω)²`. -/
+theorem integral_integral_sq_sub_mean_le_of_update {Y : Type*} [MeasurableSpace Y]
+    {G : (∀ i, Ω i) → Measure Y} [∀ ω, IsProbabilityMeasure (G ω)] {f : (∀ i, Ω i) → Y → ℝ}
+    (hf : ∀ ω, AEStronglyMeasurable (f ω) (G ω)) {D : ℝ} (hD : ∀ ω, ∀ᵐ y ∂G ω, |f ω y| ≤ D)
+    (hφ : AEStronglyMeasurable (fun ω => ∫ y, f ω y ∂G ω) (Measure.pi μ))
+    (hvar : AEStronglyMeasurable (fun ω => Var[f ω; G ω]) (Measure.pi μ))
+    {S : Set (∀ i, Ω i)} (hS : MeasurableSet S) {V : ℝ} (hV0 : 0 ≤ V)
+    (hV : ∀ ω ∈ S, Var[f ω; G ω] ≤ V) {ψ : ι → (∀ i, Ω i) → ℝ} (hψ : ∀ i, Measurable (ψ i))
+    (hψ2 : ∀ i, MemLp (ψ i) 2 (Measure.pi μ))
+    (hψi : ∀ i ω c, ψ i (Function.update ω i c) = ψ i ω) :
+    ∫ ω, ∫ y, (f ω y - ∫ ω', ∫ y, f ω' y ∂G ω' ∂Measure.pi μ) ^ 2 ∂G ω ∂Measure.pi μ ≤
+      V + D ^ 2 * (Measure.pi μ).real Sᶜ +
+        ∑ i, ∫ ω, (∫ y, f ω y ∂G ω - ψ i ω) ^ 2 ∂Measure.pi μ := by
+  have hvD : ∀ ω, Var[f ω; G ω] ∈ Set.Icc 0 (D ^ 2) := fun ω =>
+    variance_mem_Icc_of_ae_abs_le (hf ω).aemeasurable (hD ω)
+  have hφ2 : MemLp (fun ω => ∫ y, f ω y ∂G ω) 2 (Measure.pi μ) :=
+    MemLp.of_bound hφ D (ae_of_all _ fun ω => by
+      simpa using norm_integral_le_of_norm_le_const (μ := G ω)
+        ((hD ω).mono fun y hy => (Real.norm_eq_abs _).trans_le hy))
+  have hvi : Integrable (fun ω => Var[f ω; G ω]) (Measure.pi μ) :=
+    Integrable.of_bound hvar (D ^ 2) (ae_of_all _ fun ω => by
+      rw [Real.norm_of_nonneg (hvD ω).1]; exact (hvD ω).2)
+  have hind : Integrable (fun ω => V + Sᶜ.indicator (fun _ => D ^ 2) ω) (Measure.pi μ) :=
+    (integrable_const V).add ((integrable_const (D ^ 2)).indicator hS.compl)
+  calc _ = ∫ ω, (Var[f ω; G ω] + (∫ y, f ω y ∂G ω - ∫ ω', ∫ y, f ω' y ∂G ω' ∂Measure.pi μ) ^ 2)
+          ∂Measure.pi μ :=
+        integral_congr_ae (ae_of_all _ fun ω => integral_sub_sq_eq_variance_add
+          (MemLp.of_bound (hf ω) D (hD ω)) _)
+    _ = ∫ ω, Var[f ω; G ω] ∂Measure.pi μ +
+          ∫ ω, (∫ y, f ω y ∂G ω - ∫ ω', ∫ y, f ω' y ∂G ω' ∂Measure.pi μ) ^ 2 ∂Measure.pi μ :=
+        integral_add hvi (hφ2.sub (memLp_const _)).integrable_sq
+    _ ≤ (V + D ^ 2 * (Measure.pi μ).real Sᶜ) + _ := by
+        refine add_le_add ((integral_mono hvi hind fun ω => ?_).trans_eq ?_)
+          (integral_sq_sub_integral_le_sum_of_update_eq μ hφ2 hψ hψ2 hψi)
+        · by_cases hω : ω ∈ S
+          · simpa [hω] using hV ω hω
+          · simpa [hω] using (hvD ω).2.trans (le_add_of_nonneg_left hV0)
+        · rw [integral_add (integrable_const V) ((integrable_const (D ^ 2)).indicator hS.compl),
+            integral_indicator hS.compl]
+          simp [mul_comm]
+
 /-- **Efron-Stein with leave-one-out approximations.** If, for every coordinate `i`, a measurable
 `ψ i` that does not depend on the coordinate `i` is uniformly within `c i` of `φ`, then
 `Var φ ≤ ∑_i (c i)²` under the product measure. No integrability is assumed: when `φ` is not square
@@ -238,16 +425,13 @@ theorem variance_pi_le_sum_sq_of_abs_sub_le {φ : (∀ i, Ω i) → ℝ} (hφ : 
     MemLp.of_bound (hφ.sub (hψ i)).aestronglyMeasurable (c i)
       (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hc i ω)
   rw [variance_eq_integral hφ.aemeasurable]
-  refine (integral_sq_sub_integral_le_sum_pi μ hL (ψ := ψ) (fun i => ?_)
-    (fun i => (hL.sub (hb i)).ae_eq (ae_of_all _ fun ω => by simp))).trans
+  refine (integral_sq_sub_integral_le_sum_of_update_eq μ hL hψ
+    (fun i => (hL.sub (hb i)).ae_eq (ae_of_all _ fun ω => by simp)) hψi).trans
     (Finset.sum_le_sum fun i _ => ?_)
-  · obtain ⟨c₀⟩ : Nonempty (Ω i) := (μ i).nonempty_of_neZero
-    rw [show ψ i = ψ i ∘ fun ω => Function.update ω i c₀ from funext fun ω => (hψi i ω c₀).symm]
-    exact ((hψ i).comp (measurable_update_const i c₀)).stronglyMeasurable
-  · refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) (integrable_const (c i ^ 2))
-      (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) (hc i ω) 2
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) (integrable_const (c i ^ 2))
+    (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
+  rw [← sq_abs]
+  exact pow_le_pow_left₀ (abs_nonneg _) (hc i ω) 2
 
 /-- **Efron-Stein, coordinatewise form.** The variance of a bounded measurable `Φ` on a product of
 probability spaces is at most the sum over `i` of the average over the other coordinates of the

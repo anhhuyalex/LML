@@ -56,7 +56,7 @@ theorem hopfieldRSMap_def (α β h : ℝ) (p : ℝ × ℝ) :
 
 /-- Lipschitz estimate for `Q ↦ √Q / (1 - β (1 - Q))` on `[s₀², s₁²]`, where the denominator is at
 least `D₀ > 0`. -/
-private theorem abs_sqrt_div_sub_sqrt_div_le {β s₀ s₁ D₀ Q Q' : ℝ} (hβ : 0 ≤ β) (hs₀ : 0 < s₀)
+theorem abs_sqrt_div_sub_sqrt_div_le {β s₀ s₁ D₀ Q Q' : ℝ} (hβ : 0 ≤ β) (hs₀ : 0 < s₀)
     (hs₁ : 0 ≤ s₁) (hD₀ : 0 < D₀) (hQ : s₀ ^ 2 ≤ Q) (hQ' : s₀ ^ 2 ≤ Q') (hQ₁ : Q' ≤ s₁ ^ 2)
     (hD : D₀ ≤ 1 - β * (1 - Q)) (hD' : D₀ ≤ 1 - β * (1 - Q')) :
     |√Q / (1 - β * (1 - Q)) - √Q' / (1 - β * (1 - Q'))| ≤

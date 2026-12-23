@@ -70,8 +70,8 @@ theorem neg_div_two_le_sum_symPairs_sq_integral_sub {T : Measure α} [IsProbabil
     have := two_mul_sum_symPairs_eq f (fun i j => by simp only [hf, mul_comm (v _ i)])
     have hd : 0 ≤ ∑ i, f i i := Finset.sum_nonneg fun i _ => sq_nonneg _
     linarith
-  have h2 := sum_sum_sq_integral_mul_sub_nonneg (T := T) (v := fun i x => v x i) hv
-    (fun i x => hR x i) (Nr * m)
+  have h2 := sum_sum_sq_integral_mul_sub_nonneg (T := T) (v := fun i x => v x i)
+    (fun i => .of_bound (hv i).aestronglyMeasurable R (.of_forall fun x => hR x i)) (Nr * m)
   have hk : 0 ≤ lam / (2 * Nr) * ((∑ i, ∑ j, f i j) - 2 * (Nr * m) * ∑ i, (∫ x, v x i ∂T) ^ 2 +
       (Nr * m) ^ 2) := mul_nonneg (by positivity) h2
   have h3 : lam / Nr * ((∑ i, ∑ j, f i j) / 2) ≤ lam / Nr * ∑ p : SymPairs ι, f p.val.1 p.val.2 :=
@@ -138,7 +138,7 @@ private theorem sum_symPairs_mul_integral_sub_le_of_ae_abs_sum_sub_le {T : Measu
       linarith only [hs, hd]
     _ = _ := by simp
 
-/-- For a Gibbs law carried by a bin of radius `ε` around `m), the fixed-signal
+/-- For a Gibbs law carried by a bin of radius `ε` around `m`, the fixed-signal
 Guerra integrand is bounded by `-lam * N * m² / 2 + lam * N * ε² + lam * R⁴`. -/
 theorem spike_derivative_integrand_le {T : Measure α} [IsProbabilityMeasure T] [Nonempty ι]
     {v : α → ι → ℝ} (hv : ∀ i, Measurable fun x => v x i)

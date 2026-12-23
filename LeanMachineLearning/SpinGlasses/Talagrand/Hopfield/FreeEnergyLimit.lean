@@ -113,7 +113,7 @@ theorem eventually_abs_hopfield_freeEnergy_sub_le_atTop {I : Type*} {l : Filter 
 
 /-- **The limit of the free energy of the Hopfield model.** There is a constant `L` such that the
 following holds for `β > 1`, `h ≥ 0`, the positive root `m = tanh (β m + h)` and every load
-`0 ≤ α ≤ m⁴ / (L β)`. Consider any family of systems with `N = card ι + 1 → ∞` and `M / N → α`, with
+`0 ≤ α ≤ m⁴ / (L β)`. Consider any family of systems with `N = card ι → ∞` and `M / N → α`, with
 first pattern identically one and independent uniform signs as the other entries. Then the mean free
 energy per site converges to the replica-symmetric value (10.174) at the solution `(μ, q, r)` of the
 replica-symmetric equations. The case `h = 0` is included. -/
@@ -123,15 +123,15 @@ theorem exists_const_tendsto_hopfield_freeEnergy :
       ∀ {I : Type*} {l : Filter I} [l.IsCountablyGenerated] {Ω : I → Type w} {ι : I → Type u}
       {κ : I → Type v} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
       [∀ i, IsProbabilityMeasure (P i)] [∀ i, Fintype (ι i)] [∀ i, DecidableEq (ι i)]
-      [∀ i, Fintype (κ i)] (k₀ : ∀ i, κ i) {ζ : ∀ i, Option (ι i) × κ i → Ω i → ℤˣ},
+      [∀ i, Fintype (κ i)] (k₀ : ∀ i, κ i) {ζ : ∀ i, ι i × κ i → Ω i → ℤˣ},
       (∀ i j ω, ζ i (j, k₀ i) ω = 1) →
-      (∀ i, iIndepFun (fun (q : {p : Option (ι i) × κ i // p.2 ≠ k₀ i}) => ζ i q.val) (P i)) →
-      (∀ i, ∀ q : {p : Option (ι i) × κ i // p.2 ≠ k₀ i},
+      (∀ i, iIndepFun (fun (q : {p : ι i × κ i // p.2 ≠ k₀ i}) => ζ i q.val) (P i)) →
+      (∀ i, ∀ q : {p : ι i × κ i // p.2 ≠ k₀ i},
         HasLaw (ζ i q.val) (uniformOn (Set.univ : Set ℤˣ)) (P i)) →
-      Tendsto (fun i => (Fintype.card (ι i) : ℝ) + 1) l atTop →
-      Tendsto (fun i => (Fintype.card (κ i) : ℝ) / (Fintype.card (ι i) + 1)) l (𝓝 α) →
-      Tendsto (fun i => ((Fintype.card (ι i) : ℝ) + 1)⁻¹ * ∫ ω, Real.log
-        (∑ σ : Option (ι i) → ℤˣ, Real.exp
+      Tendsto (fun i => (Fintype.card (ι i) : ℝ)) l atTop →
+      Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 α) →
+      Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * ∫ ω, Real.log
+        (∑ σ : ι i → ℤˣ, Real.exp
           (-hopfieldHamiltonian β (fun _ => h) (fun j k => ζ i (j, k) ω) σ)) ∂P i) l
         (𝓝 (hopfieldRSFreeEnergy α β h μ q r)) := by
   classical
@@ -150,18 +150,17 @@ theorem exists_const_tendsto_hopfield_freeEnergy :
   have hαlt : α < 1 := by
     refine hαle.trans_lt ((div_lt_one (by positivity)).2 ((pow_le_one₀ hm.le hm1).trans_lt ?_))
     nlinarith
-  have hcard (i : I) : (Fintype.card (Option (ι i)) : ℝ) = Fintype.card (ι i) + 1 := by simp
   refine tendsto_of_tendsto_hasDerivAt_of_eventually_atTop
-    (F := fun i h => ((Fintype.card (ι i) : ℝ) + 1)⁻¹ * ∫ ω, Real.log
-      (∑ σ : Option (ι i) → ℤˣ, Real.exp
+    (F := fun i h => (Fintype.card (ι i) : ℝ)⁻¹ * ∫ ω, Real.log
+      (∑ σ : ι i → ℤˣ, Real.exp
         (-hopfieldHamiltonian β (fun _ => h) (fun j k => ζ i (j, k) ω) σ)) ∂P i)
     (F' := fun i h => ∫ ω, ∫ σ, hopfieldMagnetization (fun j k => ζ i (j, k) ω) σ (k₀ i)
-      ∂(Measure.count.tilted fun σ : Option (ι i) → ℤˣ =>
+      ∂(Measure.count.tilted fun σ : ι i → ℤˣ =>
         -hopfieldHamiltonian β (fun _ => h) (fun j k => ζ i (j, k) ω) σ) ∂P i)
     (f := fun h => hopfieldRSFreeEnergy α β h (x h).1 (x h).2.1 (x h).2.2)
     (C := 1) (Eventually.of_forall fun i t _ => ?_) hder hcont
     (Eventually.of_forall fun i t _ => ?_) (fun t ht => ?_) fun ε hε => ?_
-  · simpa only [hcard] using hasDerivAt_hopfield_freeEnergy (k₀ i) (hpiv i)
+  · exact hasDerivAt_hopfield_freeEnergy (k₀ i) (hpiv i)
       (fun q => (hlaw i q).aemeasurable) β t
   · refine (norm_integral_le_of_norm_le_const (C := 1) (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
     exact abs_integral_hopfieldMagnetization_le_one (k₀ i) (fun j k => ζ i (j, k) ω) _
@@ -175,12 +174,12 @@ theorem exists_const_tendsto_hopfield_freeEnergy :
     gcongr
     linarith
   · have e1 := eventually_abs_hopfield_freeEnergy_sub_le_atTop k₀ hpiv hind hlaw
-      (by simpa only [hcard] using hN) hαlt (by simpa only [hcard] using hload) hβ0.le
+      hN hαlt hload hβ0.le
       (half_pos hε)
     have e2 := Metric.tendsto_nhds.1 hlim (ε / 2) (half_pos hε)
     filter_upwards [e1, e2] with t h1 h2
     filter_upwards [h1] with i h3
-    rw [hcard, abs_le] at h3
+    rw [abs_le] at h3
     rw [Real.dist_eq, abs_lt] at h2
     rw [Real.norm_eq_abs, abs_le]
     exact ⟨by linarith, by linarith⟩

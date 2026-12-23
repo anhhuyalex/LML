@@ -208,7 +208,8 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
       hβ.le (fun _ => h) _ (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2)
       (Continuous.measurable (by fun_prop)) (c₀ := 1) (fun z => ?_) (A := 5)
       (hcenter L₁ hL₁ _ fun z hz => ?_)
-      hK₁.le hD₁ (fun f hf0 hf2 => htr₁ k₀ hpiv hind hlaw hN (hloadT L₁ hL₁ hL₁₃) f hf0 hf2)
+      hK₁.le hD₁ (fun f hf0 hf2 => htr₁ k₀ hpiv hind hlaw hN (hloadT L₁ hL₁ hL₁₃)
+        (fun _ => f) (fun _ => hf0) hf2)
       (fun j hj => by
         have hUj := hU' Ω P ι κ k₀ ζ hN hpiv hind hlaw hl j hj
         dsimp only at hUj
@@ -225,7 +226,8 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
       (c₀ := 1)
       (fun z => (PiLp.norm_apply_le z j).trans (hgrow z)) (A := 5)
       (hcenter L₂ hL₂ _ fun z hz => ((PiLp.norm_apply_le z j).trans hz).trans (by norm_num))
-      hK₂.le hD₂ (fun f hf0 hf2 => htr₂ k₀ hpiv hind hlaw hN (hloadT L₂ hL₂ hL₂₃) f hf0 hf2)
+      hK₂.le hD₂ (fun f hf0 hf2 => htr₂ k₀ hpiv hind hlaw hN (hloadT L₂ hL₂ hL₂₃)
+        (fun _ => f) (fun _ => hf0) hf2)
       (fun i hi => by
         have hZj := hZ' Ω P ι κ k₀ ζ hN hpiv hind hlaw hl j i hi
         dsimp only at hZj

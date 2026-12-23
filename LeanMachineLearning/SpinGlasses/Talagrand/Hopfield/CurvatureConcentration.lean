@@ -225,7 +225,7 @@ theorem exists_const_not_concaveOn_closedBall_sqrt_le : ∃ L : ℝ, 1 ≤ L ∧
 
 /-- Projection of `EuclideanSpace ℝ κ` onto the coordinates `k ≠ k₀`, whose squared norm is
 `U_{1,1}(z) = ∑ k ≠ k₀, z k ^ 2`. -/
-private def offPivotProj {κ : Type*} [DecidableEq κ] (k₀ : κ) :
+def offPivotProj {κ : Type*} [DecidableEq κ] (k₀ : κ) :
     EuclideanSpace ℝ κ →ₗ[ℝ] EuclideanSpace ℝ κ where
   toFun z := WithLp.toLp 2 fun k => if k = k₀ then 0 else z k
   map_add' x y := by
@@ -237,7 +237,21 @@ private def offPivotProj {κ : Type*} [DecidableEq κ] (k₀ : κ) :
     funext k
     by_cases hk : k = k₀ <;> simp [hk]
 
-private theorem norm_offPivotProj_le {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+/-- The coordinates of the projection. -/
+@[simp]
+theorem offPivotProj_apply {κ : Type*} [DecidableEq κ] (k₀ : κ) (z : EuclideanSpace ℝ κ) (k : κ) :
+    offPivotProj k₀ z k = if k = k₀ then 0 else z k := rfl
+
+/-- The inner product of two projections is the overlap `U_{1,2}`. -/
+theorem inner_offPivotProj_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+    (y z : EuclideanSpace ℝ κ) :
+    ⟪offPivotProj k₀ y, offPivotProj k₀ z⟫ = ∑ k ∈ Finset.univ.filter (· ≠ k₀), y k * z k := by
+  rw [PiLp.inner_apply, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  by_cases hk : k = k₀ <;> simp [hk, mul_comm]
+
+/-- The projection does not increase the norm. -/
+theorem norm_offPivotProj_le {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
     (z : EuclideanSpace ℝ κ) : ‖offPivotProj k₀ z‖ ≤ ‖z‖ := by
   have hsq : ‖offPivotProj k₀ z‖ ^ 2 ≤ ‖z‖ ^ 2 := by
     simp only [offPivotProj, EuclideanSpace.norm_sq_eq, LinearMap.coe_mk, AddHom.coe_mk,
@@ -246,7 +260,8 @@ private theorem norm_offPivotProj_le {κ : Type*} [Fintype κ] [DecidableEq κ] 
     by_cases hk : k = k₀ <;> simp [hk, sq_nonneg]
   exact le_of_sq_le_sq hsq (norm_nonneg z)
 
-private theorem norm_sq_offPivotProj_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
+/-- The squared norm of the projection is `U_{1,1}`. -/
+theorem norm_sq_offPivotProj_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (k₀ : κ)
     (z : EuclideanSpace ℝ κ) :
     ‖offPivotProj k₀ z‖ ^ 2 = ∑ k ∈ Finset.univ.filter (· ≠ k₀), z k ^ 2 := by
   simp only [offPivotProj, EuclideanSpace.norm_sq_eq, LinearMap.coe_mk, AddHom.coe_mk,

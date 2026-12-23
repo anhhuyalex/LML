@@ -378,6 +378,27 @@ theorem integral_integral_norm_sub_mean_sq_le {Ω α H : Type*} [MeasurableSpace
   rw [real_inner_self_eq_norm_sq]
   nlinarith [sq_nonneg ‖m‖]
 
+/-- **The mean is the best constant, for a two-level law.** The mean square distance of `X` to its
+overall mean `∫ d, ∫ x, X d x ∂G d ∂P` is at most its mean square distance to any constant. -/
+theorem integral_integral_sub_mean_sq_le_sub_const_sq {Ω α : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → Measure α}
+    [∀ d, IsProbabilityMeasure (G d)] {X : Ω → α → ℝ} (hX : ∀ᵐ d ∂P, MemLp (X d) 2 (G d))
+    (h1 : Integrable (fun d => ∫ x, X d x ∂G d) P) (c : ℝ)
+    (h2 : Integrable (fun d => ∫ x, (X d x - c) ^ 2 ∂G d) P) :
+    ∫ d, ∫ x, (X d x - ∫ d, ∫ x, X d x ∂G d ∂P) ^ 2 ∂G d ∂P ≤
+      ∫ d, ∫ x, (X d x - c) ^ 2 ∂G d ∂P := by
+  have hm : (fun d => ∫ x, (X d x - c) ∂G d) =ᵐ[P] fun d => ∫ x, X d x ∂G d - c :=
+    hX.mono fun d hd => by
+      simp only [integral_sub (hd.integrable one_le_two) (integrable_const c), integral_const,
+        probReal_univ, one_smul]
+  have h := (integral_integral_norm_sub_mean_sq_le (X := fun d x => X d x - c)
+    (hX.mono fun d hd => hd.sub (memLp_const c))
+    ((h1.sub (integrable_const c)).congr hm.symm).aestronglyMeasurable
+    (by simpa only [Real.norm_eq_abs, sq_abs] using h2)).2
+  rw [integral_congr_ae hm, integral_sub h1 (integrable_const c), integral_const, probReal_univ,
+    one_smul] at h
+  simpa only [Real.norm_eq_abs, sq_abs, sub_sub_sub_cancel_right] using h
+
 /-- The variance bound follows from the stronger mean-square approximation to a constant. -/
 theorem variance_le_of_moment_errors {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ)
@@ -406,6 +427,31 @@ open scoped RealInnerProductSpace ENNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+
+omit [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
+/-- **The variance of the overlap of two replicas.** Let `T` be a random vector with `‖T‖ ≤ D`,
+such that `Var ⟪v, T⟫ ≤ V ‖v‖²` in every fixed direction `v`. For two independent copies, the
+variance of `⟪T¹, T²⟫` is at most `2 V D²`. The dimension of the space does not appear. -/
+theorem variance_prod_inner_le {Y : Type*} [MeasurableSpace Y] {μ : Measure Y}
+    [IsProbabilityMeasure μ] {T : Y → E} (hT : AEStronglyMeasurable T μ) {D V : ℝ} (hV0 : 0 ≤ V)
+    (hD : ∀ᵐ y ∂μ, ‖T y‖ ≤ D) (hV : ∀ v, Var[fun y => ⟪v, T y⟫; μ] ≤ V * ‖v‖ ^ 2) :
+    Var[fun p : Y × Y => ⟪T p.1, T p.2⟫; μ.prod μ] ≤ 2 * (V * D ^ 2) := by
+  have hmem : MemLp (fun p : Y × Y => ⟪T p.1, T p.2⟫) 2 (μ.prod μ) :=
+    MemLp.of_bound (hT.comp_fst.inner hT.comp_snd) (D * D) <| by
+      filter_upwards [Measure.quasiMeasurePreserving_fst.ae hD,
+        Measure.quasiMeasurePreserving_snd.ae hD] with p h1 h2
+      exact (norm_inner_le_norm _ _).trans
+        (mul_le_mul h1 h2 (norm_nonneg _) ((norm_nonneg _).trans h1))
+  have hle : ∀ᵐ y ∂μ, V * ‖T y‖ ^ 2 ≤ V * D ^ 2 := hD.mono fun y hy =>
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hy 2) hV0
+  have key : ∫ a, Var[fun b => ⟪T a, T b⟫; μ] ∂μ ≤ V * D ^ 2 :=
+    (integral_mono_of_nonneg (ae_of_all _ fun _ => variance_nonneg _ _) (integrable_const _)
+      (hle.mono fun a ha => (hV _).trans ha)).trans_eq (by simp)
+  refine (variance_prod_le_add_integral_variance hmem).trans ?_
+  have hsymm : ∫ b, Var[fun a => ⟪T a, T b⟫; μ] ∂μ = ∫ a, Var[fun b => ⟪T a, T b⟫; μ] ∂μ := by
+    simp only [real_inner_comm]
+  rw [hsymm]
+  linarith
 
 /-- Common conditional-centering argument for a scaled inner product of two independent samples. -/
 theorem integral_prod_inner_sub_mean_pow_le (μ : Measure E) [IsProbabilityMeasure μ] (s : ℝ)

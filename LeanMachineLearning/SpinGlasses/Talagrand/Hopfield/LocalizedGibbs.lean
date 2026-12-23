@@ -1,0 +1,433 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
+public import TauCeti.Analysis.Convex.Function.Basic
+
+/-!
+# The localized smoothed Gibbs measure and the removal of one row
+
+Let `x i`, `i ∈ s`, be vectors (the rows of the pattern matrix) in a finite-dimensional inner
+product space `E`, and let `B` be a compact convex set. The localized Gibbs measure is the
+probability measure on `B` with density proportional to
+`exp (∑ i ∈ s, log cosh (β ⟪x i, z⟫ + h) - a / 2 * ‖z‖ ^ 2)`. For `a = β N` it is the smoothed
+Hopfield Gibbs measure conditioned on `B` (`hopfieldSmoothedGibbs_cond_eq_tilted`).
+
+Removing the row `i` divides the density by `cosh (β ⟪x i, z⟫ + h) ≥ 1`. This keeps every strong
+concavity margin of the logarithm of the density. So if the row `i` is random and independent of the
+other rows, the general bounds for an independent random reweighting apply to the measure without
+the row.
+
+## Main results
+
+* `SpinGlasses.localizedGibbs`: the measure.
+* `SpinGlasses.integral_localizedGibbs_eq_div`: the average as a ratio of two averages for the
+  measure without one row.
+* `SpinGlasses.variance_localizedGibbs_le`: variances of Lipschitz functions.
+* `SpinGlasses.integral_sq_localizedGibbs_sub_erase_le`: the mean square of the change of the
+  average of a Lipschitz function when a random row is removed.
+* `SpinGlasses.integral_sq_norm_sq_localizedGibbs_sub_erase_le`: the same for the squared norm of
+  the average of a Lipschitz map.
+
+The random row is any finitely valued random vector `r` with
+`𝔼 exp ⟪r, u⟫ ≤ exp (‖u‖ + ‖u‖ ^ 2 / 2)`. A row with one entry equal to one and with independent
+uniform signs in the other places has this property.
+
+## References
+
+* M. Talagrand, *Mean Field Models for Spin Glasses*, Volume I, Section 4.5, and Volume II,
+  Chapter 10. The book controls the overlaps by a smart path instead.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory
+open scoped RealInnerProductSpace
+
+namespace SpinGlasses
+
+variable {ι E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- **The localized smoothed Gibbs measure**: the law on `B` with density proportional to
+`exp (∑ i ∈ s, log cosh (β ⟪x i, z⟫ + h) - a / 2 * ‖z‖ ^ 2)`. -/
+noncomputable def localizedGibbs (B : Set E) (β a h : ℝ) (s : Finset ι) (x : ι → E) : Measure E :=
+  (volume.restrict B).tilted fun z =>
+    ∑ i ∈ s, Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) - a / 2 * ‖z‖ ^ 2
+
+variable {B : Set E} {β a h : ℝ} {s : Finset ι} {x : ι → E}
+
+/-- The defining formula of `localizedGibbs`. -/
+theorem localizedGibbs_def (B : Set E) (β a h : ℝ) (s : Finset ι) (x : ι → E) :
+    localizedGibbs B β a h s x = (volume.restrict B).tilted fun z =>
+      ∑ i ∈ s, Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) - a / 2 * ‖z‖ ^ 2 := rfl
+
+/-- The measure depends on the rows in `s` only. -/
+theorem localizedGibbs_congr {y : ι → E} (hxy : ∀ i ∈ s, x i = y i) :
+    localizedGibbs B β a h s x = localizedGibbs B β a h s y := by
+  simp only [localizedGibbs_def]
+  congr 1
+  funext z
+  rw [Finset.sum_congr rfl fun i hi => by rw [hxy i hi]]
+
+/-- The density is integrable on a compact set. -/
+theorem integrableOn_exp_localizedGibbs (hB : IsCompact B) :
+    IntegrableOn (fun z => Real.exp
+      (∑ i ∈ s, Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) - a / 2 * ‖z‖ ^ 2)) B := by
+  refine ContinuousOn.integrableOn_compact hB (Continuous.continuousOn ?_)
+  exact Real.continuous_exp.comp ((continuous_finsetSum _ fun i _ =>
+    (by fun_prop : Continuous fun z => β * ⟪x i, z⟫ + h).log_cosh).sub (by fun_prop))
+
+/-- On a compact set of positive volume the localized Gibbs measure is a probability measure. -/
+theorem isProbabilityMeasure_localizedGibbs (hB : IsCompact B) (hB0 : volume B ≠ 0) :
+    IsProbabilityMeasure (localizedGibbs B β a h s x) := by
+  have : NeZero (volume.restrict B) := ⟨by simpa [Measure.restrict_eq_zero] using hB0⟩
+  exact isProbabilityMeasure_tilted (integrableOn_exp_localizedGibbs hB)
+
+/-- The localized Gibbs measure is concentrated on the set. -/
+theorem ae_mem_localizedGibbs (hB : IsCompact B) : ∀ᵐ z ∂localizedGibbs B β a h s x, z ∈ B :=
+  (tilted_absolutelyContinuous _ _).ae_le (ae_restrict_mem hB.measurableSet)
+
+/-- A continuous map has finite moments for the localized Gibbs measure on a compact set. -/
+theorem memLp_localizedGibbs {F : Type*} [NormedAddCommGroup F] (hB : IsCompact B)
+    (hB0 : volume B ≠ 0) {f : E → F} (hf : Continuous f) (p : ENNReal) :
+    MemLp f p (localizedGibbs B β a h s x) := by
+  have := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s) (x := x) hB hB0
+  obtain ⟨C, hC⟩ := hB.exists_bound_of_continuousOn hf.continuousOn
+  exact MemLp.of_bound hf.aestronglyMeasurable C ((ae_mem_localizedGibbs hB).mono hC)
+
+/-- **Removing one row.** The average for the rows `s` is the average with the weight
+`cosh (β ⟪x i, z⟫ + h)` for the rows other than `i`. -/
+theorem integral_localizedGibbs_eq_div [DecidableEq ι] {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (hB : IsCompact B) {i : ι} (hi : i ∈ s) (f : E → F) :
+    ∫ z, f z ∂localizedGibbs B β a h s x =
+      (∫ z, Real.cosh (β * ⟪x i, z⟫ + h) ∂localizedGibbs B β a h (s.erase i) x)⁻¹ •
+        ∫ z, Real.cosh (β * ⟪x i, z⟫ + h) • f z ∂localizedGibbs B β a h (s.erase i) x := by
+  have hsum : (fun z => ∑ i ∈ s, Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) - a / 2 * ‖z‖ ^ 2) =
+      (fun z => ∑ i ∈ s.erase i, Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) - a / 2 * ‖z‖ ^ 2) +
+        fun z => Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) := by
+    funext z
+    rw [Pi.add_apply, ← Finset.add_sum_erase _ _ hi]
+    ring
+  rw [localizedGibbs_def (s := s), hsum, ← tilted_tilted (integrableOn_exp_localizedGibbs hB),
+    ← localizedGibbs_def, integral_tilted]
+  simp only [Real.exp_log (Real.cosh_pos _), div_eq_inv_mul, mul_smul]
+  exact integral_smul _ _
+
+/-- **Replacing one row.** The average of a real function after the row `i` is replaced by `y`, as a
+ratio of two averages for the rows other than `i`. -/
+theorem integral_localizedGibbs_update_eq_div [DecidableEq ι] (hB : IsCompact B) {i : ι}
+    (hi : i ∈ s) (f : E → ℝ) (y : E) :
+    ∫ z, f z ∂localizedGibbs B β a h s (Function.update x i y) =
+      (∫ z, f z * Real.cosh (β * ⟪y, z⟫ + h) ∂localizedGibbs B β a h (s.erase i) x) /
+        ∫ z, Real.cosh (β * ⟪y, z⟫ + h) ∂localizedGibbs B β a h (s.erase i) x := by
+  rw [integral_localizedGibbs_eq_div hB hi, localizedGibbs_congr (s := s.erase i) (y := x)
+    fun j hj => Function.update_of_ne (Finset.ne_of_mem_erase hj) _ _]
+  simp only [Function.update_self, smul_eq_mul, div_eq_inv_mul, mul_comm (f _)]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- **Removing rows keeps a margin of strong concavity.** -/
+theorem concaveOn_localizedGibbs_exponent_mono {κ : ℝ} {t : Finset ι} (hts : t ⊆ s)
+    (hconc : ConcaveOn ℝ B fun z =>
+      ∑ i ∈ s, Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2) :
+    ConcaveOn ℝ B fun z =>
+      ∑ i ∈ t, Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2 := by
+  classical
+  have hconv : ConvexOn ℝ B fun z =>
+      ∑ i ∈ s \ t, Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) := by
+    refine TauCeti.convexOn_sum hconc.1 fun i _ => ?_
+    have hA := Real.convexOn_log_cosh.comp_affineMap
+      ((β • (innerSL ℝ (x i)).toLinearMap).toAffineMap + AffineMap.const ℝ E h)
+    exact (hA.subset (Set.subset_univ B) hconc.1).congr fun z _ => by simp
+  refine (hconc.sub hconv).congr fun z _ => ?_
+  simp only [Pi.sub_apply, ← Finset.sum_sdiff hts]
+  ring
+
+/-- **Variances of Lipschitz functions.** If the exponent plus `κ ‖z‖²` is concave on `B`, then a
+function that is `A`-Lipschitz on `B` has variance at most `32 / κ * A²`. -/
+theorem variance_localizedGibbs_le (hB : IsCompact B) (hB0 : volume B ≠ 0) {κ : ℝ} (hκ : 0 < κ)
+    (hconc : ConcaveOn ℝ B fun z =>
+      ∑ i ∈ s, Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2)
+    (G : E → ℝ) (A : ℝ) (hA : 0 ≤ A) (hG : ∀ y ∈ B, ∀ z ∈ B, |G y - G z| ≤ A * ‖y - z‖) :
+    Var[G; localizedGibbs B β a h s x] ≤ 32 / κ * A ^ 2 := by
+  have hGm : AEStronglyMeasurable G (localizedGibbs B β a h s x) := by
+    have hcont : ContinuousOn G B := (LipschitzOnWith.of_dist_le_mul (K := ⟨A, hA⟩)
+      fun y hy z hz => by
+        rw [Real.dist_eq, dist_eq_norm]; exact hG y hy z hz).continuousOn
+    exact (hcont.aestronglyMeasurable hB.measurableSet).mono_ac
+      (tilted_absolutelyContinuous _ _)
+  rw [variance_eq_integral hGm.aemeasurable]
+  have h := (ConcaveOn.integral_sub_integral_pow_le_of_lipschitz hB.measurableSet hB0
+    (integrableOn_exp_localizedGibbs hB) hκ hconc hA hG 1).2
+  simp only [mul_one, Nat.cast_one, pow_one] at h
+  exact h.trans_eq (by ring)
+
+/-- An upper bound for the exponential moments of a random row that appear when it is removed from
+the localized Gibbs measure on a set of radius `R`. It does not depend on the dimension. -/
+noncomputable def rowMomentBound (β h R : ℝ) : ℝ :=
+  2 * (β ^ 2 + 1) * Real.exp (4 * |h|) *
+    Real.exp (4 * |β| * R + 1 + (4 * |β| * R + 1) ^ 2 / 2)
+
+/-- The defining formula of `rowMomentBound`. -/
+theorem rowMomentBound_def (β h R : ℝ) :
+    rowMomentBound β h R = 2 * (β ^ 2 + 1) * Real.exp (4 * |h|) *
+      Real.exp (4 * |β| * R + 1 + (4 * |β| * R + 1) ^ 2 / 2) := rfl
+
+/-- The bound is positive. -/
+theorem rowMomentBound_pos (β h R : ℝ) : 0 < rowMomentBound β h R := by
+  rw [rowMomentBound_def]; positivity
+
+section RandomRow
+
+variable {X : Type*} [MeasurableSpace X] [Finite X] [MeasurableSingletonClass X]
+  {ν : Measure X} [IsProbabilityMeasure ν] {r : X → E}
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The mean of `cosh (⟪r, u⟫ + t)` for a random row. -/
+theorem integral_cosh_inner_add_le
+    (hr : ∀ u, ∫ e, Real.exp ⟪r e, u⟫ ∂ν ≤ Real.exp (‖u‖ + ‖u‖ ^ 2 / 2)) (u : E) (t : ℝ) :
+    ∫ e, Real.cosh (⟪r e, u⟫ + t) ∂ν ≤ Real.exp |t| * Real.exp (‖u‖ + ‖u‖ ^ 2 / 2) := by
+  have heq : ∀ e, Real.cosh (⟪r e, u⟫ + t) =
+      Real.exp t / 2 * Real.exp ⟪r e, u⟫ + Real.exp (-t) / 2 * Real.exp ⟪r e, -u⟫ := fun e => by
+    rw [Real.cosh_eq, inner_neg_right, neg_add, Real.exp_add, Real.exp_add]
+    ring
+  simp only [heq]
+  rw [integral_add .of_finite .of_finite, integral_const_mul, integral_const_mul]
+  have h1 := hr u
+  have h2 := hr (-u)
+  rw [norm_neg] at h2
+  calc _ ≤ Real.exp t / 2 * Real.exp (‖u‖ + ‖u‖ ^ 2 / 2) +
+        Real.exp (-t) / 2 * Real.exp (‖u‖ + ‖u‖ ^ 2 / 2) := by gcongr
+    _ ≤ Real.exp |t| / 2 * Real.exp (‖u‖ + ‖u‖ ^ 2 / 2) +
+        Real.exp |t| / 2 * Real.exp (‖u‖ + ‖u‖ ^ 2 / 2) := by
+      gcongr
+      · exact le_abs_self t
+      · exact neg_le_abs t
+    _ = _ := by ring
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- **The gradient of the weight of a random row in a fixed direction.** For `‖z‖ ≤ R` the second
+moment of `⟪β sinh (β ⟪r, z⟫ + h) r, v⟫` is bounded by a constant that does not depend on the
+dimension. -/
+theorem integral_sq_inner_sinh_smul_le
+    (hr : ∀ u, ∫ e, Real.exp ⟪r e, u⟫ ∂ν ≤ Real.exp (‖u‖ + ‖u‖ ^ 2 / 2)) {R : ℝ} {z : E}
+    (hz : ‖z‖ ≤ R) (v : E) :
+    ∫ e, ⟪(β * Real.sinh (β * ⟪r e, z⟫ + h)) • r e, v⟫ ^ 2 ∂ν ≤
+      rowMomentBound β h R * ‖v‖ ^ 2 := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
+  set P := 2 * |β| * R + 1 with hP
+  set w := ‖v‖⁻¹ • v with hw
+  have hw1 : ‖w‖ = 1 := by simp [hw, norm_smul, hv0.ne']
+  have hbd : ∀ τ : ℝ, |τ| = 1 → ∫ e, Real.cosh (⟪r e, (2 * β) • z + τ • w⟫ + 2 * h) ∂ν ≤
+      Real.exp (2 * |h|) * Real.exp (P + P ^ 2 / 2) := fun τ hτ => by
+    have hn : ‖(2 * β) • z + τ • w‖ ≤ P := (norm_add_le _ _).trans (by
+      rw [norm_smul, norm_smul, hw1, Real.norm_eq_abs, Real.norm_eq_abs, hτ, abs_mul, abs_two, hP]
+      have := mul_le_mul_of_nonneg_left hz (by positivity : 0 ≤ 2 * |β|)
+      linarith)
+    refine (integral_cosh_inner_add_le hr _ _).trans ?_
+    rw [abs_mul, abs_two]
+    gcongr
+  have hpt : ∀ e, ⟪(β * Real.sinh (β * ⟪r e, z⟫ + h)) • r e, v⟫ ^ 2 ≤ β ^ 2 * ‖v‖ ^ 2 *
+      (Real.cosh (⟪r e, (2 * β) • z + (1 : ℝ) • w⟫ + 2 * h) +
+        Real.cosh (⟪r e, (2 * β) • z + (-1 : ℝ) • w⟫ + 2 * h)) := fun e => by
+    set y := β * ⟪r e, z⟫ + h with hy
+    set q := ⟪r e, w⟫ with hq
+    have e0 : ⟪r e, v⟫ = ‖v‖ * q := by
+      rw [hq, hw, inner_smul_right, mul_inv_cancel_left₀ hv0.ne']
+    have e1 : ⟪r e, (2 * β) • z + (1 : ℝ) • w⟫ + 2 * h = 2 * y + q := by
+      rw [inner_add_right, inner_smul_right, inner_smul_right]; ring
+    have e2 : ⟪r e, (2 * β) • z + (-1 : ℝ) • w⟫ + 2 * h = 2 * y - q := by
+      rw [inner_add_right, inner_smul_right, inner_smul_right]; ring
+    rw [e1, e2, Real.cosh_add, Real.cosh_sub, inner_smul_left, e0]
+    have h1 : Real.sinh y ^ 2 ≤ Real.cosh (2 * y) := by
+      rw [Real.cosh_two_mul]; linarith [sq_nonneg (Real.cosh y)]
+    have h2 : q ^ 2 ≤ 2 * Real.cosh q := by
+      have := Real.one_add_sq_div_two_le_cosh q
+      linarith
+    calc _ = β ^ 2 * ‖v‖ ^ 2 * (Real.sinh y ^ 2 * q ^ 2) := by simp; ring
+      _ ≤ β ^ 2 * ‖v‖ ^ 2 * (Real.cosh (2 * y) * (2 * Real.cosh q)) := by
+        gcongr
+      _ = _ := by ring
+  calc _ ≤ ∫ e, β ^ 2 * ‖v‖ ^ 2 *
+        (Real.cosh (⟪r e, (2 * β) • z + (1 : ℝ) • w⟫ + 2 * h) +
+          Real.cosh (⟪r e, (2 * β) • z + (-1 : ℝ) • w⟫ + 2 * h)) ∂ν :=
+        integral_mono .of_finite .of_finite hpt
+    _ ≤ β ^ 2 * ‖v‖ ^ 2 * (Real.exp (2 * |h|) * Real.exp (P + P ^ 2 / 2) +
+          Real.exp (2 * |h|) * Real.exp (P + P ^ 2 / 2)) := by
+        rw [integral_const_mul, integral_add .of_finite .of_finite]
+        gcongr
+        · exact hbd 1 (by simp)
+        · exact hbd (-1) (by simp)
+    _ = 2 * β ^ 2 * Real.exp (2 * |h|) * Real.exp (P + P ^ 2 / 2) * ‖v‖ ^ 2 := by ring
+    _ ≤ rowMomentBound β h R * ‖v‖ ^ 2 := by
+        have hR : 0 ≤ |β| * R := mul_nonneg (abs_nonneg _) ((norm_nonneg z).trans hz)
+        rw [rowMomentBound_def, hP]
+        gcongr ?_ * Real.exp ?_ * Real.exp (?_ + ?_ ^ 2 / 2) * _ <;>
+          linarith [abs_nonneg h]
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- **The variance of the weight of a random row.** For a probability measure on a set of radius `R`
+the mean of the squared variance of `cosh (β ⟪r, z⟫ + h)` is at most `rowMomentBound β h R`. -/
+theorem integral_sq_variance_cosh_le
+    (hr : ∀ u, ∫ e, Real.exp ⟪r e, u⟫ ∂ν ≤ Real.exp (‖u‖ + ‖u‖ ^ 2 / 2)) {μ : Measure E}
+    [IsProbabilityMeasure μ] {R : ℝ} (hR : ∀ᵐ z ∂μ, ‖z‖ ≤ R)
+    (hm : ∀ e (p : ENNReal), MemLp (fun z => Real.cosh (β * ⟪r e, z⟫ + h)) p μ) :
+    ∫ e, Var[fun z => Real.cosh (β * ⟪r e, z⟫ + h); μ] ^ 2 ∂ν ≤ rowMomentBound β h R := by
+  have := Fintype.ofFinite X
+  have h4 : ∀ e, Integrable (fun z => Real.cosh (β * ⟪r e, z⟫ + h) ^ 4) μ := fun e => by
+    simpa only [Real.norm_eq_abs, (by decide : Even 4).pow_abs] using
+      (hm e 4).integrable_norm_pow (by norm_num)
+  have hpt : ∀ e, Var[fun z => Real.cosh (β * ⟪r e, z⟫ + h); μ] ^ 2 ≤
+      ∫ z, Real.cosh (β * ⟪r e, z⟫ + h) ^ 4 ∂μ := fun e => by
+    have hv := variance_le_expectation_sq (hm e 2).aestronglyMeasurable
+    have hCS := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq (μ := μ)
+      (f := fun z => Real.cosh (β * ⟪r e, z⟫ + h) ^ 2) (g := fun _ => 1)
+      ((memLp_two_iff_integrable_sq ((hm e 2).aestronglyMeasurable.pow 2)).2
+        (by simpa only [Pi.pow_apply, ← pow_mul] using h4 e)) (memLp_const _)
+    simp only [mul_one, one_pow, integral_const, probReal_univ, smul_eq_mul, ← pow_mul] at hCS
+    exact (pow_le_pow_left₀ (variance_nonneg _ _) hv 2).trans hCS
+  have hz : ∀ᵐ z ∂μ, ∫ e, Real.cosh (β * ⟪r e, z⟫ + h) ^ 4 ∂ν ≤ rowMomentBound β h R := by
+    filter_upwards [hR] with z hz
+    have hle : ∀ y : ℝ, Real.cosh y ^ 4 ≤ Real.cosh (4 * y) := fun y => by
+      have h1 : Real.cosh y ^ 2 ≤ Real.cosh (2 * y) := by
+        rw [Real.cosh_two_mul]; linarith [sq_nonneg (Real.sinh y)]
+      have h2 : Real.cosh (2 * y) ^ 2 ≤ Real.cosh (4 * y) := by
+        rw [show 4 * y = 2 * (2 * y) by ring, Real.cosh_two_mul (2 * y)]
+        linarith [sq_nonneg (Real.sinh (2 * y))]
+      calc Real.cosh y ^ 4 = (Real.cosh y ^ 2) ^ 2 := by ring
+        _ ≤ Real.cosh (2 * y) ^ 2 := pow_le_pow_left₀ (sq_nonneg _) h1 2
+        _ ≤ _ := h2
+    have hn : ‖(4 * β) • z‖ ≤ 4 * |β| * R + 1 := by
+      rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
+      linarith [mul_le_mul_of_nonneg_left hz (by positivity : 0 ≤ 4 * |β|)]
+    calc _ ≤ ∫ e, Real.cosh (⟪r e, (4 * β) • z⟫ + 4 * h) ∂ν :=
+          integral_mono .of_finite .of_finite fun e => (hle _).trans_eq (by
+            rw [inner_smul_right]; ring_nf)
+      _ ≤ Real.exp |4 * h| * Real.exp (‖(4 * β) • z‖ + ‖(4 * β) • z‖ ^ 2 / 2) :=
+          integral_cosh_inner_add_le hr _ _
+      _ ≤ 1 * Real.exp (4 * |h|) * Real.exp (4 * |β| * R + 1 + (4 * |β| * R + 1) ^ 2 / 2) := by
+          rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4), one_mul]
+          gcongr
+      _ ≤ _ := by
+          rw [rowMomentBound_def]
+          gcongr
+          linarith [sq_nonneg β]
+  calc _ ≤ ∫ e, ∫ z, Real.cosh (β * ⟪r e, z⟫ + h) ^ 4 ∂μ ∂ν :=
+        integral_mono .of_finite .of_finite hpt
+    _ = ∫ z, ∫ e, Real.cosh (β * ⟪r e, z⟫ + h) ^ 4 ∂ν ∂μ := by
+        simp only [integral_fintype .of_finite, smul_eq_mul]
+        rw [integral_finsetSum _ fun e _ => (h4 e).const_mul _]
+        exact Finset.sum_congr rfl fun e _ => (integral_const_mul _ _).symm
+    _ ≤ ∫ _, rowMomentBound β h R ∂μ := by
+        refine integral_mono_ae ?_ (integrable_const _) hz
+        simp only [integral_fintype .of_finite, smul_eq_mul]
+        exact integrable_finsetSum _ fun e _ => (h4 e).const_mul _
+    _ = _ := by simp
+
+variable [DecidableEq ι] {i : ι} {R κ : ℝ}
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The gradient of the weight of a row. -/
+theorem hasFDerivWithinAt_cosh_inner (y : E) (B : Set E) (z : E) :
+    HasFDerivWithinAt (fun z => Real.cosh (β * ⟪y, z⟫ + h))
+      (innerSL ℝ ((β * Real.sinh (β * ⟪y, z⟫ + h)) • y)) B z := by
+  have h1 : HasFDerivAt (fun z => β * ⟪y, z⟫ + h) (β • innerSL ℝ y) z :=
+    ((innerSL ℝ y).hasFDerivAt.const_mul β).add_const h
+  refine (h1.cosh.congr_fderiv ?_).hasFDerivWithinAt
+  ext v
+  simp
+  ring
+
+/-- **Removing a random row, scalar functions.** Let the exponent for the rows other than `i`, plus
+`κ ‖z‖²`, be concave on `B`, a compact convex set of radius `R`. If the row `i` is random and
+independent of the others, the mean square of the change of the average of a function that is
+`A`-Lipschitz on `B`, when this row is removed, is at most `(32 A / κ)² rowMomentBound β h R`. For
+`κ` of order `N` this is of order `N⁻²`, while the average fluctuates on the scale `N^{-1/2}`. -/
+theorem integral_sq_localizedGibbs_sub_erase_le
+    (hr : ∀ u, ∫ e, Real.exp ⟪r e, u⟫ ∂ν ≤ Real.exp (‖u‖ + ‖u‖ ^ 2 / 2))
+    (hB : IsCompact B) (hB0 : volume B ≠ 0) (hBR : ∀ z ∈ B, ‖z‖ ≤ R) (hi : i ∈ s) (hκ : 0 < κ)
+    (hconc : ConcaveOn ℝ B fun z => ∑ j ∈ s.erase i, Real.log (Real.cosh (β * ⟪x j, z⟫ + h)) -
+      a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2)
+    {F : E → ℝ} (hF : Continuous F) {A : ℝ} (hA : 0 ≤ A)
+    (hlip : ∀ y ∈ B, ∀ z ∈ B, |F y - F z| ≤ A * ‖y - z‖) :
+    ∫ e, (∫ z, F z ∂localizedGibbs B β a h s (Function.update x i (r e)) -
+        ∫ z, F z ∂localizedGibbs B β a h (s.erase i) x) ^ 2 ∂ν ≤
+      (32 * A / κ) ^ 2 * rowMomentBound β h R := by
+  have := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s.erase i)
+    (x := x) hB hB0
+  have hμ := variance_localizedGibbs_le hB hB0 hκ hconc
+  have hc : (0 : ℝ) ≤ 32 / κ := by positivity
+  have hw : ∀ e, MemLp (fun z => Real.cosh (β * ⟪r e, z⟫ + h)) 2
+      (localizedGibbs B β a h (s.erase i) x) := fun e =>
+    memLp_localizedGibbs hB hB0 (by fun_prop) 2
+  have hw1 : ∀ e, 1 ≤ ∫ z, Real.cosh (β * ⟪r e, z⟫ + h) ∂localizedGibbs B β a h (s.erase i) x :=
+    fun e => by
+      simpa using integral_mono (integrable_const (1 : ℝ)) ((hw e).integrable (by norm_num))
+        fun z => Real.one_le_cosh _
+  have key := integral_sq_reweighted_mean_sub_le (ν := ν) hconc.1 hc hμ
+    (memLp_localizedGibbs hB hB0 hF 2) hw (fun e z _ => hasFDerivWithinAt_cosh_inner (r e) B z)
+    (rowMomentBound_pos β h R).le (fun z hz => integral_sq_inner_sinh_smul_le hr (hBR z hz))
+    one_pos hw1
+  simp only [integral_localizedGibbs_update_eq_div hB hi]
+  refine key.trans ?_
+  have hv := hμ F A hA hlip
+  calc _ ≤ 32 / κ * A ^ 2 * (32 / κ * rowMomentBound β h R) / 1 ^ 2 := by
+        have := (rowMomentBound_pos β h R).le
+        gcongr
+    _ = _ := by ring
+
+/-- **Removing a random row, the squared norm of the average of a map.** In the setting of
+`integral_sq_localizedGibbs_sub_erase_le`, let `T` be `A`-Lipschitz on `B` with values in an inner
+product space and `‖T‖ ≤ D` on `B`. The mean square of the change of `‖⟨T⟩‖²` when the random row is
+removed is at most `(32 / κ)² (8 A² D² + 2 A⁴) rowMomentBound β h R`. -/
+theorem integral_sq_norm_sq_localizedGibbs_sub_erase_le {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H]
+    (hr : ∀ u, ∫ e, Real.exp ⟪r e, u⟫ ∂ν ≤ Real.exp (‖u‖ + ‖u‖ ^ 2 / 2))
+    (hB : IsCompact B) (hB0 : volume B ≠ 0) (hBR : ∀ z ∈ B, ‖z‖ ≤ R) (hi : i ∈ s) (hκ : 0 < κ)
+    (hconc : ConcaveOn ℝ B fun z => ∑ j ∈ s.erase i, Real.log (Real.cosh (β * ⟪x j, z⟫ + h)) -
+      a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2)
+    {T : E → H} (hT : Continuous T) {A D : ℝ} (hA : 0 ≤ A)
+    (hlip : ∀ y ∈ B, ∀ z ∈ B, ‖T y - T z‖ ≤ A * ‖y - z‖) (hD : ∀ z ∈ B, ‖T z‖ ≤ D) :
+    ∫ e, (‖∫ z, T z ∂localizedGibbs B β a h s (Function.update x i (r e))‖ ^ 2 -
+        ‖∫ z, T z ∂localizedGibbs B β a h (s.erase i) x‖ ^ 2) ^ 2 ∂ν ≤
+      (32 / κ) ^ 2 * (8 * A ^ 2 * D ^ 2 + 2 * A ^ 4) * rowMomentBound β h R := by
+  have := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s.erase i)
+    (x := x) hB hB0
+  have hμ := variance_localizedGibbs_le hB hB0 hκ hconc
+  have hc : (0 : ℝ) ≤ 32 / κ := by positivity
+  have hw : ∀ e p, MemLp (fun z => Real.cosh (β * ⟪r e, z⟫ + h)) p
+      (localizedGibbs B β a h (s.erase i) x) := fun e p =>
+    memLp_localizedGibbs hB hB0 (by fun_prop) p
+  have hw1 : ∀ e, 1 ≤ ∫ z, Real.cosh (β * ⟪r e, z⟫ + h) ∂localizedGibbs B β a h (s.erase i) x :=
+    fun e => by
+      simpa using integral_mono (integrable_const (1 : ℝ)) ((hw e 2).integrable (by norm_num))
+        fun z => Real.one_le_cosh _
+  have hDn : ‖∫ z, T z ∂localizedGibbs B β a h (s.erase i) x‖ ≤ D := by
+    simpa using norm_integral_le_of_norm_le_const
+      ((ae_mem_localizedGibbs (β := β) (a := a) (h := h) (s := s.erase i) (x := x) hB).mono hD)
+  have key := integral_sq_norm_sq_reweighted_mean_sub_le (ν := ν) hconc.1 hc hμ
+    (memLp_localizedGibbs hB hB0 hT 2) hA hlip hDn (fun e => hw e 2)
+    (fun e z _ => hasFDerivWithinAt_cosh_inner (r e) B z)
+    (rowMomentBound_pos β h R).le (fun z hz => integral_sq_inner_sinh_smul_le hr (hBR z hz))
+    one_pos hw1 (integral_sq_variance_cosh_le hr ((ae_mem_localizedGibbs hB).mono hBR) hw)
+  have heq : ∀ e, ∫ z, T z ∂localizedGibbs B β a h s (Function.update x i (r e)) =
+      (∫ z, Real.cosh (β * ⟪r e, z⟫ + h) ∂localizedGibbs B β a h (s.erase i) x)⁻¹ •
+        ∫ z, Real.cosh (β * ⟪r e, z⟫ + h) • T z ∂localizedGibbs B β a h (s.erase i) x :=
+    fun e => by
+      rw [integral_localizedGibbs_eq_div hB hi, localizedGibbs_congr (s := s.erase i) (y := x)
+        fun j hj => Function.update_of_ne (Finset.ne_of_mem_erase hj) _ _]
+      simp only [Function.update_self]
+  simp only [heq]
+  exact key.trans_eq (by ring)
+
+end RandomRow
+
+end SpinGlasses

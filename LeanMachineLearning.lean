@@ -211,6 +211,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhAddit
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCritical
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCriticalRoot
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootField
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSecondDifference
@@ -909,6 +910,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTripleSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTwoCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeEnergyIntegrationByParts
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SignTiltIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
@@ -1059,6 +1061,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincar
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianQuadraticExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeries
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeriesLaw
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianShiftVarianceTaylor
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSmoothingPath
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSteinRatio
@@ -1073,6 +1076,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMo
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LindebergReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzConcentrationOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
@@ -1105,8 +1109,11 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.RowGramConcentr
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignCubeChaos
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignExpMoment
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignFieldCavity
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignFieldExponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignQuadraticTruncatedMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSquareExponential
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSumGaussianComparison
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSumTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SmallDenominator
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
@@ -1885,6 +1892,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityDominatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityGibbsRelations
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMainTermBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpin
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMeanSpinRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityOverlapBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Cavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
@@ -1916,13 +1925,27 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Localization
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationRegion
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizationTheorem
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedCavity
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedDisorderVariance
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedFourthMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedGibbs
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedMeans
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapRate
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LogWeightUpperBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MagnetizationOverlap
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NoiseEquationsRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.NormMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFluctuation
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapFourthMoments
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapReplicaSymmetricRate
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.OverlapSecondMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PartitionLowerBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternEntryIntegrationByParts
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternNoiseEquations
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotRow
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PressureFluctuation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricAlgebra
@@ -1931,6 +1954,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetri
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFieldCurve
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricMap
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricSolution
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPartition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
@@ -1939,6 +1963,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RowSelection
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedLocalization
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedOverlap
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedSpins
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedTransfer
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SmoothedTwoReplica
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.SpinOverlap

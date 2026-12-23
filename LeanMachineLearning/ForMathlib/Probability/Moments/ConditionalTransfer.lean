@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedCond
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 
 /-!
@@ -21,6 +22,10 @@ on `Bᶜ` gives `∫ f dν ≤ ∫ f dν[|B] + √(ν Bᶜ) √(∫ f² dν)`.
 * `MeasureTheory.integral_le_integral_cond_add_sqrt_mul_sqrt`: the pointwise transfer.
 * `MeasureTheory.integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt`: the transfer for
   random measures, averaged with the Cauchy–Schwarz inequality in `ω`.
+* `MeasureTheory.integral_integral_sub_mean_pow_le_four_pow_mul`: the centre of an even moment can
+  be moved to the mean at the price of a factor `4^k`.
+* `MeasureTheory.integral_integral_sub_const_sq_le_two_mul`: the centre of a second moment can be
+  moved from `c` to `a` at the price of a factor `2` and of the term `2 (c - a)²`.
 * `MeasureTheory.integral_integral_sub_pow_le_of_transfer`: the scheme of Talagrand's proof of
   Proposition 4.5.10. Moments `√(K j / N)^j` under `ν' = ν[|B]`, the transfer with an exponentially
   small `E ν(Bᶜ)`, and a crude bound on the higher moments under `ν` give moments `√(K' k / N)^k`
@@ -67,41 +72,114 @@ theorem integral_le_integral_cond_add_sqrt_mul_sqrt {ν : Measure α} [IsProbabi
         sq_nonneg _)).ge)
     exact (le_abs_self _).trans (by simpa [Real.norm_eq_abs] using h)
 
+/-- **Moving the centre of a second moment.** For random probability measures `G ω`, the mean square
+distance of `F` to `a` is at most twice the one to `c`, plus `2 (c - a)²`. -/
+theorem integral_integral_sub_const_sq_le_two_mul {Ω S : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace S] {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → Measure S}
+    [∀ ω, IsProbabilityMeasure (G ω)] {F : Ω → S → ℝ} (hF : ∀ ω, MemLp (F ω) 2 (G ω))
+    (hG : ∀ c : ℝ, Integrable (fun ω => ∫ s, (F ω s - c) ^ 2 ∂G ω) P) (c a : ℝ) :
+    ∫ ω, ∫ s, (F ω s - a) ^ 2 ∂G ω ∂P ≤
+      2 * ∫ ω, ∫ s, (F ω s - c) ^ 2 ∂G ω ∂P + 2 * (c - a) ^ 2 := by
+  have h1 (ω : Ω) : ∫ s, (F ω s - a) ^ 2 ∂G ω ≤
+      2 * ∫ s, (F ω s - c) ^ 2 ∂G ω + 2 * (c - a) ^ 2 := by
+    have i1 : Integrable (fun s => (F ω s - a) ^ 2) (G ω) :=
+      ((hF ω).sub (memLp_const a)).integrable_sq
+    have i2 : Integrable (fun s => (F ω s - c) ^ 2) (G ω) :=
+      ((hF ω).sub (memLp_const c)).integrable_sq
+    have h2 := integral_mono i1 ((i2.const_mul 2).add (integrable_const (2 * (c - a) ^ 2)))
+      fun s => by
+        simp only [Pi.add_apply]
+        linarith [sq_nonneg (F ω s - c - (c - a))]
+    rw [integral_add' (i2.const_mul 2) (integrable_const _), integral_const_mul] at h2
+    simpa using h2
+  refine (integral_mono (hG a) (((hG c).const_mul 2).add (integrable_const _)) h1).trans_eq ?_
+  rw [integral_add' ((hG c).const_mul 2) (integrable_const _), integral_const_mul]
+  simp
+
 /-- **Talagrand (4.146), averaged form.** Let `ν ω` be random probability measures, `B` a
-measurable set and `f ≥ 0` with `f ∈ L²(ν ω)` for every `ω`. Then
+measurable set and `f ω ≥ 0` random functions with `f ω ∈ L²(ν ω)` for every `ω`. Then
 `E ∫ f dν ≤ E ∫ f dν[|B] + √(E ν(Bᶜ)) √(E ∫ f² dν)`, by the pointwise bound and the
 Cauchy–Schwarz inequality in `ω`. -/
 theorem integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} (ν : Ω → Measure α)
-    [∀ ω, IsProbabilityMeasure (ν ω)] {B : Set α} (hB : MeasurableSet B) {f : α → ℝ}
-    (hf0 : ∀ x, 0 ≤ f x) (hf : ∀ ω, MemLp f 2 (ν ω))
-    (hc : Integrable (fun ω => ∫ x, f x ∂(ν ω)[|B]) P)
+    [∀ ω, IsProbabilityMeasure (ν ω)] {B : Set α} (hB : MeasurableSet B) {f : Ω → α → ℝ}
+    (hf0 : ∀ ω x, 0 ≤ f ω x) (hf : ∀ ω, MemLp (f ω) 2 (ν ω))
+    (hc : Integrable (fun ω => ∫ x, f ω x ∂(ν ω)[|B]) P)
     (hp : Integrable (fun ω => (ν ω).real Bᶜ) P)
-    (hq : Integrable (fun ω => ∫ x, f x ^ 2 ∂ν ω) P) :
-    ∫ ω, ∫ x, f x ∂ν ω ∂P ≤ ∫ ω, ∫ x, f x ∂(ν ω)[|B] ∂P +
-      √(∫ ω, (ν ω).real Bᶜ ∂P) * √(∫ ω, ∫ x, f x ^ 2 ∂ν ω ∂P) := by
+    (hq : Integrable (fun ω => ∫ x, f ω x ^ 2 ∂ν ω) P) :
+    ∫ ω, ∫ x, f ω x ∂ν ω ∂P ≤ ∫ ω, ∫ x, f ω x ∂(ν ω)[|B] ∂P +
+      √(∫ ω, (ν ω).real Bᶜ ∂P) * √(∫ ω, ∫ x, f ω x ^ 2 ∂ν ω ∂P) := by
   have hp0 : ∀ ω, 0 ≤ (ν ω).real Bᶜ := fun ω => measureReal_nonneg
-  have hq0 : ∀ ω, 0 ≤ ∫ x, f x ^ 2 ∂ν ω := fun ω => integral_nonneg fun x => sq_nonneg _
+  have hq0 : ∀ ω, 0 ≤ ∫ x, f ω x ^ 2 ∂ν ω := fun ω => integral_nonneg fun x => sq_nonneg _
   have hsp : MemLp (fun ω => √((ν ω).real Bᶜ)) 2 P :=
     (memLp_two_iff_integrable_sq hp.aestronglyMeasurable.aemeasurable.sqrt.aestronglyMeasurable).2
       (hp.congr (ae_of_all _ fun ω => (Real.sq_sqrt (hp0 ω)).symm))
-  have hsq : MemLp (fun ω => √(∫ x, f x ^ 2 ∂ν ω)) 2 P :=
+  have hsq : MemLp (fun ω => √(∫ x, f ω x ^ 2 ∂ν ω)) 2 P :=
     (memLp_two_iff_integrable_sq hq.aestronglyMeasurable.aemeasurable.sqrt.aestronglyMeasurable).2
       (hq.congr (ae_of_all _ fun ω => (Real.sq_sqrt (hq0 ω)).symm))
   have hpq := hsp.integrable_mul hsq
-  calc ∫ ω, ∫ x, f x ∂ν ω ∂P
-      ≤ ∫ ω, (∫ x, f x ∂(ν ω)[|B] + √((ν ω).real Bᶜ) * √(∫ x, f x ^ 2 ∂ν ω)) ∂P :=
-        integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun x => hf0 x)
+  calc ∫ ω, ∫ x, f ω x ∂ν ω ∂P
+      ≤ ∫ ω, (∫ x, f ω x ∂(ν ω)[|B] + √((ν ω).real Bᶜ) * √(∫ x, f ω x ^ 2 ∂ν ω)) ∂P :=
+        integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun x => hf0 ω x)
           (hc.add hpq) (ae_of_all _ fun ω =>
-            integral_le_integral_cond_add_sqrt_mul_sqrt hB (ae_of_all _ hf0) (hf ω))
-    _ = ∫ ω, ∫ x, f x ∂(ν ω)[|B] ∂P +
-          ∫ ω, √((ν ω).real Bᶜ) * √(∫ x, f x ^ 2 ∂ν ω) ∂P := integral_add hc hpq
+            integral_le_integral_cond_add_sqrt_mul_sqrt hB (ae_of_all _ (hf0 ω)) (hf ω))
+    _ = ∫ ω, ∫ x, f ω x ∂(ν ω)[|B] ∂P +
+          ∫ ω, √((ν ω).real Bᶜ) * √(∫ x, f ω x ^ 2 ∂ν ω) ∂P := integral_add hc hpq
     _ ≤ _ := by
         gcongr
         refine (le_abs_self _).trans (ProbabilityTheory.abs_integral_mul_le_of_integral_sq_le
           hsp hsq (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) ?_ ?_)
         · simp only [Real.sq_sqrt (hp0 _), Real.sq_sqrt (integral_nonneg hp0)]; rfl
         · simp only [Real.sq_sqrt (hq0 _), Real.sq_sqrt (integral_nonneg hq0)]; rfl
+
+/-- **Recentering an even moment of a two-level law.** For random probability measures `ν ω` and
+`k ≥ 1`, the moment of order `2 k` around the overall mean `E ∫ g dν` is at most `4^k` times the
+moment around any constant `a`. -/
+theorem integral_integral_sub_mean_pow_le_four_pow_mul {Ω E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace E] {P : Measure Ω} [IsProbabilityMeasure P] {ν : Ω → Measure E}
+    [∀ ω, IsProbabilityMeasure (ν ω)] {g : Ω → E → ℝ} (a : ℝ) {k : ℕ} (hk : k ≠ 0)
+    (hgm : ∀ ω, AEStronglyMeasurable (g ω) (ν ω))
+    (hgi : ∀ ω, Integrable (fun z => (g ω z - a) ^ (2 * k)) (ν ω))
+    (hPi : Integrable (fun ω => ∫ z, (g ω z - a) ^ (2 * k) ∂ν ω) P)
+    (hPg : Integrable (fun ω => ∫ z, g ω z ∂ν ω) P) :
+    ∫ ω, ∫ z, (g ω z - ∫ ω', ∫ y, g ω' y ∂ν ω' ∂P) ^ (2 * k) ∂ν ω ∂P ≤
+      4 ^ k * ∫ ω, ∫ z, (g ω z - a) ^ (2 * k) ∂ν ω ∂P := by
+  have heven := even_two_mul k
+  have hgma := fun ω => (hgm ω).sub (aestronglyMeasurable_const (b := a))
+  have hga : ∀ ω, Integrable (fun z => g ω z - a) (ν ω) := fun ω =>
+    ((integrable_const 1).add (hgi ω)).mono' (hgma ω) (ae_of_all _ fun z => by
+      rw [Pi.add_apply, ← heven.pow_abs (g ω z - a), Real.norm_eq_abs]
+      rcases le_total |g ω z - a| 1 with h1 | h1
+      · exact h1.trans (le_add_of_nonneg_right (by positivity))
+      · exact (le_self_pow₀ h1 (by omega)).trans (le_add_of_nonneg_left zero_le_one))
+  have hφ : ∀ ω, ∫ z, (g ω z - a) ∂ν ω = ∫ z, g ω z ∂ν ω - a := fun ω => by
+    rw [integral_sub (((hga ω).add (integrable_const a)).congr (ae_of_all _ fun z => by simp))
+      (integrable_const a), integral_const, probReal_univ, one_smul]
+  set δ : ℝ := ∫ ω, ∫ z, g ω z ∂ν ω ∂P with hδ
+  -- the displacement of the center
+  have hin : ∀ ω, (∫ z, g ω z ∂ν ω - a) ^ (2 * k) ≤ ∫ z, (g ω z - a) ^ (2 * k) ∂ν ω := fun ω =>
+    hφ ω ▸ pow_integral_le_integral_pow_of_even heven (hgi ω)
+  have hφi : Integrable (fun ω => (∫ z, g ω z ∂ν ω - a) ^ (2 * k)) P :=
+    hPi.mono' ((hPg.aestronglyMeasurable.sub aestronglyMeasurable_const).pow _)
+      (ae_of_all _ fun ω => by
+        rw [Real.norm_of_nonneg (heven.pow_nonneg _)]; exact hin ω)
+  have hshift : (a - δ) ^ (2 * k) ≤ ∫ ω, ∫ z, (g ω z - a) ^ (2 * k) ∂ν ω ∂P := by
+    have e : δ - a = ∫ ω, (∫ z, g ω z ∂ν ω - a) ∂P := by
+      rw [integral_sub hPg (integrable_const a), integral_const, probReal_univ, one_smul]
+    rw [← heven.neg_pow, neg_sub, e]
+    exact (pow_integral_le_integral_pow_of_even heven hφi).trans (integral_mono hφi hPi hin)
+  -- recenter
+  have hpt : ∀ ω, ∫ z, (g ω z - δ) ^ (2 * k) ∂ν ω ≤
+      2 ^ (2 * k - 1) * (∫ z, (g ω z - a) ^ (2 * k) ∂ν ω + (a - δ) ^ (2 * k)) := fun ω => by
+    simpa using (integral_add_pow_two_mul_le (hgma ω) aestronglyMeasurable_const (hgi ω)
+      (integrable_const ((a - δ) ^ (2 * k)))).2
+  refine (integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun z =>
+    heven.pow_nonneg _) ((hPi.add (integrable_const _)).const_mul _) (ae_of_all _ hpt)).trans ?_
+  rw [integral_const_mul, integral_add' hPi (integrable_const _), integral_const, probReal_univ,
+    one_smul]
+  refine (mul_le_mul_of_nonneg_left (add_le_add_right hshift _) (by positivity)).trans_eq ?_
+  rw [← two_mul, ← mul_assoc, ← pow_succ, show 2 * k - 1 + 1 = 2 * k by omega, pow_mul]
+  norm_num
 
 /-- **Moments of a random measure from a transfer inequality.** Let `ν ω` be random probability
 measures and `ν' ω` random measures, `g` a function and `a` a number, and suppose that for
@@ -154,73 +232,11 @@ theorem integral_integral_sub_pow_le_of_transfer {Ω E : Type*} [MeasurableSpace
           refine add_le_add h1 (le_trans (le_of_eq (by ring)) (hexp.trans h2))
       _ ≤ 2 ^ j * s ^ j := by rw [← two_mul]; gcongr
       _ = √(K₁ * j / N) ^ j := by rw [h2s, mul_pow]
-  -- step 2: the displacement of the center
-  set δ : ℝ := (∫ ω', ∫ y, g y ∂ν ω' ∂P) - a with hδ
-  have hgi1 : ∀ ω, Integrable (fun z => g z - a) (ν ω) := fun ω =>
-    ((memLp_two_iff_integrable_sq ((hgm ω).sub aestronglyMeasurable_const)).2
-      (by simpa using hgi ω 1 hk)).integrable one_le_two
-  have hφ : ∀ ω, ∫ z, (g z - a) ∂ν ω = ∫ z, g z ∂ν ω - a := fun ω => by
-    rw [integral_sub ((hgi1 ω).add (integrable_const a) |>.congr (ae_of_all _ fun z => by simp))
-      (integrable_const a), integral_const, probReal_univ, one_smul]
-  have hin : ∀ ω, (∫ z, (g z - a) ∂ν ω) ^ 2 ≤ ∫ z, (g z - a) ^ 2 ∂ν ω := fun ω => by
-    simpa only [Real.norm_eq_abs, sq_abs, Pi.sub_apply] using sq_norm_integral_le_integral_sq_norm
-      ((memLp_two_iff_integrable_sq ((hgm ω).sub aestronglyMeasurable_const)).2
-        (by simpa using hgi ω 1 hk))
-  have hP2 : Integrable (fun ω => ∫ z, (g z - a) ^ 2 ∂ν ω) P := by simpa using hPi 1 hk
-  have hφm : AEStronglyMeasurable (fun ω => ∫ z, (g z - a) ∂ν ω) P := by
-    simp_rw [hφ]; exact (hPg.sub (integrable_const a)).aestronglyMeasurable
-  have hφ2 : Integrable (fun ω => (∫ z, (g z - a) ∂ν ω) ^ 2) P :=
-    hP2.mono' (hφm.pow 2) (ae_of_all _ fun ω => by
-      rw [Real.norm_of_nonneg (sq_nonneg _)]; exact hin ω)
-  have hδsq : δ ^ 2 ≤ √(K₁ / N) := by
-    have e : δ = ∫ ω, ∫ z, (g z - a) ∂ν ω ∂P := by
-      simp_rw [hφ]
-      rw [integral_sub hPg (integrable_const a), integral_const, probReal_univ, one_smul]
-    have h1 := hX 1 le_rfl hk
-    simp only [mul_one, Nat.cast_one, pow_one] at h1
-    rw [e]
-    calc (∫ ω, ∫ z, (g z - a) ∂ν ω ∂P) ^ 2 ≤ ∫ ω, (∫ z, (g z - a) ∂ν ω) ^ 2 ∂P := by
-          simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm
-            ((memLp_two_iff_integrable_sq hφm).2 hφ2)
-      _ ≤ ∫ ω, ∫ z, (g z - a) ^ 2 ∂ν ω ∂P := integral_mono hφ2 hP2 hin
-      _ ≤ √(K₁ / N) := h1
-  have hδk : δ ^ (2 * k) ≤ √(K₁ * k / N) ^ k := by
-    rw [pow_mul]
-    calc (δ ^ 2) ^ k ≤ √(K₁ / N) ^ k := pow_le_pow_left₀ (sq_nonneg _) hδsq k
-      _ ≤ √(K₁ * k / N) ^ k := by
-          gcongr
-          exact le_mul_of_one_le_right hK₁0 (by exact_mod_cast hk)
-  -- step 3: recenter
-  have hpt : ∀ ω, ∫ z, (g z - ∫ ω', ∫ y, g y ∂ν ω' ∂P) ^ (2 * k) ∂ν ω ≤
-      2 ^ (2 * k - 1) * (∫ z, (g z - a) ^ (2 * k) ∂ν ω + δ ^ (2 * k)) := fun ω => by
-    have hmaj : Integrable (fun z => 2 ^ (2 * k - 1) * ((g z - a) ^ (2 * k) + (-δ) ^ (2 * k)))
-        (ν ω) := ((hgi ω k le_rfl).add (integrable_const _)).const_mul _
-    calc ∫ z, (g z - ∫ ω', ∫ y, g y ∂ν ω' ∂P) ^ (2 * k) ∂ν ω
-        ≤ ∫ z, 2 ^ (2 * k - 1) * ((g z - a) ^ (2 * k) + (-δ) ^ (2 * k)) ∂ν ω := by
-          refine integral_mono_of_nonneg
-            (ae_of_all _ fun z => (even_two_mul k).pow_nonneg _) hmaj (ae_of_all _ fun z => ?_)
-          have e : g z - ∫ ω', ∫ y, g y ∂ν ω' ∂P = g z - a + -δ := by rw [hδ]; ring
-          simp only [e]
-          exact add_pow_two_mul_le _ _
-      _ = _ := by
-          rw [integral_const_mul, integral_add (hgi ω k le_rfl) (integrable_const _),
-            integral_const, probReal_univ, one_smul, Even.neg_pow (even_two_mul k)]
-  have hmajP : Integrable (fun ω => 2 ^ (2 * k - 1) * (∫ z, (g z - a) ^ (2 * k) ∂ν ω +
-      δ ^ (2 * k))) P := ((hPi k le_rfl).add (integrable_const _)).const_mul _
-  calc ∫ ω, ∫ z, (g z - ∫ ω', ∫ y, g y ∂ν ω' ∂P) ^ (2 * k) ∂ν ω ∂P
-      ≤ ∫ ω, 2 ^ (2 * k - 1) * (∫ z, (g z - a) ^ (2 * k) ∂ν ω + δ ^ (2 * k)) ∂P :=
-        integral_mono_of_nonneg (ae_of_all _ fun ω =>
-          integral_nonneg fun z => (even_two_mul k).pow_nonneg _) hmajP (ae_of_all _ hpt)
-    _ = 2 ^ (2 * k - 1) * (∫ ω, ∫ z, (g z - a) ^ (2 * k) ∂ν ω ∂P + δ ^ (2 * k)) := by
-        rw [integral_const_mul, integral_add (hPi k le_rfl) (integrable_const _),
-          integral_const, probReal_univ, one_smul]
-    _ ≤ 2 ^ (2 * k - 1) * (√(K₁ * k / N) ^ k + √(K₁ * k / N) ^ k) := by
-        gcongr; exact hX k hk le_rfl
-    _ = 4 ^ k * √(K₁ * k / N) ^ k := by
-        rw [← two_mul, ← mul_assoc, ← pow_succ, Nat.sub_add_cancel (by omega), pow_mul]
-        norm_num
-    _ = √(64 * (K + b ^ 4 * D ^ 3) * k / N) ^ k := by
-        rw [← mul_pow, show 64 * (K + b ^ 4 * D ^ 3) * k / N = 4 ^ 2 * (K₁ * k / N) by
-          rw [hK₁]; ring, Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]
+  -- step 2: recenter
+  refine (integral_integral_sub_mean_pow_le_four_pow_mul a (by omega) hgm (fun ω => hgi ω k le_rfl)
+    (hPi k le_rfl) hPg).trans ((mul_le_mul_of_nonneg_left (hX k hk le_rfl) (by positivity)).trans_eq
+      ?_)
+  rw [← mul_pow, show 64 * (K + b ^ 4 * D ^ 3) * k / N = 4 ^ 2 * (K₁ * k / N) by
+    rw [hK₁]; ring, Real.sqrt_mul (by norm_num), Real.sqrt_sq (by norm_num)]
 
 end MeasureTheory

@@ -58,16 +58,16 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / (L₀ * L ^ 2 * β) →
-      ∀ f : EuclideanSpace ℝ κ → ℝ, (∀ z, 0 ≤ f z) →
+      ∀ f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ → ℝ, (∀ x z, 0 ≤ f x z) →
       let η : Ω → ι → EuclideanSpace ℝ κ := fun ω i => WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ)
       let B : Set (EuclideanSpace ℝ κ) :=
         closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β))
-      (∀ ω, MemLp f 2 (hopfieldSmoothedGibbs β (fun _ => h) (η ω))) →
-      ∫ ω, ∫ z, f z ∂hopfieldSmoothedGibbs β (fun _ => h) (η ω) ∂P ≤
-        ∫ ω, ∫ z, f z ∂(volume.restrict B).tilted (fun z =>
+      (∀ ω, MemLp (f (η ω)) 2 (hopfieldSmoothedGibbs β (fun _ => h) (η ω))) →
+      ∫ ω, ∫ z, f (η ω) z ∂hopfieldSmoothedGibbs β (fun _ => h) (η ω) ∂P ≤
+        ∫ ω, ∫ z, f (η ω) z ∂(volume.restrict B).tilted (fun z =>
           ∑ i, Real.log (Real.cosh (β * ⟪η ω i, z⟫ + h)) - β * Fintype.card ι / 2 * ‖z‖ ^ 2) ∂P +
         K * Real.exp (-(Fintype.card ι / K)) *
-          √(∫ ω, ∫ z, f z ^ 2 ∂hopfieldSmoothedGibbs β (fun _ => h) (η ω) ∂P) := by
+          √(∫ ω, ∫ z, f (η ω) z ^ 2 ∂hopfieldSmoothedGibbs β (fun _ => h) (η ω) ∂P) := by
   obtain ⟨L₀, hL₀, hloc⟩ :=
     exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le.{u, v, w}
   refine ⟨L₀, hL₀, fun {L} hL {β h m} hβ hh hm hroot => ?_⟩
@@ -86,10 +86,10 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
   let rows : (ι × κ → ℤˣ) → ι → EuclideanSpace ℝ κ := fun a i =>
     WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ)
   have key := integral_integral_le_integral_integral_cond_add_sqrt_mul_sqrt
-    (P := P) (fun ω => hopfieldSmoothedGibbs β (fun _ => h) (η ω)) hBm hf0 hf2
-    (hfin fun a => ∫ z, f z ∂(hopfieldSmoothedGibbs β (fun _ => h) (rows a))[|B])
+    (P := P) (fun ω => hopfieldSmoothedGibbs β (fun _ => h) (η ω)) hBm (fun ω => hf0 (η ω)) hf2
+    (hfin fun a => ∫ z, f (rows a) z ∂(hopfieldSmoothedGibbs β (fun _ => h) (rows a))[|B])
     (hfin fun a => (hopfieldSmoothedGibbs β (fun _ => h) (rows a)).real Bᶜ)
-    (hfin fun a => ∫ z, f z ^ 2 ∂hopfieldSmoothedGibbs β (fun _ => h) (rows a))
+    (hfin fun a => ∫ z, f (rows a) z ^ 2 ∂hopfieldSmoothedGibbs β (fun _ => h) (rows a))
   simp only [hopfieldSmoothedGibbs_cond_eq_tilted _ hβ0 hN _ hBm] at key
   refine key.trans (add_le_add_right (mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _)) _)
   -- the mass outside `B`, by (4.125)
