@@ -87,10 +87,10 @@ theorem abs_sub_slope_le_of_abs_deriv_sub_le {f f' : ℝ → ℝ} {t C : ℝ} (h
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
 /-- **Moment of a random variable controlled on a good event.** If `|D| ≤ a + (|X₀| + |Xₜ|) / t`
-on a measurable event `G`, and `|D| ≤ 2 C₀` everywhere, then
+on an event `G`, and `|D| ≤ 2 C₀` everywhere, then
 `E|D|^p ≤ 3^(p-1) (a^p + (E|X₀|^p + E|Xₜ|^p) / t^p) + (2 C₀)^p P(Gᶜ)`. -/
 theorem integral_abs_pow_le_of_abs_le_on [IsProbabilityMeasure μ] {D X₀ Xt : Ω → ℝ} {G : Set Ω}
-    (hG : MeasurableSet G) {a t C₀ : ℝ} (ha : 0 ≤ a) (ht : 0 < t) {p : ℕ}
+    {a t C₀ : ℝ} (ha : 0 ≤ a) (ht : 0 < t) {p : ℕ}
     (hp : 1 ≤ p) (hD : ∀ ω ∈ G, |D ω| ≤ a + (|X₀ ω| + |Xt ω|) / t)
     (hD' : ∀ ω, |D ω| ≤ 2 * C₀) (h₀ : Integrable (fun ω => |X₀ ω| ^ p) μ)
     (hT : Integrable (fun ω => |Xt ω| ^ p) μ) :
@@ -111,7 +111,7 @@ theorem integral_abs_pow_le_of_abs_le_on [IsProbabilityMeasure μ] {D X₀ Xt : 
     rw [e] at h1
     calc |D ω| ^ p ≤ _ := h1.trans h2
       _ = _ := by rw [add_zero, ← e2]; ring
-  have h := integral_le_integral_add_mul_measureReal hG.compl.nullMeasurableSet hY
+  have h := integral_le_integral_add_mul_measureReal hY
     (fun ω => by positivity) hgood
     (fun ω _ => pow_le_pow_left₀ (abs_nonneg _) (hD' ω) p) (fun ω _ => by positivity)
   rw [integral_const_mul, integral_add (integrable_const _) i3, integral_const, integral_div,
@@ -119,14 +119,14 @@ theorem integral_abs_pow_le_of_abs_le_on [IsProbabilityMeasure μ] {D X₀ Xt : 
   simpa [Measure.real] using h
 
 /-- **Lemma 4.5.2 (explicit step).** Let `φ ω` be random functions with derivatives `φ' ω` on
-`[0, t]`, and `φb` a deterministic function with derivative `φb'`. On a measurable event `G` the
+`[0, t]`, and `φb` a deterministic function with derivative `φb'`. On an event `G` the
 derivative of `φ ω` moves by at most `C₁ x` on `[0, t]`, as does that of `φb`, and
 `|φ' ω 0 - φb' 0| ≤ 2 C₀` always. Then the `p`-th moment of the fluctuation of the derivative at
 `0` is controlled by the moments of the fluctuations of the values at `0` and `t`:
 `E|φ' 0 - φb' 0|^p ≤ 3^(p-1) ((C₁ t)^p + (E|φ 0 - φb 0|^p + E|φ t - φb t|^p) / t^p)
   + (2 C₀)^p P(Gᶜ)`. -/
 theorem integral_abs_pow_sub_deriv_le [IsProbabilityMeasure μ] {φ φ' : Ω → ℝ → ℝ}
-    {φb φb' : ℝ → ℝ} {G : Set Ω} (hG : MeasurableSet G) {t C₁ C₀ : ℝ} (ht : 0 < t)
+    {φb φb' : ℝ → ℝ} {G : Set Ω} {t C₁ C₀ : ℝ} (ht : 0 < t)
     (hC₁ : 0 ≤ C₁) {p : ℕ} (hp : 1 ≤ p)
     (hφ : ∀ ω ∈ G, ∀ x ∈ Icc 0 t, HasDerivWithinAt (φ ω) (φ' ω x) (Icc 0 t) x)
     (hφ' : ∀ ω ∈ G, ∀ x ∈ Icc 0 t, |φ' ω x - φ' ω 0| ≤ C₁ * x)
@@ -140,7 +140,7 @@ theorem integral_abs_pow_sub_deriv_le [IsProbabilityMeasure μ] {φ φ' : Ω →
       (2 * C₀) ^ p * μ.real Gᶜ := by
   have hb := abs_sub_slope_le_of_abs_deriv_sub_le ht hφb hφb'
   refine integral_abs_pow_le_of_abs_le_on (X₀ := fun ω => φ ω 0 - φb 0)
-    (Xt := fun ω => φ ω t - φb t) hG (by positivity) ht hp ?_ hbd h₀ hT
+    (Xt := fun ω => φ ω t - φb t) (by positivity) ht hp ?_ hbd h₀ hT
   intro ω hω
   have ha := abs_sub_slope_le_of_abs_deriv_sub_le ht (hφ ω hω) (hφ' ω hω)
   have e : φ' ω 0 - φb' 0 = (φ' ω 0 - (φ ω t - φ ω 0) / t) -
@@ -251,7 +251,7 @@ theorem integral_abs_pow_sub_le [IsProbabilityMeasure μ]
   have hsub : Icc 0 t ⊆ Icc 0 lam₀ := Icc_subset_Icc_right htl
   have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, ht.le.trans htl⟩
   refine integral_abs_pow_sub_deriv_le (φ' := fun ω x => derivWithin (φ ω) (Icc 0 lam₀) x)
-    (φb' := φb') h.measurableSet ht hC₁ hp ?_ ?_ ?_ ?_ ?_ h₀ hT
+    (φb' := φb') ht hC₁ hp ?_ ?_ ?_ ?_ ?_ h₀ hT
   · exact fun ω _ x hx => ((h.differentiable ω x (hsub hx)).hasDerivWithinAt).mono hsub
   · intro ω hω x hx
     refine _root_.abs_le.2 ⟨?_, ?_⟩

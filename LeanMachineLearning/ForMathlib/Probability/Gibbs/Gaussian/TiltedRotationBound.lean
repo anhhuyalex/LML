@@ -6,9 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 
 /-!
@@ -62,43 +60,12 @@ theorem integrable_pi_tilted_prod_fst_abs_and_le
           ∂(Measure.pi fun _ : ι => (μ₀.prod γ).tilted V)) ≤
         Real.exp (2 * (Fintype.card ι : ℝ) * B) *
           ∫ a, |f a| ∂(Measure.pi fun _ : R => μ₀) := by
-  have : IsProbabilityMeasure ((μ₀.prod γ).tilted V) :=
-    isProbabilityMeasure_tilted_of_ae_le hVm.aemeasurable
-      (ae_of_all _ fun q => le_of_abs_le (hVb q))
-  have hmp_prod := measurePreserving_arrowProdEquivProdArrow α β ι (fun _ => μ₀) (fun _ => γ)
-  have hmp_e := measurePreserving_pi_comp_injective μ₀ he
-  have hf_a : Integrable (fun a : ι → α => |f (fun r => a (e r))|)
-      (Measure.pi fun _ : ι => μ₀) :=
-    hmp_e.integrable_comp_of_integrable hfi.abs
-  have hf_prod : Integrable (fun p : (ι → α) × (ι → β) => |f (fun r => p.1 (e r))|)
-      ((Measure.pi fun _ : ι => μ₀).prod (Measure.pi fun _ : ι => γ)) :=
-    hf_a.comp_fst (Measure.pi fun _ : ι => γ)
-  have hf_ι : Integrable (fun σ : ι → α × β => |f (fun r => (σ (e r)).1)|)
-      (Measure.pi fun _ : ι => μ₀.prod γ) :=
-    hmp_prod.integrable_comp_of_integrable
-      (g := fun p : (ι → α) × (ι → β) => |f (fun r => p.1 (e r))|) hf_prod
-  have hf_ι_int : ∫ σ : ι → α × β, |f (fun r => (σ (e r)).1)|
-      ∂(Measure.pi fun _ : ι => μ₀.prod γ) =
-      ∫ a, |f a| ∂(Measure.pi fun _ : R => μ₀) := by
-    have h1 := integral_pi_prod_smul (ι := ι) μ₀ γ
-      (fun a => |f (fun r => a (e r))|) (fun _ => (1 : ℝ))
-    simp only [smul_eq_mul, mul_one, integral_const, probReal_univ] at h1
-    exact h1.trans (integral_pi_comp_injective μ₀ he (fun a => |f a|) hfi.abs.aestronglyMeasurable)
-  have hcomp := integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := ι) (μ := μ₀.prod γ)
-    (E₀ := 0) (E₁ := V) (by simp) (by simpa using hVm)
-    (C := B) (fun q => by simpa using hVb q)
-    (Y := fun σ : ι → α × β => |f (fun r => (σ (e r)).1)|)
-    (fun _ => abs_nonneg _) (by simpa [tilted_zero] using hf_ι)
-  simp only [tilted_zero, hf_ι_int] at hcomp
-  have hf_tilt : Integrable (fun σ : ι → α × β => |f (fun r => (σ (e r)).1)|)
-      (Measure.pi fun _ : ι => (μ₀.prod γ).tilted V) := by
-    have hE_sum_m : Measurable fun σ : ι → α × β => ∑ r, V (σ r) :=
-      Finset.measurable_sum _ fun r _ => hVm.comp (measurable_pi_apply r)
-    rw [pi_tilted_eq_tilted_pi]
-    exact integrable_tilted_of_ae_le (C := (Fintype.card ι : ℝ) * B) hE_sum_m.aemeasurable
-      (ae_of_all _ fun σ => (Finset.sum_le_sum fun r _ => le_of_abs_le (hVb _)).trans_eq (by simp))
-      hf_ι
-  exact ⟨hf_tilt, hcomp⟩
+  have h := integrable_comp_and_integral_pi_tilted_comp_le (μ := μ₀.prod γ) hVm
+    (fun q => le_of_abs_le (hVb q))
+    (exp_le_exp_div_mul_integral_exp hVm.aemeasurable (ae_of_all _ hVb)) measurable_fst he (f := f)
+    (by simpa only [Measure.map_fst_prod, measure_univ, one_smul] using hfi)
+  simpa only [Measure.map_fst_prod, measure_univ, one_smul, probReal_univ, div_one,
+    ← Real.exp_natCast_mul, mul_comm (2 : ℝ), mul_assoc] using h
 
 /-- **A quenched replica average of an observable dominated by an old-state observable.** If the
 observable `J` is at most `M |f|`, where `f` depends only on the old states of the replicas `e r`,
@@ -116,12 +83,13 @@ theorem abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst
     |∫ w, ∫ σ, J w σ ∂(Measure.pi fun _ : ι => (μ₀.prod γ).tilted (V w)) ∂ρ| ≤
       M * Real.exp (2 * (Fintype.card ι : ℝ) * B) *
         ∫ a, |f a| ∂(Measure.pi fun _ : R => μ₀) := by
-  refine abs_integral_le_of_forall_abs_le ρ fun w => ?_
-  obtain ⟨hf_tilt, hcomp⟩ := integrable_pi_tilted_prod_fst_abs_and_le μ₀ γ (hVm w) (hVb w) he hfi
-  refine (norm_integral_le_of_norm_le (hf_tilt.const_mul M)
-    (ae_of_all _ fun σ => (Real.norm_eq_abs _).trans_le (hJ w σ))).trans ?_
-  rw [integral_const_mul, mul_assoc]
-  exact mul_le_mul_of_nonneg_left hcomp hM
+  have h := abs_integral_integral_pi_tilted_le_of_abs_le_mul_comp (P := ρ) (μ := μ₀.prod γ) hVm
+    (fun w q => le_of_abs_le (hVb w q))
+    (fun w => exp_le_exp_div_mul_integral_exp (hVm w).aemeasurable (ae_of_all _ (hVb w)))
+    (integrable_const _) measurable_fst he (f := f)
+    (by simpa only [Measure.map_fst_prod, measure_univ, one_smul] using hfi) hM hJ
+  simpa only [Measure.map_fst_prod, measure_univ, one_smul, probReal_univ, div_one, integral_const,
+    smul_eq_mul, one_mul, ← Real.exp_natCast_mul, mul_comm (2 : ℝ), mul_assoc] using h
 
 /-- Tilted replica integral of `f(σ ∘ e).1 * H σ` bounded by `M_H * exp(2 |ι| B)` times the
 `L¹`-norm of `f` under the untilted product law `pi μ₀`. -/
@@ -149,12 +117,13 @@ are replaced by the derivative `ψ r' + ψ r u'` relative to `exp u`. -/
 private theorem exists_abs_prod_tiltedDeriv_le {R : Type*} [Fintype R] [DecidableEq R]
     {ψ : R → ℝ → ℝ} {u : ℝ → ℝ} {M₀ M₁ : R → ℝ} {D₁ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r)
     (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r) (hD₁ : ∀ x, |deriv u x| ≤ D₁) :
-    let ψ_d (r : R) (x : ℝ) : ℝ := deriv (ψ r) x + ψ r x * deriv u x
     ∃ P, 0 ≤ P ∧ (∀ x : R → ℝ, |∏ r, ψ r (x r)| ≤ P) ∧
-      (∀ i, ∀ x : R → ℝ, |ψ_d i (x i) * ∏ r ∈ Finset.univ.erase i, ψ r (x r)| ≤ P) ∧
-      ∀ i j, i ≠ j → ∀ x : R → ℝ, |ψ_d i (x i) * ψ_d j (x j) *
+      (∀ i, ∀ x : R → ℝ, |(deriv (ψ i) (x i) + ψ i (x i) * deriv u (x i)) *
+        ∏ r ∈ Finset.univ.erase i, ψ r (x r)| ≤ P) ∧
+      ∀ i j, i ≠ j → ∀ x : R → ℝ, |(deriv (ψ i) (x i) + ψ i (x i) * deriv u (x i)) *
+        (deriv (ψ j) (x j) + ψ j (x j) * deriv u (x j)) *
         ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (x r)| ≤ P := by
-  intro ψ_d
+  let ψ_d (r : R) (x : ℝ) : ℝ := deriv (ψ r) x + ψ r x * deriv u x
   have h0 r : 0 ≤ M₀ r := (abs_nonneg _).trans (hM₀ r 0)
   have h1 r : 0 ≤ M₁ r + M₀ r * D₁ := add_nonneg ((abs_nonneg _).trans (hM₁ r 0))
     (mul_nonneg (h0 r) ((abs_nonneg _).trans (hD₁ 0)))

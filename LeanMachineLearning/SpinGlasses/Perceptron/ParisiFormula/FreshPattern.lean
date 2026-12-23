@@ -26,11 +26,11 @@ whose covariance is the overlap. This file computes the limit of the mean of thi
 
 * `SpinGlasses.IsQuantilePath`: the nondecreasing path `p` on `(0, 1)` whose law at a uniform point
   is the law of the overlap of two replicas.
+* `SpinGlasses.IsQuantilePath.ae_comp`, `SpinGlasses.IsQuantilePath.integral_comp`: almost sure
+  properties and means of the overlap in terms of the quantile path.
 * `SpinGlasses.IsQuantilePath.comp`, `SpinGlasses.IsQuantilePath.tendsto_integral_abs_sub`,
   `SpinGlasses.IsQuantilePath.ae_tendsto`: monotone images of a quantile path, and the
   convergence of the quantile paths of converging laws.
-* `SpinGlasses.exists_isQuantilePath_map_fst`: the spin component of a joint law of arrays `(R, T)`
-  with the joint identities, exchangeability and Gram structure has a quantile path.
 * `SpinGlasses.exists_continuousMap_eq_monotonePathRecursion`: for a measurable function `f` of
   linear growth, one continuous function of the law of the overlap array gives the mean free energy
   of a fresh pattern and, at the laws with the Ghirlanda–Guerra identities, the value of the pattern
@@ -83,42 +83,23 @@ theorem exists_isQuantilePath {Γ : Measure (ℕ → ℕ → ℝ)} [IsProbabilit
   obtain ⟨p, h1, h2, h3⟩ := exists_monotoneOn_map_restrict_Ioo_eq hae
   exact ⟨p, ⟨h1, h2⟩, h3⟩
 
-/-- **The first component of a joint overlap law satisfies the Ghirlanda–Guerra overlap law.**
-If a probability law `μ` of arrays of pairs satisfies the joint Ghirlanda–Guerra identities, is
-invariant under the permutations of finitely many replicas, and its first component is almost surely
-positive semidefinite with diagonal `1`, then the law of the first component is a
-Ghirlanda–Guerra overlap law with diagonal `1`. -/
-theorem isGhirlandaGuerraOverlapLaw_map_fst {μ : Measure (ℕ → ℕ → ℝ × ℝ)} [IsProbabilityMeasure μ]
-    (hgg : GhirlandaGuerra μ)
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
-      μ.map (fun B l l' => B (e l) (e l')) = μ)
-    (hR : ∀ᵐ B ∂μ, (Matrix.of fun l l' => (B l l').1).PosSemidef ∧ ∀ l, (B l l).1 = 1) :
-    IsGhirlandaGuerraOverlapLaw 1 (μ.map fun B l l' => (B l l').1) := by
-  have hm : Measurable fun (B : ℕ → ℕ → ℝ × ℝ) l l' => (B l l').1 := by fun_prop
-  have hS := (Matrix.isCompact_setOf_posSemidef_diag_mem (ι := ℕ) (𝕜 := ℝ)
-    (B := fun _ => {1}) fun _ => isCompact_singleton).isClosed.measurableSet
-  have hae := (ae_map_iff hm.aemeasurable hS).2 (hR.mono fun B hB => ⟨hB.1, fun l => hB.2 l⟩)
-  refine ⟨hgg.map measurable_fst, fun e he => ?_,
-    hae.mono fun R hR => hR.1, hae.mono fun R hR l => hR.2 l⟩
-  calc _ = (μ.map fun B l l' => B (e l) (e l')).map fun B l l' => (B l l').1 := by
-        rw [Measure.map_map (by fun_prop) hm, Measure.map_map hm (by fun_prop)]
-        rfl
-    _ = _ := by rw [hexch e he]
+/-- An almost sure property of the overlap of two replicas holds for almost every value of the
+quantile path. -/
+theorem IsQuantilePath.ae_comp {Γ : Measure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ} (h : IsQuantilePath Γ p)
+    {S : Set ℝ} (hS : MeasurableSet S) (hΓ : ∀ᵐ R ∂Γ, R 0 1 ∈ S) :
+    ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), p u ∈ S :=
+  ae_of_ae_map h.isMonotonePath.aemeasurable <| h.map_eq ▸
+    (ae_map_iff (Measurable.aemeasurable (by fun_prop)) hS).2 hΓ
 
-/-- **The first component of a joint overlap law has a quantile path.** If a law `μ` of arrays of
-pairs satisfies the joint Ghirlanda–Guerra identities, is invariant under the permutations of
-finitely many replicas, and its first component is almost surely positive semidefinite with
-diagonal `1`, then the law of the first component has a quantile path. -/
-theorem exists_isQuantilePath_map_fst {μ : Measure (ℕ → ℕ → ℝ × ℝ)} [IsProbabilityMeasure μ]
-    (hgg : GhirlandaGuerra μ)
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
-      μ.map (fun B l l' => B (e l) (e l')) = μ)
-    (hR : ∀ᵐ B ∂μ, (Matrix.of fun l l' => (B l l').1).PosSemidef ∧ ∀ l, (B l l).1 = 1) :
-    ∃ p, IsQuantilePath (μ.map fun B l l' => (B l l').1) p := by
-  have hm : Measurable fun (B : ℕ → ℕ → ℝ × ℝ) l l' => (B l l').1 := by fun_prop
-  have : IsProbabilityMeasure (μ.map fun B l l' => (B l l').1) :=
-    (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
-  exact exists_isQuantilePath (isGhirlandaGuerraOverlapLaw_map_fst hgg hexch hR)
+/-- The integral of a function of the quantile path is the mean of this function of the overlap of
+two replicas. -/
+theorem IsQuantilePath.integral_comp {Γ : Measure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
+    (h : IsQuantilePath Γ p) {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {φ : ℝ → E}
+    (hφ : StronglyMeasurable φ) :
+    ∫ u in (0 : ℝ)..1, φ (p u) = ∫ R, φ (R 0 1) ∂Γ := by
+  rw [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
+    ← integral_map h.isMonotonePath.aemeasurable hφ.aestronglyMeasurable, h.map_eq,
+    integral_map (Measurable.aemeasurable (by fun_prop)) hφ.aestronglyMeasurable]
 
 /-- The quantile path is unique up to null sets. -/
 theorem IsQuantilePath.ae_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p p' : ℝ → ℝ} (h : IsQuantilePath Γ p)

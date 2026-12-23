@@ -31,6 +31,9 @@ one of the overlap.
 
 * `SpinGlasses.moments_of_tendsto_patternArray`: the first two moments, in the array limit, of an
   empirical mean over the patterns.
+* `SpinGlasses.exists_ae_empirical_covariance_eq`, `SpinGlasses.exists_ae_empirical_correction_eq`:
+  the limits of the empirical covariances and means of any bounded continuous observables of the
+  fields.
 * `SpinGlasses.ae_restored_covariance_of_tendsto`: the statement for any additional energy that is
   independent of the patterns, when the overlap laws of the smaller systems converge to a
   Ghirlanda–Guerra overlap law.
@@ -171,6 +174,139 @@ theorem moments_of_tendsto_patternArray {Ω : ι → Type} [∀ i, MeasurableSpa
   rw [abs_pow] at hX
   exact (pow_le_pow_iff_left₀ (abs_nonneg _) (by positivity) two_ne_zero).1 hX
 
+/-- **The overlaps have the same limit law in the sampled arrays.** The sampled arrays are taken in
+the systems with `M i + m` patterns and the overlap laws in those with `M i` patterns. If the second
+ones converge to a Ghirlanda–Guerra overlap law `Γ`, then the overlaps have the law `Γ` in the limit
+of the sampled arrays. -/
+theorem map_overlap_eq_of_tendsto_patternArray {Ω : ι → Type} [∀ i, MeasurableSpace (Ω i)]
+    {Q : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (Q i)]
+    {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ} {m : ℕ} {L : ℝ≥0} (huL : LipschitzWith L u) {B : ℝ}
+    (huB : ∀ x, |u x| ≤ B) (hu'm : Measurable u') (hu''m : Measurable u'')
+    (hH : ∀ i σ, Measurable fun q => H i q σ)
+    {Λo : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΛ : ∀ i, (Λ i : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
+      (patternLaw[M i + m, N i].prod (Q i)).bind fun ω =>
+        (Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+          ∑ b, u patternField[N i, σ, ω.1 b] + H i ω.2 σ).map fun σ =>
+            patternArray[N i, u', u'', ω.1, σ])
+    (hΛo : ∀ i, (Λo i : Measure (ℕ → ℕ → ℝ)) =
+      ((patternLaw[M i, N i].prod (Q i)).bind fun ω =>
+        Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+          ∑ b, u patternField[N i, σ, ω.1 b] + H i ω.2 σ).map
+            fun σ k k' => overlap[N i, σ k, σ k'])
+    (hlim : Tendsto Λ l (𝓝 Λ')) (hlimo : Tendsto Λo l (𝓝 Γ))
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) :
+    (Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))).map (fun X k k' => (X.1 k k').1) = Γ :=
+  congrArg ProbabilityMeasure.toMeasure <| eq_of_tendsto_overlapArray_patterns_add m huL huB hH
+    (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous Λ Λ' hlim
+      (f := fun X k k' => (X.1 k k').1) (by fun_prop)) hlimo hΓ
+    (.of_forall fun i => by
+      rw [ProbabilityMeasure.toMeasure_map, hΛ i]
+      exact map_overlap_patternArray_eq (hH i) huL.continuous.measurable hu'm hu''m)
+    (.of_forall hΛo)
+
+section Identification
+
+/-! ### Covariances and corrections of bounded continuous observables
+
+In this section the energy `u` is bounded and Lipschitz continuous, and the observables of the
+fields in the sampled arrays are not assumed to be derivatives of `u`. -/
+
+variable {Ω : ι → Type} [∀ i, MeasurableSpace (Ω i)] {Q : ∀ i, Measure (Ω i)}
+  [∀ i, IsProbabilityMeasure (Q i)] {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ} {α B : ℝ} {L : ℝ≥0}
+  {Λo : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+
+variable (hN : Tendsto N l atTop) (hα : Tendsto (fun i => ((M i + 2 : ℕ) : ℝ) / N i) l (𝓝 α))
+  (hH : ∀ i σ, Measurable fun q => H i q σ) (huL : LipschitzWith L u) (huB : ∀ x, |u x| ≤ B)
+  (hu'm : Measurable u') (hu''m : Measurable u'')
+  (hΛ : ∀ i, (Λ i : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
+    (patternLaw[M i + 2, N i].prod (Q i)).bind fun ω =>
+      (Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+        ∑ b, u patternField[N i, σ, ω.1 b] + H i ω.2 σ).map fun σ =>
+          patternArray[N i, u', u'', ω.1, σ])
+  (hΛo : ∀ i, (Λo i : Measure (ℕ → ℕ → ℝ)) =
+    ((patternLaw[M i, N i].prod (Q i)).bind fun ω =>
+      Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+        ∑ b, u patternField[N i, σ, ω.1 b] + H i ω.2 σ).map fun σ k k' => overlap[N i, σ k, σ k'])
+  (hlim : Tendsto Λ l (𝓝 Λ')) (hlimo : Tendsto Λo l (𝓝 Γ))
+  (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
+
+include hN hα hH huL huB hu''m hΛ hΛo hlim hlimo hΓ in
+/-- **The empirical covariances are deterministic functions of the overlap.** Let the entries
+`(X.1 k k').2` of the sampled arrays be the empirical covariances
+`N⁻¹ ∑ b, h (field b) h (field' b)` of any bounded continuous function `h` of the fields. In the
+limit they are almost surely `a(R_kk')` for `k ≠ k'` and `a 1` for `k = k'`, for a nondecreasing
+function `a` with values in `[0, α ‖h‖²]`. -/
+theorem exists_ae_empirical_covariance_eq (h : ℝ →ᵇ ℝ) (hu' : u' = h) :
+    ∃ a : ℝ → ℝ, Monotone a ∧ (∀ x, 0 ≤ a x ∧ a x ≤ α * ‖h‖ ^ 2) ∧
+      ∀ᵐ X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), ∀ k,
+        (∀ k', k ≠ k' → (X.1 k k').2 = a (X.1 k k').1) ∧ (X.1 k k).2 = a 1 := by
+  subst hu'
+  have hu'm := h.continuous.measurable
+  have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
+  have hhh (x y : ℝ) : |h x * h y| ≤ ‖h‖ * ‖h‖ := by
+    rw [abs_mul]
+    exact mul_le_mul (h.norm_coe_le_norm x) (h.norm_coe_le_norm y) (abs_nonneg _) (norm_nonneg _)
+  obtain ⟨Ψ, hΨ, hΨΓ⟩ := exists_continuousMap_restoredPairMoment (ι := Fin 2) huL huB h
+  obtain ⟨a₀, hmono, hmem, ha⟩ := hΨΓ Γ hΓ
+  -- the moments of the covariances in the limit
+  have hpair (b : Fin 2) {k k' : ℕ} (hk : k ≠ k') (D : ℝ →ᵇ ℝ) :=
+    moments_of_tendsto_patternArray hN hα hH huL.continuous hu'm hu''m hΛ hΛo hlim hlimo
+      (e := ![k, k']) (by simp [Injective, Fin.forall_fin_two, hk, hk.symm])
+      (A := fun y : Fin 2 → ℝ => h (y 0) * h (y b)) (by fun_prop)
+      (mul_nonneg (norm_nonneg h) (norm_nonneg h)) (fun _ => hhh _ _)
+      (g := fun X => (X.1 (![k, k'] 0) (![k, k'] b)).2) (by fun_prop) (fun i ω σ => rfl)
+      (D.compContinuous ⟨fun q : Fin 2 → Fin 2 → ℝ => q 0 b, by fun_prop⟩) zero_ne_one
+      (Ψ₁ := Ψ ({0}, D, b)) (Ψ₂ := Ψ (Finset.univ, 1, b))
+      (by
+        have h1 := hΨ {0} D b
+        simp only [Finset.prod_singleton] at h1
+        exact h1)
+      (by simpa [Fin.prod_univ_two] using hΨ Finset.univ 1 b)
+  have hR := map_overlap_eq_of_tendsto_patternArray huL huB hu'm hu''m hH hΛ hΛo hlim hlimo hΓ
+  have hRk {k k' : ℕ} (hk : k ≠ k') :
+      (Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))).map (fun X => (X.1 k k').1) =
+        (Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1 := by
+    rw [← map_apply_apply_eq_of_forall_perm hΓ.map_perm hk, ← hR,
+      Measure.map_map (by fun_prop) (by fun_prop)]
+    rfl
+  have haD (x : ℝ) : 0 ≤ α * a₀ x ∧ α * a₀ x ≤ α * ‖h‖ ^ 2 :=
+    ⟨mul_nonneg hα0 (hmem x).1, mul_le_mul_of_nonneg_left (hmem x).2 hα0⟩
+  refine ⟨fun x => α * a₀ x, hmono.const_mul hα0, haD, ae_all_iff.2 fun k =>
+    (ae_all_iff.2 fun k' => ae_all_iff.2 fun hk => ?_).and ?_⟩
+  · refine ae_eq_comp_of_forall_integral_mul_eq_of_map_eq (a := fun x => α * a₀ x) (by fun_prop)
+      (hRk hk) (hpair 1 hk 1).1 (hmono.measurable.const_mul α)
+      (fun x => (abs_of_nonneg (haD x).1).trans_le (haD x).2)
+      (fun D => (hpair 1 hk D).2.1.trans ?_) ((hpair 1 hk 1).2.2.trans ?_)
+    · rw [(ha _ D).1, ← integral_const_mul]
+      simp only [Finset.card_singleton, pow_one, mul_left_comm]
+    · rw [(ha _ 1).1, ← integral_const_mul]
+      simp [mul_pow]
+  · obtain ⟨hL, h1, h2⟩ := hpair 0 k.succ_ne_self.symm 1
+    rw [(ha _ 1).2] at h1 h2
+    exact ae_eq_const_of_integral_sq_eq_sq hL (by simpa using h1) (by simpa [mul_pow] using h2)
+
+include hN hα hH huL huB hu'm hu''m hΛ hΛo hlim hlimo hΓ in
+/-- **The empirical means of one replica are deterministic.** Let the entries `X.2 k` of the sampled
+arrays be the empirical means `N⁻¹ ∑ b, w (field b)` of a bounded continuous function
+`w x = u'' x - x u' x` of the fields. In the limit they are almost surely equal to one constant. -/
+theorem exists_ae_empirical_correction_eq (w : ℝ →ᵇ ℝ) (hw : ∀ x, u'' x - x * u' x = w x) :
+    ∃ c : ℝ, ∀ᵐ X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), ∀ k, X.2 k = c := by
+  obtain ⟨Φ, hΦ, hΦΓ⟩ := exists_continuousMap_restoredVisitMoment (ι := Fin 2) huL huB
+  obtain ⟨c₀, -, hc₀⟩ := hΦΓ Γ hΓ w
+  refine ⟨α * c₀, ae_all_iff.2 fun k => ?_⟩
+  obtain ⟨hL, h1, h2⟩ := moments_of_tendsto_patternArray hN hα hH huL.continuous hu'm hu''m hΛ hΛo
+    hlim hlimo (injective_of_subsingleton fun _ : Fin 1 => k) (A := fun y : Fin 1 → ℝ => w (y 0))
+    (by fun_prop) (norm_nonneg w) (fun _ => w.norm_coe_le_norm _) (g := fun X => X.2 k)
+    (by fun_prop) (fun i ω σ => by simp only [hw]) 1 zero_ne_one (Ψ₁ := Φ ({0}, w))
+    (Ψ₂ := Φ (Finset.univ, w))
+    (by simpa only [Finset.prod_singleton, FunLike.coe_one, Pi.one_apply, one_mul] using hΦ {0} w)
+    (by simpa [Fin.prod_univ_two] using hΦ Finset.univ w)
+  exact ae_eq_const_of_integral_sq_eq_sq hL (by simpa [hc₀] using h1)
+    (by simpa [hc₀, mul_pow] using h2)
+
+end Identification
+
 /-- **The restored covariances are deterministic functions of the overlap** (OpenAI,
 Proposition 6.2, for a general additional energy). Consider perceptrons with `N i → ∞` spins and
 `M i + 2` patterns, `(M i + 2) / N i → α`, an activation `u` with bounded derivatives, and an
@@ -214,110 +350,32 @@ theorem ae_restored_covariance_of_tendsto {Ω : ι → Type} [∀ i, MeasurableS
     lipschitzWith_of_nnNorm_deriv_le (fun x => (hu x).differentiableAt) fun x => by
       rw [(hu x).deriv, ← NNReal.coe_le_coe, Real.coe_toNNReal _ hD₁]
       exact hu'b x
+  have hu'm := hu'c.measurable
+  have hR := map_overlap_eq_of_tendsto_patternArray huL huB hu'm hu''c.measurable hH hΛ hΛo hlim
+    hlimo hΓ
+  obtain ⟨a, hmono, hmem, haΛ⟩ := exists_ae_empirical_covariance_eq hN hα hH huL huB
+    hu''c.measurable hΛ hΛo hlim hlimo hΓ (.ofNormedAddCommGroup u' hu'c D₁ hu'b) rfl
+  obtain ⟨c, hcΛ⟩ := exists_ae_empirical_correction_eq hN hα hH huL huB hu'm hu''c.measurable hΛ hΛo
+    hlim hlimo hΓ (.ofNormedAddCommGroup (fun x => u'' x - x * u' x) (by fun_prop) (D₂ + D₃)
+      fun x => (abs_sub _ _).trans (add_le_add (hu''b x) (hxu' x))) fun _ => rfl
   have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
-  -- the two one-pattern observables as bounded continuous functions
-  obtain ⟨h, hh, hhb⟩ : ∃ h : ℝ →ᵇ ℝ, ⇑h = u' ∧ ‖h‖ ≤ D₁ :=
-    ⟨.ofNormedAddCommGroup u' hu'c D₁ hu'b, rfl,
-      BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ hD₁ _⟩
-  obtain ⟨w, hw⟩ : ∃ w : ℝ →ᵇ ℝ, ⇑w = fun x => u'' x - x * u' x :=
-    ⟨.ofNormedAddCommGroup (fun x => u'' x - x * u' x) (by fun_prop) (D₂ + D₃) fun x =>
-      (abs_sub _ _).trans (add_le_add (hu''b x) (hxu' x)), rfl⟩
-  have habs (v : ℝ →ᵇ ℝ) (x : ℝ) : |v x| ≤ ‖v‖ := v.norm_coe_le_norm x
-  have hhh (x y : ℝ) : |h x * h y| ≤ ‖h‖ * ‖h‖ := by
-    rw [abs_mul]; exact mul_le_mul (habs _ _) (habs _ _) (abs_nonneg _) (norm_nonneg _)
-  -- the restored moments
-  obtain ⟨Ψ, hΨ, hΨΓ⟩ := exists_continuousMap_restoredPairMoment (ι := Fin 2) huL huB h
-  obtain ⟨a₀, hmono, hmem, ha⟩ := hΨΓ Γ hΓ
-  obtain ⟨Φ, hΦ, hΦΓ⟩ := exists_continuousMap_restoredVisitMoment (ι := Fin 2) huL huB
-  obtain ⟨c₀, -, hc₀⟩ := hΦΓ Γ hΓ w
-  have ha₀m := hmono.measurable
-  have hinj {k k' : ℕ} (hk : k ≠ k') : Injective ![k, k'] := by
-    simp [Injective, Fin.forall_fin_two, hk, hk.symm]
-  -- the moments of the covariances and of the corrections in the limit
-  have hpair (b : Fin 2) {k k' : ℕ} (hk : k ≠ k') (D : ℝ →ᵇ ℝ) :=
-    moments_of_tendsto_patternArray hN hα hH huc hu'c.measurable hu''c.measurable hΛ hΛo hlim hlimo
-      (hinj hk) (A := fun y : Fin 2 → ℝ => h (y 0) * h (y b)) (by fun_prop)
-      (mul_nonneg (norm_nonneg h) (norm_nonneg h)) (fun _ => hhh _ _)
-      (g := fun X => (X.1 (![k, k'] 0) (![k, k'] b)).2) (by fun_prop)
-      (fun i ω σ => by simp only [hh])
-      (D.compContinuous ⟨fun q : Fin 2 → Fin 2 → ℝ => q 0 b, by fun_prop⟩) zero_ne_one
-      (Ψ₁ := Ψ ({0}, D, b)) (Ψ₂ := Ψ (Finset.univ, 1, b))
-      (by
-        have h1 := hΨ {0} D b
-        simp only [Finset.prod_singleton] at h1
-        exact h1)
-      (by simpa [Fin.prod_univ_two] using hΨ Finset.univ 1 b)
-  have hvisit (k : ℕ) :=
-    moments_of_tendsto_patternArray hN hα hH huc hu'c.measurable hu''c.measurable hΛ hΛo hlim hlimo
-      (injective_of_subsingleton fun _ : Fin 1 => k) (A := fun y : Fin 1 → ℝ => w (y 0))
-      (by fun_prop) (norm_nonneg w) (fun _ => habs _ _) (g := fun X => X.2 k) (by fun_prop)
-      (fun i ω σ => by simp only [hw]) 1 zero_ne_one (Ψ₁ := Φ ({0}, w))
-      (Ψ₂ := Φ (Finset.univ, w))
-      (by simpa only [Finset.prod_singleton, FunLike.coe_one, Pi.one_apply,
-        one_mul] using hΦ {0} w)
-      (by simpa [Fin.prod_univ_two] using hΦ Finset.univ w)
-  -- the overlaps have the law `Γ`
-  have hR : (Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))).map (fun X k k' => (X.1 k k').1) = Γ :=
-    congrArg ProbabilityMeasure.toMeasure <| eq_of_tendsto_overlapArray_patterns_add 2 huL huB hH
-      (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous Λ Λ' hlim
-        (f := fun X k k' => (X.1 k k').1) (by fun_prop)) hlimo hΓ
-      (.of_forall fun i => by
-        rw [ProbabilityMeasure.toMeasure_map, hΛ i]
-        exact map_overlap_patternArray_eq (hH i) huc.measurable hu'c.measurable hu''c.measurable)
-      (.of_forall hΛo)
-  have hRk {k k' : ℕ} (hk : k ≠ k') :
-      (Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))).map (fun X => (X.1 k k').1) =
-        (Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1 := by
-    rw [← map_apply_apply_eq_of_forall_perm hΓ.map_perm hk, ← hR,
-      Measure.map_map (by fun_prop) (by fun_prop)]
-    rfl
-  have ham : Measurable fun x => α * a₀ x := ha₀m.const_mul α
-  have haD (x : ℝ) : 0 ≤ α * a₀ x ∧ α * a₀ x ≤ α * D₁ ^ 2 :=
-    ⟨mul_nonneg hα0 (hmem x).1, mul_le_mul_of_nonneg_left ((hmem x).2.trans
-      (pow_le_pow_left₀ (norm_nonneg _) hhb 2)) hα0⟩
-  have hB {k k' : ℕ} (hk : k ≠ k') : (fun X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) => (X.1 k k').2)
-      =ᵐ[(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ)))] fun X => α * a₀ (X.1 k k').1 := by
-    refine ae_eq_comp_of_forall_integral_mul_eq (a := fun x => α * a₀ x) (by fun_prop)
-      (hpair 1 hk 1).1 ham (fun x => (abs_of_nonneg (haD x).1).trans_le (haD x).2) (fun D => ?_) ?_
-    · rw [← integral_map (φ := fun X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) => (X.1 k k').1)
-        (f := fun x => D x * (α * a₀ x)) (by fun_prop) (by fun_prop), hRk hk]
-      refine (hpair 1 hk D).2.1.trans ?_
-      rw [(ha _ D).1, ← integral_const_mul]
-      simp only [Finset.card_singleton, pow_one, mul_left_comm]
-    · rw [← integral_map (φ := fun X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) => (X.1 k k').1)
-        (f := fun x => (α * a₀ x) ^ 2) (by fun_prop) (by fun_prop), hRk hk]
-      refine (hpair 1 hk 1).2.2.trans ?_
-      rw [(ha _ 1).1, ← integral_const_mul]
-      simp [mul_pow]
-  have hBd (k : ℕ) : (fun X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) => (X.1 k k).2)
-      =ᵐ[(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ)))] fun _ => α * a₀ 1 := by
-    obtain ⟨hL, h1, h2⟩ := hpair 0 k.succ_ne_self.symm 1
-    rw [(ha _ 1).2] at h1 h2
-    exact ae_eq_const_of_integral_sq_eq_sq hL (by simpa using h1) (by simpa [mul_pow] using h2)
-  have hC (k : ℕ) : (fun X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) => X.2 k)
-      =ᵐ[(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ)))] fun _ => α * c₀ := by
-    obtain ⟨hL, h1, h2⟩ := hvisit k
-    exact ae_eq_const_of_integral_sq_eq_sq hL (by simpa [hc₀] using h1)
-      (by simpa [hc₀, mul_pow] using h2)
-  refine ⟨hR, fun x => α * a₀ x, α * c₀, hmono.const_mul hα0, haD, ?_, ?_⟩
+  refine ⟨hR, a, c, hmono, fun x => ⟨(hmem x).1, (hmem x).2.trans ?_⟩, ?_, ?_⟩
+  · gcongr
+    exact BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ hD₁ _
   · -- the exact identity (6.14)
+    have ham := hmono.measurable
     have hid := integral_patternArray_correction_add_covariance_eq_of_tendsto
-      (hN.eventually_ne_atTop 0) hH hu hu'
-      (fun x => (le_abs_self _).trans (huB x)) hu'b hu''b hxu'
+      (hN.eventually_ne_atTop 0) hH hu hu' (fun x => (le_abs_self _).trans (huB x)) hu'b hu''b hxu'
       ((hα.eventually_lt_const (lt_add_one α)).mono fun _ h => h.le) hΛ hlim
-    have h1 : ∫ X, (X.2 0 + (X.1 0 0).2) ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
-        ∫ _, (α * c₀ + α * a₀ 1) ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) :=
-      integral_congr_ae ((hC 0).add (hBd 0))
-    have h2 : ∫ X, (X.1 0 1).1 * (X.1 0 1).2 ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
-        ∫ X, (X.1 0 1).1 * (α * a₀ (X.1 0 1).1)
-          ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) :=
-      integral_congr_ae ((hB zero_ne_one).mono fun X hX => congrArg ((X.1 0 1).1 * ·) hX)
-    rw [h1, h2, integral_const, probReal_univ, one_smul] at hid
-    rw [← hRk zero_ne_one, integral_map (by fun_prop) (by fun_prop)]
-    exact hid
-  · refine ae_all_iff.2 fun k => ?_
-    have h1 := ae_all_iff.2 fun k' => ae_all_iff.2 fun hk : k ≠ k' => hB hk
-    filter_upwards [h1, hBd k, hC k] with X h1 h2 h3 using ⟨h1, h2, h3⟩
+    rw [← hR, Measure.map_map (by fun_prop) (by fun_prop),
+      integral_map (Measurable.aemeasurable (by fun_prop)) (by fun_prop)]
+    calc c + a 1 = ∫ X, (X.2 0 + (X.1 0 0).2) ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) := by
+          rw [integral_congr_ae (g := fun _ => c + a 1) (by
+            filter_upwards [haΛ, hcΛ] with X h1 h2 using by rw [h2 0, (h1 0).2])]
+          simp
+      _ = _ := hid.trans (integral_congr_ae (haΛ.mono fun X hX =>
+          congrArg ((X.1 0 1).1 * ·) ((hX 0).1 1 zero_ne_one)))
+  · filter_upwards [haΛ, hcΛ] with X h1 h2 k using ⟨(h1 k).1, (h1 k).2, h2 k⟩
 
 /-- **The restored covariances for a smooth activation with compact support.** This is
 `ae_restored_covariance_of_tendsto` for an activation `f` that is twice continuously differentiable

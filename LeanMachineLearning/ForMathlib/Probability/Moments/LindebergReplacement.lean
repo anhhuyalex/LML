@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
@@ -27,8 +28,11 @@ means and of the second moments.
   integration by parts formula `𝔼 x F(x) ≈ 𝔼 x² 𝔼 F'(x)` for a centered variable `x`.
 * `ProbabilityTheory.norm_integral_sub_integral_le_of_norm_sub_quadratic_le`: the comparison of two
   laws with the same first two moments.
-* `ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le`: the Lindeberg
-  replacement theorem for product measures.
+* `ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le_mul`: the
+  Lindeberg replacement theorem for product measures, with an error constant that depends on the
+  other variables.
+* `ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le`: the same with a
+  uniform error constant.
 * `ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt`: the same theorem for
   functions with Lipschitz second derivatives.
 * `ProbabilityTheory.integral_clm_eq_and_integral_clm_apply_self_eq`: the moment hypotheses for laws
@@ -201,6 +205,15 @@ theorem integral_clm_eq_and_integral_clm_apply_self_eq {μ ν : Measure ℝ}
     rw [integral_congr_ae (ae_of_all _ e), integral_congr_ae (ae_of_all _ e), integral_smul_const,
       integral_smul_const, h2]
 
+/-- A quadratic polynomial of a real variable as the sum of a constant, a continuous linear and a
+continuous quadratic function, in the form that the Lindeberg replacement theorem uses. -/
+theorem exists_clm_of_norm_sub_quadratic_le {g : ℝ → E} {R : ℝ → ℝ} {a b c : E}
+    (h : ∀ y, ‖g y - (a + y • b + y ^ 2 • c)‖ ≤ R y) :
+    ∃ (c : E) (ℓ : ℝ →L[ℝ] E) (B : ℝ →L[ℝ] ℝ →L[ℝ] E), ∀ y, ‖g y - (c + ℓ y + B y y)‖ ≤ R y := by
+  refine ⟨a, (ContinuousLinearMap.id ℝ ℝ).smulRight b,
+    (ContinuousLinearMap.id ℝ ℝ).smulRight ((ContinuousLinearMap.id ℝ ℝ).smulRight c), fun y => ?_⟩
+  simpa [sq, smul_smul] using h y
+
 section Lindeberg
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {F : ι → Type*} [∀ k, NormedAddCommGroup (F k)]
@@ -209,29 +222,69 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {F : ι → Type*} [∀ k, N
 
 /-- **One step of the Lindeberg replacement method.** In a product of probability measures on normed
 spaces, replace the law `μ` of the block `k` by a law `ν` with the same first two moments. Suppose
-that, for all values of the other blocks, `f` is a quadratic polynomial in the block `k` up to the
-error `C ‖y‖³`. Then the average of `f` changes by at most `C` times the sum of the third
-moments. -/
+that, for all values `x` of the other blocks, `f` is a quadratic polynomial in the block `k` up to
+the error `C x ‖y‖³`. Then the average of `f` changes by at most the mean of `C` times the sum of
+the third moments. -/
 theorem norm_integral_pi_update_sub_le_of_norm_sub_quadratic_le (ρ : ∀ i, Measure (F i))
     [∀ i, IsProbabilityMeasure (ρ i)] (k : ι) {μ ν : Measure (F k)} [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (hμ : Integrable (fun x => ‖x‖ ^ 3) μ)
     (hν : Integrable (fun x => ‖x‖ ^ 3) ν) (h1 : ∀ ℓ : F k →L[ℝ] E, ∫ x, ℓ x ∂μ = ∫ x, ℓ x ∂ν)
-    (h2 : ∀ B : F k →L[ℝ] F k →L[ℝ] E, ∫ x, B x x ∂μ = ∫ x, B x x ∂ν) {f : (∀ i, F i) → E} {C : ℝ}
+    (h2 : ∀ B : F k →L[ℝ] F k →L[ℝ] E, ∫ x, B x x ∂μ = ∫ x, B x x ∂ν) {f : (∀ i, F i) → E}
+    {C : (∀ i, F i) → ℝ} (hC : Integrable C (Measure.pi ρ))
     (hfμ : Integrable f (Measure.pi (update ρ k μ)))
     (hfν : Integrable f (Measure.pi (update ρ k ν)))
     (hf : ∀ x, ∃ (c : E) (ℓ : F k →L[ℝ] E) (B : F k →L[ℝ] F k →L[ℝ] E), ∀ y,
-      ‖f (update x k y) - (c + ℓ y + B y y)‖ ≤ C * ‖y‖ ^ 3) :
+      ‖f (update x k y) - (c + ℓ y + B y y)‖ ≤ C x * ‖y‖ ^ 3) :
     ‖(∫ x, f x ∂Measure.pi (update ρ k μ)) - ∫ x, f x ∂Measure.pi (update ρ k ν)‖ ≤
-      C * ((∫ x, ‖x‖ ^ 3 ∂μ) + ∫ x, ‖x‖ ^ 3 ∂ν) := by
+      (∫ x, C x ∂Measure.pi ρ) * ((∫ x, ‖x‖ ^ 3 ∂μ) + ∫ x, ‖x‖ ^ 3 ∂ν) := by
   have iμ := integrable_update_pi_update ρ k μ hfμ
   have iν := integrable_update_pi_update ρ k ν hfν
   rw [integral_pi_update_eq_integral_update ρ k μ hfμ,
     integral_pi_update_eq_integral_update ρ k ν hfν,
     ← integral_sub iμ.integral_prod_left iν.integral_prod_left]
-  refine (norm_integral_le_of_norm_le_const ?_).trans_eq (by rw [probReal_univ, mul_one])
+  rw [← integral_mul_const]
+  refine norm_integral_le_of_norm_le (hC.mul_const _) ?_
   filter_upwards [iμ.prod_right_ae, iν.prod_right_ae] with x hxμ hxν
   obtain ⟨c, ℓ, B, h⟩ := hf x
   exact norm_integral_sub_integral_le_of_norm_sub_quadratic_le hμ hν h1 h2 hxμ hxν h
+
+/-- **The Lindeberg replacement theorem with a random error constant.** Let `x` and `y` be two
+families of independent random vectors, such that `x k` and `y k` have values in the normed space
+`F k`, the same first two moments and finite third moments. Let `f` be a quadratic polynomial in the
+block `k` up to the error `C k x ‖y‖³`, where `x` are the values of the other blocks. If the mean of
+`C k` is at most `K k` for every choice of the laws of the blocks from the two families, then
+`‖𝔼 f(x) - 𝔼 f(y)‖ ≤ ∑ₖ K k (𝔼 ‖x k‖³ + 𝔼 ‖y k‖³)`. -/
+theorem norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le_mul
+    {μ ν : ∀ k, Measure (F k)} [∀ k, IsProbabilityMeasure (μ k)] [∀ k, IsProbabilityMeasure (ν k)]
+    (hμ : ∀ k, Integrable (fun x => ‖x‖ ^ 3) (μ k)) (hν : ∀ k, Integrable (fun x => ‖x‖ ^ 3) (ν k))
+    (h1 : ∀ k, ∀ ℓ : F k →L[ℝ] E, ∫ x, ℓ x ∂μ k = ∫ x, ℓ x ∂ν k)
+    (h2 : ∀ k, ∀ B : F k →L[ℝ] F k →L[ℝ] E, ∫ x, B x x ∂μ k = ∫ x, B x x ∂ν k)
+    {f : (∀ k, F k) → E} {C : ι → (∀ k, F k) → ℝ} {K : ι → ℝ}
+    (hfi : ∀ s : Finset ι, Integrable f (Measure.pi (s.piecewise μ ν)))
+    (hC : ∀ k, ∀ s : Finset ι, Integrable (C k) (Measure.pi (s.piecewise μ ν)))
+    (hK : ∀ k, ∀ s : Finset ι, ∫ x, C k x ∂Measure.pi (s.piecewise μ ν) ≤ K k)
+    (hf : ∀ k x, ∃ (c : E) (ℓ : F k →L[ℝ] E) (B : F k →L[ℝ] F k →L[ℝ] E), ∀ y,
+      ‖f (update x k y) - (c + ℓ y + B y y)‖ ≤ C k x * ‖y‖ ^ 3) :
+    ‖(∫ x, f x ∂Measure.pi μ) - ∫ x, f x ∂Measure.pi ν‖ ≤
+      ∑ k, K k * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) := by
+  suffices key : ∀ s : Finset ι, ‖(∫ x, f x ∂Measure.pi (s.piecewise μ ν)) -
+      ∫ x, f x ∂Measure.pi ν‖ ≤ ∑ k ∈ s, K k * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) by
+    simpa using key Finset.univ
+  intro s
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert k s hk ih =>
+    have := isProbabilityMeasure_piecewise (μ := μ) (ν := ν) s
+    have e1 : (insert k s).piecewise μ ν = update (s.piecewise μ ν) k (μ k) :=
+      Finset.piecewise_insert ..
+    have e2 : update (s.piecewise μ ν) k (ν k) = s.piecewise μ ν := by
+      rw [← Finset.piecewise_eq_of_notMem s μ ν hk, update_eq_self]
+    have step := norm_integral_pi_update_sub_le_of_norm_sub_quadratic_le (s.piecewise μ ν) k (hμ k)
+      (hν k) (h1 k) (h2 k) (hC k s) (e1 ▸ hfi (insert k s)) (e2.symm ▸ hfi s) (hf k)
+    rw [← e1, e2] at step
+    rw [Finset.sum_insert hk]
+    refine (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add (step.trans ?_) ih)
+    exact mul_le_mul_of_nonneg_right (hK k s) (by positivity)
 
 /-- **The Lindeberg replacement theorem.** Let `x` and `y` be two families of independent random
 vectors, such that `x k` and `y k` have values in the normed space `F k`, the same first two moments
@@ -248,24 +301,9 @@ theorem norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le
       ‖f (update x k y) - (c + ℓ y + B y y)‖ ≤ C k * ‖y‖ ^ 3) :
     ‖(∫ x, f x ∂Measure.pi μ) - ∫ x, f x ∂Measure.pi ν‖ ≤
       ∑ k, C k * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) := by
-  suffices key : ∀ s : Finset ι, ‖(∫ x, f x ∂Measure.pi (s.piecewise μ ν)) -
-      ∫ x, f x ∂Measure.pi ν‖ ≤ ∑ k ∈ s, C k * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) by
-    simpa using key Finset.univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert k s hk ih =>
-    have : ∀ i, IsProbabilityMeasure (s.piecewise μ ν i) := fun i =>
-      s.piecewise_cases μ ν (fun ρ => IsProbabilityMeasure ρ) inferInstance inferInstance
-    have e1 : (insert k s).piecewise μ ν = update (s.piecewise μ ν) k (μ k) :=
-      Finset.piecewise_insert ..
-    have e2 : update (s.piecewise μ ν) k (ν k) = s.piecewise μ ν := by
-      rw [← Finset.piecewise_eq_of_notMem s μ ν hk, update_eq_self]
-    have step := norm_integral_pi_update_sub_le_of_norm_sub_quadratic_le (s.piecewise μ ν) k (hμ k)
-      (hν k) (h1 k) (h2 k) (e1 ▸ hfi (insert k s)) (e2.symm ▸ hfi s) (hf k)
-    rw [← e1, e2] at step
-    rw [Finset.sum_insert hk]
-    exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add step ih)
+  have := isProbabilityMeasure_piecewise (μ := μ) (ν := ν)
+  exact norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le_mul hμ hν h1 h2
+    (C := fun k _ => C k) hfi (fun _ _ => integrable_const _) (fun _ _ => by simp) hf
 
 /-- **The Lindeberg replacement theorem for smooth functions.** If the second derivative of `f` in
 the block `k` is `L k`-Lipschitz at `0` in this block, then

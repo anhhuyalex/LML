@@ -165,7 +165,8 @@ theorem exists_const_measureReal_abs_log_sum_patternEnergy_sub_ge_le {β B : ℝ
   obtain ⟨hind, hlaw⟩ := iIndepFun_hasLaw_uniform_mul_column_of_ne
     (fun p (a : ι × κ → ℤˣ) => a p) k₀ hη hηlaw
   obtain ⟨m, hm⟩ := H k₀ (ζ := fun p (a : ι × κ → ℤˣ) => a (p.1, k₀) * a p)
-    (fun i a => Int.units_mul_self _) hind hlaw hload hN Finset.univ
+    (fun i a => Int.units_mul_self _) hind hlaw hload hN
+    (T := ContinuousLinearMap.id ℝ _) (fun _ => le_rfl) Finset.univ
   refine ⟨m, fun u hu0 hu1 => le_trans (le_of_eq ?_) ((hm u hu0 hu1).trans
     (mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_left
       (by positivity) hK (le_max_left _ _)))) (Real.exp_pos _).le (by positivity)))⟩
@@ -178,7 +179,7 @@ theorem exists_const_measureReal_abs_log_sum_patternEnergy_sub_ge_le {β B : ℝ
     rw [← neg_hopfieldHamiltonian_zero_eq_patternEnergy β
       (fun i k => a (i, k₀) * a (i, k)), neg_hopfieldHamiltonian_zero_eq β _ hN,
       hopfieldMagnetization_def]
-  simp only [hsum]
+  simp only [ContinuousLinearMap.id_apply, hsum]
   rw [← integral_indicator_one .of_discrete, ← integral_indicator_one .of_discrete,
     ← integral_pi_prod_eq_integral_pi_columns]
   rfl

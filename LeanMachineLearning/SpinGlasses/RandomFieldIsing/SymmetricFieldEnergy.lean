@@ -192,35 +192,28 @@ theorem differentiableAt_iSup_rfim_rs_potential (hμ : Integrable id μ) {β : �
   have hle : ∀ {m : ℝ}, m ∈ K → ∀ h : ℝ, |h + m| ≤ |h| + 1 := fun {m} hm h =>
     (abs_add_le h m).trans (add_le_add_right (abs_le.2 (hK1 hm)) _)
   obtain ⟨m₀, hm₀, hmax₀⟩ := hex β hβ
-  have key := hasDerivAt_sSup_image hK
-    (F := fun b m => -(b * m ^ 2 / 2) +
-      ∫ h, Real.log (2 * Real.cosh (b * (h + m))) ∂μ)
-    (F' := fun b m => -(m ^ 2 / 2) + ∫ h, (h + m) * Real.tanh (b * (h + m)) ∂μ)
-    ?_ ?_ (fun b m _ => hasDerivAt_rfim_rs_potential_beta hμ m b) (h₀ := β) hm₀
-    (hmax₀.of_subset (subset_univ _)) fun m hm hmax => by
-      rw [huniq m hm m₀ hm₀ (fun x hx => (hmax₀ hx).trans (hmax hm₀)) hmax₀]
-  · refine (key.congr_of_eventuallyEq ((lt_mem_nhds hβ).mono fun b hb => ?_)).differentiableAt
-    obtain ⟨m, hm, hmax⟩ := hex b hb
-    beta_reduce
-    rw [(IsMaxOn.isGreatest_image (fun x _ => hmax (mem_univ x)) hm).csSup_eq]
-    exact le_antisymm (ciSup_le fun x => hmax (mem_univ x))
-      (le_ciSup (bddAbove_range_rfim_rs_potential hμ (le_of_lt hb)) m)
-  · refine ContinuousOn.add (by fun_prop) fun p hp => ?_
-    refine continuousWithinAt_of_dominated (bound := fun h => Real.log 2 + (|p.1| + 1) * (|h| + 1))
-      (.of_forall fun q => (Real.continuous_log_two_mul_cosh.comp
-        (by fun_prop)).aestronglyMeasurable) ?_ (hi _ _) (ae_of_all _ fun h =>
-          (Real.continuous_log_two_mul_cosh.comp (by fun_prop)).continuousWithinAt)
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
-      ((continuous_fst.abs.tendsto p).eventually_le_const (lt_add_one |p.1|))] with q hq hq1
-    refine ae_of_all _ fun h => (Real.abs_log_two_mul_cosh_le _).trans ?_
-    rw [abs_mul]
-    exact add_le_add_right (mul_le_mul hq1 (hle hq.2 h) (abs_nonneg _) (by positivity)) _
-  · refine ContinuousOn.add (by fun_prop) (continuousOn_of_dominated
+  have hF' : ContinuousOn (Function.uncurry fun b m =>
+      -(m ^ 2 / 2) + ∫ h, (h + m) * Real.tanh (b * (h + m)) ∂μ) (univ ×ˢ K) := by
+    refine ContinuousOn.add (by fun_prop) (continuousOn_of_dominated
       (bound := fun h => 0 + 1 * (|h| + 1))
       (fun q _ => (by fun_prop : Continuous _).aestronglyMeasurable) (fun q hq => ae_of_all _
         fun h => ?_) (hi _ _) (ae_of_all _ fun h => (by fun_prop : Continuous _).continuousOn))
     rw [norm_mul, zero_add, one_mul]
     exact (mul_le_of_le_one_right (norm_nonneg _) (Real.abs_tanh_lt_one _).le).trans (hle hq.2 h)
+  have key := hasDerivAt_sSup_image hK
+    (F := fun b m => -(b * m ^ 2 / 2) +
+      ∫ h, Real.log (2 * Real.cosh (b * (h + m))) ∂μ)
+    (fun m _ => (hasDerivAt_rfim_rs_potential_comp_mul hμ β m).continuousAt.continuousWithinAt
+      |>.upperSemicontinuousWithinAt) (fun m hm => hF' (β, m) ⟨trivial, hm⟩)
+    (fun b m _ => hasDerivAt_rfim_rs_potential_beta hμ m b) hm₀ (hmax₀.of_subset (subset_univ _))
+    fun m hm hmax => by
+      rw [huniq m hm m₀ hm₀ (fun x hx => (hmax₀ hx).trans (hmax hm₀)) hmax₀]
+  refine (key.congr_of_eventuallyEq ((lt_mem_nhds hβ).mono fun b hb => ?_)).differentiableAt
+  obtain ⟨m, hm, hmax⟩ := hex b hb
+  beta_reduce
+  rw [(IsMaxOn.isGreatest_image (fun x _ => hmax (mem_univ x)) hm).csSup_eq]
+  exact le_antisymm (ciSup_le fun x => hmax (mem_univ x))
+    (le_ciSup (bddAbove_range_rfim_rs_potential hμ (le_of_lt hb)) m)
 
 /-- **The energy of the random field Ising model with a unique maximizer** (Krzakala--Zdeborová,
 (2.2)). Let the fields have a finite first moment, let `β > 0`, and let `m` be the only maximizer of

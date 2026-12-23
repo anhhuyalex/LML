@@ -126,8 +126,8 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le_of_rsParameters (
           ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
             -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ)
       Integrable F P ∧ ∫ p, F p ∂P ≤ K := by
-  obtain ⟨K, hK0, hK⟩ := exists_integral_exp_sq_shcherbinaTirozziCavity_last_le κ₀ h₀ D
-    (10 * D ^ 2) hκ₀
+  obtain ⟨K, hK0, -, hK⟩ :=
+    exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le κ₀ h₀ D (10 * D ^ 2) hκ₀
   refine ⟨K, hK0, fun N M κ h t q ρ u D₂ hκ hh ht0 ht1 hM huc hu0 hu1 hu2 hD hD₂ => ?_⟩
   intro c Z V W r rBar P F
   have hα : (0 : ℝ) ≤ M / (N + 1) := by positivity
@@ -138,9 +138,9 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le_of_rsParameters (
       0 ≤ r ∧ r ≤ M / (N + 1) * D ^ 2 ∧ rBar ≤ r ∧ -(M / (N + 1) * (D₂ + D ^ 2)) ≤ rBar :=
     shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD hD₂ hα q c
   have hr : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
-  have h := hK N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 (by rwa [hr])
-    (by rw [hr]; exact hrD.trans (mul_le_mul_of_nonneg_right hα10 (sq_nonneg D))) hM huc hu0
-    hu1 hD
+  have h := hK N M κ h t rBar r.toNNReal (fun _ => u) hκ hh ht0 ht1 (by rwa [hr])
+    (by rw [hr]; exact hrD.trans (mul_le_mul_of_nonneg_right hα10 (sq_nonneg D))) (by omega)
+    (fun _ => huc) (fun _ => hu0) (fun _ => hu1) fun _ => hD
   simp only [hr] at h
   exact h
 

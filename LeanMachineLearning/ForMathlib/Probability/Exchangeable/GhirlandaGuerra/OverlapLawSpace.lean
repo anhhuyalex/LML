@@ -22,6 +22,9 @@ that the image consists of all laws on `[0, q]`.
 ## Main declarations
 
 * `ProbabilityTheory.IsGhirlandaGuerraOverlapLaw`: the laws in `𝒢`.
+* `ProbabilityTheory.GhirlandaGuerra.isGhirlandaGuerraOverlapLaw_map`: the law of `κ(R)` is in `𝒢`
+  for an array `R` with entries in any measurable space, if `κ(R)` is almost surely positive
+  semidefinite with constant diagonal.
 * `ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.map`: the law of `θ(R)` is in the corresponding set
   if `θ(R)` is almost surely positive semidefinite.
 * `ProbabilityTheory.isCompact_setOf_isGhirlandaGuerraOverlapLaw`: the set `𝒢` is compact.
@@ -64,6 +67,26 @@ structure IsGhirlandaGuerraOverlapLaw (q : ℝ) (μ : Measure (ℕ → ℕ → �
   ae_posSemidef : ∀ᵐ R ∂μ, (Matrix.of R).PosSemidef
   ae_diag_eq : ∀ᵐ R ∂μ, ∀ l, R l l = q
 
+/-- **A real function of the entries.** Let an array with entries in any measurable space satisfy
+the Ghirlanda–Guerra identities, and let its law be invariant under the permutations of finitely
+many indices. If the array `κ (R k k')` is almost surely positive semidefinite with the constant
+diagonal `q`, then its law is the law of an overlap array with the Ghirlanda–Guerra identities. -/
+theorem GhirlandaGuerra.isGhirlandaGuerraOverlapLaw_map {E : Type*} [MeasurableSpace E]
+    {μ : Measure (ℕ → ℕ → E)} [SFinite μ] (h : GhirlandaGuerra μ)
+    (hperm : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite → μ.map (fun R l l' => R (e l) (e l')) = μ)
+    {κ : E → ℝ} (hκ : Measurable κ) {q : ℝ}
+    (hpsd : ∀ᵐ R ∂μ, (Matrix.of fun k k' => κ (R k k')).PosSemidef)
+    (hdiag : ∀ᵐ R ∂μ, ∀ k, κ (R k k) = q) :
+    IsGhirlandaGuerraOverlapLaw q (μ.map fun R k k' => κ (R k k')) := by
+  have hm : Measurable fun (R : ℕ → ℕ → E) k k' => κ (R k k') := by fun_prop
+  refine ⟨h.map hκ, fun e he => ?_, ?_, ?_⟩
+  · conv_rhs => rw [← hperm e he]
+    rw [Measure.map_map (by fun_prop) hm, Measure.map_map hm (by fun_prop)]
+    rfl
+  · exact (ae_map_iff hm.aemeasurable
+      (isClosed_setOfPred_posSemidef (n := ℕ) (R := ℝ)).measurableSet).2 hpsd
+  · exact (ae_map_iff hm.aemeasurable (measurableSet_setOfPred.2 (by fun_prop))).2 hdiag
+
 namespace IsGhirlandaGuerraOverlapLaw
 
 variable {q : ℝ} {μ ν : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -102,16 +125,9 @@ semidefinite, then its law is again the law of an overlap array with the Ghirlan
 identities. -/
 theorem map (h : IsGhirlandaGuerraOverlapLaw q μ) {θ : ℝ → ℝ} (hθ : Measurable θ)
     (hpsd : ∀ᵐ R ∂μ, (Matrix.of fun k k' => θ (R k k')).PosSemidef) :
-    IsGhirlandaGuerraOverlapLaw (θ q) (μ.map fun R k k' => θ (R k k')) := by
-  have hm : Measurable fun (R : ℕ → ℕ → ℝ) k k' => θ (R k k') := by fun_prop
-  refine ⟨h.ghirlandaGuerra.map hθ, fun e he => ?_, ?_, ?_⟩
-  · conv_rhs => rw [← h.map_perm e he]
-    rw [Measure.map_map (by fun_prop) hm, Measure.map_map hm (by fun_prop)]
-    rfl
-  · exact (ae_map_iff hm.aemeasurable 
-      (isClosed_setOfPred_posSemidef (n := ℕ) (R := ℝ)).measurableSet).2 hpsd
-  · refine (ae_map_iff hm.aemeasurable (measurableSet_setOfPred.2 (by fun_prop))).2
-      (h.ae_diag_eq.mono fun R hR k => congrArg θ (hR k))
+    IsGhirlandaGuerraOverlapLaw (θ q) (μ.map fun R k k' => θ (R k k')) :=
+  h.ghirlandaGuerra.isGhirlandaGuerraOverlapLaw_map h.map_perm hθ hpsd
+    (h.ae_diag_eq.mono fun _ hR k => congrArg θ (hR k))
 
 end IsGhirlandaGuerraOverlapLaw
 

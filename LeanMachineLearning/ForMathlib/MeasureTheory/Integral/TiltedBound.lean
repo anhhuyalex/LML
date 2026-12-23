@@ -20,7 +20,10 @@ measure, so a vector-valued observable of norm at most `M ≥ 0` has tilted aver
   or a probability measure;
 * `MeasureTheory.norm_integral_tilted_le_of_forall_norm_le`: `‖∫ Y d(ν.tilted e)‖ ≤ M`;
 * `MeasureTheory.abs_integral_tilted_le_of_forall_abs_le`: the same for real `f`,
-  `|∫ f d(ν.tilted e)| ≤ M`.
+  `|∫ f d(ν.tilted e)| ≤ M`;
+* `MeasureTheory.norm_integral_tilted_restrict_le`,
+  `MeasureTheory.norm_integral_integral_tilted_restrict_le`: the same for a tilt of a restriction
+  to `B` and an observable that is bounded on `B`, also averaged over random tilts.
 -/
 
 @[expose] public section
@@ -52,5 +55,29 @@ theorem abs_integral_tilted_le_of_forall_abs_le {ν : Measure Ξ} {e : Ξ → �
   have h := norm_integral_tilted_le_of_forall_norm_le (ν := ν) (e := e) (Y := f) hM fun ξ => by
     simpa only [Real.norm_eq_abs] using hf ξ
   simpa only [Real.norm_eq_abs] using h
+
+/-- **A mean under a tilted restriction is bounded by the supremum on the set.** If `‖g‖ ≤ C` on a
+measurable set `B`, for `g` with values in any normed space, then `‖∫ g d(μ|_B)^ψ‖ ≤ C` for every
+tilt `ψ`. -/
+theorem norm_integral_tilted_restrict_le {E F : Type*} [MeasurableSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E}
+    {B : Set E} (hB : MeasurableSet B) (ψ : E → ℝ) {g : E → F} {C : ℝ} (hC : 0 ≤ C)
+    (hg : ∀ z ∈ B, ‖g z‖ ≤ C) : ‖∫ z, g z ∂(μ.restrict B).tilted ψ‖ ≤ C := by
+  have hae : ∀ᵐ z ∂(μ.restrict B).tilted ψ, ‖g z‖ ≤ C :=
+    (tilted_absolutelyContinuous _ _).ae_le ((ae_restrict_mem hB).mono fun z hz => hg z hz)
+  refine (norm_integral_le_of_norm_le_const hae).trans (mul_le_of_le_one_right hC ?_)
+  rcases eq_zero_or_isProbabilityMeasure ((μ.restrict B).tilted ψ) with h0 | h1
+  · simp [h0]
+  · simp
+
+/-- **An averaged mean under tilted restrictions is bounded by the supremum on the set.** If
+`‖g‖ ≤ C` on a measurable set `B`, then `‖E ∫ g d(μ|_B)^{ψ_ω}‖ ≤ C` for all random tilts `ψ_ω`. -/
+theorem norm_integral_integral_tilted_restrict_le {Ω E F : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {P : Measure Ω}
+    [IsProbabilityMeasure P] {μ : Measure E} {B : Set E} (hB : MeasurableSet B) (ψ : Ω → E → ℝ)
+    {g : E → F} {C : ℝ} (hC : 0 ≤ C) (hg : ∀ z ∈ B, ‖g z‖ ≤ C) :
+    ‖∫ ω, ∫ z, g z ∂(μ.restrict B).tilted (ψ ω) ∂P‖ ≤ C :=
+  (norm_integral_le_of_norm_le_const (ae_of_all _ fun ω =>
+    norm_integral_tilted_restrict_le hB (ψ ω) hC hg)).trans_eq (by simp)
 
 end MeasureTheory

@@ -36,6 +36,8 @@ field, has a factor that grows exponentially in the field.
   observable and a function of `log Z`, for fixed replicas;
 * `MeasureTheory.hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope`: the derivative of
   `𝔼 ⟨Ψ⟩` in a parameter of the energy and of the observable;
+* `MeasureTheory.abs_integral_integral_pi_tilted_le_of_abs_le_mul_comp`: a bound for the average of
+  an observable that is dominated by a function of labels of the replicas;
 * `ProbabilityTheory.IsStdGaussianCoord.integral_integral_pi_tilted_mul_comp_log`: Gaussian
   integration by parts in a coordinate of the disorder for `𝔼 [⟨Ψ⟩ g (log Z)]`.
 -/
@@ -58,22 +60,6 @@ theorem exp_sum_div_integral_pi_exp_sum [SigmaFinite μ] {E : α → ℝ}
       Real.exp (∑ i, E (σ i) - Fintype.card ι * Real.log (∫ a, Real.exp (E a) ∂μ)) := by
   rw [integral_pi_exp_sum, Real.exp_sub, mul_comm (Fintype.card ι : ℝ), Real.exp_mul,
     Real.exp_log hZ, Real.rpow_natCast]
-
-/-- An energy with `|E| ≤ A` on a finite measure space has a Boltzmann factor of at most
-`exp (2 A) / μ univ` times the partition function. -/
-theorem exp_le_exp_div_mul_integral_exp [IsFiniteMeasure μ] [NeZero μ] {E : α → ℝ}
-    (hE : AEMeasurable E μ) {A : ℝ} (hA : ∀ a, |E a| ≤ A) :
-    Real.exp A ≤ Real.exp (2 * A) / μ.real Set.univ * ∫ a, Real.exp (E a) ∂μ := by
-  have h0 : 0 < μ.real Set.univ :=
-    ENNReal.toReal_pos (NeZero.ne (μ Set.univ)) (measure_ne_top μ Set.univ)
-  rw [div_mul_eq_mul_div, le_div_iff₀ h0, two_mul, Real.exp_add, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos A).le
-  have h := integral_mono_ae (integrable_const (Real.exp (-A)))
-    (integrable_exp_of_ae_le hE (ae_of_all _ fun a => le_of_abs_le (hA a)))
-    (ae_of_all _ fun a => Real.exp_le_exp.2 (neg_le_of_abs_le (hA a)))
-  rw [integral_const, smul_eq_mul, Real.exp_neg] at h
-  rw [mul_comm]
-  exact (mul_inv_le_iff₀ (Real.exp_pos A)).1 h
 
 /-- The partition function is positive if a multiple of it is at least a Boltzmann factor. -/
 theorem integral_exp_pos_of_exp_le_mul {E : α → ℝ} {A K : ℝ}
@@ -283,6 +269,60 @@ theorem abs_integral_tilted_le_mul_integral_of_exp_le_mul {E : α → ℝ} {A K 
   rw [norm_smul, Real.norm_of_nonneg (div_nonneg (Real.exp_pos _).le hZ.le), Real.norm_eq_abs]
   exact mul_le_mul ((div_le_iff₀ hZ).2 ((Real.exp_le_exp.2 (hA a)).trans hK)) (hY a)
     (abs_nonneg _) hK0.le
+
+omit [IsFiniteMeasure μ] in
+/-- **An observable of finitely many replicas seen through a label.** Let `μ` be a probability
+measure, `E ≤ A` and `exp A ≤ K ∫ exp E`. An integrable function `f` of the labels `π (σ (e r))` of
+the distinct replicas `e r` stays integrable for the Gibbs law of `|ι|` replicas, and its absolute
+first moment grows by at most the factor `K ^ |ι|`. -/
+theorem integrable_comp_and_integral_pi_tilted_comp_le {β R : Type*} [MeasurableSpace β]
+    [Fintype R] [IsProbabilityMeasure μ] {E : α → ℝ} (hE : Measurable E)
+    {A K : ℝ} (hA : ∀ a, E a ≤ A) (hK : Real.exp A ≤ K * ∫ a, Real.exp (E a) ∂μ)
+    {π : α → β} (hπ : Measurable π) {e : R → ι} (he : Function.Injective e) {f : (R → β) → ℝ}
+    (hf : Integrable f (Measure.pi fun _ => μ.map π)) :
+    Integrable (fun σ : ι → α => |f fun r => π (σ (e r))|) (Measure.pi fun _ => μ.tilted E) ∧
+      ∫ σ : ι → α, |f fun r => π (σ (e r))| ∂(Measure.pi fun _ => μ.tilted E) ≤
+        K ^ Fintype.card ι * ∫ b, |f b| ∂(Measure.pi fun _ => μ.map π) := by
+  have := (Measure.isProbabilityMeasure_map_iff hπ.aemeasurable (μ := μ)).2 ‹_›
+  have hp : MeasurePreserving (fun (σ : ι → α) r => π (σ (e r))) (Measure.pi fun _ => μ)
+      (Measure.pi fun _ => μ.map π) :=
+    (measurePreserving_pi _ _ fun _ => hπ.measurePreserving μ).comp
+      (measurePreserving_pi_comp_injective μ he)
+  have hi := hp.integrable_comp_of_integrable hf.abs
+  have hS (σ : ι → α) : ∑ i, E (σ i) ≤ Fintype.card ι * A :=
+    (Finset.sum_le_sum fun i _ => hA (σ i)).trans_eq (by simp)
+  simp only [pi_tilted_eq_tilted_pi]
+  refine ⟨integrable_tilted_of_ae_le (Finset.measurable_sum _ fun i _ =>
+    hE.comp (measurable_pi_apply i)).aemeasurable (ae_of_all _ hS) hi, ?_⟩
+  refine ((le_abs_self _).trans (abs_integral_tilted_le_mul_integral_of_exp_le_mul hS
+    (K := K ^ Fintype.card ι) ?_ hi fun σ => (abs_abs _).le)).trans_eq ?_
+  · rw [integral_pi_exp_sum, ← mul_pow, Real.exp_natCast_mul]
+    exact pow_le_pow_left₀ (Real.exp_pos A).le hK _
+  · rw [← hp.map_eq, integral_map hp.measurable.aemeasurable
+      (hp.map_eq ▸ hf.abs.aestronglyMeasurable)]
+    rfl
+
+omit [IsFiniteMeasure μ] in
+/-- **A quenched replica average of an observable dominated by a function of labels.** If
+`|J ω σ| ≤ M |f|`, where `f` depends only on the labels `π (σ (e r))` of the distinct replicas
+`e r`, then the quenched average of `J` is at most `M 𝔼 [K ^ |ι|] ∫ |f|`. The factor `K ω` with
+`exp A ≤ K ω ∫ exp (E ω ·)` may depend on the disorder, whose law is an arbitrary measure. -/
+theorem abs_integral_integral_pi_tilted_le_of_abs_le_mul_comp {β R : Type*} [MeasurableSpace β]
+    [Fintype R] [IsProbabilityMeasure μ] {E : Ω → α → ℝ}
+    (hE : ∀ ω, Measurable (E ω)) {A : ℝ} (hA : ∀ ω a, E ω a ≤ A) {K : Ω → ℝ}
+    (hK : ∀ ω, Real.exp A ≤ K ω * ∫ a, Real.exp (E ω a) ∂μ)
+    (hKi : Integrable (fun ω => K ω ^ Fintype.card ι) P)
+    {π : α → β} (hπ : Measurable π) {e : R → ι} (he : Function.Injective e) {f : (R → β) → ℝ}
+    (hf : Integrable f (Measure.pi fun _ => μ.map π)) {J : Ω → (ι → α) → ℝ} {M : ℝ} (hM : 0 ≤ M)
+    (hJ : ∀ ω σ, |J ω σ| ≤ M * |f fun r => π (σ (e r))|) :
+    |∫ ω, ∫ σ, J ω σ ∂(Measure.pi fun _ => μ.tilted (E ω)) ∂P| ≤
+      M * (∫ ω, K ω ^ Fintype.card ι ∂P) * ∫ b, |f b| ∂(Measure.pi fun _ => μ.map π) := by
+  rw [mul_right_comm]
+  refine abs_integral_le_const_mul_integral P hKi (ae_of_all _ fun ω => ?_)
+  obtain ⟨hi, hle⟩ := integrable_comp_and_integral_pi_tilted_comp_le (hE ω) (hA ω) (hK ω) hπ he hf
+  refine (abs_integral_le_const_mul_integral _ hi (ae_of_all _ (hJ ω))).trans ?_
+  rw [mul_assoc, mul_comm (∫ _, _ ∂_)]
+  exact mul_le_mul_of_nonneg_left hle hM
 
 /-- **Derivative of a quenched replica average.** For the parameters `r` near `t` the energy is at
 most `A` and `exp A ≤ K ω ∫ exp (E r ω ·) dμ`. The energy has a derivative `E'` with an envelope

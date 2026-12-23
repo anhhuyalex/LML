@@ -25,8 +25,10 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
   sub-Gaussian variables is smaller than another one, when its mean is larger.
 * `HasSubgaussianMGF.integrable_and_integral_abs_comp_pow_le`: moments of `g ∘ X` for a
   sub-Gaussian `X` and `|g x| ≤ C exp (c |x|)`.
-* `hasSubgaussianMGF_id_gaussianReal`, `measureReal_Ici_gaussianReal_le`: a centered real Gaussian
-  of variance `v` is sub-Gaussian with parameter `v`, so `ℙ (X ≥ t) ≤ exp (-t² / (2 v))`.
+* `hasSubgaussianMGF_id_gaussianReal`, `measureReal_Ici_gaussianReal_le`,
+  `measureReal_Iic_gaussianReal_le`: a centered real Gaussian of variance `v` is sub-Gaussian with
+  parameter `v`, so `ℙ (X ≥ t) ≤ exp (-t² / (2 v))` for `t ≥ 0`, and the same bound holds for
+  `ℙ (X ≤ t)` when `t ≤ 0`.
 -/
 
 @[expose] public section
@@ -378,5 +380,12 @@ probability at most `exp (-t² / (2 v))`. -/
 theorem measureReal_Ici_gaussianReal_le (v : ℝ≥0) {t : ℝ} (ht : 0 ≤ t) :
     (gaussianReal 0 v).real (Set.Ici t) ≤ exp (-t ^ 2 / (2 * v)) := by
   simpa [Set.Ici_def] using (hasSubgaussianMGF_id_gaussianReal v).measure_ge_le ht
+
+/-- **Gaussian tail bound, left side**: a centered real Gaussian of variance `v` is at most `t ≤ 0`
+with probability at most `exp (-t² / (2 v))`. -/
+theorem measureReal_Iic_gaussianReal_le (v : ℝ≥0) {t : ℝ} (ht : t ≤ 0) :
+    (gaussianReal 0 v).real (Set.Iic t) ≤ exp (-t ^ 2 / (2 * v)) := by
+  simpa [Set.Iic_def] using
+    (hasSubgaussianMGF_id_gaussianReal v).measure_le_le (neg_nonneg.2 ht)
 
 end ProbabilityTheory

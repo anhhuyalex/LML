@@ -59,10 +59,11 @@ theorem hasDerivAt_sSup_spikeRSFreeEntropy {μ : Measure ℝ} [IsProbabilityMeas
   have hmaps : MapsTo (fun p : ℝ × ℝ => exp p.1 * p.2) (univ ×ˢ Icc 0 (R ^ 2)) (Ici 0) :=
     fun p hp => mul_nonneg (exp_pos _).le hp.2.1
   have hc : Continuous fun p : ℝ × ℝ => exp p.1 * p.2 := by fun_prop
-  have hFc : ContinuousOn (Function.uncurry F) (univ ×ˢ Icc 0 (R ^ 2)) := by
-    simp only [hF, spikeRSFreeEntropy_def, Function.uncurry_def]
-    exact ((continuousOn_scalarChannelFreeEntropy_Ici hμ).comp hc.continuousOn hmaps).sub
-      (by fun_prop)
+  have hFc : UpperSemicontinuousOn (F (log lam)) (Icc 0 (R ^ 2)) := by
+    simp only [hF, spikeRSFreeEntropy_def]
+    exact (((continuousOn_scalarChannelFreeEntropy_Ici hμ).comp (by fun_prop)
+      fun t (ht : t ∈ Icc (0 : ℝ) (R ^ 2)) => mul_nonneg (exp_pos _).le ht.1).sub
+        (by fun_prop)).upperSemicontinuousOn
   have hF'c : ContinuousOn (Function.uncurry F') (univ ×ˢ Icc 0 (R ^ 2)) := by
     have hq := (continuousOn_scalarChannelOverlap_Ici hμ).comp hc.continuousOn hmaps
     exact (continuous_exp.comp continuous_fst).continuousOn.mul
@@ -81,8 +82,9 @@ theorem hasDerivAt_sSup_spikeRSFreeEntropy {μ : Measure ℝ} [IsProbabilityMeas
     ring
   have hexp : exp (log lam) = lam := exp_log hlam
   have hFlam : F (log lam) = spikeRSFreeEntropy μ lam := by simp only [hF, hexp]
-  have h := hasDerivAt_sSup_image (F := F) (F' := F') (h₀ := log lam) isCompact_Icc hFc hF'c hd
-    hm₀ (hFlam ▸ hmax) fun t ht htm => by rw [huniq t ht (hFlam ▸ htm)]
+  have h := hasDerivAt_sSup_image (F := F) (F' := F') (h₀ := log lam) isCompact_Icc
+    hFc (fun t ht => hF'c (log lam, t) ⟨trivial, ht⟩) hd hm₀ (hFlam ▸ hmax)
+    fun t ht htm => by rw [huniq t ht (hFlam ▸ htm)]
   have hq : scalarChannelOverlap μ (lam * m₀) = m₀ := by
     have h1 := eq_second_moment_sub_mmse_of_isMaxOn hμ hlam hm₀ hmax
     rw [scalarChannelMMSE_eq hμ (mul_nonneg hlam.le hm₀.1)] at h1

@@ -18,6 +18,8 @@ measure is `Ḡ = G' ∗ γ`, with `G'` the law of the magnetization `m(σ)` und
 `U_{1,1}` and `U_{1,2}` only by constants, so by Jensen's inequality in `γ` the centred moments
 under `G'` are at most those under `Ḡ` (Proposition 4.5.10).
 
+* `integral_integral_pivot_array_sub_pow_le_of_eq_conv`: the comparison of the centred moments of
+  `μ` and `μ ∗ γ` for any random probability measure `μ` that depends on the sign array.
 * `integral_integral_magnetizationGibbs_sub_pow_le`,
   `integral_integral_magnetizationGibbs_prod_sub_pow_le`: the comparison
   `E ⟨(g - E ⟨g⟩')^(2k)⟩' ≤ E ⟨(g - E ⟨g⟩⁻)^(2k)⟩⁻` for one replica and for two
@@ -166,6 +168,30 @@ theorem integrable_and_integral_overlap_add_prod_of_centered [Fintype κ] [Decid
 
 end CenteredNoise
 
+/-- **The comparison of Proposition 4.5.11, in general.** Let `μ b` be probability measures on an
+additive group, indexed by the sign arrays, let `ν b = μ b ∗ γ`, and take the pivot pattern array
+`ζ`. If the noise `γ` moves the mean of `g` by a constant `C` (`∫ g (x + y) dγ(y) = g x + C`), then
+`E ⟨(g - E ⟨g⟩_μ)^(2k)⟩_μ ≤ E ⟨(g - E ⟨g⟩_ν)^(2k)⟩_ν` for every `k`. -/
+theorem integral_integral_pivot_array_sub_pow_le_of_eq_conv {Ω ι κ F : Type*} [Finite ι]
+    [Finite κ] [MeasurableSpace Ω] [NormedAddCommGroup F] [MeasurableSpace F] [BorelSpace F]
+    [SecondCountableTopology F] {P : Measure Ω} [IsProbabilityMeasure P]
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
+    (hζ : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.val) P)
+    {μ ν : (ι × κ → ℤˣ) → Measure F} [∀ b, IsProbabilityMeasure (μ b)] {γ : Measure F}
+    [IsProbabilityMeasure γ] (hν : ∀ b, ν b = μ b ∗ γ) {g : F → ℝ} {C : ℝ}
+    (hgi : ∀ x, Integrable (fun y => g (x + y)) γ) (hmean : ∀ x, ∫ y, g (x + y) ∂γ = g x + C)
+    (hint : ∀ b a n, Integrable (fun z => (g z - a) ^ n) (ν b)) (k : ℕ) :
+    ∫ ω, ∫ x, (g x - ∫ ω', ∫ y, g y ∂μ (fun p => ζ p ω') ∂P) ^ (2 * k)
+        ∂μ (fun p => ζ p ω) ∂P ≤
+      ∫ ω, ∫ z, (g z - ∫ ω', ∫ y, g y ∂ν (fun p => ζ p ω') ∂P) ^ (2 * k)
+        ∂ν (fun p => ζ p ω) ∂P := by
+  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
+    integrable_comp_pivot_array k₀ hpiv hζ
+  simp only [hν] at hint ⊢
+  exact integral_integral_sub_pow_le_integral_integral_conv (fun ω => μ fun p => ζ p ω) γ hgi
+    hmean (fun ω => by simpa using hint _ 0 1) (hfin fun b => ∫ z, g z ∂(μ b ∗ γ)) k
+    (fun ω => hint _ _ _) (hfin fun b => ∫ z, (g z - _) ^ (2 * k) ∂(μ b ∗ γ))
+
 /-- **Proposition 4.5.11, one replica: the comparison of `G'` with `Ḡ`.** For the pivot pattern
 array, `β > 0`, a measurable `g` with `|g z| ≤ c₀ (1 + ‖z‖²)` whose mean the noise `γ` moves by a
 constant `C` (`∫ g (x + y) dγ(y) = g x + C`), and every `k`,
@@ -189,34 +215,14 @@ theorem integral_integral_magnetizationGibbs_sub_pow_le {Ω ι κ : Type*} [Fint
         (2 * k) ∂hopfieldSmoothedGibbs β h
         patternRows[ζ, ω] ∂P := by
   have : Nonempty κ := ⟨k₀⟩
-  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
-    integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
-  set γ : Measure (EuclideanSpace ℝ κ) := (stdGaussian (EuclideanSpace ℝ κ)).map
-    (fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y) with hγ
-  have e : ∀ η : ι → EuclideanSpace ℝ κ,
-      hopfieldSmoothedGibbs β h η = hopfieldMagnetizationGibbs β h η ∗ γ :=
-    fun η => hopfieldSmoothedGibbs_def β h η
-  have hg1 : ∀ η : ι → EuclideanSpace ℝ κ, Integrable g (hopfieldMagnetizationGibbs β h η ∗ γ) :=
-    fun η => by
-      rw [← e]
-      exact integrable_hopfieldSmoothedGibbs_of_abs_le _ hβ hN h hgm.aestronglyMeasurable 1
-        fun z => by simpa using hg z
-  have hgk : ∀ (η : ι → EuclideanSpace ℝ κ) (a : ℝ),
-      Integrable (fun z => (g z - a) ^ (2 * k)) (hopfieldMagnetizationGibbs β h η ∗ γ) :=
-    fun η a => by
-      rw [← e]
-      exact integrable_sub_pow_hopfieldSmoothedGibbs _ hβ hN h hgm hg a _
-  simp only [e]
-  exact integral_integral_sub_pow_le_integral_integral_conv
-    (fun ω => hopfieldMagnetizationGibbs β h
-      patternRows[ζ, ω]) γ hgi
-    hmean (fun ω => hg1 _) (hfin fun b => ∫ z, g z ∂(hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∗ γ)) k
-    (fun ω => hgk _ _)
-    (hfin fun b => ∫ z, (g z - ∫ ω', ∫ y, g y ∂(hopfieldMagnetizationGibbs β h
-      patternRows[ζ, ω'] ∗ γ) ∂P) ^
-      (2 * k) ∂(hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) ∗ γ))
+  exact integral_integral_pivot_array_sub_pow_le_of_eq_conv k₀ hpiv
+    (fun q => (hlaw q).aemeasurable)
+    (μ := fun b => hopfieldMagnetizationGibbs β h fun i =>
+      (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
+    (ν := fun b => hopfieldSmoothedGibbs β h fun i =>
+      (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))
+    (fun b => hopfieldSmoothedGibbs_def β h _) hgi hmean
+    (fun b a n => integrable_sub_pow_hopfieldSmoothedGibbs _ hβ hN h hgm hg a n) k
 
 /-- **Proposition 4.5.11, two replicas: the comparison of `G' ⊗ G'` with `Ḡ ⊗ Ḡ`.** For the pivot
 pattern array, `β > 0`, a measurable `g` on pairs with `|g p| ≤ c₀ (1 + ‖p‖²)` (sup norm) whose
@@ -253,47 +259,15 @@ theorem integral_integral_magnetizationGibbs_prod_sub_pow_le {Ω ι κ : Type*} 
         (hopfieldSmoothedGibbs β h
         patternRows[ζ, ω]) ∂P := by
   have : Nonempty κ := ⟨k₀⟩
-  have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
-    integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
-  set γ : Measure (EuclideanSpace ℝ κ) := (stdGaussian (EuclideanSpace ℝ κ)).map
-    (fun y => (Real.sqrt (β * Fintype.card ι))⁻¹ • y) with hγ
-  have e : ∀ η : ι → EuclideanSpace ℝ κ,
-      (hopfieldSmoothedGibbs β h η).prod (hopfieldSmoothedGibbs β h η) =
-        ((hopfieldMagnetizationGibbs β h η).prod (hopfieldMagnetizationGibbs β h η)) ∗
-          (γ.prod γ) := fun η => by
-    rw [hopfieldSmoothedGibbs_def, Measure.conv_prod_conv]
-  have hg1 : ∀ η : ι → EuclideanSpace ℝ κ, Integrable g
-      (((hopfieldMagnetizationGibbs β h η).prod (hopfieldMagnetizationGibbs β h η)) ∗
-        (γ.prod γ)) := fun η => by
-    rw [← e]
-    simpa using integrable_sub_pow_prod_hopfieldSmoothedGibbs η hβ hN h hgm hg 0 1
-  have hgk : ∀ (η : ι → EuclideanSpace ℝ κ) (a : ℝ), Integrable (fun z => (g z - a) ^ (2 * k))
-      (((hopfieldMagnetizationGibbs β h η).prod (hopfieldMagnetizationGibbs β h η)) ∗
-        (γ.prod γ)) := fun η a => by
-    rw [← e]
-    exact integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ hN h hgm hg a _
-  simp only [e]
-  exact integral_integral_sub_pow_le_integral_integral_conv
-    (fun ω => (hopfieldMagnetizationGibbs β h
-      patternRows[ζ, ω]).prod
-      (hopfieldMagnetizationGibbs β h
-      patternRows[ζ, ω]))
-    (γ.prod γ) hgi hmean (fun ω => hg1 _)
-    (hfin fun b => ∫ z, g z ∂((hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
-      (hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))) ∗
-        (γ.prod γ))) k
-    (fun ω => hgk _ _)
-    (hfin fun b => ∫ z, (g z - ∫ ω', ∫ y, g y ∂((hopfieldMagnetizationGibbs β h
-      patternRows[ζ, ω']).prod
-      (hopfieldMagnetizationGibbs β h
-      patternRows[ζ, ω']) ∗
-        (γ.prod γ)) ∂P) ^ (2 * k) ∂((hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))).prod
-      (hopfieldMagnetizationGibbs β h
-      (fun i => (WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ))) ∗
-        (γ.prod γ)))
+  let η (b : ι × κ → ℤˣ) (i : ι) : EuclideanSpace ℝ κ :=
+    WithLp.toLp 2 fun l => ((b (i, l) : ℤ) : ℝ)
+  exact integral_integral_pivot_array_sub_pow_le_of_eq_conv k₀ hpiv
+    (fun q => (hlaw q).aemeasurable)
+    (μ := fun b => (hopfieldMagnetizationGibbs β h (η b)).prod (hopfieldMagnetizationGibbs β h
+        (η b)))
+    (ν := fun b => (hopfieldSmoothedGibbs β h (η b)).prod (hopfieldSmoothedGibbs β h (η b)))
+    (fun b => by rw [hopfieldSmoothedGibbs_def, Measure.conv_prod_conv]) hgi hmean
+    (fun b a n => integrable_sub_pow_prod_hopfieldSmoothedGibbs _ hβ hN h hgm hg a n) k
 
 /-- **Talagrand, Proposition 4.5.11 (4.157)–(4.159).** There is `L ≥ 1` such that for `β > 1`,
 `h > 0` and the positive root `m = tanh (β m + h)` there is `K` with the following property. Let

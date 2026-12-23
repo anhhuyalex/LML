@@ -110,13 +110,6 @@ theorem integrable_exp_smartPathEnergy_init :
     (Filter.Eventually.of_forall (smartPathEnergy_init_le hD t ω))
 
 include hu hD in
-/-- The partition function `Z_∼` of the old system is positive. -/
-theorem integral_exp_smartPathEnergy_init_pos [NeZero μ] :
-    0 < ∫ x, Real.exp
-      (smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (x.1, Fin.init x.2)) ∂μ :=
-  integral_exp_pos (integrable_exp_smartPathEnergy_init (μ := μ) hu hD t ω)
-
-include hu hD in
 /-- The Gibbs law of the old system is a probability measure. -/
 theorem isProbabilityMeasure_tilted_smartPathEnergy_init [NeZero μ] :
     IsProbabilityMeasure (μ.tilted fun x : SmartPathState N (M + 1) =>
@@ -142,7 +135,7 @@ theorem integral_exp_smartPathEnergy_eq_mul [NeZero μ] :
         ∫ x, Real.exp (u (smartPathField t ω x (Fin.last M))) ∂(μ.tilted fun x :
           SmartPathState N (M + 1) =>
             smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (x.1, Fin.init x.2)) := by
-  have hZ := (integral_exp_smartPathEnergy_init_pos (μ := μ) hu hD t ω).ne'
+  have hZ := (integral_exp_pos (integrable_exp_smartPathEnergy_init (μ := μ) hu hD t ω)).ne'
   rw [integral_exp_tilted, mul_div_cancel₀ _ hZ]
   simp only [Pi.add_apply, ← smartPathEnergy_eq_init_add u t ω]
 
@@ -158,7 +151,7 @@ theorem integral_pi_mul_exp_smartPathEnergy_eq_mul [NeZero μ] {R : Type*} [Fint
         ∫ σ, Y σ * Real.exp (∑ r, u (smartPathField t ω (σ r) (Fin.last M)))
           ∂(Measure.pi fun _ : R => μ.tilted fun x : SmartPathState N (M + 1) =>
             smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (x.1, Fin.init x.2)) := by
-  have hZ := (integral_exp_smartPathEnergy_init_pos (μ := μ) hu hD t ω).ne'
+  have hZ := (integral_exp_pos (integrable_exp_smartPathEnergy_init (μ := μ) hu hD t ω)).ne'
   have := integral_pi_mul_exp_sum_add_eq (μ := μ) (ι := R)
     (E := fun x : SmartPathState N (M + 1) =>
       smartPathEnergy u t ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) (x.1, Fin.init x.2))

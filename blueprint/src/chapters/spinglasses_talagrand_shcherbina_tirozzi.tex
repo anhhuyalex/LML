@@ -1048,7 +1048,11 @@ $\langle(x-x_0)^2\rangle\le(2\kappa)^{-1}$, hence $|m-x_0|\le(2\kappa)^{-1/2}$.
 \begin{lemma}[The cavity Gibbs measure]\label{lem:sg-tal:st-cavity-regular}
   \lean{SpinGlasses.measurable_shcherbinaTirozziCavityHamiltonian,
         SpinGlasses.measurable_shcherbinaTirozziCavityHamiltonian_apply,
-        SpinGlasses.neg_shcherbinaTirozziCavityHamiltonian_split,
+        SpinGlasses.measurable_shcherbinaTirozziCavity_indexed,
+        SpinGlasses.measurable_shcherbinaTirozziCavity_indexed_apply,
+        SpinGlasses.neg_shcherbinaTirozziCavity_indexed_split,
+        SpinGlasses.integrable_exp_neg_shcherbinaTirozziCavity_indexed,
+        SpinGlasses.shcherbinaTirozziCavity_indexed_midpoint_gap,
         SpinGlasses.integrable_exp_neg_shcherbinaTirozziCavityHamiltonian,
         SpinGlasses.shcherbinaTirozziCavityHamiltonian_midpoint_gap,
         SpinGlasses.isProbabilityMeasure_shcherbinaTirozziCavityGibbs}
@@ -1063,6 +1067,7 @@ convex:
 \[
 \kappa\Bigl\|\frac{x-z}2\Bigr\|^2\le\frac{H_t(x)+H_t(z)}2-H_t\Bigl(\frac{x+z}2\Bigr).
 \]
+All this holds when the $k$-th constraint has its own potential $u_k$ with these properties in the place of $u$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -1073,20 +1078,20 @@ identity, concavity of $u$, and convexity of $\varepsilon^2$.
 \end{proof}
 
 \begin{lemma}[Fluctuations and mean of the last spin]\label{lem:sg-tal:st-last-spin}
-  \lean{SpinGlasses.integral_exp_sq_shcherbinaTirozziCavity_sub_le_four,
-        SpinGlasses.abs_integral_shcherbinaTirozziCavityGibbs_last_le}
+  \lean{SpinGlasses.integral_exp_sq_shcherbinaTirozziCavity_indexed_sub_le_four,
+        SpinGlasses.abs_integral_shcherbinaTirozziCavity_indexed_last_le}
   \leanok
   \uses{lem:sg-tal:st-cavity-regular, thm:sg-tal:st-maurey, lem:sg-tal:st-mean-mode, lem:sg-tal:st-marginal}
 \talsource{Eqs.~(3.85)--(3.87)}
-Let $\kappa>0$, $(1-t)(r-\bar r)\ge0$, $u\le0$ concave. Then
-$\langle\exp(\kappa(\varepsilon-\langle\varepsilon\rangle_t)^2/8)\rangle_t\le4$. If moreover $u$ is
-differentiable with $|u'|\le D$, then
+Let $\kappa>0$, $(1-t)(r-\bar r)\ge0$, and let the $k$-th constraint have a concave potential $u_k\le0$. In the book $u_k=u$. Then
+$\langle\exp(\kappa(\varepsilon-\langle\varepsilon\rangle_t)^2/8)\rangle_t\le4$. If moreover every $u_k$ is
+differentiable with $|u_k'|\le D$, then
 \[
 |\langle\varepsilon\rangle_t|\le(2\kappa)^{-1/2}+\frac{|f'(0)+hg_{N+1}+\sqrt{1-t}\,y|}{2\kappa},\qquad
-f'(0)=\sum_{k\le M}\sqrt{\frac t{N+1}}\,g_{N+1,k}\,\langle u'(S_{k,0})\rangle_{\rm old},
+f'(0)=\sum_{k\le M}\sqrt{\frac t{N+1}}\,g_{N+1,k}\,\langle u_k'(S_{k,0})\rangle_{\rm old},
 \]
 where $\langle\cdot\rangle_{\rm old}$ is the Gibbs average for the $N$ spins $\rho$ with exponent
-$\sum_ku(S_{k,0})-\kappa\|\rho\|^2+h\sum_{i\le N}g_i\rho_i$.
+$\sum_ku_k(S_{k,0})-\kappa\|\rho\|^2+h\sum_{i\le N}g_i\rho_i$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -1099,20 +1104,18 @@ Lemma~\ref{lem:sg-tal:st-marginal}. Apply Lemma~\ref{lem:sg-tal:st-mean-mode}.
 \end{proof}
 
 \begin{theorem}[Exponential tail of the last spin]\label{thm:sg-tal:st-last-spin-tail}
-  \lean{SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziCavity_last_le,
-        SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le}
+  \lean{SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le}
   \leanok
   \uses{lem:sg-tal:st-last-spin, lem:sg-tal:st-exp-square}
 \talsource{Lemma~3.2.6}
-Let $\kappa_0>0$, $h_0$, $D$ and $R\ge0$. There is $K>0$, depending only on these numbers, such that for all
-$N,M$ with $M\le10(N+1)$, all $\kappa\ge\kappa_0$, $|h|\le h_0$, $t\in[0,1]$, $0\le r\le R$, $\bar r\le r$,
-and all concave differentiable $u\le0$ with $|u'|\le D$,
+Let $\kappa_0>0$, $h_0$, $D$ and $R$ be given. There is $K\ge16/\kappa_0$, depending only on these numbers, such that for all
+$N,M$ with $M\le11(N+1)$, all $\kappa\ge\kappa_0$, $|h|\le h_0$, $t\in[0,1]$, $0\le r\le R$, $\bar r\le r$,
+and all concave differentiable $u_1,\dots,u_M\le0$ with $|u_k'|\le D$, where $u_k$ is the potential of the $k$-th constraint,
 \[
 \mathbb E\,\Bigl\langle\exp\frac{\varepsilon^2}{K}\Bigr\rangle_t\le K,
 \]
 the expectation being over the disorder and $y\sim\mathcal N(0,r)$ (and the left side being integrable).
-The same bound holds when the $k$-th constraint carries its own potential $u_k$ satisfying these assumptions,
-for $M\le11(N+1)$, and $K$ can then be taken with $K\ge16/\kappa_0$.
+The book has $u_k=u$ and $M\le10N$.
 \end{theorem}
 \begin{proof}
   \leanok

@@ -187,7 +187,8 @@ theorem stein_tilted_replica_ratio_mul_comp_log
     (fun k w q τ => (hasDerivAt_dotProduct_update _ _ _ _).add_const _)
     (fun k w q => (hasDerivAt_dotProduct_update (α_aux (π q.1)) q.2 k _).const_add
       (α_sh (π q.1) ⬝ᵥ w)) hu (fun x => le_of_abs_le (hB x)) hD₁ measurable_const
-    (fun w => exp_le_exp_div_mul_integral_exp (hum w) fun q => hB _) (integrable_const _)
+    (fun w => exp_le_exp_div_mul_integral_exp (hum w) (ae_of_all _ fun q => hB _))
+    (integrable_const _)
     (fun k => (integrable_comp_eval (μ := fun _ : K_sh => gaussianReal 0 1) (i := k)
       IsGaussian.integrable_id).const_mul _) hψ hψ'm hM₀ hψ'b
     hG (fun w => hGb _ (hZ w)) (fun w => hGd _ (hZ w)) i₀ (fun k => hfv (W_sh · k))
@@ -344,7 +345,7 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation
     (fun s _ w q => abs_neg_sin_mul_add_cos_mul_dotProduct_le X_sh Y_sh X_aux Y_aux s (π q.1) w q.2)
     hu (fun x => le_of_abs_le (hB x)) hD₁ measurable_const (fun s _ w =>
       exp_le_exp_div_mul_integral_exp (hu.continuous.measurable.comp (((hXm.const_mul _).add
-        (hYm.const_mul _)).comp measurable_prodMk_left)).aemeasurable fun q => hB _)
+        (hYm.const_mul _)).comp measurable_prodMk_left)).aemeasurable (ae_of_all _ fun q => hB _))
     (integrable_const _) hψd hM₀ hM₁ (integrable_comp_fst_pi hfi)
     (fun i => Integrable.const_mul ?_ _) (Integrable.const_mul ?_ _)
   · refine (((hbw.mul_prod hfμ).congr (ae_of_all _ fun p => mul_comm _ _)).add

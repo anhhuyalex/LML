@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedGibbs
 
 /-!
@@ -120,8 +121,10 @@ theorem norm_integral_integral_localizedGibbs_le {Ω H : Type*} [MeasurableSpace
     [IsProbabilityMeasure P] [NormedAddCommGroup H] [NormedSpace ℝ H] (hB : IsCompact B)
     (hB0 : volume B ≠ 0) {T : E → H} {D : ℝ} (hD : ∀ z ∈ B, ‖T z‖ ≤ D) (s : Finset ι)
     (x : Ω → ι → E) : ‖∫ ω, ∫ z, T z ∂localizedGibbs B β a h s (x ω) ∂P‖ ≤ D := by
-  simpa using norm_integral_le_of_norm_le_const (μ := P)
-    (.of_forall fun ω => norm_integral_localizedGibbs_le hB hB0 hD s (x ω))
+  have (ω : Ω) := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s)
+    (x := x ω) hB hB0
+  exact norm_integral_integral_le_of_ae_norm_le P _ (fun _ => T)
+    (.of_forall fun ω => (ae_mem_localizedGibbs hB).mono hD)
 
 /-- **The effect of one row on the average of a Lipschitz function.** Let `F` be `A`-Lipschitz on
 `B` with `|F| ≤ D` there. The mean square of the change of `⟨F⟩` when the row `i` is removed is at

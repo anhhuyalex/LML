@@ -23,36 +23,21 @@ namespace SpinGlasses
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- Cauchy-Schwarz plus AM-GM for a pairing with a vector of Frobenius norm at most `d`. -/
-theorem abs_sum_mul_le_sq_div_add {ι : Type*} [Fintype ι] (r a : ι → ℝ) {d s : ℝ}
-    (hd : 0 ≤ d) (hs : 0 < s) (hr : ∑ i, r i ^ 2 ≤ d ^ 2) :
-    |∑ i, r i * a i| ≤ d * ((∑ i, a i ^ 2) / s + s) / 2 := by
-  set W := ∑ i, a i ^ 2 with hW
-  have hW0 : 0 ≤ W := Finset.sum_nonneg fun i _ => sq_nonneg _
-  have h2 : |∑ i, r i * a i| ≤ d * Real.sqrt W := by
-    have h := Real.abs_dotProduct_le_sqrt_mul_of_dotProduct_self_le (x := r) (d := d ^ 2)
-      (by simpa only [dotProduct, sq] using hr) a
-    simpa only [Real.sqrt_sq hd, dotProduct, ← sq] using h
-  have h3 : Real.sqrt W ≤ (W / s + s) / 2 := by
-    have : Real.sqrt W * Real.sqrt W = W := Real.mul_self_sqrt hW0
-    rw [div_add' _ _ _ hs.ne', div_div, le_div_iff₀ (by positivity)]
-    nlinarith [sq_nonneg (Real.sqrt W - s)]
-  calc |∑ i, r i * a i| ≤ d * Real.sqrt W := h2
-    _ ≤ d * ((W / s + s) / 2) := mul_le_mul_of_nonneg_left h3 hd
-    _ = d * (W / s + s) / 2 := by ring
-
 /-- **Pointwise algebra of the derivative of `p_N`**: the overlap form of the integrand differs from
 `(β/2)(‖ρ‖² - ‖q‖²)` by an amount controlled by the squared overlap errors. -/
-theorem abs_overlap_deriv_sub_quadratic_le {ι : Type*} [Fintype ι] {M β d s : ℝ} (hM : 0 < M) (hd
-  : 0 ≤ d)
-    (hs : 0 < s) (r q a b : ι → ℝ) (D0 D1 : ℝ) (hr : ∑ i, r i ^ 2 ≤ d ^ 2)
+theorem abs_overlap_deriv_sub_quadratic_le {ι : Type*} [Fintype ι] {M β d s : ℝ} (hM : 0 < M)
+    (hd : 0 ≤ d) (hs : 0 < s) (r q a b : ι → ℝ) (D0 D1 : ℝ) (hr : ∑ i, r i ^ 2 ≤ d ^ 2)
     (hq : ∑ i, q i ^ 2 ≤ d ^ 2) (hD : |D0 - D1| ≤ M * d ^ 2) :
     |M⁻¹ * (β * ((2 * M)⁻¹ * ((M ^ 2 * ∑ i, (a i + r i) ^ 2 - D0) -
         (M ^ 2 * ∑ i, (b i + q i) ^ 2 - D1)))) - β / 2 * (∑ i, r i ^ 2 - ∑ i, q i ^ 2)| ≤
       |β| / 2 * ((∑ i, a i ^ 2 + ∑ i, b i ^ 2) +
         d * (∑ i, a i ^ 2 + ∑ i, b i ^ 2) / s + 2 * d * s) + |β| * d ^ 2 / (2 * M) := by
-  have h1 := abs_sum_mul_le_sq_div_add r a hd hs hr
-  have h2 := abs_sum_mul_le_sq_div_add q b hd hs hq
+  have hcs {x : ι → ℝ} (hx : ∑ i, x i ^ 2 ≤ d ^ 2) (y : ι → ℝ) :
+      |∑ i, x i * y i| ≤ d * ((∑ i, y i ^ 2) / s + s) / 2 := by
+    simpa only [dotProduct, ← sq] using abs_dotProduct_le_mul_div_add_of_self_le hd hs
+      (by simpa only [dotProduct, ← sq] using hx) y
+  have h1 := hcs hr a
+  have h2 := hcs hq b
   have hex : ∀ (c : ι → ℝ) (e : ι → ℝ), ∑ i, (c i + e i) ^ 2 =
       ∑ i, c i ^ 2 + 2 * ∑ i, e i * c i + ∑ i, e i ^ 2 := fun c e => by
     simp only [Finset.mul_sum, ← Finset.sum_add_distrib]

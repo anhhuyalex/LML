@@ -19,6 +19,10 @@ and `u = N ρ² m²`.
   `A ⊆ closedBall c ρ`, the load `dim E ≤ u / L²`, the operator bound `‖∑ (η i ⊗ η i - id)‖ ≤
   N ρ m / L²` and the penalty bound `∑ min 1 ((⟪η i, z⟫² - m²)²) ≥ u / L` on `A` give
   `Ḡ A ≤ exp (-u / (4096 L))`. All numerical bookkeeping of (4.110)--(4.115) is in this lemma.
+
+The rows are `S (η i)`, where `S = axisScaling e s` fixes the pivot direction `e` and multiplies its
+orthogonal complement by `s ∈ [0, 1]`; the conditions are on `S z` for `z ∈ A`. The bounds have the
+additional factor `√(s² + (1 - s²) / a)`, `a = 1 - β (1 - m²)`, which is `1` for `s = 1`.
 -/
 
 @[expose] public section
@@ -34,31 +38,35 @@ namespace SpinGlasses
 that the following holds. Let `η` be rows of constant squared norm `dim E` in a finite-dimensional
 inner product space `E`, with a unit vector `e` with `⟪η i, e⟫ = 1`, let `β ≥ 1`, `h ≥ 0` and
 `m = tanh (β m + h) > 0`. Let `c` be a center with `‖c‖ + ρ ≤ 2 m` and `∑ i, ⟪η i, c⟫² ≤ N ‖c‖²`
-(for `c = t eₖ` with sign rows this is an equality), and `A ⊆ closedBall c ρ` measurable. If
-`dim E ≤ N ρ² m² / L²`, the operator norm of `∑ i, (η i ⊗ η i - id)` is at most `N ρ m / L²`, and
-the truncated penalty is at least `N ρ² m² / L` on `A`, then
-`Ḡ A ≤ exp (-(N ρ² m² / (4096 L)))`. -/
+(for `c = t eₖ` with sign rows this is an equality). Let `0 ≤ s ≤ 1`, `S = axisScaling e s`, and let
+`A` be a measurable set with `S z ∈ closedBall c ρ` for `z ∈ A`. If `dim E ≤ N ρ² m² / L²`, the
+operator norm of `∑ i, (η i ⊗ η i - id)` is at most `N ρ m / L²`, and the truncated penalty at `S z`
+is at least `N ρ² m² / L` for `z ∈ A`, then the smoothed Gibbs measure for the rows `S (η i)`
+satisfies `Ḡ A ≤ √(s² + (1 - s²) / a) exp (-(N ρ² m² / (4096 L)))`, `a = 1 - β (1 - m²)`. -/
 theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
-    ∃ L : ℝ, 2 ^ 34 ≤ L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι] [DecidableEq ι]
+    ∃ L : ℝ, 2 ^ 34 ≤ L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι]
       [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
       [MeasurableSpace E] [BorelSpace E] (η : ι → E) {β : ℝ}, 1 ≤ β → 0 < Fintype.card ι →
       ∀ {h m : ℝ}, 0 ≤ h → 0 < m → ∀ {e : E}, ‖e‖ = 1 → (∀ i, ⟪η i, e⟫ = 1) →
       Real.tanh (β * m + h) = m → (∀ i, ‖η i‖ ^ 2 = finrank ℝ E) →
-      ∀ {c : E} {ρ : ℝ} {A : Set E}, MeasurableSet A → A ⊆ Metric.closedBall c ρ → 0 < ρ →
+      ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {c : E} {ρ : ℝ} {A : Set E}, MeasurableSet A →
+      (∀ z ∈ A, axisScaling e s z ∈ Metric.closedBall c ρ) → 0 < ρ →
       ‖c‖ + ρ ≤ 2 * m → ∑ i, ⟪η i, c⟫ ^ 2 ≤ Fintype.card ι * ‖c‖ ^ 2 →
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * ρ ^ 2 * m ^ 2 / L ^ 2 →
       ‖∑ i, ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ E)‖ ≤
         Fintype.card ι * ρ * m / L ^ 2 →
       (∀ z ∈ A, Fintype.card ι * ρ ^ 2 * m ^ 2 / L ≤
-        ∑ i, min 1 ((⟪η i, z⟫ ^ 2 - m ^ 2) ^ 2)) →
-      (hopfieldSmoothedGibbs β (fun _ => h) η).real A ≤
-        Real.exp (-(Fintype.card ι * ρ ^ 2 * m ^ 2 / (4096 * L))) := by
-  obtain ⟨Lg, hLg0, hLg⟩ := exists_const_measureReal_smoothedGibbs_le_of_opNorm_le.{u, v}
+        ∑ i, min 1 ((⟪η i, axisScaling e s z⟫ ^ 2 - m ^ 2) ^ 2)) →
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => axisScaling e s (η i)).real A ≤
+        √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) * Real.exp (-(Fintype.card ι * ρ ^ 2 * m ^ 2
+            / (4096 * L))) := by
+  obtain ⟨Lg, hLg0, hLg⟩ := exists_const_measureReal_axisScaling_le_of_opNorm_le.{u, v}
   set L : ℝ := 2 ^ 34 * (1 + Lg) with hL
   have hL34 : (2 : ℝ) ^ 34 ≤ L := by
     rw [hL]; exact le_mul_of_one_le_right (by positivity) (by linarith)
   refine ⟨L, hL34, ?_⟩
-  intro ι E _ _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hnorm c ρ A hA hAB hρ hcρ hc hload
+  intro ι E _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hnorm s hs0 hs1 c ρ A hA hAB hρ hcρ hc
+      hload
     hop hTz
   clear_value L
   have hβ0 : 0 < β := by linarith
@@ -69,8 +77,9 @@ theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
   have hL0 : 0 < L := by linarith
   have hL2048 : (2048 : ℝ) ≤ L := le_trans (by norm_num) hL34
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
-  have ha0 : 0 < a := lt_of_lt_of_le (by positivity)
-    (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ0 hh hm hroot)
+  have ha23 : 2 / 3 * m ^ 2 ≤ a :=
+    Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ0 hh hm hroot
+  have ha0 : 0 < a := lt_of_lt_of_le (by positivity) ha23
   have ha1 : a ≤ m ^ 2 := by
     have hm2 : m ^ 2 ≤ 1 := pow_le_one₀ hm.le hm1.le
     have := mul_nonneg (sub_nonneg.2 hβ) (sub_nonneg.2 hm2)
@@ -98,34 +107,42 @@ theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
     have h3 : N * ρ * m / L ^ 2 * (4 * m * ρ) = 4 * u / L ^ 2 := by rw [hu]; ring
     rw [h3, hT, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
     linarith [mul_nonneg (mul_pos hu0 hL0).le (sub_nonneg.2 hL2048)]
-  have hmain := hLg η hβ hN hh hm he hηe hroot hrow2 hrow4 hα hA hAB hρ hT0 hc hop hθ hTz
+  have hTa : T ≤ 1024 * a * N * ρ ^ 2 := by
+    have h1 : u ≤ N * ρ ^ 2 * (3 / 2 * a) := by rw [hu]; gcongr; linarith
+    have h2 : T ≤ u := div_le_self hu0.le (by linarith)
+    linarith [(by positivity : 0 ≤ N * ρ ^ 2 * a)]
+  have hmain := hLg η hβ hN hh hm he hηe hroot hrow2 hrow4 hα hs0 hs1 hA hTa hAB hρ hT0 hc hop
+    hθ hTz
   rw [← hd₀, ← ha] at hmain
   refine hmain.trans ?_
-  -- the base is at most `B = 1024 Lg L`, the exponent absorbs it
-  set B : ℝ := 1024 * Lg * L with hB
+  rw [mul_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
+  -- the base is at most `B = Lg L`, the exponent absorbs it
+  set B : ℝ := Lg * L with hB
   have hB0 : 0 < B := by positivity
   clear_value B
-  have hbase : 1024 * Lg * a * N * ρ ^ 2 / T ≤ B := by
-    have : 1024 * Lg * a * N * ρ ^ 2 / T = 1024 * Lg * L * (a / m ^ 2) := by
+  have hbase : Lg * a * N * ρ ^ 2 / T ≤ B := by
+    have : Lg * a * N * ρ ^ 2 / T = Lg * L * (a / m ^ 2) := by
       rw [hT, hu]; field_simp
     rw [this, hB]
     exact mul_le_of_le_one_right (by positivity) ((div_le_one (by positivity)).2 ha1)
-  have hbase0 : 0 ≤ 1024 * Lg * a * N * ρ ^ 2 / T := by positivity
+  have hbase0 : 0 ≤ Lg * a * N * ρ ^ 2 / T := by positivity
   have hsqrt : Real.sqrt B ≤ L / 4096 := by
     rw [Real.sqrt_le_iff]
     refine ⟨by positivity, ?_⟩
     rw [hB, hL]
     have h1 : Lg * (1 + Lg) ≤ (1 + Lg) ^ 2 := by
       rw [sq]; exact mul_le_mul_of_nonneg_right (by linarith) (by linarith)
-    calc 1024 * Lg * (2 ^ 34 * (1 + Lg)) = 2 ^ 44 * (Lg * (1 + Lg)) := by ring
-      _ ≤ 2 ^ 44 * (1 + Lg) ^ 2 := mul_le_mul_of_nonneg_left h1 (by positivity)
+    calc Lg * (2 ^ 34 * (1 + Lg)) = 2 ^ 34 * (Lg * (1 + Lg)) := by ring
+      _ ≤ 2 ^ 34 * (1 + Lg) ^ 2 := mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ ≤ 2 ^ 44 * (1 + Lg) ^ 2 := mul_le_mul_of_nonneg_right (by norm_num) (sq_nonneg _)
       _ = (2 ^ 34 * (1 + Lg) / 4096) ^ 2 := by ring
   have hlog : Real.log B ≤ 2 * Real.sqrt B := by
     have h1 := Real.log_le_sub_one_of_pos (Real.sqrt_pos.2 hB0)
     rw [Real.log_sqrt hB0.le] at h1
     linarith
   have hM0 : 0 ≤ d₀ := hd₀0
-  calc (1024 * Lg * a * N * ρ ^ 2 / T) ^ (d₀ / 2) * Real.exp (-(β * T / 2048))
+  calc (Lg * a * N * ρ ^ 2 / T) ^ (d₀ / 2) * Real.exp (-(β * T / 2048))
       ≤ B ^ (d₀ / 2) * Real.exp (-(β * T / 2048)) :=
         mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hbase0 hbase (by positivity))
           (Real.exp_pos _).le
@@ -203,7 +220,10 @@ the first pattern `k₀` identically one and the other entries independent unifo
 rows `η i ω = (ζ (i, k))ₖ`, `N = |ι|`, `M = |κ|`. Let `β ≥ 1`, `h ≥ 0`,
 `m = tanh (β m + h) > 0`. Let `c = t eₖ` with `|t| + ρ ≤ 2 m`, `0 < ρ ≤ 4 ξ m`, `0 < ξ ≤ 1`, and
 `A ⊆ closedBall c ρ` measurable, all of whose points are at distance at least `ξ m` from every
-`± m eₖ'`. If `M ≤ N ρ² m² / L`, then `E Ḡ A ≤ 6 exp (-N ρ² m² / L)`. The large ball (4.109) is
+`± m eₖ'`. Let `0 ≤ s ≤ 1`, let `S` fix `e_{k₀}` and multiply the other coordinates by `s`, and let
+`a = 1 - β (1 - m²)`. If `M ≤ N ρ² m² / L`, then the smoothed Gibbs measure for the rows `S (η i)`
+satisfies `E Ḡ {z | S z ∈ A} ≤ (5 + √(s² + (1 - s²) / a)) exp (-N ρ² m² / L)`. The book has `s = 1`,
+where the constant is `6`. The large ball (4.109) is
 `t = 0`, `ρ = 2 m`, `ξ = 1 / 2`; the
 annulus (4.112) around `τ m eₖ` is `t = τ m`, `ρ = 2⁻ˡ m`, `ξ m = ρ / 2`. -/
 theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
@@ -219,16 +239,17 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
       A ⊆ Metric.closedBall (t • EuclideanSpace.single k (1 : ℝ)) ρ →
       (∀ z ∈ A, ∀ k', ξ * m ≤ ‖z - m • EuclideanSpace.single k' (1 : ℝ)‖ ∧
         ξ * m ≤ ‖z + m • EuclideanSpace.single k' (1 : ℝ)‖) →
-      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h)
-          (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A
-          ∂P ≤ 6 * Real.exp (-(Fintype.card ι * ρ ^ 2 * m ^ 2 / L)) := by
+      ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
+          (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A) ∂P ≤
+        (5 + √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2)))) * Real.exp (-(Fintype.card ι * ρ ^ 2 *
+            m ^ 2 / L)) := by
   obtain ⟨LD, hLD34, hD⟩ := exists_const_measureReal_smoothedGibbs_le_exp_of_region.{u, v}
   refine ⟨1280 ^ 2 * LD ^ 4, ?_, ?_⟩
   · have h1 : (1 : ℝ) ≤ LD ^ 4 := one_le_pow₀ (le_trans (by norm_num) hLD34)
     linarith
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m hβ hh hm hroot hN ξ ρ t k hcρ hρ hξ0 hξ1 hρξ
-    hload A hA hAB hAz
-  classical
+    hload A hA hAB hAz s hs0 hs1
   have hβ0 : 0 < β := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hLD1 : (1 : ℝ) ≤ LD := le_trans (by norm_num) hLD34
@@ -278,12 +299,17 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
   have hMu : M ≤ N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) := hload
   have hTbound := penalty_threshold_ge hLD34 hNr hm hξ0 hρ hρξ hM0 hMu
   -- the measurable mass, the two bad events and the good event
+  set F : ℝ := √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) with hF
+  have hAS : MeasurableSet (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A) :=
+    hA.preimage (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s).continuous.measurable
   have hmean := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P)
     (aemeasurable_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)) hβ0
-    hN (fun _ => h) hA (Real.exp_pos (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD)))).le
-  have hevent : P.real {ω | Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD))) <
-      (hopfieldSmoothedGibbs β (fun _ => h)
-        (fun i => (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))).real A} ≤
+    hN (fun _ => h) (fun a i => axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+      (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hAS
+    (δ := F * Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD)))) (by positivity)
+  have hevent : P.real {ω | F * Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD))) <
+      (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
+        (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A)} ≤
       4 * Real.exp (-(6 * (N * a' ^ 2))) + Real.exp (-(N * (ξ ^ 2 * m ^ 4) / 3317760)) := by
     refine le_trans ?_ (add_le_add hG hB)
     refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) (measureReal_union_le _ _)
@@ -308,10 +334,10 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
       simp only [hsq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcn, sq_abs]
       exact le_rfl
     have hmain := hD rows hβ hN hh hm (e := EuclideanSpace.single k₀ (1 : ℝ)) (by simp) hηe hroot
-      hnorm hA hAB hρ (by rw [hcn]; exact hcρ) hcsum
+      hnorm hs0 hs1 hAS (fun z hz => hAB hz) hρ (by rw [hcn]; exact hcρ) hcsum
       (by rw [finrank_euclideanSpace]; exact hMu.trans (div_le_div_of_nonneg_left hu0.le
         (by positivity) hLD2))
-      (hop.trans (le_of_eq h1280)) (fun z hz => hTbound.trans (hlow' z hz))
+      (hop.trans (le_of_eq h1280)) (fun z hz => hTbound.trans (hlow' _ hz))
     exact absurd hω (not_lt.2 hmain)
   have hfin : ∀ x : ℝ, N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) ≤ x →
       Real.exp (-x) ≤ Real.exp (-(N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4))) := fun x hx =>
@@ -323,6 +349,6 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
     exact le_trans (div_le_div_of_nonneg_left hu0.le (by norm_num) (by linarith)) f1)
   have e3 := hfin (N * ρ ^ 2 * m ^ 2 / (4096 * LD)) (
     div_le_div_of_nonneg_left hu0.le (by positivity) hLD4096)
-  linarith
+  linarith [mul_le_mul_of_nonneg_left e3 (Real.sqrt_nonneg _ : 0 ≤ F)]
 
 end SpinGlasses

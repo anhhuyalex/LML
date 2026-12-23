@@ -16,7 +16,9 @@ Talagrand, Section 4.4, proof of Lemma 4.4.5: the pressure over the set `C_{k,τ
 has the same law for every column `k` and sign `τ`, so that one pivot computation controls all
 `2 M` of them.
 
-* `SpinGlasses.hopfieldRestrictedPressure`: `N⁻¹ log ∑_{σ ∈ C_{k,τ}} exp (-H⁰ σ)`.
+* `SpinGlasses.hopfieldRestrictedPressure`: `N⁻¹ log ∑_{σ ∈ C_{k,τ}} exp (β N ‖S_k (m σ)‖² / 2)`,
+  where `S_k` fixes `e_k` and multiplies the other coordinates by `s`. For `s = 1` the exponent is
+  `-H⁰ σ`.
 * `SpinGlasses.arrayColumnEquiv`: the bijection of sign arrays that permutes the columns and
   multiplies column `j` by the sign `s j`; it preserves the uniform law.
 * `SpinGlasses.measureReal_pivot_mem_eq_of_columnEquiv`: for the pivot array `ζ` and an event `E`
@@ -39,17 +41,23 @@ namespace SpinGlasses
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-/-- **The restricted pressure** `N⁻¹ log ∑_{σ ∈ C_{k,τ}} exp (-H⁰ σ)` of the Hopfield model without
-field, over the spins whose signed `k`-th magnetization is at least `t` (Talagrand (4.120)). -/
-noncomputable def hopfieldRestrictedPressure (β t : ℝ) (η : ι → κ → ℤˣ) (k : κ) (τ : ℤˣ) : ℝ :=
+/-- **The restricted pressure** `N⁻¹ log ∑_{σ ∈ C_{k,τ}} exp (β N ‖S_k (m σ)‖² / 2)` of the Hopfield
+model without field, over the spins whose signed `k`-th magnetization is at least `t` (Talagrand
+(4.120)). The linear map `S_k = axisScaling e_k s` fixes `e_k` and multiplies the other coordinates
+by `s`, so the pattern `k` has the coupling `β` and every other pattern has the coupling `β s²`. The
+book has `s = 1`, where the exponent is `-H⁰ σ` (`neg_hopfieldHamiltonian_zero_eq`). -/
+noncomputable def hopfieldRestrictedPressure [DecidableEq κ] (β s t : ℝ) (η : ι → κ → ℤˣ) (k : κ)
+    (τ : ℤˣ) : ℝ :=
   (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ ∈ hopfieldCoordinateSet η t k τ,
-    Real.exp (-hopfieldHamiltonian β (fun _ => 0) η σ))
+    Real.exp (β * Fintype.card ι / 2 *
+      ‖axisScaling (EuclideanSpace.single k (1 : ℝ)) s (hopfieldMagnetization η σ)‖ ^ 2))
 
 /-- The defining formula of `hopfieldRestrictedPressure`, for rewriting. -/
-theorem hopfieldRestrictedPressure_def (β t : ℝ) (η : ι → κ → ℤˣ) (k : κ) (τ : ℤˣ) :
-    hopfieldRestrictedPressure β t η k τ = (Fintype.card ι : ℝ)⁻¹ *
-      Real.log (∑ σ ∈ hopfieldCoordinateSet η t k τ,
-        Real.exp (-hopfieldHamiltonian β (fun _ => 0) η σ)) := rfl
+theorem hopfieldRestrictedPressure_def [DecidableEq κ] (β s t : ℝ) (η : ι → κ → ℤˣ) (k : κ)
+    (τ : ℤˣ) :
+    hopfieldRestrictedPressure β s t η k τ = (Fintype.card ι : ℝ)⁻¹ *
+      Real.log (∑ σ ∈ hopfieldCoordinateSet η t k τ, Real.exp (β * Fintype.card ι / 2 *
+        ‖axisScaling (EuclideanSpace.single k (1 : ℝ)) s (hopfieldMagnetization η σ)‖ ^ 2)) := rfl
 
 /-! ### Symmetries of the restricted pressure -/
 
@@ -84,18 +92,19 @@ theorem hopfieldHamiltonian_rowFlip (β : ℝ) (h : ι → ℝ) (η : ι → κ 
     simp only [Units.val_mul, Int.cast_mul, mul_assoc]
 
 /-- Multiplying the rows by signs `r i` does not change the restricted pressure. -/
-theorem hopfieldRestrictedPressure_rowFlip (β t : ℝ) (η : ι → κ → ℤˣ) (r : ι → ℤˣ) (k : κ)
-    (τ : ℤˣ) :
-    hopfieldRestrictedPressure β t (fun i k => r i * η i k) k τ =
-      hopfieldRestrictedPressure β t η k τ := by
+theorem hopfieldRestrictedPressure_rowFlip [DecidableEq κ] (β s t : ℝ) (η : ι → κ → ℤˣ)
+    (r : ι → ℤˣ) (k : κ) (τ : ℤˣ) :
+    hopfieldRestrictedPressure β s t (fun i k => r i * η i k) k τ =
+      hopfieldRestrictedPressure β s t η k τ := by
   rw [hopfieldRestrictedPressure_def, hopfieldRestrictedPressure_def]
   congr 2
   refine Finset.sum_equiv (Equiv.piCongrRight fun i => Equiv.mulLeft (r i)) (fun σ => ?_)
     (fun σ _ => ?_)
   · simp only [mem_hopfieldCoordinateSet, hopfieldMagnetization_rowFlip]
     rfl
-  · have := hopfieldHamiltonian_rowFlip β (fun _ => 0) η r σ
-    simp only [zero_mul] at this
+  · have : hopfieldMagnetization (fun i k => r i * η i k) σ =
+        hopfieldMagnetization η fun i => r i * σ i :=
+      PiLp.ext fun k => hopfieldMagnetization_rowFlip η r σ k
     rw [this]
     rfl
 
@@ -149,13 +158,20 @@ theorem hopfieldCoordinateSet_columnMap (e : κ ≃ κ) (s : κ → ℤˣ) (η :
   rw [mul_left_comm]
 
 /-- **Column symmetry of the restricted pressure.** -/
-theorem hopfieldRestrictedPressure_columnMap (β t : ℝ) (e : κ ≃ κ) (s : κ → ℤˣ)
+theorem hopfieldRestrictedPressure_columnMap [DecidableEq κ] (β s' t : ℝ) (e : κ ≃ κ) (s : κ → ℤˣ)
     (η : ι → κ → ℤˣ) (j : κ) (ν : ℤˣ) :
-    hopfieldRestrictedPressure β t (fun i k => s k * η i (e k)) j ν =
-      hopfieldRestrictedPressure β t η (e j) (s j * ν) := by
+    hopfieldRestrictedPressure β s' t (fun i k => s k * η i (e k)) j ν =
+      hopfieldRestrictedPressure β s' t η (e j) (s j * ν) := by
+  have hs : ∀ k, ((s k : ℤ) : ℝ) ^ 2 = 1 := fun k => by rw [sq, Int.cast_units_mul_self]
+  have hnorm : ∀ σ, ‖hopfieldMagnetization (fun i k => s k * η i (e k)) σ‖ ^ 2 =
+      ‖hopfieldMagnetization η σ‖ ^ 2 := fun σ => by
+    simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs, hopfieldMagnetization_columnMap,
+      mul_pow, hs, one_mul]
+    exact Equiv.sum_comp e fun k => hopfieldMagnetization η σ k ^ 2
   rw [hopfieldRestrictedPressure_def, hopfieldRestrictedPressure_def,
     hopfieldCoordinateSet_columnMap]
-  simp only [hopfieldHamiltonian_columnMap]
+  simp only [norm_sq_axisScaling_single, hnorm, hopfieldMagnetization_columnMap, mul_pow, hs,
+    one_mul]
 
 /-- **The column bijection of sign arrays:** permute the columns by `e` and multiply the column
 `j` by the sign `s j`. -/
@@ -334,26 +350,25 @@ omit [IsProbabilityMeasure P] in
 the pattern matrix with the pivot column `k₀` equal to `1` and independent uniform signs elsewhere.
 For every `(k, τ)` and every set `F` of reals,
 `ℙ(S(k, τ) ∈ F) = ℙ(S(k₀, 1) ∈ F)`. -/
-theorem measureReal_hopfieldRestrictedPressure_mem_eq (k₀ : κ)
+theorem measureReal_hopfieldRestrictedPressure_mem_eq [DecidableEq κ] (k₀ : κ)
     {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
-    (β t : ℝ) (k : κ) (τ : ℤˣ) (F : Set ℝ) :
-    P.real {ω | hopfieldRestrictedPressure β t (fun i j => ζ (i, j) ω) k τ ∈ F} =
-      P.real {ω | hopfieldRestrictedPressure β t (fun i j => ζ (i, j) ω) k₀ 1 ∈ F} := by
-  classical
+    (β s t : ℝ) (k : κ) (τ : ℤˣ) (F : Set ℝ) :
+    P.real {ω | hopfieldRestrictedPressure β s t (fun i j => ζ (i, j) ω) k τ ∈ F} =
+      P.real {ω | hopfieldRestrictedPressure β s t (fun i j => ζ (i, j) ω) k₀ 1 ∈ F} := by
   have h := measureReal_pivot_mem_eq_of_columnEquiv k₀ hpiv hind hlaw (Equiv.swap k₀ k)
     (fun j => if j = k₀ then τ else 1)
-    {a | hopfieldRestrictedPressure β t (fun i j => a (i, j)) k₀ 1 ∈ F} (fun a r => by
+    {a | hopfieldRestrictedPressure β s t (fun i j => a (i, j)) k₀ 1 ∈ F} (fun a r => by
       simp only [Set.mem_ofPred_eq]
-      rw [← hopfieldRestrictedPressure_rowFlip β t (fun i j => a (i, j)) r k₀ 1])
+      rw [← hopfieldRestrictedPressure_rowFlip β s t (fun i j => a (i, j)) r k₀ 1])
   refine Eq.trans ?_ h.symm
-  have hc : ∀ ω, hopfieldRestrictedPressure β t
+  have hc : ∀ ω, hopfieldRestrictedPressure β s t
       (fun i j => arrayColumnEquiv (Equiv.swap k₀ k) (fun j => if j = k₀ then τ else 1)
         (fun p => ζ p ω) (i, j)) k₀ 1 =
-        hopfieldRestrictedPressure β t (fun i j => ζ (i, j) ω) k τ :=
+        hopfieldRestrictedPressure β s t (fun i j => ζ (i, j) ω) k τ :=
     fun ω =>
-      (hopfieldRestrictedPressure_columnMap β t (Equiv.swap k₀ k)
+      (hopfieldRestrictedPressure_columnMap β s t (Equiv.swap k₀ k)
         (fun j => if j = k₀ then τ else 1) (fun i j => ζ (i, j) ω) k₀ 1).trans (by simp)
   congr 1
   ext ω
@@ -385,31 +400,34 @@ theorem hopfieldCoordinateSet_pivot (η : ι → κ → ℤˣ) (k₀ : κ) (hη 
     Int.cast_one]
 
 /-- **Lemma 4.4.5 in the form (4.122), for every column `k` and sign `τ`.** For `β > 0` there is a
-constant `K`, depending on `β` only, such that for every `t` the restricted pressures
-`N⁻¹ log ∑_{σ ∈ C_{k,τ}} exp (-H⁰ σ)` with `M ≤ N` share one center `m` and satisfy
+constant `K`, depending on `β` only, such that for all `s ∈ [0, 1]` and `t` the restricted pressures
+`N⁻¹ log ∑_{σ ∈ C_{k,τ}} exp (β N ‖S_k (m σ)‖² / 2)` with `M ≤ N` share one center `m` and satisfy
 `ℙ (u ≤ |S(k, τ) - m|) ≤ K exp (-N u² / K)` for `0 ≤ u ≤ 1`. -/
 theorem exists_const_measureReal_abs_hopfieldRestrictedPressure_sub_ge_le {β : ℝ} (hβ : 0 < β) :
     ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-      [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
+      [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+      (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
-      Fintype.card κ ≤ Fintype.card ι → 0 < Fintype.card ι → ∀ t : ℝ,
+      Fintype.card κ ≤ Fintype.card ι → 0 < Fintype.card ι → ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
+      ∀ t : ℝ,
       ∃ m : ℝ, ∀ (k : κ) (τ : ℤˣ) (u : ℝ), 0 ≤ u → u ≤ 1 →
-        P.real {ω | u ≤ |hopfieldRestrictedPressure β t (fun i j => ζ (i, j) ω) k τ - m|} ≤
+        P.real {ω | u ≤ |hopfieldRestrictedPressure β s t (fun i j => ζ (i, j) ω) k τ - m|} ≤
           K * Real.exp (-(Fintype.card ι * u ^ 2 / K)) := by
-  obtain ⟨K, hK, H⟩ := exists_const_measureReal_abs_pressure_sub_ge_le hβ
-  refine ⟨K, hK, fun {Ω _ P _ ι κ _ _} k₀ {ζ} hpiv hind hlaw hload hι t => ?_⟩
-  obtain ⟨m, hm⟩ := H k₀ hpiv hind hlaw hload hι (hopfieldCoordinateSet (fun _ _ => 1) t k₀ 1)
+  obtain ⟨K, hK, H⟩ := exists_const_measureReal_abs_pressure_sub_ge_le_of_load hβ le_rfl
+  refine ⟨K, hK, fun {Ω _ P _ ι κ _ _ _} k₀ {ζ} hpiv hind hlaw hload hι {s} hs0 hs1 t => ?_⟩
+  obtain ⟨m, hm⟩ := H k₀ hpiv hind hlaw (by simpa using (Nat.cast_le (α := ℝ)).2 hload) hι
+    (norm_axisScaling_le (e := EuclideanSpace.single k₀ (1 : ℝ)) (by simp)
+      (abs_le.2 ⟨by linarith, hs1⟩)) (hopfieldCoordinateSet (fun _ _ => 1) t k₀ 1)
   refine ⟨m, fun k τ u hu hu1 => ?_⟩
-  have h1 := measureReal_hopfieldRestrictedPressure_mem_eq k₀ hpiv hind hlaw β t k τ
+  have h1 := measureReal_hopfieldRestrictedPressure_mem_eq k₀ hpiv hind hlaw β s t k τ
     {x | u ≤ |x - m|}
   refine h1.trans_le ((le_of_eq ?_).trans (hm u hu hu1))
   congr 1
   ext ω
   simp only [Set.mem_ofPred_eq]
   rw [hopfieldRestrictedPressure_def, hopfieldCoordinateSet_pivot _ k₀ (fun i => hpiv i ω) t]
-  simp only [neg_hopfieldHamiltonian_zero_eq β _ hι, hopfieldMagnetization_def]
+  simp only [hopfieldMagnetization_def]
 
 end Pivot
 

@@ -1487,8 +1487,9 @@ weights $\zeta_i$ and the variances $q_{i+1}-q_i$. The theorem of the Parisi-for
 \begin{definition}[The quantile path of the overlap]\label{def:pp:quantile-path}
   \lean{SpinGlasses.IsQuantilePath,
         SpinGlasses.exists_isQuantilePath,
-        SpinGlasses.isGhirlandaGuerraOverlapLaw_map_fst,
-        SpinGlasses.exists_isQuantilePath_map_fst,
+        ProbabilityTheory.GhirlandaGuerra.isGhirlandaGuerraOverlapLaw_map,
+        SpinGlasses.IsQuantilePath.ae_comp,
+        SpinGlasses.IsQuantilePath.integral_comp,
         SpinGlasses.IsQuantilePath.ae_eq,
         SpinGlasses.isQuantilePath_cascade}
   \leanok
@@ -2211,6 +2212,11 @@ under $\Lambda_{N,L}(x)$, with $p=\mathrm{enum}(j)$, is at most the bound of (4)
   \lean{SpinGlasses.overlapArray_ae_mem_and_exchangeable,
         ProbabilityTheory.isCompact_setOf_posSemidef_pair_diag_mem,
         SpinGlasses.exchangeable_and_ae_posSemidef_of_tendsto_overlapArray,
+        ProbabilityTheory.IsGhirlandaGuerraPairLaw,
+        ProbabilityTheory.isGhirlandaGuerraPairLaw_iff,
+        ProbabilityTheory.IsGhirlandaGuerraPairLaw.map_fst,
+        ProbabilityTheory.IsGhirlandaGuerraPairLaw.map_snd,
+        ProbabilityTheory.ae_posSemidef_of_tendsto_gaussian_covariance_array,
         SpinGlasses.exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn,
         SpinGlasses.eventually_dyadic_perturbation_conditions,
         SpinGlasses.tendsto_dyadic_defect_bound,
@@ -2651,6 +2657,10 @@ Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be contin
         SpinGlasses.map_overlap_patternArray_eq,
         SpinGlasses.moments_of_tendsto_patternArray,
         ProbabilityTheory.map_apply_apply_eq_of_forall_perm,
+        ProbabilityTheory.ae_eq_comp_of_forall_integral_mul_eq_of_map_eq,
+        SpinGlasses.map_overlap_eq_of_tendsto_patternArray,
+        SpinGlasses.exists_ae_empirical_covariance_eq,
+        SpinGlasses.exists_ae_empirical_correction_eq,
         SpinGlasses.ae_restored_covariance_of_tendsto,
         SpinGlasses.exists_good_parameters_forall_restored_covariance}
   \leanok
@@ -2666,7 +2676,7 @@ Suppose that the laws of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m)
 \]
 Since $a$ is nondecreasing, $a\le a_d$ on $[0,1]$.
 
-The conclusion holds more generally for every additional energy that is independent of the patterns, if $\Gamma$ is a Ghirlanda--Guerra overlap law with the diagonal $1$. The activation $f$ is then bounded and twice continuously differentiable, with $f'$, $f''$ and $x f'(x)$ bounded.
+The conclusion holds more generally for every additional energy that is independent of the patterns, if $\Gamma$ is a Ghirlanda--Guerra overlap law with the diagonal $1$. The activation $f$ is then bounded and twice continuously differentiable, with $f'$, $f''$ and $x f'(x)$ bounded. The two identifications need only a bounded Lipschitz function $f$, and no relation between $f$ and the functions that are averaged: for every bounded continuous $h$ the limits of the empirical covariances $N^{-1}\sum_ah(b_a(\sigma^l))h(b_a(\sigma^m))$ are a nondecreasing function of the overlap, and for every bounded continuous $w$ the limits of the empirical means $N^{-1}\sum_aw(b_a(\sigma^l))$ are one constant.
 \end{proposition}
 \begin{proof}
   \leanok
@@ -2891,6 +2901,9 @@ The left side does not depend on $i$, because the overlaps are invariant under t
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_pair,
         SpinGlasses.exists_continuousMap_integral_cosh_tilt_overlap,
         SpinGlasses.exists_tendsto_cascade_pair_overlapLaw,
+        SpinGlasses.IsStepPath.comp,
+        SpinGlasses.ae_tendsto_stepPath_comp,
+        SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin_dotProduct,
         SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin}
   \leanok
   \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:fresh-pattern}
@@ -2908,6 +2921,8 @@ Then $\mathbb E\log\langle\cosh g_n\rangle$ converges to a number $L$, and the q
  S(p)=L+\tfrac12\big(\mathbb E\,R_{12}\,a(R_{12})-a(1)\big).
 \]
 In particular $S(p)$ is finite.
+
+The model enters only through these hypotheses. A useful case is a field $g_n(\sigma)=v_n(\sigma)\cdot t$ with a standard Gaussian vector $t$ and random vectors $v_n(\sigma)$ of bounded length, where $G_n$ and $v_n$ may depend on any disorder that is independent of $t$. Then $B_{kl}=v_n(\sigma^k)\cdot v_n(\sigma^l)$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2974,6 +2989,9 @@ By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the
         SpinGlasses.abs_integral_energy_snoc_sub_le,
         MeasureTheory.integral_log_sum_exp_prod_add,
         SpinGlasses.exists_forall_spin_rotation_sub_le,
+        MeasureTheory.abs_integral_log_sum_exp_prod_add_sub_le,
+        MeasureTheory.integral_exp_mul_count_tilted_prod_units,
+        SpinGlasses.exists_forall_integral_spin_rotation_sub_le,
         SpinGlasses.exists_forall_spin_increment_le,
         SpinGlasses.exists_forall_neg_le_family_spin_increment}
   \leanok
@@ -2988,6 +3006,8 @@ By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the
 \item For an observable $|F|\le A$ of two replicas, its mean average in the larger system and its mean average for the energy $E_{N,M}(\sigma)+zg(\sigma)$, where $z$ is the last spin, differ by at most $AC\varepsilon$.
 \end{enumerate}
 If $|s'^2-s^2|\le1$ and $s^2\le N+1$, then $U_{N+1,M}-U_{N,M}\ge-C'$ with a constant $C'$ that depends on $f$ and $r$ only.
+
+The step that adds the last spin does not use the form of the energy. Let $H$ and $b_a$, $a\le M$, be any random functions on a finite set of configurations, where $H$ is integrable. Then (1) and (2) hold for the energies $H+\sum_a[f(\cos\theta\,b_a+\sin\theta\,z\,t_a)-f(b_a)]$ and $H+zg$ with $\theta=\arctan(N^{-1/2})$, and the terms with $s$ and $s'$ are not needed in the error.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3315,6 +3335,7 @@ The entries of the patterns need not be Gaussian. In this section $\mu$ is a pro
 
 \begin{theorem}[Replacement of the entries in a free energy]\label{thm:pp:smooth-energy-universality}
   \lean{ProbabilityTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le,
+        norm_sub_sub_smul_sub_smul_le_of_norm_deriv_le,
         ProbabilityTheory.abs_integral_log_integral_exp_sub_le_of_hasDerivAt,
         ProbabilityTheory.abs_integral_log_integral_exp_comp_linear_sub_le,
         ProbabilityTheory.abs_integral_log_sum_exp_comp_linear_sub_le}
@@ -6129,6 +6150,90 @@ The set $D$ is countable, so $\gamma(C)=1$, and $\mathscr P_C=0$ by Theorem~\ref
 
 \begin{remark}[The condition on the boundary]\label{rem:pp:boundary-condition}
 The condition $\gamma(\partial C)=0$ in Theorems~\ref{thm:pp:hard-count-general} and~\ref{thm:pp:hard-threshold-general} cannot be dropped. For the set $C$ of Lemma~\ref{lem:pp:boundary-counterexample} and Gaussian patterns, $\frac1N\log|\Sigma_N|\to\log2$, and solutions exist at every density with a probability that tends to one. For random signs both statements are false. The boundary of this set is $(-\infty,\tau]$. The Gaussian Theorems~\ref{thm:pp:hard-count} and~\ref{thm:pp:hard-threshold} need no such condition. This is not an error in a source: the preprint of Fu and Sohn treats Gaussian patterns, and Talagrand treats random signs for half-lines.
+\end{remark}
+
+\section{The free energy of Gaussian spins for rows with a general law}\label{sec:pp:gaussian-spins-universality}
+
+Theorem~\ref{thm:pp:smooth-energy-universality} replaces the entries of the patterns when the configurations are bounded. This section treats configurations with independent Gaussian coordinates, which is the case needed for the sphere. A coordinate is unbounded, so the derivatives of the energy in an entry are unbounded too. For concave functions $u_p$ the third moment of a coordinate under the Gibbs measure is controlled by the average force on this coordinate, and this is a linear form in one column of the entries.
+
+\begin{lemma}[Expansion of a free energy with an unbounded energy derivative]\label{lem:pp:unbounded-expansion}
+  \lean{MeasureTheory.hasDerivAt_integral_tilted_of_forall_exists_envelope,
+        MeasureTheory.abs_integral_le_of_integral_pow_le,
+        MeasureTheory.abs_third_cumulant_le,
+        MeasureTheory.hasDerivAt_log_integral_exp_and_cumulants,
+        norm_sub_sub_smul_sub_smul_le_of_norm_deriv_le_mul_one_add_abs,
+        MeasureTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le_of_moment}
+  \leanok
+Let $\eta\ne0$ be a measure on $A$, and let $g_t(a)$, $t\in\mathbb R$, be measurable in $a$ and three times differentiable in $t$, with measurable derivatives $|g'_t|\le G$, $|g''_t|\le G^2$ and $|g^{(3)}_t|\le G^3$ for a measurable function $G$ on $A$. Suppose that every $t$ has an integrable function that dominates $(1+G^3)e^{g_r}$ for all $r$ with $|r-t|<1$. Let $\Lambda(t)=\log\int e^{g_t}\,d\eta$, and let $\langle\cdot\rangle_t$ be the Gibbs average for $g_t$.
+\begin{enumerate}
+\item $\Lambda$ is three times differentiable. With $m_1=\langle g'\rangle$, $m_2=\langle g''+g'^2\rangle$ and $m_3=\langle g^{(3)}+3g'g''+g'^3\rangle$ at $t$, the derivatives are $m_1$, $m_2-m_1^2$ and $m_3-3m_1m_2+2m_1^3$.
+\item If $\beta\ge1$ and $\langle G^3\rangle_t\le(\beta(1+|t|))^3$ for all $t$, then for all $t\in\mathbb R$
+\[
+ \Big|\Lambda(t)-\Lambda(0)-t\Lambda'(0)-\frac{t^2}2\Lambda''(0)\Big|\le52\,\beta^3|t|^3 .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) All integrands that appear are at most a constant times $(1+G^3)e^{g_r}$. So we can differentiate under the integral sign. In general $\frac d{dt}\langle F_t\rangle_t=\langle F'_t+F_tg'_t\rangle_t-\langle F_t\rangle_t\langle g'_t\rangle_t$.
+
+(2) Let $B=\beta(1+|t|)$. By Jensen's inequality $\langle G^j\rangle_t\le B^j$ for $j\le3$, so $|m_1|\le B$, $|m_2|\le2B^2$ and $|m_3|\le5B^3$. This gives $|\Lambda'(t)|\le B$, $|\Lambda''(0)|\le3\beta^2$ and $|\Lambda^{(3)}(t)|\le13B^3$. With $L=13\beta^3$ we have $|\Lambda'(t)|\le L(1+|t|)$, $|\Lambda''(0)|\le L$ and $|\Lambda^{(3)}(t)|\le L(1+|t|)^3$. If $|t|\le1$, Taylor's formula gives the error $\frac{8L}6|t|^3$. If $|t|\ge1$, the three terms $\Lambda(t)-\Lambda(0)$, $t\Lambda'(0)$ and $\frac{t^2}2\Lambda''(0)$ are at most $L(1+|t|)|t|$, $L|t|$ and $\frac L2t^2$, and their sum is at most $4L|t|^3$.
+\end{proof}
+
+\begin{lemma}[The third moment of one Gaussian coordinate under a concave energy]\label{lem:pp:concave-coordinate-moment}
+  \lean{MeasureTheory.concaveOn_log_integral_exp_prod_right,
+        MeasureTheory.MeasurePreserving.map_tilted_comp,
+        ProbabilityTheory.hasPrekopaLeindler_gaussianReal,
+        ProbabilityTheory.tilted_gaussianReal_eq_tilted_volume,
+        ProbabilityTheory.abs_integral_tilted_gaussianReal_le_of_concaveOn,
+        ProbabilityTheory.exists_integral_abs_pow_three_tilted_gaussianReal_le,
+        ProbabilityTheory.exists_integral_abs_fst_pow_three_tilted_prod_le,
+        ProbabilityTheory.concaveOn_sum_comp_dotProduct_update,
+        ProbabilityTheory.exists_integral_abs_apply_pow_three_tilted_pi_le}
+  \leanok
+  \uses{lem:sg-tal:st-mean-mode, thm:sg-tal:convex-gaussian-concave-tilt}
+Let $v>0$. There is $K\ge1$, depending only on $v$, with the following properties.
+\begin{enumerate}
+\item Let $f$ be concave and differentiable on $\mathbb R$, and let $\langle\cdot\rangle$ be the average for the measure with a density proportional to $e^f$ with respect to $\mathcal N(m,v)$. Then $\langle|x|^3\rangle\le\big(K(1+|m|+|f'(0)|)\big)^3$.
+\item Let $\sigma=(\sigma_i)$ have finitely many independent coordinates, let $\sigma_i$ have the law $\mathcal N(m,v)$, and let the laws of the other coordinates have the Pr\'ekopa--Leindler property, for example Gaussian laws. Let $u_p$, for finitely many $p$, be concave, bounded above and differentiable with bounded derivatives. For real vectors $a_p$ let $\langle\cdot\rangle$ be the Gibbs average for the energy $\sum_pu_p(a_p\cdot\sigma)$, and $\langle\cdot\rangle_0$ the one for the energy in which $\sigma_i$ is replaced by $0$. Then
+\[
+ \langle|\sigma_i|^3\rangle\le\Big(K\big(1+|m|+|W|\big)\Big)^3,\qquad W=\sum_pa_{p,i}\,\big\langle u_p'(a_p\cdot\sigma)\big\rangle_0 .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The measure has a density proportional to $\exp(f(x)-\frac{x^2}{2v}+\frac mvx)$ for Lebesgue measure. By Lemma~\ref{lem:sg-tal:st-mean-mode}(1) its mean $\bar x$ satisfies $|\bar x|\le\sqrt v+v\,|f'(0)+\frac mv|$. The exponent plus $\frac1{2v}x^2$ is concave, so Theorem~\ref{thm:sg-tal:convex-gaussian-concave-tilt} bounds $\langle(x-\bar x)^4\rangle$ by a constant times $v^2$. Finally $|x|^3\le4(1+(x-\bar x)^4+|\bar x|^3)$.
+
+(2) Let $f(s)=\log\int e^{\sum_pu_p(a_p\cdot\sigma)}$, where the integral is over the other coordinates and $\sigma_i=s$. The energy is jointly concave in $s$ and the other coordinates. Products of measures with the Pr\'ekopa--Leindler property have this property, so $f$ is concave. Under the Gibbs measure $\sigma_i$ has a density proportional to $e^f$ with respect to $\mathcal N(m,v)$, and $f'(0)=W$. Apply (1).
+\end{proof}
+
+\begin{theorem}[Replacement of the entries for Gaussian spins and concave energies]\label{thm:pp:concave-energy-universality}
+  \lean{ProbabilityTheory.integral_abs_dotProduct_pow_three_prod_le,
+        ProbabilityTheory.integral_abs_dotProduct_pow_three_le_of_forall_eq,
+        ProbabilityTheory.abs_log_integral_exp_le_abs_add_integral,
+        ProbabilityTheory.exists_abs_integral_log_integral_exp_concave_sub_le}
+  \leanok
+  \uses{thm:sg:lindeberg, lem:pp:unbounded-expansion, lem:pp:concave-coordinate-moment, lem:pp:bounded-part}
+Let $v>0$. There is $K\ge0$, depending only on $v$, such that the following holds. Let $P$ and $I$ be finite sets, let $\sigma_i$, $i\in I$, be independent with laws $\mathcal N(m_i,v)$, and denote their joint law by $\gamma$. Let $u_p$, $p\in P$, be concave functions on $\mathbb R$ with $u_p\le A$ and with three derivatives that are at most $D\ge1$ in absolute value. Let $x=(x_{p,i})$ be independent with mean $0$, $\mathbb Ex_{p,i}^2\le1$ and $\mathbb E|x_{p,i}|^3\le M$, and let $y$ be a second family with the same properties and $\mathbb Ey_{p,i}^2=\mathbb Ex_{p,i}^2$. For $l\in\mathbb R$ let
+\[
+ F(x)=\log\int\exp\Big(\sum_{p\in P}u_p\Big(l\sum_{i\in I}x_{p,i}\sigma_i\Big)\Big)\,d\gamma(\sigma).
+\]
+Then
+\[
+ |\mathbb EF(x)-\mathbb EF(y)|\le KD^6M|l|^3\,|P|\sum_{i\in I}\Big(1+|m_i|^3+(9+2M)\big(D|l|\sqrt{|P|}\big)^3\Big).
+\]
+In particular, for $l=n^{-1/2}$, $|I|=n$, $|P|\le\alpha n$ and bounded $m_i$, the mean of $\frac1nF$ changes by at most a constant times $n^{-1/2}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix an entry $k=(q,i)$ and the values of all other entries, and let $w$ be the value of the entry $k$. The derivatives of the energy in $t=lw$ are $\sigma_i^ju_q^{(j)}$, so Lemma~\ref{lem:pp:unbounded-expansion} applies with $G=D|\sigma_i|$. By Lemma~\ref{lem:pp:concave-coordinate-moment}(2) the third moment of $\sigma_i$ for the parameter $t$ is at most $(K_1(1+|m_i|+|W|+D|t|))^3$. Here $W=l\sum_{p\ne q}x_{p,i}c_p$, where $c_p$ is the average of $u_p'$ in the system without the coordinate $\sigma_i$, and the entry $k$ contributes at most $D|t|$ to the force. So the hypothesis of Lemma~\ref{lem:pp:unbounded-expansion}(2) holds with $\beta=D^2K_1(1+|m_i|+|W|)$, and $F$ is a quadratic polynomial in $w$ up to the error $52\,\beta^3|l|^3|w|^3$.
+
+The numbers $c_p$ do not depend on the entries of the column $i$, and $|c_p|\le D$. So they are independent of $(x_{p,i})_p$, and Lemma~\ref{lem:pp:bounded-part}(3) gives $\mathbb E|W|^3\le(9+2M)(D|l|\sqrt{|P|})^3$. This holds for every choice of the laws of the entries from the two families. Since $(1+|m_i|+|W|)^3\le9(1+|m_i|^3+|W|^3)$, the mean of the error constant has the required bound. The function $F$ is integrable, because $|u_p(t)|\le|u_p(0)|+D|t|$. Theorem~\ref{thm:sg:lindeberg}(3) completes the proof.
+\end{proof}
+
+\begin{remark}[Comparison with the book]\label{rem:pp:concave-energy-scope}
+Talagrand proves this step for random signs in \emph{Mean Field Models for Spin Glasses}, Volume~II, Theorem~8.5.2. He uses derivatives of order four and gets a better rate. Here the entries have only a third moment, the laws of the entries can be different, and every row has its own function $u_p$. The bound with three moments is sufficient for the limit of the free energy. The means $m_i$ include an external field that depends on the coordinate. The variance $v$ is the same for all coordinates because the constant $K$ depends on it. Concavity is used only for the third moment of a coordinate, Lemma~\ref{lem:pp:concave-coordinate-moment}.
 \end{remark}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}

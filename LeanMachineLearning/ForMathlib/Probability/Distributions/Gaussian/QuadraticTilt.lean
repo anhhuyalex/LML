@@ -23,7 +23,9 @@ Integrals against `exp (-b ‖v‖² + ⟪a, v⟫)` on a finite-dimensional real
 * `integrable_exp_neg_mul_sq_norm_add_inner`, `integral_exp_neg_mul_sq_norm_add_inner`:
   the Gaussian integral with a linear term.
 * `setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub`: a set integral dominated by
-  `C exp (-s ‖z - c‖²)` is at most `C (π / s) ^ (d / 2)`.
+  `C exp (-s ‖z - c‖²)` is at most `C (π / s) ^ (d / 2)`;
+  `setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_linearMap_sub` is the version for
+  `C exp (-s ‖T z - c‖²)` with an invertible linear map `T`.
 * `integrable_one_add_norm_pow_mul_exp`: polynomials are integrable against a confining weight,
   on any finite-dimensional real normed space.
 * `integral_mul_exp_neg_mul_sq_norm`, `integral_smul_exp_neg_mul_sq_norm`: the weight
@@ -133,15 +135,25 @@ theorem integral_exp_neg_mul_sq_norm_add_inner {b : ℝ} (hb : 0 < b) (a : E) :
   rw [hpow, hexp, ← Complex.ofReal_mul] at h
   exact_mod_cast h
 
-/-- **A set integral dominated by a Gaussian bump.** If `0 ≤ f ≤ C exp (-s ‖z - c‖²)` on a
-measurable set `A`, with `s > 0` and `C ≥ 0`, then `∫_A f ≤ C (π / s) ^ (d / 2)`, `d = dim E`. -/
-theorem setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub {A : Set E}
-    (hA : MeasurableSet A) {f : E → ℝ} {s C : ℝ} (hs : 0 < s) (hC : 0 ≤ C) (c : E)
-    (hf : ∀ z ∈ A, f z ≤ C * Real.exp (-s * ‖z - c‖ ^ 2)) :
-    ∫ z in A, f z ≤ C * (π / s) ^ ((finrank ℝ E : ℝ) / 2) := by
-  have hg : Integrable (fun z : E => C * Real.exp (-s * ‖z - c‖ ^ 2)) := by
-    have := (integrable_exp_neg_mul_sq_norm_add_inner hs (0 : E)).comp_sub_right c
-    simpa using this.const_mul C
+/-- **A set integral dominated by a Gaussian bump composed with a linear map.** Let `T` be a linear
+map with nonzero determinant. If `0 ≤ f ≤ C exp (-s ‖T z - c‖²)` on a measurable set `A`, with
+`s > 0` and `C ≥ 0`, then `∫_A f ≤ C |det T|⁻¹ (π / s) ^ (d / 2)`, `d = dim E`. -/
+theorem setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_linearMap_sub {A : Set E}
+    (hA : MeasurableSet A) {f : E → ℝ} {s C : ℝ} (hs : 0 < s) (hC : 0 ≤ C) {T : E →ₗ[ℝ] E}
+    (hT : LinearMap.det T ≠ 0) (c : E)
+    (hf : ∀ z ∈ A, f z ≤ C * Real.exp (-s * ‖T z - c‖ ^ 2)) :
+    ∫ z in A, f z ≤ C * |(LinearMap.det T)⁻¹| * (π / s) ^ ((finrank ℝ E : ℝ) / 2) := by
+  have hmap := Measure.map_linearMap_addHaar_eq_smul_addHaar (volume : Measure E) hT
+  have hTe : MeasurableEmbedding T :=
+    (T.equivOfDetNeZero hT).toContinuousLinearEquiv.toHomeomorph
+      |>.measurableEmbedding
+  have hG : Integrable (fun z : E => Real.exp (-s * ‖z - c‖ ^ 2)) := by
+    simpa using (integrable_exp_neg_mul_sq_norm_add_inner hs (0 : E)).comp_sub_right c
+  have hg : Integrable (fun z : E => C * Real.exp (-s * ‖T z - c‖ ^ 2)) := by
+    refine Integrable.const_mul ((hTe.integrable_map_iff (g := fun z : E =>
+      Real.exp (-s * ‖z - c‖ ^ 2))).1 ?_) C
+    rw [hmap]
+    exact hG.smul_measure ENNReal.ofReal_ne_top
   rw [← integral_indicator hA]
   -- Without integrability the integral is `0`, below the nonnegative right-hand side.
   by_cases hi : Integrable (A.indicator f)
@@ -154,8 +166,19 @@ theorem setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub {A : Set E}
       exact hf z hz
     · rw [Set.indicator_of_notMem hz]
       positivity
-  · rw [integral_const_mul, integral_sub_right_eq_self (fun z => Real.exp (-s * ‖z‖ ^ 2)) c,
-      GaussianFourier.integral_rexp_neg_mul_sq_norm hs]
+  · rw [integral_const_mul, ← hTe.integral_map (fun z => Real.exp (-s * ‖z - c‖ ^ 2)), hmap,
+      integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _),
+      integral_sub_right_eq_self (fun z => Real.exp (-s * ‖z‖ ^ 2)) c,
+      GaussianFourier.integral_rexp_neg_mul_sq_norm hs, smul_eq_mul, mul_assoc]
+
+/-- **A set integral dominated by a Gaussian bump.** If `0 ≤ f ≤ C exp (-s ‖z - c‖²)` on a
+measurable set `A`, with `s > 0` and `C ≥ 0`, then `∫_A f ≤ C (π / s) ^ (d / 2)`, `d = dim E`. -/
+theorem setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_sub {A : Set E}
+    (hA : MeasurableSet A) {f : E → ℝ} {s C : ℝ} (hs : 0 < s) (hC : 0 ≤ C) (c : E)
+    (hf : ∀ z ∈ A, f z ≤ C * Real.exp (-s * ‖z - c‖ ^ 2)) :
+    ∫ z in A, f z ≤ C * (π / s) ^ ((finrank ℝ E : ℝ) / 2) := by
+  simpa using setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_linearMap_sub hA hs hC
+    (T := LinearMap.id) (by simp) c hf
 
 /-- **The quadratic weight is a rescaled standard Gaussian:**
 `∫ exp (-b ‖v‖²) • f v dv = (π / b) ^ (d / 2) • 𝔼 f (z / √(2 b))`, for `f` valued in any real

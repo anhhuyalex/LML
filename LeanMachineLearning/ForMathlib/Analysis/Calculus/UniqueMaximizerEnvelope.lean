@@ -10,16 +10,18 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
-public import Mathlib.Topology.Order.Compact
+public import LeanMachineLearning.ForMathlib.Topology.Order.PerturbedMaximum
 
 /-!
 # The envelope theorem for a supremum over a compact set
 
-Let `K` be compact and let `F h t` and `F' h t = ∂F/∂h` be jointly continuous for `t ∈ K`. The
-value function `Ψ h = sup_{t ∈ K} F h t` has at `h₀` a right (left) derivative equal to the largest
-(smallest) value of `F' h₀ t` over the maximizers `t` at `h₀`; it is differentiable there when
-`F' h₀` takes one value on the maximizers. No separation axiom or convexity is needed: the proof
-replaces `K` by its compact image in the plane under `t ↦ (F h₀ t, F' h₀ t)`.
+Let `K` be compact, let `F h₀` be upper semicontinuous on `K` and let `F' h t = ∂F/∂h` be continuous
+at the points `(h₀, t)` with `t ∈ K`. The value function `Ψ h = sup_{t ∈ K} F h t` has at `h₀` a
+right (left) derivative equal to the largest (smallest) value of `F' h₀ t` over the maximizers `t`
+at `h₀`. It is differentiable there when `F' h₀` takes one value on the maximizers. The right
+derivative needs only upper semicontinuity of `F'`, the left derivative only lower semicontinuity.
+No separation axiom or convexity is needed: the upper bound is the statement about slopes at
+maximizers of perturbed functions, `IsCompact.exists_eq_forall_le_of_eventually_le`.
 
 ## Main results
 
@@ -38,135 +40,107 @@ replaces `K` by its compact image in the plane under `t ↦ (F h₀ t, F' h₀ t
 
 open Set Filter Topology Metric Function
 
-/-- On a compact set of pairs (value `a`-bounded, slope), the affine functions `p.1 + s p.2` with
-small `s > 0` are at most `a + s (b + ε)`, where `b` bounds the slopes of the maximal values. -/
-private theorem eventually_add_mul_le_of_isCompact {C : Set (ℝ × ℝ)} (hC : IsCompact C)
-    {a b h₀ ε : ℝ} (ha : ∀ p ∈ C, p.1 ≤ a) (hb : ∀ p ∈ C, p.1 = a → p.2 ≤ b) (hε : 0 < ε) :
-    ∀ᶠ h in 𝓝[>] h₀, ∀ p ∈ C, p.1 + (h - h₀) * p.2 ≤ a + (h - h₀) * (b + ε) := by
-  set U := C ∩ {p | b + ε ≤ p.2} with hU
-  have hUc : IsCompact U := hC.inter_right (isClosed_le continuous_const continuous_snd)
-  -- the values of the steep points stay a definite amount below `a`
-  obtain ⟨g, hg, hgap⟩ : ∃ g > 0, ∀ p ∈ U, p.1 ≤ a - g := by
-    rcases U.eq_empty_or_nonempty with h | h
-    · exact ⟨1, one_pos, by simp [h]⟩
-    · obtain ⟨q, hq, hqmax⟩ := hUc.exists_isMaxOn h continuous_fst.continuousOn
-      have hlt : q.1 < a := (ha q hq.1).lt_of_ne fun he => by
-        have h1 := hb q hq.1 he
-        have h2 : b + ε ≤ q.2 := hq.2
-        linarith
-      exact ⟨a - q.1, sub_pos.2 hlt, fun p hp => by
-        have : p.1 ≤ q.1 := hqmax hp
-        linarith⟩
-  have hsmall : ∀ᶠ h in 𝓝 h₀, ∀ p ∈ C, (h - h₀) * (p.2 - (b + ε)) < g := by
-    refine hC.eventually_forall_of_forall_eventually fun p _ => ?_
-    have hc : Continuous fun q : ℝ × ℝ × ℝ => (q.1 - h₀) * (q.2.2 - (b + ε)) := by fun_prop
-    exact hc.tendsto (h₀, p) |>.eventually_lt_const (by simpa using hg)
-  filter_upwards [nhdsWithin_le_nhds hsmall, self_mem_nhdsWithin] with h hh (hlt : h₀ < h) p hp
-  have hs : 0 ≤ h - h₀ := (sub_pos.2 hlt).le
-  by_cases hsteep : b + ε ≤ p.2
-  · have h1 := hgap p ⟨hp, hsteep⟩
-    have h2 := hh p hp
-    have h3 : 0 ≤ (h - h₀) * (b + ε) + ((h - h₀) * (p.2 - (b + ε)) - (h - h₀) * p.2) := by
-      ring_nf; rfl
-    linarith
-  · exact add_le_add (ha p hp) (mul_le_mul_of_nonneg_left (not_le.1 hsteep).le hs)
-
-/-- A function that is jointly continuous for `t ∈ K`, with `K` compact, stays below its value at
-the parameter `h₀` plus `ε`, uniformly on `K`, for parameters near `h₀`. -/
-private theorem eventually_forall_le_add_of_isCompact {T : Type*} [TopologicalSpace T] {K : Set T}
-    (hK : IsCompact K) {F : ℝ → T → ℝ} (hF : ContinuousOn (uncurry F) (univ ×ˢ K)) (h₀ : ℝ)
-    {ε : ℝ} (hε : 0 < ε) : ∀ᶠ h in 𝓝 h₀, ∀ t ∈ K, F h t ≤ F h₀ t + ε := by
-  have hF₀ : ContinuousOn (F h₀) K :=
-    hF.comp (by fun_prop : Continuous fun t : T => (h₀, t)).continuousOn fun t ht => ⟨trivial, ht⟩
-  have h := hK.eventually_forall_of_forall_eventually (x₀ := h₀)
-    (P := fun h t => t ∈ K → F h t ≤ F h₀ t + ε) fun t ht => by
-      have h1 : Tendsto (fun q : ℝ × T => F q.1 q.2 - F h₀ q.2) (𝓝[univ ×ˢ K] (h₀, t))
-          (𝓝 (F h₀ t - F h₀ t)) :=
-        (hF (h₀, t) ⟨trivial, ht⟩).sub ((hF₀.comp (continuousOn_snd (s := univ ×ˢ K))
-          fun q (hq : q ∈ univ ×ˢ K) => hq.2) (h₀, t) ⟨trivial, ht⟩)
-      rw [sub_self] at h1
-      filter_upwards [eventually_nhdsWithin_iff.1 (h1.eventually_lt_const hε)] with q hq hqK
-      linarith [hq ⟨trivial, hqK⟩]
-  exact h.mono fun h hh t ht => hh t ht ht
-
 variable {T : Type*} [TopologicalSpace T] {K : Set T}
 
 section Differentiable
 
 variable {F F' : ℝ → T → ℝ} {h₀ : ℝ} {t₀ : T}
 
-/-- **One-sided envelope theorem** (Danskin), from the right. Let `K` be compact and let `F h t`
-and `F' h t = ∂F/∂h` be jointly continuous for `t ∈ K`. If `t₀` has the largest `F' h₀ t` among
-the maximizers of `F h₀`, then `h ↦ sup_{t ∈ K} F h t` has right derivative `F' h₀ t₀` at `h₀`. -/
-theorem hasDerivWithinAt_Ioi_sSup_image (hK : IsCompact K)
-    (hF : ContinuousOn (uncurry F) (univ ×ˢ K)) (hF' : ContinuousOn (uncurry F') (univ ×ˢ K))
+/-- If `a` is larger than the derivatives `F' h₀ t` at the maximizers of `F h₀`, then, for `h` near
+`h₀` on the right, `F h` is at most `max F h₀ + (h - h₀) a` on the whole compact set. -/
+private theorem eventually_forall_le_add_mul (hK : IsCompact K)
+    (hF : UpperSemicontinuousOn (F h₀) K)
+    (hF' : ∀ t ∈ K, UpperSemicontinuousWithinAt (uncurry F') (univ ×ˢ K) (h₀, t))
+    (hd : ∀ h, ∀ t ∈ K, HasDerivAt (fun h => F h t) (F' h t) h)
+    (hmax : IsMaxOn (F h₀) K t₀) {a : ℝ}
+    (hslope : ∀ t ∈ K, IsMaxOn (F h₀) K t → F' h₀ t < a) :
+    ∀ᶠ e in 𝓝[>] 0, ∀ t ∈ K, F (h₀ + e) t ≤ F h₀ t₀ + e * a := by
+  -- the difference quotients at `(h₀, t)` are locally at most any number larger than `F' h₀ t`
+  have hρ {t : T} (ht : t ∈ K) {B : ℝ} (hB : F' h₀ t < B) :
+      ∀ᶠ q in 𝓝[>] (0 : ℝ) ×ˢ 𝓝[K] t, (F (h₀ + q.1) q.2 - F h₀ q.2) / q.1 ≤ B := by
+    have h1 := hF' t ht B hB
+    rw [nhdsWithin_prod_eq, nhdsWithin_univ] at h1
+    obtain ⟨P, hP, Q, hQ, h2⟩ := eventually_prod_iff.1 h1
+    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hP
+    filter_upwards [prod_mem_prod (Ioo_mem_nhdsGT hδ) (inter_mem hQ self_mem_nhdsWithin)]
+      with ⟨e, s⟩ ⟨he, hs, hsK⟩
+    obtain ⟨ξ, hξ, h3⟩ := exists_hasDerivAt_eq_slope (fun h => F h s) (fun h => F' h s)
+      (lt_add_of_pos_right h₀ he.1) (fun x _ => (hd x s hsK).continuousAt.continuousWithinAt)
+      fun x _ => hd x s hsK
+    rw [add_sub_cancel_left] at h3
+    refine h3.symm.trans_le (h2 (hball ?_) hs).le
+    rw [Real.dist_eq, abs_of_pos (sub_pos.2 hξ.1)]
+    linarith [hξ.2, he.2]
+  by_contra hne
+  rw [not_eventually, frequently_iff_neBot] at hne
+  obtain ⟨t, ht, h1, h2⟩ := hK.exists_eq_forall_le_of_eventually_le (φ := F h₀) (b := fun _ => a)
+    (ρ := fun e t => (F (h₀ + e) t - F h₀ t) / e) (m := F h₀ t₀) inf_le_left hF (fun t => (hmax ·))
+    (fun t ht => ⟨_, (hρ ht (lt_add_one _)).filter_mono (prod_mono_left _ inf_le_left)⟩)
+    tendsto_const_nhds (by
+      filter_upwards [mem_inf_of_right (mem_principal_self {e | ¬ ∀ t ∈ K, F (h₀ + e) t ≤
+        F h₀ t₀ + e * a}), mem_inf_of_left self_mem_nhdsWithin] with e he (h0 : 0 < e)
+      simp only [not_forall, not_le] at he
+      obtain ⟨t, ht, h⟩ := he
+      exact ⟨t, ht, by rw [mul_div_cancel₀ _ h0.ne']; linarith⟩)
+  obtain ⟨B, hB, hBa⟩ := exists_between (hslope t ht fun s hs => (hmax hs).trans_eq h1.symm)
+  exact hBa.not_ge (h2 B ((hρ ht hB).filter_mono (prod_mono_left _ inf_le_left)))
+
+/-- **One-sided envelope theorem** (Danskin), from the right. Let `K` be compact, let `F h₀` be
+upper semicontinuous on `K`, and let `F' h t = ∂F/∂h` be upper semicontinuous at the points
+`(h₀, t)` with
+`t ∈ K`. If `t₀` has the largest `F' h₀ t` among the maximizers of `F h₀`, then
+`h ↦ sup_{t ∈ K} F h t` has right derivative `F' h₀ t₀` at `h₀`. -/
+theorem hasDerivWithinAt_Ioi_sSup_image (hK : IsCompact K) (hF : UpperSemicontinuousOn (F h₀) K)
+    (hF' : ∀ t ∈ K, UpperSemicontinuousWithinAt (uncurry F') (univ ×ˢ K) (h₀, t))
     (hd : ∀ h, ∀ t ∈ K, HasDerivAt (fun h => F h t) (F' h t) h) (ht₀ : t₀ ∈ K)
     (hmax : IsMaxOn (F h₀) K t₀)
     (hslope : ∀ t ∈ K, IsMaxOn (F h₀) K t → F' h₀ t ≤ F' h₀ t₀) :
     HasDerivWithinAt (fun h => sSup (F h '' K)) (F' h₀ t₀) (Ioi h₀) h₀ := by
-  have hslice : ∀ {G : ℝ → T → ℝ}, ContinuousOn (uncurry G) (univ ×ˢ K) → ∀ h,
-      ContinuousOn (G h) K := fun hG h =>
-    hG.comp (by fun_prop : Continuous fun t : T => (h, t)).continuousOn fun t ht => ⟨trivial, ht⟩
-  -- only the pairs (value, slope) at `h₀` matter; they form a compact set in the plane
-  set C : Set (ℝ × ℝ) := (fun t => (F h₀ t, F' h₀ t)) '' K with hC
-  have hCc : IsCompact C := hK.image_of_continuousOn ((hslice hF h₀).prodMk (hslice hF' h₀))
-  have hCa : ∀ p ∈ C, p.1 ≤ F h₀ t₀ := by rintro p ⟨t, ht, rfl⟩; exact hmax ht
-  have hCb : ∀ p ∈ C, p.1 = F h₀ t₀ → p.2 ≤ F' h₀ t₀ := by
-    rintro p ⟨t, ht, rfl⟩ he
-    exact hslope t ht fun u hu => (hmax hu).trans_eq he.symm
-  have hle : ∀ h, ∀ t ∈ K, F h t ≤ sSup (F h '' K) := fun h t ht =>
-    le_csSup (hK.image_of_continuousOn (hslice hF h)).bddAbove ⟨t, ht, rfl⟩
   have hval : sSup (F h₀ '' K) = F h₀ t₀ :=
     IsGreatest.csSup_eq ⟨⟨t₀, ht₀, rfl⟩, forall_mem_image.2 hmax⟩
-  have hup : ∀ ε > 0, ∀ᶠ h in 𝓝[>] h₀,
-      sSup (F h '' K) ≤ F h₀ t₀ + (h - h₀) * (F' h₀ t₀ + ε + ε) := fun ε hε => by
-    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1
-      (eventually_forall_le_add_of_isCompact hK hF' h₀ hε)
-    filter_upwards [eventually_add_mul_le_of_isCompact hCc hCa hCb hε,
-      nhdsWithin_le_nhds (Metric.ball_mem_nhds h₀ hδ), self_mem_nhdsWithin]
-      with h hh hhδ (hlt : h₀ < h)
-    refine csSup_le ⟨_, t₀, ht₀, rfl⟩ (forall_mem_image.2 fun t ht => ?_)
-    obtain ⟨ξ, hξ, he⟩ := exists_hasDerivAt_eq_slope (fun h => F h t) (fun h => F' h t) hlt
-      (fun x _ => (hd x t ht).continuousAt.continuousWithinAt) fun x _ => hd x t ht
-    have hξδ : dist ξ h₀ < δ := by
-      rw [Metric.mem_ball, Real.dist_eq, abs_of_pos (sub_pos.2 hlt)] at hhδ
-      rw [Real.dist_eq, abs_of_pos (sub_pos.2 hξ.1)]
-      linarith [hξ.2]
-    have h1 := hball hξδ t ht
-    rw [he, div_le_iff₀ (sub_pos.2 hlt)] at h1
-    have h2 := hh _ ⟨t, ht, rfl⟩
-    linarith
+  have hup {a : ℝ} (ha : F' h₀ t₀ < a) :
+      ∀ᶠ h in 𝓝[>] h₀, ∀ t ∈ K, F h t ≤ F h₀ t₀ + (h - h₀) * a := by
+    have h1 : Tendsto (fun h => h - h₀) (𝓝[>] h₀) (𝓝[>] 0) :=
+      tendsto_nhdsWithin_iff.2 ⟨((by fun_prop :
+        Continuous fun h : ℝ => h - h₀).tendsto' h₀ 0 (sub_self _)).mono_left nhdsWithin_le_nhds,
+        eventually_nhdsWithin_of_forall fun _ h => sub_pos.2 h⟩
+    simpa only [add_sub_cancel] using h1.eventually (eventually_forall_le_add_mul hK hF hF' hd
+      hmax fun t ht h => (hslope t ht h).trans_lt ha)
   rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi]
-  refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  have hlow : ∀ᶠ h in 𝓝[>] h₀, F' h₀ t₀ - ε / 2 < slope (fun h => F h t₀) h₀ h :=
-    ((hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1
-      (hd h₀ t₀ ht₀).hasDerivWithinAt).eventually_const_lt (by linarith)
-  filter_upwards [hup (ε / 3) (by positivity), hlow, self_mem_nhdsWithin]
-    with h hh hl (hlt : h₀ < h)
-  have hpos : 0 < h - h₀ := sub_pos.2 hlt
-  have h1 : slope (fun h => F h t₀) h₀ h ≤ slope (fun h => sSup (F h '' K)) h₀ h := by
+  refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
+  · filter_upwards [((hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1
+      (hd h₀ t₀ ht₀).hasDerivWithinAt).eventually_const_lt ha, hup (lt_add_one _),
+      self_mem_nhdsWithin] with h h1 h2 (h3 : h₀ < h)
+    refine h1.trans_le ?_
     rw [slope_def_field, slope_def_field, hval]
+    have := sub_pos.2 h3
     gcongr
-    exact hle h t₀ ht₀
-  have h2 : slope (fun h => sSup (F h '' K)) h₀ h ≤ F' h₀ t₀ + ε / 3 + ε / 3 := by
-    rw [slope_def_field, div_le_iff₀ hpos, hval]; linarith
-  rw [Real.dist_eq, abs_lt]
-  constructor <;> linarith
+    exact le_csSup ⟨_, forall_mem_image.2 h2⟩ ⟨t₀, ht₀, rfl⟩
+  · obtain ⟨a', ha', haa⟩ := exists_between ha
+    filter_upwards [hup ha', self_mem_nhdsWithin] with h h1 (h2 : h₀ < h)
+    refine lt_of_le_of_lt ?_ haa
+    rw [slope_def_field, hval, div_le_iff₀ (sub_pos.2 h2), sub_le_iff_le_add', mul_comm]
+    exact csSup_le ⟨_, t₀, ht₀, rfl⟩ (forall_mem_image.2 h1)
 
 /-- **One-sided envelope theorem** (Danskin), from the left: the left derivative is the smallest
-`F' h₀ t` among the maximizers. -/
-theorem hasDerivWithinAt_Iio_sSup_image (hK : IsCompact K)
-    (hF : ContinuousOn (uncurry F) (univ ×ˢ K)) (hF' : ContinuousOn (uncurry F') (univ ×ˢ K))
+`F' h₀ t` among the maximizers. Here `F'` only has to be lower semicontinuous at the points
+`(h₀, t)`. -/
+theorem hasDerivWithinAt_Iio_sSup_image (hK : IsCompact K) (hF : UpperSemicontinuousOn (F h₀) K)
+    (hF' : ∀ t ∈ K, LowerSemicontinuousWithinAt (uncurry F') (univ ×ˢ K) (h₀, t))
     (hd : ∀ h, ∀ t ∈ K, HasDerivAt (fun h => F h t) (F' h t) h) (ht₀ : t₀ ∈ K)
     (hmax : IsMaxOn (F h₀) K t₀)
     (hslope : ∀ t ∈ K, IsMaxOn (F h₀) K t → F' h₀ t₀ ≤ F' h₀ t) :
     HasDerivWithinAt (fun h => sSup (F h '' K)) (F' h₀ t₀) (Iio h₀) h₀ := by
-  have hneg : MapsTo (fun p : ℝ × T => (-p.1, p.2)) (univ ×ˢ K) (univ ×ˢ K) :=
-    fun p hp => ⟨trivial, hp.2⟩
-  have hc : Continuous fun p : ℝ × T => (-p.1, p.2) := by fun_prop
+  have hc (t : T) : Tendsto (fun p : ℝ × T => (-p.1, p.2)) (𝓝[univ ×ˢ K] (-h₀, t))
+      (𝓝[univ ×ˢ K] (h₀, t)) := by
+    have h : Continuous fun p : ℝ × T => (-p.1, p.2) := by fun_prop
+    have hm : MapsTo (fun p : ℝ × T => (-p.1, p.2)) (univ ×ˢ K) (univ ×ˢ K) :=
+      fun p hp => ⟨trivial, hp.2⟩
+    simpa only [neg_neg] using (h.continuousWithinAt (x := (-h₀, t))).tendsto_nhdsWithin hm
   have hr := hasDerivWithinAt_Ioi_sSup_image (F := fun h => F (-h))
-    (F' := fun h t => -F' (-h) t) (h₀ := -h₀) (t₀ := t₀) hK (hF.comp hc.continuousOn hneg)
-    (hF'.comp hc.continuousOn hneg).neg
+    (F' := fun h t => -F' (-h) t) (h₀ := -h₀) (t₀ := t₀) hK (by simpa only [neg_neg] using hF)
+    (fun t ht y hy => (hc t).eventually ((hF' t ht (-y) (by
+      simpa only [uncurry_apply_pair, neg_neg] using neg_lt_neg hy)).mono fun _ h => neg_lt.1 h))
     (fun h t ht => by
       simpa only [Function.comp_def, mul_neg_one] using
         (hd (-h) t ht).comp h (hasDerivAt_neg h))
@@ -180,15 +154,17 @@ theorem hasDerivWithinAt_Iio_sSup_image (hK : IsCompact K)
 /-- **Envelope theorem** (Danskin): if `F' h₀ t` takes the single value `F' h₀ t₀` on the
 maximizers of `F h₀` (for instance if the maximizer is unique), then `h ↦ sup_{t ∈ K} F h t` has
 derivative `F' h₀ t₀` at `h₀`. -/
-theorem hasDerivAt_sSup_image (hK : IsCompact K)
-    (hF : ContinuousOn (uncurry F) (univ ×ˢ K)) (hF' : ContinuousOn (uncurry F') (univ ×ˢ K))
+theorem hasDerivAt_sSup_image (hK : IsCompact K) (hF : UpperSemicontinuousOn (F h₀) K)
+    (hF' : ∀ t ∈ K, ContinuousWithinAt (uncurry F') (univ ×ˢ K) (h₀, t))
     (hd : ∀ h, ∀ t ∈ K, HasDerivAt (fun h => F h t) (F' h t) h) (ht₀ : t₀ ∈ K)
     (hmax : IsMaxOn (F h₀) K t₀)
     (hslope : ∀ t ∈ K, IsMaxOn (F h₀) K t → F' h₀ t = F' h₀ t₀) :
     HasDerivAt (fun h => sSup (F h '' K)) (F' h₀ t₀) h₀ := by
-  have hr := hasDerivWithinAt_Ioi_sSup_image hK hF hF' hd ht₀ hmax
+  have hr := hasDerivWithinAt_Ioi_sSup_image hK hF
+    (fun t ht => (hF' t ht).upperSemicontinuousWithinAt) hd ht₀ hmax
     fun t ht h => (hslope t ht h).le
-  have hl := hasDerivWithinAt_Iio_sSup_image hK hF hF' hd ht₀ hmax
+  have hl := hasDerivWithinAt_Iio_sSup_image hK hF
+    (fun t ht => (hF' t ht).lowerSemicontinuousWithinAt) hd ht₀ hmax
     fun t ht h => (hslope t ht h).ge
   exact (hasDerivWithinAt_Iio_iff_Iic.1 hl).union (hasDerivWithinAt_Ioi_iff_Ici.1 hr)
     |>.hasDerivAt (by simp)
@@ -199,13 +175,13 @@ section Affine
 
 variable {G ℓ : T → ℝ} {h₀ : ℝ} {t₀ : T}
 
-private theorem continuousOn_comp_snd {f : T → ℝ} (hf : ContinuousOn f K) :
-    ContinuousOn (fun p : ℝ × T => f p.2) (univ ×ˢ K) :=
-  hf.comp (continuousOn_snd (s := univ ×ˢ K)) fun _ (hp : _ ∈ univ ×ˢ K) => hp.2
+private theorem continuousWithinAt_comp_snd {f : T → ℝ} (hf : ContinuousOn f K) :
+    ∀ t ∈ K, ContinuousWithinAt (uncurry fun _ : ℝ => f) (univ ×ˢ K) (h₀, t) :=
+  fun t ht => (hf t ht).comp continuousWithinAt_snd fun _ hp => hp.2
 
-private theorem continuousOn_affine (hG : ContinuousOn G K) (hℓ : ContinuousOn ℓ K) :
-    ContinuousOn (uncurry fun h t => G t + h * ℓ t) (univ ×ˢ K) :=
-  (continuousOn_comp_snd hG).add (continuousOn_fst.mul (continuousOn_comp_snd hℓ))
+private theorem upperSemicontinuousOn_affine (hG : ContinuousOn G K) (hℓ : ContinuousOn ℓ K) :
+    UpperSemicontinuousOn (fun t => G t + h₀ * ℓ t) K :=
+  (hG.add (continuousOn_const.mul hℓ)).upperSemicontinuousOn
 
 private theorem hasDerivAt_affine (a b h : ℝ) : HasDerivAt (fun h => a + h * b) b h := by
   simpa only [id_eq, one_mul] using ((hasDerivAt_id h).mul_const b).const_add a
@@ -216,9 +192,9 @@ theorem hasDerivWithinAt_Ioi_sSup_image_add_mul (hK : IsCompact K) (hG : Continu
     (hℓ : ContinuousOn ℓ K) (ht₀ : t₀ ∈ K) (hmax : IsMaxOn (fun t => G t + h₀ * ℓ t) K t₀)
     (hslope : ∀ t ∈ K, IsMaxOn (fun t => G t + h₀ * ℓ t) K t → ℓ t ≤ ℓ t₀) :
     HasDerivWithinAt (fun h : ℝ => sSup ((fun t => G t + h * ℓ t) '' K)) (ℓ t₀) (Ioi h₀) h₀ :=
-  hasDerivWithinAt_Ioi_sSup_image (F' := fun _ => ℓ) hK (continuousOn_affine hG hℓ)
-    (continuousOn_comp_snd hℓ) (fun h _ _ => hasDerivAt_affine _ _ h) ht₀ hmax
-    hslope
+  hasDerivWithinAt_Ioi_sSup_image (F' := fun _ => ℓ) hK (upperSemicontinuousOn_affine hG hℓ)
+    (fun t ht => (continuousWithinAt_comp_snd hℓ t ht).upperSemicontinuousWithinAt)
+    (fun h _ _ => hasDerivAt_affine _ _ h) ht₀ hmax hslope
 
 /-- The left derivative of a supremum of affine functions is the smallest slope among the
 maximizers. -/
@@ -226,17 +202,17 @@ theorem hasDerivWithinAt_Iio_sSup_image_add_mul (hK : IsCompact K) (hG : Continu
     (hℓ : ContinuousOn ℓ K) (ht₀ : t₀ ∈ K) (hmax : IsMaxOn (fun t => G t + h₀ * ℓ t) K t₀)
     (hslope : ∀ t ∈ K, IsMaxOn (fun t => G t + h₀ * ℓ t) K t → ℓ t₀ ≤ ℓ t) :
     HasDerivWithinAt (fun h : ℝ => sSup ((fun t => G t + h * ℓ t) '' K)) (ℓ t₀) (Iio h₀) h₀ :=
-  hasDerivWithinAt_Iio_sSup_image (F' := fun _ => ℓ) hK (continuousOn_affine hG hℓ)
-    (continuousOn_comp_snd hℓ) (fun h _ _ => hasDerivAt_affine _ _ h) ht₀ hmax
-    hslope
+  hasDerivWithinAt_Iio_sSup_image (F' := fun _ => ℓ) hK (upperSemicontinuousOn_affine hG hℓ)
+    (fun t ht => (continuousWithinAt_comp_snd hℓ t ht).lowerSemicontinuousWithinAt)
+    (fun h _ _ => hasDerivAt_affine _ _ h) ht₀ hmax hslope
 
 /-- A supremum of affine functions is differentiable where all maximizers have the same slope. -/
 theorem hasDerivAt_sSup_image_add_mul (hK : IsCompact K) (hG : ContinuousOn G K)
     (hℓ : ContinuousOn ℓ K) (ht₀ : t₀ ∈ K) (hmax : IsMaxOn (fun t => G t + h₀ * ℓ t) K t₀)
     (hslope : ∀ t ∈ K, IsMaxOn (fun t => G t + h₀ * ℓ t) K t → ℓ t = ℓ t₀) :
     HasDerivAt (fun h : ℝ => sSup ((fun t => G t + h * ℓ t) '' K)) (ℓ t₀) h₀ :=
-  hasDerivAt_sSup_image (F' := fun _ => ℓ) hK (continuousOn_affine hG hℓ)
-    (continuousOn_comp_snd hℓ) (fun h _ _ => hasDerivAt_affine _ _ h) ht₀ hmax
+  hasDerivAt_sSup_image (F' := fun _ => ℓ) hK (upperSemicontinuousOn_affine hG hℓ)
+    (continuousWithinAt_comp_snd hℓ) (fun h _ _ => hasDerivAt_affine _ _ h) ht₀ hmax
     hslope
 
 end Affine

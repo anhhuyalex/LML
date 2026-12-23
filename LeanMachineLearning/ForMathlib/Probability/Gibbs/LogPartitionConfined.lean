@@ -370,7 +370,6 @@ private lemma stein_single_replica_sqrt_log_deriv
     exact congrArg₂ G
       (MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : Option Unit => E × ℝ) e σ 0)
       (MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : Option Unit => E × ℝ) e σ 1)
-  dsimp only at h
   simp only [Finset.univ_unique, PUnit.default_eq_unit, Finset.erase_singleton, Finset.sum_empty,
     Finset.prod_empty, Finset.prod_singleton, Fintype.card_unit, Nat.cast_one, one_mul, mul_one,
     add_zero] at h

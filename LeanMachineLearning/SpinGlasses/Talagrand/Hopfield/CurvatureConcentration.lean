@@ -25,6 +25,8 @@ Section 4.5 and Exercise 4.1.3.
   when the quadratic tilt is dominated by `-a / 2 * ‖z‖²`.
 * `SpinGlasses.concaveOn_sum_log_cosh_add_norm_sq_tilted_of_le`: adding a contractive quadratic
   tilt and a linear tilt preserves strong concavity with half margin (`(4.128)`).
+* `SpinGlasses.concaveOn_sum_log_cosh_axisScaling`: strong concavity on a ball passes to the rows
+  scaled off the pivot axis.
 * `SpinGlasses.exists_const_not_concaveOn_closedBall_sqrt_le`: restricting Theorem 4.2.2 from the
   radius `m / (L (1 + log β))` in `(4.35)` to `m / (L √β)` in `(4.125)`.
 * `SpinGlasses.exists_const_measureReal_not_maurey_closedBall_sqrt_le`: the Section 4.5 `(4.129)`
@@ -139,6 +141,27 @@ theorem concaveOn_sum_log_cosh_add_norm_sq_tilted_of_le {ι E F : Type*} [Fintyp
   have h2 := h1.add hlin
   convert h2 using 2 with z
   simp only [Pi.add_apply]
+  ring
+
+/-- **Strong concavity for rows scaled off the axis.** Let `0 ≤ s ≤ 1` and let `B` be a closed ball
+with centre on the axis `e`. If the exponent for the rows `η i` plus `κ ‖z‖²` is concave on `B`,
+with `κ ≤ a / 2`, the same holds for the rows `axisScaling e s (η i)`. So the event of Theorem 4.2.2
+for `s = 1` is contained in the event for every `s`. -/
+theorem concaveOn_sum_log_cosh_axisScaling {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {e : E} (he : ‖e‖ = 1) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (η : ι → E)
+    (h : ι → ℝ) {β a κ c r : ℝ} (hκ : κ ≤ a / 2)
+    (hconc : ConcaveOn ℝ (closedBall (c • e) r) fun z : E =>
+      ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) - a / 2 * ‖z‖ ^ 2 + κ * ‖z‖ ^ 2) :
+    ConcaveOn ℝ (closedBall (c • e) r) fun z : E =>
+      ∑ i, Real.log (Real.cosh (β * ⟪axisScaling e s (η i), z⟫ + h i)) - a / 2 * ‖z‖ ^ 2 +
+        κ * ‖z‖ ^ 2 := by
+  have hs : |s| ≤ 1 := abs_le.2 ⟨by linarith, hs1⟩
+  have h1 := ConcaveOn.comp_linear_contractive_sub_mul_norm_sq
+    (g := fun z => ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i))) (t := a / 2 - κ)
+    (by convert hconc using 2 with z; ring) (sub_nonneg.2 hκ) (axisScaling e s).toLinearMap
+    (norm_axisScaling_le he hs) (convex_closedBall _ _) (mapsTo_axisScaling_closedBall he hs c r)
+  convert h1 using 2 with z
+  simp only [ContinuousLinearMap.coe_coe, inner_axisScaling_left]
   ring
 
 /-- **Section 4.5 / (4.129) moment bound from tilted strong concavity on a convex set `C`.**

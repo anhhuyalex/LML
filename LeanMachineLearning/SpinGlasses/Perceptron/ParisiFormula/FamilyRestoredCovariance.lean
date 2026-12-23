@@ -501,32 +501,17 @@ theorem map_sum_typeArrays_eq [Fintype Θ] {N M : ℕ} {Ω : Type*} [MeasurableS
   · exact h fun t b => deriv (deriv (f t)) patternField[N, σ k, ω.1 b] -
       patternField[N, σ k, ω.1 b] * deriv (f t) patternField[N, σ k, ω.1 b]
 
-omit [DecidableEq Θ] in
-/-- Common bounds for a finite family of twice continuously differentiable functions with compact
-support, for their derivatives, and for the functions `f'' - x f'`. -/
-theorem exists_forall_abs_le_of_contDiff_two [Finite Θ] (hf : ∀ θ, ContDiff ℝ 2 (f θ))
-    (hfc : ∀ θ, HasCompactSupport (f θ)) : ∃ B D₁ D₂ : ℝ, (∀ θ x, |f θ x| ≤ B) ∧
-      (∀ θ x, |deriv (f θ) x| ≤ D₁) ∧ 0 ≤ D₂ ∧
-        ∀ θ x, |deriv (deriv (f θ)) x - x * deriv (f θ) x| ≤ D₂ := by
-  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
-    (hfc θ).exists_bound_of_continuous (hf θ).continuous
-  obtain ⟨D₁, hD₁⟩ := Finite.exists_forall_forall_le (g := fun θ x => |deriv (f θ) x|) fun θ =>
-    (hfc θ).deriv.exists_bound_of_continuous ((hf θ).continuous_deriv (by norm_num))
-  obtain ⟨D₂, hD₂0, hD₂⟩ := Finite.exists_ge_forall_forall_le (c := (0 : ℝ))
-    (g := fun θ x => |deriv (deriv (f θ)) x - x * deriv (f θ) x|) fun θ =>
-      (hfc θ).exists_forall_abs_deriv_deriv_sub_mul_deriv_le (hf θ)
-  exact ⟨B, D₁, D₂, hB, hD₁, hD₂0, hD₂⟩
-
 /-- The set of the arrays where the covariance is the function `a` of the overlap and the
 correction is the constant `c` is measurable. -/
 theorem measurableSet_covariance_eq_overlap {a : ℝ → ℝ} (ha : Measurable a) (c : ℝ) :
     MeasurableSet {X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) | ∀ k,
       (∀ k', k ≠ k' → (X.1 k k').2 = a (X.1 k k').1) ∧ (X.1 k k).2 = a 1 ∧ X.2 k = c} := by
-  simp only [Set.ofPred_forall, Set.ofPred_and]
-  exact .iInter fun k => (MeasurableSet.iInter fun k' => .iInter fun _ =>
-    measurableSet_eq_fun (by fun_prop) (by fun_prop)).inter
-      ((measurableSet_eq_fun (by fun_prop) (by fun_prop)).inter
-        (measurableSet_eq_fun (by fun_prop) (by fun_prop)))
+  convert (measurable_fst (measurableSet_setOf_snd_eq_comp_fst ha (a 1))).inter
+    (MeasurableSet.iInter fun k => measurableSet_eq_fun
+      (f := fun X : (ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ) => X.2 k) (g := fun _ => c)
+      (by fun_prop) (by fun_prop)) using 1
+  ext X
+  simp [← and_assoc, forall_and]
 
 /-- **Deterministic covariance and cavity correction for a finite family of activations.** Let the
 pattern `b` of the `i`-th perceptron have the activation `f (τ i b)`, for a finite family `f` of

@@ -11136,6 +11136,7 @@ By Taylor's formula $\|F(x)-F(0)-xF'(0)\|\le\frac12Lx^2$. So the norm is at most
   \lean{ProbabilityTheory.norm_integral_sub_integral_le_of_norm_sub_quadratic_le,
         ProbabilityTheory.integral_clm_eq_and_integral_clm_apply_self_eq,
         ProbabilityTheory.norm_integral_pi_update_sub_le_of_norm_sub_quadratic_le,
+        ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le_mul,
         ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le,
         ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt}
   \leanok
@@ -11149,11 +11150,12 @@ function on $\prod_kF_k$ with values in a normed space, such that $f$ is integra
  \|\mathbb Ef(x)-\mathbb Ef(y)\|\le\sum_{k\le m}C_k\big(\mathbb E\|x_k\|^3+\mathbb E\|y_k\|^3\big).
 \]
 \item This holds with $C_k=L_k/6$ if $f$ is twice differentiable in every block, and its second derivative $f''_k$ in the block $k$ satisfies $\|f''_k(u)-f''_k(0)\|\le L_k\|u\|$.
+\item In (1) the error constant can be random: let $C_k$ be a function of the blocks, such that the error is at most $C_k\|u\|^3$ when the other blocks have the given values. If the mean of $C_k$ is at most $K_k$ for all choices of the laws of the blocks from the two families, then the bound of (1) holds with $K_k$ in the place of $C_k$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-(1) Replace the blocks one after the other. In one step the other blocks are fixed, and $f=q+\rho$ with a quadratic polynomial $q$ in the block $k$ and $\|\rho(u)\|\le C_k\|u\|^3$. The means of $q(x_k)$ and $q(y_k)$ are equal, so the step changes the mean of $f$ by at most $C_k(\mathbb E\|x_k\|^3+\mathbb E\|y_k\|^3)$. (2) is Taylor's formula of order two.
+(1) and (3): Replace the blocks one after the other. In one step the other blocks are fixed, and $f=q+\rho$ with a quadratic polynomial $q$ in the block $k$ and $\|\rho(u)\|\le C_k\|u\|^3$. The means of $q(x_k)$ and $q(y_k)$ are equal, so for fixed other blocks the step changes the mean of $f$ by at most $C_k(\mathbb E\|x_k\|^3+\mathbb E\|y_k\|^3)$. If $C_k$ is random, take the mean over the other blocks. (2) is Taylor's formula of order two.
 \end{proof}
 
 \begin{theorem}[Universality of a log-partition function]\label{thm:sg:log-partition-universality}

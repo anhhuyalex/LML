@@ -37,6 +37,8 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
   independent part of the averaged variable from the mean to the variance;
 * `ProbabilityTheory.variance_prod_le_add_integral_variance`: subadditivity of variance on a
   product space;
+* `ProbabilityTheory.integral_add_const_sq`: the second moment of a centered variable after a
+  translation;
 * `ProbabilityTheory.variance_le_integral_sub_const_sq`: the variance is the least mean square
   deviation from a constant;
 * `ProbabilityTheory.variance_le_of_moment_errors`,
@@ -351,6 +353,13 @@ theorem integral_sub_const_sq_le_of_moment_errors {Ω : Type*} [MeasurableSpace 
     (h₂ : |(∫ ω, X ω ^ 2 ∂μ) - G ^ 2| ≤ ε₂) :
     (∫ ω, (X ω - G) ^ 2 ∂μ) ≤ ε₂ + 2 * |G| * ε₁ :=
   integral_sub_const_sq_le_of_moment_errors_of_measureReal_le_one (by simp) hX h₁ h₂
+
+/-- The second moment of a centered variable after a translation. -/
+theorem integral_add_const_sq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {Y : Ω → ℝ} (hY : MemLp Y 2 P) (h0 : ∫ ω, Y ω ∂P = 0) (b : ℝ) :
+    ∫ ω, (Y ω + b) ^ 2 ∂P = ∫ ω, Y ω ^ 2 ∂P + b ^ 2 := by
+  simpa only [sub_neg_eq_add, h0, zero_add, variance_of_integral_eq_zero hY.aemeasurable h0] using
+    integral_sub_sq_eq_variance_add hY (-b)
 
 /-- The variance of `X` is bounded by the mean-square distance to any constant `G`. No square
 integrability is needed: without it both sides are `0` by the junk-value conventions. -/

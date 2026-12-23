@@ -51,14 +51,15 @@ theorem norm_integral_le_const_mul_integral {X E : Type*} [MeasurableSpace X]
     ‖∫ x, f x ∂μ‖ ≤ K * ∫ x, g x ∂μ := by
   simpa only [integral_const_mul] using norm_integral_le_of_norm_le (hg.const_mul K) hfg
 
-/-- A pointwise bound `|f| ≤ K g` passes through an integral.  The domination hypothesis itself
-forces `K g` to be nonnegative, so no separate sign assumptions on `K` or `g` are needed. -/
+/-- A bound `|f| ≤ K g` almost everywhere passes through an integral.  The domination
+hypothesis itself forces `K g` to be nonnegative, so no separate sign assumptions on `K` or
+`g` are needed. -/
 theorem abs_integral_le_const_mul_integral {X : Type*} [MeasurableSpace X]
     (μ : Measure X) {f g : X → ℝ} {K : ℝ} (hg : Integrable g μ)
-    (hfg : ∀ x, |f x| ≤ K * g x) :
+    (hfg : ∀ᵐ x ∂μ, |f x| ≤ K * g x) :
     |∫ x, f x ∂μ| ≤ K * ∫ x, g x ∂μ := by
   simpa only [Real.norm_eq_abs] using norm_integral_le_const_mul_integral μ (f := f) hg
-    (ae_of_all _ fun x => by simpa only [Real.norm_eq_abs] using hfg x)
+    (by simpa only [Real.norm_eq_abs] using hfg)
 
 /-- Domination of a triple iterated integral of a vector-valued function by the iterated
 integral of a dominating function, almost everywhere. -/

@@ -278,31 +278,21 @@ end Transfer
 
 section Constants
 
-/-- The integral of a function that is bounded on the ball, for two replicas of the localized Gibbs
-measure. -/
-theorem norm_integral_localizedGibbs_prod_le {ι E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {B : Set E}
-    (hB : IsCompact B) (hB0 : volume B ≠ 0) (β a h : ℝ) (s : Finset ι) (x : ι → E)
-    {f : E × E → ℝ} {C : ℝ} (hf : ∀ y ∈ B, ∀ z ∈ B, ‖f (y, z)‖ ≤ C) :
-    ‖∫ p, f p ∂(localizedGibbs B β a h s x).prod (localizedGibbs B β a h s x)‖ ≤ C := by
-  have hprob := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s) (x := x)
-    hB hB0
-  have hmem := ae_mem_localizedGibbs (β := β) (a := a) (h := h) (s := s) (x := x) hB
-  refine (norm_integral_le_of_norm_le_const (C := C) ?_).trans_eq (by simp)
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hmem,
-    Measure.quasiMeasurePreserving_snd.ae hmem] with p h1 h2 using hf _ h1 _ h2
-
 /-- The mean over random rows of an average over two localized replicas is at most the supremum on
 the square of the set. -/
 theorem norm_integral_integral_localizedGibbs_prod_le {Ω ι E : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {B : Set E} (hB : IsCompact B)
-    (hB0 : volume B ≠ 0) (β a h : ℝ) (s : Finset ι) (x : Ω → ι → E) {f : Ω → E × E → ℝ} {C : ℝ}
+    (hB0 : volume B ≠ 0) {β a h : ℝ} {s : Finset ι} {x : Ω → ι → E} {f : Ω → E × E → ℝ} {C : ℝ}
     (hf : ∀ ω, ∀ y ∈ B, ∀ z ∈ B, ‖f ω (y, z)‖ ≤ C) :
     ‖∫ ω, ∫ p, f ω p ∂(localizedGibbs B β a h s (x ω)).prod (localizedGibbs B β a h s (x ω)) ∂P‖ ≤
       C := by
-  simpa using norm_integral_le_of_norm_le_const (μ := P)
-    (.of_forall fun ω => norm_integral_localizedGibbs_prod_le hB hB0 β a h s (x ω) (hf ω))
+  have hprob (ω : Ω) := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s)
+    (x := x ω) hB hB0
+  have hmem (ω : Ω) := ae_mem_localizedGibbs (β := β) (a := a) (h := h) (s := s) (x := x ω) hB
+  refine norm_integral_integral_le_of_ae_norm_le P _ f (.of_forall fun ω => ?_)
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (hmem ω),
+    Measure.quasiMeasurePreserving_snd.ae (hmem ω)] with p h1 h2 using hf ω _ h1 _ h2
 
 /-- **Transfer from the localized to the smoothed Gibbs measure, one replica.** This is Talagrand
 (4.146), with the localized average written for independent uniform rows. -/
@@ -461,7 +451,7 @@ private theorem exists_const_smoothedGibbs_sq_sub_le :
   · have h1 := hT _ T A b hTc hA (fun y hy z hz => hlip y z (hB2 y hy) (hB2 z hz))
       fun z hz => hb z (hB2 z hz)
     refine ⟨_, (Real.norm_eq_abs _).symm.trans_le (norm_integral_integral_localizedGibbs_prod_le
-        (f := fun _ p => ⟪T p.1, T p.2⟫) hB hB0 _ _ _ _ _ fun _ y hy z hz => ?_),
+        (f := fun _ p => ⟪T p.1, T p.2⟫) hB hB0 fun _ y hy z hz => ?_),
       fun hmem => (ht2 (fun _ p => (⟪T p.1, T p.2⟫ - _) ^ 2) (fun _ _ => sq_nonneg _)
         hmem).trans (add_le_add h1 (hexp _ hD₂ (le_max_right _ _) _))⟩
     exact (norm_inner_le_norm _ _).trans ((mul_le_mul (hb y (hB2 y hy)) (hb z (hB2 z hz))
@@ -470,8 +460,7 @@ private theorem exists_const_smoothedGibbs_sq_sub_le :
       Real.tanh (β * ⟪x i, p.2⟫ + h) - _) ^ 2) (fun _ _ => sq_nonneg _)
         hmem).trans (add_le_add hR (hexp _ hD₂ (le_max_right _ _) _))⟩
     exact (Real.norm_eq_abs _).symm.trans_le (norm_integral_integral_localizedGibbs_prod_le
-      hB hB0 _ _ _ _ _ fun _ y _ z _ =>
-        (Real.norm_eq_abs _).trans_le (abs_sum_tanh_mul_tanh_le _ _))
+      hB hB0 fun _ y _ z _ => (Real.norm_eq_abs _).trans_le (abs_sum_tanh_mul_tanh_le _ _))
 
 end Constants
 

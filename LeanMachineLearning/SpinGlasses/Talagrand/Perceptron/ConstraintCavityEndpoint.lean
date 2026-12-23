@@ -223,12 +223,6 @@ theorem rhat_mem_Icc {D' : ℝ} (hD' : ∀ x, |deriv u x| ≤ D') (q : ℝ)
     exact pow_le_pow_left₀ (abs_nonneg _) h 2
   exact (le_abs_self _).trans (abs_integral_le_of_forall_abs_le (gaussianReal 0 1) hb)
 
-/-- The cavity-path partition function `∫ ξ, exp (u (√q z + √(1 - q) ξ)) ∂𝒩(0, 1)` is strictly
-positive when `u` is measurable and bounded above. -/
-theorem integral_exp_cavityPath_pos (hu : Measurable u) (hD : ∀ x, u x ≤ D) (q z : ℝ) :
-    0 < ∫ ξ : ℝ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1 :=
-  integral_exp_pos (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu hD q z)
-
 /-- Measurability of `z ↦ ∫ ξ, exp (u (√q z + √(1 - q) ξ)) ∂𝒩(0, 1)` for measurable `u`. -/
 theorem measurable_integral_exp_cavityPath (hu : Measurable u) (q : ℝ) :
     Measurable fun z : ℝ =>

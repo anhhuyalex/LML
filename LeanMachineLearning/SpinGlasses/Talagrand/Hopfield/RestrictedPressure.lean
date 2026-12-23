@@ -25,6 +25,9 @@ With the pivot column `k₀` equal to `1`, the magnetization
 * `SpinGlasses.norm_pivotMagnetization_sub_le`: it is `N^{-1/2}`-Lipschitz.
 * `SpinGlasses.sum_norm_sq_offPivot_sub_eq`: the rows of `X - Y` have total squared norm
   `‖X - Y‖²` (shared with Lemma 4.5.1).
+* `SpinGlasses.exists_const_measureReal_abs_pressure_sub_ge_le_of_load`: Lemma 4.4.5 in the form
+  (4.122), for the energy `β N ‖T (m σ)‖² / 2` with any linear contraction `T` of `ℝ^κ`. The book
+  has `T = id`. A diagonal `T` gives different couplings to the patterns.
 -/
 
 @[expose] public section
@@ -145,23 +148,24 @@ theorem pivotMagnetization_valVec (k₀ : κ) (a : ι × κ → ℤˣ) (ha : ∀
   · subst hk; simp [ha]
   · simp [hk, valVec_apply]
 
-/-- The restricted pressure `X ↦ N⁻¹ log ∑ σ ∈ A, exp (β N ‖m_X σ‖² / 2)` has convex sublevel
-sets, for `β ≥ 0` and a nonempty finite set `A` of spin configurations. -/
-theorem convex_setOf_pressure_le (k₀ : κ) (A : Finset (ι → ℤˣ)) (hA : A.Nonempty) {β : ℝ}
+/-- The restricted pressure `X ↦ N⁻¹ log ∑ σ ∈ A, exp (β N ‖T (m_X σ)‖² / 2)`, with a linear map
+`T`, has convex sublevel sets, for `β ≥ 0` and a nonempty finite set `A` of spin configurations. -/
+theorem convex_setOf_pressure_le (k₀ : κ) (T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ)
+    (A : Finset (ι → ℤˣ)) (hA : A.Nonempty) {β : ℝ}
     (hβ : 0 ≤ β) (hι : 0 < Fintype.card ι) (a : ℝ) :
     Convex ℝ {X : EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀} |
       (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2 *
-        ‖pivotMagnetization k₀ σ X‖ ^ 2)) ≤ a} := by
+        ‖T (pivotMagnetization k₀ σ X)‖ ^ 2)) ≤ a} := by
   have : Nonempty A := hA.to_subtype
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hι
-  have := convex_setOf_log_sum_exp_norm_sq_le (fun (s : A) X => pivotMagnetization k₀ s.val X)
-    (fun s X Y p => pivotMagnetization_add_smul k₀ s.val X Y p)
+  have := convex_setOf_log_sum_exp_norm_sq_le (fun (s : A) X => T (pivotMagnetization k₀ s.val X))
+    (fun s X Y p => by rw [pivotMagnetization_add_smul, map_add, map_smul, map_smul])
     (γ := β * Fintype.card ι / 2) (by positivity) ((Fintype.card ι : ℝ) * a)
   convert this using 1
   ext X
   simp only [Set.mem_ofPred_eq]
   rw [Finset.sum_coe_sort A (fun σ => Real.exp (β * Fintype.card ι / 2 *
-    ‖pivotMagnetization k₀ σ X‖ ^ 2)), inv_mul_le_iff₀ hN]
+    ‖T (pivotMagnetization k₀ σ X)‖ ^ 2)), inv_mul_le_iff₀ hN]
 
 /-- The set of off-pivot entries for which every magnetization `m_X σ`, `σ ∈ A`, has norm at most
 `R` is convex. -/
@@ -184,31 +188,36 @@ theorem convex_setOf_norm_pivotMagnetization_le (k₀ : κ) (A : Finset (ι → 
     _ = R := by ring
 
 /-- **The restricted pressure is Lipschitz on the set where the magnetizations are bounded:**
-`G X - G Y ≤ β R N^{-1/2} ‖X - Y‖`. -/
-theorem pressure_sub_le (k₀ : κ) (A : Finset (ι → ℤˣ)) (hA : A.Nonempty) {β R : ℝ} (hβ : 0 ≤ β)
+`G X - G Y ≤ β R N^{-1/2} ‖X - Y‖`, for the energy `β N ‖T (m_X σ)‖² / 2` with a linear contraction
+`T`. -/
+theorem pressure_sub_le (k₀ : κ) {T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
+    (hT : ∀ x, ‖T x‖ ≤ ‖x‖) (A : Finset (ι → ℤˣ)) (hA : A.Nonempty) {β R : ℝ} (hβ : 0 ≤ β)
     (hι : 0 < Fintype.card ι)
     {X Y : EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀}}
     (hX : ∀ σ ∈ A, ‖pivotMagnetization k₀ σ X‖ ≤ R)
     (hY : ∀ σ ∈ A, ‖pivotMagnetization k₀ σ Y‖ ≤ R) :
     (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2 *
-        ‖pivotMagnetization k₀ σ X‖ ^ 2)) -
+        ‖T (pivotMagnetization k₀ σ X)‖ ^ 2)) -
       (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2 *
-        ‖pivotMagnetization k₀ σ Y‖ ^ 2)) ≤
+        ‖T (pivotMagnetization k₀ σ Y)‖ ^ 2)) ≤
       β * R * (Real.sqrt (Fintype.card ι))⁻¹ * ‖X - Y‖ := by
   have : Nonempty A := hA.to_subtype
   have key := abs_log_sum_exp_norm_sq_sub_le (α := A)
-    (fun s => pivotMagnetization k₀ s.val X) (fun s => pivotMagnetization k₀ s.val Y)
+    (fun s => T (pivotMagnetization k₀ s.val X)) (fun s => T (pivotMagnetization k₀ s.val Y))
     (γ := β * Fintype.card ι / 2) (R := R) (δ := (Real.sqrt (Fintype.card ι))⁻¹ * ‖X - Y‖)
-    (by positivity) (fun s => hX s.val s.property) (fun s => hY s.val s.property)
-    (fun s => norm_pivotMagnetization_sub_le k₀ s.val X Y)
+    (by positivity) (fun s => (hT _).trans (hX s.val s.property))
+    (fun s => (hT _).trans (hY s.val s.property)) (fun s => by
+      rw [← map_sub]
+      exact (hT _).trans (norm_pivotMagnetization_sub_le k₀ s.val X Y))
   rw [Finset.sum_coe_sort A (fun σ => Real.exp (β * Fintype.card ι / 2 *
-      ‖pivotMagnetization k₀ σ X‖ ^ 2)),
+      ‖T (pivotMagnetization k₀ σ X)‖ ^ 2)),
     Finset.sum_coe_sort A (fun σ => Real.exp (β * Fintype.card ι / 2 *
-      ‖pivotMagnetization k₀ σ Y‖ ^ 2))] at key
+      ‖T (pivotMagnetization k₀ σ Y)‖ ^ 2))] at key
   rw [← mul_sub]
   calc (Fintype.card ι : ℝ)⁻¹ * (Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2 *
-        ‖pivotMagnetization k₀ σ X‖ ^ 2)) - Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2 *
-        ‖pivotMagnetization k₀ σ Y‖ ^ 2)))
+        ‖T (pivotMagnetization k₀ σ X)‖ ^ 2)) - Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2
+            *
+        ‖T (pivotMagnetization k₀ σ Y)‖ ^ 2)))
       ≤ (Fintype.card ι : ℝ)⁻¹ * (2 * (β * Fintype.card ι / 2) * R *
         ((Real.sqrt (Fintype.card ι))⁻¹ * ‖X - Y‖)) :=
         mul_le_mul_of_nonneg_left (le_of_abs_le key) (by positivity)
@@ -260,10 +269,10 @@ private theorem measureReal_forall_norm_pivotMagnetization_le_ge
 
 omit [DecidableEq κ] in
 /-- **Lemma 4.4.5 for the pivot state (Talagrand, Section 4.4).** Let `ζ` have the pivot column `k₀`
-equal to `1` and independent uniform signs elsewhere, with `M ≤ B N` and `B ≥ 1`. The book has
-`B = 1`. For every nonempty finite set `A` of spin configurations and `β > 0` there is a center
-`m` such that the restricted pressure `N⁻¹ log ∑ σ ∈ A, exp (β N ‖m_ζ σ‖² / 2)` satisfies, for all
-`u ≥ 0`,
+equal to `1` and independent uniform signs elsewhere, with `M ≤ B N` and `B ≥ 1`, and let `T` be a
+linear contraction. The book has `B = 1` and `T = id`. For every nonempty finite set `A` of spin
+configurations and `β > 0` there is a center `m` such that the restricted pressure
+`N⁻¹ log ∑ σ ∈ A, exp (β N ‖T (m_ζ σ)‖² / 2)` satisfies, for all `u ≥ 0`,
 `ℙ (u ≤ |pressure - m|) ≤ 4 e^{-6N} + 4 / (1 - 4 e^{-6N}) · exp (-N u² / (16 · 1281 B β²))`. -/
 theorem exists_median_measureReal_abs_pressure_sub_ge_le_of_load
     (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
@@ -271,11 +280,12 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le_of_load
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
     {B : ℝ} (hB : 1 ≤ B)
     (hload : (Fintype.card κ : ℝ) ≤ B * Fintype.card ι) (hι : 0 < Fintype.card ι)
+    {T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} (hT : ∀ x, ‖T x‖ ≤ ‖x‖)
     {β : ℝ} (hβ : 0 < β) (A : Finset (ι → ℤˣ)) (hA : A.Nonempty) :
     ∃ m : ℝ, ∀ u : ℝ, 0 ≤ u →
       P.real {ω | u ≤ |(Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ ∈ A, Real.exp
-          (β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-            (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2)) - m|} ≤
+          (β * Fintype.card ι / 2 * ‖T ((Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
+            (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))‖ ^ 2)) - m|} ≤
         4 * Real.exp (-(6 * Fintype.card ι)) +
           4 / (1 - 4 * Real.exp (-(6 * Fintype.card ι))) *
             Real.exp (-(Fintype.card ι * u ^ 2 / (16 * (1281 * B) * β ^ 2))) := by
@@ -289,7 +299,7 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le_of_load
     {X | ∀ σ ∈ A, ‖pivotMagnetization k₀ σ X‖ ≤ R} with hCt
   set G : EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀} → ℝ := fun X =>
     N⁻¹ * Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2 *
-      ‖pivotMagnetization k₀ σ X‖ ^ 2)) with hG
+      ‖T (pivotMagnetization k₀ σ X)‖ ^ 2)) with hG
   have hL := hind.hasLaw_pi hlaw
   have hmag : ∀ ω σ, pivotMagnetization k₀ σ (valVec v fun q => ζ q.val ω) =
       N⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
@@ -304,13 +314,13 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le_of_load
   obtain ⟨m, hm⟩ := exists_median_measureReal_abs_sub_ge_le ν (v := v) (D := 2) (by norm_num)
     (fun _ a b => Int.abs_units_cast_sub_le_two a b)
     (convex_setOf_norm_pivotMagnetization_le k₀ A R)
-    (G := G) (fun a => convex_setOf_pressure_le k₀ A hA hβ.le hι a) hLpos
-    (fun X hX Y hY => pressure_sub_le k₀ A hA hβ.le hι hX hY) hcpos
+    (G := G) (fun a => convex_setOf_pressure_le k₀ T A hA hβ.le hι a) hLpos
+    (fun X hX Y hY => pressure_sub_le k₀ hT A hA hβ.le hι hX hY) hcpos
   refine ⟨m, fun u hu => ?_⟩
   have e := hL.measureReal_eq (p := fun x => u ≤ |G (valVec v x) - m|) .of_discrete
   have hrew : {ω | u ≤ |N⁻¹ * Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2 *
-      ‖N⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
-        EuclideanSpace ℝ κ)‖ ^ 2)) - m|} =
+      ‖T (N⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
+        EuclideanSpace ℝ κ))‖ ^ 2)) - m|} =
       {ω | u ≤ |G (valVec v fun q => ζ q.val ω) - m|} := by
     ext ω
     simp only [Set.mem_ofPred_eq, hG, hmag]
@@ -333,9 +343,9 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le_of_load
 end Assembly
 
 /-- **Lemma 4.4.5 in the form (4.122)** for the pivot state. For `β > 0` and `B ≥ 1` there is `K`,
-uniform in the sizes `N`, `M ≤ B N`, the spin set `A` and the probability space, such that the
-restricted pressure `N⁻¹ log ∑ σ ∈ A, exp (β N ‖m_ζ σ‖² / 2)` has a center `m` with
-`ℙ (u ≤ |pressure - m|) ≤ K exp (-N u² / K)` for all `0 ≤ u ≤ 1`. -/
+uniform in the sizes `N`, `M ≤ B N`, the linear contraction `T`, the spin set `A` and the
+probability space, such that the restricted pressure `N⁻¹ log ∑ σ ∈ A, exp (β N ‖T (m_ζ σ)‖² / 2)`
+has a center `m` with `ℙ (u ≤ |pressure - m|) ≤ K exp (-N u² / K)` for all `0 ≤ u ≤ 1`. -/
 theorem exists_const_measureReal_abs_pressure_sub_ge_le_of_load {β B : ℝ} (hβ : 0 < β)
     (hB : 1 ≤ B) :
     ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -344,15 +354,16 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le_of_load {β B : ℝ} (h�
       iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
       (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
       (Fintype.card κ : ℝ) ≤ B * Fintype.card ι → 0 < Fintype.card ι →
+      ∀ {T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}, (∀ x, ‖T x‖ ≤ ‖x‖) →
       ∀ A : Finset (ι → ℤˣ), ∃ m : ℝ, ∀ u : ℝ, 0 ≤ u → u ≤ 1 →
         P.real {ω | u ≤ |(Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ ∈ A, Real.exp
-          (β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-            (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2)) - m|} ≤
+          (β * Fintype.card ι / 2 * ‖T ((Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
+            (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ))‖ ^ 2)) - m|} ≤
           K * Real.exp (-(Fintype.card ι * u ^ 2 / K)) := by
   set C₀ : ℝ := 16 * (1281 * B) * β ^ 2 with hC₀
   have hC₀pos : 0 < C₀ := by positivity
   refine ⟨max 16 C₀, lt_max_of_lt_left (by norm_num), ?_⟩
-  intro Ω _ P _ ι κ _ _ k₀ ζ hpiv hind hlaw hload hι A
+  intro Ω _ P _ ι κ _ _ k₀ ζ hpiv hind hlaw hload hι T hT A
   rcases A.eq_empty_or_nonempty with rfl | hA
   · -- an empty spin set has pressure `0` identically
     refine ⟨0, fun u hu _ => ?_⟩
@@ -364,7 +375,8 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le_of_load {β B : ℝ} (h�
       have hK : (0 : ℝ) < max 16 C₀ := lt_max_of_lt_left (by norm_num)
       positivity
   obtain ⟨m, hm⟩ :=
-    exists_median_measureReal_abs_pressure_sub_ge_le_of_load k₀ hpiv hind hlaw hB hload hι hβ A hA
+    exists_median_measureReal_abs_pressure_sub_ge_le_of_load k₀ hpiv hind hlaw hB hload hι hT hβ A
+        hA
   refine ⟨m, fun u hu hu1 => (hm u hu).trans ?_⟩
   set N : ℝ := (Fintype.card ι : ℝ) with hN
   have hN1 : (1 : ℝ) ≤ N := by
@@ -395,27 +407,5 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le_of_load {β B : ℝ} (h�
     calc _ ≤ 12 * Real.exp (-(N * u ^ 2 / C₀)) := mul_le_mul hcoef le_rfl hE0.le (by norm_num)
       _ ≤ 12 * Real.exp (-(N * u ^ 2 / K)) := by gcongr
   nlinarith [mul_le_mul_of_nonneg_right hK16 hE.le]
-
-/-- **Lemma 4.4.5 in the form (4.122)** for the pivot state. For `β > 0` there is `K`, uniform in
-the sizes `N, M ≤ N`, the spin set `A` and the probability space, such that the restricted
-pressure `N⁻¹ log ∑ σ ∈ A, exp (β N ‖m_ζ σ‖² / 2)` has a center `m` with
-`ℙ (u ≤ |pressure - m|) ≤ K exp (-N u² / K)` for all `0 ≤ u ≤ 1`. -/
-theorem exists_const_measureReal_abs_pressure_sub_ge_le {β : ℝ} (hβ : 0 < β) :
-    ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-      [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ]
-      (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
-      Fintype.card κ ≤ Fintype.card ι → 0 < Fintype.card ι →
-      ∀ A : Finset (ι → ℤˣ), ∃ m : ℝ, ∀ u : ℝ, 0 ≤ u → u ≤ 1 →
-        P.real {ω | u ≤ |(Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ ∈ A, Real.exp
-          (β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-            (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2)) - m|} ≤
-          K * Real.exp (-(Fintype.card ι * u ^ 2 / K)) := by
-  obtain ⟨K, hK, H⟩ := exists_const_measureReal_abs_pressure_sub_ge_le_of_load hβ le_rfl
-  refine ⟨K, hK, ?_⟩
-  intro Ω _ P _ ι κ _ _ k₀ ζ hpiv hind hlaw hload hι A
-  refine H k₀ hpiv hind hlaw ?_ hι A
-  simpa using (Nat.cast_le (α := ℝ)).2 hload
 
 end SpinGlasses

@@ -187,7 +187,8 @@ theorem continuous_rhat {u : ℝ → ℝ} (hu : Continuous u) (hdu : Continuous 
       Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ
   let Z_fn (q z : ℝ) : ℝ :=
     ∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ
-  have hZ_pos (q z : ℝ) : 0 < Z_fn q z := integral_exp_cavityPath_pos hum hB_le q z
+  have hZ_pos (q z : ℝ) : 0 < Z_fn q z :=
+    integral_exp_pos (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hum hB_le q z)
   have hN_cont (z : ℝ) : Continuous fun q => N_fn q z := by
     refine continuous_of_dominated (bound := fun _ => |D₁| * Real.exp B)
       (fun q => ?_) (fun q => ae_of_all _ fun ξ => ?_) (integrable_const _)

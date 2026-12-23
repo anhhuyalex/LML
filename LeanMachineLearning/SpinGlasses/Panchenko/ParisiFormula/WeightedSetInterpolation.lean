@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedExpTsum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityComparison
 public import TauCeti.Probability.Distributions.Gaussian.Affine
 
@@ -110,17 +111,6 @@ theorem integral_log_tsum_mul_sum_exp_le_of_subset {A S Ω : Type*} [Countable A
   · exact Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left
       (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
         fun _ _ _ => (Real.exp_pos _).le) (hw0 a).le
-
-/-- The second moment of a centered variable after a translation. -/
-theorem integral_add_const_sq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {Y : Ω → ℝ} (hY : MemLp Y 2 P) (h0 : ∫ ω, Y ω ∂P = 0) (b : ℝ) :
-    ∫ ω, (Y ω + b) ^ 2 ∂P = ∫ ω, Y ω ^ 2 ∂P + b ^ 2 := by
-  have hi := (hY.integrable one_le_two).const_mul (2 * b)
-  have h1 := integral_add' hY.integrable_sq (hi.add (integrable_const (b ^ 2)))
-  have h2 := integral_add' hi (integrable_const (b ^ 2))
-  rw [integral_const_mul, h0, mul_zero, zero_add, integral_const, probReal_univ, one_smul] at h2
-  rw [h2] at h1
-  exact (integral_congr_ae (ae_of_all _ fun ω => by simp only [Pi.add_apply]; ring)).trans h1
 
 section WeightedComparison
 

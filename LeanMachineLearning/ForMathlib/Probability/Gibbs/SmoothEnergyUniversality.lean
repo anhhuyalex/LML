@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LindebergReplacement
 
 /-!
@@ -73,81 +73,46 @@ theorem exists_forall_abs_log_integral_exp_sub_quadratic_le {g g₁ g₂ g₃ : 
       (fun r _ => (hg a r).hasDerivWithinAt) (fun r _ => hD₁ r a) (Set.mem_univ 0) (Set.mem_univ t)
     rw [sub_zero, Real.norm_eq_abs, Real.norm_eq_abs] at h
     linarith [le_abs_self (g t a - g 0 a), hA a]
-  have hball (t : ℝ) : ∀ r ∈ Metric.ball t 1, ∀ a, g r a ≤ A + D₁ * (|t| + 1) := fun r hr a => by
-    refine (hup r a).trans ?_
-    have h := abs_sub_abs_le_abs_sub r t
-    rw [Metric.mem_ball, Real.dist_eq] at hr
-    gcongr
-    linarith
-  have hi (t : ℝ) : Integrable (fun a => Real.exp (g t a)) η :=
-    .of_bound (hm t).exp.aestronglyMeasurable (Real.exp (A + D₁ * |t|)) (ae_of_all _ fun a => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_exp.2 (hup t a))
-  have hP (t : ℝ) : IsProbabilityMeasure (η.tilted (g t)) := isProbabilityMeasure_tilted (hi t)
-  -- the average of an observable with a bounded derivative
-  have hav {F F' : ℝ → α → ℝ} (hF : ∀ t, Measurable (F t)) (hF' : ∀ t, Measurable (F' t))
-      {C C' : ℝ} (hC : ∀ t a, |F t a| ≤ C) (hC' : ∀ t a, |F' t a| ≤ C')
-      (hd : ∀ a t, HasDerivAt (fun r => F r a) (F' t a) t) (t : ℝ) :=
-    hasDerivAt_integral_tilted_of_bounded_moving (μ := η) (Metric.ball_mem_nhds t one_pos)
-      (fun r _ => hm r) (hm₁ t) (hball t) (integrable_const D₁) (fun r _ => hD₁ r)
-      (fun a r _ => hg a r) (fun r _ => hF r) (hF' t) (fun r _ => hC r) (fun r _ => hC' r)
-      fun a r _ => hd a r
+  -- one constant that dominates the three derivatives
+  obtain ⟨G, hG1, hGD⟩ : ∃ G, 1 ≤ G ∧ D₁ ≤ G ∧ D₂ ≤ G ∧ D₃ ≤ G :=
+    ⟨max 1 (max D₁ (max D₂ D₃)), by simp⟩
+  have hG2 : G ≤ G ^ 2 := le_self_pow₀ hG1 two_ne_zero
+  have hG3 : G ≤ G ^ 3 := le_self_pow₀ hG1 three_ne_zero
+  have hD (t : ℝ) := hasDerivAt_log_integral_exp_and_cumulants (η := η) hm hm₁ hm₂ hm₃ hg hg₁ hg₂
+    (G := fun _ => G) (fun t a => (hD₁ t a).trans hGD.1)
+    (fun t a => ((hD₂ t a).trans hGD.2.1).trans hG2)
+    (fun t a => ((hD₃ t a).trans hGD.2.2).trans hG3)
+    (fun t => ⟨fun _ => (1 + G ^ 3) * Real.exp (A + D₁ * (|t| + 1)), integrable_const _,
+      fun r hr a => by
+        have h := abs_sub_abs_le_abs_sub r t
+        rw [Metric.mem_ball, Real.dist_eq] at hr
+        refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ((hup r a).trans ?_)) (by positivity)
+        gcongr
+        linarith⟩) t
   have hbd (t : ℝ) {F : α → ℝ} {C : ℝ} (hC : ∀ a, |F a| ≤ C) :
       |∫ a, F a ∂η.tilted (g t)| ≤ C := by
+    have : IsProbabilityMeasure (η.tilted (g t)) := isProbabilityMeasure_tilted
+      (.of_bound (hm t).exp.aestronglyMeasurable (Real.exp (A + D₁ * |t|)) (ae_of_all _ fun a => by
+        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+        exact Real.exp_le_exp.2 (hup t a)))
     simpa using norm_integral_le_of_norm_le_const (μ := η.tilted (g t)) (f := F) (C := C)
       (ae_of_all _ hC)
-  have hsq (t : ℝ) (a : α) : |g₁ t a ^ 2| ≤ D₁ ^ 2 := by
-    rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hD₁ t a) 2
-  have h12 (t : ℝ) (a : α) : |2 * g₁ t a * g₂ t a| ≤ 2 * D₁ * D₂ := by
-    rw [abs_mul, abs_mul, abs_two]
-    exact mul_le_mul (by linarith [hD₁ t a]) (hD₂ t a) (abs_nonneg _) (by positivity)
-  let m : ℝ → ℝ := fun t => ∫ a, g₁ t a ∂η.tilted (g t)
-  let v : ℝ → ℝ := fun t => (∫ a, g₂ t a ∂η.tilted (g t)) +
-    ((∫ a, g₁ t a ^ 2 ∂η.tilted (g t)) - m t ^ 2)
-  have hZ (t : ℝ) : HasDerivAt (fun r => Real.log (∫ a, Real.exp (g r a) ∂η)) (m t) t :=
-    hasDerivAt_log_integral_exp_of_dominated (Metric.ball_mem_nhds t one_pos)
-      (.of_forall fun r => (hm r).exp.aestronglyMeasurable) (hi t)
-      ((hm₁ t).mul (hm t).exp).aestronglyMeasurable
-      (integrable_const (D₁ * Real.exp (A + D₁ * (|t| + 1)))) (ae_of_all _ fun a r hr => by
-        rw [abs_mul, Real.abs_exp]
-        exact mul_le_mul (hD₁ r a) (Real.exp_le_exp.2 (hball t r hr a)) (Real.exp_pos _).le h1)
-      (ae_of_all _ fun a r _ => hg a r)
-  have hm' (t : ℝ) : HasDerivAt m (v t) t := by
-    refine (hav hm₁ hm₂ hD₁ hD₂ hg₁ t).congr_deriv ?_
-    simp only [v, m, sq]
-  have hv' (t : ℝ) := ((hav hm₂ hm₃ hD₂ hD₃ hg₂ t).add
-    ((hav (F := fun t a => g₁ t a ^ 2) (F' := fun t a => 2 * g₁ t a * g₂ t a)
-      (fun t => (hm₁ t).pow_const 2) (fun t => ((hm₁ t).const_mul 2).mul (hm₂ t)) hsq h12
-      (fun a t => ((hg₁ a t).pow 2).congr_deriv (by simp)) t).sub ((hm' t).pow 2)))
-  have hvL (t : ℝ) : ‖v t - v 0‖ ≤ (D₃ + 6 * (D₁ * D₂) + 6 * D₁ ^ 3) * |t - 0| := by
-    refine convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun r _ => (hv' r).hasDerivWithinAt) (fun r _ => ?_) (Set.mem_univ 0) (Set.mem_univ t)
-    have e1 := hbd r (hD₃ r)
-    have e2 := hbd r (F := fun a => g₂ r a * g₁ r a) (C := D₂ * D₁) fun a => by
-      rw [abs_mul]; exact mul_le_mul (hD₂ r a) (hD₁ r a) (abs_nonneg _) h2
-    have e3 := hbd r (hD₂ r)
-    have e4 := hbd r (hD₁ r)
-    have e5 := hbd r (h12 r)
-    have e6 := hbd r (F := fun a => g₁ r a ^ 2 * g₁ r a) (C := D₁ ^ 2 * D₁) fun a => by
-      rw [abs_mul]; exact mul_le_mul (hsq r a) (hD₁ r a) (abs_nonneg _) (by positivity)
-    have e7 := hbd r (hsq r)
-    have p1 := mul_le_mul e3 e4 (abs_nonneg _) h2
-    have p2 := mul_le_mul e7 e4 (abs_nonneg _) (sq_nonneg D₁)
-    have p3 : |v r| ≤ D₂ + (D₁ ^ 2 + D₁ ^ 2) := by
-      refine (abs_add_le _ _).trans (add_le_add e3 ((abs_sub _ _).trans (add_le_add e7 ?_)))
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) e4 2
-    have p4 := mul_le_mul e4 p3 (abs_nonneg _) h1
-    rw [← abs_mul] at p1 p2 p4
-    rw [Real.norm_eq_abs]
-    simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
-    rw [abs_le] at *
-    constructor <;> nlinarith
-  refine ⟨m 0, v 0 / 2, fun y => ?_⟩
-  have h := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := y)
-    (fun t _ => (hZ t).hasDerivWithinAt) (fun t _ => (hm' t).hasDerivWithinAt) fun t _ => hvL t
-  simp only [sub_zero, smul_eq_mul, Real.norm_eq_abs] at h
-  refine (le_of_eq (congrArg _ ?_)).trans h
-  ring
+  have hr (z a b c y : ℝ) : z - (a + y * b + y ^ 2 * (c / 2)) =
+      z - a - (y - 0) • b - ((y - 0) ^ 2 / 2) • c := by simp only [sub_zero, smul_eq_mul]; ring
+  refine ⟨_, _, fun y => ((congrArg abs (hr _ _ _ _ y)).trans_le
+    (norm_sub_sub_smul_sub_smul_le_of_norm_deriv_le (x₀ := 0) (x := y)
+      (fun t _ => (hD t).1.hasDerivWithinAt) (fun t _ => (hD t).2.1.hasDerivWithinAt)
+      (fun t _ => (hD t).2.2.hasDerivWithinAt) fun t _ => ?_)).trans_eq (by rw [sub_zero])⟩
+  have p (n : ℕ) (a : α) : |g₁ t a ^ n| ≤ D₁ ^ n := by
+    rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hD₁ t a) n
+  have p3 (a : α) : |3 * (g₁ t a * g₂ t a)| ≤ 3 * (D₁ * D₂) := by
+    rw [abs_mul, abs_mul, abs_of_pos (three_pos : (0 : ℝ) < 3)]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul (hD₁ t a) (hD₂ t a) (abs_nonneg _) h1) three_pos.le
+  have e1 := hbd t (hD₁ t)
+  have e2 := hbd t fun a => (abs_add_le _ _).trans (add_le_add (hD₂ t a) (p 2 a))
+  have e3 := hbd t fun a => (abs_add_le _ _).trans
+    (add_le_add ((abs_add_le _ _).trans (add_le_add (hD₃ t a) (p3 a))) (p 3 a))
+  exact (abs_third_cumulant_le e1 e2 e3).trans_eq (by ring)
 
 end Expansion
 
@@ -188,24 +153,11 @@ theorem abs_integral_log_integral_exp_sub_le_of_hasDerivAt {μ ν : K → Measur
     (g₂ := fun y => H₂ k (update x k y)) (g₃ := fun y => H₃ k (update x k y)) (fun _ => hm _)
     (fun _ => hm₁ k _) (fun _ => hm₂ k _) (fun _ => hm₃ k _) (hH k x) (hH₁ k x) (hH₂ k x)
     (hA _) (fun _ => hD₁ k _) (fun _ => hD₂ k _) fun _ => hD₃ k _
-  refine ⟨Real.log (∫ a, Real.exp (H (update x k 0) a) ∂η), b • ContinuousLinearMap.id ℝ ℝ,
-    (c • ContinuousLinearMap.id ℝ ℝ).smulRight (ContinuousLinearMap.id ℝ ℝ), fun y =>
-      (le_of_eq (congrArg _ ?_)).trans (h y)⟩
-  simp only [ContinuousLinearMap.smulRight_apply, smul_apply, ContinuousLinearMap.id_apply,
-    smul_eq_mul]
-  ring
+  exact exists_clm_of_norm_sub_quadratic_le h
 
 end Replacement
 
 variable {T S P I : Type*} [MeasurableSpace T] [Fintype S] [Nonempty S] [Fintype P] [Fintype I]
-
-/-- A function with the derivative bounded by `D` has linear growth. -/
-private theorem abs_le_of_hasDerivAt {u u₁ : ℝ → ℝ} (hu : ∀ t, HasDerivAt u (u₁ t) t) {D : ℝ}
-    (hD : ∀ t, |u₁ t| ≤ D) (t : ℝ) : |u t| ≤ |u 0| + D * |t| := by
-  have h := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
-    (fun r _ => (hu r).hasDerivWithinAt) (fun r _ => hD r) (Set.mem_univ 0) (Set.mem_univ t)
-  rw [sub_zero, Real.norm_eq_abs, Real.norm_eq_abs] at h
-  linarith [abs_sub_abs_le_abs_sub (u t) (u 0)]
 
 /-- The free energy is integrable, because `u` has linear growth and the entries have a mean. -/
 private theorem integrable_log_integral_exp_comp_linear {η : Measure T} [IsFiniteMeasure η]
@@ -219,6 +171,9 @@ private theorem integrable_log_integral_exp_comp_linear {η : Measure T} [IsFini
   have hum : Measurable u :=
     (continuous_iff_continuousAt.2 fun t => (hu t).continuousAt).measurable
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
+  have hgrow (t : ℝ) : |u t| ≤ |u 0| + D * |t| :=
+    norm_le_norm_zero_add_of_norm_deriv_le (fun t => (hu t).differentiableAt)
+      (fun t => by rw [(hu t).deriv]; exact hD t) t
   have hE : Measurable fun z : (P × I → ℝ) × T =>
       h z.2 + ∑ p, u (∑ i, w z.2 i * z.1 (p, i)) := by fun_prop
   have h1 (k : P × I) : Integrable (fun x : P × I → ℝ => |x k|) (Measure.pi κ) := by
@@ -236,7 +191,7 @@ private theorem integrable_log_integral_exp_comp_linear {η : Measure T} [IsFini
     (abs_log_integral_exp_sub_log_measureReal_le (hE.comp measurable_prodMk_left).aemeasurable
       (ae_of_all _ fun s => ?_)))
   refine (abs_add_le _ _).trans (add_le_add (hB s) ((abs_sum_le_sum_abs _ _).trans
-    (sum_le_sum fun p _ => (abs_le_of_hasDerivAt hu hD _).trans ?_)))
+    (sum_le_sum fun p _ => (hgrow _).trans ?_)))
   gcongr
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
   rw [abs_mul]
@@ -279,6 +234,9 @@ theorem abs_integral_log_integral_exp_comp_linear_sub_le {η : Measure T} [IsFin
         ((∫ x, |x| ^ 3 ∂μ k) + ∫ x, |x| ^ 3 ∂ν k) := by
   classical
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
+  have hgrow (t : ℝ) : |u t| ≤ |u 0| + D₁ * |t| :=
+    norm_le_norm_zero_add_of_norm_deriv_le (fun t => (hu t).differentiableAt)
+      (fun t => by rw [(hu t).deriv]; exact hD₁ t) t
   have hm {v v' : ℝ → ℝ} (hv : ∀ t, HasDerivAt v (v' t) t) : Measurable v :=
     (continuous_iff_continuousAt.2 fun t => (hv t).continuousAt).measurable
   have hum := hm hu
@@ -311,14 +269,12 @@ theorem abs_integral_log_integral_exp_comp_linear_sub_le {η : Measure T} [IsFin
       (hu _).comp t (hasDerivAt_linear_update (w s) k x p t)).const_add (h s)).congr_deriv ?_
     simp [mul_comm]
   · refine add_le_add ((le_abs_self _).trans (hB s)) (sum_le_sum fun p _ =>
-      (le_abs_self _).trans ((abs_le_of_hasDerivAt hu hD₁ _).trans ?_))
+      (le_abs_self _).trans ((hgrow _).trans ?_))
     gcongr
     refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_right (hw s i) (abs_nonneg _)
-  · have hpi (k : P × I) : IsProbabilityMeasure (s.piecewise μ ν k) := by
-      by_cases hk : k ∈ s <;> simp only [hk, piecewise_eq_of_mem, piecewise_eq_of_notMem,
-        not_false_eq_true] <;> infer_instance
+  · have := isProbabilityMeasure_piecewise (μ := μ) (ν := ν) s
     refine integrable_log_integral_exp_comp_linear (fun k => ?_) hu hD₁ hh hB hwm hw
     by_cases hk : k ∈ s
     · simpa only [piecewise_eq_of_mem _ _ _ hk] using hμ k

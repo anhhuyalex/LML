@@ -71,18 +71,12 @@ theorem tilted_density_mem_Icc [IsFiniteMeasure μ] [NeZero μ]
     (a : α) :
     Real.exp (E ω a) / ∫ a, Real.exp (E ω a) ∂μ ∈
       Set.Icc 0 (Real.exp (2 * B) / μ.real Set.univ) := by
-  have hm : 0 < μ.real Set.univ := measureReal_univ_pos
-  have hlow : Real.exp (-B) * μ.real Set.univ ≤ ∫ a, Real.exp (E ω a) ∂μ :=
-    (integral_exp_mem_Icc_of_ae_abs_le_mul_measureReal
-      (hE.comp measurable_prodMk_left).aemeasurable (ae_of_all _ (hB ω))).1
-  have hpos : 0 < ∫ a, Real.exp (E ω a) ∂μ := (by positivity : (0 : ℝ) < _).trans_le hlow
-  refine ⟨by positivity, ?_⟩
-  rw [div_le_div_iff₀ hpos hm]
-  calc Real.exp (E ω a) * μ.real Set.univ ≤ Real.exp B * μ.real Set.univ := by
-        gcongr; exact le_of_abs_le (hB ω a)
-    _ = Real.exp (2 * B) * (Real.exp (-B) * μ.real Set.univ) := by
-        rw [← mul_assoc, ← Real.exp_add]; ring_nf
-    _ ≤ _ := by gcongr
+  have h := exp_le_exp_div_mul_integral_exp (hE.comp measurable_prodMk_left).aemeasurable
+    (ae_of_all μ (hB ω))
+  have hpos : 0 < ∫ a, Real.exp (E ω a) ∂μ := integral_exp_pos_of_ae_le
+    (hE.comp measurable_prodMk_left).aemeasurable (ae_of_all μ fun a => le_of_abs_le (hB ω a))
+  exact ⟨by positivity,
+    (div_le_iff₀ hpos).2 ((Real.exp_le_exp.2 (le_of_abs_le (hB ω a))).trans h)⟩
 
 /-- An integrable observable times the normalized Gibbs density of a bounded energy is integrable
 on `P ⊗ μ`. -/

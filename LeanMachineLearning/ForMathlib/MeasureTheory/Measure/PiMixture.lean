@@ -33,6 +33,13 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
+/-- A family that takes its laws from two families of probability measures. -/
+theorem isProbabilityMeasure_piecewise {ι : Type*} [DecidableEq ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {μ ν : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (μ i)]
+    [∀ i, IsProbabilityMeasure (ν i)] (s : Finset ι) (i : ι) :
+    IsProbabilityMeasure (s.piecewise μ ν i) :=
+  s.piecewise_cases μ ν (fun ρ => IsProbabilityMeasure ρ) inferInstance inferInstance
+
 variable {X : Type*} [MeasurableSpace X] {Q Q' : Measure X} [IsProbabilityMeasure Q]
   [IsProbabilityMeasure Q'] {ε : ℝ}
 
@@ -77,17 +84,6 @@ theorem integral_pi_update_eq_integral_insertNth {n : ℕ} (μ : Fin (n + 1) →
   · refine .of_bound (hG.comp (MeasurableEquiv.measurable _)).aestronglyMeasurable B ?_
     exact ae_of_all _ fun _ => (Real.norm_eq_abs _).trans_le (hB _)
 
-/-- The product in which the coordinates in `S` have law `(1 - ε) Q + ε Q'` and the others `Q`
-is a product of probability measures. -/
-private theorem isProbabilityMeasure_piecewise {n : ℕ} (hε : ε ∈ Icc (0 : ℝ) 1)
-    (S : Finset (Fin n)) (i : Fin n) :
-    IsProbabilityMeasure
-      (S.piecewise (fun _ => ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q') (fun _ => Q)
-        i) := by
-  have := isProbabilityMeasure_mixture (Q := Q) (Q' := Q') hε
-  rw [Finset.piecewise]
-  split_ifs <;> infer_instance
-
 /-- **One coordinate at a time.** If changing one coordinate from `Q` to `Q'` changes the integral
 of `G` by at most `C`, then mixing in `ε Q'` in the coordinates of `S` changes it by at most
 `ε C |S|`. -/
@@ -105,7 +101,7 @@ theorem abs_integral_pi_piecewise_sub_le {n : ℕ} (hε : ε ∈ Icc (0 : ℝ) 1
   | empty => simp
   | insert k S hk ih =>
     have hprob : ∀ i, IsProbabilityMeasure (S.piecewise (fun _ => R) (fun _ => Q) i) :=
-      isProbabilityMeasure_piecewise hε S
+      isProbabilityMeasure_piecewise S
     have h1 : (insert k S).piecewise (fun _ => R) (fun _ => Q) =
         update (S.piecewise (fun _ => R) fun _ => Q) k R := Finset.piecewise_insert ..
     have h2 : S.piecewise (fun _ => R) (fun _ => Q) =
@@ -188,7 +184,7 @@ theorem integral_pi_mixture_sub {n : ℕ} (hε : ε ∈ Icc (0 : ℝ) 1) {G : (F
     rfl
   have hprob : ∀ i, IsProbabilityMeasure
       ((Finset.Iio k).piecewise (fun _ => R) (fun _ => Q) i) :=
-    isProbabilityMeasure_piecewise hε _
+    isProbabilityMeasure_piecewise _
   have h2 : (Finset.Iio k).piecewise (fun _ => R) (fun _ => Q) =
       update ((Finset.Iio k).piecewise (fun _ => R) fun _ => Q) k Q := by
     exact (update_eq_self_iff.2 (Finset.piecewise_eq_of_notMem _ _ _ (by simp)).symm).symm

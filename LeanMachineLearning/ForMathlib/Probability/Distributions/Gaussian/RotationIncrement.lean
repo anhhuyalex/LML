@@ -25,6 +25,8 @@ depend on `τ`, on `b`, on the sign or on the number of coordinates. One functio
 family with one member.
 
 * `HasCompactSupport.exists_forall_abs_deriv_deriv_sub_mul_deriv_le`: `f'' - x f'` is bounded.
+* `exists_forall_abs_le_of_contDiff_two`: common bounds of `f`, `f'` and `f'' - x f'` for a finite
+  family.
 * `exists_forall_abs_integral_comp_rotation_sub_le`: the mean of one summand is `O(θ ^ 2)`.
 * `exists_forall_integral_exp_sum_rotation_sub_le`: the exponential moments of `A` are at most
   `exp (C * card ι * θ ^ 2)`. They stay bounded when `card ι` is of order `θ⁻²`.
@@ -49,6 +51,22 @@ theorem HasCompactSupport.exists_forall_abs_deriv_deriv_sub_mul_deriv_le {f : �
     ((h1.continuous_deriv le_rfl).sub (continuous_id.mul h1.continuous))
 
 namespace ProbabilityTheory
+
+/-- Common bounds for a finite family of twice continuously differentiable functions with compact
+support, for their derivatives, and for the functions `f'' - x f'`. -/
+theorem exists_forall_abs_le_of_contDiff_two {Θ : Type*} [Finite Θ] {f : Θ → ℝ → ℝ}
+    (hf : ∀ θ, ContDiff ℝ 2 (f θ)) (hfc : ∀ θ, HasCompactSupport (f θ)) :
+    ∃ B D₁ D₂ : ℝ, (∀ θ x, |f θ x| ≤ B) ∧
+      (∀ θ x, |deriv (f θ) x| ≤ D₁) ∧ 0 ≤ D₂ ∧
+        ∀ θ x, |deriv (deriv (f θ)) x - x * deriv (f θ) x| ≤ D₂ := by
+  obtain ⟨B, hB⟩ := Finite.exists_forall_forall_le (g := fun θ x => |f θ x|) fun θ =>
+    (hfc θ).exists_bound_of_continuous (hf θ).continuous
+  obtain ⟨D₁, hD₁⟩ := Finite.exists_forall_forall_le (g := fun θ x => |deriv (f θ) x|) fun θ =>
+    (hfc θ).deriv.exists_bound_of_continuous ((hf θ).continuous_deriv (by norm_num))
+  obtain ⟨D₂, hD₂0, hD₂⟩ := Finite.exists_ge_forall_forall_le (c := (0 : ℝ))
+    (g := fun θ x => |deriv (deriv (f θ)) x - x * deriv (f θ) x|) fun θ =>
+      (hfc θ).exists_forall_abs_deriv_deriv_sub_mul_deriv_le (hf θ)
+  exact ⟨B, D₁, D₂, hB, hD₁, hD₂0, hD₂⟩
 
 variable {f : ℝ → ℝ}
 

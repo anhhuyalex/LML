@@ -89,15 +89,6 @@ theorem norm_integral_smul_le_mul_integral_of_integrable {φ : α → E} {w : α
   rw [norm_smul, Real.norm_of_nonneg h1, mul_comm]
   exact mul_le_mul_of_nonneg_right h2 h1
 
-/-- `|∫ φ w| ≤ C ∫ w` for an integrable weight `w ≥ 0` and `|φ| ≤ C`. The real case of
-`norm_integral_smul_le_mul_integral_of_integrable`. -/
-theorem abs_integral_mul_le_mul_integral_of_integrable {φ w : α → ℝ} (hw : 0 ≤ᵐ[μ] w)
-    (hwi : Integrable w μ) {C : ℝ} (hφ : ∀ᵐ a ∂μ, |φ a| ≤ C) :
-    |∫ a, φ a * w a ∂μ| ≤ C * ∫ a, w a ∂μ := by
-  simpa only [smul_eq_mul, Real.norm_eq_abs, mul_comm (w _)] using
-    norm_integral_smul_le_mul_integral_of_integrable μ (φ := φ) hw hwi
-      (by simpa only [Real.norm_eq_abs] using hφ)
-
 /-- `∫ cosh u > 0` for a nonzero finite measure. -/
 theorem integral_cosh_pos [IsFiniteMeasure μ] [NeZero μ] {u : α → ℝ}
     (hu : Integrable (fun a => Real.cosh (u a)) μ) : 0 < ∫ a, Real.cosh (u a) ∂μ :=
@@ -257,8 +248,9 @@ omit [IsProbabilityMeasure μ] in
 theorem abs_integral_mul_le_mul_integral [IsFiniteMeasure μ]
     (φ w : α → ℝ) (hw : ∀ a, 0 ≤ w a) {C : ℝ} (hφ : ∀ a, |φ a| ≤ C) :
     |∫ a, φ a * w a ∂μ| ≤ C * ∫ a, w a ∂μ :=
-  abs_integral_mul_le_mul_integral_of_integrable μ (ae_of_all _ hw) Integrable.of_finite
-    (ae_of_all _ hφ)
+  abs_integral_le_const_mul_integral μ Integrable.of_finite (ae_of_all _ fun a => by
+    rw [abs_mul, abs_of_nonneg (hw a)]
+    exact mul_le_mul_of_nonneg_right (hφ a) (hw a))
 
 /-- `|⟨sinh u⟩ / ⟨cosh u⟩| ≤ 1`. -/
 theorem abs_integral_sinh_div_integral_cosh_le (u : α → ℝ) :

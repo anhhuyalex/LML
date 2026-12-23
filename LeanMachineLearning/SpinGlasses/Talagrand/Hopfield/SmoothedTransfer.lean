@@ -79,6 +79,8 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
   obtain ⟨K, hK, hloc⟩ := hloc hL hβ hh hm hroot
   refine ⟨2 * K + 1, by linarith, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload f hf0 hf
+  have hloc₁ := hloc k₀ hpiv hind hlaw hN hload zero_le_one le_rfl
+  simp only [axisScaling_one, ContinuousLinearMap.id_apply] at hloc₁
   -- every disorder function is a function of the finite sign array
   have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
     integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
@@ -94,7 +96,7 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
     hK (Nat.cast_nonneg (Fintype.card ι)) ?_
   · simpa only [ν, hopfieldSmoothedGibbs_cond_eq_tilted _ (one_pos.trans_le hβ) hN _ hB] using key
   · refine (integral_mono (hfin fun a => (ν a).real _) (hfin fun a => (ν a).real _) fun ω =>
-      measureReal_mono fun z hz => ?_).trans (hloc k₀ hpiv hind hlaw hN hload)
+      measureReal_mono fun z hz => ?_).trans hloc₁
     exact (not_le.1 fun h => hz (mem_closedBall.2 h)).le
 
 /-- **Talagrand (4.146) for two replicas.** With `L₀` from (4.125), for every `L ≥ 1`, `β ≥ 1`,
@@ -131,6 +133,8 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
   obtain ⟨K, hK, hloc⟩ := hloc hL hβ hh hm hroot
   refine ⟨2 * (2 * K) + 1, by linarith, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload f hf0 hf
+  have hloc₁ := hloc k₀ hpiv hind hlaw hN hload zero_le_one le_rfl
+  simp only [axisScaling_one, ContinuousLinearMap.id_apply] at hloc₁
   -- every disorder function is a function of the finite sign array
   have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
     integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
@@ -162,7 +166,7 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
         (hopfieldBall[L, β, m; k₀] ×ˢ hopfieldBall[L, β, m; k₀])ᶜ)
       ((hfin fun a => (ν a).real far).const_mul 2) fun ω => hcompl fun p => ζ p ω).trans ?_
     rw [integral_const_mul, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ((hloc k₀ hpiv hind hlaw hN hload).trans ?_) zero_le_two
+    refine mul_le_mul_of_nonneg_left (hloc₁.trans ?_) zero_le_two
     gcongr
     linarith
 

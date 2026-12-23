@@ -443,28 +443,16 @@ private lemma hasDerivWithinAt_integral_log_two_cosh_sqrt_zero :
     HasDerivWithinAt
       (fun r : ℝ => ∫ z : ℝ, Real.log (2 * Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1)
       (1 / 2) (Ici 0) 0 := by
-  let F (r : ℝ) : ℝ := ∫ z : ℝ, Real.log (2 * Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1
-  let G (r : ℝ) : ℝ := (1 / 2) * (1 - ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1)
-  have hF_cont : ContinuousOn F (Icc 0 1) :=
-    ((continuousOn_const (s := Icc 0 1) (c := Real.log 2)).add
+  have h := hasDerivWithinAt_Icc_of_continuous_derivative zero_lt_one
+    (fun r : ℝ => ∫ z : ℝ, Real.log (2 * Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1)
+    (fun r => (1 / 2) * (1 - ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1))
+    (((continuousOn_const (c := Real.log 2)).add
       continuous_integral_log_cosh_sqrt.continuousOn).congr fun r _ =>
-        integral_log_two_cosh_sqrt_eq r
-  have hG_cont : Continuous G :=
-    continuous_const.mul (continuous_const.sub lipschitzWith_one_integral_tanh_sq_sqrt.continuous)
-  have hd_oo : ∀ r ∈ Ioo (0 : ℝ) 1, HasDerivAt F (G r) r :=
-    fun _ hr => hasDerivAt_integral_log_two_cosh_sqrt hr.1
-  have hdiff : DifferentiableOn ℝ F (Ioo 0 1) :=
-    fun r hr => (hd_oo r hr).differentiableAt.differentiableWithinAt
-  have heq : deriv F =ᶠ[𝓝[>] (0 : ℝ)] G := by
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
-    exact (hd_oo t ht).deriv
-  have hG0 : G 0 = 1 / 2 := by simp [G]
-  have hlim : Tendsto (deriv F) (𝓝[>] (0 : ℝ)) (𝓝 (1 / 2)) := by
-    rw [← hG0]
-    exact (hG_cont.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).congr' heq.symm
-  have hc0 : ContinuousWithinAt F (Ioo 0 1) 0 :=
-    (hF_cont 0 ⟨le_rfl, zero_le_one⟩).mono Ioo_subset_Icc_self
-  exact hasDerivWithinAt_Ici_of_tendsto_deriv hdiff hc0 (Ioo_mem_nhdsGT zero_lt_one) hlim
+        integral_log_two_cosh_sqrt_eq r)
+    (continuous_const.mul (continuous_const.sub
+      lipschitzWith_one_integral_tanh_sq_sqrt.continuous)).continuousOn
+    (fun r hr => hasDerivAt_integral_log_two_cosh_sqrt hr.1) 0 ⟨le_rfl, zero_le_one⟩
+  exact (h.mono_of_mem_nhdsWithin (Icc_mem_nhdsGE zero_lt_one)).congr_deriv (by simp)
 
 /-- Continuity of `q ↦ 𝔼_z log 𝔼_ξ exp u(√q z + √(1 - q) ξ)` on `[0, 1]` for bounded continuous
 `u`. -/
@@ -488,7 +476,8 @@ theorem continuousOn_integral_log_integral_exp {u : ℝ → ℝ} (hu : Continuou
       (integrable_const _)
       (ae_of_all _ fun _ => Real.continuous_exp.comp (hu.comp (by fun_prop)))
   have hlog_cont (z : ℝ) : Continuous fun q => Real.log (Z_fn q z) :=
-    (hZ_cont z).log fun q => (integral_exp_cavityPath_pos hum hB_le q z).ne'
+    (hZ_cont z).log fun q => (integral_exp_pos
+      (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hum hB_le q z)).ne'
   have hlog_meas (q : ℝ) : AEStronglyMeasurable (fun z => Real.log (Z_fn q z)) γ :=
     (integrable_log_integral_exp_cavityPath hum hB q).aestronglyMeasurable
   have hlog_bd (q z : ℝ) : ‖Real.log (Z_fn q z)‖ ≤ |B| := by

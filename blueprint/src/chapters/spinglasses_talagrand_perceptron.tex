@@ -1836,7 +1836,7 @@ to the left. Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaProduct.l
 \begin{proposition}[Cavity identity (2.32)]\label{prop:sg-tal:perceptron-cavity-ratio}
   \lean{SpinGlasses.smartPathEnergy_init_le,
         SpinGlasses.integrable_exp_smartPathEnergy_init,
-        SpinGlasses.integral_exp_smartPathEnergy_init_pos,
+        MeasureTheory.integral_exp_pos_of_ae_le,
         SpinGlasses.isProbabilityMeasure_tilted_smartPathEnergy_init,
         SpinGlasses.integral_exp_lastField_tilted_pos,
         SpinGlasses.integral_exp_smartPathEnergy_eq_mul,
@@ -2591,7 +2591,9 @@ Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedSteinRatio.lea
 \end{proof}
 
 \begin{lemma}[Tilted replica average of an $L^1$ observable]\label{lem:sg-tal:perceptron-tilted-l1-bound}
-  \lean{ProbabilityTheory.abs_integral_pi_tilted_prod_fst_mul_le,
+  \lean{MeasureTheory.integrable_comp_and_integral_pi_tilted_comp_le,
+        MeasureTheory.abs_integral_integral_pi_tilted_le_of_abs_le_mul_comp,
+        ProbabilityTheory.abs_integral_pi_tilted_prod_fst_mul_le,
         ProbabilityTheory.abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst}
   \leanok
   \uses{rem:sg-tal:perceptron-model-free-setting}
@@ -2601,13 +2603,18 @@ Let $V$ be measurable on $\alpha\times\beta$ with $|V|\le B$, $e:R\to\iota$ inje
  \Bigl|\int f(\sigma_{e(\cdot),1})\,H(\sigma)\,d\bigl((\mu_0\otimes\gamma).\mathrm{tilted}\,V\bigr)^{\otimes\iota}\Bigr|\le M_H\,e^{2|\iota|B}\int|f|\,d\mu_0^{\otimes R}.
 \]
 The same bound holds for an observable $J(w,\sigma)$ with $|J(w,\sigma)|\le M_H|f(\sigma_{e(\cdot),1})|$ and a tilt $V_w$ with $|V_w|\le B$, which depend on a further random variable $w$, after averaging over the law of $w$.
+
+More generally, let $\mu$ be a probability measure, $V_w\le A$, let $K(w)$ satisfy $e^A\le K(w)\int e^{V_w}d\mu$ and let $K^{|\iota|}$ be integrable for a measure $\rho$. Let $\pi$ be a measurable map of the state, $f\in L^1((\pi_*\mu)^{\otimes R})$ and $|J(w,\sigma)|\le M|f(\pi(\sigma_{e(\cdot)}))|$ with $M\ge0$. Then
+\[
+ \Bigl|\int\!\!\int J(w,\sigma)\,d(\mu.\mathrm{tilted}\,V_w)^{\otimes\iota}\,d\rho(w)\Bigr|\le M\int K^{|\iota|}d\rho\int|f|\,d(\pi_*\mu)^{\otimes R}.
+\]
 \end{lemma}
 \begin{proof}
   \leanok
-Take absolute values and bound $|H|\le M_H$. The tilted law with $|V|\le B$ has density between $e^{-2B}$ and $e^{2B}$ with respect to $\mu_0\otimes\gamma$, so the product over $\iota$ replicas changes the integral of a nonnegative function by at most $e^{2|\iota|B}$
-(\texttt{MeasureTheory.integral\_pi\_tilted\_le\_exp\_mul\_of\_abs\_sub\_le}, the comparison (2.61)). The integral of $|f(\sigma_{e(\cdot),1})|$ under the untilted product measure is $\int|f|\,d\mu_0^{\otimes R}$ by measure preservation of an injective restriction of a product
-(\texttt{measurePreserving\_pi\_comp\_injective}) and of the regrouping $(\alpha\times\beta)^\iota\simeq\alpha^\iota\times\beta^\iota$ (\texttt{measurePreserving\_arrowProdEquivProdArrow}); the factors of $\gamma$ integrate to one.
-Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedRotationBound.lean}.
+For the general bound, the density of $|\iota|$ tilted replicas for $\mu^{\otimes\iota}$ is $\prod_i e^{V_w(\sigma_i)}/(\int e^{V_w}d\mu)^{|\iota|}\le(e^A/\int e^{V_w}d\mu)^{|\iota|}\le K(w)^{|\iota|}$. The map $\sigma\mapsto(\pi(\sigma_{e(r)}))_r$ carries $\mu^{\otimes\iota}$ to $(\pi_*\mu)^{\otimes R}$, because $e$ is injective and $\mu$ is a probability measure. Hence the inner integral is at most $M K(w)^{|\iota|}\int|f|\,d(\pi_*\mu)^{\otimes R}$, and it remains to integrate over $w$.
+
+If $|V|\le B$, then $\int e^Vd\mu\ge e^{-B}$, so $A=B$ and $K=e^{2B}$ are admissible. The first two bounds are the case $\mu=\mu_0\otimes\gamma$ with $\pi$ the projection to the old state, for which $\pi_*\mu=\mu_0$.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/QuenchedReplicaAverage.lean} and \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedRotationBound.lean}.
 \end{proof}
 
 \begin{theorem}[Averaging the four-group formula over a random old system]\label{thm:sg-tal:perceptron-tilted-rotation-ibp-avg}

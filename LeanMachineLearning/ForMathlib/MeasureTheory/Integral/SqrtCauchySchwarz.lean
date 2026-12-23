@@ -21,6 +21,7 @@ concave Jensen inequality for `x ↦ x ^ (1 / 2)`.
 
 * `MeasureTheory.integral_sqrt_mul_sqrt_le_of_integrable`: `∫ √a √b ≤ √(∫ a) √(∫ b)`.
 * `MeasureTheory.integral_sqrt_le_sqrt_integral_of_integrable`: `∫ √a ≤ √(∫ a)`.
+* `MeasureTheory.integrable_sqrt_add_const_and_integral_le`: `∫ √(a + c) ≤ √(∫ a + c)`.
 * `MeasureTheory.abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt`: the averaged bound.
 * `MeasureTheory.integral_sqrt_mul_sqrt_le`, `integral_sqrt_le_sqrt_integral`,
   `abs_integral_le_of_abs_le_sqrt_mul_sqrt`: the same for bounded measurable functions.
@@ -50,6 +51,17 @@ theorem integral_sqrt_le_sqrt_integral_of_integrable {a : α → ℝ} (ha : Inte
     (ha0 : 0 ≤ᵐ[μ] a) : ∫ x, √(a x) ∂μ ≤ √(∫ x, a x ∂μ) := by
   have h := (integral_rpow_le_rpow_integral (p := 1 / 2) (by norm_num) (by norm_num) ha0 ha).2
   simpa only [Real.sqrt_eq_rpow] using h
+
+/-- For a nonnegative integrable function `a` on a probability space and a constant `c ≥ 0`, the
+function `√(a + c)` is integrable and `∫ √(a + c) ≤ √(∫ a + c)`. -/
+theorem integrable_sqrt_add_const_and_integral_le {a : α → ℝ} (ha : Integrable a μ)
+    (ha0 : 0 ≤ᵐ[μ] a) {c : ℝ} (hc : 0 ≤ c) :
+    Integrable (fun x => √(a x + c)) μ ∧ ∫ x, √(a x + c) ∂μ ≤ √(∫ x, a x ∂μ + c) := by
+  have hi : Integrable (fun x => a x + c) μ := ha.add (integrable_const c)
+  have h0 : 0 ≤ᵐ[μ] fun x => a x + c := ha0.mono fun x hx => add_nonneg hx hc
+  refine ⟨(memLp_two_sqrt_of_integrable hi h0).integrable one_le_two,
+    (integral_sqrt_le_sqrt_integral_of_integrable hi h0).trans_eq ?_⟩
+  rw [integral_add ha (integrable_const c), integral_const, probReal_univ, one_smul]
 
 omit [IsProbabilityMeasure μ] in
 /-- **Cauchy-Schwarz for square roots of nonnegative integrable functions** (for every measure). -/
