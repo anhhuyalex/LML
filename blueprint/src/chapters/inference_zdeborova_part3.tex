@@ -487,20 +487,21 @@ minimises the mean squared error, (12.81)--(12.82), is
   \leanok
   \uses{lem:inference-zk:pi-hitting}
 \zksource{Chapter 13, Section~13.2.3}
-Let $x_1,\dots,x_n$ be independent and $A_a$, $a\in S$, a finite family of targets. Then
+Let $x_1,\dots,x_n$ be independent, $A_a$, $a\in S$, a finite family of targets and $F$ a
+forbidden set. Then
 \[
- \mathbb P(\forall a\in S\,\exists i:\ x_i\in A_a)
- =\sum_{T\subseteq S}(-1)^{|T|}\prod_{i=1}^n\Big(1-\mathbb P\big(x_i\in\textstyle
+ \mathbb P(\forall a\in S\,\exists i:\ x_i\in A_a,\ \text{and no }x_i\in F)
+ =\sum_{T\subseteq S}(-1)^{|T|}\prod_{i=1}^n\Big(1-\mathbb P\big(x_i\in F\cup\textstyle
  \bigcup_{a\in T}A_a\big)\Big).
 \]
-If the $x_i$ are identically distributed and the targets are disjoint of mass $p$, this is
-$\sum_{r=0}^{|S|}(-1)^r\binom{|S|}r(1-rp)^n$.
+If $F=\emptyset$, the $x_i$ are identically distributed and the targets are disjoint of mass
+$p$, this is $\sum_{r=0}^{|S|}(-1)^r\binom{|S|}r(1-rp)^n$.
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{lem:inference-zk:pi-hitting}
-Expand $\prod_{a\in S}(1-1[\text{no sample in }A_a])$ and integrate: the product over $a\in T$
-is the event that no sample lies in $\bigcup_{a\in T}A_a$
+Apply inclusion--exclusion to the events that no sample is forbidden and $A_a$ is missed. The
+intersection over $a\in T$ is the event that no sample lies in $F\cup\bigcup_{a\in T}A_a$
 (Lemma~\ref{lem:inference-zk:pi-hitting}).
 \end{proof}
 
@@ -556,6 +557,37 @@ In the notes a variable is frozen to each value with probability $p/2$, so $q=1-
 $\alpha_{\mathrm d}=\log_2(2-p)$. Averaging over configurations, the expected fraction of
 solutions tends to one below $\alpha_{\mathrm d}$. Parts (a) and (c), the number of clusters of
 each internal entropy and the condensation threshold, are not formalized.
+\end{remark}
+
+\begin{theorem}[At least two targets are missed: the joker message of Chapter~14]
+\label{thm:inference-zk:two-missed}
+  \lean{MeasureTheory.measureReal_pi_two_le_card_missed, Finset.sum_powerset_two_le_card}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+\zksource{Chapter 14, Section~14.3, survey propagation}
+With independent $x_i$ and targets $A_a$, $a\in S$,
+\[
+ \mathbb P(\text{at least two }A_a\text{ are missed})
+ =\sum_{T\subseteq S,\,|T|\ge2}(-1)^{|T|}(|T|-1)\prod_{i=1}^n
+ \Big(1-\mathbb P\big(x_i\in\textstyle\bigcup_{a\in T}A_a\big)\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+If $U$ is the set of missed targets then
+$\sum_{T\subseteq U,|T|\ge2}(-1)^{|T|}(|T|-1)$ equals one when $|U|\ge2$ and zero otherwise.
+Integrate this identity.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, survey propagation]\label{rem:inference-zk:survey}
+In the notes $x_k\in\{*,1,\dots,q\}$ is the warning from a neighbour and $A_a=\{a\}$. The
+message of colour $s$ is Theorem~\ref{thm:inference-zk:coverage} with targets the other colours
+and $F=\{s\}$. The joker message $n_*$ is Theorem~\ref{thm:inference-zk:two-missed}: the notes'
+formula omits the factor $|V|-1$. For $q=3$ and no neighbours the printed sum is $2$, while the
+probability is $1$. The relation (14.2) is the envelope theorem of
+Remark~\ref{rem:inference-zk:rem-complexity}. That survey propagation counts clusters and the
+resulting colourability threshold are conjectures in the notes and are not formalized.
 \end{remark}
 
 \section{Chapter 15: The random energy model}
@@ -734,7 +766,10 @@ The identity (16.10) and the variance formula (16.14) say that the derivative of
 is the tilted variance,
 \texttt{ProbabilityTheory.hasDerivAt\_integral\_tilted\_mul\_self}. The soft threshold
 (16.84)--(16.89) is \texttt{forall\_mul\_abs\_add\_le\_iff\_eq\_softThreshold}, and the binary
-input function (16.31) is the posterior mean of a Rademacher signal. In (16.58) and (16.67) the
+input function (16.31) is the posterior mean of a Rademacher signal.
+The perceptron output function (16.29) is the truncated mean
+\texttt{ProbabilityTheory.setIntegral\_Ici\_id\_gaussianReal} after the substitution
+$z=\omega+\sqrt Vw$. In (16.58) and (16.67) the
 factor multiplying the sum must be $\Sigma_i$, not $\Sigma_i^{-1}$; with it, (16.58)--(16.59)
 is elementary algebra. The derivation of relaxed and generalized message passing
 (16.4)--(16.63) rests on uncontrolled expansions and is not formalized, and (16.70) is cited

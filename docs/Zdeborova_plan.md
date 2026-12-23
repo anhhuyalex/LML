@@ -3345,8 +3345,11 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
 
 ### Chapter 14 (lines 6809--7016)
 - P (14.2): Legendre relations for `Psi(m) = sup (Sigma + m Phi)`; (14.3).
-- P survey propagation: the inclusion--exclusion forms of `n_nu`, `n_*`, `Z`, and the symmetric
-  `d`-regular formulas. O: that SP counts clusters, the colourability conjecture.
+- Done, survey propagation messages: colour messages are `measureReal_pi_forall_exists_mem` with a
+  forbidden set; the joker message is `measureReal_pi_two_le_card_missed`. **Erratum:** the notes'
+  `n_*` omits the factor `|V| - 1`.
+- Not formalized: that SP counts clusters, the colourability conjecture. (14.2) is the envelope
+  theorem.
 - Exercise 14.1(b) done (23 December): `RandomSubcube.tendsto_measureReal_exists_mem` and
   `_forall_notMem`, for any symbol law. The sampling step is `MeasureTheory.tendsto_measureReal_pi_*`
   (`PiHitting.lean`), which the maximum of Gaussians now uses too. Open: 14.1(a), (c) (counting the
@@ -3427,7 +3430,8 @@ Kept, and why:
   `hasDerivAt_integral_tilted_mul_self`; soft threshold (16.84)--(16.89); binary input (16.31).
 - Errata: (16.58) and (16.67) need `Sigma_i`, not its inverse, in front of the sum.
 - Not formalized: the r-BP and G-AMP derivation (16.4)--(16.63) (uncontrolled expansions),
-  (16.70) (cited), the perceptron output function (16.29) is still open.
+  (16.70) (cited).
+- (16.29) is `setIntegral_Ici_id_gaussianReal` under `z = omega + sqrt V w`; not restated.
 
 ### Chapter 17, perceptron (lines 8030--8146)
 - Covered (blueprint `rem:inference-zk:perceptron`): the zero-temperature limit of `Z(beta)` is
@@ -3441,7 +3445,7 @@ Kept, and why:
 - Not formalized: message passing for correlated covariates (18.26)--(18.31); the minimum-norm
   solution for `alpha < 1` is still to be checked against the double descent files.
 
-Source errors checked by hand (details in the runner prompt): (16.58), (16.67); (11.26); the missing `beta^2` in (12.62);
+Source errors checked by hand (details in the runner prompt): Chapter 14 `n_*`; (16.58), (16.67); (11.26); the missing `beta^2` in (12.62);
 (12.163) and the `alpha < 1` error `E` (correct: `E = 1 - alpha + alpha Delta / (1 - alpha)`); (12.164).
 
 ### Duplicates and generalizations in the Chapters 11--18 code (23 December 2026)
