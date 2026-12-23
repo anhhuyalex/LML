@@ -100,13 +100,13 @@ there is a constant `C` such that, for all points near `(w₀, h₀)` and for ev
 theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le {p₀ : ℝ × ℝ} (hh : 0 < p₀.2)
     {Q : ℝ × ℝ → ℝ} (hQ : ∀ p, Q p = ∫ z, Real.tanh (p.1 * z + p.2) ^ 2 ∂gaussianReal 0 1)
     (hAT : p₀.1 ^ 2 * ∫ z, (1 - Real.tanh (p₀.1 * z + p₀.2) ^ 2) ^ 2 ∂gaussianReal 0 1 < Q p₀) :
-    ∃ C ≥ 0, ∀ᶠ p in 𝓝 p₀, ∀ (N : ℕ) (Δ : ℝ × ℝ → ℝ)
-        (_ : ∀ p, Δ p = rsFunctional (p.1 / √(Q p)) p.2 (Q p) -
+    ∃ C ≥ 0, ∀ᶠ p in 𝓝 p₀, ∀ (N : ℕ) (Δ : ℝ × ℝ → ℝ),
+        (∀ p, Δ p = rsFunctional (p.1 / √(Q p)) p.2 (Q p) -
           ((N + 1 : ℕ) : ℝ)⁻¹ * ∫ g : FinPairs (N + 1) → ℝ, Real.log (∑ σ : Fin (N + 1) → ℤˣ,
             Real.exp ((√((N + 1 : ℕ) : ℝ))⁻¹ * (p.1 / √(Q p)) *
               (∑ p : FinPairs (N + 1), g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
                 p.2 * ∑ i, ((σ i : ℤ) : ℝ)))
-            ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)),
+            ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
       |Δ p - Δ p₀| ≤ C / (N + 1) := by
   have hQ1 : ContDiff ℝ 1 Q := funext hQ ▸ contDiff_one_integral_tanh_sq
   have hQ0 {p : ℝ × ℝ} (hp : 0 < p.2) : 0 < Q p := hQ p ▸ fixedPointMap_pos hp.ne' _
@@ -177,13 +177,13 @@ formula is exact. -/
 theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_le {p₀ : ℝ × ℝ} (hh : 0 < p₀.2)
     {Q : ℝ × ℝ → ℝ} (hQ : ∀ p, Q p = ∫ z, Real.tanh (p.1 * z + p.2) ^ 2 ∂gaussianReal 0 1)
     (hAT : p₀.1 ^ 2 * ∫ z, (1 - Real.tanh (p₀.1 * z + p₀.2) ^ 2) ^ 2 ∂gaussianReal 0 1 < Q p₀) :
-    ∃ C ≥ 0, ∀ᶠ p in 𝓝 p₀, ∀ (N : ℕ) (Δ : ℝ × ℝ → ℝ)
-        (_ : ∀ p, Δ p = rsFunctional (p.1 / √(Q p)) p.2 (Q p) -
+    ∃ C ≥ 0, ∀ᶠ p in 𝓝 p₀, ∀ (N : ℕ) (Δ : ℝ × ℝ → ℝ),
+        (∀ p, Δ p = rsFunctional (p.1 / √(Q p)) p.2 (Q p) -
           ((N + 1 : ℕ) : ℝ)⁻¹ * ∫ g : FinPairs (N + 1) → ℝ, Real.log (∑ σ : Fin (N + 1) → ℤˣ,
             Real.exp ((√((N + 1 : ℕ) : ℝ))⁻¹ * (p.1 / √(Q p)) *
               (∑ p : FinPairs (N + 1), g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
                 p.2 * ∑ i, ((σ i : ℤ) : ℝ)))
-            ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)),
+            ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
       |Δ p| ≤ C / (N + 1) := by
   let G : ℕ → ℝ × ℝ → ℝ := fun N p => rsFunctional (p.1 / √(Q p)) p.2 (Q p) -
     ((N + 1 : ℕ) : ℝ)⁻¹ * ∫ g : FinPairs (N + 1) → ℝ, Real.log (∑ σ : Fin (N + 1) → ℤˣ,

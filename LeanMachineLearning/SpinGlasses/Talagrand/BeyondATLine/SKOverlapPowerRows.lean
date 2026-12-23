@@ -39,14 +39,14 @@ namespace SpinGlasses
 of at most `K (ν(|R₁₂ - q|^{k+3}) + M⁻¹ ν(|R₁₂ - q|^k) + M^{-(k+1)})`. The constant `K` depends only
 on `k` and on an upper bound for `β²`. -/
 theorem exists_forall_abs_sk_pow_row_le (B : ℝ) (k : ℕ) :
-    ∃ K ≥ 0, ∀ {β h q qhat : ℝ} (_ : β ^ 2 ≤ B)
-      (_ : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-      (_ : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
-      (N : ℕ) (e : Option (Option (Fin 4)) ≃ Fin (4 + 2))
-      (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N β h ν₂ 2)
-      (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N β h ν₄ 4)
-      (ν₆ : ((Fin (4 + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N β h ν₆ (4 + 2))
-      {a c : Fin 4} (_ : a ≠ c),
+    ∃ K ≥ 0, ∀ {β h q qhat : ℝ}, β ^ 2 ≤ B →
+      ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q →
+      ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat →
+      ∀ (N : ℕ) (e : Option (Option (Fin 4)) ≃ Fin (4 + 2))
+      (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₂ 2 →
+      ∀ (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₄ 4 →
+      ∀ (ν₆ : ((Fin (4 + 2) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₆ (4 + 2) →
+      ∀ {a c : Fin 4}, a ≠ c →
       |ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ a i : ℝ)) ⬝ᵥ
@@ -224,11 +224,11 @@ theorem exists_forall_abs_sk_pow_row_le (B : ℝ) (k : ℕ) :
 `k`, on an upper bound for `β²`, and on a lower bound `δ > 0` for the absolute values of
 `1 - β² (1 - 2q + q̂)` and `1 - β² (1 - 4q + 3q̂)`. -/
 theorem exists_forall_sk_overlap_even_moment_le (B : ℝ) {δ : ℝ} (hδ : 0 < δ) (k : ℕ) :
-    ∃ K > 0, ∀ {β h q qhat : ℝ} (_ : β ^ 2 ≤ B)
-      (_ : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-      (_ : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
-      (_ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|) (_ : δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)|)
-      (N : ℕ) (ν : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N β h ν 2),
+    ∃ K > 0, ∀ {β h q qhat : ℝ}, β ^ 2 ≤ B →
+      ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q →
+      ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat →
+      δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)| → δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)| →
+      ∀ (N : ℕ) (ν : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν 2 →
       ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ (2 * k + 2)) ≤
         K * (ν (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ

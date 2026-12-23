@@ -71,8 +71,8 @@ theorem exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one {�
     (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) (k : ℕ) :
     ∃ K ≥ 0, ∀ᶠ x : ℝ × ℝ × ℝ in 𝓝 (β, h, q),
       ∫ z, Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2 →
-      ∀ (N : ℕ) (ν : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-        (_ : skReplicaAverage% N x.1 x.2.1 ν 2),
+      ∀ (N : ℕ) (ν : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ),
+        skReplicaAverage% N x.1 x.2.1 ν 2 →
       ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x.2.2) ^ (2 * k)) ≤ K / (N + 1) ^ k := by
   induction k with

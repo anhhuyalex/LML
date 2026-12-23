@@ -103,7 +103,7 @@ theorem abs_le_of_atMatrix_rows {b₂ b₁ b₀ U V W E δ B G : ℝ} (hδ : 0 <
 hypotheses of `sk_at_scalar_solution`, except that `4 β² < 1` is replaced by `δ ≤ |D₁|`,
 `δ ≤ |D₂|`, one has
 `|(U - 2V + W) - A²| ≤ 4E/δ` and `|U - (A² + 2B² + C²)| ≤ K(β, δ) E`. -/
-theorem sk_at_scalar_solution_of_abs (β q qhat M U V W R₀ R₁ R₂ E δ : ℝ) (hM : 0 < M)
+theorem sk_at_scalar_solution_of_abs {β q qhat M U V W R₀ R₁ R₂ E δ : ℝ} (hM : 0 < M)
     (hδ : 0 < δ) (hD₁ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|)
     (hD₂ : δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)|)
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat) (hqhq : qhat ≤ q)
@@ -168,7 +168,7 @@ theorem sk_at_scalar_solution_of_abs (β q qhat M U V W R₀ R₁ R₂ E δ : �
 
 /-- **The leading terms are `O(1/M)`:** with `δ ≤ |D₁|`, `δ ≤ |D₂|`,
 `|A² + 2B² + C²| ≤ (1/δ + 2/δ² + (1 + β²/δ + 6β²/δ²)/δ) / M`. -/
-theorem abs_at_leading_le (β q qhat M δ : ℝ) (hM : 0 < M) (hδ : 0 < δ)
+theorem abs_at_leading_le {β q qhat M δ : ℝ} (hM : 0 < M) (hδ : 0 < δ)
     (hD₁ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|)
     (hD₂ : δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)|)
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hqh0 : 0 ≤ qhat) (hqhq : qhat ≤ q) :

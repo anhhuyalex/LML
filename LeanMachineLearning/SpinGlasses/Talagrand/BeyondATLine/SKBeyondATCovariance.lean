@@ -173,43 +173,27 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
   have bu1 : skCavityBUnscaled q qhat 1 = q - q ^ 2 := by simp [skCavityBUnscaled]
   have bu0 : skCavityBUnscaled q qhat 0 = qhat - q ^ 2 := by simp [skCavityBUnscaled]
   simp only [atRowZero, atRowOne, atRowTwo, skCavityBCoef, bu2, bu1, bu0] at hR₀ hR₁ hR₂
-  have key := sk_at_scalar_solution_of_abs β q qhat ((N : ℝ) + 1) _ _ _ _ _ _ E δ hM0 hδ hD₁ hD₂
-    hq.1 hq.2 hqh_ge hqh_le hR₀ hR₁ hR₂ (by ring) (by ring) (by ring)
-  have hA := abs_at_leading_le β q qhat ((N : ℝ) + 1) δ hM0 hδ hD₁ hD₂ hq.1 hq.2 hqh_ge hqh_le
   have hrect := sk_rect_nu_eq N β h q ν₂ hν₂ ν₃ hν₃ ν₄ hν₄
-  refine ⟨?_, key.2, hA⟩
-  rw [hrect]
-  have e4 : 4 / ((N : ℝ) + 1) * (c₂ / D₁) = 4 * A2 := by
+  set U : ℝ := ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
+        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q))
+  set V : ℝ := ν₃ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
+        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 2 i : ℝ)) - q))
+  set W : ℝ := ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
+        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q))
+  have key := sk_at_scalar_solution_of_abs (U := U) (V := V) (W := W) hM0 hδ hD₁ hD₂ hq.1 hq.2
+    hqh_ge hqh_le hR₀ hR₁ hR₂ (by ring) (by ring) (by ring)
+  refine ⟨?_, key.2, abs_at_leading_le hM0 hδ hD₁ hD₂ hq.1 hq.2 hqh_ge hqh_le⟩
+  have e : 4 * (U - 2 * V + W) - 4 / ((N : ℝ) + 1) * (c₂ / D₁) = 4 * (U - 2 * V + W - A2) := by
     simp only [A2]
     field_simp
-  rw [e4]
-  have := key.1
-  have e5 : 4 * (ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)) -
-      2 * ν₃ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 2 i : ℝ)) - q)) +
-      ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q))) - 4 * A2 =
-      4 * ((ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)) -
-      2 * ν₃ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 2 i : ℝ)) - q)) +
-      ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q))) - A2) := by ring
-  rw [e5, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
-  calc 4 * |_| ≤ 4 * (4 * E / δ) := by gcongr
+  rw [hrect, e, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
+  calc 4 * |U - 2 * V + W - A2| ≤ 4 * (4 * E / δ) := by gcongr; exact key.1
     _ = 16 / δ * E := by ring
 
 /-- **Lemma 1.9.4 with uniform constants.** Let `q` be a fixed point, `q̂ = 𝔼 tanh⁴`,
@@ -218,21 +202,21 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
 `|𝓡ᵢ| ≤ K (M^{-3/2} + ν(|R₁₂ - q|³))`. The constant `V` is explicit, and `|V| ≤ K`. The constant `K`
 depends only on an upper bound for `β²` and on a lower bound `δ > 0` for `|D₁|` and `|D₂|`. -/
 theorem exists_forall_sk_overlap_second_moments_remainders (B : ℝ) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ {β h q qhat V : ℝ} (_ : β ^ 2 ≤ B)
-      (_ : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-      (_ : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
-      (_ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|) (_ : δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)|)
-      (_ : V = (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) +
+    ∃ K : ℝ, 0 < K ∧ ∀ {β h q qhat V : ℝ}, β ^ 2 ≤ B →
+      ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q →
+      ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat →
+      δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)| → δ ≤ |1 - β ^ 2 * (1 - 4 * q + 3 * qhat)| →
+      V = (1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)) +
         2 * ((q - qhat) /
           ((1 - β ^ 2 * (1 - 2 * q + qhat)) * (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)))) +
         (qhat - q ^ 2 + β ^ 2 * (qhat - q ^ 2) *
             ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat))) +
           2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) *
             ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) *
-              (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))),
+              (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) →
       |V| ≤ K ∧ ∀ (N : ℕ)
-        (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N β h ν₂ 2)
-        (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N β h ν₄ 4),
+        (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₂ 2 →
+        ∀ (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₄ 4 →
         |ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2) -
           4 / ((N : ℝ) + 1) * ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)))| ≤
@@ -261,7 +245,7 @@ theorem exists_forall_sk_overlap_second_moments_remainders (B : ℝ) {δ : ℝ} 
   have m3 : K₃ (β ^ 2) ≤ K₃ B' := by dsimp only [K₃]; gcongr
   have hq := fixedPoint_mem_Icc hfix
   have hVK : |V| ≤ K₃ (β ^ 2) := by
-    have h4 := abs_at_leading_le β q qhat 1 δ one_pos hδ hD₁ hD₂ hq.1 hq.2
+    have h4 := abs_at_leading_le one_pos hδ hD₁ hD₂ hq.1 hq.2
       (hqhat ▸ integral_nonneg fun x => by positivity) (qhat_le_of_fixedPoint β q h qhat hfix hqhat)
     simpa only [one_mul, div_one, ← hV] using h4
   refine ⟨by linarith, fun N ν₂ hν₂ ν₄ hν₄ => ?_⟩
@@ -309,8 +293,8 @@ theorem sk_overlap_second_moments_remainders {β h q qhat V : ℝ}
           ((q - qhat) / ((1 - β ^ 2 * (1 - 2 * q + qhat)) *
             (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qhat))) :
     ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ)
-      (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N β h ν₂ 2)
-      (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N β h ν₄ 4),
+      (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₂ 2 →
+      ∀ (ν₄ : ((Fin 4 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₄ 4 →
       |ν₄ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2) -
         4 / ((N : ℝ) + 1) * ((1 - 2 * q + qhat) / (1 - β ^ 2 * (1 - 2 * q + qhat)))| ≤

@@ -128,7 +128,7 @@ theorem tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one {β h q 
           (sk_replica_avg_smul N 2 β h _ (hν₂ N)) (sk_replica_avg_mono N 2 β h _ (hν₂ N)) _
           (fun σ => abs_inv_mul_units_dotProduct_sub_le_two (c := (N : ℝ) + 1) (by simp)
             (abs_fixedPoint_le_one hfix) (σ 0) (σ 1)) hε.le 2
-        simp only [sq_abs] at h4
+        simp only [sq_abs, pow_two] at h4
         exact h4.trans_eq (by norm_num)
       calc ((N : ℝ) + 1) * D N
           ≤ ((N : ℝ) + 1) * (ε * U N + 8 * (C * Real.exp (-(c * (N + 1))))) := by

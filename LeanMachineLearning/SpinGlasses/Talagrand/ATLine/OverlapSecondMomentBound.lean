@@ -47,9 +47,9 @@ theorem exists_eventually_abs_sk_avg_overlap_sq_sub_le_of_almeidaThouless_lt_one
     (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
     ∃ C ≥ 0, ∀ᶠ x : ℝ × ℝ × ℝ in 𝓝 (β, h, q),
       ∫ z, Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2 →
-      ∀ (N : ℕ) (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-        (_ : skReplicaAverage% N x.1 x.2.1 ν₂ 2)
-        (ν₁ : ((Fin 1 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N x.1 x.2.1 ν₁ 1),
+      ∀ (N : ℕ) (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ),
+        skReplicaAverage% N x.1 x.2.1 ν₂ 2 →
+        ∀ (ν₁ : ((Fin 1 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N x.1 x.2.1 ν₁ 1 →
       |ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ))) ^ 2) - x.2.2 ^ 2| ≤ C / (N + 1) ∧
       |ν₁ (fun σ => ((σ 0 (Fin.last N) : ℤˣ) : ℝ)) -

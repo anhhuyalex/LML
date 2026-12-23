@@ -275,12 +275,12 @@ site is `𝔼 tanh^n (β √q Z + h)`, up to the error `K (𝔼 ⟨(R₁₂ - q)
 For two replicas the first order expansion is an equation for `𝔼 ⟨R₁₂ - q⟩` with the coefficient
 `D₂`. For `n` replicas the expansion bounds the error by a multiple of the solution. -/
 theorem exists_forall_abs_sk_avg_prod_last_spin_sub_le (B : ℝ) {δ : ℝ} (hδ : 0 < δ) (n : ℕ) :
-    ∃ K ≥ 0, ∀ {β h q : ℝ} (_ : β ^ 2 ≤ B)
-      (_ : ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
-      (_ : δ ≤ |1 - β ^ 2 * (1 - 4 * q +
-        3 * ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1)|) (N : ℕ)
-      (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N β h ν n)
-      (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N β h ν₂ 2),
+    ∃ K ≥ 0, ∀ {β h q : ℝ}, β ^ 2 ≤ B →
+      ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q →
+      δ ≤ |1 - β ^ 2 * (1 - 4 * q +
+        3 * ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1)| → ∀ (N : ℕ)
+      (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν n →
+      ∀ (ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N β h ν₂ 2 →
       |ν (fun σ => ∏ r, ((σ r (Fin.last N) : ℤˣ) : ℝ)) -
           ∫ z, Real.tanh (β * √q * z + h) ^ n ∂gaussianReal 0 1| ≤
         K * (ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
