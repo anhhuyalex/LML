@@ -10,7 +10,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPertu
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import TauCeti.Algebra.BigOperators.Finset.NormalizeWeights
 
@@ -25,8 +24,6 @@ of such factors by an exponential.
 ## Main results
 
 * `TauCeti.hasDerivAt_normalizeWeights_mul_prod`: the derivative when all factors are perturbed.
-* `TauCeti.hasDerivAt_log_sum_of_logDeriv`: the derivative of a log-partition function is the
-  average, under the normalized weights, of the logarithmic derivatives of the weights.
 * `TauCeti.sum_abs_normalizeWeights_sub_le_of_relative_bound`: stability under relative errors.
 * `TauCeti.sum_abs_normalizeWeights_mul_one_sub_sub_le`: the effect of omitting one factor.
 * `TauCeti.sum_abs_normalizeWeights_mul_prod_one_sub_sub_le`: the effect of the exponential
@@ -70,16 +67,7 @@ theorem hasDerivAt_normalizeWeights_mul_prod {𝕜 ι κ : Type*} [NontriviallyN
   rw [h0, hsum]
   simp only [mul_zero, add_zero, sub_div, sum_sub_distrib]
   field_simp
-
-/-- **The derivative of a log-partition function**: if each weight `F t` has logarithmic
-derivative `g t` at `x`, then `log ∑ t, F t` has as derivative the average of `g` under the
-normalized weights. -/
-theorem hasDerivAt_log_sum_of_logDeriv {ι : Type*} [Fintype ι] {F : ι → ℝ → ℝ} {g : ι → ℝ} {x : ℝ}
-    (hF : ∀ t, HasDerivAt (F t) (F t x * g t) x) (h0 : ∑ t, F t x ≠ 0) :
-    HasDerivAt (fun y => Real.log (∑ t, F t y))
-      (∑ t, normalizeWeights (fun s => F s x) t * g t) x := by
-  refine ((HasDerivAt.fun_sum fun t _ => hF t).log h0).congr_deriv ?_
-  simp only [normalizeWeights_apply, sum_div, div_mul_eq_mul_div]
+  rw [mul_right_comm, mul_div_cancel_right₀ _ (prod_ne_zero_iff.2 hd)]
 
 section Stability
 

@@ -65,25 +65,14 @@ wrapper definitions (scoped notations instead) and no thin wrapper theorems (del
 restatement only if it discharges real hypotheses. Model-independent lemmas go to `ForMathlib`. A claim that is not
 formalized needs a reason a human can read, in the blueprint remark `rem:inference-zk:gap-status`.
 
-**Where things stand.** Chapters 1–9 are formalized. The Chapters 10–18 inventory is in the plan.
-Chapter 10's joint law and posterior ((10.5)–(10.6)) are in `BlockModel.lean`, using the
-heterogeneous edge law in `IndependentEdgeMeasure.lean`. The paramagnetic fixed point, free
-entropy, Jacobian and threshold
-((10.30), (10.31), (10.33), (10.36)–(10.37)) are in `BlockModelBP.lean` and the new
-`blueprint/src/chapters/inference_zdeborova_part3.tex`. The block-model and Chapter 6 Potts
-Jacobians now share the generic normalized-product derivative. Use `TauCeti.normalizeWeights`
-directly for finite weights. There is no separate block-model update definition.
+**Where things stand.** Chapters 1–10 are formalized (Chapter 10 in `BlockModel*.lean`,
+`IndependentEdgeMeasure.lean` and `blueprint/src/chapters/inference_zdeborova_part3.tex`; what was left out and why
+is in the plan). Generic tools from it: `TauCeti.hasDerivAt_normalizeWeights_mul_prod`,
+`TauCeti.hasDerivAt_log_sum_of_logDeriv`, the `TauCeti.sum_abs_normalizeWeights_*` stability bounds,
+`ProbabilityTheory.posterior_real_singleton_eq_normalizeWeights`, `SimpleGraph.sum_log_mul_pow_degree`.
+Use `TauCeti.normalizeWeights` directly for finite weights.
 
-**Next steps in Chapter 10 (source lines 4913–5252).**
-1. The expected agreement in (10.8) is in `ProbabilityTheory.compProd_apply_label_eq_estimator`.
-   Use `integral_posterior_pair_eq_integral_prod` in the same file for the finite-size
-   replica identity underlying (10.9).
-2. The finite bounds for (10.13)–(10.16) are in `BlockModelBP.lean`. The blueprint states the
-   additional hypotheses for the printed rate. The finite variance in (10.35) cites Mathlib.
-3. Handle (10.39)–(10.41) with the transpose of `SimpleGraph.hashimotoMatrix` from
-   `TauCeti.Combinatorics.SimpleGraph.Hashimoto`, then Exercises 10.1 and 10.2.
-
-Then Chapters 11–18 as listed in the plan. The strongest targets, if Chapter 10 is blocked: the random energy model
+**Next steps.** Chapters 11–18 as listed in the plan. The strongest targets: the random energy model
 free energy (15.3)–(15.12; nothing in LML, Mathlib or Tau Ceti), Exercises 15.3 and 14.1, and "an AMP fixed point
 minimises the LASSO" (12.154; soft threshold is in Tau Ceti's `Statistics/Nonparametric/GaussianSequence`).
 Theorem 17 should follow from `tendsto_measureReal_ampField_goeAction` at zero spike. The joint state evolution of

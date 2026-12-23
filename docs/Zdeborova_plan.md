@@ -3144,9 +3144,9 @@ to be written in the blueprint gap remark.
   graph. See `IndependentEdgeMeasure.lean`, `BlockModel.lean` and the part 3 blueprint.
 - Done, finite expectation in (10.8): `ProbabilityTheory.compProd_apply_label_eq_estimator`.
   It allows any measurable label feature of the parameter and a finite observation kernel.
-  R/P (10.9): reuse `integral_posterior_pair_eq_integral_prod` for the finite-size replica
-  identity and handle label permutations. The thermodynamic overlap limits require a separate
-  concentration or convergence argument.
+- Done, finite form of (10.9): `ProbabilityTheory.measureReal_prod_eq_perm_le` (rearrangement
+  inequality for two independent samples). O: exchanging the maximum over permutations with the
+  expectation as `N -> infinity` needs the concentration the text assumes.
 - Done for (10.14)--(10.16) under explicit field and message-error bounds. The proof controls
   the normalized update in `ℓ¹`, with error at most `2 ε exp H`, where `ε` is the sum of
   the Taylor, message-change and omitted-vertex budgets and `H` bounds the field. The
@@ -3155,17 +3155,16 @@ to be written in the blueprint gap remark.
   the change from omitting one factor by twice the maximum success probability.
 - Done (10.30), (10.31), (10.33), (10.36)--(10.37): `BlockModelBP.lean` and
   `inference_zdeborova_part3.tex`. Chapter 6's Potts and Chapter 10's block-model derivatives now
-  use one proof of `TauCeti.hasDerivAt_normalizeWeights_mul_prod_ite`.
+  use one proof of `TauCeti.hasDerivAt_normalizeWeights_mul_prod`.
 - R (10.35): the finite variance calculation reuses `IndepFun.variance_sum` and
   `variance_const_mul`. Lean Explore also found Tau Ceti's weighted-coordinate result.
   The finite result has an arbitrary actual leaf count and needs only pairwise independence.
-- P (10.39)--(10.41):
-  the linearised map is the Kronecker product of the transfer matrix and the non-backtracking
-  matrix. Lean Explore found `SimpleGraph.hashimotoMatrix` and
-  `SimpleGraph.hashimotoMatrix_apply` in the pinned `TauCeti.Combinatorics.SimpleGraph.Hashimoto`.
-  The book orders an outgoing dart before its incoming predecessor, so use the transpose of
-  Tau Ceti's forward-edge matrix. Use Mathlib's Kronecker product and sum over a product type.
-- P Exercise 10.1 (rewrite of the Bethe free entropy), Exercise 10.2 (stationarity conditions).
+- Done (10.39)--(10.41): `BlockModel.hasDerivAt_bpUpdate_dart`, the Kronecker product of the
+  transposed `SimpleGraph.hashimotoMatrix` (Tau Ceti) and the transfer matrix.
+- Done Exercise 10.1 (the finite estimate `Real.abs_neg_sum_log_one_sub_sub_sum_le`) and
+  Exercise 10.2 (`BlockModelLearning.lean`). (10.23) writes the global term as `n^T c n / 2`; the
+  stationarity identities are exact with the average marginal `m` in place of `n`, and with `n`
+  the derivative in `n` has an extra term unless the degrees are balanced.
 - O: exactness conjecture (10.24)--(10.26), phase diagram, numerics, spectral-method optimality.
 
 Chapter 10 reuse audit. Octo at LML revision `f1bc3d4562ba9398cf77944da273f3336ad38096` returned
@@ -3374,6 +3373,3 @@ Kept, and why:
 - `Potts.hasDerivAt_bp_update_uniform` is not an instance of `BlockModel.hasDerivAt_bpUpdate_const`:
   the two updates agree only on normalized messages. Both use the general derivative.
 - `compProd_graphKernel_apply_singleton` stays: it is (10.5) with the edge product written out.
-
-Next in Chapter 10: (10.39)--(10.41) with `SimpleGraph.hashimotoMatrix` (Tau Ceti), (10.9) in finite
-form, Exercises 10.1 and 10.2.

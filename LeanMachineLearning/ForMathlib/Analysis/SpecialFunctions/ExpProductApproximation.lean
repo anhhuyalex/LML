@@ -94,7 +94,7 @@ theorem abs_neg_sum_log_one_sub_sub_sum_le {ι : Type*} [DecidableEq ι] (s e : 
       (sub_pos.2 hδ) (sub_le_sub_left (hp i hi).2 1))
   have hsplit : -(∑ i ∈ s \ e, log (1 - p i)) - ∑ i ∈ s, p i =
       -(∑ i ∈ s \ e, (p i + log (1 - p i))) - ∑ i ∈ s ∩ e, p i := by
-    rw [← sum_inter_add_sum_diff s e p, sum_add_distrib]
+    rw [← sum_inter_add_sum_sdiff s e p, sum_add_distrib]
     ring
   rw [hsplit]
   refine (abs_sub _ _).trans (add_le_add ?_ ?_)

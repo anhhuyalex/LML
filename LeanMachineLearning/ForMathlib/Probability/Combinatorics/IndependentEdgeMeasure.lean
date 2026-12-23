@@ -66,7 +66,8 @@ instance [Countable V] (p : Sym2 V → I) : IsProbabilityMeasure (independentEdg
 theorem independentEdgeMeasure_const [Countable V] (p : I) :
     independentEdgeMeasure (V := V) (fun _ => p) = G(V, p) := by
   ext S
-  rw [independentEdgeMeasure_def, measurableEmbedding_edgeIndicator.comap_apply, binomialRandom_apply]
+  rw [independentEdgeMeasure_def, measurableEmbedding_edgeIndicator.comap_apply,
+    binomialRandom_apply]
 
 open scoped Classical in
 /-- The mass of a finite graph is the product of its Bernoulli coordinate masses. -/
@@ -74,7 +75,8 @@ theorem independentEdgeMeasure_singleton [Fintype V] (p : Sym2 V → I) (G : Sim
     independentEdgeMeasure p {G} =
       ∏ e : Sym2 V, Ber(¬ e.IsDiag, False, p e) {e ∈ G.edgeSet} := by
   classical
-  rw [independentEdgeMeasure_def, measurableEmbedding_edgeIndicator.comap_apply, Set.image_singleton,
+  rw [independentEdgeMeasure_def, measurableEmbedding_edgeIndicator.comap_apply,
+    Set.image_singleton,
     Measure.infinitePi_singleton_of_fintype]
 
 end SimpleGraph

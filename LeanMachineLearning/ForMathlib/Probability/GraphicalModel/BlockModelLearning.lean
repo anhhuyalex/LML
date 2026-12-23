@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Combinatorics.SimpleGraph.Dart
@@ -47,6 +48,7 @@ noncomputable def vertexWeight (n m : Λ → ℝ) (c : Matrix Λ Λ ℝ) (χ : G
     (t : Λ) : ℝ :=
   n t * Real.exp (-(c *ᵥ m) t) * ∏ a : G.Dart with a.snd = i, (c *ᵥ χ a) t
 
+omit [Fintype V] in
 theorem vertexWeight_def (n m : Λ → ℝ) (c : Matrix Λ Λ ℝ) (χ : G.Dart → Λ → ℝ) (i : V) (t : Λ) :
     vertexWeight G n m c χ i t =
       n t * Real.exp (-(c *ᵥ m) t) * ∏ a : G.Dart with a.snd = i, (c *ᵥ χ a) t := (rfl)
@@ -70,9 +72,9 @@ which vanishes on the directions preserving the normalization of `n`. -/
 theorem hasDerivAt_betheFreeEntropy_fraction {n m δ : Λ → ℝ} {c : Matrix Λ Λ ℝ}
     {χ : G.Dart → Λ → ℝ} (hn : ∀ t, n t ≠ 0) (hZ : ∀ i, ∑ t, vertexWeight G n m c χ i t ≠ 0)
     (hm : ∀ t, ∑ i, normalizeWeights (vertexWeight G n m c χ i) t = Fintype.card V * m t) :
-    HasDerivAt (fun y => betheFreeEntropy G (n + y • δ) m c χ)
+    HasDerivAt (fun y : ℝ => betheFreeEntropy G (n + y • δ) m c χ)
       (Fintype.card V * ∑ t, m t * δ t / n t) 0 := by
-  have hw (i : V) (t : Λ) : HasDerivAt (fun y => vertexWeight G (n + y • δ) m c χ i t)
+  have hw (i : V) (t : Λ) : HasDerivAt (fun y : ℝ => vertexWeight G (n + y • δ) m c χ i t)
       (vertexWeight G (n + (0 : ℝ) • δ) m c χ i t * (δ t / n t)) 0 := by
     simp only [vertexWeight_def, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     refine ((((hasDerivAt_mul_const (δ t)).const_add (n t)).mul_const _).mul_const _).congr_deriv ?_
@@ -88,9 +90,10 @@ theorem hasDerivAt_betheFreeEntropy_fraction {n m δ : Λ → ℝ} {c : Matrix �
   rw [← sum_mul, hm]
   ring
 
+omit [Fintype V] in
 /-- At a belief propagation fixed point the marginal of the initial vertex of a dart is the
 normalized product of the two messages on its edge. -/
-theorem normalizeWeights_vertexWeight_dart [DecidableRel G.Adj] {n m : Λ → ℝ} {c : Matrix Λ Λ ℝ}
+theorem normalizeWeights_vertexWeight_dart {n m : Λ → ℝ} {c : Matrix Λ Λ ℝ}
     {χ u : G.Dart → Λ → ℝ}
     (hu : ∀ b t, u b t = n t * Real.exp (-(c *ᵥ m) t) *
       ∏ a : G.Dart with a.snd = b.fst ∧ b ≠ a.symm, (c *ᵥ χ a) t)
@@ -99,8 +102,8 @@ theorem normalizeWeights_vertexWeight_dart [DecidableRel G.Adj] {n m : Λ → �
       χ b t * (c *ᵥ χ b.symm) t / (χ b ⬝ᵥ c *ᵥ χ b.symm) := by
   have hsplit (s : Λ) : vertexWeight G n m c χ b.fst s =
       (∑ r, u b r) * (χ b s * (c *ᵥ χ b.symm) s) := by
-    have hset : ({a : G.Dart | a.snd = b.fst} : Finset G.Dart) =
-        insert b.symm {a : G.Dart | a.snd = b.fst ∧ b ≠ a.symm} := by
+    have hset : univ.filter (fun a : G.Dart => a.snd = b.fst) =
+        insert b.symm (univ.filter fun a : G.Dart => a.snd = b.fst ∧ b ≠ a.symm) := by
       ext a
       simp only [mem_insert, mem_filter, mem_univ, true_and]
       constructor
@@ -112,17 +115,18 @@ theorem normalizeWeights_vertexWeight_dart [DecidableRel G.Adj] {n m : Λ → �
         exacts [rfl, ha.1]
     have hs : (∑ r, u b r) * χ b s = u b s := by
       rw [hfix, normalizeWeights_apply, mul_div_cancel₀ _ hu0]
-    rw [vertexWeight_def, hset, prod_insert (by simp), ← mul_assoc, hs, hu]
+    rw [vertexWeight_def, hset, prod_insert (by simp), ← mul_assoc (∑ r, u b r), hs, hu]
     ring
   rw [show vertexWeight G n m c χ b.fst = fun s => (∑ r, u b r) * (χ b s * (c *ᵥ χ b.symm) s)
     from funext hsplit, normalizeWeights_const_mul hu0, normalizeWeights_apply]
   rfl
 
+omit [Fintype V] in
 /-- The derivative of the vertex terms in the affinities, before summing over the vertices. -/
 private theorem hasDerivAt_log_sum_vertexWeight {n m : Λ → ℝ} {c Δ : Matrix Λ Λ ℝ}
     {χ : G.Dart → Λ → ℝ} {i : V} (hpos : ∀ a t, (c *ᵥ χ a) t ≠ 0)
     (hZ : ∑ t, vertexWeight G n m c χ i t ≠ 0) :
-    HasDerivAt (fun y => Real.log (∑ t, vertexWeight G n m (c + y • Δ) χ i t))
+    HasDerivAt (fun y : ℝ => Real.log (∑ t, vertexWeight G n m (c + y • Δ) χ i t))
       (∑ t, normalizeWeights (vertexWeight G n m c χ i) t *
         (∑ a : G.Dart with a.snd = i, (Δ *ᵥ χ a) t / (c *ᵥ χ a) t - (Δ *ᵥ m) t)) 0 := by
   have haff (v : Λ → ℝ) (t : Λ) (y : ℝ) :
@@ -130,13 +134,13 @@ private theorem hasDerivAt_log_sum_vertexWeight {n m : Λ → ℝ} {c Δ : Matri
     simp [add_mulVec, smul_mulVec]
   have hlin (p q : ℝ) : HasDerivAt (fun y => p + y * q) q 0 :=
     (hasDerivAt_mul_const q).const_add p
-  have hw (t : Λ) : HasDerivAt (fun y => vertexWeight G n m (c + y • Δ) χ i t)
+  have hw (t : Λ) : HasDerivAt (fun y : ℝ => vertexWeight G n m (c + y • Δ) χ i t)
       (vertexWeight G n m (c + (0 : ℝ) • Δ) χ i t *
         (∑ a : G.Dart with a.snd = i, (Δ *ᵥ χ a) t / (c *ᵥ χ a) t - (Δ *ᵥ m) t)) 0 := by
     simp only [vertexWeight_def, haff]
     refine (((hlin _ _).neg.exp.const_mul (n t)).mul (HasDerivAt.fun_finsetProd fun a _ =>
       hlin ((c *ᵥ χ a) t) ((Δ *ᵥ χ a) t))).congr_deriv ?_
-    have hP : ∑ a : G.Dart with a.snd = i, (∏ e ∈ {a : G.Dart | a.snd = i}.erase a,
+    have hP : ∑ a : G.Dart with a.snd = i, (∏ e ∈ (univ.filter fun a : G.Dart => a.snd = i).erase a,
           ((c *ᵥ χ e) t + 0 * (Δ *ᵥ χ e) t)) • (Δ *ᵥ χ a) t =
         (∏ a : G.Dart with a.snd = i, (c *ᵥ χ a) t) *
           ∑ a : G.Dart with a.snd = i, (Δ *ᵥ χ a) t / (c *ᵥ χ a) t := by
@@ -154,7 +158,7 @@ private theorem hasDerivAt_log_sum_vertexWeight {n m : Λ → ℝ} {c Δ : Matri
 sum of the vertex marginals, the derivative of the Bethe free entropy in the symmetric direction `Δ`
 is half of `∑ b, χ b ⬝ᵥ Δ *ᵥ χ b.symm / Zᵇ - N (m ⬝ᵥ Δ *ᵥ m)`. Its vanishing for the indicator of a
 pair of labels is the update rule (10.28). -/
-theorem hasDerivAt_betheFreeEntropy_affinity [DecidableRel G.Adj] {n m : Λ → ℝ}
+theorem hasDerivAt_betheFreeEntropy_affinity {n m : Λ → ℝ}
     {c Δ : Matrix Λ Λ ℝ} {χ u : G.Dart → Λ → ℝ}
     (hu : ∀ b t, u b t = n t * Real.exp (-(c *ᵥ m) t) *
       ∏ a : G.Dart with a.snd = b.fst ∧ b ≠ a.symm, (c *ᵥ χ a) t)
@@ -162,7 +166,7 @@ theorem hasDerivAt_betheFreeEntropy_affinity [DecidableRel G.Adj] {n m : Λ → 
     (hpos : ∀ a t, (c *ᵥ χ a) t ≠ 0) (hE : ∀ b : G.Dart, χ b ⬝ᵥ c *ᵥ χ b.symm ≠ 0)
     (hZ : ∀ i, ∑ t, vertexWeight G n m c χ i t ≠ 0)
     (hm : ∀ t, ∑ i, normalizeWeights (vertexWeight G n m c χ i) t = Fintype.card V * m t) :
-    HasDerivAt (fun y => betheFreeEntropy G n m (c + y • Δ) χ)
+    HasDerivAt (fun y : ℝ => betheFreeEntropy G n m (c + y • Δ) χ)
       ((∑ b : G.Dart, (χ b ⬝ᵥ Δ *ᵥ χ b.symm) / (χ b ⬝ᵥ c *ᵥ χ b.symm) -
         Fintype.card V * (m ⬝ᵥ Δ *ᵥ m)) / 2) 0 := by
   have hlin (v w : Λ → ℝ) : HasDerivAt (fun y : ℝ => v ⬝ᵥ (c + y • Δ) *ᵥ w) (v ⬝ᵥ Δ *ᵥ w) 0 := by
@@ -191,7 +195,7 @@ theorem hasDerivAt_betheFreeEntropy_affinity [DecidableRel G.Adj] {n m : Λ → 
     have hfst : a.snd = a.symm.fst := rfl
     simp only [Function.Involutive.coe_toPerm, hfst,
       normalizeWeights_vertexWeight_dart G hu hfix (hu0 _), SimpleGraph.Dart.symm_symm]
-    rw [dotProduct, sum_div]
+    rw [show χ a.symm ⬝ᵥ Δ *ᵥ χ a = ∑ t, χ a.symm t * (Δ *ᵥ χ a) t from rfl, sum_div]
     refine sum_congr rfl fun t _ => ?_
     field_simp [hpos a t]
   have hfield : ∑ i, ∑ t, normalizeWeights (vertexWeight G n m c χ i) t * (Δ *ᵥ m) t =

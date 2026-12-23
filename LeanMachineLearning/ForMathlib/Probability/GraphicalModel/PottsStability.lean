@@ -66,7 +66,7 @@ theorem hasDerivAt_bp_update_uniform {κ : Type*} [DecidableEq κ] (T : Finset �
   have hsum (k : κ) : (if k = k₀ then v s else 0) - (∑ i : Λ, 1 / q * if k = k₀ then v i else 0) =
       if k = k₀ then v s - ∑ i : Λ, 1 / q * v i else 0 := by
     split_ifs <;> simp
-  simp only [hsum, ite_div, zero_div, sum_ite_eq' T k₀, if_pos hk₀] at h
+  simp only [hsum, ite_div, zero_div, sum_ite_eq' T k₀, ite_eq_left hk₀] at h
   have hscale : 1 / q * q = 1 := one_div_mul_cancel hq0.ne'
   have hmean : ∑ i : Λ, 1 / q * v i = -θ / q := by
     simp [v, div_eq_mul_inv, mul_comm]

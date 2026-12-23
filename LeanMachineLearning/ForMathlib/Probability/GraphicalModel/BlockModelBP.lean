@@ -23,7 +23,8 @@ proportional to `w a * ∏ k ∈ T, ∑ b, c a b * χ k b` (10.15).
 
 The graph is *balanced* when every label has the same average degree, `∑ b, c a b * n b = d`
 (10.29). The errors made by dropping non-edge factors, (10.13)–(10.16), are bounds on
-normalized weights: see `TauCeti.sum_abs_normalizeWeights_mul_prod_one_sub_sub_le`. Then constant messages equal to `n` are a fixed point (10.30), the derivative of the
+normalized weights: see `TauCeti.sum_abs_normalizeWeights_mul_prod_one_sub_sub_le`. Then constant
+messages equal to `n` are a fixed point (10.30), the derivative of the
 update there is `n a * (c a b / d - 1)` (10.33), and the Bethe free entropy is
 `-(d / 2) * (1 - log d)` (10.31). For two affinities, equal group sizes and degree `d`, the
 stability criterion `d * λ² > 1` reads `|c_in - c_out| > q * √d` (10.37).
@@ -82,14 +83,14 @@ theorem hasDerivAt_bpUpdate_const [DecidableEq Λ] [DecidableEq κ] {n : Λ → 
   have hv (k : κ) (i : Λ) : (if k = k₀ then c i b else 0) - (∑ j, n j * if k = k₀ then c j b else 0)
       = if k = k₀ then c i b - d else 0 := by
     split_ifs <;> simp [hcol]
-  simp only [hv, ite_div, zero_div, sum_ite_eq' T k₀, if_pos hk₀, sub_div, div_self hd]
+  simp only [hv, ite_div, zero_div, sum_ite_eq' T k₀, ite_eq_left hk₀, sub_div, div_self hd]
 
 /-- **Linearised belief propagation** (10.39)–(10.41). Perturb all messages on the darts of `G` by
 `y * ε`. The derivative of the updated message on the dart `b` in label `t` is the entry `(b, t)`
 of `(Bᵀ ⊗ T) ε`, where `B` is the non-backtracking matrix and `T a c = n a * (c a c / d - 1)`
 is the transfer matrix (10.33). -/
-theorem hasDerivAt_bpUpdate_dart {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Fintype G.Dart]
-    [DecidableRel G.Adj] {n : Λ → ℝ} {c : Λ → Λ → ℝ} {d e : ℝ} (hn : ∑ a, n a = 1)
+theorem hasDerivAt_bpUpdate_dart {V : Type*} [DecidableEq V] (G : SimpleGraph V)
+    [Fintype G.Dart] {n : Λ → ℝ} {c : Λ → Λ → ℝ} {d e : ℝ} (hn : ∑ a, n a = 1)
     (hc : ∀ a, ∑ b, c a b * n b = d) (hcol : ∀ b, ∑ a, n a * c a b = d) (hd : d ≠ 0)
     (he : e ≠ 0) (ε : G.Dart × Λ → ℝ) (b : G.Dart) (t : Λ) :
     HasDerivAt (fun y => normalizeWeights (fun i => n i * e *
@@ -110,11 +111,12 @@ theorem hasDerivAt_bpUpdate_dart {V : Type*} [DecidableEq V] (G : SimpleGraph V)
       ∑ j, (c t j / d - 1) * ε (a, j) := by
     rw [mul_sum, ← sum_sub_distrib, sum_div]
     exact sum_congr rfl fun j _ => by field_simp
-  simp only [hmean, hterm, Matrix.mulVec, dotProduct, Fintype.sum_prod_type, sum_filter,
+  simp only [hmean, hterm]
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, sum_filter,
     Matrix.kroneckerMap_apply, Matrix.transpose_apply, SimpleGraph.hashimotoMatrix_apply,
     Matrix.of_apply, mul_sum]
   refine sum_congr rfl fun a _ => ?_
-  split_ifs <;> simp [mul_assoc]
+  split_ifs <;> simp [mul_assoc, mul_sum]
 
 /-- The equal-size two-affinity transfer matrix in (10.37) is a scalar multiple of the
 centering matrix. Its action on a vector follows from `Matrix.centeringMatrix_mulVec_apply`. -/

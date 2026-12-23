@@ -370,10 +370,11 @@ Krzakala--Zdeborová, (10.9)): if `x` and `x'` are independent with the same law
 finitely many values, then `ℙ(ℓ x = π (ℓ x')) ≤ ℙ(ℓ x = ℓ x')` for every permutation `π`. For two
 posterior samples, and hence by the Nishimori identity for the truth and a posterior sample, the
 maximum over permutations in the overlap is attained at the identity. -/
-theorem measureReal_prod_eq_perm_le {Ω L : Type*} [MeasurableSpace Ω] [Fintype L]
+theorem measureReal_prod_eq_perm_le {Ω L : Type*} [MeasurableSpace Ω] [Finite L]
     [MeasurableSpace L] [MeasurableSingletonClass L] (μ : Measure Ω) [IsFiniteMeasure μ]
     {ℓ : Ω → L} (hℓ : Measurable ℓ) (π : Equiv.Perm L) :
     (μ.prod μ).real {p | ℓ p.1 = π (ℓ p.2)} ≤ (μ.prod μ).real {p | ℓ p.1 = ℓ p.2} := by
+  have := Fintype.ofFinite L
   have h (σ : Equiv.Perm L) : (μ.prod μ).real {p | ℓ p.1 = σ (ℓ p.2)} =
       ∑ a, μ.real (ℓ ⁻¹' {σ a}) * μ.real (ℓ ⁻¹' {a}) := by
     have hset : {p : Ω × Ω | ℓ p.1 = σ (ℓ p.2)} = ⋃ a, (ℓ ⁻¹' {σ a}) ×ˢ (ℓ ⁻¹' {a}) := by
