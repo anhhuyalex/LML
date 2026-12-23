@@ -346,9 +346,10 @@ continuously differentiable with compact support, and consider perceptrons with 
 such that the following holds for all parameters eventually in `S i` and along every finer filter,
 for example a subsequence. If the laws of the sampled arrays converge to `Λ'` and the overlap laws
 of the systems with `M i` patterns converge to `Γ`, then `Γ` satisfies the Ghirlanda–Guerra
-identities, the overlaps have the law `Γ` under `Λ'`, and there are a nondecreasing `a` with values in `[0, α ‖f'‖²]` and a constant `c` such that almost
-surely `B_kk' = a(R_kk')` for `k ≠ k'`, `B_kk = a(1)` and `C_k = c`; moreover
-`c + a(1) = ∫ r a(r) dμ` for the law `μ` of one overlap under `Γ`. -/
+identities, the overlaps have the law `Γ` under `Λ'`, and there are a nondecreasing `a` with values
+in `[0, α ‖f'‖²]` and a constant `c` such that almost surely `B_kk' = a(R_kk')` for `k ≠ k'`,
+`B_kk = a(1)` and `C_k = c`; moreover `c + a(1) = ∫ r a(r) dμ` for the law `μ` of one overlap under
+`Γ`. -/
 theorem exists_good_parameters_forall_restored_covariance {ι : Type*} {l : Filter ι}
     {N M : ι → ℕ} (hN : Tendsto N l atTop) {α : ℝ}
     (hα : Tendsto (fun i => ((M i + 2 : ℕ) : ℝ) / N i) l (𝓝 α)) {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
