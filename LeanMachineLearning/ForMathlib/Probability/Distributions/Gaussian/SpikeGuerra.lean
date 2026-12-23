@@ -177,6 +177,12 @@ theorem spikeFeature_def (v : α → ι → ℝ) :
     spikeFeature v = Sum.elim (fun p x => v x p.val.1 * v x p.val.2) (fun i x => v x i) :=
   (rfl)
 
+omit [Fintype ι] [MeasurableSpace α] in
+/-- The features at `x` depend on the configuration `v x` only. -/
+theorem spikeFeature_congr {v w : α → ι → ℝ} {x : α} (h : v x = w x) (k : SymPairs ι ⊕ ι) :
+    spikeFeature v k x = spikeFeature w k x := by
+  rcases k with p | i <;> simp [spikeFeature_def, h]
+
 /-- The strengths of the Guerra interpolation at the angle `θ`: the matrix channel has
 signal-to-noise ratio `lam / N * sin θ ^ 2` and the `N` scalar channels `lam * m * cos θ ^ 2`. -/
 noncomputable def spikeStrength (lam m θ : ℝ) : SymPairs ι ⊕ ι → ℝ :=
@@ -209,6 +215,11 @@ theorem abs_spikeStrength_le (lam m θ : ℝ) (k : SymPairs ι ⊕ ι) :
     linarith [abs_cos_le_one θ, Real.sqrt_nonneg (lam / Fintype.card ι),
       Real.sqrt_nonneg (lam * m), mul_le_of_le_one_right (Real.sqrt_nonneg (lam * m))
         (abs_cos_le_one θ)]
+
+/-- At the matrix endpoint of the interpolation the scalar channels are absent. -/
+theorem abs_spikeStrength_zero_pi_div_two_le (lam : ℝ) (k : SymPairs ι ⊕ ι) :
+    |spikeStrength (ι := ι) lam 0 (π / 2) k| ≤ √(lam / Fintype.card ι) := by
+  simpa using abs_spikeStrength_le lam 0 (π / 2) k
 
 theorem abs_spikeStrengthDeriv_le (lam m θ : ℝ) (k : SymPairs ι ⊕ ι) :
     |spikeStrengthDeriv (ι := ι) lam m θ k| ≤ √(lam / Fintype.card ι) + √(lam * m) := by
@@ -375,8 +386,7 @@ theorem separableFreeEntropy_spike_zero_sub_le [Nonempty ι] (hv : ∀ i, Measur
   have hd (r : ℝ) := hasDerivAt_spikeFreeEntropy (ν := ν) hv hR0 hR hlam hm r
   have hle := neg_half_le_sub_of_le_deriv hd (K := lam * Fintype.card ι * m ^ 2 / 2)
     fun r hr => by
-      have hsc := mul_nonneg (sin_nonneg_of_nonneg_of_le_pi hr.1 (by linarith [hr.2, pi_pos]))
-        (cos_nonneg_of_mem_Icc ⟨by linarith [hr.1, pi_pos], hr.2⟩)
+      have hsc := (sin_nonneg_and_cos_nonneg_of_mem_Icc hr).elim mul_nonneg
       have h := mul_le_mul_of_nonneg_left
         (neg_le_spike_derivative_value (ν := ν) hv hR0 hR hlam (m := m) r) hsc
       simpa only [neg_mul, mul_comm (sin r * cos r)] using h

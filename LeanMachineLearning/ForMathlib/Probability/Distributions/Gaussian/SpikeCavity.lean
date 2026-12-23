@@ -81,19 +81,29 @@ theorem sum_symPairs_withBot [Fintype ι] [Fintype (WithBot ι)] {M : Type*} [Ad
 
 /-- **The cavity decomposition of the spike-Wigner energy** (Eqs. (9.2)--(9.4)): adding a new spin
 `⊥` to `ι` at signal strength `lam` gives the energy of the system `ι` at the reduced strength
-`lam |ι| / (|ι| + 1)`, plus the terms involving the new spin. The identity is exact: the
-`o(1)` terms of the book are the self-coupling `(⊥, ⊥)`. -/
+`lam |ι| / (|ι| + 1)`, plus the terms involving the new spin. The identity is exact. The `o(1)`
+terms of the book are the self-coupling `(⊥, ⊥)` and the replacement of `N + 1` by `N` in the
+terms with the new spin. -/
 theorem sum_spikeWignerEnergy_withBot [Fintype ι] [Fintype (WithBot ι)] [Nonempty ι] {lam : ℝ}
     (y : SymPairs (WithBot ι) → ℝ) (x : WithBot ι → ℝ) :
-    let a := √(lam / (Fintype.card ι + 1 : ℝ))
-    let e := fun t s : ℝ => t * s - s ^ 2 / 2
-    ∑ p : SymPairs (WithBot ι), e (y p) (spikeWignerSignal lam x p) =
+    ∑ p : SymPairs (WithBot ι),
+        (y p * spikeWignerSignal lam x p - spikeWignerSignal lam x p ^ 2 / 2) =
+      (∑ q : SymPairs ι, (y ⟨(q.val.1, q.val.2), WithBot.coe_le_coe.2 q.property⟩ *
+          spikeWignerSignal (lam * Fintype.card ι / (Fintype.card ι + 1)) (fun i : ι => x i) q -
+        spikeWignerSignal (lam * Fintype.card ι / (Fintype.card ι + 1)) (fun i : ι => x i) q ^ 2 /
+          2)) +
+      (y ⟨(⊥, ⊥), le_rfl⟩ * (√(lam / (Fintype.card ι + 1)) * x ⊥ * x ⊥) -
+        (√(lam / (Fintype.card ι + 1)) * x ⊥ * x ⊥) ^ 2 / 2) +
+      ∑ j : ι, (y ⟨(⊥, j), bot_le⟩ * (√(lam / (Fintype.card ι + 1)) * x ⊥ * x j) -
+        (√(lam / (Fintype.card ι + 1)) * x ⊥ * x j) ^ 2 / 2) := by
+  let a := √(lam / (Fintype.card ι + 1 : ℝ))
+  let e := fun t s : ℝ => t * s - s ^ 2 / 2
+  change ∑ p : SymPairs (WithBot ι), e (y p) (spikeWignerSignal lam x p) =
       (∑ q : SymPairs ι, e (y ⟨(q.val.1, q.val.2), WithBot.coe_le_coe.2 q.property⟩)
         (spikeWignerSignal (lam * Fintype.card ι / (Fintype.card ι + 1))
           (fun i : ι => x i) q)) +
       e (y ⟨(⊥, ⊥), le_rfl⟩) (a * x ⊥ * x ⊥) +
-      ∑ j : ι, e (y ⟨(⊥, j), bot_le⟩) (a * x ⊥ * x j) := by
-  intro a e
+      ∑ j : ι, e (y ⟨(⊥, j), bot_le⟩) (a * x ⊥ * x j)
   have hcard : Fintype.card (WithBot ι) = Fintype.card ι + 1 := by
     rw [Fintype.card_congr (show WithBot ι ≃ Option ι from Equiv.refl _), Fintype.card_option]
   have hN : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos

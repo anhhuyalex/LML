@@ -68,18 +68,16 @@ theorem integral_pi_tilted_prod_add_mul {𝕜 : Type*} [RCLike 𝕜] {μ : Measu
         (F' (fun i => (σ i).1) * G' (fun i => (σ i).2)) ∂(Measure.pi fun _ : ι => μ.prod ν) =
       (∫ a, Real.exp (∑ i, E₁ (a i)) • F' a ∂(Measure.pi fun _ : ι => μ)) *
         ∫ b, Real.exp (∑ i, E₂ (b i)) • G' b ∂(Measure.pi fun _ : ι => ν) := by
-    rw [← smul_eq_mul (α := 𝕜), ← integral_pi_prod_smul (ι := ι) μ ν
-      (fun a => Real.exp (∑ i, E₁ (a i)) • F' a)
-      (fun b => Real.exp (∑ i, E₂ (b i)) • G' b)]
+    refine Eq.trans ?_ (integral_pi_prod_smul (ι := ι) μ ν
+      (fun a => Real.exp (∑ i, E₁ (a i)) • F' a) fun b => Real.exp (∑ i, E₂ (b i)) • G' b)
     refine integral_congr_ae (Filter.Eventually.of_forall fun σ => ?_)
     simp only [smul_eq_mul (α := 𝕜), Finset.sum_add_distrib, Real.exp_add, smul_mul_smul_comm]
   have hden : ∫ σ : ι → A × B, Real.exp (∑ i, (E₁ (σ i).1 + E₂ (σ i).2))
       ∂(Measure.pi fun _ : ι => μ.prod ν) =
       (∫ a, Real.exp (∑ i, E₁ (a i)) ∂(Measure.pi fun _ : ι => μ)) *
         ∫ b, Real.exp (∑ i, E₂ (b i)) ∂(Measure.pi fun _ : ι => ν) := by
-    rw [← smul_eq_mul (α := ℝ), ← integral_pi_prod_smul (ι := ι) μ ν
-      (fun a => Real.exp (∑ i, E₁ (a i)))
-      (fun b => Real.exp (∑ i, E₂ (b i)))]
+    refine Eq.trans ?_ (integral_pi_prod_smul (ι := ι) μ ν (fun a => Real.exp (∑ i, E₁ (a i)))
+      fun b => Real.exp (∑ i, E₂ (b i)))
     simp only [smul_eq_mul, Finset.sum_add_distrib, Real.exp_add]
   rw [key F G, hden, mul_inv, smul_mul_smul_comm]
 

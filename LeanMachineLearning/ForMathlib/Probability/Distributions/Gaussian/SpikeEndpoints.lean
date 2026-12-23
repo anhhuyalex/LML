@@ -141,11 +141,7 @@ theorem integral_sum_integral_log_scalarChannelZ_eq (μ : Measure ℝ) [IsProbab
     {R s : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) :
     ∫ x₀, ∑ i : ι, ∫ ω, Real.log (Z[μ, s, (√s * x₀ i + ω)]) ∂gaussianReal 0 1
         ∂Measure.pi (fun _ : ι => μ) = Fintype.card ι * scalarChannelFreeEntropy μ s := by
-  obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
-  have hfi : Integrable (fun q : ℝ × ℝ => Real.log (Z[μ, s, (√s * q.1 + q.2)]))
-      (μ.prod (gaussianReal 0 1)) := by
-    simpa only [one_mul] using (integrable_prod_scalarChannel hμ hs (φ := fun _ => 1)
-      continuous_const (continuous_log_scalarChannelZ hμ hs) hc (fun y => hb s ⟨hs, le_rfl⟩ y)).1
+  have hfi := integrable_log_scalarChannelZ hμ hμ hs
   have hmarg : Integrable (fun a => ∫ ω, Real.log (Z[μ, s, (√s * a + ω)])
       ∂gaussianReal 0 1) μ := hfi.integral_prod_left
   have hI (i : ι) : Integrable (fun x₀ : ι → ℝ => ∫ ω, Real.log
@@ -195,9 +191,7 @@ theorem scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ [Nonempty ι]
     scalarChannelFreeEntropy μ (lam * m) - lam * m ^ 2 / 4 ≤
       (∫ x₀, ∫ ξ, Real.log (spikeWignerZ μ lam x₀ ξ) ∂Measure.pi (fun _ : SymPairs ι =>
         gaussianReal 0 1) ∂Measure.pi fun _ : ι => μ) / Fintype.card ι := by
-  have hR0 : 0 ≤ R := by
-    obtain ⟨x, hx⟩ := hμ.exists
-    exact (abs_nonneg x).trans hx
+  have hR0 := nonneg_of_ae_abs_le hμ
   set ν : Measure (ι → ℝ) := Measure.pi fun _ : ι => μ with hν
   set v : (ι → ℝ) → ι → ℝ := fun x i => max (-R) (min R (x i)) with hv
   have hvm : ∀ i, Measurable fun x : ι → ℝ => v x i := measurable_clamp_coord R
@@ -205,8 +199,7 @@ theorem scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ [Nonempty ι]
   have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
   have hv_ae : ∀ᵐ x ∂ν, ∀ k, spikeFeature v k x = spikeFeature (fun y (i : ι) => y i) k x := by
     filter_upwards [hae] with x hx k
-    have hxi : ∀ i, v x i = x i := fun i => clamp_eq_of_abs_le (hx i)
-    rcases k with p | i <;> simp [spikeFeature_def, hxi]
+    exact spikeFeature_congr (funext fun i => clamp_eq_of_abs_le (hx i)) k
   have key := separableFreeEntropy_spike_zero_sub_le (ν := ν) hvm hR0 hvb hlam hm
   rw [separableFreeEntropy_congr_ae hv_ae, separableFreeEntropy_congr_ae hv_ae] at key
   have h0 : spikeStrength (ι := ι) lam m 0 = Sum.elim (fun _ => 0) fun _ => √(lam * m) := by

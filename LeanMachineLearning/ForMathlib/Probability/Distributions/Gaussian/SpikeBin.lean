@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeEndpoints
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeUpperBound
 
@@ -51,9 +52,7 @@ theorem integral_separableLogZ_spike_restrict_le (μ : Measure ℝ) [IsProbabili
         lam * Fintype.card ι * ε ^ 2 / 2 + lam * R ^ 4 / 2 := by
   have hR0 : 0 ≤ R := (abs_nonneg _).trans (hx₀ (Classical.arbitrary ι))
   set ν : Measure (ι → ℝ) := Measure.pi fun _ : ι => μ with hν
-  have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := by
-    rw [ae_all_iff]
-    exact fun i => (measurePreserving_eval (fun _ : ι => μ) i).quasiMeasurePreserving.ae hμ
+  have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
   have hvx₀ (i : ι) : v x₀ i = x₀ i := hvid x₀ i (hx₀ i)
   have hbin' : ∀ᵐ x ∂ν.restrict S, |(∑ i, v x₀ i * v x i) - Fintype.card ι * m| ≤
       Fintype.card ι * ε := by
@@ -63,10 +62,9 @@ theorem integral_separableLogZ_spike_restrict_le (μ : Measure ℝ) [IsProbabili
     hνS hbin'
   have hfeat : ∀ᵐ x ∂ν, ∀ k, spikeFeature v k x = spikeFeature (fun y (i : ι) => y i) k x := by
     filter_upwards [hae] with x hx k
-    rcases k with p | i <;> simp [spikeFeature_def, hvid x _ (hx _)]
-  have hfeat₀ : ∀ k, spikeFeature v k x₀ = spikeFeature (fun y (i : ι) => y i) k x₀ := by
-    intro k
-    rcases k with p | i <;> simp [spikeFeature_def, hvx₀]
+    exact spikeFeature_congr (funext fun i => hvid x i (hx i)) k
+  have hfeat₀ : ∀ k, spikeFeature v k x₀ = spikeFeature (fun y (i : ι) => y i) k x₀ :=
+    spikeFeature_congr (funext hvx₀)
   have h0 : spikeStrength (ι := ι) lam m 0 = Sum.elim (fun _ => 0) fun _ => √(lam * m) := by
     simp [spikeStrength_def]
   have hend : ∫ z, separableLogZ ν (spikeStrength lam m 0) (spikeFeature v) x₀ z

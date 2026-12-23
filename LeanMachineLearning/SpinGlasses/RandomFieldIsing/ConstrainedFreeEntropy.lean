@@ -44,6 +44,14 @@ noncomputable def rfimWindowPartition (β m ε : ℝ) {N : ℕ} (h : Fin N → �
   ∑ σ : Fin N → ℤˣ with |(N : ℝ)⁻¹ * ∑ i, ((σ i : ℤ) : ℝ) - m| < ε,
     Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i + β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2)
 
+open scoped Classical in
+/-- The definition of `rfimWindowPartition` as a sum. -/
+theorem rfimWindowPartition_def (β m ε : ℝ) {N : ℕ} (h : Fin N → ℝ) :
+    rfimWindowPartition β m ε h =
+      ∑ σ : Fin N → ℤˣ with |(N : ℝ)⁻¹ * ∑ i, ((σ i : ℤ) : ℝ) - m| < ε,
+        Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i +
+          β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2) := (rfl)
+
 /-- On the window, the mean field interaction is `β N m² / 2` up to `|β| N ε (2 |m| + ε) / 2`. -/
 theorem abs_interaction_sub_le_of_abs_inv_mul_sub_lt {N : ℕ} (hN : N ≠ 0) {S ε : ℝ}
     (hS : |(N : ℝ)⁻¹ * S - m| < ε) :
@@ -71,7 +79,7 @@ theorem rfimWindowPartition_le {N : ℕ} (hN : N ≠ 0) (h : Fin N → ℝ) (ε 
       Real.exp (N * (β * m ^ 2 / 2 - y * m + |β| * ε * (2 * |m| + ε) / 2 + |y| * ε)) *
         ∏ i, 2 * Real.cosh (β * h i + y) := by
   classical
-  rw [← sum_exp_mul_add_shift h β y, mul_sum, rfimWindowPartition]
+  rw [← sum_exp_mul_add_shift h β y, mul_sum, rfimWindowPartition_def]
   refine (sum_le_sum fun σ hσ => ?_).trans (sum_le_sum_of_subset_of_nonneg
     (filter_subset _ _) fun _ _ _ => by positivity)
   have hw := (mem_filter.1 hσ).2
@@ -152,7 +160,7 @@ theorem eventually_exp_le_rfimWindowPartition (h : ∀ N : ℕ, Fin N → ℝ)
       ring_nf
     rw [← h3]
     refine (mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le).trans ?_
-    rw [sum_mul, rfimWindowPartition]
+    rw [sum_mul, rfimWindowPartition_def]
     refine (sum_le_sum fun σ hσ => ?_).trans (sum_le_sum_of_subset_of_nonneg
       (fun σ hσ => ?_) fun _ _ _ => (Real.exp_pos _).le)
     all_goals

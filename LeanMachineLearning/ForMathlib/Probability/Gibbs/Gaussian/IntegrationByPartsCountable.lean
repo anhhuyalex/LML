@@ -124,7 +124,7 @@ theorem abs_tsum_truncated_mul_eval_le [Fintype J] [DecidableEq α] {g : α → 
   refine (abs_integral_pi_count_tilted_mul_eval_le (R := J) (fun b : A => Real.log (g b.val))
     (fun b : A => χ b.val) j₀ (Φ := fun σ => Φ fun j => (σ j).val) fun σ => hΦ _).trans ?_
   refine mul_le_mul_of_nonneg_left ?_ hM
-  rw [integral_count_tilted_smul]
+  simp only [integral_count_tilted_smul, smul_eq_mul]
   simp_rw [hf]
   have hS : ∑ b : A, g b.val = ∑ b ∈ A, g b := Finset.sum_coe_sort A g
   have hSge : g a₁ ≤ ∑ b ∈ A, g b :=

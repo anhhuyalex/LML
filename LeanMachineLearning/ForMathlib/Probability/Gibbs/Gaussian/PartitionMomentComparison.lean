@@ -121,10 +121,8 @@ theorem integral_exp_mul_log_sum_exp_le_of_covariance {κ Ω₁ Ω₂ : Type*} [
     (fun s _ => (hd s).differentiableAt.differentiableWithinAt) (fun s hs => by
       rw [interior_Icc] at hs
       rw [(hd s).deriv]
-      have hsin : 0 ≤ Real.sin s := Real.sin_nonneg_of_nonneg_of_le_pi hs.1.le
-        (hs.2.le.trans (by linarith [Real.pi_pos]))
-      have hcos : 0 ≤ Real.cos s := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos],
-        hs.2.le⟩
+      obtain ⟨hsin, hcos⟩ :=
+        Real.sin_nonneg_and_cos_nonneg_of_mem_Icc (Set.Ioo_subset_Icc_self hs)
       refine mul_nonneg (mul_nonneg hsin hcos) (Finset.sum_nonneg fun a _ =>
         Finset.sum_nonneg fun b _ => ?_)
       rw [hsnd fun ω => Y a ω * Y b ω, hfst fun ω => X a ω * X b ω]

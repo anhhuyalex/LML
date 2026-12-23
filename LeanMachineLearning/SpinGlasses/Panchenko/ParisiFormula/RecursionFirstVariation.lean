@@ -217,6 +217,26 @@ theorem parisiDerivSecondMoment_def (f : ℝ → ℝ) (r : ℕ) (ζ δ : ℕ →
     parisiDerivSecondMoment f r ζ δ p x = parisiRecursionMean U(f, r, ζ, δ; p)
       (fun z => deriv U(f, r, ζ, δ; p) z ^ 2) p ζ δ x := rfl
 
+/-- A first level with the variance `0` only shifts the index of the second moments. -/
+theorem parisiDerivSecondMoment_succ_of_eq_zero (f : ℝ → ℝ) (r : ℕ) (ζ : ℕ → ℝ) {δ : ℕ → ℝ}
+    (h : δ 0 = 0) (p : ℕ) : parisiDerivSecondMoment f (r + 1) ζ δ (p + 1) =
+      parisiDerivSecondMoment f r (fun p => ζ (p + 1)) (fun p => δ (p + 1)) p := funext fun x => by
+  rw [parisiDerivSecondMoment_def, parisiDerivSecondMoment_def,
+    parisiRecursionMean_succ_of_eq_zero _ _ _ _ h]
+  simp only [Nat.add_sub_add_right, add_right_comm]
+
+/-- The derivative at level `p` is the mean of `f'` over the last `r - p` levels, so the second
+moment of this mean is the second moment of the derivative. -/
+theorem parisiRecursionMean_sq_deriv_eq_parisiDerivSecondMoment {f : ℝ → ℝ}
+    (hf : Differentiable ℝ f) {D : ℝ} (hD : ∀ x, |deriv f x| ≤ D) (r : ℕ) (ζ δ : ℕ → ℝ) (p : ℕ)
+    (x : ℝ) :
+    parisiRecursionMean (parisiRecursion f (r - p) (fun q => ζ (p + q)) fun q => δ (p + q))
+        (fun z => parisiRecursionMean f (deriv f) (r - p) (fun q => ζ (p + q))
+          (fun q => δ (p + q)) z ^ 2) p ζ δ x = parisiDerivSecondMoment f r ζ δ p x := by
+  obtain ⟨-, -, h⟩ := deriv_parisiRecursion hf hD (r - p) (fun q => ζ (p + q))
+    fun q => δ (p + q)
+  simp only [parisiDerivSecondMoment_def, h]
+
 /-- The function at level `p` is one step of the function at level `p + 1`. -/
 theorem parisiRecursion_level_eq (f : ℝ → ℝ) {r p : ℕ} (hp : p < r) (ζ δ : ℕ → ℝ) :
     U(f, r, ζ, δ; p) =

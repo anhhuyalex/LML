@@ -82,9 +82,8 @@ theorem sub_le_sqrt_div_two_mul_inv {V W : ℝ → ℝ} {D B α q s r rBar : ℝ
   have hstein : ∫ z, z * U z ∂γ =
       Real.sqrt q * ∫ z, (W (Real.sqrt q * z) - U z ^ 2) ∂γ := by
     have hdi : Integrable (fun z => W (Real.sqrt q * z) - U z ^ 2) γ := hWi.sub hU2i
-    have h := integral_id_smul_gaussianReal_eq 1 hUd hzU (hdi.const_mul _)
-    simp only [smul_eq_mul, NNReal.coe_one, one_mul] at h
-    rw [h, integral_const_mul]
+    simpa only [smul_eq_mul, NNReal.coe_one, one_mul, integral_const_mul] using
+      integral_id_smul_gaussianReal_eq 1 hUd hzU (hdi.const_mul _)
   set I := ∫ z, U z ^ 2 ∂γ with hI
   have hrI : r = α * I := hr
   have hdiff : r - rBar = α / Real.sqrt q * -(∫ z, z * U z ∂γ) := by

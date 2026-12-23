@@ -61,9 +61,9 @@ variable {ι : Type*} {l : Filter ι} [l.NeBot] {N M : ι → ℕ} {Ω : ι → 
 /-- **Averages in the array limit are limits of replica averages.** Let the laws `Λ i` of the
 sampled arrays converge to `Λ'`. Let `g` be a continuous observable of the array that depends only
 on the patterns and on the replicas `σ (e j)`, through `G i`. If `G i` is eventually at most `C` in
-absolute value and its replica averages converge to `v`, then `|g| ≤ C` almost surely under `Λ'` and
-the mean of `g` under `Λ'` is `v`. -/
-theorem integral_eq_of_tendsto_patternArray (hH : ∀ i σ, Measurable fun q => H i q σ)
+absolute value, then `|g| ≤ C` almost surely under `Λ'` and the replica averages of `G i` converge
+to the mean of `g` under `Λ'`. -/
+theorem tendsto_integral_of_tendsto_patternArray (hH : ∀ i σ, Measurable fun q => H i q σ)
     (hu : Measurable u) (hu'm : Measurable u') (hu''m : Measurable u'')
     (hΛ : ∀ i, (Λ i : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
       (patternLaw[M i, N i].prod (Q i)).bind fun ω =>
@@ -76,12 +76,11 @@ theorem integral_eq_of_tendsto_patternArray (hH : ∀ i σ, Measurable fun q => 
     (hG : ∀ i τ, Measurable fun ω => G i ω τ)
     (hgG : ∀ i ω (σ : ℕ → Fin (N i) → ℤˣ), g patternArray[N i, u', u'', ω.1, σ] =
       G i ω fun j => σ (e j)) {C : ℝ}
-    (hC : ∀ᶠ i in l, ∀ ω τ, |G i ω τ| ≤ C) {v : ℝ}
-    (hv : Tendsto (fun i => ∫ ω, ∫ τ, G i ω τ ∂Measure.pi (fun _ => Measure.count.tilted fun σ =>
-      ∑ b, u patternField[N i, σ, ω.1 b] + H i ω.2 σ) ∂(patternLaw[M i, N i].prod (Q i))) l
-        (𝓝 v)) :
+    (hC : ∀ᶠ i in l, ∀ ω τ, |G i ω τ| ≤ C) :
     (∀ᵐ X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))), |g X| ≤ C) ∧
-      ∫ X, g X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) = v := by
+      Tendsto (fun i => ∫ ω, ∫ τ, G i ω τ ∂Measure.pi (fun _ => Measure.count.tilted fun σ =>
+        ∑ b, u patternField[N i, σ, ω.1 b] + H i ω.2 σ) ∂(patternLaw[M i, N i].prod (Q i))) l
+          (𝓝 (∫ X, g X ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))))) := by
   have hm (i : ι) : Measurable fun ω : (Fin (M i) → Fin (N i) → ℝ) × Ω i =>
       Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
         ∑ b, u patternField[N i, σ, ω.1 b] + H i ω.2 σ :=
@@ -89,16 +88,16 @@ theorem integral_eq_of_tendsto_patternArray (hH : ∀ i σ, Measurable fun q => 
   have h := ProbabilityMeasure.tendsto_integral_of_ae_abs_le hlim hg (K := C) <|
     hC.mono fun i hi => by
       rw [hΛ i]
-      exact Measure.ae_bind_map_of_forall (Measure.measurable_infinitePi_const (hm i))
-        (by fun_prop) (measurableSet_le hg.abs.measurable measurable_const)
-        fun ω σ => (congrArg _ (hgG i ω σ)).trans_le (hi _ _)
-  refine ⟨h.1, tendsto_nhds_unique h.2 (hv.congr' <| hC.mono fun i hi => ?_)⟩
+      exact (Measure.ae_bind_map_iff (Measure.measurable_infinitePi_const (hm i))
+        (by fun_prop) (measurableSet_le hg.abs.measurable measurable_const)).2 <| .of_forall
+          fun ω => .of_forall fun σ => (congrArg _ (hgG i ω σ)).trans_le (hi _ _)
+  refine ⟨h.1, h.2.congr' <| hC.mono fun i hi => ?_⟩
   dsimp only
   rw [hΛ i]
-  exact (Measure.integral_bind_map_infinitePi_comp (hm i) he (by fun_prop)
+  exact Measure.integral_bind_map_infinitePi_comp (hm i) he (by fun_prop)
     hg.measurable.stronglyMeasurable
     (measurable_from_prod_countable_left (f := uncurry (G i)) (hG i)).stronglyMeasurable
-    (hgG i) hi).symm
+    (hgG i) hi
 
 /-- **The overlaps in the sampled arrays.** The law of the overlaps in the array `patternArray` is
 the law of the overlap array of the replicas. -/
@@ -167,7 +166,7 @@ theorem moments_of_tendsto_patternArray {Ω : ι → Type} [∀ i, MeasurableSpa
     (hα.eventually_lt_const (lt_add_one α)).mono fun _ h => h.le
   have hα0 : 0 ≤ α := ge_of_tendsto' hα fun i => by positivity
   have hDb (q : S → S → ℝ) : |D q| ≤ ‖D‖ := D.norm_coe_le_norm q
-  have h1 := integral_eq_of_tendsto_patternArray hH hu.measurable hu'm hu''m hΛ hlim he
+  have h1 := tendsto_integral_of_tendsto_patternArray hH hu.measurable hu'm hu''m hΛ hlim he
     (g := fun X => D (fun k k' => (X.1 (e k) (e k')).1) * g X) (by fun_prop)
     (G := fun i ω τ => D (fun k k' => overlap[N i, τ k, τ k']) *
       ((N i : ℝ)⁻¹ * ∑ a, A fun k => patternField[N i, τ k, ω.1 a]))
@@ -176,9 +175,7 @@ theorem moments_of_tendsto_patternArray {Ω : ι → Type} [∀ i, MeasurableSpa
       rw [abs_mul]
       exact mul_le_mul (hDb _) (abs_inv_mul_sum_le_of_div_le hi (fun _ => hAb _) hK)
         (abs_nonneg _) (norm_nonneg _))
-    (tendsto_integral_integral_mul_mean_patterns hu hα hH hlimo hΛo D.continuous.measurable
-      hDb hA hAb j hΨ₁)
-  have h2 := integral_eq_of_tendsto_patternArray hH hu.measurable hu'm hu''m hΛ hlim he
+  have h2 := tendsto_integral_of_tendsto_patternArray hH hu.measurable hu'm hu''m hΛ hlim he
     (g := fun X => g X ^ 2) (by fun_prop)
     (G := fun i ω τ => ((N i : ℝ)⁻¹ * ∑ a, A fun k => patternField[N i, τ k, ω.1 a]) ^ 2)
     (fun i τ => by fun_prop) (fun i ω σ => by rw [hgA]) (C := ((α + 1) * K) ^ 2)
@@ -186,9 +183,11 @@ theorem moments_of_tendsto_patternArray {Ω : ι → Type} [∀ i, MeasurableSpa
       rw [abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _)
         (abs_inv_mul_sum_le_of_div_le hi (fun _ => hAb _) hK) 2)
-    (tendsto_integral_integral_mean_patterns_sq hu hN hα hH hlimo hΛo hA hAb hj hΨ₂)
   refine ⟨.of_bound hg.measurable.aestronglyMeasurable ((α + 1) * K) <| h2.1.mono fun X hX => ?_,
-    h1.2, h2.2⟩
+    tendsto_nhds_unique h1.2 (tendsto_integral_integral_mul_mean_patterns hu hα hH hlimo hΛo
+      D.continuous.measurable hDb hA hAb j hΨ₁),
+    tendsto_nhds_unique h2.2
+      (tendsto_integral_integral_mean_patterns_sq hu hN hα hH hlimo hΛo hA hAb hj hΨ₂)⟩
   rw [abs_pow] at hX
   exact (pow_le_pow_iff_left₀ (abs_nonneg _) (by positivity) two_ne_zero).1 hX
 
@@ -204,7 +203,7 @@ the law `μ` of one overlap under `Γ`. In the notation of the paper, `a_d = a(1
 `a(r)` for every `r ≤ 1`, because `a` is nondecreasing. -/
 theorem ae_restored_covariance_of_tendsto {Ω : ι → Type} [∀ i, MeasurableSpace (Ω i)]
     {Q : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (Q i)]
-    {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ} (hN0 : ∀ i, N i ≠ 0) (hN : Tendsto N l atTop) {α : ℝ}
+    {H : ∀ i, Ω i → (Fin (N i) → ℤˣ) → ℝ} (hN : Tendsto N l atTop) {α : ℝ}
     (hα : Tendsto (fun i => ((M i + 2 : ℕ) : ℝ) / N i) l (𝓝 α))
     (hH : ∀ i σ, Measurable fun q => H i q σ)
     (hu : ∀ x, HasDerivAt u (u' x) x) (hu' : ∀ x, HasDerivAt u' (u'' x) x) (hu''c : Continuous u'')
@@ -322,7 +321,8 @@ theorem ae_restored_covariance_of_tendsto {Ω : ι → Type} [∀ i, MeasurableS
       (by simpa [hc₀, mul_pow] using h2)
   refine ⟨hR, fun x => α * a₀ x, α * c₀, hmono.const_mul hα0, haD, ?_, ?_⟩
   · -- the exact identity (6.14)
-    have hid := integral_patternArray_correction_add_covariance_eq_of_tendsto hN0 hH hu hu'
+    have hid := integral_patternArray_correction_add_covariance_eq_of_tendsto
+      (hN.eventually_ne_atTop 0) hH hu hu'
       (fun x => (le_abs_self _).trans (huB x)) hu'b hu''b hxu'
       ((hα.eventually_lt_const (lt_add_one α)).mono fun _ h => h.le) hΛ hlim
     have h1 : ∫ X, (X.2 0 + (X.1 0 0).2) ∂(Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))) =
@@ -345,15 +345,16 @@ continuously differentiable with compact support, and consider perceptrons with 
 `M i / (s i)⁴ → 0`. There are measurable sets `S i` of parameters whose probability tends to `1`,
 such that the following holds for all parameters eventually in `S i` and along every finer filter,
 for example a subsequence. If the laws of the sampled arrays converge to `Λ'` and the overlap laws
-of the systems with `M i` patterns converge to `Γ`, then the overlaps have the law `Γ` under `Λ'`,
-and there are a nondecreasing `a` with values in `[0, α ‖f'‖²]` and a constant `c` such that almost
-surely `B_kk' = a(R_kk')` for `k ≠ k'`, `B_kk = a(1)` and `C_k = c`; moreover
-`c + a(1) = ∫ r a(r) dμ` for the law `μ` of one overlap under `Γ`. -/
+of the systems with `M i` patterns converge to `Γ`, then `Γ` satisfies the Ghirlanda–Guerra
+identities, the overlaps have the law `Γ` under `Λ'`, and there are a nondecreasing `a` with values
+in `[0, α ‖f'‖²]` and a constant `c` such that almost surely `B_kk' = a(R_kk')` for `k ≠ k'`,
+`B_kk = a(1)` and `C_k = c`; moreover `c + a(1) = ∫ r a(r) dμ` for the law `μ` of one overlap under
+`Γ`. -/
 theorem exists_good_parameters_forall_restored_covariance {ι : Type*} {l : Filter ι}
-    {N M : ι → ℕ} (hN0 : ∀ i, N i ≠ 0) (hN : Tendsto N l atTop) {α : ℝ}
+    {N M : ι → ℕ} (hN : Tendsto N l atTop) {α : ℝ}
     (hα : Tendsto (fun i => ((M i + 2 : ℕ) : ℝ) / N i) l (𝓝 α)) {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
     (hfc : HasCompactSupport f) {D : ℝ} (hD : ∀ x, |deriv f x| ≤ D) {s : ι → ℝ}
-    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
+    (hst : Tendsto s l atTop)
     (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0)) :
     ∃ S : ι → Set (ℕ → ℝ), (∀ i, MeasurableSet (S i)) ∧
       (∀ i, ∀ y ∈ S i, ∀ p, y p ∈ Icc 1 2) ∧
@@ -370,6 +371,7 @@ theorem exists_good_parameters_forall_restored_covariance {ι : Type*} {l : Filt
                 fun σ => patternArray[N i, deriv f, deriv (deriv f), ω.1, σ]) →
         (∀ i, (Λo i : Measure (ℕ → ℕ → ℝ)) =
           perturbedPerceptronOverlapLaw[N i, M i, f, s i, y i]) →
+        IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) ∧
         (Λ' : Measure ((ℕ → ℕ → ℝ × ℝ) × (ℕ → ℝ))).map (fun X k k' => (X.1 k k').1) = Γ ∧
         ∃ (a : ℝ → ℝ) (c : ℝ), Monotone a ∧ (∀ x, 0 ≤ a x ∧ a x ≤ α * D ^ 2) ∧
           c + a 1 = ∫ x, x * a x ∂(Γ : Measure (ℕ → ℕ → ℝ)).map (fun R => R 0 1) ∧
@@ -385,14 +387,14 @@ theorem exists_good_parameters_forall_restored_covariance {ι : Type*} {l : Filt
     .of_bound (by have := hf.continuous; fun_prop) (Real.exp B) <| .of_forall fun y => by
       rw [Real.norm_eq_abs, Real.abs_exp]
       exact Real.exp_le_exp.2 (hB y)
-  obtain ⟨S, hS, hbox, hS1, hGG⟩ := exists_good_parameters_forall_ghirlandaGuerra_perceptron hN0
-    hf.continuous.measurable hfe hs0 hst hMs
+  obtain ⟨S, hS, hbox, hS1, hGG⟩ := exists_good_parameters_forall_ghirlandaGuerra_perceptron
+    (hN.eventually_ne_atTop 0) hf.continuous.measurable hfe hst hMs
   refine ⟨S, hS, hbox, hS1, fun y hy {l' _ Λ Λ' Λo Γ} hl hlim hlimo hΛ hΛo => ?_⟩
-  exact ae_restored_covariance_of_tendsto hN0 (hN.mono_left hl) (hα.mono_left hl)
+  have hΓ := hGG y hy hl hlimo hΛo
+  exact ⟨hΓ, ae_restored_covariance_of_tendsto (hN.mono_left hl) (hα.mono_left hl)
     (Q := fun i => tensorField[N i]) (H := fun i q σ => perturbation[N i, s i, y i, σ, q])
     (fun i σ => measurable_tsum_dotProduct _)
     (fun x => (hf.differentiable two_ne_zero x).hasDerivAt)
-    (fun x => (hf'.differentiable one_ne_zero x).hasDerivAt) hf'' hB hD hD₂ hD₃ hΛ hΛo hlim hlimo
-    (hGG y hy hl hlimo hΛo)
+    (fun x => (hf'.differentiable one_ne_zero x).hasDerivAt) hf'' hB hD hD₂ hD₃ hΛ hΛo hlim hlimo hΓ⟩
 
 end SpinGlasses

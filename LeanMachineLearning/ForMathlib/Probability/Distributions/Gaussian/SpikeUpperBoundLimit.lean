@@ -165,12 +165,7 @@ theorem integral_integral_log_scalarChannelZ_signed_le (μ : Measure ℝ) [IsPro
     {R s σ : ℝ} (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (hs : 0 ≤ s) (hσ : σ = 1 ∨ σ = -1) :
     ∫ a, ∫ ω, log (Z[μ, s, (√s * (σ * a) + ω)]) ∂gaussianReal 0 1 ∂μ ≤
       scalarChannelFreeEntropy μ s := by
-  obtain ⟨C, c, hC, hc, hb⟩ := isExpBdd_log_Z hμ hs
-  have hfi : Integrable (fun q : ℝ × ℝ => log (Z[μ, s, (√s * q.1 + q.2)]))
-      (μ.prod (gaussianReal 0 1)) := by
-    simpa only [one_mul] using (integrable_prod_scalarChannel hμ hs
-      (φ := fun _ => 1) continuous_const (continuous_log_scalarChannelZ hμ hs) hc
-      (fun y => hb s ⟨hs, le_rfl⟩ y)).1
+  have hfi := integrable_log_scalarChannelZ hμ hμ hs
   rcases hσ with rfl | rfl
   · refine le_of_eq ?_
     simp only [one_mul]
@@ -178,11 +173,7 @@ theorem integral_integral_log_scalarChannelZ_signed_le (μ : Measure ℝ) [IsPro
   · simp only [neg_one_mul]
     have hmn : MeasurePreserving (fun x : ℝ => -x) μ (μ.map fun x => -x) :=
       ⟨measurable_neg, rfl⟩
-    have hfi' : Integrable (fun q : ℝ × ℝ => log (Z[μ, s, (√s * q.1 + q.2)]))
-        ((μ.map fun x => -x).prod (gaussianReal 0 1)) := by
-      simpa only [one_mul] using (integrable_prod_scalarChannel (ae_abs_le_map_neg hμ) hs
-        (φ := fun _ => 1) continuous_const (continuous_log_scalarChannelZ hμ hs) hc
-        (fun y => hb s ⟨hs, le_rfl⟩ y)).1
+    have hfi' := integrable_log_scalarChannelZ hμ (ae_abs_le_map_neg hμ) hs
     have hfi_neg : Integrable (fun q : ℝ × ℝ => log (Z[μ, s, (√s * -q.1 + q.2)]))
         (μ.prod (gaussianReal 0 1)) :=
       (hmn.prod (MeasurePreserving.id _)).integrable_comp_of_integrable hfi'
@@ -284,7 +275,7 @@ private theorem integral_separableLogZ_spike_clamp_eq {ι : Type*} [Fintype ι] 
   have hae : ∀ᵐ x ∂ν, ∀ i, |x i| ≤ R := Measure.ae_forall_pi_of_ae μ hμ
   have hv_ae : ∀ᵐ x ∂ν, ∀ k, spikeFeature v k x = spikeFeature (fun y (i : ι) => y i) k x := by
     filter_upwards [hae] with x hx k
-    rcases k with p | i <;> simp [spikeFeature_def, v, clamp_eq_of_abs_le (hx _)]
+    exact spikeFeature_congr (funext fun i => clamp_eq_of_abs_le (hx i)) k
   have hπ : spikeStrength (ι := ι) lam 0 (π / 2) =
       Sum.elim (fun _ => √(lam / Fintype.card ι)) fun _ => 0 := by
     simp [spikeStrength_def]
@@ -326,15 +317,9 @@ private theorem integrable_integral_separableLogZ_spike_clamp {ι : Type*} [Fint
         (spikeFeature fun x i => max (-R) (min R (x i))) x₀ z
         ∂Measure.pi (fun _ : SymPairs ι ⊕ ι => gaussianReal 0 1))
       (Measure.pi fun _ : ι => μ) := by
-  have hA_str (k : SymPairs ι ⊕ ι) :
-      |spikeStrength (ι := ι) lam 0 (π / 2) k| ≤ √(lam / Fintype.card ι) := by
-    rcases k with p | i
-    · simp only [spikeStrength_def, Sum.elim_inl, sin_pi_div_two, mul_one]
-      exact (abs_of_nonneg (sqrt_nonneg _)).le
-    · simp only [spikeStrength_def, Sum.elim_inr, cos_pi_div_two, mul_zero, abs_zero]
-      exact sqrt_nonneg _
   exact integrable_integral_separableLogZ (measurable_spikeFeature (measurable_clamp_coord R))
-    (abs_spikeFeature_le (fun x i => abs_clamp_le hR _) hR) _ hA_str
+    (abs_spikeFeature_le (fun x i => abs_clamp_le hR _) hR) _
+    (abs_spikeStrength_zero_pi_div_two_le lam)
 
 /-- **Pointwise bound at a fixed hidden signal.** At a hidden signal `x₀ ∈ [-R, R]^N` and for a
 cover of `[-R², R²]` by bins `P b` of radius `ε` with centres `m b` and signs `σ b`, the expected
@@ -405,7 +390,7 @@ theorem exists_card_integral_log_spikeWignerZ_le (μ : Measure ℝ) [IsProbabili
             2 * Real.log K / (Fintype.card ι * t) +
             (2 * lam * (R * R + R) ^ 2 +
               (3 * lam * R ^ 2 * R ^ 2 / 2 + √(lam * R ^ 2) * R) ^ 2 / 2) * t := by
-  have hR : 0 ≤ R := by obtain ⟨x, hx⟩ := hμ.exists; exact (abs_nonneg x).trans hx
+  have hR := nonneg_of_ae_abs_le hμ
   obtain ⟨K, hK, P, m, σ, hPm, hPcov, hm_mem, hσ, hσm, hPdist⟩ :=
     exists_signed_interval_partition (sq_nonneg R) hε
   refine ⟨K, hK, fun {ι} _ _ _ {t} ht0 ht1 => ?_⟩
@@ -436,8 +421,8 @@ theorem exists_card_integral_log_spikeWignerZ_le (μ : Measure ℝ) [IsProbabili
     integral_separableLogZ_spike_clamp_le_log_sum_exp μ hμ hR hlam ht0 ht1 hPm hPcov hσ hσm
       hPdist hx₀ (ψ := ψ) (d := d) (fun b a => rfl) (fun b => rfl)
   have hlhs_int := integrable_integral_separableLogZ_spike_clamp (ι := ι) μ hR (lam := lam)
-  have hlog_int := integrable_log_sum_exp_sum_comp (ι := ι) μ hψm
-    (fun b => hμ.mono fun a ha => hψabs b a ha) d
+  have hlog_int := integrable_log_sum_exp_sum_comp (ι := ι) μ
+    (fun b => .of_bound (hψm b).aestronglyMeasurable Mψ (hμ.mono fun a ha => hψabs b a ha)) d
   have havg := integral_mono_ae hlhs_int (hlog_int.add (integrable_const _))
     (hae.mono fun x₀ hx₀ => hpt x₀ hx₀)
   simp only [Pi.add_apply] at havg

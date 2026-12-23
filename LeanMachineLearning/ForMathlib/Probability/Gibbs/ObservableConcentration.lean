@@ -158,12 +158,12 @@ theorem continuous_integral_integral_count_tilted_add_mul {α : Type*} [Finite �
   have hsum : ∀ t ω, 0 < ∑ c, Real.exp (X ω c + t * b ω c) := fun t ω => by positivity
   refine continuousAt_of_dominated (bound := B) (.of_forall fun t => ?_)
     (hB.mono fun t ht => ae_of_all _ fun ω => ?_) hBi (ae_of_all _ fun ω => ?_)
-  · simp_rw [integral_count_tilted_smul]
+  · simp_rw [integral_count_tilted_smul, smul_eq_mul]
     exact (Finset.aemeasurable_fun_sum _ fun a _ => (aemeasurable_gibbsWeight (fun c =>
       (hX c).add ((hb c).const_mul t)) a).mul (hfm t a)).aestronglyMeasurable
   · simpa using norm_integral_le_of_norm_le_const (f := f t ω) (C := B ω)
       (μ := Measure.count.tilted fun c => X ω c + t * b ω c) (ae_of_all _ (ht ω))
-  · simp_rw [integral_count_tilted_smul]
+  · simp_rw [integral_count_tilted_smul, smul_eq_mul]
     exact (continuous_finsetSum _ fun a _ => ((by fun_prop : Continuous fun t : ℝ =>
       Real.exp (X ω a + t * b ω a)).div (by fun_prop) fun t => (hsum t ω).ne').mul
         (hf ω a)).continuousAt

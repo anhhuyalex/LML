@@ -129,7 +129,7 @@ theorem map_fst_tilted_star_units (ν : ι → Measure ℤˣ) [∀ i, IsProbabil
   rw [map_fst_tilted_prod_pi Measure.count ν (D := fun s : ℤˣ => (s : ℝ) * b)
     (V := fun s i y => J i * (s : ℝ) * (y : ℝ)) Integrable.of_finite]
   simp_rw [log_integral_exp_mul_units, sum_add_distrib]
-  rw [← tilted_add_const_exponent Measure.count
+  rw [← Measure.tilted_add_const Measure.count
     (fun s : ℤˣ => (s : ℝ) * (b + ∑ i, artanh ((∫ y : ℤˣ, (y : ℝ) ∂ν i) * tanh (J i))))
     (∑ i, (log (cosh (J i)) + log (1 - ((∫ y : ℤˣ, (y : ℝ) ∂ν i) * tanh (J i)) ^ 2) / 2))]
   congr 1

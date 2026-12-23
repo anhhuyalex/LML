@@ -26,7 +26,7 @@ subsequence, and the limit is again an exchangeable law on such arrays.
 
 An array `A : T → T → ℝ` is called positive semidefinite if the (possibly infinite) matrix
 `Matrix.of A` is, that is, if all its finite principal submatrices are
-(`Matrix.posSemidef_iff_forall_finset`).  Such an array is symmetric, and if its diagonal is `1`,
+(`Matrix.posSemidef_iff_submatrix_finset`).  Such an array is symmetric, and if its diagonal is `1`,
 its entries lie in `[-1, 1]`.
 
 ## Main declarations

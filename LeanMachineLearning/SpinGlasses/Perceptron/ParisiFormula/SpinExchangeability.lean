@@ -53,19 +53,21 @@ theorem integral_mul_spin_mul_spin_eq_integral_mul_overlap {K : Type*} {N : ℕ}
       ∫ σ, D (fun a b => overlap[N, σ a, σ b]) * overlap[N, σ k, σ l] ∂Q := by
   have hDm : Measurable fun σ : K → Fin N → ℤˣ => D fun a b => overlap[N, σ a, σ b] :=
     hD.comp (by fun_prop)
-  rw [integral_eq_integral_average_of_perm_equivariant (F := fun i (σ : K → Fin N → ℤˣ) =>
-    D (fun a b => overlap[N, σ a, σ b]) * (((σ k i : ℤ) : ℝ) * ((σ l i : ℤ) : ℝ)))
-    (fun i => .of_bound (hDm.mul (by fun_prop)).aestronglyMeasurable C (ae_of_all _ fun σ => ?_))
-    (fun π => ⟨_, ⟨by fun_prop, hQ π⟩, fun i σ => ?_⟩) i]
+  rw [integral_eq_integral_average_of_measurePreserving (j := i)
+    (F := fun i (σ : K → Fin N → ℤˣ) => D (fun a b => overlap[N, σ a, σ b]) *
+      (((σ k i : ℤ) : ℝ) * ((σ l i : ℤ) : ℝ)))
+    (.of_bound (hDm.mul (by fun_prop)).aestronglyMeasurable C (ae_of_all _ fun σ => ?_))
+    (fun i' => ⟨_, ⟨by fun_prop, hQ (Equiv.swap i i')⟩, fun σ => ?_⟩)]
   · refine integral_congr_ae (ae_of_all _ fun σ => ?_)
     simp only [← Finset.mul_sum, smul_eq_mul, Fintype.card_fin, dotProduct]
     ring
   · rcases Int.units_eq_one_or (σ k i) with h | h <;>
       rcases Int.units_eq_one_or (σ l i) with h' | h' <;> simpa [h, h'] using hC _
-  · congr 2
+  · simp only [Equiv.swap_apply_left]
+    congr 2
     funext a b
     congr 1
-    exact Equiv.sum_comp π fun i => ((σ a i : ℤ) : ℝ) * ((σ b i : ℤ) : ℝ)
+    exact Equiv.sum_comp (Equiv.swap i i') fun i => ((σ a i : ℤ) : ℝ) * ((σ b i : ℤ) : ℝ)
 
 /-- **The law of the energy of the perturbed perceptron is invariant under permutations of the
 sites**: the energies `H(σ ∘ π)` and `H(σ)` have the same joint law, as random functions of

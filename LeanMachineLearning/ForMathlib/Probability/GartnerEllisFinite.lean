@@ -54,8 +54,8 @@ theorem eventually_exp_le_sum_exp_filter_of_tendsto_log_sum_exp {ι : Type*} {l 
   have hmgf (i : ι) (s : ℝ) : mgf id (ν i) s = (∑ k, Real.exp (E i k + s * X i k)) / Z i := by
     rw [mgf_id_map measurable_from_top.aemeasurable, mgf]
     rw [integral_count_tilted_smul, Finset.sum_div]
-    simp only [smul_eq_mul]
-    exact Finset.sum_congr rfl fun k _ => by rw [Real.exp_add, div_mul_eq_mul_div]
+    exact Finset.sum_congr rfl fun k _ => by
+      rw [smul_eq_mul, Real.exp_add, div_mul_eq_mul_div]
   have hcgf (t : ℝ) : Tendsto (fun i => (a i)⁻¹ * cgf id (ν i) (a i * t)) l
       (𝓝 (P t - P 0)) := by
     refine ((hP t).sub (hP 0)).congr fun i => ?_

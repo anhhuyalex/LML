@@ -91,7 +91,7 @@ theorem hopfieldGibbs_option_eq (β : ℝ) (h : Option ι → ℝ) (η : Option 
             (β * ∑ k, (((η none k : ℤˣ) : ℤ) : ℝ) * n (fun i => σ (some i)) k + h none) := by
   intro N n
   simp_rw [neg_hopfieldHamiltonian_option_eq β h η]
-  exact tilted_add_const_exponent _ _ _
+  exact Measure.tilted_add_const _ _ _
 
 /-- **Cavity formula for the Hopfield Gibbs average (Talagrand (4.178), (4.181) at `t = 1`).**
 The Gibbs average of `f` on `Option ι` is the ratio of cavity averages

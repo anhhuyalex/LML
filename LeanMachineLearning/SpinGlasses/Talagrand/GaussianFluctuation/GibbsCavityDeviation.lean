@@ -113,7 +113,8 @@ theorem sq_integral_gibbs_cosh (f : α → ℝ) (c h : ℝ) (g : α → ℝ) (y 
       ∑ a, ∑ b, (Real.exp (f a) / ∑ x, Real.exp (f x)) * (Real.exp (f b) / ∑ x, Real.exp (f x)) *
         (g a * g b) *
         (Real.cosh (c * ∑ j, y j * ξ j a + h) * Real.cosh (c * ∑ j, y j * ξ j b + h)) := by
-  rw [integral_count_tilted_smul, sq, Finset.sum_mul_sum]
+  simp only [integral_count_tilted_smul, smul_eq_mul]
+  rw [sq, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
 
 omit [Fintype α] [Nonempty α] in
@@ -173,12 +174,13 @@ theorem integral_gibbs_cosh_sq_centered (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (f : α
           Real.exp (c ^ 2 * (N - ∑ i, ξ i a * ξ i b))) / 2) := by
   rw [integral_gibbs_cosh_sq ξ hξ2 f c h (fun a => ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f)),
     integral_count_tilted_smul f (ξ i)]
+  simp only [smul_eq_mul]
 
 /-- The Gibbs average of the centered observable `ξ_i - ⟨ξ_i⟩` vanishes. -/
 theorem sum_weight_mul_sub_integral (f : α → ℝ) (i : Fin N) :
     ∑ a, (Real.exp (f a) / ∑ x, Real.exp (f x)) *
       (ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f)) = 0 := by
-  rw [integral_count_tilted_smul]
+  simp only [integral_count_tilted_smul, smul_eq_mul]
   exact Weights.sum_smul_sub_avg (sum_exp_div_sum_exp f) _
 
 /-- **The Gram entry has Gibbs mean zero:** `∑_{a,b} w_a w_b N⁻¹ ∑_i ξ̇_i(a) ξ̇_i(b) = 0`. -/

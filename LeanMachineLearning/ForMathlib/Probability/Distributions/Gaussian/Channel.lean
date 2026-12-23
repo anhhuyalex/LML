@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincareRademacher
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
@@ -287,16 +288,17 @@ theorem neg_le_log_gaussianChannelZ (μ : Measure (EuclideanSpace ℝ ι)) [IsPr
   have hup := mul_le_mul_of_nonneg_left hin hlam.le
   linarith [hJ, hint_eq]
 
-/-- **The log likelihood ratio is integrable** for a square-integrable prior: it is bounded above by
-`λ ‖y‖² / 2` and below by `-(λ 𝔼‖x‖ ‖y‖ + λ 𝔼‖x‖² / 2)`, and `‖y‖²` is integrable under the
-output law `μ ∗ N(0, Δ I)`. This removes the hypothesis `Integrable (log Z)` that the book never
-makes. -/
-theorem integrable_log_gaussianChannelZ (μ : Measure (EuclideanSpace ℝ ι))
-    [IsProbabilityMeasure μ] {Δ : ℝ} (hΔ : 0 < Δ) (hμ : MemLp id 2 μ) :
+/-- **The log likelihood ratio is integrable, also for a mismatched prior.** Let the hidden signal have
+the law `ν` and let the likelihood ratio be computed with the prior `μ`, both square-integrable. Then
+`log Z` is bounded above by `λ ‖y‖² / 2` and below by `-(λ 𝔼‖x‖ ‖y‖ + λ 𝔼‖x‖² / 2)`, and `‖y‖²` is
+integrable under the output law `ν ∗ N(0, Δ I)`. -/
+theorem integrable_log_gaussianChannelZ_of_prior (μ ν : Measure (EuclideanSpace ℝ ι))
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {Δ : ℝ} (hΔ : 0 < Δ) (hμ : MemLp id 2 μ)
+    (hν : MemLp id 2 ν) :
     Integrable (fun y => log (gaussianChannelZ μ Δ⁻¹ y))
-      (μ ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))) := by
-  set P := μ ∗ multivariateGaussian (0 : EuclideanSpace ℝ ι) (Δ • (1 : Matrix ι ι ℝ))
-  have hP2 : MemLp id 2 P := Measure.memLp_id_conv hμ IsGaussian.memLp_two_id
+      (ν ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))) := by
+  set P := ν ∗ multivariateGaussian (0 : EuclideanSpace ℝ ι) (Δ • (1 : Matrix ι ι ℝ))
+  have hP2 : MemLp id 2 P := Measure.memLp_id_conv hν IsGaussian.memLp_two_id
   have hy2 : Integrable (fun y : EuclideanSpace ℝ ι => ‖y‖ ^ 2) P :=
     hP2.integrable_norm_pow two_ne_zero
   have hy1 : Integrable (fun y : EuclideanSpace ℝ ι => ‖y‖) P :=
@@ -318,6 +320,51 @@ theorem integrable_log_gaussianChannelZ (μ : Measure (EuclideanSpace ℝ ι))
   constructor
   · linarith [neg_le_log_gaussianChannelZ μ hΔ hμ y]
   · linarith [log_gaussianChannelZ_le μ hΔ y]
+
+/-- **The log likelihood ratio is integrable** for a square-integrable prior. This removes the
+hypothesis `Integrable (log Z)` that the book never makes. -/
+theorem integrable_log_gaussianChannelZ (μ : Measure (EuclideanSpace ℝ ι))
+    [IsProbabilityMeasure μ] {Δ : ℝ} (hΔ : 0 < Δ) (hμ : MemLp id 2 μ) :
+    Integrable (fun y => log (gaussianChannelZ μ Δ⁻¹ y))
+      (μ ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))) :=
+  integrable_log_gaussianChannelZ_of_prior μ μ hΔ hμ hμ
+
+/-- The Gaussian average of the likelihood ratio is at most one (it is equal to one), and the
+likelihood ratio is integrable. -/
+theorem integrable_gaussianChannelZ_and_integral_eq_one (μ : Measure (EuclideanSpace ℝ ι))
+    [IsProbabilityMeasure μ] {Δ : ℝ} (hΔ : 0 < Δ) :
+    Integrable (gaussianChannelZ μ Δ⁻¹) (multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))) ∧
+      ∫ y, gaussianChannelZ μ Δ⁻¹ y ∂multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ)) = 1 := by
+  have h0 : 0 ≤ᵐ[multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))] gaussianChannelZ μ Δ⁻¹ :=
+    ae_of_all _ fun y => (gaussianChannelZ_pos μ hΔ y).le
+  have h1 : ∫⁻ y, ENNReal.ofReal (gaussianChannelZ μ Δ⁻¹ y)
+      ∂multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ)) = 1 := by
+    rw [← setLIntegral_univ, ← withDensity_apply _ .univ,
+      ← conv_multivariateGaussian_eq_withDensity_gaussianChannelZ μ hΔ, measure_univ]
+  have hm := (measurable_gaussianChannelZ μ hΔ).aestronglyMeasurable
+    (μ := multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ)))
+  refine ⟨⟨hm, (hasFiniteIntegral_iff_ofReal h0).2 (h1 ▸ ENNReal.one_lt_top)⟩, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae h0 hm, h1, ENNReal.toReal_one]
+
+/-- **Gibbs' inequality for the Gaussian channel.** If the hidden signal has the law `ν`, the expected
+log-likelihood ratio computed with a prior `μ` is at most the free entropy of the channel with the
+true prior `ν`. -/
+theorem integral_log_gaussianChannelZ_le_of_prior (μ ν : Measure (EuclideanSpace ℝ ι))
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {Δ : ℝ} (hΔ : 0 < Δ) (hμ : MemLp id 2 μ)
+    (hν : MemLp id 2 ν) :
+    ∫ y, log (gaussianChannelZ μ Δ⁻¹ y) ∂(ν ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))) ≤
+      gaussianChannelFreeEntropy ν Δ⁻¹ := by
+  have h1 := integrable_log_gaussianChannelZ_of_prior μ ν hΔ hμ hν
+  have h2 := integrable_log_gaussianChannelZ ν hΔ hν
+  have hlaw := conv_multivariateGaussian_eq_withDensity_gaussianChannelZ ν hΔ
+  have hP : IsProbabilityMeasure (ν ∗ multivariateGaussian 0 (Δ • (1 : Matrix ι ι ℝ))) :=
+    inferInstance
+  obtain ⟨hi, hone⟩ := integrable_gaussianChannelZ_and_integral_eq_one μ hΔ
+  rw [gaussianChannelFreeEntropy_def, inv_inv]
+  rw [hlaw] at h1 h2 hP ⊢
+  exact integral_log_le_integral_log_withDensity (measurable_gaussianChannelZ ν hΔ).aemeasurable
+    (ae_of_all _ (gaussianChannelZ_pos μ hΔ)) (ae_of_all _ (gaussianChannelZ_pos ν hΔ)) hi hone.le
+    h1 h2
 
 /-- The output law `μ ∗ N(0, Δ I)` of the Gaussian channel is absolutely continuous with respect to
 the noise law. -/

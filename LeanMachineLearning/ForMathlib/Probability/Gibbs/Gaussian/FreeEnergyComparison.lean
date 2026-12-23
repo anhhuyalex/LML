@@ -110,9 +110,8 @@ theorem integral_log_sum_exp_sub_le_of_forall_integral_le [IsProbabilityMeasure 
       (fun a => (hfst _).trans (hX0 a)) (fun a => (hsnd _).trans (hY0 a))
       (fun a b => by rw [integral_prod_mul (X a) (Y b), hX0, zero_mul]) B hB s)
     fun s hs => by
-      have hsc : 0 ≤ Real.sin s * Real.cos s := mul_nonneg
-        (Real.sin_nonneg_of_nonneg_of_le_pi hs.1 (hs.2.trans (by linarith [Real.pi_pos])))
-        (Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos], hs.2⟩)
+      have hsc : 0 ≤ Real.sin s * Real.cos s :=
+        (Real.sin_nonneg_and_cos_nonneg_of_mem_Icc hs).elim mul_nonneg
       have hd : ∀ x, ∫ p : α × α, d p.1 p.2 ∂((Measure.count.tilted (E s x)).prod
           (Measure.count.tilted (E s x))) = ∫ σ, d (σ 0) (σ 1)
             ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E s x)) := fun x =>

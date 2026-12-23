@@ -133,17 +133,10 @@ theorem integral_separableLogZ_spike_le_of_bins (μ : Measure ℝ) [IsProbabilit
   have : ∀ b' : {b // ν (S b) ≠ 0}, NeZero (ν.restrict (S b'.val)) := fun b' =>
     ⟨fun h => b'.property (by rw [← Measure.restrict_apply_univ, h]; rfl)⟩
   have hdom := Measure.le_sum_restrict_of_ae_mem hcover'
-  have hA (k : SymPairs ι ⊕ ι) :
-      |spikeStrength (ι := ι) lam 0 (π / 2) k| ≤ √(lam / Fintype.card ι) := by
-    rcases k with p | i
-    · simp only [spikeStrength_def, Sum.elim_inl, sin_pi_div_two, mul_one]
-      exact (abs_of_nonneg (Real.sqrt_nonneg _)).le
-    · simp only [spikeStrength_def, Sum.elim_inr, cos_pi_div_two, mul_zero, abs_zero]
-      exact Real.sqrt_nonneg _
   have hcov := integral_separableLogZ_le_of_cover (ν := ν)
     (G := fun b' : {b // ν (S b) ≠ 0} => ν.restrict (S b'.val)) hdom (measurable_spikeFeature hv)
     (abs_spikeFeature_le hvb ((abs_nonneg _).trans (hvb x₀ (Classical.arbitrary ι))))
-    (spikeStrength lam 0 (π / 2)) hA x₀ (B := B) ?_ ht0 ht1
+    (spikeStrength lam 0 (π / 2)) (abs_spikeStrength_zero_pi_div_two_le lam) x₀ (B := B) ?_ ht0 ht1
   · refine hcov.trans ?_
     have hc : Real.log (Fintype.card {b // ν (S b) ≠ 0}) ≤ Real.log (Fintype.card κ) :=
       Real.log_le_log (Nat.cast_pos.2 Fintype.card_pos) (Nat.cast_le.2 (Fintype.card_subtype_le _))

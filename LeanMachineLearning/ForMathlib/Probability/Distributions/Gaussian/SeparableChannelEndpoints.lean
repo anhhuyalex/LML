@@ -92,21 +92,21 @@ theorem separableLogZ_congr_signal {u : K → α → ℝ} {a : K → ℝ} {ξ ξ
     separableLogZ ν a u ξ z = separableLogZ ν a u ξ' z := by
   simp only [separableLogZ_def, h]
 
-/-- **Restricting the reference measure can only decrease the log-partition function.** -/
-theorem separableLogZ_restrict_le {S : Set α} {u : K → α → ℝ}
+/-- **The log-partition function is nondecreasing in the reference measure.** -/
+theorem separableLogZ_mono_measure {ν' : Measure α} [NeZero ν'] (hν : ν' ≤ ν) {u : K → α → ℝ}
     (hu : ∀ k, Measurable (u k)) {B A : ℝ} (hub : ∀ k x, |u k x| ≤ B) (a : K → ℝ)
-    (ha : ∀ k, |a k| ≤ A) (ξ : α) (z : K → ℝ) [NeZero (ν.restrict S)] :
-    separableLogZ (ν.restrict S) a u ξ z ≤ separableLogZ ν a u ξ z := by
-  have hm : Measurable ((fun x₁ => ∑ j, (((a j * u j ξ) + z j) * (a j * u j x₁) - (a j * u j x₁) ^
-      2 / 2))) :=
+    (ha : ∀ k, |a k| ≤ A) (ξ : α) (z : K → ℝ) :
+    separableLogZ ν' a u ξ z ≤ separableLogZ ν a u ξ z := by
+  have := isFiniteMeasure_of_le ν hν
+  have hm : Measurable (fun x₁ => ∑ j, (((a j * u j ξ) + z j) * (a j * u j x₁) -
+      (a j * u j x₁) ^ 2 / 2)) :=
     (measurable_gaussianSignalEnergy (measurable_separableSignal hu a)).comp
       (measurable_const.prodMk measurable_id)
   have hb := fun x => (abs_le.1 (abs_separableEnergy_le hub a ha ξ z x)).2
-  have hint := integrable_exp_of_ae_le (μ := ν) hm.aemeasurable (ae_of_all _ hb)
   rw [separableLogZ_def, separableLogZ_def]
-  exact Real.log_le_log (integral_exp_pos_of_ae_le (μ := ν.restrict S) hm.aemeasurable
-    (ae_of_all _ hb)) (integral_mono_measure Measure.restrict_le_self
-      (ae_of_all _ fun x => (Real.exp_pos _).le) hint)
+  exact Real.log_le_log (integral_exp_pos_of_ae_le hm.aemeasurable (ae_of_all _ hb))
+    (integral_mono_measure hν (ae_of_all _ fun x => (Real.exp_pos _).le)
+      (integrable_exp_of_ae_le hm.aemeasurable (ae_of_all _ hb)))
 
 /-- **Restricting the reference measure can only decrease the expected log-partition function.** -/
 theorem integral_separableLogZ_restrict_le [NeZero ν] {S : Set α}
@@ -115,6 +115,6 @@ theorem integral_separableLogZ_restrict_le [NeZero ν] {S : Set α}
     ∫ z, separableLogZ (ν.restrict S) a u ξ z ∂Measure.pi (fun _ : K => gaussianReal 0 1) ≤
       ∫ z, separableLogZ ν a u ξ z ∂Measure.pi fun _ : K => gaussianReal 0 1 :=
   integral_mono (integrable_separableLogZ hu hub a ha ξ) (integrable_separableLogZ hu hub a ha ξ)
-    fun z => separableLogZ_restrict_le hu hub a ha ξ z
+    fun z => separableLogZ_mono_measure Measure.restrict_le_self hu hub a ha ξ z
 
 end ProbabilityTheory

@@ -37,7 +37,7 @@ and `hasDerivAt_log_sum_exp_add_mul` (its derivative, the Gibbs average of the o
 
 @[expose] public section
 
-open Finset Filter Topology Set
+open Finset Filter MeasureTheory Topology Set
 
 namespace SpinGlasses
 
@@ -107,30 +107,39 @@ theorem tendsto_gibbs_mean_magnetization {κ : Type*} {l : Filter κ} {ι : κ �
     (fun h' _ => tendsto_inv_card_mul_log_sum_exp_sq_add hcard β h') hg.differentiableAt
   rwa [hg.deriv] at key
 
+/-- **The susceptibility is a variance**, for any finite state space `S`, any energy `d` and any
+observable `M`, normalized by `N ≠ 0`: for the Gibbs measure with the energy `d + β h M`, the
+derivative in the field `h` of the mean of `M / N` is `β N` times the variance of `M / N`. -/
+theorem _root_.MeasureTheory.hasDerivAt_integral_count_tilted_div {S : Type*} [Fintype S] [MeasurableSpace S]
+    [MeasurableSingletonClass S] (d M : S → ℝ) (β h : ℝ) {N : ℝ} (hN : N ≠ 0) :
+    HasDerivAt (fun h => ∫ σ, M σ / N ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ)))
+      (β * N * (∫ σ, (M σ / N) ^ 2 ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ)) -
+        (∫ σ, M σ / N ∂(Measure.count.tilted fun σ => d σ + h * (β * M σ))) ^ 2)) h := by
+  simp only [integral_count_tilted_smul, smul_eq_mul, div_mul_eq_mul_div, ← Finset.sum_div]
+  refine (hasDerivAt_sum_exp_add_mul_mul_div d (fun σ => β * M σ)
+    (fun σ => M σ / N) h).congr_deriv ?_
+  have h1 (w : S → ℝ) : ∑ σ, w σ * (M σ / N * (β * M σ)) = β * N * ∑ σ, w σ * (M σ / N) ^ 2 := by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun σ _ => by field_simp
+  have h2 (w : S → ℝ) : ∑ σ, w σ * (β * M σ) = β * N * ∑ σ, w σ * (M σ / N) := by
+    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun σ _ => by field_simp
+  simp only [h1, h2]
+  ring
+
 /-- **The susceptibility is the variance** (Krzakala--Zdeborova, Chapter 1, (1.11)): for the
-Curie--Weiss Gibbs weights `exp (β / (2 N) (∑ σ)² + β h ∑ σ)`, the derivative in the field `h` of
-the mean magnetization per spin `⟨S̄⟩` is `β N (⟨S̄²⟩ - ⟨S̄⟩²)`. -/
+Curie--Weiss Gibbs measure with the energy `β / (2 N) (∑ σ)² + β h ∑ σ`, the derivative in the field
+`h` of the mean magnetization per spin `⟨S̄⟩` is `β N (⟨S̄²⟩ - ⟨S̄⟩²)`. -/
 theorem hasDerivAt_gibbs_mean_magnetization {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
     (β h : ℝ) :
-    let M : (ι → ℤˣ) → ℝ := fun σ => ∑ i, ((σ i : ℤ) : ℝ)
-    let N : ℝ := Fintype.card ι
-    let avg : ℝ → ((ι → ℤˣ) → ℝ) → ℝ := fun h f =>
-      (∑ σ, Real.exp (β / (2 * N) * M σ ^ 2 + h * (β * M σ)) * f σ) /
-        ∑ σ, Real.exp (β / (2 * N) * M σ ^ 2 + h * (β * M σ))
-    HasDerivAt (fun h => avg h fun σ => M σ / N)
-      (β * N * (avg h (fun σ => (M σ / N) ^ 2) - avg h (fun σ => M σ / N) ^ 2)) h := by
-  intro M N avg
-  have hN : N ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  refine (hasDerivAt_sum_exp_add_mul_mul_div (fun σ => β / (2 * N) * M σ ^ 2)
-    (fun σ => β * M σ) (fun σ => M σ / N) h).congr_deriv ?_
-  have h1 : ∀ w : (ι → ℤˣ) → ℝ,
-      ∑ σ, w σ * (M σ / N * (β * M σ)) = β * N * ∑ σ, w σ * (M σ / N) ^ 2 := fun w => by
-    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun σ _ => by field_simp
-  have h2 : ∀ w : (ι → ℤˣ) → ℝ,
-      ∑ σ, w σ * (β * M σ) = β * N * ∑ σ, w σ * (M σ / N) := fun w => by
-    rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun σ _ => by field_simp
-  simp only [avg, h1, h2]
-  ring
+    HasDerivAt (fun h => ∫ σ : ι → ℤˣ, (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι
+        ∂(Measure.count.tilted fun σ : ι → ℤˣ => β / (2 * Fintype.card ι) *
+          (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * (β * ∑ i, ((σ i : ℤ) : ℝ))))
+      (β * Fintype.card ι * (∫ σ : ι → ℤˣ, ((∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι) ^ 2
+        ∂(Measure.count.tilted fun σ : ι → ℤˣ => β / (2 * Fintype.card ι) *
+          (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * (β * ∑ i, ((σ i : ℤ) : ℝ))) -
+        (∫ σ : ι → ℤˣ, (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι
+          ∂(Measure.count.tilted fun σ : ι → ℤˣ => β / (2 * Fintype.card ι) *
+            (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * (β * ∑ i, ((σ i : ℤ) : ℝ)))) ^ 2)) h :=
+  hasDerivAt_integral_count_tilted_div _ _ β h (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
 
 /-- **Mean magnetization with a positive field**: for `β ≥ 0`, `h > 0` and a positive root
 `m = tanh (β m + h)`, the Gibbs mean magnetization tends to `m`. -/
@@ -182,12 +191,14 @@ magnetization `m = tanh (β m)`, the pressure has right derivative `m` and left 
 at zero field. -/
 theorem hasDerivWithinAt_sSup_sq_add_binEntropy_zero_of_one_lt {β m : ℝ} (hβ : 1 < β)
     (hm : 0 < m) (hroot : Real.tanh (β * m) = m) :
-    let Φ : ℝ → ℝ := fun h => sSup ((fun t : ℝ =>
-      β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1)
-    HasDerivWithinAt Φ m (Ioi 0) 0 ∧ HasDerivWithinAt Φ (-m) (Iio 0) 0 := by
-  intro Φ
+    HasDerivWithinAt (fun h : ℝ => sSup ((fun t : ℝ =>
+        β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1)) m (Ioi 0) 0 ∧
+      HasDerivWithinAt (fun h : ℝ => sSup ((fun t : ℝ =>
+        β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1)) (-m)
+          (Iio 0) 0 := by
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
-  have hΦ : Φ = fun h => sSup ((fun t : ℝ =>
+  have hΦ : (fun h : ℝ => sSup ((fun t : ℝ => β * t ^ 2 / 2 + h * t +
+      Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1)) = fun h => sSup ((fun t : ℝ =>
       (β * t ^ 2 / 2 + Real.binEntropy ((1 + t) / 2)) + h * t) '' Icc (-1 : ℝ) 1) := by
     funext h; exact congrArg sSup (image_congr fun t _ => by ring)
   have hiff : ∀ t ∈ Icc (-1 : ℝ) 1, IsMaxOn (fun t : ℝ =>

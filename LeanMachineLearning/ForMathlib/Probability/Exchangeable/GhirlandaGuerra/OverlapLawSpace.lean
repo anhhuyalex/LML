@@ -22,6 +22,8 @@ that the image consists of all laws on `[0, q]`.
 ## Main declarations
 
 * `ProbabilityTheory.IsGhirlandaGuerraOverlapLaw`: the laws in `𝒢`.
+* `ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.map`: the law of `θ(R)` is in the corresponding set
+  if `θ(R)` is almost surely positive semidefinite.
 * `ProbabilityTheory.isCompact_setOf_isGhirlandaGuerraOverlapLaw`: the set `𝒢` is compact.
 * `ProbabilityTheory.isClosedEmbedding_map_apply_zero_one`: the closed embedding.
 * `ProbabilityTheory.exists_tendsto_of_tendsto_map_apply_zero_one`: Remark 2.1.
@@ -84,6 +86,32 @@ theorem eq_of_map_apply_zero_one_eq (hμ : IsGhirlandaGuerraOverlapLaw q μ)
     (h01 : μ.map (fun R => R 0 1) = ν.map fun R => R 0 1) : μ = ν :=
   hμ.ghirlandaGuerra.eq_of_exchangeable hν.ghirlandaGuerra hμ.map_perm hν.map_perm
     hμ.ae_posSemidef hν.ae_posSemidef hμ.ae_diag_eq hν.ae_diag_eq h01
+
+/-- All overlaps of different replicas are almost surely in `[0, q]`. -/
+theorem ae_forall_apply_mem_Icc (h : IsGhirlandaGuerraOverlapLaw q μ) :
+    ∀ᵐ R ∂μ, ∀ k k', k ≠ k' → R k k' ∈ Icc 0 q := by
+  refine ae_all_iff.2 fun k => ae_all_iff.2 fun k' => eventually_imp_distrib_left.2 fun hk => ?_
+  have h1 : ∀ᵐ x ∂μ.map fun R => R 0 1, x ∈ Icc 0 q :=
+    (ae_map_iff (Measurable.aemeasurable (by fun_prop)) measurableSet_Icc).2
+      h.ae_apply_zero_one_mem_Icc
+  rw [← map_apply_apply_eq_of_forall_perm h.map_perm hk] at h1
+  exact (ae_map_iff (Measurable.aemeasurable (by fun_prop)) measurableSet_Icc).1 h1
+
+/-- **A function of the overlaps.** If the array `θ (R k k')` is almost surely positive
+semidefinite, then its law is again the law of an overlap array with the Ghirlanda–Guerra
+identities. -/
+theorem map (h : IsGhirlandaGuerraOverlapLaw q μ) {θ : ℝ → ℝ} (hθ : Measurable θ)
+    (hpsd : ∀ᵐ R ∂μ, (Matrix.of fun k k' => θ (R k k')).PosSemidef) :
+    IsGhirlandaGuerraOverlapLaw (θ q) (μ.map fun R k k' => θ (R k k')) := by
+  have hm : Measurable fun (R : ℕ → ℕ → ℝ) k k' => θ (R k k') := by fun_prop
+  refine ⟨h.ghirlandaGuerra.map hθ, fun e he => ?_, ?_, ?_⟩
+  · conv_rhs => rw [← h.map_perm e he]
+    rw [Measure.map_map (by fun_prop) hm, Measure.map_map hm (by fun_prop)]
+    rfl
+  · exact (ae_map_iff hm.aemeasurable 
+      (isClosed_setOfPred_posSemidef (n := ℕ) (R := ℝ)).measurableSet).2 hpsd
+  · refine (ae_map_iff hm.aemeasurable (measurableSet_setOfPred.2 (by fun_prop))).2
+      (h.ae_diag_eq.mono fun R hR k => congrArg θ (hR k))
 
 end IsGhirlandaGuerraOverlapLaw
 

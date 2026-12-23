@@ -107,7 +107,8 @@ theorem hasDerivAt_denoiser_right (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B : ℝ) 
 theorem variance_denoiser_mem_Icc (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B : ℝ) :
     variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2) ∈ Icc 0 (R ^ 2) :=
   haveI := isProbabilityMeasure_tilted_denoiser hμ A B
-  variance_id_mem_Icc_of_ae_abs_le (hμ.filter_mono (tilted_absolutelyContinuous μ _).ae_le)
+  variance_mem_Icc_of_ae_abs_le aemeasurable_id
+    (hμ.filter_mono (tilted_absolutelyContinuous μ _).ae_le)
 
 /-- The denoiser is nondecreasing in its field argument. -/
 theorem monotone_denoiser_right (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A : ℝ) :
@@ -139,7 +140,8 @@ theorem abs_denoiser_add_sub_le (hμ : ∀ᵐ x ∂μ, |x| ≤ R) (A B δ : ℝ)
   have h := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs
     (f := fun B => η[μ, A, B])
     (f' := fun B => variance id (μ.tilted fun x => B * x - A * x ^ 2 / 2)) (x₀ := B)
-    (x := B + δ) (L := 2 * R ^ 3) (fun t _ => hasDerivAt_denoiser_right hμ A t) (fun t _ => by
+    (x := B + δ) (L := 2 * R ^ 3)
+    (fun t _ => (hasDerivAt_denoiser_right hμ A t).hasDerivWithinAt) (fun t _ => by
       rw [Real.norm_eq_abs, tilted_linear_sub_sq_eq hμ A t, tilted_linear_sub_sq_eq hμ A B]
       exact abs_variance_tilted_mul_sub_le aestronglyMeasurable_id.aemeasurable hνb t B)
   simp only [add_sub_cancel_left, smul_eq_mul, Real.norm_eq_abs, sq_abs] at h

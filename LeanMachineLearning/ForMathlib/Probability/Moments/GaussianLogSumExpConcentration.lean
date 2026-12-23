@@ -77,7 +77,7 @@ theorem hasDerivAt_exp_mul_log_sum_exp_trig (h u v : α → ℝ) (t s : ℝ) :
     (f' := fun a => -Real.sin s * u a + Real.cos s * v a) (t := s) fun a =>
     Real.hasDerivAt_cos_mul_add_sin_mul (u a) (v a) (h a) s
   have := ((hf.sub_const (Real.log (∑ a, Real.exp (v a + h a)))).const_mul t).exp
-  rwa [integral_count_tilted_smul] at this
+  simpa only [integral_count_tilted_smul, smul_eq_mul] using this
 
 omit [Nonempty α] in
 /-- The ratio `exp (t (log Z(u_s) - log Z(v)))` is at most `exp (2 |t| (‖u‖₁ + ‖v‖₁))`. -/
@@ -533,10 +533,7 @@ theorem integral_exp_mul_log_sum_exp_sub_le
       ((-(t ^ 2 * Real.cos s) * R s) * Real.exp (t ^ 2 * a * Real.sin s) +
         φ s * (Real.exp (t ^ 2 * a * Real.sin s) * (t ^ 2 * a * Real.cos s))) s := fun s =>
     (hd s).mul (((Real.hasDerivAt_sin s).const_mul (t ^ 2 * a)).exp)
-  have hnn := Real.neg_half_le_sub_of_le_deriv hψ (K := 0) fun s hs => by
-    rw [zero_mul, neg_zero]
-    have hcos : 0 ≤ Real.cos s := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos],
-      hs.2⟩
+  have hnn := Real.le_of_deriv_nonneg_of_sin_cos hψ fun s _ hcos => by
     have := mul_nonneg (mul_nonneg (Real.exp_pos (t ^ 2 * a * Real.sin s)).le
       (mul_nonneg (sq_nonneg t) hcos)) (sub_nonneg.2 (hRle s))
     linarith [this]
@@ -547,12 +544,9 @@ theorem integral_exp_mul_log_sum_exp_sub_le
   have hπ : φ (π / 2) = 1 := by
     rw [hφ]
     simp
-  have := sub_nonneg.1 (by linarith [hnn] :
-    0 ≤ φ (π / 2) * Real.exp (t ^ 2 * a * Real.sin (π / 2)) -
-      φ 0 * Real.exp (t ^ 2 * a * Real.sin 0))
   simp only [Real.sin_zero, mul_zero, Real.exp_zero, mul_one, Real.sin_pi_div_two, hπ,
-    one_mul] at this
-  rwa [h0] at this
+    one_mul] at hnn
+  rwa [h0] at hnn
 
 end Gronwall
 

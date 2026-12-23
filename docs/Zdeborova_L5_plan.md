@@ -85,6 +85,10 @@ interpolation, and overlap concentration (perturbation by a vanishing side chann
 
 ## Implementation status
 
+*Update, 22 December 2026:* P1–P8 are done. The limit theorem is `tendsto_integral_log_spikeWignerZ`
+(`SpikePhaseTransition.lean`), for a prior with bounded support. The text below was written during the work and
+describes P4–P8 as they stood then.
+
 P1–P3 are implemented. `hasDerivAt_integral_separableLogZ_spikeStrength` and the matched
 derivative share the angular pair/site sum calculation. `spike_derivative_integrand_le`
 keeps the planted coordinates independent of the reference measure. The generic mass-centered
@@ -318,8 +322,8 @@ Kept specific, with reason: the Gibbs mismatch inequality is for the scalar chan
 Rademacher section uses `ℛ` on `ℝ` rather than `ℤˣ` because the scalar channel is real-valued.
 
 *Hypotheses against the book.* The Lean theorems assume: a bounded prior `|x| ≤ R` a.e. (the book needs finite
-moments; boundedness is needed for Gaussian integration by parts and for Hoeffding, recorded in the comparison
-remarks), `λ ≥ 0`, `N ≥ 1`, and, for the bound, a real `S` dominating `Φ_den(λ m) - λ m²/4` on `[0, R²]` (an
+moments; the present proof uses boundedness for Gaussian integration by parts and for Hoeffding, recorded in the
+comparison remarks), `λ ≥ 0`, `N ≥ 1`, and, for the bound, a real `S` dominating `Φ_den(λ m) - λ m²/4` on `[0, R²]` (an
 input, not the conclusion: the limit theorem instantiates it with the maximum). Nothing assumes a quantity the
 book derives (no overlap concentration, no Nishimori input beyond the lower bound, no limit).
 

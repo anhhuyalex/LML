@@ -100,7 +100,7 @@ theorem sk_correlation_decay_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
     (w := fun g σ => Real.exp (E g σ) / ∑ b, Real.exp (E g b)) hN habs hw0 hw1 hwm
     (fun π => Equiv.arrowCongr π.symm (Equiv.refl ℤˣ)) (fun π i σ => by simp) hsym hq S
   have hov' := sk_expected_sq_overlap_le_weights hN β h q hfix hβ E hE
-  simp only [integral_count_tilted_smul]
+  simp only [integral_count_tilted_smul, smul_eq_mul]
   exact hint.trans (mul_le_mul_of_nonneg_left hov' (spinDecorrConst_nonneg _))
 
 /-- **Pairwise covariance decay (Talagrand, Eq. (1.412)).** For the SK model with `β² < 1/4`

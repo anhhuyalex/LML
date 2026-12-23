@@ -213,8 +213,8 @@ theorem IsTree.integral_tilted_ising_eq_tanh (hG : G.IsTree) {J : Sym2 V → ℝ
     simp only [add_mul, one_mul, sum_add_distrib, hZ] at h1
     simp only [mul_comm (exp _)]
     linarith
-  rw [integral_count_tilted_smul]
-  simp only [smul_eq_mul, div_mul_eq_mul_div, ← sum_div]
+  simp only [integral_count_tilted_smul, smul_eq_mul]
+  simp only [div_mul_eq_mul_div, ← sum_div]
   rw [hM, hZ]
 
 end SimpleGraph

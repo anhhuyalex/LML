@@ -1521,8 +1521,7 @@ theorem integral_spin_mul_indicator_tree_ge_eq_tail_integral {r : ℕ} {ζ : ℕ
   have hR_map : (volume.restrict (Set.Ioo (0 : ℝ) 1)).map p = μ.map fun B => (B 0 1).1 := by
     rw [hp.map_eq, Measure.map_map (by fun_prop) (by fun_prop)]
     rfl
-  have hpm : AEMeasurable p (volume.restrict (Set.Ioo (0 : ℝ) 1)) :=
-    aemeasurable_restrict_of_monotoneOn measurableSet_Ioo hp.isMonotonePath.monotoneOn
+  have hpm : AEMeasurable p (volume.restrict (Set.Ioo (0 : ℝ) 1)) := hp.isMonotonePath.aemeasurable
   have htm : AEMeasurable (stepPath (r + 1) ζ qT) (volume.restrict (Set.Ioo (0 : ℝ) 1)) :=
     (measurable_stepPath (r + 1) ζ qT).aemeasurable
   have hsync := hgg.map_prodMk_eq_of_monotoneOn hexch hpsd hdiag hpm htm

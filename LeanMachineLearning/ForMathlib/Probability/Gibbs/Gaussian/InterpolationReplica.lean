@@ -140,7 +140,7 @@ theorem hasDerivAt_integral_replica_path_moving [Finite α] [Nonempty α] [Finty
       refine aemeasurable_const.mul ?_
       refine (Finset.aemeasurable_fun_sum _ fun r _ => hmeas' (σ r)).sub ?_
       refine aemeasurable_const.mul ?_
-      simp_rw [integral_count_tilted_smul]
+      simp_rw [integral_count_tilted_smul, smul_eq_mul]
       exact Finset.aemeasurable_fun_sum _ fun a _ => (aemeasurable_gibbsWeight (hmeas t) a).mul
         (hmeas' a)
     · exact (aemeasurable_integral_pi_count_tilted (R := R) (hmeas t)
@@ -205,7 +205,7 @@ theorem integrable_integral_pi_count_tilted_mul_integral [Finite α] [Nonempty �
   have hmeas := aemeasurable_integral_pi_count_tilted (R := R) (g := fun ω a => g a ω)
     (Θ := fun ω σ => Φ σ * ∫ a, χ a ω ∂(Measure.count.tilted fun a => g a ω)) hg fun σ => by
       refine aemeasurable_const.mul ?_
-      simp_rw [integral_count_tilted_smul]
+      simp_rw [integral_count_tilted_smul, smul_eq_mul]
       exact Finset.aemeasurable_fun_sum _ fun a _ =>
         (aemeasurable_gibbsWeight (g := fun ω a => g a ω) hg a).mul (hχm a)
   refine Integrable.mono' ((integrable_finsetSum (Finset.univ : Finset α)
@@ -603,7 +603,7 @@ theorem integrable_replica_derivative_term {g χ : α → Ω → ℝ}
       ∫ a, χ a ω ∂(Measure.count.tilted fun a => g a ω))) hg fun σ => by
       refine aemeasurable_const.mul ((Finset.aemeasurable_fun_sum _ fun r _ => hχm (σ r)).sub ?_)
       refine aemeasurable_const.mul ?_
-      simp_rw [integral_count_tilted_smul]
+      simp_rw [integral_count_tilted_smul, smul_eq_mul]
       exact Finset.aemeasurable_fun_sum _ fun a _ =>
         (aemeasurable_gibbsWeight (g := fun ω a => g a ω) hg a).mul (hχm a)
   refine Integrable.mono' ((hB.const_mul (Fintype.card R : ℝ)).add

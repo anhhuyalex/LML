@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilte
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DerivUnderIntegralCompact
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExpGrowth
+public import TauCeti.Probability.Distributions.Tilted
 
 /-!
 # The scalar Gaussian channel in the observation coordinate
@@ -34,6 +35,8 @@ differentiation under the integral sign elementary
 ## Main results
 
 * `ProbabilityTheory.integral_prod_comp_add_eq_integral`: law transfer from `(x₀, z)` to `y`.
+* `ProbabilityTheory.map_prod_gaussianReal_eq_withDensity`: the output law has density `Z` with
+  respect to the noise law, for every prior.
 * `ProbabilityTheory.hasDerivAt_scalarChannelMoment_y`,
   `ProbabilityTheory.hasDerivAt_scalarChannelMoment_lam`: derivatives of the posterior moments.
 * `ProbabilityTheory.isExpBdd_Z`, `isExpBdd_Z_inv`, `isExpBdd_log_Z`, `isExpBdd_moment_pow`:
@@ -138,7 +141,7 @@ theorem integrable_prod_scalarChannel (hlam : 0 ≤ lam) {φ g : ℝ → ℝ} (h
     Measure.quasiMeasurePreserving_fst.ae hμ
   have hM' : ∀ᵐ p ∂μ.prod (gaussianReal 0 1), |φ p.1| ≤ M := hp.mono fun p hp =>
     by simpa using hM p.1 (abs_le.1 hp |> fun h => ⟨h.1, h.2⟩)
-  have hR : 0 ≤ R := by obtain ⟨x, hx⟩ := hμ.exists; exact (abs_nonneg x).trans hx
+  have hR := nonneg_of_ae_abs_le hμ
   have hC : 0 ≤ C := (abs_nonneg _).trans (by simpa using hb 0)
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 ⟨by linarith, hR⟩)
   constructor
@@ -254,9 +257,6 @@ theorem hasDerivAt_scalarChannelMoment_lam {f : ℝ → ℝ} (hf : Continuous f)
       y).div_const 2
   rw [integral_sub hA hB, integral_const_mul, integral_div] at h
   exact h
-
-theorem nonneg_of_ae_abs_le : 0 ≤ R := by
-  obtain ⟨x, hx⟩ := hμ.exists; exact (abs_nonneg x).trans hx
 
 /-- Uniform bound on the exponent for `0 ≤ t ≤ u`. -/
 theorem exp_scalarChannelBound_le {t u : ℝ} (ht : t ∈ Icc 0 u) (y : ℝ) :
@@ -376,6 +376,16 @@ theorem continuous_log_scalarChannelZ {lam : ℝ} (hlam : 0 ≤ lam) :
 
 end PowerMoments
 
+/-- **The log-partition function of the scalar channel is integrable** when the statistician has the
+prior `p` and the hidden value has the law `q`, both with bounded support. -/
+theorem integrable_log_scalarChannelZ {p q : Measure ℝ} [IsProbabilityMeasure p]
+    [IsProbabilityMeasure q] {R R' s : ℝ} (hp : ∀ᵐ x ∂p, |x| ≤ R) (hq : ∀ᵐ x ∂q, |x| ≤ R')
+    (hs : 0 ≤ s) :
+    Integrable (fun z : ℝ × ℝ => log (Z[p, s, (√s * z.1 + z.2)])) (q.prod (gaussianReal 0 1)) := by
+  obtain ⟨C, c, -, hc, hb⟩ := isExpBdd_log_Z hp hs
+  simpa only [one_mul] using (integrable_prod_scalarChannel hq hs (φ := fun _ => 1)
+    continuous_const (continuous_log_scalarChannelZ hp hs) hc fun y => hb s ⟨hs, le_rfl⟩ y).1
+
 /-! ### The free entropy in the observation coordinate -/
 
 section Law
@@ -395,5 +405,31 @@ theorem integral_prod_comp_add_eq_integral (hlam : 0 ≤ lam) {φ g : ℝ → �
   exact integral_congr_ae (.of_forall fun x => by ring)
 
 end Law
+
+/-- **Output law of the scalar channel.** For a hidden value `x₀ ∼ q`, the law of `√s x₀ + z` has the
+density `Z[q, s, y]` with respect to the law `N(0, 1)` of the noise. No bound on the support of the
+prior is needed. -/
+theorem map_prod_gaussianReal_eq_withDensity (q : Measure ℝ) [IsFiniteMeasure q]
+    {s : ℝ} (hs : 0 ≤ s) :
+    (q.prod (gaussianReal 0 1)).map (fun z => √s * z.1 + z.2) = (gaussianReal 0 1).withDensity
+      fun y => ENNReal.ofReal (Z[q, s, y]) := by
+  have hint (y : ℝ) : Integrable (fun x => exp (√s * x * y - s * x ^ 2 / 2)) q := by
+    refine .of_bound (by fun_prop) (exp (y ^ 2 / 2)) (ae_of_all _ fun x => ?_)
+    rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_exp]
+    nlinarith [sq_nonneg (√s * x - y), sq_sqrt hs]
+  have hlaw (x : ℝ) : (gaussianReal 0 1).map (fun z => √s * x + z) =
+      (gaussianReal 0 1).withDensity
+        fun y => ENNReal.ofReal (exp (√s * x * y - s * x ^ 2 / 2)) := by
+    have h := TauCeti.Probability.withDensity_exp_mul_sub_gaussianReal 0 1 (√s * x)
+    simp only [zero_mul, zero_add, NNReal.coe_one, one_mul, mul_pow, sq_sqrt hs] at h
+    rw [h, gaussianReal_map_const_add, zero_add]
+  ext S hS
+  rw [Measure.map_apply (by fun_prop) hS, Measure.prod_apply (hS.preimage (by fun_prop)),
+    withDensity_apply _ hS]
+  simp_rw [ofReal_integral_eq_lintegral_ofReal (hint _) (ae_of_all _ fun _ => (exp_pos _).le)]
+  rw [lintegral_lintegral_swap (by fun_prop)]
+  refine lintegral_congr fun x => ?_
+  rw [← withDensity_apply _ hS, ← hlaw, Measure.map_apply (by fun_prop) hS]
+  rfl
 
 end ProbabilityTheory

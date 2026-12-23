@@ -97,13 +97,20 @@ theorem nonneg_total : 0 ≤ T :=
   have h := h.mem_Icc (1 / 2) ⟨by norm_num, by norm_num⟩
   h.1.trans h.2
 
-/-- A monotone path is integrable. -/
-theorem intervalIntegrable : IntervalIntegrable q volume 0 1 := by
-  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one]
-  refine Integrable.of_bound (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo
-    h.monotoneOn).aestronglyMeasurable T ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
+/-- A monotone path is measurable up to null sets. -/
+theorem aemeasurable : AEMeasurable q (volume.restrict (Ioo 0 1)) :=
+  aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.monotoneOn
+
+/-- A monotone path is integrable on the open interval. -/
+theorem integrableOn_Ioo : IntegrableOn q (Ioo 0 1) := by
+  refine Integrable.of_bound h.aemeasurable.aestronglyMeasurable T
+    ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
   rw [Real.norm_of_nonneg (h.mem_Icc u hu).1]
   exact (h.mem_Icc u hu).2
+
+/-- A monotone path is integrable. -/
+theorem intervalIntegrable : IntervalIntegrable q volume 0 1 :=
+  (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).2 h.integrableOn_Ioo
 
 /-- **Step paths on both sides of a monotone path.** For the partition of `[0, 1]` into `n` equal
 intervals there are step paths `p ≤ q ≤ p'` with values in `[0, T]` and `∫ (p' - p) = T / n`. The

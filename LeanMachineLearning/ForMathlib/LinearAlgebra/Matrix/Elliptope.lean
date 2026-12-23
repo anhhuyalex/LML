@@ -17,10 +17,8 @@ Tau Ceti provides the **elliptope** `TauCeti.elliptope ι`, the set of real posi
 matrices with unit diagonal, with its description by Gram matrices of unit vectors and its
 compactness (`TauCeti.Analysis.Matrix.Elliptope`). It also provides the Gram factorization
 `Matrix.posSemidef_iff_exists_eq_gram` and the entry bounds `Matrix.PosSemidef.normSq_le` and
-`Matrix.PosSemidef.norm_le_one_of_apply_self_eq_one`. This file adds three facts.
+`Matrix.PosSemidef.norm_le_one_of_apply_self_eq_one`. This file adds two facts.
 
-* `Matrix.posSemidef_iff_forall_finset`: a matrix whose index type can be infinite is positive
-  semidefinite if and only if all its finite principal submatrices are.
 * `Matrix.isCompact_setOf_posSemidef_diag_mem`: the positive semidefinite matrices whose diagonal
   entries lie in given compact sets form a compact set. The elliptope is the case of the sets `{1}`.
 * `norm_le_one_of_inner_eq`: a kernel of scalar products of unit vectors in a real or complex
@@ -49,20 +47,6 @@ namespace Matrix
 variable {ι : Type*}
 
 section Compact
-
-/-- A matrix, possibly infinite, is positive semidefinite if and only if all its finite principal
-submatrices are positive semidefinite. -/
-theorem posSemidef_iff_forall_finset {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
-    {M : Matrix ι ι R} :
-    M.PosSemidef ↔ ∀ J : Finset ι, (Matrix.of fun i j : J => M i j).PosSemidef := by
-  classical
-  refine ⟨fun h J => h.submatrix Subtype.val, fun h => ⟨?_, fun x => ?_⟩⟩
-  · ext i j
-    exact (h {i, j}).isHermitian.apply ⟨i, by simp⟩ ⟨j, by simp⟩
-  · have key (f : ι → R → R) : ((x.subtypeDomain (· ∈ x.support)).sum fun i xi => f i xi) =
-        x.sum f := Finsupp.sum_subtypeDomain_index fun _ hi => hi
-    refine ((h x.support).2 (x.subtypeDomain (· ∈ x.support))).trans_eq (Eq.trans ?_ (key _))
-    exact congrArg _ (funext fun i => funext fun xi => key fun j xj => star xi * M i j * xj)
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 

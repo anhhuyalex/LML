@@ -50,11 +50,10 @@ theorem nonneg_of_ae_abs_le_mul {U V : α → ℝ} {Q : ℝ} (hV0 : ∀ᵐ x ∂
   exact hB.ne' hV
 
 /-- An almost-everywhere bound `|W| ≤ S` for a nonzero measure forces `S ≥ 0`. -/
-theorem nonneg_of_ae_abs_le {W : α → ℝ} {S : ℝ} (hμ : μ ≠ 0) (hWS : ∀ᵐ x ∂μ, |W x| ≤ S) :
-    0 ≤ S := by
-  have : (ae μ).NeBot := ae_neBot.2 hμ
-  obtain ⟨x, hx⟩ := hWS.exists
-  exact (abs_nonneg _).trans hx
+theorem nonneg_of_ae_abs_le [NeZero μ] {W : α → ℝ} {S : ℝ} (hWS : ∀ᵐ x ∂μ, |W x| ≤ S) :
+    0 ≤ S :=
+  let ⟨x, hx⟩ := hWS.exists
+  (abs_nonneg (W x)).trans hx
 
 /-- **A bounded tilt moves a ratio of integrals little.** If `V ≥ 0` is integrable with
 `∫ V > 0`, `|U| ≤ Q V` and `|W| ≤ S` almost everywhere, then
@@ -126,8 +125,8 @@ theorem abs_integral_mul_exp_div_sub_le {U V W : α → ℝ} {Q S : ℝ}
             mul_le_mul h0 h1 (abs_nonneg _) ((abs_nonneg _).trans h0)
         _ = Q * ((exp S - exp (-S)) * B) * V x := by ring
   -- `Q ≥ 0` and `S ≥ 0` follow from `∫ V > 0`
-  have hμ : μ ≠ 0 := fun h => by simp [B, h] at hB
-  have hS := nonneg_of_ae_abs_le hμ hWS
+  have : NeZero μ := ⟨fun h => by simp [B, h] at hB⟩
+  have hS := nonneg_of_ae_abs_le hWS
   have hQ := nonneg_of_ae_abs_le_mul hV0 hUV hB
   have hexp2 : exp (2 * S) - 1 = exp S * (exp S - exp (-S)) := by
     rw [two_mul, exp_add, exp_neg]; field_simp

@@ -145,8 +145,10 @@ theorem overlapMoment_eq (f : α → ℝ) (q : ℝ) (k : ℕ) (K : α → α →
     (fun a b => ((N : ℝ)⁻¹ * ∑ i, ξ i a * ξ i b - q) ^ (2 * k))
   simp only [overlapMoment_def]
   rw [h2, integral_count_tilted_smul]
+  simp only [smul_eq_mul]
   refine Finset.sum_congr rfl fun a _ => ?_
-  rw [integral_count_tilted_smul, Finset.mul_sum]
+  simp only [integral_count_tilted_smul, smul_eq_mul]
+  rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun b _ => by ring
 
 omit [Nonempty α] in

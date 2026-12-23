@@ -172,7 +172,7 @@ theorem perceptron_correlation_decay_le (D : ℝ) :
     simp_rw [hcast]
     exact (integral_pi_fin_two_count_tilted (E g) fun x y =>
       (((N : ℝ) + 1)⁻¹ * ∑ i, ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q) ^ 2).symm
-  simp only [integral_count_tilted_smul]
+  simp only [integral_count_tilted_smul, smul_eq_mul]
   exact hint.trans (mul_le_mul_of_nonneg_left hov_weights (spinDecorrConst_nonneg _))
 
 /-- **Pairwise spin covariance decay for the perceptron (analogue of Eq. (1.412)).**

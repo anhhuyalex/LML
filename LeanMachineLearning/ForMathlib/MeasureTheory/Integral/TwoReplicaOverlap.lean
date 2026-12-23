@@ -42,23 +42,19 @@ theorem integral_prod_sum_mul_eq_sum_sq_integral_of_bounded (hv : ∀ i, Measura
   integral_prod_sum_mul_eq_sum_sq_integral_of_integrable T Finset.univ v
     fun i _ => integrable_of_measurable_bound (hv i) (hR i)
 
-/-- **Second moment of the overlap of two independent replicas:**
+/-- **Second moment of the overlap of two independent replicas** of square integrable features:
 `∫ (∑ i, v i x * v i y)² = ∑ i, ∑ j, (∫ v i * v j)²`. It is the mean overlap of the products
 `v i * v j`, since `(∑ i, a i)² = ∑ i, ∑ j, a i * a j`. -/
-theorem integral_prod_sq_sum_mul_eq_sum_sum_sq_integral_of_bounded (hv : ∀ i, Measurable (v i))
-    (hR : ∀ i x, |v i x| ≤ R) :
+theorem integral_prod_sq_sum_mul_eq_sum_sum_sq_integral (hv : ∀ i, MemLp (v i) 2 T) :
     ∫ p : α × α, (∑ i, v i p.1 * v i p.2) ^ 2 ∂T.prod T =
       ∑ i, ∑ j, (∫ x, v i x * v j x ∂T) ^ 2 := by
-  have hexp : ∀ p : α × α, (∑ i, v i p.1 * v i p.2) ^ 2 =
-      ∑ q : ι × ι, (v q.1 p.1 * v q.2 p.1) * (v q.1 p.2 * v q.2 p.2) := fun p => by
+  have hexp (p : α × α) : (∑ i, v i p.1 * v i p.2) ^ 2 =
+      ∑ q : ι × ι, (v q.1 p.1 * v q.2 p.1) * (v q.1 p.2 * v q.2 p.2) := by
     rw [sq, Finset.sum_mul_sum, ← Finset.sum_product']
     exact Finset.sum_congr rfl fun q _ => by ring
   simp only [hexp]
   rw [integral_prod_sum_mul_eq_sum_sq_integral_of_integrable T Finset.univ
-    (fun q : ι × ι => fun x => v q.1 x * v q.2 x)
-    fun q _ => integrable_of_measurable_bound ((hv q.1).mul (hv q.2)) (M := R * R) fun x => by
-      have R0 : 0 ≤ R := (abs_nonneg _).trans (hR q.1 x)
-      rw [abs_mul]; exact mul_le_mul (hR _ _) (hR _ _) (abs_nonneg _) R0,
+    (fun q : ι × ι => fun x => v q.1 x * v q.2 x) fun q _ => (hv q.1).integrable_mul (hv q.2),
     Fintype.sum_prod_type]
 
 /-- **Positivity of the squared deviation of the overlap:**
@@ -66,7 +62,8 @@ theorem integral_prod_sq_sum_mul_eq_sum_sum_sq_integral_of_bounded (hv : ∀ i, 
 theorem sum_sum_sq_integral_mul_sub_nonneg (hv : ∀ i, Measurable (v i)) (hR : ∀ i x, |v i x| ≤ R)
     (c : ℝ) :
     0 ≤ ∑ i, ∑ j, (∫ x, v i x * v j x ∂T) ^ 2 - 2 * c * ∑ i, (∫ x, v i x ∂T) ^ 2 + c ^ 2 := by
-  rw [← integral_prod_sq_sum_mul_eq_sum_sum_sq_integral_of_bounded (T := T) hv hR,
+  rw [← integral_prod_sq_sum_mul_eq_sum_sum_sq_integral (T := T) fun i =>
+      .of_bound (hv i).aestronglyMeasurable R (ae_of_all _ (hR i)),
     ← integral_prod_sum_mul_eq_sum_sq_integral_of_bounded (T := T) hv hR]
   set S : α × α → ℝ := fun p => ∑ i, v i p.1 * v i p.2 with hS
   have hSm : Measurable S := Finset.measurable_sum _ fun i _ =>

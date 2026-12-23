@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SpikeUpperBoundLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
+public import Mathlib.Analysis.SpecialFunctions.Artanh
+public import TauCeti.Analysis.Calculus.DerivativeTest
 
 /-!
 # The spike-Wigner free entropy limit, self-consistent equation, and phase transitions (L6)
@@ -63,7 +65,7 @@ include hμ
 bounded prior `μ`. -/
 private theorem continuousOn_scalarChannelMoment_pow_comp (k : ℕ) (u : ℝ) (p : ℝ × ℝ) :
     ContinuousOn (fun s => Mom[k, μ, s, (√s * p.1 + p.2)]) (Icc 0 u) := by
-  have hR : 0 ≤ R := by obtain ⟨x, hx⟩ := hμ.exists; exact (abs_nonneg x).trans hx
+  have hR := nonneg_of_ae_abs_le hμ
   intro s hs
   refine continuousWithinAt_of_dominated
     (bound := fun _x => R ^ k * exp (√u * R * (√u * |p.1| + |p.2|) + u * R ^ 2 / 2)) ?_ ?_
@@ -99,7 +101,7 @@ private theorem Icc_mem_nhdsWithin_Ici_succ (s₀ : ℝ) : Icc 0 (s₀ + 1) ∈ 
 /-- Continuity of `s ↦ scalarChannelFreeEntropy μ s` on `[0, ∞)` for a bounded prior `μ`. -/
 theorem continuousOn_scalarChannelFreeEntropy_Ici :
     ContinuousOn (scalarChannelFreeEntropy μ) (Ici 0) := by
-  have hR : 0 ≤ R := by obtain ⟨x, hx⟩ := hμ.exists; exact (abs_nonneg x).trans hx
+  have hR := nonneg_of_ae_abs_le hμ
   intro s₀ hs₀
   set u : ℝ := s₀ + 1
   have hu : 0 ≤ u := by linarith [mem_Ici.1 hs₀]
@@ -150,7 +152,7 @@ theorem continuousOn_scalarChannelFreeEntropy_Ici :
 /-- Continuity of `s ↦ scalarChannelOverlap μ s` on `[0, ∞)` for a bounded prior `μ`. -/
 theorem continuousOn_scalarChannelOverlap_Ici :
     ContinuousOn (scalarChannelOverlap μ) (Ici 0) := by
-  have hR : 0 ≤ R := by obtain ⟨x, hx⟩ := hμ.exists; exact (abs_nonneg x).trans hx
+  have hR := nonneg_of_ae_abs_le hμ
   intro s₀ hs₀
   set u : ℝ := s₀ + 1
   have hu : 0 ≤ u := by linarith [mem_Ici.1 hs₀]
@@ -242,6 +244,33 @@ theorem tendsto_integral_log_spikeWignerZ {lam : ℝ} (hlam : 0 ≤ lam) :
     (le_liminf_of_le hbdd.isCoboundedUnder_ge (Eventually.of_forall hlow)) hup
     hbdd (isBoundedUnder_of_eventually_ge (Eventually.of_forall hlow))
 
+/-- The replica-symmetric potential on all of `[0, ∞)` is bounded by its supremum on `[0, R²]`. -/
+theorem spikeRSFreeEntropy_le_sSup {lam m : ℝ} (hlam : 0 ≤ lam) (hm : 0 ≤ m) :
+    spikeRSFreeEntropy μ lam m ≤ sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)) := by
+  refine ge_of_tendsto' (tendsto_integral_log_spikeWignerZ hμ hlam) fun N => ?_
+  simpa [spikeRSFreeEntropy_def] using
+    scalarChannelFreeEntropy_sub_le_integral_log_spikeWignerZ (ι := Fin (N + 1)) μ hμ hlam hm
+
+/-- **Limit theorem for the spike-Wigner free entropy, with the supremum over all `m ≥ 0`**, as in
+the source. The supremum over `[0, R²]` in `tendsto_integral_log_spikeWignerZ` is the same number. -/
+theorem tendsto_integral_log_spikeWignerZ_Ici {lam : ℝ} (hlam : 0 ≤ lam) :
+    Tendsto (fun N : ℕ =>
+      (∫ x₀, ∫ ξ, log (spikeWignerZ μ lam x₀ ξ)
+        ∂Measure.pi (fun _ : SymPairs (Fin (N + 1)) => gaussianReal 0 1)
+        ∂Measure.pi (fun _ : Fin (N + 1) => μ)) / ((N + 1 : ℕ) : ℝ))
+      atTop (𝓝 (sSup (spikeRSFreeEntropy μ lam '' Ici 0))) := by
+  have h : sSup (spikeRSFreeEntropy μ lam '' Ici 0) =
+      sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)) := by
+    have hb : ∀ y ∈ spikeRSFreeEntropy μ lam '' Ici 0,
+        y ≤ sSup (spikeRSFreeEntropy μ lam '' Icc 0 (R ^ 2)) := by
+      rintro _ ⟨m, hm, rfl⟩
+      exact spikeRSFreeEntropy_le_sSup hμ hlam hm
+    exact le_antisymm (csSup_le (nonempty_Ici.image _) hb)
+      (csSup_le_csSup ⟨_, hb⟩ ((Set.nonempty_Icc.2 (sq_nonneg R)).image _)
+        (image_mono Icc_subset_Ici_self))
+  rw [h]
+  exact tendsto_integral_log_spikeWignerZ hμ hlam
+
 /-! ### Self-consistent equation (8.2) at every maximizer -/
 
 /-- Derivative of `spikeRSFreeEntropy μ lam` on `(0, ∞)`:
@@ -325,25 +354,10 @@ private theorem scalarChannelOverlap_zero_le_of_isMaxOn_zero {lam : ℝ} (hlam :
 private theorem le_scalarChannelOverlap_of_isMaxOn_right {lam : ℝ} (hlam : 0 < lam)
     (hmpos : 0 < R ^ 2) (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Icc 0 (R ^ 2)) (R ^ 2)) :
     R ^ 2 ≤ scalarChannelOverlap μ (lam * R ^ 2) := by
-  by_contra hlt; push Not at hlt
-  have hd := hasDerivAt_spikeRSFreeEntropy hμ hlam hmpos
-  have hneg : lam / 2 * (scalarChannelOverlap μ (lam * R ^ 2) - R ^ 2) < 0 :=
-    mul_neg_of_pos_of_neg (by positivity) (sub_neg.2 hlt)
-  have hslope := hd.tendsto_slope_zero_left
-  have hslope' : Tendsto (fun t : ℝ => t⁻¹ * (spikeRSFreeEntropy μ lam (R ^ 2 + t) -
-      spikeRSFreeEntropy μ lam (R ^ 2))) (𝓝[<] (0 : ℝ))
-      (𝓝 (lam / 2 * (scalarChannelOverlap μ (lam * R ^ 2) - R ^ 2))) := by
-    simpa using hslope
-  have hev : ∀ᶠ t in 𝓝[<] (0 : ℝ), t⁻¹ * (spikeRSFreeEntropy μ lam (R ^ 2 + t) -
-      spikeRSFreeEntropy μ lam (R ^ 2)) < 0 := hslope'.eventually (Iio_mem_nhds hneg)
-  obtain ⟨t, ht_prod, ht_gt, ht_neg⟩ :=
-    (hev.and (Ioo_mem_nhdsLT (neg_lt_zero.2 hmpos))).exists
-  have hmem : R ^ 2 + t ∈ Icc 0 (R ^ 2) := ⟨by linarith, by linarith⟩
-  have hmax_t := hmax hmem
-  have : 0 ≤ t⁻¹ * (spikeRSFreeEntropy μ lam (R ^ 2 + t) -
-      spikeRSFreeEntropy μ lam (R ^ 2)) :=
-    mul_nonneg_of_nonpos_of_nonpos (inv_nonpos.2 ht_neg.le) (sub_nonpos.2 hmax_t)
-  linarith
+  have h := IsLocalMaxOn.hasDerivWithinAt_Iic_nonneg
+    (by filter_upwards [Icc_mem_nhdsLE hmpos] with x hx using hmax hx)
+    (hasDerivAt_spikeRSFreeEntropy hμ hlam hmpos).hasDerivWithinAt
+  exact sub_nonneg.1 (nonneg_of_mul_nonneg_right h (half_pos hlam))
 
 /-- **Self-consistent equation (8.2) at every maximizer `m ∈ [0, R²]` (for `lam > 0`).**
 At any maximizer `m` of `Φ_den(lam * m) - lam * m² / 4` on `[0, R²]`,
@@ -372,6 +386,21 @@ theorem eq_second_moment_sub_mmse_of_isMaxOn {lam m : ℝ} (hlam : 0 < lam)
       have hz := hloc.hasDerivAt_eq_zero (hasDerivAt_spikeRSFreeEntropy hμ hlam hmpos)
       have hlp : lam / 2 ≠ 0 := by positivity
       linarith [(mul_eq_zero.1 hz).resolve_left hlp]
+
+/-- **The self-consistent equation (8.2) at every maximizer over all `m ≥ 0`**, not only over
+`[0, R²]`. -/
+theorem eq_second_moment_sub_mmse_of_isMaxOn_Ici {lam m : ℝ} (hlam : 0 < lam) (hm : 0 ≤ m)
+    (hmax : IsMaxOn (spikeRSFreeEntropy μ lam) (Ici 0) m) :
+    m = (∫ x, x ^ 2 ∂μ) - scalarChannelMMSE μ (lam * m) := by
+  rcases le_or_gt m (R ^ 2) with hmR | hmR
+  · exact eq_second_moment_sub_mmse_of_isMaxOn hμ hlam ⟨hm, hmR⟩
+      (hmax.of_subset Icc_subset_Ici_self)
+  · have h0 : 0 < m := (sq_nonneg R).trans_lt hmR
+    have hz := (hmax.isLocalMax (Ici_mem_nhds h0)).hasDerivAt_eq_zero
+      (hasDerivAt_spikeRSFreeEntropy hμ hlam h0)
+    have h1 := (mul_eq_zero.1 hz).resolve_left (by positivity)
+    have h2 := (scalarChannelOverlap_mem_Icc hμ (mul_nonneg hlam.le hm)).2
+    linarith
 
 end Limit
 
@@ -546,10 +575,10 @@ theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
   have e2 : exp (√s * (-1) * y - s * (-1) ^ 2 / 2) = exp (-(s / 2)) * exp (-(√s * y)) := by
     rw [← exp_add]; congr 1; ring
   have hZ : Z[ℛ, s, y] = exp (-(s / 2)) * cosh (√s * y) := by
-    rw [integral_map_rademacher (by fun_prop)]
+    rw [integral_map_rademacher]
     simp only [e1, e2, cosh_eq]; ring
   have hM : Mom[1, ℛ, s, y] = exp (-(s / 2)) * sinh (√s * y) := by
-    rw [integral_map_rademacher (by fun_prop)]
+    rw [integral_map_rademacher]
     simp only [e1, e2, sinh_eq]; norm_num; ring
   rw [scalarChannelPosteriorMean_eq y, hM, hZ, tanh_eq_sinh_div_cosh]
   field_simp
@@ -557,7 +586,7 @@ theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
 /-- For `ℛ`, `q(0) = 0`. -/
 theorem scalarChannelOverlap_rademacher_zero : scalarChannelOverlap ℛ 0 = 0 := by
   simp [scalarChannelOverlap_def]
-  rw [integral_map_rademacher (g := fun x => x) continuous_id]
+  rw [integral_map_rademacher fun x => x]
   norm_num
 
 /-- Explicit posterior variance for `ℛ`: `Var(x | y) = 1 - tanh (√s * y)²`. -/
@@ -565,8 +594,7 @@ theorem scalarChannelPosteriorVar_rademacher {s : ℝ} (hs : 0 ≤ s) (y : ℝ) 
     postVar[ℛ, s, y] = 1 - tanh (√s * y) ^ 2 := by
   have hZ_ne := (scalarChannelZ_pos (R := 1) ae_abs_le_one_rademacher hs y).ne'
   have h2 : Mom[2, ℛ, s, y] = Z[ℛ, s, y] := by
-    rw [integral_map_rademacher (by fun_prop),
-      integral_map_rademacher (by fun_prop)]
+    rw [integral_map_rademacher, integral_map_rademacher]
     norm_num
   rw [scalarChannelPosteriorVar_eq (R := 1) ae_abs_le_one_rademacher hs y, h2, div_self hZ_ne,
     ← scalarChannelPosteriorMean_eq y, scalarChannelPosteriorMean_rademacher]
@@ -581,89 +609,27 @@ theorem scalarChannelOverlap_rademacher_eq {s : ℝ} :
 
 /-- Continuity of `s ↦ scalarChannelOverlap ℛ s` on `[0, ∞)`. -/
 theorem continuousOn_scalarChannelOverlap_rademacher :
-    ContinuousOn (scalarChannelOverlap ℛ) (Ici 0) := by
-  have heq : EqOn (scalarChannelOverlap ℛ)
-      (fun s => ∫ p : ℝ × ℝ, tanh (√s * (√s * p.1 + p.2)) ^ 2
-        ∂(ℛ).prod (gaussianReal 0 1)) (Ici 0) :=
-    fun s _ => scalarChannelOverlap_rademacher_eq
-  refine (continuousOn_of_dominated (s := Ici 0)
-    (fun s _ => (by fun_prop : Continuous fun p : ℝ × ℝ =>
-      tanh (√s * (√s * p.1 + p.2)) ^ 2).aestronglyMeasurable)
-    (fun s _ => .of_forall fun p => by
-      rw [Real.norm_of_nonneg (sq_nonneg _)]
-      exact (tanh_sq_lt_one _).le)
-    (integrable_const (1 : ℝ))
-    (.of_forall fun p => (by fun_prop : Continuous fun s =>
-      tanh (√s * (√s * p.1 + p.2)) ^ 2).continuousOn)).congr heq
+    ContinuousOn (scalarChannelOverlap ℛ) (Ici 0) :=
+  continuousOn_scalarChannelOverlap_Ici ae_abs_le_one_rademacher
 
-/-- Under `ℛ ⊗ N(0, 1)` the shifted noise `√c x + ω` is almost surely nonzero. -/
-private theorem rademacher_prod_ne_zero_pos {c : ℝ} :
-    0 < ((ℛ).prod (gaussianReal 0 1)) {p : ℝ × ℝ | √c * p.1 + p.2 ≠ 0} := by
-  have hcompl : ((ℛ).prod (gaussianReal 0 1))
-      {p : ℝ × ℝ | √c * p.1 + p.2 = 0} = 0 := by
-    rw [Measure.prod_apply (measurableSet_eq_fun (by fun_prop) measurable_const)]
-    have hz (x : ℝ) : gaussianReal 0 1 {ω | √c * x + ω = 0} = 0 := by
-      have : {ω : ℝ | √c * x + ω = 0} = {-(√c * x)} := by
-        ext ω; simp [eq_neg_iff_add_eq_zero, add_comm]
-      rw [this, gaussianReal_of_var_ne_zero 0 one_ne_zero,
-        withDensity_apply _ (measurableSet_singleton _)]
-      simp
-    simp [hz]
-  have : ((ℛ).prod (gaussianReal 0 1))
-      {p : ℝ × ℝ | √c * p.1 + p.2 ≠ 0} = 1 := by
-    have he := measure_compl (s := {p : ℝ × ℝ | √c * p.1 + p.2 = 0})
-      (measurableSet_eq_fun (g := fun _ => (0 : ℝ))
-        (by fun_prop : Measurable fun p : ℝ × ℝ => √c * p.1 + p.2) measurable_const)
-      (measure_ne_top ((ℛ).prod (gaussianReal 0 1)) _)
-    simpa [Set.compl_def, hcompl] using he
-  rw [this]; exact zero_lt_one
-
-/-- For `c > 0` the squared Rademacher posterior variance has mean strictly below one. -/
-private theorem integral_one_sub_tanh_sq_sq_lt_one {c : ℝ} (hc : 0 < c) :
-    ∫ p : ℝ × ℝ, (1 - tanh (√c * (√c * p.1 + p.2)) ^ 2) ^ 2
-      ∂(ℛ).prod (gaussianReal 0 1) < 1 := by
-  have hdiff_nn (p : ℝ × ℝ) :
-      0 ≤ 1 - (1 - tanh (√c * (√c * p.1 + p.2)) ^ 2) ^ 2 := by
-    have h1 := one_sub_tanh_sq_pos (√c * (√c * p.1 + p.2))
-    have h2 := one_sub_tanh_sq_le_one (√c * (√c * p.1 + p.2))
-    exact sub_nonneg.2 (pow_le_one₀ h1.le h2)
-  have hint_f : Integrable (fun p : ℝ × ℝ =>
-      1 - (1 - tanh (√c * (√c * p.1 + p.2)) ^ 2) ^ 2)
-      ((ℛ).prod (gaussianReal 0 1)) :=
-    integrable_of_measurable_bound (M := 1) (by fun_prop) (fun p => by
-      rw [abs_of_nonneg (hdiff_nn p)]
-      exact sub_le_self _ (sq_nonneg _))
-  have hpos_int : 0 < ∫ p : ℝ × ℝ, (1 - (1 - tanh (√c * (√c * p.1 + p.2)) ^ 2) ^ 2)
-      ∂(ℛ).prod (gaussianReal 0 1) := by
-    rw [integral_pos_iff_support_of_nonneg hdiff_nn hint_f]
-    have hsub : {p : ℝ × ℝ | √c * p.1 + p.2 ≠ 0} ⊆ Function.support
-        fun p : ℝ × ℝ => 1 - (1 - tanh (√c * (√c * p.1 + p.2)) ^ 2) ^ 2 := by
-      intro p hp
-      simp only [Function.mem_support, ne_eq]
-      have hne : √c * (√c * p.1 + p.2) ≠ 0 := mul_ne_zero (sqrt_pos.2 hc).ne' hp
-      have htne : tanh (√c * (√c * p.1 + p.2)) ≠ 0 := by
-        intro h0
-        rw [tanh_eq_sinh_div_cosh, div_eq_zero_iff] at h0
-        have hsh := h0.resolve_right (cosh_pos _).ne'
-        rw [sinh_eq, div_eq_zero_iff] at hsh
-        have := sub_eq_zero.1 (hsh.resolve_right (by norm_num))
-        have := exp_injective this
-        exact hne (by linarith)
-      have hsq : 0 < tanh (√c * (√c * p.1 + p.2)) ^ 2 := sq_pos_of_ne_zero htne
-      have hle1 : tanh (√c * (√c * p.1 + p.2)) ^ 2 ≤ 1 := (tanh_sq_lt_one _).le
-      have hlt : (1 - tanh (√c * (√c * p.1 + p.2)) ^ 2) ^ 2 < 1 :=
-        pow_lt_one₀ (one_sub_tanh_sq_pos _).le (by linarith) two_ne_zero
-      intro he0; linarith
-    have hmeas_pos := rademacher_prod_ne_zero_pos (c := c)
-    exact lt_of_lt_of_le hmeas_pos (measure_mono hsub)
-  have hint_g : Integrable
-      (fun p : ℝ × ℝ => (1 - tanh (√c * (√c * p.1 + p.2)) ^ 2) ^ 2)
-      ((ℛ).prod (gaussianReal 0 1)) := by
-    exact ((integrable_const (1 : ℝ)).sub hint_f).congr
-      (.of_forall fun p => by simp)
-  have := integral_sub (integrable_const (1 : ℝ)) hint_g
-  simp only [integral_const, probReal_univ, one_smul] at this
-  linarith
+/-- For `c > 0` the mean of `(1 - tanh² (√c (√c x + ω)))²` is below one. -/
+theorem integral_one_sub_tanh_sq_sq_lt_one (q : Measure ℝ) [IsProbabilityMeasure q] {c : ℝ}
+    (hc : 0 < c) : ∫ p : ℝ × ℝ, (1 - tanh (√c * (√c * p.1 + p.2)) ^ 2) ^ 2
+      ∂q.prod (gaussianReal 0 1) < 1 := by
+  have hb (y : ℝ) : 0 < 1 - tanh y ^ 2 := sub_pos.2 (tanh_sq_lt_one y)
+  refine (integral_lt_integral_of_ae_lt (integrable_of_measurable_bound (M := 1) (by fun_prop)
+    fun p => ?_) (integrable_const 1) ?_).trans_eq (by simp)
+  · rw [abs_of_nonneg (sq_nonneg _)]
+    exact pow_le_one₀ (hb _).le (sub_le_self _ (sq_nonneg _))
+  have := nullSingletonClass_gaussianReal (μ := 0) one_ne_zero
+  have hne : ∀ᵐ p ∂q.prod (gaussianReal 0 1), √c * p.1 + p.2 ≠ 0 := by
+    refine (Measure.ae_prod_iff_ae_ae (by measurability)).2 (ae_of_all _ fun x => ?_)
+    filter_upwards [Measure.ae_ne (gaussianReal 0 1) (-(√c * x))] with y hy h
+    exact hy (by linarith)
+  filter_upwards [hne] with p hp
+  have ht : tanh (√c * (√c * p.1 + p.2)) ≠ 0 := fun h0 =>
+    mul_ne_zero (sqrt_pos.2 hc).ne' hp (tanh_injective (h0.trans tanh_zero.symm))
+  exact pow_lt_one₀ (hb _).le (sub_lt_self _ (sq_pos_of_ne_zero ht)) two_ne_zero
 
 /-- **Exercise 8.2 (model 1), subcritical uniqueness:** for `0 ≤ lam ≤ 1` and `m ≥ 0`, the only
 solution of `m = q(lam * m)` for the Rademacher prior is `m = 0`. -/
@@ -692,7 +658,7 @@ theorem rademacher_selfConsistent_eq_zero_of_le_one {lam m : ℝ} (hlam0 : 0 ≤
           (1 - tanh (√c * (√c * p.1 + p.2)) ^ 2) ^ 2 := by
         rw [scalarChannelPosteriorVar_rademacher hc.1.le]
       simp_rw [hvar]
-      exact integral_one_sub_tanh_sq_sq_lt_one hc.1
+      exact integral_one_sub_tanh_sq_sq_lt_one ℛ hc.1
     have : scalarChannelOverlap ℛ s < s := by
       rw [← hmv]; exact mul_lt_of_lt_one_left hs hlt1
     linarith [mul_le_of_le_one_left hmpos.le hlam1]

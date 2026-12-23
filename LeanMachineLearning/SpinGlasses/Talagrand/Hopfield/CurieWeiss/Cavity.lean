@@ -67,7 +67,7 @@ theorem count_tilted_curieWeiss_snoc (β h : ℝ) (N : ℕ) :
             (β * ((∑ i : Fin N, ((σ i.castSucc : ℤ) : ℝ)) / N) + h) := by
   have hfield : ∀ M : ℝ, 2 * (β / (2 * N)) * M = β * (M / N) := fun M => by ring
   simp only [curieWeiss_energy_snoc (β / (2 * N)), hfield]
-  exact tilted_add_const_exponent _ _ _
+  exact Measure.tilted_add_const _ _ _
 
 /-- **The mean of the new spin** (Krzakala--Zdeborová, Chapter 1, Section 1.4): for every `N`,
 `⟨S₀⟩ = ⟨sinh (β S̄ + h)⟩_N / ⟨cosh (β S̄ + h)⟩_N`, where the left side is taken in the system of
@@ -138,7 +138,9 @@ theorem sum_exp_curieWeiss_succ_div (β h : ℝ) (N : ℕ) :
     rw [hquad, hfield, Real.exp_add, Real.exp_add]
     ring
   simp only [hsplit]
-  rw [sum_exp_fin_snoc_cavity N A L, integral_count_tilted_smul, mul_sum, sum_div]
+  rw [sum_exp_fin_snoc_cavity N A L, integral_count_tilted_smul]
+  simp only [smul_eq_mul]
+  rw [mul_sum, sum_div]
   refine sum_congr rfl fun ρ _ => ?_
   have := key ρ
   change 2 * (Real.exp (A ρ) * Real.cosh (L ρ)) / (∑ b, Real.exp (E b)) =

@@ -10,6 +10,9 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.Probability.CDF
+public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
+public import TauCeti.Probability.Cdf
+public import TauCeti.Probability.Quantile
 
 /-!
 # Convergence in law and convergence in `L¹` for monotone functions
@@ -23,6 +26,8 @@ quantile functions.
 ## Main results
 
 * `MeasureTheory.lintegral_ofReal_abs_sub_eq_of_monotoneOn`: the formula for the `L¹` distance.
+* `MeasureTheory.ae_tendsto_of_monotoneOn_of_tendsto_map`: on `(0, 1)`, convergence in law gives
+  almost everywhere convergence.
 * `MeasureTheory.tendsto_integral_abs_sub_of_tendsto_map`: convergence in law gives convergence in
   `L¹`.
 * `MeasureTheory.ae_eq_of_monotoneOn_of_map_eq`: a monotone function is determined almost everywhere
@@ -33,7 +38,7 @@ quantile functions.
 
 @[expose] public section
 
-open Filter Set Topology
+open Filter ProbabilityTheory Set Topology
 open scoped ENNReal
 
 namespace MeasureTheory
@@ -186,53 +191,34 @@ theorem ae_eq_of_monotoneOn_of_map_eq (hp : AEMeasurable p μ) (hq : AEMeasurabl
   filter_upwards [(lintegral_eq_zero_iff' (hp.sub hq).norm.ennreal_ofReal).1 h0] with u hu
   exact sub_eq_zero.1 (abs_nonpos_iff.1 (ENNReal.ofReal_eq_zero.1 hu))
 
+/-- **Convergence in law of monotone functions on `(0, 1)` is almost everywhere convergence.** The
+functions need not have a common bound. Both sides agree almost everywhere with the quantile
+functions of the laws. -/
+theorem ae_tendsto_of_monotoneOn_of_tendsto_map {ι : Type*} {l : Filter ι} {p : ι → ℝ → ℝ}
+    {q : ℝ → ℝ} [Countable ι] (hpm : ∀ i, MonotoneOn (p i) (Ioo 0 1))
+    (hqm : MonotoneOn q (Ioo 0 1)) {ν : ι → ProbabilityMeasure ℝ} {ν' : ProbabilityMeasure ℝ}
+    (hν : ∀ i, (ν i : Measure ℝ) = (volume.restrict (Ioo 0 1)).map (p i))
+    (hν' : (ν' : Measure ℝ) = (volume.restrict (Ioo 0 1)).map q) (h : Tendsto ν l (𝓝 ν')) :
+    ∀ᵐ u ∂volume.restrict (Ioo (0 : ℝ) 1), Tendsto (fun i => p i u) l (𝓝 (q u)) := by
+  have hae {r : ℝ → ℝ} (hr : MonotoneOn r (Ioo 0 1)) {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+      (hρ : ρ = (volume.restrict (Ioo 0 1)).map r) :
+      ρ.quantile =ᵐ[volume.restrict (Ioo 0 1)] r :=
+    ae_eq_of_monotoneOn_of_map_eq ρ.measurable_quantile.aemeasurable
+      (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo hr) (ae_restrict_mem measurableSet_Ioo)
+      ρ.monotoneOn_quantile hr (ρ.measurePreserving_quantile.map_eq.trans hρ)
+  filter_upwards [Measure.ae_tendsto_quantile_of_tendsto_cdf volume (fun i => (ν i : Measure ℝ)) ν'
+    (dense_setOf_continuousAt_cdf (ν' : Measure ℝ)) fun x hx =>
+      ProbabilityMeasure.tendsto_cdf_of_tendsto_of_continuousAt h hx,
+    ae_all_iff.2 fun i => hae (hpm i) (hν i), hae hqm hν'] with u hu hp hq
+  simpa only [hp, hq] using hu
+
 /-- **The quantile function.** Every probability measure on an interval `[a, b]` is the law of a
 monotone function on `(0, 1)` with values in `[a, b]`, for the uniform law on `(0, 1)`. -/
 theorem exists_monotoneOn_map_restrict_Ioo_eq {ν : Measure ℝ} [IsProbabilityMeasure ν] {a b : ℝ}
     (h : ∀ᵐ x ∂ν, x ∈ Icc a b) :
     ∃ p : ℝ → ℝ, MonotoneOn p (Ioo 0 1) ∧ (∀ u ∈ Ioo (0 : ℝ) 1, p u ∈ Icc a b) ∧
-      (volume.restrict (Ioo 0 1)).map p = ν := by
-  set F := ProbabilityTheory.cdf ν
-  have hF : ∀ x, F x = ν.real (Iic x) := ProbabilityTheory.cdf_eq_real ν
-  have hFb : F b = 1 := by
-    rw [hF, Measure.real, (prob_compl_eq_zero_iff measurableSet_Iic).1
-      (measure_eq_zero_iff_ae_notMem.2 (h.mono fun x hx h => h hx.2)), ENNReal.toReal_one]
-  have hFa : ∀ x < a, F x = 0 := fun x hx => by
-    rw [hF, Measure.real, measure_eq_zero_iff_ae_notMem.2 (h.mono fun y hy h =>
-      absurd (h : y ≤ x) (not_le.2 (hx.trans_le hy.1))), ENNReal.toReal_zero]
-  -- the infimum of `{x | u ≤ F x}` is attained
-  have hbd : ∀ {u : ℝ}, 0 < u → BddBelow {x | u ≤ F x} := fun hu =>
-    ⟨a, fun x hx => not_lt.1 fun hxa => absurd (hFa x hxa ▸ hx : _ ≤ (0 : ℝ)) (not_le.2 hu)⟩
-  have hne : ∀ {u : ℝ}, u < 1 → {x | u ≤ F x}.Nonempty := fun {u} hu =>
-    ⟨b, (hu.le.trans_eq hFb.symm : u ≤ F b)⟩
-  have key : ∀ u ∈ Ioo (0 : ℝ) 1, ∀ x, sInf {x | u ≤ F x} ≤ x ↔ u ≤ F x := fun u hu x => by
-    refine ⟨fun hx => ?_, fun hx => csInf_le (hbd hu.1) hx⟩
-    refine ge_of_tendsto ((F.right_continuous x).tendsto.mono_left
-      (nhdsWithin_mono _ Ioi_subset_Ici_self)) ?_
-    filter_upwards [self_mem_nhdsWithin] with y hy
-    obtain ⟨z, hz, hzy⟩ := exists_lt_of_csInf_lt (hne hu.2) (lt_of_le_of_lt hx hy)
-    exact le_trans hz (F.mono hzy.le)
-  have hmono : MonotoneOn (fun u => sInf {x | u ≤ F x}) (Ioo (0 : ℝ) 1) := fun u hu v hv huv =>
-    csInf_le_csInf (hbd hu.1) (hne hv.2) fun x hx => huv.trans hx
-  refine ⟨fun u => sInf {x | u ≤ F x}, hmono, fun u hu => ⟨?_, ?_⟩, ?_⟩
-  · refine le_csInf (hne hu.2) fun x hx => not_lt.1 fun hxa => ?_
-    exact absurd (hFa x hxa ▸ hx : _ ≤ (0 : ℝ)) (not_le.2 hu.1)
-  · exact (key u hu b).2 (hFb.symm ▸ hu.2.le)
-  · have hm : AEMeasurable (fun u => sInf {x | u ≤ F x}) (volume.restrict (Ioo (0 : ℝ) 1)) :=
-      aemeasurable_restrict_of_monotoneOn measurableSet_Ioo hmono
-    have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
-    refine Measure.ext_of_Iic _ _ fun x => ?_
-    have h1 : (fun u => sInf {x | u ≤ F x}) ⁻¹' Iic x ∩ Ioo (0 : ℝ) 1 = Iic (F x) ∩ Ioo 0 1 := by
-      ext u
-      exact and_congr_left fun hu => key u hu x
-    have hFx : F x ∈ Icc (0 : ℝ) 1 := ⟨ProbabilityTheory.cdf_nonneg ν x,
-      ProbabilityTheory.cdf_le_one ν x⟩
-    rw [Measure.map_apply_of_aemeasurable hm measurableSet_Iic,
-      Measure.restrict_apply' measurableSet_Ioo, h1]
-    have h2 : (Iic (F x) ∩ Ioo (0 : ℝ) 1 : Set ℝ) =ᵐ[volume] Ioc 0 (F x) := by
-      filter_upwards [Measure.ae_ne volume (1 : ℝ)] with u hu
-      refine ⟨fun h => ⟨h.2.1, h.1⟩, fun h => ⟨h.2, h.1, ?_⟩⟩
-      exact lt_of_le_of_ne (h.2.trans hFx.2) hu
-    rw [measure_congr h2, Real.volume_Ioc, sub_zero, hF, ofReal_measureReal]
+      (volume.restrict (Ioo 0 1)).map p = ν :=
+  ⟨ν.quantile, ν.monotoneOn_quantile, fun _ hu => ordConnected_Icc.quantile_mem h hu.1 hu.2,
+    ν.measurePreserving_quantile.map_eq⟩
 
 end MeasureTheory

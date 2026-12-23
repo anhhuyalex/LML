@@ -65,7 +65,8 @@ theorem hasDerivAt_integral_pi_count_tilted_single_path [Finite α] [Nonempty α
     HasDerivAt.fun_sum fun b _ => (hf b).exp
   have hmean : ∫ τ, f' τ ∂(Measure.count.tilted (f 0)) =
       (∑ b, Real.exp (f 0 b) * f' b) / ∑ b, Real.exp (f 0 b) := by
-    rw [integral_count_tilted_smul, Finset.sum_div]
+    simp only [integral_count_tilted_smul, smul_eq_mul]
+    rw [Finset.sum_div]
     exact Finset.sum_congr rfl fun b _ => by ring
   have hG : HasDerivAt (fun s : ℝ => Real.exp (f s ρ) / ∑ b, Real.exp (f s b))
       ((Real.exp (f 0 ρ) / ∑ b, Real.exp (f 0 b)) *

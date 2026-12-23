@@ -141,20 +141,14 @@ theorem integral_comp_le_of_covariance_le
       D2 k l * Real.exp (c₂ * ∑ l, |y l|)) :
     ∫ ω, F (fun l => X l ω) ∂P ≤ ∫ ω, F (fun l => Y l ω) ∂P := by
   have hd := fun s => hasDerivAt_integral_comp_trig hXY hX hY h0 hF hF0 hF1 hF2 s
-  have h := Real.neg_half_le_sub_of_le_deriv hd (K := 0) fun s hs => by
-    rw [zero_mul, neg_zero]
-    have hsin : 0 ≤ Real.sin s := Real.sin_nonneg_of_nonneg_of_le_pi hs.1
-      (hs.2.trans (by linarith [Real.pi_pos]))
-    have hcos : 0 ≤ Real.cos s := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos],
-      hs.2⟩
+  have h := Real.le_of_deriv_nonneg_of_sin_cos hd fun s hsin hcos => by
     refine mul_nonneg (mul_nonneg hsin hcos) (Finset.sum_nonneg fun l _ =>
       Finset.sum_nonneg fun k _ => ?_)
     by_cases hlk : l = k
     · subst hlk
       simp [hdiag]
     · exact mul_nonneg (sub_nonneg.2 (hle l k hlk)) (integral_nonneg fun ω => hmix l k _ hlk)
-  simp at h
-  linarith
+  simpa using h
 
 section Gram
 

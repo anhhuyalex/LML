@@ -250,4 +250,14 @@ theorem integrable_comp_of_continuous_of_ae_norm_le {Ω E F : Type*} [Measurable
   exact Integrable.of_bound (hf.comp_aestronglyMeasurable hX) B
     (hR.mono fun ω hω => hB _ (mem_closedBall_zero_iff.2 hω))
 
+/-- **Strict monotonicity of the integral**: for a nonzero measure, a function that is almost
+everywhere below another one has the smaller integral. -/
+theorem integral_lt_integral_of_ae_lt {β : Type*} [MeasurableSpace β] {m : Measure β} [NeZero m]
+    {f g : β → ℝ} (hf : Integrable f m) (hg : Integrable g m) (h : ∀ᵐ x ∂m, f x < g x) :
+    ∫ x, f x ∂m < ∫ x, g x ∂m := by
+  rw [← sub_pos, ← integral_sub hg hf]
+  exact (integral_pos_iff_support_of_nonneg_ae (h.mono fun x hx => (sub_pos.2 hx).le)
+    (hg.sub hf)).2 (pos_iff_ne_zero.2 (frequently_ae_iff.1
+      (h.mono fun x hx => (sub_pos.2 hx).ne').frequently))
+
 end MeasureTheory

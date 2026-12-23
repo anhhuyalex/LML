@@ -384,7 +384,7 @@ private lemma rotation_endpoint_pi_div_two_eq
     have hb_eq : ∫ b : R → α × (K₂ → ℝ), f ω (fun r => (b r).1)
         ∂(Measure.pi fun _ : R => (μ₀ ω).prod γ₂) =
       ∫ a : R → α, f ω a ∂(Measure.pi fun _ : R => μ₀ ω) := by
-      have hp1 := integral_pi_prod_smul (ι := R) (μ₀ ω) γ₂ (f ω) (fun _ => 1)
+      have hp1 := integral_pi_prod_smul (ι := R) (μ₀ ω) γ₂ (f ω) (fun _ => (1 : ℝ))
       simpa using hp1
     rw [hb_eq] at hprod
     exact htrans.trans hprod
