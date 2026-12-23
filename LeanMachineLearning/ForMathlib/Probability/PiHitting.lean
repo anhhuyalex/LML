@@ -85,38 +85,31 @@ theorem measureReal_pi_forall_exists_mem {ι κ : Type*} [Fintype ι] {X : ι �
   classical
   have hU (T : Finset κ) (i : ι) : MeasurableSet (⋃ a ∈ T, A a i) :=
     T.measurableSet_biUnion fun a _ => hA a i
-  have hmeas (T : Finset κ) : MeasurableSet {x : ∀ i, X i | ∀ i, x i ∉ ⋃ a ∈ T, A a i} := by
-    simp only [Set.ofPred_forall]
-    exact MeasurableSet.iInter fun i => (hU T i).compl.preimage (measurable_pi_apply i)
-  have hset : MeasurableSet {x : ∀ i, X i | ∀ a ∈ S, ∃ i, x i ∈ A a i} := by
-    simp only [Set.ofPred_forall, Set.ofPred_exists]
-    exact S.measurableSet_biInter fun a _ =>
-      MeasurableSet.iUnion fun i => (hA a i).preimage (measurable_pi_apply i)
-  have hind (x : ∀ i, X i) :
-      {x : ∀ i, X i | ∀ a ∈ S, ∃ i, x i ∈ A a i}.indicator (1 : (∀ i, X i) → ℝ) x =
-        ∑ T ∈ S.powerset, (-1) ^ #T *
-          {x : ∀ i, X i | ∀ i, x i ∉ ⋃ a ∈ T, A a i}.indicator 1 x := by
-    have hprod (T : Finset κ) : (∏ a ∈ T, if ∀ i, x i ∉ A a i then (1 : ℝ) else 0) =
-        if ∀ i, x i ∉ ⋃ a ∈ T, A a i then 1 else 0 := by
-      rw [prod_boole]
-      refine if_congr ?_ rfl rfl
-      simp only [Set.mem_iUnion, not_exists]
-      exact ⟨fun h i a ha => h a ha i, fun h a ha i => h i a ha⟩
-    have hsplit : (∏ a ∈ S, (1 - if ∀ i, x i ∉ A a i then (1 : ℝ) else 0)) =
-        if ∀ a ∈ S, ∃ i, x i ∈ A a i then 1 else 0 := by
-      rw [← prod_boole]
-      refine prod_congr rfl fun a _ => ?_
-      by_cases h : ∃ i, x i ∈ A a i
-      · rw [ite_eq_left h, ite_eq_right (by simpa using h), sub_zero]
-      · rw [ite_eq_right h, ite_eq_left (by simpa using h), sub_self]
-    simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
-    rw [← hsplit]
-    simp_rw [sub_eq_neg_add, prod_add, prod_const_one, mul_one, prod_neg, hprod]
-  rw [← integral_indicator_one hset, integral_congr_ae (ae_of_all _ hind),
-    integral_finsetSum _ fun T _ => ((integrable_const 1).indicator (hmeas T)).const_mul _]
-  refine sum_congr rfl fun T _ => ?_
-  rw [integral_const_mul, integral_indicator_one (hmeas T),
-    measureReal_pi_forall_notMem μ (hU T)]
+  set B : κ → Set (∀ i, X i) := fun a => {x | ∀ i, x i ∉ A a i}
+  have hB (a : κ) : MeasurableSet (B a) := by
+    simp only [B, Set.ofPred_forall]
+    exact MeasurableSet.iInter fun i => (hA a i).compl.preimage (measurable_pi_apply i)
+  have hinter (T : Finset κ) : (Measure.pi μ).real (⋂ a ∈ T, B a) =
+      ∏ i, (1 - (μ i).real (⋃ a ∈ T, A a i)) := by
+    rw [← measureReal_pi_forall_notMem μ (hU T)]
+    congr 1
+    ext x
+    simp only [B, Set.mem_iInter, Set.mem_ofPred_eq, Set.mem_iUnion, not_exists]
+    exact ⟨fun h i a ha => h a ha i, fun h a ha i => h i a ha⟩
+  have hcompl : {x : ∀ i, X i | ∀ a ∈ S, ∃ i, x i ∈ A a i} = (⋃ a ∈ S, B a)ᶜ := by
+    ext x
+    simp [B]
+  rw [hcompl, probReal_compl_eq_one_sub (S.measurableSet_biUnion fun a _ => hB a),
+    measureReal_biUnion_eq_sum_powerset fun a _ => hB a,
+    ← sum_filter_add_sum_filter_not S.powerset Finset.Nonempty]
+  have h0 : S.powerset.filter (fun T => ¬T.Nonempty) = {∅} := by
+    ext T
+    simp +contextual [not_nonempty_iff_eq_empty]
+  rw [h0, sum_singleton, sub_eq_add_neg, add_comm, ← sum_neg_distrib]
+  congr 1
+  · refine sum_congr rfl fun T _ => ?_
+    rw [hinter, pow_succ, mul_neg_one, neg_mul, neg_neg]
+  · simp
 
 /-- **The coupon collector**: `card ι` independent samples of `ν` hit all of `#S` disjoint targets
 of mass `p` with the probability given by inclusion–exclusion. -/

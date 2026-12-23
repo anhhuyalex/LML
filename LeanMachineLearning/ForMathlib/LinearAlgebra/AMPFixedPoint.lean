@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.Defs
-public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Algebra.Field.Basic
 
 /-!
 # Fixed points of approximate message passing with a linear denoiser
@@ -20,7 +20,7 @@ where `c = √N / ‖x‖` normalizes onto the sphere).
 
 /-- **A fixed point of the normalized power iteration with Onsager correction is an
 eigenvector.** -/
-theorem LinearMap.apply_eq_inv_add_smul_of_eq_apply_smul_sub {K V : Type*} [Field K]
+theorem LinearMap.apply_eq_inv_add_smul_of_eq_apply_smul_sub {K V : Type*} [DivisionRing K]
     [AddCommGroup V] [Module K V] (Y : V →ₗ[K] V) {c : K} (hc : c ≠ 0) {x : V}
     (h : x = Y (c • x) - c • c • x) : Y x = (c⁻¹ + c) • x := by
   rw [map_smul] at h
@@ -29,6 +29,4 @@ theorem LinearMap.apply_eq_inv_add_smul_of_eq_apply_smul_sub {K V : Type*} [Fiel
     exact sub_eq_iff_eq_add.1 h.symm
   have := congrArg (c⁻¹ • ·) h'
   simp only [inv_smul_smul₀ hc, smul_smul] at this
-  rw [this]
-  congr 1
-  field_simp
+  rw [this, mul_add, mul_one, inv_mul_cancel_left₀ hc]

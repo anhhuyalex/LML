@@ -3444,6 +3444,28 @@ Kept, and why:
 Source errors checked by hand (details in the runner prompt): (16.58), (16.67); (11.26); the missing `beta^2` in (12.62);
 (12.163) and the `alpha < 1` error `E` (correct: `E = 1 - alpha + alpha Delta / (1 - alpha)`); (12.164).
 
+### Duplicates and generalizations in the Chapters 11--18 code (23 December 2026)
+
+Octo queries (`repo:anhhuyalex/LML`, `mathlib`, revision `a9ec7771`): inclusion--exclusion for a
+union of events; product of two Gaussian densities; derivative of a tilted mean; envelope theorem;
+zero-temperature limit; least squares risk for a Gaussian design; Ising message update; BBP fixed
+point; flip-probability channel.
+
+Done:
+- The coverage probability re-proved inclusion--exclusion with indicators; it now uses Mathlib's
+  `measureReal_biUnion_eq_sum_powerset`.
+- The AMP eigenvector lemma holds over any division ring.
+- No new theorem where the statement is an instance of an existing one (BP update, soft threshold,
+  Kesten--Stigum, (12.126), tilted-mean derivative): blueprint cross-references instead.
+
+Kept, and why:
+- The Gaussian reweighting identity is one dimensional; the multivariate version needs matrix
+  inverses and has no caller. `gaussianPDFReal_zero_one_mul_exp_sq_add_mul` (`ExpSq.lean`)
+  completes the square for the standard Gaussian with a tilt of either sign; neither identity
+  contains the other.
+- The posterior of noisy parities is for signs; other alphabets have no caller.
+- The ridge formulas are for unit signal variance, as in the notes.
+
 ### Duplicates and generalizations in the Chapter 10 code (23 December 2026)
 
 Octo queries (scopes `repo:anhhuyalex/LML`, some also `mathlib`): derivative of normalized weights;
