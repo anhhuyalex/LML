@@ -28,10 +28,10 @@ namespace SpinGlasses
 
 /-- Second moment of a product of two pairing block products of truncated rectangles. It is the
 product of `m + m` rectangles, so it decays like `(N+1)^{-(m+m)}`. -/
-theorem sk_hanen_two_pairings_sq_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m : ℕ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N n : ℕ)
+theorem sk_hanen_two_pairings_sq_le {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) (m : ℕ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N n : ℕ)
       (P₀ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))))
       (pairMap : Fin (2 * m) → Fin n × Fin n),
       (∀ u v : Fin (2 * m), u ≠ v →
@@ -43,12 +43,12 @@ theorem sk_hanen_two_pairings_sq_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
           P.blockProduct (Renormalization.pairWeight fun u v =>
             skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) ^ 2) ≤
         C / ((N : ℝ) + 1) ^ (m + m) := by
-  obtain ⟨C, hC, hCb⟩ := sk_hanen_rect_prod_sq_le β₀ hβ₀ (m + m) 1
+  obtain ⟨C, hC, hCb⟩ := sk_hanen_rect_prod_sq_le hΘ (m + m) 1
   refine ⟨C, hC, ?_⟩
-  intro β h q hfix hβ N n P₀ P pairMap hdisj
+  intro β h q hx N n P₀ P pairMap hdisj
   obtain ⟨u, v, huv, hlab⟩ :=
     Renormalization.exists_labels_prod_pairWeight_mul (m := m) P₀ P (by simp)
-  have hb := hCb β h q hfix hβ N n m pairMap hdisj u v huv (fun _ => 1) (by simp)
+  have hb := hCb β h q hx N n m pairMap hdisj u v huv (fun _ => 1) (by simp)
   have hprod (ρ : Fin n → Fin N → ℤˣ) :
       (∏ j : Fin (m + m), skCavityRectTrunc N n m q pairMap (u j) (v j) ρ) =
         P₀.blockProduct (Renormalization.pairWeight fun u v =>
@@ -61,10 +61,10 @@ theorem sk_hanen_two_pairings_sq_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
 /-- **Eq. (1.344), first half.** The decoupled and coupled means of a product of two pairing
 block products of truncated rectangles agree up to `O((N+1)^{-(2m+1)/2})`: one application of
 the order-zero Taylor estimate with the second-moment bound of `sk_hanen_two_pairings_sq_le`. -/
-theorem sk_hanen_trunc_old_vs_coupled (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ)
+theorem sk_hanen_trunc_old_vs_coupled {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) (m n : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ)
       (P₀ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))))
       (pairMap : Fin (2 * m) → Fin n × Fin n),
       (∀ u v : Fin (2 * m), u ≠ v →
@@ -77,11 +77,11 @@ theorem sk_hanen_trunc_old_vs_coupled (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
             skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))
       |skCavityPathMean N n β q h 1 f - skCavityPathMean N n β q h 0 f| ≤
         K / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨D, hD, hDb⟩ := skCavityPathMean_taylor_coefficient_le β₀ hβ₀ 0 (m + m) n
-  obtain ⟨C, hC, hCb⟩ := sk_hanen_two_pairings_sq_le β₀ hβ₀ m
+  obtain ⟨D, hD, hDb⟩ := skCavityPathMean_taylor_coefficient_le hΘ 0 (m + m) n
+  obtain ⟨C, hC, hCb⟩ := sk_hanen_two_pairings_sq_le hΘ m
   refine ⟨D * Real.sqrt C, mul_pos hD (Real.sqrt_pos.2 hC), ?_⟩
-  intro β h q hfix hβ N P₀ P pairMap hdisj f
-  have hb := hDb β h q hfix hβ N f C hC.le (hCb β h q hfix hβ N n P₀ P pairMap hdisj)
+  intro β h q hx N P₀ P pairMap hdisj f
+  have hb := hDb β h q hx N f C hC.le (hCb β h q hx N n P₀ P pairMap hdisj)
     (fun j hj => absurd hj (Nat.not_lt_zero j))
   have hexp : ((0 : ℕ) : ℝ) + ((m + m : ℕ) : ℝ) + 1 = ((2 * m + 1 : ℕ) : ℝ) := by
     push_cast; ring
@@ -93,10 +93,10 @@ theorem sk_hanen_trunc_old_vs_coupled (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
 `N + 1` sites changes the coupled mean of a product of two pairing block products by
 `O((N+1)^{-(2m+1)/2})`: the two differ by the spin correction `(N+1)^{-1} η_J` of each of the
 `m + m` rectangles (`sk_overlap_prod_sub_truncated_le`). -/
-theorem sk_hanen_trunc_vs_full (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ)
+theorem sk_hanen_trunc_vs_full {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) (m n : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ)
       (P₀ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))))
       (pairMap : Fin (2 * m) → Fin n × Fin n),
       (∀ u v : Fin (2 * m), u ≠ v →
@@ -118,11 +118,11 @@ theorem sk_hanen_trunc_vs_full (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n :
             P.blockProduct (Renormalization.pairWeight (C σ)))| ≤
         K / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hK, hKb⟩ := sk_overlap_prod_sub_truncated_le
-    (isUniformlyReplicaSymmetric_of_sq_le β₀ hβ₀) (κ := Fin (m + m))
+    hΘ (κ := Fin (m + m))
     (ι := fun _ => Bool × Bool)
     (fun _ e => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) 1
   refine ⟨K, hK, ?_⟩
-  intro β h q hfix hβ N P₀ P pairMap hdisj hxy C
+  intro β h q hx N P₀ P pairMap hdisj hxy C
   obtain ⟨u, v, huv, hlab⟩ :=
     Renormalization.exists_labels_prod_pairWeight_mul (m := m) P₀ P (by simp)
   let a : Fin (m + m) → Bool × Bool → Fin n := fun j e =>
@@ -147,7 +147,7 @@ theorem sk_hanen_trunc_vs_full (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n :
     simp only [C, Fintype.sum_prod_type, Fintype.sum_bool, Bool.false_eq_true, ite_false,
       ite_true, dotProduct]
     ring
-  have hb := hKb β h q ⟨hfix, hβ⟩ N n a b hab (skCavityPathMean N n β q h 1)
+  have hb := hKb β h q hx N n a b hab (skCavityPathMean N n β q h 1)
     (fun Φ => skCavityPathMean_one N n β q h Φ)
     (fun j σ => C σ (u j) (v j))
     (fun j σ => skCavityRectTrunc N n m q pairMap (u j) (v j) (fun r i => σ r i.castSucc))
@@ -162,14 +162,8 @@ theorem sk_hanen_trunc_vs_full (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n :
       ∏ j : Fin (m + m), G (u j) (v j) =
         P₀.blockProduct (Renormalization.pairWeight G) *
           P.blockProduct (Renormalization.pairWeight G) := hlab G hG
-  have hCsymm (σ : Fin n → Fin (N + 1) → ℤˣ) (x y : Fin (2 * m)) : C σ x y = C σ y x := by
-    simp only [C]
-    have h1 (s t : Fin n) : ∑ i : Fin (N + 1), (σ s i : ℝ) * (σ t i : ℝ) =
-        ∑ i : Fin (N + 1), (σ t i : ℝ) * (σ s i : ℝ) :=
-      Finset.sum_congr rfl fun i _ => mul_comm _ _
-    rw [h1 (pairMap x).1 (pairMap y).1, h1 (pairMap x).2 (pairMap y).1,
-      h1 (pairMap x).1 (pairMap y).2, h1 (pairMap x).2 (pairMap y).2]
-    ring
+  have hCsymm (σ : Fin n → Fin (N + 1) → ℤˣ) (x y : Fin (2 * m)) : C σ x y = C σ y x :=
+    rect_overlap_comm σ _ (pairMap x) (pairMap y)
   have hFull (σ : Fin n → Fin (N + 1) → ℤˣ) :
       ∏ j : Fin (m + m), C σ (u j) (v j) =
         P₀.blockProduct (Renormalization.pairWeight (C σ)) *

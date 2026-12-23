@@ -24,11 +24,11 @@ namespace SpinGlasses
 
 /-- Talagrand Corollary 1.11.7 for full overlaps, either parity of the number of spin
 differences, and a centering within `L/(N+1)` of the fixed point. -/
-theorem sk_eta_full_overlap_shift_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+theorem sk_eta_full_overlap_shift_bound {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ)
     (n s m : ℕ) (L : ℝ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n)
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n)
       (_ : ∀ u v : Fin s, u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
         (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
@@ -48,12 +48,12 @@ theorem sk_eta_full_overlap_shift_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
       K / ((N : ℝ) + 1) ^ (((((s + 1) / 2 + m : ℕ) : ℝ)) / 2) := by
   let C : Finset (Fin m) → Finset (Fin m) := fun I => Finset.univ \ I
   choose K hK hbound using fun I : Finset (Fin m) =>
-    sk_eta_trunc_overlap_spin_bound β₀ hβ₀ n s (2 * I.card) (C I).card L
+    sk_eta_trunc_overlap_spin_bound hΘ n s (2 * I.card) (C I).card L
   refine ⟨(∑ I : Finset (Fin m), K I) + 1, ?_, ?_⟩
   · have hsum : 0 ≤ ∑ I : Finset (Fin m), K I :=
       Finset.sum_nonneg fun I _ => (hK I).le
     linarith
-  intro β h q q' hfix hβ N pairMap hdisj x y hxy hshift
+  intro β h q q' hx N pairMap hdisj x y hxy hshift
   let t : ℝ := (N : ℝ) + 1
   have ht : 0 < t := by dsimp [t]; positivity
   have ht1 : 1 ≤ t := le_add_of_nonneg_left (Nat.cast_nonneg N)
@@ -91,7 +91,7 @@ theorem sk_eta_full_overlap_shift_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     have hc : ((Finset.univ : Finset (Fin s)).biUnion
         (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card ≤ 2 * I.card :=
       (Finset.card_le_card Finset.inter_subset_right).trans hJ
-    have key := hbound I β h q q' hfix hβ N pairMap hdisj J hc
+    have key := hbound I β h q q' hx N pairMap hdisj J hc
       (fun j => x (e j).val) (fun j => y (e j).val) (fun j => hxy (e j).val) hshift
     have hk : |ν (F I)| ≤ K I /
         t ^ (((((s - 2 * I.card + 1) / 2 + (C I).card : ℕ) : ℝ)) / 2) := by

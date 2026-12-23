@@ -74,19 +74,12 @@ theorem integrable_of_integrable_id_mul {μ : Measure ℝ} [IsLocallyFiniteMeasu
     hF.continuousOn
   exact integrable_of_integrable_id_smul hF.aestronglyMeasurable hC h
 
-/-- The derivative of the centered Gaussian density: `p'(x) = -(x / v) p(x)`. -/
-theorem hasDerivAt_gaussianPDFReal_zero {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
-    HasDerivAt (gaussianPDFReal 0 v) (-(x / v) * gaussianPDFReal 0 v x) x := by
-  have hv' : (v : ℝ) ≠ 0 := by exact_mod_cast hv
-  have h1 : HasDerivAt (fun y : ℝ => -(y ^ 2) / (2 * v)) (-(2 * x) / (2 * v)) x := by
-    simpa using ((hasDerivAt_pow 2 x).neg.div_const (2 * (v : ℝ)))
-  have h2 := (h1.exp).const_mul (√(2 * Real.pi * v))⁻¹
-  have e : gaussianPDFReal 0 v =
-      fun y => (√(2 * Real.pi * v))⁻¹ * Real.exp (-(y ^ 2) / (2 * v)) := by
-    ext y; simp [gaussianPDFReal]
-  rw [e]
-  convert h2 using 1
-  field_simp
+/-- The derivative of the centered Gaussian density: `p'(x) = -(x / v) p(x)`. This is the case
+`μ = 0` of `TauCeti.Probability.hasDerivAt_gaussianPDFReal`, which does not need `v ≠ 0`. -/
+theorem hasDerivAt_gaussianPDFReal_zero {v : ℝ≥0} :
+    v ≠ 0 → ∀ x : ℝ, HasDerivAt (gaussianPDFReal 0 v) (-(x / v) * gaussianPDFReal 0 v x) x := by
+  intro _ x
+  simpa only [sub_zero, neg_div] using TauCeti.Probability.hasDerivAt_gaussianPDFReal 0 v x
 
 /-- **Stein's lemma for vector-valued functions:** for `g ~ 𝒩(0, v)` and `F` with values in a
 real normed space, differentiable with `g • F(g)` and `F'(g)` integrable,
@@ -108,24 +101,23 @@ theorem integral_id_smul_gaussianReal_eq {E : Type*} [NormedAddCommGroup E] [Nor
       hFc.continuousOn
     exact integrable_of_integrable_id_smul hFc.aestronglyMeasurable hC hxF
   have hv' : (v : ℝ) ≠ 0 := by exact_mod_cast hv
-  have hpd := hasDerivAt_gaussianPDFReal_zero hv
   rw [TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul hv]
     at hxF hF' hFi
-  have h1 : Integrable (fun x => (-(x / v) * gaussianPDFReal 0 v x) • F x) := by
+  have h1 : Integrable (fun x => (-(x - 0) / v * gaussianPDFReal 0 v x) • F x) := by
     refine (hxF.smul (-(v : ℝ)⁻¹)).congr (ae_of_all _ fun x => ?_)
-    simp only [Pi.smul_apply, smul_smul]
+    simp only [Pi.smul_apply, smul_smul, sub_zero]
     congr 1
     field_simp
   have key : ∫ x, gaussianPDFReal 0 v x • F' x =
-      -∫ x, (-(x / v) * gaussianPDFReal 0 v x) • F x :=
+      -∫ x, (-(x - 0) / v * gaussianPDFReal 0 v x) • F x :=
     integral_bilinear_hasDerivAt_right_eq_neg_left_of_integrable
       (L := ContinuousLinearMap.lsmul ℝ ℝ) (u := gaussianPDFReal 0 v)
-      (u' := fun x => -(x / v) * gaussianPDFReal 0 v x) (v := F) (v' := F')
-      (fun x _ => hpd x) (fun x _ => hF x) hF' h1 hFi
+      (u' := fun x => -(x - 0) / v * gaussianPDFReal 0 v x) (v := F) (v' := F')
+      (fun x _ => TauCeti.Probability.hasDerivAt_gaussianPDFReal 0 v x) (fun x _ => hF x) hF' h1 hFi
   rw [integral_gaussianReal_eq_integral_smul hv, integral_gaussianReal_eq_integral_smul hv, key,
     ← integral_neg, ← integral_smul]
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
-  simp only [← neg_smul, smul_smul]
+  simp only [← neg_smul, smul_smul, sub_zero]
   congr 1
   field_simp
 

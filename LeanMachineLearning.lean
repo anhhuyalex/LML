@@ -65,6 +65,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Gradient.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.HypercubeAverageDerivative
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ImplicitUniqueSolution
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalIntegralDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
@@ -289,7 +290,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.L2Projection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.SequentialDecoupling
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.OrderStatistic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
@@ -389,7 +389,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedFini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedTransfer
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLogVariance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LaplaceMethod
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
@@ -654,6 +653,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailOverlapDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatioAsymptotics
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MomentPairing
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MomentsUniformInVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NoisyLogMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OverlapSideChannel
@@ -1542,6 +1542,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapMomentBoun
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapSecondMomentLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.ReplicaSymmetricFormula
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.SpinCovarianceMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.UniformReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison
@@ -1765,6 +1766,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.S
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenCovarianceReplicas
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenCriticalChoices
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenEndpointBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenEvaluation
@@ -2020,6 +2022,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointPositive
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSecondary
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSmoothness
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.HamiltonianBridge
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage

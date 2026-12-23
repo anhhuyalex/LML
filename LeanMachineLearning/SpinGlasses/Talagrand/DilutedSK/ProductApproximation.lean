@@ -127,7 +127,7 @@ configuration `σ ↦ (j ↦ if j ∈ S then σ j j else σ j a₀)` (the sites 
 `j`, the others the base replica `a₀`). If changing the spin at `i` changes `f` and `f'` by at most
 `Q f` (`hstep`), then `E ‖rat S - rat (S ∪ {i})‖ ≤ 2 (|K| B + B*) Q / N`.
 The proof is the book's: `‖c⁻¹ v - a⁻¹ u‖ ≤ ‖a⁻¹ (u - v)‖ + |(a - c) / a|` for `‖v‖ ≤ c`
-(`norm_inv_smul_sub_inv_smul_le`), and Property `C` for the two sign-changing functions
+(`norm_inv_smul_sub_inv_smul_le_norm_add_abs`), and Property `C` for the two sign-changing functions
 `f' ∘ g_S - f' ∘ g_{S ∪ {i}}` (valued in `E`) and `f ∘ g_S - f ∘ g_{S ∪ {i}}` (real: Property `C`
 is assumed for `E` and for `ℝ`, with the same constants) (swapping the replicas `a₀` and `i` at the
 site `i` exchanges `g_S` and `g_{S ∪ {i}}`). -/
@@ -253,7 +253,7 @@ theorem DilutedBanachPropertyC.integral_norm_replica_ratio_sub_le {E : Type w}
       change ∫ σ, eb ω σ • (f (gs S σ) - f (gs (insert i S) σ)) ∂μ = _
       simp_rw [smul_sub]
       exact integral_sub (hiF _) (hiF _)
-    have hmain := norm_inv_smul_sub_inv_smul_le (u := NumE ω (fun σ => f' (gs S σ)))
+    have hmain := norm_inv_smul_sub_inv_smul_le_norm_add_abs (u := NumE ω (fun σ => f' (gs S σ)))
       (v := NumE ω (fun σ => f' (gs (insert i S) σ))) hb hcd h0
     rw [norm_sub_rev, hA, hB]
     refine hmain.trans_eq ?_

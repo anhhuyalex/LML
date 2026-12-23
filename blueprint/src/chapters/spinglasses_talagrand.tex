@@ -5219,7 +5219,7 @@ For reals $u,h,D_1,D_2$:
 
 \begin{lemma}[Lemma~1.7.14: a ratio comparison]
 \label{lem:sg-tal:ratio}
-  \lean{abs_div_sub_div_le,
+  \lean{abs_div_sub_div_le_abs_sub_add_abs_sub,
         abs_div_sub_div_le_of_denom_ge}
   \leanok
 \talsource{Lemma~1.7.14}
@@ -7423,12 +7423,13 @@ A set $\Theta$ of triples $(\beta,h,q)\in\mathbb R^3$ is \emph{uniformly replica
 \begin{lemma}[Talagrand's range of parameters]\label{lem:sg-tal:uniformly-rs}
 \lean{SpinGlasses.isUniformlyReplicaSymmetric_of_sq_le,
 SpinGlasses.IsUniformlyReplicaSymmetric.mono,
+SpinGlasses.IsUniformlyReplicaSymmetric.union,
 SpinGlasses.IsUniformlyReplicaSymmetric.exists_bound,
 SpinGlasses.IsUniformlyReplicaSymmetric.one_sub_sq_mul_pos}
 \leanok
 \uses{def:sg-tal:uniformly-rs, thm:sg-tal:overlap-moments-all}
 If $4\beta_0^2<1$, then the solutions $(\beta,h,q)$ of the fixed point equation with
-$\beta^2\le\beta_0^2$ form a uniformly replica symmetric set. Subsets of uniformly replica symmetric
+$\beta^2\le\beta_0^2$ form a uniformly replica symmetric set. Subsets and unions of two uniformly replica symmetric
 sets are uniformly replica symmetric. On a uniformly replica symmetric set there is a constant $A\ge1$
 with $\beta^2\le A$ and $1-\beta^2(1-2q+\hat q)\ge1/A$, where
 $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$.
@@ -9619,12 +9620,16 @@ and where the Lean statements are weaker or stronger than the book. They add no 
 \begin{itemize}
 \item \emph{Temperature.} The book assumes $\beta<1/2$. The statements here fix $\beta_0$ with $4\beta_0^2<1$
  and take all $\beta$ with $\beta^2\le\beta_0^2$. The constant $K$ is chosen first and does not depend on $\beta$.
+ The Lean statements are more general: they hold for the points $(\beta,h,q)$ of a uniformly replica symmetric set $\Theta$
+ (Definition~\ref{def:sg-tal:uniformly-rs}), with constants that depend on $\Theta$ in place of $\beta_0$. By
+ Lemma~\ref{lem:sg-tal:uniformly-rs} the book's range is a special case. The statements that use the reduced system also ask that its
+ parameters $(\beta_-,h,q_-)$ belong to $\Theta$ and that $|q-q_-|\le L/N$ for a constant $L$.
  This uniformity is needed, not only convenient. The proof applies Corollary~\ref{cor:sg-tal:eta-overlap-shifted-bound}
  to the system with $N-1$ spins, whose inverse temperature $\beta_-=\sqrt{(N-1)/N}\,\beta$ changes with $N$.
  The book says so after Eq.~(1.357): the estimate is uniform over $\beta\le\beta_0<1/2$.
 \item \emph{The number $q$.} The book takes $q$ to be \emph{the} root of Eq.~(1.74). The statements here only
  assume that $q\in[0,1]$ is \emph{a} root (Definition~\ref{def:sg-tal:hanen-constants}). They never use that the root is unique.
- Where the book writes $|q-q_-|\le L/N$ for the reduced system (citing Eq.~(1.187)), the proof uses the existence of a root $q_-$
+ Where the book writes $|q-q_-|\le L/N$ for the reduced system (citing Eq.~(1.187)), the proof in the range $4\beta_0^2<1$ uses the existence of a root $q_-$
  of the reduced system with $|q-q_-|\le 1/(N+1)$ (Lemma~\ref{lem:sg-tal:hanen-reduced-system}).
 \item \emph{The field $h$.} The field $h$ is a fixed real number. The constants $K$ do not depend on $h$ either.
  This is stronger than the book, which fixes $h$ before choosing $K$.
@@ -9668,9 +9673,8 @@ Two choices keep them from being narrower than the book.
  The proof of Proposition~\ref{prop:sg-tal:hanen-full-rect-eval} uses it with $\hat f=\prod_{J\notin\mathcal I'}\eta_J^2$, which is bounded by $16^{|\mathcal I|-|\mathcal I'|}$.
 \end{itemize}
 \emph{Status of the Lean statements.} The Lean statements of the two propositions have the general form described above:
-an arbitrary pair partition, arbitrary replica pairs, and a bound $M$ on $\hat f$. Their proofs are not finished
-(see Remark~\ref{rem:sg-tal:hanen-status}). Theorem~\ref{thm:sg-tal:hanen-pairing-derivative}, which is proved,
-has the same general form.
+an arbitrary pair partition, arbitrary replica pairs, and a bound $M$ on $\hat f$. Both are proved.
+Theorem~\ref{thm:sg-tal:hanen-pairing-derivative} has the same general form.
 \end{remark}
 
 \begin{remark}[Steps that the book leaves vague]\label{rem:sg-tal:hanen-vague}
@@ -9695,7 +9699,8 @@ Three steps in the book are short or are left to the reader. The formalization s
 All statements are about the Sherrington--Kirkpatrick model with Gaussian pair disorder and spins in $\{\pm1\}$.
 The proofs use the interpolation of Eq.~(1.147), Gaussian integration by parts, and the explicit derivative formula of Eq.~(1.151).
 A version for an abstract Gibbs measure is not meaningful, and none is attempted. The number $n$ of replicas stays in the statements,
-as in the book's constants $K(m,n)$. The range $4\beta_0^2<1$ is the book's range $\beta<1/2$. It is not improved here.
+as in the book's constants $K(m,n)$. The range $4\beta_0^2<1$ is the book's range $\beta<1/2$. For $h\ne0$ the theorem holds in the whole region below the
+Almeida--Thouless line (Theorem~\ref{thm:at:hanen}).
 \end{remark}
 
 \begin{remark}[Status of Section~1.11]\label{rem:sg-tal:hanen-status}
@@ -9726,8 +9731,8 @@ representation (Lemma~\ref{lem:sg-tal:hanen-cov-powers}) and its site-permutatio
 invariance (Lemma~\ref{lem:sg-tal:hanen-cov-site-symmetry}) are also proved.
 The case $m=0$ of Theorem~1.11.9 is proved on its own (\texttt{sk\_hanen\_pairing\_derivative\_zero}) and is also a special case of the general theorem;
 the hyperbolic identity $\alpha = \mathbb E\operatorname{ch}^{-4} Y$
-(\texttt{alpha\_eq\_integral\_inv\_cosh\_four}) and standard Gaussian moments
-(\texttt{gaussian\_moment\_odd}, \texttt{gaussian\_moment\_even}) are verified.
+(\texttt{alpha\_eq\_integral\_inv\_cosh\_four}) and the identity between Gaussian moments
+and numbers of pair partitions (\texttt{Finpartition.Pairing.integral\_pow\_card\_gaussianReal}) are verified.
 The derivative statement uses the existing finite-partition Wick sum directly;
 the redundant Hanen pairing type and involution bridge have been removed.
 Indexed disjoint blocks determine a unique pairing with an ordering
@@ -9992,7 +9997,7 @@ K_I\,(N+1)^{-|I|}\,(N+1)^{-\frac12\left(\lceil(s-2|I|)/2\rceil+m-|I|\right)}\le 
 \end{proof}
 
 \begin{lemma}[Decoupled factorization and reduced-system bound]\label{lem:sg-tal:hanen-reduced-system}
-\lean{SpinGlasses.skCavityPathMean_zero_mul, SpinGlasses.exists_fixedPoint_cavity_of_sq_lt, SpinGlasses.sk_hanen_reduced_overlap_bound, ProbabilityTheory.integral_gaussianReal_abs_mul}
+\lean{SpinGlasses.skCavityPathMean_zero_mul, SpinGlasses.exists_fixedPoint_cavity_of_sq_lt, SpinGlasses.exists_reduced_parameters_of_sq_le, SpinGlasses.sk_energy_eq_skCavityOldEnergy, SpinGlasses.inv_sqrt_mul_cavity_beta, SpinGlasses.sk_hanen_reduced_overlap_bound, Real.div_rpow_le_rpow_mul_div_rpow, ProbabilityTheory.integral_gaussianReal_abs_mul}
 \leanok
 \uses{cor:sg-tal:eta-full-overlap-shifted-bound}
 \talsource{Eqs.~(1.353)--(1.357)}
@@ -10067,7 +10072,7 @@ using \texttt{integral\_pi\_fin\_add\_mul} and induct on $k$.
 \end{proof}
 
 \begin{lemma}[Site symmetry of covariance moments]\label{lem:sg-tal:hanen-cov-site-symmetry}
-\lean{SpinGlasses.sk_covariance_pow_site_perm}
+\lean{SpinGlasses.sk_covariance_pow_site_perm, SpinGlasses.integral_sk_covariance_pow_eq_skCavityPathMean, SpinGlasses.finPair_disjoint}
 \leanok
 For any $N,k\in\mathbb N$, deterministic $\beta,h\in\mathbb R$, sites $i,j$ in the
 $(N+1)$-spin SK model, and permutation $\pi$ of its sites, the disorder averages of
@@ -10631,7 +10636,7 @@ which determines the labels $a,b$) one has $s=4A^2$.
 \end{proof}
 
 \begin{lemma}[Product of two pair partitions of full rectangles]\label{lem:sg-tal:hanen-full-pairings}
-\lean{SpinGlasses.sk_hanen_full_pairings_gaussian_data, SpinGlasses.sk_hanen_full_pairings_gaussian, SpinGlasses.sk_hanen_full_pairing_sq, SpinGlasses.sk_hanen_full_pairings_of_ne, SpinGlasses.sum_centered_pair_overlap_eq_rect, SpinGlasses.div_one_sub_sq_mul_tanh_fourth_nonneg_of_fixedPoint, SpinGlasses.exists_pos_forall_of_finite}
+\lean{SpinGlasses.sk_hanen_full_pairings_gaussian_data, SpinGlasses.sk_hanen_full_pairings_gaussian, SpinGlasses.sk_hanen_full_pairing_sq, SpinGlasses.sk_hanen_full_pairings_of_ne, SpinGlasses.sum_centered_pair_overlap_eq_rect, SpinGlasses.div_one_sub_sq_mul_tanh_fourth_nonneg, SpinGlasses.exists_pos_forall_of_finite}
 \leanok
 \uses{lem:sg-tal:hanen-gaussian-pairings}
 \talsource{Eqs.~(1.345)--(1.346), via Theorem~1.10.1 for the pair variables $T_{\ell\ell'}$ only}
@@ -10685,47 +10690,51 @@ Apply Proposition~\ref{prop:sg-tal:hanen-full-rect-eval} to $(\beta_-,h,q_-)$. T
 \end{proof}
 
 \begin{lemma}[Shift of the leading term]\label{lem:sg-tal:hanen-leading-shift}
-\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.abs_mul_sqrt_sub_reduced_le_one_div_sqrt, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.abs_mul_sub_leading_le_of_taylor_and_pairing_bounds, SpinGlasses.gaussian_moment_eq_rescaled_leading_bracket}
+\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.rescaled_reduced_bracket_eq_full_bracket, SpinGlasses.abs_integral_inv_cosh_pow_le_one, SpinGlasses.abs_mul_sqrt_sub_reduced_le, SpinGlasses.abs_alpha_sub_le, abs_div_one_sub_mul_sub_div_le, abs_pow_mul_sub_pow_mul_le, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.abs_mul_sub_leading_le_of_taylor_and_pairing_bounds, SpinGlasses.gaussian_moment_eq_rescaled_leading_bracket}
 \leanok
+\uses{def:sg-tal:uniformly-rs}
 \talsource{Proof of Theorem~1.11.1, ``it is a very simple matter to check'', end of the proof}
-With $\beta_-=\beta\sqrt{(N+1)/(N+2)}$ and $|q-q_-|\le 1/(N+2)$, the leading terms
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and $L\ge0$. Let $(\beta,h,q)\in\Theta$ and $(\beta_-,h,q_-)\in\Theta$ with
+$\beta_-=\beta\sqrt{(N+1)/(N+2)}$ and $|q-q_-|\le L/(N+2)$. Then the leading terms
 $\theta^p\bigl(4(\tfrac1{N+1}+\tfrac{\beta_-^2A_-^2}{N+1})\bigr)^p\mathbb E\operatorname{ch}^{-4p}Y_-$ ($\theta=\tfrac{N+1}{N+2}$) and
-$\bigl(4(\tfrac1{N+2}+\tfrac{\beta^2A^2}{N+2})\bigr)^p\mathbb E\operatorname{ch}^{-4p}Y$ differ by $O((N+2)^{-(2p+1)/2})$.
+$\bigl(4(\tfrac1{N+2}+\tfrac{\beta^2A^2}{N+2})\bigr)^p\mathbb E\operatorname{ch}^{-4p}Y$ differ by at most $K(N+2)^{-(2p+1)/2}$, where $K$ depends on $\Theta$, $L$ and $p$ only.
 \end{lemma}
 \begin{proof}
 \leanok
-\emph{Step 1 (fields).} Put $r=\beta\sqrt q$ and $r_-=\beta_-\sqrt{q_-}$. Since $|\sqrt a-\sqrt b|\le\sqrt{|a-b|}$ and $|q-q_-|\le\frac1{N+2}$,
+Put $t=N+2$, and let $B\ge1$ satisfy $\beta^2\le B$ and $1-\beta^2\alpha\ge1/B$ on $\Theta$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).
+\emph{Step 1 (fields).} Put $r=\beta\sqrt q$ and $r_-=\beta_-\sqrt{q_-}$. Since $|q-\theta q_-|\le(L+1)/t$ and $|\sqrt a-\sqrt b|\le\sqrt{|a-b|}$,
 \[
-|r-r_-|\le(N+2)^{-1/2}.
+|r-r_-|\le|\beta|\sqrt{L+1}\;t^{-1/2}.
 \]
 \emph{Step 2 (Lipschitz bounds).} $\tanh$ and $1/\!\cosh$ are $1$-Lipschitz and $\mathbb E|z|\le1$, so the Gaussian averages are Lipschitz in $r$ with constants $4$ and $4p$:
 \[
 \big|\mathbb E\tanh^4(rz+h)-\mathbb E\tanh^4(r_-z+h)\big|\le4|r-r_-|,\qquad
 \big|\mathbb E\operatorname{ch}^{-4p}(rz+h)-\mathbb E\operatorname{ch}^{-4p}(r_-z+h)\big|\le4p|r-r_-| .
 \]
-Hence $\alpha$ and the ratio $A^2=\alpha/(1-\beta^2\alpha)$ (the denominator is at least $\frac34$) change by $O((N+2)^{-1/2})$.
-\emph{Step 3 (the $p$-th power).} Each bracket is $O((N+2)^{-1})$ and the two brackets differ by $O((N+2)^{-3/2})$; with $|x^p-y^p|\le p\max(|x|,|y|)^{p-1}|x-y|$,
+Hence $|\alpha-\alpha_-|=O(t^{-1/2})$. For $a,a'\in[0,1]$ with $1-ba\ge1/B$ and $1-b'a'\ge1/B$ one has
 \[
-\Big|x^p-y^p\Big|=O\big((N+2)^{-(p-1)}(N+2)^{-3/2}\big)=O\big((N+2)^{-(2p+1)/2}\big).
+\Big|\frac a{1-ba}-\frac{a'}{1-b'a'}\Big|=\frac{|a-a'+aa'(b-b')|}{(1-ba)(1-b'a')}\le B^2\big(|a-a'|+|b-b'|\big),
 \]
-\emph{Remark (the intermediate estimate in Step 3).} The original text only said that the bracket is $O((N+2)^{-1})$ and that its error is $O((N+2)^{-p-1/2})$. The statement that the two brackets differ by $O((N+2)^{-3/2})$ is the missing intermediate step, and it is exactly what the Lean proof \texttt{abs\_hanen\_leading\_term\_sub\_le\_of\_close} shows. With $t=N+2$, $\varepsilon=t^{-1/2}$, $b=\beta^2\le\frac14$, the reduced and full brackets are $a_m=4\big(t^{-1}+b\,\theta A_m/t\big)$ and $a=4\big(t^{-1}+b\,A/t\big)$ (the identity $\theta\cdot4\big(\frac1{N+1}+\dots\big)=4\big(\frac1{N+2}+\dots\big)$ is \texttt{rescaled\_reduced\_bracket\_eq\_full\_bracket}). From the parameter gap $|\theta A_m-A|\le13\varepsilon$ (\texttt{abs\_mul\_sqrt\_sub\_reduced\_le\_one\_div\_sqrt}),
+so $A^2=\alpha/(1-\beta^2\alpha)$ and $\theta A_-^2$ lie in $[0,B]$ and differ by at most $C\,t^{-1/2}$.
+\emph{Step 3 (the $p$-th power).} Since $\theta\cdot4\big(\frac1{N+1}+\frac{\beta_-^2A_-^2}{N+1}\big)=\frac4t(1+\beta^2\theta A_-^2)$, the two brackets are at most $m=\frac4t(1+B^2)$, and they differ by at most $m\,BC\,t^{-1/2}$. For $|x|,|y|\le m$ with $|x-y|\le md$, and for $|J|\le1$,
 \[
-|a_m-a|=\frac{4b\,|\theta A_m-A|}t\le\frac{13\,\varepsilon}t=13\,t^{-3/2},\qquad a,\ a_m\le\frac6t ,
+|x^pJ-y^pJ'|\le m^p\big(p\,d+|J-J'|\big).
 \]
-so $|a_m^p-a^p|\le p\,(6/t)^{p-1}\cdot13\,t^{-3/2}$, and together with $|J_m-J|\le4p\varepsilon$ for the $\operatorname{ch}^{-4p}$ averages the Lean bound is $\big(7p6^p+1\big)\,t^{-(2p+1)/2}$.
+With $d=BC\,t^{-1/2}$ and $|J-J'|=O(t^{-1/2})$ for the $\operatorname{ch}^{-4p}$ averages the bound is $O(t^{-p-1/2})$.
 \end{proof}
 
 \begin{theorem}[Even moments in Hanen's Theorem]\label{thm:sg-tal:hanen-even}
-\lean{SpinGlasses.sk_spin_covariance_even_moment_approx}
+\lean{SpinGlasses.sk_spin_covariance_even_moment_approx, SpinGlasses.sk_hanen_pairing_derivative_eq_sum, Finpartition.Pairing.integral_pow_card_gaussianReal}
 \leanok
 \uses{lem:sg-tal:hanen-leading-taylor,thm:sg-tal:hanen-pairing-derivative,lem:sg-tal:hanen-reduced-eval,lem:sg-tal:hanen-leading-shift,lem:sg-tal:hanen-cov-powers,lem:sg-tal:hanen-cov-site-symmetry,lem:sg-tal:hanen-pairing-count}
 \talsource{Theorem~1.11.1, even case; Eqs.~(1.349)--(1.358)}
-Fix $p\in\mathbb N$ and $4\beta_0^2<1$. There is $K(p,\beta_0)>0$ such that, for all $\beta^2\le\beta_0^2$, deterministic $h$,
-fixed points $q=\mathbb E\tanh^2(\beta\sqrt q Z+h)$, system sizes $N+1$ and distinct sites $i,j$,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), $L\ge0$ and $p\in\mathbb N$. There is $K=K(\Theta,L,p)>0$ such that the following
+holds for all $(\beta,h,q)\in\Theta$ and $N\ge0$. Suppose that $(\beta\sqrt{(N+1)/(N+2)},h,q_-)\in\Theta$ for some $q_-$ with $|q-q_-|\le L/(N+2)$. Then in the system
+with $N+2$ spins, for distinct sites $i,j$,
 \[
 \left|\mathbb E\left(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle\right)^{2p}
- -a(2p)\Bigl(\frac{\beta^2}{(N+1)(1-\beta^2\alpha)}\Bigr)^p\bigl(\mathbb E\operatorname{ch}^{-4p}Y\bigr)^2\right|
-\le\frac{K(p,\beta_0)}{(N+1)^{(2p+1)/2}},
+ -a(2p)\Bigl(\frac{\beta^2}{(N+2)(1-\beta^2\alpha)}\Bigr)^p\bigl(\mathbb E\operatorname{ch}^{-4p}Y\bigr)^2\right|
+\le\frac{K}{(N+2)^{(2p+1)/2}},
 \]
 with $\alpha=1-2q+\hat q$ and $a(2p)=(2p-1)!!=\mathbb E g^{2p}$.
 \end{theorem}
@@ -10743,7 +10752,7 @@ with $\alpha=1-2q+\hat q$ and $a(2p)=(2p-1)!!=\mathbb E g^{2p}$.
 \[
 \frac{\nu_0^{(p)}(\eta_Vf^-)}{p!}=\beta^{2p}\,\mathbb E\operatorname{ch}^{-4p}Y\sum_{\mathcal I}\nu_0\Big(f^-\prod_{J\in\mathcal I}U_J^-\Big),
 \]
-the sum over all pair partitions $\mathcal I$. Here $\nu_0$ is the average over the reduced system, and every $\nu_0(f^-\prod U_J^-)$ is given by Lemma~\ref{lem:sg-tal:hanen-reduced-eval}, the same value for all $\mathcal I$. There are $(2p)!/(2^pp!)=a(2p)$ pair partitions (Lemma~\ref{lem:sg-tal:hanen-pairing-count}).
+the sum over all pair partitions $\mathcal I$. Here $\nu_0$ is the average over the reduced system, and every $\nu_0(f^-\prod U_J^-)$ is given by Lemma~\ref{lem:sg-tal:hanen-reduced-eval}, the same value for all $\mathcal I$. There are $(2p)!/(2^pp!)=a(2p)$ pair partitions (Lemma~\ref{lem:sg-tal:hanen-pairing-count}); in general $\mathbb EX^{|s|}=v^{\lfloor|s|/2\rfloor}\,\#\{\text{pair partitions of }s\}$ for $X\sim\mathcal N(0,v)$ and a finite set $s$.
 \emph{Step 4 (leading constant).} Lemma~\ref{lem:sg-tal:hanen-leading-shift} replaces the reduced leading term by the one of the full system, and
 \[
 \frac1{N+2}+\frac{\beta^2A^2}{N+2}=\frac1{(N+2)(1-\beta^2\alpha)},\qquad 2^{-2p}\cdot4^p=1,
@@ -10756,13 +10765,11 @@ which gives the stated limit.
 \leanok
 \uses{lem:sg-tal:cavity-iterated-deriv-bound,lem:sg-tal:cavity-deriv-zero-vanishing,lem:sg-tal:hanen-reduced-system,lem:sg-tal:hanen-cov-powers,lem:sg-tal:hanen-cov-site-symmetry,lem:sg-tal:hanen-leading-taylor}
 \talsource{Theorem~1.11.1, odd case; Eqs.~(1.349)--(1.358)}
-Fix $p\in\mathbb N$ and $4\beta_0^2<1$. There is $K(p,\beta_0)>0$ such that, for
-all $\beta^2\le\beta_0^2$, deterministic $h$, fixed points
-$q=\mathbb E\tanh^2(\beta\sqrt q Z+h)$, system sizes $N+1$, and distinct sites $i,j$,
+Under the hypotheses of Theorem~\ref{thm:sg-tal:hanen-even}, with a constant $K=K(\Theta,L,p)$, in the system with $N+2$ spins and for distinct sites $i,j$,
 \[
 \left|\mathbb E\left(\langle\sigma_i\sigma_j\rangle
  -\langle\sigma_i\rangle\langle\sigma_j\rangle\right)^{2p+1}\right|
-\le \frac{K(p,\beta_0)}{(N+1)^{p+1}}.
+\le \frac{K}{(N+2)^{p+1}}.
 \]
 \end{theorem}
 \begin{proof}
@@ -10775,16 +10782,38 @@ At two canonical distinct sites let $\varphi(u)=\nu_u(f)$ for the corresponding 
 \emph{Step 2 (low orders vanish).} $\varphi^{(r)}(0)=0$ for $r\le p$.
 \emph{Step 3 (higher orders).} For $p<r\le2p+1$ the iterated-kernel expansion and the reduced-system bound give
 \[
-|\varphi^{(r)}(0)|=O\big((N+1)^{-(p+1+r)/2}\big)\le O\big((N+1)^{-(p+1)}\big)\qquad(r\ge p+1).
+|\varphi^{(r)}(0)|=O\big((N+2)^{-(p+1+r)/2}\big)\le O\big((N+2)^{-(p+1)}\big)\qquad(r\ge p+1).
 \]
-\emph{Step 4 (remainder).} Lemma~1.11.3 bounds the remainder at the same order $(N+1)^{-(p+1)}$.
-Hence $|\varphi(1)|\le K(N+1)^{-(p+1)}$ at the canonical sites, and the covariance-power identity together with site permutation invariance transfers the result to arbitrary distinct sites.
+\emph{Step 4 (remainder).} Lemma~1.11.3 bounds the remainder at the same order $(N+2)^{-(p+1)}$.
+Hence $|\varphi(1)|\le K(N+2)^{-(p+1)}$ at the canonical sites, and the covariance-power identity together with site permutation invariance transfers the result to arbitrary distinct sites.
+\end{proof}
+
+\begin{theorem}[Hanen's Theorem for uniformly replica symmetric parameters]\label{thm:sg-tal:hanen-uniform}
+\lean{SpinGlasses.sk_spin_covariance_moment_approx_of_isUniformlyReplicaSymmetric, SpinGlasses.abs_integral_sk_covariance_pow_le, SpinGlasses.tendsto_sqrt_pow_mul_integral_sk_covariance_pow}
+\leanok
+\uses{thm:sg-tal:hanen-odd,thm:sg-tal:hanen-even,lem:sg-tal:uniformly-rs}
+\talsource{Theorem~1.11.1, Eq.~(1.329); more general than the book}
+Let $\Theta$ and $\Theta'$ be uniformly replica symmetric sets (Definition~\ref{def:sg-tal:uniformly-rs}), let $L\ge0$ and $N_0\in\mathbb N$, and suppose that for all
+$(\beta,h,q)\in\Theta$ and $N\ge N_0$ there is $q'$ with $(\beta\sqrt{N/(N+1)},h,q')\in\Theta'$ and $|q-q'|\le L/(N+1)$. For every $k\in\mathbb N$ there is a constant $K$ such that,
+for all $(\beta,h,q)\in\Theta$, all $N$ and all distinct sites $1,2$ of the system with $N+1$ spins,
+\[
+\left|\mathbb E(\langle\sigma_1\sigma_2\rangle-\langle\sigma_1\rangle\langle\sigma_2\rangle)^k
+-a(k)\Bigl(\frac{\beta^2}{(N+1)(1-\beta^2\alpha)}\Bigr)^{\lfloor k/2\rfloor}(\mathbb E\operatorname{ch}^{-2k}Y)^2\right|\le\frac K{(N+1)^{(k+1)/2}},
+\]
+with $\alpha=1-2q+\mathbb E\tanh^4(\beta\sqrt q\,z+h)$, $Y=\beta z\sqrt q+h$ and $a(k)=\mathbb Eg^k$. Consequently the moments of
+$\sqrt N(\langle\sigma_1\sigma_2\rangle-\langle\sigma_1\rangle\langle\sigma_2\rangle)$ converge at every point of $\Theta$, as in Theorem~\ref{thm:sg-tal:hanen-limit}.
+\end{theorem}
+\begin{proof}
+\leanok
+The set $\Theta\cup\Theta'$ is uniformly replica symmetric (Lemma~\ref{lem:sg-tal:uniformly-rs}). For $N\ge N_0$ apply Theorem~\ref{thm:sg-tal:hanen-even} or Theorem~\ref{thm:sg-tal:hanen-odd} to this set,
+depending on the parity of $k$; for odd $k$ the main term is $0$. For $N<N_0$ the covariance is at most $2$ in absolute value, and the main term is at most $|a(k)|A^{2\lfloor k/2\rfloor}$ when
+$\beta^2\le A$ and $1-\beta^2\alpha\ge1/A$ on $\Theta$. So the left side is bounded, and $(N+1)^{(k+1)/2}\le(N_0+1)^{(k+1)/2}$.
 \end{proof}
 
 \begin{theorem}[Hanen's Theorem]\label{thm:sg-tal:hanen-theorem}
 \lean{SpinGlasses.sk_spin_covariance_moment_approx}
 \leanok
-\uses{thm:sg-tal:hanen-odd,thm:sg-tal:hanen-even}
+\uses{thm:sg-tal:hanen-uniform,lem:sg-tal:uniformly-rs,lem:sg-tal:hanen-reduced-system}
 \talsource{Theorem~1.11.1, Eq.~(1.329)}
 Let $4\beta_0^2 < 1$ and $k \in \mathbb N$.
 There exists a constant $K(k, \beta_0)$ such that for all $\beta^2 \le \beta_0^2$, deterministic $h \in \mathbb R$,
@@ -10798,13 +10827,13 @@ where $a(k) = \mathbb E g^k$ ($a(k) = (k-1)!!$ for $k$ even, $0$ for $k$ odd), a
 \end{theorem}
 \begin{proof}
 \leanok
-Split by the parity of $k$: for odd $k$ the moment is $O((N+1)^{-(k+1)/2})$ (Theorem~\ref{thm:sg-tal:hanen-odd}) and $a(k)=0$; for $k=2p$ use Theorem~\ref{thm:sg-tal:hanen-even} with $a(2p)=(2p-1)!!$.
+Apply Theorem~\ref{thm:sg-tal:hanen-uniform} with $\Theta=\Theta'$ the set of solutions with $\beta^2\le\beta_0^2$ (Lemma~\ref{lem:sg-tal:uniformly-rs}), $L=1$ and $N_0=0$. The root $q'$ is given by Lemma~\ref{lem:sg-tal:hanen-reduced-system}.
 \end{proof}
 
 \begin{theorem}[Hanen's theorem as a limit]\label{thm:sg-tal:hanen-limit}
 \lean{SpinGlasses.sk_hanen_limit}
 \leanok
-\uses{thm:sg-tal:hanen-theorem}
+\uses{thm:sg-tal:hanen-uniform,lem:sg-tal:hanen-reduced-system}
 \talsource{Theorem~1.11.1, Eq.~(1.329)}
 Let $4\beta^2<1$, let $h\in\mathbb R$, and let $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$. Put $\alpha=1-2q+\mathbb E\tanh^4(\beta\sqrt q\,z+h)$,
 $Y=\beta z\sqrt q+h$, and $a(k)=\mathbb E g^k$. In the system with $M=n+2$ spins, with sites $1$ and $2$, for every $k\in\mathbb N$,
@@ -10817,7 +10846,7 @@ For odd $k$ both sides are $0$. In Lean the limit is written with $\sqrt{\beta^2
 \end{theorem}
 \begin{proof}
 \leanok
-Apply Theorem~\ref{thm:sg-tal:hanen-theorem} with $\beta_0=|\beta|$. Multiply the error by $\sqrt M^{\,k}$. It becomes $K/\sqrt M\to0$.
+Apply Theorem~\ref{thm:sg-tal:hanen-uniform} to the solutions with $\beta'^2\le\beta^2$. Multiply the error by $\sqrt M^{\,k}$. It becomes $K/\sqrt M\to0$.
 For even $k=2p$, $\sqrt M^{\,2p}\,(\beta^2/(M(1-\beta^2\alpha)))^p=(\beta^2/(1-\beta^2\alpha))^p$. Here $1-\beta^2\alpha>0$ because $0\le\alpha\le1$ and $\beta^2<1/4$.
 \end{proof}
 

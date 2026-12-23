@@ -254,7 +254,7 @@ theorem hasLaw_sum_dirac_compProd_marks {α : Type*} [Countable α] {ξ : Ω →
   have := hξ.isProbabilityMeasure
   have hzip : Measurable fun z : (α → S) × (α → T) =>
       Measure.sum fun a => Measure.dirac (z.1 a, z.2 a) :=
-    Measure.measurable_sum_dirac.comp (by fun_prop)
+    TauCeti.MeasureTheory.measurable_sum_dirac.comp (by fun_prop)
   refine (hasLaw_poissonProcessLaw_iff (hzip.comp_aemeasurable hY.aemeasurable)).2 fun F hF => ?_
   simp only [Function.comp_def, lintegral_sum_measure, lintegral_dirac' _ hF]
   -- integrate over the marks first

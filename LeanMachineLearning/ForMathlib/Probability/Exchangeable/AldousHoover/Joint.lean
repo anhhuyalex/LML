@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Nonatomic
 
@@ -28,9 +29,9 @@ graph.  This file proves that `R` has the law of `g (w, u_l)` on the diagonal an
 ## Proof
 
 Attach an independent uniform label to every index. The labels are almost surely distinct
-(`ProbabilityTheory.ae_injective_infinitePi`), so they orient every pair of indices. For every pair
-`{l, l'}` record the value of `R` in the order of the labels, the value in the reverse order, and
-the smaller label. This array is symmetric and exchangeable, so the theorem for symmetric arrays
+(`TauCeti.Probability.ae_injective_infinitePi`), so they orient every pair of indices. For every
+pair `{l, l'}` record the value of `R` in the order of the labels, the value in the reverse order,
+and the smaller label. This array is symmetric and exchangeable, so the theorem for symmetric arrays
 represents it. Its diagonal contains the labels, and from the labels and the two recorded values one
 reads off `R l l'`.
 
@@ -75,7 +76,8 @@ private theorem exists_aldousHoover_representation_jointly_nat [IsProbabilityMea
       (by fun_prop)).prodMk (by fun_prop)
   have hpair : Measurable fun z : Ω × (ℕ → I) => (R z.1, z.2) := by fun_prop
   have hinj : ∀ᵐ z ∂P.prod γ, Injective z.2 :=
-    Measure.quasiMeasurePreserving_snd.ae (ae_injective_infinitePi (volume : Measure I))
+    Measure.quasiMeasurePreserving_snd.ae
+      (TauCeti.Probability.ae_injective_infinitePi fun _ => (volume : Measure I))
   obtain ⟨g, f, hg, hf, -, hid⟩ := exists_aldousHoover_representation_of_curried (P := P.prod γ)
     (R := fun z => Φ (R z.1, z.2)) (fun l l' => (measurable_pi_apply l').comp
       ((measurable_pi_apply l).comp (hΦ.comp hpair))) (by

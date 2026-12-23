@@ -456,7 +456,7 @@ Banach-space form and $(n+1)^k\le2^{k-1}(n^k+1)$.
 \end{proof}
 
 \begin{corollary}[Generating function]\label{cor:sg-tal:diluted-poisson-pgf}
-  \lean{ProbabilityTheory.hasSum_pow_poissonMeasure, ProbabilityTheory.integrable_pow_poissonMeasure,
+  \lean{TauCeti.Probability.hasSum_pow_poissonMeasure, ProbabilityTheory.integrable_pow_poissonMeasure,
     ProbabilityTheory.integral_pow_poissonMeasure,
     ProbabilityTheory.integral_mul_pow_sub_one_poissonMeasure,
     ProbabilityTheory.integrable_mul_pow_sub_one_poissonMeasure,
@@ -1483,7 +1483,7 @@ for $y<0$, $1-e^y\le-y\le c\le e^c-1$). (2) $\big|\int s(A-A')\big|\le\int|A-A'|
 \begin{lemma}[One step of the chain (6.45)]\label{lem:sg-tal:diluted-one-site-step}
   \lean{SpinGlasses.DilutedPropertyC.integral_abs_replica_ratio_sub_le,
     SpinGlasses.DilutedBanachPropertyC.integral_norm_replica_ratio_sub_le,
-    norm_inv_smul_sub_inv_smul_le}
+    norm_inv_smul_sub_inv_smul_le_norm_add_abs}
   \leanok
   \uses{def:sg-tal:diluted-property-c, lem:sg-tal:diluted-ratio-comparison,
     lem:sg-tal:diluted-crude-bound, prop:sg-tal:banach-property-c}

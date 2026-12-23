@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 /-!
 # Gaussian Poincaré inequality
@@ -37,12 +38,23 @@ theorem memLp_and_variance_le_integral_norm_fderiv_sq_stdGaussian {f : E → ℝ
     stdGaussian_eq_tilted_volume.symm
   have h := memLp_and_variance_le_integral_norm_fderiv_sq_of_locallyLipschitz_of_midpoint_gap
     (μ₀ := (volume : Measure E)) (C := univ) (κ := 1 / 2) (H := fun x => ‖x‖ ^ 2 / 2)
-    convex_univ MeasurableSet.univ integrable_exp_neg_half_sq_norm.integrableOn
+    convex_univ integrable_exp_neg_half_sq_norm.integrableOn
     (Measure.measure_univ_ne_zero.mpr (NeZero.ne _))
     (fun x _ y _ => midpoint_gap_half_sq_norm x y) (by norm_num) hf
   have hh := h (by simpa only [Measure.restrict_univ, hTilt] using hi)
   simpa only [Measure.restrict_univ, hTilt, show (2 * (1 / 2) : ℝ) = 1 by norm_num,
     inv_one, one_mul] using hh
+
+/-- **Gaussian Poincaré inequality on the real line:** if `f` is locally Lipschitz and
+`𝔼 f'(X)² < ∞` for `X ∼ N(0, 1)`, then `f(X)` is square integrable and `Var f(X) ≤ 𝔼 f'(X)²`. -/
+theorem memLp_and_variance_le_integral_sq_deriv_gaussianReal {f : ℝ → ℝ} (hf : LocallyLipschitz f)
+    (hi : Integrable (fun x => deriv f x ^ 2) (gaussianReal 0 1)) :
+    MemLp f 2 (gaussianReal 0 1) ∧
+      Var[f; gaussianReal 0 1] ≤ ∫ x, deriv f x ^ 2 ∂gaussianReal 0 1 := by
+  have h := memLp_and_variance_le_integral_norm_fderiv_sq_stdGaussian (E := ℝ) hf
+  simp only [TauCeti.Probability.stdGaussian_real, ← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs,
+    sq_abs] at h
+  exact h hi
 
 /-- The Poincaré bound for an affine image of a standard Gaussian. The target may be an
 arbitrary real normed space. Almost-everywhere differentiability is measured under the image

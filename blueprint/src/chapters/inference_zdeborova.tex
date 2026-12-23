@@ -2747,23 +2747,20 @@ equal, and the factor $\frac12$ cancels the $2$ of Step~2.
         ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_rademacher,
         ProbabilityTheory.tendsto_integral_comp_inv_sqrt_mul_sum_rademacher,
         ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv_of_bounded,
-        ProbabilityTheory.abs_inv_one_add_sq_sub_le,
-        ProbabilityTheory.hasDerivAt_mul_arctan_div,
-        ProbabilityTheory.lipschitzWith_deriv_mul_arctan_div,
-        ProbabilityTheory.tendsto_mul_arctan_div,
-        ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv}
+        ProbabilityTheory.memLp_and_variance_le_integral_sq_deriv_gaussianReal}
   \leanok
-  \uses{prop:inference-zk:rademacher-variance}
+  \uses{prop:inference-zk:rademacher-variance, cor:sg-tal:st-gaussian-poincare}
 \zksource{Chapter 2, Section~2.4, Exercise~2.1 (5), Theorem~9}
-Let $f:\mathbb R\to\mathbb R$ be differentiable with $f'$ bounded and Lipschitz (so $f$ may grow linearly), and let
-$X\sim\mathcal N(0,1)$. Then
+Let $f:\mathbb R\to\mathbb R$ be locally Lipschitz, let $X\sim\mathcal N(0,1)$, and assume that $\mathbb E f'(X)^2<\infty$.
+Here $f'$ exists almost everywhere. Then $f(X)$ is square integrable and
 \[
 \operatorname{Var}f(X)\le\mathbb E\,f'(X)^2 .
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 (one sequence of signs).} Let $\omega_1,\omega_2,\dots$ be i.i.d. Rademacher signs on the product space, and
+\emph{Step 1 (one sequence of signs).} In Steps~1--3 let $f$ be bounded and differentiable, with $f'$ bounded and
+Lipschitz. Let $\omega_1,\omega_2,\dots$ be i.i.d. Rademacher signs on the product space, and
 $Z_n=n^{-1/2}\sum_{k<n}\omega_k$. The law of the first $n$ signs is the product law, so the Rademacher bound
 (Proposition~\ref{prop:inference-zk:rademacher-variance}) with $a=h=(m+1)^{-1/2}$ gives
 \[
@@ -2778,12 +2775,10 @@ Since $(m+1)/4=1/(4h^2)$, Step~1 becomes $\operatorname{Var}f(Z_{m+1})\le\mathbb
 \emph{Step 3 (central limit theorem).} The signs have mean $0$ and variance $1$, so $Z_n\to\mathcal N(0,1)$ in distribution.
 Applying this to the bounded continuous functions $f$, $f^2$ and $(f')^2$ gives
 $\operatorname{Var}f(Z_{m+1})=\mathbb Ef(Z_{m+1})^2-(\mathbb Ef(Z_{m+1}))^2\to\operatorname{Var}f(X)$ and
-$\mathbb E f'(Z_{m+1})^2\to\mathbb E f'(X)^2$, while $h\to0$. Passing to the limit in Step~2 proves the claim when $f$ is bounded.
-\emph{Step 4 (truncation).} For general $f$ put $f_R=R\arctan(f/R)$. It is bounded by $R\pi/2$ and $|f_R|\le|f|$, and
-$f_R'=(1+(f/R)^2)^{-1}f'$ satisfies $|f_R'|\le M$ and is Lipschitz with constant $L+M^2/R$, because $u\mapsto(1+u^2)^{-1}$ is
-$1$-Lipschitz and $f/R$ is $M/R$-Lipschitz. Step~3 applies to $f_R$. As $R\to\infty$, $f_R\to f$ and $f_R'\to f'$ pointwise,
-and $|f|\le|f(0)|+M|x|$ is square integrable for the Gaussian, so dominated convergence gives
-$\operatorname{Var}f_R(X)\to\operatorname{Var}f(X)$ and $\mathbb E f_R'(X)^2\to\mathbb E f'(X)^2$.
+$\mathbb E f'(Z_{m+1})^2\to\mathbb E f'(X)^2$, while $h\to0$. Passing to the limit in Step~2 proves the claim for these $f$.
+\emph{Step 4 (general $f$).} For a locally Lipschitz $f$ the inequality is the one-dimensional case of
+Corollary~\ref{cor:sg-tal:st-gaussian-poincare}. This step does not use Steps~1--3, which are the
+argument of the exercise and need $f$ bounded and $f'$ bounded and Lipschitz.
 \end{proof}
 
 \begin{proposition}[One added spin; Exercise~2.2, item 1]\label{prop:inference-zk:one-added-spin}
@@ -3246,7 +3241,7 @@ measures have mass one; this reduces $g$ to $g\varphi$.
         MeasureTheory.norm_integral_sub_integral_le_of_resolventTransform,
         MeasureTheory.tendsto_integral_norm_integral_sub_of_resolventTransform,
         MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform,
-        Matrix.IsHermitian.trace_aeval, measurable_apply_of_antitone_of_measurable_card,
+        Matrix.IsHermitian.trace_aeval,
         Matrix.IsHermitian.measurable_eigenvalues₀, Matrix.IsHermitian.measurable_eigenvalues}
   \leanok
 \zksource{Chapter 3, Section~3.1, reading the spectrum off the Stieltjes transform}
@@ -3268,9 +3263,8 @@ width $\varepsilon$, and by Fubini $\int f(x)\,\frac1\pi\operatorname{Im}S_\nu(x
 is small in mean by dominated convergence, since $|S_\nu(z)|\le1/\operatorname{Im}z$.
 \emph{Step 4 (tightness).} Lemma~\ref{lem:inference-zk:vague-convergence} removes the compact support. The converse
 of the equivalence is that $x\mapsto(x-z)^{-1}$ is bounded and continuous.
-\emph{Step 5 (measurability).} $\sum_ip(\lambda_i)=\operatorname{Tr}p(A)$ for polynomials $p$, so linear statistics of
-continuous functions are measurable by Weierstrass approximation, and hence so is the number of eigenvalues above $t$. The
-$k$-th largest eigenvalue exceeds $t$ exactly when more than $k$ eigenvalues do.
+\emph{Step 5 (measurability).} By Weyl's inequality each sorted eigenvalue is a continuous function on the set of Hermitian
+matrices, hence it is measurable, and so is its composition with a measurable random Hermitian matrix.
 \end{proof}
 
 \subsection*{3.2 The replica computation for the Wigner matrix}\label{sec:inference-zk:replica-wigner}

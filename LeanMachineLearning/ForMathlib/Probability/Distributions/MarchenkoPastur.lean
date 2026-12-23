@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
 public import Mathlib.Analysis.Calculus.MeanValue
@@ -30,7 +31,8 @@ by `x`. All properties follow from the Stieltjes transform of the semicircle law
   `(p / √α - 1) / z`, where `p² + w p + 1 = 0`, `‖p‖ < 1` and `w = (z - 1 - α) / √α`.
 * `sq_add_mul_add_one_eq_zero_marchenkoPastur`: this value `S` solves
   `α z S² + (z + α - 1) S + 1 = 0`.
-* `isProbabilityMeasure_marchenkoPastur`.
+* `marchenkoPastur_coe_eq`: agreement with `TauCeti.Probability.marchenkoPastur`; hence
+  `isProbabilityMeasure_marchenkoPastur`.
 * `resolventTransform_marchenkoPastur_of_neg`: at real `λ < 0`,
   `S (λ) = (1 - α - λ - √((λ - α - 1)² - 4 α)) / (2 α λ)`.
 * `tendsto_inv_pi_mul_im_resolventTransform_marchenkoPastur`: **from Stieltjes to the spectrum**,
@@ -157,26 +159,20 @@ private theorem integral_semicircle_div_affine (hα : 0 < α) :
   generalize t - -(1 + α) / √α = u
   ring
 
+/-- For a positive ratio this is the Marchenko–Pastur law of Tau Ceti, which is defined through
+the semicircle law. -/
+theorem marchenkoPastur_coe_eq {y : ℝ≥0} (hy : 0 < y) :
+    marchenkoPastur y = TauCeti.Probability.marchenkoPastur y := by
+  have hy' : (y : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hy.ne'
+  rw [marchenkoPastur_def, TauCeti.Probability.marchenkoPastur_eq_withDensity hy, sub_div,
+    div_self hy', one_div]
+
 /-- The Marchenko–Pastur law is a probability measure. -/
 theorem isProbabilityMeasure_marchenkoPastur (hα : 0 < α) :
     IsProbabilityMeasure (marchenkoPastur α) := by
-  have hmass : ∫ x : ℝ, √(((1 + √α) ^ 2 - x) * (x - (1 - √α) ^ 2)) / (2 * π * α * x) =
-      min 1 α⁻¹ := by
-    have h := integral_density_smul (E := ℝ) hα fun _ => 1
-    simp only [smul_eq_mul, mul_one] at h
-    rw [h, integral_semicircle_div_affine hα]
-  have hmin : 0 < min 1 α⁻¹ := lt_min one_pos (inv_pos.2 hα)
-  refine ⟨?_⟩
-  rw [marchenkoPastur_def, add_apply, smul_apply, measure_univ, smul_eq_mul, mul_one,
-    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal (Integrable.of_integral_ne_zero (hmass ▸ hmin.ne'))
-      (Filter.Eventually.of_forall (density_nonneg hα.le)), hmass]
-  rcases le_total α 1 with h | h
-  · have h1 : 1 ≤ α⁻¹ := (one_le_inv₀ hα).2 h
-    rw [min_eq_left h1, ENNReal.ofReal_of_nonpos (by linarith), zero_add, ENNReal.ofReal_one]
-  · have h1 : α⁻¹ ≤ 1 := inv_le_one_of_one_le₀ h
-    rw [min_eq_right h1, ← ENNReal.ofReal_add (by linarith) (inv_nonneg.2 hα.le),
-      sub_add_cancel, ENNReal.ofReal_one]
+  lift α to ℝ≥0 using hα.le
+  rw [marchenkoPastur_coe_eq (NNReal.coe_pos.1 hα)]
+  infer_instance
 
 /-- **The Stieltjes transform of the Marchenko–Pastur law** (Krzakala–Zdeborová, Exercise 3.1):
 `S (z) = (p / √α - 1) / z`, where `p` is the root of `p² + w p + 1 = 0` in the unit disc and

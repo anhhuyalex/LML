@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 
@@ -37,6 +37,13 @@ theorem abs_integral_inv_cosh_pow_sub_le (p : ℕ) (r r' h : ℝ) :
   norm_integral_gaussianReal_comp_sub_le (fun u => (Real.cosh u ^ (4 * p))⁻¹) _
     (fun u v => abs_inv_cosh_pow_sub_le (4 * p) u v) r r' h
 
+/-- A Gaussian average of `(cosh ∘ f) ^ (-k)` has absolute value at most one. -/
+theorem abs_integral_inv_cosh_pow_le_one (k : ℕ) (f : ℝ → ℝ) :
+    |∫ z : ℝ, (Real.cosh (f z) ^ k)⁻¹ ∂gaussianReal 0 1| ≤ 1 :=
+  abs_integral_le_of_forall_abs_le _ fun z => by
+    rw [abs_of_nonneg (by positivity)]
+    exact inv_le_one_of_one_le₀ (one_le_pow₀ (Real.one_le_cosh _))
+
 /-- The Gaussian average of `tanh (r z + h) ^ 4` is 4-Lipschitz in `r`. -/
 theorem abs_integral_tanh_pow_four_sub_le (r r' h : ℝ) :
     |(∫ z : ℝ, Real.tanh (r * z + h) ^ 4 ∂gaussianReal 0 1) -
@@ -45,70 +52,24 @@ theorem abs_integral_tanh_pow_four_sub_le (r r' h : ℝ) :
     r r' h
 
 /-- **Parameter gap.** The effective field strengths `r = β √q` of the full system and
-`rm = βm √qm` of the reduced system (`βm = β √((N+1)/(N+2))`, `|q - qm| ≤ 1/(N+2)`) differ by at
-most `1/√(N+2)`. -/
-theorem abs_mul_sqrt_sub_reduced_le_one_div_sqrt (β q qm : ℝ) (N : ℕ) (hβ : 4 * β ^ 2 < 1)
-    (hqm0 : 0 ≤ qm)
-    (hqm1 : qm ≤ 1) (hqq : |q - qm| ≤ 1 / ((N : ℝ) + 2)) :
-    |β * Real.sqrt q - β * Real.sqrt (((N : ℝ) + 1) / ((N : ℝ) + 2)) * Real.sqrt qm| ≤
-      1 / Real.sqrt ((N : ℝ) + 2) := by
-  set t : ℝ := (N : ℝ) + 2 with ht
-  set θ : ℝ := ((N : ℝ) + 1) / t with hθ
-  have hθ0 : 0 ≤ θ := by positivity
-  have hθ1 : 1 - θ = 1 / t := by rw [hθ, ht]; field_simp; ring
-  have hβabs : |β| ≤ 1 / 2 := by
-    have : β ^ 2 ≤ (1 / 2) ^ 2 := by nlinarith
-    exact abs_le_of_sq_le_sq' this (by norm_num) |>.2 |> fun h => by
-      rw [abs_le]; constructor <;> nlinarith [abs_le_of_sq_le_sq' this (by norm_num)]
-  have h1 : β * Real.sqrt q - β * Real.sqrt θ * Real.sqrt qm =
-      β * (Real.sqrt q - Real.sqrt (θ * qm)) := by
-    rw [Real.sqrt_mul hθ0]; ring
-  have h2 : |q - θ * qm| ≤ 2 / t := by
-    have : q - θ * qm = (q - qm) + (1 - θ) * qm := by ring
-    rw [this]
-    calc _ ≤ |q - qm| + |(1 - θ) * qm| := abs_add_le _ _
-      _ ≤ 1 / t + 1 / t := by
-          refine add_le_add hqq ?_
-          rw [abs_mul, hθ1, abs_of_nonneg (by positivity), abs_of_nonneg hqm0]
-          calc 1 / t * qm ≤ 1 / t * 1 := mul_le_mul_of_nonneg_left hqm1 (by positivity)
-            _ = 1 / t := mul_one _
-      _ = 2 / t := by ring
-  rw [h1, abs_mul]
-  have h3 := abs_sqrt_sub_sqrt_le_sqrt_abs_sub q (θ * qm)
-  have h4 : Real.sqrt |q - θ * qm| ≤ Real.sqrt (2 / t) := Real.sqrt_le_sqrt h2
-  have h5 : Real.sqrt (2 / t) ≤ 2 / Real.sqrt t := by
-    rw [Real.sqrt_div (by norm_num)]
-    have : Real.sqrt 2 ≤ 2 := by
-      rw [Real.sqrt_le_left (by norm_num)]; norm_num
-    exact div_le_div_of_nonneg_right this (Real.sqrt_nonneg _)
-  calc |β| * |Real.sqrt q - Real.sqrt (θ * qm)| ≤ (1 / 2) * (2 / Real.sqrt t) :=
-        mul_le_mul hβabs (h3.trans (h4.trans h5)) (abs_nonneg _) (by norm_num)
-    _ = 1 / Real.sqrt t := by ring
-
-/-- **Gap of the variance parameter.** For `α, αm ∈ [0, 1]` and `0 ≤ bm ≤ b ≤ 1/4`,
-`|α/(1 - bα) - αm/(1 - bm αm)| ≤ (16/9) (|α - αm| + |b - bm|)`. -/
-theorem abs_div_sub_div_le_of_mem_Icc {α αm b bm : ℝ} (hα : α ∈ Set.Icc (0 : ℝ) 1)
-    (hαm : αm ∈ Set.Icc (0 : ℝ) 1) (hb0 : 0 ≤ b) (hb : b ≤ 1 / 4) (hbm0 : 0 ≤ bm)
-    (hbm : bm ≤ b) :
-    |α / (1 - b * α) - αm / (1 - bm * αm)| ≤ 16 / 9 * (|α - αm| + |b - bm|) := by
-  have hD : 3 / 4 ≤ 1 - b * α := by nlinarith [hα.1, hα.2]
-  have hDm : 3 / 4 ≤ 1 - bm * αm := by nlinarith [hαm.1, hαm.2]
-  have hD0 : 0 < 1 - b * α := by linarith
-  have hDm0 : 0 < 1 - bm * αm := by linarith
-  rw [div_sub_div _ _ hD0.ne' hDm0.ne', abs_div, abs_of_pos (mul_pos hD0 hDm0),
-    div_le_iff₀ (mul_pos hD0 hDm0)]
-  have hnum : α * (1 - bm * αm) - (1 - b * α) * αm = (α - αm) + α * αm * (b - bm) := by ring
-  rw [hnum]
-  have h1 : |α * αm * (b - bm)| ≤ |b - bm| := by
-    rw [abs_mul, abs_of_nonneg (mul_nonneg hα.1 hαm.1)]
-    exact mul_le_of_le_one_left (abs_nonneg _)
-      (by nlinarith [hα.1, hα.2, hαm.1, hαm.2])
-  have h2 : (9 / 16 : ℝ) ≤ (1 - b * α) * (1 - bm * αm) := by nlinarith
-  calc |(α - αm) + α * αm * (b - bm)| ≤ |α - αm| + |b - bm| :=
-        (abs_add_le _ _).trans (add_le_add le_rfl h1)
-    _ ≤ 16 / 9 * (|α - αm| + |b - bm|) * ((1 - b * α) * (1 - bm * αm)) := by
-        have := add_nonneg (abs_nonneg (α - αm)) (abs_nonneg (b - bm))
-        nlinarith
+`rm = βm √qm` of the reduced system (`βm = β √((N+1)/(N+2))`, `|q - qm| ≤ L/(N+2)`) differ by at
+most `|β| √(L + 1) / √(N+2)`. -/
+theorem abs_mul_sqrt_sub_reduced_le (β q qm L : ℝ) (N : ℕ) (hqm : qm ∈ Set.Icc (0 : ℝ) 1)
+    (hqq : |q - qm| ≤ L / ((N : ℝ) + 2)) :
+    |β * √q - β * √(((N : ℝ) + 1) / ((N : ℝ) + 2)) * √qm| ≤
+      |β| * √(L + 1) / √((N : ℝ) + 2) := by
+  have ht : (0 : ℝ) < (N : ℝ) + 2 := by positivity
+  set θ : ℝ := ((N : ℝ) + 1) / ((N : ℝ) + 2) with hθ
+  have h2 : |q - θ * qm| ≤ (L + 1) / ((N : ℝ) + 2) := by
+    have e : q - θ * qm = (q - qm) + qm / ((N : ℝ) + 2) := by rw [hθ]; field_simp; ring
+    rw [e, add_div]
+    refine (abs_add_le _ _).trans (add_le_add hqq ?_)
+    rw [abs_of_nonneg (div_nonneg hqm.1 ht.le)]
+    exact div_le_div_of_nonneg_right hqm.2 ht.le
+  rw [show β * √q - β * √θ * √qm = β * (√q - √(θ * qm)) by
+    rw [Real.sqrt_mul (by positivity)]; ring, abs_mul, mul_div_assoc, ← Real.sqrt_div' _ ht.le]
+  exact mul_le_mul_of_nonneg_left
+    ((abs_sqrt_sub_sqrt_le_sqrt_abs_sub _ _).trans (Real.sqrt_le_sqrt h2)) (abs_nonneg _)
 
 /-- The reduced-system bracket, rescaled by `θ = (N+1)/(N+2)`, is the full-system bracket with
 `A` replaced by `θ A`. Pure algebra, kept apart so that no Gaussian average is unfolded. -/
@@ -118,258 +79,179 @@ theorem rescaled_reduced_bracket_eq_full_bracket (N : ℝ) (hN : 0 < N + 1) (b A
   have h2 : N + 2 ≠ 0 := by linarith
   field_simp
 
-/-- **Closeness of the two leading terms.** If the two brackets' parameters `A`, `Am`
-(with `θ A_m` against `A`) and the two cosh averages `Jm`, `J` are `ε = 1/√t` close, then the two
-leading terms are `O(t^{-(2p+1)/2})` close. All hypotheses are about plain real numbers. -/
-theorem abs_hanen_leading_term_sub_le_of_close (p : ℕ) (t θ b A Am Jm J ε : ℝ) (ht : 2 ≤ t)
-    (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) (hb0 : 0 ≤ b) (hb : b ≤ 1 / 4) (hε : ε = 1 / Real.sqrt t)
-    (hA : A ∈ Set.Icc (0 : ℝ) (4 / 3)) (hAm : Am ∈ Set.Icc (0 : ℝ) (4 / 3))
-    (hδ : |θ * Am - A| ≤ 13 * ε) (hJ1 : |Jm| ≤ 1) (hJ : |Jm - J| ≤ 4 * p * ε) :
-    |(4 * (t⁻¹ + b * (θ * Am / t))) ^ p * Jm - (4 * (t⁻¹ + b * (A / t))) ^ p * J| ≤
-      (7 * p * 6 ^ p + 1) / t ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
-  have ht0 : 0 < t := by linarith
-  have hε0 : 0 < ε := by rw [hε]; positivity
-  set a : ℝ := 4 * (t⁻¹ + b * (A / t)) with ha
-  set am : ℝ := 4 * (t⁻¹ + b * (θ * Am / t)) with ham
-  have ha0 : 0 ≤ a := by rw [ha]; have := hA.1; positivity
-  have ham0 : 0 ≤ am := by rw [ham]; have := hAm.1; positivity
-  have ha6 : a ≤ 6 / t := by
-    have : a = 4 / t * (1 + b * A) := by rw [ha]; ring
-    rw [this, div_mul_eq_mul_div, div_le_div_iff_of_pos_right ht0]
-    nlinarith [hA.2, hA.1]
-  have ham6 : am ≤ 6 / t := by
-    have : am = 4 / t * (1 + b * (θ * Am)) := by rw [ham]; ring
-    rw [this, div_mul_eq_mul_div, div_le_div_iff_of_pos_right ht0]
-    have h1 : θ * Am ≤ 4 / 3 := by nlinarith [hAm.2, hAm.1]
-    nlinarith [hAm.1]
-  have hdiffa : |am - a| ≤ 13 * ε / t := by
-    have e : am - a = 4 * b * (θ * Am - A) / t := by rw [ham, ha]; ring
-    rw [e, abs_div, abs_of_pos ht0, abs_mul, abs_of_nonneg (by positivity)]
-    apply div_le_div_of_nonneg_right _ ht0.le
-    calc 4 * b * |θ * Am - A| ≤ 1 * (13 * ε) := by
-          apply mul_le_mul (by linarith) hδ (abs_nonneg _) (by norm_num)
-      _ = 13 * ε := one_mul _
-  set M : ℝ := 6 / t with hM
-  have hM0 : 0 < M := by positivity
-  have hpow := mul_abs_pow_sub_pow_le ((abs_of_nonneg ham0).trans_le ham6)
-    ((abs_of_nonneg ha0).trans_le ha6) p
-  have hsplit : am ^ p * Jm - a ^ p * J = (am ^ p - a ^ p) * Jm + a ^ p * (Jm - J) := by ring
-  have hap : a ^ p ≤ M ^ p := pow_le_pow_left₀ ha0 ha6 p
-  have hMt : M * t = 6 := by rw [hM]; field_simp
-  have hkey : |am ^ p * Jm - a ^ p * J| ≤ 7 * p * M ^ p * ε := by
-    rw [hsplit]
-    have hd1 : |am ^ p - a ^ p| ≤ p * M ^ p * (13 / 6) * ε := by
-      have h1 : M * |am ^ p - a ^ p| ≤ p * M ^ p * (13 * ε / t) :=
-        hpow.trans (mul_le_mul_of_nonneg_left hdiffa (by positivity))
-      have h2 : p * M ^ p * (13 * ε / t) = M * (p * M ^ p * (13 / 6) * ε) := by
-        field_simp
-        nlinarith [hMt]
-      rw [h2] at h1
-      exact le_of_mul_le_mul_left h1 hM0
-    have hd2 : |a ^ p * (Jm - J)| ≤ M ^ p * (4 * p * ε) := by
-      rw [abs_mul, abs_of_nonneg (pow_nonneg ha0 p)]
-      exact mul_le_mul hap hJ (abs_nonneg _) (by positivity)
-    calc _ ≤ |(am ^ p - a ^ p) * Jm| + |a ^ p * (Jm - J)| := abs_add_le _ _
-      _ ≤ p * M ^ p * (13 / 6) * ε + M ^ p * (4 * p * ε) := by
-          refine add_le_add ?_ hd2
-          rw [abs_mul]
-          calc |am ^ p - a ^ p| * |Jm| ≤ |am ^ p - a ^ p| * 1 :=
-                mul_le_mul_of_nonneg_left hJ1 (abs_nonneg _)
-            _ ≤ _ := by rw [mul_one]; exact hd1
-      _ ≤ 7 * p * M ^ p * ε := by
-          have : (0 : ℝ) ≤ p * M ^ p * ε := by positivity
-          linarith
-  have hrate : 7 * p * M ^ p * ε = 7 * p * 6 ^ p / t ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
-    have hsq : t ^ (((2 * p + 1 : ℕ) : ℝ) / 2) = t ^ p * Real.sqrt t := by
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_add ht0]
-      congr 1
-      push_cast
-      ring
-    rw [hsq, hM, hε, div_pow]
-    field_simp
-  rw [hrate] at hkey
-  refine hkey.trans ?_
-  apply div_le_div_of_nonneg_right _ (by positivity)
-  linarith
+/-- **Closeness of the two leading terms.** If `0 ≤ b ≤ B`, the parameters `θ Am` and `A` lie in
+`[0, B]` and are `Cδ ε` close with `ε = 1/√t`, and the two cosh averages `Jm`, `J` are `CJ ε` close,
+then the two leading terms are `O(t^{-(2p+1)/2})` close. All quantities are plain real numbers. -/
+theorem abs_hanen_leading_term_sub_le_of_close (p : ℕ) {t b x y B Jm J Cδ CJ : ℝ} (ht : 0 < t)
+    (hb : b ∈ Set.Icc 0 B) (hx : x ∈ Set.Icc 0 B) (hy : y ∈ Set.Icc 0 B)
+    (hxy : |x - y| ≤ Cδ / √t) (hJ1 : |Jm| ≤ 1) (hJ : |Jm - J| ≤ CJ / √t) :
+    |(4 * (t⁻¹ + b * (x / t))) ^ p * Jm - (4 * (t⁻¹ + b * (y / t))) ^ p * J| ≤
+      (4 * (1 + B * B)) ^ p * (p * (B * Cδ) + CJ) / t ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
+  have hB : 0 ≤ B := hb.1.trans hb.2
+  have hbd : ∀ z ∈ Set.Icc 0 B, |4 * (t⁻¹ + b * (z / t))| ≤ 4 * (1 + B * B) / t := by
+    intro z hz
+    have := hz.1
+    have := hb.1
+    rw [abs_of_nonneg (by positivity),
+      show 4 * (t⁻¹ + b * (z / t)) = 4 * (1 + b * z) / t by field_simp]
+    gcongr
+    exacts [hb.2, hz.2]
+  have hd : |4 * (t⁻¹ + b * (x / t)) - 4 * (t⁻¹ + b * (y / t))| ≤
+      4 * (1 + B * B) / t * (B * (Cδ / √t)) := by
+    have h0 : 0 ≤ Cδ / √t := (abs_nonneg _).trans hxy
+    rw [show 4 * (t⁻¹ + b * (x / t)) - 4 * (t⁻¹ + b * (y / t)) = 4 / t * (b * (x - y)) by ring,
+      abs_mul, abs_mul, abs_of_pos (by positivity : 0 < 4 / t), abs_of_nonneg hb.1]
+    refine mul_le_mul ?_ (mul_le_mul hb.2 hxy (abs_nonneg _) hB)
+      (mul_nonneg hb.1 (abs_nonneg _)) (by positivity)
+    gcongr
+    nlinarith only [mul_nonneg hB hB]
+  refine (abs_pow_mul_sub_pow_mul_le (hbd x hx) (hbd y hy) hd hJ1 hJ p).trans_eq ?_
+  have hsq : t ^ (((2 * p + 1 : ℕ) : ℝ) / 2) = t ^ p * √t := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_add ht]
+    congr 1
+    push_cast
+    ring
+  rw [hsq, div_pow]
+  field_simp
+
+/-- The parameter `α = 1 - 2q + 𝔼 tanh⁴ (β √q z + h)` moves by at most `(4 G + 2 L) / √t` when
+the effective field moves by `G / √t` and `q` by `L / t`, for `t ≥ 1`. -/
+theorem abs_alpha_sub_le {r rm h q qm G L t : ℝ} (ht : 1 ≤ t) (hr : |r - rm| ≤ G / √t)
+    (hq : |q - qm| ≤ L / t) :
+    |((∫ z : ℝ, Real.tanh (r * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1) -
+        ((∫ z : ℝ, Real.tanh (rm * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * qm + 1)| ≤
+      (4 * G + 2 * L) / √t := by
+  have hL : 0 ≤ L := by
+    have := (abs_nonneg _).trans hq
+    rwa [le_div_iff₀ (one_pos.trans_le ht), zero_mul] at this
+  have h1 := (abs_integral_tanh_pow_four_sub_le r rm h).trans
+    (mul_le_mul_of_nonneg_left hr (by norm_num : (0 : ℝ) ≤ 4))
+  have h2 : L / t ≤ L / √t := div_le_div_of_nonneg_left hL (by positivity)
+    (Real.sqrt_le_self_iff.2 (.inr ht))
+  have h3 := abs_le.1 h1
+  have h4 := abs_le.1 (hq.trans h2)
+  rw [add_div, mul_div_assoc, mul_div_assoc, abs_le]
+  constructor <;> linarith [h3.1, h3.2, h4.1, h4.2]
 
 /-- **E5: the leading term of the reduced system is the leading term of the full system, up to
 `O((N+2)^{-(2p+1)/2})`** (Talagrand: "a very simple matter"). The reduced system has inverse
-temperature `βm = β √((N+1)/(N+2))` and a fixed point `qm` with `|q - qm| ≤ 1/(N+2)`. The bracket
-differs by `O((N+2)^{-1/2})` (Lipschitz estimates in `r = β √q`), while its prefactor is
-`O((N+2)^{-p})`. -/
-theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qm : ℝ) (N : ℕ),
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
-      (∫ z : ℝ, Real.tanh ((β * Real.sqrt (((N : ℝ) + 1) / ((N : ℝ) + 2))) * Real.sqrt qm * z
-        + h) ^ 2 ∂gaussianReal 0 1 = qm) →
-      β ^ 2 ≤ β₀ ^ 2 → |q - qm| ≤ 1 / ((N : ℝ) + 2) →
-      let βm := β * Real.sqrt (((N : ℝ) + 1) / ((N : ℝ) + 2))
-      let α := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1
+temperature `βm = β √((N+1)/(N+2))` and a fixed point `qm` with `|q - qm| ≤ L/(N+2)`; both
+parameters belong to one uniformly replica symmetric set. The bracket differs by `O((N+2)^{-1/2})`
+(Lipschitz estimates in `r = β √q`), while its prefactor is `O((N+2)^{-p})`. -/
+theorem sk_hanen_leading_term_shift {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
+    (L : ℝ) (p : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qm : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
+      (β * √(((N : ℝ) + 1) / ((N : ℝ) + 2)), h, qm) ∈ Θ → |q - qm| ≤ L / ((N : ℝ) + 2) →
+      let βm := β * √(((N : ℝ) + 1) / ((N : ℝ) + 2))
+      let α := (∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1
       let A := α / (1 - β ^ 2 * α)
-      let αm := (∫ z : ℝ, Real.tanh (βm * Real.sqrt qm * z + h) ^ 4 ∂gaussianReal 0 1) -
-        2 * qm + 1
+      let αm := (∫ z : ℝ, Real.tanh (βm * √qm * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * qm + 1
       let Am := αm / (1 - βm ^ 2 * αm)
       |(((N : ℝ) + 1) / ((N : ℝ) + 2)) ^ p *
           (4 * (((N : ℝ) + 1)⁻¹ + βm ^ 2 * (Am / ((N : ℝ) + 1)))) ^ p *
-          (∫ z : ℝ, (Real.cosh (βm * z * Real.sqrt qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) -
+          (∫ z : ℝ, (Real.cosh (βm * z * √qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) -
         (4 * (((N : ℝ) + 2)⁻¹ + β ^ 2 * (A / ((N : ℝ) + 2)))) ^ p *
-          (∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1)| ≤
+          (∫ z : ℝ, (Real.cosh (β * z * √q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1)| ≤
         K / ((N : ℝ) + 2) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
-  refine ⟨7 * p * 6 ^ p + 1, by positivity, ?_⟩
-  intro β h q qm N hfix hfixm hβ hqq βm α A αm Am
+  obtain ⟨B, hB1, hB⟩ := hΘ.exists_bound
+  have hB0 : 0 < B := one_pos.trans_le hB1
+  set G : ℝ := B * √(|L| + 1) with hG
+  set Cδ : ℝ := B + B ^ 2 * (4 * G + 2 * |L| + B) with hCδ
+  refine ⟨(4 * (1 + B * B)) ^ p * (p * (B * Cδ) + (4 * p : ℕ) * G) + 1, by positivity, ?_⟩
+  intro β h q qm hx N hxm hqq βm α A αm Am
+  have hbd := hB hx
+  have hbdm := hB hxm
+  rw [integral_tanh_pow_mul_z_sqrt_eq] at hbd hbdm
+  have hα := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint (hΘ.fixedPoint hx)
+  have hαm := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint (hΘ.fixedPoint hxm)
+  rw [integral_tanh_pow_mul_z_sqrt_eq] at hα hαm
   set t : ℝ := (N : ℝ) + 2 with ht
-  have ht2 : 2 ≤ t := by rw [ht]; linarith [Nat.cast_nonneg (α := ℝ) N]
-  have ht0 : 0 < t := by linarith
+  have ht1 : 1 ≤ t := by rw [ht]; linarith [Nat.cast_nonneg (α := ℝ) N]
+  have ht0 : 0 < t := one_pos.trans_le ht1
+  have hqq' : |q - qm| ≤ |L| / t := hqq.trans (by gcongr; exact le_abs_self L)
   set θ : ℝ := ((N : ℝ) + 1) / t with hθ
-  have hθ0 : 0 ≤ θ := by positivity
   have hθ1 : 1 - θ = 1 / t := by rw [hθ, ht]; field_simp; ring
+  have hθ0 : 0 ≤ θ := by positivity
   have hθle : θ ≤ 1 := by rw [← sub_nonneg, hθ1]; positivity
-  have hβ4 : 4 * β ^ 2 < 1 := lt_of_le_of_lt (by linarith) hβ₀
-  have hβ2 : β ^ 2 ≤ 1 / 4 := by linarith
-  have hqm := fixedPoint_mem_Icc hfixm
-  have hβmsq : βm ^ 2 = β ^ 2 * θ := by
-    rw [show βm = β * Real.sqrt θ from rfl, mul_pow, Real.sq_sqrt hθ0]
-  -- the parameter gap
-  have hgap : |β * Real.sqrt q - βm * Real.sqrt qm| ≤ 1 / Real.sqrt t :=
-    abs_mul_sqrt_sub_reduced_le_one_div_sqrt β q qm N hβ4 hqm.1 hqm.2 hqq
-  set ε : ℝ := 1 / Real.sqrt t with hε
-  have hsqt : 0 < Real.sqrt t := Real.sqrt_pos.2 ht0
-  have hε0 : 0 < ε := by positivity
-  have h1t : 1 / t ≤ ε := by
-    rw [hε]
-    apply one_div_le_one_div_of_le hsqt
-    rw [Real.sqrt_le_left ht0.le]
-    nlinarith
-  -- the cosh averages
-  have hJ : |(∫ z : ℝ, (Real.cosh (βm * z * Real.sqrt qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) -
-      ∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1| ≤
-      4 * p * ε := by
-    have e1 : ∀ (b c : ℝ), (fun z : ℝ => (Real.cosh (b * z * c + h) ^ (4 * p))⁻¹) =
-        fun z => (Real.cosh ((b * c) * z + h) ^ (4 * p))⁻¹ := by
-      intro b c; funext z; rw [mul_right_comm]
-    rw [e1, e1]
-    have := abs_integral_inv_cosh_pow_sub_le p (βm * Real.sqrt qm) (β * Real.sqrt q) h
-    push_cast at this
-    refine this.trans ?_
-    rw [abs_sub_comm] at hgap
-    calc 4 * (p : ℝ) * |βm * Real.sqrt qm - β * Real.sqrt q| ≤ 4 * p * ε :=
-          mul_le_mul_of_nonneg_left hgap (by positivity)
-      _ = _ := rfl
-  -- the tanh^4 averages and alpha
-  have hE : |(∫ z : ℝ, Real.tanh (βm * Real.sqrt qm * z + h) ^ 4 ∂gaussianReal 0 1) -
-      ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1| ≤ 4 * ε := by
-    have := abs_integral_tanh_pow_four_sub_le (βm * Real.sqrt qm) (β * Real.sqrt q) h
-    refine this.trans ?_
-    rw [abs_sub_comm] at hgap
-    exact mul_le_mul_of_nonneg_left hgap (by norm_num)
-  have hα := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
-  have hαm := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfixm
-  simp only [integral_tanh_pow_mul_z_sqrt_eq] at hα hαm
-  have hαdiff : |α - αm| ≤ 4 * ε + 2 / t := by
-    have e : α - αm = -((∫ z : ℝ, Real.tanh (βm * Real.sqrt qm * z + h) ^ 4 ∂gaussianReal 0 1) -
-        ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1) +
-        2 * (qm - q) := by simp only [α, αm]; ring
-    rw [e]
-    calc _ ≤ |-((∫ z : ℝ, Real.tanh (βm * Real.sqrt qm * z + h) ^ 4 ∂gaussianReal 0 1) -
-        ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1)| + |2 * (qm - q)| :=
-          abs_add_le _ _
-      _ ≤ 4 * ε + 2 / t := by
-          rw [abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2), abs_sub_comm qm q]
-          have : 2 * |q - qm| ≤ 2 / t := by
-            have := hqq
-            calc 2 * |q - qm| ≤ 2 * (1 / t) := by gcongr
-              _ = 2 / t := by ring
-          linarith
-  have hbdiff : |β ^ 2 - βm ^ 2| ≤ 1 / (4 * t) := by
-    have e : β ^ 2 - βm ^ 2 = β ^ 2 * (1 / t) := by rw [hβmsq, ← hθ1]; ring
-    rw [e, abs_of_nonneg (by positivity)]
-    calc β ^ 2 * (1 / t) ≤ 1 / 4 * (1 / t) := by gcongr
-      _ = 1 / (4 * t) := by field_simp
-  have hβmle : βm ^ 2 ≤ β ^ 2 := by
-    rw [hβmsq]
-    exact mul_le_of_le_one_right (sq_nonneg β) hθle
-  have hAgap := abs_div_sub_div_le_of_mem_Icc hα hαm (sq_nonneg β) hβ2 (sq_nonneg βm) hβmle
-  have hArange (αx bx : ℝ) (hαx : αx ∈ Set.Icc (0 : ℝ) 1) (hb0 : 0 ≤ bx) (hb : bx ≤ 1 / 4) :
-      αx / (1 - bx * αx) ∈ Set.Icc (0 : ℝ) (4 / 3) := by
-    have hD : 3 / 4 ≤ 1 - bx * αx := by linarith [mul_le_of_le_one_right hb0 hαx.2]
-    refine ⟨div_nonneg hαx.1 (by linarith), ?_⟩
-    rw [div_le_iff₀ (by linarith)]
-    linarith [hαx.1, hαx.2]
-  have hAr := hArange α (β ^ 2) hα (sq_nonneg β) hβ2
-  have hAmr := hArange αm (βm ^ 2) hαm (sq_nonneg βm) (hβmle.trans hβ2)
-  have hδ : |θ * Am - A| ≤ 13 * ε := by
-    have e : θ * Am - A = (θ - 1) * Am + (Am - A) := by ring
-    rw [e]
-    have h2 : |Am - A| ≤ 16 / 9 * (|α - αm| + |β ^ 2 - βm ^ 2|) := by
-      rw [abs_sub_comm]; exact hAgap
-    calc _ ≤ |(θ - 1) * Am| + |Am - A| := abs_add_le _ _
-      _ ≤ (1 / t) * (4 / 3) + 16 / 9 * ((4 * ε + 2 / t) + 1 / (4 * t)) := by
-          refine add_le_add ?_ (h2.trans (by gcongr))
-          rw [abs_mul, abs_of_nonpos (by linarith), abs_of_nonneg hAmr.1, neg_sub, hθ1]
-          exact mul_le_mul_of_nonneg_left hAmr.2 (by positivity)
-      _ ≤ 13 * ε := by
-          have h3 : 1 / (4 * t) ≤ ε / 4 := by
-            have : 1 / (4 * t) = (1 / t) / 4 := by field_simp
-            rw [this]; linarith
-          have h4 : 2 / t ≤ 2 * ε := by
-            have : 2 / t = 2 * (1 / t) := by ring
-            rw [this]; linarith
-          linarith
-  -- reduce to the abstract algebra
-  have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hAbd : A ∈ Set.Icc (0 : ℝ) (4 / 3) := hAr
-  have hAmbd : Am ∈ Set.Icc (0 : ℝ) (4 / 3) := hAmr
-  have hlead := rescaled_reduced_bracket_eq_full_bracket (N : ℝ) hN (β ^ 2) Am
+  have hβm : βm ^ 2 = β ^ 2 * θ := by
+    rw [show βm = β * √θ from rfl, mul_pow, Real.sq_sqrt hθ0]
+  have hβB : |β| ≤ B := abs_le_of_sq_le_sq (by nlinarith [hbd.1]) hB0.le
+  have hgap : |β * √q - βm * √qm| ≤ G / √t :=
+    (abs_mul_sqrt_sub_reduced_le β q qm |L| N (fixedPoint_mem_Icc (hΘ.fixedPoint hxm))
+      hqq').trans (by rw [hG]; gcongr)
+  have h1t : 1 / t ≤ 1 / √t := one_div_le_one_div_of_le (by positivity)
+    (Real.sqrt_le_self_iff.2 (.inr ht1))
+  have hA := div_mem_Icc_of_inv_le hB0 hbd.2 hα
+  have hAm := div_mem_Icc_of_inv_le hB0 hbdm.2 hαm
+  have hδ : |θ * Am - A| ≤ Cδ / √t := by
+    have h1 := (abs_div_one_sub_mul_sub_div_le hB0 hα hαm hbd.2 hbdm.2).trans
+      (mul_le_mul_of_nonneg_left (add_le_add (abs_alpha_sub_le ht1 hgap hqq')
+        (show |β ^ 2 - βm ^ 2| ≤ B / √t by
+          rw [hβm, show β ^ 2 - β ^ 2 * θ = β ^ 2 * (1 - θ) by ring, hθ1,
+            abs_of_nonneg (by positivity), div_eq_mul_one_div B]
+          exact mul_le_mul hbd.1 h1t (by positivity) hB0.le)) (sq_nonneg B))
+    have h2 : |(θ - 1) * Am| ≤ B * (1 / √t) := by
+      rw [abs_mul, abs_sub_comm, hθ1, abs_of_pos (by positivity), abs_of_nonneg hAm.1, mul_comm]
+      exact mul_le_mul hAm.2 h1t (by positivity) hB0.le
+    rw [abs_sub_comm] at h1
+    calc |θ * Am - A| = |(θ - 1) * Am + (Am - A)| := by ring_nf
+      _ ≤ _ := (abs_add_le _ _).trans (add_le_add h2 h1)
+      _ = Cδ / √t := by rw [hCδ]; ring
+  have hcosh (a c : ℝ) : (∫ z : ℝ, (Real.cosh (a * z * c + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) =
+      ∫ z : ℝ, (Real.cosh (a * c * z + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1 := by
+    simp only [mul_right_comm a _ c]
+  have hJ : |(∫ z : ℝ, (Real.cosh (βm * z * √qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) -
+      ∫ z : ℝ, (Real.cosh (β * z * √q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1| ≤
+      (4 * p : ℕ) * G / √t := by
+    rw [hcosh, hcosh, mul_div_assoc]
+    refine (abs_integral_inv_cosh_pow_sub_le p _ _ h).trans ?_
+    rw [abs_sub_comm]
+    exact mul_le_mul_of_nonneg_left hgap (Nat.cast_nonneg _)
+  have hlead := rescaled_reduced_bracket_eq_full_bracket (N : ℝ) (by positivity) (β ^ 2) Am
   rw [← ht, ← hθ] at hlead
-  have hJ1 : |∫ z : ℝ, (Real.cosh (βm * z * Real.sqrt qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1|
-      ≤ 1 := by
-    have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (C := 1)
-      (f := fun z => (Real.cosh (βm * z * Real.sqrt qm + h) ^ (4 * p))⁻¹) (ae_of_all _ fun z => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-        exact inv_le_one_of_one_le₀ (one_le_pow₀ (Real.one_le_cosh _)))
-    simpa [Real.norm_eq_abs] using this
-  rw [← mul_pow, hβmsq, hlead]
-  exact (abs_hanen_leading_term_sub_le_of_close p t θ (β ^ 2) A Am _ _ ε ht2 hθ0 hθle (sq_nonneg β)
-      hβ2 hε hAbd
-    hAmbd hδ hJ1 hJ).trans
-    (div_le_div_of_nonneg_right (by linarith) (by positivity))
+  rw [← mul_pow, hβm, hlead]
+  exact (abs_hanen_leading_term_sub_le_of_close p ht0 ⟨sq_nonneg β, hbd.1⟩
+    ⟨mul_nonneg hθ0 hAm.1, (mul_le_of_le_one_left hAm.1 hθle).trans hAm.2⟩ hA hδ
+    (abs_integral_inv_cosh_pow_le_one (4 * p) _) hJ).trans
+    (div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity))
 
 /-- **Error assembly for the even case**, over plain reals. `Iphi` is the Taylor value, `Dp` the
 `p`-th derivative at zero, `S` the sum over pairings, `Lm` and `La` the reduced and full leading
 terms. -/
 theorem abs_mul_sub_leading_le_of_taylor_and_pairing_bounds (p : ℕ)
-    (b J c card Iphi Dp S Lm La e1 e2 e3 : ℝ) (hb : 0 ≤ b)
-    (hb4 : b ≤ 1 / 4) (hJ : |J| ≤ 1) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hcard : 0 ≤ card)
+    (b B J c card Iphi Dp S Lm La e1 e2 e3 : ℝ) (hb : 0 ≤ b)
+    (hbB : b ≤ B) (hJ : |J| ≤ 1) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hcard : 0 ≤ card)
     (h1 : |Iphi - (p.factorial : ℝ)⁻¹ * Dp| ≤ e1) (h2 : Dp = b ^ p * p.factorial * J * S)
     (h3 : |S - card * Lm| ≤ e2) (h4 : |Lm - La| ≤ e3) :
-    |c * Iphi - c * (b ^ p * J * (card * La))| ≤ e1 + e2 + card * e3 := by
+    |c * Iphi - c * (b ^ p * J * (card * La))| ≤ e1 + B ^ p * (e2 + card * e3) := by
   have hfac : (p.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero p)
   have hDp : (p.factorial : ℝ)⁻¹ * Dp = b ^ p * J * S := by rw [h2]; field_simp
   have hbp0 : 0 ≤ b ^ p := pow_nonneg hb p
-  have hbp1 : b ^ p ≤ 1 := pow_le_one₀ hb (by linarith)
+  have hbp1 : b ^ p ≤ B ^ p := pow_le_pow_left₀ hb hbB p
+  have hBp : 0 ≤ B ^ p := hbp0.trans hbp1
   have hsplit : c * Iphi - c * (b ^ p * J * (card * La)) =
       c * (Iphi - (p.factorial : ℝ)⁻¹ * Dp) + c * (b ^ p * J) * (S - card * Lm) +
         c * (b ^ p * J) * card * (Lm - La) := by
     rw [hDp]; ring
-  have hcb : |c * (b ^ p * J)| ≤ 1 := by
+  have hcb : |c * (b ^ p * J)| ≤ B ^ p := by
     rw [abs_mul, abs_mul, abs_of_nonneg hc, abs_of_nonneg hbp0]
-    calc c * (b ^ p * |J|) ≤ 1 * (1 * 1) := by gcongr
-      _ = 1 := by norm_num
+    calc c * (b ^ p * |J|) ≤ 1 * (B ^ p * 1) := by gcongr
+      _ = B ^ p := by ring
   rw [hsplit]
   calc _ ≤ |c * (Iphi - (p.factorial : ℝ)⁻¹ * Dp)| + |c * (b ^ p * J) * (S - card * Lm)| +
         |c * (b ^ p * J) * card * (Lm - La)| :=
         (abs_add_le _ _).trans (by gcongr; exact abs_add_le _ _)
-    _ ≤ e1 + e2 + card * e3 := by
+    _ ≤ e1 + B ^ p * e2 + B ^ p * (card * e3) := by
         refine add_le_add (add_le_add ?_ ?_) ?_
         · rw [abs_mul, abs_of_nonneg hc]
           calc c * _ ≤ 1 * e1 := by gcongr
             _ = e1 := one_mul _
         · rw [abs_mul]
-          calc _ ≤ 1 * e2 := by gcongr
-            _ = e2 := one_mul _
+          gcongr
         · rw [abs_mul, abs_mul, abs_of_nonneg hcard]
-          calc |c * (b ^ p * J)| * card * |Lm - La| ≤ 1 * card * e3 := by gcongr
-            _ = card * e3 := by ring
+          calc |c * (b ^ p * J)| * card * |Lm - La| ≤ B ^ p * card * e3 := by gcongr
+            _ = B ^ p * (card * e3) := by ring
+    _ = _ := by ring
 
 /-- The final identity of the even case: the Gaussian-moment form of Hanen's limit equals
 `2^{-2p} b^p J · card · La`, with `La = (4 (1/t + b A/t))^p J` and `A = α/(1 - b α)`. -/
@@ -388,13 +270,5 @@ theorem gaussian_moment_eq_rescaled_leading_bracket (p : ℕ) (t b α A J card a
       = ((2⁻¹ : ℝ) ^ (2 * p) * 4 ^ p) * (a2p * (b ^ p * (1 / (t * (1 - b * α))) ^ p) * J ^ 2) := by
         rw [h44]; ring
     _ = _ := by ring
-
-/-- Combining the three error terms of the even case of Hanen's theorem over the common
-denominator `R > 0`: `K₁/R + c (X K₄/R) + c (K₅/R) ≤ (K₁ + c (X K₄ + K₅) + 1)/R`. -/
-theorem add_mul_div_add_mul_div_le_add_one_div (K1 K4 K5 c X R : ℝ) (hR : 0 < R) :
-    K1 / R + c * (X * K4 / R) + c * (K5 / R) ≤ (K1 + c * (X * K4 + K5) + 1) / R := by
-  have e : K1 / R + c * (X * K4 / R) + c * (K5 / R) = (K1 + c * (X * K4 + K5)) / R := by ring
-  rw [e]
-  exact div_le_div_of_nonneg_right (by linarith) hR.le
 
 end SpinGlasses

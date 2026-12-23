@@ -170,24 +170,17 @@ theorem integral_cube_poissonMeasure (r : ℝ≥0) :
       TauCeti.Probability.integral_natCast_poissonMeasure]
   simp; ring
 
-/-- The probability generating function: `∫ x^n dPo(λ) = e^{λ(x - 1)}`. -/
-theorem hasSum_pow_poissonMeasure (r : ℝ≥0) (x : ℝ) :
-    HasSum (fun n : ℕ => exp (-r) * r ^ n / n ! * x ^ n) (exp (r * (x - 1))) := by
-  have h := NormedSpace.expSeries_div_hasSum_exp ((r : ℝ) * x)
-  rw [← Real.exp_eq_exp_ℝ] at h
-  convert h.mul_left (exp (-r)) using 1
-  · funext n; rw [mul_pow]; ring
-  · rw [← Real.exp_add]; ring_nf
-
 theorem integrable_pow_poissonMeasure (r : ℝ≥0) (x : ℝ) :
     Integrable (fun n : ℕ => x ^ n) (poissonMeasure r) := by
   rw [integrable_poissonMeasure_iff]
-  simpa [norm_pow, Real.norm_eq_abs] using (hasSum_pow_poissonMeasure r |x|).summable
+  simpa [norm_pow, Real.norm_eq_abs] using
+    (TauCeti.Probability.hasSum_pow_poissonMeasure r |x|).summable
 
 theorem integral_pow_poissonMeasure (r : ℝ≥0) (x : ℝ) :
     ∫ n, x ^ n ∂poissonMeasure r = exp (r * (x - 1)) := by
   refine (hasSum_integral_poissonMeasure (integrable_pow_poissonMeasure r x)).unique ?_
-  simpa [smul_eq_mul] using hasSum_pow_poissonMeasure r x
+  simpa [smul_eq_mul, mul_comm (r : ℝ)] using
+    TauCeti.Probability.hasSum_pow_poissonMeasure r x
 
 /-- `∫ n x^{n - 1} dPo(λ) = λ e^{λ(x - 1)}` (the derivative of the generating function). -/
 theorem integral_mul_pow_sub_one_poissonMeasure (r : ℝ≥0) (x : ℝ) :

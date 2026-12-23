@@ -96,7 +96,7 @@ theorem hasLaw_sum_dirac_rankedZetaPoissonLaw_family (hζ0 : 0 < ζ) (hζ1 : ζ 
       Measure.dirac (U ω a n * (x a / c), a)) P :=
     (iIndepFun_hasLaw_of_hasLaw_infinitePi hU).1.comp
       (fun a (t : ℕ → ℝ≥0∞) => Measure.sum fun n => Measure.dirac (t n * (x a / c), a)) fun a =>
-        Measure.measurable_sum_dirac.comp (by fun_prop)
+        TauCeti.MeasureTheory.measurable_sum_dirac.comp (by fun_prop)
   have hsum := hasLaw_sum_poissonProcessLaw hind hlaw
   rw [← Measure.prod_sum_right, Measure.sum_smul_dirac] at hsum
   refine hsum.congr (.of_forall fun ω => ?_)

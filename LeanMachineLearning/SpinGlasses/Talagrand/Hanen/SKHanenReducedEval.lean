@@ -24,14 +24,13 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Matrix
 namespace SpinGlasses
 
-/-- **Proposition 1.11.11 in the reduced system.** For any `(βm, qm)` with the reduced coupling
-and a fixed point `qm` of `βm`, the average of `η_V ∏_{J ∈ P} U_J` over the reduced system, with
+/-- **Proposition 1.11.11 in the reduced system.** For any `(βm, h, qm) ∈ Θ` with the reduced
+coupling, the average of `η_V ∏_{J ∈ P} U_J` over the reduced system, with
 rectangles normalized by `(N+2)⁻¹`, is `((N+1)/(N+2))^p` times the leading term of
 Proposition 1.11.11 for `(βm, h, qm)`, up to `O((N+1)^{-(2p+1)/2})`. -/
-theorem sk_hanen_reduced_full_rect_eval (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p n : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h βm q qm : ℝ),
-      (∫ z : ℝ, Real.tanh (βm * Real.sqrt qm * z + h) ^ 2 ∂gaussianReal 0 1 = qm) →
-      βm ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ),
+theorem sk_hanen_reduced_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
+    (hΘ : IsUniformlyReplicaSymmetric Θ) (p n : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h βm q qm : ℝ), (βm, h, qm) ∈ Θ → ∀ N : ℕ,
       (Real.sqrt ((N : ℝ) + 1))⁻¹ * βm = (Real.sqrt ((N : ℝ) + 2))⁻¹ * β →
       ∀ (P : Finpartition.Pairing (univ : Finset (Fin (2 * p))))
       (x y : Fin (2 * p) → Fin n), (∀ j, x j ≠ y j) →
@@ -50,20 +49,13 @@ theorem sk_hanen_reduced_full_rect_eval (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
           (4 * (((N : ℝ) + 1)⁻¹ + βm ^ 2 * (Am / ((N : ℝ) + 1)))) ^ p *
           ∫ z : ℝ, (Real.cosh (βm * z * Real.sqrt qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1| ≤
       K / ((N : ℝ) + 1) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨K, hK, hKb⟩ := sk_hanen_full_rect_eval β₀ hβ₀ p n
+  obtain ⟨K, hK, hKb⟩ := sk_hanen_full_rect_eval hΘ p n
   refine ⟨K, hK, ?_⟩
-  intro β h βm q qm hfixm hβm N hcoef P x y hxy hdisj αm Am
-  have key := hKb βm h qm hfixm hβm N P x y hxy hdisj
+  intro β h βm q qm hxm N hcoef P x y hxy hdisj αm Am
+  have key := hKb βm h qm hxm N P x y hxy hdisj
   dsimp only at key
   rw [skCavityPathMean_one] at key
-  have henergy (g : FinPairs (N + 1) → ℝ) :
-      (fun a : Fin (N + 1) → ℤˣ => (Real.sqrt (N + 1))⁻¹ * βm *
-        (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ)) = skCavityOldEnergy (N + 1) β h g := by
-    funext a
-    rw [hcoef]
-    simp only [skCavityOldEnergy, Nat.cast_succ, add_assoc, one_add_one_eq_two]
-  simp_rw [henergy] at key
+  simp_rw [sk_energy_eq_skCavityOldEnergy hcoef] at key
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)
   set θ : ℝ := ((N : ℝ) + 1) / ((N : ℝ) + 2) with hθ
   have hθ0 : 0 ≤ θ := by positivity

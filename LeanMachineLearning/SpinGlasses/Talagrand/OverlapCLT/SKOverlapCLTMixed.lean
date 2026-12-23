@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMomentBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 
 /-!
 # Theorem 1.10.1 (Talagrand, Eq. (1.290)): the mixed moments of the overlaps
@@ -25,16 +26,6 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Real Nat
 
 namespace SpinGlasses
-
-/-- **Error propagation for a factorisation into three classes.** -/
-theorem abs_sub_prod_le_of_three {X Y Z GP GS GG e₁ e₂ e₃ : ℝ} (h1 : |X - GP * Y| ≤ e₁)
-    (h2 : |Y - GS * Z| ≤ e₂) (h3 : |Z - GG| ≤ e₃) :
-    |X - GP * GS * GG| ≤ e₁ + |GP| * e₂ + |GP| * |GS| * e₃ := by
-  have e : X - GP * GS * GG = (X - GP * Y) + GP * (Y - GS * Z) + GP * GS * (Z - GG) := by ring
-  rw [e]
-  refine (abs_add_three _ _ _).trans ?_
-  rw [abs_mul, abs_mul, abs_mul]
-  gcongr
 
 /-- The sizes of the classes partition the selected factors. -/
 theorem card_filter_eq_sum_class {J ι : Type*} [Fintype ι] [DecidableEq ι] (s : Finset J)
@@ -114,6 +105,26 @@ theorem sk_T_single_gaussian_moment_on {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsU
   rw [hprod, hfilt2, ← hνT s le_rfl, ← hνT _ hsub] at h1'
   exact h1'
 
+/-- Removing the factors with two centred replicas does not change a class of factors with one
+centred replica. -/
+theorem filter_filter_not_and_eq_filter {J : Type*} (L S : J → Bool) (s : Finset J)
+    {Q : J → Prop} [DecidablePred Q] (hQ : ∀ j, Q j → S j = false) :
+    ((s.filter fun j => ¬(L j = true ∧ S j = true)).filter Q) = s.filter Q := by
+  rw [Finset.filter_filter]
+  refine Finset.filter_congr fun j _ => and_iff_right_of_imp fun hj h => ?_
+  simp [hQ j hj] at h
+
+/-- The factors without a centred replica are those left after removing the factors with one and
+with two centred replicas. -/
+theorem filter_not_filter_not_and_eq_filter {J : Type*} (L S : J → Bool)
+    (hnorm : ∀ j, ¬(L j = true ∧ S j = true) → S j = false) (s : Finset J) :
+    ((s.filter fun j => ¬(L j = true ∧ S j = true)).filter
+      fun j => ¬(L j = true ∧ S j = false)) = s.filter fun j => L j = false ∧ S j = false := by
+  rw [Finset.filter_filter]
+  refine Finset.filter_congr fun j _ => ?_
+  have hj := hnorm j
+  cases hL : L j <;> cases hS : S j <;> simp [hL, hS] at hj ⊢
+
 /-- **Theorem 1.10.1 (Eq. (1.290)), enumerated form.** The moment `νT s` of a finite family of
 pair, single and global factors is the product of the Gaussian moments of the three classes, up
 to `O(card s + 1)`. The single factors are normalized as `(L,S) = (true,false)`. -/
@@ -177,29 +188,11 @@ theorem sk_T_mixed_gaussian_moment_uniform
   let GG : ℝ := ∫ x : ℝ, (Real.sqrt (E0 / D / (N + 1 : ℝ)) * x) ^ sg.card ∂gaussianReal 0 1
   have e1 : |νT s - GP * νT sn| ≤
       C₁ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := hC₁ β h q hx N
-  have hcS : ∀ k, (sn.filter fun j => (L j = true ∧ S j = false) ∧ a j = k) =
-      s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k := fun k => by
-    ext j
-    simp only [sn, Finset.mem_filter]
-    constructor
-    · rintro ⟨⟨hjs, -⟩, h1, h2⟩
-      exact ⟨hjs, h1, h2⟩
-    · rintro ⟨hjs, h1, h2⟩
-      exact ⟨⟨hjs, fun hh => by rw [h1.2] at hh; exact absurd hh.2 (by simp)⟩, h1, h2⟩
-  have hsgeq : (sn.filter fun j => ¬(L j = true ∧ S j = false)) = sg := by
-    ext j
-    simp only [sn, sg, Finset.mem_filter]
-    constructor
-    · rintro ⟨⟨hjs, hnp⟩, hh⟩
-      have hL : L j = false := by
-        by_contra hL
-        exact hh ⟨by simpa using hL, hnorm j hnp⟩
-      exact ⟨hjs, hL, hnorm j hnp⟩
-    · rintro ⟨hjs, hL, hS⟩
-      refine ⟨⟨hjs, fun hh => by rw [hL] at hh; exact absurd hh.1 (by simp)⟩, ?_⟩
-      intro hh
-      rw [hL] at hh
-      exact absurd hh.1 (by simp)
+  have hcS (k : R) : (sn.filter fun j => (L j = true ∧ S j = false) ∧ a j = k) =
+      s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k :=
+    filter_filter_not_and_eq_filter L S s fun _ hj => hj.1.2
+  have hsgeq : (sn.filter fun j => ¬(L j = true ∧ S j = false)) = sg :=
+    filter_not_filter_not_and_eq_filter L S hnorm s
   have e2 : |νT sn - GS * νT sg| ≤
       C₂ / ((N : ℝ) + 1) ^ (((sn.card + 1 : ℕ) : ℝ) / 2) := by
     have := hC₂ β h q hx N
@@ -231,48 +224,22 @@ theorem sk_T_mixed_gaussian_moment_uniform
     (card_filter_eq_sum_class s (fun j => L j = true ∧ S j = true) (fun j => (a j, b j))).symm
   have hr : (∑ k, cS k) = (s.filter fun j => L j = true ∧ S j = false).card :=
     (card_filter_eq_sum_class s (fun j => L j = true ∧ S j = false) a).symm
-  have hsn1 : (sn.filter fun j => L j = true) = s.filter fun j => L j = true ∧ S j = false := by
-    ext j
-    simp only [sn, Finset.mem_filter]
-    constructor
-    · rintro ⟨⟨hjs, hnp⟩, hL⟩
-      exact ⟨hjs, hL, hnorm j hnp⟩
-    · rintro ⟨hjs, hL, hS⟩
-      exact ⟨⟨hjs, fun hh => by rw [hS] at hh; exact absurd hh.2 (by simp)⟩, hL⟩
-  have hsn2 : (sn.filter fun j => ¬(L j = true)) = sg := by
-    ext j
-    simp only [sn, sg, Finset.mem_filter]
-    constructor
-    · rintro ⟨⟨hjs, hnp⟩, hL⟩
-      exact ⟨hjs, by simpa using hL, hnorm j hnp⟩
-    · rintro ⟨hjs, hL, hS⟩
-      exact ⟨⟨hjs, fun hh => by rw [hL] at hh; exact absurd hh.1 (by simp)⟩, by simp [hL]⟩
+  have hsn1 : (sn.filter fun j => L j = true ∧ S j = false) =
+      s.filter fun j => L j = true ∧ S j = false :=
+    filter_filter_not_and_eq_filter L S s fun _ hj => hj.2
   have hc1 : s.card = (∑ κ, cP κ) + sn.card := by
     rw [hp]
     exact (Finset.card_filter_add_card_filter_not (s := s) (fun j => L j = true ∧ S j = true)).symm
   have hc2 : sn.card = (∑ k, cS k) + sg.card := by
-    rw [hr, ← hsn2, ← hsn1]
-    exact (Finset.card_filter_add_card_filter_not (s := sn) (fun j => L j = true)).symm
+    rw [hr, ← hsgeq, ← hsn1]
+    exact (Finset.card_filter_add_card_filter_not (s := sn)
+      (fun j => L j = true ∧ S j = false)).symm
   -- magnitudes
   have hx : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hGP : |GP| ≤ MP / ((N : ℝ) + 1) ^ (((∑ κ, cP κ : ℕ) : ℝ) / 2) := by
-    refine (abs_prod_integral_pow_scaled_gaussianReal_le cP (Real.sqrt_nonneg _)).trans ?_
-    have := Real.sqrt_div_pow_le (x := (N : ℝ) + 1) (by positivity) hA0 hA12 (∑ κ, cP κ)
-    calc (∏ κ, ((cP κ)! : ℝ)) * Real.sqrt (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) ^ (∑ κ, cP κ)
-        ≤ (∏ κ, ((cP κ)! : ℝ)) * (Real.sqrt (A₀ ^ 2) ^ (∑ κ, cP κ) /
-          ((N : ℝ) + 1) ^ (((∑ κ, cP κ : ℕ) : ℝ) / 2)) :=
-          mul_le_mul_of_nonneg_left this (by positivity)
-      _ = _ := by simp only [MP]; ring
-  have hGS : |GS| ≤ MS / ((N : ℝ) + 1) ^ (((∑ k, cS k : ℕ) : ℝ) / 2) := by
-    refine (abs_prod_integral_pow_scaled_gaussianReal_le cS (Real.sqrt_nonneg _)).trans ?_
-    have := Real.sqrt_div_pow_le (x := (N : ℝ) + 1) (v := B2) (by positivity) hB0
-      (show B2 ≤ A₀ ^ 2 from hB2) (∑ k, cS k)
-    calc (∏ k, ((cS k)! : ℝ)) * Real.sqrt (B2 / (N + 1 : ℝ)) ^ (∑ k, cS k)
-        ≤ (∏ k, ((cS k)! : ℝ)) * (Real.sqrt (A₀ ^ 2) ^ (∑ k, cS k) /
-          ((N : ℝ) + 1) ^ (((∑ k, cS k : ℕ) : ℝ) / 2)) :=
-          mul_le_mul_of_nonneg_left this (by positivity)
-      _ = _ := by simp only [MS]; ring
-  have h3 := abs_sub_prod_le_of_three e1 e2 e3
+  have hGP : |GP| ≤ MP / ((N : ℝ) + 1) ^ (((∑ κ, cP κ : ℕ) : ℝ) / 2) :=
+    abs_prod_integral_pow_scaled_gaussianReal_le_div_rpow cP hx hA0 hA12
+  have hGS : |GS| ≤ MS / ((N : ℝ) + 1) ^ (((∑ k, cS k : ℕ) : ℝ) / 2) :=
+    abs_prod_integral_pow_scaled_gaussianReal_le_div_rpow cS hx hB0 hB2
   have hε2 : ((∑ κ, cP κ : ℕ) : ℝ) / 2 + ((sn.card + 1 : ℕ) : ℝ) / 2 =
       ((s.card + 1 : ℕ) : ℝ) / 2 := by
     rw [hc1]
@@ -283,34 +250,7 @@ theorem sk_T_mixed_gaussian_moment_uniform
     rw [hc1, hc2]
     push_cast
     ring
-  have t2 : |GP| * (C₂ / ((N : ℝ) + 1) ^ (((sn.card + 1 : ℕ) : ℝ) / 2)) ≤
-      (MP * C₂) / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-    calc _ ≤ (MP / ((N : ℝ) + 1) ^ (((∑ κ, cP κ : ℕ) : ℝ) / 2)) *
-          (C₂ / ((N : ℝ) + 1) ^ (((sn.card + 1 : ℕ) : ℝ) / 2)) :=
-          mul_le_mul_of_nonneg_right hGP (by positivity)
-      _ = (MP * C₂) / (((N : ℝ) + 1) ^ (((∑ κ, cP κ : ℕ) : ℝ) / 2) *
-          ((N : ℝ) + 1) ^ (((sn.card + 1 : ℕ) : ℝ) / 2)) := by rw [div_mul_div_comm]
-      _ = _ := by rw [← Real.rpow_add hx, hε2]
-  have t3 : |GP| * |GS| * (C₃ / ((N : ℝ) + 1) ^ (((sg.card + 1 : ℕ) : ℝ) / 2)) ≤
-      (MP * MS * C₃) / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-    calc _ ≤ (MP / ((N : ℝ) + 1) ^ (((∑ κ, cP κ : ℕ) : ℝ) / 2)) *
-          (MS / ((N : ℝ) + 1) ^ (((∑ k, cS k : ℕ) : ℝ) / 2)) *
-          (C₃ / ((N : ℝ) + 1) ^ (((sg.card + 1 : ℕ) : ℝ) / 2)) :=
-          mul_le_mul_of_nonneg_right (mul_le_mul hGP hGS (abs_nonneg _) (by positivity))
-            (by positivity)
-      _ = (MP * MS * C₃) / (((N : ℝ) + 1) ^ (((∑ κ, cP κ : ℕ) : ℝ) / 2) *
-          ((N : ℝ) + 1) ^ (((∑ k, cS k : ℕ) : ℝ) / 2) *
-          ((N : ℝ) + 1) ^ (((sg.card + 1 : ℕ) : ℝ) / 2)) := by
-        rw [div_mul_div_comm, div_mul_div_comm]
-      _ = _ := by rw [← Real.rpow_add hx, ← Real.rpow_add hx, hε3]
-  change |νT s - GP * GS * GG| ≤ _
-  refine h3.trans ?_
-  have hsum : C₁ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) +
-      (MP * C₂) / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) +
-      (MP * MS * C₃) / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) ≤
-      (C₁ + MP * C₂ + MP * MS * C₃ + 1) / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-    rw [← add_div, ← add_div]
-    exact div_le_div_of_nonneg_right (by linarith) (by positivity)
-  exact (add_le_add (add_le_add le_rfl t2) t3).trans hsum
+  refine (Real.abs_sub_mul_mul_le_div_rpow hx hC₂0.le hC₃0.le e1 e2 e3 hGP hGS hε2 hε3).trans ?_
+  exact div_le_div_of_nonneg_right (by linarith) (by positivity)
 
 end SpinGlasses

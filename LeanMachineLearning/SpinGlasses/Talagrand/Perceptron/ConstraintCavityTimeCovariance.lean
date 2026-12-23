@@ -125,7 +125,7 @@ theorem cavityTimeCoef_dotProduct_self (ht : t ∈ Set.Ioo (0 : ℝ) 1) (σ : Pe
     (Sum.elim (cavityCoef N t σ) (Pi.single ℓ (Real.sqrt ((1 - t) / (N + 1)))) :
         (Fin N ⊕ Unit) ⊕ R → ℝ) = 0 := by
   rw [cavityTimeCoef_dotProduct ht]
-  simp [← sq, Int.units_cast_sq]
+  simp [← sq]
 
 /-- **(2.60), distinct replicas:** `E S'^ℓ S^{ℓ'} = ε_σ ε_τ / (2 (N + 1))` for `ℓ ≠ ℓ'`. -/
 theorem cavityTimeCoef_dotProduct_of_ne (ht : t ∈ Set.Ioo (0 : ℝ) 1) (σ τ : PerceptronSpin N)

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -57,12 +58,7 @@ theorem integral_inner_mul_inner_stdGaussian (a b : E) :
 /-- The linear form `⟪a, x⟫` of a standard Gaussian vector has law `𝒩(0, ‖a‖²)`. -/
 theorem map_inner_stdGaussian (a : E) :
     (stdGaussian E).map (fun x => inner ℝ a x) = gaussianReal 0 (‖a‖₊ ^ 2) := by
-  have h := IsGaussian.map_eq_gaussianReal (μ := stdGaussian E) (innerSL ℝ a)
-  rw [integral_strongDual_stdGaussian, variance_dual_stdGaussian, innerSL_apply_norm] at h
-  have e : (‖a‖ ^ 2).toNNReal = ‖a‖₊ ^ 2 := by
-    ext
-    simp [Real.coe_toNNReal _ (sq_nonneg ‖a‖)]
-  rwa [e] at h
+  simpa only [real_inner_comm] using TauCeti.Probability.map_inner_stdGaussian a
 
 /-- The exponential of a linear form of a standard Gaussian vector is integrable. -/
 theorem integrable_exp_inner_stdGaussian (a : E) :

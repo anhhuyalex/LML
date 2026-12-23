@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLogVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExp
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -114,8 +113,7 @@ theorem integrable_log_integral_comp_add (hab : a ^ 2 + b ^ 2 = 1) (hg : Measura
   refine ((integrable_const |Real.log K|).add h2.integral_prod_left.abs).mono'
     (Real.measurable_log.comp hm).aestronglyMeasurable (h2.prod_right_ae.mono fun z hz => ?_)
   have h0 : 0 < ∫ ξ, g (a * z + b * ξ) ∂gaussianReal 0 1 :=
-    (integral_pos_iff_support_of_nonneg (fun _ => (hg0 _).le) (hi z)).2
-      (by simp [Function.support_eq_univ fun ξ => (hg0 (a * z + b * ξ)).ne'])
+    integral_pos_of_ae_pos (ae_of_all _ fun _ => hg0 _) (hi z)
   have h3 : ∫ ξ, g (a * z + b * ξ) ∂gaussianReal 0 1 ≤ K := by
     simpa using integral_mono (hi z) (integrable_const K) fun ξ => hK _
   have h4 := integral_log_le_log_integral (fun ξ => hg0 (a * z + b * ξ)) (hi z) hz
@@ -148,8 +146,7 @@ theorem integral_log_integral_comp_add_le (hab : a ^ 2 + b ^ 2 = 1) (hg : Measur
     (StronglyMeasurable.integral_prod_right' (ν := gaussianReal 0 1)
       (f := fun p : ℝ × ℝ => g (a * p.1 + b * p.2))
         (Measurable.stronglyMeasurable (by fun_prop))).measurable
-  have hG0 (z : ℝ) : 0 < G z := (integral_pos_iff_support_of_nonneg (fun _ => (hg0 _).le) (hi z)).2
-    (by simp [Function.support_eq_univ fun ξ => (hg0 (a * z + b * ξ)).ne'])
+  have hG0 (z : ℝ) : 0 < G z := integral_pos_of_ae_pos (ae_of_all _ fun _ => hg0 _) (hi z)
   have hGK (z : ℝ) : G z ≤ K := by
     simpa using integral_mono (hi z) (integrable_const K) fun ξ => hK _
   have hmean : ∫ z, G z ∂gaussianReal 0 1 = ∫ x, g x ∂gaussianReal 0 1 := by
@@ -162,7 +159,8 @@ theorem integral_log_integral_comp_add_le (hab : a ^ 2 + b ^ 2 = 1) (hg : Measur
     (ae_of_all _ fun z => by rw [Real.norm_of_nonneg (hG0 z).le]; exact hGK z)
   have hcs := sq_integral_mul_le_integral_sq_mul_variance hz hG2 (by simp)
   rw [integral_sq_gaussianReal_zero_one, one_mul, integral_mul_integral_comp_add hab hg hgK] at hcs
-  refine (integral_log_le_log_integral_sub_variance hGm.aemeasurable hG0 hGK
+  refine (integral_log_le_log_integral_sub_variance hGm.aemeasurable (ae_of_all _ hG0)
+    (ae_of_all _ hGK)
     (integrable_log_integral_comp_add hab hg hg0 hK hlog)).trans ?_
   rw [hmean]
   gcongr

@@ -76,6 +76,29 @@ theorem mono (hΘ : IsUniformlyReplicaSymmetric Θ) (hQ : Q ⊆ Θ) :
   exists_moment_le r := (hΘ.exists_moment_le r).imp fun _ hK =>
     ⟨hK.1, fun β h q hx => hK.2 β h q (hQ hx)⟩
 
+/-- The union of two uniformly replica symmetric sets is uniformly replica symmetric. -/
+theorem union (hΘ : IsUniformlyReplicaSymmetric Θ) (hQ : IsUniformlyReplicaSymmetric Q) :
+    IsUniformlyReplicaSymmetric (Θ ∪ Q) where
+  fixedPoint hx := hx.elim hΘ.fixedPoint hQ.fixedPoint
+  exists_sq_le := by
+    obtain ⟨B, hB⟩ := hΘ.exists_sq_le
+    obtain ⟨C, hC⟩ := hQ.exists_sq_le
+    exact ⟨max B C, fun hx => hx.elim (fun h => (hB h).trans (le_max_left B C))
+      fun h => (hC h).trans (le_max_right B C)⟩
+  exists_almeidaThouless_le := by
+    obtain ⟨δ, hδ, hδΘ⟩ := hΘ.exists_almeidaThouless_le
+    obtain ⟨ε, hε, hεQ⟩ := hQ.exists_almeidaThouless_le
+    exact ⟨min δ ε, lt_min hδ hε, fun hx => hx.elim
+      (fun h => (hδΘ h).trans (sub_le_sub_left (min_le_left δ ε) 1))
+      fun h => (hεQ h).trans (sub_le_sub_left (min_le_right δ ε) 1)⟩
+  exists_moment_le r := by
+    obtain ⟨K, hK, hKΘ⟩ := hΘ.exists_moment_le r
+    obtain ⟨M, hM, hMQ⟩ := hQ.exists_moment_le r
+    refine ⟨K + M, add_pos hK hM, fun β h q hx N => ?_⟩
+    rcases hx with hx | hx
+    · exact (hKΘ β h q hx N).trans (by gcongr; exact le_add_of_nonneg_right hM.le)
+    · exact (hMQ β h q hx N).trans (by gcongr; exact le_add_of_nonneg_left hK.le)
+
 /-- One constant `A ≥ 1` bounds `β²` and `(1 - β² α)⁻¹` on `Θ`, where
 `α = 𝔼 tanh⁴ - 2 q + 1 = 𝔼 (1 - tanh²)²`. -/
 theorem exists_bound (hΘ : IsUniformlyReplicaSymmetric Θ) :

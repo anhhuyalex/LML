@@ -417,6 +417,38 @@ By Theorem~\ref{thm:at:uniformly-rs} the set $\{(\beta,h,q)\}$ is uniformly repl
 The statement for two replicas is Theorem~1.2 of Kusuoka and Nakajima, with their formula for the variance. The number $v$ is equal to the limit $V$ of $N\,\mathbb E\langle(R_{12}-q)^2\rangle$ in Theorem~\ref{thm:at:second-moments}, because $V=a+2b+c$. For $h=0$ and $4\beta^2<1$ the theorem follows from Lemma~\ref{lem:sg-tal:uniformly-rs}.
 \end{remark}
 
+\begin{lemma}[The overlap is a smooth function of the parameters]\label{lem:at:fixed-point-smooth}
+  \lean{ContDiffAt.of_forall_apply_eq_imp_eq,
+        SpinGlasses.contDiffAt_fixedPoint}
+  \leanok
+For $h\ne0$ let $q(\beta,h)$ be the unique solution of $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$. The function $q$ is of class $C^1$ on $\{(\beta,h):h\ne0\}$. No condition on the temperature is needed.
+\end{lemma}
+\begin{proof}
+  \leanok
+The function $F(\beta,h,x)=x-\mathbb E\tanh^2(\beta\sqrt x\,G+h)$ is $C^1$ for $x>0$, and $q(\beta,h)>0$. Its derivative in $x$ at $x=q$ is $1-\beta^2(1-4q+3r)$ with $r=\mathbb E\tanh^4(\beta\sqrt q\,G+h)$. This number is positive at every solution $q>0$ (Talagrand, Lemma~1.9.3). The implicit function theorem gives a $C^1$ function that solves the equation near $(\beta,h)$, and by uniqueness it is $q$.
+\end{proof}
+
+\begin{theorem}[Hanen's theorem below the line]\label{thm:at:hanen}
+  \lean{SpinGlasses.exists_isUniformlyReplicaSymmetric_reduced_of_isCompact,
+        SpinGlasses.sk_spin_covariance_moment_approx_of_isCompact,
+        SpinGlasses.tendsto_sqrt_pow_mul_integral_sk_covariance_pow_of_almeidaThouless_lt_one}
+  \leanok
+  \uses{thm:at:uniformly-rs, lem:at:fixed-point-smooth, thm:sg-tal:hanen-uniform}
+Let $\Theta\subset\mathbb R^3$ be a compact set of points $(\beta,h,q)$ with $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\beta^2a<1$, where $a=1-2q+\mathbb E\tanh^4(\beta\sqrt q\,G+h)$. Let $Y=\beta\sqrt q\,G+h$. For every $k\in\mathbb N$ there is a constant $K$ such that, for all $(\beta,h,q)\in\Theta$, $N\ge2$ and two different sites,
+\[
+ \Big|\mathbb E\big(\langle\sigma_1\sigma_2\rangle-\langle\sigma_1\rangle\langle\sigma_2\rangle\big)^k-\mathbb E[G^k]\Big(\frac{\beta^2}{N(1-\beta^2a)}\Big)^{\lfloor k/2\rfloor}\big(\mathbb E\cosh^{-2k}Y\big)^2\Big|\le\frac K{N^{(k+1)/2}} .
+\]
+So all moments of $\sqrt N(\langle\sigma_1\sigma_2\rangle-\langle\sigma_1\rangle\langle\sigma_2\rangle)$ converge to the moments of $\frac{\beta}{\sqrt{1-\beta^2a}}\,G\cosh^{-2}(Y_1)\cosh^{-2}(Y_2)$, where $Y_1,Y_2$ are independent copies of $Y$ that are independent of $G$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:at:uniformly-rs} the set $\Theta$ is uniformly replica symmetric. For $s\in[0,1]$ consider the points $(\beta s,h,q(\beta s,h))$ with $(\beta,h,q)\in\Theta$ (Lemma~\ref{lem:at:fixed-point-smooth}). They depend continuously on $(\beta,h,q)$ and $s$, and for $s=1$ they are the points of $\Theta$. Since $\Theta$ is compact, there is $\varepsilon>0$ such that the strict condition holds for all these points with $1-\varepsilon\le s\le1$. They form a compact set $\Theta'$, which is uniformly replica symmetric. A $C^1$ function is Lipschitz on a compact set, so $|q-q(\beta s,h)|\le L(1-s)$. For $s=\sqrt{(N-1)/N}$ one has $1-s\le1/N$. Apply Theorem~\ref{thm:sg-tal:hanen-uniform}.
+\end{proof}
+
+\begin{remark}
+Talagrand (Theorem~1.11.1) proves the theorem for $\beta<1/2$. In that range the case $h=0$ is included (Theorem~\ref{thm:sg-tal:hanen-theorem}). For $h=0$ and $1/4\le\beta^2<1$ the statement is not proved here.
+\end{remark}
+
 \begin{theorem}[Moments of order $1/N$ near a point]\label{thm:at:second-moments-uniform}
   \lean{le_mul_of_forall_holderConjugate,
         SpinGlasses.sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le,

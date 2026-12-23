@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Tactic.Linarith
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RatioExpTilt
@@ -932,72 +933,22 @@ theorem abs_integral_tilted_sub_integral_tilted_le_weighted {α : Type*} [Measur
       rw [probReal_univ, div_one] at h
       simp only [abs_of_nonneg (hf0 _)] at h
       exact (le_abs_self _).trans h
-    obtain ⟨m, hm⟩ : ∃ m, m = ∫ a, g a ∂ν.tilted (E r) := ⟨_, rfl⟩
-    rw [← hm]
-    have hgi : Integrable g (ν.tilted (E r)) := integrable_of_measurable_bound hg hgb
-    have hhi : Integrable (fun a => W₁ a - W₀ a) (ν.tilted (E r)) :=
-      integrable_of_measurable_bound hhm hhb
-    have hghi : Integrable (fun a => g a * (W₁ a - W₀ a)) (ν.tilted (E r)) :=
-      integrable_of_measurable_bound (hg.mul hhm) fun a =>
-        abs_mul_le_mul_of_abs_le (hgb a) (hhb a)
-    have hcoveq : (∫ a, g a * (W₁ a - W₀ a) ∂ν.tilted (E r)) -
-        m * ∫ a, (W₁ a - W₀ a) ∂ν.tilted (E r) =
-        ∫ a, (g a - m) * (W₁ a - W₀ a) ∂ν.tilted (E r) := by
-      rw [← integral_const_mul, ← integral_sub hghi (hhi.const_mul m)]
-      exact integral_congr_ae (ae_of_all _ fun a => by ring)
-    have hgm : Measurable fun a => g a - m := hg.sub measurable_const
-    have hgmb (a : α) : |g a - m| ≤ G + |m| :=
-      (abs_sub _ _).trans (add_le_add (hgb a) le_rfl)
-    have hX2 : Integrable (fun a => (g a - m) ^ 2) (ν.tilted (E r)) :=
-      integrable_of_measurable_bound (hgm.pow_const 2) (M := (G + |m|) ^ 2) fun a => by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hgmb a) 2
-    have hY2 : Integrable (fun a => (W₁ a - W₀ a) ^ 2) (ν.tilted (E r)) :=
-      integrable_of_measurable_bound (hhm.pow_const 2) (M := (2 * w) ^ 2) fun a => by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hhb a) 2
-    have hXY : Integrable (fun a => (g a - m) * (W₁ a - W₀ a)) (ν.tilted (E r)) :=
-      integrable_of_measurable_bound (hgm.mul hhm) fun a =>
-        abs_mul_le_mul_of_abs_le (hgmb a) (hhb a)
-    have hws : |∫ a, (g a - m) * (W₁ a - W₀ a) ∂ν.tilted (E r)| ≤
-        (l * ∫ a, (g a - m) ^ 2 ∂ν.tilted (E r) +
-          l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν.tilted (E r)) / 2 := by
-      rw [← integral_const_mul, ← integral_const_mul,
-        ← integral_add (hX2.const_mul l) (hY2.const_mul l⁻¹), ← integral_div]
-      exact (abs_integral_le_integral_abs).trans (integral_mono hXY.abs
-        (((hX2.const_mul l).add (hY2.const_mul l⁻¹)).div_const 2)
-        fun a => abs_mul_le_weighted_add hl)
-    -- the variance is at most the second moment
-    have hg2 : Integrable (fun a => g a ^ 2) (ν.tilted (E r)) :=
-      integrable_of_measurable_bound (hg.pow_const 2) (M := G ^ 2) fun a => by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hgb a) 2
-    have hvar : ∫ a, (g a - m) ^ 2 ∂ν.tilted (E r) ≤ ∫ a, g a ^ 2 ∂ν.tilted (E r) := by
-      have he : ∫ a, (g a - m) ^ 2 ∂ν.tilted (E r) = ∫ a, g a ^ 2 ∂ν.tilted (E r) - m ^ 2 := by
-        have hexp : (fun a => (g a - m) ^ 2) = fun a => g a ^ 2 - (2 * m * g a - m ^ 2) := by
-          funext a; ring
-        have hI : Integrable (fun a => 2 * m * g a - m ^ 2) (ν.tilted (E r)) :=
-          (hgi.const_mul (2 * m)).sub (integrable_const _)
-        have hI' : Integrable (fun a => 2 * m * g a) (ν.tilted (E r)) := hgi.const_mul (2 * m)
-        rw [hexp, integral_sub hg2 hI, integral_sub hI' (integrable_const (m ^ 2)),
-          integral_const_mul,
-          integral_const, probReal_univ, one_smul, ← hm]
-        ring
-      rw [he]
-      linarith [sq_nonneg m]
-    have hg2ν : Integrable (fun a => g a ^ 2) ν :=
-      integrable_of_measurable_bound (hg.pow_const 2) (M := G ^ 2) fun a => by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hgb a) 2
-    have hh2ν : Integrable (fun a => (W₁ a - W₀ a) ^ 2) ν :=
-      integrable_of_measurable_bound (hhm.pow_const 2) (M := (2 * w) ^ 2) fun a => by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hhb a) 2
-    have h1 := hcmp hg2ν fun a => sq_nonneg _
-    have h2 := hcmp hh2ν fun a => sq_nonneg _
-    rw [hcoveq]
-    refine hws.trans ?_
-    calc (l * ∫ a, (g a - m) ^ 2 ∂ν.tilted (E r) +
-          l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν.tilted (E r)) / 2
-        ≤ (l * (Real.exp (2 * w) * ∫ a, g a ^ 2 ∂ν) +
-          l⁻¹ * (Real.exp (2 * w) * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν)) / 2 := by
-          gcongr
-          exact hvar.trans h1
+    have hg2 {ν' : Measure α} [IsProbabilityMeasure ν'] : MemLp g 2 ν' :=
+      MemLp.of_bound hg.aestronglyMeasurable G (ae_of_all _ hgb)
+    have hh2 {ν' : Measure α} [IsProbabilityMeasure ν'] : MemLp (fun a => W₁ a - W₀ a) 2 ν' :=
+      MemLp.of_bound hhm.aestronglyMeasurable (2 * w) (ae_of_all _ hhb)
+    refine (abs_integral_mul_sub_integral_mul_integral_le (φ := fun a => |g a|)
+      hg.aestronglyMeasurable hg2.abs hh2 (ae_of_all _ fun a => le_rfl)).trans
+        ((le_abs_self _).trans ((abs_mul_le_weighted_add hl).trans ?_))
+    rw [Real.sq_sqrt (integral_nonneg fun a => sq_nonneg _),
+      Real.sq_sqrt (integral_nonneg fun a => sq_nonneg _)]
+    simp only [sq_abs]
+    have h1 := hcmp hg2.integrable_sq fun a => sq_nonneg (g a)
+    have h2 := hcmp hh2.integrable_sq fun a => sq_nonneg (W₁ a - W₀ a)
+    calc _ ≤ (l * (Real.exp (2 * w) * ∫ a, g a ^ 2 ∂ν) +
+          l⁻¹ * (Real.exp (2 * w) * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν)) / 2 :=
+          div_le_div_of_nonneg_right (add_le_add (mul_le_mul_of_nonneg_left h1 hl.le)
+            (mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 hl.le))) zero_le_two
       _ = _ := by ring
   have h := norm_image_sub_le_of_norm_deriv_le_segment_01'
     (f := fun r => ∫ a, g a ∂ν.tilted (E r)) (fun r _ => (hderiv r).hasDerivWithinAt)

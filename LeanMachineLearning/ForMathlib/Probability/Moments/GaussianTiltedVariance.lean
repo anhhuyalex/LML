@@ -17,8 +17,6 @@ of a parameter of `U` and `g`. At `δ = 0` the value of `Q` is `g'(x)²`.
 
 ## Main declarations
 
-* `ProbabilityTheory.continuous_integral_tilted_gaussianReal_of_abs_le_exp`: joint continuity of the
-  tilted means of functions with exponential growth in `y`.
 * `ProbabilityTheory.abs_integral_tilted_gaussianReal_le`: a bound of these means that is uniform in
   the starting point.
 * `ProbabilityTheory.exists_continuous_variance_tilted_gaussianReal_eq`: the variance quotient.
@@ -33,55 +31,6 @@ namespace ProbabilityTheory
 
 variable {P : Type*} [TopologicalSpace P] [FirstCountableTopology P] {U g g' : P → ℝ → ℝ}
   {δ : P → ℝ} {K : ℝ≥0} {C D S w : ℝ}
-
-/-- Numerators of the tilted means are continuous. -/
-private theorem continuous_integral_mul_exp_gaussianReal_of_abs_le_exp {W : P × ℝ → ℝ → ℝ}
-    (hU : Continuous fun z : P × ℝ => U z.1 z.2) (hL : ∀ p, LipschitzWith K (U p))
-    (hW : Continuous W.uncurry) (hC : ∀ z y, |W z y| ≤ C * Real.exp (w * |y|)) (hδ : Continuous δ)
-    (t : ℝ) : Continuous fun z : P × ℝ =>
-      ∫ y, W z y * Real.exp (t * U z.1 (z.2 + δ z.1 * y)) ∂gaussianReal 0 1 := by
-  refine continuous_iff_continuousAt.2 fun z₀ => ?_
-  have hF : Continuous fun a : (P × ℝ) × ℝ =>
-      W a.1 a.2 * Real.exp (t * U a.1.1 (a.1.2 + δ a.1.1 * a.2)) :=
-    hW.mul (Real.continuous_exp.comp (continuous_const.mul (hU.comp
-      (by fun_prop : Continuous fun a : (P × ℝ) × ℝ => (a.1.1, a.1.2 + δ a.1.1 * a.2)))))
-  have hB : ∀ᶠ p in 𝓝 z₀.1, |δ p| ≤ |δ z₀.1| + 1 :=
-    (hδ.abs.continuousAt.eventually_lt_const (lt_add_one _)).mono fun _ h => h.le
-  set c := |U z₀.1 z₀.2| + 1 + K
-  set v := (K : ℝ) * (|δ z₀.1| + 1)
-  refine continuousAt_of_dominated
-    (bound := fun y => C * Real.exp (|t| * c) * Real.exp ((w + |t| * v) * |y|))
-    (.of_forall fun z => (hF.comp (by fun_prop : Continuous fun y : ℝ => (z, y))
-      ).aestronglyMeasurable) ?_ ((integrable_exp_mul_abs_gaussianReal _).const_mul _)
-    (ae_of_all _ fun y => (hF.comp (by fun_prop : Continuous fun z : P × ℝ => (z, y))
-      ).continuousAt)
-  filter_upwards [eventually_abs_comp_add_mul_le (x₀ := z₀.2) hU.continuousAt (.of_forall hL) hB]
-    with z hz
-  refine ae_of_all _ fun y => ?_
-  have h1 : t * U z.1 (z.2 + δ z.1 * y) ≤ |t| * (c + v * |y|) :=
-    calc _ ≤ |t| * |U z.1 (z.2 + δ z.1 * y)| := (le_abs_self _).trans_eq (abs_mul _ _)
-      _ ≤ _ := by gcongr; exact (hz y).trans_eq (by ring)
-  calc ‖W z y * Real.exp (t * U z.1 (z.2 + δ z.1 * y))‖
-      = |W z y| * Real.exp (t * U z.1 (z.2 + δ z.1 * y)) := by
-        rw [norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_pos _).le]
-    _ ≤ C * Real.exp (w * |y|) * Real.exp (|t| * (c + v * |y|)) :=
-        mul_le_mul (hC z y) (Real.exp_le_exp.2 h1) (Real.exp_pos _).le
-          ((abs_nonneg _).trans (hC z y))
-    _ = _ := by rw [mul_assoc C, ← Real.exp_add, mul_assoc C, ← Real.exp_add]; ring_nf
-
-/-- **Joint continuity of the tilted means of functions of exponential growth.** The function
-`W z` may depend on the parameter and on the starting point. -/
-theorem continuous_integral_tilted_gaussianReal_of_abs_le_exp {W : P × ℝ → ℝ → ℝ}
-    (hU : Continuous fun z : P × ℝ => U z.1 z.2) (hL : ∀ p, LipschitzWith K (U p))
-    (hW : Continuous W.uncurry) (hC : ∀ z y, |W z y| ≤ C * Real.exp (w * |y|)) (hδ : Continuous δ)
-    (t : ℝ) : Continuous fun z : P × ℝ =>
-      ∫ y, W z y ∂(gaussianReal 0 1).tilted fun y => t * U z.1 (z.2 + δ z.1 * y) := by
-  have h := continuous_integral_mul_exp_gaussianReal_of_abs_le_exp (W := fun _ _ => 1) (C := 1)
-    (w := 0) hU hL continuous_const (by simp) hδ t
-  simp only [one_mul] at h
-  simp only [integral_tilted_eq_div]
-  exact (continuous_integral_mul_exp_gaussianReal_of_abs_le_exp hU hL hW hC hδ t).div h fun z =>
-    (integral_exp_pos ((hL z.1).integrable_exp_mul_gaussianReal t z.2 (δ z.1))).ne'
 
 /-- The weight of the tilted law differs from its value at the starting point by an exponential
 function of `|y|`. -/

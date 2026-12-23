@@ -616,3 +616,32 @@ theorem integral_integral_mul_le_add_indicator_tail {Ω Γ : Type*} [MeasurableS
   linarith
 
 end ProbabilityTheory
+
+namespace MeasureTheory
+
+open ProbabilityTheory
+
+/-- **Covariance bound under a probability measure.** If `G` is square integrable and `Φ` is
+dominated almost everywhere by a square-integrable `φ`, then
+`|∫ Φ G - (∫ Φ)(∫ G)| ≤ (∫ φ²)^{1/2} (∫ G²)^{1/2}`: the covariance is at most the product of the
+standard deviations (Cauchy-Schwarz for the centered functions), and a variance is at most the
+second moment. -/
+theorem abs_integral_mul_sub_integral_mul_integral_le {β : Type*} [MeasurableSpace β]
+    {ν : Measure β} [IsProbabilityMeasure ν] {Φ φ G : β → ℝ} (hΦ : AEStronglyMeasurable Φ ν)
+    (hφ : MemLp φ 2 ν) (hG : MemLp G 2 ν) (hΦφ : ∀ᵐ x ∂ν, |Φ x| ≤ φ x) :
+    |(∫ x, Φ x * G x ∂ν) - (∫ x, Φ x ∂ν) * ∫ x, G x ∂ν| ≤
+      √(∫ x, φ x ^ 2 ∂ν) * √(∫ x, G x ^ 2 ∂ν) := by
+  have hΦ2 : MemLp Φ 2 ν := hφ.of_le hΦ (hΦφ.mono fun x hx => by
+    simpa only [Real.norm_eq_abs] using hx.trans (le_abs_self _))
+  have hΦsq : ∫ x, Φ x ^ 2 ∂ν ≤ ∫ x, φ x ^ 2 ∂ν :=
+    integral_mono_ae hΦ2.integrable_sq hφ.integrable_sq (hΦφ.mono fun x hx => by
+      simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg (Φ x)) hx 2)
+  have hcov := covariance_eq_sub hΦ2 hG
+  simp only [Pi.mul_apply] at hcov
+  rw [← hcov]
+  exact (abs_covariance_le_sqrt_variance_mul_sqrt_variance hΦ2 hG).trans (mul_le_mul
+    (Real.sqrt_le_sqrt ((variance_le_expectation_sq hΦ).trans hΦsq))
+    (Real.sqrt_le_sqrt (variance_le_expectation_sq hG.aestronglyMeasurable))
+    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
+
+end MeasureTheory

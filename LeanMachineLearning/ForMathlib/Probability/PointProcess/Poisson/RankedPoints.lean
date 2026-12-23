@@ -162,9 +162,9 @@ theorem exists_equiv_hasLaw_ranked_poissonProcess_compProd [Countable α]
     Measure.sum fun a => Measure.dirac (x p.1 p.2 a, (y p.1 p.2 a, p.1))
   let F' : (ℕ → E) × 𝒟 × (ℕ → T) → Measure (E × T × 𝒟) := fun w =>
     Measure.sum fun n => Measure.dirac (w.1 n, (w.2.2 n, w.2.1))
-  have hF : Measurable F := Measure.measurable_sum_dirac.comp
+  have hF : Measurable F := TauCeti.MeasureTheory.measurable_sum_dirac.comp
     (measurable_pi_iff.2 fun a => (hxa a).prodMk ((hya a).prodMk measurable_fst))
-  have hF' : Measurable F' := Measure.measurable_sum_dirac.comp (by fun_prop)
+  have hF' : Measurable F' := TauCeti.MeasureTheory.measurable_sum_dirac.comp (by fun_prop)
   have hlaw : (ν.prod ρ).map F = (R.prod (ν ⊗ₘ K)).map F' := by
     ext A hA
     rw [Measure.map_apply hF hA, Measure.map_apply hF' hA, Measure.prod_apply (hF hA),
@@ -238,7 +238,8 @@ theorem exists_equiv_hasLaw_ranked_poissonProcess [Countable α] (hR : ∀ᵐ s 
     (K := Kernel.const _ (Measure.infinitePi fun _ : ℕ => τ)) (fun _ => rfl)
     (.of_forall fun _ => HasLaw.comp_of_hasLaw_comp (Y := id)
       (f := fun v : (α → E) × (α → T) => Measure.sum fun a => Measure.dirac (v.1 a, v.2 a))
-      (Measure.measurable_sum_dirac.comp (by fun_prop)).aemeasurable (hasLaw_map hxy) HasLaw.id h)
+      (TauCeti.MeasureTheory.measurable_sum_dirac.comp (by fun_prop)).aemeasurable
+        (hasLaw_map hxy) HasLaw.id h)
   refine ⟨e, he, hanti, HasLaw.comp (Y := Prod.map id Prod.snd) ⟨by fun_prop, ?_⟩ hlaw⟩
   rw [Measure.compProd_const, ← Measure.map_prod_map _ _ measurable_id measurable_snd,
     Measure.map_id, (hasLaw_snd_prod _ _).map_eq]
