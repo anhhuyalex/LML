@@ -690,7 +690,7 @@ theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_div_of_rsParameters
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
       let G (d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
         (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+          -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
       let ρ := ∫ d, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂G d ∂P
       let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂G d) ^ 2 ∂P
       let r := shcherbinaTirozziR u (M / (N + 1)) q (Real.sqrt (ρ - q))
@@ -748,9 +748,11 @@ theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_div_of_rsParameters
   have hq1 : mq 1 = q := by
     refine (hone fun ν => ∫ p : Fin 2 → ℝ^(N + 1), n⁻¹ * ⟪p 0, p 1⟫
       ∂(Measure.pi fun _ : Fin 2 => ν)).trans (integral_congr_ae (ae_of_all _ fun d => ?_))
-    have := isProbabilityMeasure_shcherbinaTirozziGibbs (h := h) hκpos hum hu0 d.1 d.2
+    have := isProbabilityMeasure_shcherbinaTirozziGibbs (h := h) hκpos (fun _ => hum)
+      (fun _ => hu0) d.1 d.2
     have hi : Integrable (fun σ : ℝ^(N + 1) => σ) (G d) :=
-      (memLp_id_shcherbinaTirozziGibbs (h := h) hκpos hum hu0 d.1 d.2).integrable one_le_two
+      (memLp_id_shcherbinaTirozziGibbs (h := h) hκpos (fun _ => hum) (fun _ => hu0)
+        d.1 d.2).integrable one_le_two
     refine (integral_pi_overlap_eq_mean_sq_inner (G d) hi rfl _
       (show (0 : Fin 2) ≠ 1 by decide)).trans ?_
     exact congrArg (n⁻¹ * ·) (by

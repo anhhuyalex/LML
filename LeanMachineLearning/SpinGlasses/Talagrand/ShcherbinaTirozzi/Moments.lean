@@ -41,9 +41,9 @@ variable {N M : ℕ}
 depends only on `κ₀, h₀, D`. -/
 theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le_exp (κ₀ h₀ D : ℝ)
     (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : ℝ → ℝ) (g : Fin M → Fin N → ℝ)
-      (g₀ : Fin N → ℝ), κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → Measurable u →
-      (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ) (g : Fin M → Fin N → ℝ)
+      (g₀ : Fin N → ℝ), κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → (∀ k, Measurable (u k)) →
+      (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) →
         ∫ σ, Real.exp (κ / 2 * ‖σ‖ ^ 2)
             ∂(volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) ≤
           Real.exp (K * (N + Real.sqrt (∑ k, ∑ i, g k i ^ 2) + ∑ i, g₀ i ^ 2)) := by
@@ -53,11 +53,11 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le_exp (κ₀ h�
   refine ⟨K, by rw [hK]; linarith [abs_nonneg D],
     fun N M κ h u g g₀ hκ hh hM hu hu0 hD => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hD0 : 0 ≤ D := by
-    have h1 := (hD 0).trans (hu0 0)
-    simp only [abs_zero, add_zero, mul_one] at h1
-    linarith
-  rw [abs_of_nonneg hD0] at hK hDs
+  have hD0 := abs_nonneg D
+  replace hD (k : Fin M) (x : ℝ) : -|D| * (1 + |x|) ≤ u k x :=
+    (mul_le_mul_of_nonneg_right (neg_le_neg (le_abs_self D)) (by positivity)).trans (hD k x)
+  clear_value K
+  generalize |D| = D at hK hDs hD0 hD
   set S : ℝ := ∑ k, ∑ i, g k i ^ 2 with hS
   set T : ℝ := ∑ i, g₀ i ^ 2 with hT
   have hS0 : 0 ≤ S := Finset.sum_nonneg fun k _ => Finset.sum_nonneg fun i _ => sq_nonneg _
@@ -122,9 +122,9 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le_exp (κ₀ h�
 /-- **Corollary 3.1.9:** for `k ≤ 4 N`, `⟨‖σ‖^{2k}⟩ ≤ (K B^*)^k`. Integrability is part of the
 conclusion. -/
 theorem exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : ℝ → ℝ) (g : Fin M → Fin N → ℝ)
-      (g₀ : Fin N → ℝ), κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → k ≤ 4 * N → Measurable u →
-      (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ) (g : Fin M → Fin N → ℝ)
+      (g₀ : Fin N → ℝ), κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → k ≤ 4 * N → (∀ k, Measurable (u k)) →
+      (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) →
         Integrable (fun σ : ℝ^N => ‖σ‖ ^ (2 * k))
             (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) ∧
           ∫ σ, ‖σ‖ ^ (2 * k)
@@ -317,9 +317,9 @@ theorem integral_shcherbinaTirozzi_radius_pow_le (hM : M ≤ 10 * N) {k : ℕ} (
 The moment of order four is available even with one spin. -/
 theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le
     (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : ℝ → ℝ),
-      κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → k ≤ 4 * N → Measurable u →
-      (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → k ≤ 4 * N → (∀ k, Measurable (u k)) →
+      (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) →
       let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin N => gaussianReal 0 1)
       let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
@@ -357,5 +357,33 @@ theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le
       refine pow_le_pow_left₀ (by positivity) ?_ _
       have hb : 8 * ((k : ℝ) + 4 * N) ≤ 64 * N := by linarith
       simpa only [mul_left_comm, mul_assoc] using mul_le_mul_of_nonneg_left hb hK
+
+/-- **The mean overlap is nonnegative and at most the mean self-overlap**, for a family of
+potentials `u k ≤ 0`, if the mean self-overlap at fixed disorder is integrable. -/
+theorem shcherbinaTirozzi_overlap_nonneg_and_le {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    {P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ))}
+    {G : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → Measure (EuclideanSpace ℝ (Fin N))}
+    (hG : ∀ d, G d = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)
+    (hR : Integrable (fun d => ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂(G d)) P) :
+    0 ≤ ∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P ∧
+      ∫ d, (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P ≤
+        ∫ d, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P := by
+  have h0 (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :
+      0 ≤ (N : ℝ)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 :=
+    mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+  refine ⟨integral_nonneg h0, integral_mono_of_nonneg (ae_of_all _ h0) hR (ae_of_all _ fun d => ?_)⟩
+  simp only [hG]
+  have : IsProbabilityMeasure (volume.tilted fun σ =>
+      -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ) :=
+    isProbabilityMeasure_shcherbinaTirozziGibbs hκ hu hu0 _ _
+  have hmem := memLp_id_shcherbinaTirozziGibbs (h := h) hκ hu hu0 d.1 d.2
+  have hj := sq_norm_integral_le_integral_sq_norm hmem
+  rw [EuclideanSpace.real_norm_sq_eq] at hj
+  rw [integral_const_mul]
+  refine mul_le_mul_of_nonneg_left (le_of_eq_of_le (Finset.sum_congr rfl fun i _ => ?_) hj)
+    (by positivity)
+  exact congrArg (· ^ 2)
+    ((EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm (hmem.integrable one_le_two))
 
 end SpinGlasses

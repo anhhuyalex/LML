@@ -342,10 +342,10 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
 `ν ((R_{1,1} - ν (R_{1,1})) ^ (2 k)) ≤ (K k / N) ^ k`, where `ν f = 𝔼 ⟨f⟩` and `K` depends only
 on `κ₀, h₀, D`. -/
 theorem exists_integral_shcherbinaTirozzi_selfOverlap_sub_pow_le (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : ℝ → ℝ), κ₀ ≤ κ → |h| ≤ h₀ →
-      M ≤ 10 * N → 4 * k ≤ N → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) →
-      (∀ x, -D * (1 + |x|) ≤ u x) → Differentiable ℝ u →
-      (∀ x, |deriv u x| ≤ D) → (∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ), κ₀ ≤ κ → |h| ≤ h₀ →
+      M ≤ 10 * N → 4 * k ≤ N → (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) →
+      (∀ k x, -D * (1 + |x|) ≤ u k x) → (∀ k, Differentiable ℝ (u k)) →
+      (∀ k x, |deriv (u k) x| ≤ D) → (∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|) →
       ∀ G : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → Measure (ℝ^N),
         (∀ d, G d = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ) →
         ∀ P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
@@ -368,7 +368,7 @@ theorem exists_integral_shcherbinaTirozzi_selfOverlap_sub_pow_le (κ₀ h₀ D :
   refine ⟨4 * (K₁₂ + K₁₇), by positivity, fun N M k κ h u hκ hh hM hk hu hu0 hD hud
     hD1 hD2 G hG P hP => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum := hu.measurable_of_univ
+  have hum := fun k => (hu k).measurable_of_univ
   have : IsProbabilityMeasure P := by rw [hP]; infer_instance
   have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d => by
     rw [hG d]
@@ -430,10 +430,10 @@ theorem exists_integral_shcherbinaTirozzi_selfOverlap_sub_pow_le (κ₀ h₀ D :
 `ν ((R_{1,2} - ν (R_{1,2})) ^ (2 k)) ≤ (K k / N) ^ k`, where `ν f = 𝔼 ⟨f⟩` and `K` depends only
 on `κ₀, h₀, D`. -/
 theorem exists_integral_shcherbinaTirozzi_overlap_sub_pow_le (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : ℝ → ℝ), κ₀ ≤ κ → |h| ≤ h₀ →
-      M ≤ 10 * N → 4 * k ≤ N → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) →
-      (∀ x, -D * (1 + |x|) ≤ u x) → Differentiable ℝ u →
-      (∀ x, |deriv u x| ≤ D) → (∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ), κ₀ ≤ κ → |h| ≤ h₀ →
+      M ≤ 10 * N → 4 * k ≤ N → (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) →
+      (∀ k x, -D * (1 + |x|) ≤ u k x) → (∀ k, Differentiable ℝ (u k)) →
+      (∀ k x, |deriv (u k) x| ≤ D) → (∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|) →
       ∀ G : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → Measure (ℝ^N),
         (∀ d, G d = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ) →
         ∀ P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
@@ -456,7 +456,7 @@ theorem exists_integral_shcherbinaTirozzi_overlap_sub_pow_le (κ₀ h₀ D : ℝ
   refine ⟨4 * (K₁₂ + K₁₇), by positivity, fun N M k κ h u hκ hh hM hk hu hu0 hD hud
     hD1 hD2 G hG P hP => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum := hu.measurable_of_univ
+  have hum := fun k => (hu k).measurable_of_univ
   have : IsProbabilityMeasure P := by rw [hP]; infer_instance
   have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d => by
     rw [hG d]
@@ -539,9 +539,9 @@ theorem exists_integral_shcherbinaTirozzi_overlap_sub_pow_le (κ₀ h₀ D : ℝ
 /-- A uniform bound without a size gain, using the quenched fourth norm moment. -/
 private theorem exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le_const
     (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : ℝ → ℝ),
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → 0 < N →
-      (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) → Measurable u →
+      (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) → (∀ k, Measurable (u k)) →
       let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin N => gaussianReal 0 1)
       let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) := (volume : Measure (ℝ^N)).tilted
@@ -581,10 +581,10 @@ private theorem exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le_const
 /-- The quenched centered second moments obey the concentration rate at every positive size.
 The size restriction in the higher-moment theorem is handled using the fourth norm moment. -/
 theorem exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : ℝ → ℝ),
-      κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → 0 < N → ConcaveOn ℝ Set.univ u →
-      (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) → Differentiable ℝ u →
-      (∀ x, |deriv u x| ≤ D) → (∀ x y, |deriv u x - deriv u y| ≤ D * |x - y|) →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → 0 < N → (∀ k, ConcaveOn ℝ Set.univ (u k)) →
+      (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) → (∀ k, Differentiable ℝ (u k)) →
+      (∀ k x, |deriv (u k) x| ≤ D) → (∀ k x y, |deriv (u k) x - deriv (u k) y| ≤ D * |x - y|) →
       let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin N => gaussianReal 0 1)
       let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) := (volume : Measure (ℝ^N)).tilted
@@ -622,7 +622,7 @@ theorem exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le (κ₀ h₀ D : ℝ
     have hNN : (N : ℝ) ≤ 3 := by exact_mod_cast (show N ≤ 3 by omega)
     exact (mul_le_mul_of_nonneg_left hNN hB).trans ((mul_comm B 3).le.trans (le_max_right _ _))
   obtain ⟨⟨ai, ab⟩, ⟨bi, bb⟩⟩ :=
-    hb N M κ h u hκ hh hM hn hu0 hgrow hu.continuous.measurable
+    hb N M κ h u hκ hh hM hn hu0 hgrow (fun k => (hu k).continuous.measurable)
   exact ⟨⟨ai, ab.trans hsmall⟩, ⟨bi, bb.trans hsmall⟩⟩
 
 end SpinGlasses

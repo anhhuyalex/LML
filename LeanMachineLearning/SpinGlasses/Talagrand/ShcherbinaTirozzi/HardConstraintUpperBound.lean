@@ -34,7 +34,7 @@ The statement bounds `Z` and not `log Z`, because `Z` can be zero.
 ## Main results
 
 * `SpinGlasses.setIntegral_exp_gaussian_le_shcherbinaTirozzi_partition`: the hard partition
-  function is at most that of a potential vanishing on `[τ, ∞)`.
+  function is at most that of potentials vanishing on `[τ k, ∞)`.
 * `SpinGlasses.exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le`: the upper bound.
 
 ## References
@@ -55,19 +55,19 @@ local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 variable {N M : ℕ}
 
-/-- **Hard constraints cost more than a potential.** If the potential `u ≤ 0` vanishes on
-`[τ, ∞)` and `τ ≤ τ' k` for all `k`, the partition function of the hard constraints with thresholds
-`τ' k` for the Gaussian probability measure of variance `1 / (2 κ)` is at most
-`(κ / π) ^ (N / 2)` times the partition function of `u`. -/
-theorem setIntegral_exp_gaussian_le_shcherbinaTirozzi_partition {κ h τ : ℝ} (hκ : 0 < κ)
-    {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0) (huτ : ∀ x, τ ≤ x → u x = 0)
-    {τ' : Fin M → ℝ} (hτ' : ∀ k, τ ≤ τ' k) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
-    ∫ σ in {σ : ℝ^N | ∀ k, τ' k ≤ (Real.sqrt N)⁻¹ * ∑ i, g k i * σ i},
+/-- **Hard constraints cost more than a potential.** If every potential `u k ≤ 0` vanishes on
+`[τ k, ∞)`, the partition function of the hard constraints with thresholds `τ k` for the Gaussian
+probability measure of variance `1 / (2 κ)` is at most `(κ / π) ^ (N / 2)` times the partition
+function of the potentials `u k`. -/
+theorem setIntegral_exp_gaussian_le_shcherbinaTirozzi_partition {κ h : ℝ} (hκ : 0 < κ)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0) {τ : Fin M → ℝ}
+    (huτ : ∀ k x, τ k ≤ x → u k x = 0) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
+    ∫ σ in {σ : ℝ^N | ∀ k, τ k ≤ (Real.sqrt N)⁻¹ * ∑ i, g k i * σ i},
         Real.exp (h * ∑ i, g₀ i * σ i)
         ∂((stdGaussian (ℝ^N)).map fun x => (Real.sqrt (2 * κ))⁻¹ • x) ≤
       (κ / π) ^ ((N : ℝ) / 2) *
         ∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u g g₀ σ) := by
-  set C := {σ : ℝ^N | ∀ k, τ' k ≤ (Real.sqrt N)⁻¹ * ∑ i, g k i * σ i} with hC
+  set C := {σ : ℝ^N | ∀ k, τ k ≤ (Real.sqrt N)⁻¹ * ∑ i, g k i * σ i} with hC
   have hCm : MeasurableSet C := by
     simp only [hC, ofPred_forall]
     exact MeasurableSet.iInter fun k => measurableSet_le measurable_const (by fun_prop)
@@ -83,8 +83,8 @@ theorem setIntegral_exp_gaussian_le_shcherbinaTirozzi_partition {κ h τ : ℝ} 
   have heq (σ : ℝ^N) (hσ : σ ∈ C) : (Real.exp (-(2 * κ * ‖σ‖ ^ 2 / 2)) / (π / κ) ^ ((N : ℝ) / 2)) •
       Real.exp (h * ∑ i, g₀ i * σ i) = (κ / π) ^ ((N : ℝ) / 2) *
         Real.exp (-shcherbinaTirozziHamiltonian κ h u g g₀ σ) := by
-    have h1 : ∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) = 0 :=
-      Finset.sum_eq_zero fun k _ => huτ _ ((hτ' k).trans (hσ k))
+    have h1 : ∑ k, u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) = 0 :=
+      Finset.sum_eq_zero fun k _ => huτ k _ (hσ k)
     rw [shcherbinaTirozziHamiltonian, h1, ← inv_div κ π, Real.inv_rpow (by positivity),
       div_inv_eq_mul, smul_eq_mul, mul_right_comm, ← Real.exp_add, mul_comm]
     congr 2
@@ -135,22 +135,22 @@ theorem exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le
   have hprob : IsProbabilityMeasure P := by rw [hP]; infer_instance
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   rcases le_or_gt N N₀ with hN | hN
-  · refine measureReal_le_one.trans (Real.one_le_mul_exp_neg_div
-      ((le_max_left _ _).trans (le_max_right _ _)) ?_)
-    exact (Nat.cast_le.2 hN).trans ((le_max_right _ _).trans (le_max_right _ _))
+  · exact measureReal_le_one.trans (Real.one_le_mul_exp_neg_div ((le_max_left _ _).trans
+      (le_max_right _ _)) ((Nat.cast_le.2 hN).trans ((le_max_right _ _).trans (le_max_right _ _))))
   obtain ⟨n, rfl⟩ : ∃ n, N = n + 1 := ⟨N - 1, by omega⟩
   have hn0 : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
   have hM10 : M ≤ 10 * (n + 1) := le_ten_mul_of_le_mul hα₀ hM
   have hmean := (hN₀ n M κ h q₀ ρ₀ (by omega) (by
     rw [div_le_iff₀ (by positivity)]
     exact_mod_cast hM) hκ hκ' hh hq₀ hqρ (by exact_mod_cast hcq) (by exact_mod_cast hcρ)).2
-  have hbound := hconcen (n + 1) M κ h u hκ hκ' hh hM10 (by omega) hu0 hgrow hud
-    (fun x => (hD1 x).trans hDD') P hP
+  have hbound := hconcen (n + 1) M κ h (fun _ => u) hκ hκ' hh hM10 (by omega) (fun _ => hu0)
+    (fun _ => hgrow) (fun _ => hud) (fun _ x => (hD1 x).trans hDD') P hP
   refine (measureReal_mono fun d hd => ?_).trans (hbound.trans ?_)
   · have h1 := hd.out.trans (setIntegral_exp_gaussian_le_shcherbinaTirozzi_partition (h := h) hκ0
-      hud.continuous.measurable hu0 huτ hτ' d.1 d.2)
+      (fun _ => hud.continuous.measurable) (fun _ => hu0) (fun k x hx => huτ x ((hτ' k).trans hx))
+      d.1 d.2)
     have hZ := integral_exp_pos (integrable_exp_neg_shcherbinaTirozziHamiltonian (h := h) hκ0
-      hud.continuous.measurable hu0 d.1 d.2)
+      (fun _ => hud.continuous.measurable) (fun _ => hu0) d.1 d.2)
     have h2 := (Real.le_log_iff_exp_le (by positivity)).2 h1
     rw [Real.log_mul (by positivity) hZ.ne', Real.log_rpow (by positivity),
       Real.log_div hκ0.ne' Real.pi_ne_zero] at h2

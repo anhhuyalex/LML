@@ -48,8 +48,9 @@ variable {N M : ℕ}
 /-- **Maurey's inequality for the Gibbs measure** (Talagrand, Theorem 3.1.4 applied to (3.5)):
 for concave `u ≤ 0` and an `A`-Lipschitz function `f` of the configuration,
 `⟨(f - ⟨f⟩) ^ (2 k)⟩ ≤ 4 (8 k A² / κ) ^ k`. -/
-theorem integral_sub_integral_pow_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
-    (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0) (g : Fin M → Fin N → ℝ)
+theorem integral_sub_integral_pow_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 0 < κ)
+    {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0) (g : Fin M → Fin N → ℝ)
     (g₀ : Fin N → ℝ) {f : ℝ^N → ℝ} {A : ℝ} (hA : 0 ≤ A)
     (hlip : ∀ x y, |f x - f y| ≤ A * ‖x - y‖) (k : ℕ) :
     Integrable (fun σ => (f σ - ∫ τ, f τ
@@ -63,7 +64,7 @@ theorem integral_sub_integral_pow_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 
     (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ MeasurableSet.univ
     (NeZero.ne _)
     (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziHamiltonian hκ
-      hu.measurable_of_univ hu0 g g₀))
+      (fun k => (hu k).measurable_of_univ) hu0 g g₀))
     (fun x _ y _ => shcherbinaTirozziHamiltonian_midpoint_gap κ h hu g g₀ x y) hκ hA
     (fun x _ y _ => hlip x y) k
   simpa only [Measure.restrict_univ] using key
@@ -71,9 +72,9 @@ theorem integral_sub_integral_pow_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 
 /-- **Theorem 3.1.11, Eq. (3.34):** for `k ≤ N`,
 `⟨(R_{1,2} - ⟨R_{1,2}⟩) ^ (2 k)⟩ ≤ (K k B^* / N²) ^ k`. -/
 theorem exists_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : ℝ → ℝ) (g : Fin M → Fin N → ℝ)
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ) (g : Fin M → Fin N → ℝ)
       (g₀ : Fin N → ℝ), κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → k ≤ N →
-      ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
+      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) →
       ∀ G : Measure (ℝ^N),
         G = volume.tilted (fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) →
         Integrable (fun p : ℝ^N × ℝ^N =>
@@ -87,7 +88,7 @@ theorem exists_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ₀ h₀ D 
   refine ⟨128 * K₉ / κ₀, by positivity,
     fun N M k κ h u g g₀ hκ hh hM hk hu hu0 hD G hG => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum := hu.measurable_of_univ
+  have hum := fun k => (hu k).measurable_of_univ
   have : IsProbabilityMeasure G := by
     rw [hG]
     exact isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 hum hu0 g g₀
@@ -185,9 +186,9 @@ theorem two_pow_mul_four_mul_pow_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y
 `⟨(R_{1,1} - ⟨R_{1,1}⟩) ^ (2 k)⟩ ≤ (K k B^* / N²) ^ k`. -/
 theorem exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le (κ₀ h₀ D : ℝ)
     (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : ℝ → ℝ) (g : Fin M → Fin N → ℝ)
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ) (g : Fin M → Fin N → ℝ)
       (g₀ : Fin N → ℝ), κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → k ≤ N →
-      ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
+      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) →
       ∀ G : Measure (ℝ^N),
         G = volume.tilted (fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) →
         Integrable (fun σ : ℝ^N =>
@@ -201,7 +202,7 @@ theorem exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le (κ₀ h�
   refine ⟨512 * (K₁ + 2) / κ₀ ^ 2 + 16 * K₉ ^ 2, by positivity,
     fun N M k κ h u g g₀ hκ hh hM hk hu hu0 hD G hG => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum := hu.measurable_of_univ
+  have hum := fun k => (hu k).measurable_of_univ
   have : IsProbabilityMeasure G := by
     rw [hG]
     exact isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 hum hu0 g g₀
@@ -390,9 +391,9 @@ theorem exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le (κ₀ h�
 `𝔼⟨(R_{1,2} - ⟨R_{1,2}⟩) ^ (2 k)⟩ ≤ (K k / N) ^ k` over the standard Gaussian disorder. -/
 theorem exists_integral_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ₀ h₀ D : ℝ)
     (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : ℝ → ℝ), κ₀ ≤ κ → |h| ≤ h₀ →
-      M ≤ 10 * N → k ≤ N → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) →
-      (∀ x, -D * (1 + |x|) ≤ u x) →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ), κ₀ ≤ κ → |h| ≤ h₀ →
+      M ≤ 10 * N → k ≤ N → (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) →
+      (∀ k x, -D * (1 + |x|) ≤ u k x) →
       ∀ G : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → Measure (ℝ^N),
         (∀ d, G d = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ) →
         ∀ P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
@@ -408,7 +409,7 @@ theorem exists_integral_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ�
   refine ⟨40 * K, by positivity,
     fun N M k κ h u hκ hh hM hk hu hu0 hD G hG P hP => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum := hu.measurable_of_univ
+  have hum := fun k => (hu k).measurable_of_univ
   have : IsProbabilityMeasure P := by rw [hP]; infer_instance
   have : ∀ d, IsProbabilityMeasure (G d) := fun d => by
     rw [hG d]
@@ -481,9 +482,9 @@ theorem exists_integral_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ�
 `𝔼⟨(R_{1,1} - ⟨R_{1,1}⟩) ^ (2 k)⟩ ≤ (K k / N) ^ k` over the standard Gaussian disorder. -/
 theorem exists_integral_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le (κ₀ h₀ D : ℝ)
     (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : ℝ → ℝ), κ₀ ≤ κ → |h| ≤ h₀ →
-      M ≤ 10 * N → k ≤ N → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) →
-      (∀ x, -D * (1 + |x|) ≤ u x) →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ), κ₀ ≤ κ → |h| ≤ h₀ →
+      M ≤ 10 * N → k ≤ N → (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) →
+      (∀ k x, -D * (1 + |x|) ≤ u k x) →
       ∀ G : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → Measure (ℝ^N),
         (∀ d, G d = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ) →
         ∀ P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ)),
@@ -497,7 +498,7 @@ theorem exists_integral_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le (
     exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le κ₀ h₀ D hκ₀
   refine ⟨40 * K, by positivity,
     fun N M k κ h u hκ hh hM hk hu hu0 hD G hG P hP => ?_⟩
-  have hum := hu.measurable_of_univ
+  have hum := fun k => (hu k).measurable_of_univ
   have : IsProbabilityMeasure P := by rw [hP]; infer_instance
   have : ∀ d, IsProbabilityMeasure (G d) := fun d => by
     rw [hG d]

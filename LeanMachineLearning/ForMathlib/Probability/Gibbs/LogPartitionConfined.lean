@@ -1066,20 +1066,21 @@ theorem integrable_log_integral_exp_of_confining
     by linarith [hZhi ω, le_abs_self (Real.log J), hnonneg ω, abs_nonneg (Real.log V)]⟩
 
 /-- **Log partition function with random linear constraints.** On a finite-dimensional inner
-product space, with `κ > 0`, a potential `u ≤ 0` with `u x ≥ -D * (1 + |x|)`, constraint
+product space, with `κ > 0`, potentials `u k ≤ 0` with `u k x ≥ -D * (1 + |x|)`, constraint
 directions with integrable norms and an external field with integrable squared norm, the log
-partition function of `x ↦ ∑ k, u ⟪a k, x⟫ + ⟪b, x⟫ - κ ‖x‖²` is integrable. -/
+partition function of `x ↦ ∑ k, u k ⟪a k, x⟫ + ⟪b, x⟫ - κ ‖x‖²` is integrable. -/
 theorem integrable_log_integral_exp_sum_comp_inner {Ω E K : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [Fintype K] (μ : Measure E) [μ.IsAddHaarMeasure] {P : Measure Ω}
     [IsFiniteMeasure P] {κ D : ℝ} (hκ : 0 < κ) {a : K → Ω → E} {b : Ω → E}
     (ha : ∀ k, Measurable (a k)) (hb : Measurable b) (hai : ∀ k, Integrable (fun ω => ‖a k ω‖) P)
-    (hbi : Integrable (fun ω => ‖b ω‖ ^ 2) P) {u : ℝ → ℝ} (hu : Measurable u)
-    (hu0 : ∀ x, u x ≤ 0) (hgrow : ∀ x, -D * (1 + |x|) ≤ u x) :
+    (hbi : Integrable (fun ω => ‖b ω‖ ^ 2) P) {u : K → ℝ → ℝ}
+    (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    (hgrow : ∀ k x, -D * (1 + |x|) ≤ u k x) :
     Integrable (fun ω => Real.log (∫ x, Real.exp
-      ((∑ k, u ⟪a k ω, x⟫) + ⟪b ω, x⟫ - κ * ‖x‖ ^ 2) ∂μ)) P := by
-  have hD : 0 ≤ D := by
-    have h := (hgrow 0).trans (hu0 0)
+      ((∑ k, u k ⟪a k ω, x⟫) + ⟪b ω, x⟫ - κ * ‖x‖ ^ 2) ∂μ)) P := by
+  have hD (k : K) : 0 ≤ D := by
+    have h := (hgrow k 0).trans (hu0 k 0)
     simp only [abs_zero, add_zero, mul_one] at h
     linarith
   have hb1 : Integrable (fun ω => ‖b ω‖) P :=
@@ -1091,18 +1092,18 @@ theorem integrable_log_integral_exp_sum_comp_inner {Ω E K : Type*} [MeasurableS
     (c := fun ω => κ + ‖b ω‖ + ∑ k, D * (1 + ‖a k ω‖)) hbi
     (((integrable_const κ).add hb1).add (integrable_finsetSum _ fun k _ =>
       ((integrable_const (1 : ℝ)).add (hai k)).const_mul D)) ?_ (fun ω x => ?_) fun ω x hx => ?_
-  · refine ((Finset.measurable_sum _ fun k _ => hu.comp ?_).add ?_).sub ?_
+  · refine ((Finset.measurable_sum _ fun k _ => (hu k).comp ?_).add ?_).sub ?_
     · exact ((ha k).comp measurable_fst).inner measurable_snd
     · exact (hb.comp measurable_fst).inner measurable_snd
     · exact (measurable_snd.norm.pow_const 2).const_mul κ
-  · have h1 : ∑ k, u ⟪a k ω, x⟫ ≤ 0 := Finset.sum_nonpos fun _ _ => hu0 _
+  · have h1 : ∑ k, u k ⟪a k ω, x⟫ ≤ 0 := Finset.sum_nonpos fun k _ => hu0 k _
     linarith [real_inner_le_norm (b ω) x]
   · have hin (v : E) : |⟪v, x⟫| ≤ ‖v‖ :=
       (abs_real_inner_le_norm v x).trans (mul_le_of_le_one_right (norm_nonneg _) hx)
-    have hU : -(∑ k, D * (1 + ‖a k ω‖)) ≤ ∑ k, u ⟪a k ω, x⟫ := by
+    have hU : -(∑ k, D * (1 + ‖a k ω‖)) ≤ ∑ k, u k ⟪a k ω, x⟫ := by
       rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_le_sum fun k _ => le_trans ?_ (hgrow _)
-      have := mul_le_mul_of_nonneg_left (hin (a k ω)) hD
+      refine Finset.sum_le_sum fun k _ => le_trans ?_ (hgrow k _)
+      have := mul_le_mul_of_nonneg_left (hin (a k ω)) (hD k)
       linarith
     have hq : κ * ‖x‖ ^ 2 ≤ κ :=
       mul_le_of_le_one_right hκ.le (pow_le_one₀ (norm_nonneg _) hx)

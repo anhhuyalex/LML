@@ -493,39 +493,40 @@ section RidgePotential
 variable {ι : Type*} [Fintype ι]
 
 /-- **Differentiation of a Gibbs average along a line of the parameters.** Let the density be
-proportional to `exp (∑ k, u ⟪v k, σ⟫ - κ ‖σ‖² + ⟪a, σ⟫)`, with `u` differentiable, bounded
-above, and `|u'| ≤ D`. For an observable of polynomial growth, `r ↦ ⟨F⟩` along
+proportional to `exp (∑ k, u k ⟪v k, σ⟫ - κ ‖σ‖² + ⟪a, σ⟫)`, with every `u k` differentiable,
+bounded above, and `|u k'| ≤ D`. For an observable of polynomial growth, `r ↦ ⟨F⟩` along
 `(v + r w, a + r c)` has derivative `⟨F X⟩ - ⟨F⟩ ⟨X⟩` at `t`, where
-`X σ = ∑ k, u' ⟪v k + t w k, σ⟫ ⟪w k, σ⟫ + ⟪c, σ⟫`. -/
-theorem hasDerivAt_integral_tilted_sum_comp_inner_line {κ : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
-    (hu : Differentiable ℝ u) {B₀ : ℝ} (hu0 : ∀ x, u x ≤ B₀) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
+`X σ = ∑ k, u k' ⟪v k + t w k, σ⟫ ⟪w k, σ⟫ + ⟪c, σ⟫`. -/
+theorem hasDerivAt_integral_tilted_sum_comp_inner_line {κ : ℝ} (hκ : 0 < κ) {u : ι → ℝ → ℝ}
+    (hu : ∀ k, Differentiable ℝ (u k)) {B₀ : ℝ} (hu0 : ∀ k x, u k x ≤ B₀) {D : ℝ}
+    (hD : ∀ k x, |deriv (u k) x| ≤ D)
     (v w : ι → E) (a c : E) {F : E → ℝ} (hF : Measurable F) {C : ℝ} {m : ℕ}
     (hFb : ∀ σ, |F σ| ≤ C * (1 + ‖σ‖) ^ m) (t : ℝ) :
     HasDerivAt (fun r : ℝ => ∫ σ, F σ ∂(volume.tilted fun σ =>
-        (∑ k, u ⟪v k + r • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫))
-      ((∫ σ, F σ * ((∑ k, deriv u ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫)
+        (∑ k, u k ⟪v k + r • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫))
+      ((∫ σ, F σ * ((∑ k, deriv (u k) ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫)
           ∂(volume.tilted fun σ =>
-            (∑ k, u ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) -
+            (∑ k, u k ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) -
         (∫ σ, F σ ∂(volume.tilted fun σ =>
-            (∑ k, u ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) *
-          ∫ σ, (∑ k, deriv u ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫
+            (∑ k, u k ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) *
+          ∫ σ, (∑ k, deriv (u k) ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫
             ∂(volume.tilted fun σ =>
-              (∑ k, u ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) t := by
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
+              (∑ k, u k ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) t := by
   have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hFb 0)
-  have hum : Measurable u := hu.continuous.measurable
+  have hum (k : ι) : Measurable (u k) := (hu k).continuous.measurable
   set e : ℝ → E → ℝ := fun r σ =>
-    (∑ k, u ⟪v k + r • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫ with he
+    (∑ k, u k ⟪v k + r • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫ with he
   set X : ℝ → E → ℝ := fun r σ =>
-    (∑ k, deriv u ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫ with hX
+    (∑ k, deriv (u k) ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫ with hX
   set L : ℝ := D * (∑ k, ‖w k‖) + ‖c‖ with hL
   set R : ℝ := ‖a‖ + (|t| + 1) * ‖c‖ with hR
   have hXb : ∀ r σ, |X r σ| ≤ L * ‖σ‖ := fun r σ => by
-    have h1 : |∑ k, deriv u ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫| ≤ D * (∑ k, ‖w k‖) * ‖σ‖ := by
+    have h1 : |∑ k, deriv (u k) ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫| ≤ D * (∑ k, ‖w k‖) * ‖σ‖ := by
       rw [Finset.mul_sum, Finset.sum_mul]
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
       rw [abs_mul, mul_assoc]
-      exact mul_le_mul (hD _) (abs_real_inner_le_norm _ _) (abs_nonneg _) hD0
+      exact mul_le_mul (hD k _) (abs_real_inner_le_norm _ _) (abs_nonneg _)
+        ((abs_nonneg _).trans (hD k 0))
     rw [hX, hL, add_mul]
     exact (abs_add_le _ _).trans (add_le_add h1 (abs_real_inner_le_norm _ _))
   set S : ℝ := Fintype.card ι * B₀ with hS
@@ -535,8 +536,8 @@ theorem hasDerivAt_integral_tilted_sum_comp_inner_line {κ : ℝ} (hκ : 0 < κ)
       rw [Metric.mem_ball, Real.dist_eq] at hr
       have := abs_sub_abs_le_abs_sub r t
       linarith
-    have h1 : ∑ k, u ⟪v k + r • w k, σ⟫ ≤ S :=
-      (Finset.sum_le_sum fun k _ => hu0 _).trans_eq (by simp [hS])
+    have h1 : ∑ k, u k ⟪v k + r • w k, σ⟫ ≤ S :=
+      (Finset.sum_le_sum fun k _ => hu0 k _).trans_eq (by simp [hS])
     have h2 : ⟪a + r • c, σ⟫ ≤ R * ‖σ‖ := by
       refine (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
       refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
@@ -557,16 +558,16 @@ theorem hasDerivAt_integral_tilted_sum_comp_inner_line {κ : ℝ} (hκ : 0 < κ)
         rw [inner_add_left, real_inner_smul_left]
       rw [e]
       simpa using ((hasDerivAt_id r).mul_const ⟪y, σ⟫).const_add ⟪x, σ⟫
-    have hsum : HasDerivAt (fun q => ∑ k, u ⟪v k + q • w k, σ⟫)
-        (∑ k, deriv u ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫) r :=
-      HasDerivAt.fun_sum fun k _ => (hu _).hasDerivAt.comp r (hlin (v k) (w k))
+    have hsum : HasDerivAt (fun q => ∑ k, u k ⟪v k + q • w k, σ⟫)
+        (∑ k, deriv (u k) ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫) r :=
+      HasDerivAt.fun_sum fun k _ => (hu k _).hasDerivAt.comp r (hlin (v k) (w k))
     exact (hsum.sub_const (κ * ‖σ‖ ^ 2)).add (hlin a c)
   have hem : ∀ r, Measurable (e r) := fun r => by
     refine Measurable.add (Measurable.sub ?_ (by fun_prop)) (by fun_prop)
-    exact Finset.measurable_sum _ fun k _ => hum.comp (by fun_prop)
+    exact Finset.measurable_sum _ fun k _ => (hum k).comp (by fun_prop)
   have hXm : Measurable (X t) := by
     refine Measurable.add (Finset.measurable_sum _ fun k _ => ?_) (by fun_prop)
-    exact ((measurable_deriv u).comp (by fun_prop : Measurable fun σ : E =>
+    exact ((measurable_deriv (u k)).comp (by fun_prop : Measurable fun σ : E =>
       ⟪v k + t • w k, σ⟫)).mul (by fun_prop)
   refine hasDerivAt_integral_tilted_of_envelope (μ := volume) (s := Metric.ball t 1) (e := e)
     (e' := X) (Metric.ball_mem_nhds t one_pos) (fun r _ => hem r) hXm hF hbi

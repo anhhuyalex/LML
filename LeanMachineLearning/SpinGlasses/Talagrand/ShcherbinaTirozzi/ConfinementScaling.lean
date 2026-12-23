@@ -25,10 +25,10 @@ namespace SpinGlasses
 local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 
 /-- Pointwise effect of scaling every spin by a real scalar. -/
-theorem shcherbinaTirozziHamiltonian_smul {N M : ℕ} (κ h a : ℝ) (u : ℝ → ℝ)
+theorem shcherbinaTirozziHamiltonian_smul {N M : ℕ} (κ h a : ℝ) (u : Fin M → ℝ → ℝ)
     (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) (σ : ℝ^N) :
     shcherbinaTirozziHamiltonian κ h u g g₀ (a • σ) =
-      shcherbinaTirozziHamiltonian (κ * a ^ 2) (h * a) (fun y => u (a * y)) g g₀ σ := by
+      shcherbinaTirozziHamiltonian (κ * a ^ 2) (h * a) (fun k y => u k (a * y)) g g₀ σ := by
   have hx (b : Fin N → ℝ) : (∑ j, b j * (a • σ : ℝ^N) j) = a * ∑ j, b j * σ j := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ => by
@@ -60,12 +60,12 @@ theorem shcherbinaTirozziCavityHamiltonian_smul {N M : ℕ} (κ h r rBar t y a :
   ring
 
 /-- Any nonzero scalar and any confinement: no positivity and no measurability of `u`. -/
-theorem map_shcherbinaTirozziGibbs_smul {N M : ℕ} (κ h : ℝ) {a : ℝ} (ha : a ≠ 0) (u : ℝ → ℝ)
+theorem map_shcherbinaTirozziGibbs_smul {N M : ℕ} (κ h : ℝ) {a : ℝ} (ha : a ≠ 0) (u : Fin M → ℝ → ℝ)
     (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     ((volume : Measure (ℝ^N)).tilted (fun σ =>
         -shcherbinaTirozziHamiltonian κ h u g g₀ σ)).map (a • ·) =
       volume.tilted fun x => -shcherbinaTirozziHamiltonian (κ * a⁻¹ ^ 2) (h * a⁻¹)
-        (fun y => u (a⁻¹ * y)) g g₀ x := by
+        (fun k y => u k (a⁻¹ * y)) g g₀ x := by
   rw [map_tilted_smul_of_isAddHaarMeasure volume ha]
   simp only [shcherbinaTirozziHamiltonian_smul]
 
@@ -81,12 +81,12 @@ theorem map_shcherbinaTirozziCavityGibbs_smul {N M : ℕ} (κ h r rBar t y : ℝ
 
 /-- Rescale the physical spin by `√κ` to obtain confinement one. -/
 theorem map_shcherbinaTirozziGibbs_sqrt_smul {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ)
-    {u : ℝ → ℝ} (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
+    {u : Fin M → ℝ → ℝ} (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     ((volume : Measure (ℝ^N)).tilted (fun σ =>
         -shcherbinaTirozziHamiltonian κ h u g g₀ σ)).map (Real.sqrt κ • ·) =
       volume.tilted fun x =>
         -shcherbinaTirozziHamiltonian 1 (h / Real.sqrt κ)
-          (fun y => u (y / Real.sqrt κ)) g g₀ x := by
+          (fun k y => u k (y / Real.sqrt κ)) g g₀ x := by
   have ha : Real.sqrt κ ≠ 0 := (Real.sqrt_pos.2 hκ).ne'
   simpa only [inv_pow, Real.sq_sqrt hκ.le, mul_inv_cancel₀ hκ.ne',
     div_eq_mul_inv, mul_comm (Real.sqrt κ)⁻¹] using
@@ -109,13 +109,14 @@ theorem map_shcherbinaTirozziCavityGibbs_sqrt_smul {N M : ℕ}
 /-- Rescaling the confinement to one multiplies the two physical overlaps by `κ`.
 The disorder law is arbitrary. -/
 theorem shcherbinaTirozzi_overlaps_confinement_one {N M : ℕ} {κ h : ℝ} (hκ : 0 < κ)
-    {u : ℝ → ℝ}
+    {u : Fin M → ℝ → ℝ}
     (P : Measure ((Fin M → Fin N → ℝ) × (Fin N → ℝ))) :
     let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-      (volume : Measure (ℝ^N)).tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+      (volume : Measure (ℝ^N)).tilted fun σ =>
+        -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
     let G' (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
       (volume : Measure (ℝ^N)).tilted fun σ =>
-        -shcherbinaTirozziHamiltonian 1 (h / Real.sqrt κ) (fun s => u (s / Real.sqrt κ))
+        -shcherbinaTirozziHamiltonian 1 (h / Real.sqrt κ) (fun k s => u k (s / Real.sqrt κ))
           d.1 d.2 σ
     (∫ d, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂(G' d) ∂P) =
       κ * ∫ d, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P ∧

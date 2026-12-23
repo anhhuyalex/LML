@@ -163,7 +163,7 @@ private lemma shcherbinaTirozziCavityHamiltonian_zero_of_last_eq_zero {N M : ℕ
     (u : ℝ → ℝ) {g : Fin M → Fin (N + 1) → ℝ} (hg : ∀ k, g k (Fin.last N) = 0)
     (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
     shcherbinaTirozziCavityHamiltonian κ h r r 0 0 u g g₀ σ =
-      shcherbinaTirozziHamiltonian κ h u g g₀ σ := by
+      shcherbinaTirozziHamiltonian κ h (fun _ => u) g g₀ σ := by
   simp only [shcherbinaTirozziCavityHamiltonian, shcherbinaTirozziHamiltonian,
     Fin.sum_univ_castSucc (fun i => g _ i * σ i), hg, Real.sqrt_zero, zero_mul, mul_zero,
     add_zero, sub_self, zero_div, sub_zero, Nat.cast_add, Nat.cast_one]
@@ -551,7 +551,7 @@ theorem abs_sub_rsEquations_le_of_cavity_increment_le {N M : ℕ} {κ h D ε : �
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     let G : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → Measure (ℝ^(N + 1)) := fun d =>
-      volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+      volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
     let ρ : ℝ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
     let q : ℝ := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
     let c : ℝ := Real.sqrt (ρ - q)
@@ -597,7 +597,7 @@ theorem abs_sub_rsEquations_le_of_cavity_increment_le {N M : ℕ} {κ h D ε : �
   refine ⟨ha_pos, ?_⟩
   rw [hres_ρ', hres_q']
   have : ∀ e : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ), IsProbabilityMeasure (G e) :=
-    fun e => isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 hum hu0 _ _
+    fun e => isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 (fun _ => hum) (fun _ => hu0) _ _
   set law := cavLaw[N, M, r.toNNReal] with hlaw
   set Gc : ℝ → Dis[N, M] → Measure (ℝ^(N + 1)) := fun s d =>
     volume.tilted fun σ =>
@@ -613,7 +613,8 @@ theorem abs_sub_rsEquations_le_of_cavity_increment_le {N M : ℕ} {κ h D ε : �
     refine (hone fun μ => ∫ p : Fin 2 → ℝ^(N + 1), ((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫
       ∂(Measure.pi fun _ : Fin 2 => μ)).trans (integral_congr_ae (ae_of_all _ fun e => ?_))
     have hi : Integrable (fun σ : ℝ^(N + 1) => σ) (G e) :=
-      (memLp_id_shcherbinaTirozziGibbs (h := h) hκ0 hum hu0 e.1 e.2).integrable one_le_two
+      (memLp_id_shcherbinaTirozziGibbs (h := h) hκ0 (fun _ => hum) (fun _ => hu0)
+        e.1 e.2).integrable one_le_two
     exact (integral_pi_overlap_eq_mean_sq_inner (G e) hi rfl _
       (show (0 : Fin 2) ≠ 1 by decide)).trans
       (congr_arg (((N : ℝ) + 1)⁻¹ * ·) (by
@@ -725,7 +726,7 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
         (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
       let G : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → Measure (ℝ^(N + 1)) := fun d =>
-        volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
+        volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ
       let ρ : ℝ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂P
       let q : ℝ := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂P
       let c : ℝ := Real.sqrt (ρ - q)

@@ -19,15 +19,16 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 /-!
 # The Shcherbina--Tirozzi model: convexity and normalization (Talagrand Section 3.1)
 
-The configuration space is `ℝ^N` and, for a potential `u`, disorder `g : Fin M → Fin N → ℝ`
+The configuration space is `ℝ^N` and, for potentials `u k`, disorder `g : Fin M → Fin N → ℝ`
 (constraint vectors) and `g₀ : Fin N → ℝ` (external field), the Hamiltonian is Eq. (3.1),
-`-H σ = ∑_k u ((√N)⁻¹ ∑_i g k i σ_i) + h ∑_i g₀ i σ_i - κ ‖σ‖²`.
+`-H σ = ∑_k u_k ((√N)⁻¹ ∑_i g k i σ_i) + h ∑_i g₀ i σ_i - κ ‖σ‖²`.
 The Gibbs measure (3.5) is `volume.tilted (fun σ => -H σ)`.
 
 ## Main declarations
 
 * `SpinGlasses.shcherbinaTirozziHamiltonian`: Eq. (3.1).
-* `SpinGlasses.shcherbinaTirozziHamiltonian_midpoint_gap`: Eq. (3.4), from the concavity of `u`.
+* `SpinGlasses.shcherbinaTirozziHamiltonian_midpoint_gap`: Eq.
+    (3.4), from the concavity of the `u k`.
 * `SpinGlasses.integrable_exp_neg_shcherbinaTirozziHamiltonian`: the partition function is finite.
 * `SpinGlasses.integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le`: Lemma 3.1.5 for the model.
 * `SpinGlasses.inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le`: Lemma 3.1.6.
@@ -45,22 +46,23 @@ local notation "ℝ^" n:arg => EuclideanSpace ℝ (Fin n)
 variable {N M : ℕ}
 
 /-- The Hamiltonian (3.1) of the Shcherbina--Tirozzi model on `ℝ^N`. -/
-noncomputable def shcherbinaTirozziHamiltonian (κ h : ℝ) (u : ℝ → ℝ) (g : Fin M → Fin N → ℝ)
+noncomputable def shcherbinaTirozziHamiltonian (κ h : ℝ) (u : Fin M → ℝ → ℝ) (g : Fin M → Fin N → ℝ)
     (g₀ : Fin N → ℝ) (σ : ℝ^N) : ℝ :=
-  κ * ‖σ‖ ^ 2 - ∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) - h * ∑ i, g₀ i * σ i
+  κ * ‖σ‖ ^ 2 - ∑ k, u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) - h * ∑ i, g₀ i * σ i
 
 /-- The opposite of the Hamiltonian is a perturbation `∑_k u (S_k)` of the quadratic confinement
 `-κ ‖σ‖²` plus a linear term. -/
-theorem neg_shcherbinaTirozziHamiltonian_eq (κ h : ℝ) (u : ℝ → ℝ) (g : Fin M → Fin N → ℝ)
+theorem neg_shcherbinaTirozziHamiltonian_eq (κ h : ℝ) (u : Fin M → ℝ → ℝ) (g : Fin M → Fin N → ℝ)
     (g₀ : Fin N → ℝ) (σ : ℝ^N) :
     -shcherbinaTirozziHamiltonian κ h u g g₀ σ =
-      (∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i)) - κ * ‖σ‖ ^ 2 +
+      (∑ k, u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i)) - κ * ‖σ‖ ^ 2 +
         ⟪WithLp.toLp 2 (fun i => h * g₀ i), σ⟫ := by
   rw [EuclideanSpace.inner_toLp_const_mul_eq, shcherbinaTirozziHamiltonian]
   ring
 
 /-- The Hamiltonian is jointly measurable in the disorder and the configuration. -/
-theorem measurable_shcherbinaTirozziHamiltonian (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u) :
+theorem measurable_shcherbinaTirozziHamiltonian (κ h : ℝ) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, Measurable (u k)) :
     Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) × ℝ^N =>
       shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 := by
   have hσ : ∀ i : Fin N, Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
@@ -74,8 +76,8 @@ theorem measurable_shcherbinaTirozziHamiltonian (κ h : ℝ) {u : ℝ → ℝ} (
       ℝ^N => p.1.2 i := fun i =>
     (measurable_pi_apply i).comp (measurable_snd.comp measurable_fst)
   have hfield : ∀ k : Fin M, Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
-      ℝ^N => u ((Real.sqrt N)⁻¹ * ∑ i, p.1.1 k i * p.2 i) := fun k =>
-    hu.comp ((Finset.measurable_sum _ fun i _ => (hg k i).mul (hσ i)).const_mul _)
+      ℝ^N => u k ((Real.sqrt N)⁻¹ * ∑ i, p.1.1 k i * p.2 i) := fun k =>
+    (hu k).comp ((Finset.measurable_sum _ fun i _ => (hg k i).mul (hσ i)).const_mul _)
   have hsum := Finset.measurable_sum Finset.univ fun k _ => hfield k
   have hlin := (Finset.measurable_sum Finset.univ fun i _ => (hg₀ i).mul (hσ i)).const_mul h
   have hq : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) × ℝ^N =>
@@ -84,14 +86,15 @@ theorem measurable_shcherbinaTirozziHamiltonian (κ h : ℝ) {u : ℝ → ℝ} (
   exact (hq.sub hsum).sub hlin
 
 /-- The Hamiltonian is measurable in the configuration. -/
-theorem measurable_shcherbinaTirozziHamiltonian_apply (κ h : ℝ) {u : ℝ → ℝ} (hu : Measurable u)
+theorem measurable_shcherbinaTirozziHamiltonian_apply (κ h : ℝ) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, Measurable (u k))
     (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     Measurable (shcherbinaTirozziHamiltonian κ h u g g₀) := by
   have hσ : ∀ i : Fin N, Measurable fun σ : ℝ^N => σ i := fun i =>
     (PiLp.continuous_apply 2 (fun _ : Fin N => ℝ) i).measurable
   have hfield : ∀ k : Fin M, Measurable fun σ : ℝ^N =>
-      u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) := fun k =>
-    hu.comp ((Finset.measurable_sum _ fun i _ => (hσ i).const_mul _).const_mul _)
+      u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) := fun k =>
+    (hu k).comp ((Finset.measurable_sum _ fun i _ => (hσ i).const_mul _).const_mul _)
   have hsum := Finset.measurable_sum Finset.univ fun k _ => hfield k
   have hlin := (Finset.measurable_sum Finset.univ fun i _ => (hσ i).const_mul (g₀ i)).const_mul h
   have hq : Measurable fun σ : ℝ^N => κ * ‖σ‖ ^ 2 :=
@@ -100,8 +103,8 @@ theorem measurable_shcherbinaTirozziHamiltonian_apply (κ h : ℝ) {u : ℝ → 
 
 /-- **Eq. (3.4):** for concave `u`, the Hamiltonian is uniformly midpoint convex with constant
 `κ`. -/
-theorem shcherbinaTirozziHamiltonian_midpoint_gap (κ h : ℝ) {u : ℝ → ℝ}
-    (hu : ConcaveOn ℝ Set.univ u) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ)
+theorem shcherbinaTirozziHamiltonian_midpoint_gap (κ h : ℝ) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ)
     (x y : ℝ^N) :
     κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤
       (shcherbinaTirozziHamiltonian κ h u g g₀ x + shcherbinaTirozziHamiltonian κ h u g g₀ y) / 2 -
@@ -114,10 +117,10 @@ theorem shcherbinaTirozziHamiltonian_midpoint_gap (κ h : ℝ) {u : ℝ → ℝ}
       change c * (a i * ((1 / 2) * (x i + y i))) = _
       ring
   have hconc : ∀ k : Fin M,
-      (u ((Real.sqrt N)⁻¹ * ∑ i, g k i * x i) + u ((Real.sqrt N)⁻¹ * ∑ i, g k i * y i)) / 2 ≤
-        u ((Real.sqrt N)⁻¹ * ∑ i, g k i * ((1 / 2 : ℝ) • (x + y)) i) := fun k => by
+      (u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * x i) + u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * y i)) / 2 ≤
+        u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * ((1 / 2 : ℝ) • (x + y)) i) := fun k => by
     rw [hfield]
-    have := hu.2 (Set.mem_univ ((Real.sqrt N)⁻¹ * ∑ i, g k i * x i))
+    have := (hu k).2 (Set.mem_univ ((Real.sqrt N)⁻¹ * ∑ i, g k i * x i))
       (Set.mem_univ ((Real.sqrt N)⁻¹ * ∑ i, g k i * y i)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
       (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
     simp only [smul_eq_mul] at this
@@ -135,27 +138,28 @@ theorem shcherbinaTirozziHamiltonian_midpoint_gap (κ h : ℝ) {u : ℝ → ℝ}
 
 /-- For `u ≤ 0` and `κ > 0`, the Boltzmann weight is integrable: the partition function of (3.5)
 is finite. -/
-theorem integrable_exp_neg_shcherbinaTirozziHamiltonian {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
-    (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
+theorem integrable_exp_neg_shcherbinaTirozziHamiltonian {κ h : ℝ} (hκ : 0 < κ) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     Integrable fun σ => Real.exp (-shcherbinaTirozziHamiltonian κ h u g g₀ σ) := by
   simp_rw [neg_shcherbinaTirozziHamiltonian_eq]
   refine integrable_exp_add_neg_mul_sq_norm_add_inner ?_
-    (fun σ => Finset.sum_nonpos fun k _ => hu0 _) hκ _
-  exact Finset.measurable_sum _ fun k _ => hu.comp
+    (fun σ => Finset.sum_nonpos fun k _ => hu0 _ _) hκ _
+  exact Finset.measurable_sum _ fun k _ => (hu k).comp
     ((Finset.measurable_sum _ fun i _ =>
       ((PiLp.continuous_apply 2 (fun _ : Fin N => ℝ) i).measurable).const_mul _).const_mul _)
 
 /-- The Gibbs measure (3.5) is a probability measure. -/
-theorem isProbabilityMeasure_shcherbinaTirozziGibbs {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
-    (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
+theorem isProbabilityMeasure_shcherbinaTirozziGibbs {κ h : ℝ} (hκ : 0 < κ) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     IsProbabilityMeasure
       (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) :=
   isProbabilityMeasure_tilted (integrable_exp_neg_shcherbinaTirozziHamiltonian hκ hu hu0 g g₀)
 
 /-- **Lemma 3.1.5 for the model:** under the Gibbs measure,
 `⟨exp (κ ‖σ‖² / 2)⟩ ≤ Z⁻¹ (2 π / κ) ^ (N / 2) exp (h² ∑_i g_i² / (2 κ))`. -/
-theorem integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
-    (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
+theorem integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 0 < κ)
+    {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     Integrable (fun σ : ℝ^N => Real.exp (κ / 2 * ‖σ‖ ^ 2))
         (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) ∧
       ∫ σ, Real.exp (κ / 2 * ‖σ‖ ^ 2)
@@ -163,12 +167,12 @@ theorem integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 
         (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u g g₀ σ))⁻¹ *
           ((2 * π / κ) ^ ((N : ℝ) / 2) * Real.exp (h ^ 2 * (∑ i, g₀ i ^ 2) / (2 * κ))) := by
   have hU : Measurable fun σ : ℝ^N =>
-      ∑ k, u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) :=
-    Finset.measurable_sum _ fun k _ => hu.comp
+      ∑ k, u k ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) :=
+    Finset.measurable_sum _ fun k _ => (hu k).comp
       ((Finset.measurable_sum _ fun i _ =>
         ((PiLp.continuous_apply 2 (fun _ : Fin N => ℝ) i).measurable).const_mul _).const_mul _)
   have key := integral_exp_half_sq_norm_tilted_le hU
-    (fun σ => Finset.sum_nonpos fun k _ => hu0 _) hκ
+    (fun σ => Finset.sum_nonpos fun k _ => hu0 _ _) hκ
     (WithLp.toLp 2 (fun i => h * g₀ i) : ℝ^N)
   simp_rw [← neg_shcherbinaTirozziHamiltonian_eq, finrank_euclideanSpace_fin] at key
   have hnorm : ‖(WithLp.toLp 2 (fun i => h * g₀ i) : ℝ^N)‖ ^ 2 =
@@ -180,14 +184,15 @@ theorem integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 
   rwa [hnorm] at key
 
 /-- Under the Gibbs measure the configuration is square integrable. -/
-theorem memLp_id_shcherbinaTirozziGibbs {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ} (hu : Measurable u)
-    (hu0 : ∀ x, u x ≤ 0) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
+theorem memLp_id_shcherbinaTirozziGibbs {κ h : ℝ} (hκ : 0 < κ) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, Measurable (u k))
+    (hu0 : ∀ k x, u k x ≤ 0) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     MemLp (fun σ : ℝ^N => σ) 2
       (volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) := by
   have hconf : ∀ σ : ℝ^N, -shcherbinaTirozziHamiltonian κ h u g g₀ σ ≤
       0 + ‖WithLp.toLp 2 (fun i => h * g₀ i)‖ * ‖σ‖ - κ * ‖σ‖ ^ 2 := fun σ => by
     have h1 := Finset.sum_nonpos fun k (_ : k ∈ Finset.univ) =>
-      hu0 ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i)
+      hu0 k ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i)
     have h2 := real_inner_le_norm (WithLp.toLp 2 (fun i => h * g₀ i)) σ
     rw [neg_shcherbinaTirozziHamiltonian_eq]
     linarith
@@ -199,13 +204,14 @@ theorem memLp_id_shcherbinaTirozziGibbs {κ h : ℝ} (hκ : 0 < κ) {u : ℝ →
 /-- **Lemma 3.1.6:** if `-D (1 + |x|) ≤ u x ≤ 0`, then
 `1 / Z ≤ (κ / π) ^ (N / 2) exp (D (M + √(M / (κ N) ∑_{k,i} g_{k,i}²)))`. -/
 theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h D : ℝ} (hκ : 0 < κ)
-    {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0) (hD : ∀ x, -D * (1 + |x|) ≤ u x)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    (hD : ∀ k x, -D * (1 + |x|) ≤ u k x)
     (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u g g₀ σ))⁻¹ ≤
       (κ / π) ^ ((N : ℝ) / 2) *
         Real.exp (D * (M + Real.sqrt (M / (κ * N) * ∑ k, ∑ i, g k i ^ 2))) := by
-  have hD0 : 0 ≤ D := by
-    have h1 := (hD 0).trans (hu0 0)
+  have hD0 (k : Fin M) : 0 ≤ D := by
+    have h1 := (hD k 0).trans (hu0 k 0)
     simp only [abs_zero, add_zero, mul_one] at h1
     linarith
   set E := ℝ^N
@@ -217,17 +223,17 @@ theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h D : ℝ} (hκ
   set a : E := WithLp.toLp 2 (fun i => h * g₀ i) with ha
   have hS : ∀ (k : Fin M) (σ : E), (Real.sqrt N)⁻¹ * ∑ i, g k i * σ i = ⟪v k, σ⟫ :=
     fun k σ => (EuclideanSpace.inner_toLp_const_mul_eq _ _ _).symm
-  set U : E → ℝ := fun σ => ∑ k, u ⟪v k, σ⟫ with hU
+  set U : E → ℝ := fun σ => ∑ k, u k ⟪v k, σ⟫ with hU
   have hUm : Measurable U :=
-    Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop : Measurable fun σ : E => ⟪v k, σ⟫)
-  have hU0 : ∀ σ, U σ ≤ 0 := fun σ => Finset.sum_nonpos fun k _ => hu0 _
-  have hk' : ∀ k, Integrable (fun z => u ⟪v k, c • z⟫) (stdGaussian E) ∧
-      ‖∫ z, u ⟪v k, c • z⟫ ∂stdGaussian E‖ ≤ D + D * c * ‖v k‖ := fun k =>
+    Finset.measurable_sum _ fun k _ => (hu k).comp (by fun_prop : Measurable fun σ : E => ⟪v k, σ⟫)
+  have hU0 : ∀ σ, U σ ≤ 0 := fun σ => Finset.sum_nonpos fun k _ => hu0 _ _
+  have hk' : ∀ k, Integrable (fun z => u k ⟪v k, c • z⟫) (stdGaussian E) ∧
+      ‖∫ z, u k ⟪v k, c • z⟫ ∂stdGaussian E‖ ≤ D + D * c * ‖v k‖ := fun k =>
     integrable_and_norm_integral_stdGaussian_le_of_le_abs_inner
-      (hu.comp (by fun_prop : Measurable fun z : E => ⟪v k, c • z⟫)).aestronglyMeasurable
-      (mul_nonneg hD0 hc0.le) fun z => by
-        rw [Function.comp_apply, Real.norm_eq_abs, abs_of_nonpos (hu0 _), neg_le]
-        refine le_trans (le_of_eq ?_) (hD _)
+      ((hu k).comp (by fun_prop : Measurable fun z : E => ⟪v k, c • z⟫)).aestronglyMeasurable
+      (mul_nonneg (hD0 k) hc0.le) fun z => by
+        rw [Function.comp_apply, Real.norm_eq_abs, abs_of_nonpos (hu0 _ _), neg_le]
+        refine le_trans (le_of_eq ?_) (hD _ _)
         rw [real_inner_smul_right, abs_mul, abs_of_pos hc0]
         ring
   have hui := fun k => (hk' k).1
@@ -235,7 +241,11 @@ theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h D : ℝ} (hκ
     integrable_finsetSum _ fun k _ => hui k
   have hlow : -(∫ z : E, U (c • z) ∂stdGaussian E) ≤
       D * (M + Real.sqrt (M / (κ * N) * ∑ k, ∑ i, g k i ^ 2)) := by
-    have hk : ∀ k, -D * (1 + c * ‖v k‖) ≤ ∫ z, u ⟪v k, c • z⟫ ∂stdGaussian E := fun k =>
+    rcases isEmpty_or_nonempty (Fin M) with hM | ⟨⟨k₀⟩⟩
+    · have hM0 : M = 0 := Fin.isEmpty_iff.mp hM
+      subst hM0
+      simp [hU]
+    have hk : ∀ k, -D * (1 + c * ‖v k‖) ≤ ∫ z, u k ⟪v k, c • z⟫ ∂stdGaussian E := fun k =>
       le_of_eq_of_le (by ring) (neg_le_of_abs_le (hk' k).2)
     have hnorm : ∀ k, ‖v k‖ ^ 2 = (N : ℝ)⁻¹ * ∑ i, g k i ^ 2 := fun k => by
       rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
@@ -262,12 +272,12 @@ theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h D : ℝ} (hκ
       ring
     rw [hsum, neg_le_neg_iff]
     exact mul_le_mul_of_nonneg_left
-      (add_le_add le_rfl ((mul_le_mul_of_nonneg_left hCS hc0.le).trans hsqrt)) hD0
+      (add_le_add le_rfl ((mul_le_mul_of_nonneg_left hCS hc0.le).trans hsqrt)) (hD0 k₀)
   have heq : ∀ σ : E, -shcherbinaTirozziHamiltonian κ h u g g₀ σ =
       U σ - κ * ‖σ‖ ^ 2 + ⟪a, σ⟫ := fun σ => by
     rw [neg_shcherbinaTirozziHamiltonian_eq, hU, ← ha]
     congr 2
-    exact Finset.sum_congr rfl fun k _ => congrArg u (hS k σ)
+    exact Finset.sum_congr rfl fun k _ => congrArg (u k) (hS k σ)
   simp_rw [heq]
   have hkey := inv_integral_exp_add_neg_mul_sq_norm_add_inner_le hUm hU0 hκ a hUi
   rw [finrank_euclideanSpace_fin] at hkey

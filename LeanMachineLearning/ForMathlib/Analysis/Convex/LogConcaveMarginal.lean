@@ -49,17 +49,22 @@ open scoped ENNReal Topology
 
 namespace MeasureTheory
 
-/-- **The marginal of a log-concave density is log-concave** (Talagrand, Lemma 3.2.5): if `F` is
-concave on `E₁ × E₂` and `exp (F (·, y))` is integrable for every `y`, then
-`y ↦ log (∫ exp (F (x, y)) dμ x)` is concave. Here `μ` is an additive Haar measure on a
-finite-dimensional space and `E₂` is an arbitrary real vector space. -/
-theorem concaveOn_log_integral_exp {E₁ E₂ : Type*} [AddCommGroup E₁] [Module ℝ E₁]
+/-- **The marginal of a log-concave density is log-concave** (Talagrand, Lemma 3.2.5), for a set `S`
+of parameters: if `F` is concave on `E₁ × S` and `exp (F (·, y))` is integrable for every `y ∈ S`,
+then `y ↦ log (∫ exp (F (x, y)) dμ x)` is concave on `S`. Here `μ` is an additive Haar measure on a
+finite-dimensional space and `S` is a set in an arbitrary real vector space. -/
+theorem concaveOn_log_integral_exp_of_prod {E₁ E₂ : Type*} [AddCommGroup E₁] [Module ℝ E₁]
     [TopologicalSpace E₁] [IsTopologicalAddGroup E₁] [ContinuousSMul ℝ E₁] [T2Space E₁]
     [FiniteDimensional ℝ E₁] [MeasurableSpace E₁] [BorelSpace E₁] [AddCommGroup E₂]
-    [Module ℝ E₂] (μ : Measure E₁) [μ.IsAddHaarMeasure] {F : E₁ × E₂ → ℝ}
-    (hF : ConcaveOn ℝ univ F) (hint : ∀ y, Integrable (fun x => Real.exp (F (x, y))) μ) :
-    ConcaveOn ℝ univ fun y => Real.log (∫ x, Real.exp (F (x, y)) ∂μ) := by
-  refine ⟨convex_univ, fun y₁ _ y₂ _ a b ha hb hab => ?_⟩
+    [Module ℝ E₂] (μ : Measure E₁) [μ.IsAddHaarMeasure] {F : E₁ × E₂ → ℝ} {S : Set E₂}
+    (hF : ConcaveOn ℝ (univ ×ˢ S) F)
+    (hint : ∀ y ∈ S, Integrable (fun x => Real.exp (F (x, y))) μ) :
+    ConcaveOn ℝ S fun y => Real.log (∫ x, Real.exp (F (x, y)) ∂μ) := by
+  have hS : Convex ℝ S := by
+    have h := hF.1.linear_image (LinearMap.snd ℝ E₁ E₂)
+    rwa [LinearMap.coe_snd, snd_image_prod univ_nonempty] at h
+  refine ⟨hS, fun y₁ hy₁ y₂ hy₂ a b ha hb hab => ?_⟩
+  have hy₃ := hS hy₁ hy₂ ha hb hab
   simp only [smul_eq_mul]
   rcases ha.eq_or_lt with rfl | ha0
   · rw [zero_add] at hab
@@ -71,33 +76,47 @@ theorem concaveOn_log_integral_exp {E₁ E₂ : Type*} [AddCommGroup E₁] [Modu
   have ha1 : a < 1 := by linarith
   have : NeZero μ := ⟨Measure.measure_univ_ne_zero.1
     (isOpen_univ.measure_ne_zero μ univ_nonempty)⟩
-  have hpos : ∀ y, 0 < ∫ x, Real.exp (F (x, y)) ∂μ := fun y => integral_exp_pos (hint y)
-  have hlin : ∀ y, ∫⁻ x, ENNReal.ofReal (Real.exp (F (x, y))) ∂μ =
-      ENNReal.ofReal (∫ x, Real.exp (F (x, y)) ∂μ) := fun y =>
-    (ofReal_integral_eq_lintegral_ofReal (hint y) (ae_of_all _ fun _ => (Real.exp_pos _).le)).symm
-  have hae : ∀ y, AEMeasurable (fun x => ENNReal.ofReal (Real.exp (F (x, y)))) μ := fun y =>
-    (hint y).aestronglyMeasurable.aemeasurable.ennreal_ofReal
+  have hpos : ∀ y ∈ S, 0 < ∫ x, Real.exp (F (x, y)) ∂μ :=
+    fun y hy => integral_exp_pos (hint y hy)
+  have hlin : ∀ y ∈ S, ∫⁻ x, ENNReal.ofReal (Real.exp (F (x, y))) ∂μ =
+      ENNReal.ofReal (∫ x, Real.exp (F (x, y)) ∂μ) := fun y hy =>
+    (ofReal_integral_eq_lintegral_ofReal (hint y hy)
+      (ae_of_all _ fun _ => (Real.exp_pos _).le)).symm
+  have hae : ∀ y ∈ S, AEMeasurable (fun x => ENNReal.ofReal (Real.exp (F (x, y)))) μ := fun y hy =>
+    (hint y hy).aestronglyMeasurable.aemeasurable.ennreal_ofReal
   have key := lintegral_prekopa_leindler_addHaar μ ha0.le ha1.le
     (U := fun x => ENNReal.ofReal (Real.exp (F (x, y₁))))
-    (V := fun x => ENNReal.ofReal (Real.exp (F (x, y₂)))) (hae (a • y₁ + b • y₂)) fun x z => by
+    (V := fun x => ENNReal.ofReal (Real.exp (F (x, y₂)))) (hae _ hy₃) fun x z => by
       rw [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _),
         ENNReal.ofReal_rpow_of_pos (Real.exp_pos _),
         ← ENNReal.ofReal_mul (Real.rpow_nonneg (Real.exp_pos _).le _), ← Real.exp_mul,
         ← Real.exp_mul, ← Real.exp_add]
       refine ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
-      have h := hF.2 (mem_univ (x, y₁)) (mem_univ (z, y₂)) ha hb hab
+      have h := hF.2 (⟨mem_univ x, hy₁⟩ : (x, y₁) ∈ univ ×ˢ S)
+        (⟨mem_univ z, hy₂⟩ : (z, y₂) ∈ univ ×ˢ S) ha hb hab
       simp only [smul_eq_mul, Prod.smul_mk, Prod.mk_add_mk] at h
       rw [← hb1]
       linarith
-  rw [hlin, hlin, hlin, ← hb1, ENNReal.ofReal_rpow_of_pos (hpos _),
-    ENNReal.ofReal_rpow_of_pos (hpos _),
-    ← ENNReal.ofReal_mul (Real.rpow_nonneg (hpos _).le _),
-    ENNReal.ofReal_le_ofReal_iff (hpos _).le] at key
-  have h := Real.log_le_log (mul_pos (Real.rpow_pos_of_pos (hpos _) _)
-    (Real.rpow_pos_of_pos (hpos _) _)) key
-  rwa [Real.log_mul (Real.rpow_pos_of_pos (hpos _) _).ne'
-    (Real.rpow_pos_of_pos (hpos _) _).ne', Real.log_rpow (hpos _),
-    Real.log_rpow (hpos _)] at h
+  rw [hlin _ hy₁, hlin _ hy₂, hlin _ hy₃, ← hb1, ENNReal.ofReal_rpow_of_pos (hpos _ hy₁),
+    ENNReal.ofReal_rpow_of_pos (hpos _ hy₂),
+    ← ENNReal.ofReal_mul (Real.rpow_nonneg (hpos _ hy₁).le _),
+    ENNReal.ofReal_le_ofReal_iff (hpos _ hy₃).le] at key
+  have h := Real.log_le_log (mul_pos (Real.rpow_pos_of_pos (hpos _ hy₁) _)
+    (Real.rpow_pos_of_pos (hpos _ hy₂) _)) key
+  rwa [Real.log_mul (Real.rpow_pos_of_pos (hpos _ hy₁) _).ne'
+    (Real.rpow_pos_of_pos (hpos _ hy₂) _).ne', Real.log_rpow (hpos _ hy₁),
+    Real.log_rpow (hpos _ hy₂)] at h
+
+/-- **The marginal of a log-concave density is log-concave** (Talagrand, Lemma 3.2.5): if `F` is
+concave on `E₁ × E₂` and `exp (F (·, y))` is integrable for every `y`, then
+`y ↦ log (∫ exp (F (x, y)) dμ x)` is concave. -/
+theorem concaveOn_log_integral_exp {E₁ E₂ : Type*} [AddCommGroup E₁] [Module ℝ E₁]
+    [TopologicalSpace E₁] [IsTopologicalAddGroup E₁] [ContinuousSMul ℝ E₁] [T2Space E₁]
+    [FiniteDimensional ℝ E₁] [MeasurableSpace E₁] [BorelSpace E₁] [AddCommGroup E₂]
+    [Module ℝ E₂] (μ : Measure E₁) [μ.IsAddHaarMeasure] {F : E₁ × E₂ → ℝ}
+    (hF : ConcaveOn ℝ univ F) (hint : ∀ y, Integrable (fun x => Real.exp (F (x, y))) μ) :
+    ConcaveOn ℝ univ fun y => Real.log (∫ x, Real.exp (F (x, y)) ∂μ) :=
+  concaveOn_log_integral_exp_of_prod μ (by rwa [univ_prod_univ]) fun y _ => hint y
 
 /-- **Variance around the mode** (Talagrand, Lemma 3.2.2, Eq. (3.70)): if `w` has derivative
 `w'` and `c (x - x₀)² ≤ -w' x (x - x₀)` for all `x`, with `c > 0`, then `exp (w x)` and

@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivativ
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianAverageRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 
 /-!
@@ -341,23 +342,28 @@ theorem hasDerivAt_log_integral_exp_comp_add_gaussianReal (hu : Differentiable �
     0 < Z x ∧ HasDerivAt (fun y => Real.log (Z y)) (A x / Z x) x ∧
       HasDerivAt (fun y => A y / Z y) (K x / Z x - (A x / Z x) ^ 2) x := by
   intro Z A K
-  have hum : Measurable u := hu.continuous.measurable
-  have hZ0 : ∀ y, 0 < Z y := fun y => integral_exp_comp_add_gaussianReal_pos hum hu0 y c
-  have hZd : HasDerivAt Z (A x) x := by
-    have h := hasDerivAt_integral_mul_exp_comp_add_gaussianReal hu hu0 hD
-      (f := fun _ => 1) (differentiable_const 1) (B := 1) (B' := 0) (fun _ => by simp)
-      (fun _ => by simp) c x
-    simp only [one_mul, deriv_const', zero_add] at h
-    exact h
-  have hAd : HasDerivAt A (K x) x := by
-    have h := hasDerivAt_integral_mul_exp_comp_add_gaussianReal hu hu0 hD
-      (f := deriv u) hu' hD hD₂ c x
-    simp only [← sq] at h
-    exact h
-  refine ⟨hZ0 x, hZd.log (hZ0 x).ne', ?_⟩
-  refine (hAd.div hZd (hZ0 x).ne').congr_deriv ?_
-  have := (hZ0 x).ne'
-  field_simp
+  let f : ℕ → ℝ → ℝ
+    | 0 => fun x => Real.exp (u x)
+    | 1 => fun x => deriv u x * Real.exp (u x)
+    | _ => fun x => (deriv (deriv u) x + deriv u x ^ 2) * Real.exp (u x)
+  have key {a b : ℝ} (x : ℝ) (hab : |a| ≤ b) : |a * Real.exp (u x)| ≤ b * Real.exp (u x) := by
+    rw [abs_mul, Real.abs_exp]
+    exact mul_le_mul_of_nonneg_right hab (Real.exp_pos _).le
+  have hf : IsLogBoundedDerivSeq 2 f 1 (max 1 (max D (D₂ + D ^ 2))) := by
+    refine ⟨fun j hj x => ?_, fun x => Real.exp_pos _, fun x => Real.exp_le_one_iff.2 (hu0 x),
+      fun j hj x => ?_⟩ <;> interval_cases j
+    · exact (hu x).hasDerivAt.exp.congr_deriv (mul_comm _ _)
+    · exact ((hu' x).hasDerivAt.mul (hu x).hasDerivAt.exp).congr_deriv (by simp only [f]; ring)
+    · exact (abs_of_pos (Real.exp_pos _)).trans_le
+        (le_mul_of_one_le_left (Real.exp_pos _).le (le_max_left _ _))
+    · exact key x ((hD x).trans ((le_max_left _ _).trans (le_max_right _ _)))
+    · exact key x ((abs_deriv_deriv_add_sq_deriv_le hD hD₂ x).trans
+        ((le_max_right _ _).trans (le_max_right _ _)))
+  have h1 := hf.hasDerivAt_ratio (j := 1) one_lt_two c x
+  rw [funext (gaussianAverageRatio_def f 1 c), gaussianAverageRatio_def] at h1
+  have h2 := hf.hasDerivAt_log c x
+  rw [gaussianAverageRatio_def] at h2
+  exact ⟨hf.integral_pos c x, h2, h1.congr_deriv (congrArg _ (pow_two _).symm)⟩
 
 /-- **The pointwise form of `r̄ ≤ r`** (Talagrand, Lemma 3.2.3): for concave `u` with
 bounded first two derivatives and all `a, c`,

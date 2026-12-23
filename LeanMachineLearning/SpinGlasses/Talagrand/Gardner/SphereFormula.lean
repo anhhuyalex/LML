@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.HazardLipschitz
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatioAsymptotics
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintConfinement
-
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.CriticalDensity
 
 /-!
@@ -161,22 +161,6 @@ theorem gardnerFormula_antitoneOn {τ : ℝ} (hτ : 0 ≤ τ) :
   exact mul_le_mul_of_nonpos_right hαβ (integral_nonpos fun z =>
     Real.log_nonpos measureReal_nonneg measureReal_le_one)
 
-/-- The logarithm of a Gaussian tail with an affine argument is integrable. -/
-private theorem integrable_log_gaussianTail (a b : ℝ) :
-    Integrable (fun z => Real.log ((gaussianReal 0 1).real (Ici (a + b * z))))
-      (gaussianReal 0 1) := by
-  obtain ⟨C, hC0, hC⟩ := exists_abs_log_measureReal_gaussianReal_Ici_le
-  have hanti : Antitone fun v : ℝ => (gaussianReal 0 1).real (Ici v) := fun a b hab =>
-    measureReal_mono (Ici_subset_Ici.2 hab)
-  refine integrable_gaussianReal_of_norm_le_pow
-    ((hanti.measurable.comp (by fun_prop)).log).aestronglyMeasurable
-    (C := C * (1 + |a| + |b|) ^ 2) (k := 2) (ae_of_all _ fun z => (hC _).trans ?_)
-  rw [mul_assoc, ← mul_pow]
-  refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) ?_ 2) hC0
-  have h1 : |a + b * z| ≤ |a| + |b| * |z| := (abs_add_le _ _).trans_eq (by rw [abs_mul])
-  have h2 : 0 ≤ |a| * |z| := by positivity
-  linarith only [h1, h2, abs_nonneg z, abs_nonneg b]
-
 /-- A pointwise bound for the logarithm of the Gaussian tail in the Gardner formula. -/
 private theorem log_gaussianTail_le {τ q : ℝ} (hτ : 0 ≤ τ) (hq : 0 ≤ q) (hq1 : q < 1) (z : ℝ) :
     Real.log ((gaussianReal 0 1).real (Ici ((τ - Real.sqrt q * z) / Real.sqrt (1 - q)))) ≤
@@ -206,9 +190,9 @@ private theorem integral_log_gaussianTail_le {τ q : ℝ} (hτ : 0 ≤ τ) (hq :
       ∂(gaussianReal 0 1) ≤ -(q / (2 * (1 - q)) / gardnerCriticalDensity τ) := by
   have hlog : Integrable (fun z => Real.log ((gaussianReal 0 1).real
       (Ici ((τ - Real.sqrt q * z) / Real.sqrt (1 - q))))) (gaussianReal 0 1) :=
-    (integrable_log_gaussianTail (τ / Real.sqrt (1 - q)) (-Real.sqrt q / Real.sqrt (1 - q))).congr
-      (ae_of_all _ fun z => by
-        simp only
+    (integrable_log_cdf_affine_gaussianReal (Real.sqrt q / Real.sqrt (1 - q))
+      (-τ / Real.sqrt (1 - q))).congr (ae_of_all _ fun z => by
+        simp only [← measureReal_gaussianReal_Ici_neg]
         congr 3
         ring)
   have hmax : Integrable (fun z => max (τ - z) 0 ^ 2) (gaussianReal 0 1) := by

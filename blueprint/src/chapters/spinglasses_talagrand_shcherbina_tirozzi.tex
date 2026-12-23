@@ -416,6 +416,15 @@ $u(x)\ge-D(1+|x|)$ (3.6); $|u'|,|u''|\le D$ (3.7); and $\kappa\ge\kappa_0>0$, $|
 (3.25), where the book takes $0\le h\le h_0$. By (3.7$'$) we mean the weaker form of (3.7) used below: $u$ is
 differentiable, $|u'|\le D$ and $u'$ is $D$-Lipschitz.
 
+\begin{remark}[One potential for each row]\label{rem:sg-tal:st-families}
+In Lean the potential may depend on the row: the first term of $-H$ is $\sum_{k<M}u_k(S_k(\sigma))$, and the
+standing hypotheses hold for every $u_k$ with the same constant $D$. The book has $u_k=u$. The results of
+Sections~\ref{sec:sg-tal:st-model} and~\ref{sec:sg-tal:st-overlaps} on the original system (convexity, moments, concentration of the
+overlaps under $G$ and in the disorder, concentration of the free energy, the shift of the external field) hold in this
+generality with the same constants and proofs. The cavity method and the
+replica-symmetric equations use the exchangeability of the rows, and are stated for one potential.
+\end{remark}
+
 \begin{lemma}[Convexity and the partition function]\label{lem:sg-tal:st-partition}
   \lean{SpinGlasses.shcherbinaTirozziHamiltonian,
         EuclideanSpace.inner_toLp_const_mul_eq,
@@ -5032,7 +5041,7 @@ needs the two endpoint identities and bounds on the overlap deviations.
 
 \begin{lemma}[Endpoints of the log partition path]
 \label{lem:sg-tal:st-log-partition-endpoints}
-  \lean{measurePreserving_finSuccProd_prod,
+  \lean{MeasureTheory.measurePreserving_piSuccAbove_prod,
         SpinGlasses.integral_log_integral_exp_shcherbinaTirozziCavity_zero,
         SpinGlasses.integral_log_integral_exp_shcherbinaTirozziCavity_one}
   \leanok
@@ -6911,6 +6920,90 @@ Since $\sum_k\mathbb E(t_k+z)_+^2\ge M/\alpha(\tau)\ge(\alpha_0/\alpha(\tau))N$,
 Theorem~\ref{thm:gaussian-system-infeasible} with $m=\alpha_0/\alpha(\tau)>1$.
 \end{proof}
 
+\begin{theorem}[Cover's function counting theorem]\label{thm:sg-tal:cover-count}
+  \lean{Module.Dual.exists_pos_forall_pos_add_smul,
+        Module.Dual.exists_forall_pos_and_ne_zero_iff,
+        Module.Dual.exists_forall_pos_both_sides_iff,
+        Module.Dual.ncard_signPatterns_cons,
+        Module.Dual.linearIndepOn_domRestrict_ker_of_cons,
+        Module.Dual.ncard_signPatterns,
+        Module.Dual.card_lt_finrank_of_forall_eq_zero,
+        Module.Dual.exists_forall_pos_of_forall_nonneg}
+  \leanok
+Let $V$ be a vector space of dimension $N$ over a linearly ordered field, and let $f_0,\dots,f_n$ be linear
+functionals on $V$ in general position: any $N$ of them or fewer are linearly independent. Exactly
+$2\sum_{k<N}\binom nk$ of the vectors $\epsilon\in\{-1,1\}^{n+1}$ have a point $x\in V$ with $\epsilon_if_i(x)>0$ for all $i$.
+Moreover, if some $x\ne0$ satisfies $f_i(x)\ge0$ for all $i$, then some $z$ satisfies $f_i(z)>0$ for all $i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $C(f)$ be the number of the sign vectors with a solution. Add a functional $g\ne0$ to $f_1,\dots,f_n$. A sign vector of
+$f$ extends by both signs of $g$ exactly when it has a solution with $g>0$ and one with $g<0$. By convexity and openness this
+means that it has a solution on the hyperplane $g=0$. So $C(g,f)=C(f)+C(f|_{\ker g})$. The restrictions
+$f_i|_{\ker g}$ are in general position in dimension $N-1$, and Pascal's rule gives the formula by induction on $n$.
+
+For the last statement let $I=\{i:f_i(x)=0\}$. Since $x\ne0$, general position gives $|I|<N$, so $(f_i)_{i\in I}$ is
+linearly independent and some $w$ has $f_i(w)=1$ for $i\in I$. Take $z=x+tw$ with $t>0$ small.
+\end{proof}
+
+\begin{theorem}[Wendel's theorem]\label{thm:sg-tal:wendel}
+  \lean{MeasureTheory.ncard_exists_forall_inner_pos,
+        MeasureTheory.exists_forall_inner_pos_of_forall_inner_nonneg,
+        MeasureTheory.isOpen_setOf_exists_forall_inner_pos,
+        MeasureTheory.measureReal_exists_forall_inner_pos_eq,
+        MeasureTheory.ae_pi_linearIndepOn,
+        MeasureTheory.measureReal_pi_exists_forall_inner_pos_eq}
+  \leanok
+  \uses{thm:sg-tal:cover-count}
+Let $x_0,\dots,x_n$ be random vectors in a Euclidean space of dimension $N$, almost surely in general position, whose joint
+law does not change when the signs of some of them are changed. Then
+\[
+\mathbb P\bigl(\exists y\ \forall i\ \langle x_i,y\rangle>0\bigr)=2^{-n}\sum_{k<N}\binom nk .
+\]
+The hypotheses hold for independent vectors with symmetric laws that do not charge the proper subspaces.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:cover-count}
+By symmetry the probability is the mean over $\epsilon\in\{-1,1\}^{n+1}$ of the probability that the vectors
+$\epsilon_ix_i$ have a solution. So $2^{n+1}$ times it is the expected number of the sign vectors with a solution. By
+Theorem~\ref{thm:sg-tal:cover-count} this number is almost surely $2\sum_{k<N}\binom nk$. For independent vectors,
+$x_i$ is almost surely not in the span of fewer than $N$ of the other ones, because this span is a proper subspace.
+\end{proof}
+
+\begin{theorem}[Threshold zero: the critical density is $2$]\label{thm:sg-tal:gardner-zero-threshold}
+  \lean{SpinGlasses.measureReal_pi_stdGaussian_exists_ne_zero_forall_inner_nonneg_eq,
+        SpinGlasses.measureReal_pi_stdGaussian_exists_ne_zero_forall_inner_nonneg_eq_half,
+        SpinGlasses.tendsto_measureReal_pi_stdGaussian_exists_ne_zero_forall_inner_nonneg_zero,
+        SpinGlasses.tendsto_measureReal_pi_stdGaussian_exists_ne_zero_forall_inner_nonneg_one,
+        Nat.sum_range_choose_div_two_pow_le, Nat.one_sub_sum_range_choose_div_two_pow_le}
+  \leanok
+  \uses{thm:sg-tal:wendel, def:sg-tal:gardner, lem:sg-tal:gardner-density}
+Let $p_{N,M}$ be the probability that some $y\ne0$ in $\mathbb R^N$ satisfies $\langle g_k,y\rangle\ge0$ for all $k\le M$.
+\begin{enumerate}
+\item $p_{N,M}=2^{-(M-1)}\sum_{k<N}\binom{M-1}k$ for $M\ge1$, and $p_{N,2N}=\frac12$ for $N\ge1$.
+\item Let $N\to\infty$ and $M/N\to\alpha$. If $\alpha<\alpha(0)=2$ then $p_{N,M}\to1$. If $\alpha>\alpha(0)$ then
+  $p_{N,M}\to0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:wendel, def:sg-tal:gardner, lem:sg-tal:gardner-density}
+(1) is Theorem~\ref{thm:sg-tal:wendel}. In general position closed and open half-spaces give the same event by
+Theorem~\ref{thm:sg-tal:cover-count}. For $M=2N$ the sum contains half of the binomial coefficients of the odd number
+$2N-1$. For (2) let $n=M-1$. Then $p_{N,M}$ is the probability that a sum of $n$ independent fair signs is at most $2N-2-n$ (count
+the indices with sign $+1$). Hoeffding's inequality gives $p_{N,M}\le e^{-(n-2N)^2/(2n)}$ if $2N\le n$, and
+$1-p_{N,M}\le e^{-(2N-2-n)^2/(2n)}$ if $n+2\le2N$ and $N\le n+1$. Both exponents are at least a constant times $N$ in their
+range of densities. If $N>n+1$ then $p_{N,M}=1$.
+\end{proof}
+
+\begin{remark}[Comparison with the replica-symmetric formula]\label{rem:sg-tal:gardner-zero-threshold}
+Theorem~\ref{thm:sg-tal:gardner-zero-threshold} finds the critical density $\alpha(0)=2$ without
+the replica-symmetric formula. It also decides the case $M=2N$, about which
+Theorems~\ref{thm:sg-tal:gardner-sphere} and~\ref{thm:sg-tal:gardner-empty} say nothing. The argument uses the symmetry
+$g_k\mapsto-g_k$ of the constraints, which is lost for $\tau\ne0$.
+\end{remark}
+
 \begin{remark}[Comparison with the book]\label{rem:sg-tal:gardner-comparison}
 \talsource{Vol.~II, Theorems~8.3.1 and~8.4.1}
 \begin{itemize}
@@ -6971,4 +7064,245 @@ None of these changes the theorems.
   $-\kappa\rho$. With the value
   $1$ the two relations would give $\rho'=x'^2\partial^2_xG-\rho'^2\partial^2_\rho G>0$. The identity (8.87) itself has the right sign.
 \end{itemize}
+\end{remark}
+
+\section{The free energy with one potential for each constraint}\label{sec:sg-tal:st-row-potentials}
+
+This section replaces the potential $u$ of Section~\ref{sec:sg-tal:st-model} by arbitrary potentials $u_1,\dots,u_M$, one for each
+constraint. It gives the free energy up to an error $K/\sqrt N$ for every such family. No law of the potentials is
+assumed, and the replica-symmetric equations are not solved. The motivation is Theorem~3.1 of W.-K.~Chen and
+A.~El Alaoui, \emph{How abundant are good interpolators?} (arXiv:2606.06469): there the constraints are
+$S_k(\sigma)\ge\kappa-xs_k$ with a random number $s_k$ for each constraint.
+
+\begin{definition}[Constraint potential]\label{def:sg-tal:st-constraint-potential}
+  \lean{SpinGlasses.IsConstraintPotential,
+        SpinGlasses.IsConstraintPotential.deriv_bounds,
+        SpinGlasses.IsConstraintPotential.deriv_two_add_sq,
+        SpinGlasses.neg_shcherbinaTirozziHamiltonian_eq_removeRow_add,
+        SpinGlasses.integral_integral_pi_shcherbinaTirozziGibbs_eq_removeRow,
+        SpinGlasses.integral_log_partition_shcherbinaTirozzi_sub_removeRow,
+        MeasureTheory.measurePreserving_piSuccAbove_prod}
+  \leanok
+A \emph{constraint potential} with constant $D$ is a concave function $u\le0$ of class $C^4$ on $\mathbb R$ with
+$u(x)\ge-D(1+|x|)$ and $|u^{(j)}|\le D$ for $1\le j\le4$. For constraint potentials $u_1,\dots,u_M$ let
+\[
+-H(\sigma)=\sum_{k\le M}u_k(S_k(\sigma))-\kappa\|\sigma\|^2+h\sum_{i\le N}g_i\sigma_i,\qquad
+S_k(\sigma)=\frac1{\sqrt N}\sum_{i\le N}g_{k,i}\sigma_i,
+\]
+let $F=\frac1N\mathbb E\log\int e^{-H}$, $\rho_*=\mathbb E\langle R_{1,1}\rangle$ and $q_*=\mathbb E\langle R_{1,2}\rangle$.
+For $0\le q<\rho$ and $v=\rho-q$ let
+\[
+A_k(q,v)=\mathbb E_z\log\mathbb E_\xi\exp u_k(\sqrt q\,z+\sqrt v\,\xi),\qquad
+\Psi(\rho,q)=\frac1N\sum_{k\le M}A_k(q,v)+\frac q{2v}+\frac12\log v-\kappa\rho+\frac{h^2v}2 .
+\]
+In all statements $\kappa_0\le\kappa\le\kappa_1$ with $\kappa_0>0$, $|h|\le h_0$ and $M\le10N$. The constants $K$ and $N_0$
+depend on $\kappa_0,\kappa_1,h_0,D$ only, and $N\ge N_0$.
+\end{definition}
+
+\begin{lemma}[Adding one constraint]\label{lem:sg-tal:st-one-row}
+  \lean{MeasureTheory.inv_pow_integral_exp_le_integral_exp_neg_mul,
+        MeasureTheory.integral_pi_tilted_le_mul_integral_exp_neg_of_nonpos,
+        MeasureTheory.integral_integral_pi_tilted_sqrt_path_le,
+        MeasureTheory.integral_pi_abs_overlap_sub_le,
+        MeasureTheory.abs_integral_pi_tilted_field_sub_le,
+        MeasureTheory.abs_integral_log_integral_exp_field_sub_le,
+        MeasureTheory.exists_abs_integral_pi_tilted_row_sub_le,
+        MeasureTheory.abs_integral_log_integral_exp_row_sub_le,
+        SpinGlasses.exists_integral_exp_mul_selfOverlap_shcherbinaTirozziGibbs_le,
+        SpinGlasses.exists_weighted_overlap_error_le,
+        SpinGlasses.exists_confinement_shcherbinaTirozziHamiltonian,
+        SpinGlasses.exists_abs_log_partition_increment_sub_le,
+        SpinGlasses.exists_abs_overlap_sub_removeRow_le,
+        SpinGlasses.exists_abs_integral_replicas_row_sub_le,
+        SpinGlasses.exists_abs_overlap_increment_le}
+  \leanok
+  \uses{def:sg-tal:st-constraint-potential}
+Let $F'$ and $\rho_*',q_*'$ belong to the system without the constraint $k$. Then
+\[
+\Bigl|N(F-F')-A_k(q_*',\rho_*'-q_*')\Bigr|\le\frac K{\sqrt N},\qquad
+|\rho_*-\rho_*'|+|q_*-q_*'|\le\frac KN .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{def:sg-tal:st-constraint-potential}
+Let $\langle\cdot\rangle'$ be the Gibbs average without the constraint $k$. Then $N(F-F')=\mathbb E\log\langle e^{u_k(S_k)}\rangle'$, and $g_k$ is independent of
+$\langle\cdot\rangle'$. Interpolate between the Gaussian field $S_k(\sigma)$ and the field $\sqrt{q_*'}z+\sqrt{\rho_*'-q_*'}\xi$ with fresh $\xi$ for each
+replica. The derivative contains the differences $R_{l,l'}'-q_*'$ and $R_{l,l}'-\rho_*'$ only, and their means are at most
+$K/\sqrt N$. Since $u_k\le0$, the weights $e^{u_k}$ in the numerators are at most one, and the
+denominators are controlled by $\langle e^{u_k}\rangle^{-n}\le\langle e^{-nu_k}\rangle$ and the linear growth of $u_k$.
+
+For the overlaps the same estimate gives only $K/\sqrt N$. The term of order $1/\sqrt N$ vanishes: at the decoupled end of the
+path, the row is independent of the overlap, so the term is a mean of the centered overlap
+$R'_{l,l'}-\mathbb E\langle R'_{l,l'}\rangle$. The remaining term is a product of two
+differences, and its mean is at most $K/N$.
+\end{proof}
+
+\begin{theorem}[Approximate replica-symmetric equations]\label{thm:sg-tal:st-approx-rs}
+  \lean{MeasureTheory.integral_integral_pi_tilted_row_field_mul_eq,
+        MeasureTheory.integral_tilted_ridge_lineDeriv_eq,
+        MeasureTheory.two_mul_integral_inner_tilted_ridge_eq,
+        MeasureTheory.two_mul_integral_sq_norm_tilted_ridge_eq,
+        MeasureTheory.integrable_and_integral_pi_pair,
+        SpinGlasses.exists_integral_abs_overlap_sub_mean_le,
+        SpinGlasses.integral_integral_field_mul_prod_eq,
+        SpinGlasses.exists_abs_integral_field_mul_deriv_sub_le,
+        SpinGlasses.integral_externalField_shcherbinaTirozzi_eq,
+        SpinGlasses.two_mul_mean_overlap_shcherbinaTirozzi_eq,
+        SpinGlasses.exists_abs_rs_equations_shcherbinaTirozzi_le}
+  \leanok
+  \uses{def:sg-tal:st-constraint-potential, lem:sg-tal:st-one-row}
+Let $v=\rho_*-q_*$, and let $r_k$ and $\bar r_k$ be the means over $z$ of $a_1^2$ and $a_2$, where $a_j$ is the quotient of
+$\mathbb E_\xi(e^{u_k})^{(j)}(\sqrt{q_*}z+\sqrt v\xi)$ and $\mathbb E_\xi e^{u_k(\sqrt{q_*}z+\sqrt v\xi)}$. Then
+\begin{align*}
+\Bigl|2\kappa\rho_*-\Bigl(1+h^2v+\frac1N\sum_k(\rho_*\bar r_k-q_*r_k)\Bigr)\Bigr|&\le\frac K{\sqrt N},\\
+\Bigl|2\kappa q_*-\Bigl(h^2v+\frac1N\sum_k(q_*\bar r_k+\rho_*r_k-2q_*r_k)\Bigr)\Bigr|&\le\frac K{\sqrt N}.
+\end{align*}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{def:sg-tal:st-constraint-potential, lem:sg-tal:st-one-row}
+Integration by parts in $\sigma$ gives the exact identities
+\begin{align*}
+2\kappa\,\mathbb E\langle\|\sigma\|^2\rangle&=N+\sum_k\mathbb E\langle S_ku_k'(S_k)\rangle+h\,\mathbb E\langle g\cdot\sigma\rangle,\\
+2\kappa\,\mathbb E\langle\sigma^1\cdot\sigma^2\rangle&=\sum_k\mathbb E\langle S_k(\sigma^2)u_k'(S_k(\sigma^1))\rangle+h\,\mathbb E\langle g\cdot\sigma\rangle .
+\end{align*}
+Integrate by parts in $g_k$ and in $g$. The results contain overlaps times bounded functions of the fields $S_k(\sigma^l)$. Replace the overlaps by
+their means, which costs $K/\sqrt N$, and compute the functions of the fields with the interpolation of
+Lemma~\ref{lem:sg-tal:st-one-row}. No cavity in $N$ is used, and no symmetry between the constraints.
+\end{proof}
+
+\begin{lemma}[The free energy of one constraint in the two variances]\label{lem:sg-tal:st-row-taylor}
+  \lean{ProbabilityTheory.abs_integral_comp_sqrt_mul_gaussianReal_sub_le,
+        ProbabilityTheory.abs_integral_comp_sqrt_mul_gaussianReal_sub_sub_le,
+        ProbabilityTheory.IsLogBoundedDerivSeq,
+        ProbabilityTheory.gaussianAverageRatio,
+        ProbabilityTheory.IsLogBoundedDerivSeq.hasDerivAt_ratio,
+        ProbabilityTheory.IsLogBoundedDerivSeq.hasDerivAt_ratio_std,
+        ProbabilityTheory.abs_integral_log_gaussian_average_sub_sub_le,
+        SpinGlasses.IsConstraintPotential.exists_isLogBoundedDerivSeq,
+        SpinGlasses.IsConstraintPotential.exists_abs_log_gaussian_average_expansion_le,
+        SpinGlasses.abs_entropy_expansion_le}
+  \leanok
+  \uses{def:sg-tal:st-constraint-potential}
+For $q,q',v,v'\ge0$, including $0$,
+\[
+\Bigl|A_k(q',v')-A_k(q,v)-\frac{v'-v}2\bar r_k-\frac{q'-q}2(\bar r_k-r_k)\Bigr|\le K(|q'-q|+|v'-v|)^2,
+\]
+where $r_k$ and $\bar r_k$ are taken at $(q,v)$ and are at most $K$ in absolute value.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{def:sg-tal:st-constraint-potential}
+In the standard deviations $s=\sqrt q$ and $t=\sqrt v$ the function is smooth. Its derivative in $s$ is $s$ times a function $G$
+that is Lipschitz in $s^2$, by Gaussian integration by parts; the same holds in $t$. The quotients $a_1,\dots,a_4$ are bounded, because
+$|(e^{u})^{(j)}|\le Ke^{u}$.
+\end{proof}
+
+\begin{theorem}[The free energy at the mean overlaps]\label{thm:sg-tal:st-free-energy-mean-overlaps}
+  \lean{SpinGlasses.exists_abs_gradient_functional_le,
+        SpinGlasses.exists_abs_free_energy_sub_rsFunctional_le}
+  \leanok
+  \uses{lem:sg-tal:st-one-row, thm:sg-tal:st-approx-rs, lem:sg-tal:st-row-taylor}
+The gradient of $\Psi$ at $(\rho_*,q_*)$ is at most $K/\sqrt N$, $\rho_*-q_*\ge1/K$ and $0\le q_*\le\rho_*\le K$. Moreover
+\[
+\Bigl|F-\Psi(\rho_*,q_*)-\frac12\log(2\pi e)\Bigr|\le\frac K{\sqrt N}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-one-row, thm:sg-tal:st-approx-rs, lem:sg-tal:st-row-taylor}
+The two combinations of the equations of Theorem~\ref{thm:sg-tal:st-approx-rs} that isolate $\frac1{2v}$ and $\frac{q}{2v^2}$ are the two components of the
+gradient. Their difference bounds $v$ from below, since $r_k$ and $\bar r_k$ are bounded.
+
+Induct on the number of constraints. For $M=0$ both sides are explicit. When a constraint is added, $F$ changes by $\frac1NA_k(q_*',\rho_*'-q_*')$ up to
+$KN^{-3/2}$. The functional changes by the same term and by the effect of the change of the overlaps. The second effect is at most
+the gradient, $K/\sqrt N$, times $K/N$, plus $K/N^2$. The sum of at most $10N$ errors $KN^{-3/2}$ is at most $10K/\sqrt N$.
+\end{proof}
+
+\begin{lemma}[The functional on lines and on rays]\label{lem:sg-tal:st-lines-rays}
+  \lean{HasDerivAt.comp_of_continuous_partial,
+        convexOn_sq_div,
+        MeasureTheory.concaveOn_log_integral_exp_of_prod,
+        ProbabilityTheory.IsLogBoundedDerivSeq.continuous_ratio,
+        ProbabilityTheory.IsLogBoundedDerivSeq.hasDerivAt_integral_ratio_one_sq_overlap,
+        ProbabilityTheory.IsLogBoundedDerivSeq.ratio_two_sub_sq_mem_Icc,
+        ProbabilityTheory.IsLogBoundedDerivSeq.antitoneOn_sq_mul_integral_ratio_one_sq_sub,
+        ProbabilityTheory.IsLogBoundedDerivSeq.concaveOn_integral_log_ray,
+        SpinGlasses.IsConstraintPotential.hasDerivAt_log_gaussian_average,
+        SpinGlasses.hasDerivAt_shcherbinaTirozzi_rsFunctional,
+        SpinGlasses.IsConstraintPotential.antitoneOn_sq_mul_sub,
+        SpinGlasses.IsConstraintPotential.concaveOn_ray,
+        SpinGlasses.concaveOn_rsFunctional_ray_sub_log,
+        SpinGlasses.rsFunctional_line}
+  \leanok
+  \uses{def:sg-tal:st-constraint-potential, lem:sg-tal:st-row-taylor}
+Let $M\le aN$.
+\begin{enumerate}
+\item On $0\le q<\rho$ with $\rho$ fixed, $\partial_q\Psi=\dfrac{g(q)}{2(\rho-q)^2}$, where $g(q')-g(q)\ge(1-a)(q'-q)$ for $q\le q'$.
+\item On the ray $\sqrt q=cv$, $v>0$, with $c\ge0$, the function $\Psi-\frac{1-a}2\log v$ is concave in $v$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{def:sg-tal:st-constraint-potential, lem:sg-tal:st-row-taylor}
+(1) Along the line, $A_k$ has the derivative $-\frac12r_k$, so $g(q)=q-v^2h^2-\frac1N\sum_kv^2r_k$. Write $r_k=\mathbb E_za_1^2$ and
+$d=\partial_ya_1$, the second derivative of $\log\mathbb E_\xi e^{u_k(y+\sqrt v\xi)}$ at $y=\sqrt qz$. Integration by parts in $z$ gives
+$\frac{d}{dq}r_k=\mathbb E_z(d^2-2a_1^2d)$; the terms with the third derivative cancel. Hence
+\[
+\frac{d}{dq}(v^2r_k)=\mathbb E_z\bigl((vd)^2-2va_1^2(1+vd)\bigr)\le1,
+\]
+because $-1\le vd\le0$. The lower bound holds since $1+vd$ is a variance, and the upper bound since the smoothing of a log-concave
+function is log-concave.
+
+(2) For fixed $z$,
+\[
+\log\mathbb E_\xi e^{u_k(cvz+\sqrt v\xi)}+\frac12\log v=\log\int e^{u_k(cvz+x)-x^2/(2v)}\,dx-\frac12\log(2\pi).
+\]
+The exponent is jointly concave in $(x,v)$ for $v>0$, so the right side is concave in $v$ by the Pr\'ekopa--Leindler
+inequality. Integrate over $z$ and sum over $k$. The other terms of $\Psi$ are $\frac{c^2v}2+\frac{h^2v}2-\kappa(c^2v^2+v)$ and
+$\frac12(1-\frac MN)\log v$.
+\end{proof}
+
+\begin{theorem}[The minimax formula for a family of potentials]\label{thm:sg-tal:st-family-minimax}
+  \lean{sub_mul_abs_sub_le_of_hasDerivAt_div_sq,
+        ConcaveOn.le_add_abs_mul_of_sub_mul_log,
+        SpinGlasses.exists_free_energy_minimax_bounds}
+  \leanok
+  \uses{thm:sg-tal:st-free-energy-mean-overlaps, lem:sg-tal:st-lines-rays}
+Let $a<1$. There are $K,Q,N_0$, depending on $\kappa_0,\kappa_1,h_0,D,a$ only, such that for $N\ge N_0$ and $M\le aN$ the number
+$F_0=F-\frac12\log(2\pi e)$ has two properties:
+\begin{enumerate}
+\item for some $\rho\in(0,Q]$ and every $q\in[0,\rho)$, $F_0\le\Psi(\rho,q)+\dfrac K{\sqrt N}$;
+\item for every $\rho>0$ there is $q\in[0,\rho)$ with $\Psi(\rho,q)\le F_0+\dfrac K{\sqrt N}$.
+\end{enumerate}
+In short, $F_0=\sup_{\rho>0}\inf_{0\le q<\rho}\Psi(\rho,q)$ up to $K/\sqrt N$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-free-energy-mean-overlaps, lem:sg-tal:st-lines-rays}
+By Theorem~\ref{thm:sg-tal:st-free-energy-mean-overlaps}, $F_0$ is $\Psi(\rho_*,q_*)$ up to $K/\sqrt N$, and the gradient at this point is at most $K/\sqrt N$.
+
+(1) Take $\rho=\rho_*$. By Lemma~\ref{lem:sg-tal:st-lines-rays}(1), $g$ is increasing with slope at least $1-a$ and $|g(q_*)|\le K/\sqrt N$. So
+$\partial_q\Psi$ is at least $-K/\sqrt N$ to the right of $q_*$ and at most $K/\sqrt N$ to the left. The slope is needed near
+$q=\rho$, where the factor $(\rho-q)^{-2}$ is large: there $g\ge0$.
+
+(2) The ray through $(\rho_*,q_*)$ contains a point with the given $\rho$, since $c^2v^2+v$ takes all positive values. With $v_*=\rho_*-q_*$ and $m$ the
+derivative on the ray at $v_*$, concavity gives
+\[
+\Psi\le\Psi(\rho_*,q_*)+m(v-v_*)-\frac{1-a}2\Bigl(\frac v{v_*}-1-\log\frac v{v_*}\Bigr)\le\Psi(\rho_*,q_*)+|m|v_*
+\]
+if $|m|v_*\le\frac{1-a}4$. This holds for large $N$, because $|m|\le K/\sqrt N$.
+\end{proof}
+
+\begin{remark}[Range, and what is missing for Theorem~3.1 of Chen and El Alaoui]\label{rem:sg-tal:st-family-range}
+The condition $M\le aN$ with $a<1$ is used only in Lemma~\ref{lem:sg-tal:st-lines-rays} and Theorem~\ref{thm:sg-tal:st-family-minimax}, and is the range of Theorem~3.1 of the paper. The
+earlier statements need $M\le10N$. For one threshold $\tau\ge0$, Section~\ref{sec:sg-tal:gardner-sphere} covers all densities below the
+critical one, up to $2$. The proof there uses the sign of $\tau$. The thresholds $\kappa-xs_k$ take both signs for every
+$\kappa$, so that argument does not apply to them.
+
+The route differs from the paper, which works with the limit of the free energy for a random law of the thresholds.
+Here the potentials are fixed, and the estimate is uniform in them. The passage from smooth potentials to the constraints
+$S_k\ge\tau_k$ with different $\tau_k$, the integration over the slices of the sphere, and hence Theorem~3.1 itself, are not
+formalized.
 \end{remark}

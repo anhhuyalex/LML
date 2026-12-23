@@ -207,12 +207,13 @@ local notation "conf[" κ ", " h ", " g₀ ", " x "]" =>
 private theorem log_integral_exp_neg_shcherbinaTirozziHamiltonian_eq {N M : ℕ} {κ h : ℝ}
     (hκ : 0 < κ) {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ y, u y ≤ 0)
     (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :
-    Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) =
+    Real.log (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) =
       (N : ℝ) / 2 * Real.log (π / κ) + (h ^ 2 * ‖WithLp.toLp 2 d.2‖ ^ 2 / (4 * κ) +
         Real.log (∫ x : ℝ^N, Real.exp (∑ k, u ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (d.1 k),
           conf[κ, h, d.2, x]⟫)) ∂stdGaussian (ℝ^N))) := by
-  have hZ := integral_exp_pos (integrable_exp_neg_shcherbinaTirozziHamiltonian (h := h) hκ
-    hu hu0 d.1 d.2)
+  have hZ := integral_exp_pos
+    (integrable_exp_neg_shcherbinaTirozziHamiltonian (h := h) hκ (fun _ => hu)
+      (fun _ => hu0) d.1 d.2)
   rw [integral_exp_neg_shcherbinaTirozziHamiltonian_eq_shift hκ] at hZ ⊢
   have h1 : 0 < (π / κ) ^ ((N : ℝ) / 2) := by positivity
   have h2 := pos_of_mul_pos_right hZ h1.le
@@ -301,17 +302,18 @@ private theorem exists_penalty_measurableSet_le_log {κ₀ κ₁ α₀ h₀ τ �
   have hmean := (hN₀ n M κ h q₀ ρ₀ (by omega) (by
     rw [div_le_iff₀ (by positivity)]
     exact_mod_cast hM) hκ hκ' hh hq₀ hqρ (by exact_mod_cast hcq) (by exact_mod_cast hcρ)).2
-  have hbound := hconcen (n + 1) M κ h u hκ hκ' hh (le_ten_mul_of_le_mul hα₀ hM) (by omega) hu0
-    hgrow hud (fun x => (hD1 x).trans hDD') _ rfl
+  have hbound := hconcen (n + 1) M κ h (fun _ => u) hκ hκ' hh (le_ten_mul_of_le_mul hα₀ hM)
+    (by omega) (fun _ => hu0) (fun _ => hgrow) (fun _ => hud) (fun _ x => (hD1 x).trans hDD') _ rfl
   set m := ∫ e, (((n + 1 : ℕ) : ℝ))⁻¹ * Real.log (∫ σ, Real.exp
-    (-shcherbinaTirozziHamiltonian κ h u e.1 e.2 σ)) ∂law[n + 1, M] with hm
+    (-shcherbinaTirozziHamiltonian κ h (fun _ => u) e.1 e.2 σ)) ∂law[n + 1, M] with hm
   have hfm : Measurable fun d : (Fin M → Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ) =>
       ((n + 1 : ℕ) : ℝ)⁻¹ * Real.log (∫ σ, Real.exp
-        (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) :=
-    ((measurable_shcherbinaTirozziHamiltonian κ h hum.measurable).neg.exp.stronglyMeasurable
+        (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) :=
+    ((measurable_shcherbinaTirozziHamiltonian κ h
+      (fun _ => hum.measurable)).neg.exp.stronglyMeasurable
       |>.integral_prod_right).measurable.log.const_mul _
   refine ⟨{d | |((n + 1 : ℕ) : ℝ)⁻¹ * Real.log (∫ σ, Real.exp
-      (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) - m| < ε / 2},
+      (-shcherbinaTirozziHamiltonian κ h (fun _ => u) d.1 d.2 σ)) - m| < ε / 2},
     measurableSet_lt (continuous_abs.measurable.comp (hfm.sub_const m)) measurable_const, ?_,
     fun d hd => ?_⟩
   · refine (measureReal_mono fun d hd => (by

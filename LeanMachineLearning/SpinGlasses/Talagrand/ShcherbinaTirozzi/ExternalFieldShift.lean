@@ -17,12 +17,12 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 In the Shcherbina-Tirozzi model with confinement `κ`, the configuration is `σ = b x`, where `x` is a
 standard Gaussian vector and `b = 1 / √(2 κ)`. The factor `exp (h ⟪g₀, σ⟫)` of the external field
 turns `σ` into `b (x + b h g₀)` and multiplies the partition function by
-`exp (h² ‖g₀‖² / (4 κ))`. Both for a potential `u` and for hard constraints, the partition function
+`exp (h² ‖g₀‖² / (4 κ))`. Both for potentials `u k` and for hard constraints, the partition function
 is therefore an average over a standard Gaussian vector, with a shift that depends on `g₀` only.
 
 ## Main results
 
-* `SpinGlasses.integral_exp_neg_shcherbinaTirozziHamiltonian_eq_shift`: a potential `u`.
+* `SpinGlasses.integral_exp_neg_shcherbinaTirozziHamiltonian_eq_shift`: potentials `u k`.
 * `SpinGlasses.setIntegral_hardConstraint_eq_shift`: hard constraints.
 
 ## References
@@ -65,16 +65,16 @@ private theorem sum_mul_eq_inner (g : Fin N → ℝ) (σ : ℝ^N) :
   rw [PiLp.inner_apply]
   simp only [RCLike.inner_apply, conj_trivial, mul_comm]
 
-/-- **The partition function of a potential, with the external field as a shift.** -/
+/-- **The partition function of potentials, with the external field as a shift.** -/
 theorem integral_exp_neg_shcherbinaTirozziHamiltonian_eq_shift {κ : ℝ} (hκ : 0 < κ) (h : ℝ)
-    (u : ℝ → ℝ) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
+    (u : Fin M → ℝ → ℝ) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     ∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u g g₀ σ) =
       (Real.pi / κ) ^ ((N : ℝ) / 2) * (Real.exp (h ^ 2 * ‖WithLp.toLp 2 g₀‖ ^ 2 / (4 * κ)) *
-        ∫ x : ℝ^N, Real.exp (∑ k, u ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (g k),
+        ∫ x : ℝ^N, Real.exp (∑ k, u k ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (g k),
           (Real.sqrt (2 * κ))⁻¹ • (x + ((Real.sqrt (2 * κ))⁻¹ * h) • WithLp.toLp 2 g₀)⟫))
           ∂stdGaussian (ℝ^N)) := by
   rw [← integral_mul_exp_field_eq_shift hκ h g₀ fun σ : ℝ^N =>
-    Real.exp (∑ k, u ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (g k), σ⟫)),
+    Real.exp (∑ k, u k ((Real.sqrt N)⁻¹ * ⟪WithLp.toLp 2 (g k), σ⟫)),
     integral_map_inv_sqrt_smul_stdGaussian (by positivity), ← mul_assoc, finrank_euclideanSpace_fin,
     show 2 * κ / (2 * Real.pi) = (Real.pi / κ)⁻¹ by field_simp, Real.inv_rpow (by positivity),
     mul_inv_cancel₀ (by positivity), one_mul]

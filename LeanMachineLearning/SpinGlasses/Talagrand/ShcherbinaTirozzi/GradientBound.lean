@@ -45,15 +45,16 @@ variable {N M : ℕ}
 
 /-- The covariance bound for a Lipschitz vector function of the configuration under the Gibbs
 measure: `‖⟨f (F - ⟨F⟩)⟩‖ ≤ A √(32 ⟨f²⟩ / κ)`. -/
-private theorem norm_integral_smul_sub_mean_le_of_lipschitz {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
-    (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0) (g : Fin M → Fin N → ℝ)
+private theorem norm_integral_smul_sub_mean_le_of_lipschitz {κ h : ℝ} (hκ : 0 < κ)
+    {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0) (g : Fin M → Fin N → ℝ)
     (g₀ : Fin N → ℝ) (G : Measure (ℝ^N))
     (hG : G = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ)
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     {F : ℝ^N → V} {A : ℝ} (hA : 0 ≤ A)
     (hlip : ∀ σ τ, ‖F σ - F τ‖ ≤ A * ‖σ - τ‖) {f : ℝ^N → ℝ} (hf : MemLp f 2 G) :
     ‖∫ σ, f σ • (F σ - ∫ τ, F τ ∂G) ∂G‖ ≤ A * Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) := by
-  have hum := hu.measurable_of_univ
+  have hum := fun k => (hu k).measurable_of_univ
   have key := norm_integral_smul_sub_integral_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
     (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ MeasurableSet.univ
     (NeZero.ne _)
@@ -65,7 +66,8 @@ private theorem norm_integral_smul_sub_mean_le_of_lipschitz {κ h : ℝ} (hκ : 
 
 /-- **Lemma 3.1.13:** for `f ∈ L²(G)`, `‖⟨(σ - ⟨σ⟩) f⟩‖ ≤ √(32 ⟨f²⟩ / κ)`. -/
 theorem norm_integral_smul_sub_mean_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 0 < κ)
-    {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0) (g : Fin M → Fin N → ℝ)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    (g : Fin M → Fin N → ℝ)
     (g₀ : Fin N → ℝ) (G : Measure (ℝ^N))
     (hG : G = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ)
     {f : ℝ^N → ℝ} (hf : MemLp f 2 G) :
@@ -92,16 +94,17 @@ private theorem sum_sq_field_le (g : Fin M → Fin N → ℝ) (v : ℝ^N) :
 
 /-- With `U σ = (u' (S_k σ))_k` and `u'` `D`-Lipschitz, the map `U` is
 `D ‖g‖ / √N`-Lipschitz. -/
-private theorem norm_deriv_field_sub_le {u : ℝ → ℝ} {D : ℝ}
-    (hD : ∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) (g : Fin M → Fin N → ℝ) (σ τ : ℝ^N) :
-    ‖(WithLp.toLp 2 fun k => deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) : ℝ^M) -
-        WithLp.toLp 2 fun k => deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * τ i)‖ ≤
+private theorem norm_deriv_field_sub_le {u : Fin M → ℝ → ℝ} {D : ℝ} (hD0 : 0 ≤ D)
+    (hD : ∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|) (g : Fin M → Fin N → ℝ)
+    (σ τ : ℝ^N) :
+    ‖(WithLp.toLp 2 fun k => deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) : ℝ^M) -
+        WithLp.toLp 2 fun k => deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * τ i)‖ ≤
       D * ((Real.sqrt N)⁻¹ * ‖Matrix.of g‖) * ‖σ - τ‖ := by
-  have hD0 : 0 ≤ D := by simpa using (abs_nonneg _).trans (hD 1 0)
-  have hlip : LipschitzWith D.toNNReal (deriv u) := LipschitzWith.of_dist_le_mul fun a b => by
+  have hlip (k : Fin M) : LipschitzWith D.toNNReal (deriv (u k)) :=
+      LipschitzWith.of_dist_le_mul fun a b => by
     rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal D hD0]
-    exact hD a b
-  have h := (PiLp.lipschitzWith_toLp_comp (p := 2) fun _ : Fin M => hlip).dist_le_mul
+    exact hD k a b
+  have h := (PiLp.lipschitzWith_toLp_comp (p := 2) hlip).dist_le_mul
     (WithLp.toLp 2 fun k => (Real.sqrt N)⁻¹ * ∑ i, g k i * σ i)
     (WithLp.toLp 2 fun k => (Real.sqrt N)⁻¹ * ∑ i, g k i * τ i)
   rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal D hD0] at h
@@ -116,14 +119,15 @@ private theorem norm_deriv_field_sub_le {u : ℝ → ℝ} {D : ℝ}
 
 /-- **Lemma 3.1.14:** if `u'` is `D`-Lipschitz, then `σ ↦ ∑_k u'(S_k σ) y_k` is Lipschitz with
 constant `D ‖g‖ ‖y‖ / √N`, where `‖g‖` is the operator norm of the disorder matrix. -/
-theorem abs_sum_deriv_field_mul_sub_le {u : ℝ → ℝ} {D : ℝ}
-    (hD : ∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) (g : Fin M → Fin N → ℝ) (y : Fin M → ℝ)
+theorem abs_sum_deriv_field_mul_sub_le {u : Fin M → ℝ → ℝ} {D : ℝ}
+    (hD0 : 0 ≤ D) (hD : ∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|)
+    (g : Fin M → Fin N → ℝ) (y : Fin M → ℝ)
     (σ τ : ℝ^N) :
-    |(∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) * y k) -
-        ∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * τ i) * y k| ≤
+    |(∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) * y k) -
+        ∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * τ i) * y k| ≤
       D * ((Real.sqrt N)⁻¹ * ‖Matrix.of g‖) * Real.sqrt (∑ k, y k ^ 2) * ‖σ - τ‖ := by
-  have hinner : ∀ σ : ℝ^N, ∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) * y k =
-      ⟪(WithLp.toLp 2 fun k => deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) : ℝ^M),
+  have hinner : ∀ σ : ℝ^N, ∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) * y k =
+      ⟪(WithLp.toLp 2 fun k => deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) : ℝ^M),
         WithLp.toLp 2 y⟫ := fun σ => by
     rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct]
     exact Finset.sum_congr rfl fun k _ => mul_comm _ _
@@ -132,27 +136,27 @@ theorem abs_sum_deriv_field_mul_sub_le {u : ℝ → ℝ} {D : ℝ}
     simp only [Real.norm_eq_abs, sq_abs]
   rw [hinner, hinner, ← inner_sub_left, ← hy]
   refine (abs_real_inner_le_norm _ _).trans ((mul_le_mul_of_nonneg_right
-    (norm_deriv_field_sub_le hD g σ τ) (norm_nonneg _)).trans_eq ?_)
+    (norm_deriv_field_sub_le hD0 hD g σ τ) (norm_nonneg _)).trans_eq ?_)
   ring
 
 /-- **Lemma 3.1.15:** with `U σ = (u'(S_k σ))_k` and `u'` `D`-Lipschitz, every `f ∈ L²(G)`
 satisfies `‖⟨(U - ⟨U⟩) f⟩‖ ≤ (D ‖g‖ / √N) √(32 ⟨f²⟩ / κ)`. -/
-theorem norm_integral_smul_deriv_field_sub_mean_le {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
-    (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
-    {D : ℝ} (hD : ∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) (g : Fin M → Fin N → ℝ)
+theorem norm_integral_smul_deriv_field_sub_mean_le {κ h : ℝ} (hκ : 0 < κ) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    {D : ℝ} (hD0 : 0 ≤ D) (hD : ∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|)
+    (g : Fin M → Fin N → ℝ)
     (g₀ : Fin N → ℝ) (G : Measure (ℝ^N))
     (hG : G = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ)
     {f : ℝ^N → ℝ} (hf : MemLp f 2 G)
     (U : ℝ^N → ℝ^M)
-    (hU : ∀ σ, U σ = WithLp.toLp 2 fun k => deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i)) :
+    (hU : ∀ σ, U σ = WithLp.toLp 2 fun k => deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i)) :
     ‖∫ σ, f σ • (U σ - ∫ τ, U τ ∂G) ∂G‖ ≤
       D * ((Real.sqrt N)⁻¹ * ‖Matrix.of g‖) * Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) := by
-  have hD0 : 0 ≤ D := by simpa using (abs_nonneg _).trans (hD 1 0)
   set L : ℝ := D * ((Real.sqrt N)⁻¹ * ‖Matrix.of g‖) with hL
   have hL0 : 0 ≤ L := by positivity
   have hUnorm : ∀ σ τ, ‖U σ - U τ‖ ≤ L * ‖σ - τ‖ := fun σ τ => by
     rw [hU, hU]
-    exact norm_deriv_field_sub_le hD g σ τ
+    exact norm_deriv_field_sub_le hD0 hD g σ τ
   exact norm_integral_smul_sub_mean_le_of_lipschitz (h := h) hκ hu hu0 g g₀ G hG
     hL0 hUnorm hf
 
@@ -160,12 +164,12 @@ theorem norm_integral_smul_deriv_field_sub_mean_le {κ h : ℝ} (hκ : 0 < κ) {
 growth, `t ↦ ⟨F⟩_{g + t Δ, g₀ + t Δ₀}` has derivative `⟨F X⟩ - ⟨F⟩ ⟨X⟩` at `t`, where
 `X σ = ∑_k u'(S_k σ) S_k^Δ σ + h ∑_i Δ₀_i σ_i` is the derivative of `-H`. -/
 theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < κ)
-    {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0) {D : ℝ}
-    (hD : ∀ x, |deriv u x| ≤ D) (g Δ : Fin M → Fin N → ℝ) (g₀ Δ₀ : Fin N → ℝ)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Differentiable ℝ (u k)) (hu0 : ∀ k x, u k x ≤ 0) {D : ℝ}
+    (hD : ∀ k x, |deriv (u k) x| ≤ D) (g Δ : Fin M → Fin N → ℝ) (g₀ Δ₀ : Fin N → ℝ)
     {F : ℝ^N → ℝ} (hF : Measurable F) {c : ℝ} {m : ℕ}
     (hFb : ∀ σ, |F σ| ≤ c * (1 + ‖σ‖) ^ m) (t : ℝ) :
     ∀ X : ℝ^N → ℝ,
-      (∀ σ, X σ = (∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, (g k i + t * Δ k i) * σ i) *
+      (∀ σ, X σ = (∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, (g k i + t * Δ k i) * σ i) *
         ((Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i)) + h * ∑ i, Δ₀ i * σ i) →
       HasDerivAt (fun r => ∫ σ, F σ ∂(volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u
           (fun k i => g k i + r * Δ k i) (fun i => g₀ i + r * Δ₀ i) σ))
@@ -191,7 +195,7 @@ theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < 
     ring
   have hH : ∀ r : ℝ, (fun σ : ℝ^N => -shcherbinaTirozziHamiltonian κ h u
         (fun k i => g k i + r * Δ k i) (fun i => g₀ i + r * Δ₀ i) σ) =
-      fun σ => (∑ k, u ⟪v k + r • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + r • c', σ⟫ := fun r => by
+      fun σ => (∑ k, u k ⟪v k + r • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + r • c', σ⟫ := fun r => by
     funext σ
     have e : a + r • c' = WithLp.toLp 2 (fun i => h * (g₀ i + r * Δ₀ i)) := by
       ext i
@@ -199,7 +203,7 @@ theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < 
       ring
     rw [neg_shcherbinaTirozziHamiltonian_eq, e]
     simp only [hline]
-  have hXe : X = fun σ => (∑ k, deriv u ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c', σ⟫ := by
+  have hXe : X = fun σ => (∑ k, deriv (u k) ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c', σ⟫ := by
     funext σ
     have h1 : ∀ k, ⟪w k, σ⟫ = (Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i := fun k =>
       EuclideanSpace.inner_toLp_const_mul_eq _ _ _
@@ -213,25 +217,25 @@ theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < 
 /-- **The covariance bound behind Proposition 3.1.16.** For a centered `f ∈ L²(G)` and the
 derivative `X` of `-H` in the disorder direction `(Δ, Δ₀)`,
 `|⟨f X⟩| ≤ √(32 ⟨f²⟩ / κ) (D √(M / N) + |h| + D ‖g‖ ‖⟨σ⟩‖ / N) √(∑ Δ² + ∑ Δ₀²)`. -/
-theorem abs_integral_mul_disorderDerivative_le {κ h : ℝ} (hκ : 0 < κ) {u : ℝ → ℝ}
-    (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
-    {D : ℝ} (hD1 : ∀ x, |deriv u x| ≤ D) (hD2 : ∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|)
+theorem abs_integral_mul_disorderDerivative_le {κ h : ℝ} (hκ : 0 < κ) {u : Fin M → ℝ → ℝ}
+    (hu : ∀ k, ConcaveOn ℝ Set.univ (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    {D : ℝ} (hD0 : 0 ≤ D) (hD1 : ∀ k x, |deriv (u k) x| ≤ D)
+    (hD2 : ∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|)
     (hN : 1 ≤ N) (g Δ : Fin M → Fin N → ℝ) (g₀ Δ₀ : Fin N → ℝ)
     (G : Measure (ℝ^N))
     (hG : G = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ)
     {f : ℝ^N → ℝ} (hf : MemLp f 2 G) (hf0 : ∫ σ, f σ ∂G = 0)
     (X : ℝ^N → ℝ)
-    (hX : ∀ σ, X σ = (∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
+    (hX : ∀ σ, X σ = (∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
         ((Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i)) + h * ∑ i, Δ₀ i * σ i) :
     |∫ σ, f σ * X σ ∂G| ≤ Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) *
       (D * Real.sqrt (M / N) + |h| + D * ‖Matrix.of g‖ * ‖∫ σ, σ ∂G‖ / N) *
         Real.sqrt ((∑ k, ∑ i, Δ k i ^ 2) + ∑ i, Δ₀ i ^ 2) := by
-  have hum := hu.measurable_of_univ
+  have hum := fun k => (hu k).measurable_of_univ
   have : IsProbabilityMeasure G := by
     rw [hG]; exact isProbabilityMeasure_shcherbinaTirozziGibbs hκ hum hu0 g g₀
   have hid : MemLp (fun σ : ℝ^N => σ) 2 G := by
     rw [hG]; exact memLp_id_shcherbinaTirozziGibbs hκ hum hu0 g g₀
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   set b : ℝ^N := ∫ σ, σ ∂G with hb
   set Φ : ℝ := Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) with hΦ
@@ -242,14 +246,14 @@ theorem abs_integral_mul_disorderDerivative_le {κ h : ℝ} (hκ : 0 < κ) {u : 
   have hA00 : 0 ≤ A₀ := Finset.sum_nonneg fun i _ => sq_nonneg _
   set δ : ℝ := Real.sqrt (A + A₀) with hδ
   have hfield : ∀ k : Fin M, Measurable fun σ : ℝ^N =>
-      deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) := fun k =>
-    (measurable_deriv u).comp ((Finset.measurable_sum _ fun i _ =>
+      deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) := fun k =>
+    (measurable_deriv (u k)).comp ((Finset.measurable_sum _ fun i _ =>
       ((PiLp.continuous_apply 2 (fun _ : Fin N => ℝ) i).measurable).const_mul _).const_mul _)
   set φ : Fin M → ℝ^N → ℝ := fun k σ =>
-    f σ * deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) with hφ
+    f σ * deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) with hφ
   have hφb : ∀ k σ, ‖φ k σ‖ ≤ D * ‖f σ‖ := fun k σ => by
     rw [hφ, norm_mul, mul_comm D]
-    exact mul_le_mul_of_nonneg_left (hD1 _) (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_left (hD1 k _) (norm_nonneg _)
   have hφL : ∀ k, MemLp (φ k) 2 G := fun k =>
     hf.of_le_mul (hf.aestronglyMeasurable.mul (hfield k).aestronglyMeasurable) (ae_of_all _ (hφb k))
   set v : Fin M → ℝ^N :=
@@ -274,10 +278,10 @@ theorem abs_integral_mul_disorderDerivative_le {κ h : ℝ} (hκ : 0 < κ) {u : 
     norm_integral_smul_sub_mean_shcherbinaTirozziGibbs_le hκ hu hu0 g g₀ G hG hf
   -- Lemma 3.1.15
   set U : ℝ^N → ℝ^M := fun σ =>
-    WithLp.toLp 2 fun k => deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) with hU
+    WithLp.toLp 2 fun k => deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) with hU
   set V : ℝ^M := ∫ σ, f σ • (U σ - ∫ τ, U τ ∂G) ∂G with hV
   have hVn : ‖V‖ ≤ D * ((Real.sqrt N)⁻¹ * ‖Matrix.of g‖) * Φ :=
-    norm_integral_smul_deriv_field_sub_mean_le hκ hu hu0 hD2 g g₀ G hG hf U fun _ => rfl
+    norm_integral_smul_deriv_field_sub_mean_le hκ hu hu0 hD0 hD2 g g₀ G hG hf U fun _ => rfl
   have hUm : Measurable U := (WithLp.measurable_toLp 2 (Fin M → ℝ)).comp
     (Measurable.of_eval fun k => hfield k)
   have hUL : MemLp U 2 G := by
@@ -285,7 +289,7 @@ theorem abs_integral_mul_disorderDerivative_le {κ h : ℝ} (hκ : 0 < κ) {u : 
       (ae_of_all _ fun σ => ?_)
     rw [EuclideanSpace.norm_eq]
     refine Real.sqrt_le_sqrt ((Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) =>
-      pow_le_pow_left₀ (norm_nonneg _) (show ‖U σ k‖ ≤ D from hD1 _) 2).trans_eq ?_)
+      pow_le_pow_left₀ (norm_nonneg _) (show ‖U σ k‖ ≤ D from hD1 k _) 2).trans_eq ?_)
     simp
   have hVk : ∀ k, V k = ∫ σ, φ k σ ∂G := fun k => by
     have h := (integral_smul_apply_eq_apply_integral_smul_sub_add hf hUL
@@ -384,22 +388,21 @@ theorem abs_integral_mul_disorderDerivative_le {κ h : ℝ} (hκ : 0 < κ) {u : 
 /-- The square of the covariance bound for an observable whose centered version has second
 moment of order `B / N²`. -/
 private theorem sq_integral_mul_disorderDerivative_le {κ₀ κ h h₀ D c K₉ B : ℝ} (hκ₀ : 0 < κ₀)
-    (hκ : κ₀ ≤ κ) (hh : |h| ≤ h₀) {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u)
-    (hu0 : ∀ x, u x ≤ 0) (hD1 : ∀ x, |deriv u x| ≤ D)
-    (hD2 : ∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) (hN : 1 ≤ N) (hM : M ≤ 10 * N)
+    (hκ : κ₀ ≤ κ) (hh : |h| ≤ h₀) {u : Fin M → ℝ → ℝ} (hu : ∀ k, ConcaveOn ℝ Set.univ (u k))
+    (hu0 : ∀ k x, u k x ≤ 0) (hD0 : 0 ≤ D) (hD1 : ∀ k x, |deriv (u k) x| ≤ D)
+    (hD2 : ∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|) (hN : 1 ≤ N) (hM : M ≤ 10 * N)
     (g Δ : Fin M → Fin N → ℝ) (g₀ Δ₀ : Fin N → ℝ) (G : Measure (ℝ^N))
     (hG : G = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ)
     {f : ℝ^N → ℝ} (hf : MemLp f 2 G) (hf0 : ∫ σ, f σ ∂G = 0)
     (hc : 0 ≤ c) (hK₉ : 0 ≤ K₉) (hB : 0 ≤ B) (hf2 : ∫ σ, f σ ^ 2 ∂G ≤ c * B / (N : ℝ) ^ 2)
     (hb : ‖∫ σ, σ ∂G‖ ^ 2 ≤ K₉ * B) (X : ℝ^N → ℝ)
-    (hX : ∀ σ, X σ = (∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
+    (hX : ∀ σ, X σ = (∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
         ((Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i)) + h * ∑ i, Δ₀ i * σ i) :
     (∫ σ, f σ * X σ ∂G) ^ 2 ≤
       64 * c / κ₀ * ((4 * D + h₀) ^ 2 + D ^ 2 * K₉) *
         (B / (N : ℝ) ^ 2 + B ^ 2 * ‖Matrix.of g‖ ^ 2 / (N : ℝ) ^ 4) *
           ((∑ k, ∑ i, Δ k i ^ 2) + ∑ i, Δ₀ i ^ 2) := by
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   have hMN : Real.sqrt (M / N) ≤ 4 := by
     refine Real.sqrt_le_iff.2 ⟨by norm_num, ?_⟩
@@ -409,7 +412,7 @@ private theorem sq_integral_mul_disorderDerivative_le {κ₀ κ h h₀ D c K₉ 
   have key : |∫ σ, f σ * X σ ∂G| ≤ Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) *
       (4 * D + |h| + D * ‖Matrix.of g‖ * ‖∫ σ, σ ∂G‖ / N) *
         Real.sqrt ((∑ k, ∑ i, Δ k i ^ 2) + ∑ i, Δ₀ i ^ 2) := by
-    refine (abs_integral_mul_disorderDerivative_le hκ0 hu hu0 hD1 hD2 hN g Δ g₀ Δ₀ G hG hf hf0
+    refine (abs_integral_mul_disorderDerivative_le hκ0 hu hu0 hD0 hD1 hD2 hN g Δ g₀ Δ₀ G hG hf hf0
       X hX).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_
         (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _))
     have h4 : D * Real.sqrt (M / N) ≤ 4 * D :=
@@ -451,12 +454,12 @@ private theorem sq_integral_mul_disorderDerivative_le {κ₀ κ h h₀ D c K₉ 
 
 /-- The derivative of `-H` in a direction of the disorder is square integrable under any
 probability measure with a square integrable configuration. -/
-private theorem memLp_disorderDerivative {u : ℝ → ℝ} {D : ℝ}
-    (hD : ∀ x, |deriv u x| ≤ D) (g Δ : Fin M → Fin N → ℝ)
+private theorem memLp_disorderDerivative {u : Fin M → ℝ → ℝ} {D : ℝ}
+    (hD : ∀ k x, |deriv (u k) x| ≤ D) (g Δ : Fin M → Fin N → ℝ)
     (Δ₀ : Fin N → ℝ) (h : ℝ) (G : Measure (ℝ^N))
     (hid : MemLp (fun σ : ℝ^N => σ) 2 G)
     (X : ℝ^N → ℝ)
-    (hX : ∀ σ, X σ = (∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
+    (hX : ∀ σ, X σ = (∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
         ((Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i)) + h * ∑ i, Δ₀ i * σ i) :
     MemLp X 2 G := by
   have hlin : ∀ a : Fin N → ℝ, ∀ c : ℝ,
@@ -465,19 +468,19 @@ private theorem memLp_disorderDerivative {u : ℝ → ℝ} {D : ℝ}
       (WithLp.toLp 2 (fun i => c * a i) : ℝ^N)
     simpa only [EuclideanSpace.inner_toLp_const_mul_eq] using h1
   have hfield : ∀ k : Fin M, Measurable fun σ : ℝ^N =>
-      deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) := fun k =>
-    (measurable_deriv u).comp ((Finset.measurable_sum _ fun i _ =>
+      deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) := fun k =>
+    (measurable_deriv (u k)).comp ((Finset.measurable_sum _ fun i _ =>
       ((PiLp.continuous_apply 2 (fun _ : Fin N => ℝ) i).measurable).const_mul _).const_mul _)
   have hsum : MemLp (fun σ : ℝ^N =>
-      ∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
+      ∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
         ((Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i)) 2 G := by
     refine memLp_finsetSum _ fun k _ => (hlin (Δ k) (Real.sqrt N)⁻¹).of_le_mul (c := D)
       ((hfield k).aestronglyMeasurable.mul
         (hlin (Δ k) (Real.sqrt N)⁻¹).aestronglyMeasurable)
       (ae_of_all _ fun σ => ?_)
     rw [norm_mul]
-    exact mul_le_mul_of_nonneg_right (hD _) (norm_nonneg _)
-  have e : X = fun σ => (∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
+    exact mul_le_mul_of_nonneg_right (hD k _) (norm_nonneg _)
+  have e : X = fun σ => (∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
       ((Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i)) + h * ∑ i, Δ₀ i * σ i := funext hX
   rw [e]
   exact hsum.add (hlin Δ₀ h)
@@ -486,11 +489,11 @@ private theorem memLp_disorderDerivative {u : ℝ → ℝ} {D : ℝ}
 `⟨R_{1,1}⟩` satisfies `d² ≤ K (B^* / N² + B^{*2} ‖g‖² / N⁴) ‖(Δ, Δ₀)‖²`. -/
 theorem exists_hasDerivAt_integral_shcherbinaTirozzi_selfOverlap_line (κ₀ h₀ D : ℝ)
     (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : ℝ → ℝ) (g Δ : Fin M → Fin N → ℝ)
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ) (g Δ : Fin M → Fin N → ℝ)
       (g₀ Δ₀ : Fin N → ℝ), κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → 1 ≤ N →
-      ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
-      Differentiable ℝ u → (∀ x, |deriv u x| ≤ D) →
-      (∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) →
+      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) →
+      (∀ k, Differentiable ℝ (u k)) → (∀ k x, |deriv (u k) x| ≤ D) →
+      (∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|) →
       ∃ d : ℝ, HasDerivAt (fun t => ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2
             ∂(volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u
               (fun k i => g k i + t * Δ k i) (fun i => g₀ i + t * Δ₀ i) σ)) d 0 ∧
@@ -498,12 +501,17 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_selfOverlap_line (κ₀ h�
             (N + Real.sqrt (∑ k, ∑ i, g k i ^ 2) + ∑ i, g₀ i ^ 2) ^ 2 * ‖Matrix.of g‖ ^ 2 /
               (N : ℝ) ^ 4) * ((∑ k, ∑ i, Δ k i ^ 2) + ∑ i, Δ₀ i ^ 2) := by
   obtain ⟨K₁₁, hK₁₁, h335⟩ :=
-    exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le κ₀ h₀ D hκ₀
-  obtain ⟨K₉, hK₉, h319⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ D hκ₀
-  refine ⟨64 * K₁₁ / κ₀ * ((4 * D + h₀) ^ 2 + D ^ 2 * K₉), by positivity,
+    exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le κ₀ h₀ |D| hκ₀
+  obtain ⟨K₉, hK₉, h319⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ |D| hκ₀
+  refine ⟨64 * K₁₁ / κ₀ * ((4 * |D| + h₀) ^ 2 + |D| ^ 2 * K₉), by positivity,
     fun N M κ h u g Δ g₀ Δ₀ hκ hh hM hN hu hu0 hD hud hD1 hD2 => ?_⟩
+  replace hD (k x) : -|D| * (1 + |x|) ≤ u k x := (mul_le_mul_of_nonneg_right
+    (neg_le_neg (le_abs_self D)) (by positivity)).trans (hD k x)
+  replace hD1 (k x) : |deriv (u k) x| ≤ |D| := (hD1 k x).trans (le_abs_self D)
+  replace hD2 (k a b) : |deriv (u k) a - deriv (u k) b| ≤ |D| * |a - b| :=
+    (hD2 k a b).trans (mul_le_mul_of_nonneg_right (le_abs_self D) (abs_nonneg _))
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum := hu.measurable_of_univ
+  have hum := fun k => (hu k).measurable_of_univ
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
   set G := volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ with hG
@@ -520,7 +528,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_selfOverlap_line (κ₀ h�
     exact (mul_le_of_le_one_left (sq_nonneg _) (inv_le_one_of_one_le₀ hN1)).trans
       (pow_le_pow_left₀ (norm_nonneg _) (le_add_of_nonneg_left zero_le_one) 2)
   set X : ℝ^N → ℝ := fun σ =>
-    (∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
+    (∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
       ((Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i)) + h * ∑ i, Δ₀ i * σ i with hX
   have hder := hasDerivAt_integral_shcherbinaTirozziGibbs_line (h := h) hκ0 hud hu0 hD1 g Δ g₀ Δ₀
     hFm hFb 0 X fun σ => by simp [hX]
@@ -554,17 +562,18 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_selfOverlap_line (κ₀ h�
     rw [← hG] at h1
     simpa only [mul_one, pow_one] using h1
   rw [hcov]
-  exact sq_integral_mul_disorderDerivative_le hκ₀ hκ hh hu hu0 hD1 hD2 hN hM g Δ g₀ Δ₀
+  exact sq_integral_mul_disorderDerivative_le hκ₀ hκ hh hu hu0
+    (abs_nonneg D) hD1 hD2 hN hM g Δ g₀ Δ₀
     G hG hfL hf0 hK₁₁ hK₉ hB0 hf2 hbary X fun σ => rfl
 
 /-- **Proposition 3.1.16 for `R_{1,2}`:** along every line of the disorder, the derivative `d` of
 `⟨R_{1,2}⟩` satisfies `d² ≤ K (B^* / N² + B^{*2} ‖g‖² / N⁴) ‖(Δ, Δ₀)‖²`. -/
 theorem exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : ℝ → ℝ) (g Δ : Fin M → Fin N → ℝ)
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ) (g Δ : Fin M → Fin N → ℝ)
       (g₀ Δ₀ : Fin N → ℝ), κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → 1 ≤ N →
-      ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → (∀ x, -D * (1 + |x|) ≤ u x) →
-      Differentiable ℝ u → (∀ x, |deriv u x| ≤ D) →
-      (∀ a b, |deriv u a - deriv u b| ≤ D * |a - b|) →
+      (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) →
+      (∀ k, Differentiable ℝ (u k)) → (∀ k x, |deriv (u k) x| ≤ D) →
+      (∀ k a b, |deriv (u k) a - deriv (u k) b| ≤ D * |a - b|) →
       ∀ G : ℝ → Measure (ℝ^N),
       (∀ t, G t = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u
         (fun k i => g k i + t * Δ k i) (fun i => g₀ i + t * Δ₀ i) σ) →
@@ -572,11 +581,16 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line (κ₀ h₀ D 
         d ^ 2 ≤ K * ((N + Real.sqrt (∑ k, ∑ i, g k i ^ 2) + ∑ i, g₀ i ^ 2) / (N : ℝ) ^ 2 +
             (N + Real.sqrt (∑ k, ∑ i, g k i ^ 2) + ∑ i, g₀ i ^ 2) ^ 2 * ‖Matrix.of g‖ ^ 2 /
               (N : ℝ) ^ 4) * ((∑ k, ∑ i, Δ k i ^ 2) + ∑ i, Δ₀ i ^ 2) := by
-  obtain ⟨K₉, hK₉, h319⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ D hκ₀
-  refine ⟨64 * (128 * K₉ / κ₀) / κ₀ * ((4 * D + h₀) ^ 2 + D ^ 2 * K₉), by positivity,
+  obtain ⟨K₉, hK₉, h319⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ |D| hκ₀
+  refine ⟨64 * (128 * K₉ / κ₀) / κ₀ * ((4 * |D| + h₀) ^ 2 + |D| ^ 2 * K₉), by positivity,
     fun N M κ h u g Δ g₀ Δ₀ hκ hh hM hN hu hu0 hD hud hD1 hD2 G hGt => ?_⟩
+  replace hD (k x) : -|D| * (1 + |x|) ≤ u k x := (mul_le_mul_of_nonneg_right
+    (neg_le_neg (le_abs_self D)) (by positivity)).trans (hD k x)
+  replace hD1 (k x) : |deriv (u k) x| ≤ |D| := (hD1 k x).trans (le_abs_self D)
+  replace hD2 (k a b) : |deriv (u k) a - deriv (u k) b| ≤ |D| * |a - b| :=
+    (hD2 k a b).trans (mul_le_mul_of_nonneg_right (le_abs_self D) (abs_nonneg _))
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum := hu.measurable_of_univ
+  have hum := fun k => (hu k).measurable_of_univ
   have hG : G 0 = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ := by
     rw [hGt 0]
     simp
@@ -589,7 +603,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line (κ₀ h₀ D 
   have hB0 : 0 ≤ B := add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => sq_nonneg _)
   set b : ℝ^N := ∫ σ, σ ∂(G 0) with hb
   set X : ℝ^N → ℝ := fun σ =>
-    (∑ k, deriv u ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
+    (∑ k, deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) *
       ((Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i)) + h * ∑ i, Δ₀ i * σ i with hX
   have hXL := memLp_disorderDerivative hD1 g Δ Δ₀ h (G 0) hid X fun σ => rfl
   -- the barycenter and its coordinates
@@ -687,7 +701,8 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line (κ₀ h₀ D 
     refine (mul_le_mul_of_nonneg_left h2 (by positivity)).trans_eq ?_
     ring
   rw [hcov]
-  exact sq_integral_mul_disorderDerivative_le hκ₀ hκ hh hu hu0 hD1 hD2 hN hM g Δ g₀ Δ₀
+  exact sq_integral_mul_disorderDerivative_le hκ₀ hκ hh hu hu0
+    (abs_nonneg D) hD1 hD2 hN hM g Δ g₀ Δ₀
     (G 0) hG hfL hf0 (by positivity) hK₉ hB0 hf2 hbary X fun σ => rfl
 
 end SpinGlasses

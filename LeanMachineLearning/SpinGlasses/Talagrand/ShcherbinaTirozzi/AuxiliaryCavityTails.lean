@@ -8,6 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaExpMomentTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
@@ -81,7 +82,8 @@ theorem measurePreserving_auxDisorder_to_shared (r : ℝ≥0) :
   have hsum := (measurePreserving_sumPiEquivProdPi_symm
     (X := fun _ : Fin (N + 1) ⊕ Unit => ℝ) (fun _ => gaussianReal 0 1)).comp
     ((MeasurePreserving.id γ_row).prod hunit)
-  have hrows := measurePreserving_finSuccProd_prod γ_row γ_row M
+  have hrows := measurePreserving_piSuccAbove_prod γ_row γ_row (Fin.last M)
+  simp only [Fin.succAbove_last] at hrows
   have s1 := ((MeasurePreserving.id (gaussianReal 0 r)).prod hrows).prod
     (MeasurePreserving.id (gaussianReal 0 1))
   have s2 := ((measurePreserving_prodAssoc (gaussianReal 0 r) (P_old.prod γ_row) γ_row).symm).prod
