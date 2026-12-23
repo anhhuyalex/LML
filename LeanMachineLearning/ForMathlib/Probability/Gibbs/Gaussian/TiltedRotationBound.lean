@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 
 /-!
@@ -40,18 +41,10 @@ theorem measurable_rotation_field {α L K_sh K_aux : Type*} [MeasurableSpace α]
     Measurable fun q : α × (K_aux → ℝ) =>
       Real.cos s * (X_sh (π q.1) ⬝ᵥ w + X_aux (π q.1) ⬝ᵥ q.2) +
         Real.sin s * (Y_sh (π q.1) ⬝ᵥ w + Y_aux (π q.1) ⬝ᵥ q.2) := by
-  have h1 : ∀ (F : L → K_sh → ℝ) (k : K_sh),
-      Measurable fun q : α × (K_aux → ℝ) => F (π q.1) k := fun F k =>
-    (measurable_of_finite fun m => F m k).comp (hπ.comp measurable_fst)
-  have h2 : ∀ (F : L → K_aux → ℝ) (k : K_aux),
-      Measurable fun q : α × (K_aux → ℝ) => F (π q.1) k := fun F k =>
-    (measurable_of_finite fun m => F m k).comp (hπ.comp measurable_fst)
-  simp only [dotProduct]
-  have := fun k => h1 X_sh k
-  have := fun k => h1 Y_sh k
-  have := fun k => h2 X_aux k
-  have := fun k => h2 Y_aux k
-  fun_prop
+  have h (F_sh : L → K_sh → ℝ) (F_aux : L → K_aux → ℝ) :=
+    (measurable_dotProduct_label_add_dotProduct_label hπ F_sh F_aux).comp
+      (measurable_prodMk_left (x := w))
+  exact ((h X_sh X_aux).const_mul _).add ((h Y_sh Y_aux).const_mul _)
 
 /-- An old-state observable remains integrable after attaching independent coordinates,
 adding fresh replicas and applying a bounded tilt. Its absolute first moment increases
@@ -225,7 +218,6 @@ theorem hasDerivAt_integral_integral_gaussian_tilted_rotation_ibp
           ∂γ_sh ∂P₀)
       (Real.sin s₀ * Real.cos s₀ * ∫ ω₀, D_ω s₀ ω₀ ∂P₀)
       s₀ := by
-  classical
   have := Fintype.ofFinite L
   intro γ_sh γ_aux S C_cov ψ_d D_ω
   have hum : Measurable u := hu.continuous.measurable

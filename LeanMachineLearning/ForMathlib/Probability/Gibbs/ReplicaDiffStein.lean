@@ -31,7 +31,8 @@ energy may depend on the coordinate in any smooth way, not only through a scalar
 
 * `MeasureTheory.abs_replicaDiffWith_replicaDiff_le`: the covariance term is bounded.
 * `MeasureTheory.integral_mul_replicaDiff_tilted_gaussianReal`: the Stein identity above.
-* `ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq`,
+* `ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq_of_integrable`,
+  `ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq`,
   `ProbabilityTheory.IsStdGaussianCoord.replicaDiff_tilted_mul_eq`: the companion identity for a
   standard Gaussian coordinate `c` of the base law carried by each replica (for instance an
   auxiliary coordinate `ξ_k` of `μ ⊗ 𝒩(0, 1)^K`): the normalizer does not move, and `c h` becomes
@@ -111,36 +112,26 @@ theorem integral_mul_replicaDiff_tilted_gaussianReal {α R : Type*} [MeasurableS
     (abs_replicaDiffWith_replicaDiff_le _ hF hFb (hh z) (hhb z) (hE' z) (hE'b z)))
 
 /-- **Stein in a standard Gaussian coordinate of the base law, inside one replica of a Gibbs
-measure.** Let `c` be a standard Gaussian coordinate of the finite base law `μ` along the lines
-`upd a ·` (with `upd a (c a) = a`), and tilt `μ` by an energy `E ≤ B` whose derivative `E'` along
-the lines is bounded. For bounded `Φ` with bounded derivative `Φ'` along the lines of the replica
-`i`, `⟨c(σ_i) Φ⟩ = ⟨Φ' + Φ E'(σ_i)⟩` under the product of `|J|` copies of the Gibbs measure: the
-normalizer does not depend on the coordinate, so the integration by parts sees the observable and
-the Boltzmann weight of the replica `i`. -/
-theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq {J A : Type*}
-    [MeasurableSpace A] [Fintype J] [DecidableEq J] {μ : Measure A} [IsFiniteMeasure μ] {c : A → ℝ}
-    {upd : A → ℝ → A} (hμ : IsStdGaussianCoord μ c upd) (hc : Integrable c μ)
-    (hupd : ∀ a, upd a (c a) = a) {E E' : A → ℝ} (hE : Measurable E) (hE' : Measurable E')
-    {B D : ℝ} (hEb : ∀ a, E a ≤ B) (hE'b : ∀ a, |E' a| ≤ D)
+measure.** Let `c` be a standard Gaussian coordinate of the σ-finite base law `μ` along the lines
+`upd a ·` (with `upd a (c a) = a`), and tilt `μ` by an energy `E ≤ B` with derivative `E'` along
+the lines. If `Φ` has derivative `Φ'` along the lines of the replica `i`, then
+`⟨c(σ_i) Φ⟩ = ⟨Φ' + Φ E'(σ_i)⟩` under the product of `|J|` copies of the Gibbs measure, as soon as
+the two observables are integrable for the product of the base laws. The normalizer does not depend
+on the coordinate, so the integration by parts sees the observable and the Boltzmann weight of the
+replica `i`. -/
+theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq_of_integrable
+    {J A : Type*}
+    [MeasurableSpace A] [Fintype J] [DecidableEq J] {μ : Measure A} [SigmaFinite μ] {c : A → ℝ}
+    {upd : A → ℝ → A} (hμ : IsStdGaussianCoord μ c upd)
+    (hupd : ∀ a, upd a (c a) = a) {E E' : A → ℝ} (hE : Measurable E) {B : ℝ} (hEb : ∀ a, E a ≤ B)
     (hEd : ∀ a, HasDerivAt (fun τ => E (upd a τ)) (E' a) (c a))
-    (i : J) {Φ Φ' : (J → A) → ℝ} (hΦm : Measurable Φ) (hΦ'm : Measurable Φ')
-    {C C' : ℝ} (hΦb : ∀ σ, |Φ σ| ≤ C) (hΦ'b : ∀ σ, |Φ' σ| ≤ C')
+    (i : J) {Φ Φ' : (J → A) → ℝ}
+    (hΦi : Integrable (fun σ => c (σ i) * Φ σ) (Measure.pi fun _ : J => μ))
+    (hΦ'i : Integrable (fun σ => Φ' σ + Φ σ * E' (σ i)) (Measure.pi fun _ : J => μ))
     (hΦ : ∀ σ, HasDerivAt (fun τ => Φ (update σ i (upd (σ i) τ))) (Φ' σ) (c (σ i))) :
     ∫ σ, c (σ i) * Φ σ ∂(Measure.pi fun _ : J => μ.tilted E) =
       ∫ σ, (Φ' σ + Φ σ * E' (σ i)) ∂(Measure.pi fun _ : J => μ.tilted E) := by
-  rcases eq_zero_or_neZero μ with rfl | _
-  · have h0 : (Measure.pi fun _ : J => (0 : Measure A)) = 0 :=
-      Measure.measure_univ_eq_zero.1 (by
-        rw [Measure.pi_univ]
-        exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp))
-    simp [h0]
-  have hr0 : (μ Set.univ)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (measure_ne_top μ _)
-  have hrt : (μ Set.univ)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (NeZero.ne _)
-  set μ₁ := (μ Set.univ)⁻¹ • μ with hμ₁
-  have : IsProbabilityMeasure μ₁ := ⟨by
-    rw [hμ₁, smul_apply, smul_eq_mul, ENNReal.inv_mul_cancel (NeZero.ne _)
-      (measure_ne_top μ _)]⟩
-  rw [← tilted_smul μ E hr0 hrt, integral_pi_tilted_eq_div, integral_pi_tilted_eq_div]
+  rw [integral_pi_tilted_eq_div, integral_pi_tilted_eq_div]
   congr 1
   set Eσ : (J → A) → ℝ := fun σ => ∑ j, E (σ j) with hEσ
   have hsum (σ : J → A) (y : A) :
@@ -156,28 +147,38 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq {J
     have h := (hΦ σ).mul (((hEd (σ i)).add_const (∑ j ∈ univ.erase i, E (σ j))).exp)
     simp only [hupd, update_eq_self] at h
     exact h.congr_deriv (by ring)
-  have hEσb (σ : J → A) : Eσ σ ≤ Fintype.card J * B := by
-    calc Eσ σ ≤ ∑ _j : J, B := Finset.sum_le_sum fun j _ => hEb (σ j)
-      _ = _ := by simp
-  have hEσm : Measurable Eσ := Finset.measurable_sum _ fun j _ => hE.comp (measurable_pi_apply j)
-  have h1 : Integrable (fun σ : J → A => c (σ i) * (Φ σ * Real.exp (Eσ σ)))
-      (Measure.pi fun _ : J => μ₁) :=
-    (integrable_comp_eval (μ := fun _ : J => μ₁) (i := i) (hc.smul_measure hrt)).bdd_mul_of_abs_le
-      (hΦm.mul hEσm.exp).aestronglyMeasurable
-      (ae_of_all _ fun σ => abs_mul_exp_le (hΦb σ) (hEσb σ)) |>.congr
-      (ae_of_all _ fun σ => by simp only [Pi.mul_apply]; ring)
-  have h2 : Integrable (fun σ : J → A => (Φ' σ + Φ σ * E' (σ i)) *
-      Real.exp (Eσ σ)) (Measure.pi fun _ : J => μ₁) := by
-    refine integrable_of_measurable_bound
-      ((hΦ'm.add (hΦm.mul (hE'.comp (measurable_pi_apply i)))).mul hEσm.exp)
-      (M := (C' + C * D) * Real.exp (Fintype.card J * B)) (fun σ =>
-        abs_mul_exp_le ((abs_add_le _ _).trans (add_le_add (hΦ'b σ) ?_)) (hEσb σ))
-    exact abs_mul_le_mul_of_abs_le (hΦb σ) (hE'b _)
-  have h := IsStdGaussianCoord.pi (μ := fun _ : J => μ₁) (j := i) (hμ.smul_measure hrt) _ _ h1 h2
-    hΨ
-  calc _ = ∫ σ : J → A, c (σ i) * (Φ σ * Real.exp (Eσ σ)) ∂(Measure.pi fun _ : J => μ₁) :=
-        integral_congr_ae (ae_of_all _ fun σ => by simp only [Eσ]; ring)
-    _ = _ := h
+  have hexp {X : (J → A) → ℝ} (hX : Integrable X (Measure.pi fun _ : J => μ)) :
+      Integrable (fun σ => X σ * Real.exp (Eσ σ)) (Measure.pi fun _ : J => μ) :=
+    (hX.bdd_mul_of_abs_le (F := fun σ => Real.exp (Eσ σ)) (C := Real.exp (Fintype.card J * B))
+      (Finset.measurable_sum _ fun j _ => hE.comp (measurable_pi_apply j)).exp.aestronglyMeasurable
+      (ae_of_all _ fun σ => by
+        rw [abs_of_pos (Real.exp_pos _), Real.exp_le_exp]
+        exact (Finset.sum_le_sum fun j _ => hEb (σ j)).trans_eq (by simp))).congr
+      (ae_of_all _ fun σ => mul_comm _ _)
+  have h := IsStdGaussianCoord.pi (μ := fun _ : J => μ) (j := i) hμ
+    (fun σ => Φ σ * Real.exp (Eσ σ)) _ ((hexp hΦi).congr (ae_of_all _ fun σ => mul_assoc _ _ _))
+    (hexp hΦ'i) hΨ
+  simpa only [mul_assoc] using h
+
+/-- `IsStdGaussianCoord.integral_pi_tilted_mul_eq_of_integrable` for bounded measurable `Φ`, `Φ'`
+and `E'`, a finite base law and an integrable coordinate `c`. -/
+theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq {J A : Type*}
+    [MeasurableSpace A] [Fintype J] [DecidableEq J] {μ : Measure A} [IsFiniteMeasure μ] {c : A → ℝ}
+    {upd : A → ℝ → A} (hμ : IsStdGaussianCoord μ c upd) (hc : Integrable c μ)
+    (hupd : ∀ a, upd a (c a) = a) {E E' : A → ℝ} (hE : Measurable E) (hE' : Measurable E')
+    {B D : ℝ} (hEb : ∀ a, E a ≤ B) (hE'b : ∀ a, |E' a| ≤ D)
+    (hEd : ∀ a, HasDerivAt (fun τ => E (upd a τ)) (E' a) (c a))
+    (i : J) {Φ Φ' : (J → A) → ℝ} (hΦm : Measurable Φ) (hΦ'm : Measurable Φ')
+    {C C' : ℝ} (hΦb : ∀ σ, |Φ σ| ≤ C) (hΦ'b : ∀ σ, |Φ' σ| ≤ C')
+    (hΦ : ∀ σ, HasDerivAt (fun τ => Φ (update σ i (upd (σ i) τ))) (Φ' σ) (c (σ i))) :
+    ∫ σ, c (σ i) * Φ σ ∂(Measure.pi fun _ : J => μ.tilted E) =
+      ∫ σ, (Φ' σ + Φ σ * E' (σ i)) ∂(Measure.pi fun _ : J => μ.tilted E) :=
+  hμ.integral_pi_tilted_mul_eq_of_integrable hupd hE hEb hEd i
+    (((integrable_comp_eval (μ := fun _ : J => μ) (i := i) hc).bdd_mul_of_abs_le
+      hΦm.aestronglyMeasurable (ae_of_all _ hΦb)).congr (ae_of_all _ fun _ => mul_comm _ _))
+    (integrable_of_measurable_bound (hΦ'm.add (hΦm.mul (hE'.comp (measurable_pi_apply i))))
+      fun σ => (abs_add_le _ _).trans
+        (add_le_add (hΦ'b σ) (abs_mul_le_mul_of_abs_le (hΦb σ) (hE'b _)))) hΦ
 
 /-- **Stein in a standard Gaussian coordinate of the base law, replica-difference form.** For an
 observable `F` of the replicas that does not move along the lines of the coordinate `c`, and a

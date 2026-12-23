@@ -86,12 +86,18 @@ theorem abs_sum_sub_card_mul_le_of_abs_le [Fintype ι] [Ring R] [LinearOrder R] 
     (abs_sub _ _).trans ((add_le_add (hf j) hg).trans_eq (two_mul b).symm)
   exact this.trans_eq (by rw [← mul_assoc, Nat.cast_comm (Fintype.card ι) (2 : R)])
 
+/-- If `|f i| ≤ g i` for each `i ∈ s`, then `|∏ i ∈ s, f i| ≤ ∏ i ∈ s, g i`. -/
+theorem abs_prod_le_prod [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    (s : Finset ι) {f g : ι → R} (hf : ∀ i ∈ s, |f i| ≤ g i) :
+    |∏ i ∈ s, f i| ≤ ∏ i ∈ s, g i := by
+  rw [abs_prod]
+  exact prod_le_prod₀ (fun _ _ => abs_nonneg _) hf
+
 /-- A product of factors of absolute value at most `C` has absolute value at most `C ^ #s`. -/
 theorem abs_prod_le_pow_card [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
     (s : Finset ι) {f : ι → R} {C : R} (hf : ∀ i ∈ s, |f i| ≤ C) :
-    |∏ i ∈ s, f i| ≤ C ^ s.card := by
-  rw [abs_prod, ← prod_const]
-  exact prod_le_prod₀ (fun _ _ => abs_nonneg _) hf
+    |∏ i ∈ s, f i| ≤ C ^ s.card :=
+  (s.abs_prod_le_prod hf).trans_eq (prod_const C)
 
 /-- A set where `|R - x| ≥ δ'` is covered by the sets where `R ≥ x + δ'` and `R ≤ x - δ'`, so a
 nonnegative sum over it is at most the sum of the two one-sided sums. -/

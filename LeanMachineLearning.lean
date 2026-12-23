@@ -867,6 +867,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PopulationFreeEnt
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedBlockPerturbation
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomFieldCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe

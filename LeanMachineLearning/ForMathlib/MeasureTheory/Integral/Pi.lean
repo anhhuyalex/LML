@@ -131,4 +131,15 @@ theorem integral_pi_prod_prod {ι α β T V : Type*} [Fintype ι] [MeasurableSpa
     (h.map_eq.symm ▸ hF.aestronglyMeasurable)]
   exact integral_prod _ (h.integrable_comp_of_integrable hF)
 
+/-- An integrable function of the first components times an integrable function of the second
+components of finitely many pairs is integrable, when the pairs have a common product law. -/
+theorem integrable_pi_prod_mul {ι α β : Type*} [Fintype ι] [MeasurableSpace α]
+    [MeasurableSpace β] {ν : Measure α} [SigmaFinite ν] {ρ : Measure β} [SigmaFinite ρ]
+    {f : (ι → α) → ℝ} (hf : Integrable f (Measure.pi fun _ => ν))
+    {g : (ι → β) → ℝ} (hg : Integrable g (Measure.pi fun _ => ρ)) :
+    Integrable (fun σ : ι → α × β => f (fun i => (σ i).1) * g (fun i => (σ i).2))
+      (Measure.pi fun _ => ν.prod ρ) :=
+  (measurePreserving_arrowProdEquivProdArrow α β ι (fun _ => ν)
+    fun _ => ρ).integrable_comp_of_integrable (hf.mul_prod hg)
+
 end MeasureTheory

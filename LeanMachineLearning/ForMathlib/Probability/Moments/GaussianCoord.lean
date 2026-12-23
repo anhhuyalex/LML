@@ -65,24 +65,31 @@ theorem IsStdGaussianCoord.smul_measure {P : Measure Ω} {c : Ω → ℝ} {upd :
   rw [integral_smul_measure, integral_smul_measure,
     h Φ Φ' ((integrable_smul_measure hr0 hr).1 h1) ((integrable_smul_measure hr0 hr).1 h2) hd]
 
-/-- A standard Gaussian coordinate of one factor `μ j` of a finite product is a standard Gaussian
-coordinate of the product, along the lines that move the factor `j` only.  Only the factor `μ j`
-has to be a probability measure; the others are σ-finite (the hypothesis form of TauCeti's
-`measurePreserving_update_prod_pi`, `TauCeti/MeasureTheory/Constructions/Pi.lean`, commit
-5bbd0c67). -/
+/-- A standard Gaussian coordinate of one factor `μ j` of a finite product of σ-finite measures is
+a standard Gaussian coordinate of the product, along the lines that move the factor `j` only. -/
 theorem IsStdGaussianCoord.pi {ι : Type*} [Fintype ι] [DecidableEq ι] {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)} [∀ i, SigmaFinite (μ i)] {j : ι}
-    [IsProbabilityMeasure (μ j)] {c : X j → ℝ} {upd : X j → ℝ → X j}
-    (h : IsStdGaussianCoord (μ j) c upd) :
+    {c : X j → ℝ} {upd : X j → ℝ → X j} (h : IsStdGaussianCoord (μ j) c upd) :
     IsStdGaussianCoord (Measure.pi μ) (fun x => c (x j))
       (fun x τ => update x j (upd (x j) τ)) := by
   intro Φ Φ' h1 h2 hd
-  have e1 := integral_pi_eq_integral_update μ j h1
-  have e2 := integral_pi_eq_integral_update μ j h2
-  rw [e1, e2]
+  rcases isEmpty_or_nonempty (X j) with hX | ⟨⟨a⟩⟩
+  · have : IsEmpty (∀ i, X i) := ⟨fun x => hX.elim (x j)⟩
+    simp [Measure.eq_zero_of_isEmpty]
+  -- an auxiliary product whose factor `j` is a point mass
+  set μ' := update μ j (Measure.dirac a) with hμ'
+  have hμ'σ i : SigmaFinite (μ' i) := by
+    rcases eq_or_ne i j with rfl | hi
+    · rw [hμ', update_self]; infer_instance
+    · rw [hμ', update_of_ne hi]; infer_instance
+  have : IsProbabilityMeasure (μ' j) := by rw [hμ', update_self]; infer_instance
+  have hμ : update μ' j (μ j) = μ := by rw [hμ', update_idem, update_eq_self]
+  rw [← hμ] at h1 h2 ⊢
+  rw [integral_pi_update_eq_integral_update μ' j _ h1,
+    integral_pi_update_eq_integral_update μ' j _ h2]
   refine integral_congr_ae ?_
-  filter_upwards [(integrable_update_pi μ j h1).prod_right_ae,
-    (integrable_update_pi μ j h2).prod_right_ae] with x hx1 hx2
+  filter_upwards [(integrable_update_pi_update μ' j _ h1).prod_right_ae,
+    (integrable_update_pi_update μ' j _ h2).prod_right_ae] with x hx1 hx2
   simp only [update_self] at hx1 ⊢
   refine h (fun t => Φ (update x j t)) (fun t => Φ' (update x j t)) hx1 hx2 fun t => ?_
   simpa only [update_idem, update_self] using hd (update x j t)

@@ -1,0 +1,547 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiOptionMul
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
+
+/-!
+# Gaussian integration by parts for a product of functions of a field
+
+The energy of one replica `x` is `u (S ω x)`, for a random field `S`. The observable is an
+integrable function of the replicas times a product `∏ r, ψ r (S ω (σ r))`. The Gaussian coordinates
+belong to the disorder `ω` or to the replicas, and the field moves with a bounded slope along each
+of them. The state space, the disorder and the field are arbitrary. For example, the field can be a
+linear form of a Gaussian vector whose coefficients depend on the state.
+
+The derivative of a factor is written `ψ' r - ψ r u'`, so that `ψ' r exp u` is the derivative of
+`ψ r exp u`: the derivatives of the factors and of the Boltzmann weights then combine to `ψ' r`.
+
+## Main statements
+
+* `ProbabilityTheory.integral_integral_pi_tilted_sum_add_sum_mul_prod_comp_field`: integration by
+  parts in finitely many coordinates of the disorder and of one replica, with a function of the log
+  partition function as a further factor;
+* `ProbabilityTheory.hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field`: the derivative of
+  the quenched average when the field moves with a parameter.
+-/
+
+public section
+
+open MeasureTheory
+
+namespace ProbabilityTheory
+
+/-- Let `ψ r` have the derivative `ψ' r - ψ r * v`. Along paths `s r` with derivatives `a r`, the
+product `∏ r, ψ r (s r)` has the derivative
+`∑ j, a j ψ' j ∏ r ≠ j, ψ r - (∏ r, ψ r) ∑ j, a j v`. -/
+private theorem hasDerivAt_prod_comp_of_sub_mul {R : Type*} [Fintype R] [DecidableEq R]
+    {ψ ψ' : R → ℝ → ℝ} {v : ℝ → ℝ} {s : R → ℝ → ℝ} {a : R → ℝ} {t : ℝ}
+    (hψ : ∀ r, HasDerivAt (ψ r) (ψ' r (s r t) - ψ r (s r t) * v (s r t)) (s r t))
+    (hs : ∀ r, HasDerivAt (s r) (a r) t) :
+    HasDerivAt (fun q => ∏ r, ψ r (s r q))
+      (∑ j, a j * (ψ' j (s j t) * ∏ r ∈ Finset.univ.erase j, ψ r (s r t)) -
+        (∏ r, ψ r (s r t)) * ∑ j, v (s j t) * a j) t := by
+  refine (HasDerivAt.fun_finsetProd fun r _ => (hψ r).comp t (hs r)).congr_deriv ?_
+  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  rw [← Finset.mul_prod_erase _ _ hj]
+  simp only [Function.comp_apply, smul_eq_mul]
+  ring
+
+/-- A finite product of bounded factors is bounded. -/
+private theorem abs_prod_comp_le {R X : Type*} {ψ : R → ℝ → ℝ} {M₀ : R → ℝ}
+    (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (y : R → X → ℝ) (s : Finset R) (x : X) :
+    |∏ r ∈ s, ψ r (y r x)| ≤ ∏ r ∈ s, M₀ r := by
+  exact s.abs_prod_le_prod fun r _ => hM₀ r _
+
+/-- Products of continuous functions of a jointly measurable field are jointly measurable. -/
+private theorem measurable_prod_comp_field {Ω X R R' : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace X] {S : Ω → X → ℝ} (hS : Measurable fun p : Ω × X => S p.1 p.2)
+    {ψ : R → ℝ → ℝ} (hψ : ∀ r, Measurable (ψ r)) (s : Finset R) (e : R → R') :
+    Measurable fun p : Ω × (R' → X) => ∏ r ∈ s, ψ r (S p.1 (p.2 (e r))) :=
+  Finset.measurable_prod _ fun r _ => (hψ r).comp
+    (hS.comp (measurable_fst.prodMk ((measurable_pi_apply _).comp measurable_snd)))
+
+/-- **Gaussian integration by parts in a coordinate of the disorder, for a product of functions of
+a field.** Let `c` be a standard Gaussian coordinate of the disorder law `P`, let the field `S ω x`
+have the bounded derivative `a x` along the lines of `c`, and let the energy be `u (S ω x)`. Let
+`ψ r` have the derivative `ψ' r - ψ r u'` with `ψ r`, `ψ' r` bounded. For an integrable `F` of the
+replicas,
+`𝔼 [⟨c F ∏ r, ψ r (S σ_r)⟩ g(log Z)] =
+𝔼 [⟨F ∑ j, a(σ_j) ψ' j (S σ_j) ∏ r ≠ j, ψ r (S σ_r)⟩ g(log Z)] +
+𝔼 [⟨F (∏ r, ψ r (S σ_r)) u'(S σ_none) a(σ_none)⟩ (g' - |R| g)(log Z)]`. -/
+private theorem integral_integral_pi_tilted_coord_mul_prod_comp_field
+    {Ω X R : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [Fintype R] [DecidableEq R]
+    {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure X} [IsFiniteMeasure μ] [NeZero μ]
+    {c : Ω → ℝ} {upd : Ω → ℝ → Ω} (hP : IsStdGaussianCoord P c upd) (hc : Integrable c P)
+    (hupd : ∀ ω, upd ω (c ω) = ω)
+    {S : Ω → X → ℝ} (hS : Measurable fun p : Ω × X => S p.1 p.2) {a : X → ℝ} (ha : Measurable a)
+    {A : ℝ} (hA : ∀ x, |a x| ≤ A) (hSd : ∀ ω x τ, HasDerivAt (fun q => S (upd ω q) x) (a x) τ)
+    {u : ℝ → ℝ} (hu : Differentiable ℝ u) {B D : ℝ} (hB : ∀ x, |u x| ≤ B)
+    (hD : ∀ x, |deriv u x| ≤ D) {ψ ψ' : R → ℝ → ℝ}
+    (hψ : ∀ r x, HasDerivAt (ψ r) (ψ' r x - ψ r x * deriv u x) x) (hψ'm : ∀ r, Measurable (ψ' r))
+    {M₀ M₁ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |ψ' r x| ≤ M₁ r)
+    {g : ℝ → ℝ} (hg : Differentiable ℝ g) {C C' : ℝ}
+    (hgC : ∀ ω, |g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))| ≤ C)
+    (hgC' : ∀ ω, |deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))| ≤ C')
+    {F : (R → X) → ℝ} (hF : Integrable F (Measure.pi fun _ => μ)) :
+    ∫ ω, (∫ σ, c ω * (F σ * ∏ r, ψ r (S ω (σ r)))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S ω x))) *
+        g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) ∂P =
+      ∫ ω, (∫ σ, F σ * ∑ j, a (σ j) *
+          (ψ' j (S ω (σ j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S ω (σ r)))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S ω x))) *
+        g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) ∂P +
+      ∫ ω, (∫ σ : Option R → X, F (fun r => σ (some r)) * (∏ r, ψ r (S ω (σ (some r)))) *
+          (deriv u (S ω (σ none)) * a (σ none))
+        ∂(Measure.pi fun _ : Option R => μ.tilted fun x => u (S ω x))) *
+        (deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
+          Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))) ∂P := by
+  have hψm r : Measurable (ψ r) :=
+    (show Differentiable ℝ (ψ r) from fun x => (hψ r x).differentiableAt).continuous.measurable
+  have hSr (r : R) : Measurable fun p : Ω × (R → X) => S p.1 (p.2 r) :=
+    hS.comp (measurable_fst.prodMk ((measurable_pi_apply r).comp measurable_snd))
+  have har (r : R) : Measurable fun p : Ω × (R → X) => a (p.2 r) :=
+    ha.comp ((measurable_pi_apply r).comp measurable_snd)
+  have hprm (s : Finset R) : Measurable fun p : Ω × (R → X) => ∏ r ∈ s, ψ r (S p.1 (p.2 r)) :=
+    Finset.measurable_prod _ fun r _ => (hψm r).comp (hSr r)
+  have hprb := abs_prod_comp_le hM₀ fun r (p : Ω × (R → X)) => S p.1 (p.2 r)
+  have hF' : Integrable (fun p : Ω × (R → X) => F p.2) (P.prod (Measure.pi fun _ => μ)) :=
+    hF.comp_snd P
+  have h := hP.integral_integral_pi_tilted_mul_comp_log (μ := μ) (A := B) (D := D * A)
+    hupd (E := fun ω x => u (S ω x)) (E' := fun ω x => deriv u (S ω x) * a x)
+    (hu.continuous.measurable.comp hS)
+    (((measurable_deriv u).comp hS).mul (ha.comp measurable_snd)) (fun _ _ => hB _)
+    (fun _ _ => abs_mul_le_mul_of_abs_le (hD _) (hA _))
+    (fun ω x τ => (hu _).hasDerivAt.comp τ (hSd ω x τ))
+    (Ψ := fun ω σ => F σ * ∏ r, ψ r (S ω (σ r)))
+    (Ψ' := fun ω σ => F σ * (∑ j, a (σ j) *
+      (ψ' j (S ω (σ j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S ω (σ r))) -
+        (∏ r, ψ r (S ω (σ r))) * ∑ j, deriv u (S ω (σ j)) * a (σ j)))
+    ((Integrable.mul_of_exists_abs_le (hc.mul_prod hF) (hprm Finset.univ) ⟨_, hprb _⟩).congr
+      (ae_of_all _ fun p => mul_assoc _ _ _))
+    (Integrable.mul_of_exists_abs_le hF' (hprm Finset.univ) ⟨_, hprb _⟩)
+    (Integrable.mul_of_exists_abs_le hF' ((Finset.measurable_sum _ fun j _ => (har j).mul
+        (((hψ'm j).comp (hSr j)).mul (hprm _))).sub ((hprm Finset.univ).mul
+          (Finset.measurable_sum _ fun j _ => ((measurable_deriv u).comp (hSr j)).mul (har j))))
+      (exists_abs_le_sub
+        (exists_abs_le_sum _ fun j _ => exists_abs_le_mul ⟨A, fun p => hA _⟩
+          (exists_abs_le_mul ⟨M₁ j, fun p => hM₁ j _⟩ ⟨_, hprb _⟩))
+        (exists_abs_le_mul ⟨_, hprb _⟩ (exists_abs_le_sum _ fun j _ =>
+          exists_abs_le_mul ⟨D, fun p => hD _⟩ ⟨A, fun p => hA _⟩))))
+    (fun ω σ => ((hasDerivAt_prod_comp_of_sub_mul (fun r => hψ r _)
+      fun r => hSd ω (σ r) (c ω)).congr_deriv (by simp only [hupd])).const_mul _) hg hgC hgC'
+  refine h.trans (congrArg (· + _) (integral_congr_ae (ae_of_all _ fun ω => ?_)))
+  refine congrArg (· * _) (integral_congr_ae (ae_of_all _ fun σ => ?_))
+  ring
+
+/-- **Gaussian integration by parts in a coordinate of one replica, for a product of functions of a
+field.** Let `c` be a standard Gaussian coordinate of the base law `μ`, let the field `S` have the
+bounded derivative `a` along the lines of `c`, and let the energy be `u ∘ S`. Let `ψ r` have the
+derivative `ψ' r - ψ r u'` with `ψ r`, `ψ' r` bounded. If `F` and `c(σ_i) F` are integrable and `F`
+does not move along the lines of the replica `i`, then
+`⟨c(σ_i) F ∏ r, ψ r (S σ_r)⟩ = ⟨F a(σ_i) ψ' i (S σ_i) ∏ r ≠ i, ψ r (S σ_r)⟩`. -/
+private theorem integral_pi_tilted_coord_mul_prod_comp_field
+    {X R : Type*} [MeasurableSpace X] [Fintype R] [DecidableEq R]
+    {μ : Measure X} [SigmaFinite μ] {c : X → ℝ} {upd : X → ℝ → X} (hμ : IsStdGaussianCoord μ c upd)
+    (hupd : ∀ x, upd x (c x) = x) {S a : X → ℝ} (hS : Measurable S) (ha : Measurable a)
+    {A : ℝ} (hA : ∀ x, |a x| ≤ A) (hSd : ∀ x, HasDerivAt (fun q => S (upd x q)) (a x) (c x))
+    {u : ℝ → ℝ} (hu : Differentiable ℝ u) {B : ℝ} (hB : ∀ x, u x ≤ B) {ψ ψ' : R → ℝ → ℝ}
+    (hψ : ∀ r x, HasDerivAt (ψ r) (ψ' r x - ψ r x * deriv u x) x) (hψ'm : ∀ r, Measurable (ψ' r))
+    {M₀ M₁ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |ψ' r x| ≤ M₁ r) (i : R)
+    {F : (R → X) → ℝ} (hF : Integrable F (Measure.pi fun _ => μ))
+    (hcF : Integrable (fun σ => c (σ i) * F σ) (Measure.pi fun _ => μ))
+    (hFupd : ∀ σ τ, F (Function.update σ i (upd (σ i) τ)) = F σ) :
+    ∫ σ, c (σ i) * (F σ * ∏ r, ψ r (S (σ r)))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S x)) =
+      ∫ σ, F σ * (a (σ i) * (ψ' i (S (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S (σ r))))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S x)) := by
+  have hψm r : Measurable (ψ r) :=
+    (show Differentiable ℝ (ψ r) from fun x => (hψ r x).differentiableAt).continuous.measurable
+  have hSr (r : R) : Measurable fun σ : R → X => S (σ r) := hS.comp (measurable_pi_apply r)
+  have hprm (s : Finset R) : Measurable fun σ : R → X => ∏ r ∈ s, ψ r (S (σ r)) :=
+    Finset.measurable_prod _ fun r _ => (hψm r).comp (hSr r)
+  have hprb := abs_prod_comp_le hM₀ fun r (σ : R → X) => S (σ r)
+  have h := hμ.integral_pi_tilted_mul_eq_of_integrable (J := R) (B := B) hupd
+    (E := fun x => u (S x)) (E' := fun x => deriv u (S x) * a x)
+    (hu.continuous.measurable.comp hS) (fun x => hB _)
+    (fun x => ((hu _).hasDerivAt.comp _ (hSd x)).congr_deriv (by rw [hupd])) i
+    (Φ := fun σ => F σ * ∏ r, ψ r (S (σ r)))
+    (Φ' := fun σ => F σ * (a (σ i) * (ψ' i (S (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S (σ r))) -
+      (∏ r, ψ r (S (σ r))) * (deriv u (S (σ i)) * a (σ i))))
+    ((Integrable.mul_of_exists_abs_le hcF (hprm Finset.univ) ⟨_, hprb _⟩).congr
+      (ae_of_all _ fun σ => mul_assoc _ _ _))
+    ((Integrable.mul_of_exists_abs_le hF
+      ((ha.comp (measurable_pi_apply i)).mul (((hψ'm i).comp (hSr i)).mul (hprm _)))
+      (exists_abs_le_mul ⟨A, fun σ => hA _⟩
+        (exists_abs_le_mul ⟨M₁ i, fun σ => hM₁ i _⟩ ⟨_, hprb _⟩))).congr
+      (ae_of_all _ fun σ => by simp only [Pi.mul_apply, Function.comp_apply]; ring))
+    (fun σ => by
+      have hd := hasDerivAt_prod_comp_of_sub_mul (t := c (σ i)) (fun r => hψ r _)
+        (s := fun r t => S (Function.update σ i (upd (σ i) t) r))
+        (a := fun r => if r = i then a (σ i) else 0) fun r => by
+          rcases eq_or_ne r i with rfl | hr
+          · simpa only [Function.update_self, ite_true] using hSd (σ r)
+          · simpa only [Function.update_of_ne hr, hr, ite_false] using hasDerivAt_const _ _
+      simp only [hupd, Function.update_eq_self, ite_mul, zero_mul, mul_ite, mul_zero,
+        Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hd
+      simp only [hFupd]
+      exact hd.const_mul _)
+  exact h.trans (integral_congr_ae (ae_of_all _ fun σ => by ring))
+
+/-- **Gaussian integration by parts in finitely many coordinates of the disorder, for a product of
+functions of a field.** Let `c k` be standard Gaussian coordinates of the disorder law `P`, let the
+field `S ω x` have the bounded derivative `a k x` along the lines of `c k`, and let the energy be
+`u (S ω x)`. Let `ψ r` have the derivative `ψ' r - ψ r u'` with `ψ r`, `ψ' r` bounded. For
+integrable `F k`, and with `Q j = ψ' j (S σ_j) ∏ r ≠ j, ψ r (S σ_r)`,
+`𝔼 [⟨(∑ k, F k c k) ∏ r, ψ r (S σ_r)⟩ g(log Z)] = ∑ j, 𝔼 [⟨(∑ k, F k a k(σ_j)) Q j⟩ g(log Z)]
++ 𝔼 [⟨(∑ k, F k a k(σ_none)) (∏ r, ψ r (S σ_r)) u'(S σ_none)⟩ (g' - |R| g)(log Z)]`,
+where the replica `none` is fresh. -/
+private theorem integral_integral_pi_tilted_sum_mul_prod_comp_field
+    {Ω X R κ : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [Fintype R] [DecidableEq R]
+    [Fintype κ] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure X} [IsFiniteMeasure μ] [NeZero μ]
+    {c : κ → Ω → ℝ} {upd : κ → Ω → ℝ → Ω} (hP : ∀ k, IsStdGaussianCoord P (c k) (upd k))
+    (hc : ∀ k, Integrable (c k) P) (hupd : ∀ k ω, upd k ω (c k ω) = ω)
+    {S : Ω → X → ℝ} (hS : Measurable fun p : Ω × X => S p.1 p.2) {a : κ → X → ℝ}
+    (ha : ∀ k, Measurable (a k)) {A : κ → ℝ} (hA : ∀ k x, |a k x| ≤ A k)
+    (hSd : ∀ k ω x τ, HasDerivAt (fun q => S (upd k ω q) x) (a k x) τ)
+    {u : ℝ → ℝ} (hu : Differentiable ℝ u) {B D : ℝ} (hB : ∀ x, |u x| ≤ B)
+    (hD : ∀ x, |deriv u x| ≤ D) {ψ ψ' : R → ℝ → ℝ}
+    (hψ : ∀ r x, HasDerivAt (ψ r) (ψ' r x - ψ r x * deriv u x) x) (hψ'm : ∀ r, Measurable (ψ' r))
+    {M₀ M₁ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |ψ' r x| ≤ M₁ r)
+    {g : ℝ → ℝ} (hg : Differentiable ℝ g) {C C' : ℝ}
+    (hgC : ∀ ω, |g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))| ≤ C)
+    (hgC' : ∀ ω, |deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))| ≤ C')
+    {F : κ → (R → X) → ℝ} (hF : ∀ k, Integrable (F k) (Measure.pi fun _ => μ)) :
+    ∫ ω, (∫ σ, (∑ k, F k σ * c k ω) * ∏ r, ψ r (S ω (σ r))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S ω x))) *
+        g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) ∂P =
+      ∑ j, ∫ ω, (∫ σ, (∑ k, F k σ * a k (σ j)) *
+          (ψ' j (S ω (σ j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S ω (σ r)))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S ω x))) *
+        g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) ∂P +
+      ∫ ω, (∫ σ : Option R → X, (∑ k, F k (fun r => σ (some r)) * a k (σ none)) *
+          (∏ r, ψ r (S ω (σ (some r)))) * deriv u (S ω (σ none))
+        ∂(Measure.pi fun _ : Option R => μ.tilted fun x => u (S ω x))) *
+        (deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
+          Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))) ∂P := by
+  have hψm r : Measurable (ψ r) :=
+    (show Differentiable ℝ (ψ r) from fun x => (hψ r x).differentiableAt).continuous.measurable
+  have hE := hu.continuous.measurable.comp hS
+  have hLm : Measurable fun ω => Real.log (∫ x, Real.exp (u (S ω x)) ∂μ) :=
+    (hE.exp.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable.log
+  have hgm : Measurable fun ω => g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) :=
+    hg.continuous.measurable.comp hLm
+  have hg'm : Measurable fun ω => deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
+      Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) :=
+    ((measurable_deriv g).comp hLm).sub (hgm.const_mul _)
+  obtain ⟨CR, hCR⟩ : ∃ C, ∀ ω, |deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
+      Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))| ≤ C :=
+    exists_abs_le_sub ⟨C', hgC'⟩ (exists_abs_le_mul (exists_abs_le_const _) ⟨C, hgC⟩)
+  have hSr {R' : Type _} (r : R') : Measurable fun p : Ω × (R' → X) => S p.1 (p.2 r) :=
+    hS.comp (measurable_fst.prodMk ((measurable_pi_apply r).comp measurable_snd))
+  have hT k j : Integrable (fun p : Ω × (R → X) => F k p.2 * (a k (p.2 j) *
+      (ψ' j (S p.1 (p.2 j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S p.1 (p.2 r)))))
+      (P.prod (Measure.pi fun _ => μ)) :=
+    Integrable.mul_of_exists_abs_le ((hF k).comp_snd P)
+      (((ha k).comp ((measurable_pi_apply j).comp measurable_snd)).mul
+        (((hψ'm j).comp (hSr j)).mul (measurable_prod_comp_field hS hψm _ id)))
+      (exists_abs_le_mul ⟨A k, fun p => hA k _⟩
+        (exists_abs_le_mul ⟨M₁ j, fun p => hM₁ j _⟩ ⟨_, abs_prod_comp_le hM₀ _ _⟩))
+  have h1 := integral_integral_pi_tilted_finset_sum_mul (P := P) (μ := μ) (ι := R)
+    (Finset.univ : Finset κ) hE (fun _ _ => hB _)
+    (X := fun k p => c k p.1 * (F k p.2 * ∏ r, ψ r (S p.1 (p.2 r))))
+    (fun k _ => (Integrable.mul_of_exists_abs_le ((hc k).mul_prod (hF k))
+      (measurable_prod_comp_field hS hψm _ id) ⟨_, abs_prod_comp_le hM₀ _ _⟩).congr
+        (ae_of_all _ fun p => mul_assoc _ _ _)) hgm hgC
+  have h2 j := integral_integral_pi_tilted_finset_sum_mul (P := P) (μ := μ) (ι := R)
+    (Finset.univ : Finset κ) hE (fun _ _ => hB _) (fun k _ => hT k j) hgm hgC
+  have h3 k := integral_integral_pi_tilted_finset_sum_mul (P := P) (μ := μ) (ι := R)
+    (Finset.univ : Finset R) hE (fun _ _ => hB _) (fun j _ => hT k j) hgm hgC
+  have h4 := integral_integral_pi_tilted_finset_sum_mul (P := P) (μ := μ) (ι := Option R)
+    (Finset.univ : Finset κ) hE (fun _ _ => hB _)
+    (X := fun k p => F k (fun r => p.2 (some r)) * (∏ r, ψ r (S p.1 (p.2 (some r)))) *
+      (deriv u (S p.1 (p.2 none)) * a k (p.2 none)))
+    (fun k _ => Integrable.mul_of_exists_abs_le (Integrable.mul_of_exists_abs_le
+        ((Integrable.pi_option_comp_some (μ := fun _ => μ) (hF k)).comp_snd P)
+        (measurable_prod_comp_field hS hψm _ some)
+        ⟨_, abs_prod_comp_le hM₀ (fun r (p : Ω × (Option R → X)) => S p.1 (p.2 (some r))) _⟩)
+      (((measurable_deriv u).comp (hSr none)).mul
+        ((ha k).comp ((measurable_pi_apply none).comp measurable_snd)))
+      (exists_abs_le_mul ⟨D, fun p => hD _⟩ ⟨A k, fun p => hA k _⟩)) hg'm hCR
+  have h5 k := integral_integral_pi_tilted_coord_mul_prod_comp_field (hP k) (hc k)
+    (hupd k) hS (ha k)
+    (hA k) (hSd k) hu hB hD hψ hψ'm hM₀ hM₁ hg hgC hgC' (hF k)
+  simp only [Finset.mul_sum] at h5
+  dsimp only at h1 h2 h3 h4
+  rw [Finset.sum_congr rfl fun k _ => (h5 k).trans (congrArg (· + _) (h3 k)),
+    Finset.sum_add_distrib, Finset.sum_comm, ← h4, ← Finset.sum_congr rfl fun j _ => h2 j] at h1
+  convert h1 using 6 with ω σ j _ ω _ ω
+  · simp only [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun k _ => by ring
+  · simp only [Finset.sum_mul]
+    exact integral_congr_ae (ae_of_all _ fun σ => Finset.sum_congr rfl fun k _ => by ring)
+  · simp only [Finset.sum_mul]
+    exact funext fun σ => Finset.sum_congr rfl fun k _ => by ring
+
+/-- **Gaussian integration by parts in several coordinates of one replica.** The version of
+`integral_integral_pi_tilted_sum_mul_prod_comp_field` for standard Gaussian coordinates `c k` of the
+base law of the replicas, at a fixed disorder. The normalizer does not depend on them, and only the
+replica `i` moves. Hence there is no fresh replica. -/
+private theorem integral_pi_tilted_sum_mul_prod_comp_field
+    {X R κ : Type*} [MeasurableSpace X] [Fintype R] [DecidableEq R] [Fintype κ]
+    {μ : Measure X} [IsFiniteMeasure μ] {c : κ → X → ℝ} {upd : κ → X → ℝ → X}
+    (hμ : ∀ k, IsStdGaussianCoord μ (c k) (upd k)) (hupd : ∀ k x, upd k x (c k x) = x)
+    {S : X → ℝ} (hS : Measurable S) {a : κ → X → ℝ} (ha : ∀ k, Measurable (a k))
+    {A : κ → ℝ} (hA : ∀ k x, |a k x| ≤ A k)
+    (hSd : ∀ k x, HasDerivAt (fun q => S (upd k x q)) (a k x) (c k x))
+    {u : ℝ → ℝ} (hu : Differentiable ℝ u) {B : ℝ} (hB : ∀ x, u x ≤ B) {ψ ψ' : R → ℝ → ℝ}
+    (hψ : ∀ r x, HasDerivAt (ψ r) (ψ' r x - ψ r x * deriv u x) x) (hψ'm : ∀ r, Measurable (ψ' r))
+    {M₀ M₁ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |ψ' r x| ≤ M₁ r) (i : R)
+    {F : κ → (R → X) → ℝ} (hF : ∀ k, Integrable (F k) (Measure.pi fun _ => μ))
+    (hcF : ∀ k, Integrable (fun σ => c k (σ i) * F k σ) (Measure.pi fun _ => μ))
+    (hFupd : ∀ k σ τ, F k (Function.update σ i (upd k (σ i) τ)) = F k σ) :
+    ∫ σ, (∑ k, F k σ * c k (σ i)) * ∏ r, ψ r (S (σ r))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S x)) =
+      ∫ σ, (∑ k, F k σ * a k (σ i)) * (ψ' i (S (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S (σ r)))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S x)) := by
+  have hψm r : Measurable (ψ r) :=
+    (show Differentiable ℝ (ψ r) from fun x => (hψ r x).differentiableAt).continuous.measurable
+  have hSr (r : R) : Measurable fun σ : R → X => S (σ r) := hS.comp (measurable_pi_apply r)
+  have hprm (s : Finset R) : Measurable fun σ : R → X => ∏ r ∈ s, ψ r (S (σ r)) :=
+    Finset.measurable_prod _ fun r _ => (hψm r).comp (hSr r)
+  have htilt {Y : (R → X) → ℝ} (hY : Integrable Y (Measure.pi fun _ => μ)) :
+      Integrable Y (Measure.pi fun _ : R => μ.tilted fun x => u (S x)) := by
+    rw [pi_tilted_eq_tilted_pi]
+    exact integrable_tilted_of_ae_le (C := ∑ _r : R, B) (Finset.measurable_sum _ fun r _ =>
+      hu.continuous.measurable.comp (hSr r)).aemeasurable
+      (ae_of_all _ fun σ => Finset.sum_le_sum fun r _ => hB _) hY
+  have h1 k := htilt (Integrable.mul_of_exists_abs_le (hcF k) (hprm Finset.univ)
+    ⟨_, abs_prod_comp_le hM₀ _ _⟩)
+  have h2 k := htilt (Integrable.mul_of_exists_abs_le (hF k)
+    (((ha k).comp (measurable_pi_apply i)).mul
+      (((hψ'm i).comp (hSr i)).mul (hprm (Finset.univ.erase i))))
+    (exists_abs_le_mul ⟨A k, fun σ => hA k _⟩
+      (exists_abs_le_mul ⟨M₁ i, fun σ => hM₁ i _⟩ ⟨_, abs_prod_comp_le hM₀ _ _⟩)))
+  simp only [Pi.mul_apply, Function.comp_apply] at h2
+  have h3 k := integral_pi_tilted_coord_mul_prod_comp_field (hμ k) (hupd k) hS (ha k) (hA k) (hSd k)
+    hu hB hψ hψ'm hM₀ hM₁ i (hF k) (hcF k) (hFupd k)
+  calc _ = ∑ k, ∫ σ, c k (σ i) * F k σ * ∏ r, ψ r (S (σ r))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S x)) := by
+        rw [← integral_finsetSum _ fun k _ => h1 k]
+        simp only [Finset.sum_mul, mul_comm (F _ _)]
+    _ = _ := Finset.sum_congr rfl fun k _ => by simpa only [mul_assoc] using h3 k
+    _ = _ := by
+        rw [← integral_finsetSum _ fun k _ => h2 k]
+        simp only [Finset.sum_mul, mul_assoc]
+
+/-- **Gaussian integration by parts for a product of functions of a field, in coordinates of the
+disorder and of one replica.** The field `S ω x` has the bounded derivative `a k x` along the lines
+of the standard Gaussian coordinates `c k` of the disorder law `P`, and the bounded derivative
+`a' k x` along the lines of the standard Gaussian coordinates `c' k` of the base law `μ`. The energy
+is `u (S ω x)`, and `ψ r` has the derivative `ψ' r - ψ r u'` with `ψ r`, `ψ' r` bounded. Let `F k`,
+`F' k` be integrable, and let `F' k` be constant along the lines of `c' k` in the replica `i`. With
+`Q j = ψ' j (S σ_j) ∏ r ≠ j, ψ r (S σ_r)`,
+`𝔼 [⟨(∑ k, F k c k + ∑ k, F' k c' k(σ_i)) ∏ r, ψ r (S σ_r)⟩ g(log Z)]
+= ∑ j, 𝔼 [⟨(∑ k, F k a k(σ_j) + 𝟙(i = j) ∑ k, F' k a' k(σ_j)) Q j⟩ g(log Z)]
++ 𝔼 [⟨(∑ k, F k a k(σ_none)) (∏ r, ψ r (S σ_r)) u'(S σ_none)⟩ (g' - |R| g)(log Z)]`,
+where the replica `none` is fresh. -/
+theorem integral_integral_pi_tilted_sum_add_sum_mul_prod_comp_field
+    {Ω X R κ κ' : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [Fintype R] [DecidableEq R]
+    [Fintype κ] [Fintype κ'] {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure X}
+    [IsFiniteMeasure μ] [NeZero μ] {c : κ → Ω → ℝ} {upd : κ → Ω → ℝ → Ω}
+    (hP : ∀ k, IsStdGaussianCoord P (c k) (upd k)) (hc : ∀ k, Integrable (c k) P)
+    (hupd : ∀ k ω, upd k ω (c k ω) = ω) {c' : κ' → X → ℝ} {upd' : κ' → X → ℝ → X}
+    (hμ : ∀ k, IsStdGaussianCoord μ (c' k) (upd' k)) (hupd' : ∀ k x, upd' k x (c' k x) = x)
+    {S : Ω → X → ℝ} (hS : Measurable fun p : Ω × X => S p.1 p.2)
+    {a : κ → X → ℝ} (ha : ∀ k, Measurable (a k)) (hA : ∀ k, ∃ A, ∀ x, |a k x| ≤ A)
+    (hSd : ∀ k ω x τ, HasDerivAt (fun q => S (upd k ω q) x) (a k x) τ)
+    {a' : κ' → X → ℝ} (ha' : ∀ k, Measurable (a' k)) (hA' : ∀ k, ∃ A, ∀ x, |a' k x| ≤ A)
+    (hSd' : ∀ k ω x, HasDerivAt (fun q => S ω (upd' k x q)) (a' k x) (c' k x))
+    {u : ℝ → ℝ} (hu : Differentiable ℝ u) {B D : ℝ} (hB : ∀ x, |u x| ≤ B)
+    (hD : ∀ x, |deriv u x| ≤ D) {ψ ψ' : R → ℝ → ℝ}
+    (hψ : ∀ r x, HasDerivAt (ψ r) (ψ' r x - ψ r x * deriv u x) x) (hψ'm : ∀ r, Measurable (ψ' r))
+    {M₀ M₁ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |ψ' r x| ≤ M₁ r)
+    {g : ℝ → ℝ} (hg : Differentiable ℝ g) {C C' : ℝ}
+    (hgC : ∀ ω, |g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))| ≤ C)
+    (hgC' : ∀ ω, |deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))| ≤ C') (i : R)
+    {F : κ → (R → X) → ℝ} (hF : ∀ k, Integrable (F k) (Measure.pi fun _ => μ))
+    {F' : κ' → (R → X) → ℝ} (hF' : ∀ k, Integrable (F' k) (Measure.pi fun _ => μ))
+    (hcF' : ∀ k, Integrable (fun σ => c' k (σ i) * F' k σ) (Measure.pi fun _ => μ))
+    (hF'upd : ∀ k σ τ, F' k (Function.update σ i (upd' k (σ i) τ)) = F' k σ) :
+    ∫ ω, (∫ σ, (∑ k, F k σ * c k ω + ∑ k, F' k σ * c' k (σ i)) * ∏ r, ψ r (S ω (σ r))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S ω x))) *
+        g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) ∂P =
+      ∑ j, ∫ ω, (∫ σ, (∑ k, F k σ * a k (σ j) + if i = j then ∑ k, F' k σ * a' k (σ j) else 0) *
+          (ψ' j (S ω (σ j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S ω (σ r)))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S ω x))) *
+        g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) ∂P +
+      ∫ ω, (∫ σ : Option R → X, (∑ k, F k (fun r => σ (some r)) * a k (σ none)) *
+          (∏ r, ψ r (S ω (σ (some r)))) * deriv u (S ω (σ none))
+        ∂(Measure.pi fun _ : Option R => μ.tilted fun x => u (S ω x))) *
+        (deriv g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) -
+          Fintype.card R * g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ))) ∂P := by
+  choose A hA using hA
+  choose A' hA' using hA'
+  have hψm r : Measurable (ψ r) :=
+    (show Differentiable ℝ (ψ r) from fun x => (hψ r x).differentiableAt).continuous.measurable
+  have hE := hu.continuous.measurable.comp hS
+  have hgm : Measurable fun ω => g (Real.log (∫ x, Real.exp (u (S ω x)) ∂μ)) :=
+    hg.continuous.measurable.comp
+      (hE.exp.stronglyMeasurable.integral_prod_right' (ν := μ)).measurable.log
+  have hprm := measurable_prod_comp_field (R' := R) hS hψm Finset.univ id
+  have hprb := abs_prod_comp_le hM₀ (fun r (p : Ω × (R → X)) => S p.1 (p.2 r)) Finset.univ
+  have hQ {V : (R → X) → ℝ} {b : X → ℝ} (hV : Integrable V (Measure.pi fun _ => μ))
+      (hb : Measurable b) {A : ℝ} (hbA : ∀ x, |b x| ≤ A) (j : R) :
+      Integrable (fun p : Ω × (R → X) => V p.2 * b (p.2 j) *
+        (ψ' j (S p.1 (p.2 j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S p.1 (p.2 r))))
+        (P.prod (Measure.pi fun _ => μ)) :=
+    ((hV.mul_of_exists_abs_le (hb.comp (measurable_pi_apply j))
+      ⟨A, fun σ => hbA _⟩).comp_snd P).mul_of_exists_abs_le
+      (((hψ'm j).comp (hS.comp (measurable_fst.prodMk
+        ((measurable_pi_apply j).comp measurable_snd)))).mul
+          (measurable_prod_comp_field hS hψm _ id))
+      (exists_abs_le_mul ⟨M₁ j, fun p => hM₁ j _⟩ ⟨_, abs_prod_comp_le hM₀ _ _⟩)
+  have hL := integral_integral_pi_tilted_add_mul (P := P) (μ := μ) (ι := R) hE (fun _ _ => hB _)
+    (X := fun p => (∑ k, F k p.2 * c k p.1) * ∏ r, ψ r (S p.1 (p.2 r)))
+    (Y := fun p => (∑ k, F' k p.2 * c' k (p.2 i)) * ∏ r, ψ r (S p.1 (p.2 r)))
+    ((integrable_finsetSum _ fun k _ => ((hc k).mul_prod (hF k)).congr
+      (ae_of_all _ fun p => mul_comm _ _)).mul_of_exists_abs_le hprm ⟨_, hprb⟩)
+    ((integrable_finsetSum _ fun k _ => ((hcF' k).comp_snd P).congr
+      (ae_of_all _ fun p => mul_comm _ _)).mul_of_exists_abs_le hprm ⟨_, hprb⟩) hgm hgC
+  have hR j := integral_integral_pi_tilted_add_mul (P := P) (μ := μ) (ι := R) hE (fun _ _ => hB _)
+    (X := fun p => (∑ k, F k p.2 * a k (p.2 j)) *
+      (ψ' j (S p.1 (p.2 j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S p.1 (p.2 r))))
+    (Y := fun p => (if i = j then ∑ k, F' k p.2 * a' k (p.2 j) else 0) *
+      (ψ' j (S p.1 (p.2 j)) * ∏ r ∈ Finset.univ.erase j, ψ r (S p.1 (p.2 r))))
+    (by
+      simp only [Finset.sum_mul]
+      exact integrable_finsetSum _ fun k _ => hQ (hF k) (ha k) (hA k) j)
+    (by
+      split_ifs
+      · simp only [Finset.sum_mul]
+        exact integrable_finsetSum _ fun k _ => hQ (hF' k) (ha' k) (hA' k) j
+      · simp only [zero_mul]; exact integrable_zero _ _ _) hgm hgC
+  have h1 := integral_integral_pi_tilted_sum_mul_prod_comp_field hP hc hupd hS ha hA hSd hu hB hD hψ
+    hψ'm hM₀ hM₁ hg hgC hgC' hF
+  have h2 ω := integral_pi_tilted_sum_mul_prod_comp_field hμ hupd' (S := S ω)
+    (hS.comp measurable_prodMk_left) ha' hA' (hSd' · ω) hu (fun x => le_of_abs_le (hB x)) hψ hψ'm
+    hM₀ hM₁ i hF' hcF' hF'upd
+  simp only [← add_mul] at hL hR
+  rw [h1] at hL
+  simp only [h2] at hL
+  simp only [hR, Finset.sum_add_distrib]
+  rw [add_right_comm]
+  refine hL.trans (congrArg (HAdd.hAdd _) ?_)
+  rw [Finset.sum_eq_single i]
+  · simp only [ite_true]
+  · intro j _ hj
+    simp [hj.symm]
+  · exact fun h => (h (Finset.mem_univ _)).elim
+
+/-- **Derivative of a quenched average of a product of functions of a moving field.** The energy is
+`u (S t ω x)`, and the field has the velocity `S' t ω x` with an envelope `b ω x`. The functions `u`
+and `ψ r` are bounded with bounded derivatives. If `F`, `F b(σ_i)` and `F ∫ b dμ` are integrable,
+then `d/dt 𝔼 ⟨F ∏ r, ψ r (S σ_r)⟩ = ∑ i, 𝔼 ⟨F S'(σ_i) (ψ i' + ψ i u')(S σ_i) ∏ r ≠ i, ψ r (S σ_r)⟩
+- |R| 𝔼 ⟨F S'(σ_none) (∏ r, ψ r (S σ_r)) u'(S σ_none)⟩`, where the replica `none` is fresh. -/
+theorem hasDerivAt_integral_integral_pi_tilted_mul_prod_comp_field
+    {Ω X R : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [Fintype R] [DecidableEq R]
+    {P : Measure Ω} [IsFiniteMeasure P] {μ : Measure X} [IsFiniteMeasure μ] [NeZero μ]
+    {S S' : ℝ → Ω → X → ℝ} (hS : ∀ t, Measurable fun p : Ω × X => S t p.1 p.2)
+    (hS' : ∀ t, Measurable fun p : Ω × X => S' t p.1 p.2)
+    (hSd : ∀ ω x t, HasDerivAt (fun q => S q ω x) (S' t ω x) t)
+    {b : Ω → X → ℝ} (hb : ∀ ω, Integrable (b ω) μ) (hS'b : ∀ t ω x, |S' t ω x| ≤ b ω x)
+    {u : ℝ → ℝ} (hu : Differentiable ℝ u) {B D : ℝ} (hB : ∀ x, |u x| ≤ B)
+    (hD : ∀ x, |deriv u x| ≤ D) {ψ : R → ℝ → ℝ} (hψd : ∀ r, Differentiable ℝ (ψ r))
+    {M₀ M₁ : R → ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r) (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r)
+    {F : (R → X) → ℝ} (hF : Integrable F (Measure.pi fun _ => μ))
+    (hFb : ∀ i, Integrable (fun p : Ω × (R → X) => |F p.2| * b p.1 (p.2 i))
+      (P.prod (Measure.pi fun _ => μ)))
+    (hFμ : Integrable (fun p : Ω × (R → X) => |F p.2| * ∫ x, b p.1 x ∂μ)
+      (P.prod (Measure.pi fun _ => μ))) (t : ℝ) :
+    HasDerivAt (fun t => ∫ ω, ∫ σ, F σ * ∏ r, ψ r (S t ω (σ r))
+        ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S t ω x)) ∂P)
+      (∑ i, ∫ ω, ∫ σ, F σ * S' t ω (σ i) *
+          ((deriv (ψ i) (S t ω (σ i)) + ψ i (S t ω (σ i)) * deriv u (S t ω (σ i))) *
+            ∏ r ∈ Finset.univ.erase i, ψ r (S t ω (σ r)))
+          ∂(Measure.pi fun _ : R => μ.tilted fun x => u (S t ω x)) ∂P -
+        Fintype.card R * ∫ ω, ∫ σ : Option R → X, F (fun r => σ (some r)) * S' t ω (σ none) *
+          (∏ r, ψ r (S t ω (σ (some r)))) * deriv u (S t ω (σ none))
+          ∂(Measure.pi fun _ : Option R => μ.tilted fun x => u (S t ω x)) ∂P) t := by
+  have hψm r : Measurable (ψ r) := (hψd r).continuous.measurable
+  have hdum : Measurable (deriv u) := measurable_deriv u
+  have hr (r : R) : Measurable fun p : Ω × (R → X) => (p.1, p.2 r) :=
+    measurable_fst.prodMk ((measurable_pi_apply r).comp measurable_snd)
+  have hprm (s : Finset R) := measurable_prod_comp_field (hS t) hψm s id
+  have hprb t (s : Finset R) := abs_prod_comp_le hM₀ (fun r (p : Ω × (R → X)) => S t p.1 (p.2 r)) s
+  have hFP : Integrable (fun p : Ω × (R → X) => F p.2) (P.prod (Measure.pi fun _ => μ)) :=
+    hF.comp_snd P
+  have hterm t (i : R) (v : ℝ → ℝ) {V : ℝ} (hv : ∀ x, |v x| ≤ V) (ω : Ω) (σ : R → X) :
+      |F σ * S' t ω (σ i) * (v (S t ω (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S t ω (σ r)))| ≤
+        |F σ| * b ω (σ i) * (V * ∏ r ∈ Finset.univ.erase i, M₀ r) := by
+    refine abs_mul_le_mul_of_abs_le ?_ (abs_mul_le_mul_of_abs_le (hv _) (hprb t _ (ω, σ)))
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (hS'b t ω _) (abs_nonneg _)
+  have h := hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope (P := P) (μ := μ)
+    (s := Set.univ) (t := t) Filter.univ_mem (E := fun t ω x => u (S t ω x))
+    (E' := fun t ω x => deriv u (S t ω x) * S' t ω x)
+    (fun t _ => hu.continuous.measurable.comp (hS t)) (fun t _ => (hdum.comp (hS t)).mul (hS' t))
+    (fun t _ ω x => hB _) (fun ω => (hb ω).const_mul D)
+    (fun t _ ω x => abs_mul_le_mul_of_abs_le (hD _) (hS'b t ω x))
+    (fun ω x t _ => (hu _).hasDerivAt.comp t (hSd ω x t))
+    (Ψ := fun t ω σ => F σ * ∏ r, ψ r (S t ω (σ r)))
+    (Ψ' := fun t ω σ => ∑ i, F σ * S' t ω (σ i) *
+      (deriv (ψ i) (S t ω (σ i)) * ∏ r ∈ Finset.univ.erase i, ψ r (S t ω (σ r))))
+    (fun t _ => hFP.aestronglyMeasurable.mul
+      (measurable_prod_comp_field (hS t) hψm _ id).aestronglyMeasurable)
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ => (hFP.aestronglyMeasurable.mul
+      ((hS' t).comp (hr i)).aestronglyMeasurable).mul
+        (((measurable_deriv _).comp ((hS t).comp (hr i))).mul (hprm _)).aestronglyMeasurable)
+    (c := fun ω σ => |F σ| * ∏ r, M₀ r)
+    (β := fun ω σ => ∑ i, |F σ| * b ω (σ i) * (M₁ i * ∏ r ∈ Finset.univ.erase i, M₀ r))
+    (fun t _ ω σ => (abs_mul _ _).trans_le
+      (mul_le_mul_of_nonneg_left (hprb t _ (ω, σ)) (abs_nonneg _)))
+    (fun t _ ω σ => (Finset.abs_sum_le_sum_abs _ _).trans
+      (Finset.sum_le_sum fun i _ => hterm t i _ (hM₁ i) ω σ))
+    (fun ω σ t _ => ((HasDerivAt.fun_finsetProd fun r _ =>
+      (hψd r _).hasDerivAt.comp t (hSd ω (σ r) t)).const_mul (F σ)).congr_deriv (by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ => by
+          simp only [Function.comp_apply, smul_eq_mul]; ring))
+    (hFP.abs.mul_const _) (integrable_finsetSum _ fun i _ => (hFb i).mul_const _)
+    (fun i => ((hFb i).mul_const ((∏ r, M₀ r) * D)).congr (ae_of_all _ fun p => by ring))
+    ((hFμ.mul_const ((∏ r, M₀ r) * D)).congr (ae_of_all _ fun p => by
+      simp only [integral_const_mul]; ring))
+  have hsum := integral_integral_pi_tilted_finset_sum_mul (P := P) (μ := μ) (ι := R)
+    (Finset.univ : Finset R) (hu.continuous.measurable.comp (hS t)) (fun _ _ => hB _)
+    (X := fun i p => F p.2 * S' t p.1 (p.2 i) *
+      ((deriv (ψ i) (S t p.1 (p.2 i)) + ψ i (S t p.1 (p.2 i)) * deriv u (S t p.1 (p.2 i))) *
+        ∏ r ∈ Finset.univ.erase i, ψ r (S t p.1 (p.2 r))))
+    (fun i _ => ((hFb i).mul_const _).mono' ((hFP.aestronglyMeasurable.mul
+      ((hS' t).comp (hr i)).aestronglyMeasurable).mul
+        ((((measurable_deriv _).comp ((hS t).comp (hr i))).add
+          (((hψm i).comp ((hS t).comp (hr i))).mul (hdum.comp ((hS t).comp (hr i))))).mul
+            (hprm _)).aestronglyMeasurable)
+      (ae_of_all _ fun p => hterm t i (fun x => deriv (ψ i) x + ψ i x * deriv u x)
+        (fun x => (abs_add_le _ _).trans
+          (add_le_add (hM₁ i x) (abs_mul_le_mul_of_abs_le (hM₀ i x) (hD x)))) p.1 p.2))
+    (h := fun _ => 1) measurable_const (C := 1) (fun _ => by simp)
+  simp only [mul_one] at hsum
+  refine h.congr_deriv ?_
+  rw [← hsum]
+  congr 1
+  · refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun σ => ?_))
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [← Finset.mul_prod_erase _ _ hi]
+    ring
+  · refine congrArg _ (integral_congr_ae (ae_of_all _ fun ω =>
+      integral_congr_ae (ae_of_all _ fun σ => ?_)))
+    ring
+
+end ProbabilityTheory

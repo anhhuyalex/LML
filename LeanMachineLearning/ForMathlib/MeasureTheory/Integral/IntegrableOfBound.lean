@@ -187,6 +187,15 @@ theorem Integrable.bdd_mul_of_abs_le {α : Type*} [MeasurableSpace α]
     Integrable (fun a => F a * f a) μ :=
   hf.bdd_mul hF (hFb.mono fun a ha => by simpa only [Real.norm_eq_abs] using ha)
 
+/-- An integrable function times a bounded measurable function is integrable. Only the existence of
+a bound is needed, so the bounds of compound factors can be assembled from those of their parts. -/
+theorem Integrable.mul_of_exists_abs_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f F : α → ℝ} (hf : Integrable f μ) (hF : Measurable F) (hb : ∃ C, ∀ a, |F a| ≤ C) :
+    Integrable (fun a => f a * F a) μ := by
+  obtain ⟨C, hC⟩ := hb
+  exact (hf.bdd_mul_of_abs_le hF.aestronglyMeasurable (ae_of_all _ hC)).congr
+    (ae_of_all _ fun _ => mul_comm _ _)
+
 /-- Polynomial growth of order `k` dominated by a `k`-th moment gives integrability. -/
 theorem integrable_of_norm_le_one_add_norm_pow {Ω E F : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : Measure Ω} [IsFiniteMeasure μ]
