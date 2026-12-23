@@ -226,14 +226,14 @@ additional energy `n K (R - q)²` increases the mean free energy of two replicas
 theorem exists_pos_forall_integral_real_overlap_sub_abs_ge_le {K ε : ℝ} (hK : 0 < K) (hε : 0 < ε)
     (C : ℝ) :
     ∃ c > 0, ∀ {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] [MeasurableSpace Ω]
-      {P : Measure Ω} {H : (ι → ℤˣ) → Ω → ℝ} (_ : HasGaussianLaw (fun ω σ => H σ ω) P)
-      (_ : ∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) (h q : ℝ)
-      (_ : ∫ ω, Real.log (∑ p : (ι → ℤˣ) × (ι → ℤˣ), Real.exp (H p.1 ω + H p.2 ω +
+      {P : Measure Ω} {H : (ι → ℤˣ) → Ω → ℝ}, HasGaussianLaw (fun ω σ => H σ ω) P →
+      (∀ σ, ∫ ω, H σ ω ^ 2 ∂P ≤ Fintype.card ι * C) → ∀ (h q : ℝ),
+      ∫ ω, Real.log (∑ p : (ι → ℤˣ) × (ι → ℤˣ), Real.exp (H p.1 ω + H p.2 ω +
           (h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ)) +
             Fintype.card ι * (K * ((Fintype.card ι : ℝ)⁻¹ * ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ
               fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2))) ∂P -
         2 * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) ∂P ≤
-          Fintype.card ι * (K * ε ^ 2 / 2)),
+          Fintype.card ι * (K * ε ^ 2 / 2) →
       ∫ ω, (Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ : ι → ℤˣ =>
           H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)).real {σ | ε ≤ |(Fintype.card ι : ℝ)⁻¹ *
             ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ)) - q|} ∂P ≤

@@ -54,7 +54,8 @@ continuously differentiable in `r` near `t`. Then the mean free energy
 `𝔼 log ∑ₐ exp (∑ₖ c r k X k a)` has the derivative `∑ₖ c' t k 𝔼 ⟨X k⟩` at `t`. So the mean free
 energy is a differentiable function of the parameters, and its partial derivatives are the mean
 Gibbs averages of the observables. -/
-theorem hasDerivAt_integral_log_sum_exp_sum_mul [Fintype α] [Nonempty α] [IsFiniteMeasure μ] [Fintype κ]
+theorem hasDerivAt_integral_log_sum_exp_sum_mul [Fintype α] [Nonempty α] [IsFiniteMeasure μ]
+    [Fintype κ]
     {X : κ → Ω → α → ℝ} (hX : ∀ k a, Integrable (fun ω => X k ω a) μ) {c c' : ℝ → κ → ℝ} {t : ℝ}
     (hc : ∀ k, ∀ᶠ r in 𝓝 t, HasDerivAt (fun r => c r k) (c' r k) r)
     (hc' : ∀ k, ContinuousAt (fun r => c' r k) t) :

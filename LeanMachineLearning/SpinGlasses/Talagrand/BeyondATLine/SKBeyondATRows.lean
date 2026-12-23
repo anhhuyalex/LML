@@ -13,9 +13,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKC
 
 Beyond the Almeida--Thouless line the moment bounds `ν((R - q)²) ≤ K/M`, `ν((R - q)⁴) ≤ K/M²`
 fail, so the error terms of Section 1.8 are kept in the form
-`K (M^{-3/2} + ν(|R_{1,2} - q|³))` (Eq. (1.277)).  This file proves the two Hölder steps with the
-exponent pairs `(3, 3/2)` (second-order Taylor error, Eq. (1.216)) and `(3/2, 3)` (the `ν₀ → ν`
-error, Eq. (1.215)), and the elementary inequalities that turn them into the cubic remainder.
+`K (M^{-3/2} + ν(|R_{1,2} - q|³))` (Eq. (1.277)).  This file
+applies the general row equation `SpinGlasses.sk_row_equation` with the exponent pairs `(3, 3/2)`
+(second-order Taylor error, Eq. (1.216)) and `(3/2, 3)` (the `ν₀ → ν` error, Eq. (1.215)), and
+proves the elementary inequalities that turn the two errors into the cubic remainder.
 
 ## References
 
@@ -28,109 +29,6 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
-
-section Holder
-
-/-- **The second-order Taylor step with exponents `(3, 3/2)`** (Eq. (1.216) of Proposition 1.8.1
-with `τ₁ = 3`, `τ₂ = 3/2`): for `x ≠ y`, an observable `F` of the old spins and
-`f = F (ε_xε_y - q)`,
-`ν(f)` differs from `∑_j w_j b(c_j) 𝔼⟨F (R⁻_j - q)⟩_{old}` by at most
-`4 n² (n+2)² β⁴ exp (4 (n+4)² β²) ν(|f|³)^{1/3} ν(|R_{1,2} - q|³)^{2/3}`. -/
-theorem sk_pair_taylor_three (N n : ℕ) (β q h : ℝ)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (qhat : ℝ)
-    (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
-    {x y : Fin n} (hxy : x ≠ y) (F : (Fin n → Fin N → ℤˣ) → ℝ)
-    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% N β h ν n) (Dthree : ℝ)
-    (hDthree : Dthree = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-      |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3
-      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-        (Real.sqrt (N + 1))⁻¹ * β *
-          (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-        h * ∑ i : Fin (N + 1), (a i : ℝ))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) :
-    |ν (fun σ => F (fun r i => σ r i.castSucc) *
-        (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)) -
-      ∑ j : SKCavityReplicaPair n,
-        skCavityReplicaPairWeight n j *
-          (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y j) *
-            ∫ g', ∫ ρ : Option (Option (Fin n)) → Fin N → ℤˣ,
-              F (fun r => ρ (some (some r))) *
-                ((N + 1 : ℝ)⁻¹ *
-                  ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
-                    fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q)
-              ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-                (fun r : Fin N → ℤˣ =>
-                  (Real.sqrt (N + 1))⁻¹ * β *
-                    (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-                  h * ∑ i : Fin N, (r i : ℝ)))
-              ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
-    4 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 * Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) *
-      (ν (fun σ => |F (fun r i => σ r i.castSucc) *
-        (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)| ^ 3) ^ (1 / 3 : ℝ) *
-        Dthree ^ (2 / 3 : ℝ)) := by
-  have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  have hfixz : ∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1) = q := by
-    rw [integral_tanh_pow_mul_z_sqrt_eq, hfix]
-  have hpr : (3 : ℝ).HolderConjugate (3 / 2) :=
-    Real.holderConjugate_iff.2 ⟨by norm_num, by norm_num⟩
-  have T := sk_cavity_nu_sub_nu_zero_sub_deriv_le N n β q h hq
-    (fun σ => F (fun r i => σ r i.castSucc) *
-      (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)) hpr
-  have L := sk_cavity_deriv_zero_pair N n β q h hfix qhat hqhat hxy F
-  have Z := sk_cavity_decoupled_pair_zero N β q h hfixz hxy F
-  have e32 : (2 * (3 / 2 : ℝ)) = 3 := by norm_num
-  have e23 : (1 / (3 / 2) : ℝ) = 2 / 3 := by norm_num
-  simp only [e32, e23, abs_rpow_three] at T
-  simp only [] at T L Z
-  rw [Z, L] at T
-  rw [← hν, ← hDthree, ← hν] at T
-  simpa using T
-
-/-- **Passing from the `(N+1)`-spin average to the old-spin average with exponents `(3/2, 3)`**
-(Eq. (1.215) with `τ₁ = 3/2`, `τ₂ = 3`): for an observable `G` of the first `N` spins of `m`
-replicas, `|ν(G) - 𝔼⟨G⟩_{old}| ≤ 2 m² β² exp (4 (m+2)² β²) ν(|G|^{3/2})^{2/3}
-ν(|R_{1,2} - q|³)^{1/3}`. -/
-theorem sk_old_spin_compare_three (N m : ℕ) (β q h : ℝ)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (G : (Fin m → Fin N → ℤˣ) → ℝ)
-    (ν : ((Fin m → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% N β h ν m) (Dthree : ℝ)
-    (hDthree : Dthree = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-      |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3
-      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-        (Real.sqrt (N + 1))⁻¹ * β *
-          (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-        h * ∑ i : Fin (N + 1), (a i : ℝ))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) :
-    |ν (fun σ => G (fun r i => σ r i.castSucc)) -
-      ∫ g', ∫ ρ : Fin m → Fin N → ℤˣ, G ρ
-        ∂(Measure.pi fun _ : Fin m => Measure.count.tilted
-          (fun r : Fin N → ℤˣ =>
-            (Real.sqrt (N + 1))⁻¹ * β *
-              (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-            h * ∑ i : Fin N, (r i : ℝ)))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)| ≤
-    2 * (m : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * ((m : ℝ) + 2) ^ 2 * β ^ 2) *
-      (ν (fun σ => |G (fun r i => σ r i.castSucc)| ^ (3 / 2 : ℝ)) ^ (2 / 3 : ℝ) *
-        Dthree ^ (1 / 3 : ℝ)) := by
-  have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  have hpr : (3 / 2 : ℝ).HolderConjugate 3 :=
-    Real.holderConjugate_iff.2 ⟨by norm_num, by norm_num⟩
-  have T := sk_cavity_nu_sub_nu_zero_le N m β q h hq (fun σ => G (fun r i => σ r i.castSucc)) hpr
-  have h0 := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset (Fin m)) G
-  simp only [Finset.prod_empty, mul_one, Finset.card_empty, pow_zero, integral_const,
-    probReal_univ, one_smul, one_mul] at h0
-  have e23 : (1 / (3 / 2) : ℝ) = 2 / 3 := by norm_num
-  simp only [e23, abs_rpow_three] at T
-  rw [h0] at T
-  rw [← hν, ← hDthree, ← hν] at T
-  exact T
-
-end Holder
 
 section Bounds
 
@@ -252,15 +150,6 @@ section RowThree
 
 variable (N : ℕ) (β h q : ℝ)
 
-/-- An `n`-replica SK average of a nonnegative observable is nonnegative. -/
-theorem sk_avg_nonneg (n : ℕ)
-    (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
-    (hν : skReplicaAverage% N β h ν n)
-    (Φ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) (hΦ : ∀ σ, 0 ≤ Φ σ) : 0 ≤ ν Φ := by
-  obtain ⟨-, -, hmono, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
-  have := hmono (fun _ => 0) Φ hΦ
-  rwa [hconst] at this
-
 /-- **The first absolute moment is dominated by the third one:**
 `M⁻¹ ν(|R_{1,2} - q|) ≤ ν(|R_{1,2} - q|³)/3 + (2/3) M^{-3/2}`. -/
 theorem sk_inv_mul_abs_le_cube
@@ -374,84 +263,41 @@ theorem sk_cov_row_bound_three (N : ℕ) (β q h : ℝ)
   let Fab : (Fin 4 → Fin N → ℤˣ) → ℝ := fun ρ => (N + 1 : ℝ)⁻¹ *
     ((fun i : Fin N => (ρ a i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ c i : ℝ)) - q
   have hFv := sk_row_Vf_three N β h q 4 ν₄ hν₄ ν₂ hν₂ hq (x := 0) (y := 1) hac
-  have hFnn := sk_avg_nonneg N β h 4 ν₄ hν₄
-    (fun σ => |Fab (fun r i => σ r i.castSucc) *
-      (((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ) - q)| ^ 3)
-    (fun σ => by positivity)
   have hF32 : ν₄ (fun σ => |Fab (fun r i => σ r i.castSucc) *
       (((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ) - q)| ^ 3) ≤
       32 * (Δ + m ^ 3) := by
     refine hFv.trans ?_
     linarith only [hm33]
-  have hET := rpow_mul_rpow_le_of_le (s := 1 / 3) (t := 2 / 3) (by norm_num) (by norm_num)
-    (by norm_num) hFnn hF32 hΔ0 hP (by norm_num : (1 : ℝ) ≤ 32)
-  have hT := sk_pair_taylor_three N 4 β q h hfix qhat hqhat (x := 0) (y := 1) (by decide) Fab
-    ν₄ hν₄ Δ hDthree
-  have hT' := hT.trans (mul_le_mul_of_nonneg_left hET (by positivity))
   have hso : ∀ r r' : Fin 4, r ≠ r' → e (some (some r)) ≠ e (some (some r')) :=
     fun r r' hr he' => hr (Option.some.inj (Option.some.inj (e.injective he')))
-  have hH : ∀ j : SKCavityReplicaPair 4, |ν₆ (fun σ => (((N + 1 : ℝ)⁻¹ *
-          ((fun i : Fin N => (σ (e (some (some a))) i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ (e (some (some c))) i.castSucc : ℝ)) - q) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ (e (skCavityReplicaPairMap j).1) i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ (e (skCavityReplicaPairMap j).2) i.castSucc : ℝ)) - q))) -
-        ∫ g', ∫ ρ' : Fin (4 + 2) → Fin N → ℤˣ,
-          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ' (e (some (some a))) i : ℝ)) ⬝ᵥ
-              fun i : Fin N => (ρ' (e (some (some c))) i : ℝ)) - q) *
-            ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ' (e (skCavityReplicaPairMap j).1) i : ℝ)) ⬝ᵥ
-              fun i : Fin N => (ρ' (e (skCavityReplicaPairMap j).2) i : ℝ)) - q)
-          ∂(Measure.pi fun _ : Fin (4 + 2) => Measure.count.tilted
-            (fun r : Fin N → ℤˣ =>
-              (Real.sqrt (N + 1))⁻¹ * β *
-                (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-              h * ∑ i : Fin N, (r i : ℝ)))
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)| ≤
-      2 * (((4 + 2 : ℕ) : ℝ)) ^ 2 * β ^ 2 * Real.exp (4 * (((4 + 2 : ℕ) : ℝ) + 2) ^ 2 * β ^ 2) *
-        (4 * (Δ + m ^ 3)) := fun j => by
-    let G6 : (Fin (4 + 2) → Fin N → ℤˣ) → ℝ := fun ρ' =>
-      Fab (fun r => ρ' (e (some (some r)))) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ' (e (skCavityReplicaPairMap j).1) i : ℝ)) ⬝ᵥ
-          fun i : Fin N => (ρ' (e (skCavityReplicaPairMap j).2) i : ℝ)) - q)
-    have H := sk_old_spin_compare_three N (4 + 2) β q h hfix G6 ν₆ hν₆ Δ hDthree
-    have hG := sk_row_Gb_three N β h q (4 + 2) ν₆ hν₆ ν₂ hν₂ (hso a c hac)
-      (fun he' => skCavityReplicaPair_ne j (e.injective he'))
-    have hGnn := sk_avg_nonneg N β h (4 + 2) ν₆ hν₆
-      (fun σ => |G6 (fun r i => σ r i.castSucc)| ^ (3 / 2 : ℝ)) (fun σ => by positivity)
-    have hG4 : ν₆ (fun σ => |G6 (fun r i => σ r i.castSucc)| ^ (3 / 2 : ℝ)) ≤
-        4 * (Δ + m ^ 3) := hG.trans (by linarith only [hm34])
-    have hEH := rpow_mul_rpow_le_of_le (s := 2 / 3) (t := 1 / 3) (by norm_num) (by norm_num)
-      (by norm_num) hGnn hG4 hΔ0 hP (by norm_num : (1 : ℝ) ≤ 4)
-    exact H.trans (mul_le_mul_of_nonneg_left hEH (by positivity))
-  have key := sk_row_equation_of_bounds N 4 β q h hfix qhat hqhat hqhat01 (x := 0) (y := 1)
-    (a := a) (b := c) (by decide) hac e ν₄ hν₄ ν₆ hν₆ ν₂ hν₂ _ _ Dabs hT' hH rfl
-  refine key.trans ?_
-  have hsum32 : ∑ j : SKCavityReplicaPair 4, |skCavityReplicaPairWeight 4 j| = 32 := by
-    have hc : Fintype.card (FinPairs 4) = 6 := by
-      rw [TauCeti.card_finStrictUpper]; decide
-    simp [Fintype.sum_sum_type, skCavityReplicaPairWeight, hc]
-    norm_num
-  rw [hsum32]
+  have key := sk_row_equation N 4 β q h hfix qhat hqhat hqhat01 (x := 0) (y := 1)
+    (a := a) (b := c) (by decide) hac e ν₄ hν₄ ν₆ hν₆ ν₂ hν₂ (p := 3) (r := 3 / 2) (p' := 3 / 2)
+    (r' := 3) (Real.holderConjugate_iff.2 ⟨by norm_num, by norm_num⟩)
+    (Real.holderConjugate_iff.2 ⟨by norm_num, by norm_num⟩) (Vf := 32 * (Δ + m ^ 3))
+    (Gb := 4 * (Δ + m ^ 3)) (by simpa only [abs_rpow_three] using hF32) (fun j =>
+      (sk_row_Gb_three N β h q (4 + 2) ν₆ hν₆ ν₂ hν₂ (hso a c hac)
+        (e.injective.ne (skCavityReplicaPair_ne j))).trans (by linarith only [hm34])) hDabsdef.symm
+  have e23 : (1 / (3 / 2) : ℝ) = 2 / 3 := by norm_num
+  have e32 : (2 * (3 / 2 : ℝ)) = 3 := by norm_num
+  simp only [e23, e32, abs_rpow_three, sum_abs_skCavityReplicaPairWeight_four, Nat.cast_ofNat,
+    ← hΔ] at key
+  have hP0 : 0 ≤ Δ + m ^ 3 := hΔ0.trans hP
+  have hET := rpow_mul_rpow_le_of_le (s := 1 / 3) (t := 2 / 3) (by norm_num) (by norm_num)
+    (by norm_num) (by positivity) le_rfl hΔ0 hP (by norm_num : (1 : ℝ) ≤ 32)
+  have hEH := rpow_mul_rpow_le_of_le (s := 2 / 3) (t := 1 / 3) (by norm_num) (by norm_num)
+    (by norm_num) (by positivity) le_rfl hΔ0 hP (by norm_num : (1 : ℝ) ≤ 4)
   have hX : 2 * Dabs / ((N : ℝ) + 1) + 1 / ((N : ℝ) + 1) ^ 2 ≤ 3 * (Δ + m ^ 3) := by
     have e2 : 2 * Dabs / ((N : ℝ) + 1) = 2 * ((N + 1 : ℝ)⁻¹ * Dabs) := by
       rw [div_eq_mul_inv]; ring
     linarith only [e2, hDabP, hm4, hΔ0]
-  have hL : (N + 1 : ℝ)⁻¹ * (4 * ((4 : ℕ) : ℝ) ^ 2 * β ^ 2 *
-      Real.exp (4 * (((4 : ℕ) : ℝ) + 2) ^ 2 * β ^ 2) * Dabs) ≤
-      4 * ((4 : ℕ) : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * (((4 : ℕ) : ℝ) + 2) ^ 2 * β ^ 2) *
-        (Δ + m ^ 3) := by
-    rw [mul_left_comm]
-    exact mul_le_mul_of_nonneg_left hDabP (by positivity)
-  have e4 : ((4 : ℕ) : ℝ) = 4 := by norm_num
-  have e6 : ((4 + 2 : ℕ) : ℝ) = 6 := by norm_num
-  simp only [e4, e6] at hL ⊢
-  rw [hE]
-  have h1 : 32 * β ^ 2 * (2 * 6 ^ 2 * β ^ 2 * Real.exp (4 * (6 + 2) ^ 2 * β ^ 2) *
-      (4 * (Δ + m ^ 3)) + (2 * Dabs / ((N : ℝ) + 1) + 1 / ((N : ℝ) + 1) ^ 2)) ≤
-      32 * β ^ 2 * (2 * 6 ^ 2 * β ^ 2 * Real.exp (4 * (6 + 2) ^ 2 * β ^ 2) *
-      (4 * (Δ + m ^ 3)) + 3 * (Δ + m ^ 3)) := by
-    gcongr
-  norm_num at hL h1 ⊢
-  linarith only [h1, hL]
+  refine key.trans ?_
+  rw [hE, mul_left_comm]
+  calc _ ≤ 4 * 4 ^ 2 * β ^ 2 * Real.exp (4 * (4 + 2) ^ 2 * β ^ 2) * (Δ + m ^ 3) +
+        4 * 4 ^ 2 * (4 + 2) ^ 2 * β ^ 4 * Real.exp (4 * (4 + 4) ^ 2 * β ^ 2) *
+          (32 * (Δ + m ^ 3)) + 32 * (β ^ 2 * (2 * (4 + 2) ^ 2 * β ^ 2 *
+            Real.exp (4 * (4 + 4) ^ 2 * β ^ 2) * (4 * (Δ + m ^ 3)) + 3 * (Δ + m ^ 3))) := by
+        gcongr
+    _ = _ := by norm_num; ring
 
 end RowThree
 

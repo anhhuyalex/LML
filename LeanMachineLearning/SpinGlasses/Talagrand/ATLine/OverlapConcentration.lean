@@ -101,7 +101,7 @@ theorem exists_eventually_sk_overlap_tail_le_of_almeidaThouless_lt_one {β h q :
     (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ c > 0, ∃ C ≥ 0, ∀ᶠ p : ℝ × ℝ in 𝓝 (β, h), ∀ (N : ℕ)
-      (ν : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ) (_ : skReplicaAverage% N p.1 p.2 ν 2),
+      (ν : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ), skReplicaAverage% N p.1 p.2 ν 2 →
       ν (fun σ => if ε ≤ |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| then 1 else 0) ≤
         C * Real.exp (-(c * (N + 1))) := by

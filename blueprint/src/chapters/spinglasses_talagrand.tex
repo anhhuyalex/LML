@@ -6592,29 +6592,34 @@ $T$-basis identities of Theorem~\ref{thm:sg-tal:overlap-covariances-T}.
   \lean{SpinGlasses.sk_overlap_mul_eq_last_site_of_perm,
         SpinGlasses.sk_cavity_decoupled_pair_zero,
         SpinGlasses.sk_pair_taylor,
-        SpinGlasses.sk_row_structure,
         SpinGlasses.sk_old_spin_compare,
         SpinGlasses.sk_row_last_site,
-        SpinGlasses.sk_row_conv}
+        SpinGlasses.sk_row_conv,
+        SpinGlasses.abs_cavity_overlap_sub_overlap_le,
+        SpinGlasses.abs_sk_avg_sub_avg_le,
+        LinearMap.abs_sub_apply_le}
   \leanok
 \talsource{Section~1.8, proofs of Propositions~1.8.5 and 1.8.11, Eqs.~(1.215)--(1.223)}
 Let $x\ne y$ and $a\ne b$ be replicas of an $n$-replica $(N+1)$-spin system, $M=N+1$, $\varepsilon$ the
 last spin and $R^-_{ab}=M^{-1}\sum_{i\le N}\sigma^a_i\sigma^b_i$.  Then:
 (a) $\nu((R_{xy}-q)(R_{ab}-q))=\nu\bigl((R^-_{ab}-q)(\varepsilon_x\varepsilon_y-q)\bigr)+M^{-1}\nu\bigl((\varepsilon_x\varepsilon_y-q)\varepsilon_a\varepsilon_b\bigr)$ (site symmetry);
-(b) $\nu_0\bigl(F(\varepsilon_x\varepsilon_y-q)\bigr)=0$ and, by Eq.~(1.216) with Lemma~1.8.2, $\nu(F(\varepsilon_x\varepsilon_y-q))$ differs from $\sum_j w_j\,b(c_j)\,\mathbb E\langle F(R^-_j-q)\rangle_{\mathrm{old}}$ by at most $4n^2(n+2)^2\beta^4e^{4(n+4)^2\beta^2}\,\nu(f^2)^{1/2}\nu((R_{1,2}-q)^4)^{1/2}$;
-(c) for an observable $G$ of the first $N$ spins, $|\nu(G)-\mathbb E\langle G\rangle_{\mathrm{old}}|\le 2m^2\beta^2e^{4(m+2)^2\beta^2}\nu(G^2)^{1/2}\nu((R_{1,2}-q)^2)^{1/2}$ (Eq.~(1.215));
+(b) $\nu_0\bigl(F(\varepsilon_x\varepsilon_y-q)\bigr)=0$ and, by Eq.~(1.216) with Lemma~1.8.2, $\nu(F(\varepsilon_x\varepsilon_y-q))$ differs from $\sum_j w_j\,b(c_j)\,\mathbb E\langle F(R^-_j-q)\rangle_{\mathrm{old}}$ by at most $4n^2(n+2)^2\beta^4e^{4(n+4)^2\beta^2}\,\nu(|f|^p)^{1/p}\nu(|R_{1,2}-q|^{2r})^{1/r}$, where $f=F\,(\varepsilon_x\varepsilon_y-q)$ and $\frac1p+\frac1r=1$;
+(c) for an observable $G$ of the first $N$ spins, $|\nu(G)-\mathbb E\langle G\rangle_{\mathrm{old}}|\le 2m^2\beta^2e^{4(m+2)^2\beta^2}\nu(|G|^p)^{1/p}\nu(|R_{1,2}-q|^r)^{1/r}$ for $\frac1p+\frac1r=1$ (Eq.~(1.215));
 (d) $|\nu((\varepsilon_x\varepsilon_y-q)\varepsilon_a\varepsilon_b)-b_0(c)|\le 4n^2\beta^2e^{4(n+2)^2\beta^2}\nu(|R_{1,2}-q|)$;
 (e) replacing $R^-$ by $R$ in $\nu((R^-_{pq}-q)(R^-_{rs}-q))$ costs at most $2\nu(|R_{1,2}-q|)/M+M^{-2}$.
 \end{theorem}
 \begin{proof}
   \leanok
-(a) is the site-symmetry argument of Proposition~1.8.5 for an arbitrary site-symmetric factor and the exact split $R_{ab}=R^-_{ab}+\varepsilon_a\varepsilon_b/M$; (b) combines the decoupled endpoint (Lemma~1.6.2) with the second-order expansion of Proposition~1.8.1; (c) and (d) are Eq.~(1.215) with the Cauchy--Schwarz and the sup-norm H\"older pairs; (e) expands the product $(X-\delta)(Y-\delta')$ with $|\delta|,|\delta'|\le 1/M$.
+(a) is the site-symmetry argument of Proposition~1.8.5 for an arbitrary site-symmetric factor and the exact split $R_{ab}=R^-_{ab}+\varepsilon_a\varepsilon_b/M$; (b) combines the decoupled endpoint (Lemma~1.6.2) with the second-order expansion of Proposition~1.8.1; (c) is Eq.~(1.215) and (d) is its limit case with the supremum norm (Section~1.8 uses $p=r=2$ in (b) and (c), Section~1.9 uses the pairs $(3,3/2)$ and $(3/2,3)$); (e) expands the product $(X-\delta)(Y-\delta')$ with $|\delta|,|\delta'|\le 1/M$.
 \end{proof}
 
 \begin{theorem}[The covariance system (1.231)--(1.233) with explicit errors]
 \label{thm:sg-tal:cov-system}
   \uses{thm:sg-tal:row-expansion, thm:sg-tal:at-covariance-equations}
-  \lean{SpinGlasses.sk_row_equation,
+  \lean{SpinGlasses.abs_sk_weighted_row_sub_le,
+        SpinGlasses.sk_row_equation,
+        SpinGlasses.sum_abs_skCavityReplicaPairWeight_four,
+        SpinGlasses.abs_sk_weighted_system_sub_le,
         SpinGlasses.sk_nu_overlap_class,
         SpinGlasses.sk_row_sum_zero_j,
         SpinGlasses.sk_row_sum_one_j,
@@ -6628,6 +6633,8 @@ Let $4\beta^2<1$, $q$ the fixed point, $\mathbb E\langle(R_{12}-q)^2\rangle\le K
 \begin{proof}
   \leanok
 Apply Theorem~\ref{thm:sg-tal:row-expansion} with $(x,y)=(1,2)$ and $(a,b)=(1,2),(1,3),(3,4)$.  Every term $\nu_{n+2}((R_{ab}-q)(R_j-q))$ of the sum over the replica families $j$ equals $U$, $V$ or $W$ according to whether the pairs $\{a,b\}$, $\{a_j,b_j\}$ coincide, share one replica or are disjoint (marginal of an i.i.d.\ replica vector along an injection).  Summing the signed weights over the $11$ families for $n=4$ gives the three rows of $\mathcal M$ (a finite computation, checked by \texttt{simp}).
+
+\emph{Remark (the weighted system).} The Lean proof works for a general weight $\varphi:\mathbb R\to\mathbb R$ in place of $R_{ab}-q$: the averages $\nu(\varphi(R_{12})(R_{12}-q))$, $\nu(\varphi(R_{12})(R_{13}-q))$, $\nu(\varphi(R_{12})(R_{34}-q))$ satisfy the same system, with the same matrix $\mathcal M$.  Only the source $\mathbf S$ and the error depend on $\varphi$.  The weight $\varphi(x)=x-q$ gives this theorem.  The weight $\varphi(x)=(x-q)^{2k+1}$ gives the higher moments of the overlap (Theorem~\ref{thm:at:even-moments}).
 \end{proof}
 
 \begin{theorem}[Theorem~1.8.12, Eq.~(1.265)]
@@ -6748,22 +6755,22 @@ w\,\mathbb E\big[2\varphi\varphi'(Y)z\big]=2w^2\,\mathbb E\big[1-4\varphi^2+3\va
 
 \begin{lemma}[Eqs.~(1.270) and (1.271)]
 \label{lem:sg-tal:indicator-lower-bound}
-  \lean{SpinGlasses.cubic_le_add_indicator,
-        SpinGlasses.cubic_average_le_add_indicator,
+  \lean{abs_pow_succ_le_add_indicator,
+        SpinGlasses.average_abs_pow_succ_le_add_indicator,
         SpinGlasses.indicator_lower_bound_of_cubic,
         SpinGlasses.sk_indicator_lower_bound_of_cubic}
   \leanok
 \talsource{Section~1.9, Eqs.~(1.270) and (1.271)}
-(a) For $|x|\le2$ and $\delta>0$: $|x|^3\le\frac\delta2x^2+8\cdot\mathbf 1_{\{|x|\ge\delta/2\}}$.
-(b) Let $\nu$ be an average (additive, homogeneous, monotone) on functions on a set $\Omega$ and $|X|\le2$.
-Then $\nu(|X|^3)\le\frac\delta2\nu(X^2)+8\,\nu(\mathbf 1_{\{|X|\ge\delta/2\}})$.
-If $\delta\,\nu(X^2)\le\nu(|X|^3)$ then $\nu(\mathbf 1_{\{|X|\ge\delta/2\}})\ge\frac\delta{16}\nu(X^2)$.
+(a) For $|x|\le A$, $t\ge0$ and $n\ge0$: $|x|^{n+1}\le t|x|^n+A^{n+1}\,\mathbf 1_{\{|x|\ge t\}}$.  The inequality (1.270) is the case $n=2$, $A=2$, $t=\delta/2$.
+(b) Let $\nu$ be an average (additive, homogeneous, monotone) on functions on a set $\Omega$ and $|X|\le A$.
+Then $\nu(|X|^{n+1})\le t\,\nu(|X|^n)+A^{n+1}\,\nu(\mathbf 1_{\{|X|\ge t\}})$.
+If $A=2$ and $\delta\,\nu(X^2)\le\nu(|X|^3)$ then $\nu(\mathbf 1_{\{|X|\ge\delta/2\}})\ge\frac\delta{16}\nu(X^2)$.
 (c) For the two-replica SK average on $N+1$ spins, $|q|\le1$, $X=R_{1,2}-q$, this is the statement
 $\delta\,\nu((R_{1,2}-q)^2)\le\nu(|R_{1,2}-q|^3)\Rightarrow\nu(\mathbf 1_{\{|R_{1,2}-q|\ge\delta/2\}})\ge\frac\delta{16}\nu((R_{1,2}-q)^2)$.
 \end{lemma}
 \begin{proof}
   \leanok
-(a) Split $|x|<\delta/2$ (then $|x|^3\le\frac\delta2x^2$) and $|x|\ge\delta/2$ (then $|x|^3\le8$).  (b) Apply (a) pointwise,
+(a) Split $|x|<t$ (then $|x|^{n+1}\le t|x|^n$) and $|x|\ge t$ (then $|x|^{n+1}\le A^{n+1}$).  (b) Apply (a) pointwise,
 use monotonicity and linearity, and rearrange.  (c) $|R_{1,2}|\le1$ and the SK average is additive, homogeneous and
 monotone (Section~1.8, Part~E).
 \end{proof}
@@ -6792,9 +6799,8 @@ $S_2\ge S_3/2\ge c/(4KM)$.  Take $\delta=\min(1/K',c/(4K))$.
 
 \begin{theorem}[The two H\"older steps with exponents $(3,3/2)$ and $(3/2,3)$]
 \label{thm:sg-tal:holder-three}
-  \lean{SpinGlasses.sk_pair_taylor_three,
-        SpinGlasses.sk_old_spin_compare_three,
-        SpinGlasses.sk_row_Vf_three,
+  \uses{thm:sg-tal:row-expansion}
+  \lean{SpinGlasses.sk_row_Vf_three,
         SpinGlasses.sk_row_Gb_three,
         SpinGlasses.sk_inv_mul_abs_le_cube,
         rpow_mul_rpow_le_of_le,
@@ -6811,8 +6817,7 @@ $\nu(|G|^{3/2})\le4\Delta+4/M^3$; and $M^{-1}\nu(|R_{1,2}-q|)\le\Delta/3+\frac23
 \end{theorem}
 \begin{proof}
   \leanok
-(a), (b) are the second- and first-order cavity estimates of Section~1.6--1.8 (they carry general conjugate exponents $p,r$)
-with $(p,r)=(3,3/2)$ resp.\ $(3/2,3)$; the exponent $2r=3$ in (a) is why the same $\Delta$ appears.
+(a), (b) are parts (b), (c) of Theorem~\ref{thm:sg-tal:row-expansion} with $(p,r)=(3,3/2)$ resp.\ $(3/2,3)$; the exponent $2r=3$ in (a) is why the same $\Delta$ appears.
 (c) $R^-_{ab}-q=(R_{ab}-q)-\varepsilon_a\varepsilon_b/M$, $|\varepsilon_x\varepsilon_y-q|\le2$, $(x+y)^3\le4(x^3+y^3)$,
 $(uv)^{3/2}\le(u^3+v^3)/2$ and the marginal of $\nu$ on two distinct replicas; the last bound is Young's inequality
 $tm^2\le t^3/3+2m^3/3$ with $m=M^{-1/2}$.  (d) is $A^sD^t\le c^sD'^s D'^t=c^sD'$.
@@ -6820,10 +6825,8 @@ $tm^2\le t^3/3+2m^3/3$ with $m=M^{-1/2}$.  (d) is $A^sD^t\le c^sD'^s D'^t=c^sD'$
 
 \begin{theorem}[One row of the covariance system, and the system, with the cubic remainder]
 \label{thm:sg-tal:row-three}
-  \uses{thm:sg-tal:holder-three}
-  \lean{SpinGlasses.sk_row_equation_of_bounds,
-        SpinGlasses.sk_cov_row_bound_three,
-        SpinGlasses.sk_cov_system_of_row}
+  \uses{thm:sg-tal:holder-three, thm:sg-tal:cov-system}
+  \lean{SpinGlasses.sk_cov_row_bound_three}
   \leanok
 \talsource{Section~1.9, proof of Lemma~1.9.4: ``all the computations there are done modulo an error term as in (1.277)''; Eqs.~(1.231)--(1.233)}
 Let $\beta,h\in\mathbb R$ be arbitrary, $q$ a fixed point, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$, $M=N+1$,
@@ -6833,8 +6836,8 @@ if every row is bounded by $E$ then $(U,V,W)=S+A(U,V,W)+R$ with $|R_i|\le E$, wh
 \end{theorem}
 \begin{proof}
   \leanok
-The row equation of Theorem~\ref{thm:sg-tal:cov-system} is split into a core (the Taylor error and the $\nu_0\to\nu$ error enter as hypotheses
-with bounds $E_T$, $E_H$) and its high-temperature instance; the cubic instance inserts Theorem~\ref{thm:sg-tal:holder-three}.
+The row equation behind Theorem~\ref{thm:sg-tal:cov-system} holds for arbitrary pairs of conjugate exponents.  Take $(3,3/2)$ for the Taylor error and
+$(3/2,3)$ for the $\nu_0\to\nu$ error, and insert Theorem~\ref{thm:sg-tal:holder-three}.  The system then follows as in Theorem~\ref{thm:sg-tal:cov-system}.
 The remaining terms ($R^-\to R$, the last-site error) are $\le3(\Delta+M^{-3/2})$ and $\Delta+M^{-3/2}$ times constants.
 \end{proof}
 

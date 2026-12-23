@@ -123,11 +123,15 @@ theorem tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one {β h q 
       have h3 : D N ≤ ε * U N + 8 * (C * Real.exp (-(c * (N + 1)))) := by
         refine le_trans ?_ (add_le_add_right (mul_le_mul_of_nonneg_left
           (htail.self_of_nhds N _ (hν₂ N)) (by norm_num : (0 : ℝ) ≤ 8)) _)
-        have h4 := cubic_average_le_add_indicator (ν₂ N) (sk_replica_avg_add N 2 β h _ (hν₂ N))
+        have h4 := average_abs_pow_succ_le_add_indicator (ν₂ N)
+          (sk_replica_avg_add N 2 β h _ (hν₂ N))
           (sk_replica_avg_smul N 2 β h _ (hν₂ N)) (sk_replica_avg_mono N 2 β h _ (hν₂ N)) _
           (fun σ => abs_inv_mul_units_dotProduct_sub_le_two (c := (N : ℝ) + 1) (by simp)
-            (abs_fixedPoint_le_one hfix) (σ 0) (σ 1)) (δ := 2 * ε) (by positivity)
-        rwa [mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] at h4
+            (abs_fixedPoint_le_one hfix) (σ 0) (σ 1)) hε.le 2
+        simp only [sq_abs] at h4
+        refine h4.trans_eq ?_
+        change ε * U N + _ = _
+        norm_num
       calc ((N : ℝ) + 1) * D N
           ≤ ((N : ℝ) + 1) * (ε * U N + 8 * (C * Real.exp (-(c * (N + 1))))) := by
             gcongr

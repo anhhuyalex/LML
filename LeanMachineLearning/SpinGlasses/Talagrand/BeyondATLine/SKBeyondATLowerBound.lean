@@ -16,8 +16,8 @@ This file contains the real-variable part of Section 1.9 and nothing about the S
 SK-specific input, Lemma 1.9.4 (the second-moment identities (1.275)/(1.276) with the remainder
 (1.277)), is a *hypothesis* here.
 
-* `cubic_le_add_indicator`: the pointwise inequality (1.270),
-  `|x|³ ≤ (δ/2) x² + 8 · 1{|x| ≥ δ/2}` for `|x| ≤ 2`.
+* `average_abs_pow_succ_le_add_indicator`: the averaged form of the inequality (1.270),
+  `ν(|X|^(n+1)) ≤ t ν(|X|^n) + A^(n+1) ν(1{t ≤ |X|})` for `|X| ≤ A`.
 * `indicator_lower_bound_of_cubic`: from `δ ν(X²) ≤ ν(|X|³)` to the lower bound (1.271),
   `ν(1{|X| ≥ δ/2}) ≥ (δ/16) ν(X²)`, for any positive linear functional `ν` (an average).
 * `exists_cubic_lower_bounds`: the deduction of (1.269) from (1.275)/(1.276): if the rectangular
@@ -37,31 +37,18 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
-/-- **The pointwise inequality (1.270).**  For `|x| ≤ 2` and `δ > 0`:
-`|x|³ ≤ (δ/2) x² + 8 · 1{|x| ≥ δ/2}`. -/
-theorem cubic_le_add_indicator {δ x : ℝ} (hδ : 0 < δ) (hx : |x| ≤ 2) :
-    |x| ^ 3 ≤ δ / 2 * x ^ 2 + 8 * (if δ / 2 ≤ |x| then 1 else 0) := by
-  have hx2 : x ^ 2 = |x| ^ 2 := (sq_abs x).symm
-  rw [hx2]
-  split_ifs with h
-  · have : |x| ^ 3 ≤ 2 ^ 3 := pow_le_pow_left₀ (abs_nonneg x) hx 3
-    nlinarith [sq_nonneg |x|]
-  · push Not at h
-    have : |x| ^ 3 = |x| * |x| ^ 2 := by ring
-    nlinarith [sq_nonneg |x|, abs_nonneg x]
-
-/-- **The third moment is small compared with the second moment, up to a tail.** Let `ν` be an
-average (additive, homogeneous and monotone) and `|X| ≤ 2`. Then
-`ν(|X|³) ≤ (δ/2) ν(X²) + 8 ν(1{|X| ≥ δ/2})` for `δ > 0`. -/
-theorem cubic_average_le_add_indicator {Ω : Type*} (ν : (Ω → ℝ) → ℝ)
+/-- **An absolute moment against the previous one, up to a tail** (Eq. (1.270)). Let `ν` be an
+average (additive, homogeneous and monotone) and `|X| ≤ A`. Then
+`ν(|X|^(n+1)) ≤ t ν(|X|^n) + A^(n+1) ν(1{t ≤ |X|})` for `t ≥ 0`. -/
+theorem average_abs_pow_succ_le_add_indicator {Ω : Type*} (ν : (Ω → ℝ) → ℝ)
     (hadd : ∀ f g : Ω → ℝ, ν (fun ω => f ω + g ω) = ν f + ν g)
     (hsmul : ∀ (c : ℝ) (f : Ω → ℝ), ν (fun ω => c * f ω) = c * ν f)
-    (hmono : ∀ f g : Ω → ℝ, (∀ ω, f ω ≤ g ω) → ν f ≤ ν g) (X : Ω → ℝ) (hX : ∀ ω, |X ω| ≤ 2) {δ : ℝ}
-    (hδ : 0 < δ) :
-    ν (fun ω => |X ω| ^ 3) ≤
-      δ / 2 * ν (fun ω => X ω ^ 2) + 8 * ν (fun ω => if δ / 2 ≤ |X ω| then 1 else 0) := by
+    (hmono : ∀ f g : Ω → ℝ, (∀ ω, f ω ≤ g ω) → ν f ≤ ν g) (X : Ω → ℝ) {A : ℝ}
+    (hX : ∀ ω, |X ω| ≤ A) {t : ℝ} (ht : 0 ≤ t) (n : ℕ) :
+    ν (fun ω => |X ω| ^ (n + 1)) ≤
+      t * ν (fun ω => |X ω| ^ n) + A ^ (n + 1) * ν (fun ω => if t ≤ |X ω| then 1 else 0) := by
   rw [← hsmul, ← hsmul, ← hadd]
-  exact hmono _ _ fun ω => cubic_le_add_indicator hδ (hX ω)
+  exact hmono _ _ fun ω => abs_pow_succ_le_add_indicator ht (hX ω) n
 
 /-- **From (1.269) to (1.271).**  Let `ν` be an average (additive, homogeneous, monotone,
 and `ν 1 = 1` on bounded observables) and `X` a function with `|X| ≤ 2`.  If
@@ -72,8 +59,9 @@ theorem indicator_lower_bound_of_cubic {Ω : Type*} (ν : (Ω → ℝ) → ℝ)
     (hmono : ∀ f g : Ω → ℝ, (∀ ω, f ω ≤ g ω) → ν f ≤ ν g) (X : Ω → ℝ) (hX : ∀ ω, |X ω| ≤ 2) {δ : ℝ}
     (hδ : 0 < δ) (h : δ * ν (fun ω => X ω ^ 2) ≤ ν (fun ω => |X ω| ^ 3)) :
     δ / 16 * ν (fun ω => X ω ^ 2) ≤ ν (fun ω => if δ / 2 ≤ |X ω| then 1 else 0) := by
-  linarith [cubic_average_le_add_indicator ν hadd hsmul hmono X hX hδ]
-
+  have h1 := average_abs_pow_succ_le_add_indicator ν hadd hsmul hmono X hX (half_pos hδ).le 2
+  simp only [sq_abs] at h1
+  linarith
 
 /-- **Eq. (1.271) for the SK model.**  On the `N + 1`-spin system with two replicas, if
 `δ ν((R₁₂ - q)²) ≤ ν(|R₁₂ - q|³)` (the first inequality of (1.269)) and `|q| ≤ 1`, then

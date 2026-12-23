@@ -330,17 +330,57 @@ Since $\hat q\le q$, $D_2\ge D_1>0$. Let $u=N\,\mathbb E\langle(R_{12}-q)^2\rang
 These are the estimates (1.10) and (1.12) of Kusuoka and Nakajima for the SK model itself. They prove them uniformly on the interpolation path of Theorem~\ref{thm:at:rs-open}. Theorem~\ref{thm:at:second-moments-uniform} gives a bound of the same order that is uniform in $(\beta,h)$. For $4\beta^2<1$ the limits are contained in Talagrand's Theorem~1.8.12 (Theorem~\ref{thm:sg-tal:thm-1812}).
 \end{remark}
 
+\begin{theorem}[All even moments of the overlap near a point]\label{thm:at:even-moments}
+  \lean{abs_pow_le_of_abs_sub_le,
+        abs_pow_succ_sub_pow_succ_le_of_abs_sub_le,
+        abs_pow_succ_mul_sub_pow_succ_mul_le,
+        Real.pow_mul_pow_rpow_div_le_add,
+        SpinGlasses.exists_pos_eventually_almeidaThouless_le,
+        SpinGlasses.abs_le_of_atMatrix_rows,
+        SpinGlasses.exists_forall_abs_sk_pow_row_le,
+        SpinGlasses.exists_forall_sk_overlap_even_moment_le,
+        SpinGlasses.exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one}
+  \leanok
+  \uses{thm:at:overlap-tail-uniform, thm:sg-tal:cov-system, lem:sg-tal:indicator-lower-bound}
+Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. For every $k\ge0$ there is a constant $C_k$ such that for all $N\ge1$ and for all solutions $(\beta',h',q')$ of the fixed point equation near $(\beta,h,q)$ the SK model at $(\beta',h')$ satisfies
+\[
+ \mathbb E\big\langle(R_{12}-q')^{2k}\big\rangle\le\frac{C_k}{N^k}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $q$ for $q'$ and $m_j=\mathbb E\langle|R_{12}-q|^j\rangle$. The proof is by induction on $k$, and $k=0$ is trivial.
+
+\emph{Step 1 (the system).} Consider the three averages
+\[
+ \mathbb E\langle(R_{12}-q)^{2k+1}(R_{12}-q)\rangle,\qquad
+ \mathbb E\langle(R_{12}-q)^{2k+1}(R_{13}-q)\rangle,\qquad
+ \mathbb E\langle(R_{12}-q)^{2k+1}(R_{34}-q)\rangle .
+\]
+By Theorem~\ref{thm:sg-tal:cov-system} with the weight $(x-q)^{2k+1}$ they solve the linear system with the matrix $\mathcal M$ and without a source. For $n=2k$ the error is at most
+\[
+ E=K\Big(m_{n+3}+\frac{m_n}N+\frac1{N^{n+1}}\Big).
+\]
+The term $m_{n+3}$ comes from H\"older's inequality in the two cavity estimates. The other two terms come from removing the last spin from the overlap: this changes $x^{n+1}$ by at most a constant times $\frac1N(|x|^n+N^{-n})$.
+
+\emph{Step 2 (solution).} The numbers $1-\alpha$ and $D_2$ of Theorem~\ref{thm:at:second-moments} are continuous, so they are at least $\delta>0$ near the point. Solving the system as in Theorem~\ref{thm:sg-tal:lemma-194} gives $m_{2k+2}\le K'E$, where $K'$ depends only on $k$, $\delta$ and a bound for $\beta'^2$.
+
+\emph{Step 3 (absorption).} Lemma~\ref{lem:sg-tal:indicator-lower-bound} with $n=2k+2$ and Theorem~\ref{thm:at:overlap-tail-uniform} give $m_{2k+3}\le\varepsilon\,m_{2k+2}+C'e^{-cN}$. Take $\varepsilon$ with $K'K\varepsilon\le\frac12$. Then $m_{2k+2}\le C''(m_{2k}/N+N^{-(k+1)})$, and the induction hypothesis $m_{2k}\le C_kN^{-k}$ finishes the proof. The bound for the finitely many small $N$ holds since $|R_{12}-q|\le2$.
+\end{proof}
+
+\begin{remark}
+For $4\beta^2<1$ these bounds follow from the exponential moments of Talagrand's Theorem~1.4.1. Here they hold in the whole region $\alpha<1$, $h>0$. They are the input for the central limit theorem of the overlap in this region.
+\end{remark}
+
 \begin{theorem}[Moments of order $1/N$ near a point]\label{thm:at:second-moments-uniform}
   \lean{le_mul_of_forall_holderConjugate,
         SpinGlasses.sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le,
         SpinGlasses.abs_sk_avg_prod_last_spin_sub_le,
         SpinGlasses.exists_forall_abs_sk_avg_prod_last_spin_sub_le,
         SpinGlasses.exists_forall_sk_overlap_second_moments_remainders,
-        SpinGlasses.exists_pos_eventually_almeidaThouless_le,
-        SpinGlasses.exists_eventually_sk_overlap_second_moment_le_of_almeidaThouless_lt_one,
         SpinGlasses.exists_eventually_abs_sk_avg_overlap_sq_sub_le_of_almeidaThouless_lt_one}
   \leanok
-  \uses{thm:at:overlap-tail-uniform, thm:sg-tal:lemma-194, lem:sg-tal:indicator-lower-bound}
+  \uses{thm:at:even-moments, thm:sg-tal:lemma-194}
 Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. There is a constant $C$ such that for all $N\ge1$ and for all solutions $(\beta',h',q')$ of the fixed point equation near $(\beta,h,q)$ the SK model at $(\beta',h')$ satisfies
 \[
  \mathbb E\big\langle(R_{12}-q')^2\big\rangle\le\frac CN,\qquad
@@ -350,7 +390,7 @@ Let $h>0$, $q=\mathbb E\tanh^2(\beta\sqrt q\,G+h)$ and $\alpha<1$. There is a co
 \end{theorem}
 \begin{proof}
   \leanok
-The numbers $1-\alpha$ and $D_2$ of Theorem~\ref{thm:at:second-moments} are continuous, so they are at least $\delta>0$ near the point. The constant in the remainder of Theorem~\ref{thm:sg-tal:lemma-194} depends only on $\delta$ and on a bound for $\beta'^2$. So $u=\mathbb E\langle(R_{12}-q')^2\rangle$ is at most $K/N+K\,\mathbb E\langle|R_{12}-q'|^3\rangle$. By Theorem~\ref{thm:at:overlap-tail-uniform} the third moment is at most $\varepsilon u+C'e^{-cN}$, and $K\varepsilon\le\frac12$ gives the first bound.
+The bound for $u=\mathbb E\langle(R_{12}-q')^2\rangle$ is the case $k=1$ of Theorem~\ref{thm:at:even-moments}.
 
 For the means let $T_k=\mathbb E\tanh^k(\beta'\sqrt{q'}\,G+h')$, and let $\varepsilon_r$ be the last spin of the replica $r$. The second order expansion along the cavity path gives
 \[

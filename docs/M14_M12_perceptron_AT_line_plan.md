@@ -1247,9 +1247,24 @@ This follows Kusuoka–Nakajima, with a shorter coercivity argument. All constan
 
 *Not covered.* The rate for h = 0 and β² < 1, and KN (1.10) for the systems inside the smart path. For h = 0 the point q = 0 is singular for the coordinates (w, h), and step 1 needs h > 0.
 
+**VII. All even moments (12.7, first step).** Done on 23 December in `BeyondATLine/SKOverlapPowerRows.lean` and `ATLine/OverlapMomentBound.lean`. For h > 0, α < 1 and every k there is a constant C with ν((R₁₂ − q')^{2k}) ≤ C/N^k for all solutions (β', h', q') near (β, h, q) and all N. The cavity system for the pairs of overlaps holds with an arbitrary weight φ(R\_{ac}) in place of R\_{ac} − q: same matrix, another source. The weight (x − q)^{2k+1} has no source, and the uniform exponential tail absorbs the odd moment.
+
+**VIII. Overlap CLT up to the AT line (12.7, KN Theorem 1.2).** Open. The CLT files of LML use the hypothesis 4β₀² < 1 for two facts only: the moment bounds, which are now available in the whole region, and lower bounds for the two denominators. The next step is to replace the hypothesis by these two facts. The old theorems then become the high-temperature case, so the cavity and Stein argument of RSAT does not have to be ported.
+
 **IV. Boundary (12.6).** Done. `exists_tendsto_almeidaThouless_lt_one` now holds for every solution q, including q = 0, where β' = β / (1 + h'). |F\_N(β, h) − F\_N(β', h')| ≤ |β² − β'²| / 2 + |h − h'| for every N (`abs_sk_free_energy_sub_le`). Negative fields follow from σ ↦ −σ.
 
 **Generalizations and duplicates (Octo, 22 and 23 December).**
+
+Items from the proof of the even moments (23 December):
+
+- **Done.** The cavity estimates `sk_pair_taylor`, `sk_old_spin_compare` and `sk_row_equation` hold for arbitrary conjugate exponents. The copies for the exponents (3, 3/2) of Section 1.9 are deleted, and `sk_cov_row_bound`, `sk_cov_row_bound_three` and `sk_cov_system` follow from the general theorems. `SKCovarianceRows.lean` is 400 lines shorter.
+- **Done.** `abs_sk_weighted_row_sub_le` and `abs_sk_weighted_system_sub_le`: the row and the system for any weight φ : ℝ → ℝ.
+- **Done.** `sk_nu_overlap_class` holds for a product of any two functions of the overlaps.
+- **Done.** `average_abs_pow_succ_le_add_indicator` holds for every exponent and every level, and replaces `cubic_average_le_add_indicator`.
+- **Done.** `LinearMap.abs_sub_apply_le`: |L f − L g| ≤ L h if |f − g| ≤ h, for any positive linear functional with values in an ordered group. `sk_nu_abs_le` and `abs_sk_avg_sub_avg_le` are instances.
+- **Done.** The estimates for powers (`abs_pow_le_of_abs_sub_le`, `abs_pow_succ_sub_pow_succ_le_of_abs_sub_le`, `abs_pow_succ_le_add_indicator`) hold in any linearly ordered commutative ring.
+- **Kept.** `mul_rpow_three_halves_le`, `abs_sub_pow_three_le` and `add_pow_three_le`: their constants are better than those of the general lemmas, and they enter the explicit constants of the cubic row.
+- **Kept.** `sk_overlap_moment_le` (4β² < 1): its proof gives all exponential moments with explicit constants, also for h = 0.
 
 Items from the proof of the rate 1/N (23 December):
 
@@ -1267,12 +1282,13 @@ Items from the proof of the rate 1/N (23 December):
 - **Kept.** The concrete form of F\_N is written in the statements, as in the other files. A definition of F\_N would shorten them, but every existing theorem would need a rewriting step.
 - **Kept.** The number 2 of replicas in `exists_pos_eventually_sk_pair_free_energy_gap_le_of_almeidaThouless_lt_one`: the two-replica bound behind it is specific to pairs.
 - **To do.** `hasGaussianLaw_pair_and_integral_sq_le` (`OverlapLocalization.lean`, private) could follow from `HasGaussianLaw.sum_comp_of_centered`.
-- **To do.** `hasDerivAt_sk_free_energy_beta` and `hasDerivAt_integral_log_sum_exp_add_mul_random` are possible corollaries of the theorem for several parameters.
+- **Done.** `hasDerivAt_sk_free_energy_beta` has a short proof from `hasDerivAt_integral_log_sum_exp_add_mul_random`.
+- **Kept.** `hasDerivAt_integral_log_sum_exp_add_mul_random` is not a corollary of the theorem for several parameters, since its base energy is only almost everywhere measurable.
 
 Earlier items:
 
 - **Done (23 December).** `sk_overlap_second_moments_remainders` replaces `sk_beyond_at_remainders`. The hypothesis α > 1 is replaced by α ≠ 1 and β²(1 − 4q + 3q̂) ≠ 1, and the leading constant is explicit. So one theorem serves both sides of the line.
-- **Done (23 December).** `cubic_average_le_add_indicator`: the splitting ν(|X|³) ≤ (δ/2) ν(X²) + 8 ν(1{|X| ≥ δ/2}), extracted from `indicator_lower_bound_of_cubic`. Both sides of the line use it.
+- **Done (23 December).** `cubic_average_le_add_indicator`: the splitting ν(|X|³) ≤ (δ/2) ν(X²) + 8 ν(1{|X| ≥ δ/2}), extracted from `indicator_lower_bound_of_cubic`. Both sides of the line use it. (Now the case n = 2 of `average_abs_pow_succ_le_add_indicator`.)
 - **Done (23 December).** `Filter.tendsto_zero_of_le_add_mul_of_forall_le_mul`: absorption of a small remainder along any filter, in any ordered field with the order topology.
 - **Done (23 December).** `map_pi_fin_two_tilted` (`TiltedProd.lean`): two replicas of a Gibbs measure as a pair, for any s-finite reference measure. It uses the existing `Measure.count_prod_count` and `Measure.tilted_prod_tilted` instead of a computation with finite sums.
 - **Done (23 December).** `integral_integral_tilted_le_integral_log_sum_exp_sub`: Jensen’s inequality for the Gibbs average of any reward. The level-set theorem is now a corollary.

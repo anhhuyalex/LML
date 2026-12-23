@@ -41,6 +41,15 @@ theorem abs_apply_le_apply_abs {Ω S G : Type*} [Semiring S] [AddCommGroup G] [L
   rw [map_neg] at hn
   exact neg_le.mp hn
 
+/-- **Comparison of the values of a positive linear functional.** If `|f - g| ≤ h` pointwise, then
+`|L f - L g| ≤ L h`. -/
+theorem abs_sub_apply_le {Ω S G : Type*} [Semiring S] [AddCommGroup G] [LinearOrder G]
+    [IsOrderedAddMonoid G] [Module S G] (L : (Ω → G) →ₗ[S] G)
+    (hmono : ∀ f g : Ω → G, (∀ x, f x ≤ g x) → L f ≤ L g) {f g h : Ω → G}
+    (hfg : ∀ x, |f x - g x| ≤ h x) : |L f - L g| ≤ L h := by
+  rw [← map_sub]
+  exact (L.abs_apply_le_apply_abs hmono _).trans (hmono _ _ hfg)
+
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- Jensen's square inequality for a positive linear functional of mass at most one
