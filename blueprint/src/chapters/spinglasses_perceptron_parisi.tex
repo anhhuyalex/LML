@@ -3983,7 +3983,7 @@ The right-hand side is smaller than $\alpha V_f(0)+\ell(0)=F(\alpha,0,0)-\log2$ 
 \end{proof}
 
 \begin{remark}[The condition in the literature]\label{rem:pp:at-literature}
-For the half-space, where $e^f$ is the indicator function of $[\kappa,\infty)$, the condition $\operatorname{AT}(\alpha)\le1$ is (3.18) in E. Bolthausen, S. Nakajima, N. Sun and C. Xu, arXiv:2111.02855, and (34) with $n=0$ in T. Obuchi and Y. Kabashima, arXiv:0910.2281. This $f$ takes the value $-\infty$ and is not covered by Theorem~\ref{thm:pp:at-instability}, which applies to $f=-\beta\mathbf 1_{(-\infty,\kappa)}$ for every finite $\beta$. The theorem does not use the second replica-symmetric equation $r=\alpha\widehat r(q)$. The converse, that $\operatorname{AT}(\alpha)\le1$ implies that a constant path is a minimizer, is not proved here.
+For the half-space, where $e^f$ is the indicator function of $[\kappa,\infty)$, the condition $\operatorname{AT}(\alpha)\le1$ is (3.18) in E. Bolthausen, S. Nakajima, N. Sun and C. Xu, arXiv:2111.02855, and (34) with $n=0$ in T. Obuchi and Y. Kabashima, arXiv:0910.2281. This $f$ takes the value $-\infty$ and is not covered by Theorem~\ref{thm:pp:at-instability}, which applies to $f=-\beta\mathbf 1_{(-\infty,\kappa)}$ for every finite $\beta$. The theorem does not use the second replica-symmetric equation $r=\alpha\widehat r(q)$. The converse is false: $\operatorname{AT}(\alpha)\le1$ at the best constant path does not imply that this path is a minimizer, see Theorem~\ref{thm:pp:almeida-thouless-counterexample}. The activation there is smooth, convex and even; the half-space is not covered.
 \end{remark}
 
 \begin{lemma}[Two Gaussian inequalities]\label{lem:pp:even-poincare}
@@ -5208,20 +5208,70 @@ Let $f$ be measurable with at most linear growth, $\alpha\ge0$ and $0<m<1$. Then
 Let $q=0$ on $[0,m)$ and $q=1$ on $[m,1)$. The recursion has one level with the weight $m$, so $V_f(q)=m^{-1}\log\mathbb Ee^{mf(G)}$. It remains to show $S(q)\le\frac{1-m}m\log2$. Let $h$ be a field path and let $b$ be its mean on $[m,1)$. The path with the values $0$ and $b$ has the same integral against $q$ and a field functional that is at least $\ell(h)$. For this path the field functional is $-\frac b2+m^{-1}\log\mathbb E\cosh(\sqrt bG)^m$. Since $(x+y)^m\le x^m+y^m$, we have $\mathbb E\cosh(\sqrt bG)^m\le2^{1-m}e^{m^2b/2}$. So $\ell(h)+\frac12\int hq\le-\frac b2+\frac{mb}2+\frac{1-m}m\log2+\frac{(1-m)b}2=\frac{1-m}m\log2$.
 \end{proof}
 
-\begin{remark}[The Almeida--Thouless condition does not imply a constant minimizer]\label{rem:pp:almeida-thouless-counterexample}
+\begin{lemma}[The first tie]\label{lem:pp:first-tie}
+  \lean{eventually_lt_of_lowerSemicontinuousWithinAt,
+        IsCompact.exists_first_tie}
+  \leanok
+Let $K$ be a compact set, $x_0\in K$, and let $F_t$, $t\in[a,b]$, be functions on $K$ with values in a linear order. Let $(t,x)\mapsto F_t(x)$ be lower semicontinuous, and let $t\mapsto F_t(x)$ be continuous for every $x\in K$. Suppose that $x_0$ minimizes $F_a$ and does not minimize $F_b$, and that there is one neighbourhood of $x_0$ in $K$ on which $x_0$ minimizes $F_t$ for all $t\in[a,b]$. Then there is $t\in[a,b]$ such that $x_0$ minimizes $F_t$ on $K$, and $F_t(x)=F_t(x_0)$ for some $x\ne x_0$ in $K$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $U$ be the open neighbourhood, and let $t$ be the infimum of the set $B$ of all parameters $s$ with $F_s(x)<F_s(x_0)$ for some $x\in K$. For $s\in B$ such an $x$ lies in $K\setminus U$. The set of all $(s,x)\in[a,b]\times(K\setminus U)$ with $F_s(x)\le F_s(x_0)$ is compact, so its projection to $[a,b]$ is closed and contains $t$. This gives $x\in K\setminus U$ with $F_t(x)\le F_t(x_0)$. If $F_t(y)<F_t(x_0)$ for some $y\in K$, then $t>a$, and by continuity $F_s(y)<F_s(x_0)$ for some $s<t$, which contradicts the choice of $t$.
+\end{proof}
+
+\begin{lemma}[Small constant paths for even activations]\label{lem:pp:small-constant-even}
+  \lean{SpinGlasses.eventually_sub_le_stepPathRecursion_const,
+        SpinGlasses.eventually_sub_le_stepPathRecursion_const_of_oscillation}
+  \leanok
+  \uses{def:pp:functionals}
+Let $f$ be even and measurable with $|f(x)-f(y)|\le C(1+|x-y|)$, and let $F(x)=\log\mathbb E\,e^{f(x+G)}$. For every $\varepsilon>0$ and all small $s\ge0$, $V_f(s)\ge V_f(0)-s^2\big(\tfrac14F''(0)^2+\varepsilon\big)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The derivative of $s\mapsto V_f(s)$ is $-\frac12g(s)$, where $g(s)$ is the second moment of the first derivative at the constant path $s$. The second moment at the level before is $F'(0)^2=0$, because $F$ is even. So $g(s)=s\,(F''(0)^2+o(1))$ by the formula for the difference of two consecutive second moments. Integrate over $[0,s]$.
+\end{proof}
+
+\begin{theorem}[The best constant path need not be a minimizer]\label{thm:pp:first-constant-tie}
+  \lean{SpinGlasses.exists_density_const_zero_le_and_lt_const_of_even}
+  \leanok
+  \uses{lem:pp:first-tie, lem:pp:small-constant-even, thm:pp:even-instability}
+Let $f$ and $F$ be as in Lemma~\ref{lem:pp:small-constant-even}. For a constant $c$ let $\mathcal P_\alpha(c)=\alpha V_f(c)+S(c)$. Let $\alpha_0>0$ with $\alpha_0F''(0)^2<1$ and $\mathscr P_f(\alpha_0)<\mathcal P_{\alpha_0}(0)$. Then there is $\alpha\in(0,\alpha_0]$ such that $\mathcal P_\alpha(0)\le\mathcal P_\alpha(c)$ and $\mathscr P_f(\alpha)<\mathcal P_\alpha(c)$ for every $c\in[0,1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $\mathcal P_{\alpha_0}(0)\le\mathcal P_{\alpha_0}(c)$ for all $c$, take $\alpha=\alpha_0$. Otherwise use Lemma~\ref{lem:pp:first-tie} for $F_\alpha=\mathcal P_\alpha$, $\alpha\in[0,\alpha_0]$, and $x_0=0$. Its hypotheses hold for the following reasons.
+\begin{itemize}
+\item At $\alpha=0$ the value is $S(c)\ge0=S(0)$.
+\item Since $V_f$ is nonincreasing, $\mathcal P_\alpha(c)-\mathcal P_\alpha(0)\ge S(c)-\alpha_0(V_f(0)-V_f(1))$. The entropy $S(c)$ of a constant is lower semicontinuous in $c$, and $S(1)=\infty$. So there is $T<1$ such that this difference is nonnegative for $c\in(T,1]$, and it is enough to take $K=[0,T]$, where $V_f$ is continuous.
+\item We have $S(c)\ge c^2/4$. By Lemma~\ref{lem:pp:small-constant-even} with $\varepsilon=(1-\alpha_0F''(0)^2)/(4\alpha_0)$, for all small $c$ and all $\alpha\le\alpha_0$, $\alpha(V_f(0)-V_f(c))\le c^2/4\le S(c)$.
+\end{itemize}
+The lemma gives $\alpha\in[0,\alpha_0]$ and $c\ne0$ with $\mathcal P_\alpha(c)=\mathcal P_\alpha(0)\le\mathcal P_\alpha(c')$ for all $c'$. Here $\alpha>0$, because $S(c)\ge c^2/4>0=S(0)$. The path $c>0$ is not a minimizer by Theorem~\ref{thm:pp:even-instability}, so $\mathscr P_f(\alpha)<\mathcal P_\alpha(c)=\mathcal P_\alpha(0)$.
+\end{proof}
+
+\begin{theorem}[The Almeida--Thouless condition at the best constant path is not sufficient]\label{thm:pp:almeida-thouless-counterexample}
   \lean{SpinGlasses.perceptronRhat_zero_of_even,
         SpinGlasses.exists_convex_almeidaThouless_le_and_lt_const}
   \leanok
-  \uses{lem:pp:frozen-path, thm:pp:even-instability}
-One can ask whether $\mathrm{AT}\le1$ at a solution $(c,r)$ of the replica-symmetric equations implies that $c$ is a minimizer. The answer is no, also for smooth convex even activations with a bounded derivative, and for every bound of $\mathrm{AT}$: \emph{for every $\varepsilon>0$ there are such an $f$ and $\alpha>0$ such that $(c,r)=(0,0)$ solves the replica-symmetric equations, $\mathrm{AT}\le\varepsilon$, and no constant path is a minimizer.} This is an answer to a question in the plan of this project. It does not contradict a published statement that we know.
-
-Let $0<\rho<1$ and $f(x)=\log\big(1-\rho+\rho e^{-\beta^2/2}\cosh(\beta x)\big)$. This function is even and smooth with $|f'|\le\beta$, and it is convex as the logarithm of a mixture of exponentials. Since $f'$ is odd, $(0,0)$ solves the equations. We have $\mathbb Ee^{f(G)}=1$, so $\mathcal P(0)=0$. Moreover $W_1(x)=\log(1-\rho+\rho\cosh(\beta x))$, so $W_1''(0)=\rho\beta^2$ and $\mathrm{AT}=\alpha\rho^2\beta^4$. By Lemma~\ref{lem:pp:frozen-path} with $m=\frac12$,
+  \uses{lem:pp:frozen-path, thm:pp:first-constant-tie}
+For every $\varepsilon>0$ there are a smooth, convex and even $f$ with a bounded derivative and $\alpha>0$ with the following properties. The pair $(c,r)=(0,0)$ solves the replica-symmetric equations, and its number $\mathrm{AT}$ is at most $\varepsilon$. The constant path $0$ is the best constant path: $\mathcal P_\alpha(0)\le\mathcal P_\alpha(c)$ for all $c\in[0,1]$. No constant path is a minimizer.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $0<\rho<1$ and $f(x)=\log\big(1-\rho+\rho e^{-\beta^2/2}\cosh(\beta x)\big)$. This function is even and smooth with $|f'|\le\beta$, and it is convex as the logarithm of a mixture of exponentials. Since $f'$ is odd, $(0,0)$ solves the equations. We have $\mathbb Ee^{f(G)}=1$, so $\mathcal P_\alpha(0)=0$. Moreover $F(x)=\log(1-\rho+\rho\cosh(\beta x))$, so $F''(0)=\rho\beta^2$ and $\mathrm{AT}=\alpha\rho^2\beta^4$. By Lemma~\ref{lem:pp:frozen-path} with $m=\frac12$,
 \[
  \mathscr P_f(\alpha)\le2\alpha\log\mathbb Ee^{f(G)/2}+\log2,\qquad \mathbb Ee^{f(G)/2}\le\sqrt{1-\rho}+\sqrt\rho\,e^{-\beta^2/4}\,\mathbb E\cosh(\beta G)^{1/2}\le1-\frac\rho2+2\sqrt\rho\,e^{-\beta^2/8}.
 \]
-Let $\beta^2=8\log(8/\sqrt\rho)$. The last term is $\rho/4$, so $\mathscr P_f(\alpha)\le\log2-\frac{\alpha\rho}2$. For $\alpha=2/\rho$ this is $\log2-1<0=\mathcal P(0)$, while $\mathrm{AT}=2\rho\beta^4=128\,\rho\log^2(8/\sqrt\rho)\to0$ as $\rho\to0$. No constant path $c>0$ is a minimizer, by Theorem~\ref{thm:pp:even-instability}.
+Let $\beta^2=8\log(8/\sqrt\rho)$. The last term is $\rho/4$, so $\mathscr P_f(\alpha)\le\log2-\frac{\alpha\rho}2$. For $\alpha_0=2/\rho$ this is $\log2-1<0=\mathcal P_{\alpha_0}(0)$, while $\alpha_0F''(0)^2=2\rho\beta^4=128\,\rho\log^2(8/\sqrt\rho)\to0$ as $\rho\to0$. Theorem~\ref{thm:pp:first-constant-tie} gives $\alpha\le\alpha_0$, and $\mathrm{AT}=\alpha F''(0)^2\le\alpha_0F''(0)^2$.
+\end{proof}
 
-So a sufficient condition must contain more than the second order at $c$, as in Theorem~\ref{thm:pp:constant-criterion}. The transition is discontinuous here: a path far from $0$ becomes better while $0$ is still a local minimum.
+\begin{remark}[What the counterexample shows]\label{rem:pp:almeida-thouless-scope}
+Three questions must be separated.
+\begin{enumerate}
+\item \emph{Does $\mathrm{AT}\le1$ at a solution $(c,r)$ of the replica-symmetric equations imply that $c$ is a minimizer?} No. For this answer alone the density $2/\rho$ in the proof is enough.
+\item \emph{Does $\mathrm{AT}\le1$ at the best constant path $c$ imply that $c$ is a minimizer?} No, by Theorem~\ref{thm:pp:almeida-thouless-counterexample}. The density $2/\rho$ may not show this. For an even activation every solution with $r>0$ has $\mathrm{AT}>1$ (Theorem~\ref{thm:pp:even-instability}), so the best constant path, which belongs to a solution, is beyond the Almeida--Thouless line if it is not $0$. Numerically this is the case at the density $2/\rho$: for $\rho=10^{-2},\dots,10^{-6}$ the best constant is between $0.60$ and $0.64$, with a value between $-1.37$ and $-1.34$ and with $\mathrm{AT}$ between $7$ and $19$.
+\item \emph{Does $\mathrm{AT}\le1$ at every solution imply that a constant path is a minimizer?} The theorem makes no statement on this. Numerically the answer is no for the same $f$: for $\rho=10^{-3}$ and $26\le\alpha\le90$ the pair $(0,0)$ is the only solution, its number is small, and the condition of Theorem~\ref{thm:pp:constant-criterion} fails at $c=0$. This is not proved.
+\end{enumerate}
+The numbers in (2) and (3) come from a numerical integration without error bounds and are not part of the Lean development. So a sufficient condition must contain more than the second order at $c$, as in Theorem~\ref{thm:pp:constant-criterion}. The answers are to questions in the plan of this project. They do not contradict a published statement that we know.
 \end{remark}
 
 \section{Convexity in the order parameter}\label{sec:pp:convexity}
@@ -5336,7 +5386,7 @@ The entropy can be infinite. The formal statements of (3) and (4) are for real u
 \end{proof}
 
 \begin{remark}[The functional is not convex in the path]\label{rem:pp:not-convex-in-path}
-Under the hypotheses of Theorem~\ref{thm:pp:law-convexity}(4) the functional $\mathcal P=\alpha V_f+S$ is in general not a convex function of the path $q$ itself. Let $f$ and $\alpha$ be as in Remark~\ref{rem:pp:almeida-thouless-counterexample}. Then $f$ is even and convex, $\mathcal P(0)=0$, and $\mathcal P(q)<0$ for some $q$. Convexity in the path would give $\mathcal P(\lambda q)\le\lambda\mathcal P(q)$ for $0<\lambda<1$. But $S\ge0$, and for even $f$ the second moment of the derivative at the path $0$ vanishes at the time $0$, so $V_f(\lambda q)\ge V_f(0)-C\lambda^2$ by Lemma~\ref{lem:pp:constant-tangent}. This is a contradiction for small $\lambda$. This remark is not formalized.
+Under the hypotheses of Theorem~\ref{thm:pp:law-convexity}(4) the functional $\mathcal P=\alpha V_f+S$ is in general not a convex function of the path $q$ itself. Let $f$ and $\alpha$ be as in Theorem~\ref{thm:pp:almeida-thouless-counterexample}. Then $f$ is even and convex, $\mathcal P(0)=0$, and $\mathcal P(q)<0$ for some $q$. Convexity in the path would give $\mathcal P(\lambda q)\le\lambda\mathcal P(q)$ for $0<\lambda<1$. But $S\ge0$, and for even $f$ the second moment of the derivative at the path $0$ vanishes at the time $0$, so $V_f(\lambda q)\ge V_f(0)-C\lambda^2$ by Lemma~\ref{lem:pp:constant-tangent}. This is a contradiction for small $\lambda$. This remark is not formalized.
 \end{remark}
 
 \begin{theorem}[The Parisi functional is convex]\label{thm:pp:parisi-functional-convex}
@@ -5463,6 +5513,7 @@ By Lemma~\ref{lem:pp:weight-lipschitz} the recursion changes by at most $\frac12
   \lean{SpinGlasses.parisiFunctionalOfLaw_lt_of_eq_add,
         SpinGlasses.existsUnique_forall_parisiFunctionalOfLaw_le,
         SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum,
+        SpinGlasses.continuousOn_and_monotoneOn_mixed_pSpin_of_nonneg,
         SpinGlasses.continuousOn_and_monotoneOn_mixed_pSpin,
         SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum_iff}
   \leanok
@@ -5471,7 +5522,7 @@ Let $\psi,\theta$ be continuous on $[0,1]$, let $\psi$ be strictly increasing on
 \begin{enumerate}
 \item For $f$ as in this section the functional $\mathscr P^f_{\psi,\theta}$ is strictly convex: $\mathscr P^f_{\psi,\theta}(a\nu+b\nu')<a\mathscr P^f_{\psi,\theta}(\nu)+b\mathscr P^f_{\psi,\theta}(\nu')$ for $\nu\ne\nu'$ and $a,b>0$ with $a+b=1$. It has exactly one minimizer among the laws on $[0,1]$.
 \item There is exactly one law $\mu$ on $[0,1]$ with $\mathscr P_{\psi,\theta}(\mu)=\mathscr P^*_{\psi,\theta}$.
-\item Let $\xi(x)=\sum_pc_px^p$ with $c_p\ge0$, $c_0=0$ and $\sum_ppc_p<\infty$, and let $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$. There is exactly one law $\mu$ on $[0,1]$ with $\mathscr P_{\xi',\theta}(\mu)=\mathscr P^*[c]$ if and only if $c_p>0$ for some $p\ge2$.
+\item Let $\xi(x)=\sum_pc_px^p$ with $c_p\ge0$ and $\sum_ppc_p<\infty$, and let $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$. There is exactly one law $\mu$ on $[0,1]$ with $\mathscr P_{\xi',\theta}(\mu)=\mathscr P^*[c]$ if and only if $c_p>0$ for some $p\ge2$.
 \end{enumerate}
 In particular the Parisi measure of the Sherrington--Kirkpatrick model, where only $c_2>0$, is unique at every positive inverse temperature.
 \end{theorem}
@@ -5479,7 +5530,7 @@ In particular the Parisi measure of the Sherrington--Kirkpatrick model, where on
   \leanok
 (1) Since $\psi$ is injective, the paths $\psi\circ q_\nu$ and $\psi\circ q_{\nu'}$ have different laws for $\nu\ne\nu'$. So the first term of the functional is strictly convex by Theorem~\ref{thm:pp:strict-law-convexity}, and the second term is affine. The functional is continuous on a compact space (Theorem~\ref{thm:sg:parisi-extension}(2)), so a minimizer exists, and the midpoint of two different minimizers would have a smaller value. (2) The function $\log(2\cosh x)$ satisfies \eqref{eq:pp:cosh-lower-bound}, and $\mathscr P^*_{\psi,\theta}$ is the minimum by Theorem~\ref{thm:sg:parisi-extension}(4).
 
-(3) If $c_p>0$ for some $p\ge2$, then $\xi'(x)=\sum_ppc_px^{p-1}$ is strictly increasing on $[0,1]$, and (2) applies. If $c_p=0$ for all $p\ge2$, then $\xi(x)=c_1x$, so $\xi'=c_1$ is constant and $\theta=0$. Then $\mathscr P_{\xi',\theta}(\mu)=\mathcal V_{f,c_1}(c_1)$ for every $\mu$, and every law on $[0,1]$ is a minimizer.
+(3) If $c_p>0$ for some $p\ge2$, then $\xi'(x)=\sum_ppc_px^{p-1}$ is strictly increasing on $[0,1]$, and (2) applies. If $c_p=0$ for all $p\ge2$, then $\xi(x)=c_0+c_1x$, so $\xi'=c_1$ and $\theta=-c_0$ are constant. Then $\mathscr P_{\xi',\theta}(\mu)$ is the same number for every $\mu$, and every law on $[0,1]$ is a minimizer.
 \end{proof}
 
 \begin{remark}[Comparison with Auffinger and Chen]\label{rem:pp:auffinger-chen}
@@ -6440,6 +6491,168 @@ The numbers $c_p$ do not depend on the entries of the column $i$, and $|c_p|\le 
 
 \begin{remark}[Comparison with the book]\label{rem:pp:concave-energy-scope}
 Talagrand proves this step for random signs in \emph{Mean Field Models for Spin Glasses}, Volume~II, Theorem~8.5.2. He uses derivatives of order four and gets a better rate. Here the entries have only a third moment, the laws of the entries can be different, and every row has its own function $u_p$. The bound with three moments is sufficient for the limit of the free energy. The means $m_i$ include an external field that depends on the coordinate. The variance $v$ is the same for all coordinates because the constant $K$ depends on it. Concavity is used only for the third moment of a coordinate, Lemma~\ref{lem:pp:concave-coordinate-moment}.
+\end{remark}
+
+\section{Hard constraints for rows with a general law}\label{sec:pp:general-hard-constraints}
+
+Let $\gamma$ be the standard Gaussian law on $\mathbb R^n$, and let
+\[
+ Z_t(x)=\gamma\{\sigma:\sigma\cdot x_j/\sqrt n\ge t_j\text{ for all }j\le M\},\qquad x=(x_1,\dots,x_M)\in(\mathbb R^n)^M .
+\]
+This section shows that $\frac1n\log Z_t$ has the same limit for all laws of the entries with mean $0$, variance $1$ and bounded third absolute moments. For discrete entries $Z_t(x)=0$ can have positive probability. So the mean is taken of $\log\max(e^{-\beta n},Z_t)$.
+
+\begin{lemma}[Exponential moments of the differences]\label{lem:pp:independent-subexponential}
+  \lean{ProbabilityTheory.hasSubexponentialMGF_sub_integral_of_integral_exp_le,
+        ProbabilityTheory.hasSubexponentialMGF_sub_integral_pi,
+        ProbabilityTheory.exists_forall_measureReal_abs_sub_integral_pi_le_exp,
+        MeasureTheory.integral_sq_le_of_tail_le,
+        MeasureTheory.integral_exp_mul_le_of_tail_le}
+  \leanok
+  \uses{lem:pp:truncated-tail-mean, lem:sg-tal:convex-uniform-exponential-lln}
+\begin{enumerate}
+\item Let $\theta>0$, $c\in\mathbb R$ and $\mathbb Ee^{\theta|X-c|}\le C$. Then $\mathbb Ee^{t(X-\mathbb EX)}\le\exp(4C^2\theta^{-2}t^2)$ for $|t|\le\theta/2$.
+\item Let $y_1,\dots,y_M$ be independent, $\varphi$ a bounded measurable function of them, and $\psi_1,\dots,\psi_M$ bounded measurable functions. Suppose that for every $j$ and all values of the $y_i$, $i\ne j$, the mean of $\exp(\theta|\varphi-\psi_j|)$ over $y_j$ is at most $C$, where $\psi_j$ does not depend on $y_j$. Then $\mathbb Ee^{t(\varphi-\mathbb E\varphi)}\le\exp(4MC^2\theta^{-2}t^2)$ for $|t|\le\theta/2$. For $\alpha\in\mathbb R$ and $\eta>0$ there is $c>0$, depending on $\theta,C,\alpha,\eta$, with $\mathbb P(|\varphi-\mathbb E\varphi|\ge\eta n)\le2e^{-cn}$ if $M\le\alpha n$.
+\item Let $0\le V\le K$. If $\mathbb P(V\ge l)\le Cl^{-r}$ for $L\le l\le T$, where $r>1$ and $L>0$, then
+\[
+ \mathbb EV^2\le L^2+K\Big(C\frac r{r-1}L^{1-r}+K\,C\,T^{-r}\Big).
+\]
+If $\mathbb P(V\ge l)\le Ce^{-2\theta l}$ for all $l\ge0$, where $\theta>0$, then $\mathbb Ee^{\theta V}\le3C$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) By Jensen's inequality $e^{\theta|\mathbb EX-c|}\le C$, so $\mathbb Ee^{\theta|X-\mathbb EX|}\le C^2$. As in the proof of Lemma~\ref{lem:sg-tal:convex-uniform-exponential-lln}(2), $\mathbb Ee^{tY}\le1+4t^2\theta^{-2}\,\mathbb Ee^{\theta|Y|}$ for $Y=X-\mathbb EX$.
+
+(2) Induction over the variables. Let $\bar\varphi$ and $\bar\psi_i$ be the means of $\varphi$ and $\psi_i$ over $y_M$. By Jensen's inequality and Fubini's theorem $\bar\varphi$ and $\bar\psi_1,\dots,\bar\psi_{M-1}$ satisfy the hypothesis with the same $\theta$ and $C$. For fixed $y_1,\dots,y_{M-1}$ apply (1) to the law of $y_M$, with $c=\psi_M$. This gives
+\[
+ \mathbb Ee^{t(\varphi-\mathbb E\varphi)}\le e^{4C^2\theta^{-2}t^2}\,\mathbb Ee^{t(\bar\varphi-\mathbb E\bar\varphi)} .
+\]
+The last claim is the exponential Markov inequality for both signs.
+
+(3) On $\{V<L\}$ the square is at most $L^2$, and on $\{V\ge L\}$ it is at most $KV$. Apply Lemma~\ref{lem:pp:truncated-tail-mean}. For the second claim $\mathbb Ee^{\theta V}\le1+\int_0^\infty\theta e^{\theta l}\,\mathbb P(V\ge l)\,dl\le1+C$, and $C\ge\mathbb P(V\ge0)=1$.
+\end{proof}
+
+\begin{theorem}[Concentration of a truncated log-partition function]\label{thm:pp:truncated-concentration}
+  \lean{ProbabilityTheory.exists_isProbabilityMeasure_log_max_sub_le,
+        ProbabilityTheory.exists_forall_integral_sq_log_max_sub_integral_le_of_tail,
+        ProbabilityTheory.exists_forall_measureReal_abs_log_max_sub_integral_le_of_tail,
+        ProbabilityTheory.exists_forall_measureReal_abs_log_max_sub_integral_le_exp_of_tail,
+        ProbabilityTheory.exists_forall_measureReal_halfspace_pi_le_rpow,
+        ProbabilityTheory.exists_forall_measureReal_halfspace_pi_le_exp_of_abs_le,
+        ProbabilityTheory.exists_forall_measureReal_abs_log_max_prod_pi_sub_integral_le_of_moments,
+        ProbabilityTheory.exists_forall_measureReal_abs_log_max_prod_pi_sub_integral_le_exp_of_abs_le}
+  \leanok
+  \uses{lem:pp:independent-subexponential, thm:sg-tal:convex-efron-stein, thm:pp:halfspace-tail-bounded, thm:pp:halfspace-lower-tail, lem:pp:product-balls}
+Let $\nu$ be a probability measure on $T$, let $y_1,\dots,y_M$ be independent, let $u_j(t)=u_j(t,y_j)$ be measurable fields, $W:T\to[0,1]$, and let $w_j:\mathbb R\to[0,1]$ be measurable with $w_j=1$ on $[\tau,\infty)$. Let $e^{-\kappa n}\le b\le1$ and
+\[
+ X=\log\max\Big(b,\int W\prod_{j\le M}w_j(u_j)\,d\nu\Big).
+\]
+\begin{enumerate}
+\item Let $K>0$, $r>1$, $\eta>0$, and let $\mathbb P(\mathsf G\{u_j\ge\tau\}\le e^{-l})\le Kl^{-r}$ for $K\le l\le n/K$, for every $j$ and every probability measure $\mathsf G\le\nu/b$. Then $\operatorname{Var}X\le M\eta n$ for $n\ge n_0(K,r,\kappa,\eta)$. In particular, for $M\le\alpha n$ and $p>0$, $\mathbb P(|X-\mathbb EX|\ge\eta n)\le p$ for all large $n$.
+\item If the bound in (1) is $Ke^{-l/K}$ with $K\ge1$, and $M\le\alpha n$, then $\mathbb P(|X-\mathbb EX|\ge\eta n)\le2e^{-cn}$ for all $n$, where $c>0$ depends on $K,\kappa,\alpha,\eta$.
+\item Let $\nu$ be a product measure on $\mathbb R^n$ as in Theorem~\ref{thm:pp:factor-replacement-product} and $u_j(\sigma)=\sigma\cdot x_j/\sqrt n$. The hypothesis of (1) holds with $r=\frac32$, if the entries of the rows are independent with mean $0$, variance $1$ and bounded third absolute moments. The hypothesis of (2) holds, if the entries are independent and bounded with mean $0$ and second moment at least $\frac12$. So the conclusions hold, with numbers that do not depend on the laws of the entries.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $X^{(j)}$ be $X$ without the factor $j$. It does not depend on $y_j$. We claim that there is a probability measure $\mathsf G\le\nu/b$ that does not depend on $y_j$, with
+\[
+ 0\le X^{(j)}-X\le V_j:=-\log\max\big(b,\mathsf G\{u_j\ge\tau\}\big).
+\]
+Let $W'$ be the product of $W$ and the other factors, and $z=\int W'\,d\nu\le1$. If $z\ge b$, let $\mathsf G$ have the density $W'/z$. The integral with the factor $j$ is at least $z\,\mathsf G\{u_j\ge\tau\}$, and $\max(b,zy)\ge z\max(b,y)$. If $z<b$, then $X=X^{(j)}=\log b$, and $\mathsf G=\nu$ is possible.
+
+(1) By the Efron--Stein inequality, Theorem~\ref{thm:sg-tal:convex-efron-stein}, $\operatorname{Var}X\le\sum_j\mathbb E(X-X^{(j)})^2\le\sum_j\sup\mathbb EV_j^2$, where the supremum is over the values of the other variables. Lemma~\ref{lem:pp:independent-subexponential}(3) with the upper bound $|\kappa|n$ for $V_j$ and $T=n/K$ gives
+\[
+ \mathbb EV_j^2\le L^2+|\kappa|n\,K\frac r{r-1}L^{1-r}+\kappa^2n^2K(n/K)^{-r}\qquad(K\le L\le n/K).
+\]
+Choose $L$ so large that the second term is at most $\eta n/3$. For large $n$ the first and the third term are at most $\eta n/3$, since $r>1$. The second claim is Chebyshev's inequality.
+
+(2) Here $0\le V_j\le\kappa n$. For $l>n/K$ the probability of $V_j\ge l$ is at most $Ke^{-n/K^2}$, and it is $0$ for $l>\kappa n$. So $\mathbb P(V_j\ge l)\le3Ke^{-l/K'}$ for all $l\ge0$, where $K'=K+\kappa K^2$. By Lemma~\ref{lem:pp:independent-subexponential}(3) $\mathbb Ee^{\theta V_j}\le9K$ for $\theta=\frac1{2K'}$. Apply Lemma~\ref{lem:pp:independent-subexponential}(2) with $\psi_j=X^{(j)}$.
+
+(3) Let $\mathsf G\le\nu/b$. As in the proof of Theorem~\ref{thm:pp:factor-replacement-product}, Lemma~\ref{lem:pp:product-balls} gives the hypotheses of Theorem~\ref{thm:pp:halfspace-lower-tail}(1) and of Theorem~\ref{thm:pp:halfspace-tail-bounded}, with constants that do not depend on $\mathsf G$.
+\end{proof}
+
+\begin{theorem}[Comparison of two families of laws for half-spaces]\label{thm:pp:halfspace-universality}
+  \lean{ProbabilityTheory.integral_sq_log_integral_exp_penalty_le,
+        ProbabilityTheory.exists_forall_abs_integral_log_integral_exp_penalty_sub_le,
+        ProbabilityTheory.exists_forall_le_integral_log_max_halfspaces_of_measureReal_le,
+        ProbabilityTheory.exists_forall_integral_log_max_halfspaces_le_of_integral_log_le,
+        ProbabilityTheory.exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_of_moments,
+        ProbabilityTheory.exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_exp_of_abs_le}
+  \leanok
+  \uses{thm:pp:concave-energy-universality, thm:pp:factor-replacement-product, thm:pp:truncated-concentration, lem:sg-tal:st-smooth-cutoff}
+Let $m,\alpha\in\mathbb R$ and $\eta>0$, and let $M\le\alpha n$. Let the entries of $x$ and of $y$ be independent with mean $0$, variance $1$ and third absolute moments at most $m$. For functions $u_j$ let $V_u(x)=\log\int\exp\big(\sum_ju_j(\sigma\cdot x_j/\sqrt n)\big)\,d\gamma$.
+\begin{enumerate}
+\item If $-L(1+|s|)\le u_j(s)\le0$ for all $s$, then $\mathbb EV_u(x)^2\le(2LM)^2$. If the $u_j\le0$ are concave with three derivatives that are at most $D$ in absolute value, then $|\mathbb EV_u(x)-\mathbb EV_u(y)|\le\eta n$ for $n\ge n_0(m,\alpha,D,\eta)$.
+\item Let $\tau\in\mathbb R$, $\beta\ge0$ and $\delta>0$. There are $p_0>0$ and $n_0$ such that for $n\ge n_0$, all $t_j\le\tau$ and all $f\in\mathbb R$
+\[
+ \mathbb P\big(Z_{t+\delta}(y)<e^{nf}\big)\le p_0\quad\Longrightarrow\quad\mathbb E\log\max\big(e^{-\beta n},Z_t(x)\big)\ge n(f-\eta).
+\]
+\item Let $D\in\mathbb R$. There are $\beta_0\ge0$ and $n_0$ such that for $n\ge n_0$, $\beta\ge\beta_0$ and all $t_j,f\in\mathbb R$ the following holds. Let the $u_j\le0$ be as in (1) with $L=D$, and let $u_j=0$ on $[t_j,\infty)$. Then
+\[
+ \mathbb EV_u(y)\le nf\quad\Longrightarrow\quad\mathbb E\log\max\big(e^{-\beta n},Z_t(x)\big)\le n(f+\eta).
+\]
+\item The bounds of Theorem~\ref{thm:pp:truncated-concentration} for the deviation from the mean hold for $X=\log\max(e^{-\beta n},Z_t(x))$ with $t_j\le\tau$ and $\beta\ge0$: a small probability for large $n$, and $2e^{-cn}$ for bounded entries.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Jensen's inequality for $\gamma$, and since the mean of $|\sigma\cdot x_j|$ is at most $|x_j|$,
+\[
+ 0\ge V_u(x)\ge-L\sum_j\big(1+|x_j|/\sqrt n\big).
+\]
+The square of the sum is at most $2M\sum_j(1+|x_j|^2/n)$, and this has the mean $4M^2$. The second claim is Theorem~\ref{thm:pp:concave-energy-universality} with $l=n^{-1/2}$. The error is of the order $n^{1/2}$.
+
+(2) Theorem~\ref{thm:pp:factor-replacement-product} gives $\varepsilon>0$ for $\tau$, $\beta$ and a small multiple of $\eta$. Let $u\le0$ be a smooth concave function with $u=0$ on $[\delta,\infty)$ and $e^u\le\varepsilon$ on $(-\infty,0]$, and with three bounded derivatives. Let $u_j(s)=u(s-t_j)$. Since $u$ is nondecreasing and $t_j\le\tau$, the bounds in (1) hold with one $L$ for all $j$. The weights $w_j=\max(e^{u_j},\mathbf 1_{[t_j,\infty)})$ and $w'_j=\mathbf 1_{[t_j,\infty)}$ satisfy $w'_j\le w_j\le w_j'+\varepsilon$. Hence
+\[
+ \mathbb E\log\max(e^{-\beta n},Z_t(x))\ge\mathbb E\log\max\Big(e^{-\beta n},\int\prod_jw_j\,d\gamma\Big)-\frac{\eta n}3\ge\mathbb EV_u(x)-\frac{\eta n}3\ge\mathbb EV_u(y)-\frac{2\eta n}3 .
+\]
+Since $u_j=0$ on $[t_j+\delta,\infty)$, $V_u(y)\ge\log Z_{t+\delta}(y)$. So $V_u(y)\ge nf$ outside an event $B$ with $\mathbb P(B)\le p_0$. We may assume $p_0\le\frac12$. Then $f\le0$, because $Z_{t+\delta}\le1$. For $a>0$ we have $V_u\ge-\frac{V_u^2}{2a}-\frac a2$, so
+\[
+ \mathbb EV_u(y)\ge nf-\frac{\mathbb EV_u(y)^2}{2a}-\frac{a\,p_0}2 .
+\]
+By (1), the choice $a=An$ with large $A$, and then a small $p_0$, make the error at most $\eta n/3$.
+
+(3) Here $Z_t(x)\le e^{V_u(x)}$. For $a=\beta n$ and $V=V_u(x)$ we have $-a\le V+V^2/a$, because $V^2+aV+a^2\ge0$. So $\log\max(e^{-a},Z_t(x))\le V+V^2/a$. By (1) the mean of the right-hand side is at most $\mathbb EV_u(y)+\frac{\eta n}2+\frac{4D^2\alpha^2n}\beta$, and the last term is at most $\frac{\eta n}2$ for large $\beta$.
+
+(4) This is Theorem~\ref{thm:pp:truncated-concentration}(3) for $\nu=\gamma$, $W=1$ and $w_j=\mathbf 1_{[t_j,\infty)}$.
+\end{proof}
+
+\begin{theorem}[Hard constraints with a Gaussian confinement for rows with a general law]\label{thm:pp:general-hard-constraints}
+  \lean{SpinGlasses.exists_measureReal_shcherbinaTirozzi_hardPartition_lt_exp_le_of_le_add,
+        SpinGlasses.exists_forall_integral_log_max_hardPartition_mem_Icc,
+        SpinGlasses.exists_forall_measureReal_hardPartition_le_of_moments,
+        SpinGlasses.exists_measureReal_hardPartition_le_exp_of_abs_le,
+        ProbabilityTheory.measureReal_lt_exp_le_of_abs_log_max_sub_le,
+        ProbabilityTheory.measureReal_exp_le_le_of_abs_log_max_sub_le}
+  \leanok
+  \uses{thm:pp:halfspace-universality, thm:sg-tal:gardner-soft-to-hard, thm:sg-tal:gardner-gaussian, thm:sg-tal:st-hard-free-energy, lem:sg-tal:st-smooth-cutoff}
+Let $0<\kappa_0\le\kappa\le\kappa_1$, $M\le\alpha_0N$ with $\alpha_0<2$, $\tau\ge0$ and $\varepsilon>0$. Let $(q_0,\rho_0)$ be the critical point of the replica-symmetric functional $F$ of the hard constraint for the load $M/N$ and the threshold $\tau$, without external field, and let $v=F(q_0,\rho_0)+\frac12(1+\log(2\kappa))$. Let the entries of the rows $x_1,\dots,x_M\in\mathbb R^N$ be independent with mean $0$ and variance $1$, and let $Z$ be the probability, given the rows, that a centred Gaussian vector $\sigma$ with independent coordinates of variance $\frac1{2\kappa}$ satisfies $\sigma\cdot x_k/\sqrt N\ge\tau_k$ for all $k\le M$.
+\begin{enumerate}
+\item Let the third absolute moments of the entries be at most $m$. There is $\beta_0$ such that for every $\beta\ge\beta_0$ and all large $N$ the mean of $\frac1N\log\max(e^{-\beta N},Z)$ is at least $v-\varepsilon$ if $\tau_k\le\tau$ for all $k$, and at most $v+\varepsilon$ if $\tau_k\ge\tau$ for all $k$.
+\item Under the same hypotheses let $p>0$. For all large $N$, $\mathbb P(Z<e^{N(v-\varepsilon)})\le p$ if $\tau_k\le\tau$ for all $k$, and $\mathbb P(Z\ge e^{N(v+\varepsilon)})\le p$ if $\tau_k\ge\tau$ for all $k$.
+\item If the entries are at most $B$ in absolute value, then (2) holds for all $N$ with $Ke^{-N/K}$ in the place of $p$.
+\end{enumerate}
+The number $K$ and the lower bounds for $N$ depend only on $\kappa_0,\kappa_1,\alpha_0,\tau,\varepsilon$ and on $m$, $\beta$, $p$ or $B$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The vector $\sqrt{2\kappa}\,\sigma$ is standard Gaussian. So $Z=Z_t(x)$ in the notation above, with $t_k=\sqrt{2\kappa}\,\tau_k$. We compare the rows with rows $y_k$ of standard Gaussian entries.
+
+(1) \emph{Lower bound.} The bound for Gaussian rows holds with some room: there is $\delta>0$ such that $\mathbb P(Z<e^{N(v-\varepsilon/2)})\le Ke^{-N/K}$ for all thresholds $\tau_k\le\tau+\delta$. For this, take a penalty $u\le0$ for the threshold $\tau$ with $\tau-s\le\frac{\delta'}2(1-u(s))$ in the proof of the lower bound, where $\delta'$ is the steepness that is needed there. Then $\tau+\frac{\delta'}2-s\le\delta'(1-u(s))$, so the same penalty can be used for the larger thresholds. Now apply Theorem~\ref{thm:pp:halfspace-universality}(2) with $\sqrt{2\kappa_0}\,\delta$ in the place of $\delta$, and with the upper bound $\sqrt{2\kappa_1}\,\tau$ for the thresholds.
+
+\emph{Upper bound.} Let $u\le0$ be a smooth concave penalty that vanishes on $[\tau,\infty)$ and whose mean free energy for Gaussian rows is at most the value for the hard constraint plus $\frac\varepsilon2$. Apply Theorem~\ref{thm:pp:halfspace-universality}(3) to $u_k(s)=u(s/\sqrt{2\kappa})$. The bounds of the $u_k$ do not depend on $\kappa\ge\kappa_0$.
+
+(2) The number $v$ is bounded below by some $-C$. Take $\beta\ge C+\varepsilon$ and $\beta\ge\beta_0$ for $\frac\varepsilon2$ in (1), and let $X=\log\max(e^{-\beta N},Z)$. If $Z<e^{N(v-\varepsilon)}$, then $X\le N(v-\varepsilon)$, and this differs from $\mathbb EX$ by at least $\frac{\varepsilon N}2$. If $\tau_k\ge\tau$, then $Z$ is at most its value for the thresholds $\tau$, and for these $Z\ge e^{N(v+\varepsilon)}$ implies that $X$ differs from its mean by at least $\frac{\varepsilon N}2$. Theorem~\ref{thm:pp:halfspace-universality}(4) bounds the probability of this. The proof of (3) is the same.
+\end{proof}
+
+\begin{remark}[Scope]\label{rem:pp:general-hard-constraints-scope}
+\begin{enumerate}
+\item There is no external field, since the weight $e^{h\,g\cdot\sigma}$ is not bounded. The spherical model does not need it.
+\item The confinement has mean $0$ and the same variance for all coordinates. A mean that depends on the coordinate would need a version of Lemma~\ref{lem:pp:product-balls} for shifted laws.
+\item In Theorem~\ref{thm:pp:halfspace-universality}(3) the hypothesis is about the free energy of the penalties and not about $Z_t(y)$. The number $\beta_0$ depends on the bounds of the penalties. If the penalties were chosen for a given bound of $Z_t(y)$, they would depend on $\beta$.
+\item Talagrand proves the confined result for Gaussian rows in \emph{Mean Field Models for Spin Glasses}, Volume~II, Theorem~8.3.1, and treats random signs in Section~8.5.
+\end{enumerate}
 \end{remark}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}

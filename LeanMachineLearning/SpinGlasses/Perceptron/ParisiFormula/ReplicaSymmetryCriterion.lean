@@ -24,8 +24,9 @@ derivative along the recursion of the constant path `c`, and let `γ` be the sec
 field functional at the constant field `r`. The condition is
 `α ∫ g over [c, v] ≤ sup over t ≥ 0 of (t v - r c - ∫ γ over [r, t])` for all `v ∈ [0, 1)`.
 It is the form of Toninelli's and Talagrand's condition for the Sherrington-Kirkpatrick model. The
-Almeida-Thouless condition is its second-order part at `v = c`. It does not imply the condition for
-all `v`: see `SpinGlasses.exists_convex_almeidaThouless_le_and_lt_const`.
+Almeida-Thouless condition at the solution `(c, r)` is its second-order part at `v = c`. It does not
+imply the condition for all `v`, not even if `c` is the best constant path: see
+`SpinGlasses.exists_convex_almeidaThouless_le_and_lt_const`.
 
 The proof uses the tangents of the two path functionals at the constant paths `c` and `r`. For a
 path `q`, the trial field is `H(q(u))`, where `H(v)` is a maximizer of `t v - ∫ γ over [r, t]`. The

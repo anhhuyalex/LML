@@ -22,6 +22,8 @@ bound for `V` that comes from a truncation of `Y`.
 ## Main results
 
 * `MeasureTheory.setIntegral_min_le_of_tail_le`: the bound.
+* `MeasureTheory.integral_sq_le_of_tail_le`: the second moment of a bounded variable.
+* `MeasureTheory.integral_exp_mul_le_of_tail_le`: the exponential moment of a bounded variable.
 -/
 
 public section
@@ -112,5 +114,65 @@ theorem setIntegral_min_le_of_tail_le (hV : Measurable V) (hC : 0 ≤ C) (hK : 0
       exact add_nonneg (hU0 ω) (indicator_nonneg (fun _ _ => hK) ω)
   · rw [integral_add' hUi hTi, integral_indicator_const K hTm, smul_eq_mul, mul_comm (P.real _)]
     exact add_le_add h1 (mul_le_mul_of_nonneg_left (h T ⟨hLT, le_rfl⟩) hK)
+
+/-- **The second moment of a bounded random variable from a bounded range of its tail.** Let
+`0 ≤ V ≤ K` and `P (t ≤ V) ≤ C t ^ (-r)` for `t ∈ [L, T]`, where `r > 1`. The square of `V` is at
+most `L ^ 2` or at most `K V`. -/
+theorem integral_sq_le_of_tail_le [IsProbabilityMeasure P] (hV : Measurable V) (hV0 : ∀ ω, 0 ≤ V ω)
+    (hVK : ∀ ω, V ω ≤ K) (hC : 0 ≤ C) (hL : 0 < L) (hLT : L ≤ T) (hr : 1 < r)
+    (h : ∀ t ∈ Icc L T, P.real {ω | t ≤ V ω} ≤ C * t ^ (-r)) :
+    ∫ ω, V ω ^ 2 ∂P ≤
+      L ^ 2 + K * (C * (r / (r - 1) * L ^ (1 - r)) + K * (C * T ^ (-r))) := by
+  obtain ⟨ω₀⟩ : Nonempty Ω := P.nonempty_of_neZero
+  have hK : 0 ≤ K := (hV0 ω₀).trans (hVK ω₀)
+  have hLm : MeasurableSet {ω | L ≤ V ω} := measurableSet_le measurable_const hV
+  have hVi : Integrable V P := .of_bound hV.aestronglyMeasurable K
+    (.of_forall fun ω => by rw [Real.norm_of_nonneg (hV0 ω)]; exact hVK ω)
+  have h1 := setIntegral_min_le_of_tail_le hV hC hK hL hLT hr h
+  simp only [min_eq_right (hVK _)] at h1
+  rw [← integral_indicator hLm] at h1
+  refine (integral_mono_of_nonneg (.of_forall fun ω => sq_nonneg (V ω))
+    ((integrable_const (L ^ 2)).add ((hVi.indicator hLm).const_mul K))
+    (.of_forall fun ω => ?_)).trans ?_
+  · by_cases hω : ω ∈ {ω | L ≤ V ω}
+    · simp only [Pi.add_apply, indicator_of_mem hω]
+      nlinarith [hVK ω, hV0 ω, sq_nonneg L]
+    · simp only [Pi.add_apply, indicator_of_notMem hω, mul_zero, add_zero]
+      exact pow_le_pow_left₀ (hV0 ω) (not_le.1 hω).le 2
+  · rw [integral_add' (integrable_const _) ((hVi.indicator hLm).const_mul K), integral_const,
+      probReal_univ, one_smul, integral_const_mul]
+    exact add_le_add_right (mul_le_mul_of_nonneg_left h1 hK) _
+
+/-- **The exponential moment of a bounded random variable from its tail.** If
+`P (t ≤ V) ≤ C exp (-2 θ t)` for all `t ≥ 0`, then `E exp (θ V) ≤ 3 C`. The upper bound for `V` does
+not enter. -/
+theorem integral_exp_mul_le_of_tail_le {θ : ℝ} (hV : Measurable V) (hV0 : ∀ ω, 0 ≤ V ω)
+    (hVK : ∀ ω, V ω ≤ K) (hθ : 0 < θ) (hC : 0 ≤ C)
+    (h : ∀ t, 0 ≤ t → P.real {ω | t ≤ V ω} ≤ C * Real.exp (-(2 * θ * t))) :
+    ∫ ω, Real.exp (θ * V ω) ∂P ≤ 3 * C := by
+  set T : ℝ := Real.exp (θ * max K 0) with hT
+  have hT1 : 1 ≤ T := Real.one_le_exp (by positivity)
+  have hUT (ω : Ω) : Real.exp (θ * V ω) ≤ T :=
+    Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left ((hVK ω).trans (le_max_left _ _)) hθ.le)
+  have h1 := setIntegral_min_le_of_tail_le (P := P) (V := fun ω => Real.exp (θ * V ω)) (C := C)
+    (K := T) (L := 1) (T := T) (r := 2) (hV.const_mul θ).exp hC (by positivity) one_pos hT1
+    one_lt_two fun t ht => by
+      have ht0 : 0 < t := one_pos.trans_le ht.1
+      refine (measureReal_mono fun ω hω => ?_).trans ((h (Real.log t / θ)
+        (div_nonneg (Real.log_nonneg ht.1) hθ.le)).trans_eq ?_)
+      · rw [mem_ofPred_eq, div_le_iff₀' hθ]
+        exact (Real.log_le_iff_le_exp ht0).2 hω
+      · rw [Real.rpow_def_of_pos ht0]
+        congr 2
+        field_simp
+  have h2 : {ω | 1 ≤ Real.exp (θ * V ω)} = univ :=
+    eq_univ_of_forall fun ω => Real.one_le_exp (mul_nonneg hθ.le (hV0 ω))
+  simp only [min_eq_right (hUT _), h2, setIntegral_univ, Real.one_rpow] at h1
+  have h3 : T * (C * T ^ (-2 : ℝ)) ≤ C := by
+    rw [Real.rpow_neg (by positivity), Real.rpow_two]
+    calc T * (C * (T ^ 2)⁻¹) = C * T⁻¹ := by field_simp
+      _ ≤ C * 1 := by gcongr; exact inv_le_one_of_one_le₀ hT1
+      _ = C := mul_one C
+  linarith
 
 end MeasureTheory
