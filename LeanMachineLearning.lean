@@ -964,6 +964,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianConvexC
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCosh
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoshStep
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCovarianceMap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExpGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram

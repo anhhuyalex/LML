@@ -3311,9 +3311,12 @@ Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
   theorem is now its corollary. The induction is in `Gaussian/AMPInduction.lean`. Kept: the
   denoisers are bounded with bounded Lipschitz derivative and the signal is bounded (as for one
   time); the noise is Gaussian.
-- (12.49)--(12.55): the sufficient direction is done by the existing
-  `abs_integral_comp_mul_comp_sub_le_of_variance_eq` (blueprint `lem:inference-zk:amp-covariance-map`;
-  no new theorem). Open: `g` increasing and convex, hence the converse.
+- Done (23 December) (12.49)--(12.55): `Moments/GaussianCovarianceMap.lean`: `gaussianCovMap` is
+  increasing and convex, its left derivative is the map of `f'`, and it is nonexpansive iff
+  `E f'(sqrt q Z)^2 <= 1` (both directions), for bounded `C^1` `f` with bounded derivative. Octo
+  (`repo:anhhuyalex/LML`, `mathlib`, revision `39fb66e4`): Price/Mehler derivative; Gaussian
+  smoothing semigroup; only the Lipschitz estimate `abs_integral_comp_mul_comp_sub_le_of_variance_eq`
+  and a `logMeanExp` semigroup existed, both kept.
 - P (12.56)--(12.62): `b_t = beta (1 - q_t)`; AT form of the criterion (the source omits `beta^2`).
 - O (12.63)--(12.65): 1RSB state evolution, cited.
 - P (12.66)--(12.76): change of variables for the spike; (12.83)--(12.84) Gaussian denoiser.

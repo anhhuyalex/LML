@@ -373,10 +373,33 @@ integration by parts leaves the difference of the covariances times
 $\mathbb Ef'(X_s)f'(Y_s)$, which the Cauchy--Schwarz inequality bounds.
 \end{proof}
 
+\begin{theorem}[The covariance map and the criterion (12.55)]\label{thm:inference-zk:covariance-map}
+  \lean{ProbabilityTheory.gaussianCovMap,
+        ProbabilityTheory.integral_mul_multivariateGaussian_eq_gaussianCovMap,
+        ProbabilityTheory.monotoneOn_gaussianCovMap,
+        ProbabilityTheory.hasDerivWithinAt_gaussianCovMap,
+        ProbabilityTheory.convexOn_gaussianCovMap,
+        ProbabilityTheory.lipschitzOnWith_one_gaussianCovMap_iff}
+  \leanok
+\zksource{Chapter 12, Section~12.2.3, (12.51)--(12.55)}
+Let $f\in C^1$ be bounded with bounded derivative, $q>0$, and
+\[g_f(c)=\mathbb E_Z\big(\mathbb E_Af(\sqrt c\,Z+\sqrt{q-c}\,A)\big)^2,\qquad c\in[0,q].\]
+Then $g_f(c)=\mathbb Ef(X)f(Y)$ for a centred Gaussian pair with variances $q$ and covariance $c$;
+$g_f$ is increasing and convex on $[0,q]$, its left derivative at $d\in(0,q]$ is $g_{f'}(d)$, and
+$g_f$ is $1$-Lipschitz on $[0,q]$ if and only if $\mathbb Ef'(\sqrt q\,Z)^2\le1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Monotonicity is Jensen's inequality for the conditional expectation given a smaller common part.
+The difference $g_f(q)-g_f(c)$ is half the mean square of
+$f(\sqrt c\,Z+\sqrt{q-c}\,A)-f(\sqrt c\,Z+\sqrt{q-c}\,B)$, so its quotient by $q-c$ tends to
+$\mathbb Ef'(\sqrt q\,Z)^2$. An interior point is reduced to the endpoint by smoothing $f$ with the
+remaining variance. Convexity follows since $g_{f'}$ is increasing.
+\end{proof}
+
 \begin{remark}[Comparison with the notes]\label{rem:inference-zk:amp-covariance-map}
-Hence $g$ is a contraction if $\mathbb E[f'(\sqrt q\,Z)^2]\le1$, which is the sufficient direction
-of the criterion (12.55). The notes argue that $g'$ and $g''$ are nonnegative, so that the
-largest slope is at $c=q$; that argument also gives the converse, which is not formalized. For
+The notes argue that $g'$ and $g''$ are nonnegative, so that the largest slope is at $c=q$; the
+theorem proves this without a second derivative of $f$. For
 $f(x)=\tanh(\beta x+h)$ the criterion reads $\beta^2\,\mathbb E\cosh^{-4}(\beta\sqrt q\,Z+h)\le1$;
 (12.62) omits the factor $\beta^2$.
 \end{remark}
