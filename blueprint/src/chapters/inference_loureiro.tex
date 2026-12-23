@@ -180,3 +180,49 @@ commutes with the Hermite expansion of $g$, and $\mathbb E_W\mathrm{He}_n(Z')=\r
 \emph{Erratum:} in (A.10) the sum runs over all $j\ge0$, not $j\le d$, and with $\hat f_j=\langle f,\mathrm{He}_j\rangle_\gamma$
 each term is $\hat f_j\hat g_j/j!$.
 \end{remark}
+
+\section{Matrix identities of ridge regression}\label{sec:inference-lo:matrix}
+
+\begin{theorem}[Appendix~B and equations (E.41)--(E.42): resolvent and co-resolvent]
+\label{thm:inference-lo:co-resolvent}
+  \lean{Matrix.inv_mul_sub_smul_one,
+        Matrix.inv_mul_sub_smul_one_mul,
+        Matrix.trace_inv_mul_sub_smul_one,
+        Matrix.trace_inv_mul_sub_smul_one_sq,
+        Matrix.mul_inv_mul_sub_smul_one_mul,
+        Matrix.mul_inv_mul_sub_smul_one_sq_mul}
+  \leanok
+\losource{equations (B.1)--(B.3), (E.18), (E.30), (E.41)--(E.44)}
+Let $U$ be $n\times d$, $V$ be $d\times n$, $z\ne0$ with $VU-z$ invertible, and write $R=(VU-z)^{-1}$,
+$S=(UV-z)^{-1}$. Then $S=z^{-1}(URV-1)$, $SU=UR$,
+\[
+\operatorname{tr}S=\operatorname{tr}R-\frac{n-d}z,\qquad\operatorname{tr}S^2=\operatorname{tr}R^2+\frac{n-d}{z^2},
+\]
+$VSU=1+zR$ and $VS^2U=R+zR^2$.
+\end{theorem}
+\begin{proof}
+\leanok
+Multiply out $(UV-z)\,z^{-1}(URV-1)$ using $VUR=1+zR$. The other identities follow from this formula, $RVU=1+zR$ and
+the cyclicity of the trace.
+\end{proof}
+
+\begin{theorem}[Equation (8.8): the ridge estimator and the singular values]\label{thm:inference-lo:ridge-svd}
+  \lean{Matrix.inv_transpose_mul_self_add_mul_transpose_of_svd}
+  \leanok
+\losource{equations (8.4), (8.8)}
+If $\Phi=U\operatorname{diag}(\sigma)V^\top$ with $U^\top U=V^\top V=1$, $\sigma_j^2+c\ne0$ and $\Phi^\top\Phi+c$
+invertible, then $(\Phi^\top\Phi+c)^{-1}\Phi^\top=V\operatorname{diag}\big(\sigma_j/(\sigma_j^2+c)\big)U^\top$. With
+$c=n\lambda$ this is (8.8).
+\end{theorem}
+\begin{proof}
+\leanok
+Apply $\Phi^\top\Phi+c=V\operatorname{diag}(\sigma^2)V^\top+c$ to the right-hand side.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-lo:matrix-comparison}
+  \uses{thm:inference-lo:co-resolvent, thm:inference-lo:ridge-svd}
+\losource{Appendix~B and Section~8}
+\emph{Same statements:} (B.1), (B.3), (E.41)--(E.44) and (8.8), over any field. The two forms of the ridge estimator in
+(8.4) are the push-through identity $SU=UR$. \emph{Errata:} in (B.2) the correction term is $+(n-d)/z^2$, as one sees
+for $U=0$; in the first line of (E.45) the last term has the sign $-\nu\tilde\nu$.
+\end{remark}

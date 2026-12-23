@@ -34,7 +34,7 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
 - **L1 (done, `RidgeSelfConsistent.lean`, for any finite measure on `[0, inf)`). Ridge self-consistent equation (7.14-7.27, C.9-C.11, E.22-E.37).** For a finite family of eigenvalues
   `s_i >= 0`: the degrees of freedom `sum (s_i/(s_i+nu))^a`, existence and uniqueness of `nu` with
   `alpha nu - lambda = nu/p * sum s_i/(s_i+nu)`, monotonicity, the ridgeless limit, the explicit isotropic solution.
-- **L2. Matrix identities and ridge algebra (8.4, 8.8, B.1-B.3, E.18, E.30, E.41-E.45).** Push-through, the two forms
+- **L2 (done, `CoResolvent.lean`). Matrix identities and ridge algebra (8.4, 8.8, B.1-B.3, E.18, E.30, E.41-E.45).** Push-through, the two forms
   of the ridge estimator, the resolvent identities that turn (E.19) into (E.32) and (E.46).
 - **L3 (done, `ReplicaSymmetric.lean`). Exercise 2 (4.35-4.37).** Inverse and determinant of the replica-symmetric bordered matrix, over any finite
   replica index type.
@@ -70,6 +70,8 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
 5. (3.8): the posterior weights are `exp(-beta loss)` and `exp(-beta penalty)`.
 6. (2.17): the maximum is over `m` in `[-1, 1]`.
 7. (A.10): the sum is over all `j >= 0`, and the term is `f_j g_j / j!` for the unnormalised coefficients.
+8. (B.2): the correction term is `+(n-d)/z^2`.
+9. (E.45), first line: the last term is `- nu nu~`.
 
 ## Generalization and de-duplication to-do list
 
