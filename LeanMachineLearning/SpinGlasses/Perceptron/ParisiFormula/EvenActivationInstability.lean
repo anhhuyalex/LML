@@ -51,16 +51,6 @@ variable {f : ℝ → ℝ} {C α β q r : ℝ}
 
 /-! ### The derivative of the recursion along constant paths -/
 
-/-- A function of bounded oscillation has linear growth. -/
-private theorem isBigO_one_add_abs_of_oscillation (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) :
-    f =O[⊤] fun x => 1 + |x| :=
-  Asymptotics.isBigO_top.2 ⟨|f 0| + |C|, fun x => by
-    have h1 := (hC x 0).trans (mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity))
-    have h2 := abs_sub_abs_le_abs_sub (f x) (f 0)
-    rw [sub_zero] at h1
-    rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
-    nlinarith [mul_nonneg (abs_nonneg (f 0)) (abs_nonneg x)]⟩
-
 /-- The second moment of the first derivative at a constant path `s`: it is `𝔼 F'(√s z)²` for
 `F x = log 𝔼 exp f(x + √(T - s) ξ)`. -/
 theorem stepPathDerivSecondMoment_const (f : ℝ → ℝ) (T s : ℝ) :
@@ -88,7 +78,7 @@ theorem hasDerivWithinAt_stepPathRecursion_const (hf : Measurable f)
     (s := √(1 - q)) (Real.sqrt_pos.2 (sub_pos.2 hq1)).ne'
   obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
   have h5 := h4.differentiable one_ne_zero
-  have hO := isBigO_one_add_abs_of_oscillation hC
+  have hO := isBigO_of_oscillation hC
   have h := hasDerivWithinAt_stepPathRecursion_segment h3 (fun x => (h2 x).1) h5
     (fun x => (h2 x).2) (isStepPath_const le_rfl) (isStepPath_const hq) (T := q)
     (by simpa using hq) (by simp) (right_mem_Icc.2 zero_le_one)
@@ -119,7 +109,7 @@ theorem le_mul_integral_deriv_sq_of_const_minimizer (hf : Measurable f)
     r ≤ α * ∫ z, deriv (fun x => Real.log (∫ y, Real.exp (f (x + √(1 - q) * y))
       ∂gaussianReal 0 1)) (√q * z) ^ 2 ∂gaussianReal 0 1 := by
   have hq01 : q ∈ Ioo (0 : ℝ) 1 := hq ▸ integral_tanh_sq_sqrt_mem_Ioo hr
-  have hO := isBigO_one_add_abs_of_oscillation hC
+  have hO := isBigO_of_oscillation hC
   obtain ⟨hi, he⟩ := integrable_and_integrable_exp_of_isBigO hf hO
   set V : ℝ → ℝ := fun a =>
     stepPathRecursion f 1 1 (fun p => p) (fun p => if p = 0 then 0 else a * q) with hV

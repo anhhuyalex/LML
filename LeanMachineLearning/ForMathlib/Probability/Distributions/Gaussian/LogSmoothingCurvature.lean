@@ -1,0 +1,203 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp
+public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+
+/-!
+# The second derivative of the logarithm of a Gaussian smoothing
+
+Let `f` be a measurable function that is bounded above, let `ξ` be a standard Gaussian variable, and
+let `s ≠ 0`. The function `v x = log 𝔼 exp f(x + s ξ)` has two derivatives. The derivatives fall on
+the Gaussian density, so `f` may be discontinuous. The second derivative is `(Var ξ - 1) / s²`,
+where the variance is taken for the density proportional to `exp f(x + s ξ)`. Hence `v'' ≥ -1 / s²`
+for every `f`. If `|f| ≤ B`, then `v'' + (v')² ≤ (exp (2 B) - 1) / s²`.
+
+## Main results
+
+* `ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le`: the two derivatives.
+* `ProbabilityTheory.neg_one_div_sq_le_deriv_deriv_log_integral_exp_comp_add_gaussianReal`: the
+  lower bound.
+* `ProbabilityTheory.deriv_deriv_add_sq_deriv_log_integral_exp_comp_add_gaussianReal_le`: the upper
+  bound for a bounded function.
+* `ProbabilityTheory.concaveOn_log_integral_exp_gaussianReal`,
+  `ProbabilityTheory.concaveOn_logMeanExp_comp_add_gaussianReal`: the smoothing preserves concavity,
+  by the Prékopa–Leindler inequality.
+-/
+
+@[expose] public section
+
+open MeasureTheory
+
+namespace ProbabilityTheory
+
+variable {f : ℝ → ℝ} {U B s : ℝ}
+
+/-- The powers of the Gaussian variable are integrable against the weight of a function that is
+bounded above. -/
+theorem integrable_pow_mul_exp_comp_add_gaussianReal (hf : Measurable f) (hU : ∀ x, f x ≤ U)
+    (k : ℕ) (x s : ℝ) :
+    Integrable (fun ξ => ξ ^ k * Real.exp (f (x + s * ξ))) (gaussianReal 0 1) :=
+  (TauCeti.integrable_pow_gaussianReal 0 1 k).mul_bdd
+    (Measurable.aestronglyMeasurable (by fun_prop)) (c := Real.exp U) (.of_forall fun ξ => by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact Real.exp_le_exp.2 (hU _))
+
+/-- **The first two derivatives of the logarithm of a Gaussian smoothing.** Let `f` be measurable
+and bounded above, `s ≠ 0`, and `v x = log 𝔼 exp f(x + s ξ)`. Then `v' = A / (s Z)` and
+`v'' = K / (s² Z) - (A / (s Z))²` with `Z = 𝔼 exp f(x + s ξ)`, `A = 𝔼 [ξ exp f(x + s ξ)]` and
+`K = 𝔼 [(ξ² - 1) exp f(x + s ξ)]`. -/
+theorem hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le (hf : Measurable f)
+    (hU : ∀ x, f x ≤ U) (hs : s ≠ 0) (x : ℝ) :
+    HasDerivAt (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1))
+        ((∫ ξ, ξ * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) /
+          (s * ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x ∧
+      HasDerivAt (deriv fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1))
+        ((∫ ξ, (ξ ^ 2 - 1) * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) /
+            (s ^ 2 * ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) -
+          ((∫ ξ, ξ * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) /
+            (s * ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) ^ 2) x := by
+  have hg : AEStronglyMeasurable (fun x => Real.exp (f x)) volume := hf.exp.aestronglyMeasurable
+  have hB : ∀ᵐ x ∂(volume : Measure ℝ), ‖Real.exp (f x)‖ ≤ Real.exp U := .of_forall fun x => by
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact Real.exp_le_exp.2 (hU x)
+  have hZ (y : ℝ) := (integral_exp_comp_add_gaussianReal_pos hf hU y s).ne'
+  have eA (y : ℝ) : ∫ ξ, (ξ / s) • Real.exp (f (y + s * ξ)) ∂gaussianReal 0 1 =
+      (∫ ξ, ξ * Real.exp (f (y + s * ξ)) ∂gaussianReal 0 1) / s := by
+    rw [← integral_div]
+    exact integral_congr_ae (.of_forall fun ξ => by simp only [smul_eq_mul]; ring)
+  have eK : ∫ ξ, ((ξ ^ 2 - 1) / s ^ 2) • Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 =
+      (∫ ξ, (ξ ^ 2 - 1) * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) / s ^ 2 := by
+    rw [← integral_div]
+    exact integral_congr_ae (.of_forall fun ξ => by simp only [smul_eq_mul]; ring)
+  have h1 (y : ℝ) := (hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded hg hB hs y).log
+    (hZ y)
+  refine ⟨(h1 x).congr_deriv (by rw [eA, div_div]), ?_⟩
+  rw [show deriv (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) = _ from
+    funext fun y => (h1 y).deriv]
+  refine ((hasDerivAt_integral_id_div_smul_comp_add_mul_gaussianReal hg hB hs x).fun_div
+    (hasDerivAt_integral_comp_add_mul_gaussianReal_of_ae_bounded hg hB hs x) (hZ x)).congr_deriv ?_
+  rw [eA, eK]
+  have := hZ x
+  generalize ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 = Z at *
+  generalize ∫ ξ, (ξ ^ 2 - 1) * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 = K
+  field_simp
+
+/-- **The lower bound of the second derivative of the logarithm of a Gaussian smoothing:** if `f`
+is measurable and bounded above, `s ≠ 0`, and `v x = log 𝔼 exp f(x + s ξ)`, then
+`v'' ≥ -1 / s²`. -/
+theorem neg_one_div_sq_le_deriv_deriv_log_integral_exp_comp_add_gaussianReal (hf : Measurable f)
+    (hU : ∀ x, f x ≤ U) (hs : s ≠ 0) (x : ℝ) : -(1 / s ^ 2) ≤
+      deriv (deriv fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x := by
+  have hi (k : ℕ) := integrable_pow_mul_exp_comp_add_gaussianReal hf hU k x s
+  have hCS : (∫ ξ, ξ * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) ^ 2 ≤
+      (∫ ξ, ξ ^ 2 * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) *
+        ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 := by
+    have e (y : ℝ) : Real.exp (y / 2) ^ 2 = Real.exp y := by
+      rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero]
+    have hm : MemLp (fun ξ => ξ * Real.exp (f (x + s * ξ) / 2)) 2 (gaussianReal 0 1) :=
+      (memLp_two_iff_integrable_sq (Measurable.aestronglyMeasurable (by fun_prop))).2
+        ((hi 2).congr (.of_forall fun ξ => by simp only [mul_pow, e]))
+    have hm' : MemLp (fun ξ => Real.exp (f (x + s * ξ) / 2)) 2 (gaussianReal 0 1) :=
+      (memLp_two_iff_integrable_sq (Measurable.aestronglyMeasurable (by fun_prop))).2
+        ((hi 0).congr (.of_forall fun ξ => by simp only [e, pow_zero, one_mul]))
+    refine (congrArg (· ^ 2) (integral_congr_ae (.of_forall fun ξ => ?_))).trans_le
+      ((TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hm hm').trans_eq ?_)
+    · simp only [mul_assoc, ← Real.exp_add, add_halves]
+    · simp only [mul_pow, e]
+  have eM : ∫ ξ, (ξ ^ 2 - 1) * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 =
+      ∫ ξ, ξ ^ 2 * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 -
+        ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 := by
+    rw [← integral_sub (hi 2) (by simpa using hi 0)]
+    exact integral_congr_ae (.of_forall fun ξ => by ring)
+  rw [(hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le hf hU hs x).2.deriv, eM]
+  have hZ := integral_exp_comp_add_gaussianReal_pos hf hU x s
+  generalize ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 = Z at *
+  generalize ∫ ξ, ξ ^ 2 * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 = M at *
+  generalize ∫ ξ, ξ * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 = A at *
+  rw [← sub_nonneg]
+  have e : (M - Z) / (s ^ 2 * Z) - (A / (s * Z)) ^ 2 - -(1 / s ^ 2) =
+      (M * Z - A ^ 2) / (s ^ 2 * Z ^ 2) := by field_simp; ring
+  rw [e]
+  exact div_nonneg (sub_nonneg.2 hCS) (by positivity)
+
+/-- **The upper bound for a bounded function:** if `|f| ≤ B` and `v x = log 𝔼 exp f(x + s ξ)`, then
+`v'' + (v')² ≤ (exp (2 B) - 1) / s²`. -/
+theorem deriv_deriv_add_sq_deriv_log_integral_exp_comp_add_gaussianReal_le (hf : Measurable f)
+    (hB : ∀ x, |f x| ≤ B) (hs : s ≠ 0) (x : ℝ) :
+    deriv (deriv fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x +
+        deriv (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x ^ 2 ≤
+      (Real.exp (2 * B) - 1) / s ^ 2 := by
+  have hU := fun y => (le_abs_self _).trans (hB y)
+  obtain ⟨e1, e2⟩ := hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le hf hU hs x
+  rw [e1.deriv, e2.deriv, sub_add_cancel]
+  have hb (ξ : ℝ) := abs_le.1 (hB (x + s * ξ))
+  have hi := integrable_exp_comp_add_gaussianReal hf hU x s
+  have hi2 := integrable_pow_mul_exp_comp_add_gaussianReal hf hU 2 x s
+  have h2 := TauCeti.integrable_pow_gaussianReal 0 1 2
+  have h1 : Real.exp (-B) ≤ ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 := by
+    simpa using integral_mono (integrable_const (Real.exp (-B))) hi
+      fun ξ => Real.exp_le_exp.2 (hb ξ).1
+  have h3 : ∫ ξ, ξ ^ 2 * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 ≤ Real.exp B := by
+    refine (integral_mono hi2 (h2.mul_const (Real.exp B)) fun ξ => mul_le_mul_of_nonneg_left
+      (Real.exp_le_exp.2 (hb ξ).2) (sq_nonneg ξ)).trans_eq ?_
+    rw [integral_mul_const, integral_sq_gaussianReal_zero_one, one_mul]
+  have h4 := (Real.exp_pos (-B)).trans_le h1
+  have hs2 : 0 < s ^ 2 := by positivity
+  simp only [sub_mul, one_mul]
+  rw [integral_sub hi2 hi, mul_comm (s ^ 2), ← div_div]
+  refine div_le_div_of_nonneg_right ?_ hs2.le
+  rw [div_le_iff₀ h4, sub_mul, one_mul]
+  refine sub_le_sub_right (h3.trans ?_) _
+  calc Real.exp B = Real.exp (2 * B) * Real.exp (-B) := by rw [← Real.exp_add]; ring_nf
+    _ ≤ _ := mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
+
+/-- **The logarithm of the Gaussian mean of a log-concave weight is concave in a parameter:** if `F`
+is concave on `ℝ × E`, then `y ↦ log 𝔼 exp F(ξ, y)` is concave. -/
+theorem concaveOn_log_integral_exp_gaussianReal {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {F : ℝ × E → ℝ} (hF : ConcaveOn ℝ Set.univ F)
+    (hi : ∀ y, Integrable (fun ξ => Real.exp (F (ξ, y))) (gaussianReal 0 1)) :
+    ConcaveOn ℝ Set.univ fun y => Real.log (∫ ξ, Real.exp (F (ξ, y)) ∂gaussianReal 0 1) := by
+  have e (y : E) (ξ : ℝ) : gaussianPDFReal 0 1 ξ • Real.exp (F (ξ, y)) =
+      Real.exp (F (ξ, y) + (-(ξ ^ 2 / 2) + Real.log (√(2 * Real.pi))⁻¹)) := by
+    rw [gaussianPDFReal_def, Real.exp_add, Real.exp_add, Real.exp_log (by positivity), smul_eq_mul]
+    simp only [NNReal.coe_one, mul_one, sub_zero, neg_div]
+    ring
+  have hq : ConcaveOn ℝ Set.univ fun z : ℝ × E =>
+      -(z.1 ^ 2 / 2) + Real.log (√(2 * Real.pi))⁻¹ := by
+    have h : ConvexOn ℝ Set.univ fun x : ℝ => x ^ 2 := even_two.convexOn_pow
+    have h' := ((h.smul (c := (1 / 2 : ℝ)) (by norm_num)).comp_linearMap
+      (LinearMap.fst ℝ ℝ E)).neg.add_const (Real.log (√(2 * Real.pi))⁻¹)
+    refine h'.congr fun z _ => ?_
+    simp [div_eq_inv_mul]
+  simp only [integral_gaussianReal_eq_integral_smul one_ne_zero, e]
+  refine concaveOn_log_integral_exp volume (hF.add hq) fun y => ?_
+  have h := (TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul
+    one_ne_zero).1 (hi y)
+  exact h.congr (.of_forall fun ξ => e y ξ)
+
+/-- **The log-mean-exponential over a Gaussian shift preserves concavity,** for a nonnegative
+weight. -/
+theorem concaveOn_logMeanExp_comp_add_gaussianReal {t : ℝ} (ht : 0 ≤ t)
+    (hf : ConcaveOn ℝ Set.univ f) (s : ℝ)
+    (h0 : ∀ x, Integrable (fun ξ => f (x + s * ξ)) (gaussianReal 0 1))
+    (hi : ∀ x, Integrable (fun ξ => Real.exp (t * f (x + s * ξ))) (gaussianReal 0 1)) :
+    ConcaveOn ℝ Set.univ fun x => logMeanExp (fun ξ => f (x + s * ξ)) (gaussianReal 0 1) t := by
+  rcases ht.eq_or_lt with rfl | ht'
+  · have h := convexOn_logMeanExp (μ := gaussianReal 0 1) (t := 0) le_rfl convex_univ
+      (Φ := fun x ξ => -f (x + s * ξ)) (fun ξ => hf.neg.translate_left (s * ξ))
+      (fun _ x _ => (h0 x).neg) (fun x _ => by simp)
+    simp only [logMeanExp_zero, integral_neg] at h ⊢
+    exact neg_convexOn_iff.1 h
+  · simp only [logMeanExp_of_ne_zero ht'.ne']
+    have hF : ConcaveOn ℝ Set.univ fun z : ℝ × ℝ => t * f (z.2 + s * z.1) :=
+      (hf.comp_linearMap (LinearMap.snd ℝ ℝ ℝ + s • LinearMap.fst ℝ ℝ ℝ)).smul ht
+    exact (concaveOn_log_integral_exp_gaussianReal hF hi).smul (inv_nonneg.2 ht)
+
+end ProbabilityTheory

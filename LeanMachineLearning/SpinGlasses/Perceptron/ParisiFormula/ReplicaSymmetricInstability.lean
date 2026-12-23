@@ -121,7 +121,7 @@ theorem exists_pos_and_eq_of_eventually_lt {g : ℝ × ℝ → ℝ} (hg : Contin
 /-! ### Smoothing of the activation -/
 
 /-- A function of bounded oscillation has linear growth. -/
-private theorem isBigO_of_oscillation (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) :
+theorem isBigO_of_oscillation (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) :
     f =O[⊤] fun x => 1 + |x| :=
   Asymptotics.isBigO_top.2 ⟨|f 0| + |C|, fun x => by
     have h1 := (hC x 0).trans (mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity))

@@ -3858,7 +3858,7 @@ At $\alpha_1=\log2/(-\log\gamma)$, $b=0$ and $r=\alpha_1m^2/2$ the right-hand si
 The mean number of solutions is $2^N\gamma^M$, so $\log2/(-\log\gamma)$ is the threshold of the first moment. For $C=[-\kappa,\kappa]$ we have $m=0$, and the theorem does not apply.
 
 \begin{remark}[Comparison with Talagrand's Section 9.6]\label{rem:pp:talagrand-capacity}
-The case $C=[0,\infty)$ is Corollary~9.6.2 in the second volume of Talagrand's \emph{Mean Field Models for Spin Glasses}. The proof there uses the replica-symmetric formula, Theorem~9.6.1, at a small density, and the first moment for the remaining patterns. The proof here uses only the upper bound of Theorem~\ref{thm:pp:rs-upper}, which holds at every density. Theorem~9.6.1, which also has the matching lower bound at small densities, is not formalized here. Talagrand divides the number of solutions by $2^N$. So his $\operatorname{RS}(\alpha)$ corresponds to $F(\alpha,r,q)-\log2$ with $e^f=\mathbf 1_{[\tau,\infty)}$.
+The case $C=[0,\infty)$ is Corollary~9.6.2 in the second volume of Talagrand's \emph{Mean Field Models for Spin Glasses}. The proof there uses the replica-symmetric formula, Theorem~9.6.1, at a small density, and the first moment for the remaining patterns. The proof here uses only the upper bound of Theorem~\ref{thm:pp:rs-upper}, which holds at every density. Theorem~9.6.1 also has the matching lower bound at small densities; a version of it is Theorem~\ref{thm:pp:cube-gardner}. Talagrand divides the number of solutions by $2^N$. So his $\operatorname{RS}(\alpha)$ corresponds to $F(\alpha,r,q)-\log2$ with $e^f=\mathbf 1_{[\tau,\infty)}$.
 \end{remark}
 
 \begin{lemma}[The field term of (9.108)]\label{lem:pp:talagrand-9108}
@@ -4043,6 +4043,245 @@ In the last two rows $c$ is rational, namely $2105/1376$ and $26897/19328$. For 
 
 \begin{remark}[Comparison with the literature]\label{rem:pp:certified-literature}
 For $\kappa=0$ the conjectured capacity is $0.833078599\ldots$, from W. Krauth and M. M\'ezard (1989). J. Ding and N. Sun, arXiv:1809.07742, prove the matching lower bound under a numerical condition. B. Huang, arXiv:2404.18902, proves the upper bound at the conjectured value under the condition that an explicit function of two variables has its maximum at $(1,0)$. A preprint of Y. Shmalo, arXiv:2607.11010, reports a computer-assisted check of this condition. The infimum over constant paths in Lemma~\ref{lem:pp:hard-constraint} gives the same number in our numerical evaluation, without this condition, and Theorem~1.8 of the preprint of D. Fu and Y. Sohn contains a bound of this kind as an infimum over paths. The densities $0.8331$, $0.7812$ and $1.5578$ exceed the conjectured values, which are about $0.8330786$, $0.7810743$ and $1.5576524$, by less than $0.0002$. The formal proof does not use or prove the conjectured values. It gives only the upper bounds with the rounded numbers, and no lower bound. More cells give smaller rational numbers at a higher cost.
+\end{remark}
+
+\section{The number of solutions at low density}\label{sec:pp:low-density}
+
+This section proves Gardner's formula for the number of solutions of the half-space constraints on the cube, at a small density $\alpha$. It uses the variational formula for the free energy, Theorem~\ref{thm:pp:limit}, and not the cavity method. Throughout, a configuration $\sigma$ is uniform on $\{-1,1\}^N$, and $\mathbf P_\sigma$ denotes its law. The function $f\le0$ is measurable with bounded oscillation: $|f(x)-f(y)|\le C(1+|x-y|)$. For $0\le v\le1$ let
+\[
+ W_v(x)=\log\mathbb E\exp f(x+\sqrt v\,\xi).
+\]
+For a constant path $c$ we write $V_f(c)$ and $S(c)$, so $V_f(c)=\mathbb E\,W_{1-c}(\sqrt c\,G)$.
+
+\begin{lemma}[A negative moment of the mass of a half-space]\label{lem:pp:halfspace-negative-moment}
+  \lean{MeasureTheory.exists_isProbabilityMeasure_integral_eq_div,
+        ProbabilityTheory.IsGaussianProcess.measureReal_max_measureReal_le_le_rpow,
+        ProbabilityTheory.IsGaussianProcess.integral_max_measureReal_rpow_neg_le,
+        ProbabilityTheory.IsGaussianProcess.integral_max_integral_mul_rpow_neg_le}
+  \leanok
+  \uses{thm:halfspace-mass}
+Let $(u_t)_{t\in T}$ be a jointly measurable centered Gaussian process with unit variances, $\nu$ a probability measure on $T$ and $0<b$, with
+\[
+ \nu\otimes\nu\big(\{(s,t):\mathbb E\,u_su_t>\tfrac12\}\big)\le b^{14}.
+\]
+Let $W:T\to[0,1]$ and $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, and $\kappa=1/6144$. Then
+\[
+ \mathbb E\max\Big(b,\int W\,w(u_t)\,d\nu\Big)^{-\kappa}\le2e^{2+\tau^2/2}\max\Big(b,\int W\,d\nu\Big)^{-\kappa}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $Z=\int W\,d\nu$. If $Z\le b$, both maxima are $b$. Otherwise let $\mathsf G$ have the density $W/Z$ with respect to $\nu$. Since $W/Z\le1/b$, a pair of $\mathsf G$-points has a covariance above $\frac12$ with probability at most $b^{12}$. By Theorem~\ref{thm:halfspace-mass}, $\mathbb P(\max(b,\mathsf G(u\ge\tau))\le x)\le(x/x_0)^{1/3072}$ for $x\le x_0=\exp(-(74+3072\log8+3072\tau^2))$. The integral of the tail gives $\mathbb E\max(b,\mathsf G(u\ge\tau))^{-\kappa}\le2x_0^{-\kappa}\le2e^{2+\tau^2/2}$. Finally $\int W\,w(u_t)\,d\nu\ge Z\,\mathsf G(u\ge\tau)$ and $\max(b,Zy)\ge Z\max(b,y)$, because $Z\le1$.
+\end{proof}
+
+\begin{theorem}[Soft and hard constraints, uniformly in $N$]\label{thm:pp:soft-hard}
+  \lean{ProbabilityTheory.IsGaussianProcess.integral_log_max_sub_log_max_prod_le,
+        ProbabilityTheory.IsGaussianProcess.neg_mul_le_integral_log_max_integral_prod,
+        SpinGlasses.integral_max_perceptronFreeEnergy_sub_log_max_le,
+        SpinGlasses.neg_mul_le_perceptronParisiValue_of_nonpos,
+        SpinGlasses.exists_tendsto_integral_abs_log_max_ncard_sub,
+        SpinGlasses.tendsto_measureReal_ncard_div_notMem_Icc}
+  \leanok
+  \uses{lem:pp:halfspace-negative-moment, thm:pp:limit}
+Let $C\supseteq[\tau,\infty)$ be a Borel set, and let $\Sigma_N$ be the set of solutions for $M$ standard Gaussian patterns. Let $f\le0$ be measurable of linear growth with $f=0$ on $C$. Put $K_\tau=12288\,(2e^{2+\tau^2/2})^{1/2}$, $\theta=1/12288$ and $\varepsilon_f=\mathbb E\,(e^{f(G)}-\mathbf 1_C(G))$.
+\begin{enumerate}
+\item For all $N\ge1$ and $M$,
+\[
+ 0\le\mathbb E\Big[\max\big(-\tfrac N{112},Np_N(f)\big)-\log\max\big(e^{-N/112},2^{-N}|\Sigma_N|\big)\Big]\le M\,K_\tau\,\varepsilon_f^{\,\theta}.
+\]
+\item If $\alpha\ge0$ and $6144(3+\tau^2/2)\alpha<\frac1{112}$, then $\mathscr P_f(\alpha)\ge-6144(3+\tau^2/2)\alpha$. This bound depends on $f$ through $\tau$ only.
+\item Under the same condition there is $\ell_C\le0$ with $0\le\mathscr P_f(\alpha)-\ell_C\le\alpha K_\tau\varepsilon_f^{\,\theta}$ for every such $f$, and for every sequence with $M_N/N\to\alpha$
+\[
+ \frac1N\log\max\big(e^{-N/112},2^{-N}|\Sigma_N|\big)\to\ell_C\quad\text{in }L^1.
+\]
+For every $\varepsilon>0$ the probability that $e^{N(\ell_C-\varepsilon)}\le2^{-N}|\Sigma_N|\le e^{N(\ell_C+\varepsilon)}$ tends to one.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The fields $u_\sigma=N^{-1/2}\sigma\cdot x_a$ of one pattern are a Gaussian process with the covariances $R(\sigma,\sigma')$. Two independent uniform configurations have $R\ge\frac12$ with probability at most $e^{-N/8}=b^{14}$, where $b=e^{-N/112}$.
+
+Let $w'\le w$ be two functions as in Lemma~\ref{lem:pp:halfspace-negative-moment}. Replace $w$ by $w'$ in one factor of the partition function, and let $W$ be the product of the other factors, with $Z=\int W\,d\mathbf P_\sigma$ and the normalized law $\mathsf G$. If $Z\le b$, the truncated logarithm does not change. Otherwise put $X=\int w(u)\,d\mathsf G$ and $X'=\int w'(u)\,d\mathsf G$. Since $\log(1+y)\le y^\theta/\theta$ and $Z\le1$,
+\[
+ \log\max(b,ZX)-\log\max(b,ZX')\le\theta^{-1}(X-X')^\theta\max(b,X')^{-\theta}.
+\]
+The disorder of this pattern is independent of $\mathsf G$. By the Cauchy--Schwarz inequality and Jensen's inequality the mean is at most $\theta^{-1}(\mathbb E(X-X'))^{\theta}\,(\mathbb E\max(b,X')^{-2\theta})^{1/2}$, and $\mathbb E(X-X')=\mathbb E(w-w')(G)$. With Lemma~\ref{lem:pp:halfspace-negative-moment} this is at most $K_\tau(\mathbb E(w-w')(G))^\theta$. Sum over the $M$ factors and take $w=e^f$, $w'=\mathbf 1_C$. This is (1).
+
+For (2), iterate Lemma~\ref{lem:pp:halfspace-negative-moment}: the partition function $Z_f=e^{Np_N(f)}$ has $\mathbb E\max(b,Z_f)^{-\kappa}\le(2e^{2+\tau^2/2})^M$. Jensen's inequality for the logarithm gives $\mathbb E\log\max(b,Z_f)\ge-6144(3+\tau^2/2)M$. By Theorem~\ref{thm:pp:limit}, $p_N(f)\to\mathscr P_f(\alpha)$ in $L^1$, so $\max(-\frac1{112},\mathscr P_f(\alpha))\ge-6144(3+\tau^2/2)\alpha>-\frac1{112}$, and the maximum is $\mathscr P_f(\alpha)$.
+
+For (3), let $f_n=-n$ on the complement of $C$ and $f_n=0$ on $C$. Then $\varepsilon_{f_n}\to0$. By (1) and (2) the truncated logarithm of $2^{-N}|\Sigma_N|$, divided by $N$, has for large $N$ a distance in $L^1$ to $\mathscr P_f(\alpha)$ of at most $\alpha K_\tau\varepsilon_f^{\,\theta}+\delta$, for every $\delta>0$ and every $f$ in the statement. So $\mathscr P_{f_n}(\alpha)$ is a Cauchy sequence, and its limit $\ell_C$ has the stated properties. Since $\ell_C>-\frac1{112}$, the truncation is not active with a probability that tends to one, and Markov's inequality gives the last statement.
+\end{proof}
+
+\begin{lemma}[Curvature of the recursion]\label{lem:pp:curvature}
+  \lean{SpinGlasses.le_deriv_deriv_parisiRecursion,
+        SpinGlasses.deriv_deriv_add_sq_deriv_parisiRecursion_le,
+        SpinGlasses.concaveOn_parisiRecursion,
+        ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le,
+        SpinGlasses.abs_deriv_deriv_parisiRecursion_log_integral_exp_le_of_concaveOn,
+        SpinGlasses.abs_deriv_deriv_parisiRecursion_log_integral_exp_le_of_abs_le}
+  \leanok
+  \uses{thm:pp:recursion-derivatives}
+Let $U$ be any function of the recursion with weights in $[0,1]$ that starts from $W_v$, with $v>0$.
+\begin{enumerate}
+\item If $f$ is concave, then $|U''|\le1/v$.
+\item If $|f|\le B$ and $v=\frac12$, then $|U''|\le2e^{2B}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+For the density proportional to $e^{f(x+\sqrt v\xi)}$ with respect to the law of $\xi$, two integrations by parts give $W_v''=(\operatorname{Var}\xi-1)/v\ge-1/v$. If $|f|\le B$, then $W_v''+(W_v')^2=(\mathbb E\xi^2e^f/\mathbb Ee^f-1)/v\le(e^{2B}-1)/v$. One step with the weight $t$ satisfies $U'=\langle V'\rangle$ and $U''+t(U')^2=\langle V''+t(V')^2\rangle$ for a tilted mean. Since $\langle V'\rangle^2\le\langle(V')^2\rangle$, a lower bound of $V''$ passes to $U''$ for $t\ge0$, and an upper bound of $V''+(V')^2$ passes to $U''+(U')^2$ for $t\le1$. This proves (2). For (1), the step preserves concavity by the Pr\'ekopa--Leindler inequality, so $-1/v\le U''\le0$.
+\end{proof}
+
+\begin{theorem}[A path and its mean]\label{thm:pp:path-and-mean}
+  \lean{MonovaryOn.sum_mul_mul_sum_mul_le,
+        SpinGlasses.parisiDerivSecondMoment_succ_sub_le,
+        SpinGlasses.stepPathDerivSecondMoment_succ_sub_le,
+        SpinGlasses.stepPathRecursion_integral_sub_le,
+        SpinGlasses.isingEntropy_const_add_variance_le,
+        SpinGlasses.sq_integral_div_four_le_isingEntropy,
+        SpinGlasses.inv_mul_stepPathRecursion_div_weight_le,
+        SpinGlasses.stepPathRecursion_const_sub_mul_variance_le,
+        SpinGlasses.mul_stepPathRecursion_const_add_variance_le}
+  \leanok
+  \uses{lem:pp:curvature, thm:pp:path-variation, thm:pp:weight-comparison, thm:pp:rs-upper}
+Let $q$ be a step path, $c=\int_0^1q$ and $\operatorname{Var}q=\int_0^1(q-c)^2$.
+\begin{enumerate}
+\item Let $g$ be twice differentiable with bounded $g'$ and $g''$, and let $|U''|\le L$ for all functions $U$ of the recursion of $g$ with weights in $[0,1]$. Then $V_g(q)\ge V_g(c)-\frac{L^2}4\operatorname{Var}q$. This holds for any total variance $T\ge\max q$.
+\item If $c<1$, then $S(q)\ge S(c)+\frac14\operatorname{Var}q$. Moreover $S(q)\ge\frac14c^2$.
+\item Let $\zeta_j=m>0$ be a node of $q$. Then $V_f(q)\ge m^{-1}V_f(q(m\,\cdot))$.
+\item Let $L$ bound $|U''|$ for the recursion that starts from $W_{1/2}$, let $V_f(\frac12)\ge-E$ and $c\le\frac14$. Then for $\alpha\ge0$
+\[
+ \alpha V_f(q)+S(q)\ge\alpha V_f(c)+S(c)+\big(\tfrac14-\alpha(L^2+32E)\big)\operatorname{Var}q.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $q_a=c+a(q-c)$. By Theorem~\ref{thm:pp:path-variation}, $\frac d{da}V_g(q_a)=-\frac12\int(q-c)\rho_a$, where $\rho_a$ is the path of the second moments of the derivatives. The increment of $\rho_a$ over one level is the mean of the variance of $U'$ for a tilted Gaussian law, where $U$ is a function of the recursion. If the level has the variance $s^2$ with $s^2L<1$, the tilted law has the log-concavity constant $s^{-2}-L$, and the Brascamp--Lieb inequality bounds the variance by $s^2L^2/(1-s^2L)$. A subdivision of the level into $n$ levels with the same weight does not change the recursion, and $n\to\infty$ gives the bound $s^2L^2$. So $\rho_a$ increases at most $L^2$ times as fast as $q_a$, and by Chebyshev's inequality $\int(q-c)\rho_a\le L^2a\operatorname{Var}q$. Integrate over $a\in[0,1]$.
+
+(2) Let $c=\mathbb E\tanh^2(\sqrt rG)$. Then $c\le r$, so $h=r-c+q$ is a field path. The functions of the recursion of $\log\cosh$ have $|U''|\le1$, so (1) gives $\ell(h)\ge\ell(r)-\frac14\operatorname{Var}q$. In the definition of $S(q)$ the field $h$ gives
+\[
+ S(q)\ge\ell(h)+\tfrac12\int hq\ge\ell(r)-\tfrac14\operatorname{Var}q+\tfrac12rc+\tfrac12\operatorname{Var}q=S(c)+\tfrac14\operatorname{Var}q,
+\]
+by Theorem~\ref{thm:pp:rs-upper}. For the second bound use the constant field $c$ and $\log\cosh x\ge x^2/2-x^4/12$.
+
+(3) Since $f\le0$ and $m\le1$ we have $f\ge m^{-1}f$. The recursion of $m^{-1}f$ with the weights $\zeta$ is $m^{-1}$ times the recursion of $f$ with the weights $\zeta/m$. Replacing the weights $\zeta/m>1$ by $1$ decreases it, by Theorem~\ref{thm:pp:weight-comparison}. The levels with the weight $1$ join the last level, and the result is the recursion for the path $q(m\,\cdot)$.
+
+(4) Let $m$ be the length of the set where $q\le\frac12$, and $\tilde q=q(m\,\cdot)$. Since $c\le\frac14$, Markov's inequality gives $m\ge\frac12$. On the complement $q-c\ge\frac14$, so $1-m\le16\operatorname{Var}q$. The mean $\tilde c$ of $\tilde q$ is at most $c$, and $V_f$ is nonincreasing at constant paths. Apply (1) to $\tilde q\le\frac12$ with $g=W_{1/2}$ and $T=\frac12$:
+\[
+ V_f(q)\ge\tfrac1mV_f(\tilde q)\ge\tfrac1m\Big(V_f(c)-\tfrac{L^2}4\operatorname{Var}\tilde q\Big)\ge V_f(c)-(L^2+32E)\operatorname{Var}q,
+\]
+because $V_f(\tilde c)\ge V_f(c)$, $m\operatorname{Var}\tilde q\le\operatorname{Var}q$, $-E\le V_f(\frac12)\le V_f(c)\le0$ and $\frac1m-1\le32\operatorname{Var}q$. Add (2).
+\end{proof}
+
+\begin{theorem}[Convexity at constant paths]\label{thm:pp:constant-convexity}
+  \lean{ProbabilityTheory.exists_integral_sq_deriv_sub_integral_tilted_le,
+        sq_deriv_le_of_nonpos_of_neg_le_deriv_deriv,
+        convexOn_add_mul_sq_of_hasDerivAt,
+        SpinGlasses.convexOn_stepPathRecursion_const_add_sq_of_oscillation,
+        SpinGlasses.convexOn_toReal_isingEntropy_const_sub_sq}
+  \leanok
+  \uses{lem:pp:curvature, thm:pp:path-variation, thm:pp:path-and-mean, thm:pp:rs-upper}
+Let $0\le T<1$. The function $S(c)-\frac14c^2$ is convex on $[0,T]$. Let $L$ bound $|U''|$ for all functions $U$ that arise from $W_{1-T}$ by one step with the weight $1$, and let $V_f(T)\ge-E$. Then $V_f(c)+\frac14(L^2+8L^2E)c^2$ is convex on $[0,T]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Since $\ell'(r)=-\frac12\mathbb E\tanh^2(\sqrt rG)$ and the overlap increases with slope at most $1$, $\ell(x)\ge\ell(r)-\frac c2(x-r)-\frac14(x-r)^2$ for $c=\mathbb E\tanh^2(\sqrt rG)$. The field $x=r+d-c$ is nonnegative, because $r\ge c$. Insert it in the definition of $S(d)$. This gives $S(d)-\frac14d^2\ge S(c)-\frac14c^2+\frac{r-c}2(d-c)$: there is a supporting line at every point.
+
+For the second statement let $\rho(c)=\mathbb E\,W_{1-c}'(\sqrt cG)^2$, so $V_f'(c)=-\frac12\rho(c)$. Let $a<b\le T$, $s^2=b-a\le1$ and $U=W_{1-b}$. Then $W_{1-a}'(z)$ is the mean $\langle U'(z+s\xi)\rangle$ for the density proportional to $e^{U(z+s\xi)}$. Hence
+\[
+ \rho(b)-\rho(a)=\mathbb E_z\Big[\mathbb E_\xi U'(z+s\xi)^2-\big\langle U'(z+s\xi)^2\big\rangle\Big]+\mathbb E_z\operatorname{Var}_{\langle\cdot\rangle}U'(z+s\xi).
+\]
+The second term is at most $L^2s^2$, as in the proof of Theorem~\ref{thm:pp:path-and-mean}(1). The first is the covariance of $-U'(z+s\xi)^2$ and $e^{U(z+s\xi)-U(z)}$, divided by the mean of the latter. The expansions $U'(z+s\xi)^2-U'(z)^2=2U'(z)U''s\xi+O(s^2)$ and $e^{U(z+s\xi)-U(z)}-1=U'(z)s\xi+O(s^2)$ show that it is at most $4Ls^2\,\mathbb E_\xi U'(z+s\xi)^2+Ks^3$, where $K$ depends on $L$ and $\sup|U'|$. So
+\[
+ \rho(b)-\rho(a)\le(L^2+4L\rho(b))(b-a)+K(b-a)^{3/2}.
+\]
+Since $U\le0$ and $U''\ge-L$, we have $(U')^2\le-2LU$. So $\rho(b)\le-2LV_f(b)\le2LE$, because $V_f$ is nonincreasing at constant paths. A subdivision of $[a,b]$ removes the last term: $\rho(b)-\rho(a)\le(L^2+8L^2E)(b-a)$. This is the claim.
+\end{proof}
+
+\begin{theorem}[The minimizer at low density]\label{thm:pp:low-density-minimizer}
+  \lean{SpinGlasses.exists_const_forall_add_mul_integral_sq_sub_le,
+        SpinGlasses.IsMonotonePath.ae_eq_const_of_add_mul_integral_sq_sub_le,
+        SpinGlasses.exists_const_forall_add_integral_sq_sub_le_of_concaveOn,
+        SpinGlasses.exists_const_forall_add_integral_sq_sub_le_of_abs_le}
+  \leanok
+  \uses{thm:pp:path-and-mean, thm:pp:constant-convexity, thm:pp:soft-hard, thm:pp:monotone-formula}
+Let $f$ and $\alpha\ge0$ satisfy one of the two conditions:
+\begin{enumerate}
+\item $f\le0$ is concave with bounded oscillation, $f=0$ on $[\tau,\infty)$, and $2\cdot10^9(1+\tau^2)\alpha\le1$;
+\item $f$ is measurable, $|f|\le B$, and $500e^{10B}\alpha\le1$.
+\end{enumerate}
+Then there is $c\in[0,\frac14]$ with $\mathscr P_f(\alpha)=\alpha V_f(c)+S(c)$, and every monotone path $q:(0,1)\to[0,1]$ satisfies
+\[
+ \alpha V_f(q)+S(q)\ge\mathscr P_f(\alpha)+\frac1{1000}\int_0^1(q-c)^2 .
+\]
+So $c$ is the only minimizer, up to changes on a null set.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $f\le0$ have bounded oscillation, let $L$ bound $|U''|$ for the recursion that starts from $W_{1/2}$, and let $\mathscr P_f(\alpha_1)\ge-\alpha_1\Lambda$ for some $\alpha_1>0$. We assume that $\alpha(L^2+4)(1+8(\Lambda+1/\alpha_1))<\frac14$. The constant path $\frac12$ at the density $\alpha_1$ gives $V_f(\frac12)\ge-E$ with $E=\Lambda+1/\alpha_1$, because $S(\frac12)\le1$. By Theorem~\ref{thm:pp:constant-convexity} with $T=\frac12$, the function $\Phi(c)=\alpha V_f(c)+S(c)$ is strongly convex on $[0,\frac14]$. It is lower semicontinuous, so it has a minimizer $c$ there, with quadratic growth. For a step path with a mean $\bar q\le\frac14$ add Theorem~\ref{thm:pp:path-and-mean}(4) and use $\int(q-c)^2=\operatorname{Var}q+(\bar q-c)^2$. For a step path with $\bar q>\frac14$ we have $S(q)\ge\frac1{64}$ and $\alpha_1V_f(q)+S(q)\ge-\alpha_1\Lambda$. The combination with the weights $\alpha/\alpha_1$ and $1-\alpha/\alpha_1$ gives $\alpha V_f(q)+S(q)\ge\frac1{64}(1-\frac\alpha{\alpha_1})-\alpha\Lambda$, which is larger than $\Phi(0)\le0$ by a constant. The growth passes to monotone paths by approximation with step paths.
+
+In case (1), $L=2$ by Lemma~\ref{lem:pp:curvature}, and Theorem~\ref{thm:pp:soft-hard}(2) gives $\Lambda=6144(3+\tau^2/2)$ at a density $\alpha_1$ of the order $1/(1+\tau^2)$. In case (2) subtract the constant $B$ from $f$, which changes both sides by the same number. Then $L=2e^{4B}$, $\alpha_1=1$ and $\Lambda=2B$.
+\end{proof}
+
+\begin{theorem}[Gardner's formula for the cube at low density]\label{thm:pp:cube-gardner}
+  \lean{ProbabilityTheory.hasDerivAt_integral_log_gaussianTail_overlap,
+        ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap,
+        SpinGlasses.eventually_stepPathRecursion_const_sub_mem_Icc,
+        SpinGlasses.exists_const_tendsto_integral_abs_log_max_ncard_halfspace_sub,
+        SpinGlasses.eq_mul_of_forall_mul_add_isingEntropy_const_le,
+        SpinGlasses.exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub}
+  \leanok
+  \uses{thm:pp:low-density-minimizer, thm:pp:soft-hard, thm:pp:rs-upper}
+Let $2\cdot10^9(1+\tau^2)\alpha\le1$ and $M_N/N\to\alpha\ge0$. Let $\mathcal N(v)=\mathbb P(\xi\ge v)$, let $\mathcal A=\varphi/\mathcal N$ with the standard Gaussian density $\varphi$, and
+\[
+ \Phi(d)=\alpha\,\mathbb E\log\mathcal N\Big(\frac{\tau-\sqrt d\,G}{\sqrt{1-d}}\Big)+S(d)\qquad(0\le d<1).
+\]
+\begin{enumerate}
+\item There is $c\in[0,\frac14]$ with $\Phi(d)\ge\Phi(c)+\frac1{1000}(d-c)^2$ for all $d\in[0,1)$, and $\Phi(c)>-\frac1{112}$.
+\item There is $r\ge0$ such that
+\[
+ c=\mathbb E\tanh^2(\sqrt rG),\qquad r=\frac\alpha{1-c}\,\mathbb E\,\mathcal A\Big(\frac{\tau-\sqrt cG}{\sqrt{1-c}}\Big)^2,
+\]
+and then
+\[
+ \Phi(c)=-\frac r2(1-c)+\mathbb E\log\cosh(\sqrt rG)+\alpha\,\mathbb E\log\mathcal N\Big(\frac{\tau-\sqrt cG}{\sqrt{1-c}}\Big).
+\]
+\item For the set $\Sigma_N$ of the solutions of $N^{-1/2}\sigma\cdot x_a\ge\tau$, $a\le M_N$, with standard Gaussian patterns,
+\[
+ \frac1N\log\max\big(e^{-N/112},2^{-N}|\Sigma_N|\big)\to\Phi(c)\quad\text{in }L^1,
+\]
+and for every $\varepsilon>0$ the probability that $e^{N(\Phi(c)-\varepsilon)}\le2^{-N}|\Sigma_N|\le e^{N(\Phi(c)+\varepsilon)}$ tends to one.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $f_n(x)=-n(\tau-x)_+$. This function is concave and nonpositive, it is zero on $[\tau,\infty)$, and it has bounded oscillation. Let $\Phi_n(d)=\alpha V_{f_n}(d)+S(d)$, and let $c_n$ be the minimizer in Theorem~\ref{thm:pp:low-density-minimizer}. For a constant path
+\[
+ V_{f_n}(d)=\mathbb E_z\log\mathbb E_\xi\exp f_n(\sqrt dz+\sqrt{1-d}\,\xi)\ge\mathbb E_z\log\mathcal N\Big(\frac{\tau-\sqrt dz}{\sqrt{1-d}}\Big),
+\]
+and the difference tends to zero uniformly for $d\in[0,T]$, for every $T<1$. So $\Phi_n\ge\Phi$, and $\Phi_n\to\Phi$ on $[0,1)$. The function $\Phi$ is lower semicontinuous on $[0,\frac14]$. Let $c$ be a minimizer on this interval. Then
+\[
+ \Phi(c)\le\Phi(c_n)\le\Phi_n(c_n)=\mathscr P_{f_n}(\alpha)\le\Phi_n(c)-\tfrac1{1000}(c-c_n)^2 .
+\]
+The right-hand side is at most $\Phi_n(c)\to\Phi(c)$. So $\mathscr P_{f_n}(\alpha)\to\Phi(c)$ and $c_n\to c$. The limit $n\to\infty$ in $\mathscr P_{f_n}(\alpha)+\frac1{1000}(d-c_n)^2\le\Phi_n(d)$ gives (1). Since $\mathbb E(e^{f_n(G)}-\mathbf 1_{[\tau,\infty)}(G))\to0$, the number $\ell_C$ in Theorem~\ref{thm:pp:soft-hard}(3) is $\Phi(c)$. This gives (3).
+
+For (2), let $c(t)=\mathbb E\tanh^2(\sqrt tG)$, which is continuous and strictly increasing, and let $c=c(r)$. By Theorem~\ref{thm:pp:rs-upper}, $S(c(t))=\ell(t)+\frac12tc(t)$ and $S(c)\ge\ell(t)+\frac12tc$, so $S(c(t))-S(c)\le\frac t2(c(t)-c)$. Let $V(d)$ be the factor of $\alpha$ in $\Phi(d)$. An integration by parts gives $V'(d)=-\frac12\rho(d)$ for $0<d<1$, with
+\[
+ \rho(d)=\frac1{1-d}\,\mathbb E\,\mathcal A\Big(\frac{\tau-\sqrt dG}{\sqrt{1-d}}\Big)^2,
+\]
+which is continuous on $[0,1)$. Since $c$ is a minimizer, $\alpha(V(c)-V(c(t)))\le\frac t2(c(t)-c)$. For $t\downarrow r$ the mean value theorem gives $\alpha\rho(c)\le r$. If $r>0$, then $t\uparrow r$ gives $\alpha\rho(c)\ge r$. If $r=0$, then $\alpha\rho(c)\ge0=r$ is clear. The formula for $\Phi(c)$ is Theorem~\ref{thm:pp:rs-upper}.
+\end{proof}
+
+\begin{remark}[Comparison with Talagrand's Chapter 9]\label{rem:pp:cube-gardner-comparison}
+Theorem~\ref{thm:pp:cube-gardner} is a version of Theorem~9.6.1 in the second volume of Talagrand's \emph{Mean Field Models for Spin Glasses}. The two results are different in the following points.
+\begin{enumerate}
+\item The proof in the book computes the free energy with the cavity method and with estimates for spread families of configurations (Sections 9.3--9.5). The proof here uses the variational formula. Only the argument of Section~9.2 of the book is the same: a negative moment of the mass of a half-space, for one pattern after the other.
+\item The condition on the density is $K\alpha(1+\tau^2)\le1$, where $K=2\cdot10^9$. The condition of the book is $L\alpha\exp(L\tau^2)\le1$, with a constant $L$ without a value.
+\item The book has the rate $L/N$ in (9.103) and an exponential inequality in (9.107), which is useful for $t$ of the order $N^{-1/2}$. Here the convergence is in $L^1$ and in probability, without a rate.
+\item The book bounds $\mathbb E\langle(R_{1,2}-q)^2\rangle$ by $L/N$ in (9.66). This is not proved here. The uniqueness of the minimizer in Theorem~\ref{thm:pp:low-density-minimizer} is the input for a convergence of the overlap without a rate.
+\item The book obtains a solution of (9.106) from a continuous map of $[0,\frac12]$ into itself, and its uniqueness from (9.66). Here the solution comes from the minimizer. The minimizer $c$ is unique, but Theorem~\ref{thm:pp:cube-gardner} does not say that the two equations have only one solution.
+\end{enumerate}
 \end{remark}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}
