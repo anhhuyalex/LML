@@ -56,7 +56,10 @@ local notation "𝐅[" g ", " y "]" => fun k i => g k (y i)
 
 /-- The orthonormalised history of the iteration with side information `y` and answers `w`. -/
 local notation "𝐪[" lam ", " g ", " g' ", " σ ", " y ", " w "]" =>
-  ampQuery lam 𝐅[g, y] 𝐅[g', y] 𝐯[σ, y] (zeroExt w)
+  gramSchmidtNormed ℝ fun t : ℕ => ampMemDrive 𝐅[g, y] (ampMemField lam 𝐅[g, y] 𝐅[g', y]
+    (fun k m => ∑ j ∈ Finset.range (k + 1),
+      (⟪gramSchmidtNormed ℝ m j, m k⟫ /
+        √(Module.finrank ℝ (type_of% (𝐯[σ, y])))) • zeroExt w j) 𝐯[σ, y]) t
 
 /-- The side information read by the coordinates at the positions `e` of the coupled sample. -/
 local notation "𝐲[" e ", " ω "]" => fun i => Prod.fst ((ω : _ → _ × (_ → ℝ)) (e i))
@@ -120,10 +123,7 @@ private theorem ae_tendsto_overlap (hσ : Measurable σ)
     refine (ampQuery_eq_of_recursion (j := j) (hrec z) (hrec (Function.update z j w))
       (fun i hi => ?_) l hl).symm
     have hiK : i < K := hi.trans j.isLt
-    have h1 : zeroExt z i = z ⟨i, hiK⟩ := zeroExt_apply z ⟨i, hiK⟩
-    have h2 : zeroExt (Function.update z j w) i = Function.update z j w ⟨i, hiK⟩ :=
-      zeroExt_apply (Function.update z j w) ⟨i, hiK⟩
-    rw [h1, h2, Function.update_of_ne (Fin.ne_of_val_ne hi.ne)]
+    rw [dite_eq_left hiK, dite_eq_left hiK, Function.update_of_ne (Fin.ne_of_val_ne hi.ne)]
   have hP (n) := measurePreserving_blockSample (ν := ν) (K := K) (e n) (he n) (b n) (heb n)
   change ∀ᵐ ω ∂𝐏, Tendsto (fun n => X n (𝐲[e n, ω], 𝐳[e n, ω])) atTop (𝓝 0)
   refine ae_tendsto_zero_of_lintegral_pow_four_le (C := 3) (fun n => ?_) hN fun n => ?_

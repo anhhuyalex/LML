@@ -219,6 +219,7 @@ theorem limit (h : IsAmpMemParameters lam lamSeq f f' g g' B L M) :
 
 end IsAmpMemParameters
 
+omit [MeasurableSpace S] in
 /-- A denoiser of the last iterate has, as a denoiser of the history, the partial derivatives
 `ampLastDeriv`. -/
 private theorem hasFDerivAt_ampLast {f f' : ℕ → S → ℝ → ℝ} {σ : S → ℝ}

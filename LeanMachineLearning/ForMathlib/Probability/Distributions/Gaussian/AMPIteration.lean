@@ -552,7 +552,8 @@ private theorem exists_simulation {P : Type*} [MeasurableSpace P] {K : ℕ}
             ∑ j ∈ Finset.Iio k,
               ⟪Z (s, g) j, ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) k⟫ •
                 ampQuery lam (F s) (F' s) (x s) (zeroExt (Z (s, g))) j := by
-  set Q := fun s (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) => ampQuery lam (F s) (F' s) (x s) (zeroExt w) k with hQ
+  set Q := fun s (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) =>
+    ampQuery lam (F s) (F' s) (x s) (zeroExt w) k with hQ
   set Φ := fun (p : P × (Fin K → EuclideanSpace ℝ ι))
       (w : Fin K → EuclideanSpace ℝ ι) (k : Fin K) =>
     if Q p.1 w k = 0 then 0 else

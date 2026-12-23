@@ -115,7 +115,8 @@ private theorem chain_recursion (hα : 0 ≤ α) {c a : Bool} {k : ℕ} (ha : xo
     rw [Real.sq_sqrt h1.le]
   have hsq (w J : ℝ) : w / (1 + α) * ((1 + α) * J) = w * J := by field_simp
   cases a <;>
-  · simp only [ha, Bool.true_eq_false, Bool.false_eq_true, ↓reduceIte, he, Bool.cond_false, Bool.cond_true, Bool.not_false, Bool.not_true,
+  · simp only [ha, Bool.true_eq_false, Bool.false_eq_true, ↓reduceIte, he, Bool.cond_false,
+      Bool.cond_true, Bool.not_false, Bool.not_true,
       mul_zero, integral_zero, zero_pow two_ne_zero, add_zero, zero_add, mul_pow,
       Real.sq_sqrt h1.le, hpull, integral_const_mul, hmean, hsq, mul_one, one_mul]
 
@@ -271,7 +272,8 @@ private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α) {n m : ℕ 
     field_simp
   obtain ⟨B', L', M', hp⟩ := isAmpParameters_chain (lam := lam) hu hv hr (xor a k.bodd)
   have := isProbabilityMeasure_rectAmpBlockLaw μu μv
-  have hsym := tendsto_measureReal_ampField_goeAction (ν := fun a => rectAmpBlockLaw μu μv a) (σ := Prod.snd)
+  have hsym := tendsto_measureReal_ampField_goeAction
+    (ν := fun a => rectAmpBlockLaw μu μv a) (σ := Prod.snd)
     (R := R) (J := Bool) (ι := fun N => Fin (n N) ⊕ Fin (m N)) (b := fun _ => Sum.isRight)
     (c := fun j => bif j then Real.toNNReal (α / (1 + α)) else Real.toNNReal (1 / (1 + α)))
     measurable_snd (fun j => (ae_map_iff (by fun_prop)
@@ -358,7 +360,8 @@ private theorem tendsto_measureReal_rectAmp_block (hα : 0 < α) {n m : ℕ → 
   filter_upwards [ae_block_label (μu := μu) (μv := μv)] with p hp' hmem
   have hsame := hwsN p.1 p.2 hp'
   have hsumψ : (∑ i, if (p.1 i).1 = a then
-        ψ (rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a k.bodd) p.1 p.2 k i, (p.1 i).2) else 0) =
+        ψ (rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a k.bodd) p.1 p.2 k i,
+          (p.1 i).2) else 0) =
       ∑ j, ψ (w N (rectAmpData p) j, s N (rectAmpData p) j) := by
     refine (Finset.sum_congr rfl fun i _ => by rw [hp']).trans ((hsum N fun i => ψ
       (rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a k.bodd) p.1 p.2 k i,

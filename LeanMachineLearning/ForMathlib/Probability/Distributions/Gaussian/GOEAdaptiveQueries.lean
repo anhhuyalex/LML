@@ -94,12 +94,12 @@ scoped macro:max "goeMul " G:term:max ppSpace q:term:max : term =>
 @[simp]
 theorem goeMul_zero (G : M) : goeMul G 0 = 0 := by
   ext i
-  simp [PiLp.toLp_apply]
+  simp
 
 theorem goeMul_sum_smul {κ : Type*} (G : M) (s : Finset κ) (c : κ → ℝ) (q : κ → V) :
     goeMul G (∑ j ∈ s, c j • q j) = ∑ j ∈ s, c j • goeMul G (q j) := by
   ext i
-  simp only [PiLp.toLp_apply, WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply,
+  simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul, mul_div_assoc', ← Finset.sum_div, Finset.mul_sum]
   rw [Finset.sum_comm]
   exact congrArg (· / √2) (Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
@@ -136,7 +136,7 @@ private theorem inner_symTensor_left (q u : V) (G : M) :
     exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
   have h2 : ⟪u, goeMul G q⟫ =
       (∑ i, ∑ j, u i * q j * G (i, j) + ∑ i, ∑ j, u i * q j * G (j, i)) / √2 := by
-    simp only [inner_eq_sum, PiLp.toLp_apply, ← Finset.sum_add_distrib, Finset.sum_div,
+    simp only [inner_eq_sum, ← Finset.sum_add_distrib, Finset.sum_div,
       mul_div_assoc', Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
   rw [h1, h2, hswap]
@@ -154,7 +154,7 @@ private theorem goeMul_symTensor (q u q' : V) :
 
 /-- The symmetrized matrix is self-adjoint. -/
 theorem inner_goeMul_left (G : M) (a b : V) : ⟪goeMul G a, b⟫ = ⟪a, goeMul G b⟫ := by
-  simp only [inner_eq_sum, PiLp.toLp_apply, div_mul_eq_mul_div, mul_div_assoc', ← Finset.sum_div,
+  simp only [inner_eq_sum, div_mul_eq_mul_div, mul_div_assoc', ← Finset.sum_div,
     Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine congrArg (· / √2) (Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_)

@@ -95,7 +95,8 @@ theorem integral_pi_gaussianReal_mul_comp_add_sum_mul {κ ι : Type*} [Fintype �
       (∑ a, Ψ' t a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) a) t)
     (hC : ∀ t, |Ψ t| ≤ C) (hD : ∀ t a, |Ψ' t a| ≤ D) :
     ∫ g, g j * Ψ (fun a => c a + ∑ i, θ a i * g i) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
-      ∑ a, θ a j * ∫ g, Ψ' (fun a => c a + ∑ i, θ a i * g i) a ∂(Measure.pi fun _ : ι => gaussianReal 0 1) := by
+      ∑ a, θ a j * ∫ g, Ψ' (fun a => c a + ∑ i, θ a i * g i) a
+        ∂(Measure.pi fun _ : ι => gaussianReal 0 1) := by
   classical
   set A : Matrix (Option κ) ι ℝ :=
     Matrix.of fun o i => o.elim (if i = j then 1 else 0) fun a => θ a i with hA
@@ -135,14 +136,16 @@ theorem integral_pi_gaussianReal_mul_comp_add_sum_mul {κ ι : Type*} [Fintype �
   have h2 (b : κ) : (A * A.transpose) none (some b) = θ b j := by
     simp [hA, Matrix.mul_apply]
     rfl
-  have h3 : (∫ g, (fderiv ℝ F (A *ᵥ g)) (Pi.single none 1) ∂(Measure.pi fun _ : ι => gaussianReal 0 1)) = 0 := by
+  have h3 : (∫ g, (fderiv ℝ F (A *ᵥ g)) (Pi.single none 1)
+      ∂(Measure.pi fun _ : ι => gaussianReal 0 1)) = 0 := by
     simp only [h0, integral_zero]
-  have h4 (b : κ) : (∫ g, (fderiv ℝ F (A *ᵥ g)) (Pi.single (some b) 1) ∂(Measure.pi fun _ : ι => gaussianReal 0 1)) =
+  have h4 (b : κ) : (∫ g, (fderiv ℝ F (A *ᵥ g)) (Pi.single (some b) 1)
+      ∂(Measure.pi fun _ : ι => gaussianReal 0 1)) =
       ∫ g, Ψ' (fun a => c a + ∑ i, θ a i * g i) b ∂(Measure.pi fun _ : ι => gaussianReal 0 1) := by
     simp only [h1]
   refine (congrArg₂ (· + ·) (congrArg (_ * ·) h3)
     (sum_congr rfl fun b _ => congrArg₂ (· * ·) (h2 b) (h4 b))).trans ?_
-  simp only [mul_zero, zero_add, integral_const_mul]
+  simp only [mul_zero, zero_add]
 
 /-- Gaussian integration by parts in one of the noises, for a function of several linear forms of
 the noises: the derivative in each form is weighted by the coefficient of that noise in it. -/

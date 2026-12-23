@@ -25,9 +25,11 @@ open Finset
 /-- The coordinates of a finite type split into blocks can be given distinct positions in an array
 indexed by the block and the rank within it, and sums over the coordinates are sums over the array.
 -/
-theorem Fintype.exists_blockIndex {J ι : Type*} [Fintype J] [DecidableEq J] [Fintype ι] (b : ι → J) :
+theorem Fintype.exists_blockIndex {J ι : Type*} [Fintype J] [DecidableEq J] [Fintype ι]
+    (b : ι → J) :
     ∃ e : ι → J × ℕ, Function.Injective e ∧ (∀ i, (e i).1 = b i) ∧ ∀ {M : Type*}
-      [AddCommMonoid M] (h : J × ℕ → M), ∑ i, h (e i) = ∑ j, ∑ a ∈ range (Fintype.card {i // b i = j}), h (j, a) := by
+      [AddCommMonoid M] (h : J × ℕ → M),
+        ∑ i, h (e i) = ∑ j, ∑ a ∈ range (Fintype.card {i // b i = j}), h (j, a) := by
   set E : ι ≃ Σ j, Fin (Fintype.card {i // b i = j}) :=
     (Equiv.sigmaFiberEquiv b).symm.trans (Equiv.sigmaCongrRight fun _ => Fintype.equivFin _)
   refine ⟨fun i => ((E i).1, (E i).2), ?_, fun i => rfl, fun {M} _ h => ?_⟩
