@@ -270,6 +270,7 @@ public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.D
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.MapSequence
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.AMPFixedPoint
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductCentering
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
@@ -702,6 +703,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositivePartSquare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Posteriors
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PredictableFrame
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticReweighting
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RandomHalfspaces
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
@@ -978,6 +980,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGr
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatching
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatchingRegular
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.LogSupermodularBethe
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NoisyParity
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsAnnealed
@@ -1307,6 +1310,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Sa
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckFixedDesign
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckLimits
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT
+public import LeanMachineLearning.Optimization.LinearRegression.RidgeStateEvolution
 public import LeanMachineLearning.Optimization.NTK
 public import LeanMachineLearning.Optimization.NTK.Basic
 public import LeanMachineLearning.Optimization.NTK.Deep
@@ -1345,7 +1349,6 @@ public import LeanMachineLearning.Optimization.NTK.Initialization.CovarianceProp
 public import LeanMachineLearning.Optimization.NTK.Initialization.DeepNNGPTheorems
 public import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
 public import LeanMachineLearning.Optimization.NTK.Initialization.FullNTK
-public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianAlgebra
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianConditioning
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianQuadraticVariance

@@ -10,7 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.StdGaussianChiSqTails
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.GramInverse
 public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixMeasurability
-public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianAlgebra
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianQuadraticVariance
 public import LeanMachineLearning.Optimization.NTK.Initialization.ResidualConcentration
 
@@ -23,7 +23,7 @@ i.i.d. standard normal entries, written `Measure.pi fun _ : Fin p => Measure.pi 
 gaussianReal 0 1` as in `NTK/Initialization`. We prove:
 
 * `map_gaussianMatrix_mul_orthonormal`: **orthogonal invariance**: if `Qᵀ Q = 1` then `W Q` has
-  again i.i.d. standard normal entries (from `NTK.gaussian_map_mulVec`);
+  again i.i.d. standard normal entries (from `ProbabilityTheory.map_mulVec_multivariateGaussian`);
 * `map_gaussianMatrix_transpose`, `map_gaussianMatrix_orthogonal_mul`: `Wᵀ` is Gaussian and so
   is `U W` for `Uᵀ U = 1` (left invariance, the transpose of the above);
 * `measure_preimage_mul_orthonormal_le`, `measure_preimage_transpose_le`,
@@ -60,7 +60,7 @@ theorem map_pi_gaussianReal_mulVec {ι κ : Type*} [Fintype ι] [Fintype κ] [De
     (Measure.pi fun _ : ι => gaussianReal 0 1).map (fun x => A *ᵥ x) =
       Measure.pi fun _ : κ => gaussianReal 0 1 := by
   classical
-  have h := NTK.gaussian_map_mulVec (0 : EuclideanSpace ℝ ι) 1 Matrix.PosSemidef.one A
+  have h := ProbabilityTheory.map_mulVec_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1 Matrix.PosSemidef.one A
   rw [multivariateGaussian_zero_one] at h
   have hm : (fun x : EuclideanSpace ℝ ι => A *ᵥ x.ofLp) =
       (fun y : EuclideanSpace ℝ κ => y.ofLp) ∘ (fun x : EuclideanSpace ℝ ι =>

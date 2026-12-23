@@ -19,7 +19,7 @@ public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
 Facts about a standard Gaussian weight matrix `W ~ 𝒩(0,1)^{n×p}` that build on the architecture-
 independent matrix algebra of `ForMathlib/Probability/Moments/GaussianMatrix.lean` (coordinate
 moments, linear forms, joint Gaussianity); they complement the Gaussian *vector* algebra of
-`Initialization/GaussianAlgebra.lean`.
+`ForMathlib/Probability/Moments/GaussianGram.lean`.
 
 1. **Bilinear Gaussian quadratic forms**: `integral_gaussianMatrix_quadForm`
    (`E[u ⬝ᵥ (W A Wᵀ) v] = (u ⬝ᵥ v) tr A`) and its normalized form

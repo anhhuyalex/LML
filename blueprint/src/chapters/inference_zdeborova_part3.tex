@@ -309,6 +309,49 @@ The formula uses the actual number of leaves. In (10.35) the text substitutes it
 branching approximation $m\approx d^h$.
 \end{proof}
 
+\section{Chapter 11: The spin glass game}
+
+\begin{theorem}[The posterior of the spin glass game, (11.1)--(11.3)]
+\label{thm:inference-zk:noisy-parity}
+  \lean{BinarySymmetric.ite_eq_exp_div_two_cosh, BinarySymmetric.posterior_eq_gibbs}
+  \leanok
+\zksource{Chapter 11, Section~11.1, (11.1)--(11.3)}
+Let $x_e(a)\in\{\pm1\}$, for $e$ in a finite set $E$ and $a$ in a finite set of configurations,
+and let each observation $J_e$ equal $x_e(a^*)$ with probability $1-p$ and $-x_e(a^*)$ with
+probability $p=1/(1+e^{2\beta})$. Under the uniform prior the posterior probability of $a$ is
+proportional to $\exp\big(\beta\sum_{e\in E}J_ex_e(a)\big)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The probability of the observation $u$ of the sign $v$ is $e^{\beta uv}/(2\cosh\beta)$. The
+product over $e$ gives the claim, the factor $(2\cosh\beta)^{-|E|}$ not depending on $a$.
+\end{proof}
+
+\begin{theorem}[The reconstruction threshold, (11.25), (11.26), (11.30)]
+\label{thm:inference-zk:noisy-parity-threshold}
+  \lean{BinarySymmetric.one_sub_two_mul_inv_one_add_exp, BinarySymmetric.mul_tanh_sq_eq_one_iff,
+        BinarySymmetric.tendsto_mul_tanh_div_sqrt_sq}
+  \leanok
+\zksource{Chapter 11, Sections~11.2.3 and 11.3, (11.25)--(11.30)}
+One has $1-2p=\tanh\beta$. For $c>1$ and $\beta\ge0$, $c\tanh^2\beta=1$ holds exactly when
+$\beta=\operatorname{atanh}(1/\sqrt c)$. Moreover $N\tanh^2(\beta/\sqrt N)\to\beta^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The first identity is a computation with exponentials. The equation says
+$\tanh\beta=1/\sqrt c$, both sides being nonnegative. The limit is $\tanh'(0)=1$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, Chapter~11]\label{rem:inference-zk:noisy-parity}
+The notes' (11.26) reads $\beta=\sqrt{1/\operatorname{atanh}c}$, which does not solve their
+(11.25); the statement above is the correction. The belief propagation recursion (11.20) is
+the Ising recursion of Theorem~\ref{thm:inference-zk:ising-tree} with zero field, and is not
+restated. That the linearised recursion detects the transition is not proved here. The
+expansion (11.31)--(11.46) leading to the Onsager term is heuristic; the resulting iteration
+is covered by the state evolution of Theorem~\ref{thm:inference-zk:amp-bayes} for Gaussian
+noise, while the notes' binary noise would need universality, which is not formalized.
+\end{remark}
+
 \section{Chapter 12: Approximate message passing}
 
 \begin{lemma}[The covariance map is Lipschitz, (12.54)--(12.55)]
@@ -366,6 +409,113 @@ constant, and (12.154) is the displayed fixed-point equation with $\eta=1/(\alph
 notes state one direction. Convergence of the recursion is not claimed here.
 \end{remark}
 
+\begin{theorem}[Ridge regression at the state evolution fixed point, (12.161)--(12.168)]
+\label{thm:inference-zk:ridge-state-evolution}
+  \lean{RidgeStateEvolution.root_eq, RidgeStateEvolution.error_eq,
+        RidgeStateEvolution.tendsto_root, RidgeStateEvolution.tendsto_error,
+        RidgeStateEvolution.tendsto_trainingError}
+  \leanok
+\zksource{Chapter 12, Section~12.7.5, (12.161)--(12.168)}
+Let $\alpha>0$ be the sampling ratio, $\Delta$ the noise variance and $l>0$ the penalty. The
+root $b=\frac12\big(\alpha+1+l-\sqrt{(\alpha+1+l)^2-4\alpha}\big)$ satisfies $b<\alpha$ and
+$b=1/(1+l/(\alpha-b))$, and $b\to\min(\alpha,1)$ as $l\to0$. If
+$q=b^2\big(1+(1+q-2b+\Delta)/\alpha\big)$ and $b^2\ne\alpha$, the error $E=1+q-2b$ is
+\[
+ E=\frac{\alpha(1-b)^2+b^2\Delta}{\alpha-b^2}.
+\]
+For $\alpha\ne1$, along $b\to\min(\alpha,1)$,
+\[
+ E\to\begin{cases}1-\alpha+\dfrac{\alpha\Delta}{1-\alpha},&\alpha<1,\\[1ex]
+ \dfrac{\Delta}{\alpha-1},&\alpha>1,\end{cases}
+ \qquad
+ (E+\Delta)\Big(1-\frac b\alpha\Big)^2\to\begin{cases}0,&\alpha<1,\\
+ \dfrac{\Delta(\alpha-1)}{\alpha},&\alpha>1.\end{cases}
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The self-consistent equation is $b^2-(\alpha+1+l)b+\alpha=0$, and the equation for $q$ is
+linear. The limits follow by continuity, the denominator $\alpha-\min(\alpha,1)^2$ being
+nonzero.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, ridge]\label{rem:inference-zk:ridge}
+The generalization error is $E+\Delta$. For $\alpha<1$ this gives $1-\alpha+\Delta/(1-\alpha)$,
+whereas the notes have $(1+\alpha^2+\Delta)/(1-\alpha)$ in (12.163), from an arithmetic slip in
+$E$. For $\alpha>1$ it gives $\Delta\alpha/(\alpha-1)$; (12.164) has $1-\alpha$ in the
+denominator. The training errors (12.167)--(12.168) are as stated.
+\end{remark}
+
+\begin{theorem}[Fixed points of the normalized iteration are eigenvectors, (12.123)--(12.125)]
+\label{thm:inference-zk:amp-eigenvector}
+  \lean{LinearMap.apply_eq_inv_add_smul_of_eq_apply_smul_sub}
+  \leanok
+\zksource{Chapter 12, Section~12.5, (12.119)--(12.125)}
+Let $Y$ be linear, $c\ne0$, and $x=Y(cx)-c\cdot cx$. Then $Yx=(c+1/c)\,x$. With
+$c=\sqrt N/\|x\|$ this is (12.125).
+\end{theorem}
+\begin{proof}
+  \leanok
+The equation reads $c\,Yx=(1+c^2)\,x$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, maximum likelihood]\label{rem:inference-zk:map}
+That a maximiser of the quadratic form on the sphere (12.116)--(12.118) is a top eigenvector is
+Mathlib's \texttt{IsSelfAdjoint.hasEigenvector\_of\_isMaxOn}. For $q\ge0$, the state evolution
+equation (12.126) is the square root of $m=\lambda m/(1+\lambda m)$ at $m=q^2$, solved in
+Theorem~\ref{thm:inference-zk:spike-thresholds}: hence (12.127)--(12.128), and
+$\|x\|^2/N=1+\lambda q^2=\lambda$ gives the eigenvalue (12.129). That the top eigenvalue of the
+spiked matrix converges to this value, and that the iteration converges to the eigenvector, are
+not formalized.
+\end{remark}
+
+\begin{remark}[Items of Chapter~12 covered by earlier theorems]\label{rem:inference-zk:amp-covered}
+Theorem~17, (12.10)--(12.11), is the case of zero spike of
+Theorem~\ref{thm:inference-zk:amp-state-evolution}. The identity $(AA)_{ii}\to1$ behind
+(12.3)--(12.5) is the law of large numbers for the squares of a row. That the posterior mean
+minimises the mean squared error, (12.81)--(12.82), is
+\texttt{ProbabilityTheory.integral\_norm\_sub\_sq\_condExp\_le}, and the Nishimori identity
+(12.85) is Theorem~\ref{thm:inference-zk:nishimori}. None of these is restated.
+\end{remark}
+
+\section{Chapter 13: Planted colouring}
+
+\begin{theorem}[Every target is hit: the recursion of Section~13.2.3]
+\label{thm:inference-zk:coverage}
+  \lean{MeasureTheory.measureReal_pi_forall_exists_mem,
+        MeasureTheory.measureReal_pi_forall_exists_mem_of_disjoint}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+\zksource{Chapter 13, Section~13.2.3}
+Let $x_1,\dots,x_n$ be independent, $A_a$, $a\in S$, a finite family of targets and $F$ a
+forbidden set. Then
+\[
+ \mathbb P(\forall a\in S\,\exists i:\ x_i\in A_a,\ \text{and no }x_i\in F)
+ =\sum_{T\subseteq S}(-1)^{|T|}\prod_{i=1}^n\Big(1-\mathbb P\big(x_i\in F\cup\textstyle
+ \bigcup_{a\in T}A_a\big)\Big).
+\]
+If $F=\emptyset$, the $x_i$ are identically distributed and the targets are disjoint of mass
+$p$, this is $\sum_{r=0}^{|S|}(-1)^r\binom{|S|}r(1-rp)^n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+Apply inclusion--exclusion to the events that no sample is forbidden and $A_a$ is missed. The
+intersection over $a\in T$ is the event that no sample lies in $F\cup\bigcup_{a\in T}A_a$
+(Lemma~\ref{lem:inference-zk:pi-hitting}).
+\end{proof}
+
+\begin{remark}[Comparison with the notes, Chapter~13]\label{rem:inference-zk:planted}
+In the broadcast process on a tree, a node is implied by the leaves when each of the $q-1$ other
+colours is the implied colour of one of its $d-1$ children. A child is implied to have a given
+other colour with probability $\eta/(q-1)$, so the theorem with $n=d-1$, $|S|=q-1$ and
+$p=\eta/(q-1)$ is the notes' recursion for $\eta$. The broadcast process itself and the
+asymptotics $c_{\mathrm r}=q\log q\,(1+o(1))$ are not formalized. The condition (13.9) is the
+Kesten--Stigum condition (10.36)--(10.37) after the substitution
+$c_{\mathrm{in}}=e^{-\beta}c_{\mathrm{out}}$. Contiguity and the clustering conjectures of
+Section~13.2.2 are cited by the notes without proof and are not formalized.
+\end{remark}
+
 \section{Chapter 14: The random subcube model}
 
 \begin{lemma}[Whether one of many independent samples hits a set]\label{lem:inference-zk:pi-hitting}
@@ -407,6 +557,37 @@ In the notes a variable is frozen to each value with probability $p/2$, so $q=1-
 $\alpha_{\mathrm d}=\log_2(2-p)$. Averaging over configurations, the expected fraction of
 solutions tends to one below $\alpha_{\mathrm d}$. Parts (a) and (c), the number of clusters of
 each internal entropy and the condensation threshold, are not formalized.
+\end{remark}
+
+\begin{theorem}[At least two targets are missed: the joker message of Chapter~14]
+\label{thm:inference-zk:two-missed}
+  \lean{MeasureTheory.measureReal_pi_two_le_card_missed, Finset.sum_powerset_two_le_card}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+\zksource{Chapter 14, Section~14.3, survey propagation}
+With independent $x_i$ and targets $A_a$, $a\in S$,
+\[
+ \mathbb P(\text{at least two }A_a\text{ are missed})
+ =\sum_{T\subseteq S,\,|T|\ge2}(-1)^{|T|}(|T|-1)\prod_{i=1}^n
+ \Big(1-\mathbb P\big(x_i\in\textstyle\bigcup_{a\in T}A_a\big)\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:pi-hitting}
+If $U$ is the set of missed targets then
+$\sum_{T\subseteq U,|T|\ge2}(-1)^{|T|}(|T|-1)$ equals one when $|U|\ge2$ and zero otherwise.
+Integrate this identity.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, survey propagation]\label{rem:inference-zk:survey}
+In the notes $x_k\in\{*,1,\dots,q\}$ is the warning from a neighbour and $A_a=\{a\}$. The
+message of colour $s$ is Theorem~\ref{thm:inference-zk:coverage} with targets the other colours
+and $F=\{s\}$. The joker message $n_*$ is Theorem~\ref{thm:inference-zk:two-missed}: the notes'
+formula omits the factor $|V|-1$. For $q=3$ and no neighbours the printed sum is $2$, while the
+probability is $1$. The relation (14.2) is the envelope theorem of
+Remark~\ref{rem:inference-zk:rem-complexity}. That survey propagation counts clusters and the
+resulting colourability threshold are conjectures in the notes and are not formalized.
 \end{remark}
 
 \section{Chapter 15: The random energy model}
@@ -538,16 +719,117 @@ second moment (15.66) of Exercise~15.2 needs the limit law of the Gibbs weights
 (Poisson--Dirichlet) and is not formalized.
 \end{remark}
 
+\begin{lemma}[Convergence in law of Gaussian linear forms]
+\label{lem:inference-zk:gaussian-forms-limit}
+  \lean{ProbabilityTheory.tendsto_integral_dotProduct_pi_gaussianReal}
+  \leanok
+Let $\xi$ be a vector of i.i.d.\ standard Gaussians and $a_n(r)$, $r$ in a finite set $A$, vectors
+whose Gram matrices $(a_n(r)\cdot a_n(s))_{r,s}$ tend to a positive semidefinite $S$; the dimension
+of $\xi$ may depend on $n$. Then $(a_n(r)\cdot\xi)_{r\in A}$ converges in law to $\mathcal N(0,S)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The vector is $\mathcal N(0,\text{Gram})$, and $S\mapsto\mathcal N(0,S)$ is weakly continuous on
+positive semidefinite matrices.
+\end{proof}
+
+\begin{theorem}[The $p$-spin model tends to the random energy model; Exercise~15.1]
+\label{thm:inference-zk:pspin-rem}
+  \lean{SpinGlasses.tendsto_integral_purePSpin}
+  \leanok
+  \uses{lem:inference-zk:gaussian-forms-limit}
+\zksource{Chapter 15, Exercise~15.1, part~4}
+Let $H_{N,p}(\sigma)=N^{-(p-1)/2}\sum_{i_1,\dots,i_p}g_{i_1\dots i_p}\sigma_{i_1}\cdots\sigma_{i_p}$
+with i.i.d.\ standard Gaussians $g$. Take finitely many configurations with
+$\sigma\cdot\sigma=N$ and $|\sigma\cdot\tau|<N$ for $\sigma\neq\tau$. As $p\to\infty$, with $N$
+fixed, the energies converge in law to independent $\mathcal N(0,N)$ variables.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:gaussian-forms-limit}
+The covariance is $N(\sigma\cdot\tau/N)^p$, which tends to $N\,\mathbf 1_{\sigma=\tau}$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-zk:pspin-rem}
+The notes say that the energies of all configurations become uncorrelated. This fails for
+antipodal pairs, since $H_{N,p}(-\sigma)=(-1)^pH_{N,p}(\sigma)$; the condition
+$|\sigma\cdot\tau|<N$ keeps one configuration of each pair. The notes' coefficients are indexed by
+$p$-uplets with variance $p!/(2N^{p-1})$, which multiplies the covariance by $1/2$.
+\end{remark}
+
 \begin{remark}[The potential and the complexity, (15.43)--(15.59)]
 \label{rem:inference-zk:rem-complexity}
-  \lean{HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul, hasDerivAt_sSup_image_add_mul}
-  \leanok
+  \uses{thm:inference-zk:cw-pressure-kink}
 \zksource{Chapter 15, Section~15.3, (15.47)--(15.59)}
 Let $\Psi(m)=\sup_{f\in K}\big(\Sigma(f)+mf\big)$. If $\Psi$ is differentiable at $m$ and $f^*$
-attains the supremum, then $\Psi'(m)=f^*$, which is (15.49). If $K$ is compact, $\Sigma$ is
-continuous and the maximizer is unique, then $\Psi$ is differentiable. Consequently
+attains the supremum, then $\Psi'(m)=f^*$, which is (15.49)
+(\texttt{HasDerivAt.eq\_of\_isMaxOn\_sSup\_image\_add\_mul}, used in
+Theorem~\ref{thm:inference-zk:cw-pressure-kink}). If $K$ is compact, $\Sigma$ is
+continuous and the maximizer is unique, then $\Psi$ is differentiable
+(\texttt{hasDerivAt\_sSup\_image\_add\_mul}). Consequently
 $(\Psi(m)/m)'=(mf^*-\Psi(m))/m^2=-\Sigma(f^*)/m^2$, which vanishes exactly when
 $\Sigma(f^*)=0$, as in (15.56)--(15.59). The notes' decomposition of $Z$ into Gibbs states
 (15.43)--(15.46) and the identification of $\Psi$ with a replica computation (15.50)--(15.54)
 are heuristic and are not formalized.
+\end{remark}
+
+\section{Chapter 16: Linear estimation}
+
+\begin{theorem}[The Gauss--Bernoulli input function, (16.25)]
+\label{thm:inference-zk:gauss-bernoulli}
+  \lean{ProbabilityTheory.gaussianPDFReal_mul_exp_neg_sq,
+        ProbabilityTheory.integral_mul_exp_neg_sq_gaussianReal,
+        ProbabilityTheory.gaussBernoulli_posteriorMean}
+  \leanok
+\zksource{Chapter 16, Section~16.2, (16.14) and (16.25)}
+Let $v>0$ and $S>0$, and write $m'=(mS+Tv)/(S+v)$, $v'=Sv/(S+v)$ and
+$w=\sqrt{S/(S+v)}\,e^{-(T-m)^2/(2(S+v))}$. For every $f$,
+\[
+ \int f(x)\,e^{-(x-T)^2/(2S)}\,\mathcal N_{m,v}(dx)=w\int f\,d\mathcal N_{m',v'}.
+\]
+Hence under the prior $(1-\rho)\delta_0+\rho\,\mathcal N(m,v)$, $0\le\rho\le1$, the posterior
+mean of $x$ given the observation $T$ in Gaussian noise of variance $S$ is
+\[
+ \frac{\rho\,w\,m'}{(1-\rho)e^{-T^2/(2S)}+\rho\,w}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Complete the square: the product of the two Gaussian densities is $w$ times the density of
+$\mathcal N(m',v')$. The atom at zero contributes to the normalisation only.
+\end{proof}
+
+\begin{remark}[Comparison with the notes, Chapter~16]\label{rem:inference-zk:linear-estimation}
+The identity (16.10) and the variance formula (16.14) say that the derivative of a tilted mean
+is the tilted variance,
+\texttt{ProbabilityTheory.hasDerivAt\_integral\_tilted\_mul\_self}. The soft threshold
+(16.84)--(16.89) is \texttt{forall\_mul\_abs\_add\_le\_iff\_eq\_softThreshold}, and the binary
+input function (16.31) is the posterior mean of a Rademacher signal.
+The perceptron output function (16.29) is the truncated mean
+\texttt{ProbabilityTheory.setIntegral\_Ici\_id\_gaussianReal} after the substitution
+$z=\omega+\sqrt Vw$. In (16.58) and (16.67) the
+factor multiplying the sum must be $\Sigma_i$, not $\Sigma_i^{-1}$; with it, (16.58)--(16.59)
+is elementary algebra. The derivation of relaxed and generalized message passing
+(16.4)--(16.63) rests on uncontrolled expansions and is not formalized, and (16.70) is cited
+by the notes from the literature.
+\end{remark}
+
+\section{Chapters 17 and 18: Perceptron and high-dimensional regression}
+
+\begin{remark}[Chapter~17]\label{rem:inference-zk:perceptron}
+The limit of $Z(\beta)$ as $\beta\to\infty$, the number of weight vectors with zero cost, is
+\texttt{tendsto\_sum\_exp\_neg\_mul\_atTop\_card\_filter\_eq\_zero}. The replica computation of
+the capacity of the binary perceptron is not rigorous (the notes state the value $0.83$ as a
+prediction) and is not formalized.
+\end{remark}
+
+\begin{remark}[Chapter~18]\label{rem:inference-zk:regression}
+Section~18.1 repeats Section~12.7; see Theorem~\ref{thm:inference-zk:ridge-state-evolution},
+including its corrections of (12.163)--(12.164). For a Gaussian design with more samples than
+parameters, the limit $E=\Delta/(\alpha-1)$ also follows without message passing: the mean
+squared error of least squares is $\Delta$ times the mean trace of the inverse Gram matrix,
+which is \texttt{LinearRegression.DoubleDescent.integral\_trace\_inv\_gram\_gaussianMatrix}.
+The representation (18.32)--(18.33) of correlated covariates is the block decomposition of the
+covariance by the Schur complement (Mathlib's \texttt{Matrix.fromBlocks\_eq\_of\_invertible\textsubscript{22}}).
+The message passing analysis of correlated covariates, (18.26)--(18.31), is not formalized.
 \end{remark}

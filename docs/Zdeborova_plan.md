@@ -3290,9 +3290,22 @@ in a temporary CommonJS directory.
 - R (11.59)--(11.65): state evolution (Gaussian noise: `ampStateEvolution_ampBayesDenoiser`);
   binary noise `J = +-1` instead of Gaussian is O (universality, not proved by the notes).
 
+#### Chapter 11 status (23 December 2026)
+
+Done, in `GraphicalModel/NoisyParity.lean` (blueprint `thm:inference-zk:noisy-parity`,
+`thm:inference-zk:noisy-parity-threshold`): (11.1)--(11.3) for any finite set of configurations and
+observed signs; `1 - 2p = tanh beta`; the corrected (11.26); (11.30).
+Already covered: (11.9)--(11.20) by `SimpleGraph.IsTree.integral_tilted_ising_eq_tanh`;
+(11.59)--(11.65) for Gaussian noise by `ampStateEvolution_ampBayesDenoiser`.
+Not formalized: the linear stability argument (11.23)--(11.25) as a statement about the transition,
+the Taylor expansion (11.31)--(11.46) (heuristic), binary noise in state evolution (universality).
+Kept: the noise law lives on `{1, -1}`; other alphabets have no caller.
+
 ### Chapter 12, AMP and state evolution (lines 5570--6606)
-- P (12.3)--(12.5): `(A A)_{ii} -> 1` for a GOE matrix.
-- P Theorem 17 (12.10)--(12.11) from `tendsto_measureReal_ampField_goeAction` at zero spike.
+- Covered, no new theorem (blueprint `rem:inference-zk:amp-covered`): (12.3)--(12.5) is the law of
+  large numbers; Theorem 17 (12.10)--(12.11) is zero spike in
+  `tendsto_measureReal_ampField_goeAction`; (12.81)--(12.82) is `integral_norm_sub_sq_condExp_le`;
+  (12.85) is the Nishimori identity.
 - P (12.15), (12.48): joint state evolution of two iterates (not in the current theorem: needs the
   covariance between times). Largest open item of this chapter.
 - (12.49)--(12.55): the sufficient direction is done by the existing
@@ -3300,14 +3313,15 @@ in a temporary CommonJS directory.
   no new theorem). Open: `g` increasing and convex, hence the converse.
 - P (12.56)--(12.62): `b_t = beta (1 - q_t)`; AT form of the criterion (the source omits `beta^2`).
 - O (12.63)--(12.65): 1RSB state evolution, cited.
-- P (12.66)--(12.76): change of variables for the spike; (12.81)--(12.84) posterior mean minimises the
-  mean squared error and Gaussian denoiser (R where present); Theorem 18 (R).
+- P (12.66)--(12.76): change of variables for the spike; (12.83)--(12.84) Gaussian denoiser.
 - P (12.87)--(12.96): symmetric embedding of the Wishart/rectangular recursions (12.130)--(12.134).
 - P (12.101)--(12.103), (12.108)--(12.110): mutual information identity, AMP mean squared error limit.
 - O (12.111)--(12.115): the area-theorem argument is not rigorous as written; its conclusion is
   `tendsto_integral_log_spikeWignerZ` plus I-MMSE.
-- P (12.116)--(12.129): the maximiser on the sphere is a top eigenvector; AMP fixed points are
-  eigenvectors; solutions of (12.126) (transition at `lambda = 1`). The BBP eigenvalue theorem is O.
+- Done (12.116)--(12.129): AMP fixed points are eigenvectors (`LinearAlgebra/AMPFixedPoint.lean`,
+  blueprint `thm:inference-zk:amp-eigenvector`); the maximiser on the sphere is Mathlib's
+  `IsSelfAdjoint.hasEigenvector_of_isMaxOn`; (12.126)--(12.128) is `gaussianPrior_selfConsistent_iff`
+  at `m = q^2`, so no new theorem. The BBP eigenvalue theorem is not formalized.
 - (12.154) done (23 December): `Lasso.isLassoMinimizer_iff_eq_softThreshold`, an equivalence, for
   the library's existing signed lasso. Octo queries (`repo:anhhuyalex/LML`, `mathlib`, revision
   `dfb33397`): proximal fixed point as minimizer; subgradient of a proximal minimizer. Reused
@@ -3315,20 +3329,27 @@ in a temporary CommonJS directory.
   conditions (`LCP.lean`). Kept: coordinatewise proof for the lasso; the general
   `IsMinOn (f + h) <-> -grad f in subdifferential h` is
   `HasFDerivWithinAt.hasSubgradientWithinAt_add_iff`, which would need the derivative of the loss.
-- P Section 12.7: ridge formulas (12.161)--(12.168), with the sign error in (12.164).
+- Done (23 December): ridge formulas (12.161)--(12.168),
+  `LinearRegression/RidgeStateEvolution.lean`, correcting (12.163) and (12.164). The limits hold
+  along any shrinkage tending to `min alpha 1`. Octo (`repo:anhhuyalex/LML`, revision `a9ec7771`):
+  the double descent files have the same curve for finite designs, not the state evolution fixed
+  point; nothing to merge.
 - R/P Section 12.8: (12.171)--(12.172).
 
 ### Chapter 13, planted colouring (lines 6613--6807)
-- P (13.1)--(13.6), planted-colouring edge fraction, (13.9) equivalent to Kesten--Stigum (and to the
-  Chapter 6 instability (6.24)).
-- P Section 13.2.3: inclusion--exclusion recursion for the probability that the root of a broadcast
-  tree is implied by the leaves (a rigorous finite statement).
-- O: contiguity, clustering, `c_r = q log q (1 + o(1))` unless the fixed-point analysis is short.
+- Done (Section 13.2.3): the recursion is the coverage probability of independent samples,
+  `MeasureTheory.measureReal_pi_forall_exists_mem` and `_of_disjoint` (`PiHitting.lean`), for any
+  finite family of targets; blueprint `thm:inference-zk:coverage`.
+- (13.9) is `BlockModel.one_lt_mul_sq_iff` after substituting `c_in`; remarked, not restated.
+- Not formalized: the broadcast tree process, contiguity, clustering, `c_r = q log q (1 + o(1))`.
 
 ### Chapter 14 (lines 6809--7016)
 - P (14.2): Legendre relations for `Psi(m) = sup (Sigma + m Phi)`; (14.3).
-- P survey propagation: the inclusion--exclusion forms of `n_nu`, `n_*`, `Z`, and the symmetric
-  `d`-regular formulas. O: that SP counts clusters, the colourability conjecture.
+- Done, survey propagation messages: colour messages are `measureReal_pi_forall_exists_mem` with a
+  forbidden set; the joker message is `measureReal_pi_two_le_card_missed`. **Erratum:** the notes'
+  `n_*` omits the factor `|V| - 1`.
+- Not formalized: that SP counts clusters, the colourability conjecture. (14.2) is the envelope
+  theorem.
 - Exercise 14.1(b) done (23 December): `RandomSubcube.tendsto_measureReal_exists_mem` and
   `_forall_notMem`, for any symbol law. The sampling step is `MeasureTheory.tendsto_measureReal_pi_*`
   (`PiHitting.lean`), which the maximum of Gaussians now uses too. Open: 14.1(a), (c) (counting the
@@ -3366,7 +3387,19 @@ participation ratio above. (15.66) needs the Poisson--Dirichlet limit of the Gib
 of `UniqueMaximizerEnvelope.lean` with slope `l f = f` (blueprint
 `rem:inference-zk:rem-complexity`); no new Lean. The decomposition into states is heuristic.
 
-Open: Exercise 15.1 part 4, the denoising part of 15.3, almost sure convergence.
+Exercise 15.1 part 4 is done: `SpinGlasses.tendsto_integral_purePSpin`, from the general
+`tendsto_integral_dotProduct_pi_gaussianReal`. **Erratum:** antipodal configurations do not
+decorrelate, since `H(-sigma) = (-1)^p H(sigma)`.
+
+Open: the denoising part of 15.3, almost sure convergence.
+
+Refactor (23 December): `NTK/Initialization/GaussianAlgebra.lean` removed. Its model-independent
+facts are in `GaussianGram.lean`; `stdGaussian_inner_family`, `stdGaussian_inner_pair` and
+`gaussianMatrix_mulVec_pair` were thin wrappers and `map_pi_rows_eq_pi` was `Measure.pi_map_pi`.
+The two LDP bounds used by Varadhan's lemma are now definitions (`LDPUpperBound`,
+`LDPLowerBound`), and `tendsto_inv_mul_log_integral_exp_of_ldp` is derived from Tau Ceti's
+`HasLDP.laplacePrinciple` through `hasLDP_comap_of_ldpBounds` (subtype `K`, rate shifted by its
+lower bound). `RegularSpace` was dropped.
 
 Second Chapter 15 audit (Octo, scope `repo:anhhuyalex/LML`, revision `a9ec7771`): derivative of
 limits of convex functions; integer moments of a Gaussian partition function; participation ratio
@@ -3402,22 +3435,52 @@ Kept, and why:
   has the same joint law.
 
 ### Chapter 16, linear estimation (lines 7479--8028)
-- P (16.10) identity, (16.14), AWGN and binary and perceptron output/input functions, the
-  Gauss--Bernoulli denoiser (16.25), soft threshold (16.84)--(16.89).
-- P (16.55)--(16.63): the algebra of the r-BP to G-AMP reduction, as exact identities.
-- O: (16.70) (Barbier et al., cited), (16.73)--(16.74) unless the derivative identities are short.
+- Done: (16.25) `gaussBernoulli_posteriorMean`, from the reweighting identity
+  `integral_mul_exp_neg_sq_gaussianReal` (`Gaussian/QuadraticReweighting.lean`, blueprint
+  `thm:inference-zk:gauss-bernoulli`).
+- Covered (blueprint `rem:inference-zk:linear-estimation`): (16.10), (16.14) by
+  `hasDerivAt_integral_tilted_mul_self`; soft threshold (16.84)--(16.89); binary input (16.31).
+- Errata: (16.58) and (16.67) need `Sigma_i`, not its inverse, in front of the sum.
+- Not formalized: the r-BP and G-AMP derivation (16.4)--(16.63) (uncontrolled expansions),
+  (16.70) (cited).
+- (16.29) is `setIntegral_Ici_id_gaussianReal` under `z = omega + sqrt V w`; not restated.
 
 ### Chapter 17, perceptron (lines 8030--8146)
-- P the zero-temperature limit of `Z(beta)`; the noisy teacher posterior.
-- O: replica formula and capacity `0.83` (open, as the notes say), the phase values `1.245`, `1.493`.
+- Covered (blueprint `rem:inference-zk:perceptron`): the zero-temperature limit of `Z(beta)` is
+  `tendsto_sum_exp_neg_mul_atTop_card_filter_eq_zero`.
+- Not formalized: replica formula and capacity `0.83` (open, as the notes say), `1.245`, `1.493`.
 
 ### Chapter 18, high-dimensional regression (lines 8148--end)
-- R Section 18.1 = Section 12.7. P (18.24)--(18.28): change of variables for correlated covariates.
-- P exact finite-size mean squared error of least squares for a Gaussian design (`alpha > 1`),
-  which proves the `E = Delta / (alpha - 1)` limit; minimum-norm solution for `alpha < 1`.
+- Covered (blueprint `rem:inference-zk:regression`): Section 18.1 = Section 12.7; the `alpha > 1`
+  least squares limit follows from `integral_trace_inv_gram_gaussianMatrix`; (18.32)--(18.33) is
+  the Schur complement decomposition in Mathlib.
+- Not formalized: message passing for correlated covariates (18.26)--(18.31); the minimum-norm
+  solution for `alpha < 1` is still to be checked against the double descent files.
 
-Source errors checked by hand (details in the runner prompt): (11.26); the missing `beta^2` in (12.62);
+Source errors checked by hand (details in the runner prompt): Chapter 14 `n_*`; (16.58), (16.67); (11.26); the missing `beta^2` in (12.62);
 (12.163) and the `alpha < 1` error `E` (correct: `E = 1 - alpha + alpha Delta / (1 - alpha)`); (12.164).
+
+### Duplicates and generalizations in the Chapters 11--18 code (23 December 2026)
+
+Octo queries (`repo:anhhuyalex/LML`, `mathlib`, revision `a9ec7771`): inclusion--exclusion for a
+union of events; product of two Gaussian densities; derivative of a tilted mean; envelope theorem;
+zero-temperature limit; least squares risk for a Gaussian design; Ising message update; BBP fixed
+point; flip-probability channel.
+
+Done:
+- The coverage probability re-proved inclusion--exclusion with indicators; it now uses Mathlib's
+  `measureReal_biUnion_eq_sum_powerset`.
+- The AMP eigenvector lemma holds over any division ring.
+- No new theorem where the statement is an instance of an existing one (BP update, soft threshold,
+  Kesten--Stigum, (12.126), tilted-mean derivative): blueprint cross-references instead.
+
+Kept, and why:
+- The Gaussian reweighting identity is one dimensional; the multivariate version needs matrix
+  inverses and has no caller. `gaussianPDFReal_zero_one_mul_exp_sq_add_mul` (`ExpSq.lean`)
+  completes the square for the standard Gaussian with a tilt of either sign; neither identity
+  contains the other.
+- The posterior of noisy parities is for signs; other alphabets have no caller.
+- The ridge formulas are for unit signal variance, as in the notes.
 
 ### Duplicates and generalizations in the Chapter 10 code (23 December 2026)
 
