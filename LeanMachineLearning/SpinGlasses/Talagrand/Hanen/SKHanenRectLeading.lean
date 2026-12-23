@@ -55,13 +55,11 @@ theorem sk_hanen_rect_leading {Θ : Set (ℝ × ℝ × ℝ)}
       (∀ ε i t, i ∈ (univ : Finset (Fin (2 * m))).biUnion
         (fun v => {(pairMap v).1, (pairMap v).2}) →
         fhat (Function.update ε i t) = fhat ε) →
-      let U := fun (u v : Fin (2 * m)) (ρ : Fin n → Fin N → ℤˣ) =>
-        skCavityRectTrunc N n m q pairMap u v ρ
       |skCavityPathMean N n β q h 1 (fun σ =>
           (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
             (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
           P₀.blockProduct (Renormalization.pairWeight fun u v =>
-            U u v (fun r i => σ r i.castSucc))) -
+            skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) -
         β ^ (2 * m) * (∫ z : ℝ, (∫ ε : Fin n → ℤˣ, fhat ε
             ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
               fun s : ℤˣ => (s : ℝ) * (β * z * Real.sqrt q + h))) *
@@ -69,13 +67,15 @@ theorem sk_hanen_rect_leading {Θ : Set (ℝ × ℝ × ℝ)}
           ∑ P : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
             skCavityPathMean N n β q h 0 (fun σ =>
               P₀.blockProduct (Renormalization.pairWeight fun u v =>
-                U u v (fun r i => σ r i.castSucc)) *
+                skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
               P.blockProduct (Renormalization.pairWeight fun u v =>
-                U u v (fun r i => σ r i.castSucc)))| ≤
+                skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)))| ≤
       K * M / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hK, hKb⟩ := sk_hanen_rect_product_taylor hΘ m n
   refine ⟨K, hK, ?_⟩
-  intro β h q hx N P₀ pairMap hxy hdisj fhat M hM hfhat U
+  intro β h q hx N P₀ pairMap hxy hdisj fhat M hM hfhat
+  let U := fun (u v : Fin (2 * m)) (ρ : Fin n → Fin N → ℤˣ) =>
+    skCavityRectTrunc N n m q pairMap u v ρ
   have hb := hKb β h q hx N P₀ pairMap hdisj fhat M hM hfhat
   have hder := sk_hanen_pairing_derivative N m n β q h (fixedPoint_mem_Icc (hΘ.fixedPoint hx))
     pairMap hxy hdisj (fun ρ => P₀.blockProduct (Renormalization.pairWeight fun u v => U u v ρ))

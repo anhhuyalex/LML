@@ -117,8 +117,7 @@ theorem sk_spin_covariance_even_moment_approx {Θ : Set (ℝ × ℝ × ℝ)}
       finPair0_ne_finPair1 finPair_disjoint).trans
     (Real.div_rpow_le_rpow_mul_div_rpow hN hN2 two_pos.le
       (by linarith [Nat.cast_nonneg (α := ℝ) N]) (by positivity) hK4.le)
-  have hE5 := hb5 β h q qm hx N hxm hqm
-  dsimp only at hE4 hE5
+  have hE5 := hb5 β h _ q qm hx N rfl hxm hqm
   have hkey := abs_mul_sub_leading_le_of_taylor_and_pairing_bounds p (β ^ 2) B _
     ((2 : ℝ)⁻¹ ^ (2 * p)) c _ _ _ _ _ _ _ _ (sq_nonneg β) (hB hx).1
     (abs_integral_inv_cosh_pow_le_one (4 * p) fun z => β * z * √q + h) (by positivity)
@@ -270,24 +269,22 @@ theorem sk_spin_covariance_moment_approx (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
       (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) →
       β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ)
-      (i₁ i₂ : Fin (N + 1)) (_ : i₁ ≠ i₂),
-      let α : ℝ := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4
-        ∂gaussianReal 0 1) - 2 * q + 1
-      let D_var : ℝ := β ^ 2 / ((N + 1 : ℝ) * (1 - β ^ 2 * α))
-      let a_k : ℝ := ∫ x : ℝ, x ^ k ∂gaussianReal 0 1
-      let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
+      (i₁ i₂ : Fin (N + 1)), i₁ ≠ i₂ →
       |∫ g : FinPairs (N + 1) → ℝ,
-          (∫ σ : Fin (N + 1) → ℤˣ, (σ i₁ : ℝ) * (σ i₂ : ℝ) ∂(Measure.count.tilted (E g)) -
-            (∫ σ : Fin (N + 1) → ℤˣ, (σ i₁ : ℝ) ∂(Measure.count.tilted (E g))) *
-            (∫ σ : Fin (N + 1) → ℤˣ, (σ i₂ : ℝ) ∂(Measure.count.tilted (E g)))) ^ k
+          ((∫ σ, (σ i₁ : ℝ) * (σ i₂ : ℝ)
+              ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g))) -
+            (∫ σ, (σ i₁ : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g))) *
+            (∫ σ, (σ i₂ : ℝ) ∂(Measure.count.tilted (skGibbsEnergy (N + 1) β h g)))) ^ k
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) -
-        a_k * (D_var) ^ (k / 2) *
-          (∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (2 * k))⁻¹ ∂gaussianReal 0 1) ^ 2| ≤
-      K / ((N : ℝ) + 1) ^ ((((k + 1 : ℕ) : ℝ)) / 2) := by
+        (∫ x : ℝ, x ^ k ∂gaussianReal 0 1) *
+          (β ^ 2 / (((N : ℝ) + 1) * (1 - β ^ 2 *
+            ((∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1)))) ^
+              (k / 2) *
+          (∫ z : ℝ, (Real.cosh (β * z * √q + h) ^ (2 * k))⁻¹ ∂gaussianReal 0 1) ^ 2| ≤
+        K / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hK, hbound⟩ := sk_spin_covariance_moment_approx_of_isUniformlyReplicaSymmetric
     (isUniformlyReplicaSymmetric_of_sq_le β₀ hβ₀) (isUniformlyReplicaSymmetric_of_sq_le β₀ hβ₀)
     1 0 (fun β h q hx N _ => exists_reduced_parameters_of_sq_le β₀ hβ₀ β h q hx N) k
-  refine ⟨K, hK, fun β h q hfix hβ N i₁ i₂ hij => ?_⟩
-  simpa only [skGibbsEnergy_succ_eq] using hbound β h q ⟨hfix, hβ⟩ N i₁ i₂ hij
+  exact ⟨K, hK, fun β h q hfix hβ => hbound β h q ⟨hfix, hβ⟩⟩
 
 end SpinGlasses

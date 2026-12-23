@@ -31,14 +31,18 @@ theorem sk_hanen_spin_product_taylor {Θ : Set (ℝ × ℝ × ℝ)}
       (∀ u v : Fin s, u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
         (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
-      let f : (Fin n → Fin (N + 2) → ℤˣ) → ℝ := fun σ =>
-        (∏ w : Fin s, ((σ (pairMap w).1 (Fin.last N).castSucc : ℝ) -
-          (σ (pairMap w).2 (Fin.last N).castSucc : ℝ))) *
-        ∏ w : Fin s, ((σ (pairMap w).1 (Fin.last (N + 1)) : ℝ) -
-          (σ (pairMap w).2 (Fin.last (N + 1)) : ℝ))
-      let φ : ℝ → ℝ := fun u => skCavityPathMean (N + 1) n β q h u f
-      |φ 1 - (((s + 1) / 2).factorial : ℝ)⁻¹ *
-        iteratedDerivWithin ((s + 1) / 2) φ (Set.Icc 0 1) 0| ≤
+      |skCavityPathMean (N + 1) n β q h 1 (fun σ =>
+          (∏ w : Fin s, ((σ (pairMap w).1 (Fin.last N).castSucc : ℝ) -
+            (σ (pairMap w).2 (Fin.last N).castSucc : ℝ))) *
+          ∏ w : Fin s, ((σ (pairMap w).1 (Fin.last (N + 1)) : ℝ) -
+            (σ (pairMap w).2 (Fin.last (N + 1)) : ℝ))) -
+        (((s + 1) / 2).factorial : ℝ)⁻¹ * iteratedDerivWithin ((s + 1) / 2)
+          (fun u => skCavityPathMean (N + 1) n β q h u (fun σ =>
+            (∏ w : Fin s, ((σ (pairMap w).1 (Fin.last N).castSucc : ℝ) -
+              (σ (pairMap w).2 (Fin.last N).castSucc : ℝ))) *
+            ∏ w : Fin s, ((σ (pairMap w).1 (Fin.last (N + 1)) : ℝ) -
+              (σ (pairMap w).2 (Fin.last (N + 1)) : ℝ))))
+          (Set.Icc 0 1) 0| ≤
         K / ((N : ℝ) + 2) ^ (((s : ℝ) + 1) / 2) := by
   choose C hC hCb using fun m : ℕ => sk_hanen_endpoint_derivative_bound hΘ L n s m
   obtain ⟨D, hD, hDb⟩ := abs_iteratedDerivWithin_skCavityPathMean_le hΘ (s + 1) n
@@ -46,7 +50,13 @@ theorem sk_hanen_spin_product_taylor {Θ : Set (ℝ × ℝ × ℝ)}
   refine ⟨K + D * 4 ^ s + 1, ?_, ?_⟩
   · have hK : 0 ≤ K := Finset.sum_nonneg fun m _ => (hC m).le
     positivity
-  intro β h q qm hx N hxm hqm pairMap hdisj f φ
+  intro β h q qm hx N hxm hqm pairMap hdisj
+  let f : (Fin n → Fin (N + 2) → ℤˣ) → ℝ := fun σ =>
+    (∏ w : Fin s, ((σ (pairMap w).1 (Fin.last N).castSucc : ℝ) -
+      (σ (pairMap w).2 (Fin.last N).castSucc : ℝ))) *
+    ∏ w : Fin s, ((σ (pairMap w).1 (Fin.last (N + 1)) : ℝ) -
+      (σ (pairMap w).2 (Fin.last (N + 1)) : ℝ))
+  let φ : ℝ → ℝ := fun u => skCavityPathMean (N + 1) n β q h u f
   let t : ℝ := (N : ℝ) + 2
   have ht : 0 < t := by dsimp [t]; positivity
   have ht1 : 1 ≤ t := by dsimp [t]; linarith [Nat.cast_nonneg (α := ℝ) N]

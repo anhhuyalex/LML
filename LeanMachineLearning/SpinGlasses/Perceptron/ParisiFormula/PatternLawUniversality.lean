@@ -64,16 +64,13 @@ theorem exists_forall_abs_integral_log_sum_exp_field_sub_gaussian_le
   have hG3 : Integrable (fun x : ℝ => |x| ^ 3) (gaussianReal 0 1) := by
     simpa using (memLp_id_gaussianReal (μ := 0) (v := 1) 3).integrable_norm_pow (by norm_num)
   have hG1 : ∫ x, x ∂gaussianReal 0 1 = 0 := integral_id_gaussianReal
-  have hG2 : ∫ x, x ^ 2 ∂gaussianReal 0 1 = 1 := by
-    have h := variance_eq_sub (memLp_id_gaussianReal (μ := 0) (v := 1) 2)
-    rw [variance_id_gaussianReal] at h
-    simpa [hG1] using h.symm
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0).2.1
   have hm (ν : Measure ℝ) : 0 ≤ ∫ x, |x| ^ 3 ∂ν := integral_nonneg fun x => by positivity
   refine ⟨(D + 6 * (D * D) + 6 * D ^ 3) / 6 * ((∫ x, |x| ^ 3 ∂μ) + ∫ x, |x| ^ 3 ∂gaussianReal 0 1),
     mul_nonneg (by positivity) (add_nonneg (hm _) (hm _)), fun S _ _ N M h σ => ?_⟩
   refine (abs_integral_log_sum_exp_comp_linear_sub_le h3 hG3 (h1.trans hG1.symm)
-    (h2.trans hG2.symm) (fun t => (hD t).1.1) (fun t => (hD t).1.2.1) (fun t => (hD t).1.2.2)
+    (h2.trans integral_sq_gaussianReal_zero_one.symm) (fun t => (hD t).1.1)
+    (fun t => (hD t).1.2.1) (fun t => (hD t).1.2.2)
     (fun t => (hD t).2.1) (fun t => (hD t).2.2.1) (fun t => (hD t).2.2.2) h
     (w := fun s i => (√(N : ℝ))⁻¹ * ((σ s i : ℤ) : ℝ)) (δ := (√(N : ℝ))⁻¹)
     fun s i => ?_).trans_eq ?_

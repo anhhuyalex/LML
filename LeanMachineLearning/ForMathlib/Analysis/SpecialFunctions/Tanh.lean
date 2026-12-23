@@ -225,6 +225,14 @@ theorem convexOn_log_cosh : ConvexOn ℝ univ fun x => Real.log (Real.cosh x) :=
   rw [deriv_log_cosh]
   exact tanh_strictMono.monotone
 
+/-- `log (1 + exp (-2 x))` is the difference between `log (2 cosh x)` and `x`. -/
+theorem log_one_add_exp_neg_two_mul (x : ℝ) :
+    log (1 + exp (-(2 * x))) = log (2 * cosh x) - x := by
+  have h : 2 * cosh x = exp x * (1 + exp (-(2 * x))) := by
+    rw [cosh_eq, mul_add, mul_one, ← exp_add, show x + -(2 * x) = -x by ring]
+    ring
+  rw [h, log_mul (exp_pos _).ne' (by positivity), log_exp, add_sub_cancel_left]
+
 /-- `|x| ≤ log (2 cosh x)`. -/
 theorem abs_le_log_two_mul_cosh (x : ℝ) : |x| ≤ Real.log (2 * Real.cosh x) := by
   have h2 : 0 < 2 * Real.cosh x := mul_pos two_pos (Real.cosh_pos x)

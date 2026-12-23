@@ -50,7 +50,6 @@ theorem sk_hanen_odd_spin_product_bound {Θ : Set (ℝ × ℝ × ℝ)}
   have hceil : (2 * p + 1 + 1) / 2 = p + 1 := by omega
   have he : (((2 * p + 1 : ℕ) : ℝ) + 1) / 2 = (p + 1 : ℕ) := by push_cast; ring
   have hr := hKb β h q qm hx N hxm hqm pairMap hdisj
-  dsimp only at hr
   rw [hceil, he, Real.rpow_natCast] at hr
   have hd := hCb β h q qm hx N hxm hqm pairMap hdisj
   rw [hceil] at hd

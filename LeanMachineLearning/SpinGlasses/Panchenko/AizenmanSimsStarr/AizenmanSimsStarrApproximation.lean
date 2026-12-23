@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.OverlapNotation
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarr
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.BoundedContinuous
@@ -41,14 +42,13 @@ open scoped NNReal Matrix BoundedContinuousFunction
 
 namespace SpinGlasses
 
+open scoped IsingPerturbation
+
 section Cavity
 
 local notation "γ[" K "]" => Measure.pi fun _ : K => gaussianReal 0 1
 local notation "𝒢[" N "]" =>
   Measure.pi fun _ : Fin N => Measure.pi fun _ : Fin N => gaussianReal 0 1
-/-- The overlap `R(σ, τ) = N⁻¹ σ ⬝ τ`. -/
-local notation "overlap[" N ", " σ ", " τ "]" =>
-  (N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))
 /-- The energy `β H'(σ) = β (√(N+1))⁻¹ σ ⬝ (u σ)` of the auxiliary Hamiltonian. -/
 local notation "energy'[" β ", " N ", " u "]" => fun σ : Fin N → ℤˣ =>
   β * ((Real.sqrt ((N : ℝ) + 1))⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ

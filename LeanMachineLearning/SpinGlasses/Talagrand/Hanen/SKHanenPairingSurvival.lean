@@ -38,17 +38,18 @@ theorem skCavityPathMean_zero_critical_survival (N m n : ℕ) (β q h : ℝ)
       i ∈ (univ : Finset (Fin (2 * m))).biUnion
         (fun v => {(pairMap v).1, (pairMap v).2}) →
       fhat (Function.update ε i t) = fhat ε) :
-    let endpoint : Fin m × Bool → Fin n :=
-      fun j => if j.2 then (p j.1).1 else (p j.1).2
     skCavityPathMean N n β q h 0 (fun σ => F (fun r i => σ r i.castSucc) *
       (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
         (σ (pairMap w).2 (Fin.last N) : ℝ))) *
       (∏ j : Fin m, (σ (p j).1 (Fin.last N) : ℝ) * (σ (p j).2 (Fin.last N) : ℝ)) *
       fhat (fun r => σ r (Fin.last N))) ≠ 0 →
     ∃ e : Fin (2 * m) ≃ Fin m × Bool,
-      (∀ v j, endpoint j ∈ ({(pairMap v).1, (pairMap v).2} : Finset (Fin n)) ↔ e v = j) ∧
-      Function.Injective endpoint := by
-  intro endpoint hnonzero
+      (∀ v j, (if j.2 then (p j.1).1 else (p j.1).2) ∈
+        ({(pairMap v).1, (pairMap v).2} : Finset (Fin n)) ↔ e v = j) ∧
+      Function.Injective fun j : Fin m × Bool => if j.2 then (p j.1).1 else (p j.1).2 := by
+  intro hnonzero
+  let endpoint : Fin m × Bool → Fin n :=
+    fun j => if j.2 then (p j.1).1 else (p j.1).2
   let S : Fin (2 * m) → Set (Fin n) :=
     fun v => {(pairMap v).1, (pairMap v).2}
   have hd : Pairwise fun u v => Disjoint (S u) (S v) :=

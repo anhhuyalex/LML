@@ -107,19 +107,29 @@ theorem sk_hanen_rect_product_taylor {Θ : Set (ℝ × ℝ × ℝ)}
       (∀ ε i t, i ∈ (univ : Finset (Fin (2 * m))).biUnion
         (fun v => {(pairMap v).1, (pairMap v).2}) →
         fhat (Function.update ε i t) = fhat ε) →
-      let F := fun ρ : Fin n → Fin N → ℤˣ => P.blockProduct
-        (Renormalization.pairWeight fun u v => skCavityRectTrunc N n m q pairMap u v ρ)
-      let f := fun σ : Fin n → Fin (N + 1) → ℤˣ =>
-        (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
-          (σ (pairMap w).2 (Fin.last N) : ℝ))) *
-        fhat (fun r => σ r (Fin.last N)) * F (fun r i => σ r i.castSucc)
-      let φ := fun t => skCavityPathMean N n β q h t f
-      |φ 1 - (m.factorial : ℝ)⁻¹ * iteratedDerivWithin m φ (Set.Icc 0 1) 0| ≤
+      |skCavityPathMean N n β q h 1 (fun σ =>
+          (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
+            (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
+          P.blockProduct (Renormalization.pairWeight fun u v =>
+            skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) -
+        (m.factorial : ℝ)⁻¹ * iteratedDerivWithin m (fun t => skCavityPathMean N n β q h t (fun σ =>
+            (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
+              (σ (pairMap w).2 (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
+            P.blockProduct (Renormalization.pairWeight fun u v =>
+              skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))))
+          (Set.Icc 0 1) 0| ≤
         K * M / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨D, hD, hDb⟩ := skCavityPathMean_taylor_coefficient_le hΘ m m n
   obtain ⟨C, hC, hCb⟩ := sk_hanen_pairing_rect_prod_sq_le hΘ m (2 ^ (2 * m))
   refine ⟨D * Real.sqrt C, mul_pos hD (Real.sqrt_pos.2 hC), ?_⟩
-  intro β h q hx N P pairMap hdisj fhat M hfbound hfhat F f φ
+  intro β h q hx N P pairMap hdisj fhat M hfbound hfhat
+  let F := fun ρ : Fin n → Fin N → ℤˣ => P.blockProduct
+    (Renormalization.pairWeight fun u v => skCavityRectTrunc N n m q pairMap u v ρ)
+  let f := fun σ : Fin n → Fin (N + 1) → ℤˣ =>
+    (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
+      (σ (pairMap w).2 (Fin.last N) : ℝ))) *
+    fhat (fun r => σ r (Fin.last N)) * F (fun r i => σ r i.castSucc)
+  let φ := fun t => skCavityPathMean N n β q h t f
   have hM : 0 ≤ M := (abs_nonneg (fhat fun _ => 1)).trans (hfbound _)
   let W := fun σ : Fin n → Fin (N + 1) → ℤˣ =>
     (∏ w : Fin (2 * m), ((σ (pairMap w).1 (Fin.last N) : ℝ) -
@@ -175,6 +185,7 @@ theorem sk_hanen_rect_product_taylor {Θ : Set (ℝ × ℝ × ℝ)}
   have hb := hDb β h q hx N f (C * M ^ 2) (by positivity) hmoment hzero
   have hexp : (m : ℝ) + m + 1 = ((2 * m + 1 : ℕ) : ℝ) := by push_cast; ring
   rw [Real.sqrt_mul hC.le, Real.sqrt_sq hM, hexp] at hb
-  simpa only [mul_assoc] using hb
+  rw [← mul_assoc D] at hb
+  exact hb
 
 end SpinGlasses

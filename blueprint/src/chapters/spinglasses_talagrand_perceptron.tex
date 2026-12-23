@@ -104,7 +104,7 @@ facts in \texttt{ForMathlib/Probability/Moments/GaussianGram.lean} and
 \end{proof}
 
 \begin{theorem}[Expected number of feasible configurations]\label{thm:sg-tal:perceptron-first-moment}
-  \lean{ProbabilityTheory.gaussianReal_Ici_zero,
+  \lean{TauCeti.Probability.gaussianReal_zero_Ici_zero,
         SpinGlasses.measurableSet_feasible_configuration,
         SpinGlasses.card_feasible_configurations_eq_sum_indicator,
         SpinGlasses.measurable_card_feasible_configurations,
@@ -4259,12 +4259,53 @@ therefore not claimed. Formalized in \texttt{OverlapHighMoments.lean}.
 
 \subsection{Theorem 2.5.2: higher moments of the empirical variance of $u'$}\label{sub:sg-tal:perceptron-exponential-variance}
 
+The replicas and the disorder have a joint law, and on this law the induction step is a statement about
+three bounded random variables.
+
+\begin{lemma}[Moment recursion from the removal of one term]\label{lem:sg-tal:removed-term-moment}
+  \lean{MeasureTheory.integral_even_pow_le_of_removed_term,
+        MeasureTheory.exists_forall_integral_integral_pi_tilted_eq}
+  \leanok
+  \uses{lem:sg-tal:perceptron-power-difference}
+\begin{enumerate}
+\item Let $Q$ be a finite measure, $b,c,d\ge0$, and let $T,X,Y$ be measurable functions with
+$|T|,|X|,|Y|\le b$ and $|X-Y|\le d$ almost everywhere. Let $k\in\mathbb N$ and $A,W\in\mathbb R$ satisfy
+\[
+ \int X^{2k+2}\,dQ\le\int T\,X^{2k+1}\,dQ,\qquad
+ \Bigl|\int T\,Y^{2k+1}\,dQ\Bigr|\le\frac12\int Y^{2k+2}\,dQ+A+c\int|Y|^{2k+1}\,dQ,
+\]
+$\int X^{2k}\,dQ\le W$ and $\int Y^{2k}\,dQ\le W$. Then
+\[
+ \int X^{2k+2}\,dQ\le 2A+\bigl((12k+8)\,b\,d+2\,c\,b\bigr)\,W.
+\]
+\item Let $P$ be a finite measure on $\Omega$, $\mu$ a $\sigma$-finite measure on $S$, $E:\Omega\times S\to\mathbb R$
+measurable, and $n\in\mathbb N$. There is a finite measure $Q$ on $\Omega\times S^n$ with
+\[
+ \int_\Omega\int_{S^n}G(\omega,\sigma)\,d(\mu_{E(\omega,\cdot)})^{\otimes n}(\sigma)\,dP(\omega)=\int G\,dQ
+\]
+for every bounded measurable $G$, where $\mu_E$ is the Gibbs probability measure with density proportional
+to $e^{E}$ (and $\mu_E=0$ if $\int e^E\,d\mu=\infty$).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) By the odd power difference of Lemma~\ref{lem:sg-tal:perceptron-power-difference},
+$\int TX^{2k+1}\le\int TY^{2k+1}+2(2k+1)\,b\,d\,W$. By the even one and $|x|^{2k+1}\le b\,x^{2k}$ for $|x|\le b$,
+$\int Y^{2k+2}\le\int X^{2k+2}+2(2k+2)\,b\,d\,W$, and also $\int|Y|^{2k+1}\le b\,W$. Insert these bounds into the two
+hypotheses and solve for $\int X^{2k+2}$, which is finite.
+
+(2) The product of the measures $\mu_{E(\omega,\cdot)}$ is the Gibbs measure on $S^n$ of the energy
+$\sum_{i\le n}E(\omega,\sigma_i)$. It is a measurable function of $\omega$ with total mass at most $1$, so it is a finite
+kernel; $Q$ is its composition product with $P$, and the identity is Fubini's theorem.
+\end{proof}
+
 \begin{theorem}[Theorem 2.5.2: higher moments of the empirical variance of $u'$, (2.99), uniformly along the $s$-interpolation]\label{thm:sg-tal:perceptron-empirical-high-moments}
   \lean{SpinGlasses.integral_interpolating_empirical_variance_pow_le,
         SpinGlasses.integral_perceptron_empirical_variance_pow_le}
   \leanok
   \uses{thm:sg-tal:perceptron-overlap-high-moments, prop:sg-tal:perceptron-interpolating-holder,
-        lem:sg-tal:perceptron-power-difference, lem:sg-tal:perceptron-interpolation-endpoint}
+        lem:sg-tal:perceptron-power-difference, lem:sg-tal:perceptron-interpolation-endpoint,
+        lem:sg-tal:removed-term-moment}
 \talsource{Theorem~2.5.2, Eqs.~(2.99)--(2.106)}
 Given $D\in\mathbb R$ there are constants $K=K(D)\ge0$ and $L=L(D)\ge0$ with the following property. Let $u$
 satisfy~(2.7), let $\alpha=M/(N+1)$ satisfy $\alpha K\le 1$, let $(q,r)$ solve~(2.68), and let $s\in[0,1]$.
@@ -4316,7 +4357,8 @@ $A=2(K_{\rm cav}+1)$, gives
  \nu_s\bigl((R_{1,2}-q)^{2k+2}\bigr)+\frac{K_{\rm cav}}{N+1}\,\nu_s\bigl(|C'|^{2k+1}\bigr).
 \]
 
-\emph{Step 6 (assembling).} The even power difference of Lemma~\ref{lem:sg-tal:perceptron-power-difference} compares
+\emph{Step 6 (assembling).} In Lean, Steps~4 and~6 are Lemma~\ref{lem:sg-tal:removed-term-moment} for $X=C_n$,
+$Y=C'$, $T=(u'u'-\widehat r)_M$, $b=2|D|^2$ and $d=2|D|^2/(M+1)$. The even power difference of Lemma~\ref{lem:sg-tal:perceptron-power-difference} compares
 $\nu_s(C'^{2k+2})$ with $W_n(k+1)$ up to terms of order $B_{\rm prev}/(M+1)$, since
 $|C|^{2k+1}\le 2|D|^2C^{2k}$. Since $M+1\le N+1$, Theorem~\ref{thm:sg-tal:perceptron-overlap-high-moments} gives
 $\nu_s((R_{1,2}-q)^{2k+2})\le(64(k+1)/(M+1))^{k+1}$, and for $L$ large enough in terms of $K_{\rm cav}$ and $|D|$ this

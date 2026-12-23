@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.SpinGlasses.Basic
+public import LeanMachineLearning.SpinGlasses.OverlapNotation
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.OneCoordinateIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
 
@@ -48,10 +49,6 @@ open scoped Matrix
 namespace SpinGlasses
 
 namespace IsingPerturbation
-
-/-- The overlap `R(σ, τ) = N⁻¹ σ ⬝ τ`. -/
-scoped notation "overlap[" N ", " σ ", " τ "]" =>
-  ((N : ℕ) : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))
 
 /-- The tensor powers of `N^{-1/2} σ`: the scalar products are the powers of the overlap. -/
 scoped notation "tensor[" N ", " σ ", " q "]" =>

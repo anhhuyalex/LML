@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NoisyLogMean
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The capacity of the Ising perceptron is below the first moment threshold
@@ -233,7 +234,7 @@ theorem exists_lt_one_forall_measureReal_exists_patternField_nonneg_le :
       {x | ∃ σ : Fin N → ℤˣ, ∀ b, 0 ≤ patternField[N, σ, x b]} ≤ A * Real.exp (-(N / A)) := by
   obtain ⟨α, hα, hα1, h⟩ := exists_lt_forall_measureReal_exists_le_patternField_le 0
   refine ⟨α, hα, hα1.trans_eq ?_, h⟩
-  rw [Measure.real, gaussianReal_Ici_zero one_ne_zero]
+  rw [Measure.real, TauCeti.Probability.gaussianReal_zero_Ici_zero one_ne_zero]
   simp [Real.log_inv, (Real.log_pos one_lt_two).ne']
 
 /-! ### The printed formula (9.108) -/

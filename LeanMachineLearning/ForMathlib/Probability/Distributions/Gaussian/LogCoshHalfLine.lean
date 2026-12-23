@@ -24,7 +24,6 @@ convenient for numerical bounds.
 ## Main results
 
 * `integral_eq_two_mul_setIntegral_Ioi_of_even`: an even function and a symmetric measure.
-* `log_one_add_exp_neg_two_mul`: `log (1 + exp (-2 x)) = log (2 cosh x) - x`.
 * `integral_log_two_mul_cosh_mul_gaussianReal`: the formula above.
 -/
 
@@ -43,14 +42,6 @@ theorem integral_eq_two_mul_setIntegral_Ioi_of_even {μ : Measure ℝ} [μ.IsNeg
         (MeasurableEquiv.neg ℝ).measurableEmbedding f (Iio 0)]
     simp only [neg_preimage, Set.neg_Iio, neg_zero, hf _]
   rw [← integral_add_compl measurableSet_Iic hi (s := Iic 0), compl_Iic, e, two_mul]
-
-/-- `log (1 + exp (-2 x))` is the difference between `log (2 cosh x)` and `x`. -/
-theorem Real.log_one_add_exp_neg_two_mul (x : ℝ) :
-    log (1 + exp (-(2 * x))) = log (2 * cosh x) - x := by
-  have h : 2 * cosh x = exp x * (1 + exp (-(2 * x))) := by
-    rw [cosh_eq, mul_add, mul_one, ← exp_add, show x + -(2 * x) = -x by ring]
-    ring
-  rw [h, log_mul (exp_pos _).ne' (by positivity), log_exp, add_sub_cancel_left]
 
 namespace ProbabilityTheory
 

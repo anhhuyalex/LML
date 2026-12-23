@@ -9,7 +9,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrd
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Changes of variables for one-dimensional Gaussians
@@ -27,8 +26,7 @@ Affine substitutions and exponential tilts of the real Gaussian law `gaussianRea
 * **Centered rescaling.** `N(0, v)` is the image of `N(0, 1)` under `y ↦ √v * y`
   (`ProbabilityTheory.gaussianReal_zero_eq_map_sqrt_mul`).
 * **Sign symmetry.** A centered Gaussian integral of `F (a z)` depends only on `|a|`
-  (`ProbabilityTheory.integral_gaussianReal_abs_mul`), and a nondegenerate centered Gaussian gives
-  the half-line `[0, ∞)` mass `1 / 2` (`ProbabilityTheory.gaussianReal_Ici_zero`).
+  (`ProbabilityTheory.integral_gaussianReal_abs_mul`).
 * **Reflection.** A centered Gaussian law is `IsNegInvariant`. Moved to the right, it gives more
   mass to a set on the positive side than to its mirror image
   (`ProbabilityTheory.neg_map_add_gaussianReal_restrict_le`).
@@ -160,12 +158,6 @@ theorem neg_map_add_gaussianReal_restrict_le (v : ℝ≥0) {m : ℝ} (hm : 0 ≤
     simp only [gaussianPDF, gaussianPDFReal, sub_zero]
     have := Set.mem_Ici.1 hx
     gcongr
-
-/-- **A nondegenerate centered Gaussian charges the nonnegative half-line with mass `1 / 2`.** -/
-theorem gaussianReal_Ici_zero {v : NNReal} (hv : v ≠ 0) :
-    gaussianReal 0 v (Set.Ici 0) = 2⁻¹ :=
-  have := nullSingletonClass_gaussianReal (μ := 0) hv
-  Measure.measure_Ici_zero_eq_inv_two _ (measure_singleton 0)
 
 /-- **A centered Gaussian is a rescaled standard Gaussian:** `N(0, v)` is the image of `N(0, 1)`
 under `y ↦ √v * y`. -/

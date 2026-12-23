@@ -437,6 +437,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPres
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RadialAntitone
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RatioExpTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RelativePerturbation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RemovedTermMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaExpMomentTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
@@ -816,6 +817,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingPairCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingRecursionBounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingSpinRotation
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LevelSetFreeEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogConcaveCavityMean
@@ -1385,6 +1387,7 @@ public import LeanMachineLearning.SequentialLearning.StoppedHistory
 public import LeanMachineLearning.SequentialLearning.SumRewards
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.MeanField
+public import LeanMachineLearning.SpinGlasses.OverlapNotation
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarr
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarrApproximation
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.OneCoordinateIncrement
@@ -1806,6 +1809,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterStructu
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIteratedDeriv
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenLeadingShift
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenLimit
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenOddProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenOldChoices
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairing

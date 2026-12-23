@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineD
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 
 /-!
 # The replica-symmetric fixed-point equation of the SK model
@@ -403,12 +404,10 @@ theorem integral_one_sub_tanh_sq_sq_pos (w h : ℝ) :
   have h2 (z : ℝ) : 0 < 1 - Real.tanh (w * z + h) ^ 2 :=
     sub_pos.2 ((sq_lt_one_iff_abs_lt_one _).2 (Real.abs_tanh_lt_one _))
   have hc : Continuous fun z => 1 - Real.tanh (w * z + h) ^ 2 := by fun_prop
-  rw [integral_pos_iff_support_of_nonneg (fun z => sq_nonneg _)
+  exact integral_pos_of_ae_pos (.of_forall fun z => pow_pos (h2 z) 2)
     (.of_bound (hc.pow 2).aestronglyMeasurable 1 (.of_forall fun z => by
       rw [Real.norm_of_nonneg (sq_nonneg _)]
-      exact pow_le_one₀ (h2 z).le (sub_le_self _ (sq_nonneg _)))),
-    Function.support_eq_univ fun z => pow_ne_zero 2 (h2 z).ne']
-  simp
+      exact pow_le_one₀ (h2 z).le (sub_le_self _ (sq_nonneg _))))
 
 /-- For a large field the overlap is close to `1`, uniformly for bounded `w`:
 `1 - 𝔼 tanh² (w Z + h) ≤ 4 exp (2 w² - 2 h)`. -/

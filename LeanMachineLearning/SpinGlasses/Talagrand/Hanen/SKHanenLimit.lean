@@ -89,8 +89,6 @@ theorem tendsto_sqrt_pow_mul_integral_sk_covariance_pow
 where `α = 1 - 2q + 𝔼 th⁴`. For odd `k` both sides vanish: `a_k = 0`. -/
 theorem sk_hanen_limit (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) (k : ℕ) :
-    let α : ℝ := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1
-    let a_k : ℝ := ∫ x : ℝ, x ^ k ∂gaussianReal 0 1
     Tendsto (fun n : ℕ =>
       (Real.sqrt ((n : ℝ) + 2)) ^ k *
       ∫ g : FinPairs (n + 1 + 1) → ℝ,
@@ -111,9 +109,10 @@ theorem sk_hanen_limit (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
                   h * ∑ i : Fin (n + 1 + 1), (σ i : ℝ)))) ^ k
         ∂(Measure.pi fun _ : FinPairs (n + 1 + 1) => gaussianReal 0 1))
       atTop
-      (𝓝 (a_k * (Real.sqrt (β ^ 2 / (1 - β ^ 2 * α))) ^ k *
+      (𝓝 ((∫ x : ℝ, x ^ k ∂gaussianReal 0 1) *
+        (√(β ^ 2 / (1 - β ^ 2 *
+          ((∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1)))) ^ k *
         (∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (2 * k))⁻¹ ∂gaussianReal 0 1) ^ 2)) := by
-  intro α a_k
   have hβ₀ : 4 * |β| ^ 2 < 1 := by rwa [sq_abs]
   have hΘ := isUniformlyReplicaSymmetric_of_sq_le |β| hβ₀
   have h1 := tendsto_sqrt_pow_mul_integral_sk_covariance_pow hΘ hΘ 1 0

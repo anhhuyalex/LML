@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenEvaluation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenReducedSystem
 
@@ -36,9 +37,6 @@ theorem sk_hanen_reduced_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
       (x y : Fin (2 * p) → Fin n), (∀ j, x j ≠ y j) →
       (∀ u v : Fin (2 * p), u ≠ v →
         x u ≠ x v ∧ x u ≠ y v ∧ y u ≠ x v ∧ y u ≠ y v) →
-      let αm := (∫ z : ℝ, Real.tanh (βm * Real.sqrt qm * z + h) ^ 4
-        ∂gaussianReal 0 1) - 2 * qm + 1
-      let Am := αm / (1 - βm ^ 2 * αm)
       |(∫ g : FinPairs (N + 1) → ℝ, ∫ ρ : Fin n → Fin (N + 1) → ℤˣ,
           (∏ v : Fin (2 * p), ((ρ (x v) (Fin.last N) : ℝ) - (ρ (y v) (Fin.last N) : ℝ))) *
           P.blockProduct (Renormalization.pairWeight fun u v =>
@@ -46,14 +44,14 @@ theorem sk_hanen_reduced_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
           ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (skCavityOldEnergy (N + 1) β h g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
         (((N : ℝ) + 1) / ((N : ℝ) + 2)) ^ p *
-          (4 * (((N : ℝ) + 1)⁻¹ + βm ^ 2 * (Am / ((N : ℝ) + 1)))) ^ p *
+          (4 * (((N : ℝ) + 1)⁻¹ + βm ^ 2 * ((skOverlapVariance% βm h qm) / ((N : ℝ) + 1)))) ^ p *
           ∫ z : ℝ, (Real.cosh (βm * z * Real.sqrt qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1| ≤
       K / ((N : ℝ) + 1) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hK, hKb⟩ := sk_hanen_full_rect_eval hΘ p n
   refine ⟨K, hK, ?_⟩
-  intro β h βm q qm hxm N hcoef P x y hxy hdisj αm Am
+  intro β h βm q qm hxm N hcoef P x y hxy hdisj
+  set Am := skOverlapVariance% βm h qm
   have key := hKb βm h qm hxm N P x y hxy hdisj
-  dsimp only at key
   rw [skCavityPathMean_one] at key
   simp_rw [sk_energy_eq_skCavityOldEnergy hcoef] at key
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)

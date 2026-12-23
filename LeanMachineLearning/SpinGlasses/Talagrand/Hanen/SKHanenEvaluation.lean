@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectEval
@@ -113,14 +114,13 @@ theorem sk_hanen_truncated_pairings_sum_approx {Θ : Set (ℝ × ℝ × ℝ)}
       (∀ u v : Fin (2 * m), u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
         (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
-      let α := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1
       |(∑ P' : Finpartition.Pairing (univ : Finset (Fin (2 * m))),
           skCavityPathMean N n β q h 0 (fun σ =>
             P.blockProduct (Renormalization.pairWeight fun u v =>
               skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
             P'.blockProduct (Renormalization.pairWeight fun u v =>
               skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)))) -
-        (4 * (α / (1 - β ^ 2 * α)) / ((N : ℝ) + 1)) ^ m| ≤
+        (4 * (skOverlapVariance% β h q) / ((N : ℝ) + 1)) ^ m| ≤
       K / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K2, hK2, hb2⟩ := sk_hanen_trunc_old_vs_coupled hΘ m n
   obtain ⟨K3, hK3, hb3⟩ := sk_hanen_trunc_vs_full hΘ m n
@@ -129,13 +129,11 @@ theorem sk_hanen_truncated_pairings_sum_approx {Θ : Set (ℝ × ℝ × ℝ)}
   classical
   refine ⟨(Fintype.card (Finpartition.Pairing (univ : Finset (Fin (2 * m)))) + 1) *
     (K2 + K3 + (K4 + K5)), by positivity, ?_⟩
-  intro β h q hx N P pairMap hxy hdisj α
+  intro β h q hx N P pairMap hxy hdisj
   set D := ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) with hDdef
   have hD : 0 < D := by positivity
-  set T := (4 * (α / (1 - β ^ 2 * α)) / ((N : ℝ) + 1)) ^ m with hT
+  set T := (4 * (skOverlapVariance% β h q) / ((N : ℝ) + 1)) ^ m with hT
   have h4 := hb4 β h q hx N P pairMap hxy hdisj
-  dsimp only at h4
-  simp only [integral_tanh_pow_mul_z_sqrt_eq β q h 4] at h4
   rw [← Finset.sum_ite_eq' Finset.univ P (fun _ => T) |>.trans (ite_eq_left (Finset.mem_univ P)),
     ← Finset.sum_sub_distrib]
   have hterm : ∀ e : ℝ, 0 ≤ e → ∀ t : Finpartition.Pairing (univ : Finset (Fin (2 * m))) → ℝ,
@@ -178,31 +176,27 @@ theorem sk_hanen_truncated_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
       (∀ (ε : Fin n → ℤˣ) (i : Fin n) (t : ℤˣ),
         i ∈ (univ : Finset (Fin (2 * m))).biUnion (fun j => {x j, y j}) →
         fhat (Function.update ε i t) = fhat ε) →
-      let α := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4
-        ∂gaussianReal 0 1) - 2 * q + 1
-      let A_sq := α / (1 - β ^ 2 * α)
-      let F := fun ρ : Fin n → Fin N → ℤˣ => P.blockProduct
-        (Renormalization.pairWeight fun u v =>
-          skCavityRectTrunc N n m q (fun j => (x j, y j)) u v ρ)
       |skCavityPathMean N n β q h 1 (fun σ =>
           (∏ v : Fin (2 * m), ((σ (x v) (Fin.last N) : ℝ) -
             (σ (y v) (Fin.last N) : ℝ))) * fhat (fun r => σ r (Fin.last N)) *
-          F (fun r i => σ r i.castSucc)) -
+          P.blockProduct (Renormalization.pairWeight fun u v =>
+            skCavityRectTrunc N n m q (fun j => (x j, y j)) u v (fun r i => σ r i.castSucc))) -
         (∫ z : ℝ, (∫ ε : Fin n → ℤˣ, fhat ε
             ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
               fun s : ℤˣ => (s : ℝ) * (β * z * Real.sqrt q + h))) *
           (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * m))⁻¹ ∂gaussianReal 0 1) *
-        (4 * β ^ 2 * A_sq / (N + 1 : ℝ)) ^ m| ≤
+        (4 * β ^ 2 * (skOverlapVariance% β h q) / (N + 1 : ℝ)) ^ m| ≤
       K * M / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K1, hK1, hb1⟩ := sk_hanen_rect_leading hΘ m n
   obtain ⟨K2, hK2, hb2⟩ := sk_hanen_truncated_pairings_sum_approx hΘ m n
   obtain ⟨A, hA1, hAb⟩ := hΘ.exists_bound
   have hA0 : 0 ≤ A := zero_le_one.trans hA1
   refine ⟨K1 + A ^ m * K2, by positivity, ?_⟩
-  intro β h q hx N P x y hxy hdisj fhat M hM hfhat α A_sq F
+  intro β h q hx N P x y hxy hdisj fhat M hM hfhat
+  set A_sq := skOverlapVariance% β h q
   have hlead := hb1 β h q hx N P (fun j => (x j, y j)) hxy hdisj fhat M hM hfhat
   have hsum := hb2 β h q hx N P (fun j => (x j, y j)) hxy hdisj
-  dsimp only at hlead hsum
+  dsimp only at hlead
   have hZ := abs_integral_tilted_mul_inv_cosh_pow_le (μ := gaussianReal 0 1) hM
     (fun z => β * z * Real.sqrt q + h) (4 * m)
   set D := ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) with hDdef
@@ -265,9 +259,6 @@ theorem sk_hanen_full_subset_term {Θ : Set (ℝ × ℝ × ℝ)}
       (∀ u v : Fin (2 * p), u ≠ v →
         x u ≠ x v ∧ x u ≠ y v ∧ y u ≠ x v ∧ y u ≠ y v) →
       ∀ S : Finset (Finset (Fin (2 * p))), S ⊆ P.val.parts →
-      let α := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4
-        ∂gaussianReal 0 1) - 2 * q + 1
-      let A_sq := α / (1 - β ^ 2 * α)
       |skCavityPathMean N n β q h 1 (fun σ =>
           (∏ B ∈ S, ∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) *
           (∏ B ∈ P.val.parts \ S,
@@ -276,11 +267,11 @@ theorem sk_hanen_full_subset_term {Θ : Set (ℝ × ℝ × ℝ)}
             skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
               (fun r i => σ r i.castSucc)) B) -
         4 ^ (p - S.card) * (∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹
-          ∂gaussianReal 0 1) * (4 * β ^ 2 * A_sq / (N + 1 : ℝ)) ^ S.card| ≤
+          ∂gaussianReal 0 1) * (4 * β ^ 2 * (skOverlapVariance% β h q) / (N + 1 : ℝ)) ^ S.card| ≤
       K S.card * 16 ^ (p - S.card) / ((N : ℝ) + 1) ^ (((2 * S.card + 1 : ℕ) : ℝ) / 2) := by
   choose K hKpos hKb using fun k : ℕ => sk_hanen_truncated_rect_eval hΘ k n
   refine ⟨K, hKpos, ?_⟩
-  intro β h q hx N P x y hxy hdisj S hS α A_sq
+  intro β h q hx N P x y hxy hdisj S hS
   classical
   obtain ⟨w, Q, hwinj, hwrange, hQ⟩ := Renormalization.exists_relabel_pairing_subset P S hS
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)
@@ -322,7 +313,6 @@ theorem sk_hanen_full_subset_term {Θ : Set (ℝ × ℝ × ℝ)}
     simp only [Function.update_of_ne hne.1.symm, Function.update_of_ne hne.2.symm]
   have hb := hKb S.card β h q hx N Q (fun k => x (w k)) (fun k => y (w k))
     (fun k => hxy _) hdisj' fhat' (16 ^ (p - S.card)) hM hfhat'
-  dsimp only at hb
   -- the observable of `hb` is the observable of the statement
   have hobs : (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
       ((∏ v : Fin (2 * S.card), ((σ (x (w v)) (Fin.last N) : ℝ) -
@@ -366,13 +356,9 @@ of blocks where the truncated rectangle is chosen. -/
 theorem prod_spin_sub_mul_blockProduct_rect_eq_sum_powerset {p N n : ℕ} (q : ℝ)
     (P : Finpartition.Pairing (univ : Finset (Fin (2 * p))))
     (x y : Fin (2 * p) → Fin n) (σ : Fin n → Fin (N + 1) → ℤˣ) :
-    let C := fun u v : Fin (2 * p) =>
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (x u) i : ℝ) * (σ (x v) i : ℝ)) -
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (y u) i : ℝ) * (σ (x v) i : ℝ)) -
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (x u) i : ℝ) * (σ (y v) i : ℝ)) +
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (y u) i : ℝ) * (σ (y v) i : ℝ))
     (∏ v : Fin (2 * p), ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) *
-        P.blockProduct (Renormalization.pairWeight C) =
+        P.blockProduct (Renormalization.pairWeight fun u v =>
+          skRectOverlap% N σ (x u) (y u) (x v) (y v)) =
       ∑ S ∈ P.val.parts.powerset, ((N : ℝ) + 1)⁻¹ ^ (p - S.card) *
         ((∏ B ∈ S, ∏ v ∈ B, ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) *
           (∏ B ∈ P.val.parts \ S,
@@ -380,7 +366,7 @@ theorem prod_spin_sub_mul_blockProduct_rect_eq_sum_powerset {p N n : ℕ} (q : �
           ∏ B ∈ S, Renormalization.pairWeight (fun a b =>
             skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
               (fun r i => σ r i.castSucc)) B) := by
-  intro C
+  let C := fun u v : Fin (2 * p) => skRectOverlap% N σ (x u) (y u) (x v) (y v)
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)
   have hcard2 : ∀ B ∈ P.val.parts, B.card = 2 := fun B hB => P.property B hB
   have hη : (∏ v : Fin (2 * p), ((σ (x v) (Fin.last N) : ℝ) - (σ (y v) (Fin.last N) : ℝ))) =
@@ -422,19 +408,12 @@ theorem sk_hanen_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
       (x y : Fin (2 * p) → Fin n), (∀ j, x j ≠ y j) →
       (∀ u v : Fin (2 * p), u ≠ v →
         x u ≠ x v ∧ x u ≠ y v ∧ y u ≠ x v ∧ y u ≠ y v) →
-      let α := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4
-        ∂gaussianReal 0 1) - 2 * q + 1
-      let A_sq := α / (1 - β ^ 2 * α)
-      let C := fun (σ : Fin n → Fin (N + 1) → ℤˣ) u v =>
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (x u) i : ℝ) * (σ (x v) i : ℝ)) -
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (y u) i : ℝ) * (σ (x v) i : ℝ)) -
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (x u) i : ℝ) * (σ (y v) i : ℝ)) +
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (y u) i : ℝ) * (σ (y v) i : ℝ))
       |skCavityPathMean N n β q h 1 (fun σ =>
           (∏ v : Fin (2 * p), ((σ (x v) (Fin.last N) : ℝ) -
             (σ (y v) (Fin.last N) : ℝ))) *
-          P.blockProduct (Renormalization.pairWeight (C σ))) -
-        (4 * ((N + 1 : ℝ)⁻¹ + β ^ 2 * (A_sq / (N + 1 : ℝ)))) ^ p *
+          P.blockProduct (Renormalization.pairWeight fun u v =>
+              skRectOverlap% N σ (x u) (y u) (x v) (y v))) -
+        (4 * ((N + 1 : ℝ)⁻¹ + β ^ 2 * ((skOverlapVariance% β h q) / (N + 1 : ℝ)))) ^ p *
           ∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (4 * p))⁻¹
             ∂gaussianReal 0 1| ≤
       K / ((N : ℝ) + 1) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
@@ -444,7 +423,8 @@ theorem sk_hanen_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
     have : 0 < ∑ k ∈ range (p + 1), K k :=
       Finset.sum_pos (fun k _ => hKpos k) ⟨0, by simp⟩
     positivity, ?_⟩
-  intro β h q hx N P x y hxy hdisj α A_sq C
+  intro β h q hx N P x y hxy hdisj
+  set A_sq := skOverlapVariance% β h q
   have hparts : P.val.parts.card = p := P.card_parts_of_card_eq (m := p) (by simp)
   -- linearity of the path mean over the subsets of the blocks
   set D : ℝ := ((N : ℝ) + 1) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) with hDdef
@@ -461,7 +441,7 @@ theorem sk_hanen_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
         ∏ B ∈ S, Renormalization.pairWeight (fun a b =>
           skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
             (fun r i => σ r i.castSucc)) B)
-  simp only [C, prod_spin_sub_mul_blockProduct_rect_eq_sum_powerset q P x y]
+  simp only [prod_spin_sub_mul_blockProduct_rect_eq_sum_powerset q P x y]
   rw [hlin]
   -- the leading terms add up to the target (binomial theorem)
   have hlead : (4 * (((N : ℝ) + 1)⁻¹ + β ^ 2 * (A_sq / (N + 1 : ℝ)))) ^ p * J =
@@ -487,7 +467,6 @@ theorem sk_hanen_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
     have hSsub := Finset.mem_powerset.1 hS
     have hmS : S.card ≤ p := by have := Finset.card_le_card hSsub; omega
     have hb := hKb β h q hx N P x y hxy hdisj S hSsub
-    dsimp only at hb
     rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity : 0 ≤ ((N : ℝ) + 1)⁻¹ ^ (p - S.card))]
     refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans ?_
     rw [Real.inv_pow_mul_div_rpow_half (by positivity) _ hmS]

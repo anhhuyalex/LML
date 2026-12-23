@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
@@ -140,17 +141,13 @@ parameters belong to one uniformly replica symmetric set. The bracket differs by
 (Lipschitz estimates in `r = β √q`), while its prefactor is `O((N+2)^{-p})`. -/
 theorem sk_hanen_leading_term_shift {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     (L : ℝ) (p : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qm : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
-      (β * √(((N : ℝ) + 1) / ((N : ℝ) + 2)), h, qm) ∈ Θ → |q - qm| ≤ L / ((N : ℝ) + 2) →
-      let βm := β * √(((N : ℝ) + 1) / ((N : ℝ) + 2))
-      let α := (∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1
-      let A := α / (1 - β ^ 2 * α)
-      let αm := (∫ z : ℝ, Real.tanh (βm * √qm * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * qm + 1
-      let Am := αm / (1 - βm ^ 2 * αm)
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h βm q qm : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
+      βm = β * √(((N : ℝ) + 1) / ((N : ℝ) + 2)) → (βm, h, qm) ∈ Θ →
+      |q - qm| ≤ L / ((N : ℝ) + 2) →
       |(((N : ℝ) + 1) / ((N : ℝ) + 2)) ^ p *
-          (4 * (((N : ℝ) + 1)⁻¹ + βm ^ 2 * (Am / ((N : ℝ) + 1)))) ^ p *
+          (4 * (((N : ℝ) + 1)⁻¹ + βm ^ 2 * ((skOverlapVariance% βm h qm) / ((N : ℝ) + 1)))) ^ p *
           (∫ z : ℝ, (Real.cosh (βm * z * √qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1) -
-        (4 * (((N : ℝ) + 2)⁻¹ + β ^ 2 * (A / ((N : ℝ) + 2)))) ^ p *
+        (4 * (((N : ℝ) + 2)⁻¹ + β ^ 2 * ((skOverlapVariance% β h q) / ((N : ℝ) + 2)))) ^ p *
           (∫ z : ℝ, (Real.cosh (β * z * √q + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1)| ≤
         K / ((N : ℝ) + 2) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨B, hB1, hB⟩ := hΘ.exists_bound
@@ -158,7 +155,11 @@ theorem sk_hanen_leading_term_shift {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnif
   set G : ℝ := B * √(|L| + 1) with hG
   set Cδ : ℝ := B + B ^ 2 * (4 * G + 2 * |L| + B) with hCδ
   refine ⟨(4 * (1 + B * B)) ^ p * (p * (B * Cδ) + (4 * p : ℕ) * G) + 1, by positivity, ?_⟩
-  intro β h q qm hx N hxm hqq βm α A αm Am
+  intro β h βm q qm hx N hβm' hxm hqq
+  set α := (∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1
+  set αm := (∫ z : ℝ, Real.tanh (βm * √qm * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * qm + 1
+  set A := α / (1 - β ^ 2 * α)
+  set Am := αm / (1 - βm ^ 2 * αm)
   have hbd := hB hx
   have hbdm := hB hxm
   rw [integral_tanh_pow_mul_z_sqrt_eq] at hbd hbdm
@@ -174,10 +175,11 @@ theorem sk_hanen_leading_term_shift {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnif
   have hθ0 : 0 ≤ θ := by positivity
   have hθle : θ ≤ 1 := by rw [← sub_nonneg, hθ1]; positivity
   have hβm : βm ^ 2 = β ^ 2 * θ := by
-    rw [show βm = β * √θ from rfl, mul_pow, Real.sq_sqrt hθ0]
+    rw [hβm', mul_pow, Real.sq_sqrt hθ0]
   have hβB : |β| ≤ B := abs_le_of_sq_le_sq (by nlinarith [hbd.1]) hB0.le
-  have hgap : |β * √q - βm * √qm| ≤ G / √t :=
-    (abs_mul_sqrt_sub_reduced_le β q qm |L| N (fixedPoint_mem_Icc (hΘ.fixedPoint hxm))
+  have hgap : |β * √q - βm * √qm| ≤ G / √t := by
+    rw [hβm']
+    exact (abs_mul_sqrt_sub_reduced_le β q qm |L| N (fixedPoint_mem_Icc (hΘ.fixedPoint hxm))
       hqq').trans (by rw [hG]; gcongr)
   have h1t : 1 / t ≤ 1 / √t := one_div_le_one_div_of_le (by positivity)
     (Real.sqrt_le_self_iff.2 (.inr ht1))

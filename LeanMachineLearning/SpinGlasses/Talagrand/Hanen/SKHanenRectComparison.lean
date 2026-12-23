@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectLeading
 public import
   LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
@@ -70,18 +71,22 @@ theorem sk_hanen_trunc_old_vs_coupled {Θ : Set (ℝ × ℝ × ℝ)}
       (∀ u v : Fin (2 * m), u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
         (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
-      let f := fun σ : Fin n → Fin (N + 1) → ℤˣ =>
-        P₀.blockProduct (Renormalization.pairWeight fun u v =>
-            skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
-          P.blockProduct (Renormalization.pairWeight fun u v =>
-            skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))
-      |skCavityPathMean N n β q h 1 f - skCavityPathMean N n β q h 0 f| ≤
+      |skCavityPathMean N n β q h 1 (fun σ =>
+          P₀.blockProduct (Renormalization.pairWeight fun u v =>
+              skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
+            P.blockProduct (Renormalization.pairWeight fun u v =>
+              skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) -
+        skCavityPathMean N n β q h 0 (fun σ =>
+          P₀.blockProduct (Renormalization.pairWeight fun u v =>
+              skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
+            P.blockProduct (Renormalization.pairWeight fun u v =>
+              skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)))| ≤
         K / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨D, hD, hDb⟩ := skCavityPathMean_taylor_coefficient_le hΘ 0 (m + m) n
   obtain ⟨C, hC, hCb⟩ := sk_hanen_two_pairings_sq_le hΘ m
   refine ⟨D * Real.sqrt C, mul_pos hD (Real.sqrt_pos.2 hC), ?_⟩
-  intro β h q hx N P₀ P pairMap hdisj f
-  have hb := hDb β h q hx N f C hC.le (hCb β h q hx N n P₀ P pairMap hdisj)
+  intro β h q hx N P₀ P pairMap hdisj
+  have hb := hDb β h q hx N _ C hC.le (hCb β h q hx N n P₀ P pairMap hdisj)
     (fun j hj => absurd hj (Nat.not_lt_zero j))
   have hexp : ((0 : ℕ) : ℝ) + ((m + m : ℕ) : ℝ) + 1 = ((2 * m + 1 : ℕ) : ℝ) := by
     push_cast; ring
@@ -103,26 +108,25 @@ theorem sk_hanen_trunc_vs_full {Θ : Set (ℝ × ℝ × ℝ)}
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
         (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
       (∀ j, (pairMap j).1 ≠ (pairMap j).2) →
-      let C := fun (σ : Fin n → Fin (N + 1) → ℤˣ) (u v : Fin (2 * m)) =>
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (pairMap u).1 i : ℝ) * (σ (pairMap v).1 i : ℝ)) -
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (pairMap u).2 i : ℝ) * (σ (pairMap v).1 i : ℝ)) -
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (pairMap u).1 i : ℝ) * (σ (pairMap v).2 i : ℝ)) +
-        (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (pairMap u).2 i : ℝ) * (σ (pairMap v).2 i : ℝ))
       |skCavityPathMean N n β q h 1 (fun σ =>
           P₀.blockProduct (Renormalization.pairWeight fun u v =>
               skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc)) *
             P.blockProduct (Renormalization.pairWeight fun u v =>
               skCavityRectTrunc N n m q pairMap u v (fun r i => σ r i.castSucc))) -
         skCavityPathMean N n β q h 1 (fun σ =>
-          P₀.blockProduct (Renormalization.pairWeight (C σ)) *
-            P.blockProduct (Renormalization.pairWeight (C σ)))| ≤
+          P₀.blockProduct (Renormalization.pairWeight fun u v =>
+              skRectOverlap% N σ (pairMap u).1 (pairMap u).2 (pairMap v).1 (pairMap v).2) *
+            P.blockProduct (Renormalization.pairWeight fun u v =>
+              skRectOverlap% N σ (pairMap u).1 (pairMap u).2 (pairMap v).1 (pairMap v).2))| ≤
         K / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hK, hKb⟩ := sk_overlap_prod_sub_truncated_le
     hΘ (κ := Fin (m + m))
     (ι := fun _ => Bool × Bool)
     (fun _ e => (if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) 1
   refine ⟨K, hK, ?_⟩
-  intro β h q hx N P₀ P pairMap hdisj hxy C
+  intro β h q hx N P₀ P pairMap hdisj hxy
+  let C := fun (σ : Fin n → Fin (N + 1) → ℤˣ) (u v : Fin (2 * m)) =>
+    skRectOverlap% N σ (pairMap u).1 (pairMap u).2 (pairMap v).1 (pairMap v).2
   obtain ⟨u, v, huv, hlab⟩ :=
     Renormalization.exists_labels_prod_pairWeight_mul (m := m) P₀ P (by simp)
   let a : Fin (m + m) → Bool × Bool → Fin n := fun j e =>

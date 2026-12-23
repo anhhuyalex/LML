@@ -13,8 +13,8 @@ import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
 import LeanMachineLearning.ForMathlib.Topology.UniqueValueConvergence
 import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SymmetricFieldEnergy
 import Mathlib.Analysis.Convex.Continuous
-import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The magnetization of the random field Ising model at zero temperature
@@ -177,11 +177,10 @@ theorem exists_tendsto_maximizer_rfim_rs_potential_gaussianReal (Δ : ℝ≥0) :
         simp [abs_of_nonneg hm] at this
         nlinarith [sq_nonneg (m - 1)]
       rw [h1 ha hma, h1 hb hmb]
-    · have : NullSingletonClass (gaussianReal 0 Δ) := nullSingletonClass_gaussianReal hΔ
-      refine eq_of_isMaxOn_integral_abs_add hμ (strictConvexOn_cdf_gaussianReal 0 hΔ) ?_ ha hb
+    · refine eq_of_isMaxOn_integral_abs_add hμ (strictConvexOn_cdf_gaussianReal 0 hΔ) ?_ ha hb
         (hma.of_subset (subset_univ _)) (hmb.of_subset (subset_univ _))
       rw [cdf_eq_real, measureReal_def, ← Measure.measure_neg, show -Iic (0 : ℝ) = Ici 0 by simp,
-        Measure.measure_Ici_zero_eq_inv_two _ (measure_singleton 0)]
+        TauCeti.Probability.gaussianReal_zero_Ici_zero hΔ]
       simp
   obtain ⟨m₀, hm₀, hmax, h⟩ := exists_tendsto_maximizer_rfim_rs_potential hμ huniq
   exact ⟨m₀, hm₀, fun x hx => ⟨fun h1 => huniq x m₀ hx hm₀.1 h1 hmax, fun h1 => h1 ▸ hmax⟩, h⟩
