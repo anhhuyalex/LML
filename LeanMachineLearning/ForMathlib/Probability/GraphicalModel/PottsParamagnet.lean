@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsBP
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
@@ -73,11 +74,7 @@ theorem potts_paramagnet_bethe (β : ℝ) (hq : 1 ≤ (Fintype.card Λ : ℝ)) :
     card_neighborFinset_eq_degree]
   have hqq : (Fintype.card Λ : ℝ) * (1 / Fintype.card Λ / Fintype.card Λ) =
       1 / Fintype.card Λ := by field_simp
-  rw [sum_congr rfl fun i _ => Real.log_mul hq0.ne' (pow_pos hpos _).ne', sum_add_distrib,
-    sum_const, card_univ, nsmul_eq_mul, hqq, ← hθ]
-  simp only [Real.log_pow, ← sum_mul]
-  rw [← Nat.cast_sum, G.sum_degrees_eq_twice_card_edges]
-  push_cast
+  rw [G.sum_log_mul_pow_degree hq0.ne' hpos.ne', hqq, ← hθ]
   ring
 
 end SimpleGraph

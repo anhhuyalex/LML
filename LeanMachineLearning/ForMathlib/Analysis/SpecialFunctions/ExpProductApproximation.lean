@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import TauCeti.Analysis.Normed.Ring.ProdSubProd
 public import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -21,6 +22,8 @@ allows the field to use a larger set and different probabilities.
 * `Real.abs_prod_one_sub_sub_exp_neg_sum_le`: the quadratic error for a common index set.
 * `Real.abs_prod_one_sub_sub_exp_neg_sum_le_of_subset`: the error with changed probabilities and
   extra indices in the exponential.
+* `Real.abs_neg_sum_log_one_sub_sub_sum_le`: the logarithmic form, for small probabilities with an
+  exceptional set of indices left out of the logarithms.
 -/
 
 @[expose] public section
@@ -73,5 +76,37 @@ theorem abs_prod_one_sub_sub_exp_neg_sum_le_of_subset {ι : Type*} [DecidableEq 
     _ ≤ _ := by
       rw [add_assoc]
       exact add_le_add (abs_prod_one_sub_sub_exp_neg_sum_le hp) (hexp.trans hsum)
+
+/-- For probabilities at most `δ < 1`, the sum of `-log (1 - p i)` outside an exceptional set `e`
+is the sum of all `p i` up to the quadratic Taylor errors and `δ` for each exceptional index. -/
+theorem abs_neg_sum_log_one_sub_sub_sum_le {ι : Type*} [DecidableEq ι] (s e : Finset ι)
+    {p : ι → ℝ} {δ : ℝ} (hp : ∀ i ∈ s, p i ∈ Set.Icc 0 δ) (hδ0 : 0 ≤ δ) (hδ : δ < 1) :
+    |-(∑ i ∈ s \ e, log (1 - p i)) - ∑ i ∈ s, p i| ≤ #s * (δ ^ 2 / (1 - δ)) + #e * δ := by
+  have hrem (i : ι) (hi : i ∈ s) : |p i + log (1 - p i)| ≤ δ ^ 2 / (1 - δ) := by
+    have h0 := (hp i hi).1
+    have hlt : |p i| < 1 := by
+      rw [abs_of_nonneg h0]
+      exact (hp i hi).2.trans_lt hδ
+    have h := abs_log_sub_add_sum_range_le hlt 1
+    simp only [range_one, sum_singleton, zero_add, pow_one, Nat.cast_zero, div_one,
+      abs_of_nonneg h0] at h
+    exact h.trans (div_le_div₀ (sq_nonneg δ) (pow_le_pow_left₀ h0 (hp i hi).2 2)
+      (sub_pos.2 hδ) (sub_le_sub_left (hp i hi).2 1))
+  have hsplit : -(∑ i ∈ s \ e, log (1 - p i)) - ∑ i ∈ s, p i =
+      -(∑ i ∈ s \ e, (p i + log (1 - p i))) - ∑ i ∈ s ∩ e, p i := by
+    rw [← sum_inter_add_sum_diff s e p, sum_add_distrib]
+    ring
+  rw [hsplit]
+  refine (abs_sub _ _).trans (add_le_add ?_ ?_)
+  · rw [abs_neg]
+    refine (abs_sum_le_sum_abs _ _).trans <|
+      (sum_le_card_nsmul _ _ _ fun i hi => hrem i (mem_sdiff.1 hi).1).trans ?_
+    rw [nsmul_eq_mul]
+    exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_card sdiff_subset))
+      (div_nonneg (sq_nonneg δ) (sub_pos.2 hδ).le)
+  · rw [abs_of_nonneg (sum_nonneg fun i hi => (hp i (mem_inter.1 hi).1).1)]
+    refine (sum_le_card_nsmul _ _ _ fun i hi => (hp i (mem_inter.1 hi).1).2).trans ?_
+    rw [nsmul_eq_mul]
+    exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_card inter_subset_right)) hδ0
 
 end Real

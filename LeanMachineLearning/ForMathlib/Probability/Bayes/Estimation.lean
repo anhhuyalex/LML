@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Median
+public import Mathlib.Algebra.Order.Rearrangement
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 public import Mathlib.Probability.Kernel.Posterior
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
@@ -39,6 +40,8 @@ Krzakala--Zdeborová, *Statistical physics of inference*:
 * `ProbabilityTheory.integral_posterior_eq_integral_compProd`
 * `ProbabilityTheory.integral_posterior_pi_eq_integral_pi_succ`
 * `ProbabilityTheory.integral_posterior_pair_eq_integral_prod`
+* `ProbabilityTheory.measureReal_prod_eq_perm_le`: two independent samples of a label agree most
+  often when no permutation of the labels is applied (the finite form of (10.9)).
 * `ProbabilityTheory.integral_inner_posterior_mean_eq_integral_norm_sq`
 * `ProbabilityTheory.integral_mul_posterior_mean_eq_integral_sq`
 * `ProbabilityTheory.integral_norm_sub_sq_condExp_le`
@@ -359,5 +362,31 @@ theorem measureReal_ne_posterior_le_of_forall_le [Countable Ω]
   exact ENNReal.toReal_mono (measure_ne_top _ _) hle
 
 end OBD
+
+/-! ### Permutations of the labels -/
+
+/-- **No relabelling improves the agreement of two independent samples** (the finite form of
+Krzakala--Zdeborová, (10.9)): if `x` and `x'` are independent with the same law and `ℓ` takes
+finitely many values, then `ℙ(ℓ x = π (ℓ x')) ≤ ℙ(ℓ x = ℓ x')` for every permutation `π`. For two
+posterior samples, and hence by the Nishimori identity for the truth and a posterior sample, the
+maximum over permutations in the overlap is attained at the identity. -/
+theorem measureReal_prod_eq_perm_le {Ω L : Type*} [MeasurableSpace Ω] [Fintype L]
+    [MeasurableSpace L] [MeasurableSingletonClass L] (μ : Measure Ω) [IsFiniteMeasure μ]
+    {ℓ : Ω → L} (hℓ : Measurable ℓ) (π : Equiv.Perm L) :
+    (μ.prod μ).real {p | ℓ p.1 = π (ℓ p.2)} ≤ (μ.prod μ).real {p | ℓ p.1 = ℓ p.2} := by
+  have h (σ : Equiv.Perm L) : (μ.prod μ).real {p | ℓ p.1 = σ (ℓ p.2)} =
+      ∑ a, μ.real (ℓ ⁻¹' {σ a}) * μ.real (ℓ ⁻¹' {a}) := by
+    have hset : {p : Ω × Ω | ℓ p.1 = σ (ℓ p.2)} = ⋃ a, (ℓ ⁻¹' {σ a}) ×ˢ (ℓ ⁻¹' {a}) := by
+      ext p
+      simp
+    rw [hset, measureReal_iUnion_fintype]
+    · simp only [measureReal_prod_prod]
+    · exact fun a b hab => Disjoint.set_prod_right
+        (Disjoint.preimage _ (disjoint_singleton.2 hab)) _ _
+    · exact fun a => (hℓ (measurableSet_singleton _)).prod (hℓ (measurableSet_singleton _))
+  have h1 := h 1
+  simp only [Equiv.Perm.one_apply] at h1
+  rw [h π, h1]
+  exact (monovary_self fun a => μ.real (ℓ ⁻¹' {a})).sum_comp_perm_mul_le_sum_mul
 
 end ProbabilityTheory

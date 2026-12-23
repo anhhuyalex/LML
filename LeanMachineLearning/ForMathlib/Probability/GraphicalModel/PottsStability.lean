@@ -59,10 +59,14 @@ theorem hasDerivAt_bp_update_uniform {κ : Type*} [DecidableEq κ] (T : Finset �
     simp [q, div_eq_inv_mul, hq0.ne']
   have hfactor (t : Λ) (k : κ) (y : ℝ) :
       1 - θ * (1 / q + if k = k₀ ∧ t = t₀ then y else 0) =
-        d + if k = k₀ then v t * y else 0 := by
+        d + (if k = k₀ then v t else 0) * y := by
     by_cases hk : k = k₀ <;> by_cases ht : t = t₀ <;> simp [hk, ht, d, v, mul_add] <;> ring
-  have h := TauCeti.hasDerivAt_normalizeWeights_mul_prod_ite hk₀ hn (fun _ => d)
-    (fun _ _ => hd) hq0.ne' v s
+  have h := TauCeti.hasDerivAt_normalizeWeights_mul_prod T hn (fun _ => d)
+    (fun _ _ => hd) hq0.ne' (fun k t => if k = k₀ then v t else 0) s
+  have hsum (k : κ) : (if k = k₀ then v s else 0) - (∑ i : Λ, 1 / q * if k = k₀ then v i else 0) =
+      if k = k₀ then v s - ∑ i : Λ, 1 / q * v i else 0 := by
+    split_ifs <;> simp
+  simp only [hsum, ite_div, zero_div, sum_ite_eq' T k₀, if_pos hk₀] at h
   have hscale : 1 / q * q = 1 := one_div_mul_cancel hq0.ne'
   have hmean : ∑ i : Λ, 1 / q * v i = -θ / q := by
     simp [v, div_eq_mul_inv, mul_comm]

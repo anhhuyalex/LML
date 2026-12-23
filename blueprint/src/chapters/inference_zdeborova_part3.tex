@@ -18,7 +18,7 @@ the corresponding product of singleton coordinates.
 
 \begin{theorem}[Joint law and posterior of the block model]\label{thm:inference-zk:block-posterior}
   \lean{BlockModel.graphKernel, BlockModel.compProd_graphKernel_apply_singleton,
-        BlockModel.posterior_graphKernel_apply_singleton,
+        ProbabilityTheory.posterior_real_singleton_eq_normalizeWeights,
         BlockModel.posterior_graphKernel_real_singleton_eq_normalizeWeights}
   \leanok
   \uses{prop:inference-zk:independent-edge-law}
@@ -60,9 +60,33 @@ The section of the agreement event over a fixed graph is the preimage of the sel
 label under $\ell$.
 \end{proof}
 
+\begin{theorem}[No relabelling improves the agreement of two samples]
+\label{thm:inference-zk:label-permutation}
+  \lean{ProbabilityTheory.measureReal_prod_eq_perm_le}
+  \leanok
+\zksource{Chapter 10, Section~10.2.1, finite form of (10.9)}
+Let $x,x'$ be independent with the same law and let the label $\ell$ take finitely many values.
+Then $\mathbb P(\ell(x)=\pi(\ell(x')))\le\mathbb P(\ell(x)=\ell(x'))$ for every permutation
+$\pi$ of the labels.
+\end{theorem}
+\begin{proof}
+  \leanok
+With $p_a=\mathbb P(\ell(x)=a)$ the claim is $\sum_ap_{\pi a}p_a\le\sum_ap_a^2$, the
+rearrangement inequality.
+\end{proof}
+
+\begin{remark}[The maximum over permutations in (10.8)--(10.9)]
+\label{rem:inference-zk:label-permutation}
+By the Nishimori identity, the planted labels and a posterior sample have the joint law of two
+posterior samples. Hence for each graph and each vertex the identity is the best relabelling on
+average. The book's overlap takes the maximum over permutations outside the sum over vertices and
+inside the expectation; exchanging the two in the limit $N\to\infty$ requires concentration of
+the fraction of agreeing vertices, which the text assumes and which is not formalized.
+\end{remark}
+
 \begin{theorem}[Removing one non-edge factor]
 \label{thm:inference-zk:omit-nonedge}
-  \lean{BlockModel.sum_abs_normalizeWeights_mul_one_sub_sub_le}
+  \lean{TauCeti.sum_abs_normalizeWeights_mul_one_sub_sub_le}
   \leanok
 \zksource{Chapter 10, Section~10.3, (10.13)}
 Let $w_a$ be nonnegative weights of positive total mass. If the non-edge factor is
@@ -97,7 +121,7 @@ nonpositive half-line, so changing the arguments adds at most the last two sums.
 
 \begin{theorem}[Error of the normalized external-field approximation]
 \label{thm:inference-zk:normalized-nonedge}
-  \lean{BlockModel.sum_abs_normalizeWeights_nonedge_sub_le}
+  \lean{TauCeti.sum_abs_normalizeWeights_mul_prod_one_sub_sub_le}
   \leanok
   \uses{lem:inference-zk:nonedge-product}
 \zksource{Chapter 10, Section~10.3, (10.14)--(10.16)}
@@ -142,7 +166,7 @@ Every incoming factor equals $d$. The normalization cancels the common factor $e
 \end{proof}
 
 \begin{theorem}[Paramagnetic Bethe free entropy]\label{thm:inference-zk:block-paramagnet-bethe}
-  \lean{BlockModel.paramagnet_betheFreeEntropy}
+  \lean{SimpleGraph.sum_log_mul_pow_degree, BlockModel.paramagnet_betheFreeEntropy}
   \leanok
   \uses{thm:inference-zk:block-paramagnet}
 \zksource{Chapter 10, Section~10.4, (10.31)}
@@ -183,6 +207,92 @@ $qd=c_{\mathrm{in}}+(q-1)c_{\mathrm{out}}$ makes $T$ a scalar multiple of the ce
 Its action follows from the centering matrix action. The last equivalence follows
 by comparing $|c_{\mathrm{in}}-c_{\mathrm{out}}|^2$ with $(q\sqrt d)^2$.
 \end{proof}
+
+\begin{theorem}[Linearised belief propagation]\label{thm:inference-zk:block-linearised-bp}
+  \lean{BlockModel.hasDerivAt_bpUpdate_dart}
+  \leanok
+  \uses{thm:inference-zk:block-paramagnet, lem:inference-zk:normalized-product-derivative}
+\zksource{Chapter 10, Section~10.4.3, (10.39)--(10.41)}
+Suppose all weighted row and column sums of the affinities equal $d\ne0$, and put every message
+on the darts of a finite graph at $n_t+y\,\varepsilon_{a t}$. With the field held fixed, the
+derivative at $y=0$ of the updated message on the dart $b$ in label $t$ is
+\[
+\bigl((B^{\mathsf T}\otimes T)\,\varepsilon\bigr)_{bt},
+\]
+where $B_{ab}=1$ exactly when the dart $b$ follows the dart $a$ without reversing it, and
+$T_{ts}=n_t(c_{ts}/d-1)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The factor of the incoming dart $a$ is $d+y\sum_sc_{ts}\varepsilon_{as}$, and the weighted mean
+of its slope is $d\sum_s\varepsilon_{as}$. The derivative of normalized product weights gives
+$\sum_{a:B_{ab}=1}\sum_sT_{ts}\varepsilon_{as}$.
+\end{proof}
+
+\begin{lemma}[The non-edge terms of the free entropy]\label{lem:inference-zk:nonedge-logs}
+  \lean{Real.abs_neg_sum_log_one_sub_sub_sum_le}
+  \leanok
+\zksource{Chapter 10, Section~10.3 and Exercise~10.1, (10.44)}
+Let $S$ and $E$ be finite index sets and $0\le p_i\le\delta<1$ for $i\in S$. Then
+\[
+\Bigl|-\sum_{i\in S\setminus E}\log(1-p_i)-\sum_{i\in S}p_i\Bigr|
+\le |S|\,\frac{\delta^2}{1-\delta}+|E|\,\delta .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Use $|p+\log(1-p)|\le p^2/(1-p)$ on $S\setminus E$; the indices in $S\cap E$ contribute at most
+$\delta$ each.
+\end{proof}
+
+\begin{remark}[Exercise 10.1]\label{rem:inference-zk:sbm-free-entropy}
+Take for $S$ the pairs of vertices, $|S|\le N^2$, for $E$ the edges, $|E|\le KN$, and
+$p_{ij}=x_{ij}/N$ with $0\le x_{ij}\le C<N$. The lemma, divided by $N$, gives an error at most
+$(C^2/(1-C/N)+KC)/N$. So the normalized non-edge terms are
+$N^{-2}\sum_{i<j}x_{ij}+O(1/N)$. With $x_{ij}=(\chi^i)^{\mathsf T}c\,\chi^j$ this main term is
+$\tfrac12 m^{\mathsf T}cm+O(1/N)$, where $m=N^{-1}\sum_i\chi^i$. It equals the constant $c/2$ of
+(10.23) and (10.44) when $m=n$. The form (10.42) of $Z^{ij}$ uses the symmetry of $c$.
+\end{remark}
+
+\begin{theorem}[Exercise 10.2: parameter learning with belief propagation]
+\label{thm:inference-zk:block-learning}
+  \lean{BlockModel.betheFreeEntropy, BlockModel.vertexWeight,
+        BlockModel.normalizeWeights_vertexWeight_dart,
+        BlockModel.hasDerivAt_betheFreeEntropy_fraction,
+        BlockModel.hasDerivAt_betheFreeEntropy_affinity,
+        TauCeti.hasDerivAt_log_sum_of_logDeriv}
+  \leanok
+\zksource{Chapter 10, Section~10.3 and Exercise~10.2, (10.27)--(10.28), (10.45)--(10.46)}
+Fix messages $\chi$ on the darts $b$ of a graph on $N$ vertices and a vector $m$. Let
+\[
+ w_i(t)=n_t e^{-(cm)_t}\prod_{a\to i}(c\chi_a)_t,\qquad
+ N\Phi=\sum_i\log\sum_tw_i(t)-\tfrac12\sum_b\log\chi_b^{\mathsf T}c\,\chi_{\bar b}
+   +\tfrac N2 m^{\mathsf T}cm,
+\]
+where $\bar b$ is the reversed dart and $Nm$ is the sum of the normalized vertex weights.
+\begin{enumerate}
+\item The derivative of $N\Phi$ in the direction $\delta$ of $n$ is $N\sum_tm_t\delta_t/n_t$.
+Hence at $n=m$ it vanishes on all $\delta$ with $\sum_t\delta_t=0$.
+\item If moreover $\chi$ is a fixed point of belief propagation, the derivative in a direction
+$\Delta$ of $c$ is
+$\tfrac12\bigl(\sum_b\chi_b^{\mathsf T}\Delta\chi_{\bar b}/\chi_b^{\mathsf T}c\,\chi_{\bar b}
+-N\,m^{\mathsf T}\Delta m\bigr)$.
+Its vanishing for the indicator of a pair of labels is (10.28).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative of a logarithmic partition function is the average of the logarithmic derivatives
+of its weights. At a fixed point the normalized weight of the vertex at the start of the dart $b$
+is proportional to $\chi_b(t)(c\chi_{\bar b})_t$, which turns the vertex terms into edge terms.
+\end{proof}
+
+\begin{remark}[The global term in (10.23)]\label{rem:inference-zk:sbm-global-term}
+The theorem writes the global term as $m^{\mathsf T}cm/2$. With $n^{\mathsf T}cn/2$ instead, as
+(10.2) and (10.23) read, the derivative in $n$ has the extra term $N(cn)^{\mathsf T}\delta$, which
+vanishes on the simplex directions only when the degrees are balanced (10.29). The messages and
+the field average are held fixed, using stationarity of the Bethe free entropy in the messages.
+\end{remark}
 
 \begin{proposition}[Variance of the incoming perturbations]\label{prop:inference-zk:block-leaf-variance}
   \lean{ProbabilityTheory.IndepFun.variance_sum, ProbabilityTheory.variance_const_mul}

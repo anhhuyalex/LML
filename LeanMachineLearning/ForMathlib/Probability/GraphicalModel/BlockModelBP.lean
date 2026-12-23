@@ -5,13 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.NormalizedProduct
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import TauCeti.Combinatorics.SimpleGraph.Hashimoto
 public import TauCeti.LinearAlgebra.Matrix.Centering
 
 /-!
@@ -23,7 +22,8 @@ the affinity matrix, `n : Λ → ℝ` the group fractions, and the update of a m
 proportional to `w a * ∏ k ∈ T, ∑ b, c a b * χ k b` (10.15).
 
 The graph is *balanced* when every label has the same average degree, `∑ b, c a b * n b = d`
-(10.29). Then constant messages equal to `n` are a fixed point (10.30), the derivative of the
+(10.29). The errors made by dropping non-edge factors, (10.13)–(10.16), are bounds on
+normalized weights: see `TauCeti.sum_abs_normalizeWeights_mul_prod_one_sub_sub_le`. Then constant messages equal to `n` are a fixed point (10.30), the derivative of the
 update there is `n a * (c a b / d - 1)` (10.33), and the Bethe free entropy is
 `-(d / 2) * (1 - log d)` (10.31). For two affinities, equal group sizes and degree `d`, the
 stability criterion `d * λ² > 1` reads `|c_in - c_out| > q * √d` (10.37).
@@ -33,11 +33,10 @@ Jacobian below is also (6.19).
 
 ## Main results
 
-* `BlockModel.sum_abs_normalizeWeights_mul_one_sub_sub_le`: the effect of omitting a non-edge.
-* `BlockModel.sum_abs_normalizeWeights_nonedge_sub_le`: the error of replacing non-edge products
-  by an external field, as in (10.14)–(10.16).
 * `BlockModel.bpUpdate_const`: the paramagnetic fixed point (10.30).
 * `BlockModel.hasDerivAt_bpUpdate_const`: the transfer matrix (10.33).
+* `BlockModel.hasDerivAt_bpUpdate_dart`: belief propagation linearised around the paramagnet is
+  the Kronecker product of the non-backtracking matrix and the transfer matrix (10.39)–(10.41).
 * `BlockModel.transferMatrix_eq_smul_centeringMatrix`: its eigenvalues for two affinities (10.37).
 * `BlockModel.one_lt_mul_sq_iff`: the Kesten–Stigum condition (10.36)–(10.37).
 * `BlockModel.paramagnet_betheFreeEntropy`: the paramagnetic free entropy (10.31).
@@ -45,86 +44,12 @@ Jacobian below is also (6.19).
 
 @[expose] public section
 
-open Finset MeasureTheory Real TauCeti
+open Finset Real TauCeti
+open scoped Kronecker Matrix
 
 namespace BlockModel
 
 variable {Λ κ : Type*} [Fintype Λ]
-
-/-- Apply the general density perturbation bound with counting measure on the labels. -/
-private theorem sum_abs_normalizeWeights_sub_le_of_relative_bound
-    {Z Z' : Λ → ℝ} {δ : ℝ} (hZ0 : ∀ a, 0 ≤ Z a)
-    (hZpos : 0 < ∑ a, Z a) (hZ'pos : 0 < ∑ a, Z' a)
-    (hrel : ∀ a, |Z a - Z' a| ≤ δ * Z' a) :
-    ∑ a, |normalizeWeights Z a - normalizeWeights Z' a| ≤ 2 * δ := by
-  let : MeasurableSpace Λ := ⊤
-  let : DiscreteMeasurableSpace Λ := ⟨fun _ => trivial⟩
-  have h := integral_abs_div_integral_sub_div_integral_le (μ := Measure.count)
-    Integrable.of_finite Integrable.of_finite hZ0
-    (by simpa only [integral_count] using hZpos) (by simpa only [integral_count] using hZ'pos) hrel
-  simpa only [normalizeWeights_apply, integral_count] using h
-
-/-- The normalized update changes by at most `2 ε exp H` in the sum of absolute differences
-when the non-edge product is replaced by an exponential field. The budget `ε` accounts for
-quadratic Taylor errors, changes in incoming messages and terms included only in the field.
-At least one original weight must be positive. -/
-theorem sum_abs_normalizeWeights_nonedge_sub_le {ι : Type*} [DecidableEq ι]
-    {s t : Finset ι} (hst : s ⊆ t) {w : Λ → ℝ} (hw : ∀ a, 0 ≤ w a)
-    {p q : Λ → ι → ℝ} (hp : ∀ a i, i ∈ s → p a i ∈ Set.Icc 0 1)
-    (hpos : ∃ a, 0 < w a ∧ ∀ i ∈ s, p a i < 1)
-    (hq : ∀ a i, i ∈ t → 0 ≤ q a i) {ε H : ℝ}
-    (herror : ∀ a, (∑ i ∈ s, (p a i) ^ 2 / 2) + (∑ i ∈ s, |p a i - q a i|) +
-      ∑ i ∈ t \ s, q a i ≤ ε)
-    (hH : ∀ a, ∑ i ∈ t, q a i ≤ H) :
-    ∑ a, |normalizeWeights (fun b => w b * ∏ i ∈ s, (1 - p b i)) a -
-      normalizeWeights (fun b => w b * exp (-(∑ i ∈ t, q b i))) a| ≤ 2 * (ε * exp H) := by
-  let Z : Λ → ℝ := fun a => w a * ∏ i ∈ s, (1 - p a i)
-  let Z' : Λ → ℝ := fun a => w a * exp (-(∑ i ∈ t, q a i))
-  have hZ0 (a : Λ) : 0 ≤ Z a :=
-    mul_nonneg (hw a) (prod_nonneg fun i hi => sub_nonneg.2 (hp a i hi).2)
-  obtain ⟨a, hwa, hpa⟩ := hpos
-  have hε₀ : 0 ≤ (∑ i ∈ s, (p a i) ^ 2 / 2) + ∑ i ∈ s, |p a i - q a i| := by
-    exact add_nonneg (sum_nonneg fun i _ => div_nonneg (sq_nonneg (p a i)) (by norm_num))
-      (sum_nonneg fun i _ => abs_nonneg (p a i - q a i))
-  have hε : 0 ≤ ε :=
-    (add_nonneg hε₀ (sum_nonneg fun i hi => hq a i (mem_sdiff.mp hi).1)).trans (herror a)
-  have hZpos : 0 < ∑ b, Z b := by
-    exact sum_pos' (fun b _ => hZ0 b)
-      ⟨a, mem_univ a, mul_pos hwa (prod_pos fun i hi => sub_pos.2 (hpa i hi))⟩
-  have hZ'pos : 0 < ∑ b, Z' b := by
-    exact sum_pos' (fun b _ => mul_nonneg (hw b) (exp_pos _).le)
-      ⟨a, mem_univ a, mul_pos hwa (exp_pos _)⟩
-  have hrel (b : Λ) : |Z b - Z' b| ≤ ε * exp H * Z' b := by
-    have herr := (abs_prod_one_sub_sub_exp_neg_sum_le_of_subset hst
-      (hp b) (hq b)).trans (herror b)
-    have hfield : 1 ≤ exp (H - ∑ i ∈ t, q b i) := one_le_exp_iff.2 (sub_nonneg.2 (hH b))
-    calc
-      |Z b - Z' b| ≤ w b * ε := by
-        dsimp only [Z, Z']
-        rw [← mul_sub, abs_mul, abs_of_nonneg (hw b)]
-        exact mul_le_mul_of_nonneg_left herr (hw b)
-      _ ≤ (w b * ε) * exp (H - ∑ i ∈ t, q b i) := by
-        exact le_mul_of_one_le_right (mul_nonneg (hw b) hε) hfield
-      _ = ε * exp H * Z' b := by rw [exp_sub, div_eq_mul_inv, ← exp_neg]; dsimp [Z']; ring
-  exact sum_abs_normalizeWeights_sub_le_of_relative_bound hZ0 hZpos hZ'pos hrel
-
-/-- Removing one non-edge factor changes the normalized message by at most twice the
-maximum probability in the removed factor, as in (10.13). -/
-theorem sum_abs_normalizeWeights_mul_one_sub_sub_le {w p : Λ → ℝ}
-    (hw : ∀ a, 0 ≤ w a) (hwpos : 0 < ∑ a, w a) {δ : ℝ} (hδ : δ < 1)
-    (hp : ∀ a, p a ∈ Set.Icc 0 δ) :
-    ∑ a, |normalizeWeights (fun b => w b * (1 - p b)) a - normalizeWeights w a| ≤ 2 * δ := by
-  let Z : Λ → ℝ := fun a => w a * (1 - p a)
-  have hP (a : Λ) : 0 < 1 - p a := sub_pos.2 ((hp a).2.trans_lt hδ)
-  have hZ0 (a : Λ) : 0 ≤ Z a := mul_nonneg (hw a) (hP a).le
-  obtain ⟨a, ha, hwa⟩ := (Finset.sum_pos_iff_of_nonneg (fun b _ => hw b)).mp hwpos
-  have hZpos : 0 < ∑ b, Z b := by
-    exact sum_pos' (fun b _ => hZ0 b) ⟨a, ha, mul_pos hwa (hP a)⟩
-  have hrel (b : Λ) : |Z b - w b| ≤ δ * w b := by
-    have he : Z b - w b = -(w b * p b) := by dsimp [Z]; ring
-    rw [he, abs_neg, abs_of_nonneg (mul_nonneg (hw b) (hp b).1), mul_comm (w b)]
-    exact mul_le_mul_of_nonneg_right (hp b).2 (hw b)
-  exact sum_abs_normalizeWeights_sub_le_of_relative_bound hZ0 hZpos hwpos hrel
 
 /-- **The paramagnetic fixed point** (10.30). When each label has the same weighted row sum
 `d` (10.29), a label-independent field and constant incoming messages `n` give back `n`
@@ -149,13 +74,47 @@ theorem hasDerivAt_bpUpdate_const [DecidableEq Λ] [DecidableEq κ] {n : Λ → 
       ∑ j, c i j * (n j + if k = k₀ ∧ j = b then y else 0)) a) (n a * (c a b / d - 1)) 0 := by
   have hfactor (i : Λ) (k : κ) (y : ℝ) :
       ∑ j, c i j * (n j + if k = k₀ ∧ j = b then y else 0) =
-        d + if k = k₀ then c i b * y else 0 := by
+        d + (if k = k₀ then c i b else 0) * y := by
     by_cases hk : k = k₀ <;> simp [hk, mul_add, sum_add_distrib, hc, mul_ite]
   simp only [hfactor]
-  have h := hasDerivAt_normalizeWeights_mul_prod_ite hk₀ hn (fun _ => d) (fun _ _ => hd)
-    he (fun i => c i b) a
-  rw [hcol, mul_div_assoc, sub_div, div_self hd] at h
-  exact h
+  refine (hasDerivAt_normalizeWeights_mul_prod T hn (fun _ => d) (fun _ _ => hd) he
+    (fun k i => if k = k₀ then c i b else 0) a).congr_deriv ?_
+  have hv (k : κ) (i : Λ) : (if k = k₀ then c i b else 0) - (∑ j, n j * if k = k₀ then c j b else 0)
+      = if k = k₀ then c i b - d else 0 := by
+    split_ifs <;> simp [hcol]
+  simp only [hv, ite_div, zero_div, sum_ite_eq' T k₀, if_pos hk₀, sub_div, div_self hd]
+
+/-- **Linearised belief propagation** (10.39)–(10.41). Perturb all messages on the darts of `G` by
+`y * ε`. The derivative of the updated message on the dart `b` in label `t` is the entry `(b, t)`
+of `(Bᵀ ⊗ T) ε`, where `B` is the non-backtracking matrix and `T a c = n a * (c a c / d - 1)`
+is the transfer matrix (10.33). -/
+theorem hasDerivAt_bpUpdate_dart {V : Type*} [DecidableEq V] (G : SimpleGraph V) [Fintype G.Dart]
+    [DecidableRel G.Adj] {n : Λ → ℝ} {c : Λ → Λ → ℝ} {d e : ℝ} (hn : ∑ a, n a = 1)
+    (hc : ∀ a, ∑ b, c a b * n b = d) (hcol : ∀ b, ∑ a, n a * c a b = d) (hd : d ≠ 0)
+    (he : e ≠ 0) (ε : G.Dart × Λ → ℝ) (b : G.Dart) (t : Λ) :
+    HasDerivAt (fun y => normalizeWeights (fun i => n i * e *
+        ∏ a : G.Dart with a.snd = b.fst ∧ b ≠ a.symm, ∑ j, c i j * (n j + y * ε (a, j))) t)
+      ((((G.hashimotoMatrix ℝ)ᵀ ⊗ₖ Matrix.of fun i j => n i * (c i j / d - 1)) *ᵥ ε) (b, t)) 0 := by
+  have hfactor (i : Λ) (a : G.Dart) (y : ℝ) :
+      ∑ j, c i j * (n j + y * ε (a, j)) = d + (∑ j, c i j * ε (a, j)) * y := by
+    simp only [mul_add, sum_add_distrib, hc, sum_mul]
+    exact congrArg _ (sum_congr rfl fun j _ => by ring)
+  simp only [hfactor]
+  refine (hasDerivAt_normalizeWeights_mul_prod _ hn (fun _ => d) (fun _ _ => hd) he
+    (fun a i => ∑ j, c i j * ε (a, j)) t).congr_deriv ?_
+  have hmean (a : G.Dart) : ∑ i, n i * ∑ j, c i j * ε (a, j) = d * ∑ j, ε (a, j) := by
+    simp only [mul_sum, ← mul_assoc]
+    rw [sum_comm]
+    exact sum_congr rfl fun j _ => by rw [← sum_mul, hcol]
+  have hterm (a : G.Dart) : (∑ j, c t j * ε (a, j) - d * ∑ j, ε (a, j)) / d =
+      ∑ j, (c t j / d - 1) * ε (a, j) := by
+    rw [mul_sum, ← sum_sub_distrib, sum_div]
+    exact sum_congr rfl fun j _ => by field_simp
+  simp only [hmean, hterm, Matrix.mulVec, dotProduct, Fintype.sum_prod_type, sum_filter,
+    Matrix.kroneckerMap_apply, Matrix.transpose_apply, SimpleGraph.hashimotoMatrix_apply,
+    Matrix.of_apply, mul_sum]
+  refine sum_congr rfl fun a _ => ?_
+  split_ifs <;> simp [mul_assoc]
 
 /-- The equal-size two-affinity transfer matrix in (10.37) is a scalar multiple of the
 centering matrix. Its action on a vector follows from `Matrix.centeringMatrix_mulVec_apply`. -/
@@ -188,13 +147,8 @@ theorem paramagnet_betheFreeEntropy {V : Type*} [Fintype V] [Nonempty V] (G : Si
         (Fintype.card V : ℝ)⁻¹ * ∑ _e ∈ G.edgeFinset, log d + d / 2 =
       -(d / 2) * (1 - log d) := by
   have hN : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have hsum : ∑ i, (G.degree i : ℝ) = 2 * G.edgeFinset.card := by
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
-  have h : ∀ i, log (exp (-d) * d ^ G.degree i) = -d + G.degree i * log d := fun i => by
-    rw [log_mul (exp_pos _).ne' (pow_pos hd _).ne', log_exp, log_pow]
-  simp only [h, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, ← sum_mul, hsum]
   have hM : (G.edgeFinset.card : ℝ) = d * Fintype.card V / 2 := by linarith
-  rw [hM]
+  rw [G.sum_log_mul_pow_degree (exp_pos _).ne' hd.ne', log_exp, sum_const, nsmul_eq_mul, hM]
   field_simp
   ring
 

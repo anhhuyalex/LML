@@ -218,6 +218,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.SetFamily.LogSupermod
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallCard
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
+public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.DegreeSum
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Matchings
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
@@ -552,6 +553,7 @@ public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
+public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
 public import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraphConcentration
@@ -858,6 +860,7 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BetheFre
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BetheVariational
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BlockModel
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BlockModelBP
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BlockModelLearning
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraph
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphBethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphIndependentSet

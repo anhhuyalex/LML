@@ -4909,16 +4909,19 @@ is a quotient rule at $a=1/q$ where $A=B$. Solving the linear equation in $e^{-\
 \end{proof}
 
 \begin{lemma}[Derivative of normalized product weights]\label{lem:inference-zk:normalized-product-derivative}
-  \lean{TauCeti.hasDerivAt_normalizeWeights_mul_prod_ite}
+  \lean{TauCeti.hasDerivAt_normalizeWeights_mul_prod}
   \leanok
-Let $n$ be a finite weight vector with $\sum_i n_i=1$. At $y=0$, suppose every factor $d_k$ is
-nonzero and independent of the label. Change one factor to $d_{k_0}+v_i y$. Then the derivative
-of normalized weight $i$ is $n_i(v_i-\sum_j n_jv_j)/d_{k_0}$.
+Let $n$ be a finite weight vector with $\sum_i n_i=1$, let $e\ne0$ and let $d_k\ne0$ for
+$k\in T$. Normalize the weights $n_i\,e\prod_{k\in T}(d_k+v_{ki}y)$. The derivative of the
+normalized weight $i$ at $y=0$ is
+\[
+n_i\sum_{k\in T}\frac{v_{ki}-\sum_j n_jv_{kj}}{d_k}.
+\]
 \end{lemma}
 \begin{proof}
   \leanok
-Cancel the nonzero factors independent of the label and differentiate the quotient
-$n_i(d_{k_0}+v_i y)/(d_{k_0}+y\sum_j n_jv_j)$ at zero.
+The product rule gives the derivative of each unnormalized weight. The factor
+$e\prod_kd_k$ is shared by all labels and cancels in the quotient rule.
 \end{proof}
 
 \begin{theorem}[Chapter 6, Section~6.6: annealed free entropy and stability of the paramagnet]\label{thm:inference-zk:potts-stability}

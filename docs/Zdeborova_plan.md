@@ -3350,3 +3350,30 @@ in a temporary CommonJS directory.
 
 Source errors checked by hand (details in the runner prompt): (11.26); the missing `beta^2` in (12.62);
 (12.163) and the `alpha < 1` error `E` (correct: `E = 1 - alpha + alpha Delta / (1 - alpha)`); (12.164).
+
+### Duplicates and generalizations in the Chapter 10 code (23 December 2026)
+
+Octo queries (scopes `repo:anhhuyalex/LML`, some also `mathlib`): derivative of normalized weights;
+l1 distance of normalized weights under relative errors; Bethe free entropy of a pairwise model;
+random graph with independent heterogeneous edges; posterior atom as normalized prior times
+likelihood; sum over vertices of `log (a * b ^ degree)`. Served revision `dfb33397`. Tau Ceti was
+searched with `grep`.
+
+Done:
+- The three `sum_abs_normalizeWeights_*` bounds were model-independent; they moved from
+  `BlockModelBP` to `NormalizedProduct.lean` (namespace `TauCeti`), and the one-sided one is public.
+- The derivative of normalized product weights now perturbs all factors (needed for (10.39)).
+- New generic `posterior_real_singleton_eq_normalizeWeights` (`Bayes/FinitePosterior.lean`);
+  `BlockModel.posterior_graphKernel_apply_singleton`, a restatement of Tau Ceti's
+  `posterior_apply_singleton_eq_div`, was deleted.
+- New `SimpleGraph.sum_log_mul_pow_degree`, used by the Potts and block-model Bethe free entropies.
+
+Kept, and why:
+- `map_mem_edgeSet_binomialRandom` could be stated for `independentEdgeMeasure` (independent, not
+  identically distributed edges). No caller needs different probabilities; do it when one appears.
+- `Potts.hasDerivAt_bp_update_uniform` is not an instance of `BlockModel.hasDerivAt_bpUpdate_const`:
+  the two updates agree only on normalized messages. Both use the general derivative.
+- `compProd_graphKernel_apply_singleton` stays: it is (10.5) with the edge product written out.
+
+Next in Chapter 10: (10.39)--(10.41) with `SimpleGraph.hashimotoMatrix` (Tau Ceti), (10.9) in finite
+form, Exercises 10.1 and 10.2.
