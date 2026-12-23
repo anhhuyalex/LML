@@ -92,20 +92,6 @@ private theorem norm_noise_remainder_le {q g : ℕ → EuclideanSpace ℝ ι} {r
   rw [← mul_sum]
   ring
 
-/-- A linear combination of the first `k` vectors of a sequence written in their orthonormalisation.
--/
-theorem sum_smul_eq_sum_gramSchmidtNormed {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (m : ℕ → E) {k : ℕ} (b : Fin k → ℝ) :
-    ∑ j : Fin k, b j • m j = ∑ i ∈ range k,
-      (∑ j : Fin k, b j * ⟪gramSchmidtNormed ℝ m i, m j⟫) • gramSchmidtNormed ℝ m i := by
-  have h (j : Fin k) : b j • m j = ∑ i ∈ range k,
-      (b j * ⟪gramSchmidtNormed ℝ m i, m j⟫) • gramSchmidtNormed ℝ m i := by
-    conv_lhs => rw [← sum_inner_gramSchmidtNormed_smul (f := m) (k := (j : ℕ)) (n := k) j.isLt]
-    rw [smul_sum]
-    exact sum_congr rfl fun i _ => smul_smul _ _ _
-  simp only [h, sum_smul]
-  exact sum_comm
-
 /-- The exact form of one step of the iteration written in the answers: the Onsager term cancels
 the component of the noise along the earlier queries. -/
 private theorem ampMemField_succ_sub_eq {v : EuclideanSpace ℝ ι}
@@ -137,10 +123,13 @@ private theorem ampMemField_succ_sub_eq {v : EuclideanSpace ℝ ι}
     rw [ite_eq_left le_rfl, ← hq, smul_smul, inv_mul_eq_div]
     simp only [N, m, h, finrank_euclideanSpace]
   have hons : ∑ j : Fin k, b j • m j =
-      ∑ i ∈ range k, (∑ j : Fin k, b j * ⟪q i, m j⟫) • q i := sum_smul_eq_sum_gramSchmidtNormed m b
+      ∑ i ∈ range k, (∑ j : Fin k, b j * ⟪q i, m j⟫) • q i :=
+    sum_smul_eq_sum_gramSchmidtNormed Fin.val b fun j _ hi =>
+      mem_range.2 (lt_of_le_of_lt hi j.isLt)
   have hdec := sum_inner_smul_answers (q := q) (g := g) (w := w) (m := m k) (k := k)
     (fun i j hij => inner_ampQuery_of_ne _ hij)
-    (by rw [hq]; exact sum_inner_gramSchmidtNormed_smul k.lt_succ_self) hw
+    (by rw [hq]; exact sum_inner_gramSchmidtNormed_smul fun _ hi =>
+      mem_range.2 (Nat.lt_succ_of_le hi)) hw
   have hstep : h (k + 1) = answerAction w k (ampMemHistory lam f f' (answerAction w) v k) +
       (√lam / N * ⟪v, m k⟫) • v - ∑ j : Fin k, b j • m j := ampMemField_succ k
   have hr : ∑ j ∈ range (k + 1), r j • g j =

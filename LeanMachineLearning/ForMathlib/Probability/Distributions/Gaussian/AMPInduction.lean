@@ -248,7 +248,9 @@ private theorem dotProduct_coeff_eq {a : ℕ} (ha : a < K) (b n : ℕ) :
     · beta_reduce
       rw [inner_query_drive_eq_zero (P := P) (n := n) (t := a) (l := j) (by omega), zero_div,
         zero_mul]
-  have hPa := sum_inner_gramSchmidtNormed_mul_inner (f := fun t => 𝐦[n, t]) a.lt_succ_self b
+  have hPa := sum_inner_gramSchmidtNormed_mul_inner (𝕜 := ℝ) (f := fun t => 𝐦[n, t]) (k := a)
+    (s := range (a + 1)) (fun _ hi => mem_range.2 (Nat.lt_succ_of_le hi)) b
+  simp only [fun j => real_inner_comm (gramSchmidtNormed ℝ (fun t => 𝐦[n, t]) j)] at hPa
   have h2 : (range K).filter (· < a + 1) = range (a + 1) := by
     ext j
     simp only [mem_filter, mem_range]

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GOEAdaptiveQueries
-public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramSchmidtExpansion
 
 /-!
 # Approximate message passing for the spiked Gaussian matrix
@@ -35,93 +35,6 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory InnerProductSpace Finset
 open scoped RealInnerProductSpace
-
-namespace InnerProductSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {f f' : ℕ → E}
-
-/-- The Gram-Schmidt process only reads the vectors up to the current index. -/
-theorem gramSchmidt_congr {n : ℕ} (h : ∀ i ≤ n, f i = f' i) :
-    gramSchmidt ℝ f n = gramSchmidt ℝ f' n := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rw [gramSchmidt_def, gramSchmidt_def, h n le_rfl]
-    refine congrArg (f' n - ·) (Finset.sum_congr rfl fun i hi => ?_)
-    have hi' := Finset.mem_Iio.1 hi
-    rw [ih i hi' fun j hj => h j (hj.trans hi'.le)]
-
-/-- The normalised Gram-Schmidt process only reads the vectors up to the current index. -/
-theorem gramSchmidtNormed_congr {n : ℕ} (h : ∀ i ≤ n, f i = f' i) :
-    gramSchmidtNormed ℝ f n = gramSchmidtNormed ℝ f' n := by
-  simp only [gramSchmidtNormed, gramSchmidt_congr h]
-
-/-- The Gram-Schmidt process is measurable in the family of vectors. -/
-theorem measurable_gramSchmidtNormed {A : Type*} [MeasurableSpace A] [MeasurableSpace E]
-    [BorelSpace E] [FiniteDimensional ℝ E] {F : A → ℕ → E} {n : ℕ}
-    (hF : ∀ i ≤ n, Measurable fun a => F a i) :
-    Measurable fun a => gramSchmidtNormed ℝ (F a) n := by
-  have h (m : ℕ) : m ≤ n → Measurable fun a => gramSchmidt ℝ (F a) m := by
-    induction m using Nat.strong_induction_on with
-    | _ m ih =>
-      intro hm
-      rw [show (fun a => gramSchmidt ℝ (F a) m) = fun a => F a m - ∑ i ∈ Finset.Iio m,
-          (ℝ ∙ gramSchmidt ℝ (F a) i).starProjection (F a m) from
-        funext fun a => gramSchmidt_def ℝ (F a) m]
-      simp only [Submodule.starProjection_singleton, RCLike.ofReal_real_eq_id, id_eq]
-      refine (hF m hm).sub (Finset.measurable_sum _ fun i hi => ?_)
-      have hi' := Finset.mem_Iio.1 hi
-      have h1 := ih i hi' (hi'.le.trans hm)
-      have h2 := hF m hm
-      fun_prop
-  have h1 := h n le_rfl
-  simp only [gramSchmidtNormed, RCLike.ofReal_real_eq_id, id_eq]
-  fun_prop
-
-/-- A vector of the span of the first vectors is the sum of its components along the normalised
-Gram-Schmidt vectors. -/
-theorem sum_inner_gramSchmidtNormed_smul {k n : ℕ} (hk : k < n) :
-    ∑ j ∈ range n, ⟪gramSchmidtNormed ℝ f j, f k⟫ • gramSchmidtNormed ℝ f j = f k := by
-  set q := gramSchmidtNormed ℝ f with hq
-  have hon (i j : ℕ) (hij : i ≠ j) : ⟪q i, q j⟫ = 0 := by
-    simp only [hq, gramSchmidtNormed, real_inner_smul_left, real_inner_smul_right,
-      gramSchmidt_orthogonal ℝ f hij, mul_zero]
-  have hself (i : ℕ) : ⟪q i, q i⟫ • q i = q i := by
-    by_cases h : q i = 0
-    · simp [h]
-    rw [real_inner_self_eq_norm_sq, hq, gramSchmidtNormed_unit_length' h, one_pow, one_smul]
-  have hspan : f k ∈ Submodule.span ℝ (q '' Set.Iio n) := by
-    have h1 := mem_span_gramSchmidt ℝ f (le_refl k)
-    have h2 : Submodule.span ℝ (gramSchmidt ℝ f '' Set.Iic k) ≤
-        Submodule.span ℝ (q '' Set.Iio n) := by
-      rw [hq, span_gramSchmidtNormed]
-      exact Submodule.span_mono (Set.image_mono fun i hi => lt_of_le_of_lt hi hk)
-    exact h2 h1
-  refine Submodule.span_induction (p := fun x _ => ∑ j ∈ range n, ⟪q j, x⟫ • q j = x)
-    ?_ ?_ ?_ ?_ hspan
-  · rintro x ⟨i, hi, rfl⟩
-    rw [Finset.sum_eq_single i (fun j _ hj => by rw [hon j i hj, zero_smul])
-      (fun h => absurd (mem_range.2 hi) h), hself]
-  · simp
-  · intro x y _ _ hx hy
-    simp only [inner_add_right, add_smul, sum_add_distrib, hx, hy]
-  · intro c x _ hx
-    simp only [real_inner_smul_right, mul_smul, ← smul_sum, hx]
-
-/-- Parseval's identity: the inner product of a vector of the span of the first vectors with any
-vector of the family. -/
-theorem sum_inner_gramSchmidtNormed_mul_inner {k n : ℕ} (hk : k < n) (l : ℕ) :
-    ∑ j ∈ range n, ⟪gramSchmidtNormed ℝ f j, f k⟫ * ⟪gramSchmidtNormed ℝ f j, f l⟫ =
-      ⟪f k, f l⟫ := by
-  have h := congrArg (fun x => ⟪x, f l⟫) (sum_inner_gramSchmidtNormed_smul (f := f) hk)
-  simpa only [sum_inner, real_inner_smul_left] using h
-
-/-- The normalised Gram-Schmidt vectors have norm at most one. -/
-theorem norm_gramSchmidtNormed_le (n : ℕ) : ‖gramSchmidtNormed ℝ f n‖ ≤ 1 := by
-  by_cases h : gramSchmidtNormed ℝ f n = 0
-  · simp [h]
-  · exact (gramSchmidtNormed_unit_length' h).le
-
-end InnerProductSpace
 
 namespace ProbabilityTheory
 
@@ -402,7 +315,8 @@ theorem ampMemField_answerAction_eq_goeAction {K : ℕ} {G : EuclideanSpace ℝ 
     refine congrArg (fun q => goeMul G q) (gramSchmidtNormed_congr fun i hi => ?_)
     exact (ite_eq_left (by omega)).symm
   rw [← hm, finrank_euclideanSpace]
-  conv_rhs => rw [← sum_inner_gramSchmidtNormed_smul (f := m) (Nat.lt_succ_self k)]
+  conv_rhs => rw [← sum_inner_gramSchmidtNormed_smul (𝕜 := ℝ) (f := m) (k := k) (s := range (k + 1))
+    fun i hi => mem_range.2 (Nat.lt_succ_of_le hi)]
   rw [goeMul_sum_smul, smul_sum]
   refine sum_congr rfl fun j hj => ?_
   rw [hq j (mem_range.1 hj), smul_smul, div_eq_inv_mul]
@@ -511,7 +425,7 @@ theorem measurable_ampMemField_answerAction {P : Type*} [MeasurableSpace P] {K :
   refine measurable_ampMemField hf hf' hx (fun M hM k => ?_) k
   simp only [finrank_euclideanSpace]
   refine Finset.measurable_sum _ fun j _ => ?_
-  have h1 := measurable_gramSchmidtNormed (F := M) (n := j) fun i _ => hM i
+  have h1 := measurable_gramSchmidtNormed (𝕜 := ℝ) (F := M) (n := j) fun i _ => hM i
   have h2 := measurable_zeroExt hw j
   have h3 := hM k
   fun_prop
@@ -525,7 +439,7 @@ theorem measurable_ampQuery {P : Type*} [MeasurableSpace P] {K : ℕ}
     {x : P → EuclideanSpace ℝ ι} {w : P → Fin K → EuclideanSpace ℝ ι} (hx : Measurable x)
     (hw : Measurable w) (k : ℕ) :
     Measurable fun p => ampQuery lam (F p) (F' p) (x p) (zeroExt (w p)) k := by
-  refine measurable_gramSchmidtNormed fun i _ => ?_
+  refine measurable_gramSchmidtNormed (𝕜 := ℝ) fun i _ => ?_
   exact (PiLp.continuous_toLp 2 _).measurable.comp (Measurable.of_eval fun j =>
     (hf i j).comp (measurable_id.prodMk (Measurable.of_eval fun a =>
       (PiLp.continuous_apply 2 _ j).measurable.comp
