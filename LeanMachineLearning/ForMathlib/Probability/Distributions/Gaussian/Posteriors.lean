@@ -188,18 +188,10 @@ theorem posterior_rademacher_gaussianObs {Δ : ℝ≥0} (hΔ : Δ ≠ 0)
       ENNReal.ofReal (2 * sigmoid (2 * x * (∑ i : ι, y i) / Δ))) :
     η =ᵐ[κ ∘ₘ rademacher.map (fun u : ℤˣ => ((u : ℤ) : ℝ))]
       κ†(rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) := by
-  have hm : Measurable fun u : ℤˣ => ((u : ℤ) : ℝ) := by fun_prop
-  have : IsProbabilityMeasure (rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) :=
-    ⟨by rw [Measure.map_apply hm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
   refine ae_eq_posterior_gaussianObs_of_mul_eq_mul hΔ hκ (fun y => by fun_prop) hη
     (c := fun y => ENNReal.ofReal
       (exp (-(Fintype.card ι : ℝ) / (2 * Δ)) * cosh ((∑ i : ι, y i) / Δ))) fun y => ?_
-  have hae : ∀ᵐ x ∂(rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)), x = 1 ∨ x = -1 := by
-    rw [ae_iff, Measure.map_apply hm (by measurability)]
-    have hempty : (fun u : ℤˣ => ((u : ℤ) : ℝ)) ⁻¹' {x | ¬(x = 1 ∨ x = -1)} = ∅ := by
-      ext u; rcases Int.units_eq_one_or u with rfl | rfl <;> simp
-    rw [hempty, measure_empty]
-  filter_upwards [hae] with x hx
+  filter_upwards [ae_map_rademacher_eq_or_eq_neg] with x hx
   rw [← ENNReal.ofReal_mul (by positivity), exp_cosh_mul_two_sigmoid_eq hx]
 
 /-- Completing the square for a Gaussian prior `N(m, u)` times `N` i.i.d. observations

@@ -11,12 +11,9 @@ public import Statlib.ForMathlib.MeasureTheory.Integral.Pi
 /-!
 # Changes of variables for integrals against finite product measures
 
-* `MeasureTheory.integral_pi_succ_last`: splitting off the last coordinate of an i.i.d.
-  configuration on `Fin (N + 1)` turns `Measure.pi` into `μ.prod (Measure.pi …)`.
 * `MeasureTheory.integral_pi_map_equiv`: integrating against the product of `ν.map ψ` is
   integrating the coordinatewise `ψ`-image against the product of `ν`. `integral_pi_map` is the
   version for measurable maps `ψ i` that are not equivalences.
-
 * `MeasureTheory.integral_pi_option_of_integrable`, `MeasureTheory.integral_pi_option`: for
   `Option ι` coordinates, the extra coordinate `none` can be integrated out first.
 * `MeasureTheory.measurePreserving_comp_equiv_symm`, `MeasureTheory.integral_pi_comp_equiv`:
@@ -36,31 +33,6 @@ comes from Statlib (`Statlib.ForMathlib.MeasureTheory.Integral.Pi`), which this 
 open MeasureTheory
 
 namespace MeasureTheory
-
-section SuccLast
-
-variable {α : Type*} [MeasurableSpace α] {N : ℕ}
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- Splitting off the last site of an i.i.d. configuration, for a σ-finite site law and a
-function valued in any real normed space. -/
-theorem integral_pi_succ_last (μ : Measure α) [SigmaFinite μ]
-    (G : α × (Fin N → α) → V) :
-    ∫ σ : Fin (N + 1) → α, G (σ (Fin.last N), fun j => σ j.castSucc)
-        ∂(Measure.pi fun _ : Fin (N + 1) => μ) =
-      ∫ p, G p ∂(μ.prod (Measure.pi fun _ : Fin N => μ)) := by
-  have h :=
-    (measurePreserving_piFinSuccAbove (fun _ : Fin (N + 1) => μ) (Fin.last N)).integral_comp'
-      (g := G)
-  have he : ∀ σ : Fin (N + 1) → α,
-      MeasurableEquiv.piFinSuccAbove (fun _ : Fin (N + 1) => α) (Fin.last N) σ =
-        (σ (Fin.last N), fun j => σ j.castSucc) := fun σ =>
-    Prod.ext rfl (funext fun j => by
-      simp [MeasurableEquiv.piFinSuccAbove]; rfl)
-  simp only [he] at h
-  exact h
-
-end SuccLast
 
 /-- **Integrating out an extra coordinate.** For an i.i.d. configuration on `Option ι` under a
 σ-finite measure, integrating `g (τ ∘ some) (τ none)` is integrating the inner average

@@ -4546,7 +4546,7 @@ For a function $w$ let $\check w(y)=w(-y)$.
 \begin{enumerate}
 \item Theorems~\ref{thm:pp:hard-count} and~\ref{thm:pp:hard-threshold} correspond to the Ising case of Theorems~1.7 and~1.8 in the preprint of D. Fu and Y. Sohn, \emph{Parisi formula for Ising and spherical perceptrons} (2026). The use of two truncation levels, and of the condition on the overlap for each configuration, is the idea of their Proposition~8.6. They assume that $C$ is closed and approximate $\mathbf 1_C$ by penalties of the distance to $C$. With the penalty $n\mathbf 1_{C^c}$ this assumption is not needed.
 \item If $\gamma(C)=1$, then $\mathscr P_C=0$ by Theorem~\ref{thm:pp:weight-value}(4), and solutions exist with a probability that tends to one at every density. So there is a finite threshold if and only if $\gamma(C)<1$.
-\item At $\alpha=\alpha_c$ there is no statement about the existence of solutions. Sets $C$ that contain a half-line $(-\infty,\tau]$ are in Theorem~\ref{thm:pp:weight-reflection}. Sets without a half-line are not covered. The patterns are Gaussian here. The limit in Theorem~\ref{thm:pp:weight-limit} for other laws of the entries, for example random signs, is Theorem~\ref{thm:pp:weight-limit-general}.
+\item At $\alpha=\alpha_c$ there is no statement about the existence of solutions. Sets $C$ that contain a half-line $(-\infty,\tau]$ are in Theorem~\ref{thm:pp:weight-reflection}. Sets without a half-line are not covered. The patterns are Gaussian here. The limit in Theorem~\ref{thm:pp:weight-limit} for other laws of the entries, for example random signs, is Theorem~\ref{thm:pp:weight-limit-general}. The number of solutions and the threshold for other laws are in Theorems~\ref{thm:pp:hard-count-general} and~\ref{thm:pp:hard-threshold-general}, if the boundary of $C$ is a null set. This condition is needed, see Remark~\ref{rem:pp:boundary-condition}.
 \item Nothing is stated about the minimizing paths, and no number is computed, except at low density.
 \end{enumerate}
 \end{remark}
@@ -5518,6 +5518,66 @@ Let $n\to\infty$ and use $\mathscr P_{f_n}(\alpha)\to\mathscr P_w(\alpha)$ from 
 \item The continuity of $w$ at almost every point is used only for the bounded functions $f_n$, in Theorem~\ref{thm:pp:pattern-universality}. Theorem~\ref{thm:pp:weight-comparison-general} does not need it. For $w=\mathbf 1_C$ the condition is $\gamma(\partial C)=0$. For Gaussian patterns it is not needed, see Theorem~\ref{thm:pp:weight-limit}.
 \item Theorem~\ref{thm:pp:weight-limit-general} gives no rate. Theorem~\ref{thm:pp:weight-limit} has an explicit bound for the comparison of $w$ and $w_n$, because the lower tail in the Gaussian case is exponential.
 \end{enumerate}
+\end{remark}
+
+\begin{theorem}[The number of solutions for general patterns]\label{thm:pp:hard-count-general}
+  \lean{SpinGlasses.tendsto_integral_abs_log_ncard_sub_of_truncated,
+        SpinGlasses.tendsto_integral_abs_log_max_ncard_sub_of_moments,
+        SpinGlasses.tendsto_integral_abs_log_ncard_sub_of_moments}
+  \leanok
+  \uses{thm:pp:weight-limit-general, thm:pp:hard-count}
+Let the entries of the patterns be independent with the law $\mu$, which has mean $0$, variance $1$ and a finite third absolute moment. Let $C\supseteq[\tau,\infty)$ be a Borel set with $\gamma(\partial C)=0$, let $\alpha\ge0$ and $M_N/N\to\alpha$. With the convention $\log0=0$,
+\[
+ \frac1N\log|\Sigma_N|\to\max\big(0,\log2+\mathscr P_C(\alpha)\big)\quad\text{in }L^1,
+\]
+as for Gaussian patterns.
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $\mathbf 1_C$ is continuous outside $\partial C$. So Theorem~\ref{thm:pp:weight-limit-general} gives the limit of $\frac1N\log\max(e^{-\kappa N},2^{-N}|\Sigma_N|)$ for every $\kappa<\log2$. The step from these limits to the limit of $\frac1N\log|\Sigma_N|$ in the proof of Theorem~\ref{thm:pp:hard-count} does not use the law of the patterns. It holds for any laws of the patterns and any number $P\le0$ in the place of $\mathscr P_C(\alpha)$.
+\end{proof}
+
+\begin{theorem}[The threshold for general patterns]\label{thm:pp:hard-threshold-general}
+  \lean{SpinGlasses.tendsto_measureReal_exists_patternField_mem_one_of_truncated,
+        SpinGlasses.exists_forall_measureReal_exp_le_ncard_le_of_weight_of_tendsto,
+        SpinGlasses.exists_threshold_patternField_mem_of_tendsto,
+        SpinGlasses.exists_threshold_patternField_mem_of_moments,
+        SpinGlasses.exists_threshold_patternField_mem_of_Iic_of_moments,
+        SpinGlasses.exists_threshold_patternField_mem_rademacher}
+  \leanok
+  \uses{thm:pp:hard-count-general, thm:pp:hard-threshold, thm:pp:pattern-universality, thm:pp:weight-reflection}
+Let $\mu$ and $C$ be as in Theorem~\ref{thm:pp:hard-count-general}, or let $C\supseteq(-\infty,\tau]$ in the place of $C\supseteq[\tau,\infty)$, and let $\gamma(C)<1$. Let $\alpha_c$ be the density where $\mathscr P_C$ crosses $-\log2$, as in Theorem~\ref{thm:pp:hard-threshold}. It does not depend on $\mu$.
+\begin{enumerate}
+\item If $M_N/N\to\alpha<\alpha_c$, then $\mathbb P(\Sigma_N\ne\emptyset)\to1$.
+\item If $\alpha>\alpha_c$, there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$.
+\end{enumerate}
+In particular the capacity threshold for independent uniform signs is the Gaussian one.
+\end{theorem}
+\begin{proof}
+  \leanok
+The existence of $\alpha_c$ is a statement on $\mathscr P_C$ only. (1) If $\mathscr P_C(\alpha)>-\log2$, the limit in Theorem~\ref{thm:pp:hard-count-general} is positive, and $\frac1N\log|\Sigma_N|=0$ if there is no solution. (2) Let $f_n=\log\max(\mathbf 1_C,e^{-n})$. There is $n$ with $\mathscr P_{f_n}(\alpha)<-\log2$. By Theorem~\ref{thm:pp:pattern-universality} the mean free energy per spin of $f_n$ converges to $\mathscr P_{f_n}(\alpha)$. The concentration of the free energy of a bounded activation holds for every law of the patterns, so the proof of Theorem~\ref{thm:pp:hard-threshold}(2) applies. For $C\supseteq(-\infty,\tau]$ use the set $-C$ and Theorem~\ref{thm:pp:weight-reflection}. Since $G$ and $-G$ have the same law, $\gamma(\partial(-C))=\gamma(\partial C)$.
+\end{proof}
+
+\begin{lemma}[A set of full measure that signs see as a half-line]\label{lem:pp:boundary-counterexample}
+  \lean{SpinGlasses.ae_forall_exists_eq_units_rademacher,
+        SpinGlasses.exists_measurableSet_forall_patternField_mem_iff,
+        MeasureTheory.eq_of_tendsto_integral_norm_sub,
+        SpinGlasses.exists_perceptronWeightParisiValue_eq_zero_and_not_tendsto_rademacher}
+  \leanok
+  \uses{thm:pp:hard-count-general, thm:pp:hard-threshold-general, lem:pp:signs-rational, thm:pp:weight-value}
+Let $\tau\in\mathbb R$, let $D=\{z/\sqrt N:N\in\mathbb N,\ z\in\mathbb Z\}$, and let $C=[\tau,\infty)\cup(\mathbb R\setminus D)$. Then $\gamma(C)=1$ and $\mathscr P_C(\alpha)=0$ for every $\alpha$. Let the entries of the patterns be independent uniform signs.
+\begin{enumerate}
+\item If $\alpha>0$ and $M_N/N\to\alpha$, then $\frac1N\log|\Sigma_N|$ does not converge in $L^1$ to $\max(0,\log2+\mathscr P_C(\alpha))=\log2$.
+\item There is $\alpha_0$ such that for every $\alpha>\alpha_0$ there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+The set $D$ is countable, so $\gamma(C)=1$, and $\mathscr P_C=0$ by Theorem~\ref{thm:pp:weight-value}(4). Every field of a pattern with signs lies in $D$. So it lies in $C$ if and only if it is at least $\tau$, and the solutions for $C$ are those for $H=[\tau,\infty)$. The boundary of $H$ is one point. By Theorem~\ref{thm:pp:hard-count-general} for $H$, $\frac1N\log|\Sigma_N|\to\max(0,\log2+\mathscr P_H(\alpha))$ in $L^1$. By Theorem~\ref{thm:pp:weight-value}(3), $\mathscr P_H(\alpha)\le\alpha\log\gamma(H)<0$ for $\alpha>0$, so this limit is less than $\log2$. Limits in $L^1$ are unique, which proves (1). For (2) take the threshold of $H$ from Theorem~\ref{thm:pp:hard-threshold-general} for $\alpha_0$.
+\end{proof}
+
+\begin{remark}[The condition on the boundary]\label{rem:pp:boundary-condition}
+The condition $\gamma(\partial C)=0$ in Theorems~\ref{thm:pp:hard-count-general} and~\ref{thm:pp:hard-threshold-general} cannot be dropped. For the set $C$ of Lemma~\ref{lem:pp:boundary-counterexample} and Gaussian patterns, $\frac1N\log|\Sigma_N|\to\log2$, and solutions exist at every density with a probability that tends to one. For random signs both statements are false. The boundary of this set is $(-\infty,\tau]$. The Gaussian Theorems~\ref{thm:pp:hard-count} and~\ref{thm:pp:hard-threshold} need no such condition. This is not an error in a source: the preprint of Fu and Sohn treats Gaussian patterns, and Talagrand treats random signs for half-lines.
 \end{remark}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}

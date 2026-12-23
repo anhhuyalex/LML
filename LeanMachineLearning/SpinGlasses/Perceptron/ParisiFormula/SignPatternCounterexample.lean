@@ -65,6 +65,16 @@ theorem exists_patternField_eq_int_mul (σ : Fin N → ℤˣ) {x : Fin N → ℝ
     have hm' : (N : ℤ) = 2 * m + 1 := by exact_mod_cast hm
     exact ⟨l + m, by linarith⟩
 
+/-- Almost surely all entries of the patterns with random signs are signs. -/
+theorem ae_forall_exists_eq_units_rademacher (M N : ℕ) :
+    ∀ᵐ x ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+      rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)), ∀ a i, ∃ u : ℤˣ, x a i = ((u : ℤ) : ℝ) :=
+  Measure.ae_forall_pi_of_ae _ (Measure.ae_forall_pi_of_ae _
+    (P := fun y => ∃ u : ℤˣ, y = ((u : ℤ) : ℝ)) (ae_map_rademacher_eq_or_eq_neg.mono fun x hx => by
+      rcases hx with rfl | rfl
+      · exact ⟨1, by simp⟩
+      · exact ⟨-1, by simp⟩))
+
 /-- **The limit theorem for random signs needs a condition on the discontinuities** (OpenAI,
 Remark 8.6). For the indicator function of the rational numbers and `N` patterns with random signs,
 the free energy per spin does not converge. -/
@@ -72,8 +82,6 @@ theorem not_tendsto_integral_perceptronFreeEnergy_rademacher_indicator_rat (c : 
     ¬ Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy
         ((Set.range ((↑) : ℚ → ℝ)).indicator 1) x ∂(Measure.pi fun _ : Fin N =>
           Measure.pi fun _ : Fin N => rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ))) atTop (𝓝 c) := by
-  have : IsProbabilityMeasure (rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) :=
-    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
   intro hlim
   -- the free energy per spin when all fields give the same value
   have hval {N : ℕ} (hN : N ≠ 0) {v : ℝ} (h : ∀ (σ : Fin N → ℤˣ) (x : Fin N → ℝ),
@@ -82,14 +90,7 @@ theorem not_tendsto_integral_perceptronFreeEnergy_rademacher_indicator_rat (c : 
       (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy ((Set.range ((↑) : ℚ → ℝ)).indicator 1) x
         ∂(Measure.pi fun _ : Fin N => Measure.pi fun _ : Fin N =>
           rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) = v := by
-    have hsign : ∀ᵐ y ∂rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ), ∃ u : ℤˣ, y = ((u : ℤ) : ℝ) :=
-      (ae_map_iff (by fun_prop) (by
-        convert (Set.finite_range fun u : ℤˣ => ((u : ℤ) : ℝ)).measurableSet using 1
-        ext y
-        simp [eq_comm])).2 (ae_of_all _ fun u => ⟨u, rfl⟩)
-    have hall := Measure.ae_forall_pi_of_ae (ι := Fin N) _
-      (Measure.ae_forall_pi_of_ae (ι := Fin N) _ hsign)
-    rw [integral_congr_ae (hall.mono fun x hx =>
+    rw [integral_congr_ae ((ae_forall_exists_eq_units_rademacher N N).mono fun x hx =>
       perceptronFreeEnergy_eq_mul_of_forall_eq fun a σ => h σ (x a) (hx a))]
     simp [hN]
   -- along the squares the value is `1`

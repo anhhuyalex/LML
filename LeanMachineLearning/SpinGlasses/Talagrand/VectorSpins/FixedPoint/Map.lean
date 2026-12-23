@@ -25,16 +25,6 @@ namespace SpinGlasses
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- The field exponent (1.371) is jointly measurable in the field and the spin. -/
-theorem measurable_skVectorFieldExponent_joint {d : ℕ} (ξ : α → Fin d → ℝ)
-    (hξ : ∀ u, Measurable (fun a => ξ a u)) (β : ℝ) (ρ q : Fin d → Fin d → ℝ) :
-    Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 := by
-  simp only [skVectorFieldExponent_def]
-  exact (Finset.measurable_sum _ fun w _ => ((measurable_pi_apply w).comp measurable_fst).mul
-    ((hξ w).comp measurable_snd)).add (measurable_const.mul (Finset.measurable_sum _
-      fun w _ => Finset.measurable_sum _ fun w' _ =>
-        (((hξ w).comp measurable_snd).mul ((hξ w').comp measurable_snd)).mul measurable_const))
-
 /-- The replica Gibbs average of the field model is measurable in the field. -/
 theorem measurable_skVectorFieldAverage {d : ℕ} {R : Type*} [Fintype R] (μ : Measure α)
     [IsProbabilityMeasure μ]

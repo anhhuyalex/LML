@@ -102,6 +102,12 @@ theorem exists_forall_integral_log_max_weight_sub_le_of_moments {η : ℝ} (τ m
     ring_nf
   · simpa [indicator_of_mem (mem_Ici.2 hy)] using hvτ y
 
+/-- The activation `log (v ∨ exp (-n))` is continuous wherever `v` is. -/
+theorem ae_continuousAt_log_max_exp_neg {ρ : Measure ℝ} (hc : ∀ᵐ x ∂ρ, ContinuousAt v x) (n : ℕ) :
+    ∀ᵐ x ∂ρ, ContinuousAt (fun y => Real.log (max (v y) (Real.exp (-n)))) x :=
+  hc.mono fun _ hx =>
+    (hx.max continuousAt_const).log (lt_max_of_lt_right (Real.exp_pos _)).ne'
+
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {M : ℕ → ℕ}
 
 /-- **The free energy of the Ising perceptron for a weight with zeros and general patterns, at every
@@ -126,15 +132,12 @@ theorem tendsto_integral_abs_log_max_weight_sub_of_moments
     (∫ x, |x| ^ 3 ∂μ) hκ0 hκ hη
   filter_upwards [(Real.tendsto_exp_neg_atTop_nhds_zero.comp
     (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_le_const hε] with n hn
-  -- the activation `log (v ∨ exp (-n))`
-  have hcn : ∀ᵐ x ∂gaussianReal 0 1,
-      ContinuousAt (fun y => Real.log (max (v y) (Real.exp (-n)))) x := hc.mono fun x hx =>
-    (hx.max continuousAt_const).log (lt_max_of_lt_right (Real.exp_pos _)).ne'
   have hlim := tendsto_integral_abs_max_perceptronFreeEnergy_sub_of_sq (b := fun N => -(κ * N))
     (κ := -κ) (fun N hN => by field_simp)
     (fun N _ => (memLp_two_and_variance_perceptronFreeEnergy_le (Measure.pi fun _ : Fin N => μ)
       (hF n).1 (hF n).2.1 (M N)).1)
-    (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 h1 h2 (hF n).1 (hF n).2.1 hcn hα hM)
+    (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 h1 h2 (hF n).1 (hF n).2.1
+      (ae_continuousAt_log_max_exp_neg hc n) hα hM)
   filter_upwards [hcomp, hlim.eventually_le_const (half_pos ha),
     hM.eventually_le_const (lt_add_one α)] with N hN hN1 hN2
   have hle (y : ℝ) := (hF n).2.2.2 y
@@ -160,12 +163,8 @@ theorem tendsto_integral_abs_log_max_weight_sub_rademacher
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) -
         (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue v α)).toReal|
           ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
-            rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ))) atTop (𝓝 0) := by
-  have : IsProbabilityMeasure (rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) :=
-    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
-  refine tendsto_integral_abs_log_max_weight_sub_of_moments ?_
-    ((integral_map_rademacher fun x => x).trans (by norm_num))
-    ((integral_map_rademacher fun x => x ^ 2).trans (by norm_num)) hv hvτ hv1 hc hκ0 hκ hα hM
-  exact (integrable_map_measure (by fun_prop) (by fun_prop)).2 .of_finite
+            rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ))) atTop (𝓝 0) :=
+  tendsto_integral_abs_log_max_weight_sub_of_moments moments_map_rademacher.1
+    moments_map_rademacher.2.1 moments_map_rademacher.2.2 hv hvτ hv1 hc hκ0 hκ hα hM
 
 end SpinGlasses

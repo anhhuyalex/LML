@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
@@ -209,16 +210,6 @@ theorem memLp_two_shcherbinaTirozzi_overlaps_sub_sq {N M : ℕ} {κ h : ℝ} (h�
   simp only [pow_two (_ - _)]
   exact ⟨m1.mul (r := 2) m1, m2.mul (r := 2) m2⟩
 
-/-- Moving the center of a mean absolute deviation. -/
-private theorem integral_abs_sub_le_add_abs_sub {A : Type*} [MeasurableSpace A] {P : Measure A}
-    [IsProbabilityMeasure P] {f : A → ℝ} {c : ℝ} (hf : Integrable (fun x => f x - c) P) (a : ℝ) :
-    ∫ x, |f x - a| ∂P ≤ (∫ x, |f x - c| ∂P) + |c - a| := by
-  have h := integral_mono_of_nonneg (ae_of_all P fun x => abs_nonneg (f x - a))
-    (hf.abs.add (integrable_const |c - a|)) (ae_of_all P fun x => abs_sub_le (f x) c a)
-  refine h.trans_eq ?_
-  simp only [Pi.add_apply]
-  rw [integral_add hf.abs (integrable_const _), integral_const, probReal_univ, one_smul]
-
 /-- The dominating function of the weighted overlap errors and its integral. -/
 private theorem integrable_weighted_sum_and_integral_le {A : Type*} [MeasurableSpace A]
     {P : Measure A} {X Y E J : A → ℝ} {n K C C' c : ℝ} (hX : Integrable X P)
@@ -287,8 +278,9 @@ private theorem add_integral_abs_mul_integral_exp_le {N : ℕ} {G : Measure (ℝ
         (|ρ - a| + |q - b|) * ∫ σ : ℝ^N, Real.exp (t * ((N : ℝ)⁻¹ * ‖σ‖ ^ 2)) ∂G := by
   have hJ0 : 0 ≤ ∫ σ : ℝ^N, Real.exp (t * ((N : ℝ)⁻¹ * ‖σ‖ ^ 2)) ∂G :=
     integral_nonneg fun _ => (Real.exp_pos _).le
-  have g1 := integral_abs_sub_le_add_abs_sub (m₁.integrable one_le_two) a
-  have g2 := integral_abs_sub_le_add_abs_sub (m₂.integrable one_le_two) b
+  have g1 := integral_norm_sub_le_add_norm_sub (m₁.integrable one_le_two) a
+  have g2 := integral_norm_sub_le_add_norm_sub (m₂.integrable one_le_two) b
+  simp only [Real.norm_eq_abs] at g1 g2
   have hy := add_mul_le_sqrt_mul_add hs (sq_integral_abs_le_integral_sq m₁.integrable_sq)
     (sq_integral_abs_le_integral_sq m₂.integrable_sq) (sq_integral_exp_mul_le h)
   refine (mul_le_mul_of_nonneg_right (add_le_add g1 g2) hJ0).trans ?_

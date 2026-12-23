@@ -293,6 +293,15 @@ theorem tendsto_measureReal_perceptronFreeEnergy_sub_of_moments
       (M N)).1.const_mul (N : ℝ)⁻¹).sub (memLp_const _))
     (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 h1 h2 hf hK hc hα hM) hε
 
+/-- The third moment, the mean and the variance of a random sign. -/
+theorem moments_map_rademacher :
+    Integrable (fun x => |x| ^ 3) (rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) ∧
+      ∫ x, x ∂(rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) = 0 ∧
+      ∫ x, x ^ 2 ∂(rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) = 1 :=
+  ⟨(integrable_map_measure (by fun_prop) (by fun_prop)).2 .of_finite,
+    (integral_map_rademacher fun x => x).trans (by norm_num),
+    (integral_map_rademacher fun x => x ^ 2).trans (by norm_num)⟩
+
 /-- **Patterns with random signs** (OpenAI, Theorem 8.5): the free energy per spin has the same
 limit as for Gaussian patterns. -/
 theorem tendsto_integral_perceptronFreeEnergy_rademacher
@@ -301,12 +310,8 @@ theorem tendsto_integral_perceptronFreeEnergy_rademacher
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
         ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
           rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ))) atTop
-      (𝓝 (perceptronParisiValue f α)) := by
-  have : IsProbabilityMeasure (rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) :=
-    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
-  refine tendsto_integral_perceptronFreeEnergy_of_moments ?_
-    ((integral_map_rademacher fun x => x).trans (by norm_num))
-    ((integral_map_rademacher fun x => x ^ 2).trans (by norm_num)) hf hK hc hα hM
-  exact (integrable_map_measure (by fun_prop) (by fun_prop)).2 .of_finite
+      (𝓝 (perceptronParisiValue f α)) :=
+  tendsto_integral_perceptronFreeEnergy_of_moments moments_map_rademacher.1
+    moments_map_rademacher.2.1 moments_map_rademacher.2.2 hf hK hc hα hM
 
 end SpinGlasses

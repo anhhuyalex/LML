@@ -11,6 +11,7 @@ public import
   LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
 
 /-!
@@ -280,6 +281,16 @@ theorem skVectorFieldExponent_def {α D : Type*} [Fintype D] (ξ : α → D → 
     (ρ q : D → D → ℝ) (y : D → ℝ) (a : α) :
     skVectorFieldExponent ξ β ρ q y a =
       ∑ u, y u * ξ a u + β ^ 2 / 2 * ∑ u, ∑ v, ξ a u * ξ a v * (ρ u v - q u v) := rfl
+
+/-- The field exponent (1.371) is jointly measurable in the field and the spin. -/
+theorem measurable_skVectorFieldExponent_joint {α D : Type*} [MeasurableSpace α] [Fintype D]
+    (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u)) (β : ℝ) (ρ q : D → D → ℝ) :
+    Measurable fun p : (D → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 := by
+  simp only [skVectorFieldExponent_def]
+  refine (measurable_fst.dotProduct ((measurable_pi_iff.2 hξ).comp measurable_snd)).add
+    (measurable_const.mul (Finset.measurable_sum _ fun w _ => Finset.measurable_sum _ fun w' _ =>
+      ?_))
+  exact (((hξ w).comp measurable_snd).mul ((hξ w').comp measurable_snd)).mul measurable_const
 
 /-- Unfolding `skVectorFieldExponent` when the field is scaled by `β`. -/
 theorem skVectorFieldExponent_mul_left {α D : Type*} [Fintype D] (ξ : α → D → ℝ) (β : ℝ)

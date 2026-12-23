@@ -114,12 +114,8 @@ theorem skVectorCavityAverage_zero_centered_mul_eq_zero {d N : ℕ} {Ω : Type*}
       (Finset.measurable_sum _ fun w _ => ?_)
     exact ((hξ w).comp ((measurable_pi_apply _).comp measurable_snd)).mul
       ((hξ w).comp ((measurable_pi_apply _).comp measurable_snd))
-  have hEj₂ : Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 := by
-    simp only [skVectorFieldExponent_def]
-    exact (Finset.measurable_sum _ fun w _ => ((measurable_pi_apply w).comp measurable_fst).mul
-      ((hξ w).comp measurable_snd)).add (measurable_const.mul (Finset.measurable_sum _
-        fun w _ => Finset.measurable_sum _ fun w' _ =>
-          (((hξ w).mul (hξ w')).comp measurable_snd).mul measurable_const))
+  have hEj₂ : Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 :=
+    measurable_skVectorFieldExponent_joint ξ hξ β ρ q
   have hAm : Measurable A := measurable_integral_pi_tilted
     (μ := Measure.pi fun _ : Fin N => μ) (ι := Fin 2)
     (E := fun x τ => skVectorEnergy N (β * Real.sqrt ((N : ℝ) / ((N : ℝ) + 1))) x
@@ -160,12 +156,8 @@ theorem skVectorCavityAverage_zero_pair_mul_eq_zero {d N : ℕ} {Ω : Type*} [Me
       measurable_const
   set B : (Fin d → ℝ) → ℝ := fun y => ∫ a, Ψ₂ a ∂(Measure.pi fun _ : Fin 2 =>
     μ.tilted (skVectorFieldExponent ξ β ρ q y)) with hB
-  have hEj₂ : Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 := by
-    simp only [skVectorFieldExponent_def]
-    exact (Finset.measurable_sum _ fun w _ => ((measurable_pi_apply w).comp measurable_fst).mul
-      ((hξ w).comp measurable_snd)).add (measurable_const.mul (Finset.measurable_sum _
-        fun w _ => Finset.measurable_sum _ fun w' _ =>
-          (((hξ w).comp measurable_snd).mul ((hξ w').comp measurable_snd)).mul measurable_const))
+  have hEj₂ : Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 :=
+    measurable_skVectorFieldExponent_joint ξ hξ β ρ q
   have hHm : Measurable fun ω u => Y u ω := measurable_pi_iff.2 hYm
   -- step 4: the field average vanishes by Eq. (1.372)
   have hBy : ∀ y, B y = (∫ a, ξ a u ∂(μ.tilted (skVectorFieldExponent ξ β ρ q y))) *
@@ -232,12 +224,8 @@ theorem skVectorCavityAverage_zero_diag_mul_eq_zero {d N : ℕ} {Ω : Type*} [Me
   have hΨ₂m : Measurable fun a : Fin 2 → α => ξ (a 0) u * ξ (a 0) v - ρ u v :=
     (((hξ u).comp (measurable_pi_apply 0)).mul ((hξ v).comp (measurable_pi_apply 0))).sub
       measurable_const
-  have hEj₂ : Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 := by
-    simp only [skVectorFieldExponent_def]
-    exact (Finset.measurable_sum _ fun w _ => ((measurable_pi_apply w).comp measurable_fst).mul
-      ((hξ w).comp measurable_snd)).add (measurable_const.mul (Finset.measurable_sum _
-        fun w _ => Finset.measurable_sum _ fun w' _ =>
-          (((hξ w).mul (hξ w')).comp measurable_snd).mul measurable_const))
+  have hEj₂ : Measurable fun p : (Fin d → ℝ) × α => skVectorFieldExponent ξ β ρ q p.1 p.2 :=
+    measurable_skVectorFieldExponent_joint ξ hξ β ρ q
   have hHm : Measurable fun ω u => Y u ω := measurable_pi_iff.2 hYm
   have hBy : ∀ y, ∫ a, (ξ (a 0) u * ξ (a 0) v - ρ u v) ∂(Measure.pi fun _ : Fin 2 =>
       μ.tilted (skVectorFieldExponent ξ β ρ q y)) =

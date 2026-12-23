@@ -550,14 +550,9 @@ section RademacherTransition
 /-- The Rademacher law on `ℝ` (`±1` with probability `1 / 2`). -/
 local notation "ℛ" => rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)
 
-instance : IsProbabilityMeasure ℛ :=
-  ⟨by rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, preimage_univ, measure_univ]⟩
-
 /-- The Rademacher prior is supported in `[-1, 1]`. -/
-theorem ae_abs_le_one_rademacher : ∀ᵐ x ∂ℛ, |x| ≤ 1 := by
-  rw [ae_map_iff (by fun_prop) (measurableSet_le (by fun_prop) measurable_const)]
-  refine .of_forall fun u => ?_
-  rcases Int.units_eq_one_or u with rfl | rfl <;> norm_num
+theorem ae_abs_le_one_rademacher : ∀ᵐ x ∂ℛ, |x| ≤ 1 :=
+  ae_map_rademacher_eq_or_eq_neg.mono fun x hx => by rcases hx with rfl | rfl <;> simp
 
 /-- Explicit posterior mean for `ℛ`: `⟨x⟩ = tanh (√s * y)`. -/
 theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :

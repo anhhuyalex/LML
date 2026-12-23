@@ -87,6 +87,17 @@ theorem integral_rademacher (g : ℤˣ → ℝ) : ∫ u, g u ∂rademacher = (g 
   simp
   ring
 
+/-- The Rademacher law on `ℝ`, as an image of the law on `ℤˣ`, is a probability measure. -/
+instance : IsProbabilityMeasure (rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) :=
+  (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
+
+/-- The Rademacher law on `ℝ` is carried by `1` and `-1`. -/
+theorem ae_map_rademacher_eq_or_eq_neg :
+    ∀ᵐ x ∂rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ), x = 1 ∨ x = -1 := by
+  refine (ae_map_iff (by fun_prop) ((measurableSet_singleton 1).union
+    (measurableSet_singleton (-1)))).2 (ae_of_all _ fun u => ?_)
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
+
 /-- The mean of a real function under the `±1`-valued Rademacher law on `ℝ` is the average of its
 values at `±1`. The function is arbitrary, since `ℤˣ → ℝ` is a measurable embedding. -/
 theorem integral_map_rademacher (g : ℝ → ℝ) :

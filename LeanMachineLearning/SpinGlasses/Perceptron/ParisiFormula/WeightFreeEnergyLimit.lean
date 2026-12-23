@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraint
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightVariationalValue
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 
 /-!
 # The free energy of the Ising perceptron for a weight with zeros
@@ -124,15 +125,6 @@ theorem integral_log_max_weight_sub_le (hN : N ≠ 0) (hv : Measurable v)
     push_cast
     ring_nf
   · simpa [indicator_of_mem (mem_Ici.2 hy)] using hvτ y
-
-/-- The mean distance to a number changes by at most the distance of the numbers. -/
-private theorem integral_abs_sub_le_add_abs {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {X : Ω → ℝ} (hX : Integrable X P) (p ℓ : ℝ) :
-    ∫ ω, |X ω - ℓ| ∂P ≤ ∫ ω, |X ω - p| ∂P + |p - ℓ| := by
-  have h := (hX.sub (integrable_const p)).abs
-  refine (integral_mono (hX.sub (integrable_const ℓ)).abs (h.add (integrable_const |p - ℓ|))
-    fun ω => abs_sub_le _ _ _).trans_eq ((integral_add h (integrable_const _)).trans ?_)
-  simp
 
 /-- The truncated logarithms of the two partition functions are ordered as the weights. -/
 theorem log_max_weight_le_max_perceptronFreeEnergy (b : ℝ) (hv0 : 0 ≤ v)
@@ -280,8 +272,9 @@ theorem tendsto_integral_abs_log_max_weight_sub_of_eventually {M : ℕ → ℕ}
     (tendsto_max_perceptronParisiValue_log_max κ hv hvτ hv1 hα) _ (half_pos ha))).exists
   filter_upwards [hn1] with N hN
   rw [Real.dist_eq] at hn2
-  exact (integral_abs_sub_le_add_abs ((integrable_log_max_weight (neg_nonpos.2 (by positivity)) hv
-    hv0 hv1 (Q N)).const_mul (N : ℝ)⁻¹) _ _).trans_lt
+  exact (integral_norm_sub_le_add_norm_sub (((integrable_log_max_weight
+    (neg_nonpos.2 (by positivity)) hv hv0 hv1 (Q N)).const_mul (N : ℝ)⁻¹).sub
+      (integrable_const _)) _).trans_lt
       ((add_lt_add_of_le_of_lt hN hn2).trans_eq (add_halves a))
 
 /-- **The free energy for a weight with zeros, under an overlap condition.** Let

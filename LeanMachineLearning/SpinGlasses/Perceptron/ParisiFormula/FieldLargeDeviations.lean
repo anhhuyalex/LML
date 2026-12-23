@@ -342,13 +342,10 @@ theorem ae_hasLDP_patternFieldEmpiricalLaw_rademacher
     (hα : 0 < α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     ∀ᵐ ω ∂P, HasLDP atTop (fun N => (M N : ℝ≥0)⁻¹) (fun N => patternFieldEmpiricalLaw (X N ω))
       (patternFieldRate α) := by
-  have : IsProbabilityMeasure (rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) :=
-    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
   refine ae_hasLDP_patternFieldEmpiricalLaw_of_hasSubgaussianMGF
     (hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero (a := -1) (b := 1) aemeasurable_id ?_ ?_)
     ((integral_map_rademacher fun x => x ^ 2).trans (by norm_num)) hX hα hM
-  · refine (ae_map_iff (by fun_prop) measurableSet_Icc).2 (ae_of_all _ fun u => ?_)
-    rcases Int.units_eq_one_or u with h | h <;> simp [h]
+  · exact ae_map_rademacher_eq_or_eq_neg.mono fun x hx => by rcases hx with rfl | rfl <;> simp
   · exact (integral_map_rademacher fun x => x).trans (by norm_num)
 
 end RandomPatterns
