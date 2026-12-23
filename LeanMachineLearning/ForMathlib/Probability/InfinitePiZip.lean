@@ -9,18 +9,21 @@ public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.ProductMeasure
 
 /-!
-# Zipping two infinite product measures
+# Regrouping the coordinates of infinite product measures
 
-The product of two infinite product measures `(⊗ᵢ μᵢ) ⊗ (⊗ᵢ νᵢ)` is carried by the coordinatewise
-pairing `(x, y) ↦ (xᵢ, yᵢ)ᵢ` to the infinite product `⊗ᵢ (μᵢ ⊗ νᵢ)`. Mathlib has the finite
-version (`measurePreserving_arrowProdEquivProdArrow`) and the cylinder criterion
-`Measure.eq_infinitePi`, which we combine. Conversely, splitting the coordinates of `⊗ᵢ (μᵢ ⊗ νᵢ)`
-gives `(⊗ᵢ μᵢ) ⊗ (⊗ᵢ νᵢ)` (`MeasureTheory.Measure.infinitePi_prod_map_unzip`). Similarly the
-replicas `r ∈ R` of independent vectors `x_i : R → X` with i.i.d. coordinates are independent
-copies of `⊗ᵢ μᵢ` (`MeasureTheory.Measure.infinitePi_pi_map_transpose`).
+This file collects elementary regroupings of independent families.
 
-A sequence of independent variables can also be cut into finite blocks, with one more independent
-variable for every block (`MeasureTheory.Measure.infinitePi_prod_map_blocks`).
+* `infinitePi_prod_map_zip`: the coordinatewise pairing `(x, y) ↦ (xᵢ, yᵢ)ᵢ` maps
+  `(⊗ᵢ μᵢ) ⊗ (⊗ᵢ νᵢ)` to `⊗ᵢ (μᵢ ⊗ νᵢ)`. Mathlib's `Measure.infinitePi_prod_infinitePi` is the case
+  in which `μᵢ` and `νᵢ` are measures on the same space.
+* `infinitePi_prod_map_unzip`: splitting the coordinates of `⊗ᵢ (μᵢ ⊗ νᵢ)`.
+* `measurePreserving_optionRec_prod_infinitePi`: adding one independent coordinate.
+* `measurePreserving_infinitePi_infinitePi_comp_of_injective`: selecting the entries of an
+  independent array along an injective map.
+* `measurePreserving_infinitePi_infinitePi_swap`: transposing an independent array. The case of
+  i.i.d. replicas is `infinitePi_pi_map_transpose`.
+* `infinitePi_prod_map_blocks`: cutting a sequence of independent variables into finite blocks,
+  with one more independent variable for every block.
 -/
 
 @[expose] public section
@@ -32,41 +35,91 @@ namespace MeasureTheory.Measure
 variable {ι X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
 /-- Pairing the coordinates of a pair of infinite product measures gives the infinite product of
-the product measures. -/
-theorem infinitePi_prod_map_zip (μ : ι → Measure X) (ν : ι → Measure Y)
+the product measures. The spaces can depend on the coordinate, and `μ i` and `ν i` can be measures
+on different spaces. -/
+theorem infinitePi_prod_map_zip {X Y : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    [∀ i, MeasurableSpace (Y i)] (μ : ∀ i, Measure (X i)) (ν : ∀ i, Measure (Y i))
     [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)] :
     ((infinitePi μ).prod (infinitePi ν)).map (fun p i => (p.1 i, p.2 i)) =
       infinitePi fun i => (μ i).prod (ν i) := by
-  have hz : Measurable fun p : (ι → X) × (ι → Y) => fun i => (p.1 i, p.2 i) := by fun_prop
-  refine eq_infinitePi (fun i => (μ i).prod (ν i)) fun s t ht => ?_
-  rw [Measure.map_apply hz (MeasurableSet.pi s.countable_toSet fun i hi => ht i hi)]
-  have hpre : (fun p : (ι → X) × (ι → Y) => fun i => (p.1 i, p.2 i)) ⁻¹' Set.pi (↑s) t =
-      Prod.map s.restrict s.restrict ⁻¹'
-        ((MeasurableEquiv.arrowProdEquivProdArrow X Y s).symm ⁻¹'
-          Set.univ.pi fun i : s => t i) := by
+  -- it is enough to compare the measures of the cylinders over products of measurable sets
+  refine eq_infinitePi_generateFrom
+    (C := fun i => Set.image2 (· ×ˢ ·) {s : Set (X i) | MeasurableSet s}
+      {s : Set (Y i) | MeasurableSet s})
+    (fun _ => generateFrom_prod) (fun _ => isPiSystem_prod) fun s t ht => ?_
+  choose! u hu v hv ht using ht
+  have h1 : (s : Set ι).pi t = (s : Set ι).pi fun i => u i ×ˢ v i :=
+    Set.pi_congr rfl fun i hi => (ht i hi).symm
+  have h2 : (fun (p : (∀ i, X i) × ∀ i, Y i) i => (p.1 i, p.2 i)) ⁻¹'
+      (s : Set ι).pi (fun i => u i ×ˢ v i) = (s : Set ι).pi u ×ˢ (s : Set ι).pi v := by
     ext p
-    simp [MeasurableEquiv.arrowProdEquivProdArrow, Equiv.arrowProdEquivProdArrow]
-  have hmap : ((infinitePi μ).prod (infinitePi ν)).map (Prod.map s.restrict s.restrict) =
-      (Measure.pi fun i : s => μ i).prod (Measure.pi fun i : s => ν i) := by
-    rw [← Measure.map_prod_map _ _ (Finset.measurable_restrict s) (Finset.measurable_restrict s),
-      infinitePi_map_restrict, infinitePi_map_restrict]
-  have hbox : MeasurableSet (Set.univ.pi fun i : s => t i) :=
-    MeasurableSet.univ_pi fun i => ht i i.property
-  rw [hpre, ← Measure.map_apply (Finset.measurable_restrict s |>.prodMap
-    (Finset.measurable_restrict s)) ((MeasurableEquiv.measurable _) hbox), hmap,
-    ((measurePreserving_arrowProdEquivProdArrow X Y s (fun i => μ i) (fun i => ν i)).symm
-      (MeasurableEquiv.arrowProdEquivProdArrow X Y s)).measure_preimage hbox.nullMeasurableSet,
-    Measure.pi_pi]
-  exact Finset.prod_coe_sort s fun i => ((μ i).prod (ν i)) (t i)
+    simp only [Set.mem_preimage, Set.mem_pi, Set.mem_prod, ← forall_and]
+  rw [h1, map_apply (by fun_prop) (.pi s.countable_toSet fun i hi => (hu i hi).prod (hv i hi)), h2,
+    prod_prod, infinitePi_pi _ hu, infinitePi_pi _ hv, ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun i hi => by rw [← ht i hi, prod_prod]
 
 /-- **Unzipping.** Splitting the coordinates of an infinite product of product measures gives the
 product of the two infinite products: the first and the second components are independent. -/
-theorem infinitePi_prod_map_unzip (μ : ι → Measure X) (ν : ι → Measure Y)
+theorem infinitePi_prod_map_unzip {X Y : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    [∀ i, MeasurableSpace (Y i)] (μ : ∀ i, Measure (X i)) (ν : ∀ i, Measure (Y i))
     [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)] :
     (infinitePi fun i => (μ i).prod (ν i)).map (fun g => (fun i => (g i).1, fun i => (g i).2)) =
       (infinitePi μ).prod (infinitePi ν) := by
   rw [← infinitePi_prod_map_zip, Measure.map_map (by fun_prop) (by fun_prop)]
   exact Measure.map_id
+
+/-- **Adding one independent coordinate.** An element with the law `μ none` and an independent
+family with the law `⊗ᵢ μ (some i)` form together a family indexed by `Option ι` with the law
+`⊗ μ`. This is the infinite version of `Measure.pi_map_piOptionEquivProd`. -/
+theorem measurePreserving_optionRec_prod_infinitePi {X : Option ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)] :
+    MeasurePreserving (fun (p : X none × ∀ i, X (some i)) k => Option.rec p.1 p.2 k)
+      ((μ none).prod (infinitePi fun i => μ (some i))) (infinitePi μ) := by
+  have hm : Measurable fun (p : X none × ∀ i, X (some i)) (k : Option ι) =>
+      (Option.rec p.1 p.2 k : X k) := by
+    refine measurable_pi_iff.2 fun k => ?_
+    cases k <;> dsimp only <;> fun_prop
+  refine ⟨hm, eq_infinitePi μ fun s t ht => ?_⟩
+  classical
+  rw [map_apply hm (.pi s.countable_toSet ht)]
+  -- the coordinate `none` is constrained only if it belongs to `s`
+  have hpre : (fun (p : X none × ∀ i, X (some i)) (k : Option ι) =>
+      (Option.rec p.1 p.2 k : X k)) ⁻¹' (s : Set (Option ι)).pi t =
+      (if none ∈ s then t none else Set.univ) ×ˢ (s.eraseNone : Set ι).pi fun i => t (some i) := by
+    ext p
+    by_cases h : none ∈ s <;> simp [h, Set.mem_pi, Option.forall]
+  rw [hpre, prod_prod, infinitePi_pi _ fun i hi => ht _ (Finset.mem_eraseNone.1 hi)]
+  by_cases h : none ∈ s
+  · rw [ite_eq_left h, ← Finset.mul_prod_erase s _ h, ← Finset.map_some_eraseNone,
+      Finset.prod_map]
+    rfl
+  · rw [ite_eq_right h, measure_univ, one_mul]
+    conv_rhs => rw [← Finset.erase_eq_of_notMem h, ← Finset.map_some_eraseNone, Finset.prod_map]
+    rfl
+
+/-- **Selecting entries of an independent array.** Let the entries `ω i j` be independent with the
+laws `μ i j`. The entries at the places `e s`, for an injective map `e`, are independent with the
+laws of these places. This is `map_infinitePi_infinitePi_of_inj` for an iterated product. -/
+theorem measurePreserving_infinitePi_infinitePi_comp_of_injective {S : Type*} {κ : ι → Type*}
+    {X : ∀ i, κ i → Type*} [∀ i j, MeasurableSpace (X i j)] (μ : ∀ i j, Measure (X i j))
+    [∀ i j, IsProbabilityMeasure (μ i j)] {e : S → Σ i, κ i} (he : Function.Injective e) :
+    MeasurePreserving (fun (ω : ∀ i j, X i j) s => ω (e s).1 (e s).2)
+      (infinitePi fun i => infinitePi (μ i)) (infinitePi fun s => μ (e s).1 (e s).2) := by
+  have h := map_infinitePi_infinitePi_of_inj (P := fun p : Σ i, κ i => μ p.1 p.2) he
+  rw [← infinitePi_map_piCurry_symm, map_map (by fun_prop) (by fun_prop)] at h
+  exact ⟨by fun_prop, h⟩
+
+/-- **Transposing an independent array.** If the entries `ω i k` are independent with the laws
+`μ i k`, then the columns are independent, and the column `k` has the law `⊗ᵢ μ i k`. For finite
+index types and σ-finite measures this is `measurePreserving_pi_pi_swap`. -/
+theorem measurePreserving_infinitePi_infinitePi_swap {κ : Type*} {X : ι → κ → Type*}
+    [∀ i k, MeasurableSpace (X i k)] (μ : ∀ i k, Measure (X i k))
+    [∀ i k, IsProbabilityMeasure (μ i k)] :
+    MeasurePreserving (fun (ω : ∀ i k, X i k) k i => ω i k)
+      (infinitePi fun i => infinitePi (μ i)) (infinitePi fun k => infinitePi fun i => μ i k) := by
+  have h := measurePreserving_infinitePi_infinitePi_comp_of_injective μ
+    (e := fun p : Σ _ : κ, ι => ⟨p.2, p.1⟩) (by rintro ⟨_, _⟩ ⟨_, _⟩ h; cases h; rfl)
+  exact MeasurePreserving.comp ⟨by fun_prop, infinitePi_map_piCurry fun k i => μ i k⟩ h
 
 /-- **Transposing replicas.** Let `x_i : R → X`, `i ∈ ι`, be independent, each with `|R|` i.i.d.
 coordinates of law `μ i`. Then the `|R|` families `(x_i r)_i`, `r ∈ R`, are independent copies of
@@ -75,14 +128,8 @@ theorem infinitePi_pi_map_transpose {R : Type*} [Fintype R] (μ : ι → Measure
     [∀ i, IsProbabilityMeasure (μ i)] :
     (infinitePi fun i => Measure.pi fun _ : R => μ i).map (fun x r i => x i r) =
       Measure.pi fun _ : R => infinitePi μ := by
-  have h1 := infinitePi_map_curry (ι := ι) (κ := R) fun i _ => μ i
-  have h2 := infinitePi_map_curry (ι := R) (κ := ι) fun _ i => μ i
-  have h3 := infinitePi_map_piCongrLeft (X := fun _ : R × ι => X) (fun p : R × ι => μ p.2)
-    (Equiv.prodComm ι R)
-  simp only [infinitePi_eq_pi] at h1 h2
-  rw [← h1, ← h2, ← h3, Measure.map_map (by fun_prop) (by fun_prop),
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+  simpa only [infinitePi_eq_pi] using
+    (measurePreserving_infinitePi_infinitePi_swap fun i (_ : R) => μ i).map_eq
 
 /-- An infinite family of independent pairs `(x_i 0, x_i 1)` with i.i.d. components gives two
 independent infinite product families `(x_i 0)_i` and `(x_i 1)_i`: the case `R = Fin 2` of

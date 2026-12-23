@@ -95,6 +95,37 @@ theorem overlapArray_ae_mem_and_exchangeable {N : ℕ} (hN : N ≠ 0) {V : Type*
   simp only [Set.mem_singleton_iff, Fin.prefixOverlap_self, Fin.val_last]
   exact div_self (by positivity)
 
+/-- **Weak compactness of the overlap laws.** Every sequence of laws of overlap arrays with nonzero
+numbers of spins has a weakly convergent subsequence. -/
+theorem exists_strictMono_tendsto_overlapArray {N : ℕ → ℕ} (hN : ∀ k, N k ≠ 0) {V : ℕ → Type*}
+    [∀ k, DecidableEq (V k)] {L : ∀ k, Finset (Fin r → V k)}
+    [∀ k, MeasurableSpace ((Fin (N k) → ℤˣ) × L k)]
+    [∀ k, MeasurableSingletonClass ((Fin (N k) → ℤˣ) × L k)] {Ω : ℕ → Type*}
+    [∀ k, MeasurableSpace (Ω k)] {P : ∀ k, Measure (Ω k)} [∀ k, IsProbabilityMeasure (P k)]
+    {G : ∀ k, Ω k → Measure ((Fin (N k) → ℤˣ) × L k)} [∀ k ω, IsProbabilityMeasure (G k ω)]
+    (hG : ∀ k, Measurable (G k)) {μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)}
+    (hμ : ∀ k, (μ k : Measure (ℕ → ℕ → ℝ × ℝ)) =
+      ((P k).bind fun ω => Measure.infinitePi fun _ : ℕ => G k ω).map
+        enrichedOverlapArray[N k, r]) :
+    ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ Γ, Tendsto (fun k => μ (ψ k)) atTop (𝓝 Γ) := by
+  have h k := (overlapArray_ae_mem_and_exchangeable (hN k) (hG k) (hμ k)).2
+  obtain ⟨ψ, Γ, hψ, hΓ, -, -⟩ := exists_tendsto_exchangeable_arrays
+    (isCompact_setOf_posSemidef_pair_diag_mem (T := ℕ) (fun _ => isCompact_singleton)
+      fun _ => isCompact_singleton) μ (fun k => (h k).1) fun k e _ => (h k).2 e e.injective
+  exact ⟨ψ, hψ, Γ, hΓ⟩
+
+/-- The law of the overlap array of the model with truncated cascade weights is a probability
+measure, for every number of spins. -/
+theorem isProbabilityMeasure_cascadeOverlapLaw {N : ℕ} {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ρ : Measure 𝒳} [IsProbabilityMeasure ρ] {f : (Fin N → ℤˣ) → 𝒳 → ℝ}
+    (hf : ∀ σ, Measurable (f σ)) {L : Finset (Fin r → ℕ)} [Nonempty L] (ζ : ℕ → ℝ) (t : ℝ)
+    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) :
+    IsProbabilityMeasure cascadeOverlapLaw[N, r, ρ, ζ; f, L, b; t, h, u] :=
+  (Measure.isProbabilityMeasure_map_iff measurable_enrichedOverlapArray.aemeasurable).2
+    (isProbabilityMeasure_bind (Measure.measurable_infinitePi_const
+      (measurable_enrichedGibbs_uncurry hf (measurable_truncatedCascadeWeight L) h b
+        u)).aemeasurable (ae_of_all _ fun _ => inferInstance))
+
 /-- **Limits of the overlap-array laws are exchangeable Gram laws.** Let `L N` be eventually
 nonempty leaf sets and `x N` any parameters. Every weak limit `ν`, along a filter `l ≤ atTop`, of
 the laws of the overlap arrays `(R, T)` of the enriched model averaged over the cascade and the
@@ -107,11 +138,8 @@ theorem exchangeable_and_ae_posSemidef_of_tendsto_overlapArray {ζ : ℕ → ℝ
     {L : ℕ → Finset (Fin r → ℕ)} (hL : ∀ᶠ N in atTop, (L N).Nonempty)
     (x : ∀ N, ℝ × (Fin (r + 1) → ℝ) × (Fin (m N) → ℝ))
     {μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)} (hμ : ∀ N, (μ N : Measure (ℕ → ℕ → ℝ × ℝ)) =
-      (((cascadeLaw(ζ).prod ((poissonMeasure (N * (x N).1).toNNReal).prod
-        enrichedLaw[N, L N, ρ N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
-          enrichedGibbs[N, f N, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
-            extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
-        enrichedOverlapArray[N, r]))
+      cascadeOverlapLaw[N, r, ρ N, ζ; f N, L N, b N;
+        (x N).1, (x N).2.1, extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ)])
     {l : Filter ℕ} [l.NeBot] (hl : l ≤ atTop) {ν : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)}
     (hν : Tendsto μ l (𝓝 ν)) :
     (∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
@@ -452,10 +480,7 @@ theorem map_treeOverlap_eq_stepPath_of_tendsto {ζ : ℕ → ℝ} (hζ0 : ∀ p 
     {f : ∀ N, (Fin N → ℤˣ) → 𝒳 N → ℝ} (hf : ∀ N σ, Measurable (f N σ)) {L : ℕ → Finset (Fin r → ℕ)}
     (hL : ∀ᶠ N in atTop, (L N).Nonempty) (t : ℕ → ℝ) (h : ℕ → Fin (r + 1) → ℝ) (b u : ℕ → ℕ × ℕ → ℝ)
     {μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)} (hμ : ∀ N, (μ N : Measure (ℕ → ℕ → ℝ × ℝ)) =
-      (((cascadeLaw(ζ).prod ((poissonMeasure (N * t N).toNNReal).prod
-        enrichedLaw[N, L N, ρ N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
-          enrichedGibbs[N, f N, truncatedCascadeWeight (L N) q.1, h N, b N, u N, q.2.1, q.2.2]).map
-        enrichedOverlapArray[N, r]))
+      cascadeOverlapLaw[N, r, ρ N, ζ; f N, L N, b N; t N, h N, u N])
     (hQ : ∀ k ≤ r, Tendsto (fun N => ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L N,
         (if k ≤ (Fin.prefixOverlap (τ 0).2.val (τ 1).2.val : ℕ) then (1 : ℝ) else 0)
         ∂(Measure.pi fun _ : Fin 2 =>
@@ -500,6 +525,24 @@ theorem map_treeOverlap_eq_stepPath_of_tendsto {ζ : ℕ → ℝ} (hζ0 : ∀ p 
     push_cast
     rfl
 
+/-- **The defect bound with the worst constants of the comparison box.** The bound of
+`eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le` at a parameter
+`x = (t, h, v)` of the box is at most its value for `t = α`, `h_r = H` and `v_j = 1`. -/
+private theorem defect_bound_le_of_mem_comparisonBox {N m : ℕ} {α H s P B S D : ℝ} {C : ℝ}
+    {x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)} (hx : x ∈ comparisonBox[r, m, α, H]) (j : Fin m)
+    (hs : 0 < s) (hP : 0 ≤ P) (hB : 0 < B) (hD : 0 ≤ D) :
+    (Real.log 2 + 2 * N * P * s ^ 2 +
+        3 * (√(N * x.2.1 (Fin.last r) + S + 2 * C ^ 2 * (N * x.1).toNNReal) + D)) /
+          (s * x.2.2 j * B ^ 2) ≤
+      (Real.log 2 + 2 * N * P * s ^ 2 +
+        3 * (√(N * H + S + 2 * C ^ 2 * (N * α).toNNReal) + D)) / (s * B ^ 2) := by
+  have h1 := hx.1.2
+  have h2 := hx.2.1.2.2
+  have hlog := Real.log_nonneg one_le_two
+  refine div_le_div₀ (by positivity) (by gcongr) (by positivity) ?_
+  exact mul_le_mul_of_nonneg_right (le_mul_of_one_le_right hs.le (hx.2.2 j (Set.mem_univ _)).1)
+    (sq_nonneg _)
+
 /-- **The limit step of Lemma 5.5: the Ghirlanda–Guerra identities at the minimizers.** Let the data
 of the comparison functional (the perturbation amplitudes `b N`, the penalties `pen N`, the list
 `enum N` of perturbed exponent pairs) depend on `N`, and let `s N` be the step of the second
@@ -541,11 +584,8 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
       (∀ N, IsMinOn (cascadeComparisonFunctional (ρ N) ζ (L N) (f N) (b N) (q N) (S_q N) (V_q N)
         (δ N) (enum N) (pen N ∘ enum N)) comparisonBox[r, m N, α, H] (x N)) →
       ∀ μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ), (∀ N, (μ N : Measure (ℕ → ℕ → ℝ × ℝ)) =
-        (((cascadeLaw(ζ).prod ((poissonMeasure (N * (x N).1).toNNReal).prod
-          enrichedLaw[N, L N, ρ N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
-            enrichedGibbs[N, f N, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
-              extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
-          enrichedOverlapArray[N, r])) →
+        cascadeOverlapLaw[N, r, ρ N, ζ; f N, L N, b N;
+          (x N).1, (x N).2.1, extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ)]) →
       ∀ (l : Filter ℕ) [l.NeBot], l ≤ atTop → ∀ ν, Tendsto μ l (𝓝 ν) →
         GhirlandaGuerra (ν : Measure (ℕ → ℕ → ℝ × ℝ)) ∧
         (volume.restrict (Set.Ioo (0 : ℝ) 1)).map
@@ -602,15 +642,9 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
     have h := ((hL N).2 hN).2.1 (x N) (hx N) (hmin N) j (hj ▸ hbp) (by simpa [hj] using hpp) (s N)
       hs0 hs2 (by simpa [hj] using hB) _ (hμ N) n k m₁ m₂
     rw [Function.comp_apply, hj] at h
-    rw [Real.norm_eq_abs]
-    refine h.trans (div_le_div₀ (add_nonneg (add_nonneg (Real.log_nonneg one_le_two)
-      (mul_nonneg (mul_nonneg (by positivity) (hpen N _)) (sq_nonneg _)))
-      (mul_nonneg (by norm_num) (add_nonneg (by positivity) (hε N).le))) ?_ (by positivity)
-      (mul_le_mul_of_nonneg_right (le_mul_of_one_le_right hs0.le
-        ((hx N).2.2 j (Set.mem_univ _)).1) (sq_nonneg _)))
-    have h1 := (hx N).1.2
-    have h2 := (hx N).2.1.2.2
-    gcongr
+    rw [add_assoc (√_)] at h ⊢
+    exact h.trans (defect_bound_le_of_mem_comparisonBox (hx N) j hs0 (hpen N _) hbp
+      (add_nonneg (by positivity) (hε N).le))
 
 /-- **The paper's perturbation contains every pair, with an allowed step.** Let the `j`-th pair
 `p = Nat.unpair j` carry the amplitude `b_N(p) = a_N 2^{-j}` for `1 ≤ j ≤ N` and `0` otherwise, and
@@ -743,11 +777,8 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn_dyadic
       (∀ N, IsMinOn (cascadeComparisonFunctional (ρ N) ζ (L N) (f N) (b N) (q N) (S_q N) (V_q N)
         (δ N) (enum N) (pen N ∘ enum N)) comparisonBox[r, N, α, H] (x N)) →
       ∀ μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ), (∀ N, (μ N : Measure (ℕ → ℕ → ℝ × ℝ)) =
-        (((cascadeLaw(ζ).prod ((poissonMeasure (N * (x N).1).toNNReal).prod
-          enrichedLaw[N, L N, ρ N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
-            enrichedGibbs[N, f N, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
-              extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
-          enrichedOverlapArray[N, r])) →
+        cascadeOverlapLaw[N, r, ρ N, ζ; f N, L N, b N;
+          (x N).1, (x N).2.1, extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ)]) →
       ∀ (l : Filter ℕ) [l.NeBot], l ≤ atTop → ∀ ν, Tendsto μ l (𝓝 ν) →
         GhirlandaGuerra (ν : Measure (ℕ → ℕ → ℝ × ℝ)) ∧
         (volume.restrict (Set.Ioo (0 : ℝ) 1)).map

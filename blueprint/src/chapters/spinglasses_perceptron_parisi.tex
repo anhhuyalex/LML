@@ -2062,6 +2062,8 @@ Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the
         ENNReal.tsum_sq_tsum_ite_fiber_div,
         SpinGlasses.ennreal_block_sq_div_eq_tsum_overlap,
         SpinGlasses.integral_cascade_block_sq_div_eq,
+        SpinGlasses.integral_tilted_cascade_block_sq_div_eq,
+        ENNReal.toReal_tsum_sq_tsum_ite_fiber_div,
         MeasureTheory.Integrable.integral_integral_prod_left_comm,
         MeasureTheory.Integrable.integral_integral_prod_eq_integral_integral_integral,
         SpinGlasses.fullCascade_treeOverlap_ge_eq,
@@ -2231,6 +2233,8 @@ under $\Lambda_{N,L}(x)$, with $p=\mathrm{enum}(j)$, is at most the bound of (4)
         SpinGlasses.integral_overlapArray_treeOverlap_eq_sum,
         MeasureTheory.ProbabilityMeasure.map_eq_sum_dirac_of_tendsto,
         SpinGlasses.map_treeOverlap_eq_stepPath_of_tendsto,
+        SpinGlasses.exists_strictMono_tendsto_overlapArray,
+        SpinGlasses.isProbabilityMeasure_cascadeOverlapLaw,
         SpinGlasses.exists_isQuantilePath_integral_spin_mul_indicator_eq}
   \leanok
   \uses{thm:pp:cascade-gg-defect, lem:pp:joint-gg-moments, thm:sg:annealed-gram,
@@ -2280,6 +2284,15 @@ Once $a_N^2\le N$, the square root in the bound is at most $\sqrt N\sqrt{|H|+6+2
 \begin{proposition}[The upper bound]\label{prop:pp:upper-bound}
   \lean{SpinGlasses.integral_enrichedLogPartition_succ_sub_eq_freshPattern,
         SpinGlasses.cascadeComparisonFunctional_test_le,
+        SpinGlasses.enrichedLogPartition_succ_sub,
+        SpinGlasses.cascadeComparisonFunctional_test_le_neg_half,
+        SpinGlasses.hasDerivWithinAt_cascadeComparisonFunctional_h,
+        SpinGlasses.integral_overlapArray_mul_comp_tree_eq,
+        SpinGlasses.integral_cascade_enrichedLogPartition_succ_sub_eq_freshPattern,
+        SpinGlasses.hasDerivAt_cascadeComparisonFunctional_t,
+        SpinGlasses.exists_perturbation_isQuantilePath_limit_of_isMinOn,
+        SpinGlasses.nonpos_of_isMinOn_typedEnergy_of_tendsto,
+        SpinGlasses.tendsto_mul_sqrt_div_sqrt_add_abs_sub,
         SpinGlasses.exists_fieldCap_of_isMinOn,
         SpinGlasses.sum_mul_le_integral_overlap_of_isMinOn,
         SpinGlasses.sum_tail_le_integral_overlap_of_isMinOn,
@@ -2311,7 +2324,7 @@ and hence the $\limsup$ as $N\to\infty$ is at most $\mathscr P_f(\alpha)$.
 \end{proposition}
 \begin{proof}
   \leanok
-For $\alpha=0$ the variational value is $0$ and the left-hand side is at most $CM_N/N\to0$. For $\alpha>0$, approximate $\mathscr P_f(\alpha)$ from above by a step path $q$ on a partition $0=\zeta_0<\zeta_1<\dots<\zeta_k=1$ with $q_k<1$ and $S_I(q)<\infty$, using the infimum over such paths. Suppose for contradiction that the inequality fails with margin $\eta>0$ along a subsequence. Choose $\delta=\eta/(8\alpha)$, the dyadic perturbation scaling $a_N=\sqrt N\,N^{-1/16}$ and $s_N=N^{-1/4}$ of Theorem~\ref{thm:pp:gg-at-minimizers}(2)--(3), and the leaf sets $L_N$ given by Theorem~\ref{thm:pp:gg-at-minimizers}(1) with $0\in L_N$ and truncation penalty at most $1$ for $N\ge1$. By Theorem~\ref{thm:pp:cascade-enriched} and the Poisson comparison bound, the comparison functional at the test point $(\alpha,0,\frac32)$ is at most $-\eta/2$ for all large $N$ along the subsequence. By the coercivity bound of Lemma~5.4 (proved here directly from the comparison functional and the truncation penalty bound $\le1$), there is $H>0$ such that every minimizer $x_N$ on the compact box satisfies $t_N>0$ and $h_{N,r}<H$ for all large $N$ along the subsequence.
+For $\alpha=0$ the variational value is $0$ and the left-hand side is at most $CM_N/N\to0$. For $\alpha>0$, approximate $\mathscr P_f(\alpha)$ from above by a step path $q$ on a partition $0=\zeta_0<\zeta_1<\dots<\zeta_k=1$ with $q_k<1$ and $S_I(q)<\infty$, using the infimum over such paths. Suppose for contradiction that the inequality fails with margin $\eta>0$ along a subsequence. Choose $\delta=\eta/(4\alpha)$, the dyadic perturbation scaling $a_N=\sqrt N\,N^{-1/16}$ and $s_N=N^{-1/4}$ of Theorem~\ref{thm:pp:gg-at-minimizers}(2)--(3), and the leaf sets $L_N$ given by Theorem~\ref{thm:pp:gg-at-minimizers}(1) with $0\in L_N$ and truncation penalty at most $1$ for $N\ge1$. By Theorem~\ref{thm:pp:cascade-enriched} and the Poisson comparison bound, the comparison functional at the test point $(\alpha,0,\frac32)$ is at most $-\eta/2$ for all large $N$ along the subsequence. By the coercivity bound of Lemma~5.4 (proved here directly from the comparison functional and the truncation penalty bound $\le1$), there is $H>0$ such that every minimizer $x_N$ on the compact box satisfies $t_N>0$ and $h_{N,r}<H$ for all large $N$ along the subsequence.
 
 Pass to a further weakly convergent subsequence of the overlap-array laws $\Lambda_{N,L_N}(x_N)$, with limit $\nu$. By Theorem~\ref{thm:pp:gg-at-minimizers}, $\nu$ satisfies the joint Ghirlanda--Guerra identities, is exchangeable, is carried by positive semidefinite pair arrays with unit diagonal, and has tree-overlap marginal~(5.5). Thus $R_{01}$ has a quantile path $p$ with the tail identity~(5.20). At the minimizer, differentiating the comparison functional in $h$ along any nondecreasing direction $\lambda$ with $\lambda_0\ge0$ gives~(5.7), $\sum_i(\zeta_{i+1}-\zeta_i)q_i\lambda_i\le\mathbb E\langle R_{01}\lambda(T_{01})\rangle$; the proof uses the tail directions $\lambda=\mathbf 1\{i\ge j\}$, $j\le r$. In Lean the passage of (5.7) and (5.8) to the limit is stated for any sequence of minimizers along any filter. Since $T_{01}$ takes values in the finite set $\{(i+1)/(r+1):0\le i\le r\}$, the indicator $\mathbf 1\{T_{01}\ge c\}$ agrees on the support with a bounded continuous function (by Tietze extension), so (5.7) passes to the limit and yields $\int_{\zeta_{j-1}}^1 q(u)\,du\le\int_{\zeta_{j-1}}^1 p(u)\,du$ for all $j$; by the tail-order theorem for $V_f$, this gives $V_f(p)\le V_f(q)$. On the other hand, since $t_N>0$, differentiating in $t$ from the left at the minimizer gives~(5.8), whose right-hand side is the mean free-energy increment of one fresh independent pattern. Passing to the limit along the further subsequence via Lemma~4.8 gives $V_f(q)+\delta\le V_f(p)$, contradicting $V_f(p)\le V_f(q)$ since $\delta>0$.
 \end{proof}
@@ -2482,6 +2495,9 @@ Round $\Gamma$ to finite cascades $\Gamma_m$ with levels $0=q_0<\dots<q_r=1$ (Th
         SpinGlasses.hasLaw_labelLaw_pi_two_prod,
         MeasureTheory.Measure.infinitePi_prod_map_unzip,
         MeasureTheory.Measure.infinitePi_pi_map_transpose,
+        MeasureTheory.Measure.measurePreserving_infinitePi_infinitePi_swap,
+        MeasureTheory.Measure.measurePreserving_optionRec_prod_infinitePi,
+        MeasureTheory.Measure.measurePreserving_infinitePi_infinitePi_comp_of_injective,
         MeasureTheory.Measure.infinitePi_pi_two_map_unzip,
         SpinGlasses.integral_leafLabel_pi_two_mul_eq_sq,
         SpinGlasses.integral_leafLabel_pi_two_eq_sq,

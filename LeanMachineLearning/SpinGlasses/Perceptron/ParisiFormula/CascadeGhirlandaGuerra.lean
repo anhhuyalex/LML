@@ -45,6 +45,53 @@ universe u
 
 variable {r N : ℕ} {𝒳 : Type*} [MeasurableSpace 𝒳] {ρ : Measure 𝒳} [IsProbabilityMeasure ρ]
 
+/-- The law of the overlap array of infinitely many replicas of the model with the truncated cascade
+weights on the leaf set `L`, with the parameters `(t, h, u)`: the replicas are independent samples
+of the Gibbs measure at a fixed disorder, and the disorder (the cascade, the Poisson number of
+patterns, the Gaussian fields and the patterns) is random. -/
+scoped notation "cascadeOverlapLaw[" N ", " r ", " ρ ", " ζ "; " f ", " L ", " b "; " t ", " h ",
+    " u "]" =>
+  Measure.map enrichedOverlapArray[N, r] (Measure.bind
+    (Measure.prod cascadeLaw(ζ)
+      (Measure.prod (poissonMeasure (Real.toNNReal (N * t))) enrichedLaw[N, L, ρ]))
+    fun q => Measure.infinitePi fun _ : ℕ =>
+      enrichedGibbs[N, f, truncatedCascadeWeight L (Prod.fst q), h, b, u, Prod.fst (Prod.snd q),
+        Prod.snd (Prod.snd q)])
+
+/-- The defect of the joint Ghirlanda–Guerra identity for the exponent pair `p` and a function `Φ`
+of the replicas `σ i`, `i : R`, at the replica `r₀`. The Gibbs averages of the model with the
+truncated cascade weights, with the parameters `(t, h, u)`, are averaged over the cascade and the
+rest of the disorder. With the overlap monomial `M = R^{p.1} T^{p.2}` and `n = |R|` the defect is
+`𝔼⟨Φ (∑_{i ≠ r₀} M(σ r₀, σ i) - n M(σ r₀, σ new))⟩ + 𝔼⟨Φ⟩ 𝔼⟨M(σ 0, σ 1)⟩`. -/
+local notation "cascadeDefect[" N ", " r ", " ρ ", " ζ "; " f ", " L ", " b "; " t ", " h ", " u
+    "; " p ", " R ", " r₀ ", " Φ "]" =>
+  (∫ q, ∫ σ, Φ (fun i => σ (some i)) *
+      (∑ i ∈ univ.erase r₀, overlapMonomial[N, r, p, σ (some r₀), σ (some i)] -
+        Fintype.card R * overlapMonomial[N, r, p, σ (some r₀), σ none])
+      ∂(Measure.pi fun _ : Option R =>
+        enrichedGibbs[N, f, truncatedCascadeWeight L (Prod.fst q), h, b, u, Prod.fst (Prod.snd q),
+          Prod.snd (Prod.snd q)])
+      ∂(Measure.prod cascadeLaw(ζ)
+        (Measure.prod (poissonMeasure (Real.toNNReal (N * t))) enrichedLaw[N, L, ρ]))) +
+    (∫ q, ∫ σ, Φ σ ∂(Measure.pi fun _ : R =>
+        enrichedGibbs[N, f, truncatedCascadeWeight L (Prod.fst q), h, b, u, Prod.fst (Prod.snd q),
+          Prod.snd (Prod.snd q)])
+      ∂(Measure.prod cascadeLaw(ζ)
+        (Measure.prod (poissonMeasure (Real.toNNReal (N * t))) enrichedLaw[N, L, ρ]))) *
+    (∫ q, ∫ σ, overlapMonomial[N, r, p, σ 0, σ 1] ∂(Measure.pi fun _ : Fin 2 =>
+        enrichedGibbs[N, f, truncatedCascadeWeight L (Prod.fst q), h, b, u, Prod.fst (Prod.snd q),
+          Prod.snd (Prod.snd q)])
+      ∂(Measure.prod cascadeLaw(ζ)
+        (Measure.prod (poissonMeasure (Real.toNNReal (N * t))) enrichedLaw[N, L, ρ])))
+
+/-- The bound `√V + 2 √(Var log W) + ε` for the mean absolute deviation of the log-partition
+function with truncated cascade weights, where `V = N h_r + K² ∑ b² + 2 C² N t` and `W` is the total
+weight of the cascade. -/
+local notation "cascadeDeviation[" N ", " r ", " ζ ", " C ", " b "; " K ", " t ", " h ", " ε "]" =>
+  (√(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 + 2 * (C : ℝ) ^ 2 * Real.toNNReal (N * t)) +
+    2 * √(Var[fun u_c => Real.log (ENNReal.toReal (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i));
+      cascadeLaw(ζ)]) + ε)
+
 /-- **The joint Ghirlanda–Guerra defect bound at a fixed leaf set** (OpenAI, Lemma 5.5 with the
 deviation bound of the proof of Proposition 5.1): if, over the cascade and the rest of the disorder
 jointly, the mean absolute deviation of the log-partition function with truncated cascade weights
@@ -64,18 +111,7 @@ theorem abs_cascade_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {ζ : ℕ 
         ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ])) ≤ D)
     {R : Type*} [Fintype R] [DecidableEq R] (r₀ : R) {Φ : (R → (Fin N → ℤˣ) × L) → ℝ}
     (hΦ : ∀ σ, |Φ σ| ≤ 1) :
-    |(∫ q, ∫ σ, Φ (fun i => σ (some i)) *
-          (∑ i ∈ univ.erase r₀, overlapMonomial[N, r, p, σ (some r₀), σ (some i)] -
-            Fintype.card R * overlapMonomial[N, r, p, σ (some r₀), σ none])
-          ∂(Measure.pi fun _ : Option R =>
-            enrichedGibbs[N, f, truncatedCascadeWeight L q.1, h, b, u, q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ]))) +
-        (∫ q, ∫ σ, Φ σ ∂(Measure.pi fun _ : R =>
-            enrichedGibbs[N, f, truncatedCascadeWeight L q.1, h, b, u, q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ]))) *
-        (∫ q, ∫ σ, overlapMonomial[N, r, p, σ 0, σ 1] ∂(Measure.pi fun _ : Fin 2 =>
-            enrichedGibbs[N, f, truncatedCascadeWeight L q.1, h, b, u, q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ])))| ≤
+    |cascadeDefect[N, r, ρ, ζ; f, L, b; t, h, u; p, R, r₀, Φ]| ≤
       (Real.log 2 + (cascadeTruncatedMeanLogPartition ρ ζ L f b t h (update u p (u p + s)) +
           cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b t h (update u p (u p - s)) -
           2 * cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b t h u) + 3 * D) /
@@ -116,24 +152,11 @@ theorem eventually_abs_cascade_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0)
     {ε : ℝ} (hε : 0 < ε) {R : Type*} [Fintype R] [DecidableEq R] (r₀ : R)
     {Φ : ∀ L : Finset (Fin r → ℕ), (R → (Fin N → ℤˣ) × L) → ℝ} (hΦ : ∀ L σ, |Φ L σ| ≤ 1) :
     ∀ᶠ L : Finset (Fin r → ℕ) in atTop,
-      |(∫ q, ∫ σ, Φ L (fun i => σ (some i)) *
-          (∑ i ∈ univ.erase r₀, overlapMonomial[N, r, p, σ (some r₀), σ (some i)] -
-            Fintype.card R * overlapMonomial[N, r, p, σ (some r₀), σ none])
-          ∂(Measure.pi fun _ : Option R =>
-            enrichedGibbs[N, f, truncatedCascadeWeight L q.1, h, b, u, q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ]))) +
-        (∫ q, ∫ σ, Φ L σ ∂(Measure.pi fun _ : R =>
-            enrichedGibbs[N, f, truncatedCascadeWeight L q.1, h, b, u, q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ]))) *
-        (∫ q, ∫ σ, overlapMonomial[N, r, p, σ 0, σ 1] ∂(Measure.pi fun _ : Fin 2 =>
-            enrichedGibbs[N, f, truncatedCascadeWeight L q.1, h, b, u, q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L, ρ])))| ≤
+      |cascadeDefect[N, r, ρ, ζ; f, L, b; t, h, u; p, R, r₀, Φ L]| ≤
       (Real.log 2 + (cascadeTruncatedMeanLogPartition ρ ζ L f b t h (update u p (u p + s)) +
           cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b t h (update u p (u p - s)) -
           2 * cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b t h u) +
-        3 * (√(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 + 2 * (C : ℝ) ^ 2 * (N * t).toNNReal) +
-          2 * √(Var[fun u_c => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i).toReal;
-            cascadeLaw(ζ)]) + ε)) / (s * u p * b p ^ 2) := by
+        3 * cascadeDeviation[N, r, ζ, C, b; K, t, h, ε]) / (s * u p * b p ^ 2) := by
   have hupd : ∀ y0, |y0| ≤ K → ∀ q, |update u p y0 q| ≤ K := fun y0 hy0 =>
     (Function.forall_update_iff u fun _ z => |z| ≤ K).2 ⟨hy0, fun q _ => hu q⟩
   have hdev := fun y0 (hy0 : |y0| ≤ K) =>
@@ -166,30 +189,16 @@ theorem eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_def
       0 < b (enum j) → ∀ s > 0, 1 ≤ x.2.2 j - s → x.2.2 j + s ≤ 2 →
       ∀ (R : Type u) [Fintype R] [DecidableEq R] (r₀ : R) (Φ : (R → (Fin N → ℤˣ) × L) → ℝ),
       (∀ σ, |Φ σ| ≤ 1) →
-      |(∫ q, ∫ σ, Φ (fun i => σ (some i)) *
-          (∑ i ∈ univ.erase r₀, overlapMonomial[N, r, enum j, σ (some r₀), σ (some i)] -
-            Fintype.card R * overlapMonomial[N, r, enum j, σ (some r₀), σ none])
-          ∂(Measure.pi fun _ : Option R => enrichedGibbs[N, f, truncatedCascadeWeight L q.1,
-            x.2.1, b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ]))) +
-        (∫ q, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f,
-            truncatedCascadeWeight L q.1, x.2.1, b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1,
-            q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ]))) *
-        (∫ q, ∫ σ, overlapMonomial[N, r, enum j, σ 0, σ 1] ∂(Measure.pi fun _ : Fin 2 =>
-            enrichedGibbs[N, f, truncatedCascadeWeight L q.1, x.2.1, b,
-              extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ])))| ≤
+      |cascadeDefect[N, r, ρ, ζ; f, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ);
+        enum j, R, r₀, Φ]| ≤
       (Real.log 2 + (cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b x.1 x.2.1
             (extend enum (update x.2.2 j (x.2.2 j + s)) fun _ => (3 / 2 : ℝ)) +
           cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b x.1 x.2.1
             (extend enum (update x.2.2 j (x.2.2 j - s)) fun _ => (3 / 2 : ℝ)) -
           2 * cascadeTruncatedMeanLogPartition (N := N) ρ ζ L f b x.1 x.2.1
             (extend enum x.2.2 fun _ => (3 / 2 : ℝ))) +
-        3 * (√(N * x.2.1 (Fin.last r) + 2 ^ 2 * ∑' p, b p ^ 2 +
-            2 * (C : ℝ) ^ 2 * (N * x.1).toNNReal) +
-          2 * √(Var[fun u_c => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i).toReal;
-            cascadeLaw(ζ)]) + ε)) / (s * x.2.2 j * b (enum j) ^ 2) := by
+        3 * cascadeDeviation[N, r, ζ, C, b; 2, x.1, x.2.1, ε]) /
+          (s * x.2.2 j * b (enum j) ^ 2) := by
   filter_upwards [eventually_finset_mem_atTop (fun _ => 0),
     eventually_forall_comparisonBox_integral_abs_cascade_enrichedMeanLogPartition_sub_le (ρ := ρ) hN
       hζ0 hζ1 hmono hf hC hb hb0 enum hε (α := α) (H := H)] with L hL hU x hx j hbj s hs hminus
@@ -207,10 +216,8 @@ theorem eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_def
     rw [huj]; exact abs_le.2 ⟨by linarith [(hv j).1], by linarith [(hv j).2]⟩
   have hdefect := abs_cascade_enriched_ghirlandaGuerra_defect_le (ρ := ρ) hN hζ0 hζ1 hmono hf hC
     hx.2.1.1 hx.2.1.2.1 hb hb0 (abs_extend_perturbation_le_two enum hv) hbj hup hs hplusK hminusK
-    hx.1.1 (L := L) (D := √(N * x.2.1 (Fin.last r) + 2 ^ 2 * ∑' p, b p ^ 2 +
-      2 * (C : ℝ) ^ 2 * (N * x.1).toNNReal) +
-        2 * √(Var[fun u_c => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i).toReal;
-          cascadeLaw(ζ)]) + ε) (fun y0 hy0 => ?_) r₀ hΦ
+    hx.1.1 (L := L) (D := cascadeDeviation[N, r, ζ, C, b; 2, x.1, x.2.1, ε])
+    (fun y0 hy0 => ?_) r₀ hΦ
   · rwa [huj, hupd, hupd] at hdefect
   · have hy : y0 ∈ Set.Icc (1 : ℝ) 2 := by
       rw [huj] at hy0
@@ -241,25 +248,11 @@ theorem eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le
       0 < b (enum j) → ∀ s > 0, 1 ≤ x.2.2 j - s → x.2.2 j + s ≤ 2 →
       ∀ (R : Type u) [Fintype R] [DecidableEq R] (r₀ : R) (Φ : (R → (Fin N → ℤˣ) × L) → ℝ),
       (∀ σ, |Φ σ| ≤ 1) →
-      |(∫ q, ∫ σ, Φ (fun i => σ (some i)) *
-          (∑ i ∈ univ.erase r₀, overlapMonomial[N, r, enum j, σ (some r₀), σ (some i)] -
-            Fintype.card R * overlapMonomial[N, r, enum j, σ (some r₀), σ none])
-          ∂(Measure.pi fun _ : Option R => enrichedGibbs[N, f, truncatedCascadeWeight L q.1,
-            x.2.1, b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ]))) +
-        (∫ q, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f,
-            truncatedCascadeWeight L q.1, x.2.1, b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1,
-            q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ]))) *
-        (∫ q, ∫ σ, overlapMonomial[N, r, enum j, σ 0, σ 1] ∂(Measure.pi fun _ : Fin 2 =>
-            enrichedGibbs[N, f, truncatedCascadeWeight L q.1, x.2.1, b,
-              extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ])))| ≤
+      |cascadeDefect[N, r, ρ, ζ; f, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ);
+        enum j, R, r₀, Φ]| ≤
       (Real.log 2 + 2 * N * pen j * s ^ 2 +
-        3 * (√(N * x.2.1 (Fin.last r) + 2 ^ 2 * ∑' p, b p ^ 2 +
-            2 * (C : ℝ) ^ 2 * (N * x.1).toNNReal) +
-          2 * √(Var[fun u_c => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i).toReal;
-            cascadeLaw(ζ)]) + ε)) / (s * x.2.2 j * b (enum j) ^ 2) := by
+        3 * cascadeDeviation[N, r, ζ, C, b; 2, x.1, x.2.1, ε]) /
+          (s * x.2.2 j * b (enum j) ^ 2) := by
   filter_upwards [eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_defect_le
     (ρ := ρ) hN hζ0 hζ1 hmono hf hC hb hb0 enum hε (α := α) (H := H)] with L hL x hx hmin j hbj s hs
     hminus hplus R _ _ r₀ Φ hΦ
@@ -291,25 +284,11 @@ theorem eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le
       2 * (∑' p, b p ^ 2) / N ≤ pen j * (1 / 2 - s) ^ 2 →
       ∀ (R : Type u) [Fintype R] [DecidableEq R] (r₀ : R) (Φ : (R → (Fin N → ℤˣ) × L) → ℝ),
       (∀ σ, |Φ σ| ≤ 1) →
-      |(∫ q, ∫ σ, Φ (fun i => σ (some i)) *
-          (∑ i ∈ univ.erase r₀, overlapMonomial[N, r, enum j, σ (some r₀), σ (some i)] -
-            Fintype.card R * overlapMonomial[N, r, enum j, σ (some r₀), σ none])
-          ∂(Measure.pi fun _ : Option R => enrichedGibbs[N, f, truncatedCascadeWeight L q.1,
-            x.2.1, b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ]))) +
-        (∫ q, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f,
-            truncatedCascadeWeight L q.1, x.2.1, b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1,
-            q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ]))) *
-        (∫ q, ∫ σ, overlapMonomial[N, r, enum j, σ 0, σ 1] ∂(Measure.pi fun _ : Fin 2 =>
-            enrichedGibbs[N, f, truncatedCascadeWeight L q.1, x.2.1, b,
-              extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2])
-          ∂(cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L, ρ])))| ≤
+      |cascadeDefect[N, r, ρ, ζ; f, L, b; x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ);
+        enum j, R, r₀, Φ]| ≤
       (Real.log 2 + 2 * N * pen j * s ^ 2 +
-        3 * (√(N * x.2.1 (Fin.last r) + 2 ^ 2 * ∑' p, b p ^ 2 +
-            2 * (C : ℝ) ^ 2 * (N * x.1).toNNReal) +
-          2 * √(Var[fun u_c => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i).toReal;
-            cascadeLaw(ζ)]) + ε)) / (s * x.2.2 j * b (enum j) ^ 2) := by
+        3 * cascadeDeviation[N, r, ζ, C, b; 2, x.1, x.2.1, ε]) /
+          (s * x.2.2 j * b (enum j) ^ 2) := by
   filter_upwards [eventually_finset_mem_atTop (fun _ => 0),
     eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le (ρ := ρ) hN hζ0 hζ1
       hmono hf hC hb hb0 q S_q V_q δ enum pen hε (α := α) (H := H)] with L hL hdef x hx hmin j hbj
@@ -345,11 +324,8 @@ theorem eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le
         comparisonBox[r, m, α, H] x → ∀ j : Fin m, 0 < b (enum j) → 0 < pen j →
       ∀ s > 0, s ≤ 1 / 2 → 2 * (∑' p, b p ^ 2) / N ≤ pen j * (1 / 2 - s) ^ 2 →
       ∀ Λ : Measure (ℕ → ℕ → ℝ × ℝ),
-      Λ = (((cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod
-        enrichedLaw[N, L, ρ])).bind
-        fun q => Measure.infinitePi fun _ : ℕ => enrichedGibbs[N, f, truncatedCascadeWeight L q.1,
-          x.2.1, b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
-        enrichedOverlapArray[N, r]) →
+      Λ = cascadeOverlapLaw[N, r, ρ, ζ; f, L, b;
+        x.1, x.2.1, extend enum x.2.2 fun _ => (3 / 2 : ℝ)] →
       ∀ (n : ℕ) (k : Fin n) (m₁ m₂ : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ),
       |n * ∫ B, (∏ e, (offDiag[n, B] e).1 ^ m₁ e * (offDiag[n, B] e).2 ^ m₂ e) *
             ((B k n).1 ^ (enum j).1 * (B k n).2 ^ (enum j).2) ∂Λ -
@@ -358,10 +334,8 @@ theorem eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le
           ∑ k' ∈ univ.erase k, ∫ B, (∏ e, (offDiag[n, B] e).1 ^ m₁ e *
             (offDiag[n, B] e).2 ^ m₂ e) * ((B k k').1 ^ (enum j).1 * (B k k').2 ^ (enum j).2) ∂Λ)| ≤
       (Real.log 2 + 2 * N * pen j * s ^ 2 +
-        3 * (√(N * x.2.1 (Fin.last r) + 2 ^ 2 * ∑' p, b p ^ 2 +
-            2 * (C : ℝ) ^ 2 * (N * x.1).toNNReal) +
-          2 * √(Var[fun u_c => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i).toReal;
-            cascadeLaw(ζ)]) + ε)) / (s * x.2.2 j * b (enum j) ^ 2) := by
+        3 * cascadeDeviation[N, r, ζ, C, b; 2, x.1, x.2.1, ε]) /
+          (s * x.2.2 j * b (enum j) ^ 2) := by
   filter_upwards [eventually_finset_mem_atTop (fun _ => 0),
     eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le_of_penalty (ρ := ρ) hN
       hζ0 hζ1 hmono hf hC hb hb0 q S_q V_q δ enum hpen hε (α := α) (H := H)] with L hL0 hL x hx

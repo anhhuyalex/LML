@@ -715,7 +715,7 @@ logarithm in the Gaussian case: for `τ p = gaussianReal 0 1`, `0 < ζ p` and
 `parisiRecursion f (r - l) ζ' δ' x'` with the shifted
 parameters `ζ' p = ζ (l + p)`, `δ' p = δ (l + p)` and `x' = x + ∑ i : Fin l, δ i * θ i`
 (compare `parisiRecursion_path`) when the exponential moments are finite. That identification is
-not formalized, because no result needs it: the callers in `FullCascadeInvariance.lean` take the
+not formalized, because no result needs it: `integral_tilted_cascade_overlap_ge` takes the
 recursion as a hypothesis. -/
 noncomputable def parisiRecursionENNReal (ζ : ℕ → ℝ) (τ : ℕ → Measure T)
     (Y_r : (Fin r → T) → ℝ≥0∞) : (l : ℕ) → (Fin l → T) → ℝ≥0∞
