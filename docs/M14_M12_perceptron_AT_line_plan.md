@@ -30,7 +30,7 @@ Not needed to call M12 finished: the rate at h = 0, the second moment inside the
 The number in brackets is the item under “Results to aim for after M14”.
 
 - [ ] **1. Capacity upper bound, general statement \[1\] (S).** The best return: it follows from three existing lemmas, and we found no earlier statement of it.
-- [ ] **2. Literature check (S).** Compare AT(α) with the physics condition term by term, and search for recent work on minimizers of the formula. It decides whether steps 4 and 5 are new.
+- [x] **2. Literature check (S).** Done 23 December. AT(α) agrees term by term with Bolthausen–Nakajima–Sun–Xu ([arXiv:2111.02855](https://arxiv.org/abs/2111.02855), Eq. (3.18)) and, for the half-space at margin 0, with Obuchi–Kabashima ([arXiv:0910.2281](https://arxiv.org/abs/0910.2281), Eq. (34) at n = 0). A limited search found no proof of steps 4, 5 or 9. Read [arXiv:2610.39141](https://arxiv.org/abs/2610.39141) before claiming that they are new.
 - [ ] **3. Entropy equality \[4\] (S).** A short proof that completes OpenAI’s Proposition 7.2.
 - [ ] **4. AT(α) > 1 rules out a constant minimizer \[2\] (M).** Adds second variations of the recursions, which the Parisi-measure work of Phase 3b can reuse.
 - [ ] **5. Limiting overlaps minimize the formula \[3\] (M).** Turns the free-energy formula into a statement about typical configurations.
@@ -195,7 +195,7 @@ With hard constraints, AT is 0.54 for the half-space at α = 0.833, so the crite
 
 Notes:
 
-- **Known?** Replica symmetry is proved only for small α: Talagrand’s Theorem 2.4.2, and [Bolthausen–Nakajima–Sun–Xu](https://arxiv.org/abs/2111.02855) for a wider class of activations. In physics, an AT condition for the Ising perceptron is standard; [this paper](https://arxiv.org/abs/0910.2281) states one. We derived AT(α) by hand and have not compared it with theirs term by term.
+- **Known?** Replica symmetry is proved only for small α: Talagrand’s Theorem 2.4.2, and [Bolthausen–Nakajima–Sun–Xu](https://arxiv.org/abs/2111.02855) for a wider class of activations. In physics, an AT condition for the Ising perceptron is standard; [this paper](https://arxiv.org/abs/0910.2281) states one. Our AT(α) agrees with theirs and with Eq. (3.18) of Bolthausen–Nakajima–Sun–Xu, who prove only that their AMP recursion converges under it.
 - **Closest results.** For SK, Lopatto and Kusuoka–Nakajima (M12). For several species, [an AT surface](https://arxiv.org/abs/2509.18066) when the variance profile is positive semidefinite, which the bipartite profile is not. For minimizing non-convex losses, [a replica-symmetric formula under a replicon condition](https://arxiv.org/abs/2502.20003). For the equations themselves, [Nakajima](https://arxiv.org/abs/2512.23195) proves uniqueness of the solution for κ ≥ 0.
 - **Lean.** LML has the small-α case (`exists_unique_rs_fixed_point_and_perceptronParisiValue_eq`) and the SK analogue. Nakajima’s uniqueness theorem has a Lean proof in njimaMath/research\_public. Nothing found for larger α, or for an AT condition for the perceptron.
 

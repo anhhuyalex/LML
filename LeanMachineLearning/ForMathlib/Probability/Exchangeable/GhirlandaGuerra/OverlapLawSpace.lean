@@ -46,9 +46,9 @@ theorem map_apply_apply_eq_of_forall_perm {E : Type*} [MeasurableSpace E]
     {μ : Measure (ℕ → ℕ → E)} (hμ : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
       μ.map (fun R l l' => R (e l) (e l')) = μ) {k k' : ℕ} (hk : k ≠ k') :
     μ.map (fun R => R k k') = μ.map fun R => R 0 1 := by
-  obtain ⟨e, he, h⟩ := Equiv.Perm.exists_extending_pair_of_finite (a := ![0, 1]) (b := ![k, k'])
-    (by simp [Function.Injective, Fin.forall_fin_two]) (by
-      simp [Function.Injective, Fin.forall_fin_two, hk, hk.symm])
+  obtain ⟨e, he, h⟩ := Equiv.Perm.exists_finite_compl_fixedBy_apply_eq
+    ⟨![0, 1], by simp [Function.Injective, Fin.forall_fin_two]⟩
+    ⟨![k, k'], by simp [Function.Injective, Fin.forall_fin_two, hk, hk.symm]⟩
   have h0 : e 0 = k := h 0
   have h1 : e 1 = k' := h 1
   conv_rhs => rw [← hμ e he]

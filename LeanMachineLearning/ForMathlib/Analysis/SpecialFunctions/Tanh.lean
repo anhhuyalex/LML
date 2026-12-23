@@ -219,10 +219,6 @@ theorem abs_tanh_sq_le_one (x : ℝ) : |Real.tanh x ^ 2| ≤ 1 := by
   rw [abs_of_nonneg (sq_nonneg _)]
   exact (Real.tanh_sq_lt_one x).le
 
-/-- The derivative of `log cosh` is `tanh`. -/
-theorem deriv_log_cosh : deriv (fun x => Real.log (Real.cosh x)) = Real.tanh :=
-  funext fun x => (hasDerivAt_log_cosh x).deriv
-
 /-- **`log cosh` is convex** (its derivative `tanh` is increasing). -/
 theorem convexOn_log_cosh : ConvexOn ℝ univ fun x => Real.log (Real.cosh x) := by
   refine Monotone.convexOn_univ_of_deriv (fun x => (hasDerivAt_log_cosh x).differentiableAt) ?_

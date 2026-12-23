@@ -8,7 +8,12 @@ This plan covers chapters 8–10 of Talagrand’s Volume II: the Gardner formula
 
 **Volume II is available since 23 December 2026**, in `docs/SpinGlasses_Talagrand_lowtemp_source_text.md` (chapter 8 from line 191, chapter 9 from line 2047, chapter 10 from line 5148). The targets below were written before, from Volume I, the Lean code and research papers. The mark **\[check\]** shows where the book’s own hypotheses, constants or theorem numbers may differ from ours; a second reader is now settling these marks.
 
-**Main change of route.** The book proves the hard-constraint formula (Theorem 8.3.1, stage G4) in section 8.3 from general estimates on Gaussian processes (section 8.2), without Gordon’s inequality. This is now the default route for G4. The convexity argument below stays as a possible shorter alternative. Gordon’s inequality is still wanted as a general tool, and for emptiness above the critical density, which the book states only as Conjecture 8.4.4.
+**Second reading, 23 December.** A second reader checked the convexity argument for G4 and settled every **\[check\]** mark. The full report, with the complete proof and the order of the constants, is `docs/Gardner_G4_second_reading.md`.
+
+- **G4 uses the convexity argument.** It is correct on paper once one step is added (step 6 below). It gives the full strength of the book’s Theorem 8.3.1: exponential probability, uniformly in κ, h and M/N ≤ α₀ < 2. It also covers h ≠ 0, for which the book does not prove its Proposition 8.3.6. The book’s own proof (sections 8.2 and 8.3) avoids Gordon but looks longer in Lean.
+- **Section 8.2 is kept for the cube**, whose proof in chapter 9 needs it.
+- **Emptiness above α\_c** is Conjecture 8.4.4 in the book, not a theorem. It follows from Gordon’s inequality.
+- **Statements to aim for:** Theorems 8.3.1 and 8.4.1 for the sphere, Theorem 9.6.1 and Corollary 9.6.2 for the cube, Theorems 10.2.1, 10.7.1 and 10.8.1 for Hopfield. The constant K of Theorem 8.3.1 must also depend on τ, which the book omits.
 
 ## To-do list
 
@@ -16,15 +21,15 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 
 ### Do first
 
-- [ ] **1. Freeze the statements (S).** The Volume II text is in `docs/`. Compare every item marked \[check\] with it.
+- [x] **1. Freeze the statements (S).** Done 23 December: `docs/Gardner_G4_second_reading.md`, section B1.
 - [ ] **2. Sphere: statement and upper bound \[G1, G2\] (S).** Both follow quickly from Theorem 3.3.2 of Volume I, which is in LML.
 - [ ] **3. Hopfield: limits of the overlaps and the free energy \[H1, H2\] (S–M).** Turns the finished chapter 4, which stops at approximate equations, into a formula.
 - [ ] **4. Cube: upper bound at every density, and emptiness at some density below 1 \[C1\] (S).** The same work as step 1 of the extensions in the M14 plan. Do it once.
 
 ### The main result
 
-- [ ] **5. Gordon’s comparison inequality \[G3\] (M).** Not in LML. Useful well beyond this plan.
-- [ ] **6. Sphere: lower bound for hard constraints \[G4\] (M).** The main step. Have a second reader check the argument on paper before coding.
+- [ ] **5. Gordon’s comparison inequality \[G3\] (S–M).** The finite version is in Tau Ceti, at the version LML uses: `TauCeti.Probability.gordon` and `gordon_integral`, with Slepian, Sudakov–Fernique and the interpolation formula. Left to do: thresholds that vary, compact index sets, and the consequence for a Gaussian matrix. The Gaussian matrix comes first, because G4 needs it.
+- [ ] **6. Sphere: lower bound for hard constraints \[G4\] (M).** The main step. The second reader confirmed the argument on 23 December.
 - [ ] **7. Sphere: the Gardner formula \[G5\] (M).** Passes from Gaussian confinement to the sphere.
 - [ ] **8. Sphere: collapse at the critical density \[G6\] (S–M).**
 
@@ -47,7 +52,7 @@ Chapters 2, 3 and 4 of Volume I are formalized, so the condition “if chapter 4
 | 3. Shcherbina–Tirozzi | `Talagrand/ShcherbinaTirozzi/`, about 25,500 lines | Theorems 3.3.1 and 3.3.2: the soft-constraint free energy tends to the hard value, for α < 2 and τ ≥ 0, `exists_hard_point_and_abs_shcherbinaTirozzi_freeEnergy_sub_le_of_large` | Takes N → ∞ before the constraint becomes hard; Gaussian confinement, not the sphere |
 | 4. Hopfield | `Talagrand/Hopfield/`, about 14,300 lines | Replica-symmetric equations with error K N^(−1/4), `exists_const_replicaSymmetric_equations`, for β > 1, h > 0, α ≤ m⁴/(Lβ) | Does not solve the equations; no free energy; not the expected rate |
 
-General tools in `ForMathlib` that help: Prékopa–Leindler, Brascamp–Lieb and concentration for log-concave measures, Gärtner–Ellis, Gaussian interpolation, and AMP state evolution. Text searches found no Gordon inequality.
+General tools in `ForMathlib` that help: Prékopa–Leindler, Brascamp–Lieb and concentration for log-concave measures, Gärtner–Ellis, Gaussian interpolation, and AMP state evolution. Tau Ceti has Gordon’s inequality for finite families, which the first version of this plan missed.
 
 ## The Gardner formula on the sphere
 
@@ -81,13 +86,14 @@ Theorem 3.3.2 replaces the constraint x ≥ τ by a smooth penalty e^(u(x)), let
 - **Upper bound: immediate.** The indicator of x ≥ τ is at most e^u, so the hard volume is at most the soft one.
 - **Lower bound: the real work.** Shcherbina–Tirozzi, and Chen–El Alaoui after Talagrand, sharpen the constraints with delicate tail estimates. We propose a shorter argument that uses the convexity of the constraint set.
 
-**Proposed argument for the lower bound.** We worked this out by hand and did not find it in the papers we opened. It needs a second reader.
+**Argument for the lower bound.** We worked this out by hand and did not find it in the papers we opened. A second reader confirmed it.
 
 1. Take a typical point σ of the soft Gibbs measure and let a\_k = (τ − x\_k(σ))₊ be its violations. Since the soft partition function is at least e^(−CN) with C independent of u, the sum of the a\_k is at most ηN, where η → 0 as u sharpens.
 2. The fourth moments of the a\_k are bounded uniformly in u. The variance of x\_k is bounded by Brascamp–Lieb, and the penalty can only raise the mean of x\_k above its value with constraint k removed, which is Gaussian given the rest. So the sum of the a\_k² is also at most η′N, with η′ → 0.
 3. By Gordon’s inequality, with probability 1 − e^(−cN) the following holds for all v ≥ 0 with |v| ≤ c√N at once: some point ρ of norm at most R√N has x\_k(ρ) ≥ τ + δ + v\_k for every k. The condition is α E(τ + Rz)₊² < R², which holds for large R because α < 2.
 4. Choose v\_k ≥ a\_k/λ where a\_k is not small, and v\_k = 0 elsewhere. Then (1 − λ)σ + λρ satisfies every hard constraint.
 5. Rounding v to a grid leaves only e^(o(N)) choices of ρ. So the typical soft set is covered by e^(o(N)) affine copies of the hard set, each scaled by 1/(1 − λ). The hard volume is therefore at least the soft volume times e^(−εN).
+6. Steps 1 to 5 hold for a set of disorders of probability at least 1/2. By Gaussian concentration of the distance to that set, all but an e^(−cN) fraction of disorders are within t√N of it, and the hard set of the nearby disorder can replace the soft typical set in steps 3 to 5.
 
 Step 2 matters: a bound that is uniform over all σ is false, because one constraint can absorb the whole norm of σ.
 
@@ -135,7 +141,7 @@ The convexity argument for the sphere does not apply, because an average of two 
 | B. [Bolthausen–Nakajima–Sun–Xu](https://arxiv.org/abs/2111.02855) | First and second moments, conditioned on an AMP iteration | Self-contained; covers half-spaces and other log-concave constraints; reuses LML’s AMP library | Needs AMP for rectangular matrices with joint laws across iterations, which LML lacks |
 | C. Limit of M14 | Let the penalty tend to infinity in the variational formula | Shares work with item 5 of the M14 extensions | Gives a variational value; still needs replica symmetry at small α, uniformly in the penalty |
 
-**Recommendation: B, decided at a gate.** The AMP extension is already next on the roadmap for other reasons. Before starting, read chapter 9 and compare its length with B.
+**Recommendation after the second reading: A.** Chapter 9 needs about 47 pages, against 85 for B. Its section 9.3 is close to section 8.2, so prove those estimates once, in general form.
 
 ### Stages
 
