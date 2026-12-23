@@ -10773,6 +10773,18 @@ $G$ on a Hilbert space, (3.81), is not used in this step. Lemma~3.4 is stated as
 \emph{Ground state.} Part (3) is the statement (1.10) of Chapter~1 for all mixed models. In Theorem~\ref{thm:sg:zerotemp} it is conditional on the existence of the limit of the free energy.
 \end{remark}
 
+\begin{remark}[What the formula does not say]\label{rem:sg:parisi-formula-open}
+\pansource{Theorem~3.1}
+\emph{Means only.} Theorem~\ref{thm:sg:parisi-formula} is a limit of the mean free energies, as in the book. The free energy of one disorder converges to the same limit. This is not formalized. On paper it follows in a few lines: $F_N=\frac1N\log\sum_\sigma e^{H_N(\sigma)}$ is a
+Lipschitz function of the Gaussian coefficients with the constant $(\xi(1)/N)^{1/2}$, because the variance of $H_N(\sigma)$ is $N\xi(1)$. If $\xi(1)>0$, Gaussian concentration gives
+\[
+ \mathbb P\big(|F_N-\mathbb EF_N|\ge t\big)\le2\exp\Big(-\frac{Nt^2}{2\xi(1)}\Big)\qquad(t>0).
+\]
+The right side is summable in $N$, so $F_N-\mathbb EF_N\to0$ almost surely by the Borel--Cantelli lemma, whatever the joint law of the Hamiltonians of different sizes is. If $\xi(1)=0$, then $H_N=0$ almost surely.
+
+\emph{No fixed external field.} The term $p=1$ is a field with independent Gaussian values at the sites. A deterministic field $h\sum_i\sigma_i$ is not covered by the theorem.
+\end{remark}
+
 \section{Generic mixed models (Panchenko Section~3.7)}\label{sec:sg:generic-models}
 
 This section proves that the Parisi formula is differentiable in the parameters of the model. The derivative determines the moments of the overlap. For a model with enough $p$-spin terms the law of the overlap array converges, without a perturbation, and its limit

@@ -5130,6 +5130,24 @@ Let $\Psi(v)=\sup_{t\ge0}\big(tv-rc-\int_r^t\gamma_r\big)-\alpha\int_c^vg_c$. Th
 So the Almeida--Thouless condition is the second-order part of the criterion. By Theorem~\ref{thm:pp:constant-criterion-necessary} the criterion is also necessary, so $\mathcal P(c)$ is the variational value if and only if $\Psi\ge0$ on $[0,1)$. The statements on $\Psi$ in this remark are not formalized. The criterion has the form of the known conditions for replica symmetry in the Sherrington--Kirkpatrick model. For $f(x)=\log\cosh(\beta x+b)$ with $b\ne0$, floating-point computations at several values of $(\beta,b)$ show $\Psi\ge0$ at all tested densities with $\mathrm{AT}<1$. This is numerical evidence only.
 \end{remark}
 
+\begin{remark}[A numerical test for the half-space]\label{rem:pp:criterion-half-space}
+Let $e^f$ be the indicator function of $[0,\infty)$, and let $c,r$ solve the two replica-symmetric equations. We computed the function $\Psi$ of Remark~\ref{rem:pp:criterion-almeida-thouless} in floating-point arithmetic, without error bounds, at $22$ values of $v$ for each density. It was nonnegative
+at all $12$ tested densities up to $\alpha=0.833$. The conjectured capacity is $0.83307\ldots$. Nothing in this remark is formalized.
+\begin{center}
+\begin{tabular}{lllll}
+$\alpha$ & $c$ & $\mathcal P(c)$ & $1-\mathrm{AT}$ & $\Psi(1-10^{-6})$\\
+$0.5$ & $0.3224$ & $0.31439$ & $0.766$ & $0.6297$\\
+$0.7$ & $0.4626$ & $0.13540$ & $0.615$ & $0.2723$\\
+$0.8$ & $0.5379$ & $0.03531$ & $0.503$ & $0.0725$\\
+$0.833$ & $0.5639$ & $0.00009$ & $0.456$ & $0.0023$
+\end{tabular}
+\end{center}
+\emph{The difficulty is at $v=1$ and not at $v=c$.} The number $1-\mathrm{AT}$ stays far from zero. The values suggest $\Psi(1-)=2\,\mathcal P(c)$, which we did not prove. If this holds, $\Psi$ has no positive lower bound near $v=1$ that is uniform up to the capacity.
+
+\emph{What the test does not show.} It does not show that the constant path $c$ is optimal for the half-space. The sufficiency in Theorem~\ref{thm:pp:constant-criterion} needs a convex $f$, and here $f$ is concave with the value $-\infty$ on $(-\infty,0)$. The necessity in Theorem~\ref{thm:pp:constant-criterion-necessary} needs
+$|f(x)-f(y)|\le C(1+|x-y|)$, which fails too. So neither direction applies to the half-space as it stands.
+\end{remark}
+
 \begin{corollary}[The criterion implies the second replica-symmetric equation]\label{cor:pp:criterion-second-equation}
   \lean{SpinGlasses.eq_mul_oneJumpSecondMoment_of_forall_exists_le}
   \leanok

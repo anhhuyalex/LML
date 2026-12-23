@@ -76,7 +76,8 @@ If $f$ is $\beta$-smooth, then for all $w, v \in \mathbb{R}^d$,
 
 \begin{proof}
   \uses{def:betaSmooth}
-  \leanok
+\emph{Lean status: the statement is formalized, but parts of the Lean proof are \texttt{sorry}, so this proof is not marked as complete.}
+
 Along the segment $\gamma(t) = w + t(v - w)$, the fundamental theorem of calculus gives
 \[
   f(v) - f(w) - \langle \nabla f(w), v - w \rangle
@@ -104,7 +105,8 @@ In particular, with $\eta = 1/\beta$:
 
 \begin{proof}
   \uses{lem:smoothUpperBound}
-  \leanok
+\emph{Lean status: the Lean proof is written, but it uses Lemma~\ref{lem:smoothUpperBound}, whose Lean proof is not complete.}
+
 Apply Lemma~\ref{lem:smoothUpperBound} with $v = w' = w - \eta \nabla f(w)$:
 \[
   f(w') \le f(w) + \langle \nabla f(w), -\eta \nabla f(w) \rangle + \frac{\beta}{2}\eta^2 \|\nabla f(w)\|^2
@@ -144,6 +146,14 @@ Summing over $i < t$ and telescoping:
 \]
 Dividing by $t$ and taking the minimum gives the bound.
 \end{proof}
+
+\begin{remark}[Two Lean statements with an infimum]\label{rem:stationary-lean}
+The Lean statements for the stationary points are not proved, and two of them do not say what is intended. In Lean the infimum of a set of real numbers that is empty or not bounded below is $0$.
+\begin{enumerate}
+\item \texttt{ConvexOpt.gd\_stationary\_convergence} does not assume that $f$ is bounded below, and it is false without this hypothesis. For $f(w)=w$ on $\mathbb R$, $\beta=1$, $w_0=0$ and $t=1$ the left side is $1$ and the right side is $2(f(w_0)-0)=0$. This was checked in Lean. On paper the theorem holds also in this case, because there $\inf f=-\infty$. The repair is to assume that $f$ is bounded below.
+\item In \texttt{ConvexOpt.gf\_stationary\_convergence} the infimum over $s\in[0,t]$ is written as an infimum over all real $s$ of an infimum over the proofs of $s\in[0,t]$. For $s\notin[0,t]$ the inner infimum is over the empty set, so it is $0$, and the left side is always $0$. The Lean statement then says only that $f(w(t))\le f(w(0))$. The repair is an infimum over the subtype $[0,t]$.
+\end{enumerate}
+\end{remark}
 
 \begin{theorem}[GF convergence to stationary points]\label{thm:gfStationary}
   \uses{def:gfTrajectory}
@@ -403,7 +413,6 @@ Moreover, $|\epsilon_i| \le (\|g_i\| + \|\nabla f(w_i)\|)\|w_i - z\| \le 2GD$ wh
 
 \begin{theorem}[Azuma--Hoeffding inequality]\label{thm:azumaHoeffding}
   \lean{ConvexOpt.azuma_hoeffding}
-  \mathlibok
 Let $(Z_i)_{i=1}^t$ be a martingale difference sequence with $|Z_i| \le R$ a.s.
 Then for any $\delta \in (0,1)$, with probability at least $1 - \delta$,
 \[
@@ -412,17 +421,20 @@ Then for any $\delta \in (0,1)$, with probability at least $1 - \delta$,
 \end{theorem}
 
 \begin{proof}
-  \leanok
-This is a standard result; in Mathlib it follows from \texttt{MeasureTheory.MartingaleConvergence} and the Hoeffding lemma for bounded increments.
+This is a standard result. Mathlib contains it for conditionally sub-Gaussian increments, as \texttt{ProbabilityTheory.measure\_sum\_ge\_le\_of\_hasCondSubgaussianMGF}. By a conditional form of Hoeffding's lemma, an increment with values in $[-R,R]$ and conditional mean zero is conditionally sub-Gaussian with the constant $R^2$.
 See Telgarsky (2021), Theorem 7.8.
 \end{proof}
+
+\begin{remark}[The Lean statement is false as it stands]\label{rem:azumaHoeffding-lean}
+The Lean theorem \texttt{ConvexOpt.azuma\_hoeffding} has no proof, and it cannot have one. Its hypothesis \texttt{ConvexOpt.MartingaleDiff} asks only that the $Z_i$ are adapted and integrable. The condition $\mathbb E[Z_i\mid\mathcal F_{i-1}]=0$ is missing. For $Z_i=1$, $R=1$, $t=8$ and $\delta=\frac12$ the sum is $8$, and the bound is $\sqrt{16\log2}<4$. So the event has probability $0$ and not at least $\frac12$. This counterexample was checked in Lean. The theorem above is correct. The repair is to add the condition to the definition. The Lean statement for Lemma~\ref{lem:sgdHighProb} is false too, for a different reason; see Remark~\ref{rem:sgdOracle-lean}.
+\end{remark}
 
 \begin{lemma}[SGD high-probability convergence]\label{lem:sgdHighProb}
   \uses{def:convex, def:approxGDIterate, def:sgdOracle, thm:azumaHoeffding, lem:approxGDConvergence}
   \lean{ConvexOpt.sgd_high_prob_convergence}
 Suppose $f$ is convex.
-Let $(w_i, g_i)$ satisfy Definition~\ref{def:sgdOracle}.
-Set $G := \max_i \|g_i\|$, $D \ge \max_i \|w_i - z\|$, and $\eta = 1/\sqrt{t}$.
+Let $(w_i, g_i)$ satisfy Definition~\ref{def:sgdOracle}, and let $w_{i+1} = w_i - \eta g_i$ with $\eta = 1/\sqrt{t}$.
+Let $G$ and $D$ be constants with $\|g_i\| \le G$ and $\|w_i - z\| \le D$ almost surely for all $i < t$.
 Then with probability at least $1 - \delta$:
 \[
   f\!\left(\tfrac{1}{t}\sum_{i<t} w_i\right) \le f(z)
@@ -442,9 +454,20 @@ Dividing by $t$ and adding to the bound of Lemma~\ref{lem:approxGDConvergence} w
 \end{proof}
 
 \begin{remark}[In expectation]
+Let $w_{i+1} = w_i - \eta g_i$ with $\eta = 1/\sqrt{t}$ and a deterministic $w_0$.
 Without Azuma--Hoeffding, a simpler bound follows by taking expectations: by the tower property $\mathbb{E}[\epsilon_i] = 0$, so
 \[
   \mathbb{E}\!\left[\frac{1}{t}\sum_{i<t} f(w_i)\right]
   \le f(z) + \frac{\|w_0 - z\|^2}{2\sqrt{t}} + \frac{G^2}{2\sqrt{t}}.
 \]
+\end{remark}
+
+\begin{remark}[The Lean statements for stochastic gradient descent are false as they stand]\label{rem:sgdOracle-lean}
+The Lean theorems \texttt{ConvexOpt.sgd\_high\_prob\_convergence} (Lemma~\ref{lem:sgdHighProb}) and \texttt{ConvexOpt.sgd\_convergence\_expectation} (the bound in expectation) have no proof, and they cannot have one. The recursion $w_{i+1} = w_i - \eta g_i$ appears neither in their hypotheses nor in \texttt{ConvexOpt.IsStochasticGradient}. So the iterates need not move towards a minimizer.
+
+For a counterexample take $f(w) = w^2/2$ on $\mathbb{R}$ and the constant sequences $w_i = g_i = 1$. All hypotheses hold with $z = 0$ and $G = D = 1$. The average of the iterates is $1$, and $f(1) = \frac12$ for every $t$. For $t = 64$ the bound in expectation is $\frac1{16} + \frac1{16} = \frac18$. For $\delta = \frac12$ the high-probability bound is $\frac18 + \frac14\sqrt{2\log 2} < \frac12$, so the event has probability $0$. Both counterexamples were checked in Lean.
+
+The Lean definition has a second problem. It asks that $g_i$ is measurable with respect to $\mathcal{F}_i$, the same $\sigma$-algebra on which one conditions. Then $\mathbb{E}[g_i \mid \mathcal{F}_i] = g_i$ for integrable $g_i$, and the condition says $g_i = \nabla f(w_i)$ almost surely. This excludes any noise.
+
+The repair is to add the recursion to the hypotheses and to ask only that $g_i$ is measurable with respect to $\mathcal{F}_{i+1}$. In the bound in expectation, the term $\|w_0 - z\|^2$ must also be replaced by its expectation when $w_0$ is random; the Lean statement evaluates it at one arbitrary point of $\Omega$. The statements in this chapter are not affected, since they contain the recursion.
 \end{remark}

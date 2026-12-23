@@ -418,7 +418,7 @@ To prove universality on this domain, we map the problem to a solid ball in $\ma
   \uses{def:ntk:domain, def:ntk:shallowLimitingNTK}
   \lean{NTK.ntkDomain_subset_sphere, NTK.isCompact_ntkDomain, NTK.reducedReluFormula_eq_shallowLimitingNTK}
   \leanok
-The NTK domain $\mathcal{X}$ is a compact subset of the sphere. By dropping the $d$-th coordinate (which is fixed to $1/\sqrt{2}$), $\mathcal{X}$ is in bijection with the reduced domain $U = \{u \in \mathbb{R}^{d-1} : \|u\|^2 \le 1/2\}$. The ReLU NTK on $\mathcal{X}$ equals the dot-product kernel $\tilde{k}(u, u') = \tilde{f}(u^\top u')$ on $U$, where
+The NTK domain $\mathcal{X}$ is a compact subset of the sphere. By dropping the $d$-th coordinate (which is fixed to $1/\sqrt{2}$), $\mathcal{X}$ is in bijection with the reduced domain $U = \{u \in \mathbb{R}^{d-1} : \|u\|^2 = 1/2\}$, a sphere. The ReLU NTK on $\mathcal{X}$ equals the dot-product kernel $\tilde{k}(u, u') = \tilde{f}(u^\top u')$ on $U$, where
 \[
   \tilde{f}(z) = \frac{z + 1/2}{2} - \frac{(z+1/2)\,\arccos(z+1/2)}{2\pi}.
 \]
@@ -432,7 +432,6 @@ $\mathcal X$ is closed (it is cut out by the continuous equations $\|x\|^2=1$ an
 
 \begin{lemma}[Strictly positive Maclaurin coefficients]\label{lem:ntk:reducedKernelCoeff}
   \lean{NTK.reducedKernelCoeff_pos}
-  \leanok
 All Maclaurin series coefficients of $\tilde{f}(z)$ are strictly positive.
 \end{lemma}
 
@@ -469,11 +468,12 @@ $\epsilon > 0$, there exists $h \in \mathcal{H}$ such that
 
 \begin{proof}
   \uses{def:ntk:rkhs, def:ntk:shallowLimitingNTK, prop:ntk:reluNTK, lem:ntk:reducedDomain, lem:ntk:reducedKernelCoeff}
-Consider the bijection $\phi : \mathcal{X} \to U := \{u \in \mathbb{R}^{d-1} : \|u\|^2 \le 1/2\}$
+\textbf{(The statement is formalized; its Lean proof is \texttt{sorry}, so this proof carries no \texttt{\textbackslash leanok}.)}
+Consider the bijection $\phi : \mathcal{X} \to U := \{u \in \mathbb{R}^{d-1} : \|u\|^2 = 1/2\}$
 that drops the $d$-th coordinate (Lemma~\ref{lem:ntk:reducedDomain}).
 By the kernel universality criterion \cite{steinwart2008support} (Corollary~4.57),
-a positive-definite kernel on a compact domain is universal if and only if its
-associated power series (in the dot-product case) has all-positive coefficients.
+a dot-product kernel on a compact domain is universal if its power series, which must converge on the domain,
+has only positive coefficients. Only this direction is needed.
 Because all Maclaurin coefficients of $\tilde{f}$ are strictly positive (Lemma~\ref{lem:ntk:reducedKernelCoeff}), $\tilde{k}$ is a universal kernel over $U$, and thus $\mathcal{H}$ is a universal
 approximator over $\mathcal{X}$.
 \end{proof}
@@ -483,7 +483,6 @@ Finally, by combining the universal approximation of the RKHS class with the ReL
 \begin{theorem}[Network approximation near initialization]\label{thm:ntk:networkApprox}
   \uses{def:ntk:rkhs, lem:ntk:reluLinearization}
   \lean{NTK.rkhs_approx_by_network}
-  \leanok
 For every RKHS function $h \in \mathcal{H}$, target accuracy $\epsilon > 0$, and failure probability $\delta \in (0, 1)$, there exists a large enough width $m$, a radius $B \ge 0$, and an outer layer $a \in \mathbb{R}^m$ with $|a_j| \le 1$ such that with probability at least $1-\delta$ over Gaussian initialization $W_0$, there exists an inner weight matrix $W$ with $\|W-W_0\|_{\mathrm{F}} \le B$ satisfying:
 \[
   \sup_{x \in \mathcal{X}} |f(x; W) - h(x)| \le \epsilon.
@@ -492,6 +491,10 @@ For every RKHS function $h \in \mathcal{H}$, target accuracy $\epsilon > 0$, and
 
 \begin{proof}
   \uses{def:ntk:rkhs, lem:ntk:reluLinearization}
-\textbf{(The statement is formalized; its Lean proof is \texttt{sorry}, so this proof carries no \texttt{\textbackslash leanok}.)}
+\textbf{(Not formalized. The Lean statement is a different one and is false, see Remark~\ref{rem:ntk:networkApprox-lean}.)}
 The argument combines two facts. First, by the ReLU linearization bound (Lemma~\ref{lem:ntk:reluLinearization}), with high probability the network $f(x;W)$ differs uniformly in $x$ from its linearization $f_0(x;W)$ by $O(m^{-1/6})$ on the ball $\|W-W_0\|_F\le B$. Second, for the ReLU the linearization is the pairing $f_0(x;W)=\langle\nabla_Wf(x;W_0),W\rangle_F$, which can be tuned through the choice of $W$ to reproduce a given finite kernel combination $h=\sum_i\alpha_ik(\cdot,x_i)\in\mathcal H$ up to $\epsilon$, because $\langle\nabla_Wf(x;W_0),\nabla_Wf(x_i;W_0)\rangle_F=k_m(x,x_i)\to k(x,x_i)$ (Lemma~\ref{lem:ntk:ntkConverges}). Taking $m$ large makes both errors at most $\epsilon$.
 \end{proof}
+
+\begin{remark}[The Lean statement is stronger and false]\label{rem:ntk:networkApprox-lean}
+The Lean statement \texttt{NTK.rkhs\_approx\_by\_network} asks for the approximation for almost every $W_0$, with one radius $B$. The failure probability $\delta$ occurs in its hypotheses only. This is false for $d\ge2$. The argument is on paper. Let $x_0\in\mathcal X$, $h=4k(\cdot,x_0)$ and $\epsilon=1$, so $h(x_0)=2$. Suppose that $m$, $a$ and $B$ are as in the statement. If $m=0$ or $a=0$, the network is zero, and the error at $x_0$ is $2$. Otherwise let $a_j\ne0$. For every $T>0$ the event that $w_j\cdot x_0>T$ and $w_i\cdot x_0<0$ for $i\ne j$ has positive probability, where $w_i$ are the rows of $W_0$. On it $|f(x_0;W_0)|\ge m^{-1/2}|a_j|T$. Since $|a_i|\le1$ and $\|x_0\|=1$, $|f(x_0;W)-f(x_0;W_0)|\le\|W-W_0\|_F\le B$. For $m^{-1/2}|a_j|T>B+3$ no admissible $W$ has an error of at most $1$ at $x_0$. The repair is to state the bound on an event of probability at least $1-\delta$, as in the theorem above.
+\end{remark}
