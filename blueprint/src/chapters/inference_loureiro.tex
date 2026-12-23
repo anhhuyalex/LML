@@ -117,10 +117,40 @@ Both Schur complement forms are in Mathlib.
 
 \section{Items of the notes not yet formalized}\label{sec:inference-lo:open}
 
-\begin{remark}[Classical limit of ridge regression]\label{rem:inference-lo:classical-limit}
+\begin{theorem}[Exercise~6: classical limit of ridge regression]\label{thm:inference-lo:classical-limit}
+  \lean{LinearRegression.tendsto_ridge_bias_variance,
+        LinearRegression.ae_tendsto_ridge_bias_variance}
+  \leanok
+  \uses{rem:inference-lo:bias-variance}
 \losource{Exercise~6, equations (7.9)--(7.10)}
-Not yet formalized. It follows from the strong law of large numbers for $X^\top X/n$ and the bias and variance of
-Remark~\ref{rem:inference-lo:bias-variance}.
+Let $x_1,x_2,\ldots\in\mathbb R^d$ be pairwise independent, identically distributed and square integrable, with
+$S=\mathbb E[x_1x_1^\top]$. Let $X_n$ be the $n\times d$ matrix with rows $x_1,\ldots,x_n$, let $\kappa$ be such that
+$S+\kappa I$ is invertible, and let $M_n=(X_n^\top X_n+n\kappa I)^{-1}X_n^\top$. Then for every matrix
+$\Sigma$ and every $\theta\in\mathbb R^d$, almost surely
+\begin{align*}
+  \|(M_nX_n-I)\theta\|_\Sigma^2 &\to \kappa^2\,\|(S+\kappa I)^{-1}\theta\|_\Sigma^2, &
+  n\,\mathrm{Tr}(M_nM_n^\top\Sigma) &\to \mathrm{Tr}\big((S+\kappa I)^{-1}S(S+\kappa I)^{-1}\Sigma\big).
+\end{align*}
+\end{theorem}
+\begin{proof}
+\leanok
+Set $G_n=X_n^\top X_n/n$. By the strong law of large numbers, $G_n\to S$ almost surely. For large $n$ the matrix
+$G_n+\kappa I$ is invertible, and with $B_n=(G_n+\kappa I)^{-1}$
+\begin{align*}
+  M_nX_n-I &= -\kappa B_n && \text{since } M_nX_n=B_nG_n, \\
+  n\,M_nM_n^\top &= B_nG_nB_n && \text{since } M_n=n^{-1}B_nX_n^\top .
+\end{align*}
+Matrix inversion is continuous at $S+\kappa I$, so $B_n\to(S+\kappa I)^{-1}$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes]\label{rem:inference-lo:classical-limit}
+  \uses{thm:inference-lo:classical-limit}
+The notes take $x_i\sim\mathcal N(0,\Omega/d)$, $\alpha=n/d$ and keep $\lambda/\alpha$ fixed, so $S=\Omega/d$,
+$\Sigma=\Omega/d$ and $n\kappa=\lambda$, that is $\kappa=\lambda/(\alpha d)$. The theorem gives (7.9). Two formulas
+need a correction. Equation (7.7) omits the factor $1/d$ of the population covariance $\Omega/d$. In equation
+(7.10) the factor $\alpha$ belongs in the denominator: the variance behaves like
+$\frac{\sigma^2}{\alpha d}\mathrm{Tr}\big\{\Omega^2(\Omega+\lambda/\alpha I)^{-2}\big\}$, which agrees with the
+limit $\alpha\to\infty$ of (7.16). Gaussianity is not needed.
 \end{remark}
 
 \begin{remark}[Proportional asymptotics of ridge regression]\label{rem:inference-lo:proportional}

@@ -12418,3 +12418,5 @@ TauCeti.eq_prox_iff
 TauCeti.lipschitzWith_prox
 Matrix.invOf_fromBlocks₁₁_eq
 Matrix.invOf_fromBlocks₂₂_eq
+LinearRegression.tendsto_ridge_bias_variance
+LinearRegression.ae_tendsto_ridge_bias_variance

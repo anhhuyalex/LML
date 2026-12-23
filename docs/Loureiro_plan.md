@@ -42,7 +42,7 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
   on top of `TauCeti.prox`. Model independent: `ForMathlib`.
 - **L5 (done, `HermiteCorrelation.lean`; one dimension, as used by the notes). Gaussian expansions (A.6, 8.11-8.14).** `E f(Z) g(Z') = sum_n mu_n(f) mu_n(g) rho^n` for `rho`-correlated
   standard Gaussians, its special cases for Hermite polynomials, and the feature moments of (8.11-8.14).
-- **L6. Exercise 6 limits (7.9-7.10).** `n -> infinity` at fixed `d`, by the strong law for `X^T X`.
+- **L6 (done, `RidgeClassicalLimit.lean`, any square-integrable rows). Exercise 6 limits (7.9-7.10).** `n -> infinity` at fixed `d`, by the strong law for `X^T X`.
 - **L7. Isotropic proportional asymptotics of ridge regression (7.23-7.27, E.35).** From the Marchenko-Pastur
   convergence already in the library.
 - **L8. Denoiser identities (D.14-D.15, D.20-D.21, 6.14-6.15, 6.23-6.25).** Derivatives of Gaussian smoothings and
@@ -72,6 +72,8 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
 7. (A.10): the sum is over all `j >= 0`, and the term is `f_j g_j / j!` for the unnormalised coefficients.
 8. (B.2): the correction term is `+(n-d)/z^2`.
 9. (E.45), first line: the last term is `- nu nu~`.
+10. (7.7) omits the factor `1/d` of the covariance `Omega/d`; in (7.10) the variance is `sigma^2/(alpha d) Tr(...)`,
+    not `sigma^2 alpha/d Tr(...)` (checked in Lean: `n` times the variance trace converges).
 
 ## Generalization and de-duplication to-do list
 
