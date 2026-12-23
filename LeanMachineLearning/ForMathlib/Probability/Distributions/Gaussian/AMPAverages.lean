@@ -87,34 +87,36 @@ theorem integral_prod_pi_gaussianReal_comp_sum_mul (r : Fin K → ℝ) {F : S ×
 
 /-- **Gaussian integration by parts** along one coordinate, for a function of an affine image of a
 standard Gaussian vector. -/
-theorem integral_pi_gaussianReal_mul_comp_add_sum_mul {k : ℕ} (θ : Fin k → Fin K → ℝ) (j : Fin K)
-    {Ψ : (Fin k → ℝ) → ℝ} {Ψ' : (Fin k → ℝ) → Fin k → ℝ}
-    (c : Fin k → ℝ) {C D : ℝ}
+theorem integral_pi_gaussianReal_mul_comp_add_sum_mul {κ ι : Type*} [Fintype κ] [Fintype ι]
+    (θ : κ → ι → ℝ) (j : ι)
+    {Ψ : (κ → ℝ) → ℝ} {Ψ' : (κ → ℝ) → κ → ℝ}
+    (c : κ → ℝ) {C D : ℝ}
     (hΨ : ∀ t, HasFDerivAt Ψ
-      (∑ a, Ψ' t a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a) t)
+      (∑ a, Ψ' t a • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) a) t)
     (hC : ∀ t, |Ψ t| ≤ C) (hD : ∀ t a, |Ψ' t a| ≤ D) :
-    ∫ g, g j * Ψ (fun a => c a + ∑ i, θ a i * g i) ∂γK =
-      ∑ a, θ a j * ∫ g, Ψ' (fun a => c a + ∑ i, θ a i * g i) a ∂γK := by
-  set A : Matrix (Option (Fin k)) (Fin K) ℝ :=
+    ∫ g, g j * Ψ (fun a => c a + ∑ i, θ a i * g i) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
+      ∑ a, θ a j * ∫ g, Ψ' (fun a => c a + ∑ i, θ a i * g i) a ∂(Measure.pi fun _ : ι => gaussianReal 0 1) := by
+  classical
+  set A : Matrix (Option κ) ι ℝ :=
     Matrix.of fun o i => o.elim (if i = j then 1 else 0) fun a => θ a i with hA
-  set T := ContinuousLinearMap.pi fun a : Fin k =>
-    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Option (Fin k) => ℝ) (some a) with hT
-  set F := fun y : Option (Fin k) → ℝ => Ψ (c + T y) with hF
-  have hAT (g : Fin K → ℝ) : c + T (A *ᵥ g) =
+  set T := ContinuousLinearMap.pi fun a : κ =>
+    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Option κ => ℝ) (some a) with hT
+  set F := fun y : Option κ → ℝ => Ψ (c + T y) with hF
+  have hAT (g : ι → ℝ) : c + T (A *ᵥ g) =
       fun a => c a + ∑ i, θ a i * g i := rfl
-  have hAj (g : Fin K → ℝ) : (A *ᵥ g) none = g j := by
+  have hAj (g : ι → ℝ) : (A *ᵥ g) none = g j := by
     simp [hA, Matrix.mulVec, dotProduct]
   have hFd (y) : HasFDerivAt F ((∑ a, Ψ' (c + T y) a •
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) a).comp T) y :=
+      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) a).comp T) y :=
     (hΨ _).comp y (T.hasFDerivAt.const_add _)
-  have hpart (y) (l : Option (Fin k)) : (fderiv ℝ F y) (Pi.single l 1) =
-      ∑ a, Ψ' (c + T y) a * (Pi.single l 1 : Option (Fin k) → ℝ) (some a) := by
+  have hpart (y) (l : Option κ) : (fderiv ℝ F y) (Pi.single l 1) =
+      ∑ a, Ψ' (c + T y) a * (Pi.single l 1 : Option κ → ℝ) (some a) := by
     rw [(hFd y).fderiv]
     simp [hT]
   have h := integral_mulVec_mul_comp_mulVec_eq_sum_of_exp_l1_growth A none (F := F)
     (fun y => (hFd y).differentiableAt) (C := C) (c := 0)
     (fun y => by simpa using (hC _))
-    (D := fun _ => ∑ _a : Fin k, D) (d := 0) (fun l y => by
+    (D := fun _ => ∑ _a : κ, D) (d := 0) (fun l y => by
       rw [hpart, Pi.zero_apply, zero_mul, Real.exp_zero, mul_one]
       refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun a _ => ?_)
       rw [abs_mul]
@@ -123,20 +125,20 @@ theorem integral_pi_gaussianReal_mul_comp_add_sum_mul {k : ℕ} (θ : Fin k → 
       split_ifs <;> simp)
   simp only [hF, hAT, hAj] at h
   rw [h, Fintype.sum_option]
-  have h0 (g : Fin K → ℝ) : (fderiv ℝ F (A *ᵥ g)) (Pi.single none 1) = 0 := by
+  have h0 (g : ι → ℝ) : (fderiv ℝ F (A *ᵥ g)) (Pi.single none 1) = 0 := by
     rw [hpart]
     simp
-  have h1 (b : Fin k) (g : Fin K → ℝ) : (fderiv ℝ F (A *ᵥ g)) (Pi.single (some b) 1) =
+  have h1 (b : κ) (g : ι → ℝ) : (fderiv ℝ F (A *ᵥ g)) (Pi.single (some b) 1) =
       Ψ' (fun a => c a + ∑ i, θ a i * g i) b := by
     rw [hpart, hAT]
     simp [Pi.single_apply]
-  have h2 (b : Fin k) : (A * A.transpose) none (some b) = θ b j := by
+  have h2 (b : κ) : (A * A.transpose) none (some b) = θ b j := by
     simp [hA, Matrix.mul_apply]
     rfl
-  have h3 : (∫ g, (fderiv ℝ F (A *ᵥ g)) (Pi.single none 1) ∂γK) = 0 := by
+  have h3 : (∫ g, (fderiv ℝ F (A *ᵥ g)) (Pi.single none 1) ∂(Measure.pi fun _ : ι => gaussianReal 0 1)) = 0 := by
     simp only [h0, integral_zero]
-  have h4 (b : Fin k) : (∫ g, (fderiv ℝ F (A *ᵥ g)) (Pi.single (some b) 1) ∂γK) =
-      ∫ g, Ψ' (fun a => c a + ∑ i, θ a i * g i) b ∂γK := by
+  have h4 (b : κ) : (∫ g, (fderiv ℝ F (A *ᵥ g)) (Pi.single (some b) 1) ∂(Measure.pi fun _ : ι => gaussianReal 0 1)) =
+      ∫ g, Ψ' (fun a => c a + ∑ i, θ a i * g i) b ∂(Measure.pi fun _ : ι => gaussianReal 0 1) := by
     simp only [h1]
   refine (congrArg₂ (· + ·) (congrArg (_ * ·) h3)
     (sum_congr rfl fun b _ => congrArg₂ (· * ·) (h2 b) (h4 b))).trans ?_

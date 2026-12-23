@@ -87,22 +87,19 @@ local notation "M" => EuclideanSpace ℝ (ι × ι)
 
 /-! ### The symmetrized matrix and its adjoint -/
 
-/-- The product `(G + Gᵀ) q / √2` of the symmetrized matrix with a vector. -/
-def goeMul (G : M) (q : V) : V := WithLp.toLp 2 fun i => (∑ j, (G (i, j) + G (j, i)) * q j) / √2
-
-/-- Unfolding lemma for `goeMul`. -/
-theorem goeMul_apply (G : M) (q : V) (i : ι) :
-    goeMul G q i = (∑ j, (G (i, j) + G (j, i)) * q j) / √2 := (rfl)
+/-- `goeMul G q` is the product `(G + Gᵀ) q / √2` of the symmetrized matrix with a vector. -/
+scoped macro:max "goeMul " G:term:max ppSpace q:term:max : term =>
+  `(WithLp.toLp 2 fun i => (∑ j, ($G (i, j) + $G (j, i)) * ($q : EuclideanSpace ℝ _) j) / √2)
 
 @[simp]
 theorem goeMul_zero (G : M) : goeMul G 0 = 0 := by
   ext i
-  simp [goeMul_apply]
+  simp [PiLp.toLp_apply]
 
 theorem goeMul_sum_smul {κ : Type*} (G : M) (s : Finset κ) (c : κ → ℝ) (q : κ → V) :
     goeMul G (∑ j ∈ s, c j • q j) = ∑ j ∈ s, c j • goeMul G (q j) := by
   ext i
-  simp only [goeMul_apply, WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply,
+  simp only [PiLp.toLp_apply, WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply,
     smul_eq_mul, mul_div_assoc', ← Finset.sum_div, Finset.mul_sum]
   rw [Finset.sum_comm]
   exact congrArg (· / √2) (Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
@@ -139,7 +136,7 @@ private theorem inner_symTensor_left (q u : V) (G : M) :
     exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
   have h2 : ⟪u, goeMul G q⟫ =
       (∑ i, ∑ j, u i * q j * G (i, j) + ∑ i, ∑ j, u i * q j * G (j, i)) / √2 := by
-    simp only [inner_eq_sum, goeMul_apply, ← Finset.sum_add_distrib, Finset.sum_div,
+    simp only [inner_eq_sum, PiLp.toLp_apply, ← Finset.sum_add_distrib, Finset.sum_div,
       mul_div_assoc', Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
   rw [h1, h2, hswap]
@@ -148,7 +145,7 @@ private theorem goeMul_symTensor (q u q' : V) :
     goeMul (symTensor q u) q' = ⟪q, q'⟫ • u + ⟪u, q'⟫ • q := by
   have h2 : √2 * √2 = (2 : ℝ) := Real.mul_self_sqrt zero_le_two
   ext i
-  simp only [goeMul_apply, symTensor, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
+  simp only [PiLp.toLp_apply, symTensor, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
     inner_eq_sum, Finset.sum_mul, ← Finset.sum_add_distrib, Finset.sum_div]
   refine Finset.sum_congr rfl fun j _ => ?_
   field_simp
@@ -157,7 +154,7 @@ private theorem goeMul_symTensor (q u q' : V) :
 
 /-- The symmetrized matrix is self-adjoint. -/
 theorem inner_goeMul_left (G : M) (a b : V) : ⟪goeMul G a, b⟫ = ⟪a, goeMul G b⟫ := by
-  simp only [inner_eq_sum, goeMul_apply, div_mul_eq_mul_div, mul_div_assoc', ← Finset.sum_div,
+  simp only [inner_eq_sum, PiLp.toLp_apply, div_mul_eq_mul_div, mul_div_assoc', ← Finset.sum_div,
     Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine congrArg (· / √2) (Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_)
@@ -302,7 +299,7 @@ private theorem adjoint_obsOp_obsOp_adjoint (k : Fin K) (G : M) :
     (obsOp q k).adjoint (obsOp q k ((obsOp q k).adjoint G)) = (obsOp q k).adjoint G := by
   rw [adjoint_obsOp_obsOp hq]
   split_ifs with h0
-  · simp [adjoint_obsOp, h0, weight_apply, residual_def]
+  · simp [adjoint_obsOp, h0, weight_apply, residual_def, ← Pi.zero_def]
   rw [adjoint_obsOp]
   exact residual_eq_self fun j hj => inner_weight_eq_zero hq hj _
 
@@ -325,7 +322,7 @@ private theorem goeMul_eq_adjoint_add (G : M) (k : Fin K) :
       goeMul G (q k) - residual q k (goeMul G (q k)) := by
     simp only [residual_def, sub_sub_cancel, inner_goeMul_left]
   rcases hq.2 k with h0 | hk
-  · simp [adjoint_obsOp, h0]
+  · simp [adjoint_obsOp, h0, ← Pi.zero_def]
   have hs : √2 * √2 = (2 : ℝ) := Real.mul_self_sqrt zero_le_two
   have hs0 : √2 ≠ (0 : ℝ) := by positivity
   set w := goeMul G (q k) with hw

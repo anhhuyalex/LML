@@ -47,6 +47,9 @@ local notation "ν̄" => ∑ a : Bool,
   (bif a then Real.toNNReal (α / (1 + α)) else Real.toNNReal (1 / (1 + α))) •
     rectAmpBlockLaw μu μv a
 
+local notation "𝐫[" n ", " m "]" =>
+  (Fintype.card (Fin n ⊕ Fin m) : ℝ) / Fintype.card (Fin n)
+
 /-- Integrals against the mixture of the two blocks. -/
 private theorem integral_mixture_prod (hα : 0 ≤ α) {F : (Bool × ℝ) × ℝ → ℝ} (hF : Measurable F)
     (hi : ∀ a, Integrable (fun q => F ((a, q.1), q.2))
@@ -58,7 +61,7 @@ private theorem integral_mixture_prod (hα : 0 ≤ α) {F : (Bool × ℝ) × ℝ
   have hmap (a : Bool) : (rectAmpBlockLaw μu μv a).prod (gaussianReal 0 1) =
       ((bif a then μv else μu).prod (gaussianReal 0 1)).map (Prod.map (Prod.mk a) id) := by
     have : IsProbabilityMeasure (bif a then μv else μu) := by cases a <;> assumption
-    rw [rectAmpBlockLaw, ← Measure.map_prod_map _ _ (by fun_prop) measurable_id, Measure.map_id]
+    rw [← Measure.map_prod_map _ _ (by fun_prop) measurable_id, Measure.map_id]
   have hm (a : Bool) : Measurable (Prod.map (Prod.mk a : ℝ → Bool × ℝ) (id : ℝ → ℝ)) := by
     fun_prop
   have hint (a : Bool) : Integrable F ((rectAmpBlockLaw μu μv a).prod (gaussianReal 0 1)) := by
@@ -100,11 +103,6 @@ private theorem chain_recursion (hα : 0 ≤ α) {c a : Bool} {k : ℕ} (ha : xo
               ∂μv.prod (gaussianReal 0 1))) := by
   have h1 : (0 : ℝ) < 1 + α := by positivity
   have hs := Real.mul_self_sqrt h1.le
-  have hon (y x : ℝ) :
-      rectAmpChainDenoiser gu gv c k (a, y) x = bif a then gv k x else gu k x :=
-    rectAmpChainDenoiser_active ha y x
-  have hoff (y x : ℝ) : rectAmpChainDenoiser gu gv c k (!a, y) x = 0 :=
-    rectAmpChainDenoiser_inactive (by rw [ha]; cases a <;> decide) y x
   have hlam : √(lam * (1 + α)) = √lam * √(1 + α) := Real.sqrt_mul' lam h1.le
   have hpull (ρ : Measure (ℝ × ℝ)) (g : ℝ × ℝ → ℝ) :
       ∫ q, q.1 * (√(1 + α) * g q) ∂ρ = √(1 + α) * ∫ q, q.1 * g q ∂ρ := by
@@ -117,8 +115,7 @@ private theorem chain_recursion (hα : 0 ≤ α) {c a : Bool} {k : ℕ} (ha : xo
     rw [Real.sq_sqrt h1.le]
   have hsq (w J : ℝ) : w / (1 + α) * ((1 + α) * J) = w * J := by field_simp
   cases a <;>
-  · simp only [Bool.not_false, Bool.not_true] at hoff
-    simp only [hon, hoff, he, Bool.cond_false, Bool.cond_true, Bool.not_false, Bool.not_true,
+  · simp only [ha, Bool.true_eq_false, Bool.false_eq_true, ↓reduceIte, he, Bool.cond_false, Bool.cond_true, Bool.not_false, Bool.not_true,
       mul_zero, integral_zero, zero_pow two_ne_zero, add_zero, zero_add, mul_pow,
       Real.sq_sqrt h1.le, hpull, integral_const_mul, hmean, hsq, mul_one, one_mul]
 
@@ -173,8 +170,8 @@ private theorem ampStateEvolution_chain (hα : 0 ≤ α) (hμu : ∀ᵐ x ∂μu
 private theorem isAmpParameters_chain (hu : IsAmpDenoiser gu gu' B L M)
     (hv : IsAmpDenoiser gv gv' B L M) {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 (1 + α))) (c : Bool) :
     ∃ B' L' M' : ℕ → ℝ≥0, IsAmpParameters (lam * (1 + α)) (fun N => lam * r N)
-      (fun k s x => √(1 + α) * rectAmpChainDenoiser gu gv c k s x)
-      (fun k s x => √(1 + α) * rectAmpChainDenoiser gu' gv' c k s x)
+      (fun k (s : Bool × ℝ) x => √(1 + α) * rectAmpChainDenoiser gu gv c k s x)
+      (fun k (s : Bool × ℝ) x => √(1 + α) * rectAmpChainDenoiser gu' gv' c k s x)
       (fun N k s x => √(r N) * rectAmpChainDenoiser gu gv c k s x)
       (fun N k s x => √(r N) * rectAmpChainDenoiser gu' gv' c k s x) B' L' M' :=
   have h := isAmpDenoiser_rectAmpChain hu hv c
@@ -234,13 +231,13 @@ private theorem le_abs_mul_sub_mul {ρ c ε T I : ℝ} (hρ : 0 ≤ ρ) (h : ε 
 
 /-- The signals of the symmetric iteration carry the label of their block. -/
 private theorem ae_block_label {ι κ : Type*} [Fintype ι] [Fintype κ] :
-    ∀ᵐ p ∂(Measure.pi fun i : ι ⊕ κ => rectAmpBlockLaw μu μv (rectAmpBlock i)).prod
-      (stdGaussian (EuclideanSpace ℝ ((ι ⊕ κ) × (ι ⊕ κ)))), ∀ i, (p.1 i).1 = rectAmpBlock i := by
+    ∀ᵐ p ∂(Measure.pi fun i : ι ⊕ κ => rectAmpBlockLaw μu μv (Sum.isRight i)).prod
+      (stdGaussian (EuclideanSpace ℝ ((ι ⊕ κ) × (ι ⊕ κ)))), ∀ i, (p.1 i).1 = Sum.isRight i := by
   have := isProbabilityMeasure_rectAmpBlockLaw μu μv
-  have hpi : ∀ᵐ y ∂Measure.pi fun i : ι ⊕ κ => rectAmpBlockLaw μu μv (rectAmpBlock i),
-      ∀ i, (y i).1 = rectAmpBlock i :=
+  have hpi : ∀ᵐ y ∂Measure.pi fun i : ι ⊕ κ => rectAmpBlockLaw μu μv (Sum.isRight i),
+      ∀ i, (y i).1 = Sum.isRight i :=
     ae_all_iff.2 fun i => (Measure.quasiMeasurePreserving_eval
-      (μ := fun i : ι ⊕ κ => rectAmpBlockLaw μu μv (rectAmpBlock i)) i).ae
+      (μ := fun i : ι ⊕ κ => rectAmpBlockLaw μu μv (Sum.isRight i)) i).ae
         (ae_fst_rectAmpBlockLaw μu μv _)
   exact Measure.quasiMeasurePreserving_fst.ae hpi
 
@@ -255,10 +252,10 @@ private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α) {n m : ℕ 
     letI e := bif a then (rectAmpStateEvolution μu μv lam α gu gv k).2
       else (rectAmpStateEvolution μu μv lam α gu gv k).1
     Tendsto (fun N => ((Measure.pi fun i : Fin (n N) ⊕ Fin (m N) =>
-        rectAmpBlockLaw μu μv (rectAmpBlock i)).prod (stdGaussian (EuclideanSpace ℝ
+        rectAmpBlockLaw μu μv (Sum.isRight i)).prod (stdGaussian (EuclideanSpace ℝ
           ((Fin (n N) ⊕ Fin (m N)) × (Fin (n N) ⊕ Fin (m N)))))).real
       {p | ε ≤ |(Fintype.card (Fin (n N) ⊕ Fin (m N)) : ℝ)⁻¹ * ∑ i, (if (p.1 i).1 = a then
-          ψ (rectAmpChainField lam gu gv gu' gv' (xor a k.bodd) p.1 p.2 k i, (p.1 i).2)
+          ψ (rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a k.bodd) p.1 p.2 k i, (p.1 i).2)
           else 0) -
         (bif a then α else 1) / (1 + α) * ∫ q, ψ (e.1 * q.1 + e.2 * q.2, q.1)
           ∂(bif a then μv else μu).prod (gaussianReal 0 1)|}) atTop (𝓝 0) := by
@@ -274,18 +271,18 @@ private theorem tendsto_measureReal_rectAmpChainField (hα : 0 < α) {n m : ℕ 
     field_simp
   obtain ⟨B', L', M', hp⟩ := isAmpParameters_chain (lam := lam) hu hv hr (xor a k.bodd)
   have := isProbabilityMeasure_rectAmpBlockLaw μu μv
-  have hsym := tendsto_measureReal_ampField_goeAction (ν := rectAmpBlockLaw μu μv) (σ := Prod.snd)
-    (R := R) (J := Bool) (ι := fun N => Fin (n N) ⊕ Fin (m N)) (b := fun _ => rectAmpBlock)
+  have hsym := tendsto_measureReal_ampField_goeAction (ν := fun a => rectAmpBlockLaw μu μv a) (σ := Prod.snd)
+    (R := R) (J := Bool) (ι := fun N => Fin (n N) ⊕ Fin (m N)) (b := fun _ => Sum.isRight)
     (c := fun j => bif j then Real.toNNReal (α / (1 + α)) else Real.toNNReal (1 / (1 + α)))
     measurable_snd (fun j => (ae_map_iff (by fun_prop)
       (measurableSet_le (by fun_prop) measurable_const)).2 (by cases j <;> assumption))
     (fun j => by
-      simp only [card_rectAmpBlock, Fintype.card_fin]
+      simp only [Fintype.card_subtype_isRight, Fintype.card_fin]
       cases j
       exacts [hn, hm])
     (fun j => by
       have h := tendsto_block_ratio hα hnpos hmn j
-      simp only [card_rectAmpBlock, Fintype.card_sum, Fintype.card_fin]
+      simp only [Fintype.card_subtype_isRight, Fintype.card_sum, Fintype.card_fin]
       convert h using 2
       cases j
       exacts [Real.coe_toNNReal (1 / (1 + α)) (by positivity),
@@ -312,12 +309,14 @@ private theorem tendsto_measureReal_rectAmp_block (hα : 0 < α) {n m : ℕ → 
     (hv : IsAmpDenoiser gv gv' B L M) (k : ℕ) (a : Bool) {d : ℕ → ℕ}
     (hd : ∀ N, d N = bif a then m N else n N) (e : ∀ N, Fin (d N) → Fin (n N) ⊕ Fin (m N))
     (hsum : ∀ N (F : Fin (n N) ⊕ Fin (m N) → ℝ),
-      (∑ i, if rectAmpBlock i = a then F i else 0) = ∑ j, F (e N j))
+      (∑ i, if Sum.isRight i = a then F i else 0) = ∑ j, F (e N j))
     {w s : ∀ N, ((Fin (n N) → ℝ) × (Fin (m N) → ℝ)) ×
       EuclideanSpace ℝ (Fin (n N) × Fin (m N)) → Fin (d N) → ℝ}
     (hw : ∀ N, Measurable (w N)) (hs : ∀ N, Measurable (s N))
-    (hws : ∀ᶠ N in atTop, ∀ y G, (∀ i, (y i).1 = rectAmpBlock i) → ∀ j,
-      rectAmpChainField lam gu gv gu' gv' (xor a k.bodd) y G k (e N j) =
+    (hws : ∀ᶠ N in atTop, ∀ (y : Fin (n N) ⊕ Fin (m N) → Bool × ℝ)
+      (G : EuclideanSpace ℝ ((Fin (n N) ⊕ Fin (m N)) × (Fin (n N) ⊕ Fin (m N)))),
+      (∀ i, (y i).1 = Sum.isRight i) → ∀ j,
+      rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a k.bodd) y G k (e N j) =
           w N (rectAmpData (y, G)) j ∧ (y (e N j)).2 = s N (rectAmpData (y, G)) j)
     {ψ : ℝ × ℝ → ℝ} (hψm : Measurable ψ) {C : ℝ} (hψC : ∀ p, |ψ p| ≤ C) {Lψ : ℝ≥0}
     (hψL : ∀ v, LipschitzWith Lψ fun t => ψ (t, v)) {ε : ℝ} (hε : 0 < ε) :
@@ -359,11 +358,11 @@ private theorem tendsto_measureReal_rectAmp_block (hα : 0 < α) {n m : ℕ → 
   filter_upwards [ae_block_label (μu := μu) (μv := μv)] with p hp' hmem
   have hsame := hwsN p.1 p.2 hp'
   have hsumψ : (∑ i, if (p.1 i).1 = a then
-        ψ (rectAmpChainField lam gu gv gu' gv' (xor a k.bodd) p.1 p.2 k i, (p.1 i).2) else 0) =
+        ψ (rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a k.bodd) p.1 p.2 k i, (p.1 i).2) else 0) =
       ∑ j, ψ (w N (rectAmpData p) j, s N (rectAmpData p) j) := by
-    simp only [hp']
-    rw [hsum N fun i =>
-      ψ (rectAmpChainField lam gu gv gu' gv' (xor a k.bodd) p.1 p.2 k i, (p.1 i).2)]
+    refine (Finset.sum_congr rfl fun i _ => by rw [hp']).trans ((hsum N fun i => ψ
+      (rectAmpChainField 𝐫[n N, m N] lam gu gv gu' gv' (xor a k.bodd) p.1 p.2 k i,
+        (p.1 i).2)).trans ?_)
     exact Finset.sum_congr rfl fun j _ => by rw [(hsame j).1, (hsame j).2]
   have hd0 : (d N : ℝ) ≠ 0 := by
     intro h0

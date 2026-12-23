@@ -120,4 +120,13 @@ theorem sum_filter_abs_sub_le {α M K : Type*} [AddCommMonoid M] [PartialOrder M
     · rw [ite_eq_left (by linarith : x + δ' ≤ R y)]; exact le_add_of_nonneg_right (hFy _)
   · rw [ite_eq_right h3]; exact add_nonneg (hFy _) (hFy _)
 
+/-- An average of terms bounded by `c ≥ 0` is at most `c`. -/
+theorem inv_card_mul_sum_le [Fintype ι] [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {g : ι → R} {c : R} (hc : 0 ≤ c) (hg : ∀ i, g i ≤ c) :
+    (Fintype.card ι : R)⁻¹ * ∑ i, g i ≤ c := by
+  refine (mul_le_mul_of_nonneg_left (sum_le_card_nsmul univ g c fun i _ => hg i)
+    (by positivity)).trans ?_
+  rw [card_univ, nsmul_eq_mul, ← mul_assoc]
+  exact mul_le_of_le_one_left hc (inv_mul_le_one (a := (Fintype.card ι : R)))
+
 end Finset

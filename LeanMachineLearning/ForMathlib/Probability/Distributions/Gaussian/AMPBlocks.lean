@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Fintype.BlockIndex
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MixtureProd
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPAverages
@@ -22,7 +23,6 @@ expectations under the mixture `∑ j, c j • ν j`.
 
 ## Main results
 
-* `ProbabilityTheory.exists_blockIndex`: the positions of the coordinates in the array.
 * `ProbabilityTheory.ae_tendsto_average_blocks`: the uniform law of large numbers over the blocks.
 * `ProbabilityTheory.measurePreserving_blockSample`: the law of the sample read by the coordinates.
 -/
@@ -35,25 +35,6 @@ open MeasureTheory ProbabilityTheory InnerProductSpace Finset Filter Topology
 open scoped RealInnerProductSpace NNReal Matrix
 
 namespace ProbabilityTheory
-
-/-- The coordinates of a finite type split into blocks can be given distinct positions in an array
-indexed by the block and the rank within it, and sums over the coordinates are sums over the array.
--/
-theorem exists_blockIndex {J ι : Type*} [Fintype J] [DecidableEq J] [Fintype ι] (b : ι → J) :
-    ∃ e : ι → J × ℕ, Function.Injective e ∧ (∀ i, (e i).1 = b i) ∧ ∀ h : J × ℕ → ℝ,
-      ∑ i, h (e i) = ∑ j, ∑ a ∈ range (Fintype.card {i // b i = j}), h (j, a) := by
-  set E : ι ≃ Σ j, Fin (Fintype.card {i // b i = j}) :=
-    (Equiv.sigmaFiberEquiv b).symm.trans (Equiv.sigmaCongrRight fun _ => Fintype.equivFin _)
-  refine ⟨fun i => ((E i).1, (E i).2), ?_, fun i => rfl, fun h => ?_⟩
-  · refine Function.Injective.comp (g := fun p : Σ j, Fin (Fintype.card {i // b i = j}) =>
-      (p.1, (p.2 : ℕ))) ?_ E.injective
-    rintro ⟨j, a⟩ ⟨j', a'⟩ h
-    obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h
-    dsimp only at h1 h2
-    subst h1
-    rw [Fin.ext h2]
-  · rw [E.sum_comp fun p => h (p.1, (p.2 : ℕ)), Fintype.sum_sigma]
-    exact sum_congr rfl fun j _ => Fin.sum_univ_eq_sum_range (fun a => h (j, a)) _
 
 section Blocks
 

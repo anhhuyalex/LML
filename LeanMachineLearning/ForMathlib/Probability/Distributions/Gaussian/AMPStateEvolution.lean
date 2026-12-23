@@ -163,7 +163,8 @@ private theorem exists_bounds_of_mem (hfm : ∀ k, Measurable fun p : (Fin k →
     Measurable Ψ ∧ (∃ C : ℝ, ∀ p, |Ψ p| ≤ C) ∧
       ∃ LΨ : ℝ≥0, ∀ v, LipschitzWith LΨ fun t => Ψ (t, v) := by
   have hlip (k : ℕ) (s : S) : LipschitzWith (k * L k) (f k s) :=
-    lipschitzWith_of_abs_partial_le (hf k s) (hL k s)
+    by
+    simpa using lipschitzWith_of_abs_partial_le (hf k s) (hL k s)
   rcases hΨ with rfl | ⟨j, rfl⟩ | ⟨a, h, rfl⟩
   · exact ⟨hfm k, ⟨B k, fun p => hB k _ _⟩, _, fun v => hlip k v⟩
   · refine ⟨hf'm k j, ⟨L k, fun p => hL k _ _ _⟩, M k, fun v => ?_⟩
@@ -175,7 +176,7 @@ private theorem exists_bounds_of_mem (hfm : ∀ k, Measurable fun p : (Fin k →
         exact (dist_pi_le_iff dist_nonneg).2 fun j => dist_le_pi_dist t t' _
     refine ⟨((hfm a).comp (by fun_prop : Measurable fun p : (Fin k → ℝ) × S =>
       (fun j : Fin a => p.1 (Fin.castLE h j), p.2))).mul (hfm k), ⟨B a * B k, fun p => ?_⟩, _,
-      fun v => LipschitzWith.mul_of_abs_le ((hlip a v).comp hcast) (hlip k v)
+      fun v => LipschitzWith.mul_of_norm_le ((hlip a v).comp hcast) (hlip k v)
         (fun _ => hB a _ _) fun _ => hB k _ _⟩
     rw [abs_mul]
     exact mul_le_mul (hB a _ _) (hB k _ _) (abs_nonneg _) (B a).coe_nonneg
@@ -354,7 +355,7 @@ private theorem prod_stdGaussian_ampMemField_eq {ι P : Type*} [Fintype ι] [Mea
       (fun k i => (hF k i).comp (measurable_fst.fst.prodMk measurable_snd))
       (fun k i => (hF' k i).comp (measurable_fst.fst.prodMk measurable_snd))
       (hx.comp measurable_fst) (fun w hw i => ?_) j
-    simp only [goeAction_apply]
+    simp only [finrank_euclideanSpace]
     exact (measurable_goeMul measurable_snd (hw i)).const_smul (√(Fintype.card ι))⁻¹
   have hans : Measurable fun q : P × (Fin k → EuclideanSpace ℝ ι) => fun j : Fin (k + 1) =>
       ampMemField lam (F q.1) (F' q.1) (answerAction (zeroExt (Z q))) (x q.1) j :=
@@ -411,7 +412,7 @@ private theorem tendsto_measureReal_ampMemField_of_summable (hσ : Measurable σ
   choose Z hZm hZ hmap using fun n => exists_ampMemField_representation (ι := ι n)
     (lam := lamSeq n) (P := ι n → S) (F := fun y k i => g n k (y i))
     (F' := fun y k i => g' n k (y i)) (hF n) (hF' n) (hx n) K
-  choose e he heb hfib using fun n => exists_blockIndex (b n)
+  choose e he heb hfib using fun n => Fintype.exists_blockIndex (b n)
   set E := ∫ q, ψ (fun a => ampMemMean (ν̄) σ lam f a * σ q.1 + q.2 a, q.1)
     ∂(ν̄).prod (multivariateGaussian 0
       (Matrix.of fun a a' : Fin K => ampMemCov (ν̄) σ lam f a a')) with hE
@@ -434,7 +435,7 @@ private theorem tendsto_measureReal_ampMemField_of_summable (hσ : Measurable σ
       (by fun_prop : Measurable fun p : (ι n → S) × (Fin K → EuclideanSpace ℝ (ι n)) => p.1 i)
   have hsample (n) := measurePreserving_blockSample (ν := ν) (K := K) (e n) (he n) (b n) (heb n)
   have hXae : ∀ᵐ ω ∂P, Tendsto (fun n => Y n (𝐲[e n, ω], 𝐳[e n, ω])) atTop (𝓝 E) :=
-    ae_tendsto_history_average hσ hR hcard hfib he heb hc hN hp hZm hZ hψm hψC hψL
+    ae_tendsto_history_average hσ hR hcard (fun n h => hfib n h) he heb hc hN hp hZm hZ hψm hψC hψL
   have hmeas := tendstoInMeasure_iff_norm.1 (tendstoInMeasure_of_tendsto_ae (fun n =>
     ((hYm n).comp (hsample n).measurable).aestronglyMeasurable) hXae) ε hε
   refine ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hmeas).congr fun n => ?_
