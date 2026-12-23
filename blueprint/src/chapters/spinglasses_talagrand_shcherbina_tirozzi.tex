@@ -6594,7 +6594,8 @@ $\varepsilon^2N/(eK)$ gives the claim.
 \end{proof}
 
 \begin{theorem}[Hard constraints under a Gaussian confinement: upper bound]\label{thm:sg-tal:gardner-gaussian-upper}
-  \lean{SpinGlasses.exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le}
+  \lean{SpinGlasses.exists_measureReal_exp_le_shcherbinaTirozzi_hardPartition_le,
+        SpinGlasses.exists_measureReal_exp_le_hardPartition_le_of_freeEnergy_le}
   \leanok
   \uses{lem:sg-tal:gardner-concentration, thm:sg-tal:st-hard-free-energy, lem:sg-tal:st-smooth-cutoff}
 \talsource{Vol.~II, Theorem~8.3.1, upper half}
@@ -6613,6 +6614,8 @@ $Z_t(\kappa,h)\le(\kappa/\pi)^{N/2}Z$ with the partition function $Z$ of $u$. No
 Lemma~\ref{lem:sg-tal:gardner-concentration} with $\varepsilon/2$, and
 $\frac12\log(\kappa/\pi)+\frac12\log(2e\pi)=\frac12(1+\log(2\kappa))$. The finitely many small $N$ are covered by the
 choice of $K$.
+In Lean the argument is a separate statement for thresholds $t_k$ and potentials $u_k$ that depend on $k$: any
+upper bound for the mean free energy of the $u_k$ bounds $Z_t(\kappa,h)$.
 \end{proof}
 
 \begin{theorem}[The Gardner volume: upper bounds]\label{thm:sg-tal:gardner-sphere-upper}
@@ -7352,6 +7355,242 @@ $\kappa$, so that argument does not apply to them.
 
 The route differs from the paper, which works with the limit of the free energy for a random law of the thresholds.
 Here the potentials are fixed, and the estimate is uniform in them. The passage from smooth potentials to the constraints
-$S_k\ge\tau_k$ with different $\tau_k$, the integration over the slices of the sphere, and hence Theorem~3.1 itself, are not
-formalized.
+$S_k\ge\tau_k$ with different $\tau_k$ is Section~\ref{sec:sg-tal:st-threshold-law}. The integration over the slices of the
+sphere, and hence Theorem~3.1 itself, are not formalized.
 \end{remark}
+
+\section{Hard constraints with a threshold for each constraint}\label{sec:sg-tal:st-threshold-law}
+
+This section proves the minimax formula of Theorem~\ref{thm:sg-tal:st-family-minimax} for the hard constraints
+$S_k(\sigma)\ge\tau_k$. The thresholds are arbitrary numbers in a bounded interval, of any sign, and the load is at most $a<1$.
+We use $\gamma_\kappa$ and $Z_\tau(\kappa,h)$ from Section~\ref{sec:sg-tal:gardner-sphere}. Let $T(x)=\mathbb P(z\ge x)$ for a
+standard Gaussian variable $z$, and for $q\ge0$, $v>0$ let
+\[
+B_t(q,v)=\mathbb E_z\log T\Bigl(\frac{t-\sqrt q\,z}{\sqrt v}\Bigr)\le0 .
+\]
+
+\begin{definition}[The functional for a law of thresholds]\label{def:sg-tal:st-threshold-law}
+  \lean{SpinGlasses.thresholdLawHardFunctional,
+        SpinGlasses.thresholdLawHardFunctional_def,
+        SpinGlasses.thresholdLawHardFunctional_smul_dirac,
+        SpinGlasses.thresholdLawHardFunctional_sum,
+        SpinGlasses.thresholdLawHardFunctional_eq_sub,
+        SpinGlasses.integral_inv_smul_sum_dirac}
+  \leanok
+  \uses{def:sg-tal:st-hard-functional}
+For a finite measure $\nu$ on $\mathbb R$, $0\le q<\rho$ and $v=\rho-q$ let
+\[
+\Psi_\nu(\rho,q)=\int B_t(q,v)\,d\nu(t)+\frac q{2v}+\frac12\log v-\kappa\rho+\frac{h^2v}2 .
+\]
+The mass of $\nu$ is the load. For $\nu=\alpha\delta_\tau$ this is the functional of
+Definition~\ref{def:sg-tal:st-hard-functional}. For $M$ constraints and $N$ spins one takes $\nu=N^{-1}\sum_{k\le M}\delta_{\tau_k}$.
+\end{definition}
+
+\begin{lemma}[Lower bounds for the functional]\label{lem:sg-tal:st-threshold-law-lower}
+  \lean{ProbabilityTheory.neg_mul_max_sq_sub_le_log_measureReal_Ici,
+        SpinGlasses.integrable_log_gaussianTail,
+        SpinGlasses.integral_log_gaussianTail_nonpos,
+        SpinGlasses.neg_le_integral_log_gaussianTail,
+        SpinGlasses.integrable_integral_log_gaussianTail,
+        SpinGlasses.exists_forall_le_thresholdLawHardFunctional,
+        SpinGlasses.exists_forall_neg_le_thresholdLawHardFunctional,
+        SpinGlasses.exists_forall_ge_thresholdLawHardFunctional_zero}
+  \leanok
+  \uses{def:sg-tal:st-threshold-law}
+Let $a<2$ and $T_0\ge0$. The constants below depend on $a$ and $T_0$ only, and hold for all finite measures $\nu$ of mass
+at most $a$ with $\int t_+^2\,d\nu\le T_0$.
+\begin{enumerate}
+\item There are $c>0$ and $B,C\ge0$ such that for $\kappa\le\kappa_1$, all $h$ and all $0\le q<\rho$,
+\[
+\Psi_\nu(\rho,q)\ge\frac{c\rho-B}{\rho-q}+\frac12\log(\rho-q)-\kappa_1\rho-C .
+\]
+\item For every $\kappa_1$ there are $R>0$ and $C\ge0$ such that $\Psi_\nu(R,q)\ge-C$ for all $q\in[0,R)$, $\kappa\le\kappa_1$ and $h$.
+\item Let $\kappa=0$. For every $b$ there is $R$ such that $\Psi_\nu(\rho,q)\ge b$ for all $\rho\ge R$, $q\in[0,\rho)$ and $h$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{def:sg-tal:st-threshold-law}
+For $s>0$, integration of the Gaussian density over $[x_+,x_++1]$ and $(x_++y)^2\le(1+s)x_+^2+(1+1/s)y^2$ give
+$\log T(x)\ge-\frac{1+s}2x_+^2-C_s$. With $\mathbb E(t-\sqrt q z)_+^2\le(1+1/s)t_+^2+(1+s)q/2$ this gives
+\[
+B_t(q,v)\ge-\frac{(1+s)^2q}{4v}-\frac{(1+s)^2}{2sv}t_+^2-C_s .
+\]
+Integrate over $\nu$ and choose $s$ with $\max(a,0)(1+s)^2<2$. The term $\frac q{2v}$ then exceeds the first term by $cq/v$,
+and $cq/v=c\rho/v-c$. This is (1). For (2) and (3) use $A/v+\frac12\log v\ge\frac12(1+\log(2A))$, with $A=1$ and with large $A$.
+\end{proof}
+
+\begin{lemma}[Penalties close to a hard constraint]\label{lem:sg-tal:st-threshold-penalties}
+  \lean{SpinGlasses.rowHard_le_rowFree,
+        SpinGlasses.exists_isConstraintPotential_rowFree_sub_le,
+        SpinGlasses.exists_seq_isConstraintPotential_tendsto_rowFree}
+  \leanok
+  \uses{def:sg-tal:st-constraint-potential, lem:sg-tal:st-smooth-cutoff}
+If $u\le0$ is measurable and vanishes on $[t,\infty)$, then $B_t\le A_u$, where $A_u$ is the free energy of $u$ in
+Definition~\ref{def:sg-tal:st-constraint-potential}. Moreover, let $L,Q\in\mathbb R$ and $v_0,\eta>0$. For every small $\delta>0$ there is $D$ such
+that every $t\in[-L,L]$ has a nondecreasing constraint potential $u$ with constant $D$, which vanishes on $[t,\infty)$, satisfies
+$t-y\le\delta(1-u(y))$ for all $y$, and has
+\[
+A_u(q,v)\le B_t(q,v)+\eta\qquad\text{for }q\le Q,\ v\ge v_0 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{def:sg-tal:st-constraint-potential, lem:sg-tal:st-smooth-cutoff}
+The first statement is $e^{u}\ge\mathbf 1_{[t,\infty)}$. For the second, translate one smooth cutoff from threshold $0$ to $t$. The bounds for
+its derivatives do not change, and the linear lower bound changes by a factor $1+|L|$. The difference of the two free energies is
+bounded for the shifted field $\sqrt q\,z-t$, which is at most $\sqrt Q\,|z|+|L|$ in absolute value.
+\end{proof}
+
+\begin{lemma}[Convexity of the functional of hard constraints]\label{lem:sg-tal:st-threshold-convexity}
+  \lean{convexOn_comp_sub_inv_of_hasDerivAt_div_sq,
+        SpinGlasses.concaveOn_rowHard_ray,
+        SpinGlasses.IsConstraintPotential.convexOn_line,
+        SpinGlasses.convexOn_rowHard_line,
+        SpinGlasses.convexOn_thresholdLawHardFunctional_line,
+        SpinGlasses.concaveOn_thresholdLawHardFunctional_ray}
+  \leanok
+  \uses{lem:sg-tal:st-threshold-penalties, lem:sg-tal:st-lines-rays, lem:sg-tal:st-threshold-law-lower}
+Let the mass of $\nu$ be at most $a$, and let $\int t_+^2\,d\nu<\infty$.
+\begin{enumerate}
+\item For $\rho>0$, $s\mapsto\Psi_\nu(\rho,\rho-\frac1s)+\frac{1-a}2\log s$ is convex on $[1/\rho,\infty)$.
+\item For $c,\kappa\ge0$, $v\mapsto\Psi_\nu(c^2v^2+v,c^2v^2)-\frac{1-a}2\log v$ is concave on $(0,\infty)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-threshold-penalties, lem:sg-tal:st-lines-rays, lem:sg-tal:st-threshold-law-lower}
+For one penalty $u$, Lemma~\ref{lem:sg-tal:st-lines-rays} says that $A_u-\frac12\log s$ is convex on the line and $A_u+\frac12\log v$ is concave
+on the ray. A derivative $g(q)/(2(\rho-q)^2)$ in $q$ is the derivative $g/2$ in $s=1/(\rho-q)$, so a nondecreasing $g$ gives
+convexity in $s$. By Lemma~\ref{lem:sg-tal:st-threshold-penalties} some penalties satisfy $A_{u_n}\to B_t$ pointwise, and limits and integrals over
+$\nu$ keep convexity. The remaining terms are explicit.
+\end{proof}
+
+\begin{lemma}[Convex and concave functions on half-lines]\label{lem:sg-tal:half-line}
+  \lean{ConcaveOn.monotoneOn_of_frequently_ge,
+        ConcaveOn.exists_forall_le_add_mul_sub,
+        ConvexOn.le_of_add_mul_log,
+        ConcaveOn.mem_and_le_of_forall_exists_sub_mul}
+  \leanok
+\begin{enumerate}
+\item A concave function on a set that is at least a constant at points of the set tending to $+\infty$ is nondecreasing.
+On $(x_0,\infty)$ it has at every point a supporting line with nonnegative slope.
+\item Let $b\ge0$, $0<s_0<S$, let $f+b\log$ be convex on $[s_0,\infty)$, and let $f(s_0)+b-b\log(S/s_0)\le f(S)$. Then
+$f(S)\le f(s)$ for all $s\ge S$.
+\item Let $W$ be concave and nondecreasing on an upper set $I\subset[0,\infty)$, let $0\le k_0$, and let
+$W(r)-k_1r\le B-k_1\rho$ for $r\in I$, $r\ge\rho$. Suppose that $W(r)-k_0r>B$ for some $r\in I$, and that $W(r)-k_1r>B-k_1\rho$ for some
+$r\in I$. Then $\rho\in I$. If moreover for every $k\in[k_0,k_1]$ some $r\in I$ has $W(r)-kr\ge w-k\rho$, then $W(\rho)\ge w$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) If $f(y)<f(x)$ for some $y>x$, then $f$ lies below a line of negative slope on $(y,\infty)$.
+(2) If $f(s)<f(S)$ for some $s>S$, then the slope of $f+b\log$ from $S$ to $s$ is less than $b/S$. By convexity the slope from
+$s_0$ to $S$ is less than $b/S$ also, so $f(S)-f(s_0)+b\log(S/s_0)<b$.
+(3) Let $m$ be the slope of a supporting line of $W$ at $\rho$. The two strict inequalities give $k_0\le m\le k_1$. The hypothesis for
+$k=m$ gives $w-m\rho\le W(r)-mr\le W(\rho)-m\rho$.
+\end{proof}
+
+\begin{lemma}[The infimum over the overlap as a function of the radius]\label{lem:sg-tal:st-threshold-radius}
+  \lean{SpinGlasses.exists_forall_exists_thresholdLawHardFunctional_le_add_mul}
+  \leanok
+  \uses{lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line, lem:sg-tal:st-threshold-law-lower}
+Let $\kappa=0$, let the mass of $\nu$ be at most $1$, and let $\int t_+^2\,d\nu<\infty$. For every $0\le q_1<\rho_1$ there is $m\ge0$ such that for every
+$\rho>0$ some $q\in[0,\rho)$ satisfies
+\[
+\Psi_\nu(\rho,q)\le\Psi_\nu(\rho_1,q_1)+m(\rho-\rho_1).
+\]
+So $\rho\mapsto\inf_{0\le q<\rho}\Psi_\nu(\rho,q)$ is concave and nondecreasing.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line, lem:sg-tal:st-threshold-law-lower}
+Take the ray $\sqrt q=cv$ through $(\rho_1,q_1)$. With $a=1$ the functional is concave in $v$ on it, and it is bounded below for large $v$ by
+Lemma~\ref{lem:sg-tal:st-threshold-law-lower}. So it has a supporting line of slope $m'\ge0$ at $v_1=\rho_1-q_1$. The ray meets every radius
+$\rho=c^2v^2+v$, and $v-v_1\le(\rho-\rho_1)/(1+2c^2v_1)$ by convexity of $c^2v^2+v$.
+\end{proof}
+
+\begin{theorem}[From steep penalties to hard constraints]\label{thm:sg-tal:st-threshold-two-sided}
+  \lean{SpinGlasses.exists_measureReal_hardPartition_notMem_Ico_le_of_freeEnergy,
+        Real.mul_exp_neg_div_add_mul_exp_neg_div_le}
+  \leanok
+  \uses{thm:sg-tal:gardner-gaussian-upper, thm:sg-tal:gardner-soft-to-hard, def:sg-tal:st-constraint-potential}
+Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $\alpha_0<2$, $T_0,C\ge0$ and $\varepsilon>0$. There is $\delta>0$ such that for every $D$ there is $K$ with the
+following property. Let $N\ge1$, $M\le\alpha_0N$, $\kappa\in[\kappa_0,\kappa_1]$, $|h|\le h_0$ and $\sum_k(\tau_k)_+^4\le T_0N$. Let $u_1,\dots,u_M$ be nondecreasing
+constraint potentials with constant $D$, let $u_k=0$ on $[\tau_k,\infty)$, and let $\tau_k-y\le\delta(1-u_k(y))$ for all $y$. If their free energy
+$F_0=\frac1N\mathbb E\log\int e^{-H}-\frac12\log(2\pi e)$ is at least $-C$, then with $F'=F_0+\frac12(1+\log(2\kappa))$
+\[
+\mathbb P\bigl(e^{N(F'-\varepsilon)}\le Z_\tau(\kappa,h)<e^{N(F'+\varepsilon)}\bigr)\ge1-Ke^{-N/K}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:gardner-gaussian-upper, thm:sg-tal:gardner-soft-to-hard, def:sg-tal:st-constraint-potential}
+The lower bound is Theorem~\ref{thm:sg-tal:gardner-soft-to-hard}. The upper bound is the general statement in the proof of
+Theorem~\ref{thm:sg-tal:gardner-gaussian-upper}. Add the two exceptional probabilities.
+\end{proof}
+
+\begin{theorem}[The minimax formula for hard constraints]\label{thm:sg-tal:st-threshold-minimax}
+  \lean{SpinGlasses.exists_forall_mem_Icc_of_neg_le,
+        SpinGlasses.exists_forall_le_thresholdLawHardFunctional_of_gap,
+        SpinGlasses.isFiniteMeasure_and_bounds_inv_smul_sum_dirac,
+        SpinGlasses.exists_hardConstraint_minimax}
+  \leanok
+  \uses{thm:sg-tal:st-threshold-two-sided, thm:sg-tal:st-family-minimax, lem:sg-tal:st-threshold-penalties,
+        lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line, lem:sg-tal:st-threshold-law-lower}
+Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $a<1$, $L\ge0$ and $\varepsilon>0$. There are $0<c_1\le Q_1$, $K>0$ and $N_0$, depending on these numbers only, with
+the following property. Let $N\ge N_0$, $M\le aN$, $\kappa\in[\kappa_0,\kappa_1]$, $|h|\le h_0$ and $|\tau_k|\le L$ for all $k$, and let
+$\nu=N^{-1}\sum_k\delta_{\tau_k}$. There is a number $F_0$, not random, such that
+\begin{enumerate}
+\item for every $\rho>0$ there is $q\in[0,\rho)$ with $\Psi_\nu(\rho,q)\le F_0+\varepsilon$;
+\item for some $\rho\in[c_1,Q_1]$ and every $q\in[0,\rho)$, $F_0\le\Psi_\nu(\rho,q)+\varepsilon$;
+\item with $F'=F_0+\frac12(1+\log(2\kappa))$,
+\[
+\mathbb P\bigl(e^{N(F'-\varepsilon)}\le Z_\tau(\kappa,h)<e^{N(F'+\varepsilon)}\bigr)\ge1-Ke^{-N/K}.
+\]
+\end{enumerate}
+In short, $\frac1N\log Z_\tau(\kappa,h)=\sup_{\rho>0}\inf_{0\le q<\rho}\Psi_\nu(\rho,q)+\frac12(1+\log(2\kappa))$ up to $\varepsilon$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-threshold-two-sided, thm:sg-tal:st-family-minimax, lem:sg-tal:st-threshold-penalties,
+        lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line, lem:sg-tal:st-threshold-law-lower}
+Theorem~\ref{thm:sg-tal:st-family-minimax} gives (1) and (2) for the functional $\Psi_u\ge\Psi_\nu$ of penalties $u_k$. So (1) for $\Psi_\nu$ is
+immediate, and (2) needs $\Psi_u\le\Psi_\nu+\eta$, which Lemma~\ref{lem:sg-tal:st-threshold-penalties} gives only for $v=\rho-q\ge v_0$ and
+$q\le Q_1$. The numbers $v_0$ and $Q_1$ must not depend on the penalties, since the penalties are chosen after them.
+
+\emph{The radius.} Lemma~\ref{lem:sg-tal:st-threshold-law-lower}(2) and (1) give $F_0\ge-C-1$. Since $A_{u_k}\le0$, (2) for the penalties gives
+$-C-2\le\frac q{2v}+\frac12\log v-\kappa\rho+\frac{h^2v}2$ for all $q\in[0,\rho)$. With $q=(1-\theta)\rho$ and a small $\theta$ depending on $\kappa_0,h_0$ this
+bounds $\rho$ from above, and with $q=0$ it bounds $\rho$ from below.
+
+\emph{The gap.} Let $\rho\in[c_1,Q_1]$. By Lemma~\ref{lem:sg-tal:st-threshold-convexity}(1), the function $f(s)=\Psi_\nu(\rho,\rho-\frac1s)$ plus $\frac{1-a}2\log s$
+is convex. Here $f(1/\rho)=\Psi_\nu(\rho,0)$ is bounded above, by a constant $C_2$. Let $\Theta$ be large, depending on $a,C,C_2$, and $S=\Theta/\rho$. A lower bound
+$m\ge-C-3$ for $\Psi_\nu(\rho,\cdot)$ on $\{v\ge c_1/\Theta\}$ gives $f(S)\ge m$, and Lemma~\ref{lem:sg-tal:half-line}(2) gives $f\ge f(S)\ge m$ on $[S,\infty)$.
+So $m$ is a lower bound for all $q$, and $v_0=c_1/\Theta$ is the required number.
+
+\emph{The order of the choices.} First $C,c_1,Q_1,v_0$, then $\eta$, then the steepness $\delta$ of the penalties for
+Lemma~\ref{lem:sg-tal:st-threshold-penalties} and Theorem~\ref{thm:sg-tal:st-threshold-two-sided}, then the constant $D$ of the penalties, and last $K$ and $N_0$.
+\end{proof}
+
+\begin{remark}[Range and form of the statement]\label{rem:sg-tal:st-threshold-range}
+The condition $a<1$ enters through Theorem~\ref{thm:sg-tal:st-family-minimax} and through the gap, where the factor $1-a$ must be positive.
+Theorem~\ref{thm:sg-tal:st-threshold-two-sided} holds for loads up to $2$. The statement avoids the supremum and the infimum, since the infimum over $q$ can
+be $-\infty$ at small radii if some thresholds are positive, and in Lean such an infimum has the value $0$. No replica-symmetric equation is solved, and the maximizing
+radius is not claimed to be unique.
+\end{remark}
+
+\begin{lemma}[Laplace transforms and sublevel sets]\label{lem:sg-tal:laplace-sublevel}
+  \lean{MeasureTheory.measure_le_le_exp_mul_lintegral_exp_neg,
+        MeasureTheory.lintegral_exp_neg_le_of_forall_measure_le}
+  \leanok
+Let $\mu$ be a measure and $f$ a measurable real function.
+\begin{enumerate}
+\item $\mu\{f\le r\}\le e^{kr}\int e^{-kf}\,d\mu$ for $k\ge0$ and $r\in\mathbb R$.
+\item Let $\mu$ be s-finite, $f\ge0$, $k>0$ and $k'<k$. If $e^{-k'r}\mu\{f\le r\}\le C$ for all $r>0$, then
+$\int e^{-kf}\,d\mu\le\frac k{k-k'}\,C$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) is Chebyshev's inequality. (2) By Tonelli's theorem $\int e^{-kf}d\mu=\int_0^\infty ke^{-kr}\mu\{f\le r\}\,dr\le C\int_0^\infty ke^{-(k-k')r}\,dr$.
+\end{proof}

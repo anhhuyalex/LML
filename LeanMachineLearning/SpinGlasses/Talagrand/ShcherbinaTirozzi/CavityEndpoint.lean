@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import TauCeti.Probability.Distributions.Gaussian.Moments
+
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExchangeableCoordinates
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
@@ -451,10 +453,7 @@ private theorem integral_integral_sq_field (h : ℝ) (r : ℝ≥0) (n : Fin (N +
   have hsq : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 v) :=
     (memLp_id_gaussianReal 2).integrable_sq
   have hmom : ∫ x, x ^ 2 ∂(gaussianReal 0 v) = v := by
-    have h := variance_of_integral_eq_zero (μ := gaussianReal 0 v) (X := id) aemeasurable_id
-      integral_id_gaussianReal
-    rw [variance_id_gaussianReal] at h
-    simpa only [id_eq] using h.symm
+    simpa using TauCeti.Probability.integral_sq_gaussianReal 0 v
   have hf : Integrable (fun x : ℝ => c + (x / a) ^ 2) (gaussianReal 0 v) := by
     simp only [div_pow]
     exact (integrable_const c).add (hsq.div_const _)

@@ -103,6 +103,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConicCaratheodory
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.EvenDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
@@ -495,6 +496,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteSupport
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformENNReal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformSublevel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzCompBilinProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
@@ -2175,11 +2177,14 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardCo
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintConfinement
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintExistence
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintLowerBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintMinimax
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintPerturbation
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintStability
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUniqueness
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUpperBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalLowerBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalThresholdLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates

@@ -339,11 +339,11 @@ statement take $\eta=1-\sqrt{\max(m,0)}/R$.
   \lean{ProbabilityTheory.exists_radius_forall_sum_integral_le}
   \leanok
 Let $0\le\alpha<2$ and $C\ge0$. There are $R\ge1$ and $m<R^2$ such that $\sum_{k\le M}\mathbb E(\tau_k+Rz)_+^2\le mN$
-whenever $M\le\alpha N$ and $\sum_{k\le M}\tau_k^2\le CN$.
+whenever $M\le\alpha N$ and $\sum_{k\le M}(\tau_k)_+^2\le CN$.
 \end{lemma}
 
 \begin{proof}\leanok
-For $d>0$, $(a+Rz)_+^2\le(|a|+Rz_+)^2\le(1+1/d)a^2+(1+d)R^2z_+^2$, and $\mathbb E z_+^2=1/2$. Write $\alpha=2(1-d)$. Then the
+For $d>0$, $(a+Rz)_+^2\le(a_++Rz_+)^2\le(1+1/d)a_+^2+(1+d)R^2z_+^2$, and $\mathbb E z_+^2=1/2$. Write $\alpha=2(1-d)$. Then the
 sum is at most $\big((1+1/d)C+(1-d^2)R^2\big)N$, and the bracket is less than $R^2$ for large $R$.
 \end{proof}
 

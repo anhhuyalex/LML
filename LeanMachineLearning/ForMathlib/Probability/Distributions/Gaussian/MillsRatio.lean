@@ -244,6 +244,39 @@ theorem neg_sq_div_two_sub_log_le_log_measureReal_Ici {v : ℝ} (hv : 1 ≤ v) :
     field_simp
   rwa [e, log_div (exp_pos _).ne' (by positivity), log_exp] at h
 
+open Real in
+/-- **A lower bound for the logarithm of the Gaussian tail at every point**, with the sharp constant
+`1 / 2` up to a factor `1 + s`: for `s > 0`,
+`log ℙ (ξ ≥ v) ≥ -(1 + s) v₊² / 2 - (1 + 1 / s) / 2 - log (2 π) / 2`. -/
+theorem neg_mul_max_sq_sub_le_log_measureReal_Ici {s : ℝ} (hs : 0 < s) (v : ℝ) :
+    -((1 + s) * max v 0 ^ 2 / 2) - ((1 + s⁻¹) / 2 + log (2 * π) / 2) ≤
+      log ((gaussianReal 0 1).real (Ici v)) := by
+  set w := max v 0
+  have hw : 0 ≤ w := le_max_right _ _
+  -- the density is at least its value at `w + 1` on `[w, w + 1]`
+  have h1 : gaussianPDFReal 0 1 (w + 1) ≤ (gaussianReal 0 1).real (Ici v) := by
+    refine le_trans ?_ (measureReal_mono (Icc_subset_Ici_self.trans
+      (Ici_subset_Ici.2 (le_max_left v 0)) : Icc w (w + 1) ⊆ Ici v))
+    rw [measureReal_def, gaussianReal_apply_eq_integral _ one_ne_zero,
+      ENNReal.toReal_ofReal (integral_nonneg fun _ => gaussianPDFReal_nonneg _ _ _)]
+    have h2 := setIntegral_mono_on (μ := volume) (s := Icc w (w + 1))
+      (f := fun _ => gaussianPDFReal 0 1 (w + 1)) (g := gaussianPDFReal 0 1)
+      (integrableOn_const (by simp)) (integrable_gaussianPDFReal 0 1).integrableOn
+      measurableSet_Icc fun x hx => by
+        simp only [gaussianPDFReal, sub_zero]
+        gcongr
+        exacts [hw.trans hx.1, hx.2]
+    simpa using h2
+  have h3 := log_le_log (gaussianPDFReal_pos 0 1 (w + 1) one_ne_zero) h1
+  have h4 : log (gaussianPDFReal 0 1 (w + 1)) = -(log (2 * π) / 2) - (w + 1) ^ 2 / 2 := by
+    simp only [gaussianPDFReal, NNReal.coe_one, mul_one, sub_zero]
+    rw [log_mul (by positivity) (exp_pos _).ne', log_exp, log_inv, log_sqrt (by positivity)]
+    ring
+  have h5 : (1 + s) * w ^ 2 + (1 + s⁻¹) - (w + 1) ^ 2 = s⁻¹ * (s * w - 1) ^ 2 := by
+    field_simp
+    ring
+  linarith only [h3, h4, h5, mul_nonneg (inv_pos.2 hs).le (sq_nonneg (s * w - 1))]
+
 /-- The derivative of the Gaussian tail is minus the density. -/
 theorem hasDerivAt_measureReal_gaussianReal_Ici (v : ℝ) :
     HasDerivAt (fun x => (gaussianReal 0 1).real (Ici x)) (-gaussianPDFReal 0 1 v) v := by
@@ -425,11 +458,7 @@ theorem exists_sq_integral_id_mul_exp_div_le :
           exact h.norm.ae_eq (ae_of_all _ fun x => Real.norm_eq_abs x)
         have hv' := sq_norm_integral_le_integral_sq_norm habs
         simp only [Real.norm_eq_abs, sq_abs] at hv'
-        have h4 : ∫ x, x ^ 2 ∂γ = 1 := by
-          have h := variance_of_integral_eq_zero (μ := γ) (X := id) aemeasurable_id
-            integral_id_gaussianReal
-          rw [variance_id_gaussianReal, NNReal.coe_one] at h
-          simpa only [id_eq] using h.symm
+        have h4 : ∫ x, x ^ 2 ∂γ = 1 := integral_sq_gaussianReal_zero_one
         linarith
       have h5 : ∫ x, |x| ∂γ ≤ 1 := by
         nlinarith

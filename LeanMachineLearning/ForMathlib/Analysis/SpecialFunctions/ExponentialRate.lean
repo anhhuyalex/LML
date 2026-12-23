@@ -17,6 +17,7 @@ lemmas say that the constant can be increased and that the bound is trivial for 
 ## Main results
 
 * `Real.mul_exp_neg_div_le_mul_exp_neg_div`: `K exp (-x / K)` increases with `K`.
+* `Real.mul_exp_neg_div_add_mul_exp_neg_div_le`: a sum of two such bounds is such a bound.
 * `Real.one_le_mul_exp_neg_div`: `1 ≤ K exp (-x / K)` for `e ≤ K` and `x ≤ K`.
 -/
 
@@ -40,5 +41,15 @@ theorem one_le_mul_exp_neg_div {x K : ℝ} (hK : exp 1 ≤ K) (hx : x ≤ K) :
     exact (div_le_one hK0).2 hx
   calc (1 : ℝ) = exp 1 * exp (-1) := by rw [← exp_add]; simp
     _ ≤ K * exp (-x / K) := mul_le_mul hK (exp_le_exp.2 h1) (exp_pos _).le hK0.le
+
+/-- A sum of two exponentially small bounds is such a bound, with the sum of the constants. -/
+theorem mul_exp_neg_div_add_mul_exp_neg_div_le {x K L : ℝ} (hK : 0 < K) (hL : 0 < L) (hx : 0 ≤ x) :
+    K * exp (-x / K) + L * exp (-x / L) ≤ (K + L) * exp (-x / (K + L)) := by
+  have h {J : ℝ} (hJ : 0 < J) (hle : J ≤ K + L) : exp (-x / J) ≤ exp (-x / (K + L)) := by
+    rw [exp_le_exp, neg_div, neg_div, neg_le_neg_iff]
+    exact div_le_div_of_nonneg_left hx hJ hle
+  rw [add_mul]
+  exact add_le_add (mul_le_mul_of_nonneg_left (h hK (le_add_of_nonneg_right hL.le)) hK.le)
+    (mul_le_mul_of_nonneg_left (h hL (le_add_of_nonneg_left hK.le)) hL.le)
 
 end Real

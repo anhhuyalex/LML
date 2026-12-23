@@ -136,7 +136,7 @@ private theorem exists_measureReal_not_solvable_le {α₀ T : ℝ} (hα₀ : α�
   have hM' : (Fintype.card (Fin M) : ℝ) ≤ α₁ * Fintype.card (Fin N) := by
     simpa only [Fintype.card_fin] using
       hM.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) N.cast_nonneg)
-  have h1 := hsolve (Fin M) (Fin N) (fun k => max (τ k) 0) hM' (hsum (Fin M) _ _ hM' (by
+  have h1 := hsolve (Fin M) (Fin N) τ hM' (hsum (Fin M) _ _ hM' (by
     refine (Finset.sum_le_sum (g := fun k => 1 + max (τ k) 0 ^ 4) fun k _ => ?_).trans ?_
     · linarith only [sq_nonneg (max (τ k) 0 ^ 2 - 1), sq_nonneg (max (τ k) 0 ^ 2)]
     · rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_one, Finset.card_univ]
@@ -150,9 +150,8 @@ private theorem exists_measureReal_not_solvable_le {α₀ T : ℝ} (hα₀ : α�
   refine measureReal_mono (fun d hd => ?_) (measure_ne_top _ _)
   refine mt (fun hall v hv => ?_) hd
   obtain ⟨r, hr, hk⟩ := hall v hv
-  refine ⟨WithLp.toLp 2 r, by simpa [EuclideanSpace.norm_sq_eq] using hr, fun k => ?_⟩
-  refine (add_le_add_left (add_le_add_left (le_max_left (τ k) 0) δ) (v k)).trans
-    ((hk k).trans_eq ?_)
+  refine ⟨WithLp.toLp 2 r, by simpa [EuclideanSpace.norm_sq_eq] using hr, fun k =>
+    (hk k).trans_eq ?_⟩
   rw [PiLp.inner_apply]
   simp only [RCLike.inner_apply, conj_trivial, dotProduct, mul_comm]
 
@@ -377,16 +376,9 @@ theorem exists_measureReal_not_shcherbinaTirozzi_hardPartition_mem_Ico_le
   have hprob : IsProbabilityMeasure P := by rw [hP]; infer_instance
   have h3 := h₁ N M κ h q₀ ρ₀ hκ hκ' hh hM hq₀ hqρ hcq hcρ (fun _ => τ) (fun _ => le_rfl) P hP
   have h4 := h₂ N M κ h q₀ ρ₀ hκ hκ' hh hM hq₀ hqρ hcq hcρ (fun _ => τ) (fun _ => le_rfl) P hP
-  have h5 {K : ℝ} (hK : 0 < K) (hle : K ≤ K₁ + K₂) :
-      Real.exp (-N / K) ≤ Real.exp (-N / (K₁ + K₂)) := by
-    refine Real.exp_le_exp.2 ?_
-    rw [neg_div, neg_div, neg_le_neg_iff]
-    exact div_le_div_of_nonneg_left N.cast_nonneg hK hle
   refine (measureReal_mono (s₂ := _ ∪ _) fun d hd => ?_).trans
-    ((measureReal_union_le _ _).trans ((add_le_add h3 h4).trans ?_))
-  · simpa only [mem_union, mem_ofPred_eq, mem_Ico, not_and_or, not_le, not_lt] using hd
-  · rw [add_mul]
-    exact add_le_add (mul_le_mul_of_nonneg_left (h5 hK₁ (by linarith only [hK₂])) hK₁.le)
-      (mul_le_mul_of_nonneg_left (h5 hK₂ (by linarith only [hK₁])) hK₂.le)
+    ((measureReal_union_le _ _).trans ((add_le_add h3 h4).trans
+      (Real.mul_exp_neg_div_add_mul_exp_neg_div_le hK₁ hK₂ N.cast_nonneg)))
+  simpa only [mem_union, mem_ofPred_eq, mem_Ico, not_and_or, not_le, not_lt] using hd
 
 end SpinGlasses

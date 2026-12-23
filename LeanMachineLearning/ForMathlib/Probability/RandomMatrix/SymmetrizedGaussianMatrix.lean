@@ -84,10 +84,7 @@ theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
     (n := fun N : ℕ => Fin N) (ν := fun N e => gaussianReal 0 (if e.IsDiag then 2 else 1))
     (by simp only [Fintype.card_fin]; exact tendsto_id)
     (fun N e he => by simp [integral_id_gaussianReal])
-    (fun N e he => by
-      have := variance_id_gaussianReal (μ := 0) (v := 1)
-      rw [variance_eq_sub (memLp_id_gaussianReal 2)] at this
-      simpa [he] using this)
+    (fun N e he => by simpa [he] using integral_sq_gaussianReal_zero_one)
     (fun N e _ => memLp_id_gaussianReal 4) le_rfl
     (fun N e he => by
       rw [ite_eq_right he, add_zero]

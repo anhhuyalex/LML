@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearInequalities
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 
 /-!
 # Intersections of random half-spaces with a ball or a sphere
@@ -24,7 +25,7 @@ which is the scaling of the perceptron. The thresholds `τ k` may depend on `k`.
   `τ k + δ + v k ≤ N^{-1/2} g k ⬝ᵥ ρ` for all `k`. The constants `δ, c, c' > 0` depend only on
   `α`, `m` and `R`.
 * `ProbabilityTheory.exists_radius_forall_sum_integral_le`: for `α < 2` and thresholds with
-  `∑ k, τ k² ≤ C N`, some radius `R` satisfies the hypothesis of the first result.
+  `∑ k, (τ k)₊² ≤ C N`, some radius `R` satisfies the hypothesis of the first result.
 * `ProbabilityTheory.measureReal_pi_exists_sum_sq_eq_le_exp`: if `∑ k, E (τ k + z)₊² ≥ m N` with
   `m ≥ 1`, then the sphere of radius `√N` meets all the half-spaces with probability at most
   `4 exp (-(√m - 1)² N / (8 π²))`.
@@ -168,35 +169,32 @@ theorem integral_max_sq_gaussianReal : ∫ z, max z 0 ^ 2 ∂gaussianReal 0 1 = 
   have h1 := integral_max_add_neg_mul_sq_gaussianReal 0 1
   have hint (a : ℝ) := integrable_max_add_mul_sq_gaussianReal 0 a
   have h2 : ∫ z, (max (0 + -1 * z) 0 ^ 2 + max (0 + 1 * z) 0 ^ 2) ∂gaussianReal 0 1 = 1 := by
-    have h3 : ∫ z : ℝ, z ^ 2 ∂gaussianReal 0 1 = 1 := by
-      have := variance_id_gaussianReal (μ := 0) (v := 1)
-      rw [variance_eq_integral aemeasurable_id] at this
-      simpa using this
-    refine (integral_congr_ae (.of_forall fun z => ?_)).trans h3
+    refine (integral_congr_ae (.of_forall fun z => ?_)).trans integral_sq_gaussianReal_zero_one
     rcases le_total z 0 with hz | hz <;> simp [hz]
   rw [integral_add (hint _) (hint _), h1] at h2
   simp only [zero_add, one_mul] at h2
   linarith
 
-/-- For `R ≥ 0` and `d > 0`, `E (a + R z)₊² ≤ (1 + 1/d) a² + (1 + d) R² / 2`. -/
+/-- For `R ≥ 0` and `d > 0`, `E (a + R z)₊² ≤ (1 + 1/d) a₊² + (1 + d) R² / 2`. Only the positive
+part of `a` occurs, so very negative values of `a` cost nothing. -/
 theorem integral_max_add_mul_sq_gaussianReal_le (a : ℝ) {R d : ℝ} (hR : 0 ≤ R) (hd : 0 < d) :
-    ∫ z, max (a + R * z) 0 ^ 2 ∂gaussianReal 0 1 ≤ (1 + d⁻¹) * a ^ 2 + (1 + d) * R ^ 2 / 2 := by
+    ∫ z, max (a + R * z) 0 ^ 2 ∂gaussianReal 0 1 ≤
+      (1 + d⁻¹) * max a 0 ^ 2 + (1 + d) * R ^ 2 / 2 := by
   have hi : Integrable (fun z : ℝ => max z 0 ^ 2) (gaussianReal 0 1) := by
     simpa using integrable_max_add_mul_sq_gaussianReal 0 1
   have hle (z : ℝ) : max (a + R * z) 0 ^ 2 ≤
-      (1 + d⁻¹) * a ^ 2 + (1 + d) * R ^ 2 * max z 0 ^ 2 := by
+      (1 + d⁻¹) * max a 0 ^ 2 + (1 + d) * R ^ 2 * max z 0 ^ 2 := by
     set p := max z 0
-    have h1 : max (a + R * z) 0 ≤ |a| + R * p := by
-      refine max_le (add_le_add (le_abs_self a) (mul_le_mul_of_nonneg_left (le_max_left _ _) hR)) ?_
-      have : 0 ≤ p := le_max_right _ _
-      positivity
+    set b := max a 0
+    have h1 : max (a + R * z) 0 ≤ b + R * p :=
+      max_le (add_le_add (le_max_left _ _) (mul_le_mul_of_nonneg_left (le_max_left _ _) hR))
+        (add_nonneg (le_max_right _ _) (mul_nonneg hR (le_max_right _ _)))
     refine (pow_le_pow_left₀ (le_max_right _ _) h1 2).trans ?_
-    have h2 : (1 + d⁻¹) * a ^ 2 + (1 + d) * R ^ 2 * p ^ 2 - (|a| + R * p) ^ 2 =
-        d⁻¹ * (|a| - d * (R * p)) ^ 2 := by
-      rw [← sq_abs a]
+    have h2 : (1 + d⁻¹) * b ^ 2 + (1 + d) * R ^ 2 * p ^ 2 - (b + R * p) ^ 2 =
+        d⁻¹ * (b - d * (R * p)) ^ 2 := by
       field_simp
       ring
-    linarith [mul_nonneg (inv_pos.2 hd).le (sq_nonneg (|a| - d * (R * p)))]
+    linarith [mul_nonneg (inv_pos.2 hd).le (sq_nonneg (b - d * (R * p)))]
   refine (integral_mono (integrable_max_add_mul_sq_gaussianReal a R)
     ((integrable_const _).add (hi.const_mul _)) hle).trans_eq ?_
   rw [integral_add' (integrable_const _) (hi.const_mul _), integral_const, probReal_univ,
@@ -205,10 +203,10 @@ theorem integral_max_add_mul_sq_gaussianReal_le (a : ℝ) {R d : ℝ} (hR : 0 �
 
 /-- **Existence of a radius below density `2`.** Let `0 ≤ α < 2` and `C ≥ 0`. Some `R ≥ 1` and
 `m < R²` satisfy `∑ k, E (τ k + R z)₊² ≤ m N` for every `N` and all thresholds `τ` with
-`card κ ≤ α N` and `∑ k, τ k² ≤ C N`. -/
+`card κ ≤ α N` and `∑ k, (τ k)₊² ≤ C N`. -/
 theorem exists_radius_forall_sum_integral_le {α C : ℝ} (hα : 0 ≤ α) (hα2 : α < 2) (hC : 0 ≤ C) :
     ∃ R ≥ 1, ∃ m < R ^ 2, ∀ (κ : Type*) [Fintype κ] (τ : κ → ℝ) (N : ℝ),
-      (Fintype.card κ : ℝ) ≤ α * N → ∑ k, τ k ^ 2 ≤ C * N →
+      (Fintype.card κ : ℝ) ≤ α * N → ∑ k, max (τ k) 0 ^ 2 ≤ C * N →
       ∑ k, ∫ z, max (τ k + R * z) 0 ^ 2 ∂gaussianReal 0 1 ≤ m * N := by
   obtain ⟨d, hd0, hd1, rfl⟩ : ∃ d : ℝ, 0 < d ∧ d ≤ 1 ∧ α = 2 * (1 - d) :=
     ⟨(2 - α) / 2, by linarith, by linarith, by ring⟩
@@ -219,12 +217,10 @@ theorem exists_radius_forall_sum_integral_le {α C : ℝ} (hα : 0 ≤ α) (hα2
   refine ⟨R, hR1, B + (1 - d ^ 2) * R ^ 2, ?_, fun κ _ τ N hκ hτ => ?_⟩
   · have h1 : d ^ 2 * R = d ^ 2 + B := by simp only [R]; field_simp
     nlinarith [mul_le_mul_of_nonneg_left hR1 (by positivity : 0 ≤ d ^ 2 * R), pow_pos hd0 2]
-  have hpt (a : ℝ) : ∫ z, max (a + R * z) 0 ^ 2 ∂gaussianReal 0 1 ≤
-      (1 + d⁻¹) * a ^ 2 + (1 + d) * R ^ 2 / 2 :=
-    integral_max_add_mul_sq_gaussianReal_le a (by positivity) hd0
   calc ∑ k, ∫ z, max (τ k + R * z) 0 ^ 2 ∂gaussianReal 0 1
-      ≤ ∑ k, ((1 + d⁻¹) * τ k ^ 2 + (1 + d) * R ^ 2 / 2) := Finset.sum_le_sum fun k _ => hpt _
-    _ = (1 + d⁻¹) * ∑ k, τ k ^ 2 + Fintype.card κ * ((1 + d) * R ^ 2 / 2) := by
+      ≤ ∑ k, ((1 + d⁻¹) * max (τ k) 0 ^ 2 + (1 + d) * R ^ 2 / 2) := Finset.sum_le_sum fun k _ =>
+        integral_max_add_mul_sq_gaussianReal_le _ (by positivity) hd0
+    _ = (1 + d⁻¹) * ∑ k, max (τ k) 0 ^ 2 + Fintype.card κ * ((1 + d) * R ^ 2 / 2) := by
       rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
     _ ≤ (1 + d⁻¹) * (C * N) + 2 * (1 - d) * N * ((1 + d) * R ^ 2 / 2) :=
       add_le_add (mul_le_mul_of_nonneg_left hτ (by positivity))
