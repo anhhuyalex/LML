@@ -6,7 +6,9 @@ Dec 23, 2026 · @Alex Nguyen
 
 This plan covers chapters 8–10 of Talagrand’s Volume II: the Gardner formula on the sphere, the Gardner formula on the discrete cube, and the Hopfield model. The sphere comes first, because LML already proves the hardest input and a short convexity argument looks able to finish it. The Hopfield free energy is a cheap second result. The lower bound on the cube is the expensive part.
 
-**The exact theorems of Volume II still have to be checked.** The file in `docs/` named after Volume II contains a different book, Panchenko’s *The Sherrington–Kirkpatrick Model*, so we could not read Talagrand’s chapters 8–10. We reconstructed their targets from Volume I, which previews them, from the Lean code and from research papers. The mark **\[check\]** shows where the book’s own hypotheses, constants or theorem numbers may differ from ours.
+**Volume II is available since 23 December 2026**, in `docs/SpinGlasses_Talagrand_lowtemp_source_text.md` (chapter 8 from line 191, chapter 9 from line 2047, chapter 10 from line 5148). The targets below were written before, from Volume I, the Lean code and research papers. The mark **\[check\]** shows where the book’s own hypotheses, constants or theorem numbers may differ from ours; a second reader is now settling these marks.
+
+**Main change of route.** The book proves the hard-constraint formula (Theorem 8.3.1, stage G4) in section 8.3 from general estimates on Gaussian processes (section 8.2), without Gordon’s inequality. This is now the default route for G4. The convexity argument below stays as a possible shorter alternative. Gordon’s inequality is still wanted as a general tool, and for emptiness above the critical density, which the book states only as Conjecture 8.4.4.
 
 ## To-do list
 
@@ -14,7 +16,7 @@ M12 still comes first. Within this plan the order is value for effort, after dep
 
 ### Do first
 
-- [ ] **1. Get the Volume II text and freeze the statements (S).** `docs/SpinGlasses_Talagrand_lowtemp_source_text.md` currently holds Panchenko’s book. Compare every item marked \[check\] with the real text.
+- [ ] **1. Freeze the statements (S).** The Volume II text is in `docs/`. Compare every item marked \[check\] with it.
 - [ ] **2. Sphere: statement and upper bound \[G1, G2\] (S).** Both follow quickly from Theorem 3.3.2 of Volume I, which is in LML.
 - [ ] **3. Hopfield: limits of the overlaps and the free energy \[H1, H2\] (S–M).** Turns the finished chapter 4, which stops at approximate equations, into a formula.
 - [ ] **4. Cube: upper bound at every density, and emptiness at some density below 1 \[C1\] (S).** The same work as step 1 of the extensions in the M14 plan. Do it once.
@@ -225,7 +227,7 @@ The conventions are those of `docs/portkey_autoformalization_prompt.md`. For thi
 
 ## Sources
 
-- M. Talagrand, *Mean Field Models for Spin Glasses*, Volume I (text in `docs/`) and Volume II (not yet available to us)
+- M. Talagrand, *Mean Field Models for Spin Glasses*, Volume I and Volume II (texts in `docs/`)
 - [M. Shcherbina, B. Tirozzi, Rigorous solution of the Gardner problem](https://arxiv.org/abs/math-ph/0112003)
 - [A. Y. Chen, A. El Alaoui, How abundant are good interpolators?](https://arxiv.org/abs/2606.06469)
 - [E. Bolthausen, S. Nakajima, N. Sun, C. Xu, Gardner formula for Ising perceptron models at small densities](https://arxiv.org/abs/2111.02855)
