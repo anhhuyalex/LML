@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -22,6 +23,9 @@ Facts on `G = (M + λ)⁻¹` for a real positive semidefinite matrix `M` and `λ
 `tr (M (M + ν)⁻¹)` with the self-consistent equation it enters.
 
 ## Main results
+
+* `Matrix.abs_trace_inv_add_mul_sub_le`, `Matrix.abs_log_det_add_sub_sub_trace_le`: the second
+  order remainders of `tr ((A + H)⁻¹ G)` and `log det`.
 
 * `Matrix.abs_dotProduct_mulVec_le`, `Matrix.abs_trace_mul_le`: bounds by operator norms.
 * `Matrix.posSemidef_smul_sum_vecMulVec`, `Matrix.continuous_inv_add_smul_one`: the sample
@@ -109,6 +113,57 @@ theorem trace_mul_inv_add_smul_one_eq_card_sub {R : Type*} [CommRing R] {M : Mat
   rw [Matrix.add_mul, trace_add, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul,
     trace_one] at h'
   exact eq_sub_of_add_eq h'
+
+/-- **The second order remainder of `tr ((A + H)⁻¹ G)`**. -/
+theorem abs_trace_inv_add_mul_sub_le {A H G : Matrix d d ℝ} (hA : IsUnit A)
+    (hB : IsUnit (A + H)) :
+    |((A + H)⁻¹ * G).trace - (A⁻¹ * G).trace + (A⁻¹ * H * A⁻¹ * G).trace| ≤
+      Fintype.card d * (‖A⁻¹‖ ^ 2 * ‖(A + H)⁻¹‖) * ‖H‖ ^ 2 * ‖G‖ := by
+  have h1 : A⁻¹ - (A + H)⁻¹ = A⁻¹ * H * (A + H)⁻¹ := by
+    rw [inv_sub_inv (iff_of_true hA hB), add_sub_cancel_left]
+  have h2 : (A + H)⁻¹ - A⁻¹ + A⁻¹ * H * A⁻¹ = A⁻¹ * H * A⁻¹ * H * (A + H)⁻¹ := by
+    have h3 : A⁻¹ * H * A⁻¹ * H * (A + H)⁻¹ = A⁻¹ * H * (A⁻¹ - (A + H)⁻¹) := by
+      rw [h1]
+      simp only [Matrix.mul_assoc]
+    rw [h3, Matrix.mul_sub, ← h1]
+    abel
+  rw [← trace_sub, ← Matrix.sub_mul, ← trace_add, ← Matrix.add_mul, h2]
+  refine (abs_trace_le _).trans ?_
+  have h : ‖A⁻¹ * H * A⁻¹ * H * (A + H)⁻¹ * G‖ ≤
+      ‖A⁻¹‖ * ‖H‖ * ‖A⁻¹‖ * ‖H‖ * ‖(A + H)⁻¹‖ * ‖G‖ := by
+    refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    exact norm_mul_le _ _
+  exact (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)).trans_eq (by ring)
+
+/-- **The second order remainder of `log det`** at positive definite matrices. -/
+theorem abs_log_det_add_sub_sub_trace_le {A H : Matrix d d ℝ} (hA : A.PosDef)
+    (hB : (A + H).PosDef) :
+    |Real.log (A + H).det - Real.log A.det - (A⁻¹ * H).trace| ≤
+      Fintype.card d * (‖A⁻¹‖ * ‖(A + H)⁻¹‖) * ‖H‖ ^ 2 := by
+  have h1 := hA.log_det_sub_log_det_le hB
+  have h2 := hB.log_det_sub_log_det_le hA
+  simp only [RCLike.re_to_real, add_sub_cancel_left] at h1
+  rw [show A - (A + H) = -H by abel, Matrix.mul_neg, trace_neg] at h2
+  simp only [RCLike.re_to_real] at h2
+  have hres : A⁻¹ - (A + H)⁻¹ = A⁻¹ * H * (A + H)⁻¹ := by
+    rw [inv_sub_inv (iff_of_true hA.isUnit hB.isUnit), add_sub_cancel_left]
+  have h3 : (A⁻¹ * H).trace - ((A + H)⁻¹ * H).trace = (A⁻¹ * H * (A + H)⁻¹ * H).trace := by
+    rw [← trace_sub, ← Matrix.sub_mul, hres]
+  have h4 : |(A⁻¹ * H * (A + H)⁻¹ * H).trace| ≤
+      Fintype.card d * (‖A⁻¹‖ * ‖(A + H)⁻¹‖) * ‖H‖ ^ 2 := by
+    have h : ‖A⁻¹ * H * (A + H)⁻¹ * H‖ ≤ ‖A⁻¹‖ * ‖H‖ * ‖(A + H)⁻¹‖ * ‖H‖ := by
+      refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+      refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+      exact norm_mul_le _ _
+    exact (abs_trace_le _).trans ((mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)).trans_eq
+      (by ring))
+  have h5 := (abs_le.1 h4).2
+  have h0 : 0 ≤ Fintype.card d * (‖A⁻¹‖ * ‖(A + H)⁻¹‖) * ‖H‖ ^ 2 := by positivity
+  rw [abs_le]
+  constructor <;> linarith
 
 namespace PosSemidef
 

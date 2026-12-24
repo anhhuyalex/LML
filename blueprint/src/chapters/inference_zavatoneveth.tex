@@ -619,3 +619,96 @@ with $w=v/\sqrt K$ and $t=sh/\sqrt K$. The margin statement follows from the Por
 The signal is $\Delta_0=a\,\mathbb E[Zg(Z)]$, which equals $a\,\mathbb Eg'(Z)$ when $g$ is locally
 Lipschitz; no differentiability is used, so the sign activation is included. The internal field is
 centred by $\mathbb Eg$, which is the thesis' choice of threshold $\vartheta=\eta_0$.
+
+\section{Finite width corrections to the posterior (Chapter 8)}
+
+\begin{lemma}[First order expansion of a tilted mean]
+\label{lem:zv:tiltedFirstOrder}
+\lean{MeasureTheory.abs_integral_tilted_sub_sub_le_of_integral_sq_le,
+  MeasureTheory.abs_integral_tilted_sub_sub_le_of_abs_sub_le_mul_sq}
+\leanok
+Let $\mu$ be a probability measure, $f\le c$, and $L$ linear with
+$|f(\delta)-L\delta|\le M\|\delta\|^2$ along $\delta$, where $\mathbb E\|\delta\|^4\le\varepsilon^2$
+and $\operatorname{sd}O\le a$. Put $C=(e^c+2)(1+(\|L\|+M)^2)+(\|L\|+M)+M$. If
+$\|L\|\sqrt\varepsilon+C\varepsilon\le\frac12$, then the mean of $O$ under $\mu$ tilted by
+$f(\delta)$ differs from $\mathbb EO+\operatorname{cov}(O,L\delta)$ by at most
+$2a\varepsilon(C+\|L\|^2+\|L\|C\sqrt\varepsilon)$.
+\end{lemma}
+\begin{proof}
+\leanok
+Write $e^{f}=1+L\delta+r$ with $\mathbb Er^2$ of order $\varepsilon^2$, divide the two expectations,
+and apply the Cauchy--Schwarz inequality to the centred observable.
+\end{proof}
+
+\begin{lemma}[Second order remainders for the resolvent and the determinant]
+\label{lem:zv:matrixSecondOrder}
+\lean{Matrix.abs_trace_inv_add_mul_sub_le, Matrix.abs_log_det_add_sub_sub_trace_le}
+\leanok
+In the operator norm, for $A$ and $A+H$ invertible and $p\times p$,
+\[
+ \bigl|\operatorname{tr}((A+H)^{-1}G)-\operatorname{tr}(A^{-1}G)
+   +\operatorname{tr}(A^{-1}HA^{-1}G)\bigr|
+ \le p\,\|A^{-1}\|^2\|(A+H)^{-1}\|\,\|H\|^2\|G\|,
+\]
+and if both are positive definite,
+$|\log\det(A+H)-\log\det A-\operatorname{tr}(A^{-1}H)|\le p\,\|A^{-1}\|\,\|(A+H)^{-1}\|\,\|H\|^2$.
+\end{lemma}
+\begin{proof}
+\leanok
+The resolvent identity twice for the trace; concavity of $\log\det$ at both endpoints for the
+determinant.
+\end{proof}
+
+\begin{theorem}[The posterior of a linear Gaussian readout]
+\label{thm:zv:readoutPosterior}
+\lean{Renormalization.integral_pi_exp_neg_sum_sq_multivariateGaussian,
+  Renormalization.posteriorMean_eq_integral_tilted}
+\leanok
+Let each of $n$ outputs be centred Gaussian with covariance $S_\theta\succeq0$ on the $p$ training
+points, with Gaussian likelihood at inverse temperature $\beta\ge0$ and targets $Y$. Integrating out
+the outputs gives $e^{\Phi(S_\theta)}$, where
+\[
+ \Phi(S)=-\tfrac n2\log\det(1+\beta S)-\tfrac\beta2\operatorname{tr}\bigl((1+\beta S)^{-1}Y^\top Y\bigr),
+\]
+so the posterior mean of a hidden layer observable is its mean under the prior tilted by $\Phi(S_\theta)$.
+\end{theorem}
+\begin{proof}
+\leanok
+A Gaussian integral of a quadratic exponential for each output.
+\end{proof}
+
+\begin{theorem}[Leading finite width correction (Zavatone-Veth, Conjecture 8.3.1)]
+\label{thm:zv:conjecture831}
+\lean{Renormalization.abs_logEvidence_sub_linear_le,
+  Renormalization.abs_posteriorMean_sub_sub_covariance_le}
+\leanok
+\uses{lem:zv:tiltedFirstOrder, lem:zv:matrixSecondOrder, thm:zv:readoutPosterior}
+Fix $S_0\succeq0$, let $\delta=S_\theta-S_0$ and $L=D\Phi(S_0)$, that is, with
+$\Gamma=S_0+\beta^{-1}$ when $\beta>0$,
+\[
+ L\delta=\tfrac12\operatorname{tr}\bigl[(\Gamma^{-1}Y^\top Y\,\Gamma^{-1}-n\Gamma^{-1})\,\delta\bigr].
+\]
+Under the moment and smallness conditions of Lemma~\ref{lem:zv:tiltedFirstOrder} with
+$c=-\Phi(S_0)$ and $M=p\beta^2(\frac n2+\frac\beta2\|Y^\top Y\|)$,
+\[
+ \bigl|\langle O\rangle-\mathbb EO-\operatorname{cov}(O,L\delta)\bigr|
+ \le 2a\varepsilon\bigl(C+\|L\|^2+\|L\|C\sqrt\varepsilon\bigr).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:tiltedFirstOrder, lem:zv:matrixSecondOrder, thm:zv:readoutPosterior}
+$\Phi\le0$, the matrix remainders give $|\Phi(S_0+x)-\Phi(S_0)-Lx|\le M\|x\|^2$, and adding a
+constant to $\Phi$ does not change the tilted measure.
+\end{proof}
+
+\paragraph{Comparison with the thesis.}
+The thesis states (8.5) as a conjecture, because the formal series of its Appendix D comes with no
+bounds. Its leading term is $\operatorname{cov}(O,L\delta)$ above, with $Y^\top Y=n_dG_{yy}$ and unit
+readout variance. The statement here is an inequality at finite width: when
+$a$ and $\|\delta\|$ are of order $\mathrm{width}^{-1/2}$, the remainder is of order
+$\mathrm{width}^{-3/2}$. The moment bound on the prior kernel is assumed, not derived, and neither
+the higher order terms nor the posterior covariance are treated. The expansion of Zavatone-Veth,
+Canatar, Ruben and Pehlevan (2022) is the source of the form of the leading term; the remainder
+bound is in neither.
+

@@ -121,9 +121,31 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 * The perceptron (7.10) alone is the classical CLT and has no separate statement.
 * `L⁴` could be lowered to uniform integrability of the shifted squares; no caller needs it.
 
+## Chapter 8 (perturbation theory for finite Bayesian networks)
+
+**Done:** Conjecture 8.3.1, leading posterior mean, as an inequality with an explicit remainder
+(`Optimization/Renormalization/LinearReadoutPosterior`). With `δ = S θ - S₀`, `E‖δ‖⁴ ≤ ε²` and
+`sd O ≤ a`, the error is `2aε(C + ‖DΦ‖² + ‖DΦ‖C√ε)`; if `a, ‖δ‖ = O(width^{-1/2})` this is
+`O(width^{-3/2})` against a leading term `O(width^{-1})`. The bracket of (8.5) is `DΦ` with
+`Γ = S₀ + β⁻¹`, unit readout variance, and `YᵀY = n_d G_yy`. Generic parts:
+`Moments/TiltedFirstOrder` and the second order bounds for `tr (A+H)⁻¹G` and `log det (A+H)`
+(`Matrix/RidgeResolvent`).
+
+**Open:**
+* The moment bound `E‖S - S₀‖⁴ = O(width⁻²)` for the deep linear prior: it is a hypothesis.
+* Posterior covariance of two observables and the higher order terms of Appendix D.
+* The kernel formulas for deep linear networks and their temperature limits (§8.3.2 onwards).
+* Vector valued observables: apply the scalar statement to each linear functional.
+* The evidence is written with `det` and `trace` of matrices, not of operators: the Gaussian
+  integral used (`multivariateGaussian`) is a matrix statement.
+
 ## Duplicates and generalizations (to do)
 
 Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
+
+* `abs_integral_tilted_sub_sub_covariance_le` (bounded tilt and observable) and
+  `Moments/TiltedFirstOrder` (square integrable) expand the same tilted mean; the first could be
+  derived from the second with worse constants: both kept.
 
 * Done: `tr M(M+ν)⁻¹ = d - ν tr (M+ν)⁻¹` is stated over a commutative ring
   (`Matrix.trace_mul_inv_add_smul_one_eq_card_sub`).

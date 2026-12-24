@@ -1357,6 +1357,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedIn
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedVariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedFirstOrder
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Probability.PiHitting
@@ -1630,6 +1631,7 @@ public import LeanMachineLearning.Optimization.Renormalization.InducedLaw
 public import LeanMachineLearning.Optimization.Renormalization.Initialization
 public import LeanMachineLearning.Optimization.Renormalization.InitializationUniversality
 public import LeanMachineLearning.Optimization.Renormalization.Learning
+public import LeanMachineLearning.Optimization.Renormalization.LinearReadoutPosterior
 public import LeanMachineLearning.Optimization.Renormalization.MLPInitialization
 public import LeanMachineLearning.Optimization.Renormalization.NearlyGaussian
 public import LeanMachineLearning.Optimization.Renormalization.Network
