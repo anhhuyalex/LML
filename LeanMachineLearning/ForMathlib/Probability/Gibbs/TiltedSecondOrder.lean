@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
@@ -19,7 +19,8 @@ tilted average of a bounded observable are, up to errors of order `∫ A² dμ`,
 * Jensen, `∫ A ≤ log ∫ e^A`, is `MeasureTheory.integral_le_log_integral_exp` (`CGFConvex.lean`);
 * `MeasureTheory.abs_log_integral_exp_sub_integral_le`:
   `|log ∫ e^A dμ - ∫ A dμ| ≤ (e^a / 2) ∫ A² dμ`;
-* `MeasureTheory.abs_log_integral_exp_le_exp_mul_integral_abs`: `|log ∫ e^A dμ| ≤ e^a ∫ |A| dμ`;
+* `MeasureTheory.abs_log_integral_exp_le_exp_mul_integral_abs`: `|log ∫ e^A dμ| ≤ e^a ∫ |A| dμ`
+  for an integrable `A ≤ a` with `0 ≤ a`;
 * `MeasureTheory.abs_integral_tilted_sub_integral_mul_le_of_integral_eq_zero`: for `∫ g dμ = 0`
   and `|g| ≤ b`, `|⟨g⟩_A - ⟨g A⟩| ≤ (3/2) e^{2a} b ∫ A² dμ`;
 * `MeasureTheory.abs_integral_tilted_sub_sub_covariance_le`: for `|f| ≤ B`,
@@ -36,25 +37,6 @@ disorder, the remainder is quadratic in `A`. This is how Talagrand's `K/√N` in
 
 open MeasureTheory
 
-namespace Real
-
-/-- `|exp t - 1| ≤ |t| exp |t|`. -/
-theorem abs_exp_sub_one_le_abs_mul_exp_abs (t : ℝ) : |exp t - 1| ≤ |t| * exp |t| := by
-  rcases le_total 0 t with ht | ht
-  · have h1 : 1 ≤ exp t := one_le_exp ht
-    have h2 : 1 - t ≤ exp (-t) := by linarith [add_one_le_exp (-t)]
-    have h3 : (1 - t) * exp t ≤ 1 := by
-      calc (1 - t) * exp t ≤ exp (-t) * exp t := by gcongr
-        _ = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
-    rw [abs_of_nonneg (sub_nonneg.2 h1), abs_of_nonneg ht]
-    linarith
-  · have h1 : exp t ≤ 1 := exp_le_one_iff.2 ht
-    have h2 : 1 ≤ exp (-t) := one_le_exp (by linarith)
-    rw [abs_of_nonpos (sub_nonpos.2 h1), abs_of_nonpos ht]
-    nlinarith [add_one_le_exp t]
-
-end Real
-
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsProbabilityMeasure μ] {A : α → ℝ}
@@ -69,18 +51,16 @@ private theorem integrable_of_abs_le (hA : AEMeasurable A μ) (hAb : ∀ᵐ x �
       rw [Real.norm_eq_abs, abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _) hx 2)⟩
 
-/-- `|∫ e^A dμ - 1| ≤ e^a ∫ |A| dμ` for a probability measure and an energy with `|A| ≤ a`. -/
-theorem abs_integral_exp_sub_one_le (hA : AEMeasurable A μ) (hAb : ∀ᵐ x ∂μ, |A x| ≤ a) :
+/-- `|∫ e^A dμ - 1| ≤ e^a ∫ |A| dμ` for a probability measure and an energy with `A ≤ a`, where
+`0 ≤ a`. -/
+theorem abs_integral_exp_sub_one_le (hA : Integrable A μ) (ha : 0 ≤ a) (hAa : ∀ᵐ x ∂μ, A x ≤ a) :
     |(∫ x, Real.exp (A x) ∂μ) - 1| ≤ Real.exp a * ∫ x, |A x| ∂μ := by
-  obtain ⟨hAi, hEi, -⟩ := integrable_of_abs_le hA hAb
   have h : (∫ x, Real.exp (A x) ∂μ) - 1 = ∫ x, (Real.exp (A x) - 1) ∂μ := by
-    rw [integral_sub hEi (integrable_const 1)]
+    rw [integral_sub (integrable_exp_of_ae_le hA.aemeasurable hAa) (integrable_const 1)]
     simp
   rw [h]
-  refine abs_integral_le_const_mul_integral μ hAi.abs (hAb.mono fun x hx => ?_)
-  refine (Real.abs_exp_sub_one_le_abs_mul_exp_abs (A x)).trans ?_
-  rw [mul_comm]
-  exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 hx) (abs_nonneg _)
+  exact abs_integral_le_const_mul_integral μ hA.abs (hAa.mono fun x hx => by
+    simpa using Real.abs_exp_sub_exp_le hx ha)
 
 /-- **Second-order expansion of the log-partition function.** For a probability measure and an
 energy with `|A| ≤ a`, `0 ≤ log ∫ e^A dμ - ∫ A dμ ≤ (e^a / 2) ∫ A² dμ`; here the two-sided form. -/
@@ -104,21 +84,18 @@ theorem abs_log_integral_exp_sub_integral_le (hA : AEMeasurable A μ)
   linarith
 
 /-- **First-order bound of the log-partition function**: `|log ∫ e^A dμ| ≤ e^a ∫ |A| dμ` for a
-probability measure and an energy with `|A| ≤ a`. -/
-theorem abs_log_integral_exp_le_exp_mul_integral_abs (hA : AEMeasurable A μ)
-    (hAb : ∀ᵐ x ∂μ, |A x| ≤ a) :
+probability measure and an integrable energy with `A ≤ a`, where `0 ≤ a`. For `A ≤ 0` the constant
+is `1`. The bound from below is Jensen's inequality. -/
+theorem abs_log_integral_exp_le_exp_mul_integral_abs (hA : Integrable A μ) (ha : 0 ≤ a)
+    (hAa : ∀ᵐ x ∂μ, A x ≤ a) :
     |Real.log (∫ x, Real.exp (A x) ∂μ)| ≤ Real.exp a * ∫ x, |A x| ∂μ := by
-  obtain ⟨hAi, hEi, -⟩ := integrable_of_abs_le hA hAb
-  obtain ⟨x, hx⟩ := hAb.exists
-  have ha : 1 ≤ Real.exp a := Real.one_le_exp ((abs_nonneg _).trans hx)
-  have hI : 0 ≤ ∫ x, |A x| ∂μ := integral_nonneg fun _ => abs_nonneg _
+  have hE := integrable_exp_of_ae_le hA.aemeasurable hAa
   refine abs_le.2 ⟨?_, ?_⟩
-  · have h := integral_le_log_integral_exp hAi hEi
-    have h' := (abs_le.1 (abs_integral_le_integral_abs (μ := μ) (f := A))).1
-    nlinarith
-  · have h := Real.log_le_sub_one_of_pos (integral_exp_pos hEi)
-    have h' := (le_abs_self _).trans (abs_integral_exp_sub_one_le hA hAb)
-    linarith
+  · refine le_trans ?_ (integral_le_log_integral_exp hA hE)
+    exact (neg_le_neg (le_mul_of_one_le_left (integral_nonneg fun _ => abs_nonneg _)
+      (Real.one_le_exp ha))).trans (neg_le_of_abs_le abs_integral_le_integral_abs)
+  · exact (Real.log_le_sub_one_of_pos (integral_exp_pos hE)).trans
+      ((le_abs_self _).trans (abs_integral_exp_sub_one_le hA ha hAa))
 
 /-- **Second-order expansion of the tilted average of a centred observable.** For a probability
 measure `μ`, an energy with `|A| ≤ a` and an observable with `∫ g dμ = 0` and `|g| ≤ b`, the
@@ -157,7 +134,9 @@ theorem abs_integral_tilted_sub_integral_mul_le_of_integral_eq_zero {g : α → 
   have hC : |∫ x, g x * A x ∂μ| ≤ b * I :=
     abs_integral_le_const_mul_integral μ hAi.abs (hgb.mono fun x hx =>
       (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_right hx (abs_nonneg _)))
-  have h1Z : |Z - 1| ≤ Real.exp a * I := abs_integral_exp_sub_one_le hA hAb
+  have h1Z : |Z - 1| ≤ Real.exp a * I :=
+    abs_integral_exp_sub_one_le hAi (hAb.exists.elim fun x hx => (abs_nonneg _).trans hx)
+      (hAb.mono fun _ hx => le_of_abs_le hx)
   have hZlow : Real.exp (-a) ≤ Z := (integral_exp_mem_Icc_of_ae_abs_le hA hAb).1
   have hZpos : 0 < Z := (Real.exp_pos _).trans_le hZlow
   have hZinv : Z⁻¹ ≤ Real.exp a := by

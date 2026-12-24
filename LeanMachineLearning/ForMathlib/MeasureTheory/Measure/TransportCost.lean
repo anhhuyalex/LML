@@ -65,6 +65,16 @@ theorem lintegral_diagonalCoupling_eq_zero {c : α × α → ℝ≥0∞} (hc : �
   exact nonpos_iff_eq_zero.1 ((lintegral_map_le _
     (measurable_id.prodMk measurable_id).aemeasurable).trans_eq (by simp [hc]))
 
+/-- A coupling is concentrated on the product of the sets supporting its marginals. -/
+theorem Measure.prod_set_eq_one_of_fst_snd {π : Measure (α × β)} [IsProbabilityMeasure π]
+    {C : Set α} {D : Set β} (hC : MeasurableSet C) (hD : MeasurableSet D)
+    (h₁ : π.fst C = 1) (h₂ : π.snd D = 1) : π (C ×ˢ D) = 1 := by
+  have ha : ∀ᵐ p ∂π, p.1 ∈ C := ae_of_ae_map measurable_fst.aemeasurable
+    ((prob_compl_eq_zero_iff hC).2 h₁ |> ae_iff.2)
+  have hb : ∀ᵐ p ∂π, p.2 ∈ D := ae_of_ae_map measurable_snd.aemeasurable
+    ((prob_compl_eq_zero_iff hD).2 h₂ |> ae_iff.2)
+  exact (prob_compl_eq_zero_iff (hC.prod hD)).1 (ae_iff.1 (ha.and hb))
+
 /-- Any pair of random variables with laws `μ` and `ν` bounds the transport cost. -/
 theorem transportCost_le_lintegral_of_hasLaw_of_hasLaw {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {c : α × β → ℝ≥0∞} {μ : Measure α} {ν : Measure β} {X : Ω → α} {Y : Ω → β}

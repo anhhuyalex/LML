@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPerturbation
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
@@ -38,21 +39,6 @@ namespace MeasureTheory
 
 variable {X T : Type*} [MeasurableSpace X] [MeasurableSpace T] {G : Measure X}
   [IsProbabilityMeasure G] {γ : Measure T} [IsProbabilityMeasure γ] {A B : X → T → ℝ} {K ε κ : ℝ}
-
-/-- `|e^a - e^b| ≤ |a - b| (e^a + e^b)`. -/
-theorem _root_.Real.abs_exp_sub_exp_le_abs_sub_mul_add (a b : ℝ) :
-    |Real.exp a - Real.exp b| ≤ |a - b| * (Real.exp a + Real.exp b) := by
-  have key {a b : ℝ} (h : b ≤ a) : |Real.exp a - Real.exp b| ≤ |a - b| * Real.exp a := by
-    rw [abs_of_nonneg (sub_nonneg.2 (Real.exp_le_exp.2 h)), abs_of_nonneg (sub_nonneg.2 h)]
-    have h1 := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (b - a)) (Real.exp_pos a).le
-    rw [← Real.exp_add, sub_add_cancel] at h1
-    linarith
-  have h0 := abs_nonneg (a - b)
-  rcases le_total b a with h | h
-  · nlinarith [key h, Real.exp_pos b]
-  · rw [abs_sub_comm, abs_sub_comm a]
-    rw [abs_sub_comm] at h0
-    nlinarith [key h, Real.exp_pos a]
 
 /-- **Cauchy–Schwarz for the difference of two energies.** -/
 theorem integrable_and_integral_abs_sub_mul_exp_le (hK : 0 ≤ K) (hε : 0 ≤ ε)

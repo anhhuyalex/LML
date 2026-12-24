@@ -11,6 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDe
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The effect of a cavity field on a Gibbs average (model-independent part of Eq. (1.186))
@@ -59,8 +60,8 @@ theorem abs_cavityKernel_sub_le {B : ℝ} (hB : 0 ≤ B) (h : ℝ) {x q : ℝ} (
   have hm : ∀ y : ℝ, |y| ≤ 1 → |B * (1 - y)| ≤ 2 * B := fun y hy => by
     obtain ⟨h1, h2⟩ := abs_le.1 hy
     exact abs_le.2 ⟨by nlinarith, by nlinarith⟩
-  have e1 := Real.abs_exp_sub_exp_le_of_abs_le (hp x hx) (hp q hq)
-  have e2 := Real.abs_exp_sub_exp_le_of_abs_le (hm x hx) (hm q hq)
+  have e1 := Real.abs_exp_sub_exp_le (le_of_abs_le (hp x hx)) (le_of_abs_le (hp q hq))
+  have e2 := Real.abs_exp_sub_exp_le (le_of_abs_le (hm x hx)) (le_of_abs_le (hm q hq))
   have d1 : |B * (1 + x) - B * (1 + q)| = B * |x - q| := by
     rw [← mul_sub, abs_mul, abs_of_nonneg hB]; congr 2; ring
   have d2 : |B * (1 - x) - B * (1 - q)| = B * |x - q| := by

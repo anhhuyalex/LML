@@ -77,144 +77,77 @@ private theorem goodDisorderSet_props (hM : M ≤ 10 * N) (hN : 1 ≤ N)
       (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N))).real Cᶜ ≤
         3 * Real.exp (-(2 * N)) ∧
       0 < (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N))).real C := by
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  set L : ℝ := 768 with hL
-  set B : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ := fun d =>
-    N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2 with hB
+  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  have hexp : (5 : ℝ) ≤ Real.exp 2 := by
+    linarith only [Real.quadratic_le_exp_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)]
+  have hmp := measurePreserving_stdGaussian_shcherbinaTirozziDisorder N M
+  let B (d : Dis[N, M]) : ℝ := N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2
   have hBm : Measurable B := by fun_prop
-  set T : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) →
-      (Fin M → Fin N → ℝ) × (Fin N → ℝ) := fun ω =>
-    (fun k i => ω (Sum.inl (k, i)), fun i => ω (Sum.inr i)) with hT
-  set P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1) with hP
-  have hmp : MeasurePreserving T
-      (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N))) P :=
-    measurePreserving_stdGaussian_shcherbinaTirozziDisorder N M
-  set γ := stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)) with hγ
-  subst hC
-  set C : Set (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N)) :=
-    {ω | B (T ω) ≤ L * N ∧ ‖Matrix.of (T ω).1‖ ≤ Real.sqrt (L * N)} with hC
-  have hnc : Continuous fun ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) =>
-      ‖Matrix.of (T ω).1‖ := by
-    have h1 : Continuous fun ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) =>
-        (Matrix.of (T ω).1 : Matrix (Fin M) (Fin N) ℝ) :=
-      continuous_matrix fun k i =>
-        PiLp.continuous_apply 2 (fun _ : (Fin M × Fin N) ⊕ Fin N => ℝ) (Sum.inl (k, i))
-    exact continuous_norm.comp h1
-  have hCm : MeasurableSet C :=
-    (measurableSet_le (hBm.comp hmp.measurable) measurable_const).inter
-      (measurableSet_le hnc.measurable measurable_const)
+  have hGm : Measurable fun g : Fin M → Fin N → ℝ => ‖Matrix.of g‖ :=
+    (continuous_norm.comp (continuous_matrix fun k i =>
+      (continuous_apply i).comp (continuous_apply k))).measurable
+  -- both constraints bound convex functions
+  let p₁ : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) →ₗ[ℝ] EuclideanSpace ℝ (Fin M × Fin N) :=
+    { toFun := fun ω => WithLp.toLp 2 fun p => ω (Sum.inl p)
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  let p₂ : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) →ₗ[ℝ] EuclideanSpace ℝ (Fin N) :=
+    { toFun := fun ω => WithLp.toLp 2 fun i => ω (Sum.inr i)
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  let p₃ : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) →ₗ[ℝ] Matrix (Fin M) (Fin N) ℝ :=
+    { toFun := fun ω => Matrix.of fun k i => ω (Sum.inl (k, i))
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  have hconv : ConvexOn ℝ Set.univ fun ω => (N : ℝ) + ‖p₁ ω‖ + ‖p₂ ω‖ ^ 2 :=
+    ((convexOn_const _ convex_univ).add (convexOn_univ_norm.comp_linearMap p₁)).add
+      ((convexOn_univ_norm.pow (fun _ _ => norm_nonneg _) 2).comp_linearMap p₂)
   have hCconv : Convex ℝ C := by
-    intro x hx y hy a b ha hb hab
-    refine ⟨?_, ?_⟩
-    · have hflat : ∀ ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N),
-          Real.sqrt (∑ k, ∑ i, (T ω).1 k i ^ 2) =
-            ‖(WithLp.toLp 2 fun p : Fin M × Fin N => (T ω).1 p.1 p.2)‖ := fun ω => by
-        rw [EuclideanSpace.norm_eq, Fintype.sum_prod_type]
-        simp only [Real.norm_eq_abs, sq_abs]
-      have h1 : Real.sqrt (∑ k, ∑ i, (T (a • x + b • y)).1 k i ^ 2) ≤
-          a * Real.sqrt (∑ k, ∑ i, (T x).1 k i ^ 2) +
-            b * Real.sqrt (∑ k, ∑ i, (T y).1 k i ^ 2) := by
-        rw [hflat, hflat, hflat]
-        have e : (WithLp.toLp 2 fun p : Fin M × Fin N => (T (a • x + b • y)).1 p.1 p.2) =
-            a • (WithLp.toLp 2 fun p : Fin M × Fin N => (T x).1 p.1 p.2) +
-              b • (WithLp.toLp 2 fun p : Fin M × Fin N => (T y).1 p.1 p.2) := rfl
-        rw [e]
-        refine (norm_add_le _ _).trans_eq ?_
-        rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
-      have h2 : ∑ i, (T (a • x + b • y)).2 i ^ 2 ≤
-          a * (∑ i, (T x).2 i ^ 2) + b * ∑ i, (T y).2 i ^ 2 := by
-        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-        refine Finset.sum_le_sum fun i _ => ?_
-        have h := (even_two.convexOn_pow (𝕜 := ℝ)).2 (Set.mem_univ ((T x).2 i))
-          (Set.mem_univ ((T y).2 i)) ha hb hab
-        change (a * (T x).2 i + b * (T y).2 i) ^ 2 ≤ a * (T x).2 i ^ 2 + b * (T y).2 i ^ 2
-        simpa only [smul_eq_mul] using h
-      have hx1 := hx.1
-      have hy1 := hy.1
-      simp only [hB] at hx1 hy1 ⊢
-      have h3 := mul_le_mul_of_nonneg_left hx1 ha
-      have h4 := mul_le_mul_of_nonneg_left hy1 hb
-      have h5 : a * (L * N) + b * (L * N) = L * N := by
-        rw [← add_mul, hab, one_mul]
-      linarith
-    · have e : (Matrix.of (T (a • x + b • y)).1 : Matrix (Fin M) (Fin N) ℝ) =
-          a • Matrix.of (T x).1 + b • Matrix.of (T y).1 := rfl
-      rw [e]
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
-      refine (add_le_add (mul_le_mul_of_nonneg_left hx.2 ha)
-        (mul_le_mul_of_nonneg_left hy.2 hb)).trans_eq ?_
-      rw [← add_mul, hab, one_mul]
+    have h := (hconv.convex_le (768 * N)).inter
+      ((convexOn_univ_norm.comp_linearMap p₃).convex_le (Real.sqrt (768 * N)))
+    simp only [EuclideanSpace.norm_eq (p₁ _), EuclideanSpace.real_norm_sq_eq, Real.norm_eq_abs,
+      sq_abs, Fintype.sum_prod_type, Set.preimage_univ, Set.mem_univ, true_and] at h
+    exact hC ▸ h
+  have hCm : MeasurableSet C := hC ▸ (measurableSet_le (hBm.comp hmp.measurable)
+    measurable_const).inter (measurableSet_le (hGm.comp (measurable_fst.comp hmp.measurable))
+      measurable_const)
   -- the complement of the good set is exponentially small
-  have hbad : γ.real Cᶜ ≤ 3 * Real.exp (-(2 * N)) := by
-    set S₁ : Set ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) := {d | L * N ≤ B d} with hS₁
-    set S₂ : Set (Fin M → Fin N → ℝ) := {g | Real.sqrt (L * N) < ‖Matrix.of g‖} with hS₂
-    have hsub : Cᶜ ⊆ T ⁻¹' S₁ ∪ T ⁻¹' (S₂ ×ˢ Set.univ) := fun ω hω => by
-      by_contra h
-      rw [Set.mem_union, not_or] at h
-      refine hω ⟨le_of_lt (not_le.1 h.1), le_of_not_gt fun hlt => h.2 ⟨hlt, Set.mem_univ _⟩⟩
-    have h1 : P.real S₁ ≤ Real.exp (-(2 * N)) := by
-      have h333 := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M) (by omega)
-      rw [← hP] at h333
-      have hmk := mul_meas_ge_le_integral_of_nonneg (μ := P)
-        (f := fun d => Real.exp (B d / 4)) (ae_of_all _ fun _ => (Real.exp_pos _).le) h333.1
-        (Real.exp (L * N / 4))
-      have h2 : P.real S₁ ≤ P.real {d | Real.exp (L * N / 4) ≤ Real.exp (B d / 4)} := by
-        refine measureReal_mono (fun d (hd : L * N ≤ B d) => ?_) (measure_ne_top P _)
-        exact Real.exp_le_exp.2 (div_le_div_of_nonneg_right hd (by norm_num))
-      have h3 := (mul_le_mul_of_nonneg_left h2 (Real.exp_pos (L * N / 4)).le).trans
-        (hmk.trans h333.2)
-      refine le_of_mul_le_mul_left (h3.trans ?_) (Real.exp_pos (L * N / 4))
-      rw [← Real.exp_add, Real.exp_le_exp, hL]
-      linarith [Nat.cast_nonneg (α := ℝ) N]
-    have h2 : P.real (S₂ ×ˢ Set.univ) ≤ 2 * Real.exp (-(2 * N)) := by
-      rw [hP, measureReal_prod_prod, probReal_univ, mul_one]
-      refine (measureReal_l2_opNorm_gaussian_gt_le (ι := Fin N) (κ := Fin M)
-        (Real.sqrt_nonneg _)).trans ?_
-      rw [Fintype.card_fin, Fintype.card_fin, Real.sq_sqrt (by rw [hL]; positivity), mul_assoc]
-      refine mul_le_mul_of_nonneg_left ?_ zero_le_two
-      have h5 : (5 : ℝ) ^ (N + M) ≤ Real.exp (22 * N) := by
-        have h25 : (5 : ℝ) ≤ Real.exp 2 := by
-          have := Real.quadratic_le_exp_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)
-          linarith
-        refine (pow_le_pow_left₀ (by norm_num) h25 _).trans ?_
-        rw [← Real.exp_natCast_mul, Real.exp_le_exp]
-        have hMN : (M : ℝ) ≤ 10 * N := by exact_mod_cast hM
-        push_cast
-        linarith
-      refine (mul_le_mul_of_nonneg_right h5 (Real.exp_pos _).le).trans ?_
-      rw [← Real.exp_add, Real.exp_le_exp, hL]
-      linarith
-    have hS₁m : MeasurableSet S₁ := measurableSet_le measurable_const hBm
-    have hS₂m : MeasurableSet S₂ := by
-      have h1 : Continuous fun g : Fin M → Fin N → ℝ =>
-          (Matrix.of g : Matrix (Fin M) (Fin N) ℝ) :=
-        continuous_matrix fun k i => (continuous_apply i).comp (continuous_apply k)
-      exact measurableSet_lt measurable_const (continuous_norm.comp h1).measurable
-    have hpre : ∀ S : Set ((Fin M → Fin N → ℝ) × (Fin N → ℝ)), MeasurableSet S →
-        γ.real (T ⁻¹' S) = P.real S := fun S hS => by
-      rw [measureReal_def, measureReal_def, hmp.measure_preimage hS.nullMeasurableSet]
-    calc γ.real Cᶜ ≤ γ.real (T ⁻¹' S₁ ∪ T ⁻¹' (S₂ ×ˢ Set.univ)) :=
-          measureReal_mono hsub (measure_ne_top γ _)
-      _ ≤ γ.real (T ⁻¹' S₁) + γ.real (T ⁻¹' (S₂ ×ˢ Set.univ)) := measureReal_union_le _ _
-      _ ≤ 3 * Real.exp (-(2 * N)) := by
-          rw [hpre S₁ hS₁m, hpre _ (hS₂m.prod MeasurableSet.univ)]
-          linarith
-  have hCpos : 0 < γ.real C := by
-    have h1 : γ.real Cᶜ < 1 := by
-      refine hbad.trans_lt ?_
-      have h2 : Real.exp (-(2 * N)) ≤ Real.exp (-2) := by
-        have : (1 : ℝ) ≤ N := by exact_mod_cast hN
-        exact Real.exp_le_exp.2 (by linarith)
-      have h3 : Real.exp (-2) < 1 / 3 := by
-        rw [Real.exp_neg, inv_lt_comm₀ (Real.exp_pos _) (by norm_num)]
-        have := Real.quadratic_le_exp_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)
-        linarith
-      linarith
-    rw [probReal_compl_eq_one_sub hCm] at h1
-    linarith
-  exact ⟨hCconv, hCm, hbad, hCpos⟩
+  have h₁ : law[N, M].real {d | 768 * N ≤ B d} ≤ Real.exp (-(2 * N)) := by
+    obtain ⟨hi, hb⟩ := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M)
+      (by omega)
+    simp only [div_eq_inv_mul] at hi hb
+    refine (measure_ge_le_exp_mul_mgf (X := B) _ (by norm_num : (0 : ℝ) ≤ 4⁻¹) hi).trans
+      ((mul_le_mul_of_nonneg_left hb (Real.exp_pos _).le).trans ?_)
+    rw [← Real.exp_add, Real.exp_le_exp]
+    linarith only [hN1]
+  have h₂ : law[N, M].real ({g | Real.sqrt (768 * N) < ‖Matrix.of g‖} ×ˢ Set.univ) ≤
+      2 * Real.exp (-(2 * N)) := by
+    rw [measureReal_prod_prod, probReal_univ, mul_one]
+    refine (measureReal_l2_opNorm_gaussian_gt_le (ι := Fin N) (κ := Fin M)
+      (Real.sqrt_nonneg _)).trans ?_
+    rw [Fintype.card_fin, Fintype.card_fin, Real.sq_sqrt (by positivity), mul_assoc]
+    refine mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_right
+      (pow_le_pow_left₀ (by norm_num) hexp _) (Real.exp_pos _).le).trans ?_) zero_le_two
+    rw [← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_exp]
+    have hMN : (M : ℝ) ≤ 10 * N := by exact_mod_cast hM
+    push_cast
+    linarith only [hMN, hN1]
+  have hbad : (stdGaussian (EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N))).real Cᶜ ≤
+      3 * Real.exp (-(2 * N)) := by
+    rw [← hmp.measureReal_preimage (measurableSet_le measurable_const hBm).nullMeasurableSet] at h₁
+    rw [← hmp.measureReal_preimage ((measurableSet_lt measurable_const hGm).prod
+      MeasurableSet.univ).nullMeasurableSet] at h₂
+    refine (measureReal_mono (fun ω hω => ?_) (measure_ne_top _ _)).trans
+      ((measureReal_union_le _ _).trans ((add_le_add h₁ h₂).trans_eq (by ring)))
+    by_contra h
+    rw [Set.mem_union, not_or] at h
+    refine hω (hC ▸ ⟨(not_le.1 h.1).le, le_of_not_gt fun hlt => h.2 ⟨hlt, Set.mem_univ _⟩⟩)
+  refine ⟨hCconv, hCm, hbad, ?_⟩
+  have h := probReal_compl_eq_one_sub (μ := stdGaussian _) hCm
+  have h3 : Real.exp (-(2 * N)) ≤ 5⁻¹ := by
+    rw [Real.exp_neg]
+    exact inv_anti₀ (by norm_num) (hexp.trans (Real.exp_le_exp.2 (by linarith only [hN1])))
+  linarith only [h, h3, hbad]
 
 /-- Fourth-order moments around a centre: if `|f| ≤ K₉ B^* / N` and `|m| ≤ 768 K₉`, then for
 `4 k ≤ N` the moment of order `4 k` of `f - m` is at most the square of `Q^{2k}`, where

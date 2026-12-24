@@ -14,7 +14,8 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 
 On a countable space the measure with weights `G a` is `count.withDensity G`, and integration
 against it is the series `∑' a, G a • f a`
-(`MeasureTheory.integral_count_withDensity_ofReal`), and against the counting measure of a finite
+(`MeasureTheory.integral_count_withDensity_ofReal`), which is a finite sum on a finite space
+(`MeasureTheory.integral_count_withDensity_fintype`), and against the counting measure of a finite
 space it is the finite sum (`MeasureTheory.lintegral_count_fintype`).
 -/
 
@@ -36,6 +37,21 @@ theorem integral_count_withDensity_ofReal {E : Type*} [NormedAddCommGroup E]
   refine tsum_congr fun a => ?_
   rw [measureReal_def, withDensity_apply _ (measurableSet_singleton a)]
   simp [Measure.restrict_singleton, hG a]
+
+/-- On a finite space the integral against the counting measure with finite weights `G` is the
+finite sum with the weights `G`. -/
+theorem integral_count_withDensity_fintype {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α]
+    {G : α → ENNReal}
+    (hG : ∀ a, G a ≠ ⊤) (f : α → E) :
+    ∫ a, f a ∂(Measure.count.withDensity G) = ∑ a, (G a).toReal • f a := by
+  have : IsFiniteMeasure (Measure.count.withDensity G) := isFiniteMeasure_withDensity (by
+    rw [lintegral_count, tsum_fintype]
+    exact ENNReal.sum_ne_top.2 fun a _ => hG a)
+  rw [integral_fintype .of_finite]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [measureReal_def, withDensity_apply _ (measurableSet_singleton a), lintegral_singleton,
+    Measure.count_singleton, mul_one]
 
 /-- Integration against the counting measure on a finite space is the finite sum. -/
 theorem lintegral_count_fintype [MeasurableSpace α] [MeasurableSingletonClass α] [Fintype α]

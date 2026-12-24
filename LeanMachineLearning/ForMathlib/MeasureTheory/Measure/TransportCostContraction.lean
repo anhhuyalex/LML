@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostCompleteness
+public import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
+public import TauCeti.MeasureTheory.OptimalTransport.Compactness
 
 /-!
 # Fixed points of transport-cost contractions on measures concentrated on a compact set
@@ -54,28 +56,13 @@ namespace MeasureTheory
 variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
   [SecondCountableTopology X]
 
-/-- The truncated distance as a bounded continuous function. -/
-private noncomputable def truncDist (M : ℝ≥0) : (X × X) →ᵇ ℝ≥0 :=
-  BoundedContinuousFunction.mkOfBound
-    ⟨fun p : X × X => min (nnDist p.1 p.2) M, by fun_prop⟩ M fun a b => by
-      rw [NNReal.dist_eq]
-      simp only [ContinuousMap.coe_mk]
-      rw [abs_le]
-      push_cast
-      have h0 : ∀ p : X × X, 0 ≤ min (dist p.1 p.2) (M : ℝ) :=
-          fun p => le_min dist_nonneg M.val_nonneg
-      have h1 : ∀ p : X × X, min (dist p.1 p.2) (M : ℝ) ≤ M := fun p => min_le_right _ _
-      constructor <;> linarith [h0 a, h0 b, h1 a, h1 b]
-
-
 omit [BorelSpace X] [SecondCountableTopology X] in
 private theorem exists_coupling_of_transportCost_le {μ ν : Measure X} {c : ℝ≥0∞}
     (h : transportCost (fun z => edist z.1 z.2) μ ν ≤ c) {ε : ℝ≥0} (hε : 0 < ε) (hc : c ≠ ∞) :
-    ∃ π : Measure (X × X), π.fst = μ ∧ π.snd = ν ∧ ∫⁻ p, edist p.1 p.2 ∂π ≤ c + ε := by
+    ∃ π : Measure (X × X), IsCoupling π μ ν ∧ ∫⁻ p, edist p.1 p.2 ∂π ≤ c + ε := by
   have hlt : transportCost (fun z => edist z.1 z.2) μ ν < c + ε :=
     h.trans_lt (ENNReal.lt_add_right hc (by simpa using hε.ne'))
-  obtain ⟨π, ⟨h₁, h₂⟩, hlt⟩ := transportCost_lt_iff.1 hlt
-  exact ⟨π, h₁, h₂, hlt.le⟩
+  exact (transportCost_lt_iff.1 hlt).imp fun π h => ⟨h.1, h.2.le⟩
 
 /-- **Lower semicontinuity of the transport cost.** Let `μ` and the probability measures `ν n` be
 concentrated on a compact set `K`, and let `ν n → ν₀` weakly. If the transport cost of the distance
@@ -93,78 +80,25 @@ theorem transportCost_edist_le_of_tendsto {K : Set X} (hK : IsCompact K)
   · simp [hct]
   obtain ⟨N, hN⟩ := eventually_atTop.1 hc
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
-  choose π hπ₁ hπ₂ hπc using fun n : ℕ =>
+  choose π hπ hπc using fun n : ℕ =>
     exists_coupling_of_transportCost_le (hN (n + N) (Nat.le_add_left _ _)) hε hct
-  have hprob : ∀ n, IsProbabilityMeasure (π n) := fun n =>
-    ⟨by rw [← Measure.fst_univ, hπ₁ n]; exact measure_univ⟩
-  let P : ℕ → ProbabilityMeasure (X × X) := fun n => ⟨π n, hprob n⟩
-  have hK2 : IsCompact (K ×ˢ K) := hK.prod hK
+  have : ∀ n, IsProbabilityMeasure (π n) := fun n => (hπ n).isProbabilityMeasure
+  let P : ℕ → ProbabilityMeasure (X × X) := fun n => ⟨π n, inferInstance⟩
   have hKm : MeasurableSet K := hK.isClosed.measurableSet
-  have hPK : ∀ n, (P n : Measure (X × X)) (K ×ˢ K) = 1 := fun n => by
-    have h1 : π n (Prod.fst ⁻¹' Kᶜ) = 0 := by
-      rw [← Measure.fst_apply hKm.compl, hπ₁ n]; exact (prob_compl_eq_zero_iff hKm).2 hμ
-    have h2 : π n (Prod.snd ⁻¹' Kᶜ) = 0 := by
-      rw [← Measure.snd_apply hKm.compl, hπ₂ n]
-      exact (prob_compl_eq_zero_iff hKm).2 (hν _)
-    refine (prob_compl_eq_zero_iff (hKm.prod hKm)).1 (measure_mono_null ?_
-      (measure_union_null h1 h2))
-    intro p hp
-    simp only [mem_compl_iff, mem_prod, not_and_or] at hp
-    simp only [mem_union, mem_preimage, mem_compl_iff]
-    exact hp
-  obtain ⟨φ, P₀, hφ, hP₀K, hP₀⟩ :=
-    ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one hK2 P hPK
-  have hν' : Tendsto (fun n => ν (n + N)) atTop (𝓝 ν₀) :=
-    hlim.comp (tendsto_add_atTop_nat N)
-  -- the limit coupling has the right marginals
-  have hfst : (P₀ : Measure (X × X)).fst = μ := by
-    have h := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous (P ∘ φ) P₀ hP₀
-      continuous_fst
-    have e : ∀ n, ((P ∘ φ) n).map Prod.fst =
-        (⟨μ, inferInstance⟩ : ProbabilityMeasure X) := fun n =>
-      ProbabilityMeasure.toMeasure_injective (by
-        rw [ProbabilityMeasure.toMeasure_map]; exact hπ₁ (φ n))
-    simp only [e] at h
-    exact (congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique h tendsto_const_nhds))
-  have hsnd : (P₀ : Measure (X × X)).snd = ν₀ := by
-    have h := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous (P ∘ φ) P₀ hP₀
-      continuous_snd
-    have e : ∀ n, ((P ∘ φ) n).map Prod.snd = ν (φ n + N) := fun n =>
-      ProbabilityMeasure.toMeasure_injective (by
-        rw [ProbabilityMeasure.toMeasure_map]; exact hπ₂ (φ n))
-    simp only [e] at h
-    exact congrArg ProbabilityMeasure.toMeasure
-      (tendsto_nhds_unique h (hν'.comp hφ.tendsto_atTop))
-  refine (transportCost_le_lintegral ⟨hfst, hsnd⟩ _).trans ?_
-  have hsup : ∀ a b : X, edist a b = ⨆ M : ℕ, ((truncDist (X := X) M (a, b) : ℝ≥0) : ℝ≥0∞) := by
-    intro a b
-    refine le_antisymm ?_ (iSup_le fun M => ?_)
-    · obtain ⟨M, hM⟩ := exists_nat_ge (nnDist a b)
-      refine le_iSup_of_le M ?_
-      simp only [truncDist, BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk]
-      rw [min_eq_left (by simpa using hM), eDist_nnDist]
-    · simp only [truncDist, BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk]
-      rw [eDist_nnDist]
-      exact_mod_cast min_le_left _ _
-  have hmeas : ∀ M : ℕ, Measurable fun p : X × X => ((truncDist (X := X) M p : ℝ≥0) : ℝ≥0∞) :=
-    fun M => (ENNReal.continuous_coe.comp (truncDist (X := X) M).continuous).measurable
-  have hmono : Monotone fun (M : ℕ) (p : X × X) => ((truncDist (X := X) M p : ℝ≥0) : ℝ≥0∞) :=
-    fun M M' hMM' p => by
-      simp only [truncDist, BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk]
-      exact_mod_cast min_le_min_left _ (by exact_mod_cast hMM')
-  have : ∫⁻ p, edist p.1 p.2 ∂(P₀ : Measure (X × X)) =
-      ⨆ M : ℕ, ∫⁻ p, ((truncDist (X := X) M p : ℝ≥0) : ℝ≥0∞) ∂(P₀ : Measure (X × X)) := by
-    rw [← lintegral_iSup hmeas hmono]
-    exact lintegral_congr fun p => hsup p.1 p.2
-  rw [this]
-  refine iSup_le fun M => ?_
-  have hM := (ProbabilityMeasure.tendsto_iff_forall_lintegral_tendsto.1 hP₀) (truncDist M)
-  refine le_of_tendsto' hM fun n => ?_
-  refine le_trans (lintegral_mono fun p => ?_) (hπc (φ n))
-  simp only [truncDist, BoundedContinuousFunction.mkOfBound_coe, ContinuousMap.coe_mk]
-  rw [eDist_nnDist]
-  exact_mod_cast min_le_left _ _
-
+  have hPK : ∀ n, (P n : Measure (X × X)) (K ×ˢ K) = 1 := fun n =>
+    Measure.prod_set_eq_one_of_fst_snd hKm hKm ((hπ n).fst_eq ▸ hμ) ((hπ n).snd_eq ▸ hν _)
+  obtain ⟨φ, P₀, hφ, -, hP₀⟩ :=
+    ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one (hK.prod hK) P hPK
+  -- the limit is a coupling, and the cost is lower semicontinuous
+  have hcoup : IsCoupling (P₀ : Measure (X × X)) μ ν₀ :=
+    isCoupling_of_tendsto (πs := P ∘ φ) (μs := fun _ => ⟨μ, inferInstance⟩)
+      (νs := fun n => ν (φ n + N)) (μ := ⟨μ, inferInstance⟩)
+      (Eventually.of_forall fun n => hπ (φ n)) hP₀ tendsto_const_nhds
+      ((hlim.comp (tendsto_add_atTop_nat N)).comp hφ.tendsto_atTop)
+  refine (transportCost_le_lintegral hcoup _).trans
+    ((le_liminf_lintegral_of_tendsto_probabilityMeasure continuous_edist.lowerSemicontinuous
+      hP₀).trans ?_)
+  exact liminf_le_of_frequently_le' (Frequently.of_forall fun n => hπc (φ n))
 
 section Symmetry
 

@@ -82,7 +82,10 @@ theorem abs_log_integral_exp_sub_le (htm : Measurable t) (hgt : Measurable fun �
     (hD ω).trans ((mul_le_mul_of_nonneg_left
       ((abs_sub _ _).trans (add_le_add (ht ω) hmK)) hL).trans_eq (by ring))
   have h := abs_log_integral_exp_le_exp_mul_integral_abs (μ := μ)
-    (A := fun ω => g (t ω) - g m) (hgt.sub_const _).aemeasurable (ae_of_all _ hb)
+    (A := fun ω => g (t ω) - g m)
+    (.of_bound (hgt.sub_const _).aestronglyMeasurable _ (ae_of_all _ hb))
+    (mul_nonneg (mul_nonneg zero_le_two hL) ((abs_nonneg m).trans hmK))
+    (ae_of_all _ fun ω => le_of_abs_le (hb ω))
   have hexp : Integrable (fun ω => Real.exp (g (t ω))) μ :=
     integrable_exp_of_ae_le (C := g m + 2 * L * K) hgt.aemeasurable
       (ae_of_all _ fun ω => by linarith [(abs_le.1 (hb ω)).2])

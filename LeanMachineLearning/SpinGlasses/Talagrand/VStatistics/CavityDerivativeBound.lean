@@ -119,8 +119,8 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le {R : Type*} [
   have h := abs_integral_replicaPairAverage_tilted_mul_le
     (μ := (smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (measurable_cavityFieldEnergy (N := N) hV.measurable J t q s)
-    (isProbabilityMeasure_tilted_cavityFieldEnergy hV.measurable hV.le J t q s) hFm
+    (E := fun g => cavityFieldEnergy V J t q s g.1 g.2)
+    (measurable_cavityFieldEnergy (N := N) hV.measurable J t q s) hFm
     (fun σ => hfb _) hC hW hWb hd (fun _ _ => abs_nonneg _)
     (fun x y => abs_perceptron_overlap_sub_le_two hq x.1.1 y.1.1)
     (by positivity : (0 : ℝ) ≤ 1 / (N + 1))

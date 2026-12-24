@@ -5,11 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAverageContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Continuity of the fixed point `γ_q` and existence in Theorem 5.5.4
@@ -162,7 +162,7 @@ theorem abs_integral_integral_tilted_comp_sub_le_integral_dist [IsProbabilityMea
     rw [← integral_const_mul]
     refine integral_mono_of_nonneg (ae_of_all _ fun p => abs_nonneg _) (hint.const_mul _)
       (ae_of_all _ fun p => ?_)
-    refine (Real.abs_exp_sub_exp_le_of_abs_le (hψC _) (hψC _)).trans ?_
+    refine (Real.abs_exp_sub_exp_le (le_of_abs_le (hψC _)) (le_of_abs_le (hψC _))).trans ?_
     change _ ≤ Real.exp C * K * dist (θ₁ p) (θ₂ p)
     rw [mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le

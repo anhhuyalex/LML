@@ -127,6 +127,24 @@ private theorem sum_filter_mem_add_singletons_add_empty {G : Type*} [AddCommMono
   rw [h, mem_filter, mem_singleton] at ht
   exact ht.2.symm
 
+/-- If the frequencies `u M / M - v M / M` of two integer sequences have a positive limit, then
+`v M ≤ u M` eventually and the frequencies of the natural-number difference have the same limit. -/
+theorem _root_.Filter.Tendsto.eventually_le_and_natCast_sub_div {u v : ℕ → ℕ} {l : ℝ}
+    (h : Tendsto (fun M => (u M : ℝ) / M - (v M : ℝ) / M) atTop (𝓝 l)) (hl : 0 < l) :
+    (∀ᶠ M in atTop, v M ≤ u M) ∧ Tendsto (fun M => ((u M - v M : ℕ) : ℝ) / M) atTop (𝓝 l) := by
+  have hle : ∀ᶠ M in atTop, v M ≤ u M := by
+    filter_upwards [h.eventually_const_lt hl, eventually_gt_atTop 0] with M hM hM0
+    rw [div_sub_div_same, div_pos_iff_of_pos_right (Nat.cast_pos.2 hM0), sub_pos] at hM
+    exact_mod_cast hM.le
+  exact ⟨hle, h.congr' (hle.mono fun M hM => by
+    simp only [Nat.cast_sub hM, sub_div])⟩
+
+private theorem tendsto_natCast_ite_div {c : Prop} [Decidable c] {u : ℕ → ℕ} {l : ℝ}
+    (h : c → Tendsto (fun M => (u M : ℝ) / M) atTop (𝓝 l)) :
+    Tendsto (fun M => ((if c then u M else 0 : ℕ) : ℝ) / M) atTop (𝓝 (if c then l else 0)) := by
+  split_ifs with hc
+  exacts [h hc, by simp]
+
 /-- **Integer tables converging to pseudomarginals**: positive probabilities `b` on the subsets of
 `N` with vertex marginals `p` are limits of frequencies `n M t / M` whose vertex marginals are
 exactly `⌊M p i⌋`.
@@ -147,53 +165,34 @@ private theorem exists_tables (N : Finset ι) (b : Finset ι → ℝ) (p : ι �
   have hsplit (g : Finset ι → ℝ) := sum_congr rfl fun t (ht : t ∈ N.powerset) =>
     ite_two_le_card_add_sum_singleton_add_empty (N := N) g (mem_powerset.1 ht)
   have hhighlim : ∀ t ⊆ N, Tendsto (fun M => (high M t : ℝ) / M) atTop
-      (𝓝 (if 2 ≤ #t then b t else 0)) := fun t ht => by
-    simp only [hhigh]
-    split_ifs
-    exacts [tendsto_natFloor_natCast_mul_div (hb0 t ht).le, by simp]
+      (𝓝 (if 2 ≤ #t then b t else 0)) := fun t ht =>
+    tendsto_natCast_ite_div fun _ => tendsto_natFloor_natCast_mul_div (hb0 t ht).le
   -- the singletons carry what the large sets leave of the marginals
-  have hsinglelim' : ∀ i ∈ N, Tendsto (fun M : ℕ => (⌊(M : ℝ) * p i⌋₊ : ℝ) / M -
-      ∑ t ∈ N.powerset with i ∈ t, (high M t : ℝ) / M) atTop (𝓝 (b {i})) := fun i hi => by
+  have hsingle' : ∀ i ∈ N, (∀ᶠ M : ℕ in atTop, ∑ t ∈ N.powerset with i ∈ t, high M t ≤
+      ⌊(M : ℝ) * p i⌋₊) ∧ Tendsto (fun M => (single M i : ℝ) / M) atTop (𝓝 (b {i})) :=
+    fun i hi => by
     have hmarg : p i - ∑ t ∈ N.powerset with i ∈ t, (if 2 ≤ #t then b t else 0) = b {i} := by
       rw [← hbp i hi, ← sum_filter_mem_add_singletons_add_empty
         (fun t => if 2 ≤ #t then b t else 0) (fun j => b {j}) (b ∅) hi |>.symm.trans
         (sum_congr rfl fun t ht => ite_two_le_card_add_sum_singleton_add_empty b
           (mem_powerset.1 (mem_filter.1 ht).1)), add_sub_cancel_left]
+    refine Tendsto.eventually_le_and_natCast_sub_div ?_ (hb0 _ (singleton_subset_iff.2 hi))
+    simp only [Nat.cast_sum, sum_div]
     exact hmarg ▸ (tendsto_natFloor_natCast_mul_div (hp i hi)).sub (tendsto_finsetSum _ fun t ht =>
       hhighlim t (mem_powerset.1 (mem_filter.1 ht).1))
-  have hsingle_ok : ∀ᶠ M in atTop, ∀ i ∈ N,
-      ∑ t ∈ N.powerset with i ∈ t, high M t ≤ ⌊(M : ℝ) * p i⌋₊ := by
-    refine (eventually_all_finset N).2 fun i hi => ?_
-    filter_upwards [(hsinglelim' i hi).eventually_const_lt (hb0 _ (singleton_subset_iff.2 hi)),
-      eventually_gt_atTop 0] with M hM hM0
-    rw [← sum_div, div_sub_div_same, div_pos_iff_of_pos_right (Nat.cast_pos.2 hM0), sub_pos] at hM
-    exact_mod_cast hM.le
-  have hsinglelim : ∀ i ∈ N, Tendsto (fun M => (single M i : ℝ) / M) atTop (𝓝 (b {i})) :=
-    fun i hi => by
-    refine (hsinglelim' i hi).congr' ?_
-    filter_upwards [hsingle_ok] with M hM
-    simp only [hsingle]
-    rw [Nat.cast_sub (hM i hi), Nat.cast_sum, sub_div, sum_div]
+  have hsingle_ok := (eventually_all_finset N).2 fun i hi => (hsingle' i hi).1
+  have hsinglelim := fun i hi => (hsingle' i hi).2
   -- the empty set carries what is left of the total
-  have hlowlim' : Tendsto (fun M => 1 - (∑ t ∈ N.powerset, (high M t : ℝ) / M +
-      ∑ i ∈ N, (single M i : ℝ) / M)) atTop (𝓝 (b ∅)) := by
-    have htot : ∑ t ∈ N.powerset, (if 2 ≤ #t then b t else 0) + ∑ i ∈ N, b {i} + b ∅ = 1 := by
-      rw [← hb1, ← hsplit b, sum_powerset_add_singletons_add_empty]
-    have h := ((tendsto_finsetSum N.powerset fun t ht => hhighlim t (mem_powerset.1 ht)).add
-      (tendsto_finsetSum N hsinglelim)).const_sub 1
-    rwa [show 1 - (∑ t ∈ N.powerset, (if 2 ≤ #t then b t else 0) + ∑ i ∈ N, b {i}) = b ∅ by
-      rw [← htot, add_sub_cancel_left]] at h
-  have hlow_ok : ∀ᶠ M in atTop, ∑ t ∈ N.powerset, high M t + ∑ i ∈ N, single M i ≤ M := by
-    filter_upwards [hlowlim'.eventually_const_lt (hb0 ∅ (empty_subset _)),
-      eventually_gt_atTop 0] with M hM hM0
-    rw [← sum_div, ← sum_div, ← add_div, sub_pos, div_lt_one (Nat.cast_pos.2 hM0)] at hM
-    exact_mod_cast hM.le
-  have hlowlim : Tendsto (fun M => (low M : ℝ) / M) atTop (𝓝 (b ∅)) := by
-    refine hlowlim'.congr' ?_
-    filter_upwards [hlow_ok, eventually_gt_atTop 0] with M hM hM0
-    simp only [hlow]
-    rw [Nat.cast_sub hM, Nat.cast_add, Nat.cast_sum, Nat.cast_sum, sub_div, add_div, sum_div,
-      sum_div, div_self (Nat.cast_ne_zero.2 hM0.ne')]
+  obtain ⟨hlow_ok, hlowlim⟩ : (∀ᶠ M in atTop,
+      ∑ t ∈ N.powerset, high M t + ∑ i ∈ N, single M i ≤ M) ∧
+      Tendsto (fun M => (low M : ℝ) / M) atTop (𝓝 (b ∅)) := by
+    refine Tendsto.eventually_le_and_natCast_sub_div ?_ (hb0 ∅ (empty_subset _))
+    have htot : 1 - (∑ t ∈ N.powerset, (if 2 ≤ #t then b t else 0) + ∑ i ∈ N, b {i}) = b ∅ := by
+      rw [← hb1, ← hsplit b, sum_powerset_add_singletons_add_empty, add_sub_cancel_left]
+    simp only [Nat.cast_add, Nat.cast_sum, add_div, sum_div]
+    exact htot ▸ (tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun M hM =>
+      (div_self (Nat.cast_ne_zero.2 hM)).symm)).sub ((tendsto_finsetSum N.powerset fun t ht =>
+        hhighlim t (mem_powerset.1 ht)).add (tendsto_finsetSum N hsinglelim))
   refine ⟨fun M t => high M t + (∑ i ∈ N, if t = {i} then single M i else 0) +
     if t = ∅ then low M else 0, ?_, fun t ht => ?_⟩
   · filter_upwards [hsingle_ok, hlow_ok] with M hs hl
@@ -204,14 +203,8 @@ private theorem exists_tables (N : Finset ι) (b : Finset ι → ℝ) (p : ι �
     · rw [sum_filter_mem_add_singletons_add_empty _ _ _ hi]
       exact Nat.add_sub_cancel' (hs i hi)
   have h := ((hhighlim t ht).add (tendsto_finsetSum N fun i hi =>
-    (show Tendsto (fun M => ((if t = {i} then single M i else 0 : ℕ) : ℝ) / M) atTop
-        (𝓝 (if t = {i} then b {i} else 0)) by
-      split_ifs
-      exacts [hsinglelim i hi, by simp]))).add
-    (show Tendsto (fun M => ((if t = ∅ then low M else 0 : ℕ) : ℝ) / M) atTop
-        (𝓝 (if t = ∅ then b ∅ else 0)) by
-      split_ifs
-      exacts [hlowlim, by simp])
+    tendsto_natCast_ite_div (c := t = {i}) fun _ => hsinglelim i hi)).add
+      (tendsto_natCast_ite_div (c := t = ∅) fun _ => hlowlim)
   rw [ite_two_le_card_add_sum_singleton_add_empty b ht] at h
   refine h.congr fun M => ?_
   rw [Nat.cast_add, Nat.cast_add, Nat.cast_sum, add_div, add_div, sum_div]
@@ -338,6 +331,36 @@ private theorem card_filter_perm_mul (x : κ → Finset ι) (n : Finset ι → �
 
 variable {A : Type*} [Fintype A] (N : A → Finset ι) (f : A → Finset ι → ℝ)
 
+/-- **The lifts with given empirical laws at every factor**: `card_filter_perm_mul` for all factors.
+If the tables `n a` of total `M` have the vertex marginals `m i`, the lifts `τ` for which `n a t`
+copies of each factor `a` see `t` are `∏ a, multinomial (n a) / ∏ i, C(M, m i) ^ d i` of all. -/
+private theorem card_piFinset_filter_perm_mul {M : ℕ} (x : Fin M → Finset ι)
+    (n : A → Finset ι → ℕ) {m : ι → ℕ} (hm : ∀ i, #{c | i ∈ x c} = m i)
+    (hn : ∀ a, ∑ t ∈ (N a).powerset, n a t = M)
+    (hnm : ∀ a, ∀ i ∈ N a, ∑ t ∈ (N a).powerset with i ∈ t, n a t = m i) :
+    (∏ a, #{σ : ι → Equiv.Perm (Fin M) |
+        ∀ t ⊆ N a, #{c | (univ.filter fun i => i ∈ x (σ i c)) ∩ N a = t} = n a t}) *
+        ∏ i, M.choose (m i) ^ #{a | i ∈ N a} =
+      (∏ a, Nat.multinomial (N a).powerset (n a)) * (M ! ^ Fintype.card ι) ^ Fintype.card A := by
+  have h := prod_congr (rfl : (univ : Finset A) = univ) fun a _ =>
+    card_filter_perm_mul (N := N a) x (n a) (m := m) (fun i _ => hm i)
+      (by rw [Fintype.card_fin]; exact hn a) (hnm a)
+  rw [prod_mul_distrib, prod_mul_distrib, prod_const, card_univ] at h
+  simp only [Fintype.card_fin] at h
+  rw [← h]
+  refine congrArg _ ?_
+  simp only [← prod_const]
+  exact (prod_comm' fun a i => by simp).symm
+
+omit [Fintype ι] [DecidableEq κ] in
+/-- A product over a family of subsets of `N` in which `n t` members are equal to `t`. -/
+private theorem prod_comp_eq_prod_powerset_pow {N : Finset ι} (g : Finset ι → ℝ)
+    {y : κ → Finset ι} (hy : ∀ c, y c ⊆ N) {n : Finset ι → ℕ}
+    (hn : ∀ t ⊆ N, #{c | y c = t} = n t) :
+    ∏ c, g (y c) = ∏ t ∈ N.powerset, g t ^ n t := by
+  rw [← prod_fiberwise_of_maps_to' (t := N.powerset) (fun c _ => mem_powerset.2 (hy c)) g]
+  exact prod_congr rfl fun t ht => by rw [prod_const, hn t (mem_powerset.1 ht)]
+
 /-- **The configurations with given empirical laws in a mean lift.**  If the tables `n a` of total
 `M` have the vertex marginals `m i`, then
 `∏ i, C(M, m i) * ∏ a, multinomial (n a) * ∏ a, ∏ t, f a t ^ n a t ≤
@@ -360,42 +383,25 @@ private theorem prod_choose_mul_prod_multinomial_le (hf0 : ∀ a, ∀ t ⊆ N a,
   -- on these lifts the weight is `F`
   have hPF : ∀ x, ∀ τ ∈ P x,
       ∏ a, ∏ c, f a ((univ.filter fun i => i ∈ x (τ a i c)) ∩ N a) = F := fun x τ hτ => by
-    refine prod_congr rfl fun a _ => ?_
-    rw [← prod_fiberwise_of_maps_to' (t := (N a).powerset)
-      (g := fun c => (univ.filter fun i => i ∈ x (τ a i c)) ∩ N a)
-      (fun c _ => mem_powerset.2 inter_subset_right) (f a)]
-    exact prod_congr rfl fun t ht => by
-      rw [prod_const, (mem_filter.1 (Fintype.mem_piFinset.1 hτ a)).2 t (mem_powerset.1 ht)]
+    refine prod_congr rfl fun a _ => prod_comp_eq_prod_powerset_pow (f a) (fun c => ?_)
+      (mem_filter.1 (Fintype.mem_piFinset.1 hτ a)).2
+    exact inter_subset_right
   -- and there are this many of them
   have hPcard : ∀ x ∈ X, (#(P x) : ℝ) * ∏ i, (C i : ℝ) ^ #{a | i ∈ N a} =
       (∏ a, (Nat.multinomial (N a).powerset (n a) : ℝ)) *
         Fintype.card (A → ι → Equiv.Perm (Fin M)) := fun x hx => by
-    have h := prod_congr (rfl : (univ : Finset A) = univ) fun a _ =>
-      card_filter_perm_mul (N := N a) x (n a) (m := m) (fun i _ => (mem_filter.1 hx).2 i)
-        (by rw [Fintype.card_fin]; exact hn a) (hnm a)
-    rw [prod_mul_distrib, prod_mul_distrib, prod_const, card_univ] at h
-    have hdeg : ∏ a, ∏ i ∈ N a, C i = ∏ i, C i ^ #{a | i ∈ N a} := by
-      have h1 (a : A) : ∏ i ∈ N a, C i = ∏ i, if i ∈ N a then C i else 1 := by
-        rw [prod_ite_mem, univ_inter]
-      simp only [h1]
-      rw [prod_comm]
-      exact prod_congr rfl fun i _ => by rw [prod_ite, prod_const, prod_const_one, mul_one]
-    simp only [Fintype.card_fin] at h
-    rw [show ∏ a, ∏ i ∈ N a, M.choose (m i) = ∏ i, C i ^ #{a | i ∈ N a} from hdeg,
-      show (M ! ^ Fintype.card ι) ^ Fintype.card A = Fintype.card (A → ι → Equiv.Perm (Fin M)) by
+    have h := card_piFinset_filter_perm_mul N x n (mem_filter.1 hx).2 hn hnm
+    rw [show (M ! ^ Fintype.card ι) ^ Fintype.card A = Fintype.card (A → ι → Equiv.Perm (Fin M)) by
         rw [Fintype.card_fun, Fintype.card_fun, Fintype.card_perm, Fintype.card_fin],
       ← Fintype.card_piFinset] at h
     exact_mod_cast h
   have hsum : ∑ x ∈ X, (#(P x) : ℝ) * F ≤
       Fintype.card (A → ι → Equiv.Perm (Fin M)) * (∑ s : Finset ι, ∏ a, f a (s ∩ N a)) ^ M := by
-    have hlift (τ : A → ι → Equiv.Perm (Fin M)) :
-        ∑ x : Fin M → Finset ι, ∏ a, ∏ c, f a ((univ.filter fun i => i ∈ x (τ a i c)) ∩ N a) ≤
-          (∑ s : Finset ι, ∏ a, f a (s ∩ N a)) ^ M := by
-      have h := sum_prod_perm_le_pow (κ := Fin M) (fun a s => f a (s ∩ N a))
-        (fun a s => hf0 a _ inter_subset_right) (fun a s t => by
-          rw [union_inter_distrib_right, inter_inter_distrib_right]
-          exact hf a _ inter_subset_right _ inter_subset_right) τ
-      rwa [Fintype.card_fin] at h
+    have hlift := sum_prod_perm_le_pow (κ := Fin M) (fun a s => f a (s ∩ N a))
+      (fun a s => hf0 a _ inter_subset_right) fun a s t => by
+        rw [union_inter_distrib_right, inter_inter_distrib_right]
+        exact hf a _ inter_subset_right _ inter_subset_right
+    rw [Fintype.card_fin] at hlift
     have h1 : ∀ x ∈ X, (#(P x) : ℝ) * F ≤ ∑ τ : A → ι → Equiv.Perm (Fin M),
         ∏ a, ∏ c, f a ((univ.filter fun i => i ∈ x (τ a i c)) ∩ N a) := fun x _ => by
       rw [← nsmul_eq_mul, ← sum_const, ← sum_congr rfl (hPF x)]
@@ -405,9 +411,7 @@ private theorem prod_choose_mul_prod_multinomial_le (hf0 : ∀ a, ∀ t ⊆ N a,
       sum_nonneg fun τ _ => prod_nonneg fun a _ => prod_nonneg fun c _ => hf0' a _).trans ?_)
     rw [sum_comm]
     exact (sum_le_sum fun τ _ => hlift τ).trans_eq (by rw [sum_const, card_univ, nsmul_eq_mul])
-  have hXcard : #X = ∏ i, C i := by
-    have h := card_filter_copies (κ := Fin M) m
-    rwa [Fintype.card_fin] at h
+  have hXcard : #X = ∏ i, C i := by simpa using card_filter_copies (κ := Fin M) m
   have h := mul_le_mul_of_nonneg_right hsum (prod_nonneg fun i (_ : i ∈ univ) =>
     pow_nonneg (Nat.cast_nonneg (α := ℝ) (C i)) #{a | i ∈ N a})
   have h2 : ∀ x ∈ X, (#(P x) : ℝ) * F * ∏ i, (C i : ℝ) ^ #{a | i ∈ N a} =

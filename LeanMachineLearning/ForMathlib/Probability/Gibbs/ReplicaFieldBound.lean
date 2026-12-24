@@ -22,6 +22,8 @@ Lemma 5.3.2, Eq. (5.37).
 * `MeasureTheory.integral_integral_pi_tilted_abs_mul_add_le`: the bound for one pair term.
 * `MeasureTheory.abs_integral_integral_pi_tilted_le_of_pairs`: the bound for a general
   pair-dominated integrand.
+* `MeasureTheory.abs_integral_replicaPairAverage_tilted_mul_le`: the bound for
+  `replicaPairAverage`, for a kernel dominated by a distance plus a constant.
 * `MeasureTheory.abs_integral_fieldCrossTerm_tilted_le`: the bound for `fieldCrossTerm` when the
   observable and its field partials are dominated by `A |f|`, the one-replica speed is bounded and
   the kernel is dominated by a distance plus a constant.
@@ -164,6 +166,54 @@ theorem abs_integral_integral_pi_tilted_le_of_pairs {α Ω R ι κ : Type*} [Mea
   rw [integral_const_mul]
   exact mul_le_mul_of_nonneg_left (integral_integral_pi_tilted_abs_mul_add_le hE he hf hfb hd hd0
     hdL hε hpq (hij x hx)) (hw x hx)
+
+/-- **Hölder bound for an environment-averaged pair average.** Let the kernel be
+`C a b * W ω a b` with `|W| ≤ K` and `|C a b| ≤ d a b + ε` for a bounded nonnegative "distance"
+`d`. For a bounded observable `F` of the replicas and conjugate exponents `p`, `q`,
+`|𝔼 ⟨F · pd(C W)⟩| ≤ 2 n² K ((𝔼⟨|F|^p⟩)^{1/p} (𝔼⟨d^q⟩)^{1/q} + ε 𝔼⟨|F|⟩)`, where `d` is
+averaged over two replicas. -/
+theorem abs_integral_replicaPairAverage_tilted_mul_le {α Ω R : Type*} [MeasurableSpace α]
+    [MeasurableSpace Ω] [Fintype R] [LinearOrder R] {μ : Measure α} [IsFiniteMeasure μ]
+    {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    {P : Measure Ω} [IsFiniteMeasure P]
+    {F : (R → α) → ℝ} (hF : Measurable F) {B : ℝ} (hFb : ∀ σ, |F σ| ≤ B)
+    {C : α → α → ℝ} (hC : Measurable (Function.uncurry C)) {W : Ω → α → α → ℝ}
+    (hW : Measurable fun p : Ω × (α × α) => W p.1 p.2.1 p.2.2) {K : ℝ}
+    (hWb : ∀ ω a b, |W ω a b| ≤ K) {d : α → α → ℝ} (hd : Measurable (Function.uncurry d))
+    (hd0 : ∀ a b, 0 ≤ d a b) {L : ℝ} (hdL : ∀ a b, d a b ≤ L) {ε : ℝ} (hε : 0 ≤ ε)
+    (hCd : ∀ a b, |C a b| ≤ d a b + ε) (hK : 0 ≤ K) {p q : ℝ} (hpq : p.HolderConjugate q) :
+    |∫ ω, replicaPairAverage (μ.tilted (E ω)) F (fun a b => C a b * W ω a b) ∂P| ≤
+      2 * (Fintype.card R : ℝ) ^ 2 * K *
+        ((∫ ω, ∫ σ, |F σ| ^ p ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P) ^ (1 / p) *
+          (∫ ω, ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ^ q
+            ∂(Measure.pi fun _ : Fin 2 => μ.tilted (E ω)) ∂P) ^ (1 / q) +
+          ε * ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P) := by
+  have hpair (i j : Option (Option R)) :
+      Measurable fun z : Ω × (Option (Option R) → α) => (z.2 i, z.2 j) := by fun_prop
+  have hi (i j : Option (Option R)) :=
+    integrable_and_integrable_integral_pi_tilted (P := P) (μ := μ) hE
+      (G := fun ω (τ : Option (Option R) → α) =>
+        F (fun r => τ (some (some r))) * (C (τ i) (τ j) * W ω (τ i) (τ j)))
+      ((hF.comp (by fun_prop : Measurable fun z : Ω × (Option (Option R) → α) =>
+        fun r => z.2 (some (some r)))).mul ((hC.comp (hpair i j)).mul
+          (hW.comp (measurable_fst.prodMk (hpair i j)))))
+      (M := B * ((L + ε) * K)) fun ω τ => abs_mul_le_mul_of_abs_le (hFb _)
+        (abs_mul_le_mul_of_abs_le ((hCd _ _).trans (add_le_add (hdL _ _) le_rfl)) (hWb _ _ _))
+  have h := integral_replicaPairAverage_eq_combination P (fun ω => μ.tilted (E ω)) F
+    (fun ω a b => C a b * W ω a b) (fun i j => (hi i j).1) fun i j => (hi i j).2
+  dsimp only at h
+  rw [h]
+  refine (abs_replicaPairCombination_scalar_le
+    (fun i j => ∫ ω, ∫ τ, F (fun r => τ (some (some r))) * (C (τ i) (τ j) * W ω (τ i) (τ j))
+      ∂(Measure.pi fun _ => μ.tilted (E ω)) ∂P) fun i j hij =>
+    abs_integral_integral_pi_tilted_le_of_pairs (μ := μ) (P := P) hE
+      ((Option.some_injective (Option R)).comp (Option.some_injective R)) (f := fun _ => F)
+      (hF.comp measurable_snd) (fun _ => hFb) hd hd0 hdL hε hpq {()} (w := fun _ => K)
+      (fun _ _ => hK) (i := fun _ => i) (j := fun _ => j) (fun _ _ => hij) fun ω τ => ?_).trans_eq
+    (by rw [Finset.sum_singleton, ← mul_assoc])
+  rw [Finset.sum_singleton, abs_mul, abs_mul, mul_left_comm K, mul_comm K]
+  exact mul_le_mul_of_nonneg_left (mul_le_mul (hCd _ _) (hWb _ _ _) (abs_nonneg _)
+    (add_nonneg (hd0 _ _) hε)) (abs_nonneg _)
 
 /-- The bound on one product of a field factor with a kernel value, for the pair terms of
 `fieldCrossTerm` with two observed replicas. -/

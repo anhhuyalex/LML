@@ -139,6 +139,16 @@ private theorem norm_cavity_deriv_field_sub_le {N M : ℕ} {t D : ℝ} (ht0 : 0 
       (norm_lastScale_le ht0 ht1 _) (norm_nonneg _)) (by positivity))
   exact h.trans ((mul_le_mul_of_nonneg_left hfield hD0).trans_eq (by ring))
 
+/-- The cavity field of the `k`-th constraint is the inner product of the configuration with the
+`k`-th row, whose last entry is multiplied by `√t`. -/
+private theorem inner_toLp_eq_cfield {N M : ℕ} (t : ℝ) (g : Fin M → Fin (N + 1) → ℝ) (k : Fin M)
+    (σ : ℝ^(N + 1)) :
+    ⟪(WithLp.toLp 2 fun i => (√(N + 1))⁻¹ * ((if i = Fin.last N then √t else 1) * g k i) :
+      ℝ^(N + 1)), σ⟫ = cfield[N, t, g, k, σ] := by
+  have hcast (i : Fin N) : (i.castSucc : Fin (N + 1)) ≠ Fin.last N := (Fin.castSucc_lt_last i).ne
+  simp only [EuclideanSpace.inner_toLp_const_mul_eq, Fin.sum_univ_castSucc, hcast, ite_true,
+    ite_false, one_mul, mul_assoc]
+
 /-- **Differentiation of a cavity Gibbs average along a line in the disorder `(y, g, g₀)`:**
 for an observable `F` of polynomial growth and direction `(Δy, Δg, Δg₀)` with fixed
 `t ∈ [0, 1]`, `s ↦ ⟨F⟩_{y + s Δy, g + s Δg, g₀ + s Δg₀}` has derivative
@@ -161,170 +171,74 @@ private theorem hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line {N M : ℕ
   intro G X
   have hum : Measurable u := hu.continuous.measurable
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have hc0 : 0 ≤ c := by simpa using (abs_nonneg _).trans (hFb 0)
-  have hcast : ∀ i : Fin N, (i.castSucc : Fin (N + 1)) ≠ Fin.last N :=
-    fun i => (Fin.castSucc_lt_last i).ne
-  set e : ℝ → ℝ^(N + 1) → ℝ := fun s σ =>
-    -shcherbinaTirozziCavityHamiltonian κ h r rBar t (y + s * Δy) (fun _ => u)
-      (fun k i => g k i + s * Δg k i) (fun i => g₀ i + s * Δg₀ i) σ
-  set X_s : ℝ → ℝ^(N + 1) → ℝ := fun s σ =>
+  let Xs (s : ℝ) (σ : ℝ^(N + 1)) : ℝ :=
     (∑ k : Fin M, deriv u cfield[N, t, (fun k i => g k i + s * Δg k i), k, σ] *
-      cfield[N, t, Δg, k, σ]) +
-      h * (∑ i, Δg₀ i * σ i) + Real.sqrt (1 - t) * Δy * σ (Fin.last N)
-  -- Linear growth of `X_s s σ` uniformly in `s`
-  set v_Δ : Fin M → ℝ^(N + 1) := fun k => WithLp.toLp 2 fun i =>
-    (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * Δg k i)
-  have hv_Δ : ∀ k σ, ⟪v_Δ k, σ⟫ = cfield[N, t, Δg, k, σ] := fun k σ => by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
-      Fin.sum_univ_castSucc (n := N)]
-    simp only [v_Δ, hcast, reduceIte, one_mul, mul_add, Finset.mul_sum]
-    congr 1
-    · exact Finset.sum_congr rfl fun i _ => by ring
-    · ring
-  set a_Δ : ℝ^(N + 1) := WithLp.toLp 2 fun i =>
-    h * Δg₀ i + if i = Fin.last N then Real.sqrt (1 - t) * Δy else 0
-  have ha_Δ : ∀ σ, ⟪a_Δ, σ⟫ = h * (∑ i, Δg₀ i * σ i) + Real.sqrt (1 - t) * Δy * σ (Fin.last N) :=
-    fun σ => by
-      rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct]
-      simp only [a_Δ, mul_add, Finset.sum_add_distrib, mul_ite, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, reduceIte, Finset.mul_sum]
-      congr 1
-      · exact Finset.sum_congr rfl fun i _ => by ring
-      · ring
-  set L : ℝ := D * (∑ k : Fin M, ‖v_Δ k‖) + ‖a_Δ‖
-  have hXb : ∀ s σ, |X_s s σ| ≤ L * ‖σ‖ := fun s σ => by
-    have heq : X_s s σ = (∑ k : Fin M, deriv u cfield[N, t, (fun k i => g k i + s * Δg k i), k, σ] *
-        ⟪v_Δ k, σ⟫) + ⟪a_Δ, σ⟫ := by
-      dsimp only [X_s]; simp_rw [hv_Δ]; rw [ha_Δ]; ring
-    rw [heq]
+      cfield[N, t, Δg, k, σ]) + h * (∑ i, Δg₀ i * σ i) + √(1 - t) * Δy * σ (Fin.last N)
+  -- the derivative `Xs s` grows linearly, uniformly in `s`
+  let v (k : Fin M) : ℝ^(N + 1) :=
+    WithLp.toLp 2 fun i => (√(N + 1))⁻¹ * ((if i = Fin.last N then √t else 1) * Δg k i)
+  have hXb (s : ℝ) (σ : ℝ^(N + 1)) : |Xs s σ| ≤
+      (D * (∑ k, ‖v k‖) + |h| * (∑ i, |Δg₀ i|) + √(1 - t) * |Δy|) * (1 + ‖σ‖) ^ 1 := by
+    have hσ (i : Fin (N + 1)) : |σ i| ≤ ‖σ‖ := PiLp.norm_apply_le σ i
     have h1 : |∑ k : Fin M, deriv u cfield[N, t, (fun k i => g k i + s * Δg k i), k, σ] *
-        ⟪v_Δ k, σ⟫| ≤ D * (∑ k : Fin M, ‖v_Δ k‖) * ‖σ‖ := by
-      rw [Finset.mul_sum, Finset.sum_mul]
+        cfield[N, t, Δg, k, σ]| ≤ D * (∑ k, ‖v k‖) * ‖σ‖ := by
+      rw [mul_assoc, Finset.sum_mul, Finset.mul_sum]
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
-      rw [abs_mul, mul_assoc]
+      rw [abs_mul, ← inner_toLp_eq_cfield t Δg k σ]
       exact mul_le_mul (hD _) (abs_real_inner_le_norm _ _) (abs_nonneg _) hD0
-    rw [add_mul]
-    exact (abs_add_le _ _).trans (add_le_add h1 (abs_real_inner_le_norm _ _))
-  -- Uniform confinement on `ball 0 1`
-  set R_conf : ℝ := |h| * (∑ i, |g₀ i| + ∑ i, |Δg₀ i|) + (|y| + |Δy|)
-  have hconf : ∀ s ∈ Metric.ball (0 : ℝ) 1, ∀ σ : ℝ^(N + 1),
-      e s σ ≤ 0 + R_conf * ‖σ‖ - κ * ‖σ‖ ^ 2 := fun s hs σ => by
+    have h2 : |h * ∑ i, Δg₀ i * σ i| ≤ |h| * (∑ i, |Δg₀ i|) * ‖σ‖ := by
+      rw [abs_mul, mul_assoc, Finset.sum_mul]
+      refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
+        (Finset.sum_le_sum fun i _ => ?_)) (abs_nonneg h)
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (hσ i) (abs_nonneg _)
+    have h3 : |√(1 - t) * Δy * σ (Fin.last N)| ≤ √(1 - t) * |Δy| * ‖σ‖ := by
+      rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+      exact mul_le_mul_of_nonneg_left (hσ _) (by positivity)
+    rw [pow_one]
+    refine ((abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add h1 h2))
+      h3)).trans ?_
+    rw [← add_mul, ← add_mul]
+    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left zero_le_one) (by positivity)
+  have hd (σ : ℝ^(N + 1)) (s : ℝ) : HasDerivAt
+      (fun s => -shcherbinaTirozziCavityHamiltonian κ h r rBar t (y + s * Δy) (fun _ => u)
+        (fun k i => g k i + s * Δg k i) (fun i => g₀ i + s * Δg₀ i) σ) (Xs s σ) s := by
+    have haff (a b : ℝ) : HasDerivAt (fun q => a + q * b) b s :=
+      (hasDerivAt_mul_const b).const_add a
+    have hfield (k : Fin M) : HasDerivAt
+        (fun q => cfield[N, t, (fun k i => g k i + q * Δg k i), k, σ]) cfield[N, t, Δg, k, σ] s :=
+      (haff cfield[N, t, g, k, σ] _).congr_of_eventuallyEq (.of_forall fun q => by
+        simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
+        ring)
+    refine (((HasDerivAt.fun_sum fun k _ => (hu _).hasDerivAt.comp s (hfield k)).add
+      (haff (h * ∑ i, g₀ i * σ i) (h * ∑ i, Δg₀ i * σ i))).add
+        (haff (√(1 - t) * y * σ (Fin.last N) - κ * ‖σ‖ ^ 2 -
+          (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2)
+          (√(1 - t) * Δy * σ (Fin.last N)))).congr_of_eventuallyEq (.of_forall fun q => ?_)
+    simp only [shcherbinaTirozziCavityHamiltonian_def, Pi.add_apply, Function.comp_apply, add_mul,
+      Finset.sum_add_distrib, mul_assoc q, ← Finset.mul_sum]
+    ring
+  -- the energies are confined, uniformly for `|s| ≤ 1`
+  have hconf (s : ℝ) (hs : s ∈ Metric.ball (0 : ℝ) 1) (σ : ℝ^(N + 1)) :
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t (y + s * Δy) (fun _ => u)
+        (fun k i => g k i + s * Δg k i) (fun i => g₀ i + s * Δg₀ i) σ ≤
+      0 + (|h| * (∑ i, (|g₀ i| + |Δg₀ i|)) + (|y| + |Δy|)) * ‖σ‖ - κ * ‖σ‖ ^ 2 := by
+    have hs1 : |s| ≤ 1 := by simpa using (Metric.mem_ball.1 hs).le
+    have hle (a b : ℝ) : |a + s * b| ≤ |a| + |b| := (abs_add_le _ _).trans (add_le_add le_rfl
+      ((abs_mul _ _).trans_le (mul_le_of_le_one_left (abs_nonneg _) hs1)))
     rw [zero_add]
-    have hs1 : |s| ≤ 1 := by
-      rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hs; exact hs.le
-    refine (neg_shcherbinaTirozziCavityHamiltonian_le κ h (y + s * Δy)
-      hrr ht0 ht1 (fun _ => hu0) _ _ σ).trans ?_
-    have h1 : ∑ i : Fin (N + 1), |g₀ i + s * Δg₀ i| ≤ (∑ i, |g₀ i|) + ∑ i, |Δg₀ i| := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_le_sum fun i _ => (abs_add_le _ _).trans (add_le_add le_rfl ?_)
-      rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) hs1
-    have h2 : |y + s * Δy| ≤ |y| + |Δy| := by
-      refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
-      rw [abs_mul]; exact mul_le_of_le_one_left (abs_nonneg _) hs1
-    have h3 : |h| * ∑ i, |g₀ i + s * Δg₀ i| + |y + s * Δy| ≤ R_conf := by
-      dsimp only [R_conf]
-      linarith [mul_le_mul_of_nonneg_left h1 (abs_nonneg h)]
-    linarith [mul_le_mul_of_nonneg_right h3 (norm_nonneg σ)]
-  -- Envelope
-  set b : ℝ^(N + 1) → ℝ := fun σ => (1 + c) * Real.exp ((R_conf + L + m) ^ 2 / (2 * κ)) *
-    Real.exp (-(κ / 2) * ‖σ‖ ^ 2)
-  have hbi : Integrable b := by
-    have := integrable_exp_neg_mul_sq_norm_add_inner (E := ℝ^(N + 1)) (half_pos hκ) 0
-    simp only [inner_zero_left, add_zero] at this
-    exact this.const_mul _
-  have hder : ∀ (σ : ℝ^(N + 1)) (s : ℝ), HasDerivAt (fun q => e q σ) (X_s s σ) s := fun σ s => by
-    have hfield : ∀ k : Fin M, HasDerivAt
-        (fun q => u cfield[N, t, (fun k i => g k i + q * Δg k i), k, σ])
-        (deriv u cfield[N, t, (fun k i => g k i + s * Δg k i), k, σ] *
-          cfield[N, t, Δg, k, σ]) s := by
-      intro k
-      have hlin : (fun q => cfield[N, t, (fun k i => g k i + q * Δg k i), k, σ]) =
-          fun q => cfield[N, t, g, k, σ] + q * cfield[N, t, Δg, k, σ] := funext fun q => by
-        simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]; ring
-      have hd : HasDerivAt (fun q => cfield[N, t, (fun k i => g k i + q * Δg k i), k, σ])
-          cfield[N, t, Δg, k, σ] s := by
-        rw [hlin]
-        have hd1 : HasDerivAt (fun q : ℝ => q * cfield[N, t, Δg, k, σ])
-            (1 * cfield[N, t, Δg, k, σ]) s := (hasDerivAt_id s).mul_const _
-        simpa only [one_mul] using hd1.const_add cfield[N, t, g, k, σ]
-      exact (hu _).hasDerivAt.comp s hd
-    have hsum := HasDerivAt.fun_sum (u := Finset.univ) fun k _ => hfield k
-    have hg0 : HasDerivAt (fun q => h * ∑ i, (g₀ i + q * Δg₀ i) * σ i)
-        (h * ∑ i, Δg₀ i * σ i) s := by
-      have hlin : (fun q => h * ∑ i, (g₀ i + q * Δg₀ i) * σ i) =
-          fun q => (h * ∑ i, g₀ i * σ i) + q * (h * ∑ i, Δg₀ i * σ i) := funext fun q => by
-        simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]; ring
-      rw [hlin]
-      have hd1 : HasDerivAt (fun q : ℝ => q * (h * ∑ i, Δg₀ i * σ i))
-          (1 * (h * ∑ i, Δg₀ i * σ i)) s := (hasDerivAt_id s).mul_const _
-      simpa only [one_mul] using hd1.const_add (h * ∑ i, g₀ i * σ i)
-    have hy : HasDerivAt (fun q => σ (Fin.last N) * (Real.sqrt (1 - t) * (y + q * Δy)))
-        (Real.sqrt (1 - t) * Δy * σ (Fin.last N)) s := by
-      have hlin : (fun q => σ (Fin.last N) * (Real.sqrt (1 - t) * (y + q * Δy))) =
-          fun q => σ (Fin.last N) * (Real.sqrt (1 - t) * y) +
-            q * (Real.sqrt (1 - t) * Δy * σ (Fin.last N)) := funext fun q => by ring
-      rw [hlin]
-      have hd1 : HasDerivAt (fun q : ℝ => q * (Real.sqrt (1 - t) * Δy * σ (Fin.last N)))
-          (1 * (Real.sqrt (1 - t) * Δy * σ (Fin.last N))) s :=
-        (hasDerivAt_id s).mul_const _
-      simpa only [one_mul] using hd1.const_add (σ (Fin.last N) * (Real.sqrt (1 - t) * y))
-    have he_eq : (fun q => e q σ) = fun q =>
-        (∑ k : Fin M, u cfield[N, t, (fun k i => g k i + q * Δg k i), k, σ]) +
-        (h * ∑ i, (g₀ i + q * Δg₀ i) * σ i) +
-        (σ (Fin.last N) * (Real.sqrt (1 - t) * (y + q * Δy))) -
-        (κ * ‖σ‖ ^ 2 + (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2) := funext fun q => by
-      dsimp only [e, shcherbinaTirozziCavityHamiltonian]; ring
-    rw [he_eq]
-    exact ((hsum.add hg0).add hy).sub_const _
-  have hem : ∀ s, Measurable (e s) := fun s =>
-    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t _ (fun _ => hum) _ _).neg
-  have hXm : Measurable (X_s 0) := by
-    have heq : X_s 0 = fun σ =>
-        (∑ k : Fin M, deriv u cfield[N, t, g, k, σ] * ⟪v_Δ k, σ⟫) + ⟪a_Δ, σ⟫ := funext fun σ => by
-      dsimp only [X_s]; simp only [zero_mul, add_zero, hv_Δ, ha_Δ, add_assoc]
-    rw [heq]
-    refine (Finset.measurable_sum _ fun k _ => ?_).add (by fun_prop)
-    exact ((measurable_deriv u).comp (by
-      have hc : Continuous fun σ : ℝ^(N + 1) => cfield[N, t, g, k, σ] := by fun_prop
-      exact hc.measurable)).mul (by fun_prop)
-  have hX0 : X_s 0 = X := funext fun σ => by dsimp only [X_s, X]; simp
-  have hmain := hasDerivAt_integral_tilted_of_envelope (μ := volume) (s := Metric.ball (0 : ℝ) 1)
-    (e := e) (e' := X_s) (F := F) (b := b) (Metric.ball_mem_nhds 0 one_pos)
-    (fun s _ => hem s) hXm hF hbi (fun s hs σ => ?_) (fun σ s _ => hder σ s)
-  · rwa [hX0] at hmain
-  · -- Envelope bound: `(1 + |F σ|) * (1 + |X_s s σ|) * exp (e s σ) ≤ b σ`
-    have hX1 : 1 + |X_s s σ| ≤ Real.exp (L * ‖σ‖) :=
-      (add_le_add le_rfl (hXb s σ)).trans (by linarith [Real.add_one_le_exp (L * ‖σ‖)])
-    have hF1 : 1 + |F σ| ≤ (1 + c) * Real.exp (m * ‖σ‖) := by
-      have h1 : (1 + ‖σ‖) ^ m ≤ Real.exp (m * ‖σ‖) := by
-        rw [Real.exp_natCast_mul]
-        exact pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp ‖σ‖]) m
-      have h2 : 1 ≤ Real.exp (m * ‖σ‖) := Real.one_le_exp (by positivity)
-      calc 1 + |F σ| ≤ 1 + c * (1 + ‖σ‖) ^ m := add_le_add le_rfl (hFb σ)
-        _ ≤ Real.exp (m * ‖σ‖) + c * Real.exp (m * ‖σ‖) :=
-            add_le_add h2 (mul_le_mul_of_nonneg_left h1 hc0)
-        _ = (1 + c) * Real.exp (m * ‖σ‖) := by ring
-    have he1 : Real.exp (e s σ) ≤ Real.exp (R_conf * ‖σ‖ - κ * ‖σ‖ ^ 2) :=
-      Real.exp_le_exp.2 (by linarith [hconf s hs σ])
-    have hquad : (R_conf + L + m) * ‖σ‖ - κ * ‖σ‖ ^ 2 ≤
-        (R_conf + L + m) ^ 2 / (2 * κ) - κ / 2 * ‖σ‖ ^ 2 := by
-      have hsq : 0 ≤ (κ * ‖σ‖ - (R_conf + L + m)) ^ 2 / (2 * κ) := by positivity
-      have hid : (κ * ‖σ‖ - (R_conf + L + m)) ^ 2 / (2 * κ) =
-          κ / 2 * ‖σ‖ ^ 2 - (R_conf + L + m) * ‖σ‖ + (R_conf + L + m) ^ 2 / (2 * κ) := by
-        field_simp; ring
-      linarith
-    calc (1 + |F σ|) * (1 + |X_s s σ|) * Real.exp (e s σ)
-        ≤ ((1 + c) * Real.exp (m * ‖σ‖)) * Real.exp (L * ‖σ‖) *
-            Real.exp (R_conf * ‖σ‖ - κ * ‖σ‖ ^ 2) :=
-          mul_le_mul (mul_le_mul hF1 hX1 (by positivity) (by positivity)) he1
-            (Real.exp_pos _).le (by positivity)
-      _ = (1 + c) * Real.exp ((R_conf + L + m) * ‖σ‖ - κ * ‖σ‖ ^ 2) := by
-          rw [mul_assoc (1 + c), mul_assoc (1 + c), ← Real.exp_add, ← Real.exp_add]
-          congr 2; ring
-      _ ≤ (1 + c) * Real.exp ((R_conf + L + m) ^ 2 / (2 * κ) - κ / 2 * ‖σ‖ ^ 2) :=
-          mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hquad) (by positivity)
-      _ = b σ := by
-          dsimp only [b]; rw [sub_eq_add_neg, Real.exp_add, neg_mul]; ring
+    exact (neg_shcherbinaTirozziCavityHamiltonian_le κ h (y + s * Δy) hrr ht0 ht1 (fun _ => hu0)
+      _ _ σ).trans (sub_le_sub_right (mul_le_mul_of_nonneg_right (add_le_add
+        (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => hle _ _) (abs_nonneg h))
+        (hle _ _)) (norm_nonneg σ)) _)
+  have hX0 : Xs 0 = X := by
+    funext σ
+    simp only [Xs, X, zero_mul, add_zero]
+  have hmain := hasDerivAt_integral_tilted_of_confining (μ := volume) hκ
+    (Metric.ball_mem_nhds (0 : ℝ) one_pos) (e' := Xs)
+    (fun s _ => (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t _ (fun _ => hum)
+      _ _).neg) (by fun_prop) hconf (fun s _ => hXb s) (fun σ s _ => hd σ s) hF hFb
+  rwa [hX0] at hmain
 
 /-- The norm of the direction in which the external field and the last coordinate move. -/
 private theorem norm_cavity_field_direction_le {N : ℕ} (h y : ℝ) {t A : ℝ} (hA : 0 ≤ A)
@@ -377,10 +291,8 @@ private theorem abs_integral_mul_cavityDisorderDerivative_le {N M : ℕ}
   set e_last : ℝ^(N + 1) := EuclideanSpace.single (Fin.last N) (1 : ℝ) with he
   set v : Fin M → ℝ^(N + 1) := fun k => WithLp.toLp 2 fun i =>
     (√(N + 1))⁻¹ * ((if i = Fin.last N then √t else 1) * Δg k i) with hv
-  have hcast (i : Fin N) : (i.castSucc : Fin (N + 1)) ≠ Fin.last N := (Fin.castSucc_lt_last i).ne
-  have hvi (k : Fin M) (σ : ℝ^(N + 1)) : ⟪v k, σ⟫ = cfield[N, t, Δg, k, σ] := by
-    simp only [hv, EuclideanSpace.inner_toLp_const_mul_eq, Fin.sum_univ_castSucc, hcast, ite_true,
-      ite_false, one_mul, mul_assoc]
+  have hvi (k : Fin M) (σ : ℝ^(N + 1)) : ⟪v k, σ⟫ = cfield[N, t, Δg, k, σ] :=
+    inner_toLp_eq_cfield t Δg k σ
   have key := abs_integral_mul_ridge_derivative_le (c := 32 / κ) (by positivity) hD0
     (ψ := fun (k : Fin M) σ => deriv u cfield[N, t, g, k, σ])
     (fun k => Measurable.aestronglyMeasurable (by fun_prop)) (fun k σ => hD1 _) v

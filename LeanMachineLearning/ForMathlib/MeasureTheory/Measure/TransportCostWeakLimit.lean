@@ -5,20 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
 public import Mathlib.MeasureTheory.Measure.Portmanteau
+public import TauCeti.MeasureTheory.OptimalTransport.Cost.WeakConvergence
 
 /-!
 # Weak convergence implies convergence of the transport cost on a bounded space
 
 For probability measures on a separable metric space whose distance is bounded, weak convergence
-`μ i → ν` implies `W (μ i, ν) → 0` for the transport cost of the distance, provided the limit `ν`
-is tight. Cut a compact set carrying most of `ν` into finitely many pieces of small diameter
-whose frontiers are `ν`-null (the frontiers of balls with suitable radii, Mathlib's
-`exists_null_frontier_thickening`), apply the portmanteau theorem to the masses of the pieces, and
-use `transportCost_edist_le_of_partition`. With Prokhorov's theorem this makes every tight family
-of probability measures on a bounded Polish space sequentially compact for the transport cost
-(Talagrand's sentence before (6.222), Section 6.7).
+`μ i → ν` implies `W (μ i, ν) → 0` for the transport cost of the distance (Tau Ceti's
+`TauCeti.tendsto_transportCost_of_tendsto_probabilityMeasure`). With Prokhorov's theorem this makes
+every tight family of probability measures on a bounded Polish space sequentially compact for the
+transport cost (Talagrand's sentence before (6.222), Section 6.7).
+
+The file also contains the partition of a compact set into finitely many pieces of small diameter
+whose frontiers are null, which underlies the portmanteau proof of that theorem.
 
 ## Main declarations
 
@@ -128,96 +129,36 @@ theorem exists_null_frontier_partition (ν : Measure Y) [SFinite ν] {K : Set Y}
   · intro x hx hx'
     exact (show x ∈ (⋃ j, B j)ᶜ from hx) (hKB hx')
 
-variable [BorelSpace Y] [SecondCountableTopology Y] [StandardBorelSpace Y] [Nonempty Y]
-
-/-- **The key estimate.** If `μ i → ν` weakly, `ν` is tight and `edist ≤ D`, then for every `x > 0`
-eventually `W (μ i, ν) ≤ x (2 + 3 D)`. -/
-theorem eventually_transportCost_edist_le {ι : Type*} {L : Filter ι} {D : ℝ≥0∞}
-    (hD : ∀ x y : Y, edist x y ≤ D) (μs : ι → ProbabilityMeasure Y) (ν : ProbabilityMeasure Y)
-    (hν : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K, IsCompact K ∧ (ν : Measure Y) Kᶜ < ε)
-    (hlim : Tendsto μs L (𝓝 ν)) {x : ℝ} (hx : 0 < x) :
-    ∀ᶠ i in L, transportCost (fun z : Y × Y => edist z.1 z.2) (μs i : Measure Y) ν ≤
-      ENNReal.ofReal x * (2 + 3 * D) := by
-  obtain ⟨K, hKc, hKν⟩ := hν (ENNReal.ofReal x) (by simpa using hx)
-  obtain ⟨m, c, P, hPm, hPd, hPc, hPn, hPe, hPK⟩ :=
-    exists_null_frontier_partition (ν : Measure Y) hKc hx
-  have hmass : ∀ i, Tendsto (fun k => (μs k : Measure Y) (P i)) L (𝓝 ((ν : Measure Y) (P i))) :=
-    fun i => ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto' hlim (hPn i)
-  have hnone : ∀ᶠ k in L, (μs k : Measure Y) (P none) < ENNReal.ofReal x :=
-    (hmass none).eventually_lt_const (lt_of_le_of_lt (measure_mono (hPK)) hKν)
-  have hsub : Tendsto (fun k => ∑ i, ((μs k : Measure Y) (P i) - (ν : Measure Y) (P i))) L
-      (𝓝 0) := by
-    have : ∀ i, Tendsto (fun k => (μs k : Measure Y) (P i) - (ν : Measure Y) (P i)) L (𝓝 0) :=
-      fun i => by
-        have := ENNReal.Tendsto.sub (hmass i) (tendsto_const_nhds (x := (ν : Measure Y) (P i)))
-          (Or.inl (measure_ne_top _ _))
-        simpa using this
-    have h := tendsto_finsetSum Finset.univ fun i _ => this i
-    rwa [Finset.sum_const_zero] at h
-  have hsum : ∀ᶠ k in L, ∑ i, ((μs k : Measure Y) (P i) - (ν : Measure Y) (P i)) <
-      ENNReal.ofReal x := hsub.eventually_lt_const (by simpa using hx)
-  filter_upwards [hnone, hsum] with k hk1 hk2
-  have hbd := transportCost_edist_le_of_partition P hPm hPd hPc
-    (fun i => Option.elim i (Classical.arbitrary Y) c)
-    (fun i => Option.elim i D fun _ => ENNReal.ofReal x) (fun i y hy => by
-      cases i with
-      | none => exact hD _ _
-      | some j => exact (edist_dist _ _).trans_le (ENNReal.ofReal_le_ofReal (hPe j y hy).le))
-    hD (μs k : Measure Y) (ν : Measure Y)
-  have hmin : ∀ a b : ℝ≥0∞, a - min a b = a - b := fun a b => by
-    rcases le_total a b with h | h
-    · rw [min_eq_left h, tsub_self, tsub_eq_zero_of_le h]
-    · rw [min_eq_right h]
-  have hb_none : (ν : Measure Y) (P none) < ENNReal.ofReal x :=
-    lt_of_le_of_lt (measure_mono hPK) hKν
-  have htot : ∑ j, ((μs k : Measure Y) (P (some j)) + (ν : Measure Y) (P (some j))) ≤ 2 := by
-    have h1 := sum_measure_partition P hPm hPd hPc (μs k : Measure Y)
-    have h2 := sum_measure_partition P hPm hPd hPc (ν : Measure Y)
-    simp only [Fintype.sum_option, measure_univ] at h1 h2
-    rw [Finset.sum_add_distrib]
-    calc _ ≤ 1 + 1 := add_le_add (le_trans le_add_self (le_of_eq h1)) (le_trans le_add_self
-        (le_of_eq h2))
-      _ = 2 := one_add_one_eq_two
-  have hA : ∑ i, (Option.elim i D fun _ => ENNReal.ofReal x) *
-      ((μs k : Measure Y) (P i) + (ν : Measure Y) (P i)) =
-      D * ((μs k : Measure Y) (P none) + (ν : Measure Y) (P none)) + ENNReal.ofReal x *
-        ∑ j, ((μs k : Measure Y) (P (some j)) + (ν : Measure Y) (P (some j))) := by
-    rw [Fintype.sum_option, Finset.mul_sum]
-    rfl
-  have hB : ∑ i, ((μs k : Measure Y) (P i) - min ((μs k : Measure Y) (P i))
-      ((ν : Measure Y) (P i))) < ENNReal.ofReal x := by simpa only [hmin] using hk2
-  refine hbd.trans ?_
-  rw [hA]
-  calc _ ≤ D * (ENNReal.ofReal x + ENNReal.ofReal x) + ENNReal.ofReal x * 2 +
-        D * ENNReal.ofReal x := by
-        gcongr
-    _ = ENNReal.ofReal x * (2 + 3 * D) := by ring
+variable [SecondCountableTopology Y]
 
 /-- **Weak convergence implies convergence of the transport cost** on a space with a bounded
-distance (`edist ≤ D < ∞`), for a tight limit. -/
+distance (`edist ≤ D < ∞`). This is the bounded cost `edist` in Tau Ceti's
+`TauCeti.tendsto_transportCost_of_tendsto_probabilityMeasure`. -/
 theorem tendsto_transportCost_edist_of_tendsto {ι : Type*} {L : Filter ι} {D : ℝ≥0∞}
     (hD : ∀ x y : Y, edist x y ≤ D) (hDt : D ≠ ⊤) (μs : ι → ProbabilityMeasure Y)
     (ν : ProbabilityMeasure Y)
-    (hν : ∀ ε : ℝ≥0∞, 0 < ε → ∃ K, IsCompact K ∧ (ν : Measure Y) Kᶜ < ε)
     (hlim : Tendsto μs L (𝓝 ν)) :
     Tendsto (fun i => transportCost (fun z : Y × Y => edist z.1 z.2) (μs i : Measure Y) ν) L
-        (𝓝 0) := by
-  rw [ENNReal.tendsto_nhds_zero]
-  intro ε hε
-  by_cases hεt : ε = ⊤
-  · exact Eventually.of_forall fun _ => hεt ▸ le_top
-  set c : ℝ := 2 + 3 * D.toReal with hc
-  have hcpos : 0 < c := by positivity
-  set x : ℝ := ε.toReal / c with hx
-  have hxpos : 0 < x := div_pos (ENNReal.toReal_pos hε.ne' hεt) hcpos
-  filter_upwards [eventually_transportCost_edist_le hD μs ν hν hlim hxpos] with i hi
-  refine hi.trans ?_
-  have : (2 + 3 * D) = ENNReal.ofReal c := by
-    rw [hc, ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_mul (by norm_num),
-      ENNReal.ofReal_toReal hDt]
-    norm_num
-  rw [this, ← ENNReal.ofReal_mul hxpos.le, hx, div_mul_cancel₀ _ hcpos.ne',
-    ENNReal.ofReal_toReal hεt]
+        (𝓝 0) :=
+  TauCeti.tendsto_transportCost_of_tendsto_probabilityMeasure hDt (fun z => hD z.1 z.2)
+    (fun ε hε => ⟨ε, hε, fun _ _ h => h.le⟩) hlim
+
+/-- If `μ i → ν` weakly and `edist ≤ D`, then for every `x > 0` eventually
+`W (μ i, ν) ≤ x (2 + 3 D)`. -/
+theorem eventually_transportCost_edist_le {ι : Type*} {L : Filter ι} {D : ℝ≥0∞}
+    (hD : ∀ x y : Y, edist x y ≤ D) (μs : ι → ProbabilityMeasure Y) (ν : ProbabilityMeasure Y)
+    (hlim : Tendsto μs L (𝓝 ν)) {x : ℝ} (hx : 0 < x) :
+    ∀ᶠ i in L, transportCost (fun z : Y × Y => edist z.1 z.2) (μs i : Measure Y) ν ≤
+      ENNReal.ofReal x * (2 + 3 * D) := by
+  have hx' : ENNReal.ofReal x ≠ 0 := by simpa using hx
+  by_cases hDt : D = ⊤
+  · refine Eventually.of_forall fun _ => le_top.trans_eq ?_
+    rw [hDt, ENNReal.mul_top (by norm_num), add_top, ENNReal.mul_top hx']
+  refine ENNReal.tendsto_nhds_zero.1 (tendsto_transportCost_edist_of_tendsto hD hDt μs ν hlim) _
+    (ENNReal.mul_pos hx' ?_)
+  exact (lt_of_lt_of_le (by norm_num) le_self_add).ne'
+
+variable [BorelSpace Y]
 
 /-- **Tight families are sequentially compact for the transport cost** (on a space with a bounded
 distance): a sequence of probability measures such that for every `ε` one compact set carries all
@@ -237,15 +178,7 @@ theorem exists_tendsto_transportCost_subseq {D : ℝ≥0∞} (hD : ∀ x y : Y, 
     exact ⟨K, hK, by rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩; exact h n⟩
   obtain ⟨ν, -, φ, hφ, hlim⟩ := (isCompact_closure_of_isTightMeasureSet htight').tendsto_subseq
     fun n => subset_closure ⟨n, rfl⟩
-  refine ⟨φ, ν, hφ, hlim, ?_⟩
-  refine tendsto_transportCost_edist_of_tendsto hD hDt (μ ∘ φ) ν (fun ε hε => ?_) hlim
-  obtain ⟨K, hK, h⟩ := htight (ε / 2) (ENNReal.half_pos hε.ne')
-  refine ⟨K, hK, ?_⟩
-  by_cases hεt : ε = ⊤
-  · exact lt_of_le_of_lt prob_le_one (hεt ▸ ENNReal.one_lt_top)
-  refine lt_of_le_of_lt ?_ (ENNReal.half_lt_self hε.ne' hεt)
-  exact (ProbabilityMeasure.le_liminf_measure_open_of_tendsto hlim hK.isClosed.isOpen_compl).trans
-    (liminf_le_of_frequently_le' (Frequently.of_forall fun k => h (φ k)))
+  exact ⟨φ, ν, hφ, hlim, tendsto_transportCost_edist_of_tendsto hD hDt (μ ∘ φ) ν hlim⟩
 
 end Partition
 

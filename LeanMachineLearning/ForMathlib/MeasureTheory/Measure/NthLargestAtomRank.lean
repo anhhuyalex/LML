@@ -163,6 +163,17 @@ theorem sum_dirac_apply_eq_natCast_iff {α β : Type*} [MeasurableSpace β] (u :
     (Measure.sum fun a => Measure.dirac (u a)) s = n ↔ {a | u a ∈ s}.encard = n := by
   rw [sum_dirac_apply u hs, ← ENat.toENNReal_coe, ENat.toENNReal_inj]
 
+/-- A sum of Dirac masses gives infinite or integer mass to every measurable set. -/
+theorem sum_dirac_apply_eq_top_or_eq_natCast {α β : Type*} [MeasurableSpace β] (u : α → β)
+    {s : Set β} (hs : MeasurableSet s) :
+    (Measure.sum fun a => Measure.dirac (u a)) s = ⊤ ∨
+      ∃ k : ℕ, (Measure.sum fun a => Measure.dirac (u a)) s = k := by
+  rw [sum_dirac_apply u hs]
+  generalize Set.encard {a | u a ∈ s} = e
+  induction e using ENat.recTopCoe with
+  | top => exact Or.inl rfl
+  | coe k => exact Or.inr ⟨k, rfl⟩
+
 /-- In a positive, summable, injective family, the point of rank `n` is exactly
 the `n`-th largest atom of its counting measure. -/
 theorem nthLargestAtom_sum_dirac_rank {α : Type*} (u : α → ℝ)
@@ -170,70 +181,29 @@ theorem nthLargestAtom_sum_dirac_rank {α : Type*} (u : α → ℝ)
     (a : α) :
     nthLargestAtom {b | u a < u b}.ncard
       (Measure.sum fun b : α => Measure.dirac (u b)) = ENNReal.ofReal (u a) := by
-  let M : Measure ℝ := Measure.sum fun b : α => Measure.dirac (u b)
-  let n := {b | u a < u b}.ncard
-  have hfin (b : α) : {c | u b ≤ u c}.Finite :=
-    finite_superlevel_of_summable hs (hpos b)
+  set M : Measure ℝ := Measure.sum fun b : α => Measure.dirac (u b) with hM
+  have hf : {b | u a < u b}.Finite :=
+    (finite_superlevel_of_summable hs (hpos a)).subset fun b hb => le_of_lt hb
   have hcount (s : ℝ) : M (Ioi s) = (Set.encard {a | s < u a} : ℝ≥0∞) :=
     sum_dirac_apply u measurableSet_Ioi
-  have hint : ∀ s : ℝ, 0 < s → M (Ioi s) = ⊤ ∨ ∃ k : ℕ, M (Ioi s) = k := by
-    intro s _
-    rw [hcount]
-    generalize Set.encard {a | s < u a} = e
-    induction e using ENat.recTopCoe with
-    | top => exact Or.inl rfl
-    | coe k => exact Or.inr ⟨k, rfl⟩
-  have hlevel : M (Ioi (u a)) = (n : ℝ≥0∞) := by
-    rw [hcount]
-    have hf : {b | u a < u b}.Finite := (hfin a).subset
-      (fun b hb => show u a ≤ u b from le_of_lt hb)
-    rw [← hf.cast_ncard_eq]
-    rfl
-  have hstrict : ∀ t : ℝ, 0 ≤ t → t < u a →
-      (n + 1 : ℝ≥0∞) ≤ M (Ioi t) := by
-    intro t ht hta
-    rw [hcount]
-    have hsub : insert a {b | u a < u b} ⊆ {b | t < u b} := by
-      intro b hb
-      rcases Set.mem_insert_iff.mp hb with rfl | hb
-      · exact hta
-      · exact hta.trans hb
-    have hnot : a ∉ {b | u a < u b} := fun ha => (lt_irrefl (u a)) ha
-    have hf : {b | u a < u b}.Finite := (hfin a).subset
-      (fun b hb => show u a ≤ u b from le_of_lt hb)
-    have hcard : (n + 1 : ℝ≥0∞) =
-        ((insert a {b | u a < u b}).encard : ℝ≥0∞) := by
-      rw [Set.encard_insert_of_notMem hnot, ← hf.cast_ncard_eq]
-      simp only [ENat.toENNReal_add, ENat.toENNReal_one]
-      rfl
-    exact hcard.le.trans (ENat.toENNReal_mono (Set.encard_mono hsub))
-  apply le_antisymm
-  · by_contra h
-    have hlt : ENNReal.ofReal (u a) < nthLargestAtom n M := lt_of_not_ge h
-    have hge := (ofReal_lt_nthLargestAtom_iff (M := M) n (hpos a).le hint).1 hlt
-    rw [hlevel] at hge
-    exact (not_le_of_gt (by exact_mod_cast Nat.lt_succ_self n)) hge
-  · have hle : ∀ q : ℚ, (q : ℝ) < u a →
-        ENNReal.ofReal q ≤ nthLargestAtom n M := by
-      intro q hq
-      by_cases hq0 : 0 ≤ (q : ℝ)
-      · have hqM : (n + 1 : ℝ≥0∞) ≤ M (Ioi (q : ℝ)) := hstrict q hq0 hq
-        exact (show ENNReal.ofReal q ≤ nthLargestAtom n M from by
-          exact le_iSup_of_le q (by simp [hqM]))
-      · simp only [ENNReal.ofReal_eq_zero.mpr (le_of_not_ge hq0)]
-        exact bot_le
-    apply le_of_forall_lt
-    intro v hv
-    have hvfin : v ≠ ⊤ := ne_top_of_lt (hv.trans_le le_top)
-    have hvreal : v.toReal < u a := by
-      have hv' := (ENNReal.toReal_lt_toReal hvfin ENNReal.ofReal_ne_top).2 hv
-      simpa [ENNReal.toReal_ofReal (hpos a).le] using hv'
-    obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn hvreal
-    have hq0 : 0 < (q : ℝ) := lt_of_le_of_lt (ENNReal.toReal_nonneg) hq1
-    have hqstrict : v < ENNReal.ofReal q := by
-      rw [← ENNReal.ofReal_toReal hvfin]
-      exact ENNReal.ofReal_lt_ofReal_iff'.2 ⟨hq1, hq0⟩
-    exact hqstrict.trans_le (hle q hq2)
+  have hint : ∀ s : ℝ, 0 < s → M (Ioi s) = ⊤ ∨ ∃ k : ℕ, M (Ioi s) = k := fun s _ =>
+    sum_dirac_apply_eq_top_or_eq_natCast u measurableSet_Ioi
+  refine le_antisymm (le_of_not_gt fun h => ?_) (le_of_forall_lt fun v hv => ?_)
+  · -- only `n` masses are larger than `u a`
+    have hge := (ofReal_lt_nthLargestAtom_iff _ (hpos a).le hint).1 h
+    rw [hcount, ← hf.cast_ncard_eq] at hge
+    exact not_le_of_gt (by exact_mod_cast Nat.lt_succ_self _) hge
+  · -- `n + 1` masses are larger than any `v < u a`
+    have hvu : v.toReal < u a := by
+      simpa [ENNReal.toReal_ofReal (hpos a).le] using
+        (ENNReal.toReal_lt_toReal hv.ne_top ENNReal.ofReal_ne_top).2 hv
+    rw [← ENNReal.ofReal_toReal hv.ne_top,
+      ofReal_lt_nthLargestAtom_iff _ ENNReal.toReal_nonneg hint, hcount]
+    have hsub : insert a {b | u a < u b} ⊆ {b | v.toReal < u b} :=
+      insert_subset hvu fun b hb => hvu.trans hb
+    have h := Set.encard_mono hsub
+    rw [Set.encard_insert_of_notMem (fun ha => lt_irrefl (u a) ha), ← hf.cast_ncard_eq] at h
+    exact_mod_cast ENat.toENNReal_mono h
 
 /-- The whole ranked sequence is the original family reindexed by a rank bijection
 `e : α ≃ ℕ`; no measurable selection of the bijection is needed. -/
@@ -252,19 +222,12 @@ theorem tsum_nthLargestAtom_sum_dirac {α : Type*} (u : α → ℝ) (hpos : ∀ 
     (hs : Summable u) :
     (∑' k, nthLargestAtom k (Measure.sum fun a : α => Measure.dirac (u a))) =
       ENNReal.ofReal (∑' a, u a) := by
-  have hint : ∀ s : ℝ, 0 < s → (Measure.sum fun a : α => Measure.dirac (u a)) (Ioi s) = ⊤ ∨
-      ∃ k : ℕ, (Measure.sum fun a : α => Measure.dirac (u a)) (Ioi s) = k := by
-    intro s _
-    rw [sum_dirac_apply u measurableSet_Ioi]
-    generalize Set.encard {a | u a ∈ Ioi s} = e
-    induction e using ENat.recTopCoe with
-    | top => exact Or.inl rfl
-    | coe k => exact Or.inr ⟨k, rfl⟩
   have hind : ∀ x : ℝ, (Ioi (0 : ℝ)).indicator ENNReal.ofReal x = ENNReal.ofReal x := fun x => by
     by_cases hx : 0 < x
     · simp [hx]
     · simp [hx, ENNReal.ofReal_eq_zero.2 (not_lt.1 hx)]
-  rw [tsum_nthLargestAtom hint, ← lintegral_indicator measurableSet_Ioi, lintegral_sum_measure,
+  rw [tsum_nthLargestAtom fun s _ => sum_dirac_apply_eq_top_or_eq_natCast u measurableSet_Ioi,
+    ← lintegral_indicator measurableSet_Ioi, lintegral_sum_measure,
     ENNReal.ofReal_tsum_of_nonneg hpos hs]
   refine tsum_congr fun a => ?_
   rw [lintegral_dirac' _ (ENNReal.measurable_ofReal.indicator measurableSet_Ioi), hind]

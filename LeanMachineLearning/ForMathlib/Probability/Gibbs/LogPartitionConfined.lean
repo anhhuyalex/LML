@@ -42,6 +42,8 @@ This is the model-free core of Talagrand, *Spin Glasses*, Vol. I, Lemma 3.3.5.
 
 * `MeasureTheory.continuousOn_integral_log_integral_exp_tilted_prod_gaussianReal_sqrt`:
   continuity of `φ` on `[0, 1]`. It needs neither `X x ⬝ᵥ Y = 0` nor a second derivative of `u`.
+* `MeasureTheory.hasDerivAt_and_continuousOn_log_integral_exp_comp_measurePreserving`: the same
+  with the disorder and the Gaussian vector read from one variable.
 * `MeasureTheory.hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sqrt`:
   continuity on `[0, 1]` and derivative-by-parts formula on `(0, 1)` for `φ`.
 * `MeasureTheory.integrable_log_integral_exp_of_confining`,
@@ -260,11 +262,12 @@ private lemma integral_velocity_mul_deriv (ω : Ω) {v₀ : ℝ} (hv₀ : v₀ �
 include hκ hB₀ hmom hE₀m hE₀_conf hE₀_low hXm hXb hu hu0 hD₁ hD₂ in
 /-- The two covariance terms of the derivative are integrable in the disorder. -/
 private lemma integrable_covariance_terms {v₀ : ℝ} (hv₀ : v₀ ∈ Icc (0 : ℝ) 1) :
-    Integrable (fun ω => ∫ w, ∫ p : E × ℝ, (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
-          (deriv (deriv u) (S[v₀, w, p]) + deriv u (S[v₀, w, p]) ^ 2) ∂ν[ω, v₀, w] ∂γK) P₀ ∧
-      Integrable (fun ω => ∫ w, ∫ σ : Fin 2 → E × ℝ, (X (σ 0).1 ⬝ᵥ X (σ 1).1 - Y ⬝ᵥ Y) *
-          deriv u (S[v₀, w, σ 0]) * deriv u (S[v₀, w, σ 1])
-        ∂(Measure.pi fun _ : Fin 2 => ν[ω, v₀, w]) ∂γK) P₀ := by
+    Integrable (fun q : Ω × (K → ℝ) => ∫ p : E × ℝ, (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
+          (deriv (deriv u) (S[v₀, q.2, p]) + deriv u (S[v₀, q.2, p]) ^ 2) ∂ν[q.1, v₀, q.2])
+        (P₀.prod γK) ∧
+      Integrable (fun q : Ω × (K → ℝ) => ∫ σ : Fin 2 → E × ℝ,
+          (X (σ 0).1 ⬝ᵥ X (σ 1).1 - Y ⬝ᵥ Y) * deriv u (S[v₀, q.2, σ 0]) * deriv u (S[v₀, q.2, σ 1])
+        ∂(Measure.pi fun _ : Fin 2 => ν[q.1, v₀, q.2])) (P₀.prod γK) := by
   constructor
   · refine (integrable_prod_pi_tilted_prod_gaussianReal_sqrt (ι := Unit) μ P₀ hκ hB₀ hmom hE₀m
       hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ hv₀.1 hv₀.2
@@ -273,17 +276,16 @@ private lemma integrable_covariance_terms {v₀ : ℝ} (hv₀ : v₀ ∈ Icc (0 
       (by fun_prop [dotProduct]) fun w σ => (abs_mul_le_mul_of_abs_le
         (abs_variance_le_mul_prod hXb c_ξ σ ())
         (abs_deriv_deriv_add_sq_deriv_le hD₁ hD₂ _)).trans_eq
-          (mul_right_comm _ _ _)).integral_prod_left.congr
-      (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun w => integral_pi_unit _ fun p =>
-        (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
-          (deriv (deriv u) (S[v₀, w, p]) + deriv u (S[v₀, w, p]) ^ 2)))
+          (mul_right_comm _ _ _)).congr
+      (ae_of_all _ fun q => integral_pi_unit _ fun p => (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
+        (deriv (deriv u) (S[v₀, q.2, p]) + deriv u (S[v₀, q.2, p]) ^ 2))
   · refine (integrable_prod_pi_tilted_prod_gaussianReal_sqrt (ι := Fin 2) μ P₀ hκ hB₀ hmom hE₀m
       hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ hv₀.1 hv₀.2
       (G := fun w σ => (X (σ 0).1 ⬝ᵥ X (σ 1).1 - Y ⬝ᵥ Y) * deriv u (S[v₀, w, σ 0]) *
         deriv u (S[v₀, w, σ 1])) (by fun_prop [dotProduct]) fun w σ =>
           (congrArg abs (mul_assoc _ _ _)).trans_le ((abs_mul_le_mul_of_abs_le
             (abs_covariance_le_mul_prod hXb c_ξ σ 0 1) (abs_mul_le_sq_of_abs_le (hD₁ _)
-              (hD₁ _))).trans_eq (mul_right_comm _ _ _))).integral_prod_left
+              (hD₁ _))).trans_eq (mul_right_comm _ _ _)))
 
 include hκ hB₀ hmom hE₀m hE₀_conf hE₀_low hXm hXb hu hu0 hD₁ in
 /-- The derivative of the disorder-averaged log-partition function, before the integration by
@@ -372,7 +374,40 @@ theorem hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sq
     hu hu0 hD₁ hv).congr_deriv ?_
   simp only [integral_velocity_mul_deriv μ hκ hE₀m hE₀_conf X Y hXm hXb horth c_ξ hu hu₂ hu0 hD₁
     hD₂ _ hv]
-  rw [integral_const_mul, integral_sub h1 h2]
+  rw [integral_const_mul, integral_sub h1.integral_prod_left h2.integral_prod_left]
+
+include hκ hB₀ hmom hE₀m hE₀_conf hE₀_low hXm hXb horth hu hu₂ hu0 hD₁ hD₂ in
+/-- The log-partition function along a square-root path, with the disorder `ω` and the Gaussian
+vector `w` read from one variable: `T` maps its law to the product of the two laws. -/
+theorem hasDerivAt_and_continuousOn_log_integral_exp_comp_measurePreserving {Ω' : Type*}
+    [MeasurableSpace Ω'] {P : Measure Ω'} {T : Ω' → Ω × (K → ℝ)}
+    (hT : MeasurePreserving T P (P₀.prod (Measure.pi fun _ : K => gaussianReal 0 1))) :
+    ContinuousOn (fun v => ∫ ω, logZ[(T ω).1, v, (T ω).2] ∂P) (Icc 0 1) ∧
+      ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivAt (fun v => ∫ ω, logZ[(T ω).1, v, (T ω).2] ∂P)
+        ((1 / 2) * (
+          (∫ ω, ∫ p : E × ℝ, (X p.1 ⬝ᵥ X p.1 - (Y ⬝ᵥ Y + c_ξ ^ 2)) *
+            (deriv (deriv u) (S[v, (T ω).2, p]) + deriv u (S[v, (T ω).2, p]) ^ 2)
+            ∂ν[(T ω).1, v, (T ω).2] ∂P) -
+          (∫ ω, ∫ σ : Fin 2 → E × ℝ, (X (σ 0).1 ⬝ᵥ X (σ 1).1 - Y ⬝ᵥ Y) *
+            deriv u (S[v, (T ω).2, σ 0]) * deriv u (S[v, (T ω).2, σ 1])
+            ∂(Measure.pi fun _ : Fin 2 => ν[(T ω).1, v, (T ω).2]) ∂P))) v := by
+  have hP₀ : IsFiniteMeasure P₀ := (integrable_const_iff_isFiniteMeasure one_ne_zero).1
+    (by simpa only [pow_zero] using hmom 0 : Integrable (fun _ => (1 : ℝ)) P₀)
+  obtain ⟨hm, b, hb, hbd⟩ := measurable_and_exists_integrable_bound_logZ μ hκ hB₀ hmom hE₀m
+    hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁
+  have htr {F : Ω × (K → ℝ) → ℝ} (hF : Integrable F (P₀.prod γK)) :
+      ∫ ω, F (T ω) ∂P = ∫ ω, ∫ w, F (ω, w) ∂γK ∂P₀ :=
+    (hT.integral_comp_of_aestronglyMeasurable hF.aestronglyMeasurable).trans (integral_prod F hF)
+  have hφ (v : ℝ) (hv : v ∈ Icc (0 : ℝ) 1) :=
+    htr (hb.mono' (hm v).aestronglyMeasurable (ae_of_all _ (hbd v hv)))
+  obtain ⟨hc, hd⟩ := hasDerivAt_and_continuousOn_log_integral_exp_tilted_prod_gaussianReal_sqrt μ
+    hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb horth c_ξ hu hu₂ hu0 hD₁ hD₂
+  refine ⟨hc.congr hφ, fun v hv => ?_⟩
+  obtain ⟨h1, h2⟩ := integrable_covariance_terms μ hκ hB₀ hmom hE₀m hE₀_conf hE₀_low X Y hXm hXb
+    c_ξ hu hu0 hD₁ hD₂ (Ioo_subset_Icc_self hv)
+  rw [htr h1, htr h2]
+  exact (hd v hv).congr_of_eventuallyEq (eventually_of_mem (Ioo_mem_nhds hv.1 hv.2) fun s hs =>
+    hφ s (Ioo_subset_Icc_self hs))
 
 end SqrtPath
 

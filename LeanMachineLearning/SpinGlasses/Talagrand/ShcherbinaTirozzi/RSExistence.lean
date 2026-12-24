@@ -47,20 +47,8 @@ and second derivatives `|u'| ≤ D`, `|u''| ≤ D₂`, the maps `(α, q, ρ) ↦
 theorem continuous_shcherbinaTirozzi_rsParameters {u : ℝ → ℝ} (hu : Continuous u)
     (hu0 : ∀ x, u x ≤ 0) (hu1c : Continuous (deriv u)) (hu2c : Continuous (deriv (deriv u)))
     {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) :
-    let Z : ℝ → ℝ → ℝ → ℝ := fun q ρ y =>
-      ∫ ξ, Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)
-    let V : ℝ → ℝ → ℝ → ℝ := fun q ρ y =>
-      (∫ ξ, deriv u (y + Real.sqrt (ρ - q) * ξ) *
-        Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z q ρ y
-    let W : ℝ → ℝ → ℝ → ℝ := fun q ρ y =>
-      (∫ ξ, (deriv (deriv u) (y + Real.sqrt (ρ - q) * ξ) +
-          deriv u (y + Real.sqrt (ρ - q) * ξ) ^ 2) *
-        Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z q ρ y
-    Continuous (fun p : ℝ × ℝ × ℝ =>
-      p.1 * ∫ z, V p.2.1 p.2.2 (Real.sqrt p.2.1 * z) ^ 2 ∂(gaussianReal 0 1)) ∧
-    Continuous (fun p : ℝ × ℝ × ℝ =>
-      p.1 * ∫ z, W p.2.1 p.2.2 (Real.sqrt p.2.1 * z) ∂(gaussianReal 0 1)) := by
-  intro Z V W
+    Continuous (fun p : ℝ × ℝ × ℝ => shcherbinaTirozziR u p.1 p.2.1 (√(p.2.2 - p.2.1))) ∧
+    Continuous (fun p : ℝ × ℝ × ℝ => shcherbinaTirozziRBar u p.1 p.2.1 (√(p.2.2 - p.2.1))) := by
   have harg_c : ∀ z ξ : ℝ,
       Continuous fun p : ℝ × ℝ × ℝ => Real.sqrt p.2.1 * z + Real.sqrt (p.2.2 - p.2.1) * ξ :=
     fun _ _ => by fun_prop
@@ -81,15 +69,12 @@ theorem continuous_shcherbinaTirozzi_rsParameters {u : ℝ → ℝ} (hu : Contin
         (arg := fun p : ℝ × ℝ × ℝ => fun z ξ =>
           Real.sqrt p.2.1 * z + Real.sqrt (p.2.2 - p.2.1) * ξ)
         (C := 0) harg_c harg_m hf hu hφ hB hu0 hBφ
-  have hV_cont : Continuous fun p : ℝ × ℝ × ℝ =>
-      ∫ z, V p.2.1 p.2.2 (Real.sqrt p.2.1 * z) ^ 2 ∂(gaussianReal 0 1) :=
-    hcomp hu1c hD (continuous_pow 2) fun t ht => by
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) ht 2
-  have hW_cont : Continuous fun p : ℝ × ℝ × ℝ =>
-      ∫ z, W p.2.1 p.2.2 (Real.sqrt p.2.1 * z) ∂(gaussianReal 0 1) :=
-    hcomp (hu2c.add (hu1c.pow 2)) (abs_deriv_deriv_add_sq_deriv_le hD hD₂) continuous_id
-      fun _ ht => ht
-  exact ⟨continuous_fst.mul hV_cont, continuous_fst.mul hW_cont⟩
+  refine ⟨continuous_fst.mul (hcomp hu1c hD (continuous_pow 2) (Bφ := D ^ 2) fun t ht => ?_), ?_⟩
+  · rw [abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) ht 2
+  · simp only [shcherbinaTirozziRBar_def]
+    exact continuous_fst.mul (hcomp (hu2c.add (hu1c.pow 2))
+      (abs_deriv_deriv_add_sq_deriv_le hD hD₂) continuous_id fun _ ht => ht)
 
 end Continuity
 
@@ -148,56 +133,36 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
   let α : ℕ → ℝ := fun k => (M k : ℝ) / ((N k : ℝ) + 1)
   let q : ℕ → ℝ := fun k => q_fn (N k) (M k) (κ k) (h k)
   let ρ : ℕ → ℝ := fun k => ρ_fn (N k) (M k) (κ k) (h k)
-  let V_k (k : ℕ) : ℝ → ℝ := fun y =>
-    (∫ ξ, deriv u (y + Real.sqrt (ρ k - q k) * ξ) *
-      Real.exp (u (y + Real.sqrt (ρ k - q k) * ξ)) ∂(gaussianReal 0 1)) /
-      ∫ ξ, Real.exp (u (y + Real.sqrt (ρ k - q k) * ξ)) ∂(gaussianReal 0 1)
-  let W_k (k : ℕ) : ℝ → ℝ := fun y =>
-    (∫ ξ, (deriv (deriv u) (y + Real.sqrt (ρ k - q k) * ξ) +
-        deriv u (y + Real.sqrt (ρ k - q k) * ξ) ^ 2) *
-      Real.exp (u (y + Real.sqrt (ρ k - q k) * ξ)) ∂(gaussianReal 0 1)) /
-      ∫ ξ, Real.exp (u (y + Real.sqrt (ρ k - q k) * ξ)) ∂(gaussianReal 0 1)
-  let r_k : ℕ → ℝ := fun k => α k * ∫ z, V_k k (Real.sqrt (q k) * z) ^ 2 ∂(gaussianReal 0 1)
-  let rBar_k : ℕ → ℝ := fun k => α k * ∫ z, W_k k (Real.sqrt (q k) * z) ∂(gaussianReal 0 1)
-  let a_k : ℕ → ℝ := fun k => 2 * κ k + r_k k - rBar_k k
-  have hM_bd : ∀ k, M k ≤ 10 * (N k + 1) := fun k => by
-    have h1 : (M k : ℝ) ≤ 10 * ((N k : ℝ) + 1) := by
-      rw [← div_le_iff₀ (by positivity)]
-      exact (hα_bd k).trans hα₀
-    exact_mod_cast h1
-  have hα_nonneg : ∀ k, 0 ≤ α k := fun k => by positivity
-  have hbd : ∀ k, 0 ≤ q k ∧ q k ≤ ρ k ∧ ρ k ≤ Q ∧
-      r_k k - rBar_k k ≤ 10 * (2 * D' ^ 2 + D') := fun k => by
-    obtain ⟨hq0, hqρ, hρQ, _, _, _, hdiff⟩ := hphys (N k) (M k) (κ k) (h k) D' u
-      (hκ_bd k).1 (hh_bd k) (hM_bd k) huc hu0 hgrow hu1 hu2 hD1 hD2
-    exact ⟨hq0, hqρ, hρQ, hdiff⟩
-  have hres : ∀ k, 0 < a_k k ∧
-      |ρ k - ((a_k k)⁻¹ + (r_k k + h k ^ 2) / a_k k ^ 2)| ≤ K / Real.sqrt ((N k : ℝ) + 1) ∧
-      |q k - (r_k k + h k ^ 2) / a_k k ^ 2| ≤ K / Real.sqrt ((N k : ℝ) + 1) := fun k => by
-    obtain ⟨ha0, hρr, hqr⟩ := hacc (N k) (M k) (κ k) (h k) u (hκ_bd k).1 (hh_bd k) (hM_bd k)
-      huc hu0 hgrow hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4
-    exact ⟨ha0, hρr, hqr⟩
+  let r : ℕ → ℝ := fun k => shcherbinaTirozziR u (α k) (q k) (√(ρ k - q k))
+  let rBar : ℕ → ℝ := fun k => shcherbinaTirozziRBar u (α k) (q k) (√(ρ k - q k))
+  let a : ℕ → ℝ := fun k => 2 * κ k + r k - rBar k
+  have hM_bd (k : ℕ) : M k ≤ 10 * (N k + 1) := by
+    exact_mod_cast (div_le_iff₀ (by positivity)).1 ((hα_bd k).trans hα₀)
+  have hα_nonneg (k : ℕ) : 0 ≤ α k := by positivity
+  have hbd (k : ℕ) := hphys (N k) (M k) (κ k) (h k) D' u (hκ_bd k).1 (hh_bd k) (hM_bd k) huc hu0
+    hgrow hu1 hu2 hD1 hD2
+  have hres (k : ℕ) : 0 < a k ∧
+      |ρ k - ((a k)⁻¹ + (r k + h k ^ 2) / a k ^ 2)| ≤ K / √((N k : ℝ) + 1) ∧
+      |q k - (r k + h k ^ 2) / a k ^ 2| ≤ K / √((N k : ℝ) + 1) :=
+    hacc (N k) (M k) (κ k) (h k) u (hκ_bd k).1 (hh_bd k) (hM_bd k) huc hu0 hgrow hu1 hu2 hu3 hu4
+      hD1 hD2 hD3 hD4
   let U : ℝ := 2 * κ₁ + 10 * (2 * D' ^ 2 + D')
   have hU_pos : 0 < U := by positivity
-  have ha_bounds : ∀ k, 2 * κ₀ ≤ a_k k ∧ a_k k ≤ U := fun k => by
-    obtain ⟨-, -, hrr, -⟩ := shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2
-      (hα_nonneg k) (q k) (Real.sqrt (ρ k - q k))
-    have hdiff := (hbd k).2.2.2
-    refine ⟨?_, ?_⟩
-    · dsimp only [a_k]; linarith [(hκ_bd k).1]
-    · dsimp only [a_k, U]; linarith [(hκ_bd k).2]
+  have ha_bounds (k : ℕ) : 2 * κ₀ ≤ a k ∧ a k ≤ U := by
+    obtain ⟨-, -, -, -, -, hrr, hdiff⟩ := hbd k
+    change rBar k ≤ r k at hrr
+    change r k - rBar k ≤ _ at hdiff
+    dsimp only [a, U]
+    constructor <;> linarith only [(hκ_bd k).1, (hκ_bd k).2, hrr, hdiff]
   -- Extract a converging subsequence in the compact box `[0, α₀] × [κ₀, κ₁] × [-h₀, h₀] × [0, Q]²`
-  set K_box : Set ((ℝ × ℝ × ℝ) × (ℝ × ℝ)) :=
-    (Icc 0 α₀ ×ˢ (Icc κ₀ κ₁ ×ˢ Icc (-h₀) h₀)) ×ˢ (Icc 0 Q ×ˢ Icc 0 Q)
-  have hK_comp : IsCompact K_box :=
+  have hK_comp : IsCompact ((Icc 0 α₀ ×ˢ (Icc κ₀ κ₁ ×ˢ Icc (-h₀) h₀)) ×ˢ (Icc 0 Q ×ˢ Icc 0 Q)) :=
     (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)).prod
       (isCompact_Icc.prod isCompact_Icc)
-  have hmem : ∀ k, ((α k, κ k, h k), (q k, ρ k)) ∈ K_box := fun k =>
-    ⟨⟨⟨hα_nonneg k, hα_bd k⟩, ⟨hκ_bd k, abs_le.1 (hh_bd k)⟩⟩,
-      ⟨⟨(hbd k).1, (hbd k).2.1.trans (hbd k).2.2.1⟩,
-        ⟨(hbd k).1.trans (hbd k).2.1, (hbd k).2.2.1⟩⟩⟩
   obtain ⟨⟨⟨α', κ', h'⟩, ⟨q', ρ'⟩⟩, hlim_mem, φ, hφ_mono, hφ_lim⟩ :=
-    hK_comp.tendsto_subseq hmem
+    hK_comp.tendsto_subseq (x := fun k => ((α k, κ k, h k), (q k, ρ k))) fun k => by
+      obtain ⟨hq0, hqρ, hρQ, -⟩ := hbd k
+      exact ⟨⟨⟨hα_nonneg k, hα_bd k⟩, ⟨hκ_bd k, abs_le.1 (hh_bd k)⟩⟩,
+        ⟨⟨hq0, hqρ.trans hρQ⟩, ⟨hq0.trans hqρ, hρQ⟩⟩⟩
   have hα_l : Tendsto (α ∘ φ) atTop (𝓝 α') := hφ_lim.fst_nhds.fst_nhds
   have hκ_l : Tendsto (κ ∘ φ) atTop (𝓝 κ') := hφ_lim.fst_nhds.snd_nhds.fst_nhds
   have hh_l : Tendsto (h ∘ φ) atTop (𝓝 h') := hφ_lim.fst_nhds.snd_nhds.snd_nhds
@@ -209,57 +174,31 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
         tendsto_const_nhds)
   have herr_l : Tendsto (fun k => K / Real.sqrt ((N (φ k) : ℝ) + 1)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop hsqrt_atTop
-  -- Lower bound on `ρ' - q'`
-  have hgap : U⁻¹ ≤ ρ' - q' := by
-    have hlo : Tendsto (fun k => U⁻¹ - 2 * (K / Real.sqrt ((N (φ k) : ℝ) + 1))) atTop (𝓝 U⁻¹) := by
+  have hqρ' : q' < ρ' := by
+    have hlo : Tendsto (fun k => U⁻¹ - 2 * (K / √((N (φ k) : ℝ) + 1))) atTop (𝓝 U⁻¹) := by
       simpa using (tendsto_const_nhds (x := U⁻¹)).sub (herr_l.const_mul 2)
-    refine le_of_tendsto_of_tendsto' hlo (hρ_l.sub hq_l) fun k => ?_
-    have ha_inv : U⁻¹ ≤ (a_k (φ k))⁻¹ :=
-      inv_anti₀ (by linarith [(ha_bounds (φ k)).1]) (ha_bounds (φ k)).2
-    have h1 : -(K / Real.sqrt ((N (φ k) : ℝ) + 1)) ≤
-        ρ (φ k) - ((a_k (φ k))⁻¹ + (r_k (φ k) + h (φ k) ^ 2) / a_k (φ k) ^ 2) :=
-      (abs_le.1 (hres (φ k)).2.1).1
-    have h2 : q (φ k) - (r_k (φ k) + h (φ k) ^ 2) / a_k (φ k) ^ 2 ≤
-        K / Real.sqrt ((N (φ k) : ℝ) + 1) :=
-      (abs_le.1 (hres (φ k)).2.2).2
-    change U⁻¹ - 2 * (K / Real.sqrt ((N (φ k) : ℝ) + 1)) ≤ ρ (φ k) - q (φ k)
-    linarith
-  have hqρ' : q' < ρ' := by linarith [inv_pos.2 hU_pos]
+    refine sub_pos.1 ((inv_pos.2 hU_pos).trans_le
+      (le_of_tendsto_of_tendsto' hlo (hρ_l.sub hq_l) fun k => ?_))
+    have ha_inv := inv_anti₀ (hres (φ k)).1 (ha_bounds (φ k)).2
+    have h1 := (abs_le.1 (hres (φ k)).2.1).1
+    have h2 := (abs_le.1 (hres (φ k)).2.2).2
+    dsimp only [Function.comp_apply]
+    linarith only [ha_inv, h1, h2]
   -- Continuity of `(α, q, ρ) ↦ (r, r̄)`
   obtain ⟨hr_cont, hrBar_cont⟩ := continuous_shcherbinaTirozzi_rsParameters
     hu1.continuous hu0 hu2.continuous hu3.continuous hD1 hD2
-  have hp_l : Tendsto (fun k => (α (φ k), q (φ k), ρ (φ k))) atTop (𝓝 (α', q', ρ')) :=
-    hα_l.prodMk_nhds (hq_l.prodMk_nhds hρ_l)
-  have hr_l : Tendsto (r_k ∘ φ) atTop (𝓝 _) := (hr_cont.tendsto _).comp hp_l
-  have hrBar_l : Tendsto (rBar_k ∘ φ) atTop (𝓝 _) := (hrBar_cont.tendsto _).comp hp_l
-  have ha_l : Tendsto (a_k ∘ φ) atTop (𝓝 _) := ((hκ_l.const_mul 2).add hr_l).sub hrBar_l
-  have ha'_ge : 2 * κ₀ ≤ 2 * κ' +
-      (α' * ∫ z, ((∫ ξ, deriv u (Real.sqrt q' * z + Real.sqrt (ρ' - q') * ξ) *
-        Real.exp (u (Real.sqrt q' * z + Real.sqrt (ρ' - q') * ξ)) ∂(gaussianReal 0 1)) /
-        ∫ ξ, Real.exp (u (Real.sqrt q' * z + Real.sqrt (ρ' - q') * ξ)) ∂(gaussianReal 0 1)) ^ 2
-        ∂(gaussianReal 0 1)) -
-      (α' * ∫ z, ((∫ ξ, (deriv (deriv u) (Real.sqrt q' * z + Real.sqrt (ρ' - q') * ξ) +
-        deriv u (Real.sqrt q' * z + Real.sqrt (ρ' - q') * ξ) ^ 2) *
-        Real.exp (u (Real.sqrt q' * z + Real.sqrt (ρ' - q') * ξ)) ∂(gaussianReal 0 1)) /
-        ∫ ξ, Real.exp (u (Real.sqrt q' * z + Real.sqrt (ρ' - q') * ξ)) ∂(gaussianReal 0 1))
-        ∂(gaussianReal 0 1)) :=
-    ge_of_tendsto ha_l (Eventually.of_forall fun k => (ha_bounds (φ k)).1)
-  have h2κ₀ : 0 < 2 * κ₀ := by positivity
-  have ha'_pos := lt_of_lt_of_le h2κ₀ ha'_ge
-  have hq_rhs_l : Tendsto (fun k => (r_k (φ k) + h (φ k) ^ 2) / a_k (φ k) ^ 2) atTop (𝓝 _) :=
-    (hr_l.add (hh_l.pow 2)).div (ha_l.pow 2) (ne_of_gt (pow_pos ha'_pos 2))
-  have hρ_rhs_l : Tendsto
-      (fun k => (a_k (φ k))⁻¹ + (r_k (φ k) + h (φ k) ^ 2) / a_k (φ k) ^ 2) atTop (𝓝 _) :=
-    (ha_l.inv₀ (ne_of_gt ha'_pos)).add hq_rhs_l
-  have hρ_diff_0 : Tendsto
-      (fun k => ρ (φ k) - ((a_k (φ k))⁻¹ + (r_k (φ k) + h (φ k) ^ 2) / a_k (φ k) ^ 2))
-      atTop (𝓝 0) :=
-    squeeze_zero_norm (fun k => (Real.norm_eq_abs _).trans_le (hres (φ k)).2.1) herr_l
-  have hq_diff_0 : Tendsto
-      (fun k => q (φ k) - (r_k (φ k) + h (φ k) ^ 2) / a_k (φ k) ^ 2) atTop (𝓝 0) :=
-    squeeze_zero_norm (fun k => (Real.norm_eq_abs _).trans_le (hres (φ k)).2.2) herr_l
-  have hρ_eq : ρ' = _ := sub_eq_zero.1 (tendsto_nhds_unique (hρ_l.sub hρ_rhs_l) hρ_diff_0)
-  have hq_eq : q' = _ := sub_eq_zero.1 (tendsto_nhds_unique (hq_l.sub hq_rhs_l) hq_diff_0)
+  have hp_l := hα_l.prodMk_nhds (hq_l.prodMk_nhds hρ_l)
+  have hr_l : Tendsto (r ∘ φ) atTop (𝓝 _) := (hr_cont.tendsto _).comp hp_l
+  have hrBar_l : Tendsto (rBar ∘ φ) atTop (𝓝 _) := (hrBar_cont.tendsto _).comp hp_l
+  have ha_l := ((hκ_l.const_mul 2).add hr_l).sub hrBar_l
+  have ha'_pos := (mul_pos two_pos hκ₀).trans_le
+    (ge_of_tendsto' ha_l fun k => (ha_bounds (φ k)).1)
+  have hq_rhs_l := (hr_l.add (hh_l.pow 2)).div (ha_l.pow 2) (pow_pos ha'_pos 2).ne'
+  have hρ_rhs_l := (ha_l.inv₀ ha'_pos.ne').add hq_rhs_l
+  have hρ_eq := sub_eq_zero.1 (tendsto_nhds_unique (hρ_l.sub hρ_rhs_l)
+    (squeeze_zero_norm (fun k => (Real.norm_eq_abs _).trans_le (hres (φ k)).2.1) herr_l))
+  have hq_eq := sub_eq_zero.1 (tendsto_nhds_unique (hq_l.sub hq_rhs_l)
+    (squeeze_zero_norm (fun k => (Real.norm_eq_abs _).trans_le (hres (φ k)).2.2) herr_l))
   refine ⟨φ, α', κ', h', q', ρ', hφ_mono, hlim_mem.1.1.1, hlim_mem.1.1.2, hlim_mem.1.2.1.1,
     hlim_mem.1.2.1.2, abs_le.2 hlim_mem.1.2.2, hlim_mem.2.1.1, hqρ', hα_l, hκ_l, hh_l,
     hq_l, hρ_l, ha'_pos, hρ_eq, hq_eq⟩

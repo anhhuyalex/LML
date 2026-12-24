@@ -105,6 +105,20 @@ theorem sum_pairWeight_univ_eq_ofReal [∀ i, Fintype (X i)] (hψ0 : ∀ i s, ψ
     prod_congr rfl fun i _ => ENNReal.ofReal_toReal (hψ0 i (x i))]
 
 omit [∀ i, MeasurableSpace (X i)] in
+/-- The real partition function on finite state spaces, for finite weights. -/
+theorem toReal_sum_pairWeight_univ [∀ i, Fintype (X i)] (hψ0 : ∀ i s, ψ i s ≠ ∞)
+    (hΨ0 : ∀ i j, G.Adj i j → ∀ s t, Ψ i j s t ≠ ∞) :
+    (∑ x, G.pairWeight ψ Ψ hΨ univ x).toReal = ∑ x : ∀ i, X i,
+      (∏ i, (ψ i (x i)).toReal) * ∏ e ∈ G.edgeFinset,
+        Sym2.lift ⟨fun i j => (Ψ i j (x i) (x j)).toReal,
+          fun i j => congrArg ENNReal.toReal (hΨ i j _ _)⟩ e := by
+  rw [sum_pairWeight_univ_eq_ofReal hψ0 hΨ0, ENNReal.toReal_ofReal]
+  refine sum_nonneg fun x _ => mul_nonneg (prod_nonneg fun _ _ => ENNReal.toReal_nonneg)
+    (prod_nonneg fun e _ => ?_)
+  induction e with
+  | _ i j => exact ENNReal.toReal_nonneg
+
+omit [∀ i, MeasurableSpace (X i)] in
 @[simp]
 theorem pairWeight_empty (x : ∀ i, X i) : G.pairWeight ψ Ψ hΨ ∅ x = 1 := by
   simp [pairWeight_apply]
@@ -161,6 +175,16 @@ theorem bpProduct_mul_const (m : ∀ i _ : V, X i → ℝ≥0∞) {c : V → V �
   rw [lintegral_mul_const' _ _ (hc k hk)]
 
 end bpProduct
+
+/-- Messages which solve the belief propagation equations on the edges of the graph extend to a
+solution for all pairs of vertices: the equation at `(i, j)` only uses messages on edges. -/
+theorem exists_forall_eq_bpProduct {m₀ : ∀ i _ : V, X i → ℝ≥0∞}
+    (h : ∀ i j, G.Adj i j → bpProduct ψ Ψ μ m₀ i ((G.neighborFinset i).erase j) = m₀ i j) :
+    ∃ m : ∀ i _ : V, X i → ℝ≥0∞, (∀ i j, G.Adj i j → m i j = m₀ i j) ∧
+      ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j) :=
+  ⟨fun i j => bpProduct ψ Ψ μ m₀ i ((G.neighborFinset i).erase j), h, fun i _ =>
+    bpProduct_congr fun k hk =>
+      (h k i ((mem_neighborFinset ..).1 (mem_of_mem_erase hk)).symm).symm⟩
 
 /-- **Normalized belief propagation**, equations (4.6) and (4.8): normalizing a solution of the
 belief propagation equations solves the normalized ones. -/
@@ -511,6 +535,26 @@ theorem IsTree.pairWeight_univ_eq_mul (hG : G.IsTree) {i j : V} (h : G.Adj i j)
     ← mul_prod_erase _ _ hj]
   ring
 
+omit [DecidableEq V] [DecidableRel G.Adj] in
+/-- The two branches of an edge of a forest are disjoint. -/
+theorem IsAcyclic.disjoint_branch (hG : G.IsAcyclic) {i j : V} (h : G.Adj i j) :
+    Disjoint (G.branch i j) (G.branch j i) := by
+  classical
+  rw [← hG.insert_biUnion_branch i j, disjoint_insert_left, disjoint_biUnion_left]
+  refine ⟨hG.notMem_branch h.symm, fun k hk => ?_⟩
+  have hk' := mem_erase.1 hk
+  exact hG.pairwiseDisjoint_branch (i := i) (T := G.neighborFinset i)
+    (fun k hk => (mem_neighborFinset ..).1 hk) hk'.2 ((mem_neighborFinset ..).2 h) hk'.1
+
+omit [DecidableRel G.Adj] in
+/-- The two branches of an edge of a tree cover the tree. -/
+theorem IsTree.branch_union_branch (hG : G.IsTree) {i j : V} (h : G.Adj i j) :
+    G.branch i j ∪ G.branch j i = univ := by
+  classical
+  rw [← hG.insert_biUnion_branch i, ← hG.isAcyclic.insert_biUnion_branch i j,
+    ← insert_erase ((mem_neighborFinset ..).2 h : j ∈ G.neighborFinset i), biUnion_insert,
+    erase_insert (notMem_erase _ _), insert_union, union_comm, ← insert_union]
+
 omit [∀ i, Nonempty (X i)] in
 /-- Marginalizing all vertices but the two ends of an edge. -/
 theorem IsTree.lmarginal_pairWeight_adj (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
@@ -522,17 +566,8 @@ theorem IsTree.lmarginal_pairWeight_adj (hG : G.IsTree) (hψ : ∀ i, Measurable
   have hac := hG.isAcyclic
   have hjij : j ∉ G.branch i j := hac.notMem_branch h
   have hiji : i ∉ G.branch j i := hac.notMem_branch h.symm
-  have hunion : G.branch i j ∪ G.branch j i = univ := by
-    rw [← hG.insert_biUnion_branch i, ← hac.insert_biUnion_branch i j,
-      ← insert_erase ((mem_neighborFinset ..).2 h : j ∈ G.neighborFinset i), biUnion_insert,
-      erase_insert (notMem_erase _ _), insert_union, union_comm, ← insert_union]
-  have hdisj : Disjoint (G.branch i j) (G.branch j i) := by
-    rw [← hac.insert_biUnion_branch i j, disjoint_insert_left, disjoint_biUnion_left]
-    refine ⟨hiji, fun k hk => ?_⟩
-    have hk' := mem_erase.1 hk
-    exact hac.pairwiseDisjoint_branch (i := i) (T := G.neighborFinset i)
-      (fun k hk => (mem_neighborFinset ..).1 hk) hk'.2
-      ((mem_neighborFinset ..).2 h) hk'.1
+  have hunion := hG.branch_union_branch h
+  have hdisj := hac.disjoint_branch h
   set A := (G.branch i j).erase i with hA
   set B := (G.branch j i).erase j with hB
   have hAB : Disjoint A B := hdisj.mono (erase_subset _ _) (erase_subset _ _)

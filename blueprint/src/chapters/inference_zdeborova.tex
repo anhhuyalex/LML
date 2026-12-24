@@ -3013,8 +3013,8 @@ equals $\langle e^{g_{h'}(\bar S)}\rangle$, and
 \end{proposition}
 \begin{proof}
   \leanok
-\emph{Step 1 (a bounded energy).} If $|A|\le a$, then $|\log\int e^A\,d\mu|\le e^a\int|A|\,d\mu$: from above by
-$\log u\le u-1$ and $|e^y-1|\le|y|e^{|y|}$, from below by Jensen's inequality $\log\int e^A\,d\mu\ge\int A\,d\mu$.
+\emph{Step 1 (an energy that is bounded above).} If $A$ is integrable and $A\le a$ with $a\ge0$, then
+$|\log\int e^A\,d\mu|\le e^a\int|A|\,d\mu$: from above by $\log u\le u-1$ and $|e^y-1|\le e^a|y|$ for $y\le a$, from below by Jensen's inequality $\log\int e^A\,d\mu\ge\int A\,d\mu$.
 \emph{Step 2 (deviation form).} Put $m=\int t\,d\mu$, $D=|t-m|\le2K$ and $E=\int D\,d\mu$. The energy $A=g(t)-g(m)$ satisfies
 $|A|\le LD\le2LK$, so Step~1 gives $|\log\int e^{g(t)}\,d\mu-g(m)|\le Le^{2LK}E$.
 \emph{Step 3 (variance).} Since $\operatorname{Var}D\ge0$, $E^2\le\int D^2=\operatorname{Var}t$. This gives the first display, and the

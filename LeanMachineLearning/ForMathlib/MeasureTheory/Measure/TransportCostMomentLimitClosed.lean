@@ -37,6 +37,26 @@ namespace MeasureTheory
 variable {Y : Type*} [MetricSpace Y] [CompleteSpace Y] [SecondCountableTopology Y]
   [MeasurableSpace Y] [BorelSpace Y] {𝔉 : Type*}
 
+/-- A probability measure concentrated on a measurable set `C` is the image of its restriction to
+the subtype `C`. -/
+theorem map_comap_subtypeVal_of_measure_eq_one {X : Type*} [MeasurableSpace X] {C : Set X}
+    (hC : MeasurableSet C) (ν : Measure X) [IsProbabilityMeasure ν] (h : ν C = 1) :
+    (ν.comap ((↑) : C → X)).map ((↑) : C → X) = ν := by
+  rw [map_comap_subtypeVal hC, Measure.restrict_eq_self_of_ae_mem]
+  exact ae_iff.2 ((prob_compl_eq_zero_iff hC).2 h)
+
+omit [CompleteSpace Y] [SecondCountableTopology Y] in
+/-- A tight family of measures stays tight after restriction to a closed subset. -/
+private theorem exists_isCompact_comap_subtypeVal_compl_le {C : Set Y} (hC : IsClosed C)
+    {ι : Type*} {μ : ι → Measure Y} {ε : ℝ≥0∞} (h : ∃ K, IsCompact K ∧ ∀ n, μ n Kᶜ ≤ ε) :
+    ∃ K : Set C, IsCompact K ∧ ∀ n, (μ n).comap ((↑) : C → Y) Kᶜ ≤ ε := by
+  obtain ⟨K, hK, hKε⟩ := h
+  refine ⟨((↑) : C → Y) ⁻¹' K, hC.isClosedEmbedding_subtypeVal.isCompact_preimage hK, fun n => ?_⟩
+  rw [(MeasurableEmbedding.subtypeVal hC.measurableSet).comap_apply]
+  refine (measure_mono ?_).trans (hKε n)
+  rintro _ ⟨x, hx, rfl⟩
+  exact hx
+
 /-- **Theorem 6.7.13 for measures concentrated on a closed set `C`.** Let `C` be a nonempty closed
 subset of a complete separable metric space of finite diameter, `T` an operator on measures which
 maps probability measures concentrated on `C` to such measures and is sequentially continuous for
@@ -64,17 +84,8 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
       (𝓝 0) := by
   have hCm : MeasurableSet C := hC.measurableSet
   have he : MeasurableEmbedding ((↑) : C → Y) := MeasurableEmbedding.subtypeVal hCm
-  have : PolishSpace Y := inferInstance
   have : PolishSpace C := hC.polishSpace
   have : Nonempty C := hCne.to_subtype
-  have hcm : Measurable fun z : Y × Y => edist z.1 z.2 :=
-    measurable_fst.edist measurable_snd
-  -- measures concentrated on `C` are recovered from their comaps
-  have hback : ∀ ν : Measure Y, ν C = 1 → IsProbabilityMeasure ν →
-      (ν.comap ((↑) : C → Y)).map ((↑) : C → Y) = ν := fun ν h1 _ => by
-    rw [map_comap_subtypeVal hCm, Measure.restrict_eq_self_of_ae_mem]
-    exact (prob_compl_eq_zero_iff hCm).2 h1 |> measure_eq_zero_iff_ae_notMem.1 |>.mono
-      fun x hx => by simpa using hx
   have hprob : ∀ ν : Measure Y, ν C = 1 → IsProbabilityMeasure (ν.comap ((↑) : C → Y)) :=
     fun ν h1 => ⟨by rw [he.comap_apply, image_univ, Subtype.range_coe]; exact h1⟩
   have hcomapC : ∀ ρ : Measure C, IsProbabilityMeasure ρ →
@@ -87,51 +98,35 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
   have hmapT' : ∀ ρ : Measure C, IsProbabilityMeasure ρ →
       (T' ρ).map ((↑) : C → Y) = T (ρ.map ((↑) : C → Y)) := fun ρ hρ => by
     obtain ⟨h1, h2⟩ := hT _ inferInstance (hcomapC ρ hρ)
-    exact hback _ h2 h1
+    exact map_comap_subtypeVal_of_measure_eq_one hCm _ h2
   let ρ : ℕ → ProbabilityMeasure C := fun n =>
     ⟨(μ n).comap ((↑) : C → Y), hprob _ (hμC n)⟩
   have hρmap : ∀ n, (ρ n : Measure C).map ((↑) : C → Y) = μ n := fun n =>
-    hback _ (hμC n) inferInstance
+    map_comap_subtypeVal_of_measure_eq_one hCm _ (hμC n)
   have key := tendsto_transportCost_of_moments (Y := C) (𝔉 := 𝔉)
     (D := D) (fun x y => hD x x.property y y.property) hDt T' ?_ ?_
     (fun f => ⟨fun y => g f y, (hg1 f).continuousOn.domRestrict⟩) (fun f y => hg f y y.property)
     (fun f => ?_) ?_ ρ ?_ ?_
   · refine key.congr fun n => ?_
     rw [← hW, hρmap, hmapT' _ inferInstance, hρmap]
-  · intro ν hν
-    obtain ⟨h1, h2⟩ := hT _ inferInstance
-      (hcomapC ν hν)
-    exact hprob _ h2
+  · exact fun ν hν => hprob _ (hT _ inferInstance (hcomapC ν hν)).2
   · intro ρs ρ hρs hρ h
     have hmaps : ∀ k, (ρs k).map ((↑) : C → Y) C = 1 := fun k => hcomapC _ (hρs k)
-    have := hTc (fun k => (ρs k).map ((↑) : C → Y)) (ρ.map ((↑) : C → Y))
-      (fun k => inferInstance)
-      inferInstance hmaps (hcomapC ρ hρ) (by simpa only [← hW] using h)
     simp only [← hW, hmapT' _ hρ, hmapT' _ (hρs _)]
-    exact this
+    exact hTc (fun k => (ρs k).map ((↑) : C → Y)) (ρ.map ((↑) : C → Y)) (fun k => inferInstance)
+      inferInstance hmaps (hcomapC ρ hρ) (by simpa only [← hW] using h)
   · exact (hg1 f).to_restrict
   · intro x y hxy
     obtain ⟨f, hf⟩ := hsep x x.property y y.property (fun h => hxy (Subtype.ext h))
     exact ⟨f, hf⟩
-  · intro ε hε
-    obtain ⟨K, hK, hKε⟩ := htight ε hε
-    refine ⟨((↑) : C → Y) ⁻¹' K, ?_, fun n => ?_⟩
-    · rw [Topology.IsEmbedding.subtypeVal.isCompact_iff, Subtype.image_preimage_coe]
-      exact hK.inter_left hC
-    · change (μ n).comap ((↑) : C → Y) _ ≤ ε
-      rw [he.comap_apply]
-      refine le_trans (measure_mono ?_) (hKε n)
-      rintro _ ⟨x, hx, rfl⟩
-      exact hx
+  · exact fun ε hε => exists_isCompact_comap_subtypeVal_compl_le hC (htight ε hε)
   · intro l
     refine (hmom l).congr fun n => ?_
-    have h1 := he.integral_map (μ := (ρ n : Measure C))
-      (fun y => (l.map fun f => g f y).prod)
+    have h1 := he.integral_map (μ := (ρ n : Measure C)) (fun y => (l.map fun f => g f y).prod)
     have h2 := he.integral_map (μ := T' (ρ n)) (fun y => (l.map fun f => g f y).prod)
     rw [hρmap] at h1
     rw [hmapT' _ inferInstance, hρmap] at h2
-    rw [h1, h2]
-    rfl
+    exact congrArg₂ (· - ·) h1 h2
 
 /-- **Theorem 6.7.13 on a closed set, for a Lipschitz operator.** The case of
 `tendsto_transportCost_of_moments_of_isClosed` in which `T` is `Λ`-Lipschitz for the transport

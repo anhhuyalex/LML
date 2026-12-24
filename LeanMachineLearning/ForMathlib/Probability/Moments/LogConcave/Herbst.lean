@@ -6,9 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
+public import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Herbst's iteration for uniformly log-concave laws
@@ -85,7 +86,7 @@ private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
     have h := hu.dist_le_mul x y
     rw [Real.dist_eq] at h
     rw [Real.dist_eq, NNReal.coe_mul, mul_assoc]
-    exact (Real.abs_exp_sub_exp_le_of_abs_le (hum x) (hum y)).trans
+    exact (Real.abs_exp_sub_exp_le (le_of_abs_le (hum x)) (le_of_abs_le (hum y))).trans
       (mul_le_mul_of_nonneg_left h (Real.exp_nonneg _))
   have hgD (x : E) : ‖g x‖ ≤ D := by
     rw [Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ g x from Real.exp_nonneg _)]

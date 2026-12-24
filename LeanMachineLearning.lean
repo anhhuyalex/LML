@@ -203,6 +203,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpMulBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpProductApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumAverage
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
@@ -1137,6 +1138,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDensityDer
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDifferenceComparison
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDisorderEstimates
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
@@ -1171,6 +1173,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSumBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTripleSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTwoCavity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaVariancePathConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeDisorder
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RidgeEnergyIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SignTiltIntegrationByParts
@@ -2464,7 +2467,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Approx
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityEndpoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityFullDisorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGronwall
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityLastSpinMoments

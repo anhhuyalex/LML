@@ -264,11 +264,8 @@ theorem abs_integral_shcherbinaTirozziCavityGibbs_last_le {κ h r rBar t y D : �
   set d : ℝ := h * g₀ (Fin.last N) + Real.sqrt (1 - t) * y with hd
   have hκκ : κ ≤ κt := le_add_of_nonneg_right (div_nonneg hq two_pos.le)
   have hκt0 : 0 < κt := hκ.trans_le hκκ
-  have ham : ∀ k, Measurable (a k) := fun k =>
-    (Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).const_mul _).const_mul _
-  have hVm : Measurable V :=
-    ((Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).const_mul _).const_mul _).sub
-      ((Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).pow_const 2).const_mul _)
+  have ham (k : Fin M) : Measurable (a k) := by fun_prop
+  have hVm : Measurable V := by fun_prop
   have hVi : Integrable fun ρ => Real.exp (V ρ) := by
     have h1 := integrable_exp_add_neg_mul_sq_norm_add_inner (E := ℝ^N) (U := fun _ => 0)
       measurable_const (fun _ => le_rfl) hκ (WithLp.toLp 2 fun i : Fin N => h * g₀ i.castSucc)
@@ -595,42 +592,21 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le (κ₀ h₀ D R :
   set w : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ := fun q k =>
     (Real.sqrt (N + 1))⁻¹ * Real.sqrt t *
       ∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i) ∂(ν_q q)
-  have hwm : ∀ k, Measurable fun q => w q k := fun k => by
-    have hρ : ∀ i : Fin N, Measurable fun p :
-        ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) => p.2 i := fun i =>
-      (measurable_pi_apply i).comp measurable_snd
-    have hgq : ∀ (k : Fin M) (i : Fin N), Measurable fun p :
-        ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) => p.1.1 k i := fun k i =>
-      (measurable_pi_apply i).comp ((measurable_pi_apply k).comp
-        (measurable_fst.comp measurable_fst))
-    have hg0 : ∀ i : Fin (N + 1), Measurable fun p :
-        ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) => p.1.2 i := fun i =>
-      (measurable_pi_apply i).comp (measurable_snd.comp measurable_fst)
-    have hfield : ∀ j : Fin M, Measurable fun p :
-        ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) =>
-        (Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, p.1.1 j i * p.2 i := fun j =>
-      (Finset.measurable_sum _ fun i _ => (hgq j i).mul (hρ i)).const_mul _
-    have hE : Measurable fun p :
-        ((Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) × (Fin N → ℝ) =>
-        (∑ j, u j ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, p.1.1 j i * p.2 i)) +
-          (h * (∑ i : Fin N, p.1.2 i.castSucc * p.2 i) - κ * ∑ i, p.2 i ^ 2) :=
-      (Finset.measurable_sum _ fun j _ => (hum j).comp (hfield j)).add
-        (((Finset.measurable_sum _ fun i _ => (hg0 _).mul (hρ i)).const_mul _).sub
-          ((Finset.measurable_sum _ fun i _ => (hρ i).pow_const 2).const_mul _))
-    exact (measurable_integral_tilted_dep
+  have hwm (k : Fin M) : Measurable fun q => w q k := by
+    refine (measurable_integral_tilted_dep
       (e := fun (q : (Fin M → Fin N → ℝ) × (Fin (N + 1) → ℝ)) (ρ : Fin N → ℝ) =>
         (∑ j, u j ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 j i * ρ i)) +
           (h * (∑ i : Fin N, q.2 i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2))
       (Y := fun q ρ => deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i))
-      hE ((measurable_deriv (u k)).comp (hfield k))).const_mul _
+      ?_ ?_).const_mul _
+    · exact (Finset.measurable_sum _ fun j _ => (hum j).comp (by fun_prop)).add (by fun_prop)
+    · exact (measurable_deriv (u k)).comp (by fun_prop)
   have hwsq : ∀ q, ∑ k, w q k ^ 2 ≤ 11 * D ^ 2 := fun q => by
     have hk : ∀ k, w q k ^ 2 ≤ D ^ 2 / (N + 1) := fun k => by
       have hI : |∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i) ∂(ν_q q)|
           ≤ |D| := by
-        have h1 : ∀ᵐ ρ ∂(ν_q q),
-            ‖deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, q.1 k i * ρ i)‖ ≤ |D| :=
-          ae_of_all _ fun ρ => (Real.norm_eq_abs _).trans_le (hD' k _)
-        refine (Real.norm_eq_abs _).symm.trans_le ((norm_integral_le_of_norm_le_const h1).trans ?_)
+        refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun ρ =>
+          (Real.norm_eq_abs _).trans_le (hD' k _))).trans ?_
         exact mul_le_of_le_one_right hD0 measureReal_le_one
       have hsq : ((Real.sqrt (N + 1))⁻¹ * Real.sqrt t) ^ 2 ≤ ((N : ℝ) + 1)⁻¹ := by
         rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt ht0]
@@ -646,19 +622,6 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le (κ₀ h₀ D R :
     nlinarith [sq_nonneg D]
   set W : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → ℝ := fun d =>
     ∑ k, w (fun k i => d.1 k i.castSucc, d.2) k * d.1 k (Fin.last N)
-  have hwf : ∀ (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ),
-      ∀ μ : Measure (Fin N → ℝ),
-        μ = volume.tilted (fun ρ =>
-          (∑ k, u k ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i)) +
-            (h * (∑ i : Fin N, g₀ i.castSucc * ρ i) - κ * ∑ i, ρ i ^ 2)) →
-        ∑ k, (Real.sqrt (N + 1))⁻¹ * (Real.sqrt t * g k (Fin.last N)) *
-            ∫ ρ, deriv (u k) ((Real.sqrt (N + 1))⁻¹ * ∑ i : Fin N, g k i.castSucc * ρ i) ∂μ =
-          W (g, g₀) := fun g g₀ μ hμ => by
-    refine Finset.sum_congr rfl fun k _ => ?_
-    have e : ν_q (fun k i => g k i.castSucc, g₀) = μ := hμ ▸ rfl
-    dsimp only [w]
-    rw [e]
-    ring
   have hB := integral_exp_sq_lastColumn_le_two (N := N) (M := M) hwm (l := 2 * L) (fun q => by
     have h1 := mul_le_mul_of_nonneg_left (hwsq q) (mul_nonneg two_pos.le hL0.le)
     have h2 : 88 * L * D ^ 2 ≤ 88 * L * S :=
@@ -678,11 +641,8 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le (κ₀ h₀ D R :
         mul_le_mul_of_nonneg_left (by linarith [le_max_right R 0, sq_nonneg D]) hL0.le
       have h4 : 0 ≤ L * S := mul_nonneg hL0.le (by linarith [hS1])
       linarith)
-    refine ⟨hev.integrable_comp_of_integrable h1.1, le_of_eq_of_le ?_ h1.2⟩
-    rw [← hev.map_eq]
-    exact (integral_map hev.measurable.aemeasurable
-      (by fun_prop : Continuous fun x : ℝ => Real.exp (8 * L * h₀ ^ 2 * x ^ 2)
-        ).aestronglyMeasurable).symm
+    exact ⟨hev.integrable_comp_of_integrable h1.1,
+      (hev.integral_comp_of_aestronglyMeasurable h1.1.aestronglyMeasurable).trans_le h1.2⟩
   have hA2 := integral_exp_mul_sq_gaussianReal_le_two (l := 8 * L) (v := r) (by
     have h1 : L * r ≤ L * S :=
       mul_le_mul_of_nonneg_left (by linarith [le_max_left R 0, sq_nonneg h₀, sq_nonneg D]) hL0.le
@@ -690,22 +650,20 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le (κ₀ h₀ D R :
     linarith)
   set C : ℝ := 4 * Real.exp (3 / (κ₀ * K)) with hC
   have hC0 : 0 ≤ C := by positivity
-  set H : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) → ℝ := fun p =>
-    C / 4 * (Real.exp (8 * L * h₀ ^ 2 * p.2.2 (Fin.last N) ^ 2) + Real.exp (8 * L * p.1 ^ 2)) +
-      C / 2 * Real.exp (2 * L * W p.2 ^ 2) with hH
   obtain ⟨hHi, hHle⟩ := integrable_and_integral_cavity_majorant_le (μ := gaussianReal 0 r)
     (ν := P) hA1 hA2 hB hC0
-  have hpt : ∀ p : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)), F p ≤ H p := by
-    rintro ⟨y, d⟩
-    have h1 := integral_exp_sq_last_le_of_coeff (h := h) (y := y) (W := W d) hκ₀ hκ hK0
-      hκK hq huc hu0 hud hD d.1 d.2 (fun μ hμ => hwf d.1 d.2 μ hμ)
-    rw [← hL, ← hC] at h1
-    refine h1.trans ((mul_le_mul_of_nonneg_left (exp_mul_sq_add_sq_le (g := d.2 (Fin.last N))
-      (y := y) (W := W d) hL0.le hh ht0 ht1) hC0).trans (le_of_sub_nonneg ?_))
-    have e : H (y, d) - C * ((Real.exp (2 * L * W d ^ 2) + (Real.exp (8 * L * h₀ ^ 2 *
-          d.2 (Fin.last N) ^ 2) + Real.exp (8 * L * y ^ 2)) / 2) / 2) = 0 := by
-      simp only [hH]; ring
-    exact e.ge
+  have hpt (p : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :
+      F p ≤ C / 4 * (Real.exp (8 * L * h₀ ^ 2 * p.2.2 (Fin.last N) ^ 2) +
+        Real.exp (8 * L * p.1 ^ 2)) + C / 2 * Real.exp (2 * L * W p.2 ^ 2) := by
+    refine (integral_exp_sq_last_le_of_coeff (h := h) (y := p.1) (W := W p.2) hκ₀ hκ hK0
+      hκK hq huc hu0 hud hD p.2.1 p.2.2 (fun μ hμ => by
+        subst hμ
+        refine Finset.sum_congr rfl fun k _ => ?_
+        dsimp only [w, ν_q]
+        ring)).trans
+      ((mul_le_mul_of_nonneg_left (exp_mul_sq_add_sq_le (g := p.2.2 (Fin.last N))
+        (y := p.1) (W := W p.2) hL0.le hh ht0 ht1) hC0).trans_eq ?_)
+    ring
   have hmeas : Measurable F :=
     measurable_integral_tilted (measurable_shcherbinaTirozziCavityHamiltonian κ h r rBar t hum).neg
       ((((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.pow_const
@@ -720,8 +678,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_last_le (κ₀ h₀ D R :
         div_le_div_of_nonneg_left (by norm_num) (by norm_num) hκK
       have h4 := Real.log_two_gt_d9
       linarith
-    calc Real.exp (3 / (κ₀ * K)) ≤ Real.exp (Real.log 2) := Real.exp_le_exp.2 h2
-      _ = 2 := Real.exp_log two_pos
+    exact (Real.exp_le_exp.2 h2).trans_eq (Real.exp_log two_pos)
   rw [hC]
   linarith
 

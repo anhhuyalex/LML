@@ -16,6 +16,8 @@ The derivatives of `exp ∘ u`, divided by `exp ∘ u`, are polynomials in the d
 ## Main declarations
 
 * `iteratedDeriv_exp_comp_one_two_div`: the first two such ratios are `u'` and `u'' + u'²`.
+* `prod_iteratedDeriv_one_exp_comp_div`, `prod_iteratedDeriv_two_exp_comp_div`: products of such
+  ratios with two first derivatives or one second derivative.
 * `exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le`: if the derivatives of orders
   `1, …, n` of `u` are bounded by `D`, then `|(exp ∘ u)⁽ʲ⁾| ≤ C exp ∘ u` for `j ≤ n`, with `C`
   depending only on `n` and `D`.
@@ -46,6 +48,29 @@ theorem iteratedDeriv_exp_comp_one_two_div {u : ℝ → ℝ} (hu : Differentiabl
   · rw [iteratedDeriv_succ, iteratedDeriv_one, h2]
     field_simp
     ring
+
+/-- A product of ratios of derivatives of `exp ∘ u` to `exp ∘ u`, of order one at two indices and
+of order zero at the others, is the product of the two values of `u'`. -/
+theorem prod_iteratedDeriv_one_exp_comp_div {ι : Type*} [Fintype ι] [DecidableEq ι] {u : ℝ → ℝ}
+    (hu : Differentiable ℝ u) {i j : ι} (hij : i ≠ j) (x : ι → ℝ) :
+    ∏ k, iteratedDeriv (if k = i ∨ k = j then 1 else 0) (fun y => Real.exp (u y)) (x k) /
+      Real.exp (u (x k)) = deriv u (x i) * deriv u (x j) := by
+  have h1 (y : ℝ) : iteratedDeriv 1 (fun y => Real.exp (u y)) y / Real.exp (u y) = deriv u y := by
+    rw [iteratedDeriv_one, ((hu y).hasDerivAt.exp).deriv]
+    exact mul_div_cancel_left₀ _ (Real.exp_pos _).ne'
+  rw [Fintype.prod_eq_mul i j hij fun k hk => by
+    rw [ite_eq_right (not_or.2 hk), iteratedDeriv_zero, div_self (Real.exp_pos _).ne']]
+  simp only [true_or, or_true, ite_true, h1]
+
+/-- A product of ratios of derivatives of `exp ∘ u` to `exp ∘ u`, of order two at one index and of
+order zero at the others, is `u'' + u'²` at that index. -/
+theorem prod_iteratedDeriv_two_exp_comp_div {ι : Type*} [Fintype ι] [DecidableEq ι] {u : ℝ → ℝ}
+    (hu : Differentiable ℝ u) (hu' : Differentiable ℝ (deriv u)) (i : ι) (x : ι → ℝ) :
+    ∏ k, iteratedDeriv (if k = i then 2 else 0) (fun y => Real.exp (u y)) (x k) /
+      Real.exp (u (x k)) = deriv (deriv u) (x i) + deriv u (x i) ^ 2 := by
+  rw [Fintype.prod_eq_single i fun k hk => by
+    rw [ite_eq_right hk, iteratedDeriv_zero, div_self (Real.exp_pos _).ne']]
+  simp only [ite_true, (iteratedDeriv_exp_comp_one_two_div hu hu' _).2]
 
 /-- Bounded positive-order derivatives of a real function give relative bounds on the
 derivatives of its exponential. The highest derivative can be discontinuous. -/

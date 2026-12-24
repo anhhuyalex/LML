@@ -5,18 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.NestedSqAdd
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaExpMomentTail
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
-public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityFullDisorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
 
 /-!
@@ -90,14 +86,15 @@ private theorem exists_integral_shcherbinaTirozziAuxCavity_mul_truncated_overlap
     (r := r) (v := v) (q := q) (ρ := ρ)
   have (w : AuxDis[N, M]) : IsProbabilityMeasure
       (shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) := hprob w
+  obtain ⟨X, Y, hX, hY, -, -, -, hcm, hcb, -, -⟩ := exists_auxCavity_field_coefficients N ht0 ht1 q
   have hint {g : (R_rep → ℝ^(N + 1)) → ℝ} (hg : Measurable g) {C' : ℝ} {m' : ℕ}
       (hgb : ∀ σ, |g σ| ≤ C' * ∏ l, (1 + ‖σ l‖) ^ m') : Integrable (fun w =>
         ∫ σ, g (fun l => (σ l).1) ∂(Measure.pi fun _ : R_rep =>
           shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)) auxLaw[N, M, r] := by
     simpa only [Finset.prod_const_one, mul_one] using
-      (integrable_and_integral_shcherbinaTirozziAuxCavity_eq_shared (N := N) (M := M) (h := h) hκ0
-        r hrr ht0 ht1 hv q ρ hu1 hu0 hD (ψ := fun _ _ => 1) (fun _ => measurable_const) (M₀ := 1)
-        (by simp) hg hgb).1
+      (integrable_and_integral_shcherbinaTirozziAuxCavity_eq (N := N) (M := M) (h := h) hκ0 r hrr
+        ht0 ht1 hv q ρ hu1 hu0 hD (ψ := fun _ _ => 1) (fun _ => measurable_const) (M₀ := 1)
+        (by simp) hg hgb hX hY hcm hcb).1
   have hF (w) := memLp_two_and_integral_pi_abs_comp_injective
     (shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
     ((Option.some_injective _).comp (Option.some_injective R_rep)) measurable_fst

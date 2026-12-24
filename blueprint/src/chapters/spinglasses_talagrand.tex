@@ -5526,7 +5526,7 @@ Apply the finite cavity identity of Proposition~1.6.1 to $f(\sigma)=\varphi(\sig
   \lean{cosh_mul_cosh_sum_mul_eq,
         integrable_cosh_mul_cosh_sum_mul_gaussianReal,
         integral_cosh_mul_cosh_sum_mul_gaussianReal,
-        Real.abs_exp_sub_exp_le_of_abs_le,
+        Real.abs_exp_sub_exp_le,
         SpinGlasses.sum_sq_cavity_add,
         SpinGlasses.sq_integral_gibbs_cosh,
         SpinGlasses.integrable_sq_integral_gibbs_cosh,
@@ -5543,7 +5543,7 @@ With $B=Nc^2$ and $R=S/N$ the kernel is $x\mapsto\frac12(\cosh(2h)e^{B(1+x)}+e^{
 \end{lemma}
 \begin{proof}
   \leanok
-Expand the square of the Gibbs average as a double sum, use $\cosh u\cosh v=\frac12(\cosh(u+v)+\cosh(u-v))$ and $\mathbb E\cosh(\sum c_ew_e+m)=\cosh m\,e^{\sum c_e^2/2}$ for independent standard Gaussians $w_e$, and $\xi_i^2=1$ to evaluate $\sum_i c^2(\xi_i(a)\pm\xi_i(b))^2/2=c^2(N\pm S)$.  The Lipschitz bound follows from $|e^u-e^v|\le e^M|u-v|$ for $|u|,|v|\le M$.
+Expand the square of the Gibbs average as a double sum, use $\cosh u\cosh v=\frac12(\cosh(u+v)+\cosh(u-v))$ and $\mathbb E\cosh(\sum c_ew_e+m)=\cosh m\,e^{\sum c_e^2/2}$ for independent standard Gaussians $w_e$, and $\xi_i^2=1$ to evaluate $\sum_i c^2(\xi_i(a)\pm\xi_i(b))^2/2=c^2(N\pm S)$.  The Lipschitz bound follows from $|e^u-e^v|\le e^M|u-v|$ for $u,v\le M$.
 \end{proof}
 
 \begin{theorem}[The sum over the sites of the cavity deviation]

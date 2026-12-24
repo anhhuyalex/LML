@@ -67,50 +67,29 @@ theorem transportCost_map_prod_le_mul_add (P : Measure Θ) [IsFiniteMeasure P] {
   have key : ∀ π : Measure (X × X), IsCoupling π ν μ →
       transportCost c ((P.prod ν).map (Function.uncurry F))
         ((P.prod μ).map (Function.uncurry F)) ≤ a * ∫⁻ p, d p ∂π + ∫⁻ ϑ, B ϑ ∂P := by
-    rintro π ⟨h₁, h₂⟩
-    have hπ : IsProbabilityMeasure π := ⟨by rw [← Measure.fst_univ, h₁]; exact measure_univ⟩
-    set Φ : Θ × (X × X) → γ × γ := fun q => (F q.1 q.2.1, F q.1 q.2.2) with hΦ
-    have hΦm : Measurable Φ :=
-      (hF.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd))).prodMk
-        (hF.comp (measurable_fst.prodMk (measurable_snd.comp measurable_snd)))
-    refine (transportCost_le_lintegral (π := (P.prod π).map Φ) ⟨?_, ?_⟩ _).trans ?_
-    · rw [Measure.fst, Measure.map_map measurable_fst hΦm]
-      have : (Prod.fst ∘ Φ) = Function.uncurry F ∘ Prod.map id Prod.fst := rfl
-      rw [this, ← Measure.map_map hF (by fun_prop),
-        ← Measure.map_prod_map P π measurable_id measurable_fst, Measure.map_id]
-      change Measure.map _ (P.prod π.fst) = _
-      rw [h₁]
-    · rw [Measure.snd, Measure.map_map measurable_snd hΦm]
-      have : (Prod.snd ∘ Φ) = Function.uncurry F ∘ Prod.map id Prod.snd := rfl
-      rw [this, ← Measure.map_map hF (by fun_prop),
-        ← Measure.map_prod_map P π measurable_id measurable_snd, Measure.map_id]
-      change Measure.map _ (P.prod π.snd) = _
-      rw [h₂]
-    · have hπC : ∀ᵐ p ∂π, p.1 ∈ C ∧ p.2 ∈ C := by
-        have h1 : ∀ᵐ p ∂π, p.1 ∈ C :=
-          ae_of_ae_map (f := Prod.fst) measurable_fst.aemeasurable (by
-            change ∀ᵐ x ∂π.fst, x ∈ C
-            rw [h₁]; exact hνC)
-        have h2 : ∀ᵐ p ∂π, p.2 ∈ C :=
-          ae_of_ae_map (f := Prod.snd) measurable_snd.aemeasurable (by
-            change ∀ᵐ x ∂π.snd, x ∈ C
-            rw [h₂]; exact hμC)
-        filter_upwards [h1, h2] with p hp1 hp2 using ⟨hp1, hp2⟩
-      have hqC : ∀ᵐ q ∂P.prod π, q.2.1 ∈ C ∧ q.2.2 ∈ C :=
-        (Measure.quasiMeasurePreserving_snd (μ := P) (ν := π)).ae hπC
-      rw [lintegral_map hc hΦm]
-      calc ∫⁻ q, c (Φ q) ∂P.prod π
-          ≤ ∫⁻ q, (G q.1 q.2.1 q.2.2 + B q.1) ∂P.prod π :=
-            lintegral_mono_ae (hqC.mono fun q hq => hFG _ _ hq.1 _ hq.2)
-        _ = ∫⁻ q, G q.1 q.2.1 q.2.2 ∂P.prod π + ∫⁻ q, B q.1 ∂P.prod π :=
-            lintegral_add_left hG _
-        _ ≤ a * ∫⁻ p, d p ∂π + ∫⁻ ϑ, B ϑ ∂P := by
-            gcongr
-            · rw [lintegral_prod_symm _ hG.aemeasurable]
-              calc ∫⁻ y, ∫⁻ ϑ, G ϑ y.1 y.2 ∂P ∂π ≤ ∫⁻ y, a * d y ∂π :=
-                    lintegral_mono fun y => hGd y.1 y.2
-                _ = a * ∫⁻ p, d p ∂π := lintegral_const_mul' _ _ ha
-            · exact (measurePreserving_fst (μ := P) (ν := π)).lintegral_comp hB |>.le
+    intro π hπ
+    have := hπ.isProbabilityMeasure
+    have p₁ : MeasurePreserving (Prod.map id Prod.fst) (P.prod π) (P.prod ν) :=
+      (MeasurePreserving.id P).prod ⟨measurable_fst, hπ.fst_eq⟩
+    have p₂ : MeasurePreserving (Prod.map id Prod.snd) (P.prod π) (P.prod μ) :=
+      (MeasurePreserving.id P).prod ⟨measurable_snd, hπ.snd_eq⟩
+    refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw
+      ((hasLaw_map hF.aemeasurable).comp p₁.hasLaw) ((hasLaw_map hF.aemeasurable).comp p₂.hasLaw)
+      hc).trans ?_
+    have hqC : ∀ᵐ q ∂P.prod π, q.2.1 ∈ C ∧ q.2.2 ∈ C :=
+      (p₁.quasiMeasurePreserving.ae (Measure.quasiMeasurePreserving_snd.ae hνC)).and
+        (p₂.quasiMeasurePreserving.ae (Measure.quasiMeasurePreserving_snd.ae hμC))
+    calc _ ≤ ∫⁻ q, (G q.1 q.2.1 q.2.2 + B q.1) ∂P.prod π :=
+          lintegral_mono_ae (hqC.mono fun q hq => hFG _ _ hq.1 _ hq.2)
+      _ = ∫⁻ q, G q.1 q.2.1 q.2.2 ∂P.prod π + ∫⁻ q, B q.1 ∂P.prod π :=
+          lintegral_add_left hG _
+      _ ≤ a * ∫⁻ p, d p ∂π + ∫⁻ ϑ, B ϑ ∂P := by
+          gcongr
+          · rw [lintegral_prod_symm _ hG.aemeasurable]
+            calc ∫⁻ y, ∫⁻ ϑ, G ϑ y.1 y.2 ∂P ∂π ≤ ∫⁻ y, a * d y ∂π :=
+                  lintegral_mono fun y => hGd y.1 y.2
+              _ = a * ∫⁻ p, d p ∂π := lintegral_const_mul' _ _ ha
+          · exact (measurePreserving_fst (μ := P) (ν := π)).lintegral_comp hB |>.le
   rcases eq_or_ne a 0 with rfl | ha0
   · simpa using key (ν.prod μ) (isCoupling_prod ν μ)
   · conv_rhs => rw [transportCost_def, ENNReal.mul_iInf_of_ne ha0 ha, ENNReal.iInf_add]

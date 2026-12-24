@@ -71,6 +71,28 @@ theorem sum_matching_vertex_uniform {S : Type*} [Fintype S] [DecidableEq S] {d :
     card_erase_of_mem (mem_univ _), nsmul_eq_mul]
   ring
 
+/-- **The factor-to-edge message with uniform incoming messages**: the configurations with at most
+one selected edge and with the edge `k` in the state `s` have total weight `(1 - p)^(d - 1)` for a
+selected edge, and `(1 - p)^(d - 1) + (d - 1) p (1 - p)^(d - 2)` otherwise. -/
+theorem sum_matching_vertex_uniform_pin {S : Type*} [Fintype S] [DecidableEq S] {d : ℕ}
+    (hd : Fintype.card S = d) (p : ℝ) (k : S) (s : Bool) :
+    ∑ y : S → Bool, (if y k = s then
+        (if (univ.filter fun k : S => y k = true).card ≤ 1 then 1 else 0) *
+          ∏ j ∈ univ.erase k, (if y j then p else 1 - p) else 0) =
+      if s then (1 - p) ^ (d - 1) else
+        (1 - p) ^ (d - 1) + (d - 1) * p * (1 - p) ^ (d - 2) := by
+  rw [sum_pi_bool_card_le_one_pin (fun (_ : S) b => if b then p else 1 - p) k s]
+  have hk : #(univ.erase k) = d - 1 := by
+    rw [card_erase_of_mem (mem_univ _), Finset.card_univ, hd]
+  cases s
+  · have hsum : ∑ x ∈ univ.erase k, p * (1 - p) ^ #((univ.erase k).erase x) =
+        (d - 1) * p * (1 - p) ^ (d - 2) := by
+      rw [sum_congr rfl fun x hx => by rw [card_erase_of_mem hx, hk], sum_const, hk, nsmul_eq_mul,
+        Nat.cast_pred (hd ▸ Fintype.card_pos_iff.2 ⟨k⟩), show d - 1 - 1 = d - 2 by omega]
+      ring
+    simp only [Bool.false_eq_true, ↓reduceIte, prod_const, hk, hsum]
+  · simp [prod_const, hk]
+
 /-- **The Bethe free entropy of matchings with uniform messages.** The variables are the edges of
 `G` with weight `lam` for "selected", the factors are the vertices (at most one selected incident
 edge), every vertex has degree `d`, and the messages are `χ e v (true) = p`, `ψ v e (true) = q`
@@ -282,29 +304,8 @@ theorem hasDerivAt_betheFreeEntropy_matching_uniform
   · have key := (betheFreeEntropy_chi_tfae (g := g) (f := f) (χ := χ) (ψ := ψ) ha
       (hsumχ e v) (hsumψ v e) hZvall hZ'all).out 3 2
     refine (key.1 fun t => ?_) t
-    have hpin : ∀ s, ∑ y : scope v → Bool, (if y ⟨e, ha⟩ = s then
-        f v y * ∏ k ∈ (univ : Finset (scope v)).erase ⟨e, ha⟩, χ k v (y k) else 0) =
-          if s then (1 - p) ^ (d - 1) else
-            (1 - p) ^ (d - 1) + (d - 1) * p * (1 - p) ^ (d - 2) := fun s => by
-      simp only [hf, hχ]
-      rw [sum_pi_bool_card_le_one_pin (fun (_ : scope v) b => if b then p else 1 - p) ⟨e, ha⟩ s]
-      cases s
-      · simp only [Bool.false_eq_true, ↓reduceIte, prod_const,
-          card_erase_of_mem (mem_univ _), Finset.card_univ, Fintype.card_coe, hd]
-        have hd1 : 1 ≤ d := by rw [← hd v]; exact card_pos.2 ⟨e, ha⟩
-        have hsum : ∑ x ∈ (univ : Finset (scope v)).erase ⟨e, ha⟩,
-            p * (1 - p) ^ ((univ.erase (⟨e, ha⟩ : scope v)).erase x).card =
-              (d - 1) * p * (1 - p) ^ (d - 2) := by
-          rw [sum_congr rfl fun x hx => by
-            rw [card_erase_of_mem hx, card_erase_of_mem (mem_univ _), Finset.card_univ,
-              Fintype.card_coe, hd]]
-          rw [sum_const, card_erase_of_mem (mem_univ _), Finset.card_univ, Fintype.card_coe, hd,
-            nsmul_eq_mul, Nat.cast_sub hd1, show d - 1 - 1 = d - 2 by omega]
-          push_cast
-          ring
-        rw [hsum]
-      · simp [prod_const, hd]
-    simp only [hpin, Fintype.sum_bool, hψ]
+    have hcard : Fintype.card (scope v) = d := by rw [Fintype.card_coe, hd]
+    simp only [hf, hχ, sum_matching_vertex_uniform_pin hcard p ⟨e, ha⟩, Fintype.sum_bool, hψ]
     cases t
     · simp
       linear_combination (-1 : ℝ) * hq

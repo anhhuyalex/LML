@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.GibbsVariance
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 
@@ -182,127 +182,49 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_mul_overlap_le
     let J := shcherbinaTirozziAuxCavityMarked N M κ h r rBar t q ρ u
       (fun σ => (∏ z, σ (a z) (Fin.last N)) * C σ) (fun _ => 0)
     |J 1 - J 0| ≤ K / ((N : ℝ) + 1) := by
-  classical
   obtain ⟨Q, _, hphys⟩ := exists_shcherbinaTirozzi_physical_parameter_bounds κ₀ h₀ D hκ₀
-  let T := Option (Option R)
   obtain ⟨K₀, hK₀, hmoment⟩ :=
     exists_integral_shcherbinaTirozziAuxCavity_abs_mul_prod_last_mul_overlap_mul_le
-      (R := T) I κ₀ h₀ D B_r B_diff hκ₀
-  let B := ((Fintype.card R : ℝ) + 1) ^ 2 *
-    (1 + |(1 : ℝ)| + |(0 : ℝ)| + |(0 : ℝ)| + |D| + |D|) ^ (Fintype.card R + 2)
-  let K := B * (Fintype.card T : ℝ) ^ 2 * K₀
-  refine ⟨K, by dsimp only [K, B]; positivity, ?_⟩
+      (R := Option (Option R)) I κ₀ h₀ D B_r B_diff hκ₀
+  refine ⟨((Fintype.card R : ℝ) + 1) ^ 2 *
+    (1 + |(1 : ℝ)| + |(0 : ℝ)| + |(0 : ℝ)| + |D| + |D|) ^ (Fintype.card R + 2) *
+      (((Fintype.card R : ℝ) + 2) ^ 2 * K₀), by positivity, ?_⟩
   intro N M κ h hκ hh r rBar hrr hr hdiff t ht hM hN u hconc hu₀ huD₀ hu1 hu2 hDu hD₂ a i j
-    P_full G_full ρ q C' J'
-  let P := (gaussianReal 0 r).prod
-    ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-  let γ := gaussianReal 0 1
-  let ν := (volume : Measure (ℝ^(N + 1))).prod γ
-  let E₀ (ω₀ : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) (x : ℝ^(N + 1)) :=
-    -shcherbinaTirozziCavityHamiltonian κ h r rBar t ω₀.1 (fun _ => u) ω₀.2.1 ω₀.2.2 x
-  let S (v : ℝ) (ω : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
-    Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ *
-      ((∑ i : Fin N, ω (Sum.inl i.castSucc) * p.1 i.castSucc) +
-        Real.sqrt t * (ω (Sum.inl (Fin.last N)) * p.1 (Fin.last N)))) +
-      Real.sqrt (1 - v) * (Real.sqrt q * ω (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-  let C (i j : R) (σ : R → ℝ^(N + 1)) :=
-    ((N : ℝ) + 1)⁻¹ * ((∑ k : Fin N, σ i k.castSucc * σ j k.castSucc) +
-      t * (σ i (Fin.last N) * σ j (Fin.last N))) - if i = j then ρ else q
-  let J (v : ℝ) :=
-    ∫ ω₀, ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ,
-      (∏ z, (σ (a z)).1 (Fin.last N)) * C i j (fun z => (σ z).1)
-      ∂(Measure.pi fun _ : R => ν.tilted fun p => E₀ ω₀ p.1 + u (S v w p))
-      ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ) ∂P
-  have hJ : J' = J := funext fun v =>
-    shcherbinaTirozziAuxCavityMarked_zero_order N M κ h r rBar t q ρ u _ v
-  rw [hJ]
+    P_full G_full ρ q C J
   have hκpos := hκ₀.trans_le hκ
-  have hgrow := neg_mul_one_add_abs_le_of_abs_deriv_le hu1 hDu huD₀
-  obtain ⟨hq, hqρ, hρQ, -⟩ := hphys N (M + 1) κ h D u hκ hh hM hconc hu₀ hgrow hu1 hu2 hDu hD₂
-  let f (σ : R → ℝ^(N + 1)) := (∏ z, σ (a z) (Fin.last N)) * C i j σ
-  obtain ⟨X, Y, -, -, -, hYY, hXX, hXm, hXb, -, -⟩ :=
-    exists_auxCavity_field_coefficients N ht.1 ht.2 q
-  have hC_eq (σ : R → ℝ^(N + 1)) :
-      C i j σ = X (σ i) ⬝ᵥ X (σ j) - (Y ⬝ᵥ Y + (if i = j then ρ - q else 0)) := by
-    rw [hXX, hYY, Real.mul_self_sqrt hq]
-    dsimp only [C]
-    split <;> ring
-  have hC_m : Measurable (C i j) := by
-    rw [show C i j = (fun σ => X (σ i) ⬝ᵥ X (σ j) -
-      (Y ⬝ᵥ Y + (if i = j then ρ - q else 0))) from funext hC_eq]
-    simp only [dotProduct_eq_sum]
-    exact (Finset.measurable_sum _ fun k _ =>
-      ((hXm k).comp (measurable_pi_apply i)).mul
-        ((hXm k).comp (measurable_pi_apply j))).sub_const _
-  have hl : Measurable (fun x : ℝ^(N + 1) => x (Fin.last N)) := by
+  obtain ⟨hq, hqρ, -, -⟩ := hphys N (M + 1) κ h D u hκ hh hM hconc hu₀
+    (neg_mul_one_add_abs_le_of_abs_deriv_le hu1 hDu huD₀) hu1 hu2 hDu hD₂
+  obtain ⟨T, -, hT, hTi⟩ := exists_contraction_inner_eq_truncated N ht.1 ht.2
+  have hfb (σ : R → ℝ^(N + 1)) := abs_mul_le_mul_prod_one_add_norm_pow
+    (abs_prod_apply_le_prod_one_add_norm_pow (j := Fin.last N) σ a)
+    (abs_scaled_inner_sub_le_prod_one_add_norm hT ((N : ℝ) + 1)⁻¹ (if i = j then ρ else q) i j σ)
+  simp only [hTi] at hfb
+  have hfm : Measurable fun σ : R → ℝ^(N + 1) => (∏ z, σ (a z) (Fin.last N)) * C σ := by
     fun_prop
-  have hfm : Measurable f :=
-    (Finset.measurable_prod _ fun z _ => hl.comp (measurable_pi_apply (a z))).mul hC_m
-  let C_b : ℝ := (∑ _ : Fin (N + 1) ⊕ Unit, |(1 : ℝ)| ^ 2) + (∑ k, Y k ^ 2) + |ρ - q|
-  have hC_b (σ : R → ℝ^(N + 1)) : |C i j σ| ≤ C_b * ∏ k, (1 + ‖σ k‖) ^ 2 := by
-    rw [hC_eq]
-    exact abs_dotProduct_sub_dotProduct_add_le_mul_prod_one_add_norm_pow (Y := Y) hXb
-      (s := if i = j then ρ - q else 0) (by split <;> simp) i j σ
-  have hfb (σ : R → ℝ^(N + 1)) : |f σ| ≤
-      (1 * C_b) * ∏ k, (1 + ‖σ k‖) ^ (Fintype.card I + 2) :=
-    abs_mul_le_mul_prod_one_add_norm_pow (abs_prod_apply_le_prod_one_add_norm_pow σ a) (hC_b σ)
+  have hJ : J = fun v => ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ,
+      (∏ z, (σ (a z)).1 (Fin.last N)) * C (fun l => (σ l).1) * ∏ _l : R, (1 : ℝ)
+      ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
+      ∂auxLaw[N, M, r] := funext fun v => by
+    simp only [Finset.prod_const_one, mul_one]
+    exact shcherbinaTirozziAuxCavityMarked_zero_order N M κ h r rBar t q ρ u _ v
   have hcont : ContinuousOn J (Icc 0 1) := by
-    simpa only [Finset.prod_const_one, mul_one] using
-      continuousOn_shcherbinaTirozziAuxCavity (N := N) (M := M) (h := h) hκpos r hrr ht.1 ht.2 q ρ
-        hu1 hu₀ hDu (fun _ : R => fun _ => 1) (fun _ => continuous_const)
-        (M₀ := 1) (fun _ _ => by simp) hfm hfb
-  have hd (v : ℝ) (hv : v ∈ Ioo (0 : ℝ) 1) :
-      HasDerivAt J (deriv J v) v ∧ |deriv J v| ≤ K / ((N : ℝ) + 1) := by
-    obtain ⟨L, hL, hb⟩ := exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le
-      (N := N) (M := M) (h := h) hκpos r hrr ht.1 ht.2 hq hqρ hu1 hu2 hu₀ hDu hD₂
-      (fun _ : R => fun _ => 1) (fun _ => differentiable_const _)
-      (by
-        intro k
-        change Differentiable ℝ (deriv (fun _ : ℝ => (1 : ℝ)))
-        rw [show deriv (fun _ : ℝ => (1 : ℝ)) = fun _ => 0 from funext fun _ => deriv_const _ _]
-        exact differentiable_const _)
-      (M₀ := 1) (M₁ := 0) (M₂ := 0) (fun _ _ => by simp) (fun _ _ => by simp)
-      (fun _ _ => by simp) hfm hfb hv
-    have hL' : HasDerivAt J L v := by simpa only [Finset.prod_const_one, mul_one] using hL
-    rw [hL'.deriv]
-    refine ⟨hL', hb.trans ?_⟩
-    let e (k : R) : T := some (some k)
-    let C' (k l : T) (σ : T → ℝ^(N + 1) × ℝ) :=
-      ((N : ℝ) + 1)⁻¹ * ((∑ s : Fin N, (σ k).1 s.castSucc * (σ l).1 s.castSucc) +
-        t * ((σ k).1 (Fin.last N) * (σ l).1 (Fin.last N))) - if k = l then ρ else q
-    let G (ω₀ : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)))
-        (w : Fin (N + 1) ⊕ Unit → ℝ) :=
-      ν.tilted fun p => E₀ ω₀ p.1 + u (S v w p)
-    let I (k l : T) :=
-      ∫ ω₀, ∫ w, ∫ σ : T → ℝ^(N + 1) × ℝ,
-        |f (fun y => (σ (e y)).1)| * |C' k l σ|
-        ∂(Measure.pi fun _ : T => G ω₀ w) ∂(Measure.pi fun _ : Fin (N + 1) ⊕ Unit => γ) ∂P
-    change B * (∑ k : T, ∑ l : T, I k l) ≤ _
-    have he : Function.Injective e :=
-      (Option.some_injective (Option R)).comp (Option.some_injective R)
-    have hI (k l : T) : I k l ≤ K₀ / ((N : ℝ) + 1) := by
-      have hg (σ : T → ℝ^(N + 1) × ℝ) :
-          C i j (fun y => (σ (e y)).1) = C' (e i) (e j) σ := by
-        dsimp only [C, C']
-        by_cases hij : i = j
-        · simp only [hij, ite_true]
-        · have hn : e i ≠ e j := fun h => hij (he h)
-          rw [ite_eq_right hij, ite_eq_right hn]
-      simp only [I, ← abs_mul, f, hg]
-      exact hmoment hκ hh r hrr hr hdiff ht hM hN hconc hu₀ huD₀ hu1 hu2 hDu hD₂
-        (fun z => e (a z)) (e i) (e j) k l (Ioo_subset_Icc_self hv)
-    calc
-      _ ≤ B * ∑ _ : T, ∑ _ : T, (K₀ / ((N : ℝ) + 1)) := by
-        exact mul_le_mul_of_nonneg_left
-          (Finset.sum_le_sum fun k _ => Finset.sum_le_sum fun l _ => hI k l)
-          (by dsimp only [B]; positivity)
-      _ = _ := by
-        dsimp only [K]
-        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, pow_two, div_eq_mul_inv]
-        ring
-  exact (norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont
-    (fun v hv => ⟨deriv J v, hd v hv⟩) (left_mem_Icc.2 zero_le_one)
-    (right_mem_Icc.2 zero_le_one)).trans_eq (by rw [sub_zero, abs_one, mul_one])
+    rw [hJ]
+    exact continuousOn_integral_shcherbinaTirozziAuxCavity (N := N) (M := M) (h := h) hκpos r hrr
+      ht.1 ht.2 q ρ hu1 hu₀ hDu (ψ := fun _ _ => 1) (fun _ => continuous_const) (M₀ := 1)
+      (by simp) hfm hfb
+  refine (norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont (fun v hv => ?_)
+    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).trans_eq
+      (by rw [sub_zero, abs_one, mul_one])
+  obtain ⟨d, hd, hdb⟩ := exists_hasDerivAt_integral_shcherbinaTirozziAuxCavity_abs_le
+    (N := N) (M := M) (h := h) hκpos r hrr ht.1 ht.2 hq hqρ hu1 hu2 hu₀ hDu hD₂
+    (ψ := fun _ _ => 1) (fun _ => differentiable_const _) (fun _ => by simp)
+    (M₀ := 1) (M₁ := 0) (M₂ := 0) (by simp) (by simp) (by simp) hfm hfb hv
+    (c := K₀ / ((N : ℝ) + 1)) fun k l => by
+      have hb := hmoment hκ hh r hrr hr hdiff ht hM hN hconc hu₀ huD₀ hu1 hu2 hDu hD₂
+        (fun z => some (some (a z))) (some (some i)) (some (some j)) k l (Ioo_subset_Icc_self hv)
+      simp only [Option.some_inj, abs_mul] at hb
+      simpa only [C, abs_mul] using hb
+  rw [hJ]
+  exact ⟨d, hd, hdb.trans_eq (by ring)⟩
 
 end SpinGlasses

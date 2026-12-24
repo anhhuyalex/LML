@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
@@ -34,6 +33,8 @@ Gibbs measure of the smoothed Hamiltonian (3.99).
   `SpinGlasses.integral_shcherbinaTirozziAuxCavity_zero_deriv_two`: Lemma 3.2.7
   (Eqs. (3.92)--(3.94)),
   proved first for an arbitrary σ-finite old measure and specialized to `ν_{t,0}`.
+* `SpinGlasses.integral_shcherbinaTirozziAuxCavity_zero_mul`: at `v = 0` the spins and the
+  auxiliary variables separate.
 -/
 
 @[expose] public section
@@ -206,54 +207,38 @@ theorem neg_shcherbinaTirozziCavityHamiltonian_succ (κ h r rBar t y : ℝ) (u :
   ring
 
 /-- **Equivalence with the ratio formula (3.91):** for `κ > 0`, `u ≤ 0` measurable, and
-`(1 - t) (r - r̄) ≥ 0`, the replica average under the tilted product measure
-`((volume × 𝒩(0,1)).tilted (-H_{M,t} + u(S_v)))` equals the ratio
+`(1 - t) (r - r̄) ≥ 0`, the replica average on the auxiliary path equals the ratio
 `⟨Y exp (∑_ℓ u(S_v^ℓ))⟩_{t,∼} / ⟨𝔼_ξ exp u(S_v^1)⟩_{t,∼}^{|R|}` of Eq. (3.91). -/
-theorem integral_pi_shcherbinaTirozziAuxCavity_eq_div {κ h r rBar t y q ρ v z : ℝ} (hκ : 0 < κ)
+theorem integral_pi_shcherbinaTirozziAuxCavity_eq_div {κ h r rBar t : ℝ} (v q ρ : ℝ) (hκ : 0 < κ)
     (hq_t : 0 ≤ (1 - t) * (r - rBar)) {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0)
-    (g : Fin (M + 1) → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ)
-    (Y : (R → ℝ^(N + 1) × ℝ) → ℝ) :
-    let E_old : ℝ^(N + 1) → ℝ := fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) (fun j => g j.castSucc) g₀ σ
-    let S_v : ℝ^(N + 1) × ℝ → ℝ := fun p =>
-      Real.sqrt v * cfield[N, t, g, Fin.last M, p.1] +
-        Real.sqrt (1 - v) * (Real.sqrt q * z + Real.sqrt (ρ - q) * p.2)
-    let G_old : Measure (ℝ^(N + 1)) := (volume : Measure (ℝ^(N + 1))).tilted E_old
-    ∫ σ : R → ℝ^(N + 1) × ℝ, Y σ
-        ∂(Measure.pi fun _ : R =>
-          ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-            fun p => E_old p.1 + u (S_v p)) =
-      (∫ σ : R → ℝ^(N + 1) × ℝ, Y σ * Real.exp (∑ l, u (S_v (σ l)))
-          ∂(Measure.pi fun _ : R => G_old.prod (gaussianReal 0 1))) /
-        (∫ σ : ℝ^(N + 1), (∫ ξ, Real.exp (u (S_v (σ, ξ))) ∂(gaussianReal 0 1)) ∂G_old) ^
-          Fintype.card R := by
-  intro E_old S_v G_old
-  have hEi : Integrable (fun σ : ℝ^(N + 1) => Real.exp (E_old σ)) volume :=
-    integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq_t (fun _ => hu) (fun _ => hu0) _ g₀
-  have hprod_eq : ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-      (fun p : ℝ^(N + 1) × ℝ => E_old p.1) = G_old.prod (gaussianReal 0 1) :=
-    tilted_prod_comp_fst (volume : Measure (ℝ^(N + 1))) (gaussianReal 0 1) E_old
+    (w : AuxDis[N, M]) (Y : (R → ℝ^(N + 1) × ℝ) → ℝ) :
+    ∫ σ, Y σ ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) =
+      (∫ σ, Y σ * Real.exp (∑ l, u (shcherbinaTirozziAuxField t v q ρ w (σ l)))
+          ∂(Measure.pi fun _ : R =>
+            cavGibbs[N, M, κ, h, r, rBar, t, u,
+              (w.1.1, (fun j => w.1.2.1 j.castSucc, w.1.2.2))].prod (gaussianReal 0 1))) /
+        (∫ σ, (∫ ξ, Real.exp (u (shcherbinaTirozziAuxField t v q ρ w (σ, ξ))) ∂(gaussianReal 0 1))
+          ∂cavGibbs[N, M, κ, h, r, rBar, t, u, (w.1.1, (fun j => w.1.2.1 j.castSucc, w.1.2.2))]) ^
+            Fintype.card R := by
+  let E (σ : ℝ^(N + 1)) := -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
+    (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
+  have hE : Integrable (fun σ => Real.exp (E σ)) (volume : Measure (ℝ^(N + 1))) :=
+    integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq_t (fun _ => hu) (fun _ => hu0) _ _
   have hdiv := integral_pi_tilted_add_eq_div
     (μ := (volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)) (ι := R)
-    (E := fun p : ℝ^(N + 1) × ℝ => E_old p.1) (V := fun p => u (S_v p))
-    (hEi.comp_fst (gaussianReal 0 1)) Y
-  rw [hprod_eq] at hdiv
-  rw [hdiv]
+    (E := fun p => E p.1) (V := fun p => u (shcherbinaTirozziAuxField t v q ρ w p))
+    (hE.comp_fst (gaussianReal 0 1)) Y
+  rw [tilted_prod_comp_fst (volume : Measure (ℝ^(N + 1))) (gaussianReal 0 1) E] at hdiv
+  refine hdiv.trans ?_
   congr 2
-  have hSvm : Measurable S_v := by
-    have hσ : ∀ i : Fin (N + 1), Measurable fun p : ℝ^(N + 1) × ℝ => p.1 i := fun i =>
-      ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable).comp measurable_fst
-    have hf1 : Measurable fun p : ℝ^(N + 1) × ℝ => cfield[N, t, g, Fin.last M, p.1] :=
-      (((Finset.measurable_sum _ fun i _ => (hσ i.castSucc).const_mul _).add
-        (((hσ (Fin.last N)).const_mul _).const_mul _)).const_mul _)
-    exact (hf1.const_mul _).add ((measurable_const.add (measurable_snd.const_mul _)).const_mul _)
-  have : IsProbabilityMeasure G_old := isProbabilityMeasure_tilted hEi
-  have hVi : Integrable (fun p : ℝ^(N + 1) × ℝ => Real.exp (u (S_v p)))
-      (G_old.prod (gaussianReal 0 1)) :=
-    Integrable.of_bound (hu.comp hSvm).exp.aestronglyMeasurable 1 (ae_of_all _ fun p => by
+  have hm : Measurable (shcherbinaTirozziAuxField t v q ρ w) := by
+    simp only [funext (shcherbinaTirozziAuxField_def t v q ρ w)]
+    fun_prop
+  have : IsProbabilityMeasure (volume.tilted E) := isProbabilityMeasure_tilted hE
+  exact integral_prod _ (Integrable.of_bound (hu.comp hm).exp.aestronglyMeasurable 1
+    (ae_of_all _ fun p => by
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_one_iff.2 (hu0 _))
-  rw [integral_prod _ hVi]
+      exact Real.exp_le_one_iff.2 (hu0 _)))
 
 /-- At `v = 1` the auxiliary path is the cavity path with the additional constraint, also for an
 observable that depends on the disorder. -/
@@ -343,6 +328,60 @@ private theorem integral_auxLaw_eq_integral_mul_of_factor (r : ℝ≥0)
       G (d.1, (fun j => d.2.1 j.castSucc, d.2.2))) k,
     integral_comp_castSucc_disorder (N := N) (M := M) r G, mul_comm]
 
+/-- **Factorization at `v = 0`.** The spins and the auxiliary Gaussian variables separate: the
+average of a spin observable times a function of the fields `S_0^l` is the product of the average
+over the system without the isolated constraint and a Gaussian average. -/
+theorem integral_shcherbinaTirozziAuxCavity_zero_mul (κ h : ℝ) (r : ℝ≥0) (rBar t q ρ : ℝ)
+    (u : ℝ → ℝ) (f : (R → ℝ^(N + 1)) → ℝ) (ψ : (R → ℝ) → ℝ) :
+    ∫ w, ∫ σ, f (fun l => (σ l).1) * ψ (fun l => shcherbinaTirozziAuxField t 0 q ρ w (σ l))
+        ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t 0 q ρ u w)
+        ∂auxLaw[N, M, r] =
+      (∫ z, ∫ ξ : R → ℝ, ψ (fun l => Real.sqrt q * z + Real.sqrt (ρ - q) * ξ l)
+          ∂(Measure.pi fun _ : R =>
+            (gaussianReal 0 1).tilted fun x => u (Real.sqrt q * z + Real.sqrt (ρ - q) * x))
+          ∂(gaussianReal 0 1)) *
+        ∫ d, ∫ a, f a ∂(Measure.pi fun _ : R => cavGibbs[N, M, κ, h, r, rBar, t, u, d])
+          ∂cavLaw[N, M, r] := by
+  refine integral_auxLaw_eq_integral_mul_of_factor (N := N) (M := M) r
+    (fun d => ∫ a, f a ∂(Measure.pi fun _ : R => cavGibbs[N, M, κ, h, r, rBar, t, u, d])) _
+    (fun d z => ∫ σ, f (fun l => (σ l).1) *
+        ψ (fun l => shcherbinaTirozziAuxField t 0 q ρ (d, z) (σ l))
+      ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t 0 q ρ u (d, z)))
+    fun d z => ?_
+  simp only [shcherbinaTirozziAuxGibbs_def, shcherbinaTirozziAuxField_zero]
+  exact integral_pi_tilted_prod_add_mul (μ := (volume : Measure (ℝ^(N + 1))))
+    (fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u)
+      (fun j => d.2.1 j.castSucc) d.2.2 σ)
+    (fun x : ℝ => u (Real.sqrt q * z + Real.sqrt (ρ - q) * x)) f
+    fun ξ => ψ (fun l => Real.sqrt q * z + Real.sqrt (ρ - q) * ξ l)
+
+/-- At `v = 0`, factors of the fields `S_0^l` that are at most `B l` change the average of a spin
+observable at most by the factor `∏_l B l`. -/
+theorem abs_integral_shcherbinaTirozziAuxCavity_zero_mul_prod_le (κ h : ℝ) (r : ℝ≥0)
+    (rBar t q ρ : ℝ) {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0) {ψ : R → ℝ → ℝ}
+    {B : R → ℝ} (hψ : ∀ l x, |ψ l x| ≤ B l) (f : (R → ℝ^(N + 1)) → ℝ) :
+    |∫ w, ∫ σ, f (fun l => (σ l).1) * ∏ l, ψ l (shcherbinaTirozziAuxField t 0 q ρ w (σ l))
+        ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t 0 q ρ u w)
+        ∂auxLaw[N, M, r]| ≤
+      (∏ l, B l) *
+        |∫ d, ∫ a, f a ∂(Measure.pi fun _ : R => cavGibbs[N, M, κ, h, r, rBar, t, u, d])
+          ∂cavLaw[N, M, r]| := by
+  rw [integral_shcherbinaTirozziAuxCavity_zero_mul κ h r rBar t q ρ u f fun x => ∏ l, ψ l (x l),
+    abs_mul]
+  refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+  have hle (z : ℝ) : ‖∫ ξ : R → ℝ, ∏ l, ψ l (Real.sqrt q * z + Real.sqrt (ρ - q) * ξ l)
+      ∂(Measure.pi fun _ : R => (gaussianReal 0 1).tilted fun x =>
+        u (Real.sqrt q * z + Real.sqrt (ρ - q) * x))‖ ≤ ∏ l, B l := by
+    have : IsProbabilityMeasure ((gaussianReal 0 1).tilted fun x =>
+        u (Real.sqrt q * z + Real.sqrt (ρ - q) * x)) :=
+      isProbabilityMeasure_tilted (integrable_exp_comp_add_gaussianReal hu hu0 _ _)
+    refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun ξ => ?_)).trans_eq
+      (by rw [probReal_univ, mul_one])
+    rw [norm_prod]
+    exact Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun l _ => hψ l _
+  exact (norm_integral_le_of_norm_le_const (ae_of_all _ hle)).trans_eq
+    (by rw [probReal_univ, mul_one])
+
 /-- **Talagrand, Lemma 3.2.7, Eq. (3.93):** for distinct replicas `l₁ ≠ l₂`, at `v = 0`,
 `α ν_{t,0}(u'(S_0^{l₁}) u'(S_0^{l₂}) f) = r 𝔼 ⟨f⟩_{t,∼}` where
 `r = α 𝔼_z [(𝔼_ξ u'(θ) e^{u(θ)} / 𝔼_ξ e^{u(θ)})²]`. -/
@@ -404,79 +443,50 @@ theorem integral_shcherbinaTirozziAuxCavity_zero_deriv_two (α κ h : ℝ) (r : 
       (fun j => d.2.1 j.castSucc) d.2.2 σ) hu hu0 q (Real.sqrt (ρ - q)) z l₁ f).trans
     (mul_comm _ _)
 
-/-- **Smoothed marginal representation (Eq. (3.99)):** for a measurable spin-only observable `f` of
-`R` replicas, the `R`-replica average under `((volume × 𝒩(0,1)).tilted (E_old + u ∘ S_v))` equals
-the `R`-replica average under `volume.tilted (E_old + u_v(√v S_last + √(1 - v) √q z))`, where
-`u_v(x) = log 𝔼_ξ exp u(x + √(1 - v) √(ρ - q) ξ)`. -/
-theorem integral_pi_shcherbinaTirozziAuxCavity_eq_smoothed {κ h r rBar t y q ρ v z : ℝ}
+/-- **Smoothed marginal representation (Eq. (3.99)):** on the auxiliary path, the average of a
+measurable spin observable of `R` replicas is its average for the system in which the isolated
+constraint has the energy `log 𝔼_ξ exp u(√v S_last + √(1 - v) √q z + √(1 - v) √(ρ - q) ξ)`. -/
+theorem integral_pi_shcherbinaTirozziAuxCavity_eq_smoothed {κ h r rBar t : ℝ} (v q ρ : ℝ)
     (hκ : 0 < κ) (hq_t : 0 ≤ (1 - t) * (r - rBar)) {u : ℝ → ℝ} (hu : Measurable u)
-    (hu0 : ∀ x, u x ≤ 0) (g : Fin (M + 1) → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ)
-    {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) :
-    let E_old : ℝ^(N + 1) → ℝ := fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) (fun j => g j.castSucc) g₀ σ
-    let S_v : ℝ^(N + 1) × ℝ → ℝ := fun p =>
-      Real.sqrt v * cfield[N, t, g, Fin.last M, p.1] +
-        Real.sqrt (1 - v) * (Real.sqrt q * z + Real.sqrt (ρ - q) * p.2)
-    let u_v : ℝ → ℝ := fun x =>
-      Real.log (∫ ξ, Real.exp (u (x + Real.sqrt (1 - v) * Real.sqrt (ρ - q) * ξ))
-        ∂(gaussianReal 0 1))
-    ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1)
-        ∂(Measure.pi fun _ : R =>
-          ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-            fun p => E_old p.1 + u (S_v p)) =
-      ∫ a : R → ℝ^(N + 1), f a
-        ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          E_old σ + u_v (Real.sqrt v * cfield[N, t, g, Fin.last M, σ] +
-            Real.sqrt (1 - v) * Real.sqrt q * z)) := by
-  intro E_old S_v u_v
-  have hs : Measurable fun σ : ℝ^(N + 1) => Real.sqrt v * cfield[N, t, g, Fin.last M, σ] +
-      Real.sqrt (1 - v) * Real.sqrt q * z := Continuous.measurable (by fun_prop)
-  have hS : ∀ p : ℝ^(N + 1) × ℝ, S_v p =
-      (Real.sqrt v * cfield[N, t, g, Fin.last M, p.1] + Real.sqrt (1 - v) * Real.sqrt q * z) +
-        (Real.sqrt (1 - v) * Real.sqrt (ρ - q)) * p.2 := fun p => by
-    dsimp only [S_v]; ring
-  simp only [hS]
+    (hu0 : ∀ x, u x ≤ 0) (w : AuxDis[N, M]) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) :
+    ∫ σ, f (fun l => (σ l).1)
+        ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) =
+      ∫ a, f a ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
+          (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ +
+        Real.log (∫ ξ, Real.exp (u (Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, σ] +
+          Real.sqrt (1 - v) * Real.sqrt q * w.2 + Real.sqrt (1 - v) * Real.sqrt (ρ - q) * ξ))
+            ∂(gaussianReal 0 1))) := by
+  have hs : Measurable fun σ : ℝ^(N + 1) => Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, σ] +
+      Real.sqrt (1 - v) * Real.sqrt q * w.2 := Continuous.measurable (by fun_prop)
+  have hS (p : ℝ^(N + 1) × ℝ) : shcherbinaTirozziAuxField t v q ρ w p =
+      (Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+        Real.sqrt (1 - v) * Real.sqrt q * w.2) +
+          (Real.sqrt (1 - v) * Real.sqrt (ρ - q)) * p.2 := by
+    rw [shcherbinaTirozziAuxField_def]
+    ring
+  simp only [shcherbinaTirozziAuxGibbs_def, hS]
   exact integral_pi_tilted_prod_gaussianReal_eq_smoothed hu hu0 hs
     (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq_t (fun _ => hu) (fun _ => hu0)
-      _ g₀) _ hf
+      _ w.1.2.2) _ hf
 
-/-- **One-replica form of `integral_pi_shcherbinaTirozziAuxCavity_eq_smoothed`:** the average of an
-old-configuration observable under the one-replica auxiliary cavity state is its average under the
-smoothed Hamiltonian (3.99). -/
-theorem integral_shcherbinaTirozziAuxCavity_eq_smoothed {κ h r rBar t y q ρ v z : ℝ}
+/-- **One-replica form of `integral_pi_shcherbinaTirozziAuxCavity_eq_smoothed`.** -/
+theorem integral_shcherbinaTirozziAuxCavity_eq_smoothed {κ h r rBar t : ℝ} (v q ρ : ℝ)
     (hκ : 0 < κ) (hq_t : 0 ≤ (1 - t) * (r - rBar)) {u : ℝ → ℝ} (hu : Measurable u)
-    (hu0 : ∀ x, u x ≤ 0) (g : Fin (M + 1) → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ)
-    {f : ℝ^(N + 1) → ℝ} (hf : Measurable f) :
-    let E_old : ℝ^(N + 1) → ℝ := fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) (fun j => g j.castSucc) g₀ σ
-    let S_v : ℝ^(N + 1) × ℝ → ℝ := fun p =>
-      Real.sqrt v * cfield[N, t, g, Fin.last M, p.1] +
-        Real.sqrt (1 - v) * (Real.sqrt q * z + Real.sqrt (ρ - q) * p.2)
-    let u_v : ℝ → ℝ := fun x =>
-      Real.log (∫ ξ, Real.exp (u (x + Real.sqrt (1 - v) * Real.sqrt (ρ - q) * ξ))
-        ∂(gaussianReal 0 1))
-    ∫ p : ℝ^(N + 1) × ℝ, f p.1
-        ∂(((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-          fun p => E_old p.1 + u (S_v p)) =
-      ∫ σ : ℝ^(N + 1), f σ
-        ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          E_old σ + u_v (Real.sqrt v * cfield[N, t, g, Fin.last M, σ] +
-            Real.sqrt (1 - v) * Real.sqrt q * z)) := by
-  intro E_old S_v u_v
-  have hsm := integral_pi_shcherbinaTirozziAuxCavity_eq_smoothed (R := Unit) (κ := κ) (h := h)
-    (r := r) (rBar := rBar) (t := t) (y := y) (q := q) (ρ := ρ) (v := v) (z := z) hκ hq_t hu hu0
-    g g₀ (f := fun a => f (a ())) (hf.comp (measurable_pi_apply ()))
-  have h1 := (measurePreserving_funUnique
-    (((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-      fun p => E_old p.1 + u (S_v p)) Unit).integral_comp
-    (MeasurableEquiv.funUnique Unit (ℝ^(N + 1) × ℝ)).measurableEmbedding
-    (fun p : ℝ^(N + 1) × ℝ => f p.1)
-  have h2 := (measurePreserving_funUnique
-    ((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-      E_old σ + u_v (Real.sqrt v * cfield[N, t, g, Fin.last M, σ] +
-        Real.sqrt (1 - v) * Real.sqrt q * z)) Unit).integral_comp
-    (MeasurableEquiv.funUnique Unit (ℝ^(N + 1))).measurableEmbedding f
-  exact h1.symm.trans (hsm.trans h2)
+    (hu0 : ∀ x, u x ≤ 0) (w : AuxDis[N, M]) {f : ℝ^(N + 1) → ℝ} (hf : Measurable f) :
+    ∫ p, f p.1 ∂(shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) =
+      ∫ σ, f σ ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
+          (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ +
+        Real.log (∫ ξ, Real.exp (u (Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, σ] +
+          Real.sqrt (1 - v) * Real.sqrt q * w.2 + Real.sqrt (1 - v) * Real.sqrt (ρ - q) * ξ))
+            ∂(gaussianReal 0 1))) := by
+  have h1 := (measurePreserving_funUnique (shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
+    Unit).integral_comp (MeasurableEquiv.funUnique Unit _).measurableEmbedding fun p => f p.1
+  refine h1.symm.trans ((integral_pi_shcherbinaTirozziAuxCavity_eq_smoothed (R := Unit) v q ρ hκ
+    hq_t hu hu0 w (f := fun a => f (a ())) (hf.comp (measurable_pi_apply ()))).trans ?_)
+  exact (measurePreserving_funUnique _ Unit).integral_comp
+    (MeasurableEquiv.funUnique Unit _).measurableEmbedding f
 
 end ModelEndpoint
 

@@ -7,11 +7,9 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaExpMomentTail
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingCurvature
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
@@ -33,15 +31,11 @@ dimension-free exponential moment (`integral_exp_half_sq_norm_tilted_le_two_rpow
   `ν_{t,v}(exp (‖σ‖² / K)) ≤ exp (L (N + 1))`.
 * Eqs. (3.97), (3.98), (3.104): `exp (-4 (N + 1))` tail bounds and uniform 4th and 8th moment
   bounds for `R_{1,1} - ρ` and `R_{1,2} - q` under `ν_{t,v}`.
-* Equivalence between the `(d_full, z)` representation of `AuxiliaryCavity.lean` and the `(d, w)`
-  representation of `AuxiliaryCavityDerivative.lean`.
 
 Eq. (3.105) and Lemma 3.2.9 (Eq. (3.106)) are in `AuxiliaryCavityGronwall.lean`.
 
 ## Main declarations
 
-* `SpinGlasses.integral_shcherbinaTirozziAuxCavity_eq_shared`: equivalence of the `(d_full, z)` and
-  `(d, w)` disorder representations of `ν_{t,v}`.
 * `SpinGlasses.exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le`: Eq. (3.100).
 * `SpinGlasses.exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp`: Eq. (3.102).
 * `SpinGlasses.exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments`: Eqs. (3.97), (3.98),
@@ -56,108 +50,6 @@ open MeasureTheory ProbabilityTheory Set Function Module
 open scoped NNReal Topology RealInnerProductSpace Real SpinGlasses.DisorderNotation
 
 namespace SpinGlasses
-
-section DisorderBridge
-
-variable {N M : ℕ} {R : Type*} [Fintype R]
-
-/-- Measure-preserving bijection between the `(d_full, z)` disorder of `AuxiliaryCavity.lean` and
-the `(d, w)` disorder of `AuxiliaryCavityDerivative.lean`, where `w : Fin (N + 1) ⊕ Unit → ℝ`
-groups the last constraint row `g (Fin.last M)` and the shared scalar `z`. -/
-theorem measurePreserving_auxDisorder_to_shared (r : ℝ≥0) :
-    let P_full := ((gaussianReal 0 r).prod
-      ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))).prod (gaussianReal 0 1)
-    let P := (gaussianReal 0 r).prod
-      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-    let γ := Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1
-    MeasurePreserving
-      (fun p : (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) × ℝ =>
-        ((p.1.1, (fun j => p.1.2.1 j.castSucc, p.1.2.2)),
-          Sum.elim (p.1.2.1 (Fin.last M)) (fun _ : Unit => p.2)))
-      P_full (P.prod γ) := by
-  intro P_full P γ
-  set γ_row := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-  set P_old := Measure.pi fun _ : Fin M => γ_row
-  have hunit := (measurePreserving_funUnique (gaussianReal 0 1) Unit).symm
-  have hsum := (measurePreserving_sumPiEquivProdPi_symm
-    (X := fun _ : Fin (N + 1) ⊕ Unit => ℝ) (fun _ => gaussianReal 0 1)).comp
-    ((MeasurePreserving.id γ_row).prod hunit)
-  have hrows := measurePreserving_piSuccAbove_prod γ_row γ_row (Fin.last M)
-  simp only [Fin.succAbove_last] at hrows
-  have s1 := ((MeasurePreserving.id (gaussianReal 0 r)).prod hrows).prod
-    (MeasurePreserving.id (gaussianReal 0 1))
-  have s2 := ((measurePreserving_prodAssoc (gaussianReal 0 r) (P_old.prod γ_row) γ_row).symm).prod
-    (MeasurePreserving.id (gaussianReal 0 1))
-  have s_mid := (measurePreserving_prodAssoc P γ_row (gaussianReal 0 1)).comp (s2.comp s1)
-  have s_end := ((MeasurePreserving.id P).prod hsum).comp s_mid
-  convert s_end using 1
-  ext p : 1
-  refine Prod.ext ?_ ?_
-  · simp [MeasurableEquiv.prodAssoc]
-  · ext k
-    cases k <;>
-      simp [MeasurableEquiv.prodAssoc,
-        MeasurableEquiv.coe_sumPiEquivProdPi_symm, Equiv.sumPiEquivProdPi_symm_apply]
-
-/-- **Equivalence of the `(d_full, z)` and `(d, w)` representations of `ν_{t,v}`:** for any
-observable `G_obs w σ` which is integrable on `P.prod γ` (in particular any observable covered by
-`integrable_shcherbinaTirozziAuxCavity_shared`), the iterated integral `∫ d, ∫ w, ⟨G_obs⟩ ∂γ ∂P`
-equals the single integral `∫ u, ⟨G_obs⟩ ∂P_full` of `AuxiliaryCavity.lean`. -/
-theorem integral_shcherbinaTirozziAuxCavity_eq_shared {κ h : ℝ} (r : ℝ≥0) (rBar t v q ρ : ℝ)
-    (u : ℝ → ℝ)
-    (G_obs : (Fin (N + 1) ⊕ Unit → ℝ) → (R → ℝ^(N + 1) × ℝ) → ℝ)
-    (hint : Integrable
-      (fun p : (ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) ×
-          (Fin (N + 1) ⊕ Unit → ℝ) =>
-        ∫ σ : R → ℝ^(N + 1) × ℝ, G_obs p.2 σ
-          ∂(Measure.pi fun _ : R =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun q₀ =>
-              -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2
-                q₀.1 +
-                u (Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ *
-                    ((∑ i : Fin N, p.2 (Sum.inl i.castSucc) * q₀.1 i.castSucc) +
-                      Real.sqrt t * (p.2 (Sum.inl (Fin.last N)) * q₀.1 (Fin.last N)))) +
-                  Real.sqrt (1 - v) *
-                    (Real.sqrt q * p.2 (Sum.inr ()) + Real.sqrt (ρ - q) * q₀.2))))
-      (((gaussianReal 0 r).prod
-        ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))).prod
-        (Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1))) :
-    let P_full := ((gaussianReal 0 r).prod
-      ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))).prod (gaussianReal 0 1)
-    let P := (gaussianReal 0 r).prod
-      ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-    let γ := Measure.pi fun _ : Fin (N + 1) ⊕ Unit => gaussianReal 0 1
-    ∫ d, ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ, G_obs w σ
-        ∂(Measure.pi fun _ : R =>
-          ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun q₀ =>
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 q₀.1 +
-              u (Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ *
-                  ((∑ i : Fin N, w (Sum.inl i.castSucc) * q₀.1 i.castSucc) +
-                    Real.sqrt t * (w (Sum.inl (Fin.last N)) * q₀.1 (Fin.last N)))) +
-                Real.sqrt (1 - v) *
-                  (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * q₀.2))) ∂γ ∂P =
-      ∫ p, ∫ σ : R → ℝ^(N + 1) × ℝ,
-          G_obs (Sum.elim (p.1.2.1 (Fin.last M)) (fun _ : Unit => p.2)) σ
-        ∂(Measure.pi fun _ : R =>
-          ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun q₀ =>
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u)
-                (fun j => p.1.2.1 j.castSucc) p.1.2.2 q₀.1 +
-              u (Real.sqrt v * ((Real.sqrt (N + 1))⁻¹ *
-                  ((∑ i : Fin N, p.1.2.1 (Fin.last M) i.castSucc * q₀.1 i.castSucc) +
-                    Real.sqrt t * (p.1.2.1 (Fin.last M) (Fin.last N) * q₀.1 (Fin.last N)))) +
-                Real.sqrt (1 - v) *
-                  (Real.sqrt q * p.2 + Real.sqrt (ρ - q) * q₀.2))) ∂P_full := by
-  intro P_full P γ
-  rw [← integral_prod _ hint]
-  have hmp := measurePreserving_auxDisorder_to_shared (N := N) (M := M) r
-  exact (hmp.integral_comp_of_aestronglyMeasurable hint.aestronglyMeasurable).symm
-
-end DisorderBridge
 
 section TailAndMomentBounds
 
@@ -320,8 +212,8 @@ theorem exists_potentials_integral_shcherbinaTirozziAuxGibbs_eq {N M : ℕ} {u :
     have h4 := norm_le_norm_zero_add_of_norm_deriv_le h1 h2 x
     rw [Real.norm_of_nonpos (h0 x), Real.norm_of_nonpos (h0 0), Real.norm_eq_abs] at h4
     linarith only [h3, h4]
-  · refine (integral_shcherbinaTirozziAuxCavity_eq_smoothed (y := d.1) (z := z) hκ hq
-      hu1.continuous.measurable hu0 d.2.1 d.2.2 hf).trans ?_
+  · refine (integral_shcherbinaTirozziAuxCavity_eq_smoothed v q ρ hκ hq
+      hu1.continuous.measurable hu0 (d, z) hf).trans ?_
     congr 2
     funext σ
     simp only [shcherbinaTirozziCavityHamiltonian_def, Fin.sum_univ_castSucc (n := M),
