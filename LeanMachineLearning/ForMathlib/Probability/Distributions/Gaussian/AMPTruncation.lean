@@ -26,6 +26,8 @@ state evolution parameters of the truncated denoisers converge to those of `f` a
   parameters of the truncated denoisers converge.
 * `ProbabilityTheory.IsAmpLipschitzDenoisers.posSemidef_ampMemCov`: the state evolution
   covariances of Lipschitz denoisers are positive semidefinite.
+* `ProbabilityTheory.isAmpLipschitzDenoisers_ampAt`: Lipschitz denoisers of one earlier iterate are
+  Lipschitz denoisers of the history.
 
 ## References
 
@@ -66,6 +68,28 @@ namespace IsAmpLipschitzDenoisers
 
 variable {f : ∀ k, S → (Fin k → ℝ) → ℝ} {f' : ∀ k, S → (Fin k → ℝ) → Fin k → ℝ}
   {C L M : ℕ → ℝ≥0}
+
+/-- Lipschitz denoisers stay Lipschitz denoisers when multiplied by a constant. -/
+theorem const_mul (h : IsAmpLipschitzDenoisers f f' C L M) {c : ℝ} {ρ : ℝ≥0} (hc : |c| ≤ ρ) :
+    IsAmpLipschitzDenoisers (fun k s x => c * f k s x) (fun k s x a => c * f' k s x a)
+      (fun k => ρ * C k) (fun k => ρ * L k) (fun k => ρ * M k) where
+  measurable k := (h.measurable k).const_mul c
+  abs_zero_le k s := by
+    rw [abs_mul, NNReal.coe_mul]
+    exact mul_le_mul hc (h.abs_zero_le k s) (abs_nonneg _) ρ.coe_nonneg
+  hasFDerivAt k s x := ((h.hasFDerivAt k s x).const_mul c).congr_fderiv (by
+    simp only [smul_sum, smul_smul])
+  abs_deriv_le k s x a := by
+    rw [abs_mul, NNReal.coe_mul]
+    exact mul_le_mul hc (h.abs_deriv_le k s x a) (abs_nonneg _) ρ.coe_nonneg
+  lipschitzWith_deriv k s := by
+    refine LipschitzWith.of_dist_le_mul fun x y => ?_
+    have h1 : dist (fun a => c * f' k s x a) (fun a => c * f' k s y a) =
+        |c| * dist (f' k s x) (f' k s y) := by
+      rw [← Real.norm_eq_abs, ← dist_smul₀]
+      rfl
+    rw [h1, NNReal.coe_mul, mul_assoc]
+    exact mul_le_mul hc ((h.lipschitzWith_deriv k s).dist_le_mul x y) dist_nonneg ρ.coe_nonneg
 
 theorem lipschitzWith (h : IsAmpLipschitzDenoisers f f' C L M) (k : ℕ) (s : S) :
     LipschitzWith (k * L k) (f k s) := by
@@ -352,5 +376,59 @@ theorem posSemidef_ampMemCov (h : IsAmpLipschitzDenoisers f f' C L M) (hσ : Mea
   h.posSemidef_of_tendsto_truncation hσ (h.tendsto_ampMemCov_truncation hσ hR K).1
 
 end IsAmpLipschitzDenoisers
+
+/-- Lipschitz denoisers of one earlier iterate are Lipschitz denoisers of the history. -/
+theorem isAmpLipschitzDenoisers_ampAt {S : Type*} [MeasurableSpace S]
+    {g g' : ℕ → S → ℝ → ℝ} {σ : S → ℝ} {R : ℝ} {C L M : ℕ → ℝ≥0}
+    (p : ∀ k : ℕ, Fin (k + 1)) (hσ : Measurable σ) (hR : ∀ s, |σ s| ≤ R)
+    (hm : ∀ k, Measurable fun q : ℝ × S => g k q.2 q.1) (h0 : ∀ k s, |g k s 0| ≤ C k)
+    (hd : ∀ k s x, HasDerivAt (g k s) (g' k s x) x) (hb : ∀ k s x, |g' k s x| ≤ L k)
+    (hl : ∀ k s, LipschitzWith (M k) (g' k s)) :
+    IsAmpLipschitzDenoisers (ampAt p g σ) (ampAtDeriv p g')
+      (fun k => C k + L k * R.toNNReal) L M where
+  measurable k := by
+    have h : Measurable fun q : (Fin k → ℝ) × S =>
+        Fin.cons (α := fun _ => ℝ) (σ q.2) q.1 (p k) := by
+      induction p k using Fin.cases with
+      | zero => exact hσ.comp measurable_snd
+      | succ j =>
+        simp only [Fin.cons_succ]
+        exact (measurable_pi_apply j).comp measurable_fst
+    exact (hm k).comp (h.prodMk measurable_snd)
+  abs_zero_le k s := by
+    have h1 (t : ℝ) (ht : |t| ≤ R) : |g k s t| ≤ C k + L k * R := by
+      have h2 := (lipschitzWith_of_nnNorm_deriv_le (fun x => (hd k s x).differentiableAt)
+        (C := L k) fun x => by
+          rw [(hd k s x).deriv]
+          exact_mod_cast hb k s x).dist_le_mul t 0
+      rw [Real.dist_eq, Real.dist_0_eq_abs] at h2
+      have h3 := abs_sub_abs_le_abs_sub (g k s t) (g k s 0)
+      nlinarith [h0 k s, mul_le_mul_of_nonneg_left ht (L k).coe_nonneg]
+    have h4 : |Fin.cons (α := fun _ => ℝ) (σ s) (0 : Fin k → ℝ) (p k)| ≤ R := by
+      induction p k using Fin.cases with
+      | zero => exact hR s
+      | succ j => simpa using (abs_nonneg _).trans (hR s)
+    rw [NNReal.coe_add, NNReal.coe_mul,
+      Real.coe_toNNReal R ((abs_nonneg _).trans (hR s))]
+    exact h1 _ h4
+  hasFDerivAt k s x := by
+    induction hp : p k using Fin.cases with
+    | zero => simpa [hp] using hasFDerivAt_const (g k s (σ s)) x
+    | succ j =>
+      have h1 := (hd k s (x j)).comp_hasFDerivAt x (hasFDerivAt_apply (𝕜 := ℝ) j x)
+      simp only [Fin.cons_succ, Fin.val_succ, add_left_inj, Fin.val_inj, ite_smul,
+        zero_smul, sum_ite_eq', mem_univ, ↓reduceIte]
+      exact h1
+  abs_deriv_le k s x a := by
+    split_ifs
+    exacts [hb _ _ _, by simp]
+  lipschitzWith_deriv k s := by
+    refine LipschitzWith.of_dist_le_mul fun x y => ?_
+    refine (dist_pi_le_iff (by positivity)).2 fun a => ?_
+    split_ifs
+    · exact ((hl k s).dist_le_mul _ _).trans
+        (mul_le_mul_of_nonneg_left (dist_le_pi_dist x y a) (M k).coe_nonneg)
+    · rw [dist_self]
+      positivity
 
 end ProbabilityTheory

@@ -8211,6 +8211,35 @@ directly. The convergence is in probability and not almost sure, the test functi
 carries a rank one spike, and the side information is independent within a block with a bounded signal.
 \end{remark}
 
+\begin{theorem}[Lipschitz denoisers which depend on the size]\label{thm:inference-zk:amp-lipschitz-stable}
+  \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_tendsto_lipschitz,
+        ProbabilityTheory.IsAmpLipschitzDenoisers.const_mul,
+        ProbabilityTheory.isAmpLipschitzDenoisers_ampAt,
+        ProbabilityTheory.ampStateEvolutionAt_congr_ae,
+        ProbabilityTheory.ampCovarianceAt_congr_ae,
+        ProbabilityTheory.tendsto_measureReal_ampDelayField_goeAction_joint_of_lipschitz}
+  \leanok
+\uses{thm:inference-zk:amp-lipschitz}
+In Theorem~\ref{thm:inference-zk:amp-lipschitz}, let the iteration use denoisers $g^n_k$ which satisfy its
+hypotheses with constants independent of $n$, and
+\[
+|g^n_k(s,x)-f_k(s,x)|\le e^n_k(1+|x|),\qquad |\partial_jg^n_k(s,x)-\partial_jf_k(s,x)|\le e^n_k,\qquad e^n_k\to0 .
+\]
+Then the same limit holds, with the parameters of $f$. In particular, let the denoiser at time $k$ be
+$r_nf_k(s,h^{p(k)})$ with $p(k)\le k$, where $r_n\to1$, $f_k$ is Lipschitz in $x$ with a bounded Lipschitz
+derivative, $|f_k(s,0)|$ is bounded, and $|\sigma|\le R$. Then the joint law of the iterates at finitely many
+times $\tau_a$ and of the side information converges to that of $(\mu_{\tau_a}\sigma(S)+Z_a,S)$, in the sense of
+averages of pseudo-Lipschitz functions of order $2$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:amp-lipschitz}
+On the event where the noise matrix has operator norm of order $\sqrt N$ and the history of the iteration of $f$
+has bounded second moments, the two iterations are within a constant times $\max_ke^n_k\sqrt N$ of each other.
+Both events have probability close to $1$ by Theorem~\ref{thm:inference-zk:amp-lipschitz}. For $r_nf_k$ take
+$e^n_k$ proportional to $|r_n-1|$.
+\end{proof}
+
 \begin{theorem}[Chapter 9: state evolution of Bayes-optimal message passing]\label{thm:inference-zk:amp-bayes}
   \lean{ProbabilityTheory.ampBayesDenoiser,
         ProbabilityTheory.ampStateEvolution_ampBayesDenoiser,

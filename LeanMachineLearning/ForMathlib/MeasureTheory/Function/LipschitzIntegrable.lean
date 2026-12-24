@@ -42,6 +42,15 @@ theorem integrable_comp {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsF
   ((integrable_const ‖φ 0‖).add (hf.norm.const_mul K)).mono'
     (hφ.continuous.comp_aestronglyMeasurable hf.1) (ae_of_all _ fun _ => hφ.norm_le_add_mul_norm _)
 
+/-- A Lipschitz function of a function in `Lᵖ` is in `Lᵖ` for a finite measure. Unlike
+`LipschitzWith.comp_memLp`, the function need not vanish at `0`. -/
+theorem memLp_comp_of_isFiniteMeasure {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] {p : ENNReal} (hφ : LipschitzWith K φ) {f : α → E} (hf : MemLp f p μ) :
+    MemLp (fun x => φ (f x)) p μ := by
+  have h := (hφ.sub (LipschitzWith.const (φ 0))).comp_memLp (by simp) hf
+  refine (h.add (memLp_const (φ 0))).ae_eq (ae_of_all _ fun x => ?_)
+  simp
+
 section PseudoMetric
 
 variable {α : Type*} [MeasurableSpace α] [PseudoMetricSpace α] {μ : Measure α} {g : α → F}

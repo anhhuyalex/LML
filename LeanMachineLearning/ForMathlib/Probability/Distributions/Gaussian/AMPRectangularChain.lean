@@ -101,17 +101,22 @@ theorem rectAmpField_add_two (k : ℕ) : rectAmpField lam gu gv gu' gv' u v ξ (
 
 end Iteration
 
-/-- Bounded denoisers with bounded Lipschitz derivatives. -/
-structure IsAmpDenoiser (g g' : ℕ → ℝ → ℝ) (B L M : ℕ → ℝ≥0) : Prop where
-  abs_le : ∀ k x, |g k x| ≤ B k
+/-- Denoisers with bounded Lipschitz derivatives. They are Lipschitz, and need not be bounded. -/
+structure IsAmpDenoiser (g g' : ℕ → ℝ → ℝ) (L M : ℕ → ℝ≥0) : Prop where
   hasDerivAt : ∀ k x, HasDerivAt (g k) (g' k x) x
   abs_deriv_le : ∀ k x, |g' k x| ≤ L k
   lipschitzWith_deriv : ∀ k, LipschitzWith (M k) (g' k)
 
 /-- A denoiser of an approximate message passing iteration is measurable. -/
-theorem IsAmpDenoiser.measurable {g g' : ℕ → ℝ → ℝ} {B L M : ℕ → ℝ≥0}
-    (h : IsAmpDenoiser g g' B L M) (k : ℕ) : Measurable (g k) :=
+theorem IsAmpDenoiser.measurable {g g' : ℕ → ℝ → ℝ} {L M : ℕ → ℝ≥0}
+    (h : IsAmpDenoiser g g' L M) (k : ℕ) : Measurable (g k) :=
   (continuous_iff_continuousAt.2 fun x => (h.hasDerivAt k x).continuousAt).measurable
+
+theorem IsAmpDenoiser.lipschitzWith {g g' : ℕ → ℝ → ℝ} {L M : ℕ → ℝ≥0}
+    (h : IsAmpDenoiser g g' L M) (k : ℕ) : LipschitzWith (L k) (g k) :=
+  lipschitzWith_of_nnNorm_deriv_le (fun x => (h.hasDerivAt k x).differentiableAt) fun x => by
+    rw [(h.hasDerivAt k x).deriv]
+    exact_mod_cast h.abs_deriv_le k x
 
 section StateEvolution
 
@@ -228,20 +233,19 @@ theorem rectAmpChainDenoiser_inactive {gu gv : ℕ → ℝ → ℝ} {c a : Bool}
     (h : xor c k.bodd ≠ a) (y x : ℝ) : rectAmpChainDenoiser gu gv c k (a, y) x = 0 := by
   simp [h.symm]
 
-/-- Bounded denoisers with a bounded Lipschitz derivative keep these properties along a chain. -/
-theorem isAmpDenoiser_rectAmpChain {gu gv gu' gv' : ℕ → ℝ → ℝ} {B L M : ℕ → ℝ≥0}
-    (hu : IsAmpDenoiser gu gu' B L M) (hv : IsAmpDenoiser gv gv' B L M) (c : Bool)
+/-- Denoisers with a bounded Lipschitz derivative keep these properties along a chain. -/
+theorem isAmpDenoiser_rectAmpChain {gu gv gu' gv' : ℕ → ℝ → ℝ} {L M : ℕ → ℝ≥0}
+    (hu : IsAmpDenoiser gu gu' L M) (hv : IsAmpDenoiser gv gv' L M) (c : Bool)
     (s : Bool × ℝ) :
     IsAmpDenoiser (fun k x => rectAmpChainDenoiser gu gv c k s x)
-      (fun k x => rectAmpChainDenoiser gu' gv' c k s x) B L M := by
+      (fun k x => rectAmpChainDenoiser gu' gv' c k s x) L M := by
   have h (g g' : ℕ → ℝ → ℝ) (k : ℕ) : (fun x => rectAmpChainDenoiser g g' c k s x) =
       if s.1 = xor c k.bodd then (bif s.1 then g' k else g k) else fun _ => 0 := by
     funext x
     split_ifs
     · cases s.1 <;> rfl
     · rfl
-  refine ⟨fun k x => ?_, fun k x => ?_, fun k x => ?_, fun k => ?_⟩
-  rotate_left
+  refine ⟨fun k x => ?_, fun k x => ?_, fun k => ?_⟩
   · rw [h gu gv k, show _ = _ from congrFun (h gu' gv' k) x]
     split_ifs <;> cases s.1
     exacts [hu.hasDerivAt k x, hv.hasDerivAt k x, hasDerivAt_const _ _, hasDerivAt_const _ _]
@@ -252,8 +256,6 @@ theorem isAmpDenoiser_rectAmpChain {gu gv gu' gv' : ℕ → ℝ → ℝ} {B L M 
     split_ifs <;> cases s.1
     exacts [hu.lipschitzWith_deriv k, hv.lipschitzWith_deriv k, LipschitzWith.const' _,
       LipschitzWith.const' _]
-  · split_ifs <;> cases s.1
-    exacts [hu.abs_le k x, hv.abs_le k x, by simp, by simp]
 
 theorem measurable_rectAmpChainDenoiser {gu gv : ℕ → ℝ → ℝ} (hu : ∀ k, Measurable (gu k))
     (hv : ∀ k, Measurable (gv k)) (c : Bool) (k : ℕ) :

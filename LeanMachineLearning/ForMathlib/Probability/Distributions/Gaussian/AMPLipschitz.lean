@@ -5,10 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPSecondMoment
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPStability
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPNoise
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPTruncation
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrixNorm
 
 /-!
 # State evolution for Lipschitz denoisers
@@ -29,7 +28,8 @@ noise matrix has operator norm of order `√N`.
 
 The theorem covers, for test functions of order `2`, the scalar case of Theorem 1 of Javanmard and
 Montanari (the symmetric matrix with side information depending on the block), and its rectangular
-counterpart is Theorem 1 of Bayati and Montanari. Differences: the denoisers here may use the whole
+counterpart, Theorem 1 of
+Bayati and Montanari, is in `AMPRectangular.lean`. Differences: the denoisers here may use the whole
 history, the matrix has a rank one spike, the side information is i.i.d. within a block with a
 bounded signal, and the convergence is in probability rather than almost sure.
 
@@ -47,71 +47,6 @@ open MeasureTheory ProbabilityTheory Finset Filter Topology
 open scoped RealInnerProductSpace NNReal Matrix Matrix.Norms.L2Operator
 
 namespace ProbabilityTheory
-
-/-! ### The operator norm of the noise -/
-
-section Noise
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The symmetrised matrix of `G` has operator norm at most `√2` times that of `G`. -/
-private theorem norm_goeMul_le (G : EuclideanSpace ℝ (ι × ι)) (q : EuclideanSpace ℝ ι) :
-    ‖goeMul G q‖ ≤ √2 * ‖Matrix.of fun i j => G (i, j)‖ * ‖q‖ := by
-  set A : Matrix ι ι ℝ := Matrix.of fun i j => G (i, j) with hA
-  have h : goeMul G q = (√2)⁻¹ • (WithLp.toLp 2 (A *ᵥ q.ofLp) +
-      WithLp.toLp 2 (Aᴴ *ᵥ q.ofLp) : EuclideanSpace ℝ ι) := by
-    ext i
-    simp only [PiLp.smul_apply, PiLp.add_apply, smul_eq_mul, Matrix.mulVec, dotProduct,
-      Matrix.conjTranspose_apply, star_trivial, hA, Matrix.of_apply, ← sum_add_distrib,
-      ← add_mul, div_eq_inv_mul]
-  have h1 : ‖(WithLp.toLp 2 (A *ᵥ q.ofLp) : EuclideanSpace ℝ ι)‖ ≤ ‖A‖ * ‖q‖ :=
-    Matrix.l2_opNorm_mulVec A q
-  have h2 : ‖(WithLp.toLp 2 (Aᴴ *ᵥ q.ofLp) : EuclideanSpace ℝ ι)‖ ≤ ‖A‖ * ‖q‖ :=
-    (Matrix.l2_opNorm_mulVec Aᴴ q).trans_eq (by rw [Matrix.l2_opNorm_conjTranspose])
-  have hs : (√2)⁻¹ * 2 = √2 := by rw [inv_mul_eq_div, Real.div_sqrt]
-  rw [h, norm_smul, Real.norm_of_nonneg (by positivity)]
-  refine (mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add h1 h2))
-    (by positivity)).trans_eq ?_
-  linear_combination (‖A‖ * ‖q‖) * hs
-
-/-- The noise map is Lipschitz if the noise matrix has operator norm of order `√N`. -/
-private theorem norm_goeAction_sub_le {L : ℝ} (hL : 0 ≤ L) {G : EuclideanSpace ℝ (ι × ι)}
-    (hG : ‖Matrix.of fun i j => G (i, j)‖ ≤ L * √(Fintype.card ι))
-    (m m' : ℕ → EuclideanSpace ℝ ι) (k : ℕ) :
-    ‖goeAction G k m - goeAction G k m'‖ ≤ √2 * L * ‖m k - m' k‖ := by
-  have hsub : goeMul G (m k) - goeMul G (m' k) = goeMul G (m k - m' k) := by
-    ext i
-    simp only [PiLp.sub_apply, div_sub_div_same, ← sum_sub_distrib, mul_sub]
-  rw [finrank_euclideanSpace, ← smul_sub, hsub, norm_smul,
-    Real.norm_of_nonneg (by positivity)]
-  refine (mul_le_mul_of_nonneg_left ((norm_goeMul_le G _).trans
-    (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hG (by positivity))
-      (norm_nonneg _))) (by positivity)).trans ?_
-  have h : (√(Fintype.card ι : ℝ))⁻¹ * √(Fintype.card ι) ≤ 1 := inv_mul_le_one_of_le₀ le_rfl
-    (Real.sqrt_nonneg _)
-  refine le_trans (le_of_eq (by ring)) (mul_le_of_le_one_right
-    (show 0 ≤ √2 * L * ‖m k - m' k‖ by positivity) h)
-
-end Noise
-
-/-- The operator norm of the noise matrix is of order `√N` with high probability. -/
-private theorem exists_tendsto_measureReal_opNorm_gt {ι : ℕ → Type*} [∀ n, Fintype (ι n)]
-    [∀ n, DecidableEq (ι n)] (hι : Tendsto (fun n => Fintype.card (ι n)) atTop atTop) :
-    ∃ L : ℝ, 0 < L ∧ Tendsto (fun n => (stdGaussian (EuclideanSpace ℝ (ι n × ι n))).real
-      {G | L * √(Fintype.card (ι n)) < ‖Matrix.of fun i j => G (i, j)‖}) atTop (𝓝 0) := by
-  obtain ⟨L, hL0, hL⟩ := exists_measureReal_l2_opNorm_gaussian_gt_le_exp 1
-  refine ⟨L, hL0, squeeze_zero (fun _ => measureReal_nonneg) (fun n => ?_)
-    (show Tendsto (fun n => L * Real.exp (-(Fintype.card (ι n) : ℝ))) atTop (𝓝 0) by
-      simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-        (tendsto_natCast_atTop_atTop.comp hι)).const_mul L)⟩
-  have h1 : MeasurePreserving (MeasurableEquiv.toLp 2 (ι n × ι n → ℝ))
-      (Measure.pi fun _ => gaussianReal 0 1) (stdGaussian (EuclideanSpace ℝ (ι n × ι n))) :=
-    ⟨(MeasurableEquiv.toLp 2 _).measurable, map_pi_eq_stdGaussian⟩
-  have h2 := h1.comp (measurePreserving_curry_symm fun (_ : ι n) (_ : ι n) => gaussianReal 0 1)
-  rw [measureReal_def, ← h2.measure_preimage_emb
-    ((MeasurableEquiv.curry (ι n) (ι n) ℝ).symm.trans
-      (MeasurableEquiv.toLp 2 _)).measurableEmbedding, ← measureReal_def]
-  exact hL (ι n) (ι n) (by rw [one_mul])
 
 /-! ### State evolution of the truncated denoisers along the level of truncation -/
 
@@ -135,7 +70,7 @@ local notation "X[" f "]" q:max => fun a : Fin K =>
 
 /-- The test function `∑ j, r (f j (x₁, …, x_j)) ^ 2` of the history has quadratic growth and is
 pseudo-Lipschitz, uniformly over the `1`-Lipschitz functions `r` with `|r u| ≤ |u|`. -/
-private theorem exists_pseudoLipschitz_history (h : IsAmpLipschitzDenoisers f f' C L M) (K : ℕ) :
+theorem exists_pseudoLipschitz_history (h : IsAmpLipschitzDenoisers f f' C L M) (K : ℕ) :
     ∃ Cq : ℝ, 0 ≤ Cq ∧ ∃ Lq : ℝ≥0, ∀ r : ℝ → ℝ, (∀ u v, |r u - r v| ≤ |u - v|) →
       (∀ u, |r u| ≤ |u|) →
       (∀ (x : Fin K → ℝ) s, |∑ j : Fin K, r (f j s fun a => x (Fin.castLE j.isLt.le a)) ^ 2| ≤
@@ -476,15 +411,6 @@ private theorem abs_average_ampMemField_sub_lt (h : IsAmpLipschitzDenoisers f f'
 
 end Compare
 
-/-! ### State evolution -/
-
-/-- An average of numbers which are at most `B` is at most `B`. -/
-private theorem average_le_of_forall_le {ι : Type*} [Fintype ι] {u : ι → ℝ} {B : ℝ} (hB : 0 ≤ B)
-    (h : ∀ i, u i ≤ B) : (Fintype.card ι : ℝ)⁻¹ * ∑ i, u i ≤ B := by
-  refine (mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => h i) (by positivity)).trans ?_
-  rw [sum_const, card_univ, nsmul_eq_mul, ← mul_assoc]
-  exact mul_le_of_le_one_left hB inv_mul_le_one
-
 /-- A small positive number which is small against two constants. -/
 private theorem exists_pos_mul_le_mul_le (a b : ℝ) {c d : ℝ} (hc : 0 < c)
     (hd : 0 < d) : ∃ e : ℝ, 0 < e ∧ a * e ≤ c ∧ b * e ≤ d := by
@@ -494,30 +420,6 @@ private theorem exists_pos_mul_le_mul_le (a b : ℝ) {c d : ℝ} (hc : 0 < c)
     · exact ((continuous_const_mul b).tendsto' 0 0 (mul_zero b)).eventually_le_const hd
   obtain ⟨e, h1, h2⟩ := (h.and self_mem_nhdsWithin).exists
   exact ⟨e, h2, h1⟩
-
-/-- A set covered by four events, the first depending on the noise only, outside a null set. -/
-private theorem measureReal_le_of_subset_union₄ {α β : Type*} [MeasurableSpace α]
-    [MeasurableSpace β] {μ : Measure α} [IsProbabilityMeasure μ] {ν : Measure β}
-    [IsProbabilityMeasure ν] {s : Set (α × β)} {t : Set β} {u v w : Set (α × β)}
-    {P : α × β → Prop} (h : ∀ p ∈ s, p.2 ∉ t → p ∉ u → p ∉ v → p ∉ w → P p → False)
-    (hP : ∀ᵐ p ∂μ.prod ν, P p) :
-    (μ.prod ν).real s ≤ ν.real t + (μ.prod ν).real u + (μ.prod ν).real v +
-      (μ.prod ν).real w := by
-  have h1 : (μ.prod ν).real (Set.univ ×ˢ t) = ν.real t := by
-    rw [measureReal_prod_prod, probReal_univ, one_mul]
-  have h2 : (μ.prod ν).real {p | ¬P p} = 0 := by rw [measureReal_def, ae_iff.1 hP]; rfl
-  have h3 : s ⊆ Set.univ ×ˢ t ∪ u ∪ v ∪ w ∪ {p | ¬P p} := by
-    intro p hp
-    by_contra hc
-    simp only [Set.mem_union, Set.mem_prod, Set.mem_univ, true_and, Set.mem_ofPred_eq, not_or,
-      not_not] at hc
-    exact h p hp hc.1.1.1.1 hc.1.1.1.2 hc.1.1.2 hc.1.2 hc.2
-  have h4 := measureReal_mono (μ := μ.prod ν) h3
-  have h5 := measureReal_union_le (μ := μ.prod ν) (Set.univ ×ˢ t ∪ u ∪ v ∪ w) {p | ¬P p}
-  have h6 := measureReal_union_le (μ := μ.prod ν) (Set.univ ×ˢ t ∪ u ∪ v) w
-  have h7 := measureReal_union_le (μ := μ.prod ν) (Set.univ ×ˢ t ∪ u) v
-  have h8 := measureReal_union_le (μ := μ.prod ν) (Set.univ ×ˢ t) u
-  linarith
 
 section Evolution
 
@@ -529,14 +431,6 @@ variable {J S : Type*} [Fintype J] [DecidableEq J] [Nonempty J] [MeasurableSpace
 
 /-- The law of the side information of a coordinate drawn uniformly. -/
 local notation "ν̄" => ∑ j, c j • ν j
-
-omit [Fintype J] [DecidableEq J] [Nonempty J] in
-/-- The signals of all coordinates are bounded, almost surely. -/
-private theorem ae_forall_abs_signal_le {ι : Type*} [Fintype ι] {b : ι → J} {Ω : Type*}
-    [MeasurableSpace Ω] {γ : Measure Ω} (hR : ∀ j, ∀ᵐ s ∂ν j, |σ s| ≤ R) :
-    ∀ᵐ p ∂(Measure.pi fun i => ν (b i)).prod γ, ∀ i, |σ (p.1 i)| ≤ R :=
-  Measure.quasiMeasurePreserving_fst.ae (eventually_all.2 fun i =>
-    (Measure.quasiMeasurePreserving_eval _ i).ae (hR (b i)))
 
 /-- State evolution for the squares of the history of the truncated denoisers and of its values
 under the Lipschitz denoisers, and for the squares of the truncation errors. -/
@@ -666,7 +560,7 @@ private theorem tendsto_measureReal_lipschitz_of_level (hσ : Measurable σ)
   rw [add_zero, add_zero, add_zero] at hsq
   refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_ hsq
   filter_upwards [hlamev] with n hn
-  refine measureReal_le_of_subset_union₄ (fun p hp => ?_)
+  refine measureReal_prod_le_of_subset_union₄ (fun p hp => ?_)
     (ae_forall_abs_signal_le (ν := ν) (b := b n) hR)
   intro hop' hW' hE' hψ' hσ'
   simp only [Set.mem_ofPred_eq, not_le, not_lt] at hp hop' hW' hE' hψ'
@@ -676,7 +570,7 @@ private theorem tendsto_measureReal_lipschitz_of_level (hσ : Measurable σ)
       (mul_le_mul_of_nonneg_right hΛop (norm_nonneg _)))
     htL (fun _ _ => rfl) ?_ ?_ hψL hsmall hεe hψ' htψ
   · refine (EuclideanSpace.norm_toLp_le_of_average_sq_le (abs_nonneg R)
-      (average_le_of_forall_le (sq_nonneg _) fun i => sq_le_sq.2 ?_)).trans
+      (Finset.inv_card_mul_sum_le (sq_nonneg _) fun i => sq_le_sq.2 ?_)).trans
       (mul_le_mul_of_nonneg_right hΛR (Real.sqrt_nonneg _))
     rw [abs_abs]
     exact (hσ' i).trans (le_abs_self R)

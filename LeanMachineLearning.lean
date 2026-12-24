@@ -705,7 +705,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPIteration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPLinear
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPLipschitz
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPLipschitzStability
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPMatrix
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPNoise
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPParameters
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangular
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangularChain

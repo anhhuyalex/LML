@@ -612,8 +612,9 @@ convergence of the denoisers lets $f^n_k$ be replaced by $f_k$ in every average.
         ProbabilityTheory.tendsto_measureReal_rectAmpField_fst_joint,
         ProbabilityTheory.tendsto_measureReal_rectAmpField_snd_joint}
   \leanok
-\uses{thm:inference-zk:amp-blocks, thm:inference-zk:amp-joint-state-evolution}
+\uses{thm:inference-zk:amp-blocks, thm:inference-zk:amp-lipschitz-stable}
 \zksource{Chapter 12, equations (12.87)--(12.100)}
+This has the form of \cite[Theorem~1]{bayati2011dynamics}, here with a rank one spike.
 Let $W=\sqrt{\lambda/n}\,u_*v_*^T+\xi$ be $n\times m$, the entries of $u_*$ and $v_*$ independent with
 laws $\mu_u,\mu_v$ supported in $[-R,R]$, independent of the standard Gaussian noise $\xi$. Start at
 $u^0=u_*$, $v^0=v_*$ and iterate
@@ -622,8 +623,11 @@ u^{k+1}=\frac{Wg^v_k(v^k)}{\sqrt n}-\Big(\frac1n\sum_jg^{v\prime}_k(v^k_j)\Big)g
 \qquad
 v^{k+1}=\frac{W^Tg^u_k(u^k)}{\sqrt n}-\Big(\frac1n\sum_ig^{u\prime}_k(u^k_i)\Big)g^v_{k-1}(v^{k-1}),
 \]
-with no second term for $k=0$, where the denoisers are bounded with bounded Lipschitz derivatives.
-If $n\to\infty$ and $m/n\to\alpha>0$, then for bounded $\psi$ Lipschitz in its first variable,
+with no second term for $k=0$, where the denoisers have bounded Lipschitz derivatives and need not be bounded.
+If $n\to\infty$ and $m/n\to\alpha>0$, then for $\psi$ pseudo-Lipschitz of order $2$,
+\[
+|\psi(x,s)|\le C(1+|x|^2),\qquad |\psi(x,s)-\psi(x',s)|\le L(1+|x|+|x'|)\,|x-x'|,
+\]
 \[
 \frac1n\sum_i\psi(u^k_i,u_{*i})\to\mathbb E\,\psi(\mu^u_kU+\tau^u_kZ,U),\qquad
 \frac1m\sum_j\psi(v^k_j,v_{*j})\to\mathbb E\,\psi(\mu^v_kV+\tau^v_kZ,V)
@@ -651,23 +655,23 @@ and the same for the iterates of $v$.
 \end{theorem}
 \begin{proof}
   \leanok
-\uses{thm:inference-zk:amp-blocks}
+\uses{thm:inference-zk:amp-blocks, thm:inference-zk:amp-lipschitz-stable}
 Take $N=n+m$ coordinates in two blocks, of sizes $n$ and $m$, and the symmetric iteration with
 $A=(G+G^T)/\sqrt{2N}$, signal strength $\lambda N/n$, and denoisers which read the iterate one step back,
 $p(\tau)=\tau-1$. At time $2k+c$, $c\in\{0,1\}$, the denoiser is $\sqrt{N/n}\,g^u_k$ on the first block or
 $\sqrt{N/n}\,g^v_k$ on the second, according to $c$, and zero on the other block. For
 $\xi_{ij}=(G_{i,n+j}+G_{n+j,i})/\sqrt2$, which is standard Gaussian, the iterate at time $2k+c-1$ (at time $0$
 if $k=c=0$) on the active block is exactly $u^k$ or $v^k$. So both chains $u^0,v^1,u^2,\dots$ and
-$v^0,u^1,v^2,\dots$ are read off one iteration. Apply
-Theorem~\ref{thm:inference-zk:amp-blocks} and the joint version of
-Theorem~\ref{thm:inference-zk:amp-joint-state-evolution} with $c=(1,\alpha)/(1+\alpha)$ and test functions
-supported on the active block, and divide by the proportion of that block.
+$v^0,u^1,v^2,\dots$ are read off one iteration. Write $\sqrt{N/n}=r_n\sqrt{1+\alpha}$ with $r_n\to1$, replace the
+signal by a version bounded by $R$ everywhere, and apply
+Theorem~\ref{thm:inference-zk:amp-lipschitz-stable} with $c=(1,\alpha)/(1+\alpha)$ and test functions
+supported on the active block. Divide by the proportion of that block.
 \end{proof}
 
 \begin{remark}[Comparison with the notes, rectangular recursion]\label{rem:inference-zk:amp-rectangular}
 The notes leave the initialisation arbitrary; here the iteration starts at the signals, and an
 uninformative start is obtained with constant denoisers at step $0$. Signals are bounded and
-denoisers are bounded with Lipschitz derivatives. An average over the coordinates of
+the convergence is in probability. An average over the coordinates of
 one side involves the iterates of that side only; $u^k$ and $v^l$ live on different coordinates.
 \end{remark}
 

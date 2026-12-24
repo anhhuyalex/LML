@@ -116,6 +116,41 @@ theorem ampCovarianceAt_succ_succ (s t : ℕ) :
               (ampStateEvolutionAt p ν σ lam f (p t)).2 ^ 2]) := by
   rw [ampCovarianceAt]
 
+/-- The state evolution depends on the signal only up to almost everywhere equality. -/
+theorem ampStateEvolutionAt_congr_ae {σ' : S → ℝ} (h : σ =ᵐ[ν] σ') (k : ℕ) :
+    ampStateEvolutionAt p ν σ lam f k = ampStateEvolutionAt p ν σ' lam f k := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    cases k with
+    | zero => simp only [ampStateEvolutionAt_zero]
+    | succ k =>
+      have hq : ∀ᵐ q ∂ν.prod (gaussianReal 0 1), σ q.1 = σ' q.1 :=
+        Measure.quasiMeasurePreserving_fst.ae h
+      rw [ampStateEvolutionAt_succ, ampStateEvolutionAt_succ, ih _ (p k).isLt]
+      refine Prod.ext (congrArg (√lam * ·) (integral_congr_ae (hq.mono fun q hq => ?_)))
+        (congrArg Real.sqrt (integral_congr_ae (hq.mono fun q hq => ?_)))
+      all_goals simp only [hq]
+
+/-- The state evolution covariances depend on the signal only up to almost everywhere
+equality. -/
+theorem ampCovarianceAt_congr_ae {σ' : S → ℝ} (h : σ =ᵐ[ν] σ') (s t : ℕ) :
+    ampCovarianceAt p ν σ lam f s t = ampCovarianceAt p ν σ' lam f s t := by
+  induction hn : s + t using Nat.strong_induction_on generalizing s t with
+  | _ n ih =>
+    cases s with
+    | zero => simp only [ampCovarianceAt_zero_left]
+    | succ s =>
+      cases t with
+      | zero => simp only [ampCovarianceAt_zero_right]
+      | succ t =>
+        have hs := (p s).isLt
+        have ht := (p t).isLt
+        rw [ampCovarianceAt_succ_succ, ampCovarianceAt_succ_succ,
+          ampStateEvolutionAt_congr_ae p ν σ lam f h, ampStateEvolutionAt_congr_ae p ν σ lam f h,
+          ih (p s + p t) (by omega) _ _ rfl]
+        refine integral_congr_ae ((Measure.quasiMeasurePreserving_fst.ae h).mono fun q hq => ?_)
+        simp only [hq]
+
 /-- The variance of state evolution is the covariance of a time with itself. -/
 theorem ampCovarianceAt_self {σ : S → ℝ} (hσ : Measurable σ) {f : ℕ → S → ℝ → ℝ}
     (hf : ∀ k, Measurable (Function.uncurry (f k))) (k : ℕ) :
