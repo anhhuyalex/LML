@@ -905,7 +905,8 @@ Take $X_i(\sigma)=\sigma_i$, $a=(1-t)/N$, $b=Q$, $w=t\rho-Q$ and $s=h^2+r$.
 \begin{lemma}[Adaptive paths]\label{lem:sg-tal:adaptive-path}
   \lean{exists_forall_abs_diag_sub_sub_le, exists_forall_abs_diag_polygon_sub_sum_le,
         adaptivePathRegion, convex_adaptivePathRegion, isCompact_adaptivePathRegion,
-        exists_polygon_mem_adaptivePathRegion, exists_abs_sub_le_of_product_error_left,
+        exists_polygon_mem_adaptivePathRegion, exists_abs_sub_sum_le_of_product_error,
+        exists_abs_sub_le_of_sum_rule, exists_forall_add_sub_le_of_sum_rule,
         exists_abs_sub_le_of_product_error_right, exists_abs_min_sub_le_of_product_error,
         abs_sub_saddle_le, adaptivePathRegion_def}
   \leanok
@@ -922,11 +923,17 @@ $\Phi(\theta,\theta)\le\Phi(\theta,\theta')$, and put $\varphi(\theta)=\Phi(\the
 \[
 \bigl|g(\theta,(1,q,r),\theta)-c\,r(\rho-q)-c\,(S(\theta)-r)(R(\theta)-q)\bigr|\le\eta .
 \]
-If $S\in[0,r_1]$ on $K$, then for all $q\in[0,q_1]$ and $\varepsilon>0$ there is an $r\in[0,r_1]$ with $|\varphi(1,q,r)-\varphi(0)-c\,r(\rho-q)|\le\eta+\varepsilon$. If $R\in[0,q_1]$ on $K$, then for all $r\in[0,r_1]$ and $\varepsilon>0$ there is such a $q\in[0,q_1]$.
+Let $S\in[0,r_1]$ on $K$. Then for every function $\psi:[0,r_1]\to[0,q_1]$ and every $\varepsilon>0$ there are $n\ge1$ and $r_0,\dots,r_{n-1}\in[0,r_1]$ with
+\[
+\Bigl|\varphi\Bigl(1,\frac1n\sum_{i<n}\psi(r_i),\frac1n\sum_{i<n}r_i\Bigr)-\varphi(0)-\frac1n\sum_{i<n}c\,r_i(\rho-\psi(r_i))\Bigr|\le\eta+\varepsilon .
+\]
+For a constant $\psi=q$ this says that there is an $r\in[0,r_1]$ with $|\varphi(1,q,r)-\varphi(0)-c\,r(\rho-q)|\le\eta+\varepsilon$. If $R\in[0,q_1]$ on $K$, then for all $r\in[0,r_1]$ and $\varepsilon>0$ there is such a $q\in[0,q_1]$.
 The functions in this setting can come from a minimum: let $F(\theta,x)$ be continuous in $\theta\in K$ for $x\in I$, with a derivative $g(\theta,x,q,r)$ in the direction
 $(1,q,r)$ that is jointly continuous, and let $m(\theta)\in I$ be a continuous choice of the minimizers of $F(\theta,\cdot)$ on $I$. Then the condition is needed only for
 $g(\theta,m(\theta),q,r)$, and the conclusions hold for $\varphi(\theta)=F(\theta,m(\theta))$.
 \item Let $F$ and $\Psi$ be such that for every $x\in A$ there is a $y\in B$ with $|F-\Psi(x,y)|\le\eta$, and for every $y\in B$ there is such an $x\in A$. If $\Psi(x_0,\cdot)$ has its maximum at $y_0$ and $\Psi(\cdot,y_0)$ has its minimum at $x_0$, then $|F-\Psi(x_0,y_0)|\le\eta$.
+\item Let the first conclusion of (2) hold for all $\psi$ with some error $\eta$, let $q_1>0$, and let $\varphi(1,q,r)\ge G(r)+P(q)$ for $q\in[0,q_1)$ and $r\in[0,r_1]$, where $P\le0$ is concave on $[0,q_1)$. Then for every $\varepsilon>0$ there is an $r\in[0,r_1]$ such that
+$G(r)+P(q)-c\,r(\rho-q)\le\varphi(0)+\eta+\varepsilon$ for all $q\in[0,q_1)$ at the same time.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -936,9 +943,13 @@ $g(\theta,m(\theta),q,r)$, and the conclusions hold for $\varphi(\theta)=F(\thet
 \Phi(\theta',\theta')-\Phi(\theta,\theta')\le\varphi(\theta')-\varphi(\theta)\le\Phi(\theta',\theta)-\Phi(\theta,\theta).
 \]
 By the mean value theorem both bounds are $h\,g(\theta,v,\theta)$ up to $\varepsilon h$, because $g$ is uniformly continuous on the compact set $K\times V\times K$. Sum over the steps. The directions $v_i$ can depend on $\theta_i$ in any way.
-(2) For the first claim take the slopes $q$ and $r_i=S(\theta_i)$. The product vanishes at every vertex, and the mean of $c\,r_i(\rho-q)$ is $c\,\bar r(\rho-q)$, where $\bar r$ is the mean of the $r_i$ and the last coordinate of the end point. For the second claim take the slopes
+(2) For the first claim take the slopes $r_i=S(\theta_i)$ and $\psi(r_i)$. The product vanishes at every vertex, and the end point is $(1,\frac1n\sum\psi(r_i),\frac1n\sum r_i)$. For $\psi=q$ the mean of $c\,r_i(\rho-q)$ is $c\,\bar r(\rho-q)$, where $\bar r$ is the mean of the $r_i$. For the second claim take the slopes
 $q_i=R(\theta_i)$ and $r$. For a minimum use (1) with $\Phi(\theta,\theta')=F(\theta,m(\theta'))$.
 (3) Take $x=x_0$ for the upper bound and $y=y_0$ for the lower bound.
+(4) Let $\psi(r)$ maximize $P(q)+c\,rq$ over $q\in[0,q_1)$ up to $\varepsilon$. Let $\bar q$ and $\bar r$ be the means of $\psi(r_i)$ and $r_i$. By Jensen's inequality $P(\bar q)\ge\frac1n\sum P(\psi(r_i))$. So for every $q\in[0,q_1)$ the first conclusion of (2) gives
+\[
+\varphi(0)+\eta\ge G(\bar r)+\frac1n\sum_{i<n}\bigl(P(\psi(r_i))+c\,r_i\psi(r_i)\bigr)-c\,\bar r\rho\ge G(\bar r)+P(q)+c\,\bar rq-c\,\bar r\rho-\varepsilon .
+\]
 \end{proof}
 
 \begin{lemma}[Centered overlap second moments at every positive size]
@@ -1040,14 +1051,17 @@ $F$, and take logarithms.
   \lean{MeasureTheory.mul_integral_sub_sq_mul_exp_le,
         MeasureTheory.exists_integral_sub_sq_mul_exp_concave_sub_mul_sq_le,
         ProbabilityTheory.exists_integral_sub_sq_mul_exp_le_gaussianReal,
-        ProbabilityTheory.variance_id_tilted_gaussianReal_le_one}
+        ProbabilityTheory.variance_id_tilted_gaussianReal_le_one,
+        ProbabilityTheory.variance_tilted_eq}
   \leanok
 \talsource{Lemmas~3.2.2, 3.2.3}
 \begin{enumerate}
 \item Let $c>0$, let $w$ have derivative $w'$, and suppose $c(x-x_0)^2\le-w'(x)(x-x_0)$ for all $x$. Then
 $e^{w}$ and $(x-x_0)^2e^{w}$ are integrable and $c\int(x-x_0)^2e^{w}\le\int e^{w}$.
 \item If $v$ is differentiable and concave with $e^{v}$ integrable for the standard Gaussian, the Gaussian
-measure tilted by $v$ has variance at most $1$.
+measure tilted by $v$ has variance at most $1$. Here, for any measure $\mu$ and any $X$ with $X^2e^f$ integrable, the
+variance of $X$ under the probability measure with density proportional to $e^f$ is
+$\int X^2e^f/\int e^f-(\int Xe^f/\int e^f)^2$.
 \item If $v$ is differentiable and concave, $\kappa>0$ and $w(x)=v(x)-\kappa x^2+dx$, there is $x_0$ with
 $|x_0|\le|v'(0)+d|/(2\kappa)$ such that $e^{w}$ and $(x-x_0)^2e^{w}$ are integrable and
 $2\kappa\int(x-x_0)^2e^{w}\le\int e^{w}$.
@@ -4385,23 +4399,37 @@ $A\ge0$ and $A\ge v$.
 \end{proof}
 
 \begin{lemma}[A ratio of Gaussian integrals]\label{lem:sg-tal:st-ratio}
-  \lean{ProbabilityTheory.exists_sq_integral_id_mul_exp_div_le}
+  \lean{MeasureTheory.integral_id_mul_mul_measureReal_Ici_le,
+        ProbabilityTheory.integral_id_mul_div_integral_le_gaussianPDFReal_div,
+        ProbabilityTheory.sq_integral_id_mul_exp_div_le}
   \leanok
   \uses{lem:sg-tal:st-mills}
-\talsource{Lemma~3.3.8}
-There is a universal constant $L$ such that for every nondecreasing $v\le0$ which vanishes on $[Y,\infty)$,
+\talsource{Lemma~3.3.8 for (3), which the book states with an unspecified universal constant $L$ in place of $2$; compare its proof for (1) and (2)}
+\begin{enumerate}
+\item Let $\mu$ be a measure on $\mathbb R$ and let $w\ge0$ be a function with $w=1$ on $[Y,\infty)$, such that $w$ and $xw(x)$ are integrable. Then
 \[
-\left(\frac{\mathbb E\,\xi e^{v(\xi)}}{\mathbb E\,e^{v(\xi)}}\right)^2\le\max(Y,0)^2+L .
+\int xw(x)\,d\mu(x)\cdot\mu([Y,\infty))\le\int_{[Y,\infty)}x\,d\mu(x)\cdot\int w\,d\mu .
 \]
+\item In particular, for a standard Gaussian $\xi$ and $A=p/T$ as in Lemma~\ref{lem:sg-tal:st-mills},
+$\mathbb E[\xi w(\xi)]/\mathbb E\,w(\xi)\le A(Y)$.
+\item For every nondecreasing $v$ which vanishes on $[Y,\infty)$,
+\[
+\left(\frac{\mathbb E\,\xi e^{v(\xi)}}{\mathbb E\,e^{v(\xi)}}\right)^2\le\max(Y,0)^2+2 .
+\]
+\end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
   \uses{lem:sg-tal:st-mills}
-Write $N$ and $Z$ for the numerator and the denominator. Since $e^v-e^{v(0)}$ has the sign of $\xi$,
-$N\ge0$. If $Y\ge1$, set $U=\mathbb E\,\mathbf 1_{\{\xi<Y\}}e^{v(\xi)}$. Then $N\le YU+p(Y)$ and $Z=U+T(Y)$,
-and Lemma~\ref{lem:sg-tal:st-mills} gives $p(Y)\le(Y+1/Y)T(Y)$; hence $N/Z\le Y+1/Y$ and
-$(N/Z)^2\le Y^2+3$. If $Y\le1$, then $N\le\mathbb E|\xi|\le1$ and $Z\ge T(1)$, so $(N/Z)^2\le T(1)^{-2}$.
-Take $L=\max(3,T(1)^{-2})$.
+(1) Let $U=\int_{(-\infty,Y)}w\,d\mu\ge0$, $T=\mu([Y,\infty))$ and $m=\int_{[Y,\infty)}x\,d\mu$. Then
+$\int xw\,d\mu\le YU+m$, $\int w\,d\mu=U+T$ and $YT\le m$. Hence
+$(YU+m)T=U\cdot YT+mT\le m(U+T)$.
+
+(2) By Lemma~\ref{lem:sg-tal:st-mills}, $m=p(Y)$ for the Gaussian law, and $T(Y)>0$.
+
+(3) The function $w=e^v$ is at most one, because $v$ is nondecreasing and vanishes on $[Y,\infty)$. The ratio is
+nonnegative, since $\mathbb E\,\xi e^{v(\xi)}\ge\mathbb E\,\xi\cdot\mathbb E\,e^{v(\xi)}=0$ by the association inequality for two
+nondecreasing functions. By (2) it is at most $A(Y)$, and $A(Y)^2\le\max(Y,0)^2+2$.
 \end{proof}
 
 \begin{lemma}[The negative half-line]\label{lem:sg-tal:st-half-line}
@@ -4439,10 +4467,10 @@ $-\int zV\le\int(-\min(z,0))V$; apply the Cauchy--Schwarz inequality.
         ProbabilityTheory.measurable_integral_mul_exp_comp_add_gaussianReal,
         ProbabilityTheory.measurable_integral_mul_exp_comp_add_div,
         ProbabilityTheory.abs_deriv_deriv_add_sq_deriv_le,
-        ProbabilityTheory.exists_sq_integral_id_mul_exp_comp_div_le,
+        ProbabilityTheory.sq_integral_id_mul_exp_comp_div_le,
         ProbabilityTheory.hasDerivAt_integral_mul_exp_comp_add_gaussianReal,
         ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal,
-        ProbabilityTheory.exists_sq_mul_integral_deriv_mul_exp_div_le}
+        ProbabilityTheory.sq_mul_integral_deriv_mul_exp_div_le}
   \leanok
   \uses{lem:sg-tal:st-ratio}
 \talsource{Lemma~3.3.10}
@@ -4455,10 +4483,9 @@ $\sup|f|$, and for measurable $f$ the ratio is measurable in any measurable shif
 $\frac{d}{dx}\mathbb E[f(\theta)e^{u(\theta)}]=\mathbb E[(f'+fu')(\theta)e^{u(\theta)}]$.
 \item If moreover $u'$ is differentiable with $u''$ bounded, then $v=\log Z$ satisfies $v'=A/Z$ and
 $v''=(A/Z)'=K/Z-(A/Z)^2$.
-\item There is a universal constant $L$ such that, if $c>0$, $u\le0$ is nondecreasing (differentiable or
-not) and $u=0$ on $[\tau,\infty)$, then for every $x$
+\item If $c>0$, $u$ is nondecreasing (differentiable or not) and $u=0$ on $[\tau,\infty)$, then for every $x$
 \[
-\Bigl(\frac{\mathbb E\,\xi e^{u(x+c\xi)}}{Z(x)}\Bigr)^2\le\max\Bigl(\frac{\tau-x}{c},0\Bigr)^2+L ,
+\Bigl(\frac{\mathbb E\,\xi e^{u(x+c\xi)}}{Z(x)}\Bigr)^2\le\max\Bigl(\frac{\tau-x}{c},0\Bigr)^2+2 ,
 \]
 and for differentiable $u$ the left side is $(c\,A(x)/Z(x))^2$.
 \end{enumerate}
@@ -4514,6 +4541,8 @@ second ratio are integrable. Substitute $v'=A/Z$ and $v''=K/Z-(A/Z)^2$ and integ
   \lean{ConcaveOn.deriv_nonneg_of_forall_ge_eq,
         ConcaveOn.le_of_forall_ge_eq,
         ConcaveOn.monotone_of_forall_ge_eq,
+        SpinGlasses.sub_le_sqrt_div_two_mul_inv,
+        SpinGlasses.exists_bound_of_replicaSymmetric_equations,
         SpinGlasses.exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations}
   \leanok
   \uses{lem:sg-tal:st-rbar-le-r, lem:sg-tal:st-half-line, lem:sg-tal:st-smoothing}
@@ -4533,6 +4562,10 @@ If
 q=\frac{r+h^2}{(2\kappa+r-\bar r)^2},
 \]
 then $0\le q<\rho$, $q\le C$ and $\rho\le C$; if moreover $\kappa\le\kappa_1$, then $(\rho-q)^{-1}\le C$.
+
+The bounds use only the following properties. Let $s>0$, $q=(r+h^2)s^2$, $s^{-1}=2\kappa+r-\bar r$ and
+$r=\alpha\,\mathbb E\,V(z\sqrt q)^2$ for a function $V$ with $sV(y)^2\le\max((\tau-y)/\sqrt s,0)^2+2$ for all $y$, and let
+$\bar r\le r$ and $r-\bar r\le\sqrt{\alpha/2}\,s^{-1}$. Then $q\le C$ and $q+s\le C$, and $s^{-1}\le C$ if $\kappa\le\kappa_1$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -4561,13 +4594,14 @@ $a>\tfrac12$ and $a\alpha_1<1$. By Lemma~\ref{lem:sg-tal:st-half-line} there is 
 $\mathbb E\min(z-b,0)^2<a$ for $|b|<\delta$. If $q>(\tau/\delta)^2+1$ then $b=\tau/\sqrt q$ satisfies
 $b<\delta$, and Lemma~\ref{lem:sg-tal:st-smoothing}(4) at $x=z\sqrt q$ gives
 \[
-s^2V(z\sqrt q)^2\le q\min(z-b,0)^2+Ls .
+s^2V(z\sqrt q)^2\le q\min(z-b,0)^2+2s .
 \]
-Hence $rs^2\le\alpha(qa+Ls)$, and $q=rs^2+h^2s^2$ yields
+Hence $rs^2\le\alpha(qa+2s)$, and $q=rs^2+h^2s^2$ yields
 \[
-(1-a\alpha_1)\,q\le\frac{h_0^2}{(2\kappa_0)^2}+\frac{\alpha_1L}{2\kappa_0}.
+(1-a\alpha_1)\,q\le\frac{h_0^2}{(2\kappa_0)^2}+\frac{2\alpha_1}{2\kappa_0}.
 \]
-This bounds $q$ in all cases; finally $\rho=q+s$.
+This bounds $q$ in all cases; finally $\rho=q+s$. Step~2 and the last line of Step~1 use only the properties of $V$ listed
+at the end of the theorem.
 \end{proof}
 
 \begin{remark}[Differences from Section~3.3 and printed corrections]\label{rem:sg-tal:st-section33-bounds}
@@ -4836,7 +4870,8 @@ $G(x_1,\rho_1)<G(x_2,\rho_2)$. Exchanging the two points gives the reverse stric
   \lean{SpinGlasses.hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap,
         SpinGlasses.hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero,
         SpinGlasses.eq_zero_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero,
-        SpinGlasses.shcherbinaTirozziHardFunctional_critical_iff}
+        SpinGlasses.shcherbinaTirozziHardFunctional_critical_iff,
+        ProbabilityTheory.hasDerivWithinAt_integral_log_gaussianTail_overlap}
   \leanok
   \uses{def:sg-tal:st-hard-functional, lem:sg-tal:st-hard-derivatives, lem:sg-tal:st-mills-affine}
 \talsource{Theorem~3.3.1 and (3.122), the case $q=0$; for (4) compare (3.76) and (3.77), which are the equations for a smooth $u$}
@@ -4862,8 +4897,10 @@ $\partial_qF(q,\rho)=0=\partial_\rho F(q,\rho)$, with the right derivative in $q
 \begin{proof}
   \leanok
   \uses{def:sg-tal:st-hard-functional, lem:sg-tal:st-hard-derivatives, lem:sg-tal:st-mills-affine}
-(1) For $q>0$ this is Lemma~\ref{lem:sg-tal:st-hard-derivatives}. At $q=0$: the function $F(\cdot,\rho)$ and the right side of
-(1) are continuous on $[0,\rho)$, by the continuity of the averages in Lemma~\ref{lem:sg-tal:st-mills-affine}. A function
+(1) It is enough to show that $q\mapsto\mathbb E\log\mathbb P(\xi\ge W)$ has the derivative
+$-\mathbb EA(W)^2/(2(\rho-q))$ for $0\le q<\rho$, one-sided at $q=0$; the other terms of $F$ are elementary. For $q>0$ see
+Lemma~\ref{lem:sg-tal:st-hard-derivatives}. At $q=0$: this function and the formula for its derivative
+are continuous on $[0,\rho)$, by the continuity of the averages in Lemma~\ref{lem:sg-tal:st-mills-affine}. A function
 which is continuous at the endpoint and whose derivative has a limit there has that limit as one-sided derivative.
 
 (2) This is (1) at $q=0$, where $W=\tau/\sqrt\rho$ is not random.
@@ -4961,12 +4998,13 @@ conditions imposed by the book, with a derivative bound that may depend on $\eta
         SpinGlasses.continuousOn_shcherbinaTirozziHardFunctional_critical_branch,
         SpinGlasses.exists_forall_dist_le_of_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.uniform_close_shcherbinaTirozziHardFunctional_critical,
+        SpinGlasses.isCompact_setOf_shcherbinaTirozziHardFunctional_critical,
         IsCompact.exists_forall_dist_snd_le_of_dist_fst_le,
         IsCompact.exists_mem_uniformity_of_factors}
   \leanok
   \uses{thm:sg-tal:st-soft-existence, thm:sg-tal:st-rs-bounds, lem:sg-tal:st-smooth-cutoff,
         thm:sg-tal:st-hard-uniqueness-boundary}
-\talsource{Theorem~3.3.1}
+\talsource{Theorem~3.3.1; for the compactness compare the proof of Corollary~3.3.4}
 For $0\le\alpha<2$, $\kappa>0$, $h\in\mathbb R$, and $\tau\ge0$, there is a unique pair
 $(q_0,\rho_0)$ with $0\le q_0<\rho_0$ such that
 \[
@@ -4974,7 +5012,8 @@ $(q_0,\rho_0)$ with $0\le q_0<\rho_0$ such that
 \]
 At $q_0=0$, use the right derivative in $q$. The critical pair is uniformly continuous
 in $(\alpha,\kappa,h)$ on $[0,\alpha_0]\times[\kappa_0,\kappa_1]\times[-h_0,h_0]$,
-where $\alpha_0<2$, $\kappa_0>0$, and $\tau$ is fixed.
+where $\alpha_0<2$, $\kappa_0>0$, and $\tau$ is fixed. The set of the points $((\alpha,\kappa,h),(q_0,\rho_0))$ with
+$(\alpha,\kappa,h)$ in this box and $(q_0,\rho_0)$ critical is compact.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5611,7 +5650,8 @@ fourth-moment bound in Lemma~\ref{lem:sg-tal:st-overlap-second-moments}.
   \lean{SpinGlasses.isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft,
         SpinGlasses.exists_bound_of_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.exists_soft_rs_close_to_hard,
-        SpinGlasses.exists_soft_rs_close_to_hard_unconditional}
+        SpinGlasses.exists_soft_rs_close_to_hard_unconditional,
+        IsCompact.eventually_forall_mem_of_tendsto}
   \leanok
   \uses{thm:sg-tal:st-rs-bounds, thm:sg-tal:st-hard-existence,
         thm:sg-tal:st-hard-uniqueness-boundary, lem:sg-tal:st-mills, lem:sg-tal:st-ratio}
@@ -5631,22 +5671,28 @@ critical point $(q_0,\rho_0)$ exists and satisfies
   \uses{thm:sg-tal:st-rs-bounds, thm:sg-tal:st-hard-existence,
         thm:sg-tal:st-hard-uniqueness-boundary, lem:sg-tal:st-mills, lem:sg-tal:st-ratio}
 \emph{Step 1 (a priori bounds).} Theorem~\ref{thm:sg-tal:st-rs-bounds} bounds $q_n,\rho_n,(\rho_n-q_n)^{-1}\le C$
-uniformly for soft solutions. The same argument applied to the inverse Mills ratio (via
-$A(v)^2\le(\max(v,0))^2+2$ and Gaussian integration by parts) bounds $q_{0,n},\rho_{0,n},(\rho_{0,n}-q_{0,n})^{-1}\le C_0$
+uniformly for soft solutions. The last part of the same theorem, applied to $V(y)=s^{-1/2}A((\tau-y)/\sqrt s)$ with the inverse
+Mills ratio $A$ (where $A(v)^2\le(\max(v,0))^2+2$, and Gaussian integration by parts bounds $r-\bar r$), bounds $q_{0,n},\rho_{0,n},(\rho_{0,n}-q_{0,n})^{-1}\le C_0$
 uniformly for hard critical points.
 
-\emph{Step 2 (soft-to-hard limit).} Assume for contradiction that a counterexample sequence exists with
-$\varepsilon_n'=(n+1)^{-1}$. Extract a converging subsequence
-$(\alpha_n,\kappa_n,h_n,q_n,\rho_n,q_{0,n},\rho_{0,n})\to(\alpha,\kappa,h,q,\rho,q_0,\rho_0)$ with
-$0\le q<\rho$ and $0\le q_0<\rho_0$. Rewriting the soft ratios via Gaussian integration by parts as
+\emph{Step 2 (soft-to-hard limit).} The following general fact is used. Let $P_{\varepsilon'}$ be a property of the points of
+a compact metric space, and let $U$ be an open set that contains the limit of every convergent sequence of points $x_n$ with
+$P_{\varepsilon'_n}(x_n)$ and $\varepsilon'_n\downarrow0$. Then $P_{\varepsilon'}(x)$ implies $x\in U$ for all small $\varepsilon'$;
+otherwise a sequence of points outside $U$ has a convergent subsequence. Here a point consists of $(\alpha,\kappa,h)$, a hard critical
+point $(q_0,\rho_0)$ and a soft solution $(q,\rho)$ for some $u$ with $\exp u(\tau-\varepsilon')\le\varepsilon'$, and $U$ is the set
+where the two pairs differ by less than $\varepsilon$. By Step~1 the points lie in a compact set on which $q<\rho$ and $q_0<\rho_0$.
+
+Take a convergent sequence of such points. Rewriting the soft ratios via Gaussian integration by parts as
 $V_n(y)=c_n^{-1}\mathbb E[\xi e^{u_n}]/\mathbb E[e^{u_n}]$ and
 $W_n(y)=c_n^{-2}\mathbb E[(\xi^2-1)e^{u_n}]/\mathbb E[e^{u_n}]$ and applying dominated convergence
 (using Lemma~\ref{lem:sg-tal:st-ratio} and $|W_n|\le V_n^2+c_n^{-2}$), $(r_n,\bar r_n)$ converge to the
-hard Mills-ratio integrals and $(q,\rho)$ is a hard critical point at $(\alpha,\kappa,h)$. By closedness
-of the hard critical set, $(q_0,\rho_0)$ is also a hard critical point at $(\alpha,\kappa,h)$.
+hard Mills-ratio integrals, and the limit $(q,\rho)$ is a hard critical point at the limit $(\alpha,\kappa,h)$. The limit
+$(q_0,\rho_0)$ is also a hard critical point there, since the set of hard critical points is compact
+(Theorem~\ref{thm:sg-tal:st-hard-existence}).
 
-\emph{Step 3 (uniqueness).} By Theorem~\ref{thm:sg-tal:st-hard-uniqueness-boundary}, $(q,\rho)=(q_0,\rho_0)$,
-contradicting $|q_n-q_{0,n}|>\varepsilon$ or $|\rho_n-\rho_{0,n}|>\varepsilon$.
+\emph{Step 3 (uniqueness).} By Theorem~\ref{thm:sg-tal:st-hard-uniqueness-boundary}, $(q,\rho)=(q_0,\rho_0)$, so the limit
+lies in $U$.
+
 \emph{Step 4 (supply the hard point).} Apply Theorem~\ref{thm:sg-tal:st-hard-existence}
 at the same $\alpha,\kappa,h,\tau$ and use the conditional estimate just proved.
 Formalized in \texttt{HardConstraintStability} and \texttt{HardConstraintExistence}.
@@ -7664,9 +7710,7 @@ $\frac12(1-\frac MN)\log v$.
 \end{proof}
 
 \begin{theorem}[The minimax formula for a family of potentials]\label{thm:sg-tal:st-family-minimax}
-  \lean{sub_mul_abs_sub_le_of_hasDerivAt_div_sq,
-        ConcaveOn.le_add_abs_mul_of_sub_mul_log,
-        SpinGlasses.exists_free_energy_minimax_bounds}
+  \lean{SpinGlasses.exists_free_energy_minimax_bounds}
   \leanok
   \uses{thm:sg-tal:st-free-energy-mean-overlaps, lem:sg-tal:st-lines-rays}
 \litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Theorem~2.1, (2.8), for one potential, every
@@ -7683,24 +7727,13 @@ In short, $F_0=\sup_{\rho>0}\inf_{0\le q<\rho}\Psi(\rho,q)$ up to $K/\sqrt N$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:st-free-energy-mean-overlaps, lem:sg-tal:st-lines-rays}
-By Theorem~\ref{thm:sg-tal:st-free-energy-mean-overlaps}, $F_0$ is $\Psi(\rho_*,q_*)$ up to $K/\sqrt N$, and the gradient at this point is at most $K/\sqrt N$.
-
-(1) Take $\rho=\rho_*$. By Lemma~\ref{lem:sg-tal:st-lines-rays}(1), $g$ is increasing with slope at least $1-a$ and $|g(q_*)|\le K/\sqrt N$. So
-$\partial_q\Psi$ is at least $-K/\sqrt N$ to the right of $q_*$ and at most $K/\sqrt N$ to the left. The slope is needed near
-$q=\rho$, where the factor $(\rho-q)^{-2}$ is large: there $g\ge0$.
-
-(2) The ray through $(\rho_*,q_*)$ contains a point with the given $\rho$, since $c^2v^2+v$ takes all positive values. With $v_*=\rho_*-q_*$ and $m$ the
-derivative on the ray at $v_*$, concavity gives
-\[
-\Psi\le\Psi(\rho_*,q_*)+m(v-v_*)-\frac{1-a}2\Bigl(\frac v{v_*}-1-\log\frac v{v_*}\Bigr)\le\Psi(\rho_*,q_*)+|m|v_*
-\]
-if $|m|v_*\le\frac{1-a}4$. This holds for large $N$, because $|m|\le K/\sqrt N$.
+  \uses{thm:sg-tal:st-minimax-load-two}
+This is Theorem~\ref{thm:sg-tal:st-minimax-load-two} for $a<1$, where no condition on a half-line is needed.
 \end{proof}
 
 \begin{remark}[Range, and Theorem~3.1 of Chen and El Alaoui]\label{rem:sg-tal:st-family-range}
-The condition $M\le aN$ with $a<1$ is used only in Lemma~\ref{lem:sg-tal:st-lines-rays} and Theorem~\ref{thm:sg-tal:st-family-minimax}, and is the range of Theorem~3.1 of the paper. The
-earlier statements need $M\le10N$. For one threshold $\tau\ge0$, Section~\ref{sec:sg-tal:gardner-sphere} covers all densities below the
+The condition $M\le aN$ with $a<1$ is the range of Theorem~3.1 of the paper. The earlier statements need $M\le10N$. For loads up to $2$ and potentials which are bounded below on a half-line, the formula is Theorem~\ref{thm:sg-tal:st-minimax-load-two}. Lemma~\ref{lem:sg-tal:st-lines-rays} is not needed for
+the formula. It is used for the hard constraints in Section~\ref{sec:sg-tal:st-threshold-law}, where the load is less than $1$. For one threshold $\tau\ge0$, Section~\ref{sec:sg-tal:gardner-sphere} covers all densities below the
 critical one, up to $2$. The proof there uses the sign of $\tau$. The thresholds $\kappa-xs_k$ take both signs for every
 $\kappa$, so that argument does not apply to them.
 
@@ -7751,6 +7784,10 @@ for $h=0$ plus $h\sum_ig_{0,i}\langle\sigma_i\rangle_{h=0}$, and the last term h
 \begin{theorem}[The confinement with a prescribed self-overlap]\label{thm:sg-tal:st-confinement-load-two}
   \lean{SpinGlasses.exists_measureReal_stdGaussian_cone_lt_exp_le,
         SpinGlasses.exists_le_shcherbinaTirozzi_freeEnergy_of_load_lt_two,
+        Matrix.det_smul_one_add_transpose_mul_mul_pow,
+        le_log_integral_exp_neg_mul_sq_norm_sub_sum_sq,
+        SpinGlasses.le_shcherbinaTirozzi_freeEnergy_of_quadratic,
+        SpinGlasses.le_shcherbinaTirozzi_freeEnergy,
         SpinGlasses.exists_le_selfOverlap_of_load_lt_two,
         SpinGlasses.mul_selfOverlap_le,
         SpinGlasses.integrable_freeEnergy_of_random,
@@ -7772,10 +7809,14 @@ satisfies $\mathbb P(\gamma(A)<e^{-CN})\le Ke^{-N/K}$.
 \[
 F_N(\kappa)\ge\frac12\log\frac\pi\kappa-C-\bar b\Bigl(1+\sqrt{\frac{Ke^{-N/K}}\kappa}\Bigr).
 \]
-If also $\kappa\le1$ and $Ke^{-N/K}\le\kappa$, then $m_N(\kappa)\ge\frac12\log\frac1\kappa-C-2\bar b-\frac{h^2}4$.
-\item For all $M\le10N$ and $\kappa>0$, without the condition on the half-lines,
+Without the condition on the half-lines, for every load and $\kappa\le1$,
+\[
+F_N(\kappa)\ge\frac12\log\pi+\frac12\Bigl(1-\frac MN\Bigr)\log\frac1\kappa-2\bar b .
+\]
+There is $c>0$, which depends only on $a$, such that for $\kappa\le1$ with $Ke^{-N/K}\le\kappa$ we have $m_N(\kappa)\ge c\log\frac1\kappa-C-2\bar b-\frac{h^2}4$, if $a<1$ or if the condition on the half-lines holds.
+\item For all $M$ and $\kappa>0$, without the condition on the half-lines, $F_N(\kappa)\ge\frac12\log\frac\pi\kappa-\bar b(1+\kappa^{-1/2})$. For all $M\le10N$ also
 $\frac\kappa2m_N(\kappa)\le\frac12\log2+\frac{h^2}{2\kappa}+\bar b(1+\kappa^{-1/2})$.
-\item Let the potentials and the numbers $b_k\ge0$ be random, independent of the disorder $(g,g_0)$, jointly measurable, with the bounds of (2) for every value and $\mathbb Eb_k\le D$. Let $\overline F_N$ and $\overline m_N$ be the means of $F_N$ and $m_N$ over the
+\item Let the potentials and the numbers $b_k\ge0$ be random, independent of the disorder $(g,g_0)$, jointly measurable, with $-b_k(1+|x|)\le u_k(x)\le0$ and $\mathbb Eb_k\le D$. If $a\ge1$, let the condition on the half-lines hold for every value. Let $\overline F_N$ and $\overline m_N$ be the means of $F_N$ and $m_N$ over the
 potentials. There are $0<\kappa_0\le\kappa_1$ and $N_0$, which depend only on $a,D,h_0,\rho_0,\rho_1$, such that for all $N\ge N_0$, $M\le aN$ and $|h|\le h_0$ we have $\overline m_N(\kappa_1)<\rho_0$ and $\rho_1<\overline m_N(\kappa_0)$. So for every
 $\rho\in[\rho_0,\rho_1]$ there is $\kappa\in[\kappa_0,\kappa_1]$ with $\overline m_N(\kappa)=\rho$. This $\kappa$ minimizes $\kappa'\mapsto\overline F_N(\kappa')+\kappa'\rho$ over $\kappa'>0$.
 \end{enumerate}
@@ -7788,12 +7829,18 @@ A monotone potential with $-D(1+|x|)\le u_k(x)\le0$ satisfies the condition in (
 
 (2) By Lemma~\ref{lem:sg-tal:st-confinement-monotone}(4) let $h=0$. The law of $g_k$ is symmetric, so we may assume that each $u_k$ is at least $-b_k$ on $[0,\infty)$. On the cone $A$ the sum of the potentials is at least $-N\bar b$, and $\gamma(A)$ does not change under a dilation, so
 $\log Z_N\ge\frac N2\log\frac\pi\kappa-N\bar b+\log\gamma(A)$. For every disorder, Jensen's inequality for the Gaussian measure with the density $(\kappa/\pi)^{N/2}e^{-\kappa\|\sigma\|^2}$ gives $\log Z_N\ge\frac N2\log\frac\pi\kappa-\sum_kb_k\bigl(1+\bigl(\frac1{\kappa N}\sum_ig_{k,i}^2\bigr)^{1/2}\bigr)$. Use
-the first bound outside the event of (1), and the second bound on this event. By the Cauchy--Schwarz inequality the last term on the event has mean at most $N\bar b(Ke^{-N/K}/\kappa)^{1/2}$. For the bound of $m_N$, Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1),(5) gives
-\[
-m_N(\kappa)\ge(1-\kappa)\,m_N(\kappa)\ge F_N(\kappa)-F_N(1)\ge\frac12\log\frac1\kappa-C-2\bar b-\frac{h^2}4 .
-\]
+the first bound outside the event of (1), and the second bound on this event. By the Cauchy--Schwarz inequality the last term on the event has mean at most $N\bar b(Ke^{-N/K}/\kappa)^{1/2}$.
 
-(3) The second bound in the proof of (2) holds for every disorder. With Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1),(5) it gives the bound for
+For the second bound use $1+|x|\le\frac12(3+x^2)$. So $\log Z_N$ is at least $-\frac32\sum_kb_k$ plus the logarithm of $\int e^{-\kappa\|\sigma\|^2-\|X\sigma\|^2}d\sigma$, where $X$ has the entries $(b_k/(2N))^{1/2}g_{k,i}$. This integral is $\pi^{N/2}\det(\kappa+X^TX)^{-1/2}$, and
+$\det(\kappa+X^TX)=\kappa^{N-M}\det(\kappa+XX^T)$ with $\log\det(\kappa+XX^T)\le(\kappa-1)M+\sum X_{k,i}^2$. The mean of $\sum X_{k,i}^2$ is $\frac12\sum_kb_k$.
+
+For the bound of $m_N$, Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1),(5) gives
+\[
+m_N(\kappa)\ge(1-\kappa)\,m_N(\kappa)\ge F_N(\kappa)-F_N(1),
+\]
+and one of the two bounds applies to $F_N(\kappa)$, with $c=\frac12$ or $c=\frac{1-a}2$.
+
+(3) The bound by Jensen's inequality in the proof of (2) holds for every disorder, and it gives the bound of $F_N$. With Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1),(5) it gives the bound for
 $\frac\kappa2m_N(\kappa)\le F_N(\frac\kappa2)-F_N(\kappa)$.
 
 (4) Take the mean of (2) and (3) over the potentials, where $\mathbb E\bar b\le|a|D$. By (2) $\overline m_N(\kappa_0)>\rho_1$ for a small $\kappa_0$ and all large $N$, and by (3) $\overline m_N(\kappa_1)<\rho_0$ for a large $\kappa_1$. The function $\overline m_N$ is nonincreasing and
@@ -7802,7 +7849,7 @@ point is a minimizer.
 \end{proof}
 
 \begin{remark}[Use, and small $N$]\label{rem:sg-tal:st-confinement-load-two}
-Theorem~\ref{thm:sg-tal:st-confinement-load-two} is a first step towards the minimax formula of Theorem~\ref{thm:sg-tal:st-family-minimax} for loads up to $2$. That formula is proved here only for $a<1$. Part (4) is only for $N\ge N_0$. For $M>N$ the cone $A$ has empty interior with
+Theorem~\ref{thm:sg-tal:st-confinement-load-two} is used for the minimax formula of Theorem~\ref{thm:sg-tal:st-minimax-load-two}. The restriction $a<2$ comes from here: the bound in part (1) has no analogue for $a>2$, because for $M\ge(2+\varepsilon)N$ the cone $A$ is $\{0\}$ with a probability that tends to $1$, by Theorem~\ref{thm:sg-tal:wendel}. Part (4) is only for $N\ge N_0$. For $M>N$ the cone $A$ has empty interior with
 positive probability, and then the first bound in the proof of (2) says nothing. Random potentials are needed for the path of Corollary~\ref{cor:sg-tal:st-path-overlaps}, where the variables $v_k$ are a part of the potential.
 \end{remark}
 
@@ -7871,14 +7918,15 @@ since $m_{\theta'}$ is decreasing. The bound from below is the same, so $\kappa$
         ProbabilityTheory.continuous_smoothedPotential,
         ProbabilityTheory.exists_confining_random_constraints,
         SpinGlasses.exists_confining_path,
+        SpinGlasses.path_freeEnergy_add_mul_le_of_selfOverlap_eq,
         SpinGlasses.exists_path_confinement}
   \leanok
   \uses{cor:sg-tal:st-path-overlaps, thm:sg-tal:st-confinement-load-two}
-\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:st-path-sum-rule}. Compare Chen and El Alaoui 2026, arXiv:2606.06469, supplement, Lemma~S.2.1(2), where the confinement is chosen in the limit and for loads less than $1$}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:st-path-sum-rule}. For the convexity in the confinement compare Camilli, Contucci and Mingione (arXiv:2612.04291), Lemma~3.9, (3.36)--(3.37). Their path (3.10) has a confinement that increases with the velocity in (3.16), and no prescribed self-overlap}
 Let $a<2$, $D,h_0,r_1\ge0$ and $0<\rho_0\le\rho_1$. There are $0<\kappa_0\le\kappa_1$ and $N_0$, which depend only on these numbers, with the following property. Let $N\ge N_0$, $M\le aN$, $|h|\le h_0$ and $\rho\in[\rho_0,\rho_1]$. Let the $u_k$ be Lipschitz with
-$-D(1+|y|)\le u_k(y)\le0$, and let each $u_k$ be at least $-D$ on $[0,\infty)$ or on $(-\infty,0]$. Then there is a continuous function $\kappa:K_\rho\to[\kappa_0,\kappa_1]$ such that for all $\theta\in K_\rho$
+$-D(1+|y|)\le u_k(y)\le0$. If $a\ge1$, let each $u_k$ be at least $-D$ on $[0,\infty)$ or on $(-\infty,0]$. Then there is a continuous function $\kappa:K_\rho\to[\kappa_0,\kappa_1]$ such that for all $\theta\in K_\rho$
 \[
-\mathbb E\langle R_{11}\rangle_{\theta,\kappa(\theta)}=\rho,\qquad F(\theta,\kappa(\theta))\le F(\theta,\kappa')\quad\text{for all }\kappa'\in[\kappa_0,\kappa_1].
+\mathbb E\langle R_{11}\rangle_{\theta,\kappa(\theta)}=\rho,\qquad F(\theta,\kappa(\theta))\le F(\theta,\kappa')\quad\text{for all }\kappa'>0.
 \]
 The numbers $\kappa_0,\kappa_1,N_0$ do not depend on the Lipschitz constants.
 \end{theorem}
@@ -7892,6 +7940,8 @@ less than $\rho_0$ at $\kappa_1$, for all $\theta\in K_\rho$.
 
 \emph{Continuity.} The coefficients $\sqrt{1-t}$, $\sqrt Q$, $\sqrt{t\rho-Q}$ and $\sqrt{h^2+r}$ are continuous and bounded on $K_\rho$, and $(y,s)\mapsto\log\mathbb E_\xi e^{u_k(y+s\xi)}$ is continuous for a Lipschitz function $u_k\le0$. The energy is at most
 $\sqrt{h^2+r_1}\,\|g_0\|\,\|\sigma\|-\kappa_0\|\sigma\|^2$, and for $\|\sigma\|\le1$ it is at least $-C\,S$ with $S=1+\sum|g_{k,i}|+\sum|v_k|+\sum|g_{0,i}|$, up to the choice of $C$, which can depend on $N$. All moments of $S$ are finite. Use Lemma~\ref{lem:sg-tal:quenched-confined}(3) with $c=N\rho$.
+
+\emph{The minimum over all $\kappa'>0$.} Lemma~\ref{lem:sg-tal:quenched-confined}(2) on an interval that contains $\kappa(\theta)$ and $\kappa'$ gives $(\kappa(\theta)-\kappa')\rho\le F(\theta,\kappa')-\kappa'\rho-F(\theta,\kappa(\theta))+\kappa(\theta)\rho$.
 \end{proof}
 
 \begin{lemma}[The product error]\label{lem:sg-tal:sum-rule-product-error}
@@ -7901,7 +7951,7 @@ $\sqrt{h^2+r_1}\,\|g_0\|\,\|\sigma\|-\kappa_0\|\sigma\|^2$, and for $\|\sigma\|\
         ProbabilityTheory.continuousOn_integral_sum_rule,
         ProbabilityTheory.abs_integral_sum_rule_sub_product_le_of_confining}
   \leanok
-\litsource{No source found for this model-free form. Compare Barbier, Krzakala, Macris, Miolane and Zdeborov\'a 2017, arXiv:1708.03395, Proposition~5, where the product error vanishes by the choice of the path}
+\litsource{No source found for this model-free form. For the Shcherbina--Tirozzi model it is the estimate of the remainder (3.14) in the proof of Proposition~3.4 of Camilli, Contucci and Mingione (arXiv:2612.04291), after (3.17)}
 Let $S_{12},R_{12}$ be random functions of two replicas and $S_{11},R_{11}$ random functions of one replica, such that all averages below exist. Let $|S_{12}|\le B$ and $|S_{11}|\le B$. Let $\mathbb E\langle R_{11}\rangle=\rho$ and $\mathbb E\langle R_{12}\rangle=R$. Let
 $\mathbb E\langle(R_{11}-\rho)^2\rangle\le\delta$ and $\mathbb E\langle(R_{12}-R)^2\rangle\le\delta$. Then for all real $q$ and $r$ the number
 \[
@@ -7925,12 +7975,15 @@ $\frac12\mathbb E\langle S_{12}(R_{12}-R)\rangle-\frac12\mathbb E\langle S_{11}(
         SpinGlasses.exists_path_sum_rule}
   \leanok
   \uses{cor:sg-tal:st-path-overlaps}
-\litsource{No source found for this model. Compare Barbier, Krzakala, Macris, Miolane and Zdeborov\'a 2017, arXiv:1708.03395, Propositions~5, 7 and~8, for a generalized linear model on the Nishimori line}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Proposition~3.4, with the path (3.10), the sum rule (3.13)--(3.14), the velocities (3.16) and the concentration (3.17), for one potential. The form with a prescribed self-overlap, and part~(2), have no source that we found}
 Let $a<2$, $D,h_0,r_1\ge0$, $aD^2\le r_1$ and $0<\rho_0\le\rho_1$. There are $0<\kappa_0\le\kappa_1$, $K$ and $N_0$, which depend only on these numbers, with the following property. Let $N\ge N_0$, $M\le aN$, $|h|\le h_0$ and $\rho\in[\rho_0,\rho_1]$. Let the $u_k$ be concave with
-$-D(1+|y|)\le u_k(y)\le0$, let each $u_k$ be at least $-D$ on $[0,\infty)$ or on $(-\infty,0]$, and let them have two continuous derivatives with $|u_k'|,|u_k''|\le D$. Then the function $\kappa(\theta)$ of Theorem~\ref{thm:sg-tal:st-path-confinement} exists, and with $\varphi(\theta)=F(\theta,\kappa(\theta))$
+$-D(1+|y|)\le u_k(y)\le0$, let each $u_k$ be at least $-D$ on $[0,\infty)$ or on $(-\infty,0]$ if $a\ge1$, and let them have two continuous derivatives with $|u_k'|,|u_k''|\le D$. Then the function $\kappa(\theta)$ of Theorem~\ref{thm:sg-tal:st-path-confinement} exists, and with $\varphi(\theta)=F(\theta,\kappa(\theta))$
 \begin{enumerate}
-\item for every $q\in[0,\rho]$ there is $r\in[0,r_1]$ with $\bigl|\varphi(1,q,r)-\varphi(0)-\frac{r(\rho-q)}2\bigr|\le\dfrac K{\sqrt N}$;
-\item for every $r\in[0,r_1]$ there is $q\in[0,\rho]$ with the same inequality.
+\item for every function $\psi:[0,r_1]\to[0,\rho]$ there are $n\ge1$ and $r_0,\dots,r_{n-1}\in[0,r_1]$ with
+\[
+\Bigl|\varphi\Bigl(1,\frac1n\sum_{i<n}\psi(r_i),\frac1n\sum_{i<n}r_i\Bigr)-\varphi(0)-\frac1n\sum_{i<n}\frac{r_i(\rho-\psi(r_i))}2\Bigr|\le\frac K{\sqrt N};
+\]
+\item for every $r\in[0,r_1]$ there is $q\in[0,\rho]$ with $\bigl|\varphi(1,q,r)-\varphi(0)-\frac{r(\rho-q)}2\bigr|\le\dfrac K{\sqrt N}$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -7949,16 +8002,169 @@ Now apply Lemma~\ref{lem:sg-tal:adaptive-path}(2), in the form for a minimum, to
 \end{proof}
 
 \begin{remark}[Hypotheses, and what is open]\label{rem:sg-tal:st-path-sum-rule}
-(1) \emph{What is open.} The minimax formula of Theorem~\ref{thm:sg-tal:st-family-minimax} is still proved only for loads less than $1$. For loads up to $2$ two steps are missing. The first is the value $\varphi(1,q,r)$, which belongs to independent spins and independent constraints; here the minimum over $[\kappa_0,\kappa_1]$ has to be
-compared with the minimum over all $\kappa>0$. The second is a saddle point of the resulting function of $(q,r)$, which Lemma~\ref{lem:sg-tal:adaptive-path}(3) needs.
+(1) \emph{Use.} Part (1) gives both bounds of the minimax formula of Theorem~\ref{thm:sg-tal:st-minimax-load-two}. Part (2) is not used there; see Remark~\ref{rem:sg-tal:st-minimax-no-saddle}.
 
 (2) \emph{Extra hypotheses.} The continuity of $u_k''$ is used only for the continuity of the derivative $g$ in $\theta$, and the constants do not depend on its modulus of continuity. It should not be necessary: the convolution of $u_k$ with a Gaussian density of variance $\delta^2$ is concave, is
 at most $0$, keeps the bound of $u_k'$, has a second derivative bounded by the Lipschitz constant of $u_k'$, and differs from $u_k$ by at most $D\delta$. So the free energies change by at most $aD\delta$, uniformly on the path, and one can let $\delta\to0$ at fixed $N$. This reduction is not formalized. The
-condition on a half-line is used for the bound from below in Theorem~\ref{thm:sg-tal:st-confinement-load-two}(2). It holds for monotone potentials with $u_k(0)\ge-D$. We do not know whether it is necessary.
+condition on a half-line is needed only for $a\ge1$. It is used for the bound from below in Theorem~\ref{thm:sg-tal:st-confinement-load-two}(2). It holds for monotone potentials with $u_k(0)\ge-D$. We do not know whether it is necessary for a prescribed self-overlap. The minimax formula for one potential does not need it, by Theorem~2.1 of Camilli, Contucci and Mingione (arXiv:2612.04291); see Remark~\ref{rem:sg-tal:st-minimax-load-two}(1).
 
 (3) \emph{Small $N$.} The sum rules are stated for $N\ge N_0$, because the confinement $\kappa(\theta)$ is found only for large $N$.
+\end{remark}
 
-(4) \emph{The minimizer.} The point $\kappa(\theta)$ minimizes $F(\theta,\cdot)$ on $[\kappa_0,\kappa_1]$. This is what the sum rule uses. At $\theta=0$ Theorem~\ref{thm:sg-tal:st-confinement-load-two}(4) gives the minimum over all $\kappa'>0$; on the rest of the path this is not stated in Lean.
+\subsection*{The minimax formula, for loads less than two}
+
+Let $P(\rho,q)=\frac1N\sum_{k\le M}\mathbb E_z\log\mathbb E_\xi\exp u_k(\sqrt q\,z+\sqrt{\rho-q}\,\xi)$ for $0\le q\le\rho$, and
+\[
+\Psi(\rho,q)=P(\rho,q)+\frac q{2(\rho-q)}+\frac12\log(\rho-q)-\kappa\rho+\frac{h^2(\rho-q)}2 ,\qquad C_0=\frac12\log(2\pi e).
+\]
+In the results of this subsection we always fix $\rho$ first, take the infimum over $q\in[0,\rho)$, and then the supremum over $\rho$.
+
+\begin{lemma}[Concavity in the overlap]\label{lem:sg-tal:st-overlap-concave}
+  \lean{ProbabilityTheory.IsLogBoundedDerivSeq.concaveOn_integral_log_line,
+        ProbabilityTheory.concaveOn_integral_log_integral_exp_line,
+        ProbabilityTheory.integrable_and_neg_mul_le_integral_log_integral_exp}
+  \leanok
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Lemma~3.1, (3.1)--(3.3), and (3.5)}
+Let $u$ be concave and bounded above, with two bounded derivatives. For fixed $\rho$ the function $q\mapsto\mathbb E_z\log\mathbb E_\xi\exp u(\sqrt q\,z+\sqrt{\rho-q}\,\xi)$ is concave on $[0,\rho)$. If $-D(1+|y|)\le u(y)\le0$ and $u$ is Lipschitz, then for all real $a$ and $b$
+\[
+\mathbb E_z\log\mathbb E_\xi\exp u(az+b\xi)\ge-D(1+|a|+|b|).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $f(x,s)=\log\mathbb E_\xi e^{u(x+\sqrt s\,\xi)}$, so $2\partial_sf=f_{xx}+f_x^2$, and $f_{xx}\le0$ since the smoothing of a log-concave function is log-concave. Integration by parts in $z$ gives the first derivative $-\frac12\mathbb Ef_x(\sqrt q\,z,\rho-q)^2$ and the second derivative
+$-\frac12\mathbb E(f_{xx}^2-2f_x^2f_{xx})\le0$. The second formula needs more derivatives of $u$. For $u$ with two derivatives use $\varepsilon^2$ of the variance $\rho-q$ to smooth $e^u$ first. This gives the concavity on $[0,\rho-\varepsilon^2)$ for every $\varepsilon>0$. The lower bound is Jensen's inequality for $\xi$ and for $z$, with
+$\mathbb E|z|\le1$.
+\end{proof}
+
+\begin{lemma}[The end of the path]\label{lem:sg-tal:st-path-end}
+  \lean{integrable_exp_mul_sum_sub_mul_sq_norm,
+        log_integral_exp_mul_sum_sub_mul_sq_norm,
+        integrable_and_integral_log_integral_exp_mul_sum_sub_mul_sq_norm,
+        SpinGlasses.path_freeEnergy_zero,
+        SpinGlasses.path_freeEnergy_one,
+        exists_forall_log_add_div_add_mul_le}
+  \leanok
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), (3.11), for part~(1), and the infimum over $c$ in Lemma~3.3, (3.8), for part~(2)}
+Let the $u_k$ be Lipschitz with $-D(1+|y|)\le u_k(y)\le0$.
+\begin{enumerate}
+\item For all $\kappa>0$ we have $F(0,\kappa)=F_N(\kappa)+\kappa\rho$, and for $0\le q\le\rho$ and $r\ge0$
+\[
+F((1,q,r),\kappa)=P(\rho,q)+\frac12\log\frac\pi\kappa+\frac{h^2+r}{4\kappa}+\kappa\rho .
+\]
+\item Let $s\ge0$ and $\rho>0$. Let $v\in(0,\rho]$ be the solution of $\rho-v=sv^2$. The minimum of $\frac12\log\frac\pi\kappa+\frac s{4\kappa}+\kappa\rho$ over $\kappa>0$ is at $\kappa=\frac1{2v}$, and it is $\frac12\log(2\pi v)+\frac{sv}2+\frac\rho{2v}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) At $\theta=0$ the energy is the one of the model with the field $\sqrt{h^2}=|h|$. The law of $g_0$ is symmetric, so the sign of the field does not matter. At $\theta=(1,q,r)$ the potentials do not contain $\sigma$, and the integral over $\sigma$ is Gaussian with $\mathbb E\|g_0\|^2=N$.
+(2) Put $x=2\kappa v$ and $\rho=v+sv^2$. The difference of the two sides is $\frac12(x-1-\log x)+\frac{sv(x-1)^2}{2x}\ge0$.
+\end{proof}
+
+\begin{theorem}[The free energy with a prescribed self-overlap]\label{thm:sg-tal:st-minimax-fixed-overlap}
+  \lean{SpinGlasses.exists_confined_free_energy_bounds}
+  \leanok
+  \uses{lem:sg-tal:st-overlap-concave}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Proposition~3.4, (3.9)--(3.17), for the lower bound, and Proposition~3.8, (3.30), for an upper bound by another method. No source found for the form with a minimum over the confinement and with a rate}
+Let $a<2$, $D,h_0\ge0$ and $0<\rho_0\le\rho_1$. Let the $u_k$ be concave with $-D(1+|y|)\le u_k(y)\le0$ and with two continuous derivatives that satisfy $|u_k'|,|u_k''|\le D$. If $a\ge1$, let each $u_k$ be at least $-D$ on $[0,\infty)$ or on $(-\infty,0]$. There are $K$ and $N_0$, which depend only on
+$a,D,h_0,\rho_0,\rho_1$, such that for $N\ge N_0$, $M\le aN$, $|h|\le h_0$ and $\rho\in[\rho_0,\rho_1]$ the function $F_N(\kappa')+\kappa'\rho$ of $\kappa'>0$ has a minimum $V(\rho)$, and
+\[
+\Bigl|V(\rho)-C_0-\inf_{0\le q<\rho}\bigl(\Psi(\rho,q)+\kappa\rho\bigr)\Bigr|\le\frac K{\sqrt N}.
+\]
+The number $\Psi(\rho,q)+\kappa\rho$ does not depend on $\kappa$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-path-sum-rule, lem:sg-tal:st-path-end, lem:sg-tal:st-overlap-concave, lem:sg-tal:adaptive-path}
+Use Theorem~\ref{thm:sg-tal:st-path-sum-rule} with $r_1=2D^2$, and let $\varphi(\theta)=F(\theta,\kappa(\theta))$. By Theorem~\ref{thm:sg-tal:st-path-confinement}, $\varphi(\theta)$ is the minimum of $F(\theta,\cdot)$ over $(0,\infty)$, so $V(\rho)=\varphi(0)$.
+
+\emph{Upper bound.} Let $q\in[0,\rho)$ and $v=\rho-q$. The sum rule for the constant $\psi=q$ gives an $r$ with $\varphi(0)\le\varphi(1,q,r)-\frac{rv}2+K/\sqrt N$. Take $\kappa'=\frac1{2v}$ in $\varphi(1,q,r)\le F((1,q,r),\kappa')$. By Lemma~\ref{lem:sg-tal:st-path-end}(1) the terms with $r$ cancel, and
+\[
+F\bigl((1,q,r),\tfrac1{2v}\bigr)-\frac{rv}2=P(\rho,q)+\frac12\log(2\pi v)+\frac{h^2v}2+\frac\rho{2v}=\Psi(\rho,q)+\kappa\rho+C_0 .
+\]
+
+\emph{Lower bound.} Let $G(r)$ be the minimum in Lemma~\ref{lem:sg-tal:st-path-end}(2) for $s=h^2+r$, and let $v_r$ be the point there. Then $\varphi(1,q,r)\ge G(r)+P(\rho,q)$. The function $P(\rho,\cdot)\le0$ is concave, so Lemma~\ref{lem:sg-tal:adaptive-path}(4) gives an $r\in[0,r_1]$ with
+\[
+G(r)+P(\rho,q)-\frac{r(\rho-q)}2\le\varphi(0)+\frac{K+1}{\sqrt N}\qquad\text{for all }q\in[0,\rho).
+\]
+Take $q=\rho-v_r=(h^2+r)v_r^2$. For this $q$ the left side is $\Psi(\rho,q)+\kappa\rho+C_0$, by the same computation as before.
+\end{proof}
+
+\begin{theorem}[The minimax formula for loads less than two]\label{thm:sg-tal:st-minimax-load-two}
+  \lean{SpinGlasses.exists_forall_mem_Icc_of_neg_le,
+        SpinGlasses.exists_selfOverlap_mem_Icc,
+        SpinGlasses.exists_free_energy_minimax_bounds_of_load_lt_two,
+        SpinGlasses.bddBelow_rsFunctional_line,
+        abs_sub_iSup_iInf_dependent_le,
+        SpinGlasses.exists_abs_free_energy_sub_iSup_iInf_le}
+  \leanok
+  \uses{thm:sg-tal:st-minimax-fixed-overlap}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Theorem~2.1, (2.8), for one potential, every density and no rate; the lower bound is Proposition~3.4 there. Chen and El~Alaoui (arXiv:2606.06469), Theorem~S.1.1, (S.1.5)--(S.1.6), for random shifts of one potential}
+Let $a<2$, $0<\kappa_0\le\kappa_1$ and $D,h_0\ge0$. There are $K,Q\ge0$ and $N_0$, which depend only on these numbers, such that for $N\ge N_0$, $M\le aN$, $\kappa\in[\kappa_0,\kappa_1]$, $|h|\le h_0$ and all potentials as in Theorem~\ref{thm:sg-tal:st-minimax-fixed-overlap}
+\begin{enumerate}
+\item for some $\rho\in(0,Q]$ and every $q\in[0,\rho)$, $F_N(\kappa)-C_0\le\Psi(\rho,q)+\dfrac K{\sqrt N}$;
+\item for every $\rho>0$ there is $q\in[0,\rho)$ with $\Psi(\rho,q)\le F_N(\kappa)-C_0+\dfrac K{\sqrt N}$;
+\item $\displaystyle\Bigl|F_N(\kappa)-C_0-\sup_{\rho>0}\ \inf_{0\le q<\rho}\Psi(\rho,q)\Bigr|\le\frac K{\sqrt N}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-minimax-fixed-overlap, lem:sg-tal:st-confinement-monotone, thm:sg-tal:st-confinement-load-two}
+\emph{The self-overlap.} Let $m=m_N(\kappa)$. By Theorem~\ref{thm:sg-tal:st-confinement-load-two}(3) $m$ is bounded above. For $L>1$ Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1),(5) and the lower bound of $F_N(\kappa)$ give $(1-L)\kappa m\le F_N(L\kappa)-F_N(\kappa)\le-\frac12\log L+C$, and for a large $L$ the right side
+is at most $-1$. So $m$ is in a compact subset of $(0,\infty)$.
+
+(1) Take $\rho=m$. Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1) says that $F_N(\kappa)+\kappa m\le F_N(\kappa')+\kappa'm$ for all $\kappa'>0$, so $F_N(\kappa)+\kappa m=V(m)$. Use the upper bound of Theorem~\ref{thm:sg-tal:st-minimax-fixed-overlap}.
+
+(2) We have $V(\rho)\le F_N(\kappa)+\kappa\rho$. For $\rho$ in a compact subset of $(0,\infty)$ the lower bound of Theorem~\ref{thm:sg-tal:st-minimax-fixed-overlap} gives (2). The number $F_N(\kappa)$ is bounded below. If $\rho$ is very small or very large, then there is a $q$ for which $\Psi(\rho,q)-P(\rho,q)$ is less than
+this bound, and $P\le0$.
+
+(3) For fixed $\rho$ the function $\Psi(\rho,\cdot)$ is bounded below, by the lower bound in Lemma~\ref{lem:sg-tal:st-overlap-concave} and because $\frac\rho{2v}+\frac12\log v\ge\frac12+\frac12\log\rho$. So (3) follows from (1) and (2).
+\end{proof}
+
+\begin{lemma}[Zero potentials]\label{lem:sg-tal:st-minimax-zero}
+  \lean{exists_forall_log_variance_minimax, SpinGlasses.iSup_iInf_rsFunctional_zero}
+  \leanok
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Remark~2.3, (2.15), for a constant potential}
+Let $u_k=0$ for all $k$. Then for all $\kappa>0$ and real $h$
+\[
+C_0+\sup_{\rho>0}\ \inf_{0\le q<\rho}\Psi(\rho,q)=\frac12\log\frac\pi\kappa+\frac{h^2}{4\kappa},
+\]
+which is the free energy of independent Gaussian spins. The supremum is attained at $\rho=\frac1{2\kappa}+\frac{h^2}{4\kappa^2}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:st-path-end}
+Let $c=\frac{h^2}{4\kappa}-\frac12\log(2\kappa)-\frac12$. For given $\rho$ let $\rho=v+h^2v^2$ and $q=h^2v^2$. Then $c-\Psi(\rho,q)=\frac12(2\kappa v-1-\log(2\kappa v))+\frac{h^2(2\kappa v-1)^2}{4\kappa}\ge0$. For $\rho=\frac1{2\kappa}+\frac{h^2}{4\kappa^2}$ and any $q<\rho$ put $v=\rho-q$ and
+$y=(2\kappa v)^{-1}$. Then $\Psi(\rho,q)-c=\frac12(y-1-\log y)+\frac{h^2(2\kappa v-1)^2}{8\kappa^2v}\ge0$. The constants satisfy $c+C_0=\frac12\log\frac\pi\kappa+\frac{h^2}{4\kappa}$.
+\end{proof}
+
+\begin{remark}[There is no saddle point in $(q,r)$]\label{rem:sg-tal:st-minimax-no-saddle}
+The two parts of Theorem~\ref{thm:sg-tal:st-path-sum-rule} and Lemma~\ref{lem:sg-tal:adaptive-path}(3) would give the value of $V(\rho)$ from a saddle point of
+\[
+\Psi_0(q,r)=P(\rho,q)+G(r)-\tfrac12r(\rho-q),\qquad 0\le q\le\rho,\quad 0\le r\le r_1,
+\]
+where $G$ is the function in the proof of Theorem~\ref{thm:sg-tal:st-minimax-fixed-overlap} and $aD^2\le r_1$. Such a point does not exist if at least one of the potentials is not constant. The argument is as follows; it is not formalized. The function $\Psi_0$ is concave in $q$ and concave in $r$. By (3.3) of Camilli, Contucci and Mingione (arXiv:2612.04291),
+$P(\rho,\cdot)$ is strictly concave, and it is strictly decreasing with $\partial_qP\ge-\frac12aD^2$. By Lemma~\ref{lem:sg-tal:st-path-end}(2) $G'(r)=\frac12v_r$, so $\partial_r\Psi_0=\frac12(v_r-(\rho-q))$.
+
+(1) \emph{A minimum in $q$ and a maximum in $r$ at $(q_0,r_0)$.} A strictly concave function has no interior minimum, so $q_0$ is $0$ or $\rho$. If $q_0=0$, then $\partial_r\Psi_0=\frac12(v_r-\rho)<0$ for $r>0$, so $r_0=0$. But $\Psi_0(\cdot,0)$ is strictly decreasing, and it has no minimum at $0$. If $q_0=\rho$, then $\partial_r\Psi_0=\frac12v_r>0$, so
+$r_0=r_1$. But $P(\rho,q)+\frac12r_1q$ is strictly increasing in $q$, and it has no minimum at $\rho$.
+
+(2) \emph{A maximum in $q$ and a minimum in $r$ at $(q_0,r_0)$.} The function $v_r$ is strictly decreasing in $r$, so $\Psi_0(q,\cdot)$ is strictly concave and $r_0$ is $0$ or $r_1$. If $r_0=0$, then $q_0=0$, and $\Psi_0(0,\cdot)$ is strictly decreasing. If $r_0=r_1$, then $q_0=\rho$, and $\Psi_0(\rho,\cdot)$ is strictly increasing. Both
+contradict the minimum in $r$.
+
+The theorem of Sion, which is in Mathlib, needs a function that is quasiconvex in $q$, so it does not apply either. This is the reason for the rule $q=\psi(r)$ on the path, which is the choice (3.16) in the proof of Proposition~3.4 of Camilli, Contucci and Mingione: the inequality in the lower bound then holds for all $q$ at the same $r$, and no saddle point is needed.
+\end{remark}
+
+\begin{remark}[Range, and what is open]\label{rem:sg-tal:st-minimax-load-two}
+(1) \emph{The range is smaller than in the source.} Theorem~2.1 of Camilli, Contucci and Mingione (arXiv:2612.04291) holds under their hypotheses (2.3) for every limit density $\alpha\in(0,\infty)$, and it has no condition on a half-line. Theorem~\ref{thm:sg-tal:st-minimax-load-two} needs $a<2$, and for $a\ge1$ the condition on a half-line. Both conditions
+come from Theorem~\ref{thm:sg-tal:st-confinement-load-two}, that is, from the choice to keep the self-overlap equal to $\rho$ on the whole path. The source uses a confinement that increases along the path (the parameter $\delta$ in (3.10) and (3.16)) for the lower bound, and thin spherical shells for the upper bound (Proposition~3.8). In return, the theorem here
+allows a different potential for each constraint, and it has the error $K/\sqrt N$ with a constant that does not depend on the potentials.
+
+(2) \emph{The comparison of two minima.} The minimum of $F(\theta,\cdot)$ over the interval $[\kappa_0,\kappa_1]$ of Theorem~\ref{thm:sg-tal:st-path-confinement} is always the minimum over $(0,\infty)$, because $F(\theta,\cdot)$ is convex and the point $\kappa(\theta)$, where the mean self-overlap is $\rho$, is in the interval. There are no exceptional parameters.
+
+(3) \emph{Mixed potentials.} For $1\le a<2$ the condition on a half-line is required of every potential. A family in which a small part of the potentials decreases on both sides is not covered. Theorem~\ref{thm:sg-tal:st-confinement-load-two}(2) covers the two extreme cases only.
+
+(4) \emph{Hard constraints.} The passage to the hard constraints $S_k\ge\tau_k$ with different thresholds is formalized only for loads less than $1$, in Section~\ref{sec:sg-tal:st-threshold-law}. For loads between $1$ and $2$ it is open here.
 \end{remark}
 
 \section{Hard constraints with a threshold for each constraint}\label{sec:sg-tal:st-threshold-law}

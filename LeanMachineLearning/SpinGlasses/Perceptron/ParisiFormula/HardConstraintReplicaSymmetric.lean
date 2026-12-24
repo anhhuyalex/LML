@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TruncatedLogConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailOverlapDerivative
@@ -278,26 +277,10 @@ theorem exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub (hα
   have hc1 : c ∈ Ico (0 : ℝ) 1 := ⟨hc.1, hc.2.trans_lt (by norm_num)⟩
   obtain ⟨r, hcr, hr⟩ := exists_integral_tanh_sq_sqrt_eq hc1
   have hr0 := hc.1.trans hcr
-  have hVc : ContinuousOn (fun c => 𝓛[τ, c]) (Ico 0 1) :=
-    ContinuousOn.integral_log_gaussianTail_overlap (ρ := fun _ => 1) continuousOn_const
-      continuousOn_id continuousOn_const fun x hx => hx.2
-  have hρc : ContinuousOn (fun c => (∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1) / (1 - c)) (Ico 0 1) :=
-    (ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap
-        (ρ := fun _ => 1) (s := Ico 0 1)
-      continuousOn_const continuousOn_id continuousOn_const fun x hx => hx.2).div (by fun_prop)
-        fun x hx => (sub_pos.2 hx.2).ne'
   have hV' : HasDerivWithinAt (fun c => 𝓛[τ, c])
-      (-((∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1) / (1 - c)) / 2) (Ici 0) c := by
-    obtain ⟨T, hcT, hT⟩ := exists_between hc1.2
-    have hsub : Icc 0 T ⊆ Ico (0 : ℝ) 1 := fun x hx => ⟨hx.1, hx.2.trans_lt hT⟩
-    refine (hasDerivWithinAt_Icc_of_continuous_derivative (hc.1.trans_lt hcT) _
-      (fun c => -((∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1) / (1 - c)) / 2) (hVc.mono hsub)
-      ((hρc.mono hsub).neg.div_const 2) (fun d hd =>
-        (hasDerivAt_integral_log_gaussianTail_overlap τ hd.1 (hd.2.trans hT)).congr_deriv
-          (by rw [neg_div, neg_div, div_div, mul_comm (2 : ℝ)])) c
-      ⟨hc.1, hcT.le⟩).mono_of_mem_nhdsWithin ?_
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hcT)] with v h1 h2
-    exact ⟨h1, (mem_Iio.1 h2).le⟩
+      (-((∫ z, 𝓐[τ, c, z] ^ 2 ∂gaussianReal 0 1) / (1 - c)) / 2) (Ici 0) c :=
+    (hasDerivWithinAt_integral_log_gaussianTail_overlap τ hc.1 hc1.2).congr_deriv
+      (by rw [neg_div, neg_div, div_div, mul_comm (2 : ℝ)])
   have hfix := eq_mul_of_forall_mul_add_isingEntropy_const_le hr0 (.inr hα) hr.symm
     (div_nonneg (integral_nonneg fun z => sq_nonneg _) (sub_nonneg.2 hc1.2.le)) hV' fun d hd => by
       rw [← coe_toReal_isingEntropy_const hc1, ← coe_toReal_isingEntropy_const hd,

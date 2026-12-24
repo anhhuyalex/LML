@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootField
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricFreeEnergy
 
 /-!
@@ -46,13 +47,13 @@ theorem exists_const_hopfieldRS_field_curve :
       0 ≤ α → (β ≤ 2 ∧ α ≤ m₁ ^ 4 / L ∨ 2 ≤ β ∧ α ≤ 1 / (L * Real.log β)) →
       ∃ (m : ℝ → ℝ) (x : ℝ → ℝ × ℝ × ℝ), m h₁ = m₁ ∧
         (∀ h ∈ Ici h₁, m₁ ≤ m h ∧ Real.tanh (β * m h + h) = m h ∧
-          IsHopfieldRSSolution α β h (m h) (x h).1 (x h).2.1 (x h).2.2 ∧
-          ∀ y : ℝ × ℝ × ℝ, IsHopfieldRSSolution α β h (m h) y.1 y.2.1 y.2.2 → y = x h) ∧
-        ContinuousWithinAt (fun h => hopfieldRSFreeEnergy α β h (x h).1 (x h).2.1 (x h).2.2)
+          IsHopfieldRSSolution α β β h (m h) (x h).1 (x h).2.1 (x h).2.2 ∧
+          ∀ y : ℝ × ℝ × ℝ, IsHopfieldRSSolution α β β h (m h) y.1 y.2.1 y.2.2 → y = x h) ∧
+        ContinuousWithinAt (fun h => hopfieldRSFreeEnergy α β β h (x h).1 (x h).2.1 (x h).2.2)
           (Ici h₁) h₁ ∧
         (∀ h ∈ Ioi h₁, HasDerivAt
-          (fun h => hopfieldRSFreeEnergy α β h (x h).1 (x h).2.1 (x h).2.2) (x h).1 h) ∧
-        Tendsto (fun h => hopfieldRSFreeEnergy α β h (x h).1 (x h).2.1 (x h).2.2 - h) atTop
+          (fun h => hopfieldRSFreeEnergy α β β h (x h).1 (x h).2.1 (x h).2.2) (x h).1 h) ∧
+        Tendsto (fun h => hopfieldRSFreeEnergy α β β h (x h).1 (x h).2.1 (x h).2.2 - h) atTop
           (𝓝 (β * (1 + α) / 2)) := by
   obtain ⟨Λ, hΛ, τ, hτ, H⟩ := exists_const_hopfieldRSMap_contraction
   refine ⟨Λ, hΛ, fun {β h₁ m₁ α} hβ hh₁ hm₁ hroot₁ hα hadm => ?_⟩
@@ -68,37 +69,42 @@ theorem exists_const_hopfieldRS_field_curve :
       exact ⟨m, fun _ => ⟨h1, h2⟩⟩
     · exact ⟨0, fun h => absurd h hh⟩
   choose m hm using hexm
-  have hle (h : ℝ) (hh : h ∈ Ici h₁) : m₁ ≤ m h :=
-    Real.root_le_root_of_field_le hh₁ hh hroot₁ (hm h hh).1 (hm h hh).2
+  have hle (h : ℝ) (hh : h ∈ Ici h₁) := Real.root_le_root_of_field_le hh₁ hh hroot₁ (hm h hh).1
+    (hm h hh).2
   have hm1 (h : ℝ) (hh : h ∈ Ici h₁) : m h ≤ 1 := (hm h hh).2 ▸ (Real.tanh_lt_one _).le
   -- the contraction at each field
-  have hC (h : ℝ) (hh : h ∈ Ici h₁) : IsHopfieldRSContraction α β h (m h) (τ β (m h)) := by
-    refine (H β h (m h) hβ (hh₁.trans hh) (hm h hh).1 (hm h hh).2).2.2 α hα (hadm.imp_left ?_)
-    refine fun h1 => ⟨h1.1, h1.2.trans ?_⟩
-    have := hle h hh
-    gcongr
+  have hC (h : ℝ) (hh : h ∈ Ici h₁) : IsHopfieldRSContraction α β β h (m h) (τ β (m h)) := by
+    refine (H β h (m h) hβ (hh₁.trans hh) (hm h hh).1 (hm h hh).2).2.2 α hα (hadm.imp_left
+      fun h1 => ⟨h1.1, h1.2.trans ?_⟩) β ⟨hβ0.le, le_rfl⟩
+    exact div_le_div_of_nonneg_right (pow_le_pow_left₀ hm₁.le (hle h hh) 4) hΛ0.le
   have hτ0 (h : ℝ) (hh : h ∈ Ici h₁) : 0 ≤ τ β (m h) :=
     le_trans (mul_nonneg (Real.sqrt_nonneg _) (hm h hh).1.le)
       (H β h (m h) hβ (hh₁.trans hh) (hm h hh).1 (hm h hh).2).1
   have hexx (h : ℝ) : ∃ x : ℝ × ℝ × ℝ, h ∈ Ici h₁ →
-      IsHopfieldRSSolution α β h (m h) x.1 x.2.1 x.2.2 ∧
-        ∀ y : ℝ × ℝ × ℝ, IsHopfieldRSSolution α β h (m h) y.1 y.2.1 y.2.2 → y = x := by
+      IsHopfieldRSSolution α β β h (m h) x.1 x.2.1 x.2.2 ∧
+        ∀ y : ℝ × ℝ × ℝ, IsHopfieldRSSolution α β β h (m h) y.1 y.2.1 y.2.2 → y = x := by
     by_cases hh : h ∈ Ici h₁
     · obtain ⟨x, h1, h2⟩ :=
-        (hC h hh).existsUnique_isHopfieldRSSolution hβ0 (hm h hh).1 (hm1 h hh) (hτ0 h hh)
+        (hC h hh).existsUnique_isHopfieldRSSolution (hm h hh).1 (hm1 h hh) (hτ0 h hh)
       exact ⟨x, fun _ => ⟨h1, h2⟩⟩
     · exact ⟨0, fun h => absurd h hh⟩
   choose x hx using hexx
-  have hderiv {h : ℝ} (hh : h ∈ Ici h₁) := hasDerivAt_hopfieldRSFreeEnergy hα hβ (hτ β)
-    (Ici_subset_Ici.2 hh₁) (fun h hh => (hm h hh).1) (fun h hh => (hm h hh).2) hC
-    (fun h hh => (hx h hh).1) hh
-  refine ⟨m, x, ?_, fun h hh => ⟨hle h hh, (hm h hh).2, hx h hh⟩, (hderiv self_mem_Ici).1,
-    fun h hh => (hderiv (Ioi_subset_Ici_self hh)).2 (Ici_mem_nhds hh),
+  have hderiv {h : ℝ} (hh : h ∈ Ici h₁) : HasDerivWithinAt
+      (fun h => hopfieldRSFreeEnergy α β β h (x h).1 (x h).2.1 (x h).2.2) (x h).1 (Ici h₁) h := by
+    have hmt : ContinuousWithinAt m (Ici h₁) h := Real.tendsto_root_field (Ici_subset_Ici.2 hh₁) hh
+      (fun h hh => (hm h hh).1) fun h hh => (hm h hh).2
+    exact (hasDerivWithinAt_hopfieldRSFreeEnergy (H := id) (b := fun _ => β) hα hβ
+      (fun h hh => (hm h hh).1) hC (fun h hh => (hx h hh).1) hh hmt
+      ((hτ β).continuousAt.comp_continuousWithinAt hmt) (hasDerivWithinAt_id h _)
+      (hasDerivWithinAt_const h _ β)).congr_deriv (by simp)
+  refine ⟨m, x, ?_, fun h hh => ⟨hle h hh, (hm h hh).2, hx h hh⟩,
+    (hderiv self_mem_Ici).continuousWithinAt,
+    fun h hh => (hderiv (Ioi_subset_Ici_self hh)).hasDerivAt (Ici_mem_nhds hh),
     tendsto_hopfieldRSFreeEnergy_sub_atTop hβ0.le (c := h₁) (fun h hh => (hx h hh).1)
       fun h hh => ⟨(hx h hh).1.variance_nonneg hα, ?_⟩⟩
   · exact le_antisymm (Real.root_le_root_of_field_le hh₁ le_rfl (hm h₁ self_mem_Ici).2 hm₁ hroot₁)
       (hle h₁ self_mem_Ici)
-  · exact ((hC h hh).isFixedPt_of_isHopfieldRSSolution hβ0.le (hx h hh).1).1.2.2.trans
+  · exact ((hC h hh).isFixedPt_of_isHopfieldRSSolution (hx h hh).1).1.2.2.trans
       (H β h (m h) hβ (hh₁.trans hh) (hm h hh).1 (hm h hh).2).2.1
 
 /-- **The replica-symmetric free energy as an integral over the field.** For `β > 1`, `h₁ ≥ 0`,
@@ -109,8 +115,8 @@ theorem exists_const_hopfieldRSFreeEnergy_eq_integral :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h₁ α : ℝ} {m μ q r : ℝ → ℝ}, 1 < β → 0 ≤ h₁ → 0 ≤ α →
       (β ≤ 2 ∧ α ≤ m h₁ ^ 4 / L ∨ 2 ≤ β ∧ α ≤ 1 / (L * Real.log β)) →
       (∀ h ∈ Ici h₁, 0 < m h) → (∀ h ∈ Ici h₁, Real.tanh (β * m h + h) = m h) →
-      (∀ h ∈ Ici h₁, IsHopfieldRSSolution α β h (m h) (μ h) (q h) (r h)) →
-      hopfieldRSFreeEnergy α β h₁ (μ h₁) (q h₁) (r h₁) =
+      (∀ h ∈ Ici h₁, IsHopfieldRSSolution α β β h (m h) (μ h) (q h) (r h)) →
+      hopfieldRSFreeEnergy α β β h₁ (μ h₁) (q h₁) (r h₁) =
         h₁ + β * (1 + α) / 2 + ∫ h in Ioi h₁, (1 - μ h) := by
   obtain ⟨L, hL, H⟩ := exists_const_hopfieldRS_field_curve
   refine ⟨L, hL, fun {β h₁ α m μ q r} hβ hh₁ hα hadm hm hroot hS => ?_⟩
@@ -131,7 +137,7 @@ theorem exists_const_hopfieldRSFreeEnergy_eq_integral :
       (f := fun z => Real.tanh (β * √(x h).2.2 * z + (β * (x h).1 + h)))
       (MeasureTheory.ae_of_all _ fun z => (Real.abs_tanh_lt_one _).le)
   have key := MeasureTheory.integral_Ioi_of_hasDerivAt_of_nonneg
-    (g := fun h => h - hopfieldRSFreeEnergy α β h (x h).1 (x h).2.1 (x h).2.2)
+    (g := fun h => h - hopfieldRSFreeEnergy α β β h (x h).1 (x h).2.1 (x h).2.2)
     (g' := fun h => 1 - (x h).1) (a := h₁) (l := -(β * (1 + α) / 2))
     (continuousWithinAt_id.sub hcont) (fun h hh => (hasDerivAt_id h).sub (hder h hh))
     (fun h hh => sub_nonneg.2 (hle h (Ioi_subset_Ici_self hh)))

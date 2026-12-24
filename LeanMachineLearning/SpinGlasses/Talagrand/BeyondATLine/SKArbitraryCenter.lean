@@ -95,6 +95,28 @@ theorem sk_abs_mean_overlap_sub_le (N : ℕ) (β h x : ℝ)
     rw [this]
   rwa [h2] at h1
 
+/-- For a center `x ≥ 1` the mean of `|R₁₂ - x|` is at least the mean of `|R₁₂ - 1|` and at least
+`x - 1`. -/
+private theorem sk_mean_abs_overlap_sub_one_le {N : ℕ} {β h x : ℝ}
+    {ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ} (hν₂ : skReplicaAverage% N β h ν₂ 2)
+    (hx1 : 1 ≤ x) :
+    ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - 1|) ≤
+      ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) ∧
+    x - 1 ≤ ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) := by
+  obtain ⟨-, -, hmono, hconst⟩ := sk_replica_avg_calculus N 2 β h ν₂ hν₂
+  have hR (σ : Fin 2 → Fin (N + 1) → ℤˣ) := (abs_le.1
+    (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ) + 1) (by simp) (σ 0) (σ 1))).2
+  constructor
+  · refine hmono _ _ fun σ => ?_
+    rw [abs_of_nonpos (by linarith [hR σ]), abs_of_nonpos (by linarith [hR σ])]
+    linarith
+  · refine (hconst (x - 1)).ge.trans (hmono _ _ fun σ => ?_)
+    rw [abs_sub_comm]
+    exact le_abs.2 (.inl (by linarith [hR σ]))
+
 /-- Eq. (1.279) for a nonzero field: the proof with the cavity method. -/
 private theorem sk_overlap_center_bound_of_ne_zero (β h q : ℝ) (hh : h ≠ 0)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q) :
@@ -112,7 +134,6 @@ private theorem sk_overlap_center_bound_of_ne_zero (β h q : ℝ) (hh : h ≠ 0)
   set K₁ : ℝ := K₀ * (8 * β ^ 2 * Real.exp (64 * β ^ 2) + 1) with hK₁
   have hK₁0 : 0 < K₁ := by positivity
   refine ⟨1 + K₁, by positivity, fun N ν₂ hν₂ x hx => ?_⟩
-  obtain ⟨-, -, hmono, hconst⟩ := sk_replica_avg_calculus N 2 β h ν₂ hν₂
   have hD : ∀ y : ℝ, 0 ≤ ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
       fun i : Fin (N + 1) => (σ 1 i : ℝ)) - y|) := fun y =>
     sk_avg_nonneg N β h 2 ν₂ hν₂ _ fun σ => abs_nonneg _
@@ -139,27 +160,7 @@ private theorem sk_overlap_center_bound_of_ne_zero (β h q : ℝ) (hh : h ≠ 0)
       (hD x))
   · -- centers beyond `1`
     have hone := h01 1 ⟨zero_le_one, le_rfl⟩
-    have hmon : ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - 1|) ≤
-        ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) := by
-      refine hmono _ _ fun σ => ?_
-      have hR := abs_le.1
-        (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ) + 1) (by simp) (σ 0) (σ 1))
-      rw [abs_of_nonpos (by linarith [hR.2]), abs_of_nonpos (by linarith [hR.2])]
-      linarith
-    have hjen := sk_abs_mean_overlap_sub_le N β h x ν₂ hν₂
-    have hν1 : ν₂ (fun σ => (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ))) ≤ 1 := by
-      have := hmono _ (fun _ => (1 : ℝ)) fun σ =>
-        (abs_le.1
-          (abs_inv_mul_units_dotProduct_le_one (c := (N : ℝ) + 1) (by simp) (σ 0) (σ 1))).2
-      rwa [hconst] at this
-    have hxm : x - 1 ≤ ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-          fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) := by
-      refine le_trans ?_ hjen
-      rw [abs_sub_comm]
-      exact le_trans (by linarith) (le_abs_self _)
+    obtain ⟨hmon, hxm⟩ := sk_mean_abs_overlap_sub_one_le hν₂ hx1.le
     calc |x - q| ≤ (x - 1) + |1 - q| := by
           rw [abs_le]; constructor <;> cases abs_cases (1 - q) <;> linarith
       _ ≤ _ + K₁ * _ := add_le_add hxm (hone.trans' le_rfl)
@@ -229,6 +230,20 @@ theorem sk_indicator_lower_bound_of_le_mean_abs {N : ℕ} {β h x c : ℝ} (hx :
     refine (show c / 6 ≤ 1 by linarith).trans ((hconst 1).ge.trans (hmono _ _ fun σ => ?_))
     rw [ite_eq_left (le_abs.2 (.inr (by linarith [(hR σ).2])))]
 
+/-- The probability of `|R₁₂ - x| ≥ t` is monotone in the threshold, also if the center moves. -/
+private theorem sk_indicator_le_of_add_abs_sub_le {N : ℕ} {β h : ℝ}
+    {ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ} (hν₂ : skReplicaAverage% N β h ν₂ 2)
+    {t s x y : ℝ} (hts : t + |x - y| ≤ s) :
+    ν₂ (fun σ => if s ≤ |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+      fun i : Fin (N + 1) => (σ 1 i : ℝ)) - y| then (1 : ℝ) else 0) ≤
+    ν₂ (fun σ => if t ≤ |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+      fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x| then (1 : ℝ) else 0) := by
+  refine sk_replica_avg_mono N 2 β h ν₂ hν₂ _ _ fun σ => ?_
+  have h := abs_sub_le ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
+    fun i : Fin (N + 1) => (σ 1 i : ℝ))) x y
+  split_ifs with h1 h2
+  exacts [le_rfl, absurd (by linarith) h2, zero_le_one, le_rfl]
+
 /-- **Proposition 1.9.5(b), Eq. (1.280)** (beyond the AT line).  Let `q` be a fixed point,
 `q̂ = 𝔼 tanh⁴`, and `β² (1 - 2q + q̂) > 1`.  There are `δ' > 0` and `N₀`,
 independent of `x`, such that for every `N ≥ N₀` and every center `x ≥ 0`,
@@ -248,20 +263,6 @@ theorem sk_overlap_center_indicator (β h q qhat : ℝ)
       δ' / ((N : ℝ) + 1) ≤ ν₂ (fun σ => if δ' ≤ |(N + 1 : ℝ)⁻¹ *
         ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|
         then 1 else 0) := by
-  -- the indicator is monotone in the threshold
-  have hind {N : ℕ} {ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ}
-      (hν₂ : skReplicaAverage% N β h ν₂ 2) {t s x y : ℝ} (hts : t + |x - y| ≤ s) :
-      ν₂ (fun σ => if s ≤ |(N + 1 : ℝ)⁻¹ *
-        ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - y|
-        then (1 : ℝ) else 0) ≤
-      ν₂ (fun σ => if t ≤ |(N + 1 : ℝ)⁻¹ *
-        ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|
-        then (1 : ℝ) else 0) := by
-    refine sk_replica_avg_mono N 2 β h ν₂ hν₂ _ _ fun σ => ?_
-    have h := abs_sub_le ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-      fun i : Fin (N + 1) => (σ 1 i : ℝ))) x y
-    split_ifs with h1 h2
-    exacts [le_rfl, absurd (by linarith) h2, zero_le_one, le_rfl]
   have hdiv {δ : ℝ} (hδ : 0 ≤ δ) (N : ℕ) : δ / ((N : ℝ) + 1) ≤ δ :=
     div_le_self hδ (by linarith [N.cast_nonneg (α := ℝ)])
   rcases (fixedPoint_mem_Icc hfix).1.eq_or_lt with hq | hq
@@ -275,7 +276,8 @@ theorem sk_overlap_center_indicator (β h q qhat : ℝ)
     have hm : 0 < min c 2 := lt_min hc two_pos
     refine ⟨min c 2 / 6, by positivity, 0, fun N _ ν₂ hν₂ x hx => (hdiv (by positivity) N).trans
       ((sk_indicator_lower_bound_of_le_mean_abs hx hm.le (min_le_right _ _) hν₂
-        ((min_le_left _ _).trans (hcle N ν₂ hν₂ x))).trans (hind hν₂ (y := x) ?_))⟩
+        ((min_le_left _ _).trans (hcle N ν₂ hν₂ x))).trans
+          (sk_indicator_le_of_add_abs_sub_le hν₂ (y := x) ?_))⟩
     rw [sub_self, abs_zero]
     linarith
   obtain ⟨δ, hδ, N₁, h192⟩ := sk_overlap_moment_lower_bounds_of_beyond_at β h q qhat hq hfix hqhat
@@ -300,14 +302,15 @@ theorem sk_overlap_center_indicator (β h q qhat : ℝ)
       _ = δ / 16 * (δ / ((N : ℝ) + 1)) := by ring
       _ ≤ δ / 16 * _ := mul_le_mul_of_nonneg_left hS (by positivity)
       _ ≤ _ := sk_indicator_lower_bound_of_cubic N β h q δ hq1 hδ ν₂ hν₂ hcub
-      _ ≤ _ := hind hν₂ (by linarith)
+      _ ≤ _ := sk_indicator_le_of_add_abs_sub_le hν₂ (by linarith)
   · -- the center is far from `q`; use Eq. (1.279)
     have hDc := (min_le_left _ 2 : c₀ ≤ _).trans ((div_le_iff₀ (by positivity)).2
       (by linarith [hcen N ν₂ hν₂ x hx] : δ ≤ ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ *
         ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) *
           (4 * K)))
     refine (hdiv hδ'0.le N).trans (l3.trans ((sk_indicator_lower_bound_of_le_mean_abs hx hc₀.le
-      (min_le_right _ _) hν₂ hDc).trans (hind hν₂ (y := x) ?_)))
+      (min_le_right _ _) hν₂ hDc).trans
+        (sk_indicator_le_of_add_abs_sub_le hν₂ (y := x) ?_)))
     rw [sub_self, abs_zero]
     linarith
 

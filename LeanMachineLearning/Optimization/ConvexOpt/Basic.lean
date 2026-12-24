@@ -14,6 +14,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.MeanInequalities
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Probability.Process.Adapted
+import TauCeti.Analysis.Optimization.LipschitzSmooth
 
 /-!
 # Core definitions for semi-classical convex optimization (Chapter 7)
@@ -28,7 +30,7 @@ as the canonical finite-dimensional instance.
 ## Main definitions
 
 * `ConvexOpt.BetaSmooth f β` : the gradient of `f` is `β`-Lipschitz (Definition 7.1).
-* `ConvexOpt.smooth_upper_bound` : the quadratic upper bound implied by smoothness (Lemma 7.1).
+* `ConvexOpt.smooth_upper_bound` : the quadratic upper bound implied by smoothness (§7.1).
 * `ConvexOpt.gd_descent_step` : one step of gradient descent decreases `f` (Lemma 7.2).
 * `ConvexOpt.gdIterate` : the gradient descent iterate sequence (Definition 6.1).
 * `ConvexOpt.GFTrajectory` : predicate for gradient flow solutions (Definition 6.2).
@@ -77,51 +79,14 @@ structure BetaSmooth (f : E → ℝ) (β : ℝ) : Prop where
   /-- The gradient `∇f` is `β`-Lipschitz. -/
   lipschitz_gradient : LipschitzWith β.toNNReal (fun w => gradient f w)
 
-/-- The quadratic upper bound implied by β-smoothness:
-  `f(v) ≤ f(w) + ⟪∇f(w), v - w⟫ + β/2 · ‖v - w‖²`.
-
-This is the key inequality used throughout all subsequent convergence proofs. -/
+/-- The quadratic upper bound implied by β-smoothness (Telgarsky 2021, §7.1, the display after the
+definition of smoothness): `f(v) ≤ f(w) + ⟪∇f(w), v - w⟫ + β/2 · ‖v - w‖²`. -/
 theorem smooth_upper_bound {f : E → ℝ} {β : ℝ} (hβ : 0 ≤ β)
     (hf : BetaSmooth f β) (w v : E) :
     f v ≤ f w + inner ℝ (gradient f w) (v - w) + β / 2 * ‖v - w‖ ^ 2 := by
-  let g : ℝ → ℝ := fun t =>
-    f (w + t • (v - w)) - t * inner ℝ (gradient f w) (v - w) -
-      β / 2 * t ^ 2 * ‖v - w‖ ^ 2
-  have hg0 : g 0 = f w := by
-    simp [g]
-  have hg1 :
-      g 1 = f v - inner ℝ (gradient f w) (v - w) - β / 2 * ‖v - w‖ ^ 2 := by
-    simp [g]
-  have hdg : ∀ x ∈ Set.Ioo (0 : ℝ) 1,
-      HasDerivAt g
-        (inner ℝ (gradient f (w + x • (v - w)) - gradient f w) (v - w) -
-          β * x * ‖v - w‖ ^ 2) x := by
-    intro x _
-    sorry
-  have h_bound : ∀ x ∈ Set.Ioo (0 : ℝ) 1,
-      inner ℝ (gradient f (w + x • (v - w)) - gradient f w) (v - w) -
-        β * x * ‖v - w‖ ^ 2 ≤ 0 := by
-    intro x _
-    sorry
-  have h_cont : ContinuousOn g (Set.Icc (0 : ℝ) 1) := by
-    sorry
-  have h_mean_value : ∃ c ∈ Set.Ioo (0 : ℝ) 1,
-      inner ℝ (gradient f (w + c • (v - w)) - gradient f w) (v - w) -
-        β * c * ‖v - w‖ ^ 2 = (g 1 - g 0) / (1 - 0) := by
-    apply exists_hasDerivAt_eq_slope g
-      (fun x =>
-        inner ℝ (gradient f (w + x • (v - w)) - gradient f w) (v - w) -
-          β * x * ‖v - w‖ ^ 2)
-      (by norm_num) h_cont
-    exact hdg
-  rcases h_mean_value with ⟨c, hc, hc_eq⟩
-  have h_le := h_bound c hc
-  rw [hc_eq] at h_le
-  have h_le2 : g 1 - g 0 ≤ 0 := by
-    have h1 : (1 : ℝ) - 0 = 1 := by norm_num
-    rw [h1, div_one] at h_le
-    exact h_le
-  linarith
+  have h := (TauCeti.LipschitzSmoothWith.of_lipschitzWith_gradient hf.differentiable
+    hf.lipschitz_gradient).le_add_inner_gradient_add w v
+  rwa [Real.coe_toNNReal β hβ] at h
 
 /-- A single gradient descent step with step size `1/β` on a `β`-smooth function
 decreases the objective by at least `1/(2β) · ‖∇f(w)‖²`. -/
@@ -352,25 +317,19 @@ noncomputable def approxNoiseTerm (f : E → ℝ) (g : ℕ → E) (w : ℕ → E
 
 /-! ### Stochastic gradient oracle (Definition 7.8) -/
 
-/-- **Definition 7.8** (Stochastic gradient oracle, Telgarsky 2021, §7.9).
-Random vectors `(w_i, g_i)` on a probability space `(Ω, ℱ, P)` form a stochastic
-gradient oracle for `f` if the conditional expectation of `g_i` given the filtration
-up to step `i` equals the true gradient: `E[g_i | ℱ_i] = ∇f(w_i)` a.s.
-
-In this definition we capture the essential unbiasedness condition.
-The full measure-theoretic formalization uses `MeasureTheory.condExp`
-from Mathlib and follows the pattern of `SequentialLearning.Algorithm`. -/
-structure IsStochasticGradient {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
-    (f : E → ℝ) (P : Measure Ω)
-    (w g : ℕ → Ω → E)
-    (ℱ : ℕ → MeasurableSpace Ω) : Prop where
-  /-- Each `wᵢ` is `ℱᵢ`-measurable. -/
-  adapted_w : ∀ i, Measurable[ℱ i] (w i)
-  /-- Each `gᵢ` is `ℱᵢ`-measurable. -/
-  adapted_g : ∀ i, Measurable[ℱ i] (g i)
-  /-- `gᵢ` is an unbiased estimate of `∇f(wᵢ)` given `ℱᵢ`. -/
-  unbiased : ∀ i, ∀ᵐ ω ∂P,
-    (condExp (ℱ i) P (fun ω => g i ω) ω) = gradient f (w i ω)
+/-- **Stochastic gradient oracle** (Telgarsky 2021, §7.9, the display before Remark 7.16):
+`E[gᵢ | w_{≤ i}] = ∇f(wᵢ)`. The σ-algebra `ℱ i` is the information available before the `i`-th
+oracle call: `wᵢ` is `ℱ i`-measurable, while `gᵢ` is only `ℱ (i + 1)`-measurable, because it uses
+fresh randomness. (An oracle that is itself `ℱ i`-measurable equals `∇f(wᵢ)`: there is no noise.)
+The recursion for `w` is not part of the definition. -/
+structure IsStochasticGradient {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    (f : E → ℝ) (P : Measure Ω) (w g : ℕ → Ω → E) (ℱ : Filtration ℕ mΩ) : Prop where
+  /-- The iterate `wᵢ` is known at time `i`. -/
+  adapted_w : StronglyAdapted ℱ w
+  /-- The oracle `gᵢ` is known at time `i + 1`. -/
+  measurable_g : ∀ i, StronglyMeasurable[ℱ (i + 1)] (g i)
+  /-- `gᵢ` is an unbiased estimate of `∇f(wᵢ)` given `ℱ i`. -/
+  unbiased : ∀ i, P[g i | ℱ i] =ᵐ[P] fun ω => gradient f (w i ω)
 
 end ConvexOpt
 

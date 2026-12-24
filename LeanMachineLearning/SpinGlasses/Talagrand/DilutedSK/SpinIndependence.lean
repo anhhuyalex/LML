@@ -388,9 +388,8 @@ theorem abs_coupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → �
         (fun ω => W fun j => ∫ τ : ι → ℝ, U j (fun s => τ (i s)) ∂dilutedGibbs p θ w ω) P :=
       fun W hW => by
       have := Fintype.ofFinite J
-      exact integrable_comp_of_continuous_of_ae_norm_le hW hxm.aestronglyMeasurable
-        (R := max C 0) (ae_of_all _ fun ω => (pi_norm_le_iff_of_nonneg (le_max_right C 0)).2
-          fun j => (hxb ω j).trans (le_max_left C 0))
+      exact integrable_comp_of_ae_mem_isCompact (isCompact_univ_pi fun _ => isCompact_Icc)
+        hxm.aestronglyMeasurable (ae_of_all _ fun ω j _ => abs_le.1 (hxb ω j)) hW
     rw [← integral_sub (hint V hV) (hint V' hV')]
     have := norm_integral_le_of_norm_le_const (μ := P)
       (f := fun ω => V (fun j => ∫ τ : ι → ℝ, U j (fun s => τ (i s)) ∂dilutedGibbs p θ w ω) -
@@ -451,9 +450,8 @@ theorem abs_decoupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → 
             ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)) (Measure.pi fun _ : S => P) :=
       fun W hW => by
       have := Fintype.ofFinite J
-      exact integrable_comp_of_continuous_of_ae_norm_le hW hxm.aestronglyMeasurable
-        (R := max C 0) (ae_of_all _ fun ω => (pi_norm_le_iff_of_nonneg (le_max_right C 0)).2
-          fun j => (hxb ω j).trans (le_max_left C 0))
+      exact integrable_comp_of_ae_mem_isCompact (isCompact_univ_pi fun _ => isCompact_Icc)
+        hxm.aestronglyMeasurable (ae_of_all _ fun ω j _ => abs_le.1 (hxb ω j)) hW
     rw [← integral_sub (hint V hV) (hint V' hV')]
     have := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : S => P)
       (f := fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>

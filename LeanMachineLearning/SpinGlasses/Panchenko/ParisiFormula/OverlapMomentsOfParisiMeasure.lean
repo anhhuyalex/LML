@@ -154,6 +154,26 @@ private theorem parisiInfimum_single_eq (hp : p ≠ 0) (t : ℝ) :
   rw [← mul_pow_sub_one hp x]
   ring
 
+private theorem isLeast_parisiInfimum_pow (p : ℕ) (t : ℝ) :
+    IsLeast (range fun μ : ProbabilityMeasure (Icc (0 : ℝ) 1) => parisiFunctionalOfLaw
+      (fun x => Real.log (2 * Real.cosh x)) (fun x => t ^ 2 * (p * x ^ (p - 1)))
+        (fun x => t ^ 2 * ((p - 1) * x ^ p)) μ)
+      (parisiInfimum (fun x => t ^ 2 * (p * x ^ (p - 1))) fun x => t ^ 2 * ((p - 1) * x ^ p)) :=
+  isLeast_parisiInfimum (by fun_prop) (by fun_prop)
+    (fun x hx y _ hxy => mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ hx.1 hxy _) p.cast_nonneg) (sq_nonneg t)) (by positivity)
+
+/-- The Parisi formula of a pure `p`-spin model is differentiable in the parameter `t`. -/
+theorem differentiable_parisiInfimum_pow (hp : p ≠ 0) :
+    Differentiable ℝ fun t : ℝ => parisiInfimum (fun x => t ^ 2 * (p * x ^ (p - 1)))
+      fun x => t ^ 2 * ((p - 1) * x ^ p) := by
+  have h := differentiable_parisiInfimum_coeff (a := fun _ => 0) (b := Pi.single p 1)
+    (c := fun t q => 0 + t ^ 2 * (Pi.single p 1 : ℕ → ℝ) q) (fun _ => le_rfl)
+    (Pi.single_nonneg.2 zero_le_one) rfl (Pi.single_eq_of_ne hp.symm 1)
+    (by simp) (summable_of_ne_finset_zero (s := {p}) fun q hq => by
+      rw [Pi.single_eq_of_ne (by simpa using hq), mul_zero]) (fun _ _ => rfl)
+  simpa only [parisiInfimum_single_eq hp] using h
+
 section Minimizer
 
 variable (hp : 2 ≤ p) (ht : t ≠ 0) {μ : Measure (Icc (0 : ℝ) 1)} [IsProbabilityMeasure μ]
@@ -200,22 +220,12 @@ theorem deriv_parisiInfimum_pow_eq :
   set V : ℝ → ℝ := fun t => parisiInfimum (fun x => t ^ 2 * (p * x ^ (p - 1)))
     fun x => t ^ 2 * ((p - 1) * x ^ p)
   set m : ℝ := ∫ x, (x : ℝ) ^ p ∂μ
-  have hleast (t : ℝ) := isLeast_parisiInfimum (Cz := fun x => t ^ 2 * (p * x ^ (p - 1)))
-    (Cy := fun x => t ^ 2 * ((p - 1) * x ^ p)) (by fun_prop) (by fun_prop)
-    (fun x hx y _ hxy => mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ hx.1 hxy _) p.cast_nonneg) (sq_nonneg t)) (by positivity)
+  have hleast := isLeast_parisiInfimum_pow p
   have hVt : V t = parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x))
       (fun x => t ^ 2 * (p * x ^ (p - 1))) (fun x => t ^ 2 * ((p - 1) * x ^ p)) μ := by
     obtain ⟨ν, hν⟩ := (hleast t).1
     exact le_antisymm ((hleast t).2 ⟨⟨μ, inferInstance⟩, rfl⟩) ((hμ ν).trans_eq hν)
-  have hV : HasDerivAt V (deriv V t) t := by
-    refine DifferentiableAt.hasDerivAt ?_
-    have h := differentiable_parisiInfimum_coeff (a := fun _ => 0) (b := Pi.single p 1)
-      (c := fun t q => 0 + t ^ 2 * (Pi.single p 1 : ℕ → ℝ) q) (fun _ => le_rfl)
-      (Pi.single_nonneg.2 zero_le_one) rfl (Pi.single_eq_of_ne hp0.symm 1)
-      (by simp) (summable_of_ne_finset_zero (s := {p}) fun q hq => by
-        rw [Pi.single_eq_of_ne (by simpa using hq), mul_zero]) (fun _ _ => rfl) t
-    simpa only [parisiInfimum_single_eq hp0] using h
+  have hV : HasDerivAt V (deriv V t) t := (differentiable_parisiInfimum_pow hp0 t).hasDerivAt
   -- the parameter `τ ρ` with `(τ ρ)² ρ^(p - 1) = t²`
   set τ : ℝ → ℝ := fun ρ => t * √((ρ ^ (p - 1))⁻¹)
   have hτ1 : τ 1 = t := by simp [τ]

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTanhLargeMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
@@ -86,23 +87,13 @@ theorem hasDerivAt_hopfield_freeEnergy [DecidableEq ι] (k₀ : κ) {ζ : ι × 
         ∂(Measure.count.tilted fun σ : ι → ℤˣ =>
           -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ) ∂P) h := by
   simp only [← integral_const_mul]
-  have hint (Φ : (ι × κ → ℤˣ) → ℝ) : Integrable (fun ω => Φ fun p => ζ p ω) P :=
-    integrable_comp_pivot_array k₀ hpiv hm Φ
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ => 1)
-    (F' := fun t ω => ∫ σ, hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀
+  exact hasDerivAt_integral_comp_of_finite (aemeasurable_pivot_array k₀ hpiv hm)
+    (F := fun t (a : ι × κ → ℤˣ) => (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ : ι → ℤˣ,
+      Real.exp (-hopfieldHamiltonian β (fun _ => t) (fun i k => a (i, k)) σ)))
+    (F' := fun a => ∫ σ, hopfieldMagnetization (fun i k => a (i, k)) σ k₀
       ∂(Measure.count.tilted fun σ : ι → ℤˣ =>
-        -hopfieldHamiltonian β (fun _ => t) (fun i k => ζ (i, k) ω) σ)) Filter.univ_mem
-    (Filter.Eventually.of_forall fun t => (hint fun a => (Fintype.card ι : ℝ)⁻¹ * Real.log
-      (∑ σ : ι → ℤˣ, Real.exp (-hopfieldHamiltonian β (fun _ => t) (fun i k => a (i, k)) σ))).1)
-    (hint fun a => (Fintype.card ι : ℝ)⁻¹ * Real.log
-      (∑ σ : ι → ℤˣ, Real.exp (-hopfieldHamiltonian β (fun _ => h) (fun i k => a (i, k)) σ)))
-    (hint fun a => ∫ σ, hopfieldMagnetization (fun i k => a (i, k)) σ k₀
-      ∂(Measure.count.tilted fun σ : ι → ℤˣ =>
-        -hopfieldHamiltonian β (fun _ => h) (fun i k => a (i, k)) σ)).1
-    (Filter.Eventually.of_forall fun ω t _ => ?_) (integrable_const _)
-    (Filter.Eventually.of_forall fun ω t _ => ?_)).2
-  · exact abs_integral_hopfieldMagnetization_le_one k₀ _ _ fun i => hpiv i ω
-  · exact hasDerivAt_log_sum_exp_neg_hopfieldHamiltonian k₀ _ (fun i => hpiv i ω) β t
+        -hopfieldHamiltonian β (fun _ => h) (fun i k => a (i, k)) σ)) (ae_of_all _ fun ω =>
+    hasDerivAt_log_sum_exp_neg_hopfieldHamiltonian k₀ _ (fun i => hpiv i ω) β h)
 
 /-- The magnetization of any configuration compared with the one of `σ = 1`, when the rows satisfy
 `∑ i, ⟪η i, v⟫² ≤ 1281 N ‖v‖²`. -/

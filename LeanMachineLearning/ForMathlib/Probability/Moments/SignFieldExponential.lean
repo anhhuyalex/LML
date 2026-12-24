@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianShiftVarianceTaylor
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSumGaussianComparison
@@ -194,16 +195,6 @@ private theorem abs_integral_pi_sign_mul_exp_sub_taylor_le {φ : ℝ → ℝ} (h
     (by positivity) (Finset.sum_le_sum fun k _ =>
       le_add_of_nonneg_left (by positivity : 0 ≤ b k ^ 4))
 
-/-- A continuous function of a measurable map with values in a compact set is integrable. -/
-theorem _root_.MeasureTheory.integrable_comp_of_ae_mem_isCompact {𝓧 E : Type*}
-    [MeasurableSpace 𝓧] {γ : Measure 𝓧} [IsFiniteMeasure γ] [TopologicalSpace E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] {S : Set E} (hS : IsCompact S) {Z : 𝓧 → E}
-    (hZ : AEMeasurable Z γ) (hZS : ∀ᵐ ω ∂γ, Z ω ∈ S) {f : E → ℝ} (hf : Continuous f) :
-    Integrable (fun ω => f (Z ω)) γ := by
-  obtain ⟨C, hC⟩ := hS.exists_bound_of_continuousOn hf.continuousOn
-  exact .of_bound (hf.measurable.comp_aemeasurable hZ).aestronglyMeasurable C
-    (hZS.mono fun ω hω => hC _ hω)
-
 variable {𝓧 : Type*} [MeasurableSpace 𝓧] {γ : Measure 𝓧} [IsProbabilityMeasure γ] {A : 𝓧 → ℝ}
   {V : 𝓧 → κ → ℝ} {R : ℝ}
 
@@ -212,9 +203,9 @@ omit [IsProbabilityMeasure γ] in
 theorem integrable_comp_of_forall_field_le [IsFiniteMeasure γ] (hA : AEMeasurable A γ)
     (hV : AEMeasurable V γ) (hAR : ∀ ω, |A ω| ≤ R) (hVR : ∀ ω, ∑ k, V ω k ^ 2 ≤ R ^ 2)
     {f : ℝ × (κ → ℝ) → ℝ} (hf : Continuous f) : Integrable (fun ω => f (A ω, V ω)) γ := by
-  refine integrable_comp_of_ae_mem_isCompact (Z := fun ω => (A ω, V ω))
-    (isCompact_Icc.prod (isCompact_univ_pi fun _ : κ => isCompact_Icc)) (hA.prodMk hV)
-    (S := Icc (-R) R ×ˢ univ.pi fun _ => Icc (-R) R)
+  refine integrable_comp_of_ae_mem_isCompact (X := fun ω => (A ω, V ω))
+    (isCompact_Icc.prod (isCompact_univ_pi fun _ : κ => isCompact_Icc))
+    (hA.prodMk hV).aestronglyMeasurable (S := Icc (-R) R ×ˢ univ.pi fun _ => Icc (-R) R)
     (.of_forall fun ω => ⟨abs_le.1 (hAR ω), fun k _ => ?_⟩) hf
   exact abs_le.1 (abs_le_of_sq_le_sq ((Finset.single_le_sum (f := fun k => V ω k ^ 2)
     (fun k _ => sq_nonneg _) (Finset.mem_univ k)).trans (hVR ω)) ((abs_nonneg _).trans (hAR ω)))

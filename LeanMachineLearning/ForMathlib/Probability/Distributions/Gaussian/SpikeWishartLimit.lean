@@ -228,6 +228,15 @@ private theorem integral_sq_comp_eval_le {ι₁ ι₂ : Type*} [Fintype ι₁] [
     (i := .inl j) (f := fun x => f x ^ 2) (hf.pow_const 2).aestronglyMeasurable).trans_le ?_
   exact (integral_congr_ae (hf₁.mono fun x hx => by simp only [hx])).le
 
+/-- The points that the paths can reach at a time `t ≤ 1` are in a fixed square. -/
+private theorem setLIntegral_reachable_le (h : ℝ × ℝ → ENNReal) {s t X Y : ℝ} (hX : 0 ≤ X)
+    (hY : 0 ≤ Y) (ht : t ≤ 1) : ∫⁻ p in Icc s (2 * s + t * X) ×ˢ Icc s (2 * s + t * Y), h p ≤
+      ∫⁻ p in Icc s (2 * s + max X Y) ×ˢ Icc s (2 * s + max X Y), h p := by
+  have hle {Z : ℝ} (hZ : 0 ≤ Z) (hZm : Z ≤ max X Y) :
+      Icc s (2 * s + t * Z) ⊆ Icc s (2 * s + max X Y) :=
+    Icc_subset_Icc_right (by linarith [mul_le_of_le_one_left hZ ht])
+  exact lintegral_mono_set (Set.prod_mono (hle hX (le_max_left _ _)) (hle hY (le_max_right _ _)))
+
 /-- The adaptive interpolation method for bounded features `f` which are the identity on the
 supports of the priors. -/
 private theorem tendsto_bipartiteFreeEntropy_zero_sub [∀ i, Nonempty (ι₂ i)] {f : ℝ → ℝ} {B : ℝ}
@@ -260,20 +269,22 @@ private theorem tendsto_bipartiteFreeEntropy_zero_sub [∀ i, Nonempty (ι₂ i)
       (lam * (Fintype.card (ι₁ i) / Fintype.card (ι₂ i)) * x) / 2))
     (B := fun i r => Fintype.card (ι₁ i) / Fintype.card (ι₂ i) * scalarChannelFreeEntropy μ₁ r)
     (mul_nonneg hlam hρ₂) (fun i => by positivity)
-    (fun i => isAdaptiveInterpolation_bipartite (hv₁ i) (hv₂ i) hB (fun _ _ => hfb _)
-      (fun _ _ => hfb _) hlam hρ₁
-      (fun j => integral_sq_comp_eval_le hf hf₁ j) _)
-    (fun i => ((continuous_bipartiteAverage_sq_sub (hv₁ i) (hv₂ i) hB (fun _ _ => hfb _)
+    (fun s hs i => isAdaptiveInterpolation_bipartite (hv₁ i) (hv₂ i) hB (fun _ _ => hfb _)
+      (fun _ _ => hfb _) hlam hρ₁ (fun j => integral_sq_comp_eval_le hf hf₁ j) _ hs)
+    (fun s i => ((continuous_bipartiteAverage_sq_sub (hv₁ i) (hv₂ i) hB (fun _ _ => hfb _)
       (fun _ _ => hfb _) (measurable_meanOverlap (hv₁ i)) (abs_meanOverlap_le
         fun _ _ => hfb _)).sqrt.const_mul _).measurable)
-    (fun i θ => by positivity)
-    (fun i θ _ r _ => abs_bipartiteDeriv_sub_le (hv₁ i) (hv₂ i) (fun _ _ => hfb _)
+    (fun s i θ => by positivity)
+    (fun s _ i θ _ r _ => abs_bipartiteDeriv_sub_le (hv₁ i) (hv₂ i) (fun _ _ => hfb _)
       (fun _ _ => hfb _) hlam θ r)
-    (fun s hs T η hη => by
-      obtain ⟨n₀, hn₀⟩ := exists_forall_lintegral_bipartiteError_le (A := A) hB hlam hs T hη
-      filter_upwards [hA, hcard.eventually_ge_atTop n₀] with i hAi hi
-      exact hn₀ ℝ (ι₁ i) (ι₂ i) (Sum.elim (fun _ => μ₁) fun _ => μ₂) (fun _ => f) hi
-        ((div_le_iff₀ (Nat.cast_pos.2 Fintype.card_pos)).1 hAi) (fun _ => hf) fun _ => hfb)
+    (fun s hs η hη => by
+      obtain ⟨n₀, hn₀⟩ := exists_forall_lintegral_bipartiteError_le (A := A) hB hlam hs
+        (2 * s + max (∫ x, x ^ 2 ∂μ₁) (lam * ∫ x, x ^ 2 ∂μ₂)) hη
+      filter_upwards [hA, hcard.eventually_ge_atTop n₀] with i hAi hi t ht
+      exact (setLIntegral_reachable_le _ hρ₁ (mul_nonneg hlam hρ₂) ht.2).trans
+        (hn₀ ℝ (ι₁ i) (ι₂ i) (Sum.elim (fun _ => μ₁) fun _ => μ₂) (fun _ => f) hi
+          ((div_le_iff₀ (Nat.cast_pos.2 Fintype.card_pos)).1 hAi) (fun _ => hf) (fun _ => hfb)
+          t ht))
     (fun δ hδ => by
       obtain ⟨s, hs, h⟩ := exists_forall_eventually_abs_bipartiteFreeEntropy_sub_le hf hB hfb
         hf₁ hf₂ hlam hA hcard hδ

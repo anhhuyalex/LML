@@ -102,6 +102,22 @@ theorem exists_tail_mass_ge (N : ℕ) (β h x δ' : ℝ)
     field_simp
   linarith [hcon.1, hcon.2]
 
+/-- The two conditions on the number `M` of spins in the proof of Proposition 1.9.7 hold for large
+`M`. -/
+private theorem exists_forall_size_conditions {β δ' lam : ℝ} (hβ : β ≠ 0) (hδ' : 0 < δ')
+    (hlam : 0 < lam) : ∃ N₀ : ℕ, ∀ M : ℕ, N₀ ≤ M →
+      16 * (M : ℝ) * Real.exp (-(lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2)) * (M : ℝ)) < δ' ∧
+      Real.exp (-(|lam| * δ' / 8) * (M : ℝ)) ≤ δ' / (4 * (M : ℝ)) := by
+  obtain ⟨N₂, hN₂⟩ := Real.exists_nat_forall_mul_exp_neg_lt
+    (show 0 < lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2) by positivity) (show 0 < δ' / 16 by positivity)
+  obtain ⟨N₃, hN₃⟩ := Real.exists_nat_forall_mul_exp_neg_lt
+    (show 0 < lam * δ' / 8 by positivity) (show 0 < δ' / 4 by positivity)
+  refine ⟨max 1 (max N₂ N₃), fun M hM => ⟨?_, ?_⟩⟩
+  · linarith [hN₂ M ((le_max_left _ _).trans ((le_max_right _ _).trans hM))]
+  · have hM0 : (0 : ℝ) < M := Nat.cast_pos.2 ((le_max_left _ _).trans hM)
+    rw [abs_of_pos hlam, le_div_iff₀ (by positivity)]
+    linarith [hN₃ M ((le_max_right _ _).trans ((le_max_right _ _).trans hM))]
+
 /-- **Proposition 1.9.7** (Talagrand): beyond the Almeida-Thouless line the overlap is unstable
 under the coupling.  Assume the fixed-point identities `q = 𝔼 tanh² (β √q z + h)`,
 `q̂ = 𝔼 tanh⁴ (β √q z + h)` and `β² (1 - 2 q + q̂) > 1` (Eq. (1.266)).  Then there is `δ' > 0`
@@ -119,25 +135,10 @@ theorem sk_coupled_derivative_separation (β h q qhat : ℝ)
     rintro rfl
     norm_num at hAT
   refine ⟨δ', hδ', fun lam hlam => ?_⟩
-  set κ : ℝ := lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2) with hκ
-  have hκ0 : 0 < κ := by positivity
-  obtain ⟨N₂, hN₂⟩ := Real.exists_nat_forall_mul_exp_neg_lt hκ0 (show 0 < δ' / 16 by positivity)
-  have hc0 : 0 < lam * δ' / 8 := by positivity
-  obtain ⟨N₃, hN₃⟩ := Real.exists_nat_forall_mul_exp_neg_lt hc0 (show 0 < δ' / 4 by positivity)
-  refine ⟨max N₁ (max N₂ N₃), fun N hN => ?_⟩
-  have hN₁' : N₁ ≤ N := le_trans (le_max_left _ _) hN
-  have hN₂' : N₂ ≤ N + 1 := (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN).trans
-    (Nat.le_succ N)
-  have hN₃' : N₃ ≤ N + 1 := (le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN).trans
-    (Nat.le_succ N)
-  have h₁ : 16 * ((N + 1 : ℕ) : ℝ) * Real.exp (-(lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2)) *
-      ((N + 1 : ℕ) : ℝ)) < δ' := by
-    have := hN₂ (N + 1) hN₂'
-    nlinarith
-  have h₂ : Real.exp (-(|lam| * δ' / 8) * ((N + 1 : ℕ) : ℝ)) ≤ δ' / (4 * ((N + 1 : ℕ) : ℝ)) := by
-    have := hN₃ (N + 1) hN₃'
-    rw [abs_of_pos hlam, le_div_iff₀ (by positivity)]
-    nlinarith
+  obtain ⟨N₂, hN₂⟩ := exists_forall_size_conditions hβ hδ' hlam
+  refine ⟨max N₁ N₂, fun N hN => ?_⟩
+  have hN₁' : N₁ ≤ N := (le_max_left _ _).trans hN
+  obtain ⟨h₁, h₂⟩ := hN₂ (N + 1) (((le_max_right _ _).trans hN).trans N.le_succ)
   obtain ⟨ν₂, hν₂⟩ : ∃ ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, ∀ Φ,
       ν₂ Φ = ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, Φ σ
       ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>

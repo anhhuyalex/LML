@@ -5,28 +5,32 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootField
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AffineAverageFDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianHyperbolicRatio
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTanhLargeMean
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricSolution
 
 /-!
-# The replica-symmetric free energy of the Hopfield model as a function of the field
+# The replica-symmetric free energy of the Hopfield model as a function of its parameters
 
 The replica-symmetric free energy of the Hopfield model, found by Amit, Gutfreund and Sompolinsky,
-is the function `F(α, β, h, r, μ, q)` of (10.174) in Talagrand's Volume II. The replica-symmetric
-equations say that `F` is stationary in `(μ, q, r)` (Lemma 10.8.3). So the derivative in `h` of its
-value along the solution is `𝔼 tanh Y = μ`, by the envelope theorem. The envelope theorem needs only
-that the solution is Lipschitz in `h` at the point, which follows from the contraction.
+is the function `F(α, β, h, r, μ, q)` of (10.174) in Talagrand's Volume II. Here the patterns other
+than the first one have a coupling `b` of their own; the book has `b = β`. The replica-symmetric
+equations say that `F` is stationary in `(μ, q, r)` (Lemma 10.8.3). So the derivative of its value
+along a curve of solutions comes only from the field `h` and the coupling `b`, by the envelope
+theorem: it is `μ dh + (ρ / 2) db` with `ρ = α (1 - b (1 - q)²) / (1 - b (1 - q))²`. The envelope
+theorem needs only that the solution is Lipschitz in the parameter at the point, which follows from
+the contraction.
 
 ## Main results
 
 * `SpinGlasses.hopfieldRSFreeEnergy`: the function (10.174).
-* `SpinGlasses.isBigO_solution_sub_of_field`: the solution is Lipschitz in the field at each point.
-* `SpinGlasses.hasDerivAt_hopfieldRSFreeEnergy`: the derivative in the field is `μ`.
+* `SpinGlasses.isBigO_solution_sub`: the solution is Lipschitz in the parameter at each point.
+* `SpinGlasses.hasDerivWithinAt_hopfieldRSFreeEnergy`: the derivative along a curve of solutions.
+* `SpinGlasses.tendsto_hopfieldRSFreeEnergy_sub_atTop`: the behaviour at large fields.
 
 ## References
 
@@ -42,51 +46,64 @@ open scoped Topology
 
 namespace SpinGlasses
 
-/-- **The replica-symmetric free energy of the Hopfield model**, (10.174) of Talagrand's Volume II,
-as a function of the load `α`, the inverse temperature `β`, the field `h` and the order parameters
-`μ`, `q`, `r`. -/
-noncomputable def hopfieldRSFreeEnergy (α β h μ q r : ℝ) : ℝ :=
+/-- **The replica-symmetric free energy of the Hopfield model** as a function of the load `α`, the
+inverse temperature `β`, the coupling `b` of the patterns other than the first one, the field `h`
+and the order parameters `μ`, `q`, `r`. For `b = β` it is (10.174) of Talagrand's Volume II. -/
+noncomputable def hopfieldRSFreeEnergy (α β b h μ q r : ℝ) : ℝ :=
   Real.log 2 - β * μ ^ 2 / 2 +
-    α / 2 * (β * q / (1 - β * (1 - q)) - Real.log (1 - β * (1 - q))) -
-    β ^ 2 * r / 2 * (1 - q) +
-    ∫ z, Real.log (Real.cosh (β * √r * z + (β * μ + h))) ∂gaussianReal 0 1
+    α / 2 * (b * q / (1 - b * (1 - q)) - Real.log (1 - b * (1 - q))) -
+    b ^ 2 * r / 2 * (1 - q) +
+    ∫ z, Real.log (Real.cosh (b * √r * z + (β * μ + h))) ∂gaussianReal 0 1
 
 /-- The defining formula of `hopfieldRSFreeEnergy`. -/
-theorem hopfieldRSFreeEnergy_def (α β h μ q r : ℝ) :
-    hopfieldRSFreeEnergy α β h μ q r =
+theorem hopfieldRSFreeEnergy_def (α β b h μ q r : ℝ) :
+    hopfieldRSFreeEnergy α β b h μ q r =
       Real.log 2 - β * μ ^ 2 / 2 +
-        α / 2 * (β * q / (1 - β * (1 - q)) - Real.log (1 - β * (1 - q))) -
-        β ^ 2 * r / 2 * (1 - q) +
-        ∫ z, Real.log (Real.cosh (β * √r * z + (β * μ + h))) ∂gaussianReal 0 1 := (rfl)
+        α / 2 * (b * q / (1 - b * (1 - q)) - Real.log (1 - b * (1 - q))) -
+        b ^ 2 * r / 2 * (1 - q) +
+        ∫ z, Real.log (Real.cosh (b * √r * z + (β * μ + h))) ∂gaussianReal 0 1 := (rfl)
 
-/-- The derivative in `q` of the entropic term of the free energy. -/
-private theorem hasDerivAt_entropic_term {α β q : ℝ} (hD : 0 < 1 - β * (1 - q)) :
-    HasDerivAt (fun q => α / 2 * (β * q / (1 - β * (1 - q)) - Real.log (1 - β * (1 - q))))
-      (-(α * β ^ 2 * q / (2 * (1 - β * (1 - q)) ^ 2))) q := by
-  have h1 : HasDerivAt (fun q => 1 - β * (1 - q)) β q := by
-    simpa using (((hasDerivAt_id q).const_sub 1).const_mul β).const_sub 1
-  have h2 : HasDerivAt (fun q => β * q) β q := by simpa using (hasDerivAt_id q).const_mul β
-  refine (((h2.div h1 hD.ne').sub (h1.log hD.ne')).const_mul (α / 2)).congr_deriv ?_
+/-- The derivative in `(b, q)` of the entropic term of the free energy. -/
+private theorem hasFDerivAt_entropic_term {α b q : ℝ} (hD : 0 < 1 - b * (1 - q)) :
+    HasFDerivAt (fun p : ℝ × ℝ =>
+        α / 2 * (p.1 * p.2 / (1 - p.1 * (1 - p.2)) - Real.log (1 - p.1 * (1 - p.2))))
+      ((α * (1 - b * (1 - q) ^ 2) / (2 * (1 - b * (1 - q)) ^ 2)) • ContinuousLinearMap.fst ℝ ℝ ℝ -
+        (α * b ^ 2 * q / (2 * (1 - b * (1 - q)) ^ 2)) • ContinuousLinearMap.snd ℝ ℝ ℝ) (b, q) := by
+  have e₁ : HasFDerivAt (fun p : ℝ × ℝ => p.1) (ContinuousLinearMap.fst ℝ ℝ ℝ) (b, q) :=
+    hasFDerivAt_fst
+  have e₂ : HasFDerivAt (fun p : ℝ × ℝ => p.2) (ContinuousLinearMap.snd ℝ ℝ ℝ) (b, q) :=
+    hasFDerivAt_snd
+  have h1 := (e₁.mul (e₂.const_sub 1)).const_sub 1
+  have h2 := (((e₁.mul e₂).mul ((hasDerivAt_inv hD.ne').comp_hasFDerivAt (b, q) h1)).sub
+    (h1.log hD.ne')).const_mul (α / 2)
+  refine (h2.congr_fderiv (ContinuousLinearMap.ext fun v => ?_)).congr_of_eventuallyEq
+    (Eventually.of_forall fun p => by simp [div_eq_mul_inv])
+  simp
   field_simp
   ring
 
 /-- **The free energy is stationary at a solution** (Lemma 10.8.3 of Volume II), in the coordinates
-`(μ, t, q)` with `t = β √r`: its Fréchet derivative at `(h, μ, t, q)` is `μ dh`. In particular it
-vanishes in the directions of the order parameters. -/
-theorem hasFDerivAt_hopfieldRSFreeEnergy {α β h μ t q : ℝ} (hD : 0 < 1 - β * (1 - q))
+`(μ, t, q)` with `t = b √r`: its Fréchet derivative at `((h, b), (μ, t, q))` is `μ dh + (ρ / 2) db`
+with `ρ = α (1 - b (1 - q)²) / (1 - b (1 - q))²`. In particular it vanishes in the directions of the
+order parameters. -/
+theorem hasFDerivAt_hopfieldRSFreeEnergy {α β b h μ t q : ℝ} (hD : 0 < 1 - b * (1 - q))
     (hμ : ∫ z, Real.tanh (t * z + (β * μ + h)) ∂gaussianReal 0 1 = μ)
     (hq : ∫ z, Real.tanh (t * z + (β * μ + h)) ^ 2 ∂gaussianReal 0 1 = q)
-    (ht : t ^ 2 = α * β ^ 2 * q / (1 - β * (1 - q)) ^ 2) :
-    HasFDerivAt (fun x : ℝ × ℝ × ℝ × ℝ =>
+    (ht : t ^ 2 = α * b ^ 2 * q / (1 - b * (1 - q)) ^ 2) :
+    HasFDerivAt (fun x : (ℝ × ℝ) × ℝ × ℝ × ℝ =>
         Real.log 2 - β * x.2.1 ^ 2 / 2 +
-          α / 2 * (β * x.2.2.2 / (1 - β * (1 - x.2.2.2)) - Real.log (1 - β * (1 - x.2.2.2))) -
+          α / 2 * (x.1.2 * x.2.2.2 / (1 - x.1.2 * (1 - x.2.2.2)) -
+            Real.log (1 - x.1.2 * (1 - x.2.2.2))) -
           x.2.2.1 ^ 2 / 2 * (1 - x.2.2.2) +
-          ∫ z, Real.log (Real.cosh (x.2.2.1 * z + (β * x.2.1 + x.1))) ∂gaussianReal 0 1)
-        (μ • ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ × ℝ)) (h, μ, t, q) := by
-  have e₀ : HasFDerivAt (fun x : ℝ × ℝ × ℝ × ℝ => x.1) (ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ × ℝ))
-      (h, μ, t, q) := hasFDerivAt_fst
-  have e' : HasFDerivAt (fun x : ℝ × ℝ × ℝ × ℝ => x.2) (ContinuousLinearMap.snd ℝ ℝ (ℝ × ℝ × ℝ))
-      (h, μ, t, q) := hasFDerivAt_snd
+          ∫ z, Real.log (Real.cosh (x.2.2.1 * z + (β * x.2.1 + x.1.1))) ∂gaussianReal 0 1)
+        ((μ • ContinuousLinearMap.fst ℝ ℝ ℝ +
+          (α * (1 - b * (1 - q) ^ 2) / (2 * (1 - b * (1 - q)) ^ 2)) •
+            ContinuousLinearMap.snd ℝ ℝ ℝ).comp (ContinuousLinearMap.fst ℝ (ℝ × ℝ) (ℝ × ℝ × ℝ)))
+        ((h, b), μ, t, q) := by
+  have e : HasFDerivAt (fun x : (ℝ × ℝ) × ℝ × ℝ × ℝ => x.1)
+      (ContinuousLinearMap.fst ℝ (ℝ × ℝ) (ℝ × ℝ × ℝ)) ((h, b), μ, t, q) := hasFDerivAt_fst
+  have e' : HasFDerivAt (fun x : (ℝ × ℝ) × ℝ × ℝ × ℝ => x.2)
+      (ContinuousLinearMap.snd ℝ (ℝ × ℝ) (ℝ × ℝ × ℝ)) ((h, b), μ, t, q) := hasFDerivAt_snd
   have e₁ := e'.fst
   have e₂ := e'.snd.fst
   have e₃ := e'.snd.snd
@@ -96,9 +113,9 @@ theorem hasFDerivAt_hopfieldRSFreeEnergy {α β h μ t q : ℝ} (hD : 0 < 1 - β
   have hstein : ∫ z, z * Real.tanh (t * z + (β * μ + h)) ∂gaussianReal 0 1 = t * (1 - q) := by
     rw [integral_id_mul_tanh_affine_gaussianReal, integral_one_sub_tanh_sq_mul_add_gaussianReal, hq]
   simp only [hμ, hstein] at hA
-  have hA' := hA.comp (h, μ, t, q) (((e₁.const_mul β).add e₀).prodMk e₂)
-  have hk := (hasDerivAt_entropic_term (α := α) hD).comp_hasFDerivAt (h, μ, t, q) e₃
-  have h3 : α * β ^ 2 * q / (2 * (1 - β * (1 - q)) ^ 2) = t ^ 2 / 2 := by
+  have hA' := hA.comp ((h, b), μ, t, q) (((e₁.const_mul β).add e.fst).prodMk e₂)
+  have hk := (hasFDerivAt_entropic_term (α := α) hD).comp ((h, b), μ, t, q) (e.snd.prodMk e₃)
+  have h3 : α * b ^ 2 * q / (2 * (1 - b * (1 - q)) ^ 2) = t ^ 2 / 2 := by
     rw [ht]
     field_simp
   rw [h3] at hk
@@ -108,165 +125,171 @@ theorem hasFDerivAt_hopfieldRSFreeEnergy {α β h μ t q : ℝ} (hD : 0 < 1 - β
   simp
   ring
 
-/-- At a fixed point `p₀` of the map at the field `h₀`, the maps at the fields `h` differ by
-`O(h - h₀)`. -/
-private theorem isBigO_hopfieldRSMap_sub {α β h₀ : ℝ} {l : Filter ℝ} (hl : l ≤ 𝓝 h₀) {p₀ : ℝ × ℝ}
-    (ht : 0 ≤ p₀.2) (hfix : IsFixedPt (hopfieldRSMap α β h₀) p₀) (hα : 0 ≤ α)
-    (hQ : 0 < ∫ z, Real.tanh (p₀.2 * z + (β * p₀.1 + h₀)) ^ 2 ∂gaussianReal 0 1)
-    (hD : 0 < 1 - β * (1 - ∫ z, Real.tanh (p₀.2 * z + (β * p₀.1 + h₀)) ^ 2 ∂gaussianReal 0 1)) :
-    (fun h => hopfieldRSMap α β h p₀ - p₀) =O[l] fun h => h - h₀ := by
-  have hlip (h : ℝ) := abs_integral_tanh_pow_mul_add_gaussianReal_sub_le (a := β * p₀.1 + h₀)
-    (a' := β * p₀.1 + h) (t := p₀.2) (t' := p₀.2) (τ := p₀.2) ⟨ht, le_rfl⟩ ⟨ht, le_rfl⟩
+variable {α β : ℝ} {H b m τ : ℝ → ℝ} {T : Set ℝ} {x : ℝ → ℝ × ℝ × ℝ} {u₀ : ℝ}
+
+/-- Let the field `H u` and the coupling `b u` depend on a parameter `u`. At a fixed point `p₀` of
+the map at the parameter `u₀`, the maps at the parameters `u` differ by `O(u - u₀)`. -/
+private theorem isBigO_hopfieldRSMap_sub {l : Filter ℝ} (hl : l ≤ 𝓝 u₀) {p₀ : ℝ × ℝ}
+    (hH : (fun u => H u - H u₀) =O[l] fun u => u - u₀)
+    (hb : (fun u => b u - b u₀) =O[l] fun u => u - u₀)
+    (ht : 0 ≤ p₀.2) (hfix : IsFixedPt (hopfieldRSMap α β (b u₀) (H u₀)) p₀) (hα : 0 ≤ α)
+    (hQ : 0 < ∫ z, Real.tanh (p₀.2 * z + (β * p₀.1 + H u₀)) ^ 2 ∂gaussianReal 0 1)
+    (hD : 0 < 1 - b u₀ *
+      (1 - ∫ z, Real.tanh (p₀.2 * z + (β * p₀.1 + H u₀)) ^ 2 ∂gaussianReal 0 1)) :
+    (fun u => hopfieldRSMap α β (b u) (H u) p₀ - p₀) =O[l] fun u => u - u₀ := by
+  have hlip (u : ℝ) := abs_integral_tanh_pow_mul_add_gaussianReal_sub_le (a := β * p₀.1 + H u₀)
+    (a' := β * p₀.1 + H u) (t := p₀.2) (t' := p₀.2) (τ := p₀.2) ⟨ht, le_rfl⟩ ⟨ht, le_rfl⟩
   simp only [sub_self, abs_zero, mul_zero, add_zero, add_sub_add_left_eq_sub] at hlip
-  have hcongr : (fun h => hopfieldRSMap α β h p₀ - p₀) =
-      fun h => hopfieldRSMap α β h p₀ - hopfieldRSMap α β h₀ p₀ := by rw [hfix.eq]
+  have hcongr : (fun u => hopfieldRSMap α β (b u) (H u) p₀ - p₀) = fun u =>
+      hopfieldRSMap α β (b u) (H u) p₀ - hopfieldRSMap α β (b u₀) (H u₀) p₀ := by rw [hfix.eq]
   rw [hcongr]
   simp only [hopfieldRSMap_def, Prod.mk_sub_mk]
-  set Q := fun h => ∫ z, Real.tanh (p₀.2 * z + (β * p₀.1 + h)) ^ 2 ∂gaussianReal 0 1 with hQdef
-  have hQO : (fun h => Q h - Q h₀) =O[l] fun h => h - h₀ :=
-    IsBigO.of_bound 2 (Eventually.of_forall fun h => (hlip h).2)
-  have hQt : Tendsto Q l (𝓝 (Q h₀)) := by
-    have h1 : Tendsto (fun h => h - h₀) l (𝓝 0) :=
-      tendsto_sub_nhds_zero_iff.2 (tendsto_id'.2 hl)
-    exact tendsto_sub_nhds_zero_iff.1 (hQO.trans_tendsto h1)
-  have hg : DifferentiableAt ℝ (fun Q => β * √(α * Q) / (1 - β * (1 - Q))) (Q h₀) := by
+  set Q := fun u => ∫ z, Real.tanh (p₀.2 * z + (β * p₀.1 + H u)) ^ 2 ∂gaussianReal 0 1 with hQdef
+  have hQO : (fun u => Q u - Q u₀) =O[l] fun u => u - u₀ :=
+    (IsBigO.of_bound 2 (Eventually.of_forall fun u => (hlip u).2)).trans hH
+  have hpair : (fun u => (b u, Q u) - (b u₀, Q u₀)) =O[l] fun u => u - u₀ := hb.prod_left hQO
+  have h1 : Tendsto (fun u => u - u₀) l (𝓝 0) := tendsto_sub_nhds_zero_iff.2 (tendsto_id'.2 hl)
+  have hg : DifferentiableAt ℝ (fun p : ℝ × ℝ => p.1 * √(α * p.2) / (1 - p.1 * (1 - p.2)))
+      (b u₀, Q u₀) := by
     simp only [Real.sqrt_mul hα]
-    have h1 := (Real.hasDerivAt_sqrt hQ.ne').differentiableAt
-    refine DifferentiableAt.div ((h1.const_mul _).const_mul _) (by fun_prop) hD.ne'
-  refine IsBigO.prod_left (IsBigO.of_bound 1 (Eventually.of_forall fun h => ?_))
-    ((hg.isBigO_sub.comp_tendsto hQt).trans hQO)
+    have hs : DifferentiableAt ℝ (fun p : ℝ × ℝ => √p.2) (b u₀, Q u₀) :=
+      differentiableAt_snd.sqrt (f := fun p : ℝ × ℝ => p.2) hQ.ne'
+    have h2 : DifferentiableAt ℝ (fun p : ℝ × ℝ => p.1 * (√α * √p.2)) (b u₀, Q u₀) :=
+      differentiableAt_fst.fun_mul (hs.const_mul _)
+    have h3 : DifferentiableAt ℝ (fun p : ℝ × ℝ => 1 - p.1 * (1 - p.2)) (b u₀, Q u₀) := by fun_prop
+    simp only [div_eq_mul_inv]
+    exact h2.fun_mul (h3.fun_inv hD.ne')
+  refine IsBigO.prod_left
+    ((IsBigO.of_bound 1 (Eventually.of_forall fun u => ?_)).trans hH)
+    ((hg.isBigO_sub.comp_tendsto (tendsto_sub_nhds_zero_iff.1 (hpair.trans_tendsto h1))).trans
+      hpair)
   rw [one_mul]
-  exact (hlip h).1
+  exact (hlip u).1
 
-variable {α β : ℝ} {τ m : ℝ → ℝ} {S : Set ℝ} {x : ℝ → ℝ × ℝ × ℝ} {h₀ : ℝ}
-
-/-- **The solution of the replica-symmetric equations is Lipschitz in the field at each point.** Let
-`S` be a set of fields `h ≥ 0` for which the map contracts on the rectangle at the root `m h`, with
-a height which is a continuous function of the root. Then the solution `(μ, β √r, q)` at the field
-`h` differs from the solution at `h₀ ∈ S` by `O(h - h₀)` when `h → h₀` in `S`. -/
-theorem isBigO_solution_sub_of_field (hα : 0 ≤ α) (hβ : 1 < β) (hτ : Continuous τ)
-    (hS : S ⊆ Ici 0) (hm : ∀ h ∈ S, 0 < m h) (hroot : ∀ h ∈ S, Real.tanh (β * m h + h) = m h)
-    (hC : ∀ h ∈ S, IsHopfieldRSContraction α β h (m h) (τ (m h)))
-    (hx : ∀ h ∈ S, IsHopfieldRSSolution α β h (m h) (x h).1 (x h).2.1 (x h).2.2) (hh₀ : h₀ ∈ S) :
-    (fun h => ((x h).1, β * √(x h).2.2) - ((x h₀).1, β * √(x h₀).2.2)) =O[𝓝[S] h₀]
-      fun h => h - h₀ := by
-  have hβ0 : 0 < β := by linarith
-  obtain ⟨hmem, hfix⟩ := (hC h₀ hh₀).isFixedPt_of_isHopfieldRSSolution hβ0.le (hx h₀ hh₀)
-  set p₀ : ℝ × ℝ := ((x h₀).1, β * √(x h₀).2.2) with hp₀
-  obtain ⟨i1, i2, i3⟩ := (hC h₀ hh₀).image_lt p₀ hmem
+/-- **The solution of the replica-symmetric equations is Lipschitz in a parameter at each point.**
+Let the field `H u` and the coupling `b u` depend on a parameter `u ∈ T`, and suppose that for each
+`u ∈ T` the map contracts on the rectangle at the root `m u` with the height `τ u`. If `m` and `τ`
+are continuous at `u₀` within `T` and `H` and `b` vary by `O(u - u₀)`, then the solution
+`(μ, b √r)` at the parameter `u` differs from the solution at `u₀` by `O(u - u₀)`. -/
+theorem isBigO_solution_sub (hα : 0 ≤ α) (hβ : 1 < β) (hm : ∀ u ∈ T, 0 < m u)
+    (hC : ∀ u ∈ T, IsHopfieldRSContraction α β (b u) (H u) (m u) (τ u))
+    (hx : ∀ u ∈ T, IsHopfieldRSSolution α β (b u) (H u) (m u) (x u).1 (x u).2.1 (x u).2.2)
+    (hu₀ : u₀ ∈ T) (hmt : ContinuousWithinAt m T u₀) (hτ : ContinuousWithinAt τ T u₀)
+    (hH : (fun u => H u - H u₀) =O[𝓝[T] u₀] fun u => u - u₀)
+    (hb : (fun u => b u - b u₀) =O[𝓝[T] u₀] fun u => u - u₀) :
+    (fun u => ((x u).1, b u * √(x u).2.2) - ((x u₀).1, b u₀ * √(x u₀).2.2)) =O[𝓝[T] u₀]
+      fun u => u - u₀ := by
+  obtain ⟨hmem, hfix⟩ := (hC u₀ hu₀).isFixedPt_of_isHopfieldRSSolution (hx u₀ hu₀)
+  set p₀ : ℝ × ℝ := ((x u₀).1, b u₀ * √(x u₀).2.2) with hp₀
+  obtain ⟨i1, i2, i3⟩ := (hC u₀ hu₀).image_lt p₀ hmem
   rw [hfix.eq] at i1 i2 i3
-  have hmt := Real.tendsto_root_field hS hh₀ hm hroot
-  -- the solution at `h₀` lies in the rectangles of the nearby fields
-  have hmem' : ∀ᶠ h in 𝓝[S] h₀, p₀ ∈ Icc (m h - m h / 40, 0) (m h + m h / 40, τ (m h)) := by
-    have e1 : Tendsto (fun h => |p₀.1 - m h| - m h / 40) (𝓝[S] h₀)
-        (𝓝 (|p₀.1 - m h₀| - m h₀ / 40)) :=
-      (tendsto_const_nhds.sub hmt).abs.sub (hmt.div_const 40)
-    have e2 := (hτ.tendsto (m h₀)).comp hmt
-    filter_upwards [e1.eventually (gt_mem_nhds (sub_neg.2 i1)), e2.eventually (lt_mem_nhds i3)]
-      with h h1 h2
+  -- the solution at `u₀` lies in the rectangles of the nearby parameters
+  have hmem' : ∀ᶠ u in 𝓝[T] u₀, p₀ ∈ Icc (m u - m u / 40, 0) (m u + m u / 40, τ u) := by
+    have e1 : Tendsto (fun u => |p₀.1 - m u| - m u / 40) (𝓝[T] u₀)
+        (𝓝 (|p₀.1 - m u₀| - m u₀ / 40)) :=
+      (tendsto_const_nhds.sub hmt.tendsto).abs.sub (hmt.tendsto.div_const 40)
+    filter_upwards [e1.eventually (gt_mem_nhds (sub_neg.2 i1)),
+      hτ.tendsto.eventually (lt_mem_nhds i3)] with u h1 h2
     have h3 := abs_lt.1 (sub_neg.1 h1)
     exact ⟨⟨by linarith, i2⟩, by linarith, h2.le⟩
-  have hmhalf : ∀ᶠ h in 𝓝[S] h₀, m h₀ / 2 < m h :=
-    hmt.eventually (lt_mem_nhds (half_lt_self (hm h₀ hh₀)))
-  -- the maps at `h` and `h₀` differ by `O(h - h₀)` at the solution
-  have hmap : (fun h => hopfieldRSMap α β h p₀ - p₀) =O[𝓝[S] h₀] fun h => h - h₀ := by
-    have hQ := (hC h₀ hh₀).abs_overlap_sub_le p₀ hmem
-    refine isBigO_hopfieldRSMap_sub nhdsWithin_le_nhds hmem.1.2 hfix hα ?_
-      ((hC h₀ hh₀).sqrt_div_lt _ hQ).1
-    have h1 := hm h₀ hh₀
-    have h2 : m h₀ ^ 2 / (2 * β ^ 2) < m h₀ ^ 2 := by
+  have hmhalf : ∀ᶠ u in 𝓝[T] u₀, m u₀ / 2 < m u :=
+    hmt.tendsto.eventually (lt_mem_nhds (half_lt_self (hm u₀ hu₀)))
+  -- the maps at `u` and `u₀` differ by `O(u - u₀)` at the solution
+  have hmap : (fun u => hopfieldRSMap α β (b u) (H u) p₀ - p₀) =O[𝓝[T] u₀] fun u => u - u₀ := by
+    have hQ := (hC u₀ hu₀).abs_overlap_sub_le p₀ hmem
+    refine isBigO_hopfieldRSMap_sub nhdsWithin_le_nhds hH hb hmem.1.2 hfix hα ?_
+      ((hC u₀ hu₀).one_sub_mul_pos hQ)
+    have h1 := hm u₀ hu₀
+    have h2 : m u₀ ^ 2 / (2 * β ^ 2) < m u₀ ^ 2 := by
       refine div_lt_self (by positivity) ?_
       linarith [one_lt_pow₀ hβ two_ne_zero]
     linarith [(abs_le.1 hQ).1]
-  refine IsBigO.trans (IsBigO.of_bound (16 / m h₀ ^ 2) ?_) hmap
-  filter_upwards [hmem', hmhalf, self_mem_nhdsWithin] with h h1 h2 h3
-  obtain ⟨j1, j2⟩ := (hC h h3).isFixedPt_of_isHopfieldRSSolution hβ0.le (hx h h3)
-  have h4 := (hC h h3).dist_le_of_isFixedPt (hm h h3) h1 j1 j2
+  refine IsBigO.trans (IsBigO.of_bound (16 / m u₀ ^ 2) ?_) hmap
+  filter_upwards [hmem', hmhalf, self_mem_nhdsWithin] with u h1 h2 h3
+  obtain ⟨j1, j2⟩ := (hC u h3).isFixedPt_of_isHopfieldRSSolution (hx u h3)
+  have h4 := (hC u h3).dist_le_of_isFixedPt (hm u h3) h1 j1 j2
   rw [← dist_eq_norm, ← dist_eq_norm, dist_comm, dist_comm _ p₀]
   refine h4.trans (mul_le_mul_of_nonneg_right ?_ dist_nonneg)
-  have h5 := hm h₀ hh₀
-  calc 4 / m h ^ 2 ≤ 4 / (m h₀ / 2) ^ 2 := by gcongr
-    _ = 16 / m h₀ ^ 2 := by
+  have h5 := hm u₀ hu₀
+  calc 4 / m u ^ 2 ≤ 4 / (m u₀ / 2) ^ 2 := by gcongr
+    _ = 16 / m u₀ ^ 2 := by
         field_simp
         norm_num
 
-/-- The solution is Lipschitz in the field at each point, with the overlap `q` included. -/
-private theorem isBigO_solution_triple_sub_of_field (hα : 0 ≤ α) (hβ : 1 < β) (hτ : Continuous τ)
-    (hS : S ⊆ Ici 0) (hm : ∀ h ∈ S, 0 < m h) (hroot : ∀ h ∈ S, Real.tanh (β * m h + h) = m h)
-    (hC : ∀ h ∈ S, IsHopfieldRSContraction α β h (m h) (τ (m h)))
-    (hx : ∀ h ∈ S, IsHopfieldRSSolution α β h (m h) (x h).1 (x h).2.1 (x h).2.2) (hh₀ : h₀ ∈ S) :
-    (fun h => ((x h).1, β * √(x h).2.2, (x h).2.1) -
-      ((x h₀).1, β * √(x h₀).2.2, (x h₀).2.1)) =O[𝓝[S] h₀] fun h => h - h₀ := by
-  have hβ0 : 0 < β := by linarith
-  have h1 := isBigO_solution_sub_of_field hα hβ hτ hS hm hroot hC hx hh₀
-  have hμ : (fun h => (x h).1 - (x h₀).1) =O[𝓝[S] h₀] fun h => h - h₀ :=
-    (isBigO_fst_prod'
-      (f' := fun h => ((x h).1, β * √(x h).2.2) - ((x h₀).1, β * √(x h₀).2.2))).trans
-      h1
-  have ht : (fun h => β * √(x h).2.2 - β * √(x h₀).2.2) =O[𝓝[S] h₀] fun h => h - h₀ :=
-    (isBigO_snd_prod'
-      (f' := fun h => ((x h).1, β * √(x h).2.2) - ((x h₀).1, β * √(x h₀).2.2))).trans
-      h1
-  refine hμ.prod_left (ht.prod_left ?_)
-  have h0 : Tendsto (fun h => h - h₀) (𝓝[S] h₀) (𝓝 0) :=
+/-- If the solution `(μ, b √r)` is Lipschitz in the parameter at `u₀`, so is the overlap `q`. -/
+private theorem isBigO_solution_overlap_sub
+    (hx : ∀ u ∈ T, IsHopfieldRSSolution α β (b u) (H u) (m u) (x u).1 (x u).2.1 (x u).2.2)
+    (hb0 : ∀ u ∈ T, 0 ≤ b u) (hu₀ : u₀ ∈ T)
+    (hH : (fun u => H u - H u₀) =O[𝓝[T] u₀] fun u => u - u₀)
+    (hμ : (fun u => (x u).1 - (x u₀).1) =O[𝓝[T] u₀] fun u => u - u₀)
+    (ht : (fun u => b u * √(x u).2.2 - b u₀ * √(x u₀).2.2) =O[𝓝[T] u₀] fun u => u - u₀) :
+    (fun u => (x u).2.1 - (x u₀).2.1) =O[𝓝[T] u₀] fun u => u - u₀ := by
+  have h0 : Tendsto (fun u => u - u₀) (𝓝[T] u₀) (𝓝 0) :=
     tendsto_sub_nhds_zero_iff.2 (tendsto_id'.2 nhdsWithin_le_nhds)
-  have hbd : ∀ᶠ h in 𝓝[S] h₀, β * √(x h).2.2 < β * √(x h₀).2.2 + 1 :=
+  have hbd : ∀ᶠ u in 𝓝[T] u₀, b u * √(x u).2.2 < b u₀ * √(x u₀).2.2 + 1 :=
     (tendsto_sub_nhds_zero_iff.1 (ht.trans_tendsto h0)).eventually (gt_mem_nhds (lt_add_one _))
-  have hsum := ((hμ.const_mul_left β).add (isBigO_refl _ _)).norm_left.const_mul_left 2 |>.add
-    (ht.norm_left.const_mul_left (2 * (β * √(x h₀).2.2 + 1)))
+  have hsum := ((hμ.const_mul_left β).add hH).norm_left.const_mul_left 2 |>.add
+    (ht.norm_left.const_mul_left (2 * (b u₀ * √(x u₀).2.2 + 1)))
   refine IsBigO.trans (IsBigO.of_bound 1 ?_) hsum
-  filter_upwards [hbd, self_mem_nhdsWithin] with h h2 h3
-  have h4 := (abs_integral_tanh_pow_mul_add_gaussianReal_sub_le (a := β * (x h₀).1 + h₀)
-    (a' := β * (x h).1 + h) (t := β * √(x h₀).2.2) (t' := β * √(x h).2.2)
-    (τ := β * √(x h₀).2.2 + 1) ⟨by positivity, by linarith⟩ ⟨by positivity, h2.le⟩).2
-  rw [(hx h h3).overlap_eq, (hx h₀ hh₀).overlap_eq,
-    show β * (x h).1 + h - (β * (x h₀).1 + h₀) = β * ((x h).1 - (x h₀).1) + (h - h₀) by ring] at h4
+  filter_upwards [hbd, self_mem_nhdsWithin] with u h2 h3
+  have h4 := (abs_integral_tanh_pow_mul_add_gaussianReal_sub_le (a := β * (x u₀).1 + H u₀)
+    (a' := β * (x u).1 + H u) (t := b u₀ * √(x u₀).2.2) (t' := b u * √(x u).2.2)
+    (τ := b u₀ * √(x u₀).2.2 + 1) ⟨mul_nonneg (hb0 u₀ hu₀) (Real.sqrt_nonneg _), by linarith⟩
+    ⟨mul_nonneg (hb0 u h3) (Real.sqrt_nonneg _), h2.le⟩).2
+  rw [(hx u h3).overlap_eq, (hx u₀ hu₀).overlap_eq, show β * (x u).1 + H u - (β * (x u₀).1 + H u₀) =
+    β * ((x u).1 - (x u₀).1) + (H u - H u₀) by ring] at h4
   rw [one_mul, Real.norm_eq_abs]
   exact h4.trans (le_abs_self _)
 
-/-- **The derivative of the replica-symmetric free energy in the field is the magnetization.** Let
-`S` be a set of fields `h ≥ 0` as in `isBigO_solution_sub_of_field`. Along the solution
-`(μ, q, r)`, the replica-symmetric free energy is continuous on `S` and has the derivative `μ` at
-each interior point. -/
-theorem hasDerivAt_hopfieldRSFreeEnergy (hα : 0 ≤ α) (hβ : 1 < β) (hτ : Continuous τ)
-    (hS : S ⊆ Ici 0) (hm : ∀ h ∈ S, 0 < m h) (hroot : ∀ h ∈ S, Real.tanh (β * m h + h) = m h)
-    (hC : ∀ h ∈ S, IsHopfieldRSContraction α β h (m h) (τ (m h)))
-    (hx : ∀ h ∈ S, IsHopfieldRSSolution α β h (m h) (x h).1 (x h).2.1 (x h).2.2) (hh₀ : h₀ ∈ S) :
-    ContinuousWithinAt (fun h => hopfieldRSFreeEnergy α β h (x h).1 (x h).2.1 (x h).2.2) S h₀ ∧
-      (S ∈ 𝓝 h₀ → HasDerivAt
-        (fun h => hopfieldRSFreeEnergy α β h (x h).1 (x h).2.1 (x h).2.2) (x h₀).1 h₀) := by
-  have hO := isBigO_solution_triple_sub_of_field hα hβ hτ hS hm hroot hC hx hh₀
-  have hx₀ := hx h₀ hh₀
-  have hD := ((hC h₀ hh₀).sqrt_div_lt _ hx₀.abs_overlap_sub_le).1
-  have hF := hasFDerivAt_hopfieldRSFreeEnergy (α := α) (t := β * √(x h₀).2.2) hD
+/-- **The derivative of the replica-symmetric free energy along a curve of solutions.** Let the
+field `H u` and the coupling `b u` depend on a parameter `u ∈ T` as in `isBigO_solution_sub`, and
+let `H` and `b` have derivatives `H'` and `b'` at `u₀` within `T`. Along the solution `(μ, q, r)`,
+the replica-symmetric free energy has the derivative `μ H' + (ρ / 2) b'` at `u₀` within `T`, where
+`ρ = α (1 - b (1 - q)²) / (1 - b (1 - q))²`. In particular the derivative in the field is `μ`. -/
+theorem hasDerivWithinAt_hopfieldRSFreeEnergy (hα : 0 ≤ α) (hβ : 1 < β) (hm : ∀ u ∈ T, 0 < m u)
+    (hC : ∀ u ∈ T, IsHopfieldRSContraction α β (b u) (H u) (m u) (τ u))
+    (hx : ∀ u ∈ T, IsHopfieldRSSolution α β (b u) (H u) (m u) (x u).1 (x u).2.1 (x u).2.2)
+    (hu₀ : u₀ ∈ T) (hmt : ContinuousWithinAt m T u₀) (hτ : ContinuousWithinAt τ T u₀) {H' b' : ℝ}
+    (hH : HasDerivWithinAt H H' T u₀) (hb : HasDerivWithinAt b b' T u₀) :
+    HasDerivWithinAt
+      (fun u => hopfieldRSFreeEnergy α β (b u) (H u) (x u).1 (x u).2.1 (x u).2.2)
+      ((x u₀).1 * H' + α * (1 - b u₀ * (1 - (x u₀).2.1) ^ 2) /
+        (2 * (1 - b u₀ * (1 - (x u₀).2.1)) ^ 2) * b') T u₀ := by
+  have hH' := hH.hasFDerivWithinAt.isBigO_sub
+  have hb' := hb.hasFDerivWithinAt.isBigO_sub
+  have hO := isBigO_solution_sub hα hβ hm hC hx hu₀ hmt hτ hH' hb'
+  have hμ : (fun u => (x u).1 - (x u₀).1) =O[𝓝[T] u₀] fun u => u - u₀ :=
+    (isBigO_fst_prod' (f' := fun u =>
+      ((x u).1, b u * √(x u).2.2) - ((x u₀).1, b u₀ * √(x u₀).2.2))).trans hO
+  have ht : (fun u => b u * √(x u).2.2 - b u₀ * √(x u₀).2.2) =O[𝓝[T] u₀] fun u => u - u₀ :=
+    (isBigO_snd_prod' (f' := fun u =>
+      ((x u).1, b u * √(x u).2.2) - ((x u₀).1, b u₀ * √(x u₀).2.2))).trans hO
+  have hq := isBigO_solution_overlap_sub hx (fun u hu => (hC u hu).coupling_mem.1) hu₀
+    hH' hμ ht
+  have hx₀ := hx u₀ hu₀
+  have hF := hasFDerivAt_hopfieldRSFreeEnergy (α := α) (t := b u₀ * √(x u₀).2.2)
+    ((hC u₀ hu₀).one_sub_mul_pos hx₀.abs_overlap_sub_le)
     hx₀.magnetization_eq hx₀.overlap_eq (by
       rw [mul_pow, Real.sq_sqrt (hx₀.variance_nonneg hα)]
       conv_lhs => rw [hx₀.variance_eq]
       ring)
-  have hval : ∀ h ∈ S, hopfieldRSFreeEnergy α β h (x h).1 (x h).2.1 (x h).2.2 =
-      (fun x : ℝ × ℝ × ℝ × ℝ => Real.log 2 - β * x.2.1 ^ 2 / 2 +
-        α / 2 * (β * x.2.2.2 / (1 - β * (1 - x.2.2.2)) - Real.log (1 - β * (1 - x.2.2.2))) -
+  have hval : ∀ u ∈ T, hopfieldRSFreeEnergy α β (b u) (H u) (x u).1 (x u).2.1 (x u).2.2 =
+      (fun x : (ℝ × ℝ) × ℝ × ℝ × ℝ => Real.log 2 - β * x.2.1 ^ 2 / 2 +
+        α / 2 * (x.1.2 * x.2.2.2 / (1 - x.1.2 * (1 - x.2.2.2)) -
+          Real.log (1 - x.1.2 * (1 - x.2.2.2))) -
         x.2.2.1 ^ 2 / 2 * (1 - x.2.2.2) +
-        ∫ z, Real.log (Real.cosh (x.2.2.1 * z + (β * x.2.1 + x.1))) ∂gaussianReal 0 1)
-        (h, (x h).1, β * √(x h).2.2, (x h).2.1) := fun h hh => by
-    simp only [hopfieldRSFreeEnergy_def, mul_pow, Real.sq_sqrt ((hx h hh).variance_nonneg hα)]
-  refine ⟨?_, fun hnhds => ?_⟩
-  · have h0 : Tendsto (fun h => h - h₀) (𝓝[S] h₀) (𝓝 0) :=
-      tendsto_sub_nhds_zero_iff.2 (tendsto_id'.2 nhdsWithin_le_nhds)
-    have h1 := tendsto_sub_nhds_zero_iff.1 (hO.trans_tendsto h0)
-    have h2 := hF.continuousAt.tendsto.comp
-      ((tendsto_id'.2 nhdsWithin_le_nhds : Tendsto id (𝓝[S] h₀) (𝓝 h₀)).prodMk_nhds h1)
-    rw [ContinuousWithinAt, hval h₀ hh₀]
-    exact h2.congr' (by filter_upwards [self_mem_nhdsWithin] with h hh using (hval h hh).symm)
-  · rw [nhdsWithin_eq_nhds.2 hnhds] at hO
-    have h1 := hasDerivAt_comp_prodMk_of_stationary hF (fun v => by simp) hO
-    refine (h1.congr_deriv (by simp)).congr_of_eventuallyEq ?_
-    filter_upwards [hnhds] with h hh using hval h hh
+        ∫ z, Real.log (Real.cosh (x.2.2.1 * z + (β * x.2.1 + x.1.1))) ∂gaussianReal 0 1)
+        ((H u, b u), (x u).1, b u * √(x u).2.2, (x u).2.1) := fun u hu => by
+    simp only [hopfieldRSFreeEnergy_def, mul_pow, Real.sq_sqrt ((hx u hu).variance_nonneg hα)]
+  have key := (hH.prodMk hb).comp_prodMk_of_stationary
+    (y := fun u => ((x u).1, b u * √(x u).2.2, (x u).2.1)) hF (fun v => by simp)
+    (hμ.prod_left (ht.prod_left hq))
+  exact (key.congr_deriv (by simp)).congr hval (hval u₀ hu₀)
 
 /-- A solution with `β √r ≤ β` at a large field: `μ` and `q` are close to `1` and
 `𝔼 log cosh Y` is close to `β μ + h - log 2`, with explicit errors. -/
 private theorem large_field_bounds {α β h m μ q r : ℝ} (hβ : 0 ≤ β)
-    (hS : IsHopfieldRSSolution α β h m μ q r) (hr : β * √r ≤ β) :
+    (hS : IsHopfieldRSSolution α β β h m μ q r) (hr : β * √r ≤ β) :
     1 - 2 * Real.exp (2 * β ^ 2 + 2 * β - 2 * h) ≤ μ ∧ μ ≤ 1 ∧
       1 - 4 * Real.exp (2 * β ^ 2 + 2 * β - 2 * h) ≤ q ∧ q ≤ 1 ∧
       |∫ z, Real.log (Real.cosh (β * √r * z + (β * μ + h))) ∂gaussianReal 0 1 -
@@ -291,9 +314,9 @@ private theorem large_field_bounds {α β h m μ q r : ℝ} (hβ : 0 ≤ β)
 /-- **The replica-symmetric free energy at a large field**: along any family of solutions with
 `β √r ≤ β`, `F(α, β, h, r, μ, q) - h → β (1 + α) / 2` as `h → ∞`. -/
 theorem tendsto_hopfieldRSFreeEnergy_sub_atTop (hβ : 0 ≤ β) {c : ℝ}
-    (hx : ∀ h, c ≤ h → IsHopfieldRSSolution α β h (m h) (x h).1 (x h).2.1 (x h).2.2)
+    (hx : ∀ h, c ≤ h → IsHopfieldRSSolution α β β h (m h) (x h).1 (x h).2.1 (x h).2.2)
     (hr : ∀ h, c ≤ h → 0 ≤ (x h).2.2 ∧ β * √(x h).2.2 ≤ β) :
-    Tendsto (fun h => hopfieldRSFreeEnergy α β h (x h).1 (x h).2.1 (x h).2.2 - h) atTop
+    Tendsto (fun h => hopfieldRSFreeEnergy α β β h (x h).1 (x h).2.1 (x h).2.2 - h) atTop
       (𝓝 (β * (1 + α) / 2)) := by
   -- the error of the Gaussian averages tends to zero
   have hδ : Tendsto (fun h : ℝ => Real.exp (2 * β ^ 2 + 2 * β - 2 * h)) atTop (𝓝 0) :=

@@ -69,7 +69,8 @@ private theorem parisiDerivSecondMoment_blocks_sub_grid_mem_Icc (hf : Differenti
     (ζ' := fun p => w (p * (T / N))) (δ' := fun _ => √(T / N)) (fun q hq => hb hq q.le_succ)
     (fun q hq s hs => ?_) fun q hq => ?_) 0
   · rw [hbr] at hblock
-    have h4 := parisiDerivSecondMoment_sub_mem_Icc hf hD hf' hD₂ (r := N)
+    have h4 := parisiDerivSecondMoment_sub_mem_Icc hf hD hf' hD₂
+      (abs_deriv_deriv_parisiRecursion_le_add_sq hf hD hf' hD₂) (r := N)
       (Nat.floor_le_ceil (τ p / (T / N))) ((hb le_rfl hp).trans_eq hbr)
       (ζ := fun p => w (p * (T / N))) (fun q hq => hw01 ⟨by positivity,
         (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hq.le) hd.le).trans_eq

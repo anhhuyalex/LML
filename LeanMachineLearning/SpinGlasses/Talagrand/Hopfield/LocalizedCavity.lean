@@ -64,7 +64,7 @@ theorem integrable_localizedGibbs_prod (hB : IsCompact B) (hB0 : volume B ≠ 0)
   have hprob := isProbabilityMeasure_localizedGibbs (β := β) (a := a) (h := h) (s := s) (x := x)
     hB hB0
   have hmem := ae_mem_localizedGibbs (β := β) (a := a) (h := h) (s := s) (x := x) hB
-  refine integrable_comp_of_ae_mem_isCompact (Z := id) (hB.prod hB) aemeasurable_id ?_ hf
+  refine integrable_comp_of_ae_mem_isCompact (X := id) (hB.prod hB) aestronglyMeasurable_id ?_ hf
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hmem,
     Measure.quasiMeasurePreserving_snd.ae hmem] with p h1 h2 using ⟨h1, h2⟩
 

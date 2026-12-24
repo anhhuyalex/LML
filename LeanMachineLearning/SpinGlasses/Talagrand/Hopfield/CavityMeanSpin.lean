@@ -47,11 +47,11 @@ private theorem integrable_prod_of_ae_norm_le {κ : Type*} [Fintype κ]
     {γ : Measure (EuclideanSpace ℝ κ)} [IsFiniteMeasure γ] {R : ℝ} (hγ : ∀ᵐ z ∂γ, ‖z‖ ≤ R)
     {f : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ} (hf : Continuous f) :
     Integrable f (γ.prod γ) := by
-  refine integrable_comp_of_continuous_of_ae_norm_le hf (X := id) aestronglyMeasurable_id
-    (R := R) ?_
+  refine integrable_comp_of_ae_mem_isCompact (X := id)
+    ((isCompact_closedBall 0 R).prod (isCompact_closedBall 0 R)) aestronglyMeasurable_id ?_ hf
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hγ,
     Measure.quasiMeasurePreserving_snd.ae hγ] with p h1 h2
-  exact max_le h1 h2
+  exact ⟨mem_closedBall_zero_iff.2 h1, mem_closedBall_zero_iff.2 h2⟩
 
 /-- The four error terms as one integral over two replicas, at the image of `z` under a continuous
 map `S`. -/

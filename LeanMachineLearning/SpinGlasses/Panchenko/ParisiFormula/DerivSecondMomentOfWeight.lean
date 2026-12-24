@@ -33,8 +33,8 @@ the dependence on the weights shows that the sequence is a Cauchy sequence, with
 * `SpinGlasses.exists_forall_abs_parisiDerivSecondMoment_sub_ofWeight_le`,
   `SpinGlasses.tendsto_parisiDerivSecondMomentOfWeight`: the convergence.
 * `SpinGlasses.parisiDerivSecondMomentOfWeight_mem_Icc`,
-  `SpinGlasses.parisiDerivSecondMomentOfWeight_sub_mem_Icc`: it is nonnegative, bounded,
-  nondecreasing and Lipschitz in the time.
+  `SpinGlasses.parisiDerivSecondMomentOfWeight_sub_mem_Icc_of_forall_le`: it is nonnegative,
+  bounded, nondecreasing and Lipschitz in the time.
 -/
 
 @[expose] public section
@@ -43,7 +43,7 @@ open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
 
 namespace SpinGlasses
 
-variable {f w : ℝ → ℝ} {D D₂ T t : ℝ}
+variable {f w : ℝ → ℝ} {D D₂ L T t : ℝ}
 
 /-- **The second moment of the derivative at the time `t`,** for the recursion with the total
 variance `T` and the weight `w s` at the time `s`: the limit of the second moments for `N` levels
@@ -67,19 +67,22 @@ private theorem tendsto_rate (C K T : ℝ) :
   have h := tendsto_const_div_atTop_nhds_zero_nat T
   simpa only [Real.sqrt_zero, mul_zero, add_zero] using (h.sqrt.const_mul C).add (h.const_mul K)
 
-/-- The increments of the second moments over several levels. -/
+/-- The increments of the second moments over several levels. The number `L` is a bound for
+the second derivatives of all functions of the recursion. -/
 theorem parisiDerivSecondMoment_sub_mem_Icc (hf : Differentiable ℝ f) (hD : ∀ x, |deriv f x| ≤ D)
-    (hf' : Differentiable ℝ (deriv f)) (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) {r p q : ℕ}
+    (hf' : Differentiable ℝ (deriv f)) (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
+    (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
+      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L) {r p q : ℕ}
     (hpq : p ≤ q) (hq : q ≤ r) {ζ : ℕ → ℝ} (hζ : ∀ q < r, ζ q ∈ Icc (0 : ℝ) 1) (δ : ℕ → ℝ) (x : ℝ) :
     parisiDerivSecondMoment f r ζ δ q x - parisiDerivSecondMoment f r ζ δ p x ∈
-      Icc 0 ((D₂ + D ^ 2) ^ 2 * ∑ j ∈ Finset.Ico p q, δ j ^ 2) := by
+      Icc 0 (L ^ 2 * ∑ j ∈ Finset.Ico p q, δ j ^ 2) := by
   induction q, hpq using Nat.le_induction with
   | base => simp
   | succ q hpq ih =>
     have h := ih (by omega)
     have h1 := parisiDerivSecondMoment_le_succ hf hD (Nat.lt_of_succ_le hq) ζ δ x
     have h2 := parisiDerivSecondMoment_succ_sub_le hf hD hf' hD₂
-      (abs_deriv_deriv_parisiRecursion_le_add_sq hf hD hf' hD₂) (Nat.lt_of_succ_le hq) hζ δ x
+      hL (Nat.lt_of_succ_le hq) hζ δ x
     rw [Finset.sum_Ico_succ_top hpq, mul_add]
     exact ⟨by linarith [h.1], by linarith [h.2]⟩
 
@@ -192,7 +195,8 @@ private theorem abs_grid_sub_grid_mul_le (hf : Differentiable ℝ f) (hD : ∀ x
     hw01 (natCast_mul_div_mem_Icc hT (Nat.div_lt_of_lt_mul hq).le)
   have hpq : M * p ≤ q := by rw [hp]; exact Nat.mul_div_le q M
   have h1 := hC (fun _ => √(T / (M * N : ℕ))) (hpq.trans hq) hmem2 hmem1 0
-  have h2 := parisiDerivSecondMoment_sub_mem_Icc hf hD hf' hD₂ hpq hq hmem1
+  have h2 := parisiDerivSecondMoment_sub_mem_Icc hf hD hf' hD₂
+    (abs_deriv_deriv_parisiRecursion_le_add_sq hf hD hf' hD₂) hpq hq hmem1
     (fun _ => √(T / (M * N : ℕ))) 0
   have h3 : ∑ j ∈ Finset.Ico (M * p) q, √(T / (M * N : ℕ)) ^ 2 ≤ T / N := by
     rw [Finset.sum_const, Nat.card_Ico, Real.sq_sqrt he, nsmul_eq_mul, ← hd]
@@ -273,19 +277,21 @@ theorem parisiDerivSecondMomentOfWeight_mem_Icc (ht : t ∈ Icc 0 T) :
       parisiDerivSecondMoment_le hf hD _ _ _ _ _⟩)
 
 /-- **The second moment is nondecreasing and Lipschitz in the time.** The Lipschitz constant is the
-square of the bound `D₂ + D ^ 2` for the second derivatives of the functions of the recursion. -/
-theorem parisiDerivSecondMomentOfWeight_sub_mem_Icc {s : ℝ} (hs : s ∈ Icc 0 T) (ht : t ∈ Icc 0 T)
-    (hst : s ≤ t) :
+square of a bound `L` for the second derivatives of all functions of the recursion. -/
+theorem parisiDerivSecondMomentOfWeight_sub_mem_Icc_of_forall_le
+    (hL : ∀ (r : ℕ) (ζ δ : ℕ → ℝ), (∀ p < r, ζ p ∈ Icc (0 : ℝ) 1) →
+      ∀ x, |deriv (deriv (parisiRecursion f r ζ δ)) x| ≤ L) {s : ℝ} (hs : s ∈ Icc 0 T)
+    (ht : t ∈ Icc 0 T) (hst : s ≤ t) :
     parisiDerivSecondMomentOfWeight f T w t - parisiDerivSecondMomentOfWeight f T w s ∈
-      Icc 0 ((D₂ + D ^ 2) ^ 2 * (t - s)) := by
+      Icc 0 (L ^ 2 * (t - s)) := by
   have hT : 0 ≤ T := hs.1.trans hs.2
   have h := (tendsto_parisiDerivSecondMomentOfWeight hf hD hf' hD₂ hw hw01 ht).sub
     (tendsto_parisiDerivSecondMomentOfWeight hf hD hf' hD₂ hw hw01 hs)
   have hev : ∀ᶠ N : ℕ in atTop, 𝔾[f, T, w; N] t - 𝔾[f, T, w; N] s ∈
-      Icc 0 ((D₂ + D ^ 2) ^ 2 * (t - s + T / N)) := by
+      Icc 0 (L ^ 2 * (t - s + T / N)) := by
     filter_upwards [eventually_ne_atTop 0] with N hN
     have hd : 0 ≤ T / N := by positivity
-    have h1 := parisiDerivSecondMoment_sub_mem_Icc hf hD hf' hD₂
+    have h1 := parisiDerivSecondMoment_sub_mem_Icc hf hD hf' hD₂ hL
       (Nat.floor_mono (div_le_div_of_nonneg_right hst hd)) (natFloor_div_div_le hT hN ht.2)
       (ζ := fun p => w (p * (T / N))) (fun q hq => hw01 (natCast_mul_div_mem_Icc hT hq.le))
       (fun _ => √(T / N)) 0
@@ -300,7 +306,15 @@ theorem parisiDerivSecondMomentOfWeight_sub_mem_Icc {s : ℝ} (hs : s ∈ Icc 0 
   refine ⟨ge_of_tendsto h (hev.mono fun _ h => h.1), le_of_tendsto_of_tendsto h ?_
     (hev.mono fun _ h => h.2)⟩
   simpa using ((tendsto_const_div_atTop_nhds_zero_nat T).const_add (t - s)).const_mul
-    ((D₂ + D ^ 2) ^ 2)
+    (L ^ 2)
+
+/-- The second moment is Lipschitz in the time with the constant `(D₂ + D ^ 2) ^ 2`. -/
+theorem parisiDerivSecondMomentOfWeight_sub_mem_Icc {s : ℝ} (hs : s ∈ Icc 0 T) (ht : t ∈ Icc 0 T)
+    (hst : s ≤ t) :
+    parisiDerivSecondMomentOfWeight f T w t - parisiDerivSecondMomentOfWeight f T w s ∈
+      Icc 0 ((D₂ + D ^ 2) ^ 2 * (t - s)) :=
+  parisiDerivSecondMomentOfWeight_sub_mem_Icc_of_forall_le hf hD hf' hD₂ hw hw01
+    (abs_deriv_deriv_parisiRecursion_le_add_sq hf hD hf' hD₂) hs ht hst
 
 /-- The second moment is nondecreasing in the time. -/
 theorem monotoneOn_parisiDerivSecondMomentOfWeight :

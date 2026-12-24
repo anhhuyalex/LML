@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FirstOrderCondition
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
-public import Mathlib.MeasureTheory.Measure.Support
 
 /-!
 # The first-order condition for the Parisi measure
@@ -141,6 +141,38 @@ theorem integrable_parisiPotential (hCy : ContinuousOn Cy (Icc 0 1)) (μ ν : Me
   ((BoundedContinuousFunction.mkOfCompact ⟨_, hCy.domRestrict⟩).integrable ν).sub
     (integrable_integral_secondMoment hzm hz0 hf hD hf' hD₂ μ ν)
 
+/-- If `Cz` is continuous, then the potential is continuous. -/
+theorem continuous_parisiPotential (hCy : ContinuousOn Cy (Icc 0 1))
+    (hCz : ContinuousOn Cz (Icc 0 1)) (μ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ] :
+    Continuous fun x : Icc (0 : ℝ) 1 => parisiPotential f Cz Cy μ x := by
+  have hw := weight_map_variance hzm μ
+  have hT : 0 ≤ Cz 1 := (mem_Icc_of_monotoneOn hzm hz0 ⟨1, by simp⟩).1
+  have h0 : (0 : ℝ) ∈ Icc 0 (Cz 1) := left_mem_Icc.2 hT
+  have hprim := intervalIntegral.continuousOn_primitive_interval'
+    (intervalIntegrable_parisiDerivSecondMomentOfWeight hf hD hf' hD₂ hw.1 hw.2 h0
+      (right_mem_Icc.2 hT)) left_mem_uIcc
+  rw [uIcc_of_le hT] at hprim
+  exact hCy.domRestrict.sub (hprim.comp_continuous hCz.domRestrict (mem_Icc_of_monotoneOn hzm hz0))
+
+/-- **A bound of the potential** that depends on `f` only through the bound of its derivative. -/
+theorem abs_parisiPotential_le {M : ℝ} (hM : ∀ x ∈ Icc (0 : ℝ) 1, |Cy x| ≤ M)
+    (μ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ] (x : Icc (0 : ℝ) 1) :
+    |parisiPotential f Cz Cy μ x| ≤ M + D ^ 2 * Cz 1 := by
+  have hw := weight_map_variance hzm μ
+  have hx := mem_Icc_of_monotoneOn hzm hz0 x
+  rw [parisiPotential_def]
+  refine (abs_sub _ _).trans (add_le_add (hM x x.property) ?_)
+  have h (t : ℝ) (ht : t ∈ uIoc 0 (Cz x)) : ‖parisiDerivSecondMomentOfWeight f (Cz 1)
+      (fun t => 𝓥[Cz, μ].real (Iic t)) t‖ ≤ D ^ 2 := by
+    rw [uIoc_of_le hx.1] at ht
+    have h := parisiDerivSecondMomentOfWeight_mem_Icc hf hD hf' hD₂ hw.1 hw.2
+      ⟨ht.1.le, ht.2.trans hx.2⟩
+    rw [Real.norm_of_nonneg h.1]
+    exact h.2
+  refine (intervalIntegral.norm_integral_le_of_norm_le_const h).trans ?_
+  rw [sub_zero, abs_of_nonneg hx.1]
+  exact mul_le_mul_of_nonneg_left hx.2 (sq_nonneg D)
+
 /-- The integral of the distribution function of the variance for a law `ν` against the second
 moments for the law `μ`, in terms of the potential of `μ`. -/
 private theorem integral_measureReal_Iic_mul_secondMoment (hCy : ContinuousOn Cy (Icc 0 1))
@@ -267,6 +299,43 @@ theorem tendsto_parisiFunctionalOfLaw_sub_div (μ ν : Measure (Icc (0 : ℝ) 1)
     ENNReal.toReal_ofReal he.1.le, smul_eq_mul, smul_eq_mul]
   field [he.1.ne']
 
+/-- The difference quotients of the first variation have a bound that depends on `f` only
+through the bound of its derivative. -/
+theorem abs_parisiFunctionalOfLaw_sub_div_le {M : ℝ}
+    (hM : ∀ x ∈ Icc (0 : ℝ) 1, |Cy x| ≤ M) (μ μ' : Measure (Icc (0 : ℝ) 1))
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure μ'] {e : ℝ} (he : e ∈ Ioo (0 : ℝ) 1) :
+    |(parisiFunctionalOfLaw f Cz Cy (ENNReal.ofReal (1 - e) • μ + ENNReal.ofReal e • μ') -
+      parisiFunctionalOfLaw f Cz Cy μ) / e| ≤ M + D ^ 2 * Cz 1 := by
+  set μe := ENNReal.ofReal (1 - e) • μ + ENNReal.ofReal e • μ'
+  have : IsProbabilityMeasure μe :=
+    ⟨by simp [μe, ← ENNReal.ofReal_add (sub_nonneg.2 he.2.le) he.1.le]⟩
+  have hi (μ₁ μ₂ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :=
+    integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy μ₁ μ₂
+  have hb (μ₁ μ₂ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :
+      |∫ x, parisiPotential f Cz Cy μ₁ x ∂μ₂| ≤ M + D ^ 2 * Cz 1 := by
+    simpa using norm_integral_le_of_norm_le_const (μ := μ₂)
+      (f := fun x : Icc (0 : ℝ) 1 => parisiPotential f Cz Cy μ₁ x) (ae_of_all _
+      (abs_parisiPotential_le hzm hz0 hf hD hf' hD₂ hM μ₁))
+  have hs (μ₁ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] :
+      ∫ x, parisiPotential f Cz Cy μ₁ x ∂μe =
+        (1 - e) * ∫ x, parisiPotential f Cz Cy μ₁ x ∂μ +
+          e * ∫ x, parisiPotential f Cz Cy μ₁ x ∂μ' := by
+    rw [integral_add_measure ((hi μ₁ μ).smul_measure ENNReal.ofReal_ne_top)
+      ((hi μ₁ μ').smul_measure ENNReal.ofReal_ne_top), integral_smul_measure, integral_smul_measure,
+      ENNReal.toReal_ofReal (sub_nonneg.2 he.2.le), ENNReal.toReal_ofReal he.1.le, smul_eq_mul,
+      smul_eq_mul]
+  have htan (μ₁ μ₂ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :=
+    half_integral_parisiPotential_sub_le hzm hz0 hf hD hf' hD₂ hconv hCy μ₁ μ₂
+  have h1 := htan μ μe
+  have h2 := htan μe μ
+  rw [hs] at h1 h2
+  have b1 := mul_le_mul_of_nonneg_left (abs_le.1 (hb μ μ)).2 he.1.le
+  have b2 := mul_le_mul_of_nonneg_left (abs_le.1 (hb μ μ')).1 he.1.le
+  have b3 := mul_le_mul_of_nonneg_left (abs_le.1 (hb μe μ)).1 he.1.le
+  have b4 := mul_le_mul_of_nonneg_left (abs_le.1 (hb μe μ')).2 he.1.le
+  rw [abs_div, abs_of_pos he.1, div_le_iff₀ he.1, abs_le]
+  constructor <;> linarith
+
 /-- **The first-order condition for the Parisi measure.** Let `f` be convex with bounded first and
 second derivatives. A law `μ` on `[0, 1]` minimizes the Parisi functional if and only if the
 potential of `μ` is at least its mean at every point of `[0, 1]`. -/
@@ -275,34 +344,24 @@ theorem forall_parisiFunctionalOfLaw_le_iff (μ : Measure (Icc (0 : ℝ) 1))
     (∀ ν : ProbabilityMeasure (Icc (0 : ℝ) 1),
       parisiFunctionalOfLaw f Cz Cy μ ≤ parisiFunctionalOfLaw f Cz Cy ν) ↔
     ∀ x ∈ Icc (0 : ℝ) 1, ∫ y, parisiPotential f Cz Cy μ y ∂μ ≤ parisiPotential f Cz Cy μ x := by
-  refine ⟨fun h x hx => ?_, fun h ν => ?_⟩
-  · have h1 := ge_of_tendsto (tendsto_parisiFunctionalOfLaw_sub_div hzm hz0 hf hD hf' hD₂ hconv hCy
-      μ (Measure.dirac ⟨x, hx⟩)) (b := 0) ?_
-    · rw [integral_dirac] at h1
-      linarith
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with e he
-    exact div_nonneg (sub_nonneg.2 (h ⟨_, ⟨by
-      simp [← ENNReal.ofReal_add (sub_nonneg.2 he.2.le) he.1.le]⟩⟩)) he.1.le
-  · have h1 := half_integral_parisiPotential_sub_le hzm hz0 hf hD hf' hD₂ hconv hCy μ ν
-    have h2 := integral_mono (integrable_const _) (integrable_parisiPotential hzm hz0 hf hD hf' hD₂
-      hCy μ ν) fun x => h x x.property
-    rw [integral_const, probReal_univ, one_smul] at h2
-    linarith
+  rw [forall_le_iff_forall_integral_le_of_tangent one_half_pos
+    (fun ν _ => integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy μ ν)
+    (fun ν _ => (half_integral_parisiPotential_sub_le hzm hz0 hf hD hf' hD₂ hconv hCy μ ν).trans_eq'
+      (by ring)) fun x => ?_, Subtype.forall]
+  have h := tendsto_parisiFunctionalOfLaw_sub_div hzm hz0 hf hD hf' hD₂ hconv hCy μ
+    (Measure.dirac x)
+  rw [integral_dirac] at h
+  exact h.trans_eq (by congr 1; ring)
 
 /-- **The potential of a minimizer is almost everywhere equal to its mean.** -/
 theorem ae_parisiPotential_eq_of_forall_le {μ : Measure (Icc (0 : ℝ) 1)} [IsProbabilityMeasure μ]
     (hμ : ∀ ν : ProbabilityMeasure (Icc (0 : ℝ) 1),
       parisiFunctionalOfLaw f Cz Cy μ ≤ parisiFunctionalOfLaw f Cz Cy ν) :
     ∀ᵐ x : Icc (0 : ℝ) 1 ∂μ,
-      parisiPotential f Cz Cy μ x = ∫ y, parisiPotential f Cz Cy μ y ∂μ := by
-  have h := (forall_parisiFunctionalOfLaw_le_iff hzm hz0 hf hD hf' hD₂ hconv hCy μ).1 hμ
-  have hi := integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy μ μ
-  filter_upwards [(integral_eq_zero_iff_of_nonneg (f := fun x : Icc (0 : ℝ) 1 =>
-    parisiPotential f Cz Cy μ x - ∫ y, parisiPotential f Cz Cy μ y ∂μ)
-    (fun x => sub_nonneg.2 (h x x.property)) (hi.sub (integrable_const _))).1 (by
-      rw [integral_sub hi (integrable_const _), integral_const, probReal_univ, one_smul,
-        sub_self])] with x hx
-  exact sub_eq_zero.1 hx
+      parisiPotential f Cz Cy μ x = ∫ y, parisiPotential f Cz Cy μ y ∂μ :=
+  ae_eq_integral_of_forall_integral_le (integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy
+    μ μ) fun x => (forall_parisiFunctionalOfLaw_le_iff hzm hz0 hf hD hf' hD₂ hconv hCy μ).1 hμ x
+      x.property
 
 /-- **The support of the minimizer consists of minimum points of its potential.** Here `Cz` is
 continuous, so the potential is continuous. -/
@@ -311,18 +370,12 @@ theorem parisiPotential_eq_of_mem_support (hCz : ContinuousOn Cz (Icc 0 1))
     (hμ : ∀ ν : ProbabilityMeasure (Icc (0 : ℝ) 1),
       parisiFunctionalOfLaw f Cz Cy μ ≤ parisiFunctionalOfLaw f Cz Cy ν) {x : Icc (0 : ℝ) 1}
     (hx : x ∈ μ.support) :
-    parisiPotential f Cz Cy μ x = ∫ y, parisiPotential f Cz Cy μ y ∂μ := by
-  have hw := weight_map_variance hzm μ
-  have hT : 0 ≤ Cz 1 := (mem_Icc_of_monotoneOn hzm hz0 ⟨1, by simp⟩).1
-  have h0 : (0 : ℝ) ∈ Icc 0 (Cz 1) := left_mem_Icc.2 hT
-  have hprim := intervalIntegral.continuousOn_primitive_interval'
-    (intervalIntegrable_parisiDerivSecondMomentOfWeight hf hD hf' hD₂ hw.1 hw.2 h0
-      (right_mem_Icc.2 hT)) left_mem_uIcc
-  rw [uIcc_of_le hT] at hprim
-  have hc : Continuous fun x : Icc (0 : ℝ) 1 => parisiPotential f Cz Cy μ x :=
-    hCy.domRestrict.sub (hprim.comp_continuous hCz.domRestrict (mem_Icc_of_monotoneOn hzm hz0))
-  exact (Measure.support_subset_of_isClosed (isClosed_eq hc continuous_const)
-    (ae_parisiPotential_eq_of_forall_le hzm hz0 hf hD hf' hD₂ hconv hCy hμ)) hx
+    parisiPotential f Cz Cy μ x = ∫ y, parisiPotential f Cz Cy μ y ∂μ :=
+  eq_integral_of_mem_support_of_forall_integral_le
+    (continuous_parisiPotential hzm hz0 hf hD hf' hD₂ hCy hCz μ)
+      (integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy μ μ)
+        (fun x => (forall_parisiFunctionalOfLaw_le_iff hzm hz0 hf hD hf' hD₂ hconv hCy μ).1 hμ x
+          x.property) hx
 
 end Potential
 

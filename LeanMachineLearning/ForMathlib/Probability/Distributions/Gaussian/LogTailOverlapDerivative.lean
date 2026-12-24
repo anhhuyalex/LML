@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import Mathlib.Analysis.Calculus.FDeriv.Extend
 
 /-!
 # The derivative of the mean Gaussian log tail in the overlap
@@ -21,6 +22,8 @@ the standard Gaussian density.
 
 * `ProbabilityTheory.hasDerivAt_integral_log_gaussianTail_overlap`: the derivative is
   `-𝔼 A((τ - √q z) / √(ρ - q))² / (2 (ρ - q))`.
+* `ProbabilityTheory.hasDerivWithinAt_integral_log_gaussianTail_overlap`: the same formula for
+  `0 ≤ q < ρ`, with the right derivative at `q = 0`.
 * `ProbabilityTheory.hasDerivAt_integral_log_gaussianTail_radius`: the derivative in `ρ`, for every
   `q < ρ`.
 * `ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap`,
@@ -162,3 +165,31 @@ theorem ContinuousOn.integral_mul_gaussianPDFReal_div_measureReal_Ici_overlap {X
   have h := mul_le_mul_of_nonneg_left (hC v) (abs_nonneg v)
   nlinarith only [h, abs_nonneg v, mul_nonneg hC0 (abs_nonneg v), hC0, sq_nonneg |v|,
     mul_nonneg hC0 (sq_nonneg |v|)]
+
+/-- **The derivative of the mean log tail in the overlap, up to the boundary.** For `0 ≤ q < ρ` the
+formula of `ProbabilityTheory.hasDerivAt_integral_log_gaussianTail_overlap` holds for the derivative
+within `[0, ∞)`; at `q = 0` this is the right derivative. -/
+theorem ProbabilityTheory.hasDerivWithinAt_integral_log_gaussianTail_overlap (τ : ℝ) {q ρ : ℝ}
+    (hq : 0 ≤ q) (hqρ : q < ρ) :
+    HasDerivWithinAt (fun q => ∫ z, Real.log ((gaussianReal 0 1).real
+        (Ici ((τ - √q * z) / √(ρ - q)))) ∂gaussianReal 0 1)
+      (-(∫ z, (gaussianPDFReal 0 1 ((τ - √q * z) / √(ρ - q)) /
+        (gaussianReal 0 1).real (Ici ((τ - √q * z) / √(ρ - q)))) ^ 2 ∂gaussianReal 0 1) /
+          (2 * (ρ - q))) (Ici 0) q := by
+  rcases hq.eq_or_lt with rfl | hq0
+  · have hd (r : ℝ) (hr : r ∈ Ioo 0 ρ) := hasDerivAt_integral_log_gaussianTail_overlap τ hr.1 hr.2
+    have hc : ContinuousOn (fun q => ∫ z, Real.log ((gaussianReal 0 1).real
+        (Ici ((τ - √q * z) / √(ρ - q)))) ∂gaussianReal 0 1) (Iio ρ) :=
+      ContinuousOn.integral_log_gaussianTail_overlap (τ := fun _ => τ) (ρ := fun _ => ρ)
+        continuousOn_const continuousOn_id continuousOn_const fun _ hr => hr
+    have hI := (ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap (s := Iio ρ)
+      (τ := fun _ => τ) (ρ := fun _ => ρ) continuousOn_const continuousOn_id continuousOn_const
+      fun _ hr => hr).neg.div (g := fun r => 2 * (ρ - r)) (by fun_prop)
+        fun r hr => mul_ne_zero two_ne_zero (sub_pos.2 hr).ne'
+    have hlim := (hI.continuousAt (isOpen_Iio.mem_nhds hqρ)).tendsto.mono_left
+      (nhdsWithin_le_nhds (s := Ioi 0))
+    exact hasDerivWithinAt_Ici_of_tendsto_deriv
+      (fun r hr => (hd r hr).differentiableAt.differentiableWithinAt)
+      ((hc 0 hqρ).mono fun _ hr => hr.2) (Ioo_mem_nhdsGT hqρ)
+      (hlim.congr' (eventually_of_mem (Ioo_mem_nhdsGT hqρ) fun r hr => (hd r hr).deriv.symm))
+  · exact (hasDerivAt_integral_log_gaussianTail_overlap τ hq0 hqρ).hasDerivWithinAt

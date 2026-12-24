@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.ReLU.ArcCosine
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 
 /-!
 # The ReLU NTK in closed form
@@ -15,8 +16,9 @@ For unit vectors `x, x'` the limiting NTK of the ReLU network is
 
 The Gaussian input is reduced to two dimensions through the pushforward of the standard Gaussian
 on `ℝᵈ` along the linear map `w ↦ (xᵀw, x'ᵀw)`, which is a centred Gaussian whose covariance is the
-Gram matrix of the two rows (`map_matrixCLM_stdGaussian`). The two-dimensional orthant
-computation is `expected_reluIndicator_mul_reluIndicator_eq_halfspace_sector`.
+Gram matrix of the two rows (`ProbabilityTheory.map_mulVec_multivariateGaussian`).
+The two-dimensional orthant computation is
+`expected_reluIndicator_mul_reluIndicator_eq_halfspace_sector`.
 -/
 @[expose] public section
 
@@ -28,26 +30,6 @@ namespace NTK
 open NeuralNetwork (relu threshold)
 
 variable {d : ℕ}
-
-/-- **Pushforward of the standard Gaussian along a matrix.** The image of the standard Gaussian on
-`ℝᵈ` under `v ↦ A v` is the centred Gaussian on `ℝᵏ` with covariance `A Aᵀ`. -/
-lemma map_matrixCLM_stdGaussian {k : ℕ} (A : Matrix (Fin k) (Fin d) ℝ) :
-    (stdGaussian (EuclideanSpace ℝ (Fin d))).map (matrixCLM A) =
-      multivariateGaussian (0 : EuclideanSpace ℝ (Fin k)) (A * Aᵀ) := by
-  have hS : (A * Aᵀ).PosSemidef := by simpa using Matrix.posSemidef_self_mul_conjTranspose A
-  refine IsGaussian.ext ?_ ?_
-  · have h := (matrixCLM A).integral_id_map
-      (μ := stdGaussian (EuclideanSpace ℝ (Fin d))) IsGaussian.integrable_id
-    simp only [id] at h ⊢
-    rw [h]
-    simp [integral_id_stdGaussian, integral_id_multivariateGaussian]
-  · ext u v
-    rw [covarianceBilin_map IsGaussian.memLp_two_id, covarianceBilin_stdGaussian,
-      covarianceBilin_multivariateGaussian hS]
-    rw [← matrixCLM_transpose_eq_adjoint, innerSL_apply_apply, matrixCLM_apply, matrixCLM_apply,
-      EuclideanSpace.inner_toLp_toLp, star_trivial, ← Matrix.mulVec_mulVec,
-      Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, dotProduct_comm,
-      Matrix.transpose_transpose]
 
 /-- The dot product of two unit vectors lies in `[-1, 1]` (Cauchy–Schwarz). -/
 lemma dotProduct_mem_Icc_of_unit {x x' : Fin d → ℝ} (hx : x ⬝ᵥ x = 1) (hx' : x' ⬝ᵥ x' = 1) :
@@ -62,7 +44,7 @@ the intersection of the half-spaces `{w | wᵀx ≥ 0}` and `{w | wᵀx' ≥ 0}`
 `(π − arccos(xᵀx')) / (2π)`.
 
 The pair `(wᵀx, wᵀx')` is a centred Gaussian with covariance `!![1, ρ; ρ, 1]`, `ρ = xᵀx'`
-(`map_matrixCLM_stdGaussian`); the two-dimensional computation is
+(`ProbabilityTheory.map_mulVec_multivariateGaussian`); the two-dimensional computation is
 `expected_reluIndicator_mul_reluIndicator_eq_halfspace_sector`. See Section 4.3 (Proposition 4.2)
 of Telgarsky's Deep Learning Theory lecture notes or Cho & Saul (2009), "Kernel Methods for Deep
 Learning".
@@ -82,8 +64,10 @@ lemma prob_halfspace_intersect
     have hcomm : ∑ k, x' k * x k = x ⬝ᵥ x' := by rw [dotProduct_comm]; rfl
     ext i j
     fin_cases i <;> fin_cases j <;> simp [A, Matrix.mul_apply, hxx, hxx', hcomm, dotProduct]
-  have hmap := map_matrixCLM_stdGaussian A
-  rw [hAA] at hmap
+  have hmap : (stdGaussian (EuclideanSpace ℝ (Fin d))).map (matrixCLM A) =
+      multivariateGaussian 0 !![1, x ⬝ᵥ x'; x ⬝ᵥ x', 1] := by
+    rw [← multivariateGaussian_zero_one, ← hAA, funext (matrixCLM_apply A)]
+    simpa using map_mulVec_multivariateGaussian 0 1 Matrix.PosSemidef.one A
   rw [integral_gaussianRowMeasure_eq_integral_stdGaussian
     (f := fun w => threshold (w ⬝ᵥ x) * threshold (w ⬝ᵥ x'))]
   have hint : ∫ y : EuclideanSpace ℝ (Fin d),

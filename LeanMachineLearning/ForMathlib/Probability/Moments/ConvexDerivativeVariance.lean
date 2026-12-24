@@ -8,7 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.Moments.Variance
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Fluctuations of the derivative of a random convex function, averaged over the parameter
@@ -25,6 +26,8 @@ For a pointwise statement under a second-derivative bound see
 
 * `ProbabilityTheory.hasDerivAt_integral_of_convexOn`: the derivative of the mean of a random
   convex function is the mean of the derivative.
+* `ProbabilityTheory.intervalIntegral_integral_le_integral_sub`: the mean of a lower bound of the
+  second derivative is controlled by the increment of the mean derivative.
 * `ProbabilityTheory.intervalIntegral_integral_sq_deriv_sub_le`.
 
 ## References
@@ -123,6 +126,33 @@ theorem _root_.intervalIntegrable_of_measurable_of_abs_le {f : ℝ → ℝ} (hf 
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
   rw [Real.norm_eq_abs]
   exact hb t ht
+
+/-- **The integral of a lower bound of the second derivative.** If `T t ω ≥ 0` is a lower bound of
+the derivative of `t ↦ g' t ω` on `[a, b]`, dominated by an integrable function of `ω`, then the
+integral over `t ∈ [a, b]` of the mean of `T t` is at most the increment of the mean of `g'`. -/
+theorem intervalIntegral_integral_le_integral_sub {T : ℝ → Ω → ℝ} {D : Ω → ℝ} [SFinite μ]
+    {a b : ℝ} (hab : a ≤ b) (hT : Measurable (Function.uncurry T))
+    (h0 : ∀ t ∈ Icc a b, ∀ ω, 0 ≤ T t ω) (hD : ∀ t ∈ Icc a b, ∀ ω, T t ω ≤ D ω)
+    (hDi : Integrable D μ) (ha : Integrable (g' a) μ) (hb : Integrable (g' b) μ)
+    (hderiv : ∀ ω, ∀ t ∈ Icc a b, ∃ c, HasDerivAt (fun r => g' r ω) c t ∧ T t ω ≤ c) :
+    ∫ t in a..b, ∫ ω, T t ω ∂μ ≤ (∫ ω, g' b ω ∂μ) - ∫ ω, g' a ω ∂μ := by
+  have hint : Integrable (Function.uncurry T) ((volume.restrict (Ioc a b)).prod μ) := by
+    refine (hDi.comp_snd _).mono' hT.aestronglyMeasurable ?_
+    have h : ∀ᵐ q ∂(volume.restrict (Ioc a b)).prod μ, q.1 ∈ Ioc a b :=
+      Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)
+    filter_upwards [h] with q hq
+    rw [Function.uncurry_def, Real.norm_eq_abs, abs_of_nonneg (h0 _ (Ioc_subset_Icc_self hq) _)]
+    exact hD _ (Ioc_subset_Icc_self hq) _
+  rw [intervalIntegral.integral_of_le hab, integral_integral_swap hint, ← integral_sub hb ha]
+  refine integral_mono_of_nonneg (ae_of_all _ fun ω => setIntegral_nonneg measurableSet_Ioc
+    fun t ht => h0 t (Ioc_subset_Icc_self ht) ω) (hb.sub ha) ?_
+  filter_upwards [hint.prod_left_ae] with ω hω
+  choose! c h1 h2 using hderiv ω
+  rw [← intervalIntegral.integral_of_le hab]
+  exact intervalIntegral.integral_le_sub_of_hasDeriv_right_of_le (g := fun t => g' t ω) (g' := c)
+    hab (fun t ht => (h1 t ht).continuousAt.continuousWithinAt)
+    (fun t ht => (h1 t (Ioo_subset_Icc_self ht)).hasDerivWithinAt)
+    ((integrableOn_Icc_iff_integrableOn_Ioc).2 hω) fun t ht => h2 t (Ioo_subset_Icc_self ht)
 
 variable [IsProbabilityMeasure μ]
 
