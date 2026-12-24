@@ -104,10 +104,10 @@ Done:
 - The channel inequality allows different signal and observation spaces and any `L²` function of the signal.
 - `LowSNR`'s private integrability lemma now follows from the channel lemma.
 - `integral_condition` in `MultiIndex/Stability.lean` now uses Mathlib's `Measure.comp` integrability lemmas.
+- The local Frobenius inner product instance there duplicated Tau Ceti's scoped
+  `Matrix.frobeniusInnerProductSpace`; it was removed.
 
 To do:
-- The Frobenius inner product on real matrices is a local instance there. Mathlib's matrix inner product is
-  built on a different norm instance. A reusable ForMathlib instance would remove the local one.
 - Instance search does not find the operator norm on `Matrix →L Matrix` with the Frobenius norm (product
   topology against norm topology, definitionally equal). `Stability.lean` names the instance explicitly.
 

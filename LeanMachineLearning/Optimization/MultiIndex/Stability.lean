@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianShift
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
+public import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
 # Stability of the uninformed fixed point of multi-index state evolution
@@ -77,17 +78,6 @@ local notation "𝒳[" lam ", " ν ", " α ", " M "]" =>
 /-- The state evolution map. -/
 local notation "ℱ[" lam ", " ν ", " α ", " M "]" =>
   (1 + 𝒳[lam, ν, α, M])⁻¹ * 𝒳[lam, ν, α, M]
-
-/-- The Frobenius inner product of real matrices, compatible with the Frobenius norm. -/
-noncomputable local instance frobeniusInnerProductSpace :
-    InnerProductSpace ℝ (Matrix ι ι ℝ) where
-  inner A B := ∑ i, ∑ j, A i j * B i j
-  norm_sq_eq_re_inner A := by
-    rw [Matrix.frobenius_norm_def, ← Real.sqrt_eq_rpow, Real.sq_sqrt (by positivity)]
-    simp [sq]
-  conj_inner_symm A B := by simp [mul_comm]
-  add_left A B C := by simp [add_mul, Finset.sum_add_distrib]
-  smul_left A B r := by simp [Finset.mul_sum, mul_assoc]
 
 omit [DecidableEq ι] in
 /-- Powers of the norm are integrable. -/
@@ -864,7 +854,7 @@ private lemma isSymmetric_stability_operator {T : Matrix ι ι ℝ →L[ℝ] Mat
     simp only [Matrix.transpose_apply, Matrix.sub_apply, Matrix.of_apply, Matrix.one_apply,
       eq_comm (a := j), mul_comm]
   have hint := integrable_fluctuation_conj lam ν hjoint
-  change ∑ i, ∑ j, T M i j * N i j = ∑ i, ∑ j, M i j * T N i j
+  simp only [Matrix.frobenius_real_inner_eq_sum_mul, ContinuousLinearMap.coe_coe]
   simp only [hT, ← integral_mul_const, ← integral_const_mul]
   have e1 (i : ι) := integral_finsetSum (μ := lam) Finset.univ
     fun j (_ : j ∈ Finset.univ) => (hint M i j).mul_const (N i j)
