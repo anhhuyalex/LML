@@ -46,7 +46,7 @@ private lemma memLp_mean_pi [NormedSpace ℝ F] {f : Ω → F} {p : ENNReal} (hf
   (memLp_finsetSum _ fun i _ =>
     hf.comp_measurePreserving (measurePreserving_eval (fun _ => ν) i)).const_smul _
 
-private lemma integral_mean_pi [NormedSpace ℝ F] [CompleteSpace F] {f : Ω → F}
+private lemma integral_mean_pi [NormedSpace ℝ F] {f : Ω → F}
     (hf : Integrable f ν) {n : ℕ} (hn : 0 < n) :
     ∫ y : Fin n → Ω, (n : ℝ)⁻¹ • ∑ i, f (y i) ∂Measure.pi (fun _ => ν) = ∫ x, f x ∂ν := by
   have h : ∀ i : Fin n, Integrable (fun y : Fin n → Ω => f (y i)) (Measure.pi fun _ => ν) :=
@@ -172,7 +172,7 @@ private lemma abs_integral_mul_le_of_abs_le_sq {α : Type*} [MeasurableSpace α]
 
 /-- The quadratic remainder of the weight at a sample mean is square integrable. -/
 private lemma memLp_remainder_mean_pi [NormedSpace ℝ F] {A : Ω → F} (hA : MemLp A 4 ν)
-    {h : F → ℝ} [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F]
+    {h : F → ℝ} [MeasurableSpace F] [BorelSpace F]
     (hh : Measurable h) {s : Set F} (hs : Convex ℝ s) (hAs : ∀ᵐ x ∂ν, A x ∈ s) {a : F} {c M : ℝ}
     {L : F →L[ℝ] ℝ} (hT : ∀ t ∈ s, |h t - c - L (t - a)| ≤ M * ‖t - a‖ ^ 2) {n : ℕ}
     (hn : 0 < n) :
