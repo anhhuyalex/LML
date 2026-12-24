@@ -366,7 +366,7 @@ the normalizer is positive.
 
 \begin{lemma}[Second derivative and moment bounds of replica differences]\label{lem:sg-tal:st-replica-second}
   \lean{MeasureTheory.memLp_mul_of_forall_memLp,
-        MeasureTheory.replicaDiffWith_replicaDiff_eq_of_memLp,
+        MeasureTheory.replicaDiffWith_replicaDiff_eq_of_integrable,
         MeasureTheory.exists_integral_one_add_norm_pow_tilted_le,
         abs_comp_some_le_prod,
         MeasureTheory.integrable_replicaDiff_term_of_confining,
@@ -385,10 +385,11 @@ the normalizer is positive.
 \talsource{the terms I--III of Proposition~3.2.1}
 Let $E$, $\lambda$, $R$ and $\kappa>0$ be as in Lemma~\ref{lem:sg-tal:st-confined}.
 \begin{enumerate}
-\item Functions with finite moments of every order are stable under products, so the identity expressing the
-replica difference of replica differences against $cX$ as $2c$ times the two-fresh-replica average of $X\otimes X$
-plus $c$ times the replica difference of $X^2$ holds whenever the replica observable and $X$ have finite moments of
-every order.
+\item Let $F$ be an observable of the replicas and $X$ a one-replica observable such that $F\,X(\sigma^i)X(\sigma^j)$ is
+integrable for any two distinct replicas $i\ne j$, two fresh ones included. Then the replica difference of the replica
+differences of $F$ against $cX$ is $2c$ times the two-fresh-replica average of $X\otimes X$ plus $c$ times the replica
+difference of $X^2$. Functions with finite moments of every order are stable under products, so this applies when $F$
+and $X$ have finite moments of every order.
 \item For every $k$ there is $K\ge0$ such that if $e(x)\le B\|x\|-\kappa\|x\|^2$ everywhere and $e(x)\ge-c$ on the
 unit ball ($B,c\ge0$), then $\int(1+\|x\|)^k\,d(\lambda.\mathrm{tilted}\,e)\le K(1+B+c)^k$.
 \item For a confined energy $e$, $\mathrm{replicaDiff}$ is additive in polynomially growing one-replica observables,

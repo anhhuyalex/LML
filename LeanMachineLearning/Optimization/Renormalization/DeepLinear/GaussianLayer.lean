@@ -41,12 +41,6 @@ theorem measurable_preactivation_ofParams {ι κ : Type*} [Fintype ι]
   simp only [DenseLayer.preactivation_apply, DenseLayer.ofParams_def]
   fun_prop
 
-/-- The Gaussian law of the parameters of one layer as a product of real Gaussian laws. -/
-theorem layerGaussianInit_eq_prod_pi {ι κ : Type*} [Fintype ι] [Fintype κ] (p : InitHyperparams) :
-    layerGaussianInit p ι κ = (Measure.pi fun _ : κ => Measure.pi fun _ : ι =>
-      gaussianReal 0 (scaledWeightVariance p ι)).prod
-        (Measure.pi fun _ : κ => gaussianReal 0 p.biasVariance) := rfl
-
 variable {A ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- **The joint law of the outputs of one layer on a batch:** the output neurons are independent,
@@ -93,7 +87,7 @@ theorem map_bias_add_weight_layerGaussianInit (p : InitHyperparams) (β : κ →
   have hpi := (measurePreserving_arrowProdEquivProdArrow (ι → ℝ) ℝ κ
     (fun _ => Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))
     fun _ => gaussianReal 0 p.biasVariance).map_eq
-  rw [layerGaussianInit_eq_prod_pi, ← hpi,
+  rw [layerGaussianInit_def, ← hpi,
     Measure.map_map (by fun_prop) (by fun_prop)]
   simp only [← hrow]
   exact Measure.pi_map_pi (f := fun j (r : (ι → ℝ) × ℝ) => β j * r.2 + ∑ i, r.1 i * y j i)

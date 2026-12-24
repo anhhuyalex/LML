@@ -38,7 +38,7 @@ namespace NeuralNetwork
 /-- The Gaussian law of the parameters of one layer is symmetric. -/
 theorem map_neg_layerGaussianInit {ι κ : Type*} [Fintype ι] [Fintype κ] (p : InitHyperparams) :
     (layerGaussianInit p ι κ).map (fun q => -q) = layerGaussianInit p ι κ := by
-  rw [layerGaussianInit_eq_prod_pi]
+  rw [layerGaussianInit_def]
   have h := Measure.map_prod_map (Measure.pi fun _ : κ => Measure.pi fun _ : ι =>
     gaussianReal 0 (scaledWeightVariance p ι)) (Measure.pi fun _ : κ => gaussianReal 0
       p.biasVariance) (f := fun W => -W) (g := fun b => -b) measurable_neg measurable_neg

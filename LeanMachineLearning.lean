@@ -305,6 +305,7 @@ public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
 public import LeanMachineLearning.ForMathlib.Dynamics.Consensus
 public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPointStability
+public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ConcaveHalfLine
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.Limit
 public import LeanMachineLearning.ForMathlib.Dynamics.MaximumPrinciple
 public import LeanMachineLearning.ForMathlib.Dynamics.MeanField.Flow
@@ -634,6 +635,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoIntegr
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedCond
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplace
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProdRight
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
@@ -1122,7 +1124,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularZeroField
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageLogDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageSecondDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
@@ -1147,7 +1148,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGibbsRatio
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaKernelSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarks
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksEndpoint
@@ -1163,7 +1163,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPointMass
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProdFactorization
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProductObservable
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRatioHessian
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRotation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSegment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSumBound
@@ -2384,6 +2383,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCav
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityDecomposition
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityFreshReplicaCoefficient
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityInterpolationBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityTimeCovariance

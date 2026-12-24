@@ -23,7 +23,10 @@ On a finite configuration space `α`, let `⟨·⟩_x` be the `R`-replica averag
 * `Q''(x) = ⟨Ψ_x (V_x² - |R| c₂) + 2 Ψ₁ V_x⟩_x`,
 * `Q'''(x) = ⟨Ψ_x (V_x³ - 3 |R| c₂ V_x - |R| c₃) + 3 Ψ₁ (V_x² - |R| c₂)⟩_x`,
 
-where `Q(x) = ⟨Ψ_x⟩_x`. This is the cumulant calculus behind the error term (4.210) of
+where `Q(x) = ⟨Ψ_x⟩_x`; for one replica `m' = c₂` and `c_j' = c_{j+1} - j c₂ c_{j-1}`
+(`hasDerivAt_integral_count_tilted_affine_mean`,
+`hasDerivAt_integral_count_tilted_affine_centered_pow`). This is the cumulant calculus behind the
+error term (4.210) of
 Talagrand's approximate integration by parts in a sign variable (Section 4.6):
 `abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le` combines it with
 `norm_integral_units_smul_sub_integral_le`. For a standard Gaussian parameter the same first
@@ -63,6 +66,40 @@ theorem hasDerivAt_integral_count_tilted_path_moving (g : ℝ → α → ℝ) (g
   convert h using 2 with s
   exact (e s (g s)).symm
 
+/-- **The variance is the derivative of the mean** under an affine tilt: with `⟨·⟩_y` the Gibbs
+average for the energy `f₀ + y U` and `m y = ⟨U⟩_y`, `m' = ⟨(U - m)²⟩`. -/
+theorem hasDerivAt_integral_count_tilted_affine_mean (f₀ U : α → ℝ) (x : ℝ) :
+    let m : ℝ → ℝ := fun y => ∫ a, U a ∂(Measure.count.tilted fun a => f₀ a + y * U a)
+    HasDerivAt m (∫ a, (U a - m x) ^ 2 ∂(Measure.count.tilted fun a => f₀ a + x * U a)) x := by
+  intro m
+  have h := hasDerivAt_integral_count_tilted_path_moving (fun _ => U) (fun _ => 0)
+    (fun s a => f₀ a + s * U a) U x (fun a => hasDerivAt_const x (U a)) fun a => by
+      simpa using ((hasDerivAt_id x).mul_const (U a)).const_add (f₀ a)
+  refine h.congr_deriv ?_
+  have e (a : α) : (U a - m x) ^ 2 = U a * (U a - m x) + 0 - m x * (U a - m x) := by ring
+  simp only [e]
+  rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul,
+    integral_sub Integrable.of_finite (integrable_const _), integral_const]
+  simp [m]
+
+/-- **Derivative of a centred moment along an affine tilt**: with `⟨·⟩_y` the Gibbs average for the
+energy `f₀ + y U`, `m y = ⟨U⟩_y` and `c j y = ⟨(U - m y)^j⟩_y`, `c_j' = c_{j+1} - j c₂ c_{j-1}`. -/
+theorem hasDerivAt_integral_count_tilted_affine_centered_pow (f₀ U : α → ℝ) (j : ℕ) (x : ℝ) :
+    let m : ℝ → ℝ := fun y => ∫ a, U a ∂(Measure.count.tilted fun a => f₀ a + y * U a)
+    let c : ℕ → ℝ → ℝ := fun j y =>
+      ∫ a, (U a - m y) ^ j ∂(Measure.count.tilted fun a => f₀ a + y * U a)
+    HasDerivAt (c j) (c (j + 1) x - j * c 2 x * c (j - 1) x) x := by
+  intro m c
+  have h := hasDerivAt_integral_count_tilted_path_moving (fun s a => (U a - m s) ^ j)
+    (fun a => j * (U a - m x) ^ (j - 1) * -c 2 x) (fun s a => f₀ a + s * U a) U x
+    (fun a => ((hasDerivAt_integral_count_tilted_affine_mean f₀ U x).const_sub (U a)).fun_pow j)
+    fun a => by simpa using ((hasDerivAt_id x).mul_const (U a)).const_add (f₀ a)
+  refine h.congr_deriv ?_
+  have e (a : α) : (U a - m x) ^ j * (U a - m x) + j * (U a - m x) ^ (j - 1) * -c 2 x =
+      (U a - m x) ^ (j + 1) - j * c 2 x * (U a - m x) ^ (j - 1) := by ring
+  exact (integral_congr_ae (ae_of_all _ e)).trans (by
+    rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul])
+
 variable [Fintype R]
 
 /-- **Three derivatives of a replica average along an affine tilt.** For the energy `f₀ + x U` and
@@ -89,39 +126,14 @@ theorem hasDerivAt_integral_pi_count_tilted_affine (f₀ U : α → ℝ) (Ψ₀ 
   intro ν m c V
   have hf : ∀ y a, HasDerivAt (fun s => f₀ a + s * U a) (U a) y := fun y a => by
     simpa using ((hasDerivAt_id y).mul_const (U a)).const_add (f₀ a)
+  have hm : HasDerivAt m (c 2 x) x := hasDerivAt_integral_count_tilted_affine_mean f₀ U x
   -- the centred first moment vanishes
-  have hc1 : ∀ y, c 1 y = 0 := fun y => by
+  have hc1 : c 1 x = 0 := by
     simp only [c, pow_one]
     rw [integral_sub Integrable.of_finite (integrable_const _), integral_const]
     simp [m]
-  -- derivatives of the one-replica mean and of the centred second moment
-  have hm : ∀ y, HasDerivAt m (c 2 y) y := fun y => by
-    have h := hasDerivAt_integral_count_tilted_path_moving (fun _ => U) (fun _ => 0)
-      (fun s a => f₀ a + s * U a) U y (fun a => hasDerivAt_const y (U a)) (hf y)
-    simp only [add_zero] at h
-    convert h using 1
-    have e : ∀ a, (U a - m y) ^ 2 = U a * (U a - m y) - m y * (U a - m y) := fun a => by ring
-    simp only [c, e]
-    rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul]
-    have := hc1 y
-    simp only [c, pow_one] at this
-    rw [this, mul_zero, sub_zero]
-  have hc2' : HasDerivAt (c 2) (c 3 x) x := by
-    have h := hasDerivAt_integral_count_tilted_path_moving (fun s a => (U a - m s) ^ 2)
-      (fun a => 2 * (U a - m x) * (-(c 2 x)))
-      (fun s a => f₀ a + s * U a) U x (fun a => by
-        convert ((hasDerivAt_const x (U a)).fun_sub (hm x)).fun_pow 2 using 1
-        simp only [Nat.cast_ofNat, zero_sub]
-        ring) (hf x)
-    convert h using 1
-    have e : ∀ a, (U a - m x) ^ 2 * (U a - ∫ b, U b ∂(Measure.count.tilted fun a =>
-        f₀ a + x * U a)) + 2 * (U a - m x) * -c 2 x =
-        (U a - m x) ^ 3 + (-2 * c 2 x) * (U a - m x) ^ 1 := fun a => by simp only [m]; ring
-    simp only [e]
-    rw [integral_add Integrable.of_finite Integrable.of_finite, integral_const_mul]
-    have := hc1 x
-    simp only [c] at this ⊢
-    rw [this, mul_zero, add_zero]
+  have hc2 : HasDerivAt (c 2) (c 3 x) x := by
+    simpa [hc1] using hasDerivAt_integral_count_tilted_affine_centered_pow f₀ U 2 x
   -- one replica-derivative step: `d/dy ⟨Φ_y⟩_y = ⟨Φ_x V_x + Φ'⟩_x`
   have key : ∀ (Φ : ℝ → (R → α) → ℝ) (Φ' : (R → α) → ℝ),
       (∀ σ, HasDerivAt (fun y => Φ y σ) (Φ' σ) x) →
@@ -132,7 +144,7 @@ theorem hasDerivAt_integral_pi_count_tilted_affine (f₀ U : α → ℝ) (Ψ₀ 
       rw [← integral_add Integrable.of_finite Integrable.of_finite] at h
       exact h
   have hV : ∀ σ, HasDerivAt (fun y => V y σ) (-(Fintype.card R * c 2 x)) x := fun σ => by
-    simpa using ((hm x).const_mul (Fintype.card R : ℝ)).const_sub (∑ r, U (σ r))
+    simpa using (hm.const_mul (Fintype.card R : ℝ)).const_sub (∑ r, U (σ r))
   have hΨ : ∀ σ, HasDerivAt (fun y => Ψ₀ σ + y * Ψ₁ σ) (Ψ₁ σ) x := fun σ => by
     simpa using ((hasDerivAt_id x).mul_const (Ψ₁ σ)).const_add (Ψ₀ σ)
   refine ⟨key _ _ hΨ, ?_, ?_⟩
@@ -149,7 +161,7 @@ theorem hasDerivAt_integral_pi_count_tilted_affine (f₀ U : α → ℝ) (Ψ₀ 
         2 * Ψ₁ σ * -(Fintype.card R * c 2 x))
       (fun σ => by
         have h2 := (hV σ).fun_pow 2
-        have h3 := hc2'.const_mul (Fintype.card R : ℝ)
+        have h3 := hc2.const_mul (Fintype.card R : ℝ)
         have := ((hΨ σ).fun_mul (h2.fun_sub h3)).fun_add ((hV σ).const_mul (2 * Ψ₁ σ))
         convert this using 1
         simp only [Nat.cast_ofNat]
@@ -227,31 +239,17 @@ theorem integral_gaussianReal_mul_integral_pi_count_tilted_affine (f₀ U : α �
   obtain ⟨C₀, hC₀⟩ := exists_abs_le_of_finite Ψ₀
   obtain ⟨C₁, hC₁⟩ := exists_abs_le_of_finite Ψ₁
   obtain ⟨M, hM⟩ := exists_abs_le_of_finite U
-  have hR : (0 : ℝ) ≤ Fintype.card R := Nat.cast_nonneg _
   have hΨ : ∀ z σ, |Ψ₀ σ + z * Ψ₁ σ| ≤ C₀ + |z| * C₁ := fun z σ =>
     (abs_add_le _ _).trans (add_le_add (hC₀ σ) (by rw [abs_mul]; gcongr; exact hC₁ σ))
-  have avgα : ∀ (μ' : Measure α) [IsProbabilityMeasure μ'] (f : α → ℝ) (C : ℝ),
-      (∀ x, |f x| ≤ C) → |∫ x, f x ∂μ'| ≤ C := fun μ' _ f C hf => by
-    have := norm_integral_le_of_norm_le_const (μ := μ') (f := f) (C := C)
-      (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact hf x)
-    simpa [Real.norm_eq_abs] using this
-  have avg : ∀ (μ' : Measure (R → α)) [IsProbabilityMeasure μ'] (f : (R → α) → ℝ) (C : ℝ),
-      (∀ x, |f x| ≤ C) → |∫ x, f x ∂μ'| ≤ C := fun μ' _ f C hf => by
-    have := norm_integral_le_of_norm_le_const (μ := μ') (f := f) (C := C)
-      (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact hf x)
-    simpa [Real.norm_eq_abs] using this
-  have hm : ∀ z, |m z| ≤ M := fun z => avgα _ U M hM
-  have hV : ∀ z σ, |V z σ| ≤ 2 * Fintype.card R * M := fun z σ => by
-    refine (abs_sub _ _).trans ?_
-    have h1 : |∑ r, U (σ r)| ≤ Fintype.card R * M :=
-      Finset.abs_sum_le_card_mul_of_abs_le _ fun r => hM (σ r)
-    rw [abs_mul, abs_of_nonneg hR]
-    nlinarith [hm z]
+  have hm : ∀ z, |m z| ≤ M := fun z => abs_integral_le_of_forall_abs_le _ hM
+  have hV : ∀ z σ, |V z σ| ≤ 2 * Fintype.card R * M := fun z σ =>
+    Finset.abs_sum_sub_card_mul_le_of_abs_le _ _ _ (fun r => hM (σ r)) (hm z)
   have hQb : ∀ z, |∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂(ν z)| ≤ C₀ + |z| * C₁ := fun z =>
-    avg _ _ _ (hΨ z)
+    abs_integral_le_of_forall_abs_le _ (hΨ z)
   have hQ'b : ∀ z, |∫ σ, (Ψ₀ σ + z * Ψ₁ σ) * V z σ + Ψ₁ σ ∂(ν z)| ≤
       (C₀ + |z| * C₁) * (2 * Fintype.card R * M) + C₁ := fun z => by
-    refine avg _ _ _ fun σ => (abs_add_le _ _).trans (add_le_add ?_ (hC₁ σ))
+    refine abs_integral_le_of_forall_abs_le _ fun σ =>
+      (abs_add_le _ _).trans (add_le_add ?_ (hC₁ σ))
     exact abs_mul_le_mul_of_abs_le (hΨ z σ) (hV z σ)
   have hz1 : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
     ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable le_rfl).abs
@@ -344,18 +342,6 @@ section ReplicaCovariance
 
 omit [Nonempty α]
 
-/-- On a finite space, the replica difference is the covariance with the centred sum:
-`replicaDiff ν G h = ⟨G (∑_r h(σ_r) - |R| ∫ h dν)⟩`. -/
-theorem replicaDiff_eq_integral_sub_card_mul (ν : Measure α) [IsProbabilityMeasure ν]
-    (G : (R → α) → ℝ) (h : α → ℝ) :
-    replicaDiff ν G h = ∫ σ, G σ * (∑ r, h (σ r) - Fintype.card R * ∫ a, h a ∂ν)
-      ∂(Measure.pi fun _ : R => ν) := by
-  rw [← integral_pi_cov_sum_eq_sum_sub_fresh_of_integrable ν G
-    (measurable_of_finite G).aestronglyMeasurable h Integrable.of_finite
-    (fun _ => Integrable.of_finite), integral_pi_sum_eval ν h Integrable.of_finite]
-  simp_rw [mul_sub]
-  rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_mul_const]
-
 /-- An observable of the first `|R|` replicas, covaried with the centred sum over `|R| + 1`
 replicas, gives the replica difference over `|R|` replicas: the fresh replica integrates out. -/
 theorem integral_pi_option_comp_some_mul_eq_replicaDiff (ν : Measure α) [IsProbabilityMeasure ν]
@@ -363,7 +349,8 @@ theorem integral_pi_option_comp_some_mul_eq_replicaDiff (ν : Measure α) [IsPro
     ∫ τ : Option R → α, F (fun r => τ (some r)) *
         (∑ o, X (τ o) - (Fintype.card R + 1) * ∫ a, X a ∂ν)
         ∂(Measure.pi fun _ : Option R => ν) = replicaDiff ν F X := by
-  rw [replicaDiff_eq_integral_sub_card_mul]
+  rw [replicaDiff_eq_integral_sub_card_mul ν Integrable.of_finite Integrable.of_finite fun _ =>
+    Integrable.of_finite]
   simp only [mul_sub]
   rw [integral_sub Integrable.of_finite Integrable.of_finite,
     integral_pi_option_comp_some_mul_sum_eq,
@@ -389,7 +376,8 @@ theorem integral_pi_option_mul_replicaDiff_eq [LinearOrder R] (ν : Measure α)
   obtain ⟨B, hB⟩ := exists_abs_le_of_finite X
   rw [← replicaDiffWith_replicaDiff_eq ν Ψ (measurable_of_finite Ψ) hM X (measurable_of_finite X)
     hB c, replicaDiffWith]
-  simp only [replicaDiff_eq_integral_sub_card_mul, Fintype.card_option, Nat.cast_add,
+  simp only [replicaDiff_eq_integral_sub_card_mul ν Integrable.of_finite Integrable.of_finite
+    fun _ => Integrable.of_finite, Fintype.card_option, Nat.cast_add,
     Nat.cast_one]
   rw [← integral_finsetSum _ fun _ _ => Integrable.of_finite,
     ← integral_const_mul (Fintype.card R : ℝ),

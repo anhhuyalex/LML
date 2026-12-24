@@ -1359,6 +1359,7 @@ Algebra: split the ordered pairs of $\{1,\dots,M\}=J^c\sqcup J$ into the block $
 \begin{lemma}[The endpoint $s=0$, (5.73)--(5.74)]\label{lem:sg-tal:vstat-interp-zero}
 \lean{SpinGlasses.integral_integral_pi_tilted_interp_zero_spin,
       SpinGlasses.integral_integral_pi_tilted_interp_zero_pairTriple,
+      MeasureTheory.Measure.exists_tilted_pi_sum_eq_pi,
       MeasureTheory.integral_integral_pi_tilted_pi_two_cavity,
       MeasureTheory.integral_integral_pi_tilted_prod_add_mul_comp_snd,
       TauCeti.measurePreserving_eval_pair, MeasureTheory.integral_pi_two_coordinates,
@@ -1373,7 +1374,7 @@ with $r^*$ of (5.67), using (5.68) and the independence of the removed fields gi
 \begin{proof}
 \leanok
 The removed fields are fresh coordinates $\theta_j=\sqrt q z_j+\sqrt{1-q}\hat\xi_j$ tilted only by $e^{\gamma(\theta_j)}$, so the spins and the $\theta_j$
-factorize (Fubini on the product of the tilted laws); the two cavities $j=k_1,k_2$ contribute $\mathbb E\,U_1U_2=\mathbb E(\mathbb E_1U_1)^2$, which is $r^*$ by (5.68).
+factorize (the tilted product law is a product law, and Fubini); the two cavities $j=k_1,k_2$ contribute $\mathbb E\,U_1U_2=\mathbb E(\mathbb E_1U_1)^2$, which is $r^*$ by (5.68).
 \end{proof}
 
 \begin{lemma}[Segment bound, (5.76)]\label{lem:sg-tal:vstat-segment}

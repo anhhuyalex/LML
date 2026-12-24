@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.Bound
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
 
 /-!
 # Log-partition differentiation along a square-root cavity path under quadratic confinement
@@ -190,7 +191,9 @@ private lemma measurable_and_exists_integrable_bound_logZ :
     rw [← tilted_prod_comp_fst]
     exact integrable_tilted_prod_gaussianReal_base_of_poly μ hκ hE₀m.of_uncurry_left
       (hE₀_conf q.1) (by fun_prop [dotProduct]) hg
-  refine (abs_log_integral_exp_le_integral_abs hi (ae_of_all _ fun _ => hu0 _)).trans ?_
+  refine (abs_log_integral_exp_le_exp_mul_integral_abs hi le_rfl
+    (ae_of_all _ fun _ => hu0 _)).trans ?_
+  rw [Real.exp_zero, one_mul]
   have h := hMb v hv q (by positivity) hg
   simpa only [add_zero, tilted_prod_comp_fst] using h
 

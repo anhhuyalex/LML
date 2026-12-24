@@ -8,8 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
+public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.ConcaveHalfLine
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FerromagneticCavity
-public import Mathlib.Dynamics.FixedPoints.Topology
 
 /-!
 # The Bethe free entropy of the ferromagnet on a regular graph
@@ -25,6 +25,7 @@ Bethe free entropy per vertex as a function of `B` and `h`.
   has a fixed point `u ∈ (0, J]` towards which it contracts on `[0, ∞)`, so that the iteration
   converges to it from every nonnegative start;
 * `Real.regularBethe`: the Bethe free entropy per vertex;
+* `Real.hasFDerivAt_regularBethe`: its derivative in the field and the cavity field;
 * `Real.hasDerivAt_regularBethe`: along the solution `h B` its derivative in `B` is the
   magnetization `tanh (B + d u)`: the free entropy is stationary in `h`;
 * `Real.tendsto_regularBethe_sub_atTop`: `Φ(B) - B → d J / 2` as `B → ∞`.
@@ -43,92 +44,26 @@ variable {J B a d : ℝ}
 `u ↦ artanh (tanh J tanh (B + a u))` has a fixed point `u ∈ (0, J]`, it contracts towards `u` with a
 factor `1 - r < 1` on `[0, ∞)`, and its iterates converge to `u` from every `b ≥ 0`.
 
-Informal proof: the map is increasing, concave on `[0, ∞)`, bounded by `J` and positive at `0`.  Its
-iterates from `0` increase to a fixed point `u`.  By concavity the slope of the chord from `u` to
-`y ≥ 0` is at most the one from `u` to `0`, which is `1 - T 0 / u ≤ 1 - T 0 / J`. -/
+The map is concave on `[0, ∞)`, has values in `[0, J]` and is positive at `0`, so this is a case of
+`ConcaveOn.exists_isFixedPt_of_mapsTo_Icc`. -/
 theorem exists_isFixedPt_regularCavity (hJ : 0 < J) (hB : 0 < B) (ha : 0 ≤ a) :
     ∃ u ∈ Ioc 0 J, artanh (tanh J * tanh (B + a * u)) = u ∧
       (∃ r ∈ Ioc (0 : ℝ) 1, ∀ y, 0 ≤ y →
         |artanh (tanh J * tanh (B + a * y)) - u| ≤ (1 - r) * |y - u|) ∧
       ∀ b, 0 ≤ b →
         Tendsto (fun n => (fun y => artanh (tanh J * tanh (B + a * y)))^[n] b) atTop (𝓝 u) := by
-  set T : ℝ → ℝ := fun y => artanh (tanh J * tanh (B + a * y)) with hT
-  have htJ : 0 ≤ tanh J := tanh_nonneg_iff.2 hJ.le
-  have htJ1 : tanh J ≤ 1 := (abs_lt.1 (abs_tanh_lt_one _)).2.le
-  have htabs : |tanh J| ≤ 1 := (abs_tanh_lt_one _).le
-  have hmono : Monotone T := (monotone_artanh_mul_tanh htJ htJ1).comp
-    ((monotone_id.const_mul ha).const_add B)
-  have hcont : Continuous T := (lipschitzWith_artanh_mul_tanh htabs).continuous.comp
-    (by fun_prop)
-  have hmem (y : ℝ) (hy : 0 ≤ y) : T y ∈ Icc 0 J :=
-    artanh_tanh_mul_tanh_mem_Icc hJ.le (add_nonneg hB.le (mul_nonneg ha hy))
-  have hT0 : 0 < T 0 := MeasureTheory.artanh_tanh_mul_tanh_pos hJ (by simpa using hB)
-  have hiter (b : ℝ) (hb : 0 ≤ b) (n : ℕ) : 0 ≤ T^[n] b := by
-    induction n with
-    | zero => exact hb
-    | succ n ih =>
-      rw [Function.iterate_succ_apply']
-      exact (hmem _ ih).1
-  -- the iterates from `0` increase to the fixed point
-  have hseq : Monotone fun n => T^[n] 0 := hmono.monotone_iterate_of_le_map hT0.le
-  have hle (n : ℕ) : T^[n] 0 ≤ J := by
-    cases n with
-    | zero => exact hJ.le
-    | succ n =>
-      rw [Function.iterate_succ_apply']
-      exact (hmem _ (hiter 0 le_rfl n)).2
-  have hbdd : BddAbove (range fun n => T^[n] 0) := ⟨J, forall_mem_range.2 hle⟩
-  set u := ⨆ n, T^[n] 0 with hu
-  have hlim : Tendsto (fun n => T^[n] 0) atTop (𝓝 u) := tendsto_atTop_ciSup hseq hbdd
-  have hfix : T u = u := isFixedPt_of_tendsto_iterate hlim hcont.continuousAt
-  have hu0 : 0 < u := hT0.trans_le (le_ciSup hbdd 1)
-  have huJ : u ≤ J := ciSup_le hle
-  -- concavity gives the contraction towards `u`
-  have hconc : ConcaveOn ℝ (Ici 0) T := by
-    have h := (concaveOn_artanh_mul_tanh htJ htJ1).comp_affineMap (AffineMap.lineMap B (B + a))
-    have hline (y : ℝ) : AffineMap.lineMap B (B + a) y = B + a * y := by
-      rw [AffineMap.lineMap_apply_module', add_sub_cancel_left, smul_eq_mul, mul_comm, add_comm]
-    refine (h.subset (fun y hy => ?_) (convex_Ici 0)).congr fun y _ => by
-      simp only [Function.comp_apply, hline, hT]
-    rw [mem_preimage, hline]
-    exact add_nonneg hB.le (mul_nonneg ha hy)
-  set r := T 0 / J with hr
-  have hr0 : 0 < r := div_pos hT0 hJ
-  have hr1 : r ≤ 1 := (div_le_one hJ).2 (hmem 0 le_rfl).2
-  have hcontr (y : ℝ) (hy : 0 ≤ y) : |T y - u| ≤ (1 - r) * |y - u| := by
-    rcases eq_or_ne y u with rfl | hne
-    · simp [hfix]
-    have hanti := hconc.slope_anti (x := u) hu0.le
-    have hslope : slope T u y ≤ slope T u 0 :=
-      hanti ⟨self_mem_Ici, hu0.ne⟩ ⟨hy, hne⟩ hy
-    have h0 : slope T u 0 ≤ 1 - r := by
-      have h1 : r ≤ T 0 / u := div_le_div_of_nonneg_left hT0.le hu0 huJ
-      have h2 : slope T u 0 = 1 - T 0 / u := by
-        rw [slope_def_field, hfix, zero_sub, div_neg, ← neg_div, neg_sub, sub_div,
-          div_self hu0.ne']
-      rw [h2]
-      linarith
-    have hnonneg : 0 ≤ slope T u y := by
-      rw [slope_def_field, hfix]
-      rcases hne.lt_or_gt with h | h
-      · exact div_nonneg_of_nonpos (sub_nonpos.2 (hfix ▸ hmono h.le)) (sub_neg.2 h).le
-      · exact div_nonneg (sub_nonneg.2 (hfix ▸ hmono h.le)) (sub_pos.2 h).le
-    have heq : T y - u = slope T u y * (y - u) := by
-      rw [slope_def_field, hfix, div_mul_cancel₀ _ (sub_ne_zero.2 hne)]
-    rw [heq, abs_mul, abs_of_nonneg hnonneg]
-    exact mul_le_mul_of_nonneg_right (hslope.trans h0) (abs_nonneg _)
-  refine ⟨u, ⟨hu0, huJ⟩, hfix, ⟨r, ⟨hr0, hr1⟩, hcontr⟩, fun b hb => ?_⟩
-  have hgeom (n : ℕ) : |T^[n] b - u| ≤ (1 - r) ^ n * |b - u| := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', pow_succ', mul_assoc]
-      exact (hcontr _ (hiter b hb n)).trans (mul_le_mul_of_nonneg_left ih (sub_nonneg.2 hr1))
-  have h0 : Tendsto (fun n => (1 - r) ^ n * |b - u|) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (sub_nonneg.2 hr1)
-      (sub_lt_self 1 hr0)).mul_const |b - u|
-  exact tendsto_sub_nhds_zero_iff.1 (squeeze_zero_norm (fun n => by
-    rw [norm_eq_abs]; exact hgeom n) h0)
+  have hpos (y : ℝ) (hy : 0 ≤ y) : 0 ≤ B + a * y := add_nonneg hB.le (mul_nonneg ha hy)
+  refine ConcaveOn.exists_isFixedPt_of_mapsTo_Icc ?_
+    (fun y hy => artanh_tanh_mul_tanh_mem_Icc hJ.le (hpos y hy))
+    (MeasureTheory.artanh_tanh_mul_tanh_pos hJ (by simpa using hB))
+  have h := (concaveOn_artanh_mul_tanh (tanh_nonneg_iff.2 hJ.le)
+    (abs_lt.1 (abs_tanh_lt_one _)).2.le).comp_affineMap (AffineMap.lineMap B (B + a))
+  have hline (y : ℝ) : AffineMap.lineMap B (B + a) y = B + a * y := by
+    rw [AffineMap.lineMap_apply_module', add_sub_cancel_left, smul_eq_mul, mul_comm, add_comm]
+  refine (h.subset (fun y hy => ?_) (convex_Ici 0)).congr fun y _ => by
+    simp only [Function.comp_apply, hline]
+  rw [mem_preimage, hline]
+  exact hpos y hy
 
 /-- **The Bethe free entropy per vertex of the `d`-regular ferromagnet** at field `B` and uniform
 cavity field `h`: with `u = artanh (tanh J tanh h)` the message sent through a coupling, the vertex
@@ -159,13 +94,84 @@ theorem continuous_regularBethe (J d : ℝ) :
       (Continuous.log (by fun_prop) fun p => (one_add_tanh_mul_sq_pos J p.2).ne'))
   exact (mul_pos two_pos (cosh_pos _)).ne'
 
+/-- The derivative of the Bethe free entropy in the field `B` and the cavity field `h`: with
+`u = artanh (tanh J tanh h)`, the derivative in `B` is the magnetization `tanh (B + d u)`, and the
+one in `h` is
+`d tanh J (1 - tanh² h) (A - tanh h / (1 + tanh J tanh² h))`,
+with `A = (tanh (B + d u) - tanh u) / (1 - tanh² u)`,
+where `tanh u = tanh J tanh h`. -/
+theorem hasFDerivAt_regularBethe (J d B h : ℝ) :
+    HasFDerivAt (fun p : ℝ × ℝ => regularBethe J d p.1 p.2)
+      (tanh (B + d * artanh (tanh J * tanh h)) • ContinuousLinearMap.fst ℝ ℝ ℝ +
+        (d * (tanh J * (1 - tanh h ^ 2)) *
+          ((tanh (B + d * artanh (tanh J * tanh h)) - tanh J * tanh h) /
+              (1 - (tanh J * tanh h) ^ 2) - tanh h / (1 + tanh J * tanh h ^ 2))) •
+          ContinuousLinearMap.snd ℝ ℝ ℝ) (B, h) := by
+  have htabs : |tanh J| ≤ 1 := (abs_tanh_lt_one _).le
+  have hQ := one_add_tanh_mul_sq_pos J h
+  have hsinh (x : ℝ) : sinh x = tanh x * cosh x := by
+    rw [tanh_eq_sinh_div_cosh, div_mul_cancel₀ _ (cosh_pos x).ne']
+  have htu : tanh (artanh (tanh J * tanh h)) = tanh J * tanh h :=
+    tanh_artanh (mul_tanh_mem_Ioo htabs _)
+  have hu : HasFDerivAt (fun p : ℝ × ℝ => artanh (tanh J * tanh p.2))
+      (((1 - (tanh J * tanh h) ^ 2)⁻¹ * (tanh J * (1 - tanh h ^ 2))) •
+        ContinuousLinearMap.snd ℝ ℝ ℝ) (B, h) :=
+    (hasDerivAt_artanh_mul_tanh htabs h).comp_hasFDerivAt_of_eq (B, h) hasFDerivAt_snd rfl
+  have hF1 := (((hasFDerivAt_fst (𝕜 := ℝ) (p := (B, h))).add (hu.const_mul d)).cosh.const_mul
+    2).log (by positivity)
+  have hF2 := (hu.cosh.log (cosh_pos _).ne').const_mul d
+  have htanh : HasFDerivAt (fun p : ℝ × ℝ => tanh p.2)
+      ((1 - tanh h ^ 2) • ContinuousLinearMap.snd ℝ ℝ ℝ) (B, h) :=
+    (hasDerivAt_tanh_one_sub_sq h).comp_hasFDerivAt_of_eq (B, h) hasFDerivAt_snd rfl
+  have hF4 := ((((htanh.pow 2).const_mul (tanh J)).const_add 1).log hQ.ne').const_mul (d / 2)
+  refine (((hF1.sub hF2).add_const (d / 2 * log (cosh J))).sub hF4).congr_fderiv
+    (ContinuousLinearMap.ext fun v => ?_)
+  have hc1 := (cosh_pos (B + d * artanh (tanh J * tanh h))).ne'
+  have hc2 := (cosh_pos (artanh (tanh J * tanh h))).ne'
+  simp only [sub_apply, smul_apply, add_apply, ContinuousLinearMap.coe_fst',
+    ContinuousLinearMap.coe_snd', smul_eq_mul, Pi.add_apply, hsinh, htu]
+  field_simp
+  ring
+
+/-- The solution `h B` of the cavity equation `h = B + (d - 1) artanh (tanh J tanh h)` is Lipschitz
+at every `B > 0`, by the contraction of `exists_isFixedPt_regularCavity`. -/
+theorem isBigO_sub_of_regularCavity_eq (hJ : 0 < J) (hd : 1 ≤ d) {h : ℝ → ℝ}
+    (hh : ∀ B, 0 < B → h B = B + (d - 1) * artanh (tanh J * tanh (h B)))
+    (hh0 : ∀ B, 0 < B → 0 ≤ artanh (tanh J * tanh (h B))) (hB : 0 < B) :
+    (fun B' => h B' - h B) =O[𝓝 B] fun B' => B' - B := by
+  let g (x : ℝ) : ℝ := artanh (tanh J * tanh x)
+  have ha : 0 ≤ d - 1 := sub_nonneg.2 hd
+  have hglip (x y : ℝ) : |g x - g y| ≤ |x - y| := by
+    have h1 := (lipschitzWith_artanh_mul_tanh (abs_tanh_lt_one J).le).dist_le_mul x y
+    rw [dist_eq, dist_eq, coe_nnNorm, norm_eq_abs] at h1
+    exact h1.trans (mul_le_of_le_one_left (abs_nonneg _) (abs_tanh_lt_one J).le)
+  obtain ⟨u, -, -, ⟨r, ⟨hr0, -⟩, hcontr⟩, -⟩ := exists_isFixedPt_regularCavity hJ hB ha
+  have hfix (B' : ℝ) (hB' : 0 < B') : g (B' + (d - 1) * g (h B')) = g (h B') := by
+    rw [← hh B' hB']
+  -- the distance of the message to the fixed point `u` at `B`
+  have hdist (B' : ℝ) (hB' : 0 < B') : |g (h B') - u| ≤ r⁻¹ * |B' - B| := by
+    have h1 := hcontr (g (h B')) (hh0 B' hB')
+    have h2 : |g (h B') - g (B + (d - 1) * g (h B'))| ≤ |B' - B| := by
+      nth_rw 1 [← hfix B' hB']
+      exact (hglip _ _).trans_eq (by rw [add_sub_add_right_eq_sub])
+    have h3 := (abs_sub_le _ (g (B + (d - 1) * g (h B'))) u).trans (add_le_add h2 h1)
+    rw [inv_mul_eq_div, le_div_iff₀ hr0]
+    linarith
+  have hu : g (h B) = u := by simpa [sub_eq_zero] using hdist B hB
+  refine Asymptotics.IsBigO.of_bound (1 + (d - 1) * r⁻¹) ?_
+  filter_upwards [eventually_gt_nhds hB] with B' hB'
+  rw [norm_eq_abs, norm_eq_abs, show h B' - h B = (B' - B) + (d - 1) * (g (h B') - u) by
+    rw [← hu]; linear_combination hh B' hB' - hh B hB, add_mul, one_mul, mul_assoc]
+  refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
+  rw [abs_mul, abs_of_nonneg ha]
+  exact mul_le_mul_of_nonneg_left (hdist B' hB') ha
+
 /-- **The Bethe free entropy is stationary in the cavity field**: if `h B ≥ 0` solves
 `h = B + (d - 1) artanh (tanh J tanh h)` for every `B > 0`, then
 `d/dB Φ(B, h B) = tanh (B + d u)`, the magnetization, where `u = artanh (tanh J tanh (h B))`.
 
-Informal proof: the solution is Lipschitz in `B` by the contraction of
-`exists_isFixedPt_regularCavity`; the partial derivative of `Φ` in `h` vanishes at the solution,
-since
+Informal proof: the solution is Lipschitz in `B` (`isBigO_sub_of_regularCavity_eq`); the partial
+derivative of `Φ` in `h` (`hasFDerivAt_regularBethe`) vanishes at the solution, since
 `tanh (B + d u) = tanh (h + u) = (tanh h + tanh u) / (1 + tanh h tanh u)`; apply
 `hasDerivAt_comp_prodMk_of_stationary`. -/
 theorem hasDerivAt_regularBethe (hJ : 0 < J) (hd : 1 ≤ d) {h : ℝ → ℝ}
@@ -173,104 +179,22 @@ theorem hasDerivAt_regularBethe (hJ : 0 < J) (hd : 1 ≤ d) {h : ℝ → ℝ}
     (hh0 : ∀ B, 0 < B → 0 ≤ artanh (tanh J * tanh (h B))) (hB : 0 < B) :
     HasDerivAt (fun B => regularBethe J d B (h B))
       (tanh (B + d * artanh (tanh J * tanh (h B)))) B := by
-  set g : ℝ → ℝ := fun x => artanh (tanh J * tanh x) with hg
-  have ha : 0 ≤ d - 1 := sub_nonneg.2 hd
-  have htabs : |tanh J| ≤ 1 := (abs_tanh_lt_one _).le
-  have hglip (x y : ℝ) : |g x - g y| ≤ |x - y| := by
-    have h1 := (lipschitzWith_artanh_mul_tanh htabs).dist_le_mul x y
-    rw [dist_eq, dist_eq, coe_nnNorm, norm_eq_abs] at h1
-    exact h1.trans (mul_le_of_le_one_left (abs_nonneg _) htabs)
-  -- the cavity bias is Lipschitz in the field
-  obtain ⟨u, -, -, ⟨r, ⟨hr0, -⟩, hcontr⟩, -⟩ := exists_isFixedPt_regularCavity hJ hB ha
-  have hfix (B' : ℝ) (hB' : 0 < B') : g (B' + (d - 1) * g (h B')) = g (h B') := by
-    rw [← hh B' hB']
-  have hu : g (h B) = u := by
-    have h1 := hcontr (g (h B)) (hh0 B hB)
-    rw [show artanh (tanh J * tanh (B + (d - 1) * g (h B))) = g (h B) from hfix B hB] at h1
-    have h2 : |g (h B) - u| ≤ 0 := by
-      by_contra hc
-      push Not at hc
-      exact absurd h1 (not_le.2 (mul_lt_of_lt_one_left hc (sub_lt_self 1 hr0)))
-    exact sub_eq_zero.1 (abs_nonpos_iff.1 h2)
-  have hlip (B' : ℝ) (hB' : 0 < B') : |g (h B') - g (h B)| ≤ r⁻¹ * |B' - B| := by
-    have h1 := hcontr (g (h B')) (hh0 B' hB')
-    have h2 : |g (h B') - g (B + (d - 1) * g (h B'))| ≤ |B' - B| := by
-      calc |g (h B') - g (B + (d - 1) * g (h B'))|
-          = |g (B' + (d - 1) * g (h B')) - g (B + (d - 1) * g (h B'))| := by rw [hfix B' hB']
-        _ ≤ |B' - B| := (hglip _ _).trans_eq (by rw [add_sub_add_right_eq_sub])
-    have h3 : |g (h B') - u| ≤ |B' - B| + (1 - r) * |g (h B') - u| :=
-      (abs_sub_le _ (g (B + (d - 1) * g (h B'))) _).trans (add_le_add h2 h1)
-    rw [hu, inv_mul_eq_div, le_div_iff₀ hr0]
-    linarith
-  have hbig : (fun B' => h B' - h B) =O[𝓝 B] fun B' => B' - B := by
-    refine Asymptotics.IsBigO.of_bound (1 + (d - 1) * r⁻¹) ?_
-    filter_upwards [eventually_gt_nhds hB] with B' hB'
-    rw [norm_eq_abs, norm_eq_abs, hh B' hB', hh B hB,
-      show B' + (d - 1) * artanh (tanh J * tanh (h B')) -
-          (B + (d - 1) * artanh (tanh J * tanh (h B))) =
-        (B' - B) + (d - 1) * (g (h B') - g (h B)) by simp only [hg]; ring,
-      add_mul, one_mul, mul_assoc]
-    refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
-    rw [abs_mul, abs_of_nonneg ha]
-    exact mul_le_mul_of_nonneg_left (hlip B' hB') ha
-  -- the derivative of `Φ` in `(B, h)`
-  set t := tanh (h B) with ht
-  set s := tanh J * t with hs
-  have hsm : s ∈ Ioo (-1 : ℝ) 1 := mul_tanh_mem_Ioo htabs _
-  have htg : tanh (g (h B)) = s := tanh_artanh hsm
-  have hs2 : 0 < 1 - s ^ 2 := by nlinarith [hsm.1, hsm.2]
-  have hQ : 0 < 1 + tanh J * t ^ 2 := one_add_tanh_mul_sq_pos J (h B)
-  have hgd : HasDerivAt g ((1 - s ^ 2)⁻¹ * (tanh J * (1 - t ^ 2))) (h B) :=
-    hasDerivAt_artanh_mul_tanh htabs (h B)
-  have h2 : HasFDerivAt (fun p : ℝ × ℝ => g p.2)
-      (((1 - s ^ 2)⁻¹ * (tanh J * (1 - t ^ 2))) • ContinuousLinearMap.snd ℝ ℝ ℝ) (B, h B) :=
-    hgd.comp_hasFDerivAt_of_eq (B, h B) hasFDerivAt_snd rfl
-  have hF1 := (((hasFDerivAt_fst (𝕜 := ℝ) (p := (B, h B))).add (h2.const_mul d)).cosh.const_mul
-    2).log (by positivity)
-  have hF2 := ((h2.cosh).log (cosh_pos _).ne').const_mul d
-  have htanh : HasFDerivAt (fun p : ℝ × ℝ => tanh p.2)
-      ((1 - t ^ 2) • ContinuousLinearMap.snd ℝ ℝ ℝ) (B, h B) :=
-    (hasDerivAt_tanh_one_sub_sq (h B)).comp_hasFDerivAt_of_eq (B, h B) hasFDerivAt_snd rfl
-  have hF4 := ((((htanh.pow 2).const_mul (tanh J)).const_add 1).log hQ.ne').const_mul (d / 2)
-  have hΦ := ((hF1.sub hF2).add_const (d / 2 * log (cosh J))).sub hF4
+  refine (hasDerivAt_comp_prodMk_of_stationary (hasFDerivAt_regularBethe J d B (h B)) (fun v => ?_)
+    (isBigO_sub_of_regularCavity_eq hJ hd hh hh0 hB)).congr_deriv (by simp)
+  have hsm : tanh J * tanh (h B) ∈ Ioo (-1 : ℝ) 1 := mul_tanh_mem_Ioo (abs_tanh_lt_one _).le _
   -- the magnetization, by the addition formula of `tanh`
-  have hm : tanh (B + d * g (h B)) = (t + s) / (1 + tanh J * t ^ 2) := by
-    have hBd : B + d * g (h B) = h B + g (h B) := by
-      have := hh B hB
-      simp only [hg]
-      linear_combination (-1 : ℝ) * this
-    rw [hBd, tanh_add, ← ht, htg, show t * s = tanh J * t ^ 2 by rw [hs]; ring]
-  have hsinh (x : ℝ) : sinh x = tanh x * cosh x := by
-    rw [tanh_eq_sinh_div_cosh, div_mul_cancel₀ _ (cosh_pos x).ne']
-  refine (hasDerivAt_comp_prodMk_of_stationary (Φ := fun p : ℝ × ℝ => regularBethe J d p.1 p.2)
-    hΦ (fun v => ?_) hbig).congr_deriv ?_
-  · have hc1 := (cosh_pos (B + d * g (h B))).ne'
-    have hc2 := (cosh_pos (g (h B))).ne'
-    simp only [sub_apply, smul_apply, add_apply, ContinuousLinearMap.coe_fst',
-      ContinuousLinearMap.coe_snd', smul_eq_mul, Pi.add_apply, zero_add]
-    rw [hsinh (B + d * g (h B)), hsinh (g (h B)), htg, hm, ← ht]
-    have hQ' : 1 + tanh J * t ^ 2 ≠ 0 := hQ.ne'
-    have hs2' : 1 - tanh J ^ 2 * t ^ 2 ≠ 0 := by rw [← mul_pow]; exact hs ▸ hs2.ne'
-    rw [hs, mul_pow]
-    generalize tanh J = k at hQ' hs2' ⊢
-    have hp := inv_mul_cancel₀ hQ'
-    have hq := inv_mul_cancel₀ hs2'
-    generalize (1 + k * t ^ 2)⁻¹ = p at hp ⊢
-    generalize (1 - k ^ 2 * t ^ 2)⁻¹ = q at hq ⊢
-    field_simp
-    have hQ'' : 1 + t ^ 2 * k ≠ 0 := by rwa [mul_comm]
-    have key : (1 + k) / (1 + t ^ 2 * k) - k = (1 - k ^ 2 * t ^ 2) * p := by
-      rw [eq_inv_of_mul_eq_one_left hp, mul_comm k, ← div_eq_mul_inv]
-      field_simp
-      ring
-    rw [key, nsmul_eq_mul, Nat.cast_ofNat, show t ^ (2 - 1) = t by ring]
-    linear_combination (2 * d * k * t * (1 - t ^ 2) * v * p) * hq
-  · have hc1 := (cosh_pos (B + d * g (h B))).ne'
-    simp only [sub_apply, smul_apply, add_apply, ContinuousLinearMap.coe_fst',
-      ContinuousLinearMap.coe_snd', smul_eq_mul, Pi.add_apply, mul_zero, add_zero, sub_zero]
-    rw [hsinh (B + d * g (h B))]
-    field_simp
-    rfl
+  have hm : tanh (B + d * artanh (tanh J * tanh (h B))) =
+      (tanh (h B) + tanh J * tanh (h B)) / (1 + tanh J * tanh (h B) ^ 2) := by
+    rw [show B + d * artanh (tanh J * tanh (h B)) = h B + artanh (tanh J * tanh (h B)) by
+      linear_combination -hh B hB, tanh_add, tanh_artanh hsm]
+    ring_nf
+  have hs2 : 1 - (tanh J * tanh (h B)) ^ 2 ≠ 0 := by nlinarith [hsm.1, hsm.2]
+  have hQ := (one_add_tanh_mul_sq_pos J (h B)).ne'
+  have hstat : (tanh (B + d * artanh (tanh J * tanh (h B))) - tanh J * tanh (h B)) /
+      (1 - (tanh J * tanh (h B)) ^ 2) = tanh (h B) / (1 + tanh J * tanh (h B) ^ 2) := by
+    rw [hm, div_sub' hQ, div_div, div_eq_div_iff (mul_ne_zero hQ hs2) hQ]
+    ring
+  simp [hstat]
 
 /-- **The Bethe free entropy at large field**: along cavity fields `h B ≥ B`,
 `Φ(B, h B) - B → d J / 2`, the energy per vertex of the configuration with all spins up. -/

@@ -6206,8 +6206,9 @@ hypothesis; the probability that the ball is not a tree tends to $0$.
 \end{proof}
 
 \begin{theorem}[The Bethe free entropy of the regular ferromagnet]\label{thm:inference-zk:regular-bethe}
-  \lean{Real.tanh_add, hasDerivAt_comp_prodMk_of_stationary, Real.exists_isFixedPt_regularCavity, Real.regularBethe,
-        Real.hasDerivAt_regularBethe, Real.tendsto_regularBethe_sub_atTop}
+  \lean{Real.tanh_add, hasDerivAt_comp_prodMk_of_stationary, ConcaveOn.exists_isFixedPt_of_mapsTo_Icc,
+        Real.exists_isFixedPt_regularCavity, Real.regularBethe, Real.hasFDerivAt_regularBethe,
+        Real.isBigO_sub_of_regularCavity_eq, Real.hasDerivAt_regularBethe, Real.tendsto_regularBethe_sub_atTop}
   \leanok
   \uses{thm:inference-zk:monotone-concave}
 \zksource{Chapter 4, Section~4.4 and Exercise~4.2: the replica symmetric formula on a regular graph}
@@ -6224,8 +6225,9 @@ and $h_*(B)=B+(d-1)u_*(B)$. Then
 \end{theorem}
 \begin{proof}
   \leanok
-The map $u\mapsto u(B+(d-1)u)$ is increasing and concave and takes a positive value at $0$, so it is a contraction towards
-$u_*$ on $[0,\infty)$. $\Phi$ is stationary in the cavity field at $h=h_*$: with $t=\tanh h$ and $k=\tanh J$,
+The map $T(u)=u(B+(d-1)u)$ is concave on $[0,\infty)$ with values in $[0,J]$ and $T(0)>0$. Every such map is increasing,
+so its iterates from $0$ increase to a fixed point $u_*>0$; by concavity its chords from $u_*$ have slopes between $0$ and
+$1-T(0)/J$, so it is a contraction towards $u_*$ on $[0,\infty)$. In particular $h_*$ is locally Lipschitz in $B$. $\Phi$ is stationary in the cavity field at $h=h_*$: with $t=\tanh h$ and $k=\tanh J$,
 \begin{align*}
 \partial_h\Phi
 &=d\,u'(h)\big(\tanh(B+du(h))-\tanh u(h)\big)-\frac{d\,kt(1-t^2)}{1+kt^2}

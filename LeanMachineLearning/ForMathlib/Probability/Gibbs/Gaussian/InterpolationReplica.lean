@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegra
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
 
@@ -94,7 +95,6 @@ theorem hasDerivAt_integral_replica_path_moving [Finite α] [Nonempty α] [Finty
         ∫ σ, Ψ' t σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f t ω))) ∂μ) t := by
   have := Fintype.ofFinite α
   have htS : t ∈ S := mem_of_mem_nhds hS
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM t htS (fun _ => Classical.arbitrary α))
   have hF_meas : ∀ s, AEStronglyMeasurable (fun ω => ∫ σ, Ψ s σ
       ∂(Measure.pi fun _ : R => Measure.count.tilted (f s ω))) μ := fun s =>
     (aemeasurable_integral_pi_count_tilted (R := R) (hmeas s)
@@ -103,36 +103,22 @@ theorem hasDerivAt_integral_replica_path_moving [Finite α] [Nonempty α] [Finty
       ∂(Measure.pi fun _ : R => Measure.count.tilted (f t ω))) μ :=
     integrable_integral_of_bound (hF_meas t) M (ae_of_all _ fun _ => ae_of_all _ (hM t htS))
   have hinner : ∀ ω s, s ∈ S → |∫ τ, f' s ω τ ∂(Measure.count.tilted (f s ω))| ≤ B ω :=
-    fun ω s hs => by
-      have := norm_integral_le_of_norm_le_const (μ := Measure.count.tilted (f s ω))
-        (f := fun a => f' s ω a) (C := B ω)
-        (ae_of_all _ fun a => by simpa [Real.norm_eq_abs] using hbound ω s hs a)
-      simpa using this
+    fun ω s hs => abs_integral_le_of_forall_abs_le _ (hbound ω s hs)
   have hF'_bound : ∀ ω s, s ∈ S → ‖∫ σ, Ψ s σ * (∑ r, f' s ω (σ r) - Fintype.card R *
       ∫ τ, f' s ω τ ∂(Measure.count.tilted (f s ω)))
         ∂(Measure.pi fun _ : R => Measure.count.tilted (f s ω)) +
         ∫ σ, Ψ' s σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f s ω))‖ ≤
-      M * (Fintype.card R * B ω + Fintype.card R * B ω) + M' := fun ω s hs => by
+      M * (2 * Fintype.card R * B ω) + M' := fun ω s hs => by
     rw [Real.norm_eq_abs]
-    have hb := hbound ω s hs
     refine (abs_add_le _ _).trans (add_le_add ?_ (abs_integral_pi_count_tilted_le _ (hM' s hs)))
-    refine abs_integral_pi_count_tilted_le _ fun σ => ?_
-    rw [abs_mul]
-    refine mul_le_mul (hM s hs σ) ?_ (abs_nonneg _) hM0
-    calc |∑ r, f' s ω (σ r) - Fintype.card R * ∫ τ, f' s ω τ ∂(Measure.count.tilted (f s ω))|
-        ≤ |∑ r, f' s ω (σ r)| + |(Fintype.card R : ℝ) *
-            ∫ τ, f' s ω τ ∂(Measure.count.tilted (f s ω))| := abs_sub _ _
-      _ ≤ Fintype.card R * B ω + Fintype.card R * B ω := by
-          refine add_le_add ?_ ?_
-          · exact Finset.abs_sum_le_card_mul_of_abs_le _ fun r => hb _
-          · rw [abs_mul, Nat.abs_cast]
-            exact mul_le_mul_of_nonneg_left (hinner ω s hs) (Nat.cast_nonneg _)
+    exact abs_integral_pi_count_tilted_le _ fun σ => abs_mul_le_mul_of_abs_le (hM s hs σ)
+      (Finset.abs_sum_sub_card_mul_le_of_abs_le _ _ _ (fun r => hbound ω s hs _) (hinner ω s hs))
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le hS (Eventually.of_forall hF_meas)
     hF_int (F' := fun s ω => ∫ σ, Ψ s σ * (∑ r, f' s ω (σ r) - Fintype.card R *
         ∫ τ, f' s ω τ ∂(Measure.count.tilted (f s ω)))
           ∂(Measure.pi fun _ : R => Measure.count.tilted (f s ω)) +
         ∫ σ, Ψ' s σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f s ω)))
-    ?_ (bound := fun ω => M * (Fintype.card R * B ω + Fintype.card R * B ω) + M')
+    ?_ (bound := fun ω => M * (2 * Fintype.card R * B ω) + M')
     (ae_of_all _ fun ω s hs => hF'_bound ω s hs) ?_
     (ae_of_all _ fun ω s hs => ?_)).2
   · refine AEStronglyMeasurable.add ?_ ?_
@@ -145,8 +131,7 @@ theorem hasDerivAt_integral_replica_path_moving [Finite α] [Nonempty α] [Finty
         (hmeas' a)
     · exact (aemeasurable_integral_pi_count_tilted (R := R) (hmeas t)
         (Θ := fun _ σ => Ψ' t σ) fun σ => aemeasurable_const).aestronglyMeasurable
-  · exact ((((hB.const_mul (Fintype.card R : ℝ)).add (hB.const_mul (Fintype.card R : ℝ))).const_mul
-      M).add (integrable_const M'))
+  · exact ((hB.const_mul _).const_mul M).add (integrable_const M')
   · exact hasDerivAt_integral_pi_count_tilted_path_moving (fun s' => Ψ s') (Ψ' s) (fun s => f s ω)
       (f' s ω) s (fun σ => hΨ s hs σ) (fun a => hderiv ω s hs a)
 
@@ -322,6 +307,72 @@ theorem integral_integral_sub_integral_sq_pi_count_tilted_le {α R Ω : Type*} [
 
 variable [Finite α] [Nonempty α] [Fintype R]
 
+/-- **Gaussian integration by parts for a replica difference.** Let `x, y` be jointly Gaussian with
+`x` centered and `C a b = 𝔼 x_a y_b`. For the Gibbs law with energy `y + h`, the mean replica
+difference of `Φ` in the direction `x` is the average of `Φ` times a combination of the `C(σʳ, σʳ')`
+over the replicas of `Φ` and two fresh ones. -/
+theorem integral_replicaDiff_pi_count_tilted_gaussian {x y : α → Ω → ℝ}
+    (hxy : HasGaussianLaw (fun ω s => Sum.elim x y s ω) P) (hx : ∀ a, ∫ ω, x a ω ∂P = 0)
+    (C : α → α → ℝ) (hC : ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P) (h : α → ℝ)
+    (Φ : (R → α) → ℝ) :
+    ∫ ω, replicaDiff (Measure.count.tilted fun a => y a ω + h a) Φ (fun a => x a ω) ∂P =
+      ∫ ω, ∫ τ : Option (Option R) → α, Φ (fun r => τ (some (some r))) *
+          ((∑ r, ∑ r', C (τ (some (some r))) (τ (some (some r')))) -
+            Fintype.card R * ∑ r, C (τ (some (some r))) (τ (some none)) -
+            Fintype.card R * ∑ r, C (τ (some none)) (τ (some (some r))) -
+            Fintype.card R * C (τ (some none)) (τ (some none)) +
+            Fintype.card R * (Fintype.card R + 1) * C (τ (some none)) (τ none))
+        ∂(Measure.pi fun _ => Measure.count.tilted fun a => y a ω + h a) ∂P := by
+  classical
+  have hP := hxy.isProbabilityMeasure
+  have hyh (a : α) : AEMeasurable (fun ω => y a ω + h a) P :=
+    (hxy.eval (Sum.inr a)).aemeasurable.add_const _
+  have hx' (a : α) : HasGaussianLaw (x a) P := hxy.eval (Sum.inl a)
+  obtain ⟨M, hM⟩ := exists_abs_le_of_finite Φ
+  -- the averages over `|R| + 2` replicas form a linear functional of the observable
+  have hdet := integrable_integral_pi_count_tilted_det (R := Option (Option R)) hyh
+  let L : ((Option (Option R) → α) → ℝ) →ₗ[ℝ] ℝ :=
+    { toFun := fun Θ => ∫ ω, ∫ τ, Θ τ
+        ∂(Measure.pi fun _ => Measure.count.tilted fun a => y a ω + h a) ∂P
+      map_add' := fun Θ Θ' => by
+        simp only [Pi.add_apply]
+        rw [← integral_add (hdet Θ) (hdet Θ')]
+        exact integral_congr_ae (ae_of_all _ fun ω =>
+          integral_add Integrable.of_finite Integrable.of_finite)
+      map_smul' := fun c Θ => by
+        simp only [Pi.smul_apply, integral_smul, RingHom.id_apply] }
+  let T (i j : Option (Option R)) : ℝ :=
+    L fun τ => Φ (fun r => τ (some (some r))) * C (τ i) (τ j)
+  have hterm (o : Option R) : ∫ ω, ∫ σ : Option R → α, Φ (fun r => σ (some r)) * x (σ o) ω
+      ∂(Measure.pi fun _ => Measure.count.tilted fun a => y a ω + h a) ∂P =
+      ∑ o', T (some o) (some o') - (Fintype.card R + 1) * T (some o) none := by
+    rw [integral_gibbs_replica_average_gaussian_option x y hxy hx C hC h o
+      fun ρ : Option R → α => Φ fun r => ρ (some r)]
+    simp only [T, ← map_sum, ← smul_eq_mul, ← map_smul, ← map_sub]
+    refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun τ => ?_))
+    simp [mul_sub, mul_add, Finset.mul_sum, mul_left_comm]
+  have hswap (r : R) : T (some (some r)) none = T (some (some r)) (some none) :=
+    integral_congr_ae (ae_of_all _ fun ω => integral_replica_swap_fresh
+      (Measure.count.tilted fun a => y a ω + h a) Φ (measurable_of_finite _)
+      (measurable_of_finite _) r)
+  have hi (o : Option R) := integrable_integral_pi_count_tilted_mul_eval (R := Option R) hyh
+    (fun a => (hx' a).aemeasurable) (fun a => (hx' a).integrable)
+    (Φ := fun ρ => Φ fun r => ρ (some r)) (fun ρ => hM _) o
+  simp only [replicaDiff_eq]
+  rw [integral_sub (integrable_finsetSum _ fun r _ => hi _) ((hi _).const_mul _),
+    integral_finsetSum _ fun r _ => hi _, integral_const_mul]
+  simp only [hterm]
+  trans ∑ r, ∑ r', T (some (some r)) (some (some r')) -
+      Fintype.card R * ∑ r, T (some (some r)) (some none) -
+      Fintype.card R * ∑ r, T (some none) (some (some r)) -
+      Fintype.card R * T (some none) (some none) +
+      Fintype.card R * (Fintype.card R + 1) * T (some none) none
+  · simp only [hswap, Fintype.sum_option, sum_sub_distrib, sum_add_distrib, ← mul_sum]
+    ring
+  · simp only [T, ← map_sum, ← smul_eq_mul, ← map_smul, ← map_sub, ← map_add]
+    refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun τ => ?_))
+    simp [Finset.mul_sum, mul_sub, mul_add, mul_left_comm]
+
 /-- **Key identity of Lemma 1.4.2:** the two Gaussian integrations by parts turn the derivative
 `𝔼⟨Φ (∑ᵣ u'(σʳ) - n ⟨u'⟩)⟩` of the replica average into the covariance combination. -/
 theorem integral_replica_trig_derivative_eq_covariance_sum
@@ -329,7 +380,7 @@ theorem integral_replica_trig_derivative_eq_covariance_sum
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
     (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (U : α → α → ℝ)
     (hU : ∀ a b, U a b = ∫ ω, Y a ω * Y b ω ∂P - ∫ ω, X a ω * X b ω ∂P) (h : α → ℝ)
-    {Φ : (R → α) → ℝ} {M : ℝ} (hM : ∀ σ, |Φ σ| ≤ M) (t : ℝ) :
+    (Φ : (R → α) → ℝ) (t : ℝ) :
     (∫ ω, ∫ σ, Φ σ * (∑ r, (-Real.sin t * X (σ r) ω + Real.cos t * Y (σ r) ω) -
         Fintype.card R * ∫ τ, (-Real.sin t * X τ ω + Real.cos t * Y τ ω)
           ∂(Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + h a))
@@ -343,168 +394,25 @@ theorem integral_replica_trig_derivative_eq_covariance_sum
             Fintype.card R * (Fintype.card R + 1) * U (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option R) =>
           Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + h a) ∂P := by
-  have := Fintype.ofFinite α
-  have hP := hXY.isProbabilityMeasure
-  have hXm : ∀ a, AEMeasurable (X a) P := fun a => (hXY.eval (Sum.inl a)).aemeasurable
-  have hYm : ∀ a, AEMeasurable (Y a) P := fun a => (hXY.eval (Sum.inr a)).aemeasurable
-  have hXi : ∀ a, Integrable (X a) P := fun a => (hXY.eval (Sum.inl a)).integrable
-  have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
-  -- the pair `(x, y) = (u', u)` of the Gaussian integration by parts
-  obtain ⟨x, hx⟩ : ∃ x : α → Ω → ℝ, ∀ a ω, x a ω = -Real.sin t * X a ω + Real.cos t * Y a ω :=
-    ⟨_, fun _ _ => rfl⟩
-  obtain ⟨y, hy⟩ : ∃ y : α → Ω → ℝ, ∀ a ω, y a ω = Real.cos t * X a ω + Real.sin t * Y a ω :=
-    ⟨_, fun _ _ => rfl⟩
-  have hxyG : HasGaussianLaw (fun ω s => Sum.elim x y s ω) P := by
-    have := hasGaussianLaw_sumElim_lincomb hXY (-Real.sin t) (Real.cos t) (Real.cos t)
-      (Real.sin t)
-    have e : (fun ω s => Sum.elim x y s ω) = fun ω c => Sum.elim
-        (fun a ω => -Real.sin t * X a ω + Real.cos t * Y a ω)
-        (fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω) c ω := by
-      funext ω c
-      rcases c with a | a
-      · exact hx a ω
-      · exact hy a ω
-    rw [e]
-    exact this
-  have hx0 : ∀ a, ∫ ω, x a ω ∂P = 0 := fun a => by
-    simp only [hx]
-    exact integral_lincomb_eq_zero hX hY hXi hYi _ _ a
-  obtain ⟨C, hC⟩ : ∃ C : α → α → ℝ, ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P :=
-    ⟨_, fun _ _ => rfl⟩
-  have hCU : ∀ a b, C a b = Real.sin t * Real.cos t * U a b := fun a b => by
-    rw [hC, hU]
-    simp only [hx, hy]
-    rw [integral_lincomb_mul_lincomb (fun i => (hXY.eval i).memLp_two) h0]
+  have hXi (a : α) : Integrable (X a) P := (hXY.eval (Sum.inl a)).integrable
+  have hYi (a : α) : Integrable (Y a) P := (hXY.eval (Sum.inr a)).integrable
+  have hUsymm (a b : α) : U a b = U b a := by simp only [hU, mul_comm]
+  -- the derivative is the replica difference of `u' = -sin t X + cos t Y`
+  have hdiff (ω : Ω) := replicaDiff_eq_integral_sub_card_mul
+    (Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + h a) (F := Φ)
+    Integrable.of_finite (h := fun a => -Real.sin t * X a ω + Real.cos t * Y a ω)
+    Integrable.of_finite fun _ => Integrable.of_finite
+  simp only [← hdiff]
+  rw [integral_replicaDiff_pi_count_tilted_gaussian (hasGaussianLaw_sumElim_lincomb hXY _ _ _ _)
+    (integral_lincomb_eq_zero hX hY hXi hYi _ _) (fun a b => Real.sin t * Real.cos t * U a b)
+    (fun a b => ?_) h Φ, ← integral_const_mul]
+  · refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+    simp only [← integral_const_mul]
+    refine integral_congr_ae (ae_of_all _ fun τ => ?_)
+    simp only [← mul_sum, hUsymm (τ (some none)) (τ (some (some _)))]
     ring
-  have hUsymm : ∀ a b, U a b = U b a := fun a b => by
-    rw [hU, hU]
-    simp_rw [mul_comm (Y a _), mul_comm (X a _)]
-  obtain ⟨μt, hμt⟩ : ∃ μt : Ω → Measure α, ∀ ω,
-      μt ω = Measure.count.tilted fun a => y a ω + h a := ⟨_, fun _ => rfl⟩
-  have hxm : ∀ a, AEMeasurable (x a) P := fun a => by
-    have e : x a = fun ω => -Real.sin t * X a ω + Real.cos t * Y a ω := funext (hx a)
-    rw [e]; exact ((hXm a).const_mul _).add ((hYm a).const_mul _)
-  have hym : ∀ a, AEMeasurable (y a) P := fun a => by
-    have e : y a = fun ω => Real.cos t * X a ω + Real.sin t * Y a ω := funext (hy a)
-    rw [e]; exact ((hXm a).const_mul _).add ((hYm a).const_mul _)
-  have hxi : ∀ a, Integrable (x a) P := fun a => by
-    have e : x a = fun ω => -Real.sin t * X a ω + Real.cos t * Y a ω := funext (hx a)
-    rw [e]; exact ((hXi a).const_mul _).add ((hYi a).const_mul _)
-  have hg : ∀ a, AEMeasurable (fun ω => y a ω + h a) P := fun a =>
-    (hym a).add_const _
-  -- Gaussian integration by parts, twice
-  have IBP1 : ∀ r₀ : R, ∫ ω, ∫ σ, Φ σ * x (σ r₀) ω ∂(Measure.pi fun _ : R => μt ω) ∂P =
-      ∫ ω, ∫ τ : Option R → α, Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
-        Fintype.card R * C (τ (some r₀)) (τ none))
-        ∂(Measure.pi fun _ : Option R => μt ω) ∂P := fun r₀ => by
-    simpa only [hμt] using integral_gibbs_replica_average_gaussian_option x y hxyG hx0 C hC h
-      r₀ Φ
-  have IBP2 : ∫ ω, ∫ ρ : Option R → α, Φ (fun r => ρ (some r)) * x (ρ none) ω
-      ∂(Measure.pi fun _ : Option R => μt ω) ∂P =
-      ∫ ω, ∫ ν : Option (Option R) → α, Φ (fun r => ν (some (some r))) *
-        (∑ r'' : Option R, C (ν (some none)) (ν (some r'')) -
-          Fintype.card (Option R) * C (ν (some none)) (ν none))
-        ∂(Measure.pi fun _ : Option (Option R) => μt ω) ∂P := by
-    simpa only [hμt] using integral_gibbs_replica_average_gaussian_option (R := Option R) x y hxyG
-      hx0 C hC h none (fun ρ => Φ (fun r => ρ (some r)))
-  have IB : ∀ ω, ∫ σ, Φ σ * ∫ a, x a ω ∂(μt ω) ∂(Measure.pi fun _ : R => μt ω) =
-      ∫ ρ : Option R → α, Φ (fun r => ρ (some r)) * x (ρ none) ω
-        ∂(Measure.pi fun _ : Option R => μt ω) := fun ω => by
-    have h1 := integral_pi_option (ι := R) (Measure.count.tilted (fun a => y a ω + h a))
-      (fun σ a => Φ σ * x a ω)
-    simp only [integral_const_mul, ← hμt] at h1 ⊢
-    exact h1.symm
-  simp only [← hx, ← hy, ← hμt]
-  -- split the derivative into the `∑ᵣ`-terms and the extra-replica term
-  have hμprob : ∀ ω, IsProbabilityMeasure (μt ω) := fun ω => by rw [hμt]; infer_instance
-  have hsplit : ∀ ω, ∫ σ, Φ σ * (∑ r, x (σ r) ω - Fintype.card R * ∫ a, x a ω ∂(μt ω))
-        ∂(Measure.pi fun _ : R => μt ω) =
-      ∑ r, ∫ σ, Φ σ * x (σ r) ω ∂(Measure.pi fun _ : R => μt ω) -
-        Fintype.card R * ∫ σ, Φ σ * ∫ a, x a ω ∂(μt ω) ∂(Measure.pi fun _ : R => μt ω) :=
-    fun ω => by
-      have e : ∀ σ : R → α, Φ σ * (∑ r, x (σ r) ω - Fintype.card R * ∫ a, x a ω ∂(μt ω)) =
-          ∑ r, Φ σ * x (σ r) ω - Fintype.card R * (Φ σ * ∫ a, x a ω ∂(μt ω)) := fun σ => by
-        rw [mul_sub, Finset.mul_sum]
-        ring
-      simp_rw [e]
-      rw [integral_sub
-          (integrable_finsetSum _ fun _ _ => Integrable.of_finite) (Integrable.of_finite),
-        integral_finsetSum _ fun _ _ => Integrable.of_finite, integral_const_mul]
-  have ha : ∀ r, Integrable (fun ω => ∫ σ, Φ σ * x (σ r) ω
-      ∂(Measure.pi fun _ : R => μt ω)) P := fun r => by
-    simp only [hμt]
-    exact integrable_integral_pi_count_tilted_mul_eval (g := fun a ω => y a ω + h a)
-      (fun a => hg a) hxm hxi hM r
-  have hb : Integrable (fun ω => ∫ σ, Φ σ * ∫ a, x a ω ∂(μt ω)
-      ∂(Measure.pi fun _ : R => μt ω)) P := by
-    simp only [hμt]
-    exact integrable_integral_pi_count_tilted_mul_integral (g := fun a ω => y a ω + h a)
-      (fun a => hg a) hxm hxi hM
-  simp_rw [hsplit]
-  rw [integral_sub (integrable_finsetSum _ fun r _ => ha r) (hb.const_mul _),
-    integral_finsetSum _ fun r _ => ha r, integral_const_mul]
-  simp_rw [IB]
-  rw [IBP2]
-  simp_rw [IBP1]
-  -- put every term on the space of `n + 2` replicas
-  have hmarg : ∀ (ω : Ω) (G : (Option R → α) → ℝ),
-      ∫ τ, G τ ∂(Measure.pi fun _ : Option R => μt ω) =
-        ∫ ν : Option (Option R) → α, G (fun o => ν (some o))
-          ∂(Measure.pi fun _ : Option (Option R) => μt ω) := fun ω G => by
-    rw [hμt]
-    exact (integral_pi_comp_injective _ (Option.some_injective _) G
-      (measurable_of_finite _).aestronglyMeasurable).symm
-  simp_rw [hmarg]
-  have hdet : ∀ Θ : (Option (Option R) → α) → ℝ, Integrable (fun ω => ∫ ν, Θ ν
-      ∂(Measure.pi fun _ : Option (Option R) => μt ω)) P := fun Θ => by
-    simp only [hμt]
-    exact integrable_integral_pi_count_tilted_det (g := fun a ω => y a ω + h a) hg Θ
-  let G1 : R → (Option (Option R) → α) → ℝ := fun r₀ ν =>
-    Φ (fun r => ν (some (some r))) * (∑ r, C (ν (some (some r₀))) (ν (some (some r))) -
-      (Fintype.card R : ℝ) * C (ν (some (some r₀))) (ν (some none)))
-  let G2 : (Option (Option R) → α) → ℝ := fun ν =>
-    Φ (fun r => ν (some (some r))) * (∑ r'' : Option R, C (ν (some none)) (ν (some r'')) -
-      (Fintype.card (Option R) : ℝ) * C (ν (some none)) (ν none))
-  let G3 : (Option (Option R) → α) → ℝ := fun ν =>
-    Φ (fun r => ν (some (some r))) *
-      ((∑ r, ∑ r', U (ν (some (some r))) (ν (some (some r')))) -
-        2 * Fintype.card R * ∑ r, U (ν (some (some r))) (ν (some none)) -
-        Fintype.card R * U (ν (some none)) (ν (some none)) +
-        Fintype.card R * (Fintype.card R + 1) * U (ν (some none)) (ν none))
-  change ∑ r₀, ∫ ω, ∫ ν, G1 r₀ ν ∂(Measure.pi fun _ : Option (Option R) => μt ω) ∂P -
-      Fintype.card R * ∫ ω, ∫ ν, G2 ν ∂(Measure.pi fun _ : Option (Option R) => μt ω) ∂P =
-    Real.sin t * Real.cos t * ∫ ω, ∫ ν, G3 ν
-      ∂(Measure.pi fun _ : Option (Option R) => μt ω) ∂P
-  have hpt : ∀ ν, ∑ r₀, G1 r₀ ν - Fintype.card R * G2 ν = Real.sin t * Real.cos t * G3 ν :=
-    fun ν => by
-      simp only [G1, G2, G3, Fintype.sum_option, Fintype.card_option, hCU,
-        hUsymm (ν (some none)) _]
-      rw [hUsymm (ν none) (ν (some none))]
-      simp only [Finset.sum_sub_distrib, ← Finset.mul_sum]
-      push_cast
-      ring
-  have hinner : ∀ ω, ∑ r₀, ∫ ν, G1 r₀ ν ∂(Measure.pi fun _ : Option (Option R) => μt ω) -
-      Fintype.card R * ∫ ν, G2 ν ∂(Measure.pi fun _ : Option (Option R) => μt ω) =
-      ∫ ν, (∑ r₀, G1 r₀ ν - Fintype.card R * G2 ν)
-        ∂(Measure.pi fun _ : Option (Option R) => μt ω) := fun ω => by
-    rw [integral_sub (integrable_finsetSum _ fun _ _ => Integrable.of_finite)
-      (Integrable.of_finite.const_mul _), integral_finsetSum _ fun _ _ => Integrable.of_finite,
-      integral_const_mul]
-  calc ∑ r₀, ∫ ω, ∫ ν, G1 r₀ ν ∂(Measure.pi fun _ : Option (Option R) => μt ω) ∂P -
-        Fintype.card R * ∫ ω, ∫ ν, G2 ν ∂(Measure.pi fun _ : Option (Option R) => μt ω) ∂P
-      = ∫ ω, (∑ r₀, ∫ ν, G1 r₀ ν ∂(Measure.pi fun _ : Option (Option R) => μt ω) -
-          Fintype.card R * ∫ ν, G2 ν ∂(Measure.pi fun _ : Option (Option R) => μt ω)) ∂P := by
-        rw [integral_sub (integrable_finsetSum _ fun _ _ => hdet _) ((hdet _).const_mul _),
-          integral_finsetSum _ fun _ _ => hdet _, integral_const_mul]
-    _ = ∫ ω, ∫ ν, Real.sin t * Real.cos t * G3 ν
-          ∂(Measure.pi fun _ : Option (Option R) => μt ω) ∂P := by
-        refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-        simp only
-        rw [hinner]
-        exact integral_congr_ae (ae_of_all _ fun ν => hpt ν)
-    _ = _ := by
-        simp_rw [integral_const_mul]
-
+  · rw [integral_lincomb_mul_lincomb (fun i => (hXY.eval i).memLp_two) h0, hU]
+    ring
 
 omit [Finite α] [Nonempty α] [Fintype R] in
 /-- **Conditional Gaussian derivative of a log partition function.**  This is the natural
@@ -682,7 +590,7 @@ theorem hasDerivAt_integral_replica_trig_moving
     (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
     (Φ' t)
   rw [integral_add hint1 hint2,
-    integral_replica_trig_derivative_eq_covariance_sum hXY hX hY h0 U hU h (hM t) t]
+    integral_replica_trig_derivative_eq_covariance_sum hXY hX hY h0 U hU h (Φ t) t]
 
 /-- **Lemma 1.4.2 (replica derivative along a Gaussian interpolation), trigonometric form.**
 Let `(X, Y)` be a centered jointly Gaussian pair of fields with `𝔼 X Y = 0` and let

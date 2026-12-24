@@ -1901,7 +1901,8 @@ The lower tail $\mathbb P(W<s)\le s^\zeta$ and the finiteness of $\mathbb E W^{\
 \end{proof}
 
 \begin{theorem}[Right derivative in a linear covariance increment and the enriched model at $t=0$]\label{thm:pp:enriched-ingredients}
-  \lean{ProbabilityTheory.hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance,
+  \lean{ProbabilityTheory.hasDerivAt_integral_log_sum_exp_of_linear_covariance,
+        ProbabilityTheory.hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance,
         ProbabilityTheory.hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance,
         ProbabilityTheory.hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance_of_diag,
         SpinGlasses.integral_log_tsum_cascadeWeight_mul_siteField_sub_eq_isingFieldFunctional}
@@ -1910,7 +1911,7 @@ The lower tail $\mathbb P(W<s)\le s^\zeta$ and the finiteness of $\mathbb E W^{\
 \litsource{OpenAI 2026, (5.4) and Lemma~5.3, (5.7)}
 \textbf{[Eq.~(5.4) and Lemma~5.3, (5.7)]}
 \begin{enumerate}
-\item Let $Z_a$ ($a\ge0$) be centered Gaussian fields on a finite nonempty set with covariance $C+aK$, where $C,K$ are positive semidefinite, and let $B$ be an independent random bias with $\omega_0\mapsto\mathbb E\log\sum_s\exp(Z_0(s)+B(\omega_0,s))$ integrable. Then $a\mapsto\mathbb E\log\sum_s\exp(Z_a(s)+B(s))$ has right derivative at $a=0$ equal to $\frac12\mathbb E\langle K(\sigma^1,\sigma^1)-K(\sigma^1,\sigma^2)\rangle$, where the Gibbs measure is taken at $a=0$.
+\item Let $Z_a$ ($a\ge0$) be centered Gaussian fields on a finite nonempty set with covariance $C+aK$, where $C,K$ are positive semidefinite, and let $B$ be an independent random bias with $\omega_0\mapsto\mathbb E\log\sum_s\exp(Z_0(s)+B(\omega_0,s))$ integrable. Then $a\mapsto\mathbb E\log\sum_s\exp(Z_a(s)+B(s))$ has right derivative at $a=0$ equal to $\frac12\mathbb E\langle K(\sigma^1,\sigma^1)-K(\sigma^1,\sigma^2)\rangle$, where the Gibbs measure is taken at $a=0$. For a deterministic bias the derivative at every $a>0$ is the same expression with the Gibbs measure at $a$.
 \item For a depth-$r$ Ruelle cascade with parameters $0<\zeta_0<\cdots<\zeta_{r-1}<1$ and a nondecreasing field $0=h_0\le h_1\le\cdots\le h_{r+1}$, the expected log-partition function of $N$ Ising spins in the hierarchical Gaussian field $z(\gamma)\cdot\sigma$ minus $N h_{r+1}/2$ with reference measure $\nu_N\otimes v_\gamma$ equals $N\,\ell(h)$.
 \end{enumerate}
 \end{theorem}

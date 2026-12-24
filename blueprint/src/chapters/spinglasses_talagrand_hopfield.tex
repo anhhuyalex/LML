@@ -3047,13 +3047,15 @@ Let $\varphi(x)=v(x)-v(-x)-x(v'(x)+v'(-x))$ for $x\in[0,a]$. Then $\varphi(0)=0$
 
 \begin{lemma}[Three derivatives along an affine tilt]\label{lem:sg-tal:hop-affine-third-derivative}
   \lean{MeasureTheory.hasDerivAt_integral_count_tilted_path_moving,
+        MeasureTheory.hasDerivAt_integral_count_tilted_affine_mean,
+        MeasureTheory.hasDerivAt_integral_count_tilted_affine_centered_pow,
         MeasureTheory.hasDerivAt_integral_pi_count_tilted_affine,
         MeasureTheory.abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le,
         MeasureTheory.integral_gaussianReal_mul_integral_pi_count_tilted_affine}
   \leanok
   \uses{lem:sg-tal:hop-approx-ibp}
 \talsource{Section~4.6, the step before (4.210)}
-Let $\langle\cdot\rangle_x$ be the average over $R$ independent replicas of the Gibbs measure on a finite set with energy $f_0+xU$, and let $\Psi_x=\Psi_0+x\Psi_1$ be an observable of the replicas. Write $m=\langle U\rangle_x$ and $c_j=\langle(U-m)^j\rangle_x$ for one replica, and $V_x=\sum_rU(\sigma^r)-|R|m$. Then $Q(x)=\langle\Psi_x\rangle_x$ satisfies
+Let $\langle\cdot\rangle_x$ be the average over $R$ independent replicas of the Gibbs measure on a finite set with energy $f_0+xU$, and let $\Psi_x=\Psi_0+x\Psi_1$ be an observable of the replicas. Write $m=\langle U\rangle_x$ and $c_j=\langle(U-m)^j\rangle_x$ for one replica, and $V_x=\sum_rU(\sigma^r)-|R|m$. Then $m'=c_2$ and $c_j'=c_{j+1}-j\,c_2c_{j-1}$, and $Q(x)=\langle\Psi_x\rangle_x$ satisfies
 \[
 Q'=\langle\Psi_xV_x+\Psi_1\rangle_x,\quad
 Q''=\langle\Psi_x(V_x^2-|R|c_2)+2\Psi_1V_x\rangle_x,\quad
@@ -3063,7 +3065,7 @@ For a standard Gaussian $z$, $\mathbb E\,zQ(z)=\mathbb E\,Q'(z)$ (Gaussian integ
 \end{lemma}
 \begin{proof}
   \leanok
-Differentiating a replica average along a path of energies produces the covariance with $\sum_rU(\sigma^r)$, i.e.\ $\langle\Phi V_x\rangle$, plus the average of the derivative of the observable. Moreover $m'=c_2$ and $c_2'=c_3-2c_2c_1=c_3$. Apply this three times and collect terms; the last statement is Lemma~\ref{lem:sg-tal:hop-approx-ibp}.
+Differentiating a replica average along a path of energies produces the covariance with $\sum_rU(\sigma^r)$, i.e.\ $\langle\Phi V_x\rangle$, plus the average of the derivative of the observable. For one replica this gives $m'=c_2$ and $c_j'=c_{j+1}-j\,c_2c_{j-1}$, in particular $c_2'=c_3$ because $c_1=0$. Apply this three times and collect terms; the last statement is Lemma~\ref{lem:sg-tal:hop-approx-ibp}.
 \end{proof}
 
 \begin{remark}[Comparison with the book, the bound on $v'''$]\label{rem:sg-tal:hop-affine-third-derivative}

@@ -50,41 +50,13 @@ theorem integral_pi_tilted_comp_eval_le_exp_mul {Ξ κ : Type*} [MeasurableSpace
     {G : Ξ → ℝ} (hG0 : ∀ ξ, 0 ≤ G ξ) (hG : Integrable G ν) :
     ∫ ξ : κ → Ξ, G (ξ j) ∂((Measure.pi fun _ : κ => ν).tilted fun ξ => ∑ i ∈ J, e i (ξ i)) ≤
       Real.exp (2 * B) * ∫ ξ, G ξ ∂ν := by
-  classical
-  have hsum : (fun ξ : κ → Ξ => ∑ i ∈ J, e i (ξ i)) =
-      fun ξ => ∑ i, (if i ∈ J then e i else fun _ => 0) (ξ i) := by
-    funext ξ
-    have : ∀ i, (if i ∈ J then e i else fun _ => (0 : ℝ)) (ξ i) =
-        if i ∈ J then e i (ξ i) else 0 := fun i => by split_ifs <;> rfl
-    simp only [this, Finset.sum_ite_mem, Finset.univ_inter]
-  rw [hsum, ← Measure.pi_tilted_eq_tilted_sum (fun _ : κ => ν)
-    (fun i => if i ∈ J then e i else fun _ => 0)]
-  have hbound : ∀ i, ∀ ξ, |(if i ∈ J then e i else fun _ => 0) ξ| ≤ |B| := by
-    intro i ξ
-    by_cases hi : i ∈ J
-    · simp only [hi, ↓reduceIte]
-      exact (heb i hi ξ).trans (le_abs_self B)
-    · simp [hi]
-  have hprob : ∀ i, IsProbabilityMeasure (ν.tilted (if i ∈ J then e i else fun _ => 0)) := by
-    intro i
-    refine isProbabilityMeasure_tilted_of_ae_le (C := |B|) ?_ (ae_of_all _ fun ξ => ?_)
-    · by_cases hi : i ∈ J
-      · simp only [hi, ↓reduceIte]; exact (he i).aemeasurable
-      · simp only [hi, ↓reduceIte]; exact aemeasurable_const
-    · exact (le_abs_self _).trans (hbound i ξ)
-  rw [integral_comp_eval (μ := fun i => ν.tilted (if i ∈ J then e i else fun _ => 0))
-    (i := j) (f := G) ?_]
-  · simp only [hj, ↓reduceIte]
-    have := abs_integral_tilted_le_exp_mul_integral_abs (μ := ν) (e := e j) (Y := G)
-      (he j).aemeasurable (C := B) (ae_of_all _ (heb j hj)) hG
-    have hG' : ∫ ξ, |G ξ| ∂ν = ∫ ξ, G ξ ∂ν :=
-      integral_congr_ae (ae_of_all _ fun ξ => abs_of_nonneg (hG0 ξ))
-    rw [hG', probReal_univ, div_one] at this
-    exact (le_abs_self _).trans this
-  · by_cases hi : j ∈ J
-    · simp only [hj, ↓reduceIte]
-      exact hG.aestronglyMeasurable.mono_ac (tilted_absolutelyContinuous ν (e j))
-    · exact absurd hj hi
+  obtain ⟨ρ, hρ, hρe, h⟩ := Measure.exists_tilted_pi_sum_eq_pi (fun _ : κ => ν) e fun i hi =>
+    integrable_exp_of_ae_le (he i).aemeasurable (ae_of_all _ fun ξ =>
+      (le_abs_self _).trans (heb i hi ξ))
+  rw [h, integral_comp_eval (μ := ρ) (i := j) (f := G)
+    (hρe j hj ▸ hG.aestronglyMeasurable.mono_ac (tilted_absolutelyContinuous ν (e j))), hρe j hj]
+  simpa only [abs_of_nonneg (hG0 _), probReal_univ, div_one] using (le_abs_self _).trans
+    (abs_integral_tilted_le_exp_mul_integral_abs (he j).aemeasurable (ae_of_all _ (heb j hj)) hG)
 
 /-- **A fresh coordinate in a tilted product, averaged over `z`.** The fresh coordinates are
 `θ(z_i, ξ_i)`, `z ∼ μ^κ`; the product law of `ξ ∼ ν^κ` is tilted by `∑_{i ∈ J} γ(θ(z_i, ξ_i))` with
@@ -103,87 +75,44 @@ theorem integral_integral_prod_pi_tilted_comp_le
         ∂(τ.prod ((Measure.pi fun _ : κ => ν).tilted fun ξ => ∑ i ∈ J, γ (θ (z i, ξ i))))
         ∂(Measure.pi fun _ : κ => μ) ≤
       Real.exp (2 * B) * ∫ a, ∫ y, g a y ∂(Measure.map θ (μ.prod ν)) ∂τ := by
-  -- the section functions
+  have hgb (a : α) (y : T) : |g a y| ≤ C := (abs_of_nonneg (hg0 a y)).trans_le (hgC a y)
   have hgθ : Measurable fun q : (Z × α) × Ξ => g q.1.2 (θ (q.1.1, q.2)) :=
-    hg.comp (measurable_snd.comp measurable_fst |>.prodMk
-      (hθ.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd)))
-  have hbd : ∀ z' a, Integrable (fun ξ => g a (θ (z', ξ))) ν := fun z' a =>
-    Integrable.of_bound (C := C)
-      ((hg.comp (measurable_const.prodMk (hθ.comp (measurable_const.prodMk measurable_id))))
-        |>.aestronglyMeasurable)
-      (ae_of_all _ fun ξ => by
-        rw [Real.norm_of_nonneg (hg0 _ _)]; exact hgC _ _)
-  set H : Z → α → ℝ := fun z' a => ∫ ξ, g a (θ (z', ξ)) ∂ν with hH
+    hg.comp (f := fun q : (Z × α) × Ξ => (q.1.2, θ (q.1.1, q.2)))
+      (measurable_fst.snd.prodMk
+        (hθ.comp (f := fun q : (Z × α) × Ξ => (q.1.1, q.2)) (by fun_prop)))
+  -- the average over the fresh coordinate, for given `z_j = z'` and `a`
+  let H (z' : Z) (a : α) : ℝ := ∫ ξ, g a (θ (z', ξ)) ∂ν
   have hHm : Measurable fun q : Z × α => H q.1 q.2 :=
     (hgθ.stronglyMeasurable.integral_prod_right' (ν := ν)).measurable
-  have hHb : ∀ z' a, 0 ≤ H z' a ∧ H z' a ≤ C := fun z' a => by
-    refine ⟨integral_nonneg fun ξ => hg0 _ _, ?_⟩
-    have := integral_mono (f := fun ξ => g a (θ (z', ξ))) (g := fun _ => C) (hbd z' a)
-      (integrable_const C) fun ξ => hgC _ _
-    simpa using this
-  -- the integral over `y` of `g a`
-  have hmap : ∀ a, ∫ y, g a y ∂(Measure.map θ (μ.prod ν)) =
-      ∫ z', H z' a ∂μ := fun a => by
-    have hga : Measurable (g a) := hg.comp (measurable_const.prodMk measurable_id)
-    rw [integral_map hθ.aemeasurable hga.aestronglyMeasurable, integral_prod]
-    exact Integrable.of_bound (C := C)
-      ((hg.comp (measurable_const.prodMk hθ)).aestronglyMeasurable)
-      (ae_of_all _ fun p => by rw [Real.norm_of_nonneg (hg0 _ _)]; exact hgC _ _)
-  -- bound for a fixed `z` and `a`
-  have hpt : ∀ (z : κ → Z) (a : α),
-      ∫ ξ : κ → Ξ, g a (θ (z j, ξ j)) ∂((Measure.pi fun _ : κ => ν).tilted
-        fun ξ => ∑ i ∈ J, γ (θ (z i, ξ i))) ≤ Real.exp (2 * B) * H (z j) a := fun z a =>
-    integral_pi_tilted_comp_eval_le_exp_mul hj (e := fun i ξ => γ (θ (z i, ξ)))
-      (fun i => hγ.comp (hθ.comp (measurable_const.prodMk measurable_id)))
-      (fun i _ ξ => hγb _) (G := fun y => g a (θ (z j, y))) (fun _ => hg0 _ _) (hbd (z j) a)
-  -- the integrand over `α × (κ → Ξ)` for fixed `z`
-  have hxm : ∀ z : κ → Z, Measurable fun x : α × (κ → Ξ) => g x.1 (θ (z j, x.2 j)) := fun z =>
-    hg.comp (measurable_fst.prodMk (hθ.comp (measurable_const.prodMk
-      ((measurable_pi_apply j).comp measurable_snd))))
-  have hxi : ∀ z : κ → Z, Integrable (fun x : α × (κ → Ξ) => g x.1 (θ (z j, x.2 j)))
-      (τ.prod ((Measure.pi fun _ : κ => ν).tilted fun ξ => ∑ i ∈ J, γ (θ (z i, ξ i)))) :=
-    fun z => by
-      exact Integrable.of_bound (C := C) (hxm z).aestronglyMeasurable
-        (ae_of_all _ fun x => by rw [Real.norm_of_nonneg (hg0 _ _)]; exact hgC _ _)
-  have hHint : ∀ z' : Z, Integrable (fun a => H z' a) τ := fun z' =>
-    Integrable.of_bound (C := C)
-      (hHm.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
-      (ae_of_all _ fun a => by rw [Real.norm_of_nonneg (hHb z' a).1]; exact (hHb z' a).2)
-  have hKm : Measurable fun z' : Z => Real.exp (2 * B) * ∫ a, H z' a ∂τ :=
-    ((hHm.stronglyMeasurable.integral_prod_right' (ν := τ)).measurable).const_mul _
-  have hKb : ∀ z', |Real.exp (2 * B) * ∫ a, H z' a ∂τ| ≤ Real.exp (2 * B) * C := fun z' => by
-    rw [abs_mul, abs_of_pos (Real.exp_pos _)]
-    refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-    rw [abs_of_nonneg (integral_nonneg fun a => (hHb z' a).1)]
-    simpa using integral_mono (hHint z') (integrable_const C) fun a => (hHb z' a).2
-  have hstep : ∀ z : κ → Z,
-      ∫ x : α × (κ → Ξ), g x.1 (θ (z j, x.2 j))
+  have hHb (z' : Z) (a : α) : |H z' a| ≤ C := abs_integral_le_of_forall_abs_le _ fun _ => hgb _ _
+  have hKm : Measurable fun z' : Z => ∫ a, H z' a ∂τ :=
+    (hHm.stronglyMeasurable.integral_prod_right' (ν := τ)).measurable
+  have hstep (z : κ → Z) : ∫ x : α × (κ → Ξ), g x.1 (θ (z j, x.2 j))
         ∂(τ.prod ((Measure.pi fun _ : κ => ν).tilted fun ξ => ∑ i ∈ J, γ (θ (z i, ξ i)))) ≤
-      Real.exp (2 * B) * ∫ a, H (z j) a ∂τ := fun z => by
-    rw [integral_prod _ (hxi z), ← integral_const_mul]
+      Real.exp (2 * B) * ∫ a, H (z j) a ∂τ := by
+    have hm : Measurable fun x : α × (κ → Ξ) => g x.1 (θ (z j, x.2 j)) :=
+      hgθ.comp (f := fun x : α × (κ → Ξ) => ((z j, x.1), x.2 j)) (by fun_prop)
+    rw [integral_prod _ (integrable_of_measurable_bound hm fun _ => hgb _ _), ← integral_const_mul]
     refine integral_mono_of_nonneg (ae_of_all _ fun a => integral_nonneg fun ξ => hg0 _ _)
-      ((hHint (z j)).const_mul _) (ae_of_all _ fun a => hpt z a)
-  have hout : ∫ z : κ → Z, ∫ x : α × (κ → Ξ), g x.1 (θ (z j, x.2 j))
-        ∂(τ.prod ((Measure.pi fun _ : κ => ν).tilted fun ξ => ∑ i ∈ J, γ (θ (z i, ξ i))))
-        ∂(Measure.pi fun _ : κ => μ) ≤
-      ∫ z : κ → Z, Real.exp (2 * B) * ∫ a, H (z j) a ∂τ ∂(Measure.pi fun _ : κ => μ) :=
-    integral_mono_of_nonneg
-      (ae_of_all _ fun z => integral_nonneg fun x => hg0 _ _)
-      (Integrable.of_bound (C := Real.exp (2 * B) * C)
-        (hKm.comp (measurable_pi_apply j)).aestronglyMeasurable
-        (ae_of_all _ fun z => hKb (z j)))
-      (ae_of_all _ hstep)
-  refine hout.trans (le_of_eq ?_)
+      ((integrable_of_measurable_bound (hHm.comp measurable_prodMk_left) (hHb _)).const_mul _)
+      (ae_of_all _ fun a => integral_pi_tilted_comp_eval_le_exp_mul hj
+        (e := fun i ξ => γ (θ (z i, ξ))) (fun i => (hγ.comp hθ).comp measurable_prodMk_left)
+        (fun i _ ξ => hγb _) (G := fun y => g a (θ (z j, y))) (fun _ => hg0 _ _)
+        (integrable_of_measurable_bound
+          (hgθ.comp (f := fun ξ : Ξ => ((z j, a), ξ)) measurable_prodMk_left) fun _ => hgb _ _))
+  refine (integral_mono_of_nonneg (ae_of_all _ fun z => integral_nonneg fun x => hg0 _ _)
+    ((integrable_of_measurable_bound (hKm.comp (f := fun z : κ → Z => z j) (measurable_pi_apply j))
+      fun z => abs_integral_le_of_forall_abs_le _ (hHb (z j))).const_mul _)
+    (ae_of_all _ hstep)).trans_eq ?_
+  rw [integral_const_mul]
+  simp only [Function.comp_apply]
   rw [integral_comp_eval (μ := fun _ : κ => μ) (i := j)
-    (f := fun z' => Real.exp (2 * B) * ∫ a, H z' a ∂τ) hKm.aestronglyMeasurable,
-    integral_const_mul]
-  congr 1
-  rw [integral_integral_swap]
-  · exact integral_congr_ae (ae_of_all _ fun a => (hmap a).symm)
-  · exact Integrable.of_bound (C := C) hHm.aestronglyMeasurable
-      (ae_of_all _ fun q => by
-        change ‖H q.1 q.2‖ ≤ C
-        rw [Real.norm_of_nonneg (hHb _ _).1]; exact (hHb _ _).2)
+    (f := fun z' => ∫ a, H z' a ∂τ) hKm.aestronglyMeasurable,
+    integral_integral_swap (integrable_of_measurable_bound hHm fun q => hHb _ _)]
+  refine congrArg _ (integral_congr_ae (ae_of_all _ fun a => ?_))
+  have hga : Measurable (g a) := hg.comp measurable_prodMk_left
+  exact ((integral_map hθ.aemeasurable hga.aestronglyMeasurable).trans (integral_prod _
+    (integrable_of_measurable_bound (hga.comp hθ) fun _ => hgb _ _))).symm
 
 /-- **Fubini for a kernel average.** For a bounded measurable observable `g(ω, a, y)`, the
 integral against a finite law `ρ` of `y` commutes with the average of `a ∼ κ ω` over `ω ∼ P`. The

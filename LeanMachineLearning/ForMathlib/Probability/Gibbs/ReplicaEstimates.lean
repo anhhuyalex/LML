@@ -117,15 +117,12 @@ distinct replicas, the observable `f` being read on the first `|R|` ones, then
 `|replicaPairAverage G f U| ≤ 2 |R|² b`. -/
 theorem abs_replicaPairAverage_le_of_forall_ne {α R : Type*} [MeasurableSpace α] [Fintype R]
     [LinearOrder R] (G : Measure α) {f : (R → α) → ℝ} {U : α → α → ℝ}
-    (hi : ∀ i j, Integrable (fun τ : Option (Option R) → α =>
+    (hi : ∀ i j, i ≠ j → Integrable (fun τ : Option (Option R) → α =>
       f (fun r => τ (some (some r))) * U (τ i) (τ j)) (Measure.pi fun _ => G)) {b : ℝ}
     (hb : ∀ i j, i ≠ j → |∫ τ : Option (Option R) → α, f (fun r => τ (some (some r))) *
       U (τ i) (τ j) ∂(Measure.pi fun _ => G)| ≤ b) :
     |replicaPairAverage G f U| ≤ 2 * (Fintype.card R : ℝ) ^ 2 * b := by
-  have h := integral_replicaPairAverage_eq_combination (Measure.dirac ()) (fun _ => G) f
-    (fun _ => U) (fun i j _ => hi i j) fun _ _ => integrable_const _
-  simp only [integral_const, probReal_univ, one_smul] at h
-  rw [h]
+  rw [replicaPairAverage_eq_combination G f U hi]
   exact abs_replicaPairCombination_scalar_le _ hb
 
 /-- Pointwise bound on `|replicaPairAverage G f (fun a b => u a * u b)|` when `|u(x)| ≤ B * |ε(x)|`
@@ -160,7 +157,7 @@ theorem abs_replicaPairAverage_le_of_le_mul_abs {α R : Type*} [MeasurableSpace 
     ((hu.comp (measurable_pi_apply a)).mul (hu.comp (measurable_pi_apply b))).aestronglyMeasurable
     ((((hE4 a).add (hE4 b)).div_const 2).const_mul _) fun τ => hpt (τ a) (τ b)
   have h := abs_replicaPairAverage_le_of_forall_ne G (U := fun a b => u a * u b)
-    (fun i j => (hterm i j).1) (b := √(∫ σ : R → α, f σ ^ 2 ∂(Measure.pi fun _ : R => G)) *
+    (fun i j _ => (hterm i j).1) (b := √(∫ σ : R → α, f σ ^ 2 ∂(Measure.pi fun _ : R => G)) *
       (B ^ 2 * √(∫ x : α, ε x ^ 4 ∂G))) fun i j _ => (hterm i j).2.trans_eq (by
         rw [integral_const_mul, integral_div, integral_add (hE4 i) (hE4 j),
           integral_pi_eval G i (fun x => ε x ^ 4) hε4.aestronglyMeasurable,

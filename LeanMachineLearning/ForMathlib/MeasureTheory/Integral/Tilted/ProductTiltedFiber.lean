@@ -206,20 +206,6 @@ theorem replicaPairAverage_tilted_prod_fiber_mul {R : Type*} [Fintype R] [Linear
       rw [abs_mul, abs_mul]
       exact mul_le_mul hx (mul_le_mul hy hz (abs_nonneg _) ((abs_nonneg _).trans hy))
         (by positivity) ((abs_nonneg _).trans hx)
-  have T1 := integral_replicaPairAverage_eq_combination (Ω := Unit) (R := R)
-    (Measure.dirac ()) (fun _ => (μ.prod ν).tilted E)
-    (fun σ : R → A × B => f (fun r => (σ r).1)) (fun _ X Y => H₁ X * H₂ Y)
-    (fun i j _ => integrable_of_measurable_bound (hmeas₁ i j) (M := Cf * (H * H)) fun τ =>
-      hbdd (hfb _) (hb₁ _) (hb₂ _))
-    (fun i j => Integrable.of_finite)
-  have T2 := integral_replicaPairAverage_eq_combination (Ω := Unit) (R := R)
-    (Measure.dirac ()) (fun _ => μ.tilted fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) f
-    (fun _ a a' => (∫ b, H₁ (a, b) ∂ν.tilted fun b => E (a, b)) *
-          ∫ b, H₂ (a', b) ∂ν.tilted fun b => E (a', b))
-    (fun i j _ => integrable_of_measurable_bound (hmeas₂ i j) (M := Cf * (H * H)) fun τ =>
-      hbdd (hfb _) (hbm₁ _) (hbm₂ _))
-    (fun i j => Integrable.of_finite)
-  simp only [integral_dirac] at T1 T2
   have hT : ∀ i j : Option (Option R), i ≠ j →
       ∫ τ : Option (Option R) → A × B, f (fun r => (τ (some (some r))).1) * (H₁ (τ i) * H₂ (τ j))
         ∂(Measure.pi fun _ => (μ.prod ν).tilted E) =
@@ -231,7 +217,15 @@ theorem replicaPairAverage_tilted_prod_fiber_mul {R : Type*} [Fintype R] [Linear
       (Φ := fun a => f (fun r => a (some (some r))))
       (hf.comp (measurable_pi_iff.2 fun r => measurable_pi_apply (some (some r))))
       (CΦ := Cf) (fun a => hfb _) hH₁ hH₂ hb₁ hb₂
-  rw [T1, T2]
+  rw [replicaPairAverage_eq_combination _ (fun σ : R → A × B => f fun r => (σ r).1)
+      (fun X Y => H₁ X * H₂ Y) fun i j _ =>
+      integrable_of_measurable_bound (hmeas₁ i j) (M := Cf * (H * H)) fun τ =>
+        hbdd (hfb _) (hb₁ _) (hb₂ _),
+    replicaPairAverage_eq_combination _ f
+      (fun a a' => (∫ b, H₁ (a, b) ∂ν.tilted fun b => E (a, b)) *
+        ∫ b, H₂ (a', b) ∂ν.tilted fun b => E (a', b)) fun i j _ =>
+      integrable_of_measurable_bound (hmeas₂ i j) (M := Cf * (H * H)) fun τ =>
+        hbdd (hfb _) (hbm₁ _) (hbm₂ _)]
   refine congrArg₂ (· + ·) (congrArg₂ (· - ·) (Finset.sum_congr rfl fun p hp => hT _ _ ?_)
     (congrArg₂ (· * ·) rfl (Finset.sum_congr rfl fun r _ => hT _ _ ?_)))
     (congrArg₂ (· * ·) rfl (hT _ _ ?_))

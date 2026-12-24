@@ -14,7 +14,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Fres
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedPi
 
 /-!
 # Replica Gibbs measures on an arbitrary base space
@@ -40,114 +40,6 @@ theorem exists_abs_le_of_finite {X G : Type*} [Finite X] [Lattice G] [AddGroup G
 
 variable {α ι : Type*} [MeasurableSpace α] [Fintype ι] {μ : Measure α} [IsFiniteMeasure μ]
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The product of copies of the zero measure over a nonempty finite index type is zero. -/
-theorem pi_const_zero_eq_zero {α J : Type*} [MeasurableSpace α] [Fintype J] [Nonempty J] :
-    Measure.pi (fun _ : J => (0 : Measure α)) = 0 :=
-  Measure.measure_univ_eq_zero.mp (by
-    simp [Measure.pi_univ, Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary J))])
-
-/-- A finite product of measures each of which is zero or a probability measure is zero or a
-probability measure. Every tilted measure `μ.tilted E` is of this kind, so its replica products
-are too, with no normalization hypothesis on `E`. -/
-instance isZeroOrProbabilityMeasure_pi {J : Type*} [Fintype J] {β : J → Type*}
-    [∀ j, MeasurableSpace (β j)] (ν : ∀ j, Measure (β j)) [∀ j, IsZeroOrProbabilityMeasure (ν j)] :
-    IsZeroOrProbabilityMeasure (Measure.pi ν) := by
-  rw [isZeroOrProbabilityMeasure_iff, Measure.pi_univ]
-  by_cases h : ∃ j, ν j Set.univ = 0
-  · obtain ⟨j, hj⟩ := h
-    exact Or.inl (Finset.prod_eq_zero (Finset.mem_univ j) hj)
-  · refine Or.inr (Finset.prod_eq_one fun j _ => ?_)
-    exact (IsZeroOrProbabilityMeasure.measure_univ (μ := ν j)).resolve_left fun hj => h ⟨j, hj⟩
-
-omit [IsFiniteMeasure μ] in
-/-- The partition function of a product of replicas is the product of partition functions. -/
-theorem integral_pi_exp_sum [SigmaFinite μ] (E : α → ℝ) :
-    ∫ σ : ι → α, Real.exp (∑ i, E (σ i)) ∂(Measure.pi fun _ => μ) =
-      (∫ a, Real.exp (E a) ∂μ) ^ Fintype.card ι := by
-  simp_rw [Real.exp_sum]
-  exact integral_fintype_prod_eq_pow (fun a => Real.exp (E a))
-
-/-- For a finite family of σ-finite base measures, the product of their exponential tilts
-is the tilt of the product base law by the sum of the coordinate energies. This uses
-the product-density formula `Measure.pi_withDensity`. -/
-theorem Measure.pi_tilted_eq_tilted_sum {J : Type*} [Fintype J] {A : J → Type*}
-    [∀ j, MeasurableSpace (A j)] (ν : ∀ j, Measure (A j)) [∀ j, SigmaFinite (ν j)]
-    (e : ∀ j, A j → ℝ) :
-    Measure.pi (fun j => (ν j).tilted (e j)) =
-      (Measure.pi ν).tilted (fun x => ∑ j, e j (x j)) := by
-  let Z (j : J) := ∫ a, Real.exp (e j a) ∂ν j
-  let w (j : J) (a : A j) := ENNReal.ofReal (Real.exp (e j a) / Z j)
-  have hw (j : J) : AEMeasurable (w j) (ν j) := by
-    by_cases hj : Integrable (fun a => Real.exp (e j a)) (ν j)
-    · exact (hj.aemeasurable.div_const _).ennreal_ofReal
-    · simp only [w, Z, integral_undef hj, div_zero, ENNReal.ofReal_zero]
-      exact aemeasurable_const
-  have : ∀ j, SigmaFinite ((ν j).withDensity (w j)) := fun j =>
-    inferInstanceAs (SigmaFinite ((ν j).tilted (e j)))
-  have hZ : (∫ x, Real.exp (∑ j, e j (x j)) ∂Measure.pi ν) = ∏ j, Z j := by
-    simp_rw [Real.exp_sum]
-    exact integral_fintype_prod_eq_prod (μ := ν) fun j a => Real.exp (e j a)
-  change Measure.pi (fun j => (ν j).withDensity (w j)) =
-    (Measure.pi ν).withDensity (fun x =>
-      ENNReal.ofReal (Real.exp (∑ j, e j (x j)) /
-        ∫ y, Real.exp (∑ j, e j (y j)) ∂Measure.pi ν))
-  rw [Measure.pi_withDensity hw, hZ]
-  congr 1
-  funext x
-  simp only [w, Real.exp_sum]
-  rw [← Finset.prod_div_distrib]
-  have hnonneg (j : J) : 0 ≤ Real.exp (e j (x j)) / Z j :=
-    div_nonneg (Real.exp_pos _).le (integral_nonneg fun _ => (Real.exp_pos _).le)
-  exact (ENNReal.ofReal_prod_of_nonneg fun j _ => hnonneg j).symm
-
-omit [IsFiniteMeasure μ] in
-/-- **Replica product of Gibbs measures.** The `ι`-fold product of `μ.tilted E` is the tilt of the
-product base law by the energy summed over replicas, by TauCeti's product-density argument
-in `Measure.pi_tilted_eq_tilted_sum`. -/
-theorem pi_tilted_eq_tilted_pi [SigmaFinite μ] {E : α → ℝ} :
-    Measure.pi (fun _ : ι => μ.tilted E) =
-      (Measure.pi fun _ : ι => μ).tilted (fun σ => ∑ i, E (σ i)) :=
-  Measure.pi_tilted_eq_tilted_sum (fun _ : ι => μ) (fun _ => E)
-
-/-- Adding an interaction to independent finite Gibbs laws gives the Gibbs law of the sum
-of the one-site energies and the interaction, relative to counting measure. -/
-theorem tilted_pi_count_tilted {A I : Type*} [Finite A] [Fintype I]
-    [MeasurableSpace A] [MeasurableSingletonClass A] (f : A → ℝ) (E : (I → A) → ℝ) :
-    (Measure.pi fun _ : I => Measure.count.tilted f).tilted E =
-      Measure.count.tilted (fun σ => (∑ i, f (σ i)) + E σ) := by
-  rw [pi_tilted_eq_tilted_pi, Measure.pi_count, tilted_tilted Integrable.of_finite]
-  rfl
-
-section Counting
-
-variable {A I : Type*} [Fintype A] [Fintype I] [MeasurableSpace A]
-  [MeasurableSingletonClass A]
-
-/-- The partition integral relative to independent normalized Gibbs laws is a counting sum
-divided by the product of the one-site normalizing sums. Empty site types are allowed. -/
-theorem integral_exp_pi_count_tilted_eq_div [DecidableEq I] (f : A → ℝ) (E : (I → A) → ℝ) :
-    (∫ σ, Real.exp (E σ) ∂(Measure.pi fun _ : I => Measure.count.tilted f)) =
-      (∑ σ : I → A, Real.exp ((∑ i, f (σ i)) + E σ)) /
-        (∑ a, Real.exp (f a)) ^ Fintype.card I := by
-  rw [pi_tilted_eq_tilted_pi, Measure.pi_count, integral_exp_tilted,
-    integral_count]
-  congr 1
-  rw [← Measure.pi_count]
-  simpa only [integral_count] using
-    integral_pi_exp_sum (μ := Measure.count) (ι := I) f
-
-/-- Logarithmic form of the product-law partition normalization. The one-site normalizing
-sum contributes once per site, without a restriction on the interaction or its sign. -/
-theorem log_integral_exp_pi_count_tilted [DecidableEq I] [Nonempty A]
-    (f : A → ℝ) (E : (I → A) → ℝ) :
-    Real.log (∫ σ, Real.exp (E σ) ∂(Measure.pi fun _ : I => Measure.count.tilted f)) =
-      Real.log (∑ σ : I → A, Real.exp ((∑ i, f (σ i)) + E σ)) -
-        (Fintype.card I : ℝ) * Real.log (∑ a, Real.exp (f a)) := by
-  rw [integral_exp_pi_count_tilted_eq_div,
-    Real.log_div (by positivity) (by positivity), Real.log_pow]
-
-end Counting
 
 omit [IsFiniteMeasure μ] in
 /-- The `ι`-replica Gibbs average of an observable `Y` valued in any real normed space, as the
@@ -558,6 +450,20 @@ theorem integral_pi_cov_sum_eq_sum_sub_fresh {α R : Type*} [MeasurableSpace α]
     replicaDiff ν F h :=
   integral_pi_cov_sum_eq_sum_sub_fresh_of_integrable ν F hF h hh fun _ =>
     (integrable_comp_eval hh).bdd_mul hF (ae_of_all _ hFb)
+
+/-- The replica difference is the covariance with the centred sum over the observed replicas:
+`replicaDiff ν F h = ⟨F (∑_r h(σ_r) - |R| ∫ h dν)⟩`. -/
+theorem replicaDiff_eq_integral_sub_card_mul {α R : Type*} [MeasurableSpace α] [Fintype R]
+    (ν : Measure α) [IsProbabilityMeasure ν] {F : (R → α) → ℝ}
+    (hF : Integrable F (Measure.pi fun _ : R => ν)) {h : α → ℝ} (hh : Integrable h ν)
+    (hFI : ∀ i : R, Integrable (fun σ => F σ * h (σ i)) (Measure.pi fun _ : R => ν)) :
+    replicaDiff ν F h = ∫ σ, F σ * (∑ r, h (σ r) - Fintype.card R * ∫ a, h a ∂ν)
+      ∂(Measure.pi fun _ : R => ν) := by
+  have hsum : Integrable (fun σ : R → α => F σ * ∑ r, h (σ r)) (Measure.pi fun _ : R => ν) := by
+    simpa only [Finset.mul_sum] using integrable_finsetSum _ fun r _ => hFI r
+  simp_rw [mul_sub]
+  rw [← integral_pi_cov_sum_eq_sum_sub_fresh_of_integrable ν F hF.aestronglyMeasurable h hh hFI,
+    integral_pi_sum_eval ν h hh, integral_sub hsum (hF.mul_const _), integral_mul_const]
 
 /-- Additivity needs only one-state integrability of `h₁, h₂`, no product integrability. The
 replica law may be zero. -/
@@ -1380,6 +1286,25 @@ theorem abs_replicaPairCombination_le {R α : Type*} [Fintype R] [LinearOrder R]
     |replicaPairCombination U τ| ≤ 2 * (Fintype.card R : ℝ) ^ 2 * c:=
   abs_replicaPairCombination_le_of_ne τ fun i j _ => hU (τ i) (τ j)
 
+/-- **A pair average is the pair combination of its pair terms** `⟨F U(τ i, τ j)⟩`, `i ≠ j`, when
+these are integrable. -/
+theorem replicaPairAverage_eq_combination {α R : Type*} [MeasurableSpace α] [Fintype R]
+    [LinearOrder R] (ν : Measure α) (F : (R → α) → ℝ) (U : α → α → ℝ)
+    (hI : ∀ i j : Option (Option R), i ≠ j → Integrable (fun τ : Option (Option R) → α =>
+      F (fun r => τ (some (some r))) * U (τ i) (τ j)) (Measure.pi fun _ => ν)) :
+    let T (i j : Option (Option R)) : ℝ := ∫ τ : Option (Option R) → α,
+      F (fun r => τ (some (some r))) * U (τ i) (τ j) ∂(Measure.pi fun _ => ν)
+    replicaPairAverage ν F U =
+      (∑ p : R × R with p.1 < p.2, T (some (some p.1)) (some (some p.2))) -
+        (Fintype.card R : ℝ) * (∑ r : R, T (some (some r)) (some none)) +
+        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2 * T (some none) none := by
+  intro T
+  rw [replicaPairAverage_eq, ← integral_sum_sub_mul_sum_add_mul
+    (fun p hp => hI _ _ (by simpa using (mem_filter.1 hp).2.ne)) (fun r _ => hI _ _ (by simp))
+    (hI _ _ (by simp))]
+  refine integral_congr_ae (ae_of_all _ fun τ => ?_)
+  simp only [replicaPairCombination_eq, mul_add, mul_sub, mul_sum, mul_left_comm]
+
 /-- **Linearity of an environment-averaged `replicaPairAverage`.** When each pair term
 `F (τ ∘ some ∘ some) * U ω (τ i) (τ j)` is inner- and outer-integrable, the environment integral
 of `replicaPairAverage` expands into the `replicaPairCombination` of the integrated pair terms. -/
@@ -1401,15 +1326,9 @@ theorem integral_replicaPairAverage_eq_combination
         (Fintype.card R : ℝ) * (∑ r : R, T (some (some r)) (some none)) +
         (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2 * T (some none) none := by
   intro T
-  have h (ω : Ω) := integral_sum_sub_mul_sum_add_mul
-    (s := univ.filter fun p : R × R => p.1 < p.2) (t := univ)
-    (fun p _ => h_in (some (some p.1)) (some (some p.2)) ω)
-    (fun r _ => h_in (some (some r)) (some none) ω) (h_in (some none) none ω)
-    (Fintype.card R) ((Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) / 2)
   rw [← integral_sum_sub_mul_sum_add_mul (fun p _ => h_out _ _) (fun r _ => h_out _ _) (h_out _ _)]
-  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  refine (integral_congr_ae (ae_of_all _ fun τ => ?_)).trans (h ω)
-  simp only [replicaPairCombination_eq, mul_add, mul_sub, mul_sum, mul_left_comm]
+  exact integral_congr_ae (ae_of_all _ fun ω =>
+    replicaPairAverage_eq_combination (ν ω) F (U ω) fun i j _ => h_in i j ω)
 
 /-- **Off-diagonal scalar bound for `replicaPairCombination`.** Since every pair occurring in
 `replicaPairCombination` has distinct indices, a bound `|T i j| ≤ b` for `i ≠ j` bounds the whole

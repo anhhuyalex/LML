@@ -186,6 +186,7 @@ Added 24 December 2026. Sources of the chapters on the neural tangent kernel, fe
 | --- | --- |
 | Li_2026_lecture_notes_neural_network_scaling_limits_draft.pdf | Main source of the NTK chapters (draft of 5 September 2026) |
 | Telgarsky_2016_benefits_of_depth_1602.04485.pdf | Depth separation; cited in the chapter on depth |
+| Bordelon_Pehlevan_2025_deep_linear_training_dynamics_2502.02531.pdf | Depth-free exponent for the training time, equation (21); read for `docs/Deep_linear_depth_training_time_plan.md` (CC BY 4.0) |
 | Lee_et_al_2018_deep_networks_as_Gaussian_processes_1711.00165.pdf | Gaussian-process limit of deep networks |
 | Pennington_Schoenholz_Ganguli_2017_dynamical_isometry_1711.04735.pdf | Dynamical isometry; read for the source tags |
 | Mei_Montanari_Nguyen_2018_mean_field_two_layer_networks_1804.06561.pdf | Mean-field limit of two-layer networks |

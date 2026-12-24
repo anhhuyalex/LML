@@ -21,8 +21,6 @@ where `ρ` is a Gibbs measure and `A`, `C` are Gaussian fields.
 
 ## Main results
 
-* `MeasureTheory.abs_log_integral_exp_le_integral_abs`: `|log ∫ exp f| ≤ ∫ |f|` for `f ≤ 0` and a
-  probability measure.
 * `MeasureTheory.continuousOn_integral_log_integral_exp_sqrt_path`: `φ` is continuous on `[0, 1]`,
   if the log-partition functions have an integrable bound.
 * `MeasureTheory.integrable_and_hasDerivAt_integral_log_integral_exp_sqrt_path`: the derivative of
@@ -36,17 +34,6 @@ open Filter Topology Set
 namespace MeasureTheory
 
 variable {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
-
-/-- For `f ≤ 0` and a probability measure, the logarithm of `∫ exp f` is at most `∫ |f|` in
-absolute value. The bound from below is Jensen's inequality. -/
-theorem abs_log_integral_exp_le_integral_abs {ρ : Measure α} [IsProbabilityMeasure ρ] {f : α → ℝ}
-    (hf : Integrable f ρ) (hf0 : ∀ᵐ x ∂ρ, f x ≤ 0) :
-    |Real.log (∫ x, Real.exp (f x) ∂ρ)| ≤ ∫ x, |f x| ∂ρ := by
-  have he : Integrable (fun x => Real.exp (f x)) ρ := integrable_exp_of_ae_le hf.aemeasurable hf0
-  have h1 : ∫ x, Real.exp (f x) ∂ρ ≤ 1 := (integral_mono_ae he (integrable_const 1)
-    (hf0.mono fun x hx => Real.exp_le_one_iff.2 hx)).trans_eq (by simp)
-  rw [abs_of_nonpos (Real.log_nonpos (integral_exp_pos he).le h1), neg_le]
-  exact (neg_le_of_abs_le abs_integral_le_integral_abs).trans (integral_le_log_integral_exp hf he)
 
 /-- **Continuity of a random log-partition function along a square-root path**, including the
 endpoints, if the logarithms of the partition functions have an integrable bound. No integrability

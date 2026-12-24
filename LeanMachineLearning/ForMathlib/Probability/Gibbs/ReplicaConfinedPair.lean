@@ -169,31 +169,9 @@ theorem abs_replicaPairAverage_kernel_le_of_confining [LinearOrder R] {κ : ℝ}
     exact mul_le_mul h1 h2 (by positivity) (by positivity)
   have hcomb : ∀ τ : Option (Option R) → E,
       |replicaPairCombination K τ| ≤
-        3 * (k + 1) ^ 2 * (W * ∏ o, (1 + ‖τ o‖) ^ (n₁ + n₂)) := fun τ => by
-    set P : ℝ := W * ∏ o, (1 + ‖τ o‖) ^ (n₁ + n₂) with hP
-    have hP0 : 0 ≤ P := (abs_nonneg _).trans (hff τ none none)
-    have h1 : |∑ p : R × R with p.1 < p.2,
-        K (τ (some (some p.1))) (τ (some (some p.2)))| ≤ k ^ 2 * P := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans
-        ((Finset.sum_le_sum fun p _ => hff τ _ _).trans ?_)
-      rw [Finset.sum_const, nsmul_eq_mul]
-      refine mul_le_mul_of_nonneg_right ?_ hP0
-      rw [hk, sq, ← Nat.cast_mul, ← Fintype.card_prod]
-      exact_mod_cast Finset.card_filter_le _ _
-    have h2 : |k * ∑ r : R, K (τ (some (some r))) (τ (some none))| ≤ k ^ 2 * P := by
-      rw [abs_mul, abs_of_nonneg hk0, sq, mul_assoc]
-      refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-        ((Finset.sum_le_sum fun r _ => hff τ _ _).trans_eq ?_)) hk0
-      rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
-    have h3 : |k * (k + 1) / 2 * K (τ (some none)) (τ none)| ≤ (k + 1) ^ 2 * P := by
-      rw [abs_mul, abs_of_nonneg (by positivity)]
-      exact mul_le_mul (by nlinarith) (hff τ _ _) (abs_nonneg _) (by positivity)
-    have h4 : k ^ 2 * P ≤ (k + 1) ^ 2 * P :=
-      mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hk0 (by linarith) 2) hP0
-    rw [replicaPairCombination_eq]
-    refine (abs_add_le _ _).trans ?_
-    refine (add_le_add ((abs_sub _ _).trans (add_le_add h1 h2)) h3).trans ?_
-    linarith
+        3 * (k + 1) ^ 2 * (W * ∏ o, (1 + ‖τ o‖) ^ (n₁ + n₂)) := fun τ =>
+    (abs_replicaPairCombination_le_of_ne τ fun i j _ => hff τ i j).trans
+      (mul_le_mul_of_nonneg_right (by nlinarith) (by positivity))
   have hmain := abs_integral_pi_tilted_le_of_confining (μ := μ) (R := Option (Option R)) hκ he hconf
     (Ψ := fun τ => G τ * replicaPairCombination K τ)
     (C := 3 * (k + 1) ^ 2 * (C * W)) (m := m + (n₁ + n₂)) fun τ => by
@@ -281,11 +259,13 @@ theorem hasDerivAt_replicaDiff_tilted_of_confining [LinearOrder R] {κ : ℝ} (h
     (HasDerivAt.fun_sum fun i _ => hterm (some i)).sub ((hterm none).const_mul _)
   refine hsum.congr_deriv ?_
   -- recognise the two replica differences
-  have hpair := replicaDiffWith_replicaDiff_eq_of_memLp ν F hF (fun p =>
-      memLp_pi_tilted_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
-        hF.aestronglyMeasurable hFb p)
-    (h t) (hh t ht) (fun p => memLp_of_poly_bound_of_confining hκ
-      (he t ht).aestronglyMeasurable (hconf t ht) (hh t ht).aestronglyMeasurable (hhb t ht) p) 1
+  have hpair := replicaDiffWith_replicaDiff_eq_of_integrable ν F hF (h t) (hh t ht) (fun i j _ =>
+    integrable_pi_tilted_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
+      ((hF.comp (by fun_prop)).mul (((hh t ht).comp (measurable_pi_apply i)).mul
+        ((hh t ht).comp (measurable_pi_apply j)))).aestronglyMeasurable fun τ =>
+      abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_some_le_prod (abs_comp_some_le_prod hFb) τ)
+        (abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_eval_le_prod (hhb t ht) τ i)
+          (abs_comp_eval_le_prod (hhb t ht) τ j))) 1
   simp only [one_mul, mul_one] at hpair
   have hh2sq : ∀ x, |h t x ^ 2| ≤ L ^ 2 * (1 + ‖x‖) ^ (n * 2) := fun x => by
     rw [abs_pow, pow_mul, ← mul_pow]

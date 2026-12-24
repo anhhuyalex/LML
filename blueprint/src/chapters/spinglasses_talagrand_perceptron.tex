@@ -2280,92 +2280,6 @@ Write $S^{\ell\prime}_{k,t}(\sigma)=c'\cdot w$ and $S^{\ell'}_{k',t}(\tau)=c\cdo
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityTimeCovariance.lean}.
 \end{proof}
 
-\begin{lemma}[Hessian of a finite replica average in the energy]\label{lem:sg-tal:perceptron-replica-hessian}
-  \lean{MeasureTheory.hasDerivAt_integral_pi_count_tilted_single_path,
-        MeasureTheory.hasDerivAt_integral_pi_count_tilted_single_single,
-        MeasureTheory.hasDerivAt_integral_pi_count_tilted_site,
-        MeasureTheory.hasDerivAt_integral_pi_count_tilted_site_site}
-  \leanok
-\talsource{The two extra replicas $n+1$, $n+2$ of the replica sums (2.55)--(2.58)}
-Let $\alpha$ be a finite spin set, $n=|R|$, $\Psi$ a function of $n$ replicas and $\langle\Psi\rangle_f=\int\Psi\,d(\mathrm{count}_f)^{\otimes R}$ the replica Gibbs average of the energy $f$. With $N_\rho=\sum_r\mathbf 1[\sigma_r=\rho]$ and $G_\rho$ the Gibbs weight of $\rho$, the derivative in the direction $e_\rho$ is $\langle(N_\rho-nG_\rho)\Psi\rangle$, and the derivative of this along $f+\varepsilon e_{\rho'}$ at $\varepsilon=0$ is
-\[
-\Bigl\langle\Psi\bigl[(N_\rho-nG_\rho)(N_{\rho'}-nG_{\rho'})-nG_\rho(\mathbf 1[\rho=\rho']-G_{\rho'})\bigr]\Bigr\rangle.
-\]
-\end{lemma}
-\begin{proof}
-  \leanok
-Apply the derivative of a replica average of a moving observable along a path of energies (\texttt{hasDerivAt\_integral\_pi\_count\_tilted\_path\_moving}) to $\Psi_s=(N_\rho-nG_\rho(f+se_{\rho'}))\Psi$, whose parameter derivative is $-nG_\rho(\mathbf 1[\rho=\rho']-G_{\rho'})\Psi$ by the quotient rule for $G_\rho=e^{f_\rho}/\sum_be^{f_b}$.
-The same computation along an arbitrary smooth energy path $f_s$ gives $\langle\Psi[(N_\rho-nG_\rho)(\sum_rf'(\sigma_r)-n\langle f'\rangle)-nG_\rho(f'(\rho)-\langle f'\rangle)]\rangle$ (\texttt{\_single\_path}). For site energies $E_a=h_a+L(y_a)$ (in the cavity $L=\log\psi_\tau$) moving a single coordinate $y_c$ has first derivative $L'(y_c)\langle(N_c-nG_c)\Psi\rangle$ (\texttt{\_site}) and the derivative of $L'(y_b)\langle(N_b-nG_b)\Psi\rangle$ is $\mathbf 1[b=c]L''(y_b)\langle(N_b-nG_b)\Psi\rangle+L'(y_b)L'(y_c)\langle\Psi[(N_b-nG_b)(N_c-nG_c)-nG_b(\mathbf 1[b=c]-G_c)]\rangle$ (\texttt{\_site\_site}).
-Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaAverageSecondDerivative.lean}.
-\end{proof}
-
-\begin{lemma}[Partial derivatives of the replica ratio in the spin fields]\label{lem:sg-tal:perceptron-ratio-hessian}
-  \lean{MeasureTheory.replicaRatio_eq_integral_pi_count_tilted,
-        MeasureTheory.integral_pi_count_tilted_eq_sum_div,
-        MeasureTheory.differentiable_replicaRatio,
-        MeasureTheory.fderiv_replicaRatio_single,
-        MeasureTheory.fderiv_fderiv_replicaRatio_single,
-        MeasureTheory.hasDerivAt_replicaRatio_param,
-        MeasureTheory.sum_hessian_add_tau_term,
-        MeasureTheory.integral_sum_hessian_add_tau_term}
-  \leanok
-  \uses{lem:sg-tal:perceptron-replica-hessian, lem:sg-tal:perceptron-interpolation-param, lem:sg-tal:boundedc2}
-\talsource{The second spin derivatives $\partial^2_{y_ly_k}F$ entering the covariance-difference term of the derivative (2.41), written as the replica sums of (2.55)--(2.58)}
-Let $w>0$ and $\psi>0$ be $C^2$, $G(y)=\sum_\sigma f(\sigma)\prod_rw(\sigma_r)\psi(y_{\sigma_r})\big/\bigl(\sum_aw(a)\psi(y_a)\bigr)^n$ and $L=\log\psi$. Then $G(y)$ is the $n$-replica Gibbs average of $f$ for the site energies $\log w_a+L(y_a)$, $\partial_{y_k}G=L'(y_k)\langle(N_k-nG_k)f\rangle$ and
-\[
-\partial_{y_k}\partial_{y_l}G=\mathbf 1[l=k]\,L''(y_l)\langle(N_l-nG_l)f\rangle+L'(y_l)L'(y_k)\bigl\langle f\bigl[(N_l-nG_l)(N_k-nG_k)-nG_l(\mathbf 1[l=k]-G_k)\bigr]\bigr\rangle,
-\]
-with $N_k=\sum_r\mathbf 1[\sigma_r=k]$ and $G_k$ the Gibbs weight of $k$.
-\end{lemma}
-\begin{proof}
-  \leanok
-The ratio is the Gibbs average because $e^{\log w+\log\psi}=w\psi$ (\texttt{integral\_pi\_count\_tilted\_eq\_sum\_div}); it is differentiable (indeed $C^2$) as a quotient of finite sums with positive denominator. Its directional derivative in $e_k$ is the derivative of $\varepsilon\mapsto G(y+\varepsilon e_k)$, which the site-variable lemmas compute.
-If the smoothing $\psi_s(x)$ has $s$-derivative $\dot\psi(x)$ at $t$, the ratio built from $\psi_s$ has $s$-derivative $\sum_l\frac{\dot\psi(y_l)}{\psi_t(y_l)}\langle(N_l-nG_l)f\rangle$ (\texttt{hasDerivAt\_replicaRatio\_param}), the energy path $\log w_a+\log\psi_s(y_a)$ having velocity $\dot\psi(y_a)/\psi_t(y_a)$; with $\dot\psi=\sin s\cos s\,(1-q-a_0^2)\,\psi''$ (heat equation) this is the term with $\partial_\tau$ in Lemma~\ref{lem:sg-tal:perceptron-interpolation-param}.
-\emph{Diagonal cancellation (2.58).} Let $c_{lk}=q-C(l,k)$ have constant diagonal $c_{ll}=-d$ with $d=1-q-a_0^2$, $u_l=\psi'/\psi(y_l)$, $X_l=N_l-nG_l$. The covariance term $\sum_{l,k}c_{lk}[\mathbf 1[l=k]L''_lX_l+u_lu_k(X_lX_k-nG_l(\mathbf 1[l=k]-G_k))]$ and the $\tau$-term $d\sum_l(L''_l+u_l^2)X_l$ add up to $\sum_{l,k}c_{lk}u_lu_k(X_lX_k-nG_l(\mathbf 1[l=k]-G_k))-\sum_lc_{ll}u_l^2X_l$: the $L''$ terms cancel and the diagonal $c_{ll}u_l^2X_l$ is removed (\texttt{sum\_hessian\_add\_tau\_term}), which is the replica sum over pairs $\ell\ne\ell'$.
-Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaRatioHessian.lean}.
-\end{proof}
-
-\begin{lemma}[$\langle f\Theta\rangle$ as a replica sum with two extra replicas]\label{lem:sg-tal:perceptron-theta-replicas}
-  \lean{MeasureTheory.integral_pi_option_kernel,
-        MeasureTheory.integral_pi_option_option_kernel,
-        MeasureTheory.theta_eq_pair_sum,
-        MeasureTheory.integral_theta_eq_replicas,
-        MeasureTheory.abs_integral_theta_le,
-        MeasureTheory.integral_integral_pair_holder_prob,
-        MeasureTheory.integrable_integral_pi_count_tilted_det,
-        MeasureTheory.integral_integral_pair_holder_affine,
-        MeasureTheory.abs_integral_integral_theta_le,
-        MeasureTheory.sum_mul_integral_eq_integral_sum,
-        MeasureTheory.integral_integral_count_tilted_le_exp_mul,
-        MeasureTheory.integrable_integral_integral_count_tilted,
-        MeasureTheory.integral_integral_rpow_count_tilted_le,
-        MeasureTheory.aestronglyMeasurable_of_hasDerivAt_param,
-        MeasureTheory.integral_integral_integral_count_tilted_le_exp_mul}
-  \leanok
-  \uses{lem:sg-tal:perceptron-ratio-hessian}
-\talsource{The replica sums over $1\le\ell<\ell'\le n+2$ of (2.55)--(2.58)}
-Let $\nu=\mathrm{count}_E$ be a Gibbs law on a finite spin set, $G_l=\nu\{l\}$, $N_l=\sum_r\mathbf 1[\sigma_r=l]$, $X_l=N_l-nG_l$, $c$ a kernel and $f$ a function of $n$ replicas. Then
-\[
-\sum_{l,k}c_{lk}\bigl[X_lX_k-nG_l(\mathbf 1[l=k]-G_k)\bigr]-\sum_lc_{ll}X_l=\sum_{r\ne r'}c(\sigma_r,\sigma_{r'})-n\sum_r\sum_kG_k\bigl(c(\sigma_r,k)+c(k,\sigma_r)\bigr)+n(n+1)\sum_{l,k}G_lG_kc_{lk},
-\]
-and, integrating against $f$ over the replicas, $\langle f\Theta\rangle_n=\sum_{r\ne r'}\langle fc(\sigma_r,\sigma_{r'})\rangle_n-n\sum_r\bigl(\langle fc(\sigma_r,\sigma_*)\rangle_{n+1}+\langle fc(\sigma_*,\sigma_r)\rangle_{n+1}\bigr)+n(n+1)\langle fc(\sigma_*,\sigma_{**})\rangle_{n+2}$.
-\end{lemma}
-\begin{proof}
-  \leanok
-The pointwise identity follows by expanding the products and using $\sum_lg(l)N_l=\sum_rg(\sigma_r)$. For the integrated form, an extra replica is integrated out by the factorization of a function of fresh replicas (\texttt{integral\_pi\_fresh\_replica\_mul}) after writing $c(\sigma_r,\sigma_*)=\sum_a\mathbf 1[\sigma_r=a]c(a,\sigma_*)$ (\texttt{integral\_pi\_option\_kernel}, \texttt{integral\_pi\_option\_option\_kernel}), and $\int g\,d\nu=\sum_kG_kg(k)$.
-If $|c|\le m$ pointwise, the triangle inequality gives $|\langle f\Theta\rangle_n|\le\sum_{r\ne r'}\langle|f|m(\sigma_r,\sigma_{r'})\rangle_n+n\sum_r\bigl(\langle|f|m(\sigma_r,\sigma_*)\rangle_{n+1}+\langle|f|m(\sigma_*,\sigma_r)\rangle_{n+1}\bigr)+n(n+1)\langle|f|m(\sigma_*,\sigma_{**})\rangle_{n+2}$ (\texttt{abs\_integral\_theta\_le}), and each pair average of a random Gibbs state satisfies H\"older's inequality $\mathbb E\langle|F|\,m(\sigma_i,\sigma_j)\rangle\le(\mathbb E\langle|F|^p\rangle)^{1/p}(\mathbb E\langle m(\sigma_1,\sigma_2)^r\rangle)^{1/r}$ for $i\ne j$, the pair being marginalized to two replicas (\texttt{integral\_integral\_pair\_holder\_prob}, which holds on every state space).
-For kernels with $|c|\le\alpha d+\beta$ this gives the disorder-averaged estimate $|\mathbb E\langle f\Theta\rangle|\le(4n^2+n)\bigl(\alpha\,(\mathbb E\langle|f|^p\rangle)^{1/p}(\mathbb E\langle d(\sigma_1,\sigma_2)^r\rangle)^{1/r}+\beta\,\mathbb E\langle|f|\rangle\bigr)$ (\texttt{abs\_integral\_integral\_theta\_le}). This is the form of the estimate in (2.40), with $d=|R-q|$ and $\beta$ of the order $1/(N+1)$.
-Two families of site energies that differ by at most $C$ have $n$-replica averages of a nonnegative function that differ by at most the factor
-$e^{2nC}$, also after an average over the disorder (\texttt{integral\_integral\_count\_tilted\_le\_exp\_mul},
-\texttt{integral\_integral\_integral\_count\_tilted\_le\_exp\_mul}).
-
-\emph{Where the bound (2.40) is proved.} The Lean proof of Lemma~2.3.2 does not use the present lemma. It is the proof of
-Theorem~\ref{thm:sg-tal:perceptron-two-new-fields}, which also allows observables of the auxiliary coordinates and the factors
-$u'(S_v^r)$, and whose constant does not depend on the lower bound of $u$. The statement of the book is
-Theorem~\ref{thm:sg-tal:perceptron-cavity-lemma-232}.
-Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaKernelSum.lean}.
-\end{proof}
-
 \subsection{Integration by parts over the whole Gibbs family (Lemma 2.3.2, model-free form)}\label{sub:sg-tal:perceptron-model-free-ibp}
 
 The proof of Lemma~2.3.2 in the book computes $\frac{d}{dv}\nu_{t,v}(B_vf)$ by one long Gaussian integration by parts (2.52)--(2.58) in a family
@@ -2934,9 +2848,49 @@ integration by parts, a case of Theorem~\ref{thm:sg-tal:perceptron-tilted-rotati
 
 \emph{Difference from the printed calculation.} Differentiating the denominator $Z^{-n}$ in (2.35) introduces a factor
 $-n$ and one fresh replica. The coefficient in that step follows from the power in (2.35). The printed (2.41) has
-$-(n+1)$ in the corresponding term, where $n+1$ is the index of the fresh replica. For $f\equiv1$ and $B_v\equiv1$ the average is
-constant, and by the symmetry between replicas the derivative with the coefficient $-n$ is zero.
+$-(n+1)$ in the corresponding term, where $n+1$ is the index of the fresh replica. Theorem~\ref{thm:sg-tal:perceptron-derivative-241-counterexample} is a counterexample to the printed formula.
 \end{remark}
+
+\begin{theorem}[Counterexample to the coefficient printed in (2.41)]\label{thm:sg-tal:perceptron-derivative-241-counterexample}
+  \lean{SpinGlasses.integral_fresh_replica_cavity_v_neg,
+        SpinGlasses.not_hasDerivAt_cavity_v_printed,
+        SpinGlasses.exists_even_iteratedDeriv_abs_le}
+  \leanok
+  \uses{thm:sg-tal:perceptron-derivative-v}
+\talsource{Section~2.3, Eq.~(2.41)}
+Take one spin $\varepsilon$ and one constraint ($N=M=1$ in the book), $t=1$, $q=1$, $f\equiv1$, $n=2$ and
+$B_v=u'(S_v^1)u'(S_v^2)$. Let $u$ be bounded with two bounded derivatives, even, and $x\,u'(x)>0$ for $x\ne0$. The function
+$u=\tanh^2$ is an example, and it satisfies (2.7). Then
+\[
+ \nu_{t,1/2}\bigl(S_{1/2}^{3\prime}\,u'(S_{1/2}^3)\,u'(S_{1/2}^1)\,u'(S_{1/2}^2)\bigr)<0,
+\]
+and the derivative of $\nu_{t,v}(B_v)$ at $v=\frac12$ is not the right side of (2.41) with the coefficient $-(n+1)=-3$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative with the coefficient $-n$ is Theorem~\ref{thm:sg-tal:perceptron-derivative-v}. The two formulas differ by the
+average $T$ in the display, so it is enough to show $T<0$.
+
+Here $S_v=\sqrt v\,g\varepsilon+\sqrt{1-v}\,z$ with independent standard Gaussian $g,z$. At $v=\frac12$ the two states
+$\varepsilon=\pm1$ have the fields
+\[
+ X=\frac{z+g}{\sqrt2},\qquad Y=\frac{z-g}{\sqrt2},
+\]
+which are independent standard Gaussian variables, and the derivatives $S_v'$ are $-Y$ and $-X$. Write $P(x)=e^{u(x)}$ and
+$A(x)=u'(x)e^{u(x)}$. The three replicas are independent for fixed $g,z$, so
+\[
+ T=-\mathbb E\,\frac{\bigl(YA(X)+XA(Y)\bigr)\bigl(A(X)+A(Y)\bigr)^2}{\bigl(P(X)+P(Y)\bigr)^3}.
+\]
+$P$ is even and $A$ is odd. Averaging over the sign of $Y$ gives
+\[
+ T=-2\,\mathbb E\,\frac{XA(X)A(Y)^2+YA(Y)A(X)^2}{\bigl(P(X)+P(Y)\bigr)^3}.
+\]
+The numerator is positive when $X\ne0$ and $Y\ne0$, which holds almost surely.
+
+For $u=\tanh^2$ we have $xu'(x)=2x\tanh x\,(1-\tanh^2x)>0$ for $x\ne0$, and all derivatives of a polynomial in $\tanh$ are
+bounded.
+Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityFreshReplicaCoefficient.lean}.
+\end{proof}
 
 \subsection{Source statements of Section 2.3: Lemma 2.3.2 through Lemma 2.3.7}\label{sub:sg-tal:perceptron-cavity-source-results}
 
@@ -3856,7 +3810,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/RSFixedPoint.lean} and
 \end{proof}
 
 \begin{lemma}[Random log-partition functions along a square-root path]\label{lem:sg-tal:perceptron-log-partition-sqrt-path}
-  \lean{MeasureTheory.abs_log_integral_exp_le_integral_abs,
+  \lean{MeasureTheory.abs_log_integral_exp_le_exp_mul_integral_abs,
         MeasureTheory.continuousOn_integral_log_integral_exp_sqrt_path,
         MeasureTheory.integrable_and_hasDerivAt_integral_log_integral_exp_sqrt_path}
   \leanok
@@ -3869,7 +3823,8 @@ $A_\omega$, $C_\omega$ be measurable functions on that space. For $u:\mathbb R\t
  \varphi(t)=\int L_t\,dP .
 \]
 \begin{enumerate}
-\item If $f\le0$ is integrable for a probability measure $\rho$, then $|\log\int e^f\,d\rho|\le\int|f|\,d\rho$.
+\item If $f\le a$ is integrable for a probability measure $\rho$ and $a\ge0$, then
+$|\log\int e^f\,d\rho|\le e^a\int|f|\,d\rho$. For $f\le0$ the constant is $1$.
 \item Let $u$ be continuous, and for $t$ in a set $I\subseteq\mathbb R$ let $L_t$ be almost everywhere measurable with
 $|L_t|\le b$ almost everywhere, where $b$ is $P$-integrable. Then $\varphi$ is continuous on $I$. The endpoints $0$ and
 $1$ may belong to $I$, and $A_\omega$ and $C_\omega$ need not be integrable.
@@ -3889,7 +3844,8 @@ $P$-integrable, then the average below is $P$-integrable, and $\varphi$ is diffe
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Since $e^f\le1$, the logarithm is at most $0$, and Jensen's inequality gives $\log\int e^f\,d\rho\ge\int f\,d\rho$.
+(1) Since $\log x\le x-1$ and $|e^f-1|\le e^a|f|$, the logarithm is at most $e^a\int|f|\,d\rho$. Jensen's inequality
+gives $\log\int e^f\,d\rho\ge\int f\,d\rho\ge-\int|f|\,d\rho$.
 
 (2) For fixed $\omega$ the weight $e^{u(S_t)}$ is continuous in $t$ and at most $e^B$, so $L_t(\omega)$ is
 continuous in $t$ by dominated convergence. A second use of dominated convergence, with the bound $b$, gives the
@@ -4975,7 +4931,8 @@ conditional and labelled as such
 (Remark~\ref{rem:sg-tal:perceptron-comparison}). \\
 \hline
 (2.41) & Coefficient $-(n+1)$ from differentiating $Z^{-n}$ & Coefficient $-n$ and one fresh replica
-(Theorem~\ref{thm:sg-tal:perceptron-derivative-v}, Remark~\ref{rem:sg-tal:perceptron-derivative-241}). \\
+(Theorem~\ref{thm:sg-tal:perceptron-derivative-v}); the printed formula fails for $N=M=1$, $n=2$, $u=\tanh^2$
+(Theorem~\ref{thm:sg-tal:perceptron-derivative-241-counterexample}). \\
 \hline
 (2.84) & The factor $\frac12$ of (2.83) is dropped & The factor is kept; the printed bound follows
 (Theorem~\ref{thm:sg-tal:perceptron-rs-convergence}). \\
