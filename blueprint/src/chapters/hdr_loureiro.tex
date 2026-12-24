@@ -565,6 +565,24 @@ moment, the two iterations differ by a constant times $\sum_{k<K}E^N_k$. That ev
 and so has the event that the sum is small.
 \end{proof}
 
+\begin{theorem}[State evolution for unbounded matrix valued and block iterations]\label{thm:hdr:lipschitz-linear}
+\lean{ProbabilityTheory.exists_isAmpLipschitzDenoisers_mulVec,
+      ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_random_mulVec}
+\leanok
+\uses{thm:hdr:random-denoisers}
+\hdrsource{Lemma 4.1.1, after Javanmard and Montanari, and Gerbelot and Berthier}
+Let the denoiser at time $\tau$ read the linear combinations $Q_\tau x$ of the past iterates $x$. Then the
+conclusion of Theorem~\ref{thm:hdr:random-denoisers} holds for random denoisers of $Q_\tau x$ whose values at zero,
+derivatives and Lipschitz constants are bounded, and which converge in probability. The denoisers need not be
+bounded. When $Q_\tau$ selects the previous block of iterates these are the matrix valued and block iterations.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Composing with $Q_\tau$ preserves the hypotheses on the denoisers, with constants which only depend on those of the
+denoisers and on $Q_\tau$, and multiplies the errors by a constant.
+\end{proof}
+
 \begin{remark}[Lemma 4.1.1 and Remark 4.1.1: state evolution]\label{rem:hdr:state-evolution}
 \lean{ProbabilityTheory.rectAmpStateEvolution,
       ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction,
@@ -576,9 +594,8 @@ The library proves state evolution for rectangular approximate message passing w
 for symmetric approximate message passing with matrix valued iterates
 (Remark~\ref{rem:inference-lo:amp}), and for block denoisers with matrix valued iterates, which contains the
 rectangular case (Theorem~\ref{thm:hdr:block-amp-limit}). \emph{Not formalized:} the application to the
-multi-index model, which needs the labels as a column of the iterates, the overlaps (4.8), the combination of
-Theorem~\ref{thm:hdr:block-amp-limit} with Theorem~\ref{thm:hdr:random-denoisers}, unbounded denoisers and, for
-the thesis's general statement, non separable ones. Remark 4.1.1, that the state evolution map
+multi-index model, which needs the labels as a column of the iterates, the overlaps (4.8), convergence of the
+empirical parameters $V^t$, $A^t$ and, for the thesis's general statement, non separable denoisers. Remark 4.1.1, that the state evolution map
 preserves positive semidefiniteness, is the positivity of an integral of positive semidefinite matrices.
 \end{remark}
 

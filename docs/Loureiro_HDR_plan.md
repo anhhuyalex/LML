@@ -112,8 +112,11 @@ Existing: `tendsto_measureReal_ampMemField_matrix_goeAction` (symmetric, `q` col
    of bounded `f_n` would suffice), and they are bounded with Lipschitz derivative (inherited from the matrix
    theorem; a Lipschitz version needs `tendsto_measureReal_ampMemField_goeAction_of_lipschitz`).
    Empirical parameters in the denoisers: `..._of_tendsto_random_lipschitz` (AMPLipschitzStability.lean) allows
-   denoisers depending on the realisation which converge in probability. To do: the same for matrix-valued block
-   denoisers (compose with `IsAmpMemParameters`/the `𝐐` reading), and show `V_t`, `A_t` of the algorithm converge.
+   denoisers depending on the realisation which converge in probability.
+   Matrix-valued and block iterations with Lipschitz (unbounded) random denoisers:
+   `tendsto_measureReal_ampMemField_goeAction_of_random_mulVec` (AMPLipschitzLinear.lean), for any linear readings
+   of the past. To do: show that `V_t`, `A_t` of the algorithm converge in probability (an induction using the
+   theorem at earlier times); an indexed corollary for test functions of the `(k, a)` columns if a caller needs it.
 2. **Teacher as a column (no new theory).** Take `q = 2 r`. The first `r` columns of the `d`-side have the
    constant denoiser `w⋆` (side information). Their derivative is zero, so no Onsager term is subtracted and the
    `n`-side columns equal `A w⋆ = z` exactly at every step. Then `g_out (g z, ω)` is a function of one row.
