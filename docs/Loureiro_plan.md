@@ -2,7 +2,7 @@
 
 Source: [SpinGlasses_Loureiro_source_text.md](SpinGlasses_Loureiro_source_text.md) (3346 lines). Conventions:
 [portkey_autoformalization_prompt.md](portkey_autoformalization_prompt.md). Blueprint chapter:
-`blueprint/src/chapters/inference_loureiro.tex` (to be written; input after the two Zdeborova chapters).
+`blueprint/src/chapters/inference_loureiro.tex` (input after the two Zdeborova chapters).
 
 Every item of this plan appears in the blueprint chapter, with links to existing declarations. Every statement of the notes gets one of three outcomes in the blueprint: a link to existing Lean code, a new proof, or
 a remark saying why it is not formalized (heuristic derivation, simulation, or cited result with no proof in the notes).
@@ -70,7 +70,7 @@ bounded denoisers, so they already apply to Lipschitz denoisers.
   derivatives (`MeanSquareDeriv.lean`), with `nu'` from `RidgeSelfConsistentDeriv.lean` (any finite spectral measure)
   and the resolvent derivatives of `ResolventDeriv.lean`. Kept: `z = -lambda` real negative; test matrices general.
   Result 1 stays not formalized: it rests on the Gaussian equivalence principle, which is not a theorem of the notes.
-- **L10. Blueprint chapter, errata remarks, full checks, report.** Nodes are added with each package, not at the end.
+- **L10 (done). Blueprint chapter, errata remarks, full checks, report.** Nodes are added with each package, not at the end.
 
 ## Recorded as not formalized (with the reason)
 
