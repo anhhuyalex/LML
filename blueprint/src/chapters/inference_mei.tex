@@ -220,6 +220,116 @@ ground state energy per spin. The theorem holds for any finite configuration spa
 
 \section{Message passing and the TAP equations (Lectures 19--24)}
 
+\begin{theorem}[State evolution of approximate message passing in compressed sensing]\label{thm:mei:cs-amp}
+  \lean{ProbabilityTheory.csAmp,
+        ProbabilityTheory.csAmpObservation,
+        ProbabilityTheory.csStateEvolution,
+        ProbabilityTheory.tendsto_measureReal_csAmp}
+  \uses{thm:inference-zk:amp-rectangular}
+  \leanok
+\textbf{[Mei, Lecture 22; Donoho--Maleki--Montanari; Bayati--Montanari, Theorem 2].} Let
+$y=Ax_0+w$ with $A$ an $n\times d$ matrix of i.i.d.\ $N(0,1/n)$ entries, the entries of $x_0$ and of
+$w$ i.i.d.\ and bounded, and $d/n\to\alpha>0$. Start at $x^0=0$, $z^0=y$ and iterate
+\[x^{t+1}=\eta_t(A^Tz^t+x^t),\qquad
+z^{t+1}=y-Ax^{t+1}+\Big(\frac1n\sum_j\eta_t'\big((A^Tz^t+x^t)_j\big)\Big)z^t,\]
+where the $\eta_t$ have bounded Lipschitz derivatives. For $\psi$ pseudo-Lipschitz of order $2$,
+\[\frac1d\sum_j\psi\big((A^Tz^t+x^t)_j,x_{0j}\big)\to\mathbb E\,\psi(X+\tau_tZ,X)\]
+in probability, where $\tau_0^2=\mathbb EW^2+\alpha\,\mathbb EX^2$ and
+$\tau_{t+1}^2=\mathbb EW^2+\alpha\,\mathbb E(\eta_t(X+\tau_tZ)-X)^2$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:inference-zk:amp-rectangular}
+Put $u^{2t+1}=w-z^t$ and $v^{2t+2}=x_0-(A^Tz^t+x^t)$. These form one chain of rectangular message
+passing without a spike, with denoisers $(w,u)\mapsto u-w$ on the measurements and
+$(x_0,v)\mapsto\eta_t(x_0-v)-x_0$ on the signal, started at $v^0=x_0$ with denoiser $-x_0$.
+\end{proof}
+
+\begin{lemma}[Stability of the iteration]\label{lem:mei:cs-amp-stability}
+  \lean{ProbabilityTheory.exists_forall_norm_csAmp_le,
+        ProbabilityTheory.norm_csAmp_succ_sub_le,
+        ProbabilityTheory.abs_average_observation_sub_le}
+  \uses{thm:mei:cs-amp}
+  \leanok
+Suppose $\|A\|$, $d/n$, the signal and the noise are bounded. Then the iterates have bounded root
+mean square. Let two families of denoisers be $\delta$-close in root mean square at time $t$, with
+$|\eta_t-g_t|\le e$, and let $g_t'$ be within $e$ of $\eta_t'$ outside a set $T$ near which $\eta_t'$
+jumps. Then at time $t+1$ they differ by at most $C\,(\delta+e+\nu+(\delta/\tau)^2)$, where $\nu$
+bounds the proportion of coordinates of the effective observation of $g$ in $T$ and $\tau$ is the
+width of $T$.
+\end{lemma}
+\begin{proof}\leanok
+The two Onsager coefficients differ only through the coordinates in $T$, those at which the two
+observations are more than $\tau$ apart (at most $\|r-s\|^2/\tau^2$ of them), and the errors $e$.
+\end{proof}
+
+\begin{theorem}[State evolution for Lipschitz denoisers]\label{thm:mei:cs-amp-lipschitz}
+  \lean{ProbabilityTheory.IsAmpApproximation,
+        ProbabilityTheory.tendsto_measureReal_csAmp_of_approximation}
+  \uses{thm:mei:cs-amp, lem:mei:cs-amp-stability}
+  \leanok
+\textbf{[Bayati--Montanari, Theorem 2].} In the setting of Theorem~\ref{thm:mei:cs-amp}, let the
+$\eta_t$ be Lipschitz with a bounded derivative $\eta_t'$ which is piecewise Lipschitz with jumps in
+a closed set of Lebesgue measure zero, and which is a limit of derivatives of smooth denoisers
+uniformly away from the jumps. If $\tau_s>0$ for all $s<t$, as is the case when the noise is not
+almost surely zero, state evolution holds at time $t$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp, lem:mei:cs-amp-stability}
+By induction on $t$, the iterations for $\eta$ and for the smoothed denoisers $g^{(m)}$ are close
+with high probability when $m$ is large. State evolution for $g^{(m)}$ bounds the proportion $\nu$
+of coordinates near the jumps by the probability that $X+\tau_tZ$ is near them, which is small
+because $\tau_t>0$ and the jumps form a null set.
+\end{proof}
+
+\begin{theorem}[State evolution of the lasso iteration]\label{thm:mei:cs-amp-lasso}
+  \lean{ProbabilityTheory.isAmpApproximation_softThreshold,
+        ProbabilityTheory.tendsto_measureReal_csAmp_softThreshold,
+        TauCeti.lipschitzWith_softThreshold}
+  \uses{thm:mei:cs-amp-lipschitz, lem:mei:smoothed-pos-part}
+  \leanok
+\textbf{[Mei, Lecture 22; Donoho--Maleki--Montanari; Bayati--Montanari, Theorem 2].} State evolution
+holds when $\eta_t$ is soft thresholding at a level $\lambda_t\ge0$ and
+$\eta_t'(x)=\mathbf 1_{|x|>\lambda_t}$, under the same positivity of the variances.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-lipschitz, lem:mei:smoothed-pos-part}
+Soft thresholding is the difference of two positive parts, and smoothing them gives the denoisers
+required by Theorem~\ref{thm:mei:cs-amp-lipschitz}, with jumps at $\pm\lambda_t$.
+\end{proof}
+
+\begin{lemma}[A smoothing of the positive part]\label{lem:mei:smoothed-pos-part}
+  \lean{Real.abs_smoothedPosPart_sub_max_le,
+        Real.hasDerivAt_smoothedPosPart,
+        Real.lipschitzWith_smoothedPosPartDeriv,
+        TauCeti.softThreshold_eq_max_sub_max}
+  \leanok
+For $\varepsilon>0$ the function $((u+\varepsilon)_+^2-(u-\varepsilon)_+^2)/(4\varepsilon)$ is
+within $\varepsilon/4$ of $u_+$ and has a monotone Lipschitz derivative with values in $[0,1]$.
+This lemma is not in the source texts.
+\end{lemma}
+\begin{proof}\leanok
+Direct computation on the three intervals cut by $\pm\varepsilon$.
+\end{proof}
+
+\begin{theorem}[Fixed points of the iteration solve the lasso]\label{thm:mei:amp-fixed-point}
+  \lean{TauCeti.isLassoSolution_iff_eq_softThreshold_of_residual}
+  \leanok
+\textbf{[Bayati--Montanari, \emph{The LASSO risk for Gaussian matrices}].} Let $z=y-X\beta+bz$ with
+$b<1$ and $\theta\ge0$. Then $\beta$ minimizes $\frac12\|y-X\beta\|^2+\theta(1-b)\|\beta\|_1$ if and
+only if $\beta=\eta_\theta(\beta+X^Tz)$, where $\eta_\theta$ is soft thresholding.
+\end{theorem}
+\begin{proof}\leanok
+The residual is $y-X\beta=(1-b)z$, so the optimality conditions of the lasso are those of soft
+thresholding, multiplied by $1-b$.
+\end{proof}
+
+\begin{remark}[Comparison with Lecture 22 and Bayati--Montanari]\label{rem:mei:cs-amp}
+Bayati and Montanari assume finite moments of the signal and the noise and prove almost sure
+convergence. Here the signal and the noise are bounded and the convergence is in probability. Their
+proof conditions on the past of the iteration; here the Lipschitz case follows from the smooth case
+by stability of the iteration.
+\end{remark}
+
 \begin{remark}[Approximate message passing]\label{rem:mei:amp}
   \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz}
   \leanok

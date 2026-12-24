@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.ForMathlib.Data.Fintype.BlockIndex
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPIteration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiMulVec
@@ -16,8 +17,10 @@ The data is the `n × m` matrix `W = √(lam / n) u* v*ᵀ + ξ` with i.i.d. sta
 and the iteration is
 `u^(k+1) = W gv^k (v^k) / √n - (n⁻¹ ∑ j, gv^k' (v^k_j)) gu^(k-1) (u^(k-1))`,
 `v^(k+1) = Wᵀ gu^k (u^k) / √n - (n⁻¹ ∑ i, gu^k' (u^k_i)) gv^(k-1) (v^(k-1))`,
-started at `u^0 = u*`, `v^0 = v*`. An uninformative start is obtained with constant denoisers at
-step `0`.
+started at `u^0 = u*`, `v^0 = v*`. A denoiser also reads the entry of `u*` or `v*` of its
+coordinate, as in `gu^k (u*_i, u^k_i)`; with `lam = 0` these entries are arbitrary side information,
+such as the noise of a measurement. An uninformative start is obtained with denoisers at step `0`
+which do not depend on the iterate.
 
 The iteration splits into two chains, `u^0, v^1, u^2, …` and `v^0, u^1, v^2, …`. Both are read off
 one symmetric iteration on `n + m` coordinates in which the denoiser at time `τ` reads the iterate
@@ -50,7 +53,7 @@ namespace ProbabilityTheory
 
 section Iteration
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ] (lam : ℝ) (gu gv gu' gv' : ℕ → ℝ → ℝ)
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] (lam : ℝ) (gu gv gu' gv' : ℕ → ℝ → ℝ → ℝ)
 
 /-- `rectAmpMulVec n lam u v ξ y` applies the data matrix `√(lam / n) u* v*ᵀ + ξ`, divided by
 `√n`, to `y`. -/
@@ -68,36 +71,36 @@ scoped macro:max "rectAmpVecMul " n:term:max ppSpace lam:term:max ppSpace u:term
 (12.87)-(12.89)): the pair `(u^k, v^k)` for the signals `u`, `v` and the noise `ξ`. -/
 def rectAmpField (u : ι → ℝ) (v : κ → ℝ) (ξ : ι → κ → ℝ) : ℕ → (ι → ℝ) × (κ → ℝ)
   | 0 => (u, v)
-  | 1 => (rectAmpMulVec (Fintype.card ι) lam u v ξ fun j => gv 0 (v j),
-      rectAmpVecMul (Fintype.card ι) lam u v ξ fun i => gu 0 (u i))
+  | 1 => (rectAmpMulVec (Fintype.card ι) lam u v ξ fun j => gv 0 (v j) (v j),
+      rectAmpVecMul (Fintype.card ι) lam u v ξ fun i => gu 0 (u i) (u i))
   | k + 2 =>
     let p := rectAmpField u v ξ k
     let q := rectAmpField u v ξ (k + 1)
-    (fun i => rectAmpMulVec (Fintype.card ι) lam u v ξ (fun j => gv (k + 1) (q.2 j)) i -
-        (Fintype.card ι : ℝ)⁻¹ * (∑ j, gv' (k + 1) (q.2 j)) * gu k (p.1 i),
-      fun j => rectAmpVecMul (Fintype.card ι) lam u v ξ (fun i => gu (k + 1) (q.1 i)) j -
-        (Fintype.card ι : ℝ)⁻¹ * (∑ i, gu' (k + 1) (q.1 i)) * gv k (p.2 j))
+    (fun i => rectAmpMulVec (Fintype.card ι) lam u v ξ (fun j => gv (k + 1) (v j) (q.2 j)) i -
+        (Fintype.card ι : ℝ)⁻¹ * (∑ j, gv' (k + 1) (v j) (q.2 j)) * gu k (u i) (p.1 i),
+      fun j => rectAmpVecMul (Fintype.card ι) lam u v ξ (fun i => gu (k + 1) (u i) (q.1 i)) j -
+        (Fintype.card ι : ℝ)⁻¹ * (∑ i, gu' (k + 1) (u i) (q.1 i)) * gv k (v j) (p.2 j))
 
 variable (u : ι → ℝ) (v : κ → ℝ) (ξ : ι → κ → ℝ)
 
 theorem rectAmpField_zero : rectAmpField lam gu gv gu' gv' u v ξ 0 = (u, v) := (rfl)
 
 theorem rectAmpField_one : rectAmpField lam gu gv gu' gv' u v ξ 1 =
-    (rectAmpMulVec (Fintype.card ι) lam u v ξ fun j => gv 0 (v j),
-      rectAmpVecMul (Fintype.card ι) lam u v ξ fun i => gu 0 (u i)) := (rfl)
+    (rectAmpMulVec (Fintype.card ι) lam u v ξ fun j => gv 0 (v j) (v j),
+      rectAmpVecMul (Fintype.card ι) lam u v ξ fun i => gu 0 (u i) (u i)) := (rfl)
 
 /-- The recursion of the iteration. -/
 theorem rectAmpField_add_two (k : ℕ) : rectAmpField lam gu gv gu' gv' u v ξ (k + 2) =
     (fun i => rectAmpMulVec (Fintype.card ι) lam u v ξ
-          (fun j => gv (k + 1) ((rectAmpField lam gu gv gu' gv' u v ξ (k + 1)).2 j)) i -
+          (fun j => gv (k + 1) (v j) ((rectAmpField lam gu gv gu' gv' u v ξ (k + 1)).2 j)) i -
         (Fintype.card ι : ℝ)⁻¹ *
-          (∑ j, gv' (k + 1) ((rectAmpField lam gu gv gu' gv' u v ξ (k + 1)).2 j)) *
-          gu k ((rectAmpField lam gu gv gu' gv' u v ξ k).1 i),
+          (∑ j, gv' (k + 1) (v j) ((rectAmpField lam gu gv gu' gv' u v ξ (k + 1)).2 j)) *
+          gu k (u i) ((rectAmpField lam gu gv gu' gv' u v ξ k).1 i),
       fun j => rectAmpVecMul (Fintype.card ι) lam u v ξ
-          (fun i => gu (k + 1) ((rectAmpField lam gu gv gu' gv' u v ξ (k + 1)).1 i)) j -
+          (fun i => gu (k + 1) (u i) ((rectAmpField lam gu gv gu' gv' u v ξ (k + 1)).1 i)) j -
         (Fintype.card ι : ℝ)⁻¹ *
-          (∑ i, gu' (k + 1) ((rectAmpField lam gu gv gu' gv' u v ξ (k + 1)).1 i)) *
-          gv k ((rectAmpField lam gu gv gu' gv' u v ξ k).2 j)) := (rfl)
+          (∑ i, gu' (k + 1) (u i) ((rectAmpField lam gu gv gu' gv' u v ξ (k + 1)).1 i)) *
+          gv k (v j) ((rectAmpField lam gu gv gu' gv' u v ξ k).2 j)) := (rfl)
 
 end Iteration
 
@@ -118,9 +121,30 @@ theorem IsAmpDenoiser.lipschitzWith {g g' : ℕ → ℝ → ℝ} {L M : ℕ → 
     rw [(h.hasDerivAt k x).deriv]
     exact_mod_cast h.abs_deriv_le k x
 
+/-- Denoisers which also read one real number of side information per coordinate, such as the
+entry of a signal or of the measurement noise: for each value `s` of it they have bounded Lipschitz
+derivatives, with constants independent of `s`, they are jointly measurable and bounded at `0`. -/
+structure IsAmpSideDenoiser (g g' : ℕ → ℝ → ℝ → ℝ) (B L M : ℕ → ℝ≥0) : Prop where
+  isAmpDenoiser : ∀ s, IsAmpDenoiser (fun k => g k s) (fun k => g' k s) L M
+  measurable : ∀ k, Measurable fun p : ℝ × ℝ => g k p.1 p.2
+  abs_zero_le : ∀ k s, |g k s 0| ≤ B k
+
+/-- Denoisers which ignore the side information. -/
+theorem IsAmpDenoiser.isAmpSideDenoiser {g g' : ℕ → ℝ → ℝ} {L M : ℕ → ℝ≥0}
+    (h : IsAmpDenoiser g g' L M) :
+    IsAmpSideDenoiser (fun k _ => g k) (fun k _ => g' k) (fun k => ‖g k 0‖₊) L M :=
+  ⟨fun _ => h, fun k => (h.measurable k).comp measurable_snd, fun _ _ => le_rfl⟩
+
+/-- The derivative of a denoiser with side information is jointly measurable. -/
+theorem IsAmpSideDenoiser.measurable_deriv {g g' : ℕ → ℝ → ℝ → ℝ} {B L M : ℕ → ℝ≥0}
+    (h : IsAmpSideDenoiser g g' B L M) (k : ℕ) :
+    Measurable fun p : ℝ × ℝ => g' k p.1 p.2 :=
+  measurable_uncurry_of_hasDerivAt (G := g k) (G' := g' k) (h.measurable k)
+    fun s x => (h.isAmpDenoiser s).hasDerivAt k x
+
 section StateEvolution
 
-variable (μu μv : Measure ℝ) (lam α : ℝ) (gu gv : ℕ → ℝ → ℝ)
+variable (μu μv : Measure ℝ) (lam α : ℝ) (gu gv : ℕ → ℝ → ℝ → ℝ)
 
 /-- The state evolution recursion of the rectangular iteration (Zdeborová, (12.97)-(12.100)): the
 pairs `((μu_k, τu_k), (μv_k, τv_k))`. -/
@@ -128,10 +152,10 @@ def rectAmpStateEvolution : ℕ → (ℝ × ℝ) × (ℝ × ℝ)
   | 0 => ((1, 0), (1, 0))
   | k + 1 =>
     let c := rectAmpStateEvolution k
-    ((√lam * α * ∫ q, q.1 * gv k (c.2.1 * q.1 + c.2.2 * q.2) ∂μv.prod (gaussianReal 0 1),
-        √(α * ∫ q, gv k (c.2.1 * q.1 + c.2.2 * q.2) ^ 2 ∂μv.prod (gaussianReal 0 1))),
-      (√lam * ∫ q, q.1 * gu k (c.1.1 * q.1 + c.1.2 * q.2) ∂μu.prod (gaussianReal 0 1),
-        √(∫ q, gu k (c.1.1 * q.1 + c.1.2 * q.2) ^ 2 ∂μu.prod (gaussianReal 0 1))))
+    ((√lam * α * ∫ q, q.1 * gv k q.1 (c.2.1 * q.1 + c.2.2 * q.2) ∂μv.prod (gaussianReal 0 1),
+        √(α * ∫ q, gv k q.1 (c.2.1 * q.1 + c.2.2 * q.2) ^ 2 ∂μv.prod (gaussianReal 0 1))),
+      (√lam * ∫ q, q.1 * gu k q.1 (c.1.1 * q.1 + c.1.2 * q.2) ∂μu.prod (gaussianReal 0 1),
+        √(∫ q, gu k q.1 (c.1.1 * q.1 + c.1.2 * q.2) ^ 2 ∂μu.prod (gaussianReal 0 1))))
 
 theorem rectAmpStateEvolution_zero :
     rectAmpStateEvolution μu μv lam α gu gv 0 = ((1, 0), (1, 0)) := (rfl)
@@ -139,16 +163,16 @@ theorem rectAmpStateEvolution_zero :
 /-- The recursion of state evolution. -/
 theorem rectAmpStateEvolution_succ (k : ℕ) : rectAmpStateEvolution μu μv lam α gu gv (k + 1) =
     let c := rectAmpStateEvolution μu μv lam α gu gv k
-    ((√lam * α * ∫ q, q.1 * gv k (c.2.1 * q.1 + c.2.2 * q.2) ∂μv.prod (gaussianReal 0 1),
-        √(α * ∫ q, gv k (c.2.1 * q.1 + c.2.2 * q.2) ^ 2 ∂μv.prod (gaussianReal 0 1))),
-      (√lam * ∫ q, q.1 * gu k (c.1.1 * q.1 + c.1.2 * q.2) ∂μu.prod (gaussianReal 0 1),
-        √(∫ q, gu k (c.1.1 * q.1 + c.1.2 * q.2) ^ 2 ∂μu.prod (gaussianReal 0 1)))) := (rfl)
+    ((√lam * α * ∫ q, q.1 * gv k q.1 (c.2.1 * q.1 + c.2.2 * q.2) ∂μv.prod (gaussianReal 0 1),
+        √(α * ∫ q, gv k q.1 (c.2.1 * q.1 + c.2.2 * q.2) ^ 2 ∂μv.prod (gaussianReal 0 1))),
+      (√lam * ∫ q, q.1 * gu k q.1 (c.1.1 * q.1 + c.1.2 * q.2) ∂μu.prod (gaussianReal 0 1),
+        √(∫ q, gu k q.1 (c.1.1 * q.1 + c.1.2 * q.2) ^ 2 ∂μu.prod (gaussianReal 0 1)))) := (rfl)
 
 end StateEvolution
 
 section Covariance
 
-variable (μu μv : Measure ℝ) (lam α : ℝ) (gu gv : ℕ → ℝ → ℝ)
+variable (μu μv : Measure ℝ) (lam α : ℝ) (gu gv : ℕ → ℝ → ℝ → ℝ)
 
 /-- The covariances of the Gaussian parts of the rectangular iteration at two times: the pair
 `(E Zu_k Zu_l, E Zv_k Zv_l)`. -/
@@ -157,9 +181,9 @@ def rectAmpCovariance : ℕ → ℕ → ℝ × ℝ
     let s := rectAmpStateEvolution μu μv lam α gu gv k
     let t := rectAmpStateEvolution μu μv lam α gu gv l
     let c := rectAmpCovariance k l
-    (α * ∫ q, gv k (s.2.1 * q.1 + q.2 0) * gv l (t.2.1 * q.1 + q.2 1) ∂μv.prod
+    (α * ∫ q, gv k q.1 (s.2.1 * q.1 + q.2 0) * gv l q.1 (t.2.1 * q.1 + q.2 1) ∂μv.prod
         (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) !![s.2.2 ^ 2, c.2; c.2, t.2.2 ^ 2]),
-      ∫ q, gu k (s.1.1 * q.1 + q.2 0) * gu l (t.1.1 * q.1 + q.2 1) ∂μu.prod
+      ∫ q, gu k q.1 (s.1.1 * q.1 + q.2 0) * gu l q.1 (t.1.1 * q.1 + q.2 1) ∂μu.prod
         (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) !![s.1.2 ^ 2, c.1; c.1, t.1.2 ^ 2]))
   | _, _ => 0
 
@@ -179,32 +203,37 @@ theorem rectAmpCovariance_succ_succ (k l : ℕ) :
       let s := rectAmpStateEvolution μu μv lam α gu gv k
       let t := rectAmpStateEvolution μu μv lam α gu gv l
       let c := rectAmpCovariance μu μv lam α gu gv k l
-      (α * ∫ q, gv k (s.2.1 * q.1 + q.2 0) * gv l (t.2.1 * q.1 + q.2 1) ∂μv.prod
+      (α * ∫ q, gv k q.1 (s.2.1 * q.1 + q.2 0) * gv l q.1 (t.2.1 * q.1 + q.2 1) ∂μv.prod
           (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
             !![s.2.2 ^ 2, c.2; c.2, t.2.2 ^ 2]),
-        ∫ q, gu k (s.1.1 * q.1 + q.2 0) * gu l (t.1.1 * q.1 + q.2 1) ∂μu.prod
+        ∫ q, gu k q.1 (s.1.1 * q.1 + q.2 0) * gu l q.1 (t.1.1 * q.1 + q.2 1) ∂μu.prod
           (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
             !![s.1.2 ^ 2, c.1; c.1, t.1.2 ^ 2])) := (rfl)
 
 /-- The variances of state evolution are the covariances of a time with itself. -/
 theorem rectAmpCovariance_self [SFinite μu] [SFinite μv] (hα : 0 ≤ α)
-    (hgu : ∀ k, Measurable (gu k)) (hgv : ∀ k, Measurable (gv k)) (k : ℕ) :
+    (hgu : ∀ k, Measurable fun q : ℝ × ℝ => gu k q.1 q.2)
+    (hgv : ∀ k, Measurable fun q : ℝ × ℝ => gv k q.1 q.2) (k : ℕ) :
     rectAmpCovariance μu μv lam α gu gv k k =
       ((rectAmpStateEvolution μu μv lam α gu gv k).1.2 ^ 2,
         (rectAmpStateEvolution μu μv lam α gu gv k).2.2 ^ 2) := by
   induction k with
   | zero => simp [rectAmpStateEvolution_zero, Prod.ext_iff]
   | succ k ih =>
-    have h (ρ : Measure ℝ) [SFinite ρ] (g : ℝ → ℝ) (hg : Measurable g) (m τ : ℝ) :
-        ∫ q, g (m * q.1 + q.2 0) * g (m * q.1 + q.2 1) ∂ρ.prod
+    have h (ρ : Measure ℝ) [SFinite ρ] (g : ℝ → ℝ → ℝ)
+        (hg : Measurable fun q : ℝ × ℝ => g q.1 q.2) (m τ : ℝ) :
+        ∫ q, g q.1 (m * q.1 + q.2 0) * g q.1 (m * q.1 + q.2 1) ∂ρ.prod
           (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) !![τ ^ 2, τ ^ 2; τ ^ 2, τ ^ 2]) =
-        ∫ q, g (m * q.1 + τ * q.2) ^ 2 ∂ρ.prod (gaussianReal 0 1) := by
+        ∫ q, g q.1 (m * q.1 + τ * q.2) ^ 2 ∂ρ.prod (gaussianReal 0 1) := by
       have hS : !![τ ^ 2, τ ^ 2; τ ^ 2, τ ^ 2] = Matrix.of fun _ _ : Fin 2 => τ ^ 2 := by
         ext a b
         fin_cases a <;> fin_cases b <;> rfl
       rw [hS, integral_prod_multivariateGaussian_const_sq ρ τ
-        (F := fun q => g (m * q.1 + q.2 0) * g (m * q.1 + q.2 1))
-        ((hg.comp (by fun_prop)).mul (hg.comp (by fun_prop)))]
+        (F := fun q => g q.1 (m * q.1 + q.2 0) * g q.1 (m * q.1 + q.2 1))
+        ((hg.comp (by fun_prop : Measurable fun q : ℝ × EuclideanSpace ℝ (Fin 2) =>
+            (q.1, m * q.1 + q.2 0))).mul
+          (hg.comp (by fun_prop : Measurable fun q : ℝ × EuclideanSpace ℝ (Fin 2) =>
+            (q.1, m * q.1 + q.2 1))))]
       simp only [sq]
     rw [rectAmpCovariance_succ_succ, rectAmpStateEvolution_succ]
     dsimp only
@@ -222,25 +251,27 @@ side information `s` of a coordinate is its block and its signal entry. -/
 scoped macro:max "rectAmpChainDenoiser " gu:term:max ppSpace gv:term:max ppSpace c:term:max
     ppSpace k:term:max ppSpace s:term:max ppSpace x:term:max : term =>
   `(ite (Prod.fst $s = xor $c (Nat.bodd $k))
-    (bif Prod.fst $s then $gv $k $x else $gu $k $x) 0)
+    (bif Prod.fst $s then $gv $k (Prod.snd $s) $x
+      else $gu $k (Prod.snd $s) $x) 0)
 
-theorem rectAmpChainDenoiser_active {gu gv : ℕ → ℝ → ℝ} {c a : Bool} {k : ℕ}
+theorem rectAmpChainDenoiser_active {gu gv : ℕ → ℝ → ℝ → ℝ} {c a : Bool} {k : ℕ}
     (h : xor c k.bodd = a) (y x : ℝ) :
-    rectAmpChainDenoiser gu gv c k (a, y) x = bif a then gv k x else gu k x := by
+    rectAmpChainDenoiser gu gv c k (a, y) x = bif a then gv k y x else gu k y x := by
   simp [h]
 
-theorem rectAmpChainDenoiser_inactive {gu gv : ℕ → ℝ → ℝ} {c a : Bool} {k : ℕ}
+theorem rectAmpChainDenoiser_inactive {gu gv : ℕ → ℝ → ℝ → ℝ} {c a : Bool} {k : ℕ}
     (h : xor c k.bodd ≠ a) (y x : ℝ) : rectAmpChainDenoiser gu gv c k (a, y) x = 0 := by
   simp [h.symm]
 
 /-- Denoisers with a bounded Lipschitz derivative keep these properties along a chain. -/
-theorem isAmpDenoiser_rectAmpChain {gu gv gu' gv' : ℕ → ℝ → ℝ} {L M : ℕ → ℝ≥0}
-    (hu : IsAmpDenoiser gu gu' L M) (hv : IsAmpDenoiser gv gv' L M) (c : Bool)
-    (s : Bool × ℝ) :
+theorem isAmpDenoiser_rectAmpChain {gu gv gu' gv' : ℕ → ℝ → ℝ → ℝ} {L M : ℕ → ℝ≥0}
+    (c : Bool) (s : Bool × ℝ)
+    (hu : IsAmpDenoiser (fun k => gu k s.2) (fun k => gu' k s.2) L M)
+    (hv : IsAmpDenoiser (fun k => gv k s.2) (fun k => gv' k s.2) L M) :
     IsAmpDenoiser (fun k x => rectAmpChainDenoiser gu gv c k s x)
       (fun k x => rectAmpChainDenoiser gu' gv' c k s x) L M := by
-  have h (g g' : ℕ → ℝ → ℝ) (k : ℕ) : (fun x => rectAmpChainDenoiser g g' c k s x) =
-      if s.1 = xor c k.bodd then (bif s.1 then g' k else g k) else fun _ => 0 := by
+  have h (g g' : ℕ → ℝ → ℝ → ℝ) (k : ℕ) : (fun x => rectAmpChainDenoiser g g' c k s x) =
+      if s.1 = xor c k.bodd then (bif s.1 then g' k s.2 else g k s.2) else fun _ => 0 := by
     funext x
     split_ifs
     · cases s.1 <;> rfl
@@ -257,18 +288,21 @@ theorem isAmpDenoiser_rectAmpChain {gu gv gu' gv' : ℕ → ℝ → ℝ} {L M : 
     exacts [hu.lipschitzWith_deriv k, hv.lipschitzWith_deriv k, LipschitzWith.const' _,
       LipschitzWith.const' _]
 
-theorem measurable_rectAmpChainDenoiser {gu gv : ℕ → ℝ → ℝ} (hu : ∀ k, Measurable (gu k))
-    (hv : ∀ k, Measurable (gv k)) (c : Bool) (k : ℕ) :
+theorem measurable_rectAmpChainDenoiser {gu gv : ℕ → ℝ → ℝ → ℝ}
+    (hu : ∀ k, Measurable fun q : ℝ × ℝ => gu k q.1 q.2)
+    (hv : ∀ k, Measurable fun q : ℝ × ℝ => gv k q.1 q.2) (c : Bool) (k : ℕ) :
     Measurable fun p : ℝ × (Bool × ℝ) => rectAmpChainDenoiser gu gv c k p.2 p.1 := by
   have hb (a : Bool) : MeasurableSet {p : ℝ × (Bool × ℝ) | p.2.1 = a} :=
     measurable_snd.fst (measurableSet_singleton a)
-  have hc : Measurable fun p : ℝ × (Bool × ℝ) => bif p.2.1 then gv k p.1 else gu k p.1 := by
-    have h : (fun p : ℝ × (Bool × ℝ) => bif p.2.1 then gv k p.1 else gu k p.1) =
-        fun p => if p.2.1 = true then gv k p.1 else gu k p.1 := by
+  have hc : Measurable fun p : ℝ × (Bool × ℝ) =>
+      bif p.2.1 then gv k p.2.2 p.1 else gu k p.2.2 p.1 := by
+    have h : (fun p : ℝ × (Bool × ℝ) => bif p.2.1 then gv k p.2.2 p.1 else gu k p.2.2 p.1) =
+        fun p => if p.2.1 = true then gv k p.2.2 p.1 else gu k p.2.2 p.1 := by
       funext p
       cases p.2.1 <;> rfl
     rw [h]
-    exact Measurable.ite (hb true) ((hv k).comp measurable_fst) ((hu k).comp measurable_fst)
+    have hp : Measurable fun p : ℝ × (Bool × ℝ) => (p.2.2, p.1) := by fun_prop
+    exact Measurable.ite (hb true) ((hv k).comp hp) ((hu k).comp hp)
   exact Measurable.ite (hb _) hc measurable_const
 
 /-! ### Reading the chain from the symmetric iteration -/
@@ -320,7 +354,8 @@ scoped macro:max "rectAmpChainField " r:term:max ppSpace lam:term:max ppSpace gu
 
 /-- At the time `2 k + c`, the joint iteration applies the denoiser of the chain `c` at step
 `k`. -/
-theorem rectAmpDenoiser_two_mul_add (gu gv : ℕ → ℝ → ℝ) (c : Bool) (k : ℕ) (s : Bool × ℝ) (x : ℝ) :
+theorem rectAmpDenoiser_two_mul_add (gu gv : ℕ → ℝ → ℝ → ℝ) (c : Bool) (k : ℕ) (s : Bool × ℝ)
+    (x : ℝ) :
     rectAmpDenoiser gu gv (2 * k + c.toNat) s x = rectAmpChainDenoiser gu gv c k s x := by
   have h1 : (2 * k + c.toNat).bodd = c := by cases c <;> simp [Nat.bodd_mul]
   have h2 : (2 * k + c.toNat) / 2 = k := by cases c <;> simp; omega
@@ -331,7 +366,7 @@ theorem rectAmpDenoiser_two_mul_add (gu gv : ℕ → ℝ → ℝ) (c : Bool) (k 
 scoped macro:max "rectAmpBlockLaw " μu:term:max ppSpace μv:term:max ppSpace a:term:max : term =>
   `(Measure.map (Prod.mk $a) (bif $a then $μv else $μu))
 
-variable {lam : ℝ} {gu gv gu' gv' : ℕ → ℝ → ℝ} {c : Bool} {x : ι ⊕ κ → ℝ}
+variable {lam : ℝ} {gu gv gu' gv' : ℕ → ℝ → ℝ → ℝ} {c : Bool} {x : ι ⊕ κ → ℝ}
   {G : EuclideanSpace ℝ ((ι ⊕ κ) × (ι ⊕ κ))}
 
 local notation "𝐫" => ((Fintype.card (ι ⊕ κ) : ℝ) / Fintype.card ι)
@@ -401,20 +436,21 @@ private theorem goeMul_elim_right (y : κ → ℝ) (i : ι) :
 
 omit [Fintype ι] [Fintype κ] in
 /-- The chain denoiser of a coordinate whose side information names its block. -/
-private theorem chainDenoiser_of_block {gu gv : ℕ → ℝ → ℝ} {c : Bool} {k : ℕ}
+private theorem chainDenoiser_of_block {gu gv : ℕ → ℝ → ℝ → ℝ} {c : Bool} {k : ℕ}
     {y : ι ⊕ κ → Bool × ℝ} (hy : ∀ i, (y i).1 = Sum.isRight i) (a : ι ⊕ κ) (x : ℝ) :
     rectAmpChainDenoiser gu gv c k (y a) x =
-      if Sum.isRight a = xor c k.bodd then bif Sum.isRight a then gv k x else gu k x else 0 := by
+      if Sum.isRight a = xor c k.bodd then
+        bif Sum.isRight a then gv k (y a).2 x else gu k (y a).2 x else 0 := by
   rw [hy]
 
 /-- The chains start at the signal. -/
-private theorem chainField_zero {gu gv gu' gv' : ℕ → ℝ → ℝ} {c : Bool} {y : ι ⊕ κ → Bool × ℝ} :
+private theorem chainField_zero {gu gv gu' gv' : ℕ → ℝ → ℝ → ℝ} {c : Bool} {y : ι ⊕ κ → Bool × ℝ} :
     rectAmpChainField 𝐫 lam gu gv gu' gv' c y G 0 = WithLp.toLp 2 fun i => (y i).2 := by
   have h : 2 * 0 + c.toNat - 1 = 0 := by cases c <;> rfl
   rw [h, ampMemField_zero]
 
 /-- The recursion of the symmetric iteration of a chain. -/
-private theorem chainField_succ {gu gv gu' gv' : ℕ → ℝ → ℝ} {c : Bool} {y : ι ⊕ κ → Bool × ℝ}
+private theorem chainField_succ {gu gv gu' gv' : ℕ → ℝ → ℝ → ℝ} {c : Bool} {y : ι ⊕ κ → Bool × ℝ}
     (k : ℕ) :
     rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k + 1) =
       goeAction G k (fun j => if j ≤ k then WithLp.toLp 2 (fun a => √𝐫 *
@@ -453,23 +489,23 @@ private theorem chainField_succ {gu gv gu' gv' : ℕ → ℝ → ℝ} {c : Bool}
 
 omit [Fintype ι] [Fintype κ] in
 /-- The denoised values of the symmetric iteration are supported on the active block. -/
-private theorem chain_drive {gu gv : ℕ → ℝ → ℝ} {c : Bool} {k : ℕ} {y : ι ⊕ κ → Bool × ℝ}
+private theorem chain_drive {gu gv : ℕ → ℝ → ℝ → ℝ} {c : Bool} {k : ℕ} {y : ι ⊕ κ → Bool × ℝ}
     (hy : ∀ i, (y i).1 = Sum.isRight i) (r : ℝ) (h : EuclideanSpace ℝ (ι ⊕ κ)) :
     (WithLp.toLp 2 fun a => r * rectAmpChainDenoiser gu gv c k (y a) (h a)) =
       WithLp.toLp 2 (if xor c k.bodd = false then
-          Sum.elim (fun i => r * gu k (h (Sum.inl i))) 0
-        else Sum.elim 0 fun j => r * gv k (h (Sum.inr j))) := by
+          Sum.elim (fun i => r * gu k (y (Sum.inl i)).2 (h (Sum.inl i))) 0
+        else Sum.elim 0 fun j => r * gv k (y (Sum.inr j)).2 (h (Sum.inr j))) := by
   ext a
   change r * rectAmpChainDenoiser gu gv c k (y a) (h a) = _
   rw [chainDenoiser_of_block hy]
   cases a <;> cases h' : xor c k.bodd <;> simp
 
 /-- The Onsager coefficient of the symmetric iteration. -/
-private theorem chain_onsager {gu' gv' : ℕ → ℝ → ℝ} {c : Bool} {k : ℕ} {y : ι ⊕ κ → Bool × ℝ}
+private theorem chain_onsager {gu' gv' : ℕ → ℝ → ℝ → ℝ} {c : Bool} {k : ℕ} {y : ι ⊕ κ → Bool × ℝ}
     (hy : ∀ i, (y i).1 = Sum.isRight i) (r : ℝ) (h : EuclideanSpace ℝ (ι ⊕ κ)) :
     ∑ a, r * rectAmpChainDenoiser gu' gv' c k (y a) (h a) =
-      if xor c k.bodd = false then ∑ i, r * gu' k (h (Sum.inl i))
-      else ∑ j, r * gv' k (h (Sum.inr j)) := by
+      if xor c k.bodd = false then ∑ i, r * gu' k (y (Sum.inl i)).2 (h (Sum.inl i))
+      else ∑ j, r * gv' k (y (Sum.inr j)).2 (h (Sum.inr j)) := by
   simp only [chainDenoiser_of_block hy, Fintype.sum_sum_type]
   cases h' : xor c k.bodd <;> simp
 
@@ -479,7 +515,8 @@ private theorem chainField_one_inl (hn : 0 < Fintype.card ι) {y : ι ⊕ κ →
     (i : ι) :
     rectAmpChainField 𝐫 lam gu gv gu' gv' c y G 1 (Sum.inl i) =
       rectAmpMulVec (Fintype.card ι) lam (fun i => (y (Sum.inl i)).2) (fun j => (y (Sum.inr j)).2)
-        (fun i j => rectAmpCrossNoise G (i, j)) (fun j => gv 0 (y (Sum.inr j)).2) i := by
+        (fun i j => rectAmpCrossNoise G (i, j))
+        (fun j => gv 0 (y (Sum.inr j)).2 (y (Sum.inr j)).2) i := by
   have hN : (0 : ℝ) < Fintype.card (ι ⊕ κ) := by
     rw [Fintype.card_sum]
     exact_mod_cast Nat.add_pos_left hn _
@@ -494,7 +531,7 @@ private theorem chainField_one_inl (hn : 0 < Fintype.card ι) {y : ι ⊕ κ →
     sum_const_zero, zero_add]
   rw [goeMul_elim_right]
   refine (chain_step hN hn lam (y (Sum.inl i)).2 (fun j => rectAmpCrossNoise G (i, j))
-    (fun j => gv 0 (y (Sum.inr j)).2) fun j => (y (Sum.inr j)).2).trans ?_
+    (fun j => gv 0 (y (Sum.inr j)).2 (y (Sum.inr j)).2) fun j => (y (Sum.inr j)).2).trans ?_
   exact congrArg (· / _) (sum_congr rfl fun j _ => by ring)
 
 /-- The first step on the block `true`. -/
@@ -503,7 +540,8 @@ private theorem chainField_one_inr (hn : 0 < Fintype.card ι) {y : ι ⊕ κ →
     (j : κ) :
     rectAmpChainField 𝐫 lam gu gv gu' gv' c y G 1 (Sum.inr j) =
       rectAmpVecMul (Fintype.card ι) lam (fun i => (y (Sum.inl i)).2) (fun j => (y (Sum.inr j)).2)
-        (fun i j => rectAmpCrossNoise G (i, j)) (fun i => gu 0 (y (Sum.inl i)).2) j := by
+        (fun i j => rectAmpCrossNoise G (i, j))
+        (fun i => gu 0 (y (Sum.inl i)).2 (y (Sum.inl i)).2) j := by
   have hN : (0 : ℝ) < Fintype.card (ι ⊕ κ) := by
     rw [Fintype.card_sum]
     exact_mod_cast Nat.add_pos_left hn _
@@ -517,7 +555,7 @@ private theorem chainField_one_inr (hn : 0 < Fintype.card ι) {y : ι ⊕ κ →
     Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, sum_const_zero, add_zero]
   rw [goeMul_elim_left]
   exact chain_step hN hn lam (y (Sum.inr j)).2 (fun i => rectAmpCrossNoise G (i, j))
-    (fun i => gu 0 (y (Sum.inl i)).2) fun i => (y (Sum.inl i)).2
+    (fun i => gu 0 (y (Sum.inl i)).2 (y (Sum.inl i)).2) fun i => (y (Sum.inl i)).2
 
 /-- A later step on the block `false`. -/
 private theorem chainField_add_two_inl (hn : 0 < Fintype.card ι) {y : ι ⊕ κ → Bool × ℝ}
@@ -527,8 +565,9 @@ private theorem chainField_add_two_inl (hn : 0 < Fintype.card ι) {y : ι ⊕ κ
     (ih0 : ∀ i, rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k (Sum.inl i) = u i) (i : ι) :
     rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k + 2) (Sum.inl i) =
       rectAmpMulVec (Fintype.card ι) lam (fun i => (y (Sum.inl i)).2) (fun j => (y (Sum.inr j)).2)
-          (fun i j => rectAmpCrossNoise G (i, j)) (fun j => gv (k + 1) (v j)) i -
-        (Fintype.card ι : ℝ)⁻¹ * (∑ j, gv' (k + 1) (v j)) * gu k (u i) := by
+          (fun i j => rectAmpCrossNoise G (i, j)) (fun j => gv (k + 1) (y (Sum.inr j)).2 (v j)) i -
+        (Fintype.card ι : ℝ)⁻¹ * (∑ j, gv' (k + 1) (y (Sum.inr j)).2 (v j)) *
+          gu k (y (Sum.inl i)).2 (u i) := by
   have hN : (0 : ℝ) < Fintype.card (ι ⊕ κ) := by
     rw [Fintype.card_sum]
     exact_mod_cast Nat.add_pos_left hn _
@@ -547,7 +586,7 @@ private theorem chainField_add_two_inl (hn : 0 < Fintype.card ι) {y : ι ⊕ κ
   rw [goeMul_elim_right, ← mul_sum]
   congr 1
   · refine (chain_step hN hn lam (y (Sum.inl i)).2 (fun j => rectAmpCrossNoise G (i, j))
-      (fun j => gv (k + 1) (v j)) fun j => (y (Sum.inr j)).2).trans ?_
+      (fun j => gv (k + 1) (y (Sum.inr j)).2 (v j)) fun j => (y (Sum.inr j)).2).trans ?_
     exact congrArg (· / _) (sum_congr rfl fun j _ => by ring)
   · exact onsager_rescale hN (Nat.cast_pos.2 hn) _ _
 
@@ -559,8 +598,9 @@ private theorem chainField_add_two_inr (hn : 0 < Fintype.card ι) {y : ι ⊕ κ
     (ih0 : ∀ j, rectAmpChainField 𝐫 lam gu gv gu' gv' c y G k (Sum.inr j) = v j) (j : κ) :
     rectAmpChainField 𝐫 lam gu gv gu' gv' c y G (k + 2) (Sum.inr j) =
       rectAmpVecMul (Fintype.card ι) lam (fun i => (y (Sum.inl i)).2) (fun j => (y (Sum.inr j)).2)
-          (fun i j => rectAmpCrossNoise G (i, j)) (fun i => gu (k + 1) (u i)) j -
-        (Fintype.card ι : ℝ)⁻¹ * (∑ i, gu' (k + 1) (u i)) * gv k (v j) := by
+          (fun i j => rectAmpCrossNoise G (i, j)) (fun i => gu (k + 1) (y (Sum.inl i)).2 (u i)) j -
+        (Fintype.card ι : ℝ)⁻¹ * (∑ i, gu' (k + 1) (y (Sum.inl i)).2 (u i)) *
+          gv k (y (Sum.inr j)).2 (v j) := by
   have hN : (0 : ℝ) < Fintype.card (ι ⊕ κ) := by
     rw [Fintype.card_sum]
     exact_mod_cast Nat.add_pos_left hn _
@@ -579,7 +619,7 @@ private theorem chainField_add_two_inr (hn : 0 < Fintype.card ι) {y : ι ⊕ κ
   rw [goeMul_elim_left, ← mul_sum]
   congr 1
   · exact chain_step hN hn lam (y (Sum.inr j)).2 (fun i => rectAmpCrossNoise G (i, j))
-      (fun i => gu (k + 1) (u i)) fun i => (y (Sum.inl i)).2
+      (fun i => gu (k + 1) (y (Sum.inl i)).2 (u i)) fun i => (y (Sum.inl i)).2
   · exact onsager_rescale hN (Nat.cast_pos.2 hn) _ _
 
 /-- Each chain is the restriction of the symmetric iteration to the active block. -/
@@ -628,7 +668,7 @@ end Embedding
 
 section Measurable
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ] {lam : ℝ} {gu gv gu' gv' : ℕ → ℝ → ℝ}
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] {lam : ℝ} {gu gv gu' gv' : ℕ → ℝ → ℝ → ℝ}
   {P : Type*} [MeasurableSpace P] {u : P → ι → ℝ} {v : P → κ → ℝ} {ξ : P → ι → κ → ℝ}
 
 private theorem measurable_rectAmpMulVec (hu : Measurable u) (hv : Measurable v)
@@ -644,13 +684,16 @@ private theorem measurable_rectAmpVecMul (hu : Measurable u) (hv : Measurable v)
   Measurable.of_eval fun j => by
     fun_prop
 
-private theorem measurable_coordinatewise {α : Type*} {g : ℝ → ℝ} (hg : Measurable g)
-    {w : P → α → ℝ} (hw : Measurable w) : Measurable fun p a => g (w p a) :=
-  Measurable.of_eval fun a => hg.comp ((measurable_pi_apply a).comp hw)
+private theorem measurable_coordinatewise {α : Type*} {g : ℝ → ℝ → ℝ}
+    (hg : Measurable fun q : ℝ × ℝ => g q.1 q.2) {s w : P → α → ℝ} (hs : Measurable s)
+    (hw : Measurable w) : Measurable fun p a => g (s p a) (w p a) :=
+  Measurable.of_eval fun a => hg.comp
+    (((measurable_pi_apply a).comp hs).prodMk ((measurable_pi_apply a).comp hw))
 
-theorem measurable_rectAmpField (hgu : ∀ k, Measurable (gu k))
-    (hgv : ∀ k, Measurable (gv k)) (hgu' : ∀ k, Measurable (gu' k))
-    (hgv' : ∀ k, Measurable (gv' k)) (hu : Measurable u) (hv : Measurable v)
+theorem measurable_rectAmpField (hgu : ∀ k, Measurable fun q : ℝ × ℝ => gu k q.1 q.2)
+    (hgv : ∀ k, Measurable fun q : ℝ × ℝ => gv k q.1 q.2)
+    (hgu' : ∀ k, Measurable fun q : ℝ × ℝ => gu' k q.1 q.2)
+    (hgv' : ∀ k, Measurable fun q : ℝ × ℝ => gv' k q.1 q.2) (hu : Measurable u) (hv : Measurable v)
     (hξ : Measurable ξ) :
     ∀ k, Measurable fun p => rectAmpField lam gu gv gu' gv' (u p) (v p) (ξ p) k := by
   intro k
@@ -659,30 +702,30 @@ theorem measurable_rectAmpField (hgu : ∀ k, Measurable (gu k))
     match k with
     | 0 => exact hu.prodMk hv
     | 1 =>
-      exact (measurable_rectAmpMulVec hu hv hξ (measurable_coordinatewise (hgv 0) hv)).prodMk
-        (measurable_rectAmpVecMul hu hv hξ (measurable_coordinatewise (hgu 0) hu))
+      exact (measurable_rectAmpMulVec hu hv hξ (measurable_coordinatewise (hgv 0) hv hv)).prodMk
+        (measurable_rectAmpVecMul hu hv hξ (measurable_coordinatewise (hgu 0) hu hu))
     | k + 2 =>
       have h0 := ih k (by omega)
       have h1 := ih (k + 1) (by omega)
       have hU := measurable_rectAmpMulVec (lam := lam) hu hv hξ
-        (measurable_coordinatewise (hgv (k + 1)) h1.snd)
+        (measurable_coordinatewise (hgv (k + 1)) hv h1.snd)
       have hV := measurable_rectAmpVecMul (lam := lam) hu hv hξ
-        (measurable_coordinatewise (hgu (k + 1)) h1.fst)
-      have hb' : Measurable fun p => ∑ j, gv' (k + 1)
+        (measurable_coordinatewise (hgu (k + 1)) hu h1.fst)
+      have hb' : Measurable fun p => ∑ j, gv' (k + 1) (v p j)
           ((rectAmpField lam gu gv gu' gv' (u p) (v p) (ξ p) (k + 1)).2 j) :=
         Finset.measurable_sum _ fun j _ => (measurable_pi_apply j).comp
-          (measurable_coordinatewise (hgv' _) h1.snd)
-      have hb : Measurable fun p => ∑ i, gu' (k + 1)
+          (measurable_coordinatewise (hgv' (k + 1)) hv h1.snd)
+      have hb : Measurable fun p => ∑ i, gu' (k + 1) (u p i)
           ((rectAmpField lam gu gv gu' gv' (u p) (v p) (ξ p) (k + 1)).1 i) :=
         Finset.measurable_sum _ fun i _ => (measurable_pi_apply i).comp
-          (measurable_coordinatewise (hgu' _) h1.fst)
+          (measurable_coordinatewise (hgu' (k + 1)) hu h1.fst)
       simp only [rectAmpField_add_two]
       refine Measurable.prodMk (Measurable.of_eval fun i => ?_)
         (Measurable.of_eval fun j => ?_)
       · exact ((measurable_pi_apply i).comp hU).sub ((hb'.const_mul _).mul
-          ((measurable_pi_apply i).comp (measurable_coordinatewise (hgu k) h0.fst)))
+          ((measurable_pi_apply i).comp (measurable_coordinatewise (hgu k) hu h0.fst)))
       · exact ((measurable_pi_apply j).comp hV).sub ((hb.const_mul _).mul
-          ((measurable_pi_apply j).comp (measurable_coordinatewise (hgv k) h0.snd)))
+          ((measurable_pi_apply j).comp (measurable_coordinatewise (hgv k) hv h0.snd)))
 
 end Measurable
 
