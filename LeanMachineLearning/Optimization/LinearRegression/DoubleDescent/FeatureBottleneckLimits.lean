@@ -53,8 +53,8 @@ private theorem measurable_trace_inv_gram {p q : ℕ} :
   have hW : Measurable fun W : Fin p → Fin q → ℝ => (Matrix.of W : Matrix (Fin p) (Fin q) ℝ) :=
     Measurable.of_eval_matrix _ fun i k => (measurable_pi_apply k).comp (measurable_pi_apply i)
   have h := Matrix.measurable_nonsing_inv.comp
-    (measurable_matrix_mul (measurable_matrix_transpose hW) hW)
-  exact Finset.measurable_sum _ fun i _ => measurable_matrix_entry h i i
+    (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)
+  exact Finset.measurable_sum _ fun i _ => h.eval_matrix (i := i) (j := i)
 
 /-- **The variance trace of the feature-bottleneck estimator has the law of `Tr ((Gᵀ G)⁻¹)`.**
 Let `S` be a fixed matrix with `Sᵀ S` invertible and `X` an `m × n₀` Gaussian matrix, `Z = X S`.
@@ -70,7 +70,7 @@ theorem measure_trace_inv_gram_mul_gram_mem {m n n₀ : ℕ} (S : Matrix (Fin n�
         {G | ((Matrix.of G)ᵀ * Matrix.of G)⁻¹.trace ∈ B} := by
   obtain ⟨Q, R, hQ, hR, -, hSQR⟩ := exists_orthonormal_factor S hS
   have hmap := map_gaussianMatrix_mul_orthonormal (ρ := Fin m) Q hQ
-  have hrot := NTK.measurable_array_mul_const (ρ := Fin m) Q
+  have hrot := Matrix.measurable_array_mul_const (m := Fin m) Q
   have hset : MeasurableSet {G : Fin m → Fin n → ℝ |
       ((Matrix.of G)ᵀ * Matrix.of G)⁻¹.trace ∈ B} := measurable_trace_inv_gram hB
   conv_rhs => rw [← hmap, Measure.map_apply hrot hset]
@@ -160,7 +160,7 @@ theorem measurePreserving_mulVec_mul_orthonormal {m n₀ n : ℕ}
       ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n => gaussianReal 0 1)) := by
   obtain ⟨Qa, hQa, hlast, hcast⟩ := exists_orthonormal_snoc Q hQ u hu hQu
-  have hrot := NTK.measurable_array_mul_const (ρ := Fin m) Qa
+  have hrot := Matrix.measurable_array_mul_const (m := Fin m) Qa
   have h1 : MeasurePreserving (fun X : Fin m → Fin n₀ → ℝ => fun i k => (Matrix.of X * Qa) i k)
       (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin n₀ => gaussianReal 0 1)
       (Measure.pi fun _ : Fin m => Measure.pi fun _ : Fin (n + 1) => gaussianReal 0 1) :=
@@ -209,7 +209,7 @@ theorem measure_featureBias_deviation_le {m q n₀ : ℕ} (hqm : q + 1 ≤ m)
   have hQθp : Qᵀ *ᵥ θp = 0 := by
     rw [hθp, Matrix.mulVec_sub, Matrix.mulVec_mulVec, hQ, Matrix.one_mulVec, sub_self]
   -- almost surely the frame `G = X Q` has full column rank
-  have hrot := NTK.measurable_array_mul_const (ρ := Fin m) Q
+  have hrot := Matrix.measurable_array_mul_const (m := Fin m) Q
   have hunit : ∀ᵐ X ∂μX, IsUnit ((Matrix.of X * Q)ᵀ * (Matrix.of X * Q)).det := by
     refine ae_of_ae_map (p := fun G : Fin m → Fin (q + 1) → ℝ =>
       IsUnit ((Matrix.of G)ᵀ * Matrix.of G).det) hrot.aemeasurable ?_
@@ -303,22 +303,22 @@ theorem measurable_featureBias {m n n₀ : ℕ} (θ : Fin n₀ → ℝ) :
               Matrix.of x.1 - 1) *ᵥ θ := by
   have hX : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n₀ → Fin n → ℝ) =>
       (Matrix.of x.1 : Matrix (Fin m) (Fin n₀) ℝ) :=
-    measurable_matrix_of measurable_fst
+    Measurable.matrix_of measurable_fst
   have hS : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n₀ → Fin n → ℝ) =>
       (Matrix.of x.2 : Matrix (Fin n₀) (Fin n) ℝ) :=
-    measurable_matrix_of measurable_snd
-  have hZ := measurable_matrix_mul hX hS
+    Measurable.matrix_of measurable_snd
+  have hZ := Measurable.matrix_mul hX hS
   have hInv := Matrix.measurable_nonsing_inv.comp
-    (measurable_matrix_mul (measurable_matrix_transpose hZ) hZ)
-  have hM := measurable_matrix_mul hS (measurable_matrix_mul hInv (measurable_matrix_transpose hZ))
-  have hMX := measurable_matrix_mul hM hX
+    (Measurable.matrix_mul (Measurable.matrix_transpose hZ) hZ)
+  have hM := Measurable.matrix_mul hS (Measurable.matrix_mul hInv (Measurable.matrix_transpose hZ))
+  have hMX := Measurable.matrix_mul hM hX
   have hD : Measurable fun x : (Fin m → Fin n₀ → ℝ) × (Fin n₀ → Fin n → ℝ) =>
       ((Matrix.of x.2 * (((Matrix.of x.1 * Matrix.of x.2)ᵀ * (Matrix.of x.1 * Matrix.of x.2))⁻¹ *
         (Matrix.of x.1 * Matrix.of x.2)ᵀ)) * Matrix.of x.1 - 1 : Matrix (Fin n₀) (Fin n₀) ℝ) :=
     Measurable.of_eval_matrix _ fun i j => by
       simp only [Matrix.sub_apply]
-      exact (measurable_matrix_entry hMX i j).sub measurable_const
-  have hv := measurable_mulVec hD (measurable_const (a := θ))
+      exact (hMX.eval_matrix (i := i) (j := j)).sub measurable_const
+  have hv := Measurable.matrix_mulVec hD (measurable_const (a := θ))
   exact Measurable.dotProduct hv hv
 
 /-- **Two-stage union bound for a product of probability spaces.** Let `s2` and `Rb` be measurable,
@@ -584,7 +584,7 @@ theorem measure_featureVariance_joint_le {m n n₀ : ℕ} (hnn₀ : n ≤ n₀) 
     have hm : Measurable fun z : (Fin n₀ → Fin n → ℝ) × (Fin m → Fin n₀ → ℝ) =>
         (((Matrix.of z.2 * Matrix.of z.1)ᵀ * (Matrix.of z.2 * Matrix.of z.1))⁻¹ *
           ((Matrix.of z.1)ᵀ * Matrix.of z.1)).trace :=
-      measurable_matrix_trace (by fun_prop)
+      Measurable.matrix_trace (by fun_prop)
     exact hm hB
   refine le_trans (measure_prod_swap_le μX μS E) ?_
   refine measure_prod_le_of_ae_section_le μS μX hmE ?_

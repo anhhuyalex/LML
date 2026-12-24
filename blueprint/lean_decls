@@ -855,11 +855,9 @@ Matrix.isOrthogonalProjection_gramProjector
 Matrix.gramProjector_mul_self
 Matrix.mul_eq_mul_gramProjector_mul
 Matrix.transpose_mulVec_eq_gramProjector_add
-NTK.measurable_matrix_entry
-NTK.measurable_vec_entry
-NTK.measurable_matrix_mul
-NTK.measurable_matrix_transpose
-NTK.measurable_mulVec
+Measurable.matrix_mul
+Measurable.matrix_transpose
+Measurable.matrix_mulVec
 Measurable.dotProduct
 Matrix.measurable_nonsing_inv
 NTK.measurable_orthogonalComplement

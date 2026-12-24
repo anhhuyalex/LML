@@ -75,22 +75,23 @@ private lemma measurable_whitenedError {Ω : Type*} [MeasurableSpace Ω] {M : Ω
       let u := G ω *ᵥ ((lam • 1 + (M ω * G ω)ᵀ * (M ω * G ω))⁻¹ *ᵥ
         ((M ω * G ω)ᵀ *ᵥ (M ω *ᵥ w + ξ ω))) - w
       u ⬝ᵥ (Γ₀ *ᵥ u) := by
-  have hMG := measurable_matrix_mul hM hG
+  have hMG := Measurable.matrix_mul hM hG
   have hreg : Measurable fun ω => lam • (1 : Matrix q q ℝ) + (M ω * G ω)ᵀ * (M ω * G ω) :=
     Measurable.of_eval_matrix _ fun i j => measurable_const.add
-      (measurable_matrix_entry (measurable_matrix_mul (measurable_matrix_transpose hMG) hMG) i j)
-  have hu := (measurable_mulVec hG (measurable_mulVec (measurable_nonsing_inv.comp hreg)
-    (measurable_mulVec (measurable_matrix_transpose hMG)
-      ((measurable_mulVec hM (measurable_const (a := w))).add hξ)))).sub
+      ((Measurable.matrix_mul (Measurable.matrix_transpose hMG) hMG).eval_matrix (i := i) (j := j))
+  have hu := (Measurable.matrix_mulVec hG (Measurable.matrix_mulVec
+    (measurable_nonsing_inv.comp hreg)
+    (Measurable.matrix_mulVec (Measurable.matrix_transpose hMG)
+      ((Measurable.matrix_mulVec hM (measurable_const (a := w))).add hξ)))).sub
     (measurable_const (a := w))
-  exact Finset.measurable_sum _ fun i _ => (measurable_vec_entry hu i).mul
-    (measurable_vec_entry (measurable_mulVec (measurable_const (a := Γ₀)) hu) i)
+  exact Finset.measurable_sum _ fun i _ => ((measurable_pi_apply i).comp hu).mul
+    ((measurable_pi_apply i).comp (Measurable.matrix_mulVec (measurable_const (a := Γ₀)) hu))
 
 /-- Multiplying each layer of a family of arrays on the right by a fixed matrix is measurable. -/
 private lemma measurable_layerProducts {I : Type*} {ρ K Q : I → Type*} [∀ l, Fintype (K l)]
     (E : ∀ l, Matrix (K l) (Q l) ℝ) :
     Measurable fun (Z : ∀ l, ρ l → K l → ℝ) l i j => (Matrix.of (Z l) * E l) i j :=
-  Measurable.of_eval fun l => (measurable_array_mul_const (E l)).comp (measurable_pi_apply l)
+  Measurable.of_eval fun l => (Matrix.measurable_array_mul_const (E l)).comp (measurable_pi_apply l)
 
 /-- The law of a function of the three independent pieces, when the first two are transformed. -/
 private lemma map_eq_map_map_prod {α β α' β' γ E : Type*} [MeasurableSpace α] [MeasurableSpace β]
@@ -142,13 +143,15 @@ theorem map_randomFeatureRidgeError_eq {I : Type*} [Fintype I] {ρ K K' Q : I �
     u ⬝ᵥ (((S * D)ᵀ * (S * D)) *ᵥ u) with hΦdef
   have hΦ : Measurable Φ :=
     measurable_whitenedError (M := fun x : ((p → n → ℝ) × (∀ l, ρ l → Q l → ℝ)) × (p → ℝ) =>
-        Matrix.of x.1.1) (measurable_matrix_of (measurable_fst.comp measurable_fst))
+        Matrix.of x.1.1) (Measurable.matrix_of (measurable_fst.comp measurable_fst))
       (hΨ.comp (measurable_snd.comp measurable_fst)) measurable_snd lam (D⁻¹ *ᵥ w)
       ((S * D)ᵀ * (S * D))
   set γ : Measure (p → n → ℝ) := Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1
-  rw [map_eq_map_map_prod (measurable_array_mul_const (S * D)) (measurable_layerProducts A) hΦ
+  rw [map_eq_map_map_prod (Matrix.measurable_array_mul_const (S * D))
+      (measurable_layerProducts A) hΦ
       fun ω => ?_,
-    map_eq_map_map_prod (measurable_array_mul_const S') (measurable_layerProducts B) hΦ fun ω => ?_]
+    map_eq_map_map_prod (Matrix.measurable_array_mul_const S')
+      (measurable_layerProducts B) hΦ fun ω => ?_]
   · rw [map_mul_pi_pi_gaussianReal_eq_of_gram_eq (A := S * D) (B := S') hS.symm,
       map_mul_pi_gaussianReal_eq_of_gram_eq hAB]
   · have h := dotProduct_ridgeError_eq_whitened (Matrix.of ω.1.1) S' 1 (by simp)

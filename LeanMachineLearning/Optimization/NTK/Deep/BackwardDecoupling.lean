@@ -349,7 +349,7 @@ lemma paramsMeasurable_updateWh_matrix (n : ℕ) (k : Fin (d - 1)) :
     by_cases h : ℓ = k
     · subst h
       simp only [DeepMLPParams.updateWh_Wh_self]
-      exact measurable_matrix_entry measurable_fst j i
+      exact measurable_fst.eval_matrix (i := j) (j := i)
     · simp only [DeepMLPParams.updateWh_Wh_of_ne _ _ h]
       exact (paramsMeasurable_deepParams d n0 n).Wh ℓ j i |>.comp measurable_snd
   Wd j := (paramsMeasurable_deepParams d n0 n).Wd j |>.comp measurable_snd

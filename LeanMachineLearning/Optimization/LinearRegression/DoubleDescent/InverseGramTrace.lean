@@ -42,8 +42,8 @@ private theorem measurable_inv_gram_entry {p q : ℕ} (j k : Fin q) :
     Measurable fun W : Fin p → Fin q → ℝ => ((Matrix.of W)ᵀ * Matrix.of W)⁻¹ j k := by
   have hW : Measurable fun W : Fin p → Fin q → ℝ => (Matrix.of W : Matrix (Fin p) (Fin q) ℝ) :=
     Measurable.of_eval_matrix _ fun i k => (measurable_pi_apply k).comp (measurable_pi_apply i)
-  exact measurable_matrix_entry (Matrix.measurable_nonsing_inv.comp
-    (measurable_matrix_mul (measurable_matrix_transpose hW) hW)) j k
+  exact (Matrix.measurable_nonsing_inv.comp
+    (Measurable.matrix_mul (Measurable.matrix_transpose hW) hW)).eval_matrix (i := j) (j := k)
 
 /-- **Mean of a diagonal entry of the inverse Gram matrix.** For a `p × (q+1)` Gaussian matrix
 with `q + 2 < p`, `E ((Wᵀ W)⁻¹)ⱼⱼ = 1 / (p - q - 2)`, since `((Wᵀ W)⁻¹)ⱼⱼ ~ 1 / χ²_(p-q)` and

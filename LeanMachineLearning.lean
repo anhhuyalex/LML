@@ -584,6 +584,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotPr
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Instances
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixInverse
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable

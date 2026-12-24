@@ -90,11 +90,11 @@ lemma measurable_resid :
       (measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_fst)
   have hP : Measurable fun z : (Fin n₀ → Fin n → ℝ) × (Fin n₀ → ℝ) =>
       gramProjector (Matrix.of z.1) :=
-    measurable_matrix_mul (measurable_matrix_mul hS
+    Measurable.matrix_mul (Measurable.matrix_mul hS
       (Matrix.measurable_nonsing_inv.comp
-        (measurable_matrix_mul (measurable_matrix_transpose hS) hS)))
-      (measurable_matrix_transpose hS)
-  have h1 := measurable_mulVec (measurable_orthogonalComplement hP) measurable_snd
+        (Measurable.matrix_mul (Measurable.matrix_transpose hS) hS)))
+      (Measurable.matrix_transpose hS)
+  have h1 := Measurable.matrix_mulVec (measurable_orthogonalComplement hP) measurable_snd
   exact Measurable.dotProduct h1 h1
 
 /-- Residual energy under left multiplication by an orthogonal matrix. -/

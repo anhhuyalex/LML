@@ -160,8 +160,9 @@ Lemma 12.2.1 itself (`RandomFeatureWhitening`, `Matrix.mul_eq_mul_of_chain`): th
 `D G C⁻¹` with `G` any measurable function of the layer products, so widths may vary and no sign
 condition on the ridge parameter is needed. Kept: real entries and Gaussian data (the reduction is
 Gaussian rotation invariance).
-To do: move the model-independent measurability lemmas of `NTK/Foundations/MatrixMeasurability` to
-`ForMathlib` and compare them with `TauCeti.measurable_matrix_mul` (many callers).
+Done: the matrix measurability lemmas moved from `NTK` to
+`ForMathlib/MeasureTheory/MeasurableSpace/MatrixOps`, over any measurable semiring. They are the
+composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multiplication map.
 
 **Open:**
 * Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:

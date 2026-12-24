@@ -114,7 +114,7 @@ theorem measure_preimage_mul_orthonormal_le {ρ ι κ : Type*} [Fintype ρ] [Fin
     (Measure.pi fun _ : ρ => Measure.pi fun _ : ι => gaussianReal 0 1)
         {W | (fun i k => (Matrix.of W * Q) i k) ∈ E} ≤
       (Measure.pi fun _ : ρ => Measure.pi fun _ : κ => gaussianReal 0 1) E := by
-  have hfm := NTK.measurable_array_mul_const (ρ := ρ) Q
+  have hfm := Matrix.measurable_array_mul_const (m := ρ) Q
   rw [← map_gaussianMatrix_mul_orthonormal (ρ := ρ) Q hQ]
   exact Measure.le_map_apply hfm.aemeasurable E
 
@@ -383,7 +383,7 @@ theorem map_inv_gram_diag_gaussianMatrix {p q : ℕ} (hqp : q + 1 ≤ p) (j : Fi
           (measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_snd))
     have hv : Measurable fun y : (Fin p → ℝ) × (Fin p → Fin q → ℝ) =>
         (1 - Matrix.gramProjector (Matrix.of y.2)) *ᵥ y.1 :=
-      NTK.measurable_mulVec (NTK.measurable_orthogonalComplement hP) measurable_fst
+      Measurable.matrix_mulVec (NTK.measurable_orthogonalComplement hP) measurable_fst
     exact (Measurable.dotProduct hv hv).inv
   have hlam : ∀ᵐ W' ∂B, A.map (fun g => F (g, W')) =
       (stdGaussian (EuclideanSpace ℝ (Fin (p - q)))).map (fun x => (‖x‖ ^ 2)⁻¹) := by
@@ -399,8 +399,8 @@ theorem map_inv_gram_diag_gaussianMatrix {p q : ℕ} (hqp : q + 1 ≤ p) (j : Fi
           ((1 - Matrix.gramProjector (Matrix.of W')) *ᵥ g)) := rfl
     have hm1 : Measurable fun g : Fin p → ℝ => ((1 - Matrix.gramProjector (Matrix.of W')) *ᵥ g) ⬝ᵥ
         ((1 - Matrix.gramProjector (Matrix.of W')) *ᵥ g) :=
-      Measurable.dotProduct (NTK.measurable_mulVec measurable_const measurable_id)
-        (NTK.measurable_mulVec measurable_const measurable_id)
+      Measurable.dotProduct (Measurable.matrix_mulVec measurable_const measurable_id)
+        (Measurable.matrix_mulVec measurable_const measurable_id)
     rw [e, ← Measure.map_map measurable_inv hm1, hlaw,
       Measure.map_map measurable_inv (by fun_prop)]
     rfl
