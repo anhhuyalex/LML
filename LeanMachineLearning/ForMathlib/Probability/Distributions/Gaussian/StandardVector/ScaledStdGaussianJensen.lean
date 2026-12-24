@@ -85,8 +85,9 @@ theorem integrable_and_integral_quartic_map_inv_sqrt_smul_stdGaussian {ι : Type
           3 * (∑ i, f i * ‖x i‖ ^ 4) / s ^ 2 := by
   have h3 : ∫ y : ℝ, y ^ 3 ∂gaussianReal 0 1 = 0 := by
     simpa using integral_pow_scaled_gaussianReal_of_odd 1 (m := 3) (by decide)
+  have hs2 : (√s)⁻¹ ^ 2 = s⁻¹ := by rw [inv_pow, Real.sq_sqrt hs.le]
   have hs4 : (√s)⁻¹ ^ 4 = (s ^ 2)⁻¹ := by
-    rw [inv_pow, show (4 : ℕ) = 2 * 2 from rfl, pow_mul, Real.sq_sqrt hs.le]
+    rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, hs2, inv_pow]
   set ν : Measure E := (stdGaussian E).map fun g => (√s)⁻¹ • g
   have hadd {p q : E → ℝ} {y z : ℝ} (hp : Integrable p ν ∧ ∫ v, p v ∂ν = y)
       (hq : Integrable q ν ∧ ∫ v, q v ∂ν = z) :
@@ -103,8 +104,8 @@ theorem integrable_and_integral_quartic_map_inv_sqrt_smul_stdGaussian {ι : Type
   have hk := integrable_and_integral_sum_inner_pow_map_inv_sqrt_smul_stdGaussian s x
   obtain ⟨hi, he⟩ := hadd (hadd (hadd (hadd (hadd hc hw) (hk a 2)) hn) (hk t 3)) (hk f 4)
   refine ⟨hi, he.trans ?_⟩
-  rw [h3, hs4, integral_sq_gaussianReal_zero_one, integral_pow_four_gaussianReal_zero_one,
-    inv_pow, Real.sq_sqrt hs.le]
+  simp only [h3, hs2, hs4, integral_sq_gaussianReal_zero_one,
+    integral_pow_four_gaussianReal_zero_one]
   ring
 
 end ProbabilityTheory

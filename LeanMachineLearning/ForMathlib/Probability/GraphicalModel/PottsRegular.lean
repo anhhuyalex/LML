@@ -47,8 +47,8 @@ theorem ferromagnetFreeEntropy_two (β h : ℝ) (d : ℕ) :
   set c := exp J * cosh J with hc
   have hc0 : 0 < c := mul_pos (exp_pos _) (cosh_pos _)
   have hedge (x : ℝ) : 1 - (1 - exp (-β)) * ((1 + x) / 2) = c * (1 + tanh J * x) := by
-    rw [one_sub_mul_eq_exp_mul_cosh_sinh, show -(β / 2) = J by rw [hJ]; ring,
-      show β / 2 = -J by rw [hJ]; ring, cosh_neg, sinh_neg, hc, tanh_eq_sinh_div_cosh]
+    rw [one_sub_mul_eq_exp_mul_cosh_sinh, show β / 2 = -J by rw [hJ]; ring]
+    simp only [neg_neg, cosh_neg, sinh_neg, hc, tanh_eq_sinh_div_cosh]
     have := (cosh_pos J).ne'
     field_simp
     ring

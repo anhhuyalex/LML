@@ -86,7 +86,7 @@ theorem interp_cavity_field_dotProducts {N : ℕ} {s t q : ℝ}
   have hq2 : Real.sqrt (1 - q) * Real.sqrt (1 - q) = 1 - q := Real.mul_self_sqrt (sub_nonneg.2 hq.2)
   have hX (σ τ : PerceptronSpin N) : Xₛ[N, s, t, q] σ ⬝ᵥ Xₛ[N, s, t, q] τ =
       s * (cavityCoef N t σ ⬝ᵥ cavityCoef N t τ) + (1 - s) * q := by
-    rw [sumElim_dotProduct_sumElim, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+    simp only [sumElim_dotProduct_sumElim, smul_dotProduct, dotProduct_smul, smul_eq_mul]
     simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]
     linear_combination (∑ i, cavityCoef N t σ i * cavityCoef N t τ i) * hs1 + q * hs2 +
       Real.sqrt (1 - s) ^ 2 * hq1

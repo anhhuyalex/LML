@@ -3095,21 +3095,25 @@ Marks of added replicas that are equal to $1$ do not change the product of the m
 \label{lem:sg-tal:iterated-holder}
   \lean{integral_integral_mul_le_Lp_mul_Lq,
         integral_integral_finset_sum_le,
-        SpinGlasses.sk_nested_holder_pair,
-        SpinGlasses.sk_nested_replica_pair_sum_le}
+        MeasureTheory.integral_integral_abs_mul_pair_le_Lp_mul_Lq,
+        MeasureTheory.integral_integral_mul_replicaPair_sum_le}
   \leanok
 \talsource{H\"older step of the proof of Proposition~1.6.5}
 For conjugate exponents $p,r$, nonnegative $A,B$ and a random finite probability measure $\kappa_g$,
-$\int\!\int AB\,d\kappa_g\,d\mu\le(\int\!\int A^p)^{1/p}(\int\!\int B^r)^{1/r}$. For the SK average of
-$n+2$ replicas, $\nu(|f|\,|R_{ab}-q|)\le\nu(|f|^p)^{1/p}\nu(|R_{1,2}-q|^r)^{1/r}$ for every pair $a\ne b$. If
-$\nu(|f|\,|R_{ab}-q|)\le C$ for every pair $a\ne b$, then the weighted sum of the $2n^2$ terms of Eq.~(1.152) is at most $2n^2C$.
-The last statement holds for every function $D(\tau^a,\tau^b)$ of two configurations in place of $|R_{ab}-q|$ and for the Gibbs measure
-of every random energy.
+$\int\!\int AB\,d\kappa_g\,d\mu\le(\int\!\int A^p)^{1/p}(\int\!\int B^r)^{1/r}$.
+Let $\nu$ be the replica average of the Gibbs measure of a random energy on a finite nonempty set, for a finite measure of the
+disorder, and let $D(x,y)\ge0$ be a function of two configurations. If $f$ is an observable of $n$ of the replicas and $a\ne b$, then
+$\nu(|f|\,D(\tau^a,\tau^b))\le\nu(|f|^p)^{1/p}\,\nu(D(\sigma^1,\sigma^2)^r)^{1/r}$. If
+$\nu(|f|\,D(\tau^a,\tau^b))\le C$ for every pair $a\ne b$ of $n+2$ replicas, then the average of $|f|$ times the sum of the terms
+$D(\tau^a,\tau^b)$ over the pairs of Eq.~(1.152), with the absolute values of the weights there, is at most $2n^2C$.
+The last statement holds for a function $f$ of any sign in place of $|f|$, for functions $D$ of any sign and for every random
+probability measure on a measurable space, if the averages are integrable. The book uses
+the case $D(\tau^a,\tau^b)=|R_{ab}-q|$ of the SK model.
 \end{lemma}
 \begin{proof}
   \leanok
 H\"older's inequality under each $\kappa_g$ and then for the resulting functions of $g$; the replicas
-of $f$ and the two replicas of the overlap are marginalized by Lemma~\ref{lem:sg-tal:replica-marginal}.
+of $f$ and the replicas $a,b$ are marginalized by Lemma~\ref{lem:sg-tal:replica-marginal}.
 \end{proof}
 
 \begin{theorem}[The cavity interpolation bound (Proposition 1.6.5)]
@@ -6103,17 +6107,17 @@ Parts E and F below add the combinations of pair covariances, Lemma~1.8.9, the c
 
 \begin{lemma}[The replica pairs of Eq.~(1.152) and Hoelder with two deviations]
 \label{lem:sg-tal:replica-holder}
-  \lean{SpinGlasses.exists_replica_pair_weights,
-        SpinGlasses.sk_replica_holder,
-        SpinGlasses.sk_replica_holder_dev_dev,
+  \lean{MeasureTheory.exists_replicaPair_weights,
+        MeasureTheory.integral_integral_pi_count_tilted_mul_le_Lp_mul_Lq,
+        MeasureTheory.integral_integral_abs_mul_pair_mul_pair_le_Lp_mul_Lq,
         SpinGlasses.abs_sk_cavity_angle_derivative_le}
   \leanok
 \talsource{Section~1.8, proof of Proposition~1.8.1: ``bound $\nu_t'(f)$ using (1.151), (1.154) and Hoelder's inequality''; iteration for $\nu_t''$}
-Fix $n$.  (a) The three families of replica pairs in Eq.~(1.152) (the pairs $\ell<\ell'\le n$ with weight $1$, the pairs $(\ell,n+1)$ with weight $n$ and the pair $(n+1,n+2)$ with weight $n(n+1)/2$) form a finite weighted list: there are an index type, nonnegative weights $c_j$ with $\sum_jc_j=2n^2$ and pairs $(a_j,b_j)$ of distinct replicas such that every sum $\sum_{\ell<\ell'}D(\tau_\ell,\tau_{\ell'})+n\sum_\ell D(\tau_\ell,\tau_{n+1})+\frac{n(n+1)}2D(\tau_{n+1},\tau_{n+2})$ equals $\sum_jc_jD(\tau_{a_j},\tau_{b_j})$.  (b) For any set $R$ of replicas, nonnegative observables $A,B$ of $R$ and conjugate $p,r$: $\nu(AB)\le\nu(A^p)^{1/p}\nu(B^r)^{1/r}$.  (c) If $f$ is an observable of $n$ replicas, $\rho:\{1,\dots,n\}\to R$ is injective and $a\ne b$, $c\ne d$ are replicas, then $\nu(|f(\sigma_\rho)|\,|R_{ab}-q|\,|R_{cd}-q|)\le\nu(|f|^p)^{1/p}\,\nu(|R_{1,2}-q|^{2r})^{1/r}$.  (d) For $s\in[0,\pi/2]$ the angle derivative of Eq.~(1.151) satisfies $|\ldots|\le2\beta^2e^{4(n+2)^2\beta^2}\,\nu(|f|\,W)$, where $W=\sum_jc_j|R_{a_jb_j}-q|$.
+Fix $n$. In (b) and (c), $\nu$ is the replica average of the Gibbs measure of a random energy on a finite nonempty set, for a finite measure of the disorder; the book uses the SK model.  (a) The three families of replica pairs in Eq.~(1.152) (the pairs $\ell<\ell'\le n$ with weight $1$, the pairs $(\ell,n+1)$ with weight $n$ and the pair $(n+1,n+2)$ with weight $n(n+1)/2$) form a finite weighted list: there are an index type, nonnegative weights $c_j$ with $\sum_jc_j=2n^2$ and pairs $(a_j,b_j)$ of distinct replicas such that every sum $\sum_{\ell<\ell'}D(\tau_\ell,\tau_{\ell'})+n\sum_\ell D(\tau_\ell,\tau_{n+1})+\frac{n(n+1)}2D(\tau_{n+1},\tau_{n+2})$ equals $\sum_jc_jD(\tau_{a_j},\tau_{b_j})$.  (b) For any set $R$ of replicas, nonnegative observables $A,B$ of $R$ and conjugate $p,r$: $\nu(AB)\le\nu(A^p)^{1/p}\nu(B^r)^{1/r}$.  (c) If $f$ is an observable of $n$ replicas, $\rho:\{1,\dots,n\}\to R$ is injective and $a\ne b$, $c\ne d$ are replicas, then $\nu(|f(\sigma_\rho)|\,D(\sigma^a,\sigma^b)\,D(\sigma^c,\sigma^d))\le\nu(|f|^p)^{1/p}\,\nu(D(\sigma^1,\sigma^2)^{2r})^{1/r}$ for every function $D\ge0$ of two configurations; for the SK model $D(\sigma^a,\sigma^b)=|R_{ab}-q|$.  (d) For $s\in[0,\pi/2]$ the angle derivative of Eq.~(1.151) satisfies $|\ldots|\le2\beta^2e^{4(n+2)^2\beta^2}\,\nu(|f|\,W)$, where $W=\sum_jc_j|R_{a_jb_j}-q|$.
 \end{lemma}
 \begin{proof}
   \leanok
-(a) Take the index type $\mathrm{FinPairs}\,n\oplus(\mathrm{Fin}\,n\oplus\mathrm{Unit})$ and match the three sums.  (b) Hoelder for the iterated average (\texttt{integral\_integral\_mul\_le\_Lp\_mul\_Lq}); the measurability of the inner averages is Lemma~\ref{lem:sg-tal:replica-marginals}(d)'s companion \texttt{measurable\_integral\_pi\_count\_tilted}.  (c) Apply (b) with $A=|f\circ\rho|$, $B=|R_{ab}-q||R_{cd}-q|$.  By Lemma~\ref{lem:sg-tal:replica-marginals}(a) $\nu(A^p)=\nu(|f|^p)$.  Since $(xy)^r\le\frac12(x^{2r}+y^{2r})$, $\nu(B^r)\le\frac12(\nu(|R_{ab}-q|^{2r})+\nu(|R_{cd}-q|^{2r}))$ and each term is a two-replica average (\texttt{integral\_pi\_count\_tilted\_pair}).  (d) The bound $|U|\le2\beta^2W$ for the kernel combination (Lemma~1.6.3's algebra) and the domination of Lemma~1.6.4 for the nonnegative observable $|f|W$ on $n+2$ replicas.
+(a) Take the disjoint union of the set of pairs $\ell<\ell'$, the set of the old replicas and a set with one element, and match the three sums. The total weight is $\frac{n(n-1)}2+n\cdot n+\frac{n(n+1)}2=2n^2$.  (b) Hoelder for the iterated average (\texttt{integral\_integral\_mul\_le\_Lp\_mul\_Lq}); the measurability of the inner averages is Lemma~\ref{lem:sg-tal:replica-marginals}(d)'s companion \texttt{measurable\_integral\_pi\_count\_tilted}.  (c) Apply (b) with $A=|f\circ\rho|$, $B=D(\sigma^a,\sigma^b)\,D(\sigma^c,\sigma^d)$.  By Lemma~\ref{lem:sg-tal:replica-marginals}(a) $\nu(A^p)=\nu(|f|^p)$.  Since $(xy)^r\le\frac12(x^{2r}+y^{2r})$, $\nu(B^r)\le\frac12\bigl(\nu(D(\sigma^a,\sigma^b)^{2r})+\nu(D(\sigma^c,\sigma^d)^{2r})\bigr)$ and each term is a two-replica average (\texttt{integral\_pi\_count\_tilted\_pair}).  (d) The bound $|U|\le2\beta^2W$ for the kernel combination (Lemma~1.6.3's algebra) and the domination of Lemma~1.6.4 for the nonnegative observable $|f|W$ on $n+2$ replicas.
 \end{proof}
 
 \begin{theorem}[Proposition~1.8.1, Eq.~(1.215): first order]

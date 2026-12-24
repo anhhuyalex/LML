@@ -1157,6 +1157,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverag
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTriple
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairHolder
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPerturbation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPointMass
@@ -2018,7 +2019,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDom
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityGaussian
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityHolder
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityIncrement
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterDerivative

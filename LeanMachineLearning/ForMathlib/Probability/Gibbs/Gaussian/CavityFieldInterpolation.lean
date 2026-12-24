@@ -88,8 +88,9 @@ theorem integrable_and_abs_integral_integral_pi_tilted_prod_le {Ω W α β R κ 
       (fun a => (Finset.sum_le_sum fun i _ => le_of_abs_le (hB w (a i))).trans_eq (by simp))
       (K := Real.exp (2 * (Fintype.card κ : ℝ) * B)) ?_ (hp₂.integrable_comp_of_integrable hi)
       (hJg (ω, w))).trans_eq (congrArg _ ?_)
-    · rw [integral_pi_exp_sum, mul_right_comm, mul_comm _ (Fintype.card κ : ℝ),
-        Real.exp_natCast_mul, Real.exp_natCast_mul, ← mul_pow]
+    · have hexp : Real.exp (2 * (Fintype.card κ : ℝ) * B) = Real.exp (2 * B) ^ Fintype.card κ := by
+        rw [mul_right_comm, mul_comm _ (Fintype.card κ : ℝ), Real.exp_natCast_mul]
+      rw [integral_pi_exp_sum, hexp, Real.exp_natCast_mul, ← mul_pow]
       exact pow_le_pow_left₀ (Real.exp_pos B).le hK _
     · refine (hp₂.integral_comp' (g := fun p : (κ → α) × (κ → β) =>
         |f ω fun r => p.1 (e r)| * g w p.2)).trans ((integral_prod_mul (fun a : κ → α =>
@@ -125,10 +126,20 @@ private theorem integral_neg_groups {Ω : Type*} [MeasurableSpace Ω] {P : Measu
       -∫ ω, F ω ∂P + 2 * n * ∫ ω, G ω ∂P - m * ∫ ω, H ω ∂P := by
   have h₁ : Integrable (fun ω => -F ω) P := hF.neg
   have h₂ : Integrable (fun ω => 2 * n * G ω) P := hG.const_mul _
-  have h₃ : Integrable (fun ω => -F ω + 2 * n * G ω) P := h₁.add h₂
-  rw [← integral_neg, ← integral_const_mul, ← integral_const_mul, ← integral_add h₁ h₂,
-    ← integral_sub h₃ (hH.const_mul m)]
-  exact integral_congr_ae (ae_of_all _ fun ω => by ring)
+  have hadd := integral_add h₁ h₂
+  have hsub := integral_sub (h₁.add h₂) (hH.const_mul m)
+  simp only [Pi.add_apply, integral_neg, integral_const_mul] at hadd hsub
+  rw [hadd] at hsub
+  exact (integral_congr_ae (ae_of_all _ fun ω => by ring)).trans hsub
+
+/-- The average of a finite sum of partial integrals is the sum of the integrals over the product
+space. -/
+private theorem integral_sum_integral_prod {Ω W ι : Type*} [MeasurableSpace Ω] [MeasurableSpace W]
+    {P : Measure Ω} [SFinite P] {ρ : Measure W} [SFinite ρ] (s : Finset ι) {F : ι → Ω × W → ℝ}
+    (hF : ∀ i ∈ s, Integrable (F i) (P.prod ρ)) :
+    ∫ ω, ∑ i ∈ s, ∫ w, F i (ω, w) ∂ρ ∂P = ∑ i ∈ s, ∫ p, F i p ∂(P.prod ρ) :=
+  (integral_finsetSum _ fun i hi => (hF i hi).integral_prod_left).trans
+    (Finset.sum_congr rfl fun i hi => (integral_prod _ (hF i hi)).symm)
 
 section Derivatives
 
@@ -461,11 +472,8 @@ theorem hasDerivAt_integral_prod_comp_cavity_field_ibp {v : ℝ} (hv : v ∈ Set
       (h₁ i j hj).integral_prod_left) (integrable_finsetSum _ fun i _ =>
         (h₂ i).integral_prod_left) h₃.integral_prod_left _ _)).trans ?_
   rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j hj =>
-    (h₁ i j hj).integral_prod_left, integral_finsetSum _ fun i _ => (h₂ i).integral_prod_left,
-    integral_prod _ h₃, Finset.sum_congr rfl fun i _ => (integral_finsetSum _ fun j hj =>
-      (h₁ i j hj).integral_prod_left).trans (Finset.sum_congr rfl fun j hj =>
-        (integral_prod _ (h₁ i j hj)).symm),
-    Finset.sum_congr rfl fun i _ => (integral_prod _ (h₂ i)).symm]
+    (h₁ i j hj).integral_prod_left, integral_sum_integral_prod _ fun i _ => h₂ i,
+    integral_prod _ h₃, Finset.sum_congr rfl fun i _ => integral_sum_integral_prod _ (h₁ i)]
   ring
 
 end Derivatives

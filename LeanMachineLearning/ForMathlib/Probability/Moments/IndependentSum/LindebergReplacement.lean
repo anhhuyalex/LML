@@ -71,6 +71,22 @@ theorem one_le_integral_abs_pow_three {Ω : Type*} [MeasurableSpace Ω] {P : Mea
   norm_num at this
   exact this
 
+/-- The product of the second and the first absolute moment is at most the third absolute moment. -/
+theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} (h1 : Integrable X P)
+    (h2 : Integrable (fun ω => X ω ^ 2) P) (h3 : Integrable (fun ω => |X ω| ^ 3) P) :
+    (∫ ω, X ω ^ 2 ∂P) * ∫ ω, |X ω| ∂P ≤ ∫ ω, |X ω| ^ 3 ∂P := by
+  set a := ∫ ω, |X ω| ∂P with ha
+  have hle : ∫ ω, (a * X ω ^ 2 + a ^ 2 * (|X ω| - a)) ∂P ≤ ∫ ω, |X ω| ^ 3 ∂P := by
+    refine integral_mono ((h2.const_mul a).add ((h1.abs.sub (integrable_const a)).const_mul _))
+      h3 fun ω => ?_
+    have h0a : 0 ≤ a := integral_nonneg fun ω => abs_nonneg (X ω)
+    nlinarith [mul_nonneg (add_nonneg (abs_nonneg (X ω)) h0a) (sq_nonneg (|X ω| - a)),
+      sq_abs (X ω)]
+  rw [integral_add (h2.const_mul a) (by exact (h1.abs.sub (integrable_const a)).const_mul _)] at hle
+  simp only [integral_const_mul, integral_sub h1.abs (integrable_const a), ← ha] at hle
+  simpa [mul_comm] using hle
+
 /-- **Approximate integration by parts.** Let `x` be a centered variable with a finite third moment,
 and let the derivative of `F` be `L`-Lipschitz at `0`. Then `𝔼 x F(x)` is equal to
 `𝔼 x² 𝔼 F'(x)` up to the error `(3 / 2) L 𝔼 |x|³`. -/
@@ -80,8 +96,7 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
     (hL : ∀ t, ‖F' t - F' 0‖ ≤ L * |t|) :
     ‖(∫ x, x • F x ∂μ) - (∫ x, x ^ 2 ∂μ) • ∫ x, F' x ∂μ‖ ≤ 3 / 2 * L * ∫ x, |x| ^ 3 ∂μ := by
   have hL0 : 0 ≤ L := by simpa using (norm_nonneg _).trans (hL 1)
-  by_cases hE : CompleteSpace E
-  swap
+  by_cases hE : CompleteSpace E; swap
   · simp only [integral_of_not_completeSpace hE, smul_zero, sub_zero, norm_zero]
     positivity
   have hn : ∀ n ≤ 3, Integrable (fun x : ℝ => ‖x‖ ^ n) μ := fun n hn =>
@@ -96,8 +111,7 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
     have := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := x)
       (fun t _ => (hF t).hasDerivWithinAt) (fun t _ => by simpa using hL t)
     rw [norm_smul, Real.norm_eq_abs]
-    calc _ ≤ |x| * (L / 2 * |x| ^ 2) := by
-          gcongr; simpa using this
+    calc _ ≤ |x| * (L / 2 * |x| ^ 2) := by gcongr; simpa using this
       _ = _ := by ring
   have I1 : Integrable (fun x => x • (F x - F 0 - x • F' 0)) μ :=
     (h3.const_mul (L / 2)).mono' (by fun_prop) (ae_of_all _ b1)
@@ -115,17 +129,7 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
       h0, zero_smul, zero_add]
   have e2 : ∫ x, (F' x - F' 0) ∂μ = (∫ x, F' x ∂μ) - F' 0 := by
     rw [integral_sub iF' (integrable_const _)]; simp
-  have hcheb : (∫ x, x ^ 2 ∂μ) * ∫ x, |x| ∂μ ≤ ∫ x, |x| ^ 3 ∂μ := by
-    set a := ∫ x, |x| ∂μ with ha
-    have hle : ∫ x, (a * x ^ 2 + a ^ 2 * (|x| - a)) ∂μ ≤ ∫ x, |x| ^ 3 ∂μ := by
-      refine integral_mono ((i2.const_mul a).add ((i1.abs.sub (integrable_const a)).const_mul _))
-        h3 fun x => ?_
-      have h0a : 0 ≤ a := integral_nonneg fun x => abs_nonneg x
-      nlinarith [mul_nonneg (add_nonneg (abs_nonneg x) h0a) (sq_nonneg (|x| - a)), sq_abs x]
-    rw [integral_add (i2.const_mul a) (by exact (i1.abs.sub (integrable_const a)).const_mul _),
-      integral_const_mul, integral_const_mul, integral_sub i1.abs (integrable_const a), ← ha]
-      at hle
-    simpa [mul_comm] using hle
+  have hcheb := integral_sq_mul_integral_abs_le_integral_abs_pow_three i1 i2 h3
   have hsq : 0 ≤ ∫ x, x ^ 2 ∂μ := integral_nonneg fun x => sq_nonneg x
   calc _ = ‖(∫ x, x • (F x - F 0 - x • F' 0) ∂μ) -
         (∫ x, x ^ 2 ∂μ) • ∫ x, (F' x - F' 0) ∂μ‖ := by rw [e1, e2]; congr 1; module
@@ -154,8 +158,7 @@ theorem norm_integral_sub_integral_le_of_norm_sub_quadratic_le {μ ν : Measure 
     (hgμ : Integrable g μ) (hgν : Integrable g ν) {c : E} {ℓ : F →L[ℝ] E}
     {B : F →L[ℝ] F →L[ℝ] E} {C : ℝ} (hg : ∀ x, ‖g x - (c + ℓ x + B x x)‖ ≤ C * ‖x‖ ^ 3) :
     ‖(∫ x, g x ∂μ) - ∫ x, g x ∂ν‖ ≤ C * ((∫ x, ‖x‖ ^ 3 ∂μ) + ∫ x, ‖x‖ ^ 3 ∂ν) := by
-  by_cases hE : CompleteSpace E
-  swap
+  by_cases hE : CompleteSpace E; swap
   · have : ∀ x : F, 0 ≤ C * ‖x‖ ^ 3 := fun x => (norm_nonneg _).trans (hg x)
     simp only [integral_of_not_completeSpace hE, sub_zero, norm_zero]
     rw [mul_add, ← integral_const_mul, ← integral_const_mul]
@@ -193,8 +196,7 @@ theorem integral_clm_eq_and_integral_clm_apply_self_eq {μ ν : Measure ℝ}
     (h1 : ∫ x, x ∂μ = ∫ x, x ∂ν) (h2 : ∫ x, x ^ 2 ∂μ = ∫ x, x ^ 2 ∂ν) :
     (∀ ℓ : ℝ →L[ℝ] E, ∫ x, ℓ x ∂μ = ∫ x, ℓ x ∂ν) ∧
       ∀ B : ℝ →L[ℝ] ℝ →L[ℝ] E, ∫ x, B x x ∂μ = ∫ x, B x x ∂ν := by
-  by_cases hE : CompleteSpace E
-  swap
+  by_cases hE : CompleteSpace E; swap
   · simp [integral_of_not_completeSpace hE]
   refine ⟨fun ℓ => ?_, fun B => ?_⟩
   · have e : ∀ x, ℓ x = x • ℓ 1 := fun x => by rw [← map_smul, smul_eq_mul, mul_one]

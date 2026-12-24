@@ -97,8 +97,9 @@ theorem integral_max_add_mul_sq_gaussianReal_le (a : ℝ) {R d : ℝ} (hR : 0 �
     linarith [mul_nonneg (inv_pos.2 hd).le (sq_nonneg (b - d * (R * p)))]
   refine (integral_mono (integrable_max_add_mul_sq_gaussianReal a R)
     ((integrable_const _).add (hi.const_mul _)) hle).trans_eq ?_
-  rw [integral_add' (integrable_const _) (hi.const_mul _), integral_const, probReal_univ,
-    one_smul, integral_const_mul, integral_max_sq_gaussianReal]
+  rw [integral_add' (integrable_const _) (hi.const_mul _)]
+  simp only [integral_const, probReal_univ, one_smul, integral_const_mul,
+    integral_max_sq_gaussianReal]
   ring
 
 /-- The mean of `(a + R Z)₊²` is continuous in `a` and `R`. -/

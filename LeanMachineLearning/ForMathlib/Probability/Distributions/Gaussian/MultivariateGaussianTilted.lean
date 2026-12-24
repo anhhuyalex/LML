@@ -45,9 +45,9 @@ theorem multivariateGaussian_eq_tilted_volume {ι : Type*} [Fintype ι] [Decidab
   have hcomp (x : EuclideanSpace ℝ ι) : -(‖x‖ ^ 2 / 2) =
       -((1 / 2 : ℝ) * ((m + T x - m).ofLp ⬝ᵥ K⁻¹ *ᵥ (m + T x - m).ofLp)) := by
     have hx : toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt K)⁻¹ (T x) = x := by
-      change (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt K)⁻¹ * T) x = x
-      rw [← map_mul, nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hdet), map_one]
-      rfl
+      have h1 : toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt K)⁻¹ * T = 1 := by
+        rw [← map_mul, nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hdet), map_one]
+      exact DFunLike.congr_fun h1 x
     have h := normSq_sqrt_inv K hK (T x)
     rw [hx] at h
     simp only [add_sub_cancel_left, ← h]

@@ -97,8 +97,9 @@ theorem ContDiff.abs_sum_iteratedFDeriv_sub_le {ι : Type*} [Fintype ι] [Decida
     |∑ n ∈ range r, (n ! : ℝ)⁻¹ * iteratedFDeriv ℝ n f v (fun _ => y) - f (v + y)| ≤
       M * (Fintype.card ι * δ) ^ r / r ! := by
   obtain ⟨t, -, ht⟩ := hf.exists_sub_sum_iteratedFDeriv_eq v y
-  rw [abs_sub_comm, ht, ContinuousMultilinearMap.apply_const_eq_sum_pi_single, abs_mul,
-    abs_of_nonneg (by positivity), inv_mul_eq_div]
+  have hfac (a : ℝ) : |(r ! : ℝ)⁻¹ * a| = |a| / r ! := by
+    rw [abs_mul, abs_of_nonneg (by positivity), inv_mul_eq_div]
+  rw [abs_sub_comm, ht, ContinuousMultilinearMap.apply_const_eq_sum_pi_single, hfac]
   gcongr
   calc _ ≤ ∑ j : Fin r → ι, |(∏ i, y (j i)) • iteratedFDeriv ℝ r f (v + t • y) fun i =>
         Pi.single (j i) 1| := Finset.abs_sum_le_sum_abs _ _

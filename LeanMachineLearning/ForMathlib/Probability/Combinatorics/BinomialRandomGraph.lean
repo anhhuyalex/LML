@@ -304,10 +304,8 @@ theorem map_adj_comap_binomialRandom {α β : Type*} [Finite α] [Finite β] :
     exact ⟨fun h => h.1.2, fun h => ⟨⟨h.ne, h⟩, h.ne⟩⟩
   have hβ : (Measure.infinitePi fun _ : {e : Sym2 β // ¬e.IsDiag} => Ber(True, False, p)).map
       build = G(β, p) := by
-    rw [← map_mem_edgeSet_binomialRandom (V := β) (p := p)
-      (f := fun e : {e : Sym2 β // ¬e.IsDiag} => e.val) Subtype.val_injective fun e => e.property,
-      Measure.map_map hb (.of_eval fun _ => measurable_of_countable _)]
-    exact (congrArg (fun F => Measure.map F G(β, p)) (funext hbuildG)).trans Measure.map_id
+    rw [hbuild, ← map_comap_binomialRandom_eq_map (Function.Embedding.refl β)]
+    exact map_comap_binomialRandom _
   set f : (α × β) ⊕ {e : Sym2 β // ¬e.IsDiag} → Sym2 (α ⊕ β) :=
     Sum.elim (fun ab => s(.inl ab.1, .inr ab.2)) (fun e => Sym2.map Sum.inr e.val) with hf
   have hfinj : Injective f := by
@@ -344,6 +342,28 @@ theorem map_adj_comap_binomialRandom {α β : Type*} [Finite α] [Finite β] :
       induction e using Sym2.ind with
       | mk a b => rfl
   simp only [h]
+
+/-- The edges of a list are pairwise distinct and all present in `G(V, p)` with probability at most
+`p` to the length of the list. -/
+theorem binomialRandom_real_nodup_and_forall_mem_le (E : List (Sym2 V)) :
+    G(V, p).real {G | E.Nodup ∧ ∀ e ∈ E, e ∈ G.edgeSet} ≤ (p : ℝ) ^ E.length := by
+  classical
+  by_cases hd : E.Nodup ∧ ∀ e ∈ E, ¬e.IsDiag
+  · have hE : {G : SimpleGraph V | E.Nodup ∧ ∀ e ∈ E, e ∈ G.edgeSet} =
+        {G | (E.toFinset : Set (Sym2 V)) ⊆ G.edgeSet} := by
+      ext G
+      simp [hd.1, Set.subset_def]
+    have hsd : (E.toFinset : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := fun e he =>
+      hd.2 e (List.mem_toFinset.1 he)
+    have hcard : (E.toFinset : Set (Sym2 V)).ncard = E.length := by
+      rw [Set.ncard_coe_finset, List.toFinset_card_of_nodup hd.1]
+    rw [hE, measureReal_def, binomialRandom_edgeSet_superset hsd, hcard]
+    simp
+  · have : {G : SimpleGraph V | E.Nodup ∧ ∀ e ∈ E, e ∈ G.edgeSet} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun G hG =>
+        hd ⟨hG.1, fun e he => G.not_isDiag_of_mem_edgeSet (hG.2 e he)⟩
+    rw [this, measureReal_empty]
+    exact pow_nonneg p.property.1 _
 
 /-- **Two given vertices of a sparse random graph are rarely close**: the expected number of paths
 of length at most `L` between them. -/
@@ -388,24 +408,8 @@ theorem binomialRandom_real_edist_le {v w : V} (hvw : v ≠ w) (L : ℕ) :
       exact hqp.isTrail.edges_nodup
     · rw [← hedges]
       exact fun e he => q.edges_subset_edgeSet he
-  have hterm : ∀ k (x : Fin k → V), G(V, p).real (A k x) ≤ (p : ℝ) ^ (k + 1) := by
-    intro k x
-    have h0 : 0 ≤ (p : ℝ) := p.property.1
-    by_cases hd : (E k x).Nodup ∧ ∀ e ∈ E k x, ¬e.IsDiag
-    · have hlen : (E k x).length = k + 1 := by simp [hE, hl]
-      have hAe : A k x = {G | ((E k x).toFinset : Set (Sym2 V)) ⊆ G.edgeSet} := by
-        ext G
-        simp [hA, hd.1, Set.subset_def]
-      have hsd : ((E k x).toFinset : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := fun e he =>
-        hd.2 e (List.mem_toFinset.1 he)
-      rw [hAe, measureReal_def, binomialRandom_edgeSet_superset hsd, Set.ncard_coe_finset,
-        List.toFinset_card_of_nodup hd.1, hlen]
-      simp
-    · have : A k x = ∅ := by
-        refine Set.eq_empty_of_forall_notMem fun G hG => hd ⟨hG.1, fun e he => ?_⟩
-        exact G.not_isDiag_of_mem_edgeSet (hG.2 e he)
-      rw [this, measureReal_empty]
-      exact pow_nonneg h0 _
+  have hterm : ∀ k (x : Fin k → V), G(V, p).real (A k x) ≤ (p : ℝ) ^ (k + 1) := fun k x =>
+    (binomialRandom_real_nodup_and_forall_mem_le (E k x)).trans_eq (by simp [hE, hl])
   refine (measureReal_mono hsub (measure_ne_top _ _)).trans
     ((measureReal_biUnion_finset_le _ _).trans (sum_le_sum fun k _ => ?_))
   refine (measureReal_iUnion_fintype_le _).trans ((sum_le_sum fun x _ => hterm k x).trans_eq ?_)

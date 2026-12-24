@@ -55,6 +55,11 @@ theorem measurable_resolvent_coord_apply {m E : Type*} [Fintype m] [DecidableEq 
   simp only [Matrix.sub_apply, Matrix.of_apply]
   fun_prop
 
+/-- `((√N)⁻¹)² = N⁻¹` for a natural number `N`, as complex numbers. -/
+theorem ofReal_inv_sqrt_natCast_sq (N : ℕ) : (((√N)⁻¹ : ℝ) : ℂ) ^ 2 = (N : ℂ)⁻¹ := by
+  rw [← ofReal_pow, inv_pow, Real.sq_sqrt N.cast_nonneg]
+  simp
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {z : ℂ}
 
 /-- The error of the row estimate is integrable for every finite measure: it is measurable and at
@@ -82,6 +87,44 @@ theorem integrable_norm_resolvent_apply_sub (hz : 0 < z.im) (s : Sym2 ι → ℝ
   rw [norm_inv]
   exact inv_anti₀ hz h
 
+/-- The first absolute moment of a multiple of a coordinate, bounded by the second moment. -/
+private theorem integrable_and_integral_abs_mul_eval_pi_le {β : Type*} [Fintype β]
+    {ν : β → Measure ℝ} [∀ b, IsProbabilityMeasure (ν b)] (b : β)
+    (hb : MemLp (fun y => y) 2 (ν b)) {τ : ℝ} (hτ : ∫ y, y ^ 2 ∂ν b ≤ τ) {c σ : ℝ} (hc : |c| ≤ σ) :
+    Integrable (fun y : β → ℝ => |c * y b|) (Measure.pi ν) ∧
+      ∫ y : β → ℝ, |c * y b| ∂Measure.pi ν ≤ σ * √τ := by
+  have hL : MemLp (fun y : β → ℝ => y b) 2 (Measure.pi ν) := memLp_eval_pi _ hb
+  obtain ⟨hi, h⟩ := integrable_and_integral_abs_le_sqrt hL.aestronglyMeasurable hL.integrable_sq
+    ((integral_comp_eval (μ := ν) (i := b) (f := fun y => y ^ 2) (by fun_prop)).trans_le hτ)
+  refine ⟨(hi.const_mul c).abs, ?_⟩
+  simp only [abs_mul, integral_const_mul]
+  exact mul_le_mul hc h (integral_nonneg fun _ => abs_nonneg _) ((abs_nonneg _).trans hc)
+
+/-- The error of the cavity estimate is integrable if the Hermitian matrix `B` and the diagonal
+entry `d` are random: it is measurable and at most `2 / η`. -/
+private theorem integrable_norm_inv_schur_sub_inv {E : Type*} [MeasurableSpace E]
+    {B : E → Matrix ι ι ℂ} (hBm : ∀ i j, Measurable fun y => B y i j)
+    (hB : ∀ y, (B y).IsHermitian) {d : E → ℝ} (hd : Measurable d) (hz : 0 < z.im) (s : ι → ℝ)
+    (μ : Measure ((ι → ℝ) × E)) [IsFiniteMeasure μ] :
+    Integrable (fun q : (ι → ℝ) × E => ‖((d q.2 : ℂ) - z - (fun a => ((s a * q.1 a : ℝ) : ℂ)) ⬝ᵥ
+      (B q.2 - z • 1)⁻¹ *ᵥ fun a => ((s a * q.1 a : ℝ) : ℂ))⁻¹ -
+        (-z - ∑ a, (s a : ℂ) ^ 2 * (B q.2 - z • 1)⁻¹ a a)⁻¹‖) μ := by
+  have hR (i j : ι) : Measurable fun q : (ι → ℝ) × E => (B q.2 - z • 1)⁻¹ i j := by
+    refine (Matrix.measurable_nonsing_inv.comp
+      (Measurable.of_eval_matrix _ fun a b => ?_)).eval_matrix
+    simp only [Matrix.sub_apply]
+    exact ((hBm a b).comp measurable_snd).sub measurable_const
+  refine Integrable.of_bound (Measurable.aestronglyMeasurable ?_) (z.im⁻¹ + z.im⁻¹)
+    (Eventually.of_forall fun q => ?_)
+  · simp only [dotProduct, mulVec]
+    fun_prop
+  refine (norm_norm _).trans_le ((norm_sub_le _ _).trans (add_le_add ?_ ?_)) <;> rw [norm_inv]
+  · exact inv_anti₀ hz ((le_mul_of_one_le_right hz.le (le_add_of_nonneg_right
+      (Finset.sum_nonneg fun i _ => sq_nonneg _))).trans
+        ((hB q.2).le_norm_bordered_schur hz (funext fun a => conj_ofReal _) _))
+  · exact inv_anti₀ hz (by simpa only [ofReal_pow] using
+      (hB q.2).le_norm_neg_sub_sum_mul_inv_apply hz (w := fun a => s a ^ 2) fun a => sq_nonneg _)
+
 variable {ν : Sym2 ι → Measure ℝ} [∀ e, IsProbabilityMeasure (ν e)]
 
 /-- **A diagonal entry of the resolvent and the minor**: `R k k` is close in `L¹` to
@@ -104,14 +147,12 @@ theorem integral_norm_resolvent_apply_sub_minor_le (hz : 0 < z.im) (k : ι)
         (-z - ∑ j : {j // j ≠ k}, (s s(k, j) : ℂ) ^ 2 * (Matrix.of (fun i j : {j // j ≠ k} =>
           ((s s(i, j) * x s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹ j j)⁻¹‖ ∂(Measure.pi ν) ≤
       (z.im ^ 2)⁻¹ * (σ * √τ + σ ^ 2 * (√((2 + κ) * Fintype.card ι) / z.im)) := by
-  classical
   -- the entries of the row `k`, and the minor `B y` as a function `y` of the other entries
   let φ : {j // j ≠ k} → Sym2 ι := fun a => s(k, a)
   have hφ : Function.Injective φ := fun a b h => Subtype.ext (Sym2.congr_right.1 h)
-  have hrest : ∀ i j : {j // j ≠ k}, s((i : ι), (j : ι)) ∉ Set.range φ := by
-    rintro i j ⟨a, ha⟩
-    rcases Sym2.mem_iff.1 (ha ▸ Sym2.mem_mk_left k (a : ι) : k ∈ s((i : ι), (j : ι))) with h | h
-    exacts [i.property h.symm, j.property h.symm]
+  have hrest : ∀ i j : {j // j ≠ k}, s((i : ι), (j : ι)) ∉ Set.range φ := fun i j ⟨a, ha⟩ =>
+    (Sym2.mem_iff.1 (ha ▸ Sym2.mem_mk_left k (a : ι) : k ∈ s((i : ι), (j : ι)))).elim
+      (fun h => i.property h.symm) fun h => j.property h.symm
   have hkk : s(k, k) ∉ Set.range φ := fun ⟨a, ha⟩ => a.property (Sym2.congr_right.1 ha)
   let B : ({b // b ∉ Set.range φ} → ℝ) → Matrix {j // j ≠ k} {j // j ≠ k} ℂ := fun y =>
     Matrix.of fun i j => ((s s((i : ι), (j : ι)) * y ⟨s((i : ι), (j : ι)), hrest i j⟩ : ℝ) : ℂ)
@@ -125,45 +166,24 @@ theorem integral_norm_resolvent_apply_sub_minor_le (hz : 0 < z.im) (k : ι)
   let H : ({j // j ≠ k} → ℝ) × ({b // b ∉ Set.range φ} → ℝ) → ℝ := fun q =>
     ‖((d q.2 : ℂ) - z - v q.1 ⬝ᵥ (B q.2 - z • 1)⁻¹ *ᵥ v q.1)⁻¹ - (m q.2)⁻¹‖
   have hHi : Integrable H ((Measure.pi fun a => ν (φ a)).prod
-      (Measure.pi fun b : {b // b ∉ Set.range φ} => ν b.val)) := by
-    have hHm : Measurable H := by
-      simp only [H, d, m, v, dotProduct, mulVec]
-      fun_prop
-    refine Integrable.of_bound hHm.aestronglyMeasurable (z.im⁻¹ + z.im⁻¹)
-      (Eventually.of_forall fun q => ?_)
-    refine (norm_norm _).trans_le ((norm_sub_le _ _).trans (add_le_add ?_ ?_)) <;> rw [norm_inv]
-    · exact inv_anti₀ hz ((le_mul_of_one_le_right hz.le (le_add_of_nonneg_right
-        (Finset.sum_nonneg fun i _ => sq_nonneg _))).trans
-          ((hB q.2).le_norm_bordered_schur hz (hv q.1) _))
-    · have h := (hB q.2).le_norm_neg_sub_sum_mul_inv_apply hz (w := fun a => s (φ a) ^ 2)
-        fun a => sq_nonneg _
-      simp only [ofReal_pow] at h
-      exact inv_anti₀ hz h
+      (Measure.pi fun b : {b // b ∉ Set.range φ} => ν b.val)) :=
+    integrable_norm_inv_schur_sub_inv (fun i j => by simp only [B, Matrix.of_apply]; fun_prop) hB
+      (by fun_prop) hz _ _
   -- the diagonal entry
-  have hdLp : MemLp (fun y : {b // b ∉ Set.range φ} → ℝ => y ⟨s(k, k), hkk⟩) 2
-      (Measure.pi fun b : {b // b ∉ Set.range φ} => ν b.val) := memLp_eval_pi _ hdiag
-  obtain ⟨hdi, hd⟩ := integrable_and_integral_abs_le_sqrt hdLp.aestronglyMeasurable
-    hdLp.integrable_sq ((integral_comp_eval (μ := fun b : {b // b ∉ Set.range φ} => ν b.val)
-      (i := ⟨s(k, k), hkk⟩) (f := fun y => y ^ 2) (by fun_prop)).trans_le hτ)
+  obtain ⟨hdi, hd⟩ := integrable_and_integral_abs_mul_eval_pi_le
+    (ν := fun b : {b // b ∉ Set.range φ} => ν b.val) ⟨s(k, k), hkk⟩ hdiag hτ (hs k)
   -- the cavity estimate for the row `k`, where the minor is fixed
-  have hσ0 : 0 ≤ σ := (abs_nonneg _).trans (hs k)
-  set K : ℝ := σ ^ 2 * (√((2 + κ) * Fintype.card ι) / z.im) with hK
-  have hdi' : Integrable (fun y => |d y|) (Measure.pi fun b : {b // b ∉ Set.range φ} => ν b.val) :=
-    (hdi.const_mul _).abs
+  let K : ℝ := σ ^ 2 * (√((2 + κ) * Fintype.card ι) / z.im)
   have key := integral_pi_comp_prod_compl_le ν hφ hHi (g := fun y => (z.im ^ 2)⁻¹ * (|d y| + K))
-    ((hdi'.add (integrable_const K)).const_mul _) fun y => by
-      have h := integral_norm_cavity_resolvent_sub_le_of_abs_le (hB y) hz
-        (ν := fun a => ν (φ a)) (fun a => h1 _ a.property) (fun a => h2 _ a.property)
-            (fun a => h4 _ a.property) hκ
+    ((hdi.add (integrable_const K)).const_mul _) fun y => by
+      have h := integral_norm_cavity_resolvent_sub_le_of_abs_le (hB y) hz (ν := fun a => ν (φ a))
+        (fun a => h1 _ a.property) (fun a => h2 _ a.property) (fun a => h4 _ a.property) hκ
         (fun a => hmom _ a.property) (σ := fun a => s (φ a)) (fun a => hs _) (d y)
       have hentry := fun x => (hB y).inv_fromBlocks_sub_smul_one_apply_inr hz (hv x) (d y)
       simp only [v] at hentry
       simp only [hentry] at h
-      refine h.trans (mul_le_mul_of_nonneg_left (add_le_add_right ?_ _)
-        (inv_nonneg.2 (sq_nonneg _)))
-      rw [hK]
-      gcongr
-      exact Fintype.card_subtype_le fun j => j ≠ k
+      exact h.trans (mul_le_mul_of_nonneg_left (add_le_add_right (by
+        dsimp only [K]; gcongr; exact Fintype.card_subtype_le fun j => j ≠ k) _) (by positivity))
   have hpt : ∀ x : Sym2 ι → ℝ, H (fun a => x (φ a), fun b => x b.val) =
       ‖(Matrix.of (fun i j => ((s s(i, j) * x s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹ k k -
         (-z - ∑ j : {j // j ≠ k}, (s s(k, j) : ℂ) ^ 2 * (Matrix.of (fun i j : {j // j ≠ k} =>
@@ -173,11 +193,10 @@ theorem integral_norm_resolvent_apply_sub_minor_le (hz : 0 < z.im) (k : ι)
     rfl
   simp only [hpt] at key
   refine ⟨key.1, key.2.trans ?_⟩
-  rw [integral_const_mul, integral_add hdi' (integrable_const _), integral_const, probReal_univ,
-    one_smul]
-  refine mul_le_mul_of_nonneg_left (add_le_add_left ?_ _) (inv_nonneg.2 (sq_nonneg _))
-  simp only [d, abs_mul, integral_const_mul]
-  exact mul_le_mul (hs k) hd (integral_nonneg fun _ => abs_nonneg _) hσ0
+  have hK := integral_add hdi (integrable_const K)
+  rw [integral_const, probReal_univ, one_smul] at hK
+  rw [integral_const_mul, hK]
+  exact mul_le_mul_of_nonneg_left (add_le_add_left hd _) (inv_nonneg.2 (sq_nonneg _))
 
 /-- **The diagonal entries of the resolvent**: `R k k` is close in `L¹` to
 `(-z - ∑_j s_{kj}² R_jj)⁻¹`, where `R = (W - z)⁻¹` and `W = (s_{ij} x_{ij})`. Only the variables

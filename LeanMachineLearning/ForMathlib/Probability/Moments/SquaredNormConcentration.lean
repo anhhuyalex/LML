@@ -178,6 +178,18 @@ theorem integral_norm_sq_sub_min_pow_le {R a : ℝ} {k : ℕ} (hk : k ≠ 0) (hR
   · congr 1
     field_simp
 
+omit [OpensMeasurableSpace E] in
+/-- The tail of the norm above the radius `√(2 (K + 2) B / κ)`. -/
+private theorem measureReal_sqrt_le_norm_le (hκ : 0 < κ) (hK : 0 ≤ K) (hB : 0 ≤ B)
+    (hexp : Integrable (fun x : E => Real.exp (κ / 2 * ‖x‖ ^ 2)) G)
+    (hle : ∫ x, Real.exp (κ / 2 * ‖x‖ ^ 2) ∂G ≤ Real.exp (K * B)) :
+    G.real {x | √(2 * (K + 2) * B / κ) ≤ ‖x‖} ≤ Real.exp (-(2 * B)) := by
+  refine (measureReal_le_norm_le_of_integral_exp_le hκ hexp hle (Real.sqrt_nonneg _)).trans_eq ?_
+  rw [Real.sq_sqrt (by positivity)]
+  congr 1
+  field_simp
+  ring
+
 /-- **Concentration of the squared norm** under a measure for which Lipschitz functions
 concentrate, with a Gaussian exponential moment of the norm. -/
 theorem integral_norm_sq_sub_integral_pow_le (hκ : 0 < κ) (hK : 0 ≤ K) {k : ℕ} (hk : k ≤ B)
@@ -202,14 +214,8 @@ theorem integral_norm_sq_sub_integral_pow_le (hκ : 0 < κ) (hK : 0 ≤ K) {k : 
   have hsq : Integrable (fun x : E => ‖x‖ ^ 2) G := by
     simpa using (integral_norm_pow_two_mul_le_of_integral_exp_le hκ hK hB.le hexp hle (k := 1)
       (by push_cast; linarith)).1
-  have htail : G.real {x | a ≤ ‖x‖} ≤ Real.exp (-(2 * B)) := by
-    refine (measureReal_le_norm_le_of_integral_exp_le hκ hexp hle (Real.sqrt_nonneg _)).trans_eq ?_
-    rw [ha2]
-    congr 1
-    field_simp
-    ring
   obtain ⟨h1, h2⟩ := integral_norm_sq_sub_min_pow_le hk0 hR0 hB (Real.sqrt_nonneg _) h4.1 h4.2
-    htail
+    (measureReal_sqrt_le_norm_le hκ hK hB.le hexp hle)
   obtain ⟨h3, h5⟩ := hlip (f := fun x => min ‖x‖ a ^ 2) (A := 2 * a) (by positivity)
     fun x y => abs_min_norm_sq_sub_le (Real.sqrt_nonneg _) x y
   have hfi : Integrable (fun x : E => min ‖x‖ a ^ 2) G :=
@@ -275,8 +281,10 @@ theorem integral_inner_sub_integral_pow_le (hκ : 0 < κ) (hK : 0 ≤ K) {k : �
           exact mul_le_mul_of_nonneg_left (abs_real_inner_le_norm _ _) (abs_nonneg s)
       rw [integral_const_mul, integral_inner hid] at h1 h2
       refine ⟨h1, h2.trans_eq ?_⟩
-      rw [pow_mul ‖a‖, mul_assoc (4 : ℝ), ← mul_pow, mul_pow |s|, sq_abs]
-      congr 2
+      have h : 8 * k * (|s| * ‖a‖) ^ 2 / κ = 8 * k * s ^ 2 / κ * ‖a‖ ^ 2 := by
+        rw [← sq_abs s]
+        ring
+      rw [h, mul_pow, pow_mul ‖a‖]
       ring
   refine ⟨h1, h2.trans ?_⟩
   calc (4 : ℝ) ^ k * (4 * (8 * k * s ^ 2 / κ) ^ k * (4 / κ * (4 + K) * B) ^ k)

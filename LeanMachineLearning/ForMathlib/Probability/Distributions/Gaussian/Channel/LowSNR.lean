@@ -93,8 +93,7 @@ private lemma norm_mul_abs_likelihood_sub_le {c : ℝ} (hc : 0 < c) {A : E →L[
       ≤ (a * ((1 + ‖o‖) * (‖z‖ + ‖z‖ ^ 2))) ^ 2 *
           (exp (c / 2 * ‖z‖ ^ 2) * exp (a ^ 2 * ‖o‖ ^ 2 / c))
         + a ^ 2 * ‖z‖ ^ 2 / 2 := by
-    have he : exp t - 1 - ⟪o, A z⟫ = (exp t - 1 - t) - ‖A z‖ ^ 2 / 2 := by rw [ht]; ring
-    rw [he]
+    rw [show exp t - 1 - ⟪o, A z⟫ = (exp t - 1 - t) - ‖A z‖ ^ 2 / 2 by rw [ht]; ring]
     refine (abs_sub _ _).trans (add_le_add ((abs_exp_sub_one_sub_le_sq_mul_exp_abs t).trans ?_) ?_)
     · rw [mul_comm]
       refine mul_le_mul ?_ ((half_le_self (exp_pos _).le).trans hexp) (half_pos (exp_pos _)).le

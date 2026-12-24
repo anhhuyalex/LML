@@ -87,8 +87,10 @@ theorem sum_matching_vertex_uniform_pin {S : Type*} [Fintype S] [DecidableEq S] 
   cases s
   · have hsum : ∑ x ∈ univ.erase k, p * (1 - p) ^ #((univ.erase k).erase x) =
         (d - 1) * p * (1 - p) ^ (d - 2) := by
-      rw [sum_congr rfl fun x hx => by rw [card_erase_of_mem hx, hk], sum_const, hk, nsmul_eq_mul,
-        Nat.cast_pred (hd ▸ Fintype.card_pos_iff.2 ⟨k⟩), show d - 1 - 1 = d - 2 by omega]
+      have hd1 : ((d - 1 : ℕ) : ℝ) = d - 1 := Nat.cast_pred (hd ▸ Fintype.card_pos_iff.2 ⟨k⟩)
+      rw [sum_congr rfl fun x hx => by
+        rw [card_erase_of_mem hx, hk, show d - 1 - 1 = d - 2 by omega]]
+      simp only [sum_const, hk, nsmul_eq_mul, hd1]
       ring
     simp only [Bool.false_eq_true, ↓reduceIte, prod_const, hk, hsum]
   · simp [prod_const, hk]

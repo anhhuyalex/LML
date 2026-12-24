@@ -171,6 +171,18 @@ private theorem continuousOn_of_norm_sub_le {V : Type*} [SeminormedAddCommGroup 
     rw [dist_eq_norm, dist_eq_norm]
     exact hlip x hx y hy).continuousOn
 
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- The part in `C` of a level set of a function that is Lipschitz on `C` is measurable. -/
+private theorem measurableSet_inter_preimage_of_norm_sub_le {f : E → ℝ} {A : ℝ}
+    (hC : MeasurableSet C) (hf : ∀ x ∈ C, ∀ y ∈ C, ‖f x - f y‖ ≤ A * ‖x - y‖) {t : Set ℝ}
+    (ht : MeasurableSet t) : MeasurableSet (C ∩ f ⁻¹' t) := by
+  classical
+  have e : C ∩ f ⁻¹' t = C ∩ (C.piecewise f 0) ⁻¹' t := by
+    ext x
+    by_cases hx : x ∈ C <;> simp [hx]
+  rw [e]
+  exact hC.inter (((continuousOn_of_norm_sub_le hf).measurable_piecewise continuousOn_const hC) ht)
+
 omit [μ₀.IsAddHaarMeasure] in
 /-- A function which is Lipschitz on the null measurable set `C` is a.e. strongly measurable for the
 measure concentrated on `C`; no measurability hypothesis on the function is needed. -/
@@ -183,6 +195,33 @@ theorem aestronglyMeasurable_tilted_restrict_of_norm_sub_le {V : Type*} [NormedA
   rw [← Measure.restrict_congr_set hte]
   exact ((continuousOn_of_norm_sub_le hlip).mono htC |>.aestronglyMeasurable htm).mono_ac
     (tilted_absolutelyContinuous _ _)
+
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The deviation of a Lipschitz function on `C` from a level `m` is controlled by the distance to
+one of the two level sets `{f ≤ m}` and `{m ≤ f}`. -/
+private theorem exp_sq_sub_le_exp_infDist_add {κ A m : ℝ} (hκ : 0 ≤ κ) (hA : 0 < A) {f : E → ℝ}
+    (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖) (hlo : (C ∩ {x | f x ≤ m}).Nonempty)
+    (hhi : (C ∩ {x | m ≤ f x}).Nonempty) {x : E} (hx : x ∈ C) :
+    Real.exp (κ / (2 * A ^ 2) * (f x - m) ^ 2) ≤
+      Real.exp (κ / 2 * infDist x (C ∩ {x | f x ≤ m}) ^ 2) +
+        Real.exp (κ / 2 * infDist x (C ∩ {x | m ≤ f x}) ^ 2) := by
+  have hfar : ∀ B : Set E, B.Nonempty → B ⊆ C → (∀ y ∈ B, |f x - m| ≤ |f x - f y|) →
+      Real.exp (κ / (2 * A ^ 2) * (f x - m) ^ 2) ≤ Real.exp (κ / 2 * infDist x B ^ 2) := by
+    intro B hB hBC h
+    have h1 : |f x - m| / A ≤ infDist x B := (le_infDist hB).2 fun y hy =>
+      (div_le_iff₀' hA).2 ((h y hy).trans ((hlip x hx y (hBC hy)).trans_eq (by rw [dist_eq_norm])))
+    have h2 := pow_le_pow_left₀ (div_nonneg (abs_nonneg _) hA.le) h1 2
+    rw [div_pow, sq_abs] at h2
+    refine Real.exp_le_exp.2 (le_trans (le_of_eq ?_)
+      (mul_le_mul_of_nonneg_left h2 (by linarith : (0 : ℝ) ≤ κ / 2)))
+    field_simp
+  rcases le_total m (f x) with h | h
+  · refine le_add_of_le_of_nonneg (hfar _ hlo inter_subset_left fun y hy => ?_) (Real.exp_pos _).le
+    have hy2 : f y ≤ m := hy.2
+    exact abs_le_abs_of_nonneg (sub_nonneg.2 h) (sub_le_sub_left hy2 _)
+  · refine le_add_of_nonneg_of_le (Real.exp_pos _).le (hfar _ hhi inter_subset_left fun y hy => ?_)
+    have hy2 : m ≤ f y := hy.2
+    exact abs_le_abs_of_nonpos (sub_nonpos.2 h) (sub_le_sub_left hy2 _)
 
 section Probability
 
@@ -284,7 +323,6 @@ theorem integral_exp_sq_sub_median_le_four (hκ : 0 ≤ κ) {f : E → ℝ} {A :
         ((μ₀.restrict C).tilted fun x => -H x) ∧
       ∫ x, Real.exp (κ / (2 * A ^ 2) * (f x - m) ^ 2)
         ∂((μ₀.restrict C).tilted fun x => -H x) ≤ 4 := by
-  classical
   -- the interior of `C` is measurable and carries the same measure
   wlog hCm : MeasurableSet C generalizing C
   · rw [← Measure.restrict_congr_set
@@ -304,65 +342,28 @@ theorem integral_exp_sq_sub_median_le_four (hκ : 0 ≤ κ) {f : E → ℝ} {A :
   have hfae : AEStronglyMeasurable f G :=
     aestronglyMeasurable_tilted_restrict_of_norm_sub_le
       (hC.nullMeasurableSet μ₀) hlip'
-  have hlevel : ∀ t : Set ℝ, MeasurableSet t → MeasurableSet (C ∩ f ⁻¹' t) := fun t ht => by
-    have e : C ∩ f ⁻¹' t = C ∩ (C.piecewise f 0) ⁻¹' t := by
-      ext x
-      by_cases hx : x ∈ C <;> simp [hx]
-    rw [e]
-    exact hCm.inter (((continuousOn_of_norm_sub_le hlip').measurable_piecewise
-      continuousOn_const hCm) ht)
   have hhalf : ∀ S : Set E, 1 / 2 ≤ G.real S → 1 / 2 ≤ G.real (C ∩ S) := fun S hS => by
-    have : G (C ∩ S) = G S := by
-      rw [inter_comm]
-      exact measure_inter_conull haeC
-    rwa [measureReal_def, this]
+    have : G (S ∩ C) = G S := measure_inter_conull haeC
+    rwa [measureReal_def, inter_comm, this]
   set Blo := C ∩ {x | f x ≤ m} with hBlo
   set Bhi := C ∩ {x | m ≤ f x} with hBhi
-  have hBlom : MeasurableSet Blo := hlevel (Iic m) measurableSet_Iic
-  have hBhim : MeasurableSet Bhi := hlevel (Ici m) measurableSet_Ici
   have hlo' : 1 / 2 ≤ G.real Blo := hhalf _ hlo
   have hhi' : 1 / 2 ≤ G.real Bhi := hhalf _ hhi
   have hdist : ∀ B : Set E, MeasurableSet B → B ⊆ C → 1 / 2 ≤ G.real B →
       Integrable (fun x => Real.exp (κ / 2 * infDist x B ^ 2)) G ∧
         ∫ x, Real.exp (κ / 2 * infDist x B ^ 2) ∂G ≤ 2 := fun B hBm hBC hB => by
-    have h := integral_exp_infDist_sq_le_inv hC hconv hκ hBm hBC
-      (lt_of_lt_of_le (by norm_num) hB)
-    refine ⟨h.1, h.2.trans ?_⟩
-    rw [← hG]
-    exact (inv_anti₀ (by norm_num) hB).trans_eq (by norm_num)
-  have hlo2 := hdist Blo hBlom inter_subset_left hlo'
-  have hhi2 := hdist Bhi hBhim inter_subset_left hhi'
+    have h := integral_exp_infDist_sq_le_inv hC hconv hκ hBm hBC (one_half_pos.trans_le hB)
+    exact ⟨h.1, h.2.trans ((inv_anti₀ one_half_pos hB).trans_eq (by norm_num))⟩
+  have hlo2 := hdist Blo (measurableSet_inter_preimage_of_norm_sub_le hCm hlip' measurableSet_Iic)
+    inter_subset_left hlo'
+  have hhi2 := hdist Bhi (measurableSet_inter_preimage_of_norm_sub_le hCm hlip' measurableSet_Ici)
+    inter_subset_left hhi'
   have hne : ∀ B : Set E, 1 / 2 ≤ G.real B → B.Nonempty := fun B hB => by
     refine ne_empty_iff_nonempty.1 fun h => ?_
-    rw [h, measureReal_empty] at hB
-    norm_num at hB
-  -- the distance to a median level set dominates the deviation
-  have hfar : ∀ (B : Set E), B.Nonempty → ∀ x, (∀ y ∈ B, |f x - m| ≤ A * dist x y) →
-      κ / (2 * A ^ 2) * (f x - m) ^ 2 ≤ κ / 2 * infDist x B ^ 2 := fun B hB x h => by
-    have h1 : |f x - m| / A ≤ infDist x B :=
-      (le_infDist hB).2 fun y hy => (div_le_iff₀' hA).2 (h y hy)
-    have h2 : (|f x - m| / A) ^ 2 ≤ infDist x B ^ 2 :=
-      pow_le_pow_left₀ (div_nonneg (abs_nonneg _) hA.le) h1 2
-    rw [div_pow, sq_abs] at h2
-    have h3 := mul_le_mul_of_nonneg_left h2 (by linarith : (0 : ℝ) ≤ κ / 2)
-    refine le_trans (le_of_eq ?_) h3
-    field_simp
+    norm_num [h, measureReal_empty] at hB
   have hpt : ∀ᵐ x ∂G, Real.exp (κ / (2 * A ^ 2) * (f x - m) ^ 2) ≤
-      Real.exp (κ / 2 * infDist x Blo ^ 2) + Real.exp (κ / 2 * infDist x Bhi ^ 2) := by
-    filter_upwards [haeC] with x hx
-    rcases le_total m (f x) with h | h
-    · refine le_add_of_le_of_nonneg (Real.exp_le_exp.2 (hfar Blo (hne _ hlo') x fun y hy => ?_))
-        (Real.exp_pos _).le
-      have hy2 : f y ≤ m := hy.2
-      rw [abs_of_nonneg (sub_nonneg.2 h), dist_eq_norm]
-      exact (sub_le_sub_left hy2 _).trans ((le_abs_self _).trans (hlip x hx y hy.1))
-    · refine le_add_of_nonneg_of_le (Real.exp_pos _).le
-        (Real.exp_le_exp.2 (hfar Bhi (hne _ hhi') x fun y hy => ?_))
-      have hy2 : m ≤ f y := hy.2
-      rw [abs_of_nonpos (sub_nonpos.2 h), neg_sub, dist_eq_norm]
-      refine (sub_le_sub_right hy2 _).trans ((le_abs_self _).trans ?_)
-      rw [abs_sub_comm]
-      exact hlip x hx y hy.1
+      Real.exp (κ / 2 * infDist x Blo ^ 2) + Real.exp (κ / 2 * infDist x Bhi ^ 2) :=
+    haeC.mono fun x hx => exp_sq_sub_le_exp_infDist_add hκ hA hlip (hne _ hlo') (hne _ hhi') hx
   have hsum := hlo2.1.add hhi2.1
   have hi : Integrable (fun x => Real.exp (κ / (2 * A ^ 2) * (f x - m) ^ 2)) G := by
     refine Integrable.mono' hsum (Real.continuous_exp.comp_aestronglyMeasurable

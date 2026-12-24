@@ -78,6 +78,8 @@ theorem transportCost_map_poissonClauses_le_add_of_local {q : ℕ}
   have hp₂map : (Q[ν, γ, π]).map p₂ = Q[ν, γ, μ₂] := by
     rw [← hπ.snd_eq]
     exact (map_poissonClauses_map_coords_eq ν γ π measurable_snd).symm
+  have hind : ∫⁻ p, (p₂ ⁻¹' B).indicator (fun _ => D) p ∂(Q[ν, γ, π]) = D * (Q[ν, γ, μ₂]) B := by
+    rw [lintegral_indicator_const (hp₂ hBm), ← Measure.map_apply hp₂ hBm, hp₂map]
   have hae := Measure.ae_forall_mem_prod_prod_infinitePi (ι := ℕ × ℕ) (poissonMeasure γ)
     (Measure.infinitePi fun _ : ℕ => ν) π (hC.prod hC) (Measure.prod_set_eq_one_of_fst_snd hC hC
       (hπ.fst_eq.symm ▸ hμ₁) (hπ.snd_eq.symm ▸ hμ₂))
@@ -99,8 +101,7 @@ theorem transportCost_map_poissonClauses_le_add_of_local {q : ℕ}
         exact mul_le_mul_of_nonneg_right (by exact_mod_cast le_of_not_gt hbad) zero_le
     _ = _ := by
       rw [lintegral_add_right _ (measurable_const.indicator (hp₂ hBm)),
-        lintegral_const_mul' _ _ (ENNReal.natCast_ne_top k), hG,
-        lintegral_indicator_const (hp₂ hBm), ← Measure.map_apply hp₂ hBm, hp₂map]
+        lintegral_const_mul' _ _ (ENNReal.natCast_ne_top k), hG, hind]
       ring
 
 /-- A Poisson clause operator with bounded output distances is continuous for the transport cost

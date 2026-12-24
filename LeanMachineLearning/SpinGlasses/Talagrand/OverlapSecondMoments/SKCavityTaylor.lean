@@ -22,7 +22,8 @@ endpoint of the first derivative (Eq. (1.151)).  The first-order estimate (1.215
 The second derivative is the first-derivative formula applied to the `(n+2)`-replica observable
 `f · (replica kernel combination)`; the replicas `Option (Option (Fin n))` are identified with
 `Fin (n + 2)` by `finSuccEquiv`.  The Hölder step bounds the average of
-`|f| |R_{ab} - q| |R_{cd} - q|` by `sk_replica_holder_dev_dev`.
+`|f| |R_{ab} - q| |R_{cd} - q|` by
+`integral_integral_abs_mul_pair_mul_pair_le_Lp_mul_Lq`.
 -/
 
 @[expose] public section
@@ -70,8 +71,9 @@ theorem integral_abs_lifted_mul_dev_le (N n : ℕ) (β q h : ℝ)
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r)) := by
   intro Esk U dev F₂
-  obtain ⟨ι, _, pr, cw, hpairs, hc, hcw, hW⟩ := exists_replica_pair_weights n
-  obtain ⟨ι', _, pr', cw', hpairs', hc', hcw', hW'⟩ := exists_replica_pair_weights (n + 2)
+  obtain ⟨ι, _, pr, cw, hpairs, hc, hcw, hW⟩ := exists_replicaPair_weights (Fin n)
+  obtain ⟨ι', _, pr', cw', hpairs', hc', hcw', hW'⟩ := exists_replicaPair_weights (Fin (n + 2))
+  simp only [Fintype.card_fin] at hcw hW hcw' hW'
   let κ : Option (Option (Fin n)) → Option (Option (Fin (n + 2))) := fun o => some (some (e o))
   have hκ : Function.Injective κ :=
     (Option.some_injective _).comp ((Option.some_injective _).comp e.injective)
@@ -91,7 +93,9 @@ theorem integral_abs_lifted_mul_dev_le (N n : ℕ) (β q h : ℝ)
       (dev (τ (κ (pr jj.1).1)) (τ (κ (pr jj.1).2)) * dev (τ (pr' jj.2).1) (τ (pr' jj.2).2))) _
     (fun _ _ => Integrable.of_finite) (fun _ => hdet _)
     (fun jj _ => mul_nonneg (by positivity) (mul_nonneg (hc _) (hc' _)))
-    (fun jj _ => sk_replica_holder_dev_dev N n β h q hρ f hpr
+    (fun jj _ => integral_integral_abs_mul_pair_mul_pair_le_Lp_mul_Lq
+      (fun a => (measurable_sk_energy_disorder N β h a).aemeasurable) hpr hρ f
+      (D := dev) (fun _ _ => abs_nonneg _)
       (fun h => hpairs jj.1 (hκ h)) (hpairs' jj.2))
   have hprod (u : ι → ℝ) (v : ι' → ℝ) :
       (∑ j, u j) * ∑ j', v j' = ∑ jj : ι × ι', u jj.1 * v jj.2 := by

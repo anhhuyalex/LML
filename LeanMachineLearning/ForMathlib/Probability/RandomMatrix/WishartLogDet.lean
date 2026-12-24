@@ -91,6 +91,75 @@ private theorem sum_eigenvalues_wishart (y : m × n → ℝ) :
   rw [trace_smul, smul_eq_mul, Fintype.sum_prod_type]
   simp only [trace, diag_apply, Matrix.mul_apply, transpose_apply, of_apply, sq]
 
+/-- The eigenvalues of `X Xᵀ / N` are measurable in the entries of `X`. -/
+private theorem measurable_eigenvalues_wishart : Measurable fun y : m × n → ℝ =>
+    (isHermitian_smul_mul_transpose_ofReal ((Fintype.card n : ℝ)⁻¹) y).eigenvalues := by
+  refine measurable_pi_iff.2 fun i => Matrix.IsHermitian.measurable_eigenvalues
+    (A := fun y : m × n → ℝ => (((Fintype.card n : ℝ)⁻¹ : ℝ) : ℂ) •
+      (Matrix.of (fun i j => (y (i, j) : ℂ)) * (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ))
+    (fun y => isHermitian_smul_mul_transpose_ofReal _ y) (fun a b => ?_) i
+  simp only [Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
+  fun_prop
+
+omit [DecidableEq m] in
+/-- The normalised trace of `X Xᵀ / N` is integrable with mean at most `1`. -/
+private theorem integrable_and_integral_sum_sq_wishart_le {ν : m × n → Measure ℝ}
+    [∀ p, IsProbabilityMeasure (ν p)] (h2 : ∀ p, ∫ y, y ^ 2 ∂ν p = 1)
+    (h4 : ∀ p, MemLp (fun y => y) 4 (ν p)) :
+    Integrable (fun y : m × n → ℝ =>
+        (Fintype.card m : ℝ)⁻¹ * ((Fintype.card n : ℝ)⁻¹ * ∑ p, y p ^ 2)) (Measure.pi ν) ∧
+      ∫ y : m × n → ℝ, (Fintype.card m : ℝ)⁻¹ * ((Fintype.card n : ℝ)⁻¹ * ∑ p, y p ^ 2)
+        ∂Measure.pi ν ≤ 1 := by
+  have hsq (p) : Integrable (fun y : m × n → ℝ => y p ^ 2) (Measure.pi ν) :=
+    integrable_comp_eval (μ := ν) (i := p)
+      (((h4 p).mono_exponent (p := 2) (by norm_num)).integrable_sq)
+  have h (p) : ∫ y, y p ^ 2 ∂Measure.pi ν = 1 :=
+    (integral_comp_eval (μ := ν) (i := p) (f := fun y => y ^ 2) (by fun_prop)).trans (h2 p)
+  refine ⟨((integrable_finsetSum _ fun p _ => hsq p).const_mul _).const_mul _, ?_⟩
+  rw [integral_const_mul, integral_const_mul, integral_finsetSum _ fun p _ => hsq p]
+  simp only [h, Finset.sum_const, Finset.card_univ, Fintype.card_prod, nsmul_eq_mul, mul_one,
+    Nat.cast_mul]
+  rw [mul_left_comm (Fintype.card n : ℝ)⁻¹, ← mul_assoc]
+  exact (mul_le_mul inv_mul_le_one inv_mul_le_one (by positivity) zero_le_one).trans_eq (one_mul 1)
+
+/-- **The annealed and the quenched average of `log det` differ by `O (1 / M + 1 / N)`** for a
+Gaussian matrix, because `log det (X Xᵀ / N + c)` is a Lipschitz function of the entries. -/
+private theorem abs_log_integral_det_rpow_sub_le (hM : (0 : ℝ) < Fintype.card m)
+    (hN : (0 : ℝ) < Fintype.card n) {c : ℝ} (hc : 0 < c) (s : ℝ) :
+    |(Fintype.card m : ℝ)⁻¹ * Real.log (∫ y : m × n → ℝ,
+        (c • (1 : Matrix m m ℝ) + (Fintype.card n : ℝ)⁻¹ • (Matrix.of (fun i j => y (i, j)) *
+          (Matrix.of (fun i j => y (i, j)))ᵀ)).det ^ s ∂Measure.pi fun _ => gaussianReal 0 1) -
+      s * ((Fintype.card m : ℝ)⁻¹ * ∫ y : m × n → ℝ,
+        Real.log (c • (1 : Matrix m m ℝ) + (Fintype.card n : ℝ)⁻¹ •
+          (Matrix.of (fun i j => y (i, j)) * (Matrix.of (fun i j => y (i, j)))ᵀ)).det
+            ∂Measure.pi fun _ => gaussianReal 0 1)| ≤
+      Real.log 4 * (Fintype.card m : ℝ)⁻¹ + 4 * s ^ 2 / c * (Fintype.card n : ℝ)⁻¹ := by
+  set M : ℝ := (Fintype.card m : ℝ) with hMdef
+  set N : ℝ := (Fintype.card n : ℝ) with hNdef
+  set f : EuclideanSpace ℝ (m × n) → ℝ := fun x =>
+    Real.log (c • (1 : Matrix m m ℝ) + N⁻¹ • (Matrix.of (fun i j => x (i, j)) *
+      (Matrix.of (fun i j => x (i, j)))ᵀ)).det with hf
+  have hx : 0 < N⁻¹ * M / c := div_pos (mul_pos (inv_pos.2 hN) hM) hc
+  have hmap (G : (m × n → ℝ) → ℝ) : ∫ y, G y ∂(Measure.pi fun _ => gaussianReal 0 1) =
+      ∫ x, G x.ofLp ∂stdGaussian (EuclideanSpace ℝ (m × n)) := by
+    rw [pi_gaussianReal_eq_map_stdGaussian]
+    exact (MeasurableEquiv.toLp 2 (m × n → ℝ)).symm.measurableEmbedding.integral_map G
+  have key := (concaveOn_const (0 : ℝ) convex_univ
+    ).log_integral_exp_mul_sub_mem_Icc_tilted_stdGaussian (f := f)
+      (NNReal.sqrt_pos.2 (Real.toNNReal_pos.2 hx))
+      (lipschitzWith_log_det_smul_one_add_gram (inv_nonneg.2 hN.le) hc) s
+  rw [show (stdGaussian (EuclideanSpace ℝ (m × n))).tilted (fun _ => 0) = _ from
+    tilted_zero _, Real.coe_sqrt, Real.coe_toNNReal _ hx.le, Real.sq_sqrt hx.le] at key
+  have hdet (x : EuclideanSpace ℝ (m × n)) :
+      (c • (1 : Matrix m m ℝ) + N⁻¹ • (Matrix.of (fun i j => x (i, j)) *
+        (Matrix.of (fun i j => x (i, j)))ᵀ)).det ^ s = Real.exp (s * f x) := by
+    rw [Real.rpow_def_of_pos
+      (posDef_smul_one_add_smul_mul_transpose (inv_nonneg.2 hN.le) hc _).det_pos, mul_comm]
+  simp only [hmap, hdet]
+  rw [mul_left_comm s, ← mul_sub, abs_of_nonneg (mul_nonneg (inv_nonneg.2 hM.le) key.1)]
+  refine (mul_le_mul_of_nonneg_left key.2 (inv_nonneg.2 hM.le)).trans_eq ?_
+  field_simp
+
 end Spectrum
 
 /-- `log (|x| + c) ≤ a + ε |x|` for every `ε > 0`, with a constant `a` that depends on `ε`. -/
@@ -132,39 +201,19 @@ theorem tendsto_integral_abs_log_det_wishart_sub
   let μ : ∀ k, (m k × n k → ℝ) → m k → ℝ := fun k y =>
     (isHermitian_smul_mul_transpose_ofReal (Fintype.card (n k) : ℝ)⁻¹ y).eigenvalues
   have hμ0 : ∀ k y i, 0 ≤ μ k y i := fun k y i => (posSemidef_wishart_ofReal y).eigenvalues_nonneg i
-  have hμm : ∀ k, Measurable (μ k) := fun k => measurable_pi_iff.2 fun i => by
-    refine Matrix.IsHermitian.measurable_eigenvalues
-      (A := fun y : m k × n k → ℝ => (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) •
-        (Matrix.of (fun i j => (y (i, j) : ℂ)) * (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ))
-      (fun y => isHermitian_smul_mul_transpose_ofReal _ y) (fun a b => ?_) i
-    simp only [Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
-    fun_prop
   -- the first moment of the spectral measure is the normalised trace
   have hV : ∀ k y, ∫ x, |x| ∂(empiricalFiniteMeasure (μ k y) : Measure ℝ) =
       (Fintype.card (m k) : ℝ)⁻¹ * ((Fintype.card (n k) : ℝ)⁻¹ * ∑ p, y p ^ 2) := fun k y => by
     rw [integral_empiricalFiniteMeasure_of_measurableSingletonClass, smul_eq_mul,
       ← sum_eigenvalues_wishart]
     exact congrArg _ (Finset.sum_congr rfl fun i _ => abs_of_nonneg (hμ0 k y i))
-  have hsq : ∀ k p, Integrable (fun y : m k × n k → ℝ => y p ^ 2) (Measure.pi (ν k)) :=
-    fun k p => integrable_comp_eval (μ := (ν k)) (i := p)
-      (((h4 k p).mono_exponent (p := 2) (by norm_num)).integrable_sq)
   have hVP : ∀ k, Integrable (fun y => ∫ x, |x| ∂(empiricalFiniteMeasure (μ k y) : Measure ℝ))
-      (Measure.pi (ν k)) :=
-    fun k => by
-      simp only [hV]
-      exact ((integrable_finsetSum _ fun p _ => hsq k p).const_mul _).const_mul _
+      (Measure.pi (ν k)) := fun k => by
+    simpa only [hV] using (integrable_and_integral_sum_sq_wishart_le (h2 k) (h4 k)).1
   have hC : ∀ᶠ k in l,
       ∫ y, ∫ x, |x| ∂(empiricalFiniteMeasure (μ k y) : Measure ℝ) ∂Measure.pi (ν k) ≤ 1 :=
     .of_forall fun k => by
-      have h : ∀ p, ∫ y, y p ^ 2 ∂Measure.pi (ν k) = 1 := fun p =>
-        (integral_comp_eval (μ := ν k) (i := p) (f := fun y => y ^ 2) (by fun_prop)).trans (h2 k p)
-      simp only [hV]
-      rw [integral_const_mul, integral_const_mul, integral_finsetSum _ fun p _ => hsq k p]
-      simp only [h, Finset.sum_const, Finset.card_univ, Fintype.card_prod, nsmul_eq_mul, mul_one,
-        Nat.cast_mul]
-      rw [mul_left_comm (Fintype.card (n k) : ℝ)⁻¹, ← mul_assoc]
-      exact (mul_le_mul inv_mul_le_one inv_mul_le_one (by positivity) zero_le_one).trans_eq
-        (one_mul 1)
+      simpa only [hV] using (integrable_and_integral_sum_sq_wishart_le (h2 k) (h4 k)).2
   have hρ : ∀ᵐ x ∂marchenkoPastur α, |x| = x :=
     (ae_mem_Icc_zero_marchenkoPastur α).mono fun x hx => abs_of_nonneg hx.1
   have hρi : Integrable (fun x : ℝ => |x|) (marchenkoPastur α) :=
@@ -182,7 +231,7 @@ theorem tendsto_integral_abs_log_det_wishart_sub
       integral_empiricalFiniteMeasure_of_measurableSingletonClass, smul_eq_mul]
     exact congrArg _ (Finset.sum_congr rfl fun i _ => by rw [abs_of_nonneg (hμ0 k y i)])
   have hm : ∀ k, Measurable fun y => (empiricalFiniteMeasure (μ k y) : Measure ℝ) := fun k =>
-    measurable_coe_empiricalFiniteMeasure.comp (hμm k)
+    measurable_coe_empiricalFiniteMeasure.comp measurable_eigenvalues_wishart
   have hVm : ∀ k, ∀ᵐ y ∂Measure.pi (ν k), Integrable (fun x : ℝ => |x|)
       (empiricalFiniteMeasure (μ k y) : Measure ℝ) := fun k =>
     .of_forall fun y => integrable_empiricalFiniteMeasure _
@@ -284,35 +333,7 @@ theorem tendsto_log_integral_det_rpow_wishart
         ((tendsto_inv_atTop_zero.comp hNR).const_mul (4 * s ^ 2 / c))
     refine squeeze_zero_norm' ?_ hbound
     filter_upwards [hMR.eventually_gt_atTop 0, hNR.eventually_gt_atTop 0] with k hM hN0
-    set M : ℝ := (Fintype.card (m k) : ℝ) with hMdef
-    set N : ℝ := (Fintype.card (n k) : ℝ) with hNdef
-    set f : EuclideanSpace ℝ (m k × n k) → ℝ := fun x =>
-      Real.log (c • (1 : Matrix (m k) (m k) ℝ) + N⁻¹ • (Matrix.of (fun i j => x (i, j)) *
-        (Matrix.of (fun i j => x (i, j)))ᵀ)).det with hf
-    have hx : 0 < N⁻¹ * M / c := div_pos (mul_pos (inv_pos.2 hN0) hM) hc
-    have hmap : ∀ G : (m k × n k → ℝ) → ℝ, ∫ y, G y ∂(Measure.pi fun _ => gaussianReal 0 1) =
-        ∫ x, G x.ofLp ∂stdGaussian (EuclideanSpace ℝ (m k × n k)) := fun G => by
-      rw [pi_gaussianReal_eq_map_stdGaussian]
-      exact (MeasurableEquiv.toLp 2 (m k × n k → ℝ)).symm.measurableEmbedding.integral_map G
-    -- the logarithm of the determinant is a Lipschitz function of the entries
-    have key := (concaveOn_const (0 : ℝ) convex_univ
-      ).log_integral_exp_mul_sub_mem_Icc_tilted_stdGaussian (f := f)
-        (NNReal.sqrt_pos.2 (Real.toNNReal_pos.2 hx))
-        (lipschitzWith_log_det_smul_one_add_gram (inv_nonneg.2 hN0.le) hc) s
-    rw [show (stdGaussian (EuclideanSpace ℝ (m k × n k))).tilted (fun _ => 0) = _ from
-      tilted_zero _, Real.coe_sqrt, Real.coe_toNNReal _ hx.le, Real.sq_sqrt hx.le] at key
-    have herrk : err k = M⁻¹ * (Real.log (∫ x, Real.exp (s * f x)
-        ∂stdGaussian (EuclideanSpace ℝ (m k × n k))) -
-          s * ∫ x, f x ∂stdGaussian (EuclideanSpace ℝ (m k × n k))) := by
-      simp only [herr, ← hMdef, ← hNdef]
-      rw [hmap, hmap, mul_sub, mul_left_comm s]
-      refine congrArg (fun u => M⁻¹ * Real.log u - _) (integral_congr_ae (.of_forall fun x => ?_))
-      beta_reduce
-      rw [Real.rpow_def_of_pos
-        (posDef_smul_one_add_smul_mul_transpose (inv_nonneg.2 hN0.le) hc _).det_pos, mul_comm]
-    rw [herrk, Real.norm_of_nonneg (mul_nonneg (inv_nonneg.2 hM.le) key.1)]
-    refine (mul_le_mul_of_nonneg_left key.2 (inv_nonneg.2 hM.le)).trans_eq ?_
-    field_simp
+    exact abs_log_integral_det_rpow_sub_le hM hN0 hc s
   have h := herr0.add (hquench.const_mul s)
   rw [zero_add] at h
   refine h.congr fun k => ?_

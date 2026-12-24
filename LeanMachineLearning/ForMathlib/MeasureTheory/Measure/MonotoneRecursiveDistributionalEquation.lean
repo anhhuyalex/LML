@@ -122,9 +122,11 @@ theorem ProbabilityMeasure.tendsto_of_forall_monotone_integral_tendsto {K : Set 
   have hvalm : Monotone fun x : K => (L : ℝ) * (x : ℝ) := fun x y hxy =>
     mul_le_mul_of_nonneg_left hxy L.val_nonneg
   have hsumm : Monotone fun x : K => f x + (L : ℝ) * (x : ℝ) := fun x y hxy => by
+    have hd : dist x y = y - x := by
+      rw [dist_comm, Subtype.dist_eq, Real.dist_eq,
+        abs_of_nonneg (sub_nonneg.2 (Subtype.coe_le_coe.2 hxy))]
     have h1 := hL.dist_le_mul x y
-    rw [Real.dist_eq, Subtype.dist_eq, Real.dist_eq, abs_sub_comm (x : ℝ),
-      abs_of_nonneg (sub_nonneg.2 (Subtype.coe_le_coe.2 hxy))] at h1
+    rw [Real.dist_eq, hd] at h1
     dsimp only
     linarith [(le_abs_self _).trans h1]
   have hsplit : ∀ μ : ProbabilityMeasure K, ∫ x, f x ∂(μ : Measure K) =

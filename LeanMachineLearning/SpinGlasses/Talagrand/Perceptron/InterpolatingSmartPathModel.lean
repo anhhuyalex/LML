@@ -157,7 +157,7 @@ theorem interpSPEnergy_le {N M : ℕ} {u : ℝ → ℝ} {B : ℝ} (hB : ∀ x, u
   simp only [interpSPEnergy_def]
   refine add_le_add (add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp)) ?_) ?_
   · refine Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_
-    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
+    simp only [abs_mul, abs_unit_intCast, one_mul, le_refl]
   · refine (le_abs_self _).trans ?_
     rw [abs_mul, abs_unit_intCast, one_mul]
     exact (abs_add_le _ _).trans (add_le_add (by rw [abs_mul]) le_rfl)

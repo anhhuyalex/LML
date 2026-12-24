@@ -62,11 +62,13 @@ open scoped BigOperators NNReal ENNReal Topology
 /-- **Uniform derivative bound on `(0, ∞)` for `r ↦ 𝔼 tanh²(z √r)`:** at `r > 0`, the derivative
 equals `𝔼[(1 - tanh²(z √r))(1 - 3 tanh²(z √r))]`, whose absolute value is at most `1`. -/
 theorem hasDerivAt_integral_tanh_sq_sqrt_and_abs_le {r : ℝ} (hr : 0 < r) :
-    let d := ∫ z : ℝ, (1 - Real.tanh (z * Real.sqrt r) ^ 2) *
-      (1 - 3 * Real.tanh (z * Real.sqrt r) ^ 2) ∂gaussianReal 0 1
-    HasDerivAt (fun x : ℝ => ∫ z : ℝ, Real.tanh (z * Real.sqrt x) ^ 2 ∂gaussianReal 0 1) d r ∧
-      |d| ≤ 1 := by
-  intro d
+    HasDerivAt (fun x : ℝ => ∫ z : ℝ, Real.tanh (z * Real.sqrt x) ^ 2 ∂gaussianReal 0 1)
+      (∫ z : ℝ, (1 - Real.tanh (z * Real.sqrt r) ^ 2) *
+        (1 - 3 * Real.tanh (z * Real.sqrt r) ^ 2) ∂gaussianReal 0 1) r ∧
+      |∫ z : ℝ, (1 - Real.tanh (z * Real.sqrt r) ^ 2) *
+        (1 - 3 * Real.tanh (z * Real.sqrt r) ^ 2) ∂gaussianReal 0 1| ≤ 1 := by
+  set d := ∫ z : ℝ, (1 - Real.tanh (z * Real.sqrt r) ^ 2) *
+      (1 - 3 * Real.tanh (z * Real.sqrt r) ^ 2) ∂gaussianReal 0 1 with hd
   have hfun : (fun x : ℝ => ∫ z : ℝ, Real.tanh (z * Real.sqrt x) ^ 2 ∂gaussianReal 0 1) =
       fun x : ℝ => ∫ z : ℝ, Real.tanh (1 * Real.sqrt x * z + 0) ^ 2 ∂gaussianReal 0 1 := by
     funext x; congr 1; ext z; ring_nf
@@ -85,11 +87,10 @@ theorem hasDerivAt_integral_tanh_sq_sqrt_and_abs_le {r : ℝ} (hr : 0 < r) :
       exact Real.abs_tanh_sq_second_deriv_le _)
   have h2d : ∫ z : ℝ, 2 * (1 - Real.tanh (z * Real.sqrt r) ^ 2) *
       (1 - 3 * Real.tanh (z * Real.sqrt r) ^ 2) ∂gaussianReal 0 1 = 2 * d := by
-    dsimp only [d]
-    rw [← integral_const_mul]
+    rw [hd, ← integral_const_mul]
     exact integral_congr_ae (ae_of_all _ fun z => by ring)
-  rw [h2d, probReal_univ, mul_one, Real.norm_eq_abs, abs_mul,
-    abs_of_pos (zero_lt_two' ℝ)] at hb
+  have hnorm : ‖2 * d‖ = 2 * |d| := by rw [Real.norm_eq_abs, abs_mul, abs_two]
+  rw [h2d, probReal_univ, mul_one, hnorm] at hb
   linarith
 
 /-- **`r ↦ 𝔼 tanh²(z √r)` is `1`-Lipschitz on `ℝ`** (for `r ≤ 0`, `√r = 0` makes it `0`, and on
@@ -111,9 +112,9 @@ theorem lipschitzWith_one_integral_tanh_sq_sqrt :
     have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hgc.continuousOn
       (fun t ht => ⟨_, hasDerivAt_integral_tanh_sq_sqrt_and_abs_le ht.1⟩) hyR hxR
     simpa only [one_mul, Real.norm_eq_abs] using h
-  refine LipschitzWith.of_dist_le_mul fun x y => ?_
-  change dist (g x) (g y) ≤ (1 : ℝ≥0) * dist x y
-  simp only [NNReal.coe_one, one_mul, Real.dist_eq]
+  suffices h : ∀ x y, |g x - g y| ≤ |x - y| from LipschitzWith.of_dist_le_mul fun x y => by
+    simpa only [NNReal.coe_one, one_mul, Real.dist_eq] using h x y
+  intro x y
   rcases le_total 0 x with hx | hx <;> rcases le_total 0 y with hy | hy
   · exact hIci hx hy
   · rw [hg_nonpos hy, ← hg_nonpos (le_refl 0)]

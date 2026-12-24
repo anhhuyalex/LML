@@ -48,6 +48,56 @@ namespace ProbabilityTheory
 
 open Set (Icc projIcc projIcc_of_mem image)
 
+/-- A monomial is integrable with respect to a finite measure carried by a bounded set. -/
+private theorem integrable_prod_pow_mul_prod_pow {κ ι : Type*} [Fintype κ] [Fintype ι]
+    {ρ : Measure ((κ → ι → ℝ) × (ι → ℝ))} [IsFiniteMeasure ρ] {K : ℝ}
+    (hρ : ∀ᵐ x ∂ρ, (∀ q c, |x.1 q c| ≤ K) ∧ ∀ c, |x.2 c| ≤ K) (m : κ → ι → ℕ) (p : ι → ℕ) :
+    Integrable (fun x => (∏ q, ∏ c, x.1 q c ^ m q c) * ∏ c, x.2 c ^ p c) ρ := by
+  refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop))
+    ((∏ q, ∏ c, K ^ m q c) * ∏ c, K ^ p c) (hρ.mono fun x hx => ?_)
+  rw [Real.norm_eq_abs]
+  refine abs_mul_le_mul_of_abs_le ?_ ?_
+  · simp only [abs_prod, abs_pow]
+    exact Finset.prod_le_prod₀ (fun _ _ => prod_nonneg fun _ _ => by positivity) fun q _ =>
+      Finset.prod_le_prod₀ (fun _ _ => by positivity) fun c _ =>
+        pow_le_pow_left₀ (abs_nonneg _) (hx.1 q c) _
+  · simp only [abs_prod, abs_pow]
+    exact Finset.prod_le_prod₀ (fun _ _ => by positivity) fun c _ =>
+      pow_le_pow_left₀ (abs_nonneg _) (hx.2 c) _
+
+/-- Two finite measures on `(κ → ι → ℝ) × (ι → ℝ)` that are carried by bounded sets and have the
+same mixed moments are equal. -/
+private theorem ext_of_integral_prod_pow_mul_prod_pow_eq {κ ι : Type*} [Fintype κ] [Fintype ι]
+    {M M' : Measure ((κ → ι → ℝ) × (ι → ℝ))} [IsFiniteMeasure M] [IsFiniteMeasure M'] {K : ℝ}
+    (hM : ∀ᵐ x ∂M, (∀ q c, |x.1 q c| ≤ K) ∧ ∀ c, |x.2 c| ≤ K)
+    (hM' : ∀ᵐ x ∂M', (∀ q c, |x.1 q c| ≤ K) ∧ ∀ c, |x.2 c| ≤ K)
+    (h : ∀ (m : κ → ι → ℕ) (p : ι → ℕ), ∫ x, (∏ q, ∏ c, x.1 q c ^ m q c) * ∏ c, x.2 c ^ p c ∂M =
+      ∫ x, (∏ q, ∏ c, x.1 q c ^ m q c) * ∏ c, x.2 c ^ p c ∂M') : M = M' := by
+  let e : (κ → ι → ℝ) × (ι → ℝ) → κ × ι ⊕ ι → ℝ := fun x => Sum.elim (fun a => x.1 a.1 a.2) x.2
+  have he : Measurable e := measurable_pi_iff.2 fun a => by
+    cases a <;> simp only [e, Sum.elim_inl, Sum.elim_inr] <;> fun_prop
+  let d : (κ × ι ⊕ ι → ℝ) → (κ → ι → ℝ) × (ι → ℝ) :=
+    fun y => (fun q c => y (.inl (q, c)), fun c => y (.inr c))
+  have hd : Measurable d := by fun_prop
+  have hB : MeasurableSet {y : κ × ι ⊕ ι → ℝ | ∀ a, |y a| ≤ K} := by
+    rw [Set.ofPred_forall]
+    exact .iInter fun a => measurableSet_le (by fun_prop) measurable_const
+  have hae {ρ : Measure ((κ → ι → ℝ) × (ι → ℝ))}
+      (hρ : ∀ᵐ x ∂ρ, (∀ q c, |x.1 q c| ≤ K) ∧ ∀ c, |x.2 c| ≤ K) :
+      ∀ᵐ y ∂ρ.map e, ∀ a, |y a| ≤ K := (ae_map_iff he.aemeasurable hB).2 <|
+    hρ.mono fun x hx a => by
+      cases a with
+      | inl a => exact hx.1 a.1 a.2
+      | inr c => exact hx.2 c
+  have key := Measure.ext_of_integral_prod_pow_eq (hae hM) (hae hM') fun m => by
+    rw [integral_map he.aemeasurable (Measurable.aestronglyMeasurable (by fun_prop)),
+      integral_map he.aemeasurable (Measurable.aestronglyMeasurable (by fun_prop))]
+    simpa only [Fintype.prod_sum_type, Fintype.prod_prod_type, e, Sum.elim_inl, Sum.elim_inr] using
+      h (fun q c => m (.inl (q, c))) fun c => m (.inr c)
+  have := congrArg (Measure.map d) key
+  rwa [Measure.map_map hd he, Measure.map_map hd he, show d ∘ e = id from rfl, Measure.map_id,
+    Measure.map_id] at this
+
 /-- **The Ghirlanda–Guerra identities for monomials on `ι → ℝ` suffice.** If the entries off the
 diagonal of an array in `ι → ℝ` (with `Fintype ι`) are almost surely bounded by `K` in every
 coordinate, it is enough to know the identities for monomials in the off-diagonal entries and for
@@ -65,102 +115,52 @@ theorem ghirlandaGuerra_pi_of_integral_prod_pow_mul_pow {ι : Type*} [Fintype ι
   intro n j
   have hoff : ∀ᵐ B ∂μ, ∀ (q : {p : Fin n × Fin n // p.1 ≠ p.2}) (c : ι),
       |(offDiag[n, B] q) c| ≤ K :=
-    ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} => hK _ _ fun hq => q.property
-        (Fin.ext hq)
-  let I := Option {p : Fin n × Fin n // p.1 ≠ p.2} × ι
-  let e : (({p : Fin n × Fin n // p.1 ≠ p.2} → ι → ℝ) × (ι → ℝ)) → I → ℝ :=
-    fun x a => a.1.elim (x.2 a.2) (fun q => x.1 q a.2)
-  have he : Measurable e := measurable_pi_iff.2 fun ⟨a, c⟩ => by
-    cases a <;> simp only [e, Option.elim_none, Option.elim_some] <;> fun_prop
-  let d : (I → ℝ) → (({p : Fin n × Fin n // p.1 ≠ p.2} → ι → ℝ) × (ι → ℝ)) :=
-    fun y => (fun q c => y (some q, c), fun c => y (none, c))
-  have hd : Measurable d := by fun_prop
-  have hde : ∀ x, d (e x) = x := fun x => by ext <;> rfl
-  have hBy : MeasurableSet {y : I → ℝ | ∀ a, |y a| ≤ K} := by
-    rw [Set.ofPred_forall]
-    exact .iInter fun a => measurableSet_le (by fun_prop) measurable_const
-  have hB : MeasurableSet {x : ({p : Fin n × Fin n // p.1 ≠ p.2} → ι → ℝ) × (ι → ℝ) |
-      ∀ a, |e x a| ≤ K} := he hBy
-  have hjoint : ∀ i l : ℕ, i ≠ l →
-      ∀ᵐ x ∂μ.map fun B => (offDiag[n, B], B i l), ∀ a, |e x a| ≤ K := fun i l hil => by
-    refine (ae_map_iff (Measurable.aemeasurable (by fun_prop)) hB).2 ?_
-    filter_upwards [hoff, hK i l hil] with B h1 h2 ⟨a, c⟩
-    cases a with
-    | none => exact h2 c
-    | some q => exact h1 q c
-  have hprod : ∀ᵐ x ∂(μ.map fun B => offDiag[n, B]).prod (μ.map fun B => B 0 1),
-      ∀ a, |e x a| ≤ K := by
+    ae_all_iff.2 fun q => hK _ _ fun hq => q.property (Fin.ext hq)
+  let S : Set (({p : Fin n × Fin n // p.1 ≠ p.2} → ι → ℝ) × (ι → ℝ)) :=
+    {x | (∀ q c, |x.1 q c| ≤ K) ∧ ∀ c, |x.2 c| ≤ K}
+  have hS : MeasurableSet S := by
+    simp only [S, Set.ofPred_and, Set.ofPred_forall]
+    refine .inter ?_ ?_
+    · exact .iInter fun q => .iInter fun c => measurableSet_le (by fun_prop) measurable_const
+    · exact .iInter fun c => measurableSet_le (by fun_prop) measurable_const
+  have hjoint (l : ℕ) (hl : (j : ℕ) ≠ l) : ∀ᵐ x ∂μ.map fun B => (offDiag[n, B], B j l), x ∈ S :=
+    (ae_map_iff (Measurable.aemeasurable (by fun_prop)) hS).2 (hoff.and (hK j l hl))
+  have hprod : ∀ᵐ x ∂(μ.map fun B => offDiag[n, B]).prod (μ.map fun B => B 0 1), x ∈ S := by
     rw [Measure.map_prod_map _ _ (by fun_prop) (by fun_prop)]
-    refine (ae_map_iff (Measurable.aemeasurable (by fun_prop)) hB).2 ?_
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hoff,
-      Measure.quasiMeasurePreserving_snd.ae (hK 0 1 zero_ne_one)] with B h1 h2 ⟨a, c⟩
-    cases a with
-    | none => exact h2 c
-    | some q => exact h1 q c
-  have hsum : ∀ᵐ x ∂∑ l ∈ univ.erase j, μ.map fun B => (offDiag[n, B], B j l),
-      ∀ a, |e x a| ≤ K := by
-    rw [ae_finsetSum_measure_iff]
-    exact fun l hl => hjoint j l fun hjl => ne_of_mem_erase hl (Fin.ext hjl.symm)
-  have hmon : ∀ (m : I → ℕ) (x : ({p : Fin n × Fin n // p.1 ≠ p.2} → ι → ℝ) × (ι → ℝ)),
-      ∏ a, e x a ^ m a =
-        (∏ q, ∏ c, x.1 q c ^ m (some q, c)) * (∏ c, x.2 c ^ m (none, c)) := fun m x => by
-    rw [Fintype.prod_prod_type, Fintype.prod_option, mul_comm]
-    rfl
-  have hint : ∀ (m : I → ℕ)
-      (ρ : Measure (({p : Fin n × Fin n // p.1 ≠ p.2} → ι → ℝ) × (ι → ℝ))) [IsFiniteMeasure ρ],
-      (∀ᵐ x ∂ρ, ∀ a, |e x a| ≤ K) → Integrable (fun x => ∏ a, e x a ^ m a) ρ := fun m ρ _ hρ =>
-    .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (∏ a, K ^ m a) <|
-      hρ.mono fun x hx => by
-      rw [Real.norm_eq_abs, abs_prod]
-      exact Finset.prod_le_prod₀ (fun a _ => abs_nonneg _) fun a _ => by
-        rw [abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hx a) _
+    exact (ae_map_iff (Measurable.aemeasurable (by fun_prop)) hS).2
+      ((Measure.quasiMeasurePreserving_fst.ae hoff).and
+        (Measure.quasiMeasurePreserving_snd.ae (hK 0 1 zero_ne_one)))
+  have hne : ∀ l ∈ univ.erase j, (j : ℕ) ≠ l := fun l hl hjl =>
+    ne_of_mem_erase hl (Fin.ext hjl.symm)
+  have hsum : ∀ᵐ x ∂∑ l ∈ univ.erase j, μ.map fun B => (offDiag[n, B], B j l), x ∈ S :=
+    ae_finsetSum_measure_iff.2 fun l hl => hjoint l (hne l hl)
   have hfin : IsFiniteMeasure ((n : ℝ≥0∞) • μ.map fun B => (offDiag[n, B], B j n)) :=
     Measure.smul_finite _ (ENNReal.natCast_ne_top n)
-  have key := Measure.ext_of_integral_prod_pow_eq (K := K)
-    (M := ((n : ℝ≥0∞) • μ.map fun B => (offDiag[n, B], B j n)).map e)
-    (M' := ((μ.map fun B => offDiag[n, B]).prod (μ.map fun B => B 0 1) +
-      ∑ l ∈ univ.erase j, μ.map fun B => (offDiag[n, B], B j l)).map e)
-    ((ae_map_iff he.aemeasurable hBy).2
-      (Measure.ae_smul_measure (hjoint j n j.isLt.ne) _))
-    ((ae_map_iff he.aemeasurable hBy).2 (ae_add_measure_iff.2 ⟨hprod, hsum⟩))
-    fun m => by
-      have hmm : ∀ ρ : Measure (I → ℝ),
-          AEStronglyMeasurable (fun y => ∏ a, y a ^ m a) ρ := fun ρ =>
-        Measurable.aestronglyMeasurable (by fun_prop)
-      have hmap : ∀ l : ℕ, ∫ x, ∏ a, e x a ^ m a ∂(μ.map fun B => (offDiag[n, B], B j l)) =
-          ∫ B, (∏ q, ∏ c, offDiag[n, B] q c ^ m (some q, c)) *
-            (∏ c, B j l c ^ m (none, c)) ∂μ := fun l => by
-        simp only [hmon]
-        exact integral_map (Measurable.aemeasurable (by fun_prop))
-          (Measurable.aestronglyMeasurable (by fun_prop))
-      have hs := (integral_finsetSum_measure (s := univ.erase j) fun l hl => hint m _
-        (hjoint j l fun hjl => ne_of_mem_erase hl (Fin.ext hjl.symm))).trans
-          (sum_congr rfl fun l _ => hmap l)
-      rw [integral_map he.aemeasurable (hmm _), integral_map he.aemeasurable (hmm _),
-        integral_smul_measure, integral_add_measure (hint m _ hprod) (hint m _ hsum), hs,
-        hmap]
-      simp only [hmon, ENNReal.toReal_natCast, smul_eq_mul]
-      rw [integral_prod_mul (fun x : {p : Fin n × Fin n // p.1 ≠ p.2} → ι → ℝ =>
-        ∏ q, ∏ c, x q c ^ m (some q, c))
-        (fun y : ι → ℝ => ∏ c, y c ^ m (none, c)),
-        integral_map (Measurable.aemeasurable (by fun_prop))
-          (Measurable.aestronglyMeasurable (by fun_prop)),
-        integral_map (Measurable.aemeasurable (by fun_prop))
-          (Measurable.aestronglyMeasurable (by fun_prop))]
-      rcases eq_or_ne (∑ c, m (none, c)) 0 with h0 | h0
-      · have h0c : ∀ c, m (none, c) = 0 := fun c =>
-          (Finset.sum_eq_zero_iff.1 h0) c (mem_univ c)
-        simp only [h0c, pow_zero, prod_const_one, mul_one, integral_const, probReal_univ,
-          smul_eq_mul, sum_const, card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin,
-          nsmul_eq_mul, Nat.cast_sub (Nat.one_le_of_lt j.isLt), Nat.cast_one]
-        ring
-      · exact h n j (fun q c => m (some q, c)) (fun c => m (none, c)) h0
-  have := congrArg (Measure.map d) key
-  rw [Measure.map_map hd he, Measure.map_map hd he] at this
-  have hcomp : d ∘ e = id := funext hde
-  rw [hcomp, Measure.map_id, Measure.map_id] at this
-  exact this
+  refine ext_of_integral_prod_pow_mul_prod_pow_eq (Measure.ae_smul_measure (hjoint n j.isLt.ne) _)
+    (ae_add_measure_iff.2 ⟨hprod, hsum⟩) fun m p => ?_
+  have hmap (l : ℕ) := integral_map (μ := μ) (φ := fun B => (offDiag[n, B], B j l))
+    (f := fun x => (∏ q, ∏ c, x.1 q c ^ m q c) * ∏ c, x.2 c ^ p c)
+    (Measurable.aemeasurable (by fun_prop)) (Measurable.aestronglyMeasurable (by fun_prop))
+  have hsum' := (integral_finsetSum_measure (s := univ.erase j) fun l hl =>
+    integrable_prod_pow_mul_prod_pow (hjoint l (hne l hl)) m p).trans
+      (sum_congr rfl fun l _ => hmap l)
+  have hprod' := integral_prod_mul (μ := μ.map fun B => offDiag[n, B]) (ν := μ.map fun B => B 0 1)
+    (fun x : {p : Fin n × Fin n // p.1 ≠ p.2} → ι → ℝ => ∏ q, ∏ c, x q c ^ m q c)
+    (fun y : ι → ℝ => ∏ c, y c ^ p c)
+  rw [integral_map (Measurable.aemeasurable (by fun_prop))
+      (Measurable.aestronglyMeasurable (by fun_prop)),
+    integral_map (Measurable.aemeasurable (by fun_prop))
+      (Measurable.aestronglyMeasurable (by fun_prop))] at hprod'
+  rw [integral_add_measure (integrable_prod_pow_mul_prod_pow hprod m p)
+    (integrable_prod_pow_mul_prod_pow hsum m p), hsum', hprod']
+  simp only [integral_smul_measure, hmap, ENNReal.toReal_natCast, smul_eq_mul]
+  rcases eq_or_ne (∑ c, p c) 0 with h0 | h0
+  · have h0c (c : ι) : p c = 0 := Finset.sum_eq_zero_iff.1 h0 c (mem_univ c)
+    simp only [h0c, pow_zero, prod_const_one, mul_one, integral_const, probReal_univ,
+      smul_eq_mul, sum_const, card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin,
+      nsmul_eq_mul, Nat.cast_sub (Nat.one_le_of_lt j.isLt), Nat.cast_one]
+    ring
+  · exact h n j m p h0
 
 /-- **An asymptotic identity for one monomial on `ι → ℝ` is exact in the limit.** -/
 theorem integral_pi_prod_pow_mul_pow_eq_of_tendsto {ι κ : Type*} [Fintype κ] {l : Filter ι}

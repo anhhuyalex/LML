@@ -100,39 +100,16 @@ private theorem abs_gaussian_moment_increment_sub_le
       rw [hg_def]
       push_cast
       ring
+    have hs : ((n : ℝ) + 1) ^ p ≤ Real.sqrt ((n : ℝ) + 1) ^ (2 * p + 1) := by
+      rw [pow_succ, pow_mul, Real.sq_sqrt (by positivity)]
+      exact le_mul_of_one_le_right (by positivity) (one_le_sqrt_natCast_add_one n)
+    have hg : g ≤ ((2 * (p + 2) : ℕ) : ℝ) * (((2 * (p + 2) : ℕ) : ℝ) - 1) *
+        Real.sqrt ((n : ℝ) + 1) ^ (2 * p + 1) :=
+      hg1.trans (mul_le_mul (by push_cast; nlinarith) hs (by positivity)
+        (by push_cast; nlinarith))
     rw [hΘ, abs_neg, abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ σ2 ^ (p + 2)),
       abs_of_nonneg hg0]
-    have hs : Real.sqrt ((n : ℝ) + 1) ^ (2 * p + 1) ≥ ((n : ℝ) + 1) ^ p := by
-      have h1 : Real.sqrt ((n : ℝ) + 1) ^ (2 * p) = ((n : ℝ) + 1) ^ p := by
-        rw [pow_mul, Real.sq_sqrt (by positivity)]
-      have h2 := one_le_sqrt_natCast_add_one n
-      calc ((n : ℝ) + 1) ^ p = Real.sqrt ((n : ℝ) + 1) ^ (2 * p) := h1.symm
-        _ ≤ Real.sqrt ((n : ℝ) + 1) ^ (2 * p) * Real.sqrt ((n : ℝ) + 1) :=
-            le_mul_of_one_le_right (by positivity) h2
-        _ = _ := by ring
-    calc |(2 * (p : ℝ) + 3) * a (2 * p + 2)| * σ2 ^ (p + 2) * g
-        ≤ |(2 * (p : ℝ) + 3) * a (2 * p + 2)| * σ2 ^ (p + 2) *
-            ((p + 2 : ℝ) * (p + 1 : ℝ) * ((n : ℝ) + 1) ^ p) :=
-          mul_le_mul_of_nonneg_left hg1 (by positivity)
-      _ ≤ |(2 * (p : ℝ) + 3) * a (2 * p + 2)| * σ2 ^ (p + 2) * ((p + 2 : ℝ) * (p + 1 : ℝ)) *
-            Real.sqrt ((n : ℝ) + 1) ^ (2 * p + 1) := by
-          have := mul_le_mul_of_nonneg_left hs
-            (by positivity : 0 ≤ |(2 * (p : ℝ) + 3) * a (2 * p + 2)| * σ2 ^ (p + 2) *
-              ((p + 2 : ℝ) * (p + 1 : ℝ)))
-          nlinarith [this]
-      _ ≤ _ := by
-          have hcoeff : (p + 2 : ℝ) * (p + 1 : ℝ) ≤
-              ((2 * (p + 2) : ℕ) : ℝ) * (((2 * (p + 2) : ℕ) : ℝ) - 1) := by
-            push_cast; nlinarith
-          calc _ = (((p + 2 : ℝ) * (p + 1 : ℝ)) *
-              (|(2 * (p : ℝ) + 3) * a (2 * p + 2)| * σ2 ^ (p + 2))) *
-                Real.sqrt ((n : ℝ) + 1) ^ (2 * p + 1) := by ring
-            _ ≤ _ := by
-              convert mul_le_mul_of_nonneg_right
-                (mul_le_mul_of_nonneg_right hcoeff
-                  (by positivity : 0 ≤ |(2 * (p : ℝ) + 3) * a (2 * p + 2)| * σ2 ^ (p + 2)))
-                (by positivity : 0 ≤ Real.sqrt ((n : ℝ) + 1) ^ (2 * p + 1)) using 1
-              ring
+    exact (mul_le_mul_of_nonneg_left hg (by positivity)).trans_eq (by ring)
   · have h1 : a (2 * m + 1) = 0 := Nat.eq_zero_of_odd_of_two_step_mul ha1 ha ⟨m, rfl⟩
     have h2 : a (2 * m + 1 - 2) = 0 := Nat.eq_zero_of_odd_of_two_step_mul ha1 ha ⟨m - 1, by omega⟩
     rw [h1, h2]
@@ -166,6 +143,25 @@ theorem natCast_pow_div_two_le_sqrt_pow (n j : ℕ) :
     _ = Real.sqrt ((n : ℝ) + 1) ^ (2 * (j / 2)) := by
         rw [pow_mul, Real.sq_sqrt (by positivity)]
     _ ≤ Real.sqrt ((n : ℝ) + 1) ^ j := pow_le_pow_right₀ hs1 (Nat.mul_div_le j 2)
+
+/-- The terms of order at least `s` in the recurrence for the moments of an i.i.d. sum are of order
+`r ^ (k - s)` when the `j`-th moment `M j` of the shorter sum is of order `r ^ j`. -/
+private theorem abs_sum_Ico_choose_mul_le {k s : ℕ} {β B C M : ℕ → ℝ} {r : ℝ} (hr : 1 ≤ r)
+    (hβ : ∀ j ≤ k, |β j| ≤ B j) (hM : ∀ j, s ≤ j → j ≤ k → |M (k - j)| ≤ C (k - j) * r ^ (k - j)) :
+    |∑ j ∈ Ico s (k + 1), (k.choose j : ℝ) * β j * M (k - j)| ≤
+      (∑ j ∈ Ico s (k + 1), (k.choose j : ℝ) * B j * C (k - j)) * r ^ (k - s) := by
+  rw [Finset.sum_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j hj => ?_)
+  obtain ⟨hsj, hjk⟩ := Finset.mem_Ico.1 hj
+  have hB := hβ j (Nat.lt_succ_iff.1 hjk)
+  have hC := hM j hsj (Nat.lt_succ_iff.1 hjk)
+  have hC0 : 0 ≤ C (k - j) :=
+    nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hC) (pow_pos (zero_lt_one.trans_le hr) _)
+  have hpow : r ^ (k - j) ≤ r ^ (k - s) := pow_le_pow_right₀ hr (by omega)
+  simp only [abs_mul, Nat.abs_cast, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (mul_le_mul hB
+    (hC.trans (mul_le_mul_of_nonneg_left hpow hC0)) (abs_nonneg _) ((abs_nonneg _).trans hB))
+    (Nat.cast_nonneg _)
 
 /-- **Uniform moment bound for a centered i.i.d. sum under moment bounds `B`:** for any sequence
 `B : ℕ → ℝ` (`B j ≥ 0`) and exponent `k : ℕ`, there exists `C ≥ 0` depending only on `B` and `k`
@@ -208,27 +204,52 @@ theorem exists_abs_integral_pow_sum_pi_le (B : ℕ → ℝ) (hB0 : ∀ j, 0 ≤ 
           dsimp only [M_n]
           rw [hrec, ← Finset.sum_range_add_sum_Ico _ (show 2 ≤ k' + 2 + 1 by omega)]
           simp [Finset.sum_range_succ, h0]
-        rw [hsplit, Finset.sum_mul]
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j hj => ?_)
-        have hj2 : 2 ≤ j := (Finset.mem_Ico.1 hj).1
-        have hlt : k' + 2 - j < k' + 2 := by omega
-        have h1 := hC (k' + 2 - j) hlt ν (fun i hi => hint i (by omega)) h0
-          (fun i hi => hBg i (by omega)) m
-        have hpow : Real.sqrt ((m : ℝ) + 1) ^ (k' + 2 - j) ≤ Real.sqrt ((m : ℝ) + 1) ^ k' :=
-          pow_le_pow_right₀ (one_le_sqrt_natCast_add_one m) (by omega)
-        rw [abs_mul, abs_mul, Nat.abs_cast]
-        calc ((k' + 2).choose j : ℝ) * |∫ x, g x ^ j ∂ν| *
-              |∫ y : Fin m → Ω, (∑ i, g (y i)) ^ (k' + 2 - j) ∂(Measure.pi fun _ => ν)|
-            ≤ ((k' + 2).choose j : ℝ) * B j *
-                (C (k' + 2 - j) * Real.sqrt ((m : ℝ) + 1) ^ k') :=
-              mul_le_mul (mul_le_mul_of_nonneg_left (hBg j (Nat.lt_succ_iff.1 (Finset.mem_Ico.1
-                hj).2))
-              (Nat.cast_nonneg _))
-                (h1.trans (mul_le_mul_of_nonneg_left hpow (hC0 _ hlt)))
-                (abs_nonneg _) (mul_nonneg (Nat.cast_nonneg _) (hB0 j))
-          _ = ((k' + 2).choose j : ℝ) * B j * C (k' + 2 - j) * Real.sqrt ((m : ℝ) + 1) ^ k' := by
-              ring
+        rw [hsplit]
+        exact abs_sum_Ico_choose_mul_le (C := C)
+          (M := fun i => ∫ y : Fin m → Ω, (∑ i, g (y i)) ^ i ∂(Measure.pi fun _ => ν))
+          (one_le_sqrt_natCast_add_one m) hBg fun j hj2 _ => hC _ (by omega) ν
+            (fun i hi => hint i (by omega)) h0 (fun i hi => hBg i (by omega)) m
       exact abs_le_of_abs_sub_le_sqrt_pow hM0 hc0 hstep n
+
+/-- One half of the two-step recurrence for a binomial convolution. -/
+private theorem sum_antidiagonal_choose_mul_succ {R : Type*} [CommSemiring R] {x : ℕ → R} {u : R}
+    (hx1 : x 1 = 0) (hx : ∀ n : ℕ, x (n + 2) = (n + 1) * u * x n) (y : ℕ → R) (k : ℕ) :
+    ∑ p ∈ antidiagonal (k + 1), ((k + 1).choose p.1 : R) * (x (p.1 + 1) * y p.2) =
+      (k + 1) * u * ∑ p ∈ antidiagonal k, (k.choose p.1 : R) * (x p.1 * y p.2) := by
+  rw [Finset.Nat.sum_antidiagonal_succ, Finset.mul_sum]
+  simp only [zero_add, hx1, zero_mul, mul_zero]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  have h : ((k : R) + 1) * (k.choose p.1 : R) = ((k + 1).choose (p.1 + 1) : R) * (p.1 + 1) := by
+    simpa using congrArg (Nat.cast : ℕ → R) (Nat.add_one_mul_choose_eq k p.1)
+  calc _ = ((k + 1).choose (p.1 + 1) : R) * (p.1 + 1) * (u * (x p.1 * y p.2)) := by
+        rw [hx]; ring
+    _ = _ := by rw [← h]; ring
+
+/-- **Two-step recurrence for a binomial convolution:** if `x 1 = y 1 = 0`,
+`x (n + 2) = (n + 1) u x n` and `y (n + 2) = (n + 1) v y n`, then
+`z k = ∑_{i + j = k} C(k, i) x i y j` satisfies `z (k + 2) = (k + 1) (u + v) z k`.  This is the
+additivity of the variance of independent centered Gaussian variables, on the level of moments. -/
+theorem sum_antidiagonal_choose_mul_add_two {R : Type*} [CommSemiring R] {x y : ℕ → R} {u v : R}
+    (hx1 : x 1 = 0) (hx : ∀ n : ℕ, x (n + 2) = (n + 1) * u * x n)
+    (hy1 : y 1 = 0) (hy : ∀ n : ℕ, y (n + 2) = (n + 1) * v * y n) (k : ℕ) :
+    ∑ p ∈ antidiagonal (k + 2), ((k + 2).choose p.1 : R) * (x p.1 * y p.2) =
+      (k + 1) * (u + v) * ∑ p ∈ antidiagonal k, (k.choose p.1 : R) * (x p.1 * y p.2) := by
+  have hswap (n : ℕ) (f : ℕ → ℕ → R) :
+      ∑ p ∈ antidiagonal n, (n.choose p.1 : R) * f p.1 p.2 =
+        ∑ p ∈ antidiagonal n, (n.choose p.1 : R) * f p.2 p.1 := by
+    rw [← Finset.Nat.sum_antidiagonal_swap]
+    exact Finset.sum_congr rfl fun p hp => by
+      rw [Prod.fst_swap, Prod.snd_swap, Nat.choose_symm_of_eq_add (mem_antidiagonal.1 hp).symm]
+  have h2 : ∑ p ∈ antidiagonal (k + 1), ((k + 1).choose p.2 : R) * (x (p.1 + 1) * y p.2) =
+      ∑ p ∈ antidiagonal (k + 1), ((k + 1).choose p.1 : R) * (x (p.1 + 1) * y p.2) :=
+    Finset.sum_congr rfl fun p hp => by
+      rw [Nat.choose_symm_of_eq_add (mem_antidiagonal.1 hp).symm]
+  rw [Finset.sum_antidiagonal_choose_succ_mul (fun i j => x i * y j) (k + 1), h2,
+    sum_antidiagonal_choose_mul_succ hx1 hx, hswap _ (fun i j => x i * y (j + 1))]
+  simp_rw [mul_comm (x _) (y (_ + 1))]
+  rw [sum_antidiagonal_choose_mul_succ hy1 hy, hswap _ (fun i j => y i * x j)]
+  simp_rw [mul_comm (y _) (x _)]
+  ring
 
 /-- **Binomial identity for Gaussian-scaled variance powers:**
 `∑_{j ≤ k} C(k, j) (a(j) v₁^{j/2}) (a(k - j) v₂^{(k - j)/2}) = a(k) (v₁ + v₂)^{k/2}`
@@ -240,104 +261,56 @@ theorem sum_choose_mul_gaussian_moments_eq {a : ℕ → ℝ}
     (∑ j ∈ Finset.range (k + 1),
         (k.choose j : ℝ) * (a j * v₁ ^ (j / 2)) * (a (k - j) * v₂ ^ ((k - j) / 2))) =
       a k * (v₁ + v₂) ^ (k / 2) := by
-  have hodd_zero : ∀ n, Odd n → a n = 0 := fun n hn =>
-    Nat.eq_zero_of_odd_of_two_step_mul ha1 ha hn
-  have heven_fact : ∀ m : ℕ, (2 ^ m : ℝ) * (m.factorial : ℝ) * a (2 * m) =
-      ((2 * m).factorial : ℝ) := by
-    intro m
-    induction m with
-    | zero => simp [ha0]
+  have hrec (v : ℝ) (n : ℕ) :
+      a (n + 2) * v ^ ((n + 2) / 2) = (n + 1) * v * (a n * v ^ (n / 2)) := by
+    rw [ha, Nat.add_div_right n two_pos, pow_succ]
+    ring
+  rw [← Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => (k.choose i : ℝ) * (a i * v₁ ^ (i / 2)) * (a j * v₂ ^ (j / 2))) k]
+  simp_rw [mul_assoc (Nat.cast _ : ℝ)]
+  induction k using Nat.twoStepInduction with
+  | zero => simp [ha0]
+  | one => simp [Finset.Nat.antidiagonal_succ, ha1]
+  | more k ih _ =>
+    rw [sum_antidiagonal_choose_mul_add_two (x := fun i => a i * v₁ ^ (i / 2))
+      (y := fun i => a i * v₂ ^ (i / 2)) (by simp [ha1]) (hrec v₁) (by simp [ha1]) (hrec v₂), ih,
+      hrec]
+
+/-- The expansion of the moments of a centered i.i.d. sum is exact up to order two. -/
+private theorem integral_pow_sum_pi_eq_of_le_two {Ω : Type*} [MeasurableSpace Ω] (ν : Measure Ω)
+    [IsProbabilityMeasure ν] {g : Ω → ℝ} {a : ℕ → ℝ} (ha0 : a 0 = 1) (ha1 : a 1 = 0) (ha2 : a 2 = 1)
+    {k : ℕ} (hk : k ≤ 2) (hint : ∀ j ≤ k, Integrable (fun x => g x ^ j) ν)
+    (h0 : ∫ x, g x ∂ν = 0) (n : ℕ) :
+    ∫ y : Fin n → Ω, (∑ i, g (y i)) ^ k ∂(Measure.pi fun _ : Fin n => ν) =
+      a k * (∫ x, g x ^ 2 ∂ν) ^ (k / 2) * (n : ℝ) ^ (k / 2) := by
+  interval_cases k
+  · simp [ha0]
+  · have hg : Integrable g ν := by simpa using hint 1 le_rfl
+    simp [integral_pi_sum_eval ν g hg, h0, ha1]
+  · induction n with
+    | zero => simp
     | succ m ihm =>
-      have h1 : 2 * (m + 1) = 2 * m + 2 := by ring
-      have hf2 : ((2 * m + 2).factorial : ℝ) =
-          (2 * (m : ℝ) + 2) * (2 * (m : ℝ) + 1) * ((2 * m).factorial : ℝ) := by
-        rw [Nat.factorial_succ (2 * m + 1), Nat.factorial_succ (2 * m)]
-        push_cast; ring
-      have hf1 : ((m + 1).factorial : ℝ) = ((m : ℝ) + 1) * (m.factorial : ℝ) := by
-        rw [Nat.factorial_succ m]; push_cast; ring
-      rw [h1, ha (2 * m), hf2, hf1, pow_succ, ← ihm]
-      push_cast; ring
-  rcases Nat.even_or_odd k with ⟨m, rfl⟩ | hodd
-  · rw [show m + m = 2 * m by ring]
-    have hdiv : (2 * m) / 2 = m := by omega
-    rw [hdiv]
-    have hsum_even :
-        (∑ j ∈ Finset.range (2 * m + 1),
-          ((2 * m).choose j : ℝ) * (a j * v₁ ^ (j / 2)) *
-            (a (2 * m - j) * v₂ ^ ((2 * m - j) / 2))) =
-        ∑ l ∈ Finset.range (m + 1),
-          ((2 * m).choose (2 * l) : ℝ) * (a (2 * l) * v₁ ^ l) *
-            (a (2 * (m - l)) * v₂ ^ (m - l)) := by
-      have hsub : ∀ m' : ℕ, ∀ f : ℕ → ℝ, (∀ j, Odd j → f j = 0) →
-          ∑ j ∈ Finset.range (2 * m' + 1), f j = ∑ l ∈ Finset.range (m' + 1), f (2 * l) := by
-        intro m' f hf
-        induction m' with
-        | zero => simp
-        | succ m' ih =>
-          rw [show 2 * (m' + 1) + 1 = (2 * m' + 1) + 2 by ring,
-            Finset.sum_range_succ, Finset.sum_range_succ, ih,
-            hf (2 * m' + 1) ⟨m', rfl⟩, add_zero,
-            Finset.sum_range_succ _ (m' + 1), show 2 * m' + 2 = 2 * (m' + 1) by ring]
-      rw [hsub m _ (fun j hj => by rw [hodd_zero j hj, zero_mul, mul_zero, zero_mul])]
-      refine Finset.sum_congr rfl fun l hl => ?_
-      have hl_le : l ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hl)
-      have e1 : 2 * l / 2 = l := by omega
-      have e2 : 2 * m - 2 * l = 2 * (m - l) := by omega
-      have e3 : 2 * (m - l) / 2 = m - l := by omega
-      rw [e1, e2, e3]
-    rw [hsum_even]
-    have hterm_eq : ∀ l ∈ Finset.range (m + 1),
-        ((2 * m).choose (2 * l) : ℝ) * (a (2 * l) * v₁ ^ l) *
-          (a (2 * (m - l)) * v₂ ^ (m - l)) =
-        a (2 * m) * ((m.choose l : ℝ) * v₁ ^ l * v₂ ^ (m - l)) := by
-      intro l hl
-      have hl_le : l ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hl)
-      have h2l_le : 2 * l ≤ 2 * m := by omega
-      have hc_pos : (0 : ℝ) < (2 ^ m : ℝ) * (l.factorial : ℝ) * ((m - l).factorial : ℝ) := by
-        positivity
-      apply mul_left_cancel₀ hc_pos.ne'
-      have hchoose1 := Nat.choose_mul_factorial_mul_factorial h2l_le
-      have hchoose2 := Nat.choose_mul_factorial_mul_factorial hl_le
-      have hsub2 : 2 * m - 2 * l = 2 * (m - l) := by omega
-      have hcast1 : ((2 * m).choose (2 * l) : ℝ) * ((2 * l).factorial : ℝ) *
-          ((2 * (m - l)).factorial : ℝ) = ((2 * m).factorial : ℝ) := by
-        rw [← hsub2]; exact_mod_cast hchoose1
-      have hcast2 : (m.choose l : ℝ) * (l.factorial : ℝ) * ((m - l).factorial : ℝ) =
-          (m.factorial : ℝ) := by
-        exact_mod_cast hchoose2
-      have hpow2 : (2 ^ m : ℝ) = (2 ^ l : ℝ) * (2 ^ (m - l) : ℝ) := by
-        rw [← pow_add, Nat.add_sub_of_le hl_le]
-      calc (2 ^ m * ↑l.factorial * ↑(m - l).factorial) *
-            (↑((2 * m).choose (2 * l)) * (a (2 * l) * v₁ ^ l) *
-              (a (2 * (m - l)) * v₂ ^ (m - l)))
-          = (↑((2 * m).choose (2 * l)) * (2 ^ l * ↑l.factorial * a (2 * l)) *
-              (2 ^ (m - l) * ↑(m - l).factorial * a (2 * (m - l)))) *
-              (v₁ ^ l * v₂ ^ (m - l)) := by
-            rw [hpow2]; ring
-        _ = (↑((2 * m).choose (2 * l)) * ↑(2 * l).factorial * ↑(2 * (m - l)).factorial) *
-              (v₁ ^ l * v₂ ^ (m - l)) := by
-            rw [heven_fact l, heven_fact (m - l)]
-        _ = ↑(2 * m).factorial * (v₁ ^ l * v₂ ^ (m - l)) := by rw [hcast1]
-        _ = (2 ^ m * ↑m.factorial * a (2 * m)) * (v₁ ^ l * v₂ ^ (m - l)) := by
-            rw [← heven_fact m]
-        _ = (2 ^ m * (↑(m.choose l) * ↑l.factorial * ↑(m - l).factorial) * a (2 * m)) *
-              (v₁ ^ l * v₂ ^ (m - l)) := by
-            rw [← hcast2]
-        _ = (2 ^ m * ↑l.factorial * ↑(m - l).factorial) *
-              (a (2 * m) * (↑(m.choose l) * v₁ ^ l * v₂ ^ (m - l))) := by
-            ring
-    rw [Finset.sum_congr rfl hterm_eq, ← Finset.mul_sum, add_pow]
-    congr 1
-    refine Finset.sum_congr rfl fun l _ => by ring
-  · rw [hodd_zero k hodd, zero_mul]
-    refine Finset.sum_eq_zero fun j hj => ?_
-    rcases Nat.even_or_odd j with ⟨l, rfl⟩ | hj_odd
-    · have hk_sub_odd : Odd (k - (l + l)) := by
-        rcases hodd with ⟨m, rfl⟩
-        have hj_le : l + l ≤ 2 * m + 1 := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-        exact ⟨m - l, by omega⟩
-      rw [hodd_zero _ hk_sub_odd, zero_mul, mul_zero]
-    · rw [hodd_zero j hj_odd, zero_mul, mul_zero, zero_mul]
+      rw [integral_pow_sum_pi_succ (k := 2) hint m,
+        ← Finset.sum_range_add_sum_Ico _ (show 2 ≤ 3 by omega)]
+      simp [Finset.sum_range_succ, h0, ihm, ha2]
+      ring
+
+/-- The error of the moment expansion over one step of the recurrence: the error of the moment
+of order `k - 2`, the terms of higher order `R` and the error of the reference add up. -/
+private theorem abs_sub_sub_sub_le_of_eq_add {M M' N ref ref' refN R c v b cR cT cN ρ : ℝ}
+    (hM : M' = M + c * v * N + R) (hc : 0 ≤ c) (hv : 0 ≤ v) (hvb : v ≤ b)
+    (hN : |N - refN| ≤ cN * ρ) (hR : |R| ≤ cR * ρ)
+    (hT : |c * v * refN - (ref' - ref)| ≤ cT * ρ) :
+    |(M' - ref') - (M - ref)| ≤ (c * b * cN + cR + cT) * ρ := by
+  have h : |c * v * (N - refN)| ≤ c * b * (cN * ρ) := by
+    rw [abs_mul, abs_of_nonneg (mul_nonneg hc hv)]
+    exact mul_le_mul (mul_le_mul_of_nonneg_left hvb hc) hN (abs_nonneg _)
+      (mul_nonneg hc (hv.trans hvb))
+  calc |(M' - ref') - (M - ref)|
+      = |c * v * (N - refN) + R + (c * v * refN - (ref' - ref))| := by rw [hM]; ring_nf
+    _ ≤ c * b * (cN * ρ) + cR * ρ + cT * ρ :=
+        (abs_add_three _ _ _).trans (add_le_add (add_le_add h hR) hT)
+    _ = _ := by ring
 
 /-- **Uniform quantitative moment expansion of a centered i.i.d. sum under moment bounds `B`:**
 Given `B : ℕ → ℝ` (`B j ≥ 0`), a sequence `a` with `a 0 = 1`, `a 1 = 0`, `a (n + 2) = (n + 1) a n`,
@@ -361,46 +334,26 @@ theorem exists_abs_integral_pow_sum_pi_sub_le (B : ℕ → ℝ) (hB0 : ∀ j, 0 
   induction k using Nat.strong_induction_on with
   | _ k ih =>
     rcases lt_or_ge k 3 with hk3 | hk3
-    · interval_cases k
-      · refine ⟨0, le_rfl, fun ν _ _ _ _ n => ?_⟩
-        simp [ha0]
-      · refine ⟨0, le_rfl, fun {Ω} _ ν _ {g} hint h0 _ n => ?_⟩
-        have hg : Integrable g ν := by simpa using hint 1 le_rfl
-        simp [integral_pi_sum_eval ν g hg, h0, ha1]
-      · refine ⟨0, le_rfl, fun {Ω} _ ν _ {g} hint h0 _ n => ?_⟩
-        have ha2 : a 2 = 1 := by rw [show (2 : ℕ) = 0 + 2 from rfl, ha, ha0]; simp
-        have hM2 : ∀ m : ℕ, ∫ y : Fin m → Ω, (∑ i, g (y i)) ^ 2 ∂(Measure.pi fun _ => ν) =
-            (m : ℝ) * ∫ x, g x ^ 2 ∂ν := by
-          intro m
-          induction m with
-          | zero => simp
-          | succ m ihm =>
-            rw [integral_pow_sum_pi_succ (k := 2) hint m,
-              ← Finset.sum_range_add_sum_Ico _ (show 2 ≤ 3 by omega)]
-            simp [Finset.sum_range_succ, h0, ihm]
-            ring
-        rw [hM2 n, ha2]; simp; ring_nf
+    · exact ⟨0, le_rfl, fun ν _ _ hint h0 _ n => by
+        rw [integral_pow_sum_pi_eq_of_le_two ν ha0 ha1 (by simpa [ha0] using ha 0)
+          (Nat.lt_succ_iff.1 hk3) hint h0 n]
+        simp⟩
     · choose! C hC0 hC using ih
       choose! C_pri hCpri0 hCpri using fun j => exists_abs_integral_pow_sum_pi_le B hB0 j
-      let c_T : ℝ := (k : ℝ) * (k - 1) * |a k| * B 2 ^ (k / 2)
-      let c_R : ℝ := ∑ i ∈ Finset.Ico 3 (k + 1), (k.choose i : ℝ) * B i * C_pri (k - i)
-      let c : ℝ := (k.choose 2 : ℝ) * B 2 * C (k - 2) + c_R + c_T
-      have hCk2 : 0 ≤ C (k - 2) := hC0 _ (by omega)
-      have hcR0 : 0 ≤ c_R := Finset.sum_nonneg fun i _ =>
-        mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hB0 i)) (hCpri0 _)
-      have hB2_0 : 0 ≤ B 2 := hB0 2
-      have hcT0 : 0 ≤ c_T := by
-        dsimp only [c_T]
-        have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast (by omega : 1 ≤ k)
-        have hsub0 : 0 ≤ (k : ℝ) - 1 := sub_nonneg.2 hk1
-        exact mul_nonneg (mul_nonneg (mul_nonneg (Nat.cast_nonneg k) hsub0) (abs_nonneg _))
-          (pow_nonneg hB2_0 _)
-      have hc0 : 0 ≤ c :=
-        add_nonneg (add_nonneg (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) hB2_0) hCk2) hcR0) hcT0
-      refine ⟨c, hc0, fun {Ω} _ ν _ {g} hint h0 hBg n => ?_⟩
+      have hk1 : (0 : ℝ) ≤ (k : ℝ) * (k - 1) * |a k| :=
+        mul_nonneg (mul_nonneg (Nat.cast_nonneg k)
+          (sub_nonneg.2 (Nat.one_le_cast.mpr (by omega)))) (abs_nonneg _)
+      have hc0 : 0 ≤ (k.choose 2 : ℝ) * B 2 * C (k - 2) +
+          ∑ i ∈ Finset.Ico 3 (k + 1), (k.choose i : ℝ) * B i * C_pri (k - i) +
+            (k : ℝ) * (k - 1) * |a k| * B 2 ^ (k / 2) :=
+        add_nonneg (add_nonneg (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hB0 2))
+          (hC0 _ (by omega))) (Finset.sum_nonneg fun i _ =>
+            mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hB0 i)) (hCpri0 _)))
+          (mul_nonneg hk1 (pow_nonneg (hB0 2) _))
+      refine ⟨_, hc0, fun {Ω} _ ν _ {g} hint h0 hBg n => ?_⟩
       let M_fn (m : ℕ) (j : ℕ) : ℝ :=
         ∫ y : Fin m → Ω, (∑ i, g (y i)) ^ j ∂(Measure.pi fun _ => ν)
-      let μ2 : ℝ := ∫ x, g x ^ 2 ∂ν
+      set μ2 : ℝ := ∫ x, g x ^ 2 ∂ν with hμ2
       have hμ2_0 : 0 ≤ μ2 := integral_nonneg fun _ => sq_nonneg _
       have hμ2_le : μ2 ≤ B 2 := (le_abs_self _).trans (hBg 2 (by omega))
       have hrec2 (m : ℕ) : M_fn (m + 1) k = M_fn m k + (k.choose 2 : ℝ) * μ2 * M_fn m (k - 2) +
@@ -409,88 +362,127 @@ theorem exists_abs_integral_pow_sum_pi_sub_le (B : ℕ → ℝ) (hB0 : ∀ j, 0 
         rw [integral_pow_sum_pi_succ (k := k) hint m,
           ← Finset.sum_range_add_sum_Ico _ (show 3 ≤ k + 1 by omega)]
         simp [Finset.sum_range_succ, h0, μ2, add_assoc]
-      have hT_unif (m : ℕ) :
-          |(k.choose 2 : ℝ) * μ2 * (a (k - 2) * μ2 ^ ((k - 2) / 2) * (m : ℝ) ^ ((k - 2) / 2)) -
-            (a k * μ2 ^ (k / 2) * (((m + 1 : ℕ) : ℝ)) ^ (k / 2) -
-              a k * μ2 ^ (k / 2) * (m : ℝ) ^ (k / 2))| ≤
-            c_T * Real.sqrt ((m : ℝ) + 1) ^ (k - 3) := by
-        refine (abs_gaussian_moment_increment_sub_le ha1 ha hμ2_0 hk3 m).trans ?_
-        dsimp only [c_T]
-        have hcoeff : 0 ≤ (k : ℝ) * (k - 1) * |a k| := by
-          have hk1 : (1 : ℝ) ≤ k := Nat.one_le_cast.mpr (by omega)
-          positivity
-        exact mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hμ2_0 hμ2_le _) hcoeff) (by positivity)
-      have hΔ (m : ℕ) :
-          |(M_fn (m + 1) k - a k * μ2 ^ (k / 2) * (((m + 1 : ℕ) : ℝ)) ^ (k / 2)) -
-            (M_fn m k - a k * μ2 ^ (k / 2) * (m : ℝ) ^ (k / 2))| ≤
-            c * Real.sqrt ((m : ℝ) + 1) ^ (k - 3) := by
-        have hs1 := one_le_sqrt_natCast_add_one m
-        let R_m := ∑ i ∈ Finset.Ico 3 (k + 1),
-          (k.choose i : ℝ) * (∫ x, g x ^ i ∂ν) * M_fn m (k - i)
-        have hRb : |R_m| ≤ c_R * Real.sqrt ((m : ℝ) + 1) ^ (k - 3) := by
-          dsimp only [R_m, c_R]
-          rw [Finset.sum_mul]
-          refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi => ?_)
-          have hi3 : 3 ≤ i := (Finset.mem_Ico.1 hi).1
-          have h1 := hCpri (k - i) ν (fun a ha => hint a (by omega)) h0
-            (fun a ha => hBg a (by omega)) m
-          have h2 : Real.sqrt ((m : ℝ) + 1) ^ (k - i) ≤ Real.sqrt ((m : ℝ) + 1) ^ (k - 3) :=
-            pow_le_pow_right₀ hs1 (by omega)
-          rw [abs_mul, abs_mul, Nat.abs_cast]
-          calc (k.choose i : ℝ) * |∫ x, g x ^ i ∂ν| * |M_fn m (k - i)|
-              ≤ (k.choose i : ℝ) * B i *
-                  (C_pri (k - i) * Real.sqrt ((m : ℝ) + 1) ^ (k - 3)) :=
-                mul_le_mul (mul_le_mul_of_nonneg_left
-                  (hBg i (Nat.lt_succ_iff.1 (Finset.mem_Ico.1 hi).2)) (Nat.cast_nonneg _))
-                  (h1.trans (mul_le_mul_of_nonneg_left h2 (hCpri0 _)))
-                  (abs_nonneg _) (mul_nonneg (Nat.cast_nonneg _) (hB0 i))
-            _ = _ := by ring
-        have hEb : (k.choose 2 : ℝ) * μ2 *
-            |M_fn m (k - 2) - a (k - 2) * μ2 ^ ((k - 2) / 2) * (m : ℝ) ^ ((k - 2) / 2)| ≤
-            (k.choose 2 : ℝ) * B 2 * C (k - 2) * Real.sqrt ((m : ℝ) + 1) ^ (k - 3) := by
-          have h1 := hC (k - 2) (by omega) ν (fun a ha => hint a (by omega)) h0
-            (fun a ha => hBg a (by omega)) m
-          rw [show k - 2 - 1 = k - 3 by omega] at h1
-          calc (k.choose 2 : ℝ) * μ2 * |M_fn m (k - 2) - _|
-              ≤ (k.choose 2 : ℝ) * B 2 *
-                  (C (k - 2) * Real.sqrt ((m : ℝ) + 1) ^ (k - 3)) :=
-                mul_le_mul (mul_le_mul_of_nonneg_left hμ2_le (Nat.cast_nonneg _))
-                  h1 (abs_nonneg _) (mul_nonneg (Nat.cast_nonneg _) (hB0 2))
-            _ = _ := by ring
-        have hid : (M_fn (m + 1) k - a k * μ2 ^ (k / 2) * (((m + 1 : ℕ) : ℝ)) ^ (k / 2)) -
-            (M_fn m k - a k * μ2 ^ (k / 2) * (m : ℝ) ^ (k / 2)) =
-            (k.choose 2 : ℝ) * μ2 *
-              (M_fn m (k - 2) - a (k - 2) * μ2 ^ ((k - 2) / 2) * (m : ℝ) ^ ((k - 2) / 2)) +
-              R_m +
-            ((k.choose 2 : ℝ) * μ2 *
-                (a (k - 2) * μ2 ^ ((k - 2) / 2) * (m : ℝ) ^ ((k - 2) / 2)) -
-              (a k * μ2 ^ (k / 2) * (((m + 1 : ℕ) : ℝ)) ^ (k / 2) -
-                a k * μ2 ^ (k / 2) * (m : ℝ) ^ (k / 2))) := by
-          rw [hrec2 m]; dsimp only [R_m]; ring
-        rw [hid]
-        calc _ ≤ |(k.choose 2 : ℝ) * μ2 *
-                (M_fn m (k - 2) - a (k - 2) * μ2 ^ ((k - 2) / 2) * (m : ℝ) ^ ((k - 2) / 2)) +
-                R_m| +
-              |(k.choose 2 : ℝ) * μ2 *
-                  (a (k - 2) * μ2 ^ ((k - 2) / 2) * (m : ℝ) ^ ((k - 2) / 2)) -
-                (a k * μ2 ^ (k / 2) * (((m + 1 : ℕ) : ℝ)) ^ (k / 2) -
-                  a k * μ2 ^ (k / 2) * (m : ℝ) ^ (k / 2))| := abs_add_le _ _
-          _ ≤ (|(k.choose 2 : ℝ) * μ2 *
-                (M_fn m (k - 2) - a (k - 2) * μ2 ^ ((k - 2) / 2) * (m : ℝ) ^ ((k - 2) / 2))| +
-                |R_m|) +
-              c_T * Real.sqrt ((m : ℝ) + 1) ^ (k - 3) :=
-            add_le_add (abs_add_le _ _) (hT_unif m)
-          _ ≤ c * Real.sqrt ((m : ℝ) + 1) ^ (k - 3) := by
-            rw [abs_mul, abs_mul, Nat.abs_cast, abs_of_nonneg hμ2_0]
-            dsimp only [c]; linarith [hEb, hRb]
+      have hΔ (m : ℕ) := abs_sub_sub_sub_le_of_eq_add (ρ := Real.sqrt ((m : ℝ) + 1) ^ (k - 3))
+        (hrec2 m) (Nat.cast_nonneg _) hμ2_0 hμ2_le
+        (hC (k - 2) (by omega) ν (fun a ha => hint a (by omega)) h0
+          (fun a ha => hBg a (by omega)) m)
+        (abs_sum_Ico_choose_mul_le (C := C_pri) (one_le_sqrt_natCast_add_one m) hBg
+          fun j _ _ => hCpri _ ν (fun a ha => hint a (by omega)) h0
+            (fun a ha => hBg a (by omega)) m)
+        ((abs_gaussian_moment_increment_sub_le ha1 ha hμ2_0 hk3 m).trans
+          (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+            (pow_le_pow_left₀ hμ2_0 hμ2_le _) hk1) (by positivity)))
       have he0 : M_fn 0 k - a k * μ2 ^ (k / 2) * ((0 : ℕ) : ℝ) ^ (k / 2) = 0 := by
-        dsimp only [M_fn]
-        simp [zero_pow (by omega : k ≠ 0), zero_pow (by omega : k / 2 ≠ 0)]
+        simp [M_fn, zero_pow (by omega : k ≠ 0), zero_pow (by omega : k / 2 ≠ 0)]
       have hres := abs_le_of_abs_sub_le_sqrt_pow
         (e := fun m => M_fn m k - a k * μ2 ^ (k / 2) * (m : ℝ) ^ (k / 2)) he0 hc0 hΔ n
       rwa [show k - 3 + 2 = k - 1 by omega] at hres
 
+/-- The moments of one block of size `n` at a scale `r` with `√(n + 1) ≤ T r`: the moment and its
+Gaussian reference are of order `r ^ k`, and their difference is smaller by a factor `r`. -/
+private theorem exists_abs_integral_pow_sum_pi_scale_le (B : ℕ → ℝ) (hB0 : ∀ j, 0 ≤ B j)
+    {a : ℕ → ℝ} (ha0 : a 0 = 1) (ha1 : a 1 = 0) (ha : ∀ n, a (n + 2) = (n + 1) * a n)
+    {T : ℝ} (hT : 0 ≤ T) (k : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧
+      ∀ {Ω : Type*} [MeasurableSpace Ω] (ν : Measure Ω) [IsProbabilityMeasure ν] {g : Ω → ℝ},
+        (∀ j ≤ k, Integrable (fun x => g x ^ j) ν) →
+        ∫ x, g x ∂ν = 0 →
+        (∀ j ≤ k, |∫ x, g x ^ j ∂ν| ≤ B j) →
+        ∀ (n : ℕ) {r : ℝ}, 1 ≤ r → Real.sqrt ((n : ℝ) + 1) ≤ T * r →
+          |∫ y : Fin n → Ω, (∑ i, g (y i)) ^ k ∂(Measure.pi fun _ : Fin n => ν)| ≤ C * r ^ k ∧
+          |∫ y : Fin n → Ω, (∑ i, g (y i)) ^ k ∂(Measure.pi fun _ : Fin n => ν) -
+              a k * (∫ x, g x ^ 2 ∂ν) ^ (k / 2) * (n : ℝ) ^ (k / 2)| * r ≤ C * r ^ k := by
+  obtain ⟨K, hK0, hK⟩ := exists_abs_integral_pow_sum_pi_le B hB0 k
+  obtain ⟨D, hD0, hD⟩ := exists_abs_integral_pow_sum_pi_sub_le B hB0 ha0 ha1 ha k
+  refine ⟨K * T ^ k + D * T ^ (k - 1), by positivity, fun ν _ g hint h0 hBg n r hr hn => ?_⟩
+  have hr0 : 0 ≤ r := zero_le_one.trans hr
+  have hpow (j : ℕ) : Real.sqrt ((n : ℝ) + 1) ^ j ≤ T ^ j * r ^ j := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (Real.sqrt_nonneg _) hn _
+  constructor
+  · calc _ ≤ K * (T ^ k * r ^ k) :=
+          (hK ν hint h0 hBg n).trans (mul_le_mul_of_nonneg_left (hpow k) hK0)
+      _ ≤ _ := by
+          rw [← mul_assoc]
+          exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (by positivity))
+            (by positivity)
+  · rcases k with _ | k
+    · simp only [pow_zero, integral_const, probReal_univ, smul_eq_mul, ha0, Nat.zero_div, mul_one,
+        sub_self, abs_zero, zero_mul]
+      positivity
+    · calc _ ≤ D * (T ^ k * r ^ k) * r := mul_le_mul_of_nonneg_right
+            ((hD ν hint h0 hBg n).trans (mul_le_mul_of_nonneg_left (hpow k) hD0)) hr0
+        _ = D * T ^ k * r ^ (k + 1) := by ring
+        _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (by positivity))
+            (by positivity)
+
+/-- The product of two moments and the product of their references, at a common scale `r`. -/
+private theorem abs_mul_sub_mul_mul_le {A₁ A₂ R₁ R₂ C₁ C₂ r p₁ p₂ : ℝ} (hr : 1 ≤ r)
+    (hA₂ : |A₂| ≤ C₂ * p₂) (hA₁ : |A₁| ≤ C₁ * p₁)
+    (h₁ : |A₁ - R₁| * r ≤ C₁ * p₁) (h₂ : |A₂ - R₂| * r ≤ C₂ * p₂) :
+    |A₁ * A₂ - R₁ * R₂| * r ≤ 3 * (C₁ * C₂) * (p₁ * p₂) := by
+  have hR₁ : |R₁| ≤ 2 * (C₁ * p₁) := by
+    have h3 : |A₁ - R₁| ≤ C₁ * p₁ := (le_mul_of_one_le_right (abs_nonneg _) hr).trans h₁
+    have h4 := abs_sub_abs_le_abs_sub R₁ A₁
+    rw [abs_sub_comm] at h4
+    linarith
+  calc |A₁ * A₂ - R₁ * R₂| * r = |(A₁ - R₁) * A₂ + R₁ * (A₂ - R₂)| * r := by ring_nf
+    _ ≤ (|(A₁ - R₁) * A₂| + |R₁ * (A₂ - R₂)|) * r :=
+        mul_le_mul_of_nonneg_right (abs_add_le _ _) (zero_le_one.trans hr)
+    _ = |A₁ - R₁| * r * |A₂| + |R₁| * (|A₂ - R₂| * r) := by rw [abs_mul, abs_mul]; ring
+    _ ≤ C₁ * p₁ * (C₂ * p₂) + 2 * (C₁ * p₁) * (C₂ * p₂) :=
+        add_le_add (mul_le_mul h₁ hA₂ (abs_nonneg _) ((abs_nonneg _).trans hA₁))
+          (mul_le_mul hR₁ h₂ (by positivity) ((abs_nonneg _).trans hR₁))
+    _ = _ := by ring
+
+/-- The Gaussian reference of the normalized sum of two blocks of sizes `L` and `M`, expanded with
+the binomial formula. -/
+private theorem inv_sqrt_pow_mul_add_div_pow_eq_sum {a : ℕ → ℝ}
+    (ha0 : a 0 = 1) (ha1 : a 1 = 0) (ha : ∀ n, a (n + 2) = (n + 1) * a n)
+    {L : ℝ} (hL : 0 < L) (M v₁ v₂ : ℝ) (m : ℕ) :
+    ((Real.sqrt L)⁻¹) ^ m * a m * (v₁ + M / L * v₂) ^ (m / 2) =
+      (L⁻¹) ^ m * ∑ j ∈ Finset.range (m + 1), (m.choose j : ℝ) *
+        ((a j * v₁ ^ (j / 2) * L ^ (j / 2)) *
+          (a (m - j) * v₂ ^ ((m - j) / 2) * M ^ ((m - j) / 2))) := by
+  have hbin := sum_choose_mul_gaussian_moments_eq ha0 ha1 ha (v₁ * L) (v₂ * M) m
+  simp only [mul_pow, ← mul_assoc] at hbin ⊢
+  rw [hbin]
+  obtain ⟨l, rfl | rfl⟩ := Nat.even_or_odd' m
+  · have h : (Real.sqrt L)⁻¹ ^ 2 * (v₁ + M / L * v₂) = L⁻¹ ^ 2 * (v₁ * L + v₂ * M) := by
+      rw [inv_pow, Real.sq_sqrt hL.le]
+      field_simp
+    have hl := congrArg (fun x => a (2 * l) * x ^ l) h
+    simp only [mul_pow, ← pow_mul] at hl
+    rw [Nat.mul_div_cancel_left l two_pos]
+    linarith only [hl]
+  · simp [Nat.eq_zero_of_odd_of_two_step_mul ha1 ha ⟨l, rfl⟩]
+
+/-- The moments of the normalized sum of two independent i.i.d. sums, expanded with the binomial
+formula. -/
+private theorem integral_add_pow_avg_two_pi_eq_sum {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁]
+    [MeasurableSpace Ω₂] (ν₁ : Measure Ω₁) [IsProbabilityMeasure ν₁] (ν₂ : Measure Ω₂)
+    [IsProbabilityMeasure ν₂] {f₁ : Ω₁ → ℝ} {f₂ : Ω₂ → ℝ} {m : ℕ} (hm : 0 < m)
+    (hint₁ : ∀ j ≤ m, Integrable (fun x => f₁ x ^ j) ν₁)
+    (hint₂ : ∀ j ≤ m, Integrable (fun x => f₂ x ^ j) ν₂) (c : ℝ) (L M : ℕ) :
+    ∫ p : (Fin L → Ω₁) × (Fin M → Ω₂), (c * ∑ i, f₁ (p.1 i) + c * ∑ j, f₂ (p.2 j)) ^ m
+        ∂((Measure.pi fun _ : Fin L => ν₁).prod (Measure.pi fun _ : Fin M => ν₂)) =
+      c ^ m * ∑ j ∈ Finset.range (m + 1), (m.choose j : ℝ) *
+        ((∫ x : Fin L → Ω₁, (∑ i, f₁ (x i)) ^ j ∂(Measure.pi fun _ => ν₁)) *
+          ∫ y : Fin M → Ω₂, (∑ i, f₂ (y i)) ^ (m - j) ∂(Measure.pi fun _ => ν₂)) := by
+  have hi₁ (j : ℕ) (hj : j ≤ m) := integrable_pow_sum_pi (fun i hi => hint₁ i (hi.trans hj)) L
+  have hi₂ (j : ℕ) (hj : j ≤ m) := integrable_pow_sum_pi (fun i hi => hint₂ i (hi.trans hj)) M
+  have hm₁ := (hi₁ 1 hm).aemeasurable
+  have hm₂ := (hi₂ 1 hm).aemeasurable
+  simp only [pow_one] at hm₁ hm₂
+  have hind := indepFun_prod₀ hm₁ hm₂
+  simp_rw [← mul_add, mul_pow]
+  rw [integral_const_mul, integral_add_pow_of_indepFun hind m
+    (fun j hj => (hi₁ j hj).comp_fst _) (fun j hj => (hi₂ j hj).comp_snd _)]
+  congr 1
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [integral_fun_fst (fun x : Fin L → Ω₁ => (∑ i, f₁ (x i)) ^ j),
+    integral_fun_snd (fun y : Fin M → Ω₂ => (∑ i, f₂ (y i)) ^ (m - j))]
+  simp [mul_assoc]
 
 /-- **Moment expansion for the sum of two i.i.d. blocks of comparable sizes.** For centered
 `f₁`, `f₂` with bounded moments and block sizes `1 ≤ L`, `M ≤ A L`, the moments of
@@ -523,237 +515,52 @@ theorem exists_abs_integral_add_pow_avg_two_pi_sub_le_of_le_mul
   · refine ⟨0, le_rfl, ?_⟩
     intros
     simp [ha0]
-  choose! C₁ hC₁0 hC₁ using fun j => exists_abs_integral_pow_sum_pi_sub_le B₁ hB₁ ha0 ha1 ha j
-  choose! C₂ hC₂0 hC₂ using fun j => exists_abs_integral_pow_sum_pi_sub_le B₂ hB₂ ha0 ha1 ha j
-  choose! K₂ hK₂0 hK₂ using fun j => exists_abs_integral_pow_sum_pi_le B₂ hB₂ j
-  -- the second block has `M + 1 ≤ T² L`
-  set T : ℝ := Real.sqrt (max A 0 + 1) with hT
-  let c_term (j : ℕ) : ℝ :=
-    (m.choose j : ℝ) *
-      (C₁ j * Real.sqrt 2 ^ (j - 1) * K₂ (m - j) * T ^ (m - j) +
-        |a j| * B₁ 2 ^ (j / 2) * C₂ (m - j) * T ^ (m - j - 1))
-  let C : ℝ := ∑ j ∈ Finset.range (m + 1), c_term j
-  have hC0 : 0 ≤ C := Finset.sum_nonneg fun j _ => by
-    dsimp only [c_term]
-    have := hC₁0 j; have := hK₂0 (m - j); have := hC₂0 (m - j); have := hB₁ 2
-    positivity
-  refine ⟨C, hC0, ?_⟩
+  -- both blocks have size at most `T² L - 1`
+  set T : ℝ := Real.sqrt (max A 1 + 1) with hT
+  choose C₁ hC₁0 hC₁ using exists_abs_integral_pow_sum_pi_scale_le B₁ hB₁ ha0 ha1 ha
+    (Real.sqrt_nonneg _ : 0 ≤ T)
+  choose C₂ hC₂0 hC₂ using exists_abs_integral_pow_sum_pi_scale_le B₂ hB₂ ha0 ha1 ha
+    (Real.sqrt_nonneg _ : 0 ≤ T)
+  refine ⟨∑ j ∈ Finset.range (m + 1), (m.choose j : ℝ) * (3 * (C₁ j * C₂ (m - j))),
+    Finset.sum_nonneg fun j _ => mul_nonneg (Nat.cast_nonneg _)
+      (mul_nonneg zero_le_three (mul_nonneg (hC₁0 _) (hC₂0 _))), ?_⟩
   intro Ω₁ Ω₂ _ _ ν₁ _ ν₂ _ f₁ f₂ hint₁ h0₁ hB₁f hint₂ h0₂ hB₂f L M hL1 hML
-  let P₁ := Measure.pi fun _ : Fin L => ν₁
-  let P₂ := Measure.pi fun _ : Fin M => ν₂
-  have hL_pos : (0 : ℝ) < L := Nat.cast_pos.2 hL1
-  have hL_ge1 : (1 : ℝ) ≤ L := Nat.one_le_cast.2 hL1
-  have hsL_pos : 0 < Real.sqrt L := Real.sqrt_pos.2 hL_pos
-  have hsL_ge1 : 1 ≤ Real.sqrt L := by simpa using Real.sqrt_le_sqrt hL_ge1
-  let ε : ℝ := (Real.sqrt L)⁻¹
-  have hε2 : ε ^ 2 = (L : ℝ)⁻¹ := by dsimp only [ε]; rw [inv_pow, Real.sq_sqrt hL_pos.le]
-  let v₁ : ℝ := ∫ x, f₁ x ^ 2 ∂ν₁
-  let v₂ : ℝ := ∫ x, f₂ x ^ 2 ∂ν₂
-  have hv₁0 : 0 ≤ v₁ := integral_nonneg fun _ => sq_nonneg _
-  have hv₁_le : ∀ j ≤ m, v₁ ^ (j / 2) ≤ B₁ 2 ^ (j / 2) := fun j hj => by
-    rcases Nat.eq_zero_or_pos (j / 2) with h | h
-    · simp [h]
-    · exact pow_le_pow_left₀ hv₁0 ((le_abs_self _).trans (hB₁f 2 (by omega))) _
-  let S₁ (x : Fin L → Ω₁) : ℝ := ∑ i, f₁ (x i)
-  let S₂ (y : Fin M → Ω₂) : ℝ := ∑ j, f₂ (y j)
-  have hexp_int :
-      ∫ p : (Fin L → Ω₁) × (Fin M → Ω₂),
-        ((L : ℝ)⁻¹ * S₁ p.1 + (L : ℝ)⁻¹ * S₂ p.2) ^ m ∂(P₁.prod P₂) =
-      ((L : ℝ)⁻¹) ^ m * ∑ j ∈ Finset.range (m + 1),
-        (m.choose j : ℝ) * (∫ x, S₁ x ^ j ∂P₁) * (∫ y, S₂ y ^ (m - j) ∂P₂) := by
-    have hpt (p : (Fin L → Ω₁) × (Fin M → Ω₂)) :
-        ((L : ℝ)⁻¹ * S₁ p.1 + (L : ℝ)⁻¹ * S₂ p.2) ^ m =
-          ((L : ℝ)⁻¹) ^ m * ∑ j ∈ Finset.range (m + 1),
-            (m.choose j : ℝ) * (S₁ p.1 ^ j * S₂ p.2 ^ (m - j)) := by
-      rw [← mul_add, mul_pow, add_pow]
-      congr 1
-      refine Finset.sum_congr rfl fun j _ => by ring
-    simp_rw [hpt]
-    rw [integral_const_mul, integral_finsetSum]
-    · congr 1
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [integral_const_mul]
-      have hprod := integral_prod_mul (μ := P₁) (ν := P₂)
-        (fun x => S₁ x ^ j) (fun y => S₂ y ^ (m - j))
-      rw [hprod]; ring
-    · intro j _
-      have hi1 : Integrable (fun x => S₁ x ^ j) P₁ :=
-        integrable_pow_sum_pi (fun i hi => hint₁ i (by simp at *; omega)) L
-      have hi2 : Integrable (fun y => S₂ y ^ (m - j)) P₂ :=
-        integrable_pow_sum_pi (fun i hi => hint₂ i (by omega)) M
-      exact (hi1.mul_prod hi2).const_mul _
-  have href_eq :
-      ε ^ m * a m * (v₁ + ((M : ℝ) / L) * v₂) ^ (m / 2) =
-        ((L : ℝ)⁻¹) ^ m * ∑ j ∈ Finset.range (m + 1),
-          (m.choose j : ℝ) * (a j * v₁ ^ (j / 2) * (L : ℝ) ^ (j / 2)) *
-            (a (m - j) * v₂ ^ ((m - j) / 2) * (M : ℝ) ^ ((m - j) / 2)) := by
-    have hbin := sum_choose_mul_gaussian_moments_eq ha0 ha1 ha v₁ (((M : ℝ) / L) * v₂) m
-    rw [mul_assoc, ← hbin, Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    have hj_le : j ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-    rcases Nat.even_or_odd j with ⟨l, rfl⟩ | hj_odd
-    · rcases Nat.even_or_odd (m - (l + l)) with ⟨r_idx, hr_eq⟩ | hmj_odd
-      · have hm_eq : m = 2 * (l + r_idx) := by omega
-        have hj_div : (l + l) / 2 = l := by omega
-        have hmj_div : (m - (l + l)) / 2 = r_idx := by omega
-        rw [hj_div, hmj_div, hm_eq]
-        have hε_pow : ε ^ (2 * (l + r_idx)) = ((L : ℝ)⁻¹) ^ l * ((L : ℝ)⁻¹) ^ r_idx := by
-          rw [pow_mul, hε2, pow_add]
-        have hL_2pow : ((L : ℝ)⁻¹) ^ (2 * (l + r_idx)) =
-            (((L : ℝ)⁻¹) ^ l * ((L : ℝ)⁻¹) ^ r_idx) *
-              (((L : ℝ)⁻¹) ^ l * ((L : ℝ)⁻¹) ^ r_idx) := by
-          rw [show 2 * (l + r_idx) = (l + r_idx) + (l + r_idx) by ring, pow_add, pow_add]
-        have hLl : ((L : ℝ)⁻¹) ^ l * (L : ℝ) ^ l = 1 := by
-          rw [← mul_pow, inv_mul_cancel₀ hL_pos.ne', one_pow]
-        have hMr : ((M : ℝ) ^ r_idx / (L : ℝ) ^ r_idx) = ((L : ℝ)⁻¹) ^ r_idx * (M : ℝ) ^ r_idx := by
-          rw [div_eq_mul_inv, inv_pow, mul_comm]
-        rw [hε_pow, hL_2pow, mul_pow, div_pow, hMr]
-        calc (((L : ℝ)⁻¹) ^ l * ((L : ℝ)⁻¹) ^ r_idx) *
-              (((2 * (l + r_idx)).choose (l + l) : ℝ) * (a (l + l) * v₁ ^ l) *
-                (a (2 * (l + r_idx) - (l + l)) * ((((L : ℝ)⁻¹) ^ r_idx * (M : ℝ) ^ r_idx) *
-                  v₂ ^ r_idx)))
-            = (((L : ℝ)⁻¹) ^ l * ((L : ℝ)⁻¹) ^ r_idx) *
-                (((L : ℝ)⁻¹) ^ l * (L : ℝ) ^ l) *
-                (((L : ℝ)⁻¹) ^ r_idx) *
-                (((2 * (l + r_idx)).choose (l + l) : ℝ) * (a (l + l) * v₁ ^ l) *
-                  (a (2 * (l + r_idx) - (l + l)) * ((M : ℝ) ^ r_idx * v₂ ^ r_idx))) := by
-              rw [hLl, mul_one]; ring
-          _ = (((L : ℝ)⁻¹) ^ l * ((L : ℝ)⁻¹) ^ r_idx * (((L : ℝ)⁻¹) ^ l * ((L : ℝ)⁻¹) ^ r_idx)) *
-                (((2 * (l + r_idx)).choose (l + l) : ℝ) * (a (l + l) * v₁ ^ l * (L : ℝ) ^ l) *
-                  (a (2 * (l + r_idx) - (l + l)) * v₂ ^ r_idx * (M : ℝ) ^ r_idx)) := by
-              ring
-      · have hzero := Nat.eq_zero_of_odd_of_two_step_mul ha1 ha hmj_odd
-        rw [hzero]; ring
-    · have hzero := Nat.eq_zero_of_odd_of_two_step_mul ha1 ha hj_odd
-      rw [hzero]; ring
-  rw [hexp_int, href_eq, ← mul_sub, ← Finset.sum_sub_distrib, abs_mul,
-    abs_of_nonneg (by positivity : 0 ≤ ((L : ℝ)⁻¹) ^ m)]
-  have hsL2 : Real.sqrt ((L : ℝ) + 1) ≤ Real.sqrt 2 * Real.sqrt L := by
-    rw [← Real.sqrt_mul zero_le_two]; exact Real.sqrt_le_sqrt (by linarith)
-  have hsM2 : Real.sqrt ((M : ℝ) + 1) ≤ T * Real.sqrt L := by
-    rw [hT, ← Real.sqrt_mul (add_nonneg (le_max_right A 0) zero_le_one)]
-    refine Real.sqrt_le_sqrt ?_
-    have h1 : A * L ≤ max A 0 * L := mul_le_mul_of_nonneg_right (le_max_left A 0) hL_pos.le
-    linarith
-  have hscale_m1 : ((L : ℝ)⁻¹) ^ m * Real.sqrt L ^ (m - 1) = ε ^ (m + 1) := by
-    rw [← hε2, ← pow_mul, show 2 * m = (m + 1) + (m - 1) by omega, pow_add]
-    have h1 : ε ^ (m - 1) * Real.sqrt L ^ (m - 1) = 1 := by
-      rw [← mul_pow]; dsimp only [ε]; rw [inv_mul_cancel₀ hsL_pos.ne', one_pow]
-    calc ε ^ (m + 1) * ε ^ (m - 1) * Real.sqrt L ^ (m - 1)
-        = ε ^ (m + 1) * (ε ^ (m - 1) * Real.sqrt L ^ (m - 1)) := by ring
-      _ = ε ^ (m + 1) := by rw [h1, mul_one]
-  have hterm_bd : ∀ j ∈ Finset.range (m + 1),
-      |(m.choose j : ℝ) * (∫ x, S₁ x ^ j ∂P₁) * (∫ y, S₂ y ^ (m - j) ∂P₂) -
-        (m.choose j : ℝ) * (a j * v₁ ^ (j / 2) * (L : ℝ) ^ (j / 2)) *
-          (a (m - j) * v₂ ^ ((m - j) / 2) * (M : ℝ) ^ ((m - j) / 2))| ≤
-      c_term j * Real.sqrt L ^ (m - 1) := by
-    intro j hj
-    have hj_le : j ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-    let A₁ := ∫ x, S₁ x ^ j ∂P₁
-    let R₁ := a j * v₁ ^ (j / 2) * (L : ℝ) ^ (j / 2)
-    let A₂ := ∫ y, S₂ y ^ (m - j) ∂P₂
-    let R₂ := a (m - j) * v₂ ^ ((m - j) / 2) * (M : ℝ) ^ ((m - j) / 2)
-    have hdecomp : (m.choose j : ℝ) * A₁ * A₂ - (m.choose j : ℝ) * R₁ * R₂ =
-        (m.choose j : ℝ) * ((A₁ - R₁) * A₂ + R₁ * (A₂ - R₂)) := by ring
-    rw [hdecomp, abs_mul, Nat.abs_cast]
-    have hpart1 : |(A₁ - R₁) * A₂| ≤
-        (C₁ j * Real.sqrt 2 ^ (j - 1) * K₂ (m - j) * T ^ (m - j)) *
-          Real.sqrt L ^ (m - 1) := by
-      rcases Nat.eq_zero_or_pos j with rfl | hj_pos
-      · have hA1R1 : A₁ - R₁ = 0 := by simp [A₁, R₁, P₁, ha0]
-        rw [hA1R1, zero_mul, abs_zero]
-        have := hC₁0 0; have := hK₂0 (m - 0); positivity
-      · rw [abs_mul]
-        have hb1 : |A₁ - R₁| ≤ C₁ j * Real.sqrt 2 ^ (j - 1) * Real.sqrt L ^ (j - 1) := by
-          have hraw := hC₁ j ν₁ (fun i hi => hint₁ i (hi.trans hj_le)) h0₁
-            (fun i hi => hB₁f i (hi.trans hj_le)) L
-          have hp : Real.sqrt ((L : ℝ) + 1) ^ (j - 1) ≤
-              Real.sqrt 2 ^ (j - 1) * Real.sqrt L ^ (j - 1) := by
-            rw [← mul_pow]; exact pow_le_pow_left₀ (Real.sqrt_nonneg _) hsL2 _
-          exact hraw.trans ((mul_le_mul_of_nonneg_left hp (hC₁0 j)).trans_eq (by ring))
-        have hb2 : |A₂| ≤ K₂ (m - j) * T ^ (m - j) * Real.sqrt L ^ (m - j) := by
-          have hraw := hK₂ (m - j) ν₂ (fun i hi => hint₂ i (by omega)) h0₂
-            (fun i hi => hB₂f i (by omega)) M
-          have hp : Real.sqrt ((M : ℝ) + 1) ^ (m - j) ≤
-              T ^ (m - j) * Real.sqrt L ^ (m - j) := by
-            rw [← mul_pow]; exact pow_le_pow_left₀ (Real.sqrt_nonneg _) hsM2 _
-          exact hraw.trans ((mul_le_mul_of_nonneg_left hp (hK₂0 (m - j))).trans_eq (by ring))
-        have hexp : (j - 1) + (m - j) = m - 1 := by omega
-        calc |A₁ - R₁| * |A₂|
-            ≤ (C₁ j * Real.sqrt 2 ^ (j - 1) * Real.sqrt L ^ (j - 1)) *
-                (K₂ (m - j) * T ^ (m - j) * Real.sqrt L ^ (m - j)) :=
-              mul_le_mul hb1 hb2 (abs_nonneg _)
-                (by have := hC₁0 j; positivity)
-          _ = (C₁ j * Real.sqrt 2 ^ (j - 1) * K₂ (m - j) * T ^ (m - j)) *
-                (Real.sqrt L ^ (j - 1) * Real.sqrt L ^ (m - j)) := by ring
-          _ = (C₁ j * Real.sqrt 2 ^ (j - 1) * K₂ (m - j) * T ^ (m - j)) *
-                Real.sqrt L ^ (m - 1) := by rw [← pow_add, hexp]
-    have hpart2 : |R₁ * (A₂ - R₂)| ≤
-        (|a j| * B₁ 2 ^ (j / 2) * C₂ (m - j) * T ^ (m - j - 1)) *
-          Real.sqrt L ^ (m - 1) := by
-      rcases Nat.eq_zero_or_pos (m - j) with hmj0 | hmj_pos
-      · have hjm : j = m := by omega
-        subst hjm
-        have hA2R2 : A₂ - R₂ = 0 := by simp [A₂, R₂, P₂, ha0]
-        rw [hA2R2, mul_zero, abs_zero]
-        have := hC₂0 (j - j); have := hB₁ 2; positivity
-      · rw [abs_mul]
-        have hR1_bd : |R₁| ≤ |a j| * B₁ 2 ^ (j / 2) * Real.sqrt L ^ j := by
-          dsimp only [R₁]
-          rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hv₁0 _),
-            abs_of_nonneg (pow_nonneg hL_pos.le _)]
-          have hLj : (L : ℝ) ^ (j / 2) ≤ Real.sqrt L ^ j := by
-            have h1 : (L : ℝ) ^ (j / 2) = Real.sqrt L ^ (2 * (j / 2)) := by
-              rw [pow_mul, Real.sq_sqrt hL_pos.le]
-            rw [h1]
-            exact pow_le_pow_right₀ hsL_ge1 (Nat.mul_div_le j 2)
-          exact mul_le_mul (mul_le_mul_of_nonneg_left
-            (hv₁_le j hj_le) (abs_nonneg _)) hLj
-            (pow_nonneg hL_pos.le _)
-            (mul_nonneg (abs_nonneg _) (pow_nonneg (hB₁ 2) _))
-        have hb2 : |A₂ - R₂| ≤
-            C₂ (m - j) * T ^ (m - j - 1) * Real.sqrt L ^ (m - j - 1) := by
-          have hraw := hC₂ (m - j) ν₂ (fun i hi => hint₂ i (by omega)) h0₂
-            (fun i hi => hB₂f i (by omega)) M
-          have hp : Real.sqrt ((M : ℝ) + 1) ^ (m - j - 1) ≤
-              T ^ (m - j - 1) * Real.sqrt L ^ (m - j - 1) := by
-            rw [← mul_pow]; exact pow_le_pow_left₀ (Real.sqrt_nonneg _) hsM2 _
-          exact hraw.trans ((mul_le_mul_of_nonneg_left hp (hC₂0 (m - j))).trans_eq (by ring))
-        have hexp : j + (m - j - 1) = m - 1 := by omega
-        calc |R₁| * |A₂ - R₂|
-            ≤ (|a j| * B₁ 2 ^ (j / 2) * Real.sqrt L ^ j) *
-                (C₂ (m - j) * T ^ (m - j - 1) * Real.sqrt L ^ (m - j - 1)) :=
-              mul_le_mul hR1_bd hb2 (abs_nonneg _)
-                (by have := hB₁ 2; positivity)
-          _ = (|a j| * B₁ 2 ^ (j / 2) * C₂ (m - j) * T ^ (m - j - 1)) *
-                (Real.sqrt L ^ j * Real.sqrt L ^ (m - j - 1)) := by ring
-          _ = (|a j| * B₁ 2 ^ (j / 2) * C₂ (m - j) * T ^ (m - j - 1)) *
-                Real.sqrt L ^ (m - 1) := by rw [← pow_add, hexp]
-    dsimp only [c_term]
-    calc (m.choose j : ℝ) * |(A₁ - R₁) * A₂ + R₁ * (A₂ - R₂)|
-        ≤ (m.choose j : ℝ) * (|(A₁ - R₁) * A₂| + |R₁ * (A₂ - R₂)|) :=
-          mul_le_mul_of_nonneg_left (abs_add_le _ _) (Nat.cast_nonneg _)
-      _ ≤ (m.choose j : ℝ) *
-            ((C₁ j * Real.sqrt 2 ^ (j - 1) * K₂ (m - j) * T ^ (m - j)) *
-                Real.sqrt L ^ (m - 1) +
-              (|a j| * B₁ 2 ^ (j / 2) * C₂ (m - j) * T ^ (m - j - 1)) *
-                Real.sqrt L ^ (m - 1)) :=
-          mul_le_mul_of_nonneg_left (add_le_add hpart1 hpart2) (Nat.cast_nonneg _)
-      _ = _ := by ring
-  calc ((L : ℝ)⁻¹) ^ m *
-        |∑ j ∈ Finset.range (m + 1),
-          ((m.choose j : ℝ) * (∫ x, S₁ x ^ j ∂P₁) * (∫ y, S₂ y ^ (m - j) ∂P₂) -
-            (m.choose j : ℝ) * (a j * v₁ ^ (j / 2) * (L : ℝ) ^ (j / 2)) *
-              (a (m - j) * v₂ ^ ((m - j) / 2) * (M : ℝ) ^ ((m - j) / 2)))|
-      ≤ ((L : ℝ)⁻¹) ^ m *
-          ∑ j ∈ Finset.range (m + 1), c_term j * Real.sqrt L ^ (m - 1) :=
-        mul_le_mul_of_nonneg_left
-          ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum hterm_bd))
-          (by positivity)
-    _ = C * (((L : ℝ)⁻¹) ^ m * Real.sqrt L ^ (m - 1)) := by
-        dsimp only [C]; rw [← Finset.sum_mul]; ring
-    _ = C * ε ^ (m + 1) := by rw [hscale_m1]
-
+  have hL1' : (1 : ℝ) ≤ L := Nat.one_le_cast.2 hL1
+  have hL : (0 : ℝ) < L := zero_lt_one.trans_le hL1'
+  set r : ℝ := Real.sqrt L with hr
+  have hr0 : 0 < r := Real.sqrt_pos.2 hL
+  have hr1 : 1 ≤ r := Real.one_le_sqrt.2 hL1'
+  have hsqrt {n : ℕ} (hn : (n : ℝ) ≤ max A 1 * L) : Real.sqrt ((n : ℝ) + 1) ≤ T * r := by
+    rw [hT, hr, ← Real.sqrt_mul (by positivity)]
+    exact Real.sqrt_le_sqrt (by linarith)
+  have hsL := hsqrt (le_mul_of_one_le_left hL.le (le_max_right A 1))
+  have hsM := hsqrt (hML.trans (mul_le_mul_of_nonneg_right (le_max_left A 1) hL.le))
+  have hfac (x y : ℝ) : |(L : ℝ)⁻¹ ^ m * x - (L : ℝ)⁻¹ ^ m * y| = (L : ℝ)⁻¹ ^ m * |x - y| := by
+    rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity)]
+  rw [integral_add_pow_avg_two_pi_eq_sum ν₁ ν₂ hm hint₁ hint₂,
+    inv_sqrt_pow_mul_add_div_pow_eq_sum ha0 ha1 ha hL, hfac, ← Finset.sum_sub_distrib]
+  have hscale : ((L : ℝ)⁻¹) ^ m * r ^ m = r⁻¹ ^ (m + 1) * r := by
+    have h : (L : ℝ)⁻¹ * r = r⁻¹ := by
+      rw [← Real.sq_sqrt hL.le, ← hr]
+      field_simp
+    rw [← mul_pow, h, pow_succ, inv_mul_cancel_right₀ hr0.ne']
+  refine le_of_mul_le_mul_right ?_ hr0
+  rw [mul_assoc, mul_assoc, ← hscale, mul_left_comm (Finset.sum _ _)]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  rw [Finset.sum_mul]
+  refine (mul_le_mul_of_nonneg_right (Finset.abs_sum_le_sum_abs _ _) hr0.le).trans ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_le_sum fun j hj => ?_
+  have hj' : j ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  obtain ⟨h1, h2⟩ := hC₁ j ν₁ (fun i hi => hint₁ i (hi.trans hj')) h0₁
+    (fun i hi => hB₁f i (hi.trans hj')) L hr1 hsL
+  obtain ⟨h3, h4⟩ := hC₂ (m - j) ν₂ (fun i hi => hint₂ i (by omega)) h0₂
+    (fun i hi => hB₂f i (by omega)) M hr1 hsM
+  have h := abs_mul_sub_mul_mul_le hr1 h3 h1 h2 h4
+  rw [← pow_add, Nat.add_sub_cancel' hj'] at h
+  rw [← mul_sub, abs_mul, Nat.abs_cast]
+  simp only [mul_assoc] at h ⊢
+  exact mul_le_mul_of_nonneg_left h (Nat.cast_nonneg _)
 
 /-- **Uniform moment expansion of the sum of two independent centered i.i.d. sums:**
 If `X` is a sum of `L` i.i.d. variables under `ν₁` (`L ≥ 1`, moments bounded by `B₁`) and `Y` is an
@@ -820,56 +627,18 @@ theorem abs_integral_pow_avg_sub_le {m : ℕ} (hint : ∀ j ≤ m, Integrable (f
       |∫ y : Fin N → Ω, ((N : ℝ)⁻¹ * ∑ i, f (y i)) ^ m ∂(Measure.pi fun _ : Fin N => ν) -
         ((Real.sqrt N)⁻¹) ^ m * a m * (∫ x, f x ^ 2 ∂ν) ^ (m / 2)| ≤
       C * ((Real.sqrt N)⁻¹) ^ (m + 1) := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · exact ⟨0, le_rfl, fun N _ => by simp [ha0]⟩
-  obtain ⟨C, hC0, hC⟩ := iid_sum_moment_expansion hint h0 ha0 ha1 ha
-  refine ⟨C * Real.sqrt 2 ^ (m - 1), by positivity, fun N hN => ?_⟩
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hsN : 0 < Real.sqrt N := Real.sqrt_pos.2 hNpos
-  set ε : ℝ := (Real.sqrt N)⁻¹ with hε
-  have hε2 : ε ^ 2 = (N : ℝ)⁻¹ := by rw [hε, inv_pow, Real.sq_sqrt hNpos.le]
-  -- pull the scalar out of the integral
-  have e1 : ∫ y : Fin N → Ω, ((N : ℝ)⁻¹ * ∑ i, f (y i)) ^ m ∂(Measure.pi fun _ : Fin N => ν) =
-      ((N : ℝ)⁻¹) ^ m * ∫ y : Fin N → Ω, (∑ i, f (y i)) ^ m ∂(Measure.pi fun _ : Fin N => ν) := by
-    simp_rw [mul_pow]
-    exact integral_const_mul _ _
-  -- the reference term, parity by parity
-  have e2 : ε ^ m * a m * (∫ x, f x ^ 2 ∂ν) ^ (m / 2) = ((N : ℝ)⁻¹) ^ m *
-      (a m * (∫ x, f x ^ 2 ∂ν) ^ (m / 2) * (N : ℝ) ^ (m / 2)) := by
-    obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' m
-    · have hj : 2 * j / 2 = j := by omega
-      rw [hj, pow_mul, hε2, pow_mul]
-      have : ((N : ℝ)⁻¹ ^ 2) ^ j * (N : ℝ) ^ j = ((N : ℝ)⁻¹) ^ j := by
-        rw [sq, ← mul_pow, show (N : ℝ)⁻¹ * (N : ℝ)⁻¹ * N = (N : ℝ)⁻¹ by field_simp]
-      calc ((N : ℝ)⁻¹) ^ j * a (2 * j) * (∫ x, f x ^ 2 ∂ν) ^ j = a (2 * j) *
-            (∫ x, f x ^ 2 ∂ν) ^ j * ((N : ℝ)⁻¹) ^ j := by ring
-        _ = _ := by rw [← this]; ring
-    · rw [Nat.eq_zero_of_odd_of_two_step_mul ha1 ha ⟨j, rfl⟩]
-      simp
-  rw [e1, e2, ← mul_sub, abs_mul, abs_of_nonneg (by positivity : 0 ≤ ((N : ℝ)⁻¹) ^ m)]
-  have hs : Real.sqrt ((N : ℝ) + 1) ≤ Real.sqrt 2 * Real.sqrt N := by
-    have h1N : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hN
-    rw [← Real.sqrt_mul (by norm_num)]
-    exact Real.sqrt_le_sqrt (by linarith)
-  have hpow : Real.sqrt ((N : ℝ) + 1) ^ (m - 1) ≤
-      Real.sqrt 2 ^ (m - 1) * Real.sqrt N ^ (m - 1) := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (Real.sqrt_nonneg _) hs _
-  have hfin : ((N : ℝ)⁻¹) ^ m * Real.sqrt N ^ (m - 1) = ε ^ (m + 1) := by
-    rw [← hε2, ← pow_mul, show 2 * m = (m + 1) + (m - 1) by omega, pow_add]
-    have : ε ^ (m - 1) * Real.sqrt N ^ (m - 1) = 1 := by
-      rw [← mul_pow, hε, inv_mul_cancel₀ hsN.ne', one_pow]
-    calc ε ^ (m + 1) * ε ^ (m - 1) * Real.sqrt N ^ (m - 1)
-        = ε ^ (m + 1) * (ε ^ (m - 1) * Real.sqrt N ^ (m - 1)) := by ring
-      _ = _ := by rw [this, mul_one]
-  calc ((N : ℝ)⁻¹) ^ m * |∫ y : Fin N → Ω, (∑ i, f (y i)) ^ m ∂(Measure.pi fun _ : Fin N => ν) -
-        a m * (∫ x, f x ^ 2 ∂ν) ^ (m / 2) * (N : ℝ) ^ (m / 2)|
-      ≤ ((N : ℝ)⁻¹) ^ m * (C * Real.sqrt ((N : ℝ) + 1) ^ (m - 1)) :=
-        mul_le_mul_of_nonneg_left (hC N) (by positivity)
-    _ ≤ ((N : ℝ)⁻¹) ^ m * (C * (Real.sqrt 2 ^ (m - 1) * Real.sqrt N ^ (m - 1))) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpow hC0) (by positivity)
-    _ = C * Real.sqrt 2 ^ (m - 1) * (((N : ℝ)⁻¹) ^ m * Real.sqrt N ^ (m - 1)) := by ring
-    _ = _ := by rw [hfin]
+  -- the case of an empty second block
+  obtain ⟨C, hC0, hC⟩ := exists_abs_integral_add_pow_avg_two_pi_sub_le_all_orders
+    (fun j => |∫ x, f x ^ j ∂ν|) (fun _ => 1) (fun _ => abs_nonneg _) (fun _ => zero_le_one)
+    ha0 ha1 ha m
+  refine ⟨C, hC0, fun N hN => ?_⟩
+  have h := hC ν (Measure.dirac ()) (f₂ := fun _ => 0) hint h0 (fun _ _ => le_rfl)
+    (fun _ _ => integrable_const _) (by simp)
+    (fun j _ => by rcases j with _ | j <;> simp) N 0 hN (by simp)
+  simp only [Finset.univ_eq_empty, Finset.sum_empty, mul_zero, add_zero, Nat.cast_zero, zero_div,
+    zero_mul] at h
+  rwa [integral_fun_fst (fun y : Fin N → Ω => ((N : ℝ)⁻¹ * ∑ i, f (y i)) ^ m), probReal_univ,
+    one_smul] at h
 
 end Main
 

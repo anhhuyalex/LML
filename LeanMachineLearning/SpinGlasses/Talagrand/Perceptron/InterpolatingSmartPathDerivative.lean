@@ -498,10 +498,10 @@ theorem hasDerivAt_integral_interpSP_sum {N M : ℕ} {R : Type uR} [Fintype R] [
       fun x => (abs_unit_intCast x.1.2).le
   have hd ω := replicaDiff_interpSPEnergyDeriv hu.toSmartPathPotential s t q r ω hF fun _ => hC _
   have h0 : √(1 - t) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 ht.2)).ne'
+  rw [Finset.mul_sum, sub_eq_add_neg]
   simp_rw [hd]
   rw [integral_add (integrable_finsetSum _ fun k _ => (hk k).1) (hyi.const_mul _),
-    integral_finsetSum _ fun k _ => (hk k).1, integral_const_mul, hy,
-    Finset.mul_sum, sub_eq_add_neg]
+    integral_finsetSum _ fun k _ => (hk k).1, integral_const_mul, hy]
   refine congrArg₂ _ (Finset.sum_congr rfl fun k _ => (hk k).2) ?_
   rw [← neg_mul, ← mul_assoc]
   refine congrArg (· * _) ?_

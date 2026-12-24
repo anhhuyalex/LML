@@ -83,8 +83,8 @@ theorem norm_integral_sub_integral_le_of_cutoff {E : Type*} [NormedAddCommGroup 
         Real.norm_of_nonneg (sub_nonneg.2 (hχ01 x).2), mul_comm]
       exact mul_le_mul_of_nonneg_right (hC x) (sub_nonneg.2 (hχ01 x).2)
     · simp only [Pi.sub_apply]
-      rw [integral_const_mul, integral_sub (integrable_const 1) hχi, integral_const,
-        probReal_univ, one_smul]
+      rw [integral_const_mul, integral_sub (integrable_const 1) hχi]
+      simp only [integral_const, probReal_univ, one_smul]
   have h1 := dist_triangle4 (∫ x, f x ∂μ) (∫ x, χ x • f x ∂μ) (∫ x, χ x • f x ∂ρ) (∫ x, f x ∂ρ)
   rw [dist_comm (∫ x, χ x • f x ∂ρ)] at h1
   simp only [dist_eq_norm] at h1
@@ -150,7 +150,8 @@ theorem tendsto_integral_norm_integral_sub_of_forall_hasCompactSupport {E : Type
         hf.stronglyMeasurable hC (μ i ω) ρ)).trans_lt (hi.trans_eq' ?_)
   simp only [Pi.add_def] at hGYi ⊢
   rw [integral_add hGYi (integrable_const _),
-    integral_add hGi (hYi.const_mul C), integral_const_mul, integral_const, probReal_univ, one_smul]
+    integral_add hGi (hYi.const_mul C), integral_const_mul]
+  simp only [integral_const, probReal_univ, one_smul]
 
 /-- **Vague convergence of probability measures to a probability measure is weak convergence.** -/
 theorem ProbabilityMeasure.tendsto_of_forall_integral_tendsto_of_hasCompactSupport {ι : Type*}

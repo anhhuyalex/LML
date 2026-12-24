@@ -6,7 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityHolder
+public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairHolder
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
 
@@ -67,7 +68,7 @@ theorem abs_sk_cavity_angle_combination_le (N n : ℕ) (β q : ℝ)
 derivative integrand of Eq. (1.151) (kernel `U = β² ε ε' (q - R⁻)` with weights `2`, `-2 n`,
 `n (n+1)`) is at most `2 β² exp (4 (n+2)² β²)` times the coupled average of `|f| · W`, where `W` is
 the weighted sum of the deviations `|R - q|` over the replica pairs (the weights of
-`exists_replica_pair_weights`). -/
+`MeasureTheory.exists_replicaPair_weights`). -/
 theorem abs_sk_cavity_angle_derivative_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) (π / 2)) :
     let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)

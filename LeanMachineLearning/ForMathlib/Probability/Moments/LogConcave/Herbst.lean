@@ -64,21 +64,14 @@ private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
       ((A : ℝ) ^ 2 / (2 * κ)) * c ^ 2 * ∫ x, Real.exp (2 * c * trunc(n, f, x)) ∂G := by
   let G := (μ₀.restrict C).tilted fun x => -H x
   have : IsProbabilityMeasure G := isProbabilityMeasure_tilted_restrict hC0 hZ
-  let B : ℝ≥0 := ⟨|c|, abs_nonneg _⟩ * A
+  let B : ℝ≥0 := ‖c‖₊ * A
   let u (x : E) : ℝ := c * trunc(n, f, x)
   let g (x : E) : ℝ := Real.exp (u x)
   have hT : LipschitzWith A (fun x : E => trunc(n, f, x)) := (hf.const_min _).const_max _
   have hum (x : E) : |u x| ≤ |c| * n := by
     rw [show u x = c * trunc(n, f, x) from rfl, abs_mul]
     exact mul_le_mul_of_nonneg_left (abs_max_neg_min_left_le n.cast_nonneg _) (abs_nonneg _)
-  have hu : LipschitzWith B u := by
-    apply LipschitzWith.of_dist_le_mul
-    intro x y
-    have h := hT.dist_le_mul x y
-    rw [Real.dist_eq] at h
-    rw [Real.dist_eq, show u x - u y = c * (trunc(n, f, x) - trunc(n, f, y)) by dsimp [u]; ring,
-      abs_mul, show (B : ℝ) = |c| * A from rfl, mul_assoc]
-    exact mul_le_mul_of_nonneg_left h (abs_nonneg _)
+  have hu : LipschitzWith B u := (lipschitzWith_smul c).comp hT
   let D : ℝ≥0 := ⟨Real.exp (|c| * n), Real.exp_nonneg _⟩
   have hg : LipschitzWith (D * B) g := by
     apply LipschitzWith.of_dist_le_mul

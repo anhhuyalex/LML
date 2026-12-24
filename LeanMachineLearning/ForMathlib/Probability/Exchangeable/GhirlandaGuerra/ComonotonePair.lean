@@ -31,6 +31,40 @@ open MeasureTheory Filter Topology Set
 
 namespace ProbabilityTheory
 
+/-- If the second array of a pair is `a(R)` off the diagonal and `a 1` on it, and the first array
+`R` has the diagonal `1`, then the second array is `a(R)`. -/
+private theorem ae_forall_snd_eq_comp_fst {Λ' : Measure (ℕ → ℕ → ℝ × ℝ)} {Γ : Measure (ℕ → ℕ → ℝ)}
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 Γ) (hΛΓ : Λ'.map (fun X k k' => (X k k').1) = Γ)
+    {a : ℝ → ℝ} (haΛ : ∀ᵐ X ∂Λ', ∀ k,
+      (∀ k', k ≠ k' → (X k k').2 = a (X k k').1) ∧ (X k k).2 = a 1) :
+    ∀ᵐ X ∂Λ', ∀ k k', (X k k').2 = a (X k k').1 := by
+  have hd := hΓ.ae_diag_eq
+  rw [← hΛΓ] at hd
+  filter_upwards [haΛ, ae_of_ae_map (Measurable.aemeasurable (by fun_prop)) hd] with X hX hX' k k'
+  rcases eq_or_ne k k' with rfl | hk
+  · rw [(hX k).2, hX' k]
+  · exact (hX k).1 k' hk
+
+/-- For a nondecreasing `a` with `0 ≤ a 0`, both `r` and `a r` are continuous nondecreasing
+functions of `(r + a r) / (1 + a 1)`, `r ≥ 0`, even if `a` has jumps. -/
+private theorem Monotone.exists_continuous_comp_add_div_eq {a : ℝ → ℝ} (ha : Monotone a)
+    (ha0 : 0 ≤ a 0) :
+    ∃ θ₁ θ₂ : ℝ → ℝ, Continuous θ₁ ∧ Continuous θ₂ ∧ Monotone θ₁ ∧ Monotone θ₂ ∧ θ₁ 0 = 0 ∧
+      θ₂ 0 = 0 ∧ θ₁ 1 = 1 ∧ θ₂ 1 = a 1 ∧ ∀ r, 0 ≤ r →
+        θ₁ ((r + a r) / (1 + a 1)) = r ∧ θ₂ ((r + a r) / (1 + a 1)) = a r := by
+  obtain ⟨φ, hφL, hφm, hφm', hφ0, hφ⟩ := (ha.monotoneOn (Ici 0)).exists_monotone_comp_add_eq ha0
+  have hφc := hφL.continuous
+  have hκ : 0 < 1 + a 1 := by linarith [ha (zero_le_one (α := ℝ))]
+  have hs (r : ℝ) : (1 + a 1) * ((r + a r) / (1 + a 1)) = r + a r := mul_div_cancel₀ _ hκ.ne'
+  have h1 : φ (1 + a 1) = 1 := hφ 1 zero_le_one
+  refine ⟨fun t => φ ((1 + a 1) * t), fun t => (1 + a 1) * t - φ ((1 + a 1) * t), by fun_prop,
+    by fun_prop, fun x y h => hφm (mul_le_mul_of_nonneg_left h hκ.le),
+    fun x y h => hφm' (mul_le_mul_of_nonneg_left h hκ.le), by simp [hφ0], by simp [hφ0],
+    by simp [h1], by simp [h1],
+    fun r hr => ⟨?_, ?_⟩⟩
+  · simp only [hs, hφ r hr]
+  · simp only [hs, hφ r hr, add_sub_cancel_left]
+
 /-- **A comonotone pair of overlap arrays is a function of one overlap array.** Let `R` be an array
 whose law satisfies the Ghirlanda–Guerra identities with the diagonal `1`, and let the second array
 be `B = a(R)` off the diagonal and `a 1` on it, where `a` is nondecreasing and `0 ≤ a 0`. If `B` is
@@ -53,47 +87,22 @@ theorem exists_isGhirlandaGuerraOverlapLaw_map_prodMk_eq
       IsGhirlandaGuerraOverlapLaw 1 (ΓS : Measure (ℕ → ℕ → ℝ)) ∧ Continuous θ₁ ∧ Continuous θ₂ ∧
       Monotone θ₁ ∧ Monotone θ₂ ∧ θ₁ 0 = 0 ∧ θ₂ 0 = 0 ∧ θ₁ 1 = 1 ∧ θ₂ 1 = a 1 ∧
       (ΓS : Measure (ℕ → ℕ → ℝ)).map (fun R k k' => (θ₁ (R k k'), θ₂ (R k k'))) = Λ' := by
-  have ha1 : 0 ≤ a 1 := ha0.trans (ha zero_le_one)
-  -- `R` and `a(R)` as functions of one variable
-  obtain ⟨φ, hφL, hφm, hφm', hφ0, hφ⟩ := (ha.monotoneOn (Ici 0)).exists_monotone_comp_add_eq ha0
-  obtain ⟨κ, hκ⟩ : ∃ κ, κ = 1 + a 1 := ⟨_, rfl⟩
-  have hκ0 : 0 < κ := by linarith
-  let s : ℝ → ℝ := fun r => (r + a r) / κ
-  let θ₁ : ℝ → ℝ := fun t => φ (κ * t)
-  let θ₂ : ℝ → ℝ := fun t => κ * t - φ (κ * t)
-  have hsm : Measurable s := (measurable_id.add ha.measurable).div_const κ
-  have hs1 : s 1 = 1 := by simp only [s, ← hκ]; exact div_self hκ0.ne'
-  have hκs (r : ℝ) : κ * s r = r + a r := mul_div_cancel₀ _ hκ0.ne'
-  have hθ₁s (r : ℝ) (hr : 0 ≤ r) : θ₁ (s r) = r := by simp only [θ₁, hκs]; exact hφ r hr
-  have hθ₂s (r : ℝ) (hr : 0 ≤ r) : θ₂ (s r) = a r := by simp only [θ₂, hκs, hφ r hr]; ring
-  have hφc := hφL.continuous
-  have hθ₁c : Continuous θ₁ := by fun_prop
-  have hθ₂c : Continuous θ₂ := by fun_prop
-  have hθ₁m : Monotone θ₁ := fun x y h => hφm (mul_le_mul_of_nonneg_left h hκ0.le)
-  have hθ₂m : Monotone θ₂ := fun x y h => hφm' (mul_le_mul_of_nonneg_left h hκ0.le)
-  have hθ₁0 : θ₁ 0 = 0 := by simp [θ₁, hφ0]
-  have hθ₂0 : θ₂ 0 = 0 := by simp [θ₂, hφ0]
-  have hθ₁1 : θ₁ 1 = 1 := by rw [← hs1, hθ₁s 1 zero_le_one, hs1]
-  have hθ₂1 : θ₂ 1 = a 1 := by rw [← hθ₂s 1 zero_le_one, hs1]
+  have hκ0 : 0 < 1 + a 1 := by linarith [ha (zero_le_one (α := ℝ))]
+  obtain ⟨θ₁, θ₂, hθ₁c, hθ₂c, hθ₁m, hθ₂m, hθ₁0, hθ₂0, hθ₁1, hθ₂1, hθ⟩ :=
+    Monotone.exists_continuous_comp_add_div_eq ha ha0
+  let s : ℝ → ℝ := fun r => (r + a r) / (1 + a 1)
+  have hsm : Measurable s := (measurable_id.add ha.measurable).div_const _
+  have hs1 : s 1 = 1 := div_self hκ0.ne'
   -- the law of the pairs
-  have hRI := hΓ.ae_forall_apply_mem_Icc
   have hR0 : ∀ᵐ R ∂(Γ : Measure (ℕ → ℕ → ℝ)), ∀ k k', 0 ≤ R k k' := by
-    filter_upwards [hRI, hΓ.ae_diag_eq] with R hR hR' k k'
+    filter_upwards [hΓ.ae_forall_apply_mem_Icc, hΓ.ae_diag_eq] with R hR hR' k k'
     rcases eq_or_ne k k' with rfl | hk
     · rw [hR']; exact zero_le_one
     · exact (hR k k' hk).1
   have ham := ha.measurable
   have hfst : Measurable fun (X : ℕ → ℕ → ℝ × ℝ) k k' => (X k k').1 := by fun_prop
   have hpairm : Measurable fun (R : ℕ → ℕ → ℝ) k k' => (R k k', a (R k k')) := by fun_prop
-  have hd1 : ∀ᵐ X ∂(Λ' : Measure (ℕ → ℕ → ℝ × ℝ)), ∀ k, (X k k).1 = 1 := by
-    have := hΓ.ae_diag_eq
-    rw [← hΛΓ] at this
-    exact ae_of_ae_map hfst.aemeasurable this
-  have haΛ' : ∀ᵐ X ∂(Λ' : Measure (ℕ → ℕ → ℝ × ℝ)), ∀ k k', (X k k').2 = a (X k k').1 := by
-    filter_upwards [haΛ, hd1] with X hX hX' k k'
-    rcases eq_or_ne k k' with rfl | hk
-    · rw [(hX k).2, hX']
-    · exact (hX k).1 k' hk
+  have haΛ' := ae_forall_snd_eq_comp_fst hΓ hΛΓ haΛ
   have hΛ'eq : (Λ' : Measure (ℕ → ℕ → ℝ × ℝ)) =
       (Γ : Measure (ℕ → ℕ → ℝ)).map fun R k k' => (R k k', a (R k k')) := by
     rw [← hΛΓ, Measure.map_map hpairm hfst]
@@ -126,6 +135,6 @@ theorem exists_isGhirlandaGuerraOverlapLaw_map_prodMk_eq
   refine ⟨ΓS, θ₁, θ₂, hGG, hθ₁c, hθ₂c, hθ₁m, hθ₂m, hθ₁0, hθ₂0, hθ₁1, hθ₂1, ?_⟩
   rw [hΓS, hΛ'eq, Measure.map_map hΘ hsM]
   exact Measure.map_congr (hR0.mono fun R hR => funext fun k => funext fun k' =>
-    Prod.ext (hθ₁s _ (hR k k')) (hθ₂s _ (hR k k')))
+    Prod.ext (hθ _ (hR k k')).1 (hθ _ (hR k k')).2)
 
 end ProbabilityTheory

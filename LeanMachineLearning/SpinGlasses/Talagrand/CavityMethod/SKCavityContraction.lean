@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDerivativeBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
@@ -53,8 +54,13 @@ theorem sk_cavity_nu_sub_nu_zero_le_of_pair_le (N n : ℕ) (β q h : ℝ) (hq : 
   let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
   let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
     |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (y i : ℝ)) - q|
-  have hsum := sk_nested_replica_pair_sum_le N n (E := Esk) (measurable_sk_energy_disorder N β h)
-    f dev hC
+  have hsum := integral_integral_mul_replicaPair_sum_le
+    (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+    (fun g => Measure.count.tilted (Esk g)) (fun σ => |f σ|) dev
+    (fun _ _ _ => Integrable.of_finite)
+    (fun _ _ => integrable_integral_pi_count_tilted_det (g := fun a g => Esk g a)
+      (fun a => (measurable_sk_energy_disorder N β h a).aemeasurable) _) hC
+  rw [Fintype.card_fin] at hsum
   let Φ : ℝ → ℝ := fun s =>
     ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E s g' ω))
@@ -99,7 +105,11 @@ theorem sk_cavity_nu_sub_nu_zero_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ Set.I
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r)) := by
   exact sk_cavity_nu_sub_nu_zero_le_of_pair_le N n β q h hq f fun a b hab =>
-    sk_nested_holder_pair N n β h f hpr q hab
+    integral_integral_abs_mul_pair_le_Lp_mul_Lq
+      (fun x => (measurable_sk_energy_disorder N β h x).aemeasurable) hpr
+      ((Option.some_injective _).comp (Option.some_injective _)) f
+      (D := fun x y => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (y i : ℝ)) - q|) (fun _ _ => abs_nonneg _) hab
 
 /-- **Talagrand's Proposition 1.8.1, Eq. (1.215), with `τ₁ = ∞`, `τ₂ = 1`.**  For a bounded
 observable, `|ν(f) - ν₀(f)| ≤ 2 n² β² exp (4 (n+2)² β²) · sup |f| · ν(|R_{1,2} - q|)`. -/

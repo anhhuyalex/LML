@@ -343,8 +343,9 @@ theorem abs_integral_log_integral_exp_sub_le_mul_abs_sub
       hasDerivAt_integral_log_integral_exp_q hu hq, ?_⟩) hq₂ hq₁
   have hm := rhat_mem_Icc hu.abs_deriv_le q
     (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hu.le q z)
-  rw [Real.norm_eq_abs, neg_mul, abs_neg, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2),
-    abs_of_nonneg hm.1]
+  have habs : |-(1 / 2) * perceptronRhat u q| = 1 / 2 * perceptronRhat u q := by
+    rw [neg_mul, abs_neg, abs_of_nonneg (mul_nonneg one_half_pos.le hm.1)]
+  rw [Real.norm_eq_abs, habs]
   exact mul_le_mul_of_nonneg_left hm.2 (by positivity)
 
 /-- **Talagrand Section 2.4, Eq. (2.89) for the small-load solution at positive load:**
@@ -493,21 +494,12 @@ theorem exists_branch_hasDerivAt_perceptronRSFunctional (D : ℝ) :
   have hK_pos : 0 < K := lt_of_lt_of_le hK₁ (le_max_left _ _)
   refine ⟨K, hK_pos, ?_⟩
   intro u hd hb
-  classical
   have hex : ∀ a : ℝ, 0 ≤ a → a * K ≤ 1 → ∃ p : ℝ × ℝ,
       p.1 = (∫ z : ℝ, Real.tanh (z * Real.sqrt p.2) ^ 2 ∂gaussianReal 0 1) ∧
         p.2 = a * perceptronRhat u p.1 := fun a ha0 haK =>
     (h_uniq hd hb ha0
       ((mul_le_mul_of_nonneg_left (le_max_right _ _) ha0).trans haK)).exists
-  let P : ℝ → ℝ × ℝ := fun a =>
-    if h : 0 ≤ a ∧ a * K ≤ 1 then Classical.choose (hex a h.1 h.2) else (0, 0)
-  have hspec : ∀ a, 0 ≤ a → a * K ≤ 1 →
-      (P a).1 = (∫ z : ℝ, Real.tanh (z * Real.sqrt (P a).2) ^ 2 ∂gaussianReal 0 1) ∧
-        (P a).2 = a * perceptronRhat u (P a).1 := by
-    intro a ha0 haK
-    have h : 0 ≤ a ∧ a * K ≤ 1 := ⟨ha0, haK⟩
-    simp only [P, h]
-    exact Classical.choose_spec (hex a ha0 haK)
+  choose! P hspec using hex
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
   refine ⟨fun a => (P a).1, fun a => (P a).2, hspec, ?_, ?_⟩
   · intro α hα_pos hαK

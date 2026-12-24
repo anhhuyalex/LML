@@ -551,9 +551,12 @@ omit [DecidableRel G.Adj] in
 theorem IsTree.branch_union_branch (hG : G.IsTree) {i j : V} (h : G.Adj i j) :
     G.branch i j ∪ G.branch j i = univ := by
   classical
-  rw [← hG.insert_biUnion_branch i, ← hG.isAcyclic.insert_biUnion_branch i j,
-    ← insert_erase ((mem_neighborFinset ..).2 h : j ∈ G.neighborFinset i), biUnion_insert,
-    erase_insert (notMem_erase _ _), insert_union, union_comm, ← insert_union]
+  have hN : (G.neighborFinset i).biUnion (fun k => G.branch k i) = G.branch j i ∪
+      ((G.neighborFinset i).erase j).biUnion fun k => G.branch k i := by
+    conv_lhs => rw [← insert_erase ((mem_neighborFinset ..).2 h : j ∈ G.neighborFinset i),
+      biUnion_insert]
+  rw [← hG.isAcyclic.insert_biUnion_branch i j, insert_union, union_comm, ← hN]
+  exact hG.insert_biUnion_branch i
 
 omit [∀ i, Nonempty (X i)] in
 /-- Marginalizing all vertices but the two ends of an edge. -/

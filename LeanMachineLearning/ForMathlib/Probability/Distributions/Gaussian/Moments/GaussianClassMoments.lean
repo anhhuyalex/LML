@@ -121,16 +121,13 @@ theorem exists_finset_gaussian_class_moment_error_normalized_smul
   · intro s p hs hp hP θ _ N
     have he := prod_gaussian_class_moments_erase_pair s Finset.univ P label
       (fun _ => c θ / ν θ N) hp hP (Finset.mem_univ _) (hpartner s hs p hp hP)
-    change _ = (w s p * c θ / ν θ N) • _
     dsimp only [G]
     rw [he, smul_smul]
     rcases hdata s p hs hp hP with hw | ⟨_, hr⟩
-    · change (w s p * _ * _) • _ = _
-      rw [hw]
-      simp
-    · change (w s p * _ * _) • _ = _
-      rw [hr]
-      dsimp only [D]
+    · dsimp only [w] at hw ⊢
+      simp only [hw, zero_mul, zero_div, zero_smul]
+    · rw [hr]
+      dsimp only [D, w]
       congr 1
       ring
 

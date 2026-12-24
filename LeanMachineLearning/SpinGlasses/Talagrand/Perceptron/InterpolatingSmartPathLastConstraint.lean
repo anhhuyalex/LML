@@ -196,7 +196,7 @@ theorem interpSPField_last_eq {N M : ℕ} (s t q : ℝ) (ω : InterpSPDisorder N
       Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, Finset.mul_sum]
     refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun i _ => ?_) (by ring)
     push_cast; ring
-  rw [interpSPField_def, hnoaux, sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul]
+  simp only [interpSPField_def, hnoaux, sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul]
   simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, Fin.sum_univ_two,
     Matrix.cons_val_zero, Matrix.cons_val_one]
   ring

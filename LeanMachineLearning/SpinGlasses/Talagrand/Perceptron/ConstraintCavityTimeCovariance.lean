@@ -187,8 +187,7 @@ theorem integral_cavityTimeDeriv_mul_smartPathField
       (Pi.single (ℓ', k') (Real.sqrt ((1 - t) / (N + 1)))))
   have hS' (w : K → ℝ) : 1 / (2 * √(N + 1 : ℕ)) * (w (Sum.inr (Sum.inl k)) * ((σ.2 : ℤ) : ℝ) /
       √t - w (Sum.inr (Sum.inr (ℓ, k))) / √(1 - t)) = c' ⬝ᵥ w := by
-    change _ = ∑ x : K, c' x * w x
-    rw [Fintype.sum_sum_type]
+    rw [dotProduct, Fintype.sum_sum_type]
     simp only [c', Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero,
       zero_add, Fintype.sum_sum_type, Pi.single_apply, ite_mul, Finset.sum_ite_eq',
       Finset.mem_univ, ↓reduceIte]
@@ -207,9 +206,8 @@ theorem integral_cavityTimeDeriv_mul_smartPathField
         (Real.sqrt (t / (N + 1)) * ((τ.2 : ℤ) : ℝ)) +
       (Pi.single (ℓ, k) (-1 / (2 * Real.sqrt (N + 1 : ℕ) * Real.sqrt (1 - t))) :
         R × Fin M → ℝ) (ℓ', k') * Real.sqrt ((1 - t) / (N + 1)) := by
-    dsimp only [c', c]
-    rw [sumElim_dotProduct_sumElim, zero_dotProduct, zero_add,
-      sumElim_dotProduct_sumElim, dotProduct_single, dotProduct_single]
+    refine (sumElim_dotProduct_sumElim _ _ _ _).trans ?_
+    simp only [zero_dotProduct, zero_add, sumElim_dotProduct_sumElim, dotProduct_single]
   rw [hdot]
   by_cases hk : k = k'
   · subst hk
@@ -370,10 +368,9 @@ theorem sum_integral_smartPathFieldDeriv_sub_eq_replicaPairAverage {R : Type*} [
     · simpa only [← update_comp_eq_of_injective' _ (Option.some_injective R)] using
         hFξ (fun r => σ (some r)) ℓ τ
   rw [← integral_replicaDiff_smartPathFieldDeriv_mul_partial ht hV v k hF hFb hFξ]
-  simp only [mul_assoc (F _)]
-  change (∑ ℓ, ∫ ω, ∫ σ, F σ * X ω (σ ℓ) ∂(Measure.pi fun _ => μ ω) ∂_) - _ * ∫ ω, ∫ σ,
-    F (fun r => σ (some r)) * X ω (σ none) ∂(Measure.pi fun _ => μ ω) ∂_ = _
-  simp only [hlift]
+  have hμ_def ω : ν[ρ, M, V, t, ω] = μ ω := rfl
+  have hX_def ω x : S'[N, t, k](ω, x) * V' k (smartPathField t ω x) = X ω x := rfl
+  simp only [mul_assoc (F _), hμ_def, hX_def, hlift]
   rw [← integral_finsetSum _ fun ℓ _ => hI (some ℓ), ← integral_const_mul,
     ← integral_sub (integrable_finsetSum _ fun ℓ _ => hI (some ℓ)) ((hI none).const_mul _)]
   exact integral_congr_ae (ae_of_all _ fun ω => (replicaDiff_eq (μ ω) F (X ω)).symm)

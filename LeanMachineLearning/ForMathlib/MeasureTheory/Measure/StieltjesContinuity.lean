@@ -266,8 +266,8 @@ private theorem tendsto_integral_norm_integral_sub_of_hasCompactSupport
       norm_integral_sub_integral_le_of_resolventTransform hf hC hfi hε0 hη)).trans_lt
     (hi.trans_eq' ?_)
   simp only [Pi.add_apply]
-  rw [integral_add (integrable_const _) ((hint i).const_mul _), integral_const, probReal_univ,
-    one_smul, integral_const_mul]
+  rw [integral_add (integrable_const _) ((hint i).const_mul _)]
+  simp only [integral_const, probReal_univ, one_smul, integral_const_mul]
 
 /-- **The Stieltjes continuity theorem** for random probability measures on `ℝ`: convergence in
 mean of the Stieltjes transforms on the upper half plane to that of a probability measure implies

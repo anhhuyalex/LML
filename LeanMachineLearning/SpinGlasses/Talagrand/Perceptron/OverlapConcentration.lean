@@ -230,23 +230,26 @@ theorem integral_smartPath_zero_last_spin_eq {N M : ℕ} {u : ℝ → ℝ} (hu :
     simp only [Fin.prod_univ_two, Finset.card_univ, Fintype.card_fin, htanh] at h
     exact (hprod _).symm.trans (h.trans (congrArg (q * ·) (hprod fun a => F fun l => (a l).1)))
   rw [hνF fun a => (((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q)]
-  have h₁ := hdec fun ρ => (∑ i, ((ρ 0 i : ℤ) : ℝ) * ((ρ 1 i : ℤ) : ℝ)) / (N + 1) - q
-  have h₂ := hdec fun _ => 1
-  simp only [one_mul, integral_const, probReal_univ, smul_eq_mul, mul_one] at h₂
+  let S (a : Fin 2 → PerceptronSpin N) : ℝ := (((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)
+  let T (a : Fin 2 → PerceptronSpin N) : ℝ :=
+    (∑ i, (((a 0).1 i : ℤ) : ℝ) * (((a 1).1 i : ℤ) : ℝ)) / (N + 1) - q
+  have h₁ : ∫ a, (T a * S a - q * T a) ∂ν = 0 := by
+    rw [integral_sub .of_finite .of_finite, integral_const_mul, sub_eq_zero]
+    exact hdec fun ρ => (∑ i, ((ρ 0 i : ℤ) : ℝ) * ((ρ 1 i : ℤ) : ℝ)) / (N + 1) - q
+  have h₂ : ∫ a, S a ∂ν = q := by simpa using hdec fun _ => 1
+  have h₃ : ∫ a, (1 / ((N : ℝ) + 1) - q / (N + 1) * S a) ∂ν = (1 - q ^ 2) / (N + 1) := by
+    rw [integral_sub .of_finite .of_finite, integral_const_mul, h₂, integral_const]
+    simp only [probReal_univ, one_smul]
+    ring
   have halg (a : Fin 2 → PerceptronSpin N) :
       (((a 0).2 : ℤ) * ((a 1).2 : ℤ) - q) * (R₁₂[N, a 0, a 1] - q) =
-        ((∑ i, (((a 0).1 i : ℤ) : ℝ) * (((a 1).1 i : ℤ) : ℝ)) / (N + 1) - q) *
-          ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)) -
-        q * ((∑ i, (((a 0).1 i : ℤ) : ℝ) * (((a 1).1 i : ℤ) : ℝ)) / (N + 1) - q) +
-        (1 / (N + 1) - q / (N + 1) * ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ))) := by
+        (T a * S a - q * T a) + (1 / (N + 1) - q / (N + 1) * S a) := by
     have h : (((a 0).2 : ℤ) : ℝ) ^ 2 * (((a 1).2 : ℤ) : ℝ) ^ 2 = 1 := by
       rw [Int.units_cast_sq, Int.units_cast_sq, one_mul]
+    simp only [S, T]
     linear_combination (1 / ((N : ℝ) + 1)) * h
   simp only [halg]
-  rw [integral_add .of_finite .of_finite, integral_sub .of_finite .of_finite,
-    integral_sub .of_finite .of_finite, integral_const_mul, integral_const_mul, h₁, h₂,
-    integral_const, probReal_univ, one_smul]
-  ring
+  rw [integral_add .of_finite .of_finite, h₁, h₃, zero_add]
 
 /-! ### Overlap concentration Eq. (2.69) -/
 

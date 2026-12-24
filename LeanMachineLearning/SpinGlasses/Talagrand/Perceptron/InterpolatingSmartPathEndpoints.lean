@@ -198,7 +198,7 @@ theorem interpSPAvg_zero_mul_last_spins {N M : ℕ}
     ((gaussianReal 0 (s * r).toNNReal).prod (gaussianReal 0 1)))
   have ht := integral_comp_add_sqrt_one_sub_mul_mul_sqrt hs hr0 (F := fun x => Real.tanh x ^ 2)
     (by fun_prop)
-  rw [interpSPDisorder_def, ← he.integral_comp', ← he.integral_comp', hq, ← ht]
+  rw [interpSPDisorder_def, ← he.integral_comp', ← he.integral_comp', hq.trans ht.symm]
   have h3 := integral_fun_fst (μ := (((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
     gaussianReal 0 1).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
     (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod (Measure.pi fun _ : Fin N =>
@@ -252,9 +252,10 @@ theorem integral_interpSP_zero_last_spin_eq {N M : ℕ}
     linear_combination ((N : ℝ) + 1)⁻¹ * hS σ
   dsimp only [S] at hpt
   simp_rw [hpt]
-  rw [integral_add .of_finite .of_finite, h2, integral_const_mul,
-    integral_sub .of_finite .of_finite, integral_const_mul, h1]
-  simp
+  have h3 : ∫ σ, (1 - q * (1 * S σ)) ∂ν = 1 - q * q := by
+    rw [integral_sub .of_finite .of_finite, integral_const_mul, h1]
+    simp
+  rw [integral_add .of_finite .of_finite, h2, integral_const_mul, h3]
   ring
 
 end SpinGlasses

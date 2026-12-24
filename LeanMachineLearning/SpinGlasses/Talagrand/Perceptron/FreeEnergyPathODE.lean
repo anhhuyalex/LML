@@ -336,7 +336,9 @@ theorem abs_interpolating_overlap_product_mul_pow_sub_one_le (D : ℝ) :
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp [C']
   have hbnd := hbound N M hs hd hb hα hq hr (m := k - 1) (by omega)
-  rw [abs_mul, abs_div, abs_neg, abs_of_nonneg (Nat.cast_nonneg k), abs_of_pos zero_lt_two]
+  have hcoeff : |-(k : ℝ) / 2| = (k : ℝ) / 2 := by
+    rw [neg_div, abs_neg, abs_of_nonneg (by positivity)]
+  rw [abs_mul, hcoeff]
   calc ((k : ℝ) / 2) * _ ≤ ((k : ℝ) / 2) *
       (C / ((N : ℝ) + 1) * _ ^ (((k - 1 : ℕ) : ℝ) / k)) :=
         mul_le_mul_of_nonneg_left hbnd (by positivity)
@@ -375,9 +377,8 @@ theorem abs_interpolating_overlap_product_mul_pow_sub_two_le (D : ℝ) :
   have hsub1 : (k : ℝ) - 1 = ((k - 1 : ℕ) : ℝ) := by
     rw [Nat.cast_sub (by omega), Nat.cast_one]
   have hbnd := hbound N M hs hd hb hα hq hr (m := k - 2) (by omega)
-  rw [hsub1, abs_mul, abs_div,
-    abs_of_nonneg (mul_nonneg (Nat.cast_nonneg k) (Nat.cast_nonneg (k - 1))),
-    abs_of_pos (by positivity : (0 : ℝ) < 2 * ((N : ℝ) + 1))]
+  rw [hsub1, abs_mul, abs_of_nonneg (by positivity :
+    (0 : ℝ) ≤ (k : ℝ) * ((k - 1 : ℕ) : ℝ) / (2 * ((N : ℝ) + 1)))]
   calc ((k : ℝ) * ((k - 1 : ℕ) : ℝ) / (2 * ((N : ℝ) + 1))) * _
       ≤ ((k : ℝ) * ((k - 1 : ℕ) : ℝ) / (2 * ((N : ℝ) + 1))) *
         (C / ((N : ℝ) + 1) * _ ^ (((k - 2 : ℕ) : ℝ) / k)) :=

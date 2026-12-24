@@ -108,9 +108,9 @@ theorem partialOverlap_zero_snocReplicas {N : ℕ} (q : ℝ) (a : Fin 2 → Perc
         (((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)) / (N + 1) - q := by
   have hIci0 : (Finset.Ici (0 : Fin (N + 1))) = Finset.univ := by ext i; simp
   have hL : ((N : ℝ) + 1) ≠ 0 := by positivity
-  rw [partialOverlap_def, hIci0, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, Fin.sum_univ_castSucc]
-  simp only [snocReplicas_apply, Fin.snoc_castSucc, Fin.snoc_last]
+  rw [partialOverlap_def, hIci0, Finset.sum_sub_distrib, Fin.sum_univ_castSucc]
+  simp only [snocReplicas_apply, Fin.snoc_castSucc, Fin.snoc_last, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   push_cast; field_simp
 
 /-! ### Symmetry between the sites -/
@@ -223,8 +223,9 @@ private lemma rpow_two_rpow_mul_two_mul_le {p V : ℝ} (hp : 1 ≤ p) (hV : 0 �
   have hp0 : 0 < p := by linarith
   have h2 : (2 : ℝ) ^ (1 / p) ≤ 2 := by
     simpa using Real.rpow_le_rpow_of_exponent_le one_le_two ((div_le_one hp0).2 hp)
-  rw [Real.mul_rpow (by positivity) (by positivity), Real.mul_rpow zero_le_two hV,
-    ← Real.rpow_mul zero_le_two, mul_one_div_cancel hp0.ne', Real.rpow_one]
+  have h2p : ((2 : ℝ) ^ p) ^ (1 / p) = 2 := by
+    rw [← Real.rpow_mul zero_le_two, mul_one_div_cancel hp0.ne', Real.rpow_one]
+  rw [Real.mul_rpow (by positivity) (by positivity), Real.mul_rpow zero_le_two hV, h2p]
   calc 2 * ((2 : ℝ) ^ (1 / p) * V ^ (1 / p)) ≤ 2 * (2 * V ^ (1 / p)) := by gcongr
     _ = 4 * V ^ (1 / p) := by ring
 
@@ -293,7 +294,7 @@ private lemma interpSPAvg_zero_eq_sub_old (hu : Measurable u) {B : ℝ} (hB : �
           -(((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q) *
             oldPartialOverlap q n (fun l => (a l).1) ^ (2 * k + 1)) := by
       funext a; ring
-    rw [hsplit, interpSPAvg_add hu hB, interpSPAvg_neg, hdec, neg_zero, add_zero]
+    simp only [hsplit, interpSPAvg_add hu hB, interpSPAvg_neg, hdec, neg_zero, add_zero, le_refl]
 
 /-- The pointwise bound on the integrand left after subtracting the old part of the overlap. -/
 private lemma abs_last_mul_pow_sub_old_le {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) (n : Fin N) (k : ℕ)
@@ -311,7 +312,9 @@ private lemma abs_last_mul_pow_sub_old_le {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1)
     Int.abs_units_cast_mul_sub_le_two (a 0).2 (a 1).2 hq
   have hsub : |A - A'| ≤ 2 / ((N : ℝ) + 1) := by
     have hL : 0 < ((N : ℝ) + 1)⁻¹ := by positivity
-    rw [hA, hA', partialOverlap_snocReplicas_sub_old, abs_mul, abs_of_pos hL, div_eq_inv_mul]
+    have hdiff : A - A' = ((N : ℝ) + 1)⁻¹ * ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q) :=
+      partialOverlap_snocReplicas_sub_old q n a
+    rw [hdiff, abs_mul, abs_of_pos hL, div_eq_inv_mul]
     exact mul_le_mul_of_nonneg_left heps hL.le
   have hsum0 : 0 ≤ A ^ (2 * k) + A' ^ (2 * k) :=
     add_nonneg (Even.pow_nonneg ⟨k, by ring⟩ _) (Even.pow_nonneg ⟨k, by ring⟩ _)
@@ -392,11 +395,13 @@ private lemma rpow_interpSPAvg_abs_rpow_le (hu : Measurable u) {B : ℝ} (hB : �
       Int.abs_units_cast_mul_sub_le_two (a 0).2 (a 1).2 hq
     have hexp : ((2 * k + 1 : ℕ) : ℝ) * τ = ((2 * k + 2 : ℕ) : ℝ) := by
       rw [hτ]; push_cast; field_simp
+    have hpow : (|A (snocReplicas a)| ^ (2 * k + 1)) ^ τ = A (snocReplicas a) ^ (2 * k + 2) := by
+      rw [← Real.rpow_natCast_mul (abs_nonneg _), hexp, Real.rpow_natCast,
+        Even.pow_abs ⟨k + 1, by ring⟩]
     rw [abs_mul, abs_pow]
     refine (Real.rpow_le_rpow (by positivity)
       (mul_le_mul_of_nonneg_right heps (by positivity)) hτ0).trans_eq ?_
-    rw [Real.mul_rpow zero_le_two (by positivity), ← Real.rpow_natCast |_| (2 * k + 1),
-      ← Real.rpow_mul (abs_nonneg _), hexp, Real.rpow_natCast, Even.pow_abs ⟨k + 1, by ring⟩]
+    rw [Real.mul_rpow zero_le_two (by positivity), hpow]
   have hle := (interpSPAvg_mono (M := M) hu hB s q r v t hpt).trans_eq
     (interpSPAvg_const_mul u s q r v t ((2 : ℝ) ^ τ) fun a => A (snocReplicas a) ^ (2 * k + 2))
   have hle' := hle.trans (mul_le_mul_of_nonneg_left (hdom _ hA0) (by positivity))
@@ -590,8 +595,10 @@ private lemma interpFieldAvg_partialOverlap_last_le (hu : Measurable u) {B : ℝ
     ext i; simp [Fin.last_le_iff]
   have hL : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have habs : |partialOverlap q (Finset.Ici (Fin.last N)) (τ 0) (τ 1)| ≤ 2 / ((N : ℝ) + 1) := by
-    rw [partialOverlap_def, hIci, Finset.sum_singleton, abs_mul, abs_of_pos (inv_pos.2 hL),
-      div_eq_inv_mul]
+    have hval : partialOverlap q (Finset.Ici (Fin.last N)) (τ 0) (τ 1) =
+        ((N : ℝ) + 1)⁻¹ * (((τ 0 (Fin.last N) : ℤ) : ℝ) * ((τ 1 (Fin.last N) : ℤ) : ℝ) - q) := by
+      rw [partialOverlap_def, hIci, Finset.sum_singleton]
+    rw [hval, abs_mul, abs_of_pos (inv_pos.2 hL), div_eq_inv_mul]
     exact mul_le_mul_of_nonneg_left (Int.abs_units_cast_mul_sub_le_two _ _ hq)
       (inv_pos.2 hL).le
   have hsq : partialOverlap q (Finset.Ici (Fin.last N)) (τ 0) (τ 1) ^ 2 ≤

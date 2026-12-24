@@ -70,6 +70,13 @@ theorem isHermitian_of_mul_add_swap {ι : Type*} (c : ℝ) (g : ι × ι → ℝ
     (Matrix.of fun i j => ((c * (g (i, j) + g (j, i)) : ℝ) : ℂ)).IsHermitian :=
   IsHermitian.ext fun i j => by simp [add_comm]
 
+/-- Equal Hermitian matrices have the same spectral measure. -/
+private theorem empiricalFiniteMeasure_eigenvalues_congr {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {A B : Matrix ι ι ℂ} (h : A = B) (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    empiricalFiniteMeasure hA.eigenvalues = empiricalFiniteMeasure hB.eigenvalues := by
+  subst h
+  rfl
+
 /-- **The semicircle law for the Wigner matrix of Gaussian type**, `A = (G + Gᵀ) / √(2N)` with
 independent standard Gaussian entries of `G`. -/
 theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
@@ -127,12 +134,7 @@ theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
     simp only [Matrix.of_apply, Sym2.lift_mk, Fintype.card_fin, Real.sqrt_mul zero_le_two, mul_inv]
     congr 1
     ring
-  have hc : ∀ {A B : Matrix (Fin N) (Fin N) ℂ} (_ : A = B) (hA : A.IsHermitian)
-      (hB : B.IsHermitian),
-      (empiricalFiniteMeasure hA.eigenvalues : Measure ℝ) = empiricalFiniteMeasure
-          hB.eigenvalues := by
-    rintro A _ rfl _ _
-    rfl
-  exact congrArg (fun μ : Measure ℝ => ‖∫ t, f t ∂μ - ∫ t, f t ∂semicircleReal 0 1‖) (hc hM _ _)
+  exact congrArg (fun μ : FiniteMeasure ℝ => ‖∫ t, f t ∂(μ : Measure ℝ) -
+    ∫ t, f t ∂semicircleReal 0 1‖) (empiricalFiniteMeasure_eigenvalues_congr hM _ _)
 
 end ProbabilityTheory

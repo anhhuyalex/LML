@@ -339,6 +339,26 @@ private theorem selfAvoidingRecursion_succ_inl_of_lt_edist {α β : Type*} [Fint
   exact G.selfAvoidingRecursion_eq_comap f m₀ .inr l (A := R) (B := ∅)
     (fun x => by rcases x with a | b <;> simp [hR]) (notMem_empty b)
 
+omit [MeasurableSpace M] [MeasurableAdd₂ M] in
+/-- A joint enumeration of pairwise disjoint finite sets `S j`: the elements of `S j` have the
+numbers that `finSigmaFinEquiv` gives to the pairs with first component `j`. -/
+private theorem exists_embedding_sum_eq {α : Type*} {m : ℕ} (S : Fin m → Finset α)
+    (hS : ∀ j j', j ≠ j' → Disjoint (S j) (S j')) :
+    ∃ ι : Fin (∑ j, #(S j)) ↪ α, ∀ (j : Fin m) (f : α → M),
+      ∑ b ∈ S j, f b = ∑ i : Fin #(S j), f (ι (finSigmaFinEquiv ⟨j, i⟩)) := by
+  set ι₀ : (j : Fin m) × Fin #(S j) → α := fun a => (S a.1).equivFin.symm a.2 with hι₀
+  have hinj : Injective ι₀ := by
+    rintro ⟨j, i⟩ ⟨j', i'⟩ h
+    obtain rfl : j = j' := by
+      by_contra hne
+      exact Finset.disjoint_left.1 (hS _ _ hne) ((S j).equivFin.symm i).property
+        ((show ((S j).equivFin.symm i : α) = (S j').equivFin.symm i' from h) ▸ Subtype.prop _)
+    exact congrArg _ ((S j).equivFin.symm.injective (Subtype.ext h))
+  refine ⟨⟨ι₀ ∘ finSigmaFinEquiv.symm, hinj.comp (Equiv.injective _)⟩, fun j f => ?_⟩
+  rw [← sum_coe_sort]
+  refine (Fintype.sum_equiv (S j).equivFin.symm _ _ fun i => ?_).symm
+  rw [Function.Embedding.coeFn_mk, Function.comp_apply, Equiv.symm_apply_apply]
+
 /-- **For disjoint neighbourhoods the value only depends on their sizes.** If the roots `j` have
 pairwise disjoint sets of neighbours `S j` among the other `n` vertices, the mean of `Φ` of the
 values at the roots is that of `childTest` at `∑ j, #(S j)` fresh roots. -/
@@ -350,44 +370,11 @@ private theorem integral_integral_eq_rootMean_of_pairwise_disjoint (hg : Measura
         ∂(Measure.pi fun _ => ρ) ∂G(Fin n, q) =
       rootMean ρ g m₀ (V := Fin (∑ j, #(S j)) ⊕ Fin (n - ∑ j, #(S j))) q l Sum.inl
         (childTest ρ g Φ fun j => #(S j)) := by
-  set d : Fin m → ℕ := fun j => #(S j) with hd
-  set ι : Fin (∑ j, d j) → Fin n := fun x =>
-    (S (finSigmaFinEquiv.symm x).1).equivFin.symm (finSigmaFinEquiv.symm x).2 with hι
-  have hmemS : ∀ x, ι x ∈ S (finSigmaFinEquiv.symm x).1 := fun x => by
-    simp only [hι]
-    exact Subtype.prop _
-  have hinj : Injective ι := by
-    intro x y h
-    apply finSigmaFinEquiv.symm.injective
-    have hx := hmemS x
-    have hy := hmemS y
-    rw [h] at hx
-    have h1 : (finSigmaFinEquiv.symm x).1 = (finSigmaFinEquiv.symm y).1 := by
-      by_contra hne
-      exact Finset.disjoint_left.1 (hS _ _ hne) hx hy
-    have key : ∀ a b : (j : Fin m) × Fin (d j), a.1 = b.1 →
-        (((S a.1).equivFin.symm a.2 : Fin n) = (S b.1).equivFin.symm b.2) → a = b := by
-      rintro ⟨j, i⟩ ⟨j', i'⟩ h1 h2
-      dsimp only at h1
-      subst h1
-      have := (S j).equivFin.symm.injective (Subtype.ext h2)
-      subst this
-      rfl
-    exact key _ _ h1 h
-  have hsumS : ∀ (j : Fin m) (f : Fin n → M),
-      ∑ b ∈ S j, f b = ∑ i : Fin (d j), f (ι (finSigmaFinEquiv ⟨j, i⟩)) := by
-    intro j f
-    rw [← sum_coe_sort]
-    refine (Fintype.sum_equiv (S j).equivFin.symm _ _ fun i => ?_).symm
-    have h : ∀ a : (j : Fin m) × Fin (d j), a = ⟨j, i⟩ →
-        ((S a.1).equivFin.symm a.2 : Fin n) = (S j).equivFin.symm i := by
-      rintro a rfl
-      rfl
-    exact congrArg f (h _ (Equiv.symm_apply_apply _ _))
+  obtain ⟨ι, hsumS⟩ := exists_embedding_sum_eq (M := M) S hS
   have hroot : ∫ H, ∫ ω : Fin m ⊕ Fin n → Ω, Φ (fun j => g (ω (.inl j))
       (∑ b ∈ S j, H.selfAvoidingRecursion (fun b => g (ω (.inr b))) m₀ l ∅ b))
       ∂(Measure.pi fun _ => ρ) ∂G(Fin n, q) =
-      rootMean ρ g m₀ q l (⟨ι, hinj⟩ : Fin (∑ j, d j) ↪ Fin n) (childTest ρ g Φ d) := by
+      rootMean ρ g m₀ q l ι (childTest ρ g Φ fun j => #(S j)) := by
     refine integral_congr_ae (ae_of_all _ fun H => ?_)
     have hmp := measurePreserving_sumPiEquivProdPi (X := fun _ : Fin m ⊕ Fin n => Ω) fun _ => ρ
     set Θ : (Fin m → Ω) × (Fin n → Ω) → ℝ := fun x =>
@@ -412,8 +399,8 @@ private theorem integral_integral_eq_rootMean_of_pairwise_disjoint (hg : Measura
       _ = _ := by
           refine integral_congr_ae (ae_of_all _ fun ω' => ?_)
           refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-          simp only [hΘ, hsumS, Function.Embedding.coeFn_mk]
-  rw [hroot, rootMean_eq_inl hg _ q l (measurable_childTest hg hΦ d), Fintype.card_fin]
+          simp only [hΘ, hsumS]
+  rw [hroot, rootMean_eq_inl hg _ q l (measurable_childTest hg hΦ _), Fintype.card_fin]
 
 /-- **Roots with a common neighbour are close.** Two roots of a graph on `α ⊕ β` with a common
 neighbour are at distance at most `2`. Hence the probability that independent edges of probability
@@ -502,6 +489,33 @@ private theorem abs_rootMean_succ_sub_integral_le {m n : ℕ} {Φ : (Fin m → M
     exact (abs_sub _ _).trans
       (add_le_add (abs_integral_le_of_forall_abs_le _ fun _ => hC _) (hTC _))
 
+omit [MeasurableSpace M] [MeasurableAdd₂ M] in
+/-- The value at the fresh roots, set to `0` when there are more than `n` of them, is bounded. -/
+private theorem abs_ite_rootMean_le {m : ℕ} {Φ : (Fin m → M) → ℝ} {C : ℝ} (hC : ∀ y, |Φ y| ≤ C)
+    (q : I) (l n : ℕ) (d : Fin m → ℕ) :
+    |if ∑ j, d j ≤ n then rootMean ρ g m₀ (V := Fin (∑ j, d j) ⊕ Fin (n - ∑ j, d j)) q l
+      Sum.inl (childTest ρ g Φ d) else 0| ≤ C := by
+  split_ifs
+  · exact abs_rootMean_le _ _ _ (abs_childTest_le hC d)
+  · simpa using (abs_nonneg _).trans (hC fun _ => 0)
+
+/-- **The numbers of neighbours of the roots are independent binomial variables.** -/
+private theorem integral_card_infinitePi_bernoulli {m n : ℕ} {B : (Fin m → ℕ) → ℝ} {C : ℝ}
+    (hB : ∀ d, |B d| ≤ C) (q : I) (S : (Fin m × Fin n → Prop) → Fin m → Finset (Fin n))
+    (hS : ∀ X j b, b ∈ S X j ↔ X (j, b)) :
+    ∫ X, B (fun j => #(S X j)) ∂(Measure.infinitePi fun _ => Ber(True, False, q)) =
+      ∑' d : Fin m → ℕ, (Measure.pi fun _ : Fin m => Bin(n, q)).real {d} * B d := by
+  have hncard : (fun X j => #(S X j)) = fun X j => Set.ncard {b | X (j, b)} := by
+    funext X j
+    rw [← Set.ncard_coe_finset]
+    exact congrArg Set.ncard (Set.ext fun b => hS X j b)
+  have hBi : Integrable B (Measure.pi fun _ : Fin m => Bin(Nat.card (Fin n), q)) :=
+    integrable_of_forall_abs_le (measurable_of_countable _) hB
+  have h := integral_ncard_row_infinitePi_bernoulli q hBi
+  rw [Nat.card_fin] at h
+  exact (congrArg (fun F : (Fin m × Fin n → Prop) → Fin m → ℕ => ∫ X, B (F X)
+    ∂(Measure.infinitePi fun _ => Ber(True, False, q))) hncard).trans h
+
 /-- **One step of the induction, at a fixed size.** The value at the `m` roots of
 `G(Fin m ⊕ Fin n, q)` to depth `l + 1` differs from the mean, over independent `Bin(n, q)` numbers
 `d j` of children, of the value at `∑ j, d j` fresh roots to depth `l`, by at most `4 C` times the
@@ -519,11 +533,7 @@ private theorem abs_rootMean_succ_sub_tsum_le (hg : Measurable (uncurry g)) {m n
   set B : (Fin m → ℕ) → ℝ := fun d =>
     if ∑ j, d j ≤ n then rootMean ρ g m₀ (V := Fin (∑ j, d j) ⊕ Fin (n - ∑ j, d j)) q l
       Sum.inl (childTest ρ g Φ d) else 0 with hB
-  have hBC : ∀ d, |B d| ≤ C := fun d => by
-    simp only [hB]
-    split_ifs
-    · exact abs_rootMean_le _ _ _ (abs_childTest_le hC d)
-    · simpa using h0C
+  have hBC : ∀ d, |B d| ≤ C := abs_ite_rootMean_le hC q l n
   set w : (Fin m → ℕ) → ℝ := fun d => (Measure.pi fun _ : Fin m => Bin(n, q)).real {d} with hw
   set A : Set (SimpleGraph (Fin m ⊕ Fin n)) := ⋃ jj ∈ (univ : Finset (Fin m)).offDiag,
     {G | G.edist (.inl jj.1) (.inl jj.2) ≤ (l + 2 : ℕ)} with hA
@@ -555,31 +565,19 @@ private theorem abs_rootMean_succ_sub_tsum_le (hg : Measurable (uncurry g)) {m n
     exact integral_integral_eq_rootMean_of_pairwise_disjoint hg hΦ hC q l (S X) hX'
   -- the roots rarely share a neighbour
   have h3 : |∫ X, F X ∂μX - ∫ X, B (dX X) ∂μX| ≤ 2 * C * G(Fin m ⊕ Fin n, q).real A := by
-    have hFm : Measurable F := measurable_of_countable _
-    have hBm : Measurable fun X => B (dX X) := measurable_of_countable _
     rw [← Real.norm_eq_abs]
     refine (norm_integral_sub_integral_le_of_ae_eq_off (C := 2 * C)
-      (integrable_of_forall_abs_le hFm hFC)
-      (integrable_of_forall_abs_le hBm fun X => hBC _) (measure_lt_top _ {X | ¬Dis X})
+      (integrable_of_forall_abs_le (measurable_of_countable _) hFC)
+      (integrable_of_forall_abs_le (measurable_of_countable _) fun X => hBC _)
+      (measure_lt_top _ {X | ¬Dis X})
       (ae_of_all _ fun X hX => hFB X (not_not.1 hX)) (ae_of_all _ fun X _ => ?_)).trans ?_
     · rw [Real.norm_eq_abs, two_mul]
       exact (abs_sub _ _).trans (add_le_add (hFC _) (hBC _))
     · exact mul_le_mul_of_nonneg_left (measureReal_not_pairwise_disjoint_le q l) (by positivity)
-  -- the law of the numbers of neighbours
-  have h4 : ∫ X, B (dX X) ∂μX = ∑' d, w d * B d := by
-    have hncard : dX = fun X j => Set.ncard {b | X (j, b)} := by
-      funext X j
-      simp only [hdX, hS]
-      rw [← Set.ncard_coe_finset, coe_filter_univ]
-    have hBi : Integrable B (Measure.pi fun _ : Fin m => Bin(Nat.card (Fin n), q)) :=
-      integrable_of_forall_abs_le (measurable_of_countable _) hBC
-    rw [hncard, integral_ncard_row_infinitePi_bernoulli q hBi, Nat.card_fin]
-    rfl
-  rw [h4] at h3
-  calc |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) q (l + 1) Sum.inl Φ - ∑' d, w d * B d|
-      ≤ |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) q (l + 1) Sum.inl Φ - ∫ X, F X ∂μX| +
-          |∫ X, F X ∂μX - ∑' d, w d * B d| := abs_sub_le _ _ _
-    _ ≤ 4 * C * G(Fin m ⊕ Fin n, q).real A := by linarith
+  rw [show ∫ X, B (dX X) ∂μX = ∑' d, w d * B d from
+    integral_card_infinitePi_bernoulli hBC q S fun X j b => by simp [hS]] at h3
+  refine (abs_sub_le _ (∫ X, F X ∂μX) _).trans ?_
+  linarith
 
 /-- The iterates of the recursive distributional equation, started from a Dirac mass, are
 probability measures. -/
@@ -593,6 +591,21 @@ private theorem isProbabilityMeasure_iterate_map_poisson (hg : Measurable (uncur
     rw [iterate_succ_apply']
     exact (Measure.isProbabilityMeasure_map_iff
       (measurable_node_sum_range hg).aemeasurable).2 inferInstance
+
+omit [MeasurableSpace M] [MeasurableAdd₂ M] [IsProbabilityMeasure ρ] in
+/-- A limit for `K` roots and `k` other vertices, `k → ∞`, is a limit for `n` vertices in all. -/
+private theorem tendsto_ite_rootMean {p : ℕ → I} {l K : ℕ} {Ψ : (Fin K → M) → ℝ} {a : ℝ}
+    (h : Tendsto (fun k => rootMean ρ g m₀ (V := Fin K ⊕ Fin k) (p (k + K)) l Sum.inl Ψ) atTop
+      (𝓝 a)) :
+    Tendsto (fun n => if K ≤ n then rootMean ρ g m₀ (V := Fin K ⊕ Fin (n - K)) (p n) l Sum.inl Ψ
+      else 0) atTop (𝓝 a) := by
+  refine (tendsto_add_atTop_iff_nat K).1 (h.congr fun k => ?_)
+  have key : ∀ n, n = k → rootMean ρ g m₀ (V := Fin K ⊕ Fin n) (p (k + K)) l Sum.inl Ψ =
+      rootMean ρ g m₀ (V := Fin K ⊕ Fin k) (p (k + K)) l Sum.inl Ψ := by
+    rintro n rfl
+    rfl
+  simp only [ite_eq_left (Nat.le_add_left K k)]
+  exact (key _ (Nat.add_sub_cancel k K)).symm
 
 /-- **The induction.** The values at `m` roots of `G(Fin m ⊕ Fin n, p n)` become independent. -/
 private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0) (l : ℕ) :
@@ -619,34 +632,16 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
         fun q => g q.1.2 (∑ i ∈ range q.1.1, q.2 i) with hT
     set ν := T^[l] (Measure.dirac m₀) with hν
     have hνp : IsProbabilityMeasure ν := isProbabilityMeasure_iterate_map_poisson hg c l
-    have h0C : 0 ≤ C := (abs_nonneg _).trans (hC fun _ => 0)
     -- the value of the neighbours, for given numbers of neighbours
     set B : ℕ → (Fin m → ℕ) → ℝ := fun n d =>
       if ∑ j, d j ≤ n then rootMean ρ g m₀ (V := Fin (∑ j, d j) ⊕ Fin (n - ∑ j, d j)) (p n) l
         Sum.inl (childTest ρ g Φ d) else 0 with hB
-    have hBC : ∀ n d, |B n d| ≤ C := fun n d => by
-      simp only [hB]
-      split_ifs
-      · exact abs_rootMean_le _ _ _ (abs_childTest_le hC d)
-      · simpa using h0C
+    have hBC : ∀ n d, |B n d| ≤ C := fun n => abs_ite_rootMean_le hC (p n) l n
     have hBlim : ∀ d, Tendsto (fun n => B n d) atTop
-        (𝓝 (∫ z, childTest ρ g Φ d z ∂Measure.pi fun _ => ν)) := by
-      intro d
-      set K := ∑ j, d j with hK
-      have hpK := tendsto_natCast_mul_comp_add hp K
-      have := ih (fun k => p (k + K)) hpK K (childTest ρ g Φ d) (measurable_childTest hg hΦ d) C
-        (abs_childTest_le hC d)
-      refine (tendsto_add_atTop_iff_nat K).1 (this.congr fun k => ?_)
-      have key : ∀ n, n = k → rootMean ρ g m₀ (V := Fin K ⊕ Fin n) (p (k + K)) l Sum.inl
-          (childTest ρ g Φ d) = rootMean ρ g m₀ (V := Fin K ⊕ Fin k) (p (k + K)) l Sum.inl
-          (childTest ρ g Φ d) := by
-        rintro n rfl
-        rfl
-      simp only [hB, ← hK, ite_eq_left (Nat.le_add_left K k)]
-      exact (key _ (Nat.add_sub_cancel k K)).symm
+        (𝓝 (∫ z, childTest ρ g Φ d z ∂Measure.pi fun _ => ν)) := fun d =>
+      tendsto_ite_rootMean (ih _ (tendsto_natCast_mul_comp_add hp _) _ _
+        (measurable_childTest hg hΦ d) C (abs_childTest_le hC d))
     -- the numbers of neighbours of the roots are independent binomial variables
-    have hbin_lim : ∀ k, Tendsto (fun n => Bin(n, p n).real {k}) atTop
-        (𝓝 ((poissonMeasure c).real {k})) := tendsto_binomial_real_singleton hp
     set w : ℕ → (Fin m → ℕ) → ℝ := fun n d => (Measure.pi fun _ : Fin m => Bin(n, p n)).real {d}
       with hw
     have hwsum : ∀ (μ : Measure (Fin m → ℕ)) [IsProbabilityMeasure μ],
@@ -658,22 +653,14 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
       refine tendsto_tsum_smul_of_tendsto_of_hasSum (C := C) (fun n d => measureReal_nonneg)
         (fun n => hwsum _) (hwsum _) tendsto_const_nhds (fun d => ?_) hBC hBlim
       simp only [hw, measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
-      exact tendsto_finsetProd _ fun j _ => hbin_lim (d j)
+      exact tendsto_finsetProd _ fun j _ => tendsto_binomial_real_singleton hp (d j)
     rw [iterate_succ_apply', ← hν, hT,
       integral_pi_map_eq_tsum hg c ν hΦ hC]
     -- the error: two roots at distance at most `l + 2`
-    set A : ∀ n, Set (SimpleGraph (Fin m ⊕ Fin n)) := fun n =>
-      ⋃ jj ∈ (univ : Finset (Fin m)).offDiag,
-        {G | G.edist (.inl jj.1) (.inl jj.2) ≤ (l + 2 : ℕ)} with hA
-    have hAlim : Tendsto (fun n => G(Fin m ⊕ Fin n, p n).real (A n)) atTop (𝓝 0) :=
-      tendsto_binomialRandom_real_roots_close hp m l
-    have herr : ∀ n, |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) (p n) (l + 1) Sum.inl Φ -
-        ∑' d, w n d * B n d| ≤ 4 * C * G(Fin m ⊕ Fin n, p n).real (A n) := fun n =>
-      abs_rootMean_succ_sub_tsum_le hg hΦ hC (p n) l
     have hdiff : Tendsto (fun n => rootMean ρ g m₀ (V := Fin m ⊕ Fin n) (p n) (l + 1) Sum.inl Φ -
-        ∑' d, w n d * B n d) atTop (𝓝 0) := by
-      refine squeeze_zero_norm herr ?_
-      simpa using hAlim.const_mul (4 * C)
+        ∑' d, w n d * B n d) atTop (𝓝 0) :=
+      squeeze_zero_norm (fun n => abs_rootMean_succ_sub_tsum_le hg hΦ hC (p n) l) (by
+        simpa using (tendsto_binomialRandom_real_roots_close hp m l).const_mul (4 * C))
     simpa using hdiff.add hsum
 
 /-- **Sparse random graphs are locally Poisson Galton–Watson trees, independent at distinct

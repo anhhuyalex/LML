@@ -36,12 +36,11 @@ theorem map_pi_gaussianReal_mulVec {ι κ : Type*} [Fintype ι] [Fintype κ] [De
   have h := map_mulVec_multivariateGaussian (0 : EuclideanSpace ℝ ι) 1
     Matrix.PosSemidef.one A
   rw [multivariateGaussian_zero_one] at h
-  have hm : (fun x : EuclideanSpace ℝ ι => A *ᵥ x.ofLp) =
+  have hm : (fun x => A *ᵥ x) ∘ (fun y : EuclideanSpace ℝ ι => y.ofLp) =
       (fun y : EuclideanSpace ℝ κ => y.ofLp) ∘ (fun x : EuclideanSpace ℝ ι =>
         (WithLp.toLp 2 (A *ᵥ x.ofLp) : EuclideanSpace ℝ κ)) := rfl
   rw [pi_gaussianReal_eq_map_stdGaussian (κ := ι), pi_gaussianReal_eq_map_stdGaussian (κ := κ),
     Measure.map_map (by fun_prop) (by fun_prop)]
-  change Measure.map (fun x : EuclideanSpace ℝ ι => A *ᵥ x.ofLp) _ = _
   rw [hm, ← Measure.map_map (by fun_prop) (by fun_prop), h]
   simp [hA, multivariateGaussian_zero_one]
 

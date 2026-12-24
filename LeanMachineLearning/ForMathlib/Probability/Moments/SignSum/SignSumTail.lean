@@ -124,14 +124,17 @@ section Cube
 /-- The Bernoulli law on `ℤˣ` with the parameter `1 / 2` is the uniform law. -/
 theorem bernoulliMeasure_one_neg_one_half :
     Ber((1 : ℤˣ), -1, ⟨1 / 2, by norm_num, by norm_num⟩) = uniformOn Set.univ := by
-  rw [← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset, bernoulliMeasure_def,
-    Measure.uniformOfFinset, UnitsInt.univ, Finset.sum_pair (by decide)]
+  have hsum : uniformOn (Set.univ : Set ℤˣ) = (2 : ENNReal)⁻¹ • Measure.dirac (1 : ℤˣ) +
+      (2 : ENNReal)⁻¹ • Measure.dirac (-1) := by
+    rw [← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset,
+      Measure.uniformOfFinset, UnitsInt.univ]
+    simp [Finset.sum_pair (show (1 : ℤˣ) ≠ -1 by decide)]
   have h {p : unitInterval} (hp : (p : ℝ) = 1 / 2) :
       (unitInterval.toNNReal p : ENNReal) = 2⁻¹ := by
     rw [show unitInterval.toNNReal p = (2 : NNReal)⁻¹ from NNReal.eq (by simpa using hp)]
     simp
-  rw [ENNReal.smul_def, ENNReal.smul_def, h rfl, h (by norm_num [unitInterval.symm])]
-  simp
+  simp only [hsum, bernoulliMeasure_def, ENNReal.smul_def]
+  rw [h rfl, h (by norm_num [unitInterval.symm])]
 
 /-- A uniform element of `ℤˣ`, as a real number, has the Rademacher law. -/
 theorem measurePreserving_coe_uniformOn_rademacherMeasure :

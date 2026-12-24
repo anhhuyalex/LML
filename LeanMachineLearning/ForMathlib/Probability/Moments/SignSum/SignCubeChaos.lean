@@ -106,6 +106,53 @@ theorem expect_sq_sum_walsh (F : Finset (Finset κ)) (c : Finset κ → ℝ) :
     simp [Ne.symm hTS]
   · intro hS'; exact absurd hS hS'
 
+/-- **The two-point step of Bonami's inequality:** if `p` and `q` do not depend on the sign `u a`,
+then `√(𝔼 (p + u a * q)⁴) ≤ √(𝔼 p⁴) + 3 √(𝔼 q⁴)`. -/
+theorem sqrt_expect_add_mul_pow_four_le {a : κ} {p q : (κ → ℤˣ) → ℝ}
+    (hpflip : ∀ u, p (Function.update u a (-(u a))) = p u)
+    (hqflip : ∀ u, q (Function.update u a (-(u a))) = q u) :
+    Real.sqrt (univ.expect fun u : κ → ℤˣ => (p u + ((u a : ℤ) : ℝ) * q u) ^ 4) ≤
+      Real.sqrt (univ.expect fun u => p u ^ 4) + 3 * Real.sqrt (univ.expect fun u => q u ^ 4) := by
+  have hexp : ∀ u, (p u + ((u a : ℤ) : ℝ) * q u) ^ 4 =
+      p u ^ 4 + 6 * (p u ^ 2 * q u ^ 2) + q u ^ 4 +
+        ((u a : ℤ) : ℝ) * (4 * p u ^ 3 * q u + 4 * p u * q u ^ 3) := fun u => by
+    have he : ((u a : ℤ) : ℝ) ^ 2 = 1 := by rw [sq]; exact Int.cast_units_mul_self _
+    linear_combination (6 * p u ^ 2 * q u ^ 2 + 4 * p u * q u ^ 3 * ((u a : ℤ) : ℝ) +
+      q u ^ 4 * (((u a : ℤ) : ℝ) ^ 2 + 1)) * he
+  have hodd : univ.expect (fun u : κ → ℤˣ => ((u a : ℤ) : ℝ) *
+      (4 * p u ^ 3 * q u + 4 * p u * q u ^ 3)) = 0 := by
+    refine expect_eq_zero_of_update_neg a fun u => ?_
+    simp only [hpflip, hqflip, Function.update_self, Units.val_neg, Int.cast_neg]
+    ring
+  have hmain : univ.expect (fun u : κ → ℤˣ => (p u + ((u a : ℤ) : ℝ) * q u) ^ 4) =
+      univ.expect (fun u => p u ^ 4) + 6 * univ.expect (fun u => p u ^ 2 * q u ^ 2) +
+        univ.expect (fun u => q u ^ 4) := by
+    simp_rw [hexp]
+    rw [Finset.expect_add_distrib, Finset.expect_add_distrib, Finset.expect_add_distrib,
+      ← Finset.mul_expect, hodd]
+    ring
+  have hcs : (univ.expect fun u : κ → ℤˣ => p u ^ 2 * q u ^ 2) ^ 2 ≤
+      univ.expect (fun u => p u ^ 4) * univ.expect (fun u => q u ^ 4) := by
+    have := Finset.expect_mul_sq_le_sq_mul_sq (univ : Finset (κ → ℤˣ)) (fun u => p u ^ 2)
+      fun u => q u ^ 2
+    simpa only [← pow_mul] using this
+  have hp4 : 0 ≤ univ.expect fun u : κ → ℤˣ => p u ^ 4 :=
+    Finset.expect_nonneg fun u _ => by positivity
+  have hq4 : 0 ≤ univ.expect fun u : κ → ℤˣ => q u ^ 4 :=
+    Finset.expect_nonneg fun u _ => by positivity
+  set x := Real.sqrt (univ.expect fun u : κ → ℤˣ => p u ^ 4) with hx
+  set y := Real.sqrt (univ.expect fun u : κ → ℤˣ => q u ^ 4) with hy
+  have hx2 : x ^ 2 = univ.expect fun u : κ → ℤˣ => p u ^ 4 := Real.sq_sqrt hp4
+  have hy2 : y ^ 2 = univ.expect fun u : κ → ℤˣ => q u ^ 4 := Real.sq_sqrt hq4
+  have hx0 : 0 ≤ x := Real.sqrt_nonneg _
+  have hy0 : 0 ≤ y := Real.sqrt_nonneg _
+  have hw : univ.expect (fun u : κ → ℤˣ => p u ^ 2 * q u ^ 2) ≤ x * y :=
+    (le_abs_self _).trans (abs_le_of_sq_le_sq (by rw [mul_pow, hx2, hy2]; exact hcs)
+      (mul_nonneg hx0 hy0))
+  refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+  rw [hmain, ← hx2, ← hy2]
+  nlinarith [mul_nonneg hx0 hy0, sq_nonneg y]
+
 /-- **Bonami's inequality on the sign cube (induction step form).** For
 `P u = ∑ S ∈ T.powerset, c S * walsh S u`, `√(𝔼 P⁴) ≤ ∑ S ∈ T.powerset, 3 ^ |S| c S²`. -/
 theorem sqrt_expect_pow_four_sum_walsh_le (T : Finset κ) (c : Finset κ → ℝ) :
@@ -134,47 +181,7 @@ theorem sqrt_expect_pow_four_sum_walsh_le (T : Finset κ) (c : Finset κ → ℝ
     have hqflip : ∀ u, q (Function.update u a (-(u a))) = q u := fun u =>
       sum_congr rfl fun S hS => by
         rw [walsh_update_neg_of_notMem fun h => haT (mem_powerset.1 hS h)]
-    have hexp : ∀ u, (p u + ((u a : ℤ) : ℝ) * q u) ^ 4 =
-        p u ^ 4 + 6 * (p u ^ 2 * q u ^ 2) + q u ^ 4 +
-          ((u a : ℤ) : ℝ) * (4 * p u ^ 3 * q u + 4 * p u * q u ^ 3) := fun u => by
-      have he : ((u a : ℤ) : ℝ) ^ 2 = 1 := by rw [sq]; exact Int.cast_units_mul_self _
-      linear_combination (6 * p u ^ 2 * q u ^ 2 + 4 * p u * q u ^ 3 * ((u a : ℤ) : ℝ) +
-        q u ^ 4 * (((u a : ℤ) : ℝ) ^ 2 + 1)) * he
-    have hodd : univ.expect (fun u : κ → ℤˣ => ((u a : ℤ) : ℝ) *
-        (4 * p u ^ 3 * q u + 4 * p u * q u ^ 3)) = 0 := by
-      refine expect_eq_zero_of_update_neg a fun u => ?_
-      simp only [hpflip, hqflip, Function.update_self, Units.val_neg, Int.cast_neg]
-      ring
-    have hmain : univ.expect (fun u : κ → ℤˣ => (p u + ((u a : ℤ) : ℝ) * q u) ^ 4) =
-        univ.expect (fun u => p u ^ 4) + 6 * univ.expect (fun u => p u ^ 2 * q u ^ 2) +
-          univ.expect (fun u => q u ^ 4) := by
-      simp_rw [hexp]
-      rw [Finset.expect_add_distrib, Finset.expect_add_distrib, Finset.expect_add_distrib,
-        ← Finset.mul_expect, hodd]
-      ring
-    have hcs : (univ.expect fun u : κ → ℤˣ => p u ^ 2 * q u ^ 2) ^ 2 ≤
-        univ.expect (fun u => p u ^ 4) * univ.expect (fun u => q u ^ 4) := by
-      have := Finset.expect_mul_sq_le_sq_mul_sq (univ : Finset (κ → ℤˣ)) (fun u => p u ^ 2)
-        fun u => q u ^ 2
-      simpa only [← pow_mul] using this
-    have hp4 : 0 ≤ univ.expect fun u : κ → ℤˣ => p u ^ 4 :=
-      Finset.expect_nonneg fun u _ => by positivity
-    have hq4 : 0 ≤ univ.expect fun u : κ → ℤˣ => q u ^ 4 :=
-      Finset.expect_nonneg fun u _ => by positivity
-    set x := Real.sqrt (univ.expect fun u : κ → ℤˣ => p u ^ 4) with hx
-    set y := Real.sqrt (univ.expect fun u : κ → ℤˣ => q u ^ 4) with hy
-    have hx2 : x ^ 2 = univ.expect fun u : κ → ℤˣ => p u ^ 4 := Real.sq_sqrt hp4
-    have hy2 : y ^ 2 = univ.expect fun u : κ → ℤˣ => q u ^ 4 := Real.sq_sqrt hq4
-    have hx0 : 0 ≤ x := Real.sqrt_nonneg _
-    have hy0 : 0 ≤ y := Real.sqrt_nonneg _
-    have hw : univ.expect (fun u : κ → ℤˣ => p u ^ 2 * q u ^ 2) ≤ x * y :=
-      (le_abs_self _).trans (abs_le_of_sq_le_sq (by rw [mul_pow, hx2, hy2]; exact hcs)
-        (mul_nonneg hx0 hy0))
-    have hsq : Real.sqrt (univ.expect fun u : κ → ℤˣ => (p u + ((u a : ℤ) : ℝ) * q u) ^ 4) ≤
-        x + 3 * y := by
-      refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-      rw [hmain, ← hx2, ← hy2]
-      nlinarith [mul_nonneg hx0 hy0, sq_nonneg y]
+    have hsq := sqrt_expect_add_mul_pow_four_le hpflip hqflip
     simp_rw [hP]
     have hw3 : ∑ S ∈ (insert a T).powerset, 3 ^ S.card * c S ^ 2 =
         ∑ S ∈ T.powerset, 3 ^ S.card * c S ^ 2 +

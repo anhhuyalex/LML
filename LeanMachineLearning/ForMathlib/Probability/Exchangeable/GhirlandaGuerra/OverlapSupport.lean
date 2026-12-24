@@ -37,6 +37,66 @@ section Array
 
 variable {E : Type*} [MeasurableSpace E] {μ : Measure (ℕ → ℕ → E)} [IsProbabilityMeasure μ]
 
+/-- By the Ghirlanda–Guerra identities, the probability that `R 0 1, …, R 0 (n + 1) ∉ A` is
+`(n + a) / (n + 1)` times the one that `R 0 1, …, R 0 n ∉ A`, where `a = P (R 0 1 ∉ A)`. -/
+private theorem GhirlandaGuerra.measureReal_forall_lt_succ_notMem (h : GhirlandaGuerra μ)
+    {A : Set E} (hA : MeasurableSet A) (n : ℕ) :
+    μ.real {R | ∀ k < n + 1, R 0 (k + 1) ∈ Aᶜ} = μ.real {R | ∀ k < n, R 0 (k + 1) ∈ Aᶜ} *
+      ((n + μ.real {R | R 0 1 ∈ Aᶜ}) / (n + 1)) := by
+  let s : Set ({p : Fin (n + 1) × Fin (n + 1) // p.1 ≠ p.2} → E) :=
+    {x | ∀ (l : Fin (n + 1)) (hl : 0 ≠ l), x ⟨(0, l), hl⟩ ∈ Aᶜ}
+  have hs : MeasurableSet s := by
+    simp only [s, Set.ofPred_forall]
+    exact MeasurableSet.iInter fun l => MeasurableSet.iInter fun hl =>
+      measurable_pi_apply _ hA.compl
+  have hsb : ∀ R : ℕ → ℕ → E, offDiag[n + 1, R] ∈ s ↔ ∀ k < n, R 0 (k + 1) ∈ Aᶜ := fun R => by
+    refine ⟨fun hR k hk => hR ⟨k + 1, by omega⟩ (by simp [Fin.ext_iff]), fun hR l hl => ?_⟩
+    obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero fun h0 => hl (Fin.ext h0.symm)
+    have := hR k (by omega)
+    simpa [hk] using this
+  have key := congrArg ENNReal.toReal (h.measure_eq (0 : Fin (n + 1)) hs hA.compl)
+  simp only [hsb] at key
+  have hlast : ∀ R : ℕ → ℕ → E, ((∀ k < n, R 0 (k + 1) ∈ Aᶜ) ∧
+      R ((0 : Fin (n + 1)) : ℕ) (n + 1) ∈ Aᶜ) ↔ ∀ k < n + 1, R 0 (k + 1) ∈ Aᶜ := fun R => by
+    simp only [Nat.forall_lt_succ_right, Fin.val_zero]
+  have hold : ∀ l ∈ univ.erase (0 : Fin (n + 1)), μ {R | (∀ k < n, R 0 (k + 1) ∈ Aᶜ) ∧
+      R ((0 : Fin (n + 1)) : ℕ) l ∈ Aᶜ} = μ {R | ∀ k < n, R 0 (k + 1) ∈ Aᶜ} := fun l hl => by
+    congr 1
+    ext R
+    refine and_iff_left_of_imp fun hR => ?_
+    obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero fun h0 => ne_of_mem_erase hl (Fin.ext h0)
+    have := hR k (by omega)
+    simpa [hk] using this
+  simp only [hlast] at key
+  rw [sum_congr rfl hold, sum_const, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin,
+    nsmul_eq_mul, ENNReal.toReal_add (by finiteness) (by finiteness)] at key
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, Nat.add_sub_cancel,
+    ← measureReal_def] at key
+  push_cast at key
+  field_simp
+  linarith
+
+/-- By the Ghirlanda–Guerra identities, the new row leaves the set `A` at the place `j` with
+probability `P (R 0 1 ∉ A) / n`, on the event that the entries off the diagonal of the first `n`
+rows and columns are in `A`. -/
+private theorem GhirlandaGuerra.mul_measure_forall_mem_and_notMem_eq (h : GhirlandaGuerra μ)
+    {A : Set E} (hA : MeasurableSet A) {n : ℕ} (j : Fin n) :
+    (n : ℝ≥0∞) * μ {R | (∀ l l' : Fin n, l ≠ l' → R l l' ∈ A) ∧ R j n ∈ Aᶜ} =
+      μ {R | ∀ l l' : Fin n, l ≠ l' → R l l' ∈ A} * μ {R | R 0 1 ∈ Aᶜ} := by
+  let s : Set ({p : Fin n × Fin n // p.1 ≠ p.2} → E) := {x | ∀ p, x p ∈ A}
+  have hs : MeasurableSet s := by
+    simp only [s, Set.ofPred_forall]
+    exact MeasurableSet.iInter fun p => measurable_pi_apply _ hA
+  have hsB (R : ℕ → ℕ → E) : offDiag[n, R] ∈ s ↔ ∀ l l' : Fin n, l ≠ l' → R l l' ∈ A :=
+    ⟨fun hR l l' hl => hR ⟨(l, l'), hl⟩, fun hR p => hR _ _ p.property⟩
+  have key := h.measure_eq j hs hA.compl
+  simp only [hsB] at key
+  rw [key, sum_eq_zero fun l hl => ?_, add_zero]
+  refine (congrArg μ ?_).trans measure_empty
+  ext R
+  simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
+  exact fun hR => not_not.2 (hR _ _ (ne_of_mem_erase hl).symm)
+
 /-- **The computation in the proof of Lemma 2.7 (Panchenko).**  If the law of the array satisfies
 the Ghirlanda–Guerra identities and `R 0 1 ∈ A` has positive probability, then almost surely some
 entry `R 0 k`, `k ≥ 1`, lies in `A`.  With `a = P (R 0 1 ∉ A) < 1`, the probability that
@@ -51,39 +111,8 @@ theorem GhirlandaGuerra.ae_exists_mem (h : GhirlandaGuerra μ) {A : Set E} (hA :
         ((show Measurable fun R : ℕ → ℕ → E => R 0 1 by fun_prop) hA)
     have h2 : 0 < μ.real {R | R 0 1 ∈ A} := ENNReal.toReal_pos hpos (measure_ne_top _ _)
     linarith
-  have hrec : ∀ n, b (n + 1) = b n * ((n + a) / (n + 1)) := fun n => by
-    let s : Set ({p : Fin (n + 1) × Fin (n + 1) // p.1 ≠ p.2} → E) :=
-      {x | ∀ (l : Fin (n + 1)) (hl : 0 ≠ l), x ⟨(0, l), hl⟩ ∈ Aᶜ}
-    have hs : MeasurableSet s := by
-      simp only [s, Set.ofPred_forall]
-      exact MeasurableSet.iInter fun l => MeasurableSet.iInter fun hl =>
-        measurable_pi_apply _ hA.compl
-    have hsb : ∀ R : ℕ → ℕ → E, offDiag[n + 1, R] ∈ s ↔ ∀ k < n, R 0 (k + 1) ∈ Aᶜ := fun R => by
-      refine ⟨fun hR k hk => hR ⟨k + 1, by omega⟩ (by simp [Fin.ext_iff]), fun hR l hl => ?_⟩
-      obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero fun h0 => hl (Fin.ext h0.symm)
-      have := hR k (by omega)
-      simpa [hk] using this
-    have key := congrArg ENNReal.toReal (h.measure_eq (0 : Fin (n + 1)) hs hA.compl)
-    simp only [hsb] at key
-    have hlast : ∀ R : ℕ → ℕ → E, ((∀ k < n, R 0 (k + 1) ∈ Aᶜ) ∧
-        R ((0 : Fin (n + 1)) : ℕ) (n + 1) ∈ Aᶜ) ↔ ∀ k < n + 1, R 0 (k + 1) ∈ Aᶜ := fun R => by
-      simp only [Nat.forall_lt_succ_right, Fin.val_zero]
-    have hold : ∀ l ∈ univ.erase (0 : Fin (n + 1)), μ {R | (∀ k < n, R 0 (k + 1) ∈ Aᶜ) ∧
-        R ((0 : Fin (n + 1)) : ℕ) l ∈ Aᶜ} = μ {R | ∀ k < n, R 0 (k + 1) ∈ Aᶜ} := fun l hl => by
-      congr 1
-      ext R
-      refine and_iff_left_of_imp fun hR => ?_
-      obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero fun h0 => ne_of_mem_erase hl (Fin.ext h0)
-      have := hR k (by omega)
-      simpa [hk] using this
-    simp only [hlast] at key
-    rw [sum_congr rfl hold, sum_const, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin,
-      nsmul_eq_mul, ENNReal.toReal_add (by finiteness) (by finiteness)] at key
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, Nat.add_sub_cancel] at key
-    change ((n + 1 : ℕ) : ℝ) * b (n + 1) = b n * a + n * b n at key
-    push_cast at key
-    field_simp
-    linarith
+  have hrec : ∀ n, b (n + 1) = b n * ((n + a) / (n + 1)) :=
+    h.measureReal_forall_lt_succ_notMem hA
   have hb0 : ∀ n, 0 ≤ b n := fun n => measureReal_nonneg
   have hb : ∀ n, b n ≤ Real.exp (-((1 - a) * ∑ i ∈ range n, 1 / ((i : ℝ) + 1))) := fun n => by
     induction n with
@@ -113,24 +142,7 @@ theorem GhirlandaGuerra.pow_le_measure_forall_ne_mem (h : GhirlandaGuerra μ)
   induction n with
   | zero => simp
   | succ n ih =>
-    let s : Set ({p : Fin (n + 1) × Fin (n + 1) // p.1 ≠ p.2} → E) := {x | ∀ p, x p ∈ A}
     let B : Set (ℕ → ℕ → E) := {R | ∀ l l' : Fin (n + 1), l ≠ l' → R l l' ∈ A}
-    have hs : MeasurableSet s := by
-      simp only [s, Set.ofPred_forall]
-      exact MeasurableSet.iInter fun p => measurable_pi_apply _ hA
-    have hsB : ∀ R : ℕ → ℕ → E, offDiag[n + 1, R] ∈ s ↔ R ∈ B := fun R =>
-      ⟨fun hR l l' hl => hR ⟨(l, l'), hl⟩, fun hR p => hR _ _ p.property⟩
-    -- the probability that the new row leaves `A` at the place `j`
-    have hj : ∀ j : Fin (n + 1), ((n + 1 : ℕ) : ℝ≥0∞) * μ {R | R ∈ B ∧ R j (n + 1) ∈ Aᶜ} =
-        μ B * μ {R | R 0 1 ∈ Aᶜ} := fun j => by
-      have key := h.measure_eq j hs hA.compl
-      simp only [hsB] at key
-      rw [key, sum_eq_zero fun l hl => ?_, add_zero]
-      · rfl
-      · refine (congrArg μ ?_).trans measure_empty
-        ext R
-        simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
-        exact fun hR => not_not.2 (hR _ _ (ne_of_mem_erase hl).symm)
     have hcover : μ B ≤ μ {R | ∀ l l' : Fin (n + 1 + 1), l ≠ l' → R l l' ∈ A} +
         ∑ j : Fin (n + 1), μ {R | R ∈ B ∧ R j (n + 1) ∈ Aᶜ} := by
       refine (measure_mono_ae ?_).trans ((measure_union_le _ _).trans
@@ -152,6 +164,8 @@ theorem GhirlandaGuerra.pow_le_measure_forall_ne_mem (h : GhirlandaGuerra μ)
     have hsum : ∑ j : Fin (n + 1), μ {R | R ∈ B ∧ R j (n + 1) ∈ Aᶜ} =
         μ B * μ {R | R 0 1 ∈ Aᶜ} := by
       have h0 : ((n + 1 : ℕ) : ℝ≥0∞) ≠ 0 := by simp
+      have hj (j : Fin (n + 1)) : ((n + 1 : ℕ) : ℝ≥0∞) * μ {R | R ∈ B ∧ R j (n + 1) ∈ Aᶜ} =
+          μ B * μ {R | R 0 1 ∈ Aᶜ} := h.mul_measure_forall_mem_and_notMem_eq hA j
       refine (ENNReal.mul_right_inj h0 (ENNReal.natCast_ne_top _)).1 ?_
       rw [mul_sum, sum_congr rfl fun j _ => hj j, sum_const, card_univ, Fintype.card_fin,
         nsmul_eq_mul]

@@ -116,14 +116,10 @@ theorem HasSubgaussianMGF.hasSubexponentialMGF_sq_sub_integral [IsProbabilityMea
   rcases eq_or_ne c 0 with rfl | hc
   · have hX0 : X =ᵐ[μ] 0 :=
       ae_eq_zero_of_hasSubgaussianMGF_zero (by simpa using h)
-    have hsq : ∫ ω', X ω' ^ 2 ∂μ = 0 := by
-      rw [integral_congr_ae (g := fun _ => 0) (hX0.mono fun ω hω => by simp [hω])]
-      simp
-    have h0 : HasSubexponentialMGF (fun ω => X ω ^ 2 - ∫ ω', X ω' ^ 2 ∂μ) 0 0 μ := by
-      refine (HasSubexponentialMGF.zero (b := 0) (μ := μ)).congr ?_
-      filter_upwards [hX0] with ω hω
-      simp [hω, hsq]
-    exact h0.mono (by simp) (by simp)
+    refine ((HasSubexponentialMGF.zero (b := 0) (μ := μ)).congr ?_).mono (by simp) (by simp)
+    filter_upwards [hX0] with ω hω
+    rw [integral_congr_ae (g := fun _ => 0) (hX0.mono fun ω hω => by simp [hω])]
+    simp [hω]
   have hc0 : (0 : ℝ) < c := by positivity
   obtain ⟨hEi, hEv⟩ := h.integrable_exp_sq_div_and_integral_le hc
   have hsqi : Integrable (fun ω => X ω ^ 2) μ := by simpa using (h.memLp 2).integrable_sq

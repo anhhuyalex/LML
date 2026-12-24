@@ -103,6 +103,32 @@ theorem abs_expect_powersetCard_sub_le
     push_cast
     ring
 
+/-- **The mean absolute deviation of a binomial variable** is at most its standard deviation. -/
+theorem _root_.bernstein.sum_mul_abs_sub_le (n : ℕ) (p : I) :
+    ∑ k : Fin (n + 1), bernstein n k p * |(k : ℝ) - n * p| ≤ √(n * p * (1 - p)) := by
+  rcases eq_or_ne n 0 with h0 | h0
+  · have : ∀ k : Fin (n + 1), (k : ℝ) - n * p = 0 := fun k => by
+      have : (k : ℕ) = 0 := by omega
+      simp [this, h0]
+    simp [this]
+  have hvar : ∑ k : Fin (n + 1), bernstein n k p * ((k : ℝ) - n * p) ^ 2 = n * p * (1 - p) := by
+    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 h0
+    have : ∀ k : Fin (n + 1), bernstein n k p * ((k : ℝ) - n * p) ^ 2 =
+        n ^ 2 * (((p : ℝ) - bernstein.z k) ^ 2 * bernstein n k p) := fun k => by
+      simp only [bernstein.z]
+      field_simp
+      ring
+    rw [sum_congr rfl fun k _ => this k, ← mul_sum, bernstein.variance h0 p]
+    field_simp
+  refine le_sqrt_of_sq_le ?_
+  rw [← hvar]
+  have h := sum_sq_le_sum_mul_sum_of_sq_le_mul univ
+    (r := fun k : Fin (n + 1) => bernstein n k p * |(k : ℝ) - n * p|)
+    (f := fun k => bernstein n k p) (g := fun k => bernstein n k p * ((k : ℝ) - n * p) ^ 2)
+    (fun k _ => bernstein_nonneg) (fun k _ => mul_nonneg bernstein_nonneg (sq_nonneg _))
+    fun k _ => le_of_eq (by rw [mul_pow, sq_abs]; ring)
+  rwa [bernstein.probability n p, one_mul] at h
+
 /-- **Independent choices and `M`-subsets**: if `F` changes by at most `L` when an element of `E`
 is added, its expectations over the subset keeping each element with probability `p` and over the
 uniform `M`-subset differ by at most `L (√(#E p (1 - p)) + |#E p - M|)`. -/
@@ -129,31 +155,6 @@ theorem abs_sum_powerset_sub_expect_powersetCard_le (hL : 0 ≤ L)
     rw [sum_congr rfl fun S hS => by rw [(mem_powersetCard.1 hS).2], ← mul_sum]
     simp only [hw, ha, bernstein_apply]
     field_simp
-  -- the first two moments of the size
-  have habs : ∑ k, w k * |(k : ℝ) - n * p| ≤ √(n * p * (1 - p)) := by
-    rcases eq_or_ne n 0 with h0 | h0
-    · have : ∀ k : Fin (n + 1), (k : ℝ) - n * p = 0 := fun k => by
-        have : (k : ℕ) = 0 := by omega
-        simp [this, h0]
-      simp [this]
-    have hvar : ∑ k, w k * ((k : ℝ) - n * p) ^ 2 = n * p * (1 - p) := by
-      have h := bernstein.variance h0 p
-      have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 h0
-      have : ∀ k : Fin (n + 1), w k * ((k : ℝ) - n * p) ^ 2 =
-          n ^ 2 * (((p : ℝ) - bernstein.z k) ^ 2 * bernstein n k p) := fun k => by
-        simp only [hw, bernstein.z]
-        field_simp
-        ring
-      rw [sum_congr rfl fun k _ => this k, ← mul_sum, h]
-      field_simp
-    refine le_sqrt_of_sq_le ?_
-    rw [← hvar]
-    have h := sum_sq_le_sum_mul_sum_of_sq_le_mul univ (r := fun k => w k * |(k : ℝ) - n * p|)
-      (f := w) (g := fun k => w k * ((k : ℝ) - n * p) ^ 2) (fun k _ => hw0 k)
-      (fun k _ => mul_nonneg (hw0 k) (sq_nonneg _)) fun k _ => le_of_eq (by
-        rw [mul_pow, sq_abs]
-        ring)
-    rwa [hw1, one_mul] at h
   have hdiff : ∑ k, w k * a k - a M = ∑ k, w k * (a k - a M) := by
     simp only [mul_sub, sum_sub_distrib, ← sum_mul, hw1, one_mul]
   rw [hsum, show (∑ S ∈ E.powersetCard M, F S) / n.choose M = a M from rfl, hdiff]
@@ -168,7 +169,7 @@ theorem abs_sum_powerset_sub_expect_powersetCard_le (hL : 0 ≤ L)
     exact abs_sub_le _ _ _
   refine (sum_le_sum fun k _ => hle k).trans ?_
   rw [← mul_sum, sum_add_distrib, ← sum_mul, hw1, one_mul]
-  exact mul_le_mul_of_nonneg_left (add_le_add habs le_rfl) hL
+  exact mul_le_mul_of_nonneg_left (add_le_add (bernstein.sum_mul_abs_sub_le n p) le_rfl) hL
 
 end Finset
 

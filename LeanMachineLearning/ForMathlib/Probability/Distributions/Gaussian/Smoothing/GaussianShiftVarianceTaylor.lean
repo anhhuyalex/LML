@@ -143,16 +143,16 @@ theorem abs_integral_integral_comp_add_sqrt_sub_le (hf : ContDiff ℝ 4 f)
   have i4 : Integrable (fun ω => c + (U ω - u₀) * a + (S ω - s₀) / 2 * b) P := i3.add i2
   have e1 : ∫ ω, (c + (U ω - u₀) * a + (S ω - s₀) / 2 * b) ∂P =
       c + (∫ ω, U ω ∂P - u₀) * a + (∫ ω, S ω ∂P - s₀) / 2 * b := by
-    rw [integral_add i3 i2, integral_add (integrable_const c) i1, integral_mul_const,
-      integral_mul_const, integral_div, integral_sub iU (integrable_const _),
+    rw [integral_add i3 i2, integral_add (integrable_const c) i1]
+    simp only [integral_mul_const, integral_div, integral_sub iU (integrable_const _),
       integral_sub iS (integrable_const _)]
     simp
   have h1 : |∫ ω, ∫ g, f (U ω + √(S ω) * g) ∂gaussianReal 0 1 ∂P -
       (c + (∫ ω, U ω ∂P - u₀) * a + (∫ ω, S ω ∂P - s₀) / 2 * b)| ≤
       K * (∫ ω, (U ω - u₀) ^ 2 ∂P + ∫ ω, (S ω - s₀) ^ 2 ∂P) := by
-    rw [← e1, ← integral_sub iF i4, ← integral_add iU2 iS2, ← integral_const_mul,
-      ← Real.norm_eq_abs]
-    refine norm_integral_le_of_norm_le ((iU2.add iS2).const_mul K) (.of_forall fun ω => ?_)
+    rw [← e1, ← integral_sub iF i4, ← integral_add iU2 iS2, ← integral_const_mul]
+    refine (Real.norm_eq_abs _).symm.trans_le (norm_integral_le_of_norm_le
+      ((iU2.add iS2).const_mul K) (.of_forall fun ω => ?_))
     rw [Real.norm_eq_abs]
     convert hexp ω using 2
     ring

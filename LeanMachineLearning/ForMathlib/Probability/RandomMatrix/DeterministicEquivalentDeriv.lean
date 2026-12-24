@@ -528,9 +528,9 @@ theorem tendsto_integral_sq_trace_cov_resolvent_sq_sub {d ι : ℕ → Type*} [�
   have hS := posSemidef_of_integral_quadForm (hmean k (Fintype.card_pos_iff.1 hk).some)
   refine integral_congr_ae (.of_forall fun z => ?_)
   dsimp only
-  rw [sampleCovariance_mul_resolvent_sq z hlam, Matrix.mul_sub, Matrix.mul_smul, trace_sub,
-    trace_smul, smul_eq_mul, mul_div_assoc,
+  rw [sampleCovariance_mul_resolvent_sq z hlam,
     trace_sub_trace_mul_resolvent hS (hν k lam hlam)]
+  simp only [Matrix.mul_sub, Matrix.mul_smul, trace_sub, trace_smul, smul_eq_mul]
   field_simp
   ring
 
@@ -577,10 +577,10 @@ theorem tendsto_integral_sq_trace_cov_sq_resolvent_sq_sub {d ι : ℕ → Type*}
   have hS := posSemidef_of_integral_quadForm (hmean k (Fintype.card_pos_iff.1 hk).some)
   refine integral_congr_ae (.of_forall fun z => ?_)
   dsimp only
-  rw [sampleCovariance_sq_mul_resolvent_sq z hlam, Matrix.mul_add, Matrix.mul_sub, Matrix.mul_one,
-    Matrix.mul_smul, Matrix.mul_smul, trace_add, trace_sub, trace_smul, trace_smul, smul_eq_mul,
-    smul_eq_mul,
+  rw [sampleCovariance_sq_mul_resolvent_sq z hlam,
     trace_sub_trace_mul_resolvent hS (hν k lam hlam)]
+  simp only [Matrix.mul_add, Matrix.mul_sub, Matrix.mul_one, Matrix.mul_smul, trace_add, trace_sub,
+    trace_smul, smul_eq_mul]
   field_simp
   ring
 

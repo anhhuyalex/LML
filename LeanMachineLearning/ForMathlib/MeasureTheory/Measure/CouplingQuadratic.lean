@@ -76,16 +76,15 @@ theorem abs_integral_prod_sub_sub_le {F : X → X → ℝ} (hF : Measurable fun 
       ← integral_prod (fun w : (X × X) × (X × X) => F w.1.2 w.2.1) hE,
       ← integral_prod (fun w : (X × X) × (X × X) => F w.1.1 w.2.1) hD]
   have hR : ∫ w, (F w.1.2 w.2.2 - F w.1.1 w.2.2 - F w.1.2 w.2.1 + F w.1.1 w.2.1) ∂π.prod π =
-      ∫ w, F w.1.2 w.2.2 ∂π.prod π - 2 * ∫ w, F w.1.2 w.2.1 ∂π.prod π +
-        ∫ w, F w.1.1 w.2.1 ∂π.prod π := by
+      ∫ w, F w.1.2 w.2.2 ∂π.prod π - ∫ w, F w.1.1 w.2.1 ∂π.prod π -
+        2 * (∫ w, F w.1.2 w.2.1 ∂π.prod π - ∫ w, F w.1.1 w.2.1 ∂π.prod π) := by
     have hAB := hA.sub hB
     have hABE := hAB.sub hE
     simp only [Pi.sub_def] at hAB hABE
     rw [integral_add hABE hD, integral_sub hAB hE, integral_sub hA hB, e4]
     ring
   rw [integral_prod_map_map measurable_snd measurable_snd hF.stronglyMeasurable,
-    integral_prod_map_map measurable_fst measurable_fst hF.stronglyMeasurable, hmid,
-    show ∀ a b c : ℝ, a - c - 2 * (b - c) = a - 2 * b + c by intros; ring, ← hR]
+    integral_prod_map_map measurable_fst measurable_fst hF.stronglyMeasurable, hmid, ← hR]
   have hbd : Integrable (fun w : (X × X) × (X × X) => M * (d w.1.1 w.1.2 * d w.2.1 w.2.2))
       (π.prod π) := (hd.mul_prod hd).const_mul M
   refine abs_integral_le_integral_abs.trans ?_

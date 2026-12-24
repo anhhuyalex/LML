@@ -212,8 +212,10 @@ theorem integral_pi_mixture_sub {n : ℕ} (hε : ε ∈ Icc (0 : ℝ) 1) {G : (F
       Finset.notMem_Iio_self).symm
   have h3 := integral_pi_update_mixture_sub (Q := Q) (Q' := Q') hε
     ((Finset.Iio k).piecewise (fun _ => R) fun _ => Q) k hG hB
-  rw [← hR, ← Finset.piecewise_insert, h2, ← hSk1, ← hSk] at h3
-  rw [← hSk]
+  rw [← hR, ← Finset.piecewise_insert, h2] at h3
+  have hIT (m : ℕ) (T : Finset (Fin (n + 1))) (hT : S m = T) :
+      I m = ∫ y, G y ∂Measure.pi (T.piecewise (fun _ => R) fun _ => Q) := by rw [← hT]
+  rw [hIT _ _ hSk1, hIT _ _ hSk]
   exact h3
 
 /-- The integral of a bounded function against a product law tends to its value for the law `Q`
@@ -269,8 +271,8 @@ theorem hasDerivWithinAt_integral_pi_mixture {n : ℕ} {G : (Fin (n + 1) → X) 
   filter_upwards [self_mem_nhdsWithin] with ε hε
   have h := integral_pi_mixture_sub (Q := Q) (Q' := Q') hε.1 hG hB
   have h0 : (ENNReal.ofReal (1 - 0) • Q + ENNReal.ofReal 0 • Q' : Measure X) = Q := by simp
-  rw [slope_def_field, h0, h, sub_zero, mul_div_cancel_left₀ _ hε.2]
-  refine sum_congr rfl fun k _ => ?_
+  rw [slope_def_field, h0, h, sub_zero]
+  refine (sum_congr rfl fun k _ => ?_).trans (mul_div_cancel_left₀ _ hε.2).symm
   congr 2
   funext j
   simp [Finset.piecewise]

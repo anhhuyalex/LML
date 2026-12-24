@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Subtype
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentLimit
 
@@ -36,14 +37,6 @@ namespace MeasureTheory
 
 variable {Y : Type*} [MetricSpace Y] [CompleteSpace Y] [SecondCountableTopology Y]
   [MeasurableSpace Y] [BorelSpace Y] {𝔉 : Type*}
-
-/-- A probability measure concentrated on a measurable set `C` is the image of its restriction to
-the subtype `C`. -/
-theorem map_comap_subtypeVal_of_measure_eq_one {X : Type*} [MeasurableSpace X] {C : Set X}
-    (hC : MeasurableSet C) (ν : Measure X) [IsProbabilityMeasure ν] (h : ν C = 1) :
-    (ν.comap ((↑) : C → X)).map ((↑) : C → X) = ν := by
-  rw [map_comap_subtypeVal hC, Measure.restrict_eq_self_of_ae_mem]
-  exact ae_iff.2 ((prob_compl_eq_zero_iff hC).2 h)
 
 omit [CompleteSpace Y] [SecondCountableTopology Y] in
 /-- A tight family of measures stays tight after restriction to a closed subset. -/
@@ -98,11 +91,11 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
   have hmapT' : ∀ ρ : Measure C, IsProbabilityMeasure ρ →
       (T' ρ).map ((↑) : C → Y) = T (ρ.map ((↑) : C → Y)) := fun ρ hρ => by
     obtain ⟨h1, h2⟩ := hT _ inferInstance (hcomapC ρ hρ)
-    exact map_comap_subtypeVal_of_measure_eq_one hCm _ h2
+    exact Measure.map_comap_subtype_coe_eq_self _ hCm ((prob_compl_eq_zero_iff hCm).2 h2)
   let ρ : ℕ → ProbabilityMeasure C := fun n =>
     ⟨(μ n).comap ((↑) : C → Y), hprob _ (hμC n)⟩
   have hρmap : ∀ n, (ρ n : Measure C).map ((↑) : C → Y) = μ n := fun n =>
-    map_comap_subtypeVal_of_measure_eq_one hCm _ (hμC n)
+    Measure.map_comap_subtype_coe_eq_self _ hCm ((prob_compl_eq_zero_iff hCm).2 (hμC n))
   have key := tendsto_transportCost_of_moments (Y := C) (𝔉 := 𝔉)
     (D := D) (fun x y => hD x x.property y y.property) hDt T' ?_ ?_
     (fun f => ⟨fun y => g f y, (hg1 f).continuousOn.domRestrict⟩) (fun f y => hg f y y.property)
