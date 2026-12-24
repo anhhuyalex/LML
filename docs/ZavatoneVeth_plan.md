@@ -35,7 +35,9 @@ Gaussian limit under `∑ 1/n_ℓ → 0` (varying depth). Upstream commit `15bd7
 
 Also done: moments of every real order (`integral_sumSq_rpow_deepLinearOutputLaw`).
 
-**Open in P1:** characteristic function, (2.10)–(2.11), ReLU mixture, tail parameter.
+Also done: the characteristic function at any depth and (2.10).
+
+**Open in P1:** the Bessel-`K` density (2.11), ReLU mixture (2.16), (2.18), tail parameter (2.19).
 
 ## Duplicates and generalizations (to do)
 

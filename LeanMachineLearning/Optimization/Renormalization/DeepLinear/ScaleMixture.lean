@@ -9,6 +9,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moment
 public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 public import TauCeti.Probability.Distributions.Gaussian.Affine
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Concentration
+public import TauCeti.Probability.Distributions.Chi.Gaussian
 
 /-!
 # The prior of a deep linear network is a Gaussian scale mixture
@@ -22,6 +23,9 @@ holds at every finite depth and every finite widths, with no positivity assumpti
 
 * `deepLinearOutputLaw_eq_map_scaleMixture`: the representation, as an identity of measures.
 * `integral_sumSq_rpow_deepLinearOutputLaw`: moments of every real order (thesis (2.17)).
+* `charFun_map_deepLinearOutputLaw_eq_integral`: the characteristic function is the Laplace
+  transform of the random output variance, and `charFun_map_deepLinearOutputLaw_single_hidden`
+  its closed form for one hidden layer (thesis (2.10)).
 * `tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidths`: the output law
   is asymptotically Gaussian as soon as the sum of the inverse hidden widths vanishes; the depth,
   the input dimension, the input and the weight variance may all vary.
@@ -309,5 +313,105 @@ theorem integral_sumSq_rpow_deepLinearOutputLaw {dIn dOut : ℕ} (S : MLPShape d
         normalizedEnergy g ^ (a / 2)),
     integral_sumSq_rpow_pi_gaussianReal (by simpa using ha), Fintype.card_fin]
   simp_rw [hfac]
+
+/-- **The characteristic function of the deep linear prior** is the Laplace transform, at
+`‖t‖² / 2`, of the random output variance. -/
+theorem charFun_map_deepLinearOutputLaw_eq_integral {dIn dOut : ℕ} (S : MLPShape dIn dOut)
+    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (t : EuclideanSpace ℝ (Fin dOut)) :
+    charFun ((S.deepLinearOutputLaw Cw x).map (WithLp.toLp 2)) t =
+      ∫ h, (Real.exp (-((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
+          * (∏ ℓ, normalizedEnergy (h ℓ)) * (‖t‖ ^ 2 / 2))) : ℂ)
+        ∂(Measure.pi fun ℓ : Fin S.hiddenWidths.length => γ[Fin (S.hiddenWidths.get ℓ)]) := by
+  set c := (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x with hc
+  have hc0 : 0 ≤ c := mul_nonneg (by positivity) (normalizedEnergy_nonneg x)
+  have htoLp : Measurable (WithLp.toLp 2 : (Fin dOut → ℝ) → EuclideanSpace ℝ (Fin dOut)) := by
+    fun_prop
+  have hexp : Measurable fun z : EuclideanSpace ℝ (Fin dOut) =>
+      Complex.exp (inner ℝ z t * Complex.I) := by fun_prop
+  have hΦ : Measurable fun p : ((ℓ : Fin S.hiddenWidths.length) →
+      Fin (S.hiddenWidths.get ℓ) → ℝ) × (Fin dOut → ℝ) =>
+      fun i => √(c * ∏ ℓ, normalizedEnergy (p.1 ℓ)) * p.2 i := by fun_prop
+  rw [charFun_apply, integral_map htoLp.aemeasurable hexp.aestronglyMeasurable,
+    deepLinearOutputLaw_eq_map_scaleMixture, ← hc,
+    integral_map hΦ.aemeasurable (show AEStronglyMeasurable (fun y : Fin dOut → ℝ =>
+      Complex.exp (inner ℝ (WithLp.toLp 2 y) t * Complex.I)) _ from
+        (hexp.comp htoLp).aestronglyMeasurable), integral_prod]
+  swap
+  · exact Integrable.of_bound ((hexp.comp htoLp).comp hΦ).aestronglyMeasurable 1
+      (ae_of_all _ fun p => (Complex.norm_exp_ofReal_mul_I _).le)
+  refine integral_congr_ae (ae_of_all _ fun h => ?_)
+  have hV : 0 ≤ c * ∏ ℓ, normalizedEnergy (h ℓ) :=
+    mul_nonneg hc0 (Finset.prod_nonneg fun ℓ _ => normalizedEnergy_nonneg _)
+  have hinner : ∀ g : EuclideanSpace ℝ (Fin dOut),
+      inner ℝ (√(c * ∏ ℓ, normalizedEnergy (h ℓ)) • g) t =
+        inner ℝ g (√(c * ∏ ℓ, normalizedEnergy (h ℓ)) • t) := fun g => by
+    rw [real_inner_smul_left, real_inner_smul_right]
+  have key := charFun_stdGaussian (√(c * ∏ ℓ, normalizedEnergy (h ℓ)) • t)
+  rw [charFun_apply, ← map_pi_eq_stdGaussian,
+    integral_map htoLp.aemeasurable (Measurable.aestronglyMeasurable (by fun_prop))] at key
+  simp_rw [← hinner] at key
+  refine key.trans ?_
+  have hsq : ‖√(c * ∏ ℓ, normalizedEnergy (h ℓ)) • t‖ ^ 2 =
+      (c * ∏ ℓ, normalizedEnergy (h ℓ)) * ‖t‖ ^ 2 := by
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hV]
+  change _ = ((Real.exp (-((c * ∏ ℓ, normalizedEnergy (h ℓ)) * (‖t‖ ^ 2 / 2))) : ℝ) : ℂ)
+  rw [← Complex.ofReal_pow, hsq, Complex.ofReal_exp]
+  congr 1
+  push_cast
+  ring
+
+/-- The Laplace transform of the normalized energy of a standard Gaussian vector. -/
+lemma integral_exp_neg_mul_normalizedEnergy_pi {n : ℕ} (hn : 0 < n) {s : ℝ} (hs : 0 ≤ s) :
+    ∫ g, Real.exp (-(s * normalizedEnergy g)) ∂γ[Fin n] = (1 + 2 * s / n) ^ (-((n : ℝ) / 2)) := by
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have h := mgf_id_chiSquaredMeasure (k := n) (Nat.cast_nonneg n) (t := -(s / n))
+    (lt_of_le_of_lt (neg_nonpos.2 (by positivity)) (by norm_num))
+  have hlaw := stdGaussian_map_norm_sq (EuclideanSpace ℝ (Fin n))
+  rw [finrank_euclideanSpace_fin, ← map_pi_eq_stdGaussian,
+    Measure.map_map (by fun_prop) (by fun_prop)] at hlaw
+  rw [← hlaw, mgf, integral_map (by fun_prop) (Measurable.aestronglyMeasurable (by fun_prop))] at h
+  convert h using 1
+  · refine integral_congr_ae (ae_of_all _ fun g => congrArg Real.exp ?_)
+    simp only [Function.comp_apply, id_eq, EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs,
+      normalizedEnergy_def, Fintype.card_fin]
+    ring
+  · congr 1
+    ring
+
+/-- **One hidden layer** (thesis (2.10)): the characteristic function of the prior of a two-layer
+linear network is `(1 + C_W² ‖x‖² ‖t‖² / (dIn n)) ^ (-n / 2)`. -/
+theorem charFun_map_deepLinearOutputLaw_single_hidden {dIn dOut n : ℕ} (hn : 0 < n) (Cw : ℝ≥0)
+    (x : Fin dIn → ℝ) (t : EuclideanSpace ℝ (Fin dOut)) :
+    charFun (((MLPShape.hidden (.output : MLPShape n dOut) : MLPShape dIn dOut).deepLinearOutputLaw
+        Cw x).map (WithLp.toLp 2)) t =
+      ((1 + (Cw : ℝ) ^ 2 * normalizedEnergy x * ‖t‖ ^ 2 / n) ^ (-((n : ℝ) / 2)) : ℝ) := by
+  have h0 : (MLPShape.output : MLPShape n dOut).hiddenWidths = [] := by
+    simp [MLPShape.hiddenWidths, MLPShape.widths]
+  have hs : 0 ≤ (Cw : ℝ) ^ 2 * normalizedEnergy x * ‖t‖ ^ 2 / 2 := by
+    have := normalizedEnergy_nonneg x
+    positivity
+  rw [charFun_map_deepLinearOutputLaw_eq_integral, hidden_hiddenWidths_cons, h0,
+    integral_complex_ofReal]
+  congr 1
+  have hcons := integral_exp_neg_mul_normalizedEnergy_pi hn hs
+  rw [show 1 + 2 * ((Cw : ℝ) ^ 2 * normalizedEnergy x * ‖t‖ ^ 2 / 2) / n =
+    1 + (Cw : ℝ) ^ 2 * normalizedEnergy x * ‖t‖ ^ 2 / n by ring] at hcons
+  rw [← hcons]
+  have hsingle : ∀ (r : ℝ) (f : Fin [n].length → ℝ),
+      ∏ ℓ, Real.exp (-(r * f ℓ)) = Real.exp (-(r * ∏ ℓ, f ℓ)) := fun r f => by
+    change ∏ ℓ : Fin 1, Real.exp (-(r * f ℓ)) = Real.exp (-(r * ∏ ℓ : Fin 1, f ℓ))
+    simp
+  have hprod := integral_fintype_prod_eq_prod (𝕜 := ℝ)
+    (μ := fun ℓ : Fin [n].length => γ[Fin ([n].get ℓ)])
+    (fun ℓ g => Real.exp (-((Cw : ℝ) ^ 2 * normalizedEnergy x * ‖t‖ ^ 2 / 2
+      * normalizedEnergy g)))
+  simp only [hsingle] at hprod
+  refine Eq.trans (integral_congr_ae (ae_of_all _ fun h => congrArg Real.exp ?_))
+    (hprod.trans ?_)
+  · simp only [List.length_cons, List.length_nil, zero_add]
+    ring
+  · change ∏ _ℓ : Fin 1, ∫ g, Real.exp (-((Cw : ℝ) ^ 2 * normalizedEnergy x * ‖t‖ ^ 2 / 2
+      * normalizedEnergy g)) ∂γ[Fin n] = _
+    rw [Fin.prod_univ_one]
 
 end NeuralNetwork.DeepLinear
