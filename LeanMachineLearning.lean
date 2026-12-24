@@ -355,6 +355,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiEvalP
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPiecewise
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPosPart
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSubtypeProd

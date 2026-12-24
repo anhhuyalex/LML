@@ -37,7 +37,14 @@ Also done: moments of every real order (`integral_sumSq_rpow_deepLinearOutputLaw
 
 Also done: the characteristic function at any depth and (2.10).
 
-**Open in P1:** the Bessel-`K` density (2.11), ReLU mixture (2.16), (2.18), tail parameter (2.19).
+Also done: the positive-part mixture (`MeasureTheory.lintegral_comp_posPart_sq_pi`), the tool for
+(2.16).
+
+**Open in P1:** the Bessel-`K` density (2.11), ReLU prior (2.16), (2.18), tail parameter (2.19).
+
+**Next generalization:** state the scale mixture for every positively homogeneous activation `σ`
+(`σ (c t) = c σ t` for `c ≥ 0`), with variance `∏ ‖σ g_ℓ‖² / n_ℓ`; linear, ReLU and leaky ReLU
+are then instances. This needs the first-layer conditioning lemma for a general activation.
 
 ## Duplicates and generalizations (to do)
 

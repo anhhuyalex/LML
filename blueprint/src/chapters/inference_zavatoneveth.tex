@@ -89,6 +89,23 @@ Condition on the hidden Gaussians in Theorem~\ref{thm:zv:scaleMixture}; the last
 moment generating function of a chi-squared variable.
 \end{proof}
 
+\begin{lemma}[Positive parts of symmetric variables]
+\label{lem:zv:posPart}
+\lean{MeasureTheory.lintegral_comp_posPart_sq_pi}
+\leanok
+\litsource{Zavatone-Veth, (2.16), for Gaussian variables; no source found for this form}
+Let $g_1,\dots,g_n$ be independent, with symmetric laws and no atom at $0$, and $F\ge0$. Then
+\[
+ \mathbb EF\big((g_i)_+^2\big)_i=2^{-n}\sum_{S\subseteq\{1,\dots,n\}}
+ \mathbb EF\big(\mathbf 1_{i\in S}\,g_i^2\big)_i .
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+Flipping signs preserves the joint law. Averaging over the $2^n$ sign patterns, the set of
+coordinates that stay positive runs over all subsets exactly once when no $g_i$ vanishes.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 The thesis assumes a fixed depth and widths that grow together, with the variances normalized so
 that the limit is independent of the widths. Here the depth may grow, provided it grows more slowly
