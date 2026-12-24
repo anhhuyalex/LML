@@ -56,11 +56,12 @@ private theorem tendstoInProbability_of_measureReal {Ω : ℕ → Type*} [∀ n,
 
 section Evolution
 
-variable {J S κ : Type*} [Fintype J] [DecidableEq J] [Nonempty J] [MeasurableSpace S] [Fintype κ]
+variable {J S : Type*} [Fintype J] [DecidableEq J] [Nonempty J] [MeasurableSpace S]
+  {κ : ℕ → Type*} [∀ k, Fintype (κ k)]
   {ν : J → Measure S} [∀ j, IsProbabilityMeasure (ν j)] {σ : S → ℝ} {R : ℝ}
   {ι : ℕ → Type*} [∀ n, Fintype (ι n)] {b : ∀ n, ι n → J} {c : J → ℝ≥0}
-  {lam : ℝ} {lamSeq : ℕ → ℝ} {f : ∀ k, (κ → ℝ) → S → (Fin k → ℝ) → ℝ}
-  {f' : ∀ k, (κ → ℝ) → S → (Fin k → ℝ) → Fin k → ℝ} {C L M Λ : ℕ → ℝ≥0} {θs : ℕ → κ → ℝ}
+  {lam : ℝ} {lamSeq : ℕ → ℝ} {f : ∀ k, (κ k → ℝ) → S → (Fin k → ℝ) → ℝ}
+  {f' : ∀ k, (κ k → ℝ) → S → (Fin k → ℝ) → Fin k → ℝ} {C L M Λ : ℕ → ℝ≥0} {θs : ∀ k, κ k → ℝ}
 
 /-- The law of the side information and the noise at size `n`. -/
 local notation "μ[" n "]" => Measure.prod (Measure.pi fun i => ν (b n i))
@@ -90,11 +91,11 @@ private theorem tendstoInProbability_average_truncated (hσ : Measurable σ)
     (hc : ∀ j, Tendsto (fun n => (Fintype.card {i // b n i = j} : ℝ) / Fintype.card (ι n))
       atTop (𝓝 (c j)))
     (hlam : Tendsto lamSeq atTop (𝓝 lam))
-    (hf : ∀ θ : ℕ → κ → ℝ, IsAmpLipschitzDenoisers (fun k => f k (θ k))
+    (hf : ∀ θ : ∀ k, κ k → ℝ, IsAmpLipschitzDenoisers (fun k => f k (θ k))
       (fun k => f' k (θ k)) C L M)
     (hfθ : ∀ k θ s x, |f k θ s x - f k (θs k) s x| ≤ Λ k * ‖θ - θs k‖ * (1 + ‖x‖))
     (hfθ' : ∀ k θ s x a, |f' k θ s x a - f' k (θs k) s x a| ≤ Λ k * ‖θ - θs k‖)
-    {θh : ∀ n, (ι n → S) × EuclideanSpace ℝ (ι n × ι n) → ℕ → κ → ℝ} {k : ℕ}
+    {θh : ∀ n, (ι n → S) × EuclideanSpace ℝ (ι n × ι n) → ∀ j, κ j → ℝ} {k : ℕ}
     (hθ : ∀ j < k, TauCeti.TendstoInProbability (fun n => μ[n]) (fun n p => θh n p j) atTop
       (θs j))
     {ψ : (Fin k → ℝ) × S → ℝ} (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ)
@@ -144,18 +145,18 @@ theorem tendstoInProbability_ampAdaptiveParameter (hσ : Measurable σ)
     (hc : ∀ j, Tendsto (fun n => (Fintype.card {i // b n i = j} : ℝ) / Fintype.card (ι n))
       atTop (𝓝 (c j)))
     (hlam : Tendsto lamSeq atTop (𝓝 lam))
-    (hf : ∀ θ : ℕ → κ → ℝ, IsAmpLipschitzDenoisers (fun k => f k (θ k))
+    (hf : ∀ θ : ∀ k, κ k → ℝ, IsAmpLipschitzDenoisers (fun k => f k (θ k))
       (fun k => f' k (θ k)) C L M)
     (hfθ : ∀ k θ s x, |f k θ s x - f k (θs k) s x| ≤ Λ k * ‖θ - θs k‖ * (1 + ‖x‖))
     (hfθ' : ∀ k θ s x a, |f' k θ s x a - f' k (θs k) s x a| ≤ Λ k * ‖θ - θs k‖)
-    {φ : ∀ k, κ → (ℕ → κ → ℝ) → (Fin k → ℝ) × S → ℝ}
+    {φ : ∀ k, κ k → (∀ j, κ j → ℝ) → (Fin k → ℝ) × S → ℝ}
     (hφm : ∀ k r, Measurable (φ k r θs)) {Cφ Lφ : ℕ → ℝ≥0}
     (hφC : ∀ k r x v, |φ k r θs (x, v)| ≤ Cφ k * (1 + ∑ a, x a ^ 2))
     (hφL : ∀ k r x x' v, |φ k r θs (x, v) - φ k r θs (x', v)| ≤
       Lφ k * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖)
     (hφθ : ∀ k r θ q, |φ k r θ q - φ k r θs q| ≤
       Λ k * (∑ j : Fin k, ‖θ j - θs j‖) * (∑ a, q.1 a ^ 2 + 1))
-    {θh : ∀ n, (ι n → S) × EuclideanSpace ℝ (ι n × ι n) → ℕ → κ → ℝ}
+    {θh : ∀ n, (ι n → S) × EuclideanSpace ℝ (ι n × ι n) → ∀ j, κ j → ℝ}
     (hθh : ∀ n p k r, θh n p k r =
       (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, φ k r (θh n p) (ampAdaptiveHist (lamSeq n) f f' σ p
         (θh n p) k i, p.1 i))
@@ -177,7 +178,8 @@ theorem tendstoInProbability_ampAdaptiveParameter (hσ : Measurable σ)
       (Fintype.card (Fin k) + 0 : ℝ≥0)
       (fun x x' _ => abs_sum_sq_add_sub_le (L := 0) (by simp))
     have hδ := (TauCeti.tendstoInProbability_pi_iff (c := fun j : Fin k => θs j).2 fun j =>
-      ih j j.isLt).continuousAt_comp (g := fun v : Fin k → κ → ℝ => ∑ j, ‖v j - θs j‖)
+      ih j j.isLt).continuousAt_comp
+        (g := fun v : ∀ j : Fin k, κ j → ℝ => ∑ j : Fin k, ‖v j - θs j‖)
       (by exact (continuous_finsetSum _ fun j _ => by fun_prop).continuousAt)
     simp only [sub_self, norm_zero, sum_const_zero] at hδ
     have hW := (hδ.prodMk (hY.prodMk hX)).continuousAt_comp
@@ -205,11 +207,11 @@ theorem tendsto_measureReal_ampMemField_goeAction_of_adaptive (hσ : Measurable 
     (hc : ∀ j, Tendsto (fun n => (Fintype.card {i // b n i = j} : ℝ) / Fintype.card (ι n))
       atTop (𝓝 (c j)))
     (hlam : Tendsto lamSeq atTop (𝓝 lam))
-    (hf : ∀ θ : ℕ → κ → ℝ, IsAmpLipschitzDenoisers (fun k => f k (θ k))
+    (hf : ∀ θ : ∀ k, κ k → ℝ, IsAmpLipschitzDenoisers (fun k => f k (θ k))
       (fun k => f' k (θ k)) C L M)
     (hfθ : ∀ k θ s x, |f k θ s x - f k (θs k) s x| ≤ Λ k * ‖θ - θs k‖ * (1 + ‖x‖))
     (hfθ' : ∀ k θ s x a, |f' k θ s x a - f' k (θs k) s x a| ≤ Λ k * ‖θ - θs k‖)
-    {θh : ∀ n, (ι n → S) × EuclideanSpace ℝ (ι n × ι n) → ℕ → κ → ℝ}
+    {θh : ∀ n, (ι n → S) × EuclideanSpace ℝ (ι n × ι n) → ∀ j, κ j → ℝ}
     (hθ : ∀ k, TauCeti.TendstoInProbability (fun n => μ[n]) (fun n p => θh n p k) atTop (θs k))
     {K : ℕ} {ψ : (Fin K → ℝ) × S → ℝ} (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ)
     (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + ∑ a, x a ^ 2)) {Lψ : ℝ≥0}
