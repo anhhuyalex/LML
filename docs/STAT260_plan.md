@@ -31,6 +31,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 | 20 | belief propagation on trees | covered (`GraphicalModel/PairwiseTree.lean`) |
 | 21 | derivation of AMP from BP | heuristic in the notes |
 | 22 | AMP state evolution, Bolthausen conditioning | covered |
+| 22 | state evolution in compressed sensing | new: `AMPCompressedSensing.lean`, smooth denoisers |
 | 24 | TAP theorem, random features asymptotics | research theorems, not formalized (below) |
 
 ## To do: duplicates and generalizations (ahead of new source material)
@@ -49,6 +50,11 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
    real scalar action and any bounded continuous `ρ` increasing along rays (group lasso and
    matrix-valued AMP have this shape).
 9. [ ] Upstream to Tau Ceti: evenness, derivative and monotonicity of `softThresholdRisk`.
+10. [x] The rectangular AMP theorems let a denoiser read the signal entry of its coordinate
+    (`IsAmpSideDenoiser`); the former statements are the case where it does not.
+11. [ ] Denoisers which are only Lipschitz, such as soft thresholding (needed for the lasso
+    iteration of Lecture 22): approximate by smooth ones and use stability of the iteration, as
+    `AMPLipschitz.lean` does for truncation. Also unbounded noise with a finite second moment.
 4. [ ] When Tau Ceti is bumped: cite `ConvexOn.fista_rate` and the proximal gradient rates for
    Lecture 19. Do not reprove them in LML.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains

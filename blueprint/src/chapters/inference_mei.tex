@@ -220,6 +220,36 @@ ground state energy per spin. The theorem holds for any finite configuration spa
 
 \section{Message passing and the TAP equations (Lectures 19--24)}
 
+\begin{theorem}[State evolution of approximate message passing in compressed sensing]\label{thm:mei:cs-amp}
+  \lean{ProbabilityTheory.csAmp,
+        ProbabilityTheory.csAmpObservation,
+        ProbabilityTheory.csStateEvolution,
+        ProbabilityTheory.tendsto_measureReal_csAmp}
+  \uses{thm:inference-zk:amp-rectangular}
+  \leanok
+\textbf{[Mei, Lecture 22; Donoho--Maleki--Montanari; Bayati--Montanari, Theorem 2].} Let
+$y=Ax_0+w$ with $A$ an $n\times d$ matrix of i.i.d.\ $N(0,1/n)$ entries, the entries of $x_0$ and of
+$w$ i.i.d.\ and bounded, and $d/n\to\alpha>0$. Start at $x^0=0$, $z^0=y$ and iterate
+\[x^{t+1}=\eta_t(A^Tz^t+x^t),\qquad
+z^{t+1}=y-Ax^{t+1}+\Big(\frac1n\sum_j\eta_t'\big((A^Tz^t+x^t)_j\big)\Big)z^t,\]
+where the $\eta_t$ have bounded Lipschitz derivatives. For $\psi$ pseudo-Lipschitz of order $2$,
+\[\frac1d\sum_j\psi\big((A^Tz^t+x^t)_j,x_{0j}\big)\to\mathbb E\,\psi(X+\tau_tZ,X)\]
+in probability, where $\tau_0^2=\mathbb EW^2+\alpha\,\mathbb EX^2$ and
+$\tau_{t+1}^2=\mathbb EW^2+\alpha\,\mathbb E(\eta_t(X+\tau_tZ)-X)^2$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:inference-zk:amp-rectangular}
+Put $u^{2t+1}=w-z^t$ and $v^{2t+2}=x_0-(A^Tz^t+x^t)$. These form one chain of rectangular message
+passing without a spike, with denoisers $(w,u)\mapsto u-w$ on the measurements and
+$(x_0,v)\mapsto\eta_t(x_0-v)-x_0$ on the signal, started at $v^0=x_0$ with denoiser $-x_0$.
+\end{proof}
+
+\begin{remark}[Comparison with Lecture 22]\label{rem:mei:cs-amp}
+The lecture applies state evolution to the lasso iteration, where $\eta_t$ is soft thresholding.
+Soft thresholding has no derivative at the threshold, so it is not covered here. The signal and the
+noise are assumed bounded, and the convergence is in probability.
+\end{remark}
+
 \begin{remark}[Approximate message passing]\label{rem:mei:amp}
   \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz}
   \leanok
