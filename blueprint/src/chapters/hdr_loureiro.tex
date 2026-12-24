@@ -885,6 +885,32 @@ derivatives in $t$ and $\omega$ commute:
 The chain rule in $t=s^2/2$ gives the displayed formula, and the three derivatives are bounded on $[a,b]$.
 \end{proof}
 
+\begin{theorem}[The output denoiser is Lipschitz in the label]\label{thm:hdr:output-label}
+\lean{MeasureTheory.abs_integral_tilted_sub_integral_le_mul_integral_abs,
+      MeasureTheory.abs_integral_tilted_sub_integral_tilted_le_mul_integral_abs,
+      ProbabilityTheory.deriv_log_integral_exp_comp_add_gaussianReal,
+      ProbabilityTheory.exists_lipschitzWith_label_deriv_log_integral_exp_comp_add_gaussianReal}
+\leanok
+\uses{thm:hdr:output-regularity}
+\hdrsource{the dependence of $g_{\mathrm{out}}$ of (4.6) on $y$; the statement is not in the thesis}
+In the setting of Theorem~\ref{thm:hdr:output-regularity}, let the parameter $y$ range over a
+pseudometric space and let $y\mapsto u_y(x)$ be $K$-Lipschitz for every $x$. Then $g_y=v_y'$ is given by
+\[
+  g_y(\omega)=\frac1s\,\langle\xi\rangle_{y,\omega},
+\]
+where $\langle\cdot\rangle_{y,\omega}$ is the average under the Gaussian law weighted by
+$e^{u_y(\omega+s\xi)}$, and $y\mapsto g_y(\omega)$ is Lipschitz with a constant which depends only on
+$C$, $K$ and $s$.
+\end{theorem}
+\begin{proof}
+\leanok
+The formula is the derivative of the cumulant generating function after a Gaussian shift. If
+$|W|\le S$ and $\mu$ is a probability measure, the density of the tilted law $\mu^{W}$ is within
+$e^{2S}-1$ of one, so $|\mu^{W}(Y)-\mu(Y)|\le(e^{2S}-1)\,\mu(|Y|)$ for every integrable $Y$. Apply this
+with $S=K\,d(y,y')$ and $Y=\xi$; the first moment $\langle|\xi|\rangle_{y,\omega}$ is bounded by a constant
+which depends only on $C$ and $s$. For $S>1/2$ use the bound on $g_y$ itself.
+\end{proof}
+
 \begin{remark}[The remaining statements]\label{rem:hdr:remaining}
 \hdrsource{Theorems 4.2.1, 4.2.2, 4.4.1, Conjecture 4.2.1, Definition 4.3.1, Proposition 4.3.1,
 Remarks 4.2.2, 4.4.1}
