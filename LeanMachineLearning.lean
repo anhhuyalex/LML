@@ -158,6 +158,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsom
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramSchmidtExpansion
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GreedyApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NearCoordinateAxis
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OrthonormalSubspace
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OverlapLipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.ParticipationRatio
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.ProjectionDistance
