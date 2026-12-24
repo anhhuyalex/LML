@@ -216,6 +216,7 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * `ForMathlib/Geometry/Manifold/RadialHessianCurvature.lean`: scalar curvature of
   `F(|x|²) I + 2 F'(|x|²) x xᵀ`, then (J.112), (J.117), (J.135) with the thesis's spurious factor
   `3` removed (checked numerically in dimensions 2, 3, 4 as well).
+  Source of the factor: the sign of the quadratic Christoffel terms in (J.3).
 * Kept: the statements about metric functions are on `EuclideanSpace ℝ (Fin n)` because Tau Ceti's
   `coordinateScalarCurvature` is; the jet statements are for any finite index type.
 * Not done: the monotonicity discussion (J.138)-(J.140) of `R` in `|x|`.
