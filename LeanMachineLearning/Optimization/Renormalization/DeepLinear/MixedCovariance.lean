@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import TauCeti.Analysis.Calculus.SecondDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormPow
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedConcentration
@@ -367,6 +368,89 @@ theorem tendsto_mul_reweighted_observable_sub_mixedLinearLaw [DecidableEq A]
     (fun i => .of_forall fun z => normalizedGram_posSemidef z) hY hcentred hBr
     (hquad _) ?_
   exact hquad ((fderiv ℝ g (k ℓ)).smulRight (fderiv ℝ w (k ℓ)))
+
+/-- **The first order reweighted covariance of two kernel observables.** In the setting of
+`tendsto_mul_reweighted_observable_sub_mixedLinearLaw`, for observables of at most linear growth,
+`r` times the covariance of `g₁(K)` and `g₂(K)` under the law reweighted by `w(K)` tends to
+`∑ Dg₁(k)[e_ab] Dg₂(k)[W_ab]`, symmetrized. The weight does not enter. -/
+theorem tendsto_mul_reweighted_covariance_mixedLinearLaw [DecidableEq A]
+    (hv : ∀ c, 0 ≤ v c)
+    (hn : ∀ i ℓ, 0 < n i ℓ) (hG : ∀ i, normalizedGram (D i) = G) (hk0 : ∀ a b, k 0 a b = G a b)
+    (hk : ∀ ℓ a b, k (ℓ + 1) a b = Cw * ∑ e, v e * k ℓ (τ e a) (τ e b))
+    {l : Filter I} {r : I → ℝ} (hr : Tendsto r l atTop) {α : ℕ → ℝ}
+    (hα : ∀ ℓ, Tendsto (fun i => r i / n i (ℓ + 1)) l (𝓝 (α ℓ))) {c : ℝ}
+    (hrm : ∀ᶠ i in l, ∃ m : ℕ, 0 < m ∧ (∀ j, m ≤ n i j) ∧ r i ≤ c * m)
+    {W : ℕ → A → A → A → A → ℝ} (hW0 : ∀ a b c d, W 0 a b c d = 0)
+    (hW : ∀ ℓ a b c d, W (ℓ + 1) a b c d = (Cw : ℝ) ^ 2 * ∑ e, ∑ f, v e * v f *
+      (W ℓ (τ e a) (τ e b) (τ f c) (τ f d)
+        + α ℓ * (k ℓ (τ e a) (τ e c) * k ℓ (τ f b) (τ f d)
+          + k ℓ (τ e a) (τ e d) * k ℓ (τ f b) (τ f c))))
+    (ℓ : ℕ) {g₁ g₂ w : (A → A → ℝ) → ℝ} {M₁ M₂ Mw : ℝ} (hg₁ : ContDiffAt ℝ 2 g₁ (k ℓ))
+    (hg₁m : Measurable g₁)
+    (hg₁b : ∀ t : A → A → ℝ, (Matrix.of t).PosSemidef → ‖g₁ t‖ ≤ M₁ * (1 + ‖t - k ℓ‖))
+    (hg₂ : ContDiffAt ℝ 2 g₂ (k ℓ)) (hg₂m : Measurable g₂)
+    (hg₂b : ∀ t : A → A → ℝ, (Matrix.of t).PosSemidef → ‖g₂ t‖ ≤ M₂ * (1 + ‖t - k ℓ‖))
+    (hw : ContDiffAt ℝ 2 w (k ℓ)) (hwm : Measurable w)
+    (hwb : ∀ t : A → A → ℝ, (Matrix.of t).PosSemidef → ‖w t‖ ≤ Mw) (hwk : w (k ℓ) ≠ 0) :
+    let law := fun i => mixedLinearLaw Cw τ v (n i) (D i) ℓ
+    let E := fun (i : I) (f : (A → A → ℝ) → ℝ) =>
+      (∫ z, f (fun a b => normalizedGram z a b) * w (fun a b => normalizedGram z a b) ∂law i)
+        / (∫ z, w (fun a b => normalizedGram z a b) ∂law i)
+    Tendsto (fun i => r i * (E i (fun t => g₁ t * g₂ t) - E i g₁ * E i g₂)) l
+      (𝓝 ((∑ a, ∑ b, (fderiv ℝ g₁ (k ℓ) (Pi.single a (Pi.single b 1))
+            * fderiv ℝ g₂ (k ℓ) (W ℓ a b)
+          + fderiv ℝ g₂ (k ℓ) (Pi.single a (Pi.single b 1))
+            * fderiv ℝ g₁ (k ℓ) (W ℓ a b))) / 2)) := by
+  intro law E
+  have key := fun (g : (A → A → ℝ) → ℝ) (M : ℝ) hg hgm hgb =>
+    tendsto_mul_reweighted_observable_sub_mixedLinearLaw Cw τ n D hv hn hG hk0 hk hr hα hrm
+      hW0 hW ℓ (g := g) (w := w) (Mg := M) (Mw := Mw) hg hgm hgb hw hwm hwb hwk
+  have hquad : ∀ x : ℝ, 0 ≤ x → 1 + x ≤ 2 * (1 + x ^ 2) := fun x _ => by
+    nlinarith [sq_nonneg (x - 1)]
+  have hM : ∀ {g : (A → A → ℝ) → ℝ} {M : ℝ},
+      (∀ t : A → A → ℝ, (Matrix.of t).PosSemidef → ‖g t‖ ≤ M * (1 + ‖t - k ℓ‖)) →
+      ∀ t : A → A → ℝ, (Matrix.of t).PosSemidef →
+        ‖g t‖ ≤ 2 * max M 0 * (1 + ‖t - k ℓ‖ ^ 2) := fun hb t ht => by
+    refine (hb t ht).trans ?_
+    calc _ ≤ max _ 0 * (2 * (1 + ‖t - k ℓ‖ ^ 2)) :=
+          mul_le_mul (le_max_left _ _) (hquad _ (norm_nonneg _)) (by positivity)
+            (le_max_right _ _)
+      _ = _ := by ring
+  have h₁ := key g₁ _ hg₁ hg₁m (hM hg₁b)
+  have h₂ := key g₂ _ hg₂ hg₂m (hM hg₂b)
+  have h₁₂ := key (fun t => g₁ t * g₂ t) (2 * (max M₁ 0 * max M₂ 0)) (hg₁.mul hg₂)
+    (hg₁m.mul hg₂m) fun t ht => by
+      have hx := norm_nonneg (t - k ℓ)
+      have b : ∀ {g : (A → A → ℝ) → ℝ} {M : ℝ}, ‖g t‖ ≤ M * (1 + ‖t - k ℓ‖) →
+          ‖g t‖ ≤ max M 0 * (1 + ‖t - k ℓ‖) := fun h =>
+        h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+      rw [norm_mul]
+      refine (mul_le_mul (b (hg₁b t ht)) (b (hg₂b t ht)) (norm_nonneg _)
+        (mul_nonneg (le_max_right _ _) (by positivity))).trans ?_
+      have h2 : (1 + ‖t - k ℓ‖) * (1 + ‖t - k ℓ‖) ≤ 2 * (1 + ‖t - k ℓ‖ ^ 2) := by
+        nlinarith [sq_nonneg (‖t - k ℓ‖ - 1)]
+      calc _ = max M₁ 0 * max M₂ 0 * ((1 + ‖t - k ℓ‖) * (1 + ‖t - k ℓ‖)) := by ring
+        _ ≤ max M₁ 0 * max M₂ 0 * (2 * (1 + ‖t - k ℓ‖ ^ 2)) :=
+          mul_le_mul_of_nonneg_left h2 (mul_nonneg (le_max_right _ _) (le_max_right _ _))
+        _ = _ := by ring
+  have hE₂ : Tendsto (fun i => E i g₂) l (𝓝 (g₂ (k ℓ))) := by
+    have h := (h₂.mul (tendsto_inv_atTop_zero.comp hr)).add_const (g₂ (k ℓ))
+    rw [mul_zero, zero_add] at h
+    refine h.congr' ((hr.eventually_gt_atTop 0).mono fun i hi => ?_)
+    simp only [Function.comp_apply, E, law]
+    field_simp
+    ring
+  have h := (h₁₂.sub (h₁.mul hE₂)).sub (h₂.const_mul (g₁ (k ℓ)))
+  refine (h.congr fun i => by simp only [E, law]; ring).trans_eq (congrArg 𝓝 ?_)
+  have hD : ∀ u, fderiv ℝ (fun t => g₁ t * g₂ t) (k ℓ) u
+      = g₁ (k ℓ) * fderiv ℝ g₂ (k ℓ) u + g₂ (k ℓ) * fderiv ℝ g₁ (k ℓ) u := fun u => by
+    rw [fderiv_fun_mul (hg₁.differentiableAt (by norm_num)) (hg₂.differentiableAt (by norm_num))]
+    rfl
+  have hD2 := fun u z => TauCeti.fderiv_fderiv_fun_mul_apply hg₁ hg₂ u z
+  simp only [hD, hD2, add_mul, mul_assoc, Finset.sum_add_distrib,
+    ← Finset.mul_sum]
+  field_simp
+  ring
 
 end Reweighted
 

@@ -1778,8 +1778,8 @@ decay of the resolvent.
 \end{proof}
 The training set statements (D.250)--(D.251) are the case $R=K'=K$. The finite-temperature
 formulas themselves are the Gaussian process posterior; the $O(n^{-1})$ corrections
-(D.238)--(D.239) are not formalized; for
-(D.236)--(D.237) see Theorem~\ref{thm:zv:predictorCorrection}.
+For (D.236)--(D.239) see
+Theorems~\ref{thm:zv:predictorCorrection} and~\ref{thm:zv:predictorCovariance}.
 
 \begin{theorem}[Convolutional and skip layers; (D.100), (D.108), App.~D.5]
 \label{thm:zv:convolutionalLayer}
@@ -1938,49 +1938,80 @@ Theorem~\ref{thm:zv:reweightedDelta}.
 
 \textbf{Comparison.} This is the general form of the predictor corrections of D.7.1: there $g$ is a
 block of the Gaussian process regression mean $\hat R^{\top}(K+c)^{-1}Y$ or covariance, and $w$ the
-marginal likelihood. For the mean this gives the explicit expression (D.236)--(D.237), below. The
-covariance expression (D.238)--(D.239) is not yet derived from it.
+marginal likelihood. The explicit expressions (D.236)--(D.239) follow below.
+
+\begin{lemma}[Contractions with a Wishart covariance]
+\label{lem:zv:wishartContraction}
+\lean{Matrix.sum_sum_mul_single_mul_apply_mul_wishart_apply,
+Matrix.sum_sum_mul_single_mul_wishart_mul, Matrix.sum_sum_mul_wishart_mul_single_mul,
+Matrix.sum_sum_trace_wishart_mul_smul_mul_single_mul}
+\leanok
+Let $k$ be symmetric, $W_{ab}$ the matrix $(x,y)\mapsto k_{ax}k_{by}+k_{ay}k_{bx}$ and $E_{ab}$ the
+matrix units. Then
+\[
+  \sum_{a,b}LE_{ab}N\,W_{ab}Q=\sum_{a,b}LW_{ab}N\,E_{ab}Q
+    =LkN^{\top}kQ+\operatorname{tr}(Nk)\,LkQ,
+\]
+\[
+  \sum_{a,b}(LE_{ab}N)_{ij}(PW_{ab}Q)_{i'j'}
+    =(LkP^{\top})_{ii'}(N^{\top}kQ)_{jj'}+(LkQ)_{ij'}(PkN)_{i'j},
+\]
+and $\sum_{a,b}\operatorname{tr}(W_{ab}M)\,LE_{ab}N=2LkMkN$ for symmetric $M$.
+\end{lemma}
+\begin{proof}
+\leanok
+$W_{ab}$ is the sum of two rank one matrices; expand and sum.
+\end{proof}
 
 \begin{lemma}[Gaussian process regression as a function of the kernel]
 \label{lem:zv:regressionDerivatives}
 \lean{Matrix.fderiv_regression_mean, Matrix.fderiv_fderiv_regression_mean,
-Matrix.fderiv_regression_likelihood, Matrix.sum_mul_wishart_mul_apply}
+Matrix.fderiv_regression_covariance, Matrix.fderiv_fderiv_regression_covariance,
+Matrix.fderiv_regression_likelihood}
 \leanok
-Let $t$ be a kernel on a batch, $A=t(e_1,e_1)$, $R=t(e_1,e_2)$ with train points $e_1$ and test
-points $e_2$, $\Gamma=A+c$ invertible, $Y$ the targets, $g(t)=R^{\top}\Gamma^{-1}Y$ and
-$w(t)=(\det\Gamma)^{-n/2}\exp(-\operatorname{tr}(Y^{\top}\Gamma^{-1}Y)/(2\sigma^2))$. Writing $A_u$,
-$R_u$ for the blocks of a direction $u$,
+Let $t$ be a kernel on a batch, $e_1$ the train and $e_2$ the test points, $E_1,E_2$ the
+coordinate inclusions, $\Gamma=t(e_1,e_1)+c$ invertible, and
 \[
-  Dg[u]=R_u^{\top}\Gamma^{-1}Y-R^{\top}\Gamma^{-1}A_u\Gamma^{-1}Y,
+  P=E_2^{\top}-t(e_2,e_1)\Gamma^{-1}E_1^{\top},\quad
+  P'=E_2-E_1\Gamma^{-1}t(e_1,e_2),\quad G=E_1\Gamma^{-1}E_1^{\top}.
 \]
-\begin{align*}
-  D^2g[v,u]&=R^{\top}\Gamma^{-1}\big(A_v\Gamma^{-1}A_u+A_u\Gamma^{-1}A_v\big)\Gamma^{-1}Y
-    -R_u^{\top}\Gamma^{-1}A_v\Gamma^{-1}Y-R_v^{\top}\Gamma^{-1}A_u\Gamma^{-1}Y,
-\end{align*}
-and, for $\det\Gamma>0$,
+Put $g(t)=t(e_2,e_1)\Gamma^{-1}Y$, $h(t)=t(e_2,e_2)-t(e_2,e_1)\Gamma^{-1}t(e_1,e_2)$ and
+$Z=E_1\Gamma^{-1}Y$. For every direction $u$, symmetric or not,
 \[
-  Dw[u]=\frac{w}{2}\operatorname{tr}\Big(A_u\big(\sigma^{-2}\Gamma^{-1}YY^{\top}\Gamma^{-1}
-    -n\,\Gamma^{-1}\big)\Big).
+  Dg[u]=PuZ,\qquad Dh[u]=PuP',
 \]
+\[
+  D^2g[v,u]=-P(vGu+uGv)Z,\qquad D^2h[v,u]=-P(vGu+uGv)P',
+\]
+and the marginal likelihood
+$w(t)=(\det\Gamma)^{-n/2}\exp(-\operatorname{tr}(Y^{\top}\Gamma^{-1}Y)/(2\sigma^2))$ satisfies, for
+$\det\Gamma>0$,
+\[
+  Dw[u]=\frac{w}{2}\operatorname{tr}\Big(E_1^{\top}uE_1
+    \big(\sigma^{-2}\Gamma^{-1}YY^{\top}\Gamma^{-1}-n\,\Gamma^{-1}\big)\Big).
+\]
+On symmetric kernels $g$ and $h$ are the conditional mean and covariance of Gaussian process
+regression. Writing $g$ with $t(e_2,e_1)$ rather than $t(e_1,e_2)^{\top}$ is what makes $Dg$ a
+sandwich of $u$ for non symmetric $u$.
 \end{lemma}
 \begin{proof}
 \leanok
-Standard matrix calculus: differentiate the inverse, the determinant and the trace along the line
-$t+su$. The derivatives of matrix curves are those of the Tau Ceti library.
+$DP[v]=-PvG$, $DP'[v]=-GvP'$ and $D\Gamma^{-1}=-\Gamma^{-1}E_1^{\top}vE_1\Gamma^{-1}$; the
+derivatives of matrix curves are those of the Tau Ceti library.
 \end{proof}
 
 \begin{theorem}[The first order correction to the predictor at every depth, (D.236)--(D.237)]
 \label{thm:zv:predictorCorrection}
-\uses{thm:zv:kernelObservableAllDepths, lem:zv:regressionDerivatives}
+\uses{thm:zv:kernelObservableAllDepths, lem:zv:regressionDerivatives, lem:zv:wishartContraction}
 \lean{NeuralNetwork.DeepLinear.tendsto_mul_reweighted_predictor_sub}
 \leanok
 In the setting of Theorem~\ref{thm:zv:kernelPosteriorAllDepths} for fully connected networks, with
 $k=k^{(\ell)}=C_w^{\ell}G$, $A=k(e_1,e_1)$, $R=k(e_1,e_2)$, $\Gamma=A+c$, $c>0$, $\sigma^2>0$,
-$n_d$ outputs, $Q=\sigma^{-2}\Gamma^{-1}YY^{\top}\Gamma^{-1}-n_d\Gamma^{-1}$ and $g,w$ as in
-Lemma~\ref{lem:zv:regressionDerivatives} with $n=n_d$,
+$n_d$ outputs, $Q=\sigma^{-2}\Gamma^{-1}YY^{\top}\Gamma^{-1}-n_d\Gamma^{-1}$,
+$s=\sum_{j<\ell}\alpha_j$ and $g,w$ as in Lemma~\ref{lem:zv:regressionDerivatives} with $n=n_d$,
 \[
   r\Big(\frac{\mathbb E[g(K)w(K)]}{\mathbb E[w(K)]}-R^{\top}\Gamma^{-1}Y\Big)\to
-  -c\Big(\sum_{j<\ell}\alpha_j\Big)R^{\top}\Gamma^{-1}
+  -c\,s\,R^{\top}\Gamma^{-1}
     \big(\Gamma^{-1}A+\operatorname{tr}(\Gamma^{-1}A)-QA\big)\Gamma^{-1}Y.
 \]
 The train block $A$ need not be invertible. This confirms the formula of the thesis.
@@ -1988,10 +2019,56 @@ The train block $A$ need not be invertible. This confirms the formula of the the
 \begin{proof}
 \leanok
 Apply Theorem~\ref{thm:zv:kernelObservableAllDepths} with one channel, where
-$W_{ab,cd}=C_w^{2\ell}\big(\sum_{j<\ell}\alpha_j\big)(G_{ac}G_{bd}+G_{ad}G_{bc})$. Contracting
-$D^2g$ with $W$ by Lemma~\ref{lem:zv:regressionDerivatives} gives a trace term and a transposed
-term for each resolvent, and contracting $Dg\otimes Dw/w$ gives the term with $Q$. The identity
-$\Gamma^{-1}A=1-c\,\Gamma^{-1}$ collects them.
+$W^{(\ell)}_{ab,\cdot\cdot}=s\,W_{ab}$, and contract by
+Lemma~\ref{lem:zv:wishartContraction} using $PkE_1=cR^{\top}\Gamma^{-1}$ and
+$\Gamma^{-1}A=1-c\,\Gamma^{-1}$.
+\end{proof}
+
+\begin{theorem}[The reweighted covariance of two kernel observables]
+\label{thm:zv:reweightedKernelCovariance}
+\uses{thm:zv:kernelObservableAllDepths}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_reweighted_covariance_mixedLinearLaw}
+\leanok
+In the setting of Theorem~\ref{thm:zv:kernelObservableAllDepths} let $g_1,g_2$ be $C^2$ at $k$
+with at most linear growth, and $\mathbb E_w f=\mathbb E[f(K)w(K)]/\mathbb E[w(K)]$. Then
+\[
+  r\big(\mathbb E_w[g_1g_2]-\mathbb E_wg_1\,\mathbb E_wg_2\big)\to
+  \tfrac12\sum_{a,b}\big(Dg_1[e_{ab}]\,Dg_2[W_{ab,\cdot\cdot}]
+    +Dg_2[e_{ab}]\,Dg_1[W_{ab,\cdot\cdot}]\big).
+\]
+The weight does not enter at this order.
+\end{theorem}
+\begin{proof}
+\leanok
+Apply Theorem~\ref{thm:zv:kernelObservableAllDepths} to $g_1g_2$, $g_1$ and $g_2$ and use the
+product rule for second derivatives.
+\end{proof}
+
+\begin{theorem}[The first order correction to the predictor covariance, (D.238)--(D.239)]
+\label{thm:zv:predictorCovariance}
+\uses{thm:zv:predictorCorrection, thm:zv:reweightedKernelCovariance,
+lem:zv:regressionDerivatives, lem:zv:wishartContraction}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_reweighted_predictor_covariance}
+\leanok
+In the setting of Theorem~\ref{thm:zv:predictorCorrection} let $T=k(e_2,e_2)$,
+$H=T-R^{\top}\Gamma^{-1}R$, $H_c=H-c\,R^{\top}\Gamma^{-2}R$ and $V=R^{\top}\Gamma^{-2}Y$, and let
+$h$ be the conditional covariance. Then
+\begin{align*}
+  r\Big(&\sigma^2\delta_{jj'}\big(\mathbb E_w h_{\mu\nu}-H_{\mu\nu}\big)
+    +\operatorname{Cov}_w(g_{\mu j},g_{\nu j'})\Big)\\
+  &\to s\Big(\sigma^2\delta_{jj'}\hat M_{\mu\nu}
+    +(Y^{\top}\Gamma^{-1}A\Gamma^{-1}Y)_{jj'}(H_c)_{\mu\nu}+c^2V_{\mu j'}V_{\nu j}\Big),
+\end{align*}
+where
+$\hat M=c^2R^{\top}\Gamma^{-1}(Q-\Gamma^{-1})\Gamma^{-1}R-\operatorname{tr}(\Gamma^{-1}A)\,H_c$.
+With $c=1/(\beta\sigma^2)$ this is (D.238)--(D.239), which are therefore correct; the index
+$\hat\jmath$ in the last term of (D.238) is a misprint for $j$.
+\end{theorem}
+\begin{proof}
+\leanok
+The first term is Theorem~\ref{thm:zv:kernelObservableAllDepths} with $g=h_{\mu\nu}$, the second
+Theorem~\ref{thm:zv:reweightedKernelCovariance}; contract by
+Lemma~\ref{lem:zv:wishartContraction}.
 \end{proof}
 
 \begin{theorem}[(D.112) does not hold from depth two on]
