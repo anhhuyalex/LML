@@ -142,7 +142,9 @@ theorem exists_const_measureReal_far_mass_gt_le :
   set a' : ℝ := m ^ 2 / 15360 with ha'
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have ha'0 : 0 < a' := by positivity
-  have ha'1 : a' ≤ 1 := by rw [ha']; nlinarith
+  have ha'1 : a' ≤ 1 := by
+    rw [ha']
+    linarith only [pow_le_one₀ (n := 2) hm.le hm1.le]
   have hL₁0 : 0 < L₁ := by linarith
   have hL₁' : (Fintype.card κ : ℝ) ≤ N * m ^ 4 / L₁ :=
     hload.trans (div_le_div_of_nonneg_left (by positivity) hL₁0 (le_max_left _ _))
@@ -161,14 +163,14 @@ theorem exists_const_measureReal_far_mass_gt_le :
     Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ0 hh hm hroot
   have hcoef : 1280 * (N * a') ≤ N * (1 - β * (1 - m ^ 2)) / 8 := by
     rw [ha']
-    nlinarith [mul_le_mul_of_nonneg_left ha23 hNr.le]
+    linarith only [mul_le_mul_of_nonneg_left ha23 hNr.le, hNr, mul_nonneg hNr.le (sq_nonneg m)]
   have hgram : ∀ z : EuclideanSpace ℝ κ, ∑ i, ⟪rows i, z⟫ ^ 2 ≤
       (1 + (1 - β * (1 - m ^ 2)) / 8) * N * ‖z‖ ^ 2 := fun z => by
     have h1 := sum_sq_inner_le_of_norm_sum_rankOne_sub_id_le rows Finset.univ
       (t := 1280 * (N * a')) hnot z
     rw [Finset.card_univ] at h1
     refine h1.trans ?_
-    nlinarith [mul_le_mul_of_nonneg_right hcoef (sq_nonneg ‖z‖)]
+    linarith only [mul_le_mul_of_nonneg_right hcoef (sq_nonneg ‖z‖)]
   obtain ⟨-, hrow2, hrow4, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)
     rows fun i => rfl
   exact absurd hω (not_lt.2 (hL₁ rows hβ hN hh hm (e := EuclideanSpace.single k₀ (1 : ℝ))

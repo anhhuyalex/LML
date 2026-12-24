@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
@@ -19,6 +21,9 @@ the estimates behind the `L²` control of a derivative along a Gibbs path.
 The section `Bounds` adds the first-moment version: the bound of a pair average by `2 |R|²` times
 the kernel bound times the first moment of the observable
 (`abs_replicaPairAverage_le_integral_abs`, `abs_integral_replicaPairAverage_tilted_le`).
+
+`memLp_two_and_integral_pi_abs_comp_injective` compares the first two absolute moments of an
+observable of polynomial growth when it is read on some of the replicas of a larger system.
 -/
 
 @[expose] public section
@@ -341,6 +346,31 @@ theorem abs_scaled_inner_sub_le_prod_one_add_norm {Γ E R : Type*}
   rw [add_mul]
   exact add_le_add (mul_le_mul_of_nonneg_left hbound (abs_nonneg _))
     (le_mul_of_one_le_right (abs_nonneg _) (by simpa using pow_le_pow_left₀ zero_le_one hP 2))
+
+/-- Extra replicas do not change the average of `|g|` or of `g²`, where `g` is a function of
+polynomial growth of an observable `X` with a quadratic exponential moment, and `|g|` is square
+integrable. -/
+theorem memLp_two_and_integral_pi_abs_comp_injective {α E R S : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E] [Fintype R] [Fintype S]
+    (μ : Measure α) [IsProbabilityMeasure μ] {e : R → S} (he : Injective e) {X : α → E}
+    (hX : Measurable X) {K : ℝ} (hK : 0 < K)
+    (hexp : Integrable (fun x => Real.exp (‖X x‖ ^ 2 / K)) μ)
+    {g : (R → E) → ℝ} (hg : Measurable g) {C : ℝ} {m : ℕ}
+    (hgb : ∀ x, |g x| ≤ C * ∏ l, (1 + ‖x l‖) ^ m) :
+    MemLp (fun σ : S → α => |g fun l => X (σ (e l))|) 2 (Measure.pi fun _ : S => μ) ∧
+      (∫ σ : S → α, |g fun l => X (σ (e l))| ∂(Measure.pi fun _ : S => μ)) =
+        ∫ σ : R → α, |g fun l => X (σ l)| ∂(Measure.pi fun _ : R => μ) ∧
+      (∫ σ : S → α, |g fun l => X (σ (e l))| ^ 2 ∂(Measure.pi fun _ : S => μ)) =
+        ∫ σ : R → α, g (fun l => X (σ l)) ^ 2 ∂(Measure.pi fun _ : R => μ) := by
+  have hgm : Measurable fun σ : R → α => g fun l => X (σ l) :=
+    hg.comp (Measurable.of_eval fun l => hX.comp (measurable_pi_apply l))
+  refine ⟨memLp_two_pi_comp_injective_of_poly_bound μ he hX hg hgb ?_,
+    integral_pi_comp_injective μ he _
+      (continuous_abs.measurable.comp hgm).aestronglyMeasurable, ?_⟩
+  · simpa only [abs_norm] using
+      integrable_one_add_abs_pow_of_integrable_exp_sq hX.norm.aestronglyMeasurable hK hexp m
+  · simp only [sq_abs]
+    exact integral_pi_comp_injective μ he _ (hgm.pow_const 2).aestronglyMeasurable
 
 end OverlapMoments
 

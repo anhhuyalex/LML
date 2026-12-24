@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.PiStdGaussian
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import TauCeti.Probability.ProductMeasure
 
@@ -74,6 +75,18 @@ theorem ae_nonneg_layerFactorLaw (w : ℕ → ℕ) : ∀ᵐ r ∂layerFactorLaw 
     filter_upwards [ae_nonneg_chiSquaredMeasure (w l)] with x hx
     positivity
 
+/-- The factors of layers of positive width are positive. -/
+theorem ae_pos_layerFactorLaw (w : ℕ → ℕ) :
+    ∀ᵐ r ∂layerFactorLaw w, ∀ j, 0 < w j → 0 < r j := by
+  refine ae_all_iff.2 fun j => ?_
+  by_cases hj : 0 < w j
+  · have h := (measurePreserving_eval_infinitePi
+      (fun l => (chiSquaredMeasure (w l)).map (· / (w l : ℝ))) j).quasiMeasurePreserving.ae
+      (p := fun x => 0 < x) ((ae_map_iff (by fun_prop) measurableSet_Ioi).2
+        (ae_pos_div_chiSquaredMeasure (Nat.cast_pos.2 hj)))
+    filter_upwards [h] with r hr _ using hr
+  · exact ae_of_all _ fun r h => absurd h hj
+
 /-- The variance of a preactivation of layer `l`, when the input has mean square `q` and `r i` is
 the mean square of the outputs of layer `i` divided by their variance. -/
 def layerVariance (p : ℕ → InitHyperparams) (q : ℝ) (r : ℕ → ℝ) : ℕ → ℝ
@@ -132,18 +145,6 @@ theorem measurable_layerVariance (l : ℕ) :
   | succ l ih => simp only [layerVariance_succ]; fun_prop
 
 end LayerVariance
-
-/-- Independent centred Gaussian variables of variance `v` are `√v` times standard ones. -/
-theorem pi_gaussianReal_eq_map_sqrt_mul {κ : Type*} [Fintype κ] (v : ℝ≥0) :
-    (Measure.pi fun _ : κ => gaussianReal 0 v) =
-      (Measure.pi fun _ : κ => gaussianReal 0 1).map fun z j => √(v : ℝ) * z j := by
-  have h : (gaussianReal 0 1).map (√(v : ℝ) * ·) = gaussianReal 0 v := by
-    rw [gaussianReal_map_const_mul, mul_zero, mul_one]
-    congr 1
-    ext
-    exact Real.sq_sqrt v.coe_nonneg
-  rw [← h]
-  exact (Measure.pi_map_pi (f := fun _ => (√(v : ℝ) * ·)) fun _ => by fun_prop).symm
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.FreeEnergyPathODE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
 
 /-!
 # A priori Grönwall bounds on the interpolating free energy fluctuations

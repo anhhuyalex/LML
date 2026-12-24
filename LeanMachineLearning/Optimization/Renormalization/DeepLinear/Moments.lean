@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
@@ -226,18 +227,6 @@ theorem pairingTensor_fin_four [DecidableEq κ] (a : Fin 4 → κ) :
 
 variable [Fintype κ]
 
-/-- Monomials in independent standard Gaussian variables are integrable. -/
-theorem integrable_prod_pi_gaussianReal {n : ℕ} (a : Fin n → κ) :
-    Integrable (fun g => ∏ r, g (a r)) (Measure.pi fun _ : κ => gaussianReal 0 1) := by
-  classical
-  have h (g : κ → ℝ) : ∏ r, g (a r) = ∏ j, g j ^ (Finset.univ.filter fun r => a r = j).card := by
-    rw [← Finset.prod_fiberwise Finset.univ a]
-    refine Finset.prod_congr rfl fun j _ => ?_
-    rw [← Finset.prod_const]
-    exact Finset.prod_congr rfl fun r hr => by rw [(Finset.mem_filter.1 hr).2]
-  simp only [h]
-  exact Integrable.fintype_prod fun j => TauCeti.integrable_pow_gaussianReal 0 1 _
-
 /-- **Wick's theorem** for monomials in independent standard Gaussian variables. -/
 theorem integral_prod_pi_gaussianReal_eq_pairingTensor [DecidableEq κ] {m : ℕ}
     (a : Fin (2 * m) → κ) :
@@ -322,7 +311,9 @@ theorem integrable_prod_eval_linear {k : ℕ} (a : Fin k → Fin n) :
   rw [hmap, integrable_map_measure (Continuous.aestronglyMeasurable (by fun_prop)) (by fun_prop)]
   simp only [Function.comp_def, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin]
-  exact (integrable_sqrt_layerVariance_pow _ p _ _ k).mul_prod (integrable_prod_pi_gaussianReal a)
+  exact (integrable_sqrt_layerVariance_pow _ p _ _ k).mul_prod
+    (integrable_prod_pi_dep_natCard _ a (fun _ y => y) fun _ =>
+      TauCeti.integrable_pow_gaussianReal 0 1 _)
 
 /-- **The joint moments of even order of the output** are a sum over pairings times a moment of the
 random variance. -/

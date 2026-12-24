@@ -171,96 +171,37 @@ theorem sk_T_global_gaussian_moment_uniform
       K / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
-  let valid : ℝ × ℝ × ℝ → Prop := fun θ => θ ∈ Θ
-  let qhf : ℝ × ℝ × ℝ → ℝ := fun θ =>
+  let qh : ℝ × ℝ × ℝ → ℝ := fun θ =>
     ∫ t : ℝ, Real.tanh (θ.1 * t * Real.sqrt θ.2.2 + θ.2.1) ^ 4 ∂gaussianReal 0 1
-  let Dθ : ℝ × ℝ × ℝ → ℝ := fun θ => 1 - θ.1 ^ 2 * (1 - 4 * θ.2.2 + 3 * qhf θ)
-  let Enum : ℝ × ℝ × ℝ → ℝ := fun θ =>
-    (qhf θ - θ.2.2 ^ 2) + θ.1 ^ 2 * (qhf θ - θ.2.2 ^ 2) *
-      ((qhf θ - 2 * θ.2.2 + 1) / (1 - θ.1 ^ 2 * (qhf θ - 2 * θ.2.2 + 1))) +
-      2 * θ.1 ^ 2 * (2 * θ.2.2 + θ.2.2 ^ 2 - 3 * qhf θ) *
-        ((θ.2.2 - qhf θ) * (1 + θ.1 ^ 2 * ((qhf θ - 2 * θ.2.2 + 1) /
-          (1 - θ.1 ^ 2 * (qhf θ - 2 * θ.2.2 + 1)))) / Dθ θ)
-  let cf : ℝ × ℝ × ℝ → ℝ := fun θ => Enum θ / Dθ θ
-  let Tθ : ℝ × ℝ × ℝ → (N : ℕ) → (FinPairs (N + 1) → ℝ) → ℝ := fun θ N g =>
-    ((N + 1 : ℝ)⁻¹ * ∑ i : Fin (N + 1),
-      (∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted
-        (fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N + 1))⁻¹ * θ.1 *
-          (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-          θ.2.1 * ∑ i : Fin (N + 1), (σ i : ℝ)))) *
-      (∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted
-        (fun σ : Fin (N + 1) → ℤˣ => (Real.sqrt (N + 1))⁻¹ * θ.1 *
-          (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-          θ.2.1 * ∑ i : Fin (N + 1), (σ i : ℝ))))) - θ.2.2
-  let Fq : ℝ × ℝ × ℝ → ℕ → Finset ℕ → ℝ := fun θ N s =>
-    ∫ g, Tθ θ N g ^ s.card ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have hcoef : ∀ θ, valid θ → |cf θ| ≤ 14 * A₀ ^ 4 := fun θ hθ =>
-    (sk_global_variance_coefficient_bounds hA₀ (hbd hθ).1 (hΘ.fixedPoint hθ) (hbd hθ).2).2
-  have hc0 : ∀ θ, valid θ → 0 ≤ cf θ := fun θ hθ =>
-    sk_T_global_variance_nonneg hΘ (β := θ.1) (h := θ.2.1) (q := θ.2.2) hθ
-  have hF : ∀ (s : Finset ℕ) (p u : ℕ), p ∈ s → True → u ∈ s →
-      (((s.filter fun j => True ∧ () = ()).erase p).Nonempty →
-        u ∈ (s.filter fun j => True ∧ () = ()).erase p) →
-      ∃ K : ℝ, 0 ≤ K ∧ ∀ θ, valid θ → ∀ N : ℕ,
-        |Fq θ N s - ((((s.filter fun j => True ∧ () = ()).card - 1 : ℕ) : ℝ) *
-          cf θ / (N + 1 : ℝ)) * Fq θ N ((s.erase p).erase u)| ≤
-          K / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-    intro s p u hps _ hus href
-    have hfs : (s.filter fun j => True ∧ () = ()) = s := Finset.filter_true_of_mem fun _ _ =>
-      ⟨trivial, rfl⟩
-    rw [hfs] at href ⊢
-    obtain ⟨C, hC0, hC⟩ := sk_T_global_recurrence_clean hΘ (V := ↥s) ⟨p, hps⟩
-    refine ⟨A₀ * C, by positivity, fun θ hθ N => ?_⟩
-    have h := hC θ.1 θ.2.1 θ.2.2 hθ N
-    rw [Fintype.card_coe] at h
-    have hDθ : A₀⁻¹ ≤ Dθ θ :=
-      (sk_global_variance_coefficient_bounds hA₀ (hbd hθ).1 (hΘ.fixedPoint hθ) (hbd hθ).2).1
-    have hY : ((s.card - 1 : ℕ) : ℝ) * (Enum θ / (N + 1 : ℝ)) *
-        Fq θ N ((s.erase p).erase u) =
-        ((s.card - 1 : ℕ) : ℝ) * (Enum θ / (N + 1 : ℝ)) *
-          (∫ g, Tθ θ N g ^ (s.card - 2) ∂(Measure.pi fun _ : FinPairs (N + 1) =>
-            gaussianReal 0 1)) := by
-      by_cases h1 : s.card = 1
-      · simp [h1]
-      · have hup : u ∈ s.erase p := href (by
-          rw [← Finset.card_pos, Finset.card_erase_of_mem hps]
-          have := Finset.card_pos.mpr (⟨p, hps⟩ : s.Nonempty)
-          omega)
-        have hc : ((s.erase p).erase u).card = s.card - 2 := by
-          rw [Finset.card_erase_of_mem hup, Finset.card_erase_of_mem hps]
-          omega
-        simp only [Fq, hc]
-    have h' : |Dθ θ * Fq θ N s - ((s.card - 1 : ℕ) : ℝ) * (Enum θ / (N + 1 : ℝ)) *
-        Fq θ N ((s.erase p).erase u)| ≤ C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-      rw [hY]
-      exact h
-    have := div_recurrence_step (Fq θ N s) (Fq θ N ((s.erase p).erase u)) (Dθ θ)
-      (((s.card - 1 : ℕ) : ℝ) * (Enum θ / (N + 1 : ℝ))) _ hA₀0 hDθ h'
-    have hn : ((s.card - 1 : ℕ) : ℝ) * (Enum θ / (N + 1 : ℝ)) / Dθ θ =
-        ((s.card - 1 : ℕ) : ℝ) * cf θ / (N + 1 : ℝ) := by
-      simp only [cf]
-      have : Dθ θ ≠ 0 := ((inv_pos.2 hA₀0).trans_le hDθ).ne'
-      field_simp
-    rw [hn] at this
-    calc _ ≤ _ := this
-      _ = A₀ * C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by ring
-  obtain ⟨K, hK0, hK⟩ := ProbabilityTheory.exists_gaussian_class_moment_error_smul (J := ℕ)
-    (ι := Unit) (Θ := ℝ × ℝ × ℝ) (fun _ => True) (fun _ => ()) valid Fq cf
-    (14 * A₀ ^ 4) hc0 hcoef hF
-    (Finset.range k)
+  let α : ℝ × ℝ × ℝ → ℝ := fun θ => qh θ - 2 * θ.2.2 + 1
+  let D : ℝ × ℝ × ℝ → ℝ := fun θ => 1 - θ.1 ^ 2 * (1 - 4 * θ.2.2 + 3 * qh θ)
+  let E0 : ℝ × ℝ × ℝ → ℝ := fun θ => (qh θ - θ.2.2 ^ 2) +
+    θ.1 ^ 2 * (qh θ - θ.2.2 ^ 2) * (α θ / (1 - θ.1 ^ 2 * α θ)) +
+    2 * θ.1 ^ 2 * (2 * θ.2.2 + θ.2.2 ^ 2 - 3 * qh θ) *
+      ((θ.2.2 - qh θ) * (1 + θ.1 ^ 2 * (α θ / (1 - θ.1 ^ 2 * α θ))) / D θ)
+  let b : ℝ × ℝ × ℝ → (N : ℕ) → (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun θ N g i =>
+    ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted ((skEnergy% N θ.1 θ.2.1) g))
+  let ν : ℝ × ℝ × ℝ → ℕ → ℕ → ℝ := fun θ N k =>
+    ∫ g, ((N + 1 : ℝ)⁻¹ * ∑ i, b θ N g i * b θ N g i - θ.2.2) ^ k
+      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+  have hbounds θ (hθ : θ ∈ Θ) : A₀⁻¹ ≤ D θ ∧ |E0 θ / D θ| ≤ 14 * A₀ ^ 4 :=
+    sk_global_variance_coefficient_bounds hA₀ (hbd hθ).1 (hΘ.fixedPoint hθ) (hbd hθ).2
+  obtain ⟨K, hK0, hK⟩ := exists_gaussian_moment_error_smul_of_recurrence (· ∈ Θ) ν
+    (fun θ => E0 θ / D θ) (14 * A₀ ^ 4) (fun θ hθ => sk_T_global_variance_nonneg hΘ hθ)
+    (fun θ hθ => (hbounds θ hθ).2) (fun k hk => by
+      obtain ⟨C, hC0, hC⟩ := sk_T_global_recurrence_clean hΘ (V := Fin k) ⟨0, hk⟩
+      refine ⟨A₀ * C, by positivity, fun θ hθ N => ?_⟩
+      have h := hC θ.1 θ.2.1 θ.2.2 hθ N
+      rw [Fintype.card_fin] at h
+      refine Eq.trans_le ?_ ((div_recurrence_step (ν θ N k) (ν θ N (k - 2)) (D θ)
+        (((k - 1 : ℕ) : ℝ) * (E0 θ / (N + 1 : ℝ))) _ hA₀0
+        (hbounds θ hθ).1 h).trans_eq (mul_div_assoc _ _ _).symm)
+      rw [Real.norm_eq_abs, smul_eq_mul]
+      ring_nf) k
   refine ⟨K, hK0, fun β h q hx N => ?_⟩
-  have hfix := hΘ.fixedPoint hx
-  intro Esk bmean Tg qh α D B2 E0
+  have h0 : ν (β, h, q) N 0 = 1 := by simp [ν]
   have h1 := hK (β, h, q) hx N
-  have hfilt1 : (Finset.range k).filter (fun j => ¬True) = ∅ := by simp
-  have hF0 : Fq (β, h, q) N ∅ = 1 := by simp [Fq]
-  simp only [hfilt1, and_self, Finset.filter_true, Finset.card_range, Finset.univ_unique,
-    Finset.prod_singleton, hF0] at h1
-  have hFk : Fq (β, h, q) N (Finset.range k) =
-      ∫ g, Tg g ^ k ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-    simp only [Fq, Finset.card_range]
-    rfl
-  rw [hFk, smul_eq_mul, mul_one, Real.norm_eq_abs] at h1
+  rw [h0, smul_eq_mul, mul_one] at h1
   exact h1
 
 end SpinGlasses

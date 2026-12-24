@@ -71,7 +71,7 @@ theorem sk_T_single_square_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : 
 
 /-- **`𝔼 T_{xy}² T^j` (Proposition 1.10.4 for one squared pair and `j` globals).** -/
 theorem sk_T_pair_square_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R : Type*} [Fintype R] [LinearOrder R] {x y : R} (hxy : x ≠ y) (j : ℕ) :
+    {R : Type*} [Fintype R] {x y : R} (hxy : x ≠ y) (j : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
@@ -88,6 +88,7 @@ theorem sk_T_pair_square_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
       (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) *
       ∫ g, Tg g ^ j ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((j + 3 : ℕ) : ℝ) / 2) := by
+  let _ : LinearOrder R := LinearOrder.lift' (Fintype.equivFin R) (Fintype.equivFin R).injective
   wlog hlt : x < y generalizing x y
   · simpa only [mul_comm (((_ : ℤˣ) : ℝ) - _) (((_ : ℤˣ) : ℝ) - _)] using
       this hxy.symm (lt_of_le_of_ne (not_lt.1 hlt) hxy.symm)
@@ -113,7 +114,7 @@ theorem sk_T_pair_square_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
 reference of Proposition 1.10.4 vanish. -/
 theorem sk_T_pair_two_singles_moment_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R : Type*} [Fintype R] [LinearOrder R] {x y : R} (hxy : x ≠ y) (j : ℕ) :
+    {R : Type*} [Fintype R] {x y : R} (hxy : x ≠ y) (j : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
@@ -129,6 +130,7 @@ theorem sk_T_pair_two_singles_moment_uniform
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((j + 4 : ℕ) : ℝ) / 2) := by
+  let _ : LinearOrder R := LinearOrder.lift' (Fintype.equivFin R) (Fintype.equivFin R).injective
   wlog hlt : x < y generalizing x y
   · obtain ⟨C, hC0, hC⟩ := this hxy.symm (lt_of_le_of_ne (not_lt.1 hlt) hxy.symm)
     refine ⟨C, hC0, fun β h q hx N => ?_⟩

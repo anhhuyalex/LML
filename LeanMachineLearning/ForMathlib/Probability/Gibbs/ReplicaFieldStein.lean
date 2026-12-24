@@ -63,15 +63,18 @@ private theorem memLp_fun_sub {X : Type*} [MeasurableSpace X] {m : Measure X} {p
   hf.sub hg
 
 /-- Closes the goal that a polynomial expression in essentially bounded functions is essentially
-bounded, given the hypotheses on the factors in the local context. -/
-local macro "memLp_top" : tactic => `(tactic|
-  repeat' first
-    | with_reducible refine memLp_finsetSum _ fun _ _ => ?_
-    | with_reducible refine memLp_fun_add ?_ ?_
-    | with_reducible refine memLp_fun_sub ?_ ?_
-    | with_reducible refine MemLp.const_mul ?_ _
-    | with_reducible refine MemLp.fun_mul (p := ⊤) (q := ⊤) ?_ ?_
-    | with_reducible apply_assumption)
+bounded. The facts on the factors are listed, since searching the context for them is slow. -/
+local syntax "memLp_top" "[" term,* "]" : tactic
+
+macro_rules
+  | `(tactic| memLp_top [$ts,*]) => `(tactic|
+    repeat' first
+      | with_reducible first $[| exact $ts]*
+      | with_reducible refine memLp_finsetSum _ fun _ _ => ?_
+      | with_reducible refine memLp_fun_add ?_ ?_
+      | with_reducible refine memLp_fun_sub ?_ ?_
+      | with_reducible refine MemLp.const_mul ?_ _
+      | with_reducible refine MemLp.fun_mul (p := ⊤) (q := ⊤) ?_ ?_)
 
 namespace MeasureTheory
 
@@ -317,7 +320,7 @@ theorem integral_fieldDeriv_add_replicaDiff_eq [DecidableEq R] (ν : Measure α)
     linear_combination h
   all_goals try intro o
   all_goals refine MemLp.integrable le_top ?_
-  all_goals memLp_top
+  all_goals memLp_top [mF, mF' _, mF'' _ _, mv₁ _, mv₂ _, mb _, mβ _]
 
 
 end MeasureTheory
@@ -625,7 +628,7 @@ theorem fieldCrossTerm_add [DecidableEq R] (ν : Measure α) [IsProbabilityMeasu
     ring
   all_goals
     refine MemLp.integrable le_top ?_
-    memLp_top
+    memLp_top [mF, mF' _, mF'' _ _, mv₁ _, mU₁ _ _, mU₂ _ _]
 
 /-- The cross-replica part is additive in the kernel: finite sums. -/
 theorem fieldCrossTerm_finset_sum [DecidableEq R] {ι : Type*} (ν : Measure α)

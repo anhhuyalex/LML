@@ -632,112 +632,31 @@ theorem integral_deform_sub_linear_isBigO [IsProbabilityMeasure μ]
       (fun ε ↦ (∫ x, O x ∂deform μ V ε) - (∫ x, O x ∂μ) +
         ε • covarianceWith μ O V)
       (fun ε : ℝ ↦ ε ^ 2) := by
-  let l : Filter ℝ := nhdsWithin 0 (Set.Ici 0)
-  let sq : ℝ → ℝ := fun ε => ε ^ 2
-  let Z : ℝ → ℝ := fun ε => mgf V μ (-ε)
-  let N : ℝ → E := weightedIntegral μ V O
-  let C : E := ∫ x, O x ∂μ
-  let A : E := ∫ x, V x • O x ∂μ
-  let B : ℝ := ∫ x, V x ∂μ
-  let w : ℝ → ℝ := fun ε => (Z ε)⁻¹
-  let rZ : ℝ → ℝ := fun ε => Z ε - 1 + ε * B
-  let rN : ℝ → E := fun ε => N ε - C + ε • A
-  have hZrem : Asymptotics.IsBigO l rZ sq := by
-    simpa [l, sq, Z, B, rZ] using
-      partitionFunction_sub_linear_isBigO (μ := μ) hVnonneg hV hV2
-  have hNrem : Asymptotics.IsBigO l rN sq := by
-    simpa [l, sq, N, C, A, rN] using
-      weightedIntegral_sub_linear_isBigO (μ := μ) hVnonneg hV hO hV2O
-  -- `ε ^ 2` is `o(ε)` at zero on the right half-line.
-  have hsq_id : Asymptotics.IsLittleO l sq (fun ε : ℝ => ε) := by
-    have h0 : Asymptotics.IsLittleO (𝓝 0) (fun ε : ℝ => ε ^ 2) (fun ε : ℝ => ε) := by
-      simpa using (Asymptotics.isLittleO_pow_id (n := 2) (𝕜 := ℝ) (by norm_num : 1 < (2 : ℕ)))
-    simpa [l, sq] using h0.mono (nhdsWithin_le_nhds (s := Set.Ici 0) (a := 0))
-  -- `ε * B` is `O(ε)`.
-  have hεB : Asymptotics.IsBigO l (fun ε => ε * B) (fun ε : ℝ => ε) := by
-    simpa using ((Asymptotics.isBigO_refl (fun ε : ℝ => ε) l).mul
-      (Asymptotics.isBigO_const_one (F := ℝ) B l)).congr_right (fun _ => mul_one _)
-  -- `Z` is continuous at zero, tends to `1`, and is eventually nonzero.
-  have hsq0 : Tendsto sq l (𝓝 0) := by
-    have h0 : Tendsto (fun ε : ℝ => ε ^ 2) (𝓝 0) (𝓝 0) := by
-      simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).pow 2
-    simpa [l, sq] using tendsto_nhdsWithin_of_tendsto_nhds (s := Set.Ici 0) h0
-  have hZtend : Tendsto Z l (𝓝 1) := by
-    have hεB0 : Tendsto (fun ε => ε * B) l (𝓝 0) := by
-      simpa [l, mul_comm] using tendsto_nhdsWithin_of_tendsto_nhds (s := Set.Ici 0)
-        ((tendsto_id (x := 𝓝 (0 : ℝ))).const_mul B)
-    have hZsub1 : Tendsto (fun ε => Z ε - 1) l (𝓝 0) := by
-      have hsub : Tendsto (fun ε => rZ ε - ε * B) l (𝓝 (0 - 0)) :=
-        (hZrem.trans_tendsto hsq0).sub hεB0
-      have hcongr : ∀ ε, rZ ε - ε * B = Z ε - 1 := fun ε => by
-        dsimp [rZ]
-        ring
-      simpa using Tendsto.congr hcongr hsub
-    have hadd : Tendsto (fun ε => (Z ε - 1) + 1) l (𝓝 (0 + 1)) :=
-      hZsub1.add (tendsto_const_nhds (x := (1 : ℝ)))
-    have hcongr : ∀ ε, (Z ε - 1) + 1 = Z ε := fun ε => by ring
-    simpa using Tendsto.congr hcongr hadd
-  have hZne0 : ∀ᶠ ε in l, Z ε ≠ 0 := hZtend.eventually_ne (by norm_num : (1 : ℝ) ≠ 0)
-  have hw_tend : Tendsto w l (𝓝 1) := by
-    simpa [w] using hZtend.inv₀ (by norm_num : (1 : ℝ) ≠ 0)
-  have hw_bigO : Asymptotics.IsBigO l w (fun _ : ℝ => (1 : ℝ)) := hw_tend.isBigO_one ℝ
-  -- `sZ := w - 1` is `O(ε)`, and `tZ := w - 1 - ε * B` is `O(ε²)`.
-  have hrZ_id : Asymptotics.IsBigO l rZ (fun ε : ℝ => ε) :=
-    (hZrem.trans_isLittleO hsq_id).isBigO
-  have h1mZ : Asymptotics.IsBigO l (fun ε => 1 - Z ε) (fun ε : ℝ => ε) := by
-    exact (hεB.sub hrZ_id).congr_left (fun ε => by dsimp [rZ]; ring)
-  have hwsub : Asymptotics.IsBigO l (fun ε => w ε - 1) (fun ε : ℝ => ε) := by
-    have heq : (fun ε => w ε - 1) =ᶠ[l] fun ε => (1 - Z ε) * w ε := by
-      filter_upwards [hZne0] with ε hε
-      have hsZ : w ε - 1 = (1 - Z ε) * w ε := by
-        dsimp [w]
-        field_simp [hε]
-      exact hsZ
-    have hRHS : Asymptotics.IsBigO l (fun ε => (1 - Z ε) * w ε) (fun ε : ℝ => ε) := by
-      simpa using (h1mZ.mul hw_bigO).congr_right (fun _ => mul_one _)
-    exact hRHS.congr' heq.symm (EventuallyEq.refl l (fun ε : ℝ => ε))
-  have htZ : Asymptotics.IsBigO l (fun ε => w ε - 1 - ε * B) sq := by
-    have heq : (fun ε => w ε - 1 - ε * B) =ᶠ[l]
-        fun ε => (ε * B) * (w ε - 1) - rZ ε * w ε := by
-      filter_upwards [hZne0] with ε hε
-      have hsZ : w ε - 1 = (1 - Z ε) * w ε := by
-        dsimp [w]
-        field_simp [hε]
-      rw [hsZ]
-      dsimp [w, rZ]
-      field_simp [hε]
-      ring
-    have hRHS : Asymptotics.IsBigO l
-        (fun ε => (ε * B) * (w ε - 1) - rZ ε * w ε) sq := by
-      have h1 : Asymptotics.IsBigO l (fun ε => (ε * B) * (w ε - 1)) sq := by
-        simpa [sq, pow_two] using (hεB.mul hwsub).congr_right (fun ε => (pow_two ε).symm)
-      have h2 : Asymptotics.IsBigO l (fun ε => rZ ε * w ε) sq := by
-        simpa [sq] using (hZrem.mul hw_bigO).congr_right (fun _ => mul_one _)
-      exact h1.sub h2
-    exact hRHS.congr' heq.symm (EventuallyEq.refl l sq)
-  -- The normalized remainder splits pointwise as
-  -- `(w - 1 - εB) • C - (w - 1) • (ε • A) + w • rN`, each piece of which is `O(ε²)`.
-  have hq_pieces : Asymptotics.IsBigO l
-      (fun ε => (w ε - 1 - ε * B) • C - (w ε - 1) • (ε • A) + w ε • rN ε) sq := by
-    have hC1 : Asymptotics.IsBigO l (fun ε => (w ε - 1 - ε * B) • C) sq := by
-      have hsmul := htZ.smul (Asymptotics.isBigO_const_one (F := ℝ) C l)
-      simpa [sq, smul_eq_mul] using hsmul.congr_right (fun ε => by simp [sq, smul_eq_mul])
-    have hC2 : Asymptotics.IsBigO l (fun ε => (w ε - 1) • (ε • A)) sq := by
-      have hεA : Asymptotics.IsBigO l (fun ε => ε • A) (fun ε : ℝ => ε) := by
-        have hsmul := (Asymptotics.isBigO_refl (fun ε : ℝ => ε) l).smul
-          (Asymptotics.isBigO_const_one (F := ℝ) A l)
-        simpa [smul_eq_mul] using hsmul.congr_right (fun ε => by simp [smul_eq_mul])
-      have hprod : Asymptotics.IsBigO l (fun ε => (w ε - 1) • (ε • A))
-          (fun ε : ℝ => ε • ε) := hwsub.smul hεA
-      simpa [sq, smul_eq_mul] using hprod.congr_right (fun ε => by simp [pow_two, smul_eq_mul])
-    have hC3 : Asymptotics.IsBigO l (fun ε => w ε • rN ε) sq := by
-      have hsmul := hw_bigO.smul hNrem
-      simpa [sq, smul_eq_mul] using hsmul.congr_right (fun ε => by simp [sq, smul_eq_mul])
-    exact hC1.sub hC2 |>.add hC3
-  have hq : Asymptotics.IsBigO l (fun ε => w ε • N ε - C + ε • (A - B • C)) sq := by
-    exact hq_pieces.congr (fun ε => by dsimp [rN]; module) (fun _ => rfl)
-  simpa [l, sq, Z, N, C, A, B, w, rZ, rN, covarianceWith,
-    integral_deform_eq_inv_smul_weightedIntegral] using hq
+  set l : Filter ℝ := nhdsWithin 0 (Set.Ici 0)
+  have hZ := partitionFunction_sub_linear_isBigO (μ := μ) hVnonneg hV hV2
+  have hN := weightedIntegral_sub_linear_isBigO (μ := μ) hVnonneg hV hO hV2O
+  have hid : Tendsto (fun ε : ℝ ↦ ε) l (𝓝 0) := tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
+  have hsq : Asymptotics.IsBigO l (fun ε : ℝ ↦ ε ^ 2) (fun ε ↦ ε) :=
+    (Asymptotics.isLittleO_pow_id one_lt_two).isBigO.mono nhdsWithin_le_nhds
+  -- `Z(ε) - 1 = O(ε)`; hence `Z(ε) → 1`, and `Z(ε)⁻¹` is bounded.
+  have hZ₁ : Asymptotics.IsBigO l (fun ε ↦ mgf V μ (-ε) - 1) (fun ε ↦ ε) :=
+    ((hZ.trans hsq).sub ((Asymptotics.isBigO_refl _ l).const_mul_left (∫ x, V x ∂μ))).congr_left
+      fun ε ↦ by ring
+  have hZlim : Tendsto (fun ε ↦ mgf V μ (-ε)) l (𝓝 1) :=
+    tendsto_sub_nhds_zero_iff.1 (hZ₁.trans_tendsto hid)
+  have hsmul {f : ℝ → ℝ} (hf : Asymptotics.IsBigO l f (fun ε ↦ ε ^ 2)) (c : E) :
+      Asymptotics.IsBigO l (fun ε ↦ f ε • c) (fun ε ↦ ε ^ 2) := by
+    simpa using hf.smul (Asymptotics.isBigO_const_one ℝ c l)
+  -- After multiplication by `Z(ε)` the remainder consists of three terms of order `ε²`.
+  have hrem := ((hZlim.inv₀ one_ne_zero).isBigO_one ℝ).smul
+    ((hN.sub (hsmul hZ (∫ x, O x ∂μ))).add
+      (hsmul (((Asymptotics.isBigO_refl _ l).mul hZ₁).congr_right fun ε ↦ (sq ε).symm)
+        (covarianceWith μ O V)))
+  refine (hrem.congr' ?_ (.of_eq (funext fun ε ↦ one_smul ℝ _)))
+  filter_upwards [hZlim.eventually_ne one_ne_zero] with ε hε
+  rw [integral_deform_eq_inv_smul_weightedIntegral, inv_smul_eq_iff₀ hε, smul_add, smul_sub,
+    smul_inv_smul₀ hε, covarianceWith_def]
+  module
 
 /-- Products preserve a first-order expansion with a quadratic remainder.
 

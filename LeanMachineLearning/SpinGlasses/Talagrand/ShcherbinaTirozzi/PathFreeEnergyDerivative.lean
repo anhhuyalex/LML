@@ -42,14 +42,9 @@ variances `Q`, `t ρ - Q` and `h² + R` is positive at `t` or vanishes near `t`.
 and `T k` are the means of `u k'` and `u k'' + (u k')²` over the variable `ξ`, and `G ω` is the
 Gibbs measure at `t`. No convexity is used, and `κ > 0` does not depend on `t`. -/
 theorem hasDerivAt_path_freeEnergy {κ h ρ D t : ℝ} (hN : 0 < N) (hκ : 0 < κ) (ht : t < 1)
-    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Differentiable ℝ (u k))
-    (hu' : ∀ k, Differentiable ℝ (deriv (u k))) (hu0 : ∀ k y, u k y ≤ 0)
-    (huD : ∀ k y, -D * (1 + |y|) ≤ u k y) (hD : ∀ k y, |deriv (u k) y| ≤ D)
-    (hD₂ : ∀ k y, |deriv (deriv (u k)) y| ≤ D) {Q Q' R R' : ℝ → ℝ}
-    (hQ : ∀ᶠ r in 𝓝 t, HasDerivAt Q (Q' r) r ∧ ContinuousAt Q' r)
-    (hR : ∀ᶠ r in 𝓝 t, HasDerivAt R (R' r) r ∧ ContinuousAt R' r)
-    (hQ0 : 0 < Q t ∨ ∀ᶠ r in 𝓝 t, Q r = 0) (hw0 : 0 < t * ρ - Q t ∨ ∀ᶠ r in 𝓝 t, r * ρ - Q r = 0)
-    (hR0 : 0 < h ^ 2 + R t ∨ ∀ᶠ r in 𝓝 t, h ^ 2 + R r = 0) {A T : Fin M → ℝ → ℝ}
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, IsSoftPotential D (u k)) {Q Q' R R' : ℝ → ℝ}
+    (hQ : IsPathVariance Q Q' t) (hw0 : 0 < t * ρ - Q t ∨ ∀ᶠ r in 𝓝 t, r * ρ - Q r = 0)
+    (hR : IsPathVariance (fun r => h ^ 2 + R r) R' t) {A T : Fin M → ℝ → ℝ}
     (hA : ∀ k y, A k y = ∫ ξ, deriv (u k) (y + √(t * ρ - Q t) * ξ)
       ∂(gaussianReal 0 1).tilted fun ξ => u k (y + √(t * ρ - Q t) * ξ))
     (hT : ∀ k y, T k y = ∫ ξ, (deriv (deriv (u k)) (y + √(t * ρ - Q t) * ξ) +
@@ -77,12 +72,12 @@ theorem hasDerivAt_path_freeEnergy {κ h ρ D t : ℝ} (hN : 0 < N) (hκ : 0 < �
     (fun i σ => PiLp.norm_apply_le σ i) (q := fun σ => κ * ‖σ‖ ^ 2) (by fun_prop)
     (fun _ => le_rfl) (L := κ)
     (fun σ hσ => mul_le_of_le_one_right hκ.le (pow_le_one₀ (norm_nonneg _) hσ))
-    (fun k => ⟨hu k, hu' k, hu0 k, huD k, hD k, hD₂ k⟩) (a := fun r => (1 - r) / N)
+    hu (a := fun r => (1 - r) / N)
     (a' := fun _ => -(N : ℝ)⁻¹) (b := Q) (b' := Q') (w := fun r => r * ρ - Q r)
     (w' := fun r => ρ - Q' r) (s := fun r => h ^ 2 + R r) (s' := R')
     ⟨.inl (div_pos (sub_pos.2 ht) hN'), .of_forall fun r => ⟨?_, continuousAt_const⟩⟩
-    ⟨hQ0, hQ⟩ ⟨hw0, hQ.mono fun r hr => ⟨?_, continuousAt_const.sub hr.2⟩⟩
-    ⟨hR0, hR.mono fun r hr => ⟨hr.1.const_add _, hr.2⟩⟩ hA hT hY' he hG rfl (add_sub_cancel _ _)
+    hQ ⟨hw0, hQ.eventually_hasDerivAt.mono fun r hr => ⟨?_, continuousAt_const.sub hr.2⟩⟩
+    hR hA hT hY' he hG rfl (add_sub_cancel _ _)
   · refine key.congr_deriv (integral_congr_ae (ae_of_all _ fun ω => ?_))
     simp only [EuclideanSpace.real_norm_sq_eq, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
       mul_comm]

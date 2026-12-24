@@ -14,6 +14,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementSc
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import TauCeti.Analysis.Calculus.Deriv.Second
 
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityFullDisorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavitySecondOrder
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapProductRate
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSAccuracy
@@ -76,45 +77,8 @@ theorem shcherbinaTirozziAuxCavityMarked_one {L : Type*} [Fintype L] {n : ℕ} {
     have hpos : 0 < U x := Real.exp_pos (u x)
     rw [abs_div, abs_of_pos hpos, div_le_iff₀ hpos]
     exact hUb (e i) (he i) x
-  let S (w : Fin (N + 1) ⊕ Unit → ℝ) (p : ℝ^(N + 1) × ℝ) :=
-    Real.sqrt 1 * ((Real.sqrt (N + 1))⁻¹ *
-      ((∑ i : Fin N, w (Sum.inl i.castSucc) * p.1 i.castSucc) +
-        Real.sqrt t * (w (Sum.inl (Fin.last N)) * p.1 (Fin.last N)))) +
-      Real.sqrt (1 - 1) * (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (ρ - q) * p.2)
-  let G_obs (w : Fin (N + 1) ⊕ Unit → ℝ) (σ : L → ℝ^(N + 1) × ℝ) :=
-    g (fun i => (σ i).1) * ∏ i, ψ i (S w (σ i))
-  have hSm : Measurable fun p : (Fin (N + 1) ⊕ Unit → ℝ) × (ℝ^(N + 1) × ℝ) => S p.1 p.2 := by
-    have hw (k : Fin (N + 1) ⊕ Unit) :
-        Measurable fun p : (Fin (N + 1) ⊕ Unit → ℝ) × (ℝ^(N + 1) × ℝ) => p.1 k :=
-      (measurable_pi_apply k).comp measurable_fst
-    have hx (i : Fin (N + 1)) :
-        Measurable fun p : (Fin (N + 1) ⊕ Unit → ℝ) × (ℝ^(N + 1) × ℝ) => p.2.1 i :=
-      (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable.comp
-        measurable_snd.fst
-    exact ((((Finset.measurable_sum _ fun i _ => (hw (Sum.inl i.castSucc)).mul
-      (hx i.castSucc)).add (((hw (Sum.inl (Fin.last N))).mul (hx (Fin.last N))).const_mul
-        _)).const_mul _).const_mul _).add
-      ((((hw (Sum.inr ())).const_mul _).add
-        (measurable_snd.snd.const_mul _)).const_mul _)
-  have hGm : Measurable fun p : (Fin (N + 1) ⊕ Unit → ℝ) × (L → ℝ^(N + 1) × ℝ) =>
-      G_obs p.1 p.2 := by
-    refine (hg.comp (measurable_pi_iff.2 fun i => measurable_fst.comp
-      ((measurable_pi_apply i).comp measurable_snd))).mul
-      (Finset.measurable_prod _ fun i _ => (hψm i).comp ?_)
-    fun_prop
-  have hGb (w : Fin (N + 1) ⊕ Unit → ℝ) (σ : L → ℝ^(N + 1) × ℝ) :
-      |G_obs w σ| ≤ |C_g| * C_U ^ Fintype.card L * ∏ i, (1 + ‖σ i‖) ^ m := by
-    have hg' := abs_comp_le_prod_of_injective hgb (g := Prod.fst) norm_fst_le
-      Function.injective_id σ
-    have hp : |∏ i, ψ i (S w (σ i))| ≤ C_U ^ Fintype.card L :=
-      Finset.univ.abs_prod_le_pow_card fun i _ => hψb i _
-    dsimp only [G_obs]
-    rw [abs_mul, mul_right_comm]
-    exact mul_le_mul hg' hp (abs_nonneg _) ((abs_nonneg _).trans hg')
-  have hint := integrable_shcherbinaTirozziAuxCavity_shared (N := N) (M := M) (h := h) hκ r hrr
-    ht₀ ht₁ zero_le_one le_rfl q ρ hu hu₀ hDu (G_obs := G_obs) hGm hGb
-  have hshared := integral_shcherbinaTirozziAuxCavity_eq_shared (N := N) (M := M) (h := h) r
-    rBar t 1 q ρ u G_obs hint
+  have hshared := (integrable_and_integral_shcherbinaTirozziAuxCavity_eq_shared (N := N) (M := M)
+    (h := h) hκ r hrr ht₀ ht₁ ⟨zero_le_one, le_rfl⟩ q ρ hu hu₀ hDu hψm hψb hg hgb).2
   refine Eq.trans (Eq.trans ?_ hshared) ?_
   · rfl
   let G (d : CavDis[N, M + 1]) :=
@@ -123,32 +87,24 @@ theorem shcherbinaTirozziAuxCavityMarked_one {L : Type*} [Fintype L] {n : ℕ} {
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 x)
   refine (integral_congr_ae (ae_of_all _ fun p => ?_)).trans
     ((integral_fun_fst (ν := gaussianReal 0 1) G).trans (by rw [probReal_univ, one_smul]))
-  have hS1 (x : ℝ^(N + 1) × ℝ) :
-      S (Sum.elim (p.1.2.1 (Fin.last M)) fun _ : Unit => p.2) x =
+  have hS1 (x : ℝ^(N + 1) × ℝ) : Real.sqrt 1 * cfield[N, t, p.1.2.1, Fin.last M, x.1] +
+      Real.sqrt (1 - 1) * (Real.sqrt q * p.2 + Real.sqrt (ρ - q) * x.2) =
         cfield[N, t, p.1.2.1, Fin.last M, x.1] := by
-    simp only [S, Sum.elim_inl, Real.sqrt_one, one_mul, sub_self, Real.sqrt_zero, zero_mul,
-      add_zero]
-  have hE : (fun x : ℝ^(N + 1) × ℝ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u)
-          (fun j => p.1.2.1 j.castSucc) p.1.2.2 x.1 +
-        u (Real.sqrt 1 * ((Real.sqrt (N + 1))⁻¹ *
-            ((∑ i : Fin N, p.1.2.1 (Fin.last M) i.castSucc * x.1 i.castSucc) +
-              Real.sqrt t * (p.1.2.1 (Fin.last M) (Fin.last N) * x.1 (Fin.last N)))) +
-          Real.sqrt (1 - 1) * (Real.sqrt q * p.2 + Real.sqrt (ρ - q) * x.2))) =
-      fun x => (-shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2
-        x.1) +
-        (0 : ℝ → ℝ) x.2 := funext fun x => by
     simp only [Real.sqrt_one, one_mul, sub_self, Real.sqrt_zero, zero_mul, add_zero]
-    rw [neg_shcherbinaTirozziCavityHamiltonian_succ]
-    simp only [Pi.zero_apply, add_zero]
+  have hE (x : ℝ^(N + 1) × ℝ) :
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u)
+          (fun j => p.1.2.1 j.castSucc) p.1.2.2 x.1 + u cfield[N, t, p.1.2.1, Fin.last M, x.1] =
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 x.1 +
+          (0 : ℝ → ℝ) x.2 := by
+    rw [neg_shcherbinaTirozziCavityHamiltonian_succ, Pi.zero_apply, add_zero]
   have h := integral_pi_tilted_prod_add_mul (μ := (volume : Measure (ℝ^(N + 1))))
     (ν := gaussianReal 0 1) (ι := L)
     (fun x => -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1.1 (fun _ => u) p.1.2.1 p.1.2.2 x)
     (0 : ℝ → ℝ)
     (fun a : L → ℝ^(N + 1) => g a * ∏ i, ψ i cfield[N, t, p.1.2.1, Fin.last M, a i])
     (fun _ => 1)
-  dsimp only [G_obs, G]
-  simp only [hS1, hE]
+  dsimp only [G]
+  simp only [shcherbinaTirozziAuxGibbs_def, shcherbinaTirozziAuxField_def, hS1, hE]
   simpa using h
 
 /-- At `v = 0` with all orders zero, the thermal variables drop out of the marked average. -/

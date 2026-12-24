@@ -94,36 +94,22 @@ theorem tendsto_prod_one_add_div_of_tendsto_sum_inv {L : I → List ℕ} {r : �
     (hL : ∀ N, ∀ᶠ i in l, ∀ n ∈ L i, N ≤ n)
     (hr : Tendsto (fun i => ((L i).map fun n : ℕ => (n : ℝ)⁻¹).sum) l (𝓝 r)) :
     Tendsto (fun i => ((L i).map fun n : ℕ => 1 + c / (n : ℝ)).prod) l (𝓝 (Real.exp (c * r))) := by
-  have hr' : Tendsto (fun i => ∑ j : Fin (L i).length, ((L i)[j.val] : ℝ)⁻¹) l (𝓝 r) :=
-    hr.congr fun i => (Fin.sum_univ_fun_getElem (L i) fun n : ℕ => (n : ℝ)⁻¹).symm
-  have hsq : Tendsto (fun i => ∑ j : Fin (L i).length, ((L i)[j.val] : ℝ)⁻¹ ^ 2) l (𝓝 0) := by
-    refine tendsto_order.2 ⟨fun a ha => Eventually.of_forall fun i => ha.trans_le (by positivity),
-      fun a ha => ?_⟩
-    have hN : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * (r + 1)) atTop (𝓝 0) := by
-      simpa using tendsto_inv_atTop_nhds_zero_nat.mul_const (r + 1)
-    obtain ⟨N, haN, hN0⟩ := ((hN.eventually_lt_const ha).and (eventually_gt_atTop 0)).exists
-    filter_upwards [hL N, hr'.eventually_lt_const (lt_add_one r)] with i hi hri
-    calc ∑ j : Fin (L i).length, ((L i)[j.val] : ℝ)⁻¹ ^ 2
-        ≤ ∑ j : Fin (L i).length, (N : ℝ)⁻¹ * ((L i)[j.val] : ℝ)⁻¹ := by
-          refine Finset.sum_le_sum fun j _ => ?_
-          rw [sq]
-          have : (N : ℝ) ≤ (L i)[j.val] := Nat.cast_le.2 (hi _ (List.getElem_mem _))
-          gcongr
-      _ ≤ (N : ℝ)⁻¹ * (r + 1) := by
-          rw [← Finset.mul_sum]
-          gcongr
-      _ < a := haN
-  have h := Complex.tendsto_prod_one_add_exp (L := ((c * r : ℝ) : ℂ))
-    (z := fun i (j : Fin (L i).length) => ((c * ((L i)[j.val] : ℝ)⁻¹ : ℝ) : ℂ))
-    (by simpa only [← Complex.ofReal_sum, ← Finset.mul_sum, Function.comp_def] using
-      (Complex.continuous_ofReal.tendsto _).comp (hr'.const_mul c))
-    (by simpa only [Complex.norm_real, Real.norm_eq_abs, sq_abs, mul_pow, ← Finset.mul_sum,
-      mul_zero] using hsq.const_mul (c ^ 2))
-  refine ((Complex.continuous_re.tendsto _).comp h).congr' (Eventually.of_forall fun i => ?_)
-    |>.trans (by rw [← Complex.ofReal_exp, Complex.ofReal_re])
-  simp only [Function.comp_apply, ← Complex.ofReal_one, ← Complex.ofReal_add, ← Complex.ofReal_prod,
-    Complex.ofReal_re, ← div_eq_mul_inv]
-  exact Fin.prod_univ_fun_getElem (L i) fun n : ℕ => 1 + c / (n : ℝ)
+  have hsum (i : I) : ∑ j : Fin (L i).length, ((L i)[j.val] : ℝ)⁻¹ =
+      ((L i).map fun n : ℕ => (n : ℝ)⁻¹).sum :=
+    Fin.sum_univ_fun_getElem (L i) fun n : ℕ => (n : ℝ)⁻¹
+  refine (Real.tendsto_prod_one_add_exp_of_norm_le (C := |c| * (r + 1))
+    (a := fun i (j : Fin (L i).length) => c / ((L i)[j.val] : ℝ)) (fun ε hε => ?_) ?_ ?_).congr
+      fun i => Fin.prod_univ_fun_getElem (L i) fun n : ℕ => 1 + c / (n : ℝ)
+  · obtain ⟨N, hN, hN0⟩ := (((tendsto_const_div_atTop_nhds_zero_nat |c|).eventually_le_const
+      hε).and (eventually_gt_atTop 0)).exists
+    filter_upwards [hL N] with i hi j
+    rw [abs_div, Nat.abs_cast]
+    have : (N : ℝ) ≤ (L i)[j.val] := Nat.cast_le.2 (hi _ (List.getElem_mem _))
+    exact le_trans (by gcongr) hN
+  · filter_upwards [hr.eventually_le_const (lt_add_one r)] with i hi
+    simp only [div_eq_mul_inv, abs_mul, abs_inv, Nat.abs_cast, ← Finset.mul_sum, hsum]
+    gcongr
+  · simpa only [div_eq_mul_inv, ← Finset.mul_sum, hsum] using hr.const_mul c
 
 /-- **The joint limit of depth and width.** If the hidden widths `n` tend to infinity uniformly and
 `∑ 1 / n → r`, then the product of the width factors tends to `exp (k (k - 1) r)`. -/

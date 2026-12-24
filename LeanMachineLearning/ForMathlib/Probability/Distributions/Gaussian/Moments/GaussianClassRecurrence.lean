@@ -17,7 +17,8 @@ factor `p`, an approximate recurrence that deletes `p` and a partner `u` of the 
 multiplies by `(class size - 1) * c / (N + 1)`. Then `F` agrees, up to the usual
 `(N+1)^(-(card + 1)/2)` error, with the product of centered Gaussian moments of the class sizes
 times the moment of the unselected factors. This is the common reference step of the three
-inductions of Talagrand, Section 1.10 (Propositions 1.10.4, 1.10.5 and the `T` step).
+inductions of Talagrand, Section 1.10 (Propositions 1.10.4, 1.10.5 and the `T` step). For a single
+sequence of moments, `exists_gaussian_moment_error_smul_of_recurrence` is the case of one class.
 -/
 
 @[expose] public section
@@ -145,5 +146,37 @@ theorem exists_gaussian_class_moment_error_smul
   have hv : 0 ≤ c θ / (N + 1 : ℝ) := div_nonneg (hc0 θ hθ) (by positivity)
   simp_rw [integral_pow_sqrt_mul_gaussianReal hv]
   exact hK θ hθ N
+
+/-- **Gaussian moments from their recurrence, up to an error.** If a sequence `ν θ N` with values in
+a real normed space satisfies `ν k = (k - 1) c / (N + 1) ν (k - 2) + O((N + 1) ^ (-(k + 1) / 2))`
+for `k ≥ 1`, then `ν k` is the `k`-th moment of a centred Gaussian variable of variance
+`c / (N + 1)`, times `ν 0`, up to an error of the same order. The constants are uniform in the
+parameter `θ`. -/
+theorem exists_gaussian_moment_error_smul_of_recurrence
+    {Θ E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (valid : Θ → Prop)
+    (ν : Θ → ℕ → ℕ → E) (c : Θ → ℝ) (B : ℝ) (hc0 : ∀ θ, valid θ → 0 ≤ c θ)
+    (hc : ∀ θ, valid θ → |c θ| ≤ B)
+    (hν : ∀ k, 0 < k → ∃ K : ℝ, 0 ≤ K ∧ ∀ θ, valid θ → ∀ N : ℕ,
+      ‖ν θ N k - (((k - 1 : ℕ) : ℝ) * c θ / (N + 1 : ℝ)) • ν θ N (k - 2)‖ ≤
+        K / (N + 1 : ℝ) ^ (((k + 1 : ℕ) : ℝ) / 2)) (k : ℕ) :
+    ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N : ℕ,
+      ‖ν θ N k - (∫ x : ℝ, (Real.sqrt (c θ / (N + 1 : ℝ)) * x) ^ k ∂(gaussianReal 0 1)) •
+        ν θ N 0‖ ≤ K / (N + 1 : ℝ) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
+  obtain ⟨K, hK0, hK⟩ := exists_gaussian_class_moment_error_smul (J := ℕ) (ι := Unit)
+    (fun _ => True) (fun _ => ()) valid (fun θ N s => ν θ N s.card) c B hc0 hc
+    (fun s p u hp _ _ hu => by
+      obtain ⟨K, hK0, hK⟩ := hν s.card (Finset.card_pos.2 ⟨p, hp⟩)
+      refine ⟨K, hK0, fun θ hθ N => ?_⟩
+      simp only [true_and, Finset.filter_true] at hu ⊢
+      by_cases h1 : s.card = 1
+      · simpa [h1] using hK θ hθ N
+      · have hs : (s.erase p).card = s.card - 1 := Finset.card_erase_of_mem hp
+        have hne : (s.erase p).Nonempty := Finset.card_pos.1 (by
+          have := Finset.card_pos.2 ⟨p, hp⟩
+          omega)
+        rw [Finset.card_erase_of_mem (hu hne), hs, Nat.sub_sub]
+        exact hK θ hθ N) (Finset.range k)
+  refine ⟨K, hK0, fun θ hθ N => ?_⟩
+  simpa using hK θ hθ N
 
 end ProbabilityTheory

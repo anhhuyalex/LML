@@ -277,53 +277,20 @@ lemma jointCumulant_eq_zero_of_log_mgf_quadratic {Ω ι : Type*}
       h_exp_integrable A
   · intro a
     let X : Ω → ℝ := fun ω ↦ ∑ j : ι, a j * Z j ω
-    have hset : integrableExpSet X ν = Set.univ := by
-      ext t
-      simp only [Set.mem_univ, iff_true]
+    have hscale (t : ℝ) (ω : Ω) : t * X ω = ∑ j : ι, (t * a j) * Z j ω := by
+      simp only [X, Finset.mul_sum, mul_assoc]
+    have hset : integrableExpSet X ν = Set.univ := Set.eq_univ_of_forall fun t ↦ by
       change Integrable (fun ω ↦ Real.exp (t * X ω)) ν
-      have heq :
-          (fun ω ↦ Real.exp (t * X ω)) =
-            (fun ω ↦ Real.exp (∑ j : ι, (t * a j) * Z j ω)) := by
-        funext ω
-        apply congrArg Real.exp
-        dsimp [X]
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j _hj
-        ring
-      rw [heq]
-      exact h_exp_integrable (fun j ↦ t * a j)
-    have hzero : 0 ∈ interior (integrableExpSet X ν) := by
-      rw [hset]
-      simp
-    let q : ℝ := (∑ i : ι, ∑ j : ι,
-      a i * a j * covariance (Z i) (Z j) ν) / 2
+      simpa only [hscale] using h_exp_integrable fun j ↦ t * a j
+    let q : ℝ := (∑ i : ι, ∑ j : ι, a i * a j * covariance (Z i) (Z j) ν) / 2
     have hcgf : cgf X ν = fun t ↦ q * t ^ 2 := by
       funext t
-      have hmgf_reindex :
-          mgf X ν t = mgf (fun ω ↦ ∑ j : ι, (t * a j) * Z j ω) ν 1 := by
-        simp only [ProbabilityTheory.mgf]
-        congr 1
-        ext ω
-        apply congrArg Real.exp
-        dsimp [X]
-        simp only [one_mul]
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro j _hj
-        ring
-      have hlog := congrFun h_log_mgf (fun j ↦ t * a j)
-      change Real.log (mgf X ν t) = q * t ^ 2
-      rw [hmgf_reindex, hlog]
-      dsimp [q]
-      simp_rw [show ∀ i j : ι,
-        (t * a i) * (t * a j) * covariance (Z i) (Z j) ν =
-          t ^ 2 * (a i * a j * covariance (Z i) (Z j) ν) by
-            intro i j
-            ring]
-      simp only [← Finset.mul_sum]
-      ring
-    exact jointCumulant_const_eq_zero_of_cgf_eq_quadratic ν X q hzero hcgf hcard
+      have hlog := congrFun h_log_mgf fun j ↦ t * a j
+      simp only [mgf, one_mul] at hlog
+      simp only [cgf, mgf, hscale, hlog, q, div_mul_eq_mul_div, Finset.sum_mul]
+      congr 1
+      exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+    exact jointCumulant_const_eq_zero_of_cgf_eq_quadratic ν X q (by simp [hset]) hcgf hcard
 
 /-! ## Cumulants of Wick sums and of translated families -/
 
@@ -547,6 +514,60 @@ theorem integral_prod_multivariateGaussian_centered_eq_wick
     fun r ↦ (EuclideanSpace.proj (index r) : StrongDual ℝ (EuclideanSpace ℝ κ))
   simp_rw [IsGaussian.integral_dual, integral_id_multivariateGaussian] at h
   simpa only [EuclideanSpace.coe_proj, covariance_eval_multivariateGaussian hS] using h
+
+/-- Gaussian integration by parts for coordinates of a centered multivariate Gaussian:
+`𝔼[zᵢ ∏_{r ∈ s} z_{a r}] = ∑_{r ∈ s} K i (a r) 𝔼[∏_{t ∈ s, t ≠ r} z_{a t}]`. -/
+theorem integral_coord_mul_prod_multivariateGaussian {ι α : Type*} [Fintype ι] [DecidableEq ι]
+    [DecidableEq α] {K : Matrix ι ι ℝ} (hK : K.PosSemidef) (i : ι) (s : Finset α) (a : α → ι) :
+    ∫ z, z i * ∏ r ∈ s, z (a r) ∂multivariateGaussian 0 K =
+      ∑ r ∈ s, K i (a r) * ∫ z, ∏ t ∈ s.erase r, z (a t) ∂multivariateGaussian 0 K := by
+  have h := IsGaussian.integral_mul_prod_centered_dual_eq_sum (multivariateGaussian 0 K)
+    (EuclideanSpace.proj i : StrongDual ℝ (EuclideanSpace ℝ ι)) s
+    fun r ↦ (EuclideanSpace.proj (a r) : StrongDual ℝ (EuclideanSpace ℝ ι))
+  simp_rw [IsGaussian.integral_dual, integral_id_multivariateGaussian, map_zero, sub_zero] at h
+  simpa only [EuclideanSpace.coe_proj, covariance_eval_multivariateGaussian hK] using h
+
+/-- `M[K, S, T, a, q]` is the moment of the coordinates `a s`, for `s ∈ S`, and `q r`, for `r ∈ T`,
+under the centered Gaussian law with covariance `K`. -/
+local notation "M[" K ", " S ", " T ", " a ", " q "]" =>
+  ∫ z : EuclideanSpace ℝ _, (∏ s ∈ S, z (a s)) * ∏ r ∈ T, z (q r) ∂multivariateGaussian 0 K
+
+/-- Integration by parts in a sum over index tuples `q`, with a weight `c` that is symmetric under
+the exchanges of `t` with the other elements of `T`.  The factor `z (a s₀)` is contracted with
+another factor `z (a s)`, or with one of the factors `z (q r)`.  By symmetry the latter terms are
+all equal to the one for `r = t`, which gives the factor `#T`. -/
+theorem sum_mul_integral_insert_multivariateGaussian {ι α κ : Type*} [Fintype ι] [DecidableEq ι]
+    [DecidableEq α] [Fintype κ] [DecidableEq κ]
+    {K : Matrix ι ι ℝ} (hK : K.PosSemidef) (a : α → ι) {s₀ : α} {S : Finset α} (hs₀ : s₀ ∉ S)
+    {t : κ} {T : Finset κ} (ht : t ∈ T) (c : (κ → ι) → ℝ)
+    (hc : ∀ r ∈ T, ∀ q, c (q ∘ Equiv.swap t r) = c q) :
+    ∑ q, c q * M[K, insert s₀ S, T, a, q] =
+      ∑ s ∈ S, K (a s₀) (a s) * ∑ q, c q * M[K, S.erase s, T, a, q] +
+        T.card * ∑ q, c q * K (a s₀) (q t) * M[K, S, T.erase t, a, q] := by
+  have hstep (q : κ → ι) : M[K, insert s₀ S, T, a, q] =
+      ∑ s ∈ S, K (a s₀) (a s) * M[K, S.erase s, T, a, q] +
+        ∑ r ∈ T, K (a s₀) (q r) * M[K, S, T.erase r, a, q] := by
+    have h := integral_coord_mul_prod_multivariateGaussian hK (a s₀) (S.disjSum T) (Sum.elim a q)
+    have hl (s) : (S.disjSum T).erase (Sum.inl s) = (S.erase s).disjSum T := by ext (x | x) <;> simp
+    have hr (r) : (S.disjSum T).erase (Sum.inr r) = S.disjSum (T.erase r) := by ext (x | x) <;> simp
+    simpa only [Finset.prod_insert hs₀, mul_assoc, Finset.sum_disjSum, Finset.prod_disjSum, hl, hr,
+      Sum.elim_inl, Sum.elim_inr] using h
+  have hslot (r) (hr : r ∈ T) : ∑ q, c q * (K (a s₀) (q r) * M[K, S, T.erase r, a, q]) =
+      ∑ q, c q * K (a s₀) (q t) * M[K, S, T.erase t, a, q] := by
+    rw [← ((Equiv.swap t r).arrowCongr (Equiv.refl ι)).sum_comp]
+    refine Finset.sum_congr rfl fun q _ => ?_
+    have hprod (z : EuclideanSpace ℝ ι) : ∏ x ∈ T.erase r, z (q (Equiv.swap t r x)) =
+        ∏ x ∈ T.erase t, z (q x) := by
+      refine Finset.prod_nbij' (Equiv.swap t r) (Equiv.swap t r) ?_ ?_ ?_ ?_ ?_ <;> grind
+    change c (q ∘ Equiv.swap t r) * (K (a s₀) (q (Equiv.swap t r r)) *
+      ∫ z : EuclideanSpace ℝ ι, (∏ s ∈ S, z (a s)) * ∏ x ∈ T.erase r, z (q (Equiv.swap t r x))
+        ∂multivariateGaussian 0 K) = _
+    simp only [hc r hr, hprod, Equiv.swap_apply_right, mul_assoc]
+  simp only [hstep, mul_add, Finset.mul_sum, Finset.sum_add_distrib]
+  rw [Finset.sum_comm, Finset.sum_comm (t := T), Finset.sum_congr rfl hslot, Finset.sum_const,
+    nsmul_eq_mul, Finset.mul_sum]
+  exact congrArg (· + _) (Finset.sum_congr rfl fun s _ => Finset.sum_congr rfl fun q _ =>
+    mul_left_comm _ _ _)
 
 end Renormalization
 

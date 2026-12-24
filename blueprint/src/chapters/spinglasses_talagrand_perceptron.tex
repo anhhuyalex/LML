@@ -4537,7 +4537,7 @@ $s'\in(0,1)$ gives
 Gaussian integration by parts with a $G(\log Z)$ factor to $G(t)=(L^{-1}t-a_0)^{m-1}$ produces a bracket
 term proportional to $(1-R_{1,2})(A-a_0)^{m-1}$ and a partition-function term proportional to
 $L^{-1}R_{1,2}(A-a_0)^{m-2}$. For each constraint $j$, swapping $j$ with the last constraint and applying
-the log-weighted single-replica Stein identity in \texttt{FreeEnergyPathODE.lean} (built from the replica
+the log-weighted single-replica Stein identity in \texttt{ConstraintFieldPowerIBP.lean} (built from the replica
 Stein ratio lemma in \texttt{TiltedSteinRatio.lean} using the shared and diagonal covariances of
 Section~2.4) gives
 \[
@@ -4560,7 +4560,8 @@ condition $\alpha K\le 1$ is needed for the identity~(2.108).
 \item \emph{Exponent discipline.} No hypothesis $k\ge 2$ is assumed: for $k=0,1$ the coefficient $k(k-1)$ vanishes,
 so natural-number subtraction $k-2$ in the exponent never contributes.
 \end{enumerate}
-Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/FreeEnergyPathODE.lean}.
+Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/FreeEnergyPathODE.lean},
+with Step~2 in \texttt{ExternalFieldPowerIBP.lean} and \texttt{ConstraintFieldPowerIBP.lean}.
 \end{proof}
 
 \begin{proposition}[Gr\"onwall fluctuation bound, (2.109)--(2.110)]\label{prop:sg-tal:perceptron-free-energy-gronwall}

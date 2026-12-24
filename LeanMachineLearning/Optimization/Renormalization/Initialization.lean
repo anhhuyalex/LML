@@ -340,10 +340,8 @@ theorem iIndepFun_layerCoordinate_layerGaussianInit (p : InitHyperparams)
     fun c => μ.map (fun q : LayerParams ι κ => layerCoordinate c q)
   -- Measurability of the flattened map `F` and of each coordinate evaluation.
   have hFmeas : Measurable F := Measurable.of_eval fun c => measurable_layerCoordinate c
-  have hF : ∀ c : LayerCoordinate ι κ,
-      AEMeasurable (fun q : LayerParams ι κ => layerCoordinate c q) μ :=
-    fun c => (measurable_layerCoordinate c).aemeasurable
-  rw [iIndepFun_iff_map_fun_eq_pi_map (μ := μ) hF]
+  rw [iIndepFun_iff_map_fun_eq_pi_map (μ := μ) fun c =>
+    (measurable_layerCoordinate c).aemeasurable]
   apply MeasurableEquiv.map_measurableEquiv_injective e
   have hWmeas : Measurable W :=
     Measurable.of_eval fun ji : κ × ι => measurable_layerCoordinate (.inl ji)

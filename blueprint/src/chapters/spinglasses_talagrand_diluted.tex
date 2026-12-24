@@ -3704,7 +3704,7 @@ $d(T_\gamma\mu,T_{\gamma+\delta}\mu)\le2\delta$, the fixed points satisfy $d(\mu
 \end{lemma}
 
 \begin{proof}
-Couple $r\sim\mathrm{Po}(\gamma)$ with $r+r''$, $r''\sim\mathrm{Po}(\delta)$, which differ with probability at most $\delta$ (\texttt{transportCost\_map\_poissonMeasure\_prod\_le}); then argue exactly as in the Ising case: triangle inequality through $T_\gamma\mu'$, contraction (6.139) of Theorem~\ref{thm:sg-tal:continuous-thm-6-6-1}, tensorization of the transport cost.
+Couple $r\sim\mathrm{Po}(\gamma)$ with $r+r''$, $r''\sim\mathrm{Po}(\delta)$, which differ with probability at most $\delta$ (\texttt{transportCost\_map\_poissonMeasure\_prod\_le}); this is the first estimate. For the fixed points use the triangle inequality through $T_\gamma\mu_{\gamma+\delta}$ and the contraction (6.139) of Theorem~\ref{thm:sg-tal:continuous-thm-6-6-1} with constant $\frac12$ under (6.52): $d(\mu_\gamma,\mu_{\gamma+\delta})\le\frac12d(\mu_\gamma,\mu_{\gamma+\delta})+2\delta$. For the products, the additive cost tensorizes, $d(T(\mu_-)^{\otimes k},\mu^{\otimes k})\le k\,d(T\mu_-,\mu)$ with $T=T_{\gamma+\delta}$, and $\mu=T\mu$ gives $d(T\mu_-,T\mu)\le\frac12d(\mu_-,\mu)\le2\delta$. With $N\delta\le kp(\gamma+\delta)$ the total $2k\delta$ is at most $2k^2p(\gamma+\delta)/N$.
 \end{proof}
 
 \begin{theorem}[Proposition 6.4.4 for continuous spins: replacing the densities of the smaller system]\label{prop:sg-tal:continuous-prop-644}
@@ -3739,33 +3739,64 @@ The density of the removed spin under a product measure is the marginal of $\lan
 whose oscillation in the spin $i$ is at most $\sum_{j\text{ at }\ell,\,i\in I_j}2S_j$, and each site lies in the block of at most one term; Lemma~6.6.2 gives the Lipschitz estimate. The coupling is the mixture coupling over the counts of the clauses meeting $A$ (Proposition~6.4.4's argument), in the version for laws concentrated on the set of densities.
 \end{proof}
 
-\begin{theorem}[The recursion (6.97) for continuous spins]\label{thm:sg-tal:continuous-recursion}
+\begin{lemma}[One cavity step: the triangle chain (6.97), general spin law]\label{lem:sg-tal:continuous-chain}
   \lean{SpinGlasses.exists_transportCost_gibbsSiteDensities_le,
     SpinGlasses.exists_transportCost_siteDensityLaw_le_chain,
-    SpinGlasses.exists_toReal_transportCost_le_continuous,
-    SpinGlasses.exists_continuousSpinCost_recursion}
+    MeasureTheory.Measure.map_pi_restrict_subtype, TauCeti.transportCost_mono}
   \leanok
-  \uses{prop:sg-tal:continuous-prop-644, lem:sg-tal:continuous-fixed-points, thm:sg-tal:continuous-prop-6-6-7, thm:sg-tal:replica-symmetric-induction}
-\talsource{Section~6.6, proof of Theorem~6.6.8 (``completing the argument really amounts to copy the proof of Theorem~6.4.1''), (6.166)}
-Assume (6.62) for $\gamma_0$ and let $N\ge2(q+1)k^2$. For a set $A$ of $k$ sites of an $N$-site system of rate $\gamma\le\gamma_0$ and a fixed point $\mu_\gamma$,
-$c(\gamma,N,k)\le k^3A_0/N+4\mathrm E[Se^{2S}]\,\mathrm E\,D(N-k,qr)$, with $r$ a Poisson number of mean $k\gamma$, \emph{provided} the law of $w(\omega_1,X)$, $X\sim\mu_{\gamma_-}^{\otimes}$, is within $4k^2q\gamma/N+2k\mathrm P(\Omega)$ of $T_\gamma(\mu_{\gamma_-})^{\otimes A}$ in transport cost (hypothesis \texttt{h646}, the analogue of Proposition~6.4.6).
+  \uses{prop:sg-tal:continuous-prop-644, lem:sg-tal:continuous-fixed-points, thm:sg-tal:continuous-prop-6-6-7, def:sg-tal:continuous-site-density}
+\talsource{Section~6.4, proof of Theorem~6.4.1, (6.97) (Ising spins); Section~6.6, proof of Theorem~6.6.8, (6.166) (continuous spins)}
+Let the spins have an arbitrary a priori probability law $\eta$. For $|A|=k$ removed sites, rates $\gamma$ (all sites) and $\gamma_-$ (the sites outside $A$), fixed points $\mu,\mu_-$ of $T_\gamma,T_{\gamma_-}$ on the densities $\mathcal D$, a bound $D(s)$ for the cost of each set $s$ of sites of the smaller system, and a bound $X$ for the cost between
+$\mathcal L(w)$ and $T_\gamma(\mu_-)^{\otimes A}$, the $\ell^1(L^1(\eta))$ transport cost between the law of the Gibbs densities $(Y_i)_{i\in A}$ and $\mu^{\otimes A}$ is at most the sum of the bounds of Lemma 6.4.3, Proposition 6.4.4, $X$ and Lemma 6.4.7.
+\end{lemma}
+
+\begin{proof}
+The cost on $A$ for families on $\iota$ is at most the cost between their restrictions to $A$ (Theorem~\ref{thm:sg-tal:replica-symmetric-mixture-coupling}, \texttt{transportCost\_{}comp\_{}le}; the restriction of the product measure is the product measure,
+\texttt{map\_{}pi\_{}restrict\_{}subtype}). Apply the triangle inequality of Lemma~\ref{lem:sg-tal:replica-symmetric-triangle} three times to the chain $\mathcal L(Y_A),\mathcal L(v),\mathcal L(w),T_\gamma(\mu_-)^{\otimes A},\mu^{\otimes A}$, and insert
+(6.160) (the form of Lemma~6.4.3 for a general spin law), Proposition~\ref{prop:sg-tal:continuous-prop-644}, the hypothesis $X$ and Lemma~\ref{lem:sg-tal:continuous-fixed-points}
+(the rate difference satisfies $N(\gamma-\gamma_-)\le kp\gamma$).
+\end{proof}
+
+\begin{theorem}[The recursion (6.97) for the cost $c$, general spin law, conditional on Proposition 6.4.6]\label{thm:sg-tal:continuous-recursion}
+  \lean{SpinGlasses.exists_toReal_transportCost_le_continuous,
+    SpinGlasses.exists_continuousSpinCost_recursion,
+    ProbabilityTheory.lintegral_poissonMeasure_mono, SpinGlasses.card_blocks_le,
+    SpinGlasses.card_removedSitesBlocks_le, SpinGlasses.lintegral_removedSitesBlocks_le,
+    SpinGlasses.cavity_step_arithmetic, SpinGlasses.lintegral_ofReal_blocks_le,
+    SpinGlasses.cost_le_ofReal_of_chain, SpinGlasses.sum_rate_meeting_clauses_le,
+    SpinGlasses.rareEvent_toReal_le, SpinGlasses.toReal_cost_le_of_cavity_chain,
+    SpinGlasses.exists_poisson_recursion_of_step}
+  \leanok
+  \uses{lem:sg-tal:continuous-chain, lem:sg-tal:replica-symmetric-rare-event, thm:sg-tal:replica-symmetric-induction}
+\talsource{Section~6.4, proof of Theorem~6.4.1, (6.97), (6.79), (6.100)--(6.102) (Ising spins); Section~6.6, proof of Theorem~6.6.8 (``completing the argument really amounts to copy the proof of Theorem~6.4.1''), (6.166) (continuous spins)}
+Let the spins have an a priori probability law $\eta$ on a countably generated space. Assume (6.62) in the form $16\gamma_0p\mathrm E[Se^{4S}]\le1$, $p=q+1\ge2$, and the estimate of Proposition~6.4.6 for every system of rate at most $\gamma_0$ (hypothesis \texttt{h646}): the law of $w(\omega_1,X)$, $X\sim\mu_-^{\otimes}$, satisfies $d(\mathcal L(w),T_\gamma(\mu_-)^{\otimes A})\le4k^2q\gamma/N+2k\,\mathrm P(\Omega)$. Then there is $K$ (depending on
+$p,\gamma_0$ only) such that for $A_0\ge4p$ and $A_0\ge2K\mathrm E[e^{2S}](\gamma_0+\gamma_0^2)+12Q+4q\gamma_0+2p\gamma_0$ ($Q=q\gamma_0+\gamma_0^2+q^2\gamma_0^2$), every $\gamma\le\gamma_0$ and all $N,k$ with $N\ge2pk^2$:
+$c(\gamma,N,k)\le k^3A_0/N+4\mathrm E[Se^{2S}]\int\sup_{\gamma'\le\gamma_0}c(\gamma',N-k,rq)\,\mathrm d\mathrm{Po}(k\gamma)(r)$.
 \end{theorem}
 
 \begin{proof}
-The triangle inequality along $\mathcal L(Y_A)\to\mathcal L(v)\to\mathcal L(w)\to T_\gamma(\mu_-)^{\otimes A}\to\mu_\gamma^{\otimes A}$, with the four estimates (6.160)/Lemma~6.4.3, Proposition~\ref{prop:sg-tal:continuous-prop-644}, \texttt{h646}, Lemma~\ref{lem:sg-tal:continuous-fixed-points}; the arithmetic of the constants, the Poisson count $|J|\le(p-1)r$ and the rare event bound (6.79) do not involve the spins and are those of the Ising case (Theorem~\ref{thm:sg-tal:replica-symmetric-induction} and the files it cites).
+\emph{Step 1 (reduction to $|A|=k$).} For $|A|\le k\le N$ extend $A$ to a set of $k$ sites: the cost is monotone in the set (the cost function is). For $k=0$ the cost is $0$.
+
+\emph{Step 2 (the smaller system).} The system on the sites outside $A$ has rate $\gamma_-\le\gamma\le\gamma_0$ and, by Theorem~\ref{thm:sg-tal:continuous-thm-6-6-1}, a fixed point $\mu_-$ on $\mathcal D$. The cost of any set $s$ of its sites is at most $c(\gamma_-,N-k,|s|)\le D(|s|):=\sup_{\gamma'\le\gamma_0}c(\gamma',N-k,|s|)$, a nondecreasing function of $|s|$.
+
+\emph{Step 3 (the chain).} Apply Lemma~\ref{lem:sg-tal:continuous-chain} with this $D$. The total number of terms is the sum of independent Poisson counts, so a Poisson variable of mean at most $k\gamma$ (\texttt{lintegral\_{}comp\_{}sum\_{}pi\_{}poissonMeasure}); $|J|\le q\,r$
+(\texttt{card\_{}removedSitesBlocks\_{}le}), and the Poisson integral of a monotone function is monotone in the mean (\texttt{lintegral\_{}poissonMeasure\_{}mono}); the mean number of terms is at most $k\gamma$ (\texttt{sum\_{}rate\_{}meeting\_{}clauses\_{}le}).
+
+\emph{Step 4 (arithmetic).} With $N\ge2pk^2$ one has $N-k\ge N/2$, $N-1\ge N/2$; the rare event bound $(N-1)\mathrm P(\Omega)\le k^2q\gamma+k\gamma^2+k^2q^2\gamma^2$ (Lemma~\ref{lem:sg-tal:replica-symmetric-rare-event}) and the monotonicity $k\le k^2\le k^3$ bound
+all terms not involving $D$ by $k^3A_0/N$ (\texttt{cavity\_{}step\_{}arithmetic}), and $2\mathrm E[Se^{2S}]\le4\mathrm E[Se^{2S}]$. Steps 3 and 4 do not involve the spins.
 \end{proof}
 
-\begin{theorem}[One-site transport estimate for Theorems 6.6.4 and 6.6.8, given the analogue of Proposition 6.4.6]\label{thm:sg-tal:continuous-thm-6-6-4}
+\begin{theorem}[The bound (6.65) of Theorem 6.4.1 for a general spin law, conditional on Proposition 6.4.6]\label{thm:sg-tal:continuous-thm-6-6-4}
   \lean{SpinGlasses.exists_continuousSpinCost_le}
   \leanok
   \uses{thm:sg-tal:continuous-recursion, def:sg-tal:continuous-site-density}
-\talsource{Section~6.6, Theorem~6.6.4, (6.152) (source line 14884)}
-Under (6.62), $16\gamma_0pE(Se^{4S})\le1$, the cost satisfies $c(\gamma,N,k)\le2^{1-n}k+k^3A(n)/N$ for every $n$, $\gamma\le\gamma_0$, $N\ge p$, with $A(0)=A_0$, $A(n+1)=A_0+40p^3(\gamma_0+\gamma_0^3)BA(n)$, $B=4E(Se^{2S})$.
-The only unproved input is the hypothesis \texttt{h646}, the analogue of Proposition~6.4.6.
+\talsource{Section~6.4, Theorem~6.4.1, (6.62)--(6.65) (Ising spins); Section~6.6, Theorem~6.6.4, (6.152) (source line 14884) and the proof of Theorem~6.6.8 (continuous spins)}
+Under the hypotheses of Theorem~\ref{thm:sg-tal:continuous-recursion}, $A(0)=A_0$ and $A(n+1)=A_0+40p^3(\gamma_0+\gamma_0^3)BA(n)$ with $B=4\mathrm E(Se^{2S})$, for all $n$, $\gamma\le\gamma_0$, $N\ge p$ and $k$: $c(\gamma,N,k)\le2^{1-n}k+k^3A(n)/N$. That is: for every system of rate $\gamma$ with $N$ sites, every set $A$ of at most $k$ sites and every fixed point $\mu_\gamma$ of $T_\gamma$ on $\mathcal D$, the $\ell^1(L^1(\eta))$ transport cost between the law of the Gibbs densities on $A$ and $\mu_\gamma^{\otimes A}$ is at most this.
+The only input that is not proved here is the hypothesis \texttt{h646}, the estimate of Proposition~6.4.6; it is Proposition~\ref{prop:sg-tal:continuous-prop-646}.
 \end{theorem}
 
 \begin{proof}
-Theorem~\ref{thm:sg-tal:continuous-recursion} gives the recursion hypothesis of the model-free induction \texttt{cost\_le\_of\_poisson\_recursion} of Theorem~\ref{thm:sg-tal:replica-symmetric-induction}, which gives the bound for all $n$.
+Theorem~\ref{thm:sg-tal:continuous-recursion} gives the recursion hypothesis of the model-free induction \texttt{cost\_le\_of\_poisson\_recursion} of Theorem~\ref{thm:sg-tal:replica-symmetric-induction}, which gives the bound for all $n$; its condition $4p\gamma_0B\le1$ follows from (6.62) since $\mathrm E[Se^{2S}]\le\mathrm E[Se^{4S}]$.
 \end{proof}
 
 \begin{theorem}[Theorem 6.6.8 (6.165), conditional on the analogue of Proposition 6.4.6]\label{thm:sg-tal:continuous-thm-6-6-8}
@@ -4018,7 +4049,8 @@ of the fixed points $\mu_\gamma$ (Lemma~6.4.7), and the counting facts for the r
 $\mathrm Er$. Three model-dependent estimates together prove (6.97). Lemma~6.4.3 is formalized for general spins
 (Theorem~\ref{thm:sg-tal:continuous-prop-6-6-5}), Proposition~6.4.4 in the form of
 Theorem~\ref{thm:sg-tal:replica-symmetric-prop-644-model}, and Proposition~6.4.6 is
-Proposition~\ref{prop:sg-tal:replica-symmetric-prop-646}. The printed forms of Lemma~6.4.3 and
+Proposition~\ref{prop:sg-tal:replica-symmetric-prop-646}. The step (6.97) itself is proved for a general spin law
+in Section~6.6 and specialized to Ising spins (Remark~\ref{rem:sg-tal:ising-from-general}). The printed forms of Lemma~6.4.3 and
 Proposition~6.4.4 are kept below as nodes without a Lean declaration.
 
 \begin{lemma}[Triangle inequality for a general transport cost]\label{lem:sg-tal:replica-symmetric-triangle}
@@ -4090,12 +4122,38 @@ for $k\ge1$. For $p=1$ both binomials equal $1$.
 $S\ge0$, $\mathrm E(Se^{2S})\le\mathrm E(Se^{4S})$, and $4\gamma p\le16\gamma_0p$.
 \end{proof}
 
+\begin{lemma}[Ising spins as a case of a general spin law]\label{lem:sg-tal:ising-spin-density}
+  \lean{MeasureTheory.spinDensity, MeasureTheory.isometry_spinDensity, MeasureTheory.spinDensity_mem,
+    MeasureTheory.eq_spinDensity, MeasureTheory.withDensity_spinDensity,
+    MeasureTheory.lipschitzWith_integral_units_mul, SpinGlasses.fieldAt_spinDensity_eq,
+    SpinGlasses.continuousSpinOperator_map_spinDensity,
+    SpinGlasses.map_siteDensityLaw_eq_magnetizationLaw,
+    SpinGlasses.transportCost_map_integral_units_mul_le,
+    SpinGlasses.replicaSymmetricCost_le_continuousSpinCost}
+  \leanok
+  \uses{def:sg-tal:diluted-field-operator, thm:sg-tal:continuous-thm-6-6-1, def:sg-tal:continuous-site-density, def:sg-tal:replica-symmetric-cost}
+\talsource{Section~6.3, (6.51); Section~6.6, (6.137) and the definition of $Y_\ell$ before Theorem~6.6.4}
+Let $\eta$ be the uniform law on $\{-1,1\}$. A mean $m\in[-1,1]$ corresponds to the density $\Phi(m)=(s\mapsto1+ms)$, and $\Phi$ is an isometry of $\mathbb R$ into $L^1(\eta)$ that maps $[-1,1]$ onto the set $\mathcal D$ of probability densities; its inverse is the mean $f\mapsto\int sf(s)\,\mathrm d\eta$, which is $1$-Lipschitz on $L^1(\eta)$. Moreover:
+(1) the random density (6.137) for the densities $\Phi(X_i)$ is $\Phi$ of the random mean (6.51) for the means $X_i$, so $T_\gamma(\Phi_*\mu)=\Phi_*(T_\gamma\mu)$ for every probability measure $\mu$ on $[-1,1]$, with the operator of Section~6.6 on the left and that of Section~6.3 on the right;
+(2) the mean of the Gibbs density $Y_i$ is the magnetization $\langle\sigma_i\rangle$;
+(3) the cost $c(\gamma,N,k)$ of Definition~\ref{def:sg-tal:replica-symmetric-cost} is at most that of Definition~\ref{def:sg-tal:continuous-site-density} for the law $\eta$.
+\end{lemma}
+
+\begin{proof}
+$\|\Phi(x)-\Phi(y)\|_1=\frac12(|x-y|+|x-y|)$. A function of integral one on $\{-1,1\}$ is determined by its mean, so for (1) it is enough to compare means: the measure of density $\Phi(X_i)$ is the law with mean $X_i$, and the factor $\frac12$ of the uniform law cancels in the ratio. (2) is the defining property of $Y_i$ for the test function $s\mapsto s$. For (3), let $\mu$ be a fixed point on $[-1,1]$. By (1) $\Phi_*\mu$ is a fixed point on $\mathcal D$, and by (2) the coordinatewise mean maps the law of the Gibbs densities to the law of the magnetizations and $(\Phi_*\mu)^{\otimes\iota}$ to $\mu^{\otimes\iota}$. The mean is $1$-Lipschitz, so the image of a coupling costs at most as much as the coupling.
+\end{proof}
+
+\begin{remark}[Comparison with the book: the general spin law first]\label{rem:sg-tal:ising-from-general}
+\talsource{Section~6.4, proof of Theorem~6.4.1, (6.97); Section~6.6, proof of Theorem~6.6.8, (6.166)}
+\uses{lem:sg-tal:ising-spin-density, lem:sg-tal:continuous-chain, thm:sg-tal:continuous-recursion, thm:sg-tal:continuous-thm-6-6-4}
+The book proves the estimates of Section~6.4 for Ising spins and says in Section~6.6 that for continuous spins one copies the proof of Theorem~6.4.1. Lean goes in the other direction. The chain (6.97) is Lemma~\ref{lem:sg-tal:continuous-chain}, the recursion is Theorem~\ref{thm:sg-tal:continuous-recursion} and the bound (6.65) given Proposition~6.4.6 is Theorem~\ref{thm:sg-tal:continuous-thm-6-6-4}, each stated once for a general spin law. The Ising case follows because a mean $m\in[-1,1]$ corresponds to the density $1+ms$ and this map is an isometry into $L^1$ (Lemma~\ref{lem:sg-tal:ising-spin-density}). Theorem~6.4.1 and Lemma~6.4.7 for Ising spins keep their hypotheses and constants. The general theorem has five hypotheses that Theorem~6.4.1 does not have, and all hold for the uniform law on $\{-1,1\}$: the spin space is second countable and metrizable with measurable open sets, its $\sigma$-algebra is countably generated, the a priori law is a probability measure, $L^1(\eta)$ carries its Borel sets, and the functions $\theta_t$ are continuous in the spins (the space is discrete). Lemma~6.4.3, Proposition~6.4.4 and Proposition~6.4.6 for Ising spins keep their own statements and proofs.
+\end{remark}
+
 \begin{lemma}[Lemma 6.4.7]\label{lem:sg-tal:replica-symmetric-lemma-647}
   \lean{SpinGlasses.transportCost_pi_dilutedFieldOperator_le,
     SpinGlasses.transportCost_pi_dilutedFieldOperator_le_div}
   \leanok
-  \uses{thm:sg-tal:diluted-lemma-6-3-4, thm:sg-tal:diluted-field-contraction,
-    lem:sg-tal:replica-symmetric-triangle}
+  \uses{lem:sg-tal:continuous-fixed-points, lem:sg-tal:ising-spin-density}
 \talsource{Section~6.4, Lemma~6.4.7, (6.96)}
 Under the hypotheses of Theorem~\ref{thm:sg-tal:diluted-thm-6-3-1} with (6.52) for the rate
 $\gamma+\delta$, let $\mu_-$ be the fixed point of $T_\gamma$ and $\mu$ that of $T_{\gamma+\delta}$.
@@ -4105,17 +4163,7 @@ $N\delta\le kp(\gamma+\delta)$, the distance is at most $2k^2p(\gamma+\delta)/N$
 \end{lemma}
 
 \begin{proof}
-\emph{Step 1 (tensorization).} By the tensorization of the transport cost for the additive cost
-$\sum_i|x_i-y_i|$ (Section~\ref{sec:sg-tal:diluted-transport}),
-$d(T(\mu_-)^{\otimes k},\mu^{\otimes k})\le k\,d(T_{\gamma+\delta}\mu_-,\mu)$.
-
-\emph{Step 2 (contraction).} Since $\mu=T_{\gamma+\delta}\mu$, the contraction estimate with constant
-$\frac12$ under (6.52) (Theorem~\ref{thm:sg-tal:diluted-field-contraction}) gives
-$d(T_{\gamma+\delta}\mu_-,\mu)=d(T_{\gamma+\delta}\mu_-,T_{\gamma+\delta}\mu)\le\frac12d(\mu_-,\mu)$.
-
-\emph{Step 3 (Lemma 6.3.4).} By Lemma~\ref{thm:sg-tal:diluted-lemma-6-3-4} in the ordered form
-$d(\mu_-,\mu)\le4\delta$, so the total is at most $k\cdot\frac12\cdot4\delta=2k\delta$. With
-$N\delta\le kp(\gamma+\delta)$ this is at most $2k^2p(\gamma+\delta)/N$.
+Let $\Phi(m)$ be the density $s\mapsto1+ms$. By Lemma~\ref{lem:sg-tal:ising-spin-density} the images of $\mu_-$ and $\mu$ under $\Phi$ are the fixed points of the operators $T_\gamma$, $T_{\gamma+\delta}$ of Section~6.6 for the uniform law on $\{-1,1\}$, and the image of $T_{\gamma+\delta}(\mu_-)$ is the image of the operator. Lemma~\ref{lem:sg-tal:continuous-fixed-points} bounds the cost between the products of the images, and taking means does not increase the cost.
 \end{proof}
 
 \begin{lemma}[The crude third moment (6.102)]\label{lem:sg-tal:replica-symmetric-cubic}
@@ -4784,68 +4832,10 @@ the per-site bound of that lemma.
 Couple $u$ and $v$ through the same disorder: the cost of the coupling is $\sum_{\ell\in A}\mathrm E|u_\ell-v_\ell|$, bounded by Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-643-full} for each $\ell$ (the integrands are measurable and bounded by $2$, so the expectation of $\mathrm{edist}$ is the integral of the absolute value).
 \end{proof}
 
-\begin{lemma}[One cavity step: the triangle chain, (6.97)]\label{lem:sg-tal:replica-symmetric-chain}
-  \lean{SpinGlasses.exists_transportCost_magnetizationLaw_le_chain,
-    MeasureTheory.Measure.map_pi_restrict_subtype, TauCeti.transportCost_mono}
-  \leanok
-  \uses{lem:sg-tal:replica-symmetric-lemma-643-transport, thm:sg-tal:replica-symmetric-prop-644-model,
-    lem:sg-tal:replica-symmetric-lemma-647, lem:sg-tal:replica-symmetric-triangle, def:sg-tal:replica-symmetric-cost}
-\talsource{Section~6.4, proof of Theorem~6.4.1, (6.97)}
-For $|A|=k$ removed sites, rates $\gamma$ (all sites) and $\gamma_-$ (the sites outside $A$), fixed points $\mu,\mu_-$ on $[-1,1]$, a bound $D(s)$ for the cost of each set $s$ of sites of the smaller system, and a bound $X$ for the cost between
-$\mathcal L(w)$ and $T_\gamma(\mu_-)^{\otimes A}$, the cost between $\mathcal L_\iota$ (on $A$) and $\mu^{\otimes A}$ is at most the sum of the bounds of Lemma 6.4.3, Proposition 6.4.4, $X$ and Lemma 6.4.7.
-\end{lemma}
-
-\begin{proof}
-The cost on $A$ for vectors on $\iota$ is at most the cost between their restrictions to $A$ (Theorem~\ref{thm:sg-tal:replica-symmetric-mixture-coupling}, \texttt{transportCost\_{}comp\_{}le}; the restriction of the product measure is the product measure,
-\texttt{map\_{}pi\_{}restrict\_{}subtype}). Apply the triangle inequality of Lemma~\ref{lem:sg-tal:replica-symmetric-triangle} three times to the chain $\mathcal L(u),\mathcal L(v),\mathcal L(w),T_\gamma(\mu_-)^{\otimes A},\mu^{\otimes A}$, and insert
-Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-643-transport}, Theorem~\ref{thm:sg-tal:replica-symmetric-prop-644-model}, the hypothesis $X$ and Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-647}
-(the rate difference satisfies $N(\gamma-\gamma_-)\le kp\gamma$).
-\end{proof}
-
-\begin{theorem}[The recursion (6.97) for the cost $c$, conditional on Proposition 6.4.6]\label{thm:sg-tal:replica-symmetric-recursion}
-  \lean{SpinGlasses.exists_toReal_transportCost_le, SpinGlasses.exists_replicaSymmetricCost_recursion,
-    ProbabilityTheory.lintegral_poissonMeasure_mono, SpinGlasses.card_blocks_le,
-    SpinGlasses.card_removedSitesBlocks_le, SpinGlasses.lintegral_removedSitesBlocks_le,
-    SpinGlasses.cavity_step_arithmetic, SpinGlasses.lintegral_ofReal_blocks_le,
-    SpinGlasses.cost_le_ofReal_of_chain, SpinGlasses.sum_rate_meeting_clauses_le,
-    SpinGlasses.rareEvent_toReal_le}
-  \leanok
-  \uses{lem:sg-tal:replica-symmetric-chain, lem:sg-tal:replica-symmetric-rare-event, def:sg-tal:replica-symmetric-cost}
-\talsource{Section~6.4, proof of Theorem~6.4.1, (6.97), (6.79), (6.100)--(6.102)}
-Assume (6.62) in the form $16\gamma_0pE[Se^{4S}]\le1$, $p=q+1\ge2$, and the estimate of Proposition 6.4.6 for every system of at most $\gamma_0$ rate: $d(\mathcal L(w),T_\gamma(\mu_-)^{\otimes A})\le4k^2q\gamma/N+2k\,\mathrm P(\Omega)$. Then there is $K$ (depending on
-$p,\gamma_0$ only) such that for $A_0\ge4p$ and $A_0\ge2KE[e^{2S}](\gamma_0+\gamma_0^2)+12Q+4q\gamma_0+2p\gamma_0$ ($Q=q\gamma_0+\gamma_0^2+q^2\gamma_0^2$), every $\gamma\le\gamma_0$ and all $N,k$ with $N\ge2pk^2$:
-$c(\gamma,N,k)\le k^3A_0/N+4E[Se^{2S}]\int\sup_{\gamma'\le\gamma_0}c(\gamma',N-k,rq)\,\mathrm d\mathrm{Po}(k\gamma)(r)$.
-\end{theorem}
-
-\begin{proof}
-\emph{Step 1 (reduction to $|A|=k$).} For $|A|\le k\le N$ extend $A$ to a set of $k$ sites: the cost is monotone in the set (the cost function is). For $k=0$ the cost is $0$.
-
-\emph{Step 2 (the smaller system).} The system on the sites outside $A$ has rate $\gamma_-\le\gamma\le\gamma_0$ and, by Theorem~\ref{thm:sg-tal:diluted-thm-6-3-1}, a fixed point $\mu_-$ on $[-1,1]$. The cost of any set $s$ of its sites is at most $c(\gamma_-,N-k,|s|)\le D(|s|):=\sup_{\gamma'\le\gamma_0}c(\gamma',N-k,|s|)$, a nondecreasing function of $|s|$.
-
-\emph{Step 3 (the chain).} Apply Lemma~\ref{lem:sg-tal:replica-symmetric-chain} with this $D$. The total number of terms is the sum of independent Poisson counts, so a Poisson variable of mean at most $k\gamma$ (\texttt{lintegral\_{}comp\_{}sum\_{}pi\_{}poissonMeasure}); $|J|\le q\,r$
-(\texttt{card\_{}removedSitesBlocks\_{}le}), and the Poisson integral of a monotone function is monotone in the mean (\texttt{lintegral\_{}poissonMeasure\_{}mono}); the mean number of terms is at most $k\gamma$ (\texttt{sum\_{}rate\_{}meeting\_{}clauses\_{}le}).
-
-\emph{Step 4 (arithmetic).} With $N\ge2pk^2$ one has $N-k\ge N/2$, $N-1\ge N/2$; the rare event bound $(N-1)\mathrm P(\Omega)\le k^2q\gamma+k\gamma^2+k^2q^2\gamma^2$ (Lemma~\ref{lem:sg-tal:replica-symmetric-rare-event}) and the monotonicity $k\le k^2\le k^3$ bound
-all terms not involving $D$ by $k^3A_0/N$ (\texttt{cavity\_{}step\_{}arithmetic}), and $2E[Se^{2S}]\le4E[Se^{2S}]$.
-\end{proof}
-
-\begin{theorem}[Theorem 6.4.1, conditional on Proposition 6.4.6]\label{thm:sg-tal:replica-symmetric-theorem-641-conditional}
-  \lean{SpinGlasses.exists_replicaSymmetricCost_le}
-  \leanok
-  \uses{thm:sg-tal:replica-symmetric-recursion, thm:sg-tal:replica-symmetric-induction}
-\talsource{Section~6.4, Theorem~6.4.1, (6.62)--(6.65)}
-Under the hypotheses of Theorem~\ref{thm:sg-tal:replica-symmetric-recursion}, $A(0)=A_0$ and $A(n+1)=A_0+40p^3(\gamma_0+\gamma_0^3)\cdot4E[Se^{2S}]A(n)$, for all $n$, $\gamma\le\gamma_0$, $N\ge p$ and $k$:
-$c(\gamma,N,k)\le2^{1-n}k+k^3A(n)/N$. That is: every system of rate $\gamma$ with $N$ sites, every set of at most $k$ sites and every fixed point $\mu_\gamma$ of $T_\gamma$ on $[-1,1]$ have $\ell^1$ transport cost at most this between the law of the magnetizations on the set and $\mu_\gamma^{\otimes}$.
-\end{theorem}
-
-\begin{proof}
-Apply Theorem~\ref{thm:sg-tal:replica-symmetric-induction} to $c$, with its hypothesis (6.97) supplied by Theorem~\ref{thm:sg-tal:replica-symmetric-recursion}; $4p\gamma_0B\le1$ with $B=4E[Se^{2S}]$ follows from (6.62) since $E[Se^{2S}]\le E[Se^{4S}]$.
-\end{proof}
-
-\begin{remark}[Comparison with the book: the recursion (6.97) and Theorem 6.4.1 (conditional)]\label{rem:sg-tal:replica-symmetric-conditional}
+\begin{remark}[Comparison with the book: the recursion (6.97) and the conditional form of Theorem 6.4.1]\label{rem:sg-tal:replica-symmetric-conditional}
 \talsource{Section~6.4, proof of Theorem~6.4.1 after (6.96), source lines 14255--14302}
-\uses{thm:sg-tal:replica-symmetric-recursion, thm:sg-tal:replica-symmetric-theorem-641-conditional, rem:sg-tal:replica-symmetric-prop-644, rem:sg-tal:replica-errata-exchangeability}
-\emph{(1) Hypotheses.} The book assumes (6.62), $\gamma\le\gamma_0$ and Property $C$ for every $N$; the Lean statements assume (6.62) in the form $16\gamma_0pE[Se^{4S}]\le1$ (the form used by Lemma 6.4.3), $2\le p$, integrability of $Se^{4S}$ and
+\uses{thm:sg-tal:continuous-recursion, thm:sg-tal:continuous-thm-6-6-4, rem:sg-tal:replica-symmetric-prop-644, rem:sg-tal:replica-errata-exchangeability}
+The recursion is Theorem~\ref{thm:sg-tal:continuous-recursion} and the conditional form is Theorem~\ref{thm:sg-tal:continuous-thm-6-6-4}, both for a general spin law (Remark~\ref{rem:sg-tal:ising-from-general}). \emph{(1) Hypotheses.} The book assumes (6.62), $\gamma\le\gamma_0$ and Property $C$ for every $N$; the Lean statements assume (6.62) in the form $16\gamma_0pE[Se^{4S}]\le1$ (the form used by Lemma 6.4.3), $2\le p$, integrability of $Se^{4S}$ and
 the estimate of Proposition 6.4.6 as a hypothesis. Property $C$ is not assumed: it is derived inside Lemma 6.4.3 (Theorem 6.2.2). The restriction $p\ge2$ holds for this conditional theorem only; the unconditional Theorem~\ref{thm:sg-tal:replica-symmetric-theorem-641} covers $p=1$ by a separate product argument (Theorem~\ref{thm:sg-tal:unary-clauses-solution}).
 
 \emph{(2) Needed hypotheses.} All of them are used; the mark-law permutation invariance does not appear because it is only used in Proposition 6.4.6.
@@ -4856,15 +4846,15 @@ $c(\gamma,N,k)$ as a supremum over \emph{all} sets of at most $k$ sites and all 
 (c) \emph{Finding: the case $k\ge N/2$.} The book treats $k\le N/2$ and absorbs the rest with $D\le2k$ and $K_2\ge8$; Lean states the recursion for $N\ge2pk^2$ (where the cavity step applies with $k<N$, $p<N$) and the induction of Theorem~\ref{thm:sg-tal:replica-symmetric-induction} absorbs the remaining cases with $D\le2k$.
 (d) \emph{Finding: reduction from $|A|\le k$ to $|A|=k$.} The recursion is applied to a set of exactly $k$ removed sites so that the smaller system has $N-k$ sites; a smaller set is first extended, which is allowed because the cost is monotone in the set (the cost function is).
 
-\emph{(4) Differences recorded.} (a)--(d); constants $A_0$ explicit ($12Q+\dots$) instead of the book's unspecified $K_2$; the conditional form is discharged by Proposition~\ref{prop:sg-tal:replica-symmetric-prop-646} (Theorem~\ref{thm:sg-tal:replica-symmetric-theorem-641}).
+\emph{(4) Differences recorded.} (a)--(d); constants $A_0$ explicit ($12Q+\dots$) instead of the book's unspecified $K_2$; the hypothesis \texttt{h646} is discharged by Proposition~\ref{prop:sg-tal:continuous-prop-646} (Theorem~\ref{thm:sg-tal:continuous-solution}).
 \end{remark}
 
 \begin{theorem}[Theorem 6.4.1]\label{thm:sg-tal:replica-symmetric-theorem-641}
   \lean{SpinGlasses.exists_replicaSymmetricCost_le_of_slot_invariant}
   \leanok
-  \uses{thm:sg-tal:replica-symmetric-theorem-641-conditional, prop:sg-tal:replica-symmetric-prop-646, thm:sg-tal:unary-clauses-solution}
+  \uses{thm:sg-tal:continuous-solution-law, lem:sg-tal:ising-spin-density}
 \talsource{Section~6.4, Theorem~6.4.1, (6.62)--(6.67)}
-Formalized as the bound for the cost $c(\gamma,N,k)$, the supremum over all sets of at most $k$ sites, all site types and all fixed points $\mu_\gamma$ (Theorem~\ref{thm:sg-tal:replica-symmetric-theorem-641-conditional} with the hypothesis \texttt{h646} supplied by Proposition~\ref{prop:sg-tal:replica-symmetric-prop-646}). Let $q+1=p$, $\theta$
+Formalized as the bound for the cost $c(\gamma,N,k)$, the supremum over all sets of at most $k$ sites, all site types and all fixed points $\mu_\gamma$ (the case of the uniform law on $\{-1,1\}$ in Theorem~\ref{thm:sg-tal:continuous-solution-law}). Let $q+1=p$, $\theta$
 jointly measurable, $|\theta|\le S$, exchangeable ($\nu\circ(t\mapsto\theta_t\circ\pi)^{-1}=\nu\circ\theta^{-1}$ for
 every permutation $\pi$ of the $p$ arguments), $\mathrm ESe^{4S}<\infty$ and (6.62), and let $\mu_\gamma$ be
 the fixed points of Theorem~\ref{thm:sg-tal:diluted-thm-6-3-1}. Then there is $K_2(p,\gamma_0)$ such that
@@ -4875,16 +4865,11 @@ every $n$,
   d\bigl(\mathcal L(\langle\sigma_{e(1)}\rangle,\dots,\langle\sigma_{e(k)}\rangle),\mu_\gamma^{\otimes k}\bigr)
   \le2^{1-n}k+\frac{k^3A(n)}{N}.
 \]
-The statement holds for every $p\ge1$: for $p\ge2$ by the argument below, and for $p=1$ (unary clauses) the
-cost vanishes by Theorem~\ref{thm:sg-tal:unary-clauses-solution}, so that the bound holds because its right-hand side is nonnegative.
+The statement holds for every $p\ge1$; for $p=1$ (unary clauses) the cost vanishes (Theorem~\ref{thm:sg-tal:unary-clauses-solution}).
 \end{theorem}
 
 \begin{proof}
-Plan. Put $c(\gamma,N,k)=\sup_e d(\dots)$ over site types of size $N$ and $k$-subsets, so that $0\le c\le2k$
-and use Theorem~\ref{thm:sg-tal:replica-symmetric-induction}. The cavity estimate (6.97) follows from the
-triangle inequality for the $\ell^1$ cost (Lemma~\ref{lem:sg-tal:replica-symmetric-triangle}) through the
-four laws $\mathcal L(u),\mathcal L(v),\mathcal L(w),T_\gamma(\mu_-)^{\otimes k}$ and $\mu^{\otimes k}$ with Lemma~6.4.3, Proposition~6.4.4,
-Proposition~6.4.6 and Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-647}.
+By Lemma~\ref{lem:sg-tal:ising-spin-density}(3) the cost is at most the cost for the general spin law $\eta$ uniform on $\{-1,1\}$. Every function on $\{-1,1\}^p$ is continuous, so Theorem~\ref{thm:sg-tal:continuous-solution-law} applies with the same $S$, $A_0$ and $A(n)$ and gives the bound.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Section~6.4 (first part)]\label{rem:sg-tal:replica-symmetric}
@@ -4893,8 +4878,8 @@ Property $C(N,\gamma_0,K_0,K_0)$ for every $N$ (Theorem~6.2.2), (6.52) and $K_2\
 (Theorem~\ref{thm:sg-tal:replica-symmetric-induction}) assumes only $4p\gamma_0B\le1$ with
 $B=4\mathrm ESe^{2S}$, which follows from (6.62) because $e^{2S}\le e^{4S}$, and $A(0)\ge4p$, which is
 the book's $K_2\ge4p$ since $\mathrm Ee^{2S}\ge1$. The cavity estimate (6.97) is derived from the
-book's lemmas (Lemma 6.4.3, Propositions 6.4.4 and 6.4.6, Lemma 6.4.7; Theorem~\ref{thm:sg-tal:replica-symmetric-theorem-641-conditional}
-carries Proposition 6.4.6 as the hypothesis \texttt{h646} and Proposition~\ref{prop:sg-tal:replica-symmetric-prop-646}
+book's lemmas (Lemma 6.4.3, Propositions 6.4.4 and 6.4.6, Lemma 6.4.7; Theorem~\ref{thm:sg-tal:continuous-thm-6-6-4}
+carries Proposition 6.4.6 as the hypothesis \texttt{h646} and Proposition~\ref{prop:sg-tal:continuous-prop-646}
 discharges it), so (6.65) is proved. The statement adds the
 \emph{exchangeability} of $\theta$ (Plan Section~1, item~1): the book applies $\theta$ to the spins of
 a clause in increasing order of the sites and says it needs no symmetry, but Section~6.4 uses it twice

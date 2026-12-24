@@ -233,70 +233,33 @@ theorem sk_count_blocks {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → ℝ
       (b (skCavityReplicaPairCoincidences x y j) *
         blk (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2) =
       ((n : ℝ) - 2) / 2 * b 0 := by
-  have h := signed_sum_expand x y b blk
-  rw [h]
-  have hiff : ∀ r s : Fin n, (r ≠ x ∧ r ≠ y ∧ s = pt r) → (s ≠ x ∧ s ≠ y ∧ r = pt s) :=
-    fun r s ⟨hr1, hr2, hs⟩ => by
-    obtain ⟨-, h3, h4, h5⟩ := hpt r hr1 hr2
-    exact ⟨hs ▸ h3, hs ▸ h4, by rw [hs, h5]⟩
-  have hsymm : ∀ r s : Fin n, blk (some (some r)) (some (some s)) =
-      blk (some (some s)) (some (some r)) := fun r s => by
-    rw [hblk, hblk]
-    by_cases h1 : r ≠ x ∧ r ≠ y ∧ s = pt r
-    · rw [ite_eq_left h1, ite_eq_left (hiff r s h1)]
-    · by_cases h2 : s ≠ x ∧ s ≠ y ∧ r = pt s
-      · exact absurd (hiff s r h2) h1
-      · rw [ite_eq_right h1, ite_eq_right h2]
-  have hX := two_sum_lt_poly hxy b (fun r s => blk (some (some r)) (some (some s))) hsymm
-  have hS := sum_indicator_pair hxy
-  have hpt0 : ∀ r s : Fin n, (b 0 + (b 1 - b 0) * ((if r = x ∨ r = y then (1 : ℝ) else 0) +
-        (if s = x ∨ s = y then 1 else 0)) +
-        (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
-          (if s = x ∨ s = y then 1 else 0))) * blk (some (some r)) (some (some s)) =
-      b 0 * (if r ≠ x ∧ r ≠ y ∧ s = pt r then 1 else 0) := fun r s => by
+  let u : Fin n → Fin n → ℝ := fun r s => if r ≠ x ∧ r ≠ y ∧ s = pt r then 1 else 0
+  have hoff r s : b (skCavityCoincidences (some (some x)) (some (some y)) (some (some r))
+      (some (some s))) * blk (some (some r)) (some (some s)) = b 0 * u r s := by
     rw [hblk]
-    by_cases h1 : r ≠ x ∧ r ≠ y ∧ s = pt r
-    · obtain ⟨hr1, hr2, hs⟩ := h1
-      obtain ⟨-, h3, h4, -⟩ := hpt r hr1 hr2
-      have e1 : ¬(r = x ∨ r = y) := by tauto
-      have e2 : ¬(s = x ∨ s = y) := by rw [hs]; tauto
-      have hc : r ≠ x ∧ r ≠ y ∧ s = pt r := ⟨hr1, hr2, hs⟩
-      rw [ite_eq_left hc, ite_eq_right e1, ite_eq_right e2]
-      ring
-    · rw [ite_eq_right h1]
-      ring
-  have hdg : ∀ r : Fin n, (b 0 + (b 1 - b 0) * (2 * (if r = x ∨ r = y then (1 : ℝ) else 0)) +
-        (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
-          (if r = x ∨ r = y then 1 else 0))) * blk (some (some r)) (some (some r)) = 0 :=
-    fun r => by
-    rw [hblk]
-    have : ¬(r ≠ x ∧ r ≠ y ∧ r = pt r) := by
-      rintro ⟨h1, h2, h3⟩
-      exact (hpt r h1 h2).1 h3.symm
-    rw [ite_eq_right this]
-    ring
-  have hcol : ∀ r : Fin n, ∑ s : Fin n, (if r ≠ x ∧ r ≠ y ∧ s = pt r then (1 : ℝ) else 0) =
-      if r ≠ x ∧ r ≠ y then 1 else 0 := fun r => by
-    by_cases h1 : r ≠ x ∧ r ≠ y
-    · simp [h1.1, h1.2]
-    · rw [ite_eq_right h1]
-      refine Finset.sum_eq_zero fun s _ => ?_
-      exact ite_eq_right fun h => h1 ⟨h.1, h.2.1⟩
-  have hrow : ∑ r : Fin n, (if r ≠ x ∧ r ≠ y then (1 : ℝ) else 0) = (n : ℝ) - 2 := by
-    have : ∀ r : Fin n, (if r ≠ x ∧ r ≠ y then (1 : ℝ) else 0) =
-        1 - (if r = x ∨ r = y then 1 else 0) := fun r => by
-      by_cases h1 : r = x ∨ r = y
-      · have h2 : ¬(r ≠ x ∧ r ≠ y) := by tauto
-        rw [ite_eq_right h2, ite_eq_left h1]
-        ring
-      · have h2 : r ≠ x ∧ r ≠ y := by tauto
-        rw [ite_eq_left h2, ite_eq_right h1]
-        ring
-    simp only [this, Finset.sum_sub_distrib, hS, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_eq_mul, mul_one]
-  simp only [hpt0, hdg, hblk1, hblk0, mul_zero, add_zero, Finset.sum_const_zero, sub_zero,
-    ← Finset.mul_sum, hcol, hrow] at hX ⊢
-  linarith [hX]
+    by_cases h : r ≠ x ∧ r ≠ y ∧ s = pt r
+    · obtain ⟨hr1, hr2, rfl⟩ := h
+      obtain ⟨h1, h2, h3, -⟩ := hpt r hr1 hr2
+      simp [u, coincidences_eq_ind hxy h1.symm, hr1, hr2, h2, h3]
+    · simp [u, h]
+  have hsymm r s : u r s = u s r := by
+    have h r s : (r ≠ x ∧ r ≠ y ∧ s = pt r) → s ≠ x ∧ s ≠ y ∧ r = pt s := by
+      rintro ⟨hr1, hr2, rfl⟩
+      obtain ⟨-, h2, h3, h4⟩ := hpt r hr1 hr2
+      exact ⟨h2, h3, h4.symm⟩
+    simp only [u, propext ⟨h r s, h s r⟩]
+  have hrow r : (∑ s, if r = s then 0 else u r s) = 1 - if r = x ∨ r = y then 1 else 0 := by
+    by_cases hr : r = x ∨ r = y
+    · rcases hr with rfl | rfl <;> simp [u]
+    · obtain ⟨hr1, hr2⟩ := not_or.1 hr
+      rw [sum_eq_single (pt r) (fun s _ hs => by simp [u, hs]) (by simp)]
+      simp [u, hr1, hr2, (hpt r hr1 hr2).1.symm]
+  have hsum := sum_sum_offDiag_eq_two_sum_lt u hsymm
+  simp only [hrow, sum_sub_distrib, sum_indicator_pair hxy, sum_const, card_univ, Fintype.card_fin,
+    nsmul_eq_mul, mul_one] at hsum
+  rw [signed_sum_expand x y b blk]
+  simp only [hoff, hblk1, hblk0, mul_zero, sum_const_zero, sub_zero, add_zero, ← mul_sum]
+  linear_combination (-b 0 / 2) * hsum
 
 /-- **The feedback coefficients of Eq. (1.328).** Let `n = 2 k` replicas consist of the leading pair
 `{x, y}` and `k - 1` pairs `{r, pt r}`. Let `t` be the indicator of the replicas outside `{x, y}`

@@ -87,29 +87,14 @@ theorem sk_truncated_overlap_blocks_uniform {Θ : Set (ℝ × ℝ × ℝ)}
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
         (ν (Fintype.card B + 1) + ((t x + t y) * B2 + s x y * A2) * ν (Fintype.card B - 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := by
-  let _ : LinearOrder R := LinearOrder.lift' (Fintype.equivFin R) (Fintype.equivFin R).injective
   obtain ⟨C₁, hC₁0, hC₁⟩ := sk_global_trunc_to_full_uniform hΘ ca da
     fun u => (Sum.elim_injective.1 hinj).2.2 u u
   obtain ⟨C₂, hC₂0, hC₂⟩ := sk_overlap_blocks_uniform hΘ ca da hinj hxy
   refine ⟨C₁ + C₂, add_pos hC₁0 hC₂0, fun β h q hx N t s ht1 ht0 hs1 hs0 E hE bmean hb ν hν qh α
     A2 B2 hqh hα hA hB => ?_⟩
-  have ht z : (if ∃ u, z = ca u ∨ z = da u then (1 : ℝ) else 0) = t z := by
-    split_ifs with hz
-    · obtain ⟨u, rfl | rfl⟩ := hz
-      exacts [(ht1 u).1.symm, (ht1 u).2.symm]
-    · exact (ht0 z fun u => not_or.1 fun hu => hz ⟨u, hu⟩).symm
-  have hs : (if ∃ u, (x = ca u ∧ y = da u) ∨ (x = da u ∧ y = ca u) then (1 : ℝ) else 0) =
-      s x y := by
-    split_ifs with hz
-    · obtain ⟨u, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := hz
-      exacts [(hs1 u).1.symm, (hs1 u).2.symm]
-    · exact (hs0 x y fun u => not_or.1 fun hu => hz ⟨u, hu⟩).symm
-  obtain rfl := funext fun g => funext (hb g)
-  obtain rfl := funext hν
-  subst hE hB hA hα hqh
   have h1 := hC₁ β h q hx N x y hxy
-  have h2 := hC₂ β h q hx N
-  simp only [ht, hs] at h2
+  have h2 := hC₂ β h q hx N t s ht1 ht0 hs1 hs0 E hE bmean hb ν hν qh α A2 B2 hqh hα hA hB
+  subst hE
   simp only [mul_comm (∏ u : B, _)] at h1 ⊢
   exact (abs_sub_le _ _ _).trans ((add_le_add h1 h2).trans_eq (add_div _ _ _).symm)
 

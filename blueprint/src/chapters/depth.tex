@@ -129,12 +129,45 @@ For a univariate function $f : \mathbb{R} \to \mathbb{R}$, let $N_A(f)$ denote t
 \emph{number of affine pieces}: the minimum cardinality of a partition of $\mathbb{R}$
 into intervals on each of which $f$ is affine (i.e., of the form $x \mapsto ax + b$).
 If no finite partition exists, set $N_A(f) = \infty$.
+Every kind of interval is allowed, also rays and the whole line.
 \end{definition}
 
+\begin{lemma}[Monotone labellings]\label{lem:numAffinePieces_label}
+  \uses{def:numAffinePieces}
+  \lean{Depth.numAffinePieces_le_iff, Depth.one_le_numAffinePieces, Depth.le_numAffinePieces}
+\litsource{Not in Telgarsky; it replaces the vertical bars in the proof of Telgarsky, Lemma~5.2}
+Let $f:\mathbb R\to\mathbb R$ and $n\in\mathbb N$.
+\begin{enumerate}
+  \item $N_A(f)\le n$ if and only if there is a nondecreasing $c:\mathbb R\to\{0,\dots,n-1\}$ such that $f$ is affine on each set $\{c=k\}$. In particular $N_A(f)\ge1$.
+  \item If $t_0\le t_1\le\dots\le t_n$ and $f$ is not affine on any of the intervals $[t_i,t_{i+1}]$, then $N_A(f)\ge n+1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+  \uses{def:numAffinePieces}
+  For part~1, let a partition into at most $n$ intervals be given, and let $c(x)$ be the number of its intervals that lie to the left of $x$ and do not contain $x$. Then $c$ is nondecreasing, $c(x)<n$ because the interval of $x$ is not counted, and $c$ is constant exactly on the intervals. Conversely, the nonempty sets $\{c=k\}$ are at most $n$ intervals that partition $\mathbb R$.
+  For part~2, let $c$ be a labelling with $N_A(f)$ labels. If $c(t_i)=c(t_{i+1})$, then $c$ is constant on $[t_i,t_{i+1}]$ and $f$ is affine there. So $c(t_0)<c(t_1)<\dots<c(t_n)$, and there are at least $n+1$ labels.
+\end{proof}
+
+\begin{lemma}[The number of pieces of $\sigma_r$ and of $\Delta^L$]\label{lem:numAffinePieces_examples}
+  \uses{def:numAffinePieces, def:deltaTentIter}
+  \lean{Depth.numAffinePieces_affine, Depth.numAffinePieces_relu, Depth.numAffinePieces_deltaTentIter, Depth.deltaTentIter_of_mem_Icc}
+\litsource{Telgarsky, proof of Lemma~5.1 for $\sigma_r$, and proof of Theorem~5.1, which counts the pieces of $\Delta^{L^2+2}$ on $[0,1]$}
+\begin{enumerate}
+  \item An affine function has $N_A=1$, and $N_A(\sigma_r)=2$.
+  \item On $[j/2^L,(j+1)/2^L]$ with $0\le j<2^L$, the function $\Delta^L$ is $2^Lx-j$ for even $j$ and $j+1-2^Lx$ for odd $j$.
+  \item $N_A(\Delta^L)=2^L+2$ for $L\ge1$: there are $2^L$ pieces on $[0,1]$ and two rays outside.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+  \uses{lem:numAffinePieces_label}
+  Part~2 is an induction on $L$: on the left half of the $j$-th interval of level $L$ or on its right half the value of $\Delta^L$ is in $[0,\frac12]$ or in $[\frac12,1]$, and $\Delta(y)=2y$ or $2-2y$ there. In part~3 the upper bound is part~2 together with $\Delta^L=0$ outside $[0,1]$. For the lower bound let $t_i=(2i-1)/2^{L+1}$ for $0\le i\le2^L+1$. The midpoint of $[t_i,t_{i+1}]$ is $i/2^L$, where $\Delta^L$ is $0$ or $1$. The mean of the values at $t_i$ and $t_{i+1}$ is $\frac12$, or $\frac14$ for the first and the last interval. So $\Delta^L$ is not affine on any of these $2^L+1$ intervals, and Lemma~\ref{lem:numAffinePieces_label} applies. The same argument with $t_0=-1$ and $t_1=1$ gives $N_A(\sigma_r)\ge2$.
+\end{proof}
+
 \begin{remark}
-  $N_A(\sigma_r) = 2$ (the negative ray and the positive ray).
   $N_A(\Delta) = 4$: the pieces are $(-\infty,0)$, $[0,1/2)$, $[1/2,1)$ and $[1,\infty)$, where $\Delta$ has the slopes $0,2,-2,0$.
-  $N_A(\Delta^L) = 2^L+2$ for $L\ge1$: by Proposition~\ref{prop:deltaTentIter_eq} there are $2^L$ pieces on $[0,1]$, and $\Delta^L=0$ on the two rays outside.
+  This is Lemma~\ref{lem:numAffinePieces_examples} for $L=1$.
 \end{remark}
 
 \begin{lemma}[Combination rules (Lemma 5.2)]\label{lem:combination_rules}
@@ -142,7 +175,7 @@ If no finite partition exists, set $N_A(f) = \infty$.
   \lean{Depth.numAffinePieces_add_le, Depth.numAffinePieces_linearComb_le,
         Depth.numAffinePieces_comp_le, Depth.numAffinePieces_composed_linear_le}
 \litsource{Telgarsky, Lemma~5.2}
-Let $f, g, g_1, \ldots, g_k : \mathbb{R} \to \mathbb{R}$ and scalars $a_1, \ldots, a_k, b \in \mathbb{R}$. Then:
+Let $k\ge1$, let $f, g, g_1, \ldots, g_k : \mathbb{R} \to \mathbb{R}$ and scalars $a_1, \ldots, a_k, b \in \mathbb{R}$. Then:
 \begin{enumerate}
   \item $N_A(f + g) \leq N_A(f) + N_A(g)$.
   \item $N_A\!\left(\sum_i a_i g_i + b\right) \leq \sum_i N_A(g_i)$.
@@ -152,17 +185,12 @@ Let $f, g, g_1, \ldots, g_k : \mathbb{R} \to \mathbb{R}$ and scalars $a_1, \ldot
 \end{lemma}
 
 \begin{proof}
-  \uses{def:numAffinePieces}
+  \uses{lem:numAffinePieces_label}
+  If a number on the right side is infinite there is nothing to prove. Otherwise take labellings as in Lemma~\ref{lem:numAffinePieces_label}.
   \begin{enumerate}
-    \item Place vertical bars at all right boundaries of affine pieces of $f$ and $g$.
-      The bars from $f$ and $g$ together give at most $N_A(f) + N_A(g) - 1$ distinct boundaries,
-      and $f+g$ is affine between each adjacent pair.
-    \item Since $N_A(a_i g_i) \leq N_A(g_i)$ (scaling preserves pieces), induction with (1) gives
-      $N_A(\sum_i a_i g_i) \leq \sum_i N_A(g_i)$; adding a constant $b$ does not change $N_A$.
-    \item Fix a piece $U \in P_A(g)$; $g$ is some fixed affine function on $U$.
-      So $g(U)$ is an interval, and the pieces of $f|_{g(U)}$ partition $g(U)$ into at most $N_A(f)$ intervals.
-      Pulling back, $f \circ g$ is affine on each $U \cap g|_U^{-1}(T)$, giving total count
-      $\sum_{U \in P_A(g)} N_A(f|_{g(U)}) \leq N_A(g) \cdot N_A(f)$.
+    \item Let $c$ and $d$ be labellings for $f$ and $g$. Then $c+d$ is nondecreasing and has values below $N_A(f)+N_A(g)$. Where $c+d$ is constant, both $c$ and $d$ are constant, since both are nondecreasing. So $f+g$ is affine there.
+    \item Use the sum of the labellings of $g_1,\dots,g_k$ in the same way. The sum of the labels is below $\sum_iN_A(g_i)$ because $k\ge1$.
+    \item Let $n=N_A(f)$, and let $c$ and $d$ be labellings for $f$ and $g$. Fix $k$; on $\{d=k\}$ the function $g$ is $x\mapsto p_kx+q_k$. Put $e(x)=c(g(x))$ if $p_{d(x)}\ge0$ and $e(x)=n-1-c(g(x))$ otherwise. Then $nd+e$ is nondecreasing: on $\{d=k\}$ because $c\circ g$ is monotone in the direction given by the sign of $p_k$, and between these sets because $0\le e<n$. It is below $n\,N_A(g)$. Where it is constant, $d$ and $c\circ g$ are constant, so $f\circ g$ is affine.
     \item Combine (2) and (3).
   \end{enumerate}
 \end{proof}
@@ -174,20 +202,21 @@ Let $f, g, g_1, \ldots, g_k : \mathbb{R} \to \mathbb{R}$ and scalars $a_1, \ldot
 \end{remark}
 
 \begin{lemma}[Affine piece bound for ReLU networks (Lemma 5.1)]\label{lem:numAffinePieces_network}
-  \uses{def:numAffinePieces, lem:combination_rules}
-  \lean{Depth.numAffinePieces_network_le}
+  \uses{def:numAffinePieces, lem:combination_rules, def:renorm:mlp}
+  \lean{Depth.numAffinePieces_node_le, Depth.numAffinePieces_mlp_le, Depth.numAffinePieces_network_le_prod, Depth.numAffinePieces_network_le, NeuralNetwork.MLP.hiddenWidths}
 \litsource{Telgarsky, Lemma~5.1}
 Let $f : \mathbb{R} \to \mathbb{R}$ be the output of a ReLU network with $L$ layers of widths
-$(m_1, \ldots, m_L)$ and $m = \sum_i m_i$ total nodes.
+$(m_1, \ldots, m_L)$, all positive, and $m = \sum_i m_i$ total nodes.
+The layers are the hidden layers; the affine output map is not counted.
 \begin{enumerate}
   \item The output $g$ of any single node in layer $i$ satisfies
     $N_A(g) \leq 2^i \prod_{j < i} m_j$.
-  \item The network output satisfies $N_A(f) \leq \left(\frac{2m}{L}\right)^L$.
+  \item The network output satisfies $N_A(f) \leq 2^L\prod_{j\le L}m_j\leq \left(\frac{2m}{L}\right)^L$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-  \uses{lem:combination_rules}
+  \uses{lem:combination_rules, lem:numAffinePieces_examples}
   For (2) from (1): by the AM-GM inequality,
   $\prod_{j \leq L} m_j \leq \left(\frac{1}{L}\sum_{j \leq L} m_j\right)^L = \left(\frac{m}{L}\right)^L$.
 
@@ -199,24 +228,12 @@ $(m_1, \ldots, m_L)$ and $m = \sum_i m_i$ total nodes.
   \leq 2 \sum_j 2^i \prod_{k<i} m_k = 2^{i+1} m_i \prod_{k<i} m_k$.
 \end{proof}
 
-\begin{remark}[The Lean statements about affine pieces are false as they stand]\label{rem:depth:pieces-lean}
-  The Lean proofs of the statements in this remark are \texttt{sorry}, and no proof exists without a change of the statements. There are two causes in the definitions.
+\begin{remark}[Hypotheses in Lemmas~5.1 and~5.2 of the notes]\label{rem:depth:pieces-hypotheses}
+  Two hypotheses of this section are not written in the notes.
   \begin{itemize}
-    \item \texttt{Depth.AffinePiecePartition} admits the bounded intervals and the closed rays $(-\infty,b]$ and $[a,\infty)$, but not the open rays and not $\mathbb R$. A disjoint cover of $\mathbb R$ by such sets has at least three members: one ray on each side, and a set in the nonempty open gap between them. So every partition has at least $3$ pieces.
-    \item \texttt{Depth.numAffinePieces} is the infimum of a set of natural numbers. If no finite partition exists the value is $0$, and not $\infty$ as in Definition~\ref{def:numAffinePieces}.
+    \item Rules~(2) and~(4) of Lemma~\ref{lem:combination_rules} need $k\ge1$. For $k=0$ the left side of~(2) is $N_A(b)=1$, and the right side is an empty sum.
+    \item Lemma~\ref{lem:numAffinePieces_network} needs positive widths. If a hidden layer has no nodes, the output is a constant with $N_A=1$, and $\prod_jm_j=0$. The second bound fails also: for $L=4$ and the widths $(1,0,0,0)$ we have $(2m/L)^L=2^{-4}<1$.
   \end{itemize}
-  The counterexamples are the following, where $N_A$ is the Lean number.
-  \begin{itemize}
-    \item \texttt{numAffinePieces\_relu} asserts $N_A(\sigma_r)=2$. The Lean value is $3$.
-    \item \texttt{numAffinePieces\_add\_le}: let $f(x)=x^2$ and $g(x)=-x^2$. Then $N_A(f+g)=N_A(0)=3$, and $N_A(f)+N_A(g)=0+0$.
-    \item \texttt{numAffinePieces\_linearComb\_le}: for $n=0$ the left side is $N_A(b)=3$ and the right side is an empty sum.
-    \item \texttt{numAffinePieces\_comp\_le}: let $f=0$ and $g(x)=x^2$. Then $N_A(f\circ g)=3$, and $N_A(f)\,N_A(g)=3\cdot0$.
-    \item \texttt{numAffinePieces\_composed\_linear\_le}: for $n=0$ the left side is $3$ and the right side is $0$.
-    \item \texttt{numAffinePieces\_network\_le}: the function $f$ is not related to the network. Let $f=\Delta$ and take one layer with one node. The bound is $(2\cdot1/1)^1=2$, and $N_A(\Delta)=4$.
-    \item \texttt{numAffinePieces\_deltaTentIter} asserts $N_A(\Delta^{L^2+2})=2^{L^2+2}$. This is the number of pieces on $[0,1]$. On $\mathbb R$ there are also the two rays where the function is $0$, so the number is $2^{L^2+2}+2$; for $L=1$ it is $10$ and not $8$.
-  \end{itemize}
-  A corrected definition admits all intervals, including the open rays and $\mathbb R$, and has the value $\infty$ if there is no finite partition. Lemma~\ref{lem:combination_rules} also needs $n\ge1$ in the two rules for linear combinations, because a constant function has one piece. Lemma~\ref{lem:numAffinePieces_network} needs the hypothesis that $f$ is the function computed by the network.
-  The Lean declaration \texttt{numAffinePieces\_node\_le}, for the first part of that lemma, has the statement \texttt{True} and says nothing.
 \end{remark}
 
 \section{Depth separation theorem}\label{sec:separation}

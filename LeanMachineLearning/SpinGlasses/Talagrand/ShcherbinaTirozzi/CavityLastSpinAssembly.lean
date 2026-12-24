@@ -41,6 +41,19 @@ open scoped ENNReal NNReal Topology RealInnerProductSpace Real SpinGlasses.Disor
 
 namespace SpinGlasses
 
+/-- If `α A₀ = s G₀`, then `α A₁ - s G₁` is small as soon as `A₁` is close to `A₀` and `G₁` is close
+to `G₀`. -/
+private theorem abs_mul_sub_mul_le_of_abs_sub_le {α s A₀ A₁ G₀ G₁ L c a b : ℝ} (hα0 : 0 ≤ α)
+    (hα : α ≤ L) (hs : |s| ≤ c) (h : α * A₀ = s * G₀) (hA : |A₁ - A₀| ≤ a)
+    (hG : |G₁ - G₀| ≤ b) : |α * A₁ - s * G₁| ≤ L * a + c * b := by
+  have e : α * A₁ - s * G₁ = α * (A₁ - A₀) - s * (G₁ - G₀) := by linarith only [h]
+  rw [e]
+  refine (abs_sub _ _).trans (add_le_add ?_ ?_)
+  · rw [abs_mul, abs_of_nonneg hα0]
+    exact mul_le_mul hα hA (abs_nonneg _) (hα0.trans hα)
+  · rw [abs_mul]
+    exact mul_le_mul hs hG (abs_nonneg _) ((abs_nonneg _).trans hs)
+
 /-- **Four-term cancellation for a single observable `g` of `R_rep` replicas:**
 for `l₁ ≠ l₂` in `R_rep`, if `|g|²` is bounded along `ν_{t,s}` by `A²`, then:
 1. `|α ν_t(g * u'(S_last^{l₁}) * u'(S_last^{l₂})) - r_rs * ν_t(g)| ≤ K * A * E`
@@ -155,7 +168,8 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
     (fun _ => differentiable_const 1) (fun _ => by simp)
     (fun _ _ => by norm_num) (fun _ _ => by simp) (fun _ _ => by simp)
     hg hgb hA hg2_all
-  simp only [Finset.prod_const_one, mul_one, abs_one, abs_zero] at hcmp0
+  simp only [shcherbinaTirozziAuxGibbs_def, shcherbinaTirozziAuxField_def, Finset.prod_const_one,
+    mul_one, abs_one, abs_zero] at hcmp0
   rw [integral_pi_shcherbinaTirozziAuxCavity_one κ h r rBar t q ρ u g,
     integral_shcherbinaTirozziAuxCavity_zero κ h r rBar t q ρ hum hu0 g] at hcmp0
   -- Helper: `ν_{t,1}(g * ∏ ψ_l(S_1^l))` equals `ν_t(g * ∏ ψ_l(S_last^l))`
@@ -201,6 +215,12 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
         ∫ a : R_rep → ℝ^(N + 1), g a * ∏ l, ψ l cfield[N, t, d.2.1, Fin.last M, a l]
           ∂(Measure.pi fun _ : R_rep => G_full d))) ?_
     rw [probReal_univ, one_smul]
+  -- The constant `K` absorbs both errors
+  have hfin (B : ℝ) (hB : B ≤ max B₁ B₂) : 11 * (K₀ * A * B * Err) +
+      11 * (|D| + D ^ 2) * (K₀ * A * B₀ * Err) ≤ K * A * Err := by
+    have h1 := mul_le_mul_of_nonneg_left hB (mul_nonneg hK₀_pos.le (mul_nonneg hA hErr0))
+    dsimp only [K]
+    linarith only [h1, mul_nonneg hA hErr0]
   constructor
   · -- Part 1: `u'(S^{l₁}) u'(S^{l₂})` with `l₁ ≠ l₂`
     intro hne
@@ -238,6 +258,7 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
     have hcmp1 := hcomp N M κ h t q ρ rBar r u ψ₁ (M₀ := 1 + |D|) (M₁ := |D|) (M₂ := |D|)
       hκ hh ht0 ht1 hq0 hqρ hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD1 hD2 huD
       hψ₁d hψ₁₂d hψ₁_0 hψ₁_1 hψ₁_2 hg hgb hA hg2_all
+    simp only [shcherbinaTirozziAuxGibbs_def, shcherbinaTirozziAuxField_def] at hcmp1
     rw [hone_eq ψ₁] at hcmp1
     simp_rw [hprod₁] at hcmp1
     -- Identify `α * ν_{t,0}` via Lemma 3.2.7 (Eq. (3.93))
@@ -251,48 +272,11 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
           ∂(Measure.pi fun _ : R_rep => G_aux 0 w) ∂auxLaw[N, M, r] :=
       integral_congr_ae (ae_of_all _ fun w => integral_congr_ae (ae_of_all _ fun σ => mul_comm _ _))
     rw [h0_comm] at hcmp1
-    -- Combine via triangle inequality: `|α A₁ - r_rs G₁| ≤ α |A₁ - A₀| + |r_rs| |G₁ - G₀|`
-    set A₁ : ℝ := ∫ d, ∫ σ : R_rep → ℝ^(N + 1),
-      g σ * (deriv u cfield[N, t, d.2.1, Fin.last M, σ l₁] *
-        deriv u cfield[N, t, d.2.1, Fin.last M, σ l₂])
-      ∂(Measure.pi fun _ : R_rep => G_full d) ∂P_full
-    set A₀ : ℝ := ∫ w, ∫ σ : R_rep → ℝ^(N + 1) × ℝ,
-      (deriv u (S_v 0 w (σ l₁)) * deriv u (S_v 0 w (σ l₂))) * g (fun l => (σ l).1)
-      ∂(Measure.pi fun _ : R_rep => G_aux 0 w) ∂auxLaw[N, M, r]
-    set G₁ : ℝ := ∫ d, ∫ σ : R_rep → ℝ^(N + 1), g σ
-      ∂(Measure.pi fun _ : R_rep => G_full d) ∂P_full
-    set G₀ : ℝ := ∫ d₀, ∫ a : R_rep → ℝ^(N + 1), g a
-      ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d₀.1 (fun _ => u) d₀.2.1 d₀.2.2 σ)
-      ∂((gaussianReal 0 r).prod
-        ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
-    have h0_id : α * A₀ = r_rs * G₀ := h0_eq
-    have htri : |α * A₁ - r_rs * G₁| ≤ α * |A₁ - A₀| + |r_rs| * |G₁ - G₀| := by
-      have hid : α * A₁ - r_rs * G₁ = α * (A₁ - A₀) + r_rs * (G₀ - G₁) := by linarith [h0_id]
-      rw [hid]
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_mul, abs_of_nonneg hα0, abs_sub_comm G₀ G₁]
     have hB1_eq : (1 + |(1 + |D|)| + |(|D|)| + |(|D|)| + |D| + |D|) ^ (n + 2) = B₁ := by
       simp only [abs_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |D|), B₁]
     rw [hB1_eq] at hcmp1
-    have h1 : α * |A₁ - A₀| ≤ 11 * (K₀ * A * B₁ * Err) :=
-      mul_le_mul hα11 hcmp1 (abs_nonneg _) (by positivity)
-    have h2 : |r_rs| * |G₁ - G₀| ≤ (11 * (|D| + D ^ 2)) * (K₀ * A * B₀ * Err) :=
-      mul_le_mul habs_r hcmp0 (abs_nonneg _) (by positivity)
-    have h3 : B₁ ≤ max B₁ B₂ := le_max_left _ _
-    have h4 : K₀ * (11 * B₁ + 11 * (|D| + D ^ 2) * B₀) ≤ K := by
-      dsimp only [K]
-      have h11 : 11 * B₁ ≤ 11 * max B₁ B₂ := mul_le_mul_of_nonneg_left h3 (by norm_num)
-      have hm := mul_le_mul_of_nonneg_left (add_le_add h11 (le_refl (11 * (|D| + D ^ 2) * B₀)))
-        hK₀_pos.le
-      linarith only [hm]
-    calc |α * A₁ - r_rs * G₁|
-        ≤ 11 * (K₀ * A * B₁ * Err) + (11 * (|D| + D ^ 2)) * (K₀ * A * B₀ * Err) :=
-          htri.trans (add_le_add h1 h2)
-      _ = K₀ * (11 * B₁ + 11 * (|D| + D ^ 2) * B₀) * A * Err := by ring
-      _ ≤ K * A * Err :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h4 hA) hErr0
+    exact (abs_mul_sub_mul_le_of_abs_sub_le hα0 hα11 habs_r h0_eq hcmp1 hcmp0).trans
+      (hfin B₁ (le_max_left _ _))
   · -- Part 2: `(u'' + u'²)(S^{l₁})`
     set φ₂ : ℝ → ℝ := fun x => deriv (deriv u) x + deriv u x ^ 2
     have hφ₂d : Differentiable ℝ φ₂ := hu3.add (hu2.pow 2)
@@ -374,6 +358,7 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
       (M₀ := |D| + D ^ 2 + 1) (M₁ := |D| + 2 * D ^ 2) (M₂ := |D| + 2 * D ^ 2 + 2 * D ^ 2)
       hκ hh ht0 ht1 hq0 hqρ hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD1 hD2 huD
       hψ₂d hψ₂₂d hψ₂_0 hψ₂_1 hψ₂_2 hg hgb hA hg2_all
+    simp only [shcherbinaTirozziAuxGibbs_def, shcherbinaTirozziAuxField_def] at hcmp2
     rw [hone_eq ψ₂] at hcmp2
     simp_rw [hprod₂] at hcmp2
     -- Identify `α * ν_{t,0}` via Lemma 3.2.7 (Eq. (3.94))
@@ -387,49 +372,14 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
           ∂(Measure.pi fun _ : R_rep => G_aux 0 w) ∂auxLaw[N, M, r] :=
       integral_congr_ae (ae_of_all _ fun w => integral_congr_ae (ae_of_all _ fun σ => mul_comm _ _))
     rw [h0_comm] at hcmp2
-    set A₁ : ℝ := ∫ d, ∫ σ : R_rep → ℝ^(N + 1),
-      g σ * φ₂ cfield[N, t, d.2.1, Fin.last M, σ l₁]
-      ∂(Measure.pi fun _ : R_rep => G_full d) ∂P_full
-    set A₀ : ℝ := ∫ w, ∫ σ : R_rep → ℝ^(N + 1) × ℝ,
-      φ₂ (S_v 0 w (σ l₁)) * g (fun l => (σ l).1)
-      ∂(Measure.pi fun _ : R_rep => G_aux 0 w) ∂auxLaw[N, M, r]
-    set G₁ : ℝ := ∫ d, ∫ σ : R_rep → ℝ^(N + 1), g σ
-      ∂(Measure.pi fun _ : R_rep => G_full d) ∂P_full
-    set G₀ : ℝ := ∫ d₀, ∫ a : R_rep → ℝ^(N + 1), g a
-      ∂(Measure.pi fun _ : R_rep => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t d₀.1 (fun _ => u) d₀.2.1 d₀.2.2 σ)
-      ∂((gaussianReal 0 r).prod
-        ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
-    have h0_id : α * A₀ = rBar_rs * G₀ := h0_eq
-    have htri : |α * A₁ - rBar_rs * G₁| ≤ α * |A₁ - A₀| + |rBar_rs| * |G₁ - G₀| := by
-      have hid : α * A₁ - rBar_rs * G₁ = α * (A₁ - A₀) + rBar_rs * (G₀ - G₁) := by linarith [h0_id]
-      rw [hid]
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul, abs_mul, abs_of_nonneg hα0, abs_sub_comm G₀ G₁]
     have hB2_eq : (1 + |(|D| + D ^ 2 + 1)| + |(|D| + 2 * D ^ 2)| +
         |(|D| + 2 * D ^ 2 + 2 * D ^ 2)| + |D| + |D|) ^ (n + 2) = B₂ := by
       simp only [abs_of_nonneg (by positivity : (0 : ℝ) ≤ |D| + D ^ 2 + 1),
         abs_of_nonneg (by positivity : (0 : ℝ) ≤ |D| + 2 * D ^ 2),
         abs_of_nonneg (by positivity : (0 : ℝ) ≤ |D| + 2 * D ^ 2 + 2 * D ^ 2), B₂]
     rw [hB2_eq] at hcmp2
-    have h1 : α * |A₁ - A₀| ≤ 11 * (K₀ * A * B₂ * Err) :=
-      mul_le_mul hα11 hcmp2 (abs_nonneg _) (by positivity)
-    have h2 : |rBar_rs| * |G₁ - G₀| ≤ (11 * (|D| + D ^ 2)) * (K₀ * A * B₀ * Err) :=
-      mul_le_mul habs_rBar hcmp0 (abs_nonneg _) (by positivity)
-    have h3 : B₂ ≤ max B₁ B₂ := le_max_right _ _
-    have h4 : K₀ * (11 * B₂ + 11 * (|D| + D ^ 2) * B₀) ≤ K := by
-      dsimp only [K]
-      have h11 : 11 * B₂ ≤ 11 * max B₁ B₂ := mul_le_mul_of_nonneg_left h3 (by norm_num)
-      have hm := mul_le_mul_of_nonneg_left (add_le_add h11 (le_refl (11 * (|D| + D ^ 2) * B₀)))
-        hK₀_pos.le
-      linarith only [hm]
-    calc |α * A₁ - rBar_rs * G₁|
-        ≤ 11 * (K₀ * A * B₂ * Err) + (11 * (|D| + D ^ 2)) * (K₀ * A * B₀ * Err) :=
-          htri.trans (add_le_add h1 h2)
-      _ = K₀ * (11 * B₂ + 11 * (|D| + D ^ 2) * B₀) * A * Err := by ring
-      _ ≤ K * A * Err :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h4 hA) hErr0
+    exact (abs_mul_sub_mul_le_of_abs_sub_le hα0 hα11 habs_rBar h0_eq hcmp2 hcmp0).trans
+      (hfin B₂ (le_max_right _ _))
 
 /-- The terms of the replica differences along the cavity path are integrable: `f` times one factor
 `W`, and `f` times a product of two factors `W` at two replicas, for a function `W` of the disorder

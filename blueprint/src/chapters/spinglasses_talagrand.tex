@@ -8507,7 +8507,7 @@ $K_{s,p}+|w(s,p)|\,|B|K_{D(s,p)}+1$, before $\theta,N$.
 
 \begin{theorem}[Gaussian class-product reference for a two-factor recurrence]
 \label{thm:sg-tal:gaussian-class-reference}
-\lean{ProbabilityTheory.exists_gaussian_class_moment_error_smul, ProbabilityTheory.exists_gaussian_class_moment_error_of_abs_smul, ProbabilityTheory.exists_finset_gaussian_class_moment_error_normalized_smul, ProbabilityTheory.exists_finset_gaussian_class_moment_error, ProbabilityTheory.integral_pow_sqrt_mul_gaussianReal}
+\lean{ProbabilityTheory.exists_gaussian_class_moment_error_smul, ProbabilityTheory.exists_gaussian_class_moment_error_of_abs_smul, ProbabilityTheory.exists_finset_gaussian_class_moment_error_normalized_smul, ProbabilityTheory.exists_finset_gaussian_class_moment_error, ProbabilityTheory.integral_pow_sqrt_mul_gaussianReal, ProbabilityTheory.exists_gaussian_moment_error_smul_of_recurrence}
 \leanok
 \talsource{The reference identity in the induction of Propositions~1.10.4--1.10.5}
 Let $P$ select factors of a type $J$, let $\mathrm{label}:J\to\iota$ be a class label with $\iota$ finite,
@@ -8528,6 +8528,11 @@ there is $K_s>0$, chosen before $\theta,N$, with
 where $g$ is a standard Gaussian and $m_k(s)$ the number of selected factors of label $k$. The assumption
 $c_\theta\ge0$ is only used to write the reference with $\sqrt{c_\theta/(N+1)}$: for $|c_\theta|\le B$ of either
 sign the same bound holds with each factor replaced by $\mathbb E\,g^{m_k(s)}\,(c_\theta/(N+1))^{\lfloor m_k(s)/2\rfloor}$.
+
+In particular (one class, $F_\theta(N,s)=\nu_\theta(N,|s|)$): if
+$|\nu_\theta(N,k)-\frac{(k-1)c_\theta}{N+1}\nu_\theta(N,k-2)|\le K_k(N+1)^{-(k+1)/2}$ for all $k\ge1$, where the
+second term is absent for $k=1$, then
+$|\nu_\theta(N,k)-\mathbb E(\sqrt{c_\theta/(N+1)}\,g)^k\,\nu_\theta(N,0)|\le K'_k(N+1)^{-(k+1)/2}$ for all $k\ge0$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8859,7 +8864,7 @@ Theorem~\ref{thm:sg-tal:gaussian-class-reference} gives the Gaussian reference.
 
 \begin{theorem}[Exact integration of replicas not shared with the other factors]
 \label{thm:sg-tal:replica-integrate-out}
-\lean{MeasureTheory.integral_pi_integrate_out_coordinate, MeasureTheory.lintegral_pi_integrate_out_coordinate, MeasureTheory.integral_pi_overlap_pendant_inner, MeasureTheory.integral_pi_overlap_block_inner, MeasureTheory.integral_pi_prod_overlap_blocks_inner, MeasureTheory.integral_pi_prod_overlap_blocks, MeasureTheory.integral_pi_centered_replica_inner, MeasureTheory.integral_pi_blocks_untouched_inner, MeasureTheory.integral_pi_blocks_one_touched_inner, MeasureTheory.integral_pi_blocks_same_inner, MeasureTheory.integral_pi_blocks_two_touched_inner, MeasureTheory.integral_pi_two_replica_orthogonality_inner, MeasureTheory.integral_pi_two_replica_overlap_moments_inner}
+\lean{MeasureTheory.integral_pi_integrate_out_coordinate, MeasureTheory.lintegral_pi_integrate_out_coordinate, MeasureTheory.integral_pi_overlap_pendant_inner, MeasureTheory.integral_pi_overlap_block_inner, MeasureTheory.integral_pi_prod_overlap_blocks_inner, MeasureTheory.integral_pi_prod_overlap_blocks, MeasureTheory.integral_pi_centered_replica_inner, MeasureTheory.integral_pi_blocks_untouched_inner, MeasureTheory.integral_pi_blocks_one_touched_inner, MeasureTheory.integral_pi_blocks_same_inner, MeasureTheory.integral_pi_blocks_two_touched_inner, MeasureTheory.integral_pi_overlap_blocks_inner, MeasureTheory.integral_pi_two_replica_orthogonality_inner, MeasureTheory.integral_pi_two_replica_overlap_moments_inner}
 \leanok
 \talsource{Section~1.10, the computation after Eq.~(1.328)}
 (Integrating out a coordinate.) Let $\rho=(\rho_r)_{r\in R}$ have independent coordinates, $\rho_r\sim\mu_r$
@@ -8878,7 +8883,13 @@ $\mathbb E[Z\prod_{u\in W}(R_{c_ud_u}-q)]=\mathbb E[Z]\,T^{|W|}$.
 The identities used for two further distinguished replicas (blocks untouched, one touched, equal to a block, or in
 two different blocks, and the orthogonality and second and third moments of
 $A_x=c\langle v(\rho_x)-b,b\rangle$, $P_{xy}=c\langle v(\rho_x)-b,v(\rho_y)-b\rangle$) hold in the same
-generality. The case of a finite space $\alpha$, $H=\mathbb R^I$ and $c=1/N$ is the one used for the SK model.
+generality. They combine into one formula: for $x\ne y$ and disjoint blocks $\{c_u,d_u\}$, $u\in U$, $m=|U|$, with
+$t_z=1$ if $z$ lies in a block and $0$ otherwise, and $e=1$ if $\{x,y\}$ is a block and $0$ otherwise,
+\[
+ \mathbb E\Big[(R_{xy}-q)\prod_{u\in U}(R_{c_ud_u}-q)\Big]=T^{m+1}+T^{m-1}\big(t_x\mathbb E A_x^2+t_y\mathbb E A_y^2
+ +e\,\mathbb E P_{xy}^2\big)+(t_xt_y-e)\,T^{m-2}\,\mathbb E[P_{xy}A_xA_y],
+\]
+where a term with coefficient $0$ is left out. The case of a finite space $\alpha$, $H=\mathbb R^I$ and $c=1/N$ is the one used for the SK model.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8909,13 +8920,20 @@ Proposition~1.10.4 to one squared pair, or to one pair with an odd class size.
 
 \begin{theorem}[The overlap against a product of blocks]
 \label{thm:sg-tal:blocks-classification}
-\lean{SpinGlasses.sk_overlap_blocks_uniform, SpinGlasses.sk_truncated_overlap_blocks_uniform, SpinGlasses.sk_overlap_blocks_untouched_exact, SpinGlasses.sk_overlap_blocks_one_touched_uniform, SpinGlasses.sk_overlap_blocks_same_uniform, SpinGlasses.sk_overlap_blocks_two_touched_uniform}
+\lean{SpinGlasses.sk_overlap_blocks_uniform, SpinGlasses.sk_truncated_overlap_blocks_uniform, SpinGlasses.sk_overlap_blocks_exact}
 \leanok
 \uses{thm:sg-tal:replica-integrate-out, thm:sg-tal:global-moments}
 \talsource{Section~1.10, the computation of $\nu((R_{\ell\ell'}-q)f)$ after Eq.~(1.328)}
 Let $\{c_u,d_u\}_{u\in U}$ be pairwise disjoint blocks of replicas, $m=|U|$, and $x\ne y$ replicas.
-Let $t$ be the number of members of $\{x,y\}$ lying in a block and $e=1$ if $\{x,y\}$ is a block, $0$
-otherwise. Then there is $C>0$, chosen before $\beta,h,q,N$, with
+Let $t_z=1$ if the replica $z$ lies in a block and $t_z=0$ otherwise, let $t=t_x+t_y$, and let $e=1$ if
+$\{x,y\}$ is a block, $0$ otherwise. Then
+\[
+ \nu\Big((R_{xy}-q)\prod_{u\in U}(R_{c_ud_u}-q)\Big)=\nu(T^{m+1})+t_x\nu(T_x^2T^{m-1})+t_y\nu(T_y^2T^{m-1})
+ +e\,\nu(T_{xy}^2T^{m-1})+(t_xt_y-e)\,\nu(T_{xy}T_xT_yT^{m-2})
+\]
+exactly, where a term with coefficient $0$ is left out. Consequently, for a uniformly replica symmetric
+set $\Theta$ (Definition~\ref{def:sg-tal:uniformly-rs}) there is $C>0$, chosen before $\beta,h,q,N$,
+such that for $(\beta,h,q)\in\Theta$ and all $N$,
 \[
  \Big|\nu\Big((R_{xy}-q)\prod_{u\in U}(R_{c_ud_u}-q)\Big)-\nu(T^{m+1})-\frac{tB^2+eA^2}{N+1}\,\nu(T^{m-1})\Big|\le\frac{C}{(N+1)^{(m+2)/2}}.
 \]

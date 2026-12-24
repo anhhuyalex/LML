@@ -26,8 +26,9 @@ function. A variance may also vanish near `t`.
 
 ## Main definitions
 
-* `ProbabilityTheory.IsSoftPotential`: the conditions on the potentials `u k`.
 * `ProbabilityTheory.IsPathVariance`: the conditions on the variances `a`, `b`, `w` and `s`.
+
+The conditions on the potentials `u k` are `ProbabilityTheory.IsSoftPotential`.
 
 ## Main results
 
@@ -43,22 +44,6 @@ function. A variance may also vanish near `t`.
 open MeasureTheory Filter Topology Function
 
 namespace ProbabilityTheory
-
-/-- A nonpositive potential with at most linear growth and two bounded derivatives. The constant `D`
-bounds the growth and the derivatives. -/
-structure IsSoftPotential (D : ℝ) (u : ℝ → ℝ) : Prop where
-  /-- The potential is differentiable. -/
-  differentiable : Differentiable ℝ u
-  /-- The derivative is differentiable. -/
-  differentiable_deriv : Differentiable ℝ (deriv u)
-  /-- The potential is nonpositive. -/
-  nonpos : ∀ y, u y ≤ 0
-  /-- The potential decreases at most linearly. -/
-  growth : ∀ y, -D * (1 + |y|) ≤ u y
-  /-- The first derivative is bounded. -/
-  abs_deriv_le : ∀ y, |deriv u y| ≤ D
-  /-- The second derivative is bounded. -/
-  abs_deriv_deriv_le : ∀ y, |deriv (deriv u) y| ≤ D
 
 /-- A variance `a` on a path, with the derivative `a'`: it is continuously differentiable near the
 time `t`, and it is positive at `t` or vanishes near `t`. -/
@@ -258,9 +243,7 @@ private theorem isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le {E : Type*}
     IsProbabilityMeasure G ∧ (∀ i, MemLp (X i) 2 G) ∧ (∀ k, Measurable fun x => A k (Y x k)) ∧
       (∀ k, Measurable fun x => T k (Y x k)) ∧ (∀ k y, |A k y| ≤ |D| + D ^ 2) ∧
       ∀ k y, |T k y| ≤ |D| + D ^ 2 := by
-  have hbd (k y) := smoothedPotential_bounds (hu k).differentiable (hu k).differentiable_deriv
-    (hu k).nonpos (hu k).growth (hu k).abs_deriv_le (hu k).abs_deriv_deriv_le
-    (le_refl |δ|) (hA k) (hT k) y
+  have hbd (k y) := smoothedPotential_bounds (hu k) (le_refl |δ|) (hA k) (hT k) y
   have hm (k) := measurable_of_hasDerivAt_sub_sq fun y => (hbd k y).2.2.2.2
   have h := isProbabilityMeasure_and_memLp_gibbs μ hκ hXm hX hqm
     (Finset.measurable_sum Finset.univ fun k _ =>
@@ -314,9 +297,8 @@ theorem hasDerivAt_integral_log_integral_exp_variances {E : Type*} [NormedAddCom
   set B := max (max Ba Bb) (max Bw Bs)
   have hM : Ba ≤ B ∧ Bb ≤ B ∧ Bw ≤ B ∧ Bs ≤ B := by simp [B]
   have hB : 0 ≤ B := (abs_nonneg _).trans (hda.self_of_nhds.2.1.trans hM.1)
-  have hsm (k r) (hr : |√(w r)| ≤ Bw) := smoothedPotential_bounds
-    (hu k).differentiable (hu k).differentiable_deriv (hu k).nonpos (hu k).growth
-    (hu k).abs_deriv_le (hu k).abs_deriv_deriv_le (hr.trans hM.2.2.1) (fun y => rfl) fun y => rfl
+  have hsm (k r) (hr : |√(w r)| ≤ Bw) := smoothedPotential_bounds (hu k)
+    (hr.trans hM.2.2.1) (fun y => rfl) fun y => rfl
   have hbd (k y) := hsm k t hdw.self_of_nhds.2.1 y
   simp only [← hA, ← hT] at hbd
   have hYm (ω k) : Measurable fun x => Y t ω x k := by simp only [hY]; fun_prop

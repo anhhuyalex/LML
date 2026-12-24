@@ -35,6 +35,48 @@ universe u v w
 
 namespace SpinGlasses
 
+/-- The factor `x ^ (d / 2)` of the Gaussian step costs at most half of the exponent
+`u / (2048 L)` if `x ≤ (L / 4096)²` and `d ≤ u / L²`. A pure statement about real numbers. -/
+private theorem rpow_half_mul_exp_neg_le {x L u d X : ℝ} (hx : 0 ≤ x) (hL : 0 < L)
+    (hxL : x ≤ (L / 4096) ^ 2) (hd0 : 0 ≤ d) (hd : d ≤ u / L ^ 2) (hX : u / (2048 * L) ≤ X) :
+    x ^ (d / 2) * Real.exp (-X) ≤ Real.exp (-(u / (4096 * L))) := by
+  have hsq : √x ≤ L / 4096 := Real.sqrt_le_iff.2 ⟨by positivity, hxL⟩
+  have h1 : √x ^ d ≤ Real.exp (√x * d) := by
+    rw [Real.exp_mul]
+    exact Real.rpow_le_rpow (Real.sqrt_nonneg x)
+      (by linarith [Real.add_one_le_exp √x]) hd0
+  have h2 : √x * d ≤ L / 4096 * (u / L ^ 2) := mul_le_mul hsq hd hd0 (by positivity)
+  have h3 : L / 4096 * (u / L ^ 2) = u / (2048 * L) - u / (4096 * L) := by field_simp; ring
+  rw [Real.rpow_div_two_eq_sqrt _ hx]
+  calc √x ^ d * Real.exp (-X) ≤ Real.exp (√x * d) * Real.exp (-X) := by gcongr
+    _ = Real.exp (√x * d - X) := by rw [← Real.exp_add, sub_eq_add_neg]
+    _ ≤ _ := Real.exp_le_exp.2 (by linarith)
+
+/-- The three numerical conditions of the Gaussian step for a region with center of norm `c` and
+radius `ρ`, with threshold `T = N ρ² m² / L`. A pure statement about real numbers. -/
+private theorem region_conditions {N d m ρ c a L : ℝ} (hN : 0 ≤ N) (hL : 2048 ≤ L) (hm : 0 < m)
+    (hρ : 0 < ρ) (hc : 0 ≤ c) (hcρ : c + ρ ≤ 2 * m) (ha : 2 / 3 * m ^ 2 ≤ a)
+    (hd : d ≤ N * ρ ^ 2 * m ^ 2 / L ^ 2) :
+    d ≤ N * m ^ 4 ∧
+      N * ρ * m / L ^ 2 * (2 * c * ρ + ρ ^ 2) ≤ N * ρ ^ 2 * m ^ 2 / L / 512 ∧
+      N * ρ ^ 2 * m ^ 2 / L ≤ 1024 * a * N * ρ ^ 2 := by
+  have hL0 : 0 < L := by linarith
+  have hu : 0 ≤ N * ρ ^ 2 * m ^ 2 := by positivity
+  have ha0 : 0 ≤ a := le_trans (by positivity) ha
+  refine ⟨hd.trans ?_, ?_, ?_⟩
+  · rw [div_le_iff₀ (by positivity)]
+    calc N * ρ ^ 2 * m ^ 2 ≤ N * (2 * m) ^ 2 * m ^ 2 := by gcongr; linarith
+      _ = N * m ^ 4 * 2 ^ 2 := by ring
+      _ ≤ N * m ^ 4 * L ^ 2 := by gcongr; linarith
+  · have h1 : 2 * c * ρ + ρ ^ 2 ≤ 4 * m * ρ := by
+      linarith [mul_le_mul_of_nonneg_left hcρ hρ.le, sq_nonneg ρ]
+    refine (mul_le_mul_of_nonneg_left h1 (by positivity)).trans ?_
+    rw [div_div, div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
+    linarith [mul_nonneg (mul_nonneg hu hL0.le) (sub_nonneg.2 hL)]
+  · refine (div_le_self hu (by linarith)).trans ?_
+    linarith [mul_le_mul_of_nonneg_left ha (by positivity : 0 ≤ N * ρ ^ 2),
+      (by positivity : 0 ≤ N * ρ ^ 2 * a)]
+
 /-- **The deterministic region estimate (4.110)--(4.115).** There is a universal `L ≥ 2 ^ 34` such
 that the following holds. Let `η` be rows of constant squared norm `dim E` in a finite-dimensional
 inner product space `E`, with a unit vector `e` with `⟪η i, e⟫ = 1`, let `β ≥ 1`, `h ≥ 0` and
@@ -70,102 +112,33 @@ theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
   intro ι E _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hnorm s hs0 hs1 c ρ A hA hAB hρ hcρ hc
       hload
     hop hTz
+  have hLgL : Lg ≤ L / 4096 ^ 2 := by rw [hL]; linarith
   clear_value L
   have hβ0 : 0 < β := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
-  set N : ℝ := (Fintype.card ι : ℝ) with hNdef
-  set d₀ : ℝ := (finrank ℝ E : ℝ) with hd₀
-  set a : ℝ := 1 - β * (1 - m ^ 2) with ha
   have hL0 : 0 < L := by linarith
-  have hL2048 : (2048 : ℝ) ≤ L := le_trans (by norm_num) hL34
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
-  have ha23 : 2 / 3 * m ^ 2 ≤ a :=
-    Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ0 hh hm hroot
+  have ha23 := Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ0 hh hm hroot
+  have ha1 : 1 - β * (1 - m ^ 2) ≤ m ^ 2 := by
+    linarith [mul_nonneg (sub_nonneg.2 hβ) (sub_nonneg.2 (pow_le_one₀ hm.le hm1.le : m ^ 2 ≤ 1))]
+  set N : ℝ := (Fintype.card ι : ℝ)
+  set a : ℝ := 1 - β * (1 - m ^ 2)
   have ha0 : 0 < a := lt_of_lt_of_le (by positivity) ha23
-  have ha1 : a ≤ m ^ 2 := by
-    have hm2 : m ^ 2 ≤ 1 := pow_le_one₀ hm.le hm1.le
-    have := mul_nonneg (sub_nonneg.2 hβ) (sub_nonneg.2 hm2)
-    rw [ha]; linarith
   obtain ⟨hrow2, hrow4⟩ := row_norm_conditions_of_norm_sq_eq_finrank η hnorm
-  set u : ℝ := N * ρ ^ 2 * m ^ 2 with hu
-  have hu0 : 0 < u := by positivity
-  have hρ2 : ρ ≤ 2 * m := by have := norm_nonneg c; linarith
-  have hd₀0 : 0 ≤ d₀ := Nat.cast_nonneg _
-  have hα : d₀ ≤ N * m ^ 4 := by
-    refine hload.trans ?_
-    have h1 : N * ρ ^ 2 * m ^ 2 ≤ N * (2 * m) ^ 2 * m ^ 2 := by gcongr
-    have h2 : u / L ^ 2 ≤ u / 4 := div_le_div_of_nonneg_left hu0.le (by norm_num)
-      (by calc (4 : ℝ) = 2 ^ 2 := by norm_num
-            _ ≤ L ^ 2 := pow_le_pow_left₀ (by norm_num) (by linarith) 2)
-    linarith
-  set T : ℝ := u / L with hT
-  have hT0 : 0 < T := by positivity
-  have hθ : N * ρ * m / L ^ 2 * (2 * ‖c‖ * ρ + ρ ^ 2) ≤ T / 512 := by
-    have h1 : 2 * ‖c‖ * ρ + ρ ^ 2 ≤ 4 * m * ρ := by
-      linarith [mul_le_mul_of_nonneg_left hcρ hρ.le, sq_nonneg ρ]
-    have h2 : N * ρ * m / L ^ 2 * (2 * ‖c‖ * ρ + ρ ^ 2) ≤ N * ρ * m / L ^ 2 * (4 * m * ρ) :=
-      mul_le_mul_of_nonneg_left h1 (by positivity)
-    refine h2.trans ?_
-    have h3 : N * ρ * m / L ^ 2 * (4 * m * ρ) = 4 * u / L ^ 2 := by rw [hu]; ring
-    rw [h3, hT, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
-    linarith [mul_nonneg (mul_pos hu0 hL0).le (sub_nonneg.2 hL2048)]
-  have hTa : T ≤ 1024 * a * N * ρ ^ 2 := by
-    have h1 : u ≤ N * ρ ^ 2 * (3 / 2 * a) := by rw [hu]; gcongr; linarith
-    have h2 : T ≤ u := div_le_self hu0.le (by linarith)
-    linarith [(by positivity : 0 ≤ N * ρ ^ 2 * a)]
-  have hmain := hLg η hβ hN hh hm he hηe hroot hrow2 hrow4 hα hs0 hs1 hA hTa hAB hρ hT0 hc hop
-    hθ hTz
-  rw [← hd₀, ← ha] at hmain
-  refine hmain.trans ?_
+  obtain ⟨hα, hθ, hTa⟩ := region_conditions hNr.le (by linarith) hm hρ (norm_nonneg c) hcρ ha23
+    hload
+  have hT0 : 0 < N * ρ ^ 2 * m ^ 2 / L := by positivity
+  refine (hLg η hβ hN hh hm he hηe hroot hrow2 hrow4 hα hs0 hs1 hA hTa hAB hρ hT0 hc hop
+    hθ hTz).trans ?_
   rw [mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
-  -- the base is at most `B = Lg L`, the exponent absorbs it
-  set B : ℝ := Lg * L with hB
-  have hB0 : 0 < B := by positivity
-  clear_value B
-  have hbase : Lg * a * N * ρ ^ 2 / T ≤ B := by
-    have : Lg * a * N * ρ ^ 2 / T = Lg * L * (a / m ^ 2) := by
-      rw [hT, hu]; field_simp
-    rw [this, hB]
-    exact mul_le_of_le_one_right (by positivity) ((div_le_one (by positivity)).2 ha1)
-  have hbase0 : 0 ≤ Lg * a * N * ρ ^ 2 / T := by positivity
-  have hsqrt : Real.sqrt B ≤ L / 4096 := by
-    rw [Real.sqrt_le_iff]
-    refine ⟨by positivity, ?_⟩
-    rw [hB, hL]
-    have h1 : Lg * (1 + Lg) ≤ (1 + Lg) ^ 2 := by
-      rw [sq]; exact mul_le_mul_of_nonneg_right (by linarith) (by linarith)
-    calc Lg * (2 ^ 34 * (1 + Lg)) = 2 ^ 34 * (Lg * (1 + Lg)) := by ring
-      _ ≤ 2 ^ 34 * (1 + Lg) ^ 2 := mul_le_mul_of_nonneg_left h1 (by positivity)
-      _ ≤ 2 ^ 44 * (1 + Lg) ^ 2 := mul_le_mul_of_nonneg_right (by norm_num) (sq_nonneg _)
-      _ = (2 ^ 34 * (1 + Lg) / 4096) ^ 2 := by ring
-  have hlog : Real.log B ≤ 2 * Real.sqrt B := by
-    have h1 := Real.log_le_sub_one_of_pos (Real.sqrt_pos.2 hB0)
-    rw [Real.log_sqrt hB0.le] at h1
-    linarith
-  have hM0 : 0 ≤ d₀ := hd₀0
-  calc (Lg * a * N * ρ ^ 2 / T) ^ (d₀ / 2) * Real.exp (-(β * T / 2048))
-      ≤ B ^ (d₀ / 2) * Real.exp (-(β * T / 2048)) :=
-        mul_le_mul_of_nonneg_right (Real.rpow_le_rpow hbase0 hbase (by positivity))
-          (Real.exp_pos _).le
-    _ = Real.exp (Real.log B * (d₀ / 2) + -(β * T / 2048)) := by
-        rw [Real.exp_add, Real.rpow_def_of_pos hB0]
-    _ ≤ Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * L))) := by
-        refine Real.exp_le_exp.2 ?_
-        have h1 : Real.log B * (d₀ / 2) ≤ Real.sqrt B * d₀ :=
-          calc Real.log B * (d₀ / 2) ≤ 2 * Real.sqrt B * (d₀ / 2) :=
-                mul_le_mul_of_nonneg_right hlog (by positivity)
-            _ = Real.sqrt B * d₀ := by ring
-        have h2 : Real.sqrt B * d₀ ≤ L / 4096 * (u / L ^ 2) :=
-          mul_le_mul hsqrt hload hM0 (by positivity)
-        have h3 : L / 4096 * (u / L ^ 2) = u / (4096 * L) := by field_simp
-        have h4 : u / L ≤ β * T := by
-          rw [hT]; exact le_mul_of_one_le_left (div_nonneg hu0.le hL0.le) hβ
-        have h5 : u / (2048 * L) ≤ β * T / 2048 := by
-          rw [show u / (2048 * L) = (u / L) / 2048 by field_simp]
-          exact div_le_div_of_nonneg_right h4 (by norm_num)
-        have h6 : u / (2048 * L) = 2 * (u / (4096 * L)) := by field_simp; ring
-        linarith
+  refine mul_le_mul_of_nonneg_left (rpow_half_mul_exp_neg_le (by positivity) hL0 ?_
+    (Nat.cast_nonneg _) hload ?_) (Real.sqrt_nonneg _)
+  · calc Lg * a * N * ρ ^ 2 / (N * ρ ^ 2 * m ^ 2 / L) = Lg * L * (a / m ^ 2) := by field_simp
+      _ ≤ Lg * L := mul_le_of_le_one_right (by positivity) ((div_le_one (by positivity)).2 ha1)
+      _ ≤ L / 4096 ^ 2 * L := by gcongr
+      _ = (L / 4096) ^ 2 := by ring
+  · calc N * ρ ^ 2 * m ^ 2 / (2048 * L) = 1 * (N * ρ ^ 2 * m ^ 2 / L) / 2048 := by field_simp
+      _ ≤ _ := by gcongr
 
 /-- The scale relation `ρ ≤ 4 ξ m` turns the load unit `N ρ² m²` into the penalty rate
 `N ξ² m⁴ / 3317760`, with a loss of the factor `16`. A pure statement about real numbers. -/
@@ -216,6 +189,24 @@ private theorem inner_sq_sign_row_smul_single {κ : Type*} [Fintype κ] [Decidab
   simp only [inner_smul_right, EuclideanSpace.inner_single_right, conj_trivial, one_mul]
   rw [mul_pow, this, mul_one]
 
+/-- The three exceptional terms of (4.115) are at most `exp (-u / (1280² L⁴))` each. A pure
+statement about real numbers. -/
+private theorem sum_exp_neg_le {u r F L : ℝ} (hu : 0 ≤ u) (hL : (2 : ℝ) ^ 34 ≤ L) (hF : 0 ≤ F)
+    (hr : u / (16 * 3317760) ≤ r) :
+    4 * Real.exp (-(6 * (u / (1280 ^ 2 * L ^ 4)))) + Real.exp (-r) +
+        F * Real.exp (-(u / (4096 * L))) ≤
+      (5 + F) * Real.exp (-(u / (1280 ^ 2 * L ^ 4))) := by
+  have hL4 : L ≤ L ^ 4 := le_self_pow₀ (le_trans (by norm_num) hL) (by norm_num)
+  have hL0 : 0 < L := lt_of_lt_of_le (by norm_num) hL
+  have h : ∀ x, u / (1280 ^ 2 * L ^ 4) ≤ x →
+      Real.exp (-x) ≤ Real.exp (-(u / (1280 ^ 2 * L ^ 4))) := fun x hx =>
+    Real.exp_le_exp.2 (neg_le_neg hx)
+  have e1 := h _ (le_mul_of_one_le_left (by positivity) (by norm_num : (1 : ℝ) ≤ 6))
+  have e2 := h r (le_trans (div_le_div_of_nonneg_left hu (by norm_num) (by linarith)) hr)
+  have e3 := h _ (div_le_div_of_nonneg_left hu (by positivity)
+    (by linarith : 4096 * L ≤ 1280 ^ 2 * L ^ 4))
+  linarith [mul_le_mul_of_nonneg_left e3 hF]
+
 /-- **The expected smoothed Gibbs mass of a region around a signed center, (4.109)--(4.115).**
 There is a universal `L ≥ 1` such that the following holds. Let `ζ : ι × κ → Ω → ℤˣ` have
 the first pattern `k₀` identically one and the other entries independent uniform signs, with
@@ -256,101 +247,44 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hLD1 : (1 : ℝ) ≤ LD := le_trans (by norm_num) hLD34
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
-  set N : ℝ := (Fintype.card ι : ℝ) with hNdef
-  set M : ℝ := (Fintype.card κ : ℝ) with hMdef
-  set c : EuclideanSpace ℝ κ := t • EuclideanSpace.single k (1 : ℝ) with hc
-  have hM0 : 0 ≤ M := Nat.cast_nonneg _
-  have hcn : ‖c‖ = |t| := by
-    rw [hc, norm_smul]; simp
-  have hρ2 : ρ ≤ 2 * m := by have := abs_nonneg t; linarith
-  have hr : ∀ z ∈ Metric.closedBall c ρ, ‖z‖ ≤ 2 * m := fun z hz => by
-    have h1 : ‖z - c‖ ≤ ρ := by simpa [dist_eq_norm] using hz
-    have h2 := norm_add_le c (z - c)
-    rw [add_sub_cancel] at h2
-    linarith
-  -- numerical facts about the universal constant
-  have hLP4 : LD ^ 4 ≥ LD := le_self_pow₀ hLD1 (by norm_num)
-  have hLP0 : 0 < 1280 ^ 2 * LD ^ 4 := by positivity
-  have hLD2 : LD ^ 2 ≤ 1280 ^ 2 * LD ^ 4 := by
-    have h1 : LD ^ 2 ≤ LD ^ 4 := pow_le_pow_right₀ hLD1 (by norm_num)
-    have : LD ^ 4 ≤ 1280 ^ 2 * LD ^ 4 := le_mul_of_one_le_left (by positivity) (by norm_num)
-    linarith
-  have hLD4096 : 4096 * LD ≤ 1280 ^ 2 * LD ^ 4 := by
-    have : 1280 ^ 2 * LD ≤ 1280 ^ 2 * LD ^ 4 := mul_le_mul_of_nonneg_left hLP4 (by positivity)
-    linarith
-  obtain ⟨a', ha'⟩ : ∃ a' : ℝ, a' = ρ * m / (1280 * LD ^ 2) := ⟨_, rfl⟩
-  have ha'0 : 0 < a' := by rw [ha']; positivity
-  have hρm : ρ * m ≤ 2 := by
-    have h1 : ρ * m ≤ 2 * m * m := mul_le_mul_of_nonneg_right hρ2 hm.le
-    have h2 : m * m ≤ 1 := by
-      simpa using mul_le_mul hm1.le hm1.le hm.le zero_le_one
-    linarith
-  have hLD22 : (2 : ℝ) ≤ LD ^ 2 := by
-    have : (2 : ℝ) ≤ LD := le_trans (by norm_num) hLD34
-    nlinarith
-  have ha'1 : a' ≤ 1 := by
-    rw [ha', div_le_one (by positivity)]
-    linarith
-  have h1280 : 1280 * (N * a') = N * ρ * m / LD ^ 2 := by rw [ha']; field_simp
-  have hNa : N * a' ^ 2 = N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) := by rw [ha']; field_simp
-  have hload2 : M ≤ N * a' ^ 2 := by rw [hNa]; exact hload
-  have hG := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hpiv hind hlaw ha'0 ha'1 hload2
-  have hB := measureReal_gram_and_exists_penalty_lt_le k₀ hpiv hind hlaw hm hm1.le hξ0 hξ1 hρ.le c
-    hr hAB hAz
+  have hcn : ‖t • EuclideanSpace.single k (1 : ℝ)‖ = |t| := by simp [norm_smul]
+  have hr : ∀ z ∈ Metric.closedBall (t • EuclideanSpace.single k (1 : ℝ)) ρ, ‖z‖ ≤ 2 * m :=
+    fun z hz => (norm_le_norm_add_const_of_dist_le hz).trans (by rwa [hcn])
+  have hTbound := penalty_threshold_ge hLD34 hNr hm hξ0 hρ hρξ (Nat.cast_nonneg _) hload
+  set N : ℝ := (Fintype.card ι : ℝ)
   have hu0 : 0 < N * ρ ^ 2 * m ^ 2 := by positivity
-  have hMu : M ≤ N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) := hload
-  have hTbound := penalty_threshold_ge hLD34 hNr hm hξ0 hρ hρξ hM0 hMu
-  -- the measurable mass, the two bad events and the good event
-  set F : ℝ := √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) with hF
+  have hLD2 : LD ^ 2 ≤ 1280 ^ 2 * LD ^ 4 := by
+    linarith [pow_le_pow_right₀ hLD1 (by norm_num : 2 ≤ 4), (by positivity : 0 ≤ LD ^ 4)]
+  -- the scale of the exceptional events
+  obtain ⟨a, ha⟩ : ∃ a : ℝ, a = ρ * m / (1280 * LD ^ 2) := ⟨_, rfl⟩
+  have ha1 : a ≤ 1 / 1280 := by
+    have h1 : ρ * m ≤ 2 * 1 := mul_le_mul (by linarith [abs_nonneg t]) hm1.le hm.le (by norm_num)
+    rw [ha, div_le_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith
+  have hNa : N * a ^ 2 = N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) := by rw [ha]; field_simp
   have hAS : MeasurableSet (patternScaling[k₀, s] ⁻¹' A) :=
     hA.preimage (patternScaling[k₀, s]).continuous.measurable
-  have hmean := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P)
+  refine (integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P)
     (aemeasurable_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)) hβ0
     hN (fun _ => h) (fun a i => patternScaling[k₀, s]
       (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hAS
-    (δ := F * Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD)))) (by positivity)
-  have hevent : P.real {ω | F * Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD))) <
-      (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-        (patternScaling[k₀, s] ⁻¹' A)} ≤
-      4 * Real.exp (-(6 * (N * a' ^ 2))) + Real.exp (-(N * (ξ ^ 2 * m ^ 4) / 3317760)) := by
-    refine le_trans ?_ (add_le_add hG hB)
-    refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) (measureReal_union_le _ _)
-    intro ω hω
-    by_contra hnot
-    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_lt, not_and, not_exists] at hnot hω
-    obtain ⟨hop, hlow⟩ := hnot
-    set rows : ι → EuclideanSpace ℝ κ := fun i =>
-      WithLp.toLp 2 fun k => (((ζ (i, k) ω : ℤˣ) : ℤ) : ℝ) with hrows
-    have hNle : 1280 * (N * a') ≤ N := by
-      rw [h1280, div_le_iff₀ (by positivity)]
-      calc N * ρ * m = N * (ρ * m) := by ring
-        _ ≤ N * LD ^ 2 := mul_le_mul_of_nonneg_left (hρm.trans hLD22) hNr.le
-    have hgram := sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le rows
-      (hop.trans hNle)
-    have hlow' := hlow hgram
+    (δ := √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) *
+      Real.exp (-(N * ρ ^ 2 * m ^ 2 / (4096 * LD)))) (by positivity)).trans ?_
+  refine le_trans (add_le_add_left (measureReal_le_of_forall_exists_penalty_lt k₀ hpiv hind hlaw
+    hm hm1.le hξ0 hξ1 hρ.le _ hr hAB hAz (a := a) (by rw [ha]; positivity) ha1 (by rwa [hNa])
+    fun ω hω hop => ?_) _) ?_
+  · by_contra! hlow
     obtain ⟨hnorm, -, -, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)
-      rows fun i => rfl
-    have hsq : ∀ i, ⟪rows i, c⟫ ^ 2 = t ^ 2 := fun i =>
-      inner_sq_sign_row_smul_single (fun k => ζ (i, k) ω) t k
-    have hcsum : ∑ i, ⟪rows i, c⟫ ^ 2 ≤ N * ‖c‖ ^ 2 := by
-      simp only [hsq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcn, sq_abs]
-      exact le_rfl
-    have hmain := hD rows hβ hN hh hm (e := EuclideanSpace.single k₀ (1 : ℝ)) (by simp) hηe hroot
-      hnorm hs0 hs1 hAS (fun z hz => hAB hz) hρ (by rw [hcn]; exact hcρ) hcsum
-      (by rw [finrank_euclideanSpace]; exact hMu.trans (div_le_div_of_nonneg_left hu0.le
-        (by positivity) hLD2))
-      (hop.trans (le_of_eq h1280)) (fun z hz => hTbound.trans (hlow' _ hz))
-    exact absurd hω (not_lt.2 hmain)
-  have hfin : ∀ x : ℝ, N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) ≤ x →
-      Real.exp (-x) ≤ Real.exp (-(N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4))) := fun x hx =>
-    Real.exp_le_exp.2 (neg_le_neg hx)
-  have e1 := hfin (6 * (N * a' ^ 2)) (by
-    rw [hNa]; exact le_mul_of_one_le_left (div_nonneg hu0.le hLP0.le) (by norm_num))
-  have e2 := hfin (N * (ξ ^ 2 * m ^ 4) / 3317760) (by
-    have f1 := sq_mul_div_le_penalty_rate hNr.le hρ hρξ
-    exact le_trans (div_le_div_of_nonneg_left hu0.le (by norm_num) (by linarith)) f1)
-  have e3 := hfin (N * ρ ^ 2 * m ^ 2 / (4096 * LD)) (
-    div_le_div_of_nonneg_left hu0.le (by positivity) hLD4096)
-  linarith [mul_le_mul_of_nonneg_left e3 (Real.sqrt_nonneg _ : 0 ≤ F)]
+      patternRows[ζ, ω] fun i => rfl
+    refine absurd hω (not_lt.2 (hD _ hβ hN hh hm (by simp) hηe hroot hnorm hs0 hs1 hAS
+      (fun z hz => hAB hz) hρ (by rwa [hcn]) ?_ ?_ (hop.trans_eq ?_)
+      fun z hz => hTbound.trans (hlow _ hz)))
+    · simp [inner_sq_sign_row_smul_single, hcn]
+    · rw [finrank_euclideanSpace]
+      exact hload.trans (div_le_div_of_nonneg_left hu0.le (by positivity) hLD2)
+    · rw [ha]; field_simp
+  · rw [hNa]
+    exact sum_exp_neg_le hu0.le hLD34 (Real.sqrt_nonneg _)
+      (sq_mul_div_le_penalty_rate hNr.le hρ hρξ)
 
 end SpinGlasses

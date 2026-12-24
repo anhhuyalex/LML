@@ -23,6 +23,8 @@ freedom.
 * `ProbabilityTheory.integral_div_pow_chiSquaredMeasure`: the moment of order `m` is
   `∏ s < m, (1 + 2 s / k)`.
 * `ProbabilityTheory.variance_div_chiSquaredMeasure`: the variance is `2 / k`.
+* `ProbabilityTheory.integral_div_sub_one_pow_four_chiSquaredMeasure`: the fourth central moment is
+  `12 / k ^ 2 + 48 / k ^ 3`.
 -/
 
 @[expose] public section
@@ -96,5 +98,65 @@ theorem variance_div_chiSquaredMeasure (hk : 0 ≤ k) :
   rcases hk.eq_or_lt with rfl | hk
   · simp
   · field_simp
+
+/-- `χ²_k / k` is positive almost surely. -/
+theorem ae_pos_div_chiSquaredMeasure (hk : 0 < k) : ∀ᵐ x ∂chiSquaredMeasure k, 0 < x / k := by
+  filter_upwards [ae_pos_chiSquaredMeasure hk] with x hx
+  exact div_pos hx hk
+
+/-- `χ²_k / k` has moments of all orders. -/
+theorem memLp_div_chiSquaredMeasure (hk : 0 ≤ k) {m : ℕ} (hm : m ≠ 0) :
+    MemLp (fun x => x / k) m (chiSquaredMeasure k) := by
+  refine (integrable_norm_rpow_iff (by fun_prop) (by simpa using hm)
+    (ENNReal.natCast_ne_top m)).1 ?_
+  simpa [Real.rpow_natCast] using (integrable_div_pow_chiSquaredMeasure hk m).norm
+
+/-- The second central moment of `χ²_k / k` is `2 / k`. -/
+theorem integral_div_sub_one_sq_chiSquaredMeasure (hk : 0 < k) :
+    ∫ x, (x / k - 1) ^ 2 ∂chiSquaredMeasure k = 2 / k := by
+  have := isProbabilityMeasure_chiSquaredMeasure hk.le
+  rw [← variance_div_chiSquaredMeasure hk.le, variance_eq_integral (by fun_prop)]
+  have h1 : ∫ x, x / k ∂chiSquaredMeasure k = 1 := by
+    simpa using integral_div_pow_chiSquaredMeasure hk 1
+  rw [h1]
+
+/-- The fourth central moment of `χ²_k / k` is `12 / k ^ 2 + 48 / k ^ 3`. -/
+theorem integral_div_sub_one_pow_four_chiSquaredMeasure (hk : 0 < k) :
+    ∫ x, (x / k - 1) ^ 4 ∂chiSquaredMeasure k = 12 / k ^ 2 + 48 / k ^ 3 := by
+  have := isProbabilityMeasure_chiSquaredMeasure hk.le
+  have hi (m : ℕ) := integrable_div_pow_chiSquaredMeasure hk.le m
+  have h (x : ℝ) : (x / k - 1) ^ 4 =
+      ∑ m ∈ Finset.range 5, (-1) ^ m * (Nat.choose 4 m : ℝ) * (x / k) ^ m := by
+    simp [Finset.sum_range_succ, Nat.choose]
+    ring
+  simp_rw [h]
+  rw [integral_finsetSum _ fun m _ => (hi m).const_mul _]
+  simp_rw [integral_const_mul, integral_div_pow_chiSquaredMeasure hk]
+  simp [Finset.sum_range_succ, Finset.prod_range_succ, Nat.choose]
+  field_simp
+  ring
+
+/-- The mean square of independent standard Gaussian variables is integrated by the law
+`χ²_n / n`. -/
+theorem integral_meanSq_pi_gaussianReal {κ : Type*} [Fintype κ] {F : ℝ → ℝ} (hF : Measurable F) :
+    ∫ g, F ((∑ j, g j ^ 2) / Fintype.card κ) ∂Measure.pi (fun _ : κ => gaussianReal 0 1) =
+      ∫ y, F (y / Fintype.card κ) ∂chiSquaredMeasure (Fintype.card κ) := by
+  have h := map_sum_sq_div_card_pi_gaussianReal (ι := κ) 1
+  simp only [NNReal.coe_one, one_mul] at h
+  rw [← integral_map (φ := fun g : κ → ℝ => (∑ j, g j ^ 2 : ℝ) / Fintype.card κ)
+    (Measurable.aemeasurable (by fun_prop)) hF.aestronglyMeasurable, h,
+    integral_map (by fun_prop) hF.aestronglyMeasurable]
+
+/-- The powers of the mean square of independent standard Gaussian variables are integrable. -/
+theorem integrable_meanSq_pow_pi_gaussianReal {κ : Type*} [Fintype κ] (k : ℕ) :
+    Integrable (fun g : κ → ℝ => ((∑ j, g j ^ 2) / (Fintype.card κ : ℝ)) ^ k)
+      (Measure.pi fun _ : κ => gaussianReal 0 1) := by
+  have h := map_sum_sq_div_card_pi_gaussianReal (ι := κ) 1
+  simp only [NNReal.coe_one, one_mul] at h
+  refine (integrable_map_measure (f := fun g : κ → ℝ => (∑ j, g j ^ 2 : ℝ) / Fintype.card κ)
+    (g := fun y : ℝ => y ^ k) (by fun_prop) (Measurable.aemeasurable (by fun_prop))).1 ?_
+  rw [h]
+  exact (integrable_map_measure (by fun_prop) (by fun_prop)).2
+    (integrable_div_pow_chiSquaredMeasure (Nat.cast_nonneg _) k)
 
 end ProbabilityTheory

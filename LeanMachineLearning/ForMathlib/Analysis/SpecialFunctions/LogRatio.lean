@@ -13,6 +13,8 @@ public import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 * `Real.mul_abs_log_sub_log_le`: `m * |log a - log b| ≤ |a - b|` for `m ≤ a`, `m ≤ b` (the
   Lipschitz bound of `log` on `[m, ∞)`; statement adapted from TauCeti).
+* `Real.abs_log_le_of_exp_neg_le_of_le_exp`: `|log x| ≤ S` for `e^{-S} ≤ x ≤ e^S`.
+* `Real.abs_log_sub_log_le_exp_mul`: `log` is `e^S`-Lipschitz on `[e^{-S}, ∞)`.
 * `Real.le_exp_mul_of_abs_inv_mul_log_sub_le`: if `N⁻¹ log a` and `N⁻¹ log b` are both within `u`
   of a common center, then `a ≤ exp (2 N u) * b`.
 -/
@@ -21,6 +23,17 @@ public import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 namespace Real
 
+/-- **The logarithm of a number in `[e^{-S}, e^S]`** is at most `S` in absolute value. -/
+theorem abs_log_le_of_exp_neg_le_of_le_exp {x S : ℝ} (h1 : exp (-S) ≤ x) (h2 : x ≤ exp S) :
+    |log x| ≤ S :=
+  have hx := (exp_pos _).trans_le h1
+  abs_le.2 ⟨(le_log_iff_exp_le hx).2 h1, (log_le_iff_le_exp hx).2 h2⟩
+
+/-- **The logarithm is `e^S`-Lipschitz on `[e^{-S}, ∞)`.** -/
+theorem abs_log_sub_log_le_exp_mul {a b S : ℝ} (ha : exp (-S) ≤ a) (hb : exp (-S) ≤ b) :
+    |log a - log b| ≤ exp S * |a - b| := by
+  have h := mul_abs_log_sub_log_le ha hb
+  rwa [exp_neg, inv_mul_le_iff₀ (exp_pos S)] at h
 
 /-- **Two numbers with a common center for `N⁻¹ log`.** If `N > 0`, `b > 0` and both
 `N⁻¹ log a` and `N⁻¹ log b` are within `u` of a number `c`, then `a ≤ exp (2 N u) * b`. No sign

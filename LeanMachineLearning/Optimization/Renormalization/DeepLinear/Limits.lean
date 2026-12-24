@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiLevyConvergence
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.KroneckerCovariance
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianApproximation
 public import TauCeti.Probability.Distributions.Gaussian.Affine
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 
 /-!
@@ -118,26 +118,6 @@ theorem charFun_map_eval_linear_batch {m : ℕ} (S : MLPShape m n) (p : ℕ → 
   congr 3
   rw [PiLp.inner_apply, Fintype.sum_prod_type]
   rfl
-
-/-- The characteristic function of the Gaussian law with independent output neurons. -/
-theorem charFun_multivariateGaussian_kronecker_one [DecidableEq A] {C : Matrix A A ℝ}
-    (hC : (C ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ)).PosSemidef) (t : EuclideanSpace ℝ (A × Fin n)) :
-    charFun (((multivariateGaussian 0 (C ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ))).map
-        fun z (q : A × Fin n) => z q).map (WithLp.toLp 2)) t =
-      (Real.exp (-((∑ j, ∑ a, ∑ b, t (a, j) * t (b, j) * C a b) / 2)) : ℝ) := by
-  rw [Measure.map_map (by fun_prop) (by fun_prop)]
-  refine (congrArg (charFun · t) (Measure.map_id (μ := multivariateGaussian 0 _))).trans ?_
-  rw [charFun_multivariateGaussian hC]
-  have h : t.ofLp ⬝ᵥ (C ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ)).mulVec t.ofLp =
-      ∑ j, ∑ a, ∑ b, t (a, j) * t (b, j) * C a b := by
-    simp only [dotProduct, Matrix.mulVec, Matrix.kroneckerMap_apply, Matrix.one_apply,
-      Fintype.sum_prod_type, mul_ite, ite_mul, mul_one, mul_zero, zero_mul, Finset.sum_ite_eq,
-      Finset.mem_univ, ite_true, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun a _ =>
-      Finset.sum_congr rfl fun b _ => by ring
-  rw [h]
-  simp
 
 /-- The limit on a batch along a countably generated filter. -/
 private theorem tendsto_map_eval_linear_batch [DecidableEq A] [l.IsCountablyGenerated]

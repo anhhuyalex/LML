@@ -16,18 +16,17 @@ A quartic interaction is an `EvenCoupling ι 2`: a totally symmetric coefficient
 four-tuples.  Positivity is deliberately separate from symmetry: symmetry
 drives contraction identities, whereas nonnegativity supplies right-hand normalizability.
 
-The contraction statements use finite sums over tuples and Wick sums over pairings.  Their proofs
-must derive numerical multiplicities from pairing orbits and finite-sum equivalences; no proof in
-this module should enumerate the fifteen sixth-order or 105 eighth-order pairings by hand.
+A Gaussian moment of external coordinates times the potential is computed by joining the external
+legs one after the other (`sum_mul_integral_insert_multivariateGaussian`).  The symmetry of the
+coefficient identifies the terms in which the leg is joined to different vertex legs, so the
+multiplicities of the contractions appear as products and no list of pairings is needed.
 
-Deferred proof references:
+## References
 
 * L. Isserlis, *On a Formula for the Product-Moment Coefficient of any Order of a Normal Frequency
   Distribution in any Number of Variables*: <https://doi.org/10.1093/biomet/12.1-2.134>.
-* The orbit classifications and response formulas are recorded in
+* The contractions and response formulas are described in
   `LML/blueprint/src/chapters/renormalization.tex`, Section "Quartic Gaussian deformation".
-
-Every deferred theorem below includes its own informal proof.
 -/
 
 @[expose] public section
@@ -232,36 +231,6 @@ theorem integral_coordinateMonomial_mul_potential_eq_sum_wick
   (integral_coordinateMonomial_mul_potential_eq_sum_integral A K index).trans (by
     simp [integral_coordinateMonomial_mul_quarticMonomial_eq_wick K hK index])
 
-/-- Vacuum version of the quartic Wick reduction, with the empty external product removed
-and the indexing type `Sum (Fin 0) (Fin 4)` transported to `Fin 4`.
-
-Informal proof: apply `integral_coordinateMonomial_mul_potential_eq_sum_wick` with `n = 0` and the
-unique empty index map.  The factor `coordinateMonomial` is an empty product, hence `1`.  On the
-right-hand side, the equivalence `Sum (Fin 0) (Fin 4) ≃ Fin 4` identifies the Wick sum over the
-coproduct with the Wick sum over the quartic slots; this is exactly the reindexing lemma
-`wick_univ_equiv` from `Gaussian.lean`. -/
-private lemma integral_potential_eq_sum_wick_fin_four
-    (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (hK : K.PosSemidef) :
-    ∫ z, A.potential z ∂multivariateGaussian 0 K =
-      (((4 : ℕ).factorial : ℝ)⁻¹) *
-        ∑ q : Fin 4 → ι, A.coeff q *
-          wick (fun r s : Fin 4 ↦ K (q r) (q s)) Finset.univ := by
-  let index : Fin 0 → ι := Fin.elim0
-  let e : Sum (Fin 0) (Fin 4) ≃ Fin 4 :=
-    (Equiv.sumComm (Fin 0) (Fin 4)).trans (Equiv.sumEmpty (Fin 4) (Fin 0))
-  have hstep : ∀ q : Fin 4 → ι,
-      wick (fun r s : Sum (Fin 0) (Fin 4) ↦
-        K (Sum.elim index q r) (Sum.elim index q s)) Finset.univ =
-        wick (fun r s : Fin 4 ↦ K (q r) (q s)) Finset.univ := fun q => by
-    have hfun' : Sum.elim index q = q ∘ e := by
-      funext a
-      rcases a with r | r
-      · exact Fin.elim0 r
-      · rfl
-    simpa [hfun'] using wick_univ_equiv e (fun r s : Fin 4 ↦ K (q r) (q s))
-  simp_rw [← hstep, ← integral_coordinateMonomial_mul_potential_eq_sum_wick A K hK (index := index)]
-  simp [coordinateMonomial]
-
 -- Isserlis' fourth-moment formula on four slots: the Wick sum of a symmetric covariance
 -- `C : Fin 4 → Fin 4 → ℝ` is the sum over the three pairings `01|23`, `02|13`, `03|12`.
 -- This is the `Fin 4` instance of the general recurrence `wick_erase` specialized to a
@@ -295,27 +264,6 @@ theorem twoPointContraction_sum_perm (A : EvenCoupling ι 2)
   simpa [twoPointContraction, Function.comp_apply, mul_assoc] using
     coeff_sum_perm A σ
       (fun q : Fin 4 → ι ↦ K i (q 0) * (K j (q 1) * K (q 2) (q 3)))
-
-omit [DecidableEq ι] in
-/-- A constant factor may be inserted anywhere in a permuted two-point contraction sum.
-
-This is the form needed when a Wick orbit contains one external-external covariance together with
-a two-external quartic contraction.
-
-Informal proof: commute and reassociate the constant to the outside of each summand, distribute it
-over the finite sum, and apply `twoPointContraction_sum_perm`. -/
-theorem twoPointContraction_sum_perm_mul_const (A : EvenCoupling ι 2)
-    (K : Matrix ι ι ℝ) (i j : ι) (σ : Equiv.Perm (Fin 4)) (c : ℝ) :
-    (∑ q : Fin 4 → ι, A.coeff q * K i (q (σ 0)) *
-      (c * (K j (q (σ 1)) * K (q (σ 2)) (q (σ 3))))) =
-        c * A.twoPointContraction K i j := by
-  calc
-    _ = c * (∑ q : Fin 4 → ι, A.coeff q *
-          (K i (q (σ 0)) * (K j (q (σ 1)) * K (q (σ 2)) (q (σ 3))))) := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl (fun q _hq ↦ by ring)
-    _ = c * A.twoPointContraction K i j := by
-      rw [twoPointContraction_sum_perm A K i j σ]
 
 omit [DecidableEq ι] in
 /-- Permuting the four vertex legs does not change a four-point contraction.
@@ -376,258 +324,141 @@ theorem quartic_wick_sum_eq_three_quarticContraction
     _ = 3 * A.quarticContraction K := by
             simp [quarticContraction, mul_assoc]
 
+/-! ## Gaussian moments of external legs and vertex legs
+
+The integral `M[K, S, T, a, q]` is the Gaussian moment of the external legs `S`, with coordinates
+`a`, and the vertex legs `T`, with coordinates `q`.  Integration by parts in one external leg joins
+it with another external leg or with a vertex leg.  In a sum with a coefficient that is symmetric in
+the vertex legs `T`, all choices of the vertex leg contribute the same.  Hence each external leg
+costs one step, and the numerical factors are products of the numbers of free vertex legs. -/
+
+local notation "M[" K ", " S ", " T ", " a ", " q "]" =>
+  ∫ z : EuclideanSpace ℝ _, (∏ s ∈ S, z (a s)) * ∏ r ∈ T, z (q r) ∂multivariateGaussian 0 K
+
+/-- With no external leg, the three pairings of the vertex legs give the vacuum contraction. -/
+private lemma sum_coeff_mul_integral_vertex (A : EvenCoupling ι 2) {K : Matrix ι ι ℝ}
+    (hK : K.PosSemidef) {α : Type*} (a : α → ι) :
+    ∑ q, A.coeff q * M[K, ∅, Finset.univ, a, q] = 3 * A.quarticContraction K := by
+  rw [← quartic_wick_sum_eq_three_quarticContraction A K fun i j => hK.isHermitian.apply j i]
+  simp only [Finset.prod_empty, one_mul, ← integral_coordinateMonomial_eq_wick K hK,
+    coordinateMonomial]
+
+/-- One vertex leg is already joined to `i`.  The external leg `n` joins one of the three remaining
+vertex legs, and the last two vertex legs join each other. -/
+private lemma sum_coeff_mul_integral_one_external (A : EvenCoupling ι 2) {K : Matrix ι ι ℝ}
+    (hK : K.PosSemidef) {α : Type*} (a : α → ι) (i : ι) (n : α) :
+    ∑ q, A.coeff q * K i (q 0) * M[K, {n}, {1, 2, 3}, a, q] =
+      3 * A.twoPointContraction K i (a n) := by
+  classical
+  have hc (r) (hr : r ∈ ({1, 2, 3} : Finset (Fin 4))) (q : Fin 4 → ι) :
+      A.coeff (q ∘ Equiv.swap 1 r) * K i ((q ∘ Equiv.swap 1 r) 0) = A.coeff q * K i (q 0) := by
+    have h0 : Equiv.swap 1 r 0 = 0 := by revert r; decide
+    rw [Function.comp_apply, h0]
+    exact congrArg (· * _) (A.coeff_perm _ q)
+  have h := sum_mul_integral_insert_multivariateGaussian hK a (Finset.notMem_empty n)
+    (show (1 : Fin 4) ∈ ({1, 2, 3} : Finset (Fin 4)) by decide)
+    (fun q => A.coeff q * K i (q 0)) hc
+  have hT : ({1, 2, 3} : Finset (Fin 4)).erase 1 = {2, 3} := by decide
+  simpa [hT, integral_mul_eval_multivariateGaussian hK, twoPointContraction] using h
+
+/-- The external leg `m` joins `n`, or one of the four vertex legs. -/
+private lemma sum_coeff_mul_integral_two_external (A : EvenCoupling ι 2) {K : Matrix ι ι ℝ}
+    (hK : K.PosSemidef) {α : Type*} [DecidableEq α] (a : α → ι) {m n : α} (hmn : m ≠ n) :
+    ∑ q, A.coeff q * M[K, {m, n}, Finset.univ, a, q] =
+      3 * (K (a m) (a n) * A.quarticContraction K) +
+        12 * A.twoPointContraction K (a m) (a n) := by
+  have h := sum_mul_integral_insert_multivariateGaussian hK a (Finset.notMem_singleton.2 hmn)
+    (Finset.mem_univ (0 : Fin 4)) A.coeff fun r _ q => A.coeff_perm _ q
+  have hT : (Finset.univ : Finset (Fin 4)).erase 0 = {1, 2, 3} := by decide
+  rw [hT, Finset.sum_singleton, Finset.erase_singleton, sum_coeff_mul_integral_vertex A hK,
+    sum_coeff_mul_integral_one_external A hK] at h
+  rw [h, Finset.card_univ, Fintype.card_fin]
+  push_cast
+  ring
+
+/-- The external leg `0` is already joined to the vertex leg `0`.  The external leg `1` joins `2`,
+or `3`, or one of the three remaining vertex legs; in the last case the same argument applies to
+`2`. -/
+private lemma sum_coeff_mul_integral_three_external (A : EvenCoupling ι 2) {K : Matrix ι ι ℝ}
+    (hK : K.PosSemidef) (a : Fin 4 → ι) :
+    ∑ q, A.coeff q * K (a 0) (q 0) * M[K, {1, 2, 3}, {1, 2, 3}, a, q] =
+      3 * (K (a 1) (a 2) * A.twoPointContraction K (a 0) (a 3) +
+        K (a 1) (a 3) * A.twoPointContraction K (a 0) (a 2) +
+        K (a 2) (a 3) * A.twoPointContraction K (a 0) (a 1)) +
+      6 * A.fourPointContraction K a := by
+  have h₁ := sum_mul_integral_insert_multivariateGaussian hK a
+    (show (1 : Fin 4) ∉ ({2, 3} : Finset _) by decide)
+    (show (1 : Fin 4) ∈ ({1, 2, 3} : Finset (Fin 4)) by decide)
+    (fun q => A.coeff q * K (a 0) (q 0)) fun r hr q => by
+      have h0 : Equiv.swap 1 r 0 = 0 := by revert r; decide
+      exact congrArg₂ (· * ·) (A.coeff_perm _ q) (by rw [Function.comp_apply, h0])
+  have h₂ := sum_mul_integral_insert_multivariateGaussian hK a
+    (show (2 : Fin 4) ∉ ({3} : Finset _) by decide)
+    (show (2 : Fin 4) ∈ ({2, 3} : Finset (Fin 4)) by decide)
+    (fun q => A.coeff q * K (a 0) (q 0) * K (a 1) (q 1)) fun r hr q => by
+      have h0 : Equiv.swap 2 r 0 = 0 ∧ Equiv.swap 2 r 1 = 1 := by revert r; decide
+      exact congrArg₂ (· * ·) (congrArg₂ (· * ·) (A.coeff_perm _ q)
+        (by rw [Function.comp_apply, h0.1])) (by rw [Function.comp_apply, h0.2])
+  have hT₁ : ({1, 2, 3} : Finset (Fin 4)).erase 1 = {2, 3} := by decide
+  have hT₂ : ({2, 3} : Finset (Fin 4)).erase 2 = {3} := by decide
+  have hT₃ : ({2, 3} : Finset (Fin 4)).erase 3 = {2} := by decide
+  rw [Finset.sum_pair (by decide), hT₁, hT₂, hT₃, h₂,
+    sum_coeff_mul_integral_one_external A hK, sum_coeff_mul_integral_one_external A hK] at h₁
+  rw [h₁]
+  simp only [Finset.sum_singleton, Finset.erase_singleton, hT₂, Finset.prod_empty, one_mul,
+    Finset.prod_singleton, Finset.prod_pair (show (2 : Fin 4) ≠ 3 by decide),
+    integral_mul_eval_multivariateGaussian hK, twoPointContraction, fourPointContraction,
+    Fin.prod_univ_four, Finset.card_pair (show (2 : Fin 4) ≠ 3 by decide), mul_assoc,
+    show ({1, 2, 3} : Finset (Fin 4)).card = 3 by decide]
+  push_cast
+  ring
+
+/-- The external leg `0` joins one of the three other external legs, or one of the four vertex
+legs. -/
+private lemma sum_coeff_mul_integral_four_external (A : EvenCoupling ι 2) {K : Matrix ι ι ℝ}
+    (hK : K.PosSemidef) (a : Fin 4 → ι) :
+    ∑ q, A.coeff q * M[K, Finset.univ, Finset.univ, a, q] =
+      3 * (K (a 0) (a 1) * K (a 2) (a 3) + K (a 0) (a 2) * K (a 1) (a 3) +
+            K (a 0) (a 3) * K (a 1) (a 2)) * A.quarticContraction K +
+        12 * (K (a 0) (a 1) * A.twoPointContraction K (a 2) (a 3) +
+            K (a 0) (a 2) * A.twoPointContraction K (a 1) (a 3) +
+            K (a 0) (a 3) * A.twoPointContraction K (a 1) (a 2) +
+            K (a 1) (a 2) * A.twoPointContraction K (a 0) (a 3) +
+            K (a 1) (a 3) * A.twoPointContraction K (a 0) (a 2) +
+            K (a 2) (a 3) * A.twoPointContraction K (a 0) (a 1)) +
+        24 * A.fourPointContraction K a := by
+  have h := sum_mul_integral_insert_multivariateGaussian hK a
+    (show (0 : Fin 4) ∉ ({1, 2, 3} : Finset _) by decide)
+    (Finset.mem_univ (0 : Fin 4)) A.coeff fun r _ q => A.coeff_perm _ q
+  have hT : (Finset.univ : Finset (Fin 4)).erase 0 = {1, 2, 3} := by decide
+  have hS₁ : ({1, 2, 3} : Finset (Fin 4)).erase 1 = {2, 3} := by decide
+  have hS₂ : ({1, 2, 3} : Finset (Fin 4)).erase 2 = {1, 3} := by decide
+  have hS₃ : ({1, 2, 3} : Finset (Fin 4)).erase 3 = {1, 2} := by decide
+  rw [Finset.sum_insert (by decide), Finset.sum_pair (by decide), hT, hS₁, hS₂, hS₃,
+    sum_coeff_mul_integral_two_external A hK a (by decide),
+    sum_coeff_mul_integral_two_external A hK a (by decide),
+    sum_coeff_mul_integral_two_external A hK a (by decide),
+    sum_coeff_mul_integral_three_external A hK, Finset.card_univ, Fintype.card_fin] at h
+  rw [show (Finset.univ : Finset (Fin 4)) = {0, 1, 2, 3} by decide] at h ⊢
+  rw [h]
+  push_cast
+  ring
+
 /-- Gaussian expectation of a symmetric quartic potential.
 
-Informal proof: specialize the preceding Wick reduction to no external legs.  The three pairings
-of four slots form one orbit under slot permutations; symmetry of `A` identifies their sums, so
-the multiplicity `3 / 4! = 1 / 8` is derived from the orbit equivalence. -/
+Informal proof: the three pairings of the four slots give the same sum by symmetry of `A`, so the
+factor is `3 / 4! = 1 / 8`. -/
 theorem integral_potential (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) :
     ∫ z, A.potential z ∂multivariateGaussian 0 K =
       (1 / 8 : ℝ) * A.quarticContraction K := by
-  rw [integral_potential_eq_sum_wick_fin_four A K hK,
-    quartic_wick_sum_eq_three_quarticContraction A K (fun i j => (hK.isHermitian.apply j i))]
-  ring_nf
-
-omit [DecidableEq ι] in
-/-- The vacuum part of the two-external-leg Wick sum: the three internal pairings of the quartic
-vertex collapse to `3 * quarticContraction`. -/
-private lemma quartic_vacuum_sum (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
-    (hKsymm : ∀ i j, K i j = K j i) (i j : ι) :
-    (∑ q : Fin 4 → ι, A.coeff q *
-      (K i j * (K (q 0) (q 1) * K (q 2) (q 3) +
-        K (q 0) (q 2) * K (q 1) (q 3) +
-        K (q 0) (q 3) * K (q 1) (q 2)))) =
-      3 * (K i j * A.quarticContraction K) := by
-  -- This is the already-proved vacuum orbit collapse, multiplied by the external covariance
-  -- `K i j`; formally, rewrite the parenthesized quartic Wick expansion with
-  -- `wick_quartic_slots`, apply `quartic_wick_sum_eq_three_quarticContraction`, and normalize.
-  have hquartic : ∀ q : Fin 4 → ι,
-      wick (fun r s : Fin 4 ↦ K (q r) (q s)) Finset.univ =
-        K (q 0) (q 1) * K (q 2) (q 3) + K (q 0) (q 2) * K (q 1) (q 3) +
-          K (q 0) (q 3) * K (q 1) (q 2) := fun q ↦
-    wick_quartic_slots (fun r s : Fin 4 ↦ K (q r) (q s))
-      (fun r s ↦ hKsymm (q r) (q s))
-  calc
-    _ = K i j * (∑ q : Fin 4 → ι, A.coeff q *
-        wick (fun r s : Fin 4 ↦ K (q r) (q s)) Finset.univ) := by
-      simp_rw [hquartic]
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl (fun q _hq ↦ by ring)
-    _ = K i j * (3 * A.quarticContraction K) := by
-      rw [quartic_wick_sum_eq_three_quarticContraction A K hKsymm]
-    _ = 3 * (K i j * A.quarticContraction K) := by ring
-
-omit [DecidableEq ι] in
-/-- The mixed part of the two-external-leg Wick sum: the twelve mixed pairings collapse to
-`12 * twoPointContraction`. -/
-private lemma quartic_mixed_sum (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (i j : ι) :
-    (∑ q : Fin 4 → ι, A.coeff q *
-      (K i (q 0) * (K j (q 1) * K (q 2) (q 3)) +
-        K i (q 0) * (K j (q 2) * K (q 1) (q 3)) +
-        K i (q 0) * (K j (q 3) * K (q 1) (q 2)) +
-        K i (q 1) * (K j (q 0) * K (q 2) (q 3)) +
-        K i (q 1) * (K j (q 2) * K (q 0) (q 3)) +
-        K i (q 1) * (K j (q 3) * K (q 0) (q 2)) +
-        K i (q 2) * (K j (q 0) * K (q 1) (q 3)) +
-        K i (q 2) * (K j (q 1) * K (q 0) (q 3)) +
-        K i (q 2) * (K j (q 3) * K (q 0) (q 1)) +
-        K i (q 3) * (K j (q 0) * K (q 1) (q 2)) +
-        K i (q 3) * (K j (q 1) * K (q 0) (q 2)) +
-        K i (q 3) * (K j (q 2) * K (q 0) (q 1)))) =
-      12 * A.twoPointContraction K i j := by
-  -- Each of these twelve sums is the canonical `twoPointContraction`, after reindexing the
-  -- four quartic slots by a suitable permutation.  The reindexing API is `coeff_sum_perm A σ`;
-  -- `hKsymm` handles the orientation of the final internal pair.
-  let perm (a b c d : Fin 4) (h : Function.Bijective ![a, b, c, d]) :
-      Equiv.Perm (Fin 4) := Equiv.ofBijective ![a, b, c, d] h
-  let σ01 : Equiv.Perm (Fin 4) := perm 0 1 2 3 (by decide)
-  let σ02 : Equiv.Perm (Fin 4) := perm 0 2 1 3 (by decide)
-  let σ03 : Equiv.Perm (Fin 4) := perm 0 3 1 2 (by decide)
-  let σ10 : Equiv.Perm (Fin 4) := perm 1 0 2 3 (by decide)
-  let σ12 : Equiv.Perm (Fin 4) := perm 1 2 0 3 (by decide)
-  let σ13 : Equiv.Perm (Fin 4) := perm 1 3 0 2 (by decide)
-  let σ20 : Equiv.Perm (Fin 4) := perm 2 0 1 3 (by decide)
-  let σ21 : Equiv.Perm (Fin 4) := perm 2 1 0 3 (by decide)
-  let σ23 : Equiv.Perm (Fin 4) := perm 2 3 0 1 (by decide)
-  let σ30 : Equiv.Perm (Fin 4) := perm 3 0 1 2 (by decide)
-  let σ31 : Equiv.Perm (Fin 4) := perm 3 1 0 2 (by decide)
-  let σ32 : Equiv.Perm (Fin 4) := perm 3 2 0 1 (by decide)
-  have h01 := twoPointContraction_sum_perm A K i j σ01
-  have h02 := twoPointContraction_sum_perm A K i j σ02
-  have h03 := twoPointContraction_sum_perm A K i j σ03
-  have h10 := twoPointContraction_sum_perm A K i j σ10
-  have h12 := twoPointContraction_sum_perm A K i j σ12
-  have h13 := twoPointContraction_sum_perm A K i j σ13
-  have h20 := twoPointContraction_sum_perm A K i j σ20
-  have h21 := twoPointContraction_sum_perm A K i j σ21
-  have h23 := twoPointContraction_sum_perm A K i j σ23
-  have h30 := twoPointContraction_sum_perm A K i j σ30
-  have h31 := twoPointContraction_sum_perm A K i j σ31
-  have h32 := twoPointContraction_sum_perm A K i j σ32
-  simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Equiv.ofBijective_apply,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, σ01, perm, σ02, σ03, σ10,
-    σ12, σ13, σ20, σ21, σ23, σ30, σ31, σ32]
-      at h01 h02 h03 h10 h12 h13 h20 h21 h23 h30 h31 h32
-  simp only [mul_add, Finset.sum_add_distrib]
-  rw [h01, h02, h03, h10, h12, h13, h20, h21, h23, h30, h31, h32]
+  have h := integral_coordinateMonomial_mul_potential_eq_sum_integral A K Fin.elim0
+  have h₀ := sum_coeff_mul_integral_vertex A hK (Fin.elim0 (α := ι))
+  simp only [Finset.prod_empty, one_mul] at h₀
+  simp only [coordinateMonomial, Finset.univ_eq_empty, Finset.prod_empty, one_mul, h₀] at h
+  rw [h]
+  norm_num [Nat.factorial]
   ring
-
-omit [DecidableEq ι] in
-/-- Sixth-order Wick orbit collapse for two external legs and one symmetric quartic vertex.
-
-Informal proof: apply `wick_erase` to the first external leg in
-`Sum (Fin 2) (Fin 4)`.  The partner is either the second external leg, leaving the three quartic
-pairings already computed by `wick_quartic_slots`, or one of the four quartic legs.  In the latter
-case the second external leg pairs with one of the three remaining quartic legs, and the last two
-quartic legs pair with each other, giving `4 * 3 = 12` pairings.  Reindex the four quartic slots by
-permutations and use `A.coeff_perm` (plus `hKsymm`) to identify the three internal-pairing sums
-with `A.quarticContraction K` and all twelve mixed sums with
-`A.twoPointContraction K i j`.  This is the sixth-order Isserlis orbit count described in
-`docs/Renormalization.md`, equation `eq:second-moment-interaction`, and in Isserlis' theorem
-<https://doi.org/10.1093/biomet/12.1-2.134>. -/
-private lemma two_external_wick_sum_eq_three_twelve_contractions
-    (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (hKsymm : ∀ i j, K i j = K j i)
-    (i j : ι) :
-    (∑ q : Fin 4 → ι, A.coeff q *
-      wick (fun r s : Sum (Fin 2) (Fin 4) ↦
-        K (Sum.elim (fun t : Fin 2 ↦ if t = 0 then i else j) q r)
-          (Sum.elim (fun t : Fin 2 ↦ if t = 0 then i else j) q s)) Finset.univ) =
-        3 * (K i j * A.quarticContraction K) +
-          12 * A.twoPointContraction K i j := by
-  let ext : Fin 2 → ι := fun t ↦ if t = 0 then i else j
-  have hC : ∀ q : Fin 4 → ι, ∀ r s : Sum (Fin 2) (Fin 4),
-      K (Sum.elim ext q r) (Sum.elim ext q s) =
-        K (Sum.elim ext q s) (Sum.elim ext q r) := by
-    intro q r s
-    exact hKsymm _ _
-  -- First genuine subgoal: enumerate the fifteen sixth-order Wick pairings.  This is obtained
-  -- by applying `wick_erase` to `Sum.inl 0`; the residual four-quartic term is evaluated by
-  -- `wick_quartic_slots`, while each mixed residual is evaluated by a second `wick_erase`.
-  have hWick : ∀ q : Fin 4 → ι,
-      wick (fun r s : Sum (Fin 2) (Fin 4) ↦
-        K (Sum.elim ext q r) (Sum.elim ext q s)) Finset.univ =
-        K i j * (K (q 0) (q 1) * K (q 2) (q 3) +
-          K (q 0) (q 2) * K (q 1) (q 3) +
-          K (q 0) (q 3) * K (q 1) (q 2)) +
-        K i (q 0) * (K j (q 1) * K (q 2) (q 3) +
-          K j (q 2) * K (q 1) (q 3) +
-          K j (q 3) * K (q 1) (q 2)) +
-        K i (q 1) * (K j (q 0) * K (q 2) (q 3) +
-          K j (q 2) * K (q 0) (q 3) +
-          K j (q 3) * K (q 0) (q 2)) +
-        K i (q 2) * (K j (q 0) * K (q 1) (q 3) +
-          K j (q 1) * K (q 0) (q 3) +
-          K j (q 3) * K (q 0) (q 1)) +
-        K i (q 3) * (K j (q 0) * K (q 1) (q 2) +
-          K j (q 1) * K (q 0) (q 2) +
-          K j (q 2) * K (q 0) (q 1)) := by
-    intro q
-    -- Informal proof: use `wick_erase _ (hC q) Finset.univ` at `Sum.inl 0`, then simplify the
-    -- five possible partners (`Sum.inl 1` and `Sum.inr k`, `k : Fin 4`).
-    -- The two-element residual Wick sums are closed by `wick_empty`/`pairWeight_pair` through
-    -- `wick_erase`; the four-quartic residual is `wick_quartic_slots`.
-    let C : Sum (Fin 2) (Fin 4) → Sum (Fin 2) (Fin 4) → ℝ := fun r s ↦
-      K (Sum.elim ext q r) (Sum.elim ext q s)
-    let e₀ : Sum (Fin 2) (Fin 4) := Sum.inl 0
-    let e₁ : Sum (Fin 2) (Fin 4) := Sum.inl 1
-    let v₀ : Sum (Fin 2) (Fin 4) := Sum.inr 0
-    let v₁ : Sum (Fin 2) (Fin 4) := Sum.inr 1
-    let v₂ : Sum (Fin 2) (Fin 4) := Sum.inr 2
-    let v₃ : Sum (Fin 2) (Fin 4) := Sum.inr 3
-    have hresE : wick C ({v₀, v₁, v₂, v₃} : Finset _) =
-        K (q 0) (q 1) * K (q 2) (q 3) +
-          K (q 0) (q 2) * K (q 1) (q 3) +
-          K (q 0) (q 3) * K (q 1) (q 2) := by
-      simpa [C, v₀, v₁, v₂, v₃] using
-        wick_four C (hC q) (a := v₀) (b := v₁) (c := v₂) (d := v₃)
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    have hres0 : wick C ({e₁, v₁, v₂, v₃} : Finset _) =
-        K j (q 1) * K (q 2) (q 3) + K j (q 2) * K (q 1) (q 3) +
-          K j (q 3) * K (q 1) (q 2) := by
-      simpa [C, ext, e₁, v₁, v₂, v₃] using
-        wick_four C (hC q) (a := e₁) (b := v₁) (c := v₂) (d := v₃)
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    have hres1 : wick C ({e₁, v₀, v₂, v₃} : Finset _) =
-        K j (q 0) * K (q 2) (q 3) + K j (q 2) * K (q 0) (q 3) +
-          K j (q 3) * K (q 0) (q 2) := by
-      simpa [C, ext, e₁, v₀, v₂, v₃] using
-        wick_four C (hC q) (a := e₁) (b := v₀) (c := v₂) (d := v₃)
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    have hres2 : wick C ({e₁, v₀, v₁, v₃} : Finset _) =
-        K j (q 0) * K (q 1) (q 3) + K j (q 1) * K (q 0) (q 3) +
-          K j (q 3) * K (q 0) (q 1) := by
-      simpa [C, ext, e₁, v₀, v₁, v₃] using
-        wick_four C (hC q) (a := e₁) (b := v₀) (c := v₁) (d := v₃)
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    have hres3 : wick C ({e₁, v₀, v₁, v₂} : Finset _) =
-        K j (q 0) * K (q 1) (q 2) + K j (q 1) * K (q 0) (q 2) +
-          K j (q 2) * K (q 0) (q 1) := by
-      simpa [C, ext, e₁, v₀, v₁, v₂] using
-        wick_four C (hC q) (a := e₁) (b := v₀) (c := v₁) (d := v₂)
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    have herase : (Finset.univ : Finset (Sum (Fin 2) (Fin 4))).erase e₀ =
-        {e₁, v₀, v₁, v₂, v₃} := by decide
-    rw [show (fun r s : Sum (Fin 2) (Fin 4) ↦
-      K (Sum.elim ext q r) (Sum.elim ext q s)) = C by rfl,
-      wick_erase C (hC q) Finset.univ
-        (show e₀ ∈ (Finset.univ : Finset (Sum (Fin 2) (Fin 4))) by simp), herase]
-    rw [Finset.sum_insert
-        (by decide : e₁ ∉ ({v₀, v₁, v₂, v₃} : Finset (Sum (Fin 2) (Fin 4)))),
-      Finset.sum_insert
-        (by decide : v₀ ∉ ({v₁, v₂, v₃} : Finset (Sum (Fin 2) (Fin 4)))),
-      Finset.sum_insert
-        (by decide : v₁ ∉ ({v₂, v₃} : Finset (Sum (Fin 2) (Fin 4)))),
-      Finset.sum_insert
-        (by decide : v₂ ∉ ({v₃} : Finset (Sum (Fin 2) (Fin 4)))),
-      Finset.sum_singleton]
-    rw [show ({e₁, v₀, v₁, v₂, v₃} : Finset _).erase e₁ = {v₀, v₁, v₂, v₃}
-        by decide,
-      show ({e₁, v₀, v₁, v₂, v₃} : Finset _).erase v₀ = {e₁, v₁, v₂, v₃}
-        by decide,
-      show ({e₁, v₀, v₁, v₂, v₃} : Finset _).erase v₁ = {e₁, v₀, v₂, v₃}
-        by decide,
-      show ({e₁, v₀, v₁, v₂, v₃} : Finset _).erase v₂ = {e₁, v₀, v₁, v₃}
-        by decide,
-      show ({e₁, v₀, v₁, v₂, v₃} : Finset _).erase v₃ = {e₁, v₀, v₁, v₂}
-        by decide,
-      hresE, hres0, hres1, hres2, hres3]
-    simp [C, ext, e₀, e₁, v₀, v₁, v₂, v₃]
-    ring
-  have hVac := quartic_vacuum_sum A K hKsymm i j
-  have hMixed := quartic_mixed_sum A K i j
-  have hAssemble :
-      (∑ q : Fin 4 → ι, A.coeff q *
-        wick (fun r s : Sum (Fin 2) (Fin 4) ↦
-          K (Sum.elim (fun t : Fin 2 ↦ if t = 0 then i else j) q r)
-            (Sum.elim (fun t : Fin 2 ↦ if t = 0 then i else j) q s)) Finset.univ) =
-        3 * (K i j * A.quarticContraction K) +
-          12 * A.twoPointContraction K i j := by
-    -- Rewrite each Wick sum using `hWick`, split the finite sum into the vacuum and mixed
-    -- contributions, and finish with `hVac`, `hMixed`, and `ring`.
-    change (∑ q : Fin 4 → ι, A.coeff q *
-      wick (fun r s : Sum (Fin 2) (Fin 4) ↦
-        K (Sum.elim ext q r) (Sum.elim ext q s)) Finset.univ) = _
-    simp_rw [hWick]
-    simp only [mul_add, Finset.sum_add_distrib] at hVac hMixed ⊢
-    linear_combination hVac + hMixed
-  exact hAssemble
-
--- Two-coordinate specialization of the quartic Wick reduction: `z i * z j * V_A` expands into
--- one Wick sum per coefficient tuple `q` over the disjoint union `Sum (Fin 2) (Fin 4)`.  The
--- coordinate product over the family `t ↦ if t = 0 then i else j` is exactly `z i * z j`, so the
--- generic `integral_coordinateMonomial_mul_potential_eq_sum_wick` applies verbatim.
-private lemma integral_coord_mul_potential_eq_sum_wick
-    (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ) (hK : K.PosSemidef) (i j : ι) :
-    ∫ z, z i * z j * A.potential z ∂multivariateGaussian 0 K =
-      (((4 : ℕ).factorial : ℝ)⁻¹) *
-        ∑ q : Fin 4 → ι, A.coeff q *
-          wick (fun r s : Sum (Fin 2) (Fin 4) ↦
-            K (Sum.elim (fun t : Fin 2 ↦ if t = 0 then i else j) q r)
-              (Sum.elim (fun t : Fin 2 ↦ if t = 0 then i else j) q s)) Finset.univ := by
-  rw [← integral_coordinateMonomial_mul_potential_eq_sum_wick A K hK
-    (index := (fun t : Fin 2 ↦ if t = 0 then i else j))]
-  simp [coordinateMonomial]
 
 /-- Gaussian moment of two coordinates times a symmetric quartic potential.
 
@@ -639,10 +470,15 @@ theorem integral_coord_mul_potential (A : EvenCoupling ι 2) (K : Matrix ι ι �
     ∫ z, z i * z j * A.potential z ∂multivariateGaussian 0 K =
       K i j * ((1 / 8 : ℝ) * A.quarticContraction K) +
         (1 / 2 : ℝ) * A.twoPointContraction K i j := by
-  rw [integral_coord_mul_potential_eq_sum_wick A K hK i j,
-    two_external_wick_sum_eq_three_twelve_contractions A K
-      (fun i j ↦ hK.isHermitian.apply j i) i j]
-  ring_nf
+  have h := integral_coordinateMonomial_mul_potential_eq_sum_integral A K ![i, j]
+  have h₂ := sum_coeff_mul_integral_two_external A hK ![i, j] (show (0 : Fin 2) ≠ 1 by decide)
+  rw [show ({0, 1} : Finset (Fin 2)) = Finset.univ by decide] at h₂
+  simp only [coordinateMonomial] at h
+  rw [h₂] at h
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at h
+  rw [h]
+  norm_num [Nat.factorial]
+  ring
 
 /-- Gaussian moment of four coordinates times the potential, retained as an eighth-order Wick
 sum rather than a list of 105 terms.
@@ -674,738 +510,13 @@ theorem integral_coordinateMonomial_four (K : Matrix ι ι ℝ) (hK : K.PosSemid
   exact wick_quartic_slots (fun r s : Fin 4 ↦ K (index r) (index s))
     (fun r s ↦ hK.isHermitian.apply (index s) (index r))
 
-/-! ## Eighth-order Wick-orbit machinery -/
+/-- Gaussian moment of four coordinates times a symmetric quartic potential, in contracted form.
 
--- Per-`q` sixth-order Wick evaluation of a two-external, four-vertex set
--- `{Sum.inl m, Sum.inl n, Sum.inr 0, ..., Sum.inr 3}`.  This is the `Fin 4`-slot instance of
--- `two_external_wick_sum_eq_three_twelve_contractions` before the sum over `q`.
-private lemma wick_six_external (C : Sum (Fin 4) (Fin 4) → Sum (Fin 4) (Fin 4) → ℝ)
-    (hC : ∀ r s, C r s = C s r) {m n : Fin 4} (hmn : m ≠ n) :
-    wick C
-        ({Sum.inl m, Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))) =
-      C (Sum.inl m) (Sum.inl n) *
-          (C (Sum.inr 0) (Sum.inr 1) * C (Sum.inr 2) (Sum.inr 3) +
-            C (Sum.inr 0) (Sum.inr 2) * C (Sum.inr 1) (Sum.inr 3) +
-            C (Sum.inr 0) (Sum.inr 3) * C (Sum.inr 1) (Sum.inr 2)) +
-        C (Sum.inl m) (Sum.inr 0) *
-          (C (Sum.inl n) (Sum.inr 1) * C (Sum.inr 2) (Sum.inr 3) +
-            C (Sum.inl n) (Sum.inr 2) * C (Sum.inr 1) (Sum.inr 3) +
-            C (Sum.inl n) (Sum.inr 3) * C (Sum.inr 1) (Sum.inr 2)) +
-        C (Sum.inl m) (Sum.inr 1) *
-          (C (Sum.inl n) (Sum.inr 0) * C (Sum.inr 2) (Sum.inr 3) +
-            C (Sum.inl n) (Sum.inr 2) * C (Sum.inr 0) (Sum.inr 3) +
-            C (Sum.inl n) (Sum.inr 3) * C (Sum.inr 0) (Sum.inr 2)) +
-        C (Sum.inl m) (Sum.inr 2) *
-          (C (Sum.inl n) (Sum.inr 0) * C (Sum.inr 1) (Sum.inr 3) +
-            C (Sum.inl n) (Sum.inr 1) * C (Sum.inr 0) (Sum.inr 3) +
-            C (Sum.inl n) (Sum.inr 3) * C (Sum.inr 0) (Sum.inr 1)) +
-        C (Sum.inl m) (Sum.inr 3) *
-          (C (Sum.inl n) (Sum.inr 0) * C (Sum.inr 1) (Sum.inr 2) +
-            C (Sum.inl n) (Sum.inr 1) * C (Sum.inr 0) (Sum.inr 2) +
-            C (Sum.inl n) (Sum.inr 2) * C (Sum.inr 0) (Sum.inr 1)) := by
-  have hresE : wick C
-        ({Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4))) =
-      C (Sum.inr 0) (Sum.inr 1) * C (Sum.inr 2) (Sum.inr 3) +
-        C (Sum.inr 0) (Sum.inr 2) * C (Sum.inr 1) (Sum.inr 3) +
-        C (Sum.inr 0) (Sum.inr 3) * C (Sum.inr 1) (Sum.inr 2) := by
-    simpa using
-      wick_four C hC (a := (Sum.inr 0 : Sum (Fin 4) (Fin 4))) (b := Sum.inr 1)
-        (c := Sum.inr 2) (d := Sum.inr 3)
-        (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  have hres0 : wick C
-        ({Sum.inl n, Sum.inr 1, Sum.inr 2, Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4))) =
-      C (Sum.inl n) (Sum.inr 1) * C (Sum.inr 2) (Sum.inr 3) +
-        C (Sum.inl n) (Sum.inr 2) * C (Sum.inr 1) (Sum.inr 3) +
-        C (Sum.inl n) (Sum.inr 3) * C (Sum.inr 1) (Sum.inr 2) := by
-    simpa using
-      wick_four C hC (a := (Sum.inl n : Sum (Fin 4) (Fin 4))) (b := Sum.inr 1)
-        (c := Sum.inr 2) (d := Sum.inr 3)
-        (by simp) (by simp) (by simp) (by decide) (by decide) (by decide)
-  have hres1 : wick C
-        ({Sum.inl n, Sum.inr 0, Sum.inr 2, Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4))) =
-      C (Sum.inl n) (Sum.inr 0) * C (Sum.inr 2) (Sum.inr 3) +
-        C (Sum.inl n) (Sum.inr 2) * C (Sum.inr 0) (Sum.inr 3) +
-        C (Sum.inl n) (Sum.inr 3) * C (Sum.inr 0) (Sum.inr 2) := by
-    simpa using
-      wick_four C hC (a := (Sum.inl n : Sum (Fin 4) (Fin 4))) (b := Sum.inr 0)
-        (c := Sum.inr 2) (d := Sum.inr 3)
-        (by simp) (by simp) (by simp) (by decide) (by decide) (by decide)
-  have hres2 : wick C
-        ({Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4))) =
-      C (Sum.inl n) (Sum.inr 0) * C (Sum.inr 1) (Sum.inr 3) +
-        C (Sum.inl n) (Sum.inr 1) * C (Sum.inr 0) (Sum.inr 3) +
-        C (Sum.inl n) (Sum.inr 3) * C (Sum.inr 0) (Sum.inr 1) := by
-    simpa using
-      wick_four C hC (a := (Sum.inl n : Sum (Fin 4) (Fin 4))) (b := Sum.inr 0)
-        (c := Sum.inr 1) (d := Sum.inr 3)
-        (by simp) (by simp) (by simp) (by decide) (by decide) (by decide)
-  have hres3 : wick C
-        ({Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2} : Finset (Sum (Fin 4) (Fin 4))) =
-      C (Sum.inl n) (Sum.inr 0) * C (Sum.inr 1) (Sum.inr 2) +
-        C (Sum.inl n) (Sum.inr 1) * C (Sum.inr 0) (Sum.inr 2) +
-        C (Sum.inl n) (Sum.inr 2) * C (Sum.inr 0) (Sum.inr 1) := by
-    simpa using
-      wick_four C hC (a := (Sum.inl n : Sum (Fin 4) (Fin 4))) (b := Sum.inr 0)
-        (c := Sum.inr 1) (d := Sum.inr 2)
-        (by simp) (by simp) (by simp) (by decide) (by decide) (by decide)
-  have herase : ({Sum.inl m, Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl m) =
-      {Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} := by
-    ext x
-    simp [hmn]
-  have hre0 : ({Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl n) =
-      {Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} := by
-    rw [Finset.erase_insert]
-    simp
-  have hre1 : ({Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inr 0) =
-      {Sum.inl n, Sum.inr 1, Sum.inr 2, Sum.inr 3} := by
-    rw [Finset.insert_comm]
-    rw [Finset.erase_insert]
-    simp
-  have hre2 : ({Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inr 1) =
-      {Sum.inl n, Sum.inr 0, Sum.inr 2, Sum.inr 3} := by
-    conv_lhs =>
-      enter [1, 2]
-      rw [Finset.insert_comm]
-    rw [Finset.insert_comm]
-    rw [Finset.erase_insert]
-    simp
-  have hre3 : ({Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inr 2) =
-      {Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 3} := by
-    conv_lhs =>
-      enter [1, 2, 2]
-      rw [Finset.insert_comm]
-    conv_lhs =>
-      enter [1, 2]
-      rw [Finset.insert_comm]
-    rw [Finset.insert_comm]
-    rw [Finset.erase_insert]
-    simp
-  have hre4 : ({Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inr 3) =
-      {Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2} := by
-    conv_lhs =>
-      enter [1, 2, 2, 2]
-      rw [show ({Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4))) = insert (Sum.inr 3) ∅ by rfl]
-      rw [Finset.insert_comm]
-    conv_lhs =>
-      enter [1, 2, 2]
-      rw [Finset.insert_comm]
-    conv_lhs =>
-      enter [1, 2]
-      rw [Finset.insert_comm]
-    rw [Finset.insert_comm]
-    exact Finset.erase_insert (by
-      intro h
-      simp at h)
-  rw [wick_erase C hC
-      ({Sum.inl m, Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4)))
-      (show Sum.inl m ∈
-        ({Sum.inl m, Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))) by simp),
-    herase]
-  rw [Finset.sum_insert
-      (by simp : Sum.inl n ∉ ({Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4)))),
-    Finset.sum_insert
-      (by simp : Sum.inr 0 ∉ ({Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4)))),
-    Finset.sum_insert
-      (by simp : Sum.inr 1 ∉ ({Sum.inr 2, Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4)))),
-    Finset.sum_insert
-      (by simp : Sum.inr 2 ∉ ({Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4)))),
-    Finset.sum_singleton]
-  rw [hre0, hre1, hre2, hre3, hre4, hresE, hres0, hres1, hres2, hres3]
-  ring
+Informal proof: join the external legs one after the other.  Of the 105 pairings, `3 * 3 = 9` have
+no edge between external legs and vertex legs, `6 * 12 = 72` have two such edges, and `4! = 24` have
+four.  Division by `4!` gives the coefficients `1 / 8`, `1 / 2` and `1`.
 
--- Sum-level sixth-order collapse for a two-external residual set, used in the eighth-order
--- orbit computation.  Generic in the two external Fin indices `m n`.
-omit [DecidableEq ι] in
-private lemma external_partner_wick_sum (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
-    (hKsymm : ∀ i j, K i j = K j i) (index : Fin 4 → ι) {m n : Fin 4} (hmn : m ≠ n) :
-    (∑ q : Fin 4 → ι, A.coeff q *
-      wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
-        ({Sum.inl m, Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4)))) =
-      3 * (K (index m) (index n) * A.quarticContraction K) +
-        12 * A.twoPointContraction K (index m) (index n) := by
-  have hWick : ∀ q : Fin 4 → ι,
-      wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
-          ({Sum.inl m, Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-            Finset (Sum (Fin 4) (Fin 4))) =
-        K (index m) (index n) * (K (q 0) (q 1) * K (q 2) (q 3) +
-          K (q 0) (q 2) * K (q 1) (q 3) +
-          K (q 0) (q 3) * K (q 1) (q 2)) +
-        K (index m) (q 0) * (K (index n) (q 1) * K (q 2) (q 3) +
-          K (index n) (q 2) * K (q 1) (q 3) +
-          K (index n) (q 3) * K (q 1) (q 2)) +
-        K (index m) (q 1) * (K (index n) (q 0) * K (q 2) (q 3) +
-          K (index n) (q 2) * K (q 0) (q 3) +
-          K (index n) (q 3) * K (q 0) (q 2)) +
-        K (index m) (q 2) * (K (index n) (q 0) * K (q 1) (q 3) +
-          K (index n) (q 1) * K (q 0) (q 3) +
-          K (index n) (q 3) * K (q 0) (q 1)) +
-        K (index m) (q 3) * (K (index n) (q 0) * K (q 1) (q 2) +
-          K (index n) (q 1) * K (q 0) (q 2) +
-          K (index n) (q 2) * K (q 0) (q 1)) := by
-    intro q
-    exact wick_six_external
-      (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
-      (fun r s ↦ hKsymm _ _) (m := m) (n := n) hmn
-  have hVac := quartic_vacuum_sum A K hKsymm (index m) (index n)
-  have hMixed := quartic_mixed_sum A K (index m) (index n)
-  have hAssemble :
-      (∑ q : Fin 4 → ι, A.coeff q *
-        wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
-          ({Sum.inl m, Sum.inl n, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-            Finset (Sum (Fin 4) (Fin 4)))) =
-        3 * (K (index m) (index n) * A.quarticContraction K) +
-          12 * A.twoPointContraction K (index m) (index n) := by
-    simp_rw [hWick]
-    simp only [mul_add, Finset.sum_add_distrib] at hVac hMixed ⊢
-    linear_combination hVac + hMixed
-  exact hAssemble
-
--- Sum-level sixth-order collapse for the residual set left when external leg `0` pairs with a
--- quartic leg: `{Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3}`.  Three
--- external legs pair with the remaining three quartic legs; the result contributes the mixed
--- `K (index a) (index b) * twoPointContraction (0, c)` terms and the connected
--- `fourPointContraction` terms of the eighth-order orbit collapse.
-omit [DecidableEq ι] in
-private lemma vertex_partner_wick_sum_zero (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
-    (hKsymm : ∀ i j, K i j = K j i) (index : Fin 4 → ι) :
-    (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-      wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
-        ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4)))) =
-      3 * (K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-        K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-        K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-      6 * A.fourPointContraction K index := by
-  let C (q : Fin 4 → ι) : Sum (Fin 4) (Fin 4) → Sum (Fin 4) (Fin 4) → ℝ := fun r s ↦
-    K (Sum.elim index q r) (Sum.elim index q s)
-  have hC : ∀ q : Fin 4 → ι, ∀ r s : Sum (Fin 4) (Fin 4), C q r s = C q s r := by
-    intro q r s
-    exact hKsymm _ _
-  -- Per-`q` Wick expansion of the three-external residual set.
-  have hWick : ∀ q : Fin 4 → ι,
-      wick (C q)
-          ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-            Finset (Sum (Fin 4) (Fin 4))) =
-        K (index 1) (index 2) * (K (index 3) (q 1) * K (q 2) (q 3) +
-          K (index 3) (q 2) * K (q 1) (q 3) + K (index 3) (q 3) * K (q 1) (q 2)) +
-        K (index 1) (index 3) * (K (index 2) (q 1) * K (q 2) (q 3) +
-          K (index 2) (q 2) * K (q 1) (q 3) + K (index 2) (q 3) * K (q 1) (q 2)) +
-        K (index 1) (q 1) * (K (index 2) (index 3) * K (q 2) (q 3) +
-          K (index 2) (q 2) * K (index 3) (q 3) + K (index 2) (q 3) * K (index 3) (q 2)) +
-        K (index 1) (q 2) * (K (index 2) (index 3) * K (q 1) (q 3) +
-          K (index 2) (q 1) * K (index 3) (q 3) + K (index 2) (q 3) * K (index 3) (q 1)) +
-        K (index 1) (q 3) * (K (index 2) (index 3) * K (q 1) (q 2) +
-          K (index 2) (q 1) * K (index 3) (q 2) + K (index 2) (q 2) * K (index 3) (q 1)) := by
-    intro q
-    have hres0 : wick (C q) ({Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))) =
-        K (index 3) (q 1) * K (q 2) (q 3) + K (index 3) (q 2) * K (q 1) (q 3) +
-          K (index 3) (q 3) * K (q 1) (q 2) := by
-      simpa [C] using
-        wick_four (C q) (hC q) (a := (Sum.inl 3 : Sum (Fin 4) (Fin 4))) (b := Sum.inr 1)
-          (c := Sum.inr 2) (d := Sum.inr 3)
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    have hres1 : wick (C q) ({Sum.inl 2, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))) =
-        K (index 2) (q 1) * K (q 2) (q 3) + K (index 2) (q 2) * K (q 1) (q 3) +
-          K (index 2) (q 3) * K (q 1) (q 2) := by
-      simpa [C] using
-        wick_four (C q) (hC q) (a := (Sum.inl 2 : Sum (Fin 4) (Fin 4))) (b := Sum.inr 1)
-          (c := Sum.inr 2) (d := Sum.inr 3)
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    have hres2 : wick (C q) ({Sum.inl 2, Sum.inl 3, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))) =
-        K (index 2) (index 3) * K (q 2) (q 3) + K (index 2) (q 2) * K (index 3) (q 3) +
-          K (index 2) (q 3) * K (index 3) (q 2) := by
-      simpa [C] using
-        wick_four (C q) (hC q) (a := (Sum.inl 2 : Sum (Fin 4) (Fin 4))) (b := Sum.inl 3)
-          (c := Sum.inr 2) (d := Sum.inr 3)
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    have hres3 : wick (C q) ({Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))) =
-        K (index 2) (index 3) * K (q 1) (q 3) + K (index 2) (q 1) * K (index 3) (q 3) +
-          K (index 2) (q 3) * K (index 3) (q 1) := by
-      simpa [C] using
-        wick_four (C q) (hC q) (a := (Sum.inl 2 : Sum (Fin 4) (Fin 4))) (b := Sum.inl 3)
-          (c := Sum.inr 1) (d := Sum.inr 3)
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    have hres4 : wick (C q) ({Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2} :
-          Finset (Sum (Fin 4) (Fin 4))) =
-        K (index 2) (index 3) * K (q 1) (q 2) + K (index 2) (q 1) * K (index 3) (q 2) +
-          K (index 2) (q 2) * K (index 3) (q 1) := by
-      simpa [C] using
-        wick_four (C q) (hC q) (a := (Sum.inl 2 : Sum (Fin 4) (Fin 4))) (b := Sum.inl 3)
-          (c := Sum.inr 1) (d := Sum.inr 2)
-          (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    have herase : ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 1) =
-        {Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} := by decide
-    have hre0 : ({Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 2) =
-        {Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} := by decide
-    have hre1 : ({Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 3) =
-        {Sum.inl 2, Sum.inr 1, Sum.inr 2, Sum.inr 3} := by decide
-    have hre2 : ({Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inr 1) =
-        {Sum.inl 2, Sum.inl 3, Sum.inr 2, Sum.inr 3} := by decide
-    have hre3 : ({Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inr 2) =
-        {Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 3} := by decide
-    have hre4 : ({Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inr 3) =
-        {Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2} := by decide
-    rw [wick_erase (C q) (hC q)
-        ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4)))
-        (show Sum.inl 1 ∈
-          ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-            Finset (Sum (Fin 4) (Fin 4))) by simp),
-      herase]
-    rw [Finset.sum_insert
-        (by decide : Sum.inl 2 ∉ ({Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4)))),
-      Finset.sum_insert
-        (by decide : Sum.inl 3 ∉ ({Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4)))),
-      Finset.sum_insert
-        (by decide : Sum.inr 1 ∉ ({Sum.inr 2, Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4)))),
-      Finset.sum_insert
-        (by decide : Sum.inr 2 ∉ ({Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4)))),
-      Finset.sum_singleton]
-    rw [hre0, hre1, hre2, hre3, hre4, hres0, hres1, hres2, hres3, hres4]
-    simp [C]
-    ring
-  -- Collapse the fifteen per-`q` sums by the two-point and four-point contraction lemmas.
-  let perm (a b c d : Fin 4) (h : Function.Bijective ![a, b, c, d]) :
-      Equiv.Perm (Fin 4) := Equiv.ofBijective ![a, b, c, d] h
-  let σid : Equiv.Perm (Fin 4) := perm 0 1 2 3 (by decide)
-  let σ12 : Equiv.Perm (Fin 4) := perm 0 2 1 3 (by decide)
-  let σ13 : Equiv.Perm (Fin 4) := perm 0 3 1 2 (by decide)
-  let σ23 : Equiv.Perm (Fin 4) := perm 0 1 3 2 (by decide)
-  let σ123 : Equiv.Perm (Fin 4) := perm 0 2 3 1 (by decide)
-  let σ132 : Equiv.Perm (Fin 4) := perm 0 3 1 2 (by decide)
-  let σ132b : Equiv.Perm (Fin 4) := perm 0 3 2 1 (by decide)
-  have h1 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (index 2) * (K (index 3) (q 1) * K (q 2) (q 3)))) =
-        K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) := by
-    simpa only [σid, perm, Equiv.ofBijective_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val] using
-      twoPointContraction_sum_perm_mul_const A K (index 0) (index 3) σid
-        (K (index 1) (index 2))
-  have h2 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (index 2) * (K (index 3) (q 2) * K (q 1) (q 3)))) =
-        K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) := by
-    simpa only [σ12, perm, Equiv.ofBijective_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val] using
-      twoPointContraction_sum_perm_mul_const A K (index 0) (index 3) σ12
-        (K (index 1) (index 2))
-  have h3 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (index 2) * (K (index 3) (q 3) * K (q 1) (q 2)))) =
-        K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) := by
-    simpa only [σ13, perm, Equiv.ofBijective_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val] using
-      twoPointContraction_sum_perm_mul_const A K (index 0) (index 3) σ13
-        (K (index 1) (index 2))
-  have h4 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (index 3) * (K (index 2) (q 1) * K (q 2) (q 3)))) =
-        K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) := by
-    simpa only [σid, perm, Equiv.ofBijective_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val] using
-      twoPointContraction_sum_perm_mul_const A K (index 0) (index 2) σid
-        (K (index 1) (index 3))
-  have h5 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (index 3) * (K (index 2) (q 2) * K (q 1) (q 3)))) =
-        K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) := by
-    simpa only [σ12, perm, Equiv.ofBijective_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val] using
-      twoPointContraction_sum_perm_mul_const A K (index 0) (index 2) σ12
-        (K (index 1) (index 3))
-  have h6 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (index 3) * (K (index 2) (q 3) * K (q 1) (q 2)))) =
-        K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) := by
-    simpa only [σ13, perm, Equiv.ofBijective_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val] using
-      twoPointContraction_sum_perm_mul_const A K (index 0) (index 2) σ13
-        (K (index 1) (index 3))
-  have h7 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (q 1) * (K (index 2) (index 3) * K (q 2) (q 3)))) =
-        K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1) := by
-    simpa only [σid, perm, Equiv.ofBijective_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val, mul_comm, mul_left_comm, mul_assoc] using
-      twoPointContraction_sum_perm_mul_const A K (index 0) (index 1) σid
-        (K (index 2) (index 3))
-  have h10 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (q 2) * (K (index 2) (index 3) * K (q 1) (q 3)))) =
-        K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1) := by
-    simpa only [σ12, perm, Equiv.ofBijective_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val, mul_comm, mul_left_comm, mul_assoc] using
-      twoPointContraction_sum_perm_mul_const A K (index 0) (index 1) σ12
-        (K (index 2) (index 3))
-  have h13 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (q 3) * (K (index 2) (index 3) * K (q 1) (q 2)))) =
-        K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1) := by
-    simpa only [σ13, perm, Equiv.ofBijective_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val, mul_comm, mul_left_comm, mul_assoc] using
-      twoPointContraction_sum_perm_mul_const A K (index 0) (index 1) σ13
-        (K (index 2) (index 3))
-  have h8 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (q 1) * (K (index 2) (q 2) * K (index 3) (q 3)))) =
-        A.fourPointContraction K index := by
-    simpa only [Fin.prod_univ_four, σid, perm, Equiv.ofBijective_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_assoc] using
-      fourPointContraction_sum_perm A K index σid
-  have h9 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (q 1) * (K (index 2) (q 3) * K (index 3) (q 2)))) =
-        A.fourPointContraction K index := by
-    simpa only [Fin.prod_univ_four, σ23, perm, Equiv.ofBijective_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_assoc] using
-      fourPointContraction_sum_perm A K index σ23
-  have h11 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (q 2) * (K (index 2) (q 1) * K (index 3) (q 3)))) =
-        A.fourPointContraction K index := by
-    simpa only [Fin.prod_univ_four, σ12, perm, Equiv.ofBijective_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_assoc] using
-      fourPointContraction_sum_perm A K index σ12
-  have h12 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (q 2) * (K (index 2) (q 3) * K (index 3) (q 1)))) =
-        A.fourPointContraction K index := by
-    simpa only [Fin.prod_univ_four, σ123, perm, Equiv.ofBijective_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_assoc] using
-      fourPointContraction_sum_perm A K index σ123
-  have h14 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (q 3) * (K (index 2) (q 1) * K (index 3) (q 2)))) =
-        A.fourPointContraction K index := by
-    simpa only [Fin.prod_univ_four, σ132, perm, Equiv.ofBijective_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_assoc] using
-      fourPointContraction_sum_perm A K index σ132
-  have h15 : (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-          (K (index 1) (q 3) * (K (index 2) (q 2) * K (index 3) (q 1)))) =
-        A.fourPointContraction K index := by
-    simpa only [Fin.prod_univ_four, σ132b, perm, Equiv.ofBijective_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, mul_assoc] using
-      fourPointContraction_sum_perm A K index σ132b
-  have hAssemble :
-      (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-        wick (C q) ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4)))) =
-      3 * (K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-        K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-        K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-      6 * A.fourPointContraction K index := by
-    simp_rw [hWick]
-    simp only [mul_add, Finset.sum_add_distrib]
-      at h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 ⊢
-    linear_combination
-      h1 + h2 + h3 + h4 + h5 + h6 + h7 + h10 + h13 + h8 + h9 + h11 + h12 + h14 + h15
-  exact hAssemble
-
--- The vertex-partner contribution for an arbitrary quartic slot `a`: relabel the quartic slots
--- by the transposition `swap 0 a` and transport with `wick_map`, reducing the sum to the
--- already-computed `vertex_partner_wick_sum_zero` case.
-omit [DecidableEq ι] in
-private lemma vertex_partner_wick_sum (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
-    (hKsymm : ∀ i j, K i j = K j i) (index : Fin 4 → ι) (a : Fin 4) :
-    (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q a) *
-      wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
-        (((Finset.univ : Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 0)).erase (Sum.inr a))) =
-      3 * (K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-        K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-        K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-      6 * A.fourPointContraction K index := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · have hR : ((Finset.univ : Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 0)).erase (Sum.inr 0) =
-        ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))) := by decide
-    simpa [hR] using vertex_partner_wick_sum_zero A K hKsymm index
-  · let τ : Equiv.Perm (Fin 4) := Equiv.swap 0 a
-    let T : Equiv.Perm (Sum (Fin 4) (Fin 4)) := Equiv.sumCongr (Equiv.refl (Fin 4)) τ
-    let R0 : Finset (Sum (Fin 4) (Fin 4)) :=
-      ((Finset.univ : Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 0)).erase (Sum.inr 0)
-    let Ra : Finset (Sum (Fin 4) (Fin 4)) :=
-      ((Finset.univ : Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 0)).erase (Sum.inr a)
-    have hmap : R0.map T.toEmbedding = Ra := by
-      dsimp [R0, Ra, T, τ]
-      fin_cases a
-      · exact absurd rfl ha
-      all_goals decide
-    have hC : ∀ q : Fin 4 → ι, ∀ x y : Sum (Fin 4) (Fin 4),
-        K (Sum.elim index q (T x)) (Sum.elim index q (T y)) =
-          K (Sum.elim index (q ∘ τ) x) (Sum.elim index (q ∘ τ) y) := by
-      intro q x y
-      rcases x with xl | xr <;> rcases y with yl | yr <;>
-        simp [T, Equiv.sumCongr, Sum.elim]
-    have hperm : ∀ q : Fin 4 → ι,
-        wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s)) Ra =
-          wick (fun r s : Sum (Fin 4) (Fin 4) ↦
-            K (Sum.elim index (q ∘ τ) r) (Sum.elim index (q ∘ τ) s)) R0 := by
-      intro q
-      rw [← hmap]
-      rw [← wick_map T (fun r s : Sum (Fin 4) (Fin 4) ↦
-        K (Sum.elim index q r) (Sum.elim index q s)) R0]
-      apply congrArg (fun C : Sum (Fin 4) (Fin 4) → Sum (Fin 4) (Fin 4) → ℝ ↦ wick C R0)
-      funext x y
-      exact hC q x y
-    calc
-      (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q a) *
-          wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s)) Ra) =
-          (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-            wick (fun r s : Sum (Fin 4) (Fin 4) ↦
-              K (Sum.elim index q r) (Sum.elim index q s)) R0) := by
-        let g : (Fin 4 → ι) → ℝ := fun q ↦ K (index 0) (q 0) *
-          wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s)) R0
-        calc
-          _ = (∑ q : Fin 4 → ι, A.coeff q * g (q ∘ τ)) := by
-            apply Finset.sum_congr rfl
-            intro q hq
-            simp [g, hperm q, τ, mul_assoc]
-          _ = (∑ q : Fin 4 → ι, A.coeff q * g q) := by
-            exact coeff_sum_perm A τ g
-          _ = (∑ q : Fin 4 → ι, A.coeff q * K (index 0) (q 0) *
-              wick (fun r s : Sum (Fin 4) (Fin 4) ↦
-                K (Sum.elim index q r) (Sum.elim index q s)) R0) := by
-            simp [g, mul_assoc]
-      _ = 3 * (K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-          K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-          K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-        6 * A.fourPointContraction K index := by
-        have hR : R0 =
-            ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-              Finset (Sum (Fin 4) (Fin 4))) := by
-          dsimp [R0]
-          decide
-        rw [hR]
-        exact vertex_partner_wick_sum_zero A K hKsymm index
-
--- The full sum-level collapse of the eighth-order Wick sum over `Sum (Fin 4) (Fin 4)`.
--- Erase external leg `0` and split over its seven partners: three external legs reduce to the
--- two-external sixth-order collapse, and four quartic legs reduce to the three-external collapse.
-omit [DecidableEq ι] in
-private lemma four_external_wick_sum (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
-    (hKsymm : ∀ i j, K i j = K j i) (index : Fin 4 → ι) :
-    (∑ q : Fin 4 → ι, A.coeff q *
-      wick (fun r s : Sum (Fin 4) (Fin 4) ↦ K (Sum.elim index q r) (Sum.elim index q s))
-        (Finset.univ : Finset (Sum (Fin 4) (Fin 4)))) =
-      3 * (K (index 0) (index 1) * K (index 2) (index 3) +
-            K (index 0) (index 2) * K (index 1) (index 3) +
-            K (index 0) (index 3) * K (index 1) (index 2)) *
-          A.quarticContraction K +
-        12 * (K (index 0) (index 1) * A.twoPointContraction K (index 2) (index 3) +
-            K (index 0) (index 2) * A.twoPointContraction K (index 1) (index 3) +
-            K (index 0) (index 3) * A.twoPointContraction K (index 1) (index 2) +
-            K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-            K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-            K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-        24 * A.fourPointContraction K index := by
-  let U : Finset (Sum (Fin 4) (Fin 4)) :=
-    (Finset.univ : Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 0)
-  let C (q : Fin 4 → ι) : Sum (Fin 4) (Fin 4) → Sum (Fin 4) (Fin 4) → ℝ := fun r s ↦
-    K (Sum.elim index q r) (Sum.elim index q s)
-  have hC : ∀ q : Fin 4 → ι, ∀ r s : Sum (Fin 4) (Fin 4), C q r s = C q s r := by
-    intro q r s
-    simp only [C]
-    exact hKsymm _ _
-  let R23 : Finset (Sum (Fin 4) (Fin 4)) :=
-    {Sum.inl 2, Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3}
-  let R13 : Finset (Sum (Fin 4) (Fin 4)) :=
-    {Sum.inl 1, Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3}
-  let R12 : Finset (Sum (Fin 4) (Fin 4)) :=
-    {Sum.inl 1, Sum.inl 2, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3}
-  let Rv (a : Fin 4) : Finset (Sum (Fin 4) (Fin 4)) :=
-    ((Finset.univ : Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 0)).erase (Sum.inr a)
-  have hU : (Finset.univ : Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 0) =
-      {Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} := by decide
-  have hU1 : ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 1) = R23 := by
-    dsimp [R23]
-    decide
-  have hU2 : ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 2) = R13 := by
-    dsimp [R13]
-    decide
-  have hU3 : ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-        Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inl 3) = R12 := by
-    dsimp [R12]
-    decide
-  have hUv (a : Fin 4) :
-      ({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-          Finset (Sum (Fin 4) (Fin 4))).erase (Sum.inr a) = Rv a := by
-    fin_cases a <;> dsimp [Rv] <;> decide
-  have helim1 : ∀ q : Fin 4 → ι, Sum.elim index q (Sum.inl 1) = index 1 := by
-    intro q; rfl
-  have helim2 : ∀ q : Fin 4 → ι, Sum.elim index q (Sum.inl 2) = index 2 := by
-    intro q; rfl
-  have helim3 : ∀ q : Fin 4 → ι, Sum.elim index q (Sum.inl 3) = index 3 := by
-    intro q; rfl
-  have helimv (a : Fin 4) : ∀ q : Fin 4 → ι, Sum.elim index q (Sum.inr a) = q a := by
-    intro q; rfl
-  have hC0ext (q : Fin 4 → ι) (a : Fin 4) :
-      C q (Sum.inl 0) (Sum.inl a) = K (index 0) (index a) := rfl
-  have hC0vertex (q : Fin 4 → ι) (a : Fin 4) :
-      C q (Sum.inl 0) (Sum.inr a) = K (index 0) (q a) := rfl
-  have hWick8 : ∀ q : Fin 4 → ι,
-      wick (C q) (Finset.univ : Finset (Sum (Fin 4) (Fin 4))) =
-        ∑ b ∈ U, C q (Sum.inl 0) b * wick (C q) (U.erase b) := by
-    intro q
-    rw [wick_erase (C q) (hC q) (Finset.univ : Finset (Sum (Fin 4) (Fin 4)))
-      (show Sum.inl 0 ∈ (Finset.univ : Finset (Sum (Fin 4) (Fin 4))) by simp)]
-  -- Factor the constant `K 0 1` etc. out of the split sums.
-  have hfac (S : Finset (Sum (Fin 4) (Fin 4))) (c : ℝ) :
-      (∑ q : Fin 4 → ι, A.coeff q * c * wick (C q) S) =
-        c * (∑ q : Fin 4 → ι, A.coeff q * wick (C q) S) := by
-    have hcongr : (∑ q : Fin 4 → ι, A.coeff q * c * wick (C q) S) =
-        (∑ q : Fin 4 → ι, c * (A.coeff q * wick (C q) S)) := by
-      apply Finset.sum_congr rfl
-      intro q hq
-      ring
-    rw [hcongr, ← Finset.mul_sum]
-  have hsplit :
-      (∑ q : Fin 4 → ι, A.coeff q * wick (C q) (Finset.univ : Finset (Sum (Fin 4) (Fin 4)))) =
-        K (index 0) (index 1) * (∑ q : Fin 4 → ι, A.coeff q * wick (C q) R23) +
-          K (index 0) (index 2) * (∑ q : Fin 4 → ι, A.coeff q * wick (C q) R13) +
-          K (index 0) (index 3) * (∑ q : Fin 4 → ι, A.coeff q * wick (C q) R12) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 0) * wick (C q) (Rv 0))) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 1) * wick (C q) (Rv 1))) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 2) * wick (C q) (Rv 2))) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 3) * wick (C q) (Rv 3))) := by
-    calc
-      (∑ q : Fin 4 → ι, A.coeff q * wick (C q) (Finset.univ : Finset (Sum (Fin 4) (Fin 4)))) =
-          ∑ q : Fin 4 → ι, A.coeff q *
-            (∑ b ∈ U, C q (Sum.inl 0) b * wick (C q) (U.erase b)) := by
-        simp_rw [hWick8]
-      _ = ∑ b ∈ U, ∑ q : Fin 4 → ι, A.coeff q * C q (Sum.inl 0) b * wick (C q) (U.erase b) := by
-        have hcongr : (∑ q : Fin 4 → ι, A.coeff q *
-              (∑ b ∈ U, C q (Sum.inl 0) b * wick (C q) (U.erase b))) =
-            (∑ q : Fin 4 → ι, ∑ b ∈ U, A.coeff q * C q (Sum.inl 0) b * wick (C q) (U.erase b)) := by
-          apply Finset.sum_congr rfl
-          intro q hq
-          rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl
-          intro b hb
-          ring
-        rw [hcongr, Finset.sum_comm]
-      _ = ∑ b ∈ {Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3},
-            ∑ q : Fin 4 → ι, A.coeff q * C q (Sum.inl 0) b * wick (C q)
-              (({Sum.inl 1, Sum.inl 2, Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-                Finset (Sum (Fin 4) (Fin 4))).erase b) := by
-        dsimp [U]
-        rw [hU]
-      _ = K (index 0) (index 1) * (∑ q : Fin 4 → ι, A.coeff q * wick (C q) R23) +
-          K (index 0) (index 2) * (∑ q : Fin 4 → ι, A.coeff q * wick (C q) R13) +
-          K (index 0) (index 3) * (∑ q : Fin 4 → ι, A.coeff q * wick (C q) R12) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 0) * wick (C q) (Rv 0))) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 1) * wick (C q) (Rv 1))) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 2) * wick (C q) (Rv 2))) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 3) * wick (C q) (Rv 3))) := by
-        simp only [Finset.sum_insert (by decide : Sum.inl 1 ∉
-            ({Sum.inl 2, Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-              Finset (Sum (Fin 4) (Fin 4)))),
-          Finset.sum_insert (by decide : Sum.inl 2 ∉
-            ({Sum.inl 3, Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} :
-              Finset (Sum (Fin 4) (Fin 4)))),
-          Finset.sum_insert (by decide : Sum.inl 3 ∉
-            ({Sum.inr 0, Sum.inr 1, Sum.inr 2, Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4)))),
-          Finset.sum_insert (by decide : Sum.inr 0 ∉
-            ({Sum.inr 1, Sum.inr 2, Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4)))),
-          Finset.sum_insert (by decide : Sum.inr 1 ∉
-            ({Sum.inr 2, Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4)))),
-          Finset.sum_insert (by decide : Sum.inr 2 ∉
-            ({Sum.inr 3} : Finset (Sum (Fin 4) (Fin 4)))),
-          Finset.sum_singleton]
-        rw [hU1, hU2, hU3, hUv 0, hUv 1, hUv 2, hUv 3]
-        simp only [hC0ext, hC0vertex]
-        rw [hfac R23 (K (index 0) (index 1)),
-          hfac R13 (K (index 0) (index 2)),
-          hfac R12 (K (index 0) (index 3))]
-        ring_nf
-  have hvertex (a : Fin 4) :
-      (∑ q : Fin 4 → ι, A.coeff q *
-        (K (index 0) (q a) * wick (C q) (Rv a))) =
-          3 * (K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-            K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-            K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-          6 * A.fourPointContraction K index := by
-    simpa only [C, Rv, mul_assoc] using vertex_partner_wick_sum A K hKsymm index a
-  calc
-    (∑ q : Fin 4 → ι, A.coeff q * wick (C q) (Finset.univ : Finset (Sum (Fin 4) (Fin 4)))) =
-        K (index 0) (index 1) * (∑ q : Fin 4 → ι, A.coeff q * wick (C q) R23) +
-          K (index 0) (index 2) * (∑ q : Fin 4 → ι, A.coeff q * wick (C q) R13) +
-          K (index 0) (index 3) * (∑ q : Fin 4 → ι, A.coeff q * wick (C q) R12) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 0) * wick (C q) (Rv 0))) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 1) * wick (C q) (Rv 1))) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 2) * wick (C q) (Rv 2))) +
-          (∑ q : Fin 4 → ι, A.coeff q * (K (index 0) (q 3) * wick (C q) (Rv 3))) := hsplit
-    _ = K (index 0) (index 1) *
-          (3 * (K (index 2) (index 3) * A.quarticContraction K) +
-            12 * A.twoPointContraction K (index 2) (index 3)) +
-        K (index 0) (index 2) *
-          (3 * (K (index 1) (index 3) * A.quarticContraction K) +
-            12 * A.twoPointContraction K (index 1) (index 3)) +
-        K (index 0) (index 3) *
-          (3 * (K (index 1) (index 2) * A.quarticContraction K) +
-            12 * A.twoPointContraction K (index 1) (index 2)) +
-        3 * (K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-          K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-          K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-        6 * A.fourPointContraction K index +
-        3 * (K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-          K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-          K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-        6 * A.fourPointContraction K index +
-        3 * (K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-          K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-          K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-        6 * A.fourPointContraction K index +
-        3 * (K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-          K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-          K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-        6 * A.fourPointContraction K index := by
-      rw [external_partner_wick_sum A K hKsymm index (m := 2) (n := 3) (hmn := by decide)]
-      rw [external_partner_wick_sum A K hKsymm index (m := 1) (n := 3) (hmn := by decide)]
-      rw [external_partner_wick_sum A K hKsymm index (m := 1) (n := 2) (hmn := by decide)]
-      rw [hvertex 0, hvertex 1, hvertex 2, hvertex 3]
-      ring
-    _ = 3 * (K (index 0) (index 1) * K (index 2) (index 3) +
-            K (index 0) (index 2) * K (index 1) (index 3) +
-            K (index 0) (index 3) * K (index 1) (index 2)) *
-          A.quarticContraction K +
-        12 * (K (index 0) (index 1) * A.twoPointContraction K (index 2) (index 3) +
-            K (index 0) (index 2) * A.twoPointContraction K (index 1) (index 3) +
-            K (index 0) (index 3) * A.twoPointContraction K (index 1) (index 2) +
-            K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-            K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-            K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-        24 * A.fourPointContraction K index := by
-      ring
-
-/-- Closed eighth-order Wick-orbit evaluation for four external legs and one quartic vertex.
-
-Informal proof: start from `integral_fourCoords_mul_potential`, i.e. the Wick sum over
-`Sum (Fin 4) (Fin 4)`.  Apply `wick_erase` successively to external slots.  The 105 pairings split
-without hand enumeration into three equivariant classes:
-
-* `9 = 3 * 3` disconnected pairings, contributing the four-coordinate Gaussian moment times
-  `(1 / 8) * A.quarticContraction K`;
-* `72 = 6 * 12` mixed pairings.  For each unordered external pair, the complementary external
-  pair is internally contracted and the chosen pair attaches to two ordered quartic slots; the
-  twelve vertex-slot choices are identified with `twoPointContraction_sum_perm`;
-* `24 = 4!` fully connected pairings, identified by `coeff_sum_perm` with
-  `fourPointContraction`.
-
-This is exactly the orbit count recorded in `docs/Renormalization.md`, equation
-`eq:full-four-point-intro`, and follows from Isserlis' theorem
+Source: `docs/Renormalization.md`, equation `eq:full-four-point-intro`; Isserlis' theorem,
 <https://doi.org/10.1093/biomet/12.1-2.134>. -/
 theorem integral_fourCoords_mul_potential_closed (A : EvenCoupling ι 2)
     (K : Matrix ι ι ℝ) (hK : K.PosSemidef) (index : Fin 4 → ι) :
@@ -1422,9 +533,10 @@ theorem integral_fourCoords_mul_potential_closed (A : EvenCoupling ι 2)
             K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
             K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
           A.fourPointContraction K index := by
-  rw [integral_fourCoords_mul_potential A K hK index,
-    four_external_wick_sum A K (fun i j ↦ hK.isHermitian.apply j i) index]
-  norm_num
+  have h := sum_coeff_mul_integral_four_external A hK index
+  rw [integral_coordinateMonomial_mul_potential_eq_sum_integral]
+  simp only [coordinateMonomial, h]
+  norm_num [Nat.factorial]
   ring
 
 /-- Covariance of a four-coordinate observable with a symmetric quartic potential.
@@ -1453,51 +565,10 @@ theorem covarianceWith_coordinateMonomial_potential (A : EvenCoupling ι 2)
           K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
           K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
         A.fourPointContraction K index := by
-  let μ : Measure (EuclideanSpace ℝ ι) := multivariateGaussian 0 K
-  let E₄ : ℝ :=
-    K (index 0) (index 1) * K (index 2) (index 3) +
-      K (index 0) (index 2) * K (index 1) (index 3) +
-        K (index 0) (index 3) * K (index 1) (index 2)
-  let mixed : ℝ :=
-    K (index 0) (index 1) * A.twoPointContraction K (index 2) (index 3) +
-      K (index 0) (index 2) * A.twoPointContraction K (index 1) (index 3) +
-      K (index 0) (index 3) * A.twoPointContraction K (index 1) (index 2) +
-      K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-      K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-      K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)
-  have hVO :
-      (∫ z, A.potential z * coordinateMonomial index z ∂μ) =
-        ((1 / 8 : ℝ) * A.quarticContraction K) * E₄ +
-          (1 / 2 : ℝ) * mixed + A.fourPointContraction K index := by
-    calc
-      (∫ z, A.potential z * coordinateMonomial index z ∂μ) =
-          ∫ z, coordinateMonomial index z * A.potential z ∂μ := by
-        congr with z
-        ring
-      _ = ((1 / 8 : ℝ) * A.quarticContraction K) * E₄ +
-          (1 / 2 : ℝ) * mixed + A.fourPointContraction K index := by
-        simpa [μ, E₄, mixed] using integral_fourCoords_mul_potential_closed A K hK index
-  have hV : (∫ z, A.potential z ∂μ) = (1 / 8 : ℝ) * A.quarticContraction K := by
-    simpa [μ] using integral_potential A K hK
-  have hO : (∫ z, coordinateMonomial index z ∂μ) = E₄ := by
-    simpa [μ, E₄] using integral_coordinateMonomial_four K hK index
-  calc
-    covarianceWith μ (coordinateMonomial index) A.potential =
-        (∫ z, A.potential z * coordinateMonomial index z ∂μ) -
-          (∫ z, A.potential z ∂μ) * ∫ z, coordinateMonomial index z ∂μ := by
-      simp [covarianceWith, smul_eq_mul, μ]
-    _ = (1 / 2 : ℝ) * mixed + A.fourPointContraction K index := by
-      rw [hVO, hV, hO]
-      ring
-    _ = (1 / 2 : ℝ) *
-        (K (index 0) (index 1) * A.twoPointContraction K (index 2) (index 3) +
-          K (index 0) (index 2) * A.twoPointContraction K (index 1) (index 3) +
-          K (index 0) (index 3) * A.twoPointContraction K (index 1) (index 2) +
-          K (index 1) (index 2) * A.twoPointContraction K (index 0) (index 3) +
-          K (index 1) (index 3) * A.twoPointContraction K (index 0) (index 2) +
-          K (index 2) (index 3) * A.twoPointContraction K (index 0) (index 1)) +
-        A.fourPointContraction K index := by
-      simp [mixed]
+  simp_rw [covarianceWith_def, smul_eq_mul, mul_comm (A.potential _)]
+  rw [integral_fourCoords_mul_potential_closed A K hK, integral_potential A K hK,
+    integral_coordinateMonomial_four K hK]
+  ring
 
 /-! ## First-order quartic response -/
 
@@ -1553,72 +624,18 @@ theorem twoPoint_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
       (fun ε ↦ (∫ z, z i * z j ∂deform (multivariateGaussian 0 K) A.potential ε) -
         (K i j - (ε / 2) * A.twoPointContraction K i j))
       (fun ε : ℝ ↦ ε ^ 2) := by
-  let μ : Measure (EuclideanSpace ℝ ι) := multivariateGaussian 0 K
-  let O : EuclideanSpace ℝ ι → ℝ := fun z ↦ z i * z j
-  let index : Fin 2 → ι := fun t ↦ if t = 0 then i else j
-  have hindex0 : index 0 = i := by simp [index]
-  have hindex1 : index 1 = j := by simp [index]
-  have hVnonneg : 0 ≤ A.potential := by
-    intro z
-    exact hA z
-  -- `z i * z j` is a finite Gaussian coordinate product, hence integrable.
-  have hO : Integrable O μ := by
-    dsimp [O]
-    simpa [Fin.prod_univ_two] using
-      (integrable_finset_prod_gaussian_coordinate (μ := μ)
-        (s := (Finset.univ : Finset (Fin 2)))
-        (coord := fun t : Fin 2 ↦ if t = 0 then i else j))
-  -- Gaussian two-point moment: `∫ z i * z j` is the covariance entry `K i j`.
-  have hW : jointMoment μ
-      (fun a : Fin 2 ↦ fun z ↦ z (index a) - (0 : EuclideanSpace ℝ ι) (index a)) =
-      wick (fun a b : Fin 2 ↦ K (index a) (index b)) Finset.univ :=
-    integral_prod_multivariateGaussian_centered_eq_wick (m := (0 : EuclideanSpace ℝ ι))
-      (S := K) hK index
-  have hC : ∀ a b : Fin 2, K (index a) (index b) = K (index b) (index a) := fun a b =>
-    hK.isHermitian.apply (index b) (index a)
-  have hwick2 : wick (fun a b : Fin 2 ↦ K (index a) (index b)) Finset.univ = K i j := by
-    rw [wick_erase (fun a b : Fin 2 ↦ K (index a) (index b)) hC Finset.univ
-      (by simp : (0 : Fin 2) ∈ (Finset.univ : Finset (Fin 2)))]
-    rw [show (Finset.univ : Finset (Fin 2)).erase (0 : Fin 2) = ({1} : Finset (Fin 2)) by decide]
-    simp [hindex0, hindex1, wick_empty]
-  have hintO : (∫ z, z i * z j ∂μ) = K i j := by
-    calc
-      (∫ z, z i * z j ∂μ) = jointMoment μ
-          (fun a : Fin 2 ↦ fun z ↦ z (index a) - (0 : EuclideanSpace ℝ ι) (index a)) := by
-        simp [jointMoment, blockMoment, index, Fin.prod_univ_two]
-      _ = wick (fun a b : Fin 2 ↦ K (index a) (index b)) Finset.univ := hW
-      _ = K i j := hwick2
-  have hintV : (∫ z, A.potential z ∂μ) = (1 / 8 : ℝ) * A.quarticContraction K :=
-    integral_potential A K hK
-  have hintVO : (∫ z, A.potential z * (z i * z j) ∂μ) =
-      K i j * ((1 / 8 : ℝ) * A.quarticContraction K) +
-        (1 / 2 : ℝ) * A.twoPointContraction K i j := by
-    rw [show (fun z : EuclideanSpace ℝ ι ↦ A.potential z * (z i * z j)) =
-        fun z ↦ z i * z j * A.potential z by
-      funext z
-      ring]
-    exact integral_coord_mul_potential A K hK i j
-  -- The covariance term collapses: `∫ V O - (∫ V)(∫ O) = (1/2) * T`.
-  have hcovWith : covarianceWith μ O A.potential =
+  have hO : Integrable (fun z : EuclideanSpace ℝ ι ↦ z i * z j) (multivariateGaussian 0 K) := by
+    simpa [Fin.prod_univ_two] using integrable_finset_prod_gaussian_coordinate
+      (μ := multivariateGaussian 0 K) (s := Finset.univ) (coord := ![i, j])
+  have hcov : covarianceWith (multivariateGaussian 0 K) (fun z ↦ z i * z j) A.potential =
       (1 / 2 : ℝ) * A.twoPointContraction K i j := by
-    simp only [covarianceWith_def]
-    simp only [O, smul_eq_mul]
-    rw [hintVO, hintV, hintO]
+    simp_rw [covarianceWith_def, smul_eq_mul, mul_comm (A.potential _)]
+    rw [integral_coord_mul_potential A K hK, integral_potential A K hK,
+      integral_mul_eval_multivariateGaussian hK]
     ring
-  -- Generic quadratic response of the deformed two-point expectation.
-  have hbase : Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
-      (fun ε ↦ (∫ z, O z ∂deform μ A.potential ε) - (∫ z, O z ∂μ) +
-        ε • covarianceWith μ O A.potential)
-      (fun ε : ℝ ↦ ε ^ 2) :=
-    integral_deform_sub_linear_isBigO (μ := μ) (V := A.potential) (O := O)
-      hVnonneg A.continuous_potential.aestronglyMeasurable hO hV2 hV2O
-  -- `1 - (ε/2) * T = ...`; the disconnected `K i j` term cancels in the covariance.
-  refine hbase.congr_left ?_
-  intro ε
-  rw [hcovWith]
-  simp only [O, smul_eq_mul]
-  rw [hintO]
-  dsimp [μ]
+  refine (integral_deform_sub_linear_isBigO (O := fun z : EuclideanSpace ℝ ι ↦ z i * z j) hA
+    A.continuous_potential.aestronglyMeasurable hO hV2 hV2O).congr_left fun ε ↦ ?_
+  rw [hcov, integral_mul_eval_multivariateGaussian hK, smul_eq_mul]
   ring
 
 /-- First-order connected four-point function with a quadratic right-hand remainder.
@@ -1646,78 +663,26 @@ theorem fourthCumulant_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
       (fun ε ↦ jointCumulant (deform (multivariateGaussian 0 K) A.potential ε)
         (fun r : Fin 4 ↦ fun z ↦ z (index r)) + ε * A.fourPointContraction K index)
       (fun ε : ℝ ↦ ε ^ 2) := by
-  let μ : Measure (EuclideanSpace ℝ ι) := multivariateGaussian 0 K
-  let V : EuclideanSpace ℝ ι → ℝ := A.potential
-  let O₄ : EuclideanSpace ℝ ι → ℝ := coordinateMonomial index
-  let P : Fin 4 → Fin 4 → ℝ → ℝ := fun r s ε ↦
-    ∫ z, z (index r) * z (index s) ∂deform μ V ε
-  let k : Fin 4 → Fin 4 → ℝ := fun r s ↦ K (index r) (index s)
-  let t : Fin 4 → Fin 4 → ℝ := fun r s ↦ A.twoPointContraction K (index r) (index s)
-  let M₄ : ℝ := k 0 1 * k 2 3 + k 0 2 * k 1 3 + k 0 3 * k 1 2
-  let C₄ : ℝ := covarianceWith μ O₄ V
-  let l : Filter ℝ := nhdsWithin 0 (Set.Ici 0)
-  have hl : Tendsto (fun ε : ℝ ↦ ε) l (𝓝 0) := by
-    exact tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
-  have hVnonneg : 0 ≤ V := by
-    intro z
-    exact hA z
-  have hO₄ : Integrable O₄ μ := by
-    change Integrable (fun z : EuclideanSpace ℝ ι ↦ ∏ r : Fin 4, z (index r)) μ
-    simpa using
-      (integrable_finset_prod_gaussian_coordinate (μ := μ)
-        (s := (Finset.univ : Finset (Fin 4))) (coord := index))
-  have hM₄ : (∫ z, O₄ z ∂μ) = M₄ := by
-    rw [show (∫ z, O₄ z ∂μ) =
-        ∫ z, coordinateMonomial index z ∂multivariateGaussian 0 K by rfl,
-      integral_coordinateMonomial_eq_wick K hK index,
-      wick_quartic_slots (fun r s : Fin 4 ↦ K (index r) (index s))
-        (fun r s ↦ hK.isHermitian.apply (index s) (index r))]
-  have hC₄ : C₄ =
-      (1 / 2 : ℝ) *
-        (k 0 1 * t 2 3 + k 0 2 * t 1 3 + k 0 3 * t 1 2 +
-          k 1 2 * t 0 3 + k 1 3 * t 0 2 + k 2 3 * t 0 1) +
-        A.fourPointContraction K index := by
-    exact A.covarianceWith_coordinateMonomial_potential K hK index
-  have hfourBase : Asymptotics.IsBigO l
-      (fun ε ↦ (∫ z, O₄ z ∂deform μ V ε) - (∫ z, O₄ z ∂μ) + ε • C₄)
+  have hl : Tendsto (fun ε : ℝ ↦ ε) (𝓝[Set.Ici 0] 0) (𝓝 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
+  have hO : Integrable (coordinateMonomial index) (multivariateGaussian 0 K) :=
+    integrable_finset_prod_gaussian_coordinate (μ := multivariateGaussian 0 K) (s := Finset.univ)
+      (coord := index)
+  have hfour := integral_deform_sub_linear_isBigO hA A.continuous_potential.aestronglyMeasurable
+    hO hV2 hV2four
+  have hpair (r s : Fin 4) : Asymptotics.IsBigO (𝓝[Set.Ici 0] 0)
+      (fun ε ↦ (∫ z, z (index r) * z (index s)
+          ∂deform (multivariateGaussian 0 K) A.potential ε) -
+        (K (index r) (index s) +
+          ε * (-(1 / 2 : ℝ) * A.twoPointContraction K (index r) (index s))))
       (fun ε : ℝ ↦ ε ^ 2) :=
-    integral_deform_sub_linear_isBigO (μ := μ) (V := V) (O := O₄)
-      hVnonneg A.continuous_potential.aestronglyMeasurable hO₄ hV2 hV2four
-  have hfour : Asymptotics.IsBigO l
-      (fun ε ↦ (∫ z, O₄ z ∂deform μ V ε) - (M₄ + ε * (-C₄)))
-      (fun ε : ℝ ↦ ε ^ 2) := by
-    refine hfourBase.congr_left ?_
-    intro ε
-    rw [hM₄]
-    simp only [smul_eq_mul]
-    ring
-  have hpair (r s : Fin 4) : Asymptotics.IsBigO l
-      (fun ε ↦ P r s ε - (k r s + ε * (-(1 / 2 : ℝ) * t r s)))
-      (fun ε : ℝ ↦ ε ^ 2) := by
-    have h := A.twoPoint_isBigO K hK hA (index r) (index s) hV2 (hV2two r s)
-    refine h.congr_left ?_
-    intro ε
-    dsimp [l, P, k, t, μ, V]
-    ring
-  have hp01 := mul_sub_linear_isBigO hl (hpair 0 1) (hpair 2 3)
-  have hp02 := mul_sub_linear_isBigO hl (hpair 0 2) (hpair 1 3)
-  have hp03 := mul_sub_linear_isBigO hl (hpair 0 3) (hpair 1 2)
-  have hcumul (ε : ℝ) :
-      jointCumulant (deform μ V ε) (fun r : Fin 4 ↦ fun z ↦ z (index r)) =
-        (∫ z, O₄ z ∂deform μ V ε) - P 0 1 ε * P 2 3 ε -
-          P 0 2 ε * P 1 3 ε - P 0 3 ε * P 1 2 ε := by
-    have hcenter : ∀ r : Fin 4,
-        ∫ z, z (index r) ∂deform μ V ε = 0 := by
-      intro r
-      exact A.integral_coordinate_deform_eq_zero K ε (index r)
-    simpa [O₄, P, coordinateMonomial, Fin.prod_univ_four] using
-      (jointCumulant_four_of_centered
-        (μ := deform μ V ε) (fun r : Fin 4 ↦ fun z ↦ z (index r)) hcenter)
-  have hrem := hfour.sub hp01 |>.sub hp02 |>.sub hp03
-  refine hrem.congr_left ?_
-  intro ε
-  rw [hcumul ε, hC₄]
-  dsimp [M₄]
+    (A.twoPoint_isBigO K hK hA (index r) (index s) hV2 (hV2two r s)).congr_left fun ε ↦ by ring
+  refine (((hfour.sub (mul_sub_linear_isBigO hl (hpair 0 1) (hpair 2 3))).sub
+    (mul_sub_linear_isBigO hl (hpair 0 2) (hpair 1 3))).sub
+    (mul_sub_linear_isBigO hl (hpair 0 3) (hpair 1 2))).congr_left fun ε ↦ ?_
+  rw [jointCumulant_four_of_centered _ fun r ↦ A.integral_coordinate_deform_eq_zero K ε (index r),
+    covarianceWith_coordinateMonomial_potential A K hK, integral_coordinateMonomial_four K hK]
+  simp only [coordinateMonomial, Fin.prod_univ_four, smul_eq_mul]
   ring
 
 /-- The two-point function of the Gaussian law with covariance `K` deformed by `A` at coupling

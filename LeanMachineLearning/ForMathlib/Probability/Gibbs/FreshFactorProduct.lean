@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -75,13 +76,7 @@ theorem abs_log_sum_mul_le (μ : A → ℝ) (hμ0 : ∀ σ, 0 ≤ μ σ) (hμ1 :
   have h2 : exp (-M) ≤ ∑ σ, μ σ * y σ := by
     calc exp (-M) = ∑ σ, μ σ * exp (-M) := by rw [← sum_mul, hμ1, one_mul]
       _ ≤ ∑ σ, μ σ * y σ := sum_le_sum fun σ _ => mul_le_mul_of_nonneg_left (hlow σ) (hμ0 σ)
-  rw [abs_le]
-  constructor
-  · have := Real.log_le_log (exp_pos _) h2
-    rw [Real.log_exp] at this; linarith
-  · have := Real.log_le_log hpos h1
-    rw [Real.log_exp] at this; linarith
-
+  exact Real.abs_log_le_of_exp_neg_le_of_le_exp h2 h1
 
 omit [Fintype A] [MeasurableSpace V] in
 /-- `1 + b ∑ μ R = ∑ μ (1 + b R)` for a probability weight. -/

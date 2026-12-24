@@ -615,7 +615,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
     have h := hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line (h := h) hκ0 hrr ht0 ht1 hud
       hu0 hD1 y Δy g Δg g₀ Δg₀ (F := fun σ => σ i) (by fun_prop) hbound
     simpa only [← hGs] using h
-  refine ⟨_, hasDerivAt_integral_inner_prod_self (fun s => (hidt s).integrable one_le_two)
+  refine ⟨_, hasDerivAt_integral_inner_prod_self_of_coord (fun s => (hidt s).integrable one_le_two)
     (hXL.integrable one_le_two) (memLp_one_iff_integrable.1 (hXL.smul hid)) hcoord _, ?_⟩
   have hbary : ‖b‖ ^ 2 ≤ K₉ * B := by
     refine (sq_norm_integral_le_integral_sq_norm hid).trans ?_

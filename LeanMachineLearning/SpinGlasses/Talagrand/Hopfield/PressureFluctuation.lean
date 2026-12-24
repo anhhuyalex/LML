@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshPressure
-public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
+public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Moments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
 
 /-!
@@ -16,13 +16,14 @@ Talagrand, *Spin Glasses*, Section 4.5, Lemma 4.5.1, (4.134). With the pivot col
 `1` and independent uniform signs elsewhere, the pressure
 `φ = N⁻¹ log ∫_B exp (∑ i, log cosh (β ⟪η i, z⟫ + h i) + V₀ z) dz`
 on a set `B ⊆ closedBall 0 R` is a convex, `β R N^{-1/2}`-Lipschitz function of the off-pivot
-entries. Talagrand's inequality for independent signs then gives a Gaussian tail around a median,
-and (A.35) with (3.22) gives `E (φ - E φ)^(2k) ≤ (256 β² R² k / N)^k`.
+entries. The moment form of Talagrand's inequality for independent bounded variables
+(`ProbabilityTheory.iIndepFun.integral_sub_integral_pow_le_of_quasiconvexOn`) then gives
+`E (φ - E φ)^(2k) ≤ (256 β² R² k / N)^k`.
 
 The Lean statement allows several replicas: `z` lives in any finite-dimensional space `E`, and the
-energy is `∑ i, ∑ r, log cosh (β ⟪η i, π r z⟫ + h i)` for linear contractions `π r : E → ℝ^M`. It is
-a `log cosh` pressure in the rows `π r† η i` (adjoints), so the same proof applies with Lipschitz
-constant `β |ρ| R N^{-1/2}`. Two replicas on `B × B` give the pressure of (4.145).
+energy is `∑ i, ∑ r, log cosh (β ⟪η i, π r z⟫ + h i)` for linear contractions `π r : E → ℝ^M`. The
+Lipschitz constant is then `β |ρ| R N^{-1/2}`. Two replicas on `B × B` give the pressure of
+(4.145).
 
 The term `V₀` is any continuous function of `z` not depending on the disorder; in Section 4.5 it is
 `-β N ‖z‖² / 2 + λ N f (z)` for the tilt `λ` and the observable `f` of (4.130), so the bound is
@@ -100,11 +101,11 @@ the sign array `ζ` be `1` and the other entries independent uniform signs, `N �
 `π r : E → ℝ^M` (`r ∈ ρ`, `ρ` finite and nonempty) linear contractions, `B ⊆ closedBall 0 R` a
 measurable set with `μ₀ B ≠ 0`, and `V₀` continuous. The pressure
 `φ = N⁻¹ log ∫_B exp (∑ i, ∑ r, log cosh (β ⟪η i, π r z⟫ + h i) + V₀ z) dμ₀`
-satisfies `E (φ - E φ)^(2k) ≤ (256 β² |ρ|² R² k / N)^k` for every `k ≥ 1`. One replica
+satisfies `E (φ - E φ)^(2k) ≤ (256 β² |ρ|² R² k / N)^k` for every `k`. One replica
 (`ρ = Unit`, `π = id`, `μ₀ = volume`) is the book's (4.134); two replicas on `B × B` give the
 pressure of (4.145). -/
 theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [IsProbabilityMeasure P] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
+    {P : Measure Ω} (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
     (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
     (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
     (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
@@ -113,7 +114,7 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
     {μ₀ : Measure E} [IsFiniteMeasureOnCompacts μ₀] (π : ρ → E →L[ℝ] EuclideanSpace ℝ κ)
     (hπ : ∀ r z, ‖π r z‖ ≤ ‖z‖) {β R : ℝ} (hβ : 0 < β) (hR : 0 < R) (h : ι → ℝ)
     {B : Set E} (hBm : MeasurableSet B) (hB0 : μ₀ B ≠ 0)
-    (hBR : B ⊆ Metric.closedBall 0 R) {V₀ : E → ℝ} (hV₀ : Continuous V₀) {k : ℕ} (hk : 1 ≤ k)
+    (hBR : B ⊆ Metric.closedBall 0 R) {V₀ : E → ℝ} (hV₀ : Continuous V₀) (k : ℕ)
     {F : Ω → ℝ} (hF : F = fun ω => (Fintype.card ι : ℝ)⁻¹ * Real.log (∫ z in B, Real.exp
         (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
           EuclideanSpace ℝ κ), π r z⟫ + h i)) + V₀ z) ∂μ₀)) :
@@ -121,116 +122,51 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
       ∫ ω, (F ω - ∫ ω', F ω' ∂P) ^ (2 * k) ∂P ≤
         (256 * β ^ 2 * (Fintype.card ρ : ℝ) ^ 2 * R ^ 2 * k / Fintype.card ι) ^ k := by
   subst hF
-  set F : Ω → ℝ := fun ω => (Fintype.card ι : ℝ)⁻¹ * Real.log (∫ z in B, Real.exp
-    (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
-      EuclideanSpace ℝ κ), π r z⟫ + h i)) + V₀ z) ∂μ₀)
   classical
   set N : ℝ := (Fintype.card ι : ℝ) with hN
   have hNpos : 0 < N := Nat.cast_pos.2 hι
-  set n : ℝ := (Fintype.card ρ : ℝ) with hn
-  have hnpos : 0 < n := Nat.cast_pos.2 Fintype.card_pos
-  set Z : Ω → EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀} := fun ω =>
-    WithLp.toLp 2 fun q => ((ζ q.val ω : ℤ) : ℝ)
   set row : ι → EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀} → EuclideanSpace ℝ κ := fun i X =>
-    WithLp.toLp 2 fun k => if h : k = k₀ then (1 : ℝ) else X ⟨(i, k), h⟩ with hrowdef
-  -- the replica rows `π r† (row i X)` in `E`
-  set rowE : ι × ρ → EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀} → E := fun p X =>
-    ContinuousLinearMap.adjoint (π p.2) (row p.1 X) with hrowE
-  have henergy : ∀ X (z : E), ∑ p, Real.log (Real.cosh (β * ⟪rowE p X, z⟫ + h p.1)) =
-      ∑ i, ∑ r, Real.log (Real.cosh (β * ⟪row i X, π r z⟫ + h i)) := fun X z => by
-    rw [Fintype.sum_prod_type]
-    simp only [hrowE, ContinuousLinearMap.adjoint_inner_left]
+    WithLp.toLp 2 fun k => if h : k = k₀ then (1 : ℝ) else X ⟨(i, k), h⟩
   set G : EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀} → ℝ := fun X =>
     N⁻¹ * Real.log (∫ z in B, Real.exp
       (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪row i X, π r z⟫ + h i)) + V₀ z) ∂μ₀) with hG
   have : NeZero (μ₀.restrict B) := ⟨by rwa [Ne, Measure.restrict_eq_zero]⟩
-  have hcont : ∀ X, Continuous fun z : E =>
-      ∑ p, Real.log (Real.cosh (β * ⟪rowE p X, z⟫ + h p.1)) + V₀ z := fun X => by
-    fun_prop
   have hint : ∀ X, Integrable (fun z => Real.exp
-      (∑ p, Real.log (Real.cosh (β * ⟪rowE p X, z⟫ + h p.1)) + V₀ z)) (μ₀.restrict B) :=
-    fun X => ((hcont X).rexp.continuousOn.integrableOn_compact
+      (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪row i X, π r z⟫ + h i)) + V₀ z)) (μ₀.restrict B) :=
+    fun X => ((by fun_prop : Continuous _).continuousOn.integrableOn_compact
       (isCompact_closedBall 0 R)).mono_set hBR
-  have hRae : ∀ᵐ z ∂(μ₀.restrict B), ‖z‖ ≤ R :=
-    (ae_restrict_iff' hBm).2 (ae_of_all _ fun z hz => mem_closedBall_zero_iff.1 (hBR hz))
-  -- convex sublevel sets and the Lipschitz constant
-  have hlinE : ∀ p X Y (a : ℝ), rowE p (a • X + (1 - a) • Y) = a • rowE p X + (1 - a) • rowE p Y :=
-    fun p X Y a => by
-      simp only [hrowE]
-      rw [show row p.1 (a • X + (1 - a) • Y) = a • row p.1 X + (1 - a) • row p.1 Y from
-        pivotRow_add_smul k₀ p.1 X Y a, map_add, map_smul, map_smul]
   have hconv : ConvexOn ℝ Set.univ G := by
-    have := (convexOn_log_integral_exp_sum_log_cosh rowE hlinE β (fun p => h p.1) V₀
-      hint).smul (inv_nonneg.2 hNpos.le)
-    simpa only [smul_eq_mul, henergy] using this
-  set L : ℝ := β * n * R * (Real.sqrt N)⁻¹ with hL
-  have hLpos : 0 < L := by positivity
-  have hadj : ∀ r (x : EuclideanSpace ℝ κ), ‖ContinuousLinearMap.adjoint (π r) x‖ ≤ ‖x‖ :=
-    fun r x => by
-      refine (ContinuousLinearMap.le_opNorm _ x).trans ?_
-      rw [LinearIsometryEquiv.norm_map]
-      exact mul_le_of_le_one_left (norm_nonneg _)
-        (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => by simpa using hπ r z)
-  have hlip : ∀ q q', G q - G q' ≤ L * ‖q - q'‖ := by
-    intro q q'
-    have h1 := abs_log_integral_exp_sum_log_cosh_sub_le rowE β (fun p => h p.1) V₀ hRae hint q q'
-    simp only [henergy] at h1
+    simpa only [smul_eq_mul] using (convexOn_log_integral_exp_sum_sum_log_cosh row
+      (pivotRow_add_smul k₀) π β h V₀ hint).smul (inv_nonneg.2 hNpos.le)
+  have hlip : LipschitzWith ⟨β * Fintype.card ρ * R * (√N)⁻¹, by positivity⟩ G := by
+    refine .of_le_add_mul _ fun X Y => sub_le_iff_le_add'.1 ?_
+    have h1 := abs_log_integral_exp_sum_sum_log_cosh_sub_le row π hπ β h V₀
+      ((ae_restrict_iff' hBm).2 (ae_of_all _ fun z hz => mem_closedBall_zero_iff.1 (hBR hz)))
+      hint X Y
     rw [abs_of_pos hβ] at h1
-    have h2 : ∑ p, ‖rowE p q - rowE p q'‖ ≤ n * (Real.sqrt N * ‖q - q'‖) := by
-      calc ∑ p, ‖rowE p q - rowE p q'‖ ≤ ∑ p : ι × ρ, ‖row p.1 q - row p.1 q'‖ :=
-            Finset.sum_le_sum fun p _ => by
-              simpa only [hrowE, map_sub] using hadj p.2 (row p.1 q - row p.1 q')
-        _ = n * ∑ i, ‖row i q - row i q'‖ := by
-            rw [Fintype.sum_prod_type, hn, Finset.mul_sum]; simp
-        _ ≤ n * (Real.sqrt N * ‖q - q'‖) :=
-            mul_le_mul_of_nonneg_left (sum_norm_pivotRow_sub_le k₀ q q') hnpos.le
-    calc G q - G q' ≤ N⁻¹ * (β * R * (n * (Real.sqrt N * ‖q - q'‖))) := by
+    calc G X - G Y ≤ N⁻¹ * (β * R * (Fintype.card ρ * (√N * ‖X - Y‖))) := by
           rw [hG, ← mul_sub]
           refine mul_le_mul_of_nonneg_left ((le_abs_self _).trans (h1.trans ?_)) (by positivity)
-          exact mul_le_mul_of_nonneg_left h2 (by positivity)
-      _ = L * ‖q - q'‖ := by
-          rw [hL]
+          gcongr
+          exact sum_norm_pivotRow_sub_le k₀ X Y
+      _ = β * Fintype.card ρ * R * (√N)⁻¹ * dist X Y := by
+          rw [dist_eq_norm]
           field_simp
           rw [Real.sq_sqrt hNpos.le]
-  -- the median tail
-  obtain ⟨m, hm⟩ := hind.exists_median_measureReal_abs_sub_ge_le_of_units
-    (fun q => (hlaw q).aemeasurable) hconv.quasiconvexOn
-    (L := ⟨L, hLpos.le⟩) (.of_le_add_mul _ fun q _ q' _ => by
-      rw [dist_eq_norm]; exact sub_le_iff_le_add'.1 (hlip q q'))
-  have hrowv : ∀ ω i, row i (Z ω) =
+  have hrow : ∀ ω i, row i (WithLp.toLp 2 fun q => ((ζ q.val ω : ℤ) : ℝ)) =
       (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) :=
     fun ω => pivotRow_offPivot k₀ (fun p => ζ p ω) (fun i => hpiv i ω)
-  have hF : ∀ ω, F ω = G (Z ω) := fun ω => by
-    simp only [hG, hrowv]
-    rfl
-  set s : ℝ := 16 * β ^ 2 * n ^ 2 * R ^ 2 / N with hs
-  have hspos : 0 < s := by positivity
-  have htail : ∀ u, 0 < u → P.real {ω | u ≤ |F ω - m|} ≤ 4 * Real.exp (-(u ^ 2 / s)) := by
-    intro u hu
-    simp only [hF]
-    refine (hm u hu.le).trans (le_of_eq ?_)
-    simp only [Set.mem_univ, Set.ofPred_true, probReal_univ, sub_self, zero_add, div_one]
-    congr 3
-    change u ^ 2 / (16 * L ^ 2) = _
-    rw [hs, hL, mul_pow, mul_pow, inv_pow, Real.sq_sqrt hNpos.le]
-    field_simp
-  have hFm : AEMeasurable F P := by
-    rw [show F = (fun x : {p : ι × κ // p.2 ≠ k₀} → ℤˣ =>
-      G (WithLp.toLp 2 fun q => ((x q : ℤ) : ℝ))) ∘ fun ω q => ζ q.val ω from funext hF]
-    exact Measurable.of_discrete.comp_aemeasurable
-      (aemeasurable_pi_iff.2 fun q => (hlaw q).aemeasurable)
-  obtain ⟨hi, hle⟩ := integral_sub_integral_pow_le_of_measureReal_abs_sub_ge_le hFm m
-    (by norm_num) hspos htail hk
-  refine ⟨hi, hle.trans ?_⟩
-  have hfac : ((k ! : ℕ) : ℝ) ≤ (k : ℝ) ^ k := by exact_mod_cast Nat.factorial_le_pow k
-  have h4 : (4 : ℝ) ≤ 4 ^ k := le_self_pow₀ (by norm_num) (by omega)
-  calc (4 : ℝ) ^ k * (4 * k ! * s ^ k) ≤ 4 ^ k * (4 ^ k * k ^ k * s ^ k) := by gcongr
-    _ = (256 * β ^ 2 * n ^ 2 * R ^ 2 * k / N) ^ k := by
-        rw [show (4 : ℝ) ^ k * (4 ^ k * k ^ k * s ^ k) = (4 * (4 * k) * s) ^ k by
-          rw [mul_pow, mul_pow, mul_pow]; ring]
-        congr 1
-        rw [hs]
-        field_simp
-        ring
+  have hm : Measurable fun ε : ℤˣ => ((ε : ℤ) : ℝ) := .of_discrete
+  have key := (hind.comp _ fun _ => hm).integral_sub_integral_pow_le_of_quasiconvexOn
+    (fun q => hm.comp_aemeasurable (hlaw q).aemeasurable) two_pos (l := fun _ => -1)
+    (r := fun _ => 1) (fun _ => by norm_num)
+    (fun q => .of_forall fun ω => by
+      rcases Int.units_eq_one_or (ζ q.val ω) with h | h <;> simp [h]) hconv.quasiconvexOn hlip k
+  simp only [Function.comp_apply, hG, hrow] at key
+  refine ⟨key.1, key.2.trans_eq ?_⟩
+  congr 1
+  change 64 * 2 ^ 2 * (β * Fintype.card ρ * R * (√N)⁻¹) ^ 2 * k = _
+  rw [mul_pow, inv_pow, Real.sq_sqrt hNpos.le]
+  ring
 
 end SpinGlasses

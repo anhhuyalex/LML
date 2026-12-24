@@ -842,6 +842,75 @@ theorem integral_pi_overlap_blocks_two_touched_inner (μ : Measure α) [IsProbab
     hx0 hy0,
     (integral_pi_two_replica_overlap_moments_inner μ hv hb c q ov hov Tg hTg A hA P hP hxy).2.2.2]
 
+omit [DecidableEq R] in
+/-- **A centred overlap against a product of disjoint blocks.** Let `t` be the indicator of the
+replicas that lie in one of the blocks `{ca u, da u}`, and `s` the indicator of the blocks, as a
+function of two replicas. With `m` blocks, the average of the overlap of `x ≠ y` times the product
+of the block overlaps is a combination of `T ^ (m + 1)`, of the second moments of `T_x`, `T_y` and
+`T_{xy}`, and of the mixed moment of `T_{xy} T_x T_y`. -/
+theorem integral_pi_overlap_blocks_inner (μ : Measure α) [IsProbabilityMeasure μ]
+    {v : α → H} (hv : MemLp v ∞ μ) {b : H} (hb : ∫ t, v t ∂μ = b) (c q : ℝ)
+    (ov : (R → α) → R → R → ℝ)
+    (hov : ∀ ρ x y, ov ρ x y = c * inner ℝ (v (ρ x)) (v (ρ y)) - q)
+    (Tg : ℝ) (hTg : Tg = c * inner ℝ b b - q)
+    (A : R → (R → α) → ℝ) (hA : ∀ x ρ, A x ρ = c * inner ℝ (v (ρ x) - b) b)
+    (P : R → R → (R → α) → ℝ)
+    (hP : ∀ x y ρ, P x y ρ = c * inner ℝ (v (ρ x) - b) (v (ρ y) - b))
+    {V : Type*} [Fintype V] (ca da : V → R)
+    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {x y : R} (hxy : x ≠ y)
+    (t : R → ℝ) (ht1 : ∀ u, t (ca u) = 1 ∧ t (da u) = 1)
+    (ht0 : ∀ z, (∀ u, z ≠ ca u ∧ z ≠ da u) → t z = 0)
+    (s : R → R → ℝ) (hs1 : ∀ u, s (ca u) (da u) = 1 ∧ s (da u) (ca u) = 1)
+    (hs0 : ∀ z z', (∀ u, ¬(z = ca u ∧ z' = da u) ∧ ¬(z = da u ∧ z' = ca u)) → s z z' = 0) :
+    ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
+      Tg ^ (Fintype.card V + 1) +
+        t x * (Tg ^ (Fintype.card V - 1) * ∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        t y * (Tg ^ (Fintype.card V - 1) * ∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        s x y * (Tg ^ (Fintype.card V - 1) * ∫ ρ, P x y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        (t x * t y - s x y) * (Tg ^ (Fintype.card V - 2) *
+          ∫ ρ, P x y ρ * A x ρ * A y ρ ∂(Measure.pi fun _ : R => μ)) := by
+  have hpart z (hz : ¬∀ u, z ≠ ca u ∧ z ≠ da u) :
+      t z = 1 ∧ ∃ u z', (ca u = z ∧ da u = z') ∨ (ca u = z' ∧ da u = z) := by
+    simp only [not_forall, not_and_or, not_not] at hz
+    obtain ⟨u, rfl | rfl⟩ := hz
+    exacts [⟨(ht1 u).1, u, _, .inl ⟨rfl, rfl⟩⟩, ⟨(ht1 u).2, u, _, .inr ⟨rfl, rfl⟩⟩]
+  by_cases hs : ∀ u, ¬(x = ca u ∧ y = da u) ∧ ¬(x = da u ∧ y = ca u)
+  swap
+  · obtain ⟨u, hu⟩ := not_forall.1 hs
+    rw [not_and_or, not_not, not_not] at hu
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.card_pos_iff.2 ⟨u⟩)
+    have h1 : t x = 1 ∧ t y = 1 ∧ s x y = 1 := by
+      rcases hu with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [ht1, hs1]
+    rw [integral_pi_overlap_blocks_same_inner μ hv hb c q ov hov Tg hTg A hA P hP ca da hinj hxy u
+      (by simpa only [eq_comm, and_comm] using hu), h1.1, h1.2.1, h1.2.2, hm, Nat.add_sub_cancel]
+    ring
+  rw [hs0 x y hs]
+  by_cases hx : ∀ u, x ≠ ca u ∧ x ≠ da u <;> by_cases hy : ∀ u, y ≠ ca u ∧ y ≠ da u
+  · rw [integral_pi_overlap_blocks_untouched_inner μ hv hb c q ov hov Tg hTg A hA P hP ca da hinj
+      hxy hx hy, ht0 x hx, ht0 y hy]
+    ring
+  · obtain ⟨h1, u, y', hu⟩ := hpart y hy
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.card_pos_iff.2 ⟨u⟩)
+    simp only [fun ρ => show ov ρ x y = ov ρ y x by rw [hov, hov, real_inner_comm]]
+    rw [integral_pi_overlap_blocks_one_touched_inner μ hv hb c q ov hov Tg hTg A hA P hP ca da hinj
+      hxy.symm u y' hu hx, ht0 x hx, h1, hm, Nat.add_sub_cancel]
+    ring
+  · obtain ⟨h1, u, x', hu⟩ := hpart x hx
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.card_pos_iff.2 ⟨u⟩)
+    rw [integral_pi_overlap_blocks_one_touched_inner μ hv hb c q ov hov Tg hTg A hA P hP ca da hinj
+      hxy u x' hu hy, ht0 y hy, h1, hm, Nat.add_sub_cancel]
+    ring
+  · obtain ⟨h1, u, x', hu⟩ := hpart x hx
+    obtain ⟨h2, w, y', hw⟩ := hpart y hy
+    have huw : u ≠ w := by
+      rintro rfl
+      have := hs u
+      grind
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card_iff.2 ⟨u, w, huw⟩)
+    rw [integral_pi_overlap_blocks_two_touched_inner μ hv hb c q ov hov Tg hTg A hA P hP ca da hinj
+      hxy u w huw x' y' hu hw, h1, h2, hm, Nat.add_sub_cancel, Nat.add_succ_sub_one]
+    ring
+
 /-! ### Coordinates on a finite space -/
 
 section Coordinates
@@ -897,8 +966,9 @@ theorem integral_pi_prod_overlap_blocks (μ : Measure β) [IsProbabilityMeasure 
     ca da hinj W Z hZc hZd Integrable.of_finite
 
 omit [DecidableEq R] in
-/-- **Case 0: neither `x` nor `y` lies in a block**, for coordinate vectors. -/
-theorem integral_pi_overlap_blocks_untouched (μ : Measure β) [IsProbabilityMeasure μ]
+/-- **A centred overlap against a product of disjoint blocks**, for coordinate vectors on a finite
+space; see `integral_pi_overlap_blocks_inner`. -/
+theorem integral_pi_overlap_blocks (μ : Measure β) [IsProbabilityMeasure μ]
     (v : β → I → ℝ) (b : I → ℝ) (hb : ∀ i, ∫ t, v t i ∂μ = b i) (c q : ℝ)
     (ov : (R → β) → R → R → ℝ)
     (hov : ∀ ρ x y, ov ρ x y = (c * ∑ i, v (ρ x) i * v (ρ y) i) - q)
@@ -907,103 +977,26 @@ theorem integral_pi_overlap_blocks_untouched (μ : Measure β) [IsProbabilityMea
     (P : R → R → (R → β) → ℝ)
     (hP : ∀ x y ρ, P x y ρ = c * ∑ i, (v (ρ x) i - b i) * (v (ρ y) i - b i))
     {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (hx : ∀ u, x ≠ ca u ∧ x ≠ da u) (hy : ∀ u, y ≠ ca u ∧ y ≠ da u) :
+    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {x y : R} (hxy : x ≠ y)
+    (t : R → ℝ) (ht1 : ∀ u, t (ca u) = 1 ∧ t (da u) = 1)
+    (ht0 : ∀ z, (∀ u, z ≠ ca u ∧ z ≠ da u) → t z = 0)
+    (s : R → R → ℝ) (hs1 : ∀ u, s (ca u) (da u) = 1 ∧ s (da u) (ca u) = 1)
+    (hs0 : ∀ z z', (∀ u, ¬(z = ca u ∧ z' = da u) ∧ ¬(z = da u ∧ z' = ca u)) → s z z' = 0) :
     ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      Tg ^ (Fintype.card V + 1) :=
-  integral_pi_overlap_blocks_untouched_inner μ (v := fun t => WithLp.toLp 2 (v t))
+      Tg ^ (Fintype.card V + 1) +
+        t x * (Tg ^ (Fintype.card V - 1) * ∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        t y * (Tg ^ (Fintype.card V - 1) * ∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        s x y * (Tg ^ (Fintype.card V - 1) * ∫ ρ, P x y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
+        (t x * t y - s x y) * (Tg ^ (Fintype.card V - 2) *
+          ∫ ρ, P x y ρ * A x ρ * A y ρ ∂(Measure.pi fun _ : R => μ)) :=
+  integral_pi_overlap_blocks_inner μ (v := fun t => WithLp.toLp 2 (v t))
     MemLp.of_discrete (integral_toLp_two_eq_of_finite μ v hb) c q ov
     (fun ρ x y => by rw [hov, inner_toLp_two_eq_sum]) Tg (by rw [hTg, inner_toLp_two_eq_sum]) A
     (fun x ρ => by
       rw [hA, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]; simp only [Pi.sub_apply]) P
     (fun x y ρ => by
       rw [hP, ← WithLp.toLp_sub, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]
-      simp only [Pi.sub_apply]) ca da hinj hxy hx hy
-
-omit [DecidableEq R] in
-/-- **Case 1: `x` lies in a block, `y` does not**, for coordinate vectors. -/
-theorem integral_pi_overlap_blocks_one_touched (μ : Measure β) [IsProbabilityMeasure μ]
-    (v : β → I → ℝ) (b : I → ℝ) (hb : ∀ i, ∫ t, v t i ∂μ = b i) (c q : ℝ)
-    (ov : (R → β) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = (c * ∑ i, v (ρ x) i * v (ρ y) i) - q)
-    (Tg : ℝ) (hTg : Tg = (c * ∑ i, b i * b i) - q)
-    (A : R → (R → β) → ℝ) (hA : ∀ x ρ, A x ρ = c * ∑ i, (v (ρ x) i - b i) * b i)
-    (P : R → R → (R → β) → ℝ)
-    (hP : ∀ x y ρ, P x y ρ = c * ∑ i, (v (ρ x) i - b i) * (v (ρ y) i - b i))
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (u0 : V) (x' : R) (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x))
-    (hy : ∀ u, y ≠ ca u ∧ y ≠ da u) :
-    ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      ((∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) + Tg ^ 2) * Tg ^ (Fintype.card V - 1) :=
-  integral_pi_overlap_blocks_one_touched_inner μ (v := fun t => WithLp.toLp 2 (v t))
-    MemLp.of_discrete (integral_toLp_two_eq_of_finite μ v hb) c q ov
-    (fun ρ x y => by rw [hov, inner_toLp_two_eq_sum]) Tg (by rw [hTg, inner_toLp_two_eq_sum]) A
-    (fun x ρ => by
-      rw [hA, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]; simp only [Pi.sub_apply]) P
-    (fun x y ρ => by
-      rw [hP, ← WithLp.toLp_sub, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]
-      simp only [Pi.sub_apply]) ca da hinj hxy u0 x' hx0 hy
-
-omit [DecidableEq R] in
-/-- **Case 2: `x` and `y` form one block**, for coordinate vectors. -/
-theorem integral_pi_overlap_blocks_same (μ : Measure β) [IsProbabilityMeasure μ]
-    (v : β → I → ℝ) (b : I → ℝ) (hb : ∀ i, ∫ t, v t i ∂μ = b i) (c q : ℝ)
-    (ov : (R → β) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = (c * ∑ i, v (ρ x) i * v (ρ y) i) - q)
-    (Tg : ℝ) (hTg : Tg = (c * ∑ i, b i * b i) - q)
-    (A : R → (R → β) → ℝ) (hA : ∀ x ρ, A x ρ = c * ∑ i, (v (ρ x) i - b i) * b i)
-    (P : R → R → (R → β) → ℝ)
-    (hP : ∀ x y ρ, P x y ρ = c * ∑ i, (v (ρ x) i - b i) * (v (ρ y) i - b i))
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (u0 : V) (hx0 : (ca u0 = x ∧ da u0 = y) ∨ (ca u0 = y ∧ da u0 = x)) :
-    ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      ((∫ ρ, P x y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) + Tg ^ 2) *
-        Tg ^ (Fintype.card V - 1) :=
-  integral_pi_overlap_blocks_same_inner μ (v := fun t => WithLp.toLp 2 (v t))
-    MemLp.of_discrete (integral_toLp_two_eq_of_finite μ v hb) c q ov
-    (fun ρ x y => by rw [hov, inner_toLp_two_eq_sum]) Tg (by rw [hTg, inner_toLp_two_eq_sum]) A
-    (fun x ρ => by
-      rw [hA, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]; simp only [Pi.sub_apply]) P
-    (fun x y ρ => by
-      rw [hP, ← WithLp.toLp_sub, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]
-      simp only [Pi.sub_apply]) ca da hinj hxy u0 hx0
-
-omit [DecidableEq R] in
-/-- **Case 3: `x` and `y` lie in different blocks**, for coordinate vectors. -/
-theorem integral_pi_overlap_blocks_two_touched (μ : Measure β) [IsProbabilityMeasure μ]
-    (v : β → I → ℝ) (b : I → ℝ) (hb : ∀ i, ∫ t, v t i ∂μ = b i) (c q : ℝ)
-    (ov : (R → β) → R → R → ℝ)
-    (hov : ∀ ρ x y, ov ρ x y = (c * ∑ i, v (ρ x) i * v (ρ y) i) - q)
-    (Tg : ℝ) (hTg : Tg = (c * ∑ i, b i * b i) - q)
-    (A : R → (R → β) → ℝ) (hA : ∀ x ρ, A x ρ = c * ∑ i, (v (ρ x) i - b i) * b i)
-    (P : R → R → (R → β) → ℝ)
-    (hP : ∀ x y ρ, P x y ρ = c * ∑ i, (v (ρ x) i - b i) * (v (ρ y) i - b i))
-    {V : Type*} [Fintype V] (ca da : V → R)
-    (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R))
-    {x y : R} (hxy : x ≠ y)
-    (u0 u1 : V) (hu01 : u0 ≠ u1) (x' y' : R)
-    (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x))
-    (hy0 : (ca u1 = y ∧ da u1 = y') ∨ (ca u1 = y' ∧ da u1 = y)) :
-    ∫ ρ, ov ρ x y * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
-      (Tg ^ 3 + Tg * ((∫ ρ, A x ρ ^ 2 ∂(Measure.pi fun _ : R => μ)) +
-        (∫ ρ, A y ρ ^ 2 ∂(Measure.pi fun _ : R => μ))) +
-        ∫ ρ, P x y ρ * A x ρ * A y ρ ∂(Measure.pi fun _ : R => μ)) *
-        Tg ^ (Fintype.card V - 2) :=
-  integral_pi_overlap_blocks_two_touched_inner μ (v := fun t => WithLp.toLp 2 (v t))
-    MemLp.of_discrete (integral_toLp_two_eq_of_finite μ v hb) c q ov
-    (fun ρ x y => by rw [hov, inner_toLp_two_eq_sum]) Tg (by rw [hTg, inner_toLp_two_eq_sum]) A
-    (fun x ρ => by
-      rw [hA, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]; simp only [Pi.sub_apply]) P
-    (fun x y ρ => by
-      rw [hP, ← WithLp.toLp_sub, ← WithLp.toLp_sub, inner_toLp_two_eq_sum]
-      simp only [Pi.sub_apply]) ca da hinj hxy u0 u1 hu01 x' y' hx0 hy0
+      simp only [Pi.sub_apply]) ca da hinj hxy t ht1 ht0 s hs1 hs0
 
 end Coordinates
 

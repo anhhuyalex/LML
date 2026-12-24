@@ -498,7 +498,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line (κ₀ h₀ D 
     have h := hasDerivAt_integral_shcherbinaTirozziGibbs_line (h := h) hκ0 hud hu0 hD1 g Δ g₀ Δ₀
       (F := fun σ => σ i) (by fun_prop) hbound 0 X fun σ => by simp [hX]
     simpa only [← hGt] using h
-  refine ⟨_, hasDerivAt_integral_inner_prod_self (fun t => (hidt t).integrable one_le_two)
+  refine ⟨_, hasDerivAt_integral_inner_prod_self_of_coord (fun t => (hidt t).integrable one_le_two)
     (hXL.integrable one_le_two) (memLp_one_iff_integrable.1 (hXL.smul hid)) hcoord _, ?_⟩
   have hbary : ‖b‖ ^ 2 ≤ K₉ * B := by
     refine (sq_norm_integral_le_integral_sq_norm hid).trans ?_

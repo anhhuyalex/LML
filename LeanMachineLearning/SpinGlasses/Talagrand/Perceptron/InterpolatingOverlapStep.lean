@@ -248,7 +248,7 @@ private lemma interpFieldAvg_partialOverlap_le_interpSPAvg_one (hu : Measurable 
       interpSPAvg u M s q r v 1 (fun a : Fin 2 → PerceptronSpin N =>
         ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q) *
           partialOverlap q (Finset.Ici n) (snocReplicas a 0) (snocReplicas a 1) ^ (2 * k + 1)) := by
-  have hg1 := interpSPAvg_one (M := M) hu hB s q r v
+  have hg1 := interpSPAvg_one (M := M) hu s q r v
     (fun τ : Fin 2 → Fin (N + 1) → ℤˣ =>
       (((τ 0 (Fin.last N) : ℤ) : ℝ) * ((τ 1 (Fin.last N) : ℤ) : ℝ) - q) *
         partialOverlap q (Finset.Ici n) (τ 0) (τ 1) ^ (2 * k + 1))

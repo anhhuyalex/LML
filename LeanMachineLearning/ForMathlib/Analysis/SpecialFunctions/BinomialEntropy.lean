@@ -74,7 +74,9 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
     have h2 : 7 ≤ Real.exp 2 := by
       have := Real.exp_one_gt_d9
       have h3 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
-      nlinarith
+      rw [h3]
+      exact (by norm_num : (7 : ℝ) ≤ 2.7182818283 * 2.7182818283).trans
+        (mul_le_mul this.le this.le (by norm_num) (Real.exp_pos 1).le)
     rw [hL, le_div_iff₀ (by positivity)]
     linarith
   have hsN : 1 ≤ √(N : ℝ) := by
@@ -87,7 +89,7 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
       · simp
       · simp [hNr.ne']
     rw [hb, hc, mul_zero, Real.exp_zero, mul_one]
-    nlinarith
+    exact one_le_mul_of_one_le_of_one_le hL1 hsN
   push Not at hend
   obtain ⟨hj0, hjN⟩ := hend
   have hj0' : 0 < j := Nat.pos_of_ne_zero hj0
@@ -103,9 +105,7 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
   have hbb : (e1 / √2) * (e1 / √2) = Real.exp 2 / 2 := by
     have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
     have he2 : Real.exp 2 = e1 * e1 := by rw [he1, ← Real.exp_add]; norm_num
-    rw [he2]
-    field_simp
-    nlinarith [h2]
+    rw [_root_.div_mul_div_comm, h2, he2]
   have hLa : L * √Real.pi * √2 = Real.exp 2 / 2 := by
     have hs : √(2 * Real.pi) = √2 * √Real.pi := Real.sqrt_mul (by norm_num) _
     have hs2 : 0 < √2 := Real.sqrt_pos.2 (by norm_num)
@@ -134,7 +134,8 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
   -- the two square-root facts
   have hu : √(2 * (j : ℝ)) * √(2 * (k : ℝ)) ≤ N := by
     rw [← Real.sqrt_mul (by positivity), Real.sqrt_le_left hNr.le]
-    nlinarith [sq_nonneg ((j : ℝ) - k)]
+    rw [hNr']
+    linarith only [sq_nonneg ((j : ℝ) - k)]
   have hv : √(N : ℝ) * √(2 * (N : ℝ)) = √2 * N := by
     rw [Real.sqrt_mul (by norm_num), ← mul_assoc, mul_comm (√(N : ℝ)) (√2), mul_assoc,
       Real.mul_self_sqrt hNr.le]

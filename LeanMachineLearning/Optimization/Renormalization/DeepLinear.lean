@@ -12,11 +12,14 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.DepthL
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctuations
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianApproximation
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LargeDepth
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Limits
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LogNormalLimit
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OptimalRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightLaw
 
 /-!
 # Deep linear networks at Gaussian initialization
@@ -35,4 +38,7 @@ bias variance, and the hidden widths are arbitrary.
 * `Limits`: weak limits when the widths grow.
 * `Asymptotics`, `DepthLimits`: expansions in the width, and limits when the depth grows, alone or
   together with the width.
+* `LogNormalLimit`: the log-normal limit when the depth and the width grow together.
+* `LargeDepth`: the output tends to zero when the depth grows at bounded width.
+* `WeightLaw`: an example with weights that are not Gaussian.
 -/

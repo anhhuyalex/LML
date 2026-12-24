@@ -89,34 +89,6 @@ theorem integral_layerVariance_rpow (hp : ∀ i ≤ l, (p i).biasVariance = 0) (
 
 end LayerVariance
 
-section MeanSquare
-
-variable {κ : Type*} [Fintype κ]
-
-/-- The mean square of independent standard Gaussian variables is integrated by the law
-`χ²_n / n`. -/
-theorem integral_meanSq_pi_gaussianReal {F : ℝ → ℝ} (hF : Measurable F) :
-    ∫ g, F ((∑ j, g j ^ 2) / Fintype.card κ) ∂Measure.pi (fun _ : κ => gaussianReal 0 1) =
-      ∫ y, F (y / Fintype.card κ) ∂chiSquaredMeasure (Fintype.card κ) := by
-  have h := map_sum_sq_div_card_pi_gaussianReal (ι := κ) 1
-  simp only [NNReal.coe_one, one_mul] at h
-  rw [← integral_map (φ := fun g : κ → ℝ => (∑ j, g j ^ 2 : ℝ) / Fintype.card κ)
-    (Measurable.aemeasurable (by fun_prop)) hF.aestronglyMeasurable, h,
-    integral_map (by fun_prop) hF.aestronglyMeasurable]
-
-theorem integrable_meanSq_pow_pi_gaussianReal (k : ℕ) :
-    Integrable (fun g : κ → ℝ => ((∑ j, g j ^ 2) / (Fintype.card κ : ℝ)) ^ k)
-      (Measure.pi fun _ : κ => gaussianReal 0 1) := by
-  have h := map_sum_sq_div_card_pi_gaussianReal (ι := κ) 1
-  simp only [NNReal.coe_one, one_mul] at h
-  refine (integrable_map_measure (f := fun g : κ → ℝ => (∑ j, g j ^ 2 : ℝ) / Fintype.card κ)
-    (g := fun y : ℝ => y ^ k) (by fun_prop) (Measurable.aemeasurable (by fun_prop))).1 ?_
-  rw [h]
-  exact (integrable_map_measure (by fun_prop) (by fun_prop)).2
-    (integrable_div_pow_chiSquaredMeasure (Nat.cast_nonneg _) k)
-
-end MeanSquare
-
 namespace MLPShape
 
 variable {m n : ℕ} (S : MLPShape m n) (p : ℕ → InitHyperparams) (x : Fin m → ℝ)
