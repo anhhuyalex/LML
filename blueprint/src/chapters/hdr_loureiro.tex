@@ -878,6 +878,44 @@ At $M=0$ the signal vanishes, so $X=\alpha Q$ with $Q=\mathbb E\,mm^\top$, $m(y)
 $M_1=(I+X)^{-1}X$. Hence $M_1v=0$ if and only if $v^\top Qv=\mathbb E\langle v,m\rangle^2=0$.
 \end{proof}
 
+\begin{theorem}[Definition 4.3.1: a conditional mean that vanishes with the exact observation]
+\label{thm:hdr:noisy-observation}
+\lean{MeasureTheory.condExp_prodMk_ae_eq_zero_of_forall_integral_eq_zero,
+      MeasureTheory.condExp_prodMk_ae_eq_zero_of_frequently_tendsto,
+      MeasureTheory.condExp_prodMk_add_smul_ae_eq_zero_of_indepFun,
+      MeasureTheory.condExp_prodMk_ae_eq_zero_iff_frequently_add_smul}
+\leanok
+\hdrsource{used for Definition 4.3.1; the statement is not in the thesis}
+Let $X$ be an integrable real variable, $Y$ a variable in any measurable space, $W$ and $N$ variables
+in a separable Banach space, and $N$ independent of $(X,Y,W)$.  Then $\mathbb E[X\mid Y,W]=0$ if
+and only if $\mathbb E[X\mid Y,W+tN]=0$ for arbitrarily small $t>0$, and in that case it holds for
+every $t$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+If $\mathbb E[X\mid Y,W]=0$, take a measurable set $A$ and a bounded continuous function $k$.
+By independence, $\mathbb E[X1_A(Y)k(W+tN)]$ is the average over $n\sim N$ of
+$\mathbb E[X1_A(Y)k(W+tn)]=0$.  Conversely, if $\mathbb E[X\mid Y,W+t_jN]=0$ along $t_j\to0$, then
+dominated convergence gives $\mathbb E[X1_A(Y)k(W)]=0$.  Such products determine
+$\mathbb E[X\mid Y,W]$, because two finite measures on a product which agree against all
+$1_A(y)k(w)$ are equal.
+\end{proof}
+
+\begin{remark}[What this says about the conditionally trivial directions]
+\label{rem:hdr:noisy-observation}
+Let $v\in U^\perp$, let $z_U$ be the projection of $z$ on $U$, and let $M_U$ be positive
+semidefinite with range $U$ and $M_U<I$ on $U$.  In (4.25) the function $g_{\mathrm{out}}$ is
+evaluated at $\omega=\sqrt{M_U}\xi$, which lies in $U$, and $V=I-M_U$ fixes $v$.  Hence
+$\langle v,g_{\mathrm{out}}\rangle=\mathbb E[\langle v,z\rangle\mid y,\omega]$, and $\omega$ is a
+noisy observation of $z_U$.  For $M_U=\lambda P_U$, the variable $\omega/\lambda$ is $z_U$ plus
+Gaussian noise of variance $(1-\lambda)/\lambda$, which tends to $0$ as $\lambda\to1$.  So
+Theorem~\ref{thm:hdr:noisy-observation} says that $v$ satisfies (4.25) for every such $M_U$ if and
+only if $\mathbb E[\langle v,z\rangle\mid y,z_U]=0$ almost surely.  These two identifications of
+$g_{\mathrm{out}}$ and $\omega$ are not formalized, and nor is the linearization in Proposition
+4.3.1.
+\end{remark}
+
 \begin{theorem}[Theorem 4.2.1: recovery in one step on finitely many samples]\label{thm:hdr:trivial-subspace-samples}
 \lean{MultiIndex.integral_inner_condExp_mul_inner,
       MultiIndex.ae_exists_le_average_inner_condExp_mul_inner}
@@ -1026,7 +1064,11 @@ weights with the teacher for information exponent one (Corollary 3.2.1). (c) The
 remainder decomposition of Lemma 3.4.1. (d) Theorems 3.4.1, 3.4.2 by Gaussian equivalence conditionally on
 the spike, which uses route 2.
 \item \emph{Proposition 4.3.1.} The linearization of Theorem~\ref{thm:hdr:linearisation} at a fixed point
-supported on a subspace, instead of at zero.
+supported on a subspace, instead of at zero.  The definition it rests on is covered:
+Theorem~\ref{thm:hdr:noisy-observation} shows that the conditionally trivial directions of
+Definition 4.3.1 are those with $\mathbb E[\langle v,z\rangle\mid y,z_U]=0$, up to the identifications
+in Remark~\ref{rem:hdr:noisy-observation}.  What remains is to differentiate state evolution at a
+fixed point which is not zero.
 \item \emph{Theorems 2.7.1, 3.2.2, 3.3.1, 4.4.1.} Research results with long proofs; they depend on routes
 2 and 5, or on random matrix results which the library does not have.
 \item \emph{Conjectures 2.7.1, 3.3.1, 4.2.1.} Open. The cases proved in the literature are Theorems 2.7.1 and
