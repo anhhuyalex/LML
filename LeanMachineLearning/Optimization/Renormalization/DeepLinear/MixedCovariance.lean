@@ -181,6 +181,39 @@ private lemma exists_eventually_sq_mul_integral_norm_sub_pow_four_le (hv : ∀ c
     (integral_nonneg fun z => by positivity) (by positivity)).trans_eq ?_
   field_simp
 
+/-- The rescaled covariance of the centred kernel entry `ab` with the whole kernel converges. -/
+private lemma tendsto_smul_integral_smul_centred (hv : ∀ c, 0 ≤ v c) (hn : ∀ i ℓ, 0 < n i ℓ)
+    (hG : ∀ i, normalizedGram (D i) = G) (hk0 : ∀ a b, k 0 a b = G a b)
+    (hk : ∀ ℓ a b, k (ℓ + 1) a b = Cw * ∑ e, v e * k ℓ (τ e a) (τ e b))
+    {l : Filter I} {r : I → ℝ} (hr : Tendsto r l atTop) {α : ℕ → ℝ}
+    (hα : ∀ ℓ, Tendsto (fun i => r i / n i (ℓ + 1)) l (𝓝 (α ℓ)))
+    {W : ℕ → A → A → A → A → ℝ} (hW0 : ∀ a b c d, W 0 a b c d = 0)
+    (hW : ∀ ℓ a b c d, W (ℓ + 1) a b c d = (Cw : ℝ) ^ 2 * ∑ e, ∑ f, v e * v f *
+      (W ℓ (τ e a) (τ e b) (τ f c) (τ f d)
+        + α ℓ * (k ℓ (τ e a) (τ e c) * k ℓ (τ f b) (τ f d)
+          + k ℓ (τ e a) (τ e d) * k ℓ (τ f b) (τ f c))))
+    (ℓ : ℕ) (a b : A) :
+    Tendsto (fun i => r i • ∫ z, (normalizedGram z a b - k ℓ a b)
+      • ((fun a b => normalizedGram z a b) - k ℓ) ∂mixedLinearLaw Cw τ v (n i) (D i) ℓ)
+      l (𝓝 (W ℓ a b)) := by
+  have hmean := fun i => integral_normalizedGram_eq_of_recursion Cw τ n D hv hn hG hk0 hk i ℓ
+  have h4 : ∀ i a b, MemLp (fun z : A → Fin (n i ℓ) → ℝ => normalizedGram z a b) 4
+      (mixedLinearLaw Cw τ v (n i) (D i) ℓ) := fun i =>
+    memLp_normalizedGram_mixedLinearLaw Cw τ (n i) (D i) ℓ
+  have h2 := fun i a b => (h4 i a b).mono_exponent (p := 2) (by norm_num)
+  refine tendsto_pi_nhds.2 fun c => tendsto_pi_nhds.2 fun d =>
+    (tendsto_mul_covariance_mixedLinearLaw Cw τ n D hv hn hG hk0 hk hr hα hW0 hW
+      ℓ a b c d).congr fun i => ?_
+  have hsmul : Integrable (fun z => (normalizedGram z a b - k ℓ a b)
+      • ((fun a b => normalizedGram z a b) - k ℓ)) (mixedLinearLaw Cw τ v (n i) (D i) ℓ) :=
+    memLp_one_iff_integrable.1 (((h2 i a b).sub (memLp_const _)).smul
+      (((MemLp.of_eval fun a => MemLp.of_eval fun b => h2 i a b).sub (memLp_const _))))
+  rw [Pi.smul_apply, Pi.smul_apply, eval_integral fun c => hsmul.eval c,
+    eval_integral fun d => (hsmul.eval c).eval d]
+  have h := covariance_eq_sub (h2 i a b) (h2 i c d)
+  rw [covariance, hmean, hmean] at h
+  exact congrArg _ h.symm
+
 /-- **Posterior mean kernel to first order**, (D.176) at every depth. Let the widths be at least
 `m` with `r ≤ c m`, and let `w` be a reweighting of the kernel which is bounded on positive
 semidefinite matrices, `C²` at the mean kernel `k⁽ˡ⁾` and nonzero there. Then
@@ -215,37 +248,125 @@ theorem tendsto_mul_reweighted_kernel_sub_mixedLinearLaw (hv : ∀ c, 0 ≤ v c)
     (MemLp.of_eval fun a => MemLp.of_eval fun b => h4 i a b).sub (memLp_const _)
   obtain ⟨B, hBr⟩ := exists_eventually_sq_mul_integral_norm_sub_pow_four_le Cw τ n D hv hG
     hr hrm ℓ hmean
-  have hcov := tendsto_mul_covariance_mixedLinearLaw Cw τ n D hv hn hG hk0 hk hr hα hW0 hW ℓ a b
-  have hcentred : ∀ i c d,
-      ∫ z, (normalizedGram z a b - k ℓ a b) * (normalizedGram z c d - k ℓ c d)
-        ∂mixedLinearLaw Cw τ v (n i) (D i) ℓ
-      = ∫ z, normalizedGram z a b * normalizedGram z c d ∂mixedLinearLaw Cw τ v (n i) (D i) ℓ
-        - k ℓ a b * k ℓ c d := fun i c d => by
-    have h := covariance_eq_sub (h2 i a b) (h2 i c d)
-    rw [covariance, hmean, hmean] at h
-    exact h
+  have hvec := tendsto_smul_integral_smul_centred Cw τ n D hv hn hG hk0 hk hr hα hW0 hW ℓ a b
   refine tendsto_mul_reweighted_mean_sub (E := A → A → ℝ) (y := k ℓ)
     (Y := fun i z a b => normalizedGram z a b) (s := {t | (Matrix.of t).PosSemidef})
     (A := W ℓ a b a b + 1) (B := B) hw hwm hwb hwk hr
     (fun i => .of_forall fun z => normalizedGram_posSemidef z) (fun i => h2 i a b) hY
     (fun i => hmean i a b) ?_ hBr ?_
-  · refine ((hcov a b).eventually_le_const (lt_add_one _)).mono fun i hi => ?_
+  · refine ((tendsto_mul_covariance_mixedLinearLaw Cw τ n D hv hn hG hk0 hk hr hα hW0 hW
+      ℓ a b a b).eventually_le_const (lt_add_one _)).mono fun i hi => ?_
+    have h := covariance_eq_sub (h2 i a b) (h2 i a b)
+    rw [covariance, hmean] at h
     simp_rw [sq]
-    rwa [hcentred]
+    exact (congrArg (r i * ·) h).trans_le hi
   · have hsmul : ∀ i, Integrable (fun z => (normalizedGram z a b - k ℓ a b)
         • ((fun a b => normalizedGram z a b) - k ℓ))
         (mixedLinearLaw Cw τ v (n i) (D i) ℓ) := fun i => memLp_one_iff_integrable.1
       (((h2 i a b).sub (memLp_const _)).smul ((hY i).mono_exponent (p := 2) (by norm_num)))
-    have hvec : Tendsto (fun i => r i • ∫ z, (normalizedGram z a b - k ℓ a b)
-        • ((fun a b => normalizedGram z a b) - k ℓ) ∂mixedLinearLaw Cw τ v (n i) (D i) ℓ)
-        l (𝓝 (W ℓ a b)) := by
-      refine tendsto_pi_nhds.2 fun c => tendsto_pi_nhds.2 fun d => (hcov c d).congr fun i => ?_
-      rw [Pi.smul_apply, Pi.smul_apply, eval_integral fun c => (hsmul i).eval c,
-        eval_integral fun d => ((hsmul i).eval c).eval d]
-      exact congrArg _ (hcentred i c d).symm
     refine (((fderiv ℝ w (k ℓ)).continuous.tendsto _).comp hvec).congr fun i => ?_
     rw [Function.comp_apply, map_smul, ← (fderiv ℝ w (k ℓ)).integral_comp_comm (hsmul i)]
     simp only [map_smul, smul_eq_mul]
+
+private lemma bilinear_eq_sum_single [DecidableEq A]
+    (H : (A → A → ℝ) →L[ℝ] (A → A → ℝ) →L[ℝ] ℝ) (u t : A → A → ℝ) :
+    H u t = ∑ c, ∑ d, u c d * H (Pi.single c (Pi.single d 1)) t := by
+  have hu : u = ∑ c, ∑ d, u c d • Pi.single c (Pi.single d (1 : ℝ)) := by
+    ext a b
+    simp [Finset.sum_apply, Pi.single_apply, ite_apply]
+  conv_lhs => rw [hu]
+  simp [map_sum]
+
+omit [Nonempty C] in
+/-- The limit of a rescaled quadratic form of the centred kernel. -/
+private lemma tendsto_mul_integral_bilinear_centred [DecidableEq A] {l : Filter I} {r : I → ℝ}
+    {ℓ : ℕ} {V : A → A → A → A → ℝ}
+    (hY : ∀ i, MemLp (fun z => (fun a b => normalizedGram z a b) - k ℓ) 2
+      (mixedLinearLaw Cw τ v (n i) (D i) ℓ))
+    (hvec : ∀ a b, Tendsto (fun i => r i • ∫ z, (normalizedGram z a b - k ℓ a b)
+      • ((fun a b => normalizedGram z a b) - k ℓ) ∂mixedLinearLaw Cw τ v (n i) (D i) ℓ)
+      l (𝓝 (V a b)))
+    (H : (A → A → ℝ) →L[ℝ] (A → A → ℝ) →L[ℝ] ℝ) :
+    Tendsto (fun i => r i * ∫ z, H ((fun a b => normalizedGram z a b) - k ℓ)
+        ((fun a b => normalizedGram z a b) - k ℓ) ∂mixedLinearLaw Cw τ v (n i) (D i) ℓ) l
+      (𝓝 (∑ c, ∑ d, H (Pi.single c (Pi.single d 1)) (V c d))) := by
+  set L := fun c d : A => H (Pi.single c (Pi.single d 1))
+  refine (tendsto_finsetSum Finset.univ fun c _ => tendsto_finsetSum Finset.univ fun d _ =>
+    ((L c d).continuous.tendsto _).comp (hvec c d)).congr fun i => ?_
+  have hsmul : ∀ c d : A, Integrable (fun z => (normalizedGram z c d - k ℓ c d)
+      • ((fun a b => normalizedGram z a b) - k ℓ))
+      (mixedLinearLaw Cw τ v (n i) (D i) ℓ) := fun c d => memLp_one_iff_integrable.1
+    ((((hY i).eval c).eval d).smul (hY i))
+  have hint : ∀ c d : A, Integrable (fun z => (normalizedGram z c d - k ℓ c d)
+      * L c d ((fun a b => normalizedGram z a b) - k ℓ))
+      (mixedLinearLaw Cw τ v (n i) (D i) ℓ) := fun c d =>
+    (((hY i).eval c).eval d).integrable_mul ((L c d).comp_memLp' (hY i))
+  simp_rw [bilinear_eq_sum_single H ((fun a b => normalizedGram _ a b) - k ℓ), Pi.sub_apply]
+  rw [integral_finsetSum _ fun c _ => integrable_finsetSum _ fun d _ => hint c d,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [integral_finsetSum _ fun d _ => hint c d, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun d _ => ?_
+  rw [Function.comp_apply, map_smul, ← (L c d).integral_comp_comm (hsmul c d), smul_eq_mul]
+  simp only [map_smul, smul_eq_mul]
+
+/-- **Posterior mean of any smooth observable of the kernel to first order.** In the setting of
+`tendsto_mul_reweighted_kernel_sub_mixedLinearLaw`, let also `g` grow at most quadratically on
+positive semidefinite matrices and be `C²` at `k⁽ˡ⁾`. Then `r (E[g(K) w(K)] / E[w(K)] - g(k⁽ˡ⁾))`
+  tends to
+half the covariance `W` paired with the Hessian of `g`, plus `W` paired with
+`Dg ⊗ Dw / w`. -/
+theorem tendsto_mul_reweighted_observable_sub_mixedLinearLaw [DecidableEq A]
+    (hv : ∀ c, 0 ≤ v c)
+    (hn : ∀ i ℓ, 0 < n i ℓ) (hG : ∀ i, normalizedGram (D i) = G) (hk0 : ∀ a b, k 0 a b = G a b)
+    (hk : ∀ ℓ a b, k (ℓ + 1) a b = Cw * ∑ e, v e * k ℓ (τ e a) (τ e b))
+    {l : Filter I} {r : I → ℝ} (hr : Tendsto r l atTop) {α : ℕ → ℝ}
+    (hα : ∀ ℓ, Tendsto (fun i => r i / n i (ℓ + 1)) l (𝓝 (α ℓ))) {c : ℝ}
+    (hrm : ∀ᶠ i in l, ∃ m : ℕ, 0 < m ∧ (∀ j, m ≤ n i j) ∧ r i ≤ c * m)
+    {W : ℕ → A → A → A → A → ℝ} (hW0 : ∀ a b c d, W 0 a b c d = 0)
+    (hW : ∀ ℓ a b c d, W (ℓ + 1) a b c d = (Cw : ℝ) ^ 2 * ∑ e, ∑ f, v e * v f *
+      (W ℓ (τ e a) (τ e b) (τ f c) (τ f d)
+        + α ℓ * (k ℓ (τ e a) (τ e c) * k ℓ (τ f b) (τ f d)
+          + k ℓ (τ e a) (τ e d) * k ℓ (τ f b) (τ f c))))
+    (ℓ : ℕ) {g w : (A → A → ℝ) → ℝ} {Mg Mw : ℝ} (hg : ContDiffAt ℝ 2 g (k ℓ))
+    (hgm : Measurable g)
+    (hgb : ∀ t : A → A → ℝ, (Matrix.of t).PosSemidef → ‖g t‖ ≤ Mg * (1 + ‖t - k ℓ‖ ^ 2))
+    (hw : ContDiffAt ℝ 2 w (k ℓ)) (hwm : Measurable w)
+    (hwb : ∀ t : A → A → ℝ, (Matrix.of t).PosSemidef → ‖w t‖ ≤ Mw) (hwk : w (k ℓ) ≠ 0) :
+    Tendsto (fun i => r i *
+      ((∫ z, g (fun a b => normalizedGram z a b) * w (fun a b => normalizedGram z a b)
+            ∂mixedLinearLaw Cw τ v (n i) (D i) ℓ)
+          / (∫ z, w (fun a b => normalizedGram z a b) ∂mixedLinearLaw Cw τ v (n i) (D i) ℓ)
+        - g (k ℓ))) l
+      (𝓝 ((∑ a, ∑ b, fderiv ℝ (fderiv ℝ g) (k ℓ) (Pi.single a (Pi.single b 1)) (W ℓ a b)) / 2
+        + (∑ a, ∑ b, fderiv ℝ g (k ℓ) (Pi.single a (Pi.single b 1))
+            * fderiv ℝ w (k ℓ) (W ℓ a b)) / w (k ℓ))) := by
+  have hmean := fun i => integral_normalizedGram_eq_of_recursion Cw τ n D hv hn hG hk0 hk i ℓ
+  have h4 : ∀ i a b, MemLp (fun z : A → Fin (n i ℓ) → ℝ => normalizedGram z a b) 4
+      (mixedLinearLaw Cw τ v (n i) (D i) ℓ) := fun i =>
+    memLp_normalizedGram_mixedLinearLaw Cw τ (n i) (D i) ℓ
+  have hY : ∀ i, MemLp (fun z : A → Fin (n i ℓ) → ℝ => (fun a b => normalizedGram z a b) - k ℓ) 4
+      (mixedLinearLaw Cw τ v (n i) (D i) ℓ) := fun i =>
+    (MemLp.of_eval fun a => MemLp.of_eval fun b => h4 i a b).sub (memLp_const _)
+  obtain ⟨B, hBr⟩ := exists_eventually_sq_mul_integral_norm_sub_pow_four_le Cw τ n D hv hG
+    hr hrm ℓ hmean
+  have hcentred : ∀ i, ∫ z, ((fun a b => normalizedGram z a b) - k ℓ)
+      ∂mixedLinearLaw Cw τ v (n i) (D i) ℓ = 0 := fun i => by
+    have hint := (hY i).integrable (by norm_num)
+    ext a b
+    rw [eval_integral fun a => hint.eval a, eval_integral fun b => (hint.eval a).eval b]
+    simp only [Pi.sub_apply, Pi.zero_apply]
+    rw [integral_sub (((h4 i a b).integrable (by norm_num))) (integrable_const _), hmean,
+      integral_const, probReal_univ, one_smul, sub_self]
+  have hquad := tendsto_mul_integral_bilinear_centred Cw τ n D (l := l) (r := r)
+    (fun i => (hY i).mono_exponent (p := 2) (by norm_num))
+    (tendsto_smul_integral_smul_centred Cw τ n D hv hn hG hk0 hk hr hα hW0 hW ℓ)
+  refine tendsto_mul_reweighted_mean_comp_sub (E := A → A → ℝ) (y := k ℓ)
+    (Y := fun i z a b => normalizedGram z a b) (s := {t | (Matrix.of t).PosSemidef}) (B := B)
+    hg hgm hgb hw hwm hwb hwk hr
+    (fun i => .of_forall fun z => normalizedGram_posSemidef z) hY hcentred hBr
+    (hquad _) ?_
+  exact hquad ((fderiv ℝ g (k ℓ)).smulRight (fderiv ℝ w (k ℓ)))
 
 end Reweighted
 

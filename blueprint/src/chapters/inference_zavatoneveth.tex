@@ -1895,6 +1895,50 @@ likelihood of the linear readout. The thesis does not state the correction for g
 mixing and reweighting in this form. The two theorems do not use (D.112), so they are not affected
 by the error described in Remark~\ref{rem:zv:errorConvCovariance}.
 
+\begin{theorem}[Second order delta method for reweighted means]
+\label{thm:zv:reweightedDelta}
+\lean{MeasureTheory.tendsto_mul_integral_comp_sub,
+  MeasureTheory.tendsto_mul_reweighted_mean_comp_sub}
+\leanok
+Let $\mathbb EY=y$, $\mathbb E\lVert Y-y\rVert^4=O(r^{-2})$, and let $h$ be $C^2$ at $y$ with at most
+quadratic growth on a set carrying $Y$. If $r\,\mathbb E[D^2h(y)(Y-y,Y-y)]\to c$ then
+$r(\mathbb Eh(Y)-h(y))\to c/2$. If moreover $w$ is bounded, $C^2$ at $y$ with $w(y)\ne0$, $g$ is as
+$h$, $r\,\mathbb E[D^2g(y)(Y-y,Y-y)]\to c_1$ and $r\,\mathbb E[Dg(y)(Y-y)\,Dw(y)(Y-y)]\to c_2$, then
+\[
+  r\Big(\frac{\mathbb E[g(Y)w(Y)]}{\mathbb E[w(Y)]}-g(y)\Big)\to\frac{c_1}2+\frac{c_2}{w(y)}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Taylor's theorem with Peano remainder. The remainder is at most $\epsilon\lVert Y-y\rVert^2$ near $y$
+and $C\lVert Y-y\rVert^4$ away from it, so it is $o(1/r)$ in mean. For the ratio apply the first
+statement to $h=(g-g(y))\,w$.
+\end{proof}
+
+\begin{theorem}[Posterior mean of a smooth kernel observable at every depth]
+\label{thm:zv:kernelObservableAllDepths}
+\uses{thm:zv:reweightedDelta, thm:zv:kernelPosteriorAllDepths}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_reweighted_observable_sub_mixedLinearLaw}
+\leanok
+In the setting of Theorem~\ref{thm:zv:kernelPosteriorAllDepths} let also $g$ be measurable, $C^2$ at
+$k=k^{(\ell)}$, with at most quadratic growth on positive semidefinite matrices. With $e_{ab}$ the
+matrix units and $W=W^{(\ell)}$,
+\[
+  r\Big(\frac{\mathbb E[g(K)w(K)]}{\mathbb E[w(K)]}-g(k)\Big)\to
+  \frac12\sum_{a,b}D^2g(k)\big[e_{ab},W_{ab,\cdot\cdot}\big]
+  +\frac1{w(k)}\sum_{a,b}Dg(k)[e_{ab}]\;Dw(k)\big[W_{ab,\cdot\cdot}\big].
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+The covariance limit evaluates both bilinear forms; then apply
+Theorem~\ref{thm:zv:reweightedDelta}.
+\end{proof}
+
+\textbf{Comparison.} This is the general form of the predictor corrections of D.7.1: there $g$ is a
+block of the Gaussian process regression mean $\hat R^{\top}(K+c)^{-1}Y$ or covariance, and $w$ the
+marginal likelihood. The explicit matrix expressions (D.236)--(D.239) are not yet derived from it.
+
 \begin{theorem}[(D.112) does not hold from depth two on]
 \label{thm:zv:convCounterexample}
 \uses{thm:zv:mixedMoments}

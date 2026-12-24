@@ -500,3 +500,15 @@ mean kernel for any reweighting bounded on PSD matrices and `C²` at the mean ke
 Kept: finite batch in the posterior theorem (sup norm on `A → A → ℝ`), widths bounded below at all
 layers (the concentration constant is stated that way), Gaussian weights with no biases (inherited
 from `mixedLinearLaw`).
+
+## Predictor corrections (D.7.1): general observable (done)
+
+`tendsto_mul_integral_comp_sub` and `tendsto_mul_reweighted_mean_comp_sub` (second order delta
+method, `ForMathlib/.../ReweightedMean.lean`, Taylor remainder from Tau Ceti, quadratic growth via
+`ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq_of_growth`) and
+`tendsto_mul_reweighted_observable_sub_mixedLinearLaw` (any `C²` kernel observable, any depth).
+Open: instantiate `g` with the GP regression mean and covariance to obtain the matrix formulas
+(D.236)-(D.239), then the low temperature limits (D.241)-(D.247).
+To do (reuse): the bounded version `exists_norm_sub_sub_fderiv_le_mul_sq` follows from the growth
+version; prove it that way. `tendsto_mul_reweighted_mean_sub` and the delta method share the
+denominator limit; check whether the former is a corollary.
