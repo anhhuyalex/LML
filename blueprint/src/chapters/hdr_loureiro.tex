@@ -1,0 +1,256 @@
+\chapter{Two-layer networks: from kernels to feature learning (Loureiro's thesis)}\label{chap:hdr-loureiro}
+
+This chapter follows B.~Loureiro's habilitation thesis \emph{Statistical physics of two-layer neural networks:
+from kernels to feature learning} (PSL, 2025). The thesis is a survey: most of its theorems are stated informally
+and attributed to research papers. Every numbered statement has an entry below. An entry either states what is
+formalized and links the Lean declarations, or says why the statement is not formalized. A tag
+\textbf{[Loureiro HDR, \dots]} names the passage of the thesis; the credits to research papers are those of the
+thesis.
+
+\section{Introduction}\label{sec:hdr:intro}
+
+\begin{remark}[Definitions 1.3.1--1.3.3 and Remarks 1.3.1, 1.3.2]\label{rem:hdr:definitions}
+\hdrsource{Definitions 1.3.1--1.3.3}
+A multi-index function is a composition $x\mapsto g(Wx)$, and a Gaussian multi-index model is its composition
+with standard Gaussian inputs. These are names for one expression each, and the library does not define such
+names; the theorems about them quantify over $g$ and $W$ directly. Definition 1.3.3 (learnability) is used only
+by statements which are not formalized.
+\end{remark}
+
+\begin{remark}[Theorem 1.2.1: the minimax lower bound]\label{rem:hdr:minimax}
+\hdrsource{Theorem 1.2.1, after Tsybakov}
+\emph{Not formalized.} The statement is informal (the function class and the constants are not given), and it
+is quoted for motivation only.
+\end{remark}
+
+\begin{theorem}[Theorem 1.2.2: symmetrization]\label{thm:hdr:symmetrization}
+\lean{ProbabilityTheory.integral_iSup_gap_le_two_mul_integral_empiricalRademacherComplexity,
+      ProbabilityTheory.toReal_empiricalRademacherComplexity}
+\leanok
+\hdrsource{Theorem 1.2.2, after Bartlett and Mendelson}
+Let $f_t\colon Z\to\mathbb R$, $t\in T$, be a countable family of measurable functions with $|f_t|\le C$, let
+$z_1,\dots,z_n$ be independent with laws $\mu_1,\dots,\mu_n$, and let $\mathfrak R(z)$ be the empirical
+Rademacher complexity. Then
+\[\mathbb E\sup_{t}\frac1n\sum_{i\le n}\Big(\int f_t\,d\mu_i-f_t(z_i)\Big)\le 2\,\mathbb E\,\mathfrak R(z).\]
+\end{theorem}
+
+\begin{theorem}[Theorem 1.2.2: the generalization bound]\label{thm:hdr:generalization}
+\lean{ProbabilityTheory.measureReal_not_forall_gap_le_le}
+\leanok
+\uses{thm:hdr:symmetrization}
+\hdrsource{Theorem 1.2.2, equation (1.6)}
+In the setting of Theorem~\ref{thm:hdr:symmetrization}, suppose $f_t\in[a,b]$ with $a<b$, $n\ge1$ and
+$0<\delta\le1$. With probability at least $1-\delta$, for every $t$,
+\[\frac1n\sum_{i\le n}\Big(\int f_t\,d\mu_i-f_t(z_i)\Big)\le
+  2\,\mathfrak R(z)+3(b-a)\sqrt{\frac{\log(1/\delta)}{2n}}.\]
+\emph{Comparison with the thesis.} The thesis states the bound informally with the remainder
+$\sqrt{8\log(2/\delta)/n}$, which is larger for $b-a=1$. The samples here need not have the same law. The family
+is the family of losses; passing from the losses to the predictors needs a Lipschitz loss and the contraction
+inequality, which is in Tau Ceti. The proof applies McDiarmid's inequality (Tau Ceti) once, to the difference of
+the gap and $2\mathfrak R$.
+\end{theorem}
+
+\section{The network at initialisation}\label{sec:hdr:init}
+
+\begin{remark}[Assumptions 2.1.1--2.1.3]\label{rem:hdr:assumptions}
+\hdrsource{Assumptions 2.1.1--2.1.3, Remarks 2.0.1, 2.1.1}
+These are the hypotheses of Theorem 2.1.1 on the data and on the features. They are used by no formalized
+statement. The two remarks are commentary.
+\end{remark}
+
+\begin{theorem}[Definition 2.1.1: the random features equation]\label{thm:hdr:rf-equation}
+\lean{MeasureTheory.randomFeatures_equation_iff, MeasureTheory.existsUnique_randomFeatures,
+      MeasureTheory.integrable_div_add_one}
+\leanok
+\hdrsource{Definition 2.1.1, equations (2.13)--(2.16)}
+Let $\mu$ be a measure on $[0,\infty)$ with $\int s/(s+1)\,d\mu<\infty$ and
+$\mathrm{df}_1(\nu)=\int s/(s+\nu)\,d\mu$; the counting measure of the spectrum of a trace class covariance is an
+example. For $n,p,\lambda,\nu>0$, equation (2.13) holds at $\nu_2=\nu$ if and only if
+\[\mathrm{df}_1(\nu)<n,\qquad \mathrm{df}_1(\nu)<p,\qquad
+  \lambda=\nu\,(n-\mathrm{df}_1(\nu))\Big(1-\frac{\mathrm{df}_1(\nu)}{p}\Big),\]
+and there is exactly one such $\nu>0$. Equation (2.14) then reads $\nu_1/\nu_2=1-\mathrm{df}_1(\nu_2)/p$.
+\end{theorem}
+
+\begin{theorem}[Corollary 2.1.1: the kernel limit]\label{thm:hdr:kernel-limit}
+\lean{MeasureTheory.tendsto_randomFeatures_kernelLimit,
+      MeasureTheory.tendsto_randomFeatures_variance_kernelLimit}
+\leanok
+\uses{thm:hdr:rf-equation}
+\hdrsource{Corollary 2.1.1, equations (2.22), (2.23)}
+As $p\to\infty$ the solutions $\nu(p)$ converge to the solution $\nu_K$ of
+$\lambda=\nu_K\,(n-\mathrm{df}_1(\nu_K))$. Moreover $\chi(\nu(p))\to0$ and
+$\Upsilon(\nu_1,\nu(p))\to\mathrm{df}_2(\nu_K)/n$, where $\mathrm{df}_2(\nu)=\int (s/(s+\nu))^2\,d\mu$. These are
+the limits which turn (2.18), (2.19) into (2.23).
+\end{theorem}
+
+\begin{theorem}[Corollary 2.1.2: the approximation limit]\label{thm:hdr:approximation-limit}
+\lean{MeasureTheory.tendsto_randomFeatures_approximationLimit,
+      MeasureTheory.integral_div_add_sq_div_sub_eq_inv}
+\leanok
+\uses{thm:hdr:rf-equation}
+\hdrsource{Corollary 2.1.2, equations (2.26), (2.27)}
+If $\nu_A>0$ satisfies $\mathrm{df}_1(\nu_A)=p$, then $\nu(n)\to\nu_A$ as $n\to\infty$. At such a $\nu_A$ with
+$\mathrm{df}_2(\nu_A)\ne p$ one has $\chi(\nu_A)=1/\nu_A$, which turns the bias (2.18) into (2.27).
+\end{theorem}
+
+\begin{theorem}[Equation (2.43): the ridgeless limit]\label{thm:hdr:ridgeless}
+\lean{MeasureTheory.tendsto_randomFeatures_ridgeless}
+\leanok
+\uses{thm:hdr:rf-equation}
+\hdrsource{Section 2.2, equation (2.43)}
+If $\nu_0>0$ satisfies $\mathrm{df}_1(\nu_0)=\min(n,p)$, then $\nu(\lambda)\to\nu_0$ as $\lambda\downarrow0$.
+\emph{Erratum:} in the underparametrised regime $n>p$ the text gives $\Upsilon=n/p$; the value is
+$\Upsilon=p/n$, which is what the variance in (2.43) uses.
+\end{theorem}
+
+\begin{remark}[Theorem 2.1.1 and Remarks 2.1.2, 2.1.3]\label{rem:hdr:theorem-rf}
+\hdrsource{Theorem 2.1.1, after Defilippis, Loureiro and Misiakiewicz}
+\emph{Not formalized.} The multiplicative concentration of the excess risk around
+$\mathrm R_{n,p}$ is the main theorem of a research paper, which the thesis states informally and does not prove.
+The degrees of freedom of Remark 2.1.3 are the functions $\mathrm{df}_1,\mathrm{df}_2$ above.
+\emph{Erratum:} (2.25) writes $\langle\theta_\star,\Sigma(\Sigma+\nu)^{-2}\theta_\star\rangle$ in the bias where
+(2.23) and the limit of (2.18) give $\langle\theta_\star,(\Sigma+\nu)^{-2}\theta_\star\rangle$.
+\end{remark}
+
+\begin{remark}[Proposition 2.1.1 and Remark 2.1.4: ridge regression in the proportional regime]
+\label{rem:hdr:proportional-ridge}
+\lean{MeasureTheory.existsUnique_ridge_selfConsistent,
+      ProbabilityTheory.integral_sq_trace_resolvent_sub_le,
+      LinearRegression.ae_tendsto_ridge_isotropic}
+\leanok
+\uses{thm:inference-lo:ridge-fixed-point, thm:inference-lo:deterministic-equivalent, thm:inference-lo:proportional}
+\hdrsource{Proposition 2.1.1, after Bach}
+Equation (2.39) has a unique solution
+(Theorem~\ref{thm:inference-lo:ridge-fixed-point}). The deterministic equivalent of the resolvent for an
+anisotropic covariance is Theorem~\ref{thm:inference-lo:deterministic-equivalent}, and the almost sure limit of
+the risk for an isotropic covariance is Theorem~\ref{thm:inference-lo:proportional}.
+\emph{Not formalized:} the almost sure limit (2.36)--(2.38) for a general covariance.
+\end{remark}
+
+\begin{theorem}[Corollaries 2.3.1 and 2.3.2: the optimal exponent]\label{thm:hdr:optimal-exponent}
+\lean{min_bias_variance_exponent_le, div_add_one_le_min_bias_variance_exponent_iff}
+\leanok
+\hdrsource{Corollaries 2.3.1, 2.3.2, equations (2.48)--(2.49), (2.53)--(2.57)}
+Let $A>0$ and $B,t,q$ be real. Then $\min\{At,(B-1)t+q,1-t\}\le A/(A+1)$, with equality at least if and only if
+\[t=\frac1{A+1}\qquad\text{and}\qquad q\ge\frac{A-B+1}{A+1}.\]
+With $A=2\alpha(r\wedge1)$, $B=2\alpha(r\wedge\frac12)$ and $t=\frac\ell\alpha\wedge q\wedge1$ this is the
+maximisation of the exponent $\gamma_B\wedge\gamma_V$ of (2.51), (2.52): the optimal exponent is (2.54), the
+minimal width exponent is $q_\star=1-\alpha(2r\wedge1)/(2\alpha(r\wedge1)+1)$ of (2.57), and the kernel case of
+Corollary 2.3.1 is the case of large $q$.
+\emph{Errata.} (2.53) asserts $\hat q=q_\star\vee\frac1{\alpha+1}$; this fails for $r>\frac12$ (take $\alpha=2$,
+$r=1$). The formula (2.59) for $q_0-q_\star$ holds for $\frac12\le r\le1$ only, and the difference is zero at
+$r=1$. The penalty scaling of Section 2.3 must be $\lambda=\Theta(n^{-(\ell-1)})$, as in (2.55), not
+$\Theta(n^{-\ell-1})$.
+\end{theorem}
+
+\begin{remark}[Theorems 2.3.1, 2.3.2 and Remarks 2.3.1, 2.3.2: the rates]\label{rem:hdr:rates}
+\hdrsource{Theorems 2.3.1, 2.3.2}
+\uses{thm:hdr:optimal-exponent, rmk:ridge:rate-theorem}
+\emph{Not formalized:} the orders (2.45)--(2.47), (2.50) of the excess risk. They need the orders of
+$\mathrm{df}_1,\mathrm{df}_2$ and of the bias sums for power law spectra, uniformly along the solutions of the
+random features equation. Chapter~\ref{chap:ridge} has the power law sums;
+Remark~\ref{rmk:ridge:rate-theorem} records that the assembly has been checked on paper only. The optimisation of
+the exponents is Theorem~\ref{thm:hdr:optimal-exponent}.
+\end{remark}
+
+\begin{remark}[Section 2.4--2.5: Gaussian equivalence and convex estimation]\label{rem:hdr:equivalence}
+\hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollaries 2.5.1, 2.6.1, Remarks 2.4.1, 2.5.1, 2.5.2}
+\emph{Not formalized.} Theorems 2.4.1, 2.5.1 and 2.5.2 are research results (Gaussian equivalence, and an
+analysis by Gordon's inequality) which the thesis states informally. Corollaries 2.5.1 and 2.6.1 are
+simplifications of the formulas of Theorem 2.5.2; those formulas as printed have inconsistent dimensions (for
+instance $\Phi\theta_\star$ and $\theta_\star$ are used in the same position), so they are not stated here.
+\emph{Erratum:} in (2.87), $v$ is $\mathrm{Tr}\{\Omega(\lambda I+\hat v\Omega)^{-1}\}$, without the square.
+\end{remark}
+
+\begin{remark}[Section 2.7: deep random features]\label{rem:hdr:deep}
+\hdrsource{Assumption 2.7.1, Conjecture 2.7.1, Theorem 2.7.1}
+\emph{Not formalized:} a conjecture and the special case of it proved in a research paper.
+\end{remark}
+
+\section{Away from initialisation}\label{sec:hdr:features}
+
+\begin{remark}[Step-wise training]\label{rem:hdr:training}
+\hdrsource{Definition 3.1.1, Assumption 3.1.1, Remark 3.1.1, Definition 3.2.1}
+These fix the training procedure and the initialisation used by the statements of this chapter, none of which is
+formalized.
+\end{remark}
+
+\begin{remark}[Weak learnability by gradient descent]\label{rem:hdr:weak}
+\hdrsource{Theorems 3.2.1, 3.2.2, 3.3.1, Conjecture 3.3.1, Corollary 3.2.1, Remark 3.2.1}
+\emph{Not formalized.} These are results of research papers, stated informally, and one conjecture.
+\end{remark}
+
+\begin{remark}[Equation (3.21): the signal in the first gradient step]\label{rem:hdr:stein}
+\lean{ProbabilityTheory.integral_dotProduct_smul_pi_gaussianReal_eq}
+\leanok
+\hdrsource{equation (3.21)}
+The identity $\mathbb E[x\,g(\langle w,x\rangle)]=w\,\mathbb E[g'(\langle w,x\rangle)]$ for standard Gaussian
+$x$ is Stein's identity along a direction, already in the library. The convergence of the empirical average to
+this expectation is the law of large numbers.
+\end{remark}
+
+\begin{remark}[Sharp asymptotics after one gradient step]\label{rem:hdr:sharp}
+\hdrsource{Lemmas 3.4.1, 3.4.2, Theorems 3.4.1, 3.4.2, Corollary 3.4.1, Remarks 3.4.1--3.4.4}
+\emph{Not formalized.} These are results of research papers, stated informally. The coefficients (3.29) are
+well defined: $\mathbb E\sigma^2\ge\mu_0^2+\mu_1^2$ is Bessel's inequality for the orthonormal pair $1,z$ of
+$L^2$ of the Gaussian measure, which is Mathlib's \texttt{Orthonormal.sum\_inner\_products\_le}.
+\end{remark}
+
+\section{Fundamental limitations}\label{sec:hdr:limits}
+
+\begin{remark}[Lemma 4.1.1 and Remark 4.1.1: state evolution]\label{rem:hdr:state-evolution}
+\lean{ProbabilityTheory.rectAmpStateEvolution,
+      ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction,
+      TauCeti.posSemidef_integral}
+\leanok
+\uses{rem:inference-lo:amp}
+\hdrsource{Lemma 4.1.1, after Aubin et al. and Gerbelot and Berthier}
+The library proves state evolution for rectangular approximate message passing with vector valued iterates, and
+for symmetric approximate message passing with matrix valued iterates
+(Remark~\ref{rem:inference-lo:amp}). \emph{Not formalized:} the combination needed for the multi-index model,
+rectangular with matrix valued iterates and non separable denoisers. Remark 4.1.1, that the state evolution map
+preserves positive semidefiniteness, is the positivity of an integral of positive semidefinite matrices.
+\end{remark}
+
+\begin{remark}[Lemma 4.2.1: the uninformed fixed point]\label{rem:hdr:uninformed}
+\hdrsource{Lemma 4.2.1, Remark 4.2.1}
+The state evolution map at zero is $\alpha\,\mathbb E[g_{\mathrm{out}}g_{\mathrm{out}}^{\top}]$, so it vanishes
+if and only if $g_{\mathrm{out}}(Y,0,I)=0$ almost surely, because a nonnegative function with zero integral
+vanishes almost everywhere (Mathlib's \texttt{integral\_eq\_zero\_iff\_of\_nonneg}). No declaration is added.
+\end{remark}
+
+\begin{theorem}[Lemma 4.2.2: the norm of the stability operator]\label{thm:hdr:stability-norm}
+\lean{Matrix.norm_sq_apply_le_of_twoPositive,
+      Matrix.exists_posSemidef_norm_one_forall_norm_apply_le,
+      Matrix.posSemidef_fromBlocks_integral_mul_mul_conjTranspose,
+      Matrix.PosSemidef.trace_mul_nonneg}
+\leanok
+\hdrsource{Lemma 4.2.2, after Troiani et al.}
+Let $T$ be a linear map of matrices which is $2$-positive: applied to the four blocks of a positive semidefinite
+block matrix it gives a positive semidefinite matrix. Then, in the Frobenius norm and with
+$|M|=\sqrt{M^*M}$,
+\[\|TM\|^2\le\tfrac12\big(\|T|M^*|\|^2+\|T|M|\|^2\big),\]
+and some positive semidefinite $P$ with $\|P\|=1$ satisfies $\|TM\|\le\|TP\|\,\|M\|$ for all $M$. The map
+$M\mapsto\int G\,M\,G^*$ is $2$-positive, so this applies to the operator (4.18).
+\end{theorem}
+\begin{proof}
+\leanok
+With $W=\begin{pmatrix}0&M\\M^*&0\end{pmatrix}$ one has
+$|W|\pm W=\begin{pmatrix}|M^*|&\pm M\\\pm M^*&|M|\end{pmatrix}\succeq0$. Apply $T$ to the blocks of both
+matrices; the trace of the product of the two results is nonnegative.
+\end{proof}
+
+\begin{remark}[Lemma 4.2.2: what is not formalized]\label{rem:hdr:stability-rest}
+\hdrsource{Lemma 4.2.2, Definitions 4.2.1, 4.2.2}
+The equivalence between instability of the fixed point and $\alpha>\alpha_c$ concerns the linearisation
+(4.17) of the state evolution map, which is not formalized. The trivial and easy subspaces are used only by
+statements which are not formalized.
+\end{remark}
+
+\begin{remark}[The remaining statements]\label{rem:hdr:remaining}
+\hdrsource{Theorems 4.2.1, 4.2.2, 4.4.1, Conjecture 4.2.1, Definition 4.3.1, Proposition 4.3.1,
+Remarks 4.2.2, 4.4.1}
+\emph{Not formalized.} Theorems 4.2.1 and 4.2.2 are consequences of state evolution for the multi-index model
+(see Remark~\ref{rem:hdr:state-evolution}) together with the linearisation (4.17). Theorem 4.4.1 (the spectral
+transition), Proposition 4.3.1 and Conjecture 4.2.1 are research results and a conjecture quoted without proof.
+\end{remark}
