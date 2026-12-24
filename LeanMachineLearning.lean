@@ -1262,6 +1262,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageR
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuadraticFormVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaTrick
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
