@@ -261,12 +261,18 @@ To do (no caller yet):
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
   acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and
   (H.74) are substitutions into the membrane dynamics plus the modelling step `θ ← Γr`. Not
-  formalized: the stochastic differential equations as processes (H.3.2-H.3.4, H.4).
+  formalized: the nonlinear stochastic differential equations of H.3.2-H.3.4 as processes (they
+  need an existence theory for the spiking term `o`).
   Kept: `ℝ` valued matrices and vectors, since the model is stated coordinatewise.
-* H.4: the covariance at time `t` for any skew part is `ForMathlib/Analysis/Normed/Algebra/`
-  `ExpSylvester.lean` (Banach algebra identity), the `W₂` formulas were done before, and the
-  KL formulas are in the section "Gaussian KL divergence" below. Not done: the two time
-  covariance.
+* H.4: done. The finite time and two time covariances for any drift
+  (`ForMathlib/Analysis/Normed/Algebra/ExpSylvester.lean`), the process (H.81) with its covariance
+  and stationary limit (`ForMathlib/Probability/BrownianMotion/`, on Tau Ceti's Wiener integral
+  and vector Brownian motion), the `W₂` formulas, and the KL formulas (section "Gaussian KL
+  divergence" below). (H.87)-(H.89) lose a complex conjugate (blueprint
+  `rem:zv:errorNormalDrift`). Not done: that the integral (H.81) solves (H.80), which needs a
+  stochastic Fubini theorem.
+  Kept: deterministic integrands in the vector lemma (adapted integrands have no caller); the
+  entrywise covariance (Mathlib's `cov` is scalar).
 * H.2.5 (first spike as `ρ ↑ 1`) is `EquicorrelationLimit.lean`; the later time steps are
   heuristic in the thesis. Kept: `Ψ` with unit variance and a `ρ` independent `Γ`.
 * I.4-I.5: modelling variants of the circuit.

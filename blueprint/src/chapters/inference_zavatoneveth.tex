@@ -1107,8 +1107,98 @@ The derivative of $-e^{-sa}xe^{-sb}$ is the integrand. For the matrices, $a\Sigm
 \end{proof}
 
 The left side is the covariance at time $t$ of $dz=-az\,dt+\sqrt{2D}\,dW$ from $z_0=0$, for any
-$S$ and with no normality of $a$; the existence of the process is not formalized. With $S=0$,
-$D=1$ this is (H.97), and with $D=\Sigma$, $S=0$ it is (H.104).
+$S$ and with no normality of $a$; the process itself is constructed in
+Theorem~\ref{thm:zv:langevinCovariance}. With $S=0$, $D=1$ this is (H.97), and with $D=\Sigma$,
+$S=0$ it is (H.104).
+
+\begin{lemma}[Wiener integrals against a vector Brownian motion]
+\label{lem:zv:vectorWiener}
+\lean{ProbabilityTheory.IsPreBrownianReal.wienerIntegral_mem_of_isClosed,
+  TauCeti.Probability.inner_timeMeasureExtendLp_of_ae_eq,
+  TauCeti.Probability.IsPreBrownianVector.inner_wienerIntegral_of_ne,
+  TauCeti.Probability.IsPreBrownianVector.isGaussianProcess_sum_wienerIntegral,
+  TauCeti.Probability.IsPreBrownianVector.integral_sum_wienerIntegral,
+  TauCeti.Probability.IsPreBrownianVector.covariance_sum_wienerIntegral}
+\leanok
+Let $(B_k)$ be independent Brownian motions and $f_{ak}\in L^2(0,T_a]$ deterministic. The sums
+$X_a=\sum_k\int_0^{T_a}f_{ak}\,dB_k$ form a centred Gaussian family, and
+\[\operatorname{cov}(X_a,X_b)=\sum_k\int_0^{\min(T_a,T_b)}f_{ak}(s)f_{bk}(s)\,ds.\]
+This is classical; it is built here on the scalar Wiener integral of Tau Ceti.
+\end{lemma}
+\begin{proof}
+\leanok
+Every Wiener integral lies in the closed span of its Brownian motion, so all $X_a$ lie in the
+closed span of the jointly Gaussian family $(B_k(t))_{k,t}$. For $k\ne l$ the two closed spans are
+orthogonal, and for $k=l$ the integral is an isometry.
+\end{proof}
+
+\begin{theorem}[Two-time Sylvester identity]
+\label{thm:zv:twoTimeSylvester}
+\uses{thm:zv:sylvester}
+\lean{intervalIntegral_exp_sub_smul_neg_mul_mul_exp_sub_smul_neg,
+  Complex.intervalIntegral_exp_neg_mul_sub_mul_exp_neg_mul_sub,
+  Matrix.two_smul_intervalIntegral_exp_mul_mul_exp_transpose}
+\leanok
+In a real Banach algebra,
+\[\int_0^{t'}e^{-(t-s)a}(ax+xb)e^{-(t'-s)b}\,ds=e^{-(t-t')a}\big(x-e^{-t'a}xe^{-t'b}\big).\]
+In particular, if $AC+CA^\top=2D$ then
+$2\int_0^{t'}e^{-(t-s)A}De^{-(t'-s)A^\top}ds=e^{-(t-t')A}\big(C-e^{-t'A}Ce^{-t'A^\top}\big)$, and
+for complex numbers with $\lambda+\mu\ne0$,
+\[\int_0^{t'}e^{-\lambda(t-s)}e^{-\mu(t'-s)}\,ds
+  =\frac{e^{-\lambda(t-t')}-e^{-\lambda t-\mu t'}}{\lambda+\mu}.\]
+\end{theorem}
+\begin{proof}
+\leanok
+Split $e^{-(t-s)a}=e^{-(t-t')a}e^{-(t'-s)a}$, substitute $u=t'-s$ and apply
+Theorem~\ref{thm:zv:sylvester}.
+\end{proof}
+
+\begin{theorem}[The linear Langevin process and its covariance; (H.81)--(H.83)]
+\label{thm:zv:langevinCovariance}
+\uses{lem:zv:vectorWiener, thm:zv:twoTimeSylvester}
+\lean{TauCeti.Probability.IsPreBrownianVector.covariance_langevin,
+  TauCeti.Probability.IsPreBrownianVector.covariance_langevin_lyapunov,
+  TauCeti.Probability.IsPreBrownianVector.tendsto_covariance_langevin}
+\leanok
+Let $z(t)=\sqrt2\int_0^te^{-(t-s)A}B\,dW(s)$, with any real matrices $A$ and $B$; by
+Lemma~\ref{lem:zv:vectorWiener} it is a centred Gaussian process. Then
+\[\mathbb{E}\,z(t)z(t')^\top
+  =2\int_0^{\min(t,t')}e^{-(t-s)A}BB^\top e^{-(t'-s)A^\top}ds.\]
+If $AC+CA^\top=2BB^\top$ and $t'\le t$, this equals
+$e^{-(t-t')A}\big(C-e^{-t'A}Ce^{-t'A^\top}\big)$, and if moreover $e^{-tA}\to0$, then
+$\mathbb{E}\,z(t+\tau)z(t)^\top\to e^{-\tau A}C$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:vectorWiener, thm:zv:twoTimeSylvester}
+The first formula is the covariance of Lemma~\ref{lem:zv:vectorWiener}, the second is
+Theorem~\ref{thm:zv:twoTimeSylvester}, and the third follows by letting $t\to\infty$.
+\end{proof}
+
+With $A=(D+S)\Sigma^{-1}$ and $C=\Sigma$ this covers the sampler of Appendix~H.4 for every skew
+part. Taking $A=\Sigma^{-1}$ gives (H.96) and (H.98), taking $A=I$ gives (H.103) and (H.105), and
+taking $A=I+S\Sigma^{-1}$ gives (H.110) and (H.113). The thesis defines $z$ by the integral
+(H.81). That this integral satisfies the differential equation (H.80) is not formalized, since it
+needs a stochastic Fubini theorem.
+
+\begin{remark}[(H.87)--(H.89) lose a complex conjugate: moderate]
+\label{rem:zv:errorNormalDrift}
+\textbf{Severity: moderate.} A real normal matrix $A$ that is not symmetric has non-real
+eigenvalues, and in its unitary eigenbasis $UAU^\dagger=\Lambda$ but
+$UA^\top U^\dagger=\overline{\Lambda}$, not $\Lambda$ as (H.87) states; an example is
+$A=\left(\begin{smallmatrix}1&-1\\1&1\end{smallmatrix}\right)$. Also, $BB^\top$ in (H.89) has to
+be rotated into the eigenbasis. \textbf{Fix:} for $t\ge t'$,
+\[\mathbf{G}(t,t')_{ij}=2\,(UBB^\top U^\dagger)_{ij}\,
+  \frac{e^{-\lambda_i(t-t')}-e^{-\lambda_it-\bar\lambda_jt'}}{\lambda_i+\bar\lambda_j},\]
+which is the scalar identity of Theorem~\ref{thm:zv:twoTimeSylvester} entry by entry. The only
+uses, (H.94) and (H.103), have a symmetric drift and are correct.
+\end{remark}
+
+\begin{remark}[Notation in (H.101) and (H.114): cosmetic]
+\label{rem:zv:errorKLNotation}
+\textbf{Severity: cosmetic.} (H.101) writes $\log\det$ of the number $1-e^{-2t/\sigma_i}$, and
+(H.114) writes $n$ for the dimension $n_p$. \textbf{Fix:} write $\log$ and $n_p$.
+\end{remark}
 
 \begin{theorem}[Kullback--Leibler divergence of Gaussian laws; relaxation of a linear sampler, Eqs.~(H.99), (H.114)]
 \label{thm:zv:gaussianKL}
