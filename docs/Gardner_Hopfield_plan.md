@@ -361,6 +361,14 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 - Done 24 December (`ForMathlib/Probability/Gibbs/ReplicaPairHolder.lean`; the file named here is deleted). The task was: the lemmas of `CavityMethod/SKCavityHolder.lean` (`sk_replica_holder`, `sk_replica_holder_dev_dev`, `sk_nested_replica_pair_sum_le`, `exists_replica_pair_weights`) are stated for spin configurations and Gaussian couplings, but their proofs use only a finite configuration space, a measurable random energy and a probability measure for the disorder. State them for these, with any nonnegative function of two configurations in place of the overlap deviation, in `ForMathlib/Probability/Gibbs/`, without `sk` in the names. The versions for the SK model then follow by inserting the energy, and are deleted if they have no use of their own.
 - Checked, no duplicate: `Measure.exists_tilted_pi_sum_eq_pi` is used by the lemmas that need it; `ConcaveOn.exists_isFixedPt_of_mapsTo_Icc` has no version in Mathlib; `SpinGlasses.exists_tendsto_iterate_of_monotone` already follows from `MonotoneOn.exists_tendsto_iterate_of_apply_le`.
 
+**Seventh search (rounds 35 to 37).** Six queries with octo-search (Mathlib and this repository).
+
+- To do: `integral_sq_mul_integral_abs_le_integral_abs_pow_three` (`LindebergReplacement.lean`) is a case of Chebyshev's association inequality. State it for all natural exponents and a function with values in a normed group, `E ‖X‖^p · E ‖X‖^q ≤ E ‖X‖^(p+q)`, prove it from `integral_mul_integral_le_integral_mul`, and put it in `ChebyshevAssociation.lean`.
+- To do: `one_le_integral_abs_pow_three` has its own proof, but it is a case of Lyapunov's inequality `integral_rpow_le_integral_rpow_rpow`. State it for a general exponent, or derive it.
+- To do: `abs_log_integral_le_of_bounds` (no use in Lean, one in the blueprint) is `abs_log_integral_exp_le_of_ae_abs_le` for the logarithm of the function. Derive it or delete it, and correct the blueprint reference.
+- To do: `sum_ite_eq_dotProduct` is a general lemma in a Hanen file, and `abs_inv_factorial_mul_le` only says that dividing by a factorial does not increase the absolute value. Move or inline them.
+- Checked, keep: `Integrable.ae_eq_of_withDensity_ofReal_eq` is the real-valued form of Mathlib's `withDensity_eq_iff` and is proved from it; `integral_centered_mul_centered_pi` is proved from `integral_mul_four_eval_pi`; `abs_log_sum_gibbsWeight_mul_exp_le` is a two-line consequence of the bound for log-sum-exp.
+
 ## Risks
 
 | Risk | Stage | What to do |

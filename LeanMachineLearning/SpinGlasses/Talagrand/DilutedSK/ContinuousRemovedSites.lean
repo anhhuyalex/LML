@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSubOneBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiUpdateNormalizedAverage
@@ -356,6 +357,34 @@ theorem labelledSiteWeight_bounds [Nonempty α] (hθ : ∀ t x, |θ t x| ≤ Sθ
         (abs_nonneg _).trans (hθ _ fun _ => Classical.arbitrary α)))
   exact ⟨exp_le_exp.2 (neg_le_of_abs_le h), exp_le_exp.2 (le_of_abs_le h)⟩
 
+/-- **The marginal at `ℓ` of the product structure (6.162).** If every term of the clauses meeting
+`A` reads exactly one removed site (the labelling `lab`) and terms with different labels have
+disjoint blocks, then under independent cavity spins `ρ` the density of `σ_ℓ` is the normalized
+average over `ρ` of the weight of the terms at `ℓ`. -/
+theorem coeFn_marginalDensity_cavityDensity_labelled [Nonempty α] (hθm : ∀ t, Measurable (θ t))
+    (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hlab : ∀ j a, j.1.val.val.orderEmbOfFin j.1.val.property a ∈ A →
+        j.1.val.val.orderEmbOfFin j.1.val.property a = lab j)
+    (hdisj : ∀ j j', lab j ≠ lab j' →
+      Disjoint (j.1.val.val.subtype (· ∉ A)) (j'.1.val.val.subtype (· ∉ A)))
+    (m : {j // j ∉ A} → Measure α) [∀ k, IsProbabilityMeasure (m k)] (ℓ : {j // ¬ j ∉ A}) :
+    marginalDensity η (cavityDensity p θ A η r t (Measure.pi m)) ℓ =ᵐ[η] fun y =>
+      (∫ ρ, labelledSiteWeight A r t lab θ ℓ ρ y ∂Measure.pi m) /
+        ∫ y', ∫ ρ, labelledSiteWeight A r t lab θ ℓ ρ y' ∂Measure.pi m ∂η := by
+  have hWm := measurable_labelledSiteWeight A r t lab hθm
+  have hWb := labelledSiteWeight_bounds A r t lab hθ
+  have hint : Integrable (Function.uncurry (labelledSiteWeight A r t lab θ ℓ))
+      ((Measure.pi m).prod η) :=
+    Integrable.of_bound (hWm ℓ).aestronglyMeasurable _ (ae_of_all _ fun z =>
+      (abs_of_pos ((exp_pos _).trans_le (hWb ℓ z.1 z.2).1)).trans_le (hWb ℓ z.1 z.2).2)
+  filter_upwards [coeFn_marginalDensity (integrable_cavityDensity hθm hθ A η r t (Measure.pi m)) ℓ]
+    with y hy
+  rw [hy, ← integral_integral_swap hint]
+  exact (integral_congr_ae (ae_of_all _ fun ε =>
+    cavityDensity_pi_eq_prod p A η hθm r t lab hlab hdisj m (Function.update ε ℓ y))).trans
+    (integral_prod_update_eq η _ (fun ℓ' => (integral_div_integral_integral_eq_one (Measure.pi m) η
+      (F := labelledSiteWeight A r t lab θ ℓ') (hWm ℓ') (exp_pos _) (hWb ℓ')).2) ℓ y)
+
 /-- **The density `w_ℓ` is the normalized average of `ℰ_ℓ` off the rare event (6.162).** If every
 term of the clauses meeting `A` reads exactly one removed site (the labelling `lab`) and terms
 with different labels have disjoint blocks, then for cavity densities `x` the density `w_ℓ` is
@@ -376,62 +405,12 @@ theorem removedSitesDensity_eq_labelled [Nonempty α] (hθm : ∀ t, Measurable 
   have hx' : ∀ k, clipDensity η (x k) = x k := fun k => clipDensity_of_mem ⟨hx0 k, hx1 k⟩
   have hmp : ∀ k, IsProbabilityMeasure (η.withDensity fun y => ENNReal.ofReal (x k y)) :=
     fun k => isProbabilityMeasure_withDensity_ofReal_lp (hx0 k) (hx1 k)
-  obtain ⟨m, hm⟩ : ∃ m : {j // j ∉ A} → Measure α, ∀ k,
-      m k = η.withDensity fun y => ENNReal.ofReal (x k y) := ⟨fun k => _, fun _ => rfl⟩
-  have hmp' : ∀ k, IsProbabilityMeasure (m k) := fun k => by rw [hm]; exact hmp k
-  have hmeq : (Measure.pi fun k : {j // j ∉ A} => η.withDensity fun y => ENNReal.ofReal (x k y)) =
-      Measure.pi m := by congr 1; funext k; rw [hm]
-  have hμ : IsProbabilityMeasure (Measure.pi m) := inferInstance
-  have hWm := measurable_labelledSiteWeight A r t lab hθm
-  have hWm' := hWm ℓ
-  have hWb := labelledSiteWeight_bounds A r t lab hθ
-  set Cb : ℝ := ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A},
-    Fin (r I.val)), Sθ (t j.1.val j.2) with hCb
-  -- the product structure (6.162)
-  have hprod := cavityDensity_pi_eq_prod p A η hθm
-    r t lab hlab hdisj m
-  obtain ⟨U, hU⟩ : ∃ U : {j // ¬ j ∉ A} → α → ℝ, ∀ ℓ' y, U ℓ' y =
-      (∫ ρ, labelledSiteWeight A r t lab θ ℓ' ρ y ∂Measure.pi m) /
-        ∫ ρ, ∫ y', labelledSiteWeight A r t lab θ ℓ' ρ y' ∂η ∂Measure.pi m :=
-    ⟨fun ℓ' y => _, fun _ _ => rfl⟩
-  have hU1 : ∀ ℓ', ∫ y, U ℓ' y ∂η = 1 := fun ℓ' => by
-    have h := integral_div_integral_integral_eq_one (Measure.pi m) η
-      (F := labelledSiteWeight A r t lab θ ℓ') (by exact hWm ℓ')
-      (exp_pos (-Cb)) (fun ρ y => hWb ℓ' ρ y)
-    have : U ℓ' = fun y => (∫ ρ, labelledSiteWeight A r t lab θ ℓ' ρ y ∂Measure.pi m) /
-        ∫ ρ, ∫ y', labelledSiteWeight A r t lab θ ℓ' ρ y' ∂η ∂Measure.pi m := funext (hU ℓ')
-    rw [this]
-    exact h.2
-  have hcd : ∀ ε, cavityDensity p θ A η r t (Measure.pi m) ε =
-      ∏ ℓ', U ℓ' (ε ℓ') := fun ε => by
-    rw [hprod ε]
-    exact Finset.prod_congr rfl fun ℓ' _ => (hU ℓ' (ε ℓ')).symm
-  simp only [removedSitesDensity, hx', hmeq]
+  have hWb := labelledSiteWeight_bounds A r t lab hθ ℓ
+  simp only [removedSitesDensity, hx']
   rw [← hr, ← ht]
-  refine Lp.ext ?_
-  have hmarg := coeFn_marginalDensity (integrable_cavityDensity hθm hθ A η
-    r t (Measure.pi m)) ℓ
-  have hnpa := coeFn_normalizedProductAverage (η := η) (X := x)
-    (W := labelledSiteWeight A r t lab θ ℓ) (hWm ℓ)
-    (fun ρ y => lt_of_lt_of_le (exp_pos _) (hWb ℓ ρ y).1) (fun ρ y => (hWb ℓ ρ y).2) hx0 hx1
-  filter_upwards [hmarg, hnpa] with y h1 h2
-  rw [h1, h2]
-  have hfun : (fun ε' : {j // ¬ j ∉ A} → α => cavityDensity p θ A η
-      r t (Measure.pi m)
-      (Function.update ε' ℓ y)) = fun ε' => ∏ ℓ', U ℓ' (Function.update ε' ℓ y ℓ') :=
-    funext fun ε' => hcd _
-  rw [hfun, integral_prod_update_eq η U hU1 ℓ y, hU, ← hmeq]
-  refine congrArg₂ (· / ·) rfl ?_
-  have hFint : Integrable (Function.uncurry fun (ρ : {j // j ∉ A} → α) (y' : α) =>
-      labelledSiteWeight A r t lab θ ℓ ρ y') ((Measure.pi m).prod η) :=
-    Integrable.of_bound hWm'.aestronglyMeasurable (exp Cb) (ae_of_all _ fun z => by
-      rw [Real.norm_eq_abs]
-      change |labelledSiteWeight A r t lab θ ℓ z.1 z.2| ≤ exp Cb
-      rw [abs_of_pos (lt_of_lt_of_le (exp_pos _) (hWb ℓ z.1 z.2).1)]
-      exact (hWb ℓ z.1 z.2).2)
-  have hsw := integral_integral_swap hFint
-  rw [← hmeq] at hsw
-  exact hsw
+  refine Lp.ext ((coeFn_marginalDensity_cavityDensity_labelled η A r t lab hθm hθ hlab hdisj
+    _ ℓ).trans (coeFn_normalizedProductAverage (measurable_labelledSiteWeight A r t lab hθm ℓ)
+      (fun ρ y => (exp_pos _).trans_le (hWb ρ y).1) (fun ρ y => (hWb ρ y).2) hx0 hx1).symm)
 
 /-- **The oscillation of the weight `ℰ_ℓ` in one cavity spin.** Changing the spin `ρ i` multiplies
 `ℰ_ℓ` by at most `exp (o i)`, `o i = ∑_{j at ℓ, i ∈ I_j ∖ A} 2 S_j`. -/
@@ -500,75 +479,20 @@ theorem sum_norm_removedSitesDensity_sub_le [Nonempty α] (hθm : ∀ t, Measura
     hdisjP fun hjj' => h (by rw [hjj'])
   have hWm := measurable_labelledSiteWeight A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθm
   have hWb := labelledSiteWeight_bounds A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθ
-  set B : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (ωx I.val).1) →
-      Finset {j // j ∉ A} := fun j => j.1.val.val.subtype (· ∉ A) with hB
-  set o : {j // ¬ j ∉ A} → {j // j ∉ A} → ℝ := fun ℓ i =>
-    ∑ j ∈ univ.filter (lab · = ℓ), if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) else 0 with ho
-  have hℓ : ∀ ℓ : {j // ¬ j ∉ A},
-      ‖removedSitesDensity p θ η A d ω₁ x ℓ - removedSitesDensity p θ η A d ω₁ x' ℓ‖ ≤
-        ∑ i, (exp (o ℓ i) - 1) * ‖x i - x' i‖ := by
-    intro ℓ
-    rw [removedSitesDensity_eq_labelled η A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθm hθ
+  refine (Finset.sum_le_sum fun ℓ _ => ?_).trans ((sum_sum_exp_sub_one_mul_le lab hdisjP
+    (fun j => 2 * Sθ ((ωx j.1.val).2 j.2)) fun i => norm_nonneg (x i - x' i)).trans_eq ?_)
+  · rw [removedSitesDensity_eq_labelled η A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθm hθ
         d ω₁ rfl rfl hlab hdisj x hx0 hx1 ℓ,
       removedSitesDensity_eq_labelled η A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθm hθ
         d ω₁ rfl rfl hlab hdisj x' hx0' hx1' ℓ]
-    refine norm_normalizedProductAverage_sub_le (η := η) (M := exp (∑ j : (Σ I :
-      {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (ωx I.val).1),
-        Sθ ((ωx j.1.val).2 j.2))) (hWm ℓ) (fun ρ y => lt_of_lt_of_le (exp_pos _) (hWb ℓ ρ y).1)
-      (fun ρ y => (hWb ℓ ρ y).2) (o := o ℓ) ?_ hx0 hx1 hx0' hx1'
-    intro i σ a b y
-    exact labelledSiteWeight_update_le A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθ ℓ i σ a b y
-  have hoi : ∀ ℓ i, o ℓ i * exp (o ℓ i) = ∑ j ∈ univ.filter (lab · = ℓ),
-      if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) else 0 := by
-    intro ℓ i
-    by_cases h : ∃ j ∈ univ.filter (lab · = ℓ), i ∈ B j
-    · obtain ⟨j₀, hj₀, hij₀⟩ := h
-      have hone : ∀ j ∈ univ.filter (lab · = ℓ), j ≠ j₀ → i ∉ B j := fun j _ hne hi =>
-        Finset.disjoint_left.1 (hdisjP hne) hi hij₀
-      simp only [ho]
-      rw [Finset.sum_eq_single_of_mem j₀ hj₀ (fun j hj hne => by simp [hone j hj hne]),
-        Finset.sum_eq_single_of_mem j₀ hj₀ (fun j hj hne => by simp [hone j hj hne])]
-      simp [hij₀]
-    · push Not at h
-      simp only [ho]
-      rw [Finset.sum_eq_zero (fun j hj => by simp [h j hj]),
-        Finset.sum_eq_zero (fun j hj => by simp [h j hj])]
-      simp
-  have hexp : ∀ ℓ i, exp (o ℓ i) - 1 ≤ o ℓ i * exp (o ℓ i) := fun ℓ i => by
-    have h1 := Real.add_one_le_exp (-(o ℓ i))
-    have h2 : exp (o ℓ i) * exp (-(o ℓ i)) = 1 := by rw [← exp_add]; simp
-    nlinarith [exp_pos (o ℓ i)]
-  calc ∑ ℓ, ‖removedSitesDensity p θ η A d ω₁ x ℓ - removedSitesDensity p θ η A d ω₁ x' ℓ‖
-      ≤ ∑ ℓ, ∑ i, (exp (o ℓ i) - 1) * ‖x i - x' i‖ := Finset.sum_le_sum fun ℓ _ => hℓ ℓ
-    _ ≤ ∑ ℓ, ∑ i, (∑ j ∈ univ.filter (lab · = ℓ),
-          if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) else 0) *
-          ‖x i - x' i‖ := Finset.sum_le_sum fun ℓ _ => Finset.sum_le_sum fun i _ => by
-        rw [← hoi ℓ i]
-        exact mul_le_mul_of_nonneg_right (hexp ℓ i) (norm_nonneg _)
-    _ = ∑ j : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (ωx I.val).1),
-          2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) *
-            ∑ i ∈ B j, ‖x i - x' i‖ := by
-        have h1 : ∀ ℓ : {j // ¬ j ∉ A}, ∑ i, (∑ j ∈ univ.filter (lab · = ℓ),
-            if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2))
-              else 0) *
-              ‖x i - x' i‖ = ∑ j ∈ univ.filter (lab · = ℓ), ∑ i,
-            (if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2))
-              else 0) *
-              ‖x i - x' i‖ := fun ℓ => by
-          simp only [Finset.sum_mul]
-          exact Finset.sum_comm
-        rw [Finset.sum_congr rfl fun ℓ _ => h1 ℓ]
-        rw [Finset.sum_fiberwise univ lab (fun j => ∑ i,
-          (if i ∈ B j then 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) else 0) *
-            ‖x i - x' i‖)]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        simp only [ite_mul, zero_mul]
-        rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.mul_sum]
-    _ = _ := by
-        rw [Fintype.sum_sigma]
-        refine Finset.sum_congr rfl fun I _ => ?_
-        rw [Fin.sum_univ_eq_sum_range (fun a => 2 * Sθ ((ωx I.val).2 a) *
-          exp (2 * Sθ ((ωx I.val).2 a)) * ∑ i ∈ I.val.val.subtype (· ∉ A), ‖x i - x' i‖), hωx' I]
+    exact norm_normalizedProductAverage_sub_le (η := η) (hWm ℓ)
+      (fun ρ y => (exp_pos _).trans_le (hWb ℓ ρ y).1) (fun ρ y => (hWb ℓ ρ y).2)
+      (labelledSiteWeight_update_le A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθ ℓ)
+      hx0 hx1 hx0' hx1'
+  · rw [Fintype.sum_sigma]
+    refine Finset.sum_congr rfl fun I _ => ?_
+    rw [Fin.sum_univ_eq_sum_range (fun a => 2 * Sθ ((ωx I.val).2 a) *
+      exp (2 * Sθ ((ωx I.val).2 a)) * ∑ i ∈ I.val.val.subtype (· ∉ A), ‖x i - x' i‖), hωx' I]
 
 /-- **The trivial bound.** `∑_ℓ ‖w_ℓ(x) - w_ℓ(x')‖₁ ≤ 2 k`: two probability densities per removed
 site. -/

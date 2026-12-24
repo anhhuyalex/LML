@@ -83,10 +83,12 @@ theorem exists_overlap_inequality :
     (fun hP hsymm N M v q hq =>
       overlap_sq_le_two_div_add hsymm hP.measurable_uncurry N M v q
         (abs_le.2 ⟨by linarith [hq.1], hq.2⟩))
-    (fun hP N M v q hq => integral_gObs_zero_eq_zero hP N M v q hq)
+    (fun hP N M v q hq =>
+      integral_gObs_zero_eq_zero (hP.toField _).measurable (hP.toField _).le v q hq)
     (fun {_ _ _ _} hP N M v f {_} hC => abs_sub_endpoints_le hP N M v f hC)
-    (fun hP N M v q hq s => sqrt_integral_gObs_sq_le hP.measurable_uncurry
-      (fun x y => (abs_le.1 (hP.abs_le x y)).2) N M v q hq s)
+    (fun hP N M v q hq s =>
+      sqrt_integral_gObs_sq_le (hP.toField _).measurable (hP.toField _).le v
+        (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) s)
     exists_abs_deriv_integral_le
 
 /-- **(5.83) for the smart path (Theorem 5.5.4), three or more constraints.**  For every solution
@@ -203,11 +205,41 @@ theorem exists_overlap_variance_le :
   rw [← integral_overlap_sq_smartPath_eq_gibbs hsymm N M r.toNNReal q]
   exact H' hα hαK hc hD1 hγ hr hq
 
+/-- **Finite systems at a given density.** For `α ≥ 0` with `2 c α D ≤ 1` and every `δ > 0` there
+are `N` and `M = ⌊α (N+1)⌋₊ + 3` in the window `|α - (M - 3)/(N+1)| ≤ 3/(N+1)` of (5.83) that
+satisfy the smallness condition `c (M/(N+1)) D ≤ 1` and have error `K/(N+1) < δ`. -/
+private theorem exists_nat_density {α c D K δ : ℝ} (hα : 0 ≤ α) (hc : 0 ≤ c) (hD : 0 ≤ D)
+    (hsmall : 2 * c * (α * D) ≤ 1) (hδ : 0 < δ) :
+    ∃ N M : ℕ, |α - ((M : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) ∧
+      c * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 ∧ K / ((N : ℝ) + 1) < δ := by
+  obtain ⟨N, hN⟩ := exists_nat_gt (max (K / δ) (6 * c * D))
+  have hm : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  have h1 := Nat.floor_le (mul_nonneg hα hm.le)
+  have h2 := Nat.lt_floor_add_one (α * ((N : ℝ) + 1))
+  refine ⟨N, ⌊α * ((N : ℝ) + 1)⌋₊ + 3, ?_, ?_, ?_⟩
+  · push_cast
+    have e : α - (⌊α * ((N : ℝ) + 1)⌋₊ : ℝ) / ((N : ℝ) + 1) =
+        (α * ((N : ℝ) + 1) - ⌊α * ((N : ℝ) + 1)⌋₊) / ((N : ℝ) + 1) := by field_simp
+    rw [add_sub_cancel_right, e, abs_div, abs_of_pos hm]
+    gcongr
+    rw [abs_of_nonneg (by linarith)]
+    linarith
+  · push_cast
+    rw [div_mul_eq_mul_div, ← mul_div_assoc, div_le_one hm]
+    have h3 := (le_max_right _ _).trans_lt hN
+    calc c * ((⌊α * ((N : ℝ) + 1)⌋₊ + 3) * D) ≤ c * ((α * ((N : ℝ) + 1) + 3) * D) := by gcongr
+      _ = c * (α * D) * ((N : ℝ) + 1) + 3 * c * D := by ring
+      _ ≤ 1 / 2 * ((N : ℝ) + 1) + 3 * c * D := by gcongr; linarith
+      _ ≤ _ := by linarith
+  · rw [div_lt_iff₀ hm, ← div_lt_iff₀' hδ]
+    linarith [(le_max_left _ _).trans_lt hN]
+
 /-- **Theorem 5.5.4, uniqueness part.**  If `c₀ α D ≤ 1`, `0 ≤ α ≤ 1`, `D ≥ 1` (5.5) and
 `u` is a symmetric two-body potential, the system (5.46), (5.81), (5.82) has at most one solution
 `(q, r, γ)` (existence is `PairPotentialTwo.exists_fixedPoint_overlap_equation`).
-Proof: for every large `N` take `M = ⌊α (N+1)⌋₊ + 3`; then `(5.83)` holds for both solutions with
-the same `Kc` and the same Gibbs measure, so `(q - q')² ≤ 4 Kc/(N+1) → 0`, i.e. `q = q'`.
+Proof: for large `N` take `M = ⌊α (N+1)⌋₊ + 3` (`exists_nat_density`); then `(5.83)` holds
+for both solutions with the same `Kc` and the same Gibbs measure, so
+`(q - q')² ≤ 4 Kc/(N+1) → 0`, i.e. `q = q'`.
 Then `γ = γ'` by uniqueness of the fixed point `eq_of_tiltedFieldOperator_fixedPoint`
 (`|γ| ≤ αD ≤ 1` by `abs_tiltedFieldOperator_le`, `4 e⁴ α D ≤ 1`) and `r = r'` by (5.81). -/
 theorem unique_solution :
@@ -240,49 +272,11 @@ theorem unique_solution :
     have hδ : 0 < (q - q') ^ 2 := by
       have := sub_ne_zero.2 hne
       positivity
-    obtain ⟨N, hN⟩ := exists_nat_gt (max (4 * Kc / (q - q') ^ 2) (max (6 * c83 * D) 2))
-    have hN1 : 4 * Kc / (q - q') ^ 2 < N := (le_max_left _ _).trans_lt hN
-    have hN2 : 6 * c83 * D < N := ((le_max_left _ _).trans (le_max_right _ _)).trans_lt hN
-    have hN3 : 2 < (N : ℝ) := ((le_max_right _ _).trans (le_max_right _ _)).trans_lt hN
-    have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-    obtain ⟨M', hM'⟩ : ∃ M' : ℕ, M' = ⌊α * ((N : ℝ) + 1)⌋₊ := ⟨_, rfl⟩
-    have hf1 : (M' : ℝ) ≤ α * ((N : ℝ) + 1) := by
-      rw [hM']; exact Nat.floor_le (by positivity)
-    have hf2 : α * ((N : ℝ) + 1) < M' + 1 := by rw [hM']; exact Nat.lt_floor_add_one _
-    have hcast : ((M' + 3 : ℕ) : ℝ) - 3 = M' := by push_cast; ring
-    have habs : |α - (((M' + 3 : ℕ) : ℝ) - 3) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) := by
-      rw [hcast, abs_le]
-      have h1 : 0 ≤ 3 / ((N : ℝ) + 1) := by positivity
-      constructor
-      · have : (M' : ℝ) / ((N : ℝ) + 1) ≤ α := by rw [div_le_iff₀ hm0]; exact hf1
-        linarith
-      · have : α - (M' : ℝ) / ((N : ℝ) + 1) < 1 / ((N : ℝ) + 1) := by
-          rw [sub_lt_iff_lt_add, ← add_div, lt_div_iff₀ hm0]; linarith
-        have h13 : 1 / ((N : ℝ) + 1) ≤ 3 / ((N : ℝ) + 1) :=
-          div_le_div_of_nonneg_right (by norm_num) hm0.le
-        exact this.le.trans h13
-    have hMα : (M' : ℝ) / ((N : ℝ) + 1) ≤ α := by rw [div_le_iff₀ hm0]; exact hf1
-    have haMα : ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) ≤ α + 3 / ((N : ℝ) + 1) := by
-      push_cast; rw [add_div]; linarith
-    have hcM : c83 * (((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 := by
-      have h4 : 3 * c83 * D / ((N : ℝ) + 1) ≤ 1 / 2 := by
-        rw [div_le_iff₀ hm0]; linarith
-      calc c83 * (((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D)
-          ≤ c83 * ((α + 3 / ((N : ℝ) + 1)) * D) := by gcongr
-        _ = c83 * (α * D) + 3 * c83 * D / ((N : ℝ) + 1) := by ring
-        _ ≤ 1 / 2 + 1 / 2 := add_le_add (by linarith) h4
-        _ = 1 := by norm_num
-    have hA := H (N := N) (M := M' + 3) (α := α) (q := q) (r := r) hα0 habs hcM hD1
-      hγ hr hq
-    have hB := H (N := N) (M := M' + 3) (α := α) (q := q') (r := r') hα0 habs hcM hD1
-      hγ' hr' hq'
-    have hsq := sq_sub_le_two_mul_add_gibbsOverlapVar (u := u) hP.measurable_uncurry N (M' + 3) q q'
-    have h4 : 4 * Kc / ((N : ℝ) + 1) < (q - q') ^ 2 := by
-      rw [div_lt_iff₀ hm0]
-      have := (div_lt_iff₀ hδ).1 hN1
-      linarith
-    have e4 : 2 * (Kc / ((N : ℝ) + 1)) + 2 * (Kc / ((N : ℝ) + 1)) = 4 * Kc / ((N : ℝ) + 1) := by
-      ring
+    obtain ⟨N, M, hα, hcM, hKδ⟩ := exists_nat_density (K := 4 * Kc) hα0 hc83.le hD hc1 hδ
+    have hA := H hα0 hα hcM hD1 hγ hr hq
+    have hB := H hα0 hα hcM hD1 hγ' hr' hq'
+    have hsq := sq_sub_le_two_mul_add_gibbsOverlapVar hP.measurable_uncurry N M q q'
+    rw [mul_div_assoc] at hKδ
     linarith
   subst hqq
   have hθ : Measurable (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) := by fun_prop

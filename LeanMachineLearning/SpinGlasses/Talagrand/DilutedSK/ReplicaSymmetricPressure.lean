@@ -133,6 +133,41 @@ theorem integral_integral_cloud_eq_card_mul_dilutedPressure (ν : Measure T)
     (poissonMeasure (s / C).toNNReal) ν _
     (integrable_log_sum_exp_dilutedEnergy θ ν B hB hθB hθm (s / C).toNNReal)
 
+omit [Nonempty ι] in
+/-- **The expected increment of `log Z` from a fresh clause on the sites `I`**, in the cloud with
+the clauses as sources: at the clause mean `m` it is `E log ⟨exp θ(σ_I)⟩` for the Gibbs average of
+the diluted system. -/
+theorem integral_integral_cloud_log_sum_exp_add_sub_eq (ν : Measure T) [IsProbabilityMeasure ν]
+    (B : T → ℝ) (hB : Integrable B ν) (hθB : ∀ x s, |θ x s| ≤ B x)
+    (hθm : ∀ s, Measurable fun x => θ x s) (m : ℝ≥0) (I : {I : Finset ι // I.card = p}) :
+    ∫ n, ∫ τ, ∫ x, (log (∑ σ, exp (cloudEnergy
+          (fun b j (τ : {I : Finset ι // I.card = p} × ℕ → T) (σ : ι → S) =>
+            θ (τ (b, j)) (σ ∘ b.val.orderEmbOfFin b.property)) n τ σ +
+              θ x (σ ∘ I.val.orderEmbOfFin I.property))) -
+        log (∑ σ, exp (cloudEnergy
+          (fun b j (τ : {I : Finset ι // I.card = p} × ℕ → T) (σ : ι → S) =>
+            θ (τ (b, j)) (σ ∘ b.val.orderEmbOfFin b.property)) n τ σ)))
+          ∂ν ∂Measure.infinitePi (fun _ : {I : Finset ι // I.card = p} × ℕ => ν)
+        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} => poissonMeasure m) =
+      ∫ ω, ∫ x, log (∑ σ,
+          (exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ) /
+            ∑ σ', exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ')) *
+          exp (θ x (σ ∘ I.val.orderEmbOfFin I.property))) ∂ν
+        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
+          (poissonMeasure m).prod (Measure.infinitePi fun _ : ℕ => ν)) := by
+  have hFm := measurable_integral_log_sum_exp_add_sub (ν := ν) _
+    (measurable_dilutedEnergy_disorder θ hθm)
+    (fun x (σ : ι → S) => θ x (σ ∘ I.val.orderEmbOfFin I.property)) fun σ => hθm _
+  have hFint := Integrable.of_bound (μ := Measure.pi fun _ : {I : Finset ι // I.card = p} =>
+      (poissonMeasure m).prod (Measure.infinitePi fun _ : ℕ => ν)) hFm.aestronglyMeasurable
+    (∫ x, B x ∂ν) (ae_of_all _ fun ω => abs_integral_log_sum_exp_add_sub_le_of_forall ν B hB
+      (fun x (σ : ι → S) => θ x (σ ∘ I.val.orderEmbOfFin I.property)) (fun x σ => hθB _ _) _)
+  refine (Measure.integral_integral_infinitePi_curry (I := {I : Finset ι // I.card = p})
+    (poissonMeasure m) ν _ hFint).trans (integral_congr_ae (ae_of_all _ fun ω => ?_))
+  exact integral_congr_ae (ae_of_all _ fun x => log_sum_exp_add_sub
+    (fun σ => dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ)
+    fun σ => θ x (σ ∘ I.val.orderEmbOfFin I.property))
+
 /-- **Lemma 6.4.11: the derivative of the free energy.** For `γ > 0` and `p ≤ N`,
 `p_N'(γ) = (1/p) C(N, p)⁻¹ ∑_I E log ⟨exp θ(σ_I)⟩`, where `⟨·⟩` is the Gibbs average of the
 `N`-spin system with parameter `γ`, `θ(σ_I)` is the fresh clause on the sites `I` and the
@@ -180,44 +215,10 @@ theorem hasDerivAt_dilutedPressure (hp : 0 < p) (hpN : p ≤ Fintype.card ι) (�
       rw [hn, hk]
       simp only [Nat.add_sub_cancel]
       exact_mod_cast (by linarith : (k + 1) * (n + 1).choose (k + 1) = (n + 1) * n.choose k)
-    have hterm : ∀ I : {I : Finset ι // I.card = p},
-        ∫ n, ∫ τ, ∫ x, (log (∑ σ, exp (cloudEnergy
-            (fun b j (τ : {I : Finset ι // I.card = p} × ℕ → T) => g b (τ (b, j))) n τ σ +
-              g I x σ)) -
-          log (∑ σ, exp (cloudEnergy
-            (fun b j (τ : {I : Finset ι // I.card = p} × ℕ → T) => g b (τ (b, j))) n τ σ)))
-            ∂ν ∂Measure.infinitePi (fun _ : {I : Finset ι // I.card = p} × ℕ => ν)
-          ∂Measure.pi (fun b : {I : Finset ι // I.card = p} => poissonMeasure
-            ((fun _ => (0 : ℝ)) b + γ * (fun _ => C⁻¹) b).toNNReal) =
-        ∫ ω, ∫ x, log (∑ σ,
-          (exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ) /
-            ∑ σ', exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ')) *
-          exp (θ x (σ ∘ I.val.orderEmbOfFin I.property))) ∂ν
-        ∂Measure.pi (fun _ : {I : Finset ι // I.card = p} =>
-          (poissonMeasure (γ / C).toNNReal).prod (Measure.infinitePi fun _ : ℕ => ν)) := fun I => by
-      have hm : ((0 : ℝ) + γ * C⁻¹).toNNReal = (γ / C).toNNReal := by
-        rw [zero_add, div_eq_mul_inv]
-      simp only [hm]
-      set H : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → (ι → S) → ℝ := fun ω σ =>
-        dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ with hH
-      have hHm : ∀ σ, Measurable fun ω => H ω σ := fun σ =>
-        measurable_dilutedEnergy_disorder θ hθm σ
-      have hFm := measurable_integral_log_sum_exp_add_sub (ν := ν) H hHm (g I) (fun σ => hg I σ)
-      have hFint : Integrable (fun ω => ∫ x, (log (∑ σ, exp (H ω σ + g I x σ)) -
-          log (∑ σ, exp (H ω σ))) ∂ν)
-          (Measure.pi fun _ : {I : Finset ι // I.card = p} =>
-            (poissonMeasure (γ / C).toNNReal).prod (Measure.infinitePi fun _ : ℕ => ν)) :=
-        Integrable.mono' (integrable_const (∫ x, B x ∂ν)) hFm.aestronglyMeasurable
-          (ae_of_all _ fun ω => by
-            rw [Real.norm_eq_abs]
-            exact abs_integral_log_sum_exp_add_sub_le_of_forall ν B hB (g I) (fun x σ => hθB _ _)
-              (H ω))
-      have h := Measure.integral_integral_infinitePi_curry (I := {I : Finset ι // I.card = p})
-        (poissonMeasure (γ / C).toNNReal) ν _ hFint
-      refine h.trans (integral_congr_ae (ae_of_all _ fun ω => ?_))
-      refine integral_congr_ae (ae_of_all _ fun x => ?_)
-      exact log_sum_exp_add_sub (fun σ => H ω σ) (fun σ => g I x σ)
-    simp_rw [hterm]
+    have hm : ((0 : ℝ) + γ * C⁻¹).toNNReal = (γ / C).toNNReal := by rw [zero_add, div_eq_mul_inv]
+    simp only [hm]
+    rw [sum_congr rfl fun I _ => congrArg (C⁻¹ * ·)
+      (integral_integral_cloud_log_sum_exp_add_sub_eq θ ν B hB hθB hθm (γ / C).toNNReal I)]
     simp_rw [← mul_sum]
     have : (Fintype.card ι : ℝ)⁻¹ * C⁻¹ =
         (p : ℝ)⁻¹ * (Fintype.card {I : Finset ι // I.card = p} : ℝ)⁻¹ := by

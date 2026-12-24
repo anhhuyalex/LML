@@ -36,8 +36,9 @@ namespace SpinGlasses
 observable of the four replicas `Option (Option (Fin 2))` and `a = M/(N+1)`.
 Proof: `hasDerivAt_integral_integral_pi_pairFieldEnergy` (Prop 5.2.2, (5.14)), the combination
 level (5.22) `abs_inv_mul_sum_integral_replicaPairAverage_pairFieldPartial_sub_le` and
-`integral_replicaPairAverage_eq_combination` (integrability side goals: bounded kernels, finite
-spin space). Error `8 n² D² a²/(N+1) ν_t(|f|)` is the one of (5.22) with `n = 2`. -/
+`mul_integral_replicaPairAverage_tilted_sub_mul_eq_combination`
+(integrability side goals: bounded kernels, finite spin space). The error
+`8 n² D² a²/(N+1) ν_t(|f|)` is the one of (5.22) with `n = 2`. -/
 theorem abs_deriv_sub_pairCombination_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
     (hu : PairPotential u w w₁ D) {N M : ℕ} {k₀ k₁ k₂ : Fin M} (h01 : k₀ ≠ k₁) (h02 : k₀ ≠ k₂)
     (h12 : k₁ ≠ k₂) (v : ℝ≥0) {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1)
@@ -80,79 +81,20 @@ theorem abs_deriv_sub_pairCombination_le {u w w₁ : ℝ → ℝ → ℝ} {D : �
   rw [← smartPathBase_eq] at hderiv
   have h522 := abs_inv_mul_sum_integral_replicaPairAverage_pairFieldPartial_sub_le (R := Fin 2)
     (t := t) hu v hP h01 h02 h12 f
-  dsimp only at h522
   have hE := measurable_smartPathFieldEnergy (N := N)
     (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable t
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  have hFm : Measurable fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1 :=
-    measurable_spin_only f
-  have hexp1 := integral_replicaPairAverage_tilted_eq_combination
-    (μ := smartPathBase N M) (P := smartPathDisorder Pold v) hE hFm
-    (fun σ => hC _) (U := fun ω => pairTripleKernel w t ω k₀ k₁ k₂)
+  have hFm := measurable_spin_only (M := M) f
+  rw [hderiv.deriv, ← mul_integral_replicaPairAverage_tilted_sub_mul_eq_combination
+    (μ := smartPathBase N M) (P := smartPathDisorder Pold v) hE hFm (fun σ => hC _)
+    (U := fun ω => pairTripleKernel w t ω k₀ k₁ k₂)
     (measurable_pairTripleKernel_joint hu.measurable_partial t k₀ k₁ k₂)
-    (fun ω a b => abs_pairTripleKernel_le hu.abs_partial_le t ω k₀ k₁ k₂ a b)
-  have hexp2 := integral_replicaPairAverage_tilted_eq_combination
-    (μ := smartPathBase N M) (P := smartPathDisorder Pold v) hE hFm
-    (fun σ => hC _) (U := fun _ => lastSpinKernel)
-    (measurable_lastSpinKernel.comp measurable_snd)
-    (fun _ a b => abs_lastSpinKernel_le a b)
-  obtain ⟨comb, hcomb⟩ : ∃ comb : (Option (Option (Fin 2)) → Option (Option (Fin 2)) → ℝ) → ℝ,
-      ∀ T', comb T' =
-        (∑ p : Fin 2 × Fin 2 with p.1 < p.2, T' (some (some p.1)) (some (some p.2))) -
-          (Fintype.card (Fin 2) : ℝ) * (∑ r : Fin 2, T' (some (some r)) (some none)) +
-          (Fintype.card (Fin 2) : ℝ) * ((Fintype.card (Fin 2) : ℝ) + 1) / 2 *
-            T' (some none) none := ⟨_, fun _ => rfl⟩
-  obtain ⟨T1, hT1, e1⟩ : ∃ T1 : Option (Option (Fin 2)) → Option (Option (Fin 2)) → ℝ,
-      (∀ i j, T1 i j = 𝔼ᴿ⟨f (fun r => (σ (some (some r))).1) *
-          pairTripleKernel w t ω k₀ k₁ k₂ (σ i) (σ j)⟩[ω, σ; Option (Option (Fin 2)),
-          pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t, smartPathDisorder Pold v]) ∧
-      ∫ ω, replicaPairAverage ((smartPathBase N M).tilted
-          (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-        (fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1)
-        (pairTripleKernel w t ω k₀ k₁ k₂) ∂smartPathDisorder Pold v = comb T1 :=
-    ⟨_, fun _ _ => rfl, by rw [hcomb]; exact hexp1⟩
-  obtain ⟨T2, hT2, e2⟩ : ∃ T2 : Option (Option (Fin 2)) → Option (Option (Fin 2)) → ℝ,
-      (∀ i j, T2 i j = 𝔼ᴿ⟨f (fun r => (σ (some (some r))).1) * lastSpinKernel (σ i) (σ j)⟩[
-          ω, σ; Option (Option (Fin 2)), pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t,
-          smartPathDisorder Pold v]) ∧
-      ∫ ω, replicaPairAverage ((smartPathBase N M).tilted
-          (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-        (fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1)
-        lastSpinKernel ∂smartPathDisorder Pold v = comb T2 :=
-    ⟨_, fun _ _ => rfl, by rw [hcomb]; exact hexp2⟩
-  have hTT : ∀ i j, T i j = ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 * T1 i j - (v : ℝ) * T2 i j :=
-    fun i j => by rw [hT i j, hT1, hT2]
-  have hcombT : comb T = ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 * comb T1 - (v : ℝ) * comb T2 := by
-    simp only [hcomb, hTT, Finset.sum_sub_distrib, ← Finset.mul_sum]
-    ring
-  rw [hderiv.deriv]
-  have hcs := integral_integral_pi_tilted_abs_le_sqrt (μ := smartPathBase N M)
-    (P := smartPathDisorder Pold v) hE
-    (G := fun _ σ => f fun r => (σ r).1) (hG := hFm.comp measurable_snd)
-    (C := C) fun _ σ => hC _
-  have hkey : 1 / ((N : ℝ) + 1) * ∑ k : Fin M, ∫ ω, replicaPairAverage ((smartPathBase N M).tilted
-          (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-        (fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1)
-        (smartPathFieldKernel (pairFieldPartial (1 / ((N : ℝ) + 1)) w) t ω k)
-          ∂(smartPathDisorder Pold v) -
-      (v : ℝ) * ∫ ω, replicaPairAverage ((smartPathBase N M).tilted
-          (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-        (fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1) lastSpinKernel
-          ∂(smartPathDisorder Pold v) - comb T =
-      1 / ((N : ℝ) + 1) * ∑ k : Fin M, ∫ ω, replicaPairAverage ((smartPathBase N M).tilted
-          (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-        (fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1)
-        (smartPathFieldKernel (pairFieldPartial (1 / ((N : ℝ) + 1)) w) t ω k)
-          ∂(smartPathDisorder Pold v) -
-      ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 * ∫ ω, replicaPairAverage ((smartPathBase N M).tilted
-          (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-        (fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1)
-        (pairTripleKernel w t ω k₀ k₁ k₂) ∂(smartPathDisorder Pold v) := by
-    rw [hcombT, e1, e2]
-    ring
-  rw [← hcomb T, hkey]
-  refine h522.trans ?_
-  exact mul_le_mul_of_nonneg_left hcs (by positivity)
+    (fun ω => abs_pairTripleKernel_le hu.abs_partial_le t ω k₀ k₁ k₂)
+    hE hFm (fun σ => hC _) (V := fun _ => lastSpinKernel)
+    (measurable_lastSpinKernel.comp measurable_snd) (fun _ => abs_lastSpinKernel_le) _ _ hT,
+    sub_sub_sub_cancel_right]
+  exact h522.trans (mul_le_mul_of_nonneg_left (integral_integral_pi_tilted_abs_le_sqrt hE
+    (hFm.comp measurable_snd) fun _ σ => hC _) (by positivity))
 
 /-- Real arithmetic of `exists_abs_pairTerm_le`: replace `α³ → a³` and `α r* → v` in (5.77). -/
 theorem abs_pow_three_mul_sub_mul_le {a α D v rs ρ C E X Y m s L1 L Kc : ℝ} (hD : 0 ≤ D)

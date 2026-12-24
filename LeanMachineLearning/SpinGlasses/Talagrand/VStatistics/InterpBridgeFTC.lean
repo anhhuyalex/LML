@@ -75,8 +75,6 @@ theorem exists_extAvg_eq_integral {N M : ℕ} {R : Type*} [Fintype R] [LinearOrd
     {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
     (hV : SmartPathFieldPotential V V' V'' B D D₂) {s : ℝ} (hs : s ≤ 1) (q r : ℝ) (v : ℝ≥0)
     (f : (R → PerceptronSpin N) → ℝ) {Cf : ℝ} (hCf : ∀ σ, |f σ| ≤ Cf) :
-    let P := (Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     ∃ Φ : ((Fin M → ℝ) × (Fin (N + 1) → ℝ)) → ℝ → ℝ,
       (∀ p t, Φ p t = ∫ ω, ∫ x : R → SmartPathState N M, f (fun i => (x i).1)
         ∂(Measure.pi fun _ : R => (smartBase[extSpin[N,
@@ -84,13 +82,15 @@ theorem exists_extAvg_eq_integral {N M : ℕ} {R : Type*} [Fintype R] [LinearOrd
           (smartPathFieldEnergy interpEff[M, V, q, s, p.1] t ω))
         ∂smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
           gaussianReal 0 1) v) ∧
-      (∀ t, 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t] = ∫ p, Φ p t ∂P) ∧
-      (∀ t, Integrable (fun p => Φ p t) P) ∧
+      (∀ t, 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t] =
+        ∫ p, Φ p t ∂((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))) ∧
+      (∀ t, Integrable (fun p => Φ p t) ((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))) ∧
       (∀ p, ContinuousOn (Φ p) (Icc (0 : ℝ) 1)) ∧
       (∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, DifferentiableAt ℝ (Φ p) t) ∧
       ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, |deriv (Φ p) t| ≤
         2 * (Fintype.card R : ℝ) ^ 2 * (M * D ^ 2 / ((N : ℝ) + 1) + v) * Cf := by
-  intro P
   have hz : Measurable (Prod.fst : (Fin M → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ) := measurable_fst
   have hb : Measurable fun (p : (Fin M → ℝ) × (Fin (N + 1) → ℝ)) (i : Fin (N + 1)) =>
       Real.sqrt (1 - s) * p.2 i * Real.sqrt r :=

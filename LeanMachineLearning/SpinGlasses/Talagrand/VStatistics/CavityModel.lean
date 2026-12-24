@@ -59,22 +59,6 @@ theorem measurable_pairFieldSum {u : ℝ → ℝ → ℝ} (hu : Measurable (uncu
     Finset.measurable_sum (K.erase k₁) fun k₂ _ =>
       hu.comp ((hcoord k₁).prodMk (hcoord k₂))).const_mul (c / 2)
 
-/-- Uniform bound on the two-body partial sum over `K`. -/
-theorem abs_pairFieldSum_le {c D : ℝ} {u : ℝ → ℝ → ℝ} (hu : ∀ x y, |u x y| ≤ D)
-    (K : Finset κ) (S : κ → ℝ) :
-    |c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)| ≤ |c| / 2 * K.card ^ 2 * D := by
-  rw [abs_mul, abs_div, abs_two]
-  have hsum : |∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)| ≤ K.card ^ 2 * D := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    refine (Finset.sum_le_sum fun k₁ _ => (Finset.abs_sum_le_sum_abs _ _).trans
-      ((Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset k₁ K)
-        fun _ _ _ => abs_nonneg _).trans
-        (Finset.sum_le_sum fun k₂ _ => hu (S k₁) (S k₂)))).trans_eq ?_
-    simp [Finset.sum_const, nsmul_eq_mul, sq, mul_assoc]
-  calc |c| / 2 * |∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)|
-      ≤ |c| / 2 * (K.card ^ 2 * D) := mul_le_mul_of_nonneg_left hsum (by positivity)
-    _ = _ := by ring
-
 /-- The V-statistics field energy of a jointly measurable `u` is measurable. -/
 theorem measurable_pairFieldEnergy {M : ℕ} {u : ℝ → ℝ → ℝ} (hu : Measurable (uncurry u))
     (c : ℝ) : Measurable (pairFieldEnergy (M := M) c u) :=
@@ -94,136 +78,26 @@ theorem abs_pairFieldSum_sub_of_subset {c D : ℝ} {u : ℝ → ℝ → ℝ} (hu
     |c / 2 * (∑ k₁ ∈ K₁, ∑ k₂ ∈ K₁.erase k₁, u (S k₁) (S k₂)) -
         c / 2 * (∑ k₁ ∈ K₀, ∑ k₂ ∈ K₀.erase k₁, u (S k₁) (S k₂))| ≤
       |c| * (K₁ \ K₀).card * K₁.card * D := by
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
-  have hsplit₁ :
-      ∑ k₁ ∈ K₁, ∑ k₂ ∈ K₁.erase k₁, u (S k₁) (S k₂) =
-        (∑ k₁ ∈ K₁ \ K₀, ∑ k₂ ∈ K₁.erase k₁, u (S k₁) (S k₂)) +
-          ∑ k₁ ∈ K₀, ∑ k₂ ∈ K₁.erase k₁, u (S k₁) (S k₂) :=
-    (Finset.sum_sdiff hsub).symm
-  have hrow (k₁ : κ) :
-      ∑ k₂ ∈ K₁.erase k₁, u (S k₁) (S k₂) =
-        (∑ k₂ ∈ K₁.erase k₁ \ K₀.erase k₁, u (S k₁) (S k₂)) +
-          ∑ k₂ ∈ K₀.erase k₁, u (S k₁) (S k₂) :=
-    (Finset.sum_sdiff (Finset.erase_subset_erase k₁ hsub)).symm
-  have hdiff :
-      (∑ k₁ ∈ K₁, ∑ k₂ ∈ K₁.erase k₁, u (S k₁) (S k₂)) -
-          (∑ k₁ ∈ K₀, ∑ k₂ ∈ K₀.erase k₁, u (S k₁) (S k₂)) =
-        (∑ k₁ ∈ K₁ \ K₀, ∑ k₂ ∈ K₁.erase k₁, u (S k₁) (S k₂)) +
-          ∑ k₁ ∈ K₀, ∑ k₂ ∈ K₁.erase k₁ \ K₀.erase k₁, u (S k₁) (S k₂) := by
-    rw [hsplit₁]
-    simp_rw [hrow, Finset.sum_add_distrib]
-    ring
-  have hb₁ :
-      |∑ k₁ ∈ K₁ \ K₀, ∑ k₂ ∈ K₁.erase k₁, u (S k₁) (S k₂)| ≤
-        ((K₁ \ K₀).card : ℝ) * K₁.card * D := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    refine (Finset.sum_le_sum fun k₁ _ => (Finset.abs_sum_le_sum_abs _ _).trans
-      ((Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset k₁ K₁)
-        fun _ _ _ => abs_nonneg _).trans
-        (Finset.sum_le_sum fun k₂ _ => hu (S k₁) (S k₂)))).trans_eq ?_
-    simp [Finset.sum_const, nsmul_eq_mul, mul_assoc]
-  have hsdiff_sub (k₁ : κ) : K₁.erase k₁ \ K₀.erase k₁ ⊆ K₁ \ K₀ := by
-    intro k₂ hk₂
-    simp only [Finset.mem_sdiff, Finset.mem_erase] at hk₂ ⊢
-    exact ⟨hk₂.1.2, fun hk => hk₂.2 ⟨hk₂.1.1, hk⟩⟩
-  have hb₂ :
-      |∑ k₁ ∈ K₀, ∑ k₂ ∈ K₁.erase k₁ \ K₀.erase k₁, u (S k₁) (S k₂)| ≤
-        ((K₁ \ K₀).card : ℝ) * K₁.card * D := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    refine (Finset.sum_le_sum fun k₁ _ => (Finset.abs_sum_le_sum_abs _ _).trans
-      ((Finset.sum_le_sum_of_subset_of_nonneg (hsdiff_sub k₁)
-        fun _ _ _ => abs_nonneg _).trans
-        (Finset.sum_le_sum fun k₂ _ => hu (S k₁) (S k₂)))).trans ?_
-    simp only [Finset.sum_const, nsmul_eq_mul]
-    have hK₀K₁ : (K₀.card : ℝ) ≤ K₁.card := by exact_mod_cast Finset.card_le_card hsub
-    nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) (K₁ \ K₀).card) hD]
-  rw [← mul_sub, abs_mul, abs_div, abs_two, hdiff]
-  have hsum : |(∑ k₁ ∈ K₁ \ K₀, ∑ k₂ ∈ K₁.erase k₁, u (S k₁) (S k₂)) +
-      ∑ k₁ ∈ K₀, ∑ k₂ ∈ K₁.erase k₁ \ K₀.erase k₁, u (S k₁) (S k₂)| ≤
-      2 * ((K₁ \ K₀).card : ℝ) * K₁.card * D :=
-    (abs_add_le _ _).trans (by linarith)
-  calc |c| / 2 * |(∑ k₁ ∈ K₁ \ K₀, ∑ k₂ ∈ K₁.erase k₁, u (S k₁) (S k₂)) +
-          ∑ k₁ ∈ K₀, ∑ k₂ ∈ K₁.erase k₁ \ K₀.erase k₁, u (S k₁) (S k₂)|
-      ≤ |c| / 2 * (2 * ((K₁ \ K₀).card : ℝ) * K₁.card * D) :=
-        mul_le_mul_of_nonneg_left hsum (by positivity)
-    _ = _ := by ring
+  have hle : (K₀.card : ℝ) ≤ K₁.card := by exact_mod_cast card_le_card hsub
+  have hcard : ((K₁.offDiag \ K₀.offDiag).card : ℝ) ≤ 2 * (K₁ \ K₀).card * K₁.card := by
+    have h (K : Finset κ) : (K.offDiag.card : ℝ) = K.card * K.card - K.card := by
+      rw [offDiag_card, Nat.cast_sub (Nat.le_mul_self _), Nat.cast_mul]
+    have hs {α : Type _} [DecidableEq α] {A B : Finset α} (hAB : A ⊆ B) :
+        ((B \ A).card : ℝ) = B.card - A.card := by
+      rw [card_sdiff_of_subset hAB, Nat.cast_sub (card_le_card hAB)]
+    rw [hs (offDiag_mono hsub), hs hsub, h, h]
+    nlinarith [mul_nonneg (sub_nonneg.2 hle) (sub_nonneg.2 hle)]
+  rw [sum_sum_erase_eq_sum_offDiag, sum_sum_erase_eq_sum_offDiag, ← mul_sub,
+    ← sum_sdiff_eq_sub (offDiag_mono hsub)]
+  calc |c / 2 * ∑ p ∈ K₁.offDiag \ K₀.offDiag, u (S p.1) (S p.2)|
+      ≤ |c / 2| * (K₁.offDiag \ K₀.offDiag).card * D :=
+        abs_mul_sum_le_abs_mul_card_mul_of_abs_le _ _ _ fun p _ => hu _ _
+    _ ≤ |c / 2| * (2 * (K₁ \ K₀).card * K₁.card) * D := by
+        have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
+        gcongr
+    _ = _ := by rw [abs_div, abs_two]; ring
 
 end PairPartialSum
-
-section PairFieldPotentialOn
-
-/-- **The subset V-statistics energy satisfies `SmartPathFieldPotential`** on any subset
-`K : Finset (Fin M)`, with partials `c ∑_{k' ∈ K.erase k} w(S_k, S_{k'})` for `k ∈ K` (and `0`
-outside `K`), second partials `c ∑_{k' ∈ K.erase k} w₁(S_k, S_{k'})`, and bounds
-`|V| ≤ |c| |K|² D / 2`, `|∂_k V|, |∂_k ∂_k V| ≤ |c| |K| D`. -/
-theorem PairPotential.toFieldOn {M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
-    (hu : PairPotential u w w₁ D) (c : ℝ) (K : Finset (Fin M)) :
-    let V : (Fin M → ℝ) → ℝ :=
-      fun S => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)
-    let V' : Fin M → (Fin M → ℝ) → ℝ :=
-      fun k S => if k ∈ K then c * ∑ k' ∈ K.erase k, w (S k) (S k') else 0
-    let V'' : Fin M → (Fin M → ℝ) → ℝ :=
-      fun k S => if k ∈ K then c * ∑ k' ∈ K.erase k, w₁ (S k) (S k') else 0
-    SmartPathFieldPotential V V' V''
-      (|c| * (K.card : ℝ) ^ 2 * D / 2) (|c| * (K.card : ℝ) * D) (|c| * (K.card : ℝ) * D) := by
-  intro V V' V''
-  have hD : 0 ≤ D := hu.D_nonneg
-  refine
-    { hasFDerivAt := fun S => ?_
-      hasDerivAt_partial := fun k S => ?_
-      abs_le := fun S => ?_
-      abs_partial_le := fun k S => ?_
-      abs_partial₂_le := fun k S => ?_ }
-  · have h := (HasFDerivAt.fun_sum (u := K) fun k₁ _ =>
-        HasFDerivAt.fun_sum (u := K.erase k₁) fun k₂ _ =>
-        hu.hasFDerivAt_comp_apply S k₁ k₂).const_mul (c / 2)
-    refine h.congr_fderiv (ContinuousLinearMap.ext fun h => ?_)
-    simp only [_root_.smul_apply, _root_.sum_apply, _root_.add_apply,
-      ContinuousLinearMap.proj_apply, smul_eq_mul, Finset.sum_add_distrib]
-    have hswap : (∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, w (S k₂) (S k₁) * h k₂) =
-        ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, w (S k₁) (S k₂) * h k₁ := by
-      have hfil (g : Fin M → Fin M → ℝ) :
-          (∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, g k₁ k₂) =
-            ∑ k₁ ∈ K, ∑ k₂ ∈ K, if k₂ ≠ k₁ then g k₁ k₂ else 0 :=
-        Finset.sum_congr rfl fun k₁ _ => by
-          rw [← Finset.filter_ne', Finset.sum_filter]
-      rw [hfil, Finset.sum_comm, hfil]
-      refine Finset.sum_congr rfl fun k₁ _ => Finset.sum_congr rfl fun k₂ _ => ?_
-      by_cases heq : k₁ = k₂
-      · subst heq; simp
-      · simp [heq, Ne.symm heq]
-    rw [hswap, ← two_mul, ← mul_assoc, div_mul_cancel₀ _ two_ne_zero, Finset.mul_sum,
-      ← Finset.sum_subset (Finset.subset_univ K) (fun k _ hk => by simp [V', hk])]
-    refine Finset.sum_congr rfl fun k₁ hk₁ => ?_
-    simp only [V', hk₁, ↓reduceIte, Finset.sum_mul, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k₂ _ => by ring
-  · by_cases hk : k ∈ K
-    · simp only [V'', hk, ↓reduceIte]
-      have h := (HasDerivAt.fun_sum fun k' (_ : k' ∈ K.erase k) =>
-          hu.hasDerivAt_partial (S k) (S k')).const_mul c
-      refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r => ?_)
-      simp only [V', hk, ↓reduceIte, update_self]
-      rw [Finset.sum_erase_apply_update K (fun _ => w r)]
-    · simpa [V', V'', hk] using hasDerivAt_const (S k) (0 : ℝ)
-  · have h := abs_pairFieldSum_le (c := c) (u := u) (D := D) hu.abs_le K S
-    exact h.trans_eq (by ring)
-  · dsimp only [V']
-    split_ifs
-    · rw [abs_mul, mul_assoc]
-      refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (abs_nonneg c)
-      refine (Finset.sum_le_card_nsmul _ _ D fun k' _ => hu.abs_partial_le _ _).trans ?_
-      rw [nsmul_eq_mul]
-      exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 Finset.card_erase_le) hD
-    · rw [abs_zero]; positivity
-  · dsimp only [V'']
-    split_ifs
-    · rw [abs_mul, mul_assoc]
-      refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (abs_nonneg c)
-      refine (Finset.sum_le_card_nsmul _ _ D fun k' _ => hu.abs_partial₂_le _ _).trans ?_
-      rw [nsmul_eq_mul]
-      exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 Finset.card_erase_le) hD
-    · rw [abs_zero]; positivity
-end PairFieldPotentialOn
 
 section BookData
 
@@ -254,18 +128,48 @@ section TerminalEndpoint
 
 universe uR
 
+/-- **The disorder at `t = 1`.** A function of the smart-path disorder `(g, a, y)` that does not
+depend on `y` is integrated over the Gaussian matrix with `N + 1` columns whose first `N` columns
+are `g` and whose last column is `a`. -/
+theorem integral_smartPathDisorder_eq_integral_pi {N M : ℕ} {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (v : ℝ≥0) (Ψ : (Fin M → Fin N → ℝ) × (Fin M → ℝ) → E) :
+    ∫ ω, Ψ ω.1 ∂smartPathDisorder
+        (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v =
+      ∫ g : Fin M → Fin (N + 1) → ℝ, Ψ (fun k i => g k i.castSucc, fun k => g k (Fin.last N))
+        ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
+  rw [smartPathDisorder_eq, integral_prod_fun_fst_of_isProbabilityMeasure]
+  exact (integral_pi_pi_finSuccProd (fun _ : Fin M => gaussianReal 0 1) N Ψ).symm
+
+/-- At `t = 1` the smart-path fields are the constraint fields of the `(N + 1)`-spin system. -/
+theorem smartPathField_one_eq {N M : ℕ} (g : Fin M → Fin (N + 1) → ℝ) (y : ℝ)
+    (σ : SmartPathState N M) (k : Fin M) :
+    smartPathField 1 ((fun k i => g k i.castSucc, fun k => g k (Fin.last N)), y) σ k =
+      (Real.sqrt (N + 1 : ℕ))⁻¹ *
+        ∑ i, g k i * (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) σ.1.1 σ.1.2) i : ℤ) : ℝ) := by
+  have hsqrt : Real.sqrt (1 / ((N : ℝ) + 1)) = (Real.sqrt (N + 1 : ℕ))⁻¹ := by
+    rw [one_div, Real.sqrt_inv, Nat.cast_add_one]
+  simp only [smartPathField_eq, smartPathFieldNoAux_eq, sub_self, zero_div, Real.sqrt_zero,
+    zero_mul, add_zero, hsqrt, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, mul_add,
+    mul_assoc]
+
+/-- At `t = 1` the smart-path energy does not depend on the last field `y`. -/
+theorem smartPathFieldEnergy_one_eq {N M : ℕ} (V : (Fin M → ℝ) → ℝ) (ω : SmartPathDisorder N M) :
+    smartPathFieldEnergy V 1 ω = smartPathFieldEnergy V 1 (ω.1, 0) := by
+  funext x
+  simp [smartPathFieldEnergy_eq, smartPathField_eq, smartPathFieldNoAux_eq]
+
 /-- **Terminal identity `ν_1(F) = ν(F)` for a general field energy and spin/field observable.**
 At `t = 1`, `smartPathField 1` matches the `(N + 1)`-spin constraint fields and
 `smartPathFieldEnergy` yields the `(N + 1)`-spin Gibbs law with field energy `V`. -/
 theorem integral_integral_pi_smartPathFieldEnergy_one_field_eq {N M : ℕ} {R : Type uR}
     [Fintype R] (V : (Fin M → ℝ) → ℝ) (v : ℝ≥0)
     (F : (R → Fin (N + 1) → ℤˣ) → (R → Fin M → ℝ) → ℝ) :
-    let P := smartPathDisorder
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v
     ∫ ω, ∫ x : R → SmartPathState N M,
         F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
           (fun r => smartPathField 1 ω (x r))
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V 1 ω)) ∂P =
+        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V 1 ω))
+        ∂smartPathDisorder
+          (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v =
       ∫ g : Fin M → Fin (N + 1) → ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ,
         F σ (fun r k => (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((σ r i : ℤ) : ℝ))
         ∂(Measure.pi fun _ : R =>
@@ -273,58 +177,15 @@ theorem integral_integral_pi_smartPathFieldEnergy_one_field_eq {N M : ℕ} {R : 
             fun τ : Fin (N + 1) → ℤˣ =>
               V fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))
         ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
-  intro P
-  let γ₁ : Measure ℝ := gaussianReal 0 1
-  let Ψ : (Fin M → Fin N → ℝ) × (Fin M → ℝ) → ℝ := fun ga =>
-    ∫ x : R → SmartPathState N M,
-      F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
-        (fun r => smartPathField 1 (ga, 0) (x r))
-      ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V 1 (ga, 0)))
-  have hpt_y (ω : SmartPathDisorder N M) :
-      (∫ x : R → SmartPathState N M,
-        F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
-          (fun r => smartPathField 1 ω (x r))
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V 1 ω))) =
-      Ψ ω.1 := by
-    dsimp only [Ψ]
-    have hEn : smartPathFieldEnergy V 1 ω = smartPathFieldEnergy V 1 (ω.1, 0) := by
-      funext x
-      simp [smartPathFieldEnergy_eq, smartPathField_eq, smartPathFieldNoAux_eq]
-    have hFd (x : SmartPathState N M) :
-        smartPathField 1 ω x = smartPathField 1 (ω.1, 0) x := rfl
-    simp_rw [hEn, hFd]
-  simp_rw [hpt_y]
-  dsimp only [P]
-  rw [smartPathDisorder_eq, integral_prod_fun_fst_of_isProbabilityMeasure]
-  rw [← integral_pi_pi_finSuccProd (fun _ : Fin M => γ₁) N Ψ]
-  refine integral_congr_ae (ae_of_all _ fun g => ?_)
-  dsimp only [Ψ]
-  have hfield (σ : SmartPathState N M) (k : Fin M) :
-      smartPathField 1 ((fun k i => g k i.castSucc, fun k => g k (Fin.last N)), (0 : ℝ)) σ k =
-        (Real.sqrt (N + 1 : ℕ))⁻¹ *
-          ∑ i, g k i * (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) σ.1.1 σ.1.2) i : ℤ) : ℝ) := by
-    rw [smartPathField_eq, smartPathFieldNoAux_eq]
-    have hsqrt : Real.sqrt (1 / ((N : ℝ) + 1)) = (Real.sqrt (N + 1 : ℕ))⁻¹ := by
-      rw [one_div, Real.sqrt_inv]
-      push_cast; rfl
-    simp only [sub_self, zero_div, Real.sqrt_zero, zero_mul, add_zero, hsqrt, Fin.sum_univ_castSucc,
-      Fin.snoc_castSucc, Fin.snoc_last, mul_add, mul_assoc]
-  have heq_int : (∫ x : R → SmartPathState N M,
-      F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
-        (fun r => smartPathField 1 ((fun k i => g k i.castSucc, fun k => g k (Fin.last N)), 0)
-          (x r))
-      ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V 1
-        ((fun k i => g k i.castSucc, fun k => g k (Fin.last N)), 0)))) =
-      ∫ x : R → SmartPathState N M,
-        F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
-          (fun r k => (Real.sqrt (N + 1 : ℕ))⁻¹ *
-            ∑ i, g k i * (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ)
-              (x r).1.1 (x r).1.2) i : ℤ) : ℝ))
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V 1
-          ((fun k i => g k i.castSucc, fun k => g k (Fin.last N)), 0))) := by
-    refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    exact congrArg (F _) (funext fun r => funext fun k => hfield (x r) k)
-  rw [heq_int]
+  simp_rw [smartPathFieldEnergy_one_eq V]
+  refine (integral_smartPathDisorder_eq_integral_pi v fun ga => ∫ x : R → SmartPathState N M,
+    F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
+      (fun r => smartPathField 1 (ga, 0) (x r))
+    ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted
+      (smartPathFieldEnergy V 1 (ga, 0)))).trans (integral_congr_ae (ae_of_all _ fun g => ?_))
+  have hfield (x : SmartPathState N M) :=
+    funext fun k => smartPathField_one_eq g 0 x k
+  simp only [hfield]
   exact integral_pi_smartPathFieldEnergy_one V g 0
     (fun σ => F σ (fun r k => (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((σ r i : ℤ) : ℝ)))
 
@@ -332,11 +193,11 @@ theorem integral_integral_pi_smartPathFieldEnergy_one_field_eq {N M : ℕ} {R : 
 `integral_integral_pi_smartPathFieldEnergy_one_field_eq` to spin-only observables. -/
 theorem integral_integral_pi_smartPathFieldEnergy_one_eq {N M : ℕ} {R : Type uR} [Fintype R]
     (V : (Fin M → ℝ) → ℝ) (v : ℝ≥0) (F : (R → Fin (N + 1) → ℤˣ) → ℝ) :
-    let P := smartPathDisorder
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v
     ∫ ω, ∫ x : R → SmartPathState N M,
         F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V 1 ω)) ∂P =
+        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathFieldEnergy V 1 ω))
+        ∂smartPathDisorder
+          (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v =
       ∫ g : Fin M → Fin (N + 1) → ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ, F σ
         ∂(Measure.pi fun _ : R =>
           (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
@@ -349,12 +210,12 @@ theorem integral_integral_pi_smartPathFieldEnergy_one_eq {N M : ℕ} {R : Type u
 theorem integral_integral_pi_pairFieldEnergy_one_eq {N M : ℕ} {R : Type uR} [Fintype R]
     (c : ℝ) {u : ℝ → ℝ → ℝ} (hu : ∀ x y, u x y = u y x) (v : ℝ≥0)
     (F : (R → Fin (N + 1) → ℤˣ) → ℝ) :
-    let P := smartPathDisorder
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v
     ∫ ω, ∫ x : R → SmartPathState N M,
         F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
         ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted
-          (smartPathFieldEnergy (pairFieldEnergy c u) 1 ω)) ∂P =
+          (smartPathFieldEnergy (pairFieldEnergy c u) 1 ω))
+        ∂smartPathDisorder
+          (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v =
       ∫ g : Fin M → Fin (N + 1) → ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ, F σ
         ∂(Measure.pi fun _ : R =>
           (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted
@@ -422,13 +283,14 @@ theorem integral_integral_pi_tilted_deleted_pairFieldEnergy_le_exp_mul {R : Type
     {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) (c : ℝ) (K : Finset (Fin M))
     (t : ℝ) (v : ℝ≥0) {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
     (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) :
-    let P := smartPathDisorder Pold v
-    let V_del (S : Fin M → ℝ) := c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)
     ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
-        (smartPathBase N M).tilted (smartPathFieldEnergy V_del t ω)) ∂P ≤
+        (smartPathBase N M).tilted (smartPathFieldEnergy
+          (fun S => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)) t ω))
+        ∂smartPathDisorder Pold v ≤
       Real.exp (2 * Fintype.card R * (|c| * ((Finset.univ \ K).card : ℝ) * M * D)) *
         ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
-          (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω)) ∂P := by
+          (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
+        ∂smartPathDisorder Pold v := by
   obtain ⟨hVdm, -⟩ := pairFieldSum_measurable_and_le (M := M) hu c K
   obtain ⟨hVm, hB⟩ := pairFieldSum_measurable_and_le (M := M) hu c Finset.univ
   have hVm' : Measurable (pairFieldEnergy c u) := hVm
@@ -442,13 +304,14 @@ theorem integral_integral_pi_tilted_pairFieldEnergy_le_exp_mul_deleted {R : Type
     {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) (c : ℝ) (K : Finset (Fin M))
     (t : ℝ) (v : ℝ≥0) {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
     (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) :
-    let P := smartPathDisorder Pold v
-    let V_del (S : Fin M → ℝ) := c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)
     ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
-        (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω)) ∂P ≤
+        (smartPathBase N M).tilted (smartPathFieldEnergy (pairFieldEnergy c u) t ω))
+        ∂smartPathDisorder Pold v ≤
       Real.exp (2 * Fintype.card R * (|c| * ((Finset.univ \ K).card : ℝ) * M * D)) *
         ∫ ω, ∫ σ, f (fun r => (σ r).1) ∂(Measure.pi fun _ : R =>
-          (smartPathBase N M).tilted (smartPathFieldEnergy V_del t ω)) ∂P := by
+          (smartPathBase N M).tilted (smartPathFieldEnergy
+          (fun S => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)) t ω))
+        ∂smartPathDisorder Pold v := by
   obtain ⟨hVdm, hBd⟩ := pairFieldSum_measurable_and_le (M := M) hu c K
   obtain ⟨hVm, -⟩ := pairFieldSum_measurable_and_le (M := M) hu c Finset.univ
   have hVm' : Measurable (pairFieldEnergy c u) := hVm

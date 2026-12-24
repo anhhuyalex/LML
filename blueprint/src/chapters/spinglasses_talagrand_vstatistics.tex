@@ -1543,7 +1543,8 @@ type $\iota$ of cardinality $n$) and by (5.35) integrated (Lemma~\ref{lem:sg-tal
 \end{proof}
 
 \begin{lemma}[The derivative at the level of the pair combination and the pair terms]\label{lem:sg-tal:vstat-pair-combination}
-\lean{SpinGlasses.abs_deriv_sub_pairCombination_le,
+\lean{MeasureTheory.mul_integral_replicaPairAverage_tilted_sub_mul_eq_combination,
+      SpinGlasses.abs_deriv_sub_pairCombination_le,
       SpinGlasses.abs_pow_three_mul_sub_mul_le,
       SpinGlasses.abs_pairTerm_le_of_pairTripleKernel_le}
 \leanok
@@ -1608,6 +1609,8 @@ Summing the site-swap invariance over the sites gives $\nu((R_{1,2}-q)^2)=\nu((\
       SpinGlasses.abs_sub_endpoints_le,
       SpinGlasses.sq_sub_le_two_mul_add_gibbsOverlapVar,
       SpinGlasses.integral_gObs_zero_eq_zero,
+      SpinGlasses.sqrt_gObs_sq_le_of_forall_le_mul_add,
+      SpinGlasses.integral_integral_pi_smartPathFieldEnergy_le_mul_add,
       SpinGlasses.sqrt_integral_gObs_sq_le}
 \leanok
 \uses{lem:sg-tal:vstat-decoupled-endpoint,prop:sg-tal:vstat-derivative}
@@ -1618,7 +1621,7 @@ Summing the site-swap invariance over the sites gives $\nu((R_{1,2}-q)^2)=\nu((\
 \begin{proof}
 \leanok
 (i) $s\mapsto\nu_s(f)$ is continuous on $[0,1]$ and differentiable on $(0,1)$ (Proposition~\ref{prop:sg-tal:vstat-derivative}); apply the mean value theorem. (ii) By Lemma~5.2.1 at $t=0$ (Lemma~\ref{lem:sg-tal:vstat-decoupled-endpoint}) the replicas decouple
-and $\nu_0(g)=\bigl(\mathbb E\tanh^2Y-q\bigr)\nu_0(R^-_{1,2}-q)=0$ with $Y\sim\mathcal N(0,v)$. (iii) $|\varepsilon_1\varepsilon_2-q|\le2$ and $R^-_{1,2}-q=(R_{1,2}-q)-\varepsilon_1\varepsilon_2/(N+1)$, so Minkowski in $L^2$ gives the claim.
+and $\nu_0(g)=\bigl(\mathbb E\tanh^2Y-q\bigr)\nu_0(R^-_{1,2}-q)=0$ with $Y\sim\mathcal N(0,v)$. (iii) $|\varepsilon_1\varepsilon_2-q|\le2$ and $R^-_{1,2}-q=(R_{1,2}-q)-\varepsilon_1\varepsilon_2/(N+1)$, so Minkowski in $L^2$ gives the claim. Only one property of $\nu$ is used: $F\le aG+c$ implies $\nu(F)\le a\nu(G)+c$. So (iii) also holds for the interpolating system (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inputs}).
 (iv) $q-q'=(R_{1,2}-q')-(R_{1,2}-q)$, $(a-b)^2\le2a^2+2b^2$, and $\nu$ is a probability measure.
 \end{proof}
 

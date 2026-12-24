@@ -97,9 +97,13 @@ theorem sqrt_le_of_speed_sq_bound {L₁ K₁ D : ℝ} (hL₁ : 0 ≤ L₁) (hK�
         gcongr
         exact Real.sqrt_add_le_add_sqrt _ _
     _ = _ := by
-        rw [Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity),
-          Real.sqrt_mul (by positivity), Real.sqrt_sq (by positivity), Real.sqrt_sq ha0,
-          Real.sqrt_div (by positivity)]
+        have h3 : √((3 * Real.exp 1) ^ 2 * (2 * L₁) * a ^ 2 * Q) =
+            3 * Real.exp 1 * √(2 * L₁) * a * √Q := by
+          rw [show (3 * Real.exp 1) ^ 2 * (2 * L₁) * a ^ 2 * Q =
+              (3 * Real.exp 1 * a) ^ 2 * (2 * L₁ * Q) by ring, Real.sqrt_mul (sq_nonneg _),
+            Real.sqrt_sq (by positivity), Real.sqrt_mul (by positivity)]
+          ring
+        rw [h3, Real.sqrt_div (by positivity)]
 
 /-- **The constants of (5.76).** Let `X` be the error, bounded by `2 e^{2 n δ} √F √S` (the segment
 bound), with `δ ≤ 6`, and let the speed second moment satisfy the bound (5.75)

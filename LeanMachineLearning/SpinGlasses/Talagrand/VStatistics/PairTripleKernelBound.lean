@@ -482,7 +482,7 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
   have h := Hn hcard hJ h01 h02 h12 hab v (hK ▸ hα) hc hD1 (ρ := ρ) (φ := φ) ht hq hγ
     fun s => (((s a).2 : ℤ) : ℝ) * (((s b).2 : ℤ) : ℝ) * F s
   have hsq (x y : ℤˣ) (z : ℝ) : (((x : ℤ) : ℝ) * ((y : ℤ) : ℝ) * z) ^ 2 = z ^ 2 := by
-    rw [mul_pow, mul_pow, Int.units_cast_sq, Int.units_cast_sq, one_mul, one_mul]
+    simp only [mul_pow, Int.units_cast_sq, one_mul]
   have hC (x y W : ℝ) (s : ι → PerceptronSpin N) : W * (x * y * F s) = F s * (x * y * W) := by ring
   simp only [hsq, hC] at h
   exact h

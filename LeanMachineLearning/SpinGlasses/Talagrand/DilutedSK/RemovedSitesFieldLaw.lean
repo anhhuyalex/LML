@@ -110,6 +110,26 @@ theorem sum_ite_mem_clause_eq_sum_filter (q : ℕ) (A : Finset ι) (d : ℕ × (
         exact (Finset.mem_inter.1 this).1)
       simp [hℓI, this]
 
+/-- Off `Ω`, if the label of a term is the only removed site of its clause, then the number of
+terms with label `ℓ` is `∑_{I ∩ A = {ℓ}} n_I`. -/
+theorem card_subtype_label_eq_sum_filter (q : ℕ) (A : Finset ι) (d : ℕ × (ℕ → T))
+    (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} → ℕ)
+    (hn : glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∉
+      removedSitesBad (q + 1) A)
+    {lab : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A},
+      Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1) → {j // ¬ j ∉ A}}
+    (hlab : ∀ j ℓ, lab j = ℓ ↔ ℓ.val ∈ j.1.val.val) (ℓ : {j // ¬ j ∉ A}) :
+    Fintype.card {j // lab j = ℓ} =
+      ∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
+        I.val.val ∩ A = {ℓ.val}, n I := by
+  rw [← sum_ite_mem_clause_eq_sum_filter q A d n hn (not_not.1 ℓ.property),
+    Fintype.card_congr (Equiv.subtypeEquivRight fun j => hlab j ℓ)]
+  simp only [Fintype.card_subtype, Finset.card_filter, Fintype.sum_sigma]
+  refine Finset.sum_congr rfl fun I _ => ?_
+  have hI : (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1 = n I := by
+    rw [glueDisorder_of_not_disjoint _ A _ _ I.val I.property]
+  split_ifs <;> simp [hI]
+
 end Counts
 
 end SpinGlasses

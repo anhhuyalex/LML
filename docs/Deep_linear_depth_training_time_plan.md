@@ -167,6 +167,9 @@ Searched on 24 December 2026: web search on depth and training-time exponents, o
 | 5 | Theorem D: bounds for unbalanced weights (their Lemma A.3 and Proposition A.4), the energy inequality with error | L | the decisive statement |
 | 6 | Finite dimension with Gaussian initial weights: Corollary F.2 of the second paper, from stage 5 with explicit constants, the norm bounds and the law of the initial predictor | L | the published theorem for `p < 1` |
 
+Stage 2 is written: `Optimization/Renormalization/DeepLinear/BalancedFlowRate.lean`, with `ForMathlib/Analysis/Calculus/RpowDerivBound.lean` for the differential inequalities. The Lean theorem says that the exact rate holds if and only if the loss at some time is below `f(0)`.
+The upper bound of Theorem B uses both bounds for the infimum of `f` over balls, not only the upper one, and so does the lower bound of Theorem B. With only the upper bound for the infimum the weaker rate `s^(-qL/(qL+L+1))` in the time `s` is proved.
+
 Stage 1 is written: `Optimization/Renormalization/DeepLinear/BalancedFlow.lean` and `ForMathlib/Analysis/InnerProductSpace/NormPowSMul.lean`. The derivation of the balanced flow from the matrices, and the existence of a solution, belong to stage 4.
 
 Not planned now: `p >= 1`, small initialization with the time `t_e`, stochastic gradients, the infinite-width limit itself.
@@ -183,6 +186,7 @@ After stage 3 one can say: the argument of the first paper fails for `L >= 3`. A
 | arXiv 2102.09769v1 | Section 5, Proposition 1 with proof | arXiv non-exclusive licence: no copy |
 
 A simulation of the case in between, random weights of order one, width 600 and an isometric first matrix, was started with `p = 0.4`. For two matrices the local exponent rises from 0.44 to 0.56 up to `t = 3000`, towards the common value 0.571.
-The runs with three and four matrices, which would separate the two laws, did not finish within the time limit of 25 minutes. So there is no numerical evidence yet for random weights of order one.
+The runs with three and four matrices were repeated on the cluster with a longer time limit and are still running. So far the local exponent between `t` and `2t` rises to 0.606 for three matrices (`t = 256`) and to 0.643 for four matrices (`t = 128`).
+Both values are above the depth-free exponent 0.571 and below the depth law, which is 0.667 and 0.727. This agrees with the depth law, but it is one random start, one width and a short range of times, so it is a hint and not a test.
 
 The published versions were not compared with the arXiv versions.

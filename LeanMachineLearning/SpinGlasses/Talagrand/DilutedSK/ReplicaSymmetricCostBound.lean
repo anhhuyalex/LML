@@ -64,32 +64,10 @@ theorem exists_replicaSymmetricCost_le_div (q : ℕ) (γ₀ : ℝ≥0) :
     have hγ : (0 : ℝ) ≤ γ₀ := γ₀.val_nonneg
     positivity
   have hA₀0 : 0 ≤ A₀ := (by positivity : (0 : ℝ) ≤ 4 * ((q : ℝ) + 1)).trans hA₀
-  -- the recursion
   let A : ℕ → ℝ := fun n => Nat.rec A₀ (fun _ a => A₀ + r * a) n
-  have hA0 : A 0 = A₀ := rfl
-  have hAsucc : ∀ n, A (n + 1) = A₀ + r * A n := fun n => rfl
-  have hAbd : ∀ n, 0 ≤ A n ∧ A n ≤ 2 * A₀ := fun n => by
-    induction n with
-    | zero => exact ⟨hA₀0, by linarith⟩
-    | succ n ih =>
-      rw [hAsucc]
-      exact ⟨by nlinarith [ih.1], by nlinarith [ih.2]⟩
   refine ⟨2 * A₀, fun N k γ hγ hN => ?_⟩
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
-  have key : ∀ n : ℕ, replicaSymmetricCost θ ν γ N k ≤
-      2 * (1 / 2) ^ n * (k : ℝ) + (k : ℝ) ^ 3 * (2 * A₀) / N := fun n =>
-    (hK hθm hSm hθ ν hperm hU h610 A₀ (by exact_mod_cast hA₀) hA₀' A hA0 hAsucc n N k γ hγ
-      hN).trans (by
-      gcongr
-      exact (hAbd n).2)
-  have hlim : Filter.Tendsto (fun n : ℕ => 2 * (1 / 2 : ℝ) ^ n * (k : ℝ) +
-      (k : ℝ) ^ 3 * (2 * A₀) / N) Filter.atTop
-      (nhds (2 * 0 * (k : ℝ) + (k : ℝ) ^ 3 * (2 * A₀) / N)) :=
-    (((tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)).const_mul 2).mul_const
-      _).add tendsto_const_nhds
-  have := ge_of_tendsto' hlim key
-  simp only [mul_zero, zero_mul, zero_add] at this
-  refine this.trans (le_of_eq ?_)
-  ring
+  exact (le_two_mul_cube_mul_div_of_forall_le hA₀0 hr0 hsmall (A := A) rfl (fun _ => rfl) fun n =>
+    hK hθm hSm hθ ν hperm hU h610 A₀ (by exact_mod_cast hA₀) hA₀' A rfl (fun _ => rfl) n N k γ hγ
+      hN).trans_eq (by ring)
 
 end SpinGlasses

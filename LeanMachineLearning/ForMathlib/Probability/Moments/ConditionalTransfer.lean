@@ -28,6 +28,8 @@ on `Bᶜ` gives `∫ f dν ≤ ∫ f dν[|B] + √(ν Bᶜ) √(∫ f² dν)`.
   be moved to the mean at the price of a factor `4^k`.
 * `MeasureTheory.integral_integral_sub_const_sq_le_two_mul`: the centre of a second moment can be
   moved from `c` to `a` at the price of a factor `2` and of the term `2 (c - a)²`.
+* `MeasureTheory.sub_sq_le_two_mul_integral_integral_add`: the distance of two centres is bounded by
+  the second moments around them.
 * `MeasureTheory.integral_integral_sub_pow_le_of_transfer`: the scheme of Talagrand's proof of
   Proposition 4.5.10. Moments `√(K j / N)^j` under `ν' = ν[|B]`, the transfer with an exponentially
   small `E ν(Bᶜ)`, and a crude bound on the higher moments under `ν` give moments `√(K' k / N)^k`
@@ -97,6 +99,29 @@ theorem integral_integral_sub_const_sq_le_two_mul {Ω S : Type*} [MeasurableSpac
   refine (integral_mono (hG a) (((hG c).const_mul 2).add (integrable_const _)) h1).trans_eq ?_
   rw [integral_add' ((hG c).const_mul 2) (integrable_const _), integral_const_mul]
   simp
+
+/-- **Two centres of a second moment.** For random probability measures `G ω`, the square of the
+distance of two centres `a` and `c` is at most twice the sum of the mean square distances of `F` to
+`a` and to `c`. -/
+theorem sub_sq_le_two_mul_integral_integral_add {Ω S : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace S] {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → Measure S}
+    [∀ ω, IsProbabilityMeasure (G ω)] {F : Ω → S → ℝ} (hF : ∀ ω, MemLp (F ω) 2 (G ω))
+    (hG : ∀ c : ℝ, Integrable (fun ω => ∫ s, (F ω s - c) ^ 2 ∂G ω) P) (a c : ℝ) :
+    (a - c) ^ 2 ≤ 2 * ∫ ω, ∫ s, (F ω s - a) ^ 2 ∂G ω ∂P +
+      2 * ∫ ω, ∫ s, (F ω s - c) ^ 2 ∂G ω ∂P := by
+  have hi (ω : Ω) (b : ℝ) : Integrable (fun s => (F ω s - b) ^ 2) (G ω) :=
+    ((hF ω).sub (memLp_const b)).integrable_sq
+  have h (ω : Ω) : (a - c) ^ 2 ≤ 2 * ∫ s, (F ω s - a) ^ 2 ∂G ω + 2 * ∫ s, (F ω s - c) ^ 2 ∂G ω := by
+    rw [← integral_const_mul, ← integral_const_mul,
+      ← integral_add ((hi ω a).const_mul 2) ((hi ω c).const_mul 2)]
+    simpa using integral_mono (integrable_const ((a - c) ^ 2))
+      (((hi ω a).const_mul 2).add ((hi ω c).const_mul 2)) fun s => by
+        simp only [Pi.add_apply]
+        linarith [sq_nonneg (F ω s - a + (F ω s - c))]
+  rw [← integral_const_mul, ← integral_const_mul,
+    ← integral_add ((hG a).const_mul 2) ((hG c).const_mul 2)]
+  simpa using integral_mono (integrable_const ((a - c) ^ 2))
+    (((hG a).const_mul 2).add ((hG c).const_mul 2)) h
 
 /-- **Talagrand (4.146), averaged form.** Let `ν ω` be random probability measures, `B` a
 measurable set and `f ω ≥ 0` random functions with `f ω ∈ L²(ν ω)` for every `ω`. Then

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureCavityEstimate
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureUnary
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressureLimit
@@ -209,6 +210,30 @@ theorem exists_uniform_abs_dilutedPressure_cavity_sub_le_of_slot_invariant
   have hγ' : (γ : ℝ) ≤ γ₀ := by exact_mod_cast hγ
   exact ⟨m γ, hm γ hγ0 hγ', fun M hM => (hC γ hγ0 hγ' M hM).1⟩
 
+/-- **Theorem 6.4.13 for unary clauses.** For `p = 1` and `γ ≤ γ₀` the pressure of every nonempty
+system equals (6.105) at the fixed point of `T_γ`. -/
+theorem exists_dilutedPressure_eq_dilutedPressureFormula_unary {θ : T → (Fin (0 + 1) → ℤˣ) → ℝ}
+    {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
+    {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
+    (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν)
+    {γ₀ : ℝ} (h610 : 16 * γ₀ * (0 + 1 : ℕ) * ∫ t, Sθ t * exp (4 * Sθ t) ∂ν ≤ 1) {γ : ℝ≥0}
+    (hγ : (γ : ℝ) ≤ γ₀) :
+    ∃ μ : Measure ℝ, (IsProbabilityMeasure μ ∧ μ (Set.Icc (-1 : ℝ) 1) = 1 ∧
+        dilutedFieldOperator θ ν γ μ = μ) ∧
+      ∀ N : ℕ, 0 < N →
+        dilutedPressure (Fin N) (0 + 1) θ ν γ = dilutedPressureFormula θ ν γ μ := by
+  have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
+  have hU2 : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν :=
+    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
+  obtain ⟨μ, hμ, -⟩ := existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν γ hU2
+    (four_mul_integral_mul_exp_two_le_one hS0 hU hγ γ.val_nonneg h610)
+  have := hμ.1.1
+  refine ⟨μ, ⟨hμ.1.1, hμ.1.2, hμ.2⟩, fun N hN => ?_⟩
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  exact dilutedPressure_eq_dilutedPressureFormula_unary
+    (fun s => hθm.comp (measurable_id.prodMk measurable_const)) hθ ν
+    (integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2) γ μ
+
 /-- **Theorem 6.4.13.** The error in the pressure formula is bounded by `K / N` with a
 single constant for all rates `γ ≤ γ₀`, including zero. For unary clauses (`q = 0`) the
 pressure equals (6.105) exactly (`dilutedPressure_eq_dilutedPressureFormula_unary`); for
@@ -234,23 +259,10 @@ theorem exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   rcases Nat.eq_zero_or_pos q with rfl | hq
   · refine ⟨0, le_rfl, fun γ hγ => ?_⟩
-    have hγ' : (γ : ℝ) ≤ γ₀ := by exact_mod_cast hγ
-    obtain ⟨μ, hμ, -⟩ := existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν γ hU2 <| by
-      refine mul_integral_mul_exp_mul_le_of_le (ae_of_all _ hS0) (by norm_num) hU
-        (by positivity) ?_ h610
-      push_cast
-      gcongr <;> norm_num
-    have := hμ.1.1
-    have heq (N : ℕ) (hN : 0 < N) :
-        dilutedPressure (Fin N) (0 + 1) θ ν γ = dilutedPressureFormula θ ν γ μ := by
-      have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-      exact dilutedPressure_eq_dilutedPressureFormula_unary
-        (fun s => hθm.comp (measurable_id.prodMk measurable_const)) hθ ν
-        (integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2) γ μ
-    refine ⟨μ, ⟨hμ.1.1, hμ.1.2, hμ.2⟩, tendsto_const_nhds.congr' ?_, fun N hN => ?_⟩
-    · filter_upwards [eventually_ge_atTop 1] with N hN
-      exact (heq N hN).symm
-    · rw [heq N (by omega), sub_self, abs_zero, zero_div]
+    obtain ⟨μ, hμ, heq⟩ := exists_dilutedPressure_eq_dilutedPressureFormula_unary hθm hSm hθ hU h610
+      (by exact_mod_cast hγ : (γ : ℝ) ≤ γ₀)
+    exact ⟨μ, hμ, tendsto_const_nhds.congr' ((eventually_gt_atTop 0).mono fun N hN =>
+      (heq N hN).symm), fun N hN => by rw [heq N (by omega), sub_self, abs_zero, zero_div]⟩
   obtain ⟨μ₀, hμ₀, -⟩ := existsUnique_dilutedFieldOperator_fixedPoint hθm hθ hSm ν 0 hU2
     (by simp)
   have : IsProbabilityMeasure μ₀ := hμ₀.1.1
@@ -263,26 +275,17 @@ theorem exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula
   let K₂ : ℝ := ((q + 1 : ℕ) : ℝ)⁻¹ * ((2 * (q + 1) * (q + 2) *
     max 1 (4 * (q + 1 : ℕ) * (γ₀ : ℝ) * ((q + 1 : ℕ) * (1 + (γ₀ : ℝ)) + 1)) + 2 * K₁') *
     ∫ x, exp (2 * Sθ x) ∂ν)
-  have hK₂ : 0 ≤ K₂ := by
-    dsimp [K₂]
-    positivity
+  have hK₂ : 0 ≤ K₂ := by dsimp [K₂]; positivity
   refine ⟨γ₀ * K₂, by positivity, fun γ hγ => ?_⟩
-  rcases eq_or_lt_of_le γ.val_nonneg with hzero | hγpos
-  · have hγzero : γ = 0 := NNReal.eq hzero.symm
-    subst γ
-    have hzero (N : ℕ) (hN : 0 < N) :
-        dilutedPressure (Fin N) (q + 1) θ ν (0 : ℝ≥0) = log 2 := by
-      simpa [Fintype.card_units_int] using
+  rcases eq_zero_or_pos γ with rfl | hγ0
+  · have hzero (N : ℕ) (hN : 0 < N) :
+        dilutedPressure (Fin N) (q + 1) θ ν (0 : ℝ≥0) = dilutedPressureFormula θ ν 0 μ₀ := by
+      simpa [dilutedPressureFormula_zero, Fintype.card_units_int] using
         dilutedPressure_zero (ι := Fin N) θ ν (by simpa using hN)
-    refine ⟨μ₀, ⟨hμ₀.1.1, hμ₀.1.2, hμ₀.2⟩, ?_, ?_⟩
-    · rw [dilutedPressureFormula_zero]
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_ge_atTop (1 : ℕ)] with N hN
-      exact (hzero N (by omega)).symm
-    · intro N hN
-      rw [dilutedPressureFormula_zero, hzero N (by omega), sub_self, abs_zero]
-      positivity
-  have hγ0 : 0 < γ := hγpos
+    refine ⟨μ₀, ⟨hμ₀.1.1, hμ₀.1.2, hμ₀.2⟩, tendsto_const_nhds.congr'
+      ((eventually_gt_atTop 0).mono fun N hN => (hzero N hN).symm), fun N hN => ?_⟩
+    rw [hzero N (by omega), sub_self, abs_zero]
+    positivity
   have hγ' : (γ : ℝ) ≤ γ₀ := by exact_mod_cast hγ
   let μ := m γ
   have hμ := hm γ hγ0 hγ'
@@ -293,30 +296,11 @@ theorem exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula
   obtain ⟨C, hC⟩ := exists_abs_mul_sub_le_sqrt hθm hSm hθ hU hperm h610 hK₁ hcost m
     (fun t h1 h2 => (hm t h1 h2).1) (fun t h1 h2 => (hm t h1 h2).2.1)
     (fun t h1 h2 => (hm t h1 h2).2.2) hq hγ0 hγ'
-  set F : ℝ := dilutedPressureFormula θ ν γ μ with hF
-  set B : ℝ := |((q + 2 : ℕ) : ℝ) * dilutedPressure (Fin (q + 2)) (q + 1) θ ν γ -
-    ((q + 2 : ℕ) : ℝ) * F| with hB
-  have hFlim : Tendsto (fun N : ℕ => dilutedPressure (Fin N) (q + 1) θ ν γ) atTop (𝓝 F) := by
-    refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero'
-      (Eventually.of_forall fun N => dist_nonneg)
-      (g := fun N : ℕ => B / N + 2 * C / √(N : ℝ)) ?_ ?_)
-    · filter_upwards [eventually_ge_atTop (q + 2)] with N hN
-      have hN0 : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
-      have h := hC N hN
-      rw [← mul_sub, abs_mul, abs_of_pos hN0] at h
-      have heq : B / N + 2 * C / √(N : ℝ) = (B + 2 * C * √N) / N := by
-        field_simp
-        linear_combination (-2 * C) * Real.mul_self_sqrt hN0.le
-      rw [Real.dist_eq, heq, le_div_iff₀ hN0]
-      linarith
-    · have h1 : Tendsto (fun N : ℕ => B / N) atTop (𝓝 0) := tendsto_const_div_atTop_nhds_zero_nat B
-      have h2 : Tendsto (fun N : ℕ => 2 * C / √(N : ℝ)) atTop (𝓝 0) :=
-        Tendsto.div_atTop tendsto_const_nhds
-          (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-      simpa using h1.add h2
-  have hPF : P = F := tendsto_nhds_unique hP hFlim
+  have hFlim : Tendsto (fun N : ℕ => dilutedPressure (Fin N) (q + 1) θ ν γ) atTop
+      (𝓝 (dilutedPressureFormula θ ν γ μ)) :=
+    tendsto_of_abs_natCast_mul_sub_le_add_mul_sqrt ((eventually_ge_atTop (q + 2)).mono hC)
   refine ⟨μ, hμ, hFlim, fun N hN => ?_⟩
-  rw [← hF, ← hPF]
+  rw [← tendsto_nhds_unique hP hFlim]
   exact (hPb N hN).trans (div_le_div_of_nonneg_right
     (mul_le_mul_of_nonneg_right hγ' hK₂) (Nat.cast_nonneg N))
 

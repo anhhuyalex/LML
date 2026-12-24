@@ -24,7 +24,9 @@ coordinates `a` and its last coordinate `c` by `Fin.snoc a c`. The change of var
 * `MeasureTheory.integral_integral_pi_snoc`: the iterated form `∫ c, ∫ a, f (Fin.snoc a c)` for an
   integrable `f`;
 * `MeasureTheory.integral_integral_pi_snoc_swap`: for a bounded jointly measurable `K z w`, the
-  integral `∫ z, ∫ w, K z w` equals `∫ w, ∫ a, ∫ c, K (Fin.snoc a c) w`.
+  integral `∫ z, ∫ w, K z w` equals `∫ w, ∫ a, ∫ c, K (Fin.snoc a c) w`;
+* `MeasureTheory.integral_integral_prod_pi_eq_zero_of_snoc`: an iterated integral vanishes if the
+  double integral over the last coordinate and one further variable does.
 -/
 
 @[expose] public section
@@ -103,5 +105,37 @@ theorem integral_integral_pi_snoc_swap {W : Type*} [MeasurableSpace W] (μ : Mea
     (integrable_of_measurable_bound ((hKz w).comp hsn) fun p => hC _ _)]
   exact integral_integral_swap (f := fun (c : X) (a : Fin n → X) => K (Fin.snoc a c) w)
     (integrable_of_measurable_bound ((hKz w).comp hsn) fun p => hC _ _)
+
+/-- **An iterated integral that vanishes through its last coordinates.** Let `Φ` be bounded and
+jointly measurable in `(z, z') ∈ Z × (Fin (n + 1) → X)` and `(y, t) ∈ Y × T`. If, with `z`, the
+first `n` coordinates of `z'` and `y` fixed, the double integral of `Φ` over the last coordinate of
+`z'` and over `t` vanishes, then the full integral vanishes. -/
+theorem integral_integral_prod_pi_eq_zero_of_snoc {Z Y T : Type*} [MeasurableSpace Z]
+    [MeasurableSpace Y] [MeasurableSpace T] {κ : Measure Z} [IsFiniteMeasure κ] {μ : Measure X}
+    [IsProbabilityMeasure μ] {ρ : Measure Y} [IsFiniteMeasure ρ] {ν : Measure T}
+    [IsFiniteMeasure ν] {n : ℕ} {Φ : Z × (Fin (n + 1) → X) → Y × T → ℝ}
+    (hΦ : Measurable (Function.uncurry Φ)) {C : ℝ} (hC : ∀ p ω, |Φ p ω| ≤ C)
+    (h : ∀ z (a : Fin n → X) y,
+      ∫ c, ∫ t, Φ (z, Fin.snoc (α := fun _ => X) a c) (y, t) ∂ν ∂μ = 0) :
+    ∫ p, ∫ ω, Φ p ω ∂ρ.prod ν ∂κ.prod (Measure.pi fun _ : Fin (n + 1) => μ) = 0 := by
+  have hm : Measurable fun p => ∫ ω, Φ p ω ∂ρ.prod ν :=
+    (StronglyMeasurable.integral_prod_right hΦ.stronglyMeasurable).measurable
+  rw [integral_prod _ (integrable_of_measurable_bound hm fun p =>
+    (Real.norm_eq_abs _).symm.trans_le
+      (norm_integral_le_of_norm_le_const (ae_of_all _ fun ω => hC p ω)))]
+  refine integral_eq_zero_of_ae (ae_of_all _ fun z => ?_)
+  have e (z' : Fin (n + 1) → X) :
+      ∫ ω, Φ (z, z') ω ∂ρ.prod ν = ∫ y, ∫ t, Φ (z, z') (y, t) ∂ν ∂ρ :=
+    integral_prod _ (integrable_of_measurable_bound
+      (hΦ.comp (measurable_const.prodMk measurable_id)) fun ω => hC _ ω)
+  simp only [e]
+  rw [integral_integral_pi_snoc_swap μ ρ (fun z' y => ∫ t, Φ (z, z') (y, t) ∂ν)
+    (StronglyMeasurable.integral_prod_right (f := fun (p : (Fin (n + 1) → X) × Y) t =>
+      Φ (z, p.1) (p.2, t)) (hΦ.comp (((measurable_const.prodMk
+        (measurable_fst.comp measurable_fst)).prodMk ((measurable_snd.comp measurable_fst).prodMk
+          measurable_snd)))).stronglyMeasurable).measurable
+    fun z' y => (Real.norm_eq_abs _).symm.trans_le
+      (norm_integral_le_of_norm_le_const (ae_of_all _ fun t => hC _ _))]
+  simp [h]
 
 end MeasureTheory

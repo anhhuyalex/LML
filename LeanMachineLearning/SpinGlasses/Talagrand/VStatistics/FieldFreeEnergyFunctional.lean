@@ -438,8 +438,9 @@ theorem abs_tiltedFieldOperator_sub_le_integral_dist [IsProbabilityMeasure μ]
     |tiltedFieldOperator μ ν θ α u h t - tiltedFieldOperator μ ν θ₀ α u h t| ≤
       α * (Real.exp (2 * (α * D)) * L + 2 * D * Real.exp (4 * (α * D)) * K) * Δ := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu t t)
-  rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg hα,
-    mul_assoc α]
+  rw [tiltedFieldOperator_def, tiltedFieldOperator_def]
+  refine ((congrArg abs (mul_sub _ _ _).symm).trans (abs_mul _ _)).trans_le ?_
+  rw [abs_of_nonneg hα, mul_assoc α]
   exact mul_le_mul_of_nonneg_left ((abs_integral_integral_tilted_comp_sub_le_integral_dist hθ hθ₀
     hhB hhK (fun s => hu s t) (hL t) hint).trans
       (mul_le_mul_of_nonneg_left hΔ (by positivity))) hα
@@ -471,8 +472,9 @@ theorem dist_tiltedFieldOperator_sub_le_integral_dist [IsProbabilityMeasure μ]
   have hφM (t : T) : |u t x - u t y| ≤ L * dist x y := by
     rw [hsymm t x, hsymm t y, ← Real.dist_eq]
     exact (hL t).dist_le_mul x y
-  rw [Real.dist_eq, sub_sub_sub_comm, hUsub θ hθ, hUsub θ₀ hθ₀, ← mul_sub, abs_mul,
-    abs_of_nonneg hα]
+  rw [Real.dist_eq, sub_sub_sub_comm, hUsub θ hθ, hUsub θ₀ hθ₀]
+  refine ((congrArg abs (mul_sub _ _ _).symm).trans (abs_mul _ _)).trans_le ?_
+  rw [abs_of_nonneg hα]
   refine (mul_le_mul_of_nonneg_left ((abs_integral_integral_tilted_comp_sub_le_integral_dist hθ hθ₀
     hhB hhK hφM (hΛ x y) hint).trans (mul_le_mul_of_nonneg_left hΔ
       (by positivity))) hα).trans_eq ?_

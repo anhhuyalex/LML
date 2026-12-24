@@ -21,10 +21,14 @@ columns `β`. For `α = β` it is the permanent (`Fintype.sum_embedding_eq_perma
 `card α < card β` it is the partition function of the random assignment problem of Talagrand's
 Chapter 7, where `a x y = exp (-β N c(x, y))` for the costs `c`.
 
-The cavity method removes one row or one column at a time. We therefore also write the sum over
-the *remaining* rows `S : Finset ι` and columns `T : Finset κ` of ambient types, with the scoped
-notation `Z[a](S, T)` (`open scoped EmbeddingSum`). Talagrand's `Z_{N,M}(A; B)` is
+The cavity method removes one row or one column at a time. We therefore define the sum over the
+*remaining* rows `S : Finset ι` and columns `T : Finset κ` of ambient types, `Finset.embeddingSum`,
+with the scoped notation `Z[a](S, T)` (`open scoped EmbeddingSum`). Talagrand's `Z_{N,M}(A; B)` is
 `Z[a](Aᶜ, Bᶜ)`; removing a row `i` is `S.erase i` and removing a column `j` is `T.erase j`.
+
+## Main definition
+
+* `Finset.embeddingSum`: the embedding sum over the rows in `S` and the columns in `T`.
 
 ## Main statements
 
@@ -51,6 +55,9 @@ The identities hold over any commutative semiring, with natural-number subtracti
 when `card S > card T` both sides vanish, so no cardinality hypothesis is needed. Every identity
 is first proved for finite types, then transported to `Finset`s by `Fintype.sum_embedding_congr`
 and `Finset.subtypeEraseEquiv`.
+
+`Finset.embeddingSum` is a definition and not only a notation, because Lean would otherwise search
+for the finiteness of the set of injections, and compare it, at every occurrence.
 
 ## References
 
@@ -226,12 +233,21 @@ def subtypeEraseEquiv {S : Finset ι} {i : ι} (hi : i ∈ S) :
 
 end Finset
 
-namespace EmbeddingSum
-
 /-- The **embedding sum** (rectangular permanent) of `a` over the remaining rows `S` and
 columns `T`: the sum over injections `σ : S ↪ T` of `∏_{x ∈ S} a x (σ x)`. -/
-scoped notation "Z[" a "](" S ", " T ")" =>
-  ∑ σ : ({x // x ∈ S} ↪ {y // y ∈ T}), ∏ x : {x // x ∈ S}, a (Subtype.val x) (Subtype.val (σ x))
+def Finset.embeddingSum {ι κ R : Type*} [CommSemiring R] (a : ι → κ → R) (S : Finset ι)
+    (T : Finset κ) [Fintype ({x // x ∈ S} ↪ {y // y ∈ T})] : R :=
+  ∑ σ : ({x // x ∈ S} ↪ {y // y ∈ T}), ∏ x : {x // x ∈ S}, a x.val (σ x).val
+
+/-- The defining formula of `Finset.embeddingSum`. -/
+theorem Finset.embeddingSum_def {ι κ R : Type*} [CommSemiring R] (a : ι → κ → R) (S : Finset ι)
+    (T : Finset κ) [Fintype ({x // x ∈ S} ↪ {y // y ∈ T})] :
+    embeddingSum a S T =
+      ∑ σ : ({x // x ∈ S} ↪ {y // y ∈ T}), ∏ x : {x // x ∈ S}, a x.val (σ x).val := rfl
+
+namespace EmbeddingSum
+
+@[inherit_doc] scoped notation "Z[" a "](" S ", " T ")" => Finset.embeddingSum a S T
 
 end EmbeddingSum
 
@@ -255,8 +271,8 @@ theorem embeddingSum_erase_eq (hi : i ∈ S) (hl : l ∈ T) :
 `Z(S, T) = ∑_{l ∈ T} a i l Z(S - i, T - l)`. -/
 theorem embeddingSum_eq_sum_mul_erase (hi : i ∈ S) :
     Z[a](S, T) = ∑ l ∈ T, a i l * Z[a](S.erase i, T.erase l) := by
-  rw [Fintype.sum_embedding_eq_sum_mul (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.val y.val)
-    ⟨i, hi⟩, ← Finset.sum_coe_sort T]
+  rw [embeddingSum_def, Fintype.sum_embedding_eq_sum_mul
+    (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.val y.val) ⟨i, hi⟩, ← Finset.sum_coe_sort T]
   exact Finset.sum_congr rfl fun l _ => by rw [embeddingSum_erase_eq a hi l.property]
 
 omit [DecidableEq ι] in
@@ -271,8 +287,9 @@ theorem embeddingSum_subtype_ne_eq (hj : j ∈ T) :
 `Z(S, T) = Z(S, T - j) + ∑_{k ∈ S} a k j Z(S - k, T - j)`. -/
 theorem embeddingSum_eq_erase_add_sum_mul (hj : j ∈ T) :
     Z[a](S, T) = Z[a](S, T.erase j) + ∑ k ∈ S, a k j * Z[a](S.erase k, T.erase j) := by
-  rw [Fintype.sum_embedding_eq_add_sum_mul (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) =>
-    a x.val y.val) ⟨j, hj⟩, embeddingSum_subtype_ne_eq a hj, ← Finset.sum_coe_sort S]
+  rw [embeddingSum_def, Fintype.sum_embedding_eq_add_sum_mul
+    (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.val y.val) ⟨j, hj⟩,
+    embeddingSum_subtype_ne_eq a hj, ← Finset.sum_coe_sort S]
   exact congrArg _ (Finset.sum_congr rfl fun k _ => by rw [embeddingSum_erase_eq a k.property hj])
 
 omit [DecidableEq ι] in
@@ -281,9 +298,10 @@ omit [DecidableEq ι] in
 vanish when `card S > card T`). -/
 theorem sum_embeddingSum_erase :
     ∑ j ∈ T, Z[a](S, T.erase j) = (#T - #S) • Z[a](S, T) := by
-  rw [← Finset.sum_coe_sort T, ← Fintype.card_coe S, ← Fintype.card_coe T,
-    ← Fintype.sum_sum_embedding_subtype_ne (fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) =>
-      a x.val y.val)]
+  have h := Fintype.sum_sum_embedding_subtype_ne
+    fun (x : {x // x ∈ S}) (y : {y // y ∈ T}) => a x.val y.val
+  rw [Fintype.card_coe, Fintype.card_coe] at h
+  rw [embeddingSum_def a S T, ← h, ← Finset.sum_coe_sort T]
   exact Finset.sum_congr rfl fun j _ => (embeddingSum_subtype_ne_eq a j.property).symm
 
 /-- **The fibre of a row.** The injections sending the row `i` to the column `l` contribute
@@ -361,12 +379,13 @@ omit [DecidableEq ι] [DecidableEq κ] in
 /-- With unit weights, `Z(S, T)` is the number `card T (card T - 1) ⋯ (card T - card S + 1)` of
 injections. -/
 theorem embeddingSum_one : Z[fun _ _ => (1 : R)](S, T) = (#T).descFactorial #S := by
-  simp
+  simp [embeddingSum_def]
 
 omit [DecidableEq ι] [DecidableEq κ] in
 /-- No remaining rows: the empty injection has weight one. -/
+@[simp]
 theorem embeddingSum_empty : Z[a]((∅ : Finset ι), T) = 1 := by
-  simp
+  simp [embeddingSum_def]
 
 end Finset
 

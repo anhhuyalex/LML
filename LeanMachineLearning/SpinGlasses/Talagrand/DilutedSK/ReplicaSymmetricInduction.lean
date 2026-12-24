@@ -188,6 +188,20 @@ theorem le_two_mul_of_succ_eq_add_mul {A : ℕ → ℝ} {a c : ℝ} (ha : 0 ≤ 
     rw [hsucc]
     nlinarith [mul_le_mul_of_nonneg_left ih hc, mul_le_mul_of_nonneg_right hc' ha]
 
+/-- **The limit `n → ∞` in (6.66).** A number that is at most `2 (1/2)ⁿ k + k³ A n / N` for every
+`n`, where `A` follows an affine recursion with nonnegative coefficient at most `1/2` and initial
+value `a ≥ 0`, is at most `2 k³ a / N`. -/
+theorem le_two_mul_cube_mul_div_of_forall_le {A : ℕ → ℝ} {a c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c)
+    (hc' : c ≤ 1 / 2) (hzero : A 0 = a) (hsucc : ∀ n, A (n + 1) = a + c * A n) {x : ℝ} {k N : ℕ}
+    (h : ∀ n, x ≤ 2 * (1 / 2) ^ n * k + k ^ 3 * A n / N) : x ≤ 2 * k ^ 3 * a / N := by
+  have hlim : Filter.Tendsto (fun n : ℕ => 2 * (1 / 2 : ℝ) ^ n * k + k ^ 3 * (2 * a) / N)
+      Filter.atTop (nhds (2 * 0 * k + k ^ 3 * (2 * a) / N)) :=
+    (((tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num)).const_mul 2).mul_const (k : ℝ)).add_const _
+  refine (ge_of_tendsto' hlim fun n => (h n).trans ?_).trans_eq (by ring)
+  gcongr
+  exact le_two_mul_of_succ_eq_add_mul ha hc hc' hzero hsucc n
+
 /-- **(6.66) and (6.67).** If moreover the ratio `40 p³ (γ₀ + γ₀³) B` of the recursion for `A` is
 at most `1/2`, then `A n ≤ 2 A₀` for every `n`, and letting `n → ∞` in
 `cost_le_of_poisson_recursion` gives `c γ N k ≤ 2 k³ A₀ / N`. -/
@@ -201,20 +215,8 @@ theorem cost_le_of_poisson_recursion_of_le_half {p : ℕ} (hp : 1 ≤ p) {γ₀ 
         (⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) (r * (p - 1))) ∂poissonMeasure m)
     (N k : ℕ) (γ : ℝ≥0) (hγ : γ ≤ γ₀) (hN : p ≤ N) :
     c γ N k ≤ 2 * k ^ 3 * A₀ / N := by
-  have hA00 : 0 ≤ A₀ := by
-    have : (0 : ℝ) ≤ 4 * p := by positivity
-    linarith
-  have hA2 := le_two_mul_of_succ_eq_add_mul hA00 (by positivity) hq hA0 hA
-  have hlim : Filter.Tendsto (fun n : ℕ => 2 * (1 / 2 : ℝ) ^ n * k + k ^ 3 * (2 * A₀) / N)
-      Filter.atTop (nhds (2 * 0 * k + k ^ 3 * (2 * A₀) / N)) :=
-    (((tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num)).const_mul 2).mul_const (k : ℝ)).add_const _
-  have h := ge_of_tendsto' hlim fun n => by
-    refine (cost_le_of_poisson_recursion hp hB hBγ hA₀ hA0 hA hc0 hc2 hrec n N k γ hγ hN).trans ?_
-    gcongr
-    exact hA2 n
-  rw [mul_zero, zero_mul, zero_add] at h
-  calc c γ N k ≤ _ := h
-    _ = _ := by ring
+  have hA00 : 0 ≤ A₀ := (by positivity : (0 : ℝ) ≤ 4 * p).trans hA₀
+  exact le_two_mul_cube_mul_div_of_forall_le hA00 (by positivity) hq hA0 hA fun n =>
+    cost_le_of_poisson_recursion hp hB hBγ hA₀ hA0 hA hc0 hc2 hrec n N k γ hγ hN
 
 end SpinGlasses

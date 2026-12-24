@@ -49,6 +49,7 @@ namespace SpinGlasses
 theorem measurable_embeddingSum {ι κ R : Type*} [CommSemiring R] [MeasurableSpace R]
     [MeasurableAdd₂ R] [MeasurableMul₂ R] (S : Finset ι) (T : Finset κ) :
     Measurable fun g : ι → κ → R => Z[g](S, T) := by
+  simp only [embeddingSum_def]
   fun_prop
 
 section Ratios

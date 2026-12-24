@@ -277,9 +277,9 @@ theorem exists_abs_sub_cavityBg_pairTripleWeight_le :
       fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
       (smartPathDisorder Pold v).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)] = lam ^ 2 * A₁ := by
-    rw [hA₁]
-    simp only [mul_pow, integral_const_mul]
-  rw [hl, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hlam, ← hA₂, ← hA₁]
+    simp only [hA₁, mul_pow, integral_const_mul]
+  have hls : √(lam ^ 2 * A₁) = lam * √A₁ := by rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hlam]
+  rw [hl, hls, ← hA₂, ← hA₁]
   have habs := mul_natCast_mul_two_mul_add_one_mul_exp_le_pow hK₀1 (Fintype.card ι)
   have hs0 : 0 ≤ √A₁ * √A₂ := by positivity
   calc Real.pi * (2 * (Fintype.card ι : ℝ) * (2 * (Fintype.card ι : ℝ) + 1) * (12 * (16 * D ^ 2)) *

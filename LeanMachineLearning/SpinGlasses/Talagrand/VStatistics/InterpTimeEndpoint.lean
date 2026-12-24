@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.Produ
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFieldSplit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpTimeDerivativeIntegrated
 
 /-!
@@ -108,29 +109,32 @@ theorem integral_integral_pi_smartPathFieldEnergy_one_extSpin_eq {N M : ℕ} {R 
             fun τ : Fin (N + 1) → ℤˣ => (∑ i, ((τ i : ℤ) : ℝ) * b i) +
               V fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g k i * ((τ i : ℤ) : ℝ))
         ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
-  let γ₁ : Measure ℝ := gaussianReal 0 1
-  let Ψ : (Fin M → Fin N → ℝ) × (Fin M → ℝ) → ℝ := fun ga =>
-    ∫ x : R → SmartPathState N M,
-      F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
-      ∂(Measure.pi fun _ : R => (smartBase[extSpin[N, b], M]).tilted
-        (smartPathFieldEnergy V 1 (ga, 0)))
-  have hpt_y (ω : SmartPathDisorder N M) :
-      (∫ x : R → SmartPathState N M,
-        F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
-        ∂(Measure.pi fun _ : R => (smartBase[extSpin[N, b], M]).tilted
-          (smartPathFieldEnergy V 1 ω))) = Ψ ω.1 := by
-    dsimp only [Ψ]
-    have hEn : smartPathFieldEnergy V 1 ω = smartPathFieldEnergy V 1 (ω.1, 0) := by
-      funext x
-      simp [smartPathFieldEnergy_eq, smartPathField_eq, smartPathFieldNoAux_eq]
-    simp_rw [hEn]
-  simp_rw [hpt_y]
-  rw [smartPathDisorder_eq, integral_prod_fun_fst_of_isProbabilityMeasure]
-  rw [← integral_pi_pi_finSuccProd (fun _ : Fin M => γ₁) N Ψ]
-  refine integral_congr_ae (ae_of_all _ fun g => ?_)
-  dsimp only [Ψ]
-  exact integral_pi_smartPathFieldEnergy_one_extSpin V b g 0 F
+  simp_rw [smartPathFieldEnergy_one_eq V]
+  exact (integral_smartPathDisorder_eq_integral_pi v fun ga => ∫ x : R → SmartPathState N M,
+    F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
+    ∂(Measure.pi fun _ : R => (smartBase[extSpin[N, b], M]).tilted
+      (smartPathFieldEnergy V 1 (ga, 0)))).trans
+    (integral_congr_ae (ae_of_all _ fun g =>
+      integral_pi_smartPathFieldEnergy_one_extSpin V b g 0 F))
 
+/-- The replica average of the `(N + 1)`-spin interpolating system, as a function of the disorder
+`(g, z, z')`, is integrable for the product Gaussian law. -/
+private theorem integrable_integral_pi_count_tilted_interpEff {N M : ℕ} {R : Type*} [Fintype R]
+    {V : (Fin M → ℝ) → ℝ} (hV : Measurable V) (q r s : ℝ) (F : (R → Fin (N + 1) → ℤˣ) → ℝ)
+    {P : Measure ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ) × (Fin (N + 1) → ℝ))}
+    [IsFiniteMeasure P] :
+    Integrable (fun w => ∫ σ, F σ ∂(Measure.pi fun _ : R =>
+      (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted fun τ => (∑ i, ((τ i : ℤ) : ℝ) *
+        (Real.sqrt (1 - s) * w.2.2 i * Real.sqrt r)) + interpEff[M, V, q, s, w.2.1] fun k =>
+          (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, w.1 k i * ((τ i : ℤ) : ℝ))) P := by
+  refine integrable_integral_pi_count_tilted_det (R := R) (P := P)
+    (g := fun (τ : Fin (N + 1) → ℤˣ) w => (∑ i, ((τ i : ℤ) : ℝ) *
+      (Real.sqrt (1 - s) * w.2.2 i * Real.sqrt r)) + interpEff[M, V, q, s, w.2.1] fun k =>
+        (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, w.1 k i * ((τ i : ℤ) : ℝ))
+    (fun τ => (Measurable.add (by fun_prop) ?_).aemeasurable) F
+  exact (measurable_interpEff hV q s).comp (by fun_prop :
+    Measurable fun w : (Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ) × (Fin (N + 1) → ℝ) =>
+      (w.2.1, fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, w.1 k i * ((τ i : ℤ) : ℝ)))
 
 /-- **The terminal identity `ν_{1,s} = ν_s` for the interpolating system.** The quenched
 `t = 1` smart-path average with the external spin law, averaged over `z`, `z'` (with
@@ -152,67 +156,18 @@ theorem integral_integral_integral_pi_interpEffective_one_eq {N M : ℕ} {R : Ty
       ∫ ω, ∫ x : R → InterpState N M, F (fun i => (x i).1)
         ∂(Measure.pi fun _ : R => (interpBase N M).tilted (interpEnergy N M V q r s ω))
         ∂interpDisorderLaw N M := by
-  let Pg : Measure (Fin M → Fin (N + 1) → ℝ) :=
-    Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-  let Pz : Measure (Fin M → ℝ) := Measure.pi fun _ : Fin M => gaussianReal 0 1
-  let Pz' : Measure (Fin (N + 1) → ℝ) := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-  obtain ⟨en, hen⟩ : ∃ en : (Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ) × (Fin (N + 1) → ℝ) →
-      (Fin (N + 1) → ℤˣ) → ℝ, ∀ w τ, en w τ = (∑ i, ((τ i : ℤ) : ℝ) *
-        (Real.sqrt (1 - s) * w.2.2 i * Real.sqrt r)) +
-        interpEff[M, V, q, s, w.2.1] (fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ *
-          ∑ i, w.1 k i * ((τ i : ℤ) : ℝ)) := ⟨fun w τ => _, fun _ _ => rfl⟩
-  have hen' : ∀ w, en w = fun τ => (∑ i, ((τ i : ℤ) : ℝ) *
-        (Real.sqrt (1 - s) * w.2.2 i * Real.sqrt r)) +
-        interpEff[M, V, q, s, w.2.1] (fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ *
-          ∑ i, w.1 k i * ((τ i : ℤ) : ℝ)) := fun w => funext (hen w)
-  have hassoc : ∀ ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ),
-      (MeasurableEquiv.prodAssoc ω) = (ω.1.1, (ω.1.2, ω.2)) := fun _ => rfl
-  obtain ⟨H, hH⟩ : ∃ H : (Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ) × (Fin (N + 1) → ℝ) → ℝ,
-      ∀ w, H w = ∫ σ : R → Fin (N + 1) → ℤˣ, F σ
-        ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted (en w)) :=
-    ⟨fun w => _, fun _ => rfl⟩
-  have hL : ∀ p : (Fin M → ℝ) × (Fin (N + 1) → ℝ), (∫ ω, ∫ x : R → SmartPathState N M,
-        F (fun r => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (x r).1.1 (x r).1.2)
-        ∂(Measure.pi fun _ : R => (smartBase[extSpin[N, fun i =>
-            Real.sqrt (1 - s) * p.2 i * Real.sqrt r], M]).tilted
-          (smartPathFieldEnergy interpEff[M, V, q, s, p.1] 1 ω))
-        ∂smartPathDisorder
-          (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v) =
-      ∫ g, H (g, p) ∂Pg := fun p => by
-    rw [integral_integral_pi_smartPathFieldEnergy_one_extSpin_eq interpEff[M, V, q, s, p.1]
+  have hint := integrable_integral_pi_count_tilted_interpEff hV q r s F
+    (P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
+      ((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
+  simp_rw [fun p : (Fin M → ℝ) × (Fin (N + 1) → ℝ) =>
+    integral_integral_pi_smartPathFieldEnergy_one_extSpin_eq interpEff[M, V, q, s, p.1]
       (fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r) v F]
-    refine integral_congr_ae (ae_of_all _ fun g => ?_)
-    beta_reduce
-    rw [hH, hen']
-  have hR : (∫ ω, ∫ x : R → InterpState N M, F (fun i => (x i).1)
-        ∂(Measure.pi fun _ : R => (interpBase N M).tilted (interpEnergy N M V q r s ω))
-        ∂interpDisorderLaw N M) =
-      ∫ ω, H (MeasurableEquiv.prodAssoc ω) ∂((Pg.prod Pz).prod Pz') := by
-    refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    beta_reduce
-    rw [integral_pi_tilted_interpEnergy_marginal hV hB q r s ω F, hH]
-    rw [hassoc, hen']
-    have hsum : ∀ σ : Fin (N + 1) → ℤˣ, ∑ i, ((σ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i *
-        Real.sqrt r = ∑ i, ((σ i : ℤ) : ℝ) * (Real.sqrt (1 - s) * ω.2 i * Real.sqrt r) :=
-      fun σ => Finset.sum_congr rfl fun i _ => by ring
-    simp only [hsum]
-  have hmen : ∀ τ : Fin (N + 1) → ℤˣ, Measurable fun w :
-      (Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ) × (Fin (N + 1) → ℝ) => en w τ := by
-    intro τ
-    simp_rw [hen]
-    refine Measurable.add (by fun_prop) ?_
-    exact (measurable_interpEff hV q s).comp (by fun_prop :
-      Measurable fun w : (Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ) × (Fin (N + 1) → ℝ) =>
-        (w.2.1, fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, w.1 k i * ((τ i : ℤ) : ℝ)))
-  have hint : Integrable H (Pg.prod (Pz.prod Pz')) := by
-    have := integrable_integral_pi_count_tilted_det (P := Pg.prod (Pz.prod Pz'))
-      (α := Fin (N + 1) → ℤˣ) (R := R) (g := fun τ w => en w τ)
-      (fun τ => (hmen τ).aemeasurable) F
-    exact this.congr (ae_of_all _ fun w => (hH w).symm)
-  calc _ = ∫ p, ∫ g, H (g, p) ∂Pg ∂(Pz.prod Pz') := integral_congr_ae (ae_of_all _ hL)
-    _ = ∫ w, H w ∂(Pg.prod (Pz.prod Pz')) := (integral_prod_symm H hint).symm
-    _ = ∫ ω, H (MeasurableEquiv.prodAssoc ω) ∂((Pg.prod Pz).prod Pz') :=
-      ((measurePreserving_prodAssoc Pg Pz Pz').integral_comp' H).symm
-    _ = _ := hR.symm
+  refine (integral_prod_symm _ hint).symm.trans
+    (((measurePreserving_prodAssoc _ _ _).integral_comp' _).symm.trans
+      (integral_congr_ae (ae_of_all _ fun ω => ?_)))
+  beta_reduce
+  rw [integral_pi_tilted_interpEnergy_marginal hV hB q r s ω F]
+  simp only [MeasurableEquiv.prodAssoc, MeasurableEquiv.coe_mk, Equiv.prodAssoc_apply, mul_assoc]
 
 end SpinGlasses

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyMeanField
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyPressure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
 
 /-!
 # The auxiliary pressure at rate `K/N` (Exercise 5.5.9, first half)
@@ -45,77 +46,47 @@ theorem abs_pStar_increment_sub_Epress_le_mul {N M : ℕ} {u : ℝ → ℝ → �
     (hsmall : 4 * Real.exp 4 * ((M : ℝ) / ((N : ℝ) + 1)) * D ≤ 1) :
     |((N : ℝ) + 1) * (pStar[N, M + 1, u, q] - pStar[N, M, u, q]) -
       Epress[u, (M : ℝ) / ((N : ℝ) + 1), q]| ≤ 18 * Real.exp 2 * (1 / ((N : ℝ) + 1) * D) := by
-  let P := Measure.pi fun _ : Fin M => γ
-  let c := 1 / ((N : ℝ) + 1)
-  let θ (z ξ : Fin M → ℝ) (i : Fin M) := √q * z i + √(1 - q) * ξ i
-  let T (z' ξ' : ℝ) := √q * z' + √(1 - q) * ξ'
-  have key := mul_sub_pStar_succ_eq_integral_log (N := N) (M := M) (q := q) hu hum hsymm
-  have hc : 0 ≤ c := by dsimp [c]; positivity
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
-  have hmass : (M : ℝ) / ((N : ℝ) + 1) = c * M := by simp [c, div_eq_mul_inv, mul_comm]
-  have hsmall' : 4 * Real.exp 4 * (c * M * D) ≤ 1 := by
-    rw [hmass] at hsmall
-    exact (le_of_eq (by ring)).trans hsmall
-  have h4 : (1 : ℝ) ≤ 4 * Real.exp 4 := by linarith [Real.add_one_le_exp (4 : ℝ)]
-  have hαD : c * M * D ≤ 1 := (le_mul_of_one_le_left (by positivity) h4).trans hsmall'
-  have hum' : ∀ x, Measurable (u · x) := fun x => hum.comp (measurable_id.prodMk measurable_const)
-  obtain ⟨hψm, hψb, -⟩ := fieldFixedPoint_spec hu hum' huc (by positivity)
-    (by rwa [← mul_assoc] at hsmall') q (α := c * M)
+  obtain ⟨c, hcN⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
+  have hc : 0 ≤ c := by rw [hcN]; positivity
+  have hcD : 0 ≤ c * D := mul_nonneg hc ((abs_nonneg _).trans (hu 0 0))
+  have hmass : (M : ℝ) / ((N : ℝ) + 1) = c * M := by rw [hcN, one_div_mul_eq_div]
+  rw [mul_sub_pStar_succ_eq_integral_log hu hum hsymm, hmass, ← hcN]
+  rw [hmass] at hsmall
+  obtain ⟨hψm, hψb, -⟩ := fieldFixedPoint_spec hu
+    (fun x => hum.comp (measurable_id.prodMk measurable_const)) huc (by positivity) hsmall q
+  rw [mul_assoc] at hsmall
+  have hone : c * M * D ≤ 1 :=
+    le_one_of_four_mul_exp_four_mul_le_one (by nlinarith [M.cast_nonneg (α := ℝ)]) hsmall
   obtain ⟨hgm, hgb⟩ := measurable_meanField_and_abs_le (m := M) hum hu hc q
-  have hg1 (t : ℝ) : |meanField[c, u, q, M] t| ≤ 1 := (hgb t).trans hαD
-  have hT : Measurable fun p : ℝ × ℝ => T p.1 p.2 := by fun_prop
-  -- the Gibbs laws of the old system as a kernel
-  have hE : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) => pairFieldEnergy c u (θ p.1 p.2) :=
-    (measurable_pairFieldSum hum c univ measurable_pi_apply).comp
-      (measurable_pi_iff.mpr fun i => by dsimp [θ]; fun_prop)
+  have hT : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
+  -- the second-order cavity estimate against the exact mean field, the old Gibbs law as a kernel
   let κ : Kernel (Fin M → ℝ) (Fin M → ℝ) :=
-    ⟨fun z => P.tilted fun ξ => pairFieldEnergy c u (θ z ξ), Measure.measurable_tilted _ hE⟩
+    ⟨fun z => (Measure.pi fun _ : Fin M => γ).tilted fun ξ =>
+      pairFieldEnergy c u fun k => √q * z k + √(1 - q) * ξ k, Measure.measurable_tilted _
+        (measurable_pairFieldEnergy_mul_add_mul hum c √q √(1 - q))⟩
   have : IsMarkovKernel κ := ⟨fun z => isProbabilityMeasure_pi_tilted_pairFieldEnergy hum hu c q z⟩
-  -- the second-order cavity estimate against the exact mean field
-  have hF : Measurable fun p : (((Fin M → ℝ) × (Fin M → ℝ)) × ℝ) × ℝ =>
-      c * ∑ i, u (θ p.1.1.1 p.1.1.2 i) (T p.1.2 p.2) := by
-    refine (Finset.measurable_sum univ fun i _ => ?_).const_mul c
-    exact hum.comp (Measurable.prodMk (by fun_prop) (by fun_prop))
-  have hFb (z a : Fin M → ℝ) (z' ξ' : ℝ) : |c * ∑ i, u (θ z a i) (T z' ξ')| ≤ 1 := by
-    have := Finset.abs_mul_sum_le_mul_card_mul_of_abs_le hc univ _ fun i _ =>
-      hu (θ z a i) (T z' ξ')
-    rw [card_univ, Fintype.card_fin] at this
-    exact this.trans hαD
-  have hcav := abs_integral_integral_log_integral_integral_exp_sub_le (κ := κ) (P := P)
-    (ρ := γ) (ν := γ) (F := fun z a z' ξ' => c * ∑ i, u (θ z a i) (T z' ξ')) hF hFb
-    (G := fun z' ξ' => meanField[c, u, q, M] (T z' ξ')) (fun _ _ => rfl) (S := 8 * (c * D))
-    fun z' ξ' => integral_integral_sq_sub_meanField_le hum hu huc hsymm hc q hsmall' (T z' ξ')
+  have hcav := abs_integral_integral_log_integral_integral_exp_sub_le (κ := κ)
+    (P := Measure.pi fun _ : Fin M => γ) (ρ := γ) (ν := γ)
+    (F := fun z a z' ξ' => c * ∑ k, u (√q * z k + √(1 - q) * a k) (√q * z' + √(1 - q) * ξ'))
+    ((measurable_freshPairField hum c √q √(1 - q)).comp
+      (f := fun p : (((Fin M → ℝ) × (Fin M → ℝ)) × ℝ) × ℝ =>
+        ((p.1.1.1, p.1.2), (p.1.1.2, p.2))) (by fun_prop))
+    (B := 1) (fun z a z' ξ' => le_trans (by
+      simpa using abs_mul_sum_le_mul_card_mul_of_abs_le hc univ _ fun k _ =>
+        hu (√q * z k + √(1 - q) * a k) (√q * z' + √(1 - q) * ξ')) hone)
+    (G := fun z' ξ' => meanField[c, u, q, M] (√q * z' + √(1 - q) * ξ')) (fun _ _ => rfl)
+    (S := 8 * (c * D)) fun _ _ => integral_integral_sq_sub_meanField_le hum hu huc hsymm hc q
+      hsmall _
   -- the mean field against the fixed point
-  have hmf := abs_meanField_sub_fieldFixedPoint_le hum hu huc hsymm hc q hsmall' M le_rfl
-  have hL (z' : ℝ) : |Real.log (∫ ξ', Real.exp (meanField[c, u, q, M] (T z' ξ')) ∂γ) -
-      Real.log (∫ ξ', Real.exp (fieldFixedPoint u (c * M) q (T z' ξ')) ∂γ)| ≤
-        Real.exp 2 * (14 * (c * D)) := by
-    have hs : Measurable fun ξ' => T z' ξ' := hT.comp (measurable_const.prodMk measurable_id)
-    refine (abs_log_integral_exp_sub_le_exp_mul_integral_abs_sub (hgm.comp hs).aemeasurable
-      (hψm.comp hs).aemeasurable (B := 1) (ae_of_all _ fun _ => hg1 _)
-      (ae_of_all _ fun _ => hψb _)).trans ?_
-    rw [mul_one]
-    gcongr
-    simpa using integral_mono_of_nonneg (μ := γ) (ae_of_all _ fun _ => abs_nonneg _)
-      (integrable_const _)
-      (ae_of_all _ fun ξ' => hmf (T z' ξ'))
-  have hLm {f : ℝ → ℝ} (hf : Measurable f) :
-      Measurable fun z' => Real.log (∫ ξ', Real.exp (f (T z' ξ')) ∂γ) :=
-    ((hf.comp hT).exp.stronglyMeasurable.integral_prod_right' (ν := γ)).measurable.log
-  have hLb {f : ℝ → ℝ} (hf : Measurable f) (hb : ∀ t, |f t| ≤ 1) (z' : ℝ) :
-      |Real.log (∫ ξ', Real.exp (f (T z' ξ')) ∂γ)| ≤ 1 :=
-    abs_log_integral_exp_le_of_ae_abs_le (hf.comp (hT.comp (measurable_const.prodMk
-      measurable_id))).aemeasurable (ae_of_all _ fun _ => hb _)
-  have hdiff : |(∫ z', Real.log (∫ ξ', Real.exp (meanField[c, u, q, M] (T z' ξ')) ∂γ) ∂γ) -
-      Epress[u, (M : ℝ) / ((N : ℝ) + 1), q]| ≤ Real.exp 2 * (14 * (c * D)) := by
-    rw [hmass, ← integral_sub (integrable_of_measurable_bound (hLm hgm) (hLb hgm hg1))
-      (integrable_of_measurable_bound (hLm hψm) (hLb hψm hψb))]
-    exact abs_integral_le_of_forall_abs_le _ hL
-  dsimp only at key
-  rw [key]
-  calc _ ≤ Real.exp (2 * 1) / 2 * (8 * (c * D)) + Real.exp 2 * (14 * (c * D)) :=
-        (abs_sub_le _ _ _).trans (add_le_add hcav hdiff)
-    _ = 18 * Real.exp 2 * (1 / ((N : ℝ) + 1) * D) := by rw [mul_one]; ring
+  have hdiff := abs_integral_log_integral_exp_sub_le (P := γ) (μ := γ)
+    (E₁ := fun z' ξ' => meanField[c, u, q, M] (√q * z' + √(1 - q) * ξ'))
+    (E₂ := fun z' ξ' => fieldFixedPoint u (c * M) q (√q * z' + √(1 - q) * ξ'))
+    (hgm.comp hT) (hψm.comp hT) (B := 1) (fun _ _ => (hgb _).trans hone) (fun _ _ => hψb _)
+    fun _ _ => abs_meanField_sub_fieldFixedPoint_le hum hu huc hsymm hc q hsmall M le_rfl _
+  refine (abs_sub_le _ _ _).trans ((add_le_add hcav hdiff).trans ?_)
+  have := mul_le_mul_of_nonneg_right (Real.one_le_exp (zero_le_two (α := ℝ))) hcD
+  rw [mul_one]
+  linarith
 
 /-- **Talagrand (5.91) at rate `K/N` (Exercise 5.5.9).** There is a universal `c₀` such that for a
 bounded symmetric measurable two-body potential `u`, continuous in its second argument, with

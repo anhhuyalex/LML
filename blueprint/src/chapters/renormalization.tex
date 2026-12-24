@@ -3112,7 +3112,8 @@ The directory \texttt{Optimization/Renormalization/DeepLinear} contains:
   \item[\texttt{LogNormalLimit.lean}] The weak limit when the depth grows together with the widths.
   \item[\texttt{LargeDepth.lean}] The almost sure behaviour for bounded widths and growing depth.
   \item[\texttt{WeightLaw.lean}] An example with weights that are not Gaussian.
-  \item[\texttt{BalancedFlow.lean}] Training of a network with balanced weights by gradient flow.
+  \item[\texttt{BalancedFlow.lean}, \texttt{BalancedFlowRate.lean}] Training of a network with balanced
+    weights by gradient flow, and the rate of the loss.
 \end{description}
 
 Conventions of the Lean statements:
@@ -4066,13 +4067,77 @@ $f(\theta(t))=2+e^{-2t}$.
 \end{proof}
 \end{proposition}
 
+\begin{lemma}[Comparison for a power law]\label{lem:dln:powerComparison}
+\lean{rpow_le_of_hasDerivAt_le_rpow, le_rpow_of_rpow_le_hasDerivAt}
+\litsource{No source found; standard}
+Let $y>0$ be continuous on $[a,t]$ and differentiable inside, and let $p\ge0$.  If $y'\le c\,y^{1-p}$, then
+$y(t)^p\le y(a)^p+pc\,(t-a)$.  If $y'\ge c\,y^{1-p}$, then $y(t)^p\ge y(a)^p+pc\,(t-a)$.
+
+\begin{proof}
+The derivative of $y^p$ is $p\,y^{p-1}y'$.  Apply the mean value inequality.
+\end{proof}
+\end{lemma}
+
+\begin{theorem}[Rate of the loss for balanced weights]\label{thm:dln:balancedRate}
+\lean{NeuralNetwork.exists_rpow_le_loss, NeuralNetwork.exists_loss_le_rpow,
+NeuralNetwork.balancedFlow_loss_isTheta, NeuralNetwork.balancedFlow_loss_isTheta_iff,
+NeuralNetwork.balancedFlow_norm_isTheta, NeuralNetwork.tendsto_integral_norm_pow_atTop,
+NeuralNetwork.exists_integral_mul_loss_le, NeuralNetwork.exists_norm_balancedFlow_le}
+\uses{lem:dln:balancedDecrease, thm:dln:balancedEnergy, lem:dln:powerComparison}
+\litsource{No source found for this form; for the squared loss, power-law data and $p<1$ the exponent is that of
+Watanabe--Karakida--Teramae \cite{watanabe2026depth}, Theorem~F.1, see the text after the proof}
+Let $f$ be convex and differentiable, and let $z$ solve the balanced flow on $[0,\infty)$.  Suppose that there are $q>0$, $a>0$
+and $b$ such that for all large $R$
+\[
+f(x)\ge aR^{-q}\ \text{ for all }\|x\|\le R,\qquad\text{and}\qquad f(u)\le bR^{-q}\ \text{ for some }\|u\|\le R .
+\]
+\begin{enumerate}
+  \item There is $c>0$ with $f(\theta(t))\ge c\,t^{-qL/(qL+2)}$ for all large $t$.  There is no condition on the start.
+  \item The loss $f(\theta(t))$ has the exact order $t^{-qL/(qL+2)}$ if and only if $f(\theta(t_0))<f(0)$ for some $t_0\ge0$.
+    Then also $\|z(t)\|$ has the exact order $t^{1/(qL+2)}$, and $\|\theta(t)\|=\|z(t)\|^L$.
+\end{enumerate}
+
+\begin{proof}
+Put $k=qL+L+1$ and $S(t)=s(t)$, so $S'=\|z\|^{L-1}$.  In Theorem~\ref{thm:dln:balancedEnergy} take $u$ with $\|u\|\le R$ and
+$f(u)\le bR^{-q}$, where $R$ is a large multiple of $(1+S)^{L/k}$.  This gives
+\[
+S\,f(\theta)\le C(1+S)^{(L+1)/k},\qquad \|z\|\le C(1+S)^{1/k}.
+\]
+The second bound and Lemma~\ref{lem:dln:powerComparison} with exponent $(qL+2)/k$ give $(1+S)^{(qL+2)/k}\le Ct$ for $t\ge1$.  So
+$\|z\|\le Ct^{1/(qL+2)}$, and the lower bound of $f$ on balls gives (1).
+
+Now let $f(\theta(t_0))<f(0)$.  The loss decreases and $f$ is continuous at $0$, so $\|\theta\|$ stays above a positive constant
+after $t_0$, and $S\to\infty$.  The first bound gives $f(\theta)\le C(1+S)^{-qL/k}$ for large $t$.  By the lower bound of $f$ on balls a loss of
+this size needs $\|z\|\ge c(1+S)^{1/k}$.  Lemma~\ref{lem:dln:powerComparison} gives $(1+S)^{(qL+2)/k}\ge ct$, and the upper bound follows.
+Conversely, if the loss has this order it tends to $0$, and $f(0)>0$.
+\end{proof}
+\end{theorem}
+
+The exponent $qL/(qL+2)$ grows with $L$ and tends to $1$.  For the squared loss with eigenvalues of order $i^{-a}$, target
+coefficients of order $i^{-b}$ and $p=(a+2b-1)/a\in(0,1)$ one expects $q=2p/(1-p)$, which gives the exponent $pL/(1+p(L-1))$ of the source.
+This value of $q$ is not formalized yet.  The existence of a solution of the balanced flow, and its derivation from gradient flow
+on the matrices, are not formalized either.
+
+\begin{corollary}[One layer]\label{cor:dln:gradientFlowRate}
+\lean{ConvexOpt.ForwardGFTrajectory.loss_isTheta}
+\uses{thm:dln:balancedRate}
+\litsource{No source found for this form}
+Let $f$ be as in Theorem~\ref{thm:dln:balancedRate}.  Along gradient flow $\dot w=-\nabla f(w)$ the loss $f(w(t))$ has the exact order
+$t^{-q/(q+2)}$, for every start.
+
+\begin{proof}
+For $L=1$ the time $s(t)$ is $t$, so it tends to infinity without a condition.
+\end{proof}
+\end{corollary}
+
 \begin{remark}[Which starts are bad]\label{rem:dln:balancedStart}
-\uses{thm:dln:balancedEnergy, prop:dln:balancedStuck}
+\uses{thm:dln:balancedEnergy, prop:dln:balancedStuck, thm:dln:balancedRate}
 \litsource{No source found}
 In the time $s$ the flow can reach $z=0$, but for $L\ge2$ the time $t$ is then infinite: the integral of
 $\|z\|^{-(L-1)}\,ds$ diverges.  So $s(T)$ stays bounded, and Theorem~\ref{thm:dln:balancedEnergy} gives no decay.  A rate for the
 loss therefore needs a condition on the start, for example that the loss at some time is smaller than $f(0)$, the loss of the
-zero predictor.  Then the decreasing loss keeps $\theta$ away from $0$, and $s(T)$ grows at least linearly.  This remark is not formalized.
+zero predictor.  Theorem~\ref{thm:dln:balancedRate} shows that this condition is necessary and
+sufficient.  The statement on the time to reach $0$ is not formalized.
 \end{remark}
 
 \section{Dependence on the law of the weights}

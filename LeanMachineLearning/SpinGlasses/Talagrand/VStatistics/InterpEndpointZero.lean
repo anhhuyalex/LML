@@ -71,83 +71,47 @@ theorem integral_pi_tilted_spinLaw_decoupled_endpoint {N M : ℕ} {W : (Fin M �
             Real.log (∫ z, Real.exp (W fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ *
               (∑ i, g k i * ((σ i : ℤˣ) : ℝ)) + Real.sqrt (1 / ((N : ℝ) + 1)) * z k)
               ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1))) := by
-  -- absorb the external field into the energy
-  have hH : Measurable fun x : SmartPathState N M => h x.1.1 + ((x.1.2 : ℤˣ) : ℝ) * β :=
-    (measurable_of_countable (fun σ : PerceptronSpin N => h σ.1 + ((σ.2 : ℤˣ) : ℝ) * β)).comp
-      measurable_fst
-  have hbase : (((Measure.count : Measure (PerceptronSpin N)).withDensity fun σ =>
-            ENNReal.ofReal (Real.exp (h σ.1 + ((σ.2 : ℤˣ) : ℝ) * β))).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-          (smartPathFieldEnergy W 0 ((g, a), y)) =
-      (smartPathBase N M).tilted fun x : SmartPathState N M =>
-        (h x.1.1 + ((x.1.2 : ℤˣ) : ℝ) * β) + smartPathFieldEnergy W 0 ((g, a), y) x := by
-    rw [prod_withDensity_left (measurable_of_countable _)]
-    exact Measure.tilted_withDensity_exp (smartPathBase N M) hH
-  simp_rw [hbase]
-  -- integrate out the auxiliary Gaussian coordinates
-  obtain ⟨A, hA⟩ : ∃ A : (Fin N → ℤˣ) → ℝ, A = fun σ => h σ +
-      Real.log (∫ z, Real.exp (W fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ *
-        (∑ i, g k i * ((σ i : ℤˣ) : ℝ)) + Real.sqrt (1 / ((N : ℝ) + 1)) * z k)
-        ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)) := ⟨_, rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : (Fin 2 → PerceptronSpin N) → ℝ, G = fun σ =>
-      ((((σ 0).2 : ℤˣ) : ℝ) * (((σ 1).2 : ℤˣ) : ℝ) - q) * F (fun l => (σ l).1) :=
-    ⟨_, rfl⟩
-  have hE : (fun x : SmartPathState N M => (h x.1.1 + ((x.1.2 : ℤˣ) : ℝ) * β) +
-      smartPathFieldEnergy W 0 ((g, a), y) x) = fun p : PerceptronSpin N × (Fin M → ℝ) =>
-      (h p.1.1 + ((p.1.2 : ℤˣ) : ℝ) * (y + β)) +
-        W fun k => smartPathFieldNoAux 0 ((g, a), y) (p.1, 0) k +
-          Real.sqrt ((1 - 0) / ((N : ℝ) + 1)) * p.2 k := by
+  have hfin := isFiniteMeasure_withDensity_ofReal
+    (μ := (Measure.count : Measure (PerceptronSpin N))) (f := fun σ => Real.exp (h σ.1 +
+      ((σ.2 : ℤˣ) : ℝ) * β)) Integrable.of_finite.2
+  have hE : smartPathFieldEnergy W 0 ((g, a), y) = fun p : PerceptronSpin N × (Fin M → ℝ) =>
+      ((p.1.2 : ℤˣ) : ℝ) * y + W fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ *
+        (∑ i, g k i * ((p.1.1 i : ℤˣ) : ℝ)) + Real.sqrt (1 / ((N : ℝ) + 1)) * p.2 k := by
     funext p
-    simp only [smartPathFieldEnergy_eq, smartPathField_eq, smartPathFieldNoAux_eq, sub_zero,
-      Real.sqrt_one, mul_one]
-    ring
-  rw [hE]
-  have hstep := integral_pi_tilted_prod_add (A := PerceptronSpin N) (R := Fin 2)
-    (Measure.count : Measure (PerceptronSpin N)) (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (D := fun σ => h σ.1 + ((σ.2 : ℤˣ) : ℝ) * (y + β)) (measurable_of_countable _)
-    (M := ∑ τ : PerceptronSpin N, |h τ.1 + ((τ.2 : ℤˣ) : ℝ) * (y + β)|)
-    (fun σ => (le_abs_self _).trans (Finset.single_le_sum
-      (f := fun τ : PerceptronSpin N => |h τ.1 + ((τ.2 : ℤˣ) : ℝ) * (y + β)|)
-      (fun τ _ => abs_nonneg _) (Finset.mem_univ σ)))
-    (W := fun σ z => W fun k => smartPathFieldNoAux 0 ((g, a), y) (σ, 0) k +
-      Real.sqrt ((1 - 0) / ((N : ℝ) + 1)) * z k)
-    (measurable_from_prod_countable_right fun σ => hW.comp (by fun_prop)) (C := B)
-    (fun _ _ => hB _) (f := G) (measurable_of_countable G).aestronglyMeasurable
-  have hfun : (fun σ : PerceptronSpin N => (h σ.1 + ((σ.2 : ℤˣ) : ℝ) * (y + β)) +
-      Real.log (∫ z, Real.exp (W fun k => smartPathFieldNoAux 0 ((g, a), y) (σ, 0) k +
-        Real.sqrt ((1 - 0) / ((N : ℝ) + 1)) * z k)
-        ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1))) =
-      fun x : PerceptronSpin N => A x.1 + ((x.2 : ℤˣ) : ℝ) * (y + β) := by
-    funext σ
-    simp only [hA, smartPathFieldNoAux_eq, zero_div, Real.sqrt_zero, zero_mul, add_zero, sub_zero,
-      one_div]
-    ring
-  rw [hfun] at hstep
-  have hlhs : (∫ x : Fin 2 → SmartPathState N M,
-        ((((x 0).1.2 : ℤˣ) : ℝ) * (((x 1).1.2 : ℤˣ) : ℝ) - q) * F (fun l => (x l).1.1)
-      ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted fun p : SmartPathState N M =>
-        (h p.1.1 + ((p.1.2 : ℤˣ) : ℝ) * (y + β)) +
-          W fun k => smartPathFieldNoAux 0 ((g, a), y) (p.1, 0) k +
-            Real.sqrt ((1 - 0) / ((N : ℝ) + 1)) * p.2 k)) =
-      ∫ σ : Fin 2 → PerceptronSpin N, G σ ∂(Measure.pi fun _ : Fin 2 =>
-        (Measure.count : Measure (PerceptronSpin N)).tilted
-          fun x : PerceptronSpin N => A x.1 + ((x.2 : ℤˣ) : ℝ) * (y + β)) := by
-    rw [← hstep]
-    subst hG
-    rfl
-  rw [hlhs]
-  have hG' : G = fun σ => (F (fun l => (σ l).1) * ∏ r ∈ (Finset.univ : Finset (Fin 2)),
-        (((σ r).2 : ℤˣ) : ℝ)) - q * (F (fun l => (σ l).1) * ∏ r ∈ (∅ : Finset (Fin 2)),
-        (((σ r).2 : ℤˣ) : ℝ)) := by
-    funext σ
-    simp only [hG, Fin.prod_univ_two, Finset.prod_empty, mul_one]
-    ring
-  rw [hG', integral_sub (Integrable.of_finite) ((Integrable.of_finite).const_mul q),
-    integral_const_mul,
-    integral_pi_count_tilted_decoupled_spin (n := 2) (fun x => A x) (y + β) F Finset.univ,
-    integral_pi_count_tilted_decoupled_spin (n := 2) (fun x => A x) (y + β) F ∅]
-  simp only [Finset.card_univ, Fintype.card_fin, Finset.card_empty, pow_zero, one_mul, hA]
-  ring
+    simp [smartPathFieldEnergy_eq, smartPathField_eq, smartPathFieldNoAux_eq]
+  -- integrate out the auxiliary Gaussian coordinates and absorb the external field
+  rw [hE, integral_pi_tilted_prod_add (R := Fin 2) _ (Measure.pi fun _ : Fin M => gaussianReal 0 1)
+    (D := fun σ : PerceptronSpin N => ((σ.2 : ℤˣ) : ℝ) * y) (measurable_of_countable _) (M := |y|)
+    (fun σ => (le_abs_self _).trans_eq (by rw [abs_mul, abs_unit_intCast, one_mul]))
+    (W := fun σ z => W fun k => (Real.sqrt (N + 1 : ℕ))⁻¹ *
+      (∑ i, g k i * ((σ.1 i : ℤˣ) : ℝ)) + Real.sqrt (1 / ((N : ℝ) + 1)) * z k)
+    (measurable_from_prod_countable_right fun σ => hW.comp (by fun_prop)) (fun _ _ => hB _)
+    (f := fun σ => (((σ 0).2 : ℤˣ) * (((σ 1).2 : ℤˣ) : ℝ) - q) * F fun l => (σ l).1)
+    (measurable_of_countable _).aestronglyMeasurable,
+    Measure.tilted_withDensity_exp _ (measurable_of_countable _)]
+  generalize hA : (fun σ : Fin N → ℤˣ => h σ + Real.log (∫ z, Real.exp (W fun k =>
+    (Real.sqrt (N + 1 : ℕ))⁻¹ * (∑ i, g k i * ((σ i : ℤˣ) : ℝ)) +
+      Real.sqrt (1 / ((N : ℝ) + 1)) * z k) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1))) = A
+  have hfun (σ : PerceptronSpin N) := congrFun hA σ.1
+  simp only [← add_assoc, add_right_comm _ _ (Real.log _), hfun]
+  -- the last spins of the two replicas are independent of the old spins
+  have h2 := integral_pi_count_tilted_decoupled_spin A (y + β) F Finset.univ
+  have h0 := integral_pi_count_tilted_decoupled_spin A (y + β) F ∅
+  simp only [Fin.prod_univ_two, Finset.prod_empty, mul_one, Finset.card_univ, Fintype.card_fin,
+    Finset.card_empty, pow_zero, one_mul] at h2 h0
+  simp only [add_assoc, ← mul_add, add_comm β]
+  have h20 : _ - q * _ = _ := (congrArg₂ (fun a b => a - q * b) h2 h0).trans (sub_mul _ _ _).symm
+  rw [← h20, ← integral_const_mul, ← integral_sub .of_finite .of_finite]
+  refine integral_congr_ae (ae_of_all _ fun σ => ?_)
+  ring_nf
+
+/-- The second moment of `tanh` under `𝒩(0, v)`, in terms of a standard Gaussian. -/
+theorem integral_tanh_sq_gaussianReal (v : ℝ≥0) :
+    ∫ y, Real.tanh y ^ 2 ∂gaussianReal 0 v =
+      ∫ z, Real.tanh (z * √(v : ℝ)) ^ 2 ∂gaussianReal 0 1 := by
+  rw [gaussianReal_zero_eq_map_sqrt_mul, integral_map (by fun_prop)
+    (by fun_prop : AEStronglyMeasurable (fun y : ℝ => Real.tanh y ^ 2) _)]
+  simp only [mul_comm]
 
 /-- **Lemma 5.2.1 at `t = 0` with an external field: the iterated integral over `b_N` and `y`
 vanishes.** In the setting of `integral_pi_tilted_spinLaw_decoupled_endpoint`, let the external
@@ -170,11 +134,10 @@ theorem integral_integral_pi_tilted_spinLaw_decoupled_endpoint_eq_zero {N M : �
           (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
           (smartPathFieldEnergy W 0 ((g, a), y))) ∂gaussianReal 0 v₁ ∂gaussianReal 0 v₂ = 0 := by
   simp_rw [integral_pi_tilted_spinLaw_decoupled_endpoint hW hB h _ _ q g a F, integral_mul_const]
+  have hconv : (gaussianReal 0 v₂).conv (gaussianReal 0 v₁) = gaussianReal 0 (v₁ + v₂) := by
+    rw [gaussianReal_conv_gaussianReal, add_zero, add_comm]
   rw [integral_integral_tanh_sq_sub_eq_zero (gaussianReal 0 v₂) (gaussianReal 0 v₁) q, zero_mul]
-  rw [gaussianReal_conv_gaussianReal, add_zero, hq, gaussianReal_zero_eq_map_sqrt_mul,
-    integral_map (by fun_prop)
-      (by fun_prop : AEStronglyMeasurable (fun y : ℝ => Real.tanh y ^ 2) _)]
-  simp only [add_comm v₂, mul_comm]
+  rw [hconv, hq, integral_tanh_sq_gaussianReal]
 
 /-- **The endpoint `t = 0` of the interpolating system (Lemma 5.2.1 extended to (5.84)).**
 For the external fields `b_i = √(1 - s) z'_i √r` of (5.87) (the first `N` ones are collected in the
@@ -213,12 +176,13 @@ theorem integral_integral_pi_tilted_interpSpinLaw_endpoint_eq_zero {N M : ℕ}
     simp only [mul_one, NNReal.coe_add, NNReal.coe_mk, Real.coe_toNNReal _ (mul_nonneg hs₀ hr),
       Real.coe_toNNReal _ hr, hcsq]
     ring
+  have hconv : ((gaussianReal 0 1).map (c * ·)).conv (gaussianReal 0 (s * r).toNNReal) =
+      gaussianReal 0 r.toNNReal := by
+    rw [gaussianReal_map_const_mul, gaussianReal_conv_gaussianReal, hvar]
+    simp only [mul_zero, add_zero]
   have key := integral_integral_tanh_sq_sub_eq_zero ((gaussianReal 0 1).map (c * ·))
     (gaussianReal 0 (s * r).toNNReal) q (by
-      rw [gaussianReal_map_const_mul, gaussianReal_conv_gaussianReal, mul_zero, add_zero, hvar,
-        hq, gaussianReal_zero_eq_map_sqrt_mul, integral_map (by fun_prop)
-          (by fun_prop : AEStronglyMeasurable (fun y : ℝ => Real.tanh y ^ 2) _)]
-      simp only [mul_comm, Real.coe_toNNReal _ hr])
+      rw [hconv, hq, integral_tanh_sq_gaussianReal, Real.coe_toNNReal _ hr])
   rw [integral_map (by fun_prop)
     (StronglyMeasurable.integral_prod_right'
       (f := fun p : ℝ × ℝ => Real.tanh (p.2 + p.1) ^ 2 - q)

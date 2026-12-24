@@ -150,7 +150,8 @@ theorem exists_overlap_variance_le_smartPath_of_le_two
     rw [Fintype.card_fin, hv]
     exact crude_endpoint_bound_le (by positivity) hM2 hm hrle
   have hend := abs_sub_endpoints_le hu N M r.toNNReal (fun s => gObs[N, s, q]) hC
-  have hzero := integral_gObs_zero_eq_zero hu N M r.toNNReal q (by rw [hv]; exact hq)
+  have hzero := integral_gObs_zero_eq_zero (N := N) hfield.measurable hfield.le r.toNNReal q
+    (by rw [hv]; exact hq)
   have hsite := overlap_sq_le_two_div_add hsymm hu.measurable_uncurry N M r.toNNReal q hq1
   rw [hzero, sub_zero] at hend
   have := (le_abs_self _).trans hend

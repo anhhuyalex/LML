@@ -10,6 +10,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneSites
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 
 /-!
 # Pressure of the diluted model with unary clauses
@@ -25,6 +26,22 @@ open scoped NNReal
 
 namespace SpinGlasses
 
+/-- The one-site log-partition function of a Poisson number of independent unary clauses is
+integrable. -/
+theorem integrable_log_sum_exp_sum_range_unary {S T : Type*} [Fintype S] [MeasurableSpace T]
+    {θ : T → (Fin 1 → S) → ℝ} (hθm : ∀ s, Measurable fun t => θ t s) {B : T → ℝ}
+    (hθ : ∀ t s, |θ t s| ≤ B t) (ν : Measure T) [IsProbabilityMeasure ν] (hB : Integrable B ν)
+    (γ : ℝ≥0) :
+    Integrable (fun z : ℕ × (ℕ → T) => log (∑ s : S, exp (∑ j ∈ range z.1, θ (z.2 j) fun _ => s)))
+      ((poissonMeasure γ).prod (Measure.infinitePi fun _ : ℕ => ν)) := by
+  refine integrable_log_sum_exp_of_abs_le (fun s => (measurable_from_prod_countable_right
+    (f := fun z : ℕ × (ℕ → T) => ∑ j ∈ range z.1, θ (z.2 j) fun _ => s) fun n =>
+      Finset.measurable_fun_sum (range n) fun j _ =>
+        (hθm fun _ => s).comp (measurable_pi_apply j)).aemeasurable)
+    (integrable_and_integral_sum_range_infinitePi (ν := ν) hB
+      (integrable_natCast_poissonMeasure γ)).1
+    (ae_of_all _ fun _ _ => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun _ _ => hθ _ _))
+
 /-- With unary clauses, the normalized expected log partition function is its one-site value.
 The finite spin type and the mark law are arbitrary. -/
 theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [Nonempty ι]
@@ -38,17 +55,7 @@ theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [No
   let P := (poissonMeasure γ).prod (Measure.infinitePi fun _ : ℕ => ν)
   let E (z : ℕ × (ℕ → T)) (s : S) := ∑ j ∈ range z.1, θ (z.2 j) fun _ => s
   let G (z : ℕ × (ℕ → T)) := log (∑ s : S, exp (E z s))
-  have hEm (s : S) : Measurable (fun z => E z s) :=
-    measurable_from_prod_countable_right (f := fun z => E z s) fun n => by
-      change Measurable (fun y : ℕ → T => ∑ j ∈ range n, θ (y j) (fun _ => s))
-      exact Finset.measurable_sum _ fun j _ => (hθm (fun _ => s)).comp (measurable_pi_apply j)
-  have hEB (z : ℕ × (ℕ → T)) (s : S) : |E z s| ≤ ∑ j ∈ range z.1, B (z.2 j) :=
-    (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => hθ _ _)
-  have hBi : Integrable (fun z : ℕ × (ℕ → T) => ∑ j ∈ range z.1, B (z.2 j)) P :=
-    (integrable_and_integral_sum_range_infinitePi (ν := ν) hB
-      (integrable_natCast_poissonMeasure γ)).1
-  have hG : Integrable G P := by
-    exact integrable_log_sum_exp_of_abs_le (fun s => (hEm s).aemeasurable) hBi (ae_of_all _ hEB)
+  have hG : Integrable G P := integrable_log_sum_exp_sum_range_unary hθm hθ ν hB γ
   have hZ (ω : {I : Finset ι // I.card = 1} → ℕ × (ℕ → T)) :
       log (∑ σ, exp (dilutedEnergy 1 θ (fun I => (ω I).1) (fun I => (ω I).2) σ)) =
         ∑ i, G (ω (unaryClauseEquiv ι i)) := by
@@ -77,6 +84,53 @@ theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [No
   rw [integral_finsetSum _ fun i _ => hi i]
   simp_rw [hmean, sum_const, card_univ, nsmul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hN, one_mul]
 
+/-- The term of (6.105) for `r` unary clauses: there are no cavity spins, so the logarithm of the
+average is the one-site log-partition function minus `log 2`. -/
+theorem integral_log_termsCavityAverage_unary {T : Type*} [MeasurableSpace T]
+    {θ : T → (Fin 1 → ℤˣ) → ℝ} (hθm : ∀ s, Measurable (fun t => θ t s)) (ν : Measure T)
+    [IsProbabilityMeasure ν] (μ : Measure ℝ) [IsProbabilityMeasure μ] {r : ℕ}
+    (hi : Integrable (fun y : ℕ → T => log (∑ s : ℤˣ, exp (∑ j ∈ range r, θ (y j) fun _ => s)))
+      (Measure.infinitePi fun _ : ℕ => ν)) :
+    ∫ z : Fin r → ((Fin 1 → ℤˣ) → ℝ) × (Fin 0 → ℝ),
+        log (termsCavityAverage (fun j => (z j).1) fun i => (z i.1).2 i.2)
+        ∂Measure.pi (fun _ : Fin r => (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ)) =
+      ∫ y : ℕ → T, log (∑ s : ℤˣ, exp (∑ j ∈ range r, θ (y j) fun _ => s))
+        ∂Measure.infinitePi (fun _ : ℕ => ν) - log 2 := by
+  have hθ : Measurable θ := measurable_pi_iff.2 hθm
+  have : IsProbabilityMeasure (ν.map θ) :=
+    (Measure.isProbabilityMeasure_map_iff hθ.aemeasurable).2 inferInstance
+  let L (w : Fin r → (Fin 1 → ℤˣ) → ℝ) := log ((2 : ℝ)⁻¹ * ∑ s : ℤˣ, exp (∑ j, w j fun _ => s))
+  have hL : AEStronglyMeasurable L (Measure.pi fun _ : Fin r => ν.map θ) :=
+    (Measurable.log ((Finset.measurable_fun_sum _ fun s _ => (Finset.measurable_fun_sum _ fun j _ =>
+      (measurable_pi_apply (fun _ : Fin 1 => s)).comp (measurable_pi_apply j)).exp).const_mul
+        _)).aestronglyMeasurable
+  have h1 := measurePreserving_pi
+    (fun _ : Fin r => (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ)) (fun _ => ν.map θ)
+    fun _ => measurePreserving_fst
+  have h2 := (measurePreserving_pi (fun _ : Fin r => ν) (fun _ => ν.map θ)
+    fun _ => hθ.measurePreserving ν).comp (Measure.measurePreserving_prefixMap ν r)
+  calc _ = ∫ z : Fin r → ((Fin 1 → ℤˣ) → ℝ) × (Fin 0 → ℝ), L (fun j => (z j).1)
+        ∂Measure.pi (fun _ : Fin r => (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ)) := by
+        refine integral_congr_ae (ae_of_all _ fun z => ?_)
+        simp only [L, termsCavityAverage, Fintype.sum_unique, univ_eq_empty, prod_empty, one_mul,
+          Fin.snoc_zero]
+    _ = ∫ w, L w ∂Measure.pi fun _ : Fin r => ν.map θ :=
+        h1.integral_comp_of_aestronglyMeasurable hL
+    _ = ∫ y : ℕ → T, L (fun j => θ (y j)) ∂Measure.infinitePi (fun _ : ℕ => ν) :=
+        (h2.integral_comp_of_aestronglyMeasurable hL).symm
+    _ = ∫ y : ℕ → T, (log (∑ s : ℤˣ, exp (∑ j ∈ range r, θ (y j) fun _ => s)) - log 2)
+          ∂Measure.infinitePi (fun _ : ℕ => ν) := by
+        refine integral_congr_ae (ae_of_all _ fun y => ?_)
+        have hpos : 0 < ∑ s : ℤˣ, exp (∑ j ∈ range r, θ (y j) fun _ => s) :=
+          sum_pos (fun _ _ => exp_pos _) univ_nonempty
+        have hsum (s : ℤˣ) :
+            ∑ j : Fin r, θ (y j) (fun _ => s) = ∑ j ∈ range r, θ (y j) fun _ => s :=
+          Fin.sum_univ_eq_sum_range (fun k => θ (y k) fun _ => s) r
+        simp only [L, hsum]
+        rw [log_mul (by norm_num) hpos.ne', log_inv]
+        ring
+    _ = _ := integral_sub_const_of_isProbabilityMeasure _ _ _ hi
+
 /-- For a unary Ising clause, the finite-volume pressure agrees exactly with (6.105). -/
 theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
     [Fintype ι] [LinearOrder ι] [Nonempty ι] [MeasurableSpace T]
@@ -85,96 +139,17 @@ theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
     (ν : Measure T) [IsProbabilityMeasure ν] (hS : Integrable Sθ ν)
     (γ : ℝ≥0) (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     dilutedPressure ι 1 θ ν γ = dilutedPressureFormula θ ν γ μ := by
-  let V (r : ℕ) (y : ℕ → T) :=
-    log (∑ s : ℤˣ, exp (∑ j ∈ range r, θ (y j) fun _ => s))
-  let R := Measure.infinitePi fun _ : ℕ => ν
-  let u (t : T) (s : ℤˣ) := θ t (fun _ => s)
-  have hum (s : ℤˣ) : Measurable (fun t => u t s) := hθm _
-  have hu : Integrable (fun t => ∑ s, |u t s|) ν :=
-    integrable_finsetSum _ fun s _ =>
-      hS.mono' (continuous_abs.measurable.comp (hum s)).aestronglyMeasurable
-        (ae_of_all _ fun t => by simpa using hθ t (fun _ => s))
-  have hVi (r : ℕ) : Integrable (V r) R := integrable_log_sum_exp_range ν u hum hu r
-  have hVV : Integrable (fun r => ∫ y, V r y ∂R) (poissonMeasure γ) :=
-    integrable_integral_log_sum_exp_range ν u hum hu γ
-  have hVprod : Integrable (fun z : ℕ × (ℕ → T) => V z.1 z.2) ((poissonMeasure γ).prod R) := by
-    have hBm := (integrable_and_integral_sum_range_infinitePi (ν := ν) hS
-      (integrable_natCast_poissonMeasure γ)).1
-    exact integrable_log_sum_exp_of_abs_le
-      (fun s => (measurable_from_prod_countable_right
-        (f := fun z : ℕ × (ℕ → T) => ∑ j ∈ range z.1, u (z.2 j) s) fun r => by
-          change Measurable (fun y : ℕ → T => ∑ j ∈ range r, u (y j) s)
-          exact Finset.measurable_sum _ fun j _ =>
-            (hum s).comp (measurable_pi_apply j)).aemeasurable)
-      hBm (ae_of_all _ fun _ s => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun _ _ => hθ _ _))
-  rw [dilutedPressure_unary hθm hθ ν hS γ, integral_prod _ hVprod]
+  have hu : Integrable (fun t => ∑ s : ℤˣ, |θ t fun _ => s|) ν :=
+    integrable_finsetSum _ fun s _ => hS.mono'
+      (continuous_abs.measurable.comp (hθm _)).aestronglyMeasurable
+      (ae_of_all _ fun t => by simpa using hθ t fun _ => s)
+  rw [dilutedPressure_unary hθm hθ ν hS γ,
+    integral_prod _ (integrable_log_sum_exp_sum_range_unary hθm hθ ν hS γ)]
   simp only [dilutedPressureFormula, Nat.cast_zero, mul_zero, zero_mul, sub_zero]
-  have hinner (r : ℕ) :
-      (∫ z : Fin r → ((Fin 1 → ℤˣ) → ℝ) × (Fin 0 → ℝ),
-        log (termsCavityAverage (fun j => (z j).1) fun i => (z i.1).2 i.2)
-        ∂Measure.pi (fun _ : Fin r => (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ))) =
-      ∫ y, V r y ∂R - log 2 := by
-    let G (x : ((Fin 1 → ℤˣ) → ℝ) × (Fin 0 → ℝ)) := x.1
-    let F (y : ℕ → T) (j : Fin r) := θ (y j)
-    have hG : Measurable G := measurable_fst
-    have hF : Measurable F := measurable_pi_iff.2 fun j =>
-      (measurable_pi_iff.2 hθm).comp (measurable_pi_apply (j : ℕ))
-    let L (z : Fin r → ((Fin 1 → ℤˣ) → ℝ)) :=
-      log ((2 : ℝ)⁻¹ * ∑ s : ℤˣ, exp (∑ j, z j fun _ => s))
-    have hL : Measurable L := by
-      apply Measurable.log
-      exact (Finset.measurable_sum _ fun s _ =>
-        (Finset.measurable_sum _ fun j _ =>
-          (measurable_pi_apply (fun _ : Fin 1 => s)).comp (measurable_pi_apply j)).exp).const_mul _
-    have hGpush : (Measure.pi fun _ : Fin r =>
-        (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ)).map (fun z j => G (z j)) =
-        Measure.pi (fun _ : Fin r => ν.map θ) := by
-      rw [Measure.pi_map_pi (fun _ => hG.aemeasurable)]
-      congr 1
-      funext
-      exact Measure.fst_prod
-    have hFpush : R.map F = Measure.pi (fun _ : Fin r => ν.map θ) := by
-      have hθv : Measurable (fun (z : Fin r → T) (j : Fin r) => θ (z j)) :=
-        measurable_pi_iff.2 fun j => (measurable_pi_iff.2 hθm).comp (measurable_pi_apply j)
-      have hres : Measurable (fun (y : ℕ → T) (j : Fin r) => y j) :=
-        measurable_pi_iff.2 fun j => measurable_pi_apply _
-      change R.map ((fun (z : Fin r → T) j => θ (z j)) ∘
-        (fun (y : ℕ → T) (j : Fin r) => y j)) = _
-      rw [← Measure.map_map hθv hres]
-      have hprefix := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν)
-        (f := fun j : Fin r => (j : ℕ)) Fin.val_injective
-      rw [show R.map (fun (y : ℕ → T) (j : Fin r) => y j) =
-        Measure.pi (fun _ : Fin r => ν) by simpa [R, Measure.infinitePi_eq_pi] using hprefix]
-      exact Measure.pi_map_pi (fun _ => (measurable_pi_iff.2 hθm).aemeasurable)
-    have hLcomp (y : ℕ → T) : L (F y) = V r y - log 2 := by
-      have hpos : 0 < ∑ s : ℤˣ, exp (∑ j : Fin r, θ (y j) fun _ => s) :=
-        sum_pos (fun _ _ => exp_pos _) univ_nonempty
-      change log (2⁻¹ * ∑ s : ℤˣ, exp (∑ j : Fin r, θ (y j) fun _ => s)) =
-        log (∑ s : ℤˣ, exp (∑ j ∈ range r, θ (y j) fun _ => s)) - log 2
-      have hsum (s : ℤˣ) : ∑ j : Fin r, θ (y j) (fun _ => s) = ∑ j ∈ range r, θ (y j) fun _ => s :=
-        Fin.sum_univ_eq_sum_range (fun k => θ (y k) fun _ => s) r
-      rw [log_mul (by norm_num) hpos.ne', log_inv]
-      simp only [hsum]
-      ring
-    calc
-      _ = ∫ z, L (fun j => G (z j))
-          ∂Measure.pi (fun _ : Fin r => (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ)) := by
-        refine integral_congr_ae (ae_of_all _ fun z => ?_)
-        simp only [L, G, termsCavityAverage, Fintype.sum_unique, univ_eq_empty, prod_empty,
-          one_mul, Fin.snoc_zero]
-      _ = ∫ y, L (F y) ∂R := by
-        have hm : Measurable fun (z : Fin r → ((Fin 1 → ℤˣ) → ℝ) × (Fin 0 → ℝ)) j => G (z j) :=
-          measurable_pi_iff.2 fun j => hG.comp (measurable_pi_apply j)
-        rw [show (∫ z, L (fun j => G (z j)) ∂Measure.pi (fun _ : Fin r =>
-            (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ))) = ∫ w, L w ∂((Measure.pi
-              (fun _ : Fin r => (ν.map θ).prod (Measure.pi fun _ : Fin 0 => μ))).map
-                fun z j => G (z j)) from
-            (integral_map hm.aemeasurable hL.aestronglyMeasurable).symm,
-          hGpush, ← hFpush, integral_map hF.aemeasurable hL.aestronglyMeasurable]
-      _ = _ := by simp_rw [hLcomp, integral_sub_const_of_isProbabilityMeasure _ _ _ (hVi r)]
-  simp_rw [hinner]
-  rw [integral_sub hVV (integrable_const _)]
-  simp only [integral_const, probReal_univ, one_smul]
+  simp_rw [fun r => integral_log_termsCavityAverage_unary hθm ν μ
+    (integrable_log_sum_exp_range ν (fun t s => θ t fun _ => s) (fun _ => hθm _) hu r)]
+  rw [integral_sub_const_of_isProbabilityMeasure _ _ _
+    (integrable_integral_log_sum_exp_range ν (fun t s => θ t fun _ => s) (fun _ => hθm _) hu γ)]
   ring
 
 end SpinGlasses

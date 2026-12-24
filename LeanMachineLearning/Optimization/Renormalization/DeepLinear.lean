@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.DepthLimits
@@ -25,9 +26,9 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Weight
 /-!
 # Deep linear networks
 
-The file `BalancedFlow` treats training. All other files treat networks at Gaussian initialization.
-There the network is `S.eval id θ x` for a shape `S`. Every layer has its own weight variance and
-its own bias variance, and the hidden widths are arbitrary.
+The files `BalancedFlow` and `BalancedFlowRate` treat training. All other files treat networks at
+Gaussian initialization. There the network is `S.eval id θ x` for a shape `S`. Every layer has its
+own weight variance and its own bias variance, and the hidden widths are arbitrary.
 
 * `Basic`: the normalized Gram matrix of a batch, hidden widths and layerwise hyperparameters.
 * `GaussianLayer`: the law of the outputs of one layer.
@@ -44,4 +45,5 @@ its own bias variance, and the hidden widths are arbitrary.
 * `LargeDepth`: the output tends to zero when the depth grows at bounded width.
 * `WeightLaw`: an example with weights that are not Gaussian.
 * `BalancedFlow`: training of a network with balanced weights by gradient flow.
+* `BalancedFlowRate`: the rate at which the loss of such a network decreases.
 -/

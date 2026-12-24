@@ -213,6 +213,17 @@ noncomputable def siteDensityLaw (θ : T → (Fin (q + 1) → α) → ℝ) (ν :
 variable {η} {θ : T → (Fin (q + 1) → α) → ℝ} {Sθ : T → ℝ} [IsProbabilityMeasure η]
   [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
 
+/-- Reindexing the sites by a map `g : κ → ι`, for example the inclusion of a set of sites,
+commutes with taking the law of the vector of Gibbs densities. -/
+theorem map_comp_siteDensityLaw (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) (lam : ℝ≥0)
+    {ι κ : Type*} [Fintype ι] [LinearOrder ι] (g : κ → ι) :
+    (siteDensityLaw η θ ν lam ι).map (fun x k => x (g k)) =
+      (dilutedDisorder ι (q + 1) ν lam).map
+        (fun ω k => gibbsSiteDensity (q + 1) θ η (fun I => (ω I).1) (fun I => (ω I).2) (g k)) :=
+  Measure.map_map (measurable_pi_iff.2 fun k => measurable_pi_apply (g k))
+    (measurable_gibbsSiteDensity η hθm hθ)
+
 /-- Evaluating the vector of Gibbs densities at one site commutes with taking its law. -/
 theorem map_eval_siteDensityLaw (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, θ t x ≤ Sθ t) (ν : Measure T) (lam : ℝ≥0)

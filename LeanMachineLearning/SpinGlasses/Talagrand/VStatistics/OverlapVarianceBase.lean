@@ -74,7 +74,6 @@ theorem sqrt_integral_deleted_le {R : Type*} [Fintype R] {u w w₁ : ℝ → ℝ
           smartPathDisorder Pold v]) := by
   have h1 := integral_integral_pi_tilted_deleted_pairFieldEnergy_le_exp_mul hu c K t v
     (R := R) (Pold := Pold) h h0
-  dsimp only at h1
   have h2 := Real.sqrt_le_sqrt h1
   rw [Real.sqrt_mul (Real.exp_pos _).le] at h2
   have h3 : √(Real.exp (2 * Fintype.card R * (|c| * ((Finset.univ \ K).card : ℝ) * M * D))) =
