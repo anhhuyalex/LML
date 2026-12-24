@@ -96,7 +96,7 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
   have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
     integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
   let x : (ι × κ → ℤˣ) → ι → EuclideanSpace ℝ κ := fun a i =>
-    axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ))
+    patternScaling[k₀, s] (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ))
   let ν : (ι × κ → ℤˣ) → Measure (EuclideanSpace ℝ κ) := fun a =>
     hopfieldSmoothedGibbs β (fun _ => h) (x a)
   have hB : MeasurableSet hopfieldBall[L, β, m; k₀] := measurableSet_closedBall
@@ -154,7 +154,7 @@ theorem exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add
   have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
     integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
   let x : (ι × κ → ℤˣ) → ι → EuclideanSpace ℝ κ := fun a i =>
-    axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ))
+    patternScaling[k₀, s] (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ))
   let ν : (ι × κ → ℤˣ) → Measure (EuclideanSpace ℝ κ) := fun a =>
     hopfieldSmoothedGibbs β (fun _ => h) (x a)
   have hB : MeasurableSet hopfieldBall[L, β, m; k₀] := measurableSet_closedBall

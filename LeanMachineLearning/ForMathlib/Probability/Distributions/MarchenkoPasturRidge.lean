@@ -27,7 +27,7 @@ solution `ν` of the self-consistent equation `α ν - λ = ν / (1 + ν)`.
 
 public section
 
-open MeasureTheory Set Filter
+open MeasureTheory Set Filter TauCeti.Probability
 open scoped Topology
 
 namespace ProbabilityTheory
@@ -45,7 +45,7 @@ theorem eq_of_mul_sub_eq_div_one_add (hα : 0 < α) (hlam : 0 < lam) (hν : 0 < 
 /-- **The first ridge integral** of an isotropic design. -/
 theorem integral_inv_mul_add_marchenkoPastur_inv (hα : 0 < α) (hlam : 0 < lam) (hν : 0 < ν)
     (h : α * ν - lam = ν / (1 + ν)) :
-    ∫ s, (α * s + lam)⁻¹ ∂marchenkoPastur α⁻¹ = ν / (lam * (1 + ν)) := by
+    ∫ s, (α * s + lam)⁻¹ ∂marchenkoPastur α.toNNReal⁻¹ = ν / (lam * (1 + ν)) := by
   have hcongr : (fun s => (α * s + lam)⁻¹) = fun s => α⁻¹ * (s + lam / α)⁻¹ := by
     funext s
     rw [← mul_inv, mul_add, mul_div_cancel₀ _ hα.ne']
@@ -57,7 +57,8 @@ theorem integral_inv_mul_add_marchenkoPastur_inv (hα : 0 < α) (hlam : 0 < lam)
     field_simp
     ring
   rw [hcongr, integral_const_mul,
-    integral_inv_add_marchenkoPastur (inv_pos.2 hα) (div_pos hlam hα), hsqrt,
+    integral_inv_add_marchenkoPastur (inv_pos.2 (Real.toNNReal_pos.2 hα)) (div_pos hlam hα),
+    NNReal.coe_inv, Real.coe_toNNReal α hα.le, hsqrt,
     mul_comm lam (1 + ν), ← div_div ν (1 + ν) lam, h2]
   field_simp
   ring
@@ -130,16 +131,15 @@ theorem hasDerivAt_integral_inv_mul_add {μ : Measure ℝ} [IsFiniteMeasure μ]
 /-- The second ridge integral of an isotropic design. -/
 private theorem integral_inv_sq_marchenkoPastur_inv (hα : 0 < α) (hlam : 0 < lam) {ν : ℝ → ℝ}
     (hν : ∀ l, 0 < l → 0 < ν l) (h : ∀ l, 0 < l → α * ν l - l = ν l / (1 + ν l)) :
-    ∫ s, ((α * s + lam) ^ 2)⁻¹ ∂marchenkoPastur α⁻¹ =
+    ∫ s, ((α * s + lam) ^ 2)⁻¹ ∂marchenkoPastur α.toNNReal⁻¹ =
       ν lam / (lam ^ 2 * (1 + ν lam)) -
         (α - ((1 + ν lam) ^ 2)⁻¹)⁻¹ / (lam * (1 + ν lam) ^ 2) := by
-  have := isProbabilityMeasure_marchenkoPastur (inv_pos.2 hα)
   have h1 : 1 + ν lam ≠ 0 := (add_pos one_pos (hν lam hlam)).ne'
   have hd := (hasDerivAt_ridge_isotropic hα hlam hν h).1
-  have hI := hasDerivAt_integral_inv_mul_add (μ := marchenkoPastur α⁻¹)
-    ((ae_mem_Icc_marchenkoPastur _).mono fun s hs => hs.1) hα.le hlam
+  have hI := hasDerivAt_integral_inv_mul_add (μ := marchenkoPastur α.toNNReal⁻¹)
+    ((ae_mem_Icc_zero_marchenkoPastur _).mono fun s hs => hs.1) hα.le hlam
   have hG := hd.div ((hasDerivAt_id' lam).mul (hd.const_add 1)) (mul_ne_zero hlam.ne' h1)
-  have heq : (fun l => ∫ s, (α * s + l)⁻¹ ∂marchenkoPastur α⁻¹) =ᶠ[𝓝 lam]
+  have heq : (fun l => ∫ s, (α * s + l)⁻¹ ∂marchenkoPastur α.toNNReal⁻¹) =ᶠ[𝓝 lam]
       fun l => ν l / (l * (1 + ν l)) := by
     filter_upwards [Ioi_mem_nhds hlam] with l hl
     exact integral_inv_mul_add_marchenkoPastur_inv hα hl (hν l hl) (h l hl)
@@ -154,7 +154,7 @@ Loureiro notes. Here `ν` solves `α ν - λ = ν / (1 + ν)` for every penalty.
 theorem sq_mul_integral_inv_sq_mul_add_marchenkoPastur_inv (hα : 0 < α) (hlam : 0 < lam)
     {ν : ℝ → ℝ} (hν : ∀ l, 0 < l → 0 < ν l)
     (h : ∀ l, 0 < l → α * ν l - l = ν l / (1 + ν l)) :
-    lam ^ 2 * ∫ s, ((α * s + lam) ^ 2)⁻¹ ∂marchenkoPastur α⁻¹ =
+    lam ^ 2 * ∫ s, ((α * s + lam) ^ 2)⁻¹ ∂marchenkoPastur α.toNNReal⁻¹ =
       α * ν lam ^ 2 / ((1 + ν lam) ^ 2 * (α - ((1 + ν lam) ^ 2)⁻¹)) := by
   have h1 : 1 + ν lam ≠ 0 := (add_pos one_pos (hν lam hlam)).ne'
   have hne := (hasDerivAt_ridge_isotropic hα hlam hν h).2
@@ -185,27 +185,26 @@ Loureiro notes. -/
 theorem integral_mul_div_sq_mul_add_marchenkoPastur_inv (hα : 0 < α) (hlam : 0 < lam)
     {ν : ℝ → ℝ} (hν : ∀ l, 0 < l → 0 < ν l)
     (h : ∀ l, 0 < l → α * ν l - l = ν l / (1 + ν l)) :
-    ∫ s, α * s / (α * s + lam) ^ 2 ∂marchenkoPastur α⁻¹ =
+    ∫ s, α * s / (α * s + lam) ^ 2 ∂marchenkoPastur α.toNNReal⁻¹ =
       ((1 + ν lam) ^ 2)⁻¹ / (α - ((1 + ν lam) ^ 2)⁻¹) := by
-  have := isProbabilityMeasure_marchenkoPastur (inv_pos.2 hα)
   have h1 : 1 + ν lam ≠ 0 := (add_pos one_pos (hν lam hlam)).ne'
-  have hpos : ∀ᵐ s ∂marchenkoPastur α⁻¹, lam ≤ α * s + lam :=
-    (ae_mem_Icc_marchenkoPastur _).mono fun s hs => le_add_of_nonneg_left (mul_nonneg hα.le hs.1)
-  have hi1 : Integrable (fun s => (α * s + lam)⁻¹) (marchenkoPastur α⁻¹) := by
+  have hpos : ∀ᵐ s ∂marchenkoPastur α.toNNReal⁻¹, lam ≤ α * s + lam :=
+    (ae_mem_Icc_zero_marchenkoPastur _).mono fun s hs => le_add_of_nonneg_left (mul_nonneg hα.le hs.1)
+  have hi1 : Integrable (fun s => (α * s + lam)⁻¹) (marchenkoPastur α.toNNReal⁻¹) := by
     refine .of_bound (by fun_prop : Measurable fun s : ℝ => (α * s + lam)⁻¹).aestronglyMeasurable
       lam⁻¹ ?_
     filter_upwards [hpos] with s hs
     rw [norm_inv, Real.norm_of_nonneg (hlam.le.trans hs)]
     exact inv_anti₀ hlam hs
-  have hi2 : Integrable (fun s => ((α * s + lam) ^ 2)⁻¹) (marchenkoPastur α⁻¹) := by
+  have hi2 : Integrable (fun s => ((α * s + lam) ^ 2)⁻¹) (marchenkoPastur α.toNNReal⁻¹) := by
     refine .of_bound
       (by fun_prop : Measurable fun s : ℝ => ((α * s + lam) ^ 2)⁻¹).aestronglyMeasurable
       (lam ^ 2)⁻¹ ?_
     filter_upwards [hpos] with s hs
     rw [norm_inv, Real.norm_of_nonneg (sq_nonneg _)]
     exact inv_anti₀ (by positivity) (pow_le_pow_left₀ hlam.le hs 2)
-  have hsplit : ∫ s, α * s / (α * s + lam) ^ 2 ∂marchenkoPastur α⁻¹ =
-      ∫ s, ((α * s + lam)⁻¹ - lam * ((α * s + lam) ^ 2)⁻¹) ∂marchenkoPastur α⁻¹ := by
+  have hsplit : ∫ s, α * s / (α * s + lam) ^ 2 ∂marchenkoPastur α.toNNReal⁻¹ =
+      ∫ s, ((α * s + lam)⁻¹ - lam * ((α * s + lam) ^ 2)⁻¹) ∂marchenkoPastur α.toNNReal⁻¹ := by
     refine integral_congr_ae (hpos.mono fun s hs => ?_)
     have : α * s + lam ≠ 0 := (hlam.trans_le hs).ne'
     simp only

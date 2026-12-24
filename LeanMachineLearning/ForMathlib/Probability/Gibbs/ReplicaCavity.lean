@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The cavity derivative for a replica Gibbs average
@@ -30,6 +30,45 @@ namespace MeasureTheory
 variable {α K Ks R : Type*} [MeasurableSpace α] [Fintype K] [Fintype Ks] [Fintype R]
   {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
 
+omit [NeZero μ] in
+/-- A product of Gibbs laws with a linear energy is the Gibbs law on the replicas whose features are
+the sums over the replicas. -/
+theorem pi_tilted_linear_sum_elim {ι : Type*} [Fintype ι] {D : α → ℝ} {X : K → α → ℝ}
+    {Xs : Ks → α → ℝ} (hD : Measurable D) (hX : ∀ k, Measurable (X k))
+    (hXs : ∀ j, Measurable (Xs j)) (z : K ⊕ Ks → ℝ) :
+    (Measure.pi fun _ : ι => μ).tilted (fun σ => ∑ i, D (σ i) + ∑ l, z l *
+        Sum.elim (fun k σ => ∑ i, X k (σ i)) (fun j σ => ∑ i, Xs j (σ i)) l σ) =
+      Measure.pi fun _ : ι => μ.tilted fun a => D a + ∑ k, z (.inl k) * X k a +
+        ∑ j, z (.inr j) * Xs j a := by
+  have hm : Measurable fun a =>
+      D a + ∑ k, z (.inl k) * X k a + ∑ j, z (.inr j) * Xs j a :=
+    (hD.add (Finset.measurable_sum _ fun k _ =>
+    (hX k).const_mul _)).add (Finset.measurable_sum _ fun j _ => (hXs j).const_mul _)
+  rw [Measure.pi_tilted _ fun _ => hm.aemeasurable]
+  congr 1
+  funext σ
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.mul_sum,
+    Finset.sum_add_distrib, add_assoc]
+  rw [Finset.sum_comm (s := (Finset.univ : Finset K)),
+    Finset.sum_comm (s := (Finset.univ : Finset Ks))]
+
+omit [Fintype K] [Fintype Ks] in
+/-- The sum over the replicas of a measurable function is measurable. -/
+private theorem measurable_sum_comp_eval {ι : Type*} [Fintype ι] {g : α → ℝ} (hg : Measurable g) :
+    Measurable fun σ : ι → α => ∑ i, g (σ i) :=
+  Finset.measurable_sum _ fun i _ => hg.comp (measurable_pi_apply i)
+
+omit [MeasurableSpace α] in
+/-- The replica combination `F · (∑ₐ h(σᵃ) - |R| h(σ^{n+1}))` is bounded when `F` and `h` are. -/
+private theorem abs_mul_replica_combination_le {F : (R → α) → ℝ} {h : α → ℝ} {M B : ℝ}
+    (hFb : ∀ σ, |F σ| ≤ M) (hhb : ∀ a, |h a| ≤ B) (τ : Option R → α) :
+    |(F fun a => τ (some a)) * (∑ a, h (τ (some a)) - Fintype.card R * h (τ none))| ≤
+      M * (Fintype.card R * B + Fintype.card R * B) := by
+  refine abs_mul_le_mul_of_abs_le (hFb _) ((abs_sub _ _).trans (add_le_add
+    (Finset.abs_sum_le_card_mul_of_abs_le _ fun a => hhb _) ?_))
+  rw [abs_mul, Nat.abs_cast]
+  exact mul_le_mul_of_nonneg_left (hhb _) (Nat.cast_nonneg _)
+
 /-- **The cavity derivative of a replica Gibbs average** (Proposition 1.12.4, before the
 overlap algebra). For `F` a bounded measurable function of the replicas `R` and the Gibbs measure
 `ν_{r,ω} = μ.tilted (D + ∑ₖ sₖ(r) Zₖ(ω) Xₖ + ∑ⱼ cⱼ(r) X'ⱼ)` of the energy, the derivative of
@@ -40,7 +79,7 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
     {P : Measure Ω} {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ}
     {F : (R → α) → ℝ} {Eb B M : ℝ}
     (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hXs : ∀ j, Measurable (Xs j))
-    (hF : Measurable F) (hB : 0 ≤ B) (hM : 0 ≤ M)
+    (hF : Measurable F)
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (hXsb : ∀ j a, |Xs j a| ≤ B)
     (hFb : ∀ σ, |F σ| ≤ M)
     {Z : K → Ω → ℝ} (hZ : HasGaussianLaw (fun ω k => Z k ω) P)
@@ -64,122 +103,51 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
             ∂(Measure.pi fun _ : Option (Option R) => μ.tilted
               fun a => D a + ∑ k', s k' t * Z k' ω * X k' a + ∑ j', c j' t * Xs j' a) ∂P) t := by
   have := hZ.isProbabilityMeasure
-  set μB : Measure (Option (Option R) → α) := Measure.pi fun _ => μ with hμB
-  have : NeZero μB := by rw [hμB]; infer_instance
-  set cJ : ℝ := (Fintype.card (Option (Option R)) : ℝ) with hcJ
-  set DB : (Option (Option R) → α) → ℝ := fun σ => ∑ i, D (σ i) with hDB
-  set XB : K → (Option (Option R) → α) → ℝ := fun k σ => ∑ i, X k (σ i) with hXB
-  set XsB : Ks → (Option (Option R) → α) → ℝ := fun j σ => ∑ i, Xs j (σ i) with hXsB
-  set fB : (Option (Option R) → α) → ℝ := fun σ => F fun a => σ (some (some a)) with hfB
-  set Yk : K → (Option (Option R) → α) → ℝ := fun k σ =>
-    fB σ * (∑ a, X k (σ (some (some a))) - Fintype.card R * X k (σ (some none))) with hYk
-  set Rr : ((Option (Option R) → α) → ℝ) → (K ⊕ Ks → ℝ) → ℝ := fun Y' z =>
-    (∫ σ, Y' σ * Real.exp (DB σ + ∑ l, z l * Sum.elim XB XsB l σ) ∂μB) /
-      ∫ σ, Real.exp (DB σ + ∑ l, z l * Sum.elim XB XsB l σ) ∂μB with hRr
-  set gz : (K ⊕ Ks → ℝ) → α → ℝ := fun z a => D a + ∑ l, z l * Sum.elim X Xs l a with hgz
-  have hsumb : ∀ (g : α → ℝ) (b : ℝ), (∀ a, |g a| ≤ b) → ∀ σ : Option (Option R) → α,
-      |∑ i, g (σ i)| ≤ cJ * b := by
-    intro g b hg σ
-    exact Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hg (σ i)
-  have hmeassum : ∀ g : α → ℝ, Measurable g → Measurable fun σ : Option (Option R) → α =>
-      ∑ i, g (σ i) := fun g hg =>
-    Finset.measurable_sum _ fun i _ => hg.comp (measurable_pi_apply i)
-  have hXall : ∀ l, Measurable (Sum.elim X Xs l) := by
-    exact Sum.forall.2 ⟨hX, hXs⟩
-  have hXallb : ∀ l a, |Sum.elim X Xs l a| ≤ B := by
-    exact Sum.forall.2 ⟨hXb, hXsb⟩
-  have hgzm : ∀ z, Measurable (gz z) := fun z =>
-    hD.add (Finset.measurable_sum _ fun l _ => (hXall l).const_mul _)
-  have hgzb : ∀ z, ∀ a, |gz z a| ≤ Eb + ∑ l, |z l| * B := by
-    intro z a
-    exact abs_add_sum_mul_le _ z _ (hDb a) (fun l => hXallb l a)
-  have hprob : ∀ z, IsProbabilityMeasure (μ.tilted (gz z)) := fun z =>
-    isProbabilityMeasure_tilted_of_ae_le (hgzm z).aemeasurable
-      (Filter.Eventually.of_forall fun a => (le_abs_self _).trans (hgzb z a))
-  have hXallB : ∀ (l : K ⊕ Ks) (σ : Option (Option R) → α),
-      Sum.elim XB XsB l σ = ∑ i, Sum.elim X Xs l (σ i) := by
-    intro l σ; rcases l with k | j <;> rfl
-  have hexp : ∀ z σ, DB σ + ∑ l, z l * Sum.elim XB XsB l σ = ∑ i, gz z (σ i) := by
-    intro z σ
-    simp only [hXallB, hDB, hgz, Finset.mul_sum, Finset.sum_add_distrib]
-    rw [Finset.sum_comm]
-  have hRint : ∀ z Y', Rr Y' z = ∫ σ, Y' σ ∂(Measure.pi fun _ : Option (Option R) =>
-      μ.tilted (gz z)) := by
-    intro z Y'
-    rw [integral_pi_tilted_eq_div]
-    simp only [hRr, hexp]
-    rfl
-  have hfBm : Measurable fB := hF.comp (by fun_prop)
-  have hHm : ∀ k, Measurable fun τ : Option R → α => (F fun a => τ (some a)) *
-      (∑ a, X k (τ (some a)) - Fintype.card R * X k (τ none)) := fun k =>
-    (hF.comp (by fun_prop)).mul ((Finset.measurable_sum _ fun a _ =>
-      (hX k).comp (measurable_pi_apply _)).sub (((hX k).comp (measurable_pi_apply _)).const_mul _))
-  have hHb : ∀ (k : K) (τ : Option R → α), |(F fun a => τ (some a)) *
-      (∑ a, X k (τ (some a)) - Fintype.card R * X k (τ none))| ≤
-        M * (Fintype.card R * B + Fintype.card R * B) := by
-    intro k τ
-    rw [abs_mul]
-    refine mul_le_mul (hFb _) ?_ (abs_nonneg _) hM
-    refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-    · exact Finset.abs_sum_le_card_mul_of_abs_le _ fun a => hXb _ _
-    · rw [abs_mul, Nat.abs_cast]
-      exact mul_le_mul_of_nonneg_left (hXb _ _) (Nat.cast_nonneg _)
-  have hYm : ∀ k, Measurable (Yk k) := fun k =>
-    (hHm k).comp (show Measurable
-      (fun (σ : Option (Option R) → α) (o : Option R) => σ (some o)) from
-      measurable_pi_iff.2 fun o => measurable_pi_apply (some o))
-  have hYb : ∀ k σ, |Yk k σ| ≤ M * (Fintype.card R * B + Fintype.card R * B) :=
-    fun k σ => hHb k fun o => σ (some o)
-  have hYk' : ∀ k z, Rr (Yk k) z = Rr (fun σ => fB σ * XB k σ) z - Rr fB z * Rr (XB k) z := by
-    intro k z
-    rw [hRint, hRint, hRint, hRint]
-    exact integral_replica_combination_eq_cov (μ.tilted (gz z)) F (X k) hF hFb (hX k) (hXb k)
-  have hmain := hasDerivAt_integral_gibbs_cavity_path (μ := μB) (D := DB) (X := XB) (Xs := XsB)
-    (f := fB) (Y := Yk) (Eb := cJ * Eb) (B := cJ * B) (M := M)
-    (M' := M * (Fintype.card R * B + Fintype.card R * B)) Rr (fun Y' z => rfl)
-    (hmeassum D hD) (fun k => hmeassum _ (hX k)) (fun j => hmeassum _ (hXs j)) hfBm hYm
-    (mul_nonneg (Nat.cast_nonneg _) hB) hM (by positivity)
-    (fun σ => hsumb D Eb hDb σ) (fun k σ => hsumb _ B (hXb k) σ)
-    (fun j σ => hsumb _ B (hXsb j) σ) (fun σ => hFb _) hYb hYk' hZ hmean hδ hs hc hsC hcC
-  set zp : ℝ → Ω → K ⊕ Ks → ℝ := fun r ω => Sum.elim (fun k => s k r * Z k ω) (fun j => c j r)
-    with hzp
-  have hgeq : ∀ r ω, gz (zp r ω) =
-      fun a => D a + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a := by
-    intro r ω
-    funext a
-    simp only [hgz, hzp, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, add_assoc]
-  have hFR : ∀ (ν : Measure α) [IsProbabilityMeasure ν],
-      ∫ σ : Option (Option R) → α, fB σ ∂(Measure.pi fun _ => ν) =
-        ∫ ρ : R → α, F ρ ∂(Measure.pi fun _ => ν) := fun ν _ =>
+  obtain ⟨a₀⟩ := Measure.nonempty_of_neZero μ
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hFb fun _ => a₀)
+  have hFm : Measurable fun τ : Option R → α => F fun a => τ (some a) := hF.comp (by fun_prop)
+  have hHm (k : K) : Measurable fun τ : Option R → α => (F fun a => τ (some a)) *
+      (∑ a, X k (τ (some a)) - Fintype.card R * X k (τ none)) :=
+    hFm.mul ((Finset.measurable_sum _ fun a _ => (hX k).comp (measurable_pi_apply _)).sub
+      (((hX k).comp (measurable_pi_apply _)).const_mul _))
+  have hs' : Measurable fun (σ : Option (Option R) → α) (o : Option R) => σ (some o) := by fun_prop
+  have h := hasDerivAt_integral_gibbs_cavity_path
+    (μ := Measure.pi fun _ : Option (Option R) => μ) (D := fun σ => ∑ i, D (σ i))
+    (X := fun k σ => ∑ i, X k (σ i)) (Xs := fun j σ => ∑ i, Xs j (σ i))
+    (B := Fintype.card (Option (Option R)) * B)
+    (f := fun σ => F fun a => σ (some (some a)))
+    (Y := fun k σ => (F fun a => σ (some (some a))) *
+      (∑ a, X k (σ (some (some a))) - Fintype.card R * X k (σ (some none))))
+    (measurable_sum_comp_eval hD) (fun k => measurable_sum_comp_eval (hX k))
+    (fun j => measurable_sum_comp_eval (hXs j)) (hFm.comp hs') (fun k => (hHm k).comp hs')
+    (fun σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hDb (σ i))
+    (fun k σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hXb k (σ i))
+    (fun j σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hXsb j (σ i))
+    (fun σ => hFb _) (fun k σ => abs_mul_replica_combination_le hFb (hXb k) fun o => σ (some o))
+    (fun k z => by
+      rw [pi_tilted_linear_sum_elim hD hX hXs]
+      exact integral_replica_combination_eq_cov _ F (X k) hF hFb (hX k) (hXb k))
+    hZ hmean hδ hs hc hsC hcC
+  simp only [pi_tilted_linear_sum_elim hD hX hXs, Sum.elim_inl, Sum.elim_inr] at h
+  have hprob (r : ℝ) (ω : Ω) : IsProbabilityMeasure (μ.tilted
+      fun a => D a + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a) := by
+    refine isProbabilityMeasure_tilted ?_
+    simpa only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, add_assoc] using
+      integrable_exp_linear (μ := μ) (X := Sum.elim X Xs) hD (Sum.forall.2 ⟨hX, hXs⟩) hDb
+        (Sum.forall.2 ⟨hXb, hXsb⟩) (Sum.elim (fun k => s k r * Z k ω) fun j => c j r)
+  have hFR (ν : Measure α) [IsProbabilityMeasure ν] :
+      ∫ σ : Option (Option R) → α, F (fun a => σ (some (some a))) ∂(Measure.pi fun _ => ν) =
+        ∫ ρ : R → α, F ρ ∂(Measure.pi fun _ => ν) :=
     integral_pi_comp_injective ν (ρ := fun a : R => some (some a))
-      (fun a b hab => Option.some_injective _ (Option.some_injective _ hab)) F
-      hF.aestronglyMeasurable
-  have hfun : (fun r => ∫ ω, ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted
-        fun a => D a + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a) ∂P) =
-      fun r => ∫ ω, Rr fB (zp r ω) ∂P := by
-    funext r
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    simp only
-    rw [hRint, hFR, hgeq]
-  rw [hfun]
-  refine hmain.congr_deriv ?_
-  congr 1
+      ((Option.some_injective _).comp (Option.some_injective _)) F hF.aestronglyMeasurable
+  simp only [hFR] at h
+  refine h.congr_deriv (congrArg₂ _ ?_ ?_)
   · refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
-    congr 1
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    beta_reduce
-    rw [hRint, hRint, hRint, hgeq]
-    exact integral_replica_cov_identity' (μ.tilted _) _ (X l) (hHm k) (hHb k) (hX l) (hXb l)
+    simp only [← integral_replica_cov_identity' _ _ (X l) (hHm k)
+      (abs_mul_replica_combination_le hFb (hXb k)) (hX l) (hXb l)]
   · refine Finset.sum_congr rfl fun j _ => ?_
-    congr 1
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    beta_reduce
-    rw [hRint, hRint, hRint, hgeq]
-    exact integral_replica_cov_identity'
-      (μ.tilted fun a => D a + ∑ k', s k' t * Z k' ω * X k' a + ∑ j', c j' t * Xs j' a)
-      (fun τ : Option R → α => F fun a => τ (some a)) (Xs j)
-      (hF.comp (measurable_pi_iff.2 fun a => measurable_pi_apply (some a))) (M := M)
-      (fun τ => hFb _) (hXs j) (hXsb j)
+    simp only [← integral_replica_cov_identity' _ _ (Xs j) hFm (fun _ => hFb _) (hXs j) (hXsb j),
+      hFR]
 
 /-- **Continuity of the expected replica Gibbs average along an interpolation.**  If the
 coefficients `sₖ`, `cⱼ` are continuous then
@@ -189,84 +157,31 @@ theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsFiniteMeasure P] {D : α → ℝ} {X : K → α → ℝ} {Xs : Ks → α → ℝ}
     {F : (R → α) → ℝ} {Eb B M : ℝ}
     (hD : Measurable D) (hX : ∀ k, Measurable (X k)) (hXs : ∀ j, Measurable (Xs j))
-    (hF : Measurable F) (hB : 0 ≤ B) (hM : 0 ≤ M)
+    (hF : Measurable F)
     (hDb : ∀ a, |D a| ≤ Eb) (hXb : ∀ k a, |X k a| ≤ B) (hXsb : ∀ j a, |Xs j a| ≤ B)
-    (hFb : ∀ σ, |F σ| ≤ M) {Z : K → Ω → ℝ} (hZm : ∀ k, Measurable (Z k))
+    (hFb : ∀ σ, |F σ| ≤ M) {Z : K → Ω → ℝ} (hZm : ∀ k, AEMeasurable (Z k) P)
     {s : K → ℝ → ℝ} {c : Ks → ℝ → ℝ} (hs : ∀ k, Continuous (s k)) (hc : ∀ j, Continuous (c j)) :
     Continuous (fun r => ∫ ω, ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted
         fun a => D a + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a) ∂P) := by
-  set cR : ℝ := (Fintype.card R : ℝ) with hcR
-  set μB : Measure (R → α) := Measure.pi fun _ => μ with hμB
-  have : NeZero μB := by rw [hμB]; infer_instance
-  set DB : (R → α) → ℝ := fun σ => ∑ i, D (σ i) with hDB
-  set XB : K → (R → α) → ℝ := fun k σ => ∑ i, X k (σ i) with hXB
-  set XsB : Ks → (R → α) → ℝ := fun j σ => ∑ i, Xs j (σ i) with hXsB
-  set gz : (K ⊕ Ks → ℝ) → α → ℝ := fun z a => D a + ∑ l, z l * Sum.elim X Xs l a with hgz
-  have hsumb : ∀ (g : α → ℝ) (b : ℝ), (∀ a, |g a| ≤ b) → ∀ σ : R → α,
-      |∑ i, g (σ i)| ≤ cR * b := by
-    intro g b hg σ
-    exact Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hg (σ i)
-  have hmeassum : ∀ g : α → ℝ, Measurable g → Measurable fun σ : R → α => ∑ i, g (σ i) :=
-    fun g hg => Finset.measurable_sum _ fun i _ => hg.comp (measurable_pi_apply i)
-  have hXallB : ∀ (l : K ⊕ Ks) (σ : R → α),
-      Sum.elim XB XsB l σ = ∑ i, Sum.elim X Xs l (σ i) := by
-    intro l σ; rcases l with k | j <;> rfl
-  have hexp : ∀ z σ, DB σ + ∑ l, z l * Sum.elim XB XsB l σ = ∑ i, gz z (σ i) := by
-    intro z σ
-    simp only [hXallB, hDB, hgz, Finset.mul_sum, Finset.sum_add_distrib]
-    rw [Finset.sum_comm]
-  set Rr : ((R → α) → ℝ) → (K ⊕ Ks → ℝ) → ℝ := fun Y' z =>
-    (∫ σ, Y' σ * Real.exp (DB σ + ∑ l, z l * Sum.elim XB XsB l σ) ∂μB) /
-      ∫ σ, Real.exp (DB σ + ∑ l, z l * Sum.elim XB XsB l σ) ∂μB with hRr
-  have hRint : ∀ z, Rr F z = ∫ σ, F σ ∂(Measure.pi fun _ : R => μ.tilted (gz z)) := by
-    intro z
-    rw [integral_pi_tilted_eq_div]
-    simp only [hRr, hexp]
-    rfl
-  have hBB : 0 ≤ cR * B := mul_nonneg (Nat.cast_nonneg _) hB
-  have hcont : Continuous (Rr F) :=
-    continuous_gibbs_ratio_linear (μ := μB) (K := K ⊕ Ks) (X := Sum.elim XB XsB) (D := DB)
-      (Eb := cR * Eb) (B := cR * B) (M := M) Rr (fun _ _ => rfl) (hmeassum D hD)
-      (by rintro (k | j)
-          · exact hmeassum _ (hX k)
-          · exact hmeassum _ (hXs j)) hF hBB hM
-      (fun σ => hsumb D Eb hDb σ)
-      (by rintro (k | j) σ
-          · exact hsumb _ B (hXb k) σ
-          · exact hsumb _ B (hXsb j) σ) hFb
-  set zp : ℝ → Ω → K ⊕ Ks → ℝ := fun r ω => Sum.elim (fun k => s k r * Z k ω) (fun j => c j r)
-    with hzp
-  have hgeq : ∀ r ω, gz (zp r ω) =
-      fun a => D a + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a := by
-    intro r ω
-    funext a
-    simp only [hgz, hzp, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, add_assoc]
-  have hzm : ∀ r, Measurable (zp r) := by
-    intro r
-    refine measurable_pi_iff.2 fun l => ?_
-    rcases l with k | j
-    · simpa [hzp] using (hZm k).const_mul (s k r)
-    · simp [hzp]
-  have hfun : (fun r => ∫ ω, ∫ σ : R → α, F σ ∂(Measure.pi fun _ : R => μ.tilted
-        fun a => D a + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a) ∂P) =
-      fun r => ∫ ω, Rr F (zp r ω) ∂P := by
-    funext r
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    beta_reduce
-    rw [hRint, hgeq]
-  rw [hfun]
-  refine continuous_of_dominated (bound := fun _ => M) (fun r => ?_) (fun r => ?_)
-    (integrable_const M) (Filter.Eventually.of_forall fun ω => ?_)
-  · exact (hcont.measurable.comp (hzm r)).aestronglyMeasurable
-  · refine Filter.Eventually.of_forall fun ω => ?_
-    rw [Real.norm_eq_abs]
-    have := abs_gibbs_ratio_le (μ := μB) (K := K ⊕ Ks) (X := Sum.elim XB XsB) (D := DB)
-      (Y := F) (M := M) hFb (zp r ω)
-    simpa [hRr] using this
-  · refine hcont.comp ?_
-    refine continuous_pi fun l => ?_
-    rcases l with k | j
-    · exact (hs k).mul continuous_const
-    · exact hc j
+  have hcont := continuous_integral_tilted_linear (μ := Measure.pi fun _ : R => μ)
+    (D := fun σ => ∑ i, D (σ i)) (B := Fintype.card R * B)
+    (X := Sum.elim (fun k σ => ∑ i, X k (σ i)) fun j σ => ∑ i, Xs j (σ i))
+    (measurable_sum_comp_eval hD)
+    (Sum.forall.2 ⟨fun k => measurable_sum_comp_eval (hX k),
+      fun j => measurable_sum_comp_eval (hXs j)⟩) hF
+    (fun σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hDb (σ i))
+    (Sum.forall.2 ⟨fun k σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hXb k (σ i),
+      fun j σ => Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hXsb j (σ i)⟩) hFb
+  simp only [pi_tilted_linear_sum_elim hD hX hXs] at hcont
+  obtain ⟨a₀⟩ := Measure.nonempty_of_neZero μ
+  have hz (ω : Ω) : Continuous fun r => Sum.elim (fun k => s k r * Z k ω) fun j => c j r :=
+    continuous_pi (Sum.forall.2 ⟨fun k => (hs k).mul continuous_const, hc⟩)
+  have hm (r : ℝ) := hcont.measurable.comp_aemeasurable (aemeasurable_cavity_path
+    (aemeasurable_pi_iff.2 hZm) (fun k => s k r) fun j => c j r)
+  have hcz (ω : Ω) := hcont.comp (hz ω)
+  simp only [Function.comp_def, Sum.elim_inl, Sum.elim_inr] at hm hcz
+  exact continuous_of_dominated (bound := fun _ => M) (fun r => (hm r).aestronglyMeasurable)
+    (fun r => ae_of_all _ fun ω => norm_integral_le_of_forall_norm_le
+      ((abs_nonneg _).trans (hFb fun _ => a₀)) hFb) (integrable_const M) (ae_of_all _ hcz)
 
 end MeasureTheory

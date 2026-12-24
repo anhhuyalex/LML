@@ -24,7 +24,7 @@ Talagrand, Section 4.3, Proposition 4.3.13, (4.108). Write `ψ z = ∑ i, log co
   bound (4.80), the density formula (4.58) and the partition lower bound (4.71).
 * `SpinGlasses.exists_const_measureReal_smoothedGibbs_gt_le`: **Proposition 4.3.13** for the
   Hopfield sign patterns, from Proposition 4.3.8 and Lemma 4.3.11.
-* `SpinGlasses.exists_const_measureReal_axisScaling_le_of_opNorm_le`: the Gaussian step of
+* `SpinGlasses.exists_const_measureReal_scaledRows_le_of_opNorm_le`: the Gaussian step of
   (4.108)--(4.115), for rows with the coupling `β` along the pivot pattern and `β s²` along the
   other patterns, `0 ≤ s ≤ 1`.
 -/
@@ -32,7 +32,7 @@ Talagrand, Section 4.3, Proposition 4.3.13, (4.108). Write `ψ z = ∑ i, log co
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module Set
-open scoped RealInnerProductSpace
+open scoped InnerProductSpace RealInnerProductSpace
 
 universe u v w
 
@@ -287,12 +287,12 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
 the following holds. Let the rows `η` satisfy the hypotheses of
 `exists_const_measureReal_smoothedGibbs_le_of_penalty`, let `c` be a centre with
 `∑ i, ⟪η i, c⟫² ≤ N ‖c‖²` (for `c = τ m eₖ` this is an equality, since every `⟪η i, eₖ⟫² = 1`), and
-suppose `‖∑ i, (η i ⊗ η i - id)‖ ≤ θ`. Let `0 ≤ s ≤ 1`, `S = axisScaling e s`, and let `A` be a
-measurable set such that every `w = S z`, `z ∈ A`, is in `closedBall c ρ` and has
-`∑ i, min 1 ((⟪η i, w⟫² - m²)²) ≥ T > 0`. If `θ (2 ‖c‖ ρ + ρ²) ≤ T / 512` and
-`T ≤ 1024 a N ρ²`, with `a = 1 - β (1 - m²)`, then the smoothed Gibbs measure for the rows `S (η i)`
-satisfies `Ḡ A ≤ √(s² + (1 - s²) / a) (L a N ρ² / T) ^ (d / 2) exp (-β T / 2048)`. -/
-theorem exists_const_measureReal_axisScaling_le_of_opNorm_le :
+suppose `‖∑ i, (η i ⊗ η i - id)‖ ≤ θ`. Let `0 ≤ s ≤ 1`, `S = orthogonalScaling[ℝ ∙ e, s]`, and let
+`A` be a measurable set such that every `w = S z`, `z ∈ A`, is in `closedBall c ρ` and has
+`∑ i, min 1 ((⟪η i, w⟫² - m²)²) ≥ T > 0`. If `θ (2 ‖c‖ ρ + ρ²) ≤ T / 512` and `T ≤ 1024 a N ρ²`,
+with `a = 1 - β (1 - m²)`, then the smoothed Gibbs measure for the rows `S (η i)` satisfies
+`Ḡ A ≤ √(s² + (1 - s²) / a) (L a N ρ² / T) ^ (d / 2) exp (-β T / 2048)`. -/
+theorem exists_const_measureReal_scaledRows_le_of_opNorm_le :
     ∃ L : ℝ, 0 < L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι]
       [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
       [MeasurableSpace E] [BorelSpace E] (η : ι → E) {β : ℝ}, 1 ≤ β → 0 < Fintype.card ι →
@@ -303,16 +303,16 @@ theorem exists_const_measureReal_axisScaling_le_of_opNorm_le :
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4 → ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       ∀ {c : E} {ρ θ T : ℝ} {A : Set E}, MeasurableSet A →
       T ≤ 1024 * (1 - β * (1 - m ^ 2)) * Fintype.card ι * ρ ^ 2 →
-      (∀ z ∈ A, axisScaling e s z ∈ Metric.closedBall c ρ) → 0 < ρ →
+      (∀ z ∈ A, orthogonalScaling[ℝ ∙ e, s] z ∈ Metric.closedBall c ρ) → 0 < ρ →
       0 < T → ∑ i, ⟪η i, c⟫ ^ 2 ≤ Fintype.card ι * ‖c‖ ^ 2 →
       ‖∑ i, ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ E)‖ ≤ θ →
       θ * (2 * ‖c‖ * ρ + ρ ^ 2) ≤ T / 512 →
-      (∀ z ∈ A, T ≤ ∑ i, min 1 ((⟪η i, axisScaling e s z⟫ ^ 2 - m ^ 2) ^ 2)) →
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => axisScaling e s (η i)).real A ≤
+      (∀ z ∈ A, T ≤ ∑ i, min 1 ((⟪η i, orthogonalScaling[ℝ ∙ e, s] z⟫ ^ 2 - m ^ 2) ^ 2)) →
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => orthogonalScaling[ℝ ∙ e, s] (η i)).real A ≤
         √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) *
           (L * (1 - β * (1 - m ^ 2)) * Fintype.card ι * ρ ^ 2 / T) ^
             ((finrank ℝ E : ℝ) / 2) * Real.exp (-(β * T / 2048)) := by
-  obtain ⟨L, hL0, hL⟩ := exists_const_measureReal_axisScaling_smoothedGibbs_le.{u, v}
+  obtain ⟨L, hL0, hL⟩ := exists_const_measureReal_scaledRows_smoothedGibbs_le.{u, v}
   refine ⟨2048 * L, by positivity, ?_⟩
   intro ι E _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα s hs0 hs1 c ρ θ T A hA
     hTa hAB hρ hT hc hop hθ hTz
@@ -329,8 +329,8 @@ theorem exists_const_measureReal_axisScaling_le_of_opNorm_le :
     exact hmain.trans_eq (by ring_nf)
   rw [← ha] at ha0 hTa ⊢
   -- the pointwise bound (4.80), with the quadratic form bounded on the ball
-  set w : E := axisScaling e s z with hw
-  have hv : ‖w - c‖ ≤ ρ := by simpa [dist_eq_norm] using hAB z hz
+  set w : E := orthogonalScaling[ℝ ∙ e, s] z with hw
+  have hv : ‖w - c‖ ≤ ρ := mem_closedBall_iff_norm.1 (hAB z hz)
   have h1 := sum_log_cosh_sub_le_of_root η hβ hh hm hroot w
   have hQ := sum_sq_inner_sub_le_of_opNorm_le η hop hc hv
   have h2 := mul_le_mul_of_nonneg_left (hTz z hz) (by positivity : (0 : ℝ) ≤ β / 512)

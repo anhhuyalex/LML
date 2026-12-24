@@ -20,16 +20,16 @@ potential `u k ≤ 0` per constraint. Formally `F' = -𝔼⟨R₁₁⟩`, where 
 proves the integrated form `(κ - κ') 𝔼⟨R₁₁⟩_κ ≤ F(κ') - F(κ)` for all `κ, κ' > 0`, which holds for
 measurable potentials. Hence the mean self-overlap is nonincreasing in `κ`. It is also continuous.
 
-The file also has bounds for `F(κ)` which hold for every load `M ≤ 10 N`, and the fact that the
-Gaussian external field does not decrease `F`.
+The file also has an upper bound for `F(κ)`, which holds for every number `M` of constraints, and
+the fact that the Gaussian external field does not decrease `F`. A lower bound for loads less than
+two is in `ConfinementLowerBound.lean`.
 
 ## Main results
 
 * `SpinGlasses.sub_mul_selfOverlap_le_freeEnergy_sub`: the integrated derivative.
 * `SpinGlasses.antitoneOn_selfOverlap` and `SpinGlasses.continuousOn_selfOverlap`.
 * `SpinGlasses.integral_log_shcherbinaTirozziPartition_zero_field_le`: removal of the field.
-* `SpinGlasses.shcherbinaTirozzi_freeEnergy_le` and
-  `SpinGlasses.le_shcherbinaTirozzi_freeEnergy`: bounds for the free energy.
+* `SpinGlasses.shcherbinaTirozzi_freeEnergy_le`: the upper bound for the free energy.
 
 ## References
 

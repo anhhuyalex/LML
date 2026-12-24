@@ -244,7 +244,7 @@ private theorem integral_integral_pow_four_scaled_sub_mean_le_const {ι κ : Typ
       IsProbabilityMeasure hopfieldRowGibbs[ι, β, fun _ : ι => h, x] :=
     isProbabilityMeasure_tilted .of_finite
   refine integral_integral_pow_four_sub_mean_le_const fun ω σ => ?_
-  rw [axisScaling_single_apply]
+  rw [smul_id_add_smul_starProjection_single_apply]
   have h2 := abs_hopfieldMagnetization_apply_le_one (fun i k => ζ (i, k) ω) σ j
   split_ifs
   · exact h2
@@ -284,7 +284,7 @@ private theorem exists_const_scaledHopfieldGibbs_coord_pow_four_le :
   have hl4 := le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hl1
   have hD0 : 0 < D := one_pos.trans_le hD
   have hA : ‖patternScaling[k₀, s]‖ ≤ 1 :=
-    opNorm_axisScaling_le_one (by simp) (abs_le.2 ⟨by linarith, hs1⟩)
+    opNorm_smul_id_add_smul_starProjection_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
   rcases (Nat.succ_le_iff.2 hN).eq_or_lt with h1 | h2
   · refine (integral_integral_pow_four_scaled_sub_mean_le_const k₀ j ζ β h hs0 hs1).trans ?_
     rw [← h1]
@@ -292,7 +292,8 @@ private theorem exists_const_scaledHopfieldGibbs_coord_pow_four_le :
     positivity
   have hB2 : ∀ z ∈ hopfieldBall[L₁, β, m; k₀], ‖z‖ ≤ 2 := fun z hz =>
     norm_le_two_of_mem_hopfieldBall hL₁ hβ.le hm.le hm1.le hz
-  have h3 := hH ι κ k₀ hN hl1 hA (axisScaling_self (by simp) s) (fun z => z j) 1 2
+  have h3 := hH ι κ k₀ hN hl1 hA (smul_id_add_smul_starProjection_of_mem s
+      (Submodule.mem_span_singleton_self _)) (fun z => z j) 1 2
     (by fun_prop) zero_le_one
     (fun y _ z _ => by simpa using PiLp.norm_apply_le (y - z) j)
     fun z hz => (PiLp.norm_apply_le z j).trans (hB2 z hz)
@@ -342,7 +343,8 @@ theorem exists_const_scaledHopfieldGibbs_magnetization_pow_four_le :
   refine ⟨K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM s hs0 hs1
   have H := H k₀ hpiv hind hlaw hN hM hs0 hs1
-  refine ⟨by simpa only [axisScaling_single_apply, ite_true] using H k₀, fun j hj => ?_⟩
+  refine ⟨by simpa only [smul_id_add_smul_starProjection_single_apply, ite_true] using H k₀,
+    fun j hj => ?_⟩
   have h1 := integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw s β
     (fun _ => h) hj
   have h2 (ω : Ω) := integral_hopfieldMagnetizationGibbs_map_eq_spin patternScaling[k₀, s] β
@@ -351,7 +353,8 @@ theorem exists_const_scaledHopfieldGibbs_magnetization_pow_four_le :
   simp only [h2] at h1
   have h3 := H j
   rw [h1] at h3
-  simpa only [sub_zero, axisScaling_single_apply, ite_eq_right hj, mul_pow, integral_const_mul]
+  simpa only [sub_zero, smul_id_add_smul_starProjection_single_apply, ite_eq_right hj, mul_pow,
+    integral_const_mul]
     using h3
 
 /-- **Fourth moments of order `K / N²` of the magnetizations.** There is `L ≥ 1` such that for
@@ -379,7 +382,7 @@ theorem exists_const_hopfieldGibbs_magnetization_pow_four_le :
   refine ⟨K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
   have h1 := H k₀ hpiv hind hlaw hN hM zero_le_one le_rfl
-  simp only [axisScaling_one, ContinuousLinearMap.id_apply, one_pow, one_mul,
+  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply, one_pow, one_mul,
     ← tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] at h1
   refine ⟨fun j => ?_, h1.2⟩
   rcases eq_or_ne j k₀ with rfl | hj

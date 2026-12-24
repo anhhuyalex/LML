@@ -360,11 +360,10 @@ theorem hasDerivAt_ising_cavity_path_of_vector (N n : ℕ) (β q h t : ℝ)
               (skVectorCavityOverlap ξ₁ N (σ (some none)) (σ none) u v - q))) t := by
   intro B E P μ_h
   have hG := skVectorCavityGaussianData_disorderLaw_ising N β q hq0
-  have hM0 : 0 ≤ ∑ σ, |f σ| := Finset.sum_nonneg fun _ _ => abs_nonneg _
   have hd_vec := hasDerivAt_skVectorCavityAverage μ_h ξ₁
     (fun u => measurable_of_finite _) zero_le_one
     (fun a => ising_spin_sq_sum_le_one a) N β (fun _ _ => 1) (fun _ _ => q)
-    (fun _ _ => rfl) f (measurable_of_finite _) hM0
+    (fun _ _ => rfl) f (measurable_of_finite _)
     (fun σ => Finset.single_le_sum (f := fun x => |f x|) (fun _ _ => abs_nonneg _)
       (Finset.mem_univ σ))
     hG.hasGaussianLaw hG.measurable_old_coupling hG.measurable_new_coupling hG.measurable_field

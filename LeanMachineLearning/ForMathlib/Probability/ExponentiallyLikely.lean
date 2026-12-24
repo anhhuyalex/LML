@@ -39,6 +39,8 @@ measures.
   bound can be required for all indices.
 * `ProbabilityTheory.tendsto_exponentiallyLikely_atTop_iff`: convergence along the filter, with
   explicit constants.
+* `ProbabilityTheory.mem_exponentiallyLikely_of_forall_ultrafilter`: it is enough to consider
+  ultrafilters.
 * `ProbabilityTheory.asymptoticallyLikely_le_exponentiallyLikely`: exponentially likely events are
   asymptotically likely.
 * `ProbabilityTheory.tendsto_asymptoticallyLikely_iff_tendstoInMeasure`: on one space, convergence
@@ -130,6 +132,38 @@ theorem exponentiallyLikely_mono (h : l ≤ l') :
     exponentiallyLikely l n P ≤ exponentiallyLikely l' n P := by
   rintro A ⟨K, hK, hA⟩
   exact ⟨K, hK, hA.filter_mono h⟩
+
+/-- **Exponentially likely events by ultrafilters.** An event is exponentially likely along `l` if
+it is so along every ultrafilter that is finer than `l`. The constant can depend on the ultrafilter.
+So a compactness argument in the index gives a bound with one constant for all indices. -/
+theorem mem_exponentiallyLikely_of_forall_ultrafilter {A : Set (Σ i, Ω i)}
+    (h : ∀ U : Ultrafilter ι, ↑U ≤ l → A ∈ exponentiallyLikely (U : Filter ι) n P) :
+    A ∈ exponentiallyLikely l n P := by
+  by_contra hA
+  -- the indices for which the bound with the constant `j + 1` fails
+  set B : ℕ → Set ι := fun j => {i | ¬P i {ω | (⟨i, ω⟩ : Σ i, Ω i) ∉ A} ≤
+    ENNReal.ofReal ((j + 1) * Real.exp (-n i / (j + 1)))}
+  have hbound {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (i : ι) :
+      a * Real.exp (-n i / a) ≤ b * Real.exp (-n i / b) := by
+    have hb := ha.le.trans hab
+    rw [neg_div, neg_div]
+    gcongr
+  have hB : Antitone B := fun j k hjk i hi h1 => hi (h1.trans (ENNReal.ofReal_le_ofReal
+    (hbound (by positivity) (by gcongr) i)))
+  have hne : (⨅ j, l ⊓ 𝓟 (B j)).NeBot := by
+    refine iInf_neBot_of_directed' (directed_of_isDirected_le fun j k hjk =>
+      inf_le_inf_left _ (principal_mono.2 (hB hjk))) fun j => ?_
+    refine frequently_mem_iff_neBot.1 fun hev => hA
+      (mem_exponentiallyLikely_iff.2 ⟨j + 1, by positivity, ?_⟩)
+    exact hev.mono fun i hi => not_not.1 hi
+  obtain ⟨K, hK, hU⟩ := mem_exponentiallyLikely_iff.1 <| h (Ultrafilter.of (⨅ j, l ⊓ 𝓟 (B j)))
+    ((Ultrafilter.of_le _).trans ((iInf_le _ 0).trans inf_le_left))
+  obtain ⟨j, hj⟩ := exists_nat_ge K
+  have h1 : B j ∈ Ultrafilter.of (⨅ j, l ⊓ 𝓟 (B j)) :=
+    Ultrafilter.of_le _ (iInf_le (fun j => l ⊓ 𝓟 (B j)) j (mem_inf_of_right (mem_principal_self _)))
+  obtain ⟨i, hi, hi'⟩ := (hU.and h1).exists
+  exact hi' (hi.trans (ENNReal.ofReal_le_ofReal
+    (hbound hK (hj.trans (le_add_of_nonneg_right zero_le_one)) i)))
 
 /-- An event that depends on the index only is exponentially likely if it holds along `l`. -/
 theorem tendsto_fst_exponentiallyLikely : Tendsto Sigma.fst (exponentiallyLikely l n P) l := by

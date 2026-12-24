@@ -11,7 +11,8 @@ FIXTURE = MINI_TEX
 
 
 def blocks(source: str):
-    return Parser(source).parse_blocks(0, len(source))
+    parser = Parser(source)
+    return parser.parse_blocks(0, len(parser.text))
 
 
 def text_of(inlines) -> str:
@@ -76,6 +77,11 @@ class BlockChecks(unittest.TestCase):
         self.assertEqual(displays[:2], ["x=1", "y=2,"])
         self.assertTrue(displays[2].startswith("\\begin{align*}"))
 
+    def test_numbered_equation_becomes_a_tagged_display(self):
+        result = blocks("\\begin{equation}\\label{eq:a}\nx=1\n\\end{equation}\nBy \\eqref{eq:a}.")
+        self.assertEqual(result[0].src, "x=1\n\\tag{E1}")
+        self.assertIn("By (E1).", text_of(result[1].inlines))
+
     def test_environment_metadata_is_harvested(self):
         (env,) = blocks(
             "\\begin{lemma}[Title]\\label{lem:x}\n\\lean{A.b,\n  C.d}\n\\leanok\n"
@@ -85,6 +91,14 @@ class BlockChecks(unittest.TestCase):
         self.assertEqual(text_of(env.title), "Title")
         self.assertIn("1.2.3", text_of(env.source))
         self.assertEqual(text_of(env.blocks[0].inlines).strip(), "Body.")
+
+    def test_other_source_stays_in_the_body(self):
+        (env,) = blocks(
+            "\\begin{lemma}\\label{lem:x}\n\\leanok\n\\litsource{Kac 1956, Lemma~3.11}\nBody.\n\\end{lemma}")
+        self.assertIsNone(env.source)
+        (tag,) = [n for n in env.blocks[0].inlines if isinstance(n, Styled)]
+        self.assertEqual(tag.style, "strong")
+        self.assertIn("Kac 1956", text_of(tag.children))
 
     def test_environment_holding_only_metadata_has_no_empty_paragraph(self):
         (env,) = blocks("\\begin{remark}\\label{r}\\leanok\n\\end{remark}")

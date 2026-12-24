@@ -136,8 +136,7 @@ theorem eventually_stepPathRecursion_two_values_le (hf : Differentiable ℝ f)
   filter_upwards [(continuous_two_values.tendsto (c, c)).eventually h] with z hz h1 h2 h3
   have h4 := (abs_le.1 (hz (isStepPath_twoValues_one_half h1 h2) (by simpa using h3))).2
   rw [stepPathRecursion_mergeValues_two_values hL.continuous.measurable hL.isBigO_one_add_abs h1 h2
-    h3, stepPathSecondDerivSecondMoment_of_two_intervals f T
-      (isStepPath_twoValues_one_half hc le_rfl) (by simp)] at h4
+    h3, stepPathSecondDerivSecondMoment_of_two_intervals f T rfl rfl rfl (by simp)] at h4
   norm_num at h4 ⊢
   linarith
 
@@ -145,8 +144,8 @@ theorem eventually_stepPathRecursion_two_values_le (hf : Differentiable ℝ f)
 with the number `M` of `eventually_stepPathRecursion_two_values_le`. -/
 theorem eventually_abs_stepPathDerivSecondMoment_two_values_sub_le (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hf'' : Continuous (deriv (deriv f))) (T : ℝ)
-    (hc : 0 ≤ c) (hε : 0 < ε) :
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hf'' : Continuous (deriv (deriv f))) (T c : ℝ)
+    (hε : 0 < ε) :
     ∀ᶠ z : ℝ × ℝ in 𝓝 (c, c), z.1 ≤ z.2 →
       |stepPathDerivSecondMoment f T 2 halves (twoValues z.1 z.2) 2 -
         stepPathDerivSecondMoment f T 2 halves (twoValues z.1 z.2) 1 -
@@ -157,8 +156,7 @@ theorem eventually_abs_stepPathDerivSecondMoment_two_values_sub_le (hf : Differe
     hf'' T (k := 2) (p := 1) one_lt_two halves (q₀ := twoValues c c) rfl).def hε)
   filter_upwards [(continuous_two_values.tendsto (c, c)).eventually h] with z hz h1
   have h2 := hz h1
-  rw [stepPathSecondDerivSecondMoment_of_two_intervals f T
-    (isStepPath_twoValues_one_half hc le_rfl) rfl] at h2
+  rw [stepPathSecondDerivSecondMoment_of_two_intervals f T rfl rfl rfl rfl] at h2
   simpa only [Nat.reduceAdd, twoValues_one, twoValues_two, Real.norm_eq_abs,
     abs_of_nonneg (sub_nonneg.2 h1)] using h2
 
@@ -199,7 +197,7 @@ theorem eventually_isingFieldFunctional_two_values {r : ℝ} (hr : 0 ≤ r) (hε
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds ((r + 1) / 2)
   have h5 := continuous_deriv_deriv_log_cosh_sub_const ((r + 1) / 2)
   have h6 := eventually_stepPathRecursion_two_values_le h1 h2 h3 h4 h5 (r + 1) hr hε
-  have h7 := eventually_abs_stepPathDerivSecondMoment_two_values_sub_le h1 h2 h3 h4 h5 (r + 1) hr hε
+  have h7 := eventually_abs_stepPathDerivSecondMoment_two_values_sub_le h1 h2 h3 h4 h5 (r + 1) r hε
   simp only [deriv_deriv_log_integral_exp_log_cosh_sub (le_add_of_nonneg_right zero_le_one),
     mul_comm √r] at h6 h7
   filter_upwards [h6, h7, (continuous_snd.tendsto (r, r)).eventually_lt_const (lt_add_one r)]
@@ -209,8 +207,8 @@ theorem eventually_isingFieldFunctional_two_values {r : ℝ} (hr : 0 ≤ r) (hε
     isingFieldFunctional_eq_stepPathRecursion (isStepPath_const (by linarith)) (T := r + 1)
       (by simp only [one_ne_zero, ite_false]; linarith)]
   refine ⟨hz h8 h9 hz1.le, ?_⟩
-  rw [← stepPathDerivSecondMoment_log_cosh_sub hs (T := r + 1) hz1.le le_rfl,
-    ← stepPathDerivSecondMoment_log_cosh_sub hs (T := r + 1) hz1.le one_le_two]
+  rw [← stepPathDerivSecondMoment_log_cosh_sub hs (T := r + 1) le_rfl,
+    ← stepPathDerivSecondMoment_log_cosh_sub hs (T := r + 1) one_le_two]
   exact hz' h9
 
 /-- The integral of a function that is constant on the two halves of the unit interval. -/

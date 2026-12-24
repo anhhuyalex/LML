@@ -42,20 +42,19 @@ theorem parisiRecursion_eq_of_subdivision (hf : Measurable f) (hO : f =O[⊤] fu
       (∀ p < r, δ p ^ 2 = δ' (2 * p) ^ 2 + δ' (2 * p + 1) ^ 2) →
         parisiRecursion f (2 * r) ζ' δ' = parisiRecursion f r ζ δ
   | 0, _, _, _, _, _, _ => rfl
-  | r + 1, ζ, δ, ζ', δ', hζ, hδ => funext fun x => by
-    have h := parisiRecursion_eq_of_subdivision hf hO (r := r) (ζ := fun p => ζ (p + 1))
-      (δ := fun p => δ (p + 1)) (ζ' := fun p => ζ' (p + 2)) (δ' := fun p => δ' (p + 2))
-      (fun p hp => hζ _ (Nat.succ_lt_succ hp)) fun p hp => hδ _ (Nat.succ_lt_succ hp)
-    have hm := measurable_parisiRecursion hf r (fun p => ζ (p + 1)) fun p => δ (p + 1)
-    have hO' := isBigO_parisiRecursion hf hO r (fun p => ζ (p + 1)) fun p => δ (p + 1)
+  | r + 1, ζ, δ, ζ', δ', hζ, hδ => by
+    have h := parisiRecursion_eq_of_subdivision hf hO (r := r) (ζ := fun p => ζ (1 + p))
+      (δ := fun p => δ (1 + p)) (ζ' := fun p => ζ' (2 + p)) (δ' := fun p => δ' (2 + p))
+      (fun p hp => by simpa only [mul_add, mul_one, add_assoc] using hζ (1 + p) (by omega))
+      fun p hp => by simpa only [mul_add, mul_one, add_assoc] using hδ (1 + p) (by omega)
     have h1 := hζ 0 r.succ_pos
-    rw [show 2 * (r + 1) = 2 * r + 1 + 1 by ring]
-    simp only [parisiRecursion_succ, h1.1, show ζ' (0 + 1) = ζ 0 from h1.2, add_assoc,
-      Nat.reduceAdd, h]
-    simp only [← add_assoc]
-    exact logMeanExp_logMeanExp_comp_gaussianReal hm (hδ 0 r.succ_pos)
-      (fun _ => integrable_comp_gaussianReal_of_isBigO hm hO' x _)
-      (integrable_exp_mul_comp_gaussianReal_of_isBigO hm hO' _ x _)
+    have h2 := hδ 0 r.succ_pos
+    rw [show 2 * (r + 1) = 2 + 2 * r by ring, add_comm r]
+    refine parisiRecursion_add_levels_congr hf hO (t := ζ 0) (fun p hp => ?_)
+      (fun p hp => by rw [Nat.lt_one_iff.1 hp]) ?_ h
+    · interval_cases p
+      exacts [h1.1, h1.2]
+    · simpa [Finset.sum_range_succ] using h2.symm
 
 /-- A sum over an even number of terms, in pairs. -/
 private theorem sum_range_two_mul (F : ℕ → ℝ) (n : ℕ) :

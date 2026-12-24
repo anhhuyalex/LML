@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # The probability of an event of a product space from its sections
@@ -19,6 +20,8 @@ are for real-valued measures. The bound without `E` for measures in `ℝ≥0∞`
 
 * `MeasureTheory.measureReal_prod_le_add`: the bound with an exceptional set.
 * `MeasureTheory.measureReal_prod_le_of_forall_measureReal_le`: the bound without it.
+* `MeasureTheory.measureReal_setOf_le_measureReal_section_le`: if all sections in one direction have
+  a small probability, then few of the sections in the other direction have a large one.
 
 ## References
 
@@ -62,5 +65,25 @@ theorem measureReal_prod_le_of_forall_measureReal_le (hS : MeasurableSet S)
     (h : ∀ x, ν.real (Prod.mk x ⁻¹' S) ≤ c) : (μ.prod ν).real S ≤ c := by
   obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure μ
   simpa using measureReal_prod_le_add hS ∅ (measureReal_nonneg.trans (h x)) fun x _ => h x
+
+/-- **From the sections in one direction to the sections in the other direction.** If the event
+`{x | (x, y) ∈ S}` has probability at most `q` for all `y`, then the probability of the points `x`
+for which `{y | (x, y) ∈ S}` has probability at least `r` is at most `q / r`. This is Fubini's
+theorem with Markov's inequality. -/
+theorem measureReal_setOf_le_measureReal_section_le {q r : ℝ} (hS : MeasurableSet S) (hr : 0 < r)
+    (h : ∀ y, μ.real {x | (x, y) ∈ S} ≤ q) :
+    μ.real {x | r ≤ ν.real {y | (x, y) ∈ S}} ≤ q / r := by
+  have h1 : (μ.prod ν).real S ≤ q := by
+    rw [← (Measure.measurePreserving_swap (μ := ν) (ν := μ)).measureReal_preimage
+      hS.nullMeasurableSet]
+    exact measureReal_prod_le_of_forall_measureReal_le (measurable_swap hS) h
+  have h2 := mul_meas_ge_le_integral_of_nonneg (.of_forall fun x => measureReal_nonneg)
+    (Measure.integrable_measure_prodMk_left hS (measure_ne_top (μ.prod ν) S)) r
+  have h3 : ∫ x, ν.real (Prod.mk x ⁻¹' S) ∂μ = (μ.prod ν).real S := by
+    rw [measureReal_def, Measure.prod_apply hS]
+    exact integral_toReal (measurable_measure_prodMk_left hS).aemeasurable
+      (.of_forall fun x => measure_lt_top _ _)
+  rw [le_div_iff₀' hr]
+  exact (h2.trans_eq h3).trans h1
 
 end MeasureTheory

@@ -107,11 +107,11 @@ theorem existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum (hCz : ContinuousOn 
     hzm hz0 hCy).unique (hmin hν) (hmin hμ)⟩
 
 /-- **The mixed `p`-spin models with exactly one Parisi measure.** Let `ξ(x) = ∑ₚ a p x^p` with
-`a p ≥ 0`, `a 0 = 0` and `∑ₚ p a p < ∞`. Exactly one law on `[0, 1]` minimizes the Parisi functional
-if and only if `a p > 0` for some `p ≥ 2`. Otherwise `ξ` is linear, and the functional is
-constant. -/
+`a p ≥ 0` and `∑ₚ p a p < ∞`. Exactly one law on `[0, 1]` minimizes the Parisi functional if and
+only if `a p > 0` for some `p ≥ 2`. Otherwise `ξ` is affine, and the functional is constant. The
+constant term `a 0` has no effect. -/
 theorem existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum_iff {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p)
-    (ha0 : a 0 = 0) (hs : Summable fun p : ℕ => p * a p) :
+    (hs : Summable fun p : ℕ => p * a p) :
     (∃! μ : ProbabilityMeasure (Icc (0 : ℝ) 1),
       parisiFunctionalOfLaw (fun x => Real.log (2 * Real.cosh x))
         (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1))
@@ -119,24 +119,27 @@ theorem existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum_iff {a : ℕ → ℝ
       parisiInfimum (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1))
         fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p) ↔
     ∃ p ≥ 2, 0 < a p := by
-  obtain ⟨hξ, hθ, hξm, -, hξ0, -⟩ := continuousOn_and_monotoneOn_mixed_pSpin ha ha0 hs
+  obtain ⟨hξ, hθ, hξm, -, hξ0⟩ := continuousOn_and_monotoneOn_mixed_pSpin_of_nonneg ha hs
   have hsub : Icc (0 : ℝ) 1 ⊆ Icc (-1) 1 := Icc_subset_Icc_left (by simp)
   refine ⟨fun h => ?_, fun ⟨p, hp, hap⟩ => existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum
     (hξ.mono hsub) (fun x hx y hy hxy => ?_) hξ0 (hθ.mono hsub)⟩
   · by_contra! hcon
-    have hp (p : ℕ) (hp : p ≠ 1) : a p = 0 := by
-      rcases Nat.lt_or_ge p 2 with h2 | h2
-      · obtain rfl : p = 0 := by omega
-        exact ha0
-      · exact (hcon p h2).antisymm (ha p)
+    have hp (p : ℕ) (h2 : 2 ≤ p) : a p = 0 := (hcon p h2).antisymm (ha p)
     -- the functional is constant, so the point masses at `0` and `1` are minimizers
     have h1 (x : ℝ) : ∑' p : ℕ, p * a p * x ^ (p - 1) = a 1 :=
-      (tsum_eq_single 1 fun p h => by rw [hp p h, mul_zero, zero_mul]).trans (by simp)
-    have h2 (x : ℝ) : ∑' p : ℕ, a p * x ^ p = x * a 1 :=
-      (tsum_eq_single 1 fun p h => by rw [hp p h, zero_mul]).trans (by ring)
+      (tsum_eq_single 1 fun p h => by
+        rcases p with _ | p
+        · simp
+        · rw [hp _ (by omega), mul_zero, zero_mul]).trans (by simp)
+    have h2 (x : ℝ) : ∑' p : ℕ, a p * x ^ p = a 0 + x * a 1 := by
+      rw [tsum_eq_sum (s := Finset.range 2) fun p h => by
+        rw [hp p (not_lt.1 fun h' => h (Finset.mem_range.2 h')), zero_mul]]
+      simp [Finset.sum_range_succ, mul_comm]
     obtain ⟨μ, hμ, hu⟩ := h
     have hconst (ν : ProbabilityMeasure (Icc (0 : ℝ) 1)) : ν = μ :=
-      hu ν (Eq.trans (by simp only [parisiFunctionalOfLaw_def, h1, h2, sub_self, integral_zero]) hμ)
+      hu ν (Eq.trans (by
+        simp only [parisiFunctionalOfLaw_def, h1, h2, sub_add_cancel_right, integral_const,
+          probReal_univ, one_smul]) hμ)
     exact zero_ne_one (congrArg Subtype.val (injective_diracProba
       ((hconst (diracProba ⟨0, by simp⟩)).trans (hconst (diracProba ⟨1, by simp⟩)).symm)))
   · have hsum {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) : Summable fun p : ℕ => p * a p * x ^ (p - 1) :=

@@ -96,11 +96,8 @@ theorem parisiRecursion_eq_of_two_blocks (hf : Measurable f) (hO : f =O[⊤] fun
     (hu' : ∀ p < a', ζ' p = u) (hv : ∀ p < b, ζ (a + p) = v) (hv' : ∀ p < b', ζ' (a' + p) = v)
     (h : ∑ p ∈ Finset.range a, δ p ^ 2 = ∑ p ∈ Finset.range a', δ' p ^ 2)
     (h' : ∑ p ∈ Finset.range b, δ (a + p) ^ 2 = ∑ p ∈ Finset.range b', δ' (a' + p) ^ 2) :
-    parisiRecursion f (a + b) ζ δ = parisiRecursion f (a' + b') ζ' δ' := by
-  rw [parisiRecursion_add_levels, parisiRecursion_add_levels,
-    parisiRecursion_eq_of_sum_sq_eq hf hO hv hv' h']
-  exact parisiRecursion_eq_of_sum_sq_eq (measurable_parisiRecursion hf _ _ _)
-    (isBigO_parisiRecursion hf hO _ _ _) hu hu' h
+    parisiRecursion f (a + b) ζ δ = parisiRecursion f (a' + b') ζ' δ' :=
+  parisiRecursion_add_levels_congr hf hO hu hu' h (parisiRecursion_eq_of_sum_sq_eq hf hO hv hv' h')
 
 /-- **The second moments for three blocks of levels,** each of them with one weight, depend only on
 the three weights and on the three total variances. The two levels are the starts of the second and

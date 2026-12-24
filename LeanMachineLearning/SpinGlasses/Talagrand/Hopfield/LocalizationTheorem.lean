@@ -122,6 +122,42 @@ private theorem measureReal_preimage_away_le {κ X : Type*} [Fintype κ] [Decida
       simp only [Set.mem_iUnion, Finset.mem_univ, Finset.mem_Icc, exists_prop, true_and]
       exact ⟨p, j, ⟨hj1, hjl⟩, h2, h3⟩
 
+/-- **The covering of the proof of Theorem 4.3.2, averaged.** Let `ν ω` be random finite measures
+and let `B` bound the expected mass of each region in `measureReal_preimage_away_le`. Then the
+expected mass of the points `x` with `f x` at distance `> ρ₀` from every signed center is at most
+`(2 + 2 M l) B`, where `M` is the number of coordinates. -/
+private theorem integral_measureReal_preimage_away_le {Ω κ X : Type*} [Fintype κ] [DecidableEq κ]
+    [MeasurableSpace Ω] {P : Measure Ω} [MeasurableSpace X] (ν : Ω → Measure X)
+    [∀ ω, IsFiniteMeasure (ν ω)] (f : X → EuclideanSpace ℝ κ)
+    (hint : ∀ A, Integrable (fun ω => (ν ω).real (f ⁻¹' A)) P)
+    {m ρ₀ B : ℝ} (hm : 0 < m) {l : ℕ} (hl : m / 2 ^ (l + 1) < ρ₀)
+    (hfar : ∫ ω, (ν ω).real (f ⁻¹' {z | 2 * m ≤ ‖z‖}) ∂P ≤ B)
+    (hbig : ∫ ω, (ν ω).real (f ⁻¹' (Metric.closedBall 0 (2 * m) ∩
+      {z | ∀ q : κ × ℤˣ, m / 2 ≤ dist z
+        ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))})) ∂P ≤ B)
+    (hann : ∀ p : κ × ℤˣ, ∀ j ∈ Finset.Icc 1 l, ∫ ω, (ν ω).real (f ⁻¹' (Metric.closedBall
+      ((((p.2 : ℤ) : ℝ) * m) • EuclideanSpace.single p.1 (1 : ℝ)) (m / 2 ^ j) ∩
+        {z | ∀ q : κ × ℤˣ, m / 2 ^ (j + 1) ≤ dist z
+          ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))})) ∂P ≤ B) :
+    ∫ ω, (ν ω).real (f ⁻¹' {z | ∀ q : κ × ℤˣ, ρ₀ < dist z
+        ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))}) ∂P ≤
+      (2 + 2 * Fintype.card κ * l) * B := by
+  have hs := integrable_finsetSum (Finset.univ : Finset (κ × ℤˣ)) fun p _ =>
+    integrable_finsetSum (Finset.Icc 1 l) fun j _ => hint (Metric.closedBall
+      ((((p.2 : ℤ) : ℝ) * m) • EuclideanSpace.single p.1 (1 : ℝ)) (m / 2 ^ j) ∩
+        {z | ∀ q : κ × ℤˣ, m / 2 ^ (j + 1) ≤ dist z
+          ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))})
+  refine (integral_mono (hint _) (((hint _).add (hint _)).add hs) fun ω =>
+    measureReal_preimage_away_le (ν ω) f hm hl).trans ?_
+  rw [integral_add' ((hint _).add (hint _)) hs, integral_add' (hint _) (hint _),
+    integral_finsetSum _ fun p _ => integrable_finsetSum _ fun j _ => hint _]
+  refine (add_le_add (add_le_add hfar hbig) (Finset.sum_le_sum fun p _ =>
+    (integral_finsetSum _ fun j _ => hint _).trans_le (Finset.sum_le_sum (hann p)))).trans_eq ?_
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Nat.card_Icc,
+    Nat.add_sub_cancel, nsmul_eq_mul, Fintype.card_units_int]
+  push_cast
+  ring
+
 /-- **Theorem 4.3.2, smoothed form.** There is a universal `L ≥ 1` such that for `0 < ρ₀ ≤ m`
 there is `K > 0` with the following property. With sign rows as in
 `exists_const_integral_measureReal_smoothedGibbs_region_le`, `β ≥ 1`, `h ≥ 0`,
@@ -139,7 +175,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          {z | ∀ q : κ × ℤˣ, ρ₀ < dist (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z)
+          {z | ∀ q : κ × ℤˣ, ρ₀ < dist (patternScaling[k₀, s] z)
             ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} ∂P ≤
         K * Real.exp (-(Fintype.card ι / K)) := by
   obtain ⟨Lr, hLr1, hLr⟩ := exists_const_integral_measureReal_smoothedGibbs_region_le.{u, v, w}
@@ -175,13 +211,13 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
   -- the mass function
   let g : Set (EuclideanSpace ℝ κ) → Ω → ℝ := fun A ω =>
     (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-      (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A)
+      (patternScaling[k₀, s] ⁻¹' A)
   have hint : ∀ A, Integrable (g A) P := fun A =>
     integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
       (fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β (fun _ => h)
-        fun i => axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+        fun i => patternScaling[k₀, s]
           (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).real
-            (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A))
+            (patternScaling[k₀, s] ⁻¹' A))
   -- the covering sets
   set cc : κ × ℤˣ → EuclideanSpace ℝ κ :=
     fun q => (((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ) with hcc
@@ -191,9 +227,6 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
     Metric.closedBall 0 (2 * m) ∩ {z | ∀ q, m / 2 ≤ dist z (cc q)} with hBig
   set Ann : κ × ℤˣ → ℕ → Set (EuclideanSpace ℝ κ) := fun p j =>
     Metric.closedBall (cc p) (m / 2 ^ j) ∩ {z | ∀ q, m / 2 ^ (j + 1) ≤ dist z (cc q)} with hAnn
-  have hpt : ∀ ω, g Aw ω ≤ g Far ω + g Big ω +
-      ∑ p : κ × ℤˣ, ∑ j ∈ Finset.Icc 1 l, g (Ann p j) ω := fun ω =>
-    measureReal_preimage_away_le _ _ hm hl2
   have hexpθ : ∀ r : ℝ, N * θ ≤ r → Real.exp (-r) ≤ Real.exp (-(θ * N)) := fun r hr =>
     Real.exp_le_exp.2 (by linarith)
   -- the far region
@@ -268,34 +301,10 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
       (min_le_right _ _))
     exact h1.trans (mul_le_mul hF e (Real.exp_pos _).le (by positivity))
   -- sum up
-  have hsum : ∫ ω, (g Far ω + g Big ω + ∑ p : κ × ℤˣ, ∑ j ∈ Finset.Icc 1 l, g (Ann p j) ω) ∂P =
-      ∫ ω, g Far ω ∂P + ∫ ω, g Big ω ∂P +
-        ∑ p : κ × ℤˣ, ∑ j ∈ Finset.Icc 1 l, ∫ ω, g (Ann p j) ω ∂P := by
-    have hs : Integrable (fun ω => ∑ p : κ × ℤˣ, ∑ j ∈ Finset.Icc 1 l, g (Ann p j) ω) P :=
-      integrable_finsetSum _ fun p _ => integrable_finsetSum _ fun j _ => hint _
-    have hs2 : Integrable (fun ω => g Far ω + g Big ω) P := (hint _).add (hint _)
-    rw [integral_add hs2 hs, integral_add (hint _) (hint _),
-      integral_finsetSum _ fun p _ => integrable_finsetSum _ fun j _ => hint _]
-    congr 1
-    refine Finset.sum_congr rfl fun p _ => ?_
-    exact integral_finsetSum _ fun j _ => hint _
-  have hAnnSum : ∑ p : κ × ℤˣ, ∑ j ∈ Finset.Icc 1 l, ∫ ω, g (Ann p j) ω ∂P ≤
-      2 * (5 + 2 / m) * l * N * Real.exp (-(θ * N)) := by
-    calc _ ≤ ∑ p : κ × ℤˣ, ∑ j ∈ Finset.Icc 1 l, (5 + 2 / m) * Real.exp (-(θ * N)) :=
-          Finset.sum_le_sum fun p _ => Finset.sum_le_sum fun j hj => hAnnB p j hj
-      _ = 2 * (5 + 2 / m) * l * M * Real.exp (-(θ * N)) := by
-          simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Nat.card_Icc,
-            Nat.add_sub_cancel, nsmul_eq_mul, hMdef]
-          rw [Fintype.card_units_int]; push_cast; ring
-      _ ≤ 2 * (5 + 2 / m) * l * N * Real.exp (-(θ * N)) := by gcongr
-  calc ∫ ω, g Aw ω ∂P ≤ ∫ ω, (g Far ω + g Big ω +
-        ∑ p : κ × ℤˣ, ∑ j ∈ Finset.Icc 1 l, g (Ann p j) ω) ∂P :=
-        integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω => measureReal_nonneg)
-          (((hint _).add (hint _)).add
-            (integrable_finsetSum _ fun p _ => integrable_finsetSum _ fun j _ => hint _))
-          (Filter.Eventually.of_forall hpt)
-    _ ≤ (2 * (5 + 2 / m) + 2 * (5 + 2 / m) * l * N) * Real.exp (-(θ * N)) := by
-        rw [hsum]; linarith [hFarB, hBigB, hAnnSum]
+  calc ∫ ω, g Aw ω ∂P ≤ (2 + 2 * M * l) * ((5 + 2 / m) * Real.exp (-(θ * N))) :=
+        integral_measureReal_preimage_away_le _ _ hint hm hl2 hFarB hBigB hAnnB
+    _ ≤ (2 + 2 * N * l) * ((5 + 2 / m) * Real.exp (-(θ * N))) := by gcongr
+    _ = (2 * (5 + 2 / m) + 2 * (5 + 2 / m) * l * N) * Real.exp (-(θ * N)) := by ring
     _ ≤ K * Real.exp (-(N / K)) := hK (Fintype.card ι) (Nat.cast_nonneg _)
 
 /-- Square-root load bookkeeping for the transfer radius: `2 √(M / (β N)) ≤ ρ₀ / 2`. -/
@@ -316,6 +325,27 @@ private theorem two_mul_sqrt_le {M N β ρ₀ m L : ℝ} (hN : 0 < N) (hβ : 1 �
   have h4 : Real.sqrt (M / (β * N)) ≤ ρ₀ / 4 := Real.sqrt_le_iff.2 ⟨by positivity, h3⟩
   linarith
 
+/-- **From the smoothed Gibbs measure to `G'` for the points far from given centers.** Let `A` be a
+linear map with `‖A‖ ≤ 1` and let `ρ` be at least four times the scale `√(dim E / (β N))` of the
+Gaussian noise. The `G'`-mass of the points `z` with `A z` at distance `> ρ` from every center
+`c q` is at most `5 / 2` times the mass that the smoothed Gibbs measure gives to the points with
+`A z` at distance `> ρ / 2` from every center. -/
+theorem measureReal_hopfieldMagnetizationGibbs_away_le {ι E : Type*} {J : Sort*} [Fintype ι]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (x : ι → E) {β ρ : ℝ} (hβ : 0 < β) (hN : 0 < Fintype.card ι) (h : ι → ℝ)
+    {A : E →L[ℝ] E} (hA : ‖A‖ ≤ 1) (c : J → E)
+    (hr : 2 * √(finrank ℝ E / (β * Fintype.card ι)) ≤ ρ / 2) :
+    (hopfieldMagnetizationGibbs β h x).real {z | ∀ q, ρ < dist (A z) (c q)} ≤
+      5 / 2 * (hopfieldSmoothedGibbs β h x).real {z | ∀ q, ρ / 2 < dist (A z) (c q)} := by
+  refine measureReal_hopfieldMagnetizationGibbs_le_five_halves_mul _ hβ hN _ hr ?_
+  intro z hz y hy q
+  have hy' : ‖y‖ ≤ ρ / 2 := by simpa using hy
+  have h1 := dist_triangle (A z) (A (z + y)) (c q)
+  have h2 : dist (A z) (A (z + y)) ≤ ‖y‖ := by
+    rw [dist_eq_norm, ← map_sub, sub_add_cancel_left, map_neg, norm_neg]
+    exact A.le_of_opNorm_le_of_le hA le_rfl |>.trans_eq (one_mul _)
+  linarith [hz q]
+
 /-- **Theorem 4.3.2 for the magnetization Gibbs measure `G'`.** There is a universal `L ≥ 1` such
 that for `0 < ρ₀ ≤ m` there is `K > 0` with the following property. With random sign rows,
 `β ≥ 1`, `h ≥ 0`, `m = tanh (β m + h)`, the load `M ≤ N ρ₀² m² / L`, and `S` for `s ∈ [0, 1]` as in
@@ -332,7 +362,7 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       ∫ ω, (hopfieldMagnetizationGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          {z | ∀ q : κ × ℤˣ, ρ₀ < dist (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z)
+          {z | ∀ q : κ × ℤˣ, ρ₀ < dist (patternScaling[k₀, s] z)
             ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} ∂P ≤
         K * Real.exp (-(Fintype.card ι / K)) := by
   obtain ⟨L, hL1, hL⟩ := exists_const_integral_measureReal_smoothedGibbs_away_le.{u, v, w}
@@ -357,38 +387,27 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
   have hr : 2 * Real.sqrt (finrank ℝ (EuclideanSpace ℝ κ) / (β * Fintype.card ι)) ≤ ρ₀ / 2 := by
     rw [finrank_euclideanSpace]
     exact two_mul_sqrt_le hNr hβ (le_trans (le_refl _) hL1) hρ₀ hm hm1.le hload
-  have hpt : ∀ ω, (hopfieldMagnetizationGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-        {z | ∀ q : κ × ℤˣ, ρ₀ < dist (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z)
-          ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} ≤
-      5 / 2 * (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-        {z | ∀ q : κ × ℤˣ, ρ₀ / 2 < dist (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z)
-          ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} := by
-    intro ω
-    refine measureReal_hopfieldMagnetizationGibbs_le_five_halves_mul _ hβ0 hN _ hr ?_
-    intro x hx y hy q
-    have hy' : ‖y‖ ≤ ρ₀ / 2 := by simpa using hy
-    have h1 := dist_triangle (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s x)
-      (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s (x + y))
-      ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))
-    have h2 : dist (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s x)
-        (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s (x + y)) ≤ ‖y‖ := by
-      rw [dist_eq_norm, ← map_sub, sub_add_cancel_left, map_neg, norm_neg]
-      exact norm_axisScaling_le (by simp) (abs_le.2 ⟨by linarith, hs1⟩) y
-    have := hx q
-    linarith
-  calc _ ≤ ∫ ω, 5 / 2 * (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-        {z | ∀ q : κ × ℤˣ, ρ₀ / 2 < dist (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z)
-          ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} ∂P :=
+  have hpt := fun ω => measureReal_hopfieldMagnetizationGibbs_away_le
+    scaledPatternRows[k₀, s; ζ, ω] hβ0 hN (fun _ => h)
+    (opNorm_smul_id_add_smul_starProjection_le_one (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ))
+      (abs_le.2 ⟨by linarith, hs1⟩))
+    (fun q : κ × ℤˣ => (((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ)) hr
+  -- from here on the set of the smoothed Gibbs measure is a variable
+  obtain ⟨C, hC⟩ : ∃ C, C = {z | ∀ q : κ × ℤˣ, ρ₀ / 2 < dist (patternScaling[k₀, s] z)
+    ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} := ⟨_, rfl⟩
+  rw [← hC] at hS
+  simp only [← hC] at hpt
+  have hint : Integrable (fun ω =>
+      (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real C) P :=
+    integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
+      fun a => (hopfieldSmoothedGibbs β (fun _ => h) fun i => patternScaling[k₀, s]
+        (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).real C
+  calc _ ≤ ∫ ω, 5 / 2 *
+          (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real C ∂P :=
         integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω => measureReal_nonneg)
-          ((integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
-            fun a => (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
-              axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s (WithLp.toLp 2 fun k =>
-                  ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).real _).const_mul
-            _)
-          (Filter.Eventually.of_forall hpt)
-    _ = 5 / 2 * ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-        {z | ∀ q : κ × ℤˣ, ρ₀ / 2 < dist (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s z)
-          ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} ∂P :=
+          (hint.const_mul _) (Filter.Eventually.of_forall hpt)
+    _ = 5 / 2 *
+          ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real C ∂P :=
         integral_const_mul _ _
     _ ≤ 5 / 2 * (K * Real.exp (-(Fintype.card ι / K))) := by gcongr
     _ ≤ 5 / 2 * (K * Real.exp (-(Fintype.card ι / (5 / 2 * K)))) := by
@@ -430,7 +449,7 @@ theorem exists_const_integral_measureReal_spin_away_le :
     exact (isOpen_iInter_of_finite fun q =>
       isOpen_lt continuous_const (continuous_id.dist continuous_const)).measurableSet
   have h1 := hK k₀ hpiv hind hlaw hβ hh hroot hN hload zero_le_one le_rfl
-  simp only [axisScaling_one, ContinuousLinearMap.id_apply] at h1
+  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h1
   refine le_of_eq_of_le ?_ h1
   congr 1
   funext ω

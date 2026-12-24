@@ -5,6 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
@@ -33,7 +36,11 @@ in each replica, which covers the unbounded spins of continuous spin glass model
   parameter of the energy and of the observable.
 * `MeasureTheory.hasDerivAt_integral_pi_tilted_of_confining`: the derivative of a replica average
   whose energy and observable depend on a parameter, and its replica-difference form
-  `MeasureTheory.hasDerivAt_integral_pi_tilted_of_confining_replicaDiff`.
+  `MeasureTheory.hasDerivAt_integral_pi_tilted_of_confining_replicaDiff`;
+  `MeasureTheory.hasDerivAt_integral_tilted_of_confining` is the case of one replica and a fixed
+  observable.
+* `hasDerivAt_integral_tilted_sum_comp_inner_line`: differentiation of `⟨F⟩` along a line of the
+  vectors defining the density proportional to `exp (∑ k, u ⟪v k, σ⟫ - κ ‖σ‖² + ⟪a, σ⟫)`.
 -/
 
 @[expose] public section
@@ -119,6 +126,25 @@ theorem memLp_of_poly_bound_of_confining {F : Type*} [NormedAddCommGroup F] {κ 
   rw [mul_pow, ← pow_mul]
   ring
 
+/-- A quadratic confinement absorbs a linear term and a constant at a large radius. -/
+private lemma mul_sub_mul_sq_le_of_large {κ B c r : ℝ} (hκ : 0 < κ) (hB : 0 ≤ B) (hc : 0 ≤ c)
+    (hr : (3 + 3 / κ) * (1 + B + c) < 1 + r) :
+    B * r - κ * r ^ 2 ≤ -c + (0 * r - κ / 4 * r ^ 2) := by
+  have h0 : (3 + 3 / κ) * (1 + B + c) = 3 + 3 * B + 3 * c + 3 / κ + 3 * (B / κ) + 3 * (c / κ) := by
+    ring
+  have hi : 0 < 3 / κ := by positivity
+  have hBκ := div_nonneg hB hκ.le
+  have hcκ := div_nonneg hc hκ.le
+  have h1 : 2 * B ≤ κ * r := by
+    have : 2 * B / κ ≤ r := by rw [mul_div_assoc]; linarith
+    rwa [div_le_iff₀' hκ] at this
+  have h2 : 4 * c ≤ κ * r ^ 2 := by
+    have h4 : 4 * (c / κ) ≤ r ^ 2 := le_trans (by linarith [sq_nonneg (c / κ - 1)])
+      (pow_le_pow_left₀ (by positivity) (by linarith : 1 + c / κ ≤ r) 2)
+    rwa [mul_div_assoc', div_le_iff₀' hκ] at h4
+  have h3 := mul_le_mul_of_nonneg_right h1 (by linarith : 0 ≤ r)
+  linarith
+
 /-- **Polynomial moments of a confined Gibbs measure.** For `κ > 0` and `k : ℕ` there is a
 constant `K` such that, for every energy with `e x ≤ B ‖x‖ - κ ‖x‖²` everywhere and `-c ≤ e x`
 on the unit ball, the Gibbs measure of `e` satisfies `⟨(1 + ‖x‖)^k⟩ ≤ K (1 + B + c)^k`. The
@@ -133,45 +159,23 @@ theorem exists_integral_one_add_norm_pow_tilted_le (μ : Measure E) [μ.IsAddHaa
     (Metric.measure_closedBall_pos μ (0 : E) one_pos).ne' measure_closedBall_lt_top.ne
   set I : ℝ := ∫ x : E, (1 + ‖x‖) ^ k * Real.exp (0 * ‖x‖ - κ / 4 * ‖x‖ ^ 2) ∂μ with hI
   have hI0 : 0 ≤ I := integral_nonneg fun x => by positivity
-  set M : ℝ := 3 + 3 / κ with hM
-  refine ⟨M ^ k + I / V, by positivity, fun e he B c hB hc hup hlow => ?_⟩
-  have hconf : ∀ x, e x ≤ 0 + B * ‖x‖ - κ * ‖x‖ ^ 2 := by simpa using hup
-  have hZi := integrable_exp_of_confining (μ := μ) hκ he.aestronglyMeasurable hconf
+  refine ⟨(3 + 3 / κ) ^ k + I / V, by positivity, fun e he B c hB hc hup hlow => ?_⟩
+  have hZi := integrable_exp_of_confining (μ := μ) (A := 0) (B := B) hκ he.aestronglyMeasurable
+    (by simpa using hup)
   set Z : ℝ := ∫ x, Real.exp (e x) ∂μ with hZ
   have hZ0 : 0 < Z := integral_exp_pos hZi
-  -- the normalizer is bounded below on the unit ball
-  have hZlow : V * Real.exp (-c) ≤ Z := by
-    refine le_trans ?_ (setIntegral_le_integral (s := Metric.closedBall (0 : E) 1) hZi
-      (ae_of_all _ fun _ => (Real.exp_pos _).le))
-    rw [mul_comm]
-    refine setIntegral_ge_of_const_le_real measurableSet_closedBall measure_closedBall_lt_top.ne
-      (fun x hx => ?_) hZi.integrableOn
-    exact Real.exp_le_exp.2 (hlow x (by simpa using hx))
-  set T : ℝ := 2 + 2 * B / κ + c / κ with hT
-  -- outside the ball of radius `T` the weight is small compared with the normalizer
-  have hpt : ∀ x : E, (1 + ‖x‖) ^ k * Real.exp (e x) ≤ (1 + T) ^ k * Real.exp (e x) +
-      Real.exp (-c) * ((1 + ‖x‖) ^ k * Real.exp (0 * ‖x‖ - κ / 4 * ‖x‖ ^ 2)) := fun x => by
-    rcases le_or_gt ‖x‖ T with hx | hx
-    · refine le_add_of_le_of_nonneg (mul_le_mul_of_nonneg_right
-        (pow_le_pow_left₀ (by positivity) (by linarith) k) (Real.exp_pos _).le) (by positivity)
+  have hZlow : V * Real.exp (-c) ≤ Z := measureReal_mul_exp_le_integral_exp hZi
+    measurableSet_closedBall measure_closedBall_lt_top.ne fun x hx => hlow x (by simpa using hx)
+  set T : ℝ := (3 + 3 / κ) * (1 + B + c) with hT
+  -- outside a ball of radius about `T` the weight is small compared with the normalizer
+  have hpt (x : E) : (1 + ‖x‖) ^ k * Real.exp (e x) ≤ T ^ k * Real.exp (e x) +
+      Real.exp (-c) * ((1 + ‖x‖) ^ k * Real.exp (0 * ‖x‖ - κ / 4 * ‖x‖ ^ 2)) := by
+    rcases le_or_gt (1 + ‖x‖) T with hx | hx
+    · exact le_add_of_le_of_nonneg (by gcongr) (by positivity)
     refine le_add_of_nonneg_of_le (by positivity) ?_
     rw [mul_left_comm, ← Real.exp_add]
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ((hup x).trans ?_)) (by positivity)
-    have h1 : 2 * B ≤ κ * ‖x‖ := by
-      have : 2 * B / κ ≤ ‖x‖ := by
-        have := div_nonneg hc hκ.le
-        linarith
-      rwa [div_le_iff₀' hκ] at this
-    have h2 : 4 * c ≤ κ * ‖x‖ ^ 2 := by
-      have h3 : 1 + c / κ ≤ ‖x‖ := by
-        have := div_nonneg (mul_nonneg zero_le_two hB) hκ.le
-        linarith
-      have h4 : 4 * (c / κ) ≤ ‖x‖ ^ 2 :=
-        le_trans (by nlinarith [sq_nonneg (c / κ - 1)])
-          (pow_le_pow_left₀ (by positivity) h3 2)
-      rwa [mul_div_assoc', div_le_iff₀' hκ] at h4
-    have h5 := mul_le_mul_of_nonneg_right h1 (norm_nonneg x)
-    nlinarith
+    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ((hup x).trans
+      (mul_sub_mul_sq_le_of_large hκ hB hc hx))) (by positivity)
   have hIi : Integrable (fun x : E => (1 + ‖x‖) ^ k * Real.exp (0 * ‖x‖ - κ / 4 * ‖x‖ ^ 2)) μ :=
     integrable_one_add_norm_pow_mul_exp (by positivity) 0 k
   have hNi : Integrable (fun x : E => (1 + ‖x‖) ^ k * Real.exp (e x)) μ := by
@@ -180,34 +184,17 @@ theorem exists_integral_one_add_norm_pow_tilted_le (μ : Measure E) [μ.IsAddHaa
       (ae_of_all _ fun x => ?_)
     rw [Real.norm_of_nonneg (by positivity)]
     exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (hup x)) (by positivity)
-  have hnum : ∫ x, (1 + ‖x‖) ^ k * Real.exp (e x) ∂μ ≤ (1 + T) ^ k * Z + Real.exp (-c) * I := by
+  have hnum : ∫ x, (1 + ‖x‖) ^ k * Real.exp (e x) ∂μ ≤ T ^ k * Z + Real.exp (-c) * I := by
     refine (integral_mono hNi ((hZi.const_mul _).add (hIi.const_mul _)) hpt).trans_eq ?_
     simp only [Pi.add_apply]
-    rw [integral_add (hZi.const_mul _) (hIi.const_mul _), integral_const_mul,
-      integral_const_mul]
+    rw [integral_add (hZi.const_mul _) (hIi.const_mul _), integral_const_mul, integral_const_mul]
   have htail : Real.exp (-c) * I ≤ I / V * Z := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hV0]
-    calc Real.exp (-c) * I * V = I * (V * Real.exp (-c)) := by ring
-      _ ≤ I * Z := mul_le_mul_of_nonneg_left hZlow hI0
-  have hTM : 1 + T ≤ M * (1 + B + c) := by
-    have h1 : 2 * B / κ + c / κ ≤ 3 / κ * (1 + B + c) := by
-      rw [← add_div, div_mul_eq_mul_div]
-      exact div_le_div_of_nonneg_right (by linarith) hκ.le
-    rw [hM, add_mul, hT]
-    linarith
-  have h1 : (1 : ℝ) ≤ (1 + B + c) ^ k := one_le_pow₀ (by linarith)
-  rw [integral_tilted_eq_div e fun x => (1 + ‖x‖) ^ k, ← hZ, div_le_iff₀ hZ0]
-  refine hnum.trans ?_
-  have h2 : (1 + T) ^ k ≤ M ^ k * (1 + B + c) ^ k := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (by positivity) hTM k
-  have h3 : I / V ≤ I / V * (1 + B + c) ^ k :=
-    le_mul_of_one_le_right (div_nonneg hI0 hV0.le) h1
-  calc (1 + T) ^ k * Z + Real.exp (-c) * I
-      ≤ (M ^ k * (1 + B + c) ^ k) * Z + (I / V * (1 + B + c) ^ k) * Z :=
-        add_le_add (mul_le_mul_of_nonneg_right h2 hZ0.le)
-          (htail.trans (mul_le_mul_of_nonneg_right h3 hZ0.le))
-    _ = (M ^ k + I / V) * (1 + B + c) ^ k * Z := by ring
+    exact (by ring : _ = I * (V * Real.exp (-c))).trans_le (mul_le_mul_of_nonneg_left hZlow hI0)
+  rw [integral_tilted_eq_div e fun x => (1 + ‖x‖) ^ k, ← hZ, div_le_iff₀ hZ0, add_mul, ← mul_pow,
+    add_mul]
+  refine hnum.trans (add_le_add_right (htail.trans (mul_le_mul_of_nonneg_right ?_ hZ0.le)) _)
+  exact le_mul_of_one_le_right (div_nonneg hI0 hV0.le) (one_le_pow₀ (by linarith))
 
 /-- Replica observables of polynomial growth, with values in a normed space, are integrable for
 the replicated Gibbs measure of a confined energy. -/
@@ -329,101 +316,50 @@ theorem hasDerivAt_integral_pi_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e 
           (∫ σ, Ψ t σ ∂(Measure.pi fun _ : R => μ.tilted (e t))) *
             ∫ σ, (∑ i, e' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (e t)))) t := by
   have ht : t ∈ s := mem_of_mem_nhds hs
-  -- it suffices to treat a nonnegative constant
-  obtain ⟨C, hC, hΨb, hΨ'b⟩ : ∃ C : ℝ, 1 ≤ C ∧
-      (∀ r ∈ s, ∀ σ, |Ψ r σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) ∧
-      ∀ r ∈ s, ∀ σ, |Ψ' r σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m :=
-    ⟨max C 1, le_max_right _ _,
-      fun r hr σ => (hΨb r hr σ).trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)),
-      fun r hr σ => (hΨ'b r hr σ).trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))⟩
-  have hC0 : 0 ≤ C := zero_le_one.trans hC
-  have hem : ∀ r ∈ s, Measurable fun σ : R → E => Real.exp (∑ i, e r (σ i)) :=
-    fun r hr => (Finset.measurable_sum _ fun i _ =>
-      (he r hr).comp (measurable_pi_apply i)).exp
-  have hXm : Measurable fun σ : R → E => ∑ i, e' t (σ i) :=
-    Finset.measurable_sum _ fun i _ => he'.comp (measurable_pi_apply i)
-  -- the product of an observable with the replica sum of the energy derivatives
-  have hPX : ∀ r ∈ s, ∀ Φ : (R → E) → ℝ, (∀ σ, |Φ σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) → ∀ σ,
-      |Φ σ * ∑ i, e' r (σ i)| ≤
-        C * (L * Fintype.card R) * ∏ i, (1 + ‖σ i‖) ^ (m + n) := fun r hr Φ hΦ σ =>
-    abs_mul_le_mul_prod_one_add_norm_pow (hΦ σ)
-      (abs_sum_le_mul_prod_one_add_norm_pow (he'b r hr) σ)
-  -- differentiate an unnormalized integral
-  have hnum : ∀ (Φ Φ' : ℝ → (R → E) → ℝ), (∀ r ∈ s, Measurable (Φ r)) → Measurable (Φ' t) →
-      (∀ r ∈ s, ∀ σ, |Φ r σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) →
-      (∀ r ∈ s, ∀ σ, |Φ' r σ| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m) →
-      (∀ σ, ∀ r ∈ s, HasDerivAt (fun q => Φ q σ) (Φ' r σ) r) →
-      HasDerivAt (fun r => ∫ σ, Φ r σ * Real.exp (∑ i, e r (σ i))
-          ∂(Measure.pi fun _ : R => μ))
-        (∫ σ, (Φ' t σ + Φ t σ * ∑ i, e' t (σ i)) * Real.exp (∑ i, e t (σ i))
-          ∂(Measure.pi fun _ : R => μ)) t := by
-    intro Φ Φ' hΦ hΦ' hΦb hΦ'b hΦd
-    set K : ℝ := C * (1 + L * Fintype.card R) with hK
-    have hbd : ∀ r ∈ s, ∀ σ : R → E, |Φ' r σ + Φ r σ * ∑ i, e' r (σ i)| ≤
-        K * ∏ i, (1 + ‖σ i‖) ^ (m + n) := fun r hr σ => by
-      have hP : ∏ i, (1 + ‖σ i‖) ^ m ≤ ∏ i, (1 + ‖σ i‖) ^ (m + n) :=
-        Finset.prod_le_prod₀ (fun _ _ => by positivity) fun i _ =>
-          pow_le_pow_right₀ (le_add_of_nonneg_right (norm_nonneg _)) (Nat.le_add_right _ _)
-      refine (abs_add_le _ _).trans ((add_le_add
-        ((hΦ'b r hr σ).trans (mul_le_mul_of_nonneg_left hP hC0))
-        (hPX r hr _ (hΦb r hr) σ)).trans_eq ?_)
-      rw [hK]
-      ring
-    have hbi : Integrable (fun σ : R → E => ∏ i, Real.exp A *
-        ((1 + ‖σ i‖) ^ (m + n) * Real.exp (B * ‖σ i‖ - κ * ‖σ i‖ ^ 2)))
-        (Measure.pi fun _ : R => μ) :=
-      Integrable.fintype_prod (f := fun _ : R => fun x : E =>
-        Real.exp A * ((1 + ‖x‖) ^ (m + n) * Real.exp (B * ‖x‖ - κ * ‖x‖ ^ 2)))
-        fun _ => (integrable_one_add_norm_pow_mul_exp (μ := μ) hκ B (m + n)).const_mul _
-    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
-      (F := fun r σ => Φ r σ * Real.exp (∑ i, e r (σ i)))
-      (F' := fun r σ => (Φ' r σ + Φ r σ * ∑ i, e' r (σ i)) * Real.exp (∑ i, e r (σ i)))
-      (bound := fun σ => K * ∏ i, Real.exp A *
-        ((1 + ‖σ i‖) ^ (m + n) * Real.exp (B * ‖σ i‖ - κ * ‖σ i‖ ^ 2))) hs
-      (Filter.mem_of_superset hs fun r hr => ((hΦ r hr).mul (hem r hr)).aestronglyMeasurable)
-      (integrable_pi_mul_exp_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
-        (hΦ t ht).aestronglyMeasurable (hΦb t ht))
-      ((hΦ'.add ((hΦ t ht).mul hXm)).mul (hem t ht)).aestronglyMeasurable
-      (ae_of_all _ fun σ r hr => ?_) (hbi.const_mul K)
-      (ae_of_all _ fun σ r hr => ?_)).2
-    · exact abs_mul_exp_sum_le_of_confining (hconf r hr) (hbd r hr σ)
-    · have h1 : HasDerivAt (fun q => ∑ i, e q (σ i)) (∑ i, e' r (σ i)) r :=
-        HasDerivAt.fun_sum fun i _ => hd (σ i) r hr
-      exact ((hΦd σ r hr).mul h1.exp).congr_deriv (by ring)
-  have h1b : ∀ σ : R → E, |(1 : ℝ)| ≤ C * ∏ i, (1 + ‖σ i‖) ^ m := fun σ => by
-    rw [abs_one]
-    exact one_le_mul_of_one_le_of_one_le hC (Finset.one_le_prod₀ (s := Finset.univ) fun i _ =>
-      one_le_pow₀ (le_add_of_nonneg_right (norm_nonneg _)))
-  have hN := hnum Ψ Ψ' hΨ hΨ' hΨb hΨ'b hΨd
-  have hD := hnum (fun _ _ => 1) (fun _ _ => 0) (fun _ _ => measurable_const) measurable_const
-    (fun _ _ => h1b) (fun _ _ σ => by
-      rw [abs_zero]
-      exact mul_nonneg hC0 (by positivity))
-    (fun σ r _ => hasDerivAt_const r 1)
-  simp only [one_mul, zero_add] at hD
-  have hZ : (0 : ℝ) < ∫ σ, Real.exp (∑ i, e t (σ i)) ∂(Measure.pi fun _ : R => μ) := by
-    rw [integral_pi_exp_sum (μ := μ)]
-    exact pow_pos (integral_exp_pos
-      (integrable_exp_of_confining (μ := μ) hκ (he t ht).aestronglyMeasurable (hconf t ht))) _
-  have hI1 : Integrable (fun σ => Ψ' t σ * Real.exp (∑ i, e t (σ i)))
-      (Measure.pi fun _ : R => μ) :=
-    integrable_pi_mul_exp_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
-      hΨ'.aestronglyMeasurable (hΨ'b t ht)
-  have hI2 : Integrable (fun σ => (Ψ t σ * ∑ i, e' t (σ i)) * Real.exp (∑ i, e t (σ i)))
-      (Measure.pi fun _ : R => μ) :=
-    integrable_pi_mul_exp_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
-      ((hΨ t ht).mul hXm).aestronglyMeasurable
-      (hPX t ht _ (hΨb t ht))
-  have hsplit := integral_add hI1 hI2
-  simp only [← add_mul] at hsplit
-  rw [hsplit] at hN
-  simp_rw [pi_tilted_eq_tilted_pi, integral_tilted_eq_div]
-  refine (hN.div hD hZ.ne').congr_deriv ?_
-  have := hZ.ne'
-  field_simp
-  ring
+  have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hΨb t ht 0)
+  have hem (r : ℝ) (hr : r ∈ s) : Measurable fun σ : R → E => ∑ i, e r (σ i) := by
+    have := he r hr
+    fun_prop
+  have hbi (k : ℕ) (K : ℝ) : Integrable (fun σ : R → E => K * ∏ i, Real.exp A *
+      ((1 + ‖σ i‖) ^ k * Real.exp (B * ‖σ i‖ - κ * ‖σ i‖ ^ 2))) (Measure.pi fun _ : R => μ) :=
+    (Integrable.fintype_prod (f := fun _ : R => fun x : E =>
+      Real.exp A * ((1 + ‖x‖) ^ k * Real.exp (B * ‖x‖ - κ * ‖x‖ ^ 2)))
+      fun _ => (integrable_one_add_norm_pow_mul_exp (μ := μ) hκ B k).const_mul _).const_mul K
+  have hX (r : ℝ) (hr : r ∈ s) (σ : R → E) := abs_sum_le_mul_prod_one_add_norm_pow (he'b r hr) σ
+  have hΨX (r : ℝ) (hr : r ∈ s) (σ : R → E) := abs_mul_le_mul_prod_one_add_norm_pow (hΨb r hr σ)
+    (hX r hr σ)
+  -- the derivative of the numerator, divided by the weight
+  have hnum (r : ℝ) (hr : r ∈ s) (σ : R → E) : |Ψ' r σ + Ψ r σ * ∑ i, e' r (σ i)| ≤
+      (C + C * (L * Fintype.card R)) * ∏ i, (1 + ‖σ i‖) ^ (m + n) := by
+    rw [add_mul]
+    refine abs_add_le_add_of_abs_le ((hΨ'b r hr σ).trans (mul_le_mul_of_nonneg_left
+      (Finset.prod_le_prod₀ (fun _ _ => by positivity) fun i _ => ?_) hC)) (hΨX r hr σ)
+    exact pow_le_pow_right₀ (le_add_of_nonneg_right (norm_nonneg _)) (Nat.le_add_right _ _)
+  have hw (r : ℝ) (hr : r ∈ s) := (hem r hr).exp
+  have h := hasDerivAt_integral_tilted_moving_of_dominated (μ := Measure.pi fun _ : R => μ)
+    (e := fun r σ => ∑ i, e r (σ i)) (e' := fun r σ => ∑ i, e' r (σ i)) (F := Ψ) (F' := Ψ') hs
+    (mem_of_superset hs fun r hr => (hw r hr).aestronglyMeasurable)
+    (by simpa using integrable_pi_mul_exp_of_confining (R := R) (μ := μ) hκ
+          (he t ht).aestronglyMeasurable (hconf t ht) (Ψ := fun _ => 1)
+          aestronglyMeasurable_const (C := 1) (m := 0) fun _ => by simp)
+    (Measurable.aestronglyMeasurable (by have := hw t ht; fun_prop)) (hbi n (L * Fintype.card R))
+    (ae_of_all _ fun σ r hr => abs_mul_exp_sum_le_of_confining (hconf r hr) (hX r hr σ))
+    (ae_of_all _ fun σ r hr => HasDerivAt.fun_sum fun i _ => hd (σ i) r hr)
+    (mem_of_superset hs fun r hr => ((hw r hr).smul (hΨ r hr)).aestronglyMeasurable)
+    (by simpa only [smul_eq_mul, mul_comm] using integrable_pi_mul_exp_of_confining hκ
+          (he t ht).aestronglyMeasurable (hconf t ht) (hΨ t ht).aestronglyMeasurable (hΨb t ht))
+    (Measurable.aestronglyMeasurable (by have := hw t ht; have := hΨ t ht; fun_prop))
+    (hbi (m + n) (C + C * (L * Fintype.card R)))
+    (ae_of_all _ fun σ r hr => by
+      rw [Real.norm_eq_abs, smul_eq_mul, mul_comm (∑ i, e' r (σ i)), ← Real.abs_exp, ← abs_mul]
+      exact abs_mul_exp_sum_le_of_confining (hconf r hr) (hnum r hr σ))
+    (ae_of_all _ hΨd)
+  simp only [← pi_tilted_eq_tilted_pi, smul_eq_mul, mul_comm (∑ i, e' t _)] at h
+  rwa [integral_add (integrable_pi_tilted_of_confining hκ (he t ht).aestronglyMeasurable
+      (hconf t ht) hΨ'.aestronglyMeasurable (hΨ'b t ht))
+    (integrable_pi_tilted_of_confining hκ (he t ht).aestronglyMeasurable (hconf t ht)
+      (Measurable.aestronglyMeasurable (by have := hΨ t ht; fun_prop)) (hΨX t ht)), add_sub_assoc,
+    mul_comm (∫ _, _ ∂_)] at h
 
 /-- The derivative of `hasDerivAt_integral_pi_tilted_of_confining` written with the replica
 difference: `⟨∂ Ψ⟩ + ∑ i, ⟨Ψ ∂ e (σ i)⟩ - |R| ⟨Ψ ∂ e (σ_*)⟩`, with one fresh replica `σ_*`. -/
@@ -457,4 +393,109 @@ theorem hasDerivAt_integral_pi_tilted_of_confining_replicaDiff {κ : ℝ} (hκ :
   rw [integral_pi_cov_sum_eq_sum_sub_fresh_of_integrable _ _
     (hΨ t ht).aestronglyMeasurable _ hh hFI]
 
+/-- **Differentiation of a Gibbs average under a confined energy**, for one replica and an
+observable of polynomial growth that does not depend on the parameter: the derivative of
+`r ↦ ⟨F⟩` is the covariance `⟨F ∂e⟩ - ⟨F⟩ ⟨∂e⟩`. -/
+theorem hasDerivAt_integral_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e e' : ℝ → E → ℝ}
+    {t : ℝ} {s : Set ℝ} (hs : s ∈ 𝓝 t) (he : ∀ r ∈ s, Measurable (e r))
+    (he' : Measurable (e' t)) {A B L : ℝ} {n : ℕ}
+    (hconf : ∀ r ∈ s, ∀ x, e r x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
+    (he'b : ∀ r ∈ s, ∀ x, |e' r x| ≤ L * (1 + ‖x‖) ^ n)
+    (hd : ∀ x, ∀ r ∈ s, HasDerivAt (fun q => e q x) (e' r x) r) {F : E → ℝ} (hF : Measurable F)
+    {C : ℝ} {m : ℕ} (hFb : ∀ x, |F x| ≤ C * (1 + ‖x‖) ^ m) :
+    HasDerivAt (fun r => ∫ x, F x ∂μ.tilted (e r))
+      ((∫ x, F x * e' t x ∂μ.tilted (e t)) -
+        (∫ x, F x ∂μ.tilted (e t)) * ∫ x, e' t x ∂μ.tilted (e t)) t := by
+  have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hFb 0)
+  have hu (r : ℝ) (G : E → ℝ) : ∫ σ : Unit → E, G (σ ()) ∂(Measure.pi fun _ => μ.tilted (e r)) =
+      ∫ x, G x ∂μ.tilted (e r) := integral_pi_unique _ G
+  have h := hasDerivAt_integral_pi_tilted_of_confining (R := Unit) (μ := μ) hκ hs he he' hconf
+    he'b hd (Ψ := fun _ σ => F (σ ())) (Ψ' := fun _ _ => 0) (C := C) (m := m)
+    (fun _ _ => by fun_prop) measurable_const (fun _ _ σ => by simpa using hFb (σ ()))
+    (fun _ _ σ => by simpa using by positivity) fun σ r _ => hasDerivAt_const r (F (σ ()))
+  simpa only [integral_zero, zero_add, Finset.univ_unique, Finset.sum_singleton,
+    PUnit.default_eq_unit, hu, hu t fun x => F x * e' t x] using h
+
 end MeasureTheory
+
+section RidgePotential
+
+open scoped RealInnerProductSpace
+
+variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- The derivative of the energy `∑ k, u k ⟪v k, σ⟫ - κ ‖σ‖² + ⟪a, σ⟫` along a line of the
+parameters `(v, a)`. -/
+private theorem hasDerivAt_sum_comp_inner_line {u : ι → ℝ → ℝ} (hu : ∀ k, Differentiable ℝ (u k))
+    (κ : ℝ) (v w : ι → E) (a c σ : E) (r : ℝ) :
+    HasDerivAt (fun q : ℝ => (∑ k, u k ⟪v k + q • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + q • c, σ⟫)
+      ((∑ k, deriv (u k) ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫) r := by
+  have hlin (x y : E) : HasDerivAt (fun q : ℝ => ⟪x + q • y, σ⟫) ⟪y, σ⟫ r := by
+    simpa only [inner_add_left, real_inner_smul_left] using
+      (hasDerivAt_mul_const (x := r) ⟪y, σ⟫).const_add ⟪x, σ⟫
+  exact ((HasDerivAt.fun_sum fun k _ =>
+    (hu k _).hasDerivAt.comp r (hlin (v k) (w k))).sub_const (κ * ‖σ‖ ^ 2)).add (hlin a c)
+
+/-- The derivative of the energy along the line grows at most linearly. -/
+private theorem abs_sum_deriv_mul_inner_add_le {u : ι → ℝ → ℝ} {D : ℝ}
+    (hD : ∀ k x, |deriv (u k) x| ≤ D) (y : ι → ℝ) (w : ι → E) (c σ : E) :
+    |(∑ k, deriv (u k) (y k) * ⟪w k, σ⟫) + ⟪c, σ⟫| ≤ (D * (∑ k, ‖w k‖) + ‖c‖) * ‖σ‖ := by
+  rw [add_mul, Finset.mul_sum, Finset.sum_mul]
+  refine abs_add_le_add_of_abs_le ((Finset.abs_sum_le_sum_abs _ _).trans
+    (Finset.sum_le_sum fun k _ => ?_)) (abs_real_inner_le_norm _ _)
+  rw [mul_assoc]
+  exact abs_mul_le_mul_of_abs_le (hD k _) (abs_real_inner_le_norm _ _)
+
+/-- The energy along the line is confined, uniformly for parameters `|r| ≤ T`. -/
+private theorem sum_comp_inner_line_le {u : ι → ℝ → ℝ} {B₀ : ℝ} (hu0 : ∀ k x, u k x ≤ B₀)
+    (κ : ℝ) (y : ι → ℝ) (a c σ : E) {r T : ℝ} (hr : |r| ≤ T) :
+    (∑ k, u k (y k)) - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫ ≤
+      Fintype.card ι * B₀ + (‖a‖ + T * ‖c‖) * ‖σ‖ - κ * ‖σ‖ ^ 2 := by
+  have h1 : ∑ k, u k (y k) ≤ Fintype.card ι * B₀ :=
+    (Finset.sum_le_sum fun k _ => hu0 k _).trans_eq (by simp)
+  have h2 : ‖a + r • c‖ ≤ ‖a‖ + T * ‖c‖ := (norm_add_le _ _).trans
+    (add_le_add le_rfl ((norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hr (norm_nonneg _))))
+  linarith [(real_inner_le_norm (a + r • c) σ).trans
+    (mul_le_mul_of_nonneg_right h2 (norm_nonneg _))]
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- **Differentiation of a Gibbs average along a line of the parameters.** Let the density be
+proportional to `exp (∑ k, u k ⟪v k, σ⟫ - κ ‖σ‖² + ⟪a, σ⟫)`, with every `u k` differentiable,
+bounded above, and `|u k'| ≤ D`. For an observable of polynomial growth, `r ↦ ⟨F⟩` along
+`(v + r w, a + r c)` has derivative `⟨F X⟩ - ⟨F⟩ ⟨X⟩` at `t`, where
+`X σ = ∑ k, u k' ⟪v k + t w k, σ⟫ ⟪w k, σ⟫ + ⟪c, σ⟫`. -/
+theorem hasDerivAt_integral_tilted_sum_comp_inner_line {κ : ℝ} (hκ : 0 < κ) {u : ι → ℝ → ℝ}
+    (hu : ∀ k, Differentiable ℝ (u k)) {B₀ : ℝ} (hu0 : ∀ k x, u k x ≤ B₀) {D : ℝ}
+    (hD : ∀ k x, |deriv (u k) x| ≤ D)
+    (v w : ι → E) (a c : E) {F : E → ℝ} (hF : Measurable F) {C : ℝ} {m : ℕ}
+    (hFb : ∀ σ, |F σ| ≤ C * (1 + ‖σ‖) ^ m) (t : ℝ) :
+    HasDerivAt (fun r : ℝ => ∫ σ, F σ ∂(volume.tilted fun σ =>
+        (∑ k, u k ⟪v k + r • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫))
+      ((∫ σ, F σ * ((∑ k, deriv (u k) ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫)
+          ∂(volume.tilted fun σ =>
+            (∑ k, u k ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) -
+        (∫ σ, F σ ∂(volume.tilted fun σ =>
+            (∑ k, u k ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) *
+          ∫ σ, (∑ k, deriv (u k) ⟪v k + t • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫
+            ∂(volume.tilted fun σ =>
+              (∑ k, u k ⟪v k + t • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + t • c, σ⟫)) t := by
+  have hum (k : ι) : Measurable (u k) := (hu k).continuous.measurable
+  have hL : 0 ≤ D * (∑ k, ‖w k‖) + ‖c‖ := by
+    rcases isEmpty_or_nonempty ι with h | ⟨⟨k⟩⟩
+    · simp
+    · have := (abs_nonneg _).trans (hD k 0)
+      positivity
+  refine hasDerivAt_integral_tilted_of_confining (n := 1)
+    (L := D * (∑ k, ‖w k‖) + ‖c‖) hκ (Metric.ball_mem_nhds t one_pos)
+    (e := fun r σ => (∑ k, u k ⟪v k + r • w k, σ⟫) - κ * ‖σ‖ ^ 2 + ⟪a + r • c, σ⟫)
+    (e' := fun r σ => (∑ k, deriv (u k) ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫)
+    (fun r _ => by fun_prop) (by fun_prop) (fun r hr σ => sum_comp_inner_line_le hu0 κ _ a c σ
+      (T := |t| + 1) ?_) (fun r _ σ => (abs_sum_deriv_mul_inner_add_le hD _ w c σ).trans ?_)
+    (fun σ r _ => hasDerivAt_sum_comp_inner_line hu κ v w a c σ r) hF hFb
+  · rw [Metric.mem_ball, Real.dist_eq] at hr
+    linarith [abs_sub_abs_le_abs_sub r t]
+  · rw [pow_one]
+    exact mul_le_mul_of_nonneg_left (by linarith) hL
+
+end RidgePotential

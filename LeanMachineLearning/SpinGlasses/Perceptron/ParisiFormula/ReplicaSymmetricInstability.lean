@@ -337,7 +337,7 @@ private theorem eventually_isingFieldFunctional_const (hε : 0 < ε) :
     rwa [hM, one_pow] at h9
   · have h9 := hs' (by simpa using h8)
     rw [stepPathSecondDerivSecondMoment_of_one_interval _ _ (isStepPath_const le_rfl) (by simp),
-      hM, stepPathDerivSecondMoment_log_cosh_sub hp (by simpa using hs1.le) le_rfl] at h9
+      hM, stepPathDerivSecondMoment_log_cosh_sub hp le_rfl] at h9
     have h10 : fieldDerivSecondMoment 1 (fun p => p) (fun p => if p = 0 then 0 else s) 1 =
         ∫ z, Real.tanh (z * √s) ^ 2 ∂gaussianReal 0 1 := by
       rw [← fieldOverlapPath_const h8 (left_mem_Ico.2 one_pos),

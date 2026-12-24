@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianConvexConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrixNorm
@@ -535,94 +534,5 @@ theorem exists_integral_shcherbinaTirozzi_overlap_sub_pow_le (κ₀ h₀ D : ℝ
   refine ⟨h.1, h.2.trans_eq ?_⟩
   congr 1
   ring
-
-/-- A uniform bound without a size gain, using the quenched fourth norm moment. -/
-private theorem exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le_const
-    (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ),
-      κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → 0 < N →
-      (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) → (∀ k, Measurable (u k)) →
-      let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-      let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) := (volume : Measure (ℝ^N)).tilted
-        fun x => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 x
-      let R (x : ℝ^N) := (N : ℝ)⁻¹ * ‖x‖ ^ 2
-      let T (p : ℝ^N × ℝ^N) := (N : ℝ)⁻¹ * ⟪p.1, p.2⟫
-      let ρ := ∫ d, ∫ x, R x ∂(G d) ∂P
-      let q := ∫ d, ∫ p, T p ∂((G d).prod (G d)) ∂P
-      (Integrable (fun d => ∫ x, (R x - ρ) ^ 2 ∂(G d)) P ∧
-        ∫ d, ∫ x, (R x - ρ) ^ 2 ∂(G d) ∂P ≤ K) ∧
-      (Integrable (fun d => ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d))) P ∧
-        ∫ d, ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d)) ∂P ≤ K) := by
-  obtain ⟨B, -, hb⟩ := exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ D hκ₀
-  obtain ⟨C, -, hc⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ D hκ₀
-  refine ⟨B ^ 2, sq_nonneg B, ?_⟩
-  intro N M κ h u hκ hh hM hn hu0 hgrow hum P G R T ρ q
-  have hn0 : (0 : ℝ) < N := by exact_mod_cast hn
-  have hκpos := hκ₀.trans_le hκ
-  have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d =>
-    isProbabilityMeasure_shcherbinaTirozziGibbs hκpos hum hu0 d.1 d.2
-  let c : ℝ := (N : ℝ)⁻¹
-  have h4 := hb N M 2 κ h u hκ hh hM (by omega) hum hu0 hgrow
-  simp only [Nat.reduceMul] at h4
-  have hem : Measurable (fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) × ℝ^N =>
-      -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2) :=
-    (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
-  have hh4 := mul_le_mul_of_nonneg_left h4.2 (sq_nonneg c)
-  have hcN : c * (N : ℝ) = 1 := inv_mul_cancel₀ hn0.ne'
-  have hscale : c ^ 2 * (B * N) ^ 2 = B ^ 2 := by
-    rw [← mul_pow, mul_left_comm, hcN, mul_one]
-  rw [hscale] at hh4
-  obtain ⟨⟨hRi, hR⟩, ⟨hTi, hT⟩⟩ :=
-    integral_integral_centered_overlaps_sq_le_of_fourth_moment P volume hem c hprob
-      (fun d => (hc N M 2 κ h u d.1 d.2 hκ hh hM (by omega) hum hu0 hgrow).1) h4.1
-  exact ⟨⟨hRi, hR.trans hh4⟩, ⟨hTi, hT.trans hh4⟩⟩
-
-/-- The quenched centered second moments obey the concentration rate at every positive size.
-The size restriction in the higher-moment theorem is handled using the fourth norm moment. -/
-theorem exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le (κ₀ h₀ D : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ),
-      κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → 0 < N → (∀ k, ConcaveOn ℝ Set.univ (u k)) →
-      (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) → (∀ k, Differentiable ℝ (u k)) →
-      (∀ k x, |deriv (u k) x| ≤ D) → (∀ k x y, |deriv (u k) x - deriv (u k) y| ≤ D * |x - y|) →
-      let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-      let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) := (volume : Measure (ℝ^N)).tilted
-        fun x => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 x
-      let R (x : ℝ^N) := (N : ℝ)⁻¹ * ‖x‖ ^ 2
-      let T (p : ℝ^N × ℝ^N) := (N : ℝ)⁻¹ * ⟪p.1, p.2⟫
-      let ρ := ∫ d, ∫ x, R x ∂(G d) ∂P
-      let q := ∫ d, ∫ p, T p ∂((G d).prod (G d)) ∂P
-      (Integrable (fun d => ∫ x, (R x - ρ) ^ 2 ∂(G d)) P ∧
-        ∫ d, ∫ x, (R x - ρ) ^ 2 ∂(G d) ∂P ≤ K / N) ∧
-      (Integrable (fun d => ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d))) P ∧
-        ∫ d, ∫ p, (T p - q) ^ 2 ∂((G d).prod (G d)) ∂P ≤ K / N) := by
-  obtain ⟨Kρ, hKρ, hρc⟩ :=
-    exists_integral_shcherbinaTirozzi_selfOverlap_sub_pow_le κ₀ h₀ D hκ₀
-  obtain ⟨Kq, hKq, hqc⟩ :=
-    exists_integral_shcherbinaTirozzi_overlap_sub_pow_le κ₀ h₀ D hκ₀
-  obtain ⟨B, hB, hb⟩ :=
-    exists_integral_shcherbinaTirozzi_overlaps_sub_sq_le_const κ₀ h₀ D hκ₀
-  set K := max (max Kρ Kq) (3 * B)
-  refine ⟨K, (mul_nonneg (by norm_num) hB).trans (le_max_right _ _), ?_⟩
-  intro N M κ h u hκ hh hM hn huc hu0 hgrow hu hD hLip P G R T ρ q
-  have hn0 : (0 : ℝ) < N := by exact_mod_cast hn
-  by_cases hlarge : 4 ≤ N
-  · have a := hρc N M 1 κ h u hκ hh hM (by omega) huc hu0 hgrow hu hD hLip G
-      (fun _ => rfl) P rfl
-    have b := hqc N M 1 κ h u hκ hh hM (by omega) huc hu0 hgrow hu hD hLip G
-      (fun _ => rfl) P rfl
-    simp only [mul_one, Nat.cast_one, pow_one] at a b
-    exact ⟨⟨a.1, a.2.trans (div_le_div_of_nonneg_right
-      ((le_max_left Kρ Kq).trans (le_max_left _ _)) hn0.le)⟩,
-      ⟨b.1, b.2.trans (div_le_div_of_nonneg_right
-        ((le_max_right Kρ Kq).trans (le_max_left _ _)) hn0.le)⟩⟩
-  have hsmall : B ≤ K / N := by
-    rw [le_div_iff₀ hn0]
-    have hNN : (N : ℝ) ≤ 3 := by exact_mod_cast (show N ≤ 3 by omega)
-    exact (mul_le_mul_of_nonneg_left hNN hB).trans ((mul_comm B 3).le.trans (le_max_right _ _))
-  obtain ⟨⟨ai, ab⟩, ⟨bi, bb⟩⟩ :=
-    hb N M κ h u hκ hh hM hn hu0 hgrow (fun k => (hu k).continuous.measurable)
-  exact ⟨⟨ai, ab.trans hsmall⟩, ⟨bi, bb.trans hsmall⟩⟩
 
 end SpinGlasses

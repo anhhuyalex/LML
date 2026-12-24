@@ -329,7 +329,7 @@ theorem skVector_overlap_variance_le_sqrt (hq : ∀ u v, q u v = q v u)
     (fun τ => ∑ u, ∑ v, skVectorLastSpinDeviation ξ N a b T u v τ * skVectorOverlapDeviation ξ N a
       b T u v τ)
     (fun τ => ∑ u, ∑ v, skVectorOverlapDeviation ξ N a b T u v τ ^ 2) hmf hmw
-    (by positivity) (by positivity) hfb hwb
+    hfb hwb
     (fun τ => Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun v _ => sq_nonneg _)
     (fun τ => sq_sum_lastSpinDeviation_mul_overlapDeviation_le ξ hbound a b T hT2 τ)
   have hsymm := skVectorCavityAverage_one_overlap_variance_eq_last_spin (Y := Y) μ ξ hξ hbound β ρ

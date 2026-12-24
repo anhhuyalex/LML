@@ -62,3 +62,36 @@ For the plan `docs/Gardner_Hopfield_plan.md`.
 | File | Why it is here |
 | --- | --- |
 | Agliari_Barra_Bianco_Fachechi_Pallara_2026_Hopfield_infinite_volume_limit_RS_s00023-026-01770-4.pdf | Replica-symmetric free energy of the Hopfield model for all loads and temperatures, conditional on fourth-moment self-averaging of the overlaps; compare with stage H2 (Ann. Henri Poincaré, open access, added 23 December 2026) |
+
+## Particle_systems
+
+Added 23 December 2026. Sources of the chapter "Interacting Particle Systems" of the blueprint
+(`blueprint/src/chapters/particle_systems.tex`) and of `ForMathlib/Dynamics/MeanField`.
+
+| File | Why it is here |
+| --- | --- |
+| Golse_2013_mean_field_limit_large_particle_systems_1301.5494.pdf | Mean-field flow (Theorem 1.3.2), Dobrushin's estimate (Theorem 1.4.3), chaos (Theorems 1.6.2, 1.6.3) |
+| Chaintron_Diez_2022_propagation_of_chaos_review_I_2203.00446.pdf | Definition of chaos (3.18), tuples (Lemma 3.11), Sznitman's characterization (Lemma 3.19) |
+| Chaintron_Diez_2022_propagation_of_chaos_review_II_2106.14812.pdf | Coupling methods (Theorem 3.1) |
+| Geshkovski_Letrouit_Polyanskiy_Rigollet_2025_transformers_2312.10794.pdf | Self-attention dynamics on the sphere, clustering in a hemisphere (Lemma 6.4) |
+
+Original papers that are **not** here and were not read; the results are quoted through the reviews above:
+
+- R. L. Dobrushin, *Vlasov equations*, Funktsional. Anal. i Prilozhen. 13:2 (1979), 48-58; English translation Funct.
+  Anal. Appl. 13 (1979), 115-123, doi:10.1007/BF01077243. Russian text: https://www.mathnet.ru/eng/faa1898
+- A.-S. Sznitman, *Topics in propagation of chaos*, Ecole d'Ete de Probabilites de Saint-Flour XIX (1989), Lecture
+  Notes in Mathematics 1464 (1991), 165-251, doi:10.1007/BFb0085169.
+- M. Kac, *Foundations of kinetic theory*, Proc. Third Berkeley Symposium, vol. III (1956), 171-197.
+
+## Associative_memories
+
+Added 23 December 2026. Sources of the section on dense associative memories in
+`blueprint/src/chapters/spinglasses_talagrand_hopfield.tex`.
+
+| File | Why it is here |
+| --- | --- |
+| Demircigil_et_al_2017_associative_memory_huge_storage_1702.01929.pdf | Polynomial and exponential interactions, Theorems 1.1 to 1.3 |
+| Lucibello_Mezard_2024_dense_associative_memories_2304.14964.pdf | Random energy model with a general large deviation function, retrieval thresholds |
+
+Ramsauer et al., *Hopfield networks is all you need*, arXiv:2008.02217 (energy, update rule, Theorems 1 and 2), was
+read but is not stored here because the file has 16 MB.

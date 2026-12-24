@@ -926,9 +926,10 @@ coordinates; it replaces an inline proof in `integral_quadForm_sq_stdGaussian` t
 
 Lean, without `sorry`; blueprint subsection 3.4 and `rem:inference-zk:wishart-comparison`.
 
-- `ForMathlib/Probability/Distributions/MarchenkoPastur.lean`: the law for every `α > 0` (atom
-  included), its Stieltjes transform, the value at `λ < 0` of item 1, inversion at every `x ≠ 0`,
-  and stability of the self-consistent equation.
+- `ForMathlib/Probability/Distributions/MarchenkoPastur.lean`: since 2026-12-23 the law is Tau
+  Ceti's `TauCeti.Probability.marchenkoPastur`. LML keeps what Tau Ceti lacks: the Stieltjes
+  transform, the value at `λ < 0` of item 1, inversion at every `x ≠ 0`, and stability of the
+  self-consistent equation.
 - `ForMathlib/Probability/RandomMatrix/ResolventRow.lean`: the row estimate for a variance profile.
   Wigner is the constant profile, Wishart the block profile of the linearization.
 - `ForMathlib/Probability/RandomMatrix/MarchenkoPasturConvergence.lean`: universality (independent
@@ -1127,7 +1128,7 @@ Removed definitions, with statements now written in the underlying terms: `bpSte
 `rfimMagnetizationVariance`, `rfimPlugInAverage`, `rfimFreeEntropyIncrement`,
 `rfimPlugInIncrement`, `signSum`, `signCoord`, `normalizedSignSum`, `lindebergReplace`,
 `lindebergLaw`. Kept, because each carries its own API: `pairWeight`, `bpProduct`,
-`SimpleGraph.branch`, `marchenkoPastur`, `rademacher`, `rfimPartition`, `rfimGibbsWeight`,
+`SimpleGraph.branch`, `rademacher`, `rfimPartition`, `rfimGibbsWeight`,
 `rfimMagnetization`, `rfimInterpolatedPartition`, `rfimConstrainedPartition`, `cwMagLaw`,
 `lindebergHybrid`, `lindebergSwap`. Definitions are opened through named lemmas
 (`bpProduct_apply`, `pairWeight_apply`, `rfimPartition_def`, ...) rather than `unfold`.
@@ -3008,6 +3009,8 @@ sure Stieltjes continuity theorems from `TauCeti.MeasureTheory.Measure.Resolvent
 replace the local dense-set argument, the duplicate deterministic equivalence, and the
 main proof's separate countable-null-set step.
 
+(Since 2026-12-23 the column bound and the column concentration are in
+`ForMathlib/Probability/RandomMatrix/ResolventTraceConcentration.lean`.)
 The column-change bound uses `Matrix.rank_sub_le_one_of_col_eq`,
 `Matrix.rank_mul_conjTranspose_self_sub_mul_conjTranspose_self_le`, and
 `Matrix.IsHermitian.norm_trace_inv_sub_smul_one_sub_le_rank` from

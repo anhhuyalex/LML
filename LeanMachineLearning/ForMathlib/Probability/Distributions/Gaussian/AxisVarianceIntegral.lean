@@ -6,39 +6,39 @@ Authors: LML Contributors
 module
 
 public import Mathlib.LinearAlgebra.Transvection.Basic
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AxisScaling
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SmulIdAddSmulStarProjection
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
 
 /-!
 # Gaussian integrals with a different variance along one axis
 
 Let `e` be a unit vector of a finite-dimensional real inner product space `E` and let
-`S = axisScaling e s`. The weight `exp (-(p ‖S z - c‖² + r (‖z‖² - ⟪e, z⟫²)))` has the precision
-`p` along `e` and the precision `P = p s² + r` on the orthogonal complement of `e`.
+`S = orthogonalScaling[ℝ ∙ e, s]`. The weight `exp (-(p ‖S z - c‖² + r (‖z‖² - ⟪e, z⟫²)))` has the
+precision `p` along `e` and the precision `P = p s² + r` on the orthogonal complement of `e`.
 
 * `mul_sq_norm_transvection_sub_le`: completing the square for this weight;
-* `setIntegral_le_mul_sqrt_mul_rpow_of_le_mul_exp_axisScaling`: a set integral dominated by `C`
+* `setIntegral_le_of_le_mul_exp_smul_id_add_smul_starProjection`: a set integral dominated by `C`
   times the weight is at most `C √(P / p) (π / P) ^ (d / 2)`, `d = dim E`.
 -/
 
 @[expose] public section
 
 open MeasureTheory Module
-open scoped RealInnerProductSpace Real
+open scoped InnerProductSpace RealInnerProductSpace Real
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- **Completing the square for an axis scaling.** Let `S = axisScaling e s`, `P = p s² + r`,
-`τ = √(p / P)`, let `T` fix the orthogonal complement of the unit vector `e` and multiply `e` by
-`τ`, and put `c' = (p s / P) • c + (τ - p s / P) ⟪e, c⟫ • e`. Then
-`P ‖T z - c'‖² ≤ p ‖S z - c‖² + r (‖z‖² - ⟪e, z⟫²)`. The difference of the two sides is
-`p r / P` times the squared distance of `c` to the axis. -/
+/-- **Completing the square for an axis scaling.** Let `S = orthogonalScaling[ℝ ∙ e, s]`,
+`P = p s² + r`, `τ = √(p / P)`, let `T` fix the orthogonal complement of the unit vector `e` and
+multiply `e` by `τ`, and put `c' = (p s / P) • c + (τ - p s / P) ⟪e, c⟫ • e`. Then
+`P ‖T z - c'‖² ≤ p ‖S z - c‖² + r (‖z‖² - ⟪e, z⟫²)`. The difference of the two sides is `p r / P`
+times the squared distance of `c` to the axis. -/
 theorem mul_sq_norm_transvection_sub_le {e : E} (he : ‖e‖ = 1) {s p r : ℝ} (hp : 0 < p)
     (hr : 0 ≤ r) (hP : 0 < p * s ^ 2 + r) (c z : E) :
     (p * s ^ 2 + r) * ‖LinearMap.transvection ((√(p / (p * s ^ 2 + r)) - 1) •
           (innerSL ℝ e).toLinearMap) e z - ((p * s / (p * s ^ 2 + r)) • c +
           ((√(p / (p * s ^ 2 + r)) - p * s / (p * s ^ 2 + r)) * ⟪e, c⟫) • e)‖ ^ 2 ≤
-      p * ‖axisScaling e s z - c‖ ^ 2 + r * (‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) := by
+      p * ‖orthogonalScaling[ℝ ∙ e, s] z - c‖ ^ 2 + r * (‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) := by
   obtain ⟨P, hPdef⟩ : ∃ P, P = p * s ^ 2 + r := ⟨_, rfl⟩
   rw [← hPdef] at hP ⊢
   obtain ⟨τ, hτ⟩ : ∃ τ, τ = √(p / P) := ⟨_, rfl⟩
@@ -58,13 +58,14 @@ theorem mul_sq_norm_transvection_sub_le {e : E} (he : ‖e‖ = 1) {s p r : ℝ}
       inner_sub_right, inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
       conj_trivial, hee, real_inner_comm e z, real_inner_comm e c, real_inner_comm z c]
     ring
-  have h2 : ‖axisScaling e s z - c‖ ^ 2 = s ^ 2 * (‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) +
+  have h2 : ‖orthogonalScaling[ℝ ∙ e, s] z - c‖ ^ 2 = s ^ 2 * (‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) +
       (⟪e, z⟫ - ⟪e, c⟫) ^ 2 - 2 * s * (⟪z, c⟫ - ⟪e, z⟫ * ⟪e, c⟫) +
         (‖c‖ ^ 2 - ⟪e, c⟫ ^ 2) := by
-    rw [norm_sub_sq_real, norm_sq_axisScaling he, axisScaling_apply, inner_add_left,
-      inner_smul_left, inner_smul_left, conj_trivial, conj_trivial]
+    rw [norm_sub_sq_real, norm_sq_smul_id_add_smul_starProjection_singleton he,
+      smul_id_add_smul_starProjection_singleton_apply he, inner_add_left, inner_smul_left,
+      inner_smul_left, conj_trivial, conj_trivial]
     ring
-  have h3 : p * ‖axisScaling e s z - c‖ ^ 2 + r * (‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) -
+  have h3 : p * ‖orthogonalScaling[ℝ ∙ e, s] z - c‖ ^ 2 + r * (‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) -
       P * ‖LinearMap.transvection ((τ - 1) • (innerSL ℝ e).toLinearMap) e z -
         ((p * s / P) • c + ((τ - p * s / P) * ⟪e, c⟫) • e)‖ ^ 2 =
       p * r / P * (‖c‖ ^ 2 - ⟪e, c⟫ ^ 2) := by
@@ -83,14 +84,14 @@ theorem mul_sq_norm_transvection_sub_le {e : E} (he : ‖e‖ = 1) {s p r : ℝ}
   linarith
 
 /-- **A set integral dominated by a Gaussian with a different variance along one axis.** Let `e` be
-a unit vector, `S = axisScaling e s`, `p > 0`, `r ≥ 0` and `P = p s² + r > 0`. If
+a unit vector, `S = orthogonalScaling[ℝ ∙ e, s]`, `p > 0`, `r ≥ 0` and `P = p s² + r > 0`. If
 `f z ≤ C exp (-(p ‖S z - c‖² + r (‖z‖² - ⟪e, z⟫²)))` on a measurable set `A`, then
 `∫_A f ≤ C √(P / p) (π / P) ^ (d / 2)`, `d = dim E`. -/
-theorem setIntegral_le_mul_sqrt_mul_rpow_of_le_mul_exp_axisScaling [FiniteDimensional ℝ E]
+theorem setIntegral_le_of_le_mul_exp_smul_id_add_smul_starProjection [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {e : E} (he : ‖e‖ = 1) {s p r C : ℝ} (hp : 0 < p)
     (hr : 0 ≤ r) (hP : 0 < p * s ^ 2 + r) (hC : 0 ≤ C) (c : E) {A : Set E}
     (hA : MeasurableSet A) {f : E → ℝ}
-    (hf : ∀ z ∈ A, f z ≤ C * Real.exp (-(p * ‖axisScaling e s z - c‖ ^ 2 +
+    (hf : ∀ z ∈ A, f z ≤ C * Real.exp (-(p * ‖orthogonalScaling[ℝ ∙ e, s] z - c‖ ^ 2 +
       r * (‖z‖ ^ 2 - ⟪e, z⟫ ^ 2)))) :
     ∫ z in A, f z ≤
       C * √((p * s ^ 2 + r) / p) * (π / (p * s ^ 2 + r)) ^ ((finrank ℝ E : ℝ) / 2) := by

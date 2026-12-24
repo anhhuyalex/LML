@@ -6,23 +6,33 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTransition
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EvenActivationInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FrozenPathBound
 
 /-!
-# The Almeida–Thouless condition does not imply replica symmetry
+# The Almeida–Thouless condition at the best constant path does not imply replica symmetry
 
 Let `(q, r)` solve the replica-symmetric equations of the Ising perceptron with the activation `f`.
-If the Almeida–Thouless number is larger than `1`, then the constant path `q` is not a minimizer of
-the variational formula. This file proves that the converse is false, also for smooth convex
-activations: for every `ε > 0` there are a smooth, even and convex `f` with a bounded derivative and
-a density `α > 0` such that `(0, 0)` is a solution with an Almeida–Thouless number at most `ε`, and
-no constant path is a minimizer.
+If the Almeida–Thouless number of this solution is larger than `1`, then the constant path `q` is
+not a minimizer of the variational formula. This file proves that the converse is false, also for
+smooth convex activations and also if `q` is the best constant path. For every `ε > 0` there are a
+smooth, even and convex `f` with a bounded derivative and a density `α > 0` such that
+
+* `(0, 0)` is a solution with an Almeida–Thouless number at most `ε`;
+* the constant path `0` is at least as good as every other constant path;
+* no constant path is a minimizer.
+
+So the constant path with the smallest value satisfies the Almeida–Thouless condition with a large
+margin, and a path that is not constant has a smaller value. The theorem makes no statement on the
+other solutions of the equations at this density. For an even activation every solution with `r > 0`
+has an Almeida–Thouless number larger than `1`, see `one_lt_mul_integral_mul_integral_of_even`.
 
 The activation is `f x = log (a + p cosh (β x))` with `p = (1 - a) exp(-β² / 2)`. So `exp f` is a
 mixture of the constant `1` and the likelihood ratio of two symmetric shifts, with a small weight
-`1 - a`. The path with the values `0` and `1` on the two halves of the unit interval has a smaller
-value than the constant path `0`.
+`1 - a`. At the density `2 / (1 - a)` the path with the values `0` and `1` on the two halves of the
+unit interval has a smaller value than the constant path `0`. The density of the theorem is at most
+`2 / (1 - a)`. It comes from `exists_density_const_zero_le_and_lt_const_of_even`.
 
 ## Main results
 
@@ -228,11 +238,13 @@ private theorem exists_parameters {ε : ℝ} (hε : 0 < ε) :
   rw [show β ^ 4 = (β ^ 2) ^ 2 by ring, hβ, hρ]
   ring
 
-/-- **The Almeida–Thouless condition does not imply replica symmetry.** For every `ε > 0` there are
-a smooth, convex and even activation `f` with a bounded derivative and a density `α > 0` with the
-following properties. The pair `(q, r) = (0, 0)` solves the two replica-symmetric equations, its
-Almeida–Thouless number `α 𝔼 F''(√q z)² 𝔼 (1 - tanh² (z √r))²` is at most `ε`, and no constant path
-is a minimizer of the variational formula of the Ising perceptron. -/
+/-- **The Almeida–Thouless condition at the best constant path does not imply replica symmetry.**
+For every `ε > 0` there are a smooth, convex and even activation `f` with a bounded derivative and
+a density `α > 0` with the following properties. The pair `(q, r) = (0, 0)` solves the two
+replica-symmetric equations, and its Almeida–Thouless number
+`α 𝔼 F''(√q z)² 𝔼 (1 - tanh² (z √r))²` is at most `ε`. The value of the variational functional of
+the Ising perceptron at the constant path `0` is at most its value at every constant path `c`, and
+the infimum over all paths is strictly smaller. -/
 theorem exists_convex_almeidaThouless_le_and_lt_const {ε : ℝ} (hε : 0 < ε) :
     ∃ (f : ℝ → ℝ) (α D : ℝ), 0 < α ∧ ContDiff ℝ ∞ f ∧ ConvexOn ℝ univ f ∧ (∀ x, f (-x) = f x) ∧
       (∀ x, |deriv f x| ≤ D) ∧
@@ -240,31 +252,33 @@ theorem exists_convex_almeidaThouless_le_and_lt_const {ε : ℝ} (hε : 0 < ε) 
       α * (∫ z, deriv (deriv fun x => Real.log (∫ y, Real.exp (f (x + √(1 - 0) * y))
         ∂gaussianReal 0 1)) (√0 * z) ^ 2 ∂gaussianReal 0 1) *
           (∫ z, (1 - Real.tanh (z * √0) ^ 2) ^ 2 ∂gaussianReal 0 1) ≤ ε ∧
-      ∀ c ∈ Icc (0 : ℝ) 1, (perceptronParisiValue f α : EReal) <
-        ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] : ℝ) :
-          EReal) + isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
-  obtain ⟨ρ, β, p, hρ, hp0, e1, e2, hε'⟩ := exists_parameters hε
+      ∀ c ∈ Icc (0 : ℝ) 1,
+        ((α * stepPathRecursion f 1 1 (fun p => p) κ[0] : ℝ) : EReal) +
+            isingEntropy (stepPath 1 (fun p => p) κ[0]) ≤
+          ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] : ℝ) : EReal) +
+            isingEntropy (stepPath 1 (fun p => p) κ[c]) ∧
+        (perceptronParisiValue f α : EReal) <
+          ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] : ℝ) : EReal) +
+            isingEntropy (stepPath 1 (fun p => p) κ[c]) := by
+  obtain ⟨ρ, β, p, hρ, hp0, e1, e2, hε'⟩ := exists_parameters (lt_min hε one_half_pos)
   have hρ0 := hρ.1
   obtain ⟨h1, h2, h3⟩ := values_log_add_mul_cosh hρ hp0 e1 e2
   obtain ⟨h4, h5, h6⟩ := properties_log_add_mul_cosh (β := β) (sub_nonneg.2 hρ.2.le) hp0
   have heven (x : ℝ) : Real.log (1 - ρ + p * Real.cosh (β * -x)) =
       Real.log (1 - ρ + p * Real.cosh (β * x)) := by rw [mul_neg, Real.cosh_neg]
-  refine ⟨g[1 - ρ, p, β], 2 / ρ, |β|, by positivity, h4, h5, heven, h6,
-    ⟨by simp, by rw [perceptronRhat_zero_of_even heven, mul_zero]⟩, ?_, fun c hc => ?_⟩
-  · simp only [sub_zero, Real.sqrt_one, one_mul, Real.sqrt_zero, zero_mul, mul_zero,
-      Real.tanh_zero, integral_const, probReal_univ, one_smul, h1]
-    refine le_trans (le_of_eq ?_) hε'
+  have h7 : 2 / ρ * (ρ * β ^ 2) ^ 2 ≤ min ε (1 / 2) := by
+    refine le_of_eq_of_le ?_ hε'
     field_simp
-    ring
-  · rcases eq_or_ne c 0 with rfl | hc0
-    · simp only [ite_self, stepPath_const_zero, isingEntropy_zero, add_zero,
-        stepPathRecursion_zero_path, h2, mul_zero]
-      exact EReal.coe_lt_coe_iff.2 h3
-    · refine perceptronParisiValue_lt_const_of_even (C := |β|) h4.continuous.measurable
-        (fun x y => ?_) heven (by positivity) hc fun h => absurd h hc0
-      refine (((h4.differentiable (by simp)).lipschitzWith_of_abs_deriv_le h6).dist_le_mul x
-        y).trans ?_
-      rw [Real.coe_toNNReal _ (abs_nonneg β)]
-      exact mul_le_mul_of_nonneg_left (by rw [Real.dist_eq]; linarith) (abs_nonneg β)
+  obtain ⟨α, hα, h⟩ := exists_density_const_zero_le_and_lt_const_of_even (α₀ := 2 / ρ)
+    h4.continuous.measurable
+    ((h4.differentiable (by simp)).lipschitzWith_of_abs_deriv_le h6).abs_sub_le_mul_one_add_abs_sub
+    heven (by positivity) (by rw [h1]; exact h7.trans_lt ((min_le_right _ _).trans_lt
+      one_half_lt_one)) (by rw [h2, mul_zero]; exact h3)
+  refine ⟨g[1 - ρ, p, β], α, |β|, hα.1, h4, h5, heven, h6,
+    ⟨by simp, by rw [perceptronRhat_zero_of_even heven, mul_zero]⟩, ?_, h⟩
+  simp only [sub_zero, Real.sqrt_one, one_mul, Real.sqrt_zero, zero_mul, mul_zero,
+    Real.tanh_zero, integral_const, probReal_univ, one_smul, h1]
+  norm_num
+  exact (mul_le_mul_of_nonneg_right hα.2 (sq_nonneg _)).trans (h7.trans (min_le_left _ _))
 
 end SpinGlasses

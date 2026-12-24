@@ -76,8 +76,8 @@ theorem continuous_integral_comp_integral_tilted_of_isFiniteMeasure {Ω : Type*}
       (e := fun ω x => u (arg p ω x)) (Y := fun ω x => f (arg p ω x))
       (hu.measurable.comp (harg_m p)) (hf.measurable.comp (harg_m p)))).aestronglyMeasurable
   · rw [Real.norm_eq_abs]
-    exact hBφ _ (abs_integral_tilted_le (integrable_exp_of_ae_le
-      (hu.measurable.comp (hma p ω)).aemeasurable (ae_of_all _ fun _ => hu0 _)) fun _ => hB _)
+    exact hBφ _ (abs_integral_tilted_le_of_forall_abs_le ((abs_nonneg _).trans (hB 0))
+      fun _ => hB _)
   · exact hφ.comp (continuous_integral_tilted_of_isFiniteMeasure
       (g := fun p x => f (arg p ω x)) (w := fun p x => u (arg p ω x))
       (fun x => hf.comp (harg_c ω x)) (fun x => hu.comp (harg_c ω x))

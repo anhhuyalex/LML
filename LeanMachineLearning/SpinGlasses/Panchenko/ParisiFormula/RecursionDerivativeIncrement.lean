@@ -23,8 +23,8 @@ the denominator.
 
 * `ProbabilityTheory.memLp_and_variance_tilted_gaussianReal_comp_add_mul_le`: the variance of a
   Lipschitz function of a tilted Gaussian variable.
-* `SpinGlasses.parisiRecursion_eq_of_sum_sq_eq`, `SpinGlasses.parisiRecursionMean_eq_of_sum_sq_eq`:
-  levels with one common weight depend on the total variance only.
+* `SpinGlasses.parisiRecursionMean_eq_of_sum_sq_eq`: the means over levels with one common weight
+  depend on the total variance only.
 * `SpinGlasses.parisiRecursionMean_sq_deriv_sub_sq_mem_Icc_of_forall`: the variance for one level.
 * `SpinGlasses.parisiDerivSecondMoment_succ_sub_le`: the increments of `Φ`.
 
@@ -154,15 +154,6 @@ theorem parisiRecursionMean_sq_deriv_sub_sq_mem_Icc {V : ℝ → ℝ} (hV : Diff
   simp only [Pi.pow_apply] at h3
   rw [← h3]
   exact ⟨variance_nonneg _ _, h2⟩
-
-/-- Two recursions with one common weight on all levels and with the same total variance are
-equal. -/
-theorem parisiRecursion_eq_of_sum_sq_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
-    {r r' : ℕ} {ζ ζ' δ δ' : ℕ → ℝ} {t : ℝ} (hζ : ∀ p < r, ζ p = t) (hζ' : ∀ p < r', ζ' p = t)
-    (h : ∑ p ∈ Finset.range r, δ p ^ 2 = ∑ p ∈ Finset.range r', δ' p ^ 2) :
-    parisiRecursion f r ζ δ = parisiRecursion f r' ζ' δ' := funext fun x => by
-  rw [parisiRecursion_of_forall_weight_eq hf hO _ hζ,
-    parisiRecursion_of_forall_weight_eq hf hO _ hζ', h]
 
 /-- The averages along two chains with one common weight on all levels and with the same total
 variance are equal. -/

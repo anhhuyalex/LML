@@ -21,9 +21,11 @@ HEADING_LEVELS = {"chapter": 0, "section": 1, "subsection": 2, "subsubsection": 
 STYLES = {"emph": "emph", "textit": "emph", "textbf": "strong", "texttt": "mono"}
 IGNORED_COMMANDS = {"medskip", "smallskip", "bigskip", "noindent", "newpage", "clearpage"}
 FLAG_COMMANDS = {"leanok", "notready", "mathlibok"}
-# Commands whose single argument is a comma separated list of names or labels.
 # The source tags: ``\talsource`` (Talagrand) and ``\zksource`` (Krzakala--Zdeborova).
 SOURCE_COMMANDS = {"talsource", "zksource"}
+NUMBERED_EQUATION = re.compile(r"\\begin\{equation\}(?P<body>.*?)\\end\{equation\}", re.DOTALL)
+EQUATION_LABEL = re.compile(r"\\label\{([^}]*)\}")
+# Commands whose single argument is a comma separated list of names or labels.
 LIST_COMMANDS = {"lean", "uses"}
 ACCENTS = {'"': "\u0308", "'": "\u0301", "`": "\u0300", "^": "\u0302", "~": "\u0303",
            "H": "\u030b", "c": "\u0327", "v": "\u030c"}
@@ -55,7 +57,7 @@ def strip_comments(text: str) -> str:
 
 class Parser:
     def __init__(self, text: str, filename: str = "<tex>"):
-        self.text = strip_comments(text)
+        self.text = tag_equations(strip_comments(text))
         self.filename = filename
 
     # ------------------------------------------------------------------ helpers
@@ -168,6 +170,13 @@ class Parser:
             lo_, hi_, after = self.group(after)
             flush_text()
             out.append(Meta("talsource", self.parse_inline(lo_, hi_)))  # a source tag of any book
+            return after
+        if name == "litsource":
+            # Any other source, named in full. It is typeset in place, as the LaTeX macro does, and it
+            # does not number the statement: its numbers are not those of the book.
+            lo_, hi_, after = self.group(after)
+            flush_text()
+            out.append(Styled("strong", [Text("["), *self.parse_inline(lo_, hi_), Text("]")]))
             return after
         if name == "texorpdfstring":
             # `\texorpdfstring{typeset}{bookmark}`: the document keeps the typeset form
@@ -413,6 +422,29 @@ class Parser:
                 document.sections.append(current)
             current.append(block)
         return document
+
+
+def tag_equations(text: str) -> str:
+    """Replace numbered equations by tagged displays, so that they need no counter in the book.
+
+    The ``n``-th ``equation`` of a file becomes ``\\[ ... \\tag{En} \\]`` and ``\\eqref`` to its label
+    becomes ``(En)``. Line numbers do not change.
+    """
+    names: dict[str, str] = {}
+    count = 0
+
+    def display(m: re.Match) -> str:
+        nonlocal count
+        count += 1
+        body = m.group("body")
+        for label in EQUATION_LABEL.findall(body):
+            names[label] = f"E{count}"
+        body = EQUATION_LABEL.sub("", body)
+        return f"\\[{body}\\tag{{E{count}}}\\]"
+
+    text = NUMBERED_EQUATION.sub(display, text)
+    return re.sub(r"\\eqref\{([^}]*)\}",
+                  lambda m: f"({names[m.group(1)]})" if m.group(1) in names else m.group(), text)
 
 
 def harvest_meta(blocks: list[Block]) -> dict:

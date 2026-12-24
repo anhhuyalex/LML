@@ -69,6 +69,20 @@ theorem integral_pi_tilted_comp_perm {V : Type*} [NormedAddCommGroup V] [NormedS
     refine integral_congr_ae (Filter.Eventually.of_forall fun σ => ?_)
     simp
 
+/-- An equivalence of finite configuration spaces maps the Gibbs measure of the energy `f ∘ e` to
+the Gibbs measure of the energy `f`. -/
+theorem map_count_tilted_equiv {β γ : Type*} [Finite β] [Finite γ] [MeasurableSpace β]
+    [MeasurableSingletonClass β] [MeasurableSpace γ] [MeasurableSingletonClass γ] (e : β ≃ γ)
+    (f : γ → ℝ) : (Measure.count.tilted fun b => f (e b)).map e = Measure.count.tilted f := by
+  let ψ : β ≃ᵐ γ :=
+    { toEquiv := e
+      measurable_toFun := measurable_of_finite _
+      measurable_invFun := measurable_of_finite _ }
+  refine (map_tilted_measurableEquiv ψ e.measurePreserving_count).trans ?_
+  congr 1
+  funext c
+  exact congrArg f (e.apply_symm_apply c)
+
 /-- Reindexing the configuration space along an equivalence transports an `R`-replica Gibbs
 average; the observable takes values in any real normed space. -/
 theorem integral_pi_count_tilted_equiv {β γ R E : Type*} [Finite β] [Finite γ] [Fintype R]
@@ -82,12 +96,7 @@ theorem integral_pi_count_tilted_equiv {β γ R E : Type*} [Finite β] [Finite �
     { toEquiv := e
       measurable_toFun := measurable_of_finite _
       measurable_invFun := measurable_of_finite _ }
-  have h : (Measure.count.tilted fun b => f (e b)).map ψ = Measure.count.tilted f := by
-    rw [map_tilted_measurableEquiv ψ e.measurePreserving_count]
-    congr 1
-    funext c
-    simp [ψ]
-  rw [← h]
+  rw [← map_count_tilted_equiv e f]
   exact integral_pi_map_equiv _ ψ Ψ
 
 /-- **Symmetry of a disorder-averaged replica Gibbs average.**  If a measure-preserving

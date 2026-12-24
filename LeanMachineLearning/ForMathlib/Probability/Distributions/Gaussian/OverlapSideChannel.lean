@@ -202,7 +202,7 @@ private theorem integrable_eval_mul_posterior (ξ : α) (j : K) {f : α → ℝ}
 include hu in
 /-- Gaussian integration by parts in one noise coordinate of the channel. -/
 private theorem integral_eval_mul_posterior (hB : 0 ≤ B) (hub : ∀ k x, |u k x| ≤ B) (ξ : α)
-    (j : K) {f : α → ℝ} (hf : Measurable f) {M : ℝ} (hM : 0 ≤ M) (hfb : ∀ x, |f x| ≤ M) :
+    (j : K) {f : α → ℝ} (hf : Measurable f) {M : ℝ} (hfb : ∀ x, |f x| ≤ M) :
     ∫ z, z j * ∫ x, f x ∂separablePosterior ν a u ξ z
         ∂Measure.pi (fun _ : K => gaussianReal 0 1) =
       a j * ∫ z, (∫ x, f x * u j x ∂separablePosterior ν a u ξ z -
@@ -212,15 +212,13 @@ private theorem integral_eval_mul_posterior (hB : 0 ≤ B) (hub : ∀ k x, |u k 
   classical
   set D : α → ℝ := fun x => ∑ k, a k ^ 2 * (u k ξ * u k x - u k x ^ 2 / 2) with hD
   set X : K → α → ℝ := fun k x => a k * u k x with hX
-  set R : (α → ℝ) → (K → ℝ) → ℝ := fun Y z =>
-    (∫ x, Y x * exp (D x + ∑ k, z k * X k x) ∂ν) / ∫ x, exp (D x + ∑ k, z k * X k x) ∂ν with hR
-  have hRz (Y : α → ℝ) (z : K → ℝ) : R Y z = ∫ x, Y x ∂separablePosterior ν a u ξ z := by
-    have he (x : α) : ∑ k, (((a k * u k ξ) + z k) * (a k * u k x) - (a k * u k x) ^ 2 / 2) =
-        D x + ∑ k, z k * X k x := by
-      simp only [hD, hX, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun k _ => by ring
-    rw [separablePosterior_def, integral_tilted_eq_div]
-    simp only [he, hR]
+  have hν (z : K → ℝ) : ν.tilted (fun x => D x + ∑ k, z k * X k x) =
+      separablePosterior ν a u ξ z := by
+    rw [separablePosterior_def]
+    congr 1
+    funext x
+    simp only [hD, hX, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun k _ => by ring
   have hDm : Measurable D := Finset.measurable_sum _ fun k _ =>
     (((hu k).const_mul _).sub (((hu k).pow_const 2).div_const 2)).const_mul _
   have hXb (k : K) (x : α) : |X k x| ≤ (∑ k, |a k|) * B := by
@@ -231,13 +229,12 @@ private theorem integral_eval_mul_posterior (hB : 0 ≤ B) (hub : ∀ k x, |u k 
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
     rw [abs_mul, abs_of_nonneg (sq_nonneg _)]
     exact mul_le_mul_of_nonneg_left (abs_separableDet_le hB hub ξ k x) (sq_nonneg _)
-  have h := integral_mul_gibbs_ratio_eq_sum (μ := ν) (D := D) (X := X)
-    (Y := f) (P := Measure.pi fun _ : K => gaussianReal 0 1) (Z := fun k ω => ω k) R
-    (fun _ _ => rfl) IsGaussian.hasGaussianLaw_id (fun k => integral_eval_pi_gaussianReal k) j
+  have h := integral_mul_integral_tilted_linear_eq_sum (μ := ν) (D := D) (X := X)
+    (Y := f) (P := Measure.pi fun _ : K => gaussianReal 0 1) (Z := fun k ω => ω k)
+    IsGaussian.hasGaussianLaw_id (fun k => integral_eval_pi_gaussianReal k) j
     hDm (fun k => (hu k).const_mul _) hf
-    (B := (∑ k, |a k|) * B) (M := M)
-    (mul_nonneg (Finset.sum_nonneg fun _ _ => abs_nonneg _) hB) hM hDb hXb hfb
-  simp only [hRz, integral_eval_mul_eval_pi_gaussianReal, ite_mul, one_mul, zero_mul,
+    (B := (∑ k, |a k|) * B) (M := M) hDb hXb hfb
+  simp only [hν, integral_eval_mul_eval_pi_gaussianReal, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true] at h
   rw [h, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun z => ?_)
@@ -297,7 +294,7 @@ private theorem integral_posterior_mul_term (hB : 0 ≤ B) (hub : ∀ k x, |u k 
   refine ⟨((i1.div_const 2).sub (i2.const_mul _)).sub (i3.const_mul _), ?_⟩
   rw [integral_sub (by exact (i1.div_const 2).sub (i2.const_mul _)) (i3.const_mul _),
     integral_sub (i1.div_const 2) (i2.const_mul _), integral_div, integral_const_mul,
-    integral_const_mul, integral_eval_mul_posterior hu hB hub ξ j hfu (mul_nonneg hM hB) hfub,
+    integral_const_mul, integral_eval_mul_posterior hu hB hub ξ j hfu hfub,
     integral_sub (by exact i4.div_const 2) (i2.const_mul _), integral_div, integral_const_mul,
     integral_sub i1 i4]
   field_simp

@@ -191,7 +191,7 @@ theorem hasDerivAt_skVectorFieldAverage_interpolation {d : ℕ} {Ω R : Type*} [
     (Xs := fun (j : Fin d × Fin d) a => ξ a j.1 * ξ a j.2) (F := F) (Eb := 0)
     (B := Real.sqrt d + d) (M := M) measurable_const
     (fun k => by rcases k with x | x <;> exact hξ x) (fun j => (hξ j.1).mul (hξ j.2)) hF
-    (by positivity) hM (fun _ => by simp)
+    (fun _ => by simp)
     (fun k a => by
       rcases k with x | x <;> exact (hxb a x).trans (by linarith))
     (fun j a => (hxs a j.1 j.2).trans (by linarith)) hFb hZ hmean
@@ -347,10 +347,11 @@ theorem abs_skVectorFieldAverage_interpolation_sub_le {d : ℕ} {Ω R : Type*} [
       (Xs := fun (j : Fin d × Fin d) a => ξ a j.1 * ξ a j.2) (F := F) (Eb := 0)
       (B := Real.sqrt d + d) (M := M) measurable_const
       (fun k => by rcases k with x | x <;> exact hξ x) (fun j => (hξ j.1).mul (hξ j.2)) hF
-      (by positivity) hM (fun _ => by simp)
+      (fun _ => by simp)
       (fun k a => by
         rcases k with x | x <;> exact (hxb a x).trans (by linarith))
-      (fun j a => (hxs a j.1 j.2).trans (by linarith)) hFb hZm
+      (fun j a => (hxs a j.1 j.2).trans (by linarith)) hFb
+      (fun k => (hZm k).aemeasurable)
       (s := fun k r => Sum.elim (fun _ => Real.sqrt r) (fun _ => Real.sqrt (1 - r)) k)
       (c := fun j r => β ^ 2 / 2 * ((r * ρ j.1 j.2 + (1 - r) * ρ' j.1 j.2) -
         (r * q j.1 j.2 + (1 - r) * q' j.1 j.2))) ?_ ?_

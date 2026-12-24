@@ -93,17 +93,17 @@ private theorem tendsto_integral_comp_ridge {μs : ℕ → FiniteMeasure ℝ} {�
 Marchenko–Pastur integral. -/
 private theorem tendsto_average_ridge {d : ℕ → Type*} [∀ k, Fintype (d k)]
     {e : (k : ℕ) → d k → ℝ} (he : ∀ k i, 0 ≤ e k i) {α lam : ℝ} (hα : 0 < α) (hlam : 0 < lam)
-    {μ : FiniteMeasure ℝ} (hμ : (μ : Measure ℝ) = marchenkoPastur α⁻¹)
+    {μ : FiniteMeasure ℝ} (hμ : (μ : Measure ℝ) = marchenkoPastur α.toNNReal⁻¹)
     (hω : Tendsto (fun k => empiricalFiniteMeasure (e k)) atTop (𝓝 μ))
     {a : ℕ → ℝ} (ha : Tendsto a atTop (𝓝 α)) (ha0 : ∀ k, 0 ≤ a k) {F : ℝ → ℝ} (hF : Continuous F)
     {f : ℝ → ℝ → ℝ} (hf : ∀ b s, 0 ≤ b → 0 ≤ s → F (b * s / (b * s + lam)) = f b s) :
     Tendsto (fun k => (Fintype.card (d k) : ℝ)⁻¹ * ∑ i, f (a k) (e k i)) atTop
-      (𝓝 (∫ s, f α s ∂marchenkoPastur α⁻¹)) := by
+      (𝓝 (∫ s, f α s ∂marchenkoPastur α.toNNReal⁻¹)) := by
   have h := tendsto_integral_comp_ridge hω ha ha0 hα hlam hF
   have hlim : ∫ s, F (α * max s 0 / (α * max s 0 + lam)) ∂(μ : Measure ℝ) =
-      ∫ s, f α s ∂marchenkoPastur α⁻¹ := by
+      ∫ s, f α s ∂marchenkoPastur α.toNNReal⁻¹ := by
     rw [hμ]
-    refine integral_congr_ae ((ae_mem_Icc_marchenkoPastur _).mono fun s hs => ?_)
+    refine integral_congr_ae ((ae_mem_Icc_zero_marchenkoPastur _).mono fun s hs => ?_)
     dsimp only
     rw [max_eq_left hs.1, hf α s hα.le hs.1]
   rw [hlim] at h
@@ -174,7 +174,6 @@ theorem ae_tendsto_ridge_isotropic (h1 : ∀ k q, ∫ y, y ∂ρ k q = 0)
           atTop (𝓝 (α * ν lam ^ 2 / ((1 + ν lam) ^ 2 * (α - ((1 + ν lam) ^ 2)⁻¹)) : ℝ)) ∧
         Tendsto (fun k => (Fintype.card (d k) : ℂ)⁻¹ * (R k * R k * G k).trace)
           atTop (𝓝 (((1 + ν lam) ^ 2)⁻¹ / (α - ((1 + ν lam) ^ 2)⁻¹) : ℝ)) := by
-  have := isProbabilityMeasure_marchenkoPastur (inv_pos.2 hα)
   set a : ℕ → ℝ := fun k => (Fintype.card (n k) : ℝ) / Fintype.card (d k) with hadef
   have ha : Tendsto a atTop (𝓝 α) := by
     simpa [hadef, inv_div] using hratio.inv₀ (inv_ne_zero hα.ne')
@@ -182,7 +181,8 @@ theorem ae_tendsto_ridge_isotropic (h1 : ∀ k q, ∫ y, y ∂ρ k q = 0)
     filter_upwards [hratio.eventually (lt_mem_nhds (inv_pos.2 hα))] with k hk h0
     simp [h0] at hk
   filter_upwards [ae_tendsto_empiricalFiniteMeasure_marchenkoPastur h1 h2 h4 hκ hmom hlaw
-    (inv_pos.2 hα) hsum hratio] with ω hω Z G R
+    (inv_pos.2 (Real.toNNReal_pos.2 hα)) hsum
+    (by rwa [NNReal.coe_inv, Real.coe_toNNReal α hα.le])] with ω hω Z G R
   set H : (k : ℕ) → Matrix (d k) (d k) ℂ := fun k =>
     (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) • (Z k * (Z k)ᵀ) with hHdef
   have hHh (k : ℕ) : (H k).IsHermitian :=

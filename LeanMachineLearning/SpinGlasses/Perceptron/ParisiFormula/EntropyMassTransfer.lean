@@ -59,7 +59,7 @@ theorem IsStepPath.exists_field_of_lt_isingEntropy (hq : IsStepPath k ζ q) {B :
   obtain ⟨k', ζ', h', hh', hB⟩ := hB
   have hqm := hq.isMonotonePath le_rfl
   obtain ⟨H, hH, hHT, he, hle⟩ := hqm.exists_monotone_comp_field (hh'.isMonotonePath le_rfl)
-  have hh := hq.comp_monotone hH fun v => (hHT v).1
+  have hh := hq.comp_monotoneOn (hH.monotoneOn _) (hHT 0).1
   have hval (u : ℝ) (hu : u ∈ Ico (0 : ℝ) 1) : stepPath k ζ (fun p => if p = 0 then 0 else H (q p))
       u = H (stepPath k ζ q u) := by
     obtain ⟨i, hi, hui⟩ := hq.exists_mem_Ico hu

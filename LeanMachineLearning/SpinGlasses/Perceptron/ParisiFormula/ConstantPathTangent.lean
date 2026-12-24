@@ -60,7 +60,7 @@ theorem IsStepPath.stepPathRecursion_const_sub_le (hq : IsStepPath k ζ q)
         (∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) *
           ∫ t in c..q (p + 1), oneJumpSecondMoment f T c t) / 2 ≤
       stepPathRecursion f T k ζ q := by
-  have hL := abs_deriv_deriv_parisiRecursion_le_of_convexOn hf hD hf' hD₂ hconv
+  have hL := abs_deriv_deriv_parisiRecursion_le_add_sq hf hD hf' hD₂
   have hτ (p : ℕ) (hp : p < k + 1) : Function.update q (k + 1) T p = q p :=
     Function.update_of_ne hp.ne _ _
   have hT : Function.update q (k + 1) T (k + 1) = T := Function.update_self _ _ _
@@ -71,12 +71,11 @@ theorem IsStepPath.stepPathRecursion_const_sub_le (hq : IsStepPath k ζ q)
       exact sub_nonneg.1 (hq.increment_nonneg hqT hp))
     ((hτ 0 k.succ_pos).trans hq.value_zero) (by rwa [hT])
     (by rw [hq.weight_zero]; simp)
-    fun p hp => ⟨hq.weight_zero ▸ hq.strictMonoOn_weight (mem_Iic.2 k.zero_le) (mem_Iic.2 hp)
-      p.succ_pos, hq.weight_le_one hp⟩
+    fun p hp => ⟨hq.weight_pos p.succ_pos hp, hq.weight_le_one hp⟩
   rw [hT] at h
   have hmem (p : ℕ) (hp : p < k + 1) : q p ∈ Icc 0 T := by
     have hp := Nat.lt_succ_iff.1 hp
-    exact ⟨hq.value_nonneg hp, (hq.monotoneOn_value hp self_mem_Iic hp).trans hqT⟩
+    exact ⟨hq.value_nonneg hp, (hq.value_le_last hp).trans hqT⟩
   have hi {v : ℝ} (hv : v ∈ Icc 0 T) :=
     intervalIntegrable_oneJumpSecondMoment hf hD hf' hD₂ hL hc hc hv
   have hsum : ∑ p ∈ Finset.range (k + 1), ζ p * (∫ t in Function.update q (k + 1) T p..
@@ -118,24 +117,6 @@ noncomputable def fieldSecondMoment (r t : ℝ) : ℝ :=
 
 theorem fieldSecondMoment_def (r t : ℝ) : fieldSecondMoment r t =
     oneJumpSecondMoment (fun x => Real.log (Real.cosh x)) (max r t) r t := rfl
-
-/-- The last level has the weight `1`, so it only adds a constant to `log cosh`. -/
-private theorem parisiDerivSecondMoment_log_cosh_sub (a : ℝ) {ζ : ℕ → ℝ} (δ : ℕ → ℝ)
-    (h : ζ 2 = 1) {p : ℕ} (hp : p ≤ 2) :
-    parisiDerivSecondMoment (fun x => Real.log (Real.cosh x) - a) 3 ζ δ p =
-      parisiDerivSecondMoment (fun x => Real.log (Real.cosh x)) 2 ζ δ p := by
-  have hL := Real.lipschitzWith_log_cosh
-  have e : parisiRecursion (fun x => Real.log (Real.cosh x) - a) 1 (fun q => ζ (2 + q))
-      (fun q => δ (2 + q)) = fun x => Real.log (Real.cosh x) + (δ 2 ^ 2 / 2 - a) := by
-    funext x
-    have h1 := logMeanExp_add_const (t := 1) (c := -a)
-      (fun _ => hL.integrable_comp_add_mul_gaussianReal x (δ 2))
-      (hL.integrable_exp_mul_gaussianReal (m := 0) (v := 1) 1 x (δ 2))
-    rw [logMeanExp_log_cosh_gaussianReal] at h1
-    simp only [parisiRecursion_succ, parisiRecursion_zero, add_zero, h, sub_eq_add_neg, h1]
-    ring
-  rw [show 3 = 2 + 1 from rfl, parisiDerivSecondMoment_add_levels _ hp, e,
-    parisiDerivSecondMoment_add_const hL.continuous.measurable hL.isBigO_one_add_abs]
 
 /-- **The total variance has no effect** on the second moment for the field functional, and the
 constant in the terminal function has no effect either. -/
@@ -180,7 +161,7 @@ theorem continuousOn_fieldSecondMoment (hr : 0 ≤ r) :
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds 0
   have hconv : ConvexOn ℝ univ fun x => Real.log (Real.cosh x) - 0 := by
     simpa only [sub_zero] using Real.convexOn_log_cosh
-  have hL := abs_deriv_deriv_parisiRecursion_le_of_convexOn h1 h2 h3 h4 hconv
+  have hL := abs_deriv_deriv_parisiRecursion_le_add_sq h1 h2 h3 h4
   intro t ht
   have hT : t < max r t + 1 := (le_max_right _ _).trans_lt (lt_add_one _)
   have h := continuousOn_oneJumpSecondMoment h1 h2 h3 h4 hL

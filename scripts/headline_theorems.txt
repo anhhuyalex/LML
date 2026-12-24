@@ -1,0 +1,107 @@
+# Headline theorems of the library, for `scripts/check_headline_axioms.lean`.
+#
+# One fully qualified name per line; `#` starts a comment. The check fails if a name is missing, is
+# not a theorem, or depends on an axiom other than propext, Classical.choice and Quot.sound.
+# Add a theorem here when its result is called finished in docs/Formalization_Roadmap.md, and change
+# the name here when the theorem is renamed.
+
+## Panchenko, The Sherrington-Kirkpatrick Model
+ProbabilityTheory.exists_dovbysh_sudakov_measure  # Theorem 1.7, Dovbysh-Sudakov
+SpinGlasses.ghirlandaGuerra_cascade  # Theorem 2.10, Ghirlanda-Guerra identities of the cascade
+ProbabilityTheory.GhirlandaGuerra.eq_of_map_inner_eq  # Theorem 2.13, uniqueness
+ProbabilityTheory.GhirlandaGuerra.ae_min_inner_le  # Theorem 2.14, ultrametricity
+SpinGlasses.exists_kernel_ghirlandaGuerra_inner  # Theorem 2.17, existence
+SpinGlasses.mixedPSpin_tendsto_parisiInfimum  # Theorem 3.1, the Parisi formula, mixed p-spin
+SpinGlasses.mixedPSpin_tendsto_ground_state_energy  # (1.10), the ground-state energy converges
+SpinGlasses.tendsto_inv_mul_integral_log_sum_exp_parisiInfimum  # Parisi formula, general covariance
+SpinGlasses.limsup_inv_mul_integral_log_sum_exp_le_parisiFunctional  # Theorem 3.5, Guerra's bound
+SpinGlasses.differentiable_parisiInfimum_coeff  # Theorem 3.7, differentiability
+SpinGlasses.exists_tendsto_overlap_array  # generic models, limit of the overlap array
+SpinGlasses.mixedPSpin_tendsto_parisiInfimum_of_iIndepFun  # Theorem 3.9, general disorder
+
+## The Parisi measure and the Almeida-Thouless line of the SK model
+SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum  # Auffinger-Chen, uniqueness
+SpinGlasses.existsUnique_parisiFunctionalOfLaw_eq_parisiInfimum_iff  # when it is unique, p-spin
+SpinGlasses.tendsto_sk_free_energy_of_almeidaThouless_le_one  # replica symmetry up to the AT line
+SpinGlasses.exists_forall_mem_abs_sk_free_energy_sub_rsFunctional_le_of_isCompact  # rate 1/N
+SpinGlasses.exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one  # concentration
+SpinGlasses.tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one  # second moments
+SpinGlasses.exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one  # even moments
+SpinGlasses.tendsto_integral_sk_overlap_of_almeidaThouless_lt_one  # central limit theorem
+SpinGlasses.sSup_sk_free_energy_lt_of_one_lt_almeidaThouless  # Toninelli, above the AT line
+SpinGlasses.exists_lt_rsFunctional_forall_sk_free_energy_le  # Toninelli, random fields
+SpinGlasses.tendsto_sk_free_energy_rsFunctional_iff  # the AT condition is exact
+SpinGlasses.tendsto_sk_free_energy_zero_field_iff  # no field: replica symmetric iff beta^2 <= 1
+
+## Talagrand, Volume I
+SpinGlasses.sk_tendsto_free_energy  # Section 1.3, Guerra-Toninelli
+SpinGlasses.sk_replica_symmetric_upper_bound  # Section 1.3, Guerra's replica-symmetric bound
+SpinGlasses.sk_free_energy_clt  # Theorem 1.4.11, central limit theorem of the free energy
+SpinGlasses.sk_tap_equation  # Theorem 1.7.7, the TAP equations
+SpinGlasses.sk_overlap_covariances  # Theorem 1.8.12
+SpinGlasses.exists_tendsto_skCoupledFreeEnergy  # Theorem 1.9.6, the limit exists
+SpinGlasses.exists_unique_rs_fixed_point_and_abs_pressure_sub_le  # Theorem 2.4.2, perceptron
+SpinGlasses.perceptron_free_energy_clt  # Theorem 2.5.3
+SpinGlasses.exists_shcherbinaTirozzi_rsEquations_accuracy_div  # Theorem 3.2.14
+SpinGlasses.exists_const_integral_measureReal_spin_away_le  # Theorem 4.3.2, Hopfield localization
+SpinGlasses.exists_const_replicaSymmetric_equations  # Section 4.6, Hopfield equations
+SpinGlasses.exists_overlap_variance_le  # Theorem 5.5.4, (5.83)
+SpinGlasses.unique_solution  # Theorem 5.5.4, uniqueness
+SpinGlasses.exists_abs_pFree_sub_rs_le_mul  # Theorem 5.5.8 with rate K/N
+SpinGlasses.exists_dilutedPropertyC  # Theorem 6.2.2
+SpinGlasses.existsUnique_dilutedFieldOperator_fixedPoint  # Theorem 6.3.1
+SpinGlasses.exists_replicaSymmetricCost_le_of_slot_invariant  # Theorem 6.4.1
+SpinGlasses.exists_tendsto_dilutedPressure_eq_dilutedPressureFormula  # Theorem 6.4.13
+SpinGlasses.franzLeone_free_energy_le_cavityPressure  # Theorem 6.5.1, Franz-Leone
+SpinGlasses.existsUnique_continuousSpinOperator_fixedPoint  # Theorem 6.6.1
+SpinGlasses.existsUnique_assignment_fixedPoint_and_tendsto  # Theorem 7.1.2, assignment problem
+SpinGlasses.exists_fixedPoint_tendsto_assignment_freeEnergy  # Theorem 7.1.4, corrected
+SpinGlasses.not_tendsto_freeEnergy_fixedPoint  # (7.13) as printed is false
+
+## Talagrand, Volume II: Gardner's formulas and the Hopfield model
+SpinGlasses.exists_measureReal_not_shcherbinaTirozzi_hardPartition_mem_Ico_le  # Theorem 8.3.1
+SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le  # Theorem 8.4.1, Gardner on the sphere
+SpinGlasses.exists_measureReal_exists_norm_eq_one_forall_le_inner_le  # Conjecture 8.4.4, emptiness
+SpinGlasses.exists_forall_measureReal_exp_neg_le_gardnerVolume_le_of_moments  # above critical
+SpinGlasses.exists_forall_measureReal_gardnerVolume_le_of_moments  # general rows, formula
+SpinGlasses.exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub  # Thm 9.6.1, cube
+SpinGlasses.exists_const_existsUnique_isHopfieldRSSolution  # Theorem 10.2.1
+SpinGlasses.exists_const_overlap_sub_replicaSymmetric_sq_le  # Theorem 10.7.1
+SpinGlasses.exists_const_tendsto_hopfield_freeEnergy  # free energy at small load
+SpinGlasses.tendsto_hopfield_freeEnergy_zero_field  # free energy at high temperature
+
+## The abundance of interpolators (Chen and El Alaoui, Theorem 3.1)
+SpinGlasses.exists_measureReal_not_exp_le_uniformSphereMeasure_le_exp
+SpinGlasses.exists_measureReal_not_exp_le_cond_uniformSphereMeasure_le_exp
+SpinGlasses.exists_measureReal_not_exp_le_area_le_exp
+
+## The Ising perceptron
+SpinGlasses.tendsto_integral_perceptronFreeEnergy  # the variational formula
+SpinGlasses.tendsto_integral_sq_perceptronFreeEnergy_sub  # in mean square
+SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_moments  # general patterns
+SpinGlasses.IsIntegrableActivation.tendsto_integral_isingPatternFreeEnergy  # random activations
+SpinGlasses.IsIntegrableActivation.tendsto_measureReal_isingPatternFreeEnergy_sub  # in probability
+SpinGlasses.exists_unique_rs_fixed_point_and_perceptronParisiValue_eq  # small density
+SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq  # unique minimizer
+SpinGlasses.exists_sizes_forall_limiting_overlap_isMinimizer  # limiting overlaps
+SpinGlasses.tfae_perceptronParisiValue_eq_const  # one-variable test for replica symmetry
+SpinGlasses.exists_convex_almeidaThouless_le_and_lt_const  # the AT condition is not sufficient
+SpinGlasses.tendsto_integral_abs_log_max_ncard_sub  # number of solutions, hard constraints
+SpinGlasses.exists_threshold_patternField_mem  # sharp threshold, Gaussian patterns
+SpinGlasses.exists_threshold_patternField_mem_of_moments  # sharp threshold, general patterns
+SpinGlasses.exists_forall_measureReal_exists_patternField_nonneg_le  # half-space, density 0.8331
+SpinGlasses.ae_hasLDP_patternFieldEmpiricalLaw  # large deviations of the fields
+
+## Inference (Krzakala and Zdeborova)
+ProbabilityTheory.tendsto_measureReal_ampField_goeAction  # AMP state evolution
+ProbabilityTheory.tendsto_measureReal_ampField_goeAction_joint  # joint state evolution
+ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction  # AMP, denoisers of all iterates
+ProbabilityTheory.tendsto_measureReal_ampField_matrix_sq_error  # matrix error of Bayes AMP
+ProbabilityTheory.tendsto_measureReal_ampField_denoiser  # Bayes-optimal AMP
+ProbabilityTheory.tendsto_measureReal_rectAmpField_fst  # rectangular AMP, left iterates
+ProbabilityTheory.tendsto_measureReal_rectAmpField_snd  # rectangular AMP, right iterates
+ProbabilityTheory.tendsto_integral_log_spikeWignerZ_Ici  # spiked Wigner model, free entropy
+ProbabilityTheory.tendsto_quenchedPosterior_sq_overlap_spikeWigner  # its squared overlap
+ProbabilityTheory.tendsto_gaussianChannelMutualInfo_spikeWigner  # its mutual information
+ProbabilityTheory.tendsto_integral_log_sum_exp_gaussian_div_log_card  # random energy model
+ProbabilityTheory.ae_tendsto_log_sum_exp_gaussian_div_log_card  # random energy model, a.s.

@@ -9,9 +9,9 @@ formalizes.
 
 \begin{remark}[Status of this chapter]\label{rem:inference-zk:status}
 \zksource{Introduction}
-This chapter follows the notes from the introduction to Section~4.1. A node has a Lean declaration list and a
-\texttt{leanok} mark only after the declaration compiles. Each part ends with a comparison remark that lists what
-is not formalized, and the misprints and gaps of the notes are collected in Section~\ref{sec:inference-zk:errata}.
+This chapter covers the notes from the introduction to Chapter~18. A node has a Lean declaration list and a
+\texttt{leanok} mark only after the declaration compiles. Comparison remarks after the theorems list the differences from
+the notes, and the misprints and gaps of the notes are collected in Section~\ref{sec:inference-zk:errata}.
 \begin{itemize}
 \item \emph{Introduction} (Section~\ref{sec:inference-zk:boltzmann}). The mean energy of a Boltzmann measure on an
 arbitrary measure space, its limit at zero temperature, and the counting of minimizers. The identity
@@ -28,8 +28,27 @@ computation, and the proof by interpolation that the replica symmetric formula i
 replica computation, Wigner's semicircle law by the cavity method
 (Theorem~\ref{thm:inference-zk:wigner-semicircle}), and the Marchenko--Pastur law for Wishart matrices
 (Theorem~\ref{thm:inference-zk:mp-convergence}).
-\item \emph{Section~4.1.} The cavity recursion (4.1) for one spin joined to independent spins
-(Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}).
+\item \emph{Chapters~4 and~5, belief propagation.} The cavity recursion (4.1)
+(Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}), belief propagation and the Bethe formula on trees and tree factor
+graphs, and the ferromagnet on sparse random graphs, where the free entropy converges to the Bethe free entropy
+(Theorem~\ref{thm:inference-zk:bethe-limit}).
+\item \emph{Chapter~6, the Potts model and colouring.} The fixed points of belief propagation, their stability and the
+annealed free entropies (from Theorem~\ref{thm:inference-zk:potts-bethe} on).
+\item \emph{Chapter~7, denoising.} The Nishimori identity, the optimal estimators, the relation between mutual information and
+error for the scalar channel (Theorem~\ref{thm:inference-zk:immse}), and sparse vector denoising.
+\item \emph{Chapter~8, the spiked Wigner model.} The limit of the free entropy for priors of bounded support
+(Theorem~\ref{thm:inference-zk:spike-limit}).
+\item \emph{Chapters~9 and~12, message passing.} Overlap concentration, and state evolution for approximate message passing
+(Theorems~\ref{thm:inference-zk:amp-state-evolution}, \ref{thm:inference-zk:amp-joint-state-evolution},
+\ref{thm:inference-zk:amp-blocks} and~\ref{thm:inference-zk:amp-rectangular}).
+\item \emph{Chapters~10, 11, 13, 14 and~16.} The exact identities, fixed points and linear stability criteria for the
+stochastic block model, the spin glass game, planted colouring, the random subcube model and linear estimation. The
+thresholds that the notes predict for message passing on these models are not proved.
+\item \emph{Chapter~15, the random energy model.} The limit of the free entropy in mean, in probability and almost surely,
+and the participation ratio (Theorems~\ref{thm:inference-zk:rem-free-entropy}, \ref{thm:inference-zk:rem-free-entropy-as}
+and~\ref{thm:inference-zk:rem-participation}).
+\item \emph{Chapters~17 and~18.} Mostly links to other chapters, with the risk of the minimum-norm interpolator
+(Theorem~\ref{thm:inference-zk:min-norm-risk}).
 \end{itemize}
 \emph{Not formalized.} Remark~\ref{rem:inference-zk:gap-status} lists every gap and says for each whether it is
 proved elsewhere in this chapter or left out on purpose.
@@ -71,18 +90,14 @@ spike-Wigner proof: the lower bound there uses $\mathbb E\langle(Q-Nm)^2\rangle\
 overlaps $(Q_u-a)(Q_v-b)$, which has no sign, and the limit is a sup--inf formula (Miolane, \emph{Fundamental limits of low-rank matrix
 estimation: the non-symmetric case}, 2017).
 \item Exercise~1.4 (Metropolis--Hastings): set aside by agreement with the person directing this formalization.
-\item Claims that the notes quote from physics without proof: Sections~4.3.2 to~4.3.5 (cavity construction on random graphs,
-self-averaging of cavity magnetizations, the matching upper bound) and the identification of metastable branches in
+\item Claims that the notes quote from physics without proof: Sections~4.3.2 to~4.3.5 for models other than the ferromagnet
+(for the ferromagnet see Theorems~\ref{thm:inference-zk:bp-correct} and~\ref{thm:inference-zk:bethe-limit}), and the identification of metastable branches in
 Chapter~6. Proving them is research beyond the notes and is not attempted.
 \item The differential equation $\frac{d}{dt}\langle m\rangle=-\langle m\rangle+\tanh\langle m\rangle$ of Exercise~1.5: the one-step
 drift is Proposition~\ref{prop:inference-zk:glauber-drift}; closing it on $\langle m\rangle$ needs a concentration that the notes
 do not prove (Remark~\ref{rem:inference-zk:glauber-drift-comparison}).
 \item Extensions that the notes do not ask for: complex Hermitian matrices, removing the fourth moment bound on matrix
 entries (the matrix of the notes is real and Gaussian), and Bethe limits for models other than those treated.
-\item Chapter~10: the thermodynamic overlap equalities (10.8)--(10.9) require control of the
-finite-graph overlap beyond a posterior sampling identity. The asymptotic exactness claims
-(10.24)--(10.26) are conjectures in the notes. The numerical phase diagram and claims of
-spectral-method optimality are outside the finite-model and linearization results proved here.
 \item Chapter~10: the conjecture that belief propagation is asymptotically exact, (10.24)--(10.26), the phase diagram with
 its numerics and the optimality of spectral methods, which the notes state without proof; and the passage from the finite
 form of (10.9) (Theorem~\ref{thm:inference-zk:label-permutation}) to the overlap with the maximum over permutations outside
@@ -102,8 +117,8 @@ of the overlaps between clusters that the notes assume.
 Poisson--Dirichlet limit of the Gibbs weights.
 \item Chapter~16: the derivation of the relaxed and generalized message passing equations (16.4)--(16.63) rests on
 uncontrolled expansions; (16.70) is cited.
-\item Chapter~17: the replica formula for the perceptron capacity and its numerical values are open or numerical, as the
-notes say.
+\item Chapter~17: the value of the perceptron capacity that the replica method predicts. An upper bound near this value and
+the existence of a threshold are proved in Chapter~\ref{chap:perceptron-parisi}; see Remark~\ref{rem:inference-zk:perceptron}.
 \item Chapter~18: message passing for correlated covariates (18.26)--(18.31) is a heuristic derivation.
 \end{itemize}
 \end{remark}
@@ -152,7 +167,7 @@ Apply \texttt{integral\_tilted}, which integrates against a measure with a densi
         MeasureTheory.integrable_mul_exp_neg_mul_of_add_one_le,
         MeasureTheory.tendsto_integral_mul_exp_neg_div_integral_exp_neg,
         MeasureTheory.measure_lt_top_sublevel,
-        MeasureTheory.measureReal_mul_exp_neg_le_integral,
+        MeasureTheory.measureReal_mul_exp_le_integral_exp,
         MeasureTheory.integral_exp_neg_mul_eq_mul_shift,
         MeasureTheory.integrable_exp_neg_mul_shift,
         MeasureTheory.setOf_sub_lt_eq_setOf_lt_add,
@@ -676,13 +691,13 @@ Proposition~\ref{prop:inference-zk:cw-saddle}, with value $m^*$ and $0$ respecti
 \end{proof}
 
 \begin{proposition}[The susceptibility identity, (1.11)]\label{prop:inference-zk:cw-susceptibility}
-  \lean{hasDerivAt_sum_exp_add_mul_mul,
-        hasDerivAt_sum_exp_add_mul_mul_div,
-        MeasureTheory.hasDerivAt_integral_count_tilted_div,
+  \lean{MeasureTheory.hasDerivAt_integral_tilted_add_mul,
+        MeasureTheory.hasDerivAt_integral_tilted_add_mul_div,
         SpinGlasses.hasDerivAt_gibbs_mean_magnetization}
   \leanok
 \zksource{Chapter 1, Section~1.2.1, (1.11)}
-For weights $e^{d_x+sb_x}$ on a finite set, the derivative in $s$ of the Gibbs average $\langle f\rangle_s$ is the
+Let $\mu$ be a measure on a measurable space, $d$ a function with $\int e^{d}\,d\mu<\infty$, and $b$, $f$ bounded measurable
+functions. For the Gibbs measure with density proportional to $e^{d+sb}$, the derivative in $s$ of the average $\langle f\rangle_s$ is the
 covariance $\langle fb\rangle_s-\langle f\rangle_s\langle b\rangle_s$. For $b=\beta M$ and $f=M/N$ it is $\beta N$ times the variance of $M/N$. Hence in the Curie--Weiss model with weights
 $\exp\big(\frac\beta{2N}M(S)^2+\beta hM(S)\big)$ and $\bar S=M/N$,
 \[
@@ -691,7 +706,8 @@ $\exp\big(\frac\beta{2N}M(S)^2+\beta hM(S)\big)$ and $\bar S=M/N$,
 \end{proposition}
 \begin{proof}
   \leanok
-Differentiate the quotient $\sum_xe^{d_x+sb_x}f_x\big/\sum_xe^{d_x+sb_x}$. For the Curie--Weiss model take $s=h$,
+Differentiate the quotient $\int e^{d+sb}f\,d\mu\big/\int e^{d+sb}\,d\mu$ under the integral sign; near a given $s$ the integrands and their
+derivatives are dominated by a multiple of $e^{d}$. For the Curie--Weiss model take the counting measure, $s=h$,
 $b=\beta M$ and $f=\bar S$, so that $b=\beta N\bar S$.
 \end{proof}
 
@@ -2892,7 +2908,7 @@ against the probability measure gives the claim.
 \end{proof}
 
 \begin{theorem}[Integrated variance in the field; Exercise~2.2 (2)]\label{thm:inference-zk:integrated-variance}
-  \lean{hasDerivAt_integral_tilted_add_mul, integral_tilted_variance_le, integral_gibbs_variance_le,
+  \lean{MeasureTheory.hasDerivAt_integral_tilted_add_mul, integral_tilted_variance_le, integral_gibbs_variance_le,
         SpinGlasses.integral_gibbs_variance_magnetization_le}
   \leanok
 \zksource{Chapter 2, Exercise~2.2 (2)}
@@ -3975,19 +3991,28 @@ counting measure of its $M$ eigenvalues has Stieltjes transform $S(z)=\frac1M\op
 separate name is introduced for $\hat\Sigma$.
 
 \begin{definition}[The Marchenko--Pastur law]\label{def:inference-zk:marchenko-pastur}
-  \lean{ProbabilityTheory.marchenkoPastur, ProbabilityTheory.isProbabilityMeasure_marchenkoPastur}
+  \lean{TauCeti.Probability.marchenkoPastur, TauCeti.Probability.marchenkoPastur_eq_withDensity,
+        TauCeti.Probability.marchenkoPastur_zero, TauCeti.Probability.isProbabilityMeasure_marchenkoPastur}
   \leanok
 \zksource{Chapter 3, Exercise~3.1, items~2 and~4}
 For $\alpha>0$ and $\lambda_\pm=(1\pm\sqrt\alpha)^2$,
 \[\nu_\alpha(dx)=\max(1-\alpha^{-1},0)\,\delta_0(dx)+\frac{\sqrt{(\lambda_+-x)(x-\lambda_-)}}{2\pi\alpha x}\,
-\mathbf 1_{[\lambda_-,\lambda_+]}(x)\,dx .\]
-It is a probability measure.
+\mathbf 1_{[\lambda_-,\lambda_+]}(x)\,dx ,\]
+and $\nu_0=\delta_1$. It is a probability measure.
 \end{definition}
+
+\begin{remark}[The definition in Tau Ceti]\label{rem:inference-zk:marchenko-pastur-tauceti}
+The definition is the one of the Lean library Tau Ceti. There $\nu_\alpha$ is the atom at $0$ plus $x^{-1}$ times the
+semicircle law of centre $1+\alpha$ and variance $\alpha$, and the density above is a theorem. This form also covers
+$\alpha=0$, the limit of matrices with far fewer rows than columns, where the law is the point mass at $1$. The notes
+assume $\alpha>0$.
+\end{remark}
 
 \begin{theorem}[The Stieltjes transform of the Marchenko--Pastur law]\label{thm:inference-zk:mp-stieltjes}
   \uses{def:inference-zk:marchenko-pastur, thm:inference-zk:semicircle-stieltjes}
-  \lean{ProbabilityTheory.resolventTransform_marchenkoPastur,
-        ProbabilityTheory.sq_add_mul_add_one_eq_zero_marchenkoPastur,
+  \lean{ProbabilityTheory.resolventTransform_semicircleReal,
+        ProbabilityTheory.resolventTransform_marchenkoPastur,
+        TauCeti.Probability.resolventTransform_marchenkoPastur_quadratic_eq_zero,
         ProbabilityTheory.resolventTransform_marchenkoPastur_of_neg,
         ProbabilityTheory.tendsto_inv_pi_mul_im_resolventTransform_marchenkoPastur}
   \leanok
@@ -4001,16 +4026,14 @@ $0$ outside $[\lambda_-,\lambda_+]$) as $\varepsilon\to0$.
 \begin{proof}
   \leanok
   \uses{thm:inference-zk:semicircle-stieltjes, thm:inference-zk:stieltjes-pointwise}
-\emph{Step 1 (affine substitution).} With $x=1+\alpha+\sqrt\alpha\,t$ the continuous part is the semicircle density in $t$ divided
-by $x$.
-\emph{Step 2 (mass).} $\int\frac{\rho(t)\,dt}{1+\alpha+\sqrt\alpha t}=\min(1,\alpha^{-1})$ by
-Theorem~\ref{thm:inference-zk:semicircle-stieltjes} at $z=-(1+\alpha)/\sqrt\alpha$ (at the edge value when $\alpha=1$), so
-the total mass is one.
-\emph{Step 3 (transform).} Partial fractions,
-\[\frac1{x(x-z)}=\frac1z\Big(\frac1{x-z}-\frac1x\Big),\]
-reduce the continuous part to the semicircle transform at $w$; the atom contributes $-\max(1-\alpha^{-1},0)/z$.
-\emph{Step 4 (equation and real axis).} Substitute $p=\sqrt\alpha(zS+1)$ in the quadratic. For $\lambda<0$ the root with
-$|p|<1$ is $p=(-w-\sqrt{w^2-4})/2$.
+\emph{Step 1 (semicircle).} Let $\rho_{a,v}$ be the semicircle law of centre $a$ and variance $v>0$. By
+Theorem~\ref{thm:inference-zk:semicircle-stieltjes} and the substitution $x=a+\sqrt v\,t$, its Stieltjes transform at $z$ is
+$p/\sqrt v$, where $p$ is the root of $p^2+\frac{z-a}{\sqrt v}p+1=0$ with $|p|<1$.
+\emph{Step 2 (size bias).} By the definition of $\nu_\alpha$, $x\,\nu_\alpha(dx)=\rho_{1+\alpha,\alpha}(dx)$. The point $z$ is
+outside the support of $\nu_\alpha$: it is not $0$, and for $z\in[\lambda_-,\lambda_+]$ both roots $p$ have modulus one.
+Integrate $\frac x{x-z}=1+\frac z{x-z}$ against $\nu_\alpha$. This gives $p/\sqrt\alpha=1+zS(z)$ by Step~1.
+\emph{Step 3 (equation).} Substitute $p=\sqrt\alpha(zS+1)$ in the quadratic for $p$ and divide by $z$.
+\emph{Step 4 (negative real axis).} For $\lambda<0$ the root with $|p|<1$ is $p=(-w-\sqrt{w^2-4})/2$.
 \emph{Step 5 (inversion).} The atom contributes $\varepsilon/(x^2+\varepsilon^2)\to0$, and the density is continuous at $x\ne0$.
 \end{proof}
 
@@ -4066,16 +4089,46 @@ $\begin{pmatrix}0&Y\\Y^{\ast}&0\end{pmatrix}$ and the errors of its first $M$ ro
 Theorem~\ref{thm:inference-zk:stieltjes-continuity} gives the spectral measures.
 \end{proof}
 
-\begin{theorem}[Almost sure Marchenko--Pastur convergence]\label{thm:inference-zk:mp-almost-sure}
-\uses{thm:inference-zk:mp-convergence, thm:inference-zk:stieltjes-continuity}
+\begin{theorem}[Concentration of the resolvent trace for independent columns]\label{thm:inference-zk:resolvent-trace-concentration}
 \lean{Matrix.norm_trace_inv_smul_mul_conjTranspose_sub_le,
 ProbabilityTheory.measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le,
-ProbabilityTheory.ae_tendsto_normalizedResolventTrace_gram_sub_integral,
-ProbabilityTheory.ae_tendsto_trace_wishart_resolvent,
+ProbabilityTheory.ae_tendsto_normalizedResolventTrace_gram_sub_integral}
+\leanok
+\zksource{Chapter 3, Exercise~3.1}
+Let $X$ be a random complex $M\times N$ matrix with independent columns, $M\ge1$ and $N\ge1$. The columns may have any
+laws, the entries of one column may depend on each other, and no moments are assumed. For $c\in\mathbb R$ and
+$z\notin\mathbb R$ put $S(z)=\frac1M\operatorname{Tr}(c\,XX^{\ast}-z)^{-1}$. Then for every $t\ge0$
+\[\mathbb P\big(|S(z)-\mathbb ES(z)|\ge t\big)\le4\exp\Big(-\frac{t^2M^2(\operatorname{Im}z)^2}{8N}\Big).\]
+Now let $X_k$ be such matrices of size $M_k\times N_k$ on one probability space, with real scales $c_k$, and let $S_k(z)$
+be their traces. If $M_k/N_k\ge\delta>0$ for all large $k$ and $\sum_ke^{-aN_k}<\infty$ for every $a>0$, then for each
+$z\notin\mathbb R$ almost surely $S_k(z)-\mathbb ES_k(z)\to0$.
+\end{theorem}
+\begin{proof}
+\leanok
+\emph{Step 1 (one column).} Changing one column changes $c\,XX^{\ast}$ by a matrix of rank at most two. For Hermitian
+$A,B$, $|\operatorname{Tr}(A-z)^{-1}-\operatorname{Tr}(B-z)^{-1}|\le\operatorname{rank}(A-B)/|\operatorname{Im}z|$. So
+$S(z)$ changes by at most $2/(M|\operatorname{Im}z|)$.
+\emph{Step 2 (tail).} Apply McDiarmid's inequality for independent columns to the real and the imaginary part.
+\emph{Step 3 (almost sure).} For large $k$ the bound for $X_k$ is at most
+$4e^{-aN_k}$ with $a=t^2\delta^2(\operatorname{Im}z)^2/8$, which is summable. Apply the Borel--Cantelli lemma for a sequence
+of $t$ that tends to $0$.
+\end{proof}
+
+\begin{theorem}[Almost sure Marchenko--Pastur convergence]\label{thm:inference-zk:mp-almost-sure}
+\uses{def:inference-zk:marchenko-pastur, thm:inference-zk:mp-convergence}
+\lean{TauCeti.Probability.marchenkoPastur_ae,
+TauCeti.Probability.ae_tendsto_spectralMeasure_sampleCovariance_iff_tendsto_expected,
+ProbabilityTheory.tendsto_expectedCovarianceSpectralMeasure_of_tendsto_integral_norm,
+ProbabilityTheory.toFiniteMeasure_spectralMeasure_sampleCovariance_ofReal,
 ProbabilityTheory.ae_tendsto_empiricalFiniteMeasure_marchenkoPastur}
 \leanok
 \zksource{Chapter 3, Exercise~3.1}
-Put the matrices $X_k$ of size $M_k\times N_k$ on one probability space. Within each
+(a) \emph{One common law.} Let $(x_{ij})_{i,j\ge0}$ be independent real or complex variables with one common law,
+$\mathbb Ex_{ij}=0$ and $\mathbb E|x_{ij}|^2=1$. Let $M_N\ge1$ with $M_N/N\to\alpha>0$, and let $X_N$ be the
+$M_N\times N$ corner of the array. Then almost surely the empirical spectral measures of $X_NX_N^{\ast}/N$ converge
+weakly to $\nu_\alpha$.
+
+(b) \emph{Different laws.} Put real matrices $X_k$ of size $M_k\times N_k$ on one probability space. Within each
 matrix the entries are independent, with mean zero, variance one and uniformly bounded
 fourth moments. Assume $M_k/N_k\to\alpha>0$ and $\sum_k e^{-aN_k}<\infty$ for
 every $a>0$, as holds when $N_k\ge k$. Then almost surely the empirical spectral
@@ -4083,20 +4136,33 @@ measures for $X_k X_k^{\top}/N_k$ converge weakly to $\nu_\alpha$.
 \end{theorem}
 \begin{proof}
 \leanok
-\uses{thm:inference-zk:mp-convergence, thm:inference-zk:stieltjes-continuity}
-\emph{Step 1 (concentration).} Changing one column changes the Gram matrix by rank
-at most two. The rank bound on the resolvent trace gives a change of at most
-$2/(M_k|\operatorname{Im}z|)$ for the normalized trace. This estimate holds for complex
-data and any real scale of the Gram matrix. For each fixed nonreal $z$ and positive
-deviation threshold, McDiarmid's inequality for the independent columns bounds the tail
-probability by $4e^{-aN_k}$ for some $a>0$ and all large $k$.
+\uses{thm:inference-zk:mp-convergence}
+\emph{Part (a)} is proved in the library Tau Ceti: truncating the entries reduces the claim to bounded entries, for which
+the Stieltjes transform satisfies the Marchenko--Pastur equation up to an error that tends to zero almost surely.
 
-\emph{Step 2 (almost sure convergence).} Borel--Cantelli at thresholds $1/(r+1)$ shows
-that the trace minus its mean converges to zero almost surely. The means converge by
-Theorem~\ref{thm:inference-zk:mp-convergence}. Apply the almost sure Stieltjes continuity
-theorem, which uses a countable dense subset of the upper half plane, so the resulting
-probability-one event works for every bounded continuous test function.
+\emph{Part (b), Step 1 (concentration).} Let $F_k$ be the distribution function of the empirical spectral measure of
+$X_kX_k^{\top}/N_k$. Changing one row of $X_k$ changes this matrix by rank at most two, hence $F_k(x)$ by at most
+$2/M_k$. The rows are independent, so McDiarmid's inequality gives
+\[\mathbb P\big(|F_k(x)-\mathbb EF_k(x)|\ge t\big)\le2e^{-t^2M_k/2}.\]
+Since $M_k\ge\alpha N_k/2$ for large $k$, these bounds are summable. By Borel--Cantelli $F_k(x)-\mathbb EF_k(x)\to0$
+almost surely for each $x$, hence at all points of a countable dense set at once. Therefore the
+empirical spectral measures converge weakly to $\nu_\alpha$ almost surely if their expectations do.
+
+\emph{Step 2 (expectations).} For every bounded continuous $f$, Theorem~\ref{thm:inference-zk:mp-convergence} gives
+$\mathbb E\,|\int f\,d\mu_k-\int f\,d\nu_\alpha|\to0$, where $\mu_k$ is the empirical spectral measure. So
+$\mathbb E\int f\,d\mu_k\to\int f\,d\nu_\alpha$. The finitely many $k$ with $M_k=0$ do not matter.
 \end{proof}
+
+\begin{remark}[The two almost sure theorems]\label{rem:inference-zk:mp-almost-sure-tauceti}
+Part~(a) is a theorem of the Lean library Tau Ceti, and Exercise~3.1 with i.i.d.\ entries is a special case. Neither part
+contains the other. Part~(a) allows complex entries and needs only two moments, but the entries must have one common law
+and the matrices must be corners of one infinite array. Part~(b) is for real entries with bounded fourth moments. It
+allows a different law for each entry, and the matrices of different sizes may depend on each other in any way. The
+fourth moment enters part~(b) only through Theorem~\ref{thm:inference-zk:mp-convergence}. Step~1 of its proof, also from
+Tau Ceti, needs independent rows and no moments.
+Theorem~\ref{thm:inference-zk:resolvent-trace-concentration} is the corresponding statement for independent columns, for the
+Stieltjes transform in place of the distribution function.
+\end{remark}
 
 \begin{theorem}[The replica computation for Wishart matrices]\label{thm:inference-zk:wishart-replica}
   \uses{prop:inference-zk:rs-saddle, thm:inference-zk:mp-stieltjes}
@@ -4169,7 +4235,7 @@ Jensen's inequality, and the upper bound is the logarithm of the first claim.
 
 \begin{theorem}[The logarithmic potential of the Marchenko--Pastur law]\label{thm:inference-zk:mp-log-potential}
   \uses{def:inference-zk:marchenko-pastur, thm:inference-zk:mp-stieltjes}
-  \lean{ProbabilityTheory.ae_mem_Icc_marchenkoPastur, ProbabilityTheory.integral_log_add_marchenkoPastur}
+  \lean{TauCeti.Probability.ae_mem_Icc_zero_marchenkoPastur, ProbabilityTheory.integral_log_add_marchenkoPastur}
   \leanok
 \zksource{Chapter 3, Exercise~3.1}
 $\nu_\alpha$ is supported in $[0,(1+\sqrt\alpha)^2]$. For $c>0$ and $q>0$ the root of $\alpha cq^2+(c+1-\alpha)q=1$,
@@ -4280,11 +4346,12 @@ Nothing is claimed for $\lambda\ge0$. There is no analogue of (b) for the Wigner
 Item~2 asks for $\alpha<1$; the statements here hold for every $\alpha>0$, and item~4 is answered by the atom of mass
 $1-\alpha^{-1}$ at $0$ when $\alpha>1$: the $M\times M$ matrix has rank at most $N$. The $\pm$ in item~1 is resolved as for the
 Wigner matrix: the minus sign is correct at real $\lambda<0$.
-Theorem~\ref{thm:inference-zk:mp-almost-sure} allows the real entry laws to vary within
+Theorem~\ref{thm:inference-zk:mp-almost-sure}(b) allows the real entry laws to vary within
 and between matrices. The fourth-moment bound controls the mean, and the column-count
-summability makes the concentration estimate summable on the common probability space.
+summability, with the limit of $M_k/N_k$, makes the concentration estimate summable on the common probability space.
 These conditions cover the Gaussian case with one matrix for each column count.
-The simulations of items~3 and~4 and the complex version remain outside this result.
+Part~(a) covers i.i.d.\ entries with two moments, real or complex.
+The simulations of items~3 and~4 remain outside these results.
 \end{remark}
 
 \subsection*{4.1 The root of all cavity arguments}\label{sec:inference-zk:cavity-root}
@@ -7895,6 +7962,15 @@ the envelope theorem; hence their derivatives converge. By the Nishimori identit
 $\mathbb E\langle(x\cdot x^\star/N)^2\rangle/4+O(1/N)$.
 \end{proof}
 
+\begin{remark}[When the maximizer is unique]\label{rem:inference-zk:spike-unique-maximizer}
+Theorem~\ref{thm:inference-zk:spike-overlap-limit} assumes a unique maximizer. For signs $\pm1$ with equal probability and
+$0<\lambda\le1$ this holds with $m^*=0$, because every maximizer solves $m=q(\lambda m)$ and
+Theorem~\ref{thm:inference-zk:spike-thresholds} leaves only $m=0$. For $\lambda>1$ uniqueness is not proved here, so the theorem
+has no formalized instance with $m^*>0$. The supremum is a convex function of $\lambda$, and where it is differentiable its
+derivative is $m^2/4$ for every maximizer $m$. So the maximizer is unique for all but countably many $\lambda$. This remark
+is not formalized.
+\end{remark}
+
 \begin{remark}[The overlap concentration behind (9.13) and (9.28)]\label{rem:inference-zk:plan-overlap}
   \uses{thm:inference-zk:spike-overlap-concentration}
 \zksource{Chapter 9, the cavity computation}
@@ -8128,3 +8204,31 @@ $\mathbb E\,\psi(\sqrt\lambda m_kV+\sqrt{m_k}Z,V)$.
 $\mathbb E[V\eta]=\mathbb E[\eta^2]=q$ by the Nishimori identity. The denoisers are bounded by $R$, their derivatives are
 posterior variances, and these are Lipschitz.
 \end{proof}
+
+\begin{remark}[A centred prior gives nothing]\label{rem:inference-zk:amp-bayes-centred}
+The iteration of Theorem~\ref{thm:inference-zk:amp-bayes} starts without any information on the signal, so
+$m_1=q(0)=(\mathbb EV)^2$. If $\mathbb EV=0$, for example for a signal of random signs, then $m_k=0$ for every $k$ and every
+$\lambda$. All iterates are then zero, and the theorem says nothing about recovery, although the equation $m=q(\lambda m)$ has
+a positive solution for $\lambda>1$ (Theorem~\ref{thm:inference-zk:spike-thresholds}). The same holds for
+Theorem~\ref{thm:inference-zk:amp-matrix-error}, whose limit is then $\rho^2$, the error of the estimator $0$. A start that is
+correlated with the signal is possible in Theorem~\ref{thm:inference-zk:amp-blocks}: make it a part of the side information
+$s_i$ and let $f_0(s,\cdot)$ return it. The Bayes-optimal version of this is not stated here. This remark is not formalized.
+\end{remark}
+
+\begin{remark}[Comparison with Bayati and Montanari]\label{rem:inference-zk:amp-bayati-montanari}
+M.~Bayati and A.~Montanari, \emph{The dynamics of message passing on dense graphs, with applications to compressed sensing},
+\href{https://arxiv.org/abs/1001.3448}{arXiv:1001.3448}, prove state evolution for matrices without a spike. Their Theorem~4
+is the symmetric case, and Theorems~1 and~2 are the rectangular case. The theorems of this chapter differ as follows.
+\begin{itemize}
+\item \emph{More general here.} The matrix may have a spike of rank one, the laws of several iterates are joint, and the
+denoisers may depend on the size, on side information and on all earlier iterates.
+\item \emph{Weaker here.} The signals and denoisers are bounded, and the denoisers have bounded Lipschitz derivatives. Bayati
+and Montanari assume moments of the signal and Lipschitz denoisers. The test functions here are bounded and Lipschitz in the
+iterate. Theirs are pseudo-Lipschitz of order $k\ge2$, which includes the mean square error. The convergence here is in
+probability and theirs is almost sure.
+\item \emph{Not covered.} Their Theorem~1, on compressed sensing, is not an instance of
+Theorem~\ref{thm:inference-zk:amp-rectangular}: its denoisers depend on the signal and on the noise of the measurements, and
+the denoisers of Theorem~\ref{thm:inference-zk:amp-rectangular} depend only on the iterate. Under the boundedness assumptions
+above it should follow from Theorem~\ref{thm:inference-zk:amp-blocks} with two blocks, but this is not done here.
+\end{itemize}
+\end{remark}

@@ -392,29 +392,27 @@ theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [F
   have hε : ε k₀ = 1 := by simp [ε, Ne.symm hj]
   let R : EuclideanSpace ℝ κ ≃ₗᵢ[ℝ] EuclideanSpace ℝ κ := LinearIsometryEquiv.piLpCongrRight 2
     fun l => if l = j then LinearIsometryEquiv.neg ℝ else LinearIsometryEquiv.refl ℝ ℝ
-  have hRj : ∀ z : EuclideanSpace ℝ κ, R z j = -z j := fun z => by
-    simp [R, LinearIsometryEquiv.piLpCongrRight_apply]
-  have hrows : ∀ a : ι × κ → ℤˣ, (fun i => axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+  have hR : ∀ (z : EuclideanSpace ℝ κ) (l : κ), R z l = if l = j then -z l else z l := fun z l => by
+    by_cases hl : l = j <;> simp [R, LinearIsometryEquiv.piLpCongrRight_apply, hl]
+  have hrows : ∀ a : ι × κ → ℤˣ, (fun i => patternScaling[k₀, s]
       (WithLp.toLp 2 fun l => ((arrayColumnEquiv (Equiv.refl κ) ε a (i, l) : ℤ) : ℝ))) =
-      fun i => R (axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+      fun i => R (patternScaling[k₀, s]
         (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ))) := fun a => by
     funext i
     apply WithLp.ofLp_injective
     funext l
+    rw [hR, smul_id_add_smul_starProjection_single_apply,
+      smul_id_add_smul_starProjection_single_apply]
     by_cases hl : l = j
-    · subst hl
-      simp [R, ε, arrayColumnEquiv_apply, LinearIsometryEquiv.piLpCongrRight_apply,
-        axisScaling_single_apply, hj]
-    · simp [R, ε, hl, arrayColumnEquiv_apply, LinearIsometryEquiv.piLpCongrRight_apply,
-        axisScaling_single_apply]
+    · simp [ε, arrayColumnEquiv_apply, hl, hj]
+    · simp [ε, arrayColumnEquiv_apply, hl]
   let Φ : (ι × κ → ℤˣ) → ℝ := fun a => ∫ z, z j ∂hopfieldMagnetizationGibbs β h
-    (fun i => axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
-      (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ)))
+    (fun i => patternScaling[k₀, s] (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ)))
   have hflip : ∀ a, Φ (arrayColumnEquiv (Equiv.refl κ) ε a) = -Φ a := fun a => by
     simp only [Φ]
     rw [hrows, hopfieldMagnetizationGibbs_map_linearIsometryEquiv,
       integral_map R.continuous.measurable.aemeasurable (by fun_prop)]
-    simp only [hRj, integral_neg]
+    simp only [hR, ite_true, integral_neg]
   have key := integral_comp_arrayColumnEquiv_eq_of_pivot k₀ hpiv hind hlaw (Equiv.refl κ) ε
     rfl hε Φ
   simp only [hflip, integral_neg] at key
@@ -447,7 +445,7 @@ theorem exists_const_integral_magnetizationGibbs_coord_pow_le :
   have h2 := h1.2.1 j
   have h3 := integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw 1 β
     (fun _ => h) hj
-  simp only [axisScaling_one, ContinuousLinearMap.id_apply] at h3
+  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h3
   simpa only [h3, sub_zero] using h2
 
 end SpinGlasses

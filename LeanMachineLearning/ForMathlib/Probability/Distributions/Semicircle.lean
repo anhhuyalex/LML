@@ -10,6 +10,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInve
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
+public import TauCeti.Probability.Distributions.Semicircle.LocationScale
 
 /-!
 # The semicircle law
@@ -29,13 +31,16 @@ Krzakala--Zdeborová, Section 3.2.3 ("From Stieltjes to the spectrum").
 * `resolventTransform_withDensity_semicircle`: **the Stieltjes transform** of the semicircle law
   at `z = -(p + p⁻¹)` with `‖p‖ < 1` is `p`, that is, the root of `p² + z p + 1 = 0` inside the
   unit disc. This covers the whole upper half plane and the real points outside `[-2, 2]`.
+* `resolventTransform_semicircleReal`: the same for Tau Ceti's semicircle law `semicircleReal a v`
+  of centre `a` and variance `v`.
 * `integral_semicircle_div_add_two`: the edge value `∫ ρ (t) / (t + 2) dt = 1`.
 -/
 
 @[expose] public section
 
 open MeasureTheory Set Complex
-open scoped Real
+open scoped NNReal Real
+open TauCeti.Probability
 
 namespace ProbabilityTheory
 
@@ -256,6 +261,30 @@ theorem resolventTransform_withDensity_semicircle (hp : p ^ 2 + z * p + 1 = 0)
     (integral_semicircle_div_sub hp hp1)
   simp only [ENNReal.toReal_ofReal (show 0 ≤ √(4 - t ^ 2) / (2 * π) by positivity), real_smul,
     resolvent_ofReal]
+
+/-- The Stieltjes transform of the semicircle law of centre `a` and variance `v > 0` at `z` is
+`p / √v`, where `p` is the root of `p² + ((z - a) / √v) p + 1 = 0` in the unit disc. -/
+theorem resolventTransform_semicircleReal {a : ℝ} {v : ℝ≥0} (hv : 0 < v)
+    (hp : p ^ 2 + (z - a) / (√v : ℝ) * p + 1 = 0) (hp1 : ‖p‖ < 1) :
+    resolventTransform (semicircleReal a v) z = p / (√v : ℝ) := by
+  have hs : √(v : ℝ) ≠ 0 := (Real.sqrt_pos.2 hv).ne'
+  have h := resolventTransform_withDensity_semicircle hp hp1
+  have h1 : (volume.withDensity fun x : ℝ => ENNReal.ofReal (√(4 - x ^ 2) / (2 * π))) =
+      semicircleReal 0 1 := by
+    simp [semicircleReal_eq_withDensity 0 one_pos, div_eq_inv_mul]
+  rw [h1, semicircleReal_def, resolventTransform_map_affine _ _ (by simp)] at h
+  rw [semicircleReal_def, resolventTransform_map_affine _ _ (by positivity), ← h]
+  have hsC : ((√(v : ℝ) : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 hs
+  have h2 : (z - a) / (2 * √(v : ℝ) : ℝ) =
+      ((z - a) / (√(v : ℝ) : ℝ) - (0 : ℝ)) / (2 * √((1 : ℝ≥0) : ℝ) : ℝ) := by
+    simp only [NNReal.coe_one, Real.sqrt_one]
+    push_cast
+    field_simp
+    ring
+  rw [h2]
+  simp only [NNReal.coe_one, Real.sqrt_one]
+  push_cast
+  field_simp
 
 end Resolvent
 

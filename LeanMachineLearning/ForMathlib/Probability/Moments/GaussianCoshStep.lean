@@ -390,12 +390,20 @@ theorem coshStep_le_coshStep (hφ : Measurable φ) (hψ : Measurable ψ) {C' : �
   exact add_le_add (mul_le_mul_of_nonneg_left (h1 _) (by linarith))
     (mul_le_mul_of_nonneg_left (h1 _) (by linarith))
 
+/-- The step is linear. -/
+theorem coshStep_add_const_mul (hφ : Measurable φ) (hψ : Measurable ψ) {C' : ℝ}
+    (hC : ∀ y, |φ y| ≤ C) (hC' : ∀ y, |ψ y| ≤ C') (c s x : ℝ) :
+    coshStep (fun y => φ y + c * ψ y) s x = coshStep φ s x + c * coshStep ψ s x := by
+  have h (m : ℝ) := integral_add (integrable_comp hφ hC m s)
+    ((integrable_comp hψ hC' m s).const_mul c)
+  simp only [coshStep_def, h, integral_const_mul]
+  ring
+
 /-- The step commutes with the reflection `φ ↦ c - φ`. -/
 theorem coshStep_const_sub (hφ : Measurable φ) (hC : ∀ y, |φ y| ≤ C) (c s x : ℝ) :
     coshStep (fun y => c - φ y) s x = c - coshStep φ s x := by
-  have h (m : ℝ) := integral_sub (integrable_const c) (integrable_comp hφ hC m s)
-  simp only [coshStep_def, h, integral_const, probReal_univ, one_smul]
-  ring
+  simpa only [neg_one_mul, ← sub_eq_add_neg, coshStep_const] using
+    coshStep_add_const_mul (measurable_const (a := c)) hφ (fun _ => le_rfl) hC (-1) s x
 
 /-- The derivative of the mean of a step from a random point. -/
 theorem hasDerivAt_integral_coshStep {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}

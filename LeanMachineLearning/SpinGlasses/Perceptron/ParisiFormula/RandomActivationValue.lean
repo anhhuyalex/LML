@@ -99,6 +99,16 @@ theorem abs_randomPerceptronParisiValue_le [IsProbabilityMeasure ν] (hf : ∀ �
   rw [← randomPerceptronParisiValue_def, mul_neg] at h
   exact abs_le.2 ⟨h.1, h.2.trans (mul_le_mul_of_nonneg_left (hV _ _ _).2 hα)⟩
 
+/-- The value of a monotone path is a measurable function of the type. -/
+theorem aestronglyMeasurable_monotonePathRecursion_left (hf : Measurable (Function.uncurry f))
+    (hO : ∀ θ, f θ =O[⊤] fun x => 1 + |x|) {T : ℝ} {p : ℝ → ℝ} (hp : IsMonotonePath T p) :
+    AEStronglyMeasurable (fun θ => monotonePathRecursion (f θ) T p) ν := by
+  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hp.exists_seq_isStepPath
+  exact aestronglyMeasurable_of_tendsto_ae atTop (fun _ =>
+    (measurable_stepPathRecursion_left hf _ _ _ _).aestronglyMeasurable) (ae_of_all _ fun θ =>
+      tendsto_stepPathRecursion_monotonePathRecursion (hf.of_uncurry_left (x := θ)) (hO θ) hp
+        (fun n => (hr n).1) (fun n => (hr n).2.1) hlr)
+
 section Bounded
 
 variable [IsFiniteMeasure ν] (hf : Measurable (Function.uncurry f)) (hC : ∀ θ x, |f θ x| ≤ C)
@@ -128,13 +138,9 @@ theorem tendsto_integral_stepPathRecursion_monotonePathRecursion {T : ℝ} {p : 
 
 /-- The value of a monotone path is an integrable function of the type. -/
 theorem integrable_monotonePathRecursion_left {T : ℝ} {p : ℝ → ℝ} (hp : IsMonotonePath T p) :
-    Integrable (fun θ => monotonePathRecursion (f θ) T p) ν := by
-  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hp.exists_seq_isStepPath
-  have hlim (θ : Θ) := tendsto_stepPathRecursion_monotonePathRecursion
-    (hf.of_uncurry_left (x := θ)) (isBigO_one_add_abs_of_forall_abs_le (hC θ)) hp
-    (fun n => (hr n).1) (fun n => (hr n).2.1) hlr
-  exact .of_bound (aestronglyMeasurable_of_tendsto_ae atTop (fun _ =>
-      (measurable_stepPathRecursion_left hf _ _ _ _).aestronglyMeasurable) (ae_of_all _ hlim)) C
+    Integrable (fun θ => monotonePathRecursion (f θ) T p) ν :=
+  .of_bound (aestronglyMeasurable_monotonePathRecursion_left hf
+      (fun θ => isBigO_one_add_abs_of_forall_abs_le (hC θ)) hp) C
     (ae_of_all _ fun θ => abs_monotonePathRecursion_le hf.of_uncurry_left (hC θ) hp)
 
 /-- **The infimum over step paths is the infimum over monotone paths,** for uniformly bounded

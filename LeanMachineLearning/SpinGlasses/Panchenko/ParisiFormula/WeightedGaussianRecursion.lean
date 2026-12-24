@@ -35,6 +35,8 @@ contains the bounded measurable functions and the Lipschitz functions.
 * `SpinGlasses.lipschitzWith_parisiRecursion`: it preserves Lipschitz constants.
 * `SpinGlasses.parisiRecursion_add_levels`: the composition of two recursions.
 * `SpinGlasses.parisiRecursion_of_forall_weight_eq`: equal weights give one step.
+* `SpinGlasses.parisiRecursion_eq_of_sum_sq_eq`, `SpinGlasses.parisiRecursion_add_levels_congr`: a
+  block of levels with one common weight depends on the total variance only.
 * `SpinGlasses.parisiRecursion_eq_of_forall_sum_eq`: the recursion depends only on the measure
   `∑ p, δ p ^ 2 • dirac (ζ p)`.
 * `SpinGlasses.parisiRecursion_id`: its value for the identity function.
@@ -231,19 +233,38 @@ theorem parisiRecursion_of_forall_weight_eq (hf : Measurable f) (hO : f =O[⊤] 
     rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _),
       Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _), Finset.sum_range_succ', add_comm]
 
+/-- Two recursions with one common weight on all levels and with the same total variance are
+equal. -/
+theorem parisiRecursion_eq_of_sum_sq_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    {r r' : ℕ} {ζ ζ' δ δ' : ℕ → ℝ} {t : ℝ} (hζ : ∀ p < r, ζ p = t) (hζ' : ∀ p < r', ζ' p = t)
+    (h : ∑ p ∈ Finset.range r, δ p ^ 2 = ∑ p ∈ Finset.range r', δ' p ^ 2) :
+    parisiRecursion f r ζ δ = parisiRecursion f r' ζ' δ' := funext fun x => by
+  rw [parisiRecursion_of_forall_weight_eq hf hO _ hζ,
+    parisiRecursion_of_forall_weight_eq hf hO _ hζ', h]
+
+/-- **A first block of levels with one common weight** can be replaced by another block with the
+same weight and the same total variance. The functions at the end of the two blocks have to be
+equal. -/
+theorem parisiRecursion_add_levels_congr (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    {m m' n n' : ℕ} {ζ ζ' δ δ' : ℕ → ℝ} {t : ℝ} (hζ : ∀ p < m, ζ p = t) (hζ' : ∀ p < m', ζ' p = t)
+    (h : ∑ p ∈ Finset.range m, δ p ^ 2 = ∑ p ∈ Finset.range m', δ' p ^ 2)
+    (hU : parisiRecursion f n (fun p => ζ (m + p)) (fun p => δ (m + p)) =
+      parisiRecursion f n' (fun p => ζ' (m' + p)) fun p => δ' (m' + p)) :
+    parisiRecursion f (m + n) ζ δ = parisiRecursion f (m' + n') ζ' δ' := by
+  rw [parisiRecursion_add_levels, parisiRecursion_add_levels, hU]
+  exact parisiRecursion_eq_of_sum_sq_eq (measurable_parisiRecursion hf _ _ _)
+    (isBigO_parisiRecursion hf hO _ _ _) hζ hζ' h
+
 /-- The sign of the standard deviations has no effect. -/
 theorem parisiRecursion_succ_congr (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) {r' : ℕ}
     (h0 : ζ 0 = ζ' 0) (hδ : δ 0 ^ 2 = δ' 0 ^ 2)
     (h : parisiRecursion f r (fun p => ζ (p + 1)) (fun p => δ (p + 1)) =
       parisiRecursion f r' (fun p => ζ' (p + 1)) fun p => δ' (p + 1)) :
-    parisiRecursion f (r + 1) ζ δ = parisiRecursion f (r' + 1) ζ' δ' := funext fun x => by
-  have hm := measurable_parisiRecursion hf r' (fun p => ζ' (p + 1)) fun p => δ' (p + 1)
-  have hO' := isBigO_parisiRecursion hf hO r' (fun p => ζ' (p + 1)) fun p => δ' (p + 1)
-  rw [parisiRecursion_succ, parisiRecursion_succ, h, h0,
-    ← logMeanExp_logMeanExp_comp_gaussianReal hm (a := δ' 0) (b := 0) (by rw [hδ]; ring)
-      (fun _ => integrable_comp_gaussianReal_of_isBigO hm hO' x _)
-      (integrable_exp_mul_comp_gaussianReal_of_isBigO hm hO' _ x _)]
-  simp only [zero_mul, add_zero, logMeanExp_const]
+    parisiRecursion f (r + 1) ζ δ = parisiRecursion f (r' + 1) ζ' δ' := by
+  rw [add_comm r, add_comm r']
+  exact parisiRecursion_add_levels_congr hf hO (t := ζ' 0)
+    (fun p hp => by rw [Nat.lt_one_iff.1 hp, h0]) (fun p hp => by rw [Nat.lt_one_iff.1 hp])
+    (by simpa using hδ) (by simpa only [add_comm 1] using h)
 
 /-- For increasing weights, the levels after the first one do not have a weight `≤ ζ 0`. -/
 private theorem sum_ite_weight_succ_eq_zero (hζ : StrictMonoOn ζ (Set.Iio (r + 1))) {u : ℝ}

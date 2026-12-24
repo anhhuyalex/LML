@@ -76,10 +76,9 @@ theorem exists_isMinOn_const_of_lipschitzWith {K : NNReal} (hf : LipschitzWith K
     funext fun p => by by_cases hp : p = 0 <;> simp [hp]
   have h := continuous_stepPathRecursion_segment hf 1 1 (fun p => p) κ[0] κ[1]
   simp only [e] at h
-  refine LowerSemicontinuousOn.exists_isMinOn ⟨0, by norm_num⟩ isCompact_Icc ?_
-  refine ((continuous_coe_real_ereal.comp (h.const_mul α)).lowerSemicontinuous.add'
-    lowerSemicontinuous_isingEntropy_const fun c => ?_).lowerSemicontinuousOn _
-  exact EReal.continuousAt_add (.inl (EReal.coe_ne_top _)) (.inl (EReal.coe_ne_bot _))
+  exact LowerSemicontinuousOn.exists_isMinOn ⟨0, by norm_num⟩ isCompact_Icc
+    ((lowerSemicontinuous_isingEntropy_const.lowerSemicontinuousOn _).coe_real_add
+      (h.const_mul α).continuousOn)
 
 /-- **Replica symmetry from a bound of the curvature.** Let `L` bound the second derivatives of all
 functions in the recursion that starts from `f`. If `α L² ≤ 1`, then a constant path attains the

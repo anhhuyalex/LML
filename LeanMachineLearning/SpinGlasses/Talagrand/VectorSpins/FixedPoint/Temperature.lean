@@ -75,7 +75,7 @@ theorem hasDerivAt_skVectorFieldAverage_temperature {d : ℕ} {Ω R : Type*} [Me
     (D := fun _ => (0 : ℝ)) (X := fun (k : Fin d) a => ξ a k)
     (Xs := fun (j : Fin d × Fin d) a => ξ a j.1 * ξ a j.2) (F := F) (Eb := 0)
     (B := Real.sqrt d + d) (M := M) measurable_const hξ (fun j => (hξ j.1).mul (hξ j.2)) hF
-    (by positivity) hM (fun _ => by simp)
+    (fun _ => by simp)
     (fun k a => (hxb a k).trans (by linarith)) (fun j a => (hxs a j.1 j.2).trans (by linarith))
     hFb hZ hmean
     (s := fun k r => r) (c := fun j r => r ^ 2 / 2 * (ρ j.1 j.2 - q j.1 j.2))

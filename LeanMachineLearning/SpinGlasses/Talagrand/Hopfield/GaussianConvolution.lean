@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.AxisScaling
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SmulIdAddSmulStarProjection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFiniteAtoms
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
@@ -65,15 +65,18 @@ scoped notation "patternRows[" ζ ", " ω "]" => fun i =>
 scoped notation "mappedPatternRows[" A "; " ζ ", " ω "]" => fun i =>
   A (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
 
-/-- The linear map that fixes `e_{k₀}` and multiplies the other coordinates by `s`. -/
-scoped notation "patternScaling[" k₀ ", " s "]" =>
-  axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
+/-- The linear map that fixes `e_{k₀}` and multiplies the other coordinates by `s`. This is
+`orthogonalScaling[ℝ ∙ e_{k₀}, s]`, with the space `ℝ^κ` read off from `k₀ : κ`. If Lean has to
+find the space by unification, long statements take several times longer. -/
+scoped macro "patternScaling[" k₀:term ", " s:term "]" : term =>
+  `(($s • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (type_of% $k₀)) +
+    (1 - $s) • Submodule.starProjection (ℝ ∙ EuclideanSpace.single $k₀ (1 : ℝ)) :
+      EuclideanSpace ℝ (type_of% $k₀) →L[ℝ] EuclideanSpace ℝ (type_of% $k₀)))
 
 /-- The rows of the pattern matrix of the disorder `ω`, with every coordinate except `k₀`
 multiplied by `s`. -/
 scoped notation "scaledPatternRows[" k₀ ", " s "; " ζ ", " ω "]" => fun i =>
-  axisScaling (EuclideanSpace.single k₀ (1 : ℝ)) s
-    (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
+  patternScaling[k₀, s] (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
 
 /-- **The Gibbs measure of the spins for vectors `x i` in place of the rows of the pattern matrix**:
 the density is proportional to `exp (β N ‖N⁻¹ ∑ σ i • x i‖² / 2 + ∑ h i σ i)`. -/

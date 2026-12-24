@@ -184,6 +184,15 @@ jobs:
           # declarations (to be reported to LeanTrustBuilders/extractor).
           extract-args: --upstream-closure term --no-axioms
 
+      # The site above is extracted with `--no-axioms`, so this is the step that shows that the main
+      # results use only propext, Classical.choice and Quot.sound. It walks the dependencies of all
+      # theorems in the list once (about one minute, up to 8 GB of mapped files) and fails if a listed
+      # theorem is missing or uses `sorry`, `native_decide` or a declared axiom.
+      - name: Check the axioms of the headline theorems
+        run: >-
+          lake env lean --run scripts/check_headline_axioms.lean
+          LeanMachineLearning scripts/headline_theorems.txt
+
       # Diagnostic. The docgen step below regenerates `blueprint/lean_decls` from the `\lean{...}`
       # tags in the TeX sources and then runs `checkdecls`, so a renamed Lean declaration that the TeX
       # still names fails there with only a bare "is missing" list. This runs the same check first and

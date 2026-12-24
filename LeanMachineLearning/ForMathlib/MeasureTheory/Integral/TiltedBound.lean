@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import Mathlib.Probability.Moments.Tilted
 
 /-!
@@ -18,6 +19,8 @@ measure, so a vector-valued observable of norm at most `M ≥ 0` has tilted aver
 
 * `MeasureTheory.norm_integral_le_of_forall_norm_le`: the same bound for any measure that is zero
   or a probability measure;
+* `MeasureTheory.abs_integral_mul_sub_integral_mul_le_of_abs_le`: the covariance under such a
+  measure of functions bounded by `M` and `B` is at most `2 M B`;
 * `MeasureTheory.norm_integral_tilted_le_of_forall_norm_le`: `‖∫ Y d(ν.tilted e)‖ ≤ M`;
 * `MeasureTheory.abs_integral_tilted_le_of_forall_abs_le`: the same for real `f`,
   `|∫ f d(ν.tilted e)| ≤ M`;
@@ -41,6 +44,20 @@ theorem norm_integral_le_of_forall_norm_le {ρ : Measure Ξ} [IsZeroOrProbabilit
     {Y : Ξ → E} {M : ℝ} (hM : 0 ≤ M) (hY : ∀ ξ, ‖Y ξ‖ ≤ M) : ‖∫ ξ, Y ξ ∂ρ‖ ≤ M :=
   (norm_integral_le_of_norm_le_const (ae_of_all _ hY)).trans
     (mul_le_of_le_one_right hM measureReal_le_one)
+
+/-- The covariance of two functions bounded by `M` and `B` is at most `2 M B`. -/
+theorem abs_integral_mul_sub_integral_mul_le_of_abs_le {ρ : Measure Ξ}
+    [IsZeroOrProbabilityMeasure ρ] {f g : Ξ → ℝ} {M B : ℝ} (hM : 0 ≤ M) (hB : 0 ≤ B)
+    (hf : ∀ ξ, |f ξ| ≤ M) (hg : ∀ ξ, |g ξ| ≤ B) :
+    |∫ ξ, f ξ * g ξ ∂ρ - (∫ ξ, f ξ ∂ρ) * ∫ ξ, g ξ ∂ρ| ≤ 2 * M * B := by
+  have h1 : |∫ ξ, f ξ * g ξ ∂ρ| ≤ M * B :=
+    norm_integral_le_of_forall_norm_le (Y := fun ξ => f ξ * g ξ) (mul_nonneg hM hB) fun ξ =>
+      abs_mul_le_mul_of_abs_le (hf ξ) (hg ξ)
+  have h2 : |(∫ ξ, f ξ ∂ρ) * ∫ ξ, g ξ ∂ρ| ≤ M * B := by
+    rw [abs_mul]
+    exact mul_le_mul (norm_integral_le_of_forall_norm_le (Y := f) hM hf)
+      (norm_integral_le_of_forall_norm_le (Y := g) hB hg) (abs_nonneg _) hM
+  exact (abs_sub _ _).trans ((add_le_add h1 h2).trans_eq (by ring))
 
 /-- **A uniform bound on an observable bounds its tilted average**, for every measure `ν` and
 tilting function `e` (the tilted measure is zero or a probability measure). -/

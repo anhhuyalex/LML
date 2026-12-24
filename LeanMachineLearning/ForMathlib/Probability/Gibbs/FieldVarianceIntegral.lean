@@ -20,6 +20,8 @@ base energy `d`.  This is the concentration argument of
 Krzakala--Zdeborová, Exercise 2.2 (2), for the magnetization of the random field Ising model, and
 the same mechanism as Talagrand's field-integrated overlap concentration.
 
+* `MeasureTheory.hasDerivAt_integral_tilted_add_mul_div`: the derivative of the mean of `M / N` in
+  the field is `β N` times its variance.
 * `integral_tilted_variance_eq_sub`: the integrated variance is the increment of the mean.
 * `integral_tilted_variance_le`: the bound `2 K`, for every measure with `exp d` integrable.
 * `integral_gibbs_variance_le`: the finite Gibbs sum (counting measure) form.
@@ -29,24 +31,27 @@ the same mechanism as Talagrand's field-integrated overlap concentration.
 
 open MeasureTheory ProbabilityTheory intervalIntegral Filter Topology
 
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [NeZero μ] {d b : α → ℝ} {K : ℝ}
+/-- **The susceptibility is a variance**, for any measure `μ` (also `μ = 0`), any base energy
+`d` with `exp d` integrable, and any bounded observable `M`, normalized by `N ≠ 0`: for the Gibbs
+measure with the energy `d + β h M`, the derivative in the field `h` of the mean of `M / N` is
+`β N` times the variance of `M / N`. -/
+theorem MeasureTheory.hasDerivAt_integral_tilted_add_mul_div {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {d M : α → ℝ} (hd : Integrable (fun a => Real.exp (d a)) μ)
+    (hM : AEMeasurable M μ) {K : ℝ} (hK : ∀ᵐ a ∂μ, |M a| ≤ K) (β h : ℝ) {N : ℝ} (hN : N ≠ 0) :
+    HasDerivAt (fun h => ∫ a, M a / N ∂μ.tilted fun a => d a + h * (β * M a))
+      (β * N * (∫ a, (M a / N) ^ 2 ∂(μ.tilted fun a => d a + h * (β * M a)) -
+        (∫ a, M a / N ∂μ.tilted fun a => d a + h * (β * M a)) ^ 2)) h := by
+  rcases eq_zero_or_neZero μ with rfl | _
+  · simpa using hasDerivAt_const h (0 : ℝ)
+  have hbd (c : ℝ) : ∀ᵐ a ∂μ, |c * M a| ≤ |c| * K := hK.mono fun a ha => by
+    rw [abs_mul]; exact mul_le_mul_of_nonneg_left ha (abs_nonneg c)
+  refine (hasDerivAt_integral_tilted_add_mul hd (hM.const_mul β) (hM.div_const N) (hbd β)
+    (C := |N⁻¹| * K) ((hbd N⁻¹).mono fun a ha => by rwa [div_eq_inv_mul]) h).congr_deriv ?_
+  have h1 (a : α) : M a / N * (β * M a) = β * N * (M a / N) ^ 2 := by field_simp
+  simp only [h1, integral_const_mul, integral_div]
+  field_simp
 
-/-- The mean of a bounded observable `F` under the exponential family `μ.tilted (d + B b)` is
-differentiable in the field `B`, with derivative the covariance `⟨F b⟩ - ⟨F⟩⟨b⟩`. The measure `μ`
-and the base energy `d` are arbitrary, if `exp d` is integrable. -/
-theorem hasDerivAt_integral_tilted_add_mul (hd : Integrable (fun a => Real.exp (d a)) μ)
-    (hb : AEMeasurable b μ) {F : α → ℝ} (hF : AEMeasurable F μ) (hK : ∀ᵐ a ∂μ, |b a| ≤ K) {C : ℝ}
-    (hC : ∀ᵐ a ∂μ, |F a| ≤ C) (B : ℝ) :
-    HasDerivAt (fun r : ℝ => ∫ a, F a ∂μ.tilted (fun a => d a + r * b a))
-      ((∫ a, F a * b a ∂μ.tilted (fun a => d a + B * b a)) -
-        (∫ a, F a ∂μ.tilted (fun a => d a + B * b a)) *
-          ∫ a, b a ∂μ.tilted (fun a => d a + B * b a)) B := by
-  have := isProbabilityMeasure_tilted hd
-  have hac := tilted_absolutelyContinuous μ d
-  have h := hasDerivAt_integral_tilted_mul_of_ae_abs_le (hb.mono_ac hac) (hF.mono_ac hac)
-    (hac.ae_le hK) (hac.ae_le hC) B
-  simp only [tilted_tilted hd] at h
-  exact h
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [NeZero μ] {d b : α → ℝ} {K : ℝ}
 
 /-- A tilt by `d + B b` is the tilt by `B b` of the measure with base energy `d`, so that the
 second central moment of a bounded `b` is a variance in the sense of

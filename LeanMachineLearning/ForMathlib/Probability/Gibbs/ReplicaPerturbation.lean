@@ -60,8 +60,8 @@ theorem abs_integral_pi_tilted_sub_le {X ι : Type*} [MeasurableSpace X] [Fintyp
     Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hS (τ i)
   have h := abs_integral_tilted_sub_integral_tilted_le_weighted
     (ν := Measure.pi fun _ : ι => ρ) (W₀ := fun _ => 0) (W₁ := fun τ => ∑ i, δ (τ i)) (g := F)
-    measurable_const hW hF (w := (Fintype.card ι : ℝ) * S) (G := A) (fun _ => by simpa using hw0)
-    hWb hA hl
+    aemeasurable_const hW.aemeasurable hF.aemeasurable (w := (Fintype.card ι : ℝ) * S) (G := A)
+    (ae_of_all _ fun _ => by simpa using hw0) (ae_of_all _ hWb) (ae_of_all _ hA) hl
   rw [← pi_tilted_eq_tilted_pi (μ := ρ) (E := δ), show (fun _ : ι → X => (0 : ℝ)) = 0 from rfl,
     tilted_zero] at h
   refine h.trans (mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le)

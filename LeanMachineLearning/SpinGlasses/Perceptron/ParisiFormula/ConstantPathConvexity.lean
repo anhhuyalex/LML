@@ -114,11 +114,11 @@ theorem convexOn_stepPathRecursion_const_add_sq_of_sub_le (hf : Differentiable �
 
 /-- The second moment of the derivative at a constant field path is the overlap
 `𝔼 tanh² (z √r)`. -/
-private theorem stepPathDerivSecondMoment_log_cosh_const (hr : 0 ≤ r) (hrT : r ≤ T) :
+private theorem stepPathDerivSecondMoment_log_cosh_const (hr : 0 ≤ r) :
     stepPathDerivSecondMoment (fun x => Real.log (Real.cosh x) - T / 2) T 1 (fun p => p) κ[r] 1 =
       ∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1 := by
   have hp := isStepPath_const hr
-  rw [stepPathDerivSecondMoment_log_cosh_sub hp (by simpa using hrT) le_rfl,
+  rw [stepPathDerivSecondMoment_log_cosh_sub hp le_rfl,
     ← fieldOverlapPath_const hr (left_mem_Ico.2 one_pos),
     fieldOverlapPath_of_mem_Ico hp zero_lt_one (by simp)]
 
@@ -128,7 +128,7 @@ theorem hasDerivAt_isingFieldFunctional_const (hr : 0 < r) :
       (-(∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) / 2) r := by
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds ((r + 1) / 2)
   have hr1 : r ∈ Ioo 0 (r + 1) := ⟨hr, lt_add_one r⟩
-  rw [← stepPathDerivSecondMoment_log_cosh_const hr.le (lt_add_one r).le]
+  rw [← stepPathDerivSecondMoment_log_cosh_const hr.le]
   refine (hasDerivAt_stepPathRecursion_const h1 h2 h3 h4 hr1).congr_of_eventuallyEq ?_
   filter_upwards [Ioo_mem_nhds hr1.1 hr1.2] with x hx
   exact isingFieldFunctional_eq_stepPathRecursion (isStepPath_const hx.1.le)
@@ -140,8 +140,8 @@ theorem convexOn_isingFieldFunctional_const_add_sq (T : ℝ) :
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (T / 2)
   refine (convexOn_stepPathRecursion_const_add_sq_of_sub_le (T := T) (M := 1) h1 h2 h3 h4
     fun a b ha hab hb => ?_).congr fun r hr => ?_
-  · rw [stepPathDerivSecondMoment_log_cosh_const (ha.trans hab) hb,
-      stepPathDerivSecondMoment_log_cosh_const ha (hab.trans hb), one_mul]
+  · rw [stepPathDerivSecondMoment_log_cosh_const (ha.trans hab),
+      stepPathDerivSecondMoment_log_cosh_const ha, one_mul]
     have h := lipschitzWith_one_integral_tanh_sq_sqrt.dist_le_mul b a
     rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hab), NNReal.coe_one, one_mul] at h
     exact (le_abs_self _).trans h
@@ -170,7 +170,7 @@ local macro "W[" f:term ", " w:term "]" : term =>
   `(parisiRecursion $f 1 (fun _ => 1) fun _ => √$w)
 
 /-- The value of the recursion at a constant path, as a Gaussian integral. -/
-private theorem stepPathRecursion_const_eq (f : ℝ → ℝ) (T c : ℝ) :
+theorem stepPathRecursion_const_eq (f : ℝ → ℝ) (T c : ℝ) :
     stepPathRecursion f T 1 (fun p => p) κ[c] = ∫ z, W[f, T - c] (√c * z) ∂gaussianReal 0 1 := by
   have h : parisiRecursion f 1 (fun q => ((q + 1 : ℕ) : ℝ)) (fun q =>
       √(Function.update κ[c] (1 + 1) T (q + 1 + 1) - κ[c] (q + 1))) = W[f, T - c] :=

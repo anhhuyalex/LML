@@ -179,6 +179,15 @@ theorem norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs {f f' : ℝ → E} {x�
   · simp only [sub_self, zero_smul, sub_zero]; abel
   · norm_num
 
+/-- **First-order Taylor bound** if the second derivative has norm at most `C` along the segment. -/
+theorem norm_sub_sub_smul_le_of_norm_deriv_deriv_le {f f' f'' : ℝ → E} {x₀ x C : ℝ}
+    (hf : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f (f' t) (uIcc x₀ x) t)
+    (hf' : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f' (f'' t) (uIcc x₀ x) t)
+    (hC : ∀ t ∈ uIcc x₀ x, ‖f'' t‖ ≤ C) :
+    ‖f x - f x₀ - (x - x₀) • f' x₀‖ ≤ C / 2 * |x - x₀| ^ 2 :=
+  norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs hf fun _ ht =>
+    (convex_uIcc x₀ x).norm_image_sub_le_of_norm_hasDerivWithin_le hf' hC left_mem_uIcc ht
+
 /-- **Second-order Taylor bound** if `f''` is Lipschitz at the base point, along the segment. -/
 theorem norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs {f f' f'' : ℝ → E}
     {x₀ x L : ℝ} (hf : ∀ t ∈ uIcc x₀ x, HasDerivWithinAt f (f' t) (uIcc x₀ x) t)

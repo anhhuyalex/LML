@@ -114,11 +114,9 @@ theorem isingFieldFunctional_le_sqrt_mul_add_sub (hh : IsStepPath k ζ h) :
   have hL := Real.lipschitzWith_log_cosh
   have hm : Measurable fun x : ℝ => |x| := by fun_prop
   have hO := isBigO_abs_one_add_abs
-  have hpos : ∀ p < j, 0 < ζ (p + 1) := fun p hp =>
-    hh.weight_zero ▸ hh.strictMonoOn_weight (mem_Iic.2 (Nat.zero_le _)) (mem_Iic.2 (by omega))
-      p.succ_pos
+  have hpos : ∀ p < j, 0 < ζ (p + 1) := fun p hp => hh.weight_pos p.succ_pos (by omega)
   have hinc : ∀ p < j + 1, √(h (p + 1) - h p) ^ 2 = h (p + 1) - h p := fun p hp =>
-    Real.sq_sqrt (sub_nonneg.2 (hh.monotoneOn_value (mem_Iic.2 hp.le) (mem_Iic.2 hp) p.le_succ))
+    Real.sq_sqrt (sub_nonneg.2 (hh.value_le_succ hp))
   -- summation by parts
   have hint : ∫ u in (0 : ℝ)..1, stepPath (j + 1) ζ h u =
       h (j + 1) - ∑ p ∈ Finset.range j, ζ (p + 1) * (h (p + 2) - h (p + 1)) := by

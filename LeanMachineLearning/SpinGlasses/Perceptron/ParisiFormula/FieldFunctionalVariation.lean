@@ -32,22 +32,32 @@ namespace SpinGlasses
 
 variable {T : ℝ} {k k' : ℕ} {ζ ζ' h h' : ℕ → ℝ}
 
-/-- **The terminal functions of the field functional have bounded derivatives:** the first
-derivative is `tanh`, and the second one is `1 - tanh ^ 2`. -/
+/-- **The functions `x ↦ log cosh (x + h) + c` have bounded derivatives:** the first derivative is
+`tanh (x + h)`, and the second one is `1 - tanh² (x + h)`. -/
+theorem log_cosh_add_add_const_derivative_bounds (h c : ℝ) :
+    Differentiable ℝ (fun x => Real.log (Real.cosh (x + h)) + c) ∧
+      (∀ x, |deriv (fun x => Real.log (Real.cosh (x + h)) + c) x| ≤ 1) ∧
+      Differentiable ℝ (deriv fun x => Real.log (Real.cosh (x + h)) + c) ∧
+      ∀ x, |deriv (deriv fun x => Real.log (Real.cosh (x + h)) + c) x| ≤ 1 := by
+  have h1 (x : ℝ) : HasDerivAt (fun x => Real.log (Real.cosh (x + h)) + c) (Real.tanh (x + h)) x :=
+    ((Real.hasDerivAt_log_cosh _).comp_add_const x h).add_const c
+  have e : (deriv fun x => Real.log (Real.cosh (x + h)) + c) = fun x => Real.tanh (x + h) :=
+    funext fun x => (h1 x).deriv
+  have h2 (x : ℝ) : HasDerivAt (fun x => Real.tanh (x + h)) (1 - Real.tanh (x + h) ^ 2) x :=
+    (Real.hasDerivAt_tanh_one_sub_sq _).comp_add_const x h
+  have ht (x : ℝ) : |Real.tanh x| ≤ 1 := (Real.abs_tanh_lt_one x).le
+  refine ⟨fun x => (h1 x).differentiableAt, fun x => by rw [e]; exact ht _, ?_, fun x => ?_⟩
+  · rw [e]; exact fun x => (h2 x).differentiableAt
+  · rw [e, (h2 x).deriv, abs_of_nonneg (sub_nonneg.2 ((sq_le_one_iff_abs_le_one _).2 (ht _)))]
+    exact sub_le_self _ (sq_nonneg _)
+
+/-- **The terminal functions of the field functional have bounded derivatives.** -/
 theorem log_cosh_sub_const_derivative_bounds (c : ℝ) :
     Differentiable ℝ (fun x => Real.log (Real.cosh x) - c) ∧
       (∀ x, |deriv (fun x => Real.log (Real.cosh x) - c) x| ≤ 1) ∧
       Differentiable ℝ (deriv fun x => Real.log (Real.cosh x) - c) ∧
       ∀ x, |deriv (deriv fun x => Real.log (Real.cosh x) - c) x| ≤ 1 := by
-  have h1 : ∀ x, HasDerivAt (fun x => Real.log (Real.cosh x) - c) (Real.tanh x) x := fun x =>
-    (Real.hasDerivAt_log_cosh x).sub_const c
-  have e : (deriv fun x => Real.log (Real.cosh x) - c) = Real.tanh := funext fun x => (h1 x).deriv
-  have ht : ∀ x, |Real.tanh x| ≤ 1 := fun x => (Real.abs_tanh_lt_one x).le
-  refine ⟨fun x => (h1 x).differentiableAt, fun x => by rw [e]; exact ht x, ?_, fun x => ?_⟩
-  · rw [e]; exact fun x => (Real.hasDerivAt_tanh_one_sub_sq x).differentiableAt
-  · rw [e, (Real.hasDerivAt_tanh_one_sub_sq x).deriv,
-      abs_of_nonneg (sub_nonneg.2 ((sq_le_one_iff_abs_le_one _).2 (ht x)))]
-    exact sub_le_self _ (sq_nonneg _)
+  simpa only [add_zero, sub_eq_add_neg] using log_cosh_add_add_const_derivative_bounds 0 (-c)
 
 /-- **The second moments `ρ i = 𝔼 (U i' (Z i)) ^ 2` of a field path** (Eq. (3.6)), where `U i` is
 the function at level `i` of the recursion of `log cosh` and `Z i` is the chain that starts at `0`.
@@ -59,22 +69,27 @@ theorem fieldDerivSecondMoment_def (k : ℕ) (ζ h : ℕ → ℝ) (p : ℕ) :
     fieldDerivSecondMoment k ζ h p = parisiDerivSecondMoment (fun x => Real.log (Real.cosh x)) k ζ
       (fun p => √(h (p + 1) - h p)) p 0 := rfl
 
-/-- The last level of the recursion with the total variance `T` has the weight `1`, so it only adds
-a constant to `log cosh` and does not change the second moments. -/
-theorem stepPathDerivSecondMoment_log_cosh_sub (hh : IsStepPath k ζ h) (hT : h k ≤ T) {p : ℕ}
-    (hp : p ≤ k) :
+/-- **A last level with the weight `1` has no effect on the second moments** of the recursion that
+starts from `log cosh`: it only adds a constant. A constant in the terminal function has no effect
+either. -/
+theorem parisiDerivSecondMoment_log_cosh_sub (a : ℝ) {ζ : ℕ → ℝ} (δ : ℕ → ℝ) (hζ : ζ k = 1) {p : ℕ}
+    (hp : p ≤ k) : parisiDerivSecondMoment (fun x => Real.log (Real.cosh x) - a) (k + 1) ζ δ p =
+      parisiDerivSecondMoment (fun x => Real.log (Real.cosh x)) k ζ δ p := by
+  have hL := Real.lipschitzWith_log_cosh
+  have e : parisiRecursion (fun x => Real.log (Real.cosh x) - a) 1 (fun q => ζ (k + q))
+      (fun q => δ (k + q)) = fun x => Real.log (Real.cosh x) + (δ k ^ 2 / 2 - a) := by
+    funext x
+    simp only [parisiRecursion_succ, parisiRecursion_zero, add_zero, hζ, logMeanExp_one,
+      sub_eq_add_neg _ a, log_integral_exp_log_cosh_add_const_gaussianReal]
+    ring
+  rw [parisiDerivSecondMoment_add_levels _ hp, e,
+    parisiDerivSecondMoment_add_const hL.continuous.measurable hL.isBigO_one_add_abs]
+
+/-- The second moments of a field path do not depend on the total variance `T`. -/
+theorem stepPathDerivSecondMoment_log_cosh_sub (hh : IsStepPath k ζ h) {p : ℕ} (hp : p ≤ k) :
     stepPathDerivSecondMoment (fun x => Real.log (Real.cosh x) - T / 2) T k ζ h p =
       fieldDerivSecondMoment k ζ h p := by
-  have hL := Real.lipschitzWith_log_cosh
-  have e : parisiRecursion (fun x => Real.log (Real.cosh x) - T / 2) 1 (fun q => ζ (k + q))
-      (fun q => √(Function.update h (k + 1) T (k + q + 1) - h (k + q))) =
-        fun x => Real.log (Real.cosh x) + -(h k / 2) := by
-    funext x
-    rw [parisiRecursion_succ, parisiRecursion_zero]
-    simp only [add_zero, hh.weight_last, Function.update_self, logMeanExp_one]
-    exact log_integral_exp_log_cosh_sub hT x
-  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_add_levels _ hp, e,
-    parisiDerivSecondMoment_add_const hL.continuous.measurable hL.isBigO_one_add_abs,
+  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_log_cosh_sub _ _ hh.weight_last hp,
     fieldDerivSecondMoment_def]
   refine congrFun (parisiDerivSecondMoment_congr _ hp (fun _ _ => rfl) fun q hq => ?_) 0
   rw [Function.update_of_ne (by omega)]
@@ -116,7 +131,7 @@ theorem hasDerivWithinAt_isingFieldFunctional_segment (hh : IsStepPath k ζ h)
   · exact isingFieldFunctional_eq_stepPathRecursion (hh.segment hh' hb) (hT hb)
   · exact isingFieldFunctional_eq_stepPathRecursion (hh.segment hh' ha) (hT ha)
   · refine congrArg (fun s => -s / 2) (Finset.sum_congr rfl fun p hp => ?_)
-    rw [stepPathDerivSecondMoment_log_cosh_sub (hh.segment hh' ha) (hT ha)
+    rw [stepPathDerivSecondMoment_log_cosh_sub (hh.segment hh' ha)
       (Finset.mem_range.1 hp)]
 
 /-- **The field functional is Lipschitz in `L¹`** with the constant `1 / 2` (Eq. (3.8)), for step

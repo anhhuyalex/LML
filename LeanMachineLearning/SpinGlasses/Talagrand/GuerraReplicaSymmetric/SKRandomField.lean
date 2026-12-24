@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCosh
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
@@ -214,18 +215,6 @@ theorem integrable_log_sk_partition_random_field (hμ : Integrable (fun x => x) 
       ((integrable_finsetSum _ fun i _ => ((measurePreserving_eval (fun _ : Fin N => μ)
         i).integrable_comp_of_integrable hμ).mul_const _).comp_fst _)
 
-/-- `log cosh (a z + h)` is integrable for a standard Gaussian `z` and an independent `h` with a
-finite first moment. -/
-theorem integrable_log_cosh_affine_prod (hμ : Integrable (fun x => x) μ) (a : ℝ) :
-    Integrable (fun p : ℝ × ℝ => Real.log (Real.cosh (a * p.2 + p.1)))
-      (μ.prod (gaussianReal 0 1)) := by
-  have hid : Integrable (fun x : ℝ => x) (gaussianReal 0 1) :=
-    memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)
-  refine (((hid.const_mul a).abs.comp_snd μ).add (hμ.abs.comp_fst _)).mono'
-    (Real.continuous_log_cosh.comp (by fun_prop)).aestronglyMeasurable (ae_of_all _ fun p => ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_cosh_nonneg _)]
-  exact (Real.log_cosh_le_abs _).trans (abs_add_le _ _)
-
 /-- **Averaging the decoupled free energy over i.i.d. site fields.**  For fields `hᵢ` i.i.d. of law
 `μ` with a finite first moment,
 `𝔼 N⁻¹ ∑ᵢ (log 2 + 𝔼_z log cosh (a z + hᵢ)) = log 2 + 𝔼 log cosh (a z + h)`. -/
@@ -236,7 +225,7 @@ theorem integral_inv_mul_sum_log_cosh_site_field (hμ : Integrable (fun x => x) 
         ∂(Measure.pi fun _ : Fin N => μ) =
       Real.log 2 + ∫ p : ℝ × ℝ, Real.log (Real.cosh (a * p.2 + p.1))
         ∂(μ.prod (gaussianReal 0 1)) := by
-  have hcosh := integrable_log_cosh_affine_prod μ hμ a
+  have hcosh := integrable_log_cosh_affine_prod (m := 0) (v := 1) hμ a
   rw [integral_const_mul, integral_pi_sum_eval μ (fun y => Real.log 2 +
       ∫ x, Real.log (Real.cosh (a * x + y)) ∂(gaussianReal 0 1))
       ((integrable_const _).add hcosh.integral_prod_left),
@@ -265,7 +254,7 @@ theorem integral_log_sk_partition_random_field_le (hμ : Integrable (fun x => x)
       (Measure.pi fun _ : Fin N => μ) :=
     (integrable_finsetSum _ fun i _ => (integrable_const _).add
       (integrable_comp_eval (μ := fun _ : Fin N => μ) (i := i)
-        (integrable_log_cosh_affine_prod μ hμ _).integral_prod_left)).const_mul _
+        (integrable_log_cosh_affine_prod hμ _).integral_prod_left)).const_mul _
   rw [integral_prod _ hint, ← integral_const_mul,
     ← integral_inv_mul_sum_log_cosh_site_field μ hμ hN]
   calc _ ≤ ∫ h : Fin N → ℝ, ((N : ℝ)⁻¹ * ∑ i, (Real.log 2 +

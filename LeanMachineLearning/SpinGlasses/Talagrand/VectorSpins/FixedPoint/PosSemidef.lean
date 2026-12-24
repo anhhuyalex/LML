@@ -59,6 +59,7 @@ theorem skVectorFieldAverage_diag (u v : Fin d) (y : Fin d → ℝ) :
   exact integral_pi_eval (μ.tilted (skVectorFieldExponent ξ β ρ q y)) (J := Fin 2) 0
     (fun a => ξ a u * ξ a v) ((hξ u).mul (hξ v)).aestronglyMeasurable
 
+omit [IsProbabilityMeasure μ] in
 include hξ hbound in
 /-- The first component of the fixed-point map is positive semidefinite. -/
 theorem skVectorFixedPointMap_fst_posSemidef (x : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)) :
@@ -71,8 +72,7 @@ theorem skVectorFixedPointMap_fst_posSemidef (x : (Fin d → Fin d → ℝ) × (
     measurable_integral_tilted (e := fun y a => skVectorFieldExponent ξ β x.2 x.1 y a)
       (measurable_skVectorFieldExponent_joint ξ hξ β x.2 x.1) (hξ w)
   have hGb : ∀ y w, |G y w| ≤ Real.sqrt d := fun y w =>
-    abs_integral_tilted_le (integrable_exp_skVectorFieldExponent μ ξ hξ hr hbound β x.2 x.1 y)
-      fun a => hb a w
+    abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg _) fun a => hb a w
   have := Matrix.posSemidef_integral_of_posSemidef (skVectorGaussianLaw β x.1)
     (fun y => Matrix.vecMulVec (G y) (star (G y)))
     (fun y => Matrix.posSemidef_vecMulVec_self_star (G y)) (fun u v => by
@@ -108,9 +108,9 @@ theorem skVectorFixedPointMap_sub_posSemidef (x : (Fin d → Fin d → ℝ) × (
   have hHm : ∀ u v, Measurable fun y => ∫ a, ξ a u * ξ a v ∂(μ.tilted (e y)) :=
     fun u v => measurable_integral_tilted (e := e) hem ((hξ u).mul (hξ v))
   have hGb : ∀ y w, |∫ a, ξ a w ∂(μ.tilted (e y))| ≤ Real.sqrt d := fun y w =>
-    abs_integral_tilted_le (hexp y) fun a => hb a w
+    abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg _) fun a => hb a w
   have hHb : ∀ y u v, |∫ a, ξ a u * ξ a v ∂(μ.tilted (e y))| ≤ d := fun y u v =>
-    abs_integral_tilted_le (hexp y) fun a => hxs a u v
+    abs_integral_tilted_le_of_forall_abs_le hr fun a => hxs a u v
   have hHi : ∀ u v, Integrable (fun y => ∫ a, ξ a u * ξ a v ∂(μ.tilted (e y)))
       (skVectorGaussianLaw β x.1) := fun u v =>
     integrable_of_measurable_bound (hHm u v) (M := d) (hHb · u v)

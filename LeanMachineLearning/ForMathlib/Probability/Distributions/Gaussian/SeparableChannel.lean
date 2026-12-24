@@ -205,14 +205,12 @@ theorem integral_separableDet {u : K → α → ℝ} (hu : ∀ k, Measurable (u 
     separableMean_def]
 
 omit [IsFiniteMeasure ν] [NeZero ν] in
-/-- The Gibbs ratio of the cavity-path lemma is the posterior mean. -/
-theorem gibbsRatio_separable_eq (a : K → ℝ) (u : K → α → ℝ) (ξ : α) (z : K → ℝ) (Y : α → ℝ) :
-    (∫ x, Y x * Real.exp ((0 : ℝ) + ∑ l : K ⊕ K, Sum.elim (fun k => a k * z k)
-      (fun k => a k ^ 2) l * Sum.elim u ((fun k x => u k ξ * u k x - u k x ^ 2 / 2)) l x) ∂ν) /
-      (∫ x, Real.exp ((0 : ℝ) + ∑ l : K ⊕ K, Sum.elim (fun k => a k * z k)
-        (fun k => a k ^ 2) l * Sum.elim u ((fun k x => u k ξ * u k x - u k x ^ 2 / 2)) l x) ∂ν) =
-      ∫ x, Y x ∂separablePosterior ν a u ξ z := by
-  rw [separablePosterior_def, integral_tilted_eq_div]
+/-- The Gibbs law of the cavity-path lemma is the posterior law of the channel. -/
+theorem tilted_separable_eq_separablePosterior (a : K → ℝ) (u : K → α → ℝ) (ξ : α) (z : K → ℝ) :
+    ν.tilted (fun x => 0 + ∑ l : K ⊕ K, Sum.elim (fun k => a k * z k) (fun k => a k ^ 2) l *
+      Sum.elim u (fun k x => u k ξ * u k x - u k x ^ 2 / 2) l x) =
+        separablePosterior ν a u ξ z := by
+  rw [separablePosterior_def]
   simp only [separableSignal_energy_eq]
 
 omit [IsFiniteMeasure ν] [NeZero ν] in
@@ -264,16 +262,10 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
   have hsq : 0 ≤ B ^ 2 := sq_nonneg B
   have hDet : ∀ k x, |(u k ξ * u k x - u k x ^ 2 / 2)| ≤ B + 2 * B ^ 2 := fun k x =>
     (abs_separableDet_le hB hub ξ k x).trans (by have := (sq B).symm; linarith)
-  set R : (α → ℝ) → (K ⊕ K → ℝ) → ℝ := fun Y z =>
-    (∫ x, Y x * Real.exp ((fun _ => (0 : ℝ)) x + ∑ k, z k * Sum.elim u ((fun k x => u k ξ * u k x
-        - u k x ^ 2 / 2)) k x)
-      ∂ν) / ∫ x, Real.exp ((fun _ => (0 : ℝ)) x +
-        ∑ k, z k * Sum.elim u ((fun k x => u k ξ * u k x - u k x ^ 2 / 2)) k x) ∂ν with hRdef
   have hmain := hasDerivAt_integral_log_partition_cavity_path (μ := ν) (P := Pz)
     (D := fun _ => (0 : ℝ)) (X := u) (Xs := (fun k x => u k ξ * u k x - u k x ^ 2 / 2)) (Eb := 0)
-        (B := B + 2 * B ^ 2) R
-    (fun _ _ => rfl) measurable_const hu (fun k => (measurable_const.mul (hu k)).sub
-      (((hu k).pow_const 2).div_const 2)) (by positivity) (fun _ => by simp)
+    (B := B + 2 * B ^ 2) measurable_const hu (fun k => (measurable_const.mul (hu k)).sub
+      (((hu k).pow_const 2).div_const 2)) (fun _ => by simp)
     (fun k x => (hub k x).trans (by linarith)) hDet (Z := fun k ω => ω k)
     IsGaussian.hasGaussianLaw_id (fun k => integral_eval_pi_gaussianReal k) (s := a) (s' := a')
     (c := fun k r => a k r ^ 2) (c' := fun k r => 2 * a k r * a' k r) (t := t) (δ := 1)
@@ -283,9 +275,6 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
     (fun k r _ => (abs_two_mul_mul_le_of_abs_le (hA k r) (hC k r)).2)
   simp only [separableLogZ_def, separableSignal_energy_eq]
   refine hmain.congr_deriv ?_
-  have hRz : ∀ (Y : α → ℝ) ω, R Y (Sum.elim (fun k => a k t * ω k) fun j => a j t ^ 2) =
-      ∫ x, Y x ∂separablePosterior ν (fun k => a k t) u ξ ω := fun Y ω =>
-    gibbsRatio_separable_eq (fun k => a k t) u ξ ω Y
   have hcov : ∀ k l, ∫ ω : K → ℝ, ω k * ω l ∂Pz = if k = l then 1 else 0 :=
     integral_eval_mul_eval_pi_gaussianReal
   have hmul : ∀ k ω, separableMean ν (fun k => a k t) u ξ ω k *
@@ -295,7 +284,7 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
     Finset.mem_univ, ite_true]
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k _ => ?_
-  simp only [hRz, integral_separableDet hu hB hub]
+  simp only [tilted_separable_eq_separablePosterior, integral_separableDet hu hB hub]
   simp only [← separableMean_def, hmul k]
   exact separable_integral_combine hu hB hub (fun k => a k t) ξ k (a k t) (a' k t)
 

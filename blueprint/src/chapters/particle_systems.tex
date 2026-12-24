@@ -1,0 +1,313 @@
+\chapter{Interacting Particle Systems}\label{chap:particles}
+
+This chapter treats finite systems of interacting particles whose number tends to infinity. Section~\ref{sec:ps:chaos} proves the equivalence of the usual definitions of chaos in the sense of Kac. Section~\ref{sec:ps:sk} applies it to the local magnetizations of the Sherrington--Kirkpatrick model. Section~\ref{sec:ps:mean-field} proves the mean-field limit and propagation of chaos for deterministic systems with Lipschitz interactions. Section~\ref{sec:ps:clustering} proves that the self-attention dynamics on the sphere converge to one cluster if the initial points lie in an open hemisphere.
+
+Each statement begins with a bold tag that names its source and the number of the statement there. If no source was found for a statement in this form, the tag says so and names what it is needed for or what it follows from. The main sources are the review \cite{chaintron2022propagation,chaintron2021propagation}, the lecture notes \cite{golse2013dynamics} and the paper \cite{geshkovski2023mathematical}. The statements for a general Lipschitz drift on a Banach space and for every $1\le p\le\infty$ extend those of the sources, which treat a kernel on $\mathbb R^d$.
+
+\section{Kac's chaos}\label{sec:ps:chaos}
+
+Let $I$ be an index set with a filter $l$. For each $i\in I$ let $(Y^i_k)_{k\in\kappa_i}$ be random variables with values in a space $X$, on a probability space $(\Omega_i,P_i)$. The variables of one system are called particles. The space $X$ is a second countable (pseudo)metrizable space with its Borel $\sigma$-algebra. A system is \emph{exchangeable} if the joint law of $m$ distinct particles does not depend on their choice, for every $m$.
+
+\begin{definition}[Kac's chaos]\label{def:ps:chaos}
+  \lean{ProbabilityTheory.IsKacChaotic, ProbabilityTheory.isKacChaotic_def}
+  \leanok
+\litsource{Kac 1956; Chaintron and Diez, Part~I, arXiv:2203.00446, Definition~3.18, (59); Golse, arXiv:1301.5494, Definition~1.6.1}
+Let $\nu$ be a probability measure on $X$. The systems are \emph{chaotic} with limit law $\nu$ if for every $m$ the joint law of $m$ distinct particles converges weakly to $\nu^{\otimes m}$ along $l$, uniformly in the choice of the particles.
+\end{definition}
+
+\begin{lemma}[Averages over tuples]\label{lem:ps:tuples}
+  \lean{ProbabilityTheory.norm_integral_average_tuples_sub_le,
+        ProbabilityTheory.integral_pi_empiricalMeasureOfFintype,
+        ProbabilityTheory.abs_integral_marginal_sub_integral_pi_empiricalMeasure_le}
+  \leanok
+\litsource{Chaintron and Diez, Part~I, arXiv:2203.00446, Lemma~3.11, (56)}
+Let $(Y_k)$ be an exchangeable system of $N\ge1$ particles with empirical measure $L_N=\frac1N\sum_k\delta_{Y_k}$, and let $F:X^m\to\mathbb R$ be measurable with $|F|\le C$. For distinct $k_1,\dots,k_m$,
+\[
+ \Big|\mathbb EF(Y_{k_1},\dots,Y_{k_m})-\mathbb E\int F\,\mathrm dL_N^{\otimes m}\Big|\le\frac{2C\,m(m-1)}{N}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The integral of $F$ against $L_N^{\otimes m}$ is the average of $F(Y_{j_1},\dots,Y_{j_m})$ over all $N^m$ tuples $(j_1,\dots,j_m)$. For a tuple of distinct indices the mean of this value is $\mathbb EF(Y_{k_1},\dots,Y_{k_m})$, by exchangeability. By a union bound over the pairs of positions, the proportion of tuples with a repeated index is at most $m(m-1)/N$. Each of them contributes an error of at most $2C$.
+\end{proof}
+
+\begin{theorem}[Quantitative form]\label{thm:ps:quantitative}
+  \lean{ProbabilityTheory.abs_integral_prod_sub_prod_integral_le,
+        ProbabilityTheory.integral_sq_average_le,
+        ProbabilityTheory.integral_sq_integral_empiricalMeasure_sub_le,
+        ProbabilityTheory.abs_integral_prod_sub_prod_le}
+  \leanok
+  \uses{lem:ps:tuples}
+\litsource{No source found for this form; the computation is that of the proof of Lemma~3.19 of Chaintron and Diez, Part~I, arXiv:2203.00446}
+Let $(Y_k)$ be an exchangeable system of $N\ge1$ particles, let $h_1,\dots,h_m$ be measurable with $|h_j|\le C$, and let $\nu$ be a probability measure. Put $c_j=\int h_j\,\mathrm d\nu$ and suppose that $\mathbb E(h_j(Y_k)-c_j)(h_j(Y_l)-c_j)\le\delta$ for all $j$ and all $k\ne l$, where $\delta\ge0$. For distinct $k_1,\dots,k_m$,
+\[
+ \Big|\mathbb E\prod_{j=1}^mh_j(Y_{k_j})-\prod_{j=1}^mc_j\Big|\le\frac{2C^m\,m(m-1)}N+m\,C^{m-1}\sqrt{\frac{4C^2}N+\delta}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:ps:tuples} with $F(y)=\prod_jh_j(y_j)$, the first mean is $\mathbb E\prod_ja_j$ with $a_j=\int h_j\,\mathrm dL_N$, up to the first error term. Expand the square of $a_j-c_j=\frac1N\sum_k(h_j(Y_k)-c_j)$. The $N$ diagonal terms are at most $4C^2$ and the others have mean at most $\delta$, so $\mathbb E(a_j-c_j)^2\le4C^2/N+\delta$. Since $|a_j|,|c_j|\le C$, we have $|\prod_ja_j-\prod_jc_j|\le C^{m-1}\sum_j|a_j-c_j|$. Take means and apply the Cauchy--Schwarz inequality.
+\end{proof}
+
+\begin{lemma}[Convergence in law to a constant]\label{lem:ps:constant}
+  \lean{MeasureTheory.tendstoInDistribution_const_iff,
+        MeasureTheory.tendsto_integral_of_tendsto_measure_notMem_nhds}
+  \leanok
+\litsource{Standard fact on weak convergence; no numbered source was checked}
+Let $Z_i$ be random variables in a completely regular space. They converge in law to the constant $c$ if and only if $P_i(Z_i\notin U)\to0$ for every neighbourhood $U$ of $c$.
+\end{lemma}
+\begin{proof}
+  \leanok
+If $P_i(Z_i\notin U)\to0$ for all $U$ and $f$ is bounded and continuous, then $|\mathbb Ef(Z_i)-f(c)|\le\varepsilon+2\|f\|_\infty P_i(|f(Z_i)-f(c)|\ge\varepsilon)$. Conversely, let $U$ be a neighbourhood of $c$. By complete regularity there is a continuous $f:Z\to[0,1]$ with $f(c)=0$ and $f=1$ outside $U$. Then $P_i(Z_i\notin U)\le\mathbb Ef(Z_i)\to f(c)=0$.
+\end{proof}
+
+\begin{theorem}[Sznitman--Tanaka]\label{thm:ps:sznitman-tanaka}
+  \lean{ProbabilityTheory.isKacChaotic_tfae,
+        ProbabilityTheory.isKacChaotic_iff_tendsto_empiricalMeasure,
+        ProbabilityTheory.isKacChaotic_of_tendsto_empiricalMeasure,
+        ProbabilityTheory.tendsto_measure_empiricalMeasure_notMem_nhds_of_pair}
+  \leanok
+  \uses{def:ps:chaos, lem:ps:tuples, lem:ps:constant}
+\litsource{Chaintron and Diez, Part~I, arXiv:2203.00446, Lemma~3.19, where it is credited to Sznitman, \emph{Topics in propagation of chaos}, 1991, Proposition~2.2; Golse, arXiv:1301.5494, Theorem~1.6.2}
+Suppose that the systems are exchangeable and that their sizes tend to infinity along $l$. Let $L^i$ be the empirical measure of system $i$. The following are equivalent.
+\begin{enumerate}
+\item The systems are chaotic with limit law $\nu$.
+\item The joint law of two distinct particles converges weakly to $\nu\otimes\nu$, uniformly in their choice.
+\item $P_i(L^i\notin U)\to0$ for every weak neighbourhood $U$ of $\nu$.
+\item The random measures $L^i$ converge in law to the constant $\nu$.
+\end{enumerate}
+In (4) one assumes that the open sets of the space of probability measures are measurable for its usual $\sigma$-algebra. This holds if $X$ is Polish.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) implies (2) trivially, and (3) is equivalent to (4) by Lemma~\ref{lem:ps:constant}.
+
+(2) implies (3). It suffices that $\mathbb E(\int f\,\mathrm dL^i-c)^2\to0$ for every bounded continuous $f$, with $c=\int f\,\mathrm d\nu$, because finitely many such $f$ define a neighbourhood of $\nu$. By (2) the mean of $(f(Y_k)-c)(f(Y_l)-c)$ tends to $\big(\int(f-c)\,\mathrm d\nu\big)^2=0$, uniformly in $k\ne l$. The expansion of the square in the proof of Theorem~\ref{thm:ps:quantitative} gives the claim. This step does not use exchangeability.
+
+(3) implies (1). Let $F$ be bounded and continuous on $X^m$. The map $\mu\mapsto\int F\,\mathrm d\mu^{\otimes m}$ is bounded and continuous on the space of probability measures. By (3) the mean of its value at $L^i$ tends to $\int F\,\mathrm d\nu^{\otimes m}$. Lemma~\ref{lem:ps:tuples} replaces it by the mean of $F$ at $m$ distinct particles.
+\end{proof}
+
+\begin{remark}[Exchangeability is needed]\label{rem:ps:exchangeability}
+The implication from (3) to (1) fails without exchangeability. For the deterministic particles $Y_k=(-1)^k$, $k\le N$, the empirical measures converge to $\frac12(\delta_1+\delta_{-1})$, but the law of each particle is a point mass.
+\end{remark}
+
+\begin{theorem}[A random limit]\label{thm:ps:random-limit}
+  \lean{ProbabilityTheory.tendsto_integral_marginal_of_tendstoInDistribution_empiricalMeasure,
+        ProbabilityTheory.tendsto_integral_marginal_of_tendsto_integral_pi_empiricalMeasure}
+  \leanok
+  \uses{lem:ps:tuples}
+\litsource{Chaintron and Diez, Part~I, arXiv:2203.00446, Lemma~3.14 with Lemma~3.11}
+Suppose that the systems are exchangeable, that their sizes tend to infinity, and that the empirical measures $L^i$ converge in law to a random probability measure $\eta$. For every bounded continuous $F$ on $X^m$, the mean of $F$ at $m$ distinct particles tends to $\mathbb E\int F\,\mathrm d\eta^{\otimes m}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The map $\mu\mapsto\int F\,\mathrm d\mu^{\otimes m}$ is bounded and continuous, so its mean at $L^i$ converges to its mean at $\eta$. Apply Lemma~\ref{lem:ps:tuples}.
+\end{proof}
+
+\begin{remark}[Comparison with the Dovbysh--Sudakov theorem]\label{rem:ps:dovbysh-sudakov}
+Both results describe a large exchangeable family by a measure. In Theorem~\ref{thm:ps:sznitman-tanaka} the \emph{particles} are exchangeable, the measure is the law of one particle, and chaos means that this measure is not random. In the Dovbysh--Sudakov theorem (Theorem~\ref{thm:sg:dovbysh-sudakov}) the \emph{replicas} are exchangeable. One observes only their scalar products, and the measure is a law on a Hilbert space which is random in general. Its randomness is the content of the theorem: it is the asymptotic Gibbs measure. Theorem~\ref{thm:ps:random-limit} is the common form for weak limits. The limit law of the particles is a mixture of the products $\eta^{\otimes m}$, and chaos is the case of a constant $\eta$.
+\end{remark}
+
+\begin{theorem}[Chaos by coupling]\label{thm:ps:coupling}
+  \lean{ProbabilityTheory.isKacChaotic_of_coupling,
+        ProbabilityTheory.abs_integral_comp_sub_integral_comp_le,
+        ProbabilityTheory.measure_ofReal_le_edist_le}
+  \leanok
+  \uses{def:ps:chaos}
+\litsource{No source found for this form; it is the standard coupling method; compare Chaintron and Diez, Part~I, arXiv:2203.00446, Definition~3.20, and Part~II, arXiv:2106.14812, Theorem~3.1}
+Let $X$ be a separable (pseudo)metric space and let the systems be exchangeable. Suppose that for every $m$ and $\varepsilon>0$, eventually along $l$, there are $m$ distinct particles $Y_{k_1},\dots,Y_{k_m}$ and independent random variables $Z_1,\dots,Z_m$ of law $\nu$ on the same probability space, with $P(d(Y_{k_j},Z_j)\ge\varepsilon)\le\varepsilon$ for all $j$. Then the systems are chaotic with limit law $\nu$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For weak convergence it suffices to test bounded Lipschitz functions $g$ on $X^m$, with the supremum distance. If $K$ is the Lipschitz constant of $g$, then $|\mathbb Eg(Y_{k_1},\dots,Y_{k_m})-\mathbb Eg(Z)|\le K\varepsilon+2\|g\|_\infty m\varepsilon$: the first term bounds the difference where all distances are less than $\varepsilon$, and the complement has probability at most $m\varepsilon$. By exchangeability the first mean is the same for every choice of $m$ distinct particles.
+\end{proof}
+
+\section{The local magnetizations of the SK model}\label{sec:ps:sk}
+
+\begin{theorem}[The local magnetizations are chaotic]\label{thm:ps:sk-chaos}
+  \lean{SpinGlasses.isKacChaotic_integral_spin,
+        SpinGlasses.exchangeableFamily_integral_spin}
+  \leanok
+  \uses{thm:ps:coupling, thm:sg-tal:theorem-171}
+\litsource{No source found for this form; a consequence of Talagrand, \emph{Mean Field Models for Spin Glasses}, Volume~I, Theorem~1.7.1}
+Let $\beta\ge0$ with $4\beta^2<1$, let $h\in\mathbb R$ and $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ with $z$ standard Gaussian. For the $N$-spin SK model consider the Gibbs means $\langle\sigma_1\rangle,\dots,\langle\sigma_N\rangle$ as random variables of the disorder. They are exchangeable, and as $N\to\infty$ they are chaotic, with limit law the law of $\tanh(\beta\sqrt q\,z+h)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+A permutation of the sites is realized by the corresponding permutation of the couplings, which preserves the law of the disorder. This gives exchangeability. By Theorem~\ref{thm:sg-tal:theorem-171} the first $m$ means are at a mean square distance of at most $K/N$ from $\tanh(\beta\sqrt q\,z_j+h)$, with independent standard Gaussian $z_j$ which are functions of the disorder. By Markov's inequality the hypothesis of Theorem~\ref{thm:ps:coupling} holds as soon as $K/N\le\varepsilon^3$.
+\end{proof}
+
+\begin{corollary}[The empirical measure of the magnetizations]\label{cor:ps:sk-empirical}
+  \lean{SpinGlasses.tendsto_measure_empiricalMeasure_integral_spin_notMem_nhds}
+  \leanok
+  \uses{thm:ps:sk-chaos, thm:ps:sznitman-tanaka}
+\litsource{No source found for this form; a consequence of Talagrand, \emph{Mean Field Models for Spin Glasses}, Volume~I, Theorem~1.7.1, and of Theorem~\ref{thm:ps:sznitman-tanaka}}
+Under the same hypotheses, the random measure $\frac1N\sum_{i\le N}\delta_{\langle\sigma_i\rangle}$ converges in probability to the law of $\tanh(\beta\sqrt q\,z+h)$.
+\end{corollary}
+\begin{proof}
+  \leanok
+This is the implication from (2) to (3) in Theorem~\ref{thm:ps:sznitman-tanaka}.
+\end{proof}
+
+\begin{remark}[What the theorem says about random laws]\label{rem:ps:sk-random}
+The theorem concerns the law of the vector $(\langle\sigma_i\rangle)_i$ when the disorder is random. It is not a statement about the Gibbs measure $G_N$ for a fixed disorder. The spins are not exchangeable under $G_N$, because the disorder distinguishes the sites. For most disorders the marginal of $G_N$ on $m$ fixed spins is close to a product measure, but the factors have the means $\langle\sigma_1\rangle,\dots,\langle\sigma_m\rangle$, which differ from site to site. These means remain random as $N\to\infty$. The corollary says that their empirical distribution does not.
+\end{remark}
+
+\section{The mean-field limit}\label{sec:ps:mean-field}
+
+Let $E$ be a separable Banach space and $1\le p\le\infty$. Let $\mathcal P_p(E)$ be the set of probability measures on $E$ with finite $p$-th moment, with the Wasserstein distance $W_p$. Let $b:E\times\mathcal P_p(E)\to E$ be a drift with
+\[
+ \|b(x,\mu)-b(y,\mu)\|\le L_1\|x-y\|,\qquad\|b(x,\mu)-b(x,\nu)\|\le L_2W_p(\mu,\nu).
+\]
+
+\begin{lemma}[Random variables and laws]\label{lem:ps:law}
+  \lean{MeasureTheory.Lp.law, MeasureTheory.Lp.lipschitzWith_law,
+        MeasureTheory.Lp.law_compMeasurePreserving, TauCeti.WassersteinSpace.le_edist,
+        TauCeti.WassersteinSpace.lipschitzWith_integral}
+  \leanok
+\litsource{For the distance: Chaintron and Diez, Part~I, arXiv:2203.00446, Definition~3.1, and Golse, arXiv:1301.5494, Definition~1.4.1 and Proposition~1.4.2}
+For a probability space $(S,\pi)$ the map $X\mapsto\operatorname{law}(X)$ from $L^p(\pi;E)$ to $\mathcal P_p(E)$ is $1$-Lipschitz, and $W_p(\mu,\nu)$ is the infimum of $\|X-Y\|_{L^p}$ over all pairs of random variables with laws $\mu$ and $\nu$. If $f$ is an $L$-Lipschitz map from $E$ to a normed space, then $\mu\mapsto\int f\,\mathrm d\mu$ is $L$-Lipschitz on $\mathcal P_p(E)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The joint law of $(X,Y)$ is a coupling of the two laws. Conversely, a coupling is the joint law of the two projections of $E\times E$. For the last statement, $\|\mathbb Ef(X)-\mathbb Ef(Y)\|\le L\,\mathbb E\|X-Y\|\le L\|X-Y\|_{L^p}$. Take the infimum.
+\end{proof}
+
+\begin{theorem}[The mean-field flow]\label{thm:ps:flow}
+  \lean{MeasureTheory.meanFieldField, MeasureTheory.lipschitzWith_meanFieldField,
+        MeasureTheory.meanFieldFlow, MeasureTheory.law_globalSolution_meanFieldField,
+        MeasureTheory.meanFieldFlow_zero, MeasureTheory.meanFieldFlow_add,
+        MeasureTheory.continuous_meanFieldFlow}
+  \leanok
+  \uses{lem:ps:law}
+\litsource{Golse, arXiv:1301.5494, Theorem~1.3.2, for a kernel on $\mathbb R^d$ and $p=1$}
+For every probability space $(S,\pi)$ and every $X_0\in L^p(\pi;E)$ the equation $X_t'=b(X_t,\operatorname{law}(X_t))$ has a unique solution $X:\mathbb R\to L^p(\pi;E)$. There are maps $S_t:\mathcal P_p(E)\to\mathcal P_p(E)$, independent of $(S,\pi)$, with $\operatorname{law}(X_t)=S_t\operatorname{law}(X_0)$. They satisfy $S_0=\mathrm{id}$ and $S_{t+s}=S_sS_t$, and $t\mapsto S_t\mu$ is continuous.
+\end{theorem}
+\begin{proof}
+  \leanok
+The vector field $\Phi_\pi(X)=b(X,\operatorname{law}(X))$ maps $L^p(\pi;E)$ to itself. By Lemma~\ref{lem:ps:law} it is Lipschitz with constant $L_1+L_2$, so the equation is an ordinary differential equation with a Lipschitz right-hand side in a Banach space. Let $\mu=\operatorname{law}(X_0)$ and let $U_t\in L^p(\mu;E)$ be the solution on the probability space $(E,\mu)$ with $U_0=\mathrm{id}$. Put $S_t\mu=\operatorname{law}(U_t)$. Composition with the measure-preserving map $X_0:(S,\pi)\to(E,\mu)$ is a linear isometry $L^p(\mu;E)\to L^p(\pi;E)$. It commutes with the vector fields because it does not change laws. So $U_t\circ X_0$ solves the equation on $(S,\pi)$ with initial value $X_0$. By uniqueness it is $X_t$, and it has the law $S_t\mu$. The other statements follow from the same properties of the solution.
+\end{proof}
+
+\begin{theorem}[Dobrushin's estimate]\label{thm:ps:dobrushin}
+  \lean{MeasureTheory.lipschitzWith_meanFieldFlow}
+  \leanok
+  \uses{thm:ps:flow, lem:ps:law}
+\litsource{Dobrushin 1979; Golse, arXiv:1301.5494, Theorem~1.4.3, for a kernel on $\mathbb R^d$ and $p=1$}
+For all $\mu,\nu\in\mathcal P_p(E)$ and $t\in\mathbb R$,
+\[
+ W_p(S_t\mu,S_t\nu)\le e^{(L_1+L_2)|t|}\,W_p(\mu,\nu).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $X_0,Y_0$ be random variables on one probability space with laws $\mu,\nu$. By Gr\"onwall's inequality in $L^p$, $W_p(S_t\mu,S_t\nu)\le\|X_t-Y_t\|_{L^p}\le e^{(L_1+L_2)|t|}\|X_0-Y_0\|_{L^p}$. Take the infimum over all pairs.
+\end{proof}
+
+\begin{theorem}[Mean-field limit]\label{thm:ps:mean-field-limit}
+  \lean{MeasureTheory.empirical_eq_meanFieldFlow,
+        MeasureTheory.edist_empirical_meanFieldFlow_le,
+        MeasureTheory.lipschitzWith_particleField}
+  \leanok
+  \uses{thm:ps:flow, thm:ps:dobrushin}
+\litsource{Golse, arXiv:1301.5494, Proposition~1.3.3 and Theorem~1.4.4, for a kernel on $\mathbb R^d$ and $p=1$}
+Let $x_1,\dots,x_N:\mathbb R\to E$ solve $x_k'=b(x_k,\mu^N_t)$ with $\mu^N_t=\frac1N\sum_k\delta_{x_k(t)}$. Then $\mu^N_t=S_t\mu^N_0$. In particular $W_p(\mu^N_t,S_t\mu)\le e^{(L_1+L_2)|t|}W_p(\mu^N_0,\mu)$ for every $\mu\in\mathcal P_p(E)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+On the set $\{1,\dots,N\}$ with the uniform measure, the map $k\mapsto x_k(t)$ is a random variable of law $\mu^N_t$, and it solves the mean-field equation. Apply Theorems~\ref{thm:ps:flow} and~\ref{thm:ps:dobrushin}.
+\end{proof}
+
+\begin{remark}\label{rem:ps:vlasov-lean}
+The Lean library LeanPool contains Dobrushin's estimate for the Vlasov equation on $\mathbb R^d\times\mathbb R^d$: two Lagrangian solutions with a Lipschitz force $\nabla W$ satisfy $W_1(f_t,g_t)\le e^{2\max(1,L)t}\,W_1(f_0,g_0)$ for $t\ge0$. It also contains the existence of solutions and the convergence of the empirical measures under the assumption that the estimate holds. The theorems here were proved independently of it. They treat a general Lipschitz drift on a Banach space, every $1\le p\le\infty$ and both signs of $t$, and they add the statement about chaos.
+\end{remark}
+
+\begin{theorem}[Propagation of chaos]\label{thm:ps:propagation}
+  \lean{MeasureTheory.isKacChaotic_of_hasDerivAt,
+        MeasureTheory.isKacChaotic_of_hasDerivAt_kernel,
+        MeasureTheory.isKacChaotic_of_hasDerivAt_of_iIndepFun,
+        MeasureTheory.tendsto_measure_edist_empirical_of_iIndepFun,
+        MeasureTheory.lipschitzWith_integral_kernel_left,
+        MeasureTheory.lipschitzWith_integral_kernel_right,
+        MeasureTheory.globalSolution_particleField_comp_perm}
+  \leanok
+  \uses{thm:ps:mean-field-limit, thm:ps:sznitman-tanaka, lem:ps:law}
+\litsource{Golse, arXiv:1301.5494, Theorem~1.6.3, for a kernel on $\mathbb R^d$; Theorem~1.4.5 for the independent initial positions}
+Consider systems of particles which solve $x_k'=b(x_k,\mu^N_t)$ from random initial positions. Suppose that the initial positions are exchangeable, that the sizes of the systems tend to infinity, and that $W_p(\mu^N_0,\mu)\to0$ in probability for some $\mu\in\mathcal P_p(E)$. Then for every $t$ the particles at time $t$ are chaotic with limit law $S_t\mu$. This applies to
+\[
+ x_k'=\frac1N\sum_{j=1}^NK(x_k,x_j)
+\]
+if $K$ is Lipschitz in each variable, with $b(x,\mu)=\int K(x,y)\,\mathrm d\mu(y)$. If $p<\infty$, the hypotheses on the initial positions hold for the first $N$ terms of a sequence of independent random variables of law $\mu$.
+\end{theorem}
+\begin{proof}
+  \leanok
+A permutation of the initial positions permutes the solution, by uniqueness. The solution at time $t$ is a continuous function of the initial positions. So the particles at time $t$ are exchangeable random variables. By Theorem~\ref{thm:ps:mean-field-limit}, $W_p(\mu^N_t,S_t\mu)\to0$ in probability. Convergence in $W_p$ implies weak convergence, so condition (3) of Theorem~\ref{thm:ps:sznitman-tanaka} holds. For a kernel, Lemma~\ref{lem:ps:law} shows that $b$ is Lipschitz in $\mu$, and the integral of the kernel against $\mu^N_t$ is the average over the particles. For independent initial positions, the empirical measures converge almost surely in $W_p$.
+\end{proof}
+
+\section{Clustering of self-attention dynamics}\label{sec:ps:clustering}
+
+B.~Geshkovski, C.~Letrouit, Y.~Polyanskiy and P.~Rigollet (arXiv:2312.10794) model the tokens of a transformer by unit vectors $x_1,\dots,x_n$ which move by
+\begin{equation}\label{eq:ps:attention}
+ x_i'=V_i-\langle V_i,x_i\rangle x_i,\qquad V_i=\sum_ja_{ij}(t)\,x_j,
+\end{equation}
+where $a_{ij}$ is the softmax over $j$ of the scores $\beta\langle x_i,x_j\rangle$.
+
+\begin{lemma}[Maximum principle for a finite family]\label{lem:ps:maximum}
+  \lean{forall_le_of_deriv_right_lt_deriv_boundary, forall_le_mul_exp_of_deriv_right_le}
+  \leanok
+\litsource{No source found for this form; auxiliary for Theorems~\ref{thm:ps:consensus} and~\ref{thm:ps:clustering}}
+Let $w_1,\dots,w_r$ be continuous on $[a,\infty)$ with right derivatives $w_p'$. Suppose that $w_p(a)\le\delta$ for all $p$, and that $w_p'(t)\le Kw_p(t)$ whenever $w_p(t)$ is the largest of the values $w_q(t)$. Then $w_p(t)\le\delta e^{K(t-a)}$ for all $p$ and $t\ge a$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $f=\max_pw_p$. Close to $t$ on the right, only indices which attain the maximum at $t$ can attain it. So the upper right slope of $f$ at $t$ is at most the largest $w_p'(t)$ over the indices $p$ which attain $f(t)$. Hence $f$ cannot cross a barrier $B$ with $B(a)\ge f(a)$ if $w_p'(t)<B'(t)$ for every such $p$ at every time with $f(t)=B(t)$. Take $B(t)=\delta e^{K(t-a)}+\varepsilon e^{(K+1)(t-a)}$, for which $B'>KB$, and let $\varepsilon\to0$.
+\end{proof}
+
+\begin{theorem}[Exponential consensus]\label{thm:ps:consensus}
+  \lean{norm_sub_le_mul_exp_of_consensus, mem_convexHull_of_consensus,
+        exists_forall_norm_sub_le_of_consensus, apply_le_of_consensus,
+        sum_mul_sub_sub_sum_mul_sub_le}
+  \leanok
+  \uses{lem:ps:maximum}
+\litsource{No source found for this form; it is a classical type of argument for linear consensus dynamics, used for Theorem~\ref{thm:ps:clustering}}
+Let $y_1,\dots,y_n$ be points of a real normed space with $y_i'=\sum_ja_{ij}(t)(y_j-y_i)$ for $t\ge s$. Suppose that $a_{ij}\ge0$ and that $\sum_j\min(a_{ij},a_{kj})\ge\rho>0$ for all $i\ne k$. If $\|y_i(s)-y_k(s)\|\le\delta$ for all $i,k$, then there is a point $z$ in the convex hull of the $y_i(s)$ with $\|y_i(t)-z\|\le\delta e^{-\rho(t-s)}$ for all $i$ and $t\ge s$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $f$ be a continuous linear functional of norm at most $1$ and $u_i=f(y_i)$. Let $(i,k)$ be a pair for which $u_i-u_k$ is largest, so $u_k\le u_j\le u_i$ for all $j$. With $c_j=\min(a_{ij},a_{kj})$,
+\[
+ (u_i-u_k)'=\sum_ja_{ij}(u_j-u_i)-\sum_ja_{kj}(u_j-u_k)\le\sum_jc_j(u_j-u_i)-\sum_jc_j(u_j-u_k)\le-\rho(u_i-u_k).
+\]
+Lemma~\ref{lem:ps:maximum} and the Hahn--Banach theorem give $\|y_i(t)-y_k(t)\|\le\delta e^{-\rho(t-s)}$. Lemma~\ref{lem:ps:maximum} with $K=0$ for the functions $u_i$ shows that an upper bound of a linear functional is preserved, so $y_i(t)$ lies in the convex hull of the points $y_j(r)$ for $s\le r\le t$. This hull lies in the ball around $y_k(r)$ of radius $\delta e^{-\rho(r-s)}$. Hence $\|y_i(t)-y_k(r)\|\le\delta e^{-\rho(r-s)}$ for $t\ge r$. So $y_i(t)$ is a Cauchy family in the hull of the initial points, which is compact, and all $y_i$ have the same limit $z$. Let $t\to\infty$ in the last inequality.
+\end{proof}
+
+\begin{theorem}[Clustering in a hemisphere]\label{thm:ps:clustering}
+  \lean{exists_forall_norm_sub_le_of_sphere_consensus, le_inner_of_sphere_consensus,
+        hasDerivWithinAt_gnomonic, exists_forall_norm_sub_le_of_softmax_attention,
+        exp_neg_two_mul_div_card_le_softmax, exists_forall_norm_sub_le_of_selfAttention}
+  \leanok
+  \uses{thm:ps:consensus, lem:ps:maximum}
+\litsource{Geshkovski, Letrouit, Polyanskiy and Rigollet, arXiv:2312.10794, Lemma~6.4, for the dynamics (2.3)--(2.6) there}
+Let $x_1,\dots,x_n$ be unit vectors of a real inner product space which solve~\eqref{eq:ps:attention} for $t\ge s$, with weights $a_{ij}(t)\ge0$ such that $\sum_j\min(a_{ij},a_{kj})\ge\rho>0$ for all $i\ne k$. Suppose that $\langle w,x_i(s)\rangle\ge c>0$ for all $i$ and a unit vector $w$. Then there is a unit vector $z$ with
+\[
+ \|x_i(t)-z\|\le\frac4c\,e^{-c\rho(t-s)}\qquad\text{for all }i\text{ and }t\ge s.
+\]
+If $a_{ij}$ is the softmax over $j$ of scores bounded by $R$ in absolute value, one can take $\rho=e^{-2R}$. For the scores $\beta\langle x_i,x_j\rangle$ this is $\rho=e^{-2|\beta|}$, for every real $\beta$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the hemisphere is preserved).} Let $m_i=\langle w,x_i\rangle$. Then $m_i'=\sum_ja_{ij}(m_j-\langle x_j,x_i\rangle m_i)$. If $m_i$ is the smallest value and $m_i>0$, then every term is at least $a_{ij}m_i(1-\langle x_j,x_i\rangle)\ge0$. Apply the argument of Lemma~\ref{lem:ps:maximum} to $-m_i$ with the barrier $-c+\varepsilon(1+t-s)$, which is negative on a given bounded interval if $\varepsilon$ is small. This gives $m_i\ge c$.
+
+\emph{Step 2 (gnomonic projection).} Let $y_i=x_i/m_i$. The terms with $\langle V_i,x_i\rangle$ cancel, and
+\[
+ y_i'=\frac{V_i}{m_i}-\frac{\langle w,V_i\rangle}{m_i^2}x_i=\sum_ja_{ij}\frac{m_j}{m_i}(y_j-y_i).
+\]
+Since $m_j\ge c$ and $m_i\le1$, the new weights are at least $c\,a_{ij}$. The initial points satisfy $\|y_i(s)-y_k(s)\|\le2/c$. Theorem~\ref{thm:ps:consensus} gives a point $y$ with $\|y_i(t)-y\|\le\frac2ce^{-c\rho(t-s)}$. Since $\langle w,y_i\rangle=1$ for all $i$, also $\langle w,y\rangle=1$, so $y\ne0$.
+
+\emph{Step 3 (back to the sphere).} Let $z=y/\|y\|$, which is also the normalization of $m_iy$. Normalization at most doubles the distance to a unit vector, so $\|x_i-z\|\le2\|x_i-m_iy\|=2m_i\|y_i-y\|\le2\|y_i-y\|$.
+
+\emph{Step 4 (softmax).} A softmax weight of scores in $[-R,R]$ is at least $e^{-R}/(ne^R)$. Sum over $j$.
+\end{proof}
+
+\begin{remark}[Comparison with the source]\label{rem:ps:clustering-source}
+Lemma~6.4 of arXiv:2312.10794 states exponential convergence to one point for $\beta>0$ and initial points in an open hemisphere. Its proof first obtains convergence by compactness and then a rate near the limit. The proof here is different. It gives an explicit rate which holds from the initial time, for every sign of $\beta$, and it uses only a lower bound for the common weight of two points. Theorem~\ref{thm:ps:clustering} is a statement about given solutions: the existence of a solution, and the fact that it stays on the sphere, are hypotheses.
+\end{remark}
