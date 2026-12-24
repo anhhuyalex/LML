@@ -819,6 +819,19 @@ Split $a$ into its part along $x$ and an orthogonal part, whose linear form is i
 then polarise.
 \end{proof}
 
+\begin{lemma}[Derivative of a Gaussian average in the variance]
+\label{lem:zv:varianceDerivative}
+\lean{ProbabilityTheory.hasDerivAt_integral_gaussianReal_variance}
+\leanok
+Let $0<q<q'$ and let $f$ be integrable for $\mathcal N(0,q')$. Then $v\mapsto\mathbb E_{\mathcal N(0,v)}f$
+is differentiable at $q$, with derivative
+$\mathbb E_{\mathcal N(0,q)}\bigl[\tfrac{Z^2-q}{2q^2}f(Z)\bigr]$.
+\end{lemma}
+\begin{proof}
+\leanok
+Differentiate the density, dominated near $q$ by a multiple of the density of variance $q'$.
+\end{proof}
+
 \paragraph{The metric of an infinitely wide shallow network, (16.13).}
 For $w\sim\mathcal N(0,\sigma^2I_d)$ and $b\sim\mathcal N(0,\zeta^2)$ the induced metric is
 $g_{\mu\nu}=\mathbb E[\varphi'(w\cdot x+b)^2w_\mu w_\nu]$. Apply
@@ -828,8 +841,8 @@ $s^2=\sigma^2\|x\|^2+\zeta^2$ and $Z\sim\mathcal N(0,s^2)$:
  g_{\mu\nu}=\sigma^2\,\mathbb E\varphi'(Z)^2\,\delta_{\mu\nu}
  +\frac{\sigma^4x_\mu x_\nu}{s^4}\,\mathbb E\bigl[(Z^2-s^2)\varphi'(Z)^2\bigr].
 \]
-The first coefficient is $e^{\Omega}$ and the second is $2\Omega'e^{\Omega}$, by the derivative of a
-Gaussian expectation in its variance. The formula needs no derivative of $\varphi'$, so it covers the
+The first coefficient is $e^{\Omega}$ and the second is $2\Omega'e^{\Omega}$, by
+Lemma~\ref{lem:zv:varianceDerivative} applied to $\varphi'^2$ at $q=s^2$. The formula needs no derivative of $\varphi'$, so it covers the
 ReLU activation, whereas the thesis assumes $\varphi\in C^3$. The determinant (16.14) is then the
 matrix determinant lemma. The Ricci scalar (16.15) is not treated.
 

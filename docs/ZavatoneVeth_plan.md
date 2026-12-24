@@ -181,10 +181,10 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 **Done:** the second moment identity behind the infinite width metric (16.13), for any measurable
 activation derivative (`StandardVector/RidgeSecondMoment`). (16.9) is Tau Ceti's
 `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`; (16.14) is the matrix determinant lemma.
+The second coefficient is identified with `2Ω' e^Ω` by the derivative of a Gaussian average in the
+variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 
 **Open:**
-* The identification of the second coefficient with `2Ω' e^Ω` (derivative of a Gaussian expectation
-  in the variance) is stated in the blueprint, not formalized here.
 * The differentiation of the kernel under the expectation that gives `g = E[φ'² w wᵀ]`.
 * Ricci curvature (16.10), (16.15): no curvature of a pulled back metric is set up.
 
