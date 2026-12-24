@@ -887,7 +887,8 @@ $s^2=\sigma^2\|x\|^2+\zeta^2$ and $Z\sim\mathcal N(0,s^2)$:
 The first coefficient is $e^{\Omega}$ and the second is $2\Omega'e^{\Omega}$, by
 Lemma~\ref{lem:zv:varianceDerivative} applied to $\varphi'^2$ at $q=s^2$. The formula needs no derivative of $\varphi'$, so it covers the
 ReLU activation, whereas the thesis assumes $\varphi\in C^3$. The determinant (16.14) is then the
-matrix determinant lemma. The Ricci scalar (16.15) is not treated.
+matrix determinant lemma. The Ricci scalar (16.15) is the radial scalar curvature of
+Theorem~\ref{thm:zv:radialCurvature} with $F=e^{\Omega}$, after the correction described there.
 
 \paragraph{The volume element at finite width, (16.9).}
 The expansion of $\det g$ as a sum over $d$-tuples of hidden units of squared weight minors is the
@@ -1706,7 +1707,55 @@ Sum over the coordinates of each block. The two moments are those of one layer f
 \end{proof}
 
 \textbf{Comparison.} These are the exact conditional identities behind (D.100) and (D.108), given
-the earlier layers. Iterating the mean uses only linearity of $T$, giving (D.104); the unrolled
-covariance of a convolutional network and the perturbative partition functions of D.4 and D.5 are
-not formalized.
+the earlier layers. Theorem~\ref{thm:zv:mixedMoments} iterates them. The perturbative partition
+functions of D.4 and D.5 are not formalized.
+
+\begin{theorem}[Exact kernel moments of linear networks with mixing; (D.100)--(D.108)]
+\label{thm:zv:mixedMoments}
+\uses{thm:zv:convolutionalLayer}
+\lean{NeuralNetwork.DeepLinear.mixedLinearLaw,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_mixedLinearLaw,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_mul_normalizedGram_mixedLinearLaw_succ}
+\leanok
+Let points $a$ of a batch be mixed between layers by maps $\tau_e$ with weights $v_e\ge0$, write
+$ea=\tau_e a$, and set $(TK)_{ab}=\sum_ev_eK_{ea,eb}$. For the Gaussian linear network with widths
+$n_\ell\ge1$,
+\[
+  \mathbb E K^{(\ell)} = (C_wT)^{\ell}K^{(0)},
+\]
+and, with $M^{(\ell)}_{ab,cd}=\mathbb E[K^{(\ell)}_{ab}K^{(\ell)}_{cd}]$, exactly at all widths,
+\[
+  M^{(\ell+1)}_{ab,cd}=C_w^2\sum_{e,f}v_ev_f\Big(M^{(\ell)}_{ea\,eb,\,fc\,fd}
+   +\frac{M^{(\ell)}_{ea\,ec,\,fb\,fd}+M^{(\ell)}_{ea\,ed,\,fb\,fc}}{n_{\ell+1}}\Big).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Condition on the earlier layers, apply the one layer moments to the mixed features, and integrate.
+\end{proof}
+
+\begin{theorem}[(D.112) does not hold from depth two on]
+\label{thm:zv:convCounterexample}
+\uses{thm:zv:mixedMoments}
+\lean{NeuralNetwork.DeepLinear.variance_kernel_depthTwo_shift}
+\leanok
+Take two positions, filter weights $\tfrac12,\tfrac12$, $C_w=1$, and one input channel equal to the
+indicator of the first position. Then
+\[
+  \operatorname{Var}K^{(2)}_{00}=\frac{1}{4n_1}+\frac{1}{2n_2}+\frac{1}{2n_1n_2},
+\]
+whereas (D.112) predicts $\frac12\big(\frac1{n_1}+\frac1{n_2}\big)$ to first order.
+\end{theorem}
+\begin{proof}
+\leanok
+Apply the two moment recursions.
+\end{proof}
+
+\textbf{Where the thesis argument breaks.} Unrolling the recursion to first order, the term created
+at layer $\ell'$ is $K^{(\ell')}_{ac}K^{(\ell')}_{bd}+K^{(\ell')}_{ad}K^{(\ell')}_{bc}$, and the
+later layers apply to it one common shift for the pair $(a,b)$ and one for $(c,d)$. Each shift is
+therefore shared by the two factors, and the result is not
+$K^{(\ell)}_{ac}K^{(\ell)}_{bd}+K^{(\ell)}_{ad}K^{(\ell)}_{bc}$ unless $\ell'=\ell$. The
+convolutional posterior corrections of the thesis that use (D.112) below the readout layer inherit
+this. For fully connected networks there are no shifts and the formula is right.
 
