@@ -425,6 +425,56 @@ by stability of the iteration.
   matrices and the convergence of consecutive iterates, neither of which is formalized here.
 \end{remark}
 
+\begin{theorem}[Increments of a Lipschitz function]\label{thm:mei:gaussian-increment}
+  \lean{ProbabilityTheory.integral_sq_comp_add_sub_comp_sub_le}
+  \leanok
+  Let $U$ and $V$ be independent standard Gaussian vectors in a finite-dimensional real inner
+  product space and let $f$ be Lipschitz. For all real $a, b$,
+  \[
+    \mathbb{E}\big(f(aU + bV) - f(aU - bV)\big)^2 \le 4b^2\,\mathbb{E}\|\nabla f(aU + bV)\|^2 .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Fix $U = u$. The function $g(v) = f(au + bv) - f(au - bv)$ is odd, so $\mathbb{E}g(V) = 0$, and by
+  the Gaussian Poincar\'e inequality $\mathbb{E}g(V)^2 \le \mathbb{E}\|\nabla g(V)\|^2$. Here
+  $\nabla g(v) = b\,(\nabla f(au + bv) + \nabla f(au - bv))$ for almost every $v$ by Rademacher's
+  theorem, and $V$, $-V$ have the same law. Integrate over $u$.
+\end{proof}
+
+\begin{theorem}[Contraction of the two-time state evolution]\label{thm:mei:lasso-increment}
+  \lean{ProbabilityTheory.integral_sq_softThreshold_increment_le,
+    ProbabilityTheory.softThreshold_stateEvolution_increment_contraction}
+  \leanok
+  \uses{thm:mei:gaussian-increment}
+  Let $\theta, \tau, \delta, \lambda > 0$ satisfy
+  $\lambda = \theta\,(1 - q)$ with $q = \delta^{-1}\mathbb{P}(|X + \tau Z| > \theta)$, let
+  $a^2 + b^2 = \tau^2$, and set $Z_\pm = aU \pm bV$ for standard Gaussians $U, V$ independent of
+  $X$. Then $q < 1$ and
+  \[
+    \delta^{-1}\,\mathbb{E}\big(\eta_\theta(X + Z_+) - \eta_\theta(X + Z_-)\big)^2
+    \le q\,\mathbb{E}(Z_+ - Z_-)^2 .
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  \uses{thm:mei:gaussian-increment}
+  $q = 1 - \lambda/\theta < 1$. Apply Theorem~\ref{thm:mei:gaussian-increment} to
+  $f(t) = \eta_\theta(x + t)$, whose derivative is $1$ for $|x + t| > \theta$ and $0$ for
+  $|x + t| < \theta$. Then $\mathbb{E}(Z_+ - Z_-)^2 = 4b^2$ and $Z_+$ has the law of $\tau Z$.
+\end{proof}
+
+\begin{remark}[Comparison with Bayati--Montanari, Section 5]\label{rem:mei:lasso-increment}
+  \uses{thm:mei:lasso-increment}
+  They show $\mathbb{E}(Z_t - Z_{t-1})^2 \to 0$ (their Theorem 4.2 and Lemma 5.7) through convexity
+  of the two-time map and its derivative at $0$, which is $q$. The inequality above holds for every
+  pair of equal variances and gives the geometric rate $q$ when the variance is stationary. It does
+  not treat variances which only converge to $\tau^2$, and the two-time state evolution of the
+  iterates themselves is not formalized.
+\end{remark}
+
 \begin{remark}[Approximate message passing]\label{rem:mei:amp}
   \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz}
   \leanok

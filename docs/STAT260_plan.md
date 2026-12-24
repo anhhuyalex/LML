@@ -81,6 +81,11 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 21. [x] Lasso stability (`LassoStability.lean`). Kept: coordinates `EuclideanSpace ℝ ι`, because the
     `ℓ¹` norm needs them; the codomain is any real inner product space. Reuses Tau Ceti's
     `restrictedLpNorm_compl_le` and `exists_card_eq_and_forall_abs_le`.
+22. [x] Increment inequality for Lipschitz functions (`GaussianPoincare.lean`). The `C²`, bounded
+    estimate `abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq` follows from a different
+    argument and also bounds the covariance for general equal variance pairs.
+23. [ ] Derive the latter estimate for Lipschitz `f` from `integral_sq_comp_add_sub_comp_sub_le`
+    and drop its `C²` and boundedness hypotheses if its callers allow.
 
 ## Kept specific, and why
 
@@ -106,8 +111,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   (`isLassoSolution_iff_eq_softThreshold_of_residual`) are done, and so is the deterministic
   stability step (`norm_le_of_lasso_objective_le`, a sharper form of Lemma 3.1). Missing for the
   convergence of the iterates to the minimizer: the lower bound on Gaussian matrices restricted to
-  the nearly saturated coordinates (their Lemmas 3.2–3.4) and `‖x^{t+1} − x^t‖ → 0` (two-time
-  state evolution, their Theorem 4.2). Possible next project; the alternative route is the
+  the nearly saturated coordinates (their Lemmas 3.2–3.4) and `‖x^{t+1} − x^t‖ → 0`. For the
+  latter the deterministic contraction is done (`softThreshold_stateEvolution_increment_contraction`);
+  the two-time state evolution of the iterates and the case of non-stationary variances are not. Possible next project; the alternative route is the
   CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`. The calibration of the
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done
   (`exists_softThreshold_stateEvolution_calibration`); uniqueness of `α` follows in the source from
