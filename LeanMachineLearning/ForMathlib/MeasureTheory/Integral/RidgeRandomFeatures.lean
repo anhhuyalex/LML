@@ -82,15 +82,13 @@ theorem randomFeatures_equation_iff (hp : 0 < p) (hlam : 0 < lam) (hν : 0 < ν)
     field_simp
   rw [h, div_left_inj₀ (mul_pos hp hν).ne']
 
-private theorem integral_div_add_nonneg (hμ : ∀ᵐ s ∂μ, 0 ≤ s) (hν : 0 ≤ ν) : 0 ≤ 𝐝[ν] :=
-  integral_nonneg_of_ae (hμ.mono fun _ hs => div_nonneg hs (add_nonneg hs hν))
-
 /-- The right-hand side `ν (n - df ν) (1 - df ν / p)` increases strictly where `df ν < min n p`. -/
 private theorem randomFeatures_lt (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     (hμi : Integrable (fun s => s / (s + 1)) μ) (hp : 0 < p) {a b : ℝ} (ha : 0 < a) (hab : a < b)
     (han : 𝐝[a] < n) (hap : 𝐝[a] < p) :
     a * (n - 𝐝[a]) * (1 - 𝐝[a] / p) < b * (n - 𝐝[b]) * (1 - 𝐝[b] / p) := by
-  have h : 𝐝[b] ≤ 𝐝[a] := antitoneOn_integral_div_add hμ hμi ha (ha.trans hab) hab.le
+  have h : 𝐝[b] ≤ 𝐝[a] :=
+    integral_div_add_le_integral_div_add (ξ := id) (ξ' := id) hμ hμi .rfl ha hab.le
   have h1 : 0 < 1 - 𝐝[a] / p := sub_pos.2 ((div_lt_one hp).2 hap)
   have h2 : 1 - 𝐝[a] / p ≤ 1 - 𝐝[b] / p := by gcongr
   exact mul_lt_mul (mul_lt_mul hab (by linarith) (sub_pos.2 han) (ha.trans hab).le) h2 h1
@@ -111,7 +109,8 @@ private theorem randomFeatures_solution_lt (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
 private theorem continuousOn_randomFeatures (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     (hμi : Integrable (fun s => s / (s + 1)) μ) (n p : ℝ) :
     ContinuousOn (fun ν => ν * (n - 𝐝[ν]) * (1 - 𝐝[ν] / p)) (Ioi 0) := by
-  have h := continuousOn_integral_div_add hμ hμi
+  have h : ContinuousOn (fun ν => ∫ s, s / (s + ν) ∂μ) (Ioi 0) := fun x hx =>
+    (continuousAt_integral_div_add (ξ := id) hμ hμi hx).continuousWithinAt
   exact (continuousOn_id.mul (continuousOn_const.sub h)).mul
     (continuousOn_const.sub (h.div_const p))
 
@@ -123,7 +122,8 @@ private theorem exists_randomFeatures_ge (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
   have hm : 0 < min n p / 2 := half_pos (lt_min hn hp)
   obtain ⟨b, hb, hd⟩ : ∃ b, max (max a 1) (4 * lam / n) ≤ b ∧ 𝐝[b] ≤ min n p / 2 :=
     ((eventually_ge_atTop _).and
-      ((tendsto_integral_div_add_atTop hμ hμi).eventually_le_const hm)).exists
+      ((tendsto_integral_div_add_atTop_of_integrable (ξ := id) hμ
+        hμi).eventually_le_const hm)).exists
   have hb0 : 0 < b := one_pos.trans_le ((le_max_right _ _).trans ((le_max_left _ _).trans hb))
   refine ⟨b, (le_max_left _ _).trans ((le_max_left _ _).trans hb), hb0, hd, ?_⟩
   have h1 : n / 2 ≤ n - 𝐝[b] := by
@@ -152,13 +152,14 @@ private theorem exists_randomFeatures_le (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
   · obtain ⟨a0, ha0, h0⟩ := h
     have ha0b : a0 ≤ b := by
       by_contra hc
-      have := antitoneOn_integral_div_add hμ hμi hb0 ha0 (not_le.1 hc).le
-      dsimp only at this
+      have : 𝐝[a0] ≤ 𝐝[b] := integral_div_add_le_integral_div_add (ξ := id) (ξ' := id) hμ hμi
+        .rfl hb0 (not_le.1 hc).le
       linarith
     obtain ⟨a, ha, hda⟩ := intermediate_value_Icc' ha0b
-      ((continuousOn_integral_div_add hμ hμi).mono fun x hx => ha0.trans_le hx.1)
+      (fun x hx => (continuousAt_integral_div_add (ξ := id) hμ hμi
+        (ha0.trans_le hx.1)).continuousWithinAt)
       (show min n p ∈ Icc 𝐝[b] 𝐝[a0] from ⟨by linarith, h0⟩)
-    dsimp only at hda
+    replace hda : 𝐝[a] = min n p := hda
     refine ⟨a, ⟨ha0.trans_le ha.1, ha.2⟩, hda.le, le_of_eq_of_le ?_ hlam.le⟩
     rw [hda]
     rcases min_choice n p with h1 | h1 <;> rw [h1]
@@ -168,7 +169,7 @@ private theorem exists_randomFeatures_le (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     set a := min (lam / n) b with ha
     have ha0 : 0 < a := lt_min (div_pos hlam hn) hb0
     have hd := h a ha0
-    have hd0 := integral_div_add_nonneg hμ ha0.le
+    have hd0 : 0 ≤ 𝐝[a] := integral_div_add_nonneg (ξ := id) hμ ha0
     refine ⟨a, ⟨ha0, min_le_right _ _⟩, hd.le, ?_⟩
     have h1 : a * (n - 𝐝[a]) ≤ a * n := mul_le_mul_of_nonneg_left (by linarith) ha0.le
     have h2 : 1 - 𝐝[a] / p ≤ 1 := sub_le_self _ (div_nonneg hd0 hp.le)
@@ -189,7 +190,7 @@ theorem existsUnique_randomFeatures (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
   dsimp only at h
   have hν0 : 0 < ν := ha0.trans_le hν.1
   have hdν : 𝐝[ν] ≤ min n p :=
-    (antitoneOn_integral_div_add hμ hμi ha0 hν0 hν.1).trans hda
+    (integral_div_add_le_integral_div_add (ξ := id) (ξ' := id) hμ hμi .rfl ha0 hν.1).trans hda
   have hn' : 𝐝[ν] < n := (hdν.trans (min_le_left _ _)).lt_of_ne fun h1 => by
     rw [h1, sub_self, mul_zero, zero_mul] at h
     exact hlam.ne h
@@ -215,15 +216,16 @@ theorem tendsto_randomFeatures_kernelLimit (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
   · filter_upwards [h, eventually_gt_atTop 0] with p ⟨h0, hn, hp, he⟩ hp0
     refine ha.trans_le (not_lt.1 fun hc => ?_)
     have h1 : ν p * (n - 𝐝[ν p]) < νK * (n - 𝐝[νK]) := by
-      have h2 := antitoneOn_integral_div_add hμ hμi h0 hK hc.le
-      dsimp only at h2
+      have h2 : 𝐝[νK] ≤ 𝐝[ν p] :=
+        integral_div_add_le_integral_div_add (ξ := id) (ξ' := id) hμ hμi .rfl h0 hc.le
       exact mul_lt_mul hc (by linarith) (sub_pos.2 hn) hK.le
     have h3 : 1 - 𝐝[ν p] / p ≤ 1 :=
-      sub_le_self _ (div_nonneg (integral_div_add_nonneg hμ h0.le) hp0.le)
+      sub_le_self _ (div_nonneg (integral_div_add_nonneg (ξ := id) hμ h0) hp0.le)
     have h4 := mul_le_of_le_one_right (mul_nonneg h0.le (sub_pos.2 hn).le) h3
     linarith
   have hb0 : 0 < b := hK.trans hb
-  have hdb : 𝐝[b] ≤ 𝐝[νK] := antitoneOn_integral_div_add hμ hμi hK hb0 hb.le
+  have hdb : 𝐝[b] ≤ 𝐝[νK] :=
+    integral_div_add_le_integral_div_add (ξ := id) (ξ' := id) hμ hμi .rfl hK hb.le
   have hGb : lam < b * (n - 𝐝[b]) := hKe.trans_lt
     (mul_lt_mul hb (by linarith) (sub_pos.2 hKn) hb0.le)
   have hlim : Tendsto (fun p => b * (n - 𝐝[b]) * (1 - 𝐝[b] / p)) atTop
@@ -237,7 +239,7 @@ theorem tendsto_randomFeatures_kernelLimit (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
 private theorem integrable_sq_div_add (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     (hμi : Integrable (fun s => s / (s + 1)) μ) (hν : 0 < ν) :
     Integrable (fun s => (s / (s + ν)) ^ 2) μ := by
-  refine (integrable_div_add hμ hμi hν).mono'
+  refine (integrable_div_add_of_pos (ξ := id) hμ hμi hν).mono'
     (by fun_prop : Measurable fun s : ℝ => (s / (s + ν)) ^ 2).aestronglyMeasurable
     (hμ.mono fun s hs => ?_)
   rw [Real.norm_of_nonneg (sq_nonneg _)]
@@ -248,8 +250,9 @@ private theorem integrable_sq_div_add (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
 private theorem integral_div_add_sub_integral_sq (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     (hμi : Integrable (fun s => s / (s + 1)) μ) (hν : 0 < ν) :
     𝐝[ν] - ∫ s, (s / (s + ν)) ^ 2 ∂μ = ν * ∫ s, s / (s + ν) ^ 2 ∂μ := by
-  rw [← integral_sub (integrable_div_add hμ hμi hν) (integrable_sq_div_add hμ hμi hν),
-    ← integral_const_mul]
+  have h1 : Integrable (fun s => s / (s + ν)) μ :=
+    integrable_div_add_of_pos (ξ := id) hμ hμi hν
+  rw [← integral_sub h1 (integrable_sq_div_add hμ hμi hν), ← integral_const_mul]
   refine integral_congr_ae (hμ.mono fun s hs => ?_)
   have : s + ν ≠ 0 := (add_pos_of_nonneg_of_pos hs hν).ne'
   field_simp
@@ -271,13 +274,13 @@ theorem tendsto_randomFeatures_variance_kernelLimit (hμ : ∀ᵐ s ∂μ, 0 ≤
         atTop (𝓝 ((∫ s, (s / (s + νK)) ^ 2 ∂μ) / n)) := by
   have hνlim := tendsto_randomFeatures_kernelLimit hμ hμi hlam hK hKe h
   have hd : Tendsto (fun p => 𝐝[ν p]) atTop (𝓝 𝐝[νK]) :=
-    ((continuousOn_integral_div_add hμ hμi).continuousAt (Ioi_mem_nhds hK)).tendsto.comp hνlim
+    (continuousAt_integral_div_add (ξ := id) hμ hμi hK).tendsto.comp hνlim
   have hd2 : Tendsto (fun p => ∫ s, (s / (s + ν p)) ^ 2 ∂μ) atTop
       (𝓝 (∫ s, (s / (s + νK)) ^ 2 ∂μ)) := by
     refine tendsto_integral_filter_of_dominated_convergence (fun s => s / (s + νK / 2))
       (.of_forall fun p =>
         (by fun_prop : Measurable fun s : ℝ => (s / (s + ν p)) ^ 2).aestronglyMeasurable) ?_
-      (integrable_div_add hμ hμi (half_pos hK)) (hμ.mono fun s hs => ?_)
+      (integrable_div_add_of_pos (ξ := id) hμ hμi (half_pos hK)) (hμ.mono fun s hs => ?_)
     · filter_upwards [hνlim.eventually_const_lt (half_lt_self hK)] with p hp
       refine hμ.mono fun s hs => ?_
       have h0 : 0 < ν p := (half_pos hK).trans hp
@@ -321,8 +324,8 @@ theorem tendsto_randomFeatures_approximationLimit (hμ : ∀ᵐ s ∂μ, 0 ≤ s
   refine tendsto_order.2 ⟨fun a ha => ?_, fun b hb => ?_⟩
   · filter_upwards [h] with m ⟨h0, _, hmp, _⟩
     refine ha.trans (not_le.1 fun hc => ?_)
-    have := antitoneOn_integral_div_add hμ hμi h0 hA hc
-    dsimp only at this
+    have := integral_div_add_le_integral_div_add (ξ := id) (ξ' := id) hμ hμi .rfl h0 hc
+    simp only [id_eq] at this
     linarith
   have hb0 : 0 < b := hA.trans hb
   have hdb : 𝐝[b] < p := hAe ▸ strictAntiOn_integral_div_add hμ hμi hpos hA hb0 hb
@@ -349,8 +352,9 @@ theorem tendsto_randomFeatures_ridgeless (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
   · filter_upwards [self_mem_nhdsWithin] with lam (hlam : 0 < lam)
     obtain ⟨hl, hln, hlp, -⟩ := h lam hlam
     refine ha.trans (not_le.1 fun hc => ?_)
-    have h1 := antitoneOn_integral_div_add hμ hμi hl h0 hc
-    dsimp only at h1
+    have h1 := integral_div_add_le_integral_div_add (ξ := id) (ξ' := id) hμ hμi .rfl hl
+      hc
+    simp only [id_eq] at h1
     exact (lt_min hln hlp).not_ge (h0e ▸ h1)
   have hb0 : 0 < b := h0.trans hb
   have hdb : 𝐝[b] < min n p := h0e ▸ strictAntiOn_integral_div_add hμ hμi hpos h0 hb0 hb

@@ -19,6 +19,7 @@ arXiv identifiers are in the file names.
 | Mourrat_Schertzer_2026_local_nature_AT_line_2602.04383.pdf | Generalized AT criterion fails for mixed p-spin |
 | Lopatto_2026_full_RSB_SK_2607.11756.pdf | Follow-on target: full RSB at h = 0 |
 | Lopatto_2026_Parisi_measure_external_field_2610.00127.pdf | Follow-on: structure of the Parisi measure with h > 0 |
+| Auffinger_Chen_2017_Parisi_formula_ground_state_energy_1606.05335.pdf | Parisi formula for the ground-state energy of the mixed p-spin model |
 
 ## M14_Ising_perceptron
 
@@ -39,6 +40,13 @@ arXiv identifiers are in the file names.
 | Panchenko_2014_Parisi_formula_mixed_pspin_1112.4409.pdf | Template proof already formalized in LML |
 | FuSohn_2026_Parisi_formula_Ising_spherical_perceptrons_hexagon2610.00154.pdf | Second M14 proof (70 pp., AI-assisted): Guerra-interpolation upper bound, cavity in M and N, Lipschitz random potentials, synchronization |
 | Mourrat_2020_nonconvex_interactions_2004.01679.pdf | Contact-point supersolution strategy, used in the OpenAI upper bound |
+| Obuchi_Kabashima_2009_weight_space_structure_Ising_perceptron_0910.2281.pdf | Finite replica number in the Ising perceptron; (34) with n = 0 is cited in the perceptron chapter |
+| Zhao_Qiu_Xie_Huang_2022_algorithmic_instability_and_RSB_2111.13302.pdf | Physics paper: an algorithmic instability equals the RS instability of the binary perceptron |
+| Chen_Mourrat_2026_free_energy_nonconvex_vector_spin_glasses_2311.08980.pdf | Free energy of vector spin glasses with non-convex interactions |
+| Issa_2024_permutation_invariant_optimizers_Parisi_formula_2407.13846.pdf | Uniqueness of optimizers for permutation-invariant models; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
+| Montanari_Zhou_2026_RSB_algorithmic_thresholds_ERM_multi_index_2606.28573.pdf | Replica symmetry breaking in empirical risk minimization; for comparison with the exactness criterion for convex activations |
+| Huang_Sellke_Sun_2026_algorithmic_threshold_projection_pursuit_I_2608.29416.pdf | Algorithmic thresholds; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
+| Du_Gong_Huang_Li_2026_free_energy_fluctuations_symmetric_perceptron_2610.31736.pdf | Fluctuations of the free energy for even activations; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
 
 Fu & Sohn's preprint (hexagonmath.org/2610.00154v1) was added by hand on 17 December 2026; hexagonmath.org is not on the session's network allowlist.
 
@@ -54,6 +62,13 @@ Downloaded 22 December 2026 for the proof plans in the blueprint remarks
 | Feng_Venkataramanan_Rush_Samworth_2022_unifying_tutorial_AMP_2105.02180.pdf | State evolution with a complete proof by Gaussian conditioning (Theorem 2.1) |
 | Montanari_Venkataramanan_2021_lowrank_AMP_1711.01682.pdf | AMP for spiked matrices |
 | Berthier_Montanari_Nguyen_2019_state_evolution_nonseparable_1708.03950.pdf | State evolution for non-separable denoisers |
+| Dembo_Montanari_2010_Ising_locally_tree_like_graphs_0804.4726.pdf | Ising models on locally tree-like graphs; compared in the blueprint chapters on Zdeborova |
+| Bayati_Montanari_2011_dynamics_of_message_passing_1001.3448.pdf | The original proof of state evolution for AMP |
+| Miolane_2018_low_rank_nonsymmetric_1702.00473.pdf | Limits of low-rank matrix estimation, non-symmetric case |
+| Barbier_Macris_2019_adaptive_interpolation_1705.02780.pdf | The adaptive interpolation method; also cited in the Shcherbina-Tirozzi chapter |
+| Barbier_Krzakala_Macris_Miolane_Zdeborova_2019_optimal_errors_GLM_1708.03395.pdf | Free energy and overlap for generalized linear models with a planted signal |
+| Guntuboyina_Leeb_2009_concentration_spectral_measure_Wishart_0810.2753.pdf | Concentration of the spectral measure of Wishart matrices |
+| Aldous_Bandyopadhyay_2005_max_type_recursive_distributional_equations_math_0401388.pdf | Recursive distributional equations; the contraction method (Lemma 5) |
 
 ## Gardner_Hopfield
 
@@ -62,6 +77,10 @@ For the plan `docs/Gardner_Hopfield_plan.md`.
 | File | Why it is here |
 | --- | --- |
 | Agliari_Barra_Bianco_Fachechi_Pallara_2026_Hopfield_infinite_volume_limit_RS_s00023-026-01770-4.pdf | Replica-symmetric free energy of the Hopfield model for all loads and temperatures, conditional on fourth-moment self-averaging of the overlaps; compare with stage H2 (Ann. Henri Poincaré, open access, added 23 December 2026) |
+| Shcherbina_Tirozzi_2003_rigorous_solution_Gardner_problem_math-ph_0112003.pdf | The original proof of the Gardner formula on the sphere |
+| Chen_ElAlaoui_2026_how_abundant_are_good_interpolators_2606.06469.pdf | Volume of good interpolators; cited in the Shcherbina-Tirozzi chapter |
+| Zhu_et_al_2026_high_dimensional_interpolators_can_be_fragile_2607.09547.pdf | Large deviations for interpolators; read for the source tags |
+| Camilli_Contucci_Mingione_2026_RS_formula_Shcherbina_Tirozzi_model_2612.04291.pdf | Replica-symmetric formula for the Shcherbina-Tirozzi model; (3.13)-(3.14) are cited |
 
 ## Particle_systems
 
@@ -75,6 +94,8 @@ Added 23 December 2026. Sources of the chapter "Interacting Particle Systems" of
 | Chaintron_Diez_2022_propagation_of_chaos_review_I_2203.00446.pdf | Definition of chaos (3.18), tuples (Lemma 3.11), Sznitman's characterization (Lemma 3.19) |
 | Chaintron_Diez_2022_propagation_of_chaos_review_II_2106.14812.pdf | Coupling methods (Theorem 3.1) |
 | Geshkovski_Letrouit_Polyanskiy_Rigollet_2025_transformers_2312.10794.pdf | Self-attention dynamics on the sphere, clustering in a hemisphere (Lemma 6.4) |
+| Motsch_Tadmor_2014_heterophilious_dynamics_consensus_1301.4123.pdf | Convergence to consensus; the rate of Theorem 2.2 is cited |
+| Geshkovski_Letrouit_Polyanskiy_Rigollet_2024_emergence_of_clusters_self_attention_2305.05465.pdf | Well-posedness and clustering of the self-attention dynamics without projection |
 
 Original papers that are **not** here and were not read; the results are quoted through the reviews above:
 
@@ -94,27 +115,38 @@ Added 23 December 2026. Sources of the section on dense associative memories in
 
 Ramsauer et al., *Hopfield networks is all you need*, arXiv:2008.02217 (energy, update rule, Theorems 1 and 2), was
 read but is not stored here because the file has 16 MB.
-| Dembo_Montanari_2010_Ising_locally_tree_like_graphs_0804.4726.pdf | Ising models on locally tree-like graphs; compared in the blueprint chapters on Zdeborova |
-| Bayati_Montanari_2011_dynamics_of_message_passing_1001.3448.pdf | The original proof of state evolution for AMP |
-| Miolane_2018_low_rank_nonsymmetric_1702.00473.pdf | Limits of low-rank matrix estimation, non-symmetric case |
-| Barbier_Macris_2019_adaptive_interpolation_1705.02780.pdf | The adaptive interpolation method; also cited in the Shcherbina-Tirozzi chapter |
-| Barbier_Krzakala_Macris_Miolane_Zdeborova_2019_optimal_errors_GLM_1708.03395.pdf | Free energy and overlap for generalized linear models with a planted signal |
-| Guntuboyina_Leeb_2009_concentration_spectral_measure_Wishart_0810.2753.pdf | Concentration of the spectral measure of Wishart matrices |
-| Aldous_Bandyopadhyay_2005_max_type_recursive_distributional_equations_math_0401388.pdf | Recursive distributional equations; the contraction method (Lemma 5) |
-| Auffinger_Chen_2017_Parisi_formula_ground_state_energy_1606.05335.pdf | Parisi formula for the ground-state energy of the mixed p-spin model |
-| Obuchi_Kabashima_2009_weight_space_structure_Ising_perceptron_0910.2281.pdf | Finite replica number in the Ising perceptron; (34) with n = 0 is cited in the perceptron chapter |
-| Zhao_Qiu_Xie_Huang_2022_algorithmic_instability_and_RSB_2111.13302.pdf | Physics paper: an algorithmic instability equals the RS instability of the binary perceptron |
-| Chen_Mourrat_2026_free_energy_nonconvex_vector_spin_glasses_2311.08980.pdf | Free energy of vector spin glasses with non-convex interactions |
-| Issa_2024_permutation_invariant_optimizers_Parisi_formula_2407.13846.pdf | Uniqueness of optimizers for permutation-invariant models; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
-| Montanari_Zhou_2026_RSB_algorithmic_thresholds_ERM_multi_index_2606.28573.pdf | Replica symmetry breaking in empirical risk minimization; for comparison with the exactness criterion for convex activations |
-| Huang_Sellke_Sun_2026_algorithmic_threshold_projection_pursuit_I_2608.29416.pdf | Algorithmic thresholds; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
-| Du_Gong_Huang_Li_2026_free_energy_fluctuations_symmetric_perceptron_2610.31736.pdf | Fluctuations of the free energy for even activations; listed in `docs/Gardner_G4_second_reading.md`, not read in full |
-| Shcherbina_Tirozzi_2003_rigorous_solution_Gardner_problem_math-ph_0112003.pdf | The original proof of the Gardner formula on the sphere |
-| Chen_ElAlaoui_2026_how_abundant_are_good_interpolators_2606.06469.pdf | Volume of good interpolators; cited in the Shcherbina-Tirozzi chapter |
-| Zhu_et_al_2026_high_dimensional_interpolators_can_be_fragile_2607.09547.pdf | Large deviations for interpolators; read for the source tags |
-| Camilli_Contucci_Mingione_2026_RS_formula_Shcherbina_Tirozzi_model_2612.04291.pdf | Replica-symmetric formula for the Shcherbina-Tirozzi model; (3.13)-(3.14) are cited |
-| Motsch_Tadmor_2014_heterophilious_dynamics_consensus_1301.4123.pdf | Convergence to consensus; the rate of Theorem 2.2 is cited |
-| Geshkovski_Letrouit_Polyanskiy_Rigollet_2024_emergence_of_clusters_self_attention_2305.05465.pdf | Well-posedness and clustering of the self-attention dynamics without projection |
+
+## Loureiro_HDR
+
+Added 23 December 2026. Papers cited by the thesis in `docs/SpinGlasses_Loureiro_HDR_source_text.md`, used by the blueprint
+chapter `blueprint/src/chapters/hdr_loureiro.tex`. The arXiv titles were checked against the bibliography.
+
+| File | Why it is here |
+| --- | --- |
+| Bach_2024_double_descent_random_projections_2303.01372.pdf | [Bac24]: ridge risk at proportional size with a general covariance (Proposition 2.1.1, Section 2.2) |
+| Defilippis_Loureiro_Misiakiewicz_2024_dimension_free_random_features_2405.15699.pdf | [DLM24]: Theorem 2.1.1, deterministic equivalents for random feature ridge regression |
+| Cheng_Montanari_2022_dimension_free_ridge_regression_2210.08571.pdf | Not in the list above from the thesis; non-asymptotic ridge risk in any dimension |
+| Bartlett_Mendelson_2002_Rademacher_Gaussian_complexities.pdf | [BM02]: Rademacher complexity bounds (from jmlr.org) |
+| Cui_et_al_2021_kernel_regression_rates_2105.15004.pdf | [Cui+21]: rates of Theorems 2.3.1 and 2.3.2 |
+| Loureiro_et_al_2021_teacher_student_learning_curves_2102.08127.pdf | [Lou+21a]: Theorems 2.5.1, 2.5.2 (convex losses, Gaussian covariate model) |
+| Mei_Misiakiewicz_Montanari_2022_hypercontractivity_kernel_concentration_2101.10588.pdf | [MMM22]: Theorem 2.4.1 |
+| Goldt_et_al_2022_Gaussian_equivalence_2006.14709.pdf | [Gol+22]: Gaussian equivalence of generative models |
+| Hu_Lu_2022_universality_random_features_2009.07669.pdf | [HL22]: universality for random features |
+| Montanari_Saeed_2022_universality_empirical_risk_2202.08832.pdf | [MS22]: universality of empirical risk minimisation |
+| Schroder_et_al_2023_deep_random_features_2302.00401.pdf | [Sch+23]: deep random features |
+| Schroder_et_al_2024_deep_structured_features_2402.13999.pdf | [Sch+24b]: Conjecture 2.7.1 and Theorem 2.7.1 |
+| Dandi_et_al_2024_one_giant_step_2305.18270.pdf | [Dan+24a]: Theorems 3.2.1, 3.2.2, 3.3.1 |
+| Cui_et_al_2024_one_gradient_step_2402.04980.pdf | [Cui+24]: Theorems 3.4.1, 3.4.2 |
+| Dandi_et_al_2025_spectrum_learned_features_2410.18938.pdf | [Dan+25]: spectrum of the features after one step |
+| Troiani_et_al_2025_weak_learnability_multi_index_2405.15480.pdf | [Tro+25]: Theorems 4.2.1, 4.2.2 |
+| Defilippis_et_al_2025_spectral_transitions_multi_index_2502.02545.pdf | [Def+25]: Theorem 4.4.1 |
+| Aubin_et_al_2018_committee_machine_1806.05451.pdf | [Aub+18]: committee machine, state evolution with matrix iterates |
+| Gerbelot_Berthier_2023_graph_based_AMP_2109.11905.pdf | [GB23]: state evolution for graph-based, matrix-valued, non-separable AMP (Lemma 4.1.1) |
+
+Related papers already stored elsewhere: Javanmard-Montanari state evolution is cited by the AMP files, and
+Berthier-Montanari-Nguyen (1708.03950) is in `Zdeborova_ch9`.
+
+**Not** here: A. Tsybakov, *Introduction to Nonparametric Estimation*, Springer 2008 (Theorem 1.2.1), a book.
 
 ## Random_perceptrons
 
@@ -174,10 +206,10 @@ Added 24 December 2026. Sources of the chapters on double descent and on determi
 | Belkin_Hsu_Xu_2020_two_models_of_double_descent_1903.07571.pdf | Double descent for weak features |
 | Hastie_Montanari_Rosset_Tibshirani_2020_ridgeless_least_squares_1903.08560.pdf | Ridgeless least squares; theorem numbers in the blueprint are those of this version |
 | Mei_Montanari_2020_random_features_regression_1908.05355.pdf | Precise asymptotics for random-features regression |
-| Cheng_Montanari_2025_dimension_free_ridge_regression_2210.08571.pdf | Dimension-free ridge regression; cited in the chapter on deterministic equivalents |
-| Bach_2023_double_descent_random_projections_2303.01372.pdf | Double descent with random projections; theorem numbers in the blueprint are those of this version |
 | Misiakiewicz_Saeed_2024_nonasymptotic_kernel_ridge_regression_2403.08938.pdf | Deterministic equivalents for kernel ridge regression |
-| Defilippis_Loureiro_Misiakiewicz_2024_random_feature_deterministic_equivalents_2405.15699.pdf | Dimension-free deterministic equivalents for random features |
+
+Three more sources of these chapters are in `Loureiro_HDR`: Bach (2303.01372), Cheng and Montanari (2210.08571), and
+Defilippis, Loureiro and Misiakiewicz (2405.15699). The theorem numbers in the blueprint are those of the stored versions.
 
 ## Formalization
 

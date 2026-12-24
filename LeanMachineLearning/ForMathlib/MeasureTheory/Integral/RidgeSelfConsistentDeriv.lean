@@ -41,7 +41,7 @@ theorem hasDerivAt_mul_integral_div_add (hμ : ∀ᵐ s ∂μ, 0 ≤ s) (hν : 0
   have h := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := μ) (bound := fun _ => (1 : ℝ))
     (F := fun t s => t * (s / (s + t))) (F' := fun t s => (s / (s + t)) ^ 2) (x₀ := ν)
     (Ioi_mem_nhds hν) (.of_forall hmeas)
-    ((integrable_div_add hμ (integrable_div_add_one hμ) hν).const_mul ν)
+    ((integrable_div_add_of_pos (ξ := id) hμ (integrable_div_add_one hμ) hν).const_mul ν)
     (by fun_prop : Measurable fun s : ℝ => (s / (s + ν)) ^ 2).aestronglyMeasurable
     (hμ.mono fun s hs t (ht : 0 < t) => ?_) (integrable_const _)
     (hμ.mono fun s hs t (ht : 0 < t) => ?_)).2
@@ -93,7 +93,8 @@ theorem continuousAt_of_ridge_selfConsistent (hμ : ∀ᵐ s ∂μ, 0 ≤ s) {ν
     have hbound : lam / 2 / M ≤ α - ∫ s, (s / (s + c)) ^ 2 ∂μ := by
       have h1 := integral_div_add_sq_le hμ (integrable_div_add_one hμ) hc0
       have h2 : ∫ s, s / (s + c) ∂μ ≤ ∫ s, s / (s + ν l) ∂μ :=
-        antitoneOn_integral_div_add hμ (integrable_div_add_one hμ) (hν _ hl0) hc0 hc.1.le
+        integral_div_add_le_integral_div_add (ξ := id) (ξ' := id) hμ (integrable_div_add_one hμ)
+          .rfl (hν _ hl0) hc.1.le
       have h3 : lam / 2 / M ≤ α - ∫ s, s / (s + ν l) ∂μ := by
         have e : α - ∫ s, s / (s + ν l) ∂μ = l / ν l := by
           rw [eq_div_iff (hν _ hl0).ne']

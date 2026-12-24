@@ -46,6 +46,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.Order.RateExponent
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Algebra.ReciprocalQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Analytic.PowerSeriesZero
+public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.RpowTheta
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Theta
 public import LeanMachineLearning.ForMathlib.Analysis.BertrandSeries
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AbsDerivPowBound
@@ -790,6 +791,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothingVariances
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailOverlapDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LowSNR
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatioAsymptotics
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MomentPairing
@@ -1487,6 +1489,8 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Sa
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeClassicalLimit
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeProportional
+public import LeanMachineLearning.Optimization.LinearRegression.RidgeRates
+public import LeanMachineLearning.Optimization.LinearRegression.RidgeRatesAsymptotic
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeStateEvolution
 public import LeanMachineLearning.Optimization.NTK
 public import LeanMachineLearning.Optimization.NTK.Basic
