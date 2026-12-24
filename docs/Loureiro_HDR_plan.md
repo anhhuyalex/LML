@@ -127,9 +127,10 @@ Existing: `tendsto_measureReal_ampMemField_matrix_goeAction` (symmetric, `q` col
 Obstacles:
 - `g_out` needs bounded, Lipschitz derivatives in `ω`. Settled for a scalar channel at fixed `V > 0`: it
   suffices that `log P(y|·)` has bounded oscillation, uniformly in `y`
-  (`exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le`, all orders). Open: Lipschitz dependence
-  on `V` (needed by the self-tuned parameters), `r > 1`, and joint measurability in `(ω, y)`. A noiseless sign
-  link does not satisfy the hypothesis.
+  (`exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le`, all orders). Lipschitz dependence on
+  `s = √V ∈ [a, b]`: `exists_lipschitzOnWith_deriv_log_integral_exp_comp_add_gaussianReal`; the self-tuned
+  parameter theorem then needs `V` clipped to `[a², b²]`. Open: `r > 1` and joint measurability in `(ω, y)`. A
+  noiseless sign link does not satisfy the hypothesis.
 - Kept: `exists_abs_iteratedDeriv_log_le` is for functions of one real variable (the file's existing quotient
   rule; a vector version needs partial derivatives and has no caller yet).
 - The Lipschitz theorem asks `|f k s 0| ≤ C` uniformly in the side information, so a Gaussian teacher needs

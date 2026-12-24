@@ -789,8 +789,8 @@ to these numbers, and the limiting quadratic form is positive definite on $T$.
 \hdrsource{the denoiser $g_{\mathrm{out}}$ of (4.6); the statement is not in the thesis}
 Let $u:\mathbb R\to\mathbb R$ be measurable with $|u(x)-u(y)|\le C(1+|x-y|)$, let $\xi$ be a standard
 Gaussian, let $s\ne0$, and let $v(\omega)=\log\mathbb E\,e^{u(\omega+s\xi)}$. Then $v$ is smooth, and for
-every $n\ge1$ the derivative $v^{(n)}$ is bounded by a constant which depends only on $C$, $s$ and $n$.
-In particular $g=v'$ is bounded and has bounded, Lipschitz derivative.
+every $n\ge1$ and $0<a\le|s|\le b$ the derivative $v^{(n)}$ is bounded by a constant which depends only on
+$C$, $a$, $b$ and $n$. In particular $g=v'$ is bounded and has bounded, Lipschitz derivative.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -805,8 +805,37 @@ With $u=\log\mathsf P(y\mid\cdot)$ and $s^2=V>0$, the function $g$ is the output
 channel, $g_{\mathrm{out}}(y,\omega,V)=\partial_\omega\log\mathbb E_{z\sim\mathcal N(\omega,V)}\mathsf P(y\mid z)$.
 (The display (4.6) prints the average over $z\sim\mathcal N(0,I)$ without the normalisation.) The hypothesis
 on $u$ holds uniformly in $y$ when, for instance, $\mathsf P(y\mid z)$ is bounded above and below by positive
-constants, so the bounds are uniform in the label. Joint Lipschitz dependence on $V$, and vector valued
-$\omega$, are not covered.
+constants, so the bounds are uniform in the label. The dependence on the variance is
+Theorem~\ref{thm:hdr:output-scale}. Vector valued $\omega$ is not covered.
+
+\begin{theorem}[Dependence of the output denoiser on the variance]\label{thm:hdr:output-scale}
+\lean{ContDiffAt.hasDerivAt_fderiv_apply_snd,
+      ProbabilityTheory.integral_exp_comp_add_gaussianReal_eq_gaussWeierstrass,
+      ProbabilityTheory.hasDerivAt_deriv_log_integral_exp_comp_add_gaussianReal_scale,
+      ProbabilityTheory.exists_lipschitzOnWith_deriv_log_integral_exp_comp_add_gaussianReal}
+\leanok
+\uses{thm:hdr:output-regularity}
+\hdrsource{the variance $V_t$ in (4.6); the statement is not in the thesis}
+In the setting of Theorem~\ref{thm:hdr:output-regularity}, write $v_s$ for $v$ at scale $s>0$. Then
+\[
+  \partial_s v_s^{(1)}=s\,\bigl(v_s^{(3)}+2\,v_s^{(1)}\,v_s^{(2)}\bigr),
+\]
+and for $0<a\le b$ the map $s\mapsto v_s^{(1)}(\omega)$ is Lipschitz on $[a,b]$, with a constant which depends
+only on $C$, $a$ and $b$.
+\end{theorem}
+\begin{proof}
+\leanok
+The average $\mathbb E\,e^{u(\omega+s\xi)}$ is the Gauss--Weierstrass integral $U(t,\omega)$ of $e^u$ at time
+$t=s^2/2$, so $\partial_tU=\partial_\omega^2U$ (the heat equation, from the Tau Ceti library). Hence
+$V=\log U$ satisfies $\partial_tV=\partial_\omega^2V+(\partial_\omega V)^2$. Since $V$ is jointly smooth, the
+derivatives in $t$ and $\omega$ commute:
+\begin{align*}
+  \partial_t\partial_\omega V&=\partial_\omega\partial_tV && \text{(symmetry of second derivatives)}\\
+  &=\partial_\omega\bigl(\partial_\omega^2V+(\partial_\omega V)^2\bigr) && \text{(heat equation)}\\
+  &=\partial_\omega^3V+2\,\partial_\omega V\,\partial_\omega^2V .
+\end{align*}
+The chain rule in $t=s^2/2$ gives the displayed formula, and the three derivatives are bounded on $[a,b]$.
+\end{proof}
 
 \begin{remark}[The remaining statements]\label{rem:hdr:remaining}
 \hdrsource{Theorems 4.2.1, 4.2.2, 4.4.1, Conjecture 4.2.1, Definition 4.3.1, Proposition 4.3.1,
