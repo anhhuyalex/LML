@@ -784,13 +784,16 @@ to these numbers, and the limiting quadratic form is positive definite on $T$.
 \lean{exists_mvPolynomial_iteratedDeriv_log,
       exists_abs_iteratedDeriv_log_le,
       ProbabilityTheory.contDiff_log_integral_exp_comp_add_gaussianReal,
-      ProbabilityTheory.exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le}
+      ProbabilityTheory.exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le,
+      ProbabilityTheory.exists_measurable_bounds_deriv_log_integral_exp_comp_add_gaussianReal}
 \leanok
 \hdrsource{the denoiser $g_{\mathrm{out}}$ of (4.6); the statement is not in the thesis}
 Let $u:\mathbb R\to\mathbb R$ be measurable with $|u(x)-u(y)|\le C(1+|x-y|)$, let $\xi$ be a standard
 Gaussian, let $s\ne0$, and let $v(\omega)=\log\mathbb E\,e^{u(\omega+s\xi)}$. Then $v$ is smooth, and for
 every $n\ge1$ and $0<a\le|s|\le b$ the derivative $v^{(n)}$ is bounded by a constant which depends only on
-$C$, $a$, $b$ and $n$. In particular $g=v'$ is bounded and has bounded, Lipschitz derivative.
+$C$, $a$, $b$ and $n$. In particular $g=v'$ is bounded and has bounded, Lipschitz derivative. If $u=u_y$ depends measurably on a
+parameter $y$ and satisfies the bound for every $y$, then $(\omega,y)\mapsto g_y(\omega)$ is measurable and
+the three constants do not depend on $y$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -798,7 +801,8 @@ Up to a quadratic polynomial, $v(\omega)$ is the cumulant generating function, a
 law weighted by $e^{u(s\,\cdot)}$. The bound on the oscillation of $u$ bounds every moment of this law.
 Every derivative of the logarithm of the moment generating function $M$ is a polynomial in the quotients
 $Q_j=M^{(j)}/M$, because $Q_j'=Q_{j+1}-Q_jQ_1$. A translation of $u$ moves the bound at $\omega=0$ to
-every $\omega$.
+every $\omega$. Joint measurability holds because $g$ is the derivative in $\omega$ of a jointly measurable
+function.
 \end{proof}
 
 With $u=\log\mathsf P(y\mid\cdot)$ and $s^2=V>0$, the function $g$ is the output denoiser of a scalar

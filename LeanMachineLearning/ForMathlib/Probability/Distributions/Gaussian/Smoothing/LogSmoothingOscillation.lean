@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
@@ -29,6 +30,9 @@ derivatives of positive order are bounded.
 * `ProbabilityTheory.exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le`: its
   derivatives of every order `n ≠ 0` are bounded, uniformly in `f`.
 * `ProbabilityTheory.exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal`: the first two.
+* `ProbabilityTheory.exists_measurable_bounds_deriv_log_integral_exp_comp_add_gaussianReal`: for a
+  weight depending measurably on a parameter, `v'` is jointly measurable, bounded, with a bounded
+  Lipschitz derivative, uniformly in the parameter.
 * `ProbabilityTheory.differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal`: the same
   statement in terms of `deriv`.
 -/
@@ -291,5 +295,59 @@ theorem differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal (hf : M
   obtain ⟨h3, -, h4⟩ := (contDiff_succ_iff_deriv (n := 1)).1 h1
   obtain ⟨h5, -, h6⟩ := (contDiff_succ_iff_deriv (n := 0)).1 h4
   exact ⟨h3, h5, h6.continuous, D, D₂, fun x => (h2 x).1, fun x => (h2 x).2⟩
+
+/-- **The output denoiser of a channel**: let the log-likelihood `ψ y` depend measurably on the
+label `y`, with bounded oscillation. Then the derivative of the smoothed log-likelihood is jointly
+measurable in the point and the label, bounded, and has a bounded Lipschitz derivative, with
+constants which depend only on the oscillation constant and the scale. -/
+theorem exists_measurable_bounds_deriv_log_integral_exp_comp_add_gaussianReal {Y : Type*}
+    [MeasurableSpace Y] (C : ℝ) (hs : s ≠ 0) :
+    ∃ D₁ D₂ : ℝ, ∃ D₃ : ℝ≥0, ∀ ψ : Y → ℝ → ℝ, Measurable (Function.uncurry ψ) →
+      (∀ y x z, |ψ y x - ψ y z| ≤ C * (1 + |x - z|)) →
+      let g := fun y => deriv fun x => Real.log (∫ ξ, Real.exp (ψ y (x + s * ξ)) ∂gaussianReal 0 1)
+      Measurable (fun p : ℝ × Y => g p.2 p.1) ∧ ∀ y, (∀ x, |g y x| ≤ D₁) ∧
+        (∀ x, HasDerivAt (g y) (deriv (g y) x) x) ∧ (∀ x, |deriv (g y) x| ≤ D₂) ∧
+        LipschitzWith D₃ (deriv (g y)) := by
+  have hs' : 0 < |s| := abs_pos.2 hs
+  obtain ⟨D₁, h1⟩ := exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le C |s| hs'
+    one_ne_zero
+  obtain ⟨D₂, h2⟩ := exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le C |s| hs'
+    two_ne_zero
+  obtain ⟨D₃, h3⟩ := exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le C |s| hs'
+    three_ne_zero
+  refine ⟨D₁, D₂, D₃.toNNReal, fun ψ hψ hC => ?_⟩
+  intro g
+  set v := fun (y : Y) (x : ℝ) =>
+    Real.log (∫ ξ, Real.exp (ψ y (x + s * ξ)) ∂gaussianReal 0 1) with hv
+  have hsm (y : Y) : ContDiff ℝ ∞ (v y) :=
+    contDiff_log_integral_exp_comp_add_gaussianReal (by fun_prop) (hC y) hs
+  have hψy (y : Y) : Measurable (ψ y) := by fun_prop
+  have hvm : Measurable fun p : ℝ × Y => v p.2 p.1 := by
+    refine Real.measurable_log.comp (StronglyMeasurable.integral_prod_right
+      (f := fun (p : ℝ × Y) ξ => Real.exp (ψ p.2 (p.1 + s * ξ))) ?_).measurable
+    exact (Real.measurable_exp.comp (hψ.comp ((measurable_snd.comp measurable_fst).prodMk
+      ((measurable_fst.comp measurable_fst).add
+        (measurable_snd.const_mul s))))).stronglyMeasurable
+  have hgm : Measurable fun p : ℝ × Y => g p.2 p.1 :=
+    (measurable_uncurry_of_hasDerivAt (G := v) (G' := g) (hvm.comp measurable_swap) fun y x =>
+      ((hsm y).differentiable (by simp) x).hasDerivAt).comp measurable_swap
+  refine ⟨hgm, fun y => ?_⟩
+  have e1 : g y = iteratedDeriv 1 (v y) := by rw [iteratedDeriv_one]
+  have e2 : deriv (g y) = iteratedDeriv 2 (v y) := by rw [iteratedDeriv_succ, e1]
+  have hd (n : ℕ) (x : ℝ) :
+      HasDerivAt (iteratedDeriv n (v y)) (iteratedDeriv (n + 1) (v y) x) x := by
+    rw [iteratedDeriv_succ]
+    exact ((hsm y).differentiable_iteratedDeriv n
+      (WithTop.coe_lt_coe.2 (ENat.natCast_lt_top n)) x).hasDerivAt
+  have b1 := h1 s le_rfl le_rfl (ψ y) (hψy y) (hC y)
+  have b2 := h2 s le_rfl le_rfl (ψ y) (hψy y) (hC y)
+  have b3 := h3 s le_rfl le_rfl (ψ y) (hψy y) (hC y)
+  refine ⟨fun x => e1 ▸ b1 x, fun x => ?_, fun x => e2 ▸ b2 x, ?_⟩
+  · rw [e2, e1]
+    exact hd 1 x
+  · rw [e2]
+    refine lipschitzWith_of_nnNorm_deriv_le (fun x => (hd 2 x).differentiableAt) fun x => ?_
+    rw [(hd 2 x).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
+    exact (b3 x).trans (Real.le_coe_toNNReal _)
 
 end ProbabilityTheory

@@ -129,7 +129,9 @@ Obstacles:
   suffices that `log P(y|·)` has bounded oscillation, uniformly in `y`
   (`exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le`, all orders). Lipschitz dependence on
   `s = √V ∈ [a, b]`: `exists_lipschitzOnWith_deriv_log_integral_exp_comp_add_gaussianReal`; the self-tuned
-  parameter theorem then needs `V` clipped to `[a², b²]`. Open: `r > 1` and joint measurability in `(ω, y)`. A
+  parameter theorem then needs `V` clipped to `[a², b²]`. Joint measurability in `(ω, y)`, with all the
+  hypotheses of `isAmpLipschitzDenoisers_ampAt`:
+  `exists_measurable_bounds_deriv_log_integral_exp_comp_add_gaussianReal`. Open: `r > 1`. A
   noiseless sign link does not satisfy the hypothesis.
 - Kept: `exists_abs_iteratedDeriv_log_le` is for functions of one real variable (the file's existing quotient
   rule; a vector version needs partial derivatives and has no caller yet).
