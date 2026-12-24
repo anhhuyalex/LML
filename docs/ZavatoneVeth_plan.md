@@ -54,7 +54,12 @@ Done: the tail parameter (2.19) (`DeepLinear/Tails`): matching bounds `exp(-c ρ
 positively homogeneous activation and the resulting equivalence `θ ≥ d/2`. The thesis's bound needs a
 rate constant inside the exponent.
 
-**Open in P1:** the Bessel-`K` density (2.11).
+Done: the Bessel-`K` density (2.11) (`DeepLinear/BesselDensity`), from Tau Ceti's Macdonald integral
+and the generic density of a Gaussian scale mixture.
+
+**Open in P1:** the density for more than one hidden layer is a Meijer `G`-function (2.14), which
+neither Mathlib nor Tau Ceti has; the scale mixture states the same law without it. The large-width
+correction (2.21) is still to do.
 
 **Kept specific:** the mixture is for ReLU. A leaky ReLU does not switch units off, so its layer is
 a sum of two differently scaled chi-squared variables and the components are not linear networks.
@@ -90,6 +95,8 @@ Found with LeanExplore, statements checked in Tau Ceti `ab545a05` (the pin after
 
 Other:
 
+* Done: a private copy of `pi_gaussianReal_eq_withDensity_prod_gaussianPDF` in
+  `Gaussian/Channel/Posteriors` now uses Tau Ceti's theorem.
 * Done: `NTK.variance_average_pi` had no callers and is a case of `TauCeti.variance_finiteMean_pi`;
   deleted.
 * `NTK.chebyshev_average_pi` against Tau Ceti's sample-mean bounds: not checked.

@@ -843,6 +843,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.MomentPairing
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureDensity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageFDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.ExpSmoothing
@@ -1599,6 +1600,7 @@ public import LeanMachineLearning.Optimization.Renormalization.Cumulant
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BesselDensity
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctuations
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Limits

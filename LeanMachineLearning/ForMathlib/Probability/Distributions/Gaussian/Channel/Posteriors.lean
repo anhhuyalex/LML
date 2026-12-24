@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import TauCeti.Probability.Distributions.Gaussian.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import TauCeti.MeasureTheory.Measure.PiWithDensity
 public import TauCeti.Probability.Kernel.Posterior
 
 /-!
@@ -89,13 +89,9 @@ private theorem pi_gaussianReal_eq_withDensity {Δ : ℝ≥0} (hΔ : Δ ≠ 0) (
     Measure.pi (fun _ : ι => gaussianReal x Δ) =
       volume.withDensity fun y : ι → ℝ => ENNReal.ofReal (∏ i : ι, gaussianPDFReal x Δ (y i)) := by
   have hpi : Measure.pi (fun _ : ι => gaussianReal x Δ) =
-      volume.withDensity fun y : ι → ℝ => ∏ i : ι, gaussianPDF x Δ (y i) := by
-    have hsf : SigmaFinite ((volume : Measure ℝ).withDensity (gaussianPDF x Δ)) := by
-      rw [← gaussianReal_of_var_ne_zero x hΔ]; infer_instance
-    rw [show (fun _ : ι => gaussianReal x Δ) = fun _ : ι => volume.withDensity (gaussianPDF x Δ)
-        from funext fun _ => gaussianReal_of_var_ne_zero x hΔ]
-    exact TauCeti.pi_withDensity (fun _ : ι => (volume : Measure ℝ))
-      (fun _ : ι => measurable_gaussianPDF x Δ)
+      volume.withDensity fun y : ι → ℝ => ∏ i : ι, gaussianPDF x Δ (y i) :=
+    TauCeti.Probability.pi_gaussianReal_eq_withDensity_prod_gaussianPDF
+      (μ := fun _ : ι => x) fun _ => hΔ
   rw [hpi]
   refine congrArg (volume.withDensity ·) (funext fun y => ?_)
   exact (ENNReal.ofReal_prod_of_nonneg fun i _ => gaussianPDFReal_nonneg x Δ (y i)).symm

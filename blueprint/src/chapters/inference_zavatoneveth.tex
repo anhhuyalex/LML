@@ -125,6 +125,44 @@ For $\mu=0$ take $f=1$. Conclude by the scale-mixture representation and continu
 pushforwards of probability measures.
 \end{proof}
 
+\begin{lemma}[Density of a Gaussian scale mixture]
+\label{lem:zv:scaleMixtureDensity}
+\lean{ProbabilityTheory.map_sqrt_mul_pi_gaussianReal_eq_withDensity,
+ProbabilityTheory.lintegral_comp_sqrt_mul_pi_gaussianReal}
+\leanok
+\litsource{No source found for this form}
+Let $V>0$ almost everywhere under $\mu$ and let $g$ be an independent standard Gaussian vector.
+Then $\sqrt V g$ has Lebesgue density $y\mapsto\int\prod_i\varphi_{V}(y_i)\,d\mu$.
+\end{lemma}
+\begin{proof}
+\leanok
+Given $V$ the vector is Gaussian with variance $V$; exchange the two integrals.
+\end{proof}
+
+\begin{theorem}[The Bessel density, (2.11)]
+\label{thm:zv:bessel}
+\uses{thm:zv:scaleMixture, lem:zv:scaleMixtureDensity}
+\lean{NeuralNetwork.DeepLinear.map_eval_single_hidden_eq_withDensity}
+\leanok
+\litsource{Zavatone-Veth, (2.11); the Macdonald integral is DLMF 10.32.10}
+For a linear network with one hidden layer of width $n>0$, $m>0$ outputs and
+$\kappa=C_W\sqrt{\|x\|^2/(n_0n)}>0$, the output has density
+\[
+ (4\pi\kappa^2)^{-m/2}\,\frac{2}{\Gamma(n/2)}\,
+ \Big(\frac{\|y\|}{2\kappa}\Big)^{(n-m)/2}K_{(n-m)/2}\Big(\frac{\|y\|}{\kappa}\Big).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Apply Lemma~\ref{lem:zv:scaleMixtureDensity} with $V=\kappa^2\|g_1\|^2$, where
+$\|g_1\|^2\sim\chi^2_n$. Substituting $\|g_1\|^2=2s$ gives
+\[
+ \frac{(4\pi\kappa^2)^{-m/2}}{\Gamma(n/2)}
+ \int_0^\infty s^{(n-m)/2-1}e^{-s-\|y\|^2/(4\kappa^2s)}\,ds,
+\]
+which is the Macdonald integral.
+\end{proof}
+
 \begin{lemma}[The optimal exponent of a stretched exponential tail]
 \label{lem:zv:weibullExponent}
 \lean{Real.exists_forall_le_mul_exp_neg_rpow_iff}
