@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RidgeCovarianceBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
 
 /-!
@@ -236,153 +237,69 @@ theorem abs_integral_mul_disorderDerivative_le {κ h : ℝ} (hκ : 0 < κ) {u : 
   have hid : MemLp (fun σ : ℝ^N => σ) 2 G := by
     rw [hG]; exact memLp_id_shcherbinaTirozziGibbs hκ hum hu0 g g₀
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  set b : ℝ^N := ∫ σ, σ ∂G with hb
-  set Φ : ℝ := Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) with hΦ
-  have hΦ0 : 0 ≤ Φ := Real.sqrt_nonneg _
-  set A : ℝ := ∑ k, ∑ i, Δ k i ^ 2 with hA
-  set A₀ : ℝ := ∑ i, Δ₀ i ^ 2 with hA₀
-  have hA0 : 0 ≤ A := Finset.sum_nonneg fun k _ => Finset.sum_nonneg fun i _ => sq_nonneg _
-  have hA00 : 0 ≤ A₀ := Finset.sum_nonneg fun i _ => sq_nonneg _
-  set δ : ℝ := Real.sqrt (A + A₀) with hδ
-  have hfield : ∀ k : Fin M, Measurable fun σ : ℝ^N =>
-      deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) := fun k =>
-    (measurable_deriv (u k)).comp ((Finset.measurable_sum _ fun i _ =>
-      ((PiLp.continuous_apply 2 (fun _ : Fin N => ℝ) i).measurable).const_mul _).const_mul _)
-  set φ : Fin M → ℝ^N → ℝ := fun k σ =>
-    f σ * deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) with hφ
-  have hφb : ∀ k σ, ‖φ k σ‖ ≤ D * ‖f σ‖ := fun k σ => by
-    rw [hφ, norm_mul, mul_comm D]
-    exact mul_le_mul_of_nonneg_left (hD1 k _) (norm_nonneg _)
-  have hφL : ∀ k, MemLp (φ k) 2 G := fun k =>
-    hf.of_le_mul (hf.aestronglyMeasurable.mul (hfield k).aestronglyMeasurable) (ae_of_all _ (hφb k))
-  set v : Fin M → ℝ^N :=
-    fun k => WithLp.toLp 2 (fun i => (Real.sqrt N)⁻¹ * Δ k i) with hv
-  set d₀ : ℝ^N := WithLp.toLp 2 Δ₀ with hd₀
-  -- Lemma 3.1.13 applied to `f u'(S_k)` and to `f`
-  set w : Fin M → ℝ^N := fun k => ∫ σ, φ k σ • (σ - b) ∂G with hw
-  have hwn : ∀ k, ‖w k‖ ≤ D * Φ := fun k => by
-    refine (norm_integral_smul_sub_mean_shcherbinaTirozziGibbs_le hκ hu hu0 g g₀ G hG
-      (hφL k)).trans ?_
-    have h1 : ∫ σ, φ k σ ^ 2 ∂G ≤ D ^ 2 * ∫ σ, f σ ^ 2 ∂G := by
-      rw [← integral_const_mul]
-      refine integral_mono (hφL k).integrable_sq (hf.integrable_sq.const_mul _) fun σ => ?_
-      have := pow_le_pow_left₀ (norm_nonneg _) (hφb k σ) 2
-      simpa only [mul_pow, Real.norm_eq_abs, sq_abs] using this
-    refine (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left h1 (by positivity))).trans_eq ?_
-    rw [hΦ, show 32 / κ * (D ^ 2 * ∫ σ, f σ ^ 2 ∂G) =
-      D ^ 2 * (32 / κ * ∫ σ, f σ ^ 2 ∂G) by ring, Real.sqrt_mul (sq_nonneg D),
-      Real.sqrt_sq hD0]
-  set z : ℝ^N := ∫ σ, f σ • (σ - b) ∂G with hz
-  have hzn : ‖z‖ ≤ Φ :=
-    norm_integral_smul_sub_mean_shcherbinaTirozziGibbs_le hκ hu hu0 g g₀ G hG hf
-  -- Lemma 3.1.15
-  set U : ℝ^N → ℝ^M := fun σ =>
-    WithLp.toLp 2 fun k => deriv (u k) ((Real.sqrt N)⁻¹ * ∑ i, g k i * σ i) with hU
-  set V : ℝ^M := ∫ σ, f σ • (U σ - ∫ τ, U τ ∂G) ∂G with hV
-  have hVn : ‖V‖ ≤ D * ((Real.sqrt N)⁻¹ * ‖Matrix.of g‖) * Φ :=
-    norm_integral_smul_deriv_field_sub_mean_le hκ hu hu0 hD0 hD2 g g₀ G hG hf U fun _ => rfl
-  have hUm : Measurable U := (WithLp.measurable_toLp 2 (Fin M → ℝ)).comp
-    (Measurable.of_eval fun k => hfield k)
-  have hUL : MemLp U 2 G := by
-    refine MemLp.of_bound hUm.aestronglyMeasurable (Real.sqrt (M * D ^ 2))
-      (ae_of_all _ fun σ => ?_)
-    rw [EuclideanSpace.norm_eq]
-    refine Real.sqrt_le_sqrt ((Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) =>
-      pow_le_pow_left₀ (norm_nonneg _) (show ‖U σ k‖ ≤ D from hD1 k _) 2).trans_eq ?_)
-    simp
-  have hVk : ∀ k, V k = ∫ σ, φ k σ ∂G := fun k => by
-    have h := (integral_smul_apply_eq_apply_integral_smul_sub_add hf hUL
-      (EuclideanSpace.proj (𝕜 := ℝ) k) (∫ τ, U τ ∂G)).2
-    rw [hf0, zero_smul, add_zero] at h
-    exact h.symm
-  -- expand `⟨f X⟩`
-  have hterm : ∀ k, Integrable (fun σ => φ k σ * ⟪v k, σ⟫) G ∧
-      ∫ σ, φ k σ * ⟪v k, σ⟫ ∂G = ⟪v k, w k⟫ + V k * ⟪v k, b⟫ := fun k => by
-    rw [hVk]
-    exact integral_smul_apply_eq_apply_integral_smul_sub_add (hφL k) hid (innerSL ℝ (v k)) b
-  have hlast : Integrable (fun σ => f σ * ⟪d₀, σ⟫) G ∧ ∫ σ, f σ * ⟪d₀, σ⟫ ∂G = ⟪d₀, z⟫ := by
-    have h := integral_smul_apply_eq_apply_integral_smul_sub_add hf hid (innerSL ℝ d₀) b
-    rw [hf0, zero_smul, add_zero] at h
-    exact h
-  have hfX : ∫ σ, f σ * X σ ∂G =
-      (∑ k, (⟪v k, w k⟫ + V k * ⟪v k, b⟫)) + h * ⟪d₀, z⟫ := by
-    have e : (fun σ => f σ * X σ) = fun σ =>
-        (∑ k, φ k σ * ⟪v k, σ⟫) + h * (f σ * ⟪d₀, σ⟫) := by
-      funext σ
-      have h1 : ∀ k, (Real.sqrt N)⁻¹ * ∑ i, Δ k i * σ i = ⟪v k, σ⟫ :=
-        fun k => (EuclideanSpace.inner_toLp_const_mul_eq _ _ _).symm
-      have h2 : ∑ i, Δ₀ i * σ i = ⟪d₀, σ⟫ := by
-        have := EuclideanSpace.inner_toLp_const_mul_eq 1 Δ₀ σ
-        simpa only [one_mul] using this.symm
-      simp only [hX, h1, h2, hφ]
-      rw [mul_add, Finset.mul_sum]
-      congr 1
-      · exact Finset.sum_congr rfl fun k _ => (mul_assoc _ _ _).symm
-      · ring
-    have hsum : Integrable (fun σ => ∑ k, φ k σ * ⟪v k, σ⟫) G :=
-      integrable_finsetSum _ fun k _ => (hterm k).1
-    rw [e, integral_add hsum (hlast.1.const_mul h), integral_finsetSum _ fun k _ => (hterm k).1,
-      integral_const_mul, hlast.2]
-    exact congrArg₂ _ (Finset.sum_congr rfl fun k _ => (hterm k).2) rfl
-  -- norms of the direction
-  have hvn : ∑ k, ‖v k‖ ^ 2 = (N : ℝ)⁻¹ * A := by
-    rw [hA, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by
-      change ((Real.sqrt N)⁻¹ * Δ k i) ^ 2 = _
-      rw [mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
-  have hsA : Real.sqrt A ≤ δ := Real.sqrt_le_sqrt (le_add_of_nonneg_right hA00)
-  have hsumv : ∑ k, ‖v k‖ ≤ Real.sqrt (M / N) * δ := by
-    have h1 : (∑ k, ‖v k‖) ^ 2 ≤ M / N * A := by
-      have h2 := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k => ‖v k‖)
-      rw [Finset.card_univ, Fintype.card_fin, hvn] at h2
-      exact h2.trans_eq (by ring)
-    refine (Real.le_sqrt_of_sq_le h1).trans ?_
-    rw [Real.sqrt_mul (by positivity)]
-    exact mul_le_mul_of_nonneg_left hsA (Real.sqrt_nonneg _)
-  have hsumV : ∑ k, ‖v k‖ * |V k| ≤ D * ‖Matrix.of g‖ * Φ / N * δ := by
-    have h1 : ∑ k, ‖v k‖ * |V k| ≤ Real.sqrt (∑ k, ‖v k‖ ^ 2) * ‖V‖ := by
-      rw [EuclideanSpace.norm_eq]
-      simp only [Real.norm_eq_abs]
-      exact Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun k => ‖v k‖) fun k => |V k|
-    have h2 : Real.sqrt (∑ k, ‖v k‖ ^ 2) ≤ (Real.sqrt N)⁻¹ * δ := by
-      rw [hvn, Real.sqrt_mul (inv_nonneg.2 hN0.le), Real.sqrt_inv]
-      exact mul_le_mul_of_nonneg_left hsA (inv_nonneg.2 (Real.sqrt_nonneg _))
-    refine h1.trans ((mul_le_mul h2 hVn (norm_nonneg _)
-      (mul_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _))).trans_eq ?_)
-    have hsq : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ :=
-      Real.inv_sqrt_mul_self hN0.le
-    rw [div_eq_mul_inv, ← hsq]
-    ring
-  have hd₀n : ‖d₀‖ ≤ δ := by
-    have e : ‖d₀‖ = Real.sqrt A₀ := by
-      rw [EuclideanSpace.norm_eq]
-      simp only [Real.norm_eq_abs, sq_abs]
-      rfl
-    rw [e]
-    exact Real.sqrt_le_sqrt (le_add_of_nonneg_left hA0)
-  have h1 : |∑ k, (⟪v k, w k⟫ + V k * ⟪v k, b⟫)| ≤
-      D * Φ * ∑ k, ‖v k‖ + ‖b‖ * ∑ k, ‖v k‖ * |V k| := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
-    refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · refine (abs_real_inner_le_norm _ _).trans ?_
-      rw [mul_comm (D * Φ)]
-      exact mul_le_mul_of_nonneg_left (hwn k) (norm_nonneg _)
-    · rw [abs_mul]
-      refine (mul_le_mul_of_nonneg_left (abs_real_inner_le_norm _ _) (abs_nonneg _)).trans_eq ?_
-      ring
-  have h2 : |h * ⟪d₀, z⟫| ≤ |h| * (δ * Φ) := by
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left ((abs_real_inner_le_norm _ _).trans
-      (mul_le_mul hd₀n hzn (norm_nonneg _) (Real.sqrt_nonneg _))) (abs_nonneg h)
-  rw [hfX]
-  refine (abs_add_le _ _).trans ((add_le_add h1 h2).trans ?_)
-  have h3 := mul_le_mul_of_nonneg_left hsumv (mul_nonneg hD0 hΦ0)
-  have h4 := mul_le_mul_of_nonneg_left hsumV (norm_nonneg b)
-  refine (add_le_add (add_le_add h3 h4) le_rfl).trans_eq ?_
+  have key := abs_integral_mul_ridge_derivative_le (c := 32 / κ) (by positivity) hD0
+    (ψ := fun k (σ : ℝ^N) => deriv (u k) ((√N)⁻¹ * ∑ i, g k i * σ i))
+    (fun k => Measurable.aestronglyMeasurable (by fun_prop)) (fun k σ => hD1 k _)
+    (fun k => WithLp.toLp 2 fun i => (√N)⁻¹ * Δ k i)
+    (WithLp.toLp 2 fun i => h * Δ₀ i) hid
+    (norm_integral_smul_sub_mean_shcherbinaTirozziGibbs_le hκ hu hu0 g g₀ G hG) hf hf0
+    (norm_integral_smul_deriv_field_sub_mean_le hκ hu hu0 hD0 hD2 g g₀ G hG hf _ fun _ => rfl)
+    (X := X) fun σ => by simp only [EuclideanSpace.inner_toLp_const_mul_eq, hX]
+  refine key.trans ((mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)).trans_eq
+    (mul_assoc _ _ _).symm)
+  have hA : 0 ≤ ∑ k, ∑ i, Δ k i ^ 2 := by positivity
+  have hA₀ : 0 ≤ ∑ i, Δ₀ i ^ 2 := by positivity
+  have hv : √(∑ k, ‖(WithLp.toLp 2 fun i => (√N)⁻¹ * Δ k i : ℝ^N)‖ ^ 2) ≤
+      (√N)⁻¹ * √((∑ k, ∑ i, Δ k i ^ 2) + ∑ i, Δ₀ i ^ 2) := by
+    simp only [EuclideanSpace.real_norm_sq_eq, mul_pow, ← Finset.mul_sum]
+    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)]
+    gcongr
+    exact le_add_of_nonneg_right hA₀
+  have ha : ‖(WithLp.toLp 2 fun i => h * Δ₀ i : ℝ^N)‖ ≤
+      |h| * √((∑ k, ∑ i, Δ k i ^ 2) + ∑ i, Δ₀ i ^ 2) := by
+    simp only [EuclideanSpace.norm_eq, Real.norm_eq_abs, sq_abs, mul_pow, ← Finset.mul_sum]
+    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs]
+    gcongr
+    exact le_add_of_nonneg_left hA
+  refine (add_le_add (mul_le_mul_of_nonneg_left hv (by positivity)) ha).trans_eq ?_
+  rw [Fintype.card_fin, Real.sqrt_div M.cast_nonneg]
+  simp only [div_eq_mul_inv, ← Real.inv_sqrt_mul_self hN0.le]
   ring
+
+/-- The common computation behind the squares of the covariance bounds for the model and for its
+cavity path: if `|I| ≤ √(32 F / κ) (a + D n β / ν) √δ` with `a ≤ a₀`, `F ≤ c B / ν²` and
+`β² ≤ K B`, then `I² ≤ 64 c / κ₀ (a₀² + D² K) (B / ν² + B² n² / ν⁴) δ`. -/
+theorem sq_le_of_abs_le_covariance_bound {I F δ a a₀ D n β K B c κ κ₀ ν : ℝ} (hκ₀ : 0 < κ₀)
+    (hκ : κ₀ ≤ κ) (hF0 : 0 ≤ F) (hδ : 0 ≤ δ) (ha0 : 0 ≤ a) (ha : a ≤ a₀) (hc : 0 ≤ c)
+    (hK : 0 ≤ K) (hB : 0 ≤ B) (hν : 0 < ν) (hF : F ≤ c * B / ν ^ 2) (hβ : β ^ 2 ≤ K * B)
+    (hI : |I| ≤ √(32 / κ * F) * (a + D * n * β / ν) * √δ) :
+    I ^ 2 ≤ 64 * c / κ₀ * (a₀ ^ 2 + D ^ 2 * K) * (B / ν ^ 2 + B ^ 2 * n ^ 2 / ν ^ 4) * δ := by
+  have hκ0 : 0 < κ := hκ₀.trans_le hκ
+  have h1 := pow_le_pow_left₀ (abs_nonneg _) hI 2
+  rw [sq_abs, mul_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt hδ] at h1
+  refine h1.trans (mul_le_mul_of_nonneg_right ?_ hδ)
+  have h2 : 32 / κ * F ≤ 32 / κ₀ * (c * B / ν ^ 2) :=
+    mul_le_mul (div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ) hF hF0 (by positivity)
+  have h3 : (a + D * n * β / ν) ^ 2 ≤ 2 * a₀ ^ 2 + 2 * (D ^ 2 * n ^ 2 * (K * B) / ν ^ 2) := by
+    refine add_sq_le.trans ?_
+    rw [mul_add, div_pow, mul_pow, mul_pow]
+    gcongr
+  refine (mul_le_mul h2 h3 (sq_nonneg _) (by positivity)).trans ?_
+  have hexp : 32 / κ₀ * (c * B / ν ^ 2) * (2 * a₀ ^ 2 + 2 * (D ^ 2 * n ^ 2 * (K * B) / ν ^ 2)) =
+      64 * c / κ₀ * (a₀ ^ 2 * (B / ν ^ 2) + D ^ 2 * K * (B ^ 2 * n ^ 2 / ν ^ 4)) := by ring
+  rw [hexp, mul_assoc (64 * c / κ₀)]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  have hP : 0 ≤ B / ν ^ 2 := by positivity
+  have hQ : 0 ≤ B ^ 2 * n ^ 2 / ν ^ 4 := by positivity
+  linarith [mul_nonneg (sq_nonneg a₀) hQ, mul_nonneg (mul_nonneg (sq_nonneg D) hK) hP]
+
+/-- For `M ≤ 10 ν`, the load factor in the covariance bounds is at most `4`. -/
+theorem mul_sqrt_div_le_four_mul {D ν : ℝ} (hD : 0 ≤ D) (hν : 0 < ν) (hM : (M : ℝ) ≤ 10 * ν) :
+    D * √(M / ν) ≤ 4 * D := by
+  rw [mul_comm]
+  refine mul_le_mul_of_nonneg_right (Real.sqrt_le_iff.2 ⟨by norm_num, ?_⟩) hD
+  rw [div_le_iff₀ hν]
+  linarith
 
 /-- The square of the covariance bound for an observable whose centered version has second
 moment of order `B / N²`. -/
@@ -401,55 +318,12 @@ private theorem sq_integral_mul_disorderDerivative_le {κ₀ κ h h₀ D c K₉ 
       64 * c / κ₀ * ((4 * D + h₀) ^ 2 + D ^ 2 * K₉) *
         (B / (N : ℝ) ^ 2 + B ^ 2 * ‖Matrix.of g‖ ^ 2 / (N : ℝ) ^ 4) *
           ((∑ k, ∑ i, Δ k i ^ 2) + ∑ i, Δ₀ i ^ 2) := by
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  have hMN : Real.sqrt (M / N) ≤ 4 := by
-    refine Real.sqrt_le_iff.2 ⟨by norm_num, ?_⟩
-    rw [div_le_iff₀ hN0]
-    have h10 : (M : ℝ) ≤ 10 * N := by exact_mod_cast hM
-    linarith
-  have key : |∫ σ, f σ * X σ ∂G| ≤ Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) *
-      (4 * D + |h| + D * ‖Matrix.of g‖ * ‖∫ σ, σ ∂G‖ / N) *
-        Real.sqrt ((∑ k, ∑ i, Δ k i ^ 2) + ∑ i, Δ₀ i ^ 2) := by
-    refine (abs_integral_mul_disorderDerivative_le hκ0 hu hu0 hD0 hD1 hD2 hN g Δ g₀ Δ₀ G hG hf hf0
-      X hX).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_
-        (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _))
-    have h4 : D * Real.sqrt (M / N) ≤ 4 * D :=
-      (mul_le_mul_of_nonneg_left hMN hD0).trans_eq (mul_comm _ _)
-    linarith
-  set δ2 : ℝ := (∑ k, ∑ i, Δ k i ^ 2) + ∑ i, Δ₀ i ^ 2 with hδ2
-  have hδ20 : 0 ≤ δ2 := add_nonneg
-    (Finset.sum_nonneg fun k _ => Finset.sum_nonneg fun i _ => sq_nonneg _)
-    (Finset.sum_nonneg fun i _ => sq_nonneg _)
-  set n : ℝ := ‖Matrix.of g‖ with hn
-  set β : ℝ := ‖∫ σ, σ ∂G‖ with hβ
-  have hf20 : 0 ≤ ∫ σ, f σ ^ 2 ∂G := integral_nonneg fun _ => sq_nonneg _
-  have h1 := pow_le_pow_left₀ (abs_nonneg _) key 2
-  rw [sq_abs, mul_pow, mul_pow, Real.sq_sqrt (mul_nonneg (by positivity) hf20),
-    Real.sq_sqrt hδ20] at h1
-  refine h1.trans (mul_le_mul_of_nonneg_right ?_ hδ20)
-  have h2 : 32 / κ * ∫ σ, f σ ^ 2 ∂G ≤ 32 / κ₀ * (c * B / (N : ℝ) ^ 2) :=
-    mul_le_mul (div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ) hf2 hf20 (by positivity)
-  have h3 : (4 * D + |h| + D * n * β / N) ^ 2 ≤
-      2 * (4 * D + h₀) ^ 2 + 2 * (D ^ 2 * n ^ 2 * (K₉ * B) / (N : ℝ) ^ 2) := by
-    refine (add_sq_le).trans ?_
-    rw [mul_add]
-    refine add_le_add (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
-      (by linarith) 2) zero_le_two) (mul_le_mul_of_nonneg_left ?_ zero_le_two)
-    rw [div_pow, mul_pow, mul_pow]
-    exact div_le_div_of_nonneg_right
-      (mul_le_mul_of_nonneg_left hb (by positivity)) (by positivity)
-  refine (mul_le_mul h2 h3 (sq_nonneg _) (by positivity)).trans ?_
-  have hexp : 32 / κ₀ * (c * B / (N : ℝ) ^ 2) *
-        (2 * (4 * D + h₀) ^ 2 + 2 * (D ^ 2 * n ^ 2 * (K₉ * B) / (N : ℝ) ^ 2)) =
-      64 * c / κ₀ * ((4 * D + h₀) ^ 2 * (B / (N : ℝ) ^ 2) +
-        D ^ 2 * K₉ * (B ^ 2 * n ^ 2 / (N : ℝ) ^ 4)) := by ring
-  rw [hexp, mul_assoc (64 * c / κ₀)]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  have hP : 0 ≤ B / (N : ℝ) ^ 2 := by positivity
-  have hQ : 0 ≤ B ^ 2 * n ^ 2 / (N : ℝ) ^ 4 := by positivity
-  linarith [mul_nonneg (sq_nonneg (4 * D + h₀)) hQ,
-    mul_nonneg (mul_nonneg (sq_nonneg D) hK₉) hP]
+  have h4 := mul_sqrt_div_le_four_mul hD0 hN0 (M := M) (by exact_mod_cast hM)
+  exact sq_le_of_abs_le_covariance_bound hκ₀ hκ (integral_nonneg fun _ => sq_nonneg _)
+    (by positivity) (by positivity) (by linarith) hc hK₉ hB hN0
+    hf2 hb (abs_integral_mul_disorderDerivative_le (hκ₀.trans_le hκ) hu hu0 hD0 hD1 hD2 hN g
+      Δ g₀ Δ₀ G hG hf hf0 X hX)
 
 /-- The derivative of `-H` in a direction of the disorder is square integrable under any
 probability measure with a square integrable configuration. -/

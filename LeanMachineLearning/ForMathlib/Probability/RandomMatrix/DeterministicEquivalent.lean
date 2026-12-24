@@ -184,7 +184,7 @@ private theorem memLp_sample (h4 : ∀ i, MemLp (fun w => w ⬝ᵥ w) 2 (ρ i)) 
 
 omit [DecidableEq d] in
 /-- A common second moment matrix is positive semidefinite. -/
-private theorem posSemidef_of_integral_quadForm {P : Measure (d → ℝ)}
+theorem posSemidef_of_integral_quadForm {P : Measure (d → ℝ)}
     (hmean : ∀ C : Matrix d d ℝ, ∫ w, w ⬝ᵥ (C *ᵥ w) ∂P = (C * S).trace) : S.PosSemidef := by
   classical
   have htr (x y : d → ℝ) : (vecMulVec x y * S).trace = y ⬝ᵥ (S *ᵥ x) := by
@@ -642,7 +642,7 @@ theorem integral_sq_trace_resolvent_sub_le [Nonempty ι] [Nonempty d]
     (h4 : ∀ i, MemLp (fun w => w ⬝ᵥ w) 2 (ρ i))
     (hmean : ∀ i (C : Matrix d d ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ i = (C * S).trace)
     (hvar : ∀ i (C : Matrix d d ℝ), ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S).trace) ^ 2 ∂ρ i ≤ v * ‖C‖ ^ 2)
-    (hv : 0 ≤ v) (hs : ‖S‖ ≤ s) (hlam : 0 < lam) {ν : ℝ}
+    (hs : ‖S‖ ≤ s) (hlam : 0 < lam) {ν : ℝ}
     (hν : 0 < ν)
     (hνeq : ν - lam = ν * (S * (S + ν • 1)⁻¹).trace / Fintype.card ι)
     (A : Matrix d d ℝ) {a : ℝ} (ha : ‖A‖ ≤ a) :
@@ -652,6 +652,9 @@ theorem integral_sq_trace_resolvent_sub_le [Nonempty ι] [Nonempty d]
         (a / lam ^ 2 * (1 + Fintype.card d / Fintype.card ι * (s ^ 2 / lam ^ 2)) *
           𝛈[v, s, lam, Fintype.card d, Fintype.card ι]) ^ 2 := by
   classical
+  have hv : 0 ≤ v := by
+    simpa only [norm_one, one_pow, mul_one] using
+      (integral_nonneg fun w => sq_nonneg _).trans (hvar (Classical.arbitrary ι) 1)
   have hs0 : 0 ≤ s := (norm_nonneg _).trans hs
   have ha0 : 0 ≤ a := (norm_nonneg _).trans ha
   have hn0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
@@ -696,7 +699,7 @@ theorem tendsto_integral_sq_trace_resolvent_sub {d ι : ℕ → Type*} [∀ k, F
     (hmean : ∀ k i (C : Matrix (d k) (d k) ℝ), ∫ w, w ⬝ᵥ (C *ᵥ w) ∂ρ k i = (C * S k).trace)
     (hvar : ∀ k i (C : Matrix (d k) (d k) ℝ),
       ∫ w, (w ⬝ᵥ (C *ᵥ w) - (C * S k).trace) ^ 2 ∂ρ k i ≤ v k * ‖C‖ ^ 2)
-    (hv : ∀ k, 0 ≤ v k) (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam) (hν : ∀ k, 0 < ν k)
+    (hs : ∀ k, ‖S k‖ ≤ s) (hlam : 0 < lam) (hν : ∀ k, 0 < ν k)
     (hνeq : ∀ k, ν k - lam =
       ν k * (S k * (S k + ν k • 1)⁻¹).trace / Fintype.card (ι k))
     (ha : ∀ k, ‖A k‖ ≤ a) (hα : 0 < α)
@@ -733,7 +736,7 @@ theorem tendsto_integral_sq_trace_resolvent_sub {d ι : ℕ → Type*} [∀ k, F
   have hd : Nonempty (d k) := by
     refine Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => ?_)
     simp [h] at hr
-  refine (integral_sq_trace_resolvent_sub_le (ρ := ρ k) (h4 k) (hmean k) (hvar k) (hv k)
+  refine (integral_sq_trace_resolvent_sub_le (ρ := ρ k) (h4 k) (hmean k) (hvar k)
     (hs k) hlam (hν k) (hνeq k) (A k) (ha k)).trans_eq ?_
   have hn0 : (Fintype.card (ι k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
   have hd0 : (Fintype.card (d k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
@@ -884,7 +887,7 @@ theorem integral_sq_trace_resolvent_sub_le_of_independent_entries [Nonempty ι] 
       (continuous_const.matrix_mulVec continuous_id).aemeasurable).2 inferInstance
   rw [← integral_pi_map_mulVec (measurable_trace_sub_sq hlam A _ _)]
   exact integral_sq_trace_resolvent_sub_le (fun i => (H i).1) (fun i => (H i).2.1)
-    (fun i => (H i).2.2) (by positivity) hs hlam hν hνeq A ha
+    (fun i => (H i).2.2) hs hlam hν hνeq A ha
 
 end IndependentEntries
 
@@ -931,7 +934,7 @@ theorem tendsto_integral_sq_trace_resolvent_sub_of_independent_entries {d τ ι 
     · field_simp
   refine (tendsto_integral_sq_trace_resolvent_sub (ρ := fun k i => (Measure.pi (ρ k i)).map
     (B k *ᵥ ·)) (fun k i => (H k i).1) (fun k i => (H k i).2.1) (fun k i => (H k i).2.2)
-    (fun k => by positivity) hs hlam hν hνeq ha hα hn hratio hvd).congr fun k => ?_
+    hs hlam hν hνeq ha hα hn hratio hvd).congr fun k => ?_
   exact integral_pi_map_mulVec (measurable_trace_sub_sq hlam (A k) _ _)
 
 end ProbabilityTheory

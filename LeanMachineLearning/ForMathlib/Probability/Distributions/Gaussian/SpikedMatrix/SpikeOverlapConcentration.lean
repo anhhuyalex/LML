@@ -164,31 +164,32 @@ private theorem quenchedPosterior_sq_div_sub {α K : Type*} [MeasurableSpace α]
   refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun x => ?_))
   ring
 
+/-- The quenched posterior average of the spiked Wigner model with prior `μ` for each of `N`
+coordinates and signal-to-noise ratio `lam`, with a side channel of signal-to-noise ratio `t`. -/
+local notation3 "𝐄[" μ ", " lam ", " N ", " t "]" =>
+  quenchedPosterior (Measure.pi fun _ : Fin N => μ)
+    (Sum.elim (fun _ : SymPairs (Fin N) => √(lam / N)) fun _ : Fin N => √t)
+    (Sum.elim (fun (p : SymPairs (Fin N)) x => Subtype.val (x p.val.1) * Subtype.val (x p.val.2))
+      fun j x => Subtype.val (x j))
+
 /-- **Overlap concentration for the perturbed spiked Wigner model**: with a product prior on
 `[-R, R]^N`, the variance of the overlap `x* · x / N` under the posterior, the signal and the
 noise, averaged over the signal-to-noise ratio `t ∈ [s, 2 s]` of the side channel, tends to
 `0`. -/
 theorem tendsto_intervalIntegral_variance_overlap_spikeWigner {R lam s : ℝ} (hR : 0 ≤ R)
     (hlam : 0 ≤ lam) (hs : 0 < s) (μ : Measure (Icc (-R) R)) [IsProbabilityMeasure μ] :
-    let ν := fun N : ℕ => Measure.pi fun _ : Fin N => μ
-    let a := fun (N : ℕ) (t : ℝ) =>
-      Sum.elim (fun _ : SymPairs (Fin N) => √(lam / N)) fun _ : Fin N => √t
-    let u := fun N : ℕ => Sum.elim
-      (fun (p : SymPairs (Fin N)) (x : Fin N → Icc (-R) R) => (x p.val.1 : ℝ) * x p.val.2)
-      fun j x => (x j : ℝ)
-    let q := fun (N : ℕ) (p : (Fin N → Icc (-R) R) × (SymPairs (Fin N) ⊕ Fin N → ℝ))
-      (x : Fin N → Icc (-R) R) => (∑ j, (p.1 j : ℝ) * x j) / N
-    Tendsto (fun N => ∫ t in s..2 * s, quenchedPosterior (ν N) (a N t) (u N)
-      (fun p x => (q N p x - quenchedPosterior (ν N) (a N t) (u N) (q N)) ^ 2)) atTop (𝓝 0) := by
-  intro ν a u q
+    Tendsto (fun N : ℕ => ∫ t in s..2 * s, 𝐄[μ, lam, N, t] (fun p x =>
+      ((∑ j, (p.1 j : ℝ) * x j) / N - 𝐄[μ, lam, N, t]
+        fun p x => (∑ j, (p.1 j : ℝ) * x j) / N) ^ 2)) atTop (𝓝 0) := by
   have : Nonempty (Icc (-R) R) := ⟨⟨0, by simpa using hR, hR⟩⟩
   have hb (z : Icc (-R) R) : |(z : ℝ)| ≤ R := abs_le.2 z.property
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   obtain ⟨n₀, hn₀⟩ := exists_forall_intervalIntegral_sq_sideOverlap_le (max R (R * R))
     (2 * max R (R * R) ^ 2 * (lam + 3 * s) + (2 * lam * R ^ 4 + 6 * s * R ^ 2) ^ 2) hs (half_pos hε)
   filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop n₀] with N hN hNn
-  have h := hn₀ _ (SymPairs (Fin N)) (Fin N) (ν N) (fun p x => (x p.val.1 : ℝ) * x p.val.2)
-    (fun j x => (x j : ℝ)) (fun _ => √(lam / N)) (by rwa [Fintype.card_fin])
+  have h := hn₀ _ (SymPairs (Fin N)) (Fin N) (Measure.pi fun _ => μ)
+    (fun p x => (x p.val.1 : ℝ) * x p.val.2) (fun j x => (x j : ℝ)) (fun _ => √(lam / N))
+    (by rwa [Fintype.card_fin])
     (fun p => (measurable_subtypeVal.comp (measurable_pi_apply _)).mul
       (measurable_subtypeVal.comp (measurable_pi_apply _)))
     (fun j => measurable_subtypeVal.comp (measurable_pi_apply _))

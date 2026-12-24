@@ -12,8 +12,8 @@ public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 /-!
 # Calculus for convergence in measure
 
-Closure properties of `TendstoInMeasure` along an arbitrary filter (bounded convergence needs it to
-be countably generated). Constant families are in Tau Ceti (`tendstoInMeasure_const`).
+Closure properties of `TendstoInMeasure` along an arbitrary filter. Constant families are in
+Tau Ceti (`tendstoInMeasure_const`).
 
 * `tendstoInMeasure_add`, `tendstoInMeasure_sub`;
 * `tendstoInMeasure_zero_of_abs_le`: domination by a sequence tending to `0` in measure;
@@ -29,6 +29,8 @@ be countably generated). Constant families are in Tau Ceti (`tendstoInMeasure_co
   pairs and deterministic sequences for convergence to a
   constant when the space changes with the index;
 * `tendstoInMeasure_matrix_inv`: inversion of convergent matrices over any finite index type;
+* `TendstoInMeasure.exists_isCountablyGenerated`: convergence in measure along a filter holds along
+  a coarser countably generated filter;
 * `tendsto_integral_of_tendstoInMeasure_of_bounded`: bounded convergence for convergence in measure;
 * `tendsto_lintegral_min_one_ofReal`, `tendsto_measure_of_le_lintegral_min_one`: if
   `P(Eₙ) ≤ ∫ min 1 (bₙ)` with `bₙ → 0` in measure, then `P(Eₙ) → 0` (the shape of the conditional
@@ -485,24 +487,36 @@ theorem tendstoInMeasure_comp_measurePreserving
   rw [heq]
   exact hfg ε hε
 
-/-- **Bounded convergence for convergence in probability.** If `f n → g` in probability and the
-`f n` are uniformly bounded in norm by a constant, then `∫ f n → ∫ g`. Proof: given any
-subsequence, `TendstoInMeasure.exists_seq_tendsto_ae` extracts a further a.e.-convergent
-subsequence, along which the ordinary dominated convergence theorem gives convergence of the
-integrals; since every subsequence has such a further convergent subsequence,
-`tendsto_of_subseq_tendsto` closes the full sequence. Useful in place of
-Theorem 3's dominated convergence step (`tendsto_charFun_outputMeasure_eq_multivariateGaussian`),
-since Part 1 only supplies convergence in probability, not the almost-sure convergence Theorem 3
-had from Kolmogorov's SLLN. -/
+/-- **Reduction to countably generated filters.** If `f n → g` in measure along `l`, then this also
+holds along some countably generated filter `l' ≥ l`: the filter on which the measures of the sets
+`{1 / (k + 1) ≤ edist (f n) g}` tend to `0` for every `k`. -/
+theorem TendstoInMeasure.exists_isCountablyGenerated {α E : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} [EDist E] {f : J → α → E} {g : α → E} (hfg : TendstoInMeasure μ f l g) :
+    ∃ l' : Filter J, l ≤ l' ∧ l'.IsCountablyGenerated ∧ TendstoInMeasure μ f l' g := by
+  have h0 (k : ℕ) : (0 : ℝ≥0∞) < ((k : ℝ≥0∞) + 1)⁻¹ :=
+    ENNReal.inv_pos.2 (ENNReal.add_ne_top.2 ⟨ENNReal.natCast_ne_top k, ENNReal.one_ne_top⟩)
+  refine ⟨comap (fun n (k : ℕ) => μ {x | ((k : ℝ≥0∞) + 1)⁻¹ ≤ edist (f n x) (g x)}) (nhds 0),
+    tendsto_iff_comap.1 (tendsto_pi_nhds.2 fun k => hfg _ (h0 k)), inferInstance, fun ε hε => ?_⟩
+  obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt hε.ne'
+  have hkε : ((k : ℝ≥0∞) + 1)⁻¹ ≤ ε := (ENNReal.inv_le_inv.2 le_self_add).trans hk.le
+  have hlim := tendsto_pi_nhds.1 (tendsto_comap (x := nhds 0)
+    (f := fun n (k : ℕ) => μ {x | ((k : ℝ≥0∞) + 1)⁻¹ ≤ edist (f n x) (g x)})) k
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ => zero_le)
+    fun n => measure_mono fun x hx => hkε.trans hx
+
+/-- **Bounded convergence for convergence in measure.** If `f n → g` in measure along any filter,
+and the norms of the `f n` are bounded by one constant, then `∫ f n → ∫ g`. For a countably
+generated filter this is dominated convergence along a subsequence that converges almost
+everywhere, and `TendstoInMeasure.exists_isCountablyGenerated` reduces the general case to it. -/
 theorem tendsto_integral_of_tendstoInMeasure_of_bounded
     {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {f : J → α → E} {g : α → E}
     (hfg : TendstoInMeasure μ f l g)
     (hf_meas : ∀ n, AEStronglyMeasurable (f n) μ) (C : ℝ)
-    (hf_bound : ∀ n, ∀ᵐ a ∂μ, ‖f n a‖ ≤ C) [IsFiniteMeasure μ] [l.IsCountablyGenerated] :
+    (hf_bound : ∀ n, ∀ᵐ a ∂μ, ‖f n a‖ ≤ C) [IsFiniteMeasure μ] :
     Filter.Tendsto (fun n => ∫ a, f n a ∂μ) l (nhds (∫ a, g a ∂μ)) := by
-  apply Filter.tendsto_of_subseq_tendsto
-  intro ns hns
+  obtain ⟨l', hl, _, hfg⟩ := hfg.exists_isCountablyGenerated
+  refine (Filter.tendsto_of_subseq_tendsto fun ns hns => ?_).mono_left hl
   obtain ⟨ms, -, hms_ae⟩ := (hfg.comp hns).exists_seq_tendsto_ae
   refine ⟨ms, ?_⟩
   simpa using tendsto_integral_of_dominated_convergence (bound := fun _ => C)

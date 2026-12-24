@@ -6,21 +6,27 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointSecondary
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCritical
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
 # The fixed-point residual `|x - Φ(x)|` (Talagrand, proof of Proposition 1.9.5)
 
-Let `Φ(x) = 𝔼 tanh²(β √x z + h)`.  For `h ≠ 0` we show that `x ↦ Φ(x)/x` is strictly decreasing on
-`(0, ∞)` (Proposition A.14.1 for `tanh`, the case `φ = tanh` of
-`LatalaGuerra.strictAntiOn_integral_sq_comp_sqrt_div`), and deduce that the fixed point `q` is the
-only zero of `x - Φ(x)` on `[0, 1]` and that `|x - Φ(x)| ≥ |x - q|/K` there.
+Let `Φ(x) = 𝔼 tanh²(β √x z + h)`.  For `β ≠ 0` or `h ≠ 0` we show that `x ↦ Φ(x)/x` is strictly
+decreasing on `(0, ∞)` (Proposition A.14.1 for `tanh`, the case `φ = tanh` of
+`LatalaGuerra.strictAntiOn_integral_sq_comp_sqrt_div`), and deduce the number of fixed points: there
+is exactly one if `|β| ≤ 1` or `h ≠ 0`, and there are exactly two if `h = 0` and `|β| > 1`.  For
+`h ≠ 0` we also show that `|x - Φ(x)| ≥ |x - q|/K` on `[0, 1]` for the fixed point `q`.
 
 ## Main declarations
 
 * `SpinGlasses.hasDerivAt_fixedPointMap_sqrt`: `Φ'(x) = β² 𝔼[(1 - tanh²)(1 - 3 tanh²)]`.
 * `SpinGlasses.strictAntiOn_fixedPointMap_div`: `Φ(x)/x` is strictly decreasing.
 * `SpinGlasses.fixedPoint_unique`, `SpinGlasses.existsUnique_fixedPoint`: uniqueness of the
-  fixed point for `h ≠ 0` (Proposition 1.3.8).
+  fixed point for `|β| ≤ 1` or `h ≠ 0` (Proposition 1.3.8).
+* `SpinGlasses.exists_forall_fixedPoint_zero_field_iff`: for `h = 0` and `|β| > 1` the solutions are
+  `0` and one number in `(0, 1)`.
 * `SpinGlasses.exists_abs_sub_le_mul_abs_sub_fixedPointMap`: `|x - q| ≤ K |x - Φ(x)|`.
 
 ## References
@@ -90,19 +96,13 @@ theorem x_mul_deriv_fixedPointMap_lt {h : ℝ} (hh : h ≠ 0) (β : ℝ) {x : �
 
 /-- **`Φ(x)/x` is strictly decreasing on `(0, ∞)`** (`β ≠ 0` or `h ≠ 0`; Proposition A.14.1 for
 `tanh`, the case `φ = tanh`, `s = β` of `strictAntiOn_integral_sq_comp_sqrt_div`). -/
-theorem strictAntiOn_fixedPointMap_div' {h β : ℝ} (hβh : β ≠ 0 ∨ h ≠ 0) :
+theorem strictAntiOn_fixedPointMap_div {h β : ℝ} (hβh : β ≠ 0 ∨ h ≠ 0) :
     StrictAntiOn (fun y : ℝ =>
       (∫ z : ℝ, Real.tanh (β * Real.sqrt y * z + h) ^ 2 ∂(gaussianReal 0 1)) / y) (Ioi 0) :=
   strictAntiOn_integral_sq_comp_sqrt_div Real.contDiff_tanh Real.tanh_neg
     (fun y => (Real.abs_tanh_lt_one y).le) (strictAntiOn_deriv_Ici Real.contDiff_tanh
       (fun y _ => Real.hasDerivAt_deriv_tanh y) fun _ hy => Real.neg_two_mul_tanh_mul_lt_zero hy)
     β h hβh
-
-/-- The case `h ≠ 0` of `strictAntiOn_fixedPointMap_div'`. -/
-theorem strictAntiOn_fixedPointMap_div {h : ℝ} (hh : h ≠ 0) (β : ℝ) :
-    StrictAntiOn (fun y : ℝ =>
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt y * z + h) ^ 2 ∂(gaussianReal 0 1)) / y) (Ioi 0) :=
-  strictAntiOn_fixedPointMap_div' (Or.inr hh)
 
 /-- **Uniqueness of the positive replica-symmetric overlap** (Talagrand, around Eq. 1.74 and
 Proposition 1.3.8): if `β ≠ 0` or `h ≠ 0`, two *positive* solutions of
@@ -113,27 +113,107 @@ theorem fixedPoint_unique_of_pos {β h q r : ℝ} (hβh : β ≠ 0 ∨ h ≠ 0) 
     (hq : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hr : ∫ z : ℝ, Real.tanh (β * Real.sqrt r * z + h) ^ 2 ∂(gaussianReal 0 1) = r) :
     q = r := by
-  apply (strictAntiOn_fixedPointMap_div' hβh).injOn hq0 hr0
+  apply (strictAntiOn_fixedPointMap_div hβh).injOn hq0 hr0
   dsimp only
   rw [hq, hr, div_self hq0.ne', div_self hr0.ne']
 
-/-- **Uniqueness of the replica-symmetric overlap for `h ≠ 0`** (Talagrand, around Eq. 1.74 and
-Proposition 1.3.8): two solutions of `q = 𝔼 tanh²(β √q z + h)` coincide, since both are positive
-(`fixedPointMap_pos`). -/
-theorem fixedPoint_unique {β h q r : ℝ} (hh : h ≠ 0)
-    (hq : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (hr : ∫ z : ℝ, Real.tanh (β * Real.sqrt r * z + h) ^ 2 ∂(gaussianReal 0 1) = r) :
-    q = r :=
-  fixedPoint_unique_of_pos (Or.inr hh) (hq ▸ fixedPointMap_pos hh (β * Real.sqrt q))
-    (hr ▸ fixedPointMap_pos hh (β * Real.sqrt r)) hq hr
+/-- **No field and `|β| ≤ 1`:** the only solution of `q = 𝔼 tanh²(β √q z)` is `q = 0`, because
+`𝔼 tanh²(w z) < w²` for `w ≠ 0`. -/
+theorem fixedPoint_zero_field_iff {β q : ℝ} (hβ : |β| ≤ 1) :
+    ∫ z : ℝ, Real.tanh (β * √q * z) ^ 2 ∂(gaussianReal 0 1) = q ↔ q = 0 := by
+  refine ⟨fun hq => ?_, fun h => by simp [h]⟩
+  by_contra hq0
+  have hq1 : q ∈ Icc (0 : ℝ) 1 := hq ▸ integral_tanh_sq_mem_Icc _
+  have hβ0 : β ≠ 0 := by
+    rintro rfl
+    simp [Ne.symm hq0] at hq
+  have h1 := integral_tanh_sq_lt_sq_mul_integral
+    (mul_ne_zero hβ0 (Real.sqrt_ne_zero'.2 (hq1.1.lt_of_ne' hq0)))
+  have h2 : ∫ z : ℝ, (1 - Real.tanh (β * √q * z) ^ 2) ^ 2 ∂(gaussianReal 0 1) ≤ 1 := by
+    simpa using integral_mono_of_nonneg (ae_of_all _ fun z => sq_nonneg _)
+      (integrable_const (μ := gaussianReal 0 1) (1 : ℝ)) (ae_of_all _ fun z =>
+        pow_le_one₀ (sub_nonneg.2 (Real.tanh_sq_lt_one (β * √q * z)).le)
+          (sub_le_self _ (sq_nonneg _)))
+  rw [hq, mul_pow, Real.sq_sqrt hq1.1] at h1
+  have h3 : β ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one β).2 hβ
+  exact h1.not_ge ((mul_le_of_le_one_right (mul_nonneg (sq_nonneg β) hq1.1) h2).trans
+    (mul_le_of_le_one_left hq1.1 h3))
 
-/-- **Existence and uniqueness of the fixed point (Eq. 1.74) for `h ≠ 0`:** there is exactly one
-`q ∈ [0, 1]` with `q = 𝔼 tanh²(β √q z + h)`. -/
-theorem existsUnique_fixedPoint (β : ℝ) {h : ℝ} (hh : h ≠ 0) :
+/-- **No field, `|β| > 1`:** `𝔼 tanh²(β √x z) ≥ x` for a small `x > 0`, since
+`tanh² y ≥ y² - 2 y⁴ / 3`. -/
+private theorem exists_le_fixedPointMap_zero_field {β : ℝ} (hβ : 1 < |β|) :
+    ∃ x ∈ Ioc (0 : ℝ) 1, x ≤ ∫ z : ℝ, Real.tanh (β * √x * z) ^ 2 ∂(gaussianReal 0 1) := by
+  have hβ2 : 1 < β ^ 2 := (one_lt_sq_iff_one_lt_abs β).2 hβ
+  have hβ4 : 0 < 2 * (β ^ 2) ^ 2 := by positivity
+  have hx0 : 0 < (β ^ 2 - 1) / (2 * (β ^ 2) ^ 2) := div_pos (sub_pos.2 hβ2) hβ4
+  refine ⟨_, ⟨hx0, (div_le_one hβ4).2 (by nlinarith only [hβ2])⟩, ?_⟩
+  set x := (β ^ 2 - 1) / (2 * (β ^ 2) ^ 2)
+  have hxe : 2 * (β ^ 2) ^ 2 * x = β ^ 2 - 1 := mul_div_cancel₀ _ hβ4.ne'
+  clear_value x
+  have h2 : Integrable (fun z : ℝ => (β * √x) ^ 2 * z ^ 2) (gaussianReal 0 1) :=
+    ((memLp_id_gaussianReal 2).integrable_sq).const_mul _
+  have h4 : Integrable (fun z : ℝ => 2 / 3 * (β * √x) ^ 4 * z ^ 4) (gaussianReal 0 1) :=
+    ((memLp_id_gaussianReal 4).integrable_norm_pow (by norm_num)).congr
+      (ae_of_all _ fun z => by simp [Even.pow_abs (by decide : Even 4)]) |>.const_mul _
+  have h := integral_mono (h2.sub h4)
+    (integrable_tanh_sq (fun z : ℝ => β * √x * z) (by fun_prop)) fun z =>
+      (le_of_eq (by simp only [Pi.sub_apply]; ring)).trans
+        (Real.sq_sub_two_thirds_mul_pow_four_le_tanh_sq (β * √x * z))
+  refine le_trans (le_of_eq ?_) h
+  simp only [Pi.sub_apply]
+  rw [integral_sub h2 h4, integral_const_mul, integral_const_mul, integral_sq_gaussianReal_zero_one,
+    integral_pow_four_gaussianReal_zero_one, show (β * √x) ^ 4 = ((β * √x) ^ 2) ^ 2 by ring,
+    mul_pow, Real.sq_sqrt hx0.le]
+  linear_combination x * hxe
+
+/-- **No field and `|β| > 1`:** the equation `q = 𝔼 tanh²(β √q z)` has exactly two solutions, `0`
+and a number in `(0, 1)`. -/
+theorem exists_forall_fixedPoint_zero_field_iff {β : ℝ} (hβ : 1 < |β|) :
+    ∃ q ∈ Ioo (0 : ℝ) 1, ∀ r : ℝ,
+      ∫ z : ℝ, Real.tanh (β * √r * z) ^ 2 ∂(gaussianReal 0 1) = r ↔ r = 0 ∨ r = q := by
+  obtain ⟨x, hx, hxle⟩ := exists_le_fixedPointMap_zero_field hβ
+  have hcont : Continuous fun y => ∫ z : ℝ, Real.tanh (β * √y * z) ^ 2 ∂(gaussianReal 0 1) := by
+    simpa only [add_zero] using continuous_fixedPointMap β 0
+  obtain ⟨q, hq, hfix⟩ := exists_mem_Icc_isFixedPt hcont.continuousOn hx.2 hxle
+    (integral_tanh_sq_mem_Icc _).2
+  have hq0 : 0 < q := hx.1.trans_le hq.1
+  have hfix' : ∫ z : ℝ, Real.tanh (β * √q * z) ^ 2 ∂(gaussianReal 0 1) = q := hfix
+  have hi := integrable_tanh_sq (μ := gaussianReal 0 1) (fun z : ℝ => β * √q * z) (by fun_prop)
+  have hlt : 0 < ∫ z : ℝ, (1 - Real.tanh (β * √q * z) ^ 2) ∂(gaussianReal 0 1) :=
+    integral_pos_of_integrable_nonneg_ne_zero (x := 0) (by fun_prop) ((integrable_const 1).sub hi)
+      (fun z => sub_nonneg.2 (Real.tanh_sq_lt_one _).le) (by simp)
+  rw [integral_sub (integrable_const 1) hi, hfix', integral_const, probReal_univ, one_smul] at hlt
+  refine ⟨q, ⟨hq0, sub_pos.1 hlt⟩, fun r => ⟨fun hr => ?_, ?_⟩⟩
+  · have hr0 : 0 ≤ r := hr ▸ (integral_tanh_sq_mem_Icc _).1
+    refine hr0.eq_or_lt.imp Eq.symm fun hr0 => ?_
+    exact fixedPoint_unique_of_pos (β := β) (h := 0) (.inl fun h => by norm_num [h] at hβ) hr0 hq0
+      (by simpa only [add_zero] using hr) (by simpa only [add_zero] using hfix')
+  · rintro (rfl | rfl)
+    · simp
+    · exact hfix'
+
+/-- **Uniqueness of the replica-symmetric overlap** (Talagrand, around Eq. (1.74) and
+Proposition 1.3.8): if `|β| ≤ 1` or `h ≠ 0`, two solutions of `q = 𝔼 tanh²(β √q z + h)` coincide.
+For `h ≠ 0` both are positive (`fixedPointMap_pos`); for `h = 0` both are `0`. The hypothesis cannot
+be dropped, see `exists_forall_fixedPoint_zero_field_iff`. -/
+theorem fixedPoint_unique {β h q r : ℝ} (hβh : |β| ≤ 1 ∨ h ≠ 0)
+    (hq : ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
+    (hr : ∫ z : ℝ, Real.tanh (β * √r * z + h) ^ 2 ∂(gaussianReal 0 1) = r) :
+    q = r := by
+  by_cases hh : h = 0
+  · have hβ : |β| ≤ 1 := hβh.resolve_right (not_not.2 hh)
+    simp only [hh, add_zero, fixedPoint_zero_field_iff hβ] at hq hr
+    exact hq.trans hr.symm
+  · exact fixedPoint_unique_of_pos (.inr hh) (hq ▸ fixedPointMap_pos hh (β * √q))
+      (hr ▸ fixedPointMap_pos hh (β * √r)) hq hr
+
+/-- **Existence and uniqueness of the fixed point (Eq. (1.74)):** if `|β| ≤ 1` or `h ≠ 0`, there is
+exactly one `q ∈ [0, 1]` with `q = 𝔼 tanh²(β √q z + h)`. -/
+theorem existsUnique_fixedPoint {β h : ℝ} (hβh : |β| ≤ 1 ∨ h ≠ 0) :
     ∃! q : ℝ, q ∈ Icc (0 : ℝ) 1 ∧
-      ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q := by
+      ∫ z : ℝ, Real.tanh (β * √q * z + h) ^ 2 ∂(gaussianReal 0 1) = q := by
   obtain ⟨q, hq, hqe⟩ := exists_fixedPoint β h
-  exact ⟨q, ⟨hq, hqe.symm⟩, fun r hr => fixedPoint_unique hh hr.2 hqe.symm⟩
+  exact ⟨q, ⟨hq, hqe.symm⟩, fun r hr => fixedPoint_unique hβh hr.2 hqe.symm⟩
 
 /-- **Linear lower bound for the fixed-point residual** (`h ≠ 0`; Talagrand, proof of
 Proposition 1.9.5): if `q` is a fixed point of `Φ(x) = 𝔼 tanh²(β √x z + h)` and
@@ -174,7 +254,7 @@ theorem exists_abs_sub_le_mul_abs_sub_fixedPointMap {β h q qhat : ℝ} (hh : h 
   have hε'q : ε' ≤ q / 2 := min_le_right _ _
   have hε'ε : ε' ≤ ε := min_le_left _ _
   -- monotonicity constants
-  have hanti := strictAntiOn_fixedPointMap_div hh β
+  have hanti := strictAntiOn_fixedPointMap_div (β := β) (.inr hh)
   have hψq : Φ q / q = 1 := by rw [hΦq]; exact div_self hq0.ne'
   have hc1 : 0 < 1 - Φ (q + ε') / (q + ε') := by
     have : Φ (q + ε') / (q + ε') < Φ q / q :=

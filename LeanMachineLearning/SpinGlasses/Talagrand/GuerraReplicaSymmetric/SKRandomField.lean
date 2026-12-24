@@ -327,36 +327,51 @@ private theorem integral_tanh_sq_prod_eq (w : ℝ) :
       ∫ y, ∫ z, Real.tanh (w * z + y) ^ 2 ∂(gaussianReal 0 1) ∂μ :=
   integral_prod _ (integrable_tanh_sq (fun p : ℝ × ℝ => w * p.2 + p.1) (by fun_prop))
 
-/-- **Proposition 1.3.8 (Latała–Guerra) for a random external field.**  If `h` is not almost surely
-zero, then `x ↦ 𝔼 tanh²(β √x z + h) / x` is strictly decreasing on `(0, ∞)`. -/
-theorem strictAntiOn_fixedPointMap_random_field_div (hμ0 : ¬ ∀ᵐ y ∂μ, y = 0) (β : ℝ) :
+/-- **Proposition 1.3.8 (Latała–Guerra) for a random external field.**  If `β ≠ 0` or `h` is not
+almost surely zero, then `x ↦ 𝔼 tanh²(β √x z + h) / x` is strictly decreasing on `(0, ∞)`. -/
+theorem strictAntiOn_fixedPointMap_random_field_div {β : ℝ} (hβμ : β ≠ 0 ∨ ¬ ∀ᵐ y ∂μ, y = 0) :
     StrictAntiOn (fun x : ℝ => (∫ p : ℝ × ℝ, Real.tanh (β * √x * p.2 + p.1) ^ 2
       ∂(μ.prod (gaussianReal 0 1))) / x) (Set.Ioi 0) := by
   intro a ha b hb hab
   have hi : ∀ w : ℝ, Integrable (fun y => ∫ z, Real.tanh (w * z + y) ^ 2 ∂(gaussianReal 0 1)) μ :=
     fun w => (integrable_tanh_sq (fun p : ℝ × ℝ => w * p.2 + p.1) (by fun_prop)).integral_prod_left
-  have hlt : ∀ y : ℝ, y ≠ 0 → (∫ z, Real.tanh (β * √b * z + y) ^ 2 ∂(gaussianReal 0 1)) / b <
-      (∫ z, Real.tanh (β * √a * z + y) ^ 2 ∂(gaussianReal 0 1)) / a := fun y hy =>
-    strictAntiOn_fixedPointMap_div hy β ha hb hab
+  have hlt (y : ℝ) (hy : β ≠ 0 ∨ y ≠ 0) :
+      (∫ z, Real.tanh (β * √b * z + y) ^ 2 ∂(gaussianReal 0 1)) / b <
+        (∫ z, Real.tanh (β * √a * z + y) ^ 2 ∂(gaussianReal 0 1)) / a :=
+    strictAntiOn_fixedPointMap_div hy ha hb hab
   dsimp only
   rw [integral_tanh_sq_prod_eq, integral_tanh_sq_prod_eq, ← integral_div, ← integral_div]
   have hle : ∀ y : ℝ, (∫ z, Real.tanh (β * √b * z + y) ^ 2 ∂(gaussianReal 0 1)) / b ≤
       (∫ z, Real.tanh (β * √a * z + y) ^ 2 ∂(gaussianReal 0 1)) / a := fun y => by
     by_cases h : β ≠ 0 ∨ y ≠ 0
-    · exact (strictAntiOn_fixedPointMap_div' h ha hb hab).le
+    · exact (hlt y h).le
     · obtain ⟨rfl, rfl⟩ : β = 0 ∧ y = 0 := by simpa [not_or] using h
       simp
   have hib := (hi (β * √b)).div_const b
   have hia := (hi (β * √a)).div_const a
-  refine (integral_mono hib hia hle).lt_of_ne fun he => hμ0 ?_
-  filter_upwards [(integral_eq_iff_of_ae_le hib hia (ae_of_all _ hle)).1 he] with y hy
-  exact not_not.1 fun hne => (hlt y hne).ne hy
+  refine (integral_mono hib hia hle).lt_of_ne fun he => ?_
+  have h0 : ∀ᵐ y ∂μ, ¬ (β ≠ 0 ∨ y ≠ 0) :=
+    ((integral_eq_iff_of_ae_le hib hia (ae_of_all _ hle)).1 he).mono fun y hy h => (hlt y h).ne hy
+  obtain hβ | hμ0 := hβμ
+  · obtain ⟨y, hy⟩ := h0.exists
+    exact hy (.inl hβ)
+  · exact hμ0 (h0.mono fun y hy => not_not.1 fun h => hy (.inr h))
 
 /-- **Existence and uniqueness for Eq. (1.74) (Proposition 1.3.8) for a random external field.**  If
-`h` is not almost surely zero, there is exactly one `q ∈ [0, 1]` with `q = 𝔼 tanh²(β √q z + h)`. -/
-theorem existsUnique_fixedPoint_random_field (hμ0 : ¬ ∀ᵐ y ∂μ, y = 0) (β : ℝ) :
+`|β| ≤ 1` or `h` is not almost surely zero, there is exactly one `q ∈ [0, 1]` with
+`q = 𝔼 tanh²(β √q z + h)`. -/
+theorem existsUnique_fixedPoint_random_field {β : ℝ} (hβμ : |β| ≤ 1 ∨ ¬ ∀ᵐ y ∂μ, y = 0) :
     ∃! q : ℝ, q ∈ Set.Icc (0 : ℝ) 1 ∧
       ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) = q := by
+  by_cases hμ0 : ∀ᵐ y ∂μ, y = 0
+  · have h0 (w : ℝ) : ∫ p : ℝ × ℝ, Real.tanh (w * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) =
+        ∫ z, Real.tanh (w * z + 0) ^ 2 ∂(gaussianReal 0 1) := by
+      have h : (fun y => ∫ z, Real.tanh (w * z + y) ^ 2 ∂(gaussianReal 0 1)) =ᵐ[μ]
+          fun _ => ∫ z, Real.tanh (w * z + 0) ^ 2 ∂(gaussianReal 0 1) :=
+        hμ0.mono fun y hy => by simp only [hy]
+      rw [integral_tanh_sq_prod_eq, integral_congr_ae h, integral_const, probReal_univ, one_smul]
+    simpa only [h0] using
+      existsUnique_fixedPoint (h := 0) (.inl (hβμ.resolve_right (not_not.2 hμ0)))
   have hb : ∀ (w : ℝ) (p : ℝ × ℝ), ‖Real.tanh (w * p.2 + p.1) ^ 2‖ ≤ 1 := fun w p => by
     rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
     exact (Real.tanh_sq_lt_one _).le
@@ -380,8 +395,8 @@ theorem existsUnique_fixedPoint_random_field (hμ0 : ¬ ∀ᵐ y ∂μ, y = 0) (
     exact this.mono fun y hy => Real.tanh_injective
       ((pow_eq_zero_iff two_ne_zero |>.1 hy).trans Real.tanh_zero.symm)
   refine ⟨q, ⟨hq, hfix⟩, fun r hr => ?_⟩
-  refine (strictAntiOn_fixedPointMap_random_field_div μ hμ0 β).injOn (hpos r hr.1 hr.2)
-    (hpos q hq hfix) ?_
+  refine (strictAntiOn_fixedPointMap_random_field_div μ (β := β) (.inr hμ0)).injOn
+    (hpos r hr.1 hr.2) (hpos q hq hfix) ?_
   exact (congrArg (· / r) hr.2).trans ((div_self (hpos r hr.1 hr.2).ne').trans
     ((div_self (hpos q hq hfix).ne').symm.trans (congrArg (· / q) hfix.eq.symm)))
 

@@ -259,8 +259,7 @@ private theorem tendsto_bipartiteFreeEntropy_zero_sub [∀ i, Nonempty (ι₂ i)
     hf.comp (measurable_pi_apply _)
   have hρ₁ : 0 ≤ ∫ x, x ^ 2 ∂μ₁ := integral_nonneg fun _ => sq_nonneg _
   have hρ₂ : 0 ≤ ∫ x, x ^ 2 ∂μ₂ := integral_nonneg fun _ => sq_nonneg _
-  have hk (i : κ) : 0 ≤ lam * ((Fintype.card (ι₁ i) : ℝ) / Fintype.card (ι₂ i)) :=
-    mul_nonneg hlam (by positivity)
+  have hk (i : κ) : 0 ≤ lam * ((Fintype.card (ι₁ i) : ℝ) / Fintype.card (ι₂ i)) := by positivity
   have key := tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation (l := l)
     (c := fun i => (Fintype.card (ι₁ i) : ℝ) / (2 * Fintype.card (ι₂ i)))
     (A := fun i x => scalarChannelFreeEntropy μ₂

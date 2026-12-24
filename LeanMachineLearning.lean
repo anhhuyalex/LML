@@ -759,6 +759,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SeparableMMSE
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelConcentrationLimit
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SideChannelVariance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalChannel
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.SignalConcentration
@@ -1305,6 +1306,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
+public import LeanMachineLearning.ForMathlib.Probability.Moments.RidgeCovarianceBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.EfronSteinBernoulliSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignCubeChaos
@@ -1317,6 +1319,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.TwoPointHoeffding
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SmallDenominator
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SquaredNormConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialIndependentVariables
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian

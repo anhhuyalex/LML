@@ -149,8 +149,7 @@ private theorem integral_sq_sqrt_abs_pow_three_sub_le {H : (∀ i, Ω i) → ℝ
   rw [integral_add' (h2.const_mul 4) (hD3e.const_mul 2), integral_const_mul, integral_const_mul,
     h3]
   have e := integral_comp_eval (μ := μ) (i := i) hD3i.aestronglyMeasurable
-  simp only [comp_def, eval]
-  rw [e]
+  simp only [comp_def, eval, e]
   have h0 : 0 ≤ ∫ t, D i t ^ 2 ∂μ i := integral_nonneg fun t => sq_nonneg (D i t)
   gcongr
   exact hR1 i

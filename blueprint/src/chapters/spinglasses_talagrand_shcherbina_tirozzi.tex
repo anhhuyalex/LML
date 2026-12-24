@@ -542,6 +542,8 @@ Use $8(k+4N)\le64N$ and take $K'=64K$. The fourth-moment bound includes one spin
         SpinGlasses.exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le,
         SpinGlasses.exists_integral_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le,
         SpinGlasses.exists_integral_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le,
+        ProbabilityTheory.integral_norm_sq_sub_integral_pow_le,
+        ProbabilityTheory.integral_inner_sub_integral_pow_le,
         ProbabilityTheory.integral_add_pow_two_mul_le}
   \leanok
   \uses{thm:sg-tal:st-maurey, lem:sg-tal:st-moments}
@@ -561,7 +563,9 @@ split $R_{1,2}-\|b\|^2/N$ into $(\sigma^1\cdot\sigma^2-\sigma^1\cdot b)/N$ and
 $(\sigma^1\cdot b-b\cdot b)/N$ and apply Maurey to the two linear functions. For $R_{1,1}$ truncate at
 $a^2=2(K+2)B^*/\kappa$: the function $\min(\|\sigma\|,a)^2/N$ is $2a/N$-Lipschitz, and the remainder is
 controlled by (3.22), Cauchy--Schwarz, the moment bound for $4k\le4N$ and the exponential tail
-$G(\|\sigma\|\ge a)\le e^{-2B^*}$. Average with Lemma~\ref{lem:sg-tal:st-moments}.
+$G(\|\sigma\|\ge a)\le e^{-2B^*}$. Average with Lemma~\ref{lem:sg-tal:st-moments}. The bounds for fixed
+disorder use only $\langle e^{\kappa\|\sigma\|^2/2}\rangle\le e^{KB^*}$ and Maurey's inequality. In Lean they are
+proved for every probability measure with these two properties, and are applied again along the cavity path.
 \end{proof}
 
 \begin{lemma}[Covariance control and gradient bound]\label{lem:sg-tal:st-gradient}
@@ -572,6 +576,7 @@ $G(\|\sigma\|\ge a)\le e^{-2B^*}$. Average with Lemma~\ref{lem:sg-tal:st-moments
         SpinGlasses.abs_sum_deriv_field_mul_sub_le,
         SpinGlasses.norm_integral_smul_deriv_field_sub_mean_le,
         SpinGlasses.hasDerivAt_integral_shcherbinaTirozziGibbs_line,
+        ProbabilityTheory.abs_integral_mul_ridge_derivative_le,
         SpinGlasses.abs_integral_mul_disorderDerivative_le,
         SpinGlasses.exists_hasDerivAt_integral_shcherbinaTirozzi_selfOverlap_line,
         SpinGlasses.exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line}

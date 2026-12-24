@@ -443,7 +443,7 @@ theorem integral_mul_multivariateGaussian_eq_gaussianCovMap (hf : Measurable f)
       simp [ha, dotProduct, Fintype.sum_sum_type, Pi.single_apply, h1, h2]
   have hm : Measurable fun ξ : Unit ⊕ Fin 2 → ℝ => WithLp.toLp 2 fun r => a r ⬝ᵥ ξ :=
     (PiLp.continuous_toLp 2 _).measurable.comp (Measurable.of_eval fun r => by
-      unfold dotProduct
+      simp only [dotProduct]
       fun_prop)
   have hF : Measurable fun x : EuclideanSpace ℝ (Fin 2) => f (x 0) * f (x 1) :=
     (hf.comp (PiLp.continuous_apply 2 _ 0).measurable).mul

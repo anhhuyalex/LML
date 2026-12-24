@@ -61,6 +61,6 @@ theorem contDiffAt_fixedPoint {Q : ℝ × ℝ → ℝ}
     have h0 : Φ (p.1 * √(Q p), p.2) = Q p := (hΦ (p.1 * √(Q p), p.2)).trans (hQ p hp)
     have h1 : x - Φ (r.1 * √x, r.2) = Q p - Φ (p.1 * √(Q p), p.2) := hx
     rw [h0, sub_self, sub_eq_zero] at h1
-    exact fixedPoint_unique hr0 ((hΦ (r.1 * √x, r.2)).symm.trans h1.symm) (hQ r hr0)
+    exact fixedPoint_unique (.inr hr0) ((hΦ (r.1 * √x, r.2)).symm.trans h1.symm) (hQ r hr0)
 
 end SpinGlasses

@@ -32,12 +32,15 @@ The proof follows Section 3.1 word for word with the cavity radius
 4. Gaussian concentration on the convex good disorder set `{B^*_{cav} ≤ L(N+1), ‖g‖ ≤ √(L(N+1))}`
    for `(y/√r, g, g₀)` (or `(g, g₀)` when `r = 0`), combined with the quenched concentration.
 
+Steps 1 and 2 are in this file, step 3 is in `CavityDisorderConcentration.lean`, and step 4 is in
+`CavityConcentration.lean`.
+
 ## Main declarations
 
-* `SpinGlasses.exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le`: Eq. (3.111) for
-  `R_{1,1}` (arbitrary `4 k ≤ N + 1`).
-* `SpinGlasses.exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le`: Eq. (3.111) for
-  `R_{1,2}` (arbitrary `4 k ≤ N + 1`).
+* `SpinGlasses.exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp` and
+  `SpinGlasses.exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le`: step 1.
+* `SpinGlasses.exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le` and
+  `SpinGlasses.exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le`: step 2.
 -/
 
 @[expose] public section
@@ -70,7 +73,7 @@ local notation "cfield[" N ", " t ", " g ", " k ", " σ "]" =>
 section QuenchedMoments
 
 /-- Square integrability of the configuration under the cavity Gibbs measure. -/
-private theorem memLp_id_shcherbinaTirozziCavityGibbs {N M : ℕ}
+theorem memLp_id_shcherbinaTirozziCavityGibbs {N M : ℕ}
     {κ h r rBar t y : ℝ} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
     {u : ℝ → ℝ} (hu : Measurable u) (hu0 : ∀ x, u x ≤ 0)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) :
@@ -371,48 +374,16 @@ theorem exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le
   refine ⟨4 / κ₀ * (4 + K₁), by positivity,
     fun N M k κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD => ?_⟩
   intro G
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have := isProbabilityMeasure_shcherbinaTirozziCavityGibbs
-    (h := h) (y := y) hκ0 hrr ht1 (fun _ => hu) (fun _ => hu0) g g₀
-  set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
-    (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
-  have hNB : ((N : ℝ) + 1) ≤ B := by
-    have h2 : 0 ≤ ∑ i : Fin (N + 1), g₀ i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
-    rw [hB]; linarith [Real.sqrt_nonneg (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2), sq_nonneg y]
-  have hB0 : 0 ≤ B := le_trans (by positivity) hNB
-  have hX0 : 0 ≤ᵐ[G] fun σ : ℝ^(N + 1) => κ / 2 * ‖σ‖ ^ 2 :=
-    ae_of_all _ fun σ => mul_nonneg (by positivity) (sq_nonneg _)
-  obtain ⟨hexp_i, hexp_le⟩ := h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hu
-    hu0 hD
-  have hmom := integral_pow_le_of_integral_exp_le hX0 hexp_i hexp_le k
-  have hpow : ∀ σ : ℝ^(N + 1),
-      ‖σ‖ ^ (2 * k) = (2 / κ) ^ k * (κ / 2 * ‖σ‖ ^ 2) ^ k := fun σ => by
-    rw [← mul_pow, pow_mul]; congr 1; field_simp
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  simp_rw [hpow]
-  refine ⟨hmom.1.const_mul _, ?_⟩
-  rw [integral_const_mul]
-  refine (mul_le_mul_of_nonneg_left hmom.2 (by positivity)).trans ?_
-  have h1 : (k : ℝ) ^ k ≤ (4 * B) ^ k := by
-    refine pow_le_pow_left₀ (Nat.cast_nonneg _) ?_ k
-    have h4 : (k : ℝ) ≤ 4 * ((N : ℝ) + 1) := by exact_mod_cast hk
-    exact h4.trans (mul_le_mul_of_nonneg_left hNB (by norm_num))
-  have h2 : (k : ℝ) ^ k + (K₁ * B) ^ k ≤ ((4 + K₁) * B) ^ k := by
-    refine (add_le_add h1 le_rfl).trans ?_
-    rw [add_mul]
-    exact pow_add_pow_le (by positivity) (mul_nonneg hK₁ hB0) hk0
-  have h3 : (2 / κ) ^ k * 2 ^ k ≤ (4 / κ₀) ^ k := by
-    rw [← mul_pow]
-    refine pow_le_pow_left₀ (by positivity) ?_ k
-    rw [div_mul_eq_mul_div]
-    exact div_le_div₀ (by norm_num) (by norm_num) hκ₀ hκ
-  calc (2 / κ) ^ k * (2 ^ k * ((k : ℝ) ^ k + (K₁ * B) ^ k))
-      = ((2 / κ) ^ k * 2 ^ k) * ((k : ℝ) ^ k + (K₁ * B) ^ k) := by ring
-    _ ≤ (4 / κ₀) ^ k * ((4 + K₁) * B) ^ k :=
-        mul_le_mul h3 h2 (add_nonneg (by positivity) (pow_nonneg (mul_nonneg hK₁ hB0) _))
-          (by positivity)
-    _ = (4 / κ₀ * (4 + K₁) * B) ^ k := by rw [← mul_pow]; ring
+  have := isProbabilityMeasure_shcherbinaTirozziCavityGibbs (h := h) (y := y)
+    (hκ₀.trans_le hκ) hrr ht1 (fun _ => hu) (fun _ => hu0) g g₀
+  obtain ⟨h1, h2⟩ := h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hu hu0 hD
+  obtain ⟨h3, h4⟩ := integrable_and_integral_exp_mul_le_of_le (s := κ₀ / 2) (by fun_prop)
+    (ae_of_all _ fun σ : ℝ^(N + 1) => sq_nonneg ‖σ‖) (by linarith) h1
+  refine integral_norm_pow_two_mul_le_of_integral_exp_le hκ₀ hK₁ (by positivity) h3
+    (h4.trans h2) ?_
+  have h5 : (k : ℝ) ≤ 4 * (N + 1) := by exact_mod_cast hk
+  have h6 : 0 ≤ ∑ i : Fin (N + 1), g₀ i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  linarith [Real.sqrt_nonneg (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2), sq_nonneg y]
 
 end QuenchedMoments
 
@@ -441,6 +412,40 @@ private theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M :
     hκ hA (fun x _ z _ => hlip x z) k
   simpa only [Measure.restrict_univ] using key
 
+/-- The hypotheses of the general concentration theorems for the cavity Gibbs measure. -/
+private theorem concentration_shcherbinaTirozziCavityGibbs {N M : ℕ}
+    {κ₀ κ h r rBar t y K₁ : ℝ} (hκ₀ : 0 < κ₀) (hκ : κ₀ ≤ κ) (hrr : rBar ≤ r) (ht1 : t ≤ 1)
+    {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
+    (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) {G : Measure (ℝ^(N + 1))}
+    (hG : G = volume.tilted
+      fun σ => -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ) {k : ℕ}
+    (hk : k ≤ N + 1) (hle : let G := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ
+      Integrable (fun σ : ℝ^(N + 1) => Real.exp (κ / 2 * ‖σ‖ ^ 2)) G ∧
+        ∫ σ, Real.exp (κ / 2 * ‖σ‖ ^ 2) ∂G ≤ Real.exp (K₁ * (((N : ℝ) + 1) +
+          √(∑ k, ∑ i, g k i ^ 2) + (∑ i, g₀ i ^ 2) + y ^ 2))) :
+    IsProbabilityMeasure G ∧
+      (k : ℝ) ≤ ((N : ℝ) + 1) + √(∑ k, ∑ i, g k i ^ 2) + (∑ i, g₀ i ^ 2) + y ^ 2 ∧
+      (Integrable (fun x : ℝ^(N + 1) => Real.exp (κ₀ / 2 * ‖x‖ ^ 2)) G ∧
+        ∫ x, Real.exp (κ₀ / 2 * ‖x‖ ^ 2) ∂G ≤ Real.exp (K₁ * (((N : ℝ) + 1) +
+          √(∑ k, ∑ i, g k i ^ 2) + (∑ i, g₀ i ^ 2) + y ^ 2))) ∧
+      ∀ {f : ℝ^(N + 1) → ℝ} {A : ℝ}, 0 ≤ A → (∀ x y, |f x - f y| ≤ A * ‖x - y‖) →
+        Integrable (fun x => (f x - ∫ y, f y ∂G) ^ (2 * k)) G ∧
+          ∫ x, (f x - ∫ y, f y ∂G) ^ (2 * k) ∂G ≤ 4 * (8 * k * A ^ 2 / κ₀) ^ k := by
+  have hκ0 := hκ₀.trans_le hκ
+  subst hG
+  have hexp := integrable_and_integral_exp_mul_le_of_le (s := κ₀ / 2) (by fun_prop)
+    (ae_of_all _ fun σ : ℝ^(N + 1) => sq_nonneg ‖σ‖) (by linarith) hle.1
+  refine ⟨isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1
+    (fun _ => hu.measurable_of_univ) (fun _ => hu0) g g₀, ?_,
+    ⟨hexp.1, hexp.2.trans hle.2⟩, fun {f A} hA hf => ?_⟩
+  · have h1 : (k : ℝ) ≤ N + 1 := by exact_mod_cast hk
+    have h2 : 0 ≤ ∑ i, g₀ i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+    linarith [Real.sqrt_nonneg (∑ k, ∑ i, g k i ^ 2), sq_nonneg y]
+  · obtain ⟨h1, h2⟩ := integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le (h := h)
+      (y := y) hκ0 hrr ht1 hu hu0 g g₀ hA hf k
+    exact ⟨h1, h2.trans (by gcongr)⟩
+
 /-- **Quenched overlap concentration for `R_{1,2}` along the cavity path (uniform in `t`):**
 for `k ≤ N + 1`, `⟨(R_{1,2} - ⟨R_{1,2}⟩_t) ^ (2 k)⟩_t ≤ (K k B_cav / (N + 1)²) ^ k`. -/
 theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le
@@ -463,78 +468,16 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le
             (K * k * (((N : ℝ) + 1) +
               Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
               (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2) / ((N : ℝ) + 1) ^ 2) ^ k := by
-  obtain ⟨K₉, hK₉, h319⟩ :=
-    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀
-  refine ⟨128 * K₉ / κ₀, by positivity,
+  obtain ⟨K₁, hK₁, h317⟩ :=
+    exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp κ₀ h₀ D R_diff hκ₀
+  refine ⟨128 * (4 / κ₀ * (4 + K₁)) / κ₀, by positivity,
     fun N M k κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD G hG => ?_⟩
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum := hu.measurable_of_univ
-  have : IsProbabilityMeasure G := by
-    rw [hG]; exact isProbabilityMeasure_shcherbinaTirozziCavityGibbs (h := h) (y := y) hκ0 hrr ht1
-      (fun _ => hum) (fun _ => hu0) g g₀
-  set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
-    (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
-  have hB0 : 0 ≤ B := add_nonneg (add_nonneg (by positivity)
-    (Finset.sum_nonneg fun i _ => sq_nonneg _)) (sq_nonneg y)
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hmom : ∀ j, j ≤ 4 * (N + 1) → Integrable (fun σ : ℝ^(N + 1) => ‖σ‖ ^ (2 * j)) G ∧
-      ∫ σ, ‖σ‖ ^ (2 * j) ∂G ≤ (K₉ * B) ^ j := fun j hj => by
-    rw [hG]
-    exact h319 N M j κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hj hum hu0 hD
-  have hk4 : k ≤ 4 * (N + 1) := by omega
-  have hnorm : Integrable (fun σ : ℝ^(N + 1) => ‖σ‖) G := by
-    refine Integrable.mono' ((integrable_const 1).add (hmom 1 (by omega)).1)
-      continuous_norm.aestronglyMeasurable (ae_of_all _ fun σ => ?_)
-    rw [norm_norm, Pi.add_apply, mul_one]
-    nlinarith [sq_nonneg (‖σ‖ - 1), norm_nonneg σ]
-  have hid : Integrable (fun σ : ℝ^(N + 1) => σ) G :=
-    (integrable_norm_iff aestronglyMeasurable_id).1 hnorm
-  set b : ℝ^(N + 1) := ∫ σ, σ ∂G with hb
-  have hinner : ∀ a : ℝ^(N + 1), ∫ τ, ⟪a, τ⟫ ∂G = ⟪a, b⟫ := fun a => integral_inner hid a
-  set C : ℝ := 8 * k * (K₉ * B) / (((N : ℝ) + 1) ^ 2 * κ) with hC
-  have hMau : ∀ a : ℝ^(N + 1),
-      Integrable (fun τ => (((N : ℝ) + 1)⁻¹ * ⟪a, τ⟫ - ((N : ℝ) + 1)⁻¹ * ⟪a, b⟫) ^ (2 * k)) G ∧
-        ∫ τ, (((N : ℝ) + 1)⁻¹ * ⟪a, τ⟫ - ((N : ℝ) + 1)⁻¹ * ⟪a, b⟫) ^ (2 * k) ∂G ≤
-          4 * (8 * k / (((N : ℝ) + 1) ^ 2 * κ)) ^ k * ‖a‖ ^ (2 * k) := fun a => by
-    have hlip : ∀ x z : ℝ^(N + 1),
-        |((N : ℝ) + 1)⁻¹ * ⟪a, x⟫ - ((N : ℝ) + 1)⁻¹ * ⟪a, z⟫| ≤
-          ‖a‖ / ((N : ℝ) + 1) * ‖x - z‖ := fun x z => by
-      rw [← mul_sub, ← inner_sub_right, abs_mul, abs_of_pos (inv_pos.2 hN0), div_eq_inv_mul,
-        mul_assoc]
-      exact mul_le_mul_of_nonneg_left (abs_real_inner_le_norm _ _) (inv_pos.2 hN0).le
-    have key := integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le (h := h) (y := y)
-      hκ0 hrr ht1 hu hu0 g g₀ (f := fun τ => ((N : ℝ) + 1)⁻¹ * ⟪a, τ⟫)
-      (by positivity : 0 ≤ ‖a‖ / ((N : ℝ) + 1)) hlip k
-    rw [← hG] at key
-    simp only [integral_const_mul, hinner] at key
-    refine ⟨key.1, key.2.trans_eq ?_⟩
-    rw [pow_mul ‖a‖, mul_assoc (4 : ℝ), ← mul_pow]
-    congr 2; field_simp
-  have hPair := integral_prod_inner_sub_mean_pow_le G ((N : ℝ) + 1)⁻¹ hk0
-    (A := 4 * (8 * k / (((N : ℝ) + 1) ^ 2 * κ)) ^ k) (by positivity)
-    (hmom k hk4).1 (hmom k hk4).2 hMau
-  refine ⟨hPair.1, hPair.2.trans ?_⟩
-  have hAC : (4 * (8 * k / (((N : ℝ) + 1) ^ 2 * κ)) ^ k) * (K₉ * B) ^ k = 4 * C ^ k := by
-    rw [hC, mul_assoc, ← mul_pow]
-    congr 2
-    ring
-  rw [hAC]
-  have h44 : (4 : ℝ) ≤ 4 ^ k := le_self_pow₀ (by norm_num) hk0
-  have hbound : (4 : ℝ) ^ k * (4 * C ^ k) ≤ (16 * C) ^ k := by
-    calc (4 : ℝ) ^ k * (4 * C ^ k) ≤ 4 ^ k * (4 ^ k * C ^ k) := by gcongr
-      _ = (16 * C) ^ k := by rw [← mul_pow, ← mul_pow]; congr 1; ring
-  refine hbound.trans ?_
-  refine pow_le_pow_left₀ (by positivity) ?_ k
-  rw [hC]
-  have hnum : 0 ≤ 128 * K₉ * k * B / ((N : ℝ) + 1) ^ 2 := by
-    have := mul_nonneg hK₉ hB0; positivity
-  calc 16 * (8 * k * (K₉ * B) / (((N : ℝ) + 1) ^ 2 * κ))
-      = 128 * K₉ * k * B / ((N : ℝ) + 1) ^ 2 / κ := by field_simp; ring
-    _ ≤ 128 * K₉ * k * B / ((N : ℝ) + 1) ^ 2 / κ₀ :=
-        div_le_div_of_nonneg_left hnum hκ₀ hκ
-    _ = 128 * K₉ / κ₀ * k * B / ((N : ℝ) + 1) ^ 2 := by ring
+  obtain ⟨_, h1, ⟨h2, h3⟩, h4⟩ := concentration_shcherbinaTirozziCavityGibbs hκ₀ hκ hrr ht1 hu
+    hu0 g g₀ hG hk (h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM
+      hu.measurable_of_univ hu0 hD)
+  have h := integral_inner_sub_integral_pow_le hκ₀ hK₁ h1 h2 h3 h4 ((N : ℝ) + 1)⁻¹
+  refine ⟨h.1, h.2.trans_eq ?_⟩
+  rw [inv_pow, ← div_eq_mul_inv]
 
 /-- **Quenched self-overlap concentration for `R_{1,1}` along the cavity path (uniform in `t`):**
 for `k ≤ N + 1`, `⟨(R_{1,1} - ⟨R_{1,1}⟩_t) ^ (2 k)⟩_t ≤ (K k B_cav / (N + 1)²) ^ k`. -/
@@ -558,166 +501,14 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
               (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2) / ((N : ℝ) + 1) ^ 2) ^ k := by
   obtain ⟨K₁, hK₁, h317⟩ :=
     exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp κ₀ h₀ D R_diff hκ₀
-  obtain ⟨K₉, hK₉, h319⟩ :=
-    exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le κ₀ h₀ D R_diff hκ₀
-  refine ⟨512 * (K₁ + 2) / κ₀ ^ 2 + 16 * K₉ ^ 2, by positivity,
+  refine ⟨512 * (K₁ + 2) / κ₀ ^ 2 + 16 * (4 / κ₀ * (4 + K₁)) ^ 2, by positivity,
     fun N M k κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hk hu hu0 hD G hG => ?_⟩
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum := hu.measurable_of_univ
-  have : IsProbabilityMeasure G := by
-    rw [hG]; exact isProbabilityMeasure_shcherbinaTirozziCavityGibbs (h := h) (y := y) hκ0 hrr ht1
-      (fun _ => hum) (fun _ => hu0) g g₀
-  set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
-    (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hBN : ((N : ℝ) + 1) ≤ B := by
-    have h2 : 0 ≤ ∑ i : Fin (N + 1), g₀ i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
-    rw [hB]; linarith [Real.sqrt_nonneg (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2), sq_nonneg y]
-  have hB0 : 0 < B := hN0.trans_le hBN
-  have heven : Even (2 * k) := even_two_mul k
-  have hmom : ∀ j, j ≤ 4 * (N + 1) → Integrable (fun σ : ℝ^(N + 1) => ‖σ‖ ^ (2 * j)) G ∧
-      ∫ σ, ‖σ‖ ^ (2 * j) ∂G ≤ (K₉ * B) ^ j := fun j hj => by
-    rw [hG]
-    exact h319 N M j κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hj hum hu0 hD
-  set a : ℝ := Real.sqrt (2 * (K₁ + 2) * B / κ) with ha
-  have ha0 : 0 ≤ a := Real.sqrt_nonneg _
-  have ha2 : a ^ 2 = 2 * (K₁ + 2) * B / κ := by
-    rw [ha, Real.sq_sqrt (div_nonneg (mul_nonneg (by linarith) hB0.le) hκ0.le)]
-  set f : ℝ^(N + 1) → ℝ := fun σ => ((N : ℝ) + 1)⁻¹ * min ‖σ‖ a ^ 2 with hf
-  set φ : ℝ^(N + 1) → ℝ := fun σ => ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 - f σ with hφ
-  have hfm : Measurable f := by fun_prop
-  have hφm : Measurable φ := by fun_prop
-  have hlip : ∀ x z : ℝ^(N + 1), |f x - f z| ≤ 2 * a / ((N : ℝ) + 1) * ‖x - z‖ := fun x z => by
-    rw [hf]
-    simp only [← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hN0), div_eq_inv_mul, mul_assoc]
-    exact mul_le_mul_of_nonneg_left ((abs_min_norm_sq_sub_le ha0 x z).trans_eq (mul_assoc _ _ _))
-      (inv_pos.2 hN0).le
-  have hfMau := integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le (h := h) (y := y)
-    hκ0 hrr ht1 hu hu0 g g₀ (by positivity : 0 ≤ 2 * a / ((N : ℝ) + 1)) hlip k
-  rw [← hG] at hfMau
-  have hfb : ∀ σ, |f σ| ≤ ((N : ℝ) + 1)⁻¹ * a ^ 2 := fun σ => by
-    have h1 : 0 ≤ min ‖σ‖ a := le_min (norm_nonneg _) ha0
-    rw [hf, abs_of_nonneg (mul_nonneg (inv_pos.2 hN0).le (sq_nonneg _))]
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h1 (min_le_right _ _) 2)
-      (inv_pos.2 hN0).le
-  have hfi : Integrable f G := Integrable.of_bound hfm.aestronglyMeasurable _
-    (ae_of_all _ fun σ => by simpa only [Real.norm_eq_abs] using hfb σ)
-  have hsq : Integrable (fun σ : ℝ^(N + 1) => ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2) G :=
-    (by simpa using (hmom 1 (by omega)).1 : Integrable
-      (fun σ : ℝ^(N + 1) => ‖σ‖ ^ 2) G).const_mul _
-  set S : Set (ℝ^(N + 1)) := {σ | a ≤ ‖σ‖} with hS
-  have hSm : MeasurableSet S := measurableSet_le measurable_const measurable_norm
-  have hGS : G.real S ≤ Real.exp (-(2 * B)) := by
-    obtain ⟨hexp, hbound⟩ := h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM hum
-      hu0 hD
-    rw [← hG] at hexp hbound
-    have h1 : Real.exp (κ / 2 * a ^ 2) * G.real S ≤ Real.exp (K₁ * B) := by
-      refine le_trans ?_ hbound
-      have h2 := mul_meas_ge_le_integral_of_nonneg
-        (μ := G) (f := fun σ : ℝ^(N + 1) => Real.exp (κ / 2 * ‖σ‖ ^ 2))
-        (ae_of_all _ fun _ => (Real.exp_pos _).le) hexp (Real.exp (κ / 2 * a ^ 2))
-      refine le_trans (mul_le_mul_of_nonneg_left (measureReal_mono ?_ (measure_ne_top G _))
-        (Real.exp_pos _).le) h2
-      intro σ (hσ : a ≤ ‖σ‖)
-      exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ha0 hσ 2)
-        (by positivity))
-    have h3 : κ / 2 * a ^ 2 = (K₁ + 2) * B := by rw [ha2]; field_simp
-    rw [h3] at h1
-    refine le_of_mul_le_mul_left (h1.trans_eq ?_) (Real.exp_pos ((K₁ + 2) * B))
-    rw [← Real.exp_add]; congr 1; ring
-  set Q : ℝ^(N + 1) → ℝ := fun σ => ((N : ℝ) + 1)⁻¹ ^ (2 * k) * ‖σ‖ ^ (2 * (2 * k)) with hQ
-  have hφpt : ∀ σ, φ σ ^ (2 * k) ≤ S.indicator Q σ := fun σ => by
-    by_cases hσ : a ≤ ‖σ‖
-    · rw [Set.indicator_of_mem (show σ ∈ S from hσ)]
-      simp only [hQ]
-      rw [pow_mul ‖σ‖, ← mul_pow]
-      have h0 : 0 ≤ φ σ := by
-        have : min ‖σ‖ a ^ 2 ≤ ‖σ‖ ^ 2 :=
-          pow_le_pow_left₀ (le_min (norm_nonneg _) ha0) (min_le_left _ _) 2
-        simp only [hφ, hf]
-        exact sub_nonneg.2 (mul_le_mul_of_nonneg_left this (inv_pos.2 hN0).le)
-      refine pow_le_pow_left₀ h0 ?_ _
-      simp only [hφ, hf]
-      exact sub_le_self _ (mul_nonneg (inv_pos.2 hN0).le (sq_nonneg _))
-    · have h0 : φ σ = 0 := by
-        simp only [hφ, hf, min_eq_left (le_of_not_ge hσ), sub_self]
-      rw [h0, zero_pow (by omega), Set.indicator_of_notMem (show σ ∉ S from hσ)]
-  have h4k' : 4 * k ≤ 4 * (N + 1) := by omega
-  have eQ : ∀ σ, Q σ ^ 2 = (((N : ℝ) + 1)⁻¹ ^ (2 * k)) ^ 2 * ‖σ‖ ^ (2 * (4 * k)) := fun σ => by
-    simp only [hQ]; rw [mul_pow, ← pow_mul ‖σ‖]; congr 2; ring
-  have hQL : MemLp Q 2 G := by
-    refine (memLp_two_iff_integrable_sq (by fun_prop)).2 ?_
-    simp_rw [eQ]; exact (hmom _ h4k').1.const_mul _
-  have hQi : Integrable (S.indicator Q) G := (hQL.integrable one_le_two).indicator hSm
-  have hφki : Integrable (fun σ => φ σ ^ (2 * k)) G :=
-    Integrable.mono' hQi (hφm.pow_const _).aestronglyMeasurable (ae_of_all _ fun σ => by
-      rw [Real.norm_of_nonneg (heven.pow_nonneg _)]; exact hφpt σ)
-  set T : ℝ := (K₉ * B / ((N : ℝ) + 1)) ^ (2 * k) with hT
-  have hKB : 0 ≤ K₉ * B := mul_nonneg hK₉ hB0.le
-  have hQ2 : ∫ σ, Q σ ^ 2 ∂G ≤ T ^ 2 := by
-    simp_rw [eQ]; rw [integral_const_mul]
-    refine (mul_le_mul_of_nonneg_left (hmom _ h4k').2 (by positivity)).trans_eq ?_
-    rw [hT, div_eq_inv_mul]; ring_nf
-  have hφI : ∫ σ, φ σ ^ (2 * k) ∂G ≤ Real.exp (-B) * T := by
-    refine (integral_mono hφki hQi hφpt).trans ?_
-    rw [integral_indicator hSm]
-    refine (Real.le_norm_self _).trans (norm_setIntegral_le_mul_of_integral_sq_le hSm
-      (measure_ne_top _ _) hQL (Real.exp_pos _).le (pow_nonneg (div_nonneg hKB hN0.le) _)
-      (hGS.trans_eq ?_) (by simpa only [Real.norm_eq_abs, sq_abs] using hQ2))
-    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
-  have hφsym := integral_sub_integral_pow_two_mul_le (μ := G) (f := φ) (m := 0) (k := k)
-    hφm.aestronglyMeasurable (by simpa only [sub_zero] using hφki)
-  simp only [sub_zero] at hφsym
-  have hsum := integral_add_pow_two_mul_le (μ := G) (X := fun σ => f σ - ∫ τ, f τ ∂G)
-    (Y := fun σ => φ σ - ∫ τ, φ τ ∂G) (hfm.sub_const _).aestronglyMeasurable
-    (hφm.sub_const _).aestronglyMeasurable hfMau.1 hφsym.1
-  have e : (fun σ : ℝ^(N + 1) =>
-      (((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 - ∫ τ, ((N : ℝ) + 1)⁻¹ * ‖τ‖ ^ 2 ∂G) ^ (2 * k)) =
-      fun σ => ((f σ - ∫ τ, f τ ∂G) + (φ σ - ∫ τ, φ τ ∂G)) ^ (2 * k) := funext fun σ => by
-    have : ∫ τ, φ τ ∂G = (∫ τ, ((N : ℝ) + 1)⁻¹ * ‖τ‖ ^ 2 ∂G) - ∫ τ, f τ ∂G := integral_sub hsq hfi
-    rw [this, hφ]; congr 1; ring
-  rw [e]
-  refine ⟨hsum.1, hsum.2.trans ?_⟩
-  set x : ℝ := 64 * (K₁ + 2) * k * B / (((N : ℝ) + 1) ^ 2 * κ ^ 2) with hx
-  set y' : ℝ := K₉ ^ 2 * k * B / ((N : ℝ) + 1) ^ 2 with hy'
-  have hK2 : 0 ≤ K₁ + 2 := by linarith
-  have hx0 : 0 ≤ x := by
-    rw [hx]
-    exact div_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hK2)
-      (Nat.cast_nonneg k)) hB0.le) (by positivity)
-  have hy0 : 0 ≤ y' := by have := hB0.le; positivity
-  have hX : ∫ σ, (f σ - ∫ τ, f τ ∂G) ^ (2 * k) ∂G ≤ 4 * x ^ k := by
-    refine hfMau.2.trans_eq ?_
-    congr 2; rw [hx, div_pow, mul_pow, ha2]; field_simp; ring
-  have hY : ∫ σ, (φ σ - ∫ τ, φ τ ∂G) ^ (2 * k) ∂G ≤ (4 * y') ^ k := by
-    refine hφsym.2.trans ?_
-    have h1 : Real.exp (-B) * T ≤ y' ^ k :=
-      (Real.exp_neg_mul_pow_two_mul_le hB0 (K₉ * B / ((N : ℝ) + 1)) k).trans_eq (by
-        rw [hy']
-        congr 1
-        field_simp)
-    refine (mul_le_mul_of_nonneg_left (hφI.trans h1) (by positivity)).trans_eq ?_
-    rw [pow_mul, ← mul_pow]; norm_num
-  calc (2 : ℝ) ^ (2 * k - 1) * ((∫ σ, (f σ - ∫ τ, f τ ∂G) ^ (2 * k) ∂G) +
-        ∫ σ, (φ σ - ∫ τ, φ τ ∂G) ^ (2 * k) ∂G)
-      ≤ 2 ^ (2 * k - 1) * (4 * x ^ k + (4 * y') ^ k) :=
-        mul_le_mul_of_nonneg_left (add_le_add hX hY) (by positivity)
-    _ ≤ (8 * x + 16 * y') ^ k := two_pow_mul_four_mul_pow_add_le hx0 hy0 hk0
-    _ ≤ ((512 * (K₁ + 2) / κ₀ ^ 2 + 16 * K₉ ^ 2) * k * B / ((N : ℝ) + 1) ^ 2) ^ k := by
-        refine pow_le_pow_left₀ (by linarith) ?_ k
-        have e1 : (512 * (K₁ + 2) / κ₀ ^ 2 + 16 * K₉ ^ 2) * k * B / ((N : ℝ) + 1) ^ 2 =
-            512 * (K₁ + 2) * k * B / ((N : ℝ) + 1) ^ 2 / κ₀ ^ 2 + 16 * y' := by
-          rw [hy']; ring
-        have e2 : 8 * x = 512 * (K₁ + 2) * k * B / ((N : ℝ) + 1) ^ 2 / κ ^ 2 := by
-          rw [hx]; field_simp; ring
-        rw [e1, e2]
-        have h0 : 0 ≤ 512 * (K₁ + 2) * k * B / ((N : ℝ) + 1) ^ 2 :=
-          div_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hK2)
-            (Nat.cast_nonneg k)) hB0.le) (by positivity)
-        exact add_le_add (div_le_div_of_nonneg_left h0 (pow_pos hκ₀ 2)
-          (pow_le_pow_left₀ hκ₀.le hκ 2)) le_rfl
+  obtain ⟨_, h1, ⟨h2, h3⟩, h4⟩ := concentration_shcherbinaTirozziCavityGibbs hκ₀ hκ hrr ht1 hu
+    hu0 g g₀ hG hk (h317 N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM
+      hu.measurable_of_univ hu0 hD)
+  have h := integral_norm_sq_sub_integral_pow_le hκ₀ hK₁ h1 h2 h3 h4 ((N : ℝ) + 1)⁻¹
+  refine ⟨h.1, h.2.trans_eq ?_⟩
+  rw [inv_pow, ← div_eq_mul_inv]
 
 end QuenchedConcentration
 

@@ -9,24 +9,21 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapConcentration
 
 /-!
-# The Shcherbina--Tirozzi model: uniform-in-`t` disorder concentration along the cavity path
+# The Shcherbina--Tirozzi model: the overlaps along the cavity path as functions of the disorder
 
-This file finishes the uniform-in-`t` Section 3.1 overlap concentration along the cavity path
-`H_{N,M,t}` of Eq. (3.61) on `ℝ^(N+1)`, giving **Talagrand, Eq. (3.111)** (uniform-in-`t`
-Theorem 3.1.18):
-```
-ν_t ((R_{1,1} - ρ_t) ^ (2 k)) ≤ (K k / (N + 1)) ^ k,
-ν_t ((R_{1,2} - q_t) ^ (2 k)) ≤ (K k / (N + 1)) ^ k,
-```
-for `4 k ≤ N + 1`, where `q_t = ν_t(R_{1,2})`, `ρ_t = ν_t(R_{1,1})`, and `K` depends only on
-`κ₀, h₀, D, R, R_diff`.
+Along the cavity path `H_{N,M,t}` of Eq. (3.61) on `ℝ^(N+1)`, the Gibbs averages `⟨R_{1,1}⟩_t` and
+`⟨R_{1,2}⟩_t` are differentiable along every line of the disorder `(y, g, g₀)`, and the square of
+the derivative is at most `K (B / (N + 1)² + B² ‖g‖² / (N + 1)⁴)` times the squared length of the
+direction, where `B` is the cavity radius. The constant is uniform in `t ∈ [0, 1]`. This is
+Talagrand's Proposition 3.1.16 for the cavity path. It is a step in the proof of Eq. (3.111),
+which is in `CavityConcentration.lean`.
 
 ## Main declarations
 
-* `SpinGlasses.exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_pow_le`: Eq. (3.111) for
-  `R_{1,1}`.
-* `SpinGlasses.exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le`: Eq. (3.111) for
-  `R_{1,2}`.
+* `SpinGlasses.exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line`: the
+  derivative of `⟨R_{1,1}⟩_t`.
+* `SpinGlasses.exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line`: the derivative
+  of `⟨R_{1,2}⟩_t`.
 -/
 
 @[expose] public section
@@ -343,6 +340,23 @@ private theorem hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line {N M : ℕ
       _ = b σ := by
           dsimp only [b]; rw [sub_eq_add_neg, Real.exp_add, neg_mul]; ring
 
+/-- The norm of the direction in which the external field and the last coordinate move. -/
+private theorem norm_cavity_field_direction_le {N : ℕ} (h y : ℝ) {t A : ℝ} (hA : 0 ≤ A)
+    (ht0 : 0 ≤ t) (x : Fin (N + 1) → ℝ) :
+    ‖(WithLp.toLp 2 fun i => h * x i : ℝ^(N + 1)) +
+        (√(1 - t) * y) • EuclideanSpace.single (Fin.last N) (1 : ℝ)‖ ≤
+      (|h| + 1) * √(A + (∑ i, x i ^ 2) + y ^ 2) := by
+  have hx : 0 ≤ ∑ i, x i ^ 2 := by positivity
+  refine (norm_add_le _ _).trans ((add_le_add ?_ ?_).trans_eq (add_mul _ _ _).symm)
+  · simp only [EuclideanSpace.norm_eq, Real.norm_eq_abs, sq_abs, mul_pow, ← Finset.mul_sum]
+    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs]
+    exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (by linarith [sq_nonneg y]))
+      (abs_nonneg h)
+  · rw [norm_smul, PiLp.norm_single, norm_one, mul_one, norm_mul,
+      Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_eq_abs]
+    exact mul_le_mul (Real.sqrt_le_one.2 (by linarith)) (Real.abs_le_sqrt (by linarith))
+      (abs_nonneg _) zero_le_one
+
 /-- **Covariance bound for the cavity disorder derivative:** for a centered `f ∈ L²(G)` and the
 directional derivative `X` of `-H_{N,M,t}` in direction `(Δy, Δg, Δg₀)`,
 `|⟨f X⟩_t| ≤ √(32 ⟨f²⟩_t / κ) (D √(M / (N+1)) + |h| + 1 + D ‖g‖ ‖⟨σ⟩_t‖ / (N+1))
@@ -365,208 +379,52 @@ private theorem abs_integral_mul_cavityDisorderDerivative_le {N M : ℕ}
       Real.sqrt ((∑ k : Fin M, ∑ i : Fin (N + 1), Δg k i ^ 2) +
         (∑ i : Fin (N + 1), Δg₀ i ^ 2) + Δy ^ 2) := by
   have hum := hu.measurable_of_univ
-  have hcast : ∀ i : Fin N, (i.castSucc : Fin (N + 1)) ≠ Fin.last N :=
-    fun i => (Fin.castSucc_lt_last i).ne
   have : IsProbabilityMeasure G := by
     rw [hG]
     exact isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ hrr ht1 (fun _ => hum) (fun _ => hu0)
       g g₀
   have hid : MemLp (fun σ : ℝ^(N + 1) => σ) 2 G := by
     rw [hG]
-    have hconf : ∀ σ : ℝ^(N + 1),
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ ≤
-          0 + (|h| * ∑ i, |g₀ i| + |y|) * ‖σ‖ - κ * ‖σ‖ ^ 2 := fun σ => by
-      rw [zero_add]; exact neg_shcherbinaTirozziCavityHamiltonian_le κ h y hrr ht0 ht1
-        (fun _ => hu0) g g₀ σ
-    exact_mod_cast memLp_of_poly_bound_of_confining hκ
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y (fun _ => hum) g
-        g₀).neg.aestronglyMeasurable hconf
-      (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
+    exact memLp_id_shcherbinaTirozziCavityGibbs hκ hrr ht0 ht1 hum hu0 g g₀
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  set b : ℝ^(N + 1) := ∫ σ, σ ∂G with hb
-  set Φ : ℝ := Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) with hΦ
-  have hΦ0 : 0 ≤ Φ := Real.sqrt_nonneg _
-  set A : ℝ := ∑ k : Fin M, ∑ i : Fin (N + 1), Δg k i ^ 2 with hA
-  set A₀ : ℝ := ∑ i : Fin (N + 1), Δg₀ i ^ 2 with hA₀
-  have hA0 : 0 ≤ A := Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have hA00 : 0 ≤ A₀ := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  set δ : ℝ := Real.sqrt (A + A₀ + Δy ^ 2) with hδ
-  have hfield : ∀ k : Fin M, Measurable fun σ : ℝ^(N + 1) =>
-      deriv u cfield[N, t, g, k, σ] := fun k =>
-    (measurable_deriv u).comp (by
-      have hc : Continuous fun σ : ℝ^(N + 1) => cfield[N, t, g, k, σ] := by fun_prop
-      exact hc.measurable)
-  set φ : Fin M → ℝ^(N + 1) → ℝ := fun k σ => f σ * deriv u cfield[N, t, g, k, σ] with hφ
-  have hφb : ∀ k σ, ‖φ k σ‖ ≤ D * ‖f σ‖ := fun k σ => by
-    rw [hφ, norm_mul, mul_comm D]
-    exact mul_le_mul_of_nonneg_left (hD1 _) (norm_nonneg _)
-  have hφL : ∀ k, MemLp (φ k) 2 G := fun k =>
-    hf.of_le_mul (hf.aestronglyMeasurable.mul (hfield k).aestronglyMeasurable) (ae_of_all _ (hφb k))
+  set e_last : ℝ^(N + 1) := EuclideanSpace.single (Fin.last N) (1 : ℝ) with he
   set v : Fin M → ℝ^(N + 1) := fun k => WithLp.toLp 2 fun i =>
-    (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * Δg k i) with hv
-  have hv_inner : ∀ k σ, ⟪v k, σ⟫ = cfield[N, t, Δg, k, σ] := fun k σ => by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
-      Fin.sum_univ_castSucc (n := N)]
-    simp only [v, hcast, reduceIte, one_mul, mul_add, Finset.mul_sum]
-    congr 1
-    · exact Finset.sum_congr rfl fun i _ => by ring
-    · ring
-  set d₀ : ℝ^(N + 1) := WithLp.toLp 2 Δg₀ with hd₀
-  set e_last : ℝ^(N + 1) := EuclideanSpace.single (Fin.last N) (1 : ℝ) with he_last
-  -- Maurey covariance bounds for `σ` and `U σ`
-  set w : Fin M → ℝ^(N + 1) := fun k => ∫ σ, φ k σ • (σ - b) ∂G with hw
-  have hwn : ∀ k, ‖w k‖ ≤ D * Φ := fun k => by
-    refine (norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1 hu hu0
-      g g₀ G hG (F := fun σ : ℝ^(N + 1) => σ) zero_le_one (fun σ τ => (one_mul _).ge)
-      (hφL k)).trans ?_
-    rw [one_mul]
-    have h1 : ∫ σ, φ k σ ^ 2 ∂G ≤ D ^ 2 * ∫ σ, f σ ^ 2 ∂G := by
-      rw [← integral_const_mul]
-      refine integral_mono (hφL k).integrable_sq (hf.integrable_sq.const_mul _) fun σ => ?_
-      have := pow_le_pow_left₀ (norm_nonneg _) (hφb k σ) 2
-      simpa only [mul_pow, Real.norm_eq_abs, sq_abs] using this
-    refine (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left h1 (by positivity))).trans_eq ?_
-    rw [hΦ, show 32 / κ * (D ^ 2 * ∫ σ, f σ ^ 2 ∂G) =
-      D ^ 2 * (32 / κ * ∫ σ, f σ ^ 2 ∂G) by ring, Real.sqrt_mul (sq_nonneg D), Real.sqrt_sq hD0]
-  set z : ℝ^(N + 1) := ∫ σ, f σ • (σ - b) ∂G with hz
-  have hzn : ‖z‖ ≤ Φ := by
-    have h := norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1 hu hu0
-      g g₀ G hG (F := fun σ : ℝ^(N + 1) => σ) zero_le_one (fun σ τ => (one_mul _).ge) hf
-    rwa [one_mul] at h
-  set U : ℝ^(N + 1) → ℝ^M := fun σ => WithLp.toLp 2 fun k => deriv u cfield[N, t, g, k, σ] with hU
-  set V : ℝ^M := ∫ σ, f σ • (U σ - ∫ τ, U τ ∂G) ∂G with hV
-  have hVn : ‖V‖ ≤ D * ((Real.sqrt (N + 1))⁻¹ * ‖Matrix.of g‖) * Φ :=
-    norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1 hu hu0
-      g g₀ G hG (F := U) (by positivity)
-      (fun σ τ => norm_cavity_deriv_field_sub_le ht0 ht1 hD2 g σ τ)
-      hf
-  have hUm : Measurable U := (WithLp.measurable_toLp 2 (Fin M → ℝ)).comp
-    (Measurable.of_eval fun k => hfield k)
-  have hUL : MemLp U 2 G := by
-    refine MemLp.of_bound hUm.aestronglyMeasurable (Real.sqrt (M * D ^ 2)) (ae_of_all _ fun σ => ?_)
-    rw [EuclideanSpace.norm_eq]
-    refine Real.sqrt_le_sqrt ((Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) =>
-      pow_le_pow_left₀ (norm_nonneg _) (show ‖U σ k‖ ≤ D from hD1 _) 2).trans_eq ?_)
-    simp
-  have hVk : ∀ k, V k = ∫ σ, φ k σ ∂G := fun k => by
-    have h := (integral_smul_apply_eq_apply_integral_smul_sub_add hf hUL
-      (EuclideanSpace.proj (𝕜 := ℝ) k) (∫ τ, U τ ∂G)).2
-    rw [hf0, zero_smul, add_zero] at h
-    exact h.symm
-  -- Expand `⟨f X⟩`
-  have hterm : ∀ k, Integrable (fun σ => φ k σ * ⟪v k, σ⟫) G ∧
-      ∫ σ, φ k σ * ⟪v k, σ⟫ ∂G = ⟪v k, w k⟫ + V k * ⟪v k, b⟫ := fun k => by
-    rw [hVk]
-    exact integral_smul_apply_eq_apply_integral_smul_sub_add (hφL k) hid (innerSL ℝ (v k)) b
-  have hlast_g0 : Integrable (fun σ => f σ * ⟪d₀, σ⟫) G ∧ ∫ σ, f σ * ⟪d₀, σ⟫ ∂G = ⟪d₀, z⟫ := by
-    have h := integral_smul_apply_eq_apply_integral_smul_sub_add hf hid (innerSL ℝ d₀) b
-    rw [hf0, zero_smul, add_zero] at h; exact h
-  have hlast_y : Integrable (fun σ => f σ * ⟪e_last, σ⟫) G ∧
-      ∫ σ, f σ * ⟪e_last, σ⟫ ∂G = ⟪e_last, z⟫ := by
-    have h := integral_smul_apply_eq_apply_integral_smul_sub_add hf hid (innerSL ℝ e_last) b
-    rw [hf0, zero_smul, add_zero] at h; exact h
-  have hfX : ∫ σ, f σ * X σ ∂G =
-      (∑ k, (⟪v k, w k⟫ + V k * ⟪v k, b⟫)) + h * ⟪d₀, z⟫ +
-        Real.sqrt (1 - t) * Δy * ⟪e_last, z⟫ := by
-    have e : (fun σ => f σ * X σ) = fun σ =>
-        (∑ k, φ k σ * ⟪v k, σ⟫) + h * (f σ * ⟪d₀, σ⟫) +
-          (Real.sqrt (1 - t) * Δy) * (f σ * ⟪e_last, σ⟫) := funext fun σ => by
-      have h2 : ∑ i, Δg₀ i * σ i = ⟪d₀, σ⟫ := by
-        have := EuclideanSpace.inner_toLp_const_mul_eq 1 Δg₀ σ; simpa only [one_mul] using this.symm
-      have h3 : σ (Fin.last N) = ⟪e_last, σ⟫ := by
-        rw [he_last, EuclideanSpace.inner_single_left]; simp
-      rw [hX, h2]
-      simp only [hφ, hv_inner]
-      rw [mul_add, mul_add, Finset.mul_sum, ← h3]
-      congr 1
-      · congr 1
-        · exact Finset.sum_congr rfl fun k _ => (mul_assoc _ _ _).symm
-        · ring
-      · ring
-    have hsum : Integrable (fun σ => ∑ k, φ k σ * ⟪v k, σ⟫) G :=
-      integrable_finsetSum _ fun k _ => (hterm k).1
-    have h12 : Integrable (fun σ => (∑ k, φ k σ * ⟪v k, σ⟫) + h * (f σ * ⟪d₀, σ⟫)) G :=
-      hsum.add (hlast_g0.1.const_mul h)
-    rw [e, integral_add h12 (hlast_y.1.const_mul _),
-      integral_add hsum (hlast_g0.1.const_mul h),
-      integral_finsetSum _ fun k _ => (hterm k).1, integral_const_mul, integral_const_mul,
-      hlast_g0.2, hlast_y.2]
-    congr 2
-    exact Finset.sum_congr rfl fun k _ => (hterm k).2
-  -- Norms of the direction
-  have hvn : ∑ k, ‖v k‖ ^ 2 ≤ ((N : ℝ) + 1)⁻¹ * A := by
-    rw [hA, Finset.mul_sum]
-    refine Finset.sum_le_sum fun k _ => ?_
-    rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-    refine Finset.sum_le_sum fun i _ => ?_
-    dsimp only [v]
-    rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), mul_pow]
-    refine mul_le_mul_of_nonneg_left (mul_le_of_le_one_left (sq_nonneg _) ?_) (by positivity)
+    (√(N + 1))⁻¹ * ((if i = Fin.last N then √t else 1) * Δg k i) with hv
+  have hcast (i : Fin N) : (i.castSucc : Fin (N + 1)) ≠ Fin.last N := (Fin.castSucc_lt_last i).ne
+  have hvi (k : Fin M) (σ : ℝ^(N + 1)) : ⟪v k, σ⟫ = cfield[N, t, Δg, k, σ] := by
+    simp only [hv, EuclideanSpace.inner_toLp_const_mul_eq, Fin.sum_univ_castSucc, hcast, ite_true,
+      ite_false, one_mul, mul_assoc]
+  have key := abs_integral_mul_ridge_derivative_le (c := 32 / κ) (by positivity) hD0
+    (ψ := fun (k : Fin M) σ => deriv u cfield[N, t, g, k, σ])
+    (fun k => Measurable.aestronglyMeasurable (by fun_prop)) (fun k σ => hD1 _) v
+    ((WithLp.toLp 2 fun i => h * Δg₀ i) + (√(1 - t) * Δy) • e_last) hid
+    (fun {φ} hφ => (norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1
+      hu hu0 g g₀ G hG (F := fun σ : ℝ^(N + 1) => σ) zero_le_one (fun σ τ => (one_mul _).ge)
+      hφ).trans_eq (one_mul _)) hf hf0
+    (norm_integral_smul_sub_mean_cavity_le_of_lipschitz (h := h) (y := y) hκ hrr ht1 hu hu0 g g₀ G
+      hG (by positivity) (fun σ τ => norm_cavity_deriv_field_sub_le ht0 ht1 hD2 g σ τ) hf)
+    (X := X) fun σ => by
+      simp only [hvi, hX, inner_add_left, EuclideanSpace.inner_toLp_const_mul_eq,
+        real_inner_smul_left, he, EuclideanSpace.inner_single_left, map_one, one_mul, add_assoc]
+  refine key.trans ((mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)).trans_eq
+    (mul_assoc _ _ _).symm)
+  have hA : 0 ≤ ∑ k, ∑ i, Δg k i ^ 2 := by positivity
+  have hA₀ : 0 ≤ ∑ i, Δg₀ i ^ 2 := by positivity
+  set δ := √((∑ k, ∑ i, Δg k i ^ 2) + (∑ i, Δg₀ i ^ 2) + Δy ^ 2) with hδ
+  have hvn : √(∑ k, ‖v k‖ ^ 2) ≤ (√(N + 1))⁻¹ * δ := by
+    simp only [hv, EuclideanSpace.real_norm_sq_eq, mul_pow, ← Finset.mul_sum]
+    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)]
+    refine mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ?_) (by positivity)
+    refine le_trans (Finset.sum_le_sum fun k _ => Finset.sum_le_sum fun i _ =>
+      mul_le_of_le_one_left (sq_nonneg _) ?_) (by linarith [sq_nonneg Δy])
     split
-    · rw [Real.sq_sqrt ht0]; exact ht1
+    · rwa [Real.sq_sqrt ht0]
     · norm_num
-  have hsA : Real.sqrt A ≤ δ := Real.sqrt_le_sqrt (by linarith [sq_nonneg Δy])
-  have hsumv : ∑ k, ‖v k‖ ≤ Real.sqrt (M / ((N : ℝ) + 1)) * δ := by
-    have h1 : (∑ k, ‖v k‖) ^ 2 ≤ M / ((N : ℝ) + 1) * A := by
-      have h2 := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k => ‖v k‖)
-      rw [Finset.card_univ, Fintype.card_fin] at h2
-      exact h2.trans ((mul_le_mul_of_nonneg_left hvn (Nat.cast_nonneg M)).trans_eq (by ring))
-    refine (Real.le_sqrt_of_sq_le h1).trans ?_
-    rw [Real.sqrt_mul (by positivity)]
-    exact mul_le_mul_of_nonneg_left hsA (Real.sqrt_nonneg _)
-  have hsumV : ∑ k, ‖v k‖ * |V k| ≤ D * ‖Matrix.of g‖ * Φ / ((N : ℝ) + 1) * δ := by
-    have h1 : ∑ k, ‖v k‖ * |V k| ≤ Real.sqrt (∑ k, ‖v k‖ ^ 2) * ‖V‖ := by
-      rw [EuclideanSpace.norm_eq]; simp only [Real.norm_eq_abs]
-      exact Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun k => ‖v k‖) fun k => |V k|
-    have h2 : Real.sqrt (∑ k, ‖v k‖ ^ 2) ≤ (Real.sqrt (N + 1))⁻¹ * δ := by
-      refine (Real.sqrt_le_sqrt hvn).trans ?_
-      rw [Real.sqrt_mul (inv_nonneg.2 hN0.le), Real.sqrt_inv]
-      exact mul_le_mul_of_nonneg_left hsA (inv_nonneg.2 (Real.sqrt_nonneg _))
-    refine h1.trans ((mul_le_mul h2 hVn (norm_nonneg _)
-      (mul_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _))).trans_eq ?_)
-    have hsq : (Real.sqrt (N + 1))⁻¹ * (Real.sqrt (N + 1))⁻¹ = ((N : ℝ) + 1)⁻¹ :=
-      Real.inv_sqrt_mul_self hN0.le
-    rw [div_eq_mul_inv, ← hsq]; ring
-  have hd₀n : ‖d₀‖ ≤ δ := by
-    have e : ‖d₀‖ = Real.sqrt A₀ := by
-      rw [EuclideanSpace.norm_eq]; simp only [Real.norm_eq_abs, sq_abs]; rfl
-    rw [e]; exact Real.sqrt_le_sqrt (by linarith [sq_nonneg Δy])
-  have hΔy_le : |Δy| ≤ δ := by
-    rw [← Real.sqrt_sq_eq_abs]
-    exact Real.sqrt_le_sqrt (by linarith)
-  have h1 : |∑ k, (⟪v k, w k⟫ + V k * ⟪v k, b⟫)| ≤
-      D * Φ * ∑ k, ‖v k‖ + ‖b‖ * ∑ k, ‖v k‖ * |V k| := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
-    refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · refine (abs_real_inner_le_norm _ _).trans ?_
-      rw [mul_comm (D * Φ)]
-      exact mul_le_mul_of_nonneg_left (hwn k) (norm_nonneg _)
-    · rw [abs_mul]
-      refine (mul_le_mul_of_nonneg_left (abs_real_inner_le_norm _ _) (abs_nonneg _)).trans_eq ?_
-      ring
-  have h2 : |h * ⟪d₀, z⟫| ≤ |h| * (δ * Φ) := by
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left ((abs_real_inner_le_norm _ _).trans
-      (mul_le_mul hd₀n hzn (norm_nonneg _) (Real.sqrt_nonneg _))) (abs_nonneg h)
-  have h3_y : |Real.sqrt (1 - t) * Δy * ⟪e_last, z⟫| ≤ 1 * (δ * Φ) := by
-    rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
-    have hs1 : Real.sqrt (1 - t) ≤ 1 := Real.sqrt_le_one.2 (by linarith)
-    have he1 : |⟪e_last, z⟫| ≤ Φ := by
-      refine (abs_real_inner_le_norm _ _).trans ?_
-      simp [e_last, hzn]
-    calc Real.sqrt (1 - t) * |Δy| * |⟪e_last, z⟫|
-        ≤ 1 * |Δy| * |⟪e_last, z⟫| :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hs1 (abs_nonneg _)) (abs_nonneg _)
-      _ = |Δy| * |⟪e_last, z⟫| := by rw [one_mul]
-      _ ≤ δ * Φ := mul_le_mul hΔy_le he1 (abs_nonneg _) (Real.sqrt_nonneg _)
-  rw [hfX]
-  refine (abs_add_le _ _).trans
-    ((add_le_add ((abs_add_le _ _).trans (add_le_add h1 h2)) h3_y).trans ?_)
-  have h3 := mul_le_mul_of_nonneg_left hsumv (mul_nonneg hD0 hΦ0)
-  have h4 := mul_le_mul_of_nonneg_left hsumV (norm_nonneg b)
-  refine (add_le_add (add_le_add (add_le_add h3 h4) le_rfl) le_rfl).trans_eq ?_
+  have ha := norm_cavity_field_direction_le h Δy hA ht0 Δg₀
+  refine (add_le_add (mul_le_mul_of_nonneg_left hvn (by positivity)) ha).trans_eq ?_
+  rw [Fintype.card_fin, Real.sqrt_div M.cast_nonneg]
+  simp only [div_eq_mul_inv, ← Real.inv_sqrt_mul_self hN0.le]
   ring
 
 /-- Square of the cavity covariance bound for a centered observable with second moment
@@ -592,59 +450,13 @@ private theorem sq_integral_mul_cavityDisorderDerivative_le {N M : ℕ}
         (B / ((N : ℝ) + 1) ^ 2 + B ^ 2 * ‖Matrix.of g‖ ^ 2 / ((N : ℝ) + 1) ^ 4) *
         ((∑ k : Fin M, ∑ i : Fin (N + 1), Δg k i ^ 2) +
           (∑ i : Fin (N + 1), Δg₀ i ^ 2) + Δy ^ 2) := by
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
   have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hMN : Real.sqrt (M / ((N : ℝ) + 1)) ≤ 4 := by
-    refine Real.sqrt_le_iff.2 ⟨by norm_num, ?_⟩
-    rw [div_le_iff₀ hN0]
-    have h10 : (M : ℝ) ≤ 10 * ((N : ℝ) + 1) := by exact_mod_cast hM
-    linarith
-  have key : |∫ σ, f σ * X σ ∂G| ≤ Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) *
-      (4 * D + |h| + 1 + D * ‖Matrix.of g‖ * ‖∫ σ, σ ∂G‖ / ((N : ℝ) + 1)) *
-      Real.sqrt ((∑ k : Fin M, ∑ i : Fin (N + 1), Δg k i ^ 2) +
-        (∑ i : Fin (N + 1), Δg₀ i ^ 2) + Δy ^ 2) := by
-    refine (abs_integral_mul_cavityDisorderDerivative_le hκ0 hrr ht0 ht1 hu hu0 hD1 hD2 Δy g Δg
-      g₀ Δg₀ G hG hf hf0 X hX).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_
-        (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _))
-    have h4 : D * Real.sqrt (M / ((N : ℝ) + 1)) ≤ 4 * D :=
-      (mul_le_mul_of_nonneg_left hMN hD0).trans_eq (mul_comm _ _)
-    linarith
-  set δ2 : ℝ := (∑ k : Fin M, ∑ i : Fin (N + 1), Δg k i ^ 2) +
-    (∑ i : Fin (N + 1), Δg₀ i ^ 2) + Δy ^ 2 with hδ2
-  have hδ20 : 0 ≤ δ2 := add_nonneg (add_nonneg
-    (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)
-    (Finset.sum_nonneg fun _ _ => sq_nonneg _)) (sq_nonneg Δy)
-  set n : ℝ := ‖Matrix.of g‖ with hn
-  set β : ℝ := ‖∫ σ, σ ∂G‖ with hβ
-  have hf20 : 0 ≤ ∫ σ, f σ ^ 2 ∂G := integral_nonneg fun _ => sq_nonneg _
-  have h1 := pow_le_pow_left₀ (abs_nonneg _) key 2
-  rw [sq_abs, mul_pow, mul_pow, Real.sq_sqrt (mul_nonneg (by positivity) hf20),
-    Real.sq_sqrt hδ20] at h1
-  refine h1.trans (mul_le_mul_of_nonneg_right ?_ hδ20)
-  have h2 : 32 / κ * ∫ σ, f σ ^ 2 ∂G ≤ 32 / κ₀ * (c * B / ((N : ℝ) + 1) ^ 2) :=
-    mul_le_mul (div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ) hf2 hf20 (by positivity)
-  have hh0 : 0 ≤ h₀ := (abs_nonneg _).trans hh
-  have h3 : (4 * D + |h| + 1 + D * n * β / ((N : ℝ) + 1)) ^ 2 ≤
-      2 * (4 * D + h₀ + 1) ^ 2 + 2 * (D ^ 2 * n ^ 2 * (K₉ * B) / ((N : ℝ) + 1) ^ 2) := by
-    refine (add_sq_le).trans ?_
-    rw [mul_add]
-    refine add_le_add (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
-      (by linarith) 2) zero_le_two) (mul_le_mul_of_nonneg_left ?_ zero_le_two)
-    rw [div_pow, mul_pow, mul_pow]
-    exact div_le_div_of_nonneg_right
-      (mul_le_mul_of_nonneg_left hb (by positivity)) (by positivity)
-  refine (mul_le_mul h2 h3 (sq_nonneg _) (by positivity)).trans ?_
-  have hexp : 32 / κ₀ * (c * B / ((N : ℝ) + 1) ^ 2) *
-        (2 * (4 * D + h₀ + 1) ^ 2 + 2 * (D ^ 2 * n ^ 2 * (K₉ * B) / ((N : ℝ) + 1) ^ 2)) =
-      64 * c / κ₀ * ((4 * D + h₀ + 1) ^ 2 * (B / ((N : ℝ) + 1) ^ 2) +
-        D ^ 2 * K₉ * (B ^ 2 * n ^ 2 / ((N : ℝ) + 1) ^ 4)) := by field_simp; ring
-  rw [hexp, mul_assoc (64 * c / κ₀)]
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  have hP : 0 ≤ B / ((N : ℝ) + 1) ^ 2 := by positivity
-  have hQ : 0 ≤ B ^ 2 * n ^ 2 / ((N : ℝ) + 1) ^ 4 := by positivity
-  linarith [mul_nonneg (sq_nonneg (4 * D + h₀ + 1)) hQ,
-    mul_nonneg (mul_nonneg (sq_nonneg D) hK₉) hP]
+  have h4 := mul_sqrt_div_le_four_mul hD0 hN0 (M := M) (by exact_mod_cast hM)
+  exact sq_le_of_abs_le_covariance_bound hκ₀ hκ (integral_nonneg fun _ => sq_nonneg _)
+    (by positivity) (by positivity) (by linarith) hc hK₉ hB hN0
+    hf2 hb (abs_integral_mul_cavityDisorderDerivative_le (hκ₀.trans_le hκ) hrr ht0 ht1 hu hu0 hD1
+      hD2 Δy g Δg g₀ Δg₀ G hG hf hf0 X hX)
 
 /-- Square integrability of the cavity disorder derivative under a probability measure with
 square integrable configuration. -/
@@ -729,15 +541,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
     isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum) (fun _ => hu0) g g₀
   have hid : MemLp (fun σ : ℝ^(N + 1) => σ) 2 G := by
     rw [hG]
-    have hconf : ∀ σ : ℝ^(N + 1),
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ ≤
-          0 + (|h| * ∑ i, |g₀ i| + |y|) * ‖σ‖ - κ * ‖σ‖ ^ 2 := fun σ => by
-      rw [zero_add]; exact neg_shcherbinaTirozziCavityHamiltonian_le κ h y hrr ht0 ht1
-        (fun _ => hu0) g g₀ σ
-    exact_mod_cast memLp_of_poly_bound_of_confining hκ0
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t y (fun _ => hum) g
-        g₀).neg.aestronglyMeasurable hconf
-      (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
+    exact memLp_id_shcherbinaTirozziCavityGibbs hκ0 hrr ht0 ht1 hum hu0 _ _
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
   have hB0 : 0 ≤ B := add_nonneg (add_nonneg (by positivity)
@@ -827,17 +631,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
       (fun _ => hu0) _ _
   have hidt : ∀ s, MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G s) := fun s => by
     rw [hGs s]
-    have hconf : ∀ σ : ℝ^(N + 1),
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t (y + s * Δy) (fun _ => u)
-            (fun k i => g k i + s * Δg k i) (fun i => g₀ i + s * Δg₀ i) σ ≤
-          0 + (|h| * ∑ i, |g₀ i + s * Δg₀ i| + |y + s * Δy|) * ‖σ‖ - κ * ‖σ‖ ^ 2 := fun σ => by
-      rw [zero_add]
-      exact neg_shcherbinaTirozziCavityHamiltonian_le κ h (y + s * Δy) hrr ht0 ht1 (fun _ => hu0)
-        _ _ σ
-    exact_mod_cast memLp_of_poly_bound_of_confining hκ0
-      (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t _ (fun _ => hum) _
-        _).neg.aestronglyMeasurable hconf
-      (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
+    exact memLp_id_shcherbinaTirozziCavityGibbs hκ0 hrr ht0 ht1 hum hu0 _ _
   have hid := hidt 0
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB

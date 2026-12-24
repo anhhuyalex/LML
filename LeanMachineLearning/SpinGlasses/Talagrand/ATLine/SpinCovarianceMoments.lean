@@ -96,7 +96,7 @@ theorem exists_isUniformlyReplicaSymmetric_reduced_of_isCompact {Θ : Set (ℝ �
   have hC1 {p : ℝ × ℝ} (hp : p.2 ≠ 0) : ContDiffAt ℝ 1 Q p :=
     contDiffAt_fixedPoint (fun p _ => (hQ p).symm) hp
   have hQq {β h q : ℝ} (hx : (β, h, q) ∈ Θ) : Q (β, h) = q :=
-    fixedPoint_unique (hh hx) (hQ (β, h)).symm (hfix hx)
+    fixedPoint_unique (.inr (hh hx)) (hQ (β, h)).symm (hfix hx)
   -- the parameters after multiplication of `β` by `s`
   let r : (ℝ × ℝ × ℝ) × ℝ → ℝ × ℝ := fun y => (y.1.1 * y.2, y.1.2.1)
   have hr : Continuous r := by fun_prop
