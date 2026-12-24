@@ -535,3 +535,9 @@ To do:
 - the measurability lemmas repeat the continuity of `t ↦ t(e₁, e₁) + c`; state it once;
 - the `E₁ᵀ u E₁ = u(e₁, e₁)` rewritings recur in the four derivative proofs; one helper on
   coordinate inclusions would shorten them.
+
+### (D.241)-(D.244): done
+
+`tendsto_predictor_mean_zero_ridge`, `tendsto_predictor_covariance_zero_ridge`. Invertibility of
+the train block is needed here (and only here). (D.245)-(D.247) are traces of these and are stated
+in the blueprint without separate declarations. (D.249)-(D.253) were already formalized.

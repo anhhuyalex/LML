@@ -32,6 +32,8 @@ sandwiches `P u Z` of the direction `u`, so one Wishart contraction handles both
 
 * `NeuralNetwork.DeepLinear.tendsto_mul_reweighted_predictor_sub`
 * `NeuralNetwork.DeepLinear.tendsto_mul_reweighted_predictor_covariance`
+* `NeuralNetwork.DeepLinear.tendsto_predictor_mean_zero_ridge`,
+  `NeuralNetwork.DeepLinear.tendsto_predictor_covariance_zero_ridge`: (D.241)-(D.244)
 -/
 
 public section
@@ -429,6 +431,84 @@ private lemma cross_limit_eq (Y : Matrix p o ℝ) {c : ℝ} (hc : 0 < c)
   rw [h1, h1, hsymm, hsymm', hPP', hZZ, hPZ]
   simp only [Matrix.smul_apply, smul_eq_mul]
   ring
+
+section LowTemperature
+
+omit [Fintype B] [DecidableEq B]
+
+variable {o : Type*} [Fintype o] (A : Matrix p p ℝ) (R : Matrix p q ℝ) (Y : Matrix p o ℝ)
+
+omit [Fintype o] in
+/-- The regularized resolvent tends to the inverse as the ridge vanishes. -/
+private lemma tendsto_inv_add_smul_one (hA : A.det ≠ 0) :
+    Tendsto (fun c : ℝ => (A + c • (1 : Matrix p p ℝ))⁻¹) (𝓝 0) (𝓝 A⁻¹) := by
+  have h : Tendsto (fun c : ℝ => A + c • (1 : Matrix p p ℝ)) (𝓝 0) (𝓝 A) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by rw [zero_smul, add_zero])
+  refine (continuousAt_matrix_inv A ?_).tendsto.comp h
+  simpa only [Ring.inverse_eq_inv'] using continuousAt_inv₀ hA
+
+/-- **The low temperature limit of the predictor mean**, (D.241)-(D.242). If the train block `A`
+is invertible, then as the ridge `c → 0` the infinite width mean tends to `Rᵀ A⁻¹ Y`, and the first
+order correction of `tendsto_mul_reweighted_predictor_sub` tends to zero. -/
+theorem tendsto_predictor_mean_zero_ridge (hA : A.det ≠ 0) (σ2 n : ℝ) :
+    let Γ := fun c : ℝ => (A + c • (1 : Matrix p p ℝ))⁻¹
+    let Q := fun c => σ2⁻¹ • (Γ c * Y * Yᵀ * Γ c) - n • Γ c
+    Tendsto (fun c => Rᵀ * Γ c * Y) (𝓝 0) (𝓝 (Rᵀ * A⁻¹ * Y))
+      ∧ Tendsto (fun c => -c • (Rᵀ * Γ c * (Γ c * A + (Γ c * A).trace • (1 : Matrix p p ℝ)
+          - Q c * A) * Γ c * Y)) (𝓝 0) (𝓝 0) := by
+  intro Γ Q
+  have h := (tendsto_inv_add_smul_one A hA).prodMk_nhds (tendsto_id (α := ℝ) (x := 𝓝 0))
+  -- the two expressions are polynomials `F` in the resolvent and the ridge
+  have key : ∀ {m : Type _} (F : Matrix p p ℝ × ℝ → Matrix q m ℝ), Continuous F →
+      ∀ L, F (A⁻¹, 0) = L → Tendsto (fun c => F (Γ c, c)) (𝓝 0) (𝓝 L) := fun F hF L hL =>
+    hL ▸ (hF.tendsto (A⁻¹, 0)).comp h
+  constructor
+  · exact key (fun x => Rᵀ * x.1 * Y) (by fun_prop) _ rfl
+  · refine key (fun x => -x.2 • (Rᵀ * x.1 * (x.1 * A + (x.1 * A).trace • (1 : Matrix p p ℝ)
+        - (σ2⁻¹ • (x.1 * Y * Yᵀ * x.1) - n • x.1) * A) * x.1 * Y)) (by fun_prop) _ ?_
+    rw [neg_zero, zero_smul]
+
+/-- **The low temperature limit of the predictor covariance**, (D.244). If the train block `A` is
+invertible, then as the ridge `c → 0` the covariance of
+`tendsto_mul_reweighted_predictor_covariance`, infinite width value plus `s` times the first order
+coefficient, tends to `H (σ² δ_jj' + s ((Yᵀ A⁻¹ Y)_jj' - σ² p δ_jj'))`, where
+`H = T - Rᵀ A⁻¹ R` and `p` is the number of train points. -/
+theorem tendsto_predictor_covariance_zero_ridge [DecidableEq o] (hA : A.det ≠ 0)
+    (T : Matrix q q ℝ) (σ2 n s : ℝ) (μ ν : q) (j j' : o) :
+    let Γ := fun c : ℝ => (A + c • (1 : Matrix p p ℝ))⁻¹
+    let Q := fun c => σ2⁻¹ • (Γ c * Y * Yᵀ * Γ c) - n • Γ c
+    let H := fun c => T - Rᵀ * Γ c * R
+    let Hc := fun c => H c - c • (Rᵀ * Γ c * Γ c * R)
+    let V := fun c => Rᵀ * Γ c * Γ c * Y
+    Tendsto (fun c => σ2 * (1 : Matrix o o ℝ) j j' * H c μ ν
+        + s * (σ2 * (1 : Matrix o o ℝ) j j' * (c ^ 2 • (Rᵀ * Γ c * (Q c - Γ c) * Γ c * R)
+              - (Γ c * A).trace • Hc c) μ ν
+          + (Yᵀ * Γ c * A * Γ c * Y) j j' * Hc c μ ν + c ^ 2 * (V c μ j' * V c ν j)))
+      (𝓝 0) (𝓝 ((T - Rᵀ * A⁻¹ * R) μ ν * (σ2 * (1 : Matrix o o ℝ) j j'
+        + s * ((Yᵀ * A⁻¹ * Y) j j' - σ2 * Fintype.card p * (1 : Matrix o o ℝ) j j')))) := by
+  intro Γ Q H Hc V
+  have h := (tendsto_inv_add_smul_one A hA).prodMk_nhds (tendsto_id (α := ℝ) (x := 𝓝 0))
+  obtain ⟨F, hF⟩ : ∃ F : Matrix p p ℝ × ℝ → ℝ, F = fun x =>
+    σ2 * (1 : Matrix o o ℝ) j j' * (T - Rᵀ * x.1 * R) μ ν
+      + s * (σ2 * (1 : Matrix o o ℝ) j j'
+          * (x.2 ^ 2 • (Rᵀ * x.1 * (σ2⁻¹ • (x.1 * Y * Yᵀ * x.1) - n • x.1 - x.1) * x.1 * R)
+            - (x.1 * A).trace • (T - Rᵀ * x.1 * R - x.2 • (Rᵀ * x.1 * x.1 * R))) μ ν
+        + (Yᵀ * x.1 * A * x.1 * Y) j j' * (T - Rᵀ * x.1 * R - x.2 • (Rᵀ * x.1 * x.1 * R)) μ ν
+        + x.2 ^ 2 * ((Rᵀ * x.1 * x.1 * Y) μ j' * (Rᵀ * x.1 * x.1 * Y) ν j)) := ⟨_, rfl⟩
+  have hFc : Continuous F := by
+    refine hF ▸ ?_
+    fun_prop
+  have h' : Tendsto (fun c => F (Γ c, c)) (𝓝 0) (𝓝 (F (A⁻¹, 0))) :=
+    (hFc.tendsto (A⁻¹, 0)).comp h
+  refine (h'.congr fun c => by rw [hF]).trans_eq (congrArg 𝓝 ?_)
+  have h1 : A⁻¹ * A = 1 := nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hA)
+  have h2 : Yᵀ * A⁻¹ * A * A⁻¹ * Y = Yᵀ * A⁻¹ * Y := by
+    rw [Matrix.mul_assoc Yᵀ A⁻¹ A, h1, Matrix.mul_one]
+  simp only [hF, h1, h2, trace_one, zero_pow two_ne_zero, zero_smul, zero_mul, add_zero, zero_sub,
+    sub_zero, Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul]
+  ring
+
+end LowTemperature
 
 section Network
 
