@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SiteExchangeability
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceTheorem
 public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMeasureIntegral
 
 /-!

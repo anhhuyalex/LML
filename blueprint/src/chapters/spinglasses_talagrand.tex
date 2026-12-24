@@ -677,7 +677,7 @@ because $\sum_ia_i=N R(\sigma,\tau)$ and $a_i^2=1$. Hence the covariance equals
 \[
 \frac{\beta^2}{2N}\big(N^2R^2-N\big)=\frac{N\beta^2}{2}\Big(R(\sigma,\tau)^2-\frac1N\Big).
 \]
-Formalized in \texttt{SpinGlasses/Talagrand/DecoupledSystems/SKFirstMoment.lean} (the general linear-form covariance is in \texttt{ForMathlib/Probability/Moments/GaussianPiLinearForm.lean}).
+Formalized in \texttt{SpinGlasses/Talagrand/DecoupledSystems/SKFirstMoment.lean} (the general linear-form covariance is in \texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/GaussianPiLinearForm.lean}).
 \end{proof}
 
 \begin{lemma}[Algebraic assembly of the smart-path covariance difference]
@@ -1097,7 +1097,7 @@ Hence $(\Phi(x)-x)'\le\beta^2-1<0$ on $(0,\infty)$. As $\Phi(x)-x$ is continuous
 (4) \emph{Uniqueness for $\beta\ne0$ or $h\ne0$.} The function $x\mapsto\Phi(x)/x$ is strictly decreasing on $(0,\infty)$ (Proposition~A.14.1 for $\tanh$) and equals $1$ at both $q$ and $r$, so $q=r$. Theorem~\ref{thm:sg-tal:fixed-point-unique} is the case $h\ne0$ (where positivity is automatic).
 
 \emph{Formalization notes.} $\operatorname{RS}$ is a definition (\texttt{rsFunctional}) because it is differentiated, minimized and bounded in several statements; Guerra's bound (Theorem~\ref{thm:sg-tal:guerra-rs-bound}) keeps its written-out form. The claim ``every fixed point minimizes $\operatorname{RS}$'' is false (for $h=0$, $\beta>1$ there are two fixed points, and $\beta=0$ makes every point a minimizer), so the formal statement is that every minimizer is a fixed point when $\beta\ne0$, and that a minimizing fixed point exists. Not claimed: that for $h\ne0$ the unique fixed point is the unique minimizer of $\operatorname{RS}$ (this needs the minimizer to be unique, which is not proved).
-Formalized in \texttt{ForMathlib/Probability/Moments/GaussianAffineDerivative.lean}, \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKFixedPointRS.lean} and \texttt{SpinGlasses/Talagrand/SKModel/FixedPointResidual.lean}.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/GaussianAffineDerivative.lean}, \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKFixedPointRS.lean} and \texttt{SpinGlasses/Talagrand/SKModel/FixedPointResidual.lean}.
 \end{proof}
 
 \begin{remark}[Scope of the fixed-point results: intuition, context, reasons and consequences]\label{rem:sg-tal:fixed-point-scope}
@@ -1622,7 +1622,7 @@ The vector $(h_1,\dots,h_N)$ has independent Gaussian coordinates, so it is a Ga
 \emph{Step 3 (concentration and moments).} Theorem~\ref{thm:sg:fecentration} needs only the variances, because the mean $\mathbb{E}h\sum_i\sigma_i$ can be moved into the deterministic part of the energy. Its moment bound with $v/N=\beta^2/2+\operatorname{Var}h$ is the claim.
 \emph{Step 4 (deterministic field).} For $\mu=\delta_h$ the product of the Dirac laws is the Dirac law at $(h,\dots,h)$, so the integrals and the integrability over the fields reduce to evaluation at $h_i=h$; and $\operatorname{Var}h=0$.
 \emph{Deviation from the book.} The book proves (1.113) by integrating its tail bound (1.114) against $kt^{k-1}\,dt$; we bound the exponential moment instead, which gives the same $N^{-k/2}$ scaling with the explicit constant $2k!e^{\beta^2/2+\operatorname{Var}h}$, and avoids a Gamma-function integral. With $c^2=\operatorname{Var}h$, the denominator $4c^2N+2\beta^2(N-1)$ of the book's tail bound (1.114) is the denominator $4v$ of the tail bound of Theorem~\ref{thm:sg:fecentration}, with $N-1$ in place of $N$ in the second term.
-Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKFreeEnergyMoments.lean}; the Gaussian-family lemmas are in \texttt{ForMathlib/Probability/Moments/GaussianVector.lean}. The shared sub-Gaussian statement for a Gaussian field tilted by a deterministic observable (also used for the tail bound in Section~\ref{sec:sg-tal:beyond-at}) is \texttt{SpinGlasses.hasSubgaussianMGF\_log\_sum\_exp\_tilt}.
+Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKFreeEnergyMoments.lean}; the Gaussian-family lemmas are in \texttt{ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianVector.lean}. The shared sub-Gaussian statement for a Gaussian field tilted by a deterministic observable (also used for the tail bound in Section~\ref{sec:sg-tal:beyond-at}) is \texttt{SpinGlasses.hasSubgaussianMGF\_log\_sum\_exp\_tilt}.
 \end{proof}
 
 \begin{theorem}[A smooth function of the free energy along the smart path (Eq.~(1.125))]\label{thm:sg-tal:profile-comp}
@@ -1707,7 +1707,7 @@ which is the displayed formula for $\psi'$.
 \item the Hessian $H_{lk}$ depends on the configuration and the field only through their sum (\texttt{freeEnergyCompHessian\_congr}), so Steps 1--2 for the deterministic field $m$, transported back by the measure-preserving map $(\omega,\xi,\xi')\mapsto(m+\cos s\,\xi+\sin s\,\xi',\omega)$, give the formula with the random field inside the expectation (\texttt{hasDerivAt\_integral\_comp\_log\_sum\_exp\_trig\_gaussian\_field}).
 \end{enumerate}
 A field $H(\eta)$ given by a jointly Gaussian family $H$ of an independent variable is the case $\rho=$ law of $H$ (\texttt{hasDerivAt\_integral\_comp\_log\_sum\_exp\_trig\_random\_field}). For the SK model $H(\eta)_\sigma=\sum_i\eta_i\sigma_i$ with $\eta_i$ i.i.d.\ of law $\mu$, and Steps 3--4 are unchanged, with $\beta\sqrt q\,z_i+h_i$ in place of $\beta\sqrt q\,z_i+h$ at $t=\pi/2$. The constant-field statement is the case $\mu=\delta_h$.
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/FunctionOfLogPartition.lean} (generic), \texttt{ForMathlib/Probability/Moments/GaussianVector.lean} (rotation and Gaussian pairs) and \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKSmartPathProfileComp.lean} (SK).
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/FunctionOfLogPartition.lean} (generic), \texttt{ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianVector.lean} (rotation and Gaussian pairs) and \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKSmartPathProfileComp.lean} (SK).
 \end{proof}
 
 \begin{theorem}[Even overlap moments along the whole smart path (Eqs.~(1.88), (1.103))]\label{thm:sg-tal:path-overlap-moments}
@@ -1839,7 +1839,7 @@ For $k=2m$ (for odd $k$ there is no leading term) the leading terms are collecte
 \]
 where we used $\binom{2m}2a(2m-2)=m\,a(2m)$. By the Taylor remainder $0\le(u+1)^p-u^p-pu^{p-1}\le p(p-1)(u+1)^{p-2}$ we get $|\Theta_n|\le a(2m)\sigma^{2m}m(m-1)(n+1)^{m-2}$.
 \emph{Step 3 (sum up).} By the induction hypothesis all increments are $O\big((n+1)^{(k-3)/2}\big)$, and summing over $n<N$ gives $e_k(N)=O\big((N+1)^{(k-1)/2}\big)$, which is the claim after dividing by $N^m$.
-Formalized in \texttt{ForMathlib/Probability/Moments/IidSumMoments.lean} and \texttt{IidSumExpansion.lean}.
+Formalized in \texttt{ForMathlib/Probability/Moments/IndependentSum/IidSumMoments.lean} and \texttt{IidSumExpansion.lean}.
 \end{proof}
 
 \begin{theorem}[Central limit theorem for the SK free energy (Theorem~1.4.11, Eq.~(1.109))]\label{thm:sg-tal:free-energy-clt}
@@ -4982,7 +4982,7 @@ In particular, for $\varepsilon^2=1$ and $v^2=1-q$: $\mathbb E\,e^{\varepsilon\b
   \leanok
 The first identity is the moment generating function of $\mathcal N(0,1)$ (Appendix (A.6)).  For the second, Gaussian integration by parts $\mathbb E[\xi F(\xi)]=\mathbb E[F'(\xi)]$ (Stein's lemma, \texttt{integral\_id\_smul\_gaussianReal\_eq}) with $F(x)=e^{cvx}$,
 $F'(x)=cv\,e^{cvx}$, followed by the first identity.  The integrability hypotheses of Stein's lemma are the domination $|x|e^{cvx}\le e^{(1+|cv|)|x|}$ and the integrability of $e^{w|x|}$ against a Gaussian.
-Formalized in \texttt{ForMathlib/Probability/Moments/GaussianPiExp.lean} (the unscaled identities) and \texttt{SpinGlasses/Talagrand/GaussianFluctuation/SKGaussianCorollaries.lean} (the rescaling by $v$).
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/GaussianPiExp.lean} (the unscaled identities) and \texttt{SpinGlasses/Talagrand/GaussianFluctuation/SKGaussianCorollaries.lean} (the rescaling by $v$).
 \end{proof}
 
 \begin{lemma}[Splitting off the thermal mean]
@@ -6943,7 +6943,7 @@ x^2\Psi'(x)=s\sqrt x\;\mathbb E[\varphi\varphi'(Y)z]-\mathbb E\varphi(Y)^2=w\,\m
 \]
 by (a), i.e.\ $\Psi$ is strictly decreasing. For $s=0$, $\Psi(x)=\varphi(h)^2/x$ with $\varphi(h)\ne0$.
 \emph{Step 5 (part (c)).} $0\le\mathbb E\varphi^2\le B^2$, so $0\le\Psi(x)\le B^2/x\to0$.
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/LatalaGuerra.lean}. The book's statement allows a random $h$ and conditions on it; the Lean statement has a deterministic $h$.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Hyperbolic/LatalaGuerra.lean}. The book's statement allows a random $h$ and conditions on it; the Lean statement has a deterministic $h$.
 \end{proof}
 
 \begin{theorem}[Proposition~A.14.1 for $\tanh$, and the fixed-point residual]
@@ -11873,7 +11873,7 @@ hypotheses enter these shared measure-theory lemmas.
 
 \begin{theorem}[The scalar Ising comparison]\label{thm:sg-tal:vector-ising}
 \talsource{Section~1.12, discussion before and after (1.363)}
-\lean{SpinGlasses.sum_field_add_skVectorEnergy_eq_skGibbsEnergy, SpinGlasses.tilted_skVectorEnergy_eq_ising, SpinGlasses.integral_exp_skVectorEnergy_ising, SpinGlasses.log_integral_exp_skVectorEnergy_ising, SpinGlasses.skVectorFreeEnergy_ising, SpinGlasses.skVectorCavityOverlap_ising_diag, SpinGlasses.skVectorCavityOverlap_ising_sub_one, SpinGlasses.ising_last_spin_sq, SpinGlasses.skVectorCavityOverlap_ising_symm, SpinGlasses.ising_cavity_rhs_eq_three_family_sum, SpinGlasses.skVectorCavityAverage_ising_eq, SpinGlasses.hasDerivAt_ising_cavity_path_of_vector, SpinGlasses.ising_cavity_path_deriv_eq_scalar, SpinGlasses.hasDerivAt_integral_sk_cavity_path_square_of_vector}
+\lean{SpinGlasses.sum_field_add_skVectorEnergy_eq_skGibbsEnergy, SpinGlasses.tilted_skVectorEnergy_eq_ising, SpinGlasses.integral_exp_skVectorEnergy_ising, SpinGlasses.log_integral_exp_skVectorEnergy_ising, SpinGlasses.skVectorFreeEnergy_ising, SpinGlasses.skVectorCavityOverlap_ising_diag, SpinGlasses.skVectorCavityOverlap_ising_sub_one, SpinGlasses.ising_last_spin_sq, SpinGlasses.skVectorCavityOverlap_ising_symm, SpinGlasses.ising_cavity_rhs_eq_three_family_sum, SpinGlasses.skVectorCavityAverage_ising_eq, SpinGlasses.hasDerivAt_ising_cavity_path_of_vector, SpinGlasses.ising_cavity_path_deriv_eq_scalar}
 \leanok
 For one component let $\mu_h(\varepsilon)=e^{h\varepsilon}/(2\cosh h)$ on signs.
 For every $\beta,h,g$ and $N\ge0$ the vector Gibbs law equals the scalar SK Gibbs law and
@@ -11889,9 +11889,11 @@ against the third sum, while the off-diagonal terms double by symmetry to the st
 ordered pairs $a < b$. The identity of the two sums is proved; furthermore, the identification
 of the derivatives themselves is fully formalized in \texttt{Model/IsingCavity.lean}: by Fubini
 and the configuration-independent energy shift $(1-t)\frac{\beta^2}{2}(1-q)$, the vector and scalar
-cavity expectation functions coincide on $(0, 1)$, and transferring the derivative along the
-equality derives the scalar cavity path derivative
-(\texttt{hasDerivAt\_integral\_sk\_cavity\_path\_square\_of\_vector}) directly from the vector engine.
+cavity expectation functions coincide on $(0, 1)$. So the vector formula gives a derivative of the
+scalar cavity path (\texttt{hasDerivAt\_ising\_cavity\_path\_of\_vector}). By uniqueness of the
+derivative its value is the right-hand side of Eq.~(1.151)
+(\texttt{ising\_cavity\_path\_deriv\_eq\_scalar}). Eq.~(1.151) itself is proved separately for the
+scalar model and is used here.
 \end{theorem}
 \begin{proof}\uses{lem:sg-tal:vector-product-normalization}
 \emph{Step 1 (partition function).} Add the sum of the one-site field energies to the existing one-component interaction identity; the resulting energy is exactly \texttt{skGibbsEnergy}. With the product-law normalization and $\sum_{\varepsilon=\pm1}e^{h\varepsilon}=2\cosh h$,

@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.NTK.Shallow.Linearization
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
 

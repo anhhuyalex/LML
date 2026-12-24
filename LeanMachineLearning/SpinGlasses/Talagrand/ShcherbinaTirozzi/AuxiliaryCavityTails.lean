@@ -9,9 +9,9 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaExpMomentTail
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothingCurvature
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaExpMomentTail
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingCurvature
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative

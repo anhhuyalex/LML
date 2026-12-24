@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianQuadraticVariance
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianConditioning

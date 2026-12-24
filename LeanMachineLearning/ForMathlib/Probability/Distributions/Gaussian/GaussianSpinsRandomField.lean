@@ -9,8 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 
 /-!
 # Independent Gaussian spins in a Gaussian field

@@ -26,7 +26,8 @@ Affine substitutions and exponential tilts of the real Gaussian law `gaussianRea
 * **Centered rescaling.** `N(0, v)` is the image of `N(0, 1)` under `y ↦ √v * y`
   (`ProbabilityTheory.gaussianReal_zero_eq_map_sqrt_mul`).
 * **Sign symmetry.** A centered Gaussian integral of `F (a z)` depends only on `|a|`
-  (`ProbabilityTheory.integral_gaussianReal_abs_mul`).
+  (`ProbabilityTheory.integral_gaussianReal_abs_mul`), also if `F` contains an independent variable
+  (`ProbabilityTheory.integral_prod_gaussianReal_abs_mul`).
 * **Reflection.** A centered Gaussian law is `IsNegInvariant`. Moved to the right, it gives more
   mass to a set on the positive side than to its mirror image
   (`ProbabilityTheory.neg_map_add_gaussianReal_restrict_le`).
@@ -129,6 +130,24 @@ theorem integral_gaussianReal_abs_mul {E : Type*} [NormedAddCommGroup E] [Normed
       ⟨measurable_neg, by rw [gaussianReal_map_neg, neg_zero]⟩
     have h := hm.integral_comp (Homeomorph.neg ℝ).measurableEmbedding (fun z => F (a * z))
     simpa only [neg_mul, mul_neg] using h
+
+/-- The mean of a function of an independent variable and of a scaled centered Gaussian variable
+depends only on the absolute value of the scale. The function need not be measurable. -/
+theorem integral_prod_gaussianReal_abs_mul {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (ν : Measure X) [SFinite ν] (v : NNReal)
+    (F : X → ℝ → E) (a : ℝ) :
+    ∫ p : X × ℝ, F p.1 (|a| * p.2) ∂(ν.prod (gaussianReal 0 v)) =
+      ∫ p : X × ℝ, F p.1 (a * p.2) ∂(ν.prod (gaussianReal 0 v)) := by
+  rcases abs_choice a with h | h
+  · rw [h]
+  rw [h]
+  have hn : MeasurePreserving (fun x : ℝ => -x) (gaussianReal 0 v) (gaussianReal 0 v) :=
+    ⟨measurable_neg, by rw [gaussianReal_map_neg, neg_zero]⟩
+  have h := ((MeasurePreserving.id ν).prod hn).integral_comp
+    ((MeasurableEquiv.refl X).prodCongr (MeasurableEquiv.neg ℝ)).measurableEmbedding
+      fun p : X × ℝ => F p.1 (a * p.2)
+  rw [← h]
+  simp
 
 /-- A centered Gaussian law is invariant under the reflection at the origin. -/
 instance isNegInvariant_gaussianReal_zero (v : ℝ≥0) : (gaussianReal 0 v).IsNegInvariant :=

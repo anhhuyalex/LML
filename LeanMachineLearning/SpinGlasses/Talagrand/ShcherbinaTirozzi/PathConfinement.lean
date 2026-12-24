@@ -10,7 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PrescribedSecondM
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintContinuity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ConfinementLowerBound
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 
 /-!
 # The confinement on the interpolation path of the Shcherbina–Tirozzi model

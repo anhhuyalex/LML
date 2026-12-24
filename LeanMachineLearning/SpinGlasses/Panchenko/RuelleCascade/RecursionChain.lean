@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionTiltedMean
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PrefixSecondMoment
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiSnoc
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
 import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionFirstVariation
 
 /-!

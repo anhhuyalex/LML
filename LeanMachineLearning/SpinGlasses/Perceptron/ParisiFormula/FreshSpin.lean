@@ -10,11 +10,11 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeFieldOverlap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropySemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SquareIntegrableReweighting
 import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.ComonotonePair
-import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
-import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
 # The mean free energy of one fresh spin

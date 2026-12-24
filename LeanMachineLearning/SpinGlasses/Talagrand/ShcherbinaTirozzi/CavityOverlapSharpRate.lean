@@ -8,7 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSAccuracy

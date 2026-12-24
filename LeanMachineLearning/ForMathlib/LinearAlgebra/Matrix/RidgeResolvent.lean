@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RidgeSelfConsistent
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeEffectiveRegularization
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
@@ -44,7 +44,6 @@ Facts on `G = (M + λ)⁻¹` for a real positive semidefinite matrix `M` and `λ
 @[expose] public section
 
 open scoped Matrix.Norms.L2Operator
-open MeasureTheory
 
 namespace Matrix
 
@@ -219,25 +218,9 @@ theorem abs_trace_mul_inv_sub_le (hM : M.PosSemidef) (hlam : 0 < lam) (hc : 0 �
 /-- `tr (M (M + ν)⁻¹)` over the eigenvalues of `M`. -/
 theorem trace_mul_inv_add_smul_one (hM : M.PosSemidef) {ν : ℝ} (hν : 0 < ν) :
     (M * (M + ν • 1)⁻¹).trace =
-      ∑ i, hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + ν) := by
-  have hfin : (spectrum ℝ M).Finite := Matrix.finite_real_spectrum
-  have hc (f : ℝ → ℝ) : ContinuousOn f (spectrum ℝ M) := hfin.continuousOn f
-  have hsa : IsSelfAdjoint M := hM.isHermitian
-  have h0 : ∀ x ∈ spectrum ℝ M, x + ν ≠ 0 := by
-    intro x hx
-    rw [hM.isHermitian.spectrum_real_eq_range_eigenvalues] at hx
-    obtain ⟨i, rfl⟩ := hx
-    exact (add_pos_of_nonneg_of_pos (hM.eigenvalues_nonneg i) hν).ne'
-  have hsum : M + ν • 1 = cfc (fun x => x + ν) M := by
-    rw [cfc_add_const ν (fun x => x) M (hc _), cfc_id' ℝ M, Algebra.algebraMap_eq_smul_one]
-  have hR : (M + ν • 1)⁻¹ = cfc (fun x => (x + ν)⁻¹) M := by
-    refine inv_eq_right_inv ?_
-    rw [hsum, ← cfc_mul _ _ M (hc _) (hc _), ← cfc_one ℝ M]
-    exact cfc_congr fun x hx => mul_inv_cancel₀ (h0 x hx)
-  have hmul : M * (M + ν • 1)⁻¹ = cfc (fun x => x * (x + ν)⁻¹) M := by
-    rw [cfc_mul (fun x => x) _ M (hc _) (hc _), cfc_id' ℝ M, hR]
-  rw [hmul, hM.isHermitian.trace_cfc]
-  exact Finset.sum_congr rfl fun i _ => by simp [div_eq_mul_inv]
+      ∑ i, hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + ν) :=
+  hM.isHermitian.trace_mul_inv_add_smul_one fun i =>
+    (add_pos_of_nonneg_of_pos (hM.eigenvalues_nonneg i) hν).ne'
 
 /-- `tr (M (M + ν)⁻¹)` decreases with `ν > 0`. -/
 theorem antitoneOn_trace_mul_inv_add_smul_one (hM : M.PosSemidef) :
@@ -253,19 +236,11 @@ solution. -/
 theorem existsUnique_ridge_selfConsistent (hM : M.PosSemidef) {n : ℝ} (hn : 0 < n)
     (hlam : 0 < lam) :
     ∃! ν : ℝ, 0 < ν ∧ ν - lam = ν * (M * (M + ν • 1)⁻¹).trace / n := by
-  set μ : Measure ℝ := ∑ i, Measure.dirac (hM.isHermitian.eigenvalues i) with hμdef
-  have hμ : ∀ᵐ s ∂μ, 0 ≤ s := by
-    rw [ae_iff, hμdef]
-    simp [hM.eigenvalues_nonneg]
-  have hint (ν : ℝ) : ∫ s, s / (s + ν) ∂μ =
-      ∑ i, hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + ν) := by
-    rw [hμdef, integral_finsetSum_measure fun i _ => integrable_dirac (by simp)]
-    simp
   refine (existsUnique_congr fun ν => and_congr_right fun hν => ?_).1
-    (MeasureTheory.existsUnique_ridge_selfConsistent hμ (MeasureTheory.integrable_div_add_one hμ)
-      hn (mul_pos hn hlam))
-  rw [hint, hM.trace_mul_inv_add_smul_one hν, eq_div_iff hn.ne', sub_mul, mul_comm ν n,
-    mul_comm lam n]
+    (MeasureTheory.existsUnique_tsum_div_add_add_div_eq hM.eigenvalues_nonneg
+      (hasSum_fintype _).summable hn (mul_pos hn hlam))
+  rw [tsum_fintype, hM.trace_mul_inv_add_smul_one hν]
+  constructor <;> intro h <;> field_simp at h ⊢ <;> linarith
 
 /-- **The trace identity of the leave-one-out method.** With `H = c ∑ᵢ xᵢ xᵢᵀ + λ`,
 `G = H⁻¹` and `T = (b M + λ)⁻¹`, the difference `tr (A T) - tr (A G)` is the sum over `i` of

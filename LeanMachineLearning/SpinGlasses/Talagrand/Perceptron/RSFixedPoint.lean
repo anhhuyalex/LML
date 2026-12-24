@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.MetricSpace.Contracting
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteMeasureExpContinuity
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteMeasureExpContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint

@@ -64,6 +64,20 @@ theorem exists_pos_forall_almeidaThouless_mul_lt_one {Θ : Set (ℝ × ℝ × �
     simpa only [mul_one, hQΘ hx] using h2
   exact (h1.eventually hloc).mono fun z hz => hz.trans_lt (sub_lt_self 1 hδ)
 
+/-- The factor `√(N / (N + 1))` tends to `1` from below, with the rate `1 / (N + 1)`. -/
+private theorem exists_forall_sqrt_div_add_one_mem_Icc {ε : ℝ} (hε : 0 < ε) :
+    ∃ N₀ : ℕ, ∀ N ≥ N₀, √((N : ℝ) / ((N : ℝ) + 1)) ∈ Set.Icc (1 - ε) 1 ∧
+      1 - √((N : ℝ) / ((N : ℝ) + 1)) ≤ 1 / ((N : ℝ) + 1) := by
+  obtain ⟨N₀, hN₀⟩ := exists_nat_gt (1 / ε)
+  refine ⟨N₀, fun N hN => ?_⟩
+  have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  have h2 : 1 - √((N : ℝ) / ((N : ℝ) + 1)) ≤ 1 / ((N : ℝ) + 1) := Real.one_sub_sqrt_div_add_one_le N
+  refine ⟨⟨?_, Real.sqrt_le_one.2 ((div_le_one hN1).2 (by linarith))⟩, h2⟩
+  have h3 : 1 / ((N : ℝ) + 1) ≤ ε := by
+    rw [div_le_comm₀ hN1 hε]
+    exact hN₀.le.trans ((Nat.cast_le.2 hN).trans (by linarith))
+  linarith
+
 /-- **The reduced parameters below the de Almeida–Thouless line.** Let `Θ` be a compact set of
 solutions `(β, h, q)` of the fixed point equation with `h ≠ 0`, strictly below the de
 Almeida–Thouless line. There are a uniformly replica symmetric set `Θ'` and constants `L`, `N₀` such
@@ -99,16 +113,12 @@ theorem exists_isUniformlyReplicaSymmetric_reduced_of_isCompact {Θ : Set (ℝ �
   have hK : IsCompact (Θ ×ˢ S) := hΘ.prod isCompact_Icc
   have hURS : IsUniformlyReplicaSymmetric (G '' (Θ ×ˢ S)) := by
     refine isUniformlyReplicaSymmetric_of_isCompact
-      (hK.image_of_continuousOn fun y hy => (hGc hy.1).continuousWithinAt) ?_ ?_ ?_
-    · rintro _ _ _ ⟨y, hy, hyx⟩
+      (hK.image_of_continuousOn fun y hy => (hGc hy.1).continuousWithinAt) ?_ ?_ ?_ <;>
+      rintro _ _ _ ⟨y, hy, hyx⟩ <;>
       obtain ⟨rfl, rfl, rfl⟩ := by simpa [G] using hyx
-      exact hh hy.1
-    · rintro _ _ _ ⟨y, hy, hyx⟩
-      obtain ⟨rfl, rfl, rfl⟩ := by simpa [G] using hyx
-      exact (hQ (r y)).symm
-    · rintro _ _ _ ⟨y, hy, hyx⟩
-      obtain ⟨rfl, rfl, rfl⟩ := by simpa [G] using hyx
-      exact hSΘ hy.2 y.1 hy.1
+    · exact hh hy.1
+    · exact (hQ (r y)).symm
+    · exact hSΘ hy.2 y.1 hy.1
   -- the solution is Lipschitz on the compact set of these parameters
   obtain ⟨C, hC⟩ := LocallyLipschitzOn.exists_lipschitzOnWith_of_compact
     (f := Q) (hK.image hr) (by
@@ -117,20 +127,11 @@ theorem exists_isUniformlyReplicaSymmetric_reduced_of_isCompact {Θ : Set (ℝ �
       exact ⟨C, t, mem_nhdsWithin_of_mem_nhds ht, hCt⟩)
   obtain ⟨B, hB⟩ := hΘ.bddAbove_image (f := fun x : ℝ × ℝ × ℝ => |x.1|) (by fun_prop)
   have hBx {β h q : ℝ} (hx : (β, h, q) ∈ Θ) : |β| ≤ B := hB ⟨_, hx, rfl⟩
-  obtain ⟨N₀, hN₀⟩ := exists_nat_gt (2 / ε)
+  obtain ⟨N₀, hN₀⟩ := exists_forall_sqrt_div_add_one_mem_Icc (half_pos hε)
   refine ⟨G '' (Θ ×ˢ S), C * B, N₀, hURS, fun β h q hx N hN => ?_⟩
-  have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  obtain ⟨hsS, hs2⟩ := hN₀ N hN
   set s : ℝ := √((N : ℝ) / ((N : ℝ) + 1)) with hs
-  have hs1 : s ≤ 1 := Real.sqrt_le_one.2 ((div_le_one hN1).2 (by linarith))
-  have hs2 : 1 - s ≤ 1 / ((N : ℝ) + 1) := Real.one_sub_sqrt_div_add_one_le N
-  have hsS : s ∈ S := by
-    refine ⟨?_, hs1⟩
-    have h1 : 1 / ((N : ℝ) + 1) ≤ ε / 2 := by
-      rw [div_le_iff₀ hN1]
-      have h2 : 2 / ε < (N : ℝ) + 1 := hN₀.trans_le ((Nat.cast_le.2 hN).trans (by linarith))
-      rw [div_lt_iff₀ hε] at h2
-      linarith
-    linarith
+  have hs1 : s ≤ 1 := hsS.2
   refine ⟨Q (β * s, h), ⟨((β, h, q), s), ⟨hx, hsS⟩, rfl⟩, ?_⟩
   have h1 := hC.dist_le_mul (β, h) ⟨((β, h, q), 1), ⟨hx, by linarith, le_rfl⟩, by simp [r]⟩
     (β * s, h) ⟨((β, h, q), s), ⟨hx, hsS⟩, rfl⟩

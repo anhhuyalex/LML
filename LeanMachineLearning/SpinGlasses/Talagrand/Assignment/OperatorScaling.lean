@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMinimumCoupling
-public import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical

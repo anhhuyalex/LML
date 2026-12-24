@@ -6390,10 +6390,10 @@ The sum of the variances is $\frac12\langle D\rangle$, where $D=\sum_{i\in I}(g_
 \end{proof}
 
 \begin{lemma}[Concentration of a quasiconvex function]\label{lem:pp:quasiconvex-concentration}
-  \lean{ProbabilityTheory.measureReal_le_abs_sub_integral_le_of_quasiconvexOn}
+  \lean{ProbabilityTheory.measureReal_le_abs_sub_integral_le_of_quasiconvexOn,
+        ProbabilityTheory.iIndepFun.measureReal_abs_sub_integral_ge_le_of_quasiconvexOn_lipschitzWith}
   \leanok
-\litsource{Talagrand, \emph{Publ.~Math.~IHES} 81 (1995), as it is cited in the Lean source; the paper was not
-available}
+\litsource{Compare M.~Talagrand, 1995, arXiv:math/9406212, Theorem~4.1.1, (4.1.2), the inequality for the convex distance behind it; no source found for the constant~$256$ around the mean}
 Let $y_1,\dots,y_n$ be independent, let each $y_i$ lie in an interval of length at most $w>0$, and let $f:\mathbb R^n\to\mathbb R$ be quasiconvex and $L$-Lipschitz for the Euclidean norm. Then for $t\ge0$
 \[
  \mathbb P\big(|f(y)-\mathbb Ef(y)|\ge t\big)\le4\exp\Big(-\frac{t^2}{256\,w^2L^2}\Big).
@@ -6401,7 +6401,7 @@ Let $y_1,\dots,y_n$ be independent, let each $y_i$ lie in an interval of length 
 \end{lemma}
 \begin{proof}
   \leanok
-For $w=1$ this is Talagrand's inequality for the convex distance, in the form with the mean, from the library Tau Ceti. The general case follows by the change of variables $y=wy'$.
+For $w=1$ this is a theorem of the library Tau Ceti. Apply it to the variables $y_i/w$, which lie in intervals of length at most~$1$, and to $z\mapsto f(wz)$, which is quasiconvex and $wL$-Lipschitz.
 \end{proof}
 
 \begin{theorem}[The lower tail of the mass of a half-space, bounded coordinates]\label{thm:pp:halfspace-tail-bounded}

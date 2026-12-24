@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogPartitionUniversality
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogPartitionUniversality
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
 
 /-!

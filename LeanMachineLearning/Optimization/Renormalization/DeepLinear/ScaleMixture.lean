@@ -47,12 +47,6 @@ lemma normalizedEnergy_const_mul {ι : Type*} [Fintype ι] (c : ℝ) (g : ι →
   simp only [normalizedEnergy_def, mul_pow, ← Finset.mul_sum]
   ring
 
-@[fun_prop]
-lemma measurable_normalizedEnergy {ι : Type*} [Fintype ι] :
-    Measurable (normalizedEnergy : (ι → ℝ) → ℝ) := by
-  unfold normalizedEnergy
-  fun_prop
-
 /-- Integrating against one layer is integrating a rescaled standard Gaussian vector. -/
 lemma lintegral_oneLayerOutputLaw {ι κ : Type*} [Fintype ι] [Fintype κ] (Cw : ℝ≥0) (x : ι → ℝ)
     {F : (κ → ℝ) → ℝ≥0∞} (hF : Measurable F) :
@@ -60,21 +54,6 @@ lemma lintegral_oneLayerOutputLaw {ι κ : Type*} [Fintype ι] [Fintype κ] (Cw 
       ∫⁻ g, F (fun i => √(Cw * normalizedEnergy x) * g i) ∂γ[κ] := by
   rw [oneLayerOutputLaw_eq_pi_gaussianReal, pi_gaussianReal_zero_eq_map_smul,
     lintegral_map hF (by fun_prop)]
-  rfl
-
-/-- The hidden widths of a network with one more hidden layer. -/
-lemma hiddenWidths_hidden {m n k : ℕ} (tail : MLPShape k n) :
-    (MLPShape.hidden tail : MLPShape m n).hiddenWidths = k :: tail.hiddenWidths := by
-  have h : ∀ {a b : ℕ} (S : MLPShape a b), ∃ c l, S.widths = a :: c :: l := by
-    intro a b S
-    induction S with
-    | output => exact ⟨_, [], rfl⟩
-    | hidden t ih =>
-      obtain ⟨c, l, hcl⟩ := ih
-      exact ⟨_, c :: l, congrArg _ hcl⟩
-  obtain ⟨c, l, hcl⟩ := h tail
-  change tail.widths.dropLast = k :: tail.widths.tail.dropLast
-  rw [hcl]
   rfl
 
 /-- Integrating over one block of Gaussians per entry of `k :: L` is integrating the first block
@@ -115,7 +94,7 @@ lemma lintegral_deepLinearOutputLaw {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw
       (measurable_deepLinearOutputLaw_kernel tail Cw).aemeasurable hF.aemeasurable,
       lintegral_oneLayerOutputLaw Cw x hm]
     simp_rw [ih _ hF]
-    rw [hiddenWidths_hidden, lintegral_pi_pi_cons k tail.hiddenWidths (by fun_prop)]
+    rw [hidden_hiddenWidths_cons, lintegral_pi_pi_cons k tail.hiddenWidths (by fun_prop)]
     refine lintegral_congr fun g => lintegral_congr fun h => lintegral_congr fun z =>
       congrArg F (funext fun i => ?_)
     have hq : (0 : ℝ) ≤ Cw * normalizedEnergy x :=
@@ -167,15 +146,13 @@ small. -/
 lemma tendsto_prod_widthMomentFactor_two {α : Type*} {l : Filter α} (L : α → List ℕ)
     (hL : Tendsto (fun a => ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum) l (𝓝 0)) :
     Tendsto (fun a => ∏ ℓ : Fin (L a).length, widthMomentFactor 2 ((L a).get ℓ)) l (𝓝 1) := by
-  have h2 : ∀ n : ℕ, widthMomentFactor 2 n = 1 + 2 * (n : ℝ)⁻¹ := fun n => by
-    simp [widthMomentFactor_def, Finset.prod_range_succ, div_eq_mul_inv]
   have hsum : ∀ a, ∑ ℓ : Fin (L a).length, 2 * (((L a).get ℓ : ℕ) : ℝ)⁻¹ =
       2 * ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum := fun a => by
     rw [← Finset.mul_sum, ← Fin.sum_univ_fun_getElem]
     rfl
   have hup : Tendsto (fun a => Real.exp (2 * ((L a).map fun n : ℕ => (n : ℝ)⁻¹).sum)) l (𝓝 1) := by
     simpa using (hL.const_mul 2).rexp
-  simp_rw [h2]
+  simp_rw [widthMomentFactor_two, div_eq_mul_inv]
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup (fun a => ?_) fun a => ?_
   · exact Finset.one_le_prod₀ fun ℓ _ => le_add_of_nonneg_right (by positivity)
   · rw [← hsum, Real.exp_sum]

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiOptionMul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiOptionMul
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedReplicaAverage
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
 

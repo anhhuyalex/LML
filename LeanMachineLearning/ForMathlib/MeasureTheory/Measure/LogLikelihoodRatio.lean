@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 import Statlib.ForMathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Statlib.ForMathlib.MeasureTheory.Measure.Decomposition.RNDerivProd
@@ -77,8 +78,7 @@ variable [∀ i, IsProbabilityMeasure (μ i)] [∀ i, SigmaFinite (ν i)]
 theorem integrable_llr_pi (h : ∀ i, μ i ≪ ν i)
     (hi : ∀ i, Integrable (llr (μ i) (ν i)) (μ i)) :
     Integrable (llr (Measure.pi μ) (Measure.pi ν)) (Measure.pi μ) :=
-  (integrable_finsetSum _ fun i _ =>
-    (measurePreserving_eval μ i).integrable_comp_of_integrable (hi i)).congr (llr_pi h).symm
+  (integrable_sum_comp_eval hi).congr (llr_pi h).symm
 
 /-- The mean log-likelihood ratio of a finite product of probability measures is the sum of the
 coordinate means. -/

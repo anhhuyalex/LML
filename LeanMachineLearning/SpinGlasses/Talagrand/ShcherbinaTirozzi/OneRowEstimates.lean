@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowDecoupling
 

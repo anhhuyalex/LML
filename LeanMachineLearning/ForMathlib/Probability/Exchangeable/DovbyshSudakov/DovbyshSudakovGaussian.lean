@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistribProd
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCholesky
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianCholesky
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 import TauCeti.Probability.ProductMeasure
 

@@ -37,6 +37,21 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
+/-- The mean of `X²` minus `q²`, in terms of the mean square error and of the error of the mean.
+Here `ν` is linear and `ν 1 = 1`. -/
+private theorem average_sq_sub_sq_eq {Ω : Type*} (ν : (Ω → ℝ) → ℝ)
+    (hadd : ∀ f g : Ω → ℝ, ν (fun ω => f ω + g ω) = ν f + ν g)
+    (hsmul : ∀ (c : ℝ) (f : Ω → ℝ), ν (fun ω => c * f ω) = c * ν f)
+    (hconst : ∀ c : ℝ, ν (fun _ => c) = c) (X : Ω → ℝ) (q : ℝ) :
+    ν (fun ω => X ω ^ 2) - q ^ 2 = ν (fun ω => (X ω - q) ^ 2) + 2 * q * (ν X - q) := by
+  have h1 := hadd (fun ω => (X ω - q) ^ 2) fun ω => 2 * q * X ω + -q ^ 2
+  have h2 := hadd (fun ω => 2 * q * X ω) fun _ => -q ^ 2
+  rw [h2, hsmul, hconst] at h1
+  have h3 : (fun ω => X ω ^ 2) = fun ω => (X ω - q) ^ 2 + (2 * q * X ω + -q ^ 2) :=
+    funext fun ω => by ring
+  rw [h3, h1]
+  ring
+
 /-- **The overlap and the magnetization at rate `1 / N`, locally uniformly.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition. There is a constant
 `C` such that, for every `N` and for all solutions `(β', h', q')` of the fixed point equation in a
@@ -66,15 +81,7 @@ theorem exists_eventually_abs_sk_avg_overlap_sq_sub_le_of_almeidaThouless_lt_one
   obtain ⟨β', h', q'⟩ := x
   dsimp only at hB h4 h5 hx hν₂ hν₁ ⊢
   have hM : (0 : ℝ) < N + 1 := by positivity
-  have hqq := qhat_le_of_fixedPoint β' q' h' _ hx rfl
-  rw [integral_one_sub_tanh_sq_sq_eq, hx] at h4
-  have hD : δ ≤ |1 - β' ^ 2 * (1 - 4 * q' +
-      3 * ∫ z, Real.tanh (β' * √q' * z + h') ^ 4 ∂gaussianReal 0 1)| := by
-    refine le_trans ?_ (le_abs_self _)
-    have := mul_le_mul_of_nonneg_left (show 1 - 4 * q' + 3 * ∫ z, Real.tanh (β' * √q' * z + h') ^ 4
-      ∂gaussianReal 0 1 ≤ 1 - 2 * q' + ∫ z, Real.tanh (β' * √q' * z + h') ^ 4 ∂gaussianReal 0 1 by
-        linarith) (sq_nonneg β')
-    linarith
+  have hD := (le_abs_one_sub_of_almeidaThouless_le hx h4).2
   have hU := h5 hx N ν₂ hν₂
   rw [mul_one, pow_one] at hU
   have h6 := h1 hB hx hD N ν₁ hν₁ ν₂ hν₂
@@ -88,14 +95,7 @@ theorem exists_eventually_abs_sk_avg_overlap_sq_sub_le_of_almeidaThouless_lt_one
   set R : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ := fun σ => (N + 1 : ℝ)⁻¹ *
     ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ))
   set U := ν₂ (fun σ => (R σ - q') ^ 2)
-  have h9 : ν₂ (fun σ => R σ ^ 2) - q' ^ 2 = U + 2 * q' * (ν₂ R - q') := by
-    have i1 := hadd (fun σ => (R σ - q') ^ 2) fun σ => 2 * q' * R σ + -q' ^ 2
-    have i2 := hadd (fun σ => 2 * q' * R σ) fun _ => -q' ^ 2
-    rw [i2, hsmul, hconst] at i1
-    have i3 : (fun σ => R σ ^ 2) =
-        fun σ => (R σ - q') ^ 2 + (2 * q' * R σ + -q' ^ 2) := funext fun σ => by ring
-    rw [i3, i1]
-    ring
+  have h9 := average_sq_sub_sq_eq ν₂ hadd hsmul hconst R q'
   have hq' := fixedPoint_mem_Icc hx
   have h10 : U + 1 / ((N : ℝ) + 1) ≤ (K + 1) / (N + 1) := by
     rw [add_div]

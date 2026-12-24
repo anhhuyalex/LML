@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ExternalFieldSelection

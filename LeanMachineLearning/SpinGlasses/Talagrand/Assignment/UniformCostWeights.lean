@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import Mathlib.Analysis.Complex.ExponentialBounds
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
 
 /-!
 # The uniform-cost weight law (Talagrand, Section 7.4)

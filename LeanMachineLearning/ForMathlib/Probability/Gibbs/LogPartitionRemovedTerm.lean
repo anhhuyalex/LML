@@ -6,11 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 public import Mathlib.Probability.Moments.Variance
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Removing a non positive energy term from a Gibbs measure

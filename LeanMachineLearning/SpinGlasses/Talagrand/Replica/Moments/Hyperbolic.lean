@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCosh
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Variational.ConstantCoupling
 

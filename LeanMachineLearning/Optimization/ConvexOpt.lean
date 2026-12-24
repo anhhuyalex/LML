@@ -44,13 +44,16 @@ is essential for later chapters on margin maximization.
 | `ConvexOpt.gd_convex_convergence` | `f(wₜ)-f(z) ≤ β‖w₀-z‖²/(2t)` (smooth+convex) |
 | `ConvexOpt.gf_convex_convergence` | `f(w(t))-f(z) ≤ ‖w(0)-z‖²/(2t)` (convex) |
 | `ConvexOpt.gd_strongly_convex_convergence` | `‖wₜ-w*‖² ≤ (1-λ/β)ᵗ·‖w₀-w*‖²` |
+| `ConvexOpt.IsStronglyConvex.existsUnique_forall_le` | exactly one minimizer |
 | `ConvexOpt.gf_strongly_convex_convergence` | `‖w(t)-w*‖² ≤ ‖w(0)-w*‖²·exp(-2λt)` |
 | `ConvexOpt.gf_strongly_convex_obj_convergence` | `f(w(t))-f(z) ≤ (f(w(0))-f(z))·exp(-2λt)` |
+| `ConvexOpt.gf_strongly_convex_exists_minimizer` | Theorem 7.6: the minimizer exists, both rates |
 | `ConvexOpt.gd_strongly_convex_ref` | `f(wₜ)-f(z)+λ/2·‖wₜ-z‖² ≤ ((β-λ)/(β+λ))ᵗ·(…)` |
 | `ConvexOpt.approxGD_convergence` | Lemma 7.2: averaged SGD bound with noise term |
 | `ConvexOpt.azuma_hoeffding` | Theorem 7.8: Azuma–Hoeffding for a.s. bounded differences |
 | `ConvexOpt.sgd_convergence_expectation` | SGD bound in expectation |
-| `ConvexOpt.sgd_high_prob_convergence` | Lemma 7.3: SGD high-probability bound |
+| `ConvexOpt.sgd_high_prob_convergence_average` | Lemma 7.3: the bound for the average value |
+| `ConvexOpt.sgd_high_prob_convergence` | Lemma 7.3: the bound at the average iterate |
 
 ## Proposed refactors to existing infrastructure
 

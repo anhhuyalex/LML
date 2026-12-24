@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.StarCavity
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree

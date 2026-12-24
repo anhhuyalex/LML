@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.NTK.Initialization.ReadoutConcentration
 public import LeanMachineLearning.Optimization.NTK.Initialization.ResidualConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.PiSumChebyshev
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
 
 /-!
 # Gaussian Linear Forms in the Readout

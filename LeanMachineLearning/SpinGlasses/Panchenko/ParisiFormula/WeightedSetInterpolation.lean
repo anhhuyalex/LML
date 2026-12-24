@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedExpTsum
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityComparison
 public import TauCeti.Probability.Distributions.Gaussian.Affine

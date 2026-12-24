@@ -6,9 +6,12 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
+public import LeanMachineLearning.ForMathlib.Probability.Independence.LaplaceTransform
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Laplace
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import TauCeti.Probability.RandomMeasure.Determination -- shake: keep
+import TauCeti.Probability.PointProcess.Poisson.LaplaceCharacterization
 
 /-!
 # The law of a Poisson process
@@ -17,11 +20,13 @@ For an s-finite measure `μ` on a measurable space `S`, `poissonProcessLaw μ` i
 Poisson process with intensity `μ`, a probability measure on the space of measures on `S`. It is
 determined by its Laplace functional `E exp(-∫ f dM) = exp(-∫ (1 - exp(-f)) dμ)`. A random measure
 `M` is a Poisson process if `HasLaw M (poissonProcessLaw μ) P`. In this form the standard theorems
-do not mention a construction of the process.
+do not mention a construction of the process. For a measurable `M` this is the predicate
+`TauCeti.Probability.IsPoissonRandomMeasure P M μ` of Tau Ceti, which is defined by the counts.
 
 ## Main results
 
 * `ProbabilityTheory.hasLaw_poissonProcessLaw_iff`: the Laplace functional characterizes the law.
+* `ProbabilityTheory.hasLaw_poissonProcessLaw_iff_isPoissonRandomMeasure`: comparison with Tau Ceti.
 * `ProbabilityTheory.hasLaw_poissonCountingMeasure`: the construction from independent blocks.
 * `ProbabilityTheory.hasLaw_poissonProcessLaw_of_counts`: independent Poisson counts on disjoint
   sets characterize the law.
@@ -38,10 +43,8 @@ do not mention a construction of the process.
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory TauCeti.Probability
 open scoped ENNReal NNReal
-
-universe u
 
 namespace ProbabilityTheory
 
@@ -117,10 +120,20 @@ theorem hasLaw_poissonProcessLaw_iff [IsProbabilityMeasure P] (hM : AEMeasurable
     EReal.measurable_exp_neg_coe_comp (Measure.measurable_lintegral hf)
   refine ⟨fun h f hf => ?_, fun h => ⟨hM, ?_⟩⟩
   · rw [h.lintegral_comp (hm hf).aemeasurable, lintegral_exp_neg_lintegral_poissonProcessLaw hf]
-  · have := (Measure.isProbabilityMeasure_map_iff hM).2 ‹_›
-    refine Measure.ext_of_lintegral_exp_neg_lintegral fun f hf => ?_
-    rw [lintegral_map' (hm hf).aemeasurable hM, h f hf,
-      lintegral_exp_neg_lintegral_poissonProcessLaw hf]
+  · refine (Measure.map_eq_of_laplaceFunctional_eq (Q := poissonProcessLaw μ) hM aemeasurable_id
+      fun f hf => ?_).trans Measure.map_id
+    simp only [Measure.laplaceFunctional_def, ENNReal.coe_expNeg, id_eq]
+    rw [h f hf, lintegral_exp_neg_lintegral_poissonProcessLaw hf]
+
+/-- A measurable random measure has the law of the Poisson process with intensity `μ` if and only if
+it is a Poisson random measure in the sense of Tau Ceti: the counts of disjoint sets are independent
+Poisson variables. -/
+theorem hasLaw_poissonProcessLaw_iff_isPoissonRandomMeasure [IsProbabilityMeasure P]
+    (hM : Measurable M) : HasLaw M (poissonProcessLaw μ) P ↔ IsPoissonRandomMeasure P M μ := by
+  rw [hasLaw_poissonProcessLaw_iff hM.aemeasurable]
+  simp only [← ENNReal.coe_expNeg, ← Measure.laplaceFunctional_def]
+  exact ⟨isPoissonRandomMeasure_of_laplaceFunctional hM,
+    fun h f hf => h.laplaceFunctional_eq_expNeg hf⟩
 
 /-- **The block construction gives the Poisson process.** The counting measure of independent
 blocks has the law of the Poisson process with intensity `∑ₙ rₙ νₙ`. So the law does not depend on
@@ -202,25 +215,21 @@ theorem identDistrib_map_poissonCountingMeasure {ι ι' Ω Ω' T : Type*} [Count
 /-- **A random measure with independent Poisson counts is a Poisson process.** The hypotheses are
 that the count `M A` has the law `Po(μ A)` (the point mass at `∞` if `μ A = ∞`), and that the counts
 of finitely many disjoint sets are independent. -/
-theorem hasLaw_poissonProcessLaw_of_counts {S : Type u} [MeasurableSpace S] {μ : Measure S}
-    [SFinite μ] {M : Ω → Measure S} (hM : Measurable M)
+theorem hasLaw_poissonProcessLaw_of_counts (hM : Measurable M)
     (hcount : ∀ A, MeasurableSet A → HasLaw (fun ω => M ω A) (if μ A = ∞ then Measure.dirac ∞ else
       Po((μ A).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞)) P)
-    (hind : ∀ (κ : Type u) [Fintype κ] (A : κ → Set S), (∀ i, MeasurableSet (A i)) →
+    (hind : ∀ (n : ℕ) (A : Fin n → Set S), (∀ i, MeasurableSet (A i)) →
       Pairwise (Function.onFun Disjoint A) → iIndepFun (fun i ω => M ω (A i)) P) :
     HasLaw M (poissonProcessLaw μ) P := by
-  have : IsProbabilityMeasure P := (hind PEmpty (fun i => i.elim) (fun i => i.elim)
-    (fun i => i.elim)).isProbabilityMeasure
-  rcases isEmpty_or_nonempty S with hS | hS
-  · refine (hasLaw_poissonProcessLaw_iff hM.aemeasurable).2 fun f _ => ?_
-    simp [Subsingleton.elim μ 0, fun ω => Subsingleton.elim (M ω) 0]
-  · obtain ⟨ν, r, _, hμ⟩ := exists_probabilityMeasure_sum_smul_eq μ
-    obtain ⟨Q, _, hm, hB, hlaw⟩ := exists_poissonBlocks ν r
-    have hN := measurable_poissonCountingMeasure_comp hm
-    refine ⟨hM.aemeasurable, Eq.trans ?_ (hasLaw_poissonCountingMeasure hB hlaw hμ).map_eq⟩
-    refine Measure.map_eq_of_disjoint_eval_eq hM hN fun κ _ A hA hdisj => ?_
-    rw [(hasLaw_poissonCountingMeasure_disjoint ν r hB hlaw hμ hA hdisj).map_eq]
-    exact ((iIndepFun_iff_hasLaw_pi_pi fun i => hcount (A i) (hA i)).1 (hind κ A hA hdisj)).map_eq
+  have h : IsPoissonRandomMeasure P M μ := isPoissonRandomMeasure_iff.2 ⟨hM,
+    fun n A hA hd => ⟨hind n A (fun i => (hA i).1) hd, fun i => by
+      simpa only [(hA i).2.ne, ite_false] using hcount (A i) (hA i).1⟩,
+    fun A hA hμ => by
+      have h := hcount A hA
+      rw [ite_eq_left hμ] at h
+      exact h.ae_eq_of_dirac⟩
+  have := h.isProbabilityMeasure
+  exact (hasLaw_poissonProcessLaw_iff_isPoissonRandomMeasure hM).2 h
 
 /-- **Superposition theorem.** The sum of a countable family of independent Poisson processes is a
 Poisson process, whose intensity is the sum of the intensities. -/

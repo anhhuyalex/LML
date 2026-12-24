@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.HazardLipschitz
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositivePartSquare
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RandomHalfspaces
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.HazardLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RandomHalfspaces
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUniqueness
 

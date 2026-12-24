@@ -9,7 +9,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Order.Interval.Finset.Defs
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrix
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
 
 /-!
 # The Sherrington-Kirkpatrick Hamiltonian: covariance and Dean's comfort function
@@ -21,8 +21,8 @@ disorder `G ~ 𝒩(0,1)^{ι×ι}` is
 No definition is introduced: the Hamiltonian is the explicit expression above, the disorder is the
 function `G : ι → ι → ℝ` read as a matrix by `Matrix.of G` with the law
 `Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1`, exactly as for the Gaussian matrix
-lemmas of `ForMathlib/Probability/Moments/GaussianMatrix.lean`, and the overlap is
-`(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ)` (`SpinGlasses/Basic.lean`).
+lemmas of `ForMathlib/Probability/Distributions/Gaussian/Matrix/GaussianMatrix.lean`, and the
+overlap is `(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ)` (`SpinGlasses/Basic.lean`).
 
 ## Main declarations
 

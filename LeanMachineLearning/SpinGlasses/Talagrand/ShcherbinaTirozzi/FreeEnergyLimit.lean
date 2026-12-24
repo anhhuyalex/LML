@@ -8,7 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailApproximation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailApproximation
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSFreeEnergyEnvelope
 

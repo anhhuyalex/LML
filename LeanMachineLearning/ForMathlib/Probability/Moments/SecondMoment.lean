@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
@@ -20,9 +20,9 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 This file used to hold the second-moment lemmas of six topics. They now live in
 
-* `ForMathlib/MeasureTheory/Integral/CauchySchwarz.lean` (AM-GM and Cauchy–Schwarz, also for nested
-  integrals);
-* `ForMathlib/MeasureTheory/Integral/PowSum.lean` (integrals of powers of sums);
+* `ForMathlib/MeasureTheory/Integral/Moment/CauchySchwarz.lean` (AM-GM and Cauchy–Schwarz, also for
+  nested integrals);
+* `ForMathlib/MeasureTheory/Integral/Moment/PowSum.lean` (integrals of powers of sums);
 * `ForMathlib/Probability/Moments/Variance.lean` (variance, moment errors, centered moments);
 * `ForMathlib/Probability/Moments/Covariance.lean` (second-moment matrices, traces).
 

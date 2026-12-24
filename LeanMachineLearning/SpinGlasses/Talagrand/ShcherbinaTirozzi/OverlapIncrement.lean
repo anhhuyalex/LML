@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiEvalPair
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianRowDecoupling
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OneRowEstimates

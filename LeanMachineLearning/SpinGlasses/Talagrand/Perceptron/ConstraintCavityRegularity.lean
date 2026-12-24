@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSmoothing
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.ExpSmoothing
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRatioHessian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LinearForm
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
@@ -17,8 +17,8 @@ Talagrand Section 2.3. For a potential `u` that is `C²` with `u ≤ D`, `|u'| �
 the function `g = exp ∘ u` is `C²` with `g ≤ e^D`, `|g'| ≤ e^D D₁`, `|g''| ≤ e^D (D₁² + D₂)`, so the
 two-Gaussian smoothing `ψ(τ, y) = ∬ e^{u (y + τ₁ b + τ₂ ξ)} dγ dγ` is `C²` in `(τ, y)`.  The
 model-free regularity of `ψ` itself is in
-`LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSmoothing`; this file
-combines it with the replica ratio and the cavity coefficient vectors.
+`LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.ExpSmoothing`; this
+file combines it with the replica ratio and the cavity coefficient vectors.
 
 * `SpinGlasses.boundedC2_cavityRatio`: the cavity replica ratio is `BoundedC2`.
 * `SpinGlasses.fderiv_cavityRatio_time`: its derivative along the interpolation.

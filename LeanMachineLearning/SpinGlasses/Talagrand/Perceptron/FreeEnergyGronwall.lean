@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.FreeEnergyPathODE
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMomentBound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
 
 /-!
 # A priori Grönwall bounds on the interpolating free energy fluctuations

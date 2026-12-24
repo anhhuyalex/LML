@@ -7,8 +7,8 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
 
 /-!
 # The derivative of a mean log-partition function in the variances of Gaussian fields

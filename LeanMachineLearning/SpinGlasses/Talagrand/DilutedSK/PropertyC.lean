@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureState
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEvent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -44,7 +44,7 @@ averages enter only through the ratio `⟨f'⟩ / ⟨f⟩` of unnormalized integ
   second rare event `Ω₂` and with the Poisson expectation `E r² V^{r - 1}` in closed form.
 
 The moment facts `E e^{4S} < ∞`, `1 ≤ E e^{4S} ≤ 1 + 4 E S e^{4S}` are model-free and live in
-`ForMathlib/MeasureTheory/Integral/MulExpMoment.lean`.
+`ForMathlib/MeasureTheory/Integral/Moment/MulExpMoment.lean`.
 
 ## References
 

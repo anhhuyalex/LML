@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTilted
 
 /-!
 # The derivative of the second cavity interpolation

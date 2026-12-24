@@ -645,13 +645,14 @@ theorem hasDerivAt_integral_pi_tilted_prod_gaussianReal_sqrt :
 /-! ### A random confined energy -/
 
 include hκ hB₀ hE₀m hE₀_conf hE₀_low hXm hXb hu hu0 hD₁ in
-/-- **Uniform bound along the square-root path.** There is one integrable function `W` of the
-Gaussian vector `w` such that, for every `v ∈ [0, 1]` and every observable `|G w σ| ≤ C_G ∏ᵢ
-(1 + ‖σᵢ‖)^m`, the Gibbs average of `G w` is jointly measurable in the old disorder `ω` and in `w`,
-and is at most `C_G (1 + B₀ ω + c₀ ω)^{m |ι|} W w`. -/
+/-- **Uniform bound along the square-root path.** There is one function `W` of the Gaussian vector
+`w`, integrable with every polynomial weight, such that, for every `v ∈ [0, 1]` and every observable
+`|G w σ| ≤ C_G ∏ᵢ (1 + ‖σᵢ‖)^m`, the Gibbs average of `G w` is jointly measurable in the old
+disorder `ω` and in `w`, and is at most `C_G (1 + B₀ ω + c₀ ω)^{m |ι|} W w`. -/
 theorem exists_forall_abs_integral_pi_tilted_prod_gaussianReal_sqrt_le {ι : Type*} [Fintype ι]
     (m : ℕ) :
-    ∃ W : (K → ℝ) → ℝ, (∀ w, 0 ≤ W w) ∧ Integrable W γK ∧
+    ∃ W : (K → ℝ) → ℝ, (∀ w, 0 ≤ W w) ∧
+      (∀ n : ℕ, Integrable (fun w => (1 + ∑ k, |w k|) ^ n * W w) γK) ∧
       ∀ {v : ℝ}, 0 ≤ v → v ≤ 1 → ∀ {G : (K → ℝ) → (ι → E × ℝ) → ℝ},
       Measurable (fun p : (K → ℝ) × (ι → E × ℝ) => G p.1 p.2) →
       ∀ {C_G : ℝ}, 0 ≤ C_G → (∀ w σ, |G w σ| ≤ C_G * ∏ o, (1 + ‖σ o‖) ^ m) →
@@ -667,11 +668,25 @@ theorem exists_forall_abs_integral_pi_tilted_prod_gaussianReal_sqrt_le {ι : Typ
     exists_integrable_and_abs_le_integral_pi_tilted_prod_gaussianReal (K := K) (ι := ι) μ hκ m
   let W₀ (w : K → ℝ) : ℝ := 1 + |u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_ξ|) + 1 / 2
   refine ⟨fun w => A_m ^ Fintype.card ι * W₀ w ^ (m * Fintype.card ι),
-    fun w => by dsimp only [W₀]; positivity,
-    ((integrable_const_add_mul_sum_abs_pow_pi_gaussianReal (1 + |u 0| + |D₁| * |c_ξ| + 1 / 2)
-      (|D₁| * s_A) (m * Fintype.card ι)).congr (ae_of_all _ fun w => by
-        dsimp only [W₀]; ring)).const_mul _,
+    fun w => by dsimp only [W₀]; positivity, fun n => ?_,
     fun {v} hv0 hv1 {G} hGm {C_G} hCG0 hGb => ⟨?_, fun ω w => ?_⟩⟩
+  · -- both factors are powers of `1 + ∑ |w k|` up to a constant
+    refine ((integrable_const_add_mul_sum_abs_pow_pi_gaussianReal 1 1
+      (n + m * Fintype.card ι)).const_mul (A_m ^ Fintype.card ι *
+        (1 + |u 0| + |D₁| * (s_A + |c_ξ|) + 1 / 2) ^ (m * Fintype.card ι))).mono'
+      (by fun_prop) (ae_of_all _ fun w => ?_)
+    have hs : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
+    have hW₀ : W₀ w ≤ (1 + |u 0| + |D₁| * (s_A + |c_ξ|) + 1 / 2) * (1 + ∑ k, |w k|) := by
+      have h1 : 0 ≤ (1 + |u 0| + |D₁| * |c_ξ| + 1 / 2) * ∑ k, |w k| := by positivity
+      have h2 : 0 ≤ |D₁| * s_A := by positivity
+      dsimp only [W₀]
+      linarith only [h1, h2]
+    have h0 : 0 ≤ W₀ w := by dsimp only [W₀]; positivity
+    rw [Real.norm_of_nonneg (by positivity), one_mul, pow_add]
+    refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ h0 hW₀ _) (by positivity)) (by positivity)).trans_eq ?_
+    rw [mul_pow]
+    ring
   · simp only [tilted_prod_gaussianReal_zero_one]
     exact measurable_integral_pi_tilted (μ := μ.prod (volume : Measure ℝ))
       (E := fun (p : Ω × (K → ℝ)) (q : E × ℝ) => E₀ p.1 q.1 + u (S[v, p.2, q]) - q.2 ^ 2 / 2)
@@ -720,6 +735,7 @@ theorem measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal {ι : Type*
     (ι := ι) μ hκ hB₀ hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ m
   refine ⟨∫ w, W w ∂γK, integral_nonneg hW0, fun {v} hv0 hv1 {G} hGm {C_G} hCG0 hGb => ?_⟩
   obtain ⟨hm, hb⟩ := hW hv0 hv1 hGm hCG0 hGb
+  replace hWi : Integrable W γK := by simpa only [pow_zero, one_mul] using hWi 0
   have hJm := (hm.stronglyMeasurable.integral_prod_right' (ν := γK)).measurable
   have hJb (ω : Ω) : |∫ w, ∫ σ, G w σ ∂(Measure.pi fun _ : ι => ν[E₀ ω, v, w]) ∂γK| ≤
       C_G * (∫ w, W w ∂γK) * (1 + B₀ ω + c₀ ω) ^ (m * Fintype.card ι) := by

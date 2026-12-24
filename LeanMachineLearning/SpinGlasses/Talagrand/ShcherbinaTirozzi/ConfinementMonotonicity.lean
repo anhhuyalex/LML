@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.CentredFieldFreeEnergy
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyConcentration

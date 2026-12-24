@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneLawC
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.BoundedReweighting
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.Moments.FieldLogPartition
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.FieldLogPartition
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.GaussianCascadeDensity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath

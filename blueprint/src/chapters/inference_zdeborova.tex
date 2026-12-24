@@ -31,16 +31,27 @@ replica computation, Wigner's semicircle law by the cavity method
 \item \emph{Chapters~4 and~5, belief propagation.} The cavity recursion (4.1)
 (Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}), belief propagation and the Bethe formula on trees and tree factor
 graphs, and the ferromagnet on sparse random graphs, where the free entropy converges to the Bethe free entropy
-(Theorem~\ref{thm:inference-zk:bethe-limit}).
+(Theorem~\ref{thm:inference-zk:bethe-limit}) if the external fields have a positive lower bound
+(Remark~\ref{rem:inference-zk:bethe-limit-scope}). The same limit for random regular graphs, with a constant positive field,
+is Theorem~\ref{thm:inference-zk:regular-ferro-free-entropy}.
 \item \emph{Chapter~6, the Potts model and colouring.} The fixed points of belief propagation, their stability and the
-annealed free entropies (from Theorem~\ref{thm:inference-zk:potts-bethe} on).
+annealed free entropies (from Theorem~\ref{thm:inference-zk:potts-bethe} on). The limit of the free entropy is proved for
+the ferromagnet with two colours on random regular graphs (Theorem~\ref{thm:inference-zk:potts-two-colors}), and for the
+matchings of Exercise~6.3~(c) (Theorem~\ref{thm:inference-zk:regular-matching}). One inequality of the notes is false for
+$q=4$ colours (Remark~\ref{rem:inference-zk:potts-ks-q4}).
 \item \emph{Chapter~7, denoising.} The Nishimori identity, the optimal estimators, the relation between mutual information and
-error for the scalar channel (Theorem~\ref{thm:inference-zk:immse}), and sparse vector denoising.
-\item \emph{Chapter~8, the spiked Wigner model.} The limit of the free entropy for priors of bounded support
-(Theorem~\ref{thm:inference-zk:spike-limit}).
-\item \emph{Chapters~9 and~12, message passing.} Overlap concentration, and state evolution for approximate message passing
+error for the scalar channel (Theorem~\ref{thm:inference-zk:immse}), and sparse vector denoising with the jump of the
+minimal mean square error (Theorem~\ref{thm:inference-zk:sparse-vector-mmse}).
+\item \emph{Chapter~8, spiked matrices.} The limit of the free entropy of the spiked Wigner model
+(Theorem~\ref{thm:inference-zk:spike-limit}) and of the spiked Wishart model
+(Theorem~\ref{thm:inference-zk:spike-wishart-limit}), both for priors of bounded support. The second result is not in the notes.
+\item \emph{Chapters~9 and~12, message passing.} The limit of the squared overlap in the spiked Wigner model, for all
+but countably many signal-to-noise ratios (Theorem~\ref{thm:inference-zk:spike-overlap-limit}), and state evolution for
+approximate message passing. State evolution is proved for a bounded signal, a fixed number of iterations and convergence in probability
 (Theorems~\ref{thm:inference-zk:amp-state-evolution}, \ref{thm:inference-zk:amp-joint-state-evolution},
-\ref{thm:inference-zk:amp-blocks} and~\ref{thm:inference-zk:amp-rectangular}).
+\ref{thm:inference-zk:amp-blocks} and~\ref{thm:inference-zk:amp-rectangular}). It includes the Bayes-optimal iteration
+(Theorem~\ref{thm:inference-zk:amp-bayes}), Lipschitz denoisers (Theorem~\ref{thm:inference-zk:amp-lipschitz}) and
+matrix-valued iterates (Theorem~\ref{thm:inference-zk:amp-matrix}).
 \item \emph{Chapters~10, 11, 13, 14 and~16.} The exact identities, fixed points and linear stability criteria for the
 stochastic block model, the spin glass game, planted colouring, the random subcube model and linear estimation. The
 thresholds that the notes predict for message passing on these models are not proved.
@@ -50,8 +61,13 @@ and~\ref{thm:inference-zk:rem-participation}).
 \item \emph{Chapters~17 and~18.} Mostly links to other chapters, with the risk of the minimum-norm interpolator
 (Theorem~\ref{thm:inference-zk:min-norm-risk}).
 \end{itemize}
-\emph{Not formalized.} Remark~\ref{rem:inference-zk:gap-status} lists every gap and says for each whether it is
-proved elsewhere in this chapter or left out on purpose.
+The last section of the chapter is not in the notes. It proves the spiked Wishart formula by the adaptive interpolation
+method (Theorem~\ref{thm:inference-zk:adaptive-interpolation}) and contains first steps towards generalized linear models. The
+replica formula for generalized linear models is still open, and Remark~\ref{rem:inference-zk:glm-open} lists the missing
+steps.
+
+\emph{Not formalized.} Remark~\ref{rem:inference-zk:gap-status} lists the main gaps in two groups: those that are now
+proved in this chapter, and those that are left out on purpose. The comparison remarks give the smaller ones.
 \end{remark}
 
 \begin{remark}[What is not formalized, and why]\label{rem:inference-zk:gap-status}
@@ -75,8 +91,14 @@ $\pm m^*$: \texttt{not\_differentiableAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_o
 Wigner model to $m^{*2}$ at a unique maximizer $m^*$ of the replica symmetric functional, so that (9.13) is an equation for the
 limit overlap itself: Theorem~\ref{thm:inference-zk:spike-overlap-limit}, proved by convexity in the signal-to-noise ratio
 rather than by the cavity computation of the notes.
+\item Chapter~8: the limit of the free entropy of the spiked Wishart (bipartite) model. The notes define the model and write its
+posterior (\texttt{posterior\_spikeWishart}), but state no theorem about its free entropy. The interpolation proof for the spiked Wigner
+model does not carry over: its lower bound uses $\mathbb E\langle(Q-Nm)^2\rangle\ge0$, and the bipartite model has instead a product of two
+overlaps, $(Q_u-a)(Q_v-b)$, which has no sign. Theorem~\ref{thm:inference-zk:spike-wishart-limit} proves the limit by adaptive interpolation,
+for priors of bounded support. The formula is due to L.~Miolane, \href{https://arxiv.org/abs/1702.00473}{arXiv:1702.00473}, who assumes
+only a finite second moment and also treats finite rank. Remark~\ref{rem:inference-zk:spike-wishart-scope} lists what is still open.
 \end{itemize}
-\emph{C. Left out on purpose.}
+\emph{B. Left out on purpose.}
 \begin{itemize}
 \item Programs, simulations, numerical tables and plots (Exercises~1.4, 1.5, 2.3, 3.1, 4.2, 6.3, 7.2, 8.1, 8.2 and
 Section~7.3, and numerical comparisons such as those with lattice critical temperatures or the ordering of the Potts
@@ -84,11 +106,6 @@ thresholds): they are computations, not mathematical statements.
 \item The replica limit $n\to0$, the exchange of limits, the Fourier form of $\delta$-functions, contour integrals and saddle
 points in imaginary directions: as written in the notes these are not statements with a truth value. Where their conclusion is
 a theorem, it is proved by another route (group A).
-\item A free entropy limit for the Wishart-spike (bipartite) model of Chapter~8: the notes define the model and write its posterior,
-which is formalized (\texttt{posterior\_spikeWishart}), but state no theorem about its free entropy. It would not follow from the
-spike-Wigner proof: the lower bound there uses $\mathbb E\langle(Q-Nm)^2\rangle\ge0$, whereas the bipartite model leads to the product of two
-overlaps $(Q_u-a)(Q_v-b)$, which has no sign, and the limit is a sup--inf formula (Miolane, \emph{Fundamental limits of low-rank matrix
-estimation: the non-symmetric case}, 2017).
 \item Exercise~1.4 (Metropolis--Hastings): set aside by agreement with the person directing this formalization.
 \item Claims that the notes quote from physics without proof: Sections~4.3.2 to~4.3.5 for models other than the ferromagnet
 (for the ferromagnet see Theorems~\ref{thm:inference-zk:bp-correct} and~\ref{thm:inference-zk:bethe-limit}), and the identification of metastable branches in
@@ -161,19 +178,56 @@ In particular $\langle E\rangle_\beta=\int E\,e^{-\beta E}\,d\mu\big/Z(\beta)$.
 Apply \texttt{integral\_tilted}, which integrates against a measure with a density.
 \end{proof}
 
+\begin{theorem}[Zero-temperature limit of the average of an observable]\label{thm:inference-zk:zero-temperature-observable}
+  \lean{MeasureTheory.tendsto_exp_neg_mul_div_integral_exp_neg_mul,
+        MeasureTheory.tendsto_integral_tilted_neg_mul_of_forall_ae_norm_sub_le,
+        MeasureTheory.measure_lt_top_sublevel,
+        MeasureTheory.measureReal_mul_exp_le_integral_exp}
+  \leanok
+\litsource{No source found for this form; compare Krzakala--Zdeborov\'a, Section~1.2.2, Theorem~2, (1.13)}
+Let $E:X\to\mathbb R$ be measurable and $e_0\in\mathbb R$ with $E\ge e_0$ almost everywhere. Assume that
+$\mu\{E<e_0+\varepsilon\}>0$ for every $\varepsilon>0$ and that $Z(\beta_0)=\int e^{-\beta_0E}\,d\mu<\infty$ for some
+$\beta_0\in\mathbb R$.
+\begin{enumerate}
+\item For every $\delta>0$, $e^{-\beta(e_0+\delta)}/Z(\beta)\to0$ as $\beta\to\infty$.
+\item Let $g$ take values in a Banach space, let $e^{-\beta_0E}g$ be integrable, and let $c$ be a vector such that for
+every $\varepsilon>0$ there is $\delta>0$ with $\|g-c\|\le\varepsilon$ almost everywhere on $\{E<e_0+\delta\}$. Then
+$\langle g\rangle_\beta\to c$ as $\beta\to\infty$.
+\end{enumerate}
+There is no topology on $X$, and $g$ may be unbounded.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $S=\{E<e_0+\delta/2\}$. Then $\mu(S)>0$ by hypothesis. Moreover $\mu(S)<\infty$: the partition function is finite at
+$\beta_1=\max(\beta_0,0)$, because $E\ge e_0$, and $e^{-\beta_1E}\ge e^{-\beta_1(e_0+\delta/2)}$ on $S$. For
+$\beta\ge\beta_1$ we have $Z(\beta)\ge\mu(S)\,e^{-\beta(e_0+\delta/2)}$, so the ratio is at most
+$\mu(S)^{-1}e^{-\beta\delta/2}$, which tends to $0$.
+
+(2) Let $\varepsilon>0$, choose $\delta$ as in the hypothesis, and let $\beta\ge\beta_0$. Almost everywhere
+\[
+ e^{-\beta E}\|g-c\|\le\varepsilon\,e^{-\beta E}+e^{-(\beta-\beta_0)(e_0+\delta)}\,e^{-\beta_0E}\|g-c\| .
+\]
+On $\{E<e_0+\delta\}$ the first term is enough, and on $\{E\ge e_0+\delta\}$ the second one is. Integrate and divide by
+$Z(\beta)$:
+\[
+ \|\langle g\rangle_\beta-c\|\le\varepsilon
+ +e^{\beta_0(e_0+\delta)}\Bigl(\int e^{-\beta_0E}\|g-c\|\,d\mu\Bigr)\frac{e^{-\beta(e_0+\delta)}}{Z(\beta)} .
+\]
+The last term tends to $0$ by (1), and $\varepsilon$ is arbitrary.
+Formalized in \texttt{ForMathlib/MeasureTheory/Measure/TiltedZeroTemperature.lean}.
+\end{proof}
+
 \begin{theorem}[Zero-temperature limit of the mean energy]\label{thm:inference-zk:zero-temperature}
   \lean{MeasureTheory.mul_exp_neg_mul_le,
         MeasureTheory.integrable_exp_neg_mul_of_le,
         MeasureTheory.integrable_mul_exp_neg_mul_of_add_one_le,
         MeasureTheory.tendsto_integral_mul_exp_neg_div_integral_exp_neg,
-        MeasureTheory.measure_lt_top_sublevel,
-        MeasureTheory.measureReal_mul_exp_le_integral_exp,
         MeasureTheory.integral_exp_neg_mul_eq_mul_shift,
         MeasureTheory.integrable_exp_neg_mul_shift,
         MeasureTheory.setOf_sub_lt_eq_setOf_lt_add,
         MeasureTheory.tendsto_integral_tilted_neg_mul_atTop}
   \leanok
-  \uses{lem:inference-zk:mean-energy}
+  \uses{lem:inference-zk:mean-energy, thm:inference-zk:zero-temperature-observable}
 \zksource{Introduction, $\lim_{\beta\to\infty}-\partial_\beta\log Z(\beta)=\min_xE(x)$}
 Let $E:X\to\mathbb R$ be measurable and $e_0\in\mathbb R$ with $E\ge e_0$ almost everywhere. Assume that
 $\mu\{E<e_0+\varepsilon\}>0$ for every $\varepsilon>0$ (that is, $e_0$ is the essential infimum of $E$) and
@@ -184,39 +238,22 @@ that $Z(\beta_0)<\infty$ for some $\beta_0\in\mathbb R$. Then
 \end{theorem}
 \begin{proof}
   \leanok
-Write $d=E-e_0\ge0$. Since $e^{-\beta E}=e^{-\beta e_0}e^{-\beta d}$ the constant $e^{-\beta e_0}$ cancels in the
+Write $d=E-e_0\ge0$. Since $e^{-\beta E}=e^{-\beta e_0}e^{-\beta d}$, the constant $e^{-\beta e_0}$ cancels in the
 ratio, and
 \[
 \langle E\rangle_\beta=e_0+R(\beta),\qquad R(\beta)=\frac{\int d\,e^{-\beta d}\,d\mu}{\int e^{-\beta d}\,d\mu},
 \]
-because $d\,e^{-\beta d}$ is integrable for $\beta\ge\beta_0+1$ (Step 1). It remains to show $R(\beta)\to0$.
-
-\emph{Step 1 (a pointwise bound).} For $\varepsilon>0$ and $\beta\ge\beta_0+1$,
+as soon as $d\,e^{-\beta d}$ is integrable. This holds for $\beta\ge\beta_0+1$ by the pointwise bound
 \[
-d\,e^{-\beta d}\le\varepsilon\,e^{-\beta d}+e^{-(\beta-\beta_0-1)\varepsilon}e^{-\beta_0d}.
+d\,e^{-\beta d}\le\varepsilon\,e^{-\beta d}+e^{-(\beta-\beta_0-1)\varepsilon}e^{-\beta_0d}\qquad(\varepsilon>0).
 \]
-If $d\le\varepsilon$ this is clear. If $d>\varepsilon$ write
+If $d\le\varepsilon$ the bound is clear. If $d>\varepsilon$ write
 $d\,e^{-\beta d}=(d\,e^{-d})\,e^{-(\beta-\beta_0-1)d}\,e^{-\beta_0d}$ and use $d\,e^{-d}\le1$ and
 $e^{-(\beta-\beta_0-1)d}\le e^{-(\beta-\beta_0-1)\varepsilon}$.
 
-\emph{Step 2 (the numerator).} Integrating Step 1,
-\[
-\int d\,e^{-\beta d}\,d\mu\le\varepsilon\,Z_d(\beta)+e^{-(\beta-\beta_0-1)\varepsilon}Z_d(\beta_0),\qquad Z_d(\beta)=\int e^{-\beta d}\,d\mu,
-\]
-and $Z_d(\beta_0)<\infty$ is the hypothesis.
-
-\emph{Step 3 (the denominator).} Let $S=\{d<\varepsilon/2\}$. Then $\mu(S)>0$, and $\mu(S)<\infty$ because
-$S\subseteq\{e^{-\beta_0d}\ge e^{-\beta_0\varepsilon/2}\}$ (take $\beta_0\ge0$ by monotonicity of $Z_d$ in $\beta$) and
-$e^{-\beta_0d}$ is integrable. On $S$ we have $e^{-\beta d}\ge e^{-\beta\varepsilon/2}$, hence
-\[
-Z_d(\beta)\ge\mu(S)\,e^{-\beta\varepsilon/2}>0 .
-\]
-
-\emph{Step 4 (conclusion).} Dividing Step 2 by Step 3,
-\[
-0\le R(\beta)\le\varepsilon+\frac{e^{(\beta_0+1)\varepsilon}Z_d(\beta_0)}{\mu(S)}\,e^{-\beta\varepsilon/2},
-\]
-and the last term tends to $0$. Since $\varepsilon>0$ is arbitrary, $R(\beta)\to0$.
+Now $R(\beta)$ is the average of $d$ for the energy $d$, whose essential infimum is $0$. Clearly $|d|\le\varepsilon$ on
+$\{d<\varepsilon\}$, so Theorem~\ref{thm:inference-zk:zero-temperature-observable}(2), with $g=d$, $c=0$ and
+$\beta_0+1$ in place of $\beta_0$, gives $R(\beta)\to0$.
 \end{proof}
 
 \begin{theorem}[Zero temperature for the free entropy; $-\partial_\beta\log Z\to\min E$]\label{thm:inference-zk:zero-temperature-free-energy}
@@ -760,11 +797,11 @@ and they keep the hypothesis that $f''$ exists only at $x_0$. The $C^2$ form is 
         MeasureTheory.tendsto_integral_mul_exp_div_of_isCompact,
         tendsto_intervalIntegral_mul_exp_natCast_div}
   \leanok
-  \uses{thm:inference-zk:laplace-log}
+  \uses{thm:inference-zk:laplace-log, thm:inference-zk:zero-temperature-observable}
 \zksource{Chapter 1, Section~1.2.2, Theorem~2, (1.13)}
 Let $(X,\mu)$ be a topological measure space, $f:X\to\mathbb R$ measurable with $f\le f(x_0)$
 $\mu$-a.e.\ and $f$ continuous at $x_0\in\operatorname{supp}(\mu)$, and $g:X\to\mathbb R$
-$\mu$-a.e.\ strongly measurable and continuous at $x_0$. Suppose that for every neighborhood $U$ of
+continuous at $x_0$. Suppose that for every neighborhood $U$ of
 $x_0$ there exists $\delta>0$ with $f\le f(x_0)-\delta$ $\mu$-a.e.\ on $U^c$ (automatic when
 $X$ has $\mu$-full compact support $K$ on which $f$ is continuous with unique maximizer $x_0$), and
 that $e^{\beta_0 f}$ and $g e^{\beta_0 f}$ are $\mu$-integrable for some $\beta_0\in\mathbb R$.
@@ -778,10 +815,11 @@ $g\in L^1([a,b])$ is continuous at $x_0$, then $\frac{\int_a^b g(x)e^{n f(x)}\,\
 \end{theorem}
 \begin{proof}
   \leanok
-Fix $\varepsilon>0$ and choose an open neighborhood $U\ni x_0$ where $|g-g(x_0)|\le \varepsilon/2$.
-Separating $f$ on $U^c$ by $\delta>0$, the ratio of $\int_{U^c}(|g|+|g(x_0)|)e^{\beta(f-f(x_0))}\,\mathrm{d}\mu$
-to $\int_U e^{\beta(f-f(x_0))}\,\mathrm{d}\mu$ is bounded by a constant times $e^{-(\beta-\beta_0)\delta/2}$
-because $f>f(x_0)-\delta/2$ on a positive-measure subset of $U$ inside $\operatorname{supp}(\mu)$.
+Apply Theorem~\ref{thm:inference-zk:zero-temperature-observable}(2) to the energy $E=-f$ with $e_0=-f(x_0)$ and
+$c=g(x_0)$. The sets $\{E<e_0+\varepsilon\}=\{f>f(x_0)-\varepsilon\}$ are neighborhoods of $x_0\in\operatorname{supp}(\mu)$,
+because $f$ is continuous at $x_0$, so they have positive measure. Given $\varepsilon>0$, let $U$ be a neighborhood of
+$x_0$ on which $|g-g(x_0)|\le\varepsilon$, and let $\delta>0$ be such that $f\le f(x_0)-\delta$ almost everywhere on $U^c$.
+Then almost every point with $f>f(x_0)-\delta$ lies in $U$, and there $|g-g(x_0)|\le\varepsilon$.
 \end{proof}
 
 \begin{theorem}[Laplace method with sharp prefactor; Theorem~2]\label{thm:inference-zk:laplace-method}
@@ -3558,14 +3596,18 @@ of Step~3 of Proposition~\ref{prop:inference-zk:sqrt-boundary}.
 \begin{proposition}[The semicircle law]\label{prop:inference-zk:semicircle-law}
   \lean{integral_sqrt_sq_sub_sq_smul, integral_sqrt_sq_sub_sq, intervalIntegral_sqrt_sq_sub_sq, integrable_sqrt_sq_sub_sq,
         sqrt_sq_sub_sq_eq_zero_of_notMem,
-        ProbabilityTheory.integral_sqrt_four_sub_sq, ProbabilityTheory.integral_sqrt_four_sub_sq_div_two_pi,
-        ProbabilityTheory.isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi}
+        TauCeti.Probability.semicircleReal, TauCeti.Probability.semicircleReal_eq_withDensity,
+        TauCeti.Probability.isProbabilityMeasure_semicircleReal}
   \leanok
 \zksource{Chapter 3, Section~3.2.3}
 For every real $r$ and every $f$ with values in a normed space,
 \[\int_{\mathbb R}\sqrt{r^2-t^2}\,f(t)\,dt=\int_0^\pi(r\sin\theta)^2\,f(r\cos\theta)\,d\theta,\]
 and hence $\int_{\mathbb R}\sqrt{r^2-x^2}\,dx=\pi r^2/2$ (the integrand is $0$ outside $[-r,r]$). In particular
 $\nu(x)=\frac{1}{2\pi}\sqrt{4-x^2}$ integrates to one, so $\nu(x)\,dx$ is a probability measure on $\mathbb R$.
+
+More generally, for $a\in\mathbb R$ and $v>0$ the semicircle law $\rho_{a,v}$ of centre $a$ and variance $v$ is the
+probability measure with the density $\frac1{2\pi v}\sqrt{4v-(x-a)^2}$, the image of $\nu(x)\,dx$ under
+$x\mapsto a+\sqrt v\,x$.
 \end{proposition}
 \begin{proof}
   \leanok
@@ -3573,18 +3615,23 @@ $\nu(x)=\frac{1}{2\pi}\sqrt{4-x^2}$ integrates to one, so $\nu(x)\,dx$ is a prob
 negative, and on $[-r,r]$ substitute $t=r\cos\theta$, so $\sqrt{r^2-t^2}=r\sin\theta$ and $|dt|=r\sin\theta\,d\theta$.
 \emph{Step 2 (area).} Take $f=1$ and use $\int_0^\pi\sin^2\theta\,d\theta=\pi/2$.
 \emph{Step 3 (normalization).} For $r=2$ the integral is $2\pi$; dividing by $2\pi$ gives mass one, and the density is nonnegative and
-integrable, so $\nu(x)\,dx$ is a probability measure.
+integrable, so $\nu(x)\,dx$ is a probability measure. The substitution $x=a+\sqrt v\,t$ gives the density of $\rho_{a,v}$.
 \end{proof}
 
 \begin{theorem}[The Stieltjes transform of the semicircle law]\label{thm:inference-zk:semicircle-stieltjes}
   \lean{ProbabilityTheory.ofReal_sub_ne_zero_of_norm_lt_one,
-        ProbabilityTheory.integral_semicircle_div_sub, ProbabilityTheory.resolventTransform_withDensity_semicircle,
-        ProbabilityTheory.integral_semicircle_div_add_two}
+        ProbabilityTheory.resolventTransform_semicircleReal,
+        TauCeti.Probability.resolventTransform_semicircleReal_quadratic_eq_zero,
+        TauCeti.Probability.eq_resolventTransform_semicircleReal_iff,
+        TauCeti.Probability.integral_inv_semicircleReal,
+        ProbabilityTheory.integral_inv_add_two_semicircleReal}
   \leanok
   \uses{prop:inference-zk:semicircle-law}
 \zksource{Chapter 3, Section~3.2.3, the converse of the inversion}
 Let $p^2+zp+1=0$ with $|p|<1$. Then $\int_{-2}^2\frac{\sqrt{4-t^2}}{2\pi}\,\frac{dt}{t-z}=p$. This covers every
 $\operatorname{Im}z>0$ and every real $z$ outside $[-2,2]$. At the edge, $\int\frac{\sqrt{4-t^2}}{2\pi}\frac{dt}{t+2}=1$.
+More generally, let $a\in\mathbb R$, $v>0$ and $p^2+\frac{z-a}{\sqrt v}p+1=0$ with $|p|<1$. Then
+$\int\frac{\rho_{a,v}(dt)}{t-z}=\frac p{\sqrt v}$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3597,7 +3644,22 @@ $\int_0^{2\pi}\frac{d\theta}{2\cos\theta-z}=\frac{2\pi p}{1-p^2}$.
 \emph{Step 4 (division).} $\frac{4\sin^2\theta}{2\cos\theta-z}=-2\cos\theta-z+\frac{4-z^2}{2\cos\theta-z}$; integrate over
 the circle and use $z=-p-p^{-1}$.
 \emph{Step 5 (edge).} At $z=-2$, $4\sin^2\theta/(2\cos\theta+2)=2(1-\cos\theta)$.
+\emph{Step 6 (centre and variance).} Substitute $t=a+\sqrt v\,s$.
 \end{proof}
+
+\begin{remark}[The semicircle law in Tau Ceti]\label{rem:inference-zk:semicircle-tauceti}
+\zksource{Chapter 3, Section~3.2.3}
+The law $\rho_{a,v}$ and its Stieltjes transform $m$ are in the Lean library Tau Ceti. The library proves
+$v\,m(z)^2+(z-a)\,m(z)+1=0$ for every $z$ outside $[a-2\sqrt v,a+2\sqrt v]$, from the moments of $\rho_{a,v}$ and the
+uniqueness of analytic continuation, and that for $\operatorname{Im}z>0$ the number $m(z)$ is the root with positive
+imaginary part. The Lean proof of Theorem~\ref{thm:inference-zk:semicircle-stieltjes} uses this in place of Steps~1
+to~4. It adds the choice of the root for all $z$ outside the interval. Put $w=(z-a)/\sqrt v$. The equation
+$p^2+wp+1=0$ gives
+\[\operatorname{Im}w\,|p|^2=\operatorname{Im}p\,(1-|p|^2).\]
+So for $\operatorname{Im}z>0$ the root with $|p|<1$ is the root with $\operatorname{Im}p>0$. For
+$\operatorname{Im}z<0$ take complex conjugates. For real $z$ the root $p$ is real, and $p+i\varepsilon$ is the root for a
+point $z_\varepsilon$ in the upper half plane with $z_\varepsilon\to z$; the transform is continuous at $z$.
+\end{remark}
 
 \begin{remark}[Comparison with the notes for Section~3.2]\label{rem:inference-zk:replica-wigner-comparison}
 \emph{Hypotheses.} Every statement above is exact; the matrices and integrals are over arbitrary finite index sets, and
@@ -3955,6 +4017,16 @@ $N\to\infty$.
 $S_{\mu_N}(z)=\operatorname{Tr}(W-z)^{-1}/N$ converges in mean to the root $p$, which is $S_\rho(z)$ by
 Theorem~\ref{thm:inference-zk:semicircle-stieltjes}; apply Theorem~\ref{thm:inference-zk:stieltjes-continuity}.
 \end{proof}
+
+\begin{remark}[Two versions of Wigner's theorem]\label{rem:inference-zk:wigner-tauceti}
+\litsource{Compare the theorem \texttt{wigner\_semicircle\_ae} of the Lean library Tau Ceti}
+Tau Ceti also proves a form of Wigner's theorem. There the matrices are the leading corners of one infinite Hermitian
+array. The entries above the diagonal are i.i.d.\ complex variables with variance one, and no fourth moment is needed. The
+diagonal entries are real, identically distributed and pairwise independent, without a moment condition. The conclusion is
+almost sure weak convergence. Neither theorem contains the other. Theorem~\ref{thm:inference-zk:wigner-semicircle} allows
+a different law for every entry and matrices of different sizes that are not corners of one array. It needs bounded fourth moments, treats real symmetric matrices, and gives convergence in mean, for which
+Theorem~\ref{thm:inference-zk:wigner-resolvent-convergence} has a rate for the Stieltjes transform.
+\end{remark}
 
 \begin{corollary}[The matrix of the notes]\label{cor:inference-zk:goe-semicircle}
   \lean{ProbabilityTheory.map_symmetrize_pi_gaussianReal,

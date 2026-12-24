@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AveragedOverlaps
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
@@ -165,12 +165,12 @@ theorem concaveOn_sum_log_cosh_map {ι E F : Type*} [Fintype ι] [NormedAddCommG
   ring
 
 /-- **Section 4.5 / (4.129) moment bound from tilted strong concavity on a convex set `C`.**
-Applies `ConcaveOn.integral_sub_integral_pow_le_of_lipschitz` (`(3.17)`) to any convex measurable
+Applies `ConcaveOn.integral_sub_integral_pow_le_of_lipschitz` (`(3.17)`) to any convex
 set `C` with `μ₀ C ≠ 0` and integrable tilted density. -/
 theorem integral_sub_integral_pow_le_tilted_of_concaveOn {ι E F : Type*} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] {μ₀ : Measure E}
-    [μ₀.IsAddHaarMeasure] {C : Set E} (hCm : MeasurableSet C) (hC0 : μ₀ C ≠ 0)
+    [μ₀.IsAddHaarMeasure] {C : Set E} (hC0 : μ₀ C ≠ 0)
     (η : ι → E) (h : ι → ℝ) (T : E →ₗ[ℝ] F) (hT : ∀ z : E, ‖T z‖ ≤ ‖z‖) (u : E)
     {β a κ t δ : ℝ} (ht : 0 ≤ t) (htδ : t ≤ δ) (hδκ : δ < κ)
     (hconc : ConcaveOn ℝ C fun z : E =>
@@ -193,7 +193,7 @@ theorem integral_sub_integral_pow_le_tilted_of_concaveOn {ι E F : Type*} [Finty
         ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) - a / 2 * ‖z‖ ^ 2 +
           t * ‖T z‖ ^ 2 + ⟪u, z⟫) ≤ 4 * (8 * k * A ^ 2 / (κ - δ)) ^ k :=
   (concaveOn_sum_log_cosh_add_norm_sq_tilted_of_le η h T hT u ht htδ
-    hconc).integral_sub_integral_pow_le_of_lipschitz hCm hC0
+    hconc).integral_sub_integral_pow_le_of_lipschitz hC0
     hint (sub_pos.2 hδκ) hA hlip k
 
 private theorem one_add_log_le_two_mul_sqrt {β : ℝ} (hβ : 0 < β) :
@@ -347,7 +347,6 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
   set B : Set (EuclideanSpace ℝ κ) :=
     Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r
   have hrpos : 0 < r := by positivity
-  have hBmeas : MeasurableSet B := Metric.isClosed_closedBall.measurableSet
   have hBvol : volume B ≠ 0 := (Metric.measure_closedBall_pos volume _ hrpos).ne'
   have hNpos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have hκN : 0 < κ' * Fintype.card ι := mul_pos hκ' hNpos
@@ -355,7 +354,7 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
     (μ₀ := volume) η β (fun _ => h) (offPivotProj k₀) (norm_offPivotProj_le k₀) u
     (β * Fintype.card ι) (t * Fintype.card ι) (c := m • EuclideanSpace.single k₀ (1 : ℝ)) (R := r)
     Set.Subset.rfl
-  have hkey := integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume) hBmeas hBvol η
+  have hkey := integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume) hBvol η
     (fun _ => h) (offPivotProj k₀) (norm_offPivotProj_le k₀) u
     (mul_nonneg ht (Nat.cast_nonneg _))
     (mul_le_mul_of_nonneg_right htκ (Nat.cast_nonneg _))
@@ -482,7 +481,7 @@ theorem measureReal_not_maurey_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ : 
     have : 0 < (1 - β) ^ 2 := sq_pos_of_pos (sub_pos.2 hβ1)
     positivity
   have hkey := integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume)
-    MeasurableSet.univ (Measure.measure_univ_pos.2 (NeZero.ne volume)).ne' η h
+    (Measure.measure_univ_pos.2 (NeZero.ne volume)).ne' η h
     (offPivotProj k₀) (norm_offPivotProj_le k₀) u (mul_nonneg ht (Nat.cast_nonneg _))
     (mul_le_mul_of_nonneg_right htκ (Nat.cast_nonneg _))
     (show β * (1 - β) ^ 2 / 4 * Fintype.card ι < β * (1 - β) ^ 2 / 2 * Fintype.card ι by

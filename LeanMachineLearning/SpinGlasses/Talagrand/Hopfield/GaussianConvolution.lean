@@ -7,11 +7,11 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SmulIdAddSmulStarProjection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionFiniteAtoms
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
 public import
-    LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianTail
+    LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Basic
 

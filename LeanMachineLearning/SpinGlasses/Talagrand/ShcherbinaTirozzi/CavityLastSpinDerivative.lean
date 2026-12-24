@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment

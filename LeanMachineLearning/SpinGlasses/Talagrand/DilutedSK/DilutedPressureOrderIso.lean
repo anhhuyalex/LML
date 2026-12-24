@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressure
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UniformClauseModel
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 

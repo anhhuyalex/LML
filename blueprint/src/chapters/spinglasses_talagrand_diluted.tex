@@ -14,7 +14,17 @@ Chapters~1--5.
 \talsource{Chapter~6}
 The main results of Sections~6.1--6.7 are formalized. A node carries a ``leanok'' mark only after its
 Lean declaration compiles, and the differences from the book are in the comparison remarks and in
-Section~\ref{sec:sg-tal:diluted-errata}. In the order of the book:
+Section~\ref{sec:sg-tal:diluted-errata}.
+
+\emph{Two changes to the book's hypotheses.} (1) The book allows any law of the random function $\theta$. Several
+theorems are false in this generality, among them Theorems~6.4.1, 6.6.4, 6.6.8 and~6.7.13. Here they assume that the
+law of $\theta$ does not change when its $p$ arguments are permuted. Counterexamples without this assumption are in
+Remarks~\ref{rem:sg-tal:replica-errata-exchangeability}, \ref{rem:sg-tal:continuous-errata}
+and~\ref{rem:sg-tal:errata-6220-symmetry}. (2) The proof of Theorem~6.4.1 gives the condition (6.66) with the constant
+$320$, not with the printed $80$ (Remark~\ref{rem:sg-tal:replica-errata-factor4}). Theorems~6.4.8 and~6.4.13 use (6.66),
+so they have the constant $320$ too.
+
+In the order of the book:
 \begin{itemize}
 \item \emph{Sections~6.1--6.2, the model and the pure state.} The model with one Poisson number per clause and its
 equivalence with the book's uniform clauses (Exercise~6.2.3), Lemmas~6.2.4 and~6.2.5, Proposition~6.2.6,
@@ -26,27 +36,39 @@ Exercises~6.3.5 and~6.3.6 (Sections~\ref{sec:sg-tal:diluted-averages}
 and~\ref{sec:sg-tal:diluted-order-parameter}).
 \item \emph{Section~6.4, the replica-symmetric solution.} Theorem~6.4.1
 (Theorem~\ref{thm:sg-tal:replica-symmetric-theorem-641}) and the limit of the free energy, Theorems~6.4.8
-and~6.4.13, with the rate $K/N$ for $N\ge p+1$ (Theorem~\ref{thm:sg-tal:pressure-limit-identified}).
+and~6.4.13 (Theorem~\ref{thm:sg-tal:pressure-limit-identified}). The rate is $K/N$ for $N\ge p+1$, with one constant $K$
+for all $\gamma\le\gamma_0$.
 \item \emph{Section~6.5, the Franz--Leone bound.} Theorem~6.5.1 for the model of this chapter
 (Theorem~\ref{thm:sg-tal:diluted-franz-leone-model}) and with the pressure (6.105) on the right-hand side
 (Theorem~\ref{thm:sg-tal:diluted-franz-leone-printed}).
 \item \emph{Section~6.6, continuous spins.} Theorems~6.6.1, 6.6.3, 6.6.4 and~6.6.8
 (Section~\ref{sec:sg-tal:continuous-spins}).
-\item \emph{Section~6.7, the power of convexity.} Proposition~6.7.5 and Theorems~6.7.8, 6.7.9 and~6.7.13 for
-a centered Gaussian spin law (Section~\ref{sec:sg-tal:convex-hamiltonian},
+\item \emph{Section~6.7, the power of convexity.} Proposition~6.7.5 and Theorems~6.7.8, 6.7.9 and~6.7.13, with the
+centered Gaussian reference measure of the book (Section~\ref{sec:sg-tal:convex-hamiltonian},
 Theorems~\ref{thm:sg-tal:convex-spin-independence-law} and~\ref{thm:sg-tal:convex-theorem-679}).
 \end{itemize}
 The model-free tools are the transportation-cost distance (Section~\ref{sec:sg-tal:diluted-transport}) and the
 Poisson moments (A.64) (Section~\ref{sec:sg-tal:diluted-poisson}).
 
-\emph{Still open.} (a) The distributional statement of Exercise~6.5.2; the identity of expectations that the proof
-of Theorem~6.5.1 takes from it is proved. (b) The rate of Theorem~6.4.13 for the sizes $N\le p$, where the system
-has at most one clause. (c) The moment form (6.204) of Theorem~6.7.9 for $p=1$; Theorem~6.7.13 does hold for $p=1$
-(Theorem~\ref{thm:sg-tal:convex-theorem-6713-unary}). (d) The printed forms of Lemma~6.4.3 and Proposition~6.4.4. The
-estimates that the proof of Theorem~6.4.1 takes from them are proved
-(Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-643-full}, Theorem~\ref{thm:sg-tal:replica-symmetric-prop-644-model}).
-(e) The rate $K\log N/N$ of Theorem~6.4.8, which is proved with $K/\sqrt N$. Theorem~6.4.13 has the better rate $K/N$ and
-does not depend on this. Not formalized, by design: Research Problems~6.4.2, 6.6.9,
+\emph{Still open.}
+\begin{itemize}
+\item[(a)] The statement of Exercise~6.5.2 about laws. The identity of expectations that the proof of Theorem~6.5.1 takes
+from it is proved (Theorem~\ref{thm:sg-tal:diluted-franz-leone-printed}).
+\item[(b)] The rates of Theorems~6.4.8 and~6.4.13 for the sizes $N\le p$, where the clauses can use at most one set of
+sites. For $N\ge p+1$ the rate $K/N$ of Theorem~6.4.13 is proved under the hypotheses of Theorem~6.4.8, and it is better
+than the rate $K\log N/N$ of (6.106). The book's own proof of Theorem~6.4.8 is formalized only with the weaker rate
+$K/\sqrt N$ (Remark~\ref{rem:sg-tal:pressure-identification}).
+\item[(c)] The moment form (6.204) of Theorem~6.7.9 for $p=1$. Theorem~6.7.13 does hold for $p=1$
+(Theorem~\ref{thm:sg-tal:convex-theorem-6713-unary}).
+\item[(d)] The printed forms of Lemma~6.4.3 and Proposition~6.4.4. The estimates that the proof of Theorem~6.4.1 takes
+from them are proved (Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-643-full},
+Theorem~\ref{thm:sg-tal:replica-symmetric-prop-644-model}).
+\item[(e)] One version of Theorems~6.6.4 and~6.6.8. Suppose that $\theta$ is only Borel measurable in the spins. Then the
+symmetry of $\theta$ has to be given by a measure-preserving map of the parameter space. That the symmetry of the law of
+$\theta$ is enough is proved only for $\theta$ continuous in the spins
+(Remark~\ref{rem:sg-tal:continuous-thm-6-6-4-joint}).
+\end{itemize}
+Not formalized, by design: Research Problems~6.4.2, 6.6.9,
 6.7.1, 6.7.2 and~6.7.14. The working plan is
 \texttt{docs/SpinGlasses\_Talagrand\_DilutedSK\_formalization\_plan.md}.
 \end{remark}
@@ -2151,9 +2173,9 @@ cancellation of $\mathrm E\log a$; (3) $m_j$ a number with $|m_j|\le F_j$ and th
 (4) $\gamma>0$ and $l\binom{N-1}{p-1}=\gamma$ (the per-clause form of Exercise~6.2.3); (5) the explicit error
 $2\gamma(\int B)(p-1)/N$ in place of $K\gamma/N$, $B=\sum|\theta|+\sum|U|$, integrable by the hypotheses of (1) and (2); (6) the hypothesis
 (6.120) is used (in Lemma~\ref{lem:sg-tal:diluted-lemma-655}), although the printed statement cites only (6.117)--(6.119).
-The right-hand side of (ii) is not yet converted to the book's $p(\gamma,\mu)$: that needs the evaluation of $\varphi(0)=N(\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X})$ (Exercise~6.5.2, the decoupling of the sites
-and the identification of the $U$-form with the $\mathbf X$-average form), and the identification of $\varphi(1)$ with the
-repository's \texttt{dilutedEnergy} model; both are recorded in the plan.
+This proposition does not evaluate the two ends of the path. Theorem~\ref{thm:sg-tal:diluted-franz-leone-model} identifies $\varphi(1)$
+with the free energy of the model \texttt{dilutedEnergy} of this chapter, and Theorem~\ref{thm:sg-tal:diluted-franz-leone-printed} converts
+the right-hand side to the book's $p(\gamma,\mu)$.
 \end{remark}
 
 \begin{theorem}[Theorem~6.5.1 in the interpolation presentation]\label{thm:sg-tal:diluted-franz-leone-formal}
@@ -2187,10 +2209,10 @@ $2\gamma(\int B)(p-1)/N$ for $K\gamma/N$ with $K=2(p-1)\int B$ (the mark law ent
 not depend on $N$ or $\gamma$, as in the book), and condition (6.120), which the printed statement omits but its proof uses.
 Two presentation differences remain. (1) $V$ is the $U$-form $\mathrm E\log\sum_\varepsilon\exp\sum_{s\le r}U_s(\varepsilon)$ with
 $U=\log\langle\exp\theta(\cdot,\varepsilon)\rangle_{\mathbf X}$ (the book's definition in the proof); the book's $p(\gamma,\mu)$ has the
-$\mathbf X$-average form $\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$, and their equality in law is
-Exercise~6.5.2 (not formalized). (2) $p_N(\gamma)$ is the cloud presentation (independent counts per clause and marks $\tau_{I,j}$, plus
-site sources with $\mathrm{Po}(0)$ counts at $t=1$), not literally the Lean \texttt{dilutedEnergy} model of Section~\ref{sec:sg-tal:diluted-model};
-identifying the two presentations of the same disorder law is not formalized.
+$\mathbf X$-average form $\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$. The two forms are equal by
+Theorem~\ref{thm:sg-tal:diluted-franz-leone-printed}; the equality in law of Exercise~6.5.2 is not formalized. (2) $p_N(\gamma)$ is the cloud presentation (independent counts per clause and marks $\tau_{I,j}$, plus
+site sources with $\mathrm{Po}(0)$ counts at $t=1$), not literally the Lean \texttt{dilutedEnergy} model of Section~\ref{sec:sg-tal:diluted-model}.
+Theorem~\ref{thm:sg-tal:diluted-franz-leone-model} gives the statement for that model.
 \end{remark}
 
 \begin{theorem}[Theorem~6.5.1 for the repository's diluted model]\label{thm:sg-tal:diluted-franz-leone-model}
@@ -2233,8 +2255,8 @@ positivity $1+bR>0$ of the first two is the book's $\exp\theta>0$); $a>0$ with $
 $|m_j|\le F_j$ follow when $m_j=\langle f_j\rangle_{\mathbf X}$, \texttt{ProductAssumptions.of\_averages}); $\gamma\ge0$ and $l\binom{N-1}{p-1}=\gamma$; the error $2\gamma(\int B)(p-1)/N$ instead of $K\gamma/N$ (with
 $B=\sum|\theta|+\sum|U|$; $K=2(p-1)\int B$ is uniform in $N$ and $\gamma$); condition (6.120), omitted from the printed statement but used by its proof; the model is the per-clause
 one (the book's one Poisson number of uniformly placed clauses has the same Hamiltonian in law, Exercise~6.2.3, Theorem~\ref{thm:sg-tal:uniform-clauses-equivalence}, but this statement is not transferred to the pressure); and $V$ is the $U$-form of the
-one-site free energy, whose identification with $\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$ is
-Exercise~6.5.2 (not formalized). The strict envelope $|b|\prod F_j<1$ of the earlier version is gone: the printed
+one-site free energy (its equality with $\log2+\mathrm E\log\langle\mathrm{Av}\,\mathcal E_r\rangle_{\mathbf X}$ is part of
+Theorem~\ref{thm:sg-tal:diluted-franz-leone-printed}). The strict envelope $|b|\prod F_j<1$ of the earlier version is gone: the printed
 $|b|\prod F_j\le1$ (6.119) is used, through the Abel limit $b\mapsto sb$, $s\uparrow1$
 (Lemma~\ref{lem:sg-tal:diluted-lemma-655-abel}).
 \end{remark}
@@ -5200,8 +5222,8 @@ $h(t)$. By Lemma~\ref{lem:sg-tal:pressure-real-steps}, (ii), $|p_N(\gamma)-p_M(\
 \end{proof}
 
 \begin{remark}[Comparison with the book, Theorem 6.4.13]\label{rem:sg-tal:pressure-limit}
-(1) \emph{What is proved.} The existence of $\lim p_N(\gamma)$ and the rate $K/N$; this does not use Theorem~6.4.8. (2) \emph{What is not proved.} The identification of the limit with the pressure $p(\gamma)$ of (6.105):
-it needs the estimate (6.115) of Lemma~6.4.9 (the book obtains $p(\gamma)=\lim p_N(\gamma)$ from Theorem~6.4.8 and then integrates). (3) \emph{Difference from the printed proof.} The book first shows that $p(\gamma)$ is differentiable with
+(1) \emph{What is proved.} The existence of $\lim p_N(\gamma)$ and the rate $K/N$; this does not use Theorem~6.4.8. (2) \emph{What is proved later.} The limit is the pressure $p(\gamma)$ of (6.105), by Theorem~\ref{thm:sg-tal:pressure-limit-identified}.
+This needs the estimate (6.115) of Lemma~6.4.9 (the book obtains $p(\gamma)=\lim p_N(\gamma)$ from Theorem~6.4.8 and then integrates). (3) \emph{Difference from the printed proof.} The book first shows that $p(\gamma)$ is differentiable with
 $p'=\lim p_N'$ and integrates $|p_N'-p'|\le K/N$; Lean compares $p_N$ with $p_M$ directly and lets $M\to\infty$, which needs neither the differentiability of the limit nor Theorem~6.4.8; it uses $p_N(0)=\log2$ and
 the continuity of $p_N$ at $0$, both proved (Theorem~\ref{thm:sg-tal:pressure-derivative}). (4) \emph{Dependence on $\theta$:} $K_x$ contains $\mathrm Ee^{2S_\theta}$ and the constants of Theorems~6.2.2 and~6.4.1.
 \end{remark}

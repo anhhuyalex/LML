@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
-import LeanMachineLearning.ForMathlib.Probability.StdGaussianOrthogonal
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianOrthogonal
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintRandomOverlaps
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid

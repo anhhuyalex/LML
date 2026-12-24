@@ -56,8 +56,7 @@ private theorem norm_integral_smul_sub_mean_le_of_lipschitz {κ h : ℝ} (hκ : 
     ‖∫ σ, f σ • (F σ - ∫ τ, F τ ∂G) ∂G‖ ≤ A * Real.sqrt (32 / κ * ∫ σ, f σ ^ 2 ∂G) := by
   have hum := fun k => (hu k).measurable_of_univ
   have key := norm_integral_smul_sub_integral_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
-    (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ MeasurableSet.univ
-    (NeZero.ne _)
+    (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ (NeZero.ne _)
     (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziHamiltonian hκ hum hu0 g g₀))
     (fun x _ y _ => shcherbinaTirozziHamiltonian_midpoint_gap κ h hu g g₀ x y) hκ
     (F := F) (f := f) hA (fun x _ y _ => hlip x y)

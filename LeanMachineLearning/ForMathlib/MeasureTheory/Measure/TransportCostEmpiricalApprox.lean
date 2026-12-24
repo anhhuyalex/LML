@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
@@ -92,19 +93,6 @@ theorem tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc (μ : Meas
     ∫⁻ x : Fin (n + 1) → K, transportCost (fun z : K × K => edist z.1 z.2 ^ 2)
       (empiricalFiniteMeasure x) ρ ∂(Measure.pi fun _ : Fin (n + 1) => ρ)) μK inferInstance
 
-/-- A function exceeds its mean by at most `δ > 0` at some point that satisfies a given almost sure
-property. The function need not be measurable. -/
-private lemma exists_le_lintegral_add {X : Type*} [MeasurableSpace X] {P : Measure X}
-    [IsProbabilityMeasure P] {p : X → Prop} (hp : ∀ᵐ x ∂P, p x) (f : X → ℝ≥0∞) {δ : ℝ≥0∞}
-    (hδ : δ ≠ 0) : ∃ x, p x ∧ f x ≤ ∫⁻ y, f y ∂P + δ := by
-  by_contra! hall
-  have hge : ∫⁻ y, f y ∂P + δ ≤ ∫⁻ y, f y ∂P := by
-    calc ∫⁻ y, f y ∂P + δ = ∫⁻ _, (∫⁻ y, f y ∂P + δ) ∂P := by simp
-      _ ≤ ∫⁻ y, f y ∂P := lintegral_mono_ae (hp.mono fun x hx => (hall x hx).le)
-  obtain ⟨x, hx⟩ := hp.exists
-  refine (ENNReal.lt_add_right (fun htop => ?_) hδ).not_ge hge
-  exact absurd (hall x hx) (by simp [htop])
-
 /-- **Deterministic empirical approximation on `[0, 1]`.** For any probability measure `μ` on
 `[0, 1]`, there exists a sequence of deterministic tuples
 `u n : Fin (n + 1) → [0, 1]` such that `Δ(empiricalFiniteMeasure (u n), μ) → 0` and
@@ -121,7 +109,7 @@ theorem exists_empirical_approx_Icc {μ : Measure ℝ} [IsProbabilityMeasure μ]
     ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)
   have hinv : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) :=
     ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
-  choose u hu_box hu_le using fun n : ℕ => exists_le_lintegral_add
+  choose u hu_box hu_le using fun n : ℕ => exists_and_le_lintegral_add
     (P := Measure.pi fun _ : Fin (n + 1) => μ) (p := fun x => ∀ i, x i ∈ Icc (0 : ℝ) 1)
     (ae_all_iff.2 fun i => (measurePreserving_eval (fun _ : Fin (n + 1) => μ)
       i).quasiMeasurePreserving.ae hae)

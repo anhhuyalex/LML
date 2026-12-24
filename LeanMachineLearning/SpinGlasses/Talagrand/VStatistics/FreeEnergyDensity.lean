@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralExp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-! # Density dependence of the auxiliary V-statistics pressure (Talagrand (5.90), (5.92)) -/

@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DerivUnderIntegralPath
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralPath
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 
 /-!
 # The log-partition function of a Gibbs measure with a linear energy

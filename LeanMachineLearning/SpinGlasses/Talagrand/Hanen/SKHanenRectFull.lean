@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
 public import LeanMachineLearning.Optimization.Renormalization.PairingRestrict
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenSpinContraction
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiDisjointSupports
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiDisjointSupports
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BlockProducts
 
 /-!

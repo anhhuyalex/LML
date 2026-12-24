@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LatalaGuerra
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LatalaGuerra
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
@@ -22,8 +22,8 @@ lemma (`integral_tanh_sq_deriv_mul_id_eq`) is applied to the left-hand side.
 
 `integral_tanh_mul_deriv_mul_id_lt` is the case `φ = tanh` of the general Latała–Guerra argument
 (`LatalaGuerra.integral_mul_deriv_mul_id_lt` in
-`ForMathlib/Probability/Distributions/Gaussian/LatalaGuerra.lean`): `w z = Y - h` splits the
-integral into `𝔼 [φ(Y)(Y φ'(Y) - φ(Y))] < 0` and `h 𝔼 [φ(Y) φ'(Y)] ≥ 0`, the latter by the
+`ForMathlib/Probability/Distributions/Gaussian/Hyperbolic/LatalaGuerra.lean`): `w z = Y - h` splits
+the integral into `𝔼 [φ(Y)(Y φ'(Y) - φ(Y))] < 0` and `h 𝔼 [φ(Y) φ'(Y)] ≥ 0`, the latter by the
 Gaussian symmetrization of the book.  Here we only verify that `tanh` satisfies the hypotheses.
 
 ## Main declarations

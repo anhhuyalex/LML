@@ -32,7 +32,8 @@ conditional variance; here the oracle is bounded, as in the source.
 | `ConvexOpt.noise_is_martingale_diff` | the noise `εᵢ` has conditional mean zero |
 | `ConvexOpt.azuma_hoeffding` | Theorem 7.8: Azuma–Hoeffding inequality |
 | `ConvexOpt.sgd_convergence_expectation` | the bound in expectation (Remark 7.17) |
-| `ConvexOpt.sgd_high_prob_convergence` | Lemma 7.3: high-probability bound |
+| `ConvexOpt.sgd_high_prob_convergence_average` | Lemma 7.3: high-probability bound, average value |
+| `ConvexOpt.sgd_high_prob_convergence` | Lemma 7.3: high-probability bound, average iterate |
 
 -/
 
@@ -392,17 +393,18 @@ theorem IsStochasticGradient.exists_martingaleDiff [IsFiniteMeasure P]
   choose Z h1 h2 h3 h4 using hZ
   exact ⟨Z, ⟨h1, h2, h3⟩, h4⟩
 
-/-- **Lemma 7.3** (Telgarsky 2021, where `c = 1`). Let `w_{i+1} = wᵢ - (c/√t) gᵢ` for `i < t`,
-where `g` is a stochastic gradient oracle for the convex function `f`, with `‖gᵢ‖ ≤ G` and
-`‖wᵢ - z‖ ≤ D` for `i < t`. Then with probability at least `1 - δ`,
-`f((1/t) ∑_{i<t} wᵢ) ≤ f(z) + D²/(2c√t) + cG²/(2√t) + 2DG√(2 ln(1/δ))/√t`. -/
-theorem sgd_high_prob_convergence
+/-- **Lemma 7.3** (Telgarsky 2021, where `c = 1`), for the average of the values. Let
+`w_{i+1} = wᵢ - (c/√t) gᵢ` for `i < t`, where `g` is a stochastic gradient oracle for the convex
+function `f`, with `‖gᵢ‖ ≤ G` and `‖wᵢ - z‖ ≤ D` for `i < t`. Then with probability at least
+`1 - δ`,
+`(1/t) ∑_{i<t} f(wᵢ) ≤ f(z) + D²/(2c√t) + cG²/(2√t) + 2DG√(2 ln(1/δ))/√t`. -/
+theorem sgd_high_prob_convergence_average
     (hcvx : IsConvex f) {G D : ℝ} (c : ℝ) (hc : 0 < c)
     [IsProbabilityMeasure P] (hsgd : IsStochasticGradient f P w g ℱ) {t : ℕ} (ht : 0 < t)
     (hstep : ∀ i < t, ∀ᵐ ω ∂P, w (i + 1) ω = w i ω - (c / √t) • g i ω)
     (hgbound : ∀ i < t, ∀ᵐ ω ∂P, ‖g i ω‖ ≤ G)
     (z : E) (hdbound : ∀ i < t, ∀ᵐ ω ∂P, ‖w i ω - z‖ ≤ D) {δ : ℝ} (hδ : 0 < δ) :
-    P.real {ω | f ((1 / (t : ℝ)) • ∑ i ∈ range t, w i ω) ≤
+    P.real {ω | 1 / (t : ℝ) * ∑ i ∈ range t, f (w i ω) ≤
       f z + D ^ 2 / (2 * c * √t) + c * G ^ 2 / (2 * √t)
         + 2 * D * G * √(2 * Real.log (1 / δ)) / √t} ≥ 1 - δ := by
   obtain ⟨Z, hZ, hZeq⟩ := hsgd.exists_martingaleDiff hgbound z hdbound
@@ -417,7 +419,7 @@ theorem sgd_high_prob_convergence
     (ae_ball_iff hct).2 hZeq] with ω h1 h2 h3 h4 h5
   have ht' : (0 : ℝ) < t := Nat.cast_pos.2 ht
   have hs : 0 < √(t : ℝ) := Real.sqrt_pos.2 ht'
-  have h6 := (hcvx.map_average_le (w · ω) ht).trans (average_le_of_approxGD hcvx hc ht h1 h2 z)
+  have h6 := average_le_of_approxGD (w := (w · ω)) (g := (g · ω)) hcvx hc ht h1 h2 z
   have h7 : ∑ i ∈ range t, approxNoiseTerm f (g · ω) (w · ω) z i ≤
       2 * D * G * √(2 * (t : ℝ) * Real.log (1 / δ)) := by
     rw [← sum_congr rfl fun i hi => h4 i (mem_range.1 hi)]
@@ -431,6 +433,21 @@ theorem sgd_high_prob_convergence
   have h9 := mul_le_mul_of_nonneg_left h7 (one_div_pos.2 ht').le
   have h10 : ‖w 0 ω - z‖ ^ 2 / (2 * c * √t) ≤ D ^ 2 / (2 * c * √t) := by gcongr
   exact h6.trans (by linarith)
+
+/-- **Lemma 7.3** (Telgarsky 2021, where `c = 1`), for the average iterate. Under the hypotheses of
+`sgd_high_prob_convergence_average`, with probability at least `1 - δ`,
+`f((1/t) ∑_{i<t} wᵢ) ≤ f(z) + D²/(2c√t) + cG²/(2√t) + 2DG√(2 ln(1/δ))/√t`. -/
+theorem sgd_high_prob_convergence
+    (hcvx : IsConvex f) {G D : ℝ} (c : ℝ) (hc : 0 < c)
+    [IsProbabilityMeasure P] (hsgd : IsStochasticGradient f P w g ℱ) {t : ℕ} (ht : 0 < t)
+    (hstep : ∀ i < t, ∀ᵐ ω ∂P, w (i + 1) ω = w i ω - (c / √t) • g i ω)
+    (hgbound : ∀ i < t, ∀ᵐ ω ∂P, ‖g i ω‖ ≤ G)
+    (z : E) (hdbound : ∀ i < t, ∀ᵐ ω ∂P, ‖w i ω - z‖ ≤ D) {δ : ℝ} (hδ : 0 < δ) :
+    P.real {ω | f ((1 / (t : ℝ)) • ∑ i ∈ range t, w i ω) ≤
+      f z + D ^ 2 / (2 * c * √t) + c * G ^ 2 / (2 * √t)
+        + 2 * D * G * √(2 * Real.log (1 / δ)) / √t} ≥ 1 - δ :=
+  (sgd_high_prob_convergence_average hcvx c hc hsgd ht hstep hgbound z hdbound hδ).trans
+    (measureReal_mono fun ω h => (hcvx.map_average_le (w · ω) ht).trans h)
 
 end ConvexOpt
 

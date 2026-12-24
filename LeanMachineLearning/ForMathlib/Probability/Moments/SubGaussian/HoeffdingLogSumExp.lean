@@ -5,9 +5,10 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RatioExpTilt
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.RatioExpTilt
 
 /-!
 # Sub-Gaussian log-sum-exp of sums of independent bounded coordinates
@@ -102,8 +103,8 @@ theorem integrable_log_sum_exp_sum_comp {ι κ X : Type*} [Fintype ι] [Fintype 
       (Measure.pi fun _ : ι => μ) := by
   cases isEmpty_or_nonempty κ
   · simp
-  exact integrable_log_sum_exp fun b => (integrable_finsetSum _ fun i _ =>
-    integrable_comp_eval (μ := fun _ : ι => μ) (i := i) (hψ b)).add (integrable_const _)
+  exact integrable_log_sum_exp fun b => (integrable_sum_comp_eval fun _ => hψ b).add
+    (integrable_const _)
 
 /-- **Expected log-sum-exp of sums of coordinates bounded in absolute value.** If `|ψ b| ≤ M`
 almost everywhere, the Hoeffding fluctuation term of `integral_log_sum_exp_sum_comp_le` is

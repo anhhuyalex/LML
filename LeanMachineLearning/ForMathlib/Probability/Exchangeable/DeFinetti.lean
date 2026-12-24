@@ -5,15 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
-public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
-public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
-public import Mathlib.Data.Nat.Nth
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
-public import Mathlib.Probability.Kernel.Representation
-public import Mathlib.Probability.Process.FiniteDimensionalLaws
+public import TauCeti.Probability.DeFinetti.Coding -- shake: keep
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.StandardBorel
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -44,7 +40,7 @@ downstream. The index set of the family may be any infinite type.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Set Filter Function
+open MeasureTheory ProbabilityTheory Set Filter Function TauCeti.Probability
 open scoped Topology unitInterval
 
 namespace ProbabilityTheory
@@ -137,71 +133,15 @@ theorem identDistrib_deFinetti_comp_injective {α γ ι ι' : Type*} [Measurable
     (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ν) hb)).identDistrib_comp
     (T := fun (p : α × (ι' → γ)) l => g (p.1, p.2 l)) (by fun_prop)
 
-/-- De Finetti's theorem for sequences indexed by `ℕ`; `exists_de_finetti_representation` is the
-statement for every infinite index type.
-
-The proof follows the book.  Conditioning on the even coordinates `X`, Lemma 1.5 makes the odd
-coordinates conditionally independent (Eq. (1.88)), and exchangeability makes them conditionally
-identically distributed; they are therefore a mixture of i.i.d. sequences
-(`ProbabilityTheory.map_eq_bind_infinitePi_condDistrib`).  The odd coordinates have the law of the
-whole sequence by Eq. (1.84).  Finally `X` and the common conditional law are coded by uniform
-variables (`MeasureTheory.Measure.exists_measurable_map_eq`,
-`ProbabilityTheory.Kernel.exists_measurable_map_eq_unitInterval`). -/
-private theorem exists_de_finetti_representation_nat [StandardBorelSpace E] [Nonempty E]
-    [IsProbabilityMeasure P] {s : ℕ → Ω → E} (hs : ∀ l, Measurable (s l))
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
-      IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P) :
-    ∃ g : I × I → E, Measurable g ∧
-      IdentDistrib (fun ω l => s l ω) (fun (p : I × (ℕ → I)) l => g (p.1, p.2 l)) P
-        ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))) := by
-  let X : Ω → ℕ → E := fun ω m => s (2 * m) ω
-  have hX : Measurable X := measurable_pi_iff.2 fun m => hs _
-  have hK : (range fun m : ℕ => 2 * m).Infinite :=
-    infinite_range_of_injective fun a b h => by simpa using h
-  have hF : MeasurableSpace.pi.comap X = ⨆ k ∈ range fun m : ℕ => 2 * m, mE.comap (s k) :=
-    MeasurableSpace.comap_pi_range (fun m : ℕ => 2 * m) s
-  have hodd : ∀ i : ℕ, 2 * i + 1 ∉ range fun m : ℕ => 2 * m := by
-    rintro i ⟨m, hm⟩
-    have : 2 * m = 2 * i + 1 := hm
-    omega
-  have hinj : Injective fun i : ℕ => 2 * i + 1 := fun a b h => by simpa using h
-  let Y : ℕ → Ω → E := fun i => s (2 * i + 1)
-  have hmix : P.map (fun ω i => Y i ω) = (P.map X).bind fun x =>
-      Measure.infinitePi fun _ : ℕ => condDistrib (Y 0) X P x := by
-    refine map_eq_bind_infinitePi_condDistrib 0 hX (fun i => hs _) (fun i f hf hfb => ?_)
-      (fun t f hf hfb => ?_)
-    · rw [hF]
-      exact condExp_comp_ae_eq_of_exchangeable hs hexch (hodd i) (hodd 0) hf
-        (integrable_of_measurable_bound (hf.comp (hs _)) fun _ => hfb.choose_spec _)
-    · rw [hF]
-      exact condExp_prod_comp_eq_prod_condExp_of_exchangeable hs hexch hK t (fun i => 2 * i + 1)
-        (hinj.injOn) (fun i _ => hodd i) f hf hfb
-  have hsub : IdentDistrib (fun ω i => Y i ω) (fun ω l => s l ω) P P :=
-    identDistrib_comp_injective_of_finite_perm hs hexch hinj
-  obtain ⟨φ, hφ, hφX⟩ := Measure.exists_measurable_map_eq (P.map X)
-  obtain ⟨h, hh, hhκ⟩ := Kernel.exists_measurable_map_eq_unitInterval (condDistrib (Y 0) X P)
-  have hg : Measurable fun p : I × I => h (φ p.1) p.2 :=
-    hh.comp ((hφ.comp measurable_fst).prodMk measurable_snd)
-  have hν : Measurable fun x => Measure.infinitePi fun _ : ℕ => condDistrib (Y 0) X P x :=
-    Measure.measurable_infinitePi_const (Kernel.measurable _)
-  refine ⟨fun p => h (φ p.1) p.2, hg, ?_⟩
-  refine ⟨(measurable_pi_iff.2 fun l => hs l).aemeasurable,
-    (Measure.measurable_pi_curry (ι := ℕ) hg).aemeasurable, ?_⟩
-  rw [← hsub.map_eq, hmix, Measure.map_prod_infinitePi_eq_bind hg, ← hφX]
-  rw [Measure.bind_def]
-  rw [Measure.map_map hν hφ]
-  congr 2
-  funext w
-  simp only [hhκ]
-  rfl
-
 /-- **de Finetti's theorem** [Panchenko, 2013, Theorem 1.6, Eq. (1.82)]. An exchangeable family
 with values in a standard Borel space is, in law, a function `g` of one uniform variable `w` (the
 mixing parameter) and i.i.d. uniform variables `u_l`: `(s l)_l =_d (g (w, u_l))_l`, with
 `w, (u_l)` independent and uniform on `[0, 1]`.
 
-The index type `T` is any infinite type; the book has `T = ℕ`. The representation of the
-coordinates along a copy of `ℕ` inside `T` represents the whole family, because the laws of both
+The index type `T` is any infinite type; the book has `T = ℕ`. For `T = ℕ` this is Tau Ceti's
+`TauCeti.Probability.ExchangeableLaw.exists_eq_map_unitIntervalCoding`, where a random probability
+measure on `E` replaces `w`; this measure is a function of a uniform variable. The representation of
+the coordinates along a copy of `ℕ` inside `T` represents the whole family, because the laws of both
 families are invariant under permutations that move a given finite set of indices into this copy
 (`ProbabilityTheory.identDistrib_of_identDistrib_comp`). For a finite index type the theorem is
 false. -/
@@ -214,13 +154,36 @@ theorem exists_de_finetti_representation [StandardBorelSpace E] [Nonempty E]
         ((volume : Measure I).prod (Measure.infinitePi fun _ : T => (volume : Measure I))) := by
   let a := Infinite.natEmbedding T
   have ha : (range a).Infinite := infinite_range_of_injective a.injective
-  obtain ⟨g, hg, hid⟩ := exists_de_finetti_representation_nat (s := fun n => s (a n))
-    (fun _ => hs _) fun e _ => by
-      obtain ⟨e', he'⟩ := a.injective.exists_perm_comp_eq e
-      simpa only [Function.comp_def, he'] using
-        (identDistrib_comp_injective_of_finite_perm hs hexch e'.injective).comp
-          (u := fun (x : T → E) n => x (a n)) (by fun_prop)
-  refine ⟨g, hg, identDistrib_of_identDistrib_comp hs (fun l => by fun_prop)
+  -- the law of the sequence along a copy of `ℕ` is exchangeable, and Tau Ceti codes it
+  have hsm : Measurable fun ω n => s (a n) ω := by fun_prop
+  have := (Measure.isProbabilityMeasure_map_iff (μ := P) hsm.aemeasurable).2 ‹_›
+  obtain ⟨π, hπ⟩ := (ExchangeableLaw.intro (ρ := P.map fun ω n => s (a n) ω) fun e => by
+    obtain ⟨e', he'⟩ := a.injective.exists_perm_comp_eq e
+    rw [show permReindex e = fun (x : ℕ → E) n => x (e n) by ext; simp,
+      Measure.map_map (by fun_prop) hsm]
+    simpa only [Function.comp_def, he'] using
+      ((identDistrib_comp_injective_of_finite_perm hs hexch e'.injective).comp
+        (u := fun (x : T → E) n => x (a n)) (by fun_prop)).map_eq).exists_eq_map_unitIntervalCoding
+  -- code the random law by a uniform variable
+  have : Nonempty (ProbabilityMeasure E) :=
+    ⟨⟨Measure.dirac (Classical.arbitrary E), inferInstance⟩⟩
+  obtain ⟨φ, hφ, hφπ⟩ := Measure.exists_measurable_map_eq (π : Measure (ProbabilityMeasure E))
+  have hc := measurable_uncurry_unitIntervalCoding E
+  have hg : Measurable fun p : I × I => unitIntervalCoding E (φ p.1) p.2 :=
+    hc.comp (hφ.prodMap measurable_id)
+  have hid : IdentDistrib (fun ω n => s (a n) ω)
+      (fun (p : I × (ℕ → I)) n => unitIntervalCoding E (φ p.1) (p.2 n)) P
+      ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))) := by
+    have hm : Measurable fun (p : ProbabilityMeasure E × (ℕ → I)) n =>
+        unitIntervalCoding E p.1 (p.2 n) := measurable_pi_iff.2 fun n =>
+      hc.comp (measurable_fst.prodMk ((measurable_pi_apply n).comp measurable_snd))
+    have h := (MeasurePreserving.mk hφ hφπ).prod
+      (MeasurePreserving.id (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))
+    refine ⟨hsm.aemeasurable, (hm.comp h.measurable).aemeasurable, ?_⟩
+    rw [hπ, ← h.map_eq, Measure.map_map hm h.measurable]
+    rfl
+  refine ⟨_, hg, identDistrib_of_identDistrib_comp hs (fun l =>
+      hg.comp (measurable_fst.prodMk ((measurable_pi_apply l).comp measurable_snd)))
     (hid.trans (identDistrib_deFinetti_comp_injective hg a.injective).symm) fun J => ?_⟩
   obtain ⟨e, he, hJ⟩ := ha.exists_perm_finite_mapsTo J
   exact ⟨e, hJ, hexch e he, identDistrib_deFinetti_comp_injective hg e.injective⟩

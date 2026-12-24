@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
 
 /-!
@@ -99,6 +99,7 @@ theorem integrable_prod_pi_tilted_prod_gaussianReal_sqrt {ι : Type*} [Fintype �
       ∂(Measure.pi fun _ : ι => ν[p.1, v, p.2])) (P₀.prod γK) := by
   obtain ⟨W, -, hWi, hW⟩ := exists_forall_abs_integral_pi_tilted_prod_gaussianReal_sqrt_le
     (ι := ι) μ hκ hB₀ hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ m
+  replace hWi : Integrable W γK := by simpa only [pow_zero, one_mul] using hWi 0
   obtain ⟨hm, hb⟩ := hW hv0 hv1 hGm (abs_nonneg C_G) fun w σ =>
     (hGb w σ).trans (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))
   exact (((hmom _).mul_prod hWi).const_mul |C_G|).mono' hm.aestronglyMeasurable
@@ -128,6 +129,7 @@ theorem continuousOn_integral_integral_pi_tilted_prod_gaussianReal_sqrt
       f (fun r => (p.2 r).1) * ∏ r, ψ r (S[v, p.1, p.2 r]) := by fun_prop [dotProduct]
   obtain ⟨W, -, hWi, hW⟩ := exists_forall_abs_integral_pi_tilted_prod_gaussianReal_sqrt_le
     (ι := R) μ hκ hB₀ hE₀m hE₀_conf hE₀_low X Y hXm hXb c_ξ hu hu0 hD₁ m_f
+  replace hWi : Integrable W γK := by simpa only [pow_zero, one_mul] using hWi 0
   have hI (v : ℝ) (hv : v ∈ Icc (0 : ℝ) 1) := hW hv.1 hv.2 (hGm v) (by positivity) (hG v)
   -- the two averages over the disorder are one integral for the product measure
   refine ContinuousOn.congr (f := fun v => ∫ p : Ω × (K → ℝ), ∫ σ : R → E × ℝ,

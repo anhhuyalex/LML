@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.TruncatedNorm
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Moments
@@ -61,8 +61,7 @@ theorem integral_sub_integral_pow_shcherbinaTirozziGibbs_le {κ h : ℝ} (hκ : 
           ∂(volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) ≤
         4 * (8 * k * A ^ 2 / κ) ^ k := by
   have key := integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
-    (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ MeasurableSet.univ
-    (NeZero.ne _)
+    (H := shcherbinaTirozziHamiltonian κ h u g g₀) convex_univ (NeZero.ne _)
     (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziHamiltonian hκ
       (fun k => (hu k).measurable_of_univ) hu0 g g₀))
     (fun x _ y _ => shcherbinaTirozziHamiltonian_midpoint_gap κ h hu g g₀ x y) hκ hA

@@ -44,7 +44,8 @@ SpinGlasses.exists_unique_rs_fixed_point_and_abs_pressure_sub_le  # Theorem 2.4.
 SpinGlasses.perceptron_free_energy_clt  # Theorem 2.5.3
 SpinGlasses.exists_shcherbinaTirozzi_rsEquations_accuracy_div  # Theorem 3.2.14
 SpinGlasses.exists_const_integral_measureReal_spin_away_le  # Theorem 4.3.2, Hopfield localization
-SpinGlasses.exists_const_replicaSymmetric_equations  # Section 4.6, Hopfield equations
+SpinGlasses.exists_const_abs_mean_sub_integral_tanh_le  # Section 4.6, Hopfield equations for mu and q
+SpinGlasses.exists_const_abs_noise_equations_le  # Section 4.6, Hopfield equations for rho and r
 SpinGlasses.exists_overlap_variance_le  # Theorem 5.5.4, (5.83)
 SpinGlasses.unique_solution  # Theorem 5.5.4, uniqueness
 SpinGlasses.exists_abs_pFree_sub_rs_le_mul  # Theorem 5.5.8 with rate K/N

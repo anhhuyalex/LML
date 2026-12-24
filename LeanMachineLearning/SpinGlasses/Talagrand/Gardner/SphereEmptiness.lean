@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearInequalities
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.LinearInequalities
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.CriticalDensity
 

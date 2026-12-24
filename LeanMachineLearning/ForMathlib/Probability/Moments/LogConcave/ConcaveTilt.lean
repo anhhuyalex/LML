@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 public import Mathlib.Analysis.Convex.Continuous
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 
 /-!
 # Strongly log-concave tilts of Haar measure: variance and moments of Lipschitz functions
@@ -116,7 +116,7 @@ theorem ConcaveOn.integral_sub_integral_pow_tilted_le (hκ : 0 < κ)
   · rw [h0]
     exact ⟨integrable_zero_measure, by simp only [integral_zero_measure]; positivity⟩
   have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'
-  have := ConcaveOn.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) MeasurableSet.univ hC0
+  have := ConcaveOn.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hC0
     (by rwa [integrableOn_univ]) hκ hconc A.val_nonneg (fun x _ y _ => by
       simpa [Real.dist_eq, dist_eq_norm] using hf.dist_le_mul x y) k
   rwa [Measure.restrict_univ] at this
@@ -137,7 +137,7 @@ theorem ConcaveOn.integral_exp_sq_sub_integral_tilted_le_four (hκ : 0 < κ)
   have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'
   have hint' : IntegrableOn (fun x => Real.exp (-(-g x))) Set.univ μ₀ := by simpa using hint
   have := integral_exp_sq_sub_integral_le_four (μ₀ := μ₀) (C := Set.univ) (H := fun x => -g x)
-    (κ := κ) hconc.1 MeasurableSet.univ hC0 hint'
+    (κ := κ) hconc.1 hC0 hint'
     (fun x _ y _ => hconc.midpoint_gap_le_neg (Set.mem_univ _) (Set.mem_univ _)) hκ
     (A := (A : ℝ)) (by exact_mod_cast hA) (fun x _ y _ => by
       simpa [Real.dist_eq, dist_eq_norm] using hf.dist_le_mul x y)

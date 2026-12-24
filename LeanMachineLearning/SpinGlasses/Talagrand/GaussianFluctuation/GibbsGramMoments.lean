@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsProjectionBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
 public import Mathlib.Algebra.Order.Chebyshev
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 

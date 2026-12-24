@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianClassRecurrence
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianClassRecurrence
 
 /-!
 # Proposition 1.10.4: peeling the pair factors `T_{ℓℓ'}`

@@ -6,15 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralExp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralExp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
-public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
-public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedMeanVariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanVariance
 
 /-!
 # Growth of the logarithm of the exponential integral of a random linear form

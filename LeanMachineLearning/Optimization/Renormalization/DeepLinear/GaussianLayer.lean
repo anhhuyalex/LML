@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
 
@@ -39,6 +39,11 @@ def widthMomentFactor (m n : ℕ) : ℝ :=
 theorem widthMomentFactor_def (m n : ℕ) :
     widthMomentFactor m n =
       ∏ s ∈ Finset.range m, (1 + (2 * s : ℝ) / (n : ℝ)) := rfl
+
+/-- Every width factor is positive, also for `n = 0`, where `2 * s / n = 0`. -/
+theorem widthMomentFactor_pos (m n : ℕ) : 0 < widthMomentFactor m n := by
+  rw [widthMomentFactor_def]
+  exact Finset.prod_pos fun s _ => by positivity
 
 @[simp] theorem widthMomentFactor_zero (n : ℕ) : widthMomentFactor 0 n = 1 := by
   simp [widthMomentFactor]
@@ -87,9 +92,10 @@ theorem map_batchPreactivation
 `E (∑ᵢ gᵢ²)^m = ∏_{s<m} (n + 2 s)`, the moments of a `χ²_n` variable.
 
 This is `ProbabilityTheory.integral_sumSq_pow_pi_gaussianReal` (radial moments of the standard
-Gaussian, `ForMathlib/Probability/StdGaussianRadial.lean`), extended to an empty index type: then
-the law is the point mass at `0`, where both sides are `0 ^ m` and `∏_{s<m} 2 s`.  The coordinates
-are indexed by any finite type `ι`, with `n = Fintype.card ι`. -/
+Gaussian, `ForMathlib/Probability/Distributions/Gaussian/StandardVector/StdGaussianRadial.lean`),
+extended to an empty index type: then the law is the point mass at `0`, where both sides are `0 ^ m`
+and `∏_{s<m} 2 s`.  The coordinates are indexed by any finite type `ι`, with `n = Fintype.card ι`.
+-/
 theorem integral_sumSq_pow_stdGaussian {ι : Type*} [Fintype ι] (m : ℕ) :
     ∫ g : ι → ℝ, ((∑ i, g i ^ 2) ^ m) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
       ∏ s ∈ Finset.range m, ((Fintype.card ι : ℝ) + 2 * s) := by
@@ -127,7 +133,7 @@ terms, if `X g = ∑ i, g i ^ 2`, then the Gaussian integration-by-parts recurre
 stated product `∏ s<m (1 + 2*s/n)`.  This is also the standard chi-square moment formula; see
 <https://en.wikipedia.org/wiki/Chi-squared_distribution#Moments>.  The Lean proof does not use the
 Stein recurrence: it is the radial integration `ProbabilityTheory.integral_sumSq_pow_stdGaussian`
-(`ForMathlib/Probability/StdGaussianRadial.lean`).
+(`ForMathlib/Probability/Distributions/Gaussian/StandardVector/StdGaussianRadial.lean`).
 -/
 theorem integral_normalizedSumSq_pow_stdGaussian {ι : Type*} [Fintype ι] (m : ℕ)
     (hι : 0 < Fintype.card ι) :
@@ -613,6 +619,24 @@ theorem integral_normalizedEnergy_pow_randomLayerKernel
     _ = ((Cw : ℝ) * NeuralNetwork.normalizedEnergy x) ^ m *
           widthMomentFactor m (Fintype.card κ) := by
           rw [integral_normalizedEnergy_pow_stdGaussian m (by simpa using hκ), Fintype.card_fin]
+
+/-- Every power of the normalized energy is integrable for the law of one fresh layer. -/
+theorem integrable_normalizedEnergy_pow_oneLayerOutputLaw
+    {ι : Type uI} {κ : Type uJ} [Fintype ι] [Fintype κ]
+    (Cw : ℝ≥0) (x : ι → ℝ) (m : ℕ) (hκ : 0 < Fintype.card κ) :
+    Integrable (fun z : κ → ℝ => NeuralNetwork.normalizedEnergy z ^ m)
+      (oneLayerOutputLaw (ι := ι) (κ := κ) Cw x) := by
+  have hg : Integrable (fun g : Fin (Fintype.card κ) → ℝ => NeuralNetwork.normalizedEnergy g ^ m)
+      (Measure.pi fun _ : Fin (Fintype.card κ) => gaussianReal 0 1) := by
+    refine Integrable.of_integral_ne_zero ?_
+    rw [integral_normalizedEnergy_pow_stdGaussian m (by simpa using hκ)]
+    exact (widthMomentFactor_pos _ _).ne'
+  rw [oneLayerOutputLaw_eq_map_stdGaussian, integrable_map_measure
+    (by fun_prop : Continuous fun z : κ → ℝ => NeuralNetwork.normalizedEnergy z ^ m
+      ).aestronglyMeasurable
+    (Measurable.of_eval fun j => (measurable_pi_apply _).const_mul _).aemeasurable]
+  simp only [Function.comp_def, normalizedEnergy_comp_smul_equiv, mul_pow]
+  exact hg.const_mul _
 
 end NeuralNetwork.DeepLinear
 

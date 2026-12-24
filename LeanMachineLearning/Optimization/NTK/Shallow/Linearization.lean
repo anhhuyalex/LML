@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import Mathlib.Probability.Moments.SubGaussian
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
 
 /-!
 # Linearization bounds: smooth activations and ReLU

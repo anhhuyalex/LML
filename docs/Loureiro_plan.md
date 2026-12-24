@@ -127,7 +127,7 @@ Done:
 - G11 (done). Searches made while proving A1 (Octo, `repo:anhhuyalex/LML` and Mathlib: norm monotonicity, limits of
   positive semidefinite matrices, Gaussian square-root representation, operator norm of Gaussian matrices, smooth
   truncation): the arctan truncation facts moved to `ForMathlib/Analysis/SpecialFunctions/ArctanTruncation.lean`;
-  the two Gaussian product lemmas moved to `ForMathlib/Probability/Moments/GaussianContinuity.lean`, now for vector
+  the two Gaussian product lemmas moved to `ForMathlib/Probability/Distributions/Gaussian/GaussianContinuity.lean`, now for vector
   valued integrands of polynomial growth; the coordinatewise domination bound is `PiLp.norm_le_mul_sum_norm`;
   positive semidefiniteness of limits uses Mathlib `isClosed_setOfPred_posSemidef`;
   `exists_measureReal_l2_opNorm_gaussian_gt_le_exp` is universe polymorphic.

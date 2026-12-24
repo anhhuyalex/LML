@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianConvexConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrixNorm
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianConvexConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrixNorm
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
@@ -433,9 +433,8 @@ private theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M :
       ∫ σ, (f σ - ∫ τ, f τ ∂G) ^ (2 * k) ∂G ≤ 4 * (8 * k * A ^ 2 / κ) ^ k := by
   have hq : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have key := integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
-    (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀) convex_univ
-      MeasurableSet.univ
-    (NeZero.ne _)
+    (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀)
+    convex_univ (NeZero.ne _)
     (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq
       (fun _ => hu.measurable_of_univ) (fun _ => hu0) g g₀))
     (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq (fun _ => hu) g g₀ x z)

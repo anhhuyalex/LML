@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Analysis.TwoParameterGrowth
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IncrementsAtGoodParameters
 
@@ -66,9 +66,12 @@ theorem integrable_typedMeanLogZ_and_integral_le (hf : Measurable (uncurry f))
     Integrable (fun y => typedMeanLogZ[N, M, ν, f, s, y]) uniformParameters[ℕ] ∧
       ∫ y, typedMeanLogZ[N, M, ν, f, s, y] ∂uniformParameters[ℕ] ≤
         ∫ x, Real.log (∑ σ : Fin N → ℤˣ, Real.exp (∑ a, typedEnergy[N, f] σ (x a)))
-          ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) + s ^ 2 :=
-  integrable_and_integral_perturbed_free_energy_le (Nat.pos_of_ne_zero hN) hs
-    (integrable_sum_pattern_of_abs_le (measurable_typedEnergy hf) (fun _ _ => hB _ _) M)
+          ∂(Measure.pi fun _ : Fin M => typedPatternLaw[ν, N]) + s ^ 2 := by
+  -- elaborated before it is unified with the goal, which is much cheaper
+  have h := integrable_and_integral_perturbed_free_energy_le (Nat.pos_of_ne_zero hN) hs
+    (integrable_sum_pattern_of_abs_le (ρ := typedPatternLaw[ν, N])
+      (measurable_typedEnergy (N := N) hf) (fun _ _ => hB _ _) M)
+  exact h
 
 /-- One more pattern changes the mean of `log ∑ exp`, averaged over the parameters of the
 perturbation, by at most `sup |f|`. -/
@@ -223,11 +226,12 @@ theorem eventually_le_integral_min_typedIncrement {ι : Type*} {l : Filter ι}
       hss.abs.eventually_le_const (u := 1) (by simp), hsN.eventually_le_const one_pos]
       with i h1 h2 h3 h4
     refine .of_forall fun τ => ?_
-    simpa using integral_mono_ae (integrable_const (min (-C) c))
+    have hle := integral_mono_ae (integrable_const (min (-C) c))
       ((integrable_familyIncrement (ν := ν) hfm hB h1 (fun b : Fin (M i) => τ b) (hs i) (hs' i)
         α).inf (integrable_const c))
       (ae_forall_abs_le_two_uniformParameters.mono fun y hy => min_le_min_right c
         (hC _ _ h1 h2 _ _ _ (hs i) (hs' i) h3 h4 y hy))
+    rwa [integral_const, probReal_univ, one_smul] at hle
 
 /-- The mean of the sum of two increments, one of which is multiplied by `α`, in terms of the means
 of the functions. The first increment is one in the number `n` of spins, for functions from which

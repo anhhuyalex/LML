@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedSecondDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InfinitePi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi

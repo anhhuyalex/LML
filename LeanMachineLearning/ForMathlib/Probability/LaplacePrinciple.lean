@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
 
 /-!
 # A Laplace principle for Gaussian integrals
@@ -217,16 +218,9 @@ theorem integral_exp_laplace_ge (A : (ι → ℝ) → ℝ) (hAm : Measurable A) 
     Set.Ioo (Real.sqrt N * gs i - Real.sqrt N * δ) (Real.sqrt N * gs i + Real.sqrt N * δ)) with hS
   have hint := integrable_exp_laplace A hAm K hA B hB hN
   have hSmeas : MeasurableSet S := MeasurableSet.univ_pi fun i => measurableSet_Ioo
-  have h1 : ∫ x in S, Real.exp (N * A (fun i => x i / Real.sqrt N))
-        ∂(Measure.pi fun _ : ι => gaussianReal 0 1) ≤
-      ∫ x : ι → ℝ, Real.exp (N * A (fun i => x i / Real.sqrt N))
-        ∂(Measure.pi fun _ : ι => gaussianReal 0 1) :=
-    setIntegral_le_integral hint (ae_of_all _ fun x => (Real.exp_pos _).le)
-  have h2 := setIntegral_ge_of_const_le_real (μ := Measure.pi fun _ : ι => gaussianReal 0 1)
-    (s := S) (f := fun x : ι → ℝ => Real.exp (N * A (fun i => x i / Real.sqrt N)))
-    (c := Real.exp (N * (A gs - ε))) hSmeas (measure_ne_top _ _)
-    (fun x hx => ?_) hint.integrableOn
-  · refine le_trans ?_ (h2.trans h1)
+  have h := measureReal_mul_exp_le_integral_exp (a := N * (A gs - ε)) hint hSmeas
+    (measure_ne_top _ _) fun x hx => ?_
+  · refine le_trans ?_ h
     have hmeasS : (Measure.pi fun _ : ι => gaussianReal 0 1).real S =
         ∏ i, (gaussianReal 0 1 (Set.Ioo (Real.sqrt N * gs i - Real.sqrt N * δ)
           (Real.sqrt N * gs i + Real.sqrt N * δ))).toReal := by
@@ -255,7 +249,7 @@ theorem integral_exp_laplace_ge (A : (ι → ℝ) → ℝ) (hAm : Measurable A) 
       rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ← Real.exp_sum]
       congr 2
       rw [← Finset.sum_div, Finset.sum_neg_distrib, ← Finset.mul_sum]
-    rw [hmeasS]
+    rw [hmeasS, mul_comm _ (Real.exp _)]
     calc Real.exp (N * (A gs - ε - (∑ i, (|gs i| + δ) ^ 2) / 2)) *
           (2 * Real.sqrt N * δ * (Real.sqrt (2 * Real.pi))⁻¹) ^ Fintype.card ι
         = Real.exp (N * (A gs - ε)) * ((2 * Real.sqrt N * δ * (Real.sqrt (2 * Real.pi))⁻¹) ^
@@ -275,7 +269,7 @@ theorem integral_exp_laplace_ge (A : (ι → ℝ) → ℝ) (hAm : Measurable A) 
         linarith [hxi.1]
       · rw [div_lt_iff₀ hsN]
         linarith [hxi.2]
-    exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hcont _ hx') hNpos.le)
+    exact mul_le_mul_of_nonneg_left (hcont _ hx') hNpos.le
 
 /-- Eventually the normalized logarithm of the Laplace integral is below any level above the
 maximum `B`. -/

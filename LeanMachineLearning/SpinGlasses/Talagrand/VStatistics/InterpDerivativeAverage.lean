@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqrtCauchySchwarz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpDerivativeFixedSpinLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapInequality

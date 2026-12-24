@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 import Mathlib.MeasureTheory.Group.Convolution
 

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RidgeSelfConsistent
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeSelfConsistent
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
 
 /-!

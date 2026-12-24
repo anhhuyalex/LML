@@ -8,9 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.LogAverageTruncation
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianContinuity
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianContinuity
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 
 /-!

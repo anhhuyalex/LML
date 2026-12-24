@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivativ
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LindebergReplacement
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LindebergReplacement
 
 /-!
 # Universality of the free energy for smooth functions of linear forms

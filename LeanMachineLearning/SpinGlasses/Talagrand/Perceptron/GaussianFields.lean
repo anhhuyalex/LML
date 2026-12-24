@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import LeanMachineLearning.SpinGlasses.Basic
 
 /-!
@@ -54,7 +54,7 @@ private lemma normalized_spin_dotProduct (σ τ : Fin N → ℤˣ) :
   exact Finset.sum_congr rfl fun i _ => by rw [← h]; ring
 
 /-- The normalized field of a fixed spin is the linear form with coefficients `(√N)⁻¹ σ i`. -/
-private lemma normalized_field_eq_dotProduct (σ : Fin N → ℤˣ) (x : Fin N → ℝ) :
+theorem inv_sqrt_mul_sum_eq_patternField (σ : Fin N → ℤˣ) (x : Fin N → ℝ) :
     (Real.sqrt N)⁻¹ * ∑ i, x i * ((σ i : ℤ) : ℝ) =
       (fun i => (Real.sqrt N)⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ x := by
   simp only [dotProduct, Finset.mul_sum]
@@ -73,14 +73,14 @@ private lemma normalized_spin_dotProduct_self (hN : 0 < N) (σ : Fin N → ℤˣ
 theorem map_normalized_constraint_field_eq_gaussianReal (hN : 0 < N) (σ : Fin N → ℤˣ) :
     Measure.map (fun x : Fin N → ℝ => (Real.sqrt N)⁻¹ * ∑ i, x i * ((σ i : ℤ) : ℝ))
         (Measure.pi fun _ : Fin N => gaussianReal 0 1) = gaussianReal 0 1 := by
-  simp only [normalized_field_eq_dotProduct]
+  simp only [inv_sqrt_mul_sum_eq_patternField]
   exact map_dotProduct_pi_gaussianReal_of_dotProduct_self (normalized_spin_dotProduct_self hN σ)
 
 /-- A fixed-spin field is centered. -/
 theorem integral_normalized_constraint_field_eq_zero (σ : Fin N → ℤˣ) :
     ∫ x : Fin N → ℝ, (Real.sqrt N)⁻¹ * ∑ i, x i * ((σ i : ℤ) : ℝ)
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) = 0 := by
-  simp only [normalized_field_eq_dotProduct]
+  simp only [inv_sqrt_mul_sum_eq_patternField]
   exact integral_dotProduct_pi_gaussianReal _
 
 /-- **Covariance of two fixed-spin fields in the same column is the overlap:**
@@ -99,7 +99,7 @@ theorem integrable_normalized_constraint_field_mul (σ τ : Fin N → ℤˣ) :
     Integrable (fun x : Fin N → ℝ => ((Real.sqrt N)⁻¹ * ∑ i, x i * ((σ i : ℤ) : ℝ)) *
         ((Real.sqrt N)⁻¹ * ∑ i, x i * ((τ i : ℤ) : ℝ)))
       (Measure.pi fun _ : Fin N => gaussianReal 0 1) := by
-  simp only [normalized_field_eq_dotProduct]
+  simp only [inv_sqrt_mul_sum_eq_patternField]
   exact integrable_dotProduct_mul_dotProduct_pi_gaussianReal _ _
 
 /-- **Fields of finitely many fixed spins are jointly Gaussian.** -/
@@ -107,7 +107,7 @@ theorem hasGaussianLaw_normalized_constraint_fields {A : Type*} [Finite A] (σ :
     HasGaussianLaw
       (fun (x : Fin N → ℝ) (a : A) => (Real.sqrt N)⁻¹ * ∑ i, x i * ((σ a i : ℤ) : ℝ))
       (Measure.pi fun _ : Fin N => gaussianReal 0 1) := by
-  simp only [normalized_field_eq_dotProduct]
+  simp only [inv_sqrt_mul_sum_eq_patternField]
   exact hasGaussianLaw_dotProduct_family fun a i => (Real.sqrt N)⁻¹ * ((σ a i : ℤ) : ℝ)
 
 /-- **Joint law of the fields of finitely many fixed spins** in one column: the centered
@@ -123,7 +123,7 @@ theorem map_toLp_normalized_constraint_fields_eq_multivariateGaussian {A : Type*
       multivariateGaussian (0 : EuclideanSpace ℝ A)
         (Matrix.of fun r s => (Fintype.card (Fin N) : ℝ)⁻¹ *
           ((fun i => ((σ r i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ s i : ℤ) : ℝ))) := by
-  simp only [normalized_field_eq_dotProduct]
+  simp only [inv_sqrt_mul_sum_eq_patternField]
   rw [map_toLp_dotProduct_pi_gaussianReal]
   simp only [normalized_spin_dotProduct]
 
@@ -133,7 +133,7 @@ theorem iIndepFun_normalized_constraint_fields {M : ℕ} (σ : Fin M → Fin N �
     iIndepFun (fun (k : Fin M) (g : Fin M → Fin N → ℝ) =>
         (Real.sqrt N)⁻¹ * ∑ i, g k i * ((σ k i : ℤ) : ℝ))
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) := by
-  simp only [normalized_field_eq_dotProduct]
+  simp only [inv_sqrt_mul_sum_eq_patternField]
   exact iIndepFun_dotProduct_pi_pi_gaussianReal fun k i => (Real.sqrt N)⁻¹ * ((σ k i : ℤ) : ℝ)
 
 /-- **Law of the constraint fields of one fixed spin family.**  For `N ≥ 1` and fixed spins `σ k`,
@@ -145,7 +145,7 @@ theorem map_normalized_constraint_fields_eq_pi_gaussianReal {M : ℕ} (hN : 0 < 
         (Real.sqrt N)⁻¹ * ∑ i, g k i * ((σ k i : ℤ) : ℝ))
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) =
       Measure.pi fun _ : Fin M => gaussianReal 0 1 := by
-  simp only [normalized_field_eq_dotProduct]
+  simp only [inv_sqrt_mul_sum_eq_patternField]
   exact map_dotProduct_pi_pi_gaussianReal_of_dotProduct_self fun k =>
     normalized_spin_dotProduct_self hN (σ k)
 

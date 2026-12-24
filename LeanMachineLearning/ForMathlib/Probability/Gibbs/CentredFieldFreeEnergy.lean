@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
 
 /-!
 # A centred random field does not decrease the mean free energy

@@ -17,12 +17,12 @@ Exchangeability of a sequence or of an array is usually defined by permutations 
 indices. This file shows that the law is then invariant under every injection of the index set
 (Mathlib's finite-dimensional laws determine the law of a family), so the definition by all
 bijections is equivalent. Two injections of a finite type are related by a permutation moving
-finitely many elements by Tau Ceti's `Equiv.Perm.exists_finite_compl_fixedBy_apply_eq`.
+finitely many elements by Tau Ceti's `Equiv.Perm.exists_finite_compl_fixedBy_apply_eq`, and an
+injection agrees on a finite set with such a permutation by Tau Ceti's
+`Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset`.
 
 ## Main statements
 
-* `Function.Injective.exists_perm_finite_eqOn`: an injection agrees on a finite set with a
-  permutation moving finitely many elements.
 * `Function.Injective.exists_perm_comp_eq`: a permutation of `S` extends along an injection `S → T`
   to a permutation of `T`.
 * `Set.Infinite.exists_perm_finite_mapsTo`: a permutation moving finitely many elements maps a given
@@ -56,14 +56,6 @@ finitely many elements by Tau Ceti's `Equiv.Perm.exists_finite_compl_fixedBy_app
 @[expose] public section
 
 open MeasureTheory Set Function
-
-/-- An injection `ι : T → T` agrees on any finite set with a permutation of `T` which moves only
-finitely many elements. -/
-theorem Function.Injective.exists_perm_finite_eqOn {T : Type*} {ι : T → T} (hι : Injective ι)
-    (J : Finset T) : ∃ σ : Equiv.Perm T, {t | σ t ≠ t}.Finite ∧ ∀ t ∈ J, σ t = ι t := by
-  obtain ⟨σ, hσ, h⟩ := Equiv.Perm.exists_finite_compl_fixedBy_apply_eq
-    (.subtype (· ∈ J)) ⟨fun t => ι t, hι.comp Subtype.val_injective⟩
-  exact ⟨σ, hσ, fun t ht => h ⟨t, ht⟩⟩
 
 /-- A permutation of `S` extends along an injection `a : S → T` to a permutation of `T`. -/
 theorem Function.Injective.exists_perm_comp_eq {S T : Type*} {a : S → T} (ha : Injective a)
@@ -263,7 +255,8 @@ theorem identDistrib_action_injective_of_finite_perm {F : (T → T) → κ → �
     IdentDistrib (fun ω c => s (F ι c) ω) (fun ω c => s c ω) P P :=
   identDistrib_comp_of_forall_finset hs fun J => by
     classical
-    obtain ⟨e, he, h⟩ := hι.exists_perm_finite_eqOn (J.biUnion supp)
+    obtain ⟨e, he, h⟩ :=
+      Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset (J.biUnion supp) hι.injOn
     exact ⟨F e, fun c hc => hF _ _ _ fun v hv => h v (Finset.mem_biUnion.2 ⟨c, hc, hv⟩),
       hexch e he⟩
 
@@ -320,8 +313,12 @@ theorem identDistrib_prodMap_injective_of_finite_perm {s : T₁ × T₂ → Ω �
     IdentDistrib (fun ω (p : T₁ × T₂) => s (ι₁ p.1, ι₂ p.2) ω) (fun ω p => s p ω) P P :=
   identDistrib_comp_of_forall_finset (f := fun p => (ι₁ p.1, ι₂ p.2)) hs fun J => by
     classical
-    obtain ⟨e₁, he₁, h₁⟩ := h₁.exists_perm_finite_eqOn (J.image Prod.fst)
-    obtain ⟨e₂, he₂, h₂⟩ := h₂.exists_perm_finite_eqOn (J.image Prod.snd)
+    obtain ⟨e₁, he₁, h₁⟩ :=
+      Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset (J.image Prod.fst)
+        h₁.injOn
+    obtain ⟨e₂, he₂, h₂⟩ :=
+      Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset (J.image Prod.snd)
+        h₂.injOn
     exact ⟨fun p => (e₁ p.1, e₂ p.2), fun p hp => Prod.ext
       (h₁ _ (Finset.mem_image_of_mem _ hp)) (h₂ _ (Finset.mem_image_of_mem _ hp)),
       hexch e₁ e₂ he₁ he₂⟩
@@ -338,7 +335,9 @@ theorem identDistrib_piMap_injective_of_finite_perm {d : Type*} {T : d → Type*
     IdentDistrib (fun ω c => s (fun i => ι i (c i)) ω) (fun ω c => s c ω) P P :=
   identDistrib_comp_of_forall_finset (f := fun c i => ι i (c i)) hs fun J => by
     classical
-    choose e he h using fun i => (hι i).exists_perm_finite_eqOn (J.image fun c => c i)
+    choose e he h using fun i =>
+      Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset (J.image fun c => c i)
+        (hι i).injOn
     exact ⟨fun c i => e i (c i), fun c hc => funext fun i => h i _ (Finset.mem_image_of_mem _ hc),
       hexch e he⟩
 

@@ -123,6 +123,20 @@ theorem measureReal_site_averages_ge_le (w : ℝ) (N : ℕ) {s : ℝ} (hs : 0 �
   refine key.trans_eq ?_
   norm_num
 
+/-- A solution `q` of the fixed point equation is positive if the law of the field is not the point
+mass at `0`. -/
+theorem fixedPoint_pos_of_not_ae_eq_zero {β q : ℝ} (hν : ¬ ∀ᵐ y ∂ν, y = 0)
+    (hfix : ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(ν.prod (gaussianReal 0 1)) = q) :
+    0 < q := by
+  refine (hfix ▸ integral_nonneg fun _ => sq_nonneg _ : 0 ≤ q).lt_of_ne' fun h => hν ?_
+  subst h
+  simp only [Real.sqrt_zero, mul_zero, zero_mul, zero_add] at hfix
+  rw [integral_fun_fst (fun y => Real.tanh y ^ 2), probReal_univ, one_smul] at hfix
+  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun y => sq_nonneg _)
+    (integrable_tanh_sq _ (by fun_prop))).1 hfix] with y hy
+  exact Real.tanh_strictMono.injective ((pow_eq_zero_iff two_ne_zero |>.1 hy).trans
+    Real.tanh_zero.symm)
+
 end Law
 
 /-! ### Stability of the condition -/

@@ -69,7 +69,7 @@ theorem eventually_eq_of_isLocalMin_re {E : Type*} [NormedAddCommGroup E] [Norme
 `F = f ∘ γ` and `a = (h ∘ γ) γ'` this is the contour integral of `h exp (β f)`. -/
 theorem tendsto_setIntegral_mul_cexp_div_of_im_eq {s : Set ℝ} (hs : MeasurableSet s)
     {F a : ℝ → ℂ} {t₀ u'' β₀ : ℝ} (hFm : Measurable F)
-    (ham : AEStronglyMeasurable a (volume.restrict s)) (hs_nhds : s ∈ 𝓝 t₀)
+    (hs_nhds : s ∈ 𝓝 t₀)
     (ha_cont : ContinuousAt a t₀) (hphase : ∀ t ∈ s, (F t).im = (F t₀).im)
     (hquad : (fun t : ℝ => (F t).re - (F t₀).re - (u'' / 2) * (t - t₀) ^ 2) =o[𝓝 t₀]
       fun t : ℝ => (t - t₀) ^ 2)
@@ -80,7 +80,7 @@ theorem tendsto_setIntegral_mul_cexp_div_of_im_eq {s : Set ℝ} (hs : Measurable
     Tendsto (fun β : ℝ => (∫ t in s, a t * cexp (β * F t)) /
         (cexp (β * F t₀) * √(2 * Real.pi / (β * (-u''))))) atTop (𝓝 (a t₀)) := by
   have h := _root_.tendsto_setIntegral_exp_mul_smul_div_sqrt_atTop (f := fun t => (F t).re)
-    (g := a) hs (measurable_re.comp hFm) ham hs_nhds ha_cont hquad hu'' hsep hint hint_a
+    (g := a) hs (measurable_re.comp hFm) hs_nhds ha_cont hquad hu'' hsep hint hint_a
   refine h.congr fun β => ?_
   set phase : ℂ := cexp (β * ((F t₀).im * I)) with hphase_def
   have hsplit : ∀ t ∈ s, cexp (β * F t) = phase * Real.exp (β * (F t).re) := fun t ht => by

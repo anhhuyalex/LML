@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 

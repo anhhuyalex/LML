@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Numerics.Interval.LogGaussianCdf
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogCoshHalfLine
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.LogCoshHalfLine
 import TauCeti.Probability.Cdf
 
 /-!

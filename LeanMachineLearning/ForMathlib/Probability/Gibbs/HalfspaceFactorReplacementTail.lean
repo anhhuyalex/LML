@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TruncatedTailMean
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTailMean
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceFactorReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.HalfspaceMassLowerTail
 

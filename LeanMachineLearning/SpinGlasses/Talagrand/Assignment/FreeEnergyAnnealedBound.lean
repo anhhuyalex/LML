@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 import LeanMachineLearning.ForMathlib.Probability.EmbeddingSumMoments
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 

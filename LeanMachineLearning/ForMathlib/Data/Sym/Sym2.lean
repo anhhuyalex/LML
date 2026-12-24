@@ -11,36 +11,13 @@ public import Mathlib.Data.Finset.Prod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
-# Unordered pairs, equivalences and sorted representatives
-
-`Sym2.map` is functorial; for an equivalence `e : α ≃ β` it is an equivalence
-`Equiv.sym2Congr e : Sym2 α ≃ Sym2 β`, the unordered-pair analogue of `Equiv.prodCongr`
-(and of `Sym.equivCongr` for symmetric powers).
+# Unordered pairs and sorted representatives
 
 Sorted representatives agree exactly up to swapping. Sorting is injective on cross pairs
 from two disjoint sets, so endpoint enumerations can reuse these facts without analytic imports.
 -/
 
 @[expose] public section
-
-namespace Equiv
-
-variable {α β : Type*}
-
-/-- An equivalence `α ≃ β` induces an equivalence of unordered pairs `Sym2 α ≃ Sym2 β`. -/
-def sym2Congr (e : α ≃ β) : Sym2 α ≃ Sym2 β where
-  toFun := Sym2.map e
-  invFun := Sym2.map e.symm
-  left_inv c := Sym2.ind (fun x y => by simp [Sym2.map_mk]) c
-  right_inv c := Sym2.ind (fun x y => by simp [Sym2.map_mk]) c
-
-@[simp]
-theorem sym2Congr_apply (e : α ≃ β) (c : Sym2 α) : sym2Congr e c = Sym2.map e c := rfl
-
-@[simp]
-theorem sym2Congr_symm (e : α ≃ β) : (sym2Congr e).symm = sym2Congr e.symm := rfl
-
-end Equiv
 
 /-- Unordered pairs given by `(min, max)` are equal iff they agree up to swapping. -/
 theorem minmax_pair_eq_iff {α : Type*} [LinearOrder α] {x y x' y' : α} :

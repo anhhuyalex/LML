@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathConfinement
 
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSpinsRandomField
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothingConcavity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingConcavity
 
 /-!
 # The free energy at the two ends of the interpolation path

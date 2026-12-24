@@ -53,6 +53,63 @@ private theorem abs_mul_sub_le_of_abs_sub_div_le {M x y d K : ℝ} (hM : 0 < M)
     _ = K * (M * (√M)⁻¹ ^ 3 + M * d) := by ring
     _ = _ := by rw [h1]
 
+/-- If `M 𝔼 ⟨(R₁₂ - q)²⟩` is bounded up to a multiple of `M 𝔼 ⟨|R₁₂ - q|³⟩`, then the exponential
+concentration of the overlap below the de Almeida–Thouless line shows that the latter tends to `0`:
+the third moment is absorbed by the second one. -/
+private theorem tendsto_mul_sk_overlap_abs_pow_three {β h q V K : ℝ} (hh : h ≠ 0)
+    (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1)
+    (hK : 0 < K)
+    (ν₂ : (N : ℕ) → ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
+    (hν₂ : ∀ N, skReplicaAverage% N β h (ν₂ N) 2)
+    (hU : ∀ N : ℕ, |((N : ℝ) + 1) * ν₂ N (fun σ => ((N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) - V|
+      ≤ K * ((√((N : ℝ) + 1))⁻¹ + ((N : ℝ) + 1) * ν₂ N (fun σ => |(N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3))) :
+    Tendsto (fun N : ℕ => ((N : ℝ) + 1) * ν₂ N (fun σ => |(N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3))
+      atTop (𝓝 0) := by
+  set U : ℕ → ℝ := fun N => ν₂ N (fun σ => ((N + 1 : ℝ)⁻¹ *
+    ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2)
+  set D : ℕ → ℝ := fun N => ν₂ N (fun σ => |(N + 1 : ℝ)⁻¹ *
+    ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3)
+  have hD0 (N : ℕ) : 0 ≤ D N := sk_avg_nonneg N β h 2 _ (hν₂ N) _ fun σ => by positivity
+  have hM (N : ℕ) : (0 : ℝ) < N + 1 := by positivity
+  have hMtop : Tendsto (fun N : ℕ => (N : ℝ) + 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
+  refine Filter.tendsto_zero_of_le_add_mul_of_forall_le_mul (A := V + K) (B := K)
+    (u := fun N : ℕ => ((N : ℝ) + 1) * U N) hK.le
+    (.of_forall fun N : ℕ => mul_nonneg (hM N).le (hD0 N)) (.of_forall fun N => ?_) fun ε hε => ?_
+  · have h1 : (√((N : ℝ) + 1))⁻¹ ≤ 1 :=
+      inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by linarith [N.cast_nonneg (α := ℝ)]))
+    have h2 := mul_le_mul_of_nonneg_left h1 hK.le
+    linarith [(abs_le.1 (hU N)).2]
+  · obtain ⟨c, hc, C, hC, htail⟩ :=
+      exists_eventually_sk_overlap_tail_le_of_almeidaThouless_lt_one hh hfix hAT hε
+    have h1 : Tendsto (fun N : ℕ => 8 * C * (((N : ℝ) + 1) ^ 1 * Real.exp (-(c * (N + 1)))))
+        atTop (𝓝 0) := by
+      have h2 := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 c hc).comp hMtop
+      simpa [Function.comp_def] using h2.const_mul (8 * C)
+    filter_upwards [h1.eventually_le_const hε] with N hN
+    have h3 : D N ≤ ε * U N + 8 * (C * Real.exp (-(c * (N + 1)))) := by
+      refine le_trans ?_ (add_le_add_right (mul_le_mul_of_nonneg_left
+        (htail.self_of_nhds N _ (hν₂ N)) (by norm_num : (0 : ℝ) ≤ 8)) _)
+      have h4 := average_abs_pow_succ_le_add_indicator (ν₂ N)
+        (sk_replica_avg_add N 2 β h _ (hν₂ N))
+        (sk_replica_avg_smul N 2 β h _ (hν₂ N)) (sk_replica_avg_mono N 2 β h _ (hν₂ N)) _
+        (fun σ => abs_inv_mul_units_dotProduct_sub_le_two (c := (N : ℝ) + 1) (by simp)
+          (abs_fixedPoint_le_one hfix) (σ 0) (σ 1)) hε.le 2
+      simp only [sq_abs] at h4
+      refine h4.trans_eq ?_
+      change ε * U N + _ = _
+      norm_num
+    calc ((N : ℝ) + 1) * D N
+        ≤ ((N : ℝ) + 1) * (ε * U N + 8 * (C * Real.exp (-(c * (N + 1))))) := by
+          gcongr
+      _ = ε * (((N : ℝ) + 1) * U N) +
+          8 * C * (((N : ℝ) + 1) ^ 1 * Real.exp (-(c * (N + 1)))) := by ring
+      _ ≤ ε * (((N : ℝ) + 1) * U N + 1) := by linarith
+
 /-- **The second moment of the overlap below the de Almeida–Thouless line.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)` and `q̂ = 𝔼 tanh⁴ (β √q Z + h)`, and assume the strict de
 Almeida–Thouless condition `β² (1 - 2q + q̂) < 1`. For the SK model with `M = N + 1` spins
@@ -98,46 +155,13 @@ theorem tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one {β h q 
     ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2)
   set D : ℕ → ℝ := fun N => ν₂ N (fun σ => |(N + 1 : ℝ)⁻¹ *
     ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3)
-  have hD0 (N : ℕ) : 0 ≤ D N := sk_avg_nonneg N β h 2 _ (hν₂ N) _ fun σ => by positivity
   have hM (N : ℕ) : (0 : ℝ) < N + 1 := by positivity
   have hMtop : Tendsto (fun N : ℕ => (N : ℝ) + 1) atTop atTop :=
     tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
   have hU (N : ℕ) :=
     abs_mul_sub_le_of_abs_sub_div_le (hM N) (hrem N _ (hν₂ N) _ (hν₄ N)).2
-  -- the third moment is absorbed
-  have hDlim : Tendsto (fun N : ℕ => ((N : ℝ) + 1) * D N) atTop (𝓝 0) := by
-    refine Filter.tendsto_zero_of_le_add_mul_of_forall_le_mul (A := V + K) (B := K)
-      (u := fun N : ℕ => ((N : ℝ) + 1) * U N) hK.le
-      (.of_forall fun N : ℕ => mul_nonneg (hM N).le (hD0 N)) (.of_forall fun N => ?_) fun ε hε => ?_
-    · have h1 : (√((N : ℝ) + 1))⁻¹ ≤ 1 :=
-        inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by linarith [N.cast_nonneg (α := ℝ)]))
-      have h2 := mul_le_mul_of_nonneg_left h1 hK.le
-      linarith [(abs_le.1 (hU N)).2]
-    · obtain ⟨c, hc, C, hC, htail⟩ :=
-        exists_eventually_sk_overlap_tail_le_of_almeidaThouless_lt_one hh hfix hAT' hε
-      have h1 : Tendsto (fun N : ℕ => 8 * C * (((N : ℝ) + 1) ^ 1 * Real.exp (-(c * (N + 1)))))
-          atTop (𝓝 0) := by
-        have h2 := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 1 c hc).comp hMtop
-        simpa [Function.comp_def] using h2.const_mul (8 * C)
-      filter_upwards [h1.eventually_le_const hε] with N hN
-      have h3 : D N ≤ ε * U N + 8 * (C * Real.exp (-(c * (N + 1)))) := by
-        refine le_trans ?_ (add_le_add_right (mul_le_mul_of_nonneg_left
-          (htail.self_of_nhds N _ (hν₂ N)) (by norm_num : (0 : ℝ) ≤ 8)) _)
-        have h4 := average_abs_pow_succ_le_add_indicator (ν₂ N)
-          (sk_replica_avg_add N 2 β h _ (hν₂ N))
-          (sk_replica_avg_smul N 2 β h _ (hν₂ N)) (sk_replica_avg_mono N 2 β h _ (hν₂ N)) _
-          (fun σ => abs_inv_mul_units_dotProduct_sub_le_two (c := (N : ℝ) + 1) (by simp)
-            (abs_fixedPoint_le_one hfix) (σ 0) (σ 1)) hε.le 2
-        simp only [sq_abs] at h4
-        refine h4.trans_eq ?_
-        change ε * U N + _ = _
-        norm_num
-      calc ((N : ℝ) + 1) * D N
-          ≤ ((N : ℝ) + 1) * (ε * U N + 8 * (C * Real.exp (-(c * (N + 1))))) := by
-            gcongr
-        _ = ε * (((N : ℝ) + 1) * U N) +
-            8 * C * (((N : ℝ) + 1) ^ 1 * Real.exp (-(c * (N + 1)))) := by ring
-        _ ≤ ε * (((N : ℝ) + 1) * U N + 1) := by linarith
+  have hDlim : Tendsto (fun N : ℕ => ((N : ℝ) + 1) * D N) atTop (𝓝 0) :=
+    tendsto_mul_sk_overlap_abs_pow_three hh hfix hAT' hK ν₂ hν₂ hU
   have herr : Tendsto (fun N : ℕ => K * ((√((N : ℝ) + 1))⁻¹ + ((N : ℝ) + 1) * D N)) atTop
       (𝓝 0) := by
     simpa using ((tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp hMtop)).add

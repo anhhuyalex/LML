@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityMeansApproximation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteSpaceParametric
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralSplitExceptional
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IntegralSplitExceptional
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventRemovedSites
 

@@ -131,9 +131,10 @@ states integrability as part of its conclusion.
   \leanok
   \uses{thm:sg-tal:st-prekopa-leindler, lem:sg-tal:st-centering}
 \talsource{Theorem~3.1.4}
-Fix a normed space $E$ of finite real dimension, an additive Haar measure on it, a convex measurable
-set $C\subset E$ of positive measure, and a function $H$ with $e^{-H}$ integrable on $C$ (no measurability
-of $H$ is assumed: integrability of $e^{-H}$ makes it a.e.\ measurable) and, for $x,y\in C$,
+Fix a normed space $E$ of finite real dimension, an additive Haar measure on it, a convex set
+$C\subset E$ of positive measure (its measurability is not assumed: a convex set is measurable up to a
+null set), and a function $H$ with $e^{-H}$ integrable on $C$ (no measurability of $H$ is assumed:
+integrability of $e^{-H}$ makes it a.e.\ measurable) and, for $x,y\in C$,
 \[
 \frac{H(x)+H(y)}2-H\Bigl(\frac{x+y}2\Bigr)\ge\kappa\Bigl\|\frac{x-y}2\Bigr\|^2 .
 \]
@@ -189,6 +190,7 @@ Formalized in \texttt{ForMathlib/Probability/Moments/LogConcave/Concentration.le
 \uses{thm:sg-tal:st-maurey}
 \emph{What the book assumes.} A function $H$ on $\mathbb R^N$ (possibly $+\infty$, source line 7758) with the midpoint gap (3.4), and the probability measure $\mu$ with density proportional to $e^{-H}$; that $H$ is measurable is implicit in the word ``density''.
 \emph{Lean.} An earlier version of the formalization assumed \texttt{Measurable H} in the distance inequality, the median inequality, (3.16), (3.17) and the covariance bound; the hypothesis is removed. Integrability of $e^{-H}$ on $C$ (needed for $\mu$ to be a probability measure, and obtained from $\mu(B)>0$ or the median condition in items 1 and 2) already makes $e^{-H}$, hence $H$, a.e.\ measurable for the restricted Haar measure, and the single Pr\'ekopa--Leindler step does not need measurability of the integrands (Theorem~\ref{thm:sg-tal:st-prekopa-leindler} treats $U,V$ as arbitrary functions and only $W=\mathbf 1_Ce^{-H}$ as a.e.\ measurable). The hypotheses $\kappa>0$ in (3.16)--(3.17), $0\le\kappa$ in (3.14) and $A\ge0$ are used (divisions by $\kappa$ and $A$, and $d(y,B)\le\|x-y\|$ squared). \emph{Where it matters.} Chapter~3 and~4 callers (the Shcherbina--Tirozzi Hamiltonians, the Hopfield tilts and the concave tilts of Lemma~6.7.6) no longer prove measurability of the Hamiltonian before applying Maurey. Severity: sharper in Lean; no error in the book.
+\emph{The set $C$.} The book takes $C=\mathbb R^N$, with $H=+\infty$ allowed. In Lean $C$ is any convex set of positive measure. Its measurability was a hypothesis of (3.16), (3.17) and the covariance bound and is now removed: the frontier of a convex set in finite dimension is a null set, so $C$ is null-measurable, and a function that is Lipschitz on $C$ is a.e.\ measurable for the tilted measure. This is enough for a median to exist.
 \end{remark}
 
 \begin{lemma}[Moments from an exponential moment]\label{lem:sg-tal:st-exp-moment}
@@ -1666,7 +1668,7 @@ and taking expectations over $z$ and the independent old disorder gives (3.92)--
 By Lemma~\ref{lem:sg-tal:st-smoothing}(3) and Lemma~\ref{lem:sg-tal:st-rbar-le-r}, $u_v''=W-V^2\le0$, so $u_v$ is
 concave; Jensen's inequality gives the linear lower bound.
 Formalized in \texttt{SpinGlasses/Talagrand/ShcherbinaTirozzi/AuxiliaryCavity.lean} and
-\texttt{ForMathlib/Probability/Distributions/Gaussian/LogSmoothingCurvature.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/LogSmoothingCurvature.lean}.
 \end{proof}
 
 \begin{remark}[Differences in Lemma~3.2.7 and Research Problem~3.2.13]\label{rem:sg-tal:st-problem-3213}
@@ -1731,8 +1733,8 @@ the replicas in $R$ and for the replica in the normalization.
 replicas and count the terms.
 
 \emph{Step 4 (continuity).} If $|F(\sigma)|\le C\prod_{i}(1+\|\sigma^i\|)^m$ on a system of $p$ replicas, then
-$|\langle F\rangle_v|\le C(1+B_0+c_0)^{mp}W(w)$ for all $v\in[0,1]$, where $W$ is integrable for the Gaussian law
-and does not depend on $v$. For fixed $(\omega,w)$ the average is continuous in $v$ by
+$|\langle F\rangle_v|\le C(1+B_0+c_0)^{mp}W(w)$ for all $v\in[0,1]$, where $W$ does not depend on $v$
+and is integrable for the Gaussian law, also with any polynomial weight in $w$. For fixed $(\omega,w)$ the average is continuous in $v$ by
 Lemma~\ref{lem:sg-tal:st-confined}, so dominated convergence applies.
 
 The derivative is formalized in \texttt{Gibbs/ReplicaConfinedStein}, and the bound in the file of the same
@@ -1890,7 +1892,7 @@ $\mathbb E\langle\mathbf 1_{\{X\ge K_0\}}\rangle\le\delta^4$ ($K_0,C_X,\delta,A\
   \leanok
 Split $F X\le K_0 F+F(X\mathbf 1_{\{X\ge K_0\}})$ and apply Cauchy--Schwarz twice, first to
 $F$ and $X\mathbf 1_{\{X\ge K_0\}}$, then to $X^2$ and $\mathbf 1_{\{X\ge K_0\}}$.
-Formalized in \texttt{ForMathlib/MeasureTheory/Integral/CauchySchwarz.lean}.
+Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Moment/CauchySchwarz.lean}.
 \end{proof}
 
 \begin{lemma}[Exponential moments and overlap tails along $\nu_{t,v}$]\label{lem:sg-tal:st-aux-tails}
@@ -4684,7 +4686,7 @@ to $y$. (2) This is dominated differentiation: the integrand has $s$-derivative
 $(m'+\sigma'z)f'(m+\sigma z)$ by the chain rule. (3) Near $t$ the functions $m,\sigma,m',\sigma'$ are bounded by a
 constant $B$, so the derivative of the integrand is bounded by a constant multiple of $(1+|z|)^{k+1}$; apply (2).
 (4) By (1), $f$ has growth of order $k+1$, which gives the integrability of $f(m(t)+\sigma(t)z)$; apply (3).
-Formalized in \texttt{ForMathlib/Probability/Moments/GaussianAffineDerivative.lean}.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/GaussianAffineDerivative.lean}.
 \end{proof}
 
 \begin{lemma}[The inverse Mills ratio at an affine argument]\label{lem:sg-tal:st-mills-affine}
@@ -5256,7 +5258,7 @@ The display gives $n(p_{n,M+1}-p_{n,M})$. The cavity path uses $n=N+1$.
   \leanok
 \talsource{Differentiation and integration by parts in the proof of Lemma~3.3.5}
 Let $\mu$ be an additive Haar measure on a finite-dimensional real normed space and
-let $P_0$ be an s-finite disorder measure. Let $G_\omega$ have density proportional
+let $P_0$ be any disorder measure. Let $G_\omega$ have density proportional
 to $e^{E_0(\omega,x)}$ with respect to $\mu$, where $E_0$ is jointly measurable.
 Assume $E_0\le B_0(\omega)\|x\|-\kappa\|x\|^2$ with $\kappa>0$ and $B_0\ge0$, and
 $E_0\ge-c_0(\omega)$ on the unit ball. Assume all nonnegative integer powers of
@@ -5288,6 +5290,7 @@ The two coefficients are
 \end{lemma}
 \begin{proof}
   \leanok
+  \uses{lem:sg-tal:perceptron-log-partition-sqrt-path, lem:sg-tal:st-sqrt-path}
 \emph{Step 1 (control the logarithm).} Each $G_\omega$ is a probability measure
 (\texttt{MeasureTheory.isProbabilityMeasure\_tilted\_of\_confining}: the confined exponent is integrable and its
 integral is positive). The inner normalizer lies in $(0,1]$.
@@ -5305,7 +5308,8 @@ Differentiate first with $(\omega,w)$ fixed:
        -\frac{Y\cdot w+c\xi}{2\sqrt{1-v}}\right)
   \right\rangle_v .
 \]
-The confinement moment bounds dominate this derivative and permit averaging it.
+The confinement moment bounds dominate this derivative and permit averaging it. Steps~1 and~2 are
+Lemma~\ref{lem:sg-tal:perceptron-log-partition-sqrt-path}(2) and~(3) with $\rho=G_\omega\otimes\gamma$.
 
 \emph{Step 3 (integrate by parts).} Apply Gaussian integration by parts in $w$
 and in $\xi$. Differentiating the tilted numerator yields the single-replica

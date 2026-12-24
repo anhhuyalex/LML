@@ -212,12 +212,6 @@ theorem log_cosh_add_tanh_mul_sub_le_log_cosh (x y : ℝ) :
   simp only [hu] at key
   linarith
 
-/-- The absolute value of `tanh`. -/
-theorem abs_tanh (x : ℝ) : |Real.tanh x| = Real.tanh |x| := by
-  rcases le_total 0 x with h | h
-  · rw [abs_of_nonneg h, abs_of_nonneg (tanh_zero ▸ tanh_strictMono.monotone h)]
-  · rw [abs_of_nonpos h, tanh_neg, abs_of_nonpos (tanh_zero ▸ tanh_strictMono.monotone h)]
-
 /-- `|tanh|` is an increasing function of the absolute value. -/
 theorem abs_tanh_le_abs_tanh {x y : ℝ} : |Real.tanh x| ≤ |Real.tanh y| ↔ |x| ≤ |y| := by
   rw [abs_tanh, abs_tanh, tanh_strictMono.le_iff_le]

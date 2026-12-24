@@ -8,7 +8,7 @@ module
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfined
-import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedIntegrationByParts
+import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedIntegrationByParts
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic

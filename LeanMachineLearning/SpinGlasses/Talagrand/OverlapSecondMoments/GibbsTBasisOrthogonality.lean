@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CenteredReplica
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.CenteredReplica
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp

@@ -117,7 +117,7 @@ theorem map_tsum_enumeration_eq_markedPoissonSumLaw {Ω : Type*} [MeasurableSpac
       HasLaw (fun ω => (Measure.sum fun i => Measure.dirac (ξ i ω)) A)
         (if volume.restrict (Set.Ici (0 : ℝ)) A = ∞ then Measure.dirac ∞ else
           Po((volume.restrict (Set.Ici (0 : ℝ)) A).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞)) P)
-    (hdisj : ∀ (κ : Type) [Fintype κ] (A : κ → Set ℝ), (∀ i, MeasurableSet (A i)) →
+    (hdisj : ∀ (n : ℕ) (A : Fin n → Set ℝ), (∀ i, MeasurableSet (A i)) →
       Pairwise (Function.onFun Disjoint A) →
         iIndepFun (fun k ω => (Measure.sum fun i => Measure.dirac (ξ i ω)) (A k)) P)
     (hY : iIndepFun Y P) (hYlaw : ∀ i, HasLaw (Y i) η P)

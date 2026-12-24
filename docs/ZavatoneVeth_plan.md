@@ -29,11 +29,12 @@ Chapters 3, 8, 9 are to be surveyed when reached.
 `g_ℓ ∈ ℝ^{n_ℓ}`, `g ∈ ℝ^{dOut}`, where `d` is the number of layers. No positivity assumption on
 widths. Induction on `MLPShape`.
 
-**Done:** the representation (`ScaleMixture.deepLinearOutputLaw_eq_map_scaleMixture`), the
-Gaussian limit under `∑ 1/n_ℓ → 0` (varying depth), and the six `sorry`s of `Limits.lean`.
+**Done:** the representation (`ScaleMixture.deepLinearOutputLaw_eq_map_scaleMixture`) and the
+Gaussian limit under `∑ 1/n_ℓ → 0` (varying depth). Upstream commit `15bd7e42` proved the former
+`sorry`s of `DeepLinear/`; its fixed-depth limit is now derived from ours.
 
-**Open in P1:** characteristic function, moments of every real order, ReLU mixture, tail parameter;
-9 `sorry`s remain in `DeepLinear/` (`Asymptotics` 5, `Fluctuations` 4).
+**Open in P1:** characteristic function and moments of every real order (from the representation),
+ReLU mixture, tail parameter.
 
 ## Duplicates and generalizations (to do)
 

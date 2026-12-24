@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Analysis.Convex.Measure
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.Probability.Median
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
@@ -186,7 +186,7 @@ theorem aestronglyMeasurable_tilted_restrict_of_norm_sub_le {V : Type*} [NormedA
 
 section Probability
 
-variable (hC : Convex ℝ C) (hCm : MeasurableSet C) (hC0 : μ₀ C ≠ 0)
+variable (hC : Convex ℝ C) (hC0 : μ₀ C ≠ 0)
   (hint : IntegrableOn (fun x => Real.exp (-H x)) C μ₀)
   (hconv : ∀ x ∈ C, ∀ y ∈ C,
     κ * ‖(1 / 2 : ℝ) • (x - y)‖ ^ 2 ≤ (H x + H y) / 2 - H ((1 / 2 : ℝ) • (x + y)))
@@ -375,7 +375,6 @@ theorem integral_exp_sq_sub_median_le_four (hκ : 0 ≤ κ) {f : E → ℝ} {A :
 
 include hC0 hint
 
-include hCm in
 /-- **Gaussian concentration of Lipschitz functions under a uniformly log-concave measure**
 (Talagrand, Theorem 3.1.4, Eq. (3.16)): `∫ exp (κ (f - ∫ f)² / (8 A²)) dμ ≤ 4`. -/
 theorem integral_exp_sq_sub_integral_le_four (hκ : 0 < κ) {f : E → ℝ}
@@ -390,32 +389,17 @@ theorem integral_exp_sq_sub_integral_le_four (hκ : 0 < κ) {f : E → ℝ}
   have := isProbabilityMeasure_tilted_restrict hC0 hint
   have hlip' : ∀ x ∈ C, ∀ y ∈ C, ‖f x - f y‖ ≤ A * ‖x - y‖ := fun x hx y hy => by
     simpa only [Real.norm_eq_abs] using hlip x hx y hy
-  -- a measurable function which agrees with `f` on `C` provides the median
-  obtain ⟨m, hlo, hhi⟩ := ProbabilityTheory.exists_median
-    ((μ₀.restrict C).tilted fun x => -H x)
-    ((continuousOn_of_norm_sub_le hlip').measurable_piecewise
-      (continuousOn_const (c := (0 : ℝ))) hCm).aemeasurable
+  have hfae := aestronglyMeasurable_tilted_restrict_of_norm_sub_le (H := H)
+    (hC.nullMeasurableSet μ₀) hlip'
+  obtain ⟨m, hlo, hhi⟩ := ProbabilityTheory.exists_median _ hfae.aemeasurable
   rw [probReal_univ] at hlo hhi
-  have hae : C.piecewise f (fun _ => 0) =ᵐ[(μ₀.restrict C).tilted fun x => -H x] f :=
-    (ae_mem_of_tilted_restrict (hC.nullMeasurableSet μ₀)).mono fun x hx =>
-      piecewise_eq_of_mem _ _ _ hx
-  have hlevel : ∀ t : Set ℝ, ((μ₀.restrict C).tilted fun x => -H x).real
-      ((C.piecewise f fun _ => 0) ⁻¹' t) =
-      ((μ₀.restrict C).tilted fun x => -H x).real (f ⁻¹' t) := fun t =>
-    measureReal_congr (hae.mono fun x hx => by
-      change (C.piecewise f (fun _ => 0) x ∈ t) ↔ (f x ∈ t)
-      rw [hx])
-  have hmed := integral_exp_sq_sub_median_le_four hC hconv hκ.le hA hlip
-    (hlo.trans_eq (hlevel (Iic m))) (hhi.trans_eq (hlevel (Ici m)))
+  have hmed := integral_exp_sq_sub_median_le_four hC hconv hκ.le hA hlip hlo hhi
   have h := ProbabilityTheory.integral_exp_mul_sq_sub_integral_le
-    (aestronglyMeasurable_tilted_restrict_of_norm_sub_le
-      (hC.nullMeasurableSet μ₀) hlip')
-    (by positivity : 0 < κ / (2 * A ^ 2)) hmed.1
+    hfae (by positivity : 0 < κ / (2 * A ^ 2)) hmed.1
   have e : κ / (2 * A ^ 2) / 4 = κ / (8 * A ^ 2) := by ring
   rw [e] at h
   exact ⟨h.1, h.2.trans hmed.2⟩
 
-include hCm in
 /-- **Moments of Lipschitz functions under a uniformly log-concave measure** (Talagrand,
 Theorem 3.1.4, Eq. (3.17)): `∫ (f - ∫ f) ^ (2 k) dμ ≤ 4 (8 k A² / κ) ^ k`, a bound which does not
 depend on the dimension. Integrability is part of the conclusion. -/
@@ -449,7 +433,7 @@ theorem integral_sub_integral_pow_le_of_lipschitz (hκ : 0 < κ) {f : E → ℝ}
     aestronglyMeasurable_tilted_restrict_of_norm_sub_le
       (hC.nullMeasurableSet μ₀) (A := A) fun x hx y hy => by
       simpa only [Real.norm_eq_abs] using hlip x hx y hy
-  have h := integral_exp_sq_sub_integral_le_four hC hCm hC0 hint hconv hκ hA hlip
+  have h := integral_exp_sq_sub_integral_le_four hC hC0 hint hconv hκ hA hlip
   rw [← hG] at h
   set c : ℝ := κ / (8 * A ^ 2) with hc
   have hc0 : 0 < c := by positivity
@@ -481,20 +465,12 @@ measure; in particular it is square integrable. -/
 theorem memLp_two_of_lipschitz (hκ : 0 < κ) {f : E → ℝ} {A : ℝ}
     (hA : 0 ≤ A) (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖) :
     MemLp f 2 ((μ₀.restrict C).tilted fun x => -H x) := by
-  wlog hCm : MeasurableSet C generalizing C
-  · rw [← Measure.restrict_congr_set
-      (interior_ae_eq_of_null_frontier (hC.addHaar_frontier μ₀))]
-    rw [← measure_interior_of_null_frontier (hC.addHaar_frontier μ₀)] at hC0
-    exact this hC.interior hC0 (hint.mono_set interior_subset)
-      (fun x hx y hy => hconv x (interior_subset hx) y (interior_subset hy))
-      (fun x hx y hy => hlip x (interior_subset hx) y (interior_subset hy))
-      isOpen_interior.measurableSet
   have := isProbabilityMeasure_tilted_restrict hC0 hint
   have hfae : AEStronglyMeasurable f ((μ₀.restrict C).tilted fun x => -H x) :=
     aestronglyMeasurable_tilted_restrict_of_norm_sub_le
       (hC.nullMeasurableSet μ₀) (A := A) fun x hx y hy => by
       simpa only [Real.norm_eq_abs] using hlip x hx y hy
-  have h := (integral_sub_integral_pow_le_of_lipschitz hC hCm hC0 hint hconv hκ hA hlip 1).1
+  have h := (integral_sub_integral_pow_le_of_lipschitz hC hC0 hint hconv hκ hA hlip 1).1
   have h2 : MemLp (fun x => f x - ∫ y, f y ∂((μ₀.restrict C).tilted fun x => -H x)) 2
       ((μ₀.restrict C).tilted fun x => -H x) :=
     (memLp_two_iff_integrable_sq (hfae.sub aestronglyMeasurable_const)).2 (by simpa using h)
@@ -524,7 +500,6 @@ theorem memLp_two_of_norm_sub_le {V : Type*} [NormedAddCommGroup V] (hκ : 0 < �
   exact (norm_le_norm_add_norm_sub' (F x) (F x₀)).trans
     (add_le_add le_rfl (hlip x hx x₀ hx₀))
 
-include hCm in
 /-- **Maurey's inequality for covariances with a Lipschitz vector function:** if `F`, with
 values in a real normed space (completeness is not needed), is `A`-Lipschitz on `C`, then every
 `f ∈ L²` satisfies `‖∫ f (F - ∫ F) dμ‖ ≤ A √(32 ∫ f² dμ / κ)`. -/
@@ -552,7 +527,7 @@ theorem norm_integral_smul_sub_integral_le_of_lipschitz {V : Type*} [NormedAddCo
         refine (φ.le_opNorm _).trans ?_
         refine (mul_le_mul_of_nonneg_left (hlip x hx y hy) (norm_nonneg φ)).trans_eq ?_
         ring
-    have key := (integral_sub_integral_pow_le_of_lipschitz hC hCm hC0 hint hconv hκ
+    have key := (integral_sub_integral_pow_le_of_lipschitz hC hC0 hint hconv hκ
       (f := fun x => φ (F x)) (mul_nonneg hA (norm_nonneg φ)) hlipφ 1).2
     rw [← hG, φ.integral_comp_comm (hF.integrable one_le_two)] at key
     simp_rw [← map_sub] at key
@@ -567,7 +542,7 @@ end Probability
 supplies convexity of `C` and the midpoint gap of `-g`. -/
 theorem ConcaveOn.integral_sub_integral_pow_le_of_lipschitz {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {C : Set E} (hCm : MeasurableSet C) (hC0 : μ₀ C ≠ 0)
+    {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {C : Set E} (hC0 : μ₀ C ≠ 0)
     {g : E → ℝ} (hint : IntegrableOn (fun x => Real.exp (g x)) C μ₀)
     {κ : ℝ} (hκ : 0 < κ) (hconc : ConcaveOn ℝ C fun z => g z + κ * ‖z‖ ^ 2)
     {f : E → ℝ} {A : ℝ} (hA : 0 ≤ A) (hlip : ∀ x ∈ C, ∀ y ∈ C, |f x - f y| ≤ A * ‖x - y‖)
@@ -578,7 +553,7 @@ theorem ConcaveOn.integral_sub_integral_pow_le_of_lipschitz {E : Type*} [NormedA
           ∂(μ₀.restrict C).tilted g ≤
         4 * (8 * k * A ^ 2 / κ) ^ k := by
   have hint' : IntegrableOn (fun x => Real.exp (-(-g x))) C μ₀ := by simpa using hint
-  simpa using MeasureTheory.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hconc.1 hCm
-    hC0 hint' (fun _ hx _ hy => hconc.midpoint_gap_le_neg hx hy) hκ hA hlip k
+  simpa using MeasureTheory.integral_sub_integral_pow_le_of_lipschitz (μ₀ := μ₀) hconc.1 hC0
+    hint' (fun _ hx _ hy => hconc.midpoint_gap_le_neg hx hy) hκ hA hlip k
 
 end MeasureTheory

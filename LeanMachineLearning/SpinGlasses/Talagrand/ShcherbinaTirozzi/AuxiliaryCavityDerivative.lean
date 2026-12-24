@@ -8,7 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.SmoothingDerivatives
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.SmoothingDerivatives
 import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit

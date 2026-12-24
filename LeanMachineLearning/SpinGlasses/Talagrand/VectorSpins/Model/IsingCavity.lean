@@ -11,10 +11,10 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Deriv
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Comparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedShift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedShift
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 
@@ -437,41 +437,5 @@ theorem ising_cavity_path_deriv_eq_scalar (N n : ℕ) (β q h t : ℝ)
   have hd_vec := hasDerivAt_ising_cavity_path_of_vector N n β q h t hq0 ht f
   have hd_scal := hasDerivAt_integral_sk_cavity_path_square N n β q h t ⟨hq0, hq1⟩ ht f
   exact hd_vec.unique hd_scal
-
-/-! ### S8/S9. Integrand specialization (Milestone B) -/
-
-/-- **Talagrand's Eq. (1.151) derived from the vector cavity derivative.**
-By specializing Proposition 1.12.4 to one-component spins (`d = 1`), `ξ₁ ε = ε`, `ρ = 1`,
-and tilted measure `μ_h = count.tilted (h · ε)`, the vector cavity path derivative
-coincides with the scalar SK cavity derivative. -/
-theorem hasDerivAt_integral_sk_cavity_path_square_of_vector (N n : ℕ) (β q h t : ℝ)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (ht : t ∈ Set.Ioo (0 : ℝ) 1)
-    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
-    HasDerivAt (fun u =>
-      ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-            (E (Real.arccos (Real.sqrt u)) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f (fun r => τ (some (some r))) *
-            ((∑ p : Fin n × Fin n with p.1 < p.2,
-                K (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (Real.arccos (Real.sqrt t)) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-      ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) t := by
-  intro B E K
-  have hd := hasDerivAt_ising_cavity_path_of_vector N n β q h t hq.1 ht f
-  have heq := ising_cavity_path_deriv_eq_scalar N n β q h t hq.1 hq.2 ht f
-  exact heq ▸ hd
 
 end SpinGlasses

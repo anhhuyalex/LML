@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails
@@ -103,9 +103,7 @@ theorem integrable_log_integral_exp_neg_shcherbinaTirozziHamiltonian {N M : ℕ}
   have hrow (c : ℝ) :
       Integrable (fun g : Fin N → ℝ => ‖WithLp.toLp 2 fun i => c * g i‖ ^ 2) γ := by
     simp only [EuclideanSpace.real_norm_sq_eq, mul_pow]
-    exact integrable_finsetSum _ fun i _ =>
-      ((measurePreserving_eval (fun _ : Fin N => gaussianReal 0 1) i
-        ).integrable_comp_of_integrable hsq).const_mul _
+    exact integrable_sum_comp_eval fun i => hsq.const_mul _
   let a (k : Fin M) (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) : ℝ^N :=
     WithLp.toLp 2 fun i => (Real.sqrt N)⁻¹ * d.1 k i
   let b (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) : ℝ^N := WithLp.toLp 2 fun i => h * d.2 i

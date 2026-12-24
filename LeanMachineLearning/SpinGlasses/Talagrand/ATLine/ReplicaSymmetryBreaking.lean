@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TanhSecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ReplicaSymmetryBreaking
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.ReplicaSymmetricFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKRandomField
@@ -74,15 +74,11 @@ of the coefficient of the Gaussian variable. -/
 private theorem integral_comp_sqrt_sq_mul_prod (F : ℝ → ℝ) (β q : ℝ) (ν : Measure ℝ) [SFinite ν] :
     ∫ p : ℝ × ℝ, F (√(β ^ 2 * q) * p.2 + p.1) ∂(ν.prod (gaussianReal 0 1)) =
       ∫ p : ℝ × ℝ, F (β * √q * p.2 + p.1) ∂(ν.prod (gaussianReal 0 1)) := by
-  rw [Real.sqrt_mul (sq_nonneg β), Real.sqrt_sq_eq_abs]
-  rcases abs_choice β with h | h <;> rw [h]
-  have hn : MeasurePreserving (fun x : ℝ => -x) (gaussianReal 0 1) (gaussianReal 0 1) :=
-    ⟨measurable_neg, by simp⟩
-  have h := ((MeasurePreserving.id ν).prod hn).integral_comp
-    ((MeasurableEquiv.refl ℝ).prodCongr (MeasurableEquiv.neg ℝ)).measurableEmbedding
-      fun p : ℝ × ℝ => F (β * √q * p.2 + p.1)
-  rw [← h]
-  simp
+  have e : √(β ^ 2 * q) = |β * √q| := by
+    rw [Real.sqrt_mul (sq_nonneg β), Real.sqrt_sq_eq_abs, abs_mul,
+      abs_of_nonneg (Real.sqrt_nonneg q)]
+  rw [e]
+  exact integral_prod_gaussianReal_abs_mul ν 1 (fun y x => F (x + y)) _
 
 /-- The covariance of the pair field of the SK model in the difference form of Guerra's bound. -/
 private theorem integral_sk_pair_field_self_sub_eq (β : ℝ) {N : ℕ} (hN : 0 < N)

@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexProdOneAdd
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformCharFun

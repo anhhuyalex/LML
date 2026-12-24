@@ -8,8 +8,8 @@ module
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrix
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Matrix.GaussianMatrix
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
 
@@ -17,9 +17,10 @@ public import LeanMachineLearning.Optimization.NTK.Initialization.Setup
 # Gaussian Matrix Algebra: Moments, Joint Gaussianity and Independence of Linear Images
 
 Facts about a standard Gaussian weight matrix `W ~ 𝒩(0,1)^{n×p}` that build on the architecture-
-independent matrix algebra of `ForMathlib/Probability/Moments/GaussianMatrix.lean` (coordinate
-moments, linear forms, joint Gaussianity); they complement the Gaussian *vector* algebra of
-`ForMathlib/Probability/Moments/GaussianGram.lean`.
+independent matrix algebra of
+`ForMathlib/Probability/Distributions/Gaussian/Matrix/GaussianMatrix.lean` (coordinate moments,
+linear forms, joint Gaussianity); they complement the Gaussian *vector* algebra of
+`ForMathlib/Probability/Distributions/Gaussian/GaussianGram.lean`.
 
 1. **Bilinear Gaussian quadratic forms**: `integral_gaussianMatrix_quadForm`
    (`E[u ⬝ᵥ (W A Wᵀ) v] = (u ⬝ᵥ v) tr A`) and its normalized form

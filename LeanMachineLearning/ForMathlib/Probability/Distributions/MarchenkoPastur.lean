@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.ResolventTransform
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.ParametricIntegral

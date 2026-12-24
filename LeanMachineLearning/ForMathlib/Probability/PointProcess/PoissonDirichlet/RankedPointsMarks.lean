@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDir
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.LogSum
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.PowerMap
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsLaw
+import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
 
 /-!
 # Marks, sums and powers of the ranked points
@@ -402,7 +403,8 @@ theorem identDistrib_tsum_ranked_pair {Ω' T' : Type*} [MeasurableSpace Ω'] [Me
     refine ⟨h1, h2, ?_⟩
     have := (Measure.isProbabilityMeasure_map_iff h1).2 ‹_›
     have := (Measure.isProbabilityMeasure_map_iff h2).2 ‹_›
-    refine Measure.ext_of_lintegral_exp_neg_sum_nat_mul fun n => ?_
+    refine TauCeti.Measure.ext_of_forall_lintegral_prod_exp_neg_pow_eq fun n => ?_
+    simp only [← EReal.exp_neg_coe_nat_mul, ← EReal.exp_neg_coe_sum]
     have hn : Measurable fun x : Bool → ℝ≥0∞ =>
         EReal.exp (-((∑ i : Bool, (n i : ℝ≥0∞) * x i : ℝ≥0∞) : EReal)) :=
       EReal.measurable_exp_neg_coe_comp (by fun_prop)

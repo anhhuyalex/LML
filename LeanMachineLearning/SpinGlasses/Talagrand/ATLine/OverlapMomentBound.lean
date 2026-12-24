@@ -61,6 +61,53 @@ theorem exists_pos_eventually_almeidaThouless_le {β h q : ℝ}
   refine ⟨1 - a, sub_pos.2 ha1, ?_⟩
   simpa only [sub_sub_cancel] using (h4.tendsto (β, h, q)).eventually_le_const ha
 
+/-- **The two eigenvalues of the cavity system.** If the de Almeida–Thouless number is at most
+`1 - δ`, then `1 - β² (1 - 2q + q̂)` and `1 - β² (1 - 4q + 3q̂)` are at least `δ`, where
+`q̂ = 𝔼 tanh⁴ (β √q Z + h)`. -/
+theorem le_abs_one_sub_of_almeidaThouless_le {β h q δ : ℝ}
+    (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤ 1 - δ) :
+    δ ≤ |1 - β ^ 2 * (1 - 2 * q + ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1)| ∧
+      δ ≤ |1 - β ^ 2 *
+        (1 - 4 * q + 3 * ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1)| := by
+  have hqq := qhat_le_of_fixedPoint β q h _ hfix rfl
+  rw [integral_one_sub_tanh_sq_sq_eq, hfix] at hAT
+  refine ⟨le_trans (by linarith) (le_abs_self _), le_trans ?_ (le_abs_self _)⟩
+  have := mul_le_mul_of_nonneg_left (show 1 - 4 * q + 3 * ∫ z, Real.tanh (β * √q * z + h) ^ 4
+    ∂gaussianReal 0 1 ≤ 1 - 2 * q + ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1 by
+      linarith) (sq_nonneg β)
+  linarith
+
+/-- The arithmetic of the induction step for the even moments. The moment `U` of order `2k + 2` is
+bounded by the odd moment `P`, by the moment `D` of order `2k` and by a power of `M⁻¹`. The odd
+moment is at most `U / (2K)` up to an exponentially small tail `A`. -/
+private theorem le_div_pow_of_odd_moment_le {U P A D K K₀ C c M : ℝ} (k : ℕ) (hK : 0 < K)
+    (hc : 0 < c) (hC : 0 ≤ C) (hM1 : 1 ≤ M)
+    (hU : U ≤ K * (P + M⁻¹ * D + M⁻¹ ^ (2 * k + 1)))
+    (hP : P ≤ 2 * (4 * K)⁻¹ * U + 2 ^ (2 * k + 3) * A) (hA : A ≤ C * Real.exp (-(c * M)))
+    (hD : D ≤ K₀ / M ^ k) :
+    U ≤ 2 * K * (2 ^ (2 * k + 3) * (C * ((k + 1).factorial / c ^ (k + 1))) + K₀ + 1) /
+      M ^ (k + 1) := by
+  have hM0 : 0 < M := one_pos.trans_le hM1
+  have h1 : Real.exp (-(c * M)) ≤ (k + 1).factorial / c ^ (k + 1) / M ^ (k + 1) := by
+    rw [Real.exp_neg, div_div, ← mul_pow, inv_le_comm₀ (Real.exp_pos _) (by positivity), inv_div]
+    exact Real.pow_div_factorial_le_exp _ (by positivity) _
+  have h2 : M⁻¹ ^ (2 * k + 1) ≤ 1 / M ^ (k + 1) := by
+    rw [one_div, ← inv_pow]
+    exact pow_le_pow_of_le_one (by positivity) (inv_le_one_of_one_le₀ hM1) (by lia)
+  have h3 := mul_le_mul_of_nonneg_left (hA.trans (mul_le_mul_of_nonneg_left h1 hC))
+    (by positivity : (0 : ℝ) ≤ 2 ^ (2 * k + 3))
+  have h4 := hU.trans (mul_le_mul_of_nonneg_left (add_le_add (add_le_add
+    (hP.trans (add_le_add_right h3 _)) (mul_le_mul_of_nonneg_left hD (inv_nonneg.2 hM0.le))) h2)
+      hK.le)
+  have h5 : K * (2 * (4 * K)⁻¹ * U + 2 ^ (2 * k + 3) * (C * ((k + 1).factorial / c ^ (k + 1) /
+      M ^ (k + 1))) + M⁻¹ * (K₀ / M ^ k) + 1 / M ^ (k + 1)) =
+      U / 2 + (2 * K * (2 ^ (2 * k + 3) * (C * ((k + 1).factorial / c ^ (k + 1))) + K₀ + 1) /
+        M ^ (k + 1)) / 2 := by
+    field_simp
+    ring
+  linarith
+
 /-- **The even moments of the overlap up to the de Almeida–Thouless line.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition. For every `k` there
 is a constant `K` such that `𝔼 ⟨(R₁₂ - q')^{2k}⟩ ≤ K / (N + 1)^k` for the SK model with `N + 1`
@@ -99,13 +146,8 @@ theorem exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one {�
     obtain ⟨β', h', q'⟩ := x
     dsimp only at h0 h1 h2 h3 h4 hx hν ⊢
     obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N 2 β' h' ν hν
-    have hqq := qhat_le_of_fixedPoint β' q' h' _ hx rfl
-    rw [integral_one_sub_tanh_sq_sq_eq, hx] at h4
-    set qhat := ∫ z, Real.tanh (β' * √q' * z + h') ^ 4 ∂gaussianReal 0 1 with hqhat
-    have h5 : β' ^ 2 * (1 - 4 * q' + 3 * qhat) ≤ β' ^ 2 * (1 - 2 * q' + qhat) :=
-      mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg _)
-    have h6 := hmom h1 hx hqhat.symm (le_trans (by linarith) (le_abs_self _))
-      (le_trans (by linarith) (le_abs_self _)) N ν hν
+    obtain ⟨h5, h5'⟩ := le_abs_one_sub_of_almeidaThouless_le hx h4
+    have h6 := hmom h1 hx rfl h5 h5' N ν hν
     -- the odd moment is absorbed by the even one, up to a tail
     have h7 := average_abs_pow_succ_le_add_indicator ν hadd hsmul hmono _
       (fun σ => abs_inv_mul_units_dotProduct_sub_le_two (c := (N : ℝ) + 1) (by simp)
@@ -119,32 +161,10 @@ theorem exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one {�
           fun i : Fin (N + 1) => (σ 1 i : ℝ))) q q', abs_sub_comm q q']
       · exact zero_le_one
       · exact le_rfl).trans (h3 N ν hν)
-    set M : ℝ := (N : ℝ) + 1 with hM
-    have hM1 : 1 ≤ M := by linarith [N.cast_nonneg (α := ℝ)]
-    have hM0 : 0 < M := one_pos.trans_le hM1
-    have h9 : Real.exp (-(c * M)) ≤ (k + 1).factorial / c ^ (k + 1) / M ^ (k + 1) := by
-      rw [Real.exp_neg, div_div, ← mul_pow, inv_le_comm₀ (Real.exp_pos _) (by positivity),
-        inv_div]
-      exact Real.pow_div_factorial_le_exp _ (by positivity) _
-    have h10 : M⁻¹ ^ (2 * k + 1) ≤ 1 / M ^ (k + 1) := by
-      rw [one_div, ← inv_pow]
-      exact pow_le_pow_of_le_one (by positivity) (inv_le_one_of_one_le₀ hM1) (by lia)
-    have h11 := mul_le_mul_of_nonneg_left (h0 hx N ν hν) (inv_nonneg.2 hM0.le)
     simp only [Even.pow_abs (even_two_mul k),
       Even.pow_abs (⟨k + 1, by ring⟩ : Even (2 * k + 2))] at h6 h7
     rw [mul_add_one]
-    set U := ν fun σ => (M⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-      fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q') ^ (2 * k + 2)
-    have h12 := mul_le_mul_of_nonneg_left (h8.trans (mul_le_mul_of_nonneg_left h9 hC))
-      (by positivity : (0 : ℝ) ≤ 2 ^ (2 * k + 3))
-    have h13 := h6.trans (mul_le_mul_of_nonneg_left (add_le_add (add_le_add
-      (h7.trans (add_le_add_right h12 _)) h11) h10) hK.le)
-    have h14 : K * (2 * (4 * K)⁻¹ * U + 2 ^ (2 * k + 3) * (C * ((k + 1).factorial / c ^ (k + 1) /
-        M ^ (k + 1))) + M⁻¹ * (K₀ / M ^ k) + 1 / M ^ (k + 1)) =
-        U / 2 + (2 * K * (2 ^ (2 * k + 3) * (C * ((k + 1).factorial / c ^ (k + 1))) + K₀ + 1) /
-          M ^ (k + 1)) / 2 := by
-      field_simp
-      ring
-    linarith
+    exact le_div_pow_of_odd_moment_le k hK hc hC (by linarith [N.cast_nonneg (α := ℝ)]) h6 h7 h8
+      (h0 hx N ν hν)
 
 end SpinGlasses

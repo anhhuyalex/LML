@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ExponentialLawLargeNumbers
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExponentialLawLargeNumbers
 import Mathlib.Logic.Function.DependsOn
 import TauCeti.Probability.Moments.Basic
 

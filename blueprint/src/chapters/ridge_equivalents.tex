@@ -399,6 +399,27 @@ $n\le\mu(B)+\kappa^{-1}\bigl(\int_{B^c}\xi+\lambda\bigr)$. The case $\kappa=0$ i
 which is $\nu\ge t(\mu(B)/n-1)$.
 \end{proof}
 
+\begin{proposition}[Degrees of freedom at zero, and of second order]\label{prop:ridge:dof-two}
+\lean{MeasureTheory.integral_div_add_pos_iff, MeasureTheory.tendsto_ofReal_integral_div_add_nhdsGT_zero, MeasureTheory.tendsto_integral_div_add_nhdsGT_zero_of_support, MeasureTheory.integral_sq_div_add_le, MeasureTheory.div_effectiveRegularization_le_sub_integral_sq}
+\leanok
+\uses{lem:ridge:dof, thm:ridge:kappa-exists}
+\litsource{(2) and (3) generalize Loureiro, lectures on the statistical physics of learning, Remark 9,
+Eqs.\ (7.19)--(7.21), where $\mu$ is the spectrum of a matrix; no source found for (1), auxiliary for
+Theorem~\ref{thm:inference-lo:ridgeless}}
+\begin{enumerate}
+\item For $\nu>0$, $D(\nu)>0$ if and only if $\mu(\xi\ne0)>0$.
+\item $D(\nu)\to\mu(\xi\ne0)$ as $\nu\downarrow0$, also if the limit is infinite.
+\item Let $D_2(\nu)=\int\bigl(\xi/(\xi+\nu)\bigr)^2d\mu$. Then $D_2(\nu)\le D(\nu)$ for $\nu>0$, and
+if $n>0$, $\lambda\ge0$ and $\kappa>0$, then $n-D_2(\kappa)\ge\lambda/\kappa$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}\leanok
+(1) The integrand is nonnegative, and it vanishes exactly where $\xi=0$. (2) By
+Lemma~\ref{lem:ridge:dof}, $D$ is decreasing, is at most $\mu(\xi\ne0)$, and exceeds every smaller
+finite number at some $\nu>0$. (3) $0\le\xi/(\xi+\nu)\le1$ gives $D_2\le D$, and
+$n-D(\kappa)=\lambda/\kappa$ by Theorem~\ref{thm:ridge:kappa-exists}.
+\end{proof}
+
 Let the eigenvalues be in decreasing order and let $n$ be an integer. If $B$ consists of the first
 $2n$ indices, (3) gives $\kappa\ge\xi_{2n}$, which is the lower bound of \cite{cheng2022dimension} for
 $\lambda=0$. Their upper bound for $\lambda=0$ follows from (2): if $k\le n/2$ and

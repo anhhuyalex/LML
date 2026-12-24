@@ -230,18 +230,17 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_semicircle {K : Type*} {l
         ‖∫ t, f t ∂empiricalFiniteMeasure
             (isHermitian_of_sym2 (fun e => (((√(Fintype.card (n k)))⁻¹ * x e : ℝ) : ℂ))
               fun _ => conj_ofReal _).eigenvalues -
-          ∫ t, f t ∂volume.withDensity fun t =>
-            ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖
+          ∫ t, f t ∂semicircleReal 0 1‖
       ∂(Measure.pi (ν k))) l (𝓝 0) := by
-  have := isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi
   refine tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv
     (P := fun k => Measure.pi (ν k))
     (W := fun k x => Matrix.of fun i j => (((√(Fintype.card (n k)))⁻¹ * x s(i, j) : ℝ) : ℂ))
     _ (fun k i j => by simp only [of_apply]; fun_prop)
     ((hN.eventually_gt_atTop 0).mono fun k hk => Fintype.card_pos_iff.1 hk) (fun z hz => ?_) hf hC
   obtain ⟨p, hp, hpim⟩ := Complex.exists_sq_add_mul_add_one_eq_zero_im_pos hz
-  rw [resolventTransform_withDensity_semicircle hp
+  rw [resolventTransform_semicircleReal (p := p) one_pos (by simpa using hp)
     (Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim)]
+  simp only [NNReal.coe_one, Real.sqrt_one, ofReal_one, div_one]
   exact tendsto_integral_norm_trace_resolvent_sub hz hp hpim hN h1 h2 h4 hκ hmom hdiag hτ
 
 end ProbabilityTheory
