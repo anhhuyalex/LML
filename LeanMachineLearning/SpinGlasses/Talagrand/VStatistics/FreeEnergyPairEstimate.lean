@@ -68,76 +68,53 @@ theorem abs_cube_mul_sum_sum_erase_sum_erase_sub_le {ι : Type*} [DecidableEq ι
   obtain ⟨M, hMdef⟩ : ∃ M : ℝ, M = (Fintype.card ι : ℝ) := ⟨_, rfl⟩
   have hM3 : (3 : ℝ) ≤ M := by rw [hMdef]; exact_mod_cast hM
   rw [← hMdef] at hα2 hαD hd ⊢
-  have h1 := Finset.abs_sum_sum_erase_sum_erase_sub_le (univ : Finset ι) f
-    (r / (c * M) ^ 2) B fun a _ b hb' c' hc' => by
-      simp only [mem_erase, mem_univ, and_true] at hb' hc'
-      exact hd a b c' hb' hc'.2 hc'.1
-  have hn : (((univ : Finset ι).card * ((univ : Finset ι).card - 1) *
-      ((univ : Finset ι).card - 2) : ℕ) : ℝ) = M * (M - 1) * (M - 2) := by
-    have h2 : 2 ≤ (univ : Finset ι).card := by rw [card_univ]; omega
-    have h1' : 1 ≤ (univ : Finset ι).card := by omega
-    rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub h2, Nat.cast_sub h1', card_univ, ← hMdef]
-    norm_num
-  rw [hn] at h1
-  obtain ⟨S3, hS3⟩ : ∃ S3 : ℝ, S3 =
-      ∑ a, ∑ b ∈ univ.erase a, ∑ c' ∈ univ.erase a, f a b c' := ⟨_, rfl⟩
-  obtain ⟨Sr, hSr⟩ : ∃ Sr : ℝ, Sr = ∑ a, ∑ b ∈ univ.erase a, f a b b := ⟨_, rfl⟩
-  rw [← hS3, ← hSr] at h1
-  rw [← hS3]
-  have hSrb : |Sr| ≤ M * (M - 1) * D ^ 2 := by
-    rw [hSr]
-    refine (abs_sum_le_sum_abs _ _).trans ?_
-    have : ∀ a ∈ (univ : Finset ι), |∑ b ∈ univ.erase a, f a b b| ≤ (M - 1) * D ^ 2 := by
-      intro a _
-      refine (abs_sum_le_sum_abs _ _).trans ?_
-      refine (sum_le_sum fun b _ => hb a b b).trans ?_
-      rw [sum_const, card_erase_of_mem (mem_univ a), card_univ, nsmul_eq_mul,
-        Nat.cast_sub (by omega), ← hMdef]
-      simp
-    refine (sum_le_sum this).trans ?_
-    rw [sum_const, card_univ, nsmul_eq_mul, ← hMdef]
-    linarith
-  have hnR := abs_pairProduct_numeric_le hc hM3 hr0 hr1
+  obtain ⟨S₃, hS₃⟩ : ∃ S₃ : ℝ, S₃ = ∑ a, ∑ b ∈ univ.erase a, ∑ c' ∈ univ.erase a, f a b c' :=
+    ⟨_, rfl⟩
+  obtain ⟨S₂, hS₂⟩ : ∃ S₂ : ℝ, S₂ = ∑ a, ∑ b ∈ univ.erase a, f a b b := ⟨_, rfl⟩
+  obtain ⟨n, hn⟩ : ∃ n : ℝ, n = M * (M - 1) * (M - 2) := ⟨_, rfl⟩
+  have hn0 : 0 ≤ n := by
+    rw [hn]; exact mul_nonneg (mul_nonneg (by linarith) (by linarith)) (by linarith)
+  have hnM : n ≤ M ^ 3 := by rw [hn]; nlinarith
+  -- the terms with three distinct indices
+  have h₃ : |S₃ - S₂ - n * (r / (c * M) ^ 2)| ≤ n * B := by
+    have h := Finset.abs_sum_sum_erase_sum_erase_sub_le (univ : Finset ι) f
+      (r / (c * M) ^ 2) B fun a _ b hb' c' hc' => by
+        simp only [mem_erase, mem_univ, and_true] at hb' hc'
+        exact hd a b c' hb' hc'.2 hc'.1
+    have hcard : ((#(univ : Finset ι) * (#(univ : Finset ι) - 1) * (#(univ : Finset ι) - 2) : ℕ) :
+        ℝ) = n := by
+      rw [hn, hMdef, card_univ]
+      push_cast [Nat.cast_sub (by omega : 1 ≤ Fintype.card ι),
+        Nat.cast_sub (by omega : 2 ≤ Fintype.card ι)]
+      rfl
+    rwa [hcard, ← hS₃, ← hS₂] at h
+  -- the terms with `b = c'`
+  have h₂ : |S₂| ≤ M ^ 2 * D ^ 2 := by
+    rw [hS₂, Finset.sum_sum_erase_eq_sum_offDiag]
+    refine (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ _ fun p _ => hb _ _ _).trans ?_)
+    have hcard : (#(univ : Finset ι).offDiag : ℝ) ≤ M ^ 2 := by
+      rw [offDiag_card, card_univ, hMdef, sq]
+      exact_mod_cast Nat.sub_le _ _
+    rw [nsmul_eq_mul]
+    gcongr
   have hc3 : 0 ≤ c ^ 3 := by positivity
-  -- decomposition
-  have e : c ^ 3 * S3 - c * M * r =
-      c ^ 3 * (S3 - Sr - M * (M - 1) * (M - 2) * (r / (c * M) ^ 2)) + c ^ 3 * Sr +
-        (c ^ 3 * (M * (M - 1) * (M - 2)) * (r / (c * M) ^ 2) - c * M * r) := by ring
-  have t1 : |c ^ 3 * (S3 - Sr - M * (M - 1) * (M - 2) * (r / (c * M) ^ 2))| ≤
-      c ^ 3 * (M * (M - 1) * (M - 2)) * B := by
-    have := mul_le_mul_of_nonneg_left h1 hc3
-    rw [abs_mul, abs_of_nonneg hc3]
-    linarith
-  have t2 : |c ^ 3 * Sr| ≤ c := by
-    rw [abs_mul, abs_of_nonneg hc3]
-    have h0 : 0 ≤ c * M * D := by positivity
-    have : c ^ 3 * (M * (M - 1) * D ^ 2) ≤ c * (c * M * D) ^ 2 := by
-      have : M * (M - 1) ≤ M ^ 2 := by linarith
-      calc c ^ 3 * (M * (M - 1) * D ^ 2) ≤ c ^ 3 * (M ^ 2 * D ^ 2) := by
-            gcongr
-        _ = c * (c * M * D) ^ 2 := by ring
-    calc c ^ 3 * |Sr| ≤ c ^ 3 * (M * (M - 1) * D ^ 2) := mul_le_mul_of_nonneg_left hSrb hc3
-      _ ≤ c * (c * M * D) ^ 2 := this
-      _ ≤ c * 1 := by
-          gcongr
-          nlinarith
+  have t₃ : c ^ 3 * |S₃ - S₂ - n * (r / (c * M) ^ 2)| ≤ 8 * B :=
+    calc _ ≤ c ^ 3 * (M ^ 3 * B) := by gcongr; exact h₃.trans (by gcongr)
+      _ = (c * M) ^ 3 * B := by ring
+      _ ≤ 2 ^ 3 * B := by gcongr
+      _ = 8 * B := by norm_num
+  have t₂ : c ^ 3 * |S₂| ≤ c :=
+    calc _ ≤ c ^ 3 * (M ^ 2 * D ^ 2) := by gcongr
+      _ = c * (c * M * D) ^ 2 := by ring
+      _ ≤ c * 1 := by gcongr; exact pow_le_one₀ (by positivity) hαD
       _ = c := mul_one c
-  have t4 : c ^ 3 * (M * (M - 1) * (M - 2)) * B ≤ 8 * B := by
-    have : c ^ 3 * (M * (M - 1) * (M - 2)) ≤ (c * M) ^ 3 := by
-      have : M * (M - 1) * (M - 2) ≤ M ^ 3 := by nlinarith
-      calc c ^ 3 * (M * (M - 1) * (M - 2)) ≤ c ^ 3 * M ^ 3 := by gcongr
-        _ = (c * M) ^ 3 := by ring
-    have h8 : (c * M) ^ 3 ≤ 8 := by
-      calc (c * M) ^ 3 ≤ 2 ^ 3 := by gcongr
-        _ = 8 := by norm_num
-    exact mul_le_mul_of_nonneg_right (this.trans h8) hB
-  rw [e]
-  calc _ ≤ |c ^ 3 * (S3 - Sr - M * (M - 1) * (M - 2) * (r / (c * M) ^ 2)) + c ^ 3 * Sr| +
-        |c ^ 3 * (M * (M - 1) * (M - 2)) * (r / (c * M) ^ 2) - c * M * r| := abs_add_le _ _
-    _ ≤ (|c ^ 3 * (S3 - Sr - M * (M - 1) * (M - 2) * (r / (c * M) ^ 2))| + |c ^ 3 * Sr|) +
-        |c ^ 3 * (M * (M - 1) * (M - 2)) * (r / (c * M) ^ 2) - c * M * r| := by
-          gcongr; exact abs_add_le _ _
-    _ ≤ 8 * B + 4 * c := by linarith
+  have t₁ := abs_pairProduct_numeric_le hc hM3 hr0 hr1
+  rw [← hS₃, show c ^ 3 * S₃ - c * M * r = c ^ 3 * (S₃ - S₂ - n * (r / (c * M) ^ 2)) +
+    c ^ 3 * S₂ + (c ^ 3 * (M * (M - 1) * (M - 2)) * (r / (c * M) ^ 2) - c * M * r) by
+      rw [hn]; ring]
+  refine (abs_add_three _ _ _).trans ?_
+  rw [abs_mul, abs_mul, abs_of_nonneg hc3]
+  linarith
 
 /-- Every term of the triple sum is bounded by `D²`. -/
 theorem abs_integral_pairTriple_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D)
@@ -253,11 +230,7 @@ theorem abs_integral_decoupledPairProduct_sub_le_of_lt_three {u w w₁ : ℝ →
   have hα : 0 ≤ c * (M : ℝ) := by positivity
   obtain ⟨-, -, hψfix⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst huc hα hsmall q
   have hαD : c * (M : ℝ) * D ≤ 1 := by
-    have h1 : (1 : ℝ) ≤ 4 * Real.exp 4 := by
-      have := Real.add_one_le_exp 4
-      linarith
-    have : 0 ≤ c * (M : ℝ) * D := by positivity
-    nlinarith
+    nlinarith [two_le_four_mul_exp_four, mul_nonneg hα hD]
   have hr0 := rStar_nonneg q (fieldFixedPoint u (c * (M : ℝ)) q)
   have hr2 : rStar[q, fieldFixedPoint u (c * (M : ℝ)) q] ≤ 1 :=
     (rStar_le hu hα hψfix).trans (pow_le_one₀ (by positivity) hαD)
@@ -287,10 +260,7 @@ theorem abs_integral_decoupledPairProduct_sub_le_of_lt_three {u w w₁ : ℝ →
     · simp [hc0.le]
     · simp [hc0.le]
     · have hs2 : 4 * Real.exp 4 * (c * 2) * D ≤ 1 := by simpa using hsmall
-      have h1 : (1 : ℝ) ≤ 4 * Real.exp 4 := by
-        have := Real.add_one_le_exp 4
-        linarith
-      have hcD : c * D ≤ 1 := by nlinarith [mul_nonneg hc0.le hD]
+      have hcD : c * D ≤ 1 := by nlinarith [two_le_four_mul_exp_four, mul_nonneg hc0.le hD]
       have h3 : c * (c * D) ^ 2 ≤ c := by
         nlinarith [pow_le_one₀ (n := 2) (mul_nonneg hc0.le hD) hcD]
       norm_num

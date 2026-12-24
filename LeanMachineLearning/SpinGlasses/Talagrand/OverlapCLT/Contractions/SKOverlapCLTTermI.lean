@@ -140,20 +140,21 @@ theorem sk_cavity_flagged_contraction_uniform {Θ : Set (ℝ × ℝ × ℝ)}
     (hΘ : IsUniformlyReplicaSymmetric Θ) {R J : Type*} [Fintype R] [Fintype J] [DecidableEq R]
     [DecidableEq J] (L S : J → Bool) (p u : J) (hup : u ≠ p) (hLp : L p = true)
     (hLS : S p = false → S u = true → L u = true) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : J → R),
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh →
+      ∀ (N : ℕ) (a b : J → R),
       (∀ j, L j = true → S j = true → a j ≠ b j) →
       (S p = true → L u = true → S u = true → ¬(a p = b u ∧ b p = a u)) →
-    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
-    let e : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>
-      (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)
-        else (ε (.inr (.inl j)) : ℝ)) *
-      (if S j then (ε (.inl (b j)) : ℝ) - (ε (.inr (.inr j)) : ℝ)
-        else (ε (.inr (.inr j)) : ℝ))
-    let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ
+      ∀ (V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ) (e : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ)
+        (ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ),
+      V = skReplicaOverlapStat% N N q L S a b →
+      (∀ j ε, e j ε = (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)
+          else (ε (.inr (.inl j)) : ℝ)) *
+        (if S j then (ε (.inl (b j)) : ℝ) - (ε (.inr (.inr j)) : ℝ)
+          else (ε (.inr (.inr j)) : ℝ))) →
+      (∀ f, ν f = ∫ g, ∫ σ, f σ
         ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
     |ν (fun σ => (∏ j ∈ (univ.erase p).erase u, V j (fun r v => σ r v.castSucc)) *
         (e p (fun r => σ r (Fin.last N)) * e u (fun r => σ r (Fin.last N)))) -
       (if L u = true ∧ S u = S p ∧ a u = a p ∧ (S p = true → b u = b p) then
@@ -165,39 +166,41 @@ theorem sk_cavity_flagged_contraction_uniform {Θ : Set (ℝ × ℝ × ℝ)}
       (if S j then if i.2 then 1 else -1 else if i.2 then 1 else 0)
   obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_contraction_compare hΘ (R := R ⊕ (J ⊕ J))
     ((univ.erase p).erase u) c
-  refine ⟨C, hC0, fun β h q hx N a b hab hswap => ?_⟩
-  intro V e ν qh
+  refine ⟨C, hC0, ?_⟩
+  intro β h q qh hx hqh N a b hab hswap V e ν hVe he hν
   have hfix := hΘ.fixedPoint hx
   have hcard : ((univ.erase p).erase u).card = Fintype.card J - 2 := by
     rw [card_erase_of_mem (mem_erase.2 ⟨hup, mem_univ u⟩), card_erase_of_mem (mem_univ p),
       card_univ, Nat.sub_sub]
   have hne (j : J) (i : Bool × Bool) := flagged_pair_ne (a j) (b j) j (L j) (S j) (hab j) i
   have hV (j : J) (ρ : R ⊕ (J ⊕ J) → Fin N → ℤˣ) : _ = V j ρ :=
-    sum_centered_pairs_eq_fresh_overlap (fun (s : Fin N → ℤˣ) v => (s v : ℝ)) ρ (a j) (b j) j
-      (L j) (S j) (N + 1 : ℝ)⁻¹ q
+    (sum_centered_pairs_eq_fresh_overlap (fun (s : Fin N → ℤˣ) v => (s v : ℝ)) ρ (a j) (b j) j
+      (L j) (S j) (N + 1 : ℝ)⁻¹ q).trans (by simp only [hVe])
   have hV' (j : J) (σ : R ⊕ (J ⊕ J) → Fin (N + 1) → ℤˣ) : _ = V j fun r v => σ r v.castSucc :=
-    sum_centered_pairs_eq_fresh_overlap
+    (sum_centered_pairs_eq_fresh_overlap
       (fun (s : Fin (N + 1) → ℤˣ) (v : Fin N) => (s v.castSucc : ℝ)) σ (a j)
-      (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
+      (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q).trans (by simp only [hVe])
   have hp (σ : R ⊕ (J ⊕ J) → Fin (N + 1) → ℤˣ) : _ = e p fun r => σ r (Fin.last N) :=
     (sum_flagged_spin_pairs (fun r => σ r (Fin.last N)) (a p) (b p) p (L p) (S p) q).trans
-      (by simp [hLp, e])
+      (by simp [hLp, he])
   have hu (σ : R ⊕ (J ⊕ J) → Fin (N + 1) → ℤˣ) : _ = e u fun r => σ r (Fin.last N) :=
     (sum_flagged_spin_pairs (fun r => σ r (Fin.last N)) (a u) (b u) u (L u) (S u) 0).trans
-      (by simp [e])
+      (by simp [he])
   have hexact := sk_cavity_decoupled_endpoint_pair_cov_lincomb N β q h hfix qh
-    (integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm (c p) (hne p) (c u) (hne u)
+    ((integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm.trans hqh) (c p) (hne p) (c u) (hne u)
     fun ρ => ∏ j ∈ (univ.erase p).erase u, V j ρ
   have hsum := flagged_coincidence_sum (skCavityBUnscaled q qh) hup.symm (S p) (L u) (S u)
     (hab p hLp) (hab u) hswap hLS
   simp only [sub_zero] at hu
   simp only [c, hp, hu] at hexact
   simp only [hLp, Bool.true_and, ite_true, hsum, ite_skCavityBUnscaled_difference] at hexact
+  have he4 (j : J) (ε : R ⊕ (J ⊕ J) → ℤˣ) : |e j ε| ≤ 4 :=
+    (congrArg abs (he j ε)).trans_le (abs_flagged_factor_le _ _ _ _ _ _)
   have ha₁ := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   have ha₂ := abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix
+  rw [hqh] at ha₁ ha₂
   have ht := hC β h q hx N _ _ (fun j _ i => hne j i) (fun ε => e p ε * e u ε)
-    (fun ε => (abs_mul_le_mul_of_abs_le (abs_flagged_factor_le _ _ _ _ _ _)
-      (abs_flagged_factor_le _ _ _ _ _ _)).trans (by norm_num))
+    (fun ε => (abs_mul_le_mul_of_abs_le (he4 p ε) (he4 u ε)).trans (by norm_num))
     (if L u = true ∧ S u = S p ∧ a u = a p ∧ (S p = true → b u = b p) then
         if S p then qh - 2 * q + 1 else q - qh else 0) (by
       split_ifs
@@ -205,6 +208,7 @@ theorem sk_cavity_flagged_contraction_uniform {Θ : Set (ℝ × ℝ × ℝ)}
       · exact ha₂.trans one_le_two
       · simp)
   simp only [c, dotProduct, hV, hV', hcard] at ht
+  simp only [hν]
   exact ht hexact
 
 /-- **Term I with the actual multiplicity of the leading factor, Eqs. (1.312) and (1.316).** The
@@ -217,20 +221,21 @@ parameters, the site count and the labels. -/
 theorem sk_cavity_term_I_multiplicity {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [Fintype J] [DecidableEq J] (L S : J → Bool) (p : J)
     (hLp : L p = true) (hLS : S p = false → ∀ u, S u = true → L u = true) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : J → R),
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh →
+      ∀ (N : ℕ) (a b : J → R),
       (∀ j, L j = true → S j = true → a j ≠ b j) →
       (S p = true → ∀ u, L u = true → S u = true → ¬(a p = b u ∧ b p = a u)) →
-    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
-    let e : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>
-      (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)
-        else (ε (.inr (.inl j)) : ℝ)) *
-      (if S j then (ε (.inl (b j)) : ℝ) - (ε (.inr (.inr j)) : ℝ)
-        else (ε (.inr (.inr j)) : ℝ))
-    let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ
+      ∀ (V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ) (e : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ)
+        (ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ),
+      V = skReplicaOverlapStat% N N q L S a b →
+      (∀ j ε, e j ε = (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)
+          else (ε (.inr (.inl j)) : ℝ)) *
+        (if S j then (ε (.inl (b j)) : ℝ) - (ε (.inr (.inr j)) : ℝ)
+          else (ε (.inr (.inr j)) : ℝ))) →
+      (∀ f, ν f = ∫ g, ∫ σ, f σ
         ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
     ∀ {a₂ : ℝ} {cls : Finset J} {u₀ : J}, a₂ = (if S p then qh - 2 * q + 1 else q - qh) →
       (∀ u, u ∈ cls ↔ L u = true ∧ S u = S p ∧ a u = a p ∧ (S p = true → b u = b p)) →
       ((cls.erase p).Nonempty → u₀ ∈ cls.erase p) →
@@ -244,7 +249,7 @@ theorem sk_cavity_term_I_multiplicity {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUn
   choose C hC0 hC using fun u : {u // u ≠ p} =>
     sk_cavity_flagged_contraction_uniform hΘ (R := R) L S p u u.property hLp fun h => hLS h u
   refine ⟨∑ u, C u + 1, add_pos_of_nonneg_of_pos (sum_nonneg fun u _ => (hC0 u).le) one_pos, ?_⟩
-  intro β h q hx N a b hab hswap V e ν qh a₂ cls u₀ ha₂ hcls href
+  intro β h q qh hx hqh N a b hab hswap V e ν hV he hν a₂ cls u₀ ha₂ hcls href
   obtain rfl : cls = univ.filter fun u =>
     L u = true ∧ S u = S p ∧ a u = a p ∧ (S p = true → b u = b p) := by ext u; simp [hcls]
   subst ha₂
@@ -254,8 +259,10 @@ theorem sk_cavity_term_I_multiplicity {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUn
       (e p (fun r => σ r (Fin.last N)) * e u (fun r => σ r (Fin.last N))))
     (Y := fun u => ν fun σ => ∏ j ∈ (univ.erase p).erase u, V j (fun r v => σ r v.castSucc))
     ⟨hLp, rfl, rfl, fun _ => rfl⟩ N href (fun u hup hu hu₀p hu₀ => ?_)
-    fun u => hC u β h q hx N a b hab fun h => hswap h u).trans
+    fun u => hC u β h q qh hx hqh N a b hab (fun h => hswap h u) V e ν hV he hν).trans
     (div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity))
+  rw [hν, hν]
+  subst hV
   refine integral_congr_ae (ae_of_all _ fun g => ?_)
   exact integral_fresh_overlap_prod_erase_eq (Measure.count.tilted ((skEnergy% N β h) g))
     (fun (s : Fin (N + 1) → ℤˣ) (v : Fin N) => (s v.castSucc : ℝ))

@@ -121,36 +121,32 @@ has derivative `sin s cos s · D`, and on `[0, π/2]` one has
 `|D| ≤ 16 n² (n+2)² β⁴ exp (4 (n+4)² β²) ν(|f|^p)^{1/p} ν(|R_{1,2} - q|^{2r})^{1/r}`. -/
 theorem exists_hasDerivAt_sk_cavity_angle_deriv_le (N n : ℕ) (β q h : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {p r : ℝ}
-    (hpr : p.HolderConjugate r) (s : ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
-      β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
-        (q - (N + 1 : ℝ)⁻¹ *
-          ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))
+    (hpr : p.HolderConjugate r) (s : ℝ)
+    (U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hU : ∀ a b, U a b = β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
+      (q - (N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))) :
     ∃ D, HasDerivAt (fun s => ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ, f (fun r => τ (some (some r))) *
           (2 * (∑ p : Fin n × Fin n with p.1 < p.2,
               U (τ (some (some p.1))) (τ (some (some p.2)))) -
             2 * (n : ℝ) * ∑ r : Fin n, U (τ (some (some r))) (τ (some none)) +
             (n : ℝ) * ((n : ℝ) + 1) * U (τ (some none)) (τ none))
-          ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E s g' ω))
+          ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
+            Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) s g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))
         (Real.sin s * Real.cos s * D) s ∧
       (s ∈ Set.Icc (0 : ℝ) (π / 2) → |D| ≤
         16 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 * Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) *
           ((∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
-              ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+              ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / p) *
           (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, |(N + 1 : ℝ)⁻¹ *
                 ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) -
                 q| ^ (2 * r)
-              ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+              ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r))) := by
-  intro B E Esk U
   let e : Option (Option (Fin n)) ≃ Fin (n + 2) :=
     (Equiv.optionCongr (finSuccEquiv n).symm).trans (finSuccEquiv (n + 1)).symm
   -- the first-derivative average is an average over `n + 2` replicas
@@ -159,6 +155,7 @@ theorem exists_hasDerivAt_sk_cavity_angle_deriv_le (N n : ℕ) (β q h : ℝ)
         U (σ (e (some (some p.1)))) (σ (e (some (some p.2))))) -
       2 * (n : ℝ) * ∑ r : Fin n, U (σ (e (some (some r)))) (σ (e (some none))) +
       (n : ℝ) * ((n : ℝ) + 1) * U (σ (e (some none))) (σ (e none)))
+  obtain rfl : (fun a b => _) = U := (funext₂ hU).symm
   refine ⟨_, (hasDerivAt_integral_sk_cavity_path_angle_offDiag N (n + 2) β q h hq F₂ s
     ).congr_of_eventuallyEq (.of_forall fun s => integral_congr_ae (ae_of_all _ fun g' =>
       integral_congr_ae (ae_of_all _ fun ω => integral_pi_comp_equiv e _))), fun hs => ?_⟩
@@ -222,7 +219,7 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
   -- in the angle `s`, the first derivative of the cavity path is `sin s cos s · G s`
   have h2 := Real.abs_sub_sub_half_le_of_second_order
     (hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f)
-    (exists_hasDerivAt_sk_cavity_angle_deriv_le N n β q h hq f hpr)
+    fun s => exists_hasDerivAt_sk_cavity_angle_deriv_le N n β q h hq f hpr s U fun _ _ => rfl
   have hpt (τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) :
       f (fun r => τ (some (some r))) *
         ((∑ p : Fin n × Fin n with p.1 < p.2, K (τ (some (some p.1))) (τ (some (some p.2)))) -

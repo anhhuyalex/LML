@@ -33,6 +33,10 @@ Gaussians.  The symmetry `u(t, x) = u(x, t)` (5.2) is used exactly once, in
 * `SpinGlasses.fieldFreeEnergyFunctional`: the functional `G_α`.
 * `SpinGlasses.integral_integral_tilted_tiltedFieldOperator_comm`: `⟪U(b)⟫_a = ⟪U(a)⟫_b`, also for
   two different maps `θ₁`, `θ₂`.
+* `SpinGlasses.hasDerivAt_fieldFreeEnergyFunctional_density`: at a fixed point `γ = U_α(γ)`, the
+  derivative of `β ↦ G_β(γ)` at `β = α` is `E log E_ξ exp γ(θ)`.
+* `SpinGlasses.fieldFreeEnergyFunctional_sub_eq`: the exact increment `G(h) - G(γ)` at a fixed
+  point `γ`.
 * `SpinGlasses.abs_fieldFreeEnergyFunctional_sub_le`: quadratic stationarity,
   `|G(h) - G(γ)| ≤ α δ (e^{2δ} - 1) + (α/2) α D (e^{2δ} - 1)²` when `|h - γ| ≤ δ`.
 * `SpinGlasses.abs_fieldFreeEnergyFunctional_sub_le_of_abs_sub_le`: the same at an approximate fixed
@@ -88,6 +92,24 @@ theorem fieldFreeEnergyFunctional_eq_mul_add (μ : Measure Z) (ν : Measure Ξ) 
   simp only [fieldFreeEnergyFunctional_def, hU, integral_const_mul]
   ring
 
+/-- **The density derivative of the functional at a fixed point.** If `γ = U_α(γ)`, then
+`β ↦ G_β(γ)`, at the fixed tilt `γ`, has the derivative `E log E_ξ exp γ(θ)` at `β = α`, because
+`α U_1(γ) = γ`. -/
+theorem hasDerivAt_fieldFreeEnergyFunctional_density {μ : Measure Z} {ν : Measure Ξ}
+    {θ : Z × Ξ → T} {α : ℝ} {u : T → T → ℝ} {γ : T → ℝ}
+    (hfix : ∀ t, γ t = tiltedFieldOperator μ ν θ α u γ t) :
+    HasDerivAt (fun β => fieldFreeEnergyFunctional μ ν θ β u γ)
+      (∫ z, Real.log (∫ ξ, Real.exp (γ (θ (z, ξ))) ∂ν) ∂μ) α := by
+  have hfix1 (t : T) : α * tiltedFieldOperator μ ν θ 1 u γ t = γ t := by
+    conv_rhs => rw [hfix t]
+    simp only [tiltedFieldOperator_def, one_mul]
+  simp only [fieldFreeEnergyFunctional_eq_mul_add μ ν θ _ u γ]
+  refine (((hasDerivAt_id α).mul_const _).add
+    (((hasDerivAt_pow 2 α).div_const 2).mul_const _)).congr_deriv ?_
+  rw [show ((2 : ℕ) : ℝ) * α ^ (2 - 1) / 2 = α by norm_num, ← integral_const_mul]
+  simp only [← integral_const_mul, hfix1]
+  ring
+
 variable [MeasurableSpace T] {μ : Measure Z} {ν : Measure Ξ} {α D : ℝ} {u : T → T → ℝ}
 
 /-- The operator `U(ψ)` of Lemma 5.4.2 is measurable for a jointly measurable kernel `u` and a
@@ -125,6 +147,41 @@ theorem integral_integral_tilted_tiltedFieldOperator_comm [IsProbabilityMeasure 
     (fun _ _ => hu _ _)).trans ?_
   simp only [hsymm (θ₂ _)]
 
+/-- **The increment of the mean-field functional at a fixed point.** Let `γ = U_α(γ)` be a bounded
+measurable fixed point and `h` a bounded measurable tilt. Then
+`G_α(h) - G_α(γ) = α (E log(Z_h/Z_γ) - ⟪h - γ⟫_h) + (α/2) (⟪U(h) - γ⟫_h - ⟪U(h) - γ⟫_γ)`,
+by the symmetry `⟪γ⟫_h = ⟪U(γ)⟫_h = ⟪U(h)⟫_γ`. -/
+theorem fieldFreeEnergyFunctional_sub_eq [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {θ : Z × Ξ → T} (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
+    (hum : Measurable (Function.uncurry u)) (hsymm : ∀ t x, u t x = u x t) (hα : 0 ≤ α)
+    {γ h : T → ℝ} (hγ : Measurable γ) (hh : Measurable h) {B : ℝ} (hγB : ∀ t, |γ t| ≤ B)
+    (hhB : ∀ t, |h t| ≤ B) (hfix : ∀ t, γ t = tiltedFieldOperator μ ν θ α u γ t) :
+    fieldFreeEnergyFunctional μ ν θ α u h - fieldFreeEnergyFunctional μ ν θ α u γ =
+      α * ((∫ z, Real.log (∫ ξ, Real.exp (h (θ (z, ξ))) ∂ν) ∂μ) -
+          (∫ z, Real.log (∫ ξ, Real.exp (γ (θ (z, ξ))) ∂ν) ∂μ) -
+          ∫ z, ∫ ξ, (h (θ (z, ξ)) - γ (θ (z, ξ))) ∂(ν.tilted fun ξ => h (θ (z, ξ))) ∂μ) +
+        α / 2 * ((∫ z, ∫ ξ, (tiltedFieldOperator μ ν θ α u h (θ (z, ξ)) - γ (θ (z, ξ)))
+            ∂(ν.tilted fun ξ => h (θ (z, ξ))) ∂μ) -
+          ∫ z, ∫ ξ, (tiltedFieldOperator μ ν θ α u h (θ (z, ξ)) - γ (θ (z, ξ)))
+            ∂(ν.tilted fun ξ => γ (θ (z, ξ))) ∂μ) := by
+  have hγU : tiltedFieldOperator μ ν θ α u γ = γ := funext fun t => (hfix t).symm
+  have hU : Measurable (tiltedFieldOperator μ ν θ α u h) := measurable_tiltedFieldOperator hθ hum hh
+  have hUB (t : T) : |tiltedFieldOperator μ ν θ α u h t| ≤ α * D :=
+    abs_tiltedFieldOperator_le hα hu h t
+  have hsym := integral_integral_tilted_tiltedFieldOperator_comm (μ := μ) (ν := ν) hθ hθ hu hum
+    hsymm hh hγ hhB hγB α
+  rw [hγU] at hsym
+  have hsub {ψ f₁ f₂ : T → ℝ} (hψ : Measurable ψ) (hf₁ : Measurable f₁) (hf₂ : Measurable f₂)
+      {M₁ M₂ : ℝ} (hM₁ : ∀ t, |f₁ t| ≤ M₁) (hM₂ : ∀ t, |f₂ t| ≤ M₂) :
+      ∫ z, ∫ ξ, (f₁ (θ (z, ξ)) - f₂ (θ (z, ξ))) ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ =
+        (∫ z, ∫ ξ, f₁ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ) -
+          ∫ z, ∫ ξ, f₂ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ :=
+    integral_integral_tilted_sub (E := fun z ξ => ψ (θ (z, ξ))) (hψ.comp hθ) (hf₁.comp hθ)
+      (hf₂.comp hθ) (fun _ _ => hM₁ _) (fun _ _ => hM₂ _)
+  rw [hsub hh hh hγ hhB hγB, hsub hh hU hγ hUB hγB, hsub hγ hU hγ hUB hγB]
+  simp only [fieldFreeEnergyFunctional_def, hγU, hsym]
+  ring
+
 /-- **Quadratic stationarity of the mean-field functional (Lemma S of Exercise 5.5.7).**  Let
 `γ = U_α(γ)` be a measurable fixed point and `h` a measurable tilt with `|h - γ| ≤ δ`.  Then
 `|G_α(h) - G_α(γ)| ≤ α δ (e^{2δ} - 1) + (α/2) α D (e^{2δ} - 1)²`.  The kernel `u` is bounded,
@@ -141,77 +198,42 @@ theorem abs_fieldFreeEnergyFunctional_sub_le [IsProbabilityMeasure μ] [IsProbab
     |fieldFreeEnergyFunctional μ ν θ α u h - fieldFreeEnergyFunctional μ ν θ α u γ| ≤
       α * (δ * (Real.exp (2 * δ) - 1)) +
         α / 2 * (α * (D * (Real.exp (2 * δ) - 1)) * (Real.exp (2 * δ) - 1)) := by
-  obtain ⟨Av, hAv⟩ : ∃ Av : (T → ℝ) → (T → ℝ) → ℝ, ∀ ψ f,
-      Av ψ f = ∫ z, ∫ ξ, f (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ :=
-    ⟨_, fun _ _ => rfl⟩
-  obtain ⟨L, hL⟩ : ∃ L : (T → ℝ) → ℝ, ∀ ψ,
-      L ψ = ∫ z, Real.log (∫ ξ, Real.exp (ψ (θ (z, ξ))) ∂ν) ∂μ := ⟨_, fun _ => rfl⟩
-  set U := tiltedFieldOperator μ ν θ α u with hUdef
-  have hG (ψ : T → ℝ) :
-      fieldFreeEnergyFunctional μ ν θ α u ψ = α * (L ψ - Av ψ ψ + Av ψ (U ψ) / 2) := by
-    rw [fieldFreeEnergyFunctional_def, hL, hAv, hAv]
-  have hγU : U γ = γ := funext fun t => (hfix t).symm
   have hum' (x : T) : Measurable (u · x) := hum.comp (measurable_id.prodMk measurable_const)
   obtain ⟨z₀⟩ := nonempty_of_isProbabilityMeasure μ
   obtain ⟨ξ₀⟩ := nonempty_of_isProbabilityMeasure ν
   have hδ0 : 0 ≤ δ := (abs_nonneg _).trans (hδ (θ (z₀, ξ₀)))
-  set B := α * D + δ
-  have hUB (ψ : T → ℝ) (t : T) : |U ψ t| ≤ B :=
-    (abs_tiltedFieldOperator_le hα hu ψ t).trans (le_add_of_nonneg_right hδ0)
-  have hγB (t : T) : |γ t| ≤ B := hγU ▸ hUB γ t
-  have hhB (t : T) : |h t| ≤ B := by
-    have := abs_tiltedFieldOperator_le (μ := μ) (ν := ν) (θ := θ) hα hu γ t
-    rw [← hUdef, hγU] at this
-    linarith [abs_sub_abs_le_abs_sub (h t) (γ t), hδ t]
-  have hUh : Measurable (U h) := measurable_tiltedFieldOperator hθ hum hh
-  set ε := α * (D * (Real.exp (2 * δ) - 1))
-  have hg (t : T) : |U h t - γ t| ≤ ε := by
-    have := abs_tiltedFieldOperator_sub_le (μ := μ) (ν := ν) hθ hu hum' hα hh hγ
+  have hγD (t : T) : |γ t| ≤ α * D := by
+    rw [hfix t]
+    exact abs_tiltedFieldOperator_le hα hu γ t
+  have hγB (t : T) : |γ t| ≤ α * D + δ := (hγD t).trans (le_add_of_nonneg_right hδ0)
+  have hhB (t : T) : |h t| ≤ α * D + δ := by
+    linarith [abs_sub_abs_le_abs_sub (h t) (γ t), hδ t, hγD t]
+  have hg (t : T) : |tiltedFieldOperator μ ν θ α u h t - γ t| ≤
+      α * (D * (Real.exp (2 * δ) - 1)) := by
+    rw [hfix t]
+    exact abs_tiltedFieldOperator_sub_le (μ := μ) (ν := ν) hθ hu hum' hα hh hγ
       (fun t => le_of_abs_le (hγB t)) hδ t
-    rwa [← hUdef, hγU] at this
-  -- the identities
-  have hsym : Av h γ = Av γ (U h) := by
-    have hc := integral_integral_tilted_tiltedFieldOperator_comm (μ := μ) (ν := ν) hθ hθ hu hum
-      hsymm hh hγ hhB hγB α
-    rw [← hUdef, hγU] at hc
-    rw [hAv, hAv]
-    exact hc
-  have hsub {ψ f₁ f₂ : T → ℝ} (hψ : Measurable ψ) (hψB : ∀ t, |ψ t| ≤ B) (hf₁ : Measurable f₁)
-      (hf₂ : Measurable f₂) {M₁ M₂ : ℝ} (hM₁ : ∀ t, |f₁ t| ≤ M₁) (hM₂ : ∀ t, |f₂ t| ≤ M₂) :
-      Av ψ (fun t => f₁ t - f₂ t) = Av ψ f₁ - Av ψ f₂ := by
-    rw [hAv, hAv, hAv]
-    exact integral_integral_tilted_sub (hψ.comp hθ) (hf₁.comp hθ) (hf₂.comp hθ)
-      (fun _ _ => hM₁ _) (fun _ _ => hM₂ _)
-  have hk := hsub hh hhB hh hγ hhB hγB
-  have hgh := hsub hh hhB hUh hγ (hUB h) hγB
-  have hgγ := hsub hγ hγB hUh hγ (hUB h) hγB
-  -- the bounds
-  have hsand : Av γ (fun t => h t - γ t) ≤ L h - L γ ∧ L h - L γ ≤ Av h (fun t => h t - γ t) := by
-    rw [hAv, hAv, hL, hL]
-    exact integral_integral_tilted_sub_le_and_le (hh.comp hθ) (hγ.comp hθ) (fun _ _ => hhB _)
-      (fun _ _ => hγB _)
+  -- the Gibbs variational bounds and the perturbation of the tilt
+  have hsand := integral_integral_tilted_sub_le_and_le (P := μ) (μ := ν)
+    (E₁ := fun z ξ => h (θ (z, ξ))) (E₂ := fun z ξ => γ (θ (z, ξ))) (hh.comp hθ) (hγ.comp hθ)
+    (fun _ _ => hhB _) (fun _ _ => hγB _)
   have hpert {f : T → ℝ} (hf : Measurable f) {M : ℝ} (hM : ∀ t, |f t| ≤ M) :
-      |Av h f - Av γ f| ≤ M * (Real.exp (2 * δ) - 1) := by
-    rw [hAv, hAv]
-    exact abs_integral_integral_tilted_sub_le (hh.comp hθ) (hγ.comp hθ) (hf.comp hθ)
+      |(∫ z, ∫ ξ, f (θ (z, ξ)) ∂(ν.tilted fun ξ => h (θ (z, ξ))) ∂μ) -
+        ∫ z, ∫ ξ, f (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ))) ∂μ| ≤
+        M * (Real.exp (2 * δ) - 1) :=
+    abs_integral_integral_tilted_sub_le (hh.comp hθ) (hγ.comp hθ) (hf.comp hθ)
       (fun _ _ => le_of_abs_le (hγB _)) (fun _ _ => hδ _) (fun _ _ => hM _)
   have hpk := hpert (f := fun t => h t - γ t) (hh.sub hγ) hδ
-  have hpg := hpert (f := fun t => U h t - γ t) (hUh.sub hγ) hg
-  -- assemble
-  have hid : fieldFreeEnergyFunctional μ ν θ α u h - fieldFreeEnergyFunctional μ ν θ α u γ =
-      α * (L h - L γ - Av h (fun t => h t - γ t)) +
-        α / 2 * (Av h (fun t => U h t - γ t) - Av γ (fun t => U h t - γ t)) := by
-    rw [hG, hG, hγU, hk, hgh, hgγ, hsym]
-    ring
-  have hX : |L h - L γ - Av h (fun t => h t - γ t)| ≤ δ * (Real.exp (2 * δ) - 1) := by
-    have hpos : 0 ≤ δ * (Real.exp (2 * δ) - 1) :=
-      mul_nonneg hδ0 (sub_nonneg.2 (Real.one_le_exp (by positivity)))
-    rw [abs_le]
-    constructor <;> linarith [hsand.1, hsand.2, (abs_le.1 hpk).1, (abs_le.1 hpk).2]
-  rw [hid]
+  have hpg := hpert (f := fun t => tiltedFieldOperator μ ν θ α u h t - γ t)
+    ((measurable_tiltedFieldOperator hθ hum hh).sub hγ) hg
+  rw [fieldFreeEnergyFunctional_sub_eq hθ hu hum hsymm hα hγ hh hγB hhB hfix]
   refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
   · rw [abs_mul, abs_of_nonneg hα]
-    exact mul_le_mul_of_nonneg_left hX hα
+    refine mul_le_mul_of_nonneg_left ?_ hα
+    have hpos : 0 ≤ δ * (Real.exp (2 * δ) - 1) :=
+      mul_nonneg hδ0 (sub_nonneg.2 (Real.one_le_exp (by positivity)))
+    rw [abs_le] at hpk ⊢
+    constructor <;> linarith [hsand.1, hsand.2, hpk.1, hpk.2]
   · rw [abs_mul, abs_of_nonneg (by positivity)]
     exact mul_le_mul_of_nonneg_left hpg (by positivity)
 
@@ -286,25 +308,8 @@ theorem integral_integral_log_fixedPoint_eq [IsProbabilityMeasure μ] [IsProbabi
   set F : ℝ → ℝ := fun β => ∫ z, Real.log (∫ ξ, Real.exp (γ β (θ (z, ξ))) ∂ν) ∂μ with hF
   set Φ : ℝ → ℝ := fun β => fieldFreeEnergyFunctional μ ν θ β u (γ β) with hΦ
   have hderiv (α : ℝ) (hα : α ∈ Icc 0 A) : HasDerivWithinAt Φ (F α) (Icc 0 A) α := by
-    set c₁ := (∫ z, Real.log (∫ ξ, Real.exp (γ α (θ (z, ξ))) ∂ν) ∂μ) -
-      ∫ z, ∫ ξ, γ α (θ (z, ξ)) ∂(ν.tilted fun ξ => γ α (θ (z, ξ))) ∂μ with hc₁
-    set c₂ := ∫ z, ∫ ξ, tiltedFieldOperator μ ν θ 1 u (γ α) (θ (z, ξ))
-      ∂(ν.tilted fun ξ => γ α (θ (z, ξ))) ∂μ with hc₂
-    have hfix1 (t : T) : α * tiltedFieldOperator μ ν θ 1 u (γ α) t = γ α t := by
-      rw [hγfix α hα t]
-      simp only [tiltedFieldOperator_def, one_mul]
-    have hsum : c₁ + α * c₂ = F α := by
-      rw [hc₁, hc₂, ← integral_const_mul]
-      simp only [← integral_const_mul, hfix1, hF]
-      ring
-    have hpoly : HasDerivAt (fun β => β * c₁ + β ^ 2 / 2 * c₂) (c₁ + α * c₂) α :=
-      (((hasDerivAt_id α).mul_const c₁).add
-        (((hasDerivAt_pow 2 α).div_const 2).mul_const c₂)).congr_deriv (by norm_num)
-    have hg : HasDerivWithinAt (fun β => fieldFreeEnergyFunctional μ ν θ β u (γ α)) (F α)
-        (Icc 0 A) α := by
-      rw [← hsum]
-      refine (hpoly.congr_of_eventuallyEq (Eventually.of_forall fun β => ?_)).hasDerivWithinAt
-      exact fieldFreeEnergyFunctional_eq_mul_add μ ν θ β u (γ α)
+    have hg := (hasDerivAt_fieldFreeEnergyFunctional_density (hγfix α hα)).hasDerivWithinAt
+      (s := Icc 0 A)
     refine hg.congr_of_norm_sub_le_mul_sq hα
       (C := 2 * (A + A ^ 2 * D) * Real.exp 2 * (2 * D) ^ 2)
       (eventually_nhdsWithin_of_forall fun β hβ => ?_)
@@ -321,14 +326,11 @@ theorem integral_integral_log_fixedPoint_eq [IsProbabilityMeasure μ] [IsProbabi
         gcongr
         all_goals linarith [hβ.1, hβ.2]
   have hFc : ContinuousOn F (Icc 0 A) := by
-    refine (LipschitzOnWith.of_dist_le_mul (K := ⟨2 * D, by positivity⟩) fun α hα β hβ => ?_
-      ).continuousOn
+    refine (LipschitzOnWith.of_dist_le' (K := 2 * D) fun α hα β hβ => ?_).continuousOn
     rw [Real.dist_eq, Real.dist_eq]
-    refine (abs_integral_log_integral_exp_sub_le ((hγm α hα).comp hθ) ((hγm β hβ).comp hθ)
-      (fun _ _ => hγ1 hα _) (fun _ _ => hγ1 hβ _) fun _ _ => hlip hα hβ _).trans_eq ?_
-    change _ = 2 * D * _
-    rw [abs_sub_comm β α]
-    ring
+    exact (abs_integral_log_integral_exp_sub_le ((hγm α hα).comp hθ) ((hγm β hβ).comp hθ)
+      (fun _ _ => hγ1 hα _) (fun _ _ => hγ1 hβ _) fun _ _ => hlip hα hβ _).trans_eq
+        (by rw [abs_sub_comm β α]; ring)
   have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hA
     (fun α hα => (hderiv α hα).continuousWithinAt)
     (fun α hα => (hderiv α (Ioo_subset_Icc_self hα)).hasDerivAt (Icc_mem_nhds hα.1 hα.2))

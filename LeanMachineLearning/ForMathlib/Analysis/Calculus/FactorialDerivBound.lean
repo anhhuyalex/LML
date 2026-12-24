@@ -16,8 +16,6 @@ Let `a 0, a 1, …` be functions on `ℝ` such that `a (k + 1)` is the derivativ
 
 * `norm_le_mul_pow_div_factorial_of_hasDerivAt_succ`: if `a k, …, a (k + j - 1)` vanish at `s` and
   `‖a (k + j)‖ ≤ M` on `[s, u]`, then `‖a k t‖ ≤ M * (t - s) ^ j / j!` on `[s, u]`.
-* `eq_zero_of_hasDerivAt_succ_of_norm_le_factorial`: if `a 1, a 2, …` vanish at `s ≥ 0` and
-  `‖a k t‖ ≤ C * (n + k)! * D ^ k` on `[0, T]`, then they vanish on `[s, s + 1 / (2 D)] ∩ [0, T]`.
 * `eq_of_hasDerivAt_succ_of_norm_le_factorial`: if `a 1, a 2, …` vanish at `0` and
   `‖a k t‖ ≤ C * (n + k)! * L ^ k` on `[0, T]`, then `a 0` is constant on `[0, T]`.
 
@@ -61,7 +59,7 @@ theorem norm_le_mul_pow_div_factorial_of_hasDerivAt_succ
 vanish at `s ≥ 0` and `‖a k‖ ≤ C * (n + k)! * D ^ k` on `[0, T]`, then they vanish at all points of
 `[s, T]` whose distance from `s` is at most `1 / (2 D)`, because Taylor's bound tends to zero with
 the order. -/
-theorem eq_zero_of_hasDerivAt_succ_of_norm_le_factorial
+private theorem eq_zero_of_hasDerivAt_succ_of_norm_le_factorial
     (ha : ∀ k t, HasDerivAt (a k) (a (k + 1) t) t) {T C D : ℝ} (hC : 0 ≤ C) (hD : 0 < D) {n : ℕ}
     (hb : ∀ k, ∀ t ∈ Icc 0 T, ‖a k t‖ ≤ C * (n + k).factorial * D ^ k) {s : ℝ} (hs : 0 ≤ s)
     (h0 : ∀ k, a (k + 1) s = 0) {t : ℝ} (ht : t ∈ Icc s T) (hts : t ≤ s + 1 / (2 * D)) (k : ℕ) :

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenReducedSystem
 
 /-!
@@ -39,7 +40,8 @@ theorem abs_skCavityPathMean_zero_mul_spin_prod_le {n s m : ℕ} (N : ℕ) (β q
       rw [Finset.abs_prod]
       simp [abs_mul, abs_unit_intCast]
     rw [abs_mul, hε, mul_one]
-    simpa using abs_prod_units_sub_le_two_pow (fun v : Fin s => ε (pairMap v).1)
+    simpa using Int.abs_prod_units_cast_sub_le_two_pow (R := ℝ) univ
+      (fun v : Fin s => ε (pairMap v).1)
       (fun v : Fin s => ε (pairMap v).2)
   have key := skCavityPathMean_zero_mul N n β q h F
     (fun ε => (∏ v : Fin s, ((ε (pairMap v).1 : ℝ) - (ε (pairMap v).2 : ℝ))) *

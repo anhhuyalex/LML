@@ -18,7 +18,6 @@ The derivatives of `exp ∘ u`, divided by `exp ∘ u`, are polynomials in the d
 * `iteratedDeriv_exp_comp_one_two_div`: the first two such ratios are `u'` and `u'' + u'²`.
 * `prod_iteratedDeriv_one_exp_comp_div`, `prod_iteratedDeriv_two_exp_comp_div`: products of such
   ratios with two first derivatives or one second derivative.
-* `hasDerivAt_iteratedDeriv_succ_exp_comp`: the derivative of the Leibniz formula for `exp ∘ u`.
 * `exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le`: if the derivatives of orders
   `1, …, n` of `u` are bounded by `D`, then `|(exp ∘ u)⁽ʲ⁾| ≤ C exp ∘ u` for `j ≤ n`, with `C`
   depending only on `n` and `D`.
@@ -77,7 +76,7 @@ theorem prod_iteratedDeriv_two_exp_comp_div {ι : Type*} [Fintype ι] [Decidable
 below `k + 2` and those of `exp ∘ u` of orders below `k + 1` are differentiable, then the derivative
 of order `k + 1` of `exp ∘ u` is differentiable, although the derivative of order `k + 2` of `u` can
 be discontinuous. -/
-theorem hasDerivAt_iteratedDeriv_succ_exp_comp {k : ℕ} {u : ℝ → ℝ}
+private theorem hasDerivAt_iteratedDeriv_succ_exp_comp {k : ℕ} {u : ℝ → ℝ}
     (hd : ∀ j < k + 2, Differentiable ℝ (iteratedDeriv j u))
     (hW : ∀ j < k + 1, Differentiable ℝ (iteratedDeriv j (Real.exp ∘ u))) (x : ℝ) :
     HasDerivAt (iteratedDeriv (k + 1) (Real.exp ∘ u))

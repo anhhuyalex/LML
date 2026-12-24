@@ -51,7 +51,7 @@ omit [TopologicalSpace α] [NormalSpace α] [BorelSpace α] [TopologicalSpace β
   [BorelSpace β] [μ.WeaklyRegular] [ν.WeaklyRegular] in
 /-- The integral of a bounded function `f` with a product weight `φ(x) ψ(y)`, `φ, ψ ∈ [0, 1]`,
 depends continuously on the weights in the mean. -/
-theorem norm_integral_smul_sub_integral_smul_le {f : α × β → E} {C : ℝ}
+private theorem norm_integral_smul_sub_integral_smul_le {f : α × β → E} {C : ℝ}
     (hf : AEStronglyMeasurable f (μ.prod ν)) (hC : ∀ z, ‖f z‖ ≤ C) {φ φ' : α → I} {ψ ψ' : β → I}
     (hφ : Measurable φ) (hφ' : Measurable φ') (hψ : Measurable ψ) (hψ' : Measurable ψ') :
     ‖∫ z, ((φ z.1 : ℝ) * ψ z.2) • f z ∂μ.prod ν - ∫ z, ((φ' z.1 : ℝ) * ψ' z.2) • f z ∂μ.prod ν‖ ≤

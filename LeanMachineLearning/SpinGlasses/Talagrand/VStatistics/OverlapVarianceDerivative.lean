@@ -144,6 +144,40 @@ theorem abs_pow_three_mul_sub_mul_le {a α D v rs ρ C E X Y m s L1 L Kc : ℝ} 
         have : (Kc + 9) / s * X = Kc / s * X + 9 / s * X := by ring
         linarith [hLa, hρL, this]
 
+/-- For an injection `ρ' : R → ι` of replicas, the smart-path averages of `f²` over the replicas
+`ρ' r` and over `R` replicas agree. -/
+private theorem integral_integral_sq_comp_injective_eq {ι R : Type*} [Fintype ι] [Fintype R]
+    {ρ' : R → ι} (hρ' : Function.Injective ρ') {N M : ℕ} {V : (Fin M → ℝ) → ℝ}
+    (hV : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B) (t : ℝ) {P : Measure (SmartPathDisorder N M)}
+    (f : (R → PerceptronSpin N) → ℝ) :
+    𝔼ᴿ⟨f (fun r => (σ (ρ' r)).1) ^ 2⟩[ω, σ; ι, V, t, P] =
+      𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; R, V, t, P] :=
+  integral_congr_ae (ae_of_all _ fun ω => by
+    have := isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartPathBase N M) hV hB ω t
+    exact integral_pi_comp_injective ((smartPathBase N M).tilted (smartPathFieldEnergy V t ω)) hρ'
+      (fun τ : R → SmartPathState N M => (f fun r => (τ r).1) ^ 2)
+      ((measurable_spin_only f).pow_const 2).aestronglyMeasurable)
+
+/-- For an injection `ρ' : R → ι` of replicas and a kernel `|G| ≤ A`, the smart-path average of
+`f(ρ') G` over the replicas `ι` is at most `A ν_t(f²)^{1/2}`, the last average over `R` replicas. -/
+private theorem abs_integral_integral_comp_injective_mul_le {ι R : Type*} [Fintype ι] [Fintype R]
+    {ρ' : R → ι} (hρ' : Function.Injective ρ') {N M : ℕ} {V : (Fin M → ℝ) → ℝ}
+    (hV : Measurable V) {B : ℝ} (hB : ∀ S, V S ≤ B) (t : ℝ) {P : Measure (SmartPathDisorder N M)}
+    [IsProbabilityMeasure P] (f : (R → PerceptronSpin N) → ℝ)
+    {G : SmartPathDisorder N M → (ι → SmartPathState N M) → ℝ} {A : ℝ} (hA : 0 ≤ A)
+    (hG : ∀ ω σ, |G ω σ| ≤ A) :
+    |𝔼ᴿ⟨f (fun r => (σ (ρ' r)).1) * G ω σ⟩[ω, σ; ι, V, t, P]| ≤
+      A * √(𝔼ᴿ⟨f (fun r => (σ r).1) ^ 2⟩[ω, σ; R, V, t, P]) := by
+  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
+  rw [← integral_integral_sq_comp_injective_eq hρ' hV hB t f]
+  exact abs_integral_integral_pi_tilted_le_mul_sqrt (μ := smartPathBase N M) (P := P)
+    (measurable_smartPathFieldEnergy (N := N) hV t)
+    (G := fun ω σ => (f fun r => (σ (ρ' r)).1) * G ω σ) (Φ := fun _ σ => f fun r => (σ (ρ' r)).1)
+    ((measurable_spin_only fun s : ι → PerceptronSpin N => f fun r => s (ρ' r)).comp
+      measurable_snd) (C := C) (fun _ σ => hC _) hA fun ω σ => by
+        rw [abs_mul, mul_comm]
+        exact mul_le_mul_of_nonneg_right (hG ω σ) (abs_nonneg _)
+
 /-- **(5.77) transported to a pair term of (5.80).** Let `ρ' : R → ι` be an injection of the `R`
 replicas of the observable `f` into the replicas `ι` of Proposition 5.5.2, `a = M/(N+1)` and
 `α = m/(N+1)` with `m + 3 = M` (`m = |K|`, three constraints removed).  If the bound (5.77) holds
@@ -187,56 +221,14 @@ theorem abs_pairTerm_le_of_pairTripleKernel_le {ι R : Type*} [Fintype ι] [Fint
             smartPathDisorder Pold v]) := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_partial_le 0 0)
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hprob (ω : SmartPathDisorder N M) : IsProbabilityMeasure ((smartPathBase N M).tilted
-      (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω)) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy
-      (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable (hu.toField _).le ω t
-  have hE := measurable_smartPathFieldEnergy (N := N)
-    (hu.toField (M := M) (1 / ((N : ℝ) + 1))).measurable t
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  have hFι : Measurable fun σ : ι → SmartPathState N M => f fun r => (σ (ρ' r)).1 :=
-    measurable_spin_only (fun s : ι → PerceptronSpin N => f fun r => s (ρ' r))
-  have hFR : Measurable fun σ : R → SmartPathState N M => f fun r => (σ r).1 :=
-    measurable_spin_only f
-  -- the marginal identity
-  have hmarg : ∫ ω, ∫ σ : ι → SmartPathState N M, (f fun r => (σ (ρ' r)).1) ^ 2
-        ∂(Measure.pi fun _ : ι => (smartPathBase N M).tilted
-          (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-        ∂smartPathDisorder Pold v =
-      ∫ ω, ∫ σ : R → SmartPathState N M, (f fun r => (σ r).1) ^ 2
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted
-          (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-        ∂smartPathDisorder Pold v :=
-    integral_congr_ae (ae_of_all _ fun ω => by
-      have := hprob ω
-      exact integral_pi_comp_injective ((smartPathBase N M).tilted
-        (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω)) hρ'
-        (fun τ : R → SmartPathState N M => (f fun r => (τ r).1) ^ 2)
-        (hFR.pow_const 2).aestronglyMeasurable)
-  obtain ⟨X, hX⟩ : ∃ X : ℝ, X = √(∫ ω, ∫ σ : R → SmartPathState N M, (f fun r => (σ r).1) ^ 2
-        ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted
-          (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-        ∂smartPathDisorder Pold v) := ⟨_, rfl⟩
-  have hX0 : 0 ≤ X := by rw [hX]; exact Real.sqrt_nonneg _
-  have hΦm : Measurable fun p : SmartPathDisorder N M × (ι → SmartPathState N M) =>
-      f fun r => (p.2 (ρ' r)).1 := hFι.comp measurable_snd
-  have hCb := abs_integral_integral_pi_tilted_le_mul_sqrt (μ := smartPathBase N M)
-    (P := smartPathDisorder Pold v) hE
-    (G := fun ω σ => (f fun r => (σ (ρ' r)).1) * pairTripleKernel w t ω k₀ k₁ k₂ (σ i) (σ j))
-    (Φ := fun _ σ => f fun r => (σ (ρ' r)).1) hΦm (C := C) (fun _ σ => hC _)
-    (B := D ^ 2) (sq_nonneg D) fun ω σ => by
-      rw [abs_mul, mul_comm]
-      exact mul_le_mul_of_nonneg_right (abs_pairTripleKernel_le hu.abs_partial_le t ω k₀ k₁ k₂ _ _)
-        (abs_nonneg _)
-  have hEb := abs_integral_integral_pi_tilted_le_mul_sqrt (μ := smartPathBase N M)
-    (P := smartPathDisorder Pold v) hE
-    (G := fun _ σ => (f fun r => (σ (ρ' r)).1) * lastSpinKernel (σ i) (σ j))
-    (Φ := fun _ σ => f fun r => (σ (ρ' r)).1) hΦm (C := C) (fun _ σ => hC _)
-    (B := 1) zero_le_one fun ω σ => by
-      rw [abs_mul, mul_comm]
-      exact mul_le_mul_of_nonneg_right (abs_lastSpinKernel_le _ _) (abs_nonneg _)
-  rw [hmarg, ← hX] at hCb hEb
-  rw [hmarg, ← hX] at h577
+  have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
+  rw [integral_integral_sq_comp_injective_eq hρ' hV.measurable hV.le t f] at h577
+  have hCb := abs_integral_integral_comp_injective_mul_le hρ' hV.measurable hV.le t
+    (P := smartPathDisorder Pold v) f (sq_nonneg D) fun ω σ =>
+      abs_pairTripleKernel_le hu.abs_partial_le t ω k₀ k₁ k₂ (σ i) (σ j)
+  have hEb := abs_integral_integral_comp_injective_mul_le hρ' hV.measurable hV.le t
+    (P := smartPathDisorder Pold v) f zero_le_one
+      fun (_ : SmartPathDisorder N M) σ => abs_lastSpinKernel_le (σ i) (σ j)
   have hEE : 𝔼ᴿ⟨((((σ i).1.2 : ℤ) : ℝ) * (((σ j).1.2 : ℤ) : ℝ)) *
         f (fun r => (σ (ρ' r)).1)⟩[ω, σ; ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t,
         smartPathDisorder Pold v] =
@@ -245,14 +237,12 @@ theorem abs_pairTerm_le_of_pairTripleKernel_le {ι R : Type*} [Fintype ι] [Fint
     integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun σ => by
       simp only [lastSpinKernel_eq]; ring))
   rw [hEE] at h577
-  rw [← hX]
-  have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 := by
-    refine Real.sqrt_le_iff.2 ⟨hm0.le, ?_⟩
-    nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
+  have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 :=
+    Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left N.cast_nonneg))
   have hMm : (M : ℝ) = m + 3 := by rw [← hm]; push_cast; ring
   refine abs_pow_three_mul_sub_mul_le hD (by rw [hα]; positivity) ?_ ?_ hm0
     (Real.sqrt_pos.2 hm0) hsm haD
-    hr hρ hX0 hY hL₁L hL h577 (by simpa using hCb) (by simpa using hEb)
+    hr hρ (Real.sqrt_nonneg _) hY hL₁L hL h577 (by simpa using hCb) (by simpa using hEb)
   · rw [hα, hMm]
     exact div_le_div_of_nonneg_right (by linarith) hm0.le
   · rw [hα, hMm]

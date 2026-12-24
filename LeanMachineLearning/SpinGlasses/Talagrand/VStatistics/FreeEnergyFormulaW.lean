@@ -53,17 +53,17 @@ namespace SpinGlasses
 variable {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ}
 
 /-- **Quantitative form of the end of the proof of Proposition 5.5.6, at fixed `N` and `M`.**
-Let `β = M / (N + 1) ≤ α ≤ 2` with `4 e⁴ α D ≤ 1` and `M ≥ 1`.  If (5.91) holds at `(N, M, x)` with
+Let `β = M / (N + 1) ≤ α ≤ 2` with `4 e⁴ α D ≤ 1`.  If (5.91) holds at `(N, M, x)` with
 error `ε₁` and the pair-product estimate (5.102) holds at all `t ∈ (0, 1)` with error `ε₂`, then
 `W(α, x)` is within `(α - β) + 2 D (α - β)² + ε₁ + ε₂ / 2 + (2 (α - β) + 1 / (N + 1)) D +
 (α - β) / 2` of `(α² / 2) E u(z, z') + (1/2) ∫_x^1 r(α, t) dt`.  The five terms are the
 comparison `W(α, x)` with `W(β, x)` (`abs_Wfun_sub_Wfun_le`), (5.91), the integrated (5.102)
-(`abs_pStar_sub_integral_rAQ_le`), the value (5.103) of `p*_{N,M}(1)` (`pStar_one`) against
-`(α² / 2) E u`, and the comparison of `∫_x^1 r(β, t) dt` with `∫_x^1 r(α, t) dt`
+(`abs_pStar_sub_integral_rAQ_le`), the value (5.103) of `p*_{N,M}(1)` against `(α² / 2) E u`
+(`abs_pStar_one_sub_le`), and the comparison of `∫_x^1 r(β, t) dt` with `∫_x^1 r(α, t) dt`
 (`abs_rAQ_sub_rAQ_le`). -/
 theorem PairPotentialTwo.abs_Wfun_sub_formula_le
     (hu : PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D)
-    {α : ℝ} (hα2 : α ≤ 2) (hαD : 4 * Real.exp 4 * α * D ≤ 1) {N M : ℕ} (hM : 1 ≤ M)
+    {α : ℝ} (hα2 : α ≤ 2) (hαD : 4 * Real.exp 4 * α * D ≤ 1) {N M : ℕ}
     (hβα : (M : ℝ) / ((N : ℝ) + 1) ≤ α) {ε₁ ε₂ : ℝ} {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
     (h91 : |pStar[N, M, u, x] - Wfun[u, (M : ℝ) / ((N : ℝ) + 1), x]| ≤ ε₁)
     (hpair : ∀ t ∈ Ioo (0 : ℝ) 1,
@@ -77,44 +77,17 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
   have hP := hu.toPairPotential
   have hD : 0 ≤ D := hP.D_nonneg
   obtain ⟨β, hβ⟩ : ∃ β : ℝ, β = (M : ℝ) / ((N : ℝ) + 1) := ⟨_, rfl⟩
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hβ] at h91 hpair hβα ⊢
-  rw [← hc]
   have hβ0 : 0 ≤ β := by rw [hβ]; positivity
-  have hc0 : 0 ≤ c := by rw [hc]; positivity
-  have hβ2 : β ≤ 2 := hβα.trans hα2
   have hβD : 4 * Real.exp 4 * β * D ≤ 1 :=
     le_trans (by gcongr) hαD
   have hα0 : 0 ≤ α := hβ0.trans hβα
   -- the five pieces
   have e1 := abs_Wfun_sub_Wfun_le hP.abs_le hP.measurable_fst hP.continuous_snd hβ0 hβα hαD x
   have e3 := hu.abs_pStar_sub_integral_rAQ_le hβ0 hβD hpair hx
-  -- value at q = 1
-  have hint : Integrable (uncurry u) (Measure.prod γ γ) :=
-    Integrable.of_bound hP.measurable_uncurry.aestronglyMeasurable D
-      (ae_of_all _ fun p => (Real.norm_eq_abs _).trans_le (hP.abs_le p.1 p.2))
-  have h1 := pStar_one (N := N) (M := M) (u := u) hint
-  obtain ⟨E, hE⟩ : ∃ E : ℝ, E = ∫ z : ℝ, ∫ z' : ℝ, u z z' ∂γ ∂γ := ⟨_, rfl⟩
-  have hEp : ∫ p, u p.1 p.2 ∂(Measure.prod γ γ) = E := by
-    rw [hE]
-    exact integral_prod (fun p : ℝ × ℝ => u p.1 p.2) hint
-  have hEb : |E| ≤ D := by
-    rw [hE]
-    exact abs_integral_le_of_forall_abs_le γ fun z =>
-      abs_integral_le_of_forall_abs_le γ fun z' => hP.abs_le z z'
-  have hcoef : (↑(M * (M - 1)) : ℝ) / (2 * ((N : ℝ) + 1) ^ 2) = β * (β - c) / 2 := by
-    rw [Nat.cast_mul, Nat.cast_sub hM, hβ, hc]
-    push_cast
-    field_simp
-  rw [hcoef, hEp] at h1
-  have hone : |pStar[N, M, u, 1] - α ^ 2 / 2 * E| ≤ (2 * (α - β) + c) * D := by
-    rw [h1, ← sub_mul, abs_mul]
-    refine mul_le_mul ?_ hEb (abs_nonneg _) (by positivity)
-    have hd : β * (β - c) / 2 - α ^ 2 / 2 = -(((α - β) * (α + β) + β * c) / 2) := by ring
-    rw [hd, abs_neg, abs_of_nonneg (by positivity)]
-    have : β * c ≤ 2 * c := mul_le_mul_of_nonneg_right hβ2 hc0
-    nlinarith [mul_nonneg (sub_nonneg.2 hβα) hα0, mul_nonneg (sub_nonneg.2 hβα) hβ0,
-      mul_nonneg (sub_nonneg.2 hβα) (sub_nonneg.2 hα2)]
+  have hone := abs_pStar_one_sub_le (N := N) hP.measurable_uncurry hP.abs_le
+    (by rw [← hβ]; exact hβα) hα2
+  rw [← hβ] at hone
   -- the integral of `r`
   have hcrα := hu.continuousOn_rAQ hα0 hαD
   have hcrβ := hu.continuousOn_rAQ hβ0 hβD
@@ -132,8 +105,8 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
     · have : |(1 : ℝ) - x| ≤ 1 := by
         rw [abs_of_nonneg (sub_nonneg.2 hx.2)]; linarith [hx.1]
       exact mul_le_of_le_one_right (sub_nonneg.2 hβα) this
-  rw [← hE]
   rw [abs_le] at e1 h91 e3 hone hdiff ⊢
+  generalize (∫ z : ℝ, ∫ z' : ℝ, u z z' ∂γ ∂γ) = E at *
   generalize Wfun[u, α, x] = Wa at *
   generalize Wfun[u, β, x] = Wb at *
   generalize pStar[N, M, u, x] = P at *
@@ -141,6 +114,26 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
   generalize (∫ t in x..1, rAQ[u, α, t]) = Ia at *
   generalize (∫ t in x..1, rAQ[u, β, t]) = Ib at *
   constructor <;> linarith [e1.1, e1.2, h91.1, h91.2, e3.1, e3.2, hone.1, hone.2, hdiff.1, hdiff.2]
+
+/-- The five error terms of `abs_Wfun_sub_formula_le` for a density within `1/m` of `α`, with the
+errors `K₁/√m` and `K₂/√m` of (5.91) and (5.102), add up to `O(1/√m)`. -/
+private theorem formula_error_le {D K₁ K₂ δ m : ℝ} (hD : 0 ≤ D) (hm : 1 ≤ m) (hδ0 : 0 ≤ δ)
+    (hδ : δ ≤ 1 / m) :
+    (δ + 2 * D * δ ^ 2) + K₁ / √m + K₂ / √m / 2 + (2 * δ + 1 / m) * D + δ / 2 ≤
+      (1 + 2 * D + K₁ + K₂ / 2 + 3 * D + 1 / 2) / √m := by
+  obtain ⟨x, hx⟩ : ∃ x : ℝ, x = 1 / √m := ⟨_, rfl⟩
+  have hs : 1 ≤ √m := Real.one_le_sqrt.2 hm
+  have hs0 : 0 < √m := zero_lt_one.trans_le hs
+  have hmx : 1 / m ≤ x := hx ▸ one_div_le_one_div_of_le hs0
+    (Real.sqrt_le_self_iff.2 (Or.inr hm))
+  have hx1 : x ≤ 1 := by rw [hx, div_le_one hs0]; exact hs
+  have hδx := hδ.trans hmx
+  have h1 : D * δ ^ 2 ≤ D * x := mul_le_mul_of_nonneg_left (by nlinarith) hD
+  have h2 := mul_le_mul_of_nonneg_left hδx hD
+  have h3 := mul_le_mul_of_nonneg_left hmx hD
+  have h4 (a : ℝ) : a / √m = a * x := by rw [hx, mul_one_div]
+  simp only [h4]
+  linarith
 
 /-- **The formula for `W` at the end of the proof of Proposition 5.5.6.**  There is a universal
 `c₀ ≥ 4 e⁴` such that for every symmetric `PairPotentialTwo` with `D ≥ 1`, every `α ≥ 0` with
@@ -166,8 +159,6 @@ theorem exists_Wfun_eq :
   obtain ⟨K, hK, Hp'⟩ := Hp hu hsymm hD1
   have hα2 : α ≤ 2 := le_two_of_mul_mul_le_one
     (two_le_four_mul_exp_four.trans (le_max_of_le_right (le_max_right _ _))) hα hD1 hc
-  rcases hα.eq_or_lt with rfl | hαpos
-  · simp
   have hαD0 : 0 ≤ α * D := mul_nonneg hα hD
   have hcα : ∀ a : ℝ, a ≤ max c₉ (max c₁ (4 * Real.exp 4)) → a * (α * D) ≤ 1 := fun a ha =>
     (mul_le_mul_of_nonneg_right ha hαD0).trans hc
@@ -178,69 +169,30 @@ theorem exists_Wfun_eq :
   obtain ⟨C, hC⟩ : ∃ C : ℝ, C = 1 + 2 * D + Kc + K / 2 + 3 * D + 1 / 2 := ⟨_, rfl⟩
   obtain ⟨G, hG⟩ : ∃ G : ℝ, G = Wfun[u, α, x] - (α ^ 2 / 2 * ∫ z : ℝ, ∫ z' : ℝ, u z z' ∂γ ∂γ +
       1 / 2 * ∫ t in x..1, rAQ[u, α, t]) := ⟨_, rfl⟩
-  have hbound : ∀ N : ℕ, 3 ≤ α * ((N : ℝ) + 1) → |G| ≤ C / √((N : ℝ) + 1) := by
-    intro N hN
+  have hbound (N : ℕ) : |G| ≤ C / √((N : ℝ) + 1) := by
     have hℓ : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-    have hs1 : (1 : ℝ) ≤ √((N : ℝ) + 1) :=
-      Real.one_le_sqrt.2 (by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)])
-    have hsq : √((N : ℝ) + 1) * √((N : ℝ) + 1) = (N : ℝ) + 1 := Real.mul_self_sqrt hℓ.le
-    obtain ⟨s, hs⟩ : ∃ s : ℝ, s = √((N : ℝ) + 1) := ⟨_, rfl⟩
-    rw [← hs] at hs1 hsq ⊢
     obtain ⟨M, hM⟩ : ∃ M : ℕ, M = ⌊α * ((N : ℝ) + 1)⌋₊ := ⟨_, rfl⟩
-    have hM3 : 3 ≤ M := by
-      rw [hM]
-      exact Nat.le_floor (by exact_mod_cast hN)
-    have hMle : (M : ℝ) ≤ α * ((N : ℝ) + 1) := by
-      rw [hM]; exact Nat.floor_le (by positivity)
-    have hMlt : α * ((N : ℝ) + 1) < M + 1 := by
-      rw [hM]; exact Nat.lt_floor_add_one _
-    have hβα : (M : ℝ) / ((N : ℝ) + 1) ≤ α := by
-      rw [div_le_iff₀ hℓ]; exact hMle
+    have hβα : (M : ℝ) / ((N : ℝ) + 1) ≤ α :=
+      (div_le_iff₀ hℓ).2 (hM ▸ Nat.floor_le (by positivity))
     have hδ : α - (M : ℝ) / ((N : ℝ) + 1) ≤ 1 / ((N : ℝ) + 1) := by
-      have : α - (M : ℝ) / ((N : ℝ) + 1) = (α * ((N : ℝ) + 1) - M) / ((N : ℝ) + 1) := by
-        field_simp
-      rw [this]
-      exact div_le_div_of_nonneg_right (by linarith) hℓ.le
-    have hcβ : c₉ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
-      le_trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hβα hD) hc₉.le) hc₉α
-    have hcβ₁ : c₁ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
-      le_trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hβα hD) hc₁.le)
-        (hcα c₁ (le_max_of_le_right (le_max_left _ _)))
-    have h91 := H' hcβ x
-    have hmain := hu.abs_Wfun_sub_formula_le hα2 hαD (N := N) (M := M) (by omega) hβα hx
-      h91 (fun t ht => Hp' rfl hcβ₁ (Ioo_subset_Icc_self ht))
-    rw [← hG, ← hs] at hmain
-    obtain ⟨δ, hδdef⟩ : ∃ δ : ℝ, δ = α - (M : ℝ) / ((N : ℝ) + 1) := ⟨_, rfl⟩
-    rw [← hδdef] at hmain hδ
-    have hcs : 1 / ((N : ℝ) + 1) ≤ 1 / s := by
-      rw [← hsq]
-      exact one_div_le_one_div_of_le (by linarith) (by nlinarith)
-    have hδs : δ ≤ 1 / s := hδ.trans hcs
-    have hu1 : 1 / s ≤ 1 := by rw [div_le_one (by linarith)]; exact hs1
-    have h1 : D * δ ^ 2 ≤ D * (1 / s) :=
-      mul_le_mul_of_nonneg_left (by nlinarith) hD
-    have h2 : D * δ ≤ D * (1 / s) := mul_le_mul_of_nonneg_left hδs hD
-    have h3 : D * (1 / ((N : ℝ) + 1)) ≤ D * (1 / s) := mul_le_mul_of_nonneg_left hcs hD
-    have e1 : Kc / s = Kc * (1 / s) := by ring
-    have e2 : K / s = K * (1 / s) := by ring
-    have e3 : C / s = C * (1 / s) := by ring
-    rw [e1, e2] at hmain
-    rw [e3, hC]
+      rw [sub_le_iff_le_add', ← add_div, le_div_iff₀ hℓ, hM]
+      exact (Nat.lt_floor_add_one _).le
+    have hcβ {a : ℝ} (ha : 0 ≤ a) (h : a ≤ max c₉ (max c₁ (4 * Real.exp 4))) :
+        a * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
+      (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hβα hD) ha).trans (hcα a h)
+    have hmain := hu.abs_Wfun_sub_formula_le hα2 hαD (N := N) (M := M) hβα hx
+      (H' (hcβ hc₉.le (le_max_left _ _)) x) fun t ht =>
+        Hp' rfl (hcβ hc₁.le (le_max_of_le_right (le_max_left _ _))) (Ioo_subset_Icc_self ht)
+    rw [← hG] at hmain
     refine hmain.trans ?_
-    linarith
-  have hlim : Filter.Tendsto (fun N : ℕ => C / √((N : ℝ) + 1)) Filter.atTop (nhds 0) := by
-    have h1 : Filter.Tendsto (fun N : ℕ => (N : ℝ) + 1) Filter.atTop Filter.atTop :=
-      Filter.tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
-    exact tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp h1)
-  have hev : ∀ᶠ N : ℕ in Filter.atTop, |G| ≤ C / √((N : ℝ) + 1) := by
-    refine Filter.eventually_atTop.2 ⟨⌈3 / α⌉₊, fun N hN => hbound N ?_⟩
-    have h3 : 3 / α ≤ (N : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hN)
-    rw [div_le_iff₀ hαpos] at h3
-    linarith
-  have hG0 : |G| ≤ 0 := ge_of_tendsto hlim hev
+    rw [hC]
+    exact formula_error_le hD (le_add_of_nonneg_left N.cast_nonneg) (sub_nonneg.2 hβα) hδ
+  have hlim : Filter.Tendsto (fun N : ℕ => C / √((N : ℝ) + 1)) Filter.atTop (nhds 0) :=
+    tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp
+      (Filter.tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop))
+  have hG0 : |G| ≤ 0 := ge_of_tendsto' hlim hbound
   rw [abs_nonpos_iff, hG] at hG0
   exact sub_eq_zero.1 hG0
-
 
 /-- **The formula for `W` in the form `W(α, q) = W(α, 1) + (1/2) ∫_q^1 r(α, x) dx`.**  This is
 `exists_Wfun_eq` at `q = 1`, where the integral vanishes, subtracted from itself at `x`. -/

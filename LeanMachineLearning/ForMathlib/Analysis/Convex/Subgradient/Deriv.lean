@@ -6,6 +6,7 @@ Authors: Isidoor Pinillo Esquivel
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Basic
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.DualNormSphere
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Topology
 
@@ -24,8 +25,6 @@ This file establishes the connection between Fréchet derivatives (`HasFDerivWit
   differentiable point.
 * `HasFDerivWithinAt.subdifferentialWithin_add`: Subdifferential sum rule when one component is
   Fréchet differentiable.
-* `ContinuousLinearMap.norm_le_max_div_of_forall_norm_eq`: the norm of a linear form from an upper
-  bound on one sphere.
 -/
 
 @[expose] public section
@@ -186,21 +185,6 @@ lemma HasFDerivWithinAt.subdifferentialWithin_eq_add_zero
     ∂[ℝ, s, x](f) = {g} + ∂[ℝ, s, x](fun _ : E ↦ (0 : F)) := by
   rw [← add_zero f]
   exact hderiv.subdifferentialWithin_add hf (convexOn_const (0 : F) hf.1) hx
-
-/-- A continuous linear functional which is at most `C` on the sphere of radius `ρ > 0` has norm at
-most `C / ρ`. The maximum with `0` is necessary only for the trivial space, where the sphere is
-empty. -/
-theorem ContinuousLinearMap.norm_le_max_div_of_forall_norm_eq {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {g : E →L[ℝ] ℝ} {ρ C : ℝ} (hρ : 0 < ρ) (h : ∀ w, ‖w‖ = ρ → g w ≤ C) :
-    ‖g‖ ≤ max 0 (C / ρ) := by
-  have hv (v : E) (hv : ‖v‖ = 1) : g v ≤ C / ρ := by
-    rw [le_div_iff₀' hρ, ← smul_eq_mul, ← map_smul]
-    exact h _ (by rw [norm_smul, hv, mul_one, Real.norm_of_nonneg hρ.le])
-  refine g.opNorm_le_of_unit_norm (le_max_left _ _) fun v hv1 => ?_
-  refine (abs_le.2 ⟨?_, hv v hv1⟩).trans (le_max_right _ _)
-  have h1 := hv (-v) (by rwa [norm_neg])
-  rw [map_neg] at h1
-  linarith
 
 /-- A subgradient at a point of a convex domain prevents the derivative norm from diverging
 along every interior approach. Along the segment to a fixed interior point, the subgradient

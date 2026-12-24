@@ -216,11 +216,10 @@ theorem exists_abs_deriv_integral_le :
   have hc1' : c1 * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
     (mul_le_mul_of_nonneg_right ((le_max_left _ _)) (mul_nonneg haM0 hD)).trans hc
   have h519 : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 ≤ 1 := by
-    have e : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 =
-        ((M : ℝ) / ((N : ℝ) + 1) * D) ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) := by ring
-    rw [e]
     have h0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := mul_nonneg haM0 hD
-    nlinarith
+    calc D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 =
+        ((M : ℝ) / ((N : ℝ) + 1) * D) ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) := by ring
+      _ ≤ 1 := by nlinarith
   have hA := abs_deriv_sub_pairCombination_le hP h01 h02 h12 v ht f (fun i j => _)
     (fun _ _ => rfl)
   have hpair := fun i j (hij : i ≠ j) => Hn hJ hK h01 h02 h12 v hα hρ hc1' hD1
@@ -228,22 +227,17 @@ theorem exists_abs_deriv_integral_le :
   have hscal := abs_replicaPairCombination_scalar_le _ hpair
   have hcard : (Fintype.card (Fin 2) : ℝ) = 2 := by simp
   have e16 : (4 : ℝ) * (Fintype.card (Fin 2) : ℝ) ^ 2 = 16 := by rw [hcard]; norm_num
-  have hf2 := integral_integral_pi_pairFieldEnergy_le_exp_mul hP h519 hv1
-    (ρ := (Measure.count : Measure (PerceptronSpin N)))
-    (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (R := Fin 2) (fun s => f s ^ 2) (fun s => sq_nonneg _) (t := t) ⟨ht.1.le, ht.2.le⟩
-  have hR2 := integral_integral_pi_pairFieldEnergy_le_exp_mul hP h519 hv1
-    (ρ := (Measure.count : Measure (PerceptronSpin N)))
-    (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (R := Fin 2) (fun s => (((∑ i, (((s 0).1 i : ℤ) : ℝ) * (((s 1).1 i : ℤ) : ℝ)) +
-      (((s 0).2 : ℤ) : ℝ) * (((s 1).2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2)
-    (fun s => sq_nonneg _) (t := t) ⟨ht.1.le, ht.2.le⟩
-  beta_reduce at hf2 hR2
-  rw [← smartPathBase_eq] at hf2 hR2
-  rw [e16] at hf2 hR2
-  have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 := by
-    refine Real.sqrt_le_iff.2 ⟨hm0.le, ?_⟩
-    nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
+  have hexp {g : (Fin 2 → PerceptronSpin N) → ℝ} (hg : ∀ s, 0 ≤ g s) :=
+    integral_integral_pi_pairFieldEnergy_le_exp_mul hP h519 hv1
+      (ρ := (Measure.count : Measure (PerceptronSpin N)))
+      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      (R := Fin 2) g hg (t := t) ⟨ht.1.le, ht.2.le⟩
+  have hf2 := hexp (g := fun s => f s ^ 2) fun s => sq_nonneg _
+  have hR2 := hexp (g := fun s => (((∑ i, (((s 0).1 i : ℤ) : ℝ) * (((s 1).1 i : ℤ) : ℝ)) +
+    (((s 0).2 : ℤ) : ℝ) * (((s 1).2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2) fun s => sq_nonneg _
+  rw [← smartPathBase_eq, e16] at hf2 hR2
+  have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 :=
+    Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left N.cast_nonneg))
   have hDa : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 := by linarith
   refine le_of_le_of_eq (le_of_le_eight_mul_of_le_exp_eight_mul (L := L1) (Kc := Kc1)
     (a := (M : ℝ) / ((N : ℝ) + 1)) (D := D) (ρ := ρ) (s := √((N : ℝ) + 1)) (m := (N : ℝ) + 1)

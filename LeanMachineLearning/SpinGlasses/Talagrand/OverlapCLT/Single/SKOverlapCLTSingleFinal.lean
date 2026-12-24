@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Single.SKOverlapCLTSingleII
@@ -27,7 +28,7 @@ namespace SpinGlasses
 /-- Combining the recurrence, the evaluation of the term II and the replacement of the truncated
 by the full product, whose errors have the rates `1 / r`, `1 / r` and `1 / r'`. The last rate is
 compensated by the size `A / n` of the coefficient `c₂`. -/
-theorem abs_single_recurrence_sub_le {A F D' Dm II κ a₁ d w m c₂ C₁ C₂ C₃ n r r' : ℝ}
+private theorem abs_single_recurrence_sub_le {A F D' Dm II κ a₁ d w m c₂ C₁ C₂ C₃ n r r' : ℝ}
     (ht : |κ * d| ≤ A) (hm : 0 ≤ m) (hc : c₂ ∈ Set.Icc 0 (A / n)) (hn : 0 < n)
     (hr' : 0 < r') (hrr : m ≠ 0 → r = n * r')
     (h₁ : |(1 - κ * a₁) * F - w * D' - κ * d * II| ≤ C₁ / r)
@@ -226,14 +227,6 @@ theorem sk_T_single_recurrence_finset_uniform
   simp_rw [hprod, hprod', hcard, Fintype.card_coe] at h'
   exact h'
 
-/-- Dividing a recurrence by a denominator bounded below by `A⁻¹`. -/
-theorem div_recurrence_step {A : ℝ} (X Y D n K : ℝ) (hA : 0 < A) (hD : A⁻¹ ≤ D)
-    (h : |D * X - n * Y| ≤ K) : |X - n / D * Y| ≤ A * K := by
-  have hD0 : D ≠ 0 := ((inv_pos.2 hA).trans_le hD).ne'
-  have he : X - n / D * Y = (D * X - n * Y) / D := by field_simp
-  rw [he]
-  exact abs_div_le_mul_of_inv_le hA hD h
-
 /-- The coefficients of Eq. (1.320) are bounded: if `1 - β² α ≥ A⁻¹` for `α = 1 - 2q + q̂`, then
 `q - q̂ ≥ 0`, the denominator is at least `A⁻¹`, and the variance coefficient `B²` lies in
 `[0, A²]`. -/
@@ -324,7 +317,7 @@ theorem sk_T_single_gaussian_moment_uniform
       refine ⟨A₀ * C, by positivity, ?_⟩
       rintro ⟨β, h, q⟩ hθ N
       have hD := (sk_single_variance_coefficient_bounds hA₀0 (hΘ.fixedPoint hθ) rfl (hbd hθ).2).2.1
-      refine Eq.trans_le ?_ ((div_recurrence_step _ _ _ _ _ hA₀0 hD (hC β h q hθ N)).trans_eq
+      refine Eq.trans_le ?_ ((abs_sub_div_mul_le_of_inv_le _ _ _ hA₀0 hD (hC β h q hθ N)).trans_eq
         (mul_div_assoc _ _ _).symm)
       rw [smul_eq_mul]
       exact congrArg abs (by ring))

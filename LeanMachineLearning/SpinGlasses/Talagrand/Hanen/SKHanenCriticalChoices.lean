@@ -159,7 +159,7 @@ theorem iteratedDerivWithin_skCavityPathMean_zero_old_pairs (N m n : ℕ) (β q 
       (∑ i : Fin N, (ρ (skCavityChoiceEndpoints m n c r).1 i : ℝ) *
         (ρ (skCavityChoiceEndpoints m n c r).2 i : ℝ)) - q))
     (fun ε => fhat (fun r => ε (ι r)))
-    (apply_update_comp_injective_eq ι.injective univ pairMap fhat hfhat)
+    (Finset.apply_update_comp_eq_of_mem_biUnion_pairs ι.injective univ pairMap fhat hfhat)
   have hder := iteratedDerivWithin_skCavityPathMean_eq_choice_sum N m n β q h hq F
     (fun ε => (∏ v : Fin (2 * m), ((ε (pairMap v).1 : ℝ) - (ε (pairMap v).2 : ℝ))) * fhat ε)
     0 ⟨le_rfl, zero_le_one⟩

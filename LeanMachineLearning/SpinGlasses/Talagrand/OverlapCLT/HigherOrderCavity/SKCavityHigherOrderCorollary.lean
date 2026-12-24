@@ -39,29 +39,28 @@ theorem sk_cavity_pair_lincomb_expansion_rows_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {Q κ : Type*} [Fintype Q] [Fintype κ] {x y : Q} (hxy : x ≠ y)
     {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh →
       ∀ (N : ℕ) (a b : ∀ j, ι j → Q), (∀ j i, a j i ≠ b j i) →
-    let F : (Q → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j : κ, ∑ i : ι j,
-      c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
-        fun v : Fin N => (ρ (b j i) v : ℝ)) - q)
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let J : Option (Option Q) → Option (Option Q) → ℝ := fun u v =>
-      ∫ g, ∫ σ : Option (Option Q) → Fin (N + 1) → ℤˣ,
+      ∀ F : (Q → Fin N → ℤˣ) → ℝ, (∀ ρ, F ρ = ∏ j : κ, ∑ i : ι j,
+        c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
+          fun v : Fin N => (ρ (b j i) v : ℝ)) - q)) →
+      ∀ J : Option (Option Q) → Option (Option Q) → ℝ, (∀ u v, J u v =
+        ∫ g, ∫ σ : Option (Option Q) → Fin (N + 1) → ℤˣ,
         F (fun r i => σ (some (some r)) i.castSucc) *
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
             fun i : Fin N => (σ v i.castSucc : ℝ)) - q)
-        ∂(Measure.pi fun _ : Option (Option Q) => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let row : Q → ℝ := fun r => ∑ l, J (some (some r)) (some (some l)) -
-      J (some (some r)) (some (some r)) - Fintype.card Q * J (some (some r)) (some none)
-    |ν (fun σ => F (fun r i => σ r i.castSucc) *
-        ((σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ) - q)) -
+        ∂(Measure.pi fun _ : Option (Option Q) => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+    |(∫ g, ∫ σ : Q → Fin (N + 1) → ℤˣ, F (fun r i => σ r i.castSucc) *
+          ((σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ) - q)
+        ∂(Measure.pi fun _ : Q => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       β ^ 2 * ((1 - 2 * q + qh) * J (some (some x)) (some (some y)) +
-        (q - qh) * (row x + row y) + (qh - q ^ 2) *
+        (q - qh) * (∑ l, (J (some (some x)) (some (some l)) + J (some (some y)) (some (some l))) -
+          (J (some (some x)) (some (some x)) + J (some (some y)) (some (some y))) -
+          Fintype.card Q * (J (some (some x)) (some none) + J (some (some y)) (some none))) +
+        (qh - q ^ 2) *
           ((∑ r, ∑ s, J (some (some r)) (some (some s)) -
               ∑ r, J (some (some r)) (some (some r))) / 2 -
             Fintype.card Q * ∑ r, J (some (some r)) (some none) +
@@ -71,21 +70,19 @@ theorem sk_cavity_pair_lincomb_expansion_rows_uniform
   let ee : Option (Option Q) ≃ Option (Option (Fin (Fintype.card Q))) := e.optionCongr.optionCongr
   obtain ⟨C, hC0, hC⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ (Fintype.card Q)
     (e.injective.ne hxy) c
-  refine ⟨C, hC0, fun β h q hx N a b hab => ?_⟩
-  intro F E ν J qh row
-  have ht := hC β h q hx N (fun k i => e (a k i)) (fun k i => e (b k i))
-    fun k i => e.injective.ne (hab k i)
-  have hν (H : (Q → Fin (N + 1) → ℤˣ) → ℝ) : ν H = _ :=
-    integral_congr_ae (ae_of_all _ fun g => integral_pi_comp_equiv e H)
-  have hJ (u v : Option (Option (Fin (Fintype.card Q)))) : J (ee.symm u) (ee.symm v) = _ :=
-    integral_congr_ae (ae_of_all _ fun g => integral_pi_comp_equiv ee _)
-  have hsym (u v : Option (Option Q)) : J u v = J v u := by simp only [J, dotProduct_comm]
+  refine ⟨C, hC0, fun β h q qh hx hqh N a b hab F hF J hJ => ?_⟩
+  have ht := hC β h q qh hx hqh N (fun k i => e (a k i)) (fun k i => e (b k i))
+    (fun k i => e.injective.ne (hab k i)) (fun ρ => F fun r => ρ (e r)) fun ρ => hF _
+  have hJe (u v : Option (Option (Fin (Fintype.card Q)))) : J (ee.symm u) (ee.symm v) = _ :=
+    (hJ _ _).trans (integral_congr_ae (ae_of_all _ fun g => integral_pi_comp_equiv ee _))
+  have hsym (u v : Option (Option Q)) : J u v = J v u := by simp only [hJ, dotProduct_comm]
   have hsum := sk_cavity_coincidence_sum (skCavityBCoef β q qh) (e.injective.ne hxy)
     (fun u v => J (ee.symm u) (ee.symm v)) fun r s => hsym _ _
   rw [sk_cavity_replica_pair_sum_eq (fun u v => J (ee.symm u) (ee.symm v)) fun r s => hsym _ _]
     at hsum
   have hrow (u : Option (Option Q)) := e.symm.sum_comp fun l => J u (some (some l))
-  refine (congrArg abs (congrArg₂ _ ((hν _).trans ?_)
+  refine (congrArg abs (congrArg₂ _ ((integral_congr_ae (ae_of_all _ fun g =>
+    integral_pi_comp_equiv e _)).trans ?_)
     (Eq.trans ?_ (hsum.symm.trans ?_)))).trans_le ht
   · rfl
   · have h₂ (r : Fin (Fintype.card Q)) : ee.symm (some (some r)) = some (some (e.symm r)) := rfl
@@ -95,16 +92,16 @@ theorem sk_cavity_pair_lincomb_expansion_rows_uniform
       e.symm.sum_comp fun l => J (some (some l)) (some (some l)),
       e.symm.sum_comp fun l => J (some (some l)) (some none),
       e.symm.sum_comp fun l => ∑ s, J (some (some l)) (some (some s)),
-      skCavityBCoef_def, skCavityBUnscaled_def, row]
+      skCavityBCoef_def, skCavityBUnscaled_def, sum_add_distrib]
     simp
     ring
   · refine sum_congr rfl fun j _ => congrArg₂ (· * ·) rfl
-      (congrArg₂ (· * ·) rfl ((hJ _ _).trans ?_))
+      (congrArg₂ (· * ·) rfl ((hJe _ _).trans ?_))
     simp only [Equiv.apply_symm_apply]
     rfl
 
 /-- Weights with sum zero remove a common term `S` from a family of approximations. -/
-theorem abs_contrast_sub_le {M : Type*} [Fintype M] {w : M → ℝ} (hw : ∑ m, w m = 0)
+private theorem abs_contrast_sub_le {M : Type*} [Fintype M] {w : M → ℝ} (hw : ∑ m, w m = 0)
     {A B D C : M → ℝ} {r s t d S K : ℝ}
     (h : ∀ m, |A m - r * (s * B m + t * D m + d * S)| ≤ C m / K) :
     |∑ m, w m * A m - r * (s * ∑ m, w m * B m + t * ∑ m, w m * D m)| ≤ (∑ m, |w m| * C m) / K := by
@@ -168,47 +165,49 @@ theorem sk_cavity_contrast_expansion_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {Q κ M : Type*} [Fintype Q] [Fintype κ] [Fintype M] {w : M → ℝ} (hw : ∑ m, w m = 0)
     {x y : M → Q} (hxy : ∀ m, x m ≠ y m) {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh →
       ∀ (N : ℕ) (a b : ∀ j, ι j → Q), (∀ j i, a j i ≠ b j i) →
       ∀ F : (Q → Fin N → ℤˣ) → ℝ, (∀ ρ, F ρ = ∏ j : κ, ∑ i : ι j,
         c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
           fun v : Fin N => (ρ (b j i) v : ℝ)) - q)) →
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let J : Option (Option Q) → Option (Option Q) → ℝ := fun u v =>
-      ∫ g, ∫ σ : Option (Option Q) → Fin (N + 1) → ℤˣ,
+      ∀ ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, (∀ f, ν f = ∫ g, ∫ σ, f σ
+        ∂(Measure.pi fun _ : Q => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+      ∀ J : Option (Option Q) → Option (Option Q) → ℝ, (∀ u v, J u v =
+        ∫ g, ∫ σ : Option (Option Q) → Fin (N + 1) → ℤˣ,
         F (fun r i => σ (some (some r)) i.castSucc) *
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
             fun i : Fin N => (σ v i.castSucc : ℝ)) - q)
-        ∂(Measure.pi fun _ : Option (Option Q) => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let row : Q → ℝ := fun r => ∑ l, J (some (some r)) (some (some l)) -
-      J (some (some r)) (some (some r)) - Fintype.card Q * J (some (some r)) (some none)
+        ∂(Measure.pi fun _ : Option (Option Q) => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
     |ν (fun σ => F (fun r i => σ r i.castSucc) *
         ∑ m, w m * ((σ (x m) (Fin.last N) : ℝ) * (σ (y m) (Fin.last N) : ℝ))) -
       β ^ 2 * ((1 - 2 * q + qh) * ν (fun σ => F (fun r i => σ r i.castSucc) *
           ∑ m, w m * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ (x m) i.castSucc : ℝ)) ⬝ᵥ
             fun i : Fin N => (σ (y m) i.castSucc : ℝ)))) +
-        (q - qh) * ∑ m, w m * (row (x m) + row (y m)))| ≤
+        (q - qh) * ∑ m, w m *
+          (∑ l, (J (some (some (x m))) (some (some l)) + J (some (some (y m))) (some (some l))) -
+            (J (some (some (x m))) (some (some (x m))) +
+              J (some (some (y m))) (some (some (y m)))) -
+            Fintype.card Q *
+              (J (some (some (x m))) (some none) + J (some (some (y m))) (some none))))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card κ + 2 : ℕ) : ℝ) / 2) := by
   choose C hC0 hC using fun m => sk_cavity_pair_lincomb_expansion_rows_uniform hΘ (hxy m) c
   refine ⟨∑ m, |w m| * C m + 1, add_pos_of_nonneg_of_pos (sum_nonneg fun m _ =>
-    mul_nonneg (abs_nonneg _) (hC0 m).le) one_pos, fun β h q hx N a b hab F hF => ?_⟩
-  obtain rfl : (fun ρ => _) = F := (funext hF).symm
-  intro E ν J qh row
-  have hE (s : Fin (N + 1) → ℤˣ) : Measurable fun g => E g s := by
-    dsimp [E]
-    fun_prop
-  dsimp only [ν]
-  rw [integral_gibbs_mul_contrast _ E (fun s => (hE s).aemeasurable) hw _
-    (fun m σ => (σ (x m) (Fin.last N) : ℝ) * (σ (y m) (Fin.last N) : ℝ)) q,
-    integral_gibbs_mul_contrast_eq_extra _ E (fun s => (hE s).aemeasurable) hw x y _
-    (fun s s' => (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (s i.castSucc : ℝ)) ⬝ᵥ
-      fun i : Fin N => (s' i.castSucc : ℝ))) q]
-  exact (abs_contrast_sub_le hw fun m => hC m β h q hx N a b hab).trans
+    mul_nonneg (abs_nonneg _) (hC0 m).le) one_pos,
+    fun β h q qh hx hqh N a b hab F hF ν hν J hJ => ?_⟩
+  have hE := fun s => (measurable_sk_energy_disorder N β h s).aemeasurable
+    (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+  have h₁ := (hν _).trans (integral_gibbs_mul_contrast _ _ hE hw
+    (fun σ => F fun r i => σ r i.castSucc)
+    (fun m σ => (σ (x m) (Fin.last N) : ℝ) * (σ (y m) (Fin.last N) : ℝ)) q)
+  have h₂ := (hν _).trans ((integral_gibbs_mul_contrast_eq_extra _ _ hE hw x y
+    (fun σ => F fun r i => σ r i.castSucc) (fun s s' => (N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin N => (s i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (s' i.castSucc : ℝ))) q).trans
+    (sum_congr rfl fun m _ => congrArg (w m * ·) (hJ _ _).symm))
+  rw [h₁, h₂]
+  exact (abs_contrast_sub_le hw fun m => hC m β h q qh hx hqh N a b hab F hF J hJ).trans
     (div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity))
 
 /-- **Corollary 1.10.3, Eq. (1.301).** For a product `f⁻` of `k` truncated factors, the average of
@@ -219,16 +218,15 @@ theorem sk_cavity_rect_lincomb_expansion_uniform
     {Q κ : Type*} [Fintype Q] [Fintype κ] {i₁ i₂ j₁ j₂ : Q}
     (h13 : i₁ ≠ j₁) (h14 : i₁ ≠ j₂) (h23 : i₂ ≠ j₁) (h24 : i₂ ≠ j₂)
     {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh →
       ∀ (N : ℕ) (a b : ∀ j, ι j → Q), (∀ j i, a j i ≠ b j i) →
       ∀ F : (Q → Fin N → ℤˣ) → ℝ, (∀ ρ, F ρ = ∏ j : κ, ∑ i : ι j,
         c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
           fun v : Fin N => (ρ (b j i) v : ℝ)) - q)) →
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
+      ∀ ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, (∀ f, ν f = ∫ g, ∫ σ, f σ
+        ∂(Measure.pi fun _ : Q => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
     |ν (fun σ => F (fun r i => σ r i.castSucc) *
         (((σ i₁ (Fin.last N) : ℝ) - (σ i₂ (Fin.last N) : ℝ)) *
           ((σ j₁ (Fin.last N) : ℝ) - (σ j₂ (Fin.last N) : ℝ)))) -
@@ -240,10 +238,9 @@ theorem sk_cavity_rect_lincomb_expansion_uniform
     (w := fun m => (if m.1 then 1 else -1) * if m.2 then 1 else -1)
     (by simp [Fintype.sum_prod_type]) (x := fun m => if m.1 then i₁ else i₂)
     (y := fun m => if m.2 then j₁ else j₂) (fun m => by split_ifs <;> assumption) c
-  refine ⟨C, hC0, fun β h q hx N a b hab F hF => ?_⟩
-  intro E ν qh
+  refine ⟨C, hC0, fun β h q qh hx hqh N a b hab F hF ν hν => ?_⟩
   refine (congrArg abs (congrArg₂ _ (congrArg ν (funext fun σ => ?_)) ?_)).trans_le
-    (hC β h q hx N a b hab F hF)
+    (hC β h q qh hx hqh N a b hab F hF ν hν _ fun _ _ => rfl)
   · simp only [Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
     ring
   · refine (mul_assoc _ _ _).trans (congrArg₂ (· * ·) rfl ((add_zero _).symm.trans
@@ -252,7 +249,8 @@ theorem sk_cavity_rect_lincomb_expansion_uniform
     · simp only [Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false,
         dotProduct, sub_mul, mul_sub, sum_sub_distrib]
       ring
-    · simp only [Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
+    · simp only [Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false,
+        sum_add_distrib]
       ring
 
 /-- **Corollary 1.10.3, Eq. (1.302).** Suppose that `f⁻` does not depend on the replica `r`. The
@@ -327,18 +325,15 @@ theorem sk_cavity_sub_third_lincomb_expansion_uniform
       ring
     · simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
       ring
-  let row : Q → ℝ := fun r => ∑ l, J (some (some r)) (some (some l)) -
-    J (some (some r)) (some (some r)) - Fintype.card Q * J (some (some r)) (some none)
   have h₁ := sum_eq_three_add_sum_filter h12 h1r h2r fun l => J (some (some i₁)) (some (some l))
   have h₂ := sum_eq_three_add_sum_filter h12 h1r h2r fun l => J (some (some i₂)) (some (some l))
   refine (congrArg abs (congrArg₂ _ (congrArg ν (funext fun σ => ?_)) ?_)).trans_le
-    (hC β h q hx N a b hab F hFe)
+    (hC β h q qh hx rfl N a b hab F hFe ν (fun _ => rfl) J fun _ _ => rfl)
   · simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
     ring
   · rw [hR]
-    refine Eq.trans ?_ (congrArg (fun z => β ^ 2 * ((1 - 2 * q + qh) * z +
-      (q - qh) * ∑ m : Bool, (if m then 1 else -1) * (row (if m then i₁ else i₂) + row r))) hJ.symm)
-    simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, row, h₁, h₂,
+    refine Eq.trans ?_ (congrArg (fun z => β ^ 2 * ((1 - 2 * q + qh) * z + _)) hJ.symm)
+    simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, sum_add_distrib, h₁, h₂,
       sum_sub_distrib, sum_const, hsym (some (some i₂)) (some (some i₁)), hswap i₁ h1r,
       hswap i₂ h2r, ← card_filter_ne_three h12 h1r h2r]
     push_cast

@@ -78,29 +78,20 @@ theorem abs_integral_integral_tilted_comp_sub_le [IsProbabilityMeasure μ]
   -- measurability and integrability of the inner averages
   have hin : ∀ {θ : Z × Ξ → T}, Measurable θ →
       Integrable (fun z => ∫ ξ, φ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) μ :=
-    fun {θ} hθ => by
-    refine Integrable.of_bound (measurable_integral_tilted_dep (μ := ν)
+    fun {θ} hθ => Integrable.of_bound (measurable_integral_tilted_dep (μ := ν)
       (e := fun z ξ => ψ (θ (z, ξ))) (Y := fun z ξ => φ (θ (z, ξ)))
       (hψm.comp hθ) (hφm.comp hθ)).aestronglyMeasurable M
-      (ae_of_all _ fun z => ?_)
-    rw [Real.norm_eq_abs]
-    exact abs_integral_tilted_le_of_forall_abs_le hM fun ξ => hφM _
+      (ae_of_all _ fun z => (Real.norm_eq_abs _).trans_le
+        (abs_integral_tilted_le_of_forall_abs_le hM fun ξ => hφM _))
   have hdm : Measurable fun p => min (L * dist (θ₁ p) (θ₂ p)) (2 * M) :=
     (measurable_const.mul (hθ₁.dist hθ₂)).min measurable_const
   have hcm : Measurable fun p => |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| :=
     continuous_abs.measurable.comp ((hψm.comp hθ₁).exp.sub (hψm.comp hθ₂).exp)
-  have hKb : ∀ t, Real.exp (ψ t) ≤ Real.exp C := fun t =>
-    Real.exp_le_exp.2 ((le_abs_self _).trans (hψC t))
-  have hdb : ∀ p, |min (L * dist (θ₁ p) (θ₂ p)) (2 * M)| ≤ 2 * M := fun p => by
-    rw [abs_of_nonneg (le_min (mul_nonneg L.coe_nonneg dist_nonneg) (by positivity))]
-    exact min_le_right _ _
-  have hcb : ∀ p, |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| ≤ Real.exp C := fun p => by
-    rw [abs_le]
-    have h1 := Real.exp_pos (ψ (θ₁ p))
-    have h2 := Real.exp_pos (ψ (θ₂ p))
-    have h3 := hKb (θ₁ p)
-    have h4 := hKb (θ₂ p)
-    constructor <;> linarith
+  have hdb (p : Z × Ξ) : |min (L * dist (θ₁ p) (θ₂ p)) (2 * M)| ≤ 2 * M :=
+    (abs_of_nonneg (le_min (by positivity) (by positivity))).trans_le (min_le_right _ _)
+  have hcb (p : Z × Ξ) : |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))| ≤ Real.exp C :=
+    abs_sub_le_of_nonneg_of_le (Real.exp_pos _).le (Real.exp_le_exp.2 (le_of_abs_le (hψC _)))
+      (Real.exp_pos _).le (Real.exp_le_exp.2 (le_of_abs_le (hψC _)))
   have hdi : Integrable (fun p => min (L * dist (θ₁ p) (θ₂ p)) (2 * M)) (μ.prod ν) :=
     integrable_of_measurable_bound hdm hdb
   have hci : Integrable (fun p => |Real.exp (ψ (θ₁ p)) - Real.exp (ψ (θ₂ p))|) (μ.prod ν) :=
@@ -121,8 +112,7 @@ theorem abs_integral_integral_tilted_comp_sub_le [IsProbabilityMeasure μ]
       (integrable_of_measurable_bound (hcm.comp (measurable_prodMk_left (x := z)))
         fun ξ => (abs_abs _).le.trans (hcb _))
       (fun ξ => le_min ?_ ?_) (fun ξ => le_rfl)
-    · have := hφL.dist_le_mul (θ₁ (z, ξ)) (θ₂ (z, ξ))
-      rwa [Real.dist_eq] at this
+    · exact (Real.dist_eq _ _).symm.trans_le (hφL.dist_le_mul _ _)
     · exact (abs_sub _ _).trans (by linarith [hφM (θ₁ (z, ξ)), hφM (θ₂ (z, ξ))])
   rw [← integral_sub (hin hθ₁) (hin hθ₂)]
   have hRi := (hdi'.const_mul (Real.exp (2 * C))).add
@@ -219,9 +209,8 @@ theorem tendstoUniformly_tiltedFieldOperator [IsProbabilityMeasure μ] [IsProbab
       (hθ.mono fun q hq =>
         ((measurable_const.mul (hq.dist hθ₀)).min measurable_const).aestronglyMeasurable)
       (hθ.mono fun q _ => ae_of_all _ fun p => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (le_min (mul_nonneg L.coe_nonneg dist_nonneg)
-          (by positivity))]
-        exact min_le_right _ _)
+        exact (abs_of_nonneg (le_min (by positivity) (by positivity))).trans_le
+          (min_le_right _ _))
       (integrable_const _) (ae_of_all _ fun p => by
         simpa [min_eq_left (by positivity : (0 : ℝ) ≤ 2 * D)] using
           ((tendsto_iff_dist_tendsto_zero.1 (hθt p)).const_mul (L : ℝ)).min
@@ -236,14 +225,10 @@ theorem tendstoUniformly_tiltedFieldOperator [IsProbabilityMeasure μ] [IsProbab
         ((ψ.continuous.measurable.comp hq).exp.sub
           (ψ.continuous.measurable.comp hθ₀).exp)).aestronglyMeasurable)
       (hθ.mono fun q _ => ae_of_all _ fun p => by
-        have h1 := Real.exp_pos (ψ (θ q p))
-        have h2 := Real.exp_pos (ψ (θ q₀ p))
-        have h3 : ∀ t, Real.exp (ψ t) ≤ Real.exp ‖ψ‖ := fun t =>
+        have h (t : T) : Real.exp (ψ t) ≤ Real.exp ‖ψ‖ :=
           Real.exp_le_exp.2 ((le_abs_self _).trans (ψ.norm_coe_le_norm t))
-        have h4 := h3 (θ q p)
-        have h5 := h3 (θ q₀ p)
-        rw [Real.norm_eq_abs, abs_abs, abs_le]
-        constructor <;> linarith)
+        rw [Real.norm_eq_abs, abs_abs]
+        exact abs_sub_le_of_nonneg_of_le (Real.exp_pos _).le (h _) (Real.exp_pos _).le (h _))
       (integrable_const _) (ae_of_all _ fun p => by
         have hg : Tendsto (fun q => Real.exp (ψ (θ q p))) l (𝓝 (Real.exp (ψ (θ q₀ p)))) :=
           (Real.continuous_exp.tendsto _).comp ((ψ.continuous.tendsto _).comp (hθt p))

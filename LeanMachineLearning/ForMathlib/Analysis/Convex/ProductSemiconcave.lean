@@ -116,22 +116,8 @@ theorem sum_prod_erase_second_le {g g1 g2 v : κ → ℝ} {D : ℝ} (hD : 0 ≤ 
 
 end LineSecondDerivative
 
-/-- **The first two derivatives of a `C²` function along a line.** -/
-theorem ContDiff.hasDerivAt_comp_add_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {g : E → ℝ} (hg : ContDiff ℝ 2 g) (z v : E) (t : ℝ) :
-    HasDerivAt (fun s : ℝ => g (z + s • v)) (fderiv ℝ g (z + t • v) v) t ∧
-      HasDerivAt (fun s : ℝ => fderiv ℝ g (z + s • v) v)
-        (fderiv ℝ (fun y => fderiv ℝ g y v) (z + t • v) v) t := by
-  have hline : HasDerivAt (fun s : ℝ => z + s • v) v t := by
-    simpa using ((hasDerivAt_id t).smul_const v).const_add z
-  have h1 : ContDiff ℝ 1 (fderiv ℝ g) := hg.fderiv_right (m := 1) (by norm_num)
-  have hψ : Differentiable ℝ fun y => fderiv ℝ g y v :=
-    (h1.differentiable (by norm_num)).clm_apply (differentiable_const v)
-  exact ⟨(hg.differentiable (by norm_num) _).hasFDerivAt.comp_hasDerivAt t hline,
-    (hψ _).hasFDerivAt.comp_hasDerivAt t hline⟩
-
 /-- The first two derivatives of `M / 2 * ‖·‖²` along a line. -/
-theorem hasDerivAt_half_mul_norm_sq_add_smul {E : Type*} [NormedAddCommGroup E]
+private theorem hasDerivAt_half_mul_norm_sq_add_smul {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (M : ℝ) (z v : E) (t : ℝ) :
     HasDerivAt (fun s : ℝ => M / 2 * ‖z + s • v‖ ^ 2) (M * ⟪z + t • v, v⟫) t ∧
       HasDerivAt (fun s : ℝ => M * ⟪z + s • v, v⟫) (M * ‖v‖ ^ 2) t := by

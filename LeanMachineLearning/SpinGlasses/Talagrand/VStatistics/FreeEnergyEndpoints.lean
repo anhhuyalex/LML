@@ -13,7 +13,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.Inter
 /-!
 # Endpoint pressures of the V-statistics model
 
-Talagrand (5.88), (5.89) at `M = 0`, and (5.103).
+Talagrand (5.88), (5.89) at `M = 0`, and (5.103), also at a nearby density (`abs_pStar_one_sub_le`).
 -/
 
 @[expose] public section
@@ -51,6 +51,40 @@ theorem pStar_one {N M : ℕ} {u : ℝ → ℝ → ℝ}
   simp only [card_univ, Fintype.card_fin, nsmul_eq_mul, c]
   have hN : (N : ℝ) + 1 ≠ 0 := by positivity
   field_simp
+
+/-- **(5.103) at a nearby density.** If `|u| ≤ D` and `M/(N+1) ≤ α ≤ 2`, then `p*_{N,M}(1)` is
+within `(2 (α - M/(N+1)) + 1/(N+1)) D` of `(α²/2) E u(z, z')`. -/
+theorem abs_pStar_one_sub_le {N M : ℕ} {u : ℝ → ℝ → ℝ} {D α : ℝ}
+    (hum : Measurable (Function.uncurry u)) (hu : ∀ x y, |u x y| ≤ D)
+    (hMα : (M : ℝ) / ((N : ℝ) + 1) ≤ α) (hα : α ≤ 2) :
+    |pStar[N, M, u, 1] - α ^ 2 / 2 * ∫ z : ℝ, ∫ z' : ℝ, u z z' ∂γ ∂γ| ≤
+      (2 * (α - (M : ℝ) / ((N : ℝ) + 1)) + 1 / ((N : ℝ) + 1)) * D := by
+  have hint : Integrable (Function.uncurry u) (Measure.prod γ γ) :=
+    integrable_of_measurable_bound hum fun p => hu p.1 p.2
+  obtain ⟨β, hβ⟩ : ∃ β : ℝ, β = (M : ℝ) / ((N : ℝ) + 1) := ⟨_, rfl⟩
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
+  have hβ0 : 0 ≤ β := by rw [hβ]; positivity
+  have hc0 : 0 ≤ c := by rw [hc]; positivity
+  have hcoef : (↑(M * (M - 1)) : ℝ) / (2 * ((N : ℝ) + 1) ^ 2) = β * (β - c) / 2 := by
+    rcases Nat.eq_zero_or_pos M with rfl | hM
+    · simp [hβ]
+    rw [Nat.cast_mul, Nat.cast_sub hM, hβ, hc]
+    push_cast
+    field_simp
+  have hprod : ∫ p, u p.1 p.2 ∂(Measure.prod γ γ) = ∫ z : ℝ, ∫ z' : ℝ, u z z' ∂γ ∂γ :=
+    integral_prod (fun p : ℝ × ℝ => u p.1 p.2) hint
+  rw [← hβ] at hMα ⊢
+  have hone : pStar[N, M, u, 1] - α ^ 2 / 2 * ∫ z : ℝ, ∫ z' : ℝ, u z z' ∂γ ∂γ =
+      (β * (β - c) / 2 - α ^ 2 / 2) * ∫ z : ℝ, ∫ z' : ℝ, u z z' ∂γ ∂γ := by
+    rw [pStar_one hint, hcoef, hprod, sub_mul]
+  rw [hone, ← hc, abs_mul]
+  have hαβ := sub_nonneg.2 hMα
+  refine mul_le_mul ?_ (abs_integral_le_of_forall_abs_le γ fun z =>
+    abs_integral_le_of_forall_abs_le γ fun z' => hu z z') (abs_nonneg _) (by positivity)
+  rw [show β * (β - c) / 2 - α ^ 2 / 2 = -(((α - β) * (α + β) + β * c) / 2) by ring, abs_neg,
+    abs_of_nonneg (by have := hβ0.trans hMα; positivity)]
+  nlinarith [mul_nonneg hαβ (sub_nonneg.2 hα), mul_nonneg hαβ (sub_nonneg.2 (hMα.trans hα)),
+    mul_le_mul_of_nonneg_right (hMα.trans hα) hc0]
 
 /-- At `s = 1`, the interpolation is the original spin pressure. The auxiliary coordinates
 have no effect at this endpoint, and symmetry converts the ordered pair sum to the book's sum

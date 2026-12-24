@@ -32,8 +32,6 @@ cut norm.
   function `h` in `L²` there are partitions of `α` and `β` into at most `2 ^ n` cells such that the
   average of `h` over the cells is at distance at most `2 ‖h‖ / √n` from `h`. The number of cells
   does not depend on `h`. `exists_cutNorm_sub_comp_le` is the case of values in `[0, 1]`.
-* `exists_codes_ae_eq_sum_smul`: a finite combination of indicators of rectangles is a function of
-  finite codes of the two variables.
 
 All the statements hold for arbitrary probability spaces, with atoms or without.
 
@@ -134,7 +132,7 @@ theorem cutNorm_sub_condExp_le_of_factor {ι' κ' : Type*} {mι' : MeasurableSpa
 the indicator of the rectangle `A i × B i` for `i < k`, and `k ≤ n`, then `∑ i < k, c i x i` is
 almost everywhere equal to a function of the codes `a x = (x ∈ A i)_i` and `b y = (y ∈ B i)_i`,
 which have values in `Fin n → Bool`. -/
-theorem exists_codes_ae_eq_sum_smul {n k : ℕ} (hkn : k ≤ n) (c : ℕ → ℝ)
+private theorem exists_codes_ae_eq_sum_smul {n k : ℕ} (hkn : k ≤ n) (c : ℕ → ℝ)
     {x : ℕ → Lp ℝ 2 (μ.prod ν)} (hx : ∀ i < k, ∃ (A : Set α) (B : Set β) (hA : MeasurableSet A)
       (hB : MeasurableSet B),
       x i = indicatorConstLp 2 (hA.prod hB) (measure_ne_top (μ.prod ν) _) (1 : ℝ)) :

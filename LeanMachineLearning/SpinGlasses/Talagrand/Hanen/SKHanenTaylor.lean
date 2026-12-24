@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenIterBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPathVanishing
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
@@ -79,12 +80,12 @@ theorem skCavityPathMean_taylor_coefficient_le {Θ : Set (ℝ × ℝ × ℝ)}
 
 /-- The square of `x η_V ε_J y` is at most `4 ^ |V| (x y) ^ 2`, because `ε_J ^ 2 = 1` and
 `|η_w| ≤ 2`. -/
-theorem sq_mul_prod_units_sub_mul_prod_units_mul_le {n s : ℕ} (pairMap : Fin s → Fin n × Fin n)
-    (J : Finset (Fin n)) (ε : Fin n → ℤˣ) (x y : ℝ) :
+private theorem sq_mul_prod_units_sub_mul_prod_units_mul_le {n s : ℕ}
+    (pairMap : Fin s → Fin n × Fin n) (J : Finset (Fin n)) (ε : Fin n → ℤˣ) (x y : ℝ) :
     (x * (∏ w, ((ε (pairMap w).1 : ℝ) - (ε (pairMap w).2 : ℝ))) * (∏ j ∈ J, (ε j : ℝ)) * y) ^ 2 ≤
       4 ^ s * (x * y) ^ 2 := by
-  have hd := prod_units_sub_sq_le ε (fun w => (pairMap w).1) (fun w => (pairMap w).2)
-    (Finset.univ : Finset (Fin s))
+  have hd := Int.prod_units_cast_sub_sq_le_four_pow (R := ℝ) (Finset.univ : Finset (Fin s))
+    (fun w => ε (pairMap w).1) fun w => ε (pairMap w).2
   rw [Finset.prod_pow, Finset.card_univ, Fintype.card_fin] at hd
   have hJ : (∏ j ∈ J, (ε j : ℝ)) ^ 2 = 1 := by
     rw [← Finset.prod_pow]

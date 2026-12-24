@@ -84,6 +84,7 @@ theorem sk_cavity_fresh_single_recurrence_uniform
   have hfix := hΘ.fixedPoint hx
   exact hrec β h q hx N (abs_one_sub_four_mul_add_three_mul_le hfix)
     (abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix) (hfeed β h q hx N)
-    (hterm β h q hx N a b hab (by simp [hSp]) (by simp [hSp, qh]) (by simp [hSp]) href)
+    (hterm β h q qh hx rfl N a b hab (by simp [hSp]) _ _ _ rfl (fun _ _ => rfl)
+      (fun _ => rfl) (by simp [hSp, qh]) (by simp [hSp]) href)
 
 end SpinGlasses

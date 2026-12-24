@@ -33,8 +33,8 @@ namespace SpinGlasses
 
 /-- If `a + 2b + w`, `b + w` and `w` are integrable, then so are `a` and `b`, and the integrals of
 the sums split. -/
-theorem integral_add_two_mul_add_of_integrable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a b w : Ω → ℝ} (hU : Integrable (fun x => a x + 2 * b x + w x) μ)
+private theorem integral_add_two_mul_add_of_integrable {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {a b w : Ω → ℝ} (hU : Integrable (fun x => a x + 2 * b x + w x) μ)
     (hV : Integrable (fun x => b x + w x) μ) (hW : Integrable w μ) :
     (∫ x, (a x + 2 * b x + w x) ∂μ = ∫ x, a x ∂μ + 2 * ∫ x, b x ∂μ + ∫ x, w x ∂μ) ∧
       ∫ x, (b x + w x) ∂μ = ∫ x, b x ∂μ + ∫ x, w x ∂μ := by
@@ -57,14 +57,11 @@ theorem sk_overlap_covariances {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformly
     ∃ K : ℝ, 0 < K ∧ ∀ β h q qhat : ℝ, (β, h, q) ∈ Θ →
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 4 ∂(gaussianReal 0 1) = qhat) →
       ∀ N : ℕ,
-      let c₂ := 1 - 2 * q + qhat
-      let d := 1 - 4 * q + 3 * qhat
-      let D₁ := 1 - β ^ 2 * c₂
-      let D₂ := 1 - β ^ 2 * d
-      let A2 := c₂ / (((N : ℝ) + 1) * D₁)
-      let B2 := (q - qhat) / (((N : ℝ) + 1) * D₁ * D₂)
-      let C2 := ((qhat - q ^ 2) / ((N : ℝ) + 1) + β ^ 2 * (qhat - q ^ 2) * A2 +
-        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B2) / D₂
+      ∀ c₂ D₁ D₂ A2 B2 C2 : ℝ, c₂ = 1 - 2 * q + qhat → D₁ = 1 - β ^ 2 * c₂ →
+      D₂ = 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) → A2 = c₂ / (((N : ℝ) + 1) * D₁) →
+      B2 = (q - qhat) / (((N : ℝ) + 1) * D₁ * D₂) →
+      C2 = ((qhat - q ^ 2) / ((N : ℝ) + 1) + β ^ 2 * (qhat - q ^ 2) * A2 +
+        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B2) / D₂ →
       |(∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
             ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) *
@@ -90,9 +87,9 @@ theorem sk_overlap_covariances {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformly
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) - C2|
         ≤ K / Real.sqrt ((N : ℝ) + 1) ^ 3 := by
   obtain ⟨K, hK, H⟩ := sk_T_basis_second_moments hΘ
-  refine ⟨4 * K, by positivity, fun β h q qhat hx hqhat N => ?_⟩
-  obtain ⟨hA, hB, hC⟩ := H β h q qhat hx hqhat N _ fun _ _ => rfl
-  intro c₂ d D₁ D₂ A2 B2 C2
+  refine ⟨4 * K, by positivity, fun β h q qhat hx hqhat N c₂ D₁ D₂ A2 B2 C2 h₁ h₂ h₃ h₄ h₅ h₆ => ?_⟩
+  obtain ⟨hA, hB, hC⟩ :=
+    H β h q qhat hx hqhat N _ (fun _ _ => rfl) c₂ D₁ D₂ A2 B2 C2 h₁ h₂ h₃ h₄ h₅ h₆
   let φ : Fin (N + 1) → (Fin (N + 1) → ℤˣ) → ℝ := fun i y => ((y i : ℤˣ) : ℝ)
   let R (y z : Fin (N + 1) → ℤˣ) : ℝ :=
     (N + 1 : ℝ)⁻¹ * ((fun i => (y i : ℝ)) ⬝ᵥ fun i => (z i : ℝ)) - q

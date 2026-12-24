@@ -79,54 +79,17 @@ theorem exists_abs_pStar_sub_formula_le :
         pairFieldEnergy (1 / ((N : ℝ) + 1)) u, x] - rAQ[u, α, x]| ≤ Kc / √((N : ℝ) + 1) :=
     fun x hx => H' hα hc' (Ioo_subset_Icc_self hx)
   have h1 := hu.abs_pStar_sub_integral_rAQ_le hα0 hc4 hpair hq
-  have hint : Integrable (Function.uncurry u) (Measure.prod γ γ) :=
-    Integrable.of_bound hP.measurable_uncurry.aestronglyMeasurable D
-      (ae_of_all _ fun p => (Real.norm_eq_abs _).trans_le (hP.abs_le p.1 p.2))
-  have h2 := pStar_one (N := N) (M := M) (u := u) hint
-  obtain ⟨E, hE⟩ : ∃ E : ℝ, E = ∫ z : ℝ, ∫ z' : ℝ, u z z' ∂γ ∂γ := ⟨_, rfl⟩
-  have hEp : ∫ p, u p.1 p.2 ∂(Measure.prod γ γ) = E := by
-    rw [hE]
-    exact integral_prod (fun p : ℝ × ℝ => u p.1 p.2) hint
-  have hEb : |E| ≤ D := by
-    rw [hE]
-    exact abs_integral_le_of_forall_abs_le γ fun z =>
-      abs_integral_le_of_forall_abs_le γ fun z' => hP.abs_le z z'
-  obtain ⟨c, hcdef⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
-  have hc0 : 0 < c := by rw [hcdef]; positivity
-  have hc1 : c ≤ 1 := by
-    rw [hcdef, div_le_one (by positivity)]
-    have : (0 : ℝ) ≤ N := Nat.cast_nonneg N
-    linarith
   have hα2 : α ≤ 2 := le_two_of_mul_mul_le_one two_le_four_mul_exp_four hα0 hD1 hc4'
-  have hcoef : (↑(M * (M - 1)) : ℝ) / (2 * ((N : ℝ) + 1) ^ 2) = α * (α - c) / 2 := by
-    rcases Nat.eq_zero_or_pos M with rfl | hM
-    · simp [hα]
-    rw [Nat.cast_mul, Nat.cast_sub hM, hα, hcdef]
-    push_cast
-    field_simp
-  rw [hcoef, hEp] at h2
-  have hone : |pStar[N, M, u, 1] - α ^ 2 / 2 * E| ≤ c * D := by
-    rw [h2, ← sub_mul, abs_mul]
-    refine mul_le_mul ?_ hEb (abs_nonneg _) hc0.le
-    have hd : α * (α - c) / 2 - α ^ 2 / 2 = -(α * c / 2) := by ring
-    rw [hd, abs_neg, abs_of_nonneg (by positivity)]
-    linarith [mul_nonneg hc0.le (sub_nonneg.2 hα2)]
-  have hsq : c ≤ √c := Real.le_sqrt_of_sq_le (by nlinarith)
-  have hs : √c = 1 / √((N : ℝ) + 1) := by
-    rw [hcdef, Real.sqrt_div' _ (by positivity)]
-    simp
-  have hfin : |pStar[N, M, u, q] - (α ^ 2 / 2 * E + 1 / 2 * ∫ x in q..1, rAQ[u, α, x])| ≤
-      (Kc / 2 + D) * √c := by
-    have e : pStar[N, M, u, q] - (α ^ 2 / 2 * E + 1 / 2 * ∫ x in q..1, rAQ[u, α, x]) =
-        (pStar[N, M, u, q] - (pStar[N, M, u, 1] + 1 / 2 * ∫ x in q..1, rAQ[u, α, x])) +
-          (pStar[N, M, u, 1] - α ^ 2 / 2 * E) := by ring
-    rw [e]
-    refine (abs_add_le _ _).trans ?_
-    have hK : Kc / √((N : ℝ) + 1) = Kc * √c := by rw [hs]; ring
-    rw [hK] at h1
-    linarith [mul_le_mul_of_nonneg_right hsq hD]
-  rw [hE] at hfin
-  rw [hs, mul_one_div] at hfin
-  exact hfin
+  have hone := abs_pStar_one_sub_le (N := N) (M := M) hP.measurable_uncurry hP.abs_le hα.ge hα2
+  rw [← hα, sub_self α, mul_zero, zero_add] at hone
+  have hs : 1 / ((N : ℝ) + 1) * D ≤ D / √((N : ℝ) + 1) := by
+    rw [one_div_mul_eq_div]
+    exact div_le_div_of_nonneg_left hD (Real.sqrt_pos.2 (by positivity))
+      (Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left N.cast_nonneg)))
+  have e : (Kc / 2 + D) / √((N : ℝ) + 1) = 1 / 2 * (Kc / √((N : ℝ) + 1)) + D / √((N : ℝ) + 1) := by
+    ring
+  rw [e]
+  rw [abs_le] at h1 hone ⊢
+  constructor <;> linarith [h1.1, h1.2, hone.1, hone.2]
 
 end SpinGlasses

@@ -114,15 +114,16 @@ theorem sk_overlap_step_identity (N n : ℕ) (β h : ℝ)
 
 /-- A linear combination of products of two signs is at most the sum of the absolute
 coefficients. -/
-theorem abs_sum_mul_units_cast_mul_units_cast_le {ι : Type*} [Fintype ι] (c : ι → ℝ)
+private theorem abs_sum_mul_units_cast_mul_units_cast_le {ι : Type*} [Fintype ι] (c : ι → ℝ)
     (x y : ι → ℤˣ) : |∑ i, c i * ((x i : ℝ) * (y i : ℝ))| ≤ ∑ i, |c i| :=
   (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun i _ => by
     rw [← mul_assoc, Int.abs_mul_units_cast_mul_units_cast])
 
 /-- Among `k` factors, `t ≥ d` factors are replaced by corrections of size `1/m` and the others have
 second moment `K / m^(k-t)`. Then the size is `√K / m^((k+d)/2)`. -/
-theorem inv_pow_mul_sqrt_div_pow_le {m K : ℝ} (hm : 1 ≤ m) (hK : 0 ≤ K) {k t d : ℕ} (hd : d ≤ t)
-    (ht : t ≤ k) : m⁻¹ ^ t * √(K / m ^ (k - t)) ≤ √K / m ^ (((k + d : ℕ) : ℝ) / 2) := by
+private theorem inv_pow_mul_sqrt_div_pow_le {m K : ℝ} (hm : 1 ≤ m) (hK : 0 ≤ K) {k t d : ℕ}
+    (hd : d ≤ t) (ht : t ≤ k) : m⁻¹ ^ t * √(K / m ^ (k - t)) ≤
+      √K / m ^ (((k + d : ℕ) : ℝ) / 2) := by
   have hm0 : 0 < m := one_pos.trans_le hm
   have hs : 1 ≤ √m := Real.one_le_sqrt.2 hm
   rw [Real.sqrt_div hK, Real.sqrt_pow_nat hm0.le, Real.rpow_div_two_eq_sqrt _ hm0.le,

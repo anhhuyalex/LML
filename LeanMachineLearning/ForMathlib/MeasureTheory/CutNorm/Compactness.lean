@@ -42,9 +42,6 @@ finitely many codes. No nested partitions and no martingales are necessary.
   which is the form of the theorem in the book of Panchenko for functions of two variables.
 * `exists_strictMono_tendsto_integral_prod`: the joint moments of the sampled arrays converge along
   the subsequence to the joint moments of the array `U ((u r, v c), x r c)`.
-* `exists_measurePreserving_tendsto_cutNorm`: if the codes and the values converge in law, there are
-  changes of variables that work for all continuous functions of the values at the same time.
-* `fst_eq_prod_of_tendsto_codes`: the law of the pair of codes in the limit is a product.
 
 ## References
 
@@ -135,7 +132,7 @@ omit [CompactSpace X] [MetrizableSpace X] [BorelSpace X] in
 /-- **The codes of the two variables are independent in the limit.** If `L i` is the law of the
 codes of `x` and `y` together with the value `W (x, y)`, then its marginals are the laws of the
 codes, and the law of the pair of the codes under a weak limit of the laws `L i` is a product. -/
-theorem fst_eq_prod_of_tendsto_codes [SecondCountableTopology X] [OpensMeasurableSpace X]
+private theorem fst_eq_prod_of_tendsto_codes [SecondCountableTopology X] [OpensMeasurableSpace X]
     (hW : ∀ N, Measurable (W N)) {a : ∀ N, α N → Codes} {b : ∀ N, β N → Codes}
     (ha : ∀ N, Measurable (a N)) (hb : ∀ N, Measurable (b N)) {φ : ℕ → ℕ}
     {L : ℕ → ProbabilityMeasure ((Codes × Codes) × X)}
@@ -241,7 +238,7 @@ theorem exists_forall_eventually_exists_cutNorm_le [∀ N, StandardBorelSpace (�
 omit [MetrizableSpace X] [MeasurableSpace X] [BorelSpace X] in
 /-- A continuous real function on a compact space is an affine function of a continuous function
 with values in `[0, 1]`. -/
-theorem _root_.ContinuousMap.exists_unitInterval_eq_mul_sub (g : C(X, ℝ)) :
+private theorem exists_unitInterval_eq_mul_sub (g : C(X, ℝ)) :
     ∃ f : C(X, I), ∀ x, g x = 2 * (‖g‖ + 1) * ((f x : ℝ) - 1 / 2) := by
   have hc : 0 < 2 * (‖g‖ + 1) := by positivity
   have hmem (x) : g x / (2 * (‖g‖ + 1)) + 1 / 2 ∈ I := by
@@ -272,7 +269,7 @@ theorem tendsto_cutNorm_of_denseRange {ι Y Y' : Type*} {l : Filter ι} [Measura
     Tendsto (fun i => cutNorm p q fun z => g (V i z) - ∫ x, g x ∂κ z) l (𝓝 0) := by
   set c := 2 * (‖g‖ + 1)
   have hc : 0 < c := by positivity
-  obtain ⟨f, hf⟩ := g.exists_unitInterval_eq_mul_sub
+  obtain ⟨f, hf⟩ := exists_unitInterval_eq_mul_sub g
   refine tendsto_order.2 ⟨fun a ha => .of_forall fun i => ha.trans_le cutNorm_nonneg,
     fun ε hε => ?_⟩
   obtain ⟨k, hk⟩ : ∃ k, ∀ x, |(f x : ℝ) - h k x| ≤ ε / (4 * c) := by
@@ -322,7 +319,7 @@ theorem tendsto_cutNorm_of_denseRange {ι Y Y' : Type*} {l : Filter ι} [Measura
 /-- **Approximation of all functions of a sequence.** There are a subsequence, two laws on the space
 of the codes, a Markov kernel `κ` and one sequence of measure preserving changes of the variables
 such that all functions `h k ∘ W (φ i)` converge to `(s, t) ↦ ∫ h k dκ(s, t)` in the cut norm. -/
-theorem exists_measurePreserving_tendsto_cutNorm [∀ N, StandardBorelSpace (α N)]
+private theorem exists_measurePreserving_tendsto_cutNorm [∀ N, StandardBorelSpace (α N)]
     [∀ N, StandardBorelSpace (β N)] (hW : ∀ N, Measurable (W N)) (h : ℕ → C(X, I)) :
     ∃ (φ : ℕ → ℕ) (p q : ProbabilityMeasure Codes) (κ : Kernel (Codes × Codes) X),
       StrictMono φ ∧ IsMarkovKernel κ ∧

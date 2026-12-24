@@ -138,7 +138,7 @@ theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
     (Option.some_injective _).comp ((Option.some_injective _).comp e.injective)
   choose C hC0 hC using fun j : SKCavityReplicaPair n => sk_truncated_overlap_blocks_uniform hΘ
     (fun u : {u // u ≠ p} => some (some (e (.inl u.val)))) (fun u => some (some (e (.inr u.val))))
-    (injective_sumElim_subtype hinj _) (skCavityReplicaPair_ne j)
+    (hinj.sumElim_subtype_val _) (skCavityReplicaPair_ne j)
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
   refine ⟨(∑ j, |skCavityReplicaPairWeight n j| * (A₀ * C j)) + 1, add_pos_of_nonneg_of_pos

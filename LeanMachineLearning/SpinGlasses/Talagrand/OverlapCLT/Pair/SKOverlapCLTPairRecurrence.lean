@@ -73,8 +73,9 @@ theorem sk_cavity_fresh_pair_recurrence_uniform
     exact abs_le.mpr ⟨by linarith only [hh.1], hh.2⟩
   have h := hrec β h q hx N (X := 0) (hα.trans (by norm_num)) hα
     (by rw [add_zero]; exact hfeed β h q hx N)
-    (hterm β h q hx N a b (fun j hL hS => (hord j hL hS).ne) (fun _ u hL hS hab =>
+    (hterm β h q _ hx rfl N a b (fun j hL hS => (hord j hL hS).ne) (fun _ u hL hS hab =>
       lt_asymm (hord p hLp hSp) (by rw [hab.1, hab.2]; exact hord u hL hS))
+      _ _ _ rfl (fun _ _ => rfl) (fun _ => rfl)
       (by simp only [hSp, ite_true, α]) (by simp [hSp]) href)
   rwa [sub_zero] at h
 

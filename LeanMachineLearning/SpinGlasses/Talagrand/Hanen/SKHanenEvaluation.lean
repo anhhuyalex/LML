@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenNotation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
@@ -69,21 +70,6 @@ theorem finPair0_ne_finPair1_of_ne {m : ℕ} (w₁ w₂ : Fin m) : finPair0 w₁
   have : (finPair0 w₁).val = (finPair1 w₂).val := congr_arg Fin.val h
   dsimp [finPair0, finPair1] at this
   omega
-
-/-- **Relation between $\alpha$ and $\mathbb{E} \cosh^{-4} Y$:**
-$\alpha = 1 - 2q + \hat q = \mathbb{E} \cosh^{-4} Y$. -/
-theorem alpha_eq_integral_inv_cosh_four (β h q : ℝ)
-    (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q) :
-    (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1 =
-      ∫ z : ℝ, (Real.cosh (β * Real.sqrt q * z + h) ^ 4)⁻¹ ∂gaussianReal 0 1 := by
-  have h_alpha := one_sub_two_mul_add_qhat_eq β q h
-    (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1) hfix rfl
-  have heq : (fun z : ℝ => ((Real.cosh (β * Real.sqrt q * z + h))⁻¹) ^ 4) =
-      (fun z => (Real.cosh (β * Real.sqrt q * z + h) ^ 4)⁻¹) := by
-    funext z
-    exact inv_pow _ 4
-  rw [heq] at h_alpha
-  linarith
 
 /-- The limiting coefficient of Proposition 1.11.10 is at most the bound `M` of `f`. -/
 theorem abs_integral_tilted_mul_inv_cosh_pow_le {n : ℕ} {μ : Measure ℝ} [IsProbabilityMeasure μ]
@@ -219,7 +205,7 @@ theorem sk_hanen_truncated_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
   exact mul_le_mul hβZ hsum (abs_nonneg _) ((abs_nonneg _).trans hβZ)
 
 /-- The binomial theorem as a sum over the subsets of `s`, with a common factor `J`. -/
-theorem sum_powerset_pow_mul_mul_pow {ι : Type*} (s : Finset ι) (c r y J : ℝ) :
+private theorem sum_powerset_pow_mul_mul_pow {ι : Type*} (s : Finset ι) (c r y J : ℝ) :
     ∑ S ∈ s.powerset, c ^ (s.card - S.card) * (r ^ (s.card - S.card) * J * y ^ S.card) =
       (y + r * c) ^ s.card * J := by
   rw [← Finset.sum_pow_mul_eq_add_pow, Finset.sum_mul]
@@ -318,7 +304,8 @@ theorem sk_hanen_full_subset_term {Θ : Set (ℝ × ℝ × ℝ)}
   have hM (ε : Fin n → ℤˣ) : |∏ v ∈ (P.val.parts \ S).biUnion id,
       ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2| ≤ 16 ^ (p - S.card) := by
     rw [abs_of_nonneg (Finset.prod_nonneg fun v _ => sq_nonneg _)]
-    refine (prod_units_sub_sq_le ε x y _).trans_eq ?_
+    refine (Int.prod_units_cast_sub_sq_le_four_pow _ (fun v => ε (x v))
+      fun v => ε (y v)).trans_eq ?_
     rw [hΛcard, pow_mul]
     norm_num
   have hinv (ε : Fin n → ℤˣ) (i : Fin n) (t : ℤˣ)
@@ -419,7 +406,6 @@ theorem sk_hanen_full_rect_eval {Θ : Set (ℝ × ℝ × ℝ)}
             ∂gaussianReal 0 1| ≤
       K / ((N : ℝ) + 1) ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hKpos, hKb⟩ := sk_hanen_full_subset_term hΘ p n
-  classical
   have hK : 0 < ∑ k ∈ range (p + 1), K k := Finset.sum_pos (fun k _ => hKpos k) ⟨0, by simp⟩
   refine ⟨2 ^ p * 16 ^ p * ∑ k ∈ range (p + 1), K k, by positivity, ?_⟩
   intro β h q hx N P x y hxy hdisj

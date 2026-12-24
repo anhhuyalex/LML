@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Matrix.DotProduct
+public import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
 public import Mathlib.Order.Sym2
 public import LeanMachineLearning.Optimization.Renormalization.PairingGaussianBlocks
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
@@ -29,34 +31,10 @@ namespace SpinGlasses
 
 /-- A sorted pair of numbers determines the unordered pair (Mathlib's
 `Sym2.inf_eq_inf_and_sup_eq_sup`, unfolded to coordinates). -/
-theorem min_max_eq_iff {α : Type*} [LinearOrder α] (x y x' y' : α) :
+private theorem min_max_eq_iff {α : Type*} [LinearOrder α] (x y x' y' : α) :
     (min x y = min x' y' ∧ max x y = max x' y') ↔
       ((x = x' ∧ y = y') ∨ (x = y' ∧ y = x')) := by
   simpa [Sym2.eq_iff] using Sym2.inf_eq_inf_and_sup_eq_sup (s := s(x, y)) (t := s(x', y'))
-
-/-- Replicas of different difference labels, or of the two sides of one label, are different
-replicas: the replica `(pairMap v).1` or `(pairMap v).2` determines `v` and the side. -/
-theorem eq_of_disjoint_pairMap_apply {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
-    (hxy : ∀ v, (pairMap v).1 ≠ (pairMap v).2)
-    (hdisj : ∀ u v : Fin (2 * m), u ≠ v →
-      (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-      (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-    (v v' : Fin (2 * m)) (e e' : Bool)
-    (h : (if e then (pairMap v).2 else (pairMap v).1) =
-      (if e' then (pairMap v').2 else (pairMap v').1)) : v = v' ∧ e = e' := by
-  by_cases hv : v = v'
-  · subst hv
-    refine ⟨rfl, ?_⟩
-    cases e <;> cases e' <;> simp only [Bool.false_eq_true, ite_false, ite_true] at h ⊢
-    · exact (hxy v h).elim
-    · exact (hxy v h.symm).elim
-  · exfalso
-    have hd := hdisj v v' hv
-    cases e <;> cases e' <;> simp only [Bool.false_eq_true, ite_false, ite_true] at h
-    · exact hd.1 h
-    · exact hd.2.1 h
-    · exact hd.2.2.1 h
-    · exact hd.2.2.2 h
 
 /-- If the sorted pairs of two choices of replicas `(a, e.1), (b, e.2)` and `(a', e'.1), (b', e'.2)`
 agree, then the two choices agree up to the order of the two labels. -/
@@ -78,20 +56,9 @@ theorem labels_eq_of_sorted_replicas_eq {m n : ℕ} (pairMap : Fin (2 * m) → F
       (a = b' ∧ e.1 = e'.2 ∧ b = a' ∧ e.2 = e'.1) := by
   refine ((min_max_eq_iff _ _ _ _).1 (Prod.mk.inj h)).imp ?_ ?_ <;>
   · rintro ⟨h1, h2⟩
-    obtain ⟨ha, he1⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h1
-    obtain ⟨hb, he2⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h2
+    obtain ⟨ha, he1⟩ := eq_and_eq_of_ite_endpoint_eq pairMap hxy hdisj h1
+    obtain ⟨hb, he2⟩ := eq_and_eq_of_ite_endpoint_eq pairMap hxy hdisj h2
     exact ⟨ha, he1, hb, he2⟩
-
-/-- The scalar product with `z` of the combination `A ∑ e, c e • 1_{κ e}` of unit vectors. -/
-theorem sum_ite_eq_dotProduct {E K R : Type*} [Fintype E] [Fintype K] [DecidableEq K]
-    [CommSemiring R] (A : R) (c : E → R) (κ : E → K) (z : K → R) :
-    (fun k => A * ∑ e, c e * (if k = κ e then 1 else 0)) ⬝ᵥ z = ∑ e, c e * (A * z (κ e)) := by
-  simp only [dotProduct, Finset.mul_sum, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun e _ => ?_
-  rw [Finset.sum_eq_single (κ e) (fun k _ hk => by simp [hk]) (by simp)]
-  simp only [ite_true, mul_one]
-  ring
 
 /-- Properties of the coefficient vectors of the Gaussian rectangles: they are symmetric in the
 two labels, supported on pairwise disjoint sets of pair variables for different unordered pairs
@@ -119,7 +86,7 @@ theorem exists_rect_pairWeight_coeff {m n : ℕ} (pairMap : Fin (2 * m) → Fin 
     (Sum.inl (min (rep a e.1) (rep b e.2), max (rep a e.1) (rep b e.2)) :
       (Fin n × Fin n) ⊕ Fin n)
   refine ⟨fun a b k => A * ∑ e, c e * (if k = κ a b e then 1 else 0), ?_, ?_, ?_,
-    fun a b z => sum_ite_eq_dotProduct A c (κ a b) z⟩
+    fun a b z => mul_sum_ite_dotProduct A c (κ a b) z⟩
   · intro a b
     funext k
     refine congrArg (A * ·) (Fintype.sum_equiv (Equiv.prodComm Bool Bool) _ _ fun e => ?_)
@@ -147,7 +114,7 @@ theorem exists_rect_pairWeight_coeff {m n : ℕ} (pairMap : Fin (2 * m) → Fin 
       rcases labels_eq_of_sorted_replicas_eq pairMap hxy hdisj (Sum.inl.inj h)
         with ⟨-, h1, -, h2⟩ | ⟨h1, -⟩
       exacts [Prod.ext h1 h2, absurd h1 hab]
-    rw [sum_ite_eq_dotProduct]
+    rw [mul_sum_ite_dotProduct]
     simp only [hinj.eq_iff, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
       ite_true, c, Fintype.sum_prod_type, Fintype.sum_bool, Bool.false_eq_true, ite_false]
     ring

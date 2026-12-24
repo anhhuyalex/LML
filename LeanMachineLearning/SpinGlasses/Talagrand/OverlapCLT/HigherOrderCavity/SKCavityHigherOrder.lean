@@ -161,8 +161,8 @@ theorem sk_cavity_prod_sq_le {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyRe
 
 /-- The size of the error in Hölder's inequality with exponents two: if `x ≤ H / mᵏ` and
 `y ≤ A / mʲ` then `c' √x √y` is at most `c √H √A / m^((k+j)/2)` for `c' ≤ c`. -/
-theorem mul_sqrt_mul_sqrt_le_div_rpow {c c' x y H A m : ℝ} (hc : 0 ≤ c) (hcc : c' ≤ c) (hm : 0 < m)
-    (hH : 0 ≤ H) (hA : 0 ≤ A) {k j : ℕ} (hx : x ≤ H / m ^ k) (hy : y ≤ A / m ^ j) :
+private theorem mul_sqrt_mul_sqrt_le_div_rpow {c c' x y H A m : ℝ} (hc : 0 ≤ c) (hcc : c' ≤ c)
+    (hm : 0 < m) (hH : 0 ≤ H) (hA : 0 ≤ A) {k j : ℕ} (hx : x ≤ H / m ^ k) (hy : y ≤ A / m ^ j) :
     c' * (√x * √y) ≤ c * √H * √A / m ^ (((k + j : ℕ) : ℝ) / 2) := by
   have hs {a : ℝ} (ha : 0 ≤ a) (i : ℕ) : √(a / m ^ i) = √a / √m ^ i := by
     rw [Real.sqrt_div ha, Real.sqrt_pow_nat hm.le]

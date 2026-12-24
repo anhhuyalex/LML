@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenEndpointBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
 
@@ -30,14 +31,15 @@ theorem abs_two_site_spin_prod_le {n s N : ℕ} (pairMap : Fin s → Fin n × Fi
         (σ (pairMap w).2 (Fin.last (N + 1)) : ℝ))| ≤ 4 ^ s := by
   have hp (i : Fin (N + 2)) :
       |∏ w : Fin s, ((σ (pairMap w).1 i : ℝ) - (σ (pairMap w).2 i : ℝ))| ≤ 2 ^ s := by
-    simpa using abs_prod_units_sub_le_two_pow (fun w : Fin s => σ (pairMap w).1 i)
+    simpa using Int.abs_prod_units_cast_sub_le_two_pow (R := ℝ) univ
+      (fun w : Fin s => σ (pairMap w).1 i)
       (fun w : Fin s => σ (pairMap w).2 i)
   rw [abs_mul]
   exact (mul_le_mul (hp _) (hp _) (abs_nonneg _) (by positivity)).trans_eq
     (by rw [← mul_pow]; norm_num)
 
 /-- Division by a factorial does not increase the absolute value. -/
-theorem abs_inv_factorial_mul_le (m : ℕ) (z : ℝ) : |(m.factorial : ℝ)⁻¹ * z| ≤ |z| := by
+private theorem abs_inv_factorial_mul_le (m : ℕ) (z : ℝ) : |(m.factorial : ℝ)⁻¹ * z| ≤ |z| := by
   rw [abs_mul, abs_inv, Nat.abs_cast]
   exact mul_le_of_le_one_left (abs_nonneg _)
     (inv_le_one_of_one_le₀ (mod_cast Nat.one_le_iff_ne_zero.2 (Nat.factorial_ne_zero m)))

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalRecurrence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianClassRecurrence
@@ -199,8 +200,8 @@ theorem sk_T_global_gaussian_moment_uniform
       refine ⟨A₀ * C, by positivity, fun θ hθ N => ?_⟩
       have h := hC θ.1 θ.2.1 θ.2.2 hθ N
       rw [Fintype.card_fin] at h
-      refine Eq.trans_le ?_ ((div_recurrence_step (ν θ N k) (ν θ N (k - 2)) (D θ)
-        (((k - 1 : ℕ) : ℝ) * (E0 θ / (N + 1 : ℝ))) _ hA₀0
+      refine Eq.trans_le ?_ ((abs_sub_div_mul_le_of_inv_le (D := D θ) (ν θ N k) (ν θ N (k - 2))
+        (((k - 1 : ℕ) : ℝ) * (E0 θ / (N + 1 : ℝ))) hA₀0
         (hbounds θ hθ).1 h).trans_eq (mul_div_assoc _ _ _).symm)
       rw [Real.norm_eq_abs, smul_eq_mul]
       ring_nf) k

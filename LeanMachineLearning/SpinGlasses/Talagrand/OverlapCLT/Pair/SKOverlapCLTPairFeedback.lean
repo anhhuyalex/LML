@@ -61,9 +61,9 @@ theorem sk_cavity_fresh_pair_feedback_uniform
   have hprod (ρ : R ⊕ (J ⊕ J) → Fin N → ℤˣ) :
       ∏ j, V j ρ = (∏ j ∈ univ.erase p, V j ρ) * V p ρ :=
     (mul_prod_erase univ (fun j => V j ρ) (mem_univ p)).symm.trans (mul_comm _ _)
-  have ht := hC β h q hx N _ _ (fun k i => flagged_pair_ne (a k) (b k) k.val (L k) (S k)
+  have ht := hC β h q _ hx rfl N _ _ (fun k i => flagged_pair_ne (a k) (b k) k.val (L k) (S k)
     (fun hL hS => (hord k hL hS).ne) i) (fun ρ => ∏ j ∈ univ.erase p, V j ρ)
-    (prod_fresh_overlap_eq_prod_sum L S a b (univ.erase p) N q)
+    (prod_fresh_overlap_eq_prod_sum L S a b (univ.erase p) N q) ν fun _ => rfl
   rw [show Fintype.card J + 1 = Fintype.card ↥(univ.erase p) + 2 by
     rw [Fintype.card_coe, ← card_univ, ← card_erase_add_one (mem_univ p)]]
   simp only [hprod]

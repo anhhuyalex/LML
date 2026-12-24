@@ -46,7 +46,7 @@ namespace SpinGlasses
 
 /-- A product of spin differences, spins and spin pairs does not depend on the spin of a replica
 which none of its factors contains. -/
-theorem spin_product_update_eq {R κ μ : Type*} [DecidableEq R] (W : Finset κ)
+private theorem spin_product_update_eq {R κ μ : Type*} [DecidableEq R] (W : Finset κ)
     (pairMap : κ → R × R) (J : Finset R) (M : Finset μ) (p : μ → R × R) {i : R}
     (hW : ∀ w ∈ W, (pairMap w).1 ≠ i ∧ (pairMap w).2 ≠ i) (hJ : i ∉ J)
     (hM : i ∉ M.biUnion fun j => {(p j).1, (p j).2}) (ε : R → ℤˣ) (t : ℤˣ) :
@@ -66,34 +66,6 @@ theorem spin_product_update_eq {R κ μ : Type*} [DecidableEq R] (W : Finset κ)
     have h (r : R) (hr : r ∈ ({(p j).1, (p j).2} : Finset R)) : r ≠ i := fun h =>
       hM (Finset.mem_biUnion.2 ⟨j, hj, h ▸ hr⟩)
     rw [Function.update_of_ne (h _ (by simp)), Function.update_of_ne (h _ (by simp))]
-
-/-- A function which does not depend on the replicas of the pairs of `V` keeps this property when
-the replicas are renamed by an injection `ι`. -/
-theorem apply_update_comp_injective_eq {R S κ α γ : Type*} [DecidableEq R] [DecidableEq S]
-    {ι : R → S} (hι : Function.Injective ι) (V : Finset κ) (pairMap : κ → R × R)
-    (f : (R → α) → γ)
-    (hf : ∀ (ε : R → α) (i : R) (t : α),
-      i ∈ V.biUnion (fun v => {(pairMap v).1, (pairMap v).2}) →
-      f (Function.update ε i t) = f ε) (ε : S → α) (i : S) (t : α)
-    (hi : i ∈ V.biUnion (fun v => {ι (pairMap v).1, ι (pairMap v).2})) :
-    f (fun r => Function.update ε i t (ι r)) = f (fun r => ε (ι r)) := by
-  simp only [mem_biUnion, mem_insert, mem_singleton] at hi
-  obtain ⟨v, hv, rfl | rfl⟩ := hi
-  · exact (congrArg f (Function.update_comp_eq_of_injective ε hι _ t)).trans
-      (hf _ _ t (mem_biUnion.2 ⟨v, hv, by simp⟩))
-  · exact (congrArg f (Function.update_comp_eq_of_injective ε hι _ t)).trans
-      (hf _ _ t (mem_biUnion.2 ⟨v, hv, by simp⟩))
-
-/-- Renaming the replicas by an embedding does not change how many replicas the pairs of `V` have in
-common with `J`. -/
-theorem card_biUnion_pairs_inter_map {R S κ : Type*} [DecidableEq R] [DecidableEq S]
-    (ι : R ↪ S) (V : Finset κ) (pairMap : κ → R × R) (J : Finset R) :
-    (V.biUnion (fun v => {ι (pairMap v).1, ι (pairMap v).2}) ∩ J.map ι).card =
-      (V.biUnion (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card := by
-  have h : V.biUnion (fun v => {ι (pairMap v).1, ι (pairMap v).2}) =
-      (V.biUnion fun v => {(pairMap v).1, (pairMap v).2}).map ι := by
-    simp only [map_eq_image, biUnion_image, image_insert, image_singleton]
-  rw [h, ← map_inter, card_map]
 
 /-- The spin average in the decoupled system: a product of spin differences has mean zero if the two
 replicas of one of the pairs occur in no other factor. -/

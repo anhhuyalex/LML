@@ -35,7 +35,7 @@ open scoped BigOperators
 namespace SpinGlasses
 
 /-- The indicator of `{x, y}` sums to `2`. -/
-theorem sum_indicator_pair {ι : Type*} [Fintype ι] [DecidableEq ι] {x y : ι} (hxy : x ≠ y) :
+private theorem sum_indicator_pair {ι : Type*} [Fintype ι] [DecidableEq ι] {x y : ι} (hxy : x ≠ y) :
     ∑ r : ι, (if r = x ∨ r = y then (1 : ℝ) else 0) = 2 := by
   have : (Finset.univ.filter fun r : ι => r = x ∨ r = y) = {x, y} := by
     ext r

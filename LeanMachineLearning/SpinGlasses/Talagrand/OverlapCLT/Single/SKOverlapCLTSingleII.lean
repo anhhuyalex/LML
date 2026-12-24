@@ -66,7 +66,7 @@ theorem sk_inc_prod_full_trunc_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsU
 /-- **Summing the per-replica statements of (1.319).** Suppose that `Y ℓ` is within `e` of `c` times
 the sum of `D u` over the `u ∈ M` with `f u = ℓ`, that `f` maps `M` into `L`, and that each `D u` is
 within `δ` of `D'`. Then the sum of `Y` over `L` is within `|L| e + |M| |c| δ` of `|M| c D'`. -/
-theorem abs_sum_sub_card_mul_le_of_fiberwise {ι κ : Type*} [DecidableEq ι] {L : Finset ι}
+private theorem abs_sum_sub_card_mul_le_of_fiberwise {ι κ : Type*} [DecidableEq ι] {L : Finset ι}
     {M : Finset κ} {f : κ → ι} (hf : ∀ u ∈ M, f u ∈ L) {Y : ι → ℝ} {D : κ → ℝ} {c D' e δ : ℝ}
     (hY : ∀ ℓ ∈ L, |Y ℓ - c * ∑ u ∈ M with f u = ℓ, D u| ≤ e) (hD : ∀ u ∈ M, |D u - D'| ≤ δ) :
     |∑ ℓ ∈ L, Y ℓ - M.card * (c * D')| ≤ L.card * e + M.card * (|c| * δ) := by
@@ -339,7 +339,7 @@ theorem sk_single_Y_conv_all_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUni
 /-- Combining the two error terms of the hard step (1.319) over the common denominator `Dd`:
 `l (E / Dd) + m (c (C₁ / κ)) ≤ (l E + A m C₁ + 1) / Dd` when `c ≤ A / N'` and
 `Dd = N' κ` (needed only when `m ≠ 0`). -/
-theorem mul_div_add_mul_mul_div_le {A : ℝ} (l m E C1 c N' Dd κ : ℝ) (hm : 0 ≤ m)
+private theorem mul_div_add_mul_mul_div_le {A : ℝ} (l m E C1 c N' Dd κ : ℝ) (hm : 0 ≤ m)
     (hC1 : 0 ≤ C1) (hDd : 0 < Dd) (hκ : 0 < κ) (hN : 0 < N')
     (hDdκ : m ≠ 0 → Dd = N' * κ) (hc : c ≤ A / N') :
     l * (E / Dd) + m * (c * (C1 / κ)) ≤ (l * E + A * m * C1 + 1) / Dd := by

@@ -27,6 +27,8 @@ coordinates.
 * `Int.abs_mul_units_cast_mul_units_cast`: multiplication by two signs does not change `|x|`.
 * `Int.abs_sum_units_cast_le`, `Int.abs_sum_units_mul_units_le`: a sum of signs, or a scalar product
   of two families of signs, is at most the number of terms.
+* `Int.abs_prod_units_cast_sub_le_two_pow`, `Int.prod_units_cast_sub_sq_le_four_pow`: a product of
+  `k` differences of signs is at most `2 ^ k`, and the product of their squares at most `4 ^ k`.
 -/
 
 @[expose] public section
@@ -91,5 +93,21 @@ ring. -/
 theorem abs_sum_units_mul_units_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
     (σ τ : ι → ℤˣ) : |∑ i, ((σ i : ℤ) : R) * ((τ i : ℤ) : R)| ≤ Fintype.card ι := by
   simpa using abs_sum_units_cast_le (R := R) (σ * τ)
+
+/-- A product of differences of two families of signs is at most `2 ^ k` in absolute value, where
+`k` is the number of factors, in any ordered commutative ring. -/
+theorem abs_prod_units_cast_sub_le_two_pow {κ R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : Finset κ) (u v : κ → ℤˣ) :
+    |∏ i ∈ s, (((u i : ℤ) : R) - ((v i : ℤ) : R))| ≤ 2 ^ s.card :=
+  Finset.abs_prod_le_pow_card s fun _ _ => abs_units_cast_sub_le_two _ _
+
+/-- A product of `k` squared differences of signs is at most `4 ^ k`, in any ordered commutative
+ring. -/
+theorem prod_units_cast_sub_sq_le_four_pow {κ R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : Finset κ) (u v : κ → ℤˣ) :
+    ∏ i ∈ s, (((u i : ℤ) : R) - ((v i : ℤ) : R)) ^ 2 ≤ 4 ^ s.card := by
+  rw [Finset.prod_pow, show (4 : R) = 2 ^ 2 by norm_num, pow_right_comm]
+  exact sq_le_sq' (abs_le.1 (abs_prod_units_cast_sub_le_two_pow s u v)).1
+    (abs_le.1 (abs_prod_units_cast_sub_le_two_pow s u v)).2
 
 end Int

@@ -140,7 +140,7 @@ theorem sk_global_termI_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniforml
   have hcard : Fintype.card {u : V // u ≠ p} = Fintype.card V - 1 := Set.card_ne_eq p
   have ht := fun u => hC u β h q hx N
   simp only [fun u => sk_global_blocks_moment (fun w : {u // u ≠ p} => e (.inl w.val))
-    (fun w : {u // u ≠ p} => e (.inr w.val)) (injective_sumElim_subtype e.injective _)
+    (fun w : {u // u ≠ p} => e (.inr w.val)) (e.injective.sumElim_subtype_val _)
     (univ.erase u) N β h q, card_erase_of_mem (mem_univ _), card_univ, hcard, Nat.sub_sub] at ht
   rcases Nat.lt_or_ge 1 (Fintype.card V) with hV | hV
   swap

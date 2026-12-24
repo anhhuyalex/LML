@@ -92,7 +92,7 @@ theorem norm_third_deriv_comp_rotation_le {g₁ g₂ g₃ : ℝ → ℝ} {D₁ D
 derivatives of `f`. At the point `u t = cos t s + sin t w` with the velocity
 `v t = -sin t s + cos t w`, the function `t ↦ f (u t)` has the successive derivatives `g₁ v`,
 `g₂ v² - g₁ u` and `g₃ v³ - 3 g₂ u v - g₁ v`. -/
-theorem hasDerivAt_comp_rotation {f g₁ g₂ g₃ : ℝ → ℝ} (hd0 : ∀ x, HasDerivAt f (g₁ x) x)
+private theorem hasDerivAt_comp_rotation {f g₁ g₂ g₃ : ℝ → ℝ} (hd0 : ∀ x, HasDerivAt f (g₁ x) x)
     (hd1 : ∀ x, HasDerivAt g₁ (g₂ x) x) (hd2 : ∀ x, HasDerivAt g₂ (g₃ x) x) {s w : ℝ} {u v : ℝ → ℝ}
     (hu : ∀ t, u t = Real.cos t * s + Real.sin t * w)
     (hv : ∀ t, v t = -Real.sin t * s + Real.cos t * w) (t : ℝ) :

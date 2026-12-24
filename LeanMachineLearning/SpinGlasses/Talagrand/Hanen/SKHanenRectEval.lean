@@ -106,7 +106,7 @@ theorem sk_hanen_full_pairings_gaussian_data {Θ : Set (ℝ × ℝ × ℝ)}
   let rep : Fin (2 * m) → Bool → Fin n := fun w e => if e then (pairMap w).2 else (pairMap w).1
   have hne (j : Fin (m + m)) (e : Bool × Bool) : rep (u j) e.1 ≠ rep (v j) e.2 := by
     intro h
-    exact huv j (eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h).1
+    exact huv j (eq_and_eq_of_ite_endpoint_eq pairMap hxy hdisj h).1
   have ho : ∀ (j : Fin (m + m)) (e : Bool × Bool), (fun _ _ => true) j e = true →
       min (rep (u j) e.1) (rep (v j) e.2) < max (rep (u j) e.1) (rep (v j) e.2) :=
     fun j e _ => min_lt_max.2 (hne j e)

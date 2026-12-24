@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+public import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # The one-dimensional Brascamp--Lieb inequality
@@ -168,20 +169,6 @@ private theorem lintegral_lintegral_ofReal_sub_mul_le {α β t : ℝ} {T : Set �
   nlinarith [mul_nonneg (hq0 β ⟨ht1.trans ht2, le_rfl⟩) hY0,
     mul_nonneg (hq0 α ⟨le_rfl, ht1.trans ht2⟩) hU0]
 
-/-- The order of a triple lower integral can be changed so that the innermost variable becomes the
-outermost one. -/
-theorem lintegral_lintegral_lintegral_rotate {α β γ : Type*} [MeasurableSpace α]
-    [MeasurableSpace β] [MeasurableSpace γ] {μ : Measure α} {ν : Measure β} {ρ : Measure γ}
-    [SFinite μ] [SFinite ν] [SFinite ρ] {Φ : α → β → γ → ℝ≥0∞}
-    (hΦ : Measurable fun p : (α × γ) × β => Φ p.1.1 p.2 p.1.2) :
-    ∫⁻ x, ∫⁻ y, ∫⁻ t, Φ x y t ∂ρ ∂ν ∂μ = ∫⁻ t, ∫⁻ x, ∫⁻ y, Φ x y t ∂ν ∂μ ∂ρ := by
-  have h1 (x : α) : ∫⁻ y, ∫⁻ t, Φ x y t ∂ρ ∂ν = ∫⁻ t, ∫⁻ y, Φ x y t ∂ν ∂ρ :=
-    lintegral_lintegral_swap
-      (hΦ.comp (by fun_prop : Measurable fun p : β × γ => ((x, p.2), p.1))).aemeasurable
-  simp_rw [h1]
-  exact lintegral_lintegral_swap (hΦ.lintegral_prod_right'
-    (f := fun p : (α × γ) × β => Φ p.1.1 p.2 p.1.2)).aemeasurable
-
 /-- The double lower integral over the pairs `y < t < x` in `[α, β]`. -/
 private theorem setLIntegral_setLIntegral_ite_lt {α β t : ℝ} (ht : t ∈ Icc α β)
     (K : ℝ → ℝ → ℝ≥0∞) :
@@ -217,12 +204,12 @@ private theorem lintegral_lintegral_lintegral_Ioo_mul_le {α β : ℝ} {T : Set 
   set K : ℝ → ℝ → ℝ≥0∞ := fun x y =>
     ENNReal.ofReal (H' x - H' y) * (ENNReal.ofReal (q x) * ENNReal.ofReal (q y)) with hK
   have hKm : Measurable (Function.uncurry K) := by simp only [hK]; fun_prop
-  have hΦm : Measurable fun p : (ℝ × ℝ) × ℝ =>
-      if p.2 < p.1.2 ∧ p.1.2 < p.1.1 then G p.1.2 * K p.1.1 p.2 else 0 := by
+  have hΦm : Measurable fun p : ℝ × (ℝ × ℝ) =>
+      if p.2.2 < p.1 ∧ p.1 < p.2.1 then G p.1 * K p.2.1 p.2.2 else 0 := by
     simp only [hK]
     refine Measurable.ite ?_ (by fun_prop) measurable_const
-    exact (measurableSet_lt measurable_snd measurable_fst.snd).inter
-      (measurableSet_lt measurable_fst.snd measurable_fst.fst)
+    exact (measurableSet_lt measurable_snd.snd measurable_fst).inter
+      (measurableSet_lt measurable_fst measurable_snd.fst)
   have hA (x) (hx : x ∈ I) (y) (hy : y ∈ I) : (∫⁻ t in Ioo y x, G t) * K x y =
       ∫⁻ t in I, if y < t ∧ t < x then G t * K x y else 0 := by
     have hsub : Ioo y x ∩ I = Ioo y x :=
@@ -235,7 +222,8 @@ private theorem lintegral_lintegral_lintegral_Ioo_mul_le {α β : ℝ} {T : Set 
         setLIntegral_congr_fun measurableSet_Icc fun x hx =>
           setLIntegral_congr_fun measurableSet_Icc fun y hy => hA x hx y hy
     _ = ∫⁻ t in I, ∫⁻ x in I, ∫⁻ y in I, if y < t ∧ t < x then G t * K x y else 0 :=
-        lintegral_lintegral_lintegral_rotate hΦm
+        TauCeti.lintegral_lintegral_lintegral_rotate (k := fun t p =>
+          if p.2 < t ∧ t < p.1 then G t * K p.1 p.2 else 0) hΦm
     _ = ∫⁻ t in I, G t * ∫⁻ x in Ioc t β, ∫⁻ y in Ico α t, K x y := by
         refine setLIntegral_congr_fun measurableSet_Icc fun t ht => ?_
         refine (setLIntegral_setLIntegral_ite_lt ht _).trans (Eq.trans ?_
@@ -556,8 +544,8 @@ private theorem continuousOn_Icc_of_lintegral_mul_lt_top {s : Set ℝ} {H w f f'
   exact eq_add_of_sub_eq' (hf α (hsub (left_mem_Icc.2 hab)) x (hsub hx)).symm
 
 /-- The tilted measure as a density with the normalization as a factor in `ℝ≥0∞`. -/
-theorem Measure.tilted_eq_withDensity_inv_mul {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NeZero μ] {f : α → ℝ} (hf : Integrable (fun x => Real.exp (f x)) μ) :
+private theorem Measure.tilted_eq_withDensity_inv_mul {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NeZero μ] {f : α → ℝ} (hf : Integrable (fun x => Real.exp (f x)) μ) :
     μ.tilted f = μ.withDensity fun x =>
       (ENNReal.ofReal (∫ x, Real.exp (f x) ∂μ))⁻¹ * ENNReal.ofReal (Real.exp (f x)) := by
   refine congrArg μ.withDensity (funext fun x => ?_)

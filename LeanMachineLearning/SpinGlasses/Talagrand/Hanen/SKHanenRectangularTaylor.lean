@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenPairingBasic
 public import LeanMachineLearning.Optimization.Renormalization.PairingBlocks
@@ -115,7 +116,8 @@ theorem sk_hanen_rect_product_taylor {Θ : Set (ℝ × ℝ × ℝ)}
   set η := fun σ : Fin n → Fin (N + 1) → ℤˣ => ∏ w : Fin (2 * m),
     ((σ (pairMap w).1 (Fin.last N) : ℝ) - (σ (pairMap w).2 (Fin.last N) : ℝ))
   have hη (σ : Fin n → Fin (N + 1) → ℤˣ) : |η σ| ≤ 2 ^ (2 * m) := by
-    simpa using abs_prod_units_sub_le_two_pow (fun w => σ (pairMap w).1 (Fin.last N))
+    simpa using Int.abs_prod_units_cast_sub_le_two_pow (R := ℝ) univ
+      (fun w => σ (pairMap w).1 (Fin.last N))
       (fun w => σ (pairMap w).2 (Fin.last N))
   have hmoment : skCavityPathMean N n β q h 1 (fun σ => (η σ * fhat (fun r => σ r (Fin.last N)) *
       F (fun r i => σ r i.castSucc)) ^ 2) ≤ (C * M ^ 2) / ((N : ℝ) + 1) ^ m := by

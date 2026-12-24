@@ -125,8 +125,8 @@ theorem sk_global_feedback_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnifo
     (κ := {u : V // u ≠ p}) hxy (ι := fun _ => Unit) (fun _ _ => (1 : ℝ))
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E ν ν₂ qhat
-  have ht := hC β h q hx N (fun u _ => e (.inl u.val)) (fun u _ => e (.inr u.val))
-    (fun u _ => e.injective.ne (by simp))
+  have ht := hC β h q qhat hx rfl N (fun u _ => e (.inl u.val)) (fun u _ => e (.inr u.val))
+    (fun u _ => e.injective.ne (by simp)) _ fun _ => rfl
   have hcard : Fintype.card {u : V // u ≠ p} + 2 = Fintype.card V + 1 := by
     have h0 : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨p⟩
     have : Fintype.card {u : V // u ≠ p} = Fintype.card V - 1 := Set.card_ne_eq p

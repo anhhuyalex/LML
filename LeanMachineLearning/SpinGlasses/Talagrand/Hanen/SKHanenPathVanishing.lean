@@ -282,12 +282,12 @@ theorem iteratedDerivWithin_skCavityPathMean_zero_vanishing (N m n : ℕ) (β q 
     (fun u hu v hv huv => (hdisj u hu v hv huv).imp ι.injective.ne
       (.imp ι.injective.ne (.imp ι.injective.ne ι.injective.ne)))
     (J.map ι) (skCavityChoiceEndpoints m n c)
-    ((card_biUnion_pairs_inter_map ι V pairMap J).trans_le hcard) hr
+    ((Finset.card_biUnion_pairs_inter_map ι V pairMap J).trans_le hcard) hr
     (fun ρ => F (fun r => ρ (ι r)) * ∏ r : Fin m, ((N + 1 : ℝ)⁻¹ *
       (∑ i : Fin N, (ρ (skCavityChoiceEndpoints m n c r).1 i : ℝ) *
         (ρ (skCavityChoiceEndpoints m n c r).2 i : ℝ)) - q))
     (fun ε => fhat (fun r => ε (ι r)))
-    (apply_update_comp_injective_eq ι.injective V pairMap fhat hfhat)
+    (Finset.apply_update_comp_eq_of_mem_biUnion_pairs ι.injective V pairMap fhat hfhat)
   refine Eq.trans (congrArg (skCavityPathMean N _ β q h 0) (funext fun σ => ?_)) key
   simp only [Finset.prod_map, ι]
   ring

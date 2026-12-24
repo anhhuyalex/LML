@@ -50,6 +50,35 @@ end FreeEnergyNotation
 
 open scoped FreeEnergyNotation
 
+/-- The observable of (5.77), a function of the spins and the fields of the replicas, is measurable
+and bounded. -/
+private theorem measurable_and_exists_abs_pairTriple_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
+    (hu : PairPotential u w w₁ D) {ι : Type*} [Finite ι] {N M : ℕ}
+    (F : (ι → Fin (N + 1) → ℤˣ) → ℝ) (k₀ k₁ k₂ : Fin M) (a b : ι) :
+    (Measurable fun x : ι → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => F (fun l => (x l).1) *
+      ((((x a).1 (Fin.last N) : ℤ) : ℝ) * (((x b).1 (Fin.last N) : ℤ) : ℝ) *
+        (w ((x a).2 k₀) ((x a).2 k₁) * w ((x b).2 k₀) ((x b).2 k₂)))) ∧
+    ∃ C : ℝ, ∀ x : ι → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ), |F (fun l => (x l).1) *
+      ((((x a).1 (Fin.last N) : ℤ) : ℝ) * (((x b).1 (Fin.last N) : ℤ) : ℝ) *
+        (w ((x a).2 k₀) ((x a).2 k₁) * w ((x b).2 k₀) ((x b).2 k₂)))| ≤ C := by
+  have := Fintype.ofFinite ι
+  obtain ⟨C, hC⟩ := exists_abs_le_of_finite F
+  have hs (c : ι) : Measurable fun x : ι → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
+      (((x c).1 (Fin.last N) : ℤ) : ℝ) :=
+    (measurable_of_finite fun σ : Fin (N + 1) → ℤˣ => ((σ (Fin.last N) : ℤ) : ℝ)).comp
+      (measurable_fst.comp (measurable_pi_apply c))
+  have hw (c : ι) (k l : Fin M) : Measurable fun x : ι → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
+      w ((x c).2 k) ((x c).2 l) :=
+    hu.measurable_partial.comp (f := fun x : ι → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
+      ((x c).2 k, (x c).2 l)) (by fun_prop)
+  refine ⟨((measurable_of_finite F).comp (measurable_pi_iff.2 fun l =>
+    measurable_fst.comp (measurable_pi_apply l))).mul
+      (((hs a).mul (hs b)).mul ((hw a k₀ k₁).mul (hw b k₀ k₂))), C * (D * D), fun x => ?_⟩
+  simp only [abs_mul, abs_unit_intCast, one_mul]
+  exact mul_le_mul (hC _) (mul_le_mul (hu.abs_partial_le _ _) (hu.abs_partial_le _ _)
+    (abs_nonneg _) hu.D_nonneg) (mul_nonneg (abs_nonneg _) (abs_nonneg _))
+    ((abs_nonneg _).trans (hC fun l => (x l).1))
+
 /-- **(5.77) for the interpolating system.** Let `u` be a symmetric two-body potential with the
 bounds `D ≥ 1` of `PairPotentialTwo`, `c₀ (M/(N+1)) D ≤ 1`, `q, s ∈ [0, 1]`, `α = (M-3)/(N+1)`,
 `γ` a fixed point of the operator `T_{α,q}` of (5.67) and `r*` its number. For distinct
@@ -97,52 +126,29 @@ theorem exists_abs_sub_interpPairTripleKernel_le :
           √(𝔼ᵢ[ι]⟨F (fun l => (τ l).1) ^ 2⟩[N, M, ω, τ;
             pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s]) := by
   obtain ⟨c0, L0, hc0, hL0, H⟩ := exists_abs_sub_pairTripleKernelBg_le
-  refine ⟨c0, L0, hc0, hL0, ?_⟩
-  intro u w w₁ w₂ w₁₁ w₁₂ w₂₂ D hu hsymm n
+  refine ⟨c0, L0, hc0, hL0, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm n => ?_⟩
   obtain ⟨Kc, hKc, Hn⟩ := H hu hsymm n
   refine ⟨Kc, hKc, ?_⟩
   intro ι _ hι N M k₀ k₁ k₂ a b h01 h02 h12 hab α hα hc hD1 q r s hq hs γ hγ F
   have hP := hu.toPairPotential
   have hV := hP.toField (M := M) (1 / ((N : ℝ) + 1))
-  have hD : 0 ≤ D := hP.D_nonneg
+  have hD := hP.D_nonneg
   obtain ⟨φ, -, hcφ, hsφ⟩ := exists_cos_sin_eq_sqrt hs.1 hs.2
-  -- the removed constraints and the density `α`
-  let J : Finset (Fin M) := {k₀, k₁, k₂}
-  have hJcard : J.card = 3 := Finset.card_eq_three.2 ⟨k₀, k₁, k₂, h01, h02, h12, rfl⟩
-  have hJM : J.card ≤ M := by simpa using Finset.card_le_univ J
-  have hJK : α = ((Jᶜ).card : ℝ) / ((N : ℝ) + 1) := by
-    rw [hα, Finset.card_compl, Fintype.card_fin, Nat.cast_sub hJM, hJcard]
-    push_cast
-    ring
+  -- the density `α` of the constraints that stay
+  have hJ := Finset.card_add_card_compl ({k₀, k₁, k₂} : Finset (Fin M))
+  rw [Finset.card_eq_three.2 ⟨k₀, k₁, k₂, h01, h02, h12, rfl⟩, Fintype.card_fin] at hJ
+  have hJK : α = ((({k₀, k₁, k₂} : Finset (Fin M))ᶜ).card : ℝ) / ((N : ℝ) + 1) :=
+    hα.trans (congrArg (· / _) (sub_eq_of_eq_add' (by exact_mod_cast hJ.symm)))
   -- the pointwise bound (5.77) at `t = 1` for every `z'`
   have hpt (z' : Fin (N + 1) → ℝ) := Hn hι (k₀ := k₀) (k₁ := k₁) (k₂ := k₂) (a := a) (b := b)
-    (J := J) (K := Jᶜ) rfl rfl h01 h02 h12 hab 1 hJK hc hD1
+    rfl rfl h01 h02 h12 hab 1 hJK hc hD1
     (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) (t := 1) (φ := φ)
     ⟨zero_le_one, le_rfl⟩ hq hγ
     (fun σ => F (fun l => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (σ l).1 (σ l).2))
   -- the four `z'`-averages
-  obtain ⟨CF, hCF⟩ := exists_abs_le_of_finite F
-  have hX := integrable_and_integral_cavityBg_one_eq_interp (R := ι) hV.measurable J q r s φ
-    hcφ hsφ 1 (G := fun x => F (fun l => (x l).1) *
-      ((((x a).1 (Fin.last N) : ℤ) : ℝ) * (((x b).1 (Fin.last N) : ℤ) : ℝ) *
-        (w ((x a).2 k₀) ((x a).2 k₁) * w ((x b).2 k₀) ((x b).2 k₂))))
-    (by
-      have hw := hP.measurable_partial
-      refine ((measurable_of_finite F).comp (measurable_pi_iff.2 fun l =>
-        measurable_fst.comp (measurable_pi_apply l))).mul (Measurable.mul ?_ ?_)
-      · exact ((measurable_of_finite fun σ : Fin (N + 1) → ℤˣ =>
-          (((σ (Fin.last N) : ℤ) : ℝ))).comp (measurable_fst.comp (measurable_pi_apply a))).mul
-          ((measurable_of_finite fun σ : Fin (N + 1) → ℤˣ =>
-          (((σ (Fin.last N) : ℤ) : ℝ))).comp (measurable_fst.comp (measurable_pi_apply b)))
-      · exact (hw.comp (f := fun x : ι → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
-          ((x a).2 k₀, (x a).2 k₁)) (by fun_prop)).mul
-          (hw.comp (f := fun x : ι → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
-          ((x b).2 k₀, (x b).2 k₂)) (by fun_prop)))
-    (C := CF * (D * D)) fun x => by
-      simp only [abs_mul, abs_unit_intCast, one_mul]
-      exact mul_le_mul (hCF fun l => (x l).1) (mul_le_mul (hP.abs_partial_le _ _)
-        (hP.abs_partial_le _ _) (abs_nonneg _) hD) (mul_nonneg (abs_nonneg _) (abs_nonneg _))
-        ((abs_nonneg _).trans (hCF fun l => (x l).1))
+  obtain ⟨hGm, CG, hGC⟩ := measurable_and_exists_abs_pairTriple_le hP F k₀ k₁ k₂ a b
+  have hX := integrable_and_integral_cavityBg_one_eq_interp (R := ι) hV.measurable
+    {k₀, k₁, k₂} q r s φ hcφ hsφ 1 hGm hGC
   have hY := integrable_and_integral_bgEff_one_eq_interp (N := N) (R := ι) hV.measurable
     hV.le q r s φ hcφ hsφ 1 (fun τ' => ((((τ' a) (Fin.last N) : ℤ) : ℝ) *
       (((τ' b) (Fin.last N) : ℤ) : ℝ)) * F τ')
@@ -167,8 +173,7 @@ theorem exists_abs_sub_interpPairTripleKernel_le :
     (ae_of_all _ fun z' => integral_nonneg fun p => integral_nonneg fun σ => sq_nonneg _)
     (ae_of_all _ hpt)
   beta_reduce at key
-  rw [integral_sub (hX.1.const_mul (α ^ 3)) (hY.1.const_mul (α * rStar[q, γ])),
+  rwa [integral_sub (hX.1.const_mul (α ^ 3)) (hY.1.const_mul (α * rStar[q, γ])),
     integral_const_mul, integral_const_mul, hX.2, hY.2, hA.2, hB.2] at key
-  exact key
 
 end SpinGlasses

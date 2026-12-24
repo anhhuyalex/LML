@@ -229,18 +229,13 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
   have h91 := H1' (N := N) (M := M) (by rw [← hα]; exact hc9) q
   rw [← hα] at h91
   have hV := hP.toField (M := M) (1 / ((N : ℝ) + 1))
-  have h8 : α ^ 3 ≤ 8 := by
-    have := pow_le_pow_left₀ hαM hα2 3
-    norm_num at this
-    exact this
+  have h8 : α ^ 3 ≤ 8 := (pow_le_pow_left₀ hαM hα2 3).trans_eq (by norm_num)
   have hC0 : 0 ≤ 2 * (α ^ 3 * D ^ 2) := by positivity
-  have hT : ∀ (s : ℝ) (ω : InterpDisorder N M) (τ : Fin 2 → InterpState N M),
-      |interpPairProduct N M w q s ω τ - r| ≤ 2 * (α ^ 3 * D ^ 2) := fun s ω τ => by
-    have h1 := abs_interpPairProduct_le hP.abs_partial_le N M q s ω τ
-    rw [← hα] at h1
-    refine (abs_sub _ _).trans ?_
-    rw [abs_of_nonneg hr0]
-    linarith
+  have hT (s : ℝ) (ω : InterpDisorder N M) (τ : Fin 2 → InterpState N M) :
+      |interpPairProduct N M w q s ω τ - r| ≤ 2 * (α ^ 3 * D ^ 2) := by
+    rw [two_mul, hα]
+    exact (abs_sub _ _).trans (add_le_add (abs_interpPairProduct_le hP.abs_partial_le N M q s ω τ)
+      ((abs_of_nonneg hr0).trans_le (hα ▸ hrle)))
   have hsq : 0 < √((N : ℝ) + 1) := Real.sqrt_pos.2 hℓ
   have hmain :
       |pFree[N, M, u] - interpPressure N M (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) q r 0 +
@@ -254,13 +249,8 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
     exact mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right h8 (sq_nonneg D)) (Real.sqrt_nonneg _)
   rw [interpPressure_zero hV.measurable hV.abs_le q r] at hmain
-  have e : pFree[N, M, u] - (Wfun[u, α, q] - r / 2 * (1 - q) +
-      ∫ z : ℝ, Real.log (Real.cosh (z * √r)) ∂gaussianReal 0 1 + Real.log 2) =
-      (pFree[N, M, u] - (Real.log 2 + (∫ z, Real.log (Real.cosh (z * √r)) ∂gaussianReal 0 1) +
-        pStar[N, M, u, q]) + r / 2 * (1 - q)) + (pStar[N, M, u, q] - Wfun[u, α, q]) := by ring
-  rw [e]
-  refine (abs_add_le _ _).trans ?_
   rw [add_div]
-  exact (add_le_add hmain h91).trans_eq (add_comm _ _)
+  rw [abs_le] at h91 hmain ⊢
+  constructor <;> linarith [h91.1, h91.2, hmain.1, hmain.2]
 
 end SpinGlasses

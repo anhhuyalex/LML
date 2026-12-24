@@ -35,28 +35,25 @@ theorem sk_cavity_pair_lincomb_expansion_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     (n : ℕ) {κ : Type*} [Fintype κ] {x y : Fin n} (hxy : x ≠ y)
     {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qhat →
       ∀ (N : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
-    let F : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j : κ, ∑ i : ι j,
-      c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
-        fun v : Fin N => (ρ (b j i) v : ℝ)) - q)
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let ν₂ : ((Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qhat : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    |ν (fun σ => F (fun r i => σ r i.castSucc) *
-        ((σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ) - q)) -
+      ∀ F : (Fin n → Fin N → ℤˣ) → ℝ, (∀ ρ, F ρ = ∏ j : κ, ∑ i : ι j,
+        c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
+          fun v : Fin N => (ρ (b j i) v : ℝ)) - q)) →
+    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, F (fun r i => σ r i.castSucc) *
+          ((σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ) - q)
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
         (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y j) *
-          ν₂ (fun σ => F (fun r i => σ (some (some r)) i.castSucc) *
-            ((N + 1 : ℝ)⁻¹ *
+          ∫ g, ∫ σ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
+            F (fun r i => σ (some (some r)) i.castSucc) * ((N + 1 : ℝ)⁻¹ *
               ((fun i : Fin N => (σ (skCavityReplicaPairMap j).1 i.castSucc : ℝ)) ⬝ᵥ
-                fun i : Fin N => (σ (skCavityReplicaPairMap j).2 i.castSucc : ℝ)) - q)))| ≤
+                fun i : Fin N => (σ (skCavityReplicaPairMap j).2 i.castSucc : ℝ)) - q)
+          ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
+            Measure.count.tilted ((skEnergy% N β h) g))
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card κ + 2 : ℕ) : ℝ) / 2) := by
   obtain ⟨H, hH0, hH⟩ := sk_cavity_lincomb_sq_le_finset hΘ univ 2 c
   obtain ⟨C₀, hC₀0, hC₀⟩ :=
@@ -70,20 +67,21 @@ theorem sk_cavity_pair_lincomb_expansion_uniform
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
   refine ⟨C₀ + (∑ j, |skCavityReplicaPairWeight n j|) * (A₀ * C₁), by positivity, ?_⟩
-  intro β h q hx N a b hab F E ν ν₂ qhat
+  intro β h q qhat hx hhat N a b hab F hF
   have hfix := hΘ.fixedPoint hx
   have hq := fixedPoint_mem_Icc hfix
-  have hhat := integral_tanh_pow_mul_z_sqrt_eq β q h 4
   have ht := (hC₀ β h q hx N (fun σ => F (fun r i => σ r i.castSucc) *
     ((σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ) - q)) (by
-      simpa only [F, card_univ, mul_comm (_ - q) (∏ _, _)] using
+      simpa only [hF, card_univ, mul_comm (_ - q) (∏ _, _)] using
         hH β h q hx N n a b (fun j _ => hab j) _
           fun σ => Int.abs_units_cast_mul_sub_le_two _ _ hq)).2
   have hz := sk_cavity_decoupled_pair_zero N β q h
     ((integral_tanh_pow_mul_z_sqrt_eq β q h 2).trans hfix) hxy F
-  have hl := sk_cavity_deriv_zero_pair N n β q h hfix qhat hhat.symm hxy F
+  have hl := sk_cavity_deriv_zero_pair N n β q h hfix qhat
+    ((integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm.trans hhat) hxy F
   simp only [] at ht hz hl
   rw [hz, hl, sub_zero] at ht
+  obtain rfl : (fun ρ => _) = F := (funext hF).symm
   have hv (j : SKCavityReplicaPair n) := hC₁ β h q hx N
     (fun | none => fun _ => (skCavityReplicaPairMap j).1 | some k => fun i => some (some (a k i)))
     (fun | none => fun _ => (skCavityReplicaPairMap j).2 | some k => fun i => some (some (b k i)))
@@ -91,7 +89,7 @@ theorem sk_cavity_pair_lincomb_expansion_uniform
       | none, _, _ => skCavityReplicaPair_ne j
       | some k, _, i => by simpa using hab k i) _ fun _ => rfl
   have hs := abs_sum_skCavityBCoef_mul_sub_le (β := β) (qhat := qhat) hq
-    (integral_tanh_pow_mem_Icc (by decide) _) x y fun j => (abs_sub_comm _ _).trans_le (hv j)
+    (hhat ▸ integral_tanh_pow_mem_Icc (by decide) _) x y fun j => (abs_sub_comm _ _).trans_le (hv j)
   have h1 (z : ℝ) : ∑ _i : (none : Option κ).elim PUnit ι, z = z :=
     Fintype.sum_unique fun _ : PUnit => z
   simp only [Fintype.prod_option, card_univ, Fintype.card_option, h1, one_mul,

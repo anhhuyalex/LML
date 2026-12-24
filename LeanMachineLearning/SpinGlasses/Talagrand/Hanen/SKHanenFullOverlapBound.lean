@@ -92,12 +92,11 @@ theorem sk_eta_full_overlap_shift_bound {Θ : Set (ℝ × ℝ × ℝ)}
     (hΘ : IsUniformlyReplicaSymmetric Θ)
     (n s m : ℕ) (L : ℝ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ), (β, h, q) ∈ Θ →
-      ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n)
-      (_ : ∀ u v : Fin s, u ≠ v →
+      ∀ (N : ℕ) (pairMap : Fin s → Fin n × Fin n),
+      (∀ u v : Fin s, u ≠ v →
         (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
-        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2)
-      (x y : Fin m → Fin n) (_ : ∀ j, x j ≠ y j)
-      (_ : |q - q'| ≤ L / ((N : ℝ) + 1)),
+        (pairMap u).2 ≠ (pairMap v).1 ∧ (pairMap u).2 ≠ (pairMap v).2) →
+      ∀ x y : Fin m → Fin n, (∀ j, x j ≠ y j) → |q - q'| ≤ L / ((N : ℝ) + 1) →
       |skCavityPathMean N n β q h 1 (fun σ =>
           (∏ w : Fin s, (((σ (pairMap w).1 (Fin.last N) : ℤˣ) : ℝ) -
             ((σ (pairMap w).2 (Fin.last N) : ℤˣ) : ℝ))) *

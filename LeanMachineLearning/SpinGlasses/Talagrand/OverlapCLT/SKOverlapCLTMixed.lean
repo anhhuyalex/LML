@@ -28,7 +28,7 @@ open scoped BigOperators Real Nat
 namespace SpinGlasses
 
 /-- The sizes of the classes partition the selected factors. -/
-theorem card_filter_eq_sum_class {J ι : Type*} [Fintype ι] [DecidableEq ι] (s : Finset J)
+private theorem card_filter_eq_sum_class {J ι : Type*} [Fintype ι] [DecidableEq ι] (s : Finset J)
     (P : J → Prop) [DecidablePred P] (f : J → ι) :
     (s.filter P).card = ∑ k : ι, (s.filter fun j => P j ∧ f j = k).card := by
   rw [Finset.card_eq_sum_card_fiberwise (f := f) (s := s.filter P) (t := Finset.univ)
@@ -38,8 +38,8 @@ theorem card_filter_eq_sum_class {J ι : Type*} [Fintype ι] [DecidableEq ι] (s
 
 /-- Removing the factors with two centred replicas does not change a class of factors with one
 centred replica. -/
-theorem filter_filter_not_and_eq_filter {J R : Type*} [DecidableEq R] (L S : J → Bool) (a : J → R)
-    (s : Finset J) (k : R) :
+private theorem filter_filter_not_and_eq_filter {J R : Type*} [DecidableEq R] (L S : J → Bool)
+    (a : J → R) (s : Finset J) (k : R) :
     ((s.filter fun j => ¬(L j = true ∧ S j = true)).filter
       fun j => (L j = true ∧ S j = false) ∧ a j = k) =
       s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k := by
@@ -48,7 +48,7 @@ theorem filter_filter_not_and_eq_filter {J R : Type*} [DecidableEq R] (L S : J �
 
 /-- The factors without a centred replica are those left after removing the factors with one and
 with two centred replicas. -/
-theorem filter_not_filter_not_and_eq_filter {J : Type*} (L S : J → Bool)
+private theorem filter_not_filter_not_and_eq_filter {J : Type*} (L S : J → Bool)
     (s : Finset J) (hnorm : ∀ j ∈ s, ¬(L j = true ∧ S j = true) → S j = false) :
     ((s.filter fun j => ¬(L j = true ∧ S j = true)).filter
       fun j => ¬(L j = true ∧ S j = false)) = s.filter fun j => L j = false ∧ S j = false := by
@@ -59,7 +59,7 @@ theorem filter_not_filter_not_and_eq_filter {J : Type*} (L S : J → Bool)
 
 /-- The factors other than the pairs are the single factors, sorted by the label of the centred
 replica, and the global factors. -/
-theorem card_filter_not_and_eq_sum_class_add {J R : Type*} [Fintype R] [DecidableEq R]
+private theorem card_filter_not_and_eq_sum_class_add {J R : Type*} [Fintype R] [DecidableEq R]
     (L S : J → Bool) (a : J → R) (s : Finset J)
     (hnorm : ∀ j ∈ s, ¬(L j = true ∧ S j = true) → S j = false) :
     (s.filter fun j => ¬(L j = true ∧ S j = true)).card =
@@ -70,8 +70,8 @@ theorem card_filter_not_and_eq_sum_class_add {J R : Type*} [Fintype R] [Decidabl
   simp only [filter_filter_not_and_eq_filter L S a s]
 
 /-- The mean of a product of factors with the same constant value. -/
-theorem integral_prod_eq_pow_card {Ω J 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {s : Finset J} {f : J → Ω → 𝕜} {c : 𝕜}
+private theorem integral_prod_eq_pow_card {Ω J 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {s : Finset J} {f : J → Ω → 𝕜} {c : 𝕜}
     (h : ∀ j ∈ s, ∀ ω, f j ω = c) : ∫ ω, ∏ j ∈ s, f j ω ∂μ = c ^ s.card := by
   simp [prod_eq_pow_card fun j hj => h j hj _]
 

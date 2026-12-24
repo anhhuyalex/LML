@@ -100,10 +100,12 @@ theorem abs_hanen_leading_term_sub_le_of_close (p : ℕ) {t b x y B Jm J Cδ CJ 
   have hd : |4 * (t⁻¹ + b * (x / t)) - 4 * (t⁻¹ + b * (y / t))| ≤
       4 * (1 + B * B) / t * (B * (Cδ / √t)) := by
     have h0 : 0 ≤ Cδ / √t := (abs_nonneg _).trans hxy
-    rw [show 4 * (t⁻¹ + b * (x / t)) - 4 * (t⁻¹ + b * (y / t)) = 4 / t * (b * (x - y)) by ring,
-      abs_mul, abs_mul, abs_of_pos (by positivity : 0 < 4 / t), abs_of_nonneg hb.1]
-    refine mul_le_mul ?_ (mul_le_mul hb.2 hxy (abs_nonneg _) hB)
-      (mul_nonneg hb.1 (abs_nonneg _)) (by positivity)
+    have he : |4 * (t⁻¹ + b * (x / t)) - 4 * (t⁻¹ + b * (y / t))| = 4 / t * (b * |x - y|) := by
+      have h := abs_mul (4 / t) (b * (x - y))
+      rw [abs_of_pos (div_pos four_pos ht), abs_mul b, abs_of_nonneg hb.1] at h
+      exact (congrArg abs (by ring)).trans h
+    refine he.trans_le (mul_le_mul ?_ (mul_le_mul hb.2 hxy (abs_nonneg _) hB)
+      (mul_nonneg hb.1 (abs_nonneg _)) (by positivity))
     gcongr
     nlinarith only [mul_nonneg hB hB]
   refine (abs_pow_mul_sub_pow_mul_le (hbd x hx) (hbd y hy) hd hJ1 hJ p).trans_eq ?_
@@ -284,15 +286,14 @@ theorem gaussian_moment_eq_rescaled_leading_bracket (p : ℕ) (t b α A J card a
     (hA : A = α / (1 - b * α)) (hcard : card = a2p) :
     a2p * (b / (t * (1 - b * α))) ^ p * J ^ 2 =
       (2⁻¹) ^ (2 * p) * (b ^ p * J * (card * ((4 * (t⁻¹ + b * (A / t))) ^ p * J))) := by
-  have e1 : t⁻¹ + b * (A / t) = 1 / (t * (1 - b * α)) := by
+  have e1 : b * (t⁻¹ + b * (A / t)) = b / (t * (1 - b * α)) := by
     rw [hA]; field_simp; ring
   have h44 : (2⁻¹ : ℝ) ^ (2 * p) * 4 ^ p = 1 := by
     rw [pow_mul, ← mul_pow]; norm_num
-  rw [e1, hcard, show b / (t * (1 - b * α)) = b * (1 / (t * (1 - b * α))) by ring, mul_pow,
-    mul_pow]
-  calc a2p * (b ^ p * (1 / (t * (1 - b * α))) ^ p) * J ^ 2
-      = ((2⁻¹ : ℝ) ^ (2 * p) * 4 ^ p) * (a2p * (b ^ p * (1 / (t * (1 - b * α))) ^ p) * J ^ 2) := by
-        rw [h44]; ring
-    _ = _ := by ring
+  rw [← e1, hcard]
+  calc a2p * (b * (t⁻¹ + b * (A / t))) ^ p * J ^ 2
+      = ((2⁻¹ : ℝ) ^ (2 * p) * 4 ^ p) * (a2p * (b * (t⁻¹ + b * (A / t))) ^ p * J ^ 2) := by
+        rw [h44, one_mul]
+    _ = _ := by simp only [mul_pow]; ring
 
 end SpinGlasses

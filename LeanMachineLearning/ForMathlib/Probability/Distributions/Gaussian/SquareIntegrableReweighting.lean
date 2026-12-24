@@ -33,7 +33,7 @@ namespace ProbabilityTheory
 weight on a probability space `(S, G)` whose second moments in `ω` are at most `B` for every `s`. If
 the weight is replaced by its minimum with `L ≥ c`, then the mean of the normalized average of
 bounded functions `F ω` of `r` replicas changes by at most `M r (2 / c) B / L`. -/
-theorem norm_integral_normalized_average_sub_min_le {R S Ω : Type*} [Fintype R]
+private theorem norm_integral_normalized_average_sub_min_le {R S Ω : Type*} [Fintype R]
     [MeasurableSpace S] [MeasurableSpace Ω] {G : Measure S} [IsProbabilityMeasure G]
     {P : Measure Ω} [IsProbabilityMeasure P] {W : Ω → S → ℝ} (hW : Measurable (uncurry W))
     {c L B M : ℝ} (hc : 0 < c) (hcL : c ≤ L) (hWc : ∀ ω s, c ≤ W ω s)

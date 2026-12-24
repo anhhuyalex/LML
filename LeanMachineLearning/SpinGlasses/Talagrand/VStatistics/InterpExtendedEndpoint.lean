@@ -204,95 +204,43 @@ theorem integrable_and_integral_cavityBg_one_eq_interp {R : Type*} [Fintype R]
     ∫ ω, ∫ τ : R → InterpState N M, G (fun l => ((τ l).1, interpField N M q s ω (τ l)))
       ∂(Measure.pi fun _ : R => (interpBase N M).tilted (interpEnergy N M V q r s ω))
       ∂interpDisorderLaw N M := by
-  let ν := ((Measure.count : Measure (PerceptronSpin N)).prod
-    (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
-    (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-  let P := (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-    gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-  let Tz : (Fin (N + 1) → ℝ) × (SmartPathDisorder N M × (Fin M → ℝ)) → InterpDisorder N M :=
-    fun w => ((snocCols[w.2.1.1.1, w.2.1.1.2], w.2.2), w.1)
-  let Tξ : SmartPathState N M × (Fin M → ℝ) → InterpState N M := fun x => (snocSpin[x.1.1], x.2)
-  let h : InterpDisorder N M → (R → InterpState N M) → ℝ :=
-    fun ω τ => G (fun l => ((τ l).1, interpField N M q s ω (τ l)))
-  have hTz := measurePreserving_snocCols_interpDisorder (N := N) (M := M) v
-  have hTξm : Measurable Tξ :=
-    ((measurable_of_countable fun σ : PerceptronSpin N =>
+  have hTξ : MeasurePreserving (fun x : SmartPathState N M × (Fin M → ℝ) =>
+      ((snocSpin[x.1.1], x.2) : InterpState N M))
+      (((Measure.count : Measure (PerceptronSpin N)).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)) (interpBase N M) :=
+    ⟨((measurable_of_countable fun σ : PerceptronSpin N =>
       Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) σ.1 σ.2).comp
-      (measurable_fst.comp measurable_fst)).prodMk measurable_snd
-  have hh : Measurable fun p : InterpDisorder N M × (R → InterpState N M) => h p.1 p.2 :=
+      (measurable_fst.comp measurable_fst)).prodMk measurable_snd, map_count_prod_prod_snocSpin⟩
+  have hh : Measurable fun p : InterpDisorder N M × (R → InterpState N M) =>
+      G fun l => ((p.2 l).1, interpField N M q s p.1 (p.2 l)) :=
     hG.comp (measurable_pi_iff.2 fun l =>
       (measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd)).prodMk
         (measurable_pi_iff.2 fun k => (measurable_interpField_uncurry N M q s k).comp
           (f := fun p : InterpDisorder N M × (R → InterpState N M) => (p.1, p.2 l))
           (measurable_fst.prodMk ((measurable_pi_apply l).comp measurable_snd))))
-  have hγ := measurable_interpEnergy_uncurry N M hV q r s
-  have hEn (w : (Fin (N + 1) → ℝ) × (SmartPathDisorder N M × (Fin M → ℝ))) :
-      (fun x => (∑ i, ((snocSpin[x.1.1] i : ℤˣ) : ℝ) *
-        (Real.sqrt (1 - s) * w.1 i * Real.sqrt r)) +
-        cavityFieldEnergyBg V J 1 q φ φ w.2.1 w.2.2 x) =
-      fun x => interpEnergy N M V q r s (Tz w) (Tξ x) :=
-    funext fun x => extField_add_cavityFieldEnergyBg_one_eq_interpEnergy V J q r s φ hc hs
-      w.2.1.1.1 w.2.1.1.2 w.2.1.2 w.2.2 w.1 x
-  have hF (w : (Fin (N + 1) → ℝ) × (SmartPathDisorder N M × (Fin M → ℝ)))
-      (σ : R → SmartPathState N M × (Fin M → ℝ)) :
-      G (fun l => (snocSpin[(σ l).1.1], cavityFieldVecBg J 1 q φ φ w.2.1 w.2.2 (σ l))) =
-        h (Tz w) (fun l => Tξ (σ l)) := by
-    refine congrArg G (funext fun l => Prod.ext rfl ?_)
-    exact cavityFieldVecBg_one_eq_interpField J q s φ hc hs w.2.1.1.1 w.2.1.1.2 w.2.1.2 w.2.2 w.1
-      (σ l)
-  have hinner (w : (Fin (N + 1) → ℝ) × (SmartPathDisorder N M × (Fin M → ℝ))) :
-      ∫ σ : R → SmartPathState N M × (Fin M → ℝ),
-          G (fun l => (snocSpin[(σ l).1.1], cavityFieldVecBg J 1 q φ φ w.2.1 w.2.2 (σ l)))
-        ∂(Measure.pi fun _ : R => ((smartBase[extSpin[N, fun i =>
-          Real.sqrt (1 - s) * w.1 i * Real.sqrt r], M]).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-          (cavityFieldEnergyBg V J 1 q φ φ w.2.1 w.2.2)) =
-      ∫ σ, h (Tz w) (fun l => Tξ (σ l))
-        ∂(Measure.pi fun _ : R => ν.tilted fun x => interpEnergy N M V q r s (Tz w) (Tξ x)) := by
-    rw [tilted_smartBase_extSpin_prod, hEn w]
-    exact integral_congr_ae (ae_of_all _ fun σ => hF w σ)
-  have hTzm : Measurable Tz := hTz.measurable
-  have hEm : Measurable fun w : ((Fin (N + 1) → ℝ) × (SmartPathDisorder N M × (Fin M → ℝ))) ×
-      (SmartPathState N M × (Fin M → ℝ)) => interpEnergy N M V q r s (Tz w.1) (Tξ w.2) :=
-    Measurable.comp (g := fun w : InterpDisorder N M × InterpState N M =>
-      interpEnergy N M V q r s w.1 w.2) (f := fun w : ((Fin (N + 1) → ℝ) ×
-        (SmartPathDisorder N M × (Fin M → ℝ))) × (SmartPathState N M × (Fin M → ℝ)) =>
-          ((Tz w.1, Tξ w.2) : InterpDisorder N M × InterpState N M)) hγ
-      ((hTzm.comp measurable_fst).prodMk (hTξm.comp measurable_snd))
-  have hGm : Measurable fun w : ((Fin (N + 1) → ℝ) × (SmartPathDisorder N M × (Fin M → ℝ))) ×
-      (R → SmartPathState N M × (Fin M → ℝ)) => h (Tz w.1) (fun l => Tξ (w.2 l)) :=
-    Measurable.comp (g := fun w : InterpDisorder N M × (R → InterpState N M) => h w.1 w.2)
-      (f := fun w : ((Fin (N + 1) → ℝ) × (SmartPathDisorder N M × (Fin M → ℝ))) ×
-        (R → SmartPathState N M × (Fin M → ℝ)) =>
-          ((Tz w.1, fun l => Tξ (w.2 l)) : InterpDisorder N M × (R → InterpState N M))) hh
-      ((hTzm.comp measurable_fst).prodMk
-        (measurable_pi_iff.2 fun l => hTξm.comp ((measurable_pi_apply l).comp measurable_snd)))
-  have hint : Integrable (fun w : (Fin (N + 1) → ℝ) × (SmartPathDisorder N M × (Fin M → ℝ)) =>
-      ∫ σ, h (Tz w) (fun l => Tξ (σ l))
-        ∂(Measure.pi fun _ : R => ν.tilted fun x => interpEnergy N M V q r s (Tz w) (Tξ x)))
-      ((Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod P) :=
-    integrable_integral_pi_tilted_of_norm_le (μ := ν)
-      (E := fun w x => interpEnergy N M V q r s (Tz w) (Tξ x))
-      (G := fun w σ => h (Tz w) (fun l => Tξ (σ l))) hEm hGm.stronglyMeasurable (M := C)
-      fun w σ => by rw [Real.norm_eq_abs]; exact hGC _
-  have hν : ν.map Tξ = interpBase N M := map_count_prod_prod_snocSpin
-  have hzint : Integrable (fun z' => ∫ p, ∫ σ, h (Tz (z', p)) (fun l => Tξ (σ l))
-      ∂(Measure.pi fun _ : R => ν.tilted fun x => interpEnergy N M V q r s (Tz (z', p)) (Tξ x))
-      ∂P) (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := hint.integral_prod_left
-  refine ⟨hzint.congr (ae_of_all _ fun z' => ?_), ?_⟩
-  · exact integral_congr_ae (ae_of_all _ fun p => (hinner (z', p)).symm)
-  calc _ = ∫ z', ∫ p, ∫ σ, h (Tz (z', p)) (fun l => Tξ (σ l))
-          ∂(Measure.pi fun _ : R => ν.tilted fun x => interpEnergy N M V q r s (Tz (z', p))
-            (Tξ x)) ∂P ∂(Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) :=
-        integral_congr_ae (ae_of_all _ fun z' =>
-          integral_congr_ae (ae_of_all _ fun p => hinner (z', p)))
-    _ = ∫ w, ∫ σ, h (Tz w) (fun l => Tξ (σ l))
-          ∂(Measure.pi fun _ : R => ν.tilted fun x => interpEnergy N M V q r s (Tz w) (Tξ x))
-          ∂((Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod P) :=
-        (integral_prod _ hint).symm
-    _ = _ := integral_integral_pi_tilted_comp_of_map_eq (R := R) (ν := ν) (ν₀ := interpBase N M)
-        (Tz := Tz) (Tξ := Tξ) hTz.measurable hTξm hTz.map_eq hν (h := h)
-        (γ := fun ω x => interpEnergy N M V q r s ω x) hh hγ
+  have h := integrable_and_integral_integral_pi_tilted_comp_of_measurePreserving (R := R)
+    (measurePreserving_snocCols_interpDisorder (N := N) (M := M) v) hTξ
+    (h := fun ω τ => G fun l => ((τ l).1, interpField N M q s ω (τ l))) hh
+    (measurable_interpEnergy_uncurry N M hV q r s) fun _ _ => hGC _
+  have hEn (z' : Fin (N + 1) → ℝ) (p : SmartPathDisorder N M × (Fin M → ℝ)) :
+      ((smartBase[extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], M]).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
+          (cavityFieldEnergyBg V J 1 q φ φ p.1 p.2) =
+      (((Measure.count : Measure (PerceptronSpin N)).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
+        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted fun x => interpEnergy N M V q r s
+          ((snocCols[p.1.1.1, p.1.1.2], p.2), z') (snocSpin[x.1.1], x.2) := by
+    rw [tilted_smartBase_extSpin_prod]
+    exact congrArg _ (funext fun x =>
+      extField_add_cavityFieldEnergyBg_one_eq_interpEnergy V J q r s φ hc hs _ _ _ _ z' x)
+  have hY (z' : Fin (N + 1) → ℝ) (p : SmartPathDisorder N M × (Fin M → ℝ))
+      (x : SmartPathState N M × (Fin M → ℝ)) : cavityFieldVecBg J 1 q φ φ p.1 p.2 x =
+        interpField N M q s ((snocCols[p.1.1.1, p.1.1.2], p.2), z') (snocSpin[x.1.1], x.2) :=
+    cavityFieldVecBg_one_eq_interpField J q s φ hc hs _ _ _ _ z' x
+  simp only [← hY] at h
+  simp only [hEn]
+  exact h
 
 /-- **The spin marginal of the extended cavity at `t = 1` is the interpolating system.** The
 spin-only form of `integrable_and_integral_cavityBg_one_eq_interp`: for every observable `F` of the

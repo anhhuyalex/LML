@@ -6790,8 +6790,7 @@ This is the case of degree two of Theorem~1.10.1.  Take two replicas in Theorem~
 \begin{theorem}[Theorem~1.8.12, Eq.~(1.265)]
 \label{thm:sg-tal:thm-1812}
   \uses{thm:sg-tal:prop-187, thm:sg-tal:overlap-covariances-T, thm:sg-tal:gibbs-mean-trick}
-  \lean{SpinGlasses.integral_add_two_mul_add_of_integrable,
-        SpinGlasses.sk_overlap_covariances}
+  \lean{SpinGlasses.sk_overlap_covariances}
   \leanok
 \talsource{Section~1.8, Theorem~1.8.12, Eqs.~(1.248), (1.256), (1.262), (1.265)}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), for example the solutions of the fixed point equation with $\beta^2\le\beta_0^2<\frac14$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).  There is $K$ such that for $(\beta,h,q)\in\Theta$ and all $N$, with $M=N+1$ and $A^2,B^2,C^2$ as in Theorem~\ref{thm:sg-tal:prop-187},
@@ -9997,7 +9996,7 @@ SpinGlasses.skCavityPathMean_zero_vanishing, SpinGlasses.integral_skCavityPath_z
 SpinGlasses.skCavityOldEnergy, SpinGlasses.skCavityPathEnergy,
 SpinGlasses.iteratedDerivWithin_skCavityPathMean_eq_choice_sum,
 SpinGlasses.integral_spin_diff_prod_eq_zero_of_missing_pair,
-SpinGlasses.apply_update_comp_injective_eq, SpinGlasses.card_biUnion_pairs_inter_map}
+Finset.apply_update_comp_eq_of_mem_biUnion_pairs, Finset.card_biUnion_pairs_inter_map}
 \leanok
 \uses{lem:sg-tal:cavity-iter-structure, lem:sg-tal:decoupled-eta-vanishing}
 \talsource{Lemma~1.11.5}
@@ -10713,7 +10712,7 @@ $G=\prod_{\mathcal I}U^-\prod_{\mathcal I'}U^-$. Then (i) $\nu_1(G^2)\le C(N+1)^
 \end{proof}
 
 \begin{lemma}[Gaussian reference for pair partitions]\label{lem:sg-tal:hanen-gaussian-pairings}
-\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.labels_eq_of_sorted_replicas_eq, SpinGlasses.sum_ite_eq_dotProduct, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
+\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.exists_rect_pairWeight_coeff, SpinGlasses.labels_eq_of_sorted_replicas_eq, mul_sum_ite_dotProduct, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
 \leanok
 \talsource{Book, p.~5000: ``a pair $\{\ell,\ell'\}$ determines the rectangle $J$ it came from''}
 Let $(z_k)$ be i.i.d. standard Gaussians and let $V_{ab}=\sum_k V_{ab}(k)z_k$ be linear forms, symmetric in $(a,b)$,

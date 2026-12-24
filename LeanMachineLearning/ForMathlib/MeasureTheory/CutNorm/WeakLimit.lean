@@ -25,8 +25,6 @@ the cut norm after measure preserving changes of the two variables.
   `S × [0, 1]` to `α i` that respect a given finite code outside a small set.
 * `cutNorm_sub_integral_le_of_tendsto`: a bound of the distance in the cut norm between `h ∘ W i`
   and a continuous function of the codes is preserved in the limit.
-* `cutNorm_coe_unitInterval_sub_le`: two functions with values in `[0, 1]` that agree outside small
-  sets of `x` and `y` are close in the cut norm.
 * `cutNorm_comp_sub_comp_fst_le`: the distance in the cut norm between two functions on different
   spaces after a change of variables.
 
@@ -152,26 +150,6 @@ theorem cutNorm_sub_integral_le_of_tendsto {ι S S' X : Type*} {l : Filter ι} [
     ((integrable_coe_unitInterval (h.continuous.measurable.comp (hW i))).sub
       (integrable_coe_unitInterval (G.continuous.measurable.comp (by fun_prop))))
     (φ.continuous.measurable.comp (hA i)) (ψ.continuous.measurable.comp (hB i))
-
-/-- The distance in the cut norm between two functions with values in `[0, 1]` that agree at the
-points `(x, y)` with `x ∉ s` and `y ∉ t` is at most the sum of the probabilities of `s` and `t`. -/
-theorem cutNorm_coe_unitInterval_sub_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    {F F' : α × β → I} (hF : Measurable F) (hF' : Measurable F') {s : Set α} {t : Set β}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) (h : ∀ z, z.1 ∉ s → z.2 ∉ t → F z = F' z) :
-    cutNorm μ ν (fun z => (F z : ℝ) - F' z) ≤ μ.real s + ν.real t := by
-  have hi := (integrable_coe_unitInterval (μ := μ.prod ν) hF).sub (integrable_coe_unitInterval hF')
-  have hj := (integrable_indicator_iff hs).2 (integrable_const (μ := μ) (1 : ℝ)).integrableOn
-  have hj' := (integrable_indicator_iff ht).2 (integrable_const (μ := ν) (1 : ℝ)).integrableOn
-  refine (cutNorm_le_integral_norm hi).trans ((integral_mono hi.norm
-    ((hj.comp_fst ν).add (hj'.comp_snd μ)) fun z => ?_).trans_eq ?_)
-  · by_cases h3 : z.1 ∉ s ∧ z.2 ∉ t
-    · simp [h3.1, h3.2, h z h3.1 h3.2]
-    · refine (unitInterval.abs_sub_le_one _ _).trans ?_
-      by_cases h1 : z.1 ∈ s <;> by_cases h2 : z.2 ∈ t <;> simp_all
-  · simp only [Pi.add_apply]
-    rw [integral_add (hj.comp_fst _) (hj'.comp_snd _), integral_fun_fst, integral_fun_snd]
-    simp [integral_indicator_const _ hs, integral_indicator_const _ ht]
 
 /-- **The distance after a change of variables.** Let `f` be a function on `α × β`, and `g` a
 function on `S × S'`. Let `G` be a function on `S × S'` that depends only on the codes `r s` and
