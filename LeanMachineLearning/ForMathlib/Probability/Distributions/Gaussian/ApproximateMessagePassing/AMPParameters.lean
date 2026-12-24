@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Module.UniformSMul
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPIteration
 public import Mathlib.Analysis.Calculus.UniformLimitsDeriv
@@ -81,14 +82,8 @@ theorem IsAmpParameters.of_mul {lam a : ℝ} {lamSeq aSeq : ℕ → ℝ} {f f' :
     (hC ⟨n, rfl⟩).trans (Real.le_coe_toNNReal C)
   have hu (d : ℕ → S → ℝ → ℝ) (D : ℕ → ℝ≥0) (hD : ∀ k s x, |d k s x| ≤ D k) (k : ℕ) :
       TendstoUniformly (fun n (p : ℝ × S) => aSeq n * d k p.2 p.1) (fun p => a * d k p.2 p.1)
-        atTop := by
-    refine Metric.tendstoUniformly_iff.2 fun ε hε => ?_
-    filter_upwards [Metric.tendsto_nhds.1 ha (ε / (D k + 1)) (by positivity)] with n hn p
-    rw [dist_comm, Real.dist_eq, ← sub_mul, abs_mul]
-    rw [Real.dist_eq] at hn
-    refine (mul_le_mul hn.le (hD k _ _) (abs_nonneg _) (by positivity)).trans_lt ?_
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    exact mul_lt_mul_of_pos_left (lt_add_one _) hε
+        atTop :=
+    tendstoUniformly_smul_of_norm_le ha fun p => hD k p.2 p.1
   have hmul (D : ℕ → ℝ≥0) (n k : ℕ) (y : ℝ) (hy : |y| ≤ D k) :
       |aSeq n * y| ≤ (C.toNNReal * D k : ℝ≥0) := by
     rw [abs_mul, NNReal.coe_mul]

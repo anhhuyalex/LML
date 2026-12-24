@@ -106,9 +106,11 @@ Existing: `tendsto_measureReal_ampMemField_matrix_goeAction` (symmetric, `q` col
 `tendsto_measureReal_ampMemField_goeAction_of_lipschitz` (Lipschitz denoisers of the whole history),
 `AMPRectangularChain.lean` (rectangular from symmetric, scalar iterates).
 
-1. **Matrix-valued rectangular iteration.** Repeat the block embedding of `AMPRectangularChain.lean` with `q`
-   columns and denoisers depending on the row and its side information. Preferably generalise that file, with
-   the scalar case as `q = 1`, instead of copying it.
+1. **Matrix-valued rectangular iteration.** Done: the recursion (`ampMemField_block_matrix_succ`) and its limit
+   (`tendsto_measureReal_ampMemField_block_matrix_goeAction`), for any finite number of blocks with their own
+   denoisers and a converging scale. Kept: the denoisers `f` do not depend on `n` (no caller; uniform convergence
+   of bounded `f_n` would suffice), and they are bounded with Lipschitz derivative (inherited from the matrix
+   theorem; a Lipschitz version needs `tendsto_measureReal_ampMemField_goeAction_of_lipschitz`).
 2. **Teacher as a column (no new theory).** Take `q = 2 r`. The first `r` columns of the `d`-side have the
    constant denoiser `w⋆` (side information). Their derivative is zero, so no Onsager term is subtracted and the
    `n`-side columns equal `A w⋆ = z` exactly at every step. Then `g_out (g z, ω)` is a function of one row.
@@ -122,6 +124,22 @@ Obstacles:
   either a bounded prior or a weakening of this to square integrability.
 - `V_t` and `A_t` in (4.7) are empirical averages inside the denoisers. State the result first with their state
   evolution limits, then compare the two iterations with a stability lemma (`AMPStability.lean`).
+
+## Duplicate and generalisation findings from the fourth pass
+
+Done:
+- `maureySampling` and `pointwise_maurey_bound` repeated Tau Ceti's sample-mean bound. Both are now short
+  corollaries, and their private helpers are gone.
+- `SampleMeanPi.lean` states the variance bound `integral_norm_sub_integral_sq_le` once.
+- The block recursion was generalised from two alternating blocks to any blocks and any schedule.
+
+To do:
+- `AMPRectangularChain.lean` (scalar iterates, two chains) is a special case of the block recursion; rewrite
+  its `rectAmpChainField_eq` from it.
+- `maureySamplingExistence_of_iid` and the `iid_pi` lemma in `Sampling.lean` may now be shortened or removed.
+- `SampleMeanPi.lean` could be stated for pairwise independent variables on one space, which would absorb the
+  body of `maureySampling`; kept because Tau Ceti's lemma already states that case.
+- The block recursion keeps one denoiser family for all blocks, real matrices and no spike: no caller needs more.
 
 ## Duplicate and generalisation findings from the third pass
 
