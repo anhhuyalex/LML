@@ -149,8 +149,8 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 * Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
   `L = 0` from the ridge regression results in `Optimization/LinearRegression`; `L ≥ 1` from free
   probability for products of Wishart matrices (see the Chapter 3 section above).
-* Lemmas 12.4.1 and 12.4.2 are inequalities about the solutions of the self-consistent equations and
-  can be formalized independently of the replica step.
+* Done: the spectrum inequalities behind Lemmas 12.4.1 and 12.4.2 (`RidgeSelfConsistent`). The
+  formula (12.23) they are inserted into is not formalized.
 
 ## Duplicates and generalizations (to do)
 

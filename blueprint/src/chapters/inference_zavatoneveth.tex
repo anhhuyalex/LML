@@ -752,3 +752,27 @@ $B_l=\tilde\Sigma_l^{1/2}$ gives the equality in distribution, at finite size an
 $\lambda>0$. The two lemmas are formalized; this assembly, over a chain of layers of varying widths,
 is not. Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized.
 
+\begin{lemma}[Spectrum inequalities behind Lemmas 12.4.1 and 12.4.2]
+\label{lem:zv:spectrumInequalities}
+\lean{MeasureTheory.integral_div_add_le_mean_div, MeasureTheory.le_one_sub_div_mul_mean,
+  MeasureTheory.integral_div_add_sq_lt, MeasureTheory.inv_sub_one_le_of_integral_div_add_eq_inv}
+\leanok
+Let $\sigma\ge0$ have law $\mu$ with mean $m$, and $\kappa>0$. Then
+$\mathbb E\frac{\sigma}{\sigma+\kappa}\le\frac{m}{m+\kappa}$. If
+$\mathbb E\frac{\sigma}{\sigma+\kappa}=1/\alpha$ with $\alpha>1$, then $\kappa\le(\alpha-1)m$ (when
+$m<\infty$), and, with
+$\mu_\ell=1-\alpha\,\mathbb E\bigl(\frac{\sigma}{\sigma+\kappa}\bigr)^2$, one has $\mu_\ell>0$ and
+$(1-\mu_\ell)/\mu_\ell\ge1/(\alpha-1)$.
+\end{lemma}
+\begin{proof}
+\leanok
+The tangent line of the concave function $s\mapsto s/(s+\kappa)$ at $m$; for the last two claims,
+$r^2<r$ for $r\in(0,1)$ and $(\mathbb Er)^2\le\mathbb Er^2$.
+\end{proof}
+
+\paragraph{Lemmas 12.4.1 and 12.4.2 of the thesis.}
+Both are obtained by inserting Lemma~\ref{lem:zv:spectrumInequalities} into the replica formula
+(12.23): $(1-\mu_\ell)/\mu_\ell\ge1/(\alpha_\ell-1)$ gives (12.29) when $\psi$ is nonnegative, and
+$\kappa_0\le(\alpha_0-1)\mathbb E\tilde\sigma_0$ gives (12.30). The inequalities about the spectrum
+are formalized; the formula (12.23) is not.
+
