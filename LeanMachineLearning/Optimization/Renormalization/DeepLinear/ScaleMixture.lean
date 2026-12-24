@@ -21,6 +21,7 @@ holds at every finite depth and every finite widths, with no positivity assumpti
 ## Main results
 
 * `deepLinearOutputLaw_eq_map_scaleMixture`: the representation, as an identity of measures.
+* `integral_sumSq_rpow_deepLinearOutputLaw`: moments of every real order (thesis (2.17)).
 * `tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidths`: the output law
   is asymptotically Gaussian as soon as the sum of the inverse hidden widths vanishes; the depth,
   the input dimension, the input and the weight variance may all vary.
@@ -257,5 +258,56 @@ theorem tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidt
     rw [Measure.dirac_prod, Measure.map_map hΦ.measurable (by fun_prop),
       pi_gaussianReal_zero_eq_map_smul]
     rfl
+
+/-- **Moments of every real order of the deep linear prior.** For `a` larger than minus the output
+dimension and minus every hidden width, `E ‖y‖^a` factorizes into one Gamma ratio per layer. -/
+theorem integral_sumSq_rpow_deepLinearOutputLaw {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw : ℝ≥0)
+    (x : Fin dIn → ℝ) {a : ℝ} (hOut : 0 < dOut) (ha : -(dOut : ℝ) < a)
+    (hw : ∀ n ∈ S.hiddenWidths, 0 < n ∧ -(n : ℝ) < a) :
+    ∫ y, (∑ i, y i ^ 2) ^ (a / 2) ∂S.deepLinearOutputLaw Cw x =
+      ((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x) ^ (a / 2) *
+        (∏ ℓ : Fin S.hiddenWidths.length, (((S.hiddenWidths.get ℓ : ℕ) : ℝ) ^ (a / 2))⁻¹ *
+          (2 ^ (a / 2) * Real.Gamma (((S.hiddenWidths.get ℓ : ℕ) + a) / 2) /
+            Real.Gamma ((S.hiddenWidths.get ℓ : ℕ) / 2))) *
+        (2 ^ (a / 2) * Real.Gamma ((dOut + a) / 2) / Real.Gamma (dOut / 2)) := by
+  set c := (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x with hc
+  have hc0 : 0 ≤ c := mul_nonneg (by positivity) (normalizedEnergy_nonneg x)
+  have hpt : ∀ (h : (ℓ : Fin S.hiddenWidths.length) → Fin (S.hiddenWidths.get ℓ) → ℝ)
+      (g : Fin dOut → ℝ),
+      (∑ i, (√(c * ∏ ℓ, normalizedEnergy (h ℓ)) * g i) ^ 2) ^ (a / 2) =
+        (c ^ (a / 2) * ∏ ℓ, normalizedEnergy (h ℓ) ^ (a / 2)) * (∑ i, g i ^ 2) ^ (a / 2) := by
+    intro h g
+    have hP : 0 ≤ ∏ ℓ, normalizedEnergy (h ℓ) :=
+      Finset.prod_nonneg fun ℓ _ => normalizedEnergy_nonneg _
+    simp_rw [mul_pow, Real.sq_sqrt (mul_nonneg hc0 hP), ← Finset.mul_sum]
+    rw [Real.mul_rpow (mul_nonneg hc0 hP) (by positivity), Real.mul_rpow hc0 hP,
+      Real.finsetProd_rpow _ _ fun ℓ _ => normalizedEnergy_nonneg _]
+  have hfac : ∀ ℓ : Fin S.hiddenWidths.length,
+      ∫ g, normalizedEnergy g ^ (a / 2) ∂γ[Fin (S.hiddenWidths.get ℓ)] =
+        (((S.hiddenWidths.get ℓ : ℕ) : ℝ) ^ (a / 2))⁻¹ *
+          (2 ^ (a / 2) * Real.Gamma (((S.hiddenWidths.get ℓ : ℕ) + a) / 2) /
+            Real.Gamma ((S.hiddenWidths.get ℓ : ℕ) / 2)) := fun ℓ => by
+    obtain ⟨hpos, hlt⟩ := hw _ (List.get_mem _ ℓ)
+    have : Nonempty (Fin (S.hiddenWidths.get ℓ)) := Fin.pos_iff_nonempty.1 hpos
+    simp_rw [normalizedEnergy_def, Fintype.card_fin]
+    have h0 : ∀ g : Fin (S.hiddenWidths.get ℓ) → ℝ, 0 ≤ ∑ i, g i ^ 2 := fun g => by positivity
+    simp_rw [Real.mul_rpow (inv_nonneg.2 (Nat.cast_nonneg _)) (h0 _),
+      Real.inv_rpow (Nat.cast_nonneg _)]
+    rw [integral_const_mul, integral_sumSq_rpow_pi_gaussianReal (by simpa using hlt),
+      Fintype.card_fin]
+  have : Nonempty (Fin dOut) := Fin.pos_iff_nonempty.1 hOut
+  rw [deepLinearOutputLaw_eq_map_scaleMixture,
+    integral_map (by fun_prop) (Measurable.aestronglyMeasurable (by fun_prop))]
+  simp_rw [← hc, hpt]
+  refine (integral_prod_mul
+    (fun h : (ℓ : Fin S.hiddenWidths.length) → Fin (S.hiddenWidths.get ℓ) → ℝ =>
+      c ^ (a / 2) * ∏ ℓ, normalizedEnergy (h ℓ) ^ (a / 2))
+    (fun g : Fin dOut → ℝ => (∑ i, g i ^ 2) ^ (a / 2))).trans ?_
+  rw [integral_const_mul,
+    integral_fintype_prod_eq_prod (𝕜 := ℝ)
+      (fun (ℓ : Fin S.hiddenWidths.length) (g : Fin (S.hiddenWidths.get ℓ) → ℝ) =>
+        normalizedEnergy g ^ (a / 2)),
+    integral_sumSq_rpow_pi_gaussianReal (by simpa using ha), Fintype.card_fin]
+  simp_rw [hfac]
 
 end NeuralNetwork.DeepLinear

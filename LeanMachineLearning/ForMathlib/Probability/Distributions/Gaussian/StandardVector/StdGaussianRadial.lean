@@ -330,6 +330,20 @@ theorem integral_sumSq_pow_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty �
   rw [← map_pi_eq_stdGaussian, integral_map (by fun_prop) (by fun_prop)] at h
   simpa [EuclideanSpace.norm_sq_eq] using h
 
+/-- Real moments of the squared norm of i.i.d. standard normals, of any order `a / 2` with
+`-k < a`, where `k` is the number of variables. -/
+theorem integral_sumSq_rpow_pi_gaussianReal {ι : Type*} [Fintype ι] [Nonempty ι] {a : ℝ}
+    (ha : -(Fintype.card ι : ℝ) < a) :
+    ∫ g : ι → ℝ, (∑ i, g i ^ 2) ^ (a / 2) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
+      2 ^ (a / 2) * Real.Gamma ((Fintype.card ι + a) / 2) / Real.Gamma (Fintype.card ι / 2) := by
+  have h := integral_norm_rpow_stdGaussian (E := EuclideanSpace ℝ ι) (a := a) (by simpa using ha)
+  have h2 : ∀ x : EuclideanSpace ℝ ι, ‖x‖ ^ a = (‖x‖ ^ 2) ^ (a / 2) := fun x => by
+    rw [← Real.rpow_natCast_mul (norm_nonneg x), Nat.cast_ofNat, mul_div_cancel₀ a two_ne_zero]
+  simp_rw [h2] at h
+  rw [← map_pi_eq_stdGaussian, integral_map (by fun_prop)
+    (Measurable.aestronglyMeasurable (by fun_prop))] at h
+  simpa [EuclideanSpace.norm_sq_eq] using h
+
 /-- **Inverse `χ²` moment.** For `dim E = k > 2`, `E (‖x‖²)⁻¹ = 1 / (k - 2)`, i.e. `E [1 / χ²_k] =
 1/(k-2)`. This is the scalar fact behind `E Tr (GᵀG)⁻¹ = q/(p-q-1)` for an `p × q` Gaussian matrix.
 

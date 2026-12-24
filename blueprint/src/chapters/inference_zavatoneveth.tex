@@ -48,6 +48,27 @@ so $P\to1$ in mean square. Conclude by Theorem~\ref{thm:zv:scaleMixture} and con
 products and pushforwards of probability measures.
 \end{proof}
 
+\begin{theorem}[Moments of every real order, (2.17)]
+\label{thm:zv:realMoments}
+\uses{thm:zv:scaleMixture}
+\lean{NeuralNetwork.DeepLinear.integral_sumSq_rpow_deepLinearOutputLaw,
+ProbabilityTheory.integral_sumSq_rpow_pi_gaussianReal}
+\leanok
+\litsource{Zavatone-Veth, (2.17), which states integer orders}
+Let $n_d>0$, let the hidden widths be positive, and let $a>-n_\ell$ for every $\ell=1,\dots,d$. With
+$v=C_W^{d}\|x\|^2/n_0$,
+\[
+ \mathbb E\|y\|^a=v^{a/2}
+ \Big(\prod_{\ell=1}^{d-1}n_\ell^{-a/2}\,\frac{2^{a/2}\Gamma((n_\ell+a)/2)}{\Gamma(n_\ell/2)}\Big)
+ \frac{2^{a/2}\Gamma((n_d+a)/2)}{\Gamma(n_d/2)} .
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+By Theorem~\ref{thm:zv:scaleMixture} the norm is a product of independent factors, and each factor
+is a radial moment of a standard Gaussian vector.
+\end{proof}
+
 \paragraph{Comparison with the thesis.}
 The thesis assumes a fixed depth and widths that grow together, with the variances normalized so
 that the limit is independent of the widths. Here the depth may grow, provided it grows more slowly

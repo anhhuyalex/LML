@@ -33,8 +33,9 @@ widths. Induction on `MLPShape`.
 Gaussian limit under `∑ 1/n_ℓ → 0` (varying depth). Upstream commit `15bd7e42` proved the former
 `sorry`s of `DeepLinear/`; its fixed-depth limit is now derived from ours.
 
-**Open in P1:** characteristic function and moments of every real order (from the representation),
-ReLU mixture, tail parameter.
+Also done: moments of every real order (`integral_sumSq_rpow_deepLinearOutputLaw`).
+
+**Open in P1:** characteristic function, (2.10)–(2.11), ReLU mixture, tail parameter.
 
 ## Duplicates and generalizations (to do)
 
