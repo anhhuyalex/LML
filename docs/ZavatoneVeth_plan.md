@@ -244,7 +244,10 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * `Optimization/Renormalization/MonomialMagnification.lean`: `χ` strictly increasing on `[0, 1]`,
   `χ ≥ d + 2q`, and (J.197). Uses Tau Ceti's Chu-Vandermonde and Gauss polynomial derivative.
 * `ForMathlib/Algebra/Order/SingleSignChange.lean`: the one sign change bound.
-* Not done: the Gaussian moment identities (J.191)-(J.192) (Mehler expansion).
+* (J.191)-(J.192) are the cases `(q, q)`, `(q, q - 1)` of
+  `integral_pow_two_mul_mul_pow_two_mul_correlated` (all pairs of even powers), by Mehler and
+  `integral_hermite_mul_pow_gaussianReal`. Kept: unit variances (scale the powers for others).
+  Odd powers give `₂F₁(-a, -b; 3/2; ρ²)`; no caller.
 
 ## Appendix J.1 and J.3: curvature of shallow network metrics (done)
 

@@ -1034,8 +1034,29 @@ Chu--Vandermonde.
 \textbf{Corrections.} The thesis argues that $\chi$ increases because both hypergeometric
 polynomials have positive coefficients, which does not suffice for a difference. In (J.195) the
 sign of the $\rho^4$ term is wrong: $\chi-d=4\bigl(1+(d+2)\rho^2-\tfrac43\rho^4\bigr)$ for $q=2$.
-The identification (J.191)--(J.192) of the hypergeometric functions with Gaussian moments is not
-formalized.
+\begin{theorem}[Mixed even moments of correlated Gaussians; (J.191)--(J.192)]
+\label{thm:zv:correlatedMoments}
+\lean{ProbabilityTheory.integral_hermite_mul_pow_gaussianReal,
+  ProbabilityTheory.integral_pow_two_mul_mul_pow_two_mul_correlated}
+\leanok
+For $Z\sim\mathcal N(0,1)$ and all $n,m$,
+\[
+  \mathbb E[\mathrm{He}_n(Z)Z^m]=m(m-1)\cdots(m-n+1)\,\mathbb E[Z^{m-n}].
+\]
+For standard Gaussians $U,V$ with correlation $\rho$ and all $a,b$,
+\[
+  \mathbb E[U^{2a}V^{2b}]=(2a-1)!!\,(2b-1)!!\;{}_2F_1\bigl(-a,-b;\tfrac12;\rho^2\bigr).
+\]
+The cases $a=b=q$ and $(a,b)=(q,q-1)$ are (J.191) and (J.192).
+\end{theorem}
+
+\begin{proof}
+\leanok
+The first identity is induction on $n$ with the raising identity
+$\mathbb E[\mathrm{He}_{n+1}f]=\mathbb E[\mathrm{He}_nf']$. It shows that only the even
+$n\le 2\min(a,b)$ survive in Mehler's expansion of $\mathbb E[U^{2a}V^{2b}]$, and the term of
+degree $2j$ is the $j$-th term of the hypergeometric polynomial.
+\end{proof}
 
 \section{Curvature of shallow network metrics (Appendix J)}
 \label{sec:zv:curvature}
