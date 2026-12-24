@@ -127,6 +127,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogAffine
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
@@ -584,6 +585,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotPr
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Instances
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixInverse
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixOps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable
@@ -726,6 +728,7 @@ public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.FinitePosterior
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLangevin
+public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.LinearLangevinLaw
 public import LeanMachineLearning.ForMathlib.Probability.BrownianMotion.VectorWienerIntegral
 public import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
 public import LeanMachineLearning.ForMathlib.Probability.CDFSeparation
@@ -1693,6 +1696,7 @@ public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.KernelFreez
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.NeuronSum
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.Packing
 public import LeanMachineLearning.Optimization.NTK.Training.TwoLayer.PredictionLimits
+public import LeanMachineLearning.Optimization.PoissonCompressedSensing
 public import LeanMachineLearning.Optimization.Renormalization
 public import LeanMachineLearning.Optimization.Renormalization.Action
 public import LeanMachineLearning.Optimization.Renormalization.Activation

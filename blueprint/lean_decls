@@ -855,11 +855,9 @@ Matrix.isOrthogonalProjection_gramProjector
 Matrix.gramProjector_mul_self
 Matrix.mul_eq_mul_gramProjector_mul
 Matrix.transpose_mulVec_eq_gramProjector_add
-NTK.measurable_matrix_entry
-NTK.measurable_vec_entry
-NTK.measurable_matrix_mul
-NTK.measurable_matrix_transpose
-NTK.measurable_mulVec
+Measurable.matrix_mul
+Measurable.matrix_transpose
+Measurable.matrix_mulVec
 Measurable.dotProduct
 Matrix.measurable_nonsing_inv
 NTK.measurable_orthogonalComplement
@@ -13738,3 +13736,8 @@ tendsto_sq_mul_integral_of_ridgeless_selfConsistent
 Matrix.mul_eq_mul_of_chain
 LinearRegression.dotProduct_ridgeError_eq_whitened
 LinearRegression.map_randomFeatureRidgeError_eq
+TauCeti.Probability.IsPreBrownianVector.hasLaw_langevin
+TauCeti.Probability.IsPreBrownianVector.conv_map_affine_langevin
+concaveOn_sum_mul_log_affineMap_add
+PoissonSensing.concaveOn_logPosterior
+ConcaveOn.isMaxOn_of_hasFDerivAt_zero

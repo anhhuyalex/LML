@@ -160,8 +160,9 @@ Lemma 12.2.1 itself (`RandomFeatureWhitening`, `Matrix.mul_eq_mul_of_chain`): th
 `D G C⁻¹` with `G` any measurable function of the layer products, so widths may vary and no sign
 condition on the ridge parameter is needed. Kept: real entries and Gaussian data (the reduction is
 Gaussian rotation invariance).
-To do: move the model-independent measurability lemmas of `NTK/Foundations/MatrixMeasurability` to
-`ForMathlib` and compare them with `TauCeti.measurable_matrix_mul` (many callers).
+Done: the matrix measurability lemmas moved from `NTK` to
+`ForMathlib/MeasureTheory/MeasurableSpace/MatrixOps`, over any measurable semiring. They are the
+composed forms; `TauCeti.measurable_matrix_mul` is the statement for the multiplication map.
 
 **Open:**
 * Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
@@ -176,12 +177,18 @@ To do: move the model-independent measurability lemmas of `NTK/Foundations/Matri
 (`Gaussian/WassersteinCommute`, over Tau Ceti's Bures formula).
 
 **Open:**
-* The laws of the linear stochastic differential equations (14.13) at time `t`.
+* Done: the law at time `t` of the linear sampler (14.13) and invariance of its Gaussian target
+  (`BrownianMotion/LinearLangevinLaw`, `hasLaw_langevin`, `conv_map_affine_langevin`, over Tau
+  Ceti's Gaussian affine image and convolution). Tau Ceti's `invariant_ouKernel` is the case
+  `A = C = 1`; a transition kernel for general `A` would subsume both (no caller yet).
 * Semigroup invariance under the "complete recipe" (14.12). The generator identity is done
   (`Integral/CompleteRecipe`, over Tau Ceti's weighted divergence theorem). As printed, (14.12) has
   the wrong sign on the correction `Φ` for state dependent matrices.
-* Chapter 15: the sampler for Poisson compressed sensing. The statements are modelling choices;
-  concavity of the log posterior and monotonicity of the preconditioned flow are not formalized.
+* Done: Chapter 15 concavity of the log-posterior for Gamma shapes `≥ 1`
+  (`PoissonCompressedSensing`, `Analysis/Convex/LogAffine`, `ConcaveOn.isMaxOn_of_hasFDerivAt_zero`);
+  shapes below one give an unbounded density (blueprint remark). Monotonicity of the preconditioned
+  flow is `ConvexOpt.hasDerivAt_comp_of_neg_gradient` for `g ↦ f (Γ g)`. Open: convergence of the
+  trajectory to the maximum, and the sampler's invariance (nonlinear drift).
 
 **Appendix I.3 (MAP circuit stability), done:** linear stability of the `(q, p)` circuit for all time
 constants (`Matrix/DampedStability`), which the thesis leaves open. Open: the non-negativity

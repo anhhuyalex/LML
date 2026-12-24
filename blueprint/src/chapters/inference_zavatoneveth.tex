@@ -1047,8 +1047,9 @@ The bracket is the generator of $dz=(\Phi-(D+S)\nabla U)\,dt+\sqrt{2D}\,dW$, so 
 density $e^{-U}$ is infinitesimally invariant. The sign of the correction matters: the drift is
 $-(D+S)\nabla U+\operatorname{div}(D+S)$, the convention of Ma, Chen and Fox, whereas (14.12) writes
 $-\{(D+S)\nabla U+\Phi\}$ with $\Phi=\operatorname{div}(D+S)$. With constant $D$ and $S$, as in
-(14.13), $\Phi=0$ and the two agree. Existence of the diffusion and invariance under its semigroup
-are not formalized.
+(14.13), $\Phi=0$ and the two agree, and Theorem~\ref{thm:zv:langevinInvariant} below gives the
+invariance for the diffusion itself. For state dependent matrices, existence of the diffusion and
+invariance under its semigroup are not formalized.
 
 \begin{remark}[Sign error in (14.12): how serious, and a fix]
 \label{rem:zv:errorRecipeSign}
@@ -1059,6 +1060,101 @@ correction vanishes, so their results stand. \textbf{Fix:} take the drift
 $-(D+S)\nabla U+\operatorname{div}(D+S)$.
 \end{remark}
 
+\begin{theorem}[Law at a fixed time of the linear sampler (14.13)]
+\label{thm:zv:langevinLaw}
+\lean{TauCeti.Probability.IsPreBrownianVector.hasLaw_langevin}
+\leanok
+\uses{thm:zv:langevinSolution}
+Let $AC+CA^\top=2B_mB_m^\top$ and $x_t=\sqrt2\int_0^te^{-(t-s)A}B_m\,dW_s$. Then $x_t$ has law
+$\mathcal N\bigl(0,\;C-e^{-tA}Ce^{-tA^\top}\bigr)$. No stability or normality of $A$ is assumed.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:langevinSolution}
+The coordinates are sums of Wiener integrals, hence jointly Gaussian and centred, and the Lyapunov
+equation turns the It\^o isometry into the stated covariance.
+\end{proof}
+
+\begin{theorem}[Invariance of the target of (14.13)]
+\label{thm:zv:langevinInvariant}
+\lean{TauCeti.Probability.IsPreBrownianVector.conv_map_affine_langevin}
+\leanok
+\uses{thm:zv:langevinLaw}
+Let $C$ be positive semidefinite, $E=e^{-tA}$ and $\mu$ a mean. The image of $\mathcal N(\mu,C)$
+under $z\mapsto\mu+E(z-\mu)$, convolved with the law of $x_t$, is $\mathcal N(\mu,C)$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:zv:langevinLaw}
+The affine image is $\mathcal N(\mu,ECE^\top)$, and covariances add under convolution (both facts
+are Tau Ceti's).
+\end{proof}
+
+\paragraph{Application to (14.13).}
+Take $A=(D+S)\Sigma^{-1}$, $D=B_mB_m^\top$, $S^\top=-S$ and $C=\Sigma$ invertible. Then
+$A\Sigma+\Sigma A^\top=(D+S)+(D+S)^\top=2D$, so the two theorems apply: started from
+$z_0\in\mathbb R^n$, the variable $\mu+e^{-tA}(z_0-\mu)+x_t$ has covariance
+$\Sigma-e^{-tA}\Sigma e^{-tA^\top}$, and $\mathcal N(\mu,\Sigma)$ is invariant.
+
+
+\section{Concavity of the Poisson compressed sensing posterior (Chapter 15)}
+
+\begin{lemma}[Nonnegative combinations of logarithms of affine functions]
+\label{lem:zv:logAffineConcave}
+\lean{concaveOn_sum_mul_log_affineMap_add}
+\leanok
+For affine $\ell_i$, $b$ and weights $w_i\ge0$, the function $x\mapsto\sum_iw_i\log\ell_i(x)+b(x)$
+is concave on $\{x:\ell_i(x)>0\text{ for all }i\}$.
+\end{lemma}
+\begin{proof}
+\leanok
+Concavity of $\log$ composed with affine maps.
+\end{proof}
+
+\begin{theorem}[The log-posterior of (15.1) is concave]
+\label{thm:zv:poissonConcave}
+\lean{PoissonSensing.concaveOn_logPosterior}
+\leanok
+\uses{lem:zv:logAffineConcave}
+If $s_k\ge0$ and every Gamma shape satisfies $\alpha_j\ge1$, then
+\[c\mapsto\sum_k\bigl(s_k\log(r+Ac)_k-(r+Ac)_k\bigr)
+ +\sum_j\bigl((\alpha_j-1)\log c_j-\lambda_jc_j\bigr)\]
+is concave on $\{c:c_j>0,\ (r+Ac)_k>0\}$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:logAffineConcave}
+Apply Lemma~\ref{lem:zv:logAffineConcave} to the intensities and the coordinates.
+\end{proof}
+
+\begin{lemma}[Critical points of concave functions]
+\label{lem:zv:concaveCritical}
+\lean{ConcaveOn.isMaxOn_of_hasFDerivAt_zero}
+\leanok
+A point of $S$ where a function concave on $S$ has derivative zero maximizes it on $S$.
+\end{lemma}
+\begin{proof}
+\leanok
+Restrict to segments and use the tangent line inequality.
+\end{proof}
+
+\paragraph{The preconditioned circuit (15.2)--(15.3).}
+Write $f$ for the log-posterior and $c=\Gamma g$. The dynamics $\tau\dot g=\Gamma^\top\nabla f(\Gamma g)$
+are gradient ascent for $h(g)=f(\Gamma g)$, so $\frac d{dt}h(g(t))=\tau^{-1}\|\nabla h(g(t))\|^2\ge0$ while
+$\Gamma g(t)$ stays in the domain (\texttt{ConvexOpt.hasDerivAt\_comp\_of\_neg\_gradient} applied to
+$-h$). If $\Gamma\Gamma^\top$ is positive definite, a stationary $g$ has $\nabla f(\Gamma g)=0$, so
+$\Gamma g$ is a maximum of $f$ by Lemma~\ref{lem:zv:concaveCritical}. That the trajectory converges to
+it is not formalized.
+
+\begin{remark}[Shapes below one: how serious, and fixes]
+\label{rem:zv:errorPoissonShape}
+\textbf{Severity: moderate.} The thesis states (15.1) with arbitrary shapes $\alpha_j>0$ and asserts
+that the estimate converges to the MAP. If $\alpha_j<1$ and the baseline $r$ is positive, then
+$(\alpha_j-1)\log c_j\to+\infty$ as $c_j\to0^+$ while the other terms stay bounded: the posterior
+density is unbounded, no MAP estimate exists, and $f$ is not concave. Fixes: assume $\alpha_j\ge1$
+(as in Theorem~\ref{thm:zv:poissonConcave}), or take the MAP in the variables $u_j=\log c_j$, whose
+density carries the Jacobian $c_j$ and therefore the coefficient $\alpha_j>0$.
+\end{remark}
 
 \section{Stability of the MAP circuit (Appendix I.3)}
 

@@ -5,16 +5,20 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.AffineMap
+public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.Slope
 public import TauCeti.Analysis.Convex.Strong
 
 /-!
-# Tangent lines of convex and concave functions of one variable
+# Tangent lines of convex and concave functions
 
 * `ConvexOn.add_mul_sub_le_of_hasDerivWithinAt`: a convex function lies above its tangent line.
 * `ConcaveOn.le_add_mul_sub_of_hasDerivAt`: a concave function lies below its tangent line.
+* `ConcaveOn.isMaxOn_of_hasFDerivAt_zero`: a critical point of a concave function on a set in a
+  normed space maximizes it there.
 * `MonotoneOn.convexOn_of_hasDerivAt`, `AntitoneOn.concaveOn_of_hasDerivAt`: a function with a
   monotone (antitone) derivative on an open convex set is convex (concave).
 * `le_add_mul_sub_sub_min_of_concaveOn_add_sq`: if `f` is concave on `[0, ∞)` and
@@ -39,6 +43,18 @@ theorem ConcaveOn.le_add_mul_sub_of_hasDerivAt {S : Set ℝ} {f : ℝ → ℝ} {
   have h := hf.neg.add_mul_sub_le_of_hasDerivWithinAt hx hy hd.neg.hasDerivWithinAt
   simp only [Pi.neg_apply] at h
   linarith
+
+/-- **A critical point of a concave function is a maximum** of it on the set of concavity. -/
+theorem ConcaveOn.isMaxOn_of_hasFDerivAt_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : Set E} {f : E → ℝ} {x : E} (hf : ConcaveOn ℝ S f) (hx : x ∈ S)
+    (hd : HasFDerivAt f (0 : E →L[ℝ] ℝ) x) : IsMaxOn f S x := by
+  intro y hy
+  have hline : HasDerivAt (fun t : ℝ => f (AffineMap.lineMap x y t)) 0 0 := by
+    have h : HasFDerivAt f (0 : E →L[ℝ] ℝ) (AffineMap.lineMap x y (0 : ℝ)) := by simpa
+    exact HasFDerivAt.comp_hasDerivAt (0 : ℝ) h AffineMap.hasDerivAt_lineMap
+  have h := (hf.comp_affineMap (AffineMap.lineMap x y)).le_add_mul_sub_of_hasDerivAt
+    (x := 0) (y := 1) (by simpa) hline (by simpa)
+  simpa using h
 
 /-- **A function with a monotone derivative on an open convex set is convex.** -/
 theorem MonotoneOn.convexOn_of_hasDerivAt {D : Set ℝ} (hD : Convex ℝ D) (ho : IsOpen D)
