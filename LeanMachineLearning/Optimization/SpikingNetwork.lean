@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import TauCeti.Analysis.SpecificLimits.DiscreteGronwall
 public import TauCeti.Probability.Kernel.MetropolisHastings.Density
 
 /-!
