@@ -297,7 +297,6 @@ NTK.relu_error_cs_bound
 NTK.reluLinearizationBound
 NTK.reluLinearizationBound_secondOrder
 NTK.sum_gradientMatrix_mul_eq_shallowEmpiricalNTK_of_sq_one
-NTK.shallowEmpiricalNTK_posSemidef
 NTK.shallowEmpiricalNTK
 NTK.shallowLimitingNTK
 NTK.ntk_convergence
@@ -353,7 +352,6 @@ NTK.expected_reluIndicator_mul_reluIndicator_bivariate
 NTK.expected_reluDeriv_mul_reluDeriv_bivariate
 NTK.expected_relu_mul_relu_bivariate
 NTK.limitingRecurrence_relu_bivariate
-NTK.map_matrixCLM_stdGaussian
 NTK.dotProduct_mem_Icc_of_unit
 NTK.prob_halfspace_intersect
 NTK.reluNTK_nonneg_of_nonneg_inner
@@ -13260,3 +13258,15 @@ SpinGlasses.bddBelow_rsFunctional_line
 SpinGlasses.exists_abs_free_energy_sub_iSup_iInf_le
 exists_forall_log_variance_minimax
 SpinGlasses.iSup_iInf_rsFunctional_zero
+ConvexOpt.IsConvex.map_average_le
+ConvexOpt.MartingaleDiff
+ConvexOpt.ae_abs_approxNoiseTerm_le
+ConvexOpt.gd_convex_convergence_simplified
+ConvexOpt.gd_monotone
+ConvexOpt.gd_stationary_sum
+ConvexOpt.gf_convex_convergence_simplified
+ConvexOpt.gf_strongly_convex_obj_convergence
+ConvexOpt.noise_is_martingale_diff
+ConvexOpt.sgd_convergence_expectation
+NTK.eventually_exists_network_near_init
+NTK.eventually_exists_network_near_init_sum_ntk
