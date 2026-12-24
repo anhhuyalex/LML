@@ -38,29 +38,6 @@ namespace Matrix
 
 variable {l m n : Type*} [Fintype m]
 
-/-- **The contraction of a resolvent with a Wishart covariance.** For the symmetrized rank one
-matrices `T x = K·x S·μᵀ + S·μ K·xᵀ`, the sum over `x` of `(M T x N)_{xj}` is
-`tr(M K) (Sᵀ N)_{μj} + (Sᵀ Mᵀ Kᵀ N)_{μj}`. -/
-theorem sum_mul_wishart_mul_apply {p r o : Type*} [Fintype p] (M K : Matrix p p ℝ)
-    (S : Matrix p r ℝ) (N : Matrix p o ℝ) (μ : r) (j : o) :
-    ∑ x, (M * Matrix.of (fun z w => K z x * S w μ + S z μ * K w x) * N) x j
-      = (M * K).trace * (Sᵀ * N) μ j + (Sᵀ * Mᵀ * Kᵀ * N) μ j := by
-  have h : ∀ x, (M * Matrix.of (fun z w => K z x * S w μ + S z μ * K w x) * N) x j
-      = (M * K) x x * (Sᵀ * N) μ j + (M * S) x μ * (Kᵀ * N) x j := by
-    intro x
-    have hT : Matrix.of (fun z w => K z x * S w μ + S z μ * K w x)
-        = vecMulVec (fun z => K z x) (fun w => S w μ)
-          + vecMulVec (fun z => S z μ) (fun w => K w x) := rfl
-    rw [hT, Matrix.mul_add, Matrix.add_mul, Matrix.add_apply, mul_vecMulVec, mul_vecMulVec,
-      vecMulVec_mul, vecMulVec_mul, vecMulVec_apply, vecMulVec_apply]
-    congr 1
-  have h2 : ∑ x, (M * S) x μ * (Kᵀ * N) x j = (Sᵀ * Mᵀ * Kᵀ * N) μ j := by
-    rw [← transpose_mul, Matrix.mul_assoc (M * S)ᵀ, Matrix.mul_apply]
-    simp only [transpose_apply]
-  simp_rw [h]
-  rw [Finset.sum_add_distrib, ← Finset.sum_mul, h2]
-  rfl
-
 section Regression
 
 variable {B p q o : Type*} [Fintype B] [Fintype p] [DecidableEq p] [Fintype o]
@@ -108,20 +85,39 @@ theorem measurable_inv_submatrix_add_smul_one_apply [Finite B] (c : ℝ) (x y : 
   simp only [Matrix.inv_def, Matrix.smul_apply, smul_eq_mul, Ring.inverse_eq_inv']
   exact h.matrix_det.measurable.inv.mul (h.matrix_adjugate.matrix_elem x y).measurable
 
-omit [Fintype o] [Fintype B] in
+variable [DecidableEq B]
+
+omit [DecidableEq p] [Fintype p] in
+private lemma one_submatrix_mul_mul {ι κ : Type*} (M : Matrix B B ℝ) (f : ι → B) (g : κ → B) :
+    (1 : Matrix B B ℝ).submatrix f id * M * (1 : Matrix B B ℝ).submatrix id g
+      = M.submatrix f g := by
+  ext i j
+  simp [Matrix.mul_apply, Matrix.one_apply]
+
+omit [Fintype o] [Fintype B] [DecidableEq B] in
 /-- The posterior mean is measurable in the kernel. -/
 theorem measurable_regression_mean [Finite B] (c : ℝ) (μ : q) (j : o) :
-    Measurable fun s : B → B → ℝ => (((Matrix.of s).submatrix e₁ e₂)ᵀ
+    Measurable fun s : B → B → ℝ => ((Matrix.of s).submatrix e₂ e₁
       * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * Y) μ j := by
-  simp only [Matrix.mul_apply, transpose_apply, submatrix_apply, of_apply]
-  refine Finset.measurable_sum _ fun y _ =>
-    (Finset.measurable_sum _ fun x _ => ?_).mul_const _
-  have h : Measurable fun s : B → B → ℝ => s (e₁ x) (e₂ μ) :=
-    (measurable_pi_apply (e₂ μ)).comp (measurable_pi_apply (e₁ x) : Measurable fun s : B → B → ℝ =>
-      s (e₁ x))
-  exact h.mul (measurable_inv_submatrix_add_smul_one_apply e₁ c x y)
+  simp only [Matrix.mul_apply, submatrix_apply, of_apply]
+  have h := measurable_inv_submatrix_add_smul_one_apply e₁ c
+  exact Finset.measurable_sum _ fun y _ => (Finset.measurable_sum _ fun x _ =>
+    (by fun_prop : Measurable fun s : B → B → ℝ => s (e₂ μ) (e₁ x)).mul (h x y)).mul_const _
 
-omit [Fintype B] in
+omit [Fintype B] [DecidableEq B] in
+/-- The posterior covariance is measurable in the kernel. -/
+theorem measurable_regression_covariance [Finite B] (c : ℝ) (μ ν : q) :
+    Measurable fun s : B → B → ℝ => ((Matrix.of s).submatrix e₂ e₂
+      - (Matrix.of s).submatrix e₂ e₁ * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹
+        * (Matrix.of s).submatrix e₁ e₂) μ ν := by
+  simp only [Matrix.sub_apply, Matrix.mul_apply, submatrix_apply, of_apply]
+  have h := measurable_inv_submatrix_add_smul_one_apply e₁ c
+  refine (by fun_prop : Measurable fun s : B → B → ℝ => s (e₂ μ) (e₂ ν)).sub
+    (Finset.measurable_sum _ fun y _ => (Finset.measurable_sum _ fun x _ =>
+      (by fun_prop : Measurable fun s : B → B → ℝ => s (e₂ μ) (e₁ x)).mul (h x y)).mul
+        (by fun_prop : Measurable fun s : B → B → ℝ => s (e₁ y) (e₂ ν)))
+
+omit [Fintype B] [DecidableEq B] in
 /-- The marginal likelihood is measurable in the kernel. -/
 theorem measurable_regression_likelihood [Finite B] (c n σ2 : ℝ) :
     Measurable fun s : B → B → ℝ => ((Matrix.of s).submatrix e₁ e₁ + c • 1).det ^ (-n / 2)
@@ -137,114 +133,268 @@ theorem measurable_regression_likelihood [Finite B] (c n σ2 : ℝ) :
     (Finset.measurable_sum _ fun x _ => ?_).mul_const _
   exact (measurable_inv_submatrix_add_smul_one_apply e₁ c x y).const_mul _
 
-omit [Fintype o] in
+omit [Fintype o] [DecidableEq B] in
 /-- The posterior mean is a `C²` function of the kernel. -/
 theorem contDiffAt_regression_mean (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0)
     (μ : q) (j : o) :
-    ContDiffAt ℝ 2 (fun s : B → B → ℝ => (((Matrix.of s).submatrix e₁ e₂)ᵀ
+    ContDiffAt ℝ 2 (fun s : B → B → ℝ => ((Matrix.of s).submatrix e₂ e₁
       * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * Y) μ j) t := by
-  simp only [Matrix.mul_apply, transpose_apply, submatrix_apply, of_apply]
+  simp only [Matrix.mul_apply, submatrix_apply, of_apply]
   refine ContDiffAt.sum fun y _ => (ContDiffAt.sum fun x _ => ?_).mul contDiffAt_const
-  exact (contDiffAt_pi.1 (contDiffAt_pi.1 contDiffAt_id (e₁ x)) (e₂ μ)).mul
+  exact (contDiffAt_pi.1 (contDiffAt_pi.1 contDiffAt_id (e₂ μ)) (e₁ x)).mul
     (ContDiffAt.matrix_inv_apply
       (fun i k => contDiffAt_submatrix_add_smul_one_apply e₁ c t i k) ht x y)
 
-omit [Fintype o] [Fintype B] in
-/-- The first derivative of the posterior mean in the kernel. -/
-theorem fderiv_regression_mean [Finite B] (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0)
+omit [Fintype o] [DecidableEq B] in
+/-- The posterior covariance is a `C²` function of the kernel. -/
+theorem contDiffAt_regression_covariance
+    (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0) (μ ν : q) :
+    ContDiffAt ℝ 2 (fun s : B → B → ℝ => ((Matrix.of s).submatrix e₂ e₂
+      - (Matrix.of s).submatrix e₂ e₁ * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹
+        * (Matrix.of s).submatrix e₁ e₂) μ ν) t := by
+  have h : ∀ a b, ContDiffAt ℝ 2 (fun s : B → B → ℝ => s a b) t := fun a b =>
+    contDiffAt_pi.1 (contDiffAt_pi.1 contDiffAt_id a) b
+  simp only [Matrix.sub_apply, Matrix.mul_apply, submatrix_apply, of_apply]
+  refine (h _ _).sub (ContDiffAt.sum fun y _ => (ContDiffAt.sum fun x _ => ?_).mul (h _ _))
+  exact (h _ _).mul (ContDiffAt.matrix_inv_apply
+    (fun i k => contDiffAt_submatrix_add_smul_one_apply e₁ c t i k) ht x y)
+
+omit [Fintype B] [DecidableEq B] [Fintype p] [DecidableEq p] in
+private lemma hasDerivWithinAt_block {ι κ : Type*} (f : ι → B) (g : κ → B) (u : B → B → ℝ)
+    (x : ι) (y : κ) :
+    HasDerivWithinAt (fun s : ℝ => (Matrix.of (t + s • u)).submatrix f g x y)
+      ((Matrix.of u).submatrix f g x y) Set.univ 0 :=
+  (hasDerivAt_line_apply u (f x) (g y)).hasDerivWithinAt
+
+omit [Fintype B] [DecidableEq B] in
+private lemma hasDerivWithinAt_inv_block (u : B → B → ℝ)
+    (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0) (x y : p) :
+    HasDerivWithinAt (fun s : ℝ => ((Matrix.of (t + s • u)).submatrix e₁ e₁ + c • 1)⁻¹ x y)
+      ((-(((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ * (Matrix.of u).submatrix e₁ e₁
+        * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹) : Matrix p p ℝ) x y) Set.univ 0 :=
+  (hasDerivAt_inv_submatrix_apply e₁ u (isUnit_iff_ne_zero.2 ht) x y).hasDerivWithinAt
+
+/-- The derivative along a line of `E_test - t(test, train) Γ⁻¹ E_train`, where `E` denotes the
+coordinate inclusions, is `-(it) u G` with `G = E_train Γ⁻¹ E_trainᵀ`. -/
+private lemma hasDerivAt_left_residual_apply (u : B → B → ℝ)
+    (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0) (μ : q) (b : B) :
+    let E₁ := (1 : Matrix B B ℝ).submatrix id e₁
+    let P := fun s : B → B → ℝ => (1 : Matrix B B ℝ).submatrix e₂ id
+      - (Matrix.of s).submatrix e₂ e₁ * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * E₁ᵀ
+    HasDerivAt (fun s : ℝ => P (t + s • u) μ b)
+      ((-(P t * Matrix.of u * (E₁ * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ * E₁ᵀ)) :
+        Matrix q B ℝ) μ b) 0 := by
+  intro E₁ P
+  have h := hasDerivWithinAt_mul_of_entries (hasDerivWithinAt_mul_of_entries
+    (hasDerivWithinAt_block (t := t) e₂ e₁ u) (hasDerivWithinAt_inv_block e₁ u ht))
+    (B := fun _ => E₁ᵀ) (B' := 0) (fun _ _ => hasDerivWithinAt_const _ _ _) μ b
+  have h' := (h.hasDerivAt univ_mem).const_sub ((1 : Matrix B B ℝ).submatrix e₂ id μ b)
+  refine h'.congr_deriv ?_
+  simp only [zero_smul, add_zero, Matrix.mul_zero, Matrix.neg_apply]
+  congr 2
+  have hE : E₁ᵀ = (1 : Matrix B B ℝ).submatrix e₁ id := by
+    rw [transpose_submatrix, transpose_one]
+  have hU : (Matrix.of u).submatrix e₂ e₁
+      = (1 : Matrix B B ℝ).submatrix e₂ id * Matrix.of u * E₁ :=
+    (one_submatrix_mul_mul _ _ _).symm
+  have hA : (Matrix.of u).submatrix e₁ e₁ = E₁ᵀ * Matrix.of u * E₁ := by
+    rw [hE, one_submatrix_mul_mul]
+  simp only [P, hU, hA, sub_eq_add_neg, Matrix.add_mul, Matrix.mul_neg, Matrix.neg_mul,
+    Matrix.mul_assoc]
+
+/-- The derivative along a line of `E_test - E_train Γ⁻¹ t(train, test)` is `-G u (it)`. -/
+private lemma hasDerivAt_right_residual_apply (u : B → B → ℝ)
+    (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0) (b : B) (ν : q) :
+    let E₁ := (1 : Matrix B B ℝ).submatrix id e₁
+    let P := fun s : B → B → ℝ => (1 : Matrix B B ℝ).submatrix id e₂
+      - E₁ * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * (Matrix.of s).submatrix e₁ e₂
+    HasDerivAt (fun s : ℝ => P (t + s • u) b ν)
+      ((-(E₁ * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ * E₁ᵀ * Matrix.of u * P t) :
+        Matrix B q ℝ) b ν) 0 := by
+  intro E₁ P
+  have h := hasDerivWithinAt_mul_of_entries (hasDerivWithinAt_mul_of_entries
+    (A := fun _ => E₁) (A' := 0) (fun _ _ => hasDerivWithinAt_const _ _ _)
+    (hasDerivWithinAt_inv_block e₁ u ht)) (hasDerivWithinAt_block (t := t) e₁ e₂ u) b ν
+  have h' := (h.hasDerivAt univ_mem).const_sub ((1 : Matrix B B ℝ).submatrix id e₂ b ν)
+  refine h'.congr_deriv ?_
+  simp only [zero_smul, add_zero, Matrix.zero_mul, zero_add, Matrix.neg_apply]
+  congr 2
+  have hE : E₁ᵀ = (1 : Matrix B B ℝ).submatrix e₁ id := by
+    rw [transpose_submatrix, transpose_one]
+  have hU : (Matrix.of u).submatrix e₁ e₂
+      = E₁ᵀ * Matrix.of u * (1 : Matrix B B ℝ).submatrix id e₂ := by
+    rw [hE, one_submatrix_mul_mul]
+  have hA : (Matrix.of u).submatrix e₁ e₁ = E₁ᵀ * Matrix.of u * E₁ := by
+    rw [hE, one_submatrix_mul_mul]
+  simp only [P, hU, hA, sub_eq_add_neg, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
+  simp only [Matrix.mul_add, Matrix.mul_neg, Matrix.add_apply, Matrix.neg_apply]
+  exact add_comm _ _
+
+omit [Fintype o] in
+/-- **The derivative of the posterior mean** in the kernel is a sandwich of the direction. -/
+theorem fderiv_regression_mean (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0)
     (u : B → B → ℝ) (μ : q) (j : o) :
-    fderiv ℝ (fun s : B → B → ℝ => (((Matrix.of s).submatrix e₁ e₂)ᵀ
+    let E₁ := (1 : Matrix B B ℝ).submatrix id e₁
+    let Γi := ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹
+    let P := (1 : Matrix B B ℝ).submatrix e₂ id - (Matrix.of t).submatrix e₂ e₁ * Γi * E₁ᵀ
+    fderiv ℝ (fun s : B → B → ℝ => ((Matrix.of s).submatrix e₂ e₁
         * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * Y) μ j) t u
-      = (((Matrix.of u).submatrix e₁ e₂)ᵀ * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ * Y
-        - ((Matrix.of t).submatrix e₁ e₂)ᵀ * (((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹
-          * (Matrix.of u).submatrix e₁ e₁ * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹) * Y)
-          μ j := by
-  have := Fintype.ofFinite B
+      = (P * Matrix.of u * (E₁ * Γi * Y)) μ j := by
+  intro E₁ Γi P
   refine (((contDiffAt_regression_mean e₁ e₂ Y ht μ j).differentiableAt
     (by norm_num)).hasFDerivAt.hasLineDerivAt u).unique ?_
-  have h := hasDerivWithinAt_mul_of_entries (t := (0 : ℝ)) (s := Set.univ)
-    (A := fun s : ℝ => ((Matrix.of (t + s • u)).submatrix e₁ e₂)ᵀ
-      * ((Matrix.of (t + s • u)).submatrix e₁ e₁ + c • 1)⁻¹)
-    (B := fun _ => Y) (B' := 0)
-    (hasDerivWithinAt_mul_of_entries (A := fun s : ℝ => ((Matrix.of (t + s • u)).submatrix e₁ e₂)ᵀ)
-      (A' := ((Matrix.of u).submatrix e₁ e₂)ᵀ)
-      (B := fun s : ℝ => ((Matrix.of (t + s • u)).submatrix e₁ e₁ + c • 1)⁻¹)
-      (B' := -(((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ * (Matrix.of u).submatrix e₁ e₁
-        * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹))
-      (fun i k => (hasDerivAt_line_apply u (e₁ k) (e₂ i)).hasDerivWithinAt)
-      (fun i k => (hasDerivAt_inv_submatrix_apply e₁ u (isUnit_iff_ne_zero.2 ht) i k
-        ).hasDerivWithinAt))
-    (fun i k => hasDerivWithinAt_const _ _ _) μ j
-  replace h := h.hasDerivAt univ_mem
-  refine h.congr_deriv ?_
-  simp only [zero_smul, add_zero, Matrix.mul_zero, Matrix.mul_neg, ← sub_eq_add_neg,
-    Matrix.sub_mul]
+  have h := hasDerivWithinAt_mul_of_entries (hasDerivWithinAt_mul_of_entries
+    (hasDerivWithinAt_block (t := t) e₂ e₁ u) (hasDerivWithinAt_inv_block e₁ u ht))
+    (B := fun _ => Y) (B' := 0) (fun _ _ => hasDerivWithinAt_const _ _ _) μ j
+  refine (h.hasDerivAt univ_mem).congr_deriv ?_
+  simp only [zero_smul, add_zero, Matrix.mul_zero]
+  have hE : E₁ᵀ = (1 : Matrix B B ℝ).submatrix e₁ id := by
+    rw [transpose_submatrix, transpose_one]
+  have hU : (Matrix.of u).submatrix e₂ e₁
+      = (1 : Matrix B B ℝ).submatrix e₂ id * Matrix.of u * E₁ :=
+    (one_submatrix_mul_mul _ _ _).symm
+  have hA : (Matrix.of u).submatrix e₁ e₁ = E₁ᵀ * Matrix.of u * E₁ := by
+    rw [hE, one_submatrix_mul_mul]
+  refine congrFun (congrFun ?_ μ) j
+  simp only [P, Γi, hU, hA, sub_eq_add_neg, Matrix.add_mul, Matrix.mul_neg, Matrix.neg_mul,
+    Matrix.mul_assoc]
+  rfl
 
-omit [Fintype o] [Fintype B] in
-/-- **The Hessian of the posterior mean** in the kernel. -/
-theorem fderiv_fderiv_regression_mean [Finite B] (ht :
-    ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0)
-    (v u : B → B → ℝ) (μ : q) (j : o) :
+omit [Fintype o] in
+/-- **The derivative of the posterior covariance** in the kernel is a sandwich of the
+direction. -/
+theorem fderiv_regression_covariance (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0)
+    (u : B → B → ℝ) (μ ν : q) :
+    let E₁ := (1 : Matrix B B ℝ).submatrix id e₁
     let Γi := ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹
-    let R := (Matrix.of t).submatrix e₁ e₂
-    let Av := (Matrix.of v).submatrix e₁ e₁
-    let Au := (Matrix.of u).submatrix e₁ e₁
-    fderiv ℝ (fderiv ℝ fun s : B → B → ℝ => (((Matrix.of s).submatrix e₁ e₂)ᵀ
-        * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * Y) μ j) t v u
-      = (Rᵀ * (Γi * Av * Γi) * Au * (Γi * Y)) μ j
-        + (Rᵀ * (Γi * Au * Γi) * Av * (Γi * Y)) μ j
-        - (((Matrix.of u).submatrix e₁ e₂)ᵀ * Γi * Av * (Γi * Y)) μ j
-        - (((Matrix.of v).submatrix e₁ e₂)ᵀ * Γi * Au * (Γi * Y)) μ j := by
-  intro Γi R Av Au
-  have := Fintype.ofFinite B
-  set g := fun s : B → B → ℝ => (((Matrix.of s).submatrix e₁ e₂)ᵀ
-    * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * Y) μ j with hg
-  have h2 := contDiffAt_regression_mean e₁ e₂ Y ht μ j
-  have hD : DifferentiableAt ℝ (fderiv ℝ g) t :=
-    (h2.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  set F := fun s : B → B → ℝ => (((Matrix.of u).submatrix e₁ e₂)ᵀ
-      * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * Y
-    - ((Matrix.of s).submatrix e₁ e₂)ᵀ * (((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * Au
-      * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹) * Y) μ j
-  have hdet : ∀ᶠ s in 𝓝 t, ((Matrix.of s).submatrix e₁ e₁ + c • 1).det ≠ 0 :=
-    (ContDiffAt.matrix_det fun i k =>
-      contDiffAt_submatrix_add_smul_one_apply e₁ c t i k).continuousAt.eventually_ne ht
-  have hF : (fun s => fderiv ℝ g s u) =ᶠ[𝓝 t] F :=
-    hdet.mono fun s hs => fderiv_regression_mean e₁ e₂ Y hs u μ j
-  have hD' : DifferentiableAt ℝ (fun s => fderiv ℝ g s u) t :=
-    hD.clm_apply (differentiableAt_const u)
-  have h1 : fderiv ℝ (fderiv ℝ g) t v u = fderiv ℝ (fun s => fderiv ℝ g s u) t v := by
+    let P := (1 : Matrix B B ℝ).submatrix e₂ id - (Matrix.of t).submatrix e₂ e₁ * Γi * E₁ᵀ
+    let P' := (1 : Matrix B B ℝ).submatrix id e₂ - E₁ * Γi * (Matrix.of t).submatrix e₁ e₂
+    fderiv ℝ (fun s : B → B → ℝ => ((Matrix.of s).submatrix e₂ e₂
+        - (Matrix.of s).submatrix e₂ e₁ * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹
+          * (Matrix.of s).submatrix e₁ e₂) μ ν) t u
+      = (P * Matrix.of u * P') μ ν := by
+  intro E₁ Γi P P'
+  refine (((contDiffAt_regression_covariance e₁ e₂ ht μ ν).differentiableAt
+    (by norm_num)).hasFDerivAt.hasLineDerivAt u).unique ?_
+  have h := hasDerivWithinAt_mul_of_entries (hasDerivWithinAt_mul_of_entries
+    (hasDerivWithinAt_block (t := t) e₂ e₁ u) (hasDerivWithinAt_inv_block e₁ u ht))
+    (hasDerivWithinAt_block (t := t) e₁ e₂ u) μ ν
+  refine ((hasDerivAt_line_apply u (e₂ μ) (e₂ ν)).sub (h.hasDerivAt univ_mem)).congr_deriv ?_
+  simp only [zero_smul, add_zero]
+  have hE : E₁ᵀ = (1 : Matrix B B ℝ).submatrix e₁ id := by
+    rw [transpose_submatrix, transpose_one]
+  have hT : (Matrix.of u).submatrix e₂ e₂ = (1 : Matrix B B ℝ).submatrix e₂ id * Matrix.of u
+      * (1 : Matrix B B ℝ).submatrix id e₂ := (one_submatrix_mul_mul _ _ _).symm
+  have hU : (Matrix.of u).submatrix e₂ e₁
+      = (1 : Matrix B B ℝ).submatrix e₂ id * Matrix.of u * E₁ :=
+    (one_submatrix_mul_mul _ _ _).symm
+  have hV : (Matrix.of u).submatrix e₁ e₂
+      = E₁ᵀ * Matrix.of u * (1 : Matrix B B ℝ).submatrix id e₂ := by
+    rw [hE, one_submatrix_mul_mul]
+  have hA : (Matrix.of u).submatrix e₁ e₁ = E₁ᵀ * Matrix.of u * E₁ := by
+    rw [hE, one_submatrix_mul_mul]
+  change (Matrix.of u).submatrix e₂ e₂ μ ν - _ = _
+  rw [← Matrix.sub_apply]
+  refine congrFun (congrFun ?_ μ) ν
+  simp only [P, P', Γi, hT, hU, hV, hA, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_sub,
+    Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
+  abel
+
+/-- The second derivative of a function whose derivative is a sandwich `P(t) u Z(t)`, when
+`Z` moves by `-G u Z`. -/
+private lemma fderiv_fderiv_of_sandwich {n : Type*} {f : (B → B → ℝ) → ℝ}
+    (hf : ContDiffAt ℝ 2 f t) (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0)
+    (Z : (B → B → ℝ) → Matrix B n ℝ) (v u : B → B → ℝ) (μ : q) (j : n)
+    (hf' : ∀ s : B → B → ℝ, ((Matrix.of s).submatrix e₁ e₁ + c • 1).det ≠ 0 →
+      fderiv ℝ f s u = (((1 : Matrix B B ℝ).submatrix e₂ id - (Matrix.of s).submatrix e₂ e₁
+        * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * ((1 : Matrix B B ℝ).submatrix id e₁)ᵀ)
+        * Matrix.of u * Z s) μ j)
+    (hZ : ∀ b, HasDerivAt (fun s : ℝ => Z (t + s • v) b j)
+      ((-((1 : Matrix B B ℝ).submatrix id e₁ * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹
+        * ((1 : Matrix B B ℝ).submatrix id e₁)ᵀ * Matrix.of v * Z t) : Matrix B n ℝ) b j) 0) :
+    let E₁ := (1 : Matrix B B ℝ).submatrix id e₁
+    let Γi := ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹
+    let P := (1 : Matrix B B ℝ).submatrix e₂ id - (Matrix.of t).submatrix e₂ e₁ * Γi * E₁ᵀ
+    fderiv ℝ (fderiv ℝ f) t v u
+      = -(P * Matrix.of v * (E₁ * Γi * E₁ᵀ) * Matrix.of u * Z t
+        + P * Matrix.of u * (E₁ * Γi * E₁ᵀ) * Matrix.of v * Z t) μ j := by
+  intro E₁ Γi P
+  have hD : DifferentiableAt ℝ (fderiv ℝ f) t :=
+    (hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  have h1 : fderiv ℝ (fderiv ℝ f) t v u = fderiv ℝ (fun s => fderiv ℝ f s u) t v := by
     rw [fderiv_clm_apply hD (differentiableAt_const u)]
     simp
   rw [h1]
-  refine (hD'.hasFDerivAt.hasLineDerivAt v).unique ?_
-  refine HasDerivAt.congr_of_eventuallyEq (f := fun s : ℝ => F (t + s • v)) ?_ ?_
-  swap
-  · have hc : Tendsto (fun s : ℝ => t + s • v) (𝓝 0) (𝓝 t) :=
-      Continuous.tendsto' (by fun_prop) _ _ (by rw [zero_smul, add_zero])
-    exact hc.eventually hF
-  have hi := fun i k =>
-    (hasDerivAt_inv_submatrix_apply e₁ v (isUnit_iff_ne_zero.2 ht) i k).hasDerivWithinAt
-      (s := Set.univ)
-  have hR := fun i k =>
-    (hasDerivAt_line_apply (t := t) v (e₁ k) (e₂ i)).hasDerivWithinAt (s := Set.univ)
-  have hY : ∀ i k, HasDerivWithinAt (fun _ : ℝ => Y i k) ((0 : Matrix p o ℝ) i k) Set.univ 0 :=
-    fun i k => hasDerivWithinAt_const _ _ _
-  have hA : ∀ i k, HasDerivWithinAt (fun _ : ℝ => Au i k) ((0 : Matrix p p ℝ) i k) Set.univ 0 :=
-    fun i k => hasDerivWithinAt_const _ _ _
-  have hU : ∀ i k, HasDerivWithinAt (fun _ : ℝ => ((Matrix.of u).submatrix e₁ e₂)ᵀ i k)
-      ((0 : Matrix q p ℝ) i k) Set.univ 0 := fun i k => hasDerivWithinAt_const _ _ _
-  have h3 := ((hasDerivWithinAt_mul_of_entries (hasDerivWithinAt_mul_of_entries hU hi) hY μ j).sub
-    (hasDerivWithinAt_mul_of_entries (hasDerivWithinAt_mul_of_entries
-      (A := fun s : ℝ => ((Matrix.of (t + s • v)).submatrix e₁ e₂)ᵀ)
-      (A' := ((Matrix.of v).submatrix e₁ e₂)ᵀ) hR
-      (hasDerivWithinAt_mul_of_entries (hasDerivWithinAt_mul_of_entries hi hA) hi)) hY μ j)
-    ).hasDerivAt univ_mem
-  refine h3.congr_deriv ?_
-  simp only [zero_smul, add_zero, Matrix.mul_zero, Matrix.zero_mul, zero_add,
-    Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_add, Matrix.add_mul, Matrix.neg_apply,
-    Matrix.add_apply, Γi, R, Av, Au, Matrix.mul_assoc]
-  ring
+  refine ((hD.clm_apply (differentiableAt_const u)).hasFDerivAt.hasLineDerivAt v).unique ?_
+  have hdet : ∀ᶠ s in 𝓝 t, ((Matrix.of s).submatrix e₁ e₁ + c • 1).det ≠ 0 :=
+    (ContDiffAt.matrix_det fun i k =>
+      contDiffAt_submatrix_add_smul_one_apply e₁ c t i k).continuousAt.eventually_ne ht
+  have hc : Tendsto (fun s : ℝ => t + s • v) (𝓝 0) (𝓝 t) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by rw [zero_smul, add_zero])
+  have h := hasDerivWithinAt_mul_of_entries (s := Set.univ) (t := (0 : ℝ))
+    (fun a b => hasDerivWithinAt_mul_of_entries
+      (B := fun _ => Matrix.of u) (B' := 0)
+      (fun a b => (hasDerivAt_left_residual_apply e₁ e₂ v ht a b).hasDerivWithinAt)
+      (fun _ _ => hasDerivWithinAt_const _ _ _) a b)
+    (fun b k => show HasDerivWithinAt (fun s : ℝ => Z (t + s • v) b j) _ _ _ from
+      (hZ b).hasDerivWithinAt) μ j
+  refine ((h.hasDerivAt univ_mem).congr_of_eventuallyEq
+    ((hc.eventually hdet).mono fun s hs => hf' _ hs)).congr_deriv ?_
+  simp only [zero_smul, add_zero, Matrix.mul_zero]
+  -- only the column `j` of `Z` enters the column `j` of the products
+  change (-(P * Matrix.of v * (E₁ * Γi * E₁ᵀ)) * Matrix.of u * Z t
+    + P * Matrix.of u * -(E₁ * Γi * E₁ᵀ * Matrix.of v * Z t)) μ j = _
+  simp only [Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc]
+  simp only [Matrix.neg_apply, Matrix.add_apply, neg_add]
+
+omit [Fintype o] in
+/-- **The Hessian of the posterior mean** in the kernel. -/
+theorem fderiv_fderiv_regression_mean (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0)
+    (v u : B → B → ℝ) (μ : q) (j : o) :
+    let E₁ := (1 : Matrix B B ℝ).submatrix id e₁
+    let Γi := ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹
+    let P := (1 : Matrix B B ℝ).submatrix e₂ id - (Matrix.of t).submatrix e₂ e₁ * Γi * E₁ᵀ
+    let Z := E₁ * Γi * Y
+    fderiv ℝ (fderiv ℝ fun s : B → B → ℝ => ((Matrix.of s).submatrix e₂ e₁
+        * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * Y) μ j) t v u
+      = -(P * Matrix.of v * (E₁ * Γi * E₁ᵀ) * Matrix.of u * Z
+        + P * Matrix.of u * (E₁ * Γi * E₁ᵀ) * Matrix.of v * Z) μ j := by
+  intro E₁ Γi P Z
+  refine fderiv_fderiv_of_sandwich e₁ e₂ (contDiffAt_regression_mean e₁ e₂ Y ht μ j) ht
+    (fun s => E₁ * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * Y) v u μ j
+    (fun s hs => fderiv_regression_mean e₁ e₂ Y hs u μ j) fun b => ?_
+  have h := hasDerivWithinAt_mul_of_entries (hasDerivWithinAt_mul_of_entries
+    (A := fun _ => E₁) (A' := 0) (fun _ _ => hasDerivWithinAt_const _ _ _)
+    (hasDerivWithinAt_inv_block e₁ v ht)) (B := fun _ => Y) (B' := 0)
+    (fun _ _ => hasDerivWithinAt_const _ _ _) b j
+  refine (h.hasDerivAt univ_mem).congr_deriv ?_
+  simp only [zero_smul, add_zero, Matrix.zero_mul, zero_add, Matrix.mul_zero]
+  have hA : (Matrix.of v).submatrix e₁ e₁ = E₁ᵀ * Matrix.of v * E₁ := by
+    rw [show E₁ᵀ = (1 : Matrix B B ℝ).submatrix e₁ id by
+      rw [transpose_submatrix, transpose_one], one_submatrix_mul_mul]
+  refine congrFun (congrFun (?_ : _ = -(E₁ * Γi * E₁ᵀ * Matrix.of v * Z)) b) j
+  change E₁ * -(Γi * (Matrix.of v).submatrix e₁ e₁ * Γi) * Y = _
+  simp only [Z, hA, Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc]
+
+omit [Fintype o] in
+/-- **The Hessian of the posterior covariance** in the kernel. -/
+theorem fderiv_fderiv_regression_covariance
+    (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 1).det ≠ 0) (v u : B → B → ℝ) (μ ν : q) :
+    let E₁ := (1 : Matrix B B ℝ).submatrix id e₁
+    let Γi := ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹
+    let P := (1 : Matrix B B ℝ).submatrix e₂ id - (Matrix.of t).submatrix e₂ e₁ * Γi * E₁ᵀ
+    let P' := (1 : Matrix B B ℝ).submatrix id e₂ - E₁ * Γi * (Matrix.of t).submatrix e₁ e₂
+    fderiv ℝ (fderiv ℝ fun s : B → B → ℝ => ((Matrix.of s).submatrix e₂ e₂
+        - (Matrix.of s).submatrix e₂ e₁ * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹
+          * (Matrix.of s).submatrix e₁ e₂) μ ν) t v u
+      = -(P * Matrix.of v * (E₁ * Γi * E₁ᵀ) * Matrix.of u * P'
+        + P * Matrix.of u * (E₁ * Γi * E₁ᵀ) * Matrix.of v * P') μ ν := by
+  intro E₁ Γi P P'
+  exact fderiv_fderiv_of_sandwich e₁ e₂ (contDiffAt_regression_covariance e₁ e₂ ht μ ν) ht
+    (fun s => (1 : Matrix B B ℝ).submatrix id e₂
+      - E₁ * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * (Matrix.of s).submatrix e₁ e₂) v u μ ν
+    (fun s hs => fderiv_regression_covariance e₁ e₂ hs u μ ν)
+    fun b => hasDerivAt_right_residual_apply e₁ e₂ v ht b ν
 
 variable {σ2 : ℝ}
 
@@ -261,6 +411,7 @@ private lemma trace_resolvent_identity (Γi U : Matrix p p ℝ) (σ2 n : ℝ) :
   simp only [smul_eq_mul]
   ring
 
+omit [DecidableEq B] in
 /-- **The derivative of the marginal likelihood** in the kernel. -/
 theorem fderiv_regression_likelihood (ht : 0 < ((Matrix.of t).submatrix e₁ e₁ + c • 1).det)
     (u : B → B → ℝ) (n : ℝ) :
@@ -313,7 +464,7 @@ theorem fderiv_regression_likelihood (ht : 0 < ((Matrix.of t).submatrix e₁ e�
   rw [← trace_resolvent_identity Y Γi _ σ2 n, ← hpow]
   ring
 
-omit [Fintype B] in
+omit [Fintype B] [DecidableEq B] in
 /-- On a positive semidefinite kernel the marginal likelihood is bounded. -/
 theorem norm_regression_likelihood_le (hc : 0 < c) (ht : (Matrix.of t).PosSemidef) {n : ℝ}
     (hn : 0 ≤ n) (hσ : 0 ≤ σ2) :
@@ -337,12 +488,17 @@ theorem norm_regression_likelihood_le (hc : 0 < c) (ht : (Matrix.of t).PosSemide
     (Real.exp_le_one_iff.2 (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 htr)
       (by positivity)))).trans (Real.rpow_le_rpow_of_nonpos hpos hdet (by linarith))
 
-omit [Fintype o] in
+omit [Fintype o] [DecidableEq B] in
 /-- On a positive semidefinite kernel the posterior mean grows at most linearly in the test
 kernel. -/
 theorem norm_regression_mean_le (hc : 0 < c) (ht : (Matrix.of t).PosSemidef) (μ : q) (j : o) :
-    ‖(((Matrix.of t).submatrix e₁ e₂)ᵀ * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ * Y) μ j‖
+    ‖((Matrix.of t).submatrix e₂ e₁ * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ * Y) μ j‖
       ≤ c⁻¹ * (Fintype.card p * √(Y.col j ⬝ᵥ Y.col j)) * ‖t‖ := by
+  have hsymm : (Matrix.of t).submatrix e₂ e₁ = ((Matrix.of t).submatrix e₁ e₂)ᵀ := by
+    rw [transpose_submatrix]
+    congr 1
+    simpa only [conjTranspose_eq_transpose_of_trivial] using ht.isHermitian.eq.symm
+  rw [hsymm]
   set R := (Matrix.of t).submatrix e₁ e₂
   have h : (Rᵀ * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ * Y) μ j
       = R.col μ ⬝ᵥ (((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ *ᵥ Y.col j) := by
@@ -370,6 +526,34 @@ theorem norm_regression_mean_le (hc : 0 < c) (ht : (Matrix.of t).PosSemidef) (μ
   refine (mul_le_mul h2 (mul_le_mul_of_nonneg_right hR (Real.sqrt_nonneg _))
     (by positivity) (inv_nonneg.2 hc.le)).trans_eq ?_
   ring
+
+omit [Fintype B] [Fintype o] [DecidableEq B] in
+/-- On a positive semidefinite kernel the posterior covariance grows at most quadratically. -/
+theorem norm_regression_covariance_le [Fintype B] (hc : 0 < c) (ht : (Matrix.of t).PosSemidef)
+    (μ ν : q) :
+    ‖((Matrix.of t).submatrix e₂ e₂ - (Matrix.of t).submatrix e₂ e₁
+        * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ * (Matrix.of t).submatrix e₁ e₂) μ ν‖
+      ≤ ‖t‖ + c⁻¹ * Fintype.card p ^ 2 * ‖t‖ ^ 2 := by
+  have hentry : ∀ a b, ‖t a b‖ ≤ ‖t‖ := fun a b =>
+    (norm_le_pi_norm (t a) b).trans (norm_le_pi_norm t a)
+  refine (norm_sub_le _ _).trans (add_le_add (hentry _ _) ?_)
+  refine (norm_regression_mean_le e₁ e₂ ((Matrix.of t).submatrix e₁ e₂) hc ht μ ν).trans ?_
+  have hcol : √(((Matrix.of t).submatrix e₁ e₂).col ν ⬝ᵥ ((Matrix.of t).submatrix e₁ e₂).col ν)
+      ≤ Fintype.card p * ‖t‖ := by
+    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+    have h : ((Matrix.of t).submatrix e₁ e₂).col ν ⬝ᵥ ((Matrix.of t).submatrix e₁ e₂).col ν
+        ≤ Fintype.card p * ‖t‖ ^ 2 := by
+      refine (Finset.sum_le_card_nsmul Finset.univ _ (‖t‖ ^ 2) fun x _ => ?_).trans_eq
+        (by rw [Finset.card_univ, nsmul_eq_mul])
+      change t (e₁ x) (e₂ ν) * t (e₁ x) (e₂ ν) ≤ ‖t‖ ^ 2
+      rw [← sq, ← sq_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) (hentry _ _) 2
+    refine h.trans ?_
+    rw [mul_pow]
+    refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
+    exact_mod_cast Nat.le_self_pow two_ne_zero (Fintype.card p)
+  calc _ ≤ c⁻¹ * (Fintype.card p * (Fintype.card p * ‖t‖)) * ‖t‖ := by gcongr
+    _ = _ := by ring
 
 end Regression
 

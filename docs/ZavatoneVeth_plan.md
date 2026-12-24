@@ -513,25 +513,25 @@ To do (reuse): the bounded version `exists_norm_sub_sub_fderiv_le_mul_sq` follow
 version; prove it that way. `tendsto_mul_reweighted_mean_sub` and the delta method share the
 denominator limit; check whether the former is a corollary.
 
-### (D.236)-(D.237): done, at every depth
+### (D.236)-(D.239): done, at every depth
 
-`tendsto_mul_reweighted_predictor_sub` (`DeepLinear/PredictorCorrection.lean`) with the calculus in
-`ForMathlib/Analysis/Calculus/FDeriv/GaussianProcessRegression.lean`. The thesis formula is correct.
+`tendsto_mul_reweighted_predictor_sub` and `tendsto_mul_reweighted_predictor_covariance`
+(`DeepLinear/PredictorCorrection.lean`). Both thesis formulas are correct.
+
+Refactor made on the way: writing the conditional mean with `t(e₂, e₁)` makes every derivative a
+sandwich `P u Z`, so one private expansion and `ForMathlib/LinearAlgebra/Matrix/
+WishartContraction.lean` replace the separate contraction lemmas of the first version, and the
+covariance of two observables is a general theorem in `MixedCovariance.lean`.
 
 Searched (Octo on LML and Mathlib, LeanExplore on Tau Ceti): matrix curve product rule, inverse and
-determinant derivatives, Gaussian process regression derivatives, Wishart contraction. Tau Ceti's
-`Matrix.hasDerivWithinAt_mul_of_entries`, `hasDerivWithinAt_inv_of_entries` and
-`hasDerivWithinAt_det_of_entries` replace the copies first written here. Nothing found for the
-regression derivatives or the contraction.
+determinant derivatives, second order product rule (Tau Ceti has all four; reused), Gaussian
+process regression derivatives and Wishart contractions (not found).
 
-Kept concrete, and why: real scalars and finite `B` (the kernel is a point of `B → B → ℝ`, the
-reweighted delta method needs a finite dimensional space); one channel without mixing (with mixing
-the limit is stated with a general `W` by `tendsto_mul_reweighted_observable_sub_mixedLinearLaw`,
-but `W` has no product form to contract).
+Kept concrete, and why: real scalars and finite `B` (the kernel is a point of `B → B → ℝ`); one
+channel without mixing in the two predictor theorems (the two kernel-observable theorems hold with
+mixing, but `W` then has no rank one form to contract).
 
 To do:
-- the three private `sum_sum_*_mul_submatrix_single_mul_apply` contractions are one statement about
-  `∑ a b, Z a b * (L * E_ab.submatrix f g * N)`; try to merge them, and share it with (D.238);
-- (D.238)-(D.239): same observable theorem with `g` the conditional covariance plus products of
-  means; needs the test-test block in `sum_resolvent_wishart`;
-- the measurability lemmas repeat the continuity of `t ↦ t(e₁, e₁) + c`; state it once.
+- the measurability lemmas repeat the continuity of `t ↦ t(e₁, e₁) + c`; state it once;
+- the `E₁ᵀ u E₁ = u(e₁, e₁)` rewritings recur in the four derivative proofs; one helper on
+  coordinate inclusions would shorten them.
