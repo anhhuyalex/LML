@@ -151,7 +151,11 @@ Done:
 To do:
 - `AMPRectangularChain.lean` (scalar iterates, two chains) is a special case of the block recursion; rewrite
   its `rectAmpChainField_eq` from it.
-- `maureySamplingExistence_of_iid` and the `iid_pi` lemma in `Sampling.lean` may now be shortened or removed.
+- Done: the unused `iid_pi` lemma in `Sampling.lean` (Mathlib's `iIndepFun_pi`) is gone, and the `L²(P)` form of
+  Maurey's lemma now uses Mathlib's product `L²` lemmas. `maureySamplingExistence_of_iid` is kept: it is the
+  statement of the source for a Bochner mean.
+- To do: `Sampling.lean` still has more than 1000 lines and two proofs over 50 lines
+  (`maureySamplingSignedMeasure`, `barronSamplingBound`); split off the signed-measure part.
 - `SampleMeanPi.lean` could be stated for pairwise independent variables on one space, which would absorb the
   body of `maureySampling`; kept because Tau Ceti's lemma already states that case.
 - The block recursion keeps one denoiser family for all blocks, real matrices and no spike: no caller needs more.
@@ -173,7 +177,8 @@ Kept as it is, and to do:
 - Estimators are deterministic (the thesis's class), and the cube theorem has Gaussian noise.
 - To do: `tendsto_zero_of_forall_pos_le_mul_add` (private in `TwoResolventEquivalent.lean`) is generic and could
   move to ForMathlib once it has a second caller.
-- To do: integrability of normalised traces is proved privately in two random matrix files.
+- Kept: the private integrability lemmas for normalised traces bound different matrices; the shared step is
+  Mathlib's `Integrable.of_bound`.
 
 ## Duplicate and generalisation findings from the second pass
 
