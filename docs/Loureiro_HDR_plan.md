@@ -133,6 +133,10 @@ Obstacles:
   hypotheses of `isAmpLipschitzDenoisers_ampAt`:
   `exists_measurable_bounds_deriv_log_integral_exp_comp_add_gaussianReal`. Open: `r > 1`. A
   noiseless sign link does not satisfy the hypothesis.
+- Dependence on the label: `exists_lipschitzWith_label_deriv_log_integral_exp_comp_add_gaussianReal` (needs
+  `log P(y|z)` Lipschitz in `y`). So the denoiser can depend on the teacher field through `y = φ(z, noise)` with
+  `φ` Lipschitz in `z`. To do: feed `g_out(ω, φ(z, ε))` to the Lipschitz AMP theorem, jointly Lipschitz in
+  `(ω, z)`; a label which is discontinuous in `z` is not covered.
 - Kept: `exists_abs_iteratedDeriv_log_le` is for functions of one real variable (the file's existing quotient
   rule; a vector version needs partial derivatives and has no caller yet).
 - The Lipschitz theorem asks `|f k s 0| ≤ C` uniformly in the side information, so a Gaussian teacher needs

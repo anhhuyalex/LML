@@ -33,6 +33,10 @@ derivatives of positive order are bounded.
 * `ProbabilityTheory.exists_measurable_bounds_deriv_log_integral_exp_comp_add_gaussianReal`: for a
   weight depending measurably on a parameter, `v'` is jointly measurable, bounded, with a bounded
   Lipschitz derivative, uniformly in the parameter.
+* `ProbabilityTheory.deriv_log_integral_exp_comp_add_gaussianReal`: `s v'(x)` is the mean of the
+  noise under the weighted Gaussian law.
+* `ProbabilityTheory.exists_lipschitzWith_label_deriv_log_integral_exp_comp_add_gaussianReal`: `v'`
+  is Lipschitz in the parameter when the weight is.
 * `ProbabilityTheory.differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal`: the same
   statement in terms of `deriv`.
 -/
@@ -349,5 +353,145 @@ theorem exists_measurable_bounds_deriv_log_integral_exp_comp_add_gaussianReal {Y
     refine lipschitzWith_of_nnNorm_deriv_le (fun x => (hd 2 x).differentiableAt) fun x => ?_
     rw [(hd 2 x).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
     exact (b3 x).trans (Real.le_coe_toNNReal _)
+
+/-- The first moment of a weight of bounded oscillation is finite. -/
+private theorem integrable_mul_exp_of_oscillation (hf : Measurable f)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (s : ℝ) :
+    Integrable (fun u => Real.exp (f (s * u)) * u) (gaussianReal 0 1) := by
+  refine ((integrable_exp_mul_tilted_of_oscillation hf hC s 1).add
+    (integrable_exp_mul_tilted_of_oscillation hf hC s (-1))).mono' (by fun_prop)
+    (ae_of_all _ fun u => ?_)
+  have h : |u| ≤ Real.exp (1 * u) + Real.exp (-1 * u) := by
+    rw [one_mul, neg_one_mul]
+    exact abs_le.2 ⟨by linarith [Real.add_one_le_exp (-u), Real.exp_pos u],
+      by linarith [Real.add_one_le_exp u, Real.exp_pos (-u)]⟩
+  rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs, Pi.add_apply,
+    ← add_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right h (Real.exp_pos _).le
+
+/-- The mass and the first moment of the weight `exp f(x + s ξ)`, written with the weight
+`exp f(s u)` by the Cameron–Martin shift `u = ξ + x / s`. -/
+private theorem integral_exp_comp_add_gaussianReal_shift (hf : Measurable f)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hs : s ≠ 0) (x : ℝ) :
+    ∫ z, Real.exp (f (x + s * z)) ∂gaussianReal 0 1 =
+        (∫ u, Real.exp (x / s * u + f (s * u)) ∂gaussianReal 0 1) *
+          Real.exp (-((x / s) ^ 2 / 2)) ∧
+      ∫ z, z * Real.exp (f (x + s * z)) ∂gaussianReal 0 1 =
+        (∫ u, u * Real.exp (x / s * u + f (s * u)) ∂gaussianReal 0 1) *
+            Real.exp (-((x / s) ^ 2 / 2)) -
+          x / s * ((∫ u, Real.exp (x / s * u + f (s * u)) ∂gaussianReal 0 1) *
+            Real.exp (-((x / s) ^ 2 / 2))) := by
+  set a := x / s with ha
+  have he (z : ℝ) : s * (z + a) = x + s * z := by rw [ha]; field_simp; ring
+  have h1 := integral_gaussianReal_add_const_eq (fun ξ => Real.exp (f (s * ξ))) a
+  have h2 := integral_gaussianReal_add_const_eq (fun ξ => ξ * Real.exp (f (s * ξ))) a
+  have hexp (u : ℝ) : Real.exp (f (s * u)) * Real.exp (a * u - a ^ 2 / 2) =
+      Real.exp (a * u + f (s * u)) * Real.exp (-(a ^ 2 / 2)) := by
+    rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+  simp only [he, mul_assoc, hexp] at h1 h2
+  simp only [← mul_assoc, integral_mul_const] at h1 h2
+  have hg : Measurable fun u => f (x + u) := by fun_prop
+  have hCg (y z : ℝ) : |f (x + y) - f (x + z)| ≤ C * (1 + |y - z|) := by
+    simpa only [add_sub_add_left_eq_sub] using hC (x + y) (x + z)
+  have hi0 := integrable_exp_mul_tilted_of_oscillation hg hCg s 0
+  simp only [zero_mul, Real.exp_zero, one_mul] at hi0
+  have hi1 : Integrable (fun z => z * Real.exp (f (x + s * z))) (gaussianReal 0 1) := by
+    simpa only [mul_comm] using integrable_mul_exp_of_oscillation hg hCg s
+  have hsplit : ∫ z, (z + a) * Real.exp (f (x + s * z)) ∂gaussianReal 0 1 =
+      (∫ z, z * Real.exp (f (x + s * z)) ∂gaussianReal 0 1) +
+        a * ∫ z, Real.exp (f (x + s * z)) ∂gaussianReal 0 1 := by
+    rw [← integral_const_mul, ← integral_add hi1 (hi0.const_mul a)]
+    exact integral_congr_ae (ae_of_all _ fun z => by ring)
+  rw [hsplit, h1] at h2
+  exact ⟨h1, by linarith⟩
+
+/-- **The derivative of a smoothed log-weight is a posterior mean**: `s v'(x)` is the average of the
+noise `ξ` under the Gaussian law weighted by `exp f(x + s ξ)`. -/
+theorem deriv_log_integral_exp_comp_add_gaussianReal (hf : Measurable f)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hs : s ≠ 0) (x : ℝ) :
+    deriv (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x =
+      s⁻¹ * ∫ ξ, ξ ∂(gaussianReal 0 1).tilted fun ξ => f (x + s * ξ) := by
+  set a := x / s with ha
+  set ν := (gaussianReal 0 1).tilted fun u => f (s * u) with hν
+  have h0 := integrable_exp_mul_tilted_of_oscillation hf hC s 0
+  simp only [zero_mul, Real.exp_zero, one_mul] at h0
+  have hmem : a ∈ interior (integrableExpSet id ν) := by
+    have : integrableExpSet id ν = univ := eq_univ_of_forall fun t =>
+      (integrable_tilted_iff h0 _).2 (by
+        simpa only [smul_eq_mul, mul_comm (Real.exp (f _)), id] using
+          integrable_exp_mul_tilted_of_oscillation hf hC s t)
+    simp [this]
+  have hd : HasDerivAt (fun x => cgf id ν (x / s) - (x / s) ^ 2 / 2 +
+      Real.log (∫ u, Real.exp (f (s * u)) ∂gaussianReal 0 1))
+      (deriv (cgf id ν) a * s⁻¹ - a * s⁻¹) x := by
+    have hdiv : HasDerivAt (fun x => x / s) s⁻¹ x := by
+      rw [inv_eq_one_div]; exact (hasDerivAt_id' x).div_const s
+    refine (((analyticAt_cgf hmem).differentiableAt.hasDerivAt.comp x hdiv).sub
+      (((hdiv.fun_pow 2).div_const 2).congr_deriv ?_)).add_const _
+    rw [← ha]; push_cast; ring
+  obtain ⟨h1, hI⟩ := integral_exp_comp_add_gaussianReal_shift hf hC hs x
+  rw [← ha] at h1 hI
+  set D := ∫ u, Real.exp (a * u + f (s * u)) ∂gaussianReal 0 1 with hD
+  have hDpos : 0 < D := integral_exp_pos
+    (by simpa only [Real.exp_add] using integrable_exp_mul_tilted_of_oscillation hf hC s a)
+  have hcgf : deriv (cgf id ν) a =
+      (∫ u, u * Real.exp (a * u + f (s * u)) ∂gaussianReal 0 1) / D := by
+    rw [deriv_cgf hmem, mgf, hν, integral_tilted_eq_div, integral_tilted_eq_div]
+    simp only [id]
+    rw [div_div_div_cancel_right₀ (integral_exp_pos h0).ne', hD]
+    congr 1 <;> exact integral_congr_ae (ae_of_all _ fun u => by
+      simp only [Real.exp_add, mul_assoc])
+  have hfun := funext (log_integral_exp_comp_add_gaussianReal_eq_cgf hf hC hs)
+  rw [hfun, hd.deriv, hcgf, integral_tilted_eq_div, h1, hI]
+  have hex := (Real.exp_pos (-(a ^ 2 / 2))).ne'
+  field_simp
+  simp only [mul_comm a, mul_comm s]
+
+/-- **The output denoiser is Lipschitz in the label**: if the log-likelihood `ψ y x` has bounded
+oscillation in `x` and is Lipschitz in the label `y`, then the derivative of the smoothed
+log-likelihood is Lipschitz in the label, uniformly in the point. -/
+theorem exists_lipschitzWith_label_deriv_log_integral_exp_comp_add_gaussianReal {Y : Type*}
+    [PseudoMetricSpace Y] (C : ℝ) (K : ℝ≥0) (hs : s ≠ 0) :
+    ∃ L : ℝ≥0, ∀ ψ : Y → ℝ → ℝ, (∀ y, Measurable (ψ y)) →
+      (∀ y x z, |ψ y x - ψ y z| ≤ C * (1 + |x - z|)) → (∀ x, LipschitzWith K fun y => ψ y x) →
+      ∀ x, LipschitzWith L fun y =>
+        deriv (fun x => Real.log (∫ ξ, Real.exp (ψ y (x + s * ξ)) ∂gaussianReal 0 1)) x := by
+  set M := (∫ u, 2 * Real.exp C * Real.exp ((1 + C * |s|) * |u|) ∂gaussianReal 0 1) /
+    ∫ u, Real.exp (-(C * (1 + |s| * |u|))) ∂gaussianReal 0 1 with hM
+  have hM0 : 0 ≤ M := div_nonneg (integral_nonneg fun _ => by positivity)
+    (integral_nonneg fun _ => (Real.exp_pos _).le)
+  refine ⟨(4 * |s|⁻¹ * M * K).toNNReal, fun ψ hψ hC hK x => .of_dist_le_mul fun y y' => ?_⟩
+  have hg (w : Y) : Measurable fun u => ψ w (x + u) := (hψ w).comp (measurable_const_add x)
+  have hCg (w : Y) (u z : ℝ) : |ψ w (x + u) - ψ w (x + z)| ≤ C * (1 + |u - z|) := by
+    simpa only [add_sub_add_left_eq_sub] using hC w (x + u) (x + z)
+  set ρ := fun w => (gaussianReal 0 1).tilted fun ξ => ψ w (x + s * ξ) with hρ
+  have hmom (w : Y) : ∫ ξ, |ξ| ∂ρ w ≤ M := by
+    refine (le_abs_self _).trans (abs_integral_tilted_le_of_oscillation (hg w) (hCg w) s
+      (W := fun u => |u|) (by fun_prop) fun u => ?_)
+    rw [abs_abs]
+    linarith [Real.add_one_le_exp |u|, Real.exp_pos |u|]
+  have hi (w : Y) : Integrable (fun ξ => Real.exp (ψ w (x + s * ξ))) (gaussianReal 0 1) := by
+    simpa using integrable_exp_mul_tilted_of_oscillation (hg w) (hCg w) s 0
+  have hid (w : Y) : Integrable (fun ξ : ℝ => ξ) (ρ w) :=
+    (integrable_tilted_iff (hi w) _).2 (integrable_mul_exp_of_oscillation (hg w) (hCg w) s)
+  have habs (w : Y) : |∫ ξ, ξ ∂ρ w| ≤ M := abs_integral_le_integral_abs.trans (hmom w)
+  have hdiff : |∫ ξ, ξ ∂ρ y - ∫ ξ, ξ ∂ρ y'| ≤ 4 * M * (K * dist y y') := by
+    have ht : 0 ≤ (K : ℝ) * dist y y' := by positivity
+    rcases le_or_gt ((K : ℝ) * dist y y') (1 / 2) with h | h
+    · have hm (w : Y) : Measurable fun ξ => ψ w (x + s * ξ) := (hg w).comp (measurable_const_mul s)
+      have key := abs_integral_tilted_sub_integral_tilted_le_mul_integral_abs
+        (δ := K * dist y y') (hm y) (hm y') (hi y') (hid y') fun ξ => by
+          simpa only [Real.dist_eq] using (hK (x + s * ξ)).dist_le_mul y y'
+      have he := Real.abs_exp_sub_one_le (x := 2 * (K * dist y y'))
+        (by rw [abs_of_nonneg (by positivity)]; linarith)
+      rw [abs_of_nonneg (show (0 : ℝ) ≤ 2 * (K * dist y y') by positivity)] at he
+      refine key.trans ((mul_le_mul ((le_abs_self _).trans he) (hmom y')
+        (integral_nonneg fun _ => abs_nonneg _) (by positivity)).trans_eq (by ring))
+    · refine (abs_sub _ _).trans ((add_le_add (habs y) (habs y')).trans ?_)
+      nlinarith
+  rw [Real.dist_eq, deriv_log_integral_exp_comp_add_gaussianReal (hψ y) (hC y) hs,
+    deriv_log_integral_exp_comp_add_gaussianReal (hψ y') (hC y') hs, ← mul_sub, abs_mul, abs_inv,
+    Real.coe_toNNReal _ (by positivity)]
+  exact (mul_le_mul_of_nonneg_left hdiff (by positivity)).trans_eq (by ring)
 
 end ProbabilityTheory
