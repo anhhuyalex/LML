@@ -207,7 +207,9 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * I.4-I.5: modelling variants of the circuit.
 * J.1-J.6: Riemann and Ricci curvature of shallow network metrics, and conformal kernel updates.
   No curvature of a pulled back metric is set up in LML, Mathlib or Tau Ceti; this is the largest
-  self contained target left (J.5.2, the monomial magnification factor, is a smaller one).
+  self contained target left. J.5.2, the monomial magnification factor, is a smaller one: the
+  blueprint records a sign error in (J.195) and a hand proof of positivity and monotonicity, which
+  needs Chu-Vandermonde to formalize.
 
 ## Duplicates and generalizations (to do)
 
