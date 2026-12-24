@@ -147,7 +147,7 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)) - (A2 + 2 * B2 + C2)| ≤
         (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) * E ∧
       |A2 + 2 * B2 + C2| ≤
-        (1 / δ + 2 / δ ^ 2 + (1 + β ^ 2 / δ + 6 * β ^ 2 / δ ^ 2) / δ) / ((N : ℝ) + 1) := by
+        (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) / ((N : ℝ) + 1) := by
   intro c₂ d D₁ D₂ A2 B2 C2
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   have hqh_le : qhat ≤ q := qhat_le_of_fixedPoint β q h qhat hfix hqhat
@@ -229,19 +229,17 @@ theorem exists_forall_sk_overlap_second_moments_remainders (B : ℝ) {δ : ℝ} 
   let Kr : ℝ → ℝ := fun x => 2304 * x ^ 2 * Real.exp (256 * x) * 32 +
     32 * x * (72 * x * Real.exp (256 * x) * 4 + 3) + 64 * x * Real.exp (144 * x)
   let K₂ : ℝ → ℝ := fun x => 16 / δ + (4 * x / δ + 36 * x / δ + 1) / δ
-  let K₃ : ℝ → ℝ := fun x => 1 / δ + 2 / δ ^ 2 + (1 + x / δ + 6 * x / δ ^ 2) / δ
   have hKr (x : ℝ) (hx : 0 ≤ x) : 0 ≤ Kr x := by positivity
   have h1 : 0 ≤ 16 / δ * Kr B' := mul_nonneg (by positivity) (hKr _ hB')
   have h2 : 0 ≤ K₂ B' * Kr B' := mul_nonneg (by positivity) (hKr _ hB')
-  have h3 : 0 < K₃ B' := by positivity
-  refine ⟨16 / δ * Kr B' + K₂ B' * Kr B' + K₃ B', by positivity,
+  have h3 : 0 < K₂ B' := by positivity
+  refine ⟨16 / δ * Kr B' + K₂ B' * Kr B' + K₂ B', by positivity,
     fun {β h q qhat V} hβ hfix hqhat hD₁ hD₂ hV => ?_⟩
   have hβ' : β ^ 2 ≤ B' := hβ.trans hBB
   have m1 : Kr (β ^ 2) ≤ Kr B' := by dsimp only [Kr]; gcongr
   have m2 : K₂ (β ^ 2) ≤ K₂ B' := by dsimp only [K₂]; gcongr
-  have m3 : K₃ (β ^ 2) ≤ K₃ B' := by dsimp only [K₃]; gcongr
   have hq := fixedPoint_mem_Icc hfix
-  have hVK : |V| ≤ K₃ (β ^ 2) := by
+  have hVK : |V| ≤ K₂ (β ^ 2) := by
     have h4 := abs_at_leading_le one_pos hδ hD₁ hD₂ hq.1 hq.2
       (hqhat ▸ integral_nonneg fun x => by positivity) (qhat_le_of_fixedPoint β q h qhat hfix hqhat)
     simpa only [one_mul, div_one, ← hV] using h4

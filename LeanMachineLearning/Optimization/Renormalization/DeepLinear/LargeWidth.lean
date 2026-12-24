@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMeanExpansion
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+public import
+  LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
 # The leading finite-width correction to the prior
@@ -33,7 +34,7 @@ the sum of the inverse hidden widths. The constant does not depend on the depth.
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped NNReal
+open scoped BigOperators NNReal
 
 namespace NeuralNetwork.DeepLinear
 
@@ -58,19 +59,20 @@ private lemma memLp_four_sq_div {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) (μ
 private lemma charFun_map_eval_eq_integral_exp_prod {dIn dOut : ℕ} (S : MLPShape dIn dOut)
     (Cw : ℝ≥0) {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) {μ : ℝ} (hμ : μ ≠ 0) (x : Fin dIn → ℝ)
     (t : EuclideanSpace ℝ (Fin dOut)) :
-    charFun (((S.gaussianInit (S.deepLinearHyperparams Cw)).map fun θ => S.eval σ θ x).map
+    charFun (((S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0,
+      Cw⟩)).map fun θ => S.eval σ θ x).map
         (WithLp.toLp 2)) t =
-      (∫ h, Real.exp (-((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
+      (∫ h, Real.exp (-((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * (𝔼 i, x i ^ 2)
           * μ ^ S.hiddenWidths.length * (‖t‖ ^ 2 / 2) *
           ∏ ℓ, (Fintype.card (Fin (S.hiddenWidths.get ℓ)) : ℝ)⁻¹ * ∑ i, σ (h ℓ i) ^ 2 / μ))
         ∂(Measure.pi fun ℓ : Fin S.hiddenWidths.length => γ[Fin (S.hiddenWidths.get ℓ)]) : ℝ) := by
   rw [charFun_map_eval_gaussianInit_eq_integral S Cw hσ, ← integral_complex_ofReal]
   refine integral_congr_ae (ae_of_all _ fun h => ?_)
-  have hfac : ∀ ℓ : Fin S.hiddenWidths.length, normalizedEnergy (σ ∘ h ℓ) =
+  have hfac : ∀ ℓ : Fin S.hiddenWidths.length, (𝔼 i, σ (h ℓ i) ^ 2) =
       μ * ((Fintype.card (Fin (S.hiddenWidths.get ℓ)) : ℝ)⁻¹ * ∑ i, σ (h ℓ i) ^ 2 / μ) :=
     fun ℓ => by
-      rw [normalizedEnergy_def, ← Finset.sum_div, mul_left_comm, mul_div_cancel₀ _ hμ]
-      rfl
+      rw [Fintype.expect_eq_sum_div_card, div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ),
+        ← Finset.sum_div, mul_left_comm, mul_div_cancel₀ _ hμ]
   simp only [hfac, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin]
   congr 3
@@ -84,11 +86,12 @@ theorem exists_norm_charFun_map_eval_sub_le {σ : ℝ → ℝ} (hσ : PosHomogen
     (hτ : τ = ∫ t, (σ t ^ 2 / μ - 1) ^ 2 ∂gaussianReal 0 1) (A : ℝ) :
     ∃ C : ℝ, ∀ {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw : ℝ≥0) (x : Fin dIn → ℝ)
       (t : EuclideanSpace ℝ (Fin dOut)) (a s : ℝ),
-      a = (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
+      a = (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * (𝔼 i, x i ^ 2)
         * μ ^ S.hiddenWidths.length * (‖t‖ ^ 2 / 2) →
       s = (S.hiddenWidths.map fun n : ℕ => (n : ℝ)⁻¹).sum →
       (∀ n ∈ S.hiddenWidths, 0 < n) → s ≤ 1 → a ≤ A →
-      ‖charFun (((S.gaussianInit (S.deepLinearHyperparams Cw)).map fun θ => S.eval σ θ x).map
+      ‖charFun (((S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0,
+        Cw⟩)).map fun θ => S.eval σ θ x).map
           (WithLp.toLp 2)) t - (Real.exp (-a) * (1 + a ^ 2 * τ * s / 2) : ℝ)‖ ≤ C * s ^ 2 := by
   have hmeas := hσ.measurable
   have hμpos : 0 ≤ μ := hμ ▸ integral_nonneg fun t => sq_nonneg _
@@ -106,7 +109,7 @@ theorem exists_norm_charFun_map_eval_sub_le {σ : ℝ → ℝ} (hσ : PosHomogen
   have : ∀ ℓ : Fin S.hiddenWidths.length, Nonempty (Fin (S.hiddenWidths.get ℓ)) := fun ℓ =>
     Fin.pos_iff_nonempty.1 (hpos _ (List.get_mem _ ℓ))
   have ha0 : 0 ≤ a := by
-    have := normalizedEnergy_nonneg x
+    have : 0 ≤ 𝔼 i, x i ^ 2 := Finset.expect_nonneg fun _ _ => sq_nonneg _
     rw [ha]
     positivity
   have h := hC (Fin S.hiddenWidths.length) (fun ℓ => Fin (S.hiddenWidths.get ℓ))
@@ -118,12 +121,12 @@ theorem exists_norm_charFun_map_eval_sub_le {σ : ℝ → ℝ} (hσ : PosHomogen
 
 /-- For linear networks the variance of the normalized squared activation is `2`. -/
 lemma integral_sq_linear_sq_sub_one :
-    ∫ t, linear 1 t ^ 2 ∂gaussianReal 0 1 = 1 ∧
-      ∫ t, (linear 1 t ^ 2 / 1 - 1) ^ 2 ∂gaussianReal 0 1 = 2 := by
+    ∫ t, id t ^ 2 ∂gaussianReal 0 1 = 1 ∧
+      ∫ t, (id t ^ 2 / 1 - 1) ^ 2 ∂gaussianReal 0 1 = 2 := by
   have hi : ∀ k : ℕ, Integrable (fun t : ℝ => t ^ k) (gaussianReal 0 1) := fun k =>
     ((memLp_id_gaussianReal k).integrable_norm_pow').mono' (by fun_prop)
       (ae_of_all _ fun t => (norm_pow _ _).le)
-  have hl : ∀ t : ℝ, linear 1 t = t := fun t => by simp [linear]
+  have hl : ∀ t : ℝ, id t = t := fun _ => rfl
   simp only [hl, div_one]
   refine ⟨integral_sq_gaussianReal_zero_one, ?_⟩
   have e : ∀ t : ℝ, (t ^ 2 - 1) ^ 2 = t ^ 4 - 2 * t ^ 2 + 1 := fun t => by ring

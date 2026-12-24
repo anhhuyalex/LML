@@ -28,7 +28,9 @@ open MeasureTheory
 
 namespace MeasureTheory
 
-variable {κ R : Type*} [Fintype κ] [Fintype R] [DecidableEq κ] [MeasurableSpace κ]
+universe v
+
+variable {κ : Type*} {R : Type v} [Fintype κ] [Fintype R] [DecidableEq κ] [MeasurableSpace κ]
   [MeasurableSingletonClass κ]
 
 omit [Fintype κ] [DecidableEq κ] in
@@ -71,82 +73,37 @@ theorem theta_eq_pair_sum :
     ∑ r, ∑ r', (if r = r' then 0 else c (σ r) (σ r')) -
       Fintype.card R * ∑ r, ∑ k, G k * (c (σ r) k + c k (σ r)) +
       Fintype.card R * (Fintype.card R + 1) * ∑ l, ∑ k, G l * G k * c l k := by
-  have hF1 : ∀ g : κ → ℝ, ∑ l, g l * (∑ r, if σ r = l then (1 : ℝ) else 0) = ∑ r, g (σ r) :=
-    fun g => by
-      simp only [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun r _ => ?_
-      simp
-  have hNN : ∑ l, ∑ k, c l k * ((∑ r, if σ r = l then (1 : ℝ) else 0) *
-      (∑ r, if σ r = k then (1 : ℝ) else 0)) = ∑ r, ∑ r', c (σ r) (σ r') := by
-    have h1 : ∀ l, ∑ k, c l k * ((∑ r, if σ r = l then (1 : ℝ) else 0) *
-        (∑ r, if σ r = k then (1 : ℝ) else 0)) =
-        (∑ r', c l (σ r')) * (∑ r, if σ r = l then (1 : ℝ) else 0) := fun l => by
-      rw [← hF1 (c l), Finset.sum_mul]
-      exact Finset.sum_congr rfl fun k _ => by ring
-    simp_rw [h1]
-    exact hF1 (fun l => ∑ r', c l (σ r'))
-  have hB2 : ∑ l, ∑ k, c l k * ((∑ r, if σ r = l then (1 : ℝ) else 0) * G k) =
-      ∑ r, ∑ k, G k * c (σ r) k := by
-    have h1 : ∀ l, ∑ k, c l k * ((∑ r, if σ r = l then (1 : ℝ) else 0) * G k) =
-        (∑ k, G k * c l k) * (∑ r, if σ r = l then (1 : ℝ) else 0) := fun l => by
-      rw [Finset.sum_mul]
-      exact Finset.sum_congr rfl fun k _ => by ring
-    simp_rw [h1]
-    exact hF1 (fun l => ∑ k, G k * c l k)
-  have hB1 : ∑ l, ∑ k, c l k * (G l * (∑ r, if σ r = k then (1 : ℝ) else 0)) =
-      ∑ r, ∑ l, G l * c l (σ r) := by
+  set N : κ → ℝ := fun l => ∑ r, if σ r = l then (1 : ℝ) else 0
+  set n : ℝ := (Fintype.card R : ℝ)
+  have hN (g : κ → ℝ) : ∑ l, g l * N l = ∑ r, g (σ r) := by
+    simp only [N, Finset.mul_sum, mul_ite, mul_one, mul_zero]
     rw [Finset.sum_comm]
-    have h1 : ∀ k, ∑ l, c l k * (G l * (∑ r, if σ r = k then (1 : ℝ) else 0)) =
-        (∑ l, G l * c l k) * (∑ r, if σ r = k then (1 : ℝ) else 0) := fun k => by
-      rw [Finset.sum_mul]
-      exact Finset.sum_congr rfl fun l _ => by ring
-    simp_rw [h1]
-    exact hF1 (fun k => ∑ l, G l * c l k)
-  have hD : ∑ l, c l l * (∑ r, if σ r = l then (1 : ℝ) else 0) = ∑ r, c (σ r) (σ r) :=
-    hF1 (fun l => c l l)
-  have hδ : ∑ l, ∑ k, c l k * (G l * if l = k then (1 : ℝ) else 0) = ∑ l, c l l * G l :=
-    Finset.sum_congr rfl fun l _ => by
-      rw [Finset.sum_eq_single l (fun k _ hk => by simp [Ne.symm hk]) (by simp)]
-      simp
-  have hpairs : ∑ r, ∑ r', (if r = r' then 0 else c (σ r) (σ r')) =
-      ∑ r, ∑ r', c (σ r) (σ r') - ∑ r, c (σ r) (σ r) := by
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    have : ∀ r' : R, (if r = r' then (0 : ℝ) else c (σ r) (σ r')) =
-        c (σ r) (σ r') - if r = r' then c (σ r) (σ r') else 0 := fun r' => by
-      split_ifs <;> simp
-    simp_rw [this]
-    rw [Finset.sum_sub_distrib, Finset.sum_ite_eq]
     simp
-  set n : ℝ := (Fintype.card R : ℝ) with hn
-  have e1 : ∑ l, ∑ k, c l k * (((∑ r, if σ r = l then (1 : ℝ) else 0) - n * G l) *
-        ((∑ r, if σ r = k then (1 : ℝ) else 0) - n * G k) -
+  have hinner (l : κ) : ∑ k, c l k * ((N l - n * G l) * (N k - n * G k) -
+        n * G l * ((if l = k then 1 else 0) - G k)) - c l l * (N l - n * G l) =
+      (∑ r, c l (σ r) - n * ∑ k, G k * c l k - c l l) * N l - n * (G l * ∑ r, c l (σ r)) +
+        n * (n + 1) * ∑ k, G l * G k * c l k := by
+    have hk (k : κ) : c l k * ((N l - n * G l) * (N k - n * G k) -
         n * G l * ((if l = k then 1 else 0) - G k)) =
-      ∑ l, ∑ k, c l k * ((∑ r, if σ r = l then (1 : ℝ) else 0) *
-          (∑ r, if σ r = k then (1 : ℝ) else 0)) -
-        n * ∑ l, ∑ k, c l k * ((∑ r, if σ r = l then (1 : ℝ) else 0) * G k) -
-        n * ∑ l, ∑ k, c l k * (G l * (∑ r, if σ r = k then (1 : ℝ) else 0)) +
-        (n * n + n) * ∑ l, ∑ k, c l k * (G l * G k) -
-        n * ∑ l, ∑ k, c l k * (G l * if l = k then (1 : ℝ) else 0) := by
-    have hmul : ∀ (m : ℝ) (g : κ → κ → ℝ), m * ∑ l, ∑ k, g l k = ∑ l, ∑ k, m * g l k :=
-      fun m g => by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun l _ => by rw [Finset.mul_sum]
-    simp only [hmul, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun k _ => by ring
-  have e2 : ∑ l, c l l * ((∑ r, if σ r = l then (1 : ℝ) else 0) - n * G l) =
-      ∑ l, c l l * (∑ r, if σ r = l then (1 : ℝ) else 0) - n * ∑ l, c l l * G l := by
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun l _ => by ring
-  have e3 : ∑ r, ∑ k, G k * (c (σ r) k + c k (σ r)) =
-      ∑ r, ∑ k, G k * c (σ r) k + ∑ r, ∑ k, G k * c k (σ r) := by
-    simp only [mul_add, Finset.sum_add_distrib]
-  have e4 : ∑ r, ∑ l, G l * c l (σ r) = ∑ r, ∑ k, G k * c k (σ r) := rfl
-  have e5 : ∑ l, ∑ k, G l * G k * c l k = ∑ l, ∑ k, c l k * (G l * G k) :=
-    Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun k _ => by ring
-  rw [e1, e2, hNN, hB2, hB1, hD, hδ, hpairs, e3, e5]
-  rw [← e4]
+        (N l - n * G l) * (c l k * N k) - n * N l * (G k * c l k) -
+          n * G l * (if l = k then c l k else 0) + n * (n + 1) * (G l * G k * c l k) := by
+      split_ifs <;> ring
+    simp only [hk, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hN,
+      Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    ring
+  have hpairs (r : R) : ∑ r', (if r = r' then 0 else c (σ r) (σ r')) =
+      ∑ r', c (σ r) (σ r') - c (σ r) (σ r) := by
+    rw [← Finset.add_sum_erase _ (fun r' => c (σ r) (σ r')) (Finset.mem_univ r),
+      add_sub_cancel_left, ← Finset.filter_ne, Finset.sum_filter]
+    simp only [ite_not]
+  have hswap : ∑ l, G l * ∑ r, c l (σ r) = ∑ r, ∑ k, G k * c k (σ r) := by
+    simp only [Finset.mul_sum]
+    exact Finset.sum_comm
+  change ∑ l, ∑ k, c l k * ((N l - n * G l) * (N k - n * G k) -
+    n * G l * ((if l = k then 1 else 0) - G k)) - ∑ l, c l l * (N l - n * G l) = _
+  rw [← Finset.sum_sub_distrib]
+  simp only [hinner, hpairs, mul_add, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    ← Finset.mul_sum, hN, hswap]
   ring
 
 end Pointwise
@@ -183,65 +140,31 @@ theorem integral_theta_eq_replicas (E : κ → ℝ) (c : κ → κ → ℝ) (f :
       ∑ k, (Measure.count.tilted E).real {k} * g k := fun g => by
     simp only [integral_count_tilted_smul, smul_eq_mul]
     exact Finset.sum_congr rfl fun k _ => by rw [real_count_tilted_singleton]
-  have hθ := fun σ : R → κ => theta_eq_pair_sum c (fun l => (Measure.count.tilted E).real {l}) σ
-  simp only [hθ]
-  have hP1 : ∫ σ : R → κ, (∑ r, ∑ r', (if r = r' then (0 : ℝ) else c (σ r) (σ r'))) * f σ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted E) =
-      ∑ r, ∑ r', (if r = r' then 0 else ∫ σ : R → κ, c (σ r) (σ r') * f σ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted E)) := by
-    simp only [Finset.sum_mul]
-    rw [integral_finsetSum _ fun r _ => integrable_finsetSum _ fun r' _ => Integrable.of_finite]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [integral_finsetSum _ fun r' _ => Integrable.of_finite]
-    refine Finset.sum_congr rfl fun r' _ => ?_
-    by_cases h : r = r' <;> simp [h]
-  have hP2 : ∫ σ : R → κ, (∑ r, ∑ k, (Measure.count.tilted E).real {k} *
-        (c (σ r) k + c k (σ r))) * f σ ∂(Measure.pi fun _ : R => Measure.count.tilted E) =
-      ∑ r, (∫ σ : Option R → κ, f (fun i => σ (some i)) * c (σ (some r)) (σ none)
-          ∂(Measure.pi fun _ : Option R => Measure.count.tilted E) +
-        ∫ σ : Option R → κ, f (fun i => σ (some i)) * c (σ none) (σ (some r))
-          ∂(Measure.pi fun _ : Option R => Measure.count.tilted E)) := by
-    have hr : ∀ r, ∫ σ : R → κ, (∑ k, (Measure.count.tilted E).real {k} *
-          (c (σ r) k + c k (σ r))) * f σ ∂(Measure.pi fun _ : R => Measure.count.tilted E) =
-        ∫ σ : R → κ, f σ * ∫ b, c (σ r) b ∂(Measure.count.tilted E)
-          ∂(Measure.pi fun _ : R => Measure.count.tilted E) +
-        ∫ σ : R → κ, f σ * ∫ b, c b (σ r) ∂(Measure.count.tilted E)
-          ∂(Measure.pi fun _ : R => Measure.count.tilted E) := fun r => by
-      rw [← integral_add Integrable.of_finite Integrable.of_finite]
-      refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-      simp only [hmean, mul_add, Finset.sum_add_distrib]
-      ring
-    simp only [Finset.sum_mul]
-    rw [integral_finsetSum _ fun r _ => integrable_finsetSum _ fun k _ => Integrable.of_finite]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [integral_pi_option_kernel (Measure.count.tilted E) f r c,
-      integral_pi_option_kernel (Measure.count.tilted E) f r (fun a b => c b a), ← hr r]
-    exact integral_congr_ae (ae_of_all _ fun σ => by simp [Finset.sum_mul])
-  have hP3 : ∫ σ : R → κ, (∑ l, ∑ k, (Measure.count.tilted E).real {l} *
-        (Measure.count.tilted E).real {k} * c l k) * f σ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted E) =
-      ∫ σ : Option (Option R) → κ, f (fun i => σ (some (some i))) * c (σ (some none)) (σ none)
-        ∂(Measure.pi fun _ : Option (Option R) => Measure.count.tilted E) := by
-    rw [integral_pi_option_option_kernel (Measure.count.tilted E) f c, integral_const_mul]
-    simp only [hmean]
-    rw [mul_comm]
-    congr 1
-    refine Finset.sum_congr rfl fun l _ => ?_
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k _ => by ring
-  have hsplit : ∀ σ : R → κ, ((∑ r, ∑ r', (if r = r' then (0 : ℝ) else c (σ r) (σ r'))) -
-        Fintype.card R * ∑ r, ∑ k, (Measure.count.tilted E).real {k} * (c (σ r) k + c k (σ r)) +
-        Fintype.card R * (Fintype.card R + 1) * ∑ l, ∑ k, (Measure.count.tilted E).real {l} *
-          (Measure.count.tilted E).real {k} * c l k) * f σ =
-      (∑ r, ∑ r', (if r = r' then (0 : ℝ) else c (σ r) (σ r'))) * f σ -
-        Fintype.card R * ((∑ r, ∑ k, (Measure.count.tilted E).real {k} *
-          (c (σ r) k + c k (σ r))) * f σ) +
-        Fintype.card R * (Fintype.card R + 1) * ((∑ l, ∑ k, (Measure.count.tilted E).real {l} *
-          (Measure.count.tilted E).real {k} * c l k) * f σ) := fun σ => by ring
-  simp_rw [hsplit]
-  rw [integral_add Integrable.of_finite Integrable.of_finite,
-    integral_sub Integrable.of_finite Integrable.of_finite, integral_const_mul,
-    integral_const_mul, hP1, hP2, hP3]
+  obtain ⟨ν, hν⟩ : ∃ ν, ν = Measure.count.tilted E := ⟨_, rfl⟩
+  have : IsFiniteMeasure ν := hν ▸ inferInstance
+  rw [← hν] at hmean ⊢
+  have hθ (σ : R → κ) := theta_eq_pair_sum c (fun l => ν.real {l}) σ
+  have hKK : ∑ l, ∑ k, ν.real {l} * ν.real {k} * c l k = ∫ a, ∫ b, c a b ∂ν ∂ν := by
+    simp only [hmean, Finset.mul_sum, mul_assoc]
+  have hexp (σ : R → κ) : (∑ r, ∑ r', (if r = r' then 0 else c (σ r) (σ r')) -
+        Fintype.card R * ∑ r, ∑ k, ν.real {k} * (c (σ r) k + c k (σ r)) +
+        Fintype.card R * (Fintype.card R + 1) * ∫ a, ∫ b, c a b ∂ν ∂ν) * f σ =
+      ∑ r, ∑ r', (if r = r' then 0 else c (σ r) (σ r') * f σ) -
+        Fintype.card R * ∑ r, (f σ * ∫ b, c (σ r) b ∂ν + f σ * ∫ b, c b (σ r) ∂ν) +
+        Fintype.card R * (Fintype.card R + 1) * (f σ * ∫ a, ∫ b, c a b ∂ν ∂ν) := by
+    have hz (r r' : R) : (if r = r' then 0 else c (σ r) (σ r') * f σ) =
+        (if r = r' then 0 else c (σ r) (σ r')) * f σ := by split_ifs <;> simp
+    simp only [hz, mul_add, Finset.sum_add_distrib, ← hmean, ← Finset.mul_sum, ← Finset.sum_mul]
+    ring
+  simp only [hθ, hKK, hexp]
+  simp only [integral_pi_option_kernel ν f _ c, integral_pi_option_kernel ν f _ fun a b => c b a,
+    integral_pi_option_option_kernel ν f c]
+  have hite (r r' : R) : ∫ σ : R → κ, (if r = r' then 0 else c (σ r) (σ r') * f σ)
+      ∂(Measure.pi fun _ : R => ν) = if r = r' then 0 else ∫ σ : R → κ, c (σ r) (σ r') * f σ
+        ∂(Measure.pi fun _ : R => ν) := by
+    split_ifs <;> simp
+  simp (disch := first | exact Integrable.of_finite | (intro _ _; exact Integrable.of_finite)) only
+    [integral_add, integral_sub, integral_const_mul, integral_finsetSum, integral_mul_const, hite]
 
 /-- **Absolute bound for `⟨fΘ⟩` by pair averages.** If `|c| ≤ m` pointwise then
 `|⟨fΘ⟩_n| ≤ ∑_{r ≠ r'} ⟨|f| m(σ_r, σ_{r'})⟩_n
@@ -409,157 +332,49 @@ theorem abs_integral_integral_theta_le [DecidableEq κ] (μ : Measure Ω)
     (∫ ω, ∫ τ : Fin 2 → κ, d (τ 0) (τ 1) ^ r
       ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E ω)) ∂μ) ^ (1 / r)) +
     β * ∫ ω, ∫ σ : R → κ, |f σ| ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) ∂μ
-    with hU
-  have hU0 : 0 ≤ U := by
-    refine add_nonneg (mul_nonneg hα (mul_nonneg (Real.rpow_nonneg ?_ _) (Real.rpow_nonneg ?_ _)))
-      (mul_nonneg hβ ?_)
-    · exact integral_nonneg fun ω => integral_nonneg fun σ => Real.rpow_nonneg (abs_nonneg _) _
-    · exact integral_nonneg fun ω => integral_nonneg fun τ => Real.rpow_nonneg (hd _ _) _
-    · exact integral_nonneg fun ω => integral_nonneg fun σ => abs_nonneg _
-  have hn0 : (0 : ℝ) ≤ Fintype.card R := Nat.cast_nonneg _
-  set m : κ → κ → ℝ := fun a b => α * d a b + β with hm
-  -- the pair averages, each integrable in the disorder
-  have iR : ∀ r r' : R, Integrable (fun ω => ∫ σ : R → κ, |f σ| * m (σ r) (σ r')
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) μ := fun r r' =>
-    integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
-  have iO : ∀ r : R, Integrable (fun ω => ∫ σ : Option R → κ, |f (fun i => σ (some i))| *
-      m (σ (some r)) (σ none) ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω))) μ :=
-    fun r => integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
-  have iO' : ∀ r : R, Integrable (fun ω => ∫ σ : Option R → κ, |f (fun i => σ (some i))| *
-      m (σ none) (σ (some r)) ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω))) μ :=
-    fun r => integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
-  have iOO : Integrable (fun ω => ∫ σ : Option (Option R) → κ, |f (fun i => σ (some (some i)))| *
-      m (σ (some none)) (σ none)
-      ∂(Measure.pi fun _ : Option (Option R) => Measure.count.tilted (E ω))) μ :=
-    integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _
-  -- Hölder for each pair family
-  have pR : ∀ r r' : R, r ≠ r' → ∫ ω, ∫ σ : R → κ, |f σ| * m (σ r) (σ r')
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω)) ∂μ ≤ U := fun r r' hrr =>
-    integral_integral_pair_holder_affine μ E hE (e := id) Function.injective_id hrr f d hd hα hpr
-  have pO : ∀ r : R, ∫ ω, ∫ σ : Option R → κ, |f (fun i => σ (some i))| *
-      m (σ (some r)) (σ none) ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω)) ∂μ ≤
-      U := fun r =>
-    integral_integral_pair_holder_affine μ E hE (e := Option.some) (Option.some_injective R)
-      (Option.some_ne_none r) f d hd hα hpr
-  have pO' : ∀ r : R, ∫ ω, ∫ σ : Option R → κ, |f (fun i => σ (some i))| *
-      m (σ none) (σ (some r)) ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω)) ∂μ ≤
-      U := fun r =>
-    integral_integral_pair_holder_affine μ E hE (e := Option.some) (Option.some_injective R)
-      (Option.some_ne_none r).symm f d hd hα hpr
-  have pOO : ∫ ω, ∫ σ : Option (Option R) → κ, |f (fun i => σ (some (some i)))| *
-      m (σ (some none)) (σ none)
-      ∂(Measure.pi fun _ : Option (Option R) => Measure.count.tilted (E ω)) ∂μ ≤ U :=
-    integral_integral_pair_holder_affine μ E hE (e := fun i => some (some i))
-      (fun a b hab => by simpa using hab) (Option.some_ne_none none) f d hd hα hpr
-  have iR' : ∀ r r' : R, Integrable (fun ω => if r = r' then (0 : ℝ) else
-      ∫ σ : R → κ, |f σ| * m (σ r) (σ r')
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) μ := fun r r' => by
+  -- one pair of distinct replicas among any family that contains the replicas of `f`
+  have hpair {ι : Type v} [Fintype ι] {e : R → ι} (he : Function.Injective e) {i j : ι}
+      (hij : i ≠ j) :
+      Integrable (fun ω => ∫ σ : ι → κ, |f (fun s => σ (e s))| * (α * d (σ i) (σ j) + β)
+        ∂(Measure.pi fun _ : ι => Measure.count.tilted (E ω))) μ ∧
+      ∫ ω, ∫ σ : ι → κ, |f (fun s => σ (e s))| * (α * d (σ i) (σ j) + β)
+        ∂(Measure.pi fun _ : ι => Measure.count.tilted (E ω)) ∂μ ≤ U :=
+    ⟨integrable_integral_pi_count_tilted_det (fun a => (hE a).aemeasurable) _,
+      integral_integral_pair_holder_affine μ E hE he hij f d hd hα hpr⟩
+  have hs := Option.some_injective R
+  have hD := hpair ((Option.some_injective _).comp hs) (Option.some_ne_none (none : Option R))
+  have hU : 0 ≤ U := (integral_nonneg fun ω => integral_nonneg fun σ =>
+    mul_nonneg (abs_nonneg _) (add_nonneg (mul_nonneg hα (hd _ _)) hβ)).trans hD.2
+  have hA (r r' : R) :
+      Integrable (fun ω => if r = r' then 0 else ∫ σ : R → κ, |f σ| * (α * d (σ r) (σ r') + β)
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) μ ∧
+      ∫ ω, (if r = r' then 0 else ∫ σ : R → κ, |f σ| * (α * d (σ r) (σ r') + β)
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) ∂μ ≤ U := by
     by_cases h : r = r'
-    · simp [h]
-    · simpa [h] using iR r r'
-  have hint : ∀ r r' : R, ∫ ω, (if r = r' then (0 : ℝ) else ∫ σ : R → κ, |f σ| * m (σ r) (σ r')
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) ∂μ ≤ U := fun r r' => by
-    by_cases h : r = r'
-    · simp [h, hU0]
-    · simpa [h] using pR r r' h
-  obtain ⟨A, hA⟩ : ∃ A : Ω → ℝ, ∀ ω, A ω = ∑ r, ∑ r', (if r = r' then (0 : ℝ) else
-      ∫ σ : R → κ, |f σ| * m (σ r) (σ r')
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) := ⟨_, fun _ => rfl⟩
-  obtain ⟨B, hB⟩ : ∃ B : Ω → ℝ, ∀ ω, B ω = ∑ r, (∫ σ : Option R → κ,
-      |f (fun i => σ (some i))| * m (σ (some r)) (σ none)
-        ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω)) +
-      ∫ σ : Option R → κ, |f (fun i => σ (some i))| * m (σ none) (σ (some r))
-        ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω))) := ⟨_, fun _ => rfl⟩
-  obtain ⟨C, hC⟩ : ∃ C : Ω → ℝ, ∀ ω, C ω = ∫ σ : Option (Option R) → κ,
-      |f (fun i => σ (some (some i)))| * m (σ (some none)) (σ none)
-        ∂(Measure.pi fun _ : Option (Option R) => Measure.count.tilted (E ω)) :=
-    ⟨_, fun _ => rfl⟩
-  have iA : Integrable A μ := by
-    have : A = fun ω => ∑ r, ∑ r', (if r = r' then (0 : ℝ) else
-        ∫ σ : R → κ, |f σ| * m (σ r) (σ r')
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) := funext hA
-    rw [this]
-    exact integrable_finsetSum _ fun r _ => integrable_finsetSum _ fun r' _ => iR' r r'
-  have iB : Integrable B μ := by
-    have : B = fun ω => ∑ r, (∫ σ : Option R → κ, |f (fun i => σ (some i))| *
-          m (σ (some r)) (σ none) ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω)) +
-        ∫ σ : Option R → κ, |f (fun i => σ (some i))| * m (σ none) (σ (some r))
-          ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω))) := funext hB
-    rw [this]
-    exact integrable_finsetSum _ fun r _ => (iO r).add (iO' r)
-  have iC : Integrable C μ := by
-    have : C = fun ω => ∫ σ : Option (Option R) → κ, |f (fun i => σ (some (some i)))| *
-        m (σ (some none)) (σ none)
-        ∂(Measure.pi fun _ : Option (Option R) => Measure.count.tilted (E ω)) := funext hC
-    rw [this]
-    exact iOO
-  have hA' : ∫ ω, A ω ∂μ ≤ (Fintype.card R : ℝ) ^ 2 * U := by
-    have : ∫ ω, A ω ∂μ = ∑ r, ∑ r', ∫ ω, (if r = r' then (0 : ℝ) else
-        ∫ σ : R → κ, |f σ| * m (σ r) (σ r')
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) ∂μ := by
-      simp_rw [hA]
-      rw [integral_finsetSum _ fun r _ => integrable_finsetSum _ fun r' _ => iR' r r']
-      exact Finset.sum_congr rfl fun r _ => integral_finsetSum _ fun r' _ => iR' r r'
-    rw [this]
-    calc _ ≤ ∑ r : R, ∑ r' : R, U :=
-          Finset.sum_le_sum fun r _ => Finset.sum_le_sum fun r' _ => hint r r'
-      _ = _ := by simp [sq]; ring
-  have hB' : ∫ ω, B ω ∂μ ≤ 2 * (Fintype.card R : ℝ) * U := by
-    have : ∫ ω, B ω ∂μ = ∑ r, (∫ ω, ∫ σ : Option R → κ, |f (fun i => σ (some i))| *
-        m (σ (some r)) (σ none) ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω)) ∂μ +
-      ∫ ω, ∫ σ : Option R → κ, |f (fun i => σ (some i))| * m (σ none) (σ (some r))
-        ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω)) ∂μ) := by
-      simp_rw [hB]
-      rw [integral_finsetSum]
-      · exact Finset.sum_congr rfl fun r _ => integral_add (iO r) (iO' r)
-      · exact fun r _ => (iO r).add (iO' r)
-    rw [this]
-    calc _ ≤ ∑ r : R, (U + U) := Finset.sum_le_sum fun r _ => add_le_add (pO r) (pO' r)
-      _ = _ := by simp [mul_comm]; ring
-  have hC' : ∫ ω, C ω ∂μ ≤ U := by
-    simp_rw [hC]; exact pOO
-  have hrhs : ∀ ω, (∑ r, ∑ r', (if r = r' then (0 : ℝ) else
-        ∫ σ : R → κ, |f σ| * m (σ r) (σ r')
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))) +
-      Fintype.card R * ∑ r, (∫ σ : Option R → κ, |f (fun i => σ (some i))| *
-          m (σ (some r)) (σ none) ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω)) +
-        ∫ σ : Option R → κ, |f (fun i => σ (some i))| * m (σ none) (σ (some r))
-          ∂(Measure.pi fun _ : Option R => Measure.count.tilted (E ω))) +
-      Fintype.card R * (Fintype.card R + 1) *
-        ∫ σ : Option (Option R) → κ, |f (fun i => σ (some (some i)))| *
-          m (σ (some none)) (σ none)
-          ∂(Measure.pi fun _ : Option (Option R) => Measure.count.tilted (E ω))) =
-      A ω + Fintype.card R * B ω + Fintype.card R * (Fintype.card R + 1) * C ω :=
-    fun ω => by rw [hA, hB, hC]
-  have iRHS : Integrable (fun ω => A ω + Fintype.card R * B ω +
-      Fintype.card R * (Fintype.card R + 1) * C ω) μ :=
-    (iA.add (iB.const_mul _)).add (iC.const_mul _)
-  calc _ ≤ ∫ ω, |∫ σ : R → κ, (∑ l, ∑ k, c ω l k * (((∑ r, if σ r = l then (1 : ℝ) else 0) -
-          Fintype.card R * (Measure.count.tilted (E ω)).real {l}) *
-        ((∑ r, if σ r = k then (1 : ℝ) else 0) -
-          Fintype.card R * (Measure.count.tilted (E ω)).real {k}) -
-        Fintype.card R * (Measure.count.tilted (E ω)).real {l} *
-          ((if l = k then 1 else 0) - (Measure.count.tilted (E ω)).real {k})) -
-      ∑ l, c ω l l * ((∑ r, if σ r = l then (1 : ℝ) else 0) -
-          Fintype.card R * (Measure.count.tilted (E ω)).real {l})) * f σ
-      ∂(Measure.pi fun _ : R => Measure.count.tilted (E ω))| ∂μ := abs_integral_le_integral_abs
-    _ ≤ ∫ ω, (A ω + Fintype.card R * B ω + Fintype.card R * (Fintype.card R + 1) * C ω) ∂μ :=
-      integral_mono_of_nonneg (ae_of_all _ fun ω => abs_nonneg _) iRHS
-        (ae_of_all _ fun ω => by
-          beta_reduce
-          rw [← hrhs ω]
-          exact abs_integral_theta_le (E ω) (c ω) m (hcm ω) f)
-    _ = ∫ ω, A ω ∂μ + Fintype.card R * ∫ ω, B ω ∂μ +
-        Fintype.card R * (Fintype.card R + 1) * ∫ ω, C ω ∂μ := by
-      have h1 := integral_add (μ := μ) (f := fun ω => A ω + Fintype.card R * B ω)
-        (g := fun ω => Fintype.card R * (Fintype.card R + 1) * C ω)
-        (iA.add (iB.const_mul _)) (iC.const_mul _)
-      have h2 := integral_add (μ := μ) (f := A) (g := fun ω => Fintype.card R * B ω) iA
-        (iB.const_mul _)
-      rw [h1, h2, integral_const_mul, integral_const_mul]
-    _ ≤ (4 * (Fintype.card R : ℝ) ^ 2 + Fintype.card R) * U := by
-      nlinarith [mul_le_mul_of_nonneg_left hB' hn0, mul_le_mul_of_nonneg_left hC'
-        (by positivity : (0 : ℝ) ≤ Fintype.card R * (Fintype.card R + 1))]
+    · simpa [h] using hU
+    · simpa only [h, ite_false, id] using hpair Function.injective_id h
+  have hB (r : R) := hpair hs (Option.some_ne_none r)
+  have hC (r : R) := hpair hs (Option.some_ne_none r).symm
+  have hAi := integrable_finsetSum Finset.univ fun r _ =>
+    integrable_finsetSum Finset.univ fun r' _ => (hA r r').1
+  have hBi := (integrable_finsetSum Finset.univ fun r _ => (hB r).1.add (hC r).1).const_mul
+    (Fintype.card R : ℝ)
+  refine (abs_integral_le_integral_abs.trans (integral_mono_of_nonneg (ae_of_all _ fun ω =>
+    abs_nonneg _) ((hAi.add hBi).add (hD.1.const_mul _))
+    (ae_of_all _ fun ω => abs_integral_theta_le (E ω) (c ω) _ (hcm ω) f))).trans ?_
+  rw [integral_add' (hAi.add hBi) (hD.1.const_mul _), integral_add' hAi hBi, integral_const_mul,
+    integral_const_mul, integral_finsetSum _ fun r _ => (hB r).1.add (hC r).1,
+    integral_finsetSum _ fun r _ => integrable_finsetSum _ fun r' _ => (hA r r').1]
+  simp_rw [fun r => integral_finsetSum Finset.univ fun r' _ => (hA r r').1]
+  have h₁ := Finset.sum_le_card_nsmul Finset.univ _ _ fun r _ =>
+    Finset.sum_le_card_nsmul Finset.univ _ _ fun r' _ => (hA r r').2
+  have h₂ := Finset.sum_le_card_nsmul Finset.univ _ _ fun r _ =>
+    (integral_add (hB r).1 (hC r).1).trans_le (add_le_add (hB r).2 (hC r).2)
+  simp only [Finset.card_univ, nsmul_eq_mul] at h₁ h₂
+  have h₃ := mul_le_mul_of_nonneg_left h₂ (Nat.cast_nonneg (α := ℝ) (Fintype.card R))
+  have h₄ := mul_le_mul_of_nonneg_left hD.2
+    (by positivity : (0 : ℝ) ≤ Fintype.card R * (Fintype.card R + 1))
+  exact (add_le_add (add_le_add h₁ h₃) h₄).trans_eq (by ring)
 
 omit [DecidableEq κ] [Fintype κ] in
 /-- **Comparison of finite Gibbs averages for site energies at bounded distance.** If

@@ -48,8 +48,9 @@ private lemma memLp_coord_mul_coord (i j : ι) :
 private lemma integral_coord_mul_coord (hS : S.PosSemidef) (i j : ι) :
     ∫ z, z i * z j ∂multivariateGaussian 0 S = S i j := by
   have hsym : ∀ r s : ι, S r s = S s r := fun r s => by simpa using hS.isHermitian.apply s r
-  have h := QuarticCoupling.integral_coordinateProduct_eq_wick S hS ![i, j]
-  simp only [QuarticCoupling.coordinateProduct, Fin.prod_univ_two, cons_val_zero, cons_val_one] at h
+  have h := Renormalization.EvenCoupling.integral_coordinateMonomial_eq_wick S hS ![i, j]
+  simp only [Renormalization.coordinateMonomial, Fin.prod_univ_two, cons_val_zero,
+    cons_val_one] at h
   rw [h, show (Finset.univ : Finset (Fin 2)) = {0, 1} by decide,
     wick_pair _ (fun r s => hsym _ _) (by decide)]
   rfl
@@ -60,10 +61,11 @@ private lemma covariance_coord_mul_coord (hS : S.PosSemidef) (i j k l : ι) :
   have hsym : ∀ r s : ι, S r s = S s r := fun r s => by simpa using hS.isHermitian.apply s r
   have h4 : ∫ z, (z i * z j) * (z k * z l) ∂multivariateGaussian 0 S
       = S i j * S k l + S i k * S j l + S i l * S j k := by
-    have h := QuarticCoupling.integral_coordinateProduct_eq_wick S hS ![i, j, k, l]
+    have h := Renormalization.EvenCoupling.integral_coordinateMonomial_eq_wick S hS ![i, j, k, l]
     have hz : ∀ z : EuclideanSpace ℝ ι,
-        QuarticCoupling.coordinateProduct ![i, j, k, l] z = (z i * z j) * (z k * z l) := fun z => by
-      simp [QuarticCoupling.coordinateProduct, Fin.prod_univ_four, mul_assoc]
+        Renormalization.coordinateMonomial ![i, j, k, l] z = (z i * z j) * (z k * z l)
+          := fun z => by
+      simp [Renormalization.coordinateMonomial, Fin.prod_univ_four, mul_assoc]
     simp only [hz] at h
     rw [h, show (Finset.univ : Finset (Fin 4)) = {0, 1, 2, 3} by decide,
       wick_four _ (fun r s => hsym _ _) (by decide) (by decide) (by decide) (by decide) (by decide)

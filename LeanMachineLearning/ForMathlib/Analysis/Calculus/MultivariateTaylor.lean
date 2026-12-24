@@ -16,11 +16,14 @@ import Mathlib.Analysis.Calculus.Taylor
 
 * `iteratedDeriv_comp_add_smul` : the derivatives of `t ↦ f (v + t • y)`.
 * `ContDiff.exists_sub_sum_iteratedFDeriv_eq` : Taylor's theorem with the Lagrange remainder for a
-  real function on a normed space.
+  real function on a normed space, at a point `v + t • y` with `0 < t ≤ 1`.
 * `ContinuousMultilinearMap.apply_const_eq_sum_pi_single` : the value of a multilinear map on
   `ℝ ^ d` at `(y, …, y)` in terms of the values at the basis vectors.
 * `ContDiff.abs_sum_iteratedFDeriv_sub_le` : the error of the Taylor polynomial of degree `r - 1` on
   `ℝ ^ d`, for a bound of the partial derivatives of order `r`.
+
+The integral form of the remainder, for functions with values in a Banach space, is
+`map_add_eq_sum_add_integral_iteratedFDeriv` in `Mathlib.Analysis.Calculus.TaylorIntegral`.
 -/
 
 public section
@@ -45,17 +48,18 @@ theorem iteratedDeriv_comp_add_smul {f : E → F} {n : ℕ} (hf : ContDiff ℝ n
   simp
 
 /-- **Taylor's theorem** with the Lagrange form of the remainder, for a real function on a normed
-space. -/
+space. The derivative of order `r` is taken at a point `v + t • y` with `0 < t ≤ 1`.
+The value `t = 1` is needed for `r = 0`, where the identity is `f (v + y) = f (v + t • y)`. -/
 theorem ContDiff.exists_sub_sum_iteratedFDeriv_eq {f : E → ℝ} {r : ℕ} (hf : ContDiff ℝ r f)
-    (v y : E) : ∃ t : ℝ,
+    (v y : E) : ∃ t ∈ Ioc (0 : ℝ) 1,
     f (v + y) - ∑ n ∈ range r, (n ! : ℝ)⁻¹ * iteratedFDeriv ℝ n f v (fun _ => y) =
       (r ! : ℝ)⁻¹ * iteratedFDeriv ℝ r f (v + t • y) fun _ => y := by
   obtain _ | r := r
-  · exact ⟨1, by simp⟩
+  · exact ⟨1, by norm_num, by simp⟩
   have hφ : ContDiff ℝ (r + 1 : ℕ) fun t : ℝ => f (v + t • y) := by fun_prop
-  obtain ⟨t, -, ht⟩ := taylor_mean_remainder_lagrange_iteratedDeriv (x₀ := (0 : ℝ)) (x := 1)
+  obtain ⟨t, ht01, ht⟩ := taylor_mean_remainder_lagrange_iteratedDeriv (x₀ := (0 : ℝ)) (x := 1)
     (n := r) zero_ne_one (by exact_mod_cast hφ.contDiffOn)
-  refine ⟨t, ?_⟩
+  refine ⟨t, Ioo_subset_Ioc_self (by simpa using ht01), ?_⟩
   rw [taylor_within_apply, iteratedDeriv_comp_add_smul hf] at ht
   have e : ∀ n ∈ range (r + 1), ((n ! : ℝ)⁻¹ * (1 - 0) ^ n) •
       iteratedDerivWithin n (fun t : ℝ => f (v + t • y)) (uIcc 0 1) 0 =
@@ -91,7 +95,7 @@ theorem ContDiff.abs_sum_iteratedFDeriv_sub_le {ι : Type*} [Fintype ι] [Decida
     (v : ι → ℝ) {y : ι → ℝ} (hy : ∀ i, |y i| ≤ δ) :
     |∑ n ∈ range r, (n ! : ℝ)⁻¹ * iteratedFDeriv ℝ n f v (fun _ => y) - f (v + y)| ≤
       M * (Fintype.card ι * δ) ^ r / r ! := by
-  obtain ⟨t, ht⟩ := hf.exists_sub_sum_iteratedFDeriv_eq v y
+  obtain ⟨t, -, ht⟩ := hf.exists_sub_sum_iteratedFDeriv_eq v y
   rw [abs_sub_comm, ht, ContinuousMultilinearMap.apply_const_eq_sum_pi_single, abs_mul,
     abs_of_nonneg (by positivity), inv_mul_eq_div]
   gcongr

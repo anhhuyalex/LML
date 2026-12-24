@@ -25,139 +25,61 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
-/-- **Eq. (1.296), even powers.** Truncating the last site preserves the uniform moment
-scale, for any two distinct replicas in any finite replica type. -/
-theorem sk_cavity_dev_even_moment_le
-    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) (r : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
+/-- **Eq. (1.296), even powers.** Truncating the last site and moving the centering `q` by at most
+`L / (N+1)` preserve the uniform moment scale, for any two distinct replicas in any finite replica
+type. -/
+theorem sk_cavity_dev_even_moment_shift_le
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) (k : ℕ)
+    (L : ℝ) (hL : 0 ≤ L) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
       (β, h, q) ∈ Θ → ∀ (N : ℕ) {R : Type*} [Fintype R] (x y : R), x ≠ y →
+      |q - q'| ≤ L / ((N : ℝ) + 1) →
       ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ,
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ y i.castSucc : ℝ)) - q) ^ (2 * r)
+            fun i : Fin N => (σ y i.castSucc : ℝ)) - q') ^ (2 * k)
           ∂(Measure.pi fun _ : R => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
             (Real.sqrt (N + 1))⁻¹ * β *
               (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
               h * ∑ i : Fin (N + 1), (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
-        K / ((N : ℝ) + 1) ^ r := by
-  obtain ⟨K, hK0, hK⟩ := hΘ.exists_moment_le r
-  refine ⟨2 ^ (2 * r - 1) * (K + 1), by positivity, ?_⟩
-  intro β h q hx N R _ x y hxy
+        K / ((N : ℝ) + 1) ^ k := by
+  obtain ⟨K, hK0, hK⟩ := hΘ.exists_moment_le k
+  refine ⟨2 ^ (2 * k - 1) * (K + (L + 1) ^ (2 * k)), by positivity, ?_⟩
+  intro β h q q' hx N R _ x y hxy hq
   let E := fun (g : FinPairs (N + 1) → ℝ) (a : Fin (N + 1) → ℤˣ) =>
     (Real.sqrt (N + 1))⁻¹ * β *
       (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
       h * ∑ i : Fin (N + 1), (a i : ℝ)
+  have hE (a : Fin (N + 1) → ℤˣ) : AEMeasurable (fun g => E g a)
+      (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
+    Measurable.aemeasurable (by fun_prop)
   let D := fun (a b : Fin (N + 1) → ℤˣ) =>
     (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
       fun i : Fin (N + 1) => (b i : ℝ)) - q
-  let Dm := fun (a b : Fin (N + 1) → ℤˣ) =>
-    (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
-      fun i : Fin N => (b i.castSucc : ℝ)) - q
-  have hpt (a b : Fin (N + 1) → ℤˣ) :
-      Dm a b ^ (2 * r) ≤ 2 ^ (2 * r - 1) *
-        (D a b ^ (2 * r) + ((N : ℝ) + 1)⁻¹ ^ (2 * r)) := by
-    have he : Dm a b = D a b +
-        (-((N : ℝ) + 1)⁻¹ * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ)) := by
-      dsimp [Dm, D]
+  have hpt (σ : R → Fin (N + 1) → ℤˣ) := pow_two_mul_le_of_abs_sub_le (k := k) (s := (N : ℝ) + 1)
+    (L := L + 1) (x := (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
+      fun i : Fin N => (σ y i.castSucc : ℝ)) - q') (y := D (σ x) (σ y))
+    (le_add_of_nonneg_left (Nat.cast_nonneg N)) (by
+      have hl : |(N + 1 : ℝ)⁻¹ * ((σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ))| =
+          1 / ((N : ℝ) + 1) := by
+        rw [← mul_assoc, Int.abs_mul_units_cast_mul_units_cast, abs_of_nonneg (by positivity),
+          one_div]
+      rw [add_div, ← hl]
+      refine (congrArg abs ?_).trans_le ((abs_sub _ _).trans (add_le_add_left hq _))
+      dsimp only [D]
       rw [sk_overlap_succ_eq_cavity]
-      ring
-    have hl : |-((N : ℝ) + 1)⁻¹ * (a (Fin.last N) : ℝ) *
-        (b (Fin.last N) : ℝ)| = ((N : ℝ) + 1)⁻¹ := by
-      simp [abs_mul, abs_unit_intCast, abs_of_nonneg (by positivity : 0 ≤ ((N : ℝ) + 1)⁻¹)]
-    have ht := abs_add_pow_le (D a b)
-      (-((N : ℝ) + 1)⁻¹ * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ)) (2 * r)
-    rw [← he, hl, Even.pow_abs (by exact ⟨r, by omega⟩),
-      Even.pow_abs (by exact ⟨r, by omega⟩)] at ht
-    exact ht
-  have hm : (∫ g : FinPairs (N + 1) → ℝ,
-      ∫ σ : R → Fin (N + 1) → ℤˣ, D (σ x) (σ y) ^ (2 * r)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤
-      K / ((N : ℝ) + 1) ^ r := by
-    simp_rw [integral_pi_count_tilted_pair hxy (E _) (fun a b => D a b ^ (2 * r))]
-    exact hK β h q hx N
-  have hint (F : (R → Fin (N + 1) → ℤˣ) → ℝ) :
-      Integrable (fun g : FinPairs (N + 1) → ℝ =>
-        ∫ σ : R → Fin (N + 1) → ℤˣ, F σ
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)))
-        (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-    integrable_integral_pi_count_tilted_det
-      (g := fun a g => E g a) (by intro a; fun_prop) F
-  have hs : ((N : ℝ) + 1)⁻¹ ^ (2 * r) ≤ 1 / ((N : ℝ) + 1) ^ r := by
-    rw [one_div, ← inv_pow]
-    exact pow_le_pow_of_le_one (by positivity) (by
-      exact (inv_le_one₀ (by positivity)).2 (by linarith)) (by omega)
-  change (∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, Dm (σ x) (σ y) ^ (2 * r)
-    ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-    ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤ _
-  calc
-    _ ≤ ∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ,
-        2 ^ (2 * r - 1) * (D (σ x) (σ y) ^ (2 * r) + ((N : ℝ) + 1)⁻¹ ^ (2 * r))
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-      integral_mono (hint _) (hint _) fun g =>
-        integral_mono Integrable.of_finite Integrable.of_finite fun σ => hpt _ _
-    _ = 2 ^ (2 * r - 1) * ((∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ,
-        D (σ x) (σ y) ^ (2 * r)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) +
-        ((N : ℝ) + 1)⁻¹ ^ (2 * r)) := by
-      simp_rw [integral_const_mul, integral_add Integrable.of_finite (integrable_const _),
-        integral_const, probReal_univ, one_smul]
-      rw [integral_add (hint _) (integrable_const _)]
-      simp
-    _ ≤ 2 ^ (2 * r - 1) * (K / ((N : ℝ) + 1) ^ r + 1 / ((N : ℝ) + 1) ^ r) :=
-      mul_le_mul_of_nonneg_left (add_le_add hm hs) (by positivity)
-    _ = _ := by ring
-
-/-- A change of centering by `L / (N+1)` preserves the even-moment scale. -/
-theorem sk_cavity_dev_even_moment_shift_le
-    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) (k : ℕ)
-    (L : ℝ) (hL : 0 ≤ L) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q q' : ℝ),
-      (β, h, q) ∈ Θ → ∀ (N n : ℕ) (x y : Fin n), x ≠ y →
-      |q - q'| ≤ L / ((N : ℝ) + 1) →
-      ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
-          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ y i.castSucc : ℝ)) - q') ^ (2 * k)
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-            (Real.sqrt (N + 1))⁻¹ * β *
-              (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-              h * ∑ i : Fin (N + 1), (a i : ℝ))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
-        K / ((N : ℝ) + 1) ^ k := by
-  obtain ⟨C, hC, hbound⟩ := sk_cavity_dev_even_moment_le hΘ k
-  refine ⟨(2 : ℝ) ^ (2 * k - 1) * (C + L ^ (2 * k)), by positivity, ?_⟩
-  intro β h q q' hx N n x y hxy hshift
-  let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-    ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-        (Real.sqrt (N + 1))⁻¹ * β *
-          (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  let E : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ :=
-    { toFun := ν
-      map_add' := sk_replica_avg_add N n β h ν (fun _ => rfl)
-      map_smul' := sk_replica_avg_smul N n β h ν (fun _ => rfl) }
-  let f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
-    ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
-      fun i : Fin N => (σ y i.castSucc : ℝ)) - q)
-  have hm : ∀ f g, (∀ σ, f σ ≤ g σ) → E f ≤ E g :=
-    sk_replica_avg_mono N n β h ν (fun _ => rfl)
-  have hE1 : E (fun _ => 1) = 1 := sk_replica_avg_const N n β h ν (fun _ => rfl) 1
-  have hf : E (fun σ => f σ ^ (2 * k)) ≤ C / ((N : ℝ) + 1) ^ k :=
-    hbound β h q hx N x y hxy
-  have ht := positive_linear_even_moment_add_le E hm hE1 f k ((N : ℝ) + 1) C L (q - q')
-    (by exact le_add_of_nonneg_left (Nat.cast_nonneg N)) hL hf hshift
-  convert ht using 1
-  change ν _ = ν _
-  congr 1
-  funext σ
-  dsimp only [f]
-  congr 1
-  ring
-
+      ring)
+  have hm := hK β h q hx N
+  rw [← integral_congr_ae (ae_of_all _ fun g =>
+    integral_pi_count_tilted_pair hxy (E g) fun a b => D a b ^ (2 * k))] at hm
+  have hsum := integral_gibbs_finset_sum (R := R) _ E hE univ
+    (fun _ : Bool => (2 : ℝ) ^ (2 * k - 1)) fun b σ =>
+    if b then D (σ x) (σ y) ^ (2 * k) else (L + 1) ^ (2 * k) / ((N : ℝ) + 1) ^ k
+  simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, integral_const,
+    probReal_univ, one_smul, ← mul_add] at hsum
+  refine (integral_gibbs_mono _ E hE hpt).trans (hsum.trans_le ?_)
+  rw [mul_div_assoc, add_div]
+  gcongr
 
 /-- The squared product estimate is stable when the common centering shifts by
 at most `L / (N+1)`. Pairs may share indices; only the endpoints in each pair differ. -/
@@ -193,43 +115,24 @@ theorem sk_cavity_prod_sq_shift_le
   let D : Fin k → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun j σ =>
     (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ (x j) i.castSucc : ℝ)) ⬝ᵥ
       fun i : Fin N => (σ (y j) i.castSucc : ℝ)) - q'
-  let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun F =>
-    ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, F σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-        (Real.sqrt (N + 1))⁻¹ * β *
-          (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
   have hpt (σ : Fin n → Fin (N + 1) → ℤˣ) :
-      (W σ * ∏ j : Fin k, D j σ) ^ 2 ≤ M ^ 2 * ∑ j : Fin k, D j σ ^ (2 * k) := by
+      (W σ * ∏ j : Fin k, D j σ) ^ 2 ≤ ∑ j : Fin k, M ^ 2 * D j σ ^ (2 * k) := by
     have he : (∏ j : Fin k, D j σ) ^ 2 ≤ ∑ j : Fin k, D j σ ^ (2 * k) := by
       have hp := prod_abs_le_sum_pow (Finset.univ : Finset (Fin k))
         (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp (Nat.pos_of_ne_zero hk)))
         (fun j => D j σ ^ 2)
       simpa only [abs_pow, sq_abs, Finset.prod_pow, Finset.card_univ,
         Fintype.card_fin, ← pow_mul] using hp
-    have hw : W σ ^ 2 ≤ M ^ 2 := by
-      simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (hW σ) 2
-    rw [mul_pow]
-    exact mul_le_mul hw he (sq_nonneg _) (sq_nonneg _)
-  change ν (fun σ => (W σ * ∏ j : Fin k, D j σ) ^ 2) ≤ _
-  calc
-    _ ≤ ν (fun σ => M ^ 2 * ∑ j : Fin k, D j σ ^ (2 * k)) :=
-      sk_replica_avg_mono N n β h ν (fun _ => rfl) _ _ hpt
-    _ = M ^ 2 * ∑ j : Fin k, ν (fun σ => D j σ ^ (2 * k)) := by
-      rw [sk_replica_avg_smul N n β h ν (fun _ => rfl)]
-      congr 1
-      simpa only [one_mul] using sk_replica_avg_finset_sum N n β h ν
-        (fun _ => rfl) Finset.univ (fun _ : Fin k => 1) (fun j σ => D j σ ^ (2 * k))
-    _ ≤ M ^ 2 * ∑ _j : Fin k, C / ((N : ℝ) + 1) ^ k := by
-      apply mul_le_mul_of_nonneg_left _ (sq_nonneg _)
-      exact Finset.sum_le_sum fun j _ => hC β h q q' hx N n (x j) (y j) (hxy j) hshift
-    _ ≤ (M ^ 2 * k * C + 1) / ((N : ℝ) + 1) ^ k := by
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      rw [show M ^ 2 * ((k : ℝ) * (C / ((N : ℝ) + 1) ^ k)) =
-        (M ^ 2 * k * C) / ((N : ℝ) + 1) ^ k by ring]
-      exact div_le_div_of_nonneg_right (by linarith) (by positivity)
-
+    rw [mul_pow, ← mul_sum]
+    exact mul_le_mul (sq_le_sq' (abs_le.1 (hW σ)).1 (abs_le.1 (hW σ)).2) he (sq_nonneg _)
+      (sq_nonneg _)
+  refine (integral_integral_sk_replica_mono N n β h hpt).trans ?_
+  rw [integral_gibbs_finset_sum _ _ fun a => Measurable.aemeasurable (by fun_prop)]
+  refine (sum_le_sum fun j _ => mul_le_mul_of_nonneg_left
+    (hC β h q q' hx N (x j) (y j) (hxy j) hshift) (sq_nonneg M)).trans ?_
+  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_div_assoc, ← mul_div_assoc,
+    ← mul_assoc, mul_comm (k : ℝ)]
+  exact div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity)
 
 /-- **Eq. (1.297), squared form.** A bounded factor times a product of `k` truncated
 centered overlaps has second moment at most `K / (N+1)^k`. Replica pairs may repeat and
@@ -254,6 +157,18 @@ theorem sk_cavity_prod_sq_le {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyRe
   refine ⟨K, hK, ?_⟩
   intro β h q hx N n x y hxy W hW
   exact hbound β h q q hx N n x y hxy (by simp) W hW
+
+/-- The size of the error in Hölder's inequality with exponents two: if `x ≤ H / mᵏ` and
+`y ≤ A / mʲ` then `c' √x √y` is at most `c √H √A / m^((k+j)/2)` for `c' ≤ c`. -/
+theorem mul_sqrt_mul_sqrt_le_div_rpow {c c' x y H A m : ℝ} (hc : 0 ≤ c) (hcc : c' ≤ c) (hm : 0 < m)
+    (hH : 0 ≤ H) (hA : 0 ≤ A) {k j : ℕ} (hx : x ≤ H / m ^ k) (hy : y ≤ A / m ^ j) :
+    c' * (√x * √y) ≤ c * √H * √A / m ^ (((k + j : ℕ) : ℝ) / 2) := by
+  have hs {a : ℝ} (ha : 0 ≤ a) (i : ℕ) : √(a / m ^ i) = √a / √m ^ i := by
+    rw [Real.sqrt_div ha, Real.sqrt_pow_nat hm.le]
+  refine (mul_le_mul hcc (mul_le_mul (Real.sqrt_le_sqrt hx) (Real.sqrt_le_sqrt hy)
+    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) (by positivity) hc).trans_eq ?_
+  rw [hs hH, hs hA, Real.rpow_div_two_eq_sqrt _ hm.le, Real.rpow_natCast, pow_add]
+  ring
 
 /-- **Uniform Eqs. (1.298)--(1.299) from an observable's second-moment bound.**
 Choose the constant before the temperature, field, fixed point, size and observable.
@@ -318,16 +233,6 @@ theorem sk_cavity_expansion_of_sq_le_uniform
   refine ⟨C₁ + C₂ + 1, by positivity, ?_⟩
   intro β h q hx N f hf B E Esk J
   have hfix := hΘ.fixedPoint hx
-  have hs (a : ℝ) (ha : 0 ≤ a) (j : ℕ) :
-      Real.sqrt (a / ((N : ℝ) + 1) ^ j) =
-        Real.sqrt a / Real.sqrt ((N : ℝ) + 1) ^ j := by
-    rw [Real.sqrt_div ha, Real.sqrt_pow_nat (by positivity)]
-  have hp := Real.sqrt_le_sqrt hf
-  rw [hs H hH k] at hp
-  have ha := Real.sqrt_le_sqrt (hA β h q hx N)
-  rw [hs A hA0.le 1] at ha
-  have hb := Real.sqrt_le_sqrt (hB₄ β h q hx N)
-  rw [hs B₄ hB₄0.le 2] at hb
   have h₁ := sk_cavity_nu_sub_nu_zero_le N n β q h (fixedPoint_mem_Icc hfix)
     f Real.HolderConjugate.two_two
   simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow] at h₁
@@ -344,119 +249,10 @@ theorem sk_cavity_expansion_of_sq_le_uniform
       Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) ≤ c₂ := by
     dsimp [c₂]
     gcongr
-  have hd (j : ℕ) : ((N : ℝ) + 1) ^ (((k + j : ℕ) : ℝ) / 2) =
-      Real.sqrt ((N : ℝ) + 1) ^ (k + j) := by
-    rw [Real.rpow_div_two_eq_sqrt _ (by positivity), Real.rpow_natCast]
-  constructor
-  · refine h₁.trans ?_
-    calc
-      _ ≤ c₁ * ((Real.sqrt H / Real.sqrt ((N : ℝ) + 1) ^ k) *
-          (Real.sqrt A / Real.sqrt ((N : ℝ) + 1) ^ 1)) :=
-        mul_le_mul hb₁ (mul_le_mul hp ha (Real.sqrt_nonneg _) (by positivity))
-          (by positivity) hc₁
-      _ = C₁ / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
-        rw [hd 1, pow_add]
-        dsimp [C₁]
-        ring
-      _ ≤ (C₁ + C₂ + 1) / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) :=
-        div_le_div_of_nonneg_right (by linarith) (by positivity)
-  · refine h₂.trans ?_
-    calc
-      _ ≤ c₂ * ((Real.sqrt H / Real.sqrt ((N : ℝ) + 1) ^ k) *
-          (Real.sqrt B₄ / Real.sqrt ((N : ℝ) + 1) ^ 2)) :=
-        mul_le_mul hb₂ (mul_le_mul hp hb (Real.sqrt_nonneg _) (by positivity))
-          (by positivity) hc₂
-      _ = C₂ / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) := by
-        rw [hd 2, pow_add]
-        dsimp [C₂]
-        ring
-      _ ≤ (C₁ + C₂ + 1) / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) :=
-        div_le_div_of_nonneg_right (by linarith) (by positivity)
-
-/-- **Eqs. (1.298)--(1.299) for products of truncated centered overlaps.** The bounded
-factor may depend on every spin, including the last. The same positive constant works for
-both errors and is chosen before the system size, replica pairs and bounded factor.
-The derivative is the actual decoupled cavity derivative with its signed replica sum. -/
-theorem sk_cavity_prod_expansion_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    (n k : ℕ) (M : ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ (N : ℕ) (x y : Fin k → Fin n), (∀ j, x j ≠ y j) →
-    ∀ W : (Fin n → Fin (N + 1) → ℤˣ) → ℝ, (∀ σ, |W σ| ≤ M) →
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let J : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
-    let f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
-      W σ * ∏ j : Fin k, ((N + 1 : ℝ)⁻¹ *
-        ((fun i : Fin N => (σ (x j) i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ (y j) i.castSucc : ℝ)) - q)
-    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) ∧
-    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f (fun r => τ (some (some r))) *
-            ((∑ p : Fin n × Fin n with p.1 < p.2,
-                J (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, J (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * J (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) := by
-  obtain ⟨H, hH0, hH⟩ := sk_cavity_prod_sq_le hΘ k M
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_expansion_of_sq_le_uniform hΘ n k H hH0.le
-  refine ⟨C, hC0, ?_⟩
-  intro β h q hx N x y hxy W hW B E Esk J f
-  exact hC β h q hx N f (hH β h q hx N n x y hxy W hW)
-
-/-- **Eq. (1.298) evaluated on the old spins.** The old system retains the coefficient
-`β / sqrt (N+1)`, exactly as at the decoupled endpoint; there is no change of temperature. -/
-theorem sk_cavity_prod_old_spin_compare_uniform
-    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    (n k : ℕ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ (N : ℕ) (x y : Fin k → Fin n), (∀ j, x j ≠ y j) →
-    let F : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j : Fin k,
-      ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (ρ (x j) i : ℝ)) ⬝ᵥ
-        fun i : Fin N => (ρ (y j) i : ℝ)) - q)
-    |(∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
-        F (fun r i => σ r i.castSucc)
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-            h * ∑ i : Fin (N + 1), (a i : ℝ))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (∫ g : FinPairs N → ℝ, ∫ ρ : Fin n → Fin N → ℤˣ, F ρ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin N → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs N, g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-            h * ∑ i : Fin N, (a i : ℝ))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_cavity_prod_expansion_uniform hΘ n k 1
-  refine ⟨C, hC0, ?_⟩
-  intro β h q hx N x y hxy F
-  have ht := (hC β h q hx N x y hxy (fun _ => 1) (fun _ => by norm_num)).1
-  have h0 := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset (Fin n)) F
-  simp only [one_mul] at ht
-  simp only [Finset.prod_empty, mul_one, Finset.card_empty, pow_zero, integral_const,
-    probReal_univ, one_smul, one_mul] at h0
-  rw [h0] at ht
-  exact ht
+  have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  exact ⟨h₁.trans ((mul_sqrt_mul_sqrt_le_div_rpow hc₁ hb₁ hN hH hA0.le hf (hA β h q hx N)).trans
+      (div_le_div_of_nonneg_right (by linarith) (by positivity))),
+    h₂.trans ((mul_sqrt_mul_sqrt_le_div_rpow hc₂ hb₂ hN hH hB₄0.le hf (hB₄ β h q hx N)).trans
+      (div_le_div_of_nonneg_right (by linarith) (by positivity)))⟩
 
 end SpinGlasses

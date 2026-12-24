@@ -19,6 +19,8 @@ average, from the extended-system bound (5.77).
 ## Main declarations
 
 * `SpinGlasses.exists_abs_interpPairTerm_le`: the pair-term bound (5.80) at the level of one pair.
+* `SpinGlasses.integral_integral_pi_tilted_interpEff_comp_injective`: the average of an observable
+  does not change when its replicas are relabelled by an injective map.
 * `SpinGlasses.abs_cavityBg_tripleTerm_le`, `SpinGlasses.abs_interpEff_lastSpin_le`: the
   Cauchy-Schwarz bounds of the two correction terms by `ν(f²)^{1/2}`.
 -/
@@ -29,6 +31,11 @@ open MeasureTheory ProbabilityTheory Function Finset
 open scoped NNReal SpinGlasses.FieldEnergyNotation SpinGlasses.InterpTimeNotation
 
 namespace SpinGlasses
+
+/-- The law of the disorder `(ω, z)` for standard Gaussian rows. -/
+local notation "Gω[" N ", " M ", " v "]" =>
+  Measure.prod (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+    gaussianReal 0 1) v) (Measure.pi fun _ : Fin M => gaussianReal 0 1)
 
 /-- The smart-path energy of the effective energy is jointly measurable in the quenched
 environment `(ω, z)` (disorder first) and the configuration. -/
@@ -131,6 +138,22 @@ theorem abs_interpEff_lastSpin_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ → 
       exact mul_le_mul_of_nonneg_right (abs_lastSpinKernel_le _ _) (abs_nonneg _))
   rwa [one_mul] at h
 
+/-- **Replica marginal of the interpolating average.** A spin observable of the replicas `e r`,
+`e : R → R'` injective, has the same average over the `R'`-fold Gibbs measure of `interpEff` as the
+observable of the replicas `r` over the `R`-fold one. -/
+theorem integral_integral_pi_tilted_interpEff_comp_injective {N M : ℕ} {R R' : Type*} [Fintype R]
+    [Fintype R'] {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
+    (hV : SmartPathFieldPotential V V' V'' B D D₂) {s : ℝ} (hs : s ≤ 1)
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] (q t : ℝ)
+    (P : Measure (SmartPathDisorder N M × (Fin M → ℝ))) {e : R → R'} (he : Function.Injective e)
+    (F : (R → PerceptronSpin N) → ℝ) :
+    𝔼ρ⟨F (fun r => (σ (e r)).1)⟩[p, σ; ρ, R', fun z => interpEff[M, V, q, s, z], t, P] =
+      𝔼ρ⟨F (fun r => (σ r).1)⟩[p, σ; ρ, R, fun z => interpEff[M, V, q, s, z], t, P] :=
+  integral_congr_ae (ae_of_all _ fun p => by
+    have := isProbabilityMeasure_tilted_smartPathFieldEnergy_interpEff (ρ := ρ) hV hs q t p
+    exact integral_pi_comp_injective _ he (fun τ : R → SmartPathState N M => F fun r => (τ r).1)
+      (measurable_spin_only F).aestronglyMeasurable)
+
 /-- **The pair terms of Corollary 5.5.3 for the interpolating system.** This is (5.77) (the
 unconditional extended-system theorem `exists_abs_sub_pairTripleKernelBg_le`) for the observable
 `f ∘ (some ∘ some)` of four replicas, with `α³` replaced by `a³`, `a = M/(N+1)`, and `α r*` by `r`
@@ -159,29 +182,24 @@ theorem exists_abs_interpPairTerm_le :
               w (cavityFieldVecBg ∅ t q φ φ p.1 p.2 (σ j) k₀)
                 (cavityFieldVecBg ∅ t q φ φ p.1 p.2 (σ j) k₂)))⟩[
           p, σ; ρ, Option (Option (Fin 2)), pairFieldEnergy (1 / ((N : ℝ) + 1)) u, ∅, t, q, φ, φ,
-          (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-            gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) →
+          Gω[N, M, v]]) →
       (∀ i j, T₂ i j = 𝔼ρ⟨f (fun r => (σ (some (some r))).1) *
           lastSpinKernel (σ i) (σ j)⟩[p, σ; ρ, Option (Option (Fin 2)),
           fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
-          (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-            gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) →
+          Gω[N, M, v]]) →
       ∀ i j : Option (Option (Fin 2)), i ≠ j →
       |((M : ℝ) / ((N : ℝ) + 1)) ^ 3 * T₁ i j - r * T₂ i j| ≤
         L * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 * D *
           √(𝔼ρ⟨f (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, Fin 2,
             fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
-            (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-              gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) *
+            Gω[N, M, v]]) *
           √(𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
             fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
-            (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-              gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) +
+            Gω[N, M, v]]) +
         (Kc / √((N : ℝ) + 1) + L * ρ') *
           √(𝔼ρ⟨f (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, Fin 2,
             fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
-            (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-              gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) := by
+            Gω[N, M, v]]) := by
   obtain ⟨c1, L1, hc1, hL1, H⟩ := exists_abs_sub_pairTripleKernelBg_le
   refine ⟨max c1 1, max (L1 ^ 4) 1, lt_of_lt_of_le one_pos (le_max_right _ _),
     zero_le_one.trans (le_max_right _ _), ?_⟩
@@ -193,12 +211,6 @@ theorem exists_abs_interpPairTerm_le :
     hγ hr f T₁ T₂ hT₁ hT₂ i j hij
   have hD : 0 ≤ D := hP.D_nonneg
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hJcard : J.card = 3 := by
-    rw [hJ]; exact Finset.card_eq_three.2 ⟨k₀, k₁, k₂, h01, h02, h12, rfl⟩
-  have hKcard : K.card + 3 = M := by
-    have h3 : J.card ≤ M := by simpa using Finset.card_le_univ J
-    rw [hK, Finset.card_compl, Fintype.card_fin]
-    omega
   have haM0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) := by positivity
   have haD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 :=
     (le_mul_of_one_le_left (mul_nonneg haM0 hD) (le_max_right c1 1)).trans hc
@@ -208,89 +220,30 @@ theorem exists_abs_interpPairTerm_le :
     (ρ := ρ) (φ := φ) ht hq hγ (fun s => f fun r => s (some (some r)))
   simp only [cavityFieldEnergyBg_self (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) J ∅ t q φ,
     cavityFieldVecBg_self J ∅ t q φ, hcφ, hsφ] at h77
-  have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
-  have hs1 : s ≤ 1 := hs
-  have hprob := isProbabilityMeasure_tilted_smartPathFieldEnergy_interpEff (ρ := ρ) hV hs1 q t
-    (M := M) (N := N)
-  have hPd : IsProbabilityMeasure ((smartPathDisorder (Measure.pi fun _ : Fin M =>
-      Measure.pi fun _ : Fin N => gaussianReal 0 1) v).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
-    rw [smartPathDisorder_eq]; infer_instance
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  have hFR : Measurable fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1 :=
-    measurable_spin_only f
-  have hmarg : 𝔼ρ⟨(f fun r => (σ (some (some r))).1) ^ 2⟩[p, σ; ρ, Option (Option (Fin 2)),
-      fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
-      (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-        gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
-      𝔼ρ⟨(f fun r => (σ r).1) ^ 2⟩[p, σ; ρ, Fin 2,
-      fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
-      (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-        gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] :=
-    integral_congr_ae (ae_of_all _ fun p => by
-      have := hprob p
-      exact integral_pi_comp_injective ((smartBase[ρ, M]).tilted
-        (smartPathFieldEnergy interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, p.2] t p.1))
-        (R := Fin 2) (R' := Option (Option (Fin 2))) (ρ := fun r => some (some r))
-        (fun _ _ h => by simpa using h)
-        (fun τ : Fin 2 → SmartPathState N M => (f fun r => (τ r).1) ^ 2)
-        (hFR.pow_const 2).aestronglyMeasurable)
-  have hmargBg := integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin
-    (R := Option (Option (Fin 2))) (ρ := ρ) hV.measurable (fun S => hV.le S)
-    (∅ : Finset (Fin M)) t q φ
-    ((smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-        gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (fun s : Option (Option (Fin 2)) → PerceptronSpin N => (f fun r => s (some (some r))) ^ 2)
-  simp only [hcφ, hsφ] at hmargBg
-  obtain ⟨X, hX⟩ : ∃ X : ℝ, X = √(𝔼ρ⟨(f fun r => (σ r).1) ^ 2⟩[p, σ; ρ, Fin 2,
-      fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
-      (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-        gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) := ⟨_, rfl⟩
-  have hX0 : 0 ≤ X := by rw [hX]; exact Real.sqrt_nonneg _
-  rw [← hX]
-  have hCb : |T₁ i j| ≤ D ^ 2 * X := by
-    have h := abs_cavityBg_tripleTerm_le hP (ρ := ρ) (t := t) (q := q) (P := (smartPathDisorder
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)) hcφ hsφ
-      (fun s : Option (Option (Fin 2)) → PerceptronSpin N => f fun r => s (some (some r))) i j
-      k₀ k₁ k₂
-    rw [hmarg] at h
-    rw [hT₁ i j, hX]
-    exact h
-  have hEb : |T₂ i j| ≤ X := by
-    have h := abs_interpEff_lastSpin_le hP (ρ := ρ) (s := s) (P := (smartPathDisorder
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t q
-      (fun s : Option (Option (Fin 2)) → PerceptronSpin N => f fun r => s (some (some r))) i j
-    rw [hmarg] at h
-    rw [hT₂ i j, hX]
-    exact h
-  have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 := by
-    refine Real.sqrt_le_iff.2 ⟨hm0.le, ?_⟩
-    nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
-  have hMm : (M : ℝ) = K.card + 3 := by exact_mod_cast hKcard.symm
-  have e2 : T₂ i j = ∫ p, ∫ σ : Option (Option (Fin 2)) → SmartPathState N M,
-      ((((σ i).1.2 : ℤ) : ℝ) * (((σ j).1.2 : ℤ) : ℝ)) * (f fun r => (σ (some (some r))).1)
-        ∂(Measure.pi fun _ : Option (Option (Fin 2)) => (smartBase[ρ, M]).tilted
-          (smartPathFieldEnergy interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, p.2] t
-            p.1))
-        ∂((smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-          gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
-    rw [hT₂ i j]
-    refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun σ => ?_))
-    simp only [lastSpinKernel_eq]
-    ring
+  have hmarg := integral_integral_pi_tilted_interpEff_comp_injective (ρ := ρ)
+    (hu.toField (M := M) (1 / ((N : ℝ) + 1))) hs q t Gω[N, M, v]
+    ((Option.some_injective _).comp (Option.some_injective (Fin 2))) fun s => f s ^ 2
+  simp only [Function.comp_apply] at hmarg
+  have hCb := abs_cavityBg_tripleTerm_le hP (ρ := ρ) (t := t) (q := q) (P := Gω[N, M, v]) hcφ hsφ
+    (fun s : Option (Option (Fin 2)) → PerceptronSpin N => f fun r => s (some (some r))) i j
+    k₀ k₁ k₂
+  have hEb := abs_interpEff_lastSpin_le hP (ρ := ρ) (s := s) (P := Gω[N, M, v]) t q
+    (fun s : Option (Option (Fin 2)) → PerceptronSpin N => f fun r => s (some (some r))) i j
+  rw [hmarg] at h77 hCb hEb
+  have hMm : (M : ℝ) = K.card + 3 := by
+    have h3 := Finset.card_eq_three.2 ⟨k₀, k₁, k₂, h01, h02, h12, rfl⟩
+    exact_mod_cast (by rw [hK, hJ, ← h3, Finset.card_compl_add_card, Fintype.card_fin] :
+      K.card + 3 = M).symm
   refine abs_pow_three_mul_sub_mul_le hD (by rw [hα]; positivity) ?_ ?_ hm0
-    (Real.sqrt_pos.2 hm0) hsm haD
-    hr hρ' hX0 (Real.sqrt_nonneg _) (le_max_left _ _) (le_max_right _ _) ?_
-    (by simpa using hCb) (by simpa using hEb)
+    (Real.sqrt_pos.2 hm0) (Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left N.cast_nonneg)))
+    haD hr hρ' (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (le_max_left _ _) (le_max_right _ _) ?_
+    (by rw [hT₁ i j]; exact hCb) (by rw [hT₂ i j]; exact hEb)
   · rw [hα, hMm]
     exact div_le_div_of_nonneg_right (by linarith) hm0.le
   · rw [hα, hMm]
     field_simp
     ring
-  · rw [hT₁ i j, e2]
-    rw [hmarg, ← hX] at h77
-    exact h77
+  · rw [hT₁ i j, hT₂ i j]
+    simpa only [lastSpinKernel_eq, mul_comm (f _)] using h77
 
 end SpinGlasses

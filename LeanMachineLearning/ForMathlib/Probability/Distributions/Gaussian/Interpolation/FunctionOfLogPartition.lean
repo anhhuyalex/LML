@@ -391,6 +391,42 @@ theorem measurable_freeEnergyCompHessian (W : ℝ → ℝ) (n : ℝ) (l k : κ) 
   simp only [freeEnergyCompHessian_def]
   fun_prop
 
+omit [DecidableEq κ] in
+/-- The centered version of a Gaussian measure on `κ → ℝ`: the coordinates are jointly Gaussian and
+have mean zero. -/
+private theorem hasGaussianLaw_eval_map_sub_integral (ρ : Measure (κ → ℝ)) [IsGaussian ρ] :
+    HasGaussianLaw (fun (h : κ → ℝ) (l : κ) => h l) (ρ.map (· - ρ[id])) ∧
+      ∀ l, ∫ h, h l ∂ρ.map (· - ρ[id]) = 0 := by
+  have hρ₀ : HasGaussianLaw (fun (h : κ → ℝ) (l : κ) => h l) (ρ.map (· - ρ[id])) :=
+    IsGaussian.hasGaussianLaw_id
+  refine ⟨hρ₀, fun l => ?_⟩
+  have := hρ₀.isProbabilityMeasure
+  rw [← eval_integral (fun l => (hρ₀.eval l).integrable) l]
+  exact congrFun (IsGaussian.integral_id_map_sub_integral_id ρ) l
+
+omit [DecidableEq κ] in
+/-- The field `ρ[id] + cos s • ξ + sin s • ξ'` built from two independent copies of the centered
+version of `ρ` has law `ρ` and is independent of the disorder `ω`. -/
+private theorem measurePreserving_rotated_field {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    (P : Measure Ω) [IsProbabilityMeasure P] (ρ : Measure (κ → ℝ)) [IsGaussian ρ] (s : ℝ) :
+    MeasurePreserving (fun ω : Ω × ((κ → ℝ) × (κ → ℝ)) =>
+        (ρ[id] + Real.cos s • ω.2.1 + Real.sin s • ω.2.2, ω.1))
+      (P.prod ((ρ.map (· - ρ[id])).prod (ρ.map (· - ρ[id])))) (ρ.prod P) :=
+  ((⟨by fun_prop, IsGaussian.map_add_cos_smul_add_sin_smul ρ s⟩ : MeasurePreserving
+    (fun p : (κ → ℝ) × (κ → ℝ) => ρ[id] + Real.cos s • p.1 + Real.sin s • p.2)
+    ((ρ.map (· - ρ[id])).prod (ρ.map (· - ρ[id]))) ρ).prod (MeasurePreserving.id P)).comp
+      Measure.measurePreserving_swap
+
+/-- `freeEnergyCompHessian` along the trigonometric path is jointly measurable in the external
+field and the disorder. -/
+private theorem measurable_freeEnergyCompHessian_trig {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {X Y : κ → Ω → ℝ} (hXm : ∀ l, Measurable (X l)) (hYm : ∀ l, Measurable (Y l)) (W : ℝ → ℝ)
+    (n t : ℝ) (l k : κ) :
+    Measurable fun ω : (κ → ℝ) × Ω => freeEnergyCompHessian W n ω.1
+      (fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) l k :=
+  (measurable_freeEnergyCompHessian (κ := κ) W n l k).comp (f := fun ω : (κ → ℝ) × Ω =>
+    (ω.1, fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2)) (by fun_prop)
+
 /-- **Derivative of `𝔼 W (n log Z_s)` along the trigonometric path with a Gaussian external
 field.**  For a jointly Gaussian, centered, uncorrelated pair of fields `(X, Y)` under `P` and an
 independent external field `h` with Gaussian law `ρ` on `κ → ℝ`, the energy is
@@ -421,22 +457,13 @@ theorem hasDerivAt_integral_comp_log_sum_exp_trig_gaussian_field {Ω : Type*} [N
         Real.sin t * Y a ω.2 + ω.1 a)))) (ρ.prod P) := by
   have hP := hXY.isProbabilityMeasure
   set ρ₀ := ρ.map (· - ρ[id])
-  have hρ₀ : HasGaussianLaw (fun (h : κ → ℝ) (l : κ) => h l) ρ₀ := ⟨aemeasurable_id, by
-    change IsGaussian (ρ₀.map id)
-    rw [Measure.map_id]
-    infer_instance⟩
-  have hc : ∀ l, ∫ h, h l ∂ρ₀ = 0 := fun l => by
-    have := hρ₀.isProbabilityMeasure
-    rw [← eval_integral (fun l => (hρ₀.eval l).integrable) l]
-    exact congrFun (IsGaussian.integral_id_map_sub_integral_id ρ) l
+  obtain ⟨hρ₀, hc⟩ := hasGaussianLaw_eval_map_sub_integral ρ
   obtain ⟨hUV, hU0, hV0, hUV0, hUU⟩ := hρ₀.trig_data_prod_self hc
   obtain ⟨hXY', hX'0, hY'0, h0', hcov⟩ := hXY.trig_data_add_prod hX hY h0 hUV hU0 hV0 hUV0 hUU
   set R : ℝ → Ω × ((κ → ℝ) × (κ → ℝ)) → (κ → ℝ) × Ω :=
     fun s ω => (ρ[id] + Real.cos s • ω.2.1 + Real.sin s • ω.2.2, ω.1)
-  have hR : ∀ s, MeasurePreserving (R s) (P.prod (ρ₀.prod ρ₀)) (ρ.prod P) := fun s =>
-    ((⟨by fun_prop, IsGaussian.map_add_cos_smul_add_sin_smul ρ s⟩ : MeasurePreserving
-      (fun p : (κ → ℝ) × (κ → ℝ) => ρ[id] + Real.cos s • p.1 + Real.sin s • p.2)
-      (ρ₀.prod ρ₀) ρ).prod (MeasurePreserving.id P)).comp Measure.measurePreserving_swap
+  have hR : ∀ s, MeasurePreserving (R s) (P.prod (ρ₀.prod ρ₀)) (ρ.prod P) :=
+    measurePreserving_rotated_field P ρ
   have htr : ∀ s (g : (κ → ℝ) × Ω → ℝ), AEStronglyMeasurable g (ρ.prod P) →
       ∫ ω, g (R s ω) ∂(P.prod (ρ₀.prod ρ₀)) = ∫ ω, g ω ∂(ρ.prod P) := fun s g hg => by
     rw [← (hR s).map_eq] at hg ⊢
@@ -451,15 +478,7 @@ theorem hasDerivAt_integral_comp_log_sum_exp_trig_gaussian_field {Ω : Type*} [N
     have := fun a => hXm a
     have := fun a => hYm a
     exact hW.continuous.measurable.comp (by fun_prop)
-  have hmH : ∀ l k, Measurable fun ω : (κ → ℝ) × Ω => freeEnergyCompHessian W n ω.1
-      (fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) l k := fun l k => by
-    have := fun a => hXm a
-    have := fun a => hYm a
-    have hp : Measurable fun ω : (κ → ℝ) × Ω =>
-        (ω.1, fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) := by
-      fun_prop
-    exact (measurable_freeEnergyCompHessian (κ := κ) W n l k).comp (f := fun ω : (κ → ℝ) × Ω =>
-      (ω.1, fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2)) hp
+  have hmH := measurable_freeEnergyCompHessian_trig hXm hYm W n t
   have hHR : ∀ ω l k, freeEnergyCompHessian W n ρ[id]
       (fun a => Real.cos t * (X a ω.1 + ω.2.1 a) + Real.sin t * (Y a ω.1 + ω.2.2 a)) l k =
       freeEnergyCompHessian W n (R t ω).1

@@ -14,8 +14,9 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 /-!
 # Extending bounds on monomials to products of linear combinations
 
-A bound for a linear functional on each monomial extends to a product of finite linear
-combinations. The loss is the product of the sums of the absolute coefficients. The factor
+A bound for the square of each monomial under a positive linear functional extends to a product of
+finite linear combinations. The loss is the square of the product of the sums of the absolute
+coefficients. The factor
 index and each summand index may be different finite types, including empty types.
 
 All statements hold for linear functionals over any linearly ordered commutative ring `R`; the
@@ -94,27 +95,6 @@ theorem apply_mul_sq_le {Ω K : Type*} [Field K] [LinearOrder K] [IsStrictOrdere
   have hd := discrim_le_zero hnn
   simp only [discrim] at hd
   nlinarith only [hd]
-
-/-- A uniform monomial bound extends to products of finite linear combinations. No
-independence, positivity of the coefficients, or nonemptiness of the index types is needed. -/
-theorem abs_apply_prod_sum_le {Ω J : Type*} [Fintype J]
-    {ι : J → Type*} [∀ j, Fintype (ι j)] (L : (Ω → R) →ₗ[R] R)
-    (c : ∀ j, ι j → R) (f : ∀ j, ι j → Ω → R) {E : R}
-    (h : ∀ t : ∀ j, ι j, |L (fun ω => ∏ j, f j (t j) ω)| ≤ E) :
-    |L (fun ω => ∏ j, ∑ i, c j i * f j i ω)| ≤ (∏ j, ∑ i, |c j i|) * E := by
-  classical
-  have he : (fun ω => ∏ j, ∑ i, c j i * f j i ω) =
-      ∑ t : ∀ j, ι j, (∏ j, c j (t j)) • (fun ω => ∏ j, f j (t j) ω) := by
-    funext ω
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Fintype.prod_sum,
-      Finset.prod_mul_distrib]
-  rw [he, map_sum]
-  simp only [map_smul, smul_eq_mul]
-  refine (Weights.abs_weighted_sum_le (fun t : ∀ j, ι j => ∏ j, c j (t j))
-    (fun t : ∀ j, ι j => L (fun ω => ∏ j, f j (t j) ω)) h).trans_eq ?_
-  rw [Fintype.prod_sum]
-  congr 1
-  exact Finset.sum_congr rfl fun t _ => Finset.abs_prod Finset.univ (fun j => c j (t j))
 
 /-- A positive linear functional transfers a uniform square bound to any signed finite
 linear combination. The coefficient loss is the square of the total absolute mass. -/

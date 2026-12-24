@@ -35,6 +35,13 @@ Gaussians.  The symmetry `u(t, x) = u(x, t)` (5.2) is used exactly once, in
   two different maps `θ₁`, `θ₂`.
 * `SpinGlasses.abs_fieldFreeEnergyFunctional_sub_le`: quadratic stationarity,
   `|G(h) - G(γ)| ≤ α δ (e^{2δ} - 1) + (α/2) α D (e^{2δ} - 1)²` when `|h - γ| ≤ δ`.
+* `SpinGlasses.abs_fieldFreeEnergyFunctional_sub_le_of_abs_sub_le`: the same at an approximate fixed
+  point, `|G(h) - G(γ)| ≤ 8 (α + α² D) e² ε²` when `|U(h) - h| ≤ ε`.
+* `SpinGlasses.abs_tiltedFieldOperator_sub_le_integral_dist`,
+  `SpinGlasses.dist_tiltedFieldOperator_sub_le_integral_dist`: size and Lipschitz constant of the
+  increment of the operator between two nearby maps `θ`, `θ₀`.
+* `SpinGlasses.abs_fieldFreeEnergyFunctional_sub_sub_le`: second-order comparison of `G`
+  for two maps.
 * `SpinGlasses.integral_integral_log_fixedPoint_eq`: `∫₀^A E log E_ξ exp γ_x(θ) dx = G_A(γ_A)`
   for any family of fixed points on the contraction range.
 -/
@@ -376,9 +383,101 @@ theorem fieldFreeEnergyFunctional_sub_sub_eq [IsProbabilityMeasure μ] [IsProbab
     ← hAv θ₀ fun t => tiltedFieldOperator μ ν θ α u h t - h t, hsub θ hθ, hsub θ₀ hθ₀, hsym]
   ring
 
+/-- **The functional at an approximate fixed point.** Let `γ' = U(γ')` be a fixed point in the
+contraction range `4 e⁴ α D ≤ 1` and `h` a measurable tilt with `|h| ≤ α D` and `|U(h) - h| ≤ ε`.
+Then `|G(h) - G(γ')| ≤ 8 (α + α² D) e² ε²`: by (5.47) `|h - γ'| ≤ 2 ε`, and the functional is
+stationary at `γ'` (Steps 2 and 3 of the proof of (5.93) in Exercise 5.5.7). -/
+theorem abs_fieldFreeEnergyFunctional_sub_le_of_abs_sub_le [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {θ : Z × Ξ → T} (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
+    (hum : Measurable (Function.uncurry u)) (hsymm : ∀ t x, u t x = u x t) (hα : 0 ≤ α)
+    (hαD : 4 * Real.exp 4 * α * D ≤ 1) {h γ' : T → ℝ} (hh : Measurable h) (hγ' : Measurable γ')
+    (hhB : ∀ t, |h t| ≤ α * D) (hfix : ∀ t, γ' t = tiltedFieldOperator μ ν θ α u γ' t) {ε : ℝ}
+    (hε : ∀ t, |tiltedFieldOperator μ ν θ α u h t - h t| ≤ ε) :
+    |fieldFreeEnergyFunctional μ ν θ α u h - fieldFreeEnergyFunctional μ ν θ α u γ'| ≤
+      8 * (α + α ^ 2 * D) * Real.exp 2 * ε ^ 2 := by
+  obtain ⟨z₀⟩ := nonempty_of_isProbabilityMeasure μ
+  obtain ⟨ξ₀⟩ := nonempty_of_isProbabilityMeasure ν
+  have hD : 0 ≤ D := (abs_nonneg _).trans (hu (θ (z₀, ξ₀)) (θ (z₀, ξ₀)))
+  have hε0 : 0 ≤ ε := (abs_nonneg _).trans (hε (θ (z₀, ξ₀)))
+  have hαD4 : α * D ≤ 1 / 4 := by
+    nlinarith [mul_nonneg hα hD, Real.one_le_exp (show (0 : ℝ) ≤ 4 by norm_num)]
+  have hγ'B (t : T) : |γ' t| ≤ α * D := by
+    rw [hfix t]
+    exact abs_tiltedFieldOperator_le hα hu γ' t
+  have hγh (t : T) : |h t - γ' t| ≤ min (2 * ε) (2 * (α * D)) := by
+    refine le_min ?_ ((abs_sub _ _).trans (by linarith [hhB t, hγ'B t]))
+    rw [abs_sub_comm]
+    exact abs_sub_le_two_mul_of_tiltedFieldOperator hθ hu
+      (fun x => hum.comp (measurable_id.prodMk measurable_const)) hα hαD hγ' hh
+      (fun t => (hγ'B t).trans (by linarith)) (fun t => (hhB t).trans (by linarith)) hfix
+      (fun s => by rw [abs_sub_comm]; exact hε s) t
+  have hmin0 : 0 ≤ min (2 * ε) (2 * (α * D)) := le_min (by positivity) (by positivity)
+  refine (abs_fieldFreeEnergyFunctional_sub_le_mul_sq hθ hu hum hsymm hα hγ' hh hfix hγh).trans ?_
+  calc 2 * (α + α ^ 2 * D) * Real.exp (4 * min (2 * ε) (2 * (α * D))) *
+        min (2 * ε) (2 * (α * D)) ^ 2
+      ≤ 2 * (α + α ^ 2 * D) * Real.exp 2 * (2 * ε) ^ 2 := by
+        gcongr
+        · linarith [min_le_right (2 * ε) (2 * (α * D))]
+        · exact min_le_left _ _
+    _ = 8 * (α + α ^ 2 * D) * Real.exp 2 * ε ^ 2 := by ring
+
 section Coupling
 
 variable [PseudoMetricSpace T] [OpensMeasurableSpace T] [SecondCountableTopology T]
+
+/-- **The operator for two nearby maps.** Let `h` be a `K`-Lipschitz tilt with `|h| ≤ α D`, let
+`u(·, x)` be `L`-Lipschitz and let `Δ ≥ E dist(θ, θ₀)`. Then
+`|U_θ(h) - U_{θ₀}(h)| ≤ α (e^{2αD} L + 2 D e^{4αD} K) Δ` at every point (Step 1 of the proof of
+(5.93) in Exercise 5.5.7). -/
+theorem abs_tiltedFieldOperator_sub_le_integral_dist [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {θ θ₀ : Z × Ξ → T} (hθ : Measurable θ) (hθ₀ : Measurable θ₀)
+    (hu : ∀ t x, |u t x| ≤ D) {L : ℝ≥0} (hL : ∀ x, LipschitzWith L (u · x)) (hα : 0 ≤ α)
+    {h : T → ℝ} {K : ℝ≥0} (hhK : LipschitzWith K h) (hhB : ∀ t, |h t| ≤ α * D)
+    (hint : Integrable (fun p => dist (θ p) (θ₀ p)) (μ.prod ν)) {Δ : ℝ}
+    (hΔ : ∫ p, dist (θ p) (θ₀ p) ∂(μ.prod ν) ≤ Δ) (t : T) :
+    |tiltedFieldOperator μ ν θ α u h t - tiltedFieldOperator μ ν θ₀ α u h t| ≤
+      α * (Real.exp (2 * (α * D)) * L + 2 * D * Real.exp (4 * (α * D)) * K) * Δ := by
+  have hD : 0 ≤ D := (abs_nonneg _).trans (hu t t)
+  rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg hα,
+    mul_assoc α]
+  exact mul_le_mul_of_nonneg_left ((abs_integral_integral_tilted_comp_sub_le_integral_dist hθ hθ₀
+    hhB hhK (fun s => hu s t) (hL t) hint).trans
+      (mul_le_mul_of_nonneg_left hΔ (by positivity))) hα
+
+/-- **The increment of the operator between two nearby maps is Lipschitz.** Under the hypotheses of
+`abs_tiltedFieldOperator_sub_le_integral_dist`, if the differences `u(·, x) - u(·, y)` are
+`Λ dist(x, y)`-Lipschitz (a bounded mixed derivative), then `U_θ(h) - U_{θ₀}(h)` is Lipschitz with
+the constant `α (e^{2αD} Λ + 2 L e^{4αD} K) Δ` (Step 4 of the proof of (5.93) in Exercise 5.5.7). -/
+theorem dist_tiltedFieldOperator_sub_le_integral_dist [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {θ θ₀ : Z × Ξ → T} (hθ : Measurable θ) (hθ₀ : Measurable θ₀)
+    (hu : ∀ t x, |u t x| ≤ D) (hum : Measurable (Function.uncurry u))
+    (hsymm : ∀ t x, u t x = u x t) {L Λ : ℝ≥0} (hL : ∀ x, LipschitzWith L (u · x))
+    (hΛ : ∀ x y, LipschitzWith (Λ * nnDist x y) fun t => u t x - u t y) (hα : 0 ≤ α)
+    {h : T → ℝ} {K : ℝ≥0} (hhK : LipschitzWith K h) (hhB : ∀ t, |h t| ≤ α * D)
+    (hint : Integrable (fun p => dist (θ p) (θ₀ p)) (μ.prod ν)) {Δ : ℝ}
+    (hΔ : ∫ p, dist (θ p) (θ₀ p) ∂(μ.prod ν) ≤ Δ) (x y : T) :
+    dist (tiltedFieldOperator μ ν θ α u h x - tiltedFieldOperator μ ν θ₀ α u h x)
+        (tiltedFieldOperator μ ν θ α u h y - tiltedFieldOperator μ ν θ₀ α u h y) ≤
+      α * (Real.exp (2 * (α * D)) * Λ + 2 * L * Real.exp (4 * (α * D)) * K) * Δ * dist x y := by
+  have hum' (x : T) : Measurable (u · x) := hum.comp (measurable_id.prodMk measurable_const)
+  have hhm : Measurable h := hhK.continuous.measurable
+  have hUsub (θ' : Z × Ξ → T) (hθ' : Measurable θ') :
+      tiltedFieldOperator μ ν θ' α u h x - tiltedFieldOperator μ ν θ' α u h y =
+        α * ∫ z, ∫ ξ, (u (θ' (z, ξ)) x - u (θ' (z, ξ)) y)
+          ∂(ν.tilted fun ξ => h (θ' (z, ξ))) ∂μ := by
+    rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub,
+      integral_integral_tilted_sub (hhm.comp hθ') ((hum' x).comp hθ') ((hum' y).comp hθ')
+        (fun _ _ => hu _ x) (fun _ _ => hu _ y)]
+  have hφM (t : T) : |u t x - u t y| ≤ L * dist x y := by
+    rw [hsymm t x, hsymm t y, ← Real.dist_eq]
+    exact (hL t).dist_le_mul x y
+  rw [Real.dist_eq, sub_sub_sub_comm, hUsub θ hθ, hUsub θ₀ hθ₀, ← mul_sub, abs_mul,
+    abs_of_nonneg hα]
+  refine (mul_le_mul_of_nonneg_left ((abs_integral_integral_tilted_comp_sub_le_integral_dist hθ hθ₀
+    hhB hhK hφM (hΛ x y) hint).trans (mul_le_mul_of_nonneg_left hΔ
+      (by positivity))) hα).trans_eq ?_
+  simp only [NNReal.coe_mul, coe_nnDist]
+  ring
 
 /-- **Second-order comparison of the functional for two nearby maps** (Steps 1--4 of the proof
 of (5.93) in Exercise 5.5.7).  Let `h = U_{θ₀}(h)` be a `K`-Lipschitz fixed point for the map
@@ -412,88 +511,32 @@ theorem abs_fieldFreeEnergyFunctional_sub_sub_le [IsProbabilityMeasure μ]
   obtain ⟨ξ₀⟩ := nonempty_of_isProbabilityMeasure ν
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu (θ (z₀, ξ₀)) (θ (z₀, ξ₀)))
   have hΔ0 : 0 ≤ Δ := (integral_nonneg fun p => dist_nonneg).trans hΔ
-  have hαD4 : α * D ≤ 1 / 4 := by
-    have := Real.one_le_exp (show (0 : ℝ) ≤ 4 by norm_num)
-    nlinarith [mul_nonneg hα hD]
-  have hum' (x : T) : Measurable (u · x) := hum.comp (measurable_id.prodMk measurable_const)
   have hhm : Measurable h := hhK.continuous.measurable
-  have huc (t : T) : Continuous (u t) := by
-    simpa only [← hsymm t] using (hL t).continuous
-  have hγ' : Measurable γ' := measurable_of_eq_tiltedFieldOperator hθ hu hum' huc hγ'fix
-  have hU0 : tiltedFieldOperator μ ν θ₀ α u h = h := funext fun t => (hfix t).symm
-  have hhB (t : T) : |h t| ≤ α * D := hU0 ▸ abs_tiltedFieldOperator_le hα hu h t
-  have hγ'B (t : T) : |γ' t| ≤ α * D := by
-    rw [hγ'fix t]
-    exact abs_tiltedFieldOperator_le hα hu γ' t
+  have hγ' : Measurable γ' := measurable_of_eq_tiltedFieldOperator hθ hu
+    (fun x => hum.comp (measurable_id.prodMk measurable_const))
+    (fun t => by simpa only [← hsymm t] using (hL t).continuous) hγ'fix
+  have hhB (t : T) : |h t| ≤ α * D := by
+    rw [hfix t]
+    exact abs_tiltedFieldOperator_le hα hu h t
   have ha0 : 0 ≤ a := le_trans (by positivity) ha
   have hb0 : 0 ≤ b := le_trans (by positivity) hb
-  -- the coupling estimate for observables of `θ`
-  have hcoup {φ : T → ℝ} {M : ℝ} (hM : 0 ≤ M) (hφM : ∀ t, |φ t| ≤ M) {L' : ℝ≥0}
-      (hφL : LipschitzWith L' φ) :
-      |∫ z, ∫ ξ, φ (θ (z, ξ)) ∂(ν.tilted fun ξ => h (θ (z, ξ))) ∂μ -
-        ∫ z, ∫ ξ, φ (θ₀ (z, ξ)) ∂(ν.tilted fun ξ => h (θ₀ (z, ξ))) ∂μ| ≤
-        (Real.exp (2 * (α * D)) * L' + 2 * M * Real.exp (4 * (α * D)) * K) * Δ :=
-    (abs_integral_integral_tilted_comp_sub_le_integral_dist hθ hθ₀ hhB hhK hφM hφL hint).trans
-      (mul_le_mul_of_nonneg_left hΔ (by positivity))
   -- Step 1: `|U_θ(h) - U_{θ₀}(h)| ≤ a Δ`
   have hε (t : T) : |tiltedFieldOperator μ ν θ α u h t - tiltedFieldOperator μ ν θ₀ α u h t| ≤
-      a * Δ := by
-    rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg hα]
-    refine (mul_le_mul_of_nonneg_left (hcoup hD (fun s => hu s t) (hL t)) hα).trans ?_
-    rw [← mul_assoc]
-    exact mul_le_mul_of_nonneg_right ha hΔ0
-  -- Step 2: `|γ' - h| ≤ min (2 a Δ) (2 α D)`, by (5.47)
-  have hh1 (t : T) : |h t| ≤ 1 := (hhB t).trans (by linarith)
-  have hγ'1 (t : T) : |γ' t| ≤ 1 := (hγ'B t).trans (by linarith)
-  have hγh (t : T) : |h t - γ' t| ≤ min (2 * (a * Δ)) (2 * (α * D)) := by
-    refine le_min ?_ ?_
-    · rw [abs_sub_comm]
-      refine abs_sub_le_two_mul_of_tiltedFieldOperator hθ hu hum' hα hαD hγ' hhm hγ'1 hh1
-        hγ'fix (fun s => ?_) t
-      rw [hfix s, abs_sub_comm]
-      exact hε s
-    · exact (abs_sub _ _).trans (by linarith [hhB t, hγ'B t])
-  -- Step 3: quadratic stationarity at `γ'`
-  have hpart1 := abs_fieldFreeEnergyFunctional_sub_le_mul_sq hθ hu hum hsymm hα hγ' hhm hγ'fix hγh
-  have hmin0 : 0 ≤ min (2 * (a * Δ)) (2 * (α * D)) := le_min (by positivity) (by positivity)
-  have hpart1' : |fieldFreeEnergyFunctional μ ν θ α u h - fieldFreeEnergyFunctional μ ν θ α u γ'| ≤
-      8 * (α + α ^ 2 * D) * Real.exp 2 * a ^ 2 * Δ ^ 2 := by
-    refine hpart1.trans ?_
-    have he : Real.exp (4 * min (2 * (a * Δ)) (2 * (α * D))) ≤ Real.exp 2 :=
-      Real.exp_le_exp.2 (by linarith [min_le_right (2 * (a * Δ)) (2 * (α * D))])
-    have hsq : min (2 * (a * Δ)) (2 * (α * D)) ^ 2 ≤ (2 * (a * Δ)) ^ 2 :=
-      pow_le_pow_left₀ hmin0 (min_le_left _ _) 2
-    calc 2 * (α + α ^ 2 * D) * Real.exp (4 * min (2 * (a * Δ)) (2 * (α * D))) *
-          min (2 * (a * Δ)) (2 * (α * D)) ^ 2
-        ≤ 2 * (α + α ^ 2 * D) * Real.exp 2 * (2 * (a * Δ)) ^ 2 := by gcongr
-      _ = 8 * (α + α ^ 2 * D) * Real.exp 2 * a ^ 2 * Δ ^ 2 := by ring
+      a * Δ :=
+    (abs_tiltedFieldOperator_sub_le_integral_dist hθ hθ₀ hu hL hα hhK hhB hint hΔ t).trans
+      (mul_le_mul_of_nonneg_right ha hΔ0)
+  -- Steps 2 and 3: `h` is an approximate fixed point for `θ`, and `G` is stationary at `γ'`
+  have hpart1 := abs_fieldFreeEnergyFunctional_sub_le_of_abs_sub_le hθ hu hum hsymm hα hαD hhm hγ'
+    hhB hγ'fix fun t => by rw [hfix t]; exact hε t
   -- Step 4: the increment at the fixed tilt `h`
   set g : T → ℝ := fun t =>
     tiltedFieldOperator μ ν θ α u h t - tiltedFieldOperator μ ν θ₀ α u h t with hg
-  have hUsub (θ' : Z × Ξ → T) (hθ' : Measurable θ') (x y : T) :
-      tiltedFieldOperator μ ν θ' α u h x - tiltedFieldOperator μ ν θ' α u h y =
-        α * ∫ z, ∫ ξ, (u (θ' (z, ξ)) x - u (θ' (z, ξ)) y)
-          ∂(ν.tilted fun ξ => h (θ' (z, ξ))) ∂μ := by
-    rw [tiltedFieldOperator_def, tiltedFieldOperator_def, ← mul_sub,
-      integral_integral_tilted_sub (hhm.comp hθ') ((hum' x).comp hθ') ((hum' y).comp hθ')
-        (fun _ _ => hu _ x) (fun _ _ => hu _ y)]
-  have hgL : LipschitzWith ⟨b * Δ, by positivity⟩ g := by
-    refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    rw [Real.dist_eq, hg]
-    simp only
-    rw [show ∀ a b c d : ℝ, a - b - (c - d) = (a - c) - (b - d) by intros; ring, hUsub θ hθ,
-      hUsub θ₀ hθ₀, ← mul_sub, abs_mul, abs_of_nonneg hα]
-    have hφM (t : T) : |u t x - u t y| ≤ L * dist x y := by
-      rw [hsymm t x, hsymm t y, ← Real.dist_eq]
-      exact (hL t).dist_le_mul x y
-    refine (mul_le_mul_of_nonneg_left (hcoup (by positivity) hφM (hΛ x y)) hα).trans ?_
-    simp only [NNReal.coe_mul, coe_nnDist]
-    calc α * ((Real.exp (2 * (α * D)) * (Λ * dist x y) +
-          2 * (L * dist x y) * Real.exp (4 * (α * D)) * K) * Δ)
-        = α * (Real.exp (2 * (α * D)) * Λ + 2 * L * Real.exp (4 * (α * D)) * K) * Δ *
-            dist x y := by ring
-      _ ≤ b * Δ * dist x y := by gcongr
-  have hpart2 := hcoup (by positivity) hε hgL
+  have hgL : LipschitzWith (Real.toNNReal (b * Δ)) g := LipschitzWith.of_dist_le_mul fun x y =>
+    (dist_tiltedFieldOperator_sub_le_integral_dist hθ hθ₀ hu hum hsymm hL hΛ hα hhK hhB hint hΔ x
+      y).trans (by rw [Real.coe_toNNReal _ (mul_nonneg hb0 hΔ0)]; gcongr)
+  have hpart2 := (abs_integral_integral_tilted_comp_sub_le_integral_dist hθ hθ₀ hhB hhK
+    hε hgL hint).trans (mul_le_mul_of_nonneg_left hΔ (by positivity))
+  rw [Real.coe_toNNReal _ (mul_nonneg hb0 hΔ0)] at hpart2
   have hid := fieldFreeEnergyFunctional_sub_sub_eq hθ hθ₀ hu hum hsymm hα hhm hfix
   -- assemble
   have hsplit : (fieldFreeEnergyFunctional μ ν θ α u γ' -
@@ -512,7 +555,7 @@ theorem abs_fieldFreeEnergyFunctional_sub_sub_le [IsProbabilityMeasure μ]
         α / 2 * ((Real.exp (2 * (α * D)) * (b * Δ) + 2 * (a * Δ) * Real.exp (4 * (α * D)) * K) *
           Δ) := by
         gcongr
-        exact hpart2
+        exact hpart1.trans_eq (by ring)
     _ = _ := by ring
 
 end Coupling

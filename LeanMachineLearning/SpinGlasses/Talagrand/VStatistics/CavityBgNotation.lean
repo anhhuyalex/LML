@@ -105,6 +105,16 @@ theorem integral_integral_pi_tilted_smartPathFieldEnergy_zero_angle {N M : ℕ} 
       (smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)))]
   simp
 
+/-- **One replica.** The quenched average over the one-replica product of the extended Gibbs laws
+of `cavityFieldEnergyBg` is the quenched average over the extended Gibbs law itself. -/
+theorem integral_integral_nuBg_fin_one {N M : ℕ} (ρ : Measure (PerceptronSpin N))
+    (V : (Fin M → ℝ) → ℝ) (J : Finset (Fin M)) (t q φ ψ : ℝ)
+    (G : SmartPathDisorder N M × (Fin M → ℝ) → SmartPathState N M × (Fin M → ℝ) → ℝ)
+    (P : Measure (SmartPathDisorder N M × (Fin M → ℝ))) :
+    𝔼νBg⟨G p (σ 0)⟩[p, σ; ρ, Fin 1, V, J, t, q, φ, ψ, P] =
+      𝔼Bg⟨G p a⟩[p, a; ρ, V, J, t, q, φ, ψ, P] :=
+  integral_congr_ae (ae_of_all _ fun p => integral_pi_unique _ (G p))
+
 /-- **The smart path is the extended system at `φ = 0` with the counting measure.** The quenched
 smart-path Gibbs average of an observable `F` of the disorder and of the fields `S_{k,t}` is the
 average over the extended Gibbs law of the cavity without removed constraints, background angle `0`

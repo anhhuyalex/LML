@@ -634,7 +634,7 @@ theorem integral_sq_trace_resolvent_add_sub_le [Nonempty ι] [Nonempty d]
     field_simp at hκeq ⊢
     linear_combination -hκeq
   have key := integral_sq_trace_resolvent_sub_le (ρ := fun i => (ρ i).map (L *ᵥ ·))
-    (S := L * S * L) (fun i => (H i).1) (fun i => (H i).2.1) (fun i => (H i).2.2) hv (hcontr S hs)
+    (S := L * S * L) (fun i => (H i).1) (fun i => (H i).2.1) (fun i => (H i).2.2) (hcontr S hs)
     hlam (div_pos hlam hκ) hνeq (L * A * L) (hcontr A ha)
   rw [← Measure.pi_map_pi fun _ => hm.aemeasurable] at key
   have hmp : Measurable fun (z : ι → d → ℝ) i => L *ᵥ z i :=

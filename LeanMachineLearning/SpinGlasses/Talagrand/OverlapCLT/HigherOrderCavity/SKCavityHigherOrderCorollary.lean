@@ -6,16 +6,20 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderLinear
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderPair
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisAlgebra
 
 /-!
 # Higher-order rectangular and third-replica expansions
 
-Talagrand's Corollary 1.10.3, Eqs. (1.301)-(1.302), follows by the exact coefficient algebra
-of Section 1.8 applied to the quantitative pair expansion. The products may be products of
-finite linear combinations. Constants precede `N`. The second formula retains independence
-from the distinguished third replica.
+Talagrand's Corollary 1.10.3, Eqs. (1.301)-(1.302). Lemma 1.10.2 writes the average of
+`f⁻ (ε_x ε_y - q)` as a signed sum over the three families of replica pairs. This sum is evaluated
+by `sk_cavity_coincidence_sum`: it is a multiple of the pair `(x, y)`, a multiple of the rows of `x`
+and of `y`, and a term that does not depend on the pair
+(`sk_cavity_pair_lincomb_expansion_rows_uniform`). For a combination of pairs with total weight zero
+the last term disappears (`sk_cavity_contrast_expansion_uniform`). Both equations of the corollary
+are the cases of two particular combinations. The replicas are indexed by any finite type, and `f⁻`
+is a product of finite linear combinations of truncated centered overlaps. Constants precede `N`.
 -/
 
 @[expose] public section
@@ -25,291 +29,319 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
-/-- **Corollary 1.10.3, Eq. (1.301).** The rectangular combination for a product of
-`k` finite linear combinations, with explicit error of order `k + 2`. -/
-theorem sk_cavity_rect_lincomb_expansion_uniform
+/-- **Lemma 1.10.2 with the sum over the replica pairs evaluated.** For `x ≠ y` the average of
+`f⁻ (ε_x ε_y - q)` is `β²` times
+`(1 - 2q + q̂) J(x, y) + (q - q̂) (row x + row y) + (q̂ - q²) S`, up to `O(k + 2)`. Here
+`J(u, v) = ν(f⁻ (R⁻_{uv} - q))`, with two extra replicas, `row r` is the sum of `J(r, l)` over the
+other replicas `l` minus the number of replicas times `J(r, ·)` at an extra replica, and `S` is the
+signed sum of `J` alone, which does not depend on `x` and `y`. -/
+theorem sk_cavity_pair_lincomb_expansion_rows_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    (n k : ℕ)
-    {i₁ i₂ j₁ j₂ : Fin n}
-    (h13 : i₁ ≠ j₁) (h14 : i₁ ≠ j₂) (h23 : i₂ ≠ j₁) (h24 : i₂ ≠ j₂)
-    {ι : Fin k → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ),
-      (β, h, q) ∈ Θ →
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1 = qhat) →
-      ∀ (N : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
-    let F : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j : Fin k, ∑ i : ι j,
+    {Q κ : Type*} [Fintype Q] [Fintype κ] {x y : Q} (hxy : x ≠ y)
+    {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (a b : ∀ j, ι j → Q), (∀ j i, a j i ≠ b j i) →
+    let F : (Q → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j : κ, ∑ i : ι j,
       c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
         fun v : Fin N => (ρ (b j i) v : ℝ)) - q)
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
+    let ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
+      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+    let J : Option (Option Q) → Option (Option Q) → ℝ := fun u v =>
+      ∫ g, ∫ σ : Option (Option Q) → Fin (N + 1) → ℤˣ,
+        F (fun r i => σ (some (some r)) i.castSucc) *
+          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
+            fun i : Fin N => (σ v i.castSucc : ℝ)) - q)
+        ∂(Measure.pi fun _ : Option (Option Q) => Measure.count.tilted (E g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
+    let row : Q → ℝ := fun r => ∑ l, J (some (some r)) (some (some l)) -
+      J (some (some r)) (some (some r)) - Fintype.card Q * J (some (some r)) (some none)
+    |ν (fun σ => F (fun r i => σ r i.castSucc) *
+        ((σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ) - q)) -
+      β ^ 2 * ((1 - 2 * q + qh) * J (some (some x)) (some (some y)) +
+        (q - qh) * (row x + row y) + (qh - q ^ 2) *
+          ((∑ r, ∑ s, J (some (some r)) (some (some s)) -
+              ∑ r, J (some (some r)) (some (some r))) / 2 -
+            Fintype.card Q * ∑ r, J (some (some r)) (some none) +
+            Fintype.card Q * (Fintype.card Q + 1) / 2 * J (some none) none))| ≤
+      C / ((N : ℝ) + 1) ^ (((Fintype.card κ + 2 : ℕ) : ℝ) / 2) := by
+  let e : Q ≃ Fin (Fintype.card Q) := Fintype.equivFin Q
+  let ee : Option (Option Q) ≃ Option (Option (Fin (Fintype.card Q))) := e.optionCongr.optionCongr
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ (Fintype.card Q)
+    (e.injective.ne hxy) c
+  refine ⟨C, hC0, fun β h q hx N a b hab => ?_⟩
+  intro F E ν J qh row
+  have ht := hC β h q hx N (fun k i => e (a k i)) (fun k i => e (b k i))
+    fun k i => e.injective.ne (hab k i)
+  have hν (H : (Q → Fin (N + 1) → ℤˣ) → ℝ) : ν H = _ :=
+    integral_congr_ae (ae_of_all _ fun g => integral_pi_comp_equiv e H)
+  have hJ (u v : Option (Option (Fin (Fintype.card Q)))) : J (ee.symm u) (ee.symm v) = _ :=
+    integral_congr_ae (ae_of_all _ fun g => integral_pi_comp_equiv ee _)
+  have hsym (u v : Option (Option Q)) : J u v = J v u := by simp only [J, dotProduct_comm]
+  have hsum := sk_cavity_coincidence_sum (skCavityBCoef β q qh) (e.injective.ne hxy)
+    (fun u v => J (ee.symm u) (ee.symm v)) fun r s => hsym _ _
+  rw [sk_cavity_replica_pair_sum_eq (fun u v => J (ee.symm u) (ee.symm v)) fun r s => hsym _ _]
+    at hsum
+  have hrow (u : Option (Option Q)) := e.symm.sum_comp fun l => J u (some (some l))
+  refine (congrArg abs (congrArg₂ _ ((hν _).trans ?_)
+    (Eq.trans ?_ (hsum.symm.trans ?_)))).trans_le ht
+  · rfl
+  · have h₂ (r : Fin (Fintype.card Q)) : ee.symm (some (some r)) = some (some (e.symm r)) := rfl
+    have h₁ : ee.symm (some none) = some none := rfl
+    have h₀ : ee.symm none = none := rfl
+    simp only [h₂, h₁, h₀, Equiv.symm_apply_apply, hrow,
+      e.symm.sum_comp fun l => J (some (some l)) (some (some l)),
+      e.symm.sum_comp fun l => J (some (some l)) (some none),
+      e.symm.sum_comp fun l => ∑ s, J (some (some l)) (some (some s)),
+      skCavityBCoef_def, skCavityBUnscaled_def, row]
+    simp
+    ring
+  · refine sum_congr rfl fun j _ => congrArg₂ (· * ·) rfl
+      (congrArg₂ (· * ·) rfl ((hJ _ _).trans ?_))
+    simp only [Equiv.apply_symm_apply]
+    rfl
+
+/-- Weights with sum zero remove a common term `S` from a family of approximations. -/
+theorem abs_contrast_sub_le {M : Type*} [Fintype M] {w : M → ℝ} (hw : ∑ m, w m = 0)
+    {A B D C : M → ℝ} {r s t d S K : ℝ}
+    (h : ∀ m, |A m - r * (s * B m + t * D m + d * S)| ≤ C m / K) :
+    |∑ m, w m * A m - r * (s * ∑ m, w m * B m + t * ∑ m, w m * D m)| ≤ (∑ m, |w m| * C m) / K := by
+  have hS : ∑ m, w m * (r * (d * S)) = 0 := by rw [← sum_mul, hw, zero_mul]
+  have he : ∑ m, w m * A m - r * (s * ∑ m, w m * B m + t * ∑ m, w m * D m) =
+      ∑ m, w m * (A m - r * (s * B m + t * D m + d * S)) := by
+    rw [← sub_zero (_ - _), ← hS]
+    simp only [mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
+    exact sum_congr rfl fun m _ => by ring
+  rw [he, sum_div]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun m _ => ?_)
+  rw [abs_mul, mul_div_assoc]
+  exact mul_le_mul_of_nonneg_left (h m) (abs_nonneg _)
+
+section Contrast
+
+variable {Ω₀ Q M α : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀) [IsFiniteMeasure P₀] [Fintype Q]
+  [Fintype M] [Finite α] [MeasurableSpace α] [MeasurableSingletonClass α]
+  (E : Ω₀ → α → ℝ)
+  (hE : ∀ a, AEMeasurable (fun η => E η a) P₀) {w : M → ℝ} (hw : ∑ m, w m = 0)
+
+include hE hw
+
+/-- A combination with total weight zero may be centered inside a disorder-averaged Gibbs
+average. -/
+theorem integral_gibbs_mul_contrast (H : (Q → α) → ℝ) (t : M → (Q → α) → ℝ) (q : ℝ) :
+    ∫ η, ∫ σ, H σ * ∑ m, w m * t m σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E η)) ∂P₀ =
+      ∑ m, w m * ∫ η, ∫ σ, H σ * (t m σ - q)
+        ∂(Measure.pi fun _ : Q => Measure.count.tilted (E η)) ∂P₀ := by
+  rw [← integral_gibbs_finset_sum P₀ E hE]
+  refine integral_congr_ae (ae_of_all _ fun η => integral_congr_ae (ae_of_all _ fun σ => ?_))
+  have h : ∑ m, w m * (H σ * q) = 0 := by rw [← sum_mul, hw, zero_mul]
+  dsimp only
+  rw [← sub_zero (H σ * _), ← h, mul_sum, ← sum_sub_distrib]
+  exact sum_congr rfl fun m _ => by ring
+
+variable [Nonempty α]
+
+/-- A combination with total weight zero of functions `K` of two replicas, averaged against a
+function `H` of the replicas, in terms of averages with two additional replicas. -/
+theorem integral_gibbs_mul_contrast_eq_extra (x y : M → Q) (H : (Q → α) → ℝ) (K : α → α → ℝ)
+    (q : ℝ) :
+    ∫ η, ∫ σ, H σ * ∑ m, w m * K (σ (x m)) (σ (y m))
+        ∂(Measure.pi fun _ : Q => Measure.count.tilted (E η)) ∂P₀ =
+      ∑ m, w m * ∫ η, ∫ τ : Option (Option Q) → α, H (fun r => τ (some (some r))) *
+        (K (τ (some (some (x m)))) (τ (some (some (y m)))) - q)
+        ∂(Measure.pi fun _ : Option (Option Q) => Measure.count.tilted (E η)) ∂P₀ := by
+  rw [integral_gibbs_mul_contrast P₀ E hE hw H (fun m σ => K (σ (x m)) (σ (y m))) q]
+  refine sum_congr rfl fun m _ => congrArg₂ (· * ·) rfl
+    (integral_congr_ae (ae_of_all _ fun η => ?_))
+  exact (integral_pi_comp_injective _ ((Option.some_injective _).comp (Option.some_injective _))
+    (fun σ : Q → α => H σ * (K (σ (x m)) (σ (y m)) - q))
+    (measurable_of_finite _).aestronglyMeasurable).symm
+
+end Contrast
+
+/-- **Lemma 1.10.2 for a combination of pairs with total weight zero.** The term of
+`sk_cavity_pair_lincomb_expansion_rows_uniform` that does not depend on the pair cancels, and so
+does the centering `q`. -/
+theorem sk_cavity_contrast_expansion_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
+    {Q κ M : Type*} [Fintype Q] [Fintype κ] [Fintype M] {w : M → ℝ} (hw : ∑ m, w m = 0)
+    {x y : M → Q} (hxy : ∀ m, x m ≠ y m) {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (a b : ∀ j, ι j → Q), (∀ j i, a j i ≠ b j i) →
+      ∀ F : (Q → Fin N → ℤˣ) → ℝ, (∀ ρ, F ρ = ∏ j : κ, ∑ i : ι j,
+        c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
+          fun v : Fin N => (ρ (b j i) v : ℝ)) - q)) →
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
+    let ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
+      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+    let J : Option (Option Q) → Option (Option Q) → ℝ := fun u v =>
+      ∫ g, ∫ σ : Option (Option Q) → Fin (N + 1) → ℤˣ,
+        F (fun r i => σ (some (some r)) i.castSucc) *
+          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
+            fun i : Fin N => (σ v i.castSucc : ℝ)) - q)
+        ∂(Measure.pi fun _ : Option (Option Q) => Measure.count.tilted (E g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
+    let row : Q → ℝ := fun r => ∑ l, J (some (some r)) (some (some l)) -
+      J (some (some r)) (some (some r)) - Fintype.card Q * J (some (some r)) (some none)
+    |ν (fun σ => F (fun r i => σ r i.castSucc) *
+        ∑ m, w m * ((σ (x m) (Fin.last N) : ℝ) * (σ (y m) (Fin.last N) : ℝ))) -
+      β ^ 2 * ((1 - 2 * q + qh) * ν (fun σ => F (fun r i => σ r i.castSucc) *
+          ∑ m, w m * ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ (x m) i.castSucc : ℝ)) ⬝ᵥ
+            fun i : Fin N => (σ (y m) i.castSucc : ℝ)))) +
+        (q - qh) * ∑ m, w m * (row (x m) + row (y m)))| ≤
+      C / ((N : ℝ) + 1) ^ (((Fintype.card κ + 2 : ℕ) : ℝ) / 2) := by
+  choose C hC0 hC using fun m => sk_cavity_pair_lincomb_expansion_rows_uniform hΘ (hxy m) c
+  refine ⟨∑ m, |w m| * C m + 1, add_pos_of_nonneg_of_pos (sum_nonneg fun m _ =>
+    mul_nonneg (abs_nonneg _) (hC0 m).le) one_pos, fun β h q hx N a b hab F hF => ?_⟩
+  obtain rfl : (fun ρ => _) = F := (funext hF).symm
+  intro E ν J qh row
+  have hE (s : Fin (N + 1) → ℤˣ) : Measurable fun g => E g s := by
+    dsimp [E]
+    fun_prop
+  dsimp only [ν]
+  rw [integral_gibbs_mul_contrast _ E (fun s => (hE s).aemeasurable) hw _
+    (fun m σ => (σ (x m) (Fin.last N) : ℝ) * (σ (y m) (Fin.last N) : ℝ)) q,
+    integral_gibbs_mul_contrast_eq_extra _ E (fun s => (hE s).aemeasurable) hw x y _
+    (fun s s' => (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (s i.castSucc : ℝ)) ⬝ᵥ
+      fun i : Fin N => (s' i.castSucc : ℝ))) q]
+  exact (abs_contrast_sub_le hw fun m => hC m β h q hx N a b hab).trans
+    (div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity))
+
+/-- **Corollary 1.10.3, Eq. (1.301).** For a product `f⁻` of `k` truncated factors, the average of
+`f⁻ (ε_{i₁} - ε_{i₂}) (ε_{j₁} - ε_{j₂})` is `β² (1 - 2q + q̂)` times the average of `f⁻` times the
+same rectangular combination of the truncated overlaps, up to `O(k + 2)`. -/
+theorem sk_cavity_rect_lincomb_expansion_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
+    {Q κ : Type*} [Fintype Q] [Fintype κ] {i₁ i₂ j₁ j₂ : Q}
+    (h13 : i₁ ≠ j₁) (h14 : i₁ ≠ j₂) (h23 : i₂ ≠ j₁) (h24 : i₂ ≠ j₂)
+    {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (a b : ∀ j, ι j → Q), (∀ j i, a j i ≠ b j i) →
+      ∀ F : (Q → Fin N → ℤˣ) → ℝ, (∀ ρ, F ρ = ∏ j : κ, ∑ i : ι j,
+        c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
+          fun v : Fin N => (ρ (b j i) v : ℝ)) - q)) →
+    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
+    let ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
+      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
     |ν (fun σ => F (fun r i => σ r i.castSucc) *
         (((σ i₁ (Fin.last N) : ℝ) - (σ i₂ (Fin.last N) : ℝ)) *
           ((σ j₁ (Fin.last N) : ℝ) - (σ j₂ (Fin.last N) : ℝ)))) -
-      β ^ 2 * (1 - 2 * q + qhat) *
-        ν (fun σ => F (fun r i => σ r i.castSucc) *
-          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ i₁ i.castSucc : ℝ)) ⬝ᵥ
-              fun i : Fin N => (σ j₁ i.castSucc : ℝ)) -
-            (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ i₂ i.castSucc : ℝ)) ⬝ᵥ
-              fun i : Fin N => (σ j₁ i.castSucc : ℝ)) -
-            (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ i₁ i.castSucc : ℝ)) ⬝ᵥ
-              fun i : Fin N => (σ j₂ i.castSucc : ℝ)) +
-            (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ i₂ i.castSucc : ℝ)) ⬝ᵥ
-              fun i : Fin N => (σ j₂ i.castSucc : ℝ))))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C₀, hC₀p, hC₀⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ n k h13 c
-  obtain ⟨C₁, hC₁p, hC₁⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ n k h23 c
-  obtain ⟨C₂, hC₂p, hC₂⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ n k h14 c
-  obtain ⟨C₃, hC₃p, hC₃⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ n k h24 c
-  refine ⟨C₀ + C₁ + C₂ + C₃, by positivity, ?_⟩
-  intro β h q qhat hx hqhat N a b hab F E ν
-  let ν₂ : ((Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  let J : Option (Option (Fin n)) → Option (Option (Fin n)) → ℝ := fun x y =>
-      ν₂ (fun σ => F (fun r i => σ (some (some r)) i.castSucc) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ y i.castSucc : ℝ)) - q))
-  let A : Fin n → Fin n → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun x y σ =>
-    F (fun r i => σ r i.castSucc) *
-      ((σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ) - q)
-  let P : Fin n → Fin n → ℝ := fun x y => ν (A x y)
-  let B : Fin n → Fin n → ℝ := fun x y => ∑ p : SKCavityReplicaPair n,
-    skCavityReplicaPairWeight n p *
-      (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y p) *
-        J (skCavityReplicaPairMap p).1 (skCavityReplicaPairMap p).2)
-  have h₀ := hC₀ β h q qhat hx hqhat N a b hab
-  have h₁ := hC₁ β h q qhat hx hqhat N a b hab
-  have h₂ := hC₂ β h q qhat hx hqhat N a b hab
-  have h₃ := hC₃ β h q qhat hx hqhat N a b hab
-  change |P i₁ j₁ - B i₁ j₁| ≤ _ at h₀
-  change |P i₂ j₁ - B i₂ j₁| ≤ _ at h₁
-  change |P i₁ j₂ - B i₁ j₂| ≤ _ at h₂
-  change |P i₂ j₂ - B i₂ j₂| ≤ _ at h₃
-  obtain ⟨hadd, hsmul, -, -⟩ := sk_replica_avg_calculus N n β h ν (fun _ => rfl)
-  let Λ : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ :=
-    { toFun := ν, map_add' := hadd, map_smul' := hsmul }
-  have he : (fun σ : Fin n → Fin (N + 1) → ℤˣ => F (fun r i => σ r i.castSucc) *
-      (((σ i₁ (Fin.last N) : ℝ) - (σ i₂ (Fin.last N) : ℝ)) *
-        ((σ j₁ (Fin.last N) : ℝ) - (σ j₂ (Fin.last N) : ℝ)))) =
-      A i₁ j₁ - A i₂ j₁ - A i₁ j₂ + A i₂ j₂ := by
-    funext σ
-    simp only [Pi.sub_apply, Pi.add_apply, A]
+      β ^ 2 * (1 - 2 * q + qh) * ν (fun σ => F (fun r i => σ r i.castSucc) *
+        ((N + 1 : ℝ)⁻¹ * ∑ i : Fin N, ((σ i₁ i.castSucc : ℝ) - (σ i₂ i.castSucc : ℝ)) *
+          ((σ j₁ i.castSucc : ℝ) - (σ j₂ i.castSucc : ℝ))))| ≤
+      C / ((N : ℝ) + 1) ^ (((Fintype.card κ + 2 : ℕ) : ℝ) / 2) := by
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_contrast_expansion_uniform hΘ (M := Bool × Bool)
+    (w := fun m => (if m.1 then 1 else -1) * if m.2 then 1 else -1)
+    (by simp [Fintype.sum_prod_type]) (x := fun m => if m.1 then i₁ else i₂)
+    (y := fun m => if m.2 then j₁ else j₂) (fun m => by split_ifs <;> assumption) c
+  refine ⟨C, hC0, fun β h q hx N a b hab F hF => ?_⟩
+  intro E ν qh
+  refine (congrArg abs (congrArg₂ _ (congrArg ν (funext fun σ => ?_)) ?_)).trans_le
+    (hC β h q hx N a b hab F hF)
+  · simp only [Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
     ring
-  have hl : ν (fun σ => F (fun r i => σ r i.castSucc) *
-      (((σ i₁ (Fin.last N) : ℝ) - (σ i₂ (Fin.last N) : ℝ)) *
-        ((σ j₁ (Fin.last N) : ℝ) - (σ j₂ (Fin.last N) : ℝ)))) =
-      P i₁ j₁ - P i₂ j₁ - P i₁ j₂ + P i₂ j₂ := by
-    rw [he]
-    change Λ (A i₁ j₁ - A i₂ j₁ - A i₁ j₂ + A i₂ j₂) = _
-    rw [map_add, map_sub, map_sub]
-    rfl
-  have hJsym (x y : Option (Option (Fin n))) : J x y = J y x := by
-    dsimp only [J]
-    refine integral_congr_ae (ae_of_all _ fun g => ?_)
-    refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-    dsimp
-    rw [dotProduct_comm]
-  have hb : B i₁ j₁ - B i₂ j₁ - B i₁ j₂ + B i₂ j₂ =
-      β ^ 2 * (1 - 2 * q + qhat) *
-        (J (some (some i₁)) (some (some j₁)) - J (some (some i₂)) (some (some j₁)) -
-          (J (some (some i₁)) (some (some j₂)) - J (some (some i₂)) (some (some j₂)))) := by
-    have ht := sk_cavity_replica_pair_sum_rect (skCavityBCoef β q qhat)
-      h13 h14 h23 h24 J hJsym
-    rw [sk_at_eigenvalue_one_eq] at ht
-    refine Eq.trans ?_ ht
-    dsimp only [B]
-    simp only [sub_mul, mul_sub, Finset.sum_sub_distrib]
-    ring
-  have htriangle (w x y z : ℝ) : |w - x - y + z| ≤ |w| + |x| + |y| + |z| := by
-    have h1 := abs_add_le (w - x - y) z
-    have h2 := abs_sub (w - x) y
-    have h3 := abs_sub w x
-    linarith only [h1, h2, h3]
-  have hJ (x y : Fin n) : J (some (some x)) (some (some y)) =
-      ν (fun σ => F (fun r i => σ r i.castSucc) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ y i.castSucc : ℝ)) - q)) := by
-    dsimp only [J, ν₂, ν]
-    apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_comp_injective _ ((Option.some_injective _).comp (Option.some_injective _))
-      (fun σ : Fin n → Fin (N + 1) → ℤˣ => F (fun r i => σ r i.castSucc) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ y i.castSucc : ℝ)) - q))
-      (measurable_of_finite _).aestronglyMeasurable
-  have hback : J (some (some i₁)) (some (some j₁)) -
-      J (some (some i₂)) (some (some j₁)) -
-        (J (some (some i₁)) (some (some j₂)) -
-          J (some (some i₂)) (some (some j₂))) =
-      ν (fun σ => F (fun r i => σ r i.castSucc) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ i₁ i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ j₁ i.castSucc : ℝ)) -
-          (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ i₂ i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ j₁ i.castSucc : ℝ)) -
-          (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ i₁ i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ j₂ i.castSucc : ℝ)) +
-          (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ i₂ i.castSucc : ℝ)) ⬝ᵥ
-            fun i : Fin N => (σ j₂ i.castSucc : ℝ)))) := by
-    simp only [hJ]
-    change Λ _ - Λ _ - (Λ _ - Λ _) = Λ _
-    rw [← map_sub, ← map_sub, ← map_sub]
-    congr 1
-    funext σ
-    simp only [Pi.sub_apply]
-    ring
-  rw [hl, ← hback, ← hb]
-  calc
-    _ = |(P i₁ j₁ - B i₁ j₁) - (P i₂ j₁ - B i₂ j₁) -
-        (P i₁ j₂ - B i₁ j₂) + (P i₂ j₂ - B i₂ j₂)| := congrArg abs (by ring)
-    _ ≤ |P i₁ j₁ - B i₁ j₁| + |P i₂ j₁ - B i₂ j₁| +
-        |P i₁ j₂ - B i₁ j₂| + |P i₂ j₂ - B i₂ j₂| := by
-      exact htriangle (P i₁ j₁ - B i₁ j₁) (P i₂ j₁ - B i₂ j₁)
-        (P i₁ j₂ - B i₁ j₂) (P i₂ j₂ - B i₂ j₂)
-    _ ≤ C₀ / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) +
-        C₁ / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) +
-        C₂ / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) +
-        C₃ / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) :=
-      add_le_add (add_le_add (add_le_add h₀ h₁) h₂) h₃
-    _ = _ := by ring
+  · refine (mul_assoc _ _ _).trans (congrArg₂ (· * ·) rfl ((add_zero _).symm.trans
+      (congrArg₂ (· + ·) (congrArg₂ (· * ·) rfl (congrArg ν (funext fun σ =>
+        congrArg₂ (· * ·) rfl ?_))) ?_)))
+    · simp only [Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false,
+        dotProduct, sub_mul, mul_sub, sum_sub_distrib]
+      ring
+    · simp only [Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
+      ring
 
-/-- **Corollary 1.10.3, Eq. (1.302).** If the product is unchanged when the distinguished
-third replica is replaced, the third-replica and extra-replica terms regroup into the
-book's two coefficients. The independence condition is imposed on the actual observable. -/
+/-- **Corollary 1.10.3, Eq. (1.302).** Suppose that `f⁻` does not depend on the replica `r`. The
+average of `f⁻ (ε_{i₁} - ε_{i₂}) ε_r` is `β² (1 - 4q + 3q̂)` times the average of
+`f⁻ (R⁻_{i₁ r} - R⁻_{i₂ r})` plus `β² (q - q̂)` times a sum over the other replicas `l` of
+`J(i₁, l) - J(i₂, l) - (J(i₁, ·) - J(i₂, ·))`, where the dot is an extra replica and
+`J(u, v) = ν(f⁻ (R⁻_{uv} - q))`. The error is `O(k + 2)`. -/
 theorem sk_cavity_sub_third_lincomb_expansion_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    (n k : ℕ)
-    {i₁ i₂ r : Fin n} (h12 : i₁ ≠ i₂) (h1r : i₁ ≠ r) (h2r : i₂ ≠ r)
-    {ι : Fin k → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ),
-      (β, h, q) ∈ Θ →
-      (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂gaussianReal 0 1 = qhat) →
-      ∀ (N : ℕ) (a b : ∀ j, ι j → Fin n), (∀ j i, a j i ≠ b j i) →
-    let F : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j : Fin k, ∑ i : ι j,
-      c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
-        fun v : Fin N => (ρ (b j i) v : ℝ)) - q)
+    {Q κ : Type*} [Fintype Q] [DecidableEq Q] [Fintype κ]
+    {i₁ i₂ r : Q} (h12 : i₁ ≠ i₂) (h1r : i₁ ≠ r) (h2r : i₂ ≠ r)
+    {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (a b : ∀ j, ι j → Q), (∀ j i, a j i ≠ b j i) →
+      ∀ F : (Q → Fin N → ℤˣ) → ℝ, (∀ ρ, F ρ = ∏ j : κ, ∑ i : ι j,
+        c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
+          fun v : Fin N => (ρ (b j i) v : ℝ)) - q)) →
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
+    let ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
+      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let ν₂ : ((Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
+    let J : Option (Option Q) → Option (Option Q) → ℝ := fun u v =>
+      ∫ g, ∫ σ : Option (Option Q) → Fin (N + 1) → ℤˣ,
+        F (fun r i => σ (some (some r)) i.castSucc) *
+          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
+            fun i : Fin N => (σ v i.castSucc : ℝ)) - q)
+        ∂(Measure.pi fun _ : Option (Option Q) => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let J : Option (Option (Fin n)) → Option (Option (Fin n)) → ℝ := fun x y =>
-      ν₂ (fun σ => F (fun r i => σ (some (some r)) i.castSucc) *
-        ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ x i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (σ y i.castSucc : ℝ)) - q))
-    (∀ (ρ : Fin n → Fin N → ℤˣ) z, F (Function.update ρ r z) = F ρ) →
+    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
+    (∀ ρ z, F (Function.update ρ r z) = F ρ) →
     |ν (fun σ => F (fun l i => σ l i.castSucc) *
-        (((σ i₁ (Fin.last N) : ℝ) - (σ i₂ (Fin.last N) : ℝ)) *
-          (σ r (Fin.last N) : ℝ))) -
-      (β ^ 2 * (1 - 4 * q + 3 * qhat) *
-        (J (some (some i₁)) (some (some r)) - J (some (some i₂)) (some (some r))) +
-      β ^ 2 * (q - qhat) *
-        ∑ l ∈ Finset.univ.filter (fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ r),
+        (((σ i₁ (Fin.last N) : ℝ) - (σ i₂ (Fin.last N) : ℝ)) * (σ r (Fin.last N) : ℝ))) -
+      (β ^ 2 * (1 - 4 * q + 3 * qh) * ν (fun σ => F (fun l i => σ l i.castSucc) *
+          ((N + 1 : ℝ)⁻¹ * ∑ i : Fin N, ((σ i₁ i.castSucc : ℝ) - (σ i₂ i.castSucc : ℝ)) *
+            (σ r i.castSucc : ℝ))) +
+      β ^ 2 * (q - qh) *
+        ∑ l ∈ univ.filter (fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ r),
           (J (some (some i₁)) (some (some l)) - J (some (some i₂)) (some (some l)) -
             (J (some (some i₁)) (some none) - J (some (some i₂)) (some none))))| ≤
-      C / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C₁, hC₁p, hC₁⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ n k h1r c
-  obtain ⟨C₂, hC₂p, hC₂⟩ := sk_cavity_pair_lincomb_expansion_uniform hΘ n k h2r c
-  refine ⟨C₁ + C₂, by positivity, ?_⟩
-  intro β h q qhat hx hqhat N a b hab F E ν ν₂ J hF
-  let A : Fin n → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun x σ =>
-    F (fun l i => σ l i.castSucc) *
-      ((σ x (Fin.last N) : ℝ) * (σ r (Fin.last N) : ℝ) - q)
-  let P : Fin n → ℝ := fun x => ν (A x)
-  let B : Fin n → ℝ := fun x => ∑ p : SKCavityReplicaPair n,
-    skCavityReplicaPairWeight n p *
-      (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x r p) *
-        J (skCavityReplicaPairMap p).1 (skCavityReplicaPairMap p).2)
-  have h₁ := hC₁ β h q qhat hx hqhat N a b hab
-  have h₂ := hC₂ β h q qhat hx hqhat N a b hab
-  change |P i₁ - B i₁| ≤ _ at h₁
-  change |P i₂ - B i₂| ≤ _ at h₂
-  obtain ⟨hadd, hsmul, -, -⟩ := sk_replica_avg_calculus N n β h ν (fun _ => rfl)
-  let Λ : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ :=
-    { toFun := ν, map_add' := hadd, map_smul' := hsmul }
-  have he : (fun σ : Fin n → Fin (N + 1) → ℤˣ => F (fun l i => σ l i.castSucc) *
-      (((σ i₁ (Fin.last N) : ℝ) - (σ i₂ (Fin.last N) : ℝ)) *
-        (σ r (Fin.last N) : ℝ))) = A i₁ - A i₂ := by
-    funext σ
-    simp only [Pi.sub_apply, A]
+      C / ((N : ℝ) + 1) ^ (((Fintype.card κ + 2 : ℕ) : ℝ) / 2) := by
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_contrast_expansion_uniform hΘ (M := Bool)
+    (w := fun m => if m then 1 else -1) (by simp) (x := fun m => if m then i₁ else i₂)
+    (y := fun _ => r) (fun m => by split_ifs <;> assumption) c
+  refine ⟨C, hC0, fun β h q hx N a b hab F hFe => ?_⟩
+  intro E ν J qh hF
+  have hsym (u v : Option (Option Q)) : J u v = J v u := by simp only [J, dotProduct_comm]
+  have hFu (σ : Q → Fin (N + 1) → ℤˣ) (z : Fin (N + 1) → ℤˣ) :
+      F (fun l i => Function.update σ r z l i.castSucc) = F (fun l i => σ l i.castSucc) :=
+    (congrArg F (Function.comp_update (fun s : Fin (N + 1) → ℤˣ => fun i : Fin N => s i.castSucc)
+      σ r z)).trans (hF _ _)
+  have hswap (i : Q) (hir : i ≠ r) :
+      J (some (some i)) (some (some r)) = J (some (some i)) (some none) :=
+    integral_congr_ae (ae_of_all _ fun g => integral_pi_replace_replica _
+      (e := fun l : Q => some (some l)) (fun l l' h => Option.some.inj (Option.some.inj h))
+      (x₀ := some none) (fun l => by simp) hir
+      (fun σ : Q → Fin (N + 1) → ℤˣ => F (fun l i => σ l i.castSucc)) hFu
+      (fun x y => (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (x i.castSucc : ℝ)) ⬝ᵥ
+        fun i : Fin N => (y i.castSucc : ℝ)) - q) (measurable_of_finite _).aestronglyMeasurable)
+  have hJ : ν (fun σ => F (fun l i => σ l i.castSucc) * _) =
+      ∑ m : Bool, (if m then 1 else -1) * J (some (some (if m then i₁ else i₂))) (some (some r)) :=
+    integral_gibbs_mul_contrast_eq_extra _ E
+      (fun _ => Measurable.aemeasurable (by dsimp [E]; fun_prop))
+      (w := fun m : Bool => if m then 1 else -1) (by simp) (fun m => if m then i₁ else i₂)
+      (fun _ => r) (fun σ => F fun r i => σ r i.castSucc) (fun s s' => (N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin N => (s i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (s' i.castSucc : ℝ))) q
+  have hR : ν (fun σ => F (fun l i => σ l i.castSucc) * ((N + 1 : ℝ)⁻¹ * ∑ i : Fin N,
+      ((σ i₁ i.castSucc : ℝ) - (σ i₂ i.castSucc : ℝ)) * (σ r i.castSucc : ℝ))) =
+      J (some (some i₁)) (some (some r)) - J (some (some i₂)) (some (some r)) := by
+    refine (congrArg ν (funext fun σ => congrArg₂ (· * ·) rfl ?_)).trans (hJ.trans ?_)
+    · simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, dotProduct, sub_mul,
+        sum_sub_distrib]
+      ring
+    · simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
+      ring
+  let row : Q → ℝ := fun r => ∑ l, J (some (some r)) (some (some l)) -
+    J (some (some r)) (some (some r)) - Fintype.card Q * J (some (some r)) (some none)
+  have h₁ := sum_eq_three_add_sum_filter h12 h1r h2r fun l => J (some (some i₁)) (some (some l))
+  have h₂ := sum_eq_three_add_sum_filter h12 h1r h2r fun l => J (some (some i₂)) (some (some l))
+  refine (congrArg abs (congrArg₂ _ (congrArg ν (funext fun σ => ?_)) ?_)).trans_le
+    (hC β h q hx N a b hab F hFe)
+  · simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
     ring
-  have hl : ν (fun σ => F (fun l i => σ l i.castSucc) *
-      (((σ i₁ (Fin.last N) : ℝ) - (σ i₂ (Fin.last N) : ℝ)) *
-        (σ r (Fin.last N) : ℝ))) = P i₁ - P i₂ := by
-    rw [he]
-    change Λ (A i₁ - A i₂) = _
-    rw [map_sub]
-    rfl
-  have hJsym (x y : Option (Option (Fin n))) : J x y = J y x := by
-    dsimp only [J]
-    refine integral_congr_ae (ae_of_all _ fun g => ?_)
-    refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-    dsimp
-    rw [dotProduct_comm]
-  have hb0 : B i₁ - B i₂ =
-      (skCavityBCoef β q qhat 2 - skCavityBCoef β q qhat 1) *
-        (J (some (some i₁)) (some (some r)) - J (some (some i₂)) (some (some r))) +
-      (skCavityBCoef β q qhat 1 - skCavityBCoef β q qhat 0) *
-        ((∑ l ∈ Finset.univ.filter (fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ r),
-          (J (some (some i₁)) (some (some l)) - J (some (some i₂)) (some (some l)))) -
-          (n : ℝ) * (J (some (some i₁)) (some none) - J (some (some i₂)) (some none))) := by
-    have ht := sk_cavity_replica_pair_sum_sub_third (skCavityBCoef β q qhat)
-      h12 h1r h2r J hJsym
-    refine Eq.trans ?_ ht
-    dsimp only [B]
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    rw [← mul_sub, ← sub_mul]
-    simp only [skCavityReplicaPairCoincidences]
-    rw [sk_cavity_coincidences_sub_eq (skCavityBCoef β q qhat)
-      (i₁ := some (some i₁)) (i₂ := some (some i₂)) (k := some (some r))
-      (by simpa only [ne_eq, Option.some.injEq] using h12)
-      (by simpa only [ne_eq, Option.some.injEq] using h1r)
-      (by simpa only [ne_eq, Option.some.injEq] using h2r)
-      (skCavityReplicaPair_ne p)]
-  have hFu (σ : Fin n → Fin (N + 1) → ℤˣ) (z : Fin (N + 1) → ℤˣ) :
-      F (fun l i => Function.update σ r z l i.castSucc) = F (fun l i => σ l i.castSucc) := by
-    have hu : (fun (l : Fin n) (i : Fin N) => Function.update σ r z l i.castSucc) =
-        Function.update (fun (l : Fin n) (i : Fin N) => σ l i.castSucc) r
-          (fun i : Fin N => z i.castSucc) :=
-      Function.comp_update
-        (fun a : Fin (N + 1) → ℤˣ => fun i : Fin N => a i.castSucc) σ r z
-    rw [hu]
-    exact hF _ _
-  have hswap (i : Fin n) (hir : i ≠ r) :
-      J (some (some i)) (some (some r)) = J (some (some i)) (some none) := by
-    dsimp only [J, ν₂]
-    refine integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_replace_replica _ (e := fun l : Fin n => some (some l))
-      (fun l l' h => Option.some.inj (Option.some.inj h)) (x₀ := some none)
-      (fun l => by simp) hir
-      (fun σ : Fin n → Fin (N + 1) → ℤˣ => F (fun l i => σ l i.castSucc)) hFu
-      (fun x y => (N + 1 : ℝ)⁻¹ *
-        ((fun i : Fin N => (x i.castSucc : ℝ)) ⬝ᵥ
-          fun i : Fin N => (y i.castSucc : ℝ)) - q) (measurable_of_finite _).aestronglyMeasurable
-  have hsplit := sk_at_deriv_coef_split
-    (Finset.univ.filter fun l : Fin n => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ r) n
-    (card_filter_ne_three h12 h1r h2r)
-    (skCavityBCoef β q qhat 2) (skCavityBCoef β q qhat 1) (skCavityBCoef β q qhat 0)
-    (J (some (some i₁)) (some (some r)) - J (some (some i₂)) (some (some r)))
-    (J (some (some i₁)) (some none) - J (some (some i₂)) (some none))
-    (fun l => J (some (some i₁)) (some (some l)) - J (some (some i₂)) (some (some l)))
-    (by rw [hswap i₁ h1r, hswap i₂ h2r])
-  have hcoef : skCavityBCoef β q qhat 1 - skCavityBCoef β q qhat 0 =
-      β ^ 2 * (q - qhat) := by
-    dsimp [skCavityBCoef, skCavityBUnscaled]
+  · rw [hR]
+    refine Eq.trans ?_ (congrArg (fun z => β ^ 2 * ((1 - 2 * q + qh) * z +
+      (q - qh) * ∑ m : Bool, (if m then 1 else -1) * (row (if m then i₁ else i₂) + row r))) hJ.symm)
+    simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, row]
+    rw [h₁, h₂, ← card_filter_ne_three h12 h1r h2r, hsym (some (some i₂)) (some (some i₁)),
+      sum_sub_distrib, sum_const, sum_sub_distrib, hswap i₁ h1r, hswap i₂ h2r]
+    push_cast
     ring
-  rw [hsplit, sk_at_eigenvalue_two_eq, hcoef] at hb0
-  rw [hl, ← hb0]
-  calc
-    _ = |(P i₁ - B i₁) - (P i₂ - B i₂)| := congrArg abs (by ring)
-    _ ≤ |P i₁ - B i₁| + |P i₂ - B i₂| := abs_sub _ _
-    _ ≤ C₁ / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) +
-        C₂ / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) := add_le_add h₁ h₂
-    _ = _ := by ring
 
 end SpinGlasses

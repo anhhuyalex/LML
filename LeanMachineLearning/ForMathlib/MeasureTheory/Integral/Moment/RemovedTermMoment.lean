@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
+import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # A moment recursion from the removal of one term
@@ -20,6 +21,10 @@ a cavity argument bounds `𝔼 [T Y ^ (2 k + 1)]` by half of `𝔼 Y ^ (2 k + 2)
 `MeasureTheory.integral_even_pow_le_of_removed_term` puts the two together and bounds the moment
 of order `2 k + 2` by the moments of order `2 k`. This is the induction step of Talagrand,
 *Mean Field Models for Spin Glasses*, Vol. I, Theorem 2.5.2.
+`MeasureTheory.integral_mul_sum_sub_sq_le_of_symm` is the exact inequality for the second moment, as
+in Equation (2.86) there.
+`MeasureTheory.integral_inv_mul_sum_even_pow_le` carries out the induction, for all normalized
+partial sums at the same time.
 -/
 
 public section
@@ -86,5 +91,124 @@ theorem integral_even_pow_le_of_removed_term {α : Type*} [MeasurableSpace α] {
   have h4 := (le_abs_self _).trans hcav
   have h5 := mul_le_mul_of_nonneg_left h3 hc
   linarith
+
+/-- **The second moment of a sum of exchangeable terms, with one term removed.** Let `T j` be
+bounded by `b`, and let `X = c ∑ T j - r`. If all `T j` have the same average against `X`, then
+`∫ X ^ 2 = ∫ (c |ι| T i - r) X`, and the term `i` can be removed from `X` at the cost of
+`(c |ι| b + |r|) c b`. -/
+theorem integral_mul_sum_sub_sq_le_of_symm {α ι : Type*} [MeasurableSpace α] {Q : Measure α}
+    [IsProbabilityMeasure Q] [Fintype ι] {T : ι → α → ℝ}
+    (hT : ∀ j, AEStronglyMeasurable (T j) Q) {b c : ℝ} (hc : 0 ≤ c)
+    (hTb : ∀ j, ∀ᵐ a ∂Q, |T j a| ≤ b) (r : ℝ) (i : ι)
+    (hsymm : ∀ j, ∫ a, T j a * (c * ∑ l, T l a - r) ∂Q =
+      ∫ a, T i a * (c * ∑ l, T l a - r) ∂Q) :
+    ∫ a, (c * ∑ l, T l a - r) ^ 2 ∂Q ≤
+      ∫ a, (c * Fintype.card ι * T i a - r) * (c * ∑ l, T l a - r - c * T i a) ∂Q +
+        (c * Fintype.card ι * b + |r|) * (c * b) := by
+  have hTi (j : ι) : Integrable (T j) Q := .of_bound (hT j) b (hTb j)
+  have hX : Integrable (fun a => c * ∑ l, T l a - r) Q :=
+    ((integrable_finsetSum _ fun l _ => hTi l).const_mul c).sub (integrable_const r)
+  have hTX (j : ι) : Integrable (fun a => T j a * (c * ∑ l, T l a - r)) Q :=
+    hX.bdd_mul (hT j) (hTb j)
+  have hA : Integrable (fun a => (c * Fintype.card ι * T i a - r) *
+      (c * ∑ l, T l a - r - c * T i a)) Q :=
+    (hX.sub ((hTi i).const_mul c)).bdd_mul (((hT i).const_mul _).sub aestronglyMeasurable_const)
+      ((hTb i).mono fun a ha => (abs_sub _ _).trans (add_le_add (abs_mul_le_mul_of_abs_le
+        (abs_of_nonneg (by positivity : 0 ≤ c * Fintype.card ι)).le ha) le_rfl))
+  have h : ∫ a, (c * ∑ l, T l a - r) ^ 2 ∂Q =
+      ∫ a, (c * Fintype.card ι * T i a - r) * (c * ∑ l, T l a - r) ∂Q := by
+    have h1 := integral_sub ((integrable_finsetSum Finset.univ fun j _ => hTX j).const_mul c)
+      (hX.const_mul r)
+    have h2 := integral_sub ((hTX i).const_mul (c * Fintype.card ι)) (hX.const_mul r)
+    rw [integral_const_mul, integral_finsetSum _ fun j _ => hTX j,
+      Finset.sum_congr rfl fun j _ => hsymm j, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+      ← mul_assoc, ← integral_const_mul, ← h2] at h1
+    refine Eq.trans (congrArg (integral Q) (funext fun a => ?_))
+      (h1.trans (congrArg (integral Q) (funext fun a => ?_)))
+    · rw [← Finset.sum_mul]
+      ring
+    · ring
+  have h3 := integral_add hA (integrable_const ((c * Fintype.card ι * b + |r|) * (c * b)))
+  rw [integral_const, probReal_univ, one_smul] at h3
+  rw [h, ← h3]
+  refine integral_mono_ae ?_ (hA.add (integrable_const _)) ((hTb i).mono fun a ha => ?_)
+  · exact (((hTX i).const_mul (c * Fintype.card ι)).sub (hX.const_mul r)).congr
+      (.of_forall fun a => by simp only [Pi.sub_apply]; ring)
+  · have h4 := (le_abs_self _).trans (abs_mul_le_mul_of_abs_le
+      ((abs_sub (c * Fintype.card ι * T i a) r).trans (add_le_add (abs_mul_le_mul_of_abs_le
+        (abs_of_nonneg (by positivity : 0 ≤ c * Fintype.card ι)).le ha) le_rfl))
+      (abs_mul_le_mul_of_abs_le (abs_of_nonneg hc).le ha))
+    beta_reduce
+    linarith
+
+/-- **Even moments of normalized partial sums of exchangeable variables.** Let `T i` be bounded by
+`b`, and let `X_S = n⁻¹ ∑ i ∈ S, T i`. Suppose that all `i ∈ S` have the same average of `T i`
+against the odd powers of `X_S`, and that the average of `T i` against an odd power of `X_S` with
+`i ∉ S` is at most half of the next even moment of `X_S`, up to `A k`. If `W` satisfies the
+recursion `hW`, then `∫ X_S ^ (2 k) ≤ W k` for all `S` and `k`. -/
+theorem integral_inv_mul_sum_even_pow_le {α ι : Type*} [MeasurableSpace α] {Q : Measure α}
+    [IsFiniteMeasure Q] [Fintype ι] {T : ι → α → ℝ}
+    (hT : ∀ i, AEStronglyMeasurable (T i) Q) {b : ℝ} (hb : 0 ≤ b)
+    (hTb : ∀ i, ∀ᵐ a ∂Q, |T i a| ≤ b) {n : ℕ} (hn : Fintype.card ι ≤ n) {A W : ℕ → ℝ}
+    (hsymm : ∀ k (S : Finset ι), ∀ i ∈ S, ∀ j ∈ S,
+      ∫ a, T i a * ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 1) ∂Q =
+        ∫ a, T j a * ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 1) ∂Q)
+    (hcav : ∀ k (S : Finset ι), ∀ i ∉ S,
+      |∫ a, T i a * ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 1) ∂Q| ≤
+        1 / 2 * ∫ a, ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 2) ∂Q + A k)
+    (hW0 : Q.real Set.univ ≤ W 0) (hWnn : ∀ k, 0 ≤ W k)
+    (hW : ∀ k, 2 * A k + (12 * k + 8) * (b * (b / n)) * W k ≤ W (k + 1)) (k : ℕ) (S : Finset ι) :
+    ∫ a, ((n : ℝ)⁻¹ * ∑ i ∈ S, T i a) ^ (2 * k) ∂Q ≤ W k := by
+  classical
+  have hcard (S : Finset ι) : S.card ≤ n := (Finset.card_le_univ S).trans hn
+  have hX (S : Finset ι) : AEStronglyMeasurable (fun a => (n : ℝ)⁻¹ * ∑ i ∈ S, T i a) Q :=
+    (Finset.aestronglyMeasurable_fun_sum S fun i _ => hT i).const_mul _
+  have hXb (S : Finset ι) : ∀ᵐ a ∂Q, |(n : ℝ)⁻¹ * ∑ i ∈ S, T i a| ≤ b := by
+    filter_upwards [ae_all_iff.2 hTb] with a ha
+    exact Finset.abs_inv_natCast_mul_sum_le (hcard S) hb fun i _ => ha i
+  induction k generalizing S with
+  | zero => simpa using hW0
+  | succ k ih =>
+    rw [show 2 * (k + 1) = 2 * k + 2 by ring]
+    rcases S.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+    · simpa using hWnn (k + 1)
+    have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 ((Finset.card_pos.2 ⟨i, hi⟩).trans_le (hcard S))
+    -- the moment is `|S| / n ≤ 1` times the average with one term singled out
+    have hsum : ∫ a, ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 2) ∂Q =
+        S.card / n * ∫ a, T i a * ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 1) ∂Q := by
+      have hint (j : ι) : Integrable
+          (fun a => T j a * ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 1)) Q := by
+        refine .of_bound ((hT j).mul ((hX S).pow _)) (b * b ^ (2 * k + 1)) ?_
+        filter_upwards [hTb j, hXb S] with a h1 h2
+        exact abs_mul_le_mul_of_abs_le h1
+          ((abs_pow _ _).trans_le (pow_le_pow_left₀ (abs_nonneg _) h2 _))
+      rw [div_mul_eq_mul_div, eq_div_iff hn0.ne', ← nsmul_eq_mul, ← Finset.sum_const,
+        ← Finset.sum_congr rfl fun j hj => hsymm k S j hj i hi,
+        ← integral_finsetSum _ fun j _ => hint j, ← integral_mul_const]
+      refine congrArg (integral Q) (funext fun a => ?_)
+      have h := mul_inv_cancel_left₀ hn0.ne' (∑ l ∈ S, T l a)
+      rw [← Finset.sum_mul]
+      generalize (n : ℝ)⁻¹ * ∑ l ∈ S, T l a = y at h ⊢
+      rw [← h]
+      ring
+    have hle : ∫ a, ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 2) ∂Q ≤
+        ∫ a, T i a * ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 1) ∂Q := by
+      have h0 : 0 ≤ ∫ a, ((n : ℝ)⁻¹ * ∑ l ∈ S, T l a) ^ (2 * k + 2) ∂Q :=
+        integral_nonneg fun _ => (even_two_mul (k + 1)).pow_nonneg _
+      have hc : 0 < (S.card : ℝ) / n :=
+        div_pos (Nat.cast_pos.2 (Finset.card_pos.2 ⟨i, hi⟩)) hn0
+      exact hsum.trans_le (mul_le_of_le_one_left (nonneg_of_mul_nonneg_right (hsum ▸ h0) hc)
+        ((div_le_one hn0).2 (Nat.cast_le.2 (hcard S))))
+    have hdiff : ∀ᵐ a ∂Q, |(n : ℝ)⁻¹ * ∑ l ∈ S, T l a - (n : ℝ)⁻¹ * ∑ l ∈ S.erase i, T l a| ≤
+        b / n := by
+      filter_upwards [hTb i] with a ha
+      rw [← mul_sub, ← Finset.sum_erase_add _ _ hi, add_sub_cancel_left, abs_mul,
+        abs_of_pos (inv_pos.2 hn0), inv_mul_eq_div]
+      exact div_le_div_of_nonneg_right ha hn0.le
+    refine (integral_even_pow_le_of_removed_term (A := A k) (hT i) (hX S) (hX (S.erase i)) hb
+      (div_nonneg hb hn0.le) (hTb i) (hXb S) (hXb _) hdiff le_rfl hle ?_ (ih S)
+      (ih (S.erase i))).trans ((le_of_eq (by ring)).trans (hW k))
+    rw [zero_mul, add_zero]
+    exact hcav k _ i (Finset.notMem_erase i S)
 
 end MeasureTheory

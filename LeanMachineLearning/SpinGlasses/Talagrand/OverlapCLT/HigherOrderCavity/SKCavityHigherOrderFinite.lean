@@ -87,4 +87,36 @@ theorem sk_cavity_lincomb_first_order_finset
   rw [hfull, hzero]
   exact ht
 
+/-- **Eq. (1.298) evaluated on the old spins.** For a product of linear combinations of truncated
+centered overlaps, the average of the full system is compared with the average of the system of the
+first `N` sites. The old system retains the coefficient `β / sqrt (N+1)`, exactly as at the
+decoupled endpoint; there is no change of temperature. -/
+theorem sk_cavity_lincomb_old_spin_compare_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
+    {R κ : Type*} [Fintype R] (s : Finset κ)
+    {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : ∀ j, ι j → R),
+      (∀ j ∈ s, ∀ i, a j i ≠ b j i) →
+    let F : (R → Fin N → ℤˣ) → ℝ := fun ρ => ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
+      ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ fun v : Fin N => (ρ (b j i) v : ℝ)) - q)
+    |(∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, F (fun r i => σ r i.castSucc)
+        ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
+      (∫ g : FinPairs N → ℝ, ∫ ρ : R → Fin N → ℤˣ, F ρ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a : Fin N → ℤˣ =>
+          (Real.sqrt (N + 1))⁻¹ * β *
+            (∑ p : FinPairs N, g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
+            h * ∑ i : Fin N, (a i : ℝ))
+        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
+      C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_lincomb_first_order_finset hΘ (R := R) s 1 c
+  refine ⟨C, hC0, fun β h q hx N a b hab => ?_⟩
+  intro F
+  have ht := hC β h q hx N a b hab (fun _ => 1) (fun _ => by norm_num)
+  have h0 := sk_cavity_decoupled_endpoint_replicas N β q h (∅ : Finset R) F
+  simp only [Finset.prod_empty, mul_one, Finset.card_empty, pow_zero, integral_const,
+    probReal_univ, one_smul, one_mul] at h0
+  simp only [one_mul] at ht
+  rwa [h0] at ht
+
 end SpinGlasses

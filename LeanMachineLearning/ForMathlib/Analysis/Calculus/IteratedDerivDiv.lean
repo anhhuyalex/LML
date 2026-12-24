@@ -199,3 +199,32 @@ theorem exists_abs_iteratedDeriv_log_le {n : ℕ} (hn : n ≠ 0) (K : ℕ → �
   refine ⟨B, fun W hW h0 x hx => ?_⟩
   rw [hP W hW h0 x]
   exact hB _ fun j _ => abs_le.1 (hx j)
+
+/-- **The logarithm of a weight with bounded normalized derivatives.** Let the normalized
+derivatives `Q i = W⁽ⁱ⁾ / W` of orders `1` and `2` be at most `K ≥ 1`. Then `v = log W` has two
+derivatives, `v' = Q 1` and `v'' + v' ^ 2 = Q 2`, and `|v''| ≤ 2 K ^ 2`. -/
+theorem deriv_log_eq_iteratedDeriv_div_self {v W : ℝ → ℝ}
+    (hv : ∀ x, v x = Real.log (W x)) (hW : ∀ x, W x ≠ 0)
+    (h₀ : Differentiable ℝ W) (h₁ : Differentiable ℝ (deriv W)) {K : ℝ} (hK : 1 ≤ K)
+    (hK₁ : ∀ x, |iteratedDeriv 1 W x / W x| ≤ K) (hK₂ : ∀ x, |iteratedDeriv 2 W x / W x| ≤ K) :
+    Differentiable ℝ v ∧ Differentiable ℝ (deriv v) ∧
+      (deriv v = fun x => iteratedDeriv 1 W x / W x) ∧
+      (∀ x, deriv (deriv v) x + deriv v x ^ 2 = iteratedDeriv 2 W x / W x) ∧
+      ∀ x, |deriv (deriv v) x| ≤ 2 * K ^ 2 := by
+  obtain rfl : v = fun x => Real.log (W x) := funext hv
+  replace hv (x : ℝ) : HasDerivAt (fun x => Real.log (W x)) (iteratedDeriv 1 W x / W x) x := by
+    simpa only [iteratedDeriv_one] using (h₀ x).hasDerivAt.log (hW x)
+  have hv₁ : deriv (fun x => Real.log (W x)) = fun x => iteratedDeriv 1 W x / W x :=
+    funext fun x => (hv x).deriv
+  have hQ (x : ℝ) := hasDerivAt_iteratedDeriv_div_self (j := 1) (hW x) (h₀ x)
+    (by simpa only [iteratedDeriv_one] using h₁ x)
+  refine ⟨fun x => (hv x).differentiableAt, hv₁ ▸ fun x => (hQ x).differentiableAt, hv₁,
+    fun x => ?_, fun x => ?_⟩
+  · rw [hv₁, (hQ x).deriv, ← iteratedDeriv_one]
+    ring
+  · rw [hv₁, (hQ x).deriv, ← iteratedDeriv_one, ← sq]
+    have h : |iteratedDeriv 1 W x / W x| ^ 2 ≤ K ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hK₁ x) 2
+    have hK' : K ≤ K ^ 2 := le_self_pow₀ hK two_ne_zero
+    refine (abs_sub _ _).trans ?_
+    rw [abs_pow]
+    linarith [hK₂ x]

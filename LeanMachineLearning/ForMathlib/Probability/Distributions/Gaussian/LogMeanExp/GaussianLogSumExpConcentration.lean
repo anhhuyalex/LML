@@ -319,6 +319,88 @@ section IBP
 variable {α : Type*} [Fintype α] [Nonempty α] {Ω : Type*}
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {g₁ g₂ : α → Ω → ℝ}
 
+omit [Fintype α] [Nonempty α] in
+/-- The velocity `-sin s g₁ + cos s g₂`, the path `cos s g₁ + sin s g₂` and the endpoint `g₂` are
+jointly Gaussian. -/
+private theorem hasGaussianLaw_velocity_path_endpoint [Finite α]
+    (hg : HasGaussianLaw (fun ω s => Sum.elim g₁ g₂ s ω) P) (s : ℝ) :
+    HasGaussianLaw (fun ω k => Sum.elim (fun a ω => -Real.sin s * g₁ a ω + Real.cos s * g₂ a ω)
+      (Sum.elim (fun a ω => Real.cos s * g₁ a ω + Real.sin s * g₂ a ω) g₂) k ω) P := by
+  have := Fintype.ofFinite α
+  let L : (α ⊕ α → ℝ) →L[ℝ] (α ⊕ (α ⊕ α) → ℝ) := ContinuousLinearMap.pi
+    (Sum.elim (fun σ => (-Real.sin s) • ContinuousLinearMap.proj (R := ℝ)
+        (φ := fun _ : α ⊕ α => ℝ) (Sum.inl σ) + Real.cos s • ContinuousLinearMap.proj
+        (Sum.inr σ))
+      (Sum.elim (fun a => Real.cos s • ContinuousLinearMap.proj (R := ℝ)
+        (φ := fun _ : α ⊕ α => ℝ) (Sum.inl a) + Real.sin s • ContinuousLinearMap.proj
+        (Sum.inr a)) (fun a => ContinuousLinearMap.proj (Sum.inr a))))
+  convert hg.map_fun L using 1
+  ext ω (σ | a | a) <;> simp [L]
+
+/-- Gaussian integration by parts of the velocity `W = -sin s g₁ + cos s g₂` against `exp A_σ`,
+evaluated at the path and the endpoint `g₂`. The velocity is uncorrelated with the path and has the
+covariance `cos s · C` with `g₂`. -/
+private theorem integral_velocity_mul_exp_gibbs_exponent
+    (hg : HasGaussianLaw (fun ω s => Sum.elim g₁ g₂ s ω) P)
+    (h₁ : ∀ a, ∫ ω, g₁ a ω ∂P = 0) (h₂ : ∀ a, ∫ ω, g₂ a ω ∂P = 0)
+    (h12 : ∀ a b, ∫ ω, g₁ a ω * g₂ b ω ∂P = 0) {C : α → α → ℝ}
+    (hC₁ : ∀ a b, ∫ ω, g₁ a ω * g₁ b ω ∂P = C a b)
+    (hC₂ : ∀ a b, ∫ ω, g₂ a ω * g₂ b ω ∂P = C a b) {A : α → (α ⊕ α → ℝ) → ℝ} {h : α → ℝ} {t : ℝ}
+    (hA : ∀ σ y, A σ y = t * (Real.log (∑ a, Real.exp (y (Sum.inl a) + h a)) -
+        Real.log (∑ a, Real.exp (y (Sum.inr a) + h a))) +
+        (y (Sum.inl σ) + h σ - Real.log (∑ a, Real.exp (y (Sum.inl a) + h a)))) (s : ℝ) (σ : α) :
+    ∫ ω, (-Real.sin s * g₁ σ ω + Real.cos s * g₂ σ ω) * Real.exp (A σ fun l =>
+        Sum.elim (fun a ω => Real.cos s * g₁ a ω + Real.sin s * g₂ a ω) g₂ l ω) ∂P =
+      -(t * Real.cos s) * ∑ b, C σ b * ∫ ω, Real.exp (A σ fun l =>
+          Sum.elim (fun a ω => Real.cos s * g₁ a ω + Real.sin s * g₂ a ω) g₂ l ω) *
+        (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c)) ∂P := by
+  classical
+  have hL2 := fun i => (hg.eval i).memLp_two
+  have hcov_l (b : α) : ∫ ω, (-Real.sin s * g₁ σ ω + Real.cos s * g₂ σ ω) *
+      (Real.cos s * g₁ b ω + Real.sin s * g₂ b ω) ∂P = 0 := by
+    rw [integral_lincomb_mul_lincomb hL2 h12, hC₁, hC₂]
+    ring
+  have hcov_r (b : α) : ∫ ω, (-Real.sin s * g₁ σ ω + Real.cos s * g₂ σ ω) * g₂ b ω ∂P =
+      Real.cos s * C σ b := by
+    have := integral_lincomb_mul_lincomb hL2 h12 (-Real.sin s) (Real.cos s) 0 1 σ b
+    simp only [zero_mul, zero_add, one_mul] at this
+    rw [this, hC₂]
+    ring
+  rw [integral_mul_exp_comp_eq_sum_integral_mul_of_sum
+    (hasGaussianLaw_velocity_path_endpoint hg s) (i := σ)
+    (integral_lincomb_eq_zero h₁ h₂ (fun a => (hg.eval (Sum.inl a)).integrable)
+      (fun a => (hg.eval (Sum.inr a)).integrable) _ _ σ)
+    (differentiable_gibbs_exponent hA σ) (fun y => abs_gibbs_exponent_le hA σ y)
+    (fun l y => abs_fderiv_gibbs_exponent_le hA σ y l), Fintype.sum_sum_type]
+  simp only [Sum.elim_inl, Sum.elim_inr, hcov_l, zero_mul, Finset.sum_const_zero, zero_add, hcov_r,
+    fderiv_gibbs_exponent_apply_single hA]
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  rw [← mul_assoc (-(t * Real.cos s)), ← integral_const_mul, ← integral_const_mul]
+  exact integral_congr_ae (Eventually.of_forall fun ω => by ring)
+
+/-- The integrands of `integral_exp_mul_gibbs_average_trig` are integrable. Here `Φ p_σ` is the
+exponential of the Gibbs exponent `A_σ`. -/
+private theorem integrable_exp_gibbs_exponent_mul
+    (hg : HasGaussianLaw (fun ω s => Sum.elim g₁ g₂ s ω) P) {A : α → (α ⊕ α → ℝ) → ℝ} {h : α → ℝ}
+    {t : ℝ} (hA : ∀ σ y, A σ y = t * (Real.log (∑ a, Real.exp (y (Sum.inl a) + h a)) -
+        Real.log (∑ a, Real.exp (y (Sum.inr a) + h a))) +
+        (y (Sum.inl σ) + h σ - Real.log (∑ a, Real.exp (y (Sum.inl a) + h a)))) (s : ℝ) (σ : α) :
+    Integrable (fun ω => (-Real.sin s * g₁ σ ω + Real.cos s * g₂ σ ω) * Real.exp (A σ fun l =>
+        Sum.elim (fun a ω => Real.cos s * g₁ a ω + Real.sin s * g₂ a ω) g₂ l ω)) P ∧
+      ∀ b, Integrable (fun ω => Real.exp (A σ fun l =>
+          Sum.elim (fun a ω => Real.cos s * g₁ a ω + Real.sin s * g₂ a ω) g₂ l ω) *
+        (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c))) P := by
+  have hWX := hasGaussianLaw_velocity_path_endpoint hg s
+  have hAm : Measurable (A σ) :=
+    (differentiable_gibbs_exponent hA σ).continuous.measurable
+  have hm₂ : ∀ a, AEMeasurable (g₂ a) P := fun a => (hg.eval (Sum.inr a)).aemeasurable
+  refine ⟨integrable_mul_exp_comp_of_sum hWX (i := σ) hAm fun y => abs_gibbs_exponent_le hA σ y,
+    fun b => (integrable_exp_comp_of_sum hWX hAm fun y => abs_gibbs_exponent_le hA σ y).mul_bdd
+      (c := 1) (AEMeasurable.aestronglyMeasurable (by fun_prop)) (Eventually.of_forall fun ω => ?_)⟩
+  obtain ⟨hp0, hp1⟩ := gibbsWeight_mem_Icc (fun c => g₂ c ω) h b
+  rwa [Real.norm_eq_abs, abs_of_nonneg hp0]
+
 /-- **Integration by parts for the interpolated Gibbs average** (the heart of the concentration
 argument).  Let `(g₁, g₂)` be a centered jointly Gaussian pair with `𝔼 g₁ g₂ = 0` and the same
 covariance `C = 𝔼 g₁ g₁ = 𝔼 g₂ g₂`.  With `u_s = cos s g₁ + sin s g₂ + h`, `u_s' = -sin s g₁ +
@@ -343,121 +425,27 @@ theorem integral_exp_mul_gibbs_average_trig
         ∑ a, ∑ b, Real.exp (Real.cos s * g₁ a ω + Real.sin s * g₂ a ω + h a) /
           (∑ c, Real.exp (Real.cos s * g₁ c ω + Real.sin s * g₂ c ω + h c)) *
           (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c)) * C a b ∂P := by
-  have hm₂ : ∀ a, AEMeasurable (g₂ a) P := fun a => (hg.eval (Sum.inr a)).aemeasurable
   obtain ⟨A, hA⟩ : ∃ A : α → (α ⊕ α → ℝ) → ℝ, ∀ σ y, A σ y = t *
       (Real.log (∑ a, Real.exp (y (Sum.inl a) + h a)) -
         Real.log (∑ a, Real.exp (y (Sum.inr a) + h a))) +
       (y (Sum.inl σ) + h σ - Real.log (∑ a, Real.exp (y (Sum.inl a) + h a))) :=
     ⟨fun σ y => _, fun _ _ => rfl⟩
-  obtain ⟨W, hW⟩ : ∃ W : α → Ω → ℝ, ∀ σ ω, W σ ω = -Real.sin s * g₁ σ ω + Real.cos s * g₂ σ ω :=
-    ⟨fun σ ω => _, fun _ _ => rfl⟩
-  obtain ⟨X, hXl, hXr⟩ : ∃ X : α ⊕ α → Ω → ℝ,
-      (∀ a ω, X (Sum.inl a) ω = Real.cos s * g₁ a ω + Real.sin s * g₂ a ω) ∧
-      ∀ a ω, X (Sum.inr a) ω = g₂ a ω :=
-    ⟨Sum.elim (fun a ω => Real.cos s * g₁ a ω + Real.sin s * g₂ a ω) g₂, fun _ _ => rfl,
-      fun _ _ => rfl⟩
-  have hWX : HasGaussianLaw (fun ω k => Sum.elim W X k ω) P := by
-    let L : (α ⊕ α → ℝ) →L[ℝ] (α ⊕ (α ⊕ α) → ℝ) := ContinuousLinearMap.pi
-      (Sum.elim (fun σ => (-Real.sin s) • ContinuousLinearMap.proj (R := ℝ)
-          (φ := fun _ : α ⊕ α => ℝ) (Sum.inl σ) + Real.cos s • ContinuousLinearMap.proj
-          (Sum.inr σ))
-        (Sum.elim (fun a => Real.cos s • ContinuousLinearMap.proj (R := ℝ)
-          (φ := fun _ : α ⊕ α => ℝ) (Sum.inl a) + Real.sin s • ContinuousLinearMap.proj
-          (Sum.inr a)) (fun a => ContinuousLinearMap.proj (Sum.inr a))))
-    convert hg.map_fun L using 1
-    ext ω (σ | a | a)
-    · simp [L, hW]
-    · simp [L, hXl]
-    · simp [L, hXr]
-  classical
-  have hint1 : ∀ a, Integrable (g₁ a) P := fun a => (hg.eval (Sum.inl a)).integrable
-  have hint2 : ∀ a, Integrable (g₂ a) P := fun a => (hg.eval (Sum.inr a)).integrable
-  have hW0 : ∀ σ, ∫ ω, W σ ω ∂P = 0 := fun σ => by
-    simp only [hW]
-    exact integral_lincomb_eq_zero h₁ h₂ hint1 hint2 (-Real.sin s) (Real.cos s) σ
-  have hcov_l : ∀ σ b, ∫ ω, W σ ω * X (Sum.inl b) ω ∂P = 0 := fun σ b => by
-    simp only [hW, hXl]
-    rw [integral_lincomb_mul_lincomb (fun i => (hg.eval i).memLp_two)
-        h12 (-Real.sin s) (Real.cos s) (Real.cos s) (Real.sin s)
-      σ b, hC₁, hC₂]
-    ring
-  have hcov_r : ∀ σ b, ∫ ω, W σ ω * X (Sum.inr b) ω ∂P = Real.cos s * C σ b := fun σ b => by
-    simp only [hW, hXr]
-    have := integral_lincomb_mul_lincomb (fun i => (hg.eval i).memLp_two)
-        h12 (-Real.sin s) (Real.cos s) 0 1 σ b
-    simp only [zero_mul, zero_add, one_mul] at this
-    rw [this, hC₂]
-    ring
-  have hibp : ∀ σ, ∫ ω, W σ ω * Real.exp (A σ fun l => X l ω) ∂P =
-      -(t * Real.cos s) * ∑ b, C σ b * ∫ ω, Real.exp (A σ fun l => X l ω) *
-        (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c)) ∂P := by
-    intro σ
-    rw [integral_mul_exp_comp_eq_sum_integral_mul_of_sum hWX (i := σ) (hW0 σ)
-      (differentiable_gibbs_exponent hA σ) (fun y => abs_gibbs_exponent_le hA σ y)
-      (fun l y => abs_fderiv_gibbs_exponent_le hA σ y l), Fintype.sum_sum_type]
-    simp only [hcov_l, zero_mul, Finset.sum_const_zero, zero_add, hcov_r]
-    simp only [fderiv_gibbs_exponent_apply_single hA, Sum.elim_inr, hXr]
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    have e : ∀ ω, Real.exp (A σ fun l => X l ω) * -(t * (Real.exp (g₂ b ω + h b) /
-        ∑ c, Real.exp (g₂ c ω + h c))) = -t * (Real.exp (A σ fun l => X l ω) *
-        (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c))) := fun ω => by ring
-    simp_rw [e]
-    rw [integral_const_mul]
-    ring
-  have hXv : AEMeasurable (fun ω l => X l ω) P := .of_eval fun l =>
-    (hWX.eval (Sum.inr l)).aemeasurable
-  have hAm : ∀ σ, Measurable (A σ) := fun σ =>
-    (differentiable_gibbs_exponent hA σ).continuous.measurable
-  have hint_e : ∀ σ, Integrable (fun ω => W σ ω * Real.exp (A σ fun l => X l ω)) P := fun σ =>
-    integrable_mul_exp_comp_of_sum hWX (i := σ) (hAm σ)
-      (fun y => abs_gibbs_exponent_le hA σ y)
-  have hint_x : ∀ σ, Integrable (fun ω => Real.exp (A σ fun l => X l ω)) P := fun σ =>
-    integrable_exp_comp_of_sum hWX (hAm σ) (fun y => abs_gibbs_exponent_le hA σ y)
-  have hint_xp : ∀ σ b, Integrable (fun ω => Real.exp (A σ fun l => X l ω) *
-      (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c))) P := fun σ b => by
-    refine Integrable.mono' (hint_x σ) ?_ (Eventually.of_forall fun ω => ?_)
-    · exact ((Real.measurable_exp.comp (hAm σ)).comp_aemeasurable hXv |>.mul
-        (by fun_prop)).aestronglyMeasurable
-    · obtain ⟨hp0, hp1⟩ := gibbsWeight_mem_Icc (fun c => g₂ c ω) h b
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_nonneg hp0]
-      exact mul_le_of_le_one_right (Real.exp_pos _).le hp1
-  have hE : ∀ σ ω, Real.exp (A σ fun l => X l ω) =
-      Real.exp (t * (Real.log (∑ a, Real.exp (Real.cos s * g₁ a ω + Real.sin s * g₂ a ω + h a)) -
-        Real.log (∑ a, Real.exp (g₂ a ω + h a)))) *
-      (Real.exp (Real.cos s * g₁ σ ω + Real.sin s * g₂ σ ω + h σ) /
-        ∑ a, Real.exp (Real.cos s * g₁ a ω + Real.sin s * g₂ a ω + h a)) := fun σ ω => by
-    rw [exp_gibbs_exponent hA]
-    simp only [hXl, hXr]
-  have hL : ∀ ω, Real.exp (t * (Real.log (∑ a, Real.exp (Real.cos s * g₁ a ω +
-          Real.sin s * g₂ a ω + h a)) - Real.log (∑ a, Real.exp (g₂ a ω + h a)))) *
-        (t * ∑ a, Real.exp (Real.cos s * g₁ a ω + Real.sin s * g₂ a ω + h a) /
-          (∑ b, Real.exp (Real.cos s * g₁ b ω + Real.sin s * g₂ b ω + h b)) *
-          (-Real.sin s * g₁ a ω + Real.cos s * g₂ a ω)) =
-      t * ∑ σ, W σ ω * Real.exp (A σ fun l => X l ω) := fun ω => by
-    simp only [hE, hW]
-    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun σ _ => ?_
-    ring
-  have hR : ∀ ω, Real.exp (t * (Real.log (∑ a, Real.exp (Real.cos s * g₁ a ω +
-          Real.sin s * g₂ a ω + h a)) - Real.log (∑ a, Real.exp (g₂ a ω + h a)))) *
-        ∑ a, ∑ b, Real.exp (Real.cos s * g₁ a ω + Real.sin s * g₂ a ω + h a) /
-          (∑ c, Real.exp (Real.cos s * g₁ c ω + Real.sin s * g₂ c ω + h c)) *
-          (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c)) * C a b =
-      ∑ σ, ∑ b, C σ b * (Real.exp (A σ fun l => X l ω) *
-        (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c))) := fun ω => by
-    simp only [hE]
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun σ _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    ring
-  simp_rw [hL, hR]
-  rw [integral_const_mul, integral_finsetSum _ fun σ _ => hint_e σ,
-    integral_finsetSum _ fun σ _ => integrable_finsetSum _ fun b _ =>
-      (hint_xp σ b).const_mul _, Finset.mul_sum, Finset.mul_sum]
+  have hi := integrable_exp_gibbs_exponent_mul hg hA s
+  have hibp := integral_velocity_mul_exp_gibbs_exponent hg h₁ h₂ h12 hC₁ hC₂ hA s
+  simp only [exp_gibbs_exponent hA, Sum.elim_inl, Sum.elim_inr] at hi hibp
+  have hL (Φ : ℝ) (p w : α → ℝ) : Φ * (t * ∑ a, p a * w a) = t * ∑ a, w a * (Φ * p a) := by
+    simp only [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun a _ => by ring
+  have hR (Φ : ℝ) (p q : α → ℝ) : Φ * ∑ a, ∑ b, p a * q b * C a b =
+      ∑ a, ∑ b, C a b * (Φ * p a * q b) := by
+    simp only [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
+  simp only [hL, hR]
+  rw [integral_const_mul, integral_finsetSum _ fun σ _ => (hi σ).1,
+    integral_finsetSum _ fun σ _ => integrable_finsetSum _ fun b _ => ((hi σ).2 b).const_mul _,
+    Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun σ _ => ?_
-  rw [hibp σ, integral_finsetSum _ fun b _ => (hint_xp σ b).const_mul _]
+  rw [hibp σ, integral_finsetSum _ fun b _ => ((hi σ).2 b).const_mul _]
   simp only [integral_const_mul]
   ring
 
@@ -467,6 +455,48 @@ section Gronwall
 
 variable {α : Type*} [Fintype α] [Nonempty α] {Ω : Type*}
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {g₁ g₂ : α → Ω → ℝ}
+
+omit [Nonempty α] in
+/-- The exponential of `t` times the free-energy difference along the path is integrable. -/
+private theorem integrable_exp_mul_log_sum_exp_sub_trig
+    (hg : HasGaussianLaw (fun ω s => Sum.elim g₁ g₂ s ω) P) (h : α → ℝ) (t s : ℝ) :
+    Integrable (fun ω => Real.exp (t * (Real.log (∑ x, Real.exp (Real.cos s * g₁ x ω +
+      Real.sin s * g₂ x ω + h x)) - Real.log (∑ x, Real.exp (g₂ x ω + h x))))) P := by
+  have := integrable_comp_of_exp_growth hg
+    (F := fun y : α ⊕ α → ℝ => Real.exp (t * (Real.log (∑ x, Real.exp
+      (Real.cos s * y (Sum.inl x) + Real.sin s * y (Sum.inr x) + h x)) -
+        Real.log (∑ x, Real.exp (y (Sum.inr x) + h x))))) (by fun_prop) (C := 1)
+    (c := 2 * |t|) fun y => by
+      rw [Fintype.sum_sum_type, abs_of_pos (Real.exp_pos _), one_mul]
+      exact exp_mul_log_sum_exp_trig_le h _ _ t s
+  simpa using this
+
+/-- If `C ≤ a`, then the double Gibbs average of `C` in the derivative
+`integral_exp_mul_gibbs_average_trig` is at most `a`: `𝔼 [Φ_s ∑ₓ,ᵧ pₓ qᵧ C(x, y)] ≤ a 𝔼 Φ_s`. -/
+private theorem integral_exp_mul_gibbs_double_average_le
+    (hg : HasGaussianLaw (fun ω s => Sum.elim g₁ g₂ s ω) P) {C : α → α → ℝ} {a : ℝ}
+    (ha : ∀ x y, C x y ≤ a) (h : α → ℝ) (t s : ℝ) :
+    ∫ ω, Real.exp (t * (Real.log (∑ x, Real.exp (Real.cos s * g₁ x ω + Real.sin s * g₂ x ω +
+        h x)) - Real.log (∑ x, Real.exp (g₂ x ω + h x)))) *
+      ∑ x, ∑ y, Real.exp (Real.cos s * g₁ x ω + Real.sin s * g₂ x ω + h x) /
+        (∑ c, Real.exp (Real.cos s * g₁ c ω + Real.sin s * g₂ c ω + h c)) *
+        (Real.exp (g₂ y ω + h y) / ∑ c, Real.exp (g₂ c ω + h c)) * C x y ∂P ≤
+      a * ∫ ω, Real.exp (t * (Real.log (∑ x, Real.exp (Real.cos s * g₁ x ω +
+        Real.sin s * g₂ x ω + h x)) - Real.log (∑ x, Real.exp (g₂ x ω + h x)))) ∂P := by
+  have hm₁ : ∀ a, AEMeasurable (g₁ a) P := fun a => (hg.eval (Sum.inl a)).aemeasurable
+  have hm₂ : ∀ a, AEMeasurable (g₂ a) P := fun a => (hg.eval (Sum.inr a)).aemeasurable
+  have hi := integrable_exp_mul_log_sum_exp_sub_trig hg h t s
+  rw [← integral_const_mul]
+  refine integral_mono ?_ (hi.const_mul a) fun ω => ?_
+  · refine hi.mul_bdd (c := ∑ x, ∑ y, |C x y|) (AEMeasurable.aestronglyMeasurable (by fun_prop))
+      (Eventually.of_forall fun ω => ?_)
+    rw [Real.norm_eq_abs]
+    exact abs_sum_sum_gibbsWeight_mul_le (fun x => Real.cos s * g₁ x ω + Real.sin s * g₂ x ω)
+      (fun x => g₂ x ω) h C
+  · rw [mul_comm a]
+    exact mul_le_mul_of_nonneg_left
+      (sum_sum_gibbsWeight_mul_le (fun x => Real.cos s * g₁ x ω + Real.sin s * g₂ x ω)
+        (fun x => g₂ x ω) h ha) (Real.exp_pos _).le
 
 /-- **Exponential moment of the free-energy difference of two independent copies.**
 Let `(g₁, g₂)` be a centered jointly Gaussian pair of fields on a finite set with `𝔼 g₁ g₂ = 0` and
@@ -486,8 +516,6 @@ theorem integral_exp_mul_log_sum_exp_sub_le
     ∫ ω, Real.exp (t * (Real.log (∑ x, Real.exp (g₁ x ω + h x)) -
       Real.log (∑ x, Real.exp (g₂ x ω + h x)))) ∂P ≤ Real.exp (t ^ 2 * a) := by
   have hP := hg.isProbabilityMeasure
-  have hm₁ : ∀ a, AEMeasurable (g₁ a) P := fun a => (hg.eval (Sum.inl a)).aemeasurable
-  have hm₂ : ∀ a, AEMeasurable (g₂ a) P := fun a => (hg.eval (Sum.inr a)).aemeasurable
   obtain ⟨φ, hφ⟩ : ∃ φ : ℝ → ℝ, ∀ s, φ s = ∫ ω, Real.exp (t * (Real.log (∑ x, Real.exp
       (Real.cos s * g₁ x ω + Real.sin s * g₂ x ω + h x)) -
         Real.log (∑ x, Real.exp (g₂ x ω + h x)))) ∂P := ⟨_, fun _ => rfl⟩
@@ -498,17 +526,6 @@ theorem integral_exp_mul_log_sum_exp_sub_le
         (∑ c, Real.exp (Real.cos s * g₁ c ω + Real.sin s * g₂ c ω + h c)) *
         (Real.exp (g₂ y ω + h y) / ∑ c, Real.exp (g₂ c ω + h c)) * C x y ∂P :=
     ⟨_, fun _ => rfl⟩
-  have hΦi : ∀ s, Integrable (fun ω => Real.exp (t * (Real.log (∑ x, Real.exp
-      (Real.cos s * g₁ x ω + Real.sin s * g₂ x ω + h x)) -
-        Real.log (∑ x, Real.exp (g₂ x ω + h x))))) P := fun s => by
-    have := integrable_comp_of_exp_growth hg
-      (F := fun y : α ⊕ α → ℝ => Real.exp (t * (Real.log (∑ x, Real.exp
-        (Real.cos s * y (Sum.inl x) + Real.sin s * y (Sum.inr x) + h x)) -
-          Real.log (∑ x, Real.exp (y (Sum.inr x) + h x))))) (by fun_prop) (C := 1)
-      (c := 2 * |t|) fun y => by
-        rw [Fintype.sum_sum_type, abs_of_pos (Real.exp_pos _), one_mul]
-        exact exp_mul_log_sum_exp_trig_le h _ _ t s
-    simpa using this
   have hd : ∀ s, HasDerivAt φ (-(t ^ 2 * Real.cos s) * R s) s := fun s => by
     have h1 := hasDerivAt_integral_exp_mul_log_sum_exp_trig hg h t s
     rw [integral_exp_mul_gibbs_average_trig hg h₁ h₂ h12 hC₁ hC₂ h t s] at h1
@@ -518,17 +535,8 @@ theorem integral_exp_mul_log_sum_exp_sub_le
     rw [e, hR]
     exact h1
   have hRle : ∀ s, R s ≤ a * φ s := fun s => by
-    rw [hR, hφ, ← integral_const_mul]
-    refine integral_mono ?_ ((hΦi s).const_mul a) fun ω => ?_
-    · refine (hΦi s).mul_bdd (c := ∑ x, ∑ y, |C x y|) (by fun_prop)
-        (Eventually.of_forall fun ω => ?_)
-      rw [Real.norm_eq_abs]
-      exact abs_sum_sum_gibbsWeight_mul_le (fun x => Real.cos s * g₁ x ω + Real.sin s * g₂ x ω)
-        (fun x => g₂ x ω) h C
-    · rw [mul_comm a]
-      exact mul_le_mul_of_nonneg_left
-        (sum_sum_gibbsWeight_mul_le (fun x => Real.cos s * g₁ x ω + Real.sin s * g₂ x ω)
-          (fun x => g₂ x ω) h ha) (Real.exp_pos _).le
+    rw [hR, hφ]
+    exact integral_exp_mul_gibbs_double_average_le hg ha h t s
   have hψ : ∀ s, HasDerivAt (fun s => φ s * Real.exp (t ^ 2 * a * Real.sin s))
       ((-(t ^ 2 * Real.cos s) * R s) * Real.exp (t ^ 2 * a * Real.sin s) +
         φ s * (Real.exp (t ^ 2 * a * Real.sin s) * (t ^ 2 * a * Real.cos s))) s := fun s =>

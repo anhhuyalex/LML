@@ -102,22 +102,92 @@ theorem integral_integral_pi_tilted_three_sites_eq {u w w₁ : ℝ → ℝ → �
     hθ hψ _).deriv, mul_comm]
 
 
-/-- **The `c D ≤ 1` consequences of the contraction condition.** -/
-theorem mul_le_one_of_four_exp_mul_le {c D : ℝ} {m : ℕ} (hc0 : 0 ≤ c) (hD : 0 ≤ D)
-    (hsmall : 4 * Real.exp 4 * (c * ((m + 3 : ℕ) : ℝ)) * D ≤ 1) :
-    c * (m : ℝ) * D ≤ 1 ∧ c * D ≤ 1 := by
-  have h1 : (1 : ℝ) ≤ 4 * Real.exp 4 := by
-    have := Real.add_one_le_exp 4; linarith
-  have hm : (0 : ℝ) ≤ m := Nat.cast_nonneg m
-  have hcD : 0 ≤ c * D := mul_nonneg hc0 hD
-  have e1 : c * (m : ℝ) * D ≤ 4 * Real.exp 4 * (c * ((m + 3 : ℕ) : ℝ)) * D := by
-    push_cast
-    have : c * (m : ℝ) * D ≤ c * ((m : ℝ) + 3) * D := by nlinarith
-    nlinarith [mul_nonneg hcD hm]
-  have e2 : c * D ≤ 4 * Real.exp 4 * (c * ((m + 3 : ℕ) : ℝ)) * D := by
-    push_cast
-    nlinarith [mul_nonneg hcD hm]
-  exact ⟨e1.trans hsmall, e2.trans hsmall⟩
+/-- The perturbation of the energy when `n` constraints are decoupled from `m` others (their
+interaction, minus the field `ψ`, plus the energy among them) is jointly measurable. -/
+theorem measurable_pairDelta {u : ℝ → ℝ → ℝ} (hu : Measurable (uncurry u)) {ψ : ℝ → ℝ}
+    (hψ : Measurable ψ) (c a b : ℝ) {m n : ℕ} :
+    Measurable fun x : ((Fin m → ℝ) × (Fin n → ℝ)) × ((Fin m → ℝ) × (Fin n → ℝ)) =>
+      c * ∑ i, ∑ j, u (a * x.1.1 i + b * x.2.1 i) (a * x.1.2 j + b * x.2.2 j) -
+        ∑ j, ψ (a * x.1.2 j + b * x.2.2 j) +
+        pairFieldEnergy c u fun j => a * x.1.2 j + b * x.2.2 j :=
+  (((Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
+    hu.comp (Measurable.prodMk (by fun_prop) (by fun_prop))).const_mul c).sub
+    (Finset.measurable_sum _ fun j _ => hψ.comp (by fun_prop))).add
+    ((measurable_pairFieldEnergy_mul_add_mul hu c a b).comp
+      (f := fun x : ((Fin m → ℝ) × (Fin n → ℝ)) × ((Fin m → ℝ) × (Fin n → ℝ)) =>
+        (x.1.2, x.2.2)) (by fun_prop))
+
+/-- **Decoupling three sites (5.102).** For a bounded function `G` of the fields of replicas at
+three sites, the quenched replica average for the pair energy of `m + 3` constraints differs from
+the average for three decoupled sites with field `ψ` by `O(√c)`, where `ψ` is the fixed point of
+density `c (m + 3)`. The replica index `I` is arbitrary. -/
+theorem abs_integral_three_sites_sub_decoupled_le {I : Type*} [Fintype I]
+    {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) (hsymm : ∀ x y, u x y = u y x)
+    {N m : ℕ} {c : ℝ} (hc : c = 1 / ((N : ℝ) + 1)) {q : ℝ}
+    (hsmall : 4 * Real.exp 4 * (c * ((m + 3 : ℕ) : ℝ)) * D ≤ 1) (φ : Fin m ⊕ Fin 3 ≃ Fin (m + 3))
+    {ψ : ℝ → ℝ} (hψm : Measurable ψ) (hψ1 : ∀ y, |ψ y| ≤ 1)
+    (hψ : ∀ y, ψ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+      (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (c * ((m + 3 : ℕ) : ℝ)) u ψ y)
+    {G : (Fin 3 → ℝ) → (I → Fin 3 → ℝ) → ℝ}
+    (hG : Measurable fun p : (Fin 3 → ℝ) × (I → Fin 3 → ℝ) => G p.1 p.2) {A : ℝ}
+    (hGA : ∀ z τ, |G z τ| ≤ A) :
+    |(∫ z, ∫ τ, G (fun j => z (φ (Sum.inr j))) (fun r j => τ r (φ (Sum.inr j)))
+      ∂(Measure.pi fun _ : I => (Measure.pi fun _ : Fin (m + 3) => gaussianReal 0 1).tilted
+        fun ξ => pairFieldEnergy c u fun k => √q * z k + √(1 - q) * ξ k)
+      ∂(Measure.pi fun _ : Fin (m + 3) => gaussianReal 0 1)) -
+      ∫ z, ∫ τ, G z τ ∂(Measure.pi fun _ : I =>
+        (Measure.pi fun _ : Fin 3 => gaussianReal 0 1).tilted
+          fun b => ∑ j, ψ (√q * z j + √(1 - q) * b j))
+        ∂(Measure.pi fun _ : Fin 3 => gaussianReal 0 1)| ≤
+      Real.exp (2 * (Fintype.card I * 11)) *
+        ((√c * A ^ 2 + (√c)⁻¹ * ((Fintype.card I : ℝ) ^ 2 * (1200 * (c * D)))) / 2) := by
+  have hD : 0 ≤ D := hu.D_nonneg
+  have hc0 : 0 < c := by rw [hc]; positivity
+  have hum : Measurable (uncurry u) := hu.measurable_uncurry
+  have hαD : c * ((m + 3 : ℕ) : ℝ) * D ≤ 1 :=
+    le_one_of_four_mul_exp_four_mul_le_one (by positivity) (by rwa [← mul_assoc])
+  push_cast at hαD
+  have hcD : 0 ≤ c * D := by positivity
+  have hcmD : 0 ≤ c * m * D := by positivity
+  have hE₁ := measurable_pairFieldEnergy_mul_add_mul (M := m) hum c √q √(1 - q)
+  have hE₂ : Measurable fun p : (Fin 3 → ℝ) × (Fin 3 → ℝ) =>
+      ∑ j, ψ (√q * p.1 j + √(1 - q) * p.2 j) :=
+    Finset.measurable_sum _ fun j _ => hψm.comp (by fun_prop)
+  have hE₂b (z b : Fin 3 → ℝ) : |∑ j, ψ (√q * z j + √(1 - q) * b j)| ≤ 3 := by
+    simpa using Finset.abs_sum_le_card_mul_of_abs_le
+      (fun j : Fin 3 => ψ (√q * z j + √(1 - q) * b j)) (C := 1) fun j => hψ1 _
+  have hδ := measurable_pairDelta (m := m) (n := 3) hum hψm c √q √(1 - q)
+  have hδb (z₁ : Fin m → ℝ) (z₂ : Fin 3 → ℝ) (a : Fin m → ℝ) (b : Fin 3 → ℝ) :=
+    (abs_pairDelta_le hu.abs_le hc0.le hψ1 (fun i => √q * z₁ i + √(1 - q) * a i)
+      (fun j => √q * z₂ j + √(1 - q) * b j)).trans (by linarith : _ ≤ (11 : ℝ))
+  have hT := measurePreserving_pi_sum_split φ (gaussianReal 0 1)
+  have h := integral_integral_pi_tilted_comp_of_map_eq (R := I) hT.measurable hT.measurable
+    hT.map_eq hT.map_eq (h := fun p τ => G p.2 fun r => (τ r).2)
+    (γ := fun p t => pairFieldEnergy c u (fun i => √q * p.1 i + √(1 - q) * t.1 i) +
+      ∑ j, ψ (√q * p.2 j + √(1 - q) * t.2 j) +
+      (c * ∑ i, ∑ j, u (√q * p.1 i + √(1 - q) * t.1 i) (√q * p.2 j + √(1 - q) * t.2 j) -
+        ∑ j, ψ (√q * p.2 j + √(1 - q) * t.2 j) +
+        pairFieldEnergy c u fun j => √q * p.2 j + √(1 - q) * t.2 j))
+    (hG.comp (f := fun p : ((Fin m → ℝ) × (Fin 3 → ℝ)) × (I → (Fin m → ℝ) × (Fin 3 → ℝ)) =>
+      (p.1.2, fun r => (p.2 r).2)) (by fun_prop))
+    (((hE₁.comp (f := fun p : ((Fin m → ℝ) × (Fin 3 → ℝ)) × ((Fin m → ℝ) × (Fin 3 → ℝ)) =>
+      (p.1.1, p.2.1)) (by fun_prop)).add (hE₂.comp (f := fun p :
+        ((Fin m → ℝ) × (Fin 3 → ℝ)) × ((Fin m → ℝ) × (Fin 3 → ℝ)) => (p.1.2, p.2.2))
+        (by fun_prop))).add hδ)
+  have hsplit (A B P S : ℝ) : A + S + (B - S + P) = A + B + P := by ring
+  have hE₁b (z a : Fin m → ℝ) := abs_pairFieldEnergy_le (c := c) hu.abs_le
+    fun i => √q * z i + √(1 - q) * a i
+  have hKδ := integral_integral_tilted_prod_le (ν := Measure.pi fun _ : Fin 3 => gaussianReal 0 1)
+    (η₂ := Measure.pi fun _ : Fin 3 => gaussianReal 0 1) hE₁ hE₁b hE₂ hE₂b
+    (hδ.comp (f := fun x : ((Fin m → ℝ) × (Fin m → ℝ)) × ((Fin 3 → ℝ) × (Fin 3 → ℝ)) =>
+      ((x.1.1, x.2.1), (x.1.2, x.2.2))) (by fun_prop) |>.pow_const 2)
+    (fun z₁ a z₂ b => (abs_pow _ 2).trans_le (pow_le_pow_left₀ (abs_nonneg _) (hδb z₁ z₂ a b) 2))
+    fun z₂ b => integral_integral_pairDelta_sq_le hu hsymm hc hsmall hψ
+      fun j => √q * z₂ j + √(1 - q) * b j
+  refine (congrArg (fun x : ℝ => |x - _|) (Eq.trans ?_ h)).trans_le
+    (abs_integral_integral_pi_tilted_prod_add_sub_le (Real.sqrt_pos.2 hc0) hE₁ hE₁b hE₂ hE₂b hδ
+      hδb hG hGA hKδ)
+  simp only [hsplit, pairFieldEnergy_eq_block_add c hsymm φ]
 
 /-- **A single decoupled triple of (5.102).** Let three sites `k_j = φ (inr j)` be split off from
 `m` other sites, `c = 1/(N+1)` and `c (m + 3) D` small. The average of
@@ -139,216 +209,29 @@ theorem abs_integral_pairTriple_sub_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ
       ∂(Measure.pi fun _ : Fin (m + 3) => gaussianReal 0 1)) -
       rStar[q, fieldFixedPoint u (c * ((m + 3 : ℕ) : ℝ)) q] / (c * ((m + 3 : ℕ) : ℝ)) ^ 2| ≤
       Real.exp 44 * (D ^ 4 + 4800 * D) * √c := by
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
+  have hD : 0 ≤ D := hu.D_nonneg
   have hc0 : 0 < c := by rw [hc]; positivity
-  have hum : Measurable (uncurry u) := hu.measurable_uncurry
-  have huc : ∀ x, Continuous (u x) := hu.continuous_snd
   have hα : 0 < c * ((m + 3 : ℕ) : ℝ) := by positivity
   obtain ⟨hψm, hψ1, hψfix⟩ :=
-    fieldFixedPoint_spec hu.abs_le hu.measurable_fst huc hα.le hsmall q
-  generalize fieldFixedPoint u (c * ((m + 3 : ℕ) : ℝ)) q = ψ at hψm hψ1 hψfix ⊢
-  obtain ⟨hcm, hcD⟩ := mul_le_one_of_four_exp_mul_le hc0.le hD hsmall
-  obtain ⟨T, hTdef⟩ : ∃ T : (Fin (m + 3) → ℝ) → (Fin m → ℝ) × (Fin 3 → ℝ),
-      T = fun x => (fun i => x (φ (Sum.inl i)), fun j => x (φ (Sum.inr j))) := ⟨_, rfl⟩
-  have hTmp : MeasurePreserving T (Measure.pi fun _ : Fin (m + 3) => gaussianReal 0 1)
-      ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin 3 => gaussianReal 0 1)) :=
-    hTdef ▸ measurePreserving_pi_sum_split φ (gaussianReal 0 1)
-  have hT (x : Fin (m + 3) → ℝ) :
-      T x = (fun i => x (φ (Sum.inl i)), fun j => x (φ (Sum.inr j))) := by rw [hTdef]
-  -- the energies of the two blocks, and the perturbation
-  obtain ⟨E₁, hE₁⟩ : ∃ E₁ : (Fin m → ℝ) → (Fin m → ℝ) → ℝ, ∀ z a,
-      E₁ z a = pairFieldEnergy c u (fun i => √q * z i + √(1 - q) * a i) := ⟨_, fun _ _ => rfl⟩
-  obtain ⟨E₂, hE₂⟩ : ∃ E₂ : (Fin 3 → ℝ) → (Fin 3 → ℝ) → ℝ, ∀ z b,
-      E₂ z b = ∑ j, ψ (√q * z j + √(1 - q) * b j) := ⟨_, fun _ _ => rfl⟩
-  obtain ⟨δ, hδ⟩ : ∃ δ : (Fin m → ℝ) → (Fin 3 → ℝ) → (Fin m → ℝ) → (Fin 3 → ℝ) → ℝ,
-      ∀ z₁ z₂ a b, δ z₁ z₂ a b =
-        c * ∑ i : Fin m, ∑ j : Fin 3, u (√q * z₁ i + √(1 - q) * a i)
-          (√q * z₂ j + √(1 - q) * b j) - ∑ j, ψ (√q * z₂ j + √(1 - q) * b j) +
-        pairFieldEnergy c u (fun j => √q * z₂ j + √(1 - q) * b j) :=
-    ⟨_, fun _ _ _ _ => rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : (Fin 3 → ℝ) → (Fin 2 → Fin 3 → ℝ) → ℝ, ∀ z τ, G z τ =
-      w (√q * z 0 + √(1 - q) * τ 0 0) (√q * z 1 + √(1 - q) * τ 0 1) *
-        w (√q * z 0 + √(1 - q) * τ 1 0) (√q * z 2 + √(1 - q) * τ 1 2) :=
-    ⟨_, fun _ _ => rfl⟩
-  -- the energy splits
-  have hsplit : ∀ z ξ : Fin (m + 3) → ℝ,
-      pairFieldEnergy c u (fun k => √q * z k + √(1 - q) * ξ k) =
-        E₁ (T z).1 (T ξ).1 + E₂ (T z).2 (T ξ).2 + δ (T z).1 (T z).2 (T ξ).1 (T ξ).2 := by
-    intro z ξ
-    rw [pairFieldEnergy_eq_block_add c hsymm φ (fun k => √q * z k + √(1 - q) * ξ k)]
-    simp only [hE₁, hE₂, hδ, hT]
-    ring
-  -- measurability and bounds
-  have hθm : Measurable fun p : (Fin m → ℝ) × (Fin m → ℝ) =>
-      fun i : Fin m => √q * p.1 i + √(1 - q) * p.2 i := by fun_prop
-  have hE₁m : Measurable fun p : (Fin m → ℝ) × (Fin m → ℝ) => E₁ p.1 p.2 := by
-    have h := (measurable_pairFieldSum hum c (univ : Finset (Fin m))
-      measurable_pi_apply).comp hθm
-    convert h using 1
-    funext p
-    exact hE₁ p.1 p.2
-  have hE₁b : ∀ z a, |E₁ z a| ≤ |c| / 2 * (m : ℝ) ^ 2 * D := fun z a => by
-    rw [hE₁]
-    simpa only [pairFieldEnergy_def, card_univ, Fintype.card_fin] using
-      abs_pairFieldSum_le (c := c) hu.abs_le (univ : Finset (Fin m))
-        (fun i => √q * z i + √(1 - q) * a i)
-  have hE₂m : Measurable fun p : (Fin 3 → ℝ) × (Fin 3 → ℝ) => E₂ p.1 p.2 := by
-    have : (fun p : (Fin 3 → ℝ) × (Fin 3 → ℝ) => E₂ p.1 p.2) = fun p =>
-        ∑ j, ψ (√q * p.1 j + √(1 - q) * p.2 j) := funext fun p => hE₂ p.1 p.2
-    rw [this]
-    exact Finset.measurable_sum _ fun j _ => hψm.comp (by fun_prop)
-  have hE₂b : ∀ z b, |E₂ z b| ≤ 3 := fun z b => by
-    rw [hE₂]
-    simpa using Finset.abs_sum_le_card_mul_of_abs_le
-      (fun j : Fin 3 => ψ (√q * z j + √(1 - q) * b j)) (C := 1) fun j => hψ1 _
-  have hδm : Measurable fun x : ((Fin m → ℝ) × (Fin 3 → ℝ)) × ((Fin m → ℝ) × (Fin 3 → ℝ)) =>
-      δ x.1.1 x.1.2 x.2.1 x.2.2 := by
-    have : (fun x : ((Fin m → ℝ) × (Fin 3 → ℝ)) × ((Fin m → ℝ) × (Fin 3 → ℝ)) =>
-        δ x.1.1 x.1.2 x.2.1 x.2.2) = fun x =>
-        c * ∑ i : Fin m, ∑ j : Fin 3, u (√q * x.1.1 i + √(1 - q) * x.2.1 i)
-          (√q * x.1.2 j + √(1 - q) * x.2.2 j) - ∑ j, ψ (√q * x.1.2 j + √(1 - q) * x.2.2 j) +
-        pairFieldEnergy c u (fun j => √q * x.1.2 j + √(1 - q) * x.2.2 j) :=
-      funext fun x => hδ _ _ _ _
-    rw [this]
-    refine (((Finset.measurable_sum _ fun i _ => Finset.measurable_sum _ fun j _ =>
-      hum.comp (f := fun x : ((Fin m → ℝ) × (Fin 3 → ℝ)) × ((Fin m → ℝ) × (Fin 3 → ℝ)) =>
-        (√q * x.1.1 i + √(1 - q) * x.2.1 i, √q * x.1.2 j + √(1 - q) * x.2.2 j))
-        (by fun_prop)).const_mul c).sub
-      (Finset.measurable_sum _ fun j _ => hψm.comp
-        (f := fun x : ((Fin m → ℝ) × (Fin 3 → ℝ)) × ((Fin m → ℝ) × (Fin 3 → ℝ)) =>
-          √q * x.1.2 j + √(1 - q) * x.2.2 j) (by fun_prop))).add ?_
-    exact (measurable_pairFieldSum hum c (univ : Finset (Fin 3)) measurable_pi_apply).comp
-      (f := fun x : ((Fin m → ℝ) × (Fin 3 → ℝ)) × ((Fin m → ℝ) × (Fin 3 → ℝ)) =>
-        fun j : Fin 3 => √q * x.1.2 j + √(1 - q) * x.2.2 j) (by fun_prop)
-  have hδb : ∀ z₁ z₂ a b, |δ z₁ z₂ a b| ≤ 11 := fun z₁ z₂ a b => by
-    rw [hδ]
-    refine (abs_pairDelta_le hu.abs_le hc0.le hψ1 (fun i => √q * z₁ i + √(1 - q) * a i)
-      (fun j => √q * z₂ j + √(1 - q) * b j)).trans ?_
-    nlinarith
-  have hGm : Measurable fun p : (Fin 3 → ℝ) × (Fin 2 → Fin 3 → ℝ) => G p.1 p.2 := by
-    have : (fun p : (Fin 3 → ℝ) × (Fin 2 → Fin 3 → ℝ) => G p.1 p.2) = fun p =>
-        w (√q * p.1 0 + √(1 - q) * p.2 0 0) (√q * p.1 1 + √(1 - q) * p.2 0 1) *
-          w (√q * p.1 0 + √(1 - q) * p.2 1 0) (√q * p.1 2 + √(1 - q) * p.2 1 2) :=
-      funext fun p => hG _ _
-    rw [this]
-    exact (hu.measurable_partial.comp (f := fun p : (Fin 3 → ℝ) × (Fin 2 → Fin 3 → ℝ) =>
-        (√q * p.1 0 + √(1 - q) * p.2 0 0, √q * p.1 1 + √(1 - q) * p.2 0 1)) (by fun_prop)).mul
-      (hu.measurable_partial.comp (f := fun p : (Fin 3 → ℝ) × (Fin 2 → Fin 3 → ℝ) =>
-        (√q * p.1 0 + √(1 - q) * p.2 1 0, √q * p.1 2 + √(1 - q) * p.2 1 2)) (by fun_prop))
-  have hGb : ∀ z τ, |G z τ| ≤ D ^ 2 := fun z τ => by
-    rw [hG, abs_mul]
-    nlinarith [hu.abs_partial_le (√q * z 0 + √(1 - q) * τ 0 0) (√q * z 1 + √(1 - q) * τ 0 1),
-      hu.abs_partial_le (√q * z 0 + √(1 - q) * τ 1 0) (√q * z 2 + √(1 - q) * τ 1 2),
-      abs_nonneg (w (√q * z 0 + √(1 - q) * τ 0 0) (√q * z 1 + √(1 - q) * τ 0 1)),
-      abs_nonneg (w (√q * z 0 + √(1 - q) * τ 1 0) (√q * z 2 + √(1 - q) * τ 1 2))]
-  have hE₁fun : E₁ = fun z a => pairFieldEnergy c u (fun i => √q * z i + √(1 - q) * a i) :=
-    funext fun z => funext fun a => hE₁ z a
-  have hE₂fun : E₂ = fun z b => ∑ j, ψ (√q * z j + √(1 - q) * b j) :=
-    funext fun z => funext fun b => hE₂ z b
-  have hGfun : G = fun z τ =>
-      w (√q * z 0 + √(1 - q) * τ 0 0) (√q * z 1 + √(1 - q) * τ 0 1) *
-        w (√q * z 0 + √(1 - q) * τ 1 0) (√q * z 2 + √(1 - q) * τ 1 2) :=
-    funext fun z => funext fun τ => hG z τ
-  -- transport to the split coordinates
-  have hγm : Measurable fun p : ((Fin m → ℝ) × (Fin 3 → ℝ)) × ((Fin m → ℝ) × (Fin 3 → ℝ)) =>
-      E₁ p.1.1 p.2.1 + E₂ p.1.2 p.2.2 + δ p.1.1 p.1.2 p.2.1 p.2.2 :=
-    ((hE₁m.comp (f := fun p : ((Fin m → ℝ) × (Fin 3 → ℝ)) × ((Fin m → ℝ) × (Fin 3 → ℝ)) =>
-        (p.1.1, p.2.1)) (by fun_prop)).add
-      (hE₂m.comp (f := fun p : ((Fin m → ℝ) × (Fin 3 → ℝ)) × ((Fin m → ℝ) × (Fin 3 → ℝ)) =>
-        (p.1.2, p.2.2)) (by fun_prop))).add hδm
-  have hhm : Measurable fun p : ((Fin m → ℝ) × (Fin 3 → ℝ)) ×
-      (Fin 2 → (Fin m → ℝ) × (Fin 3 → ℝ)) => G p.1.2 (fun r => (p.2 r).2) :=
-    hGm.comp (f := fun p : ((Fin m → ℝ) × (Fin 3 → ℝ)) ×
-      (Fin 2 → (Fin m → ℝ) × (Fin 3 → ℝ)) => (p.1.2, fun r => (p.2 r).2)) (by fun_prop)
-  have hRT := integral_integral_pi_tilted_comp_of_map_eq
-    (ρ := Measure.pi fun _ : Fin (m + 3) => gaussianReal 0 1)
-    (ν := Measure.pi fun _ : Fin (m + 3) => gaussianReal 0 1)
-    (ρ₀ := (Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin 3 => gaussianReal 0 1))
-    (ν₀ := (Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin 3 => gaussianReal 0 1)) (R := Fin 2) (Tz := T) (Tξ := T)
-    hTmp.measurable hTmp.measurable hTmp.map_eq hTmp.map_eq
-    (h := fun z₀ τ₀ => G z₀.2 (fun r => (τ₀ r).2))
-    (γ := fun z₀ x₀ => E₁ z₀.1 x₀.1 + E₂ z₀.2 x₀.2 + δ z₀.1 z₀.2 x₀.1 x₀.2) hhm hγm
-  have hQ : (∫ z : Fin (m + 3) → ℝ, ∫ τ : Fin 2 → Fin (m + 3) → ℝ,
-        w (√q * z (φ (Sum.inr 0)) + √(1 - q) * τ 0 (φ (Sum.inr 0)))
-          (√q * z (φ (Sum.inr 1)) + √(1 - q) * τ 0 (φ (Sum.inr 1))) *
-        w (√q * z (φ (Sum.inr 0)) + √(1 - q) * τ 1 (φ (Sum.inr 0)))
-          (√q * z (φ (Sum.inr 2)) + √(1 - q) * τ 1 (φ (Sum.inr 2)))
-      ∂(Measure.pi fun _ : Fin 2 =>
-        (Measure.pi fun _ : Fin (m + 3) => gaussianReal 0 1).tilted
-          fun ξ => pairFieldEnergy c u (fun k => √q * z k + √(1 - q) * ξ k))
-      ∂(Measure.pi fun _ : Fin (m + 3) => gaussianReal 0 1)) =
-      ∫ z : (Fin m → ℝ) × (Fin 3 → ℝ), ∫ σ : Fin 2 → (Fin m → ℝ) × (Fin 3 → ℝ),
-        G z.2 (fun i => (σ i).2)
-        ∂(Measure.pi fun _ : Fin 2 => ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin 3 => gaussianReal 0 1)).tilted
-          fun p => E₁ z.1 p.1 + E₂ z.2 p.2 + δ z.1 z.2 p.1 p.2)
-        ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin 3 => gaussianReal 0 1)) := by
-    rw [← hRT]
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    dsimp only
-    have e2 : (fun ξ : Fin (m + 3) → ℝ => pairFieldEnergy c u (fun k => √q * z k + √(1 - q) * ξ k))
-        = fun ξ => E₁ (T z).1 (T ξ).1 + E₂ (T z).2 (T ξ).2 + δ (T z).1 (T z).2 (T ξ).1 (T ξ).2 :=
-      funext fun ξ => hsplit z ξ
-    rw [e2]
-    refine integral_congr_ae (ae_of_all _ fun τ => ?_)
-    simp only [hG, hT]
-  rw [hQ]
-  -- the second moment of the perturbation
-  have hK : ∀ (z₂ b : Fin 3 → ℝ), ∫ z₁, ∫ a, δ z₁ z₂ a b ^ 2
-      ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).tilted (E₁ z₁))
-      ∂(Measure.pi fun _ : Fin m => gaussianReal 0 1) ≤ 1200 * (c * D) := fun z₂ b => by
-    have h := integral_integral_pairDelta_sq_le hu hsymm hc hsmall hψfix
-      (fun j => √q * z₂ j + √(1 - q) * b j)
-    simp only [hδ, hE₁fun]
-    exact h
-  have hH : Measurable fun x : ((Fin m → ℝ) × (Fin m → ℝ)) × ((Fin 3 → ℝ) × (Fin 3 → ℝ)) =>
-      δ x.1.1 x.2.1 x.1.2 x.2.2 ^ 2 :=
-    (hδm.comp (f := fun x : ((Fin m → ℝ) × (Fin m → ℝ)) × ((Fin 3 → ℝ) × (Fin 3 → ℝ)) =>
-      ((x.1.1, x.2.1), (x.1.2, x.2.2))) (by fun_prop)).pow_const 2
-  have hKδ := integral_integral_tilted_prod_le
-    (μ := Measure.pi fun _ : Fin m => gaussianReal 0 1)
-    (ν := Measure.pi fun _ : Fin 3 => gaussianReal 0 1)
-    (η₁ := Measure.pi fun _ : Fin m => gaussianReal 0 1)
-    (η₂ := Measure.pi fun _ : Fin 3 => gaussianReal 0 1) (E₁ := E₁) (E₂ := E₂)
-    (H := fun z₁ a z₂ b => δ z₁ z₂ a b ^ 2) (C := 11 ^ 2) (K := 1200 * (c * D))
-    hE₁m hE₁b hE₂m hE₂b hH (fun z₁ a z₂ b => by
-      rw [abs_of_nonneg (sq_nonneg _), ← sq_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hδb _ _ _ _) 2) hK
-  have hperturb := abs_integral_integral_pi_tilted_prod_add_sub_le (I := Fin 2)
-    (μ := Measure.pi fun _ : Fin m => gaussianReal 0 1)
-    (ν := Measure.pi fun _ : Fin 3 => gaussianReal 0 1)
-    (η₁ := Measure.pi fun _ : Fin m => gaussianReal 0 1)
-    (η₂ := Measure.pi fun _ : Fin 3 => gaussianReal 0 1) (E₁ := E₁) (E₂ := E₂) (δ := δ) (G := G)
-    (Real.sqrt_pos.2 hc0) hE₁m hE₁b hE₂m hE₂b hδm hδb hGm hGb hKδ
-  -- the decoupled main term
-  have hQ2 : (∫ z₂ : Fin 3 → ℝ, ∫ τ : Fin 2 → Fin 3 → ℝ, G z₂ τ
-      ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin 3 => gaussianReal 0 1).tilted (E₂ z₂))
-      ∂(Measure.pi fun _ : Fin 3 => gaussianReal 0 1)) =
-      rStar[q, ψ] / (c * ((m + 3 : ℕ) : ℝ)) ^ 2 := by
-    rw [hE₂fun, hGfun]
-    exact integral_integral_pi_tilted_three_sites_eq hu hα.ne' hψ1 hψfix
-  rw [← hQ2]
-  refine hperturb.trans ?_
+    fieldFixedPoint_spec hu.abs_le hu.measurable_fst hu.continuous_snd hα.le hsmall q
+  have hG : Measurable fun p : (Fin 3 → ℝ) × (Fin 2 → Fin 3 → ℝ) =>
+      w (√q * p.1 0 + √(1 - q) * p.2 0 0) (√q * p.1 1 + √(1 - q) * p.2 0 1) *
+        w (√q * p.1 0 + √(1 - q) * p.2 1 0) (√q * p.1 2 + √(1 - q) * p.2 1 2) :=
+    (hu.measurable_partial.comp (Measurable.prodMk (by fun_prop) (by fun_prop))).mul
+      (hu.measurable_partial.comp (Measurable.prodMk (by fun_prop) (by fun_prop)))
+  have h := abs_integral_three_sites_sub_decoupled_le hu hsymm hc hsmall φ hψm hψ1 hψfix
+    (G := fun z τ => w (√q * z 0 + √(1 - q) * τ 0 0) (√q * z 1 + √(1 - q) * τ 0 1) *
+      w (√q * z 0 + √(1 - q) * τ 1 0) (√q * z 2 + √(1 - q) * τ 1 2)) hG
+    (A := D * D) fun z τ => (abs_mul _ _).trans_le
+      (mul_le_mul (hu.abs_partial_le _ _) (hu.abs_partial_le _ _) (abs_nonneg _) hD)
+  rw [integral_integral_pi_tilted_three_sites_eq hu hα.ne' hψ1 hψfix] at h
+  refine h.trans ?_
   have hs : 0 < √c := Real.sqrt_pos.2 hc0
-  have hss : √c * √c = c := Real.mul_self_sqrt hc0.le
   have h1 : (√c)⁻¹ * (((2 : ℕ) : ℝ) ^ 2 * (1200 * (c * D))) = 4800 * D * √c := by
     rw [inv_mul_eq_iff_eq_mul₀ hs.ne']
-    push_cast
-    have : √c * (4800 * D * √c) = 4800 * D * (√c * √c) := by ring
-    rw [this, hss]
-    ring
-  simp only [Fintype.card_fin]
-  rw [h1, show 2 * (((2 : ℕ) : ℝ) * 11) = 44 by norm_num]
-  have he : 0 ≤ Real.exp 44 := (Real.exp_pos 44).le
-  have hD4 : 0 ≤ D ^ 4 := by positivity
-  calc Real.exp 44 * ((√c * (D ^ 2) ^ 2 + 4800 * D * √c) / 2)
-      ≤ Real.exp 44 * ((D ^ 4 + 4800 * D) * √c) := by
-        refine mul_le_mul_of_nonneg_left ?_ he
-        nlinarith [mul_nonneg hD4 hs.le, mul_nonneg hD hs.le]
-    _ = _ := by ring
+    linear_combination (-4800 * D) * Real.mul_self_sqrt hc0.le
+  rw [Fintype.card_fin, h1, show 2 * (((2 : ℕ) : ℝ) * 11) = 44 by norm_num, mul_assoc (Real.exp 44)]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos 44).le
+  nlinarith [mul_nonneg (pow_nonneg hD 4) hs.le, mul_nonneg hD hs.le]
 
 end SpinGlasses

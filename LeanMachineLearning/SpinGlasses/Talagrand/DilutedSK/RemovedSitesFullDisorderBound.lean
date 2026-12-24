@@ -78,23 +78,11 @@ theorem exists_integral_abs_tilted_sub_cavityRatio_le (p : ℕ) (hp : 2 ≤ p) (
   · exact integrable_integral_abs_cavityDensity_sub hθm hθ A (uniformOn (Set.univ : Set ℤˣ)) _
   · simp only
     have hθm' : ∀ t, Measurable (θ t) := fun t => measurable_of_finite _
-    have hGp : IsProbabilityMeasure ((Measure.pi fun _ : {j // j ∉ A} =>
-        uniformOn (Set.univ : Set ℤˣ)).tilted (dilutedEnergy p θ
-          (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2))) :=
-      isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm' _ _).aemeasurable
-        (C := ∑ I, ∑ k ∈ range (ω (restrictClause A I)).1, Sθ ((ω (restrictClause A I)).2 k))
-        (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le p θ _ _ hθ univ σ))
-    have hPp : IsProbabilityMeasure (Measure.pi fun k : {j // j ∉ A} =>
-        ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
-          (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-            (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k)) := by
-      have : ∀ k, IsProbabilityMeasure (((Measure.pi fun _ : {j // j ∉ A} =>
-          uniformOn (Set.univ : Set ℤˣ)).tilted (dilutedEnergy p θ
-            (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2))).map
-              (fun σ : {j // j ∉ A} → ℤˣ => σ k)) :=
-        fun k => (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply k).aemeasurable).2
-          inferInstance
-      infer_instance
+    have hGp := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ A
+      (uniformOn (Set.univ : Set ℤˣ)) ω
+    have hPp := isProbabilityMeasure_pi_map_eval ((Measure.pi fun _ : {j // j ∉ A} =>
+      uniformOn (Set.univ : Set ℤˣ)).tilted (dilutedEnergy p θ
+        (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2)))
     rw [integral_tilted_dilutedEnergy_eq_cavityRatio p hθ (fun I => (ω I).1) (fun I => (ω I).2)
       A hℓ]
     have hGp' : IsProbabilityMeasure ((Measure.pi fun _ : {j // j ∉ A} =>

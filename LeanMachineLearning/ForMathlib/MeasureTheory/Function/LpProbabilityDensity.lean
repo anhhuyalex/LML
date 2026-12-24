@@ -18,7 +18,8 @@ densities with respect to `η` is a closed subset of `L¹(η)`
 (`isClosed_setOf_ae_nonneg_integral_eq_one`; measurable for any σ-algebra containing the open sets,
 `measurableSet_setOf_ae_nonneg_integral_eq_one`), on which the `L¹` norm is `1`
 (`norm_eq_one_of_ae_nonneg_of_integral_eq_one`), so that any two of its elements are at distance at
-most `2` (`edist_le_two_of_ae_nonneg_of_integral_eq_one`). It is nonempty
+most `2` (`norm_sub_le_two_of_ae_nonneg_of_integral_eq_one`,
+`edist_le_two_of_ae_nonneg_of_integral_eq_one`). It is nonempty
 (`exists_ae_nonneg_integral_eq_one`). Consequently, when the σ-algebra is countably generated, it
 is a closed subset of the Polish space `L¹(η)` (Mathlib puts no σ-algebra on `Lp`, so for measures
 on it one assumes a Borel σ-algebra, as in
@@ -69,16 +70,18 @@ theorem norm_eq_one_of_ae_nonneg_of_integral_eq_one {f : Lp ℝ 1 η} (hf : 0 �
   simpa using hx
 
 /-- Two probability densities are at `L¹` distance at most `2`. -/
+theorem norm_sub_le_two_of_ae_nonneg_of_integral_eq_one {f g : Lp ℝ 1 η} (hf : 0 ≤ᵐ[η] f)
+    (hf' : ∫ x, f x ∂η = 1) (hg : 0 ≤ᵐ[η] g) (hg' : ∫ x, g x ∂η = 1) : ‖f - g‖ ≤ 2 := by
+  refine (norm_sub_le f g).trans_eq ?_
+  rw [norm_eq_one_of_ae_nonneg_of_integral_eq_one hf hf',
+    norm_eq_one_of_ae_nonneg_of_integral_eq_one hg hg', one_add_one_eq_two]
+
+/-- Two probability densities are at extended `L¹` distance at most `2`. -/
 theorem edist_le_two_of_ae_nonneg_of_integral_eq_one {f g : Lp ℝ 1 η} (hf : 0 ≤ᵐ[η] f)
     (hf' : ∫ x, f x ∂η = 1) (hg : 0 ≤ᵐ[η] g) (hg' : ∫ x, g x ∂η = 1) : edist f g ≤ 2 := by
   rw [edist_dist, dist_eq_norm]
-  have : ‖f - g‖ ≤ 2 := by
-    calc ‖f - g‖ ≤ ‖f‖ + ‖g‖ := norm_sub_le _ _
-      _ = 2 := by
-        rw [norm_eq_one_of_ae_nonneg_of_integral_eq_one hf hf',
-          norm_eq_one_of_ae_nonneg_of_integral_eq_one hg hg']
-        norm_num
-  exact (ENNReal.ofReal_le_ofReal this).trans_eq (by simp)
+  exact (ENNReal.ofReal_le_ofReal
+    (norm_sub_le_two_of_ae_nonneg_of_integral_eq_one hf hf' hg hg')).trans_eq (by simp)
 
 /-- The image of a probability measure under a measurable map with values in the probability
 densities is concentrated on the probability densities. -/

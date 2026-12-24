@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesLaw
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPiSumEdist
 
 /-!
 # Lemma 6.4.3 as a transport cost (continuous spins)
@@ -73,121 +74,31 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
   have hθ' : ∀ t x, θ t x ≤ Sθ t := fun t x => le_of_abs_le (hθ t x)
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  set P := dilutedDisorder ι p ν lam with hP
-  set U : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → {j // ¬ j ∉ A} → Lp ℝ 1 η :=
-    fun ω ℓ => gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) ℓ.val with hUdef
-  set V : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → {j // ¬ j ∉ A} → Lp ℝ 1 η :=
-    fun ω ℓ => marginalDensity η (cavityDensity p θ A η (fun I => (ω I).1)
-      (fun I => (ω I).2) (Measure.pi fun k : {j // j ∉ A} =>
-        ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-          (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-            (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) ℓ with hVdef
-  have hUm : Measurable U := measurable_pi_iff.2 fun ℓ =>
-    (measurable_pi_apply ℓ.val).comp (measurable_gibbsSiteDensity η hθm hθ')
-  have hVm : Measurable V :=
-    measurable_marginalDensity_cavityDensity_marginals η hθm hθ A (0, fun _ => t₀)
-  have hcm : Measurable fun z : ({j // ¬ j ∉ A} → Lp ℝ 1 η) × ({j // ¬ j ∉ A} → Lp ℝ 1 η) =>
-      ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ) :=
-    Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
-      (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
-        ((measurable_pi_apply ℓ).comp measurable_snd))
-  have hVmem : ∀ ω ℓ, 0 ≤ᵐ[η] V ω ℓ ∧ ∫ y, V ω ℓ y ∂η = 1 := fun ω ℓ => by
-    simp only [hVdef]
+  have hUm : Measurable fun (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (ℓ : {j // ¬ j ∉ A}) =>
+      gibbsSiteDensity p θ η (fun I => (ω I).1) (fun I => (ω I).2) ℓ.val := measurable_pi_iff.2
+    fun ℓ => (measurable_pi_apply ℓ.val).comp (measurable_gibbsSiteDensity η hθm hθ')
+  have hVm := measurable_marginalDensity_cavityDensity_marginals η hθm hθ A (0, fun _ => t₀)
+  have hcard : (A.card : ℝ) = Fintype.card {j // ¬ j ∉ A} := by simp
+  refine (transportCost_map_sum_edist_le_of_integral_norm_sub_le hUm hVm (fun ℓ => ?_)
+    fun ℓ => ?_).trans_eq (by rw [← hcard])
+  · -- two probability densities are at distance at most `2`
+    refine Integrable.of_bound (((measurable_pi_apply ℓ).comp hUm).sub
+      ((measurable_pi_apply ℓ).comp hVm)).aestronglyMeasurable 2 (ae_of_all _ fun ω => ?_)
+    have h1 := gibbsSiteDensity_mem η (fun I => (ω I).1) (fun I => (ω I).2) hθm' hθ' ℓ.val
     rw [marginalDensity_cavityDensity_marginals_eq η hθm' hθ A (0, fun _ => t₀) ω ℓ]
-    exact removedSitesDensity_mem η A (0, fun _ => t₀) _ _ ℓ hθm' hθ
-  have hnorm : ∀ ℓ : {j // ¬ j ∉ A}, ∀ ω, ‖U ω ℓ - V ω ℓ‖ ≤ 2 := fun ℓ ω => by
-    have h1 := gibbsSiteDensity_mem η (fun I => (ω I).1) (fun I => (ω I).2) hθm'
-      hθ' ℓ.val
-    refine (norm_sub_le _ _).trans ?_
-    rw [norm_eq_one_of_ae_nonneg_of_integral_eq_one h1.1 h1.2,
-      norm_eq_one_of_ae_nonneg_of_integral_eq_one (hVmem ω ℓ).1 (hVmem ω ℓ).2]
-    norm_num
-  have hGp : ∀ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
-      IsProbabilityMeasure ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-        (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-          (fun I => (ω (restrictClause A I)).2))) := fun ω =>
-    isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ A η ω
-  have hPMp : ∀ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
-      IsProbabilityMeasure (Measure.pi fun k : {j // j ∉ A} =>
-        ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-          (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-            (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k)) := fun ω => by
-    have := hGp ω
-    have : ∀ k : {j // j ∉ A}, IsProbabilityMeasure (((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-        (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-          (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k)) := fun k =>
-      (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply k).aemeasurable).2 inferInstance
-    infer_instance
-  have hpt : ∀ ℓ : {j // ¬ j ∉ A}, ∀ ω, ‖U ω ℓ - V ω ℓ‖ =
-      ∫ y, |∫ ε', cavityDensity p θ A η (fun I => (ω I).1) (fun I => (ω I).2)
-          ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-            (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-              (fun I => (ω (restrictClause A I)).2))) (Function.update ε' ℓ y)
-          ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η) -
-        ∫ ε', cavityDensity p θ A η (fun I => (ω I).1) (fun I => (ω I).2)
-          (Measure.pi fun k : {j // j ∉ A} =>
-            ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-              (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-                (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))
-          (Function.update ε' ℓ y) ∂(Measure.pi fun _ : {j // ¬ j ∉ A} => η)| ∂η := by
-    intro ℓ ω
-    have h1 := hGp ω
-    have h2 := hPMp ω
-    have hUeq : U ω ℓ = marginalDensity η (cavityDensity p θ A η (fun I => (ω I).1)
-        (fun I => (ω I).2) ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-          (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-            (fun I => (ω (restrictClause A I)).2)))) ℓ :=
-      gibbsSiteDensity_eq_marginalDensity_cavityDensity η hθm' hθ _ _ A ℓ
-    rw [hUeq]
-    simp only [hVdef]
-    rw [norm_sub_eq_integral_abs_sub]
-    refine integral_congr_ae ?_
-    filter_upwards [coeFn_marginalDensity (integrable_cavityDensity hθm' hθ A η
-      (fun I => (ω I).1) (fun I => (ω I).2) ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-        (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-          (fun I => (ω (restrictClause A I)).2)))) ℓ,
-      coeFn_marginalDensity (integrable_cavityDensity hθm' hθ A η
-      (fun I => (ω I).1) (fun I => (ω I).2) (Measure.pi fun k : {j // j ∉ A} =>
-        ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-          (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-            (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) ℓ] with y e1 e2
-    rw [e1, e2]
-  obtain ⟨Bv, hBv⟩ : ∃ Bv : ℝ, Bv = K * ((A.card : ℝ) *
-        ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) +
-            ((A.card : ℝ) * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1))) ^ 2) /
-            (Fintype.card ι - A.card) * ∫ t, exp (2 * Sθ t) ∂ν +
-          2 * ((A.card : ℝ) ^ 2 * (p - 1) *
-              ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) +
-            A.card * ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) ^ 2 +
-            (A.card : ℝ) ^ 2 * (p - 1) ^ 2 *
-              ((lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1)) ^ 2) /
-            (Fintype.card ι - 1) := ⟨_, rfl⟩
-  have hℓ : ∀ ℓ : {j // ¬ j ∉ A}, ∫ ω, ‖U ω ℓ - V ω ℓ‖ ∂P ≤ Bv := fun ℓ => by
-    rw [hBv]
-    have h65 := hK hθm hSm hθ ν hU η h610 A hkN hpN lam hlam ℓ
-    exact le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun ω => hpt ℓ ω)) h65
-  have hint : ∀ ℓ, Integrable (fun ω => ‖U ω ℓ - V ω ℓ‖) P := fun ℓ =>
-    Integrable.of_bound (continuous_norm.measurable.comp (((measurable_pi_apply ℓ).comp hUm).sub
-      ((measurable_pi_apply ℓ).comp hVm))).aestronglyMeasurable 2 (ae_of_all _ fun ω => by
-      rw [norm_norm]; exact hnorm ℓ ω)
-  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw (P := P) ⟨hUm.aemeasurable,
-      rfl⟩ ⟨hVm.aemeasurable, rfl⟩
-    hcm).trans ?_
-  have hem : ∀ ℓ : {j // ¬ j ∉ A}, Measurable fun ω => edist (U ω ℓ) (V ω ℓ) := fun ℓ =>
-    measurable_edist.comp (((measurable_pi_apply ℓ).comp hUm).prodMk
-      ((measurable_pi_apply ℓ).comp hVm))
-  rw [lintegral_finsetSum _ fun ℓ _ => hem ℓ]
-  have hb : ∀ ℓ : {j // ¬ j ∉ A}, ∫⁻ ω, edist (U ω ℓ) (V ω ℓ) ∂P ≤ ENNReal.ofReal Bv := fun ℓ => by
-    have h1 : ∫⁻ ω, edist (U ω ℓ) (V ω ℓ) ∂P = ENNReal.ofReal (∫ ω, ‖U ω ℓ - V ω ℓ‖ ∂P) := by
-      rw [ofReal_integral_eq_lintegral_ofReal (hint ℓ) (ae_of_all _ fun ω => norm_nonneg _)]
-      exact lintegral_congr fun ω => by rw [edist_dist, dist_eq_norm]
-    rw [h1]
-    exact ENNReal.ofReal_le_ofReal (hℓ ℓ)
-  calc ∑ ℓ, ∫⁻ ω, edist (U ω ℓ) (V ω ℓ) ∂P ≤ ∑ _ℓ : {j // ¬ j ∉ A}, ENNReal.ofReal Bv :=
-        Finset.sum_le_sum fun ℓ _ => hb ℓ
-    _ = _ := by
-        have hc : Fintype.card {j // ¬ j ∉ A} = A.card := by simp
-        rw [Finset.sum_const, Finset.card_univ, hc, nsmul_eq_mul,
-          ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast, hBv]
+    exact norm_sub_le_two_of_ae_nonneg_of_integral_eq_one h1.1 h1.2
+      (removedSitesDensity_mem η A _ _ _ ℓ hθm' hθ).1
+      (removedSitesDensity_mem η A _ _ _ ℓ hθm' hθ).2
+  · refine (integral_congr_ae (ae_of_all _ fun ω => ?_)).trans_le
+      (hK hθm hSm hθ ν hU η h610 A hkN hpN lam hlam ℓ)
+    set G := (Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ
+      (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2))
+    have : IsProbabilityMeasure G :=
+      isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ A η ω
+    have := isProbabilityMeasure_pi_map_eval G
+    refine Eq.trans ?_ (norm_marginalDensity_sub_eq (integrable_cavityDensity hθm' hθ A η _ _ G)
+      (integrable_cavityDensity hθm' hθ A η _ _ _) ℓ)
+    rw [gibbsSiteDensity_eq_marginalDensity_cavityDensity η hθm' hθ _ _ A ℓ]
+    rfl
 
 end SpinGlasses

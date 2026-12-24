@@ -31,6 +31,10 @@ depends on `x` only. The environment is `(ω, z) ∈ Ω × Z`. Two perturbations
   second moments under the tilt of `E` alone, by Fubini and independence of the coordinate;
 * `abs_integral_integral_tilted_prod_mul_le`: the resulting bound (5.62) for the average under
   `E + W`, from `abs_integral_integral_tilted_add_sub_le_weighted`;
+* `abs_integral_integral_tilted_prod_mul_le_of_le_one`: its case `l = 1 / p`, if the four functions
+  are bounded by multiples of one number `p ≤ 1`;
+* `integral_integral_tilted_prod_eq_integral_tilted_prod_tilted`: the tilt by `E + W` in two
+  stages, first by `E`, then by `W`;
 * `integral_integral_tilted_sq_le_of_centered_prod`: second-moment bound after comparing
   the full and deleted laws and absorbing the supremum over the observable family.
 -/
@@ -203,6 +207,33 @@ theorem integral_integral_tilted_prod_mul_eq_zero
     (fun z => ∫ ξ, h z ξ ∂ν.tilted (γ z)), hfix, mul_zero]
 
 
+/-- **Two-stage form of a product tilt.** The Gibbs law of `E ω x + W (ω, z) (x, ξ)` for the
+base `μ ⊗ ν` is the Gibbs law of the field `W` for the base `(μ tilted by E ω) ⊗ ν`; the quenched
+average over `(ω, z)` is an iterated integral. -/
+theorem integral_integral_tilted_prod_eq_integral_tilted_prod_tilted {μ : Measure X}
+    [IsProbabilityMeasure μ] {ν : Measure Ξ} [IsProbabilityMeasure ν] {P : Measure Ω}
+    [IsFiniteMeasure P] {ρ : Measure Z} [IsFiniteMeasure ρ] {E : Ω → X → ℝ}
+    {W g : Ω × Z → X × Ξ → ℝ} (hE : Measurable fun p : Ω × X => E p.1 p.2)
+    (hW : Measurable fun p : (Ω × Z) × (X × Ξ) => W p.1 p.2)
+    (hg : Measurable fun p : (Ω × Z) × (X × Ξ) => g p.1 p.2) {S T C : ℝ}
+    (hES : ∀ ω x, E ω x ≤ S) (hWT : ∀ p a, W p a ≤ T) (hgC : ∀ p a, |g p a| ≤ C) :
+    ∫ p, ∫ a, g p a ∂((μ.prod ν).tilted fun a => E p.1 a.1 + W p a) ∂(P.prod ρ) =
+      ∫ ω, ∫ z, ∫ a, g (ω, z) a ∂(((μ.tilted (E ω)).prod ν).tilted (W (ω, z))) ∂ρ ∂P := by
+  have hEW : Measurable fun p : (Ω × Z) × (X × Ξ) => E p.1.1 p.2.1 + W p.1 p.2 :=
+    (hE.comp (f := fun p : (Ω × Z) × (X × Ξ) => (p.1.1, p.2.1)) (by fun_prop)).add hW
+  have hprob (p : Ω × Z) : IsProbabilityMeasure
+      ((μ.prod ν).tilted fun a => E p.1 a.1 + W p a) :=
+    isProbabilityMeasure_tilted_of_ae_le (hEW.comp measurable_prodMk_left).aemeasurable
+      (ae_of_all _ fun a => add_le_add (hES _ _) (hWT _ _))
+  rw [integral_prod _ (Integrable.of_bound (measurable_integral_tilted_dep hEW
+    hg).aestronglyMeasurable C (ae_of_all _ fun p => abs_integral_le_of_forall_abs_le _ (hgC p)))]
+  refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun z => ?_))
+  dsimp only
+  rw [← tilted_prod_comp_fst μ ν (E ω), tilted_tilted (f := fun a : X × Ξ => E ω a.1)
+    (integrable_exp_of_ae_le ((hE.comp measurable_prodMk_left).comp measurable_fst).aemeasurable
+    (ae_of_all _ fun a => hES ω a.1))]
+  rfl
+
 /-- **The linear tilt of (5.59)--(5.62), model free.** Let `|f| ≤ F`, `|h| ≤ H`, `|γ|, |W| ≤ w`,
 assume the fixed-point equation `∫ z, ∫ ξ, h z ξ ∂ν.tilted (γ z) ∂ρ = 0` and
 `∫ ω, ∫ x, (W - γ)² ∂μ.tilted (E ω) ∂P ≤ Sb` at every `(z, ξ)`. Then for every `l > 0` the
@@ -253,6 +284,49 @@ theorem abs_integral_integral_tilted_prod_mul_le
   have := mul_le_mul_of_nonneg_left h2 hl.le
   have := mul_le_mul_of_nonneg_left h3 (inv_nonneg.2 hl.le)
   linarith
+
+/-- **The linear tilt at `l = 1 / p`.** The case of `abs_integral_integral_tilted_prod_mul_le` in
+which the four functions are controlled by one small number `p ≤ 1`: if `|f|, |h| ≤ 2 p` and
+`|γ|, |W| ≤ p`, the average of `h z ξ * f ω x` under the product tilt of `E ω x + W (ω, z) (x, ξ)`
+is at most `2 e² p (𝔼⟨f²⟩ + Sb)`. The case `p = 0` is included. -/
+theorem abs_integral_integral_tilted_prod_mul_le_of_le_one
+    {μ : Measure X} [SFinite μ] {ν : Measure Ξ} [IsProbabilityMeasure ν] {P : Measure Ω}
+    [IsFiniteMeasure P] {ρ : Measure Z} [IsProbabilityMeasure ρ] {E f : Ω → X → ℝ}
+    {h γ : Z → Ξ → ℝ} {W : Ω × Z → X × Ξ → ℝ} (hE : Measurable fun p : Ω × X => E p.1 p.2)
+    (hprob : ∀ ω, IsProbabilityMeasure (μ.tilted (E ω)))
+    (hf : Measurable fun p : Ω × X => f p.1 p.2) (hh : Measurable fun p : Z × Ξ => h p.1 p.2)
+    (hγ : Measurable fun p : Z × Ξ => γ p.1 p.2)
+    (hW : Measurable fun p : (Ω × Z) × (X × Ξ) => W p.1 p.2) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hfb : ∀ ω x, |f ω x| ≤ 2 * p) (hhb : ∀ z ξ, |h z ξ| ≤ 2 * p) (hγb : ∀ z ξ, |γ z ξ| ≤ p)
+    (hWb : ∀ r a, |W r a| ≤ p) (hfix : ∫ z, ∫ ξ, h z ξ ∂ν.tilted (γ z) ∂ρ = 0) {Sb : ℝ}
+    (hSb : ∀ z ξ, ∫ ω, ∫ x, (W (ω, z) (x, ξ) - γ z ξ) ^ 2 ∂μ.tilted (E ω) ∂P ≤ Sb) :
+    |∫ r : Ω × Z, ∫ a : X × Ξ, h r.2 a.2 * f r.1 a.1
+        ∂(μ.prod ν).tilted (fun a => E r.1 a.1 + W r a) ∂P.prod ρ| ≤
+      2 * Real.exp 2 * p * ((∫ ω, ∫ x, f ω x ^ 2 ∂μ.tilted (E ω) ∂P) + Sb) := by
+  obtain rfl | hp := hp0.eq_or_lt
+  · have hh0 : ∀ z ξ, h z ξ = 0 := fun z ξ => abs_nonpos_iff.1 ((hhb z ξ).trans (by simp))
+    simp [hh0]
+  have key := abs_integral_integral_tilted_prod_mul_le hE hprob hf hh hγ hW hfb hhb hγb hWb hfix
+    hSb (inv_pos.2 hp)
+  obtain ⟨z⟩ := ρ.nonempty_of_neZero
+  obtain ⟨ξ⟩ := ν.nonempty_of_neZero
+  have hS0 : 0 ≤ Sb := (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _).trans
+    (hSb z ξ)
+  have hA0 : 0 ≤ ∫ ω, ∫ x, f ω x ^ 2 ∂μ.tilted (E ω) ∂P :=
+    integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
+  revert key hA0
+  generalize ∫ ω, ∫ x, f ω x ^ 2 ∂μ.tilted (E ω) ∂P = A
+  intro key hA0
+  refine key.trans ?_
+  have e : (p⁻¹ * ((2 * p) ^ 2 * A) + p⁻¹⁻¹ * Sb) / 2 = p * (2 * A + Sb / 2) := by
+    field_simp
+  have h : p * (2 * A + Sb / 2) ≤ 2 * (p * (A + Sb)) := by
+    linarith only [mul_nonneg hp.le hS0]
+  rw [e]
+  calc _ ≤ Real.exp 2 * (2 * (p * (A + Sb))) :=
+        mul_le_mul (Real.exp_le_exp.2 (by linarith only [hp1])) h (by positivity)
+          (Real.exp_pos _).le
+    _ = _ := by ring
 
 /-- Close the second-moment bound for a family of observables after separating one independent
 coordinate. The centered term couples the deleted observable to the fresh coordinate. -/

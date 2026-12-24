@@ -468,3 +468,13 @@ From Octo, LeanExplore and grep after merging `origin/main`:
   (Marcinkiewicz-Zygmund is already stated for every `k`) and to layers with biases.
 * Tau Ceti's delta method is in distribution; `tendsto_mul_reweighted_mean_sub` is about means and
   is not covered by it. Its scalar `F` could be Hilbert valued.
+
+## Port to the remote deep linear library (merge with origin, 2026-12-24)
+
+The remote removed the batch and output law definitions, `hyperparams` and `normalizedEnergy`.
+Theorems are now stated over the parameter measure; `normalizedEnergy` is Mathlib's `𝔼 i, x i ^ 2`
+(with `Finset.measurable_expect` in ForMathlib). The earlier entries above that name
+`deepLinearOutputLaw` or `..._deepLinearBatchLaw` refer to these replacements:
+`map_eval_linear_gaussianInit` (remote) for the linear scale mixture and
+`integral_normalizedGram_(mul_normalizedGram_)eval_linear` for the kernel moments. The linear
+specializations of the Gaussian limit and of the characteristic function were dropped.

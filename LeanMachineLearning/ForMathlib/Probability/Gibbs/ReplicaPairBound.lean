@@ -332,6 +332,29 @@ end MeasureTheory
 
 namespace Finset
 
+/-- The norm of the four groups with zero, one and two fresh replicas is at most the sum of the
+bounds of the single terms. The original pairs are ordered and the diagonal is omitted. -/
+theorem norm_replica_groups_le_sum
+    {E R : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [Fintype R] [DecidableEq R]
+    {A : R → R → E} {B C : R → E} {D : E} {a : R → R → ℝ} {b c : R → ℝ} {d : ℝ}
+    (hA : ∀ i j, i ≠ j → ‖A i j‖ ≤ a i j)
+    (hB : ∀ i, ‖B i‖ ≤ b i) (hC : ∀ i, ‖C i‖ ≤ c i) (hD : ‖D‖ ≤ d) :
+    ‖(∑ i, ∑ j ∈ univ.erase i, A i j) - (Fintype.card R : ℝ) • ∑ i, B i -
+        (Fintype.card R : ℝ) • ∑ i, C i +
+        ((Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1)) • D‖ ≤
+      (∑ i, ∑ j ∈ univ.erase i, a i j) + (Fintype.card R : ℝ) * ∑ i, b i +
+        (Fintype.card R : ℝ) * ∑ i, c i +
+        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) * d := by
+  have hsmul {n x : ℝ} {y : E} (hn : 0 ≤ n) (h : ‖y‖ ≤ x) : ‖n • y‖ ≤ n * x := by
+    rw [norm_smul, Real.norm_of_nonneg hn]
+    exact mul_le_mul_of_nonneg_left h hn
+  exact (norm_add_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add
+    ((norm_sub_le _ _).trans (add_le_add (norm_sum_le_of_le _ fun i _ => norm_sum_le_of_le _
+      fun j hj => hA i j (ne_of_mem_erase hj).symm)
+      (hsmul (Nat.cast_nonneg _) (norm_sum_le_of_le _ fun i _ => hB i))))
+      (hsmul (Nat.cast_nonneg _) (norm_sum_le_of_le _ fun i _ => hC i))))
+    (hsmul (by positivity) hD))
+
 /-- The norm bound for the four groups with zero, one and two fresh replicas, for terms valued
 in a real seminormed space. The original pairs are ordered and the diagonal is omitted. -/
 theorem norm_replica_groups_le
@@ -343,30 +366,14 @@ theorem norm_replica_groups_le
     ‖(∑ i, ∑ j ∈ univ.erase i, A i j) - n • ∑ i, B i - n • ∑ i, C i +
         (n * (n + 1)) • D‖ ≤ n ^ 2 * a + n ^ 2 * b + n ^ 2 * c + n * (n + 1) * d := by
   intro n
-  have hn : 0 ≤ n := Nat.cast_nonneg _
-  have hinner (i : R) : ‖∑ j ∈ univ.erase i, A i j‖ ≤ n * a := by
-    refine (norm_sum_le_of_le _ fun j hj => hA i j (ne_of_mem_erase hj).symm).trans ?_
+  have hinner : ∑ i : R, ∑ _j ∈ univ.erase i, a ≤ n ^ 2 * a := by
+    refine (sum_le_card_nsmul _ _ (n * a) fun i _ => ?_).trans_eq (by simp [n, sq, mul_assoc])
     rw [sum_const, nsmul_eq_mul]
-    have h : ((univ.erase i).card : ℝ) ≤ (Fintype.card R : ℝ) := by
-      exact_mod_cast card_le_univ (univ.erase i)
-    exact mul_le_mul_of_nonneg_right h ha0
-  have hA' : ‖∑ i, ∑ j ∈ univ.erase i, A i j‖ ≤ n ^ 2 * a := by
-    refine (norm_sum_le_of_le _ fun i _ => hinner i).trans ?_
-    simp [n, sq, mul_assoc]
-  have hBC (G : R → E) (k : ℝ) (hG : ∀ i, ‖G i‖ ≤ k) :
-      ‖n • ∑ i, G i‖ ≤ n ^ 2 * k := by
-    rw [norm_smul, Real.norm_of_nonneg hn]
-    have : ‖∑ i, G i‖ ≤ n * k := by
-      refine (norm_sum_le_of_le _ fun i _ => hG i).trans ?_
-      simp [n]
-    simpa only [sq, mul_assoc] using mul_le_mul_of_nonneg_left this hn
-  have hn' : 0 ≤ n * (n + 1) := mul_nonneg hn (by positivity)
-  have hD' : ‖(n * (n + 1)) • D‖ ≤ n * (n + 1) * d := by
-    rw [norm_smul, Real.norm_of_nonneg hn']
-    exact mul_le_mul_of_nonneg_left hD hn'
-  exact (norm_add_le _ _).trans (add_le_add
-    ((norm_sub_le _ _).trans (add_le_add
-      ((norm_sub_le _ _).trans (add_le_add hA' (hBC B b hB))) (hBC C c hC))) hD')
+    exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_univ _)) ha0
+  refine (norm_replica_groups_le_sum (a := fun _ _ => a) (b := fun _ => b) (c := fun _ => c)
+    hA hB hC hD).trans ?_
+  rw [sum_const, sum_const, card_univ, nsmul_eq_mul, nsmul_eq_mul]
+  linear_combination hinner
 
 /-- The absolute bound for the four groups with zero, one and two fresh replicas.
 The original pairs are ordered and the diagonal is omitted. See `norm_replica_groups_le` for
@@ -384,77 +391,6 @@ theorem abs_replica_groups_le
 end Finset
 
 namespace MeasureTheory
-
-/-- The pair bound passes through two environment averages once the individual term and
-its mixed moment are measurable for the product law. -/
-theorem integrable_integral_pi_pair_mul_and_abs_le
-    {Ω W α R ι : Type*} [MeasurableSpace Ω] [MeasurableSpace W] [MeasurableSpace α]
-    [Fintype R] [Fintype ι]
-    (P : Measure Ω) [SFinite P] (Q : Measure W) [SFinite Q]
-    (ν : Ω × W → Measure α) [∀ p, IsProbabilityMeasure (ν p)]
-    {e : R → ι} (he : Function.Injective e) (i j : ι)
-    {f : Ω × W → (R → α) → ℝ}
-    (hf : ∀ᵐ p ∂P.prod Q, Integrable (f p) (Measure.pi fun _ : R => ν p))
-    (hf₁ : Integrable (fun p => ∫ a, |f p a| ∂(Measure.pi fun _ : R => ν p)) (P.prod Q))
-    {d : α → α → ℝ} (hd : Measurable fun a : α × α => d a.1 a.2)
-    {L ε : ℝ} (hd0 : ∀ a b, 0 ≤ d a b) (hdL : ∀ a b, d a b ≤ L) (hε : 0 ≤ ε)
-    (C : α → α → ℝ) (hC : ∀ a b, |C a b| ≤ d a b + ε)
-    (H : Ω × W → (ι → α) → ℝ) {K : ℝ} (hK : 0 ≤ K) (hH : ∀ p σ, |H p σ| ≤ K)
-    (hM : AEStronglyMeasurable (fun p => ∫ σ : ι → α,
-      |f p (σ ∘ e)| * d (σ i) (σ j) ∂(Measure.pi fun _ : ι => ν p)) (P.prod Q))
-    (hT : AEStronglyMeasurable (fun p => ∫ σ : ι → α,
-      f p (σ ∘ e) * C (σ i) (σ j) * H p σ ∂(Measure.pi fun _ : ι => ν p)) (P.prod Q))
-    {m : ℝ} (hm : ∫ p, ∫ σ : ι → α,
-      |f p (σ ∘ e)| * d (σ i) (σ j) ∂(Measure.pi fun _ : ι => ν p) ∂P.prod Q ≤ m) :
-    let T (p : Ω × W) :=
-      ∫ σ : ι → α, f p (σ ∘ e) * C (σ i) (σ j) * H p σ ∂(Measure.pi fun _ : ι => ν p)
-    Integrable (fun ω => ∫ w, T (ω, w) ∂Q) P ∧
-      |∫ ω, ∫ w, T (ω, w) ∂Q ∂P| ≤
-        K * (m + ε * ∫ p, ∫ a, |f p a| ∂(Measure.pi fun _ : R => ν p) ∂P.prod Q) := by
-  intro T
-  obtain ⟨hTi, hTd⟩ :=
-    integral_pi_pair_mul_bound (P.prod Q) ν he i j hf hf₁ hd hd0 hdL hε C hC H hH hM
-  have hint : Integrable T (P.prod Q) := hTi hT
-  refine ⟨hint.integral_prod_left, ?_⟩
-  rw [← integral_prod T hint]
-  exact hTd.trans (mul_le_mul_of_nonneg_left (add_le_add hm le_rfl) hK)
-
-/-- Bounding the individual integrals bounds the integral of their four-group combination. -/
-theorem abs_integral_replica_groups_le
-    {Ω R : Type*} [MeasurableSpace Ω] [Fintype R] [DecidableEq R] (P : Measure Ω)
-    (A : R → R → Ω → ℝ) (B C : R → Ω → ℝ) (D : Ω → ℝ)
-    (hAi : ∀ i j, i ≠ j → Integrable (A i j) P)
-    (hBi : ∀ i, Integrable (B i) P) (hCi : ∀ i, Integrable (C i) P) (hDi : Integrable D P)
-    {a b c d : ℝ} (ha0 : 0 ≤ a)
-    (hA : ∀ i j, i ≠ j → |∫ ω, A i j ω ∂P| ≤ a)
-    (hB : ∀ i, |∫ ω, B i ω ∂P| ≤ b) (hC : ∀ i, |∫ ω, C i ω ∂P| ≤ c)
-    (hD : |∫ ω, D ω ∂P| ≤ d) :
-    let n : ℝ := Fintype.card R
-    |∫ ω, (∑ i, ∑ j ∈ Finset.univ.erase i, A i j ω) -
-        n * (∑ i, B i ω) - n * (∑ i, C i ω) + n * (n + 1) * D ω ∂P| ≤
-      n ^ 2 * a + n ^ 2 * b + n ^ 2 * c + n * (n + 1) * d := by
-  intro n
-  have hAx (i : R) : Integrable (fun ω => ∑ j ∈ Finset.univ.erase i, A i j ω) P :=
-    integrable_finsetSum _ fun j hj => hAi i j (Finset.ne_of_mem_erase hj).symm
-  have hA' := integrable_finsetSum Finset.univ (fun i _ => hAx i)
-  have hB' := (integrable_finsetSum Finset.univ (fun i _ => hBi i)).const_mul n
-  have hC' := (integrable_finsetSum Finset.univ (fun i _ => hCi i)).const_mul n
-  have hAB : Integrable (fun ω => (∑ i, ∑ j ∈ Finset.univ.erase i, A i j ω) -
-      n * (∑ i, B i ω)) P := hA'.sub hB'
-  have hABC : Integrable (fun ω => (∑ i, ∑ j ∈ Finset.univ.erase i, A i j ω) -
-      n * (∑ i, B i ω) - n * (∑ i, C i ω)) P := hAB.sub hC'
-  rw [integral_add hABC (hDi.const_mul (n * (n + 1))),
-    integral_sub hAB hC', integral_sub hA' hB',
-    integral_const_mul, integral_const_mul, integral_const_mul,
-    integral_finsetSum Finset.univ (fun i _ => hAx i),
-    integral_finsetSum Finset.univ (fun i _ => hBi i),
-    integral_finsetSum Finset.univ (fun i _ => hCi i)]
-  have eqAx (i : R) :
-      ∫ ω, (∑ j ∈ Finset.univ.erase i, A i j ω) ∂P =
-        ∑ j ∈ Finset.univ.erase i, ∫ ω, A i j ω ∂P :=
-    integral_finsetSum _ fun j hj => hAi i j (Finset.ne_of_mem_erase hj).symm
-  simp_rw [eqAx]
-  exact Finset.abs_replica_groups_le _ _ _ _ ha0 hA hB hC hD
 
 /-- **Hölder bound for an environment-averaged pair average.** Let the kernel be
 `C a b * W ω a b` with `|W| ≤ K` and `|C a b| ≤ d a b + ε` for a bounded nonnegative "distance"

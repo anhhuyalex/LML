@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.WeibullTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
@@ -34,7 +34,7 @@ from above and, for a nonzero activation and input, from below, at every finite 
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
-open scoped ENNReal NNReal
+open scoped BigOperators ENNReal NNReal
 
 namespace NeuralNetwork.DeepLinear
 
@@ -43,16 +43,16 @@ local notation "γ[" ι "]" => Measure.pi fun _ : ι => gaussianReal 0 1
 /-- The tail of one output coordinate, computed on the scale mixture. -/
 private lemma measureReal_le_abs_eval_eq {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw : ℝ≥0)
     {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) (x : Fin dIn → ℝ) (j : Fin dOut) (ρ : ℝ) :
-    ((S.gaussianInit (S.deepLinearHyperparams Cw)).map fun θ => S.eval σ θ x).real
+    ((S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0, Cw⟩)).map fun θ => S.eval σ θ x).real
         {y | ρ ≤ |y j|} =
       ((Measure.pi fun ℓ : Fin S.hiddenWidths.length => γ[Fin (S.hiddenWidths.get ℓ)]).prod
-        γ[Fin dOut]).real {p | ρ ≤ √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
-          * ∏ ℓ, normalizedEnergy (σ ∘ p.1 ℓ)) * |p.2 j|} := by
+        γ[Fin dOut]).real {p | ρ ≤ √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * (𝔼 i, x i ^ 2)
+          * ∏ ℓ, (𝔼 i, σ (p.1 ℓ i) ^ 2)) * |p.2 j|} := by
   have hmeas := hσ.measurable
   have hcomp : ∀ ℓ : Fin S.hiddenWidths.length, Measurable
       fun p : ((ℓ : Fin S.hiddenWidths.length) → Fin (S.hiddenWidths.get ℓ) → ℝ) ×
-        (Fin dOut → ℝ) => normalizedEnergy (σ ∘ p.1 ℓ) := fun ℓ =>
-    measurable_normalizedEnergy.comp (Measurable.of_eval fun i => hmeas.comp (by fun_prop))
+        (Fin dOut → ℝ) => (𝔼 i, σ (p.1 ℓ i) ^ 2) := fun ℓ =>
+    Finset.measurable_expect _ fun i _ => (hmeas.comp (by fun_prop)).pow_const 2
   rw [map_eval_gaussianInit_eq_map_scaleMixture S Cw hσ,
     map_measureReal_apply (by fun_prop) (measurableSet_le measurable_const (by fun_prop))]
   simp only [Set.preimage_ofPred_eq, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
@@ -116,21 +116,22 @@ most `t` in absolute value. -/
 private lemma sqrt_mul_prod_normalizedEnergy_le {κ : Type*} [Fintype κ] {ι : κ → Type*}
     [∀ k, Fintype (ι k)] {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) {c t : ℝ} (hc : 0 ≤ c) (ht : 0 ≤ t)
     (h : (k : κ) → ι k → ℝ) (hh : ∀ k i, |h k i| ≤ t) :
-    √(c * ∏ k, normalizedEnergy (σ ∘ h k)) ≤
+    √(c * ∏ k, (𝔼 i, σ (h k i) ^ 2)) ≤
       √c * ((|σ 1| + |σ (-1)|) * t) ^ Fintype.card κ := by
   set M := |σ 1| + |σ (-1)| with hM
   have hM0 : 0 ≤ M := by positivity
-  have hen : ∀ k, normalizedEnergy (σ ∘ h k) ≤ (M * t) ^ 2 := fun k => by
+  have hen : ∀ k, (𝔼 i, σ (h k i) ^ 2) ≤ (M * t) ^ 2 := fun k => by
     have hi : ∀ i, σ (h k i) ^ 2 ≤ (M * t) ^ 2 := fun i => by
       refine sq_le_sq.2 ((hσ.abs_le _).trans ?_)
       rw [abs_of_nonneg (mul_nonneg hM0 ht)]
       exact mul_le_mul_of_nonneg_left (hh k i) hM0
-    rw [normalizedEnergy_def, inv_mul_eq_div]
+    rw [Fintype.expect_eq_sum_div_card, div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ), inv_mul_eq_div]
     refine div_le_of_le_mul₀ (by positivity) (by positivity) ?_
     exact (Finset.sum_le_card_nsmul _ _ _ fun i _ => hi i).trans_eq (by simp [mul_comm])
   rw [Real.sqrt_mul hc]
   refine mul_le_mul_of_nonneg_left ((Real.sqrt_le_left (by positivity)).2 ?_) (Real.sqrt_nonneg _)
-  refine (Finset.prod_le_prod₀ (fun k _ => normalizedEnergy_nonneg _) fun k _ => hen k).trans_eq ?_
+  refine (Finset.prod_le_prod₀ (fun k _ => (Finset.expect_nonneg fun _ _ => sq_nonneg _)) fun k _
+    => hen k).trans_eq ?_
   rw [Finset.prod_const, Finset.card_univ, ← pow_mul, ← pow_mul, mul_comm 2]
 
 /-- The random output scale is large when one preactivation of every hidden layer is large. -/
@@ -138,8 +139,8 @@ private lemma le_sqrt_mul_prod_normalizedEnergy {κ : Type*} [Fintype κ] {ι : 
     [∀ k, Fintype (ι k)] {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) {c s t : ℝ} (hc : 0 ≤ c)
     (hs : s * s = 1) (ht : 0 ≤ t) (h : (k : κ) → ι k → ℝ) (i : (k : κ) → ι k)
     (hi : ∀ k, t ≤ s * h k (i k)) :
-    √c * ∏ k, t * (|σ s| / √(Fintype.card (ι k))) ≤ √(c * ∏ k, normalizedEnergy (σ ∘ h k)) := by
-  have hen : ∀ k, (t * (|σ s| / √(Fintype.card (ι k)))) ^ 2 ≤ normalizedEnergy (σ ∘ h k) :=
+    √c * ∏ k, t * (|σ s| / √(Fintype.card (ι k))) ≤ √(c * ∏ k, (𝔼 i, σ (h k i) ^ 2)) := by
+  have hen : ∀ k, (t * (|σ s| / √(Fintype.card (ι k)))) ^ 2 ≤ (𝔼 i, σ (h k i) ^ 2) :=
     fun k => by
       set u := h k (i k) with hu
       have hσu : σ u = s * u * σ s := by
@@ -147,7 +148,8 @@ private lemma le_sqrt_mul_prod_normalizedEnergy {κ : Type*} [Fintype κ] {ι : 
       have hle : (t * |σ s|) ^ 2 ≤ σ u ^ 2 := by
         rw [hσu, mul_pow, mul_pow (s * u), sq_abs]
         exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ht (hi k) 2) (sq_nonneg _)
-      rw [normalizedEnergy_def, ← mul_div_assoc, div_pow, Real.sq_sqrt (Nat.cast_nonneg _),
+      rw [Fintype.expect_eq_sum_div_card, div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ),
+        ← mul_div_assoc, div_pow, Real.sq_sqrt (Nat.cast_nonneg _),
         inv_mul_eq_div]
       refine div_le_div_of_nonneg_right (hle.trans ?_) (Nat.cast_nonneg _)
       exact Finset.single_le_sum (f := fun j => (σ ∘ h k) j ^ 2) (fun _ _ => sq_nonneg _)
@@ -219,14 +221,14 @@ activation, at all finite widths. -/
 theorem measureReal_le_abs_eval_le {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw : ℝ≥0)
     {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) (x : Fin dIn → ℝ) (j : Fin dOut) :
     ∃ K : ℝ, 0 < K ∧ ∀ ρ, 0 ≤ ρ →
-      ((S.gaussianInit (S.deepLinearHyperparams Cw)).map fun θ => S.eval σ θ x).real
+      ((S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0, Cw⟩)).map fun θ => S.eval σ θ x).real
           {y | ρ ≤ |y j|} ≤
         2 * (∑ ℓ : Fin S.hiddenWidths.length, (S.hiddenWidths.get ℓ : ℝ) + 1) *
           Real.exp (-(ρ / K) ^ (2 / (S.hiddenWidths.length + 1 : ℝ)) / 2) := by
   set d := S.hiddenWidths.length with hd
-  set c := (Cw : ℝ) ^ (d + 1) * normalizedEnergy x with hc
+  set c := (Cw : ℝ) ^ (d + 1) * (𝔼 i, x i ^ 2) with hc
   set M := |σ 1| + |σ (-1)| with hM
-  have hc0 : 0 ≤ c := mul_nonneg (by positivity) (normalizedEnergy_nonneg x)
+  have hc0 : 0 ≤ c := mul_nonneg (by positivity) (Finset.expect_nonneg fun _ _ => sq_nonneg _)
   have hM0 : 0 ≤ M := by positivity
   refine ⟨√c * M ^ d + 1, by positivity, fun ρ hρ => ?_⟩
   set K := √c * M ^ d + 1 with hK
@@ -252,7 +254,7 @@ theorem measureReal_le_abs_eval_le {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw 
     exact Real.rpow_pos_of_pos (div_pos h0 hK0) _
   refine (measureReal_le_abs_eval_eq S Cw hσ x j ρ).trans_le ?_
   have hcover : {p : ((ℓ : Fin d) → Fin (S.hiddenWidths.get ℓ) → ℝ) × (Fin dOut → ℝ) |
-      ρ ≤ √(c * ∏ ℓ, normalizedEnergy (σ ∘ p.1 ℓ)) * |p.2 j|} ⊆
+      ρ ≤ √(c * ∏ ℓ, (𝔼 i, σ (p.1 ℓ i) ^ 2)) * |p.2 j|} ⊆
       (⋃ q : Σ ℓ : Fin d, Fin (S.hiddenWidths.get ℓ), (fun p => p.1 q.1 q.2) ⁻¹' {u | t ≤ |u|}) ∪
         (fun p => p.2 j) ⁻¹' {u | t ≤ |u|} := by
     intro p hp
@@ -261,7 +263,7 @@ theorem measureReal_le_abs_eval_le {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw 
       not_or, not_exists, not_le] at hcon
     have hsqrt := sqrt_mul_prod_normalizedEnergy_le hσ hc0 ht0 p.1 fun ℓ i => (hcon.1 ⟨ℓ, i⟩).le
     rw [Fintype.card_fin, ← hM] at hsqrt
-    have hlt : √(c * ∏ ℓ, normalizedEnergy (σ ∘ p.1 ℓ)) * |p.2 j| < ρ := by
+    have hlt : √(c * ∏ ℓ, (𝔼 i, σ (p.1 ℓ i) ^ 2)) * |p.2 j| < ρ := by
       refine (mul_le_mul hsqrt hcon.2.le (abs_nonneg _) (by positivity)).trans_lt ?_
       rw [← htd, mul_pow, mul_assoc, mul_assoc, ← pow_succ, ← mul_assoc]
       exact mul_lt_mul_of_pos_right (by rw [hK]; linarith) (pow_pos htpos _)
@@ -272,19 +274,19 @@ theorem measureReal_le_abs_eval_le {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw 
 coordinate is at least `A exp (-B ρ ^ (2 / d))`. -/
 theorem le_measureReal_le_abs_eval {dIn dOut : ℕ} (S : MLPShape dIn dOut) {Cw : ℝ≥0}
     (hCw : Cw ≠ 0) {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) (hσ0 : σ ≠ 0) {x : Fin dIn → ℝ}
-    (hx : normalizedEnergy x ≠ 0) (hw : ∀ n ∈ S.hiddenWidths, 0 < n) (j : Fin dOut) :
+    (hx : (𝔼 i, x i ^ 2) ≠ 0) (hw : ∀ n ∈ S.hiddenWidths, 0 < n) (j : Fin dOut) :
     ∃ A B : ℝ, 0 < A ∧ ∀ ρ, 0 ≤ ρ →
       A * Real.exp (-(B * ρ ^ (2 / (S.hiddenWidths.length + 1 : ℝ)))) ≤
-        ((S.gaussianInit (S.deepLinearHyperparams Cw)).map fun θ => S.eval σ θ x).real
+        ((S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0, Cw⟩)).map fun θ => S.eval σ θ x).real
           {y | ρ ≤ |y j|} := by
   obtain ⟨s, hs, hσs⟩ : ∃ s : ℝ, s * s = 1 ∧ σ s ≠ 0 := by
     by_contra! h
     refine hσ0 (funext fun u => abs_nonpos_iff.1 ((hσ.abs_le u).trans_eq ?_))
     rw [h 1 (by norm_num), h (-1) (by norm_num), abs_zero, add_zero, zero_mul]
   set d := S.hiddenWidths.length with hd
-  set c := (Cw : ℝ) ^ (d + 1) * normalizedEnergy x with hc
+  set c := (Cw : ℝ) ^ (d + 1) * (𝔼 i, x i ^ 2) with hc
   have hc0 : 0 < c := mul_pos (pow_pos (by positivity) _)
-    ((normalizedEnergy_nonneg x).lt_of_ne' hx)
+    ((Finset.expect_nonneg fun _ _ => sq_nonneg _).lt_of_ne' hx)
   have hn : ∀ ℓ : Fin d, 0 < S.hiddenWidths.get ℓ := fun ℓ => hw _ (List.get_mem _ ℓ)
   set K := √c * ∏ ℓ : Fin d, |σ s| / √(S.hiddenWidths.get ℓ) with hK
   have hK0 : 0 < K := mul_pos (Real.sqrt_pos.2 hc0) (Finset.prod_pos fun ℓ _ =>
@@ -307,7 +309,7 @@ theorem le_measureReal_le_abs_eval {dIn dOut : ℕ} (S : MLPShape dIn dOut) {Cw 
   have hsub : (Set.pi Set.univ fun ℓ : Fin d =>
         (fun g : Fin (S.hiddenWidths.get ℓ) → ℝ => g ⟨0, hn ℓ⟩) ⁻¹' {u | t ≤ s * u}) ×ˢ
         ((fun g : Fin dOut → ℝ => g j) ⁻¹' {u | t ≤ |u|}) ⊆
-      {p | ρ ≤ √(c * ∏ ℓ, normalizedEnergy (σ ∘ p.1 ℓ)) * |p.2 j|} := by
+      {p | ρ ≤ √(c * ∏ ℓ, (𝔼 i, σ (p.1 ℓ i) ^ 2)) * |p.2 j|} := by
     rintro ⟨h, g⟩ ⟨h1, h2⟩
     have h1' : ∀ ℓ : Fin d, t ≤ s * h ℓ ⟨0, hn ℓ⟩ := fun ℓ => h1 ℓ trivial
     have hsqrt := le_sqrt_mul_prod_normalizedEnergy hσ hc0.le hs ht0 h (fun ℓ => ⟨0, hn ℓ⟩) h1'
@@ -329,10 +331,10 @@ theorem le_measureReal_le_abs_eval {dIn dOut : ℕ} (S : MLPShape dIn dOut) {Cw 
 `ℙ(|y_j| ≥ ρ) ≤ C exp (-(ρ / K) ^ (1 / θ))` for some constants if and only if `d / 2 ≤ θ`. -/
 theorem exists_forall_measureReal_le_abs_eval_le_iff {dIn dOut : ℕ} (S : MLPShape dIn dOut)
     {Cw : ℝ≥0} (hCw : Cw ≠ 0) {σ : ℝ → ℝ} (hσ : PosHomogeneous σ) (hσ0 : σ ≠ 0)
-    {x : Fin dIn → ℝ} (hx : normalizedEnergy x ≠ 0) (hw : ∀ n ∈ S.hiddenWidths, 0 < n)
+    {x : Fin dIn → ℝ} (hx : (𝔼 i, x i ^ 2) ≠ 0) (hw : ∀ n ∈ S.hiddenWidths, 0 < n)
     (j : Fin dOut) {θ : ℝ} (hθ : 0 < θ) :
     (∃ C K : ℝ, 0 < K ∧ ∀ ρ, 0 ≤ ρ →
-      ((S.gaussianInit (S.deepLinearHyperparams Cw)).map fun w => S.eval σ w x).real
+      ((S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0, Cw⟩)).map fun w => S.eval σ w x).real
           {y | ρ ≤ |y j|} ≤ C * Real.exp (-(ρ / K) ^ (1 / θ))) ↔
       (S.hiddenWidths.length + 1 : ℝ) / 2 ≤ θ := by
   set r := 2 / (S.hiddenWidths.length + 1 : ℝ) with hr

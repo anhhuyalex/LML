@@ -18,6 +18,8 @@ of `f'²` under the one-dimensional law. This is sharper than
 
 ## Main declarations
 
+* `ProbabilityTheory.HasGaussianLaw.integral_comp_eq_integral_gaussianReal`: the mean of a function
+  of a centered Gaussian variable of variance `w²`.
 * `ProbabilityTheory.abs_integral_comp_mul_comp_sub_le_of_variance_eq`: two general pairs.
 * `ProbabilityTheory.abs_integral_comp_mul_comp_sub_le_mul_integral_deriv_sq`: an explicit pair
   against the diagonal pair.
@@ -31,6 +33,54 @@ open scoped Matrix
 namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : Fin 2 → Ω → ℝ}
+
+/-- A centered Gaussian variable `Z` of variance `w²` has the law of `w z`, for a standard Gaussian
+variable `z`: `𝔼 φ (Z) = 𝔼 φ (w z)`. The sign of `w` is arbitrary. -/
+theorem HasGaussianLaw.integral_comp_eq_integral_gaussianReal {Z : Ω → ℝ}
+    (hZ : HasGaussianLaw Z P) (h0 : ∫ ω, Z ω ∂P = 0) {w : ℝ} (hv : ∫ ω, Z ω * Z ω ∂P = w ^ 2)
+    {φ : ℝ → ℝ} (hφ : Measurable φ) :
+    ∫ ω, φ (Z ω) ∂P = ∫ z, φ (w * z) ∂gaussianReal 0 1 := by
+  have hvar : Var[Z; P] = w ^ 2 := by
+    rw [variance_of_integral_eq_zero hZ.aemeasurable h0, ← hv]
+    simp only [sq]
+  have h1 := hZ.map_eq_gaussianReal
+  have h2 := gaussianReal_map_const_mul (μ := 0) (v := 1) w
+  rw [h0, hvar] at h1
+  rw [← integral_map hZ.aemeasurable hφ.aestronglyMeasurable,
+    ← integral_map (φ := fun z => w * z) (by fun_prop) hφ.aestronglyMeasurable, h1, h2]
+  congr 2
+  · simp
+  · ext
+    simp [sq_nonneg]
+
+/-- The partial derivatives of `(y₀, y₁) ↦ f y₀ f y₁` are bounded by `M₁ M₀`. -/
+private theorem abs_fderiv_pair_mul_le {f : ℝ → ℝ} (hf : Differentiable ℝ f) {M0 M1 : ℝ}
+    (h0 : ∀ x, |f x| ≤ M0) (h1 : ∀ x, |deriv f x| ≤ M1) (l : Fin 2) (y : Fin 2 → ℝ) :
+    |fderiv ℝ (fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) y (Pi.single l 1)| ≤ M1 * M0 := by
+  rw [fderiv_pair_mul hf hf]
+  split_ifs
+  · exact abs_mul_le_mul_of_abs_le (h1 _) (h0 _)
+  · rw [mul_comm]; exact abs_mul_le_mul_of_abs_le (h1 _) (h0 _)
+
+/-- The second partial derivatives of `(y₀, y₁) ↦ f y₀ f y₁` are bounded by `M₂ M₀ + M₁²`. -/
+private theorem abs_fderiv_fderiv_pair_mul_le {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f) {M0 M1 M2 : ℝ}
+    (h0 : ∀ x, |f x| ≤ M0) (h1 : ∀ x, |deriv f x| ≤ M1) (h2 : ∀ x, |deriv (deriv f) x| ≤ M2)
+    (k l : Fin 2) (y : Fin 2 → ℝ) :
+    |fderiv ℝ (fun y => fderiv ℝ (fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) y (Pi.single l 1)) y
+      (Pi.single k 1)| ≤ M2 * M0 + M1 * M1 := by
+  have hM0 : 0 ≤ M0 := (abs_nonneg _).trans (h0 0)
+  have hM2 : 0 ≤ M2 := (abs_nonneg _).trans (h2 0)
+  have e1 (x y : ℝ) : |deriv (deriv f) x * f y| ≤ M2 * M0 + M1 * M1 :=
+    (abs_mul_le_mul_of_abs_le (h2 _) (h0 _)).trans
+      (le_add_of_nonneg_right (mul_self_nonneg M1))
+  have e2 (x y : ℝ) : |deriv f x * deriv f y| ≤ M2 * M0 + M1 * M1 :=
+    (abs_mul_le_mul_of_abs_le (h1 _) (h1 _)).trans (le_add_of_nonneg_left (by positivity))
+  rw [fderiv_fderiv_pair_mul hf hf]
+  split_ifs
+  · exact e1 _ _
+  · exact e2 _ _
+  · exact e2 _ _
+  · rw [mul_comm]; exact e1 _ _
 
 /-- **The covariance of a function of two correlated Gaussian variables.** Let `(X 0, X 1)` and
 `(Y 0, Y 1)` be independent centered Gaussian pairs, and let all four variables have the variance
@@ -46,73 +96,33 @@ theorem abs_integral_comp_mul_comp_sub_le_of_variance_eq
     |∫ ω, f (Y 0 ω) * f (Y 1 ω) ∂P - ∫ ω, f (X 0 ω) * f (X 1 ω) ∂P| ≤
       |∫ ω, Y 0 ω * Y 1 ω ∂P - ∫ ω, X 0 ω * X 1 ω ∂P| *
         ∫ z, deriv f (w * z) ^ 2 ∂gaussianReal 0 1 := by
-  have hf1 : Differentiable ℝ f := hf.differentiable (by norm_num)
-  have hM1 : 0 ≤ M1 := (abs_nonneg _).trans (h1 0)
-  have hM0 : 0 ≤ M0 := (abs_nonneg _).trans (h0' 0)
-  have hM2 : 0 ≤ M2 := (abs_nonneg _).trans (h2 0)
   have hd := fun s => hasDerivAt_integral_comp_trig hXY hX hY h0
     (F := fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) (contDiff_pair_mul hf hf)
     (C₀ := M0 * M0) (c₀ := 0) (fun y => by
       simpa using abs_mul_le_mul_of_abs_le (h0' (y 0)) (h0' (y 1)))
     (D := fun _ => M1 * M0) (c₁ := 0) (fun l y => by
-      rw [fderiv_pair_mul hf1 hf1, zero_mul, Real.exp_zero, mul_one]
-      split_ifs
-      · exact abs_mul_le_mul_of_abs_le (h1 _) (h0' _)
-      · rw [mul_comm]; exact abs_mul_le_mul_of_abs_le (h1 _) (h0' _))
+      simpa using abs_fderiv_pair_mul_le (hf.differentiable (by norm_num)) h0' h1 l y)
     (D2 := fun k l => M2 * M0 + M1 * M1) (c₂ := 0) (fun k l y => by
-      have e1 (x y : ℝ) : |deriv (deriv f) x * f y| ≤ M2 * M0 + M1 * M1 :=
-        (abs_mul_le_mul_of_abs_le (h2 _) (h0' _)).trans (le_add_of_nonneg_right (by positivity))
-      have e2 (x y : ℝ) : |deriv f x * deriv f y| ≤ M2 * M0 + M1 * M1 :=
-        (abs_mul_le_mul_of_abs_le (h1 _) (h1 _)).trans (le_add_of_nonneg_left (by positivity))
-      rw [fderiv_fderiv_pair_mul hf hf, zero_mul, Real.exp_zero, mul_one]
-      split_ifs
-      · exact e1 _ _
-      · exact e2 _ _
-      · exact e2 _ _
-      · rw [mul_comm]; exact e1 _ _) s
+      simpa using abs_fderiv_fderiv_pair_mul_le hf h0' h1 h2 k l y) s
   set E := ∫ z, deriv f (w * z) ^ 2 ∂gaussianReal 0 1 with hE
   have hsymm (Z : Fin 2 → Ω → ℝ) : ∫ ω, Z 1 ω * Z 0 ω ∂P = ∫ ω, Z 0 ω * Z 1 ω ∂P := by
     simp only [mul_comm]
   have hP := hXY.isProbabilityMeasure
-  have hdm : Measurable (deriv f) := measurable_deriv f
   -- the path has the variance `w²`
   have hZ (s : ℝ) (l : Fin 2) :
       ∫ ω, deriv f (Real.cos s * X l ω + Real.sin s * Y l ω) ^ 2 ∂P = E := by
-    have hlaw : HasGaussianLaw (fun ω (_ : Unit) => Real.cos s * X l ω + Real.sin s * Y l ω) P :=
-      hXY.map_fun (ContinuousLinearMap.pi fun _ : Unit =>
-        Real.cos s • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ⊕ Fin 2 => ℝ) (.inl l) +
-        Real.sin s • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ⊕ Fin 2 => ℝ) (.inr l))
-    have hXm : MemLp (X l) 2 P := (hXY.eval (.inl l)).memLp_two
-    have hYm : MemLp (Y l) 2 P := (hXY.eval (.inr l)).memLp_two
-    have h3 := identDistrib_dotProduct_family (K := Unit) (fun (_ : Unit) (_ : Unit) => w) hlaw
-      (fun _ => by
-        rw [integral_add ((hXm.integrable one_le_two).const_mul _)
-          ((hYm.integrable one_le_two).const_mul _), integral_const_mul, integral_const_mul, hX, hY]
-        ring)
-      (fun _ _ => by
-        have i1 := (hXm.integrable_mul hXm).const_mul (Real.cos s ^ 2)
-        have i2 := (hYm.integrable_mul hYm).const_mul (Real.sin s ^ 2)
-        have i3 := (hXm.integrable_mul hYm).const_mul (2 * Real.sin s * Real.cos s)
-        have h4 := integral_add' (i1.add i2) i3
-        rw [integral_add' i1 i2] at h4
-        simp only [Pi.mul_apply, integral_const_mul, hXv, hYv, h0] at h4
-        refine (integral_congr_ae (.of_forall fun ω => ?_)).trans (h4.trans ?_)
-        · simp only [Pi.add_apply]; ring
-        · simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]
-          linear_combination w ^ 2 * Real.cos_sq_add_sin_sq s)
-    have hm : Measurable fun y : Unit → ℝ => deriv f (y ()) ^ 2 := by fun_prop
-    have h5 := (h3.comp hm).integral_eq
-    simp only [Function.comp_def, dotProduct, Finset.univ_unique, Finset.sum_singleton] at h5
-    rw [h5, hE]
-    exact (measurePreserving_eval (fun _ : Unit => gaussianReal 0 1) ()).hasLaw.integral_comp
-      (f := fun z => deriv f (w * z) ^ 2) (by fun_prop : Measurable _).aestronglyMeasurable
+    refine ((hXY.cos_sin_combination s).eval l).integral_comp_eq_integral_gaussianReal
+      (integral_lincomb_eq_zero hX hY (fun l => (hXY.eval (Sum.inl l)).integrable)
+        (fun l => (hXY.eval (Sum.inr l)).integrable) _ _ l) ?_
+      ((measurable_deriv f).pow_const 2)
+    rw [integral_lincomb_mul_lincomb (fun i => (hXY.eval i).memLp_two) h0, hXv, hYv]
+    linear_combination w ^ 2 * Real.cos_sq_add_sin_sq s
   have hcross (s : ℝ) : |∫ ω, deriv f (Real.cos s * X 0 ω + Real.sin s * Y 0 ω) *
       deriv f (Real.cos s * X 1 ω + Real.sin s * Y 1 ω) ∂P| ≤ E := by
     have hm (l : Fin 2) :
         MemLp (fun ω => deriv f (Real.cos s * X l ω + Real.sin s * Y l ω)) 2 P :=
-      .of_bound ((hdm.comp_aemeasurable
-        (((hXY.eval (.inl l)).aemeasurable.const_mul _).add
-          ((hXY.eval (.inr l)).aemeasurable.const_mul _))).aestronglyMeasurable)
+      .of_bound ((measurable_deriv f).comp_aemeasurable
+        ((hXY.cos_sin_combination s).eval l).aemeasurable).aestronglyMeasurable
         M1 (.of_forall fun ω => h1 _)
     have h := abs_integral_mul_le_weighted_add (hm 0) (hm 1) one_pos
     rw [hZ, hZ] at h

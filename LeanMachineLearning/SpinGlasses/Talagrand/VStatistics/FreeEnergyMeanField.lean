@@ -101,8 +101,7 @@ theorem integral_integral_sq_sub_meanField_le {m : ℕ} (hum : Measurable (Funct
   have hG (z) := isProbabilityMeasure_pi_tilted_pairFieldEnergy (m := m) hum hu c q z
   have hE : Measurable fun p : (Fin m → ℝ) × (Fin m → ℝ) =>
       pairFieldEnergy c u fun k => √q * p.1 k + √(1 - q) * p.2 k :=
-    (measurable_pairFieldSum hum c univ measurable_pi_apply).comp
-      (measurable_pi_iff.mpr fun k => by fun_prop)
+    measurable_pairFieldEnergy_mul_add_mul hum c _ _
   have hX : Measurable fun p : (Fin m → ℝ) × (Fin m → ℝ) =>
       c * ∑ k, u (√q * p.1 k + √(1 - q) * p.2 k) x :=
     (Finset.measurable_sum univ fun k _ => hum.comp
@@ -123,6 +122,52 @@ theorem integral_integral_sq_sub_meanField_le {m : ℕ} (hum : Measurable (Funct
   rw [norm_pow]
   exact pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le_of_le (hXb z ξ) le_rfl) 2
 
+/-- **Exchangeability.** The mean field is `c (m + 1)` times the average of the last constraint. -/
+theorem meanField_succ_eq_mul_integral_last {m : ℕ} (hum : Measurable (Function.uncurry u))
+    (hu : ∀ x y, |u x y| ≤ D) (c q y : ℝ) :
+    meanField[c, u, q, m + 1] y = c * (m + 1 : ℕ) *
+      𝔼ξ⟨u (√q * z (Fin.last m) + √(1 - q) * ξ (Fin.last m)) y⟩[z, ξ : Fin (m + 1);
+        pairFieldEnergy c u, q] := by
+  have h := integral_integral_pi_tilted_sum_eq_card_mul γ γ
+    (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (by fun_prop)
+    (V := pairFieldEnergy c u) (measurable_pairFieldEnergy hum c)
+    (K := univ) (mem_univ (Fin.last m)) (fun π _ s => pairFieldEnergy_comp_perm c u π s)
+    (f := (u · y)) (hum.comp (measurable_id.prodMk measurable_const)) (fun t => hu t y)
+  simp only [card_univ, Fintype.card_fin] at h
+  simp only [integral_const_mul]
+  rw [h, mul_assoc]
+
+/-- **Splitting off the last constraint.** The quenched average of a function of the last field
+`θ_{m+1}` is an average for the old Gibbs law times the fresh coordinate, tilted by the fresh field
+`c ∑_{k ≤ m} u(θ_k, θ_{m+1})`. -/
+theorem integral_integral_last_eq_integral_tilted_prod {m : ℕ}
+    (hum : Measurable (Function.uncurry u)) (hu : ∀ x y, |u x y| ≤ D)
+    (hsymm : ∀ x y, u x y = u y x) (hc : 0 ≤ c) (q : ℝ) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ}
+    (hfC : ∀ x, |f x| ≤ C) :
+    𝔼ξ⟨f (√q * z (Fin.last m) + √(1 - q) * ξ (Fin.last m))⟩[z, ξ : Fin (m + 1);
+        pairFieldEnergy c u, q] =
+      ∫ ω, ∫ z, ∫ x, f (√q * z + √(1 - q) * x.2)
+        ∂((((Measure.pi fun _ : Fin m => γ).tilted fun ξ =>
+          pairFieldEnergy c u fun k => √q * ω k + √(1 - q) * ξ k).prod γ).tilted fun x =>
+            c * ∑ k, u (√q * ω k + √(1 - q) * x.1 k) (√q * z + √(1 - q) * x.2))
+        ∂γ ∂(Measure.pi fun _ : Fin m => γ) := by
+  have hg : Measurable fun p : ((Fin m → ℝ) × ℝ) × ((Fin m → ℝ) × ℝ) =>
+      f (√q * p.1.2 + √(1 - q) * p.2.2) := hf.comp (by fun_prop)
+  have h := integral_integral_tilted_pairFieldEnergy_succ_eq c √q √(1 - q) hum hsymm
+    (μ := γ) (ν := γ) (h := fun p t => f (√q * p.2 + √(1 - q) * t.2)) hg
+  simp only [MeasurableEquiv.finSuccProd_apply] at h
+  refine h.trans (integral_integral_tilted_prod_eq_integral_tilted_prod_tilted
+    (E := fun z ξ => pairFieldEnergy c u fun k => √q * z k + √(1 - q) * ξ k)
+    (W := fun (p t : (Fin m → ℝ) × ℝ) =>
+      c * ∑ k, u (√q * p.1 k + √(1 - q) * t.1 k) (√q * p.2 + √(1 - q) * t.2))
+    (g := fun p t => f (√q * p.2 + √(1 - q) * t.2))
+    (measurable_pairFieldEnergy_mul_add_mul hum c √q √(1 - q))
+    (measurable_freshPairField hum c √q √(1 - q)) hg
+    (fun z ξ => (le_abs_self _).trans (abs_pairFieldEnergy_le hu _))
+    (fun p t => (le_abs_self _).trans
+      (Finset.abs_mul_sum_le_mul_card_mul_of_abs_le hc univ _ fun k _ => hu _ _))
+    fun p t => hfC _)
+
 /-- **One cavity step for the mean field.** Under `4 e⁴ c (m+1) D ≤ 1`, the mean field with
 `m + 1` constraints is the field operator `U_{c(m+1)}` of (5.46) applied to the mean field with
 `m` constraints, up to `6 c D`. Proof: by exchangeability `g_{m+1}(y) = c(m+1) E⟨u(θ_{m+1}, y)⟩`;
@@ -138,115 +183,37 @@ theorem abs_meanField_succ_sub_tiltedFieldOperator_le {m : ℕ}
       (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (c * (m + 1 : ℕ)) u
       meanField[c, u, q, m] y| ≤ 6 * (c * D) := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
-  let T (z ξ : ℝ) := √q * z + √(1 - q) * ξ
-  have hT : Measurable fun p : ℝ × ℝ => T p.1 p.2 := by fun_prop
-  let P := Measure.pi fun _ : Fin (m + 1) => γ
-  let P₀ := Measure.pi fun _ : Fin m => γ
-  let θ (z ξ : Fin (m + 1) → ℝ) (k : Fin (m + 1)) := √q * z k + √(1 - q) * ξ k
-  let θ₀ (z ξ : Fin m → ℝ) (i : Fin m) := T (z i) (ξ i)
-  let E₀ (z ξ : Fin m → ℝ) := pairFieldEnergy c u (θ₀ z ξ)
-  let F (ω a : Fin m → ℝ) (z ξ : ℝ) := c * ∑ i, u (θ₀ ω a i) (T z ξ)
-  let E (p t : (Fin m → ℝ) × ℝ) := E₀ p.1 t.1 + F p.1 t.1 p.2 t.2
-  have hm1 : c * m * D ≤ c * (m + 1 : ℕ) * D := by gcongr; exact_mod_cast Nat.le_succ m
-  have h4 : (1 : ℝ) ≤ 4 * Real.exp 4 := by linarith [Real.add_one_le_exp (4 : ℝ)]
+  have hT : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
+  have hm1 : c * m * D ≤ c * (m + 1 : ℕ) * D := by gcongr; exact m.le_succ
   have hmD : c * (m + 1 : ℕ) * D ≤ 1 :=
-    (le_mul_of_one_le_left (by positivity) h4).trans hsmall
-  -- measurability
-  have hθ₀ (i : Fin m) : Measurable fun p : (Fin m → ℝ) × (Fin m → ℝ) => θ₀ p.1 p.2 i :=
-    hT.comp (f := fun p : (Fin m → ℝ) × (Fin m → ℝ) => (p.1 i, p.2 i))
-      ((measurable_pi_apply i).comp measurable_fst |>.prodMk
-        ((measurable_pi_apply i).comp measurable_snd))
-  have hE₀ : Measurable (Function.uncurry E₀) :=
-    (measurable_pairFieldSum hum c univ measurable_pi_apply).comp (measurable_pi_iff.mpr hθ₀)
-  have hF : Measurable fun p : (((Fin m → ℝ) × (Fin m → ℝ)) × ℝ) × ℝ =>
-      F p.1.1.1 p.1.1.2 p.1.2 p.2 := by
-    refine (Finset.measurable_sum univ fun i _ => ?_).const_mul c
-    exact hum.comp (((hθ₀ i).comp measurable_fst.fst).prodMk
-      (hT.comp (measurable_fst.snd.prodMk measurable_snd)))
-  have hFb (ω a : Fin m → ℝ) (z ξ : ℝ) : |F ω a z ξ| ≤ 1 := by
-    have h : |F ω a z ξ| ≤ c * m * D := by
-      have := Finset.abs_mul_sum_le_mul_card_mul_of_abs_le hc univ _ fun i _ =>
-        hu (θ₀ ω a i) (T z ξ)
-      rwa [card_univ, Fintype.card_fin] at this
-    exact h.trans (hm1.trans hmD)
-  have hE₀b (z ξ : Fin m → ℝ) : E₀ z ξ ≤ |c| / 2 * (m : ℝ) ^ 2 * D :=
-    (le_abs_self _).trans (by simpa only [E₀, pairFieldEnergy_def, card_univ,
-      Fintype.card_fin] using abs_pairFieldSum_le (c := c) hu (univ : Finset (Fin m)) (θ₀ z ξ))
-  -- the old Gibbs laws as a kernel
-  let κ : Kernel (Fin m → ℝ) (Fin m → ℝ) := ⟨fun z => P₀.tilted (E₀ z), P₀.measurable_tilted hE₀⟩
+    le_one_of_four_mul_exp_four_mul_le_one (by positivity) hsmall
+  have hFb (s : Fin m → ℝ) (x : ℝ) : |c * ∑ k, u (s k) x| ≤ 1 := by
+    have := Finset.abs_mul_sum_le_mul_card_mul_of_abs_le hc univ _ fun k _ => hu (s k) x
+    rw [card_univ, Fintype.card_fin] at this
+    exact this.trans (hm1.trans hmD)
+  have huy : Measurable (u · y) := hum.comp (measurable_id.prodMk measurable_const)
+  -- the second-order cavity estimate for the old Gibbs laws as a kernel
+  let κ : Kernel (Fin m → ℝ) (Fin m → ℝ) :=
+    ⟨fun z => (Measure.pi fun _ : Fin m => γ).tilted fun ξ =>
+      pairFieldEnergy c u fun k => √q * z k + √(1 - q) * ξ k, Measure.measurable_tilted _
+        (measurable_pairFieldEnergy_mul_add_mul hum c √q √(1 - q))⟩
   have : IsMarkovKernel κ := ⟨fun z => isProbabilityMeasure_pi_tilted_pairFieldEnergy hum hu c q z⟩
-  -- (a) exchangeability of the constraints
-  have hexch : meanField[c, u, q, m + 1] y = c * (m + 1 : ℕ) *
-      ∫ z, ∫ ξ, u (θ z ξ (Fin.last m)) y
-        ∂(P.tilted fun ξ => pairFieldEnergy c u (θ z ξ)) ∂P := by
-    have h := integral_integral_pi_tilted_sum_eq_card_mul γ γ
-      (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (by fun_prop)
-      (V := pairFieldEnergy c u) (measurable_pairFieldSum hum c univ measurable_pi_apply)
-      (K := univ) (mem_univ (Fin.last m)) (fun π _ s => pairFieldEnergy_comp_perm c u π s)
-      (f := (u · y)) (hum.comp (measurable_id.prodMk measurable_const)) (fun t => hu t y)
-    simp only [card_univ, Fintype.card_fin] at h
-    change ∫ z, ∫ ξ, c * ∑ k, u (θ z ξ k) y
-      ∂(P.tilted fun ξ => pairFieldEnergy c u (θ z ξ)) ∂P = _
-    simp_rw [integral_const_mul]
-    rw [h, mul_assoc]
-  -- (b) splitting off the last constraint
-  let e := MeasurableEquiv.finSuccProd ℝ m
-  have hmp : MeasurePreserving e P (P₀.prod γ) := measurePreserving_finSuccProd γ m
-  have hEsplit (z ξ : Fin (m + 1) → ℝ) : pairFieldEnergy c u (θ z ξ) = E (e z) (e ξ) := by
-    rw [pairFieldEnergy_eq_init_add c hsymm]
-    simp [θ, E, E₀, F, e, θ₀, T, Fin.init_def]
-  have hlast (z ξ : Fin (m + 1) → ℝ) : u (θ z ξ (Fin.last m)) y = u (T (e z).2 (e ξ).2) y := by
-    simp [θ, e, T]
-  have hEm : Measurable (Function.uncurry E) :=
-    (hE₀.comp (measurable_fst.fst.prodMk measurable_snd.fst)).add (hF.comp
-      ((measurable_fst.fst.prodMk measurable_snd.fst).prodMk measurable_fst.snd |>.prodMk
-        measurable_snd.snd))
-  have hsplit : ∫ z, ∫ ξ, u (θ z ξ (Fin.last m)) y
-        ∂(P.tilted fun ξ => pairFieldEnergy c u (θ z ξ)) ∂P =
-      ∫ p, ∫ t, u (T p.2 t.2) y ∂((P₀.prod γ).tilted (E p)) ∂(P₀.prod γ) := by
-    simp_rw [hlast, hEsplit]
-    exact integral_integral_tilted_comp_of_map_eq hmp.measurable hmp.measurable hmp.map_eq
-      hmp.map_eq (h := fun p t => u (T p.2 t.2) y) («γ» := E)
-      (hum.comp ((hT.comp (measurable_fst.snd.prodMk measurable_snd.snd)).prodMk
-        measurable_const)) hEm
-  -- (c), (d) the joint law of the old configuration and the fresh coordinate
-  have htilt (p : (Fin m → ℝ) × ℝ) : (P₀.prod γ).tilted (E p) =
-      ((κ p.1).prod γ).tilted fun x => F p.1 x.1 p.2 x.2 := by
-    have h1 : (κ p.1).prod γ = (P₀.prod γ).tilted fun x => E₀ p.1 x.1 := by
-      have := Measure.tilted_prod_tilted (μ := P₀) (ν := γ) (f := E₀ p.1) (g := fun _ => 0)
-      rw [show κ p.1 = P₀.tilted (E₀ p.1) from rfl]
-      simpa only [tilted_const, add_zero] using this
-    have hi : Integrable (fun x : (Fin m → ℝ) × ℝ => Real.exp (E₀ p.1 x.1)) (P₀.prod γ) :=
-      integrable_exp_of_ae_le ((hE₀.comp (measurable_const.prodMk measurable_id)).comp
-        measurable_fst).aemeasurable (ae_of_all _ fun x => hE₀b _ _)
-    rw [h1, tilted_tilted hi]
-    rfl
-  have hprod : ∫ p, ∫ t, u (T p.2 t.2) y ∂((P₀.prod γ).tilted (E p)) ∂(P₀.prod γ) =
-      ∫ ω, ∫ z, ∫ x, u (T z x.2) y ∂(((κ ω).prod γ).tilted fun x => F ω x.1 z x.2) ∂γ ∂P₀ := by
-    rw [integral_prod]
-    · simp_rw [htilt]
-    · refine Integrable.of_bound (measurable_integral_tilted_dep hEm
-        (hum.comp ((hT.comp (measurable_fst.snd.prodMk measurable_snd.snd)).prodMk
-          measurable_const))).aestronglyMeasurable D (ae_of_all _ fun p => ?_)
-      have : IsProbabilityMeasure ((P₀.prod γ).tilted (E p)) :=
-        isProbabilityMeasure_tilted_of_ae_le
-          (hEm.comp (measurable_const.prodMk measurable_id)).aemeasurable
-          (ae_of_all _ fun t => add_le_add (hE₀b _ _) (le_of_abs_le (hFb _ _ _ _)))
-      exact abs_integral_le_of_forall_abs_le _ fun t => hu _ y
-  -- (e) the second-order cavity estimate
-  have hcav := abs_integral_integral_integral_tilted_prod_sub_le (κ := κ) (P := P₀) (ρ := γ)
-    (ν := γ) (F := F) hF hFb (G := fun z ξ => meanField[c, u, q, m] (T z ξ))
-    (fun z ξ => rfl) (S := 8 * (c * D)) (fun z ξ =>
-      integral_integral_sq_sub_meanField_le hum hu huc hsymm hc q
-        (by nlinarith [Real.exp_pos 4]) (T z ξ))
-    (f := fun z ξ => u (T z ξ) y) (hum.comp (hT.prodMk measurable_const)) (fun z ξ => hu _ y)
-  -- (f) assembly
-  rw [hexch, hsplit, hprod, tiltedFieldOperator_def, ← mul_sub, abs_mul,
-    abs_of_nonneg (by positivity)]
+  have hcav := abs_integral_integral_integral_tilted_prod_sub_le (κ := κ)
+    (P := Measure.pi fun _ : Fin m => γ) (ρ := γ) (ν := γ)
+    (F := fun z a z' ξ' => c * ∑ k, u (√q * z k + √(1 - q) * a k) (√q * z' + √(1 - q) * ξ'))
+    ((measurable_freshPairField hum c √q √(1 - q)).comp
+      (f := fun p : (((Fin m → ℝ) × (Fin m → ℝ)) × ℝ) × ℝ =>
+        ((p.1.1.1, p.1.2), (p.1.1.2, p.2))) (by fun_prop)) (fun _ _ _ _ => hFb _ _)
+    (G := fun z ξ => meanField[c, u, q, m] (√q * z + √(1 - q) * ξ)) (fun z ξ => rfl)
+    (S := 8 * (c * D)) (fun z ξ => integral_integral_sq_sub_meanField_le hum hu huc hsymm hc q
+      (by nlinarith [Real.exp_pos 4]) (√q * z + √(1 - q) * ξ))
+    (f := fun z ξ => u (√q * z + √(1 - q) * ξ) y) (huy.comp hT) (fun z ξ => hu _ y)
+  rw [meanField_succ_eq_mul_integral_last hum hu,
+    integral_integral_last_eq_integral_tilted_prod hum hu hsymm hc q huy fun x => hu x y,
+    tiltedFieldOperator_def, ← mul_sub, abs_mul, abs_of_nonneg (by positivity)]
   refine (mul_le_mul_of_nonneg_left hcav (by positivity)).trans ?_
-  have : c * (m + 1 : ℕ) * (3 * Real.exp (4 * 1) * D * (8 * (c * D))) =
-      6 * (c * D) * (4 * Real.exp 4 * (c * (m + 1 : ℕ) * D)) := by ring_nf
-  rw [this]
+  rw [show c * (m + 1 : ℕ) * (3 * Real.exp (4 * 1) * D * (8 * (c * D))) =
+      6 * (c * D) * (4 * Real.exp 4 * (c * (m + 1 : ℕ) * D)) by ring_nf]
   exact mul_le_of_le_one_right (by positivity) hsmall
 
 /-- **The mean field is `O(c)`-close to the fixed point of (5.46).** If `4 e⁴ c M D ≤ 1`, then for
@@ -296,11 +263,7 @@ theorem abs_meanField_sub_fieldFixedPoint_le {M : ℕ} (hum : Measurable (Functi
       have hstep : |c * ((m + 1 : ℕ) : ℝ) - c * m| = c := by
         push_cast; rw [mul_add, mul_one, add_sub_cancel_left, abs_of_nonneg hc]
       rw [hstep] at hmove
-      calc _ ≤ |meanField[c, u, q, m] t - fieldFixedPoint u (c * m) q t| +
-            |fieldFixedPoint u (c * m) q t - fieldFixedPoint u (c * (m + 1 : ℕ)) q t| :=
-            abs_sub_le _ _ _
-        _ ≤ 14 * (c * D) + 2 * (c * D) := add_le_add (ih hmM t) hmove
-        _ = 16 * (c * D) := by ring
+      exact ((abs_sub_le _ _ _).trans (add_le_add (ih hmM t) hmove)).trans_eq (by ring)
     have hhalf := abs_tiltedFieldOperator_sub_le_half (μ := γ) (ν := γ) hθ hu hum'
       (by positivity) (hsm _ hm) hgm hγ₁m hg1 hγ₁1 hdist y
     rw [← hγ₁ y] at hhalf

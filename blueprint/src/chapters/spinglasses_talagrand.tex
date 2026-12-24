@@ -3063,6 +3063,7 @@ no rate).  \emph{Status:} fully proved.
 \begin{lemma}[Replica relabelling and the two-replica marginal]
 \label{lem:sg-tal:replica-marginal}
   \lean{MeasureTheory.integral_pi_comp_injective,
+        MeasureTheory.integral_pi_comp_injective_prod,
         MeasureTheory.integral_pi_comp_equiv,
         MeasureTheory.integral_pi_count_tilted_pair}
   \leanok
@@ -3070,13 +3071,15 @@ no rate).  \emph{Status:} fully proved.
 Proposition~1.6.5}
 An $R$-replica Gibbs average is unchanged by a relabelling of the replicas, a function of $n$ replicas
 has the same average among $n+2$ replicas, and a function of two distinct replicas has the average of two
-independent replicas.
+independent replicas. The function of the $n$ replicas may also depend on a product of marks over all
+$n+2$ replicas, if the marks of the added replicas are $1$.
 \end{lemma}
 \begin{proof}
   \leanok
 All three are statements about the finite sum $\sum_\tau\prod_r w(\tau_r)\,\Phi(\tau)$ with $\sum w=1$:
 reindex the sum, sum out the unused coordinates (hypercube product formula), or sum over the fibres of the
 pair of coordinates.
+Marks of added replicas that are equal to $1$ do not change the product of the marks.
 \end{proof}
 
 \begin{lemma}[H\"older's inequality for an iterated average and its use for the cavity bound]
@@ -6031,7 +6034,7 @@ Parts E and F below add the combinations of pair covariances, Lemma~1.8.9, the c
 \item \emph{No $\mathcal R$ notation.}  The error terms of the book's $\mathcal R$ and $O(3)$ are bounded by $K/M^{3/2}$, with $K$ uniform on a uniformly replica symmetric set of parameters $(\beta,h,q)$ (Definition~\ref{def:sg-tal:uniformly-rs}).  This contains the book's case $|\beta|\le\beta_0<1/2$, uniformly in $h$.
 \item \emph{Second-order expansion.}  Instead of the integral Taylor formula in $t=\cos^2s$ the formalization uses the angle $s$ and the fencing lemma \texttt{abs\_sub\_sub\_half\_le\_of\_second\_order}, which needs no continuity of $\nu_t'$ at the endpoints.  The constant in Eq.~(1.216) is $4n^2(n+2)^2\beta^4e^{4(n+4)^2\beta^2}$.
 \item \emph{Fixed point.}  $q$ is a hypothesis $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ (any fixed point), as in the rest of the chapter.
-\item \emph{The AT quantity.}  It is written $1-2q+\hat q=\mathbb E\tanh^4Y-2q+1$; that this equals $\mathbb E\,\mathrm{ch}^{-4}Y$ is not stated in Lean, only $0\le1-2q+\hat q\le1$ (Lemma~\ref{lem:sg-tal:rect-algebra}(c)), so that $\lambda\le\beta^2$.
+\item \emph{The AT quantity.}  It is written $1-2q+\hat q=\mathbb E\tanh^4Y-2q+1$; that this equals $\mathbb E\,\mathrm{ch}^{-4}Y$ is not stated in Lean, only $0\le1-2q+\hat q\le1$ (Lemma~\ref{lem:sg-tal:rect-algebra}(b)), so that $\lambda\le\beta^2$.
 \item \emph{Corollary~1.8.6} is stated for two distinct sites $i\ne j$ of the $(N+1)$-spin system; the book's $\sigma_1,\sigma_2$ are two sites, and by symmetry the value does not depend on the pair.
 \end{itemize}
 \end{remark}
@@ -6157,27 +6160,24 @@ so Lemma~\ref{lem:sg-tal:replica-holder}(c), summed over the $2n^2\cdot2(n+2)^2$
 (a) Reindex the replicas by $\mathrm{Fin}(|R|)$ (\texttt{integral\_pi\_count\_tilted\_reindex}) and use Lemma~1.6.2 for $\mathrm{Fin}\,n$.  (b) Case split on the possible coincidences ($x=a$, $x=b$, $y=a$, $y=b$; seven consistent cases) using $\varepsilon^2=1$.
 \end{proof}
 
-\begin{lemma}[Algebra of the rectangle]
+\begin{lemma}[Ordered pairs, and the coefficient of the rectangle]
 \label{lem:sg-tal:rect-algebra}
-  \lean{SpinGlasses.rect_coeff,
-        SpinGlasses.tanh_fourth_sub_two_add_one_mem_Icc,
+  \lean{SpinGlasses.tanh_fourth_sub_two_add_one_mem_Icc,
         MeasureTheory.integrable_tanh_pow,
         sum_filter_lt_add_swap}
   \leanok
-\talsource{Section~1.8, Lemma~1.8.4: the coefficient $b(2)-2b(1)+b(0)$, and the remark $1-2q+\hat q=\mathbb E\,\mathrm{ch}^{-4}Y$}
-(a) Let $b:\mathbb N\to\mathbb R$, let $x_1,x_2,y_1,y_2$ be replicas and $r\ne s$.  With $\delta_u=1_{u=r}+1_{u=s}\in\{0,1\}$ one has
-$\sum_{u,v}\pm b(\delta_{x_u}+\delta_{y_v})=(b(2)-2b(1)+b(0))(\delta_{x_1}-\delta_{x_2})(\delta_{y_1}-\delta_{y_2})$ (signs $+,-,-,+$).  (b) For every $X:\iota\times\iota\to\mathbb R$ on a finite linear order, $\sum_{a<b}(X_{ab}+X_{ba})=\sum_{a,b}X_{ab}-\sum_aX_{aa}$.  (c) For $w,h\in\mathbb R$: $\mathbb E\tanh^4(wz+h)-2\mathbb E\tanh^2(wz+h)+1=\mathbb E(1-\tanh^2(wz+h))^2\in[0,1]$.
+\talsource{Section~1.8, Lemma~1.8.4: the remark $1-2q+\hat q=\mathbb E\,\mathrm{ch}^{-4}Y$}
+(a) For every $X:\iota\times\iota\to\mathbb R$ on a finite linear order, $\sum_{a<b}(X_{ab}+X_{ba})=\sum_{a,b}X_{ab}-\sum_aX_{aa}$.  (b) For $w,h\in\mathbb R$: $\mathbb E\tanh^4(wz+h)-2\mathbb E\tanh^2(wz+h)+1=\mathbb E(1-\tanh^2(wz+h))^2\in[0,1]$.
 \end{lemma}
 \begin{proof}
   \leanok
-(a) $b(\delta+\delta')$ equals $b(0)+(\delta+\delta')(b(1)-b(0))+\delta\delta'(b(2)-2b(1)+b(0))$ for $\delta,\delta'\in\{0,1\}$ (check the three values); since $\sum_u\pm1=0$ only the last term survives.  (b) The off-diagonal symmetric sum is twice the ordered half.  (c) Expand the square and use $0\le1-\tanh^2\le1$.
+(a) The off-diagonal symmetric sum is twice the ordered half.  (b) Expand the square and use $0\le1-\tanh^2\le1$.
 \end{proof}
 
 \begin{theorem}[Lemma~1.8.4, Eq.~(1.237): the rectangular combination]
 \label{thm:sg-tal:lemma-184}
-  \uses{lem:sg-tal:decoupled-monomials, lem:sg-tal:rect-algebra, thm:sg-tal:prop-181-second, thm:sg-tal:lemma-182-combo, lem:sg-tal:coincidence-sum}
-  \lean{SpinGlasses.sk_cavity_decoupled_rect_monomial,
-        SpinGlasses.sk_cavity_deriv_zero_rect}
+  \uses{thm:sg-tal:prop-181-second, thm:sg-tal:lemma-182-combo, lem:sg-tal:coincidence-sum}
+  \lean{SpinGlasses.sk_cavity_deriv_zero_rect}
   \leanok
 \talsource{Lemma~1.8.4, Eq.~(1.237)}
 Let $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$, and let $i_1,i_2$ be replicas distinct from the replicas $j_1,j_2$ among $n$ replicas.  For every observable $f^-$ of the first $N$ spins of the $n$ replicas, with $f=f^-\cdot(\varepsilon_{i_1}-\varepsilon_{i_2})(\varepsilon_{j_1}-\varepsilon_{j_2})$,
@@ -6937,6 +6937,8 @@ The remaining terms ($R^-\to R$, the last-site error) are $\le3(\Delta+M^{-3/2})
         SpinGlasses.sk_rect_nu_eq,
         SpinGlasses.sk_at_scalar_solution_of_abs,
         SpinGlasses.at_error_bound_of_abs,
+        SpinGlasses.at_error_bound_add_of_abs,
+        SpinGlasses.abs_at_coefficients_le,
         Matrix.abs_atEigenvectorOne_dot_le,
         Matrix.abs_atEigenvectorTwo_dot_le,
         SpinGlasses.abs_at_leading_le,
@@ -7620,15 +7622,16 @@ and $\nu_0$ and the derivative $\nu'_0$ are the cavity averages from
 Section~\ref{sec:sg-tal:second-moment}.
 
 \begin{lemma}[Truncated overlap moments and products]\label{lem:sg-tal:cavity-higher-moments}
-\lean{SpinGlasses.sk_cavity_dev_even_moment_le, SpinGlasses.sk_cavity_prod_sq_le}
+\lean{SpinGlasses.sk_cavity_dev_even_moment_shift_le, SpinGlasses.sk_cavity_prod_sq_le}
 \leanok
 \talsource{Eqs.~(1.296)--(1.297)}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and let $r\in\mathbb N$.
-There is $K_r>0$, independent of $N,\beta,h,q$ and of the finite replica type,
-such that, for $(\beta,h,q)\in\Theta$, every pair $x\ne y$ satisfies
+For each $L\ge0$ there is $K_r>0$, independent of $N,\beta,h,q$ and of the finite replica type,
+such that, for $(\beta,h,q)\in\Theta$, every pair $x\ne y$ and every $q'$ with $|q-q'|\le L/m$ satisfy
 \[
-  \nu((D^-_{xy})^{2r})\le K_r/m^r.
+  \nu((R^-_{xy}-q')^{2r})\le K_r/m^r.
 \]
+The case $q'=q$ is the bound for $D^-_{xy}$.
 For each $k\in\mathbb N$ and $M\in\mathbb R$ there is also $H>0$, independent
 of $N,\beta,h,q$, the replica count and the replica labels, such that
 \[
@@ -7639,9 +7642,9 @@ The pairs may repeat or share indices. The bounded factor $W$ can depend on the 
 \end{lemma}
 \begin{proof}
 \leanok
-\emph{Step 1 (first claim).} By the exact last-spin split, $D^-_{xy}$ differs from $R_{xy}-q$ by at most $1/m$ (because $|\varepsilon_x\varepsilon_y|=1$), and $(a+b)^{2r}\le2^{2r-1}(a^{2r}+b^{2r})$, so
+\emph{Step 1 (first claim).} By the exact last-spin split, $R^-_{xy}-q'$ differs from $R_{xy}-q$ by at most $(L+1)/m$ (because $|\varepsilon_x\varepsilon_y|=1$), and $(a+b)^{2r}\le2^{2r-1}(a^{2r}+b^{2r})$, so
 \[
-\nu\big((D^-_{xy})^{2r}\big)\le2^{2r-1}\Big(\nu\big((R_{xy}-q)^{2r}\big)+m^{-2r}\Big)\le2^{2r-1}\,\frac{K'_r+1}{m^r},
+\nu\big((R^-_{xy}-q')^{2r}\big)\le2^{2r-1}\Big(\nu\big((R_{xy}-q)^{2r}\big)+\frac{(L+1)^{2r}}{m^{2r}}\Big)\le2^{2r-1}\,\frac{K'_r+(L+1)^{2r}}{m^r},
 \]
 by condition (4) of Definition~\ref{def:sg-tal:uniformly-rs} and $m^{-2r}\le m^{-r}$.
 \emph{Step 2 (products).} For a nonempty product, the finite-product inequality $\prod_{j\le k}|u_j|\le\sum_{j\le k}|u_j|^k$ applied to $u_j=(D^-_{a_jb_j})^2$ gives, with $|W|\le M$,
@@ -7652,38 +7655,34 @@ So $H=M^2kK_k$ works; no independence of the factors is assumed. The empty produ
 \end{proof}
 
 \begin{theorem}[Higher-order cavity expansions]\label{thm:sg-tal:cavity-higher-expansion}
-\lean{SpinGlasses.sk_cavity_prod_expansion_uniform,
-SpinGlasses.sk_cavity_prod_old_spin_compare_uniform}
+\lean{SpinGlasses.sk_cavity_expansion_of_sq_le_uniform}
 \leanok
-\uses{lem:sg-tal:cavity-higher-moments}
+\uses{def:sg-tal:uniformly-rs, thm:sg-tal:prop-181-second}
 \talsource{Eqs.~(1.298)--(1.299)}
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Fix a replica count $n$, a degree $k$,
-and a bound $M\in\mathbb R$. There is $C>0$, chosen before $(\beta,h,q)\in\Theta$, $N$, the distinct
-pairs $a_j\ne b_j$ and the bounded factor $W$, such that, for the above $f$,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Fix a replica count $n$, a degree $k$
+and $H\ge0$. There is $C>0$, chosen before $(\beta,h,q)\in\Theta$, $N$ and $f$, such that every observable $f$
+of $n$ replicas with $\nu(f^2)\le H/m^k$ satisfies
 \[
  |\nu(f)-\nu_0(f)|\le \frac C{m^{(k+1)/2}},\qquad
  |\nu(f)-\nu_0(f)-\nu'_0(f)|\le \frac C{m^{(k+2)/2}}.
 \]
-For a pure product of $k$ such factors, evaluating $\nu_0$ on the old spins
-gives the same first bound with the actual old-spin Gibbs average in place of $\nu_0$.
+The book's functions of order $k$ satisfy the hypothesis by Theorem~\ref{thm:sg-tal:cavity-higher-linear-moments}.
 \end{theorem}
 \begin{proof}
 \leanok
-Apply the existing first- and second-order cavity bounds with both Holder exponents equal
-to two. The preceding lemma bounds $\nu(f^2)^{1/2}$ by $\sqrt H\,m^{-k/2}$;
-the full overlap second and fourth moments supply the additional factors
-$m^{-1/2}$ and $m^{-1}$. Enlarge the constants to obtain one positive $C$.
-The analytic bound is exposed for any observable with $\nu(f^2)\le H/m^k$;
-the monomial and linear-combination results use this shared statement.
-For the old-spin form, use the exact decoupled endpoint identity with no last-spin factors.
+Apply the first- and second-order cavity bounds with both H\"older exponents equal
+to two. The hypothesis bounds $\nu(f^2)^{1/2}$ by $\sqrt H\,m^{-k/2}$;
+the second and fourth moments of the overlap supply the additional factors
+$m^{-1/2}$ and $m^{-1}$. The explicit nonnegative coefficients are nondecreasing in $\beta^2$, so they are
+bounded by their values at an upper bound of $\beta^2$ on $\Theta$. Enlarge the constants to obtain one positive $C$.
 \end{proof}
 
 \begin{remark}[Uniformity of the higher-order expansion chain]
 \lean{SpinGlasses.abs_skCavityBUnscaled_le}
 \leanok
 \talsource{Eqs.~(1.298)--(1.302), constants independent of the system size}
-The monomial Taylor bounds, their old-spin comparison, Lemma~1.10.2, its finite
-linear-combination extension and both higher-order corollaries below have the following
+The Taylor bounds, the comparison with the old spins, Lemma~1.10.2 for products of
+linear combinations and both formulas of Corollary~1.10.3 below have the following
 quantifier order. Fix a uniformly replica symmetric set $\Theta$, the replica and factor counts,
 coefficients and distinguished labels. One positive constant works for every $(\beta,h,q)\in\Theta$
 and every $N$. For fixed parameters take a set $\Theta$ with one point. In the signed pair sum the existing bound
@@ -7692,73 +7691,21 @@ $\sum_j|w_j b_j|\le\sup_\Theta\beta^2\,\sum_j|w_j|$, so its error coefficient is
 $\beta,h,q,\widehat q$. No uniformity in unbounded coefficient families is asserted.
 \end{remark}
 
-\begin{lemma}[Higher-order pair expansion]\label{lem:sg-tal:cavity-higher-pair}
-\lean{SpinGlasses.sk_cavity_pair_prod_expansion_uniform}
-\leanok
-\uses{thm:sg-tal:cavity-higher-expansion}
-\talsource{Lemma~1.10.2, Eq.~(1.300)}
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and, for $(\beta,h,q)\in\Theta$, set
-$\widehat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$.
-For fixed $n,k\in\mathbb N$ and $x\ne y$ among the first $n$ replicas,
-there is $C>0$, chosen before $(\beta,h,q)\in\Theta$, $N$ and the pairs defining
-$f^-=\prod_{j=1}^k D^-_{a_jb_j}$ with $a_j\ne b_j$, such that
-\[
-\left|\nu\bigl((\varepsilon_x\varepsilon_y-q)f^-\bigr)
- -\sum_{\ell<\ell'\le n} b(c_{\ell\ell';xy})\nu(f^-D^-_{\ell\ell'})
- +n\sum_{\ell\le n}b(c_{\ell,n+1;xy})\nu(f^-D^-_{\ell,n+1})
- -\frac{n(n+1)}2 b(0)\nu(f^-D^-_{n+1,n+2})\right|
- \le \frac C{m^{(k+2)/2}}.
-\]
-Here $c_{ab;xy}=|\{a,b\}\cap\{x,y\}|$ and
-$b(2)=\beta^2(1-q^2)$, $b(1)=\beta^2(q-q^2)$,
-$b(0)=\beta^2(\widehat q-q^2)$.
-The right-hand averages are full Gibbs averages with two additional replicas.
-\end{lemma}
-\begin{proof}
-\leanok
-The decoupled expectation is zero by the fixed-point equation and independence of the last
-spins. Evaluate the decoupled derivative by the proved pair formula of Section~1.8.
-Each resulting old-spin observable is a product of $k+1$ centered overlaps; apply the
-old-spin comparison above to replace its average by the full average with error
-$C_1m^{-(k+2)/2}$. Reindex the two additional replicas and sum these errors using
-\texttt{Weights.abs\_weighted\_sum\_le}. A valid uniform constant is
-$C_0+C_1\sum_j|w_jb(c_j)|$, where $w_j$ are the three signed replica-family weights.
-\end{proof}
-
 \subsection{Finite linear combinations and Corollary~1.10.3}
 
-The following extension and both displayed formulas of Corollary~1.10.3 are proved.
-They use the full Gibbs averages, rather than assuming an error identity for a Gaussian model.
-
-\begin{lemma}[A linear functional on products of sums]\label{lem:sg-tal:finite-product-bound}
-\lean{LinearMap.abs_apply_prod_sum_le}
-\leanok
-\talsource{Finite multilinearity underlying the paragraph after Eq.~(1.300)}
-Let $\Omega$ be any type, $I$ a finite factor index set, and $I_j$ a finite summand
-index set for each $j\in I$. Let $L:\mathbb R^\Omega\to\mathbb R$ be linear,
-$c_{ji}\in\mathbb R$, $f_{ji}:\Omega\to\mathbb R$, and $E\in\mathbb R$.
-If $|L(\prod_j f_{j,t_j})|\le E$ for every choice $t_j\in I_j$, then
-\[
- \left|L\left(\prod_j\sum_{i\in I_j}c_{ji}f_{ji}\right)\right|
- \le \left(\prod_j\sum_{i\in I_j}|c_{ji}|\right) E.
-\]
-No positivity or independence is required; the index sets may be empty.
-\end{lemma}
-\begin{proof}
-\leanok
-Distribute the product using Mathlib's finite product-of-sums identity,
-apply linearity, and use the existing signed weighted-sum bound.
-The sum of absolute product coefficients is the product of the sums of absolute coefficients.
-\end{proof}
+Lemma~1.10.2 is proved directly for products of finite linear combinations of overlaps, the form
+that the paragraph after Eq.~(1.300) asks for; a product of overlaps is the case of one-term
+combinations. Both displayed formulas of Corollary~1.10.3 follow from it.
 
 \begin{lemma}[Square bounds under finite multilinearity]
 \label{lem:sg-tal:finite-product-square-bound}
 \lean{LinearMap.apply_sq_sum_le, LinearMap.apply_sq_prod_sum_le}
 \leanok
 \talsource{Finite multilinearity and positivity underlying Eq.~(1.297)}
-Let $L:\mathbb R^\Omega\to\mathbb R$ be linear and monotone for the pointwise order.
-With the finite families $c_{ji},f_{ji}$ of Lemma~\ref{lem:sg-tal:finite-product-bound},
-if $L((\prod_j f_{j,t_j})^2)\le E$ for every selection $t$, then
+Let $\Omega$ be any type and let $L:\mathbb R^\Omega\to\mathbb R$ be linear and monotone for the
+pointwise order. Let $I$ be a finite index set of factors and $I_j$ a finite index set of summands
+for each $j\in I$, and let $c_{ji}\in\mathbb R$, $f_{ji}:\Omega\to\mathbb R$ and $E\in\mathbb R$.
+If $L((\prod_j f_{j,t_j})^2)\le E$ for every selection $t$, then
 \[
  L\left(\left(\prod_j\sum_i c_{ji}f_{ji}\right)^2\right)
  \le \left(\prod_j\sum_i|c_{ji}|\right)^2 E.
@@ -7788,38 +7735,35 @@ Apply monotonicity to $f$ and $-f$ for the first estimate, and to $(f-L(f))^2$
 for the second. The square-root identity follows by comparing nonnegative squares.
 \end{proof}
 
-\begin{lemma}[Uniform Taylor errors and arbitrary finite replica indices]
+\begin{lemma}[First-order comparison for finite replica types, and the old spins]
 \label{lem:sg-tal:cavity-uniform-finite}
-\lean{SpinGlasses.sk_cavity_expansion_of_sq_le_uniform,
-SpinGlasses.sk_cavity_lincomb_first_order_finset}
+\lean{SpinGlasses.sk_cavity_lincomb_first_order_finset,
+SpinGlasses.sk_cavity_lincomb_old_spin_compare_uniform}
 \leanok
-\uses{lem:sg-tal:cavity-higher-moments, thm:sg-tal:prop-181-second}
-\talsource{Eqs.~(1.298)--(1.299), uniformly in the parameters}
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), $n,k\in\mathbb N$ and $H\ge0$. There is $C>0$, chosen before
-$\beta,h,q,N,f$, such that for $(\beta,h,q)\in\Theta$ and
-$\nu(f^2)\le H/(N+1)^k$, both Taylor errors are bounded by
-$C/(N+1)^{(k+1)/2}$ and $C/(N+1)^{(k+2)/2}$ respectively.
-For the first-order comparison, the replica type may be any fixed finite type $R$ and
-the product may run over a finite set $s$ of factors. If
-$f=W\prod_{j\in s}\sum_i c_{ji}(R^-_{a_{ji}b_{ji}}-q)$ with $|W|\le M$ and
-$a_{ji}\ne b_{ji}$ for $j\in s$, there is one positive constant, before all the model
-parameters and labels, bounding $|\nu(f)-\nu_0(f)|$ by $C/(N+1)^{(|s|+1)/2}$.
-The finite type $R$, coefficient families, $s$ and $M$ are fixed before this constant.
+\uses{thm:sg-tal:cavity-higher-expansion, lem:sg-tal:cavity-higher-moments, lem:sg-tal:finite-product-square-bound}
+\talsource{Eq.~(1.298), uniformly in the parameters}
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Fix a finite replica type $R$,
+a finite set $s$ of factors, finite coefficient families $c_{ji}$ and $M\in\mathbb R$. There is $C>0$, chosen before
+$(\beta,h,q)\in\Theta$, $N$ and the labels $a_{ji}\ne b_{ji}$ ($j\in s$), with the following two properties.
+(a) If $f=W\prod_{j\in s}\sum_i c_{ji}(R^-_{a_{ji}b_{ji}}-q)$ with $|W|\le M$, then
+$|\nu(f)-\nu_0(f)|\le C/m^{(|s|+1)/2}$. The factor $W$ may depend on the last spins.
+(b) If $W=1$, the same bound holds with $\nu_{\rm old}(f)$ in place of $\nu_0(f)$. Here $\nu_{\rm old}$ is the
+Gibbs average of the system of the first $N$ spins with the coefficient $\beta/\sqrt m$.
 \end{lemma}
 \begin{proof}
 \leanok
-Use the uniform overlap moments on $\Theta$ and bound the explicit nonnegative Taylor
-coefficients, which are nondecreasing in $\beta^2$, by their values at an upper bound of $\beta^2$. For arbitrary $R$, reindex once by $R\simeq\mathrm{Fin}(|R|)$ using
-the existing Gibbs replica equivalence, and apply the subset square-moment bound.
+(a) Reindex the replicas by $R\simeq\mathrm{Fin}(|R|)$, bound $\nu(f^2)$ with the square bound for products of
+linear combinations, and use the first estimate of Theorem~\ref{thm:sg-tal:cavity-higher-expansion}.
+(b) For $W=1$ the observable depends only on the old spins, and $\nu_0(f)=\nu_{\rm old}(f)$ by the exact formula for the
+decoupled endpoint.
 \end{proof}
 
-\begin{theorem}[Moment and Taylor bounds for the full product class]
+\begin{theorem}[Square bound for the full product class]
 \label{thm:sg-tal:cavity-higher-linear-moments}
-\lean{SpinGlasses.sk_cavity_lincomb_sq_le, SpinGlasses.sk_cavity_expansion_of_sq_le_uniform}
+\lean{SpinGlasses.sk_cavity_lincomb_sq_le}
 \leanok
-\uses{lem:sg-tal:finite-product-square-bound, lem:sg-tal:cavity-higher-moments, lem:sg-tal:cavity-uniform-finite,
-thm:sg-tal:cavity-higher-expansion}
-\talsource{Eqs.~(1.297)--(1.299), functions of order $k$}
+\uses{lem:sg-tal:finite-product-square-bound, lem:sg-tal:cavity-higher-moments}
+\talsource{Eq.~(1.297), functions of order $k$}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). For fixed finite coefficient families, let
 \[
  f=W\prod_{j=1}^k\sum_{i\in I_j}c_{ji}D^-_{a_{ji}b_{ji}},
@@ -7827,15 +7771,13 @@ Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:un
 \]
 The second-moment estimate $\nu(f^2)\le H/m^k$ holds with $H>0$ chosen
 before the size, replica count and labels, and $W$, uniformly for $(\beta,h,q)\in\Theta$.
-For a fixed replica count $n$, the two Taylor estimates of
-Theorem~\ref{thm:sg-tal:cavity-higher-expansion} hold for this $f$, with one
-positive constant before $(\beta,h,q)\in\Theta$, $N$, the labels and $W$.
+So for a fixed replica count both estimates of Theorem~\ref{thm:sg-tal:cavity-higher-expansion} hold for this $f$.
 \end{theorem}
 \begin{proof}
 \leanok
-Use the positive linear functional $L(g)=\nu(W^2g)$ and the monomial square bounds.
-If $H_0$ is the monomial constant, $1+H_0(\prod_j\sum_i|c_{ji}|)^2$ is a valid
-positive square-bound constant. Lemma~\ref{lem:sg-tal:cavity-uniform-finite} for $f$ with this square bound gives the two Taylor estimates.
+Use the positive linear functional $L(g)=\nu(W^2g)$ and the square bounds for products of overlaps.
+If $H_0$ is the constant for these products, $1+H_0(\prod_j\sum_i|c_{ji}|)^2$ is a valid
+positive constant.
 The factor $W$ may depend on the last spins; no extra independence is imposed.
 \end{proof}
 
@@ -7843,38 +7785,49 @@ The factor $W$ may depend on the last spins; no extra independence is imposed.
 \label{lem:sg-tal:cavity-higher-linear}
 \lean{SpinGlasses.sk_cavity_pair_lincomb_expansion_uniform}
 \leanok
-\uses{lem:sg-tal:finite-product-bound, lem:sg-tal:cavity-higher-pair}
-\talsource{Paragraph following Eq.~(1.300)}
+\uses{thm:sg-tal:cavity-higher-expansion, thm:sg-tal:cavity-higher-linear-moments, lem:sg-tal:cavity-uniform-finite, thm:sg-tal:lemma-182-combo}
+\talsource{Lemma~1.10.2, Eq.~(1.300), and the paragraph after it}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and, for $(\beta,h,q)\in\Theta$, set
 $\widehat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$.
 Fix $n,k\in\mathbb N$, $x\ne y$ among the first $n$ replicas, finite sets $I_j$
-and coefficients $c_{ji}\in\mathbb R$ for $1\le j\le k$.
-The conclusion of Lemma~\ref{lem:sg-tal:cavity-higher-pair} holds for
+and coefficients $c_{ji}\in\mathbb R$ for $1\le j\le k$. There is $C>0$, chosen before $(\beta,h,q)\in\Theta$, $N$
+and all the replica labels $a_{ji}\ne b_{ji}$, such that
+$f^-=\prod_{j=1}^k\sum_{i\in I_j}c_{ji}D^-_{a_{ji}b_{ji}}$ satisfies
 \[
- f^-=\prod_{j=1}^k\sum_{i\in I_j}c_{ji}D^-_{a_{ji}b_{ji}},\qquad a_{ji}\ne b_{ji},
+\left|\nu\bigl((\varepsilon_x\varepsilon_y-q)f^-\bigr)
+ -\sum_{\ell<\ell'\le n} b(c_{\ell\ell';xy})\nu(f^-D^-_{\ell\ell'})
+ +n\sum_{\ell\le n}b(c_{\ell,n+1;xy})\nu(f^-D^-_{\ell,n+1})
+ -\frac{n(n+1)}2 b(0)\nu(f^-D^-_{n+1,n+2})\right|
+ \le \frac C{m^{(k+2)/2}}.
 \]
-with one positive error constant chosen before $(\beta,h,q)\in\Theta$, $N$ and all the replica labels $a_{ji},b_{ji}$.
-The error is $C m^{-(k+2)/2}$, where $m=N+1$.
+Here $c_{ab;xy}=|\{a,b\}\cap\{x,y\}|$ and
+$b(2)=\beta^2(1-q^2)$, $b(1)=\beta^2(q-q^2)$,
+$b(0)=\beta^2(\widehat q-q^2)$.
+The right-hand averages are full Gibbs averages with two additional replicas.
 \end{lemma}
 \begin{proof}
 \leanok
-The difference between the two sides of (1.300) is a linear functional of the old-spin
-observable $f^-$. Linearity of the finite Gibbs averages is valid for every observable;
-the disorder integrability follows from the existing deterministic-observable Gibbs API.
-Apply Lemma~\ref{lem:sg-tal:finite-product-bound} to the monomial bound.
-If $C_0$ is the monomial constant, $1+C_0\prod_j\sum_i|c_{ji}|$ is a valid positive constant.
+The function $f=(\varepsilon_x\varepsilon_y-q)f^-$ satisfies the square bound with $M=2$, so the second estimate of
+Theorem~\ref{thm:sg-tal:cavity-higher-expansion} applies. The term $\nu_0(f)$ is zero by the fixed-point equation and
+the independence of the last spins, and Theorem~\ref{thm:sg-tal:lemma-182-combo} gives $\nu_0'(f)$ as the same signed sum
+with averages over the old spins. In each of these averages the observable $f^-D^-_{\ell\ell'}$ is again a product of
+linear combinations, with $k+1$ factors: the new factor is a combination with one term. So
+Lemma~\ref{lem:sg-tal:cavity-uniform-finite}(b) replaces its average by the full average with an error
+$C_1m^{-(k+2)/2}$. The coefficients of the signed sum are bounded on $\Theta$.
 \end{proof}
 
 \begin{corollary}[Rectangular and third-replica formulas]
 \label{cor:sg-tal:cavity-higher-rect-third}
-\lean{SpinGlasses.sk_cavity_replica_pair_sum_rect, SpinGlasses.sk_cavity_rect_lincomb_expansion_uniform,
+\lean{SpinGlasses.sk_cavity_pair_lincomb_expansion_rows_uniform,
+SpinGlasses.sk_cavity_contrast_expansion_uniform,
+SpinGlasses.sk_cavity_rect_lincomb_expansion_uniform,
 SpinGlasses.sk_cavity_sub_third_lincomb_expansion_uniform}
 \leanok
-\uses{lem:sg-tal:cavity-higher-linear}
+\uses{lem:sg-tal:cavity-higher-linear, lem:sg-tal:coincidence-sum}
 \talsource{Corollary~1.10.3, Eqs.~(1.301)--(1.302)}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), and let $f^-$
 be the above product of $k$ finite linear combinations with fixed coefficients.
-For four distinct replica labels $1,2,3,4$ there is $C>0$, independent of $(\beta,h,q)\in\Theta$, of $N$ and of the
+For replica labels $1,2,3,4$ such that each of $1,2$ differs from each of $3,4$ there is $C>0$, independent of $(\beta,h,q)\in\Theta$, of $N$ and of the
 labels in $f^-$, such that
 \[
  \left|\nu((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4)f^-)
@@ -7893,24 +7846,35 @@ and
 \]
 is at most $C'm^{-(k+2)/2}$. Here the finite sum is over the other original replicas.
 All averages are full $m$-spin Gibbs averages; replicas are added when needed.
-The rectangular conclusion is stated on the original replica space: the two auxiliary
-replicas are removed by the existing Gibbs marginal theorem. The third-replica formula
-still uses the local kernel $J_{ab}=\nu(f^-D^-_{ab})$ on the enlarged replica space.
-Linearity gives the displayed formulas.
+The averages that contain only the original replicas are stated on the original replica space. In the
+second formula the terms $\nu(D^-_{i\ell}f^-)$ and $\nu(D^-_{i,n+1}f^-)$ are averages with two extra replicas.
 \end{corollary}
 \begin{proof}
 \leanok
-Subtract four applications of the pair expansion for the rectangle, and two for the
-third-replica difference. The exact coincidence algebra and signed replica-family sum
-from Section~1.8 apply to the symmetric full-Gibbs kernel $J$.
-The new rectangular identity works for every symmetric kernel and every real coefficient
-function $b$, with no probabilistic assumptions. It follows by subtracting two instances
-of the existing third-replica regrouping and splitting the two filtered sums.
-For the second formula, Gibbs replica replacement and the stated independence hypothesis
-give $J_{i3}=J_{i,n+1}$ for $i=1,2$. The existing coefficient split then yields
-$b(2)-4b(1)+3b(0)=\beta^2(1-4q+3\widehat q)$ and
-$b(1)-b(0)=\beta^2(q-\widehat q)$. The sums of the four or two positive error constants
-bound the respective remainders.
+\emph{Step 1 (the sum over the pairs).} Put $J(u,v)=\nu(f^-D^-_{uv})$, with two extra replicas, and
+$R_u=\sum_{l\le n,\,l\ne u}J(u,l)-n\,J(u,n+1)$. By Lemma~\ref{lem:sg-tal:coincidence-sum}(b) the signed sum in
+Lemma~\ref{lem:sg-tal:cavity-higher-linear} equals
+\[
+ \beta^2\bigl((1-2q+\widehat q)J(x,y)+(q-\widehat q)(R_x+R_y)+(\widehat q-q^2)S\bigr),
+\]
+where $S$ does not depend on $x$ and $y$.
+\emph{Step 2 (combinations of weight zero).} Take finitely many pairs $x_i\ne y_i$ and weights $w_i$ with
+$\sum_iw_i=0$, and add the expansions with these weights. The term with $S$ and the centering $q$ cancel, so
+\[
+ \nu\Bigl(f^-\sum_iw_i\varepsilon_{x_i}\varepsilon_{y_i}\Bigr)
+ =\beta^2(1-2q+\widehat q)\,\nu\Bigl(f^-\sum_iw_iR^-_{x_iy_i}\Bigr)
+ +\beta^2(q-\widehat q)\sum_iw_i(R_{x_i}+R_{y_i})+O(m^{-(k+2)/2}).
+\]
+\emph{Step 3 (rectangle).} The pairs are $(1,3),(1,4),(2,3),(2,4)$ with the weights $1,-1,-1,1$. Every replica occurs in
+two pairs with opposite weights, so the sum of the $R$ terms is zero.
+\emph{Step 4 (third replica).} The pairs are $(1,3)$ and $(2,3)$ with the weights $1,-1$. The $R$ terms give $R_1-R_2$.
+Since $f^-$ does not depend on the third replica, $J(i,3)=J(i,n+1)$ for $i=1,2$. By the symmetry of $J$ the terms $J(1,2)$ and
+$J(2,1)$ cancel. So
+\[
+ R_1-R_2=\sum_{\ell\notin\{1,2,3\}}\bigl(J(1,\ell)-J(2,\ell)-J(1,n+1)+J(2,n+1)\bigr)-2\bigl(J(1,3)-J(2,3)\bigr),
+\]
+because $n-(n-3)=3$ copies of $J(i,n+1)$ remain and one of them is cancelled by $J(i,3)$. The coefficient of
+$J(1,3)-J(2,3)$ is $1-2q+\widehat q-2(q-\widehat q)=1-4q+3\widehat q$.
 \end{proof}
 
 \subsection{Replacing Gibbs means in arbitrary mixed products}
@@ -8229,108 +8193,99 @@ positivity of $\nu$, and apply the preceding estimate with $d=1$. The higher-ord
 remainder in the last-site step is the case $d=2$ of the same estimate.
 \end{proof}
 
-\begin{lemma}[Decoupled rectangular contraction against a finite pair combination]
+\begin{lemma}[Decoupled contraction of two combinations of spin pairs]
 \label{lem:sg-tal:rectangular-linear-contraction}
-\lean{SpinGlasses.sk_cavity_decoupled_rect_lincomb}
+\lean{SpinGlasses.sk_cavity_decoupled_endpoint_pair_cov_lincomb}
 \leanok
-\talsource{Decoupled-factor computation in the proof of Eq.~(1.312)}
-Let $R,I$ be finite types, $c_i\in\mathbb R$, and $a_i\ne b_i$ labels in $R$.
-Let $x_1,x_2$ each differ from $y_1,y_2$, let $G$ be any observable of the old spins,
-and assume $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ for deterministic $\beta,h$.
-Write $a=1-2q+\widehat q$ and
+\uses{lem:sg-tal:decoupled-monomials}
+\talsource{Decoupled-factor computations in the proofs of Eqs.~(1.312) and~(1.316)}
+Let $R$ be a finite replica type, $w_i,c_l\in\mathbb R$ finite families, and $x_i\ne y_i$, $a_l\ne b_l$ labels in $R$.
+Let $G$ be any observable of the old spins and assume $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$.
+With $\widehat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$ and $b(2)=1-q^2$, $b(1)=q-q^2$, $b(0)=\widehat q-q^2$,
 \[
- D_x(u,v)=\mathbf1_{x_1=u}+\mathbf1_{x_1=v}
-             -\mathbf1_{x_2=u}-\mathbf1_{x_2=v},
+ \nu_0\Bigl(G\sum_iw_i(\varepsilon_{x_i}\varepsilon_{y_i}-q)\sum_lc_l\varepsilon_{a_l}\varepsilon_{b_l}\Bigr)
+ =\Bigl(\sum_{i,l}w_ic_l\,b\bigl(|\{x_i,y_i\}\cap\{a_l,b_l\}|\bigr)\Bigr)\nu_{\rm old}(G).
 \]
-and define $D_y$ analogously. Then
-\[
- \nu_0\left(G(\varepsilon_{x_1}-\varepsilon_{x_2})
-                 (\varepsilon_{y_1}-\varepsilon_{y_2})
-                 \sum_{i\in I}c_i\varepsilon_{a_i}\varepsilon_{b_i}\right)
- = a\left(\sum_{i\in I}c_i D_x(a_i,b_i)D_y(a_i,b_i)\right)\nu_{\rm old}(G).
-\]
-Here $\widehat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$ and $\nu_{\rm old}$ retains
-the coupling $\beta/\sqrt{N+1}$. No high-temperature assumption is needed for this
-exact identity. The fresh-factor specialization and its multiplicity form are given below.
+Here $\nu_{\rm old}$ is the average over the old spins with the coefficient $\beta/\sqrt{N+1}$. No
+high-temperature assumption is needed for this exact identity.
 \end{lemma}
 \begin{proof}
 \leanok
-Distribute the finite linear combination by the existing nested-Gibbs linearity theorem,
-apply the rectangular monomial identity to each summand, and factor the common old-spin
-average and $1-2q+\widehat q$. No quartic-moment enumeration is repeated.
+By linearity it is enough to consider one pair in each sum. There the old and the last spins are independent, and
+$\nu_0((\varepsilon_x\varepsilon_y-q)\varepsilon_a\varepsilon_b)$ is $1$, $q$ or $\widehat q$ minus $q^2$, according to the
+number of coincidences.
 \end{proof}
 
-\begin{lemma}[Fresh-factor specialization of the decoupled contraction]
+\begin{lemma}[Contraction coefficients of two flagged factors]
 \label{lem:sg-tal:fresh-factor-contraction}
-\lean{SpinGlasses.sk_cavity_decoupled_fresh_factor}
+\lean{SpinGlasses.sum_flagged_spin_pairs, SpinGlasses.abs_flagged_factor_le, SpinGlasses.flagged_coincidence_sum}
 \leanok
-\uses{lem:sg-tal:rectangular-linear-contraction}
-\talsource{The coefficient and zero computations preceding Eq.~(1.312)}
-Let $R,J$ be finite types and let the replica labels be $R\sqcup(J\sqcup J)$.
-Write $j^0,j^1$ for the two fresh labels of $j\in J$. Fix $x\ne y$ in $R$ and
-$p\ne u$ in $J$. Put $e_0=(\varepsilon_x-\varepsilon_{p^0})
-(\varepsilon_y-\varepsilon_{p^1})$ and let
+\talsource{The coefficient and zero computations preceding Eqs.~(1.312) and~(1.316)}
+Let $R,J$ be replica and factor types, and let the replica labels be $R\sqcup(J\sqcup J)$.
+Write $j^0,j^1$ for the two fresh labels of $j\in J$. A factor $j$ with Boolean flags $L,S$ and original labels $a,b\in R$ has
+the last-site part
 \[
- e_u=(L?(\varepsilon_a-\varepsilon_{u^0}):\varepsilon_{u^0})
-     (S?(\varepsilon_b-\varepsilon_{u^1}):\varepsilon_{u^1}),
+ e_j=\bigl(L\,?\,\varepsilon_a-\varepsilon_{j^0}:\varepsilon_{j^0}\bigr)
+     \bigl(S\,?\,\varepsilon_b-\varepsilon_{j^1}:\varepsilon_{j^1}\bigr).
 \]
-where $L,S$ are Boolean flags and $a\ne b$ is required only if both flags are true.
-Assume $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ and put
-$\alpha=1-2q+\mathbb E\tanh^4(\beta\sqrt q\,z+h)$. For every old-spin observable $G$,
+The flags $(1,1)$, $(1,0)$ and $(0,0)$ are the pair, single and global factors.
+
+(a) $e_j$, minus $q$ if both flags are false, is a combination $\sum_{i\in\{0,1\}^2}c_i(\varepsilon_{x_i}\varepsilon_{y_i}-q)$
+of four centered pairs with coefficients in $\{-1,0,1\}$, and $|e_j|\le4$.
+
+(b) Let $p\ne u$ be two factors, with flags $(1,T)$ and labels $x,y$ for $p$ and flags $(L,S)$ and labels $a,b$ for $u$.
+Assume that the two labels of a pair factor are distinct, that two pair factors do not have the same labels in opposite order
+($x=b$, $y=a$), and, if $T=0$, that $S=1$ implies $L=1$. For every $f:\mathbb N\to\mathbb R$, the sum of
+$c_ic'_l\,f(\text{number of coincidences of the pairs }i\text{ and }l)$ over the four pairs $i$ of $p$ and the four pairs $l$ of $u$ is
 \[
- \nu_0(G e_0 e_u)=\alpha\,\delta_u\,\nu_{\rm old}(G),\qquad
- \delta_u=\begin{cases}
- \mathbf1_{x=a,\,y=b}+\mathbf1_{x=b,\,y=a},&L=S=\mathrm{true},\\
- 0,&\text{otherwise}.
+ \begin{cases}
+  f(2)-2f(1)+f(0),& T=L=S=1,\ a=x,\ b=y,\\
+  f(1)-f(0),& T=S=0,\ L=1,\ a=x,\\
+  0,&\text{otherwise.}
  \end{cases}
 \]
-There is no high-temperature restriction for this exact identity. The cases
-$(L,S)=(\mathrm{true},\mathrm{true})$, $(\mathrm{true},\mathrm{false})$ and
-$(\mathrm{false},\mathrm{false})$ are the source pair, single and global factors.
+For $f=b$ of Lemma~\ref{lem:sg-tal:rectangular-linear-contraction} the two values are $1-2q+\widehat q$ and $q-\widehat q$.
 \end{lemma}
 \begin{proof}
 \leanok
-Expand $e_u$ into at most four spin pairs, apply the preceding linear-combination
-contraction, and simplify only its incidence coefficients using the disjoint sum labels.
-The sixteen-term spin-moment expansion is not repeated.
+(a) Expand the product. The four coefficients add to $0$ if a flag is true, so $q$ cancels.
+(b) The fresh labels of $p$ and $u$ are different from each other and from all original labels, so only the original labels can
+coincide. Distinguish the cases of the flags and of the equalities $x=a$, $x=b$, $y=a$, $y=b$.
 \end{proof}
 
-\begin{theorem}[Quantitative contractions and the finite pairing sum for term I]
+\begin{theorem}[Quantitative contraction of two flagged factors]
 \label{thm:sg-tal:term-I-pairing-sum}
-\lean{SpinGlasses.sk_cavity_fresh_factor_product_compare,
-SpinGlasses.sk_cavity_fresh_term_sum_compare}
+\lean{SpinGlasses.sk_cavity_prod_contraction_compare,
+SpinGlasses.sk_cavity_flagged_contraction_uniform}
 \leanok
-\uses{lem:sg-tal:cavity-uniform-finite, lem:sg-tal:fresh-factor-contraction}
-\talsource{First two lines of the evaluation of I preceding Eq.~(1.312)}
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Fix finite replica types, coefficient families and a finite collection
-of products $G_i$ of $k$ truncated centered overlap factors. Each factor may be a finite
-linear combination, with distinct labels within each constituent overlap. Fix a leading
-pair $e_0$ and other factors $e_i$ with different fresh labels and coefficients $\delta_i$
-as above. There is $C>0$, chosen before $\beta,h,q,N$ and the replica labels, such that
-for $(\beta,h,q)\in\Theta$, with $m=N+1$,
+\uses{lem:sg-tal:cavity-uniform-finite, lem:sg-tal:rectangular-linear-contraction, lem:sg-tal:fresh-factor-contraction}
+\talsource{First two lines of the evaluation of I preceding Eq.~(1.312), and Eq.~(1.316)}
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}).
+
+(a) Fix finite replica and factor types and coefficient families. There is $C>0$, chosen before $(\beta,h,q)\in\Theta$, $N$, the
+labels, $W$ and $a$, with the following property. Let $G$ be a product of $k$ linear combinations of truncated centered overlaps,
+with distinct labels in every overlap, and let $W$ be a function of the last spins with $|W|\le16$. If
+$\nu_0(GW)=a\,\nu_{\rm old}(G)$ with $|a|\le2$, then $|\nu(GW)-a\,\nu(G)|\le C\,m^{-(k+1)/2}$, $m=N+1$.
+
+(b) Let $J$ be a finite set of flagged factors and $U_j^-$, $e_j$ their truncated and last-site parts, as in
+Theorem~\ref{thm:sg-tal:term-I-multiplicity}. Let $p$ be a pair or a single factor and $u\ne p$. There is $C>0$, chosen
+before $(\beta,h,q)\in\Theta$, $N$ and the labels, such that, under the conditions on the labels and flags in
+Lemma~\ref{lem:sg-tal:fresh-factor-contraction}(b),
 \[
- |\nu(G_i e_0 e_i)-\alpha\delta_i\nu(G_i)|\le C_i m^{-(k+1)/2},
+ \Bigl|\nu\Bigl(e_pe_u\prod_{j\ne p,u}U_j^-\Bigr)-\alpha\,\delta_u\,\nu\Bigl(\prod_{j\ne p,u}U_j^-\Bigr)\Bigr|
+ \le \frac{C}{m^{(|J|-1)/2}}.
 \]
-and, for the finite sum over $i$,
-\[
- \left|\frac1m\sum_i\nu(G_i e_0 e_i)
-       -\frac{\alpha}{m}\sum_i\delta_i\nu(G_i)\right|
- \le C m^{-(k+3)/2}.
-\]
-The products $G_i$ may use different finite subsets of the same coefficient family,
-provided their factor counts are all $k$. Here $k$ counts factors after deleting the
-leading and contracted factors; for a nonempty source sum the total is $k+2$. The second
-estimate therefore has precisely the source error $O(k_{\rm source}+1)$. Empty sums are
-included directly and do not require a subtraction of two from a smaller factor count.
+Here $\alpha=1-2q+\widehat q$ if $p$ is a pair and $\alpha=q-\widehat q$ if $p$ is single, and $\delta_u$ is $1$ if $u$ is a factor
+of the same type with the same labels as $p$, and $0$ otherwise.
 \end{theorem}
 \begin{proof}
 \leanok
-The spin weight $|e_0e_i|$ is at most $16$. Use the uniform first-order comparison for
-that weight and for weight $1$. The exact decoupled contraction evaluates the weighted
-endpoint; the unweighted endpoint is the old-spin average. Since $|\alpha|\le1$ and
-$|\delta_i|\le2$, their errors are bounded by $C_{16}+2C_1$.
-Sum these errors and multiply by $1/m$, using
-$m^{(k+3)/2}=m\,m^{(k+1)/2}$. No asymptotic expansion is assumed as an input.
+(a) By Lemma~\ref{lem:sg-tal:cavity-uniform-finite}(a) with the weight $W$, $\nu(GW)$ is $\nu_0(GW)=a\,\nu_{\rm old}(G)$ up to
+$C_1m^{-(k+1)/2}$, and by part (b) of that lemma $\nu_{\rm old}(G)$ is $\nu(G)$ up to $C_2m^{-(k+1)/2}$. So $C=C_1+2C_2$ works.
+(b) Take $W=e_pe_u$; then $|W|\le16$ by Lemma~\ref{lem:sg-tal:fresh-factor-contraction}(a).
+Lemma~\ref{lem:sg-tal:rectangular-linear-contraction}, with the combination for $p$ centered and the one for $u$ not, and
+Lemma~\ref{lem:sg-tal:fresh-factor-contraction}(b) give the exact value of $\nu_0(GW)$ with $a=\alpha\delta_u$. The other factors
+are $|J|-2$ products of linear combinations.
 \end{proof}
 
 \begin{lemma}[Deleted fresh products with equal conditional factors]
@@ -8371,16 +8326,20 @@ The overlap-kernel specialization follows by equality of those kernels.
 
 \begin{theorem}[The multiplicity form of term I]
 \label{thm:sg-tal:term-I-multiplicity}
-\lean{Finset.sum_centered_pairs_eq_fresh_overlap, SpinGlasses.sk_cavity_term_I_multiplicity}
+\lean{Finset.sum_centered_pairs_eq_fresh_overlap, SpinGlasses.sk_cavity_term_I_multiplicity,
+SpinGlasses.abs_inv_succ_mul_sum_erase_sub_class_card_mul_le}
 \leanok
 \uses{thm:sg-tal:term-I-pairing-sum, lem:sg-tal:fresh-deletion-equality}
-\talsource{Eq.~(1.312)}
-Let $R$ be a finite linearly ordered replica type and $J$ a finite factor type with
-distinguished $p\in J$. Fix Boolean flags $L_j,S_j$ with $L_p=S_p=1$.
-For each $j$ with $L_j=S_j=1$, assume $a_j<b_j$ in $R$.
+\talsource{Eqs.~(1.312) and~(1.316)}
+Let $R$ be a finite replica type and $J$ a finite factor type with
+distinguished $p\in J$. Fix Boolean flags $L_j,S_j$ with $L_p=1$, so that $p$ is a pair ($S_p=1$) or a single
+factor ($S_p=0$).
+For each $j$ with $L_j=S_j=1$, assume $a_j\ne b_j$. If $S_p=1$, assume that no pair factor $u$ has the
+labels of $p$ in the opposite order ($a_u=b_p$, $b_u=a_p$); this holds if $a_j<b_j$ for all pair factors.
+If $S_p=0$, assume that $S_j=1$ implies $L_j=1$.
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). There is $C>0$, chosen before
-$\beta,h,q,N,a,b$, such that the following holds for $(\beta,h,q)\in\Theta$. Put $m=N+1$ and
-$\alpha=1-2q+\mathbb E\tanh^4(\beta\sqrt q\,z+h)$.
+$\beta,h,q,N,a,b$, such that the following holds for $(\beta,h,q)\in\Theta$. Put $m=N+1$,
+$\widehat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$, and $\alpha=1-2q+\widehat q$ if $S_p=1$, $\alpha=q-\widehat q$ if $S_p=0$.
 Use the full $m$-spin SK average $\nu$ on the replica type $R\sqcup(J\sqcup J)$;
 write $j_L,j_R$ for the two fresh labels of factor $j$. Define
 \[
@@ -8396,7 +8355,7 @@ write $j_L,j_R$ for the two fresh labels of factor $j$. Define
  e_j=d_j^L(N)d_j^S(N),\qquad
  G_u=\prod_{j\in J\setminus\{p,u\}}U_j^-.
 \]
-Let $M=\{u\in J:L_u=S_u=1,\ a_u=a_p,\ b_u=b_p\}$ and choose $u_0\in J$,
+Let $M$ be the set of the factors $u\in J$ with $L_u=1$, $S_u=S_p$, $a_u=a_p$ and, if $S_p=1$, also $b_u=b_p$. Choose $u_0\in J$,
 requiring $u_0\in M\setminus\{p\}$ whenever that set is nonempty. Then
 \[
  \left|m^{-1}\sum_{u\ne p}\nu(G_u e_p e_u)
@@ -8404,7 +8363,7 @@ requiring $u_0\in M\setminus\{p\}$ whenever that set is nonempty. Then
  \le \frac{C}{m^{(|J|+1)/2}}.
 \]
 The leading factor belongs to $M$. Thus $|M|-1$ is exactly the number of other
-matching pairs, including zero; no second matching factor is assumed to exist.
+matching factors, including zero; no second matching factor is assumed to exist.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8413,9 +8372,8 @@ $\{0,1\}^2$. The coefficient in each coordinate is $2i-1$ when its flag is true
 and $i$ otherwise. Their product gives the four coefficients. The centering terms
 cancel unless both flags are false. This identity is valid over any commutative ring,
 for any finite coordinate type and observable, and is formalized separately from SK.
-Apply the finite pairing-sum theorem to the $|J|-2$ remaining factors for each $u\ne p$.
-The ordered-pair hypotheses exclude the reversed match, leaving precisely the
-indicator of $u\in M\setminus\{p\}$. The deleted-product identity makes every surviving
+Apply Theorem~\ref{thm:sg-tal:term-I-pairing-sum}(b) for each $u\ne p$; its coefficient is
+$\alpha$ times the indicator of $u\in M\setminus\{p\}$. The deleted-product identity makes every surviving
 expectation equal to $\nu(G_{u_0})$, even when a conditional factor vanishes.
 Use a filtered sum and the sum of a constant to count the class. If it is empty,
 the filtered sum and multiplicity both vanish. The case $|J|=1$ also has an empty
@@ -8582,72 +8540,11 @@ coefficient $A^2/(N+1)$ with $A^2$ bounded on $\Theta$. Apply Theorem~\ref{thm:s
 $P$ the pair flag and label $(a_j,b_j)$.
 \end{proof}
 
-\begin{theorem}[Decoupled contraction of a leading single factor]
-\label{thm:sg-tal:single-contraction}
-\lean{SpinGlasses.sk_cavity_decoupled_single_monomial, SpinGlasses.sk_cavity_decoupled_single_lincomb, SpinGlasses.sk_cavity_decoupled_fresh_single}
-\leanok
-\talsource{Proposition~1.10.5, the evaluation of $\nu_0(\varepsilon(1)\varepsilon(v))=q-\hat q$ behind (1.316)}
-Let $x_1,x_2,y$ be replicas with $x_1\ne y\ne x_2$, and $(a_i,b_i)_i$ finitely many pairs with
-$a_i\ne b_i$ and $y\notin\{a_i,b_i\}$. For an arbitrary observable $G$ of the old spins, the
-decoupled endpoint average of
-$G\,(\varepsilon_{x_1}-\varepsilon_{x_2})\,\varepsilon_y\sum_ic_i\varepsilon_{a_i}\varepsilon_{b_i}$
-equals
-\[
- (q-\hat q)\sum_ic_i\big(\#(\{x_1\}\cap\{a_i,b_i\})-\#(\{x_2\}\cap\{a_i,b_i\})\big)
- \cdot\nu_0(G),\qquad \hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h).
-\]
-Here $q$ is the fixed point of (1.74). This is the single-type analogue of the coefficient
-$1-2q+\hat q$ of the rectangular factor.
-For fresh flagged partner factors (the form used in the replica substitution (1.305)) the
-leading factor $(\varepsilon_x-\varepsilon_{p})\varepsilon_{p'}$ against a flagged partner with
-flags $(L,S)$ and labels $(a,b)$ has coefficient
-$(q-\hat q)\big([L\wedge\neg S][x=a]+[S\wedge\neg L][x=b]\big)$: only a single partner
-with the same label survives.
-\end{theorem}
-\begin{proof}
-\leanok
-Expand $(\varepsilon_{x_1}-\varepsilon_{x_2})$; each term is a decoupled average of four last
-spins, equal to $\mathbb E\tanh^{4-2c}$ with $c$ the number of coincidences. Since $y\notin\{a,b\}$ the
-exponent is $4$ or $2$, and the difference of the two terms is $(q-\hat q)$ times the signed
-membership. The linear combination follows from linearity of the nested Gibbs average.
-\end{proof}
-
-\begin{theorem}[Quantitative contractions and multiplicity for a leading single factor]
-\label{thm:sg-tal:single-term-I}
-\lean{SpinGlasses.sk_cavity_prod_contraction_compare, SpinGlasses.sk_cavity_fresh_single_product_compare, SpinGlasses.sk_cavity_fresh_single_term_sum_compare, SpinGlasses.sk_cavity_single_term_I_multiplicity}
-\leanok
-\uses{thm:sg-tal:single-contraction, thm:sg-tal:term-I-multiplicity}
-\talsource{Proposition~1.10.5, Eq.~(1.316)}
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Let $J$ be a finite set of factors with flags $(L_j,S_j)\in
-\{(1,1),(1,0),(0,0)\}$ (pair, single, global), labels $a_j,b_j$ with $a_j\ne b_j$ for pairs, and let
-$p$ be a single factor. With $d=q-\hat q$, $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$, and
-$\mathrm{cls}$ the set of single factors with the label of $p$, there is $C>0$, chosen before
-$\beta,h,q,N$ and all labels, such that for $(\beta,h,q)\in\Theta$ and
-$u_0\in\mathrm{cls}\setminus\{p\}$ when this set is nonempty,
-\[
- \Big|\tfrac1{N+1}\sum_{u\ne p}\nu\big(U_p^{\mathrm{last}}U_u^{\mathrm{last}}\!\!\prod_{j\ne p,u}U_j^-\big)
- -\tfrac{d\,(|\mathrm{cls}|-1)}{N+1}\,\nu\Big(\prod_{j\ne p,u_0}U_j^-\Big)\Big|
- \le\frac{C}{(N+1)^{(|J|+1)/2}}.
-\]
-Here $U_j^-$ are the truncated centered overlaps of the fresh factors and $U^{\mathrm{last}}$ the
-last-site factors, as in Theorem~\ref{thm:sg-tal:term-I-multiplicity}. The generic comparison
-\texttt{sk\_cavity\_prod\_contraction\_compare} (a bounded last-site factor with an exact
-decoupled contraction) is shared with the pair case.
-\end{theorem}
-\begin{proof}
-\leanok
-Compare the full average with the decoupled one by Eq.~(1.298) for the product with and without
-the last-site factor; the exact contraction is Theorem~\ref{thm:sg-tal:single-contraction}. Sum over
-partners $u$, using that errors of order $(N+1)^{-(k+1)/2}$ averaged with $(N+1)^{-1}$ have order
-$(N+1)^{-(k+3)/2}$. Only singles with the label of $p$ contribute, with coefficient $d$; the matching
-deleted products have equal expectation by the replica symmetry of the fresh factors.
-\end{proof}
-
 \begin{theorem}[Single-factor feedback, Eqs.~(1.317)--(1.318)]
 \label{thm:sg-tal:single-feedback}
 \lean{SpinGlasses.sk_cavity_fresh_single_feedback_uniform}
 \leanok
-\uses{thm:sg-tal:pair-factor-recurrence, thm:sg-tal:single-term-I}
+\uses{cor:sg-tal:cavity-higher-rect-third}
 \talsource{Proposition~1.10.5, Eqs.~(1.317), (1.318); Corollary~1.10.3, Eq.~(1.302)}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), and let $J$ be a finite set of fresh factors with flags $(L_j,S_j)$ and labels
 $a_j,b_j$, with $a_j\ne b_j$ for pairs, and $p$ a single factor ($L_p=1$, $S_p=0$). Let
@@ -8656,7 +8553,7 @@ $F=\prod_{j\ne p}V_j$, which does not depend on the last fresh replica $p'$ of $
 There is $C>0$, chosen before $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$,
 \[
  \Big|\nu\big(F\,(\varepsilon_{a_p}-\varepsilon_{p})\varepsilon_{p'}\big)
- -\beta^2(1-4q+3\hat q)\,(\mathrm J_{a_p,p'}-\mathrm J_{p,p'})
+ -\beta^2(1-4q+3\hat q)\,\nu\Big(\prod_{j\in J}V_j\Big)
  -\beta^2(q-\hat q)\sum_\ell\big(\mathrm J_{a_p,\ell}-\mathrm J_{p,\ell}-\mathrm J_{a_p,*}+\mathrm J_{p,*}\big)\Big|
  \le\frac{C}{(N+1)^{(|J|+1)/2}},
 \]
@@ -8665,19 +8562,18 @@ $*$ and one more, and $\ell$ ranges over $Q\setminus\{a_p,p,p'\}$.
 \end{theorem}
 \begin{proof}
 \leanok
-Transport $Q$ and the two extra replicas to $\mathrm{Fin}$ by the Gibbs reindexing theorem and
-apply Corollary~1.10.3 (1.302) in its uniform form. The independence hypothesis holds because the
-labels of the other factors are distinct from $p'$ for $j\ne p$. The sum over $\ell$ is transported
-back by the equivalence.
+Apply Corollary~\ref{cor:sg-tal:cavity-higher-rect-third}, Eq.~(1.302), on the replica space $Q$ with $f^-=F$, $i_1=a_p$,
+$i_2=p$ and the third replica $p'$. The function $F$ does not depend on $p'$, because the factors $j\ne p$ do not
+use this fresh replica. The overlap combination $R^-_{a_p,p'}-R^-_{p,p'}$ is $V_p$, so its product with $F$ is $\prod_jV_j$.
 \end{proof}
 
 \begin{theorem}[Single-factor recurrence with the term II, Eq.~(1.320) before (1.319)]
 \label{thm:sg-tal:single-recurrence}
 \lean{SpinGlasses.sk_cavity_fresh_single_recurrence_uniform, SpinGlasses.abs_sub_integral_tanh_fourth_le_one_of_fixedPoint, SpinGlasses.abs_one_sub_four_mul_add_three_mul_le}
 \leanok
-\uses{thm:sg-tal:last-site-step, thm:sg-tal:single-term-I, thm:sg-tal:single-feedback}
+\uses{thm:sg-tal:last-site-step, thm:sg-tal:term-I-multiplicity, thm:sg-tal:single-feedback}
 \talsource{Proposition~1.10.5, Eqs.~(1.315)--(1.320)}
-In the setting of Theorem~\ref{thm:sg-tal:single-term-I}, with $p$ a single factor, $\mathrm{cls}$ the
+In the setting of Theorem~\ref{thm:sg-tal:term-I-multiplicity}, with $p$ a single factor, $\mathrm{cls}$ the
 singles with the label of $p$, $u_0\in\mathrm{cls}\setminus\{p\}$, $\hat q=\mathbb E\tanh^4$ and
 $\mathrm{II}$ the sum over replicas of Theorem~\ref{thm:sg-tal:single-feedback}, there is $C>0$,
 chosen before $\beta,h,q,N$, such that
@@ -8691,8 +8587,7 @@ chosen before $\beta,h,q,N$, such that
 \leanok
 Add the errors of the last-site expansion (1.310), the feedback (1.317), the multiplicity count
 (1.316) and the truncated-to-full comparisons. The coefficients $|1-4q+3\hat q|\le3$ and
-$|q-\hat q|\le1$ follow from $0\le\hat q\le q\le1$. The difference of the two increments
-$\mathrm J_{a_p,p'}-\mathrm J_{p,p'}$ equals $\nu(\prod_jV_j)$ by marginalizing the two extra replicas.
+$|q-\hat q|\le1$ follow from $0\le\hat q\le q\le1$.
 \end{proof}
 
 \begin{lemma}[Shared integration calculus for finite tilted replica averages]
@@ -9105,7 +9000,7 @@ theorem; no additional induction or asymptotic uniqueness argument is needed.
 \label{thm:sg-tal:multiindex-normalized}
 \lean{SpinGlasses.sk_T_multiindex_gaussian_moment_uniform,
 SpinGlasses.sk_T_multiindex_gaussian_moment_normalized_uniform,
-ProbabilityTheory.abs_normalized_moment_sub_le}
+ProbabilityTheory.abs_normalized_moment_sub_le_iff}
 \leanok
 \uses{thm:sg-tal:thm-1101, lem:sg-tal:variance-identification}
 \talsource{Theorem~1.10.1, Eqs.~(1.290)--(1.291)}
@@ -9458,10 +9353,9 @@ Proposition~1.10.4 is proved in enumerated form
 variance $A^2=(1-2q+\hat q)/(1-\beta^2(1-2q+\hat q))$; the size-dependent covariance is $A^2/(N+1)$ by
 Lemma~\ref{lem:sg-tal:variance-identification}, and the unselected factors
 keep their actual moment, as in the book.
-\emph{Proved toward Proposition~1.10.5:} the decoupled contraction of a leading single factor
-(Theorem~\ref{thm:sg-tal:single-contraction}).
-The single-type version of the term I, Eq.~(1.316), including its multiplicity count, is proved
-(Theorem~\ref{thm:sg-tal:single-term-I}).
+\emph{Proved toward Proposition~1.10.5:} the single-type version of the term I, Eq.~(1.316), including its
+multiplicity count, is the case $S_p=0$ of Theorem~\ref{thm:sg-tal:term-I-multiplicity}. The book treats the pair and the
+single factor separately; the formalization uses one computation of the coefficients for both.
 The single-type feedback (1.317)--(1.318) is proved
 (Theorem~\ref{thm:sg-tal:single-feedback}).
 The recurrence (1.320) with the term II still explicit is proved

@@ -29,6 +29,8 @@ For a Lipschitz bound in the `ℓ¹` distance with weights this is Talagrand's P
 * `MeasureTheory.transportCost_map_prod_le_lintegral_add`: the mixture over the values of `J`.
 * `MeasureTheory.transportCost_map_prod_le_of_edist_weights`: the `ℓ¹` case with weights
   `w ϑ i` and `J ϑ` a finite set of coordinates.
+* `MeasureTheory.transportCost_map_prod_le_of_prod_weights_off_set`: weights independent of the
+  structure, with a bound for the cost instead of a Lipschitz bound on an exceptional set.
 
 ## References
 
@@ -302,6 +304,46 @@ theorem transportCost_map_prod_le_of_prod_weights {Θ₁ Θ₂ ι α : Type*} [F
   transportCost_map_prod_le_of_prod_weights_of_ae_mem P₁ P₂ hJ hF hc hw hB hW (C := Set.univ)
     (fun ϑ x _ y _ => hFG ϑ x y) hwJ ν μ (ae_of_all _ fun _ => trivial)
     (ae_of_all _ fun _ => trivial) hD
+
+/-- **The mixture coupling with an exceptional set of structures.** As
+`transportCost_map_prod_le_of_prod_weights_of_ae_mem`, but the Lipschitz-type bound and the bound on
+the mean weights are only required for `ϑ₁ ∉ S`; for `ϑ₁ ∈ S` the cost is at most `M`. The transport
+cost is then at most `W ∫ D (J ϑ₁) dP₁ + M P₁(S)`. In Talagrand's Proposition 6.4.4 the set `S` is
+the rare event `Ω`. -/
+theorem transportCost_map_prod_le_of_prod_weights_off_set {Θ₁ Θ₂ ι α : Type*} [Finite ι]
+    [MeasurableSpace Θ₁] [MeasurableSpace Θ₂] [MeasurableSpace α] [PseudoEMetricSpace α]
+    [BorelSpace α] [SecondCountableTopology α] [MeasurableSpace (Finset ι)]
+    [MeasurableSingletonClass (Finset ι)] (P₁ : Measure Θ₁) [IsFiniteMeasure P₁]
+    (P₂ : Measure Θ₂) [IsProbabilityMeasure P₂] {J : Θ₁ → Finset ι} (hJ : Measurable J)
+    {F : Θ₁ × Θ₂ → (ι → α) → γ} (hF : Measurable (Function.uncurry F))
+    {c : γ × γ → ℝ≥0∞} (hc : Measurable c) {w : Θ₁ → Θ₂ → ι → ℝ≥0∞}
+    (hw : ∀ i, Measurable fun p : Θ₁ × Θ₂ => w p.1 p.2 i) {S : Set Θ₁} (hS : MeasurableSet S)
+    {M W : ℝ≥0∞} (hW : W ≠ ⊤) {C : Set (ι → α)}
+    (hM : ∀ ϑ : Θ₁ × Θ₂, ϑ.1 ∈ S → ∀ x ∈ C, ∀ y ∈ C, c (F ϑ x, F ϑ y) ≤ M)
+    (hFG : ∀ ϑ : Θ₁ × Θ₂, ϑ.1 ∉ S → ∀ x ∈ C, ∀ y ∈ C,
+      c (F ϑ x, F ϑ y) ≤ ∑ i ∈ J ϑ.1, w ϑ.1 ϑ.2 i * edist (x i) (y i))
+    (hwJ : ∀ ϑ₁ ∉ S, ∀ i ∈ J ϑ₁, ∫⁻ ϑ₂, w ϑ₁ ϑ₂ i ∂P₂ ≤ W)
+    (ν μ : Measure (ι → α)) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
+    (hνC : ∀ᵐ x ∂ν, x ∈ C) (hμC : ∀ᵐ y ∂μ, y ∈ C) {D : Finset ι → ℝ≥0∞}
+    (hD : ∀ s, transportCost (fun z : (ι → α) × (ι → α) => ∑ i ∈ s, edist (z.1 i) (z.2 i)) ν μ ≤
+      D s) :
+    transportCost c (((P₁.prod P₂).prod ν).map (Function.uncurry F))
+        (((P₁.prod P₂).prod μ).map (Function.uncurry F)) ≤
+      W * ∫⁻ ϑ₁, D (J ϑ₁) ∂P₁ + M * P₁ S := by
+  have hS' : MeasurableSet (Prod.fst ⁻¹' S : Set (Θ₁ × Θ₂)) := measurable_fst hS
+  refine (transportCost_map_prod_le_of_prod_weights_of_ae_mem P₁ P₂ hJ hF hc
+    (w := fun ϑ₁ ϑ₂ i => (Prod.fst ⁻¹' S)ᶜ.indicator (fun ϑ => w ϑ.1 ϑ.2 i) (ϑ₁, ϑ₂))
+    (fun i => (hw i).indicator hS'.compl) (B := (Prod.fst ⁻¹' S).indicator fun _ => M)
+    (measurable_const.indicator hS') hW (fun ϑ x hx y hy => ?_) (fun ϑ₁ i hi => ?_)
+    ν μ hνC hμC hD).trans_eq ?_
+  · by_cases h : ϑ.1 ∈ S
+    · simpa [Set.indicator, h] using hM ϑ h x hx y hy
+    · simpa [Set.indicator, h] using hFG ϑ h x hx y hy
+  · by_cases h : ϑ₁ ∈ S
+    · simp [Set.indicator, h]
+    · simpa [Set.indicator, h] using hwJ ϑ₁ h i hi
+  · rw [lintegral_indicator_const hS',
+      (measurePreserving_fst (μ := P₁) (ν := P₂)).measure_preimage hS.nullMeasurableSet]
 
 end Mixture
 

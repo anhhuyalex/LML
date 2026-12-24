@@ -153,9 +153,9 @@ theorem exists_interp_overlap_inequality_of_abs_deriv_le :
 (5.81), (5.82) with `α = M/(N+1)`, `c₀ α D ≤ 1`, `D ≥ 1` and every `s ∈ [0, 1]`,
 `ν_{1,s}((R₁₂ - q)²) ≤ Kc/(N+1)` for the Gibbs average of the interpolating Hamiltonian (5.87)
 (the quenched average `𝔼ₑ` at `t = 1`).  Proof as `exists_overlap_variance_le_smartPath`:
-`γ'` the fixed point at `α' = (M - 3)/(N+1)` from `exists_fixedPoint_near`
+`γ'` the fixed point at `α' = (M - 3)/(N+1)` from `exists_fixedPoint_near_three_removed`
 (`|α - α'| = 3/(N+1)`), then `exists_interp_overlap_inequality_of_abs_deriv_le` and the quadratic
-step `quad_le_of_sqrt_error`.  The book's `D ≥ 1` replaces `α ≤ 2`: with `c₀ ≥ 4`,
+step `le_div_of_overlap_inequality`.  The book's `D ≥ 1` replaces `α ≤ 2`: with `c₀ ≥ 4`,
 `c₀ α D ≤ 1` gives `α ≤ α D ≤ 1/4`; `r ≤ 1` is derived from `r = α r*` and `r* ≤ (α D)²`. -/
 theorem exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
@@ -169,87 +169,33 @@ theorem exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le :
       𝔼ₑ⟨R₁₂[N, τ, q] ^ 2⟩[τ; N, M, Fin 2, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s,
         Real.toNNReal (s * r), 1] ≤ Kc / ((N : ℝ) + 1) := by
   obtain ⟨c1, L1, hc1, hL1, HV⟩ := exists_interp_overlap_inequality_of_abs_deriv_le h_deriv
-  obtain ⟨c2, hc2, Hp⟩ := exists_fixedPoint_near
-  refine ⟨max (max (max c1 c2) 4) (4 * L1 + 4), lt_of_lt_of_le
-    (show (0 : ℝ) < 4 by norm_num)
-    ((le_max_right (max c1 c2) 4).trans (le_max_left _ _)), ?_⟩
+  obtain ⟨c2, hc2, Hp⟩ := exists_fixedPoint_near_three_removed
+  refine ⟨max c1 (max c2 (4 * L1 + 4)), hc1.trans_le (le_max_left _ _), ?_⟩
   intro u w w₁ w₂ w₁₁ w₁₂ w₂₂ D hu hsymm
-  have hP := hu.toPairPotential
-  have hD : 0 ≤ D := hP.D_nonneg
-  obtain ⟨Cρ, hCρ, Hp'⟩ := Hp hP
+  have hD : 0 ≤ D := hu.toPairPotential.D_nonneg
+  obtain ⟨Cρ, hCρ, Hp'⟩ := Hp hu.toPairPotential
   obtain ⟨C0, Kc, hC0, hKc, HV'⟩ := HV hu hsymm (3 * Cρ) (by positivity)
   refine ⟨4 * (C0 + Kc ^ 2), by positivity, ?_⟩
   intro N M α q r hM3 hαM hc hD1 γ hγ hr hq s hs
   obtain ⟨M', rfl⟩ : ∃ M', M = M' + 3 := ⟨M - 3, by omega⟩
-  have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  obtain ⟨k0, hk0⟩ : ∃ k : Fin (M' + 3), k.val = 0 := ⟨⟨0, by omega⟩, rfl⟩
-  obtain ⟨k1, hk1⟩ : ∃ k : Fin (M' + 3), k.val = 1 := ⟨⟨1, by omega⟩, rfl⟩
-  obtain ⟨k2, hk2⟩ : ∃ k : Fin (M' + 3), k.val = 2 := ⟨⟨2, by omega⟩, rfl⟩
-  have h01 : k0 ≠ k1 := Fin.ne_of_val_ne (by omega)
-  have h02 : k0 ≠ k2 := Fin.ne_of_val_ne (by omega)
-  have h12 : k1 ≠ k2 := Fin.ne_of_val_ne (by omega)
-  have hJ3 : ({k0, k1, k2} : Finset (Fin (M' + 3))).card = 3 :=
-    Finset.card_eq_three.2 ⟨k0, k1, k2, h01, h02, h12, rfl⟩
-  have hKcard : (((({k0, k1, k2} : Finset (Fin (M' + 3)))ᶜ).card : ℕ) : ℝ) = M' := by
-    rw [Finset.card_compl, Fintype.card_fin, hJ3]; simp
-  have hα0 : 0 ≤ α := by rw [hαM]; positivity
-  have hαK : |α - (M' : ℝ) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) := by
-    have : α - (M' : ℝ) / ((N : ℝ) + 1) = 3 / ((N : ℝ) + 1) := by
-      rw [hαM]; push_cast; field_simp; ring
-    rw [this, abs_of_pos (by positivity)]
-  have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hα0 (rStar_nonneg _ _)
-  have hqI : q ∈ Set.Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
-  have haMc : (M' : ℝ) / ((N : ℝ) + 1) ≤ α := by
-    rw [hαM]; gcongr; linarith
-  obtain ⟨c0, hc0def⟩ : ∃ c0 : ℝ, c0 = max (max (max c1 c2) 4) (4 * L1 + 4) := ⟨_, rfl⟩
-  rw [← hc0def] at hc
-  have hc1c : c1 ≤ c0 := by
-    rw [hc0def]; exact (le_max_left _ _).trans ((le_max_left _ _).trans (le_max_left _ _))
-  have hc2c : c2 ≤ c0 := by
-    rw [hc0def]; exact (le_max_right _ _).trans ((le_max_left _ _).trans (le_max_left _ _))
-  have hc4c : 4 ≤ c0 := by rw [hc0def]; exact (le_max_right _ _).trans (le_max_left _ _)
-  have hcL : 4 * L1 + 4 ≤ c0 := by rw [hc0def]; exact le_max_right _ _
-  have hαK0 : 0 ≤ (M' : ℝ) / ((N : ℝ) + 1) := by positivity
-  have hc0pos : 0 < c0 := by linarith
-  have hcα : c2 * (α * D) ≤ 1 :=
-    (mul_le_mul_of_nonneg_right hc2c (mul_nonneg hα0 hD)).trans hc
-  have hcβ : c2 * ((M' : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
-    (mul_le_mul hc2c (mul_le_mul_of_nonneg_right haMc hD) (mul_nonneg hαK0 hD)
-      hc0pos.le).trans hc
-  have hc1' : c1 * (((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 := by
-    rw [← hαM]; exact (mul_le_mul_of_nonneg_right hc1c (mul_nonneg hα0 hD)).trans hc
-  obtain ⟨γ', hγ', hdiff⟩ := Hp' (β := (M' : ℝ) / ((N : ℝ) + 1)) hα0 hαK0 hcα hcβ hγ
-  have hαD : α * D ≤ 1 / 4 := by
-    have h0 : 0 ≤ α * D := mul_nonneg hα0 hD
-    nlinarith
-  have hM2 : α ≤ 2 := ((le_mul_of_one_le_right hα0 hD1).trans hαD).trans (by norm_num)
-  have hv1 : r ≤ 1 := by
-    have hp0 : 0 ≤ α * D := mul_nonneg hα0 hD
-    calc r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hα0 hγ
-      _ = α * (α * D) ^ 2 := by ring
-      _ ≤ 2 * (1 / 4) ^ 2 := mul_le_mul hM2 (pow_le_pow_left₀ hp0 hαD 2)
-          (sq_nonneg _) (by norm_num)
-      _ ≤ 1 := by norm_num
-  have hρ : |r - ((M' : ℝ) / ((N : ℝ) + 1)) * rStar[q, γ']| ≤ 3 * Cρ / ((N : ℝ) + 1) := by
-    rw [hr]
-    calc _ ≤ Cρ * |α - (M' : ℝ) / ((N : ℝ) + 1)| := hdiff
-      _ ≤ Cρ * (3 / ((N : ℝ) + 1)) := mul_le_mul_of_nonneg_left hαK hCρ
-      _ = _ := by ring
-  have hineq := HV' (k₀ := k0) (k₁ := k1) (k₂ := k2) (J := {k0, k1, k2})
-    (K := ({k0, k1, k2} : Finset (Fin (M' + 3)))ᶜ) rfl rfl h01 h02 h12
-    (α := (M' : ℝ) / ((N : ℝ) + 1)) (by rw [hKcard]) hr0 hv1 hc1' hD1 hs hqI hγ' hq hρ
-  have hx0 : 0 ≤ 𝔼ₑ⟨R₁₂[N, τ, q] ^ 2⟩[τ; N, M' + 3, Fin 2,
-      pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s, Real.toNNReal (s * r), 1] :=
-    integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  have ha : L1 * α ^ 2 * D ≤ 1 / 2 := by
-    have h0 : 0 ≤ α * D := mul_nonneg hα0 hD
-    have h1 : (4 * L1 + 4) * (α * D) ≤ 1 := (mul_le_mul_of_nonneg_right hcL h0).trans hc
-    have h3 : L1 * α * (α * D) ≤ L1 * 2 * (α * D) :=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hM2 hL1) h0
-    linarith [mul_nonneg hL1 h0]
-  rw [hαM] at ha
-  push_cast at hineq ha
-  exact quad_le_of_sqrt_error hx0 hm0 ha hineq
+  obtain ⟨k0, k1, k2, h01, h02, h12⟩ := Fintype.two_lt_card_iff.1
+    (by simp : 2 < Fintype.card (Fin (M' + 3)))
+  have hKcard : ({k0, k1, k2} : Finset (Fin (M' + 3)))ᶜ.card = M' := by
+    rw [Finset.card_compl, Fintype.card_fin,
+      Finset.card_eq_three.2 ⟨k0, k1, k2, h01, h02, h12, rfl⟩, Nat.add_sub_cancel]
+  have hαK : α - (M' : ℝ) / ((N : ℝ) + 1) = 3 / ((N : ℝ) + 1) := by rw [hαM]; push_cast; ring
+  have hle {c : ℝ} (h : c ≤ max c1 (max c2 (4 * L1 + 4))) :
+      c * (((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
+    (mul_le_mul_of_nonneg_right h (by positivity)).trans (hαM ▸ hc)
+  obtain ⟨hr01, γ', hγ', hρ⟩ := Hp' (by rw [hαM]; positivity)
+    (by rw [hαK, abs_of_nonneg (by positivity)])
+    (hle ((le_max_left _ _).trans (le_max_right _ _))) hD1 hγ
+  rw [← hr] at hr01 hρ
+  exact le_div_of_overlap_inequality (integral_nonneg fun _ => integral_nonneg fun _ =>
+      integral_nonneg fun _ => sq_nonneg _) (by positivity) hL1 (by positivity) hD1
+    (hle ((le_max_right _ _).trans (le_max_right _ _)))
+    (HV' rfl rfl h01 h02 h12 (by rw [hKcard]) hr01.1 hr01.2 (hle (le_max_left _ _)) hD1 hs
+      (hq ▸ integral_tanh_sq_sqrt_mem_Icc r) hγ' hq (hρ.trans_eq (by ring)))
 
 /-- **(5.83) for the interpolating system in the form of the free-energy files.**
 `ν_s((R₁₂ - q)²) ≤ Kc/(N+1)` for the average `𝔼ᵢ` of the interpolating Hamiltonian (5.87), the

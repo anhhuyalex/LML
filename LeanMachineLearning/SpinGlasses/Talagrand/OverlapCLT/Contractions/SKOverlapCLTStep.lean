@@ -112,6 +112,27 @@ theorem sk_overlap_step_identity (N n : ℕ) (β h : ℝ)
   beta_reduce at h1 h2
   rw [hadd, hadd, h1, h2, ← Finset.mul_sum]
 
+/-- A linear combination of products of two signs is at most the sum of the absolute
+coefficients. -/
+theorem abs_sum_mul_units_cast_mul_units_cast_le {ι : Type*} [Fintype ι] (c : ι → ℝ)
+    (x y : ι → ℤˣ) : |∑ i, c i * ((x i : ℝ) * (y i : ℝ))| ≤ ∑ i, |c i| :=
+  (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun i _ => by
+    rw [← mul_assoc, Int.abs_mul_units_cast_mul_units_cast])
+
+/-- Among `k` factors, `t ≥ d` factors are replaced by corrections of size `1/m` and the others have
+second moment `K / m^(k-t)`. Then the size is `√K / m^((k+d)/2)`. -/
+theorem inv_pow_mul_sqrt_div_pow_le {m K : ℝ} (hm : 1 ≤ m) (hK : 0 ≤ K) {k t d : ℕ} (hd : d ≤ t)
+    (ht : t ≤ k) : m⁻¹ ^ t * √(K / m ^ (k - t)) ≤ √K / m ^ (((k + d : ℕ) : ℝ) / 2) := by
+  have hm0 : 0 < m := one_pos.trans_le hm
+  have hs : 1 ≤ √m := Real.one_le_sqrt.2 hm
+  rw [Real.sqrt_div hK, Real.sqrt_pow_nat hm0.le, Real.rpow_div_two_eq_sqrt _ hm0.le,
+    Real.rpow_natCast]
+  calc _ = √K / √m ^ (2 * t + (k - t)) := by
+        rw [pow_add, pow_mul, Real.sq_sqrt hm0.le, inv_pow]
+        field_simp
+    _ ≤ _ := div_le_div_of_nonneg_left (Real.sqrt_nonneg _) (by positivity)
+        (pow_le_pow_right₀ hs (by omega))
+
 /-- **Absolute moments of last-site corrections.** Sum all terms with at least `d`
 corrections. A correction contributes one inverse site count, while each remaining overlap
 factor contributes one inverse square root. This gives the explicit scale
@@ -140,74 +161,36 @@ theorem sk_overlap_correction_sum_le
         ν (fun σ => |W σ *
           ((∏ i ∈ t, e i σ) * ∏ j ∈ Finset.univ \ t, Um j σ)|) ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card κ + d : ℕ) : ℝ) / 2) := by
-  set Mt : Finset κ → ℝ := fun t => |M| * ∏ i ∈ t, ∑ x : ι i, |c i x| with hMt
+  let Mt : Finset κ → ℝ := fun t => |M| * ∏ i ∈ t, ∑ x : ι i, |c i x|
   choose K hK0 hK using fun t : Finset κ =>
-    sk_cavity_lincomb_sq_le_finset hΘ (Finset.univ \ t) (Mt t) c
-  refine ⟨∑ t : Finset κ, Real.sqrt (K t) + 1, by positivity, ?_⟩
+    sk_cavity_lincomb_sq_le_finset hΘ (univ \ t) (Mt t) c
+  refine ⟨∑ t : Finset κ, √(K t) + 1, by positivity, ?_⟩
   intro β h q hx N n a b hab ν hν Um e hUm he W hW
-  have hN1 : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
-  set s : ℝ := Real.sqrt ((N : ℝ) + 1) with hs
-  have hs1 : 1 ≤ s := by rw [hs]; exact Real.one_le_sqrt.2 hN1
-  have hs2 : s ^ 2 = (N : ℝ) + 1 := Real.sq_sqrt (by linarith)
-  have hrp : ∀ m : ℕ, ((N : ℝ) + 1) ^ ((m : ℝ) / 2) = s ^ m := fun m => by
-    rw [Real.rpow_div_two_eq_sqrt _ (by linarith), Real.rpow_natCast]
-  rw [hrp]
-  have hterm : ∀ t ∈ ((Finset.univ : Finset κ).powerset.filter fun t => d ≤ t.card),
-      ((N + 1 : ℝ)⁻¹) ^ t.card * ν (fun σ => |W σ *
-          ((∏ i ∈ t, e i σ) * ∏ j ∈ Finset.univ \ t, Um j σ)|) ≤
-        Real.sqrt (K t) / s ^ (Fintype.card κ + d) := by
-    intro t ht
-    have ht2 : d ≤ t.card := (Finset.mem_filter.1 ht).2
-    have htk : t.card ≤ Fintype.card κ := by simpa using Finset.card_le_univ t
-    set V : (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
-      W σ * ∏ i ∈ t, e i σ with hV
-    have hVb : ∀ σ, |V σ| ≤ Mt t := fun σ => by
-      rw [hV, hMt, abs_mul, abs_prod]
-      refine mul_le_mul ((hW σ).trans (le_abs_self _)) (Finset.prod_le_prod₀
-        (fun _ _ => abs_nonneg _) fun i _ => ?_) (Finset.prod_nonneg fun _ _ => abs_nonneg _)
+  have hN : (1 : ℝ) ≤ (N : ℝ) + 1 := le_add_of_nonneg_left (Nat.cast_nonneg N)
+  have hterm (t : Finset κ) (ht : d ≤ t.card) : ((N + 1 : ℝ)⁻¹) ^ t.card * ν (fun σ => |W σ *
+      ((∏ i ∈ t, e i σ) * ∏ j ∈ univ \ t, Um j σ)|) ≤
+        √(K t) / ((N : ℝ) + 1) ^ (((Fintype.card κ + d : ℕ) : ℝ) / 2) := by
+    have hV (σ : Fin n → Fin (N + 1) → ℤˣ) : |W σ * ∏ i ∈ t, e i σ| ≤ Mt t := by
+      rw [abs_mul, abs_prod]
+      refine mul_le_mul ((hW σ).trans (le_abs_self _)) (prod_le_prod₀
+        (fun _ _ => abs_nonneg _) fun i _ => ?_) (prod_nonneg fun _ _ => abs_nonneg _)
         (abs_nonneg _)
       rw [he]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun x _ => ?_)
-      rw [abs_mul, abs_mul]
-      exact mul_le_of_le_one_right (abs_nonneg _) ((mul_le_mul (Int.abs_units_cast_le_one _)
-        (Int.abs_units_cast_le_one _) (abs_nonneg _) zero_le_one).trans_eq (one_mul 1))
-    set f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
-      V σ * ∏ j ∈ Finset.univ \ t, Um j σ with hf
-    have hfeq : (fun σ => |W σ *
-        ((∏ i ∈ t, e i σ) * ∏ j ∈ Finset.univ \ t, Um j σ)|) =
-        (fun σ => |f σ|) := funext fun σ => by
-      congr 1
-      simp only [hf, hV, mul_assoc]
-    have hν2 : ν (fun σ => f σ ^ 2) ≤ K t / ((N : ℝ) + 1) ^ (Fintype.card κ - t.card) := by
-      rw [hν]
-      have := hK t β h q hx N n a b (fun j _ i => hab j i) V hVb
-      rw [Finset.card_univ_sdiff] at this
-      simpa only [hf, hUm] using this
-    have hs3 : Real.sqrt (K t / ((N : ℝ) + 1) ^ (Fintype.card κ - t.card)) =
-        Real.sqrt (K t) / s ^ (Fintype.card κ - t.card) := by
-      rw [Real.sqrt_div (hK0 t).le, Real.sqrt_pow_nat (by positivity)]
-    have hnu : ν (fun σ => |f σ|) ≤ Real.sqrt (K t) / s ^ (Fintype.card κ - t.card) := by
-      have hsq := sk_nu_sq_le N n β h ν hν (fun σ => |f σ|)
-      simp only [sq_abs] at hsq
-      refine (Real.le_sqrt_of_sq_le hsq).trans ?_
-      rw [← hs3]
-      exact Real.sqrt_le_sqrt hν2
-    rw [hfeq]
-    calc _ ≤ ((N + 1 : ℝ)⁻¹) ^ t.card * (Real.sqrt (K t) / s ^ (Fintype.card κ - t.card)) :=
-          mul_le_mul_of_nonneg_left hnu (by positivity)
-      _ = Real.sqrt (K t) / s ^ (2 * t.card + (Fintype.card κ - t.card)) := by
-          rw [← hs2, inv_pow, ← pow_mul, pow_add]
-          field_simp
-      _ ≤ Real.sqrt (K t) / s ^ (Fintype.card κ + d) :=
-          div_le_div_of_nonneg_left (Real.sqrt_nonneg _) (by positivity)
-            (pow_le_pow_right₀ hs1 (by omega))
-  calc _ ≤ ∑ t ∈ (Finset.univ : Finset κ).powerset with d ≤ t.card,
-        Real.sqrt (K t) / s ^ (Fintype.card κ + d) := Finset.sum_le_sum hterm
-    _ ≤ ∑ t : Finset κ, Real.sqrt (K t) / s ^ (Fintype.card κ + d) :=
-        Finset.sum_le_sum_of_subset_of_nonneg (fun t _ => Finset.mem_univ t)
-          (fun t _ _ => by positivity)
-    _ = (∑ t : Finset κ, Real.sqrt (K t)) / s ^ (Fintype.card κ + d) := by
-        rw [Finset.sum_div]
+      exact abs_sum_mul_units_cast_mul_units_cast_le _ _ _
+    have hsq := hK t β h q hx N n a b (fun j _ i => hab j i) _ hV
+    have hle := sk_nu_sq_le N n β h ν hν fun σ =>
+      |W σ * ((∏ i ∈ t, e i σ) * ∏ j ∈ univ \ t, Um j σ)|
+    simp only [sq_abs, ← mul_assoc, hUm] at hle ⊢
+    rw [← hν, card_univ_sdiff] at hsq
+    exact (mul_le_mul_of_nonneg_left (Real.le_sqrt_of_sq_le (hle.trans hsq)) (by positivity)).trans
+      (inv_pow_mul_sqrt_div_pow_le hN (hK0 t).le ht (card_le_univ t))
+  calc _ ≤ ∑ t ∈ (univ : Finset κ).powerset with d ≤ t.card,
+        √(K t) / ((N : ℝ) + 1) ^ (((Fintype.card κ + d : ℕ) : ℝ) / 2) :=
+        sum_le_sum fun t ht => hterm t (mem_filter.1 ht).2
+    _ ≤ ∑ t : Finset κ, √(K t) / ((N : ℝ) + 1) ^ (((Fintype.card κ + d : ℕ) : ℝ) / 2) :=
+        sum_le_sum_of_subset_of_nonneg (fun t _ => mem_univ t) (fun t _ _ => by positivity)
+    _ = (∑ t : Finset κ, √(K t)) / ((N : ℝ) + 1) ^ (((Fintype.card κ + d : ℕ) : ℝ) / 2) := by
+        rw [sum_div]
     _ ≤ _ := div_le_div_of_nonneg_right (by linarith) (by positivity)
 
 /-- **The remainder of the last-site expansion is `O(k + 1)` (Eq. (1.310)).** With `k'`

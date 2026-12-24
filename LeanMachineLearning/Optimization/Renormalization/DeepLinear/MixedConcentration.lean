@@ -107,7 +107,7 @@ private lemma integral_mul_sub_pow_four_le {S : Matrix (Fin 2) (Fin 2) ℝ} (hS 
 private lemma measurePreserving_layer_pair {ι A : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ≥0)
     (D : A → ι → ℝ) (a b : A) :
     MeasurePreserving (fun y : A → Fin n → ℝ => fun j => WithLp.toLp 2 fun e => y (![a, b] e) j)
-      ((layerGaussianInit (hyperparams Cw) ι (Fin n)).map
+      ((layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
         fun q e => (DenseLayer.ofParams q).preactivation (D e))
       (Measure.pi fun _ : Fin n => multivariateGaussian 0
         fun e f => (Cw : ℝ) * normalizedGram (D ∘ ![a, b]) e f) := by
@@ -119,7 +119,9 @@ private lemma measurePreserving_layer_pair {ι A : Type*} [Fintype ι] {n : ℕ}
     Measurable.of_eval fun _ =>
       DenseLayer.measurable_preactivation.comp (measurable_id.prodMk measurable_const)
   refine ⟨hm, ?_⟩
-  rw [Measure.map_map hm hp, ← map_batchPreactivation (κ := Fin n) Cw (D ∘ ![a, b])]
+  have h := map_preactivation_batch_layerGaussianInit (κ := Fin n) ⟨0, Cw⟩ (D ∘ ![a, b])
+  simp only [NNReal.coe_zero, zero_add] at h
+  rw [Measure.map_map hm hp, ← h]
   rfl
 
 /-- The fourth moment of the empirical covariance of `n` independent centred Gaussian pairs. -/
@@ -140,7 +142,7 @@ private lemma integral_pi_average_pow_four_le {S : Matrix (Fin 2) (Fin 2) ℝ} (
   have hmean : ∀ j, ∫ w, X j w ∂Measure.pi (fun _ => γ) = 0 := fun j => by
     have h : ∫ u, u 0 * u 1 ∂γ = S 0 1 := by
       have h := covariance_eval_multivariateGaussian (μ := 0) hS 0 1
-      rw [covariance_def] at h
+      rw [covariance] at h
       have h0 : ∀ i : Fin 2, ∫ u : EuclideanSpace ℝ (Fin 2), u i ∂multivariateGaussian 0 S = 0 :=
         fun i => by
         have hp := measurePreserving_eval_multivariateGaussian (μ := 0) hS (i := i)
@@ -176,7 +178,7 @@ private lemma integral_pi_average_pow_four_le {S : Matrix (Fin 2) (Fin 2) ℝ} (
 /-- **Fourth moments of the kernel of one layer.** -/
 theorem integral_normalizedGram_layer_pow_four_le {ι A : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ≥0)
     (D : A → ι → ℝ) (hn : 0 < n) (a b : A) :
-    let μ := (layerGaussianInit (hyperparams Cw) ι (Fin n)).map
+    let μ := (layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
       (fun q e => (DenseLayer.ofParams q).preactivation (D e))
     let s := fun a => (Cw : ℝ) * normalizedGram D a a
     ∫ y : A → Fin n → ℝ, (normalizedGram y a b - (Cw : ℝ) * normalizedGram D a b) ^ 4 ∂μ
@@ -192,15 +194,15 @@ theorem integral_normalizedGram_layer_pow_four_le {ι A : Type*} [Fintype ι] {n
   have e : ∀ y : A → Fin n → ℝ, normalizedGram y a b - (Cw : ℝ) * normalizedGram D a b
       = (n : ℝ)⁻¹ * ∑ j, (y a j * y b j - S 0 1) := fun y => by
     have : (n : ℝ) ≠ 0 := by positivity
-    simp only [normalizedGram_def, Fintype.card_fin, Finset.sum_sub_distrib, Finset.sum_const,
-      Finset.card_univ, nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ this, hS01]
+    simp only [normalizedGram_def, div_eq_inv_mul, Fintype.card_fin, Finset.sum_sub_distrib,
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ this, hS01]
   simp only [e]
   exact h'.symm.trans_le (integral_pi_average_pow_four_le hS hn)
 
 private lemma memLp_eval_layer {ι A : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ≥0) (D : A → ι → ℝ)
     (a : A) (j : Fin n) :
     MemLp (fun y : A → Fin n → ℝ => y a j) 8
-      ((layerGaussianInit (hyperparams Cw) ι (Fin n)).map
+      ((layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
         fun q e => (DenseLayer.ofParams q).preactivation (D e)) := by
   have hS : Matrix.PosSemidef (n := Fin 2)
       (fun e f => (Cw : ℝ) * normalizedGram (D ∘ ![a, a]) e f) :=
@@ -217,10 +219,10 @@ private lemma memLp_eval_layer {ι A : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ�
 theorem integral_normalizedGram_self_pow_four_layer_le {ι A : Type*} [Fintype ι] {n : ℕ}
     (Cw : ℝ≥0) (D : A → ι → ℝ) (hn : 0 < n) (a : A) :
     ∫ y : A → Fin n → ℝ, normalizedGram y a a ^ 4
-        ∂(layerGaussianInit (hyperparams Cw) ι (Fin n)).map
+        ∂(layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
           (fun q e => (DenseLayer.ofParams q).preactivation (D e))
       ≤ 105 * ((Cw : ℝ) * normalizedGram D a a) ^ 4 := by
-  set μ := (layerGaussianInit (hyperparams Cw) ι (Fin n)).map
+  set μ := (layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
     (fun q e => (DenseLayer.ofParams q).preactivation (D e))
   have : (n : ℝ) ≠ 0 := by positivity
   have h8 : ∀ j : Fin n, Integrable (fun y : A → Fin n → ℝ => y a j ^ 8) μ ∧
@@ -240,7 +242,8 @@ theorem integral_normalizedGram_self_pow_four_layer_le {ι A : Type*} [Fintype �
     have h := Real.pow_arith_mean_le_arith_mean_pow Finset.univ (fun _ : Fin n => (n : ℝ)⁻¹)
       (fun j => y a j ^ 2) (fun _ _ => by positivity)
       (by simp [mul_inv_cancel₀ this]) (fun _ _ => sq_nonneg _) 4
-    simpa only [normalizedGram_def, Fintype.card_fin, ← Finset.mul_sum, ← sq, ← pow_mul] using h
+    simpa only [normalizedGram_def, div_eq_inv_mul, Fintype.card_fin,
+      ← Finset.mul_sum, ← sq, ← pow_mul] using h
   have hi := (integrable_finsetSum Finset.univ fun j _ => (h8 j).1).const_mul (n : ℝ)⁻¹
   refine (integral_mono_of_nonneg (.of_forall fun y => Even.pow_nonneg (by decide) _) hi
     (.of_forall hle)).trans_eq ?_
@@ -252,12 +255,12 @@ theorem integral_normalizedGram_self_pow_four_layer_le {ι A : Type*} [Fintype �
 private lemma integral_sub_pow_four_layer_le {ι A : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ≥0)
     (D : A → ι → ℝ) (hn : 0 < n) (a b : A) (c : ℝ) :
     ∫ y : A → Fin n → ℝ, (normalizedGram y a b - c) ^ 4
-        ∂(layerGaussianInit (hyperparams Cw) ι (Fin n)).map
+        ∂(layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
           (fun q e => (DenseLayer.ofParams q).preactivation (D e))
       ≤ 8 * (27136 * (((Cw : ℝ) * normalizedGram D a a) ^ 4
           + ((Cw : ℝ) * normalizedGram D b b) ^ 4) / n ^ 2
         + ((Cw : ℝ) * normalizedGram D a b - c) ^ 4) := by
-  set μ := (layerGaussianInit (hyperparams Cw) ι (Fin n)).map
+  set μ := (layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
     (fun q e => (DenseLayer.ofParams q).preactivation (D e)) with hμ
   have : IsProbabilityMeasure μ := by
     refine (Measure.isProbabilityMeasure_map_iff (Measurable.of_eval fun _ =>
@@ -268,7 +271,7 @@ private lemma integral_sub_pow_four_layer_le {ι A : Type*} [Fintype ι] {n : �
   have h8 : ∀ (e : A) (i : Fin n), MemLp (fun y : A → Fin n → ℝ => y e i) 8 μ :=
     fun e i => memLp_eval_layer Cw D e i
   have hK : MemLp (fun y : A → Fin n → ℝ => normalizedGram y a b) 4 μ := by
-    simp only [normalizedGram_def]
+    simp only [normalizedGram_def, div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ)]
     exact (memLp_finsetSum _ fun i _ => (h8 a i).fun_mul (h8 b i)).const_mul _
   set k := (Cw : ℝ) * normalizedGram D a b
   have hi : Integrable (fun y => (normalizedGram y a b - k) ^ 4) μ :=
@@ -317,7 +320,7 @@ lemma memLp_normalizedGram_mixedLinearLaw (ℓ : ℕ) (a b : A) :
   have h8 : ∀ (e : A) (i : Fin (n ℓ)),
       MemLp (fun z : A → Fin (n ℓ) → ℝ => z e i) 8 (mixedLinearLaw Cw τ v n D ℓ) :=
     fun e i => memLp_mixedLinearLaw Cw τ n D ℓ e i (by simp)
-  simp only [normalizedGram_def]
+  simp only [normalizedGram_def, div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ)]
   exact (memLp_finsetSum _ fun i _ => (h8 a i).fun_mul (h8 b i)).const_mul _
 
 private lemma integrable_sub_pow_four (ℓ : ℕ) (a b : A) (k : ℝ) :
@@ -332,7 +335,7 @@ private lemma integrable_pow_four (ℓ : ℕ) (a b : A) :
 
 private lemma measurable_normalizedGram_apply {m : ℕ} (a b : A) :
     Measurable fun y : A → Fin m → ℝ => normalizedGram y a b :=
-  show Measurable fun y : A → Fin m → ℝ => (Fintype.card (Fin m) : ℝ)⁻¹ * ∑ i, y a i * y b i from
+  show Measurable fun y : A → Fin m → ℝ => (∑ i, y a i * y b i) / (Fintype.card (Fin m) : ℝ) from
     by fun_prop
 
 /-- The integral over the previous layer of the fourth power of its mixed kernel. -/
@@ -378,7 +381,7 @@ theorem integral_normalizedGram_self_pow_four_mixedLinearLaw_le (hv : ∀ c, 0 �
       (fun c => by simpa using ih (τ c a))
     simp only [sub_zero] at hm
     have key : ∀ z : A → Fin (n ℓ) → ℝ, ∫ y, normalizedGram y a a ^ 4
-        ∂(layerGaussianInit (hyperparams Cw) (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))).map
+        ∂(layerGaussianInit (⟨0, Cw⟩) (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))).map
           (fun q e => (DenseLayer.ofParams q).preactivation (mixFeatures τ v z e))
         ≤ 105 * (Cw : ℝ) ^ 4 * V ^ 3 *
           ∑ c, v c * normalizedGram z (τ c a) (τ c a) ^ 4 := fun z => by
@@ -427,7 +430,7 @@ private lemma integral_succ_sub_pow_four_le (hv : ∀ c, 0 ≤ v c) (hn : ∀ �
     ∑ c, v c * (normalizedGram z (τ c e) (τ c f) - k (τ c e) (τ c f)) ^ 4
   have key : ∀ z : A → Fin (n ℓ) → ℝ, ∫ y, (normalizedGram y a b
         - (Cw : ℝ) * ∑ c, v c * k (τ c a) (τ c b)) ^ 4
-      ∂(layerGaussianInit (hyperparams Cw) (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))).map
+      ∂(layerGaussianInit (⟨0, Cw⟩) (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))).map
         (fun q e => (DenseLayer.ofParams q).preactivation (mixFeatures τ v z e))
       ≤ 8 * (27136 * (W * U z a a 0 + W * U z b b 0) / (m : ℝ) ^ 2 + W * U z a b k) := by
     intro z

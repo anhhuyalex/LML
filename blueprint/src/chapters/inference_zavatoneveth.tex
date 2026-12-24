@@ -27,7 +27,8 @@ the isolated misprints should be checked against the original before being repor
 \begin{theorem}[The prior is a Gaussian scale mixture]
 \label{thm:zv:scaleMixture}
 \uses{def:dln:ensemble}
-\lean{NeuralNetwork.DeepLinear.deepLinearOutputLaw_eq_map_scaleMixture}
+\lean{NeuralNetwork.MLPShape.map_eval_linear_gaussianInit,
+NeuralNetwork.DeepLinear.map_eval_gaussianInit_eq_map_scaleMixture}
 \leanok
 \litsource{No source found for this form; Zavatone-Veth, Chapter~2, describes the same prior
 through its characteristic function and Meijer $G$-functions}
@@ -120,8 +121,7 @@ so the product tends to $1$ in mean square.
 \begin{theorem}[Gaussian limit with growing depth]
 \label{thm:zv:gaussianLimit}
 \uses{thm:zv:scaleMixture, thm:zv:homogeneous, lem:zv:prodSampleMean}
-\lean{NeuralNetwork.DeepLinear.tendsto_map_eval_gaussianInit_of_tendsto_sum_inv_hiddenWidths,
-NeuralNetwork.DeepLinear.tendsto_deepLinearOutputProbabilityMeasure_of_tendsto_sum_inv_hiddenWidths}
+\lean{NeuralNetwork.DeepLinear.tendsto_map_eval_gaussianInit_of_tendsto_sum_inv_hiddenWidths}
 \leanok
 \litsource{No source found for this form; Zavatone-Veth, Section~2.4.3, treats fixed depth}
 Let $\sigma$ be positively homogeneous and $\mu=\int\sigma^2\,d\mathcal N(0,1)$. Let the depth $d$,
@@ -253,7 +253,7 @@ is a radial moment of a standard Gaussian vector.
 \begin{theorem}[Characteristic function, (2.10)]
 \label{thm:zv:charFun}
 \uses{thm:zv:scaleMixture}
-\lean{NeuralNetwork.DeepLinear.charFun_map_deepLinearOutputLaw_eq_integral,
+\lean{NeuralNetwork.DeepLinear.charFun_map_eval_gaussianInit_eq_integral,
 NeuralNetwork.DeepLinear.integral_exp_neg_mul_normalizedEnergy_pi,
 NeuralNetwork.DeepLinear.charFun_map_deepLinearOutputLaw_single_hidden}
 \leanok
@@ -1705,10 +1705,8 @@ $\prod D_{j}$ times the squared $d\times d$ minor of $W$ (Cauchy--Binet; in Tau 
 
 \begin{theorem}[Second moments of deep linear kernels at any width; (D.91)--(D.95)]
 \label{thm:zv:deepLinearKernelMoments}
-\lean{NeuralNetwork.DeepLinear.integral_normalizedGram_mul_normalizedGram_deepLinearBatchLaw,
-  NeuralNetwork.DeepLinear.integral_normalizedGram_layer,
-  NeuralNetwork.DeepLinear.integral_deepLinearBatchLaw_hidden,
-  NeuralNetwork.DeepLinear.deepLinearBatchLaw_comp}
+\lean{NeuralNetwork.DeepLinear.integral_normalizedGram_mul_normalizedGram_eval_linear,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_layer}
 \leanok
 Consider a bias-free deep linear network of depth $L$ with i.i.d.\ Gaussian weights of variance
 $C_w/\text{fan-in}$ and positive widths. Let $K_{ab}$ be the normalized Gram matrix of the outputs
@@ -1743,17 +1741,19 @@ The higher cumulants and the cross layer covariance (D.88) are not formalized.
 \begin{theorem}[Mean kernel and cross-layer covariance; (D.87), (D.88)]
 \label{thm:zv:crossLayerKernels}
 \uses{thm:zv:deepLinearKernelMoments}
-\lean{NeuralNetwork.DeepLinear.integral_normalizedGram_deepLinearBatchLaw,
-  NeuralNetwork.DeepLinear.integral_normalizedGram_mul_integral_normalizedGram_deepLinearBatchLaw}
+\lean{NeuralNetwork.DeepLinear.integral_normalizedGram_eval_linear,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_mul_integral_normalizedGram_eval_linear}
 \leanok
-At positive widths, the output kernel of a depth $L$ network has mean $C_w^LG$. If $S$ is the
+At positive widths, the mean of the output kernel obeys the covariance recursion for arbitrary
+weight and bias variances in every layer; without biases, a depth $L$ network has mean $C_w^LG$. If $S$ is the
 network up to an earlier layer and $T$ the $\tau$ layers after it, with intermediate kernel $K'$ and
 output kernel $K$, then $\mathbb E[K'_{ab}\,\mathbb E[K_{cd}\mid\text{earlier layers}]]
 =C_w^\tau\,\mathbb E[K'_{ab}K'_{cd}]$.
 \end{theorem}
 \begin{proof}
 \leanok
-Sum the output second moments for the mean, and apply it to the later layers given the earlier ones.
+Sum the second moments of the outputs for the mean, and apply it to the later layers given the
+earlier ones.
 \end{proof}
 Combined with Theorem~\ref{thm:zv:deepLinearKernelMoments}, this gives the cross-layer covariance in
 closed form at every width.

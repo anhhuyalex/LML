@@ -154,17 +154,6 @@ theorem exists_integral_integral_abs_density_terms_sub_diag_le (p : ℕ) (γ₀ 
     push_cast
     ring
 
-/-- The Gibbs measure of the system on the sites outside `A` is a probability measure. -/
-theorem isProbabilityMeasure_tilted_dilutedEnergy_restrictClause {p : ℕ}
-    {θ : T → (Fin p → X) → ℝ} {Sθ : T → ℝ}
-    (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (η : Measure X)
-    [IsProbabilityMeasure η] (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
-    IsProbabilityMeasure ((Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ
-      (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2))) :=
-  isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable
-    (C := ∑ I, ∑ k ∈ range (ω (restrictClause A I)).1, Sθ ((ω (restrictClause A I)).2 k))
-    (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le p θ _ _ hθ univ σ))
-
 /-- The `L¹(η^{⊗ A})` distance between the densities of the removed spins under the Gibbs measure of
 the system on the sites outside `A` and under the product of its marginals. -/
 local notation "𝒟[" p ", " θ ", " A ", " η ", " ω "]" =>

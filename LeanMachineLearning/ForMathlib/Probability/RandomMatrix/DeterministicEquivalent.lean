@@ -762,17 +762,8 @@ theorem tendsto_integral_sq_trace_resolvent_sub {d ι : ℕ → Type*} [∀ k, F
   have hd : Nonempty (d k) := by
     refine Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => ?_)
     simp [h] at hr
-  refine (integral_sq_trace_resolvent_sub_le (ρ := ρ k) (h4 k) (hmean k) (hvar k)
-    (hs k) hlam (hν k) (hνeq k) (A k) (ha k)).trans_eq ?_
-  have hn0 : (Fintype.card (ι k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
-  have hd0 : (Fintype.card (d k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have e : (v k + s ^ 2) / (Fintype.card (ι k) : ℝ) ^ 2 + s ^ 2 / Fintype.card (ι k) =
-      v k / (Fintype.card (d k) : ℝ) ^ 2 * (Fintype.card (d k) / Fintype.card (ι k)) ^ 2 +
-        s ^ 2 * ((Fintype.card (ι k) : ℝ)⁻¹) ^ 2 + s ^ 2 * (Fintype.card (ι k) : ℝ)⁻¹ := by
-    field_simp
-  have e' : s / (Fintype.card (d k) : ℝ) = s * (Fintype.card (d k) : ℝ)⁻¹ := div_eq_mul_inv _ _
-  simp only [hg, Function.comp_apply, e, e']
-  field_simp
+  exact integral_sq_trace_resolvent_sub_le (ρ := ρ k) (h4 k) (hmean k) (hvar k)
+    (hs k) hlam (hν k) (hνeq k) (A k) (ha k)
 
 section Latent
 

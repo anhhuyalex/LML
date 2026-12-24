@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairFeedback
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTFreshContractions
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderCorollary
 
 /-!
@@ -26,7 +26,7 @@ namespace SpinGlasses
 
 /-- **Eq. (1.317)-(1.318) for the actual fresh single factor.** The leading single factor times
 the product of the remaining truncated fresh factors equals `β² (1-4q+3q̂)` times the average of
-its truncated overlap increment, plus the term II over the other replicas, up to
+the product of all truncated factors, plus the term II over the other replicas, up to
 `C/(N+1)^((card J + 1)/2)`. The constant precedes the temperature, field and site count. -/
 theorem sk_cavity_fresh_single_feedback_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
@@ -58,8 +58,7 @@ theorem sk_cavity_fresh_single_feedback_uniform
     |ν (fun σ => (∏ j ∈ Finset.univ.erase p, V j (fun r v => σ r v.castSucc)) *
         ep p (fun r => σ r (Fin.last N))) -
       (β ^ 2 * (1 - 4 * q + 3 * qh) *
-        (Jf (some (some (.inl (a p)))) (some (some (.inr (.inr p)))) -
-          Jf (some (some (.inr (.inl p)))) (some (some (.inr (.inr p))))) +
+        ν (fun σ => ∏ j, V j (fun r v => σ r v.castSucc)) +
       β ^ 2 * (q - qh) *
         ∑ l ∈ Finset.univ.filter (fun l : R ⊕ (J ⊕ J) =>
             l ≠ .inl (a p) ∧ l ≠ .inr (.inl p) ∧ l ≠ .inr (.inr p)),
@@ -68,63 +67,29 @@ theorem sk_cavity_fresh_single_feedback_uniform
             (Jf (some (some (.inl (a p)))) (some none) -
               Jf (some (some (.inr (.inl p)))) (some none))))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  let Q := R ⊕ (J ⊕ J)
-  let e : Q ≃ Fin (Fintype.card Q) := Fintype.equivFin Q
-  let ee : Option (Option Q) ≃ Option (Option (Fin (Fintype.card Q))) :=
-    e.optionCongr.optionCongr
-  obtain ⟨A, B, c, hAB, hABp, hF⟩ := exists_fin_prod_sum_eq_prod_erase_fresh_overlap L S p a b hab
-  have h12 : e (.inl (a p)) ≠ e (.inr (.inl p)) := e.injective.ne (by simp)
-  have h1r : e (.inl (a p)) ≠ e (.inr (.inr p)) := e.injective.ne (by simp)
-  have h2r : e (.inr (.inl p)) ≠ e (.inr (.inr p)) :=
-    e.injective.ne (by intro h; cases h)
   obtain ⟨C, hC0, hC⟩ := sk_cavity_sub_third_lincomb_expansion_uniform hΘ
-    (Fintype.card Q) (Finset.univ.erase p).card h12 h1r h2r c
-  refine ⟨C, hC0, ?_⟩
-  intro β h q hx N Esk V ep ν ν₂ qh Jf
-  have hqhat : ∫ t : ℝ, Real.tanh (β * Real.sqrt q * t + h) ^ 4 ∂gaussianReal 0 1 = qh :=
-    (integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm
-  have ht := hC β h q qh hx hqhat N (fun j i => e (A j i)) (fun j i => e (B j i))
-    (fun j i => e.injective.ne (hAB j i)) fun ρ z => Finset.prod_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun i _ => by
-        simp only [Function.update_of_ne (e.injective.ne (hABp j i).1),
-          Function.update_of_ne (e.injective.ne (hABp j i).2)]
-  dsimp only [] at ht
-  have hFfull (σ : Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) :=
-    hF N q fun r v => σ (e r) v.castSucc
-  have hFfull₂ (σ : Option (Option (Fin (Fintype.card Q))) → Fin (N + 1) → ℤˣ) :=
-    hF N q fun r v => σ (some (some (e r))) v.castSucc
-  simp_rw [hFfull, hFfull₂] at ht
-  have havg (H : (Q → Fin (N + 1) → ℤˣ) → ℝ) : ν H =
-      ∫ g, ∫ σ : Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ,
-        H (fun r => σ (e r))
-        ∂(Measure.pi fun _ : Fin (Fintype.card Q) => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-    dsimp only [ν]
-    apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g)) e H
-  have hJ (x y : Option (Option Q)) : Jf x y =
-      ∫ g, ∫ σ : Option (Option (Fin (Fintype.card Q))) → Fin (N + 1) → ℤˣ,
-        (∏ j ∈ Finset.univ.erase p, V j fun r v => σ (some (some (e r))) v.castSucc) *
-          ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (σ (ee x) v.castSucc : ℝ)) ⬝ᵥ
-            fun v : Fin N => (σ (ee y) v.castSucc : ℝ)) - q)
-        ∂(Measure.pi fun _ : Option (Option (Fin (Fintype.card Q))) =>
-          Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-    integral_congr_ae (ae_of_all _ fun g =>
-      integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g)) ee _)
-  have hdegree : (Finset.univ.erase p).card + 2 = Fintype.card J + 1 := by
-    have hpos : 0 < Fintype.card J := Fintype.card_pos_iff.mpr ⟨p⟩
-    rw [Finset.card_erase_of_mem (Finset.mem_univ p), Finset.card_univ]
-    omega
-  rw [hdegree] at ht
-  rw [havg]
-  simp only [ep, hLp, hSp, ite_true, Bool.false_eq_true, ite_false]
-  convert ht using 3
-  simp only [hJ]
-  congr 2
-  rw [Finset.sum_filter, Finset.sum_filter, ← e.sum_comp]
-  refine Finset.sum_congr rfl fun l _ => ?_
-  simp only [ne_eq, e.apply_eq_iff_eq]
-  rfl
+    (i₁ := (.inl (a p) : R ⊕ (J ⊕ J))) (i₂ := .inr (.inl p)) (r := .inr (.inr p)) (by simp)
+    (by simp) (by simp) fun (k : ↥(univ.erase p)) (i : Bool × Bool) =>
+      (if L k then if i.1 then 1 else -1 else if i.1 then 1 else 0) *
+        (if S k then if i.2 then 1 else -1 else if i.2 then 1 else 0)
+  refine ⟨C, hC0, fun β h q hx N => ?_⟩
+  intro Esk V ep ν ν₂ qh Jf
+  have hprod (ρ : R ⊕ (J ⊕ J) → Fin N → ℤˣ) :
+      ∏ j, V j ρ = (∏ j ∈ univ.erase p, V j ρ) * V p ρ :=
+    (mul_prod_erase univ (fun j => V j ρ) (mem_univ p)).symm.trans (mul_comm _ _)
+  have hind (ρ : R ⊕ (J ⊕ J) → Fin N → ℤˣ) (z : Fin N → ℤˣ) :
+      ∏ j ∈ univ.erase p, V j (Function.update ρ (.inr (.inr p)) z) =
+        ∏ j ∈ univ.erase p, V j ρ := by
+    refine prod_congr rfl fun j hj => ?_
+    have hj' : j ≠ p := ne_of_mem_erase hj
+    simp [V, Function.update_apply, hj']
+  have ht := hC β h q hx N _ _ (fun k i => flagged_pair_ne (a k) (b k) k.val (L k) (S k) (hab k) i)
+    (fun ρ => ∏ j ∈ univ.erase p, V j ρ)
+    (prod_fresh_overlap_eq_prod_sum L S a b (univ.erase p) N q) hind
+  rw [show Fintype.card J + 1 = Fintype.card ↥(univ.erase p) + 2 by
+    rw [Fintype.card_coe, ← card_univ, ← card_erase_add_one (mem_univ p)]]
+  simp only [hprod]
+  simp only [ep, V, hLp, hSp, ite_true, Bool.true_or, sub_zero, Bool.false_eq_true, ite_false]
+  exact ht
 
 end SpinGlasses

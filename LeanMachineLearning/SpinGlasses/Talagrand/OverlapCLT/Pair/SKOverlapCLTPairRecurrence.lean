@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairFeedback
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTTermIMultiplicity
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTTermI
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTRecurrence
 
 /-!
@@ -55,7 +55,8 @@ theorem sk_cavity_fresh_pair_recurrence_uniform
         ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, U j σ)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨C₁, hC₁, hfeed⟩ := sk_cavity_fresh_pair_feedback_uniform hΘ L S p hLp hSp a b hord
-  obtain ⟨C₂, hC₂, hterm⟩ := sk_cavity_term_I_multiplicity hΘ (R := R) L S p hLp hSp
+  obtain ⟨C₂, hC₂, hterm⟩ := sk_cavity_term_I_multiplicity hΘ (R := R) L S p hLp
+    (by simp [hSp])
   have hpcls : p ∈ Finset.univ.filter fun u =>
       L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p :=
     Finset.mem_filter.2 ⟨Finset.mem_univ p, hLp, hSp, rfl, rfl⟩
@@ -71,7 +72,10 @@ theorem sk_cavity_fresh_pair_recurrence_uniform
     have hh := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
     exact abs_le.mpr ⟨by linarith only [hh.1], hh.2⟩
   have h := hrec β h q hx N (X := 0) (hα.trans (by norm_num)) hα
-    (by rw [add_zero]; exact hfeed β h q hx N) (hterm β h q hx N a b hord u₀ href)
+    (by rw [add_zero]; exact hfeed β h q hx N)
+    (hterm β h q hx N a b (fun j hL hS => (hord j hL hS).ne) (fun _ u hL hS hab =>
+      lt_asymm (hord p hLp hSp) (by rw [hab.1, hab.2]; exact hord u hL hS))
+      (by simp only [hSp, ite_true, α]) (by simp [hSp]) href)
   rwa [sub_zero] at h
 
 end SpinGlasses

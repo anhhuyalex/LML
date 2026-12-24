@@ -98,17 +98,6 @@ theorem measurable_affineField_right (hΘ : Measurable Θ) (S : Fin M → ℝ) :
     Measurable fun b => fun j => c j * S j + Θ b j :=
   (measurable_affineField hΘ).comp (measurable_const.prodMk measurable_id)
 
-omit [MeasurableSpace Ξ] in
-/-- Changing the coordinate `k` of `S` to `r` changes the coordinatewise field `c S + Θ(b)` in the
-coordinate `k` only, to `c_k r + Θ(b)_k`. -/
-theorem affineField_update (S : Fin M → ℝ) (k : Fin M) (r : ℝ) (b : Ξ) :
-    (fun j => c j * Function.update S k r j + Θ b j) =
-      Function.update (fun j => c j * S j + Θ b j) k (c k * r + Θ b k) := by
-  funext j
-  by_cases h : j = k
-  · subst h; simp
-  · simp [Function.update_of_ne h]
-
 /-- The operator norm of the functional `x ↦ ∑ a_k x_k` on `ℝ^M` (sup norm) is at most `∑ |a_k|`. -/
 theorem norm_sum_smul_proj_le (a : Fin M → ℝ) :
     ‖∑ k, a k • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k‖ ≤
@@ -118,20 +107,6 @@ theorem norm_sum_smul_proj_le (a : Fin M → ℝ) :
     fun k _ => ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by
       simpa only [ContinuousLinearMap.proj_apply, one_mul] using norm_le_pi_norm x k
   simpa only [Real.norm_eq_abs, mul_one] using this
-
-omit [MeasurableSpace Ξ] in
-/-- Chain rule along one coordinate: if `y ↦ f(update P k y)` has derivative `g(update P k x)`
-at every `x` and every `P`, then `x ↦ f(c · update S k x + Θ(b))` has derivative
-`c_k g(c · update S k r + Θ(b))` at `r`. -/
-theorem hasDerivAt_affineField_update {f g : (Fin M → ℝ) → ℝ} (k : Fin M)
-    (h : ∀ (P : Fin M → ℝ) (x : ℝ), HasDerivAt (fun y => f (Function.update P k y))
-      (g (Function.update P k x)) x) (S : Fin M → ℝ) (b : Ξ) (r : ℝ) :
-    HasDerivAt (fun x => f fun j => c j * Function.update S k x j + Θ b j)
-      (c k * g fun j => c j * Function.update S k r j + Θ b j) r := by
-  have hF : ∀ τ, (fun j => c j * Function.update S k τ j + Θ b j) =
-      Function.update (fun j => c j * S j + Θ b j) k (Θ b k + c k * τ) := fun τ => by
-    rw [affineField_update, add_comm]
-  exact hasDerivAt_comp_of_eq_update h hF r
 
 end Helpers
 
@@ -236,10 +211,9 @@ theorem hasDerivAt_effectiveFieldPartial (hV : SmartPathFieldPotential V V' V'' 
       (effectiveFieldPartial₂ V V' V'' c Θ ν k S) (S k) := by
   have hVm := hV.measurable
   have hAff := measurable_affineField_right (c := c) hΘ
-  have hd1 := hasDerivAt_affineField_update (c := c) (Θ := Θ) k
-    (fun P x => hV.hasDerivAt_comp_update P k x) S
-  have hd2 := hasDerivAt_affineField_update (c := c) (Θ := Θ) k
-    (fun P x => hV.hasDerivAt_partial_comp_update P k x) S
+  have hd1 (b : Ξ) := hasDerivAt_comp_mul_update_add (hV.hasDerivAt_comp_update · k ·) c S (Θ b)
+  have hd2 (b : Ξ) :=
+    hasDerivAt_comp_mul_update_add (hV.hasDerivAt_partial_comp_update · k ·) c S (Θ b)
   have mV' : ∀ r, Measurable fun b => V' k fun j => c j * Function.update S k r j + Θ b j :=
     fun r => (hV.measurable_partial k).comp (hAff _)
   have mV'' : ∀ r, Measurable fun b => V'' k fun j => c j * Function.update S k r j + Θ b j :=

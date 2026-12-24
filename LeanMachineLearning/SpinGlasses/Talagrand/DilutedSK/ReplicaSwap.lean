@@ -211,87 +211,43 @@ theorem abs_exp_sum_dilutedEnergy_piecewise_swap_sub_le [Nonempty X] (p : ℕ)
         exp (4 * ∑ I, ∑ k ∈ range (r I), Sθ (t I k)) *
         exp (∑ l, dilutedEnergy p θ r t fun i => σ i l) := by
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => Classical.arbitrary X)
-  set s := ∑ I, ∑ k ∈ range (r I), Sθ (t I k)
-  set sj := ∑ I with j ∈ I.val, ∑ k ∈ range (r I), Sθ (t I k)
-  set c0 := ∑ I with j ∉ I.val, ∑ k ∈ range (r I), Sθ (t I k)
-  have hsj : 0 ≤ sj := sum_nonneg fun I _ => sum_nonneg fun k _ => hS0 _
-  have hs : c0 + sj = s := sum_filter_not_add_sum_filter _ _ _
+  have hs0 (C : Finset {I : Finset ι // I.card = p}) :
+      0 ≤ ∑ I ∈ C, ∑ k ∈ range (r I), Sθ (t I k) :=
+    sum_nonneg fun I _ => sum_nonneg fun k _ => hS0 _
   set y := S.piecewise (fun i => σ i ∘ Equiv.swap a b) σ
-  set y' := (insert j S).piecewise (fun i => σ i ∘ Equiv.swap a b) σ
-  -- the energy of replica `l`, split into the clauses avoiding `j` and those through `j`
-  set C : (ι → κ → X) → κ → ℝ := fun z l => ∑ I with j ∉ I.val, ∑ k ∈ range (r I),
-    θ (t I k) ((fun i => z i l) ∘ I.val.orderEmbOfFin I.property)
-  set D : (ι → κ → X) → κ → ℝ := fun z l => ∑ I with j ∈ I.val, ∑ k ∈ range (r I),
-    θ (t I k) ((fun i => z i l) ∘ I.val.orderEmbOfFin I.property)
-  have hE : ∀ z l, dilutedEnergy p θ r t (fun i => z i l) = C z l + D z l := fun z l =>
-    (sum_filter_not_add_sum_filter _ _ _).symm
-  have hC : ∀ l, C y l = C y' l := fun l => by
-    refine sum_congr rfl fun I hI => sum_congr rfl fun k _ => congrArg _ (funext fun m => ?_)
-    have hm : I.val.orderEmbOfFin I.property m ≠ j := fun h =>
-      (mem_filter.1 hI).2 (h ▸ I.val.orderEmbOfFin_mem I.property m)
-    simp only [Function.comp_apply, y', piecewise_swap_insert hj, y]
-    rw [Function.update_of_ne hm]
-  have hCb : ∀ z l, |C z l| ≤ c0 := fun z l => abs_dilutedEnergy_le p θ r t hθ _ _
-  have hDb : ∀ z l, |D z l| ≤ sj := fun z l => abs_dilutedEnergy_le p θ r t hθ _ _
-  have hEb : ∀ (z : ι → κ → X) l, |dilutedEnergy p θ r t (fun i => z i l)| ≤ s := fun z l => by
-    rw [hE, ← hs]; exact (abs_add_le _ _).trans (add_le_add (hCb z l) (hDb z l))
+  have hy' : (insert j S).piecewise (fun i => σ i ∘ Equiv.swap a b) σ =
+    Function.update y j (σ j ∘ Equiv.swap a b) := piecewise_swap_insert hj a b σ
   -- replicas other than `a`, `b` are untouched
-  have hR : ∀ l ∉ ({a, b} : Finset κ), dilutedEnergy p θ r t (fun i => y i l) =
-      dilutedEnergy p θ r t (fun i => σ i l) ∧
-      dilutedEnergy p θ r t (fun i => y' i l) = dilutedEnergy p θ r t (fun i => σ i l) :=
-    fun l hl => by
+  have hR (S' : Finset ι) (l : κ) (hl : l ∉ ({a, b} : Finset κ)) : dilutedEnergy p θ r t
+      (fun i => S'.piecewise (fun i => σ i ∘ Equiv.swap a b) σ i l) =
+        dilutedEnergy p θ r t fun i => σ i l := by
     simp only [mem_insert, mem_singleton, not_or] at hl
-    simp [y, y', piecewise_swap_apply_of_ne _ hl.1 hl.2]
-  have hpair : ∀ (g : κ → ℝ) (M : ℝ), (∀ l, |g l| ≤ M) →
-      |∑ l ∈ ({a, b} : Finset κ), g l| ≤ 2 * M := fun g M h => by
-    have hM : 0 ≤ M := (abs_nonneg _).trans (h a)
-    have h2 : (({a, b} : Finset κ).card : ℝ) ≤ 2 := by exact_mod_cast card_le_two
-    calc |∑ l ∈ ({a, b} : Finset κ), g l| ≤ ∑ l ∈ ({a, b} : Finset κ), |g l| :=
-          abs_sum_le_sum_abs _ _
-      _ ≤ ({a, b} : Finset κ).card * M := by
-          simpa using sum_le_card_nsmul _ _ _ fun l _ => h l
-      _ ≤ 2 * M := mul_le_mul_of_nonneg_right h2 hM
-  have hsplit : ∀ z, ∑ l, dilutedEnergy p θ r t (fun i => z i l) =
-      (∑ l ∈ {a, b}, C z l + ∑ l ∈ {a, b}, D z l) +
-        ∑ l ∈ ({a, b} : Finset κ)ᶜ, dilutedEnergy p θ r t (fun i => z i l) := fun z => by
-    rw [← sum_add_sum_compl ({a, b} : Finset κ), ← sum_add_distrib]
-    simp_rw [hE]
-  set R := ∑ l ∈ ({a, b} : Finset κ)ᶜ, dilutedEnergy p θ r t (fun i => σ i l)
-  have hRy : ∑ l ∈ ({a, b} : Finset κ)ᶜ, dilutedEnergy p θ r t (fun i => y i l) = R :=
-    sum_congr rfl fun l hl => (hR l (mem_compl.1 hl)).1
-  have hRy' : ∑ l ∈ ({a, b} : Finset κ)ᶜ, dilutedEnergy p θ r t (fun i => y' i l) = R :=
-    sum_congr rfl fun l hl => (hR l (mem_compl.1 hl)).2
-  set c := ∑ l ∈ {a, b}, C y l
-  set d := ∑ l ∈ {a, b}, D y l
-  set d' := ∑ l ∈ {a, b}, D y' l
-  have hc' : ∑ l ∈ {a, b}, C y' l = c := sum_congr rfl fun l _ => (hC l).symm
-  have hcb : |c| ≤ 2 * c0 := hpair _ _ (hCb y)
-  have hDs : ∀ z, |∑ l ∈ ({a, b} : Finset κ), D z l| ≤ 2 * sj := fun z => hpair _ _ (hDb z)
-  -- the energy of the pair `a`, `b` at `σ`
-  have hPσ : |∑ l ∈ ({a, b} : Finset κ), dilutedEnergy p θ r t (fun i => σ i l)| ≤ 2 * s :=
-    hpair _ _ (hEb σ)
-  have hσ : exp (∑ l, dilutedEnergy p θ r t fun i => σ i l) =
-      exp (∑ l ∈ ({a, b} : Finset κ), dilutedEnergy p θ r t (fun i => σ i l)) * exp R := by
-    rw [← exp_add, sum_add_sum_compl]
-  rw [hsplit y, hsplit y', hRy, hRy', hc', exp_add, exp_add, exp_add, exp_add, ← sub_mul,
-    ← mul_sub, hσ, abs_mul, abs_mul, abs_of_pos (exp_pos R), abs_of_pos (exp_pos c)]
-  have hdd : |exp d - exp d'| ≤ exp (2 * sj) * (4 * sj) :=
-    (abs_exp_sub_exp_le_of_abs_le (hDs y) (hDs y')).trans (mul_le_mul_of_nonneg_left
-      ((abs_sub _ _).trans (by linarith [hDs y, hDs y'])) (exp_pos _).le)
-  have hcexp : exp c ≤ exp (2 * c0) := exp_le_exp.2 (le_of_abs_le hcb)
-  have hP : 1 ≤ exp (∑ l ∈ ({a, b} : Finset κ), dilutedEnergy p θ r t (fun i => σ i l)) *
-      exp (2 * s) := by
-    rw [← exp_add, one_le_exp_iff]; linarith [neg_abs_le
-      (∑ l ∈ ({a, b} : Finset κ), dilutedEnergy p θ r t (fun i => σ i l))]
-  have h4 : exp (4 * s) = exp (2 * c0) * exp (2 * sj) * exp (2 * s) := by
-    rw [← exp_add, ← exp_add, ← hs]; ring_nf
-  rw [h4]
-  calc exp c * |exp d - exp d'| * exp R
-      ≤ exp (2 * c0) * (exp (2 * sj) * (4 * sj)) * exp R := by gcongr
-    _ ≤ exp (2 * c0) * (exp (2 * sj) * (4 * sj)) * exp R *
-        (exp (∑ l ∈ ({a, b} : Finset κ), dilutedEnergy p θ r t (fun i => σ i l)) *
-          exp (2 * s)) := le_mul_of_one_le_right (by positivity) hP
-    _ = _ := by ring
+    simp [piecewise_swap_apply_of_ne _ hl.1 hl.2]
+  -- the energies of a replica differ only in the clauses through `j`
+  have hd (l : κ) : |dilutedEnergy p θ r t (fun i => y i l) - dilutedEnergy p θ r t
+      (fun i => (insert j S).piecewise (fun i => σ i ∘ Equiv.swap a b) σ i l)| ≤
+        2 * ∑ I with j ∈ I.val, ∑ k ∈ range (r I), Sθ (t I k) := by
+    have hC : ∑ I with j ∉ I.val, ∑ k ∈ range (r I),
+        θ (t I k) ((fun i => y i l) ∘ I.val.orderEmbOfFin I.property) =
+        ∑ I with j ∉ I.val, ∑ k ∈ range (r I), θ (t I k)
+          ((fun i => Function.update y j (σ j ∘ Equiv.swap a b) i l) ∘
+            I.val.orderEmbOfFin I.property) := by
+      refine sum_congr rfl fun I hI => sum_congr rfl fun k _ => congrArg _ (funext fun m => ?_)
+      have hm : I.val.orderEmbOfFin I.property m ≠ j := fun h =>
+        (mem_filter.1 hI).2 (h ▸ I.val.orderEmbOfFin_mem I.property m)
+      simp only [Function.comp_apply, Function.update_of_ne hm]
+    rw [hy', dilutedEnergy, dilutedEnergy, ← sum_filter_add_sum_filter_not univ (j ∈ ·.val), hC,
+      ← sum_filter_add_sum_filter_not univ (j ∈ ·.val) (f := fun I => ∑ k ∈ range (r I), θ (t I k)
+        ((fun i => Function.update y j (σ j ∘ Equiv.swap a b) i l) ∘
+          I.val.orderEmbOfFin I.property)), add_sub_add_right_eq_sub, two_mul]
+    exact (abs_sub _ _).trans (add_le_add (abs_dilutedEnergy_le p θ r t hθ _ _)
+      (abs_dilutedEnergy_le p θ r t hθ _ _))
+  refine (abs_exp_sum_sub_exp_sum_le_of_forall_notMem (P := {a, b}) (n := 2) card_le_two (hs0 univ)
+    (mul_nonneg zero_le_two (hs0 _)) (hR S) (hR _) (fun l _ => abs_dilutedEnergy_le p θ r t hθ _ _)
+    (fun l _ => abs_dilutedEnergy_le p θ r t hθ _ _)
+    (fun l _ => abs_dilutedEnergy_le p θ r t hθ _ _) fun l _ => hd l).trans_eq ?_
+  push_cast
+  ring_nf
 
 end Energy
 

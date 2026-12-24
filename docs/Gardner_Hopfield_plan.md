@@ -336,7 +336,7 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 
 - **Maurey's lemma.** Tau Ceti has it for the convex hull (`TauCeti.maurey_convexHull`) and for a finite convex combination (`TauCeti.exists_norm_sub_inv_smul_sum_sq_le`). `maureySamplingExistence` in `Optimization/Approximation/Sampling.lean` states the same result with `B` for `b ^ 2`. The versions for random vectors have no counterpart. Changing this file needs a decision of the user.
 - **Taylor's theorem on a normed space.** Mathlib has the remainder in integral form (`map_add_eq_sum_add_integral_iteratedFDeriv`), not the Lagrange form. `ContDiff.exists_sub_sum_iteratedFDeriv_eq` stays. Its conclusion should say that the point lies in `(0, 1)`.
-- **Chain rule in one coordinate.** `hasDerivAt_comp_field_update_ξ` and `hasDerivAt_comp_field_update_z` (`FreeEnergyDerivativeQ.lean`) are special cases of `hasDerivAt_affineField_update` (`InterpMarginal.lean`). One lemma is enough.
+- **Chain rule in one coordinate.** Done in audit round 27: `hasDerivAt_comp_mul_update_add` (`DerivUpdate.lean`) replaces the three special lemmas of the V-statistics files.
 - **Hölder's inequality for a pair of replicas.** The version for finite state spaces was a special case of `integral_integral_pair_holder_prob` (`ReplicaPairBound.lean`, any state space). It is deleted in round 25.
 
 **Fourth search (rounds 24 and 25).**

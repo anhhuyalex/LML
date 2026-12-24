@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
 public import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
@@ -30,7 +30,7 @@ linear networks of widths `k_ℓ` at the same unnormalized output scale. A compo
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal NNReal
+open scoped BigOperators ENNReal NNReal
 
 namespace NeuralNetwork.DeepLinear
 
@@ -72,16 +72,16 @@ conditionally the output is that of a linear network of widths `k_ℓ` with unno
 variance `C_W^d ‖x‖² / (dIn ∏ n_ℓ)`. -/
 theorem map_eval_relu_gaussianInit_eq_sum {dIn dOut : ℕ} (S : MLPShape dIn dOut) (Cw : ℝ≥0)
     (x : Fin dIn → ℝ) :
-    (S.gaussianInit (S.deepLinearHyperparams Cw)).map (fun θ => S.eval relu θ x) =
+    (S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0, Cw⟩)).map (fun θ => S.eval relu θ x) =
       ∑ k ∈ Fintype.piFinset fun ℓ : Fin S.hiddenWidths.length =>
           Finset.range (S.hiddenWidths.get ℓ + 1),
         (∏ ℓ, (2 ^ S.hiddenWidths.get ℓ : ℝ≥0∞)⁻¹ *
             (S.hiddenWidths.get ℓ).choose (k ℓ)) •
           ((Measure.pi fun ℓ => γ[Fin (k ℓ)]).prod γ[Fin dOut]).map fun p i =>
-            √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
+            √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * (𝔼 i, x i ^ 2)
               * (∏ ℓ : Fin S.hiddenWidths.length, (S.hiddenWidths.get ℓ : ℝ)⁻¹)
               * ∏ ℓ, ∑ j, p.1 ℓ j ^ 2) * p.2 i := by
-  set a := (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
+  set a := (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * (𝔼 i, x i ^ 2)
     * ∏ ℓ : Fin S.hiddenWidths.length, (S.hiddenWidths.get ℓ : ℝ)⁻¹ with ha
   set Φ : (Fin S.hiddenWidths.length → ℝ) × (Fin dOut → ℝ) → Fin dOut → ℝ :=
     fun q i => √(a * ∏ ℓ, q.1 ℓ) * q.2 i with hΦ
@@ -104,11 +104,12 @@ theorem map_eval_relu_gaussianInit_eq_sum {dIn dOut : ℕ} (S : MLPShape dIn dOu
     rw [h, Measure.map_map hΦm ((hTm m φ hφ).prodMap measurable_id)]
     rfl
   have hL : (fun (p : ((ℓ : Fin S.hiddenWidths.length) → Fin (S.hiddenWidths.get ℓ) → ℝ) ×
-        (Fin dOut → ℝ)) i => √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
-          * ∏ ℓ, normalizedEnergy (relu ∘ p.1 ℓ)) * p.2 i) =
+        (Fin dOut → ℝ)) i => √((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * (𝔼 i, x i ^ 2)
+          * ∏ ℓ, (𝔼 i, relu (p.1 ℓ i) ^ 2)) * p.2 i) =
       fun p => Φ (T (fun ℓ => S.hiddenWidths.get ℓ) relu p.1, p.2) := by
     funext p i
-    simp only [hΦ, hT, ha, normalizedEnergy_def, Fintype.card_fin, Function.comp_apply,
+    simp only [hΦ, hT, ha, Fintype.expect_eq_sum_div_card,
+      div_eq_inv_mul, Fintype.card_fin, 
       Finset.prod_mul_distrib, mul_assoc]
   have hR : ∀ k : Fin S.hiddenWidths.length → ℕ,
       (fun (p : ((ℓ : Fin S.hiddenWidths.length) → Fin (k ℓ) → ℝ) × (Fin dOut → ℝ)) i =>

@@ -95,29 +95,17 @@ theorem exists_finset_gaussian_class_moment_error_normalized_smul
       ((D s' p ⊆ s ∧ (D s' p).card + 2 = s'.card) ∧
         s'.filter (fun j => ¬P j) = (D s' p).filter (fun j => ¬P j)) := by
     intro s p hs hp hP
-    let cls := s.filter fun j => P j ∧ label j = label p
-    have hpc : p ∈ cls := Finset.mem_filter.mpr ⟨hp, hP, rfl⟩
-    by_cases hne : (cls.erase p).Nonempty
-    · have hu := hpartner s hs p hp hP hne
-      have hus := (Finset.mem_filter.mp (Finset.mem_erase.mp hu).2).1
-      have hPu := (Finset.mem_filter.mp (Finset.mem_erase.mp hu).2).2.1
-      have hup := (Finset.mem_erase.mp hu).1
-      refine Or.inr ⟨⟨(Finset.erase_subset _ _).trans ((Finset.erase_subset _ _).trans hs), ?_⟩, ?_⟩
-      · change ((s.erase p).erase (partner s p)).card + 2 = s.card
-        have h₁ := Finset.card_erase_add_one hp
-        have h₂ := Finset.card_erase_add_one (Finset.mem_erase.mpr ⟨hup, hus⟩)
-        omega
-      · have hpn : p ∉ s.filter (fun j => ¬P j) := by simp [hP]
-        have hun : partner s p ∉ s.filter (fun j => ¬P j) := by simp [hPu]
-        dsimp only [D]
-        rw [Finset.filter_erase, Finset.filter_erase,
-          Finset.erase_eq_of_notMem hpn, Finset.erase_eq_of_notMem hun]
-    · apply Or.inl
-      change ((cls.card - 1 : ℕ) : ℝ) = 0
-      have h := Finset.card_erase_add_one hpc
-      rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty] at h
-      have he : cls.card - 1 = 0 := by omega
-      rw [he, Nat.cast_zero]
+    by_cases hne : ((s.filter fun j => P j ∧ label j = label p).erase p).Nonempty
+    · have hu := Finset.mem_erase.mp (hpartner s hs p hp hP hne)
+      have hus := Finset.mem_filter.mp hu.2
+      exact Or.inr ⟨⟨(Finset.erase_subset _ _).trans ((Finset.erase_subset _ _).trans hs),
+        Finset.card_erase_erase_add_two hp (Finset.mem_erase.mpr ⟨hu.1, hus.1⟩)⟩,
+        (Finset.filter_erase_erase_of_not s (by simp [hP]) (by simp [hus.2.1])).symm⟩
+    · refine Or.inl ?_
+      dsimp only [w]
+      rw [← Finset.card_erase_add_one (Finset.mem_filter.mpr ⟨hp, hP, rfl⟩),
+        Finset.not_nonempty_iff_eq_empty.mp hne]
+      simp
   refine exists_finset_moment_error_of_two_factor_recurrence_normalized_smul P valid F G c B hc D w
     ν hν (· ⊆ s) (fun s p hs hp hP => (hdata s p hs hp hP).imp_right And.left) ?_ ?_
     (fun s p hs hp hP => hF s hs p hp hP) s subset_rfl

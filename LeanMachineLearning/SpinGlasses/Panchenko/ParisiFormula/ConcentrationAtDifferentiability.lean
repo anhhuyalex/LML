@@ -24,8 +24,6 @@ difference of the free energy, up to the fluctuations of the free energy and `lo
 
 ## Main declarations
 
-* `ProbabilityTheory.HasGaussianLaw.add_mul_sqrt_mul_prod`: the field `X + x √n g`, for independent
-  centered Gaussian fields `X` and `g`.
 * `ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted`: Theorem 3.8 for a general
   energy.
 * `ProbabilityTheory.tendsto_div_sqrt_integral_integral_abs_sub_gaussian`: Theorem 3.8 for a
@@ -42,27 +40,6 @@ difference of the free energy, up to the fluctuations of the free energy and `lo
 open Filter Topology MeasureTheory Finset
 
 namespace ProbabilityTheory
-
-/-- **A centered Gaussian field plus a scaled independent centered Gaussian field.** For `n ≥ 0`
-the field `X + x √n g` is a centered Gaussian field, and its covariance is the covariance of `X`
-plus `x² n` times the covariance of `g`. -/
-theorem HasGaussianLaw.add_mul_sqrt_mul_prod {Ω₁ Ω₂ α : Type*} {m₁ : MeasurableSpace Ω₁}
-    {m₂ : MeasurableSpace Ω₂} {μ : Measure Ω₁} {ν : Measure Ω₂} [Finite α] {X : α → Ω₁ → ℝ}
-    {g : α → Ω₂ → ℝ} (hX : HasGaussianLaw (fun ω a => X a ω) μ)
-    (hg : HasGaussianLaw (fun ω a => g a ω) ν) (hX0 : ∀ a, ∫ ω, X a ω ∂μ = 0)
-    (hg0 : ∀ a, ∫ ω, g a ω ∂ν = 0) (x : ℝ) {n : ℝ} (hn : 0 ≤ n) :
-    HasGaussianLaw (fun (ω : Ω₁ × Ω₂) a => X a ω.1 + x * (√n * g a ω.2)) (μ.prod ν) ∧
-    (∀ a, ∫ ω : Ω₁ × Ω₂, (X a ω.1 + x * (√n * g a ω.2)) ∂μ.prod ν = 0) ∧
-    ∀ a b, ∫ ω : Ω₁ × Ω₂, (X a ω.1 + x * (√n * g a ω.2)) * (X b ω.1 + x * (√n * g b ω.2))
-        ∂μ.prod ν =
-      ∫ ω, X a ω * X b ω ∂μ + x ^ 2 * n * ∫ ω, g a ω * g b ω ∂ν := by
-  obtain ⟨h1, h2, h3⟩ := hX.add_prod_of_centered ((hg.mul fun _ => √n).mul fun _ => x) hX0
-    (fun a => by simp only [integral_const_mul, hg0, mul_zero]) (κ := α) id id
-  refine ⟨h1, h2, fun a b => (h3 a b).trans ?_⟩
-  rw [← integral_const_mul]
-  refine congrArg _ (integral_congr_ae (ae_of_all _ fun ω => ?_))
-  simp only [id]
-  linear_combination (x ^ 2 * g a ω * g b ω) * Real.mul_self_sqrt hn
 
 section
 

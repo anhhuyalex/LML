@@ -12,13 +12,15 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDiff
 /-!
 # The pathwise `s`-derivative of the cavity average
 
-Talagrand Section 2.3, the first step of Lemma 2.3.2 (the formula (2.41) for `B_v ≡ 1`). At fixed
+Talagrand Section 2.3, the first step of Lemma 2.3.2, which is the formula (2.41). At fixed
 disorder `ω` and fixed `z` the average `⟨f⟩_{t,s}` of the interpolating system is differentiable in
 the path parameter `s`, with derivative the covariance of `f` with the sum over replicas of
 `u'(S_s) z̃`, where `S_s = cos s S_{M,t} + sin s θ` and `z̃ = -sin s S_{M,t} + cos s θ`.
 
 * `integrable_abs_smartPathField_smartPathBase`: the field is integrable under the smart-path base;
 * `hasDerivAt_integral_pi_tilted_cavityPath`: the derivative, for a bounded measurable `f`.
+* `hasDerivAt_integral_pi_tilted_cavityPath_deriv_mul`: the derivative with the moving factor
+  `u'(S_s^i) u'(S_s^j)`.
 -/
 
 @[expose] public section

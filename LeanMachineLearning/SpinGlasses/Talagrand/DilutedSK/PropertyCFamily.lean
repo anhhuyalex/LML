@@ -105,7 +105,7 @@ theorem DilutedBanachPropertyC.integral_integral_abs_gibbs_ratio_le {X T : Type*
   have hw := measurable_exp_sum_dilutedEnergy p hθm' (fun I => (ω' I).1) (fun I => (ω' I).2)
     (κ := κ) (ι := ι)
   have h1 := integral_abs_inv_mul_integral_le_norm_inv_smul_integral_toL1 (μ := μ) (ν := Λ)
-    (f' := fun σ ω => f' ω σ) hf'm' hint hf'int hF'm.aestronglyMeasurable hw
+    (f' := fun σ ω => f' ω σ) hint hf'int hF'm.aestronglyMeasurable hw
     (C := exp (Fintype.card κ * ∑ I, ∑ k ∈ range ((ω' I).1), Sθ ((ω' I).2 k))) (fun σ => by
       rw [abs_of_pos (exp_pos _)]
       exact exp_sum_dilutedEnergy_le p θ _ _ hθ σ)

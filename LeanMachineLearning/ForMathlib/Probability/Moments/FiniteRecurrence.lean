@@ -26,20 +26,26 @@ open scoped BigOperators
 
 namespace ProbabilityTheory
 
-/-- Rescaling a degree-dependent moment error leaves an inverse-square-root error.
+/-- Rescaling a degree-dependent moment error leaves an inverse-square-root error, and conversely.
 The degree parameter may be any real number, and the scale may be any positive real. -/
-theorem abs_normalized_moment_sub_le {m r X G C : ℝ} (hm : 0 < m)
-    (h : |X - G / m ^ r| ≤ C / m ^ (r + 1 / 2)) :
-    |m ^ r * X - G| ≤ C / Real.sqrt m := by
+theorem abs_normalized_moment_sub_le_iff {m r X G C : ℝ} (hm : 0 < m) :
+    |m ^ r * X - G| ≤ C / Real.sqrt m ↔ |X - G / m ^ r| ≤ C / m ^ (r + 1 / 2) := by
   have hp : 0 < m ^ r := Real.rpow_pos_of_pos hm r
-  have hs : m ^ (r + 1 / 2) = m ^ r * Real.sqrt m := by
-    rw [Real.rpow_add hm, ← Real.sqrt_eq_rpow]
-  have he : m ^ r * X - G = m ^ r * (X - G / m ^ r) := by
-    field_simp
-  rw [he, abs_mul, abs_of_pos hp]
-  calc m ^ r * |X - G / m ^ r| ≤ m ^ r * (C / m ^ (r + 1 / 2)) :=
-      mul_le_mul_of_nonneg_left h hp.le
-    _ = C / Real.sqrt m := by rw [hs]; field_simp
+  have he : X - G / m ^ r = (m ^ r * X - G) / m ^ r := by field_simp
+  rw [he, abs_div, abs_of_pos hp, Real.rpow_add hm, ← Real.sqrt_eq_rpow, ← div_div,
+    div_right_comm, div_le_div_iff_of_pos_right hp]
+
+/-- Deleting two different elements lowers the cardinality of a finite set by two. -/
+theorem _root_.Finset.card_erase_erase_add_two {J : Type*} [DecidableEq J] {s : Finset J} {p u : J}
+    (hp : p ∈ s) (hu : u ∈ s.erase p) : ((s.erase p).erase u).card + 2 = s.card := by
+  rw [← Finset.card_erase_add_one hp, ← Finset.card_erase_add_one hu]
+
+/-- Deleting two elements outside a class does not change the class. -/
+theorem _root_.Finset.filter_erase_erase_of_not {J : Type*} [DecidableEq J] (s : Finset J)
+    {Q : J → Prop} [DecidablePred Q] {p u : J} (hp : ¬Q p) (hu : ¬Q u) :
+    ((s.erase p).erase u).filter Q = s.filter Q := by
+  rw [Finset.filter_erase, Finset.filter_erase, Finset.erase_eq_of_notMem fun h => hp (by simp_all),
+    Finset.erase_eq_of_notMem fun h => hu (by simp_all)]
 
 /-- A product of class moments satisfies the same two-factor recurrence as each class.
 The class index set is any finite set, and the coefficient may depend on the class.
@@ -58,58 +64,45 @@ theorem prod_class_moments_erase_pair
       (((s.filter fun j => P j ∧ label j = label p).card - 1 : ℕ) : A) *
         z (label p) *
           ∏ k ∈ t, f k (((s.erase p).erase u).filter fun j => P j ∧ label j = k).card := by
-  let cls := s.filter fun j => P j ∧ label j = label p
-  have hpc : p ∈ cls := Finset.mem_filter.mpr ⟨hp, hP, rfl⟩
-  by_cases hc : (cls.erase p).Nonempty
+  have hpc : p ∈ s.filter fun j => P j ∧ label j = label p :=
+    Finset.mem_filter.mpr ⟨hp, hP, rfl⟩
+  rw [← Finset.mul_prod_erase t _ ht]
+  by_cases hc : ((s.filter fun j => P j ∧ label j = label p).erase p).Nonempty
   · have huc := hu hc
-    have hPu := (Finset.mem_filter.mp (Finset.mem_erase.mp huc).2).2
-    have hcount :
-        ((((s.erase p).erase u).filter fun j => P j ∧ label j = label p).card) + 2 =
-          cls.card := by
-      have hpos := Finset.card_pos.mpr ⟨u, huc⟩
-      rw [Finset.filter_erase, Finset.filter_erase,
-        Finset.card_erase_of_mem huc, Finset.card_erase_of_mem hpc]
-      rw [Finset.card_erase_of_mem hpc] at hpos
-      omega
-    have hother : ∀ k ∈ t.erase (label p),
-        (((s.erase p).erase u).filter fun j => P j ∧ label j = k) =
-          s.filter fun j => P j ∧ label j = k := by
-      intro k hk
-      have hkne := (Finset.mem_erase.mp hk).1
-      have hpn : p ∉ s.filter (fun j => P j ∧ label j = k) := by
-        intro hj
-        exact hkne (Finset.mem_filter.mp hj).2.2.symm
-      have hun : u ∉ s.filter (fun j => P j ∧ label j = k) := by
-        intro hj
-        exact hkne (hPu.2.symm.trans (Finset.mem_filter.mp hj).2.2).symm
-      rw [Finset.filter_erase, Finset.filter_erase,
-        Finset.erase_eq_of_notMem hpn, Finset.erase_eq_of_notMem hun]
-    have hw : cls.card - 1 =
-        (((s.erase p).erase u).filter fun j => P j ∧ label j = label p).card + 1 := by
-      omega
-    have hprod : (∏ k ∈ t.erase (label p), f k (s.filter fun j => P j ∧ label j = k).card) =
-        ∏ k ∈ t.erase (label p),
-          f k (((s.erase p).erase u).filter fun j => P j ∧ label j = k).card := by
-      apply Finset.prod_congr rfl
-      intro k hk
-      rw [hother k hk]
-    rw [← Finset.mul_prod_erase t _ ht, ← Finset.mul_prod_erase t
-      (fun k => f k (((s.erase p).erase u).filter fun j => P j ∧ label j = k).card) ht]
-    change f (label p) cls.card * _ = ((cls.card - 1 : ℕ) : A) * _ * _
-    rw [hw, ← hcount, hrec, hprod]
+    have hlu := (Finset.mem_filter.mp (Finset.mem_erase.mp huc).2).2.2
+    have hcount := Finset.card_erase_erase_add_two hpc huc
+    rw [← Finset.filter_erase, ← Finset.filter_erase] at hcount
+    rw [← Finset.mul_prod_erase t (fun k => f k (((s.erase p).erase u).filter _).card) ht,
+      ← hcount, hrec, Finset.prod_congr rfl fun k hk => by
+        rw [← Finset.filter_erase_erase_of_not s (Q := fun j => P j ∧ label j = k) (p := p) (u := u)
+          (fun h => (Finset.mem_erase.mp hk).1 h.2.symm)
+          fun h => (Finset.mem_erase.mp hk).1 (h.2.symm.trans hlu)]]
+    simp only [Nat.add_succ_sub_one]
     ring
-  · have he : cls.erase p = ∅ := Finset.not_nonempty_iff_eq_empty.mp hc
-    have hcard : cls.card = 1 := by
-      have h := Finset.card_erase_add_one hpc
-      rw [he, Finset.card_empty] at h
-      omega
-    have hzero : (∏ k ∈ t, f k (s.filter fun j => P j ∧ label j = k).card) = 0 := by
-      apply Finset.prod_eq_zero ht
-      change f (label p) cls.card = 0
-      rw [hcard, hfirst]
-    change _ = ((cls.card - 1 : ℕ) : A) * _ * _
-    rw [hzero, hcard]
-    simp
+  · have hcard : (s.filter fun j => P j ∧ label j = label p).card = 1 := by
+      rw [← Finset.card_erase_add_one hpc, Finset.not_nonempty_iff_eq_empty.mp hc,
+        Finset.card_empty]
+    simp [hcard, hfirst]
+
+/-- One step of a two-factor recurrence with an error. If `F` is `w c / m` times `F'` up to an error
+of degree `k`, and `F'` is `G'` up to an error of degree `l = k - 2`, then `F` is `w c / m` times
+`G'` up to an error of degree `k`. -/
+theorem norm_sub_smul_le_of_two_factor_step {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {F F' G' : E} {m w c B K₀ K₁ : ℝ} {k l : ℕ} (hm : 0 < m) (hl : l + 2 = k) (hc : |c| ≤ B)
+    (hF : ‖F - (w * c / m) • F'‖ ≤ K₀ / m ^ (((k + 1 : ℕ) : ℝ) / 2))
+    (hF' : ‖F' - G'‖ ≤ K₁ / m ^ (((l + 1 : ℕ) : ℝ) / 2)) :
+    ‖F - (w * c / m) • G'‖ ≤ (K₀ + |w| * B * K₁) / m ^ (((k + 1 : ℕ) : ℝ) / 2) := by
+  have hscale : m ^ (((k + 1 : ℕ) : ℝ) / 2) = m * m ^ (((l + 1 : ℕ) : ℝ) / 2) := by
+    rw [← hl, show ((l + 2 + 1 : ℕ) : ℝ) / 2 = 1 + ((l + 1 : ℕ) : ℝ) / 2 by push_cast; ring,
+      Real.rpow_add hm, Real.rpow_one]
+  have hcoeff : ‖w * c / m‖ ≤ |w| * B / m := by
+    rw [Real.norm_eq_abs, abs_div, abs_mul, abs_of_pos hm]
+    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hc (abs_nonneg _)) hm.le
+  have hB : 0 ≤ B := (abs_nonneg _).trans hc
+  refine (norm_sub_le_norm_sub_add_norm_sub _ ((w * c / m) • F') _).trans
+    ((add_le_add hF ?_).trans_eq (add_div _ _ _).symm)
+  rw [← smul_sub, norm_smul, hscale, ← div_mul_div_comm]
+  exact mul_le_mul hcoeff hF' (norm_nonneg _) (by positivity)
 
 /-- An approximate two-factor recurrence, with an arbitrary positive normalization `ν θ N`, has
 the same leading term as an exact reference recurrence, with error `K / ν ^ ((card + 1) / 2)`.
@@ -151,40 +144,11 @@ theorem exists_finset_moment_error_of_two_factor_recurrence_normalized_smul
           (le_add_of_nonneg_right zero_le_one) (Real.rpow_nonneg (hν θ hθ N).le _))
       · obtain ⟨K₁, hK₁, hprev⟩ := ih (D s p).card (by omega) (D s p) hsD rfl
         refine ⟨K₀ + |w s p| * |B| * K₁ + 1, by positivity, fun θ hθ N => ?_⟩
-        have hm : (0 : ℝ) < ν θ N := hν θ hθ N
-        have hpow : ∀ x : ℝ, 0 < ν θ N ^ x := Real.rpow_pos_of_pos hm
-        have hcoeff : ‖w s p * c θ / ν θ N‖ ≤
-            |w s p| * |B| / ν θ N := by
-          rw [Real.norm_eq_abs, abs_div, abs_mul, abs_of_pos hm]
-          exact div_le_div_of_nonneg_right
-            (mul_le_mul_of_nonneg_left ((hc θ hθ).trans (le_abs_self B)) (abs_nonneg _)) hm.le
-        have hscale : ν θ N ^ (((s.card + 1 : ℕ) : ℝ) / 2) =
-            ν θ N * ν θ N ^ ((((D s p).card + 1 : ℕ) : ℝ) / 2) := by
-          have hexp : ((s.card + 1 : ℕ) : ℝ) / 2 =
-              1 + (((D s p).card + 1 : ℕ) : ℝ) / 2 := by
-            rw [← hcard]
-            push_cast
-            ring
-          rw [hexp, Real.rpow_add hm, Real.rpow_one]
         rw [hG s p hs hps hP θ hθ N]
-        calc
-          _ ≤ ‖F θ N s - (w s p * c θ / ν θ N) • F θ N (D s p)‖ +
-              ‖(w s p * c θ / ν θ N) • F θ N (D s p) -
-                (w s p * c θ / ν θ N) • G θ N (D s p)‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
-          _ = ‖F θ N s - (w s p * c θ / ν θ N) • F θ N (D s p)‖ +
-              ‖w s p * c θ / ν θ N‖ * ‖F θ N (D s p) - G θ N (D s p)‖ := by
-            rw [← smul_sub, norm_smul]
-          _ ≤ K₀ / ν θ N ^ (((s.card + 1 : ℕ) : ℝ) / 2) +
-              (|w s p| * |B| / ν θ N) *
-                (K₁ / ν θ N ^ ((((D s p).card + 1 : ℕ) : ℝ) / 2)) :=
-            add_le_add (hrem θ hθ N)
-              (mul_le_mul hcoeff (hprev θ hθ N) (norm_nonneg _)
-                (div_nonneg (by positivity) hm.le))
-          _ = (K₀ + |w s p| * |B| * K₁) /
-              ν θ N ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-            rw [div_mul_div_comm, ← hscale, add_div]
-          _ ≤ _ := div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
-            (hpow _).le
+        exact (norm_sub_smul_le_of_two_factor_step (hν θ hθ N) hcard
+          ((hc θ hθ).trans (le_abs_self B)) (hrem θ hθ N) (hprev θ hθ N)).trans
+          (div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
+            (Real.rpow_nonneg (hν θ hθ N).le _))
     · refine ⟨1, by norm_num, fun θ hθ N => ?_⟩
       have hnone : ∀ p ∈ s, ¬P p := by
         intro p hps hP

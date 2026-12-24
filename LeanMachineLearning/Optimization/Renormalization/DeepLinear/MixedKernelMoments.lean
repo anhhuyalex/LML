@@ -60,7 +60,7 @@ noncomputable def mixedLinearLaw (Cw : ℝ≥0) (τ : C → A → A) (v : C → 
     (D : A → Fin (n 0) → ℝ) : (ℓ : ℕ) → Measure (A → Fin (n ℓ) → ℝ)
   | 0 => .dirac D
   | ℓ + 1 => ((mixedLinearLaw Cw τ v n D ℓ).prod
-      (layerGaussianInit (hyperparams Cw) (C × Fin (n ℓ)) (Fin (n (ℓ + 1))))).map
+      (layerGaussianInit (⟨0, Cw⟩ : InitHyperparams) (C × Fin (n ℓ)) (Fin (n (ℓ + 1))))).map
         fun p x => (DenseLayer.ofParams p.2).preactivation (mixFeatures τ v p.1 x)
 
 variable (Cw : ℝ≥0) (τ : C → A → A) {v : C → ℝ} (n : ℕ → ℕ) (D : A → Fin (n 0) → ℝ)
@@ -93,10 +93,10 @@ lemma memLp_mixedLinearLaw (ℓ : ℕ) (x : A) (j : Fin (n ℓ)) {q : ℝ≥0∞
       (measurable_pi_apply j).comp (measurable_pi_apply x)
     rw [mixedLinearLaw, memLp_map_measure_iff hj.aestronglyMeasurable
       (measurable_mixedLayer τ n ℓ).aemeasurable]
-    set ν := layerGaussianInit (hyperparams Cw) (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))
+    set ν := layerGaussianInit (⟨0, Cw⟩ : InitHyperparams) (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))
     have hν : ν = (Measure.pi fun _ : Fin (n (ℓ + 1)) => Measure.pi fun _ : C × Fin (n ℓ) =>
-        gaussianReal 0 (scaledWeightVariance (hyperparams Cw) (C × Fin (n ℓ)))).prod
-          (Measure.pi fun _ => gaussianReal 0 (hyperparams Cw).biasVariance) := rfl
+        gaussianReal 0 (scaledWeightVariance (⟨0, Cw⟩ : InitHyperparams) (C × Fin (n ℓ)))).prod
+          (Measure.pi fun _ => gaussianReal 0 (⟨0, Cw⟩ : InitHyperparams).biasVariance) := rfl
     have hw : ∀ i, MemLp (fun w : LayerParams (C × Fin (n ℓ)) (Fin (n (ℓ + 1))) => w.1 j i) q ν :=
       fun i => by
         rw [hν]
@@ -128,14 +128,14 @@ lemma integrable_normalizedGram_mul_mixedLinearLaw (ℓ : ℕ) (a b c d : A) :
     have h4 : ∀ (e : A) (i : Fin (n ℓ)),
         MemLp (fun z : A → Fin (n ℓ) → ℝ => z e i) 4 (mixedLinearLaw Cw τ v n D ℓ) :=
       fun e i => memLp_mixedLinearLaw Cw τ n D ℓ e i (by simp)
-    simp only [normalizedGram_def]
+    simp only [normalizedGram_def, div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ)]
     exact (memLp_finsetSum _ fun i _ => (h4 a i).fun_mul (h4 b i)).const_mul _
   exact (h2 a b).integrable_mul (h2 c d)
 
 /-- Kernel entries are integrable. -/
 lemma integrable_normalizedGram_mixedLinearLaw (ℓ : ℕ) (a b : A) :
     Integrable (fun z => normalizedGram z a b) (mixedLinearLaw Cw τ v n D ℓ) := by
-  simp only [normalizedGram_def]
+  simp only [normalizedGram_def, div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ)]
   exact (integrable_finsetSum _ fun i _ => (memLp_mixedLinearLaw Cw τ n D ℓ a i
     (q := 2) (by simp)).integrable_mul
     (memLp_mixedLinearLaw Cw τ n D ℓ b i (q := 2) (by simp))).const_mul _
@@ -146,8 +146,9 @@ lemma normalizedGram_mixFeatures {m : ℕ} [Nonempty C] (hv : ∀ c, 0 ≤ v c) 
     normalizedGram (mixFeatures τ v z) x y = ∑ c, v c * normalizedGram z (τ c x) (τ c y) := by
   have hC : (Fintype.card C : ℝ) ≠ 0 := by positivity
   have hm' : (m : ℝ) ≠ 0 := by positivity
-  simp only [normalizedGram_def, mixFeatures, Fintype.card_prod, Fintype.card_fin]
-  rw [Fintype.sum_prod_type, Finset.mul_sum]
+  simp only [normalizedGram_def, mixFeatures,
+    Fintype.card_prod, Fintype.card_fin]
+  rw [Fintype.sum_prod_type, Finset.sum_div]
   refine Finset.sum_congr rfl fun c _ => ?_
   simp only [mul_mul_mul_comm _ (z (τ c x) _),
     Real.mul_self_sqrt (mul_nonneg (Nat.cast_nonneg (α := ℝ) _) (hv c)), ← Finset.mul_sum]
@@ -159,7 +160,8 @@ layer. -/
 lemma integral_mixedLinearLaw_succ (ℓ : ℕ) {F : (A → Fin (n (ℓ + 1)) → ℝ) → ℝ}
     (hF : Measurable F) (hFi : Integrable F (mixedLinearLaw Cw τ v n D (ℓ + 1))) :
     ∫ y, F y ∂mixedLinearLaw Cw τ v n D (ℓ + 1) =
-      ∫ z, ∫ y, F y ∂(layerGaussianInit (hyperparams Cw) (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))).map
+      ∫ z, ∫ y, F y ∂(layerGaussianInit (⟨0, Cw⟩ : InitHyperparams) (C × Fin (n ℓ))
+        (Fin (n (ℓ + 1)))).map
           (fun q e => (DenseLayer.ofParams q).preactivation (mixFeatures τ v z e))
         ∂mixedLinearLaw Cw τ v n D ℓ := by
   have hm := measurable_mixedLayer (v := v) τ n ℓ
@@ -176,7 +178,8 @@ theorem integral_normalizedGram_mixedLinearLaw_succ (hv : ∀ c, 0 ≤ v c) (hn 
     (ℓ : ℕ) (a b : A) :
     ∫ y, normalizedGram y a b ∂mixedLinearLaw Cw τ v n D (ℓ + 1) =
       Cw * ∑ e, v e * ∫ z, normalizedGram z (τ e a) (τ e b) ∂mixedLinearLaw Cw τ v n D ℓ := by
-  rw [integral_mixedLinearLaw_succ Cw τ n D ℓ (by simp only [normalizedGram_def]; fun_prop)
+  rw [integral_mixedLinearLaw_succ Cw τ n D ℓ (by simp only [normalizedGram_def,
+    div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ)]; fun_prop)
     (integrable_normalizedGram_mixedLinearLaw Cw τ n D _ a b)]
   simp_rw [(integral_normalizedGram_layer Cw (mixFeatures τ v _) (hn (ℓ + 1)) a b a b).1,
     normalizedGram_mixFeatures τ hv (hn ℓ)]
@@ -198,7 +201,7 @@ theorem integral_normalizedGram_mixedLinearLaw (hv : ∀ c, 0 ≤ v c) (hn : ∀
       ext a b
       have h : Measurable fun y : A → Fin (n 0) → ℝ => normalizedGram y a b :=
         show Measurable fun y : A → Fin (n 0) → ℝ =>
-          (Fintype.card (Fin (n 0)) : ℝ)⁻¹ * ∑ i, y a i * y b i from by fun_prop
+          (∑ i, y a i * y b i) / (Fintype.card (Fin (n 0)) : ℝ) from by fun_prop
       exact integral_dirac' _ _ h.stronglyMeasurable
     | succ ℓ ih =>
       rw [Function.iterate_succ_apply', ← ih]
@@ -216,7 +219,8 @@ theorem integral_normalizedGram_mul_normalizedGram_mixedLinearLaw_succ (hv : ∀
         + (M (τ e a) (τ e c) (τ f b) (τ f d) + M (τ e a) (τ e d) (τ f b) (τ f c))
           / n (ℓ + 1)) := by
   intro M
-  rw [integral_mixedLinearLaw_succ Cw τ n D ℓ (by simp only [normalizedGram_def]; fun_prop)
+  rw [integral_mixedLinearLaw_succ Cw τ n D ℓ (by simp only [normalizedGram_def,
+    div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ)]; fun_prop)
     (integrable_normalizedGram_mul_mixedLinearLaw Cw τ n D _ a b c d)]
   simp_rw [(integral_normalizedGram_layer Cw (mixFeatures τ v _) (hn (ℓ + 1)) a b c d).2,
     normalizedGram_mixFeatures τ hv (hn ℓ), Finset.sum_mul_sum]
@@ -265,16 +269,19 @@ theorem variance_kernel_depthTwo_shift (n : ℕ → ℕ) (hn : ∀ ℓ, 0 < n �
   have hG : ∀ a b : Fin 2, normalizedGram (fun (a : Fin 2) (_ : Fin (n 0)) =>
       if a = 0 then (1 : ℝ) else 0) a b = if a = 0 ∧ b = 0 then 1 else 0 := fun a b => by
     have : (n 0 : ℝ) ≠ 0 := by rw [h0]; norm_num
-    simp only [normalizedGram_def, Fintype.card_fin, Finset.sum_const, Finset.card_univ,
+    simp only [normalizedGram_def, Fintype.card_fin,
+      Finset.sum_const, Finset.card_univ,
       nsmul_eq_mul]
-    rw [inv_mul_cancel_left₀ this]
+    rw [mul_div_cancel_left₀ _ this]
     split_ifs <;> simp_all
   have hM0 : ∀ a b c d : Fin 2, ∫ z, normalizedGram z a b * normalizedGram z c d
       ∂mixedLinearLaw 1 (fun e a : Fin 2 => a + e) (fun _ => 1 / 2) n
         (fun a _ => if a = 0 then 1 else 0) 0 =
       (if a = 0 ∧ b = 0 then 1 else 0) * (if c = 0 ∧ d = 0 then 1 else 0) := fun a b c d => by
     rw [mixedLinearLaw, integral_dirac' _ _ (by
-      simp only [normalizedGram_def]; exact (by fun_prop : Measurable _).stronglyMeasurable),
+      simp only [normalizedGram_def,
+        div_eq_inv_mul _ ((Fintype.card _ : ℕ) : ℝ)]; exact (by fun_prop : Measurable
+          _).stronglyMeasurable),
       hG, hG]
   have hm0 : ∀ a b : Fin 2, ∫ z, normalizedGram z a b
       ∂mixedLinearLaw 1 (fun e a : Fin 2 => a + e) (fun _ => 1 / 2) n

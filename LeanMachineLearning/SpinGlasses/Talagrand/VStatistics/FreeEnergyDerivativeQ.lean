@@ -8,7 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinFirstMoment
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 
 /-!
@@ -56,193 +57,6 @@ theorem hasDerivAt_field_path (hV : SmartPathFieldPotential V V' V'' B D D₂) (
   refine h.congr_deriv ?_
   simp
 
-/-- The derivative of the log normalizer along the path, as a tilted average. -/
-theorem hasDerivAt_log_integral_exp_field_path (hV : SmartPathFieldPotential V V' V'' B D D₂)
-    (z : Fin M → ℝ) {q : ℝ} (hq : q ∈ Ioo (0 : ℝ) 1) :
-    HasDerivAt (fun s : ℝ => Real.log (∫ ξ, Real.exp (V (fun k => √s * z k + √(1 - s) * ξ k))
-        ∂(Measure.pi fun _ : Fin M => γ)))
-      (∫ ξ, ∑ k, V' k (fun j => √q * z j + √(1 - q) * ξ j) *
-        (z k / (2 * √q) - ξ k / (2 * √(1 - q)))
-        ∂((Measure.pi fun _ : Fin M => γ).tilted
-          fun ξ => V (fun k => √q * z k + √(1 - q) * ξ k))) q := by
-  obtain ⟨δ, hδ, hδ_bd⟩ := exists_Ioo_nhds_bound hq
-  have hVm := hV.measurable
-  have hθm (s : ℝ) :
-      Measurable fun ξ : Fin M → ℝ => fun k : Fin M => √s * z k + √(1 - s) * ξ k := by
-    fun_prop
-  have hEm (s : ℝ) : Measurable fun ξ : Fin M → ℝ => V (fun k => √s * z k + √(1 - s) * ξ k) :=
-    hVm.comp (hθm s)
-  have hE'm (s : ℝ) : Measurable fun ξ : Fin M → ℝ =>
-      ∑ k, V' k (fun j => √s * z j + √(1 - s) * ξ j) *
-        (z k / (2 * √s) - ξ k / (2 * √(1 - s))) :=
-    Finset.measurable_sum _ fun k _ => ((hV.measurable_partial k).comp (hθm s)).mul
-      (measurable_const.sub ((measurable_pi_apply k).div_const _))
-  have hξi (k : Fin M) : Integrable (fun ξ : Fin M → ℝ => |ξ k|) (Measure.pi fun _ : Fin M => γ) :=
-    (integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k) IsGaussian.integrable_id).abs
-  refine hasDerivAt_log_integral_exp_of_dominated (μ := Measure.pi fun _ : Fin M => γ)
-    (E := fun s ξ => V (fun k => √s * z k + √(1 - s) * ξ k))
-    (E' := fun s ξ => ∑ k, V' k (fun j => √s * z j + √(1 - s) * ξ j) *
-        (z k / (2 * √s) - ξ k / (2 * √(1 - s))))
-    (s := Ioo (q - δ) (q + δ)) (Ioo_mem_nhds (by linarith) (by linarith))
-    (Eventually.of_forall fun s => (Real.measurable_exp.comp (hEm s)).aestronglyMeasurable)
-    (integrable_exp_of_ae_le (hEm q).aemeasurable (ae_of_all _ fun _ => hV.le _))
-    ((hE'm q).mul (Real.measurable_exp.comp (hEm q))).aestronglyMeasurable
-    (b := fun ξ => (D * ∑ k, (|z k| + |ξ k|) / (2 * √δ)) * Real.exp B)
-    ((((integrable_finsetSum _ fun k _ =>
-      ((integrable_const |z k|).add (hξi k)).div_const _)).const_mul D).mul_const _) ?_ ?_
-  · refine ae_of_all _ fun ξ r hr => abs_mul_exp_le ?_ (hV.le _)
-    obtain ⟨h1, h2⟩ := hδ_bd r hr
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    rw [mul_sum]
-    refine Finset.sum_le_sum fun k _ => ?_
-    exact abs_mul_le_mul_of_abs_le (hV.abs_partial_le _ _) (abs_div_two_sqrt_sub_le hδ h1 h2)
-  · refine ae_of_all _ fun ξ r hr => ?_
-    obtain ⟨h1, h2⟩ := hδ_bd r hr
-    exact hasDerivAt_field_path hV z ξ (hδ.trans_le h1).ne' (by linarith : r < 1).ne
-
-/-- **The `q`-derivative of the quenched pressure of a field energy `V(√q z + √(1-q) ξ)`.**
-Differentiation under the integral sign: the derivative is the Gibbs average of the path
-derivative `∑_k ∂_kV(θ)(z_k/(2√q) - ξ_k/(2√(1-q)))`. -/
-theorem hasDerivAt_integral_log_integral_exp_field_q
-    (hV : SmartPathFieldPotential V V' V'' B D D₂) {q : ℝ} (hq : q ∈ Ioo (0 : ℝ) 1) :
-    HasDerivAt (fun q' : ℝ => ∫ z, Real.log (∫ ξ, Real.exp
-        (V (fun k => √q' * z k + √(1 - q') * ξ k)) ∂(Measure.pi fun _ : Fin M => γ))
-        ∂(Measure.pi fun _ : Fin M => γ))
-      (∫ z, ∫ ξ, ∑ k, V' k (fun j => √q * z j + √(1 - q) * ξ j) *
-        (z k / (2 * √q) - ξ k / (2 * √(1 - q)))
-        ∂((Measure.pi fun _ : Fin M => γ).tilted
-          fun ξ => V (fun k => √q * z k + √(1 - q) * ξ k)) ∂(Measure.pi fun _ : Fin M => γ)) q := by
-  let P := Measure.pi fun _ : Fin M => γ
-  obtain ⟨δ, hδ, hδ_bd⟩ := exists_Ioo_nhds_bound hq
-  have hVm := hV.measurable
-  have hθm (s : ℝ) : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
-      fun k : Fin M => √s * p.1 k + √(1 - s) * p.2 k := by fun_prop
-  have hEm (s : ℝ) : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
-      V (fun k => √s * p.1 k + √(1 - s) * p.2 k) := hVm.comp (hθm s)
-  have hE'm (s : ℝ) : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
-      ∑ k, V' k (fun j => √s * p.1 j + √(1 - s) * p.2 j) *
-        (p.1 k / (2 * √s) - p.2 k / (2 * √(1 - s))) :=
-    Finset.measurable_sum _ fun k _ => ((hV.measurable_partial k).comp (hθm s)).mul
-      ((((measurable_pi_apply k).comp measurable_fst).div_const _).sub
-        (((measurable_pi_apply k).comp measurable_snd).div_const _))
-  have hFm (s : ℝ) : Measurable fun z : Fin M → ℝ =>
-      Real.log (∫ ξ, Real.exp (V (fun k => √s * z k + √(1 - s) * ξ k)) ∂P) :=
-    Real.measurable_log.comp
-      (Real.measurable_exp.comp (hEm s)).stronglyMeasurable.integral_prod_right'.measurable
-  have hFi (s : ℝ) : Integrable (fun z : Fin M → ℝ =>
-      Real.log (∫ ξ, Real.exp (V (fun k => √s * z k + √(1 - s) * ξ k)) ∂P)) P :=
-    integrable_of_measurable_bound (hFm s) fun z => abs_log_integral_exp_le_of_ae_abs_le
-      ((hEm s).comp (measurable_const.prodMk measurable_id)).aemeasurable
-      (ae_of_all _ fun ξ => hV.abs_le _)
-  let m := ∫ x : ℝ, |x| ∂γ
-  let dom (z : Fin M → ℝ) : ℝ := D / (2 * √δ) * ∑ k, (|z k| + Real.exp (2 * B) * m)
-  have hdom_i : Integrable dom P := by
-    refine Integrable.const_mul (integrable_sum_comp_eval
-      (f := fun _ x => |x| + Real.exp (2 * B) * m) fun _ => ?_) _
-    exact IsGaussian.integrable_id.abs.add (integrable_const _)
-  have hbound (z : Fin M → ℝ) {t : ℝ} (ht : t ∈ Ioo (q - δ) (q + δ)) :
-      |∫ ξ, ∑ k, V' k (fun j => √t * z j + √(1 - t) * ξ j) *
-        (z k / (2 * √t) - ξ k / (2 * √(1 - t))) ∂(P.tilted fun ξ =>
-          V (fun k => √t * z k + √(1 - t) * ξ k))| ≤ dom z := by
-    rcases Nat.eq_zero_or_pos M with rfl | hM
-    · simp [dom]
-    have hD : 0 ≤ D := hV.D_nonneg ⟨0, hM⟩
-    obtain ⟨h1, h2⟩ := hδ_bd t ht
-    have hEt : Measurable fun ξ : Fin M → ℝ => V (fun k => √t * z k + √(1 - t) * ξ k) :=
-      (hEm t).comp (measurable_const.prodMk measurable_id)
-    have hξi (k : Fin M) : Integrable (fun ξ : Fin M → ℝ => |ξ k|) P :=
-      (integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k) IsGaussian.integrable_id).abs
-    have hg_i : Integrable (fun ξ : Fin M → ℝ => D / (2 * √δ) *
-        ∑ k, (|z k| + |ξ k|)) P :=
-      (integrable_finsetSum _ fun k _ => (integrable_const _).add (hξi k)).const_mul _
-    have hpt (ξ : Fin M → ℝ) : |∑ k, V' k (fun j => √t * z j + √(1 - t) * ξ j) *
-        (z k / (2 * √t) - ξ k / (2 * √(1 - t)))| ≤ D / (2 * √δ) * ∑ k, (|z k| + |ξ k|) := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-      rw [mul_sum]
-      refine Finset.sum_le_sum fun k _ => ?_
-      rw [abs_mul]
-      calc _ ≤ D * ((|z k| + |ξ k|) / (2 * √δ)) :=
-            mul_le_mul (hV.abs_partial_le _ _) (abs_div_two_sqrt_sub_le hδ h1 h2) (abs_nonneg _)
-              (hV.D_nonneg k)
-        _ = _ := by ring
-    have hf_m : Measurable fun ξ : Fin M → ℝ => ∑ k, V' k (fun j => √t * z j + √(1 - t) * ξ j) *
-        (z k / (2 * √t) - ξ k / (2 * √(1 - t))) :=
-      (hE'm t).comp (measurable_const.prodMk measurable_id)
-    have hf_i : Integrable (fun ξ : Fin M → ℝ => ∑ k, V' k (fun j => √t * z j + √(1 - t) * ξ j) *
-        (z k / (2 * √t) - ξ k / (2 * √(1 - t)))) (P.tilted fun ξ =>
-          V (fun k => √t * z k + √(1 - t) * ξ k)) :=
-      integrable_tilted_of_abs_le_envelope hEt.aemeasurable hf_m.aestronglyMeasurable hg_i
-        (ae_of_all _ fun _ => hV.le _) (ae_of_all _ hpt)
-    have hξi' (k : Fin M) : Integrable (fun ξ : Fin M → ℝ => |ξ k|) (P.tilted fun ξ =>
-          V (fun k => √t * z k + √(1 - t) * ξ k)) :=
-      integrable_tilted_of_abs_le_envelope hEt.aemeasurable
-        ((measurable_pi_apply k).norm.aestronglyMeasurable) (hξi k) (ae_of_all _ fun _ => hV.le _)
-        (ae_of_all _ fun _ => (abs_abs _).le)
-    have hmom (k : Fin M) : ∫ ξ, |ξ k| ∂(P.tilted fun ξ =>
-          V (fun k => √t * z k + √(1 - t) * ξ k)) ≤ Real.exp (2 * B) * m := by
-      have h := abs_integral_tilted_le_exp_mul_integral_abs (μ := P) hEt.aemeasurable
-        (C := B) (ae_of_all _ fun ξ => hV.abs_le _) (hξi k)
-      have hm : ∫ ξ, |ξ k| ∂P = m := by
-        exact (measurePreserving_eval (fun _ : Fin M => γ) k).integral_comp_of_aestronglyMeasurable
-          (g := fun x : ℝ => |x|) (continuous_abs.measurable.aestronglyMeasurable)
-      simpa only [probReal_univ, div_one, abs_abs, hm] using (le_abs_self _).trans h
-    calc _ ≤ ∫ ξ, |∑ k, V' k (fun j => √t * z j + √(1 - t) * ξ j) *
-            (z k / (2 * √t) - ξ k / (2 * √(1 - t)))| ∂(P.tilted fun ξ =>
-              V (fun k => √t * z k + √(1 - t) * ξ k)) := abs_integral_le_integral_abs
-      _ ≤ ∫ ξ, D / (2 * √δ) * ∑ k, (|z k| + |ξ k|) ∂(P.tilted fun ξ =>
-              V (fun k => √t * z k + √(1 - t) * ξ k)) :=
-        integral_mono hf_i.abs ((integrable_finsetSum _ fun k _ =>
-          (integrable_const _).add (hξi' k)).const_mul _) hpt
-      _ = D / (2 * √δ) * ∑ k, (|z k| + ∫ ξ, |ξ k| ∂(P.tilted fun ξ =>
-              V (fun k => √t * z k + √(1 - t) * ξ k))) := by
-        have hprob : IsProbabilityMeasure (P.tilted fun ξ =>
-            V (fun k => √t * z k + √(1 - t) * ξ k)) :=
-          isProbabilityMeasure_tilted_of_ae_le hEt.aemeasurable (ae_of_all _ fun _ => hV.le _)
-        rw [integral_const_mul, integral_finsetSum (f := fun k (ξ : Fin M → ℝ) => |z k| + |ξ k|)
-          _ fun k _ => (integrable_const (|z k|)).add (hξi' k)]
-        congr 1
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [integral_add (integrable_const _) (hξi' k), integral_const, probReal_univ, one_smul]
-      _ ≤ dom z := by
-        refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ => ?_) (by positivity)
-        exact add_le_add_right (hmom k) _
-  refine hasDerivAt_integral_log_integral_exp_of_dominated (P := P) (μ := P)
-    (E := fun s z ξ => V (fun k => √s * z k + √(1 - s) * ξ k))
-    (E' := fun s z ξ => ∑ k, V' k (fun j => √s * z j + √(1 - s) * ξ j) *
-        (z k / (2 * √s) - ξ k / (2 * √(1 - s))))
-    (s := Ioo (q - δ) (q + δ)) (Ioo_mem_nhds (by linarith) (by linarith)) hEm (hE'm q) (hFi q)
-    hdom_i (ae_of_all _ fun z t ht => hbound z ht) (ae_of_all _ fun z t ht => ?_)
-  obtain ⟨h1, h2⟩ := hδ_bd t ht
-  exact hasDerivAt_log_integral_exp_field_path hV z ⟨hδ.trans_le h1, by linarith⟩
-
-/-- Chain rule for a function with a partial derivative in the coordinate `k`, along the line in
-which the coordinate `k` of `ξ` moves: the field `√q z + √(1-q) ξ` moves in `k` at speed
-`√(1-q)`. -/
-theorem hasDerivAt_comp_field_update_ξ {W W' : (Fin M → ℝ) → ℝ} {k : Fin M}
-    (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r) (q : ℝ)
-    (z ξ : Fin M → ℝ) (r : ℝ) :
-    HasDerivAt (fun τ : ℝ => W (fun j => √q * z j + √(1 - q) * update ξ k τ j))
-      (√(1 - q) * W' (fun j => √q * z j + √(1 - q) * update ξ k r j)) r := by
-  refine hasDerivAt_comp_of_eq_update hW (S₀ := fun j => √q * z j + √(1 - q) * ξ j)
-    (A := √q * z k) (b := √(1 - q)) (fun τ => ?_) r
-  funext j
-  by_cases hj : j = k
-  · subst hj; simp
-  · simp [update_of_ne hj]
-
-/-- The same along the line in which the coordinate `k` of `z` moves, at speed `√q`. -/
-theorem hasDerivAt_comp_field_update_z {W W' : (Fin M → ℝ) → ℝ} {k : Fin M}
-    (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r) (q : ℝ)
-    (z ξ : Fin M → ℝ) (r : ℝ) :
-    HasDerivAt (fun τ : ℝ => W (fun j => √q * update z k τ j + √(1 - q) * ξ j))
-      (√q * W' (fun j => √q * update z k r j + √(1 - q) * ξ j)) r := by
-  refine hasDerivAt_comp_of_eq_update hW (S₀ := fun j => √q * z j + √(1 - q) * ξ j)
-    (A := √(1 - q) * ξ k) (b := √q) (fun τ => ?_) r
-  funext j
-  by_cases hj : j = k
-  · subst hj; simp [add_comm]
-  · simp [update_of_ne hj]
-
 /-- **Stein in `ξ_k` inside the Gibbs average:** for the tilted law `ν_z` of `ξ` with energy
 `V(√q z + √(1-q) ξ)`, `⟨ξ_k ∂_kV⟩ = √(1-q) ⟨∂_k²V + (∂_kV)²⟩`. -/
 theorem integral_mul_partial_tilted_field_ξ (hV : SmartPathFieldPotential V V' V'' B D D₂)
@@ -250,188 +64,155 @@ theorem integral_mul_partial_tilted_field_ξ (hV : SmartPathFieldPotential V V' 
     ∫ ξ, ξ k * V' k (fun j => √q * z j + √(1 - q) * ξ j)
         ∂((Measure.pi fun _ : Fin M => γ).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) =
       √(1 - q) * ∫ ξ, (V'' k (fun j => √q * z j + √(1 - q) * ξ j) +
-        V' k (fun j => √q * z j + √(1 - q) * ξ j) * V' k (fun j => √q * z j + √(1 - q) * ξ j))
+        V' k (fun j => √q * z j + √(1 - q) * ξ j) ^ 2)
         ∂((Measure.pi fun _ : Fin M => γ).tilted
           fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) := by
-  let P := Measure.pi fun _ : Fin M => γ
   have hθm : Measurable fun ξ : Fin M → ℝ => fun j : Fin M => √q * z j + √(1 - q) * ξ j := by
     fun_prop
-  have hcoord : IsStdGaussianCoord P (fun ξ : Fin M → ℝ => ξ k)
-      (fun ξ τ => update ξ k τ) := by
-    exact IsStdGaussianCoord.pi (μ := fun _ : Fin M => γ) (j := k)
-      isStdGaussianCoord_gaussianReal
-  have hc : Integrable (fun ξ : Fin M → ℝ => ξ k) P :=
-    integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k) IsGaussian.integrable_id
-  have hupd (ξ : Fin M → ℝ) : update ξ k (ξ k) = ξ := update_eq_self k ξ
-  have h := hcoord.integral_pi_tilted_mul_eq (J := Unit) hc hupd
-    (E := fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))
-    (E' := fun ξ => √(1 - q) * V' k (fun j => √q * z j + √(1 - q) * ξ j))
-    (hV.measurable.comp hθm)
-    (((hV.measurable_partial k).comp hθm).const_mul _) (B := B) (D := √(1 - q) * D)
-    (fun ξ => hV.le _) (fun ξ => by
-      rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      exact mul_le_mul_of_nonneg_left (hV.abs_partial_le _ _) (Real.sqrt_nonneg _))
-    (fun ξ => by
-      simpa only [hupd] using hasDerivAt_comp_field_update_ξ (W := V) (W' := V' k)
-        (fun S r => hV.hasDerivAt_comp_update S k r) q z ξ (ξ k))
-    () (Φ := fun σ => V' k (fun j => √q * z j + √(1 - q) * σ () j))
-    (Φ' := fun σ => √(1 - q) * V'' k (fun j => √q * z j + √(1 - q) * σ () j))
-    (((hV.measurable_partial k).comp (by fun_prop)))
-    (((hV.measurable_partial₂ k).comp (by fun_prop)).const_mul _) (C := D) (C' := √(1 - q) * D₂)
-    (fun σ => hV.abs_partial_le _ _) (fun σ => by
-      rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      exact mul_le_mul_of_nonneg_left (hV.abs_partial₂_le _ _) (Real.sqrt_nonneg _))
-    (fun σ => by
-      simp only [update_self]
-      have := hasDerivAt_comp_field_update_ξ (W := V' k) (W' := V'' k)
-        (fun S r => hV.hasDerivAt_partial_comp_update S k r) q z (σ ()) (σ () k)
-      simpa only [hupd] using this)
-  have hmp := measurePreserving_funUnique (P.tilted fun ξ =>
-    V (fun j => √q * z j + √(1 - q) * ξ j)) Unit
-  have e1 := hmp.integral_comp_of_aestronglyMeasurable
-    (g := fun ξ : Fin M → ℝ => ξ k * V' k (fun j => √q * z j + √(1 - q) * ξ j))
-    (((measurable_pi_apply k).mul ((hV.measurable_partial k).comp hθm)).aestronglyMeasurable)
-  have e2 := hmp.integral_comp_of_aestronglyMeasurable
-    (g := fun ξ : Fin M → ℝ => √(1 - q) * V'' k (fun j => √q * z j + √(1 - q) * ξ j) +
-      V' k (fun j => √q * z j + √(1 - q) * ξ j) *
-        (√(1 - q) * V' k (fun j => √q * z j + √(1 - q) * ξ j)))
-    ((((hV.measurable_partial₂ k).comp hθm).const_mul _).add
-      (((hV.measurable_partial k).comp hθm).mul
-        (((hV.measurable_partial k).comp hθm).const_mul _))).aestronglyMeasurable
-  have e1' : (∫ σ : Unit → Fin M → ℝ, σ () k * V' k (fun j => √q * z j + √(1 - q) * σ () j)
-      ∂(Measure.pi fun _ : Unit => P.tilted fun ξ =>
-        V (fun j => √q * z j + √(1 - q) * ξ j))) =
-      ∫ ξ, ξ k * V' k (fun j => √q * z j + √(1 - q) * ξ j)
-        ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) := e1
-  rw [← e1']
-  refine (h.trans e2).trans ?_
-  rw [← integral_const_mul]
-  exact integral_congr_ae (ae_of_all _ fun ξ => by ring)
+  have hline {W W' : (Fin M → ℝ) → ℝ}
+      (hW : ∀ S r, HasDerivAt (fun r => W (update S k r)) (W' (update S k r)) r) (ξ : Fin M → ℝ) :
+      HasDerivAt (fun τ => W fun j => √q * z j + √(1 - q) * update ξ k τ j)
+        (√(1 - q) * W' fun j => √q * z j + √(1 - q) * ξ j) (ξ k) := by
+    simpa only [update_eq_self, add_comm] using
+      hasDerivAt_comp_mul_update_add hW (fun _ => √(1 - q)) ξ (fun j => √q * z j) (ξ k)
+  have h := (IsStdGaussianCoord.pi (μ := fun _ : Fin M => γ) (j := k)
+    isStdGaussianCoord_gaussianReal).integral_tilted_mul_mul
+    (integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k) IsGaussian.integrable_id)
+    (update_eq_self k) (hV.measurable.comp hθm) ((hV.measurable_partial k).comp hθm)
+    ((hV.measurable_partial₂ k).comp hθm) (measurable_const (a := √(1 - q)))
+    (measurable_const (a := (1 : ℝ))) (fun _ => hV.le _) (fun _ => hV.abs_partial_le k _)
+    (fun _ => hV.abs_partial₂_le k _) (fun _ => le_rfl) (fun _ => le_rfl)
+    (hline (hV.hasDerivAt_comp_update · k ·)) (hline (hV.hasDerivAt_partial_comp_update · k ·))
+    fun _ _ => rfl
+  simpa only [one_mul, Function.comp_def, integral_const_mul, ← sq, id] using h
 
-/-- **Stein in `z_k` for the quenched Gibbs average:** averaging over the quenched coordinate
-`z_k`, `E z_k ⟨∂_kV⟩ = √q E (⟨∂_k²V⟩ + ⟨(∂_kV)²⟩ - ⟨∂_kV⟩²)`, where `⟨·⟩` is the average over `ξ`
-for the Gibbs law with energy `V(√q z + √(1-q) ξ)`. -/
-theorem integral_mul_integral_partial_tilted_field_z
-    (hV : SmartPathFieldPotential V V' V'' B D D₂) (q : ℝ) (k : Fin M) :
-    ∫ z, z k * ∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
-        ∂((Measure.pi fun _ : Fin M => γ).tilted
-          fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) ∂(Measure.pi fun _ : Fin M => γ) =
-      √q * ∫ z, ((∫ ξ, V'' k (fun j => √q * z j + √(1 - q) * ξ j)
+/-- The path derivative `∑_k (2√(1-r))⁻¹ ξ_k ∂_kV` of the averaged variable is bounded by
+a multiple of `∑_k |ξ_k|`, uniformly for `1 - r ≥ δ`. -/
+private theorem abs_sum_inv_mul_coord_mul_partial_le (hV : SmartPathFieldPotential V V' V'' B D D₂)
+    {δ r : ℝ} (hδ : 0 < δ) (hr : δ ≤ 1 - r) (S ξ : Fin M → ℝ) :
+    |∑ k, (2 * √(1 - r))⁻¹ * (ξ k * V' k S)| ≤ (2 * √δ)⁻¹ * |D| * ∑ k, |ξ k| := by
+  have h0 := Real.sqrt_pos.2 hδ
+  rw [Finset.mul_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+  rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 * √(1 - r))⁻¹), mul_assoc,
+    mul_comm |ξ k|]
+  exact mul_le_mul (inv_anti₀ (by positivity) (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hr)
+    zero_le_two)) (mul_le_mul_of_nonneg_right ((hV.abs_partial_le k _).trans (le_abs_self D))
+      (abs_nonneg _)) (by positivity) (by positivity)
+
+/-- The logarithm of the partition function of a bounded field energy is integrable in `z`. -/
+private theorem integrable_log_integral_exp_field (hV : SmartPathFieldPotential V V' V'' B D D₂)
+    (q : ℝ) : Integrable (fun z : Fin M → ℝ => Real.log (∫ ξ, Real.exp
+      (V fun j => √q * z j + √(1 - q) * ξ j) ∂(Measure.pi fun _ : Fin M => γ)))
+      (Measure.pi fun _ : Fin M => γ) := by
+  have h : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
+      V fun j => √q * p.1 j + √(1 - q) * p.2 j := hV.measurable.comp (by fun_prop)
+  exact integrable_of_measurable_bound
+    h.exp.stronglyMeasurable.integral_prod_right'.measurable.log fun z =>
+      abs_log_integral_exp_le_of_ae_abs_le (h.comp measurable_prodMk_left).aemeasurable
+        (ae_of_all _ fun _ => hV.abs_le _)
+
+/-- `C (1 + ∑_k |ξ_k|)` is integrable for the standard Gaussian law of `ξ`. -/
+private theorem integrable_const_mul_one_add_sum_abs (M : ℕ) (C : ℝ) :
+    Integrable (fun ξ : Fin M → ℝ => C * (1 + ∑ k, |ξ k|)) (Measure.pi fun _ => γ) :=
+  ((integrable_const _).add (integrable_sum_comp_eval (f := fun _ x => |x|) fun _ =>
+    IsGaussian.integrable_id.abs)).const_mul C
+
+/-- One envelope `C (1 + ∑_k |ξ_k|)` for the derivatives of the energy `V(√q z + √(1-q) ξ)` that
+occur in the path derivative, uniformly for `1 - r ≥ δ`. -/
+private theorem exists_field_path_envelope (hV : SmartPathFieldPotential V V' V'' B D D₂)
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C : ℝ, ∀ S ξ : Fin M → ℝ, 1 ≤ C * (1 + ∑ k, |ξ k|) ∧
+      (∀ k, |V' k S| ≤ C * (1 + ∑ k, |ξ k|)) ∧ (∀ k, V' k S ^ 2 ≤ C * (1 + ∑ k, |ξ k|)) ∧
+      (∀ k, |V'' k S| ≤ C * (1 + ∑ k, |ξ k|)) ∧ ∀ r, δ ≤ 1 - r →
+        |-∑ k, (2 * √(1 - r))⁻¹ * (ξ k * V' k S)| ≤ C * (1 + ∑ k, |ξ k|) := by
+  have h0 := Real.sqrt_pos.2 hδ
+  have h1 : 0 ≤ (2 * √δ)⁻¹ * |D| := by positivity
+  have h2 := sq_nonneg D
+  have h3 := abs_nonneg D
+  have h4 := abs_nonneg D₂
+  have hC0 : 0 ≤ 1 + |D| + D ^ 2 + |D₂| + (2 * √δ)⁻¹ * |D| := by linarith only [h1, h2, h3, h4]
+  refine ⟨1 + |D| + D ^ 2 + |D₂| + (2 * √δ)⁻¹ * |D|, fun S ξ => ?_⟩
+  have hξ : 0 ≤ ∑ k, |ξ k| := Finset.sum_nonneg fun k _ => abs_nonneg _
+  have hle {x : ℝ} (hx : x ≤ 1 + |D| + D ^ 2 + |D₂| + (2 * √δ)⁻¹ * |D|) :=
+    hx.trans (le_mul_of_one_le_right hC0 (le_add_of_nonneg_right hξ))
+  refine ⟨hle (by linarith only [h1, h2, h3, h4]), fun k => hle ?_, fun k => hle ?_,
+    fun k => hle ?_, fun r hr => ?_⟩
+  · linarith only [h1, h2, h4, (hV.abs_partial_le k S).trans (le_abs_self D)]
+  · linarith only [h1, h3, h4, sq_le_sq.2 ((hV.abs_partial_le k S).trans (le_abs_self D))]
+  · linarith only [h1, h2, h3, (hV.abs_partial₂_le k S).trans (le_abs_self D₂)]
+  · rw [abs_neg]
+    exact (abs_sum_inv_mul_coord_mul_partial_le hV hδ hr S ξ).trans (mul_le_mul
+      (by linarith only [h2, h3, h4]) (le_add_of_nonneg_left zero_le_one) hξ hC0)
+
+/-- **The `q`-derivative of the quenched pressure of a field energy `V(√q z + √(1-q) ξ)`.** The
+variable `ξ` is averaged inside the partition function and contributes the Gibbs average of its
+path derivative; Gaussian integration by parts in the quenched `z_k` gives
+`(1/2) (⟨∂_k²V + (∂_kV)²⟩ - ⟨∂_kV⟩²)`. -/
+theorem hasDerivAt_integral_log_integral_exp_field_q
+    (hV : SmartPathFieldPotential V V' V'' B D D₂) {q : ℝ} (hq : q ∈ Ioo (0 : ℝ) 1) :
+    HasDerivAt (fun q' : ℝ => ∫ z, Real.log (∫ ξ, Real.exp
+        (V (fun k => √q' * z k + √(1 - q') * ξ k)) ∂(Measure.pi fun _ : Fin M => γ))
+        ∂(Measure.pi fun _ : Fin M => γ))
+      (∫ z, ((∫ ξ, -∑ k, (2 * √(1 - q))⁻¹ * (ξ k * V' k fun j => √q * z j + √(1 - q) * ξ j)
           ∂((Measure.pi fun _ : Fin M => γ).tilted
-            fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) +
-        (∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j) * V' k (fun j => √q * z j + √(1 - q) * ξ j)
-          ∂((Measure.pi fun _ : Fin M => γ).tilted
-            fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) -
-        (∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
-          ∂((Measure.pi fun _ : Fin M => γ).tilted
-            fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) *
-        (∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
-          ∂((Measure.pi fun _ : Fin M => γ).tilted
-            fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))))
-        ∂(Measure.pi fun _ : Fin M => γ) := by
-  let P := Measure.pi fun _ : Fin M => γ
-  have hθm : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
-      fun j : Fin M => √q * p.1 j + √(1 - q) * p.2 j := by fun_prop
-  have hEm : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
-      V (fun j => √q * p.1 j + √(1 - q) * p.2 j) := hV.measurable.comp hθm
-  have hcoord : IsStdGaussianCoord P (fun z : Fin M → ℝ => z k)
-      (fun z τ => update z k τ) :=
-    IsStdGaussianCoord.pi (μ := fun _ : Fin M => γ) (j := k) isStdGaussianCoord_gaussianReal
-  have hc : Integrable (fun z : Fin M → ℝ => z k) P :=
-    integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k) IsGaussian.integrable_id
-  have hupd (z : Fin M → ℝ) : update z k (z k) = z := update_eq_self k z
-  -- the three averages are measurable and bounded
-  have hm1 : Measurable fun z : Fin M → ℝ => ∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
-      ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-    measurable_integral_tilted_dep (μ := P) hEm ((hV.measurable_partial k).comp hθm)
-  have hm2 : Measurable fun z : Fin M → ℝ => ∫ ξ, V'' k (fun j => √q * z j + √(1 - q) * ξ j)
-      ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-    measurable_integral_tilted_dep (μ := P) hEm ((hV.measurable_partial₂ k).comp hθm)
-  have hm3 : Measurable fun z : Fin M → ℝ => ∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j) *
-      V' k (fun j => √q * z j + √(1 - q) * ξ j)
-      ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-    measurable_integral_tilted_dep (μ := P) hEm
-      (((hV.measurable_partial k).comp hθm).mul ((hV.measurable_partial k).comp hθm))
-  have hprob (z : Fin M → ℝ) : IsProbabilityMeasure
-      (P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-    isProbabilityMeasure_tilted_of_ae_le
-      (hEm.comp (measurable_const.prodMk measurable_id)).aemeasurable
-      (ae_of_all _ fun _ => hV.le _)
-  have hb1 (z : Fin M → ℝ) : |∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
-      ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))| ≤ D :=
-    abs_integral_le_of_forall_abs_le _ fun ξ => hV.abs_partial_le _ _
-  have hb2 (z : Fin M → ℝ) : |∫ ξ, V'' k (fun j => √q * z j + √(1 - q) * ξ j)
-      ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))| ≤ D₂ :=
-    abs_integral_le_of_forall_abs_le _ fun ξ => hV.abs_partial₂_le _ _
-  have hb3 (z : Fin M → ℝ) : |∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j) *
-      V' k (fun j => √q * z j + √(1 - q) * ξ j)
-      ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))| ≤ D * D :=
-    abs_integral_le_of_forall_abs_le _ fun ξ =>
-      abs_mul_le_mul_of_abs_le (hV.abs_partial_le _ _) (hV.abs_partial_le _ _)
-  have h1 : Integrable (fun z : Fin M → ℝ => z k * ∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
-      ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) P :=
-    hc.mul_bdd hm1.aestronglyMeasurable (ae_of_all _ hb1)
-  have h2 : Integrable (fun z : Fin M → ℝ => √q * ((∫ ξ, V'' k (fun j => √q * z j + √(1 - q) * ξ j)
-          ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) +
-        (∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j) * V' k (fun j => √q * z j + √(1 - q) * ξ j)
-          ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) -
-        (∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
-          ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) *
-        (∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
-          ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))))) P := by
-    refine integrable_of_measurable_bound (M := √q * (D₂ + D * D + D * D)) ?_ fun z => ?_
-    · exact (((hm2.add hm3).sub (hm1.mul hm1))).const_mul _
-    · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
-      refine (abs_sub _ _).trans
-        (add_le_add ((abs_add_le _ _).trans (add_le_add (hb2 z) (hb3 z))) ?_)
-      exact abs_mul_le_mul_of_abs_le (hb1 z) (hb1 z)
-  refine (hcoord _ _ h1 h2 fun z => ?_).trans (integral_const_mul _ _)
-  have hθz (r : ℝ) : Measurable fun ξ : Fin M → ℝ =>
-      fun j : Fin M => √q * update z k r j + √(1 - q) * ξ j := by fun_prop
-  have hEz (r : ℝ) : Measurable fun ξ : Fin M → ℝ =>
-      V (fun j => √q * update z k r j + √(1 - q) * ξ j) := hV.measurable.comp (hθz r)
-  have hd := hasDerivAt_integral_tilted_moving (μ := P) (t := z k) (s := Set.univ)
-    Filter.univ_mem
-    (e := fun r ξ => V (fun j => √q * update z k r j + √(1 - q) * ξ j))
-    (e' := fun r ξ => √q * V' k (fun j => √q * update z k r j + √(1 - q) * ξ j))
-    (Eventually.of_forall fun r => (Real.measurable_exp.comp (hEz r)).aestronglyMeasurable)
-    (integrable_exp_of_ae_le (hEz (z k)).aemeasurable (ae_of_all _ fun _ => hV.le _))
-    ((((hV.measurable_partial k).comp (hθz (z k))).const_mul _).mul
-      (Real.measurable_exp.comp (hEz (z k)))).aestronglyMeasurable
-    (b := fun _ => √q * D * Real.exp B) (integrable_const _)
-    (ae_of_all _ fun ξ r _ => abs_mul_exp_le (by
-      rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      exact mul_le_mul_of_nonneg_left (hV.abs_partial_le _ _) (Real.sqrt_nonneg _)) (hV.le _))
-    (ae_of_all _ fun ξ r _ => hasDerivAt_comp_field_update_z (W := V) (W' := V' k)
-      (fun S r => hV.hasDerivAt_comp_update S k r) q z ξ r)
-    (F := fun r ξ => V' k (fun j => √q * update z k r j + √(1 - q) * ξ j))
-    (F' := fun r ξ => √q * V'' k (fun j => √q * update z k r j + √(1 - q) * ξ j))
-    (Eventually.of_forall fun r => (((hV.measurable_partial k).comp (hθz r))).aestronglyMeasurable)
-    ((((hV.measurable_partial₂ k).comp (hθz (z k))).const_mul _).aestronglyMeasurable) (C := D)
-    (ae_of_all _ fun ξ r _ => hV.abs_partial_le _ _)
-    (b₂ := fun _ => √q * D₂ * Real.exp B) (integrable_const _)
-    (ae_of_all _ fun ξ r _ => by
-      have := abs_mul_exp_le (x := √q * V'' k (fun j => √q * update z k r j + √(1 - q) * ξ j))
-        (c := √q * D₂) (by
-          rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-          exact mul_le_mul_of_nonneg_left (hV.abs_partial₂_le _ _) (Real.sqrt_nonneg _))
-        (hV.le (fun j => √q * update z k r j + √(1 - q) * ξ j))
-      rwa [abs_mul, abs_of_pos (Real.exp_pos _)] at this)
-    (ae_of_all _ fun ξ r _ => hasDerivAt_comp_field_update_z (W := V' k) (W' := V'' k)
-      (fun S r => hV.hasDerivAt_partial_comp_update S k r) q z ξ r)
-  simp only [hupd] at hd
-  refine hd.congr_deriv ?_
-  have e1 : (∫ a, (V' k fun j => √q * z j + √(1 - q) * a j) *
-      (√q * V' k fun j => √q * z j + √(1 - q) * a j)
-      ∂(P.tilted fun ξ => V fun j => √q * z j + √(1 - q) * ξ j)) =
-      √q * ∫ a, (V' k fun j => √q * z j + √(1 - q) * a j) *
-        (V' k fun j => √q * z j + √(1 - q) * a j)
-        ∂(P.tilted fun ξ => V fun j => √q * z j + √(1 - q) * ξ j) := by
-    rw [← integral_const_mul]
-    exact integral_congr_ae (ae_of_all _ fun a => by ring)
-  rw [integral_const_mul, integral_const_mul, e1]
-  ring
+            fun ξ => V (fun k => √q * z k + √(1 - q) * ξ k))) +
+        ∑ k, (2 * √q)⁻¹ * √q * ((∫ ξ, (V'' k (fun j => √q * z j + √(1 - q) * ξ j) +
+            V' k (fun j => √q * z j + √(1 - q) * ξ j) ^ 2) ∂((Measure.pi fun _ : Fin M => γ).tilted
+              fun ξ => V (fun k => √q * z k + √(1 - q) * ξ k))) -
+          (∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j) ∂((Measure.pi fun _ : Fin M => γ).tilted
+            fun ξ => V (fun k => √q * z k + √(1 - q) * ξ k))) ^ 2))
+        ∂(Measure.pi fun _ : Fin M => γ)) q := by
+  obtain ⟨δ, hδ, hδq⟩ := exists_Ioo_nhds_bound hq
+  have hθ (r : ℝ) : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
+      fun j : Fin M => √r * p.1 j + √(1 - r) * p.2 j := by fun_prop
+  obtain ⟨C, hC⟩ := exists_field_path_envelope hV hδ
+  have hHi := integrable_const_mul_one_add_sum_abs M C
+  have hexp (r : ℝ) (z ξ : Fin M → ℝ) : C * (1 + ∑ k, |ξ k|) *
+      Real.exp (V fun j => √r * z j + √(1 - r) * ξ j) ≤ C * (1 + ∑ k, |ξ k|) * Real.exp B :=
+    mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (hV.le _)) (zero_le_one.trans (hC 0 ξ).1)
+  have hZ (r : ℝ) (z : Fin M → ℝ) := abs_integral_tilted_le_exp_mul_integral_abs
+    (μ := Measure.pi fun _ : Fin M => γ) (e := fun ξ => V fun j => √r * z j + √(1 - r) * ξ j)
+    (hV.measurable.comp (by fun_prop)).aemeasurable (ae_of_all _ fun _ => hV.abs_le _) hHi
+  have hc (k : Fin M) := (integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k)
+    IsGaussian.integrable_id).abs
+  refine hasDerivAt_integral_log_integral_exp_of_gaussianCoord
+    (P := Measure.pi fun _ : Fin M => γ) (μ := Measure.pi fun _ : Fin M => γ)
+    (c := fun k z => z k) (upd := fun k z τ => update z k τ)
+    (e := fun r z ξ => V fun j => √r * z j + √(1 - r) * ξ j)
+    (v := fun r z ξ => -∑ k, (2 * √(1 - r))⁻¹ * (ξ k * V' k fun j => √r * z j + √(1 - r) * ξ j))
+    (a := fun r k z ξ => V' k fun j => √r * z j + √(1 - r) * ξ j)
+    (a' := fun k z ξ => V'' k fun j => √q * z j + √(1 - q) * ξ j) (b := fun _ => √q)
+    (b' := fun r _ => (2 * √r)⁻¹) (B := (2 * √δ)⁻¹) (H := fun ξ => C * (1 + ∑ k, |ξ k|))
+    (K := fun _ => Real.exp (2 * B) / (Measure.pi fun _ : Fin M => γ).real Set.univ *
+      ∫ ξ, |C * (1 + ∑ k, |ξ k|)| ∂(Measure.pi fun _ : Fin M => γ))
+    (fun k => IsStdGaussianCoord.pi (μ := fun _ : Fin M => γ) isStdGaussianCoord_gaussianReal)
+    measurable_pi_apply (fun k => update_eq_self k)
+    (Ioo_mem_nhds (sub_lt_self q hδ) (lt_add_of_pos_right q hδ))
+    (fun r _ => hV.measurable.comp (hθ r))
+    (fun r _ => (Finset.measurable_sum _ fun k _ => (((measurable_pi_apply k).comp
+      measurable_snd).mul ((hV.measurable_partial k).comp (hθ r))).const_mul _).neg)
+    (fun r _ k => (hV.measurable_partial k).comp (hθ r))
+    (fun k => (hV.measurable_partial₂ k).comp (hθ q)) (fun z ξ r hr => ?_)
+    (fun k z ξ τ => hasDerivAt_comp_mul_update_add (hV.hasDerivAt_comp_update · k ·)
+      (fun _ => √q) z (fun j => √(1 - q) * ξ j) τ)
+    (fun k z ξ τ => hasDerivAt_comp_mul_update_add (hV.hasDerivAt_partial_comp_update · k ·)
+      (fun _ => √q) z (fun j => √(1 - q) * ξ j) τ)
+    (fun r hr k => ?_) (by fun_prop) (fun ξ => (hC 0 ξ).1)
+    (fun r hr z ξ => (hC _ ξ).2.2.2.2 r (hδq r hr).2) (fun r _ k z ξ => (hC _ ξ).2.1 k)
+    (fun k z ξ => (hC _ ξ).2.2.1 k) (fun k z ξ => (hC _ ξ).2.2.2.1 k)
+    (fun z => ⟨_, hHi.mul_const _, fun r _ ξ => hexp r z ξ⟩)
+    (fun k z => ⟨_, hHi.mul_const _, .of_forall fun τ ξ => hexp q _ ξ⟩)
+    (fun r _ z => (le_abs_self _).trans (hZ r z)) (integrable_const _)
+    (fun k => (hc k).mul_const _) (integrable_log_integral_exp_field hV q)
+  · obtain ⟨h1, h2⟩ := hδq r hr
+    refine (hasDerivAt_field_path hV z ξ (hδ.trans_le h1).ne'
+      (sub_pos.1 (hδ.trans_le h2)).ne).congr_deriv ?_
+    rw [← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun k _ => by ring
+  · rw [abs_of_nonneg (by positivity)]
+    exact inv_anti₀ (mul_pos two_pos (Real.sqrt_pos.2 hδ)) (mul_le_mul_of_nonneg_left
+      (Real.sqrt_le_sqrt (hδq r hr).1) zero_le_two)
 
 /-- Measurability in `z` of a Gibbs average of a measurable function of the field, for any law `ν`
 of the coordinates `ξ_j` (the Gaussian is not used). -/
@@ -464,136 +245,32 @@ theorem hasDerivAt_integral_log_integral_exp_field_q_eq_neg_half
           fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) ^ 2
         ∂(Measure.pi fun _ : Fin M => γ)) q := by
   refine (hasDerivAt_integral_log_integral_exp_field_q hV hq).congr_deriv ?_
-  have hq0 : 0 < √q := Real.sqrt_pos.2 hq.1
-  have hq1 : 0 < √(1 - q) := Real.sqrt_pos.2 (sub_pos.2 hq.2)
-  have hVm := hV.measurable
-  obtain ⟨Φ, hΦ⟩ : ∃ Φ : Fin M → (Fin M → ℝ) → ℝ, ∀ k z, Φ k z =
-      ∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
-        ∂((Measure.pi fun _ : Fin M => γ).tilted
-          fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) := ⟨_, fun _ _ => rfl⟩
-  obtain ⟨A, hA⟩ : ∃ A : Fin M → (Fin M → ℝ) → ℝ, ∀ k z, A k z =
-      ∫ ξ, V'' k (fun j => √q * z j + √(1 - q) * ξ j)
-        ∂((Measure.pi fun _ : Fin M => γ).tilted
-          fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) := ⟨_, fun _ _ => rfl⟩
-  obtain ⟨Bq, hBq⟩ : ∃ Bq : Fin M → (Fin M → ℝ) → ℝ, ∀ k z, Bq k z =
-      ∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j) * V' k (fun j => √q * z j + √(1 - q) * ξ j)
-        ∂((Measure.pi fun _ : Fin M => γ).tilted
-          fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) := ⟨_, fun _ _ => rfl⟩
-  have hΦm (k) : Measurable (Φ k) := by
-    rw [show Φ k = _ from funext (hΦ k)]
-    exact measurable_integral_tilted_field hVm (hV.measurable_partial k) q
-  have hAm (k) : Measurable (A k) := by
-    rw [show A k = _ from funext (hA k)]
-    exact measurable_integral_tilted_field hVm (hV.measurable_partial₂ k) q
-  have hBm (k) : Measurable (Bq k) := by
-    rw [show Bq k = _ from funext (hBq k)]
-    exact measurable_integral_tilted_field hVm
-      ((hV.measurable_partial k).mul (hV.measurable_partial k)) q
-  have hΦb (k z) : |Φ k z| ≤ D := by
-    simp only [hΦ]; exact abs_integral_tilted_field_le
-      (fun S => hV.abs_partial_le k S) q z
-  have hAb (k z) : |A k z| ≤ D₂ := by
-    simp only [hA]; exact abs_integral_tilted_field_le
-      (fun S => hV.abs_partial₂_le k S) q z
-  have hBb (k z) : |Bq k z| ≤ D * D := by
-    simp only [hBq]
-    exact abs_integral_tilted_field_le (C := D * D) (fun S =>
-      abs_mul_le_mul_of_abs_le (hV.abs_partial_le k S) (hV.abs_partial_le k S)) q z
-  have S1 (k) : ∫ z, z k * Φ k z ∂(Measure.pi fun _ : Fin M => γ) =
-      √q * ∫ z, (A k z + Bq k z - Φ k z * Φ k z) ∂(Measure.pi fun _ : Fin M => γ) := by
-    simp only [hΦ, hA, hBq]
-    exact integral_mul_integral_partial_tilted_field_z hV q k
-  have S2 (k z) : ∫ ξ, ξ k * V' k (fun j => √q * z j + √(1 - q) * ξ j)
-        ∂((Measure.pi fun _ : Fin M => γ).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) =
-      √(1 - q) * (A k z + Bq k z) := by
-    simp only [hA, hBq]
-    rw [integral_mul_partial_tilted_field_ξ hV q z k, integral_add]
-    · have hθm : Measurable fun ξ : Fin M → ℝ => fun j : Fin M => √q * z j + √(1 - q) * ξ j := by
-        fun_prop
-      have hprob : IsProbabilityMeasure ((Measure.pi fun _ : Fin M => γ).tilted
-          fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-        isProbabilityMeasure_tilted_of_ae_le (hVm.comp hθm).aemeasurable
-          (ae_of_all _ fun _ => hV.le _)
-      exact integrable_of_measurable_bound ((hV.measurable_partial₂ k).comp hθm)
-        (fun ξ => hV.abs_partial₂_le k _)
-    · have hθm : Measurable fun ξ : Fin M → ℝ => fun j : Fin M => √q * z j + √(1 - q) * ξ j := by
-        fun_prop
-      have hprob : IsProbabilityMeasure ((Measure.pi fun _ : Fin M => γ).tilted
-          fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-        isProbabilityMeasure_tilted_of_ae_le (hVm.comp hθm).aemeasurable
-          (ae_of_all _ fun _ => hV.le _)
-      exact integrable_of_measurable_bound (M := D * D)
-        (((hV.measurable_partial k).comp hθm).mul ((hV.measurable_partial k).comp hθm))
-        (fun ξ =>
-          abs_mul_le_mul_of_abs_le (hV.abs_partial_le k _) (hV.abs_partial_le k _))
-  have hinner (z : Fin M → ℝ) : ∫ ξ, ∑ k, V' k (fun j => √q * z j + √(1 - q) * ξ j) *
-        (z k / (2 * √q) - ξ k / (2 * √(1 - q)))
-        ∂((Measure.pi fun _ : Fin M => γ).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) =
-      ∑ k, (z k / (2 * √q) * Φ k z - 1 / 2 * (A k z + Bq k z)) := by
-    have hθz : Measurable fun ξ : Fin M → ℝ => fun j : Fin M => √q * z j + √(1 - q) * ξ j := by
-      fun_prop
-    have hξi (k : Fin M) : Integrable (fun ξ : Fin M → ℝ => |ξ k|)
-        (Measure.pi fun _ : Fin M => γ) :=
-      (integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k) IsGaussian.integrable_id).abs
-    have hi1 (k : Fin M) : Integrable (fun ξ : Fin M → ℝ =>
-        V' k (fun j => √q * z j + √(1 - q) * ξ j)) ((Measure.pi fun _ : Fin M => γ).tilted
-          fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-      integrable_of_measurable_bound ((hV.measurable_partial k).comp hθz)
-        (fun ξ => hV.abs_partial_le k _)
-    have hi2 (k : Fin M) : Integrable (fun ξ : Fin M → ℝ =>
-        ξ k * V' k (fun j => √q * z j + √(1 - q) * ξ j)) ((Measure.pi fun _ : Fin M => γ).tilted
-          fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-      integrable_tilted_of_abs_le_envelope (hVm.comp hθz).aemeasurable
-        (((measurable_pi_apply k).mul ((hV.measurable_partial k).comp hθz)).aestronglyMeasurable)
-        ((hξi k).const_mul D) (ae_of_all _ fun _ => hV.le _)
-        (ae_of_all _ fun ξ => by
-          rw [abs_mul, mul_comm]
-          exact mul_le_mul_of_nonneg_right (hV.abs_partial_le k _) (abs_nonneg _))
-    have e (k : Fin M) : ∀ ξ : Fin M → ℝ, V' k (fun j => √q * z j + √(1 - q) * ξ j) *
-        (z k / (2 * √q) - ξ k / (2 * √(1 - q))) =
-        z k / (2 * √q) * V' k (fun j => √q * z j + √(1 - q) * ξ j) -
-          1 / (2 * √(1 - q)) * (ξ k * V' k (fun j => √q * z j + √(1 - q) * ξ j)) :=
-      fun ξ => by ring
-    rw [integral_finsetSum _ fun k _ => ?_]
-    · refine Finset.sum_congr rfl fun k _ => ?_
-      simp_rw [e k]
-      rw [integral_sub ((hi1 k).const_mul _) ((hi2 k).const_mul _), integral_const_mul,
-        integral_const_mul, S2 k z, hΦ k z]
-      field_simp
-    · simp_rw [e k]
-      exact ((hi1 k).const_mul _).sub ((hi2 k).const_mul _)
-  have hzi (k : Fin M) : Integrable (fun z : Fin M → ℝ => z k) (Measure.pi fun _ : Fin M => γ) :=
-    integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k) IsGaussian.integrable_id
-  have iA (k) : Integrable (A k) (Measure.pi fun _ : Fin M => γ) :=
-    integrable_of_measurable_bound (hAm k) (fun z => hAb k z)
-  have iB (k) : Integrable (Bq k) (Measure.pi fun _ : Fin M => γ) :=
-    integrable_of_measurable_bound (hBm k) (fun z => hBb k z)
-  have iΦ2 (k) : Integrable (fun z => Φ k z * Φ k z) (Measure.pi fun _ : Fin M => γ) :=
-    integrable_of_measurable_bound (M := D * D) ((hΦm k).mul (hΦm k)) (fun z =>
-      abs_mul_le_mul_of_abs_le (hΦb k z) (hΦb k z))
-  have iZΦ (k) : Integrable (fun z => z k * Φ k z) (Measure.pi fun _ : Fin M => γ) :=
-    (hzi k).mul_bdd (hΦm k).aestronglyMeasurable (ae_of_all _ (hΦb k))
-  simp_rw [hinner]
-  rw [integral_finsetSum _ fun k _ => ((iZΦ k).div_const (2 * √q)).sub
-    (((iA k).add (iB k)).const_mul (1 / 2)) |>.congr (ae_of_all _ fun z => by
-      simp only [Pi.sub_apply, Pi.add_apply]; ring), Finset.mul_sum]
+  have hq0 : √q ≠ 0 := (Real.sqrt_pos.2 hq.1).ne'
+  have hq1 : √(1 - q) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 hq.2)).ne'
+  have hi (z : Fin M → ℝ) (k : Fin M) : Integrable (fun ξ : Fin M → ℝ =>
+      ξ k * V' k fun j => √q * z j + √(1 - q) * ξ j) ((Measure.pi fun _ : Fin M => γ).tilted
+        fun ξ => V fun j => √q * z j + √(1 - q) * ξ j) :=
+    integrable_tilted_of_ae_le (hV.measurable.comp (by fun_prop)).aemeasurable
+      (ae_of_all _ fun _ => hV.le _) ((integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k)
+        IsGaussian.integrable_id).mul_bdd ((hV.measurable_partial k).comp
+          (by fun_prop)).aestronglyMeasurable (ae_of_all _ fun _ => hV.abs_partial_le k _))
+  have hΦ (k : Fin M) : Integrable (fun z : Fin M → ℝ =>
+      (∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j) ∂((Measure.pi fun _ : Fin M => γ).tilted
+        fun ξ => V fun j => √q * z j + √(1 - q) * ξ j)) ^ 2) (Measure.pi fun _ => γ) :=
+    integrable_of_measurable_bound ((measurable_integral_tilted_field hV.measurable
+      (hV.measurable_partial k) q).pow_const 2) (M := D ^ 2) fun z => by
+        rw [abs_pow]
+        exact pow_le_pow_left₀ (abs_nonneg _)
+          (abs_integral_tilted_field_le (hV.abs_partial_le k) q z) 2
+  rw [Finset.mul_sum]
+  simp only [← integral_const_mul]
+  rw [← integral_finsetSum _ fun k _ => (hΦ k).const_mul _]
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  beta_reduce
+  rw [integral_neg, integral_finsetSum _ fun k _ => (hi z k).const_mul _, ← Finset.sum_neg_distrib,
+    ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k _ => ?_
-  simp only [← hΦ]
-  have e : ∀ a : Fin M → ℝ, a k / (2 * √q) * Φ k a - 1 / 2 * (A k a + Bq k a) =
-      1 / (2 * √q) * (a k * Φ k a) - 1 / 2 * (A k a + Bq k a) := fun a => by ring
-  simp_rw [e]
-  have iAB : Integrable (fun z => A k z + Bq k z) (Measure.pi fun _ : Fin M => γ) :=
-    (iA k).add (iB k)
-  rw [integral_sub ((iZΦ k).const_mul (1 / (2 * √q))) (iAB.const_mul (1 / 2)),
-    integral_const_mul, integral_const_mul, S1 k, integral_add (iA k) (iB k)]
-  have h3 : ∫ z, (A k z + Bq k z - Φ k z * Φ k z) ∂(Measure.pi fun _ : Fin M => γ) =
-      ∫ z, A k z ∂(Measure.pi fun _ : Fin M => γ) + ∫ z, Bq k z ∂(Measure.pi fun _ : Fin M => γ) -
-        ∫ z, Φ k z * Φ k z ∂(Measure.pi fun _ : Fin M => γ) := by
-    rw [integral_sub iAB (iΦ2 k), integral_add (iA k) (iB k)]
-  have h4 : ∫ z, (Φ k z) ^ 2 ∂(Measure.pi fun _ : Fin M => γ) =
-      ∫ z, Φ k z * Φ k z ∂(Measure.pi fun _ : Fin M => γ) :=
-    integral_congr_ae (ae_of_all _ fun z => sq _)
-  rw [h3, h4]
+  rw [integral_const_mul, integral_mul_partial_tilted_field_ξ hV q z k]
   field_simp
   ring
 

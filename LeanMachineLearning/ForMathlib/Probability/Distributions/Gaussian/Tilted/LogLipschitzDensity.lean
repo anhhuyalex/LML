@@ -102,10 +102,7 @@ theorem le_exp_mul_integral_dist_of_integral_eq_one_of_le_mul_exp (hL : 0 ≤ L)
     (hlip : ∀ x y, Y y ≤ Y x * Real.exp (L * dist y x)) :
     Y x₀ ≤ Real.exp (L * ∫ x, dist x x₀ ∂γ) := by
   have hY0 := nonneg_of_integral_eq_one_of_le_mul (fun _ _ => (Real.exp_pos _).le) hY1 hlip
-  have hYi : Integrable Y γ := by
-    by_contra h
-    rw [integral_undef h] at hY1
-    exact zero_ne_one hY1
+  have hYi : Integrable Y γ := integrable_of_integral_eq_one hY1
   have hEi : Integrable (fun x => Real.exp (-(L * dist x x₀))) γ :=
     Integrable.of_bound ((Real.continuous_exp.comp (continuous_const.mul
       continuous_id).neg).comp_aestronglyMeasurable hdist.aestronglyMeasurable) 1
@@ -160,6 +157,51 @@ private theorem exponent_le_of_nonneg {w a L c : ℝ} (hw : 0 < w) (hL : 0 ≤ L
   nlinarith [sq_nonneg (a - L), sq_nonneg L, mul_nonneg hw.le (sq_nonneg (a - L)),
     mul_nonneg hw.le (sq_nonneg L), mul_nonneg hw.le hL]
 
+/-- `∫ exp (x² / (4 v) + c x) = √2 exp (c² v)` for the Gaussian law of variance `v`. -/
+private theorem integrable_and_integral_exp_sq_div_add_mul (hv : v ≠ 0) (c : ℝ) :
+    Integrable (fun x : ℝ => Real.exp (1 / (4 * v) * x ^ 2 + c * x)) (gaussianReal 0 v) ∧
+      ∫ x, Real.exp (1 / (4 * v) * x ^ 2 + c * x) ∂gaussianReal 0 v =
+        Real.sqrt 2 * Real.exp (c ^ 2 * v) := by
+  have hv' : (v : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hv
+  have hlv : 1 / (4 * (v : ℝ)) * v = 1 / 4 := by field_simp
+  obtain ⟨h1, h2⟩ := integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero
+    (v := v) (l := 1 / (4 * v)) (by rw [hlv]; norm_num) c
+  refine ⟨h1, ?_⟩
+  rw [h2, hlv, show (1 : ℝ) - 2 * (1 / 4) = 2⁻¹ by norm_num, Real.sqrt_inv, inv_inv]
+  congr 2
+  field_simp
+
+/-- **Splitting at the level `y`.** Where `|x| ≤ y`, the factor `exp (a |x|)` is at most
+`exp (a y)`; where `|x| > y`, the bound `f x ≤ K exp (L |x|)` applies, and
+`exp (-y² / (4 w)) exp (x² / (4 w)) ≥ 1` is inserted. -/
+private theorem exp_mul_abs_mul_le_add {w a L K y x fx : ℝ} (hw : 0 < w) (ha : 0 ≤ a) (hL : 0 ≤ L)
+    (hK : 0 ≤ K) (hy : 0 ≤ y) (hfx : 0 ≤ fx) (hf : fx ≤ K * Real.exp (L * |x|)) :
+    Real.exp (a * |x|) * fx ≤ Real.exp (a * y) * fx + K * Real.exp (-y ^ 2 / (4 * w)) *
+      (Real.exp (1 / (4 * w) * x ^ 2 + (a + L) * x) +
+        Real.exp (1 / (4 * w) * x ^ 2 + (-(a + L)) * x)) := by
+  rcases le_or_gt |x| y with h | h
+  · exact (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left h ha))
+      hfx).trans (le_add_of_nonneg_right (by positivity))
+  have hk (c : ℝ) : Real.exp (c * x) ≤
+      Real.exp (-y ^ 2 / (4 * w)) * Real.exp (1 / (4 * w) * x ^ 2 + c * x) := by
+    rw [← Real.exp_add]
+    refine Real.exp_le_exp.2 ?_
+    have h1 : y ^ 2 / (4 * w) ≤ x ^ 2 / (4 * w) :=
+      div_le_div_of_nonneg_right (by simpa [sq_abs] using pow_le_pow_left₀ hy h.le 2)
+        (by positivity)
+    calc c * x ≤ x ^ 2 / (4 * w) - y ^ 2 / (4 * w) + c * x := by linarith
+      _ = _ := by ring
+  have habs : Real.exp ((a + L) * |x|) ≤ Real.exp ((a + L) * x) + Real.exp (-(a + L) * x) := by
+    simpa only [abs_mul, abs_of_nonneg (add_nonneg ha hL), neg_mul] using
+      Real.exp_abs_le ((a + L) * x)
+  refine le_add_of_nonneg_of_le (by positivity) ?_
+  calc Real.exp (a * |x|) * fx ≤ Real.exp (a * |x|) * (K * Real.exp (L * |x|)) := by gcongr
+    _ = K * Real.exp ((a + L) * |x|) := by rw [mul_left_comm, ← Real.exp_add, add_mul]
+    _ ≤ K * (Real.exp (-y ^ 2 / (4 * w)) * Real.exp (1 / (4 * w) * x ^ 2 + (a + L) * x) +
+          Real.exp (-y ^ 2 / (4 * w)) * Real.exp (1 / (4 * w) * x ^ 2 + -(a + L) * x)) :=
+        mul_le_mul_of_nonneg_left (habs.trans (add_le_add (hk _) (hk _))) hK
+    _ = _ := by ring
+
 /-- **Exponential moment of a log-Lipschitz Gaussian density.** If `Y` is a probability density
 with respect to `𝒩(0, v)` and `Y y ≤ Y x exp (L |y - x|)`, then `∫ exp (a |x|) Y x` is at most
 `exp (4 v a (1 + L)) + 2 √2 exp (c² / (8 v) + 2 a² v)`, where `c = 2 exp (v / 2)`: the
@@ -174,115 +216,38 @@ theorem integrable_and_integral_exp_mul_abs_mul_le {Y : ℝ → ℝ} (hv : v ≠
         Real.exp (4 * v * a * (1 + L)) + 2 * Real.sqrt 2 *
           Real.exp ((2 * Real.exp (v / 2)) ^ 2 / (8 * v) + 2 * a ^ 2 * v) := by
   have hw : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
-  have hYi : Integrable Y (gaussianReal 0 v) := by
-    by_contra h
-    rw [integral_undef h] at hY1
-    exact zero_ne_one hY1
+  have hYi : Integrable Y (gaussianReal 0 v) := integrable_of_integral_eq_one hY1
   have hY0 := nonneg_of_integral_eq_one_of_le_mul (γ := gaussianReal 0 v)
     (fun _ _ => (Real.exp_pos _).le) hY1 fun x y => by simpa [Real.dist_eq] using hlip x y
-  have hY00 := le_exp_of_integral_eq_one_of_le_mul_exp hL hY1 hlip
+  have hG := integrable_and_integral_exp_sq_div_add_mul hv
   set y : ℝ := 4 * v * (1 + L) with hy
-  have hy0 : 0 ≤ y := by positivity
-  set b : ℝ := a + L with hb
-  set l : ℝ := 1 / (4 * v) with hl
-  have hlv : l * v = 1 / 4 := by rw [hl]; field_simp
-  have hG : ∀ c : ℝ, Integrable (fun x : ℝ => Real.exp (l * x ^ 2 + c * x)) (gaussianReal 0 v) ∧
-      ∫ x, Real.exp (l * x ^ 2 + c * x) ∂gaussianReal 0 v = Real.sqrt 2 * Real.exp (c ^ 2 * v) := by
-    intro c
-    obtain ⟨h1, h2⟩ := integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero
-      (v := v) (l := l) (by rw [hlv]; norm_num) c
-    refine ⟨h1, ?_⟩
-    rw [h2, hlv]
-    have : Real.sqrt (1 - 2 * (1 / 4)) = (Real.sqrt 2)⁻¹ := by
-      rw [show (1 : ℝ) - 2 * (1 / 4) = 2⁻¹ by norm_num, Real.sqrt_inv]
-    rw [this, inv_inv]
-    congr 2
-    field_simp
-    norm_num
-    ring
-  set Bf : ℝ → ℝ := fun x => Real.exp (a * y) * Y x + Y 0 * Real.exp (-y ^ 2 / (4 * v)) *
-    (Real.exp (l * x ^ 2 + b * x) + Real.exp (l * x ^ 2 + (-b) * x)) with hBf
-  have hBfi : Integrable Bf (gaussianReal 0 v) :=
-    (hYi.const_mul _).add ((((hG b).1.add (hG (-b)).1).const_mul _))
-  have hpt : ∀ x, Real.exp (a * |x|) * Y x ≤ Bf x := fun x => by
-    have hnn : 0 ≤ Y 0 * Real.exp (-y ^ 2 / (4 * v)) *
-        (Real.exp (l * x ^ 2 + b * x) + Real.exp (l * x ^ 2 + (-b) * x)) :=
-      mul_nonneg (mul_nonneg (hY0 0) (Real.exp_pos _).le)
-        (add_nonneg (Real.exp_pos _).le (Real.exp_pos _).le)
-    rcases le_or_gt |x| y with h | h
-    · have : Real.exp (a * |x|) * Y x ≤ Real.exp (a * y) * Y x :=
-        mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left h ha)) (hY0 x)
-      simp only [hBf]
-      linarith
-    · have h1 : Y x ≤ Y 0 * Real.exp (L * |x|) := by
-        simpa using hlip 0 x
-      have h2 : Real.exp (a * |x|) * Y x ≤ Y 0 * Real.exp (b * |x|) := by
-        calc Real.exp (a * |x|) * Y x ≤ Real.exp (a * |x|) * (Y 0 * Real.exp (L * |x|)) :=
-              mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
-          _ = Y 0 * Real.exp (b * |x|) := by
-              rw [mul_left_comm, ← Real.exp_add, hb]; ring_nf
-      have h3 : Real.exp (b * |x|) ≤ Real.exp (b * x) + Real.exp ((-b) * x) := by
-        rcases le_total 0 x with hx | hx
-        · rw [abs_of_nonneg hx]
-          linarith [Real.exp_pos ((-b) * x)]
-        · rw [abs_of_nonpos hx]
-          have : b * -x = (-b) * x := by ring
-          rw [this]
-          linarith [Real.exp_pos (b * x)]
-      have hx2 : y ^ 2 ≤ x ^ 2 := by
-        have := pow_le_pow_left₀ hy0 h.le 2
-        simpa [sq_abs] using this
-      have hk : ∀ c : ℝ, Real.exp (c * x) ≤
-          Real.exp (-y ^ 2 / (4 * v)) * Real.exp (l * x ^ 2 + c * x) := fun c => by
-        rw [← Real.exp_add]
-        refine Real.exp_le_exp.2 ?_
-        have : 0 ≤ l * x ^ 2 - y ^ 2 / (4 * v) := by
-          rw [hl, one_div, ← div_eq_inv_mul]
-          exact sub_nonneg.2 (div_le_div_of_nonneg_right hx2 (by positivity))
-        have e : -y ^ 2 / (4 * v) = -(y ^ 2 / (4 * v)) := by ring
-        rw [e]
-        linarith
-      have h4 : Y 0 * Real.exp (b * |x|) ≤ Y 0 * (Real.exp (-y ^ 2 / (4 * v)) *
-          (Real.exp (l * x ^ 2 + b * x) + Real.exp (l * x ^ 2 + (-b) * x))) := by
-        refine mul_le_mul_of_nonneg_left (h3.trans ?_) (hY0 0)
-        rw [mul_add]
-        exact add_le_add (hk b) (hk (-b))
-      have h5 : 0 ≤ Real.exp (a * y) * Y x := mul_nonneg (Real.exp_pos _).le (hY0 x)
-      simp only [hBf]
-      nlinarith [h2, h4]
+  set b : ℝ := a + L
+  -- the majorant, and its integral
+  have hI1 : Integrable (fun x => Real.exp (a * y) * Y x) (gaussianReal 0 v) := hYi.const_mul _
+  have hI2 := ((hG b).1.fun_add (hG (-b)).1).const_mul (Y 0 * Real.exp (-y ^ 2 / (4 * v)))
+  have hpt (x : ℝ) := exp_mul_abs_mul_le_add (y := y) hw ha hL (hY0 0) (by positivity) (hY0 x)
+    (by simpa using hlip 0 x)
   have hint : Integrable (fun x => Real.exp (a * |x|) * Y x) (gaussianReal 0 v) :=
-    hBfi.mono' ((Continuous.aestronglyMeasurable (by fun_prop)).mul hYi.aestronglyMeasurable)
+    (hI1.fun_add hI2).mono'
+      ((Continuous.aestronglyMeasurable (by fun_prop)).mul hYi.aestronglyMeasurable)
       (ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (Real.exp_pos _).le (hY0 x))]
-      exact hpt x)
-  refine ⟨hint, (integral_mono hint hBfi hpt).trans ?_⟩
-  have hInt : ∫ x, Bf x ∂gaussianReal 0 v = Real.exp (a * y) +
-      Y 0 * Real.exp (-y ^ 2 / (4 * v)) * (2 * Real.sqrt 2 * Real.exp (b ^ 2 * v)) := by
-    have hI1 : Integrable (fun x => Real.exp (a * y) * Y x) (gaussianReal 0 v) :=
-      hYi.const_mul _
-    have hI2 : Integrable (fun x => Y 0 * Real.exp (-y ^ 2 / (4 * v)) *
-        (Real.exp (l * x ^ 2 + b * x) + Real.exp (l * x ^ 2 + (-b) * x))) (gaussianReal 0 v) :=
-      ((hG b).1.add (hG (-b)).1).const_mul _
-    simp only [hBf]
-    rw [integral_add hI1 hI2, integral_const_mul, integral_const_mul,
-      integral_add (hG b).1 (hG (-b)).1, (hG b).2, (hG (-b)).2, hY1]
-    ring_nf
-  rw [hInt]
-  have hey : Real.exp (a * y) = Real.exp (4 * v * a * (1 + L)) := by
-    congr 1; rw [hy]; ring
-  rw [hey]
-  refine add_le_add le_rfl ?_
+        rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (Real.exp_pos _).le (hY0 x))]
+        exact hpt x)
+  refine ⟨hint, (integral_mono hint (hI1.fun_add hI2) hpt).trans ?_⟩
+  rw [integral_add hI1 hI2, integral_const_mul, integral_const_mul,
+    integral_add (hG b).1 (hG (-b)).1, (hG b).2, (hG (-b)).2, hY1, mul_one]
+  refine add_le_add (le_of_eq (by rw [hy]; ring_nf)) ?_
   have hexp := exponent_le_of_nonneg (w := v) (a := a) (L := L) (c := 2 * Real.exp (v / 2)) hw hL
-  calc Y 0 * Real.exp (-y ^ 2 / (4 * v)) * (2 * Real.sqrt 2 * Real.exp (b ^ 2 * v))
+  calc Y 0 * Real.exp (-y ^ 2 / (4 * v)) *
+        (Real.sqrt 2 * Real.exp (b ^ 2 * v) + Real.sqrt 2 * Real.exp ((-b) ^ 2 * v))
       ≤ Real.exp (L * (2 * Real.exp (v / 2))) * Real.exp (-y ^ 2 / (4 * v)) *
-          (2 * Real.sqrt 2 * Real.exp (b ^ 2 * v)) := by
+          (Real.sqrt 2 * Real.exp (b ^ 2 * v) + Real.sqrt 2 * Real.exp ((-b) ^ 2 * v)) := by
         gcongr
+        exact le_exp_of_integral_eq_one_of_le_mul_exp hL hY1 hlip
     _ = 2 * Real.sqrt 2 * Real.exp (L * (2 * Real.exp (v / 2)) - y ^ 2 / (4 * v) + b ^ 2 * v) := by
-        have : -y ^ 2 / (4 * v) = -(y ^ 2 / (4 * v)) := by ring
-        rw [this, Real.exp_neg, Real.exp_add, Real.exp_sub]
+        rw [neg_div, Real.exp_neg, Real.exp_add, Real.exp_sub, neg_sq]
         ring
-    _ ≤ _ := by
-        gcongr
+    _ ≤ _ := by gcongr
 
 /-- **Exponential moment of a log-Lipschitz Gaussian density, linear-exponential form.** For
 `𝒩(0, v)` and `a ≥ 0` there is a constant `K` such that every probability density `Y` with

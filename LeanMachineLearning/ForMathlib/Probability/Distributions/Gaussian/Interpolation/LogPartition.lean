@@ -143,6 +143,40 @@ theorem hasDerivAt_integral_log_sum_exp_trig [Fintype α] [Nonempty α] [Measura
   simp only [hcov]
   ring
 
+/-- **Adjoining a sign to a Gaussian pair.** The signed fields `ε X a`, `ε Y a`, indexed by
+`(a, ε) ∈ α × ℤˣ`, are again jointly Gaussian, centered and uncorrelated. -/
+private theorem sign_mul_trig_data [Finite α]
+    (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
+    (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) :
+    HasGaussianLaw (fun ω s => Sum.elim (fun (x : α × ℤˣ) ω => (x.2 : ℝ) * X x.1 ω)
+      (fun (x : α × ℤˣ) ω => (x.2 : ℝ) * Y x.1 ω) s ω) P ∧
+    (∀ x : α × ℤˣ, ∫ ω, (x.2 : ℝ) * X x.1 ω ∂P = 0) ∧
+    (∀ x : α × ℤˣ, ∫ ω, (x.2 : ℝ) * Y x.1 ω ∂P = 0) ∧
+    ∀ x y : α × ℤˣ, ∫ ω, (x.2 : ℝ) * X x.1 ω * ((y.2 : ℝ) * Y y.1 ω) ∂P = 0 := by
+  refine ⟨?_, fun x => by rw [integral_const_mul, hX, mul_zero],
+    fun x => by rw [integral_const_mul, hY, mul_zero], fun x y => ?_⟩
+  · convert hXY.reindex_mul (Sum.map Prod.fst Prod.fst)
+      (Sum.elim (fun x : α × ℤˣ => (x.2 : ℝ)) fun x : α × ℤˣ => (x.2 : ℝ)) using 1
+    funext ω s
+    rcases s with ⟨a, ε⟩ | ⟨a, ε⟩ <;> rfl
+  · have e (ω : Ω) : (x.2 : ℝ) * X x.1 ω * ((y.2 : ℝ) * Y y.1 ω) =
+        (x.2 : ℝ) * (y.2 : ℝ) * (X x.1 ω * Y y.1 ω) := by ring
+    simp only [e, integral_const_mul, h0, mul_zero]
+
+/-- **The logarithm of a Gibbs average of `cosh` is a log-partition function with one more sign:**
+`log ∑_{a, ε} exp (c ε X a + d ε Y a + A a + ε h a) =
+  log 2 + log ∑ₐ exp (A a) + log ⟨cosh (c X + d Y + h)⟩_A`. -/
+private theorem log_sum_exp_sign_mul_eq [Fintype α] [Nonempty α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (A h x y : α → ℝ) (c d : ℝ) :
+    Real.log (∑ p : α × ℤˣ, Real.exp (c * ((p.2 : ℝ) * x p.1) + d * ((p.2 : ℝ) * y p.1) +
+        (A p.1 + (p.2 : ℝ) * h p.1))) =
+      Real.log 2 + Real.log (∑ a, Real.exp (A a)) +
+        Real.log (∫ a, Real.cosh (c * x a + d * y a + h a) ∂Measure.count.tilted A) := by
+  rw [← log_sum_exp_prod_units (α := α) A (fun a => c * x a + d * y a + h a)]
+  congr 1
+  exact Finset.sum_congr rfl fun p _ => congrArg Real.exp (by ring)
+
 /-- **Gaussian derivative of a logarithmic `cosh` Gibbs average.**  An auxiliary Ising sign
 rewrites `log ⟨cosh (Z + h)⟩` as a log partition function on `α × ℤˣ`, so the general Gaussian
 log-partition derivative applies directly.  This is the model-independent `f = cosh`
@@ -168,77 +202,22 @@ theorem hasDerivAt_integral_log_integral_cosh_trig [Finite α] [Nonempty α]
             Real.cos t * ((x.2 : ℝ) * X x.1 ω) +
             Real.sin t * ((x.2 : ℝ) * Y x.1 ω) + A x.1 + (x.2 : ℝ) * h x.1)) ∂P) t := by
   let _ := Fintype.ofFinite α
-  let Xs : (α × ℤˣ) → Ω → ℝ := fun x ω => (x.2 : ℝ) * X x.1 ω
-  let Ys : (α × ℤˣ) → Ω → ℝ := fun x ω => (x.2 : ℝ) * Y x.1 ω
-  let B : (α × ℤˣ) → ℝ := fun x => A x.1 + (x.2 : ℝ) * h x.1
-  have hXYs : HasGaussianLaw (fun ω s => Sum.elim Xs Ys s ω) P := by
-    let e : ((α × ℤˣ) ⊕ (α × ℤˣ)) → (α ⊕ α) := fun s => match s with
-      | Sum.inl x => Sum.inl x.1
-      | Sum.inr x => Sum.inr x.1
-    let c : ((α × ℤˣ) ⊕ (α × ℤˣ)) → ℝ := fun s => match s with
-      | Sum.inl x => (x.2 : ℝ)
-      | Sum.inr x => (x.2 : ℝ)
-    have hsign := hXY.reindex_mul e c
-    convert hsign using 1
-    funext ω s
-    rcases s with ⟨a, ε⟩ | ⟨a, ε⟩ <;> rfl
-  have hXs : ∀ x, ∫ ω, Xs x ω ∂P = 0 := fun x => by
-    simp only [Xs, integral_const_mul, hX, mul_zero]
-  have hYs : ∀ x, ∫ ω, Ys x ω ∂P = 0 := fun x => by
-    simp only [Ys, integral_const_mul, hY, mul_zero]
-  have h0s : ∀ x y, ∫ ω, Xs x ω * Ys y ω ∂P = 0 := fun x y => by
-    simp only [Xs, Ys]
-    rw [show (fun ω => (x.2 : ℝ) * X x.1 ω * ((y.2 : ℝ) * Y y.1 ω)) =
-      fun ω => ((x.2 : ℝ) * (y.2 : ℝ)) * (X x.1 ω * Y y.1 ω) by funext ω; ring,
-      integral_const_mul, h0, mul_zero]
-  have hd := hasDerivAt_integral_log_sum_exp_trig hXYs hXs hYs h0s B t
-  let C : ℝ := Real.log 2 + Real.log (∑ a, Real.exp (A a))
-  let Φ : ℝ → ℝ := fun s => ∫ ω,
-    Real.log (∫ a, Real.cosh (Real.cos s * X a ω + Real.sin s * Y a ω + h a)
-      ∂Measure.count.tilted A) ∂P
   have hP := hXY.isProbabilityMeasure
-  have hsigned (s : ℝ) : (fun ω => Real.log (∑ x : α × ℤˣ,
-      Real.exp (Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x))) =
-      fun ω => C + Real.log (∫ a,
-        Real.cosh (Real.cos s * X a ω + Real.sin s * Y a ω + h a)
-        ∂Measure.count.tilted A) := by
-    funext ω
-    rw [show (∑ x : α × ℤˣ,
-        Real.exp (Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x)) =
-      ∑ x : α × ℤˣ, Real.exp (A x.1 + (x.2 : ℝ) *
-        (Real.cos s * X x.1 ω + Real.sin s * Y x.1 ω + h x.1)) by
-          apply Finset.sum_congr rfl
-          intro x _
-          congr 1
-          simp only [Xs, Ys, B]
-          ring]
-    simpa only [C] using log_sum_exp_prod_units (α := α) A
-      (fun a => Real.cos s * X a ω + Real.sin s * Y a ω + h a)
-  have hXi : ∀ a, Integrable (X a) P := fun a => (hXY.eval (Sum.inl a)).integrable
-  have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
-  have hlog (s : ℝ) : Integrable (fun ω => Real.log (∑ x : α × ℤˣ,
-      Real.exp (Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x))) P :=
-    integrable_log_sum_exp fun x => ((((hXi x.1).const_mul (x.2 : ℝ)).const_mul _).add
-      (((hYi x.1).const_mul (x.2 : ℝ)).const_mul _)).add (integrable_const _)
-  have hphi (s : ℝ) : Integrable (fun ω =>
-      Real.log (∫ a, Real.cosh (Real.cos s * X a ω + Real.sin s * Y a ω + h a)
-        ∂Measure.count.tilted A)) P := by
-    have hc : Integrable (fun _ : Ω => C) P := integrable_const C
-    have hi := (hlog s).sub hc
-    refine hi.congr (ae_of_all _ fun ω => ?_)
-    rw [hsigned s]
-    simp
-  have hfun (s : ℝ) : ∫ ω, Real.log (∑ x : α × ℤˣ,
-      Real.exp (Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x)) ∂P = C + Φ s := by
-    rw [hsigned s, integral_add (integrable_const C) (hphi s), integral_const,
-      probReal_univ, one_smul]
-  have hout := hd.add_const (-C)
-  change HasDerivAt (fun s => Φ s) _ t
-  convert hout using 1
-  · funext s
-    rw [hfun]
-    ring
-  · simp only [Xs, Ys, B, add_assoc]
+  obtain ⟨hXYs, hXs, hYs, h0s⟩ := sign_mul_trig_data hXY hX hY h0
+  have hd := hasDerivAt_integral_log_sum_exp_trig hXYs hXs hYs h0s
+    (fun x : α × ℤˣ => A x.1 + (x.2 : ℝ) * h x.1) t
+  have hlog (s : ℝ) := integrable_log_sum_exp (μ := P)
+    (H := fun ω (x : α × ℤˣ) => Real.cos s * ((x.2 : ℝ) * X x.1 ω) +
+      Real.sin s * ((x.2 : ℝ) * Y x.1 ω) + (A x.1 + (x.2 : ℝ) * h x.1)) fun x =>
+    ((((hXYs.eval (Sum.inl x)).integrable).const_mul _).add
+      (((hXYs.eval (Sum.inr x)).integrable).const_mul _)).add (integrable_const _)
+  have e (s : ℝ) (ω : Ω) :=
+    log_sum_exp_sign_mul_eq A h (fun a => X a ω) (fun a => Y a ω) (Real.cos s) (Real.sin s)
+  simp only [e] at hd hlog
+  -- the additive constant does not change the derivative
+  have hphi (s : ℝ) := (integrable_add_iff_integrable_right' (integrable_const _)).1 (hlog s)
+  simp only [integral_add (integrable_const _) (hphi _)] at hd
+  simpa only [add_assoc] using (hasDerivAt_const_add_iff _).1 hd
 
 end Path
 

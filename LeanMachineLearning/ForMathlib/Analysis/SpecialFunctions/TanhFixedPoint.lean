@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
 public import Mathlib.Analysis.Calculus.MeanValue
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+public import Mathlib.Dynamics.FixedPoints.Topology
 
 /-!
 # The residual `tanh (β t + h) - t` and its positive root
@@ -347,5 +348,47 @@ theorem one_lt_mul_tanh_iff {n β : ℝ} (hn : 1 < n) :
   exact tanh_strictMono.lt_iff_lt
 
 end Tree
+
+/-- **Below the critical coupling the cavity recursion at zero field contracts to `0`**: if
+`d a ≤ 1`, the iterates of `M ↦ tanh (d artanh (a M))` started from `1` stay in `[0, 1]` and tend to
+`0`. -/
+theorem tendsto_iterate_tanh_mul_artanh {a d : ℝ} (ha0 : 0 ≤ a) (ha1 : |a| < 1) (hd0 : 0 ≤ d)
+    (hd : d * a ≤ 1) :
+    (∀ n, (fun M => tanh (d * artanh (a * M)))^[n] 1 ∈ Icc (0 : ℝ) 1) ∧
+      Filter.Tendsto (fun n => (fun M => tanh (d * artanh (a * M)))^[n] 1) Filter.atTop
+        (nhds 0) := by
+  set g : ℝ → ℝ := fun M => tanh (d * artanh (a * M)) with hg
+  have hmem : ∀ M ∈ Icc (0 : ℝ) 1, a * M ∈ Ioo (-1 : ℝ) 1 := fun M hM =>
+    ⟨by linarith [mul_nonneg ha0 hM.1],
+      (mul_le_of_le_one_right ha0 hM.2).trans_lt (abs_lt.1 ha1).2⟩
+  have hgmono : MonotoneOn g (Icc 0 1) := fun x hx y hy hxy => tanh_strictMono.monotone <|
+    mul_le_mul_of_nonneg_left (artanh_le_artanh (hmem x hx).1 (hmem y hy).2
+      (mul_le_mul_of_nonneg_left hxy ha0)) hd0
+  have hgmaps : MapsTo g (Icc 0 1) (Icc 0 1) := fun M hM => by
+    refine ⟨?_, (tanh_lt_one _).le⟩
+    simpa [hg] using hgmono (left_mem_Icc.2 zero_le_one) hM hM.1
+  set u : ℕ → ℝ := fun n => g^[n] 1 with hu
+  have humem : ∀ n, u n ∈ Icc (0 : ℝ) 1 := fun n => hgmaps.iterate n (by simp)
+  have husucc : ∀ n, u (n + 1) = g (u n) := fun n => Function.iterate_succ_apply' g n 1
+  have huanti : Antitone u := by
+    refine antitone_nat_of_succ_le fun n => ?_
+    induction n with
+    | zero => exact (humem 1).2
+    | succ n ih =>
+      rw [husucc (n + 1), husucc n]
+      exact hgmono (husucc n ▸ humem (n + 1)) (humem n) (husucc n ▸ ih)
+  have hlim := tendsto_atTop_ciInf huanti ⟨0, forall_mem_range.2 fun n => (humem n).1⟩
+  have hlmem : ⨅ n, u n ∈ Icc (0 : ℝ) 1 := isClosed_Icc.mem_of_tendsto hlim (.of_forall humem)
+  -- the limit is a fixed point, and `0` is the only one
+  have hgl : g (⨅ n, u n) = ⨅ n, u n := by
+    refine isFixedPt_of_tendsto_iterate hlim (continuous_tanh.continuousAt.comp ?_)
+    exact continuousAt_const.mul ((continuousOn_artanh.continuousAt
+      (isOpen_Ioo.mem_nhds (hmem _ hlmem))).comp (continuousAt_const.mul continuousAt_id))
+  have hl0 : ⨅ n, u n = 0 := by
+    by_contra h
+    refine (not_lt.2 hd) ((exists_ne_zero_tanh_mul_artanh_iff hd0 ha1).1 ⟨_, h, ?_⟩)
+    rw [mul_comm _ a]
+    exact hgl
+  exact ⟨humem, hl0 ▸ hlim⟩
 
 end Real

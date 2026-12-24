@@ -180,7 +180,7 @@ theorem sk_T_multiindex_gaussian_moment_normalized_uniform
       div_mul_div_comm, div_mul_div_comm, ← pow_add, ← pow_add]
     rw [Real.rpow_div_two_eq_sqrt _ hm.le, Real.rpow_natCast]
   rw [href] at h0
-  apply abs_normalized_moment_sub_le hm
+  apply (abs_normalized_moment_sub_le_iff hm).2
   simpa only [Nat.cast_add, Nat.cast_one, add_div] using h0
 
 end SpinGlasses

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.HomogeneousScaleMixture
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaleMixtureDensity
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 public import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
@@ -32,7 +32,7 @@ With one hidden layer of width `n`, input `x` and `m` outputs, the output has de
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
-open scoped ENNReal NNReal
+open scoped BigOperators ENNReal NNReal
 
 namespace NeuralNetwork.DeepLinear
 
@@ -183,8 +183,8 @@ private lemma lintegral_prod_gaussianPDF_eq_bessel {n m : ℕ} (hn : 0 < n) {κ 
 /-- With one hidden layer, the random factor of the output variance is that layer's energy. -/
 private lemma map_single_layer {n m : ℕ} {L : List ℕ} (hL : L = [n]) (c : ℝ) :
     ((Measure.pi fun ℓ : Fin L.length => γ[Fin (L.get ℓ)]).prod γ[Fin m]).map
-        (fun p i => √(c * ∏ ℓ, normalizedEnergy (p.1 ℓ)) * p.2 i) =
-      ((γ[Fin n]).prod γ[Fin m]).map fun p i => √(c * normalizedEnergy p.1) * p.2 i := by
+        (fun p i => √(c * ∏ ℓ, (𝔼 i, p.1 ℓ i ^ 2)) * p.2 i) =
+      ((γ[Fin n]).prod γ[Fin m]).map fun p i => √(c * (𝔼 i, p.1 i ^ 2)) * p.2 i := by
   subst hL
   set e : ((ℓ : Fin [n].length) → Fin ([n].get ℓ) → ℝ) → (Fin n → ℝ) := fun h => h ⟨0, by simp⟩
   have he : MeasurePreserving e (Measure.pi fun ℓ : Fin [n].length => γ[Fin ([n].get ℓ)])
@@ -194,8 +194,8 @@ private lemma map_single_layer {n m : ℕ} {L : List ℕ} (hL : L = [n]) (c : �
   rw [← h, Measure.map_map (by fun_prop) (he.measurable.prodMap measurable_id)]
   congr 1
   funext p i
-  have : ∏ ℓ : Fin [n].length, normalizedEnergy (p.1 ℓ) = normalizedEnergy (e p.1) :=
-    Fin.prod_univ_one (fun ℓ : Fin 1 => normalizedEnergy (p.1 ℓ))
+  have : ∏ ℓ : Fin [n].length, (𝔼 i, p.1 ℓ i ^ 2) = (𝔼 i, e p.1 i ^ 2) :=
+    Fin.prod_univ_one (fun ℓ : Fin 1 => (𝔼 i, p.1 ℓ i ^ 2))
   rw [this]
   rfl
 
@@ -204,14 +204,15 @@ private lemma map_single_layer {n m : ℕ} {L : List ℕ} (hL : L = [n]) (c : �
 `(4πκ²)^(-m/2) · 2/Γ(n/2) · (r/(2κ))^((n-m)/2) · K_((n-m)/2)(r/κ)` at norm `r`. -/
 theorem map_eval_single_hidden_eq_withDensity {dIn dOut n : ℕ} (hn : 0 < n) (hOut : 0 < dOut)
     (S : MLPShape dIn dOut) (hS : S.hiddenWidths = [n]) {Cw : ℝ≥0} (hCw : Cw ≠ 0)
-    {x : Fin dIn → ℝ} (hx : normalizedEnergy x ≠ 0) {κ : ℝ}
-    (hκ : κ = Cw * √(normalizedEnergy x / n)) :
-    S.deepLinearOutputLaw Cw x = volume.withDensity fun y : Fin dOut → ℝ =>
+    {x : Fin dIn → ℝ} (hx : (𝔼 i, x i ^ 2) ≠ 0) {κ : ℝ}
+    (hκ : κ = Cw * √((𝔼 i, x i ^ 2) / n)) :
+    ((S.gaussianInit (S.layerwiseHyperparams fun _ => ⟨0, Cw⟩)).map fun θ => S.eval id θ x) =
+      volume.withDensity fun y : Fin dOut → ℝ =>
       ENNReal.ofReal ((4 * Real.pi * κ ^ 2) ^ (-((dOut : ℝ) / 2)) * (2 / Real.Gamma (n / 2)) *
         (√(∑ i, y i ^ 2) / (2 * κ)) ^ (((n : ℝ) - dOut) / 2) *
         (Complex.positiveAxisBesselK ((((n : ℝ) - dOut) / 2 : ℝ) : ℂ)
           (√(∑ i, y i ^ 2) / κ)).re) := by
-  have hq : 0 < normalizedEnergy x := (normalizedEnergy_nonneg x).lt_of_ne' hx
+  have hq : 0 < (𝔼 i, x i ^ 2) := (Finset.expect_nonneg fun _ _ => sq_nonneg _).lt_of_ne' hx
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
   have hκ0 : 0 < κ := by
     rw [hκ]
@@ -225,13 +226,15 @@ theorem map_eval_single_hidden_eq_withDensity {dIn dOut n : ℕ} (hn : 0 < n) (h
         (p := fun u => u ≠ 0) (measure_eq_zero_iff_ae_notMem.1 (measure_singleton _))
     refine h0.mono fun g hg => mul_pos (by positivity) ?_
     exact Finset.sum_pos' (fun _ _ => sq_nonneg _) ⟨⟨0, hn⟩, Finset.mem_univ _, by positivity⟩
-  have hV : ∀ g : Fin n → ℝ, (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x
-      * normalizedEnergy g = κ ^ 2 * ∑ j, g j ^ 2 := fun g => by
-    rw [hS, hκ, normalizedEnergy_def g, mul_pow, Real.sq_sqrt (div_nonneg hq.le hn'.le),
+  have hV : ∀ g : Fin n → ℝ, (Cw : ℝ) ^ (S.hiddenWidths.length + 1) * (𝔼 i, x i ^ 2)
+      * (𝔼 i, g i ^ 2) = κ ^ 2 * ∑ j, g j ^ 2 := fun g => by
+    rw [hS, hκ, Fintype.expect_eq_sum_div_card (f := fun i => g i ^ 2),
+      div_eq_inv_mul (∑ i, g i ^ 2), mul_pow, Real.sq_sqrt (div_nonneg hq.le hn'.le),
       Fintype.card_fin, List.length_singleton]
     ring
-  rw [deepLinearOutputLaw_eq_map_scaleMixture,
-    map_single_layer hS ((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * normalizedEnergy x)]
+  rw [map_eval_gaussianInit_eq_map_scaleMixture S Cw posHomogeneous_id]
+  simp only [id_eq]
+  rw [map_single_layer hS ((Cw : ℝ) ^ (S.hiddenWidths.length + 1) * (𝔼 i, x i ^ 2))]
   simp_rw [hV]
   rw [map_sqrt_mul_pi_gaussianReal_eq_withDensity (γ[Fin n]) (by fun_prop) hpos]
   refine withDensity_congr_ae ?_

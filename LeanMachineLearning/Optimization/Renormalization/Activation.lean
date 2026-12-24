@@ -400,6 +400,10 @@ theorem not_posHomogeneous_logistic : ¬ PosHomogeneous Real.sigmoid := by
 lemma posHomogeneous_linear (a : ℝ) : PosHomogeneous fun x => a * x :=
   fun c _ x => mul_left_comm a c x
 
+/-- The identity activation is positively homogeneous. -/
+lemma posHomogeneous_id : PosHomogeneous id :=
+  fun _ _ _ => rfl
+
 lemma posHomogeneous_relu : PosHomogeneous relu := by
   intro c hc x
   simp only [relu]

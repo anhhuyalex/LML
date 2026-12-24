@@ -7,8 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityPath
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTilted
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldDerivative
 
 /-!
 # The derivative of the second cavity interpolation
@@ -296,152 +295,42 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field {R : Ty
     (continuous_iff_continuousAt.2 fun S => (hV S).continuousAt).measurable
   set γ := Measure.pi fun _ : Fin M => gaussianReal 0 1 with hγ
   have hγne : NeZero γ := by rw [hγ]; infer_instance
-  set A : SmartPathDisorder N M × (Fin M → ℝ) → ℝ := fun p =>
-    B + Real.sqrt (1 - t) * |p.1.2| with hA
-  set u : SmartPathDisorder N M × (Fin M → ℝ) → Fin M → ℝ := fun p k =>
-    (Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |p.1.1.1 k i| + Real.sqrt (t / (N + 1)) * |p.1.1.2 k| +
-      Real.sqrt q * |p.2 k| with hu
-  set w : SmartPathState N M × (Fin M → ℝ) → Fin M → ℝ := fun x k =>
-    Real.sqrt ((1 - t) / (N + 1)) * |x.1.2 k| + Real.sqrt (1 - q) * |x.2 k| with hw
-  have hu0 (p : SmartPathDisorder N M × (Fin M → ℝ)) (k : Fin M) : 0 ≤ u p k := by positivity
-  have hw0 (x : SmartPathState N M × (Fin M → ℝ)) (k : Fin M) : 0 ≤ w x k := by positivity
-  have hzabs (k : Fin M) : Integrable (fun z : Fin M → ℝ => |z k|) γ :=
-    integrable_comp_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-      (f := fun x : ℝ => |x|) (integrable_abs_id_gaussianReal (m := 0) (v := 1))
-  have hb₀ : Integrable (fun x => 1 + ∑ k ∈ J, w x k) ((smartBase[ρ, M]).prod γ) :=
+  have hb₀ : Integrable (fun x : SmartPathState N M × (Fin M → ℝ) => 1 + ∑ k ∈ J,
+      (Real.sqrt ((1 - t) / (N + 1)) * |x.1.2 k| + Real.sqrt (1 - q) * |x.2 k|))
+      ((smartBase[ρ, M]).prod γ) :=
     (integrable_const _).add (integrable_finsetSum _ fun k _ =>
       (((integrable_abs_snd_smartPathBase k).comp_fst γ).const_mul _).add
-        (((hzabs k).comp_snd (smartBase[ρ, M])).const_mul _))
-  have houter : Integrable (fun p => Real.exp (2 * ((Fintype.card R : ℝ) * A p)) *
-      (1 + ∑ k ∈ J, u p k)) ((smartPathDisorder Pold v).prod γ) := by
-    refine ((integrable_exp_mul_cavityEnvelope J hPold v t q
-      (2 * ((Fintype.card R : ℝ) * Real.sqrt (1 - t)))).const_mul
-        (Real.exp (2 * ((Fintype.card R : ℝ) * B)))).congr (ae_of_all _ fun p => ?_)
-    have he : Real.exp (2 * ((Fintype.card R : ℝ) * A p)) =
-        Real.exp (2 * ((Fintype.card R : ℝ) * B)) *
-          Real.exp (2 * ((Fintype.card R : ℝ) * Real.sqrt (1 - t)) * |p.1.2|) := by
-      rw [← Real.exp_add]
-      congr 1
-      simp only [hA]
-      ring
-    simp only [he, hu]
-    ring
-  -- the field speed and its envelope
-  have hfd (r : ℝ) (p : SmartPathDisorder N M × (Fin M → ℝ)) (x : SmartPathState N M ×
-      (Fin M → ℝ)) (k : Fin M) : |cavityFieldDeriv J t q r p.1 p.2 x k| ≤ u p k + w x k :=
-    abs_cavityFieldDeriv_le J t q r p.1 p.2 x k
-  have hprod (p : SmartPathDisorder N M × (Fin M → ℝ)) (x : SmartPathState N M × (Fin M → ℝ)) :
-      ∑ k ∈ J, (u p k + w x k) ≤ (1 + ∑ k ∈ J, u p k) * (1 + ∑ k ∈ J, w x k) := by
-    have hU := Finset.sum_nonneg fun k (_ : k ∈ J) => hu0 p k
-    have hW := Finset.sum_nonneg fun k (_ : k ∈ J) => hw0 x k
-    rw [Finset.sum_add_distrib]
-    generalize ∑ k ∈ J, u p k = U at hU ⊢
-    generalize ∑ k ∈ J, w x k = W at hW ⊢
-    exact (le_add_of_nonneg_right (add_nonneg zero_le_one (mul_nonneg hU hW))).trans_eq
-      (by ring)
-  have hflm (r : ℝ) : Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (R → SmartPathState N M × (Fin M → ℝ)) =>
-      fun r' => cavityFieldVecBg J t q φ r p.1.1 p.1.2 (p.2 r') :=
-    Measurable.of_eval fun r' => measurable_cavityFieldVecBg_comp J t q φ r (by fun_prop)
-      (by fun_prop) (by fun_prop)
-  have hΨ'b (r : ℝ) (p : SmartPathDisorder N M × (Fin M → ℝ))
-      (σ : R → SmartPathState N M × (Fin M → ℝ)) :
-      |∑ r', ∑ k ∈ J, Φ' k r' σ (fun r' => cavityFieldVecBg J t q φ r p.1 p.2 (σ r')) *
-          cavityFieldDeriv J t q r p.1 p.2 (σ r') k| ≤
-        (1 + ∑ k ∈ J, u p k) * (|C'| * ∑ r', (1 + ∑ k ∈ J, w (σ r') k)) := by
-    rw [Finset.mul_sum, Finset.mul_sum]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun r' _ => ?_)
-    have hC' : ∀ k ∈ J, |Φ' k r' σ (fun r' => cavityFieldVecBg J t q φ r p.1 p.2 (σ r')) *
-        cavityFieldDeriv J t q r p.1 p.2 (σ r') k| ≤ |C'| * (u p k + w (σ r') k) :=
-      fun k hk =>
-        abs_mul_le_mul_of_abs_le ((hΦ'b k hk r' σ _).trans (le_abs_self _))
-          (hfd r p (σ r') k)
-    refine (Finset.abs_sum_le_sum_abs _ _).trans
-      ((Finset.sum_le_sum fun k hk => hC' k hk).trans ?_)
-    rw [← Finset.mul_sum]
-    exact (mul_le_mul_of_nonneg_left (hprod p (σ r')) (abs_nonneg C')).trans_eq (by ring)
-  have hΨd (p : SmartPathDisorder N M × (Fin M → ℝ)) (σ : R → SmartPathState N M × (Fin M → ℝ))
-      (r : ℝ) (_ : r ∈ Set.univ) :
-      HasDerivAt (fun r => Φ σ (fun r' => cavityFieldVecBg J t q φ r p.1 p.2 (σ r')))
-        (∑ r', ∑ k ∈ J, Φ' k r' σ (fun r' => cavityFieldVecBg J t q φ r p.1 p.2 (σ r')) *
-          cavityFieldDeriv J t q r p.1 p.2 (σ r') k) r := by
-    have h := (hΦd σ (fun r' => cavityFieldVecBg J t q φ r p.1 p.2 (σ r'))).comp_hasDerivAt r
-      (hasDerivAt_pi.2 fun r' => hasDerivAt_cavityFieldVecBg J t q φ r p.1 p.2 (σ r'))
-    refine h.congr_deriv ?_
-    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
-      Pi.smul_apply, ContinuousLinearMap.coe_comp, comp_apply, ContinuousLinearMap.proj_apply,
-      smul_eq_mul]
-    refine Finset.sum_congr rfl fun r' _ => (Finset.sum_subset (Finset.subset_univ J)
-      fun k _ hk => ?_).symm
-    rw [cavityFieldDeriv_def, ite_eq_right_iff.2 fun h => absurd h hk, mul_zero]
-  have hΨ'm (r : ℝ) (_ : r ∈ Set.univ) : Measurable (uncurry fun (p : SmartPathDisorder N M ×
-      (Fin M → ℝ)) (σ : R → SmartPathState N M × (Fin M → ℝ)) =>
-      ∑ r', ∑ k ∈ J, Φ' k r' σ (fun r' => cavityFieldVecBg J t q φ r p.1 p.2 (σ r')) *
-        cavityFieldDeriv J t q r p.1 p.2 (σ r') k) :=
-    Finset.measurable_sum _ fun r' _ => Finset.measurable_sum _ fun k hk =>
-      ((hΦ' k hk r').comp (measurable_snd.prodMk (hflm r))).mul
-        (measurable_cavityFieldDeriv_comp J t q r k (by fun_prop) (by fun_prop) (by fun_prop))
-  have hΨm (r : ℝ) (_ : r ∈ Set.univ) : Measurable (uncurry fun (p : SmartPathDisorder N M ×
-      (Fin M → ℝ)) (σ : R → SmartPathState N M × (Fin M → ℝ)) =>
-      Φ σ (fun r' => cavityFieldVecBg J t q φ r p.1 p.2 (σ r'))) :=
-    hΦ.comp (measurable_snd.prodMk (hflm r))
-  have hdb (r : ℝ) (_ : r ∈ Set.univ) (p : SmartPathDisorder N M × (Fin M → ℝ))
-      (x : SmartPathState N M × (Fin M → ℝ)) :
-      |cavityFieldEnergyBgDeriv V' J t q φ r p.1 p.2 x| ≤
-        (1 + ∑ k ∈ J, u p k) * (D * (1 + ∑ k ∈ J, w x k)) :=
-    (abs_cavityFieldEnergyBgDeriv_le hD0 J hD t q φ r p.1 p.2 x).trans_eq
-      (by simp only [hu, hw]; ring)
-  have hd := hasDerivAt_integral_integral_pi_tilted_moving_of_dominated
+        (((integrable_abs_eval_pi_gaussianReal 0 1 k).comp_snd (smartBase[ρ, M])).const_mul _))
+  refine hasDerivAt_integral_integral_pi_tilted_comp_field
     (P := (smartPathDisorder Pold v).prod γ) (μ := (smartBase[ρ, M]).prod γ)
     (E := fun s p x => cavityFieldEnergyBg V J t q φ s p.1 p.2 x)
-    (E' := fun s p x => cavityFieldEnergyBgDeriv V' J t q φ s p.1 p.2 x) (A := A)
-    (B := fun p => 1 + ∑ k ∈ J, u p k) (b := fun x => D * (1 + ∑ k ∈ J, w x k))
-    (s := Set.univ) (t := s)
+    (E' := fun s p x => cavityFieldEnergyBgDeriv V' J t q φ s p.1 p.2 x)
+    (S := fun s p x => cavityFieldVecBg J t q φ s p.1 p.2 x)
+    (S' := fun s p x => cavityFieldDeriv J t q s p.1 p.2 x)
+    (A := fun p => B + Real.sqrt (1 - t) * |p.1.2|)
+    (B := fun p => 1 + ∑ k ∈ J, ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |p.1.1.1 k i| +
+      Real.sqrt (t / (N + 1)) * |p.1.1.2 k| + Real.sqrt q * |p.2 k|))
     Filter.univ_mem (fun r _ => measurable_cavityFieldEnergyBg hVm J t q φ r)
     (fun r _ => measurable_cavityFieldEnergyBgDeriv J hV'm t q φ r)
-    (fun r _ p x => abs_cavityFieldEnergyBg_le hB J t q φ r p.1 p.2 x) (hb₀.const_mul D)
-    hdb
+    (fun r _ => measurable_cavityFieldVecBg J t q φ r) J
+    (fun r _ k _ => measurable_cavityFieldDeriv J t q r k)
+    (fun r _ p x => abs_cavityFieldEnergyBg_le hB J t q φ r p.1 p.2 x) (hb₀.const_mul D) hb₀
+    (fun r _ p x => (abs_cavityFieldEnergyBgDeriv_le hD0 J hD t q φ r p.1 p.2 x).trans_eq
+      (by ring))
+    (fun r _ k hk p x => by
+      simpa only [cavityFieldEnergyBgDeriv_def, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
+        hk, ite_true] using abs_cavityFieldEnergyBgDeriv_le
+          (V' := fun j _ => if j = k then 1 else 0) zero_le_one J
+            (fun j _ S => by split_ifs <;> simp) t q φ r p.1 p.2 x)
+    (fun r _ k hk p x => by simp only [cavityFieldDeriv_def, hk, ite_false])
     (fun p x r _ => hasDerivAt_cavityFieldEnergyBg hV J t q φ r p.1 p.2 x)
-    (Ψ := fun r p σ => Φ σ (fun r' => cavityFieldVecBg J t q φ r p.1 p.2 (σ r')))
-    (Ψ' := fun r p σ => ∑ r', ∑ k ∈ J,
-      Φ' k r' σ (fun r' => cavityFieldVecBg J t q φ r p.1 p.2 (σ r')) *
-        cavityFieldDeriv J t q r p.1 p.2 (σ r') k)
-    hΨm hΨ'm
-    (fun r _ p σ => hΦb _ _)
-    ((integrable_finsetSum Finset.univ fun r' _ => integrable_comp_eval (i := r')
-      (μ := fun _ : R => (smartBase[ρ, M]).prod γ) (f := fun x => 1 + ∑ k ∈ J, w x k)
-      hb₀).const_mul
-        |C'|)
-    (fun r _ p σ => hΨ'b r p σ)
-    hΨd
-    houter
-  refine hd.congr_deriv (integral_congr_ae (ae_of_all _ fun p => ?_))
-  have hEs : Measurable fun x => cavityFieldEnergyBg V J t q φ s p.1 p.2 x :=
-    measurable_cavityFieldEnergyBg_slice hVm J t q φ s p
-  have hYs : Measurable fun x => cavityFieldVecBg J t q φ s p.1 p.2 x :=
-    measurable_cavityFieldVecBg_slice J t q φ s p
-  have hEle := ae_of_all ((smartBase[ρ, M]).prod γ) fun x =>
-    cavityFieldEnergyBg_le (fun S => le_of_abs_le (hB S)) J t q φ s p.1 p.2 x
-  have := isProbabilityMeasure_tilted_of_ae_le hEs.aemeasurable hEle
-  have hFm : Measurable fun σ : R → SmartPathState N M × (Fin M → ℝ) =>
-      Φ σ (fun r => cavityFieldVecBg J t q φ s p.1 p.2 (σ r)) :=
-    hΦ.comp (measurable_id.prodMk (Measurable.of_eval fun r' =>
-      hYs.comp (measurable_pi_apply r')))
-  have hE'm : Measurable fun x => cavityFieldEnergyBgDeriv V' J t q φ s p.1 p.2 x :=
-    Measurable.of_uncurry_left
-      (f := fun (p : SmartPathDisorder N M × (Fin M → ℝ)) x =>
-        cavityFieldEnergyBgDeriv V' J t q φ s p.1 p.2 x)
-      (measurable_cavityFieldEnergyBgDeriv J hV'm t q φ s)
-  have hE'i : Integrable (fun x => cavityFieldEnergyBgDeriv V' J t q φ s p.1 p.2 x)
-      ((smartBase[ρ, M]).prod γ) :=
-    (hb₀.const_mul ((1 + ∑ k ∈ J, u p k) * D)).mono' hE'm.aestronglyMeasurable
-      (ae_of_all _ fun x => by
-        rw [Real.norm_eq_abs]
-        exact (abs_cavityFieldEnergyBgDeriv_le hD0 J hD t q φ s p.1 p.2 x).trans_eq
-          (by simp only [hu, hw]; ring))
-  have hcov := integral_pi_cov_sum_eq_sum_sub_fresh _ _ hFm.aestronglyMeasurable
-    (fun σ => hΦb _ _) _ (integrable_tilted_of_ae_le hEs.aemeasurable hEle hE'i)
-  exact congrArg₂ (· + ·) rfl hcov
+    (fun p x r _ => hasDerivAt_cavityFieldVecBg J t q φ r p.1 p.2 x) hΦ hΦ' hΦb hΦ'b hΦd ?_
+  refine ((integrable_exp_mul_cavityEnvelope J hPold v t q
+    (2 * ((Fintype.card R : ℝ) * Real.sqrt (1 - t)))).const_mul
+      (Real.exp (2 * ((Fintype.card R : ℝ) * B)))).congr (ae_of_all _ fun p => ?_)
+  dsimp only
+  rw [← mul_assoc, ← Real.exp_add]
+  ring_nf
 
 /-- **The derivative of the second interpolation (Lemma 5.3.2, first step).** For a spin law `ρ`
 (finite, nonzero), a field energy `V` with partials `|∂_kV| ≤ D` and `|V| ≤ B`, old rows whose

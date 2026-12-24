@@ -56,7 +56,7 @@ theorem sk_T_global_recurrence_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsU
   obtain ⟨C₄, hC₄0, hC₄⟩ := sk_global_termI_uniform hΘ e p
   refine ⟨C₁ + C₂ + C₃ + C₄, by positivity, fun β h q hx N => ?_⟩
   have h1 := hC₁ β h q hx N
-  have h2 := hC₂ β h q _ hx (integral_tanh_pow_mul_z_sqrt_eq β q h 4).symm N
+  have h2 := hC₂ β h q hx N
   have h3 := hC₃ β h q hx N
   have h4 := hC₄ β h q hx N
   have hblocks := sk_global_blocks_moment (fun u : V => e (.inl u)) (fun u => e (.inr u))

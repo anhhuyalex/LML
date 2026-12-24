@@ -15,21 +15,15 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
-/-! # Derivative, cubic lower bound and logarithm identity of the inverse hyperbolic tangent -/
+/-!
+# The inverse hyperbolic tangent: derivative, cubic lower bound, logarithm identity, sums
+-/
 
 @[expose] public section
 
 open Filter Set Topology
 
 namespace Real
-
-
-
-
-
-
-
-
 
 /-- `log (1 + x)` splits into an even part and the odd part `artanh x`. -/
 theorem log_one_add_eq_log_one_sub_sq_div_two_add_artanh {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :
@@ -205,5 +199,24 @@ theorem tanh_nat_mul_artanh {x : ℝ} (hx : x ∈ Set.Ioo (-1) 1) (n : ℕ) :
   field_simp
   rw [← key]
   ring
+
+/-- **The magnetization of a spin whose `d` neighbours have magnetizations at most `u`**: it is at
+most `tanh (d artanh (a u))`, where `a` is the hyperbolic tangent of the coupling. -/
+theorem abs_tanh_sum_artanh_le {ι : Type*} (s : Finset ι) {a u : ℝ} (ha : 0 ≤ a) (hau : a * u < 1)
+    {w : ι → ℝ} (hw : ∀ i ∈ s, |w i| ≤ u) :
+    |tanh (∑ i ∈ s, artanh (a * w i))| ≤ tanh (s.card * artanh (a * u)) := by
+  have hmsg (i) (hi : i ∈ s) : |artanh (a * w i)| ≤ artanh (a * u) := by
+    have hbound : |a * w i| ≤ a * u := by
+      rw [abs_mul, abs_of_nonneg ha]
+      exact mul_le_mul_of_nonneg_left (hw i hi) ha
+    obtain ⟨h1, h2⟩ := abs_le.1 hbound
+    refine abs_le.2 ⟨?_, artanh_le_artanh (by linarith) hau h2⟩
+    rw [neg_le, ← artanh_neg_eq_neg_artanh]
+    exact artanh_le_artanh (by linarith) hau (by linarith)
+  obtain ⟨h1, h2⟩ := abs_le.1 ((Finset.abs_sum_le_sum_abs _ _).trans
+    ((Finset.sum_le_card_nsmul _ _ _ hmsg).trans_eq (nsmul_eq_mul _ _)))
+  refine abs_le.2 ⟨?_, tanh_strictMono.monotone h2⟩
+  rw [← tanh_neg]
+  exact tanh_strictMono.monotone h1
 
 end Real

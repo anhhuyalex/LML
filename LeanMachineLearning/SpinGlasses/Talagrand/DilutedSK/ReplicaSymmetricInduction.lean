@@ -30,6 +30,7 @@ developed separately.
 
 * `SpinGlasses.poisson_moment_combination_le`: `m + 3 m² + m³ ≤ 20 (γ + γ³) k³` for
   `0 ≤ m ≤ 2 k γ` and `k ≥ 1` (the crude bound (6.102) on `E r³`).
+* `SpinGlasses.mul_poisson_mean_le`: the arithmetic of the induction step (6.103).
 * `SpinGlasses.cost_le_of_poisson_recursion`: the induction (6.99), giving
   `c γ N k ≤ 2 · 2^{-n} k + k³ A(n) / N` for every `n`.
 * `SpinGlasses.cost_le_of_poisson_recursion_of_le_half`: the case (6.66), where `A(n) ≤ 2 A(0)`
@@ -73,6 +74,41 @@ theorem le_of_succ_eq_add_mul {A : ℕ → ℝ} {A₀ q : ℝ} (hq : 0 ≤ q) (h
   | zero => exact h0.ge
   | succ n ih => rw [hA]; nlinarith [mul_nonneg hq (hA₀.trans ih)]
 
+/-- In the range `N ≤ 2 p k²`, where (6.97) is not available, the bound of (6.99) is trivial: its
+second term is at least `2 k`. -/
+theorem two_mul_le_cube_mul_div {p k N A₀ : ℝ} (hk : 0 ≤ k) (hN : 0 < N) (hNk : N ≤ 2 * p * k ^ 2)
+    (hA₀ : 4 * p ≤ A₀) : 2 * k ≤ k ^ 3 * A₀ / N := by
+  rw [le_div_iff₀ hN]
+  have h1 := mul_le_mul_of_nonneg_left hNk (by positivity : 0 ≤ 2 * k)
+  have h2 := mul_le_mul_of_nonneg_left hA₀ (by positivity : 0 ≤ k ^ 3)
+  linarith only [h1, h2]
+
+/-- The bound of (6.99) for `x ≤ r p` spins out of `M ≥ N / 2`, as a function of `r`. -/
+theorem two_mul_mul_add_cube_mul_div_le {q x r p a M N : ℝ} (hq : 0 ≤ q) (hx : 0 ≤ x)
+    (hxr : x ≤ r * p) (ha : 0 ≤ a) (hN : 0 < N) (hNM : N ≤ 2 * M) :
+    2 * q * x + x ^ 3 * a / M ≤ 2 * q * p * r + 2 * p ^ 3 * a / N * r ^ 3 := by
+  have h1 : 2 * q * x ≤ 2 * q * (r * p) := by gcongr
+  have h2 : x ^ 3 * a / M ≤ (r * p) ^ 3 * a / (N / 2) :=
+    div_le_div₀ (mul_nonneg (pow_nonneg (hx.trans hxr) 3) ha)
+      (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hx hxr 3) ha) (half_pos hN) (by linarith)
+  calc _ ≤ 2 * q * (r * p) + (r * p) ^ 3 * a / (N / 2) := add_le_add h1 h2
+    _ = _ := by field_simp
+
+/-- **The induction step (6.103), after averaging over the Poisson variable.** If `m ≤ 2 k γ` and
+`4 p γ B ≤ 1`, then `B` times the mean of the bound of (6.99) at level `n`, with `q = 2^{-n}` and
+`a = A n`, is at most `q k + k³ (40 p³ (γ + γ³) B a) / N`. -/
+theorem mul_poisson_mean_le {B q p m k γ a N : ℝ} (hB : 0 ≤ B) (hq : 0 ≤ q) (hp : 0 ≤ p)
+    (hm : 0 ≤ m) (hmk : m ≤ 2 * k * γ) (hk : 1 ≤ k) (hγ : 0 ≤ γ) (ha : 0 ≤ a) (hN : 0 < N)
+    (hBγ : 4 * p * γ * B ≤ 1) :
+    B * (2 * q * p * m + 2 * p ^ 3 * a / N * (m + 3 * m ^ 2 + m ^ 3)) ≤
+      q * k + k ^ 3 * (40 * p ^ 3 * (γ + γ ^ 3) * B * a) / N := by
+  have hk0 : 0 ≤ k := zero_le_one.trans hk
+  calc _ ≤ B * (2 * q * p * (2 * k * γ) + 2 * p ^ 3 * a / N * (20 * k ^ 3 * (γ + γ ^ 3))) := by
+        gcongr
+        exact poisson_moment_combination_le hm hmk hk hγ
+    _ = q * k * (4 * p * γ * B) + k ^ 3 * (40 * p ^ 3 * (γ + γ ^ 3) * B * a) / N := by ring
+    _ ≤ _ := add_le_add (mul_le_of_le_one_right (mul_nonneg hq hk0) hBγ) le_rfl
+
 /-- **The induction (6.99) of Theorem 6.4.1.** Let `c γ N k` be real numbers with
 `0 ≤ c ≤ 2 k` (the cost between the law of `k` magnetizations of an `N`-spin system of rate `γ`
 and `μ_γ^{⊗k}`), and put `D(N', k') = sup_{γ' ≤ γ₀} c γ' N' k'`. Suppose the cavity estimate (6.97)
@@ -91,11 +127,8 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
     c γ N k ≤ 2 * (1 / 2) ^ n * k + k ^ 3 * A n / N := by
   have hp0 : (1 : ℝ) ≤ p := by exact_mod_cast hp
   have hA00 : 0 ≤ A₀ := by linarith
-  have hq : 0 ≤ 40 * (p : ℝ) ^ 3 * (γ₀ + γ₀ ^ 3) * B := by positivity
-  have hAn : ∀ n, A₀ ≤ A n := fun n =>
-    le_of_succ_eq_add_mul (A := A) (q := 40 * (p : ℝ) ^ 3 * (γ₀ + γ₀ ^ 3) * B) hq hA00 hA0
-      hA n
-  have hAn0 : ∀ n, 0 ≤ A n := fun n => hA00.trans (hAn n)
+  have hAn := le_of_succ_eq_add_mul (by positivity) hA00 hA0 hA
+  have hAn0 (n : ℕ) : 0 ≤ A n := hA00.trans (hAn n)
   induction n generalizing N k γ with
   | zero =>
     simp only [pow_zero, mul_one, hA0]
@@ -103,126 +136,45 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
     linarith [hc2 γ N k]
   | succ n ih =>
     have hNpos : (0 : ℝ) < N := by exact_mod_cast lt_of_lt_of_le hp hN
-    have hrhs : 0 ≤ (k : ℝ) ^ 3 * A (n + 1) / N := by have := hAn0 (n + 1); positivity
-    by_cases hk : 2 * p * k ^ 2 ≤ N
+    by_cases hk : 1 ≤ k ∧ 2 * p * k ^ 2 ≤ N
     swap
     · -- Nothing to prove: `c ≤ 2 k` and the second term is already at least `2 k`.
-      rcases Nat.eq_zero_or_pos k with rfl | hk1
-      · have := hc2 γ N 0
-        simp only [Nat.cast_zero, mul_zero] at this ⊢
-        simpa using this
-      have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast hk1
-      have hlt : (N : ℝ) < 2 * p * k ^ 2 := by exact_mod_cast not_le.1 hk
       have h1 : 2 * (k : ℝ) ≤ k ^ 3 * A₀ / N := by
-        rw [le_div_iff₀ hNpos]
-        have h3 := mul_le_mul_of_nonneg_left hlt.le (by positivity : 0 ≤ 2 * (k : ℝ))
-        have h4 := mul_le_mul_of_nonneg_left hA₀ (by positivity : (0 : ℝ) ≤ (k : ℝ) ^ 3)
-        linarith only [h3, h4]
-      have h2 : (k : ℝ) ^ 3 * A₀ / N ≤ k ^ 3 * A (n + 1) / N := by
-        gcongr
-        exact (hAn (n + 1))
+        rcases Nat.eq_zero_or_pos k with rfl | hk1
+        · simp
+        · exact two_mul_le_cube_mul_div k.cast_nonneg hNpos
+            (by exact_mod_cast (not_le.1 fun h => hk ⟨hk1, h⟩).le) hA₀
+      have h2 : (k : ℝ) ^ 3 * A₀ / N ≤ k ^ 3 * A (n + 1) / N := by gcongr; exact hAn (n + 1)
       have : 0 ≤ 2 * (1 / 2 : ℝ) ^ (n + 1) * k := by positivity
       linarith [hc2 γ N k]
+    obtain ⟨hk1, hk⟩ := hk
     obtain ⟨m, hm, hcm⟩ := hrec γ hγ N k hk
-    rcases Nat.eq_zero_or_pos k with rfl | hk1
-    · have := hc2 γ N 0
-      simp only [Nat.cast_zero, mul_zero] at this ⊢
-      simpa using this
-    have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast hk1
-    have hkN : 2 * k ≤ N :=
-      (Nat.mul_le_mul (Nat.le_mul_of_pos_right 2 hp) (Nat.le_self_pow two_ne_zero k)).trans hk
-    have hpk : p ≤ p * k := Nat.le_mul_of_pos_right p hk1
-    have hpk2 : p * k ≤ p * k ^ 2 := by
-      rw [pow_two, ← mul_assoc]; exact Nat.le_mul_of_pos_right _ hk1
-    have hpkN : p + k ≤ N := by linarith
+    have hpk : p * 1 ≤ p * k ^ 2 := Nat.mul_le_mul_left p (Nat.one_le_pow _ _ hk1)
+    have hkk : k ≤ p * k ^ 2 :=
+      (Nat.le_self_pow two_ne_zero k).trans (Nat.le_mul_of_pos_left _ hp)
+    have hk' : 2 * (p * k ^ 2) ≤ N := by rwa [← mul_assoc]
     have hNk : p ≤ N - k := by omega
-    have hNk' : (N : ℝ) ≤ 2 * ((N - k : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : N ≤ 2 * (N - k))
-    have hMpos : (0 : ℝ) < ((N - k : ℕ) : ℝ) := by
-      exact_mod_cast lt_of_lt_of_le hp hNk
+    have hNk' : (N : ℝ) ≤ 2 * ((N - k : ℕ) : ℝ) := by exact_mod_cast (by lia : N ≤ 2 * (N - k))
     have : Nonempty {γ' : ℝ≥0 // γ' ≤ γ₀} := ⟨⟨γ₀, le_rfl⟩⟩
-    have hDbdd : ∀ k' : ℕ, BddAbove
-        (Set.range fun γ' : {γ' : ℝ≥0 // γ' ≤ γ₀} => c γ' (N - k) k') := fun k' =>
-      ⟨2 * k', by rintro _ ⟨γ', rfl⟩; exact hc2 _ _ _⟩
-    have hD0 : ∀ k' : ℕ, 0 ≤ ⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) k' := fun k' =>
-      (hc0 γ₀ (N - k) k').trans (le_ciSup (hDbdd k') ⟨γ₀, le_rfl⟩)
-    have hD2 : ∀ k' : ℕ, (⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) k') ≤ 2 * k' := fun k' =>
-      ciSup_le fun γ' => hc2 _ _ _
-    have hDn : ∀ k' : ℕ, (⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) k') ≤
-        2 * (1 / 2) ^ n * k' + (k' : ℝ) ^ 3 * A n / ((N - k : ℕ) : ℝ) := fun k' =>
-      ciSup_le fun γ' => ih (N - k) k' γ' γ'.property hNk
-    have hpq : (((p - 1 : ℕ)) : ℝ) ≤ p := Nat.cast_le.2 (Nat.sub_le p 1)
-    have hpt : ∀ r : ℕ, (⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) (r * (p - 1))) ≤
+    have hpt (r : ℕ) : ‖⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) (r * (p - 1))‖ ≤
         2 * (1 / 2) ^ n * p * r + 2 * p ^ 3 * A n / N * (r : ℝ) ^ 3 := by
-      intro r
-      refine (hDn _).trans ?_
-      rw [Nat.cast_mul]
-      have hr : (0 : ℝ) ≤ r := Nat.cast_nonneg _
-      have h1 : 2 * (1 / 2) ^ n * ((r : ℝ) * ((p - 1 : ℕ) : ℝ)) ≤ 2 * (1 / 2) ^ n * p * r := by
-        have : (0 : ℝ) ≤ 2 * (1 / 2) ^ n := by positivity
-        linarith [mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpq hr) this]
-      have h2 : ((r : ℝ) * ((p - 1 : ℕ) : ℝ)) ^ 3 * A n / ((N - k : ℕ) : ℝ) ≤
-          2 * p ^ 3 * A n / N * (r : ℝ) ^ 3 := by
-        rw [div_le_iff₀ hMpos]
-        have hA3 : ((r : ℝ) * ((p - 1 : ℕ) : ℝ)) ^ 3 ≤ (r * p) ^ 3 :=
-          pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_left hpq hr) 3
-        have hAA := hAn0 n
-        have : ((r : ℝ) * ((p - 1 : ℕ) : ℝ)) ^ 3 * A n ≤ (r * p) ^ 3 * A n :=
-          mul_le_mul_of_nonneg_right hA3 hAA
-        have h3 : (r * (p : ℝ)) ^ 3 * A n = (2 * p ^ 3 * A n / N * (r : ℝ) ^ 3) * (N / 2) := by
-          field_simp
-        have hNM : (N : ℝ) / 2 ≤ ((N - k : ℕ) : ℝ) := by linarith
-        have h4 : 0 ≤ 2 * (p : ℝ) ^ 3 * A n / N * (r : ℝ) ^ 3 := by positivity
-        calc _ ≤ (r * (p : ℝ)) ^ 3 * A n := this
-          _ = _ := h3
-          _ ≤ _ := mul_le_mul_of_nonneg_left hNM h4
-      linarith
-    have hi1 : Integrable (fun r : ℕ => ⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀},
-        c γ' (N - k) (r * (p - 1))) (poissonMeasure m) := by
-      refine Integrable.mono' ((integrable_natCast_poissonMeasure m).const_mul (2 * p))
-        measurable_from_nat.aestronglyMeasurable (ae_of_all _ fun r => ?_)
-      rw [Real.norm_of_nonneg (hD0 _)]
-      refine (hD2 _).trans ?_
-      rw [Nat.cast_mul]
-      have hr : (0 : ℝ) ≤ r := Nat.cast_nonneg _
-      linarith [mul_le_mul_of_nonneg_left hpq hr]
-    have hi2 : Integrable (fun r : ℕ => 2 * (1 / 2) ^ n * p * (r : ℝ) +
-        2 * p ^ 3 * A n / N * (r : ℝ) ^ 3) (poissonMeasure m) :=
-      ((integrable_natCast_poissonMeasure m).const_mul _).add
-        ((integrable_pow_natCast_poissonMeasure m 3).const_mul _)
-    have hI := integral_mono hi1 hi2 hpt
-    rw [integral_add ((integrable_natCast_poissonMeasure m).const_mul _)
-      ((integrable_pow_natCast_poissonMeasure m 3).const_mul _), integral_const_mul,
-      integral_const_mul, TauCeti.Probability.integral_natCast_poissonMeasure,
-        integral_cube_poissonMeasure] at hI
-    have hm0 : (0 : ℝ) ≤ m := m.val_nonneg
-    have hγ0 : (0 : ℝ) ≤ γ₀ := γ₀.val_nonneg
-    have hmom := poisson_moment_combination_le hm0 hm hk1' hγ0
-    have hT1 : B * (2 * (1 / 2) ^ n * p * m) ≤ (1 / 2) ^ n * k := by
-      have e : B * (2 * (1 / 2) ^ n * p * m) ≤ B * (2 * (1 / 2) ^ n * p * (2 * k * γ₀)) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hm (by positivity)) hB
-      have e3 : ((1 / 2) ^ n * k) * (4 * p * γ₀ * B) ≤ ((1 / 2) ^ n * k) * 1 :=
-        mul_le_mul_of_nonneg_left hBγ (by positivity)
-      linarith
-    have hT2 : B * (2 * p ^ 3 * A n / N * (m + 3 * (m : ℝ) ^ 2 + (m : ℝ) ^ 3)) ≤
-        k ^ 3 / N * (40 * p ^ 3 * (γ₀ + γ₀ ^ 3) * B * A n) := by
-      have := hAn0 n
-      have e : 2 * (p : ℝ) ^ 3 * A n / N * (m + 3 * (m : ℝ) ^ 2 + (m : ℝ) ^ 3) ≤
-          2 * (p : ℝ) ^ 3 * A n / N * (20 * (k : ℝ) ^ 3 * (γ₀ + γ₀ ^ 3)) :=
-        mul_le_mul_of_nonneg_left hmom (by positivity)
-      calc _ ≤ B * (2 * (p : ℝ) ^ 3 * A n / N * (20 * (k : ℝ) ^ 3 * (γ₀ + γ₀ ^ 3))) :=
-            mul_le_mul_of_nonneg_left e hB
-        _ = _ := by ring
-    have hAn1 := hA n
-    calc c γ N k ≤ (k : ℝ) ^ 3 * A₀ / N + B * ∫ r : ℕ,
-          (⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) (r * (p - 1))) ∂poissonMeasure m := hcm
+      rw [Real.norm_of_nonneg (Real.iSup_nonneg fun _ => hc0 _ _ _)]
+      refine (ciSup_le fun γ' : {γ' : ℝ≥0 // γ' ≤ γ₀} =>
+        ih (N - k) (r * (p - 1)) γ' γ'.property hNk).trans ?_
+      refine two_mul_mul_add_cube_mul_div_le (by positivity) (Nat.cast_nonneg _) ?_ (hAn0 n) hNpos
+        hNk'
+      exact_mod_cast Nat.mul_le_mul_left r (Nat.sub_le p 1)
+    have hI := (Real.le_norm_self _).trans
+      (norm_integral_poissonMeasure_le_of_norm_le_add_cube hpt m)
+    calc c γ N k ≤ _ := hcm
       _ ≤ (k : ℝ) ^ 3 * A₀ / N + B * (2 * (1 / 2) ^ n * p * m +
-          2 * p ^ 3 * A n / N * (m + 3 * (m : ℝ) ^ 2 + (m : ℝ) ^ 3)) := by
-        gcongr
+          2 * p ^ 3 * A n / N * (m + 3 * (m : ℝ) ^ 2 + (m : ℝ) ^ 3)) := by gcongr
       _ ≤ (k : ℝ) ^ 3 * A₀ / N + ((1 / 2) ^ n * k +
-          k ^ 3 / N * (40 * p ^ 3 * (γ₀ + γ₀ ^ 3) * B * A n)) := by
-        rw [mul_add]; linarith
-      _ = _ := by rw [hAn1]; ring
+          k ^ 3 * (40 * p ^ 3 * (γ₀ + γ₀ ^ 3) * B * A n) / N) := by
+        gcongr
+        exact mul_poisson_mean_le hB (by positivity) (by positivity) m.val_nonneg hm
+          (by exact_mod_cast hk1) γ₀.val_nonneg (hAn0 n) hNpos hBγ
+      _ = _ := by rw [hA n]; ring
 
 /-- An affine recursion with nonnegative coefficient at most `1/2` stays below twice its
 nonnegative initial value. -/
