@@ -28,7 +28,7 @@ this gives independent centred Gaussian variables with an explicit variance.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability
+open Matrix MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped NNReal
 
 namespace NeuralNetwork

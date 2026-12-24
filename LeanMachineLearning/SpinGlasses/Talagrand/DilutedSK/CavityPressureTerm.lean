@@ -115,8 +115,11 @@ theorem abs_integral_log_termsCavityAverage_map_le (hθm : Measurable θ)
     (Measure.quasiMeasurePreserving_snd.ae hae)).trans ?_
   rw [mul_comm]
   refine mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _)
-  rw [integral_fun_fst (fun Θ : (Fin (q + 1) → ℤˣ) → ℝ => ∑ x, |Θ x|), probReal_univ, one_smul,
-    integral_map hθm.aemeasurable hm.aestronglyMeasurable, ← integral_const_mul]
+  have hmean : ∫ z, ∑ x, |z.1 x| ∂(ν.map θ).prod (Measure.pi fun _ : Fin q => μ) =
+      ∫ t, ∑ x, |θ t x| ∂ν := by
+    rw [integral_fun_fst (fun Θ : (Fin (q + 1) → ℤˣ) → ℝ => ∑ x, |Θ x|), probReal_univ, one_smul]
+    exact integral_map hθm.aemeasurable hm.aestronglyMeasurable
+  rw [hmean, ← integral_const_mul]
   exact integral_mono hi' (hSint.const_mul _) hle
 
 /-- **Off the rare event the cavity term is the pressure term of (6.105)** with the total number of

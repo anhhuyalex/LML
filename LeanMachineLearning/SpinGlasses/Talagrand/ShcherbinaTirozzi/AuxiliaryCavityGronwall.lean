@@ -311,6 +311,15 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_pow_le
   · rcases hk with rfl | rfl
     exacts [h4.trans hB, h8.trans hB]
 
+/-- An error of the form `exp (-n) A` is absorbed in the power `n⁻ᵏ`. -/
+private theorem add_exp_neg_mul_le {J A n : ℝ} (hJ : 0 ≤ J) (hA : 0 ≤ A) (hn : 0 < n) (k : ℕ) :
+    J + Real.exp (-n) * A ≤ max 1 ((k : ℝ) ^ k * A) * (J + n⁻¹ ^ k) := by
+  have h := mul_le_mul_of_nonneg_right (Real.exp_neg_le_natCast_div_pow hn k) hA
+  rw [div_eq_mul_inv, mul_pow, mul_right_comm] at h
+  rw [mul_add]
+  exact add_le_add (le_mul_of_one_le_left hJ (le_max_left _ _))
+    (h.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)))
+
 /-- **Transfer of overlap moments from `ν_t` to `ν_{t,v}`:** for `k = 1` and `k = 2`, the moment of
 order `2 k` of an overlap about any bounded center along `ν_{t,v}` is controlled by the one at
 `v = 1` plus an error of order `(N + 1)⁻²ᵏ`. This is the application of Lemma 3.2.9 in the proofs of
@@ -343,24 +352,17 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_le
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have e : 2 * k * 2 = 2 * (2 * k) := by ring
   -- the observable is kept opaque: unfolding its power is very slow
-  obtain ⟨f, hf⟩ : ∃ f : (R_rep → ℝ^(N + 1)) → ℝ,
-      ∀ σ, (((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫ - c) ^ (2 * k) = f σ := ⟨_, fun _ => rfl⟩
+  obtain ⟨f, hfm, hf⟩ : ∃ f : (R_rep → ℝ^(N + 1)) → ℝ, Measurable f ∧
+      ∀ σ, (((N : ℝ) + 1)⁻¹ * ⟪σ a, σ b⟫ - c) ^ (2 * k) = f σ :=
+    ⟨_, by fun_prop, fun _ => rfl⟩
   have hf' (σ : R_rep → ℝ^(N + 1) × ℝ) :
       (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - c) ^ (2 * k) = f fun i => (σ i).1 :=
     hf fun i => (σ i).1
-  have hf0 (σ) : 0 ≤ f σ := by
-    rw [← hf]
-    exact (even_two_mul k).pow_nonneg _
-  have hfm : Measurable f := by
-    rw [show f = _ from funext fun σ => (hf σ).symm]
-    fun_prop
+  have hf0 (σ) : 0 ≤ f σ := ((even_two_mul k).pow_nonneg _).trans_eq (hf σ)
   have hfb (σ : R_rep → ℝ^(N + 1)) :
-      |f σ| ≤ (|((N : ℝ) + 1)⁻¹| + |c|) ^ (2 * k) * ∏ i, (1 + ‖σ i‖) ^ (2 * (2 * k)) := by
-    have hpoly := abs_scaled_inner_sub_le_prod_one_add_norm
-      (X := fun x : ℝ^(N + 1) => x) (fun _ => le_rfl) (((N : ℝ) + 1)⁻¹) c a b σ
-    rw [← hf, abs_pow]
-    refine (pow_le_pow_left₀ (abs_nonneg _) hpoly (2 * k)).trans_eq ?_
-    simp only [mul_pow, ← Finset.prod_pow, ← pow_mul]
+      |f σ| ≤ (|((N : ℝ) + 1)⁻¹| + |c|) ^ (2 * k) * ∏ i, (1 + ‖σ i‖) ^ (2 * (2 * k)) :=
+    (congrArg abs (hf σ)).symm.trans_le (abs_scaled_inner_sub_pow_le_prod_one_add_norm (X := id)
+      (fun _ => le_rfl) _ c a b (2 * k) σ)
   have h2 (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : Integrable (fun w => ∫ σ, f (fun i => (σ i).1) ^ 2
         ∂(Measure.pi fun _ : R_rep => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w))
         auxLaw[N, M, r] ∧
@@ -388,16 +390,8 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_le
     (htransfer N M κ h t q ρ rBar r u hκ hh ht0 ht1 hq0 hqρ hρQ hrr hrR hdiff hM hconc hu0 hu1 hu2
       hD hD₂ huD hfm hf0 hfb (pow_nonneg hA.le k) hv fun s hs => (h2 s hs).2).trans ?_⟩
   rw [mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ hL.le
-  have hJ : 0 ≤ ∫ d, ∫ σ, f σ
-      ∂(Measure.pi fun _ : R_rep => cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d])
-      ∂cavLaw[N, M + 1, r] := integral_nonneg fun _ => integral_nonneg hf0
-  have herr := mul_le_mul_of_nonneg_right
-    (Real.exp_neg_le_natCast_div_pow (by positivity : 0 < (N : ℝ) + 1) (2 * k)) (pow_nonneg hA.le k)
-  rw [div_eq_mul_inv, mul_pow, mul_right_comm] at herr
-  rw [mul_add]
-  exact add_le_add (le_mul_of_one_le_left hJ (le_max_left _ _))
-    (herr.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)))
+  exact mul_le_mul_of_nonneg_left (add_exp_neg_mul_le (integral_nonneg fun _ =>
+    integral_nonneg hf0) (pow_nonneg hA.le k) (by positivity) (2 * k)) hL.le
 
 /-- The fourth moment of an overlap about any bounded center along `ν_{t,v}` is controlled by
 the fourth moment at `v = 1` plus a size error of order `(N + 1)⁻⁴`. This is the

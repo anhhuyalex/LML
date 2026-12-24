@@ -38,7 +38,7 @@ variable {ι T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace T]
 
 /-- **The rate after the removal of `k` sites.** If `γ = lam C(N - 1, q)`, then
 `γ = lam C(N - k, q) + δ` with `δ ≥ 0` and `N δ ≤ 2 k q γ`. -/
-theorem exists_rate_removed_sites_add_eq {N q k : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) (hN : 2 ≤ N)
+private theorem exists_rate_removed_sites_add_eq {N q k : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) (hN : 2 ≤ N)
     {lam γ : ℝ≥0} (hγ : (lam : ℝ) * (N - 1).choose q = γ) :
     ∃ δ : ℝ≥0, γ = lam * ((N - k).choose q : ℕ) + δ ∧ (N : ℝ) * δ ≤ 2 * k * q * γ := by
   have hγ' : γ = lam * ((N - 1).choose q : ℕ) := NNReal.coe_injective (by push_cast; exact hγ.symm)

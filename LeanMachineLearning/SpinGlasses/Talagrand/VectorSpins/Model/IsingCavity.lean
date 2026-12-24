@@ -12,11 +12,11 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Compa
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedShift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
+public import TauCeti.Probability.Independence.Map
 
 /-!
 # Derivative-level bridge from vector cavity to scalar cavity
@@ -142,90 +142,39 @@ theorem skVectorCavityGaussianData_disorderLaw_ising (N : ℕ) (β q : ℝ) (hq 
     SKVectorCavityGaussianData
       ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
         ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)))
-      N 1 β (fun _ _ => q)
+      N β (fun _ _ : Fin 1 => q)
       (fun p ω => ω.1 p)
       (fun i ω => ω.2.1 i)
       (fun _ ω => β * Real.sqrt q * ω.2.2) := by
-  have h1 : HasGaussianLaw (fun x : FinPairs N → ℝ => x)
-      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-    IsGaussian.hasGaussianLaw_id
-  have h2a : HasGaussianLaw (fun x : Fin N → ℝ => x)
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-    IsGaussian.hasGaussianLaw_id
-  have h2b_real : HasGaussianLaw (fun z : ℝ => z) (gaussianReal 0 1) :=
-    isGaussian_gaussianReal 0 1 |>.hasGaussianLaw_id
-  let L : ℝ →L[ℝ] (Fin 1 → ℝ) := ContinuousLinearMap.pi fun _ => ContinuousLinearMap.id ℝ ℝ
-  have h2b : HasGaussianLaw (fun z (_ : Fin 1) => z) (gaussianReal 0 1) :=
-    h2b_real.map_fun L
-  have h2_joint := HasGaussianLaw.sumElim_prod_of_independent h2a h2b
-  let c : Fin N ⊕ Fin 1 → ℝ := Sum.elim (fun _ => 1) (fun _ => β * Real.sqrt q)
-  have h2_scaled := h2_joint.reindex_mul id c
-  have h_all := HasGaussianLaw.sumElim_prod_of_independent h1 h2_scaled
-  let e : (FinPairs N ⊕ Fin N) ⊕ Fin 1 → FinPairs N ⊕ (Fin N ⊕ Fin 1) := fun k =>
-    match k with
-    | .inl (.inl p) => .inl p
-    | .inl (.inr i) => .inr (.inl i)
-    | .inr u => .inr (.inr u)
-  have h_final := h_all.reindex e
-  have hG : HasGaussianLaw (fun ω : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) =>
-      fun k : (FinPairs N ⊕ Fin N) ⊕ Fin 1 =>
-        Sum.elim (Sum.elim (fun p => ω.1 p) fun i => ω.2.1 i)
-          (fun _ => β * Real.sqrt q * ω.2.2) k)
-      ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-        ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) := by
-    convert h_final using 1
-    ext ω k
-    rcases k with (p | i) | u <;> simp [c, e]
-  refine ⟨hG, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact fun p => (measurable_pi_apply p).comp measurable_fst
-  · exact fun i => ((measurable_pi_apply i).comp measurable_fst).comp measurable_snd
-  · exact fun u => measurable_const.mul (measurable_snd.comp measurable_snd)
-  · intro k l
-    rcases k with p | i <;> rcases l with p' | i' <;> dsimp only [Sum.elim_inl, Sum.elim_inr]
-    · refine (integral_prod_prod_eq_mul _ (fun g => g p * g p') (fun _ => 1) (fun _ => 1)
-        fun ω => by ring).trans ?_
-      simp [integral_pi_gaussianReal_coord_mul]
-    · refine (integral_prod_prod_eq_mul _ (fun g => g p) (fun g' => g' i') (fun _ => 1)
-        fun ω => by ring).trans ?_
-      simp [integral_pi_gaussianReal_coord]
-    · refine (integral_prod_prod_eq_mul _ (fun g => g p') (fun g' => g' i) (fun _ => 1)
-        fun ω => by ring).trans ?_
-      simp [integral_pi_gaussianReal_coord]
-    · refine (integral_prod_prod_eq_mul _ (fun _ => 1) (fun g' => g' i * g' i') (fun _ => 1)
-        fun ω => by ring).trans ?_
-      simp [integral_pi_gaussianReal_coord_mul]
-  · intro u v
-    refine (integral_prod_prod_eq_mul _ (fun _ => 1) (fun _ => 1)
-      (fun z => (β * Real.sqrt q * z) * (β * Real.sqrt q * z)) fun ω => by ring).trans ?_
-    have hsq : (β * Real.sqrt q) ^ 2 = β ^ 2 * q := by rw [mul_pow, Real.sq_sqrt hq]
-    have hz : ∫ z, (β * Real.sqrt q * z) * (β * Real.sqrt q * z) ∂(gaussianReal 0 1) =
-        β ^ 2 * q := by
-      have : (fun z : ℝ => (β * Real.sqrt q * z) * (β * Real.sqrt q * z)) =
-          fun z => (β * Real.sqrt q) ^ 2 * z ^ 2 := funext fun z => by ring
-      rw [this, integral_const_mul, integral_sq_gaussianReal_zero_one, mul_one, hsq]
-    simp [hz]
-  · intro k u
-    rcases k with p | i <;> dsimp only [Sum.elim_inl, Sum.elim_inr]
-    · refine (integral_prod_prod_eq_mul _ (fun g => g p) (fun _ => 1)
-        (fun z => β * Real.sqrt q * z) fun ω => by ring).trans ?_
-      simp [integral_pi_gaussianReal_coord]
-    · refine (integral_prod_prod_eq_mul _ (fun _ => 1) (fun g' => g' i)
-        (fun z => β * Real.sqrt q * z) fun ω => by ring).trans ?_
-      simp [integral_pi_gaussianReal_coord]
-  · intro p
-    refine (integral_prod_prod_eq_mul _ (fun g => g p) (fun _ => 1) (fun _ => 1)
-      fun ω => by ring).trans ?_
-    simp [integral_pi_gaussianReal_coord]
-  · intro i
-    refine (integral_prod_prod_eq_mul _ (fun _ => 1) (fun g' => g' i) (fun _ => 1)
-      fun ω => by ring).trans ?_
-    simp [integral_pi_gaussianReal_coord]
-  · intro u
-    refine (integral_prod_prod_eq_mul _ (fun _ => 1) (fun _ => 1)
-      (fun z => β * Real.sqrt q * z) fun ω => by ring).trans ?_
-    have hz : ∫ z, β * Real.sqrt q * z ∂(gaussianReal 0 1) = 0 := by
-      rw [integral_const_mul, integral_id_gaussianReal, mul_zero]
-    simp [hz]
+  set P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+    ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) with hP
+  have hZ : MeasurePreserving (fun ω : (FinPairs N → ℝ) × (Fin N → ℝ) × ℝ => ω.2.2) P
+      (gaussianReal 0 1) := measurePreserving_snd.comp measurePreserving_snd
+  have hZ' : HasGaussianLaw (fun ω : (FinPairs N → ℝ) × (Fin N → ℝ) × ℝ => ω.2.2) P :=
+    ⟨hZ.aemeasurable, by rw [hZ.map_eq]; infer_instance⟩
+  have hA := measurePreserving_prodAssoc (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
+    (Measure.pi fun _ : Fin N => gaussianReal 0 1) (gaussianReal 0 1)
+  have hc : MeasurePreserving (fun ω : (FinPairs N → ℝ) × (Fin N → ℝ) × ℝ =>
+      Sum.elim (ω.1 ·) (ω.2.1 ·)) P (Measure.pi fun _ => gaussianReal 0 1) := by
+    convert (measurePreserving_sumPiEquivProdPi_symm (X := fun _ : FinPairs N ⊕ Fin N => ℝ)
+      fun _ => gaussianReal 0 1).comp (measurePreserving_fst.comp hA.symm) using 1
+    ext ω (p | i) <;> rfl
+  refine .of_indepFun hc (by simpa using hZ'.map_fun (.pi fun _ : Fin 1 => (β * √q) • .id ℝ ℝ))
+    (fun _ => by fun_prop) (fun _ => ?_) (fun _ _ => ?_) ?_
+  · exact (integral_const_mul _ _).trans (by
+      rw [show ∫ ω, ω.2.2 ∂P = 0 from (hZ.integral_comp_of_aestronglyMeasurable
+        aestronglyMeasurable_id).trans integral_id_gaussianReal, mul_zero])
+  · have h (z : ℝ) : β * √q * z * (β * √q * z) = β ^ 2 * q * z ^ 2 := by
+      linear_combination β ^ 2 * z ^ 2 * Real.mul_self_sqrt hq
+    have h2 : ∫ ω, ω.2.2 ^ 2 ∂P = 1 := (hZ.integral_comp_of_aestronglyMeasurable
+      (measurable_id.pow_const 2).aestronglyMeasurable).trans integral_sq_gaussianReal_zero_one
+    simp only [h, integral_const_mul, h2, mul_one]
+  · rw [hP, ← hA.map_eq, ProbabilityTheory.indepFun_map_iff_comp hA.aemeasurable
+      (hA.map_eq ▸ hc.aemeasurable) (by fun_prop)]
+    exact indepFun_prod (X := fun x : (FinPairs N → ℝ) × (Fin N → ℝ) => Sum.elim (x.1 ·) (x.2 ·))
+      (Y := fun z (_ : Fin 1) => β * √q * z) (measurable_pi_iff.2 (Sum.forall.2
+        ⟨fun p => (measurable_pi_apply p).comp measurable_fst,
+          fun i => (measurable_pi_apply i).comp measurable_snd⟩)) (by fun_prop)
 
 /-! ### S5. Integrability of replica Gibbs averages -/
 
@@ -361,14 +310,10 @@ theorem hasDerivAt_ising_cavity_path_of_vector (N n : ℕ) (β q h t : ℝ)
   intro B E P μ_h
   have hG := skVectorCavityGaussianData_disorderLaw_ising N β q hq0
   have hd_vec := hasDerivAt_skVectorCavityAverage μ_h ξ₁
-    (fun u => measurable_of_finite _) zero_le_one
-    (fun a => ising_spin_sq_sum_le_one a) N β (fun _ _ => 1) (fun _ _ => q)
+    (fun u => measurable_of_finite _) ising_spin_sq_sum_le_one N β (fun _ _ => 1) (fun _ _ => q)
     (fun _ _ => rfl) f (measurable_of_finite _)
     (fun σ => Finset.single_le_sum (f := fun x => |f x|) (fun _ _ => abs_nonneg _)
-      (Finset.mem_univ σ))
-    hG.hasGaussianLaw hG.measurable_old_coupling hG.measurable_new_coupling hG.measurable_field
-    hG.integral_coupling_mul_coupling hG.integral_field_mul_field hG.integral_coupling_mul_field
-    hG.integral_old_coupling hG.integral_new_coupling hG.integral_field ht.1 ht.2
+      (Finset.mem_univ σ)) hG ht.1 ht.2
   have heq : (fun u =>
       ∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ

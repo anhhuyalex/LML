@@ -468,7 +468,7 @@ theorem marginalProductBound_le_cube_div {K g q c x n E : ℝ} (hK : 0 ≤ K) (h
 
 /-- The remaining sizes in the reduction of (6.152) to (6.165): if `N ≤ 2k` or `N ≤ q + 1`, the
 trivial bound `2` is at most `(B + 4 (q + 1)) k³ E / N`. -/
-theorem two_le_mul_cube_div_mul {B q x E : ℝ} {N : ℕ} (hB : 0 ≤ B) (hx : 1 ≤ x) (hN : 0 < N)
+private theorem two_le_mul_cube_div_mul {B q x E : ℝ} {N : ℕ} (hB : 0 ≤ B) (hx : 1 ≤ x) (hN : 0 < N)
     (hE : 1 ≤ E) (hq : 0 ≤ q) (h : N ≤ 2 * x ∨ N ≤ q + 1) :
     2 ≤ (B + 4 * (q + 1)) * x ^ 3 / N * E := by
   have hx3 : x ≤ x ^ 3 := le_self_pow₀ hx (by norm_num)

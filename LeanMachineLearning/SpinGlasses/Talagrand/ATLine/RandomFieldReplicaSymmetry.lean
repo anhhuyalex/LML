@@ -260,10 +260,12 @@ private theorem eventually_random_field_sub_le_of_lt_one {β q D : ℝ}
     Real.abs_tanh_sq_le_one] at hfix
   rw [integral_comp_mul_add_prod_eq (f := fun x => (1 - Real.tanh x ^ 2) ^ 2) (by fun_prop)
     Real.abs_one_sub_tanh_sq_sq_le] at hAT
-  have i1 := integrable_integral_comp_mul_add (ν := ν) (f := fun x => Real.tanh x ^ 2)
-    (by fun_prop) Real.abs_tanh_sq_le_one w
-  have i2 := integrable_integral_comp_mul_add (ν := ν) (f := fun x => (1 - Real.tanh x ^ 2) ^ 2)
-    (by fun_prop) Real.abs_one_sub_tanh_sq_sq_le w
+  have i1 := integrable_integral_comp_of_bound (P := ν) (κ := gaussianReal 0 1)
+    (F := fun x => Real.tanh x ^ 2) (Measurable.stronglyMeasurable (by fun_prop))
+    Real.abs_tanh_sq_le_one (g := fun y z => w * z + y) (by fun_prop)
+  have i2 := integrable_integral_comp_of_bound (P := ν) (κ := gaussianReal 0 1)
+    (F := fun x => (1 - Real.tanh x ^ 2) ^ 2) (Measurable.stronglyMeasurable (by fun_prop))
+    Real.abs_one_sub_tanh_sq_sq_le (g := fun y z => w * z + y) (by fun_prop)
   have i3 := integrable_sq_integral_tanh (ν := ν) w
   obtain ⟨C, hC⟩ := exists_forall_eventually_site_field_sub_le (w := w) hq
     (a := ∫ y, ∫ z, (1 - Real.tanh (w * z + y) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν)

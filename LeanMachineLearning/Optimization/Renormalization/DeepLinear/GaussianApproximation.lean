@@ -33,7 +33,7 @@ the hidden widths `n`, for any depth, and it always has the same sign.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability
+open Matrix MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped NNReal
 
 namespace NeuralNetwork

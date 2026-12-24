@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivativ
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 
 /-!
 # Variational stationary structure and envelope formula (Talagrand Section 2.4)
@@ -200,7 +201,7 @@ theorem hasDerivAt_integral_log_integral_exp_q
       (integral_theta_deriv_tilted_eq_neg_half_rhat hu hq)
   obtain ⟨h0, h1⟩ := hδ_bd t ht
   exact hasDerivAt_log_integral_exp_sqrt_path hu.differentiable hu.le hu.abs_deriv_le
-    (A := fun _ => z) (C := id) measurable_const measurable_id (integrable_const z)
+    (A := fun _ => z) (C := id) (integrable_const z)
     IsGaussian.integrable_id ⟨hδ.trans_le h0, by linarith⟩
 
 /-- **Partial derivative `∂F / ∂q` of `perceptronRSFunctional` (Eq. (2.88) + Gaussian IBP):**

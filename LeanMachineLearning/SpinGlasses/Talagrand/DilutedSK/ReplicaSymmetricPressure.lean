@@ -137,8 +137,8 @@ omit [Nonempty ι] in
 /-- **The expected increment of `log Z` from a fresh clause on the sites `I`**, in the cloud with
 the clauses as sources: at the clause mean `m` it is `E log ⟨exp θ(σ_I)⟩` for the Gibbs average of
 the diluted system. -/
-theorem integral_integral_cloud_log_sum_exp_add_sub_eq (ν : Measure T) [IsProbabilityMeasure ν]
-    (B : T → ℝ) (hB : Integrable B ν) (hθB : ∀ x s, |θ x s| ≤ B x)
+private theorem integral_integral_cloud_log_sum_exp_add_sub_eq (ν : Measure T)
+    [IsProbabilityMeasure ν] (B : T → ℝ) (hB : Integrable B ν) (hθB : ∀ x s, |θ x s| ≤ B x)
     (hθm : ∀ s, Measurable fun x => θ x s) (m : ℝ≥0) (I : {I : Finset ι // I.card = p}) :
     ∫ n, ∫ τ, ∫ x, (log (∑ σ, exp (cloudEnergy
           (fun b j (τ : {I : Finset ι // I.card = p} × ℕ → T) (σ : ι → S) =>

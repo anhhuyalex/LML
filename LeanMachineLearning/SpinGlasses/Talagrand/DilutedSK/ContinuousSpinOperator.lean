@@ -392,6 +392,32 @@ theorem transportCost_continuousSpinOperator_le (hθm : Measurable (Function.unc
     (fun ρ _ hρ => aemeasurable_continuousSpinField (η := η) hθm hθ ν γ ρ hρ)
     (fun r t X X' hX hX' => edist_continuousSpinField_le (η := η) hθm' hθ r t hX hX') hA μ₁ μ₂ h₁ h₂
 
+omit [IsProbabilityMeasure ν] [IsProbabilityMeasure μ] in
+/-- The normalization of the density of the free spin of `r` clauses is measurable in the marks and
+in the densities of the other spins, after these are clipped to probability densities. -/
+theorem measurable_integral_integral_exp_clipDensity (hθm : Measurable (Function.uncurry θ))
+    (hθ : ∀ s x, θ s x ≤ Sθ s) (r : ℕ) :
+    Measurable fun p : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>
+      ∫ ε, ∫ σ, Real.exp (∑ j : Fin r, θ (p.1 j) (Fin.snoc (fun k => σ (j, k)) ε))
+        ∂(Measure.pi fun i : Fin r × Fin q =>
+          η.withDensity fun x => ENNReal.ofReal (clipDensity η (p.2 (i.1, i.2)) x)) ∂η := by
+  have hselect : Measurable fun p : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>
+      (p.1, fun i : Fin r × Fin q =>
+        (⟨clipDensity η (p.2 (i.1, i.2)), clipDensity_mem η _⟩ : 𝒟[η])) :=
+    measurable_fst.prodMk (measurable_pi_iff.2 fun i : Fin r × Fin q =>
+      measurable_clipDensity.subtype_mk.comp
+        ((measurable_pi_apply ((i.1 : ℕ), (i.2 : ℕ))).comp measurable_snd))
+  have hm : Measurable fun p : (ℕ → T) × (Fin r × Fin q → 𝒟[η]) =>
+      ∫ ε, ∫ σ, Real.exp (∑ j : Fin r, θ (p.1 j) (Fin.snoc (fun k => σ (j, k)) ε))
+        ∂(Measure.pi fun i : Fin r × Fin q =>
+          η.withDensity fun x => ENNReal.ofReal ((p.2 i : Lp ℝ 1 η) x)) ∂η :=
+    measurable_integral_integral_pi_withDensity_ofReal_subtype (η := η)
+      (W := fun (t : ℕ → T) (σ : Fin r × Fin q → α) (ε : α) =>
+        Real.exp (∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε)))
+      (M := fun t => Real.exp (∑ j : Fin r, Sθ (t j))) (measurable_cavityWeight_param hθm r)
+      (fun _ _ _ => Real.exp_pos _) (cavityWeight_le_of_le hθ r)
+  simpa only [Function.comp_def] using hm.comp hselect
+
 /-- The continuous-spin operator is continuous for the transport cost when the marks are bounded
 above. Its local estimate uses the positive normalization at the limiting array of densities. -/
 theorem tendsto_transportCost_continuousSpinOperator_of_le
@@ -415,24 +441,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_le
     refine measurable_from_prod_countable_right fun r => measurable_real_toNNReal.comp ?_
     have hM : Measurable (M r) := Real.measurable_exp.comp
       (Finset.measurable_sum _ fun j _ => hSm.comp (measurable_pi_apply (j : ℕ)))
-    let select : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) → (ℕ → T) × (Fin r × Fin q → 𝒟[η]) :=
-      fun p => (p.1, fun i => ⟨clipDensity η (p.2 (i.1, i.2)), clipDensity_mem η _⟩)
-    have hselect : Measurable select := measurable_fst.prodMk
-      (measurable_pi_iff.2 fun i : Fin r × Fin q =>
-        measurable_clipDensity.subtype_mk.comp
-          ((measurable_pi_apply ((i.1 : ℕ), (i.2 : ℕ))).comp measurable_snd))
-    let normalizer (p : (ℕ → T) × (Fin r × Fin q → 𝒟[η])) : ℝ :=
-      ∫ ε, ∫ σ, W r p.1 σ ε ∂(Measure.pi fun i : Fin r × Fin q =>
-        η.withDensity fun x => ENNReal.ofReal ((p.2 i : Lp ℝ 1 η) x)) ∂η
-    have hm : Measurable normalizer :=
-      measurable_integral_integral_pi_withDensity_ofReal_subtype (η := η)
-      (W := W r) (M := M r) (measurable_cavityWeight_param hθm r)
-      (fun _ _ _ => Real.exp_pos _) (cavityWeight_le_of_le hθ r)
-    have hc : Measurable fun p : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) => c r p.1 p.2 := by
-      change Measurable (normalizer ∘ select)
-      exact hm.comp hselect
-    change Measurable fun p : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) => M r p.1 / c r p.1 p.2
-    exact (hM.comp measurable_fst).div hc
+    exact (hM.comp measurable_fst).div (measurable_integral_integral_exp_clipDensity hθm hθ r)
   have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
   refine tendsto_transportCost_map_poissonClauses_of_local (q := q)
     (F := fun r t X => fieldAt[η, θ, q, r, t, X]) ν γ

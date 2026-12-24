@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
@@ -382,7 +383,6 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_abs_
             (((N : ℝ) + 1)⁻¹ * ⟪σ i, σ j⟫ - if i = j then ρ else q)
           ∂(Measure.pi fun _ : R => cavGibbs[N, M + 1, κ, h, r.toNNReal, rBar, s, u, d])
           ∂cavLaw[N, M + 1, r.toNNReal]) d' t ∧ |d'| ≤ K / ((N : ℝ) + 1) := by
-  classical
   let _ : LinearOrder R := LinearOrder.lift' _ (Fintype.equivFin R).injective
   obtain ⟨K_d, hK_d, hderiv⟩ :=
     exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le (R_rep := R)
@@ -399,17 +399,14 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_abs_
   have hκpos := hκ₀.trans_le hκ
   have hn : 0 < (N : ℝ) + 1 := by positivity
   have ht' := Ioo_subset_Icc_self ht
-  have hm : |if i = j then ρ else q| ≤ Q := by
-    split_ifs
-    exacts [(abs_of_nonneg (hq0.trans hqρ)).trans_le hρQ,
-      (abs_of_nonneg hq0).trans_le (hqρ.trans hρQ)]
+  have hm : |if i = j then ρ else q| ≤ Q := abs_ite_le_of_nonneg hq0 hqρ hρQ
   have hmean := integral_shcherbinaTirozziCavity_overlap_eq_ite (N := N) (M := M + 1) (h := h)
     hκpos hrr le_rfl hu1.continuous.measurable hu0 i j
   rw [hρ, hq] at hmean
   have hA (K' : ℝ) (hK' : K' ≤ max K₁ K₂) : K' / ((N : ℝ) + 1) ≤
       Real.sqrt (max K₁ K₂ / ((N : ℝ) + 1)) ^ 2 := by
     rw [Real.sq_sqrt (by positivity)]
-    exact div_le_div_of_nonneg_right hK' hn.le
+    gcongr
   subst hr hrBar
   obtain ⟨d, hd, hdb⟩ := hderiv N M κ h t q ρ _ _ u
     (f := fun σ => (∏ z, σ (a z) (Fin.last N)) *
@@ -434,7 +431,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_abs_
   refine ⟨d, hd, hdb.trans ((mul_le_mul_of_nonneg_left (hErr N (M + 1) κ h t q ρ _ _ u hκ hh ht'
     hrr hrR hdiff hM (by omega) hconc hu0 (neg_mul_one_add_abs_le_of_abs_deriv_le hu1 hD1 huD)
     hu1 hu2 hD1 hD2 hρ hq) (by positivity)).trans_eq ?_)⟩
-  rw [Real.sqrt_div (by positivity), mul_div_assoc', mul_div_assoc', div_mul_eq_mul_div, div_div,
+  rw [Real.sqrt_div (by positivity), mul_div_assoc' K_d, div_mul_div_comm,
     Real.mul_self_sqrt hn.le]
 
 /-- **Talagrand, Lemma 3.2.11 (Eq. (3.112)).** At the physical replica-symmetric parameters,
@@ -542,12 +539,11 @@ theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_div_of_rsParameters
           simp only [Finset.univ_eq_empty, Finset.prod_empty, one_mul] at hd
           exact ⟨d, hd, hb⟩)
         (x := 1) (y := t) ⟨zero_le_one, le_rfl⟩ ht
-      rw [integral_shcherbinaTirozziCavity_overlap_sub hκpos r.toNNReal hrr' ht hu0 hu1 hD₁,
-        integral_shcherbinaTirozziCavity_overlap_sub hκpos r.toNNReal hrr'
-          ⟨zero_le_one, le_rfl⟩ hu0 hu1 hD₁,
-        integral_shcherbinaTirozziCavity_overlap_eq_ite hκpos hrr' ht.2 hum hu0 i j,
-        integral_shcherbinaTirozziCavity_overlap_eq_ite hκpos hrr' le_rfl hum hu0 i j,
-        sub_sub_sub_cancel_right] at hmv
+      have hc {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (c : ℝ) :=
+        (integral_shcherbinaTirozziCavity_overlap_sub (N := N) (M := M + 1) (h := h) hκpos
+          r.toNNReal hrr' hs hu0 hu1 hD₁ i j c).trans (congrArg (· - c)
+            (integral_shcherbinaTirozziCavity_overlap_eq_ite hκpos hrr' hs.2 hum hu0 i j))
+      rw [hc ht, hc ⟨zero_le_one, le_rfl⟩, sub_sub_sub_cancel_right] at hmv
       have hK : K₁ / n * |t - 1| ≤ K / n :=
         (mul_le_of_le_one_right (by positivity) (by
           rw [abs_le]

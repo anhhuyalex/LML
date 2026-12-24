@@ -43,7 +43,7 @@ linearly for `C_W = 1` and diverges for `C_W > 1`.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Filter
+open Matrix MeasureTheory ProbabilityTheory Filter
 open scoped NNReal Topology
 
 namespace NeuralNetwork

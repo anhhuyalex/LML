@@ -171,7 +171,7 @@ theorem exists_abs_skVectorFreeEnergyDerivIntegrand_le {d : ℕ} (ξ : α → Fi
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (N : ℕ) : ∃ C : ℝ, ∀ σ, |skVectorFreeEnergyDerivIntegrand ξ
       N σ| ≤ C
         := by
-  have hxx : ∀ a b u v, |ξ a u * ξ b v| ≤ d := abs_spin_mul_le ξ (Nat.cast_nonneg d) hbound
+  have hxx : ∀ a b u v, |ξ a u * ξ b v| ≤ d := abs_spin_mul_le ξ hbound
   set M : ℝ := (N : ℝ) + 1 with hM
   have hS : ∀ (a b : Fin 2) (σ : Fin 2 → Fin (N + 1) → α) (u v : Fin d),
       |∑ i, ξ (σ a i) u * ξ (σ b i) v| ≤ M * d := fun a b σ u v =>
@@ -225,74 +225,38 @@ theorem exists_hasDerivAt_skVectorFreeEnergy_abs_sub_le {d : ℕ} (μ : Measure 
   obtain ⟨hq2, hρ2⟩ := skVectorFixedPoint_sum_sq_le μ ξ hξ hbound β hx hxf
   have hW01m := measurable_sum_sq_skVectorOverlapDeviation (N := N) ξ hξ 0 1 x.1
   have hW00m := measurable_sum_sq_skVectorOverlapDeviation (N := N) ξ hξ 0 0 x.2
-  have hqb : ∀ u v, |x.1 u v| ≤ d := abs_entry_le_of_sum_sq_le x.1 hq2
-  have hρb : ∀ u v, |x.2 u v| ≤ d := abs_entry_le_of_sum_sq_le x.2 hρ2
-  have hW01b : ∃ C, ∀ τ, |∑ u, ∑ v, skVectorOverlapDeviation ξ N 0 1 x.1 u v τ ^ 2| ≤ C :=
-    ⟨_, abs_sum_sq_skVectorOverlapDeviation_le ξ hbound 0 1 x.1 hqb⟩
-  have hW00b : ∃ C, ∀ τ, |∑ u, ∑ v, skVectorOverlapDeviation ξ N 0 0 x.2 u v τ ^ 2| ≤ C :=
-    ⟨_, abs_sum_sq_skVectorOverlapDeviation_le ξ hbound 0 0 x.2 hρb⟩
-  have hAB' := sum_sq_skVectorOverlapDeviation_average_le μ ξ hξ hbound N β hβ' hx hxf
+  have hW01b := abs_sum_sq_skVectorOverlapDeviation_le (N := N) ξ hbound 0 1 x.1
+    (abs_entry_le_of_sum_sq_le x.1 hq2)
+  have hW00b := abs_sum_sq_skVectorOverlapDeviation_le (N := N) ξ hbound 0 0 x.2
+    (abs_entry_le_of_sum_sq_le x.2 hρ2)
+  have hWm := hW00m.add hW01m
+  have hWb (τ : Fin 2 → Fin (N + 1) → α) := (abs_add_le _ _).trans (add_le_add (hW00b τ) (hW01b τ))
+  have hΦ := skVectorReplicaAverage_const_mul_add_const μ ξ hξ hbound N β (((N : ℝ) + 1)⁻¹ * β)
+    (-(β / 2 * (∑ u, ∑ v, x.2 u v ^ 2 - ∑ u, ∑ v, x.1 u v ^ 2)))
+    (measurable_skVectorFreeEnergyDerivIntegrand ξ hξ N)
+    (exists_abs_skVectorFreeEnergyDerivIntegrand_le ξ hbound N)
+  have hdom := skVectorReplicaAverage_const_mul_add_const μ ξ hξ hbound N β (|β| / 2 * (1 + d / s))
+    (|β| / 2 * (2 * d * s) + |β| * d ^ 2 / (2 * ((N : ℝ) + 1))) hWm ⟨_, hWb⟩
+  have hsum : _ ≤ (8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) / ((N : ℝ) + 1) :=
+    ((skVectorReplicaAverage_add μ ξ hξ hbound N β _ _ hW00m hW01m ⟨_, hW00b⟩ ⟨_, hW01b⟩).trans
+      (add_comm _ _)).trans_le (sum_sq_skVectorOverlapDeviation_average_le μ ξ hξ hbound N β hβ' hx
+        hxf)
   refine ⟨_, hasDerivAt_skVectorFreeEnergy μ ξ hξ hbound N β, ?_⟩
-  set ε : ℝ := (8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) / ((N : ℝ) + 1) with hε
-  set c0 : ℝ := β / 2 * (∑ u, ∑ v, x.2 u v ^ 2 - ∑ u, ∑ v, x.1 u v ^ 2) with hc0
-  set W00 : (Fin 2 → Fin (N + 1) → α) → ℝ := fun τ =>
-    ∑ u, ∑ v, skVectorOverlapDeviation ξ N 0 0 x.2 u v τ ^ 2 with hW00
-  set W01 : (Fin 2 → Fin (N + 1) → α) → ℝ := fun τ =>
-    ∑ u, ∑ v, skVectorOverlapDeviation ξ N 0 1 x.1 u v τ ^ 2 with hW01
-  have hΦm := measurable_skVectorFreeEnergyDerivIntegrand ξ hξ N
-  obtain ⟨CΦ, hCΦ⟩ := exists_abs_skVectorFreeEnergyDerivIntegrand_le ξ hbound N
-  have hWm : Measurable fun τ => W00 τ + W01 τ := hW00m.add hW01m
-  obtain ⟨C0, hC0⟩ := hW00b
-  obtain ⟨C1, hC1⟩ := hW01b
-  have hWb : ∃ C, ∀ τ, |W00 τ + W01 τ| ≤ C := ⟨C0 + C1, fun τ => (abs_add_le _ _).trans
-    (add_le_add (hC0 τ) (hC1 τ))⟩
-  set κ : ℝ := |β| / 2 * (1 + d / s) with hκ
-  set c1 : ℝ := |β| / 2 * (2 * d * s) + |β| * d ^ 2 / (2 * ((N : ℝ) + 1)) with hc1
-  have hκ0 : 0 ≤ κ := by positivity
-  -- the dominating function
-  have hν_dom : skVectorReplicaAverage μ ξ N β (fun τ => κ * (W00 τ + W01 τ) + c1) ≤ κ * ε + c1 :=
-    by
-    rw [skVectorReplicaAverage_add μ ξ hξ hbound N β _ _ (hWm.const_mul κ) measurable_const
-      (by obtain ⟨C, hC⟩ := hWb; exact ⟨|κ| * C, fun τ => by
-        rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hC τ) (abs_nonneg _)⟩) ⟨|c1|, fun _ =>
-            le_rfl⟩,
-      skVectorReplicaAverage_const_mul μ ξ N β κ, skVectorReplicaAverage_const μ ξ hξ hbound N β c1,
-      skVectorReplicaAverage_add μ ξ hξ hbound N β _ _ hW00m hW01m ⟨C0, hC0⟩ ⟨C1, hC1⟩]
-    have : skVectorReplicaAverage μ ξ N β W00 + skVectorReplicaAverage μ ξ N β W01 ≤ ε := by
-      linarith [hAB']
-    nlinarith
-  -- the integrand minus the constant
-  set Ψ : (Fin 2 → Fin (N + 1) → α) → ℝ := fun τ =>
-    ((N : ℝ) + 1)⁻¹ * (β * skVectorFreeEnergyDerivIntegrand ξ N τ) - c0 with hΨ
-  have hΨν : skVectorReplicaAverage μ ξ N β Ψ =
-      ((N : ℝ) + 1)⁻¹ * (β * skVectorReplicaAverage μ ξ N β (skVectorFreeEnergyDerivIntegrand ξ
-        N)) - c0 := by
-    have h1 : skVectorReplicaAverage μ ξ N β Ψ = skVectorReplicaAverage μ ξ N β
-        (fun τ => (((N : ℝ) + 1)⁻¹ * β) * skVectorFreeEnergyDerivIntegrand ξ N τ + (-c0)) := by
-      simp only [skVectorReplicaAverage_def]
-      refine integral_congr_ae (Filter.Eventually.of_forall fun g => ?_)
-      refine integral_congr_ae (Filter.Eventually.of_forall fun τ => ?_)
-      simp only [hΨ]; ring
-    rw [h1, skVectorReplicaAverage_add μ ξ hξ hbound N β _ _ (hΦm.const_mul _) measurable_const
-      ⟨|((N : ℝ) + 1)⁻¹ * β| * CΦ, fun τ => by
-        rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hCΦ τ) (abs_nonneg _)⟩ ⟨|c0|, fun _ => by
-            simp⟩,
-      skVectorReplicaAverage_const_mul μ ξ N β _ _, skVectorReplicaAverage_const μ ξ hξ hbound N β]
-    ring
-  have hbd : |skVectorReplicaAverage μ ξ N β Ψ| ≤ skVectorReplicaAverage μ ξ N β (fun τ => κ *
-    (W00 τ + W01 τ) + c1) := by
-    refine abs_skVectorReplicaAverage_le μ ξ hξ hbound N β Ψ _ ((hWm.const_mul κ).add
-      measurable_const)
-      (by obtain ⟨C, hC⟩ := hWb; exact ⟨|κ| * C + |c1|, fun τ => (abs_add_le _ _).trans
-        (add_le_add (by rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hC τ) (abs_nonneg _))
-          le_rfl)⟩) fun τ => ?_
-    have := abs_skVectorFreeEnergyDerivIntegrand_sub_le ξ hbound N (β := β) hs x.2 x.1 hρ2 hq2 τ
-    refine this.trans (le_of_eq ?_)
-    simp only [hκ, hc1, hW00, hW01]
-    ring
-  rw [hΨν] at hbd
-  refine hbd.trans (hν_dom.trans (le_of_eq ?_))
-  simp only [hκ, hc1]
+  have hbd := abs_skVectorReplicaAverage_le μ ξ hξ hbound N β
+    (fun σ => ((N : ℝ) + 1)⁻¹ * β * skVectorFreeEnergyDerivIntegrand ξ N σ +
+      -(β / 2 * (∑ u, ∑ v, x.2 u v ^ 2 - ∑ u, ∑ v, x.1 u v ^ 2))) _
+    ((hWm.const_mul (|β| / 2 * (1 + d / s))).add_const
+      (|β| / 2 * (2 * d * s) + |β| * d ^ 2 / (2 * ((N : ℝ) + 1))))
+    ⟨_, fun τ => (abs_add_le _ _).trans (add_le_add_left
+      (abs_mul_le_mul_of_abs_le le_rfl (hWb τ)) _)⟩ fun τ =>
+    ((congrArg abs (by ring)).trans_le (abs_skVectorFreeEnergyDerivIntegrand_sub_le ξ hbound N
+      (β := β) hs x.2 x.1 hρ2 hq2 τ)).trans_eq (by simp only [Pi.add_apply]; ring)
+  rw [hΦ] at hbd
+  have h0 : 0 ≤ |β| / 2 * (1 + d / s) := by positivity
+  refine ((congrArg abs ?_).trans_le hbd).trans ((hdom.trans_le
+    (add_le_add_left (mul_le_mul_of_nonneg_left hsum h0) _)).trans_eq (by ring))
+  rw [skVectorReplicaAverage_def]
+  simp only [skVectorFreeEnergyDerivIntegrand_def]
   ring
 
 end SpinGlasses

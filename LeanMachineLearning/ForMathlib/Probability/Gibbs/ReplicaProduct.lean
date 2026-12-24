@@ -982,45 +982,6 @@ theorem measurable_integral_pi_tilted_prod_tilted
   simp_rw [hν]
   exact measurable_integral_pi_tilted hH hF
 
-/-- Integral of a nine-term linear combination of integrable functions. -/
-theorem integral_nine_combination {β : Type*} [MeasurableSpace β] {m : Measure β}
-    {g₁ g₂ g₃ g₄ g₅ g₆ g₇ g₈ g₉ : β → ℝ} (h₁ : Integrable g₁ m) (h₂ : Integrable g₂ m)
-    (h₃ : Integrable g₃ m) (h₄ : Integrable g₄ m) (h₅ : Integrable g₅ m) (h₆ : Integrable g₆ m)
-    (h₇ : Integrable g₇ m) (h₈ : Integrable g₈ m) (h₉ : Integrable g₉ m) (c₃ c₄ c₅ c₆ c₉ : ℝ) :
-    ∫ x, (g₁ x + g₂ x - c₃ * g₃ x - c₄ * g₄ x - c₅ * g₅ x + c₆ * g₆ x - g₇ x - g₈ x +
-        c₉ * g₉ x) ∂m =
-      (∫ x, g₁ x ∂m) + (∫ x, g₂ x ∂m) - c₃ * ∫ x, g₃ x ∂m - c₄ * ∫ x, g₄ x ∂m -
-        c₅ * ∫ x, g₅ x ∂m + c₆ * ∫ x, g₆ x ∂m - (∫ x, g₇ x ∂m) - (∫ x, g₈ x ∂m) +
-        c₉ * ∫ x, g₉ x ∂m := by
-  have e3 := h₃.const_mul c₃
-  have e4 := h₄.const_mul c₄
-  have e5 := h₅.const_mul c₅
-  have e6 := h₆.const_mul c₆
-  have e9 := h₉.const_mul c₉
-  have hfun : (fun x => g₁ x + g₂ x - c₃ * g₃ x - c₄ * g₄ x - c₅ * g₅ x + c₆ * g₆ x - g₇ x -
-      g₈ x + c₉ * g₉ x) = g₁ + g₂ - (fun x => c₃ * g₃ x) - (fun x => c₄ * g₄ x) -
-        (fun x => c₅ * g₅ x) + (fun x => c₆ * g₆ x) - g₇ - g₈ + (fun x => c₉ * g₉ x) := by
-    ext x; simp
-  rw [hfun, integral_add' (((((((h₁.add h₂).sub e3).sub e4).sub e5).add e6).sub h₇).sub h₈) e9,
-    integral_sub' ((((((h₁.add h₂).sub e3).sub e4).sub e5).add e6).sub h₇) h₈,
-    integral_sub' (((((h₁.add h₂).sub e3).sub e4).sub e5).add e6) h₇,
-    integral_add' ((((h₁.add h₂).sub e3).sub e4).sub e5) e6,
-    integral_sub' (((h₁.add h₂).sub e3).sub e4) e5,
-    integral_sub' ((h₁.add h₂).sub e3) e4, integral_sub' (h₁.add h₂) e3, integral_add' h₁ h₂,
-    integral_const_mul, integral_const_mul, integral_const_mul, integral_const_mul,
-    integral_const_mul]
-
-/-- Integral of a four-term linear combination of integrable functions valued in a real normed
-space. -/
-theorem integral_four_combination {β : Type*} [MeasurableSpace β] {m : Measure β}
-    {g₁ g₂ g₃ g₄ : β → V} (h₁ : Integrable g₁ m) (h₂ : Integrable g₂ m) (h₃ : Integrable g₃ m)
-    (h₄ : Integrable g₄ m) :
-    ∫ x, (g₁ x - g₂ x - g₃ x + g₄ x) ∂m =
-      (∫ x, g₁ x ∂m) - (∫ x, g₂ x ∂m) - (∫ x, g₃ x ∂m) + ∫ x, g₄ x ∂m := by
-  have hfun : (fun x => g₁ x - g₂ x - g₃ x + g₄ x) = g₁ - g₂ - g₃ + g₄ := by ext x; simp
-  rw [hfun, integral_add' ((h₁.sub h₂).sub h₃) h₄, integral_sub' (h₁.sub h₂) h₃,
-    integral_sub' h₁ h₂]
-
 /-- The integral of `∑ i ∈ s, f i - a * ∑ j ∈ t, g j + b * h` for integrable `f i`, `g j` and
 `h`. -/
 theorem integral_sum_sub_mul_sum_add_mul {β I I' : Type*} [MeasurableSpace β] {m : Measure β}
@@ -1032,8 +993,10 @@ theorem integral_sum_sub_mul_sum_add_mul {β I I' : Type*} [MeasurableSpace β] 
   have hf' := integrable_finsetSum s hf
   have hg' := (integrable_finsetSum t hg).const_mul a
   have hs : Integrable (fun x => ∑ i ∈ s, f i x - a * ∑ j ∈ t, g j x) m := hf'.sub hg'
-  rw [integral_add hs (hh.const_mul b), integral_sub hf' hg', integral_const_mul,
-    integral_const_mul, integral_finsetSum s hf, integral_finsetSum t hg]
+  have hg'' : ∫ x, a * ∑ j ∈ t, g j x ∂m = a * ∑ j ∈ t, ∫ x, g j x ∂m := by
+    rw [integral_const_mul, integral_finsetSum t hg]
+  rw [integral_add hs (hh.const_mul b), integral_sub hf' hg', hg'', integral_finsetSum s hf]
+  exact congrArg _ (integral_const_mul b h)
 
 section Exchangeability
 
@@ -1108,83 +1071,6 @@ theorem integral_replica_swap_fresh (hF : Measurable F) {K : α → α → ℝ}
   exact integral_pi_replace_replica ν (e := e) (i := some a) (k := none) he hx₀
     (Option.some_ne_none a) (fun τ => F fun c => τ (some c))
     (fun σ x => by simp [Function.update_of_ne]) K hm
-
-/-- **The replica pattern of Eq. (1.376).** For a symmetric bounded kernel `H` and a bounded
-function `C`, the average of `F` times the bilinear replica combination of `H` minus the
-`C`-combination is the combination of averages appearing in Proposition 1.12.4 (with the diagonal
-`C` merged into the old-old terms). -/
-theorem integral_replica_pattern (hF : Measurable F) {M : ℝ} (hFb : ∀ ρ, |F ρ| ≤ M)
-    {H : α → α → ℝ} (hH : Measurable fun p : α × α => H p.1 p.2) {BH : ℝ}
-    (hHb : ∀ x y, |H x y| ≤ BH) (hHs : ∀ x y, H x y = H y x)
-    {C : α → ℝ} (hC : Measurable C) {BC : ℝ} (hCb : ∀ x, |C x| ≤ BC) :
-    ∫ σ : Option (Option R) → α, (F fun c => σ (some (some c))) *
-        (((∑ a, ∑ o : Option R, H (σ (some (some a))) (σ (some o))) -
-          (Fintype.card R + 1) * ∑ a, H (σ (some (some a))) (σ none) -
-          Fintype.card R * ∑ o : Option R, H (σ (some none)) (σ (some o)) +
-          Fintype.card R * (Fintype.card R + 1) * H (σ (some none)) (σ none)) -
-        (∑ o : Option R, C (σ (some o)) - (Fintype.card R + 1) * C (σ none)))
-        ∂(Measure.pi fun _ => ν) =
-      (∑ a, ∑ b, ∫ σ : Option (Option R) → α, (F fun c => σ (some (some c))) *
-          (H (σ (some (some a))) (σ (some (some b))) -
-            if a = b then C (σ (some (some a))) else 0) ∂(Measure.pi fun _ => ν)) -
-        2 * Fintype.card R * ∑ a, ∫ σ : Option (Option R) → α,
-          (F fun c => σ (some (some c))) * H (σ (some (some a))) (σ (some none))
-            ∂(Measure.pi fun _ => ν) -
-        Fintype.card R * ∫ σ : Option (Option R) → α, (F fun c => σ (some (some c))) *
-          (H (σ (some none)) (σ (some none)) - C (σ (some none))) ∂(Measure.pi fun _ => ν) +
-        Fintype.card R * (Fintype.card R + 1) * ∫ σ : Option (Option R) → α,
-          (F fun c => σ (some (some c))) * H (σ (some none)) (σ none)
-            ∂(Measure.pi fun _ => ν) := by
-  rcases eq_zero_or_isProbabilityMeasure ν with rfl | hν
-  · simp [pi_const_zero_eq_zero]
-  let f : (Option (Option R) → α) → ℝ := fun σ => F fun c => σ (some (some c))
-  have hfm : Measurable f := hF.comp (measurable_pi_iff.2 fun c => measurable_pi_apply _)
-  have hI2 : ∀ x y : Option (Option R), Integrable (fun σ : Option (Option R) → α =>
-      f σ * H (σ x) (σ y)) (Measure.pi fun _ => ν) := fun x y =>
-    integrable_of_measurable_bound (hfm.mul (hH.comp
-      (f := fun σ : Option (Option R) → α => (σ x, σ y)) (by fun_prop))) (M := M * BH) fun σ =>
-      abs_mul_le_mul_of_abs_le (hFb _) (hHb _ _)
-  have hI1 : ∀ x : Option (Option R), Integrable (fun σ : Option (Option R) → α =>
-      f σ * C (σ x)) (Measure.pi fun _ => ν) := fun x =>
-    integrable_of_measurable_bound (hfm.mul (hC.comp (measurable_pi_apply x)))
-      (M := M * BC) fun σ => abs_mul_le_mul_of_abs_le (hFb _) (hCb _)
-  have hdiag : ∀ a b : R, ∫ σ : Option (Option R) → α, f σ *
-      (H (σ (some (some a))) (σ (some (some b))) - if a = b then C (σ (some (some a))) else 0)
-      ∂(Measure.pi fun _ => ν) =
-      (∫ σ, f σ * H (σ (some (some a))) (σ (some (some b))) ∂(Measure.pi fun _ => ν)) -
-        if a = b then ∫ σ, f σ * C (σ (some (some a))) ∂(Measure.pi fun _ => ν) else 0 := by
-    intro a b
-    split_ifs <;> simp only [mul_sub, sub_zero, integral_sub (hI2 _ _) (hI1 _)]
-  have hsymm : ∀ b : R, ∫ σ : Option (Option R) → α, f σ * H (σ (some none)) (σ (some (some b)))
-      ∂(Measure.pi fun _ => ν) = ∫ σ : Option (Option R) → α,
-        f σ * H (σ (some (some b))) (σ (some none)) ∂(Measure.pi fun _ => ν) := fun b =>
-    integral_congr_ae (Filter.Eventually.of_forall fun σ => by simp only [hHs (σ (some none))])
-  have hC1 : ∫ σ : Option (Option R) → α, f σ * C (σ none) ∂(Measure.pi fun _ => ν) =
-      ∫ σ : Option (Option R) → α, f σ * C (σ (some none)) ∂(Measure.pi fun _ => ν) := by
-    have hfresh := fun r hr => integral_pi_fresh_replica_mul ν (e := fun c : R => some (some c))
-      ((Option.some_injective _).comp (Option.some_injective _)) (r := r) hr F C
-      hF.aestronglyMeasurable hC.aestronglyMeasurable
-    exact (hfresh none fun c => by simp).trans (hfresh (some none) fun c => by simp).symm
-  refine ((integral_congr_ae (ae_of_all _ fun σ => ?_)).trans (integral_nine_combination
-    (integrable_finsetSum univ fun a _ => integrable_finsetSum univ fun b _ =>
-      hI2 (some (some a)) (some (some b)))
-    (integrable_finsetSum univ fun a _ => hI2 (some (some a)) (some none))
-    (integrable_finsetSum univ fun a _ => hI2 (some (some a)) none)
-    (integrable_finsetSum univ fun b _ => hI2 (some none) (some (some b)))
-    (hI2 (some none) (some none)) (hI2 (some none) none)
-    (integrable_finsetSum univ fun a _ => hI1 (some (some a))) (hI1 (some none)) (hI1 none)
-    (Fintype.card R + 1) (Fintype.card R) (Fintype.card R) (Fintype.card R * (Fintype.card R + 1))
-    (Fintype.card R + 1))).trans ?_
-  · simp only [Fintype.sum_option, sum_add_distrib, mul_sub, mul_add, mul_sum, f,
-      mul_left_comm (F _)]
-    ring
-  rw [integral_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ => hI2 _ _]
-  simp only [f] at hI1 hI2 hdiag hsymm hC1 ⊢
-  simp only [integral_finsetSum _ fun a _ => hI2 _ _, integral_finsetSum _ fun a _ => hI1 _, hdiag,
-    sum_sub_distrib, sum_ite_eq, mem_univ, ite_true]
-  simp only [integral_replica_swap_fresh ν F hF hH, hsymm, hC1, mul_sub,
-    integral_sub (hI2 _ _) (hI1 _)]
-  ring
 
 end ReplicaSymmetry
 

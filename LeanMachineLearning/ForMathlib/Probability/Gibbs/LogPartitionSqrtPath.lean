@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAverageContinuity
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
@@ -19,8 +20,15 @@ function which is bounded above and has a bounded derivative. Consider
 `φ t = 𝔼 log ∫ exp (u (√t A + √(1 - t) C)) dρ`. This is the interpolation of the cavity method,
 where `ρ` is a Gibbs measure and `A`, `C` are Gaussian fields.
 
+The derivative at a fixed `ω` is proved for a potential on a normed space. The energies of the
+interpolating systems of the perceptron are of this form: the potential is `(S, y) ↦ V S + y` for
+the fields `S` of the constraints and the energy `y` of the spins in the external field.
+
 ## Main results
 
+* `MeasureTheory.hasDerivAt_log_integral_exp_comp_sqrt_path`: the derivative of
+  `log ∫ exp (U (√t A + √(1 - t) C)) dμ` for a potential `U` on a normed space.
+* `MeasureTheory.hasDerivAt_log_integral_exp_sqrt_path`: the case of a potential on `ℝ`.
 * `MeasureTheory.continuousOn_integral_log_integral_exp_sqrt_path`: `φ` is continuous on `[0, 1]`,
   if the log-partition functions have an integrable bound.
 * `MeasureTheory.integrable_and_hasDerivAt_integral_log_integral_exp_sqrt_path`: the derivative of
@@ -34,6 +42,59 @@ open Filter Topology Set
 namespace MeasureTheory
 
 variable {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
+
+/-- **Derivative of a log-partition function along a square-root path.** Let `U` be a differentiable
+potential on a normed space with `‖U'‖ ≤ D`, let `μ` be a nonzero finite measure and let `A`, `C` be
+integrable. If `U ≤ B` along the path `√s A + √(1 - s) C`, then
+`s ↦ log ∫ exp (U (√s A + √(1 - s) C)) ∂μ` has at `t ∈ (0, 1)` the derivative
+`∫ U'(√t A + √(1 - t) C) (A / (2 √t) - C / (2 √(1 - t)))` against the Gibbs measure. -/
+theorem hasDerivAt_log_integral_exp_comp_sqrt_path {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ] {U : F → ℝ}
+    {U' : F → F →L[ℝ] ℝ} {B D : ℝ} (hU : ∀ x, HasFDerivAt U (U' x) x) (hD : ∀ x, ‖U' x‖ ≤ D)
+    {A C : α → F} (hA : Integrable A μ) (hC : Integrable C μ)
+    (hB : ∀ᵐ a ∂μ, ∀ s ∈ Ioo (0 : ℝ) 1, U (√s • A a + √(1 - s) • C a) ≤ B) {t : ℝ}
+    (ht : t ∈ Ioo (0 : ℝ) 1) :
+    HasDerivAt (fun s => Real.log (∫ a, Real.exp (U (√s • A a + √(1 - s) • C a)) ∂μ))
+      (∫ a, U' (√t • A a + √(1 - t) • C a) ((1 / (2 * √t)) • A a - (1 / (2 * √(1 - t))) • C a)
+        ∂μ.tilted (fun a => U (√t • A a + √(1 - t) • C a))) t := by
+  obtain ⟨δ, hδ, hδt⟩ := exists_Ioo_nhds_bound ht
+  have hI {s : ℝ} (hs : s ∈ Ioo (t - δ) (t + δ)) : s ∈ Ioo (0 : ℝ) 1 :=
+    ⟨hδ.trans_le (hδt s hs).1, by linarith [(hδt s hs).2]⟩
+  have hUc : Continuous U := continuous_iff_continuousAt.2 fun x => (hU x).continuousAt
+  have hm (s : ℝ) : AEStronglyMeasurable (fun a => U (√s • A a + √(1 - s) • C a)) μ :=
+    hUc.comp_aestronglyMeasurable
+      ((hA.aestronglyMeasurable.const_smul _).add (hC.aestronglyMeasurable.const_smul _))
+  have hd (a : α) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) :=
+    (hU (√s • A a + √(1 - s) • C a)).comp_hasDerivAt s
+      (hasDerivAt_sqrt_smul_add_sqrt_one_sub_smul hs.1.ne' hs.2.ne (A a) (C a))
+  refine hasDerivAt_log_integral_exp_of_dominated (μ := μ)
+    (Ioo_mem_nhds (by linarith) (by linarith : t < t + δ))
+    (.of_forall fun s => (hm s).aemeasurable.exp.aestronglyMeasurable)
+    (integrable_exp_of_ae_le (hm t).aemeasurable (hB.mono fun a h => h t ht))
+    ((aestronglyMeasurable_of_hasDerivAt_param (ae_of_all _ fun a => hd a ht) hm).mul
+      (hm t).aemeasurable.exp.aestronglyMeasurable)
+    ((((hA.norm.add hC.norm).div_const (2 * √δ)).const_mul D).mul_const (Real.exp B)) ?_
+    (ae_of_all _ fun a s hs => hd a (hI hs))
+  filter_upwards [hB] with a ha s hs
+  exact abs_mul_exp_le ((U' _).le_of_opNorm_le_of_le (hD _)
+    (norm_one_div_two_sqrt_smul_sub_le hδ (hδt s hs).1 (hδt s hs).2 _ _)) (ha s (hI hs))
+
+/-- **Derivative of a square-root interpolation log-partition function.** For a differentiable
+potential `u ≤ B` with `|u'| ≤ D₁`, a nonzero finite measure `μ` and integrable `A, C`, the function
+`s ↦ log ∫ exp (u (√s A + √(1 - s) C)) ∂μ` has at `t ∈ (0, 1)` the derivative
+`∫ (A / (2 √t) - C / (2 √(1 - t))) u' (√t A + √(1 - t) C)` against the corresponding Gibbs
+measure. -/
+theorem hasDerivAt_log_integral_exp_sqrt_path {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
+    {u : ℝ → ℝ} {B D₁ : ℝ} (hu : Differentiable ℝ u) (hB : ∀ x, u x ≤ B)
+    (hD : ∀ x, |deriv u x| ≤ D₁) {A C : α → ℝ} (hA : Integrable A μ) (hC : Integrable C μ) {t : ℝ}
+    (ht : t ∈ Ioo (0 : ℝ) 1) :
+    HasDerivAt (fun s => Real.log (∫ x, Real.exp (u (√s * A x + √(1 - s) * C x)) ∂μ))
+      (∫ x, (A x / (2 * √t) - C x / (2 * √(1 - t))) * deriv u (√t * A x + √(1 - t) * C x)
+        ∂μ.tilted (fun x => u (√t * A x + √(1 - t) * C x))) t := by
+  simpa only [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, one_div_mul_eq_div] using
+    hasDerivAt_log_integral_exp_comp_sqrt_path (fun x => (hu x).hasDerivAt.hasFDerivAt)
+      (fun x => (ContinuousLinearMap.norm_toSpanSingleton _).trans_le (hD x)) hA hC
+      (ae_of_all _ fun _ _ _ => hB _) ht
 
 /-- **Continuity of a random log-partition function along a square-root path**, including the
 endpoints, if the logarithms of the partition functions have an integrable bound. No integrability
@@ -94,7 +155,7 @@ theorem integrable_and_hasDerivAt_integral_log_integral_exp_sqrt_path {P : Measu
     (Ioo_mem_nhds (by linarith) (by linarith))
     (eventually_of_mem (Ioo_mem_nhds ht.1 ht.2) hm) hi hm'
     (ae_of_all _ fun ω s hs => ?_) (hb.const_mul _) (ae_of_all _ fun ω s hs =>
-      hasDerivAt_log_integral_exp_sqrt_path hu hB hD (hAm ω) (hCm ω) (hA ω) (hC ω) (hI hs))
+      hasDerivAt_log_integral_exp_sqrt_path hu hB hD (hA ω) (hC ω) (hI hs))
   have hSm : Measurable fun x => u (√s * A ω x + √(1 - s) * C ω x) :=
     hu.continuous.measurable.comp (((hAm ω).const_mul _).add ((hCm ω).const_mul _))
   have hint : Integrable (fun x => |A ω x| + |C ω x|)

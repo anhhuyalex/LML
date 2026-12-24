@@ -337,6 +337,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftEigenProje
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LeftRightInverse
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.MulTranspose
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.NormalizedGram
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiagonalization
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
@@ -2669,7 +2670,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Overl
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.OverlapConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Existence
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.FrobeniusBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Interpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Map
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.PosSemidef

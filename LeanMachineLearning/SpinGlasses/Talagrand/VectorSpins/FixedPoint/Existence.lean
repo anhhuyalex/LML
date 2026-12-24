@@ -153,12 +153,12 @@ theorem skVectorFrobeniusDist_fixedPointMap_le {d : ℕ} (μ : Measure α) [IsPr
       (fun σ u v => ξ (σ 0) u * ξ (σ 1) v)
       (fun u v => ((hξ u).comp (measurable_pi_apply 0)).mul ((hξ v).comp (measurable_pi_apply 1)))
       (fun σ => ⟨ξ (σ 0), ξ (σ 1), hbound _, hbound _, fun _ _ => rfl⟩)
-      (fun σ u v => abs_spin_mul_le ξ hd hbound (σ 0) (σ 1) u v)
+      (fun σ u v => abs_spin_mul_le ξ hbound (σ 0) (σ 1) u v)
   · exact sum_sq_skVectorFieldAverage_sub_le μ ξ hξ hbound β hx.1 hy.1 hε h1 h2
       (fun σ u v => ξ (σ 0) u * ξ (σ 0) v)
       (fun u v => ((hξ u).comp (measurable_pi_apply 0)).mul ((hξ v).comp (measurable_pi_apply 0)))
       (fun σ => ⟨ξ (σ 0), ξ (σ 0), hbound _, hbound _, fun _ _ => rfl⟩)
-      (fun σ u v => abs_spin_mul_le ξ hd hbound (σ 0) (σ 0) u v)
+      (fun σ u v => abs_spin_mul_le ξ hbound (σ 0) (σ 0) u v)
 
 /-- **The contraction estimate for the fixed-point map** on the cone, in the supremum distance
 (a consequence of the Frobenius estimate, with the worse constant `18 β² d³`). -/

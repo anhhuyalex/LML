@@ -28,7 +28,7 @@ namespace SpinGlasses
 
 /-- The one-site log-partition function of a Poisson number of independent unary clauses is
 integrable. -/
-theorem integrable_log_sum_exp_sum_range_unary {S T : Type*} [Fintype S] [MeasurableSpace T]
+private theorem integrable_log_sum_exp_sum_range_unary {S T : Type*} [Fintype S] [MeasurableSpace T]
     {θ : T → (Fin 1 → S) → ℝ} (hθm : ∀ s, Measurable fun t => θ t s) {B : T → ℝ}
     (hθ : ∀ t s, |θ t s| ≤ B t) (ν : Measure T) [IsProbabilityMeasure ν] (hB : Integrable B ν)
     (γ : ℝ≥0) :
@@ -86,7 +86,7 @@ theorem dilutedPressure_unary {ι S T : Type*} [Fintype ι] [LinearOrder ι] [No
 
 /-- The term of (6.105) for `r` unary clauses: there are no cavity spins, so the logarithm of the
 average is the one-site log-partition function minus `log 2`. -/
-theorem integral_log_termsCavityAverage_unary {T : Type*} [MeasurableSpace T]
+private theorem integral_log_termsCavityAverage_unary {T : Type*} [MeasurableSpace T]
     {θ : T → (Fin 1 → ℤˣ) → ℝ} (hθm : ∀ s, Measurable (fun t => θ t s)) (ν : Measure T)
     [IsProbabilityMeasure ν] (μ : Measure ℝ) [IsProbabilityMeasure μ] {r : ℕ}
     (hi : Integrable (fun y : ℕ → T => log (∑ s : ℤˣ, exp (∑ j ∈ range r, θ (y j) fun _ => s)))

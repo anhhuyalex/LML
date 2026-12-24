@@ -25,6 +25,8 @@ the cut norm after measure preserving changes of the two variables.
   `S × [0, 1]` to `α i` that respect a given finite code outside a small set.
 * `cutNorm_sub_integral_le_of_tendsto`: a bound of the distance in the cut norm between `h ∘ W i`
   and a continuous function of the codes is preserved in the limit.
+* `cutNorm_coe_unitInterval_sub_le`: two functions with values in `[0, 1]` that agree outside small
+  sets of `x` and `y` are close in the cut norm.
 * `cutNorm_comp_sub_comp_fst_le`: the distance in the cut norm between two functions on different
   spaces after a change of variables.
 
@@ -129,7 +131,7 @@ theorem cutNorm_sub_integral_le_of_tendsto {ι S S' X : Type*} {l : Filter ι} [
       ∫ y, f y ∂(P : Measure ((S × S') × X)) := by
     rw [hP, Measure.integral_compProd (by rw [← hP]; exact f.integrable _)]
     refine integral_congr_ae (.of_forall fun z => ?_)
-    change _ = ∫ x, (φ z.1 * ψ z.2 : ℝ) * (G z - h x) ∂κ z
+    simp only [f, BoundedContinuousFunction.coe_ofNormedAddCommGroup]
     rw [integral_const_mul, integral_sub (integrable_const _) (hhi z)]
     simp
   rw [h1]
@@ -143,14 +145,33 @@ theorem cutNorm_sub_integral_le_of_tendsto {ι S S' X : Type*} {l : Filter ι} [
     rw [hL, integral_map (by fun_prop) f.continuous.stronglyMeasurable.aestronglyMeasurable,
       ← integral_neg]
     refine integral_congr_ae (.of_forall fun z => ?_)
-    change (φ (A i z.1) * ψ (B i z.2) : ℝ) * (G (A i z.1, B i z.2) - h (W i z)) = _
-    simp only [smul_eq_mul]
+    simp only [f, BoundedContinuousFunction.coe_ofNormedAddCommGroup, smul_eq_mul]
     ring
   rw [h2, norm_neg]
   exact norm_integral_smul_le_cutNorm (φ := φ ∘ A i) (ψ := ψ ∘ B i)
     ((integrable_coe_unitInterval (h.continuous.measurable.comp (hW i))).sub
       (integrable_coe_unitInterval (G.continuous.measurable.comp (by fun_prop))))
     (φ.continuous.measurable.comp (hA i)) (ψ.continuous.measurable.comp (hB i))
+
+/-- The distance in the cut norm between two functions with values in `[0, 1]` that agree at the
+points `(x, y)` with `x ∉ s` and `y ∉ t` is at most the sum of the probabilities of `s` and `t`. -/
+theorem cutNorm_coe_unitInterval_sub_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {F F' : α × β → I} (hF : Measurable F) (hF' : Measurable F') {s : Set α} {t : Set β}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) (h : ∀ z, z.1 ∉ s → z.2 ∉ t → F z = F' z) :
+    cutNorm μ ν (fun z => (F z : ℝ) - F' z) ≤ μ.real s + ν.real t := by
+  have hi := (integrable_coe_unitInterval (μ := μ.prod ν) hF).sub (integrable_coe_unitInterval hF')
+  have hj := (integrable_indicator_iff hs).2 (integrable_const (μ := μ) (1 : ℝ)).integrableOn
+  have hj' := (integrable_indicator_iff ht).2 (integrable_const (μ := ν) (1 : ℝ)).integrableOn
+  refine (cutNorm_le_integral_norm hi).trans ((integral_mono hi.norm
+    ((hj.comp_fst ν).add (hj'.comp_snd μ)) fun z => ?_).trans_eq ?_)
+  · by_cases h3 : z.1 ∉ s ∧ z.2 ∉ t
+    · simp [h3.1, h3.2, h z h3.1 h3.2]
+    · refine (unitInterval.abs_sub_le_one _ _).trans ?_
+      by_cases h1 : z.1 ∈ s <;> by_cases h2 : z.2 ∈ t <;> simp_all
+  · simp only [Pi.add_apply]
+    rw [integral_add (hj.comp_fst _) (hj'.comp_snd _), integral_fun_fst, integral_fun_snd]
+    simp [integral_indicator_const _ hs, integral_indicator_const _ ht]
 
 /-- **The distance after a change of variables.** Let `f` be a function on `α × β`, and `g` a
 function on `S × S'`. Let `G` be a function on `S × S'` that depends only on the codes `r s` and
@@ -182,13 +203,13 @@ theorem cutNorm_comp_sub_comp_fst_le {α β S S' F F' : Type*} [MeasurableSpace 
     measurePreserving_fst.prod measurePreserving_fst
   have hTT : MeasurePreserving (Prod.map T T')
       ((p.prod (volume : Measure I)).prod (q.prod (volume : Measure I))) (μ.prod ν) := hT.prod hT'
-  have hbad : MeasurableSet {x : S × I | r x.1 ≠ r (A (T x))} :=
-    (measurableSet_eq_fun (by fun_prop) (by fun_prop)).compl
-  have hbad' : MeasurableSet {y : S' × I | r' y.1 ≠ r' (B (T' y))} :=
-    (measurableSet_eq_fun (by fun_prop) (by fun_prop)).compl
-  have h1 := cutNorm_comp_prodMap hT hT' (hf.sub hGi')
-  have h2 := cutNorm_comp_prodMap (μ := p) (ν := q) (μ' := p.prod (volume : Measure I))
-    (ν' := q.prod (volume : Measure I)) measurePreserving_fst measurePreserving_fst (hGi.sub hg)
+  have h1 : cutNorm (p.prod volume) (q.prod volume) (fun z : (S × I) × (S' × I) =>
+      f (T z.1, T' z.2) - G (A (T z.1), B (T' z.2))) =
+        cutNorm μ ν fun z => f z - G (A z.1, B z.2) :=
+    cutNorm_comp_prodMap hT hT' (hf.sub hGi')
+  have h2 : cutNorm (p.prod volume) (q.prod volume) (fun z : (S × I) × (S' × I) =>
+      (G (z.1.1, z.2.1) : ℝ) - g (z.1.1, z.2.1)) = cutNorm p q fun z => (G z : ℝ) - g z :=
+    cutNorm_comp_prodMap measurePreserving_fst measurePreserving_fst (hGi.sub hg)
   have hi1 : Integrable (fun z : (S × I) × (S' × I) => f (T z.1, T' z.2) -
       G (A (T z.1), B (T' z.2))) ((p.prod volume).prod (q.prod volume)) :=
     hTT.integrable_comp_of_integrable (hf.sub hGi')
@@ -202,22 +223,10 @@ theorem cutNorm_comp_sub_comp_fst_le {α β S S' F F' : Type*} [MeasurableSpace 
       (G (A (T z.1), B (T' z.2)) : ℝ) - G (z.1.1, z.2.1)) ≤
       (p.prod volume).real {x | r x.1 ≠ r (A (T x))} +
         (q.prod volume).real {y | r' y.1 ≠ r' (B (T' y))} := by
-    have hj := (integrable_indicator_iff hbad).2
-      (integrable_const (μ := p.prod (volume : Measure I)) (1 : ℝ)).integrableOn
-    have hj' := (integrable_indicator_iff hbad').2
-      (integrable_const (μ := q.prod (volume : Measure I)) (1 : ℝ)).integrableOn
-    refine (cutNorm_le_integral_norm hi2).trans ((integral_mono hi2.norm
-      ((hj.comp_fst (q.prod volume)).add (hj'.comp_snd (p.prod volume))) fun z => ?_).trans_eq ?_)
-    · by_cases h4 : r z.1.1 = r (A (T z.1)) <;> by_cases h5 : r' z.2.1 = r' (B (T' z.2))
-      · simp [h4, h5, hGr _ _ _ _ h4 h5]
-      all_goals
-        refine (unitInterval.abs_sub_le_one _ _).trans ?_
-        simp [h4, h5]
-    · rw [Pi.add_def, integral_add (hj.comp_fst _) (hj'.comp_snd _),
-        integral_fun_fst (μ := p.prod (volume : Measure I)) (ν := q.prod (volume : Measure I)),
-        integral_fun_snd (μ := p.prod (volume : Measure I)) (ν := q.prod (volume : Measure I)),
-        integral_indicator_const _ hbad, integral_indicator_const _ hbad']
-      simp
+    refine cutNorm_coe_unitInterval_sub_le (by fun_prop) (by fun_prop)
+      (measurableSet_eq_fun (by fun_prop) (by fun_prop)).compl
+      (measurableSet_eq_fun (by fun_prop) (by fun_prop)).compl fun z h4 h5 => ?_
+    exact (hGr _ _ _ _ (not_not.1 h4) (not_not.1 h5)).symm
   have e : (fun z : (S × I) × (S' × I) => f (T z.1, T' z.2) - g (z.1.1, z.2.1)) =
       (fun z => f (T z.1, T' z.2) - G (A (T z.1), B (T' z.2))) +
         ((fun z => (G (A (T z.1), B (T' z.2)) : ℝ) - G (z.1.1, z.2.1)) +
@@ -228,10 +237,6 @@ theorem cutNorm_comp_sub_comp_fst_le {α β S S' F F' : Type*} [MeasurableSpace 
   rw [e]
   have h4 := cutNorm_add_le hi1 (hi2.add hi3)
   have h5 := cutNorm_add_le hi2 hi3
-  change cutNorm _ _ (fun z : (S × I) × (S' × I) => f (T z.1, T' z.2) -
-    G (A (T z.1), B (T' z.2))) = cutNorm μ ν fun z => f z - G (A z.1, B z.2) at h1
-  change cutNorm _ _ (fun z : (S × I) × (S' × I) => (G (z.1.1, z.2.1) : ℝ) - g (z.1.1, z.2.1)) =
-    cutNorm p q fun z => (G z : ℝ) - g z at h2
   linarith
 
 end MeasureTheory

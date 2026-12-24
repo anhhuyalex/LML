@@ -158,7 +158,7 @@ omit [MeasurableSpace α] in
 theorem abs_skVectorLastSpinDeviation_le (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (a b : Fin 2)
     (T : Fin d → Fin d → ℝ) (u v : Fin d) (hT : |T u v| ≤ d) (σ : Fin 2 → Fin (N + 1) → α) :
     |skVectorLastSpinDeviation ξ N a b T u v σ| ≤ d + d :=
-  (abs_sub _ _).trans (add_le_add (abs_spin_mul_le ξ (Nat.cast_nonneg d) hbound _ _ u v) hT)
+  (abs_sub _ _).trans (add_le_add (abs_spin_mul_le ξ hbound _ _ u v) hT)
 
 omit [MeasurableSpace α] in
 /-- The centered overlap is at most `2 d` in absolute value. -/
@@ -172,7 +172,7 @@ theorem abs_skVectorOverlapDeviation_le (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d
         ((N : ℝ) + 1)⁻¹ * (((N : ℝ) + 1) * d) := by
         refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (by positivity))
         refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        refine (Finset.sum_le_sum fun i _ => abs_spin_mul_le ξ hr hbound _ _ u v).trans ?_
+        refine (Finset.sum_le_sum fun i _ => abs_spin_mul_le ξ hbound _ _ u v).trans ?_
         simp
     _ = d := by field_simp
 

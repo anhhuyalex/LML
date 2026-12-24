@@ -101,8 +101,7 @@ private theorem tendsto_mul_sk_overlap_abs_pow_three {β h q V K : ℝ} (hh : h 
           (abs_fixedPoint_le_one hfix) (σ 0) (σ 1)) hε.le 2
       simp only [sq_abs] at h4
       refine h4.trans_eq ?_
-      change ε * U N + _ = _
-      norm_num
+      norm_num [U]
     calc ((N : ℝ) + 1) * D N
         ≤ ((N : ℝ) + 1) * (ε * U N + 8 * (C * Real.exp (-(c * (N + 1))))) := by
           gcongr

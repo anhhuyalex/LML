@@ -70,9 +70,7 @@ private theorem measurePreserving_disorder_to_cavityDisorder (N M : ℕ) :
       (MeasurePreserving.id (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
   have h := (measurePreserving_prodAssoc _ _ _).comp (h4.comp (h3.comp (h1.prod h2)))
   refine (congrArg (MeasurePreserving · _ _) (funext fun p => ?_)).mp h
-  refine Prod.ext rfl (Prod.ext rfl (funext fun i => ?_))
-  change p.2 ((Fin.last (N + 1)).succAbove i) = _
-  rw [Fin.succAbove_last]
+  exact Prod.ext rfl (Prod.ext rfl (funext fun i => congrArg p.2 (Fin.succAbove_last_apply i)))
 
 /-- Exponential moment of `B_std / 4` under `cavLaw[N, M, 1]`:
 `𝔼 exp (B_std / 4) ≤ exp (5 (N + 1))`. -/

@@ -134,8 +134,8 @@ theorem integrable_integral_skVectorEnergy {N d : ℕ} {Ω R : Type*} [Measurabl
     (hG.comp measurable_snd) (fun _ => hGb.choose_spec)
 
 /-- **Symmetry between sites** (Eq. (1.383)): for two replicas, `ν((R - T) (R - T)) =
-ν(ε_last (R - T))` where `R - T = (N+1)⁻¹ ∑_i e_i` is the centered overlap and `e_i` the centered
-product of the replica spins `a`, `b` at the site `i`. -/
+ν((ε^a_u ε^b_v - T) (R - T))`, where `R - T` is the centered overlap of the replicas `a`, `b` and
+`ε` the last spin. -/
 theorem skVector_overlap_variance_eq_last_spin {N d : ℕ} {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
@@ -143,114 +143,45 @@ theorem skVector_overlap_variance_eq_last_spin {N d : ℕ} {Ω : Type*} [Measura
     (hgt : Measurable gt)
     (hsym : ∀ π : Equiv.Perm (Fin (N + 1)),
       Measure.map (fun ω => gt ω ∘ (pairPerm π).symm) P = Measure.map gt P)
-    (a b : Fin 2) (u v : Fin d) (T : ℝ) (hTb : |T| ≤ d) :
-    ∫ ω, ∫ σ : Fin 2 → Fin (N + 1) → α,
-        (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) *
-          (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T)
+    (a b : Fin 2) (T : Fin d → Fin d → ℝ) (u v : Fin d) (hTb : |T u v| ≤ d) :
+    ∫ ω, ∫ σ : Fin 2 → Fin (N + 1) → α, skVectorOverlapDeviation ξ N a b T u v σ ^ 2
         ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
           (fun x => skVectorEnergy (N + 1) β (gt ω) (fun i => ξ (x i)))) ∂P =
       ∫ ω, ∫ σ : Fin 2 → Fin (N + 1) → α,
-        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T) *
-          (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T)
+        skVectorLastSpinDeviation ξ N a b T u v σ * skVectorOverlapDeviation ξ N a b T u v σ
         ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
           (fun x => skVectorEnergy (N + 1) β (gt ω) (fun i => ξ (x i)))) ∂P := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  have hM0 : ((N : ℝ) + 1) ≠ 0 := by positivity
-  have hsp := abs_spin_mul_le ξ hr hbound
-  -- the family of Gibbs measures
-  set Q : Ω → Measure (Fin 2 → Fin (N + 1) → α) := fun ω => Measure.pi fun _ : Fin 2 =>
-    (Measure.pi fun _ : Fin (N + 1) => μ).tilted
-      (fun x => skVectorEnergy (N + 1) β (gt ω) (fun i => ξ (x i))) with hQ
-  have : ∀ ω, IsProbabilityMeasure (Q ω) := fun ω => by
-    have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hbound N β (gt ω)
-    exact inferInstance
-  have hI : ∀ G : (Fin 2 → Fin (N + 1) → α) → ℝ, Measurable G → (∃ M, ∀ x, |G x| ≤ M) →
-      Integrable (fun ω => ∫ x, G x ∂(Q ω)) P := fun G hG hGb =>
-    integrable_integral_skVectorEnergy μ ξ hξ β hgt G hG hGb
-  -- the centered site products and the centered overlap
-  have heM : ∀ s : Fin (N + 1), Measurable fun σ : Fin 2 → Fin (N + 1) → α =>
-      ξ (σ a s) u * ξ (σ b s) v - T := fun s =>
-    (((hξ u).comp ((measurable_pi_apply s).comp (measurable_pi_apply a))).mul
-      ((hξ v).comp ((measurable_pi_apply s).comp (measurable_pi_apply b)))).sub measurable_const
-  have heb : ∀ (s : Fin (N + 1)) (σ : Fin 2 → Fin (N + 1) → α),
-      |ξ (σ a s) u * ξ (σ b s) v - T| ≤ d + d := fun s σ =>
-    (abs_sub _ _).trans (add_le_add (hsp _ _ u v) hTb)
-  have hHm : Measurable fun σ : Fin 2 → Fin (N + 1) → α =>
-      ((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T :=
-    (measurable_const.mul (Finset.measurable_sum _ fun i _ =>
-      ((hξ u).comp ((measurable_pi_apply i).comp (measurable_pi_apply a))).mul
-        ((hξ v).comp ((measurable_pi_apply i).comp (measurable_pi_apply b))))).sub
-      measurable_const
-  have hHb : ∀ σ : Fin 2 → Fin (N + 1) → α,
-      |((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T| ≤ d + d := fun σ => by
-    refine (abs_sub _ _).trans (add_le_add ?_ hTb)
-    rw [abs_mul, abs_of_nonneg (inv_nonneg.2 (by positivity : (0 : ℝ) ≤ (N : ℝ) + 1))]
-    calc ((N : ℝ) + 1)⁻¹ * |∑ i, ξ (σ a i) u * ξ (σ b i) v| ≤
-          ((N : ℝ) + 1)⁻¹ * (((N : ℝ) + 1) * d) := by
-          refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (by positivity))
-          refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-          refine (Finset.sum_le_sum fun i _ => hsp _ _ u v).trans ?_
-          simp
-      _ = d := by field_simp
-  -- each site has the same average as the last one
-  have hsite : ∀ s : Fin (N + 1),
-      ∫ ω, ∫ σ, (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) *
-        (ξ (σ a s) u * ξ (σ b s) v - T) ∂(Q ω) ∂P =
-      ∫ ω, ∫ σ, (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) *
-        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T) ∂(Q ω) ∂P := by
-    intro s
-    have key := integral_skVector_replica_perm (R := Fin 2) μ ξ hξ β hgt hsym
-      (Equiv.swap s (Fin.last N))
-      (fun σ => (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) *
-        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T))
-      (hHm.mul (heM (Fin.last N)))
-    have hpt : ∀ σ : Fin 2 → Fin (N + 1) → α,
-        (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a (Equiv.swap s (Fin.last N) i)) u *
-          ξ (σ b (Equiv.swap s (Fin.last N) i)) v - T) *
-        (ξ (σ a (Equiv.swap s (Fin.last N) (Fin.last N))) u *
-          ξ (σ b (Equiv.swap s (Fin.last N) (Fin.last N))) v - T) =
-        (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) *
-          (ξ (σ a s) u * ξ (σ b s) v - T) := fun σ => by
-      rw [Equiv.swap_apply_right]
-      congr 3
-      exact Equiv.sum_comp (Equiv.swap s (Fin.last N)) fun i => ξ (σ a i) u * ξ (σ b i) v
-    simp only [hpt] at key
-    exact key
-  -- the centered overlap is the average of the centered site products
-  have hH : ∀ σ : Fin 2 → Fin (N + 1) → α,
-      (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) *
-        (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) =
-      ((N : ℝ) + 1)⁻¹ * ∑ s : Fin (N + 1), (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) *
-        (ξ (σ a s) u * ξ (σ b s) v - T) := fun σ => by
-    have hsum : ∑ s : Fin (N + 1), (ξ (σ a s) u * ξ (σ b s) v - T) =
-        ∑ i, ξ (σ a i) u * ξ (σ b i) v - ((N : ℝ) + 1) * T := by
-      rw [Finset.sum_sub_distrib]
-      simp
-    rw [← Finset.mul_sum, hsum]
-    field_simp
-  simp_rw [hH]
-  have hlin := integral_integral_finset_sum P Q Finset.univ
-    (fun s σ => (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) *
-      (ξ (σ a s) u * ξ (σ b s) v - T))
-    (fun s _ ω => integrable_of_measurable_bound (hHm.mul (heM s))
-      (fun σ =>
-        abs_mul_le_mul_of_abs_le (hHb σ) (heb s σ)))
-    (fun s _ => hI _ (hHm.mul (heM s))
-      ⟨(d + d) * (d + d), fun σ => by
-        rw [abs_mul]; exact mul_le_mul (hHb σ) (heb s σ) (abs_nonneg _) (add_nonneg hr hr)⟩)
-  simp_rw [integral_const_mul]
-  rw [hlin]
-  simp_rw [hsite]
-  have hcomm : ∫ ω, ∫ σ, (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T) *
-        (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) ∂(Q ω) ∂P =
-      ∫ ω, ∫ σ, (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) *
-        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T) ∂(Q ω) ∂P := by
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ω => ?_)
-    refine integral_congr_ae (Filter.Eventually.of_forall fun σ => ?_)
-    exact mul_comm _ _
-  rw [hcomm]
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  push_cast
-  field_simp
+  have hprob := fun ω => isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hbound N β (gt ω)
+  have hHm := measurable_skVectorOverlapDeviation (N := N) ξ hξ a b T u v
+  have hem (s : Fin (N + 1)) : Measurable fun σ : Fin 2 → Fin (N + 1) → α =>
+      (ξ (σ a s) u * ξ (σ b s) v - T u v) * skVectorOverlapDeviation ξ N a b T u v σ :=
+    ((((hξ u).comp ((measurable_pi_apply s).comp (measurable_pi_apply a))).mul
+      ((hξ v).comp ((measurable_pi_apply s).comp (measurable_pi_apply b)))).sub
+        measurable_const).mul hHm
+  have heb (s : Fin (N + 1)) (σ : Fin 2 → Fin (N + 1) → α) : |(ξ (σ a s) u * ξ (σ b s) v - T u v) *
+      skVectorOverlapDeviation ξ N a b T u v σ| ≤ (d + d) * (d + d) :=
+    abs_mul_le_mul_of_abs_le
+      ((abs_sub _ _).trans (add_le_add (abs_spin_mul_le ξ hbound _ _ u v) hTb))
+      (abs_skVectorOverlapDeviation_le ξ hbound a b T u v hTb σ)
+  have h := functional_average_sub_mul_eq_coordinate (Fin.last N)
+    (fun f : (Fin 2 → Fin (N + 1) → α) → ℝ => ∫ ω, ∫ σ, f σ ∂(Measure.pi fun _ : Fin 2 =>
+      (Measure.pi fun _ : Fin (N + 1) => μ).tilted
+        (fun x => skVectorEnergy (N + 1) β (gt ω) (fun i => ξ (x i)))) ∂P)
+    (fun i σ => ξ (σ a i) u * ξ (σ b i) v) (T u v) (skVectorOverlapDeviation ξ N a b T u v)
+    (fun c f => by simp only [integral_const_mul])
+    (integral_integral_finset_sum_of_bound P _ Finset.univ _ (fun s _ => hem s)
+      (fun s _ => ⟨_, heb s⟩) fun s _ =>
+        integrable_integral_skVectorEnergy μ ξ hξ β hgt _ (hem s) ⟨_, heb s⟩)
+    fun s => by
+      have key := integral_skVector_replica_perm (R := Fin 2) μ ξ hξ β hgt hsym
+        (Equiv.swap s (Fin.last N)) _ (hem (Fin.last N))
+      have hpt (σ : Fin 2 → Fin (N + 1) → α) : skVectorOverlapDeviation ξ N a b T u v
+          (fun r i => σ r (Equiv.swap s (Fin.last N) i)) =
+            skVectorOverlapDeviation ξ N a b T u v σ := by
+        simp only [skVectorOverlapDeviation_def]
+        rw [Equiv.sum_comp (Equiv.swap s (Fin.last N)) fun i => ξ (σ a i) u * ξ (σ b i) v]
+      simpa only [hpt, Equiv.swap_apply_right] using key
+  simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one, ← skVectorOverlapDeviation_def, ← sq,
+    ← skVectorLastSpinDeviation_def] using h
 
 end SpinGlasses

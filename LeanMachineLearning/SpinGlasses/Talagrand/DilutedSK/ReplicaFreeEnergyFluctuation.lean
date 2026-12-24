@@ -346,6 +346,11 @@ theorem lintegral_ofReal_integral_sq_clauseEnergy_le {p : ℕ} {θ : T → (Fin 
       (ae_of_all _ fun t => hnn _ (sq_nonneg _) σ), integral_add (hθ0.const_mul _)
       (integrable_const _), integral_const_mul]
     simp
+  have hmean : ∫ σ, (2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν + K1 * S σ) ∂G =
+      2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν +
+        K1 * ∑ l, ∑ j : Fin p, ∫ σ, σ (I.val.orderEmbOfFin I.property j) l ^ 2 ∂G := by
+    rw [integral_add (integrable_const _) (hSi.const_mul _), integral_const_mul K1 S, hSint]
+    simp
   simp only [hA0]
   refine (lintegral_lintegral_sq_sum_range_poisson_infinitePi_le ν G hb lam).trans
     ((mul_le_mul_right (lintegral_mono hstep) _).trans_eq ?_)
@@ -353,9 +358,7 @@ theorem lintegral_ofReal_integral_sq_clauseEnergy_le {p : ℕ} {θ : T → (Fin 
     2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν + K1 * S σ)
     ((integrable_const _).add (hSi.const_mul _))
     (ae_of_all _ (hnn _ (integral_nonneg fun _ => sq_nonneg _))),
-    ← ENNReal.ofReal_mul (by positivity), integral_add (integrable_const _) (hSi.const_mul _),
-    integral_const_mul K1 S, hSint]
-  simp
+    ← ENNReal.ofReal_mul (by positivity), hmean]
 
 omit [Fintype ι] in
 /-- **The mean energy of a random clause under a Gibbs measure (6.191), as an integral.** The

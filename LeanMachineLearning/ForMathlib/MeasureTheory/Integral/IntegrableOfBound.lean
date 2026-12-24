@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
@@ -64,6 +65,18 @@ theorem integrable_integral_of_bound {Ω α E : Type*} [MeasurableSpace Ω] [Mea
     (hC : ∀ᵐ ω ∂P, ∀ᵐ x ∂κ ω, ‖f ω x‖ ≤ C) :
     Integrable (fun ω => ∫ x, f ω x ∂κ ω) P :=
   integrable_integral_of_bound_of_measure_univ_le_one (ae_of_all _ fun _ => prob_le_one) hm C hC
+
+/-- **The partial mean of a bounded function is integrable.** Let `F` be strongly measurable with
+`‖F‖ ≤ C`, let `g` be jointly measurable, and let `P` and `κ` be finite measures. Then
+`ω ↦ ∫ F (g ω x) ∂κ` is integrable with respect to `P`. -/
+theorem integrable_integral_comp_of_bound {Ω α β E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {P : Measure Ω} [IsFiniteMeasure P] {κ : Measure α} [IsFiniteMeasure κ] {F : β → E}
+    (hF : StronglyMeasurable F) {C : ℝ} (hC : ∀ y, ‖F y‖ ≤ C) {g : Ω → α → β}
+    (hg : Measurable fun p : Ω × α => g p.1 p.2) :
+    Integrable (fun ω => ∫ x, F (g ω x) ∂κ) P :=
+  (Integrable.of_bound (hF.comp_measurable hg).aestronglyMeasurable C
+    (ae_of_all (P.prod κ) fun _ => hC _)).integral_prod_left
 
 /-- An `L^p` envelope of random observables, integrated against random probability measures, also
 dominates their averages. The outer measure need not be finite. -/

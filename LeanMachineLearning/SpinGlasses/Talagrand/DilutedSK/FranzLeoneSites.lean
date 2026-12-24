@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 import TauCeti.Probability.ProductMeasure
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 
 /-!
 # The free energy of the interpolation at `t = 0`: decoupled sites
@@ -185,11 +186,8 @@ theorem integral_log_sum_exp_cloudEnergy_zero (g : Λc ⊕ ι → T → (ι → 
   have hLmeas : ∀ r : ℕ, Measurable (L r) := fun r =>
     Real.measurable_log.comp (Finset.measurable_sum _ fun s _ => Real.measurable_exp.comp
       (Finset.measurable_sum _ fun j _ => (hum s).comp (measurable_pi_apply j)))
-  have hLH : ∀ (i : ι) (r : ℕ), ∫ τ, L r (fun j => τ (Sum.inr i, j)) ∂P = H r := fun i r => by
-    have h := integral_map (μ := P) (hmp i).measurable.aemeasurable
-      (f := L r) (hLmeas r).aestronglyMeasurable
-    rw [(hmp i).map_eq] at h
-    exact h.symm
+  have hLH : ∀ (i : ι) (r : ℕ), ∫ τ, L r (fun j => τ (Sum.inr i, j)) ∂P = H r := fun i r =>
+    (hmp i).integral_comp_of_aestronglyMeasurable (hLmeas r).aestronglyMeasurable
   have hpt : ∀ᵐ n ∂pn, ∫ τ, log (∑ σ, exp (cloudEnergy
       (fun b j (τ : (Λc ⊕ ι) × ℕ → T) => g b (τ (b, j))) n τ σ)) ∂P =
         ∑ i, H (n (Sum.inr i)) := hn0.mono fun n hn => by
@@ -207,11 +205,8 @@ theorem integral_log_sum_exp_cloudEnergy_zero (g : Λc ⊕ ι → T → (ι → 
   have hHn : ∀ i : ι, Integrable (fun n : Λc ⊕ ι → ℕ => H (n (Sum.inr i))) pn := fun i =>
     (hmpn i).integrable_comp_of_integrable hHint
   rw [integral_finsetSum _ fun i _ => hHn i]
-  have hV : ∀ i : ι, ∫ n, H (n (Sum.inr i)) ∂pn = siteFreeEnergy ν u γ.toNNReal := fun i => by
-    have h := integral_map (μ := pn) (hmpn i).measurable.aemeasurable
-      (f := H) Measurable.of_discrete.aestronglyMeasurable
-    rw [(hmpn i).map_eq] at h
-    exact h.symm
+  have hV : ∀ i : ι, ∫ n, H (n (Sum.inr i)) ∂pn = siteFreeEnergy ν u γ.toNNReal := fun i =>
+    (hmpn i).integral_comp_of_aestronglyMeasurable .of_discrete
   simp [hV]
 
 end Zero

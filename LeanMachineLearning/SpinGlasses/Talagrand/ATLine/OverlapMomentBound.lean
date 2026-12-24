@@ -90,8 +90,10 @@ private theorem le_div_pow_of_odd_moment_le {U P A D K K₀ C c M : ℝ} (k : �
       M ^ (k + 1) := by
   have hM0 : 0 < M := one_pos.trans_le hM1
   have h1 : Real.exp (-(c * M)) ≤ (k + 1).factorial / c ^ (k + 1) / M ^ (k + 1) := by
-    rw [Real.exp_neg, div_div, ← mul_pow, inv_le_comm₀ (Real.exp_pos _) (by positivity), inv_div]
-    exact Real.pow_div_factorial_le_exp _ (by positivity) _
+    calc Real.exp (-(c * M)) = (Real.exp (c * M))⁻¹ := Real.exp_neg _
+      _ ≤ ((c * M) ^ (k + 1) / (k + 1).factorial)⁻¹ :=
+          inv_anti₀ (by positivity) (Real.pow_div_factorial_le_exp _ (by positivity) _)
+      _ = _ := by rw [inv_div, mul_pow, div_div]
   have h2 : M⁻¹ ^ (2 * k + 1) ≤ 1 / M ^ (k + 1) := by
     rw [one_div, ← inv_pow]
     exact pow_le_pow_of_le_one (by positivity) (inv_le_one_of_one_le₀ hM1) (by lia)

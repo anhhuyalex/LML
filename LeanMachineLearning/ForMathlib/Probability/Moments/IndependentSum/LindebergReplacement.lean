@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Analysis.Calculus.FDeriv.Measurable
@@ -54,39 +55,6 @@ namespace ProbabilityTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The third absolute moment of a variable with second moment one is at least one. -/
-theorem one_le_integral_abs_pow_three {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {X : Ω → ℝ} (h3 : Integrable (fun ω => |X ω| ^ 3) P)
-    (h2 : ∫ ω, X ω ^ 2 ∂P = 1) : 1 ≤ ∫ ω, |X ω| ^ 3 ∂P := by
-  have i2 : Integrable (fun ω => X ω ^ 2) P := by
-    by_contra h
-    simp [integral_undef h] at h2
-  have := integral_mono (((i2.const_mul 3).sub (integrable_const 1)).div_const 2) h3 fun ω => by
-    simp only [Pi.sub_apply]
-    nlinarith [sq_abs (X ω), mul_nonneg (by positivity : 0 ≤ 2 * |X ω| + 1)
-      (sq_nonneg (|X ω| - 1))]
-  simp only [Pi.sub_apply] at this
-  rw [integral_div, integral_sub (i2.const_mul 3) (integrable_const 1), integral_const_mul, h2]
-    at this
-  norm_num at this
-  exact this
-
-/-- The product of the second and the first absolute moment is at most the third absolute moment. -/
-theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} (h1 : Integrable X P)
-    (h2 : Integrable (fun ω => X ω ^ 2) P) (h3 : Integrable (fun ω => |X ω| ^ 3) P) :
-    (∫ ω, X ω ^ 2 ∂P) * ∫ ω, |X ω| ∂P ≤ ∫ ω, |X ω| ^ 3 ∂P := by
-  set a := ∫ ω, |X ω| ∂P with ha
-  have hle : ∫ ω, (a * X ω ^ 2 + a ^ 2 * (|X ω| - a)) ∂P ≤ ∫ ω, |X ω| ^ 3 ∂P := by
-    refine integral_mono ((h2.const_mul a).add ((h1.abs.sub (integrable_const a)).const_mul _))
-      h3 fun ω => ?_
-    have h0a : 0 ≤ a := integral_nonneg fun ω => abs_nonneg (X ω)
-    nlinarith [mul_nonneg (add_nonneg (abs_nonneg (X ω)) h0a) (sq_nonneg (|X ω| - a)),
-      sq_abs (X ω)]
-  rw [integral_add (h2.const_mul a) (by exact (h1.abs.sub (integrable_const a)).const_mul _)] at hle
-  simp only [integral_const_mul, integral_sub h1.abs (integrable_const a), ← ha] at hle
-  simpa [mul_comm] using hle
-
 /-- **Approximate integration by parts.** Let `x` be a centered variable with a finite third moment,
 and let the derivative of `F` be `L`-Lipschitz at `0`. Then `𝔼 x F(x)` is equal to
 `𝔼 x² 𝔼 F'(x)` up to the error `(3 / 2) L 𝔼 |x|³`. -/
@@ -129,7 +97,9 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
       h0, zero_smul, zero_add]
   have e2 : ∫ x, (F' x - F' 0) ∂μ = (∫ x, F' x ∂μ) - F' 0 := by
     rw [integral_sub iF' (integrable_const _)]; simp
-  have hcheb := integral_sq_mul_integral_abs_le_integral_abs_pow_three i1 i2 h3
+  have hcheb : (∫ x, x ^ 2 ∂μ) * ∫ x, |x| ∂μ ≤ ∫ x, |x| ^ 3 ∂μ := by
+    simpa using integral_norm_pow_mul_integral_norm_pow_le (p := 2) (q := 1)
+      (aestronglyMeasurable_id (μ := μ)) h3
   have hsq : 0 ≤ ∫ x, x ^ 2 ∂μ := integral_nonneg fun x => sq_nonneg x
   calc _ = ‖(∫ x, x • (F x - F 0 - x • F' 0) ∂μ) -
         (∫ x, x ^ 2 ∂μ) • ∫ x, (F' x - F' 0) ∂μ‖ := by rw [e1, e2]; congr 1; module

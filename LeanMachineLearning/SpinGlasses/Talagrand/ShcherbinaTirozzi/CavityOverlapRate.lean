@@ -273,7 +273,7 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
   · refine (congrArg abs ((integral_add (hIPε.const_mul _) ((hIDε.const_mul _).div_const 2)).trans
       (congrArg₂ (· + ·) (integral_const_mul _ _) ((integral_div 2 _).trans
         (congrArg (· / 2) (integral_const_mul _ _)))))).trans_le ((abs_add_le _ _).trans ?_)
-    rw [abs_div, abs_two, abs_mul, abs_mul, abs_of_nonneg r.coe_nonneg]
+    simp only [abs_div, abs_two, abs_mul, abs_of_nonneg r.coe_nonneg]
     dsimp only [b₂]
     linarith only [mul_le_mul hr hP (abs_nonneg _) (abs_nonneg R),
       mul_le_mul hrBar hE (abs_nonneg _) (by positivity)]
@@ -363,7 +363,8 @@ private lemma exists_abs_shcherbinaTirozziCavity_overlap_mean_le
     simp only [Pi.add_apply]
     linarith only [abs_real_inner_le_norm (p a) (p b), two_mul_le_add_sq ‖p a‖ ‖p b‖]
   · simp only [Pi.add_apply]
-    rw [integral_const_mul, integral_div, integral_add (he a) (he b), hv, hv, add_self_div_two]
+    have hsum := (integral_add (he a) (he b)).trans (congrArg₂ (· + ·) (hv a) (hv b))
+    rw [integral_const_mul, integral_div, hsum, add_self_div_two]
 
 /-- Eq. (3.111) for the overlap of two replicas that can coincide: the even moments about the
 mean along the cavity path. -/
@@ -602,14 +603,10 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
     exact div_le_div_of_nonneg_right (le_mul_of_one_le_right (sq_nonneg _)
       (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hk)) (by positivity)
   have hpow (d : CavDis[N, M]) :
-      Integrable (fun σ => (f σ - m) ^ (2 * k)) (Measure.pi fun _ : J => G t d) := by
-    refine integrable_pi_shcherbinaTirozziCavity (h := h) (hκ₀.trans_le hκ) hrr ht hum hu0
+      Integrable (fun σ => (f σ - m) ^ (2 * k)) (Measure.pi fun _ : J => G t d) :=
+    integrable_pi_shcherbinaTirozziCavity (h := h) (hκ₀.trans_le hκ) hrr ht hum hu0
       ((hf.sub_const m).pow_const _) (C := (|((N : ℝ) + 1)⁻¹| + |m|) ^ (2 * k)) (m := 2 * (2 * k))
-      (fun σ => ?_) d
-    rw [abs_pow]
-    refine (pow_le_pow_left₀ (abs_nonneg _) (abs_scaled_inner_sub_le_prod_one_add_norm
-      (X := fun x : ℝ^(N + 1) => x) (fun _ => le_rfl) ((N : ℝ) + 1)⁻¹ m a b σ) _).trans_eq ?_
-    simp only [mul_pow, ← Finset.prod_pow, ← pow_mul]
+      (abs_scaled_inner_sub_pow_le_prod_one_add_norm (X := id) (fun _ => le_rfl) _ m a b _) d
   have := hp t ht.2
   have h := integral_integral_sub_pow_le_of_center hf hk (center := fun _ => m) c
     (measurable_integral_pi_tilted (measurable_cavity_exponent (κ := κ) (h := h) (r := r)

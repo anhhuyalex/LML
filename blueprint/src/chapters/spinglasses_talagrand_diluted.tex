@@ -2127,7 +2127,7 @@ $|bX|<1$ a.s.
 \end{remark}
 
 \begin{theorem}[Fresh clauses and sites under (6.117), for a fixed Gibbs weight]\label{lem:sg-tal:diluted-fresh-combination}
-  \lean{MeasureTheory.gibbsWeight_nonneg_sum_eq_one, MeasureTheory.log_sum_exp_add_sub,
+  \lean{MeasureTheory.sum_exp_div_sum_exp, MeasureTheory.log_sum_exp_add_sub,
     MeasureTheory.integral_log_sum_mul_exp_log_mul_product,
     MeasureTheory.abs_sum_mul_prod_le_prod, MeasureTheory.abs_sum_mul_mul_prod_erase_le_prod,
     Finset.abs_prod_le_prod, Weights.sum_mul_pos,
@@ -4091,7 +4091,6 @@ the cost is at most $2k\le4pk^3/N$ (diameter $2$ of $\mathcal D$, \texttt{contin
     SpinGlasses.toL1_dilutedJointDensity_mem,
     SpinGlasses.norm_toL1_dilutedJointDensity_sub_lpPiProduct,
     SpinGlasses.integral_abs_dilutedJointDensity_sub_prod_marginals_unary,
-    SpinGlasses.two_le_mul_cube_div_mul,
     SpinGlasses.exists_integral_abs_dilutedJointDensity_sub_prod_marginals_le_div,
     SpinGlasses.exists_coupling_dilutedJointDensity_of_siteDensities,
     SpinGlasses.marginalProductBound_le_cube_div,
@@ -5219,7 +5218,7 @@ and the book omits; the constant is then uniform in $\gamma\le\gamma_0$ because 
   \lean{MeasureTheory.enorm_integral_sub_le_transportCost_of_lipschitzOn,
     MeasureTheory.Measure.pi_map_comp_of_injective, sum_prod_mul_mem_Icc, abs_sum_prod_mul_sub_le,
     MeasureTheory.integral_tilted_pi_uniformOn_eq_sum, MeasureTheory.integral_mem_Icc_exp_of_bounds,
-    MeasureTheory.abs_log_integral_le_of_bounds, SpinGlasses.integral_diag_clause_eq,
+    MeasureTheory.abs_log_integral_exp_le_of_ae_abs_le, SpinGlasses.integral_diag_clause_eq,
     SpinGlasses.integral_abs_clause_gibbs_sub_diag_le,
     SpinGlasses.abs_integral_log_hypercube_sub_le_of_transportCost,
     SpinGlasses.abs_integral_log_clause_gibbs_sub_le, SpinGlasses.integrable_integral_log_average_hypercube,
@@ -6520,7 +6519,7 @@ where $\Omega$ is the event that some clause through $a$ carries two terms, or t
     SpinGlasses.MarkLawSymmetric.tendsto_integral_coupledAt_cloud_sub_decoupledAt,
     SpinGlasses.MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud,
     SpinGlasses.exists_injective_of_nonempty_embedding,
-    ProbabilityTheory.integral_integral_sub_nat,
+    MeasureTheory.integral_integral_sub_of_forall_norm_le,
     Continuous.exists_abs_le_of_forall_abs_le}
   \leanok
   \uses{lem:sg-tal:convex-cavity-cloud, thm:sg-tal:convex-spin-independence-symmetric}
@@ -6553,7 +6552,7 @@ where $\langle\cdot\rangle_{\mathbf X}$ is the decoupled average of Theorem~6.7.
     SpinGlasses.integral_pi_dilutedGibbs_pos_and_abs_le, SpinGlasses.abs_decoupledAt_le_of_ratio,
     SpinGlasses.abs_decoupledAt_prod_div_add_sub_le,
     SpinGlasses.abs_integral_decoupledAt_prod_div_add_sub_le,
-    ProbabilityTheory.abs_integral_integral_sub_nat_le,
+    MeasureTheory.norm_integral_integral_sub_le_mul_of_forall_norm_sub_le,
     SpinGlasses.integral_mul_exp_cloud_pos_and_abs_le,
     SpinGlasses.integral_mul_exp_cavityLaw_pos_and_abs_le,
     SpinGlasses.decoupledAt_cloud_eq_integral_prod,

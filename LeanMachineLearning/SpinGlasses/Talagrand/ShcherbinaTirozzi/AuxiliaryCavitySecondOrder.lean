@@ -221,7 +221,8 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_mul_overlap_le
     (M₀ := 1) (M₁ := 0) (M₂ := 0) (by simp) (by simp) (by simp) hfm hfb hv
     (c := K₀ / ((N : ℝ) + 1)) fun k l => by
       have hb := hmoment hκ hh r hrr hr hdiff ht hM hN hconc hu₀ huD₀ hu1 hu2 hDu hD₂
-        (fun z => some (some (a z))) (some (some i)) (some (some j)) k l (Ioo_subset_Icc_self hv)
+        (fun z => some (some (a z))) (some (some i)) (some (some j)) k l (ρ := ρ) (q := q)
+        rfl rfl (Ioo_subset_Icc_self hv)
       simp only [Option.some_inj, abs_mul] at hb
       simpa only [C, abs_mul] using hb
   rw [hJ]

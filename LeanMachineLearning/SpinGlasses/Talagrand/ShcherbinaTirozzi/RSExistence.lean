@@ -149,9 +149,8 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
   let U : ℝ := 2 * κ₁ + 10 * (2 * D' ^ 2 + D')
   have hU_pos : 0 < U := by positivity
   have ha_bounds (k : ℕ) : 2 * κ₀ ≤ a k ∧ a k ≤ U := by
-    obtain ⟨-, -, -, -, -, hrr, hdiff⟩ := hbd k
-    change rBar k ≤ r k at hrr
-    change r k - rBar k ≤ _ at hdiff
+    obtain ⟨-, -, -, -, -, hrr, hdiff⟩ : _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ rBar k ≤ r k ∧
+      r k - rBar k ≤ 10 * (2 * D' ^ 2 + D') := hbd k
     dsimp only [a, U]
     constructor <;> linarith only [(hκ_bd k).1, (hκ_bd k).2, hrr, hdiff]
   -- Extract a converging subsequence in the compact box `[0, α₀] × [κ₀, κ₁] × [-h₀, h₀] × [0, Q]²`

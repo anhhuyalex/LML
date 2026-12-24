@@ -74,7 +74,7 @@ theorem hasDerivAt_integral_log_partition_spin_path [IsFiniteMeasure μ] [NeZero
   have hB (k : K) (a : α) : |ξ a (π k)| ≤ Real.sqrt r + r :=
     (abs_spin_le ξ hbound a _).trans (le_add_of_nonneg_right hr)
   have hB' (j : D × D) (a : α) : |ξ a j.1 * ξ a j.2| ≤ Real.sqrt r + r :=
-    (abs_spin_mul_le ξ hr hbound a a _ _).trans (le_add_of_nonneg_left (Real.sqrt_nonneg r))
+    (abs_spin_mul_le ξ hbound a a _ _).trans (le_add_of_nonneg_left (Real.sqrt_nonneg r))
   have hE (b : ℝ) (ω : Ω) (a : α) : 0 + ∑ l : K ⊕ D × D, Sum.elim (fun k => s k b * Z k ω)
       (fun j => C j.1 j.2 b) l * Sum.elim (fun k a => ξ a (π k))
         (fun (j : D × D) a => ξ a j.1 * ξ a j.2) l a =
@@ -93,9 +93,9 @@ theorem hasDerivAt_integral_log_partition_spin_path [IsFiniteMeasure μ] [NeZero
     simp only [Function.comp_def, hE] at h
     exact h.aestronglyMeasurable
   have hi (u v : D) : Integrable (fun ω => ∫ a, ξ a u * ξ a v ∂ν[ω]) P :=
-    .of_bound (hm ((hξ u).mul (hξ v)) fun a => abs_spin_mul_le ξ hr hbound a a u v) r
+    .of_bound (hm ((hξ u).mul (hξ v)) fun a => abs_spin_mul_le ξ hbound a a u v) r
       (ae_of_all _ fun ω => abs_integral_tilted_le_of_forall_abs_le hr fun a =>
-        abs_spin_mul_le ξ hr hbound a a u v)
+        abs_spin_mul_le ξ hbound a a u v)
   have hξω (u : D) (ω : Ω) : |∫ a, ξ a u ∂ν[ω]| ≤ Real.sqrt r :=
     abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg r) fun a => abs_spin_le ξ hbound a u
   have hi' (u v : D) : Integrable (fun ω => (∫ a, ξ a u ∂ν[ω]) * ∫ a, ξ a v ∂ν[ω]) P :=

@@ -36,12 +36,6 @@ namespace MeasureTheory
 
 variable {A V : Type*} [Fintype A] [MeasurableSpace V]
 
-/-- The Gibbs weights `exp E / ∑ exp E` are nonnegative and sum to one. -/
-theorem gibbsWeight_nonneg_sum_eq_one [Nonempty A] (E : A → ℝ) :
-    (∀ σ, 0 ≤ exp (E σ) / ∑ τ, exp (E τ)) ∧ ∑ σ, exp (E σ) / ∑ τ, exp (E τ) = 1 := by
-  have hZ : 0 < ∑ σ, exp (E σ) := sum_pos (fun σ _ => exp_pos _) univ_nonempty
-  exact ⟨fun σ => div_nonneg (exp_pos _).le hZ.le, by rw [← Finset.sum_div, div_self hZ.ne']⟩
-
 /-- `log ∑ exp (E + ψ) - log ∑ exp E` is the log of the Gibbs average of `exp ψ`. -/
 theorem log_sum_exp_add_sub [Nonempty A] (E ψ : A → ℝ) :
     log (∑ σ, exp (E σ + ψ σ)) - log (∑ σ, exp (E σ)) =

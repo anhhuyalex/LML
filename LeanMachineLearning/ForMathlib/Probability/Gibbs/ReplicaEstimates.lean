@@ -141,6 +141,15 @@ theorem abs_replicaPairAverage_le_of_le_mul_abs {α R : Type*} [MeasurableSpace 
   have hE4 (o : Option (Option R)) : Integrable (fun τ : Option (Option R) → α => ε (τ o) ^ 4)
       (Measure.pi fun _ => G) :=
     (measurePreserving_eval (fun _ => G) o).integrable_comp_of_integrable hε4
+  have hE (i j : Option (Option R)) : ∫ τ : Option (Option R) → α,
+      B ^ 4 * ((ε (τ i) ^ 4 + ε (τ j) ^ 4) / 2) ∂(Measure.pi fun _ => G) =
+        (B ^ 2) ^ 2 * ∫ x : α, ε x ^ 4 ∂G := by
+    have hev (o : Option (Option R)) :=
+      integral_pi_eval G o (fun x => ε x ^ 4) hε4.aestronglyMeasurable
+    have hadd := integral_add (hE4 i) (hE4 j)
+    rw [hev i, hev j] at hadd
+    rw [integral_const_mul, integral_div, hadd]
+    ring
   have hpt (x y : α) : (u x * u y) ^ 2 ≤ B ^ 4 * ((ε x ^ 4 + ε y ^ 4) / 2) := by
     have h2 : (u x * u y) ^ 2 ≤ B ^ 4 * (ε x ^ 2 * ε y ^ 2) := by
       rw [← sq_abs]
@@ -159,11 +168,7 @@ theorem abs_replicaPairAverage_le_of_le_mul_abs {α R : Type*} [MeasurableSpace 
   have h := abs_replicaPairAverage_le_of_forall_ne G (U := fun a b => u a * u b)
     (fun i j _ => (hterm i j).1) (b := √(∫ σ : R → α, f σ ^ 2 ∂(Measure.pi fun _ : R => G)) *
       (B ^ 2 * √(∫ x : α, ε x ^ 4 ∂G))) fun i j _ => (hterm i j).2.trans_eq (by
-        rw [integral_const_mul, integral_div, integral_add (hE4 i) (hE4 j),
-          integral_pi_eval G i (fun x => ε x ^ 4) hε4.aestronglyMeasurable,
-          integral_pi_eval G j (fun x => ε x ^ 4) hε4.aestronglyMeasurable, add_self_div_two,
-          Real.sqrt_mul (by positivity), show B ^ 4 = (B ^ 2) ^ 2 by ring,
-          Real.sqrt_sq (sq_nonneg B)])
+        rw [hE i j, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (sq_nonneg B)])
   refine h.trans ?_
   rw [mul_assoc (_ * B ^ 2), mul_assoc (3 * _), mul_left_comm (√_) (B ^ 2)]
   refine mul_le_mul_of_nonneg_right ?_ (by positivity)
@@ -270,6 +275,17 @@ theorem abs_scaled_inner_sub_le_prod_one_add_norm {Γ E R : Type*}
   rw [add_mul]
   exact add_le_add (mul_le_mul_of_nonneg_left hbound (abs_nonneg _))
     (le_mul_of_one_le_right (abs_nonneg _) (by simpa using pow_le_pow_left₀ zero_le_one hP 2))
+
+/-- Powers of a centered, scaled inner product of any two coordinates are polynomially bounded. -/
+theorem abs_scaled_inner_sub_pow_le_prod_one_add_norm {Γ E R : Type*}
+    [SeminormedAddCommGroup Γ] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [Fintype R] {X : Γ → E} (hX : ∀ x, ‖X x‖ ≤ ‖x‖) (c m : ℝ)
+    (a b : R) (n : ℕ) (σ : R → Γ) :
+    |(c * ⟪X (σ a), X (σ b)⟫ - m) ^ n| ≤ (|c| + |m|) ^ n * ∏ i, (1 + ‖σ i‖) ^ (2 * n) := by
+  rw [abs_pow]
+  refine (pow_le_pow_left₀ (abs_nonneg _)
+    (abs_scaled_inner_sub_le_prod_one_add_norm hX c m a b σ) n).trans_eq ?_
+  simp only [mul_pow, ← Finset.prod_pow, ← pow_mul]
 
 /-- Extra replicas do not change the average of `|g|` or of `g²`, where `g` is a function of
 polynomial growth of an observable `X` with a quadratic exponential moment, and `|g|` is square

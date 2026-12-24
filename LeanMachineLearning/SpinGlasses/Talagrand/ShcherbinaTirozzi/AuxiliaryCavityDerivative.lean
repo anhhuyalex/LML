@@ -280,21 +280,19 @@ theorem integrable_and_integral_shcherbinaTirozziAuxCavity_eq {κ h : ℝ} (hκ 
   have h1 := (hmp.integrable_comp hint.aestronglyMeasurable).2 hint
   have h2 := (hmp.integral_comp_of_aestronglyMeasurable hint.aestronglyMeasurable).trans
     (integral_prod _ hint)
-  simp only [Function.comp_def] at h1
-  change Integrable (fun w : AuxDis[N, M] => ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1) *
-      ∏ l, ψ l (S (Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) (σ l))
-    ∂(Measure.pi fun _ : R => ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-      fun p => -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
-        (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
-          u (S (Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) p))) auxLaw[N, M, r] at h1
-  change (∫ w : AuxDis[N, M], ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1) *
-      ∏ l, ψ l (S (Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) (σ l))
-    ∂(Measure.pi fun _ : R => ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-      fun p => -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
-        (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
-          u (S (Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) p)) ∂auxLaw[N, M, r]) = _ at h2
-  simp only [hfield, ← shcherbinaTirozziAuxGibbs_def] at h1 h2
-  exact ⟨h1, h2⟩
+  have hpt (w : AuxDis[N, M]) : ∫ σ : R → ℝ^(N + 1) × ℝ,
+        f (fun l => (σ l).1) * ∏ l, ψ l (shcherbinaTirozziAuxField t v q ρ w (σ l))
+          ∂(Measure.pi fun _ : R => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) =
+      ∫ σ : R → ℝ^(N + 1) × ℝ, f (fun l => (σ l).1) *
+          ∏ l, ψ l (S (Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) (σ l))
+        ∂(Measure.pi fun _ : R =>
+          ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
+              (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
+                u (S (Sum.elim (w.1.2.1 (Fin.last M)) fun _ => w.2) p)) := by
+    simp only [hfield, shcherbinaTirozziAuxGibbs_def]
+  exact ⟨h1.congr (ae_of_all _ fun w => (hpt w).symm),
+    (integral_congr_ae (ae_of_all _ hpt)).trans h2⟩
 
 /-- **Talagrand, Lemma 3.2.8**: along the auxiliary cavity path, for any factors `ψ r` with two
 bounded derivatives (for instance `1`, `u'`, `u'' + u'²`) and any observable `f` of the spins of

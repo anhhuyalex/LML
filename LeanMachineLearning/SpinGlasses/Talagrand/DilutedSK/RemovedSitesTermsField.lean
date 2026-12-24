@@ -111,8 +111,7 @@ theorem exists_term_blocks_glue {α : Type*} (q : ℕ) (A : Finset ι)
         j'.1.val.val.orderEmbOfFin j'.1.val.property ((u j').succAbove k') := congrArg Subtype.val h
     by_cases hj : j = j'
     · subst hj
-      have := (j.1.val.val.orderEmbOfFin j.1.val.property).injective h1
-      exact Prod.ext rfl ((Fin.succAbove_right_injective this))
+      exact Prod.ext rfl (Fin.succAbove_right_injective (EmbeddingLike.injective _ h1))
     · exfalso
       have hin₁ : (⟨_, hmem j k⟩ : {j // j ∉ A}) ∈ j.1.val.val.subtype (· ∉ A) :=
         Finset.mem_subtype.2 (Finset.orderEmbOfFin_mem _ _ _)

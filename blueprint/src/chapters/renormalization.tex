@@ -3141,7 +3141,7 @@ Conventions of the Lean statements:
 
 \begin{definition}[Normalized Gram matrix]
 \label{def:dln:normalizedGram}
-\lean{NeuralNetwork.normalizedGram}
+\lean{Matrix.normalizedGram}
 \litsource{Roberts--Yaida, (3.9) for the matrix, (3.19) and (3.31) for the mean square}
 For a batch $x:A\to\mathbb R^I$ with a finite index set $I$, define
 \[
@@ -3159,8 +3159,8 @@ Equations \texttt{eq:deep-linear-normalized-inner-product-inputs} and
 \begin{lemma}[Properties of the normalized Gram matrix]
 \label{lem:dln:normalizedGramAPI}
 \uses{def:dln:normalizedGram}
-\lean{NeuralNetwork.normalizedGram_symm, NeuralNetwork.normalizedGram_posSemidef,
-NeuralNetwork.normalizedGram_self}
+\lean{Matrix.normalizedGram_symm, Matrix.normalizedGram_posSemidef,
+Matrix.normalizedGram_self}
 \litsource{No source found for this form; auxiliary for Lemma~\ref{lem:dln:layerCovarianceGram}}
 The normalized Gram matrix is symmetric and positive semidefinite, and its diagonal entries are the
 mean squares of the inputs.

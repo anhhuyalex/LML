@@ -24,6 +24,8 @@ This file establishes the connection between Fréchet derivatives (`HasFDerivWit
   differentiable point.
 * `HasFDerivWithinAt.subdifferentialWithin_add`: Subdifferential sum rule when one component is
   Fréchet differentiable.
+* `ContinuousLinearMap.norm_le_max_div_of_forall_norm_eq`: the norm of a linear form from an upper
+  bound on one sphere.
 -/
 
 @[expose] public section
@@ -185,6 +187,21 @@ lemma HasFDerivWithinAt.subdifferentialWithin_eq_add_zero
   rw [← add_zero f]
   exact hderiv.subdifferentialWithin_add hf (convexOn_const (0 : F) hf.1) hx
 
+/-- A continuous linear functional which is at most `C` on the sphere of radius `ρ > 0` has norm at
+most `C / ρ`. The maximum with `0` is necessary only for the trivial space, where the sphere is
+empty. -/
+theorem ContinuousLinearMap.norm_le_max_div_of_forall_norm_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : E →L[ℝ] ℝ} {ρ C : ℝ} (hρ : 0 < ρ) (h : ∀ w, ‖w‖ = ρ → g w ≤ C) :
+    ‖g‖ ≤ max 0 (C / ρ) := by
+  have hv (v : E) (hv : ‖v‖ = 1) : g v ≤ C / ρ := by
+    rw [le_div_iff₀' hρ, ← smul_eq_mul, ← map_smul]
+    exact h _ (by rw [norm_smul, hv, mul_one, Real.norm_of_nonneg hρ.le])
+  refine g.opNorm_le_of_unit_norm (le_max_left _ _) fun v hv1 => ?_
+  refine (abs_le.2 ⟨?_, hv v hv1⟩).trans (le_max_right _ _)
+  have h1 := hv (-v) (by rwa [norm_neg])
+  rw [map_neg] at h1
+  linarith
+
 /-- A subgradient at a point of a convex domain prevents the derivative norm from diverging
 along every interior approach. Along the segment to a fixed interior point, the subgradient
 bounds one directional derivative from below, while an interior ball bounds the others above. -/
@@ -200,20 +217,17 @@ theorem HasSubgradientWithinAt.not_tendsto_norm_fderiv_atTop
       (hdy.continuousAt.preimage_mem_nhds (gt_mem_nhds (lt_add_one _)))
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hn
   let q (t : ℝ) := k + t • (y - k)
-  have hq (t : ℝ) (ht : t ∈ Ioo 0 1) : q t ∈ interior D := by
-    exact hc.1.add_smul_sub_mem_interior hk hy ⟨ht.1, ht.2.le⟩
+  have hq (t : ℝ) (ht : t ∈ Ioo 0 1) : q t ∈ interior D :=
+    hc.1.add_smul_sub_mem_interior hk hy ⟨ht.1, ht.2.le⟩
   have hqev : ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ Ioo 0 1 :=
     eventually_mem_nhdsWithin.and (nhdsWithin_le_nhds (gt_mem_nhds zero_lt_one))
   have hqc : Continuous q := by dsimp [q]; fun_prop
   have htend : Tendsto q (𝓝[>] (0 : ℝ)) (𝓝[interior D] k) := by
-    apply tendsto_nhdsWithin_iff.2
-    refine ⟨?_, hqev.mono hq⟩
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, hqev.mono hq⟩
     simpa only [q, zero_smul, add_zero] using (hqc.continuousAt (x := 0)).tendsto.mono_left
       nhdsWithin_le_nhds
   let C := f y + 1 - f k - p (y - k)
-  let ρ := r / 2
-  have hρ : 0 < ρ := half_pos hr
-  have hbound (t : ℝ) (ht : t ∈ Ioo 0 1) : ‖fderiv ℝ f (q t)‖ ≤ max 0 (C / ρ) := by
+  have hbound (t : ℝ) (ht : t ∈ Ioo 0 1) : ‖fderiv ℝ f (q t)‖ ≤ max 0 (C / (r / 2)) := by
     let g := fderiv ℝ f (q t)
     have hi := hq t ht
     have hg := ((hd _ hi).differentiableAt (isOpen_interior.mem_nhds hi)).hasFDerivAt
@@ -231,27 +245,18 @@ theorem HasSubgradientWithinAt.not_tendsto_norm_fderiv_atTop
     have hshift : y - q t = (1 - t) • (y - k) := by
       dsimp only [q]
       rw [sub_smul, one_smul, sub_sub]
-    have heval (v : E) (hv : ‖v‖ = 1) : g v ≤ C / ρ := by
-      let z := y + ρ • v
-      have hz : z ∈ Metric.ball y r := by
-        rw [Metric.mem_ball, dist_eq_norm, show z - y = ρ • v by dsimp [z]; abel,
-          norm_smul, Real.norm_eq_abs, abs_of_pos hρ, hv, mul_one]
-        exact half_lt_self hr
-      have hzb := hball hz
-      have hzsub : z - q t = (y - q t) + ρ • v := by dsimp [z]; abel
-      have h := hgsub z (interior_subset hzb.1)
-      simp only [bregDiv, hzsub, hshift, map_add, map_smul, smul_eq_mul] at h
-      have hl := mul_le_mul_of_nonneg_left hdir (sub_nonneg.2 ht.2.le)
-      apply (le_div_iff₀ hρ).2
-      have hzval : f z < f y + 1 := hzb.2
-      dsimp [C]
-      linarith [hzval]
-    apply g.opNorm_le_of_unit_norm (le_max_left _ _)
-    intro v hv
-    rw [Real.norm_eq_abs, abs_le]
-    exact ⟨by simpa only [map_neg, neg_le] using
-      (heval (-v) (by simpa only [norm_neg] using hv)).trans (le_max_right _ _),
-      (heval v hv).trans (le_max_right _ _)⟩
+    refine ContinuousLinearMap.norm_le_max_div_of_forall_norm_eq (half_pos hr) fun w hw => ?_
+    have hz := hball (show y + w ∈ Metric.ball y r by
+      rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, hw]
+      exact half_lt_self hr)
+    have hzsub : y + w - q t = (y - q t) + w := by abel
+    have h := hgsub (y + w) (interior_subset hz.1)
+    simp only [bregDiv, hzsub, hshift, map_add, map_smul, smul_eq_mul] at h
+    have hl := mul_le_mul_of_nonneg_left hdir (sub_nonneg.2 ht.2.le)
+    have hzval : f (y + w) < f y + 1 := hz.2
+    dsimp only [C, g] at hl h ⊢
+    linarith
   intro h
-  obtain ⟨t, ht, hlarge⟩ := (hqev.and ((h.comp htend).eventually_gt_atTop (max 0 (C / ρ)))).exists
+  obtain ⟨t, ht, hlarge⟩ :=
+    (hqev.and ((h.comp htend).eventually_gt_atTop (max 0 (C / (r / 2))))).exists
   exact hlarge.not_ge (hbound t ht)

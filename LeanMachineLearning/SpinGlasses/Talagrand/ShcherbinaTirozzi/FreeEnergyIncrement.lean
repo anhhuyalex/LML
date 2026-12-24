@@ -359,7 +359,7 @@ theorem integral_log_integral_exp_shcherbinaTirozziCavity_one {N M : ℕ} {κ h 
           w.1.2.1 (Fin.last M) (Fin.last N) * σ (Fin.last N)))))
   refine (integral_congr_ae (ae_of_all _ hpt)).trans ((integral_fun_fst
     (ν := gaussianReal 0 1) fun d : ℝ × Dis[N + 1, M + 1] => f d.2).trans ?_)
-  rw [integral_fun_snd, probReal_univ, probReal_univ, one_smul, one_smul]
+  simp only [integral_fun_snd, probReal_univ, one_smul]
   simpa only [f, Nat.cast_add_one] using
     (integral_log_integral_exp_neg_shcherbinaTirozziHamiltonian_succ_sub (N := N + 1) (h := h) hκ
       hum hu0 hgrow).symm

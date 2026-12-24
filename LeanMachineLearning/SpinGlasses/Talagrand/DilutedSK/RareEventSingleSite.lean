@@ -133,8 +133,7 @@ theorem integral_indicator_removedSitesBad_singleton_le [MeasurableSpace T] (ν 
         removedSitesBad (q + 1) {a}} ≤
       (q * γ + γ ^ 2 + q ^ 2 * γ ^ 2) / ((Fintype.card ι - 1 : ℕ) : ℝ) := by
     rw [le_div_iff₀' (Nat.cast_pos.2 (by omega)), Measure.real,
-      ← measure_removedSitesBad_eq_counts q ({a} : Finset ι) d lam ν, Nat.cast_sub (by omega),
-      Nat.cast_one]
+      ← measure_removedSitesBad_eq_counts q ({a} : Finset ι) d lam ν, Nat.cast_pred (by omega)]
     have h := toReal_measure_removedSites_bad_le ν (q + 1) ({a} : Finset ι) lam (by omega)
       (by omega)
     simp only [card_singleton, Nat.add_sub_cancel, hlam, Nat.cast_succ, add_sub_cancel_right,

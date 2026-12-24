@@ -30,7 +30,7 @@ normalized Gram matrix. Both statements hold with biases and at every width.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
+open Matrix MeasureTheory ProbabilityTheory
 open scoped NNReal
 
 namespace NeuralNetwork

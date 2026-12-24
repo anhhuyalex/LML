@@ -183,8 +183,8 @@ private lemma integral_log_sum_exp_multivariateGaussian_add_smul {α : Type*} [F
     (hasGaussianLaw_ofLp_multivariateGaussian (D + (x ^ 2 * n) • C)) h1
     (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) h2 (fun a b => by
       rw [h3, integral_mul_eval_multivariateGaussian (hD.add (hC.smul (by positivity))),
-        integral_mul_eval_multivariateGaussian hD, integral_mul_eval_multivariateGaussian hC,
-        Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, sub_self, abs_zero]) fun _ => 0
+        integral_mul_eval_multivariateGaussian hD, integral_mul_eval_multivariateGaussian hC]
+      simp) fun _ => 0
   simp only [add_zero] at h
   exact (sub_eq_zero.1 (abs_nonpos_iff.1 h)).symm
 

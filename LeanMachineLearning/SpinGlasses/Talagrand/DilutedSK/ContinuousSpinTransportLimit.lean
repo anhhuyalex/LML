@@ -204,9 +204,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_gibbs_moments
     isCompact_exp_lipschitz_densities η hη (B := (k : ℝ) * A) (by positivity)
   refine ⟨K, hKc, fun N => ?_⟩
   have hle : μ N K ≥ poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} |
-      i N ∈ I.val}) {n | n ≤ k} := by
-    rw [hμY N]
-    exact hYcpo N k
+      i N ∈ I.val}) {n | n ≤ k} := hμY N ▸ hYcpo N k
   calc μ N Kᶜ = 1 - μ N K := prob_compl_eq_one_sub hKc.isClosed.measurableSet
     _ ≤ 1 - poissonMeasure (lam N * #{I : {I : Finset (ι N) // I.card = q + 1} | i N ∈ I.val})
         {n | n ≤ k} := tsub_le_tsub_left hle 1

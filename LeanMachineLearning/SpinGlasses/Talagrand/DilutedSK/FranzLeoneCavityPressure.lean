@@ -139,8 +139,7 @@ theorem siteFreeEnergy_productSite_eq (Qab : Measure (ℝ × ℝ)) [IsProbabilit
     have h1 : ∀ᵐ x ∂μ, 0 < x.1.1 := Measure.quasiMeasurePreserving_fst.ae ha
     have h2 := hbw.quasiMeasurePreserving.ae hA.pos_theta
     have h3 := hbw.quasiMeasurePreserving.ae hA.pos_site
-    filter_upwards [h1, h2, h3] with x hx1 hx2 hx3
-    exact ⟨hx1, hx2, hx3⟩
+    filter_upwards [h1, h2, h3] with x hx1 hx2 hx3 using ⟨hx1, hx2, hx3⟩
   have hum := measurable_productSite f m j₀ hA.measurable_f hA.measurable_m
   have hBi := integrable_productBound Qab Q f m j₀ F hA ha hla
   have hu : Integrable (fun x => ∑ s, |productSite f m j₀ x s|) μ := by
@@ -172,16 +171,9 @@ theorem siteFreeEnergy_productSite_eq (Qab : Measure (ℝ × ℝ)) [IsProbabilit
     rw [Real.log_mul (inv_ne_zero hN.ne') (sum_pos (fun s _ => exp_pos _)
       univ_nonempty).ne', Real.log_inv]
     ring
-  have hinner : ∀ r : ℕ, ∫ y, log ((Fintype.card S : ℝ)⁻¹ * ∑ ε : S,
-          ∑ σ : Fin r → Fin p → S, (∏ j : Fin r, ∏ k : Fin p, ν ((y j).2 k) (σ j k)) *
-            exp (∑ j : Fin r, productTheta f (y j) (Function.update (σ j) j₀ ε)))
-        ∂Measure.infinitePi (fun _ : ℕ => μ) =
-      (∫ y, log (∑ s, exp (∑ j ∈ range r, productSite f m j₀ (y j) s))
-        ∂Measure.infinitePi (fun _ : ℕ => μ)) - log (Fintype.card S) := fun r => by
-    rw [integral_congr_ae (hpt r),
-      integral_sub (integrable_log_sum_exp_range μ _ hum hu r) (integrable_const _)]
-    simp
-  simp_rw [hinner]
+  have hinner (r : ℕ) := (integral_congr_ae (hpt r)).trans
+    (integral_sub (integrable_log_sum_exp_range μ _ hum hu r) (integrable_const _))
+  simp only [hinner, integral_const, probReal_univ, one_smul]
   rw [integral_sub (integrable_integral_log_sum_exp_range μ _ hum hu γ) (integrable_const _)]
   simp [siteFreeEnergy]
 

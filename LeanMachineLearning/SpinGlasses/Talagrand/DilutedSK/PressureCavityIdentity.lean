@@ -136,21 +136,6 @@ theorem integral_log_sum_exp_dilutedEnergy_eq_cavity (θ : T → (Fin p → S) �
   have hI1 := integrable_log_sum_exp_dilutedEnergy (ι := ι) θ ν B hB hθB hθm m
   have hI2 := integrable_log_sum_exp_dilutedEnergy (ι := {j // j ∉ A}) θ ν B hB hθB hθm m
   have hI2' := hmp.integrable_comp_of_integrable hI2
-  have hpt : ∀ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
-      log (∑ σ : ι → S, exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ)) =
-        log (∑ ρ : {j // j ∉ A} → S, exp (dilutedEnergy p θ (fun J => (ω (restrictClause A J)).1)
-          (fun J => (ω (restrictClause A J)).2) ρ)) +
-        log (Fintype.card ({j // ¬ j ∉ A} → S)) +
-        log ((Fintype.card ({j // ¬ j ∉ A} → S) : ℝ)⁻¹ * ∑ ε : {j // ¬ j ∉ A} → S,
-          ∑ ρ : {j // j ∉ A} → S,
-            (exp (dilutedEnergy p θ (fun J => (ω (restrictClause A J)).1)
-                (fun J => (ω (restrictClause A J)).2) ρ) /
-              ∑ ρ' : {j // j ∉ A} → S, exp (dilutedEnergy p θ
-                (fun J => (ω (restrictClause A J)).1) (fun J => (ω (restrictClause A J)).2) ρ')) *
-            exp (dilutedEnergy p θ (fun I => if Disjoint I.val A then 0 else (ω I).1)
-              (fun I => (ω I).2)
-              ((Equiv.piEquivPiSubtypeProd (fun i : ι => i ∉ A) (fun _ => S)).symm (ρ, ε)))) :=
-    fun ω => log_sum_exp_dilutedEnergy_eq_cavity θ (fun I => (ω I).1) (fun I => (ω I).2) A
   set L : ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) → ℝ := fun ω =>
     log (∑ ρ : {j // j ∉ A} → S, exp (dilutedEnergy p θ (fun J => (ω (restrictClause A J)).1)
       (fun J => (ω (restrictClause A J)).2) ρ)) with hL
@@ -166,6 +151,10 @@ theorem integral_log_sum_exp_dilutedEnergy_eq_cavity (θ : T → (Fin p → S) �
               ((Equiv.piEquivPiSubtypeProd (fun i : ι => i ∉ A) (fun _ => S)).symm (ρ, ε))))
     with hG
   set c : ℝ := log (Fintype.card ({j // ¬ j ∉ A} → S)) with hc
+  have hpt (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
+      log (∑ σ : ι → S, exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ)) =
+        L ω + c + G ω :=
+    log_sum_exp_dilutedEnergy_eq_cavity θ (fun I => (ω I).1) (fun I => (ω I).2) A
   have hI2'' : Integrable L (Measure.pi fun _ : {I : Finset ι // I.card = p} => μ) :=
     hI2'.congr (ae_of_all _ fun ω => by simp only [hL, Function.comp_apply]; congr!)
   have hGint : Integrable G (Measure.pi fun _ : {I : Finset ι // I.card = p} => μ) := by

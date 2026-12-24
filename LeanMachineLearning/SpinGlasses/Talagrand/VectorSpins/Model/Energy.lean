@@ -288,6 +288,15 @@ theorem measurable_skVectorFieldExponent_joint {α D : Type*} [MeasurableSpace �
       ?_))
   exact (((hξ w).comp measurable_snd).mul ((hξ w').comp measurable_snd)).mul measurable_const
 
+/-- The field exponent (1.371) of a random field is jointly measurable in the disorder and the
+spin. -/
+theorem measurable_skVectorFieldExponent_uncurry {α D Ω : Type*} [MeasurableSpace α] [Fintype D]
+    [MeasurableSpace Ω] (ξ : α → D → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u)) (β : ℝ)
+    (ρ q : D → D → ℝ) {y : Ω → D → ℝ} (hy : ∀ u, Measurable fun ω => y ω u) :
+    Measurable fun p : Ω × α => skVectorFieldExponent ξ β ρ q (y p.1) p.2 :=
+  (measurable_skVectorFieldExponent_joint ξ hξ β ρ q).comp (f := fun p : Ω × α => (y p.1, p.2))
+    ((measurable_pi_iff.2 fun u => (hy u).comp measurable_fst).prodMk measurable_snd)
+
 /-- Unfolding `skVectorFieldExponent` when the field is scaled by `β`. -/
 theorem skVectorFieldExponent_mul_left {α D : Type*} [Fintype D] (ξ : α → D → ℝ) (β : ℝ)
     (ρ q : D → D → ℝ) (y : D → ℝ) (a : α) :

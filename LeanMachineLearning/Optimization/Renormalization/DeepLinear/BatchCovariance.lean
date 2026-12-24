@@ -29,7 +29,7 @@ are replaced by one.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
+open Matrix MeasureTheory ProbabilityTheory
 open scoped NNReal
 
 namespace NeuralNetwork

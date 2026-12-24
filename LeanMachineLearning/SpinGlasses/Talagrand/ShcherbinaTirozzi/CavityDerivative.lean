@@ -382,6 +382,17 @@ private noncomputable def cavityEnergyDeriv₂ (u : ℝ → ℝ) (s : ℝ) :
 private noncomputable def cavityCoeff (N M : ℕ) (α β : ℝ) : Fin M ⊕ Unit → ℝ :=
   Sum.elim (fun _ => (Real.sqrt (N + 1))⁻¹ * α) fun _ => β
 
+/-- The derivatives of the energy in one coordinate are measurable. -/
+private theorem measurable_cavityEnergyDeriv (u : ℝ → ℝ) (s : ℝ) (j : Fin M ⊕ Unit) :
+    Measurable (uncurry (cavityEnergyDeriv (N := N) u s j)) ∧
+      Measurable (uncurry (cavityEnergyDeriv₂ (N := N) u s j)) := by
+  have hlast : Measurable fun q : CavDis[N, M] × ℝ^(N + 1) => q.2 (Fin.last N) :=
+    (measurable_cavity_coord _).comp measurable_snd
+  rcases j with k | ⟨⟩
+  exacts [⟨((measurable_deriv u).comp (measurable_cavity_field s k)).mul hlast,
+    ((measurable_deriv (deriv u)).comp (measurable_cavity_field s k)).mul (hlast.pow_const 2)⟩,
+    ⟨hlast, measurable_const⟩]
+
 private theorem isStdGaussianCoord_cavityCoord (j : Fin M ⊕ Unit) :
     IsStdGaussianCoord cavLaw[N, M, 1] (cavityCoord j) (cavityLine j) := by
   rcases j with k | ⟨⟩
@@ -549,12 +560,10 @@ private theorem hasDerivAt_integral_integral_pi_cavity_standardized [LinearOrder
   obtain ⟨C₀, hC1, hCD, hCD₂, hCr, hconf⟩ := exists_cavity_energy_bounds M N κ h hrr hu1 hu0 hD D₂
   have hlast : Measurable fun q : CavDis[N, M] × ℝ^(N + 1) => q.2 (Fin.last N) :=
     (measurable_cavity_coord _).comp measurable_snd
-  have hsqrt : Measurable fun w : CavDis[N, M] => ((Real.sqrt r * w.1, w.2) : CavDis[N, M]) := by
-    fun_prop
+  have hsqrt : Measurable fun w : CavDis[N, M] => (√r * w.1, w.2) := by fun_prop
   have hC₂ {y z : ℝ} {x : ℝ^(N + 1)} (hy : |y| ≤ C₀) (hz : |z| ≤ 1 * (1 + ‖x‖) ^ 2) :
-      |y * z| ≤ C₀ * (1 + ‖x‖) ^ 2 := by
-    rw [abs_mul]
-    exact mul_le_mul hy (hz.trans_eq (one_mul _)) (abs_nonneg _) ((abs_nonneg _).trans hy)
+      |y * z| ≤ C₀ * (1 + ‖x‖) ^ 2 :=
+    abs_mul_le_mul_of_abs_le hy (hz.trans_eq (one_mul _))
   have hs01 {s} (hs : s ∈ Set.Icc (t / 2) ((1 + t) / 2)) : 0 < s ∧ s < 1 :=
     ⟨by linarith only [hs.1, ht0], by linarith only [hs.2, ht1]⟩
   have hline := hasDerivAt_cavity_energy_line (N := N) (M := M) (κ := κ) (h := h) (r := r)
@@ -569,8 +578,10 @@ private theorem hasDerivAt_integral_integral_pi_cavity_standardized [LinearOrder
     (fun s _ => (measurable_cavity_exponent (fun _ => hu1.continuous.measurable) s).comp
       ((hsqrt.comp measurable_fst).prodMk measurable_snd))
     (v := fun _ _ x => ((r : ℝ) - rBar) / 2 * x (Fin.last N) ^ 2)
-    (fun _ _ => (hlast.pow_const 2).const_mul _) (a := cavityEnergyDeriv u) (fun s _ j => ?_)
-    (fun j => ?_) (b' := fun s => cavityCoeff N M (1 / (2 * Real.sqrt s))
+    (fun _ _ => (hlast.pow_const 2).const_mul _) (a := cavityEnergyDeriv u)
+    (fun s _ j => (measurable_cavityEnergyDeriv u s j).1)
+    (fun j => (measurable_cavityEnergyDeriv u t j).2)
+    (b' := fun s => cavityCoeff N M (1 / (2 * Real.sqrt s))
       (-(Real.sqrt r / (2 * Real.sqrt (1 - s))))) (fun w x s hs => ?_)
     (fun j w x τ => (hline j w x τ).1) (fun j w x τ => (hline j w x τ).2)
     (fun s hs => abs_cavityCoeff_le ht0 ht1 hs.1 hs.2 r) (zero_le_one.trans hC1)
@@ -579,15 +590,10 @@ private theorem hasDerivAt_integral_integral_pi_cavity_standardized [LinearOrder
     (fun s hs w x => (hconf s (hs01 hs).1.le (hs01 hs).2.le w x).1)
     (fun s hs w x => (hconf s (hs01 hs).1.le (hs01 hs).2.le w x).2) hf hfb).2
   · rcases j with k | ⟨⟩
-    exacts [(measurable_pi_apply (Fin.last N)).comp ((measurable_pi_apply k).comp
-      (measurable_fst.comp measurable_snd)), measurable_fst]
+    exacts [show Measurable fun w : CavDis[N, M] => w.2.1 k (Fin.last N) by fun_prop,
+      measurable_fst]
   · rcases j with k | ⟨⟩
     exacts [(cavity_disorder_size_bounds w).2.2.2.2 k, (cavity_disorder_size_bounds w).2.1]
-  · rcases j with k | ⟨⟩
-    exacts [((measurable_deriv u).comp (measurable_cavity_field s k)).mul hlast, hlast]
-  · rcases j with k | ⟨⟩
-    exacts [((measurable_deriv (deriv u)).comp (measurable_cavity_field t k)).mul
-      (hlast.pow_const 2), measurable_const]
   · refine (hasDerivAt_neg_shcherbinaTirozziCavityHamiltonian κ h r rBar _ (fun _ => hu1) w.2.1
       w.2.2 x (hs01 hs).1 (hs01 hs).2).congr_deriv ?_
     simp only [Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, cavityCoeff,
@@ -659,9 +665,8 @@ theorem hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity [LinearOrder R] 
     dsimp only [cavityEnergyDeriv, cavityEnergyDeriv₂, V, T]
     ring
   have hε (w : CavDis[N, M]) : (fun x => cavityEnergyDeriv₂ u t (.inr ()) w x +
-      cavityEnergyDeriv u t (.inr ()) w x ^ 2) = fun x => x (Fin.last N) ^ 2 := by
-    funext x
-    exact zero_add _
+      cavityEnergyDeriv u t (.inr ()) w x ^ 2) = fun x => x (Fin.last N) ^ 2 :=
+    funext fun _ => zero_add _
   have hGm := measurable_cavity_exponent (N := N) (κ := κ) (h := h) (r := r) (rBar := rBar)
     (fun _ : Fin M => hum) t
   have hDm {φ : CavDis[N, M] → ℝ^(N + 1) → ℝ} (hφ : Measurable (uncurry φ)) :
@@ -708,8 +713,9 @@ theorem hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity [LinearOrder R] 
     linarith only [h2]
   simp only [Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, hV,
     replicaDiff_const_mul, integral_const_mul, hb₁]
-  rw [integral_add (i₃.const_mul _) ((i₄.const_mul _).div_const 2), integral_div,
-    integral_const_mul, integral_const_mul, Finset.mul_sum]
+  have h₃₄ := integral_add (i₃.const_mul (r : ℝ)) ((i₄.const_mul rBar).div_const 2)
+  rw [integral_div, integral_const_mul, integral_const_mul] at h₃₄
+  rw [h₃₄, Finset.mul_sum]
   have hk (k) : ((N : ℝ) + 1)⁻¹ * ∫ p, (replicaDiff (G t p) f (V k p) / 2 +
       replicaPairAverage (G t p) f (fun a b => U k p a * U k p b)) ∂P =
         ((N : ℝ) + 1)⁻¹ / 2 * ((∫ p, replicaDiff (G t p) f (V k p) ∂P) +

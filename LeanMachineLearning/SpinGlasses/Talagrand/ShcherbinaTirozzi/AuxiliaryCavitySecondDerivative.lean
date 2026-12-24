@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.SmoothingDerivatives
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaNormalizedMarksWeightedBound
@@ -12,6 +13,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlap
 import TauCeti.Analysis.Calculus.Deriv.Second
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityMarked
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 
 /-!
 # The Shcherbina--Tirozzi model: weighted auxiliary cavity derivatives
@@ -25,7 +27,7 @@ observable is a product of last spins; the observables of Theorem 3.2.14 carry f
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
-open scoped Matrix NNReal Topology SpinGlasses.DisorderNotation
+open scoped Matrix NNReal Topology SpinGlasses.DisorderNotation SpinGlasses.ConstraintOverlaps
 
 namespace SpinGlasses
 
@@ -125,10 +127,10 @@ theorem exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_le
       (1 - v₀) * |iteratedDeriv 2 (shcherbinaTirozziAuxCavityMarked N M κ h r rBar t q ρ u f d) v₀|
         ≤ 2 * A⁻¹ ^ 2 * T := by
     rw [h2.iteratedDeriv_eq 2, TauCeti.iteratedDeriv_comp_mul_left]
-    change (1 - v₀) * |A⁻¹ ^ 2 * iteratedDeriv 2 J (A⁻¹ * v₀)| ≤ _
-    rw [abs_mul, abs_of_nonneg (sq_nonneg A⁻¹), show 1 - v₀ = 2 * (1 - A) by rw [hA_def]; ring]
-    refine (mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 2 * A⁻¹ ^ 2)).trans_eq' ?_
-    ring
+    beta_reduce
+    rw [smul_eq_mul, abs_mul, abs_of_nonneg (sq_nonneg A⁻¹),
+      show 1 - v₀ = 2 * (1 - A) by rw [hA_def]; ring]
+    exact (mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ 2 * A⁻¹ ^ 2)).trans_eq' (by ring)
   exact (hscale hWeighted hlocal).trans_eq (by dsimp only [ℓ]; rw [Finset.card_univ]; field_simp)
 
 /-- The unmarked moment of a product of last spins times two centered truncated overlaps is of
@@ -143,15 +145,11 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_abs_mul_prod_last_mul_overlap
     ∀ {u : ℝ → ℝ}, ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) → -D ≤ u 0 →
     Differentiable ℝ u → Differentiable ℝ (deriv u) →
     (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
-    ∀ (a : I → R) (i j k l : R),
-    let P_full := (Measure.pi fun _ : Fin (M + 1) =>
-      Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-    let G_full (p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) :=
-      (volume : Measure (ℝ^(N + 1))).tilted fun x =>
-        -shcherbinaTirozziHamiltonian κ h (fun _ => u) p.1 p.2 x
-    let ρ := ∫ p, ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 ∂(G_full p) ∂P_full
-    let q := ∫ p, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂(G_full p)) ^ 2 ∂P_full
+    ∀ (a : I → R) (i j k l : R) {ρ q : ℝ},
+    ∫ d : Dis[N + 1, M + 1], ∫ x, ((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2
+      ∂(gibbs[κ, h, fun _ => u, d]) ∂law[N + 1, M + 1] = ρ →
+    ∫ d : Dis[N + 1, M + 1], ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ x, x i ∂(gibbs[κ, h, fun _ => u, d])) ^ 2
+      ∂law[N + 1, M + 1] = q →
     ∀ {v₀ : ℝ}, v₀ ∈ Icc (0 : ℝ) 1 →
     ∫ w, ∫ σ : R → ℝ^(N + 1) × ℝ, |(∏ z, (σ (a z)).1 (Fin.last N)) *
           (cavOverlap[N, t, (σ i).1, (σ j).1] - if i = j then ρ else q) *
@@ -166,21 +164,22 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_abs_mul_prod_last_mul_overlap
     exists_integral_shcherbinaTirozziAuxCavity_prod_last_sq_le I κ₀ h₀ D B_r hκ₀
   refine ⟨K_cov * Real.sqrt K_y, by positivity, ?_⟩
   intro N M κ h hκ hh r rBar hrr hr hdiff t ht hM hN u hconc hu₀ huD₀ hu1 hu2 hDu hD₂ a i j k l
-    P_full G_full ρ q v₀ hv
+    ρ q hρ' hq' v₀ hv
   have hκpos := hκ₀.trans_le hκ
   have hgrow := neg_mul_one_add_abs_le_of_abs_deriv_le hu1 hDu huD₀
   obtain ⟨hq, hqρ, hρQ, -⟩ := hphys N (M + 1) κ h D u hκ hh hM hconc hu₀ hgrow hu1 hu2 hDu hD₂
+  rw [hq'] at hq hqρ
+  rw [hρ'] at hqρ hρQ
   obtain ⟨hYLp, hYi, hYb⟩ := hlast (J := R) N M κ h t v₀ q ρ rBar r u D a
     hκ hh ht hv hrr hr (Nat.le_succ M |>.trans hM) hconc hu₀ hu1 hu2 hDu hD₂
   have hc (i j : R) := integral_integral_pi_overlap_shcherbinaTirozziCavity_one
     (N := N) (M := M + 1) (h := h) (r := (r : ℝ)) (rBar := rBar)
-    hκpos (fun _ => hu1.continuous.measurable) (fun _ => hu₀) i j P_full (gaussianReal 0 r)
-  have hcb (i j : R) : |(if i = j then ρ else q)| ≤ Q := by
-    split
-    · rw [abs_of_nonneg (hq.trans hqρ)]
-      exact hρQ
-    · rw [abs_of_nonneg hq]
-      exact hqρ.trans hρQ
+    hκpos (fun _ => hu1.continuous.measurable) (fun _ => hu₀) i j
+    law[N + 1, M + 1] (gaussianReal 0 r)
+  dsimp only at hc
+  rw [hρ', hq'] at hc
+  have hcb (i j : R) : |if i = j then ρ else q| ≤ Q :=
+    abs_ite_le_of_nonneg hq hqρ hρQ
   have hb := (hmoment N M κ h t v₀ q ρ rBar r u i j k l (if i = j then ρ else q)
     (if k = l then ρ else q) hκ hh ht hv hq hqρ hρQ hrr hr hdiff hM hN hconc hu₀ hu1 hu2 hDu hD₂
     huD₀ (hc i j) (hc k l) (hcb i j) (hcb k l) (F := fun σ => ∏ z, (σ (a z)).1 (Fin.last N))
@@ -249,7 +248,7 @@ theorem exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_prod_last_le
         K_cov / ((N : ℝ) + 1) := by
     rw [shcherbinaTirozziAuxCavityMarked_zero_order]
     exact hmoment hκ hh r hrr hr hdiff ht hM hN hconc hu₀ huD₀ hu1 hu2 hDu hD₂
-      (fun z => e (a z)) i j k l hv
+      (fun z => e (a z)) i j k l (ρ := ρ) (q := q) rfl rfl hv
   have hw := hweighted hκpos r hrr ht.1 ht.2 hu₀ hud huD hfm hf_b d hd hq hgap hv₀ hCov
   exact hw.trans_eq (by rw [mul_div_assoc])
 

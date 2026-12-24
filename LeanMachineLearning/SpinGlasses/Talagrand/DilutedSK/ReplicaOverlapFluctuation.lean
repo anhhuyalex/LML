@@ -112,7 +112,9 @@ theorem integral_sq_sub_integral_gibbs_overlap_le {T : Type v} [MeasurableSpace 
       (fun I => (ω I).2) f hf hb hd hdd ht.1 (le_trans (by gcongr; exact ht.2) hlam₀w) rfl).2
     simp only [integral_const_mul, ← mul_sub, mul_pow] at h
     have h' := mul_le_mul_of_nonneg_left h (sq_nonneg (Fintype.card ι : ℝ))
-    rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hNpos.ne', one_pow, one_mul] at h'
+    have hcancel (x : ℝ) :
+        (Fintype.card ι : ℝ) ^ 2 * ((Fintype.card ι : ℝ)⁻¹ ^ 2 * x) = x := by field_simp
+    rw [hcancel] at h'
     refine h'.trans (le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_right hKv hNpos.le))
     field_simp
 

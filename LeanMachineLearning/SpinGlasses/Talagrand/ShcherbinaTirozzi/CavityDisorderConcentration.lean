@@ -252,8 +252,10 @@ private theorem norm_cavity_field_direction_le {N : ℕ} (h y : ℝ) {t A : ℝ}
     rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs]
     exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (by linarith [sq_nonneg y]))
       (abs_nonneg h)
-  · rw [norm_smul, PiLp.norm_single, norm_one, mul_one, norm_mul,
-      Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_eq_abs]
+  · have hn : ‖(√(1 - t) * y) • EuclideanSpace.single (Fin.last N) (1 : ℝ)‖ = √(1 - t) * |y| := by
+      simp only [norm_smul, PiLp.norm_single, norm_one, mul_one, norm_mul, Real.norm_eq_abs,
+        abs_of_nonneg (Real.sqrt_nonneg _)]
+    rw [hn]
     exact mul_le_mul (Real.sqrt_le_one.2 (by linarith)) (Real.abs_le_sqrt (by linarith))
       (abs_nonneg _) zero_le_one
 
@@ -537,9 +539,8 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
     simpa only [mul_one, pow_one] using h1
   have hf2 := integral_sq_two_mul_inv_mul_inner_sub_self_le (hid.integrable one_le_two) hb.symm
     hκ₀ hκ (ν := (N : ℝ) + 1) (by positivity) hbary (by
-      rw [hG]
       exact (integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le hκ0 hrr ht1 hu hu0 g g₀
-        (norm_nonneg b)
+        hG (norm_nonneg b)
         (fun x z => by rw [← inner_sub_right]; exact abs_real_inner_le_norm _ _) 1).2)
   exact sq_integral_mul_cavityDisorderDerivative_le hκ₀ hκ hh hrr ht0 ht1 hM hu hu0 hD1 hD2
     Δy g Δg g₀ Δg₀ (G 0) hG (memLp_const_mul_inner_sub_self hid b _)

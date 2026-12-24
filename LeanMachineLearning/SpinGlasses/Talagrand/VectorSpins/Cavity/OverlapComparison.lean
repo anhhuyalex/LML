@@ -88,7 +88,7 @@ theorem skVectorCavityAverage_two_le_exp_mul_endpoint {d N : ℕ} {Ω : Type*} [
     (hq2 : ∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2) (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
     {P : Measure Ω} [IsProbabilityMeasure P]
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
-    (hn : SKVectorCavityGaussianData P N d β q g g' Y)
+    (hn : SKVectorCavityGaussianData P N β q g g' Y)
     (F : (Fin 2 → Fin (N + 1) → α) → ℝ) (hF : Measurable F) {M : ℝ}
     (hFb : ∀ σ, |F σ| ≤ M) (hF0 : ∀ σ, 0 ≤ F σ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ : Option (Option (Fin 2)) →
@@ -126,7 +126,7 @@ theorem skVectorCavityAverage_sq_le {d N : ℕ} {Ω : Type*} [MeasurableSpace Ω
       σ (some (some c')) := measurable_pi_iff.2 fun c' => measurable_pi_apply (some (some c'))
   have hHm : Measurable fun σ : Option (Option (Fin 2)) → Fin (N + 1) → α =>
       4 * (d : ℝ) ^ 2 * W fun c' => σ (some (some c')) := measurable_const.mul (hW.comp hrep)
-  have h := abs_skVectorCavityAverage_le (R := Fin 2) (P := P) μ ξ hξ hr hbound N β ρ q hgm hg'm
+  have h := abs_skVectorCavityAverage_le (R := Fin 2) (P := P) μ ξ hξ hbound N β ρ q hgm hg'm
     hYm t
     (fun σ => (F fun c' => σ (some (some c'))) ^ 2)
     (fun σ => 4 * (d : ℝ) ^ 2 * W fun c' => σ (some (some c'))) hHm
@@ -149,7 +149,7 @@ theorem skVectorCavityAverage_one_le_zero_add_deriv {d N : ℕ} {Ω : Type*} [Me
     (hq2 : ∑ u, ∑ v, q u v ^ 2 ≤ (d : ℝ) ^ 2) (hρ2 : ∑ u, ∑ v, ρ u v ^ 2 ≤ (d : ℝ) ^ 2)
     {P : Measure Ω} [IsProbabilityMeasure P]
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
-    (hn : SKVectorCavityGaussianData P N d β q g g' Y)
+    (hn : SKVectorCavityGaussianData P N β q g g' Y)
     (F W : (Fin 2 → Fin (N + 1) → α) → ℝ) (hF : Measurable F) (hW : Measurable W)
     {MF MW : ℝ} (hFb : ∀ σ, |F σ| ≤ MF) (hWb : ∀ σ, |W σ| ≤ MW)
     (hW0 : ∀ σ, 0 ≤ W σ) (hFW : ∀ σ, F σ ^ 2 ≤ 4 * (d : ℝ) ^ 2 * W σ) :
@@ -178,23 +178,13 @@ theorem skVectorCavityAverage_one_le_zero_add_deriv {d N : ℕ} {Ω : Type*} [Me
           (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) s)) ∂P :=
     fun F' hF' s => skVectorCavityAverage_old μ ξ hξ hbound β ρ q F' hF' s
   have hcont : Continuous φ := continuous_skVectorCavityAverage μ ξ hξ hbound β ρ q F hF hFb hn
-  have hdiffOn : DifferentiableOn ℝ φ (Set.Ioo 0 1) := fun s hs =>
-    (hasDerivAt_skVectorCavityAverage μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q hq F hF hFb
-      hn.hasGaussianLaw hn.measurable_old_coupling hn.measurable_new_coupling hn.measurable_field
-        hn.integral_coupling_mul_coupling hn.integral_field_mul_field
-        hn.integral_coupling_mul_field hn.integral_old_coupling
-      hn.integral_new_coupling hn.integral_field hs.1 hs.2).differentiableAt.differentiableWithinAt
-  obtain ⟨c, hc, hcd⟩ := exists_deriv_eq_slope φ zero_lt_one hcont.continuousOn hdiffOn
   rw [hold F hF 1, hold F hF 0]
-  have h1 : φ 1 ≤ φ 0 + |deriv φ c| := by
-    linarith [le_abs_self (deriv φ c)]
-  refine h1.trans ?_
-  have h378 := abs_deriv_skVectorCavityAverage_le_sqrt μ ξ hξ hbound β ρ q hq hq2 hρ2 F hF hFb
-    hn.hasGaussianLaw hn.measurable_old_coupling hn.measurable_new_coupling hn.measurable_field
-      hn.integral_coupling_mul_coupling hn.integral_field_mul_field hn.integral_coupling_mul_field
-      hn.integral_old_coupling
-    hn.integral_new_coupling hn.integral_field hc.1 hc.2
-  refine add_le_add le_rfl (h378.trans ?_)
+  refine sub_le_iff_le_add'.1 ((le_abs_self _).trans
+    (abs_sub_le_of_forall_Ioo_exists_hasDerivAt hcont.continuousOn fun c hc => ⟨deriv φ c,
+      (hasDerivAt_skVectorCavityAverage μ ξ hξ hbound N β ρ q hq F hF hFb hn hc.1
+        hc.2).differentiableAt.hasDerivAt, ?_⟩))
+  refine (abs_deriv_skVectorCavityAverage_le_sqrt μ ξ hξ hbound β ρ q hq hq2 hρ2 F hF hFb hn hc.1
+    hc.2).trans ?_
   have hgm := hn.measurable_old_coupling
   have hg'm := hn.measurable_new_coupling
   have hYm := hn.measurable_field

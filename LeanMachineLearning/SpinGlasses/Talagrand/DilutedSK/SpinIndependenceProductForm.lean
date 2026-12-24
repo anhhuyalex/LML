@@ -177,7 +177,7 @@ theorem integrable_prod_pow_integral {p : ℕ} {θ : T → (Fin p → ℝ) → �
 
 /-- `integral_prod_overlaps_eq` averaged over the disorder:
 `E⟨∏_s R_s⟩ = N^{-|S|} ∑_{i : S → ι} E ∏_j (∫ ∏_s f j s (τ_{i s}) d G¹)^{m j}`. -/
-theorem integral_integral_prod_overlaps_eq [Fintype S] [DecidableEq S] {p : ℕ}
+private theorem integral_integral_prod_overlaps_eq [Fintype S] [DecidableEq S] {p : ℕ}
     {θ : T → (Fin p → ℝ) → ℝ} {w : ℝ≥0} [MeasurableSpace T]
     (hθm : Measurable (Function.uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
     {f : J → S → ℝ → ℝ} {D : ℝ} (hfm : ∀ j s, Measurable (f j s)) (hb : ∀ j s x, |f j s x| ≤ D)
@@ -199,7 +199,7 @@ theorem integral_integral_prod_overlaps_eq [Fintype S] [DecidableEq S] {p : ℕ}
 
 /-- `integral_overlap_eq` averaged over the disorder:
 `E⟨R_s⟩ = N⁻¹ ∑_i E ∏_j (∫ f j s (τ_i) d G¹)^{m j}`. -/
-theorem integral_integral_overlap_eq {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} {w : ℝ≥0}
+private theorem integral_integral_overlap_eq {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} {w : ℝ≥0}
     [MeasurableSpace T] (hθm : Measurable (Function.uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
     {f : J → S → ℝ → ℝ} {D : ℝ} (hfm : ∀ j s, Measurable (f j s)) (hb : ∀ j s x, |f j s x| ≤ D)
     (s : S) (P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T))) [IsFiniteMeasure P] :

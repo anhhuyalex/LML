@@ -18,6 +18,7 @@ The derivatives of `exp ∘ u`, divided by `exp ∘ u`, are polynomials in the d
 * `iteratedDeriv_exp_comp_one_two_div`: the first two such ratios are `u'` and `u'' + u'²`.
 * `prod_iteratedDeriv_one_exp_comp_div`, `prod_iteratedDeriv_two_exp_comp_div`: products of such
   ratios with two first derivatives or one second derivative.
+* `hasDerivAt_iteratedDeriv_succ_exp_comp`: the derivative of the Leibniz formula for `exp ∘ u`.
 * `exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le`: if the derivatives of orders
   `1, …, n` of `u` are bounded by `D`, then `|(exp ∘ u)⁽ʲ⁾| ≤ C exp ∘ u` for `j ≤ n`, with `C`
   depending only on `n` and `D`.
@@ -72,6 +73,89 @@ theorem prod_iteratedDeriv_two_exp_comp_div {ι : Type*} [Fintype ι] [Decidable
     rw [ite_eq_right hk, iteratedDeriv_zero, div_self (Real.exp_pos _).ne']]
   simp only [ite_true, (iteratedDeriv_exp_comp_one_two_div hu hu' _).2]
 
+/-- **The derivative of the Leibniz formula for `exp ∘ u`.** If the derivatives of `u` of orders
+below `k + 2` and those of `exp ∘ u` of orders below `k + 1` are differentiable, then the derivative
+of order `k + 1` of `exp ∘ u` is differentiable, although the derivative of order `k + 2` of `u` can
+be discontinuous. -/
+theorem hasDerivAt_iteratedDeriv_succ_exp_comp {k : ℕ} {u : ℝ → ℝ}
+    (hd : ∀ j < k + 2, Differentiable ℝ (iteratedDeriv j u))
+    (hW : ∀ j < k + 1, Differentiable ℝ (iteratedDeriv j (Real.exp ∘ u))) (x : ℝ) :
+    HasDerivAt (iteratedDeriv (k + 1) (Real.exp ∘ u))
+      (∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) *
+        (iteratedDeriv (i + 2) u x * iteratedDeriv (k - i) (Real.exp ∘ u) x +
+          iteratedDeriv (i + 1) u x * iteratedDeriv (k - i + 1) (Real.exp ∘ u) x)) x := by
+  have hu : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hd 0 (by omega)
+  have hfirst : deriv (Real.exp ∘ u) = fun x => deriv u x * (Real.exp ∘ u) x :=
+    funext fun x => ((hu x).hasDerivAt.exp.deriv).trans (mul_comm _ _)
+  have hcu : ContDiff ℝ k (deriv u) :=
+    contDiff_of_differentiable_iteratedDeriv (n := (k : ℕ∞)) fun j hj => by
+      have hjk : j ≤ k := by exact_mod_cast hj
+      rw [← iteratedDeriv_succ']
+      exact hd _ (by omega)
+  have hcW : ContDiff ℝ k (Real.exp ∘ u) :=
+    contDiff_of_differentiable_iteratedDeriv (n := (k : ℕ∞)) fun j hj =>
+      hW j (Nat.lt_succ_of_le (by exact_mod_cast hj))
+  have hprod : iteratedDeriv (k + 1) (Real.exp ∘ u) = fun x => ∑ i ∈ Finset.range (k + 1),
+      (k.choose i : ℝ) * (iteratedDeriv (i + 1) u x * iteratedDeriv (k - i) (Real.exp ∘ u) x) := by
+    funext x
+    rw [iteratedDeriv_succ', hfirst, iteratedDeriv_fun_mul hcu.contDiffAt hcW.contDiffAt]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [iteratedDeriv_succ', mul_assoc]
+  rw [hprod]
+  refine HasDerivAt.fun_sum fun i hi => ?_
+  have hir : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  have hdi := ((hd (i + 1) (by omega)) x).hasDerivAt
+  have hdw := ((hW (k - i) (by omega)) x).hasDerivAt
+  have hi_order : 1 + (i + 1) = i + 2 := by omega
+  simpa only [← iteratedDeriv_succ, add_comm, Pi.mul_apply, hi_order] using
+    (hdi.mul hdw).const_mul (k.choose i : ℝ)
+
+/-- The derivative of order `n + 1` of `exp ∘ u` is bounded relative to `exp ∘ u` if the derivatives
+of `u` are bounded by `D` and the lower derivatives of `exp ∘ u` have the relative bound `C`. The
+constant comes from the `2 ^ k` terms of the Leibniz formula, each of which is at most `2 D C`. -/
+private theorem abs_iteratedDeriv_succ_exp_comp_le {n : ℕ} {u : ℝ → ℝ} {C D : ℝ} (hC : 1 ≤ C)
+    (hd : ∀ j < n + 1, Differentiable ℝ (iteratedDeriv j u))
+    (hD : ∀ j, 1 ≤ j → j ≤ n + 1 → ∀ x, |iteratedDeriv j u x| ≤ D)
+    (hW : ∀ j < n, Differentiable ℝ (iteratedDeriv j (Real.exp ∘ u)))
+    (hB : ∀ j ≤ n, ∀ x, |iteratedDeriv j (Real.exp ∘ u) x| ≤ C * Real.exp (u x)) :
+    Differentiable ℝ (iteratedDeriv n (Real.exp ∘ u)) ∧ ∀ x,
+      |iteratedDeriv (n + 1) (Real.exp ∘ u) x| ≤ 2 ^ n * (2 * D * C) * Real.exp (u x) := by
+  have hD₀ : 0 ≤ D := (abs_nonneg _).trans (hD 1 le_rfl (by omega) 0)
+  cases n with
+  | zero =>
+    have hu : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hd 0 (by omega)
+    have he (x : ℝ) : HasDerivAt (Real.exp ∘ u) (Real.exp (u x) * deriv u x) x :=
+      (hu x).hasDerivAt.exp
+    refine ⟨iteratedDeriv_zero (f := Real.exp ∘ u) ▸ fun x => (he x).differentiableAt, fun x => ?_⟩
+    have h1 : |deriv u x| ≤ D := by simpa only [iteratedDeriv_one] using hD 1 le_rfl le_rfl x
+    simp only [zero_add, iteratedDeriv_one, (he x).deriv, abs_mul, Real.abs_exp]
+    rw [mul_comm]
+    refine mul_le_mul_of_nonneg_right (h1.trans ?_) (Real.exp_pos _).le
+    nlinarith
+  | succ k =>
+    have hder := hasDerivAt_iteratedDeriv_succ_exp_comp hd hW
+    refine ⟨fun x => (hder x).differentiableAt, fun x => ?_⟩
+    rw [iteratedDeriv_succ, (hder x).deriv]
+    have hterm (i : ℕ) (hi : i ∈ Finset.range (k + 1)) : |(k.choose i : ℝ) *
+        (iteratedDeriv (i + 2) u x * iteratedDeriv (k - i) (Real.exp ∘ u) x +
+          iteratedDeriv (i + 1) u x * iteratedDeriv (k - i + 1) (Real.exp ∘ u) x)| ≤
+        (k.choose i : ℝ) * (2 * D * C * Real.exp (u x)) := by
+      have hir : i ≤ k := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+      rw [abs_mul, Nat.abs_cast]
+      refine mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans ?_) (Nat.cast_nonneg _)
+      rw [abs_mul, abs_mul]
+      have ha := mul_le_mul (hD (i + 2) (by omega) (by omega) x) (hB (k - i) (by omega) x)
+        (abs_nonneg _) hD₀
+      have hb := mul_le_mul (hD (i + 1) (by omega) (by omega) x) (hB (k - i + 1) (by omega) x)
+        (abs_nonneg _) hD₀
+      exact (add_le_add ha hb).trans_eq (by ring)
+    have hsum : ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) = 2 ^ k := by
+      exact_mod_cast Nat.sum_range_choose k
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum hterm).trans ?_)
+    rw [← Finset.sum_mul, hsum, ← mul_assoc]
+    have h2 : (2 : ℝ) ^ k ≤ 2 ^ (k + 1) := pow_le_pow_right₀ one_le_two (Nat.le_succ k)
+    gcongr
+
 /-- Bounded positive-order derivatives of a real function give relative bounds on the
 derivatives of its exponential. The highest derivative can be discontinuous. -/
 theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ) :
@@ -88,101 +172,22 @@ theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ
     exact (abs_of_pos (Real.exp_pos (u x))).le
   | succ n ih =>
     obtain ⟨C, hC, hAll⟩ := ih
-    set B : ℝ := match n with
-      | 0 => max D 0
-      | k + 1 => (∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ)) * (2 * max D 0 * C) with hBdef
-    have hB₀ : 0 ≤ B := by
-      rw [hBdef]
-      cases n <;> positivity
-    refine ⟨C + B, by linarith, fun u hd hD => ?_⟩
-    let W := Real.exp ∘ u
-    change (∀ j < n + 1, Differentiable ℝ (iteratedDeriv j W)) ∧
-      ∀ j ≤ n + 1, ∀ x, |iteratedDeriv j W x| ≤ (C + B) * W x
-    have hW (x : ℝ) : 0 < W x := Real.exp_pos _
+    refine ⟨C + 2 ^ n * (2 * max D 0 * C), by
+      have : 0 ≤ 2 ^ n * (2 * max D 0 * C) := by positivity
+      linarith, fun u hd hD => ?_⟩
     obtain ⟨hprev, hB⟩ := hAll u (fun j hj => hd j (by omega))
       (fun j hj hj' x => hD j hj (by omega) x)
-    have hu : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hd 0 (by omega)
-    have hD₀ : 0 ≤ D := (abs_nonneg _).trans (hD 1 le_rfl (by omega) 0)
-    have hfirst : deriv W = fun x => deriv u x * W x := by
-      funext x
-      exact ((hu x).hasDerivAt.exp.deriv).trans (mul_comm _ _)
-    have htop : Differentiable ℝ (iteratedDeriv n W) ∧
-        ∀ x, |iteratedDeriv (n + 1) W x| ≤ B * W x := by
-      cases n with
-      | zero =>
-        refine ⟨by
-          rw [iteratedDeriv_zero]
-          change Differentiable ℝ (fun x => Real.exp (u x))
-          exact hu.exp, fun x => ?_⟩
-        rw [iteratedDeriv_one, hfirst, abs_mul, abs_of_pos (hW x)]
-        simp only [hBdef, max_eq_left hD₀]
-        exact mul_le_mul_of_nonneg_right
-          (by simpa only [iteratedDeriv_one] using hD 1 le_rfl le_rfl x) (hW x).le
-      | succ k =>
-        have hcu : ContDiff ℝ k (deriv u) :=
-          contDiff_of_differentiable_iteratedDeriv (n := (k : ℕ∞)) fun j hj => by
-            rw [← iteratedDeriv_succ']
-            exact hd _ (by have : j ≤ k := by exact_mod_cast hj
-                           omega)
-        have hcW : ContDiff ℝ k W :=
-          contDiff_of_differentiable_iteratedDeriv (n := (k : ℕ∞)) fun j hj =>
-            hprev j (by have : j ≤ k := by exact_mod_cast hj
-                        omega)
-        have hprod (x : ℝ) : iteratedDeriv (k + 1) W x =
-            ∑ i ∈ Finset.range (k + 1),
-              (k.choose i : ℝ) * (iteratedDeriv (i + 1) u x * iteratedDeriv (k - i) W x) := by
-          rw [iteratedDeriv_succ', hfirst,
-            iteratedDeriv_fun_mul hcu.contDiffAt hcW.contDiffAt]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [iteratedDeriv_succ', mul_assoc]
-        let p (i : ℕ) (x : ℝ) := (k.choose i : ℝ) *
-          (iteratedDeriv (i + 2) u x * iteratedDeriv (k - i) W x +
-            iteratedDeriv (i + 1) u x * iteratedDeriv (k - i + 1) W x)
-        have hder (x : ℝ) : HasDerivAt (iteratedDeriv (k + 1) W)
-            (∑ i ∈ Finset.range (k + 1), p i x) x := by
-          rw [show iteratedDeriv (k + 1) W = _ from funext hprod]
-          refine HasDerivAt.fun_sum fun i hi => ?_
-          have hir : i ≤ k := by have := Finset.mem_range.mp hi; omega
-          have hdi := ((hd (i + 1) (by omega)) x).hasDerivAt
-          have hdw := ((hprev (k - i) (by omega)) x).hasDerivAt
-          have hi_order : 1 + (i + 1) = i + 2 := by omega
-          simpa only [p, ← iteratedDeriv_succ, add_comm, Pi.mul_apply, hi_order] using
-            (hdi.mul hdw).const_mul (k.choose i : ℝ)
-        refine ⟨fun x => (hder x).differentiableAt, fun x => ?_⟩
-        rw [iteratedDeriv_succ, (hder x).deriv]
-        calc
-          |∑ i ∈ Finset.range (k + 1), p i x|
-              ≤ ∑ i ∈ Finset.range (k + 1), |p i x| :=
-            Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (2 * D * C * W x) := by
-            apply Finset.sum_le_sum
-            intro i hi
-            have hir : i ≤ k := by have := Finset.mem_range.mp hi; omega
-            dsimp only [p]
-            rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
-            apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-            refine (abs_add_le _ _).trans ?_
-            rw [abs_mul, abs_mul]
-            have hu1 := hD (i + 2) (by omega) (by omega) x
-            have hu2 := hD (i + 1) (by omega) (by omega) x
-            have hw1 : |iteratedDeriv (k - i) W x| ≤ C * W x := hB _ (by omega) x
-            have hw2 : |iteratedDeriv (k - i + 1) W x| ≤ C * W x := hB _ (by omega) x
-            have ha := mul_le_mul hu1 hw1 (abs_nonneg _) hD₀
-            have hb := mul_le_mul hu2 hw2 (abs_nonneg _) hD₀
-            exact (add_le_add ha hb).trans_eq (by ring)
-          _ = B * W x := by
-            rw [← Finset.sum_mul]
-            simp only [hBdef, max_eq_left hD₀]
-            ring
-    obtain ⟨hDiff, hh⟩ := htop
+    obtain ⟨hDiff, htop⟩ := abs_iteratedDeriv_succ_exp_comp_le hC hd
+      (fun j hj hj' x => (hD j hj hj' x).trans (le_max_left D 0)) hprev hB
+    have hsum {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (x : ℝ) : A * Real.exp (u x) ≤
+        (A + B) * Real.exp (u x) ∧ B * Real.exp (u x) ≤ (A + B) * Real.exp (u x) :=
+      ⟨by gcongr; exact le_add_of_nonneg_right hB, by gcongr; exact le_add_of_nonneg_left hA⟩
     refine ⟨fun j hj => ?_, fun j hj x => ?_⟩
-    · rcases lt_or_eq_of_le (Nat.le_of_lt_succ hj) with h | rfl
-      · exact hprev j h
-      · exact hDiff
-    · rcases lt_or_eq_of_le hj with h | rfl
-      · exact (hB j (by omega) x).trans
-          (mul_le_mul_of_nonneg_right (by linarith) (hW x).le)
-      · exact (hh x).trans (mul_le_mul_of_nonneg_right (by linarith) (hW x).le)
+    · rcases (Nat.le_of_lt_succ hj).lt_or_eq with h | rfl
+      exacts [hprev j h, hDiff]
+    · have h1 := hsum (zero_le_one.trans hC) (by positivity : 0 ≤ 2 ^ n * (2 * max D 0 * C)) x
+      rcases hj.lt_or_eq with h | rfl
+      exacts [(hB j (by omega) x).trans h1.1, (htop x).trans h1.2]
 
 /-- For a real function bounded above, the derivatives of its exponential are bounded by a
 constant which depends only on the order and on the bounds of the derivatives of the function,

@@ -62,18 +62,16 @@ theorem sum_sq_sk_vector_trunc_overlap_le (N d : ℕ) (σ τ : Fin N → Fin d �
 
 section SpinBounds
 
-variable {α D : Type*} [Fintype D] {r : ℝ} (ξ : α → D → ℝ) (hr : 0 ≤ r)
+variable {α D : Type*} [Fintype D] {r : ℝ} (ξ : α → D → ℝ)
   (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ r)
-include hr hbound
+include hbound
 
-omit hr in
 /-- Each coordinate of a spin of squared radius at most `r` is at most `√r` in absolute value. -/
 theorem abs_spin_le (a : α) (u : D) : |ξ a u| ≤ Real.sqrt r := by
   refine Real.abs_le_sqrt ?_
   exact (Finset.single_le_sum (f := fun u => ξ a u ^ 2) (fun _ _ => sq_nonneg _)
     (Finset.mem_univ u)).trans (hbound a)
 
-omit hr in
 /-- The matrix `ξ a u ξ b v` of two spins of squared radius at most `r` has squared Frobenius norm
 at most `r²`. -/
 theorem sum_sum_sq_spin_mul_le (a b : α) : ∑ u, ∑ v, (ξ a u * ξ b v) ^ 2 ≤ r ^ 2 := by
@@ -88,23 +86,60 @@ theorem abs_spin_mul_le (a b : α) (u v : D) : |ξ a u * ξ b v| ≤ r := by
   calc |ξ a u| * |ξ b v| ≤ Real.sqrt r * Real.sqrt r :=
         mul_le_mul (abs_spin_le ξ hbound a u) (abs_spin_le ξ hbound b v) (abs_nonneg _)
           (Real.sqrt_nonneg _)
-    _ = r := Real.mul_self_sqrt hr
+    _ = r := Real.mul_self_sqrt ((Finset.sum_nonneg fun _ _ => sq_nonneg _).trans (hbound a))
+
+/-- The scalar product of two spins of squared radius at most `r` is at most `r`. -/
+theorem abs_sum_spin_mul_spin_le (a b : α) : |∑ u, ξ a u * ξ b u| ≤ r := by
+  have hr : 0 ≤ r := (Finset.sum_nonneg fun _ _ => sq_nonneg _).trans (hbound a)
+  refine abs_le_of_sq_le_sq ((Finset.sum_mul_sq_le_sq_mul_sq _ _ _).trans ?_) hr
+  rw [sq r]
+  exact mul_le_mul (hbound a) (hbound b) (Finset.sum_nonneg fun _ _ => sq_nonneg _) hr
+
+/-- **Cauchy--Schwarz in the spins**: the contraction of a matrix `Δ` against two spins of squared
+radius at most `r` is at most `r ‖Δ‖_F`. -/
+theorem abs_sum_sum_spin_mul_le_sqrt (a b : α) (Δ : D → D → ℝ) :
+    |∑ u, ∑ v, ξ a u * ξ b v * Δ u v| ≤ r * √(∑ u, ∑ v, Δ u v ^ 2) := by
+  have hr : 0 ≤ r := (Finset.sum_nonneg fun _ _ => sq_nonneg _).trans (hbound a)
+  rw [← Real.sqrt_sq hr, ← Real.sqrt_mul (sq_nonneg _), sq r]
+  refine Real.abs_le_sqrt ((Matrix.sq_sum_mul_mul_le (ξ a) (ξ b) Δ).trans ?_)
+  gcongr
+  exacts [hbound a, hbound b]
 
 /-- A double sum of spin products against a coefficient matrix `c` is at most `r ∑∑ |c|`. -/
-theorem abs_double_sum_spin_mul_le (a : α) (c : D → D → ℝ) :
-    |∑ w, ∑ w', ξ a w * ξ a w' * c w w'| ≤ ∑ w, ∑ w', r * |c w w'| := by
+theorem abs_double_sum_spin_mul_le (a b : α) (c : D → D → ℝ) :
+    |∑ w, ∑ w', ξ a w * ξ b w' * c w w'| ≤ ∑ w, ∑ w', r * |c w w'| := by
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun w _ => ?_)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun w' _ => ?_)
   rw [abs_mul]
-  exact mul_le_mul_of_nonneg_right (abs_spin_mul_le ξ hr hbound a a w w') (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_right (abs_spin_mul_le ξ hbound a b w w') (abs_nonneg _)
 
-omit hr hbound in
-/-- A double sum of spin products against a coefficient matrix is measurable in the spin. -/
+omit hbound in
+/-- A double sum of products of two spins against a coefficient matrix is measurable in the pair
+of spins. -/
 theorem measurable_double_sum_spin_mul [MeasurableSpace α]
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (c : D → D → ℝ) :
-    Measurable (fun a => ∑ w, ∑ w', ξ a w * ξ a w' * c w w') :=
+    Measurable (fun p : α × α => ∑ w, ∑ w', ξ p.1 w * ξ p.2 w' * c w w') :=
   Finset.measurable_sum _ fun w _ => Finset.measurable_sum _ fun w' _ =>
-    ((hξ w).mul (hξ w')).mul measurable_const
+    (((hξ w).comp measurable_fst).mul ((hξ w').comp measurable_snd)).mul_const _
+
+omit hbound in
+/-- The bilinear form of a symmetric matrix `c Δ` in two spins is symmetric in the spins. -/
+theorem mul_double_sum_spin_mul_comm {c : ℝ} {Δ : D → D → ℝ} (hΔ : ∀ u v, c * Δ u v = c * Δ v u)
+    (a b : α) :
+    c * ∑ u, ∑ v, ξ a u * ξ b v * Δ u v = c * ∑ u, ∑ v, ξ b u * ξ a v * Δ u v := by
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by
+    linear_combination ξ a v * ξ b u * hΔ v u
+
+omit hbound in
+/-- The quadratic form of a matrix `Δ₁` in one spin is that of `Δ` plus the correction by
+`Δ₁ - Δ`, written as one sum over the pairs of coordinates. -/
+theorem mul_double_sum_spin_mul_eq_add (c : ℝ) (Δ Δ₁ : D → D → ℝ) (a : α) :
+    c * ∑ u, ∑ v, ξ a u * ξ a v * Δ₁ u v = c * ∑ u, ∑ v, ξ a u * ξ a v * Δ u v +
+      ∑ j : D × D, c * (Δ₁ j.1 j.2 - Δ j.1 j.2) * (ξ a j.1 * ξ a j.2) := by
+  simp only [Fintype.sum_prod_type, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by ring
 
 end SpinBounds
 

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Decoupling
+public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Overlap
 
 /-!
 # The `t = 0` bound `ν₀(f) ≤ K(d)/N` (Talagrand, proof of Theorem 1.12.1)
@@ -52,107 +52,75 @@ theorem abs_integral_add_const_mul_le {Ω X : Type*} [MeasurableSpace Ω] [Measu
   rw [abs_mul, abs_of_nonneg hc]
   exact mul_le_mul_of_nonneg_left hB hc
 
-
-/-- **`ν₀(f) = O(1/N)`**, abstract form: for replicas `a, b` and a target `T` with `|T| ≤ d`
-whose centered last-site observable `ε^a_u ε^b_v - T` decouples from all bounded measurable
+/-- **`ν₀(f) = O(1/N)`**, abstract form: for replicas `a, b` and a target `T` with `|Tᵤᵥ| ≤ d`
+whose centered last-site observable `ε^a_u ε^b_v - Tᵤᵥ` decouples from all bounded measurable
 functions of the old sites at `t = 0` (hypothesis `hdec`), the Gibbs average of
-`f = (ε^a_u ε^b_v - T)(R^{u,v}_{a,b} - T)` over two replicas of the `N + 1` site system is at most
-`2 d² / (N + 1)` in absolute value, where `R^{u,v}_{a,b} = (N+1)⁻¹ ∑_{i ≤ N} ξ(σᵃᵢ)ᵤ ξ(σᵇᵢ)ᵥ`. -/
+`f = (ε^a_u ε^b_v - Tᵤᵥ)(R^{u,v}_{a,b} - Tᵤᵥ)` over two replicas of the `N + 1` site system is at
+most `2 d² / (N + 1)` in absolute value, where
+`R^{u,v}_{a,b} = (N+1)⁻¹ ∑_{i ≤ N} ξ(σᵃᵢ)ᵤ ξ(σᵇᵢ)ᵥ`. -/
 theorem abs_skVectorCavityAverage_zero_overlap_le {d N : ℕ} {Ω : Type*} [MeasurableSpace Ω]
     (μ : Measure α) [IsProbabilityMeasure μ] (ξ : α → Fin d → ℝ)
     (hξ : ∀ u, Measurable (fun a => ξ a u)) (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
     (ρ q : Fin d → Fin d → ℝ) {P : Measure Ω} [IsProbabilityMeasure P]
     {g : FinPairs N → Ω → ℝ} {g' : Fin N → Ω → ℝ} {Y : Fin d → Ω → ℝ}
     (hgm : ∀ p, Measurable (g p)) (hg'm : ∀ i, Measurable (g' i)) (hYm : ∀ u, Measurable (Y u))
-    (a b : Fin 2) (u v : Fin d) (T : ℝ) (hTb : |T| ≤ d)
+    (a b : Fin 2) (T : Fin d → Fin d → ℝ) (u v : Fin d) (hTb : |T u v| ≤ d)
     (hdec : ∀ Ψ : (Fin 2 → Fin N → α) → ℝ, Measurable Ψ →
       ∫ ω, ∫ σ : Fin 2 → Fin (N + 1) → α, Ψ (fun i j => σ i j.castSucc) *
-        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T)
+        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T u v)
         ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
           (skVectorCavityEnergy ξ N β ρ q (fun p => g p ω) (fun i => g' i ω)
             (fun w => Y w ω) 0)) ∂P = 0) :
     |∫ ω, ∫ σ : Fin 2 → Fin (N + 1) → α,
-        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T) *
-          (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T)
+        skVectorLastSpinDeviation ξ N a b T u v σ * skVectorOverlapDeviation ξ N a b T u v σ
         ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
           (skVectorCavityEnergy ξ N β ρ q (fun p => g p ω) (fun i => g' i ω)
             (fun w => Y w ω) 0)) ∂P| ≤ 2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1) := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  have hc0 : (0 : ℝ) ≤ ((N : ℝ) + 1)⁻¹ := by positivity
-  have hcN : ((N : ℝ) + 1)⁻¹ * N ≤ 1 := by
-    rw [inv_mul_le_iff₀ (by positivity)]
-    linarith
-  have hsp := abs_spin_mul_le ξ hr hbound
-  have hΨm : Measurable fun τ : Fin 2 → Fin N → α =>
-      ((N : ℝ) + 1)⁻¹ * ∑ i : Fin N, ξ (τ a i) u * ξ (τ b i) v - T := by
-    refine (measurable_const.mul (Finset.measurable_sum _ fun i _ => ?_)).sub measurable_const
-    exact ((hξ u).comp ((measurable_pi_apply i).comp (measurable_pi_apply a))).mul
-      ((hξ v).comp ((measurable_pi_apply i).comp (measurable_pi_apply b)))
-  have hΨb : ∀ τ : Fin 2 → Fin N → α,
-      |((N : ℝ) + 1)⁻¹ * ∑ i : Fin N, ξ (τ a i) u * ξ (τ b i) v - T| ≤ d + d := fun τ => by
-    refine (abs_sub _ _).trans (add_le_add ?_ hTb)
-    rw [abs_mul, abs_of_nonneg hc0]
-    calc ((N : ℝ) + 1)⁻¹ * |∑ i : Fin N, ξ (τ a i) u * ξ (τ b i) v| ≤
-          ((N : ℝ) + 1)⁻¹ * (N * d) := by
-          refine mul_le_mul_of_nonneg_left ?_ hc0
-          refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-          refine (Finset.sum_le_sum fun i _ => hsp (τ a i) (τ b i) u v).trans ?_
-          simp
-      _ = (((N : ℝ) + 1)⁻¹ * N) * d := by ring
-      _ ≤ 1 * d := mul_le_mul_of_nonneg_right hcN hr
-      _ = d := one_mul _
-  have hEm : Measurable fun σ : Fin 2 → Fin (N + 1) → α =>
-      ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v :=
-    ((hξ u).comp ((measurable_pi_apply _).comp (measurable_pi_apply a))).mul
-      ((hξ v).comp ((measurable_pi_apply _).comp (measurable_pi_apply b)))
-  have hWm : Measurable fun σ : Fin 2 → Fin (N + 1) → α =>
-      ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T := hEm.sub measurable_const
-  have hWb : ∀ σ : Fin 2 → Fin (N + 1) → α,
-      |ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T| ≤ d + d := fun σ =>
-    (abs_sub _ _).trans (add_le_add (hsp _ _ u v) hTb)
-  have hrestr : Measurable fun (σ : Fin 2 → Fin (N + 1) → α) (i : Fin 2) (j : Fin N) =>
-      σ i j.castSucc :=
-    measurable_pi_iff.2 fun i => measurable_pi_iff.2 fun j =>
-      (measurable_pi_apply _).comp (measurable_pi_apply i)
   have hEnm := measurable_skVectorCavityEnergy_joint ξ hξ N β ρ q hgm hg'm hYm 0
-  have hprob := fun ω => isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
+  have hprob := fun ω => isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hbound N β ρ q
     (fun p => g p ω) (fun i => g' i ω) (fun w => Y w ω) 0
-  have hpt : ∀ σ : Fin 2 → Fin (N + 1) → α,
-      (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T) *
-          (((N : ℝ) + 1)⁻¹ * ∑ i, ξ (σ a i) u * ξ (σ b i) v - T) =
-        (((N : ℝ) + 1)⁻¹ * ∑ i : Fin N, ξ (σ a i.castSucc) u * ξ (σ b i.castSucc) v - T) *
-          (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T) +
-        ((N : ℝ) + 1)⁻¹ * ((ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v) *
-          (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T)) := by
-    intro σ
-    rw [Fin.sum_univ_castSucc]
+  have hWm := measurable_skVectorLastSpinDeviation (N := N) ξ hξ a b T u v
+  have hWb := abs_skVectorLastSpinDeviation_le (N := N) ξ hbound a b T u v hTb
+  have hΨm : Measurable fun τ : Fin 2 → Fin N → α =>
+      ((N : ℝ) + 1)⁻¹ * ∑ i : Fin N, ξ (τ a i) u * ξ (τ b i) v - T u v :=
+    (measurable_const.mul (Finset.measurable_sum _ fun i _ =>
+      ((hξ u).comp ((measurable_pi_apply i).comp (measurable_pi_apply a))).mul
+        ((hξ v).comp ((measurable_pi_apply i).comp (measurable_pi_apply b))))).sub measurable_const
+  have hBm : Measurable fun σ : Fin 2 → Fin (N + 1) → α =>
+      ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v * skVectorLastSpinDeviation ξ N a b T u v σ :=
+    (((hξ u).comp ((measurable_pi_apply _).comp (measurable_pi_apply a))).mul
+      ((hξ v).comp ((measurable_pi_apply _).comp (measurable_pi_apply b)))).mul hWm
+  have hBb (σ : Fin 2 → Fin (N + 1) → α) : |ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v *
+      skVectorLastSpinDeviation ξ N a b T u v σ| ≤ d * (d + d) :=
+    abs_mul_le_mul_of_abs_le (abs_spin_mul_le ξ hbound _ _ u v) (hWb σ)
+  have hpt (σ : Fin 2 → Fin (N + 1) → α) :
+      (skVectorCavityOverlap ξ N (σ a) (σ b) u v - T u v) *
+          skVectorLastSpinDeviation ξ N a b T u v σ =
+        skVectorLastSpinDeviation ξ N a b T u v σ * skVectorOverlapDeviation ξ N a b T u v σ -
+          ((N : ℝ) + 1)⁻¹ * (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v *
+            skVectorLastSpinDeviation ξ N a b T u v σ) := by
+    rw [skVectorOverlapDeviation_eq]
     ring
-  simp_rw [hpt]
-  have hAm := (hΨm.comp hrestr).mul hWm
-  have hBm := hEm.mul hWm
-  have hAb : ∀ σ : Fin 2 → Fin (N + 1) → α,
-      |(((N : ℝ) + 1)⁻¹ * ∑ i : Fin N, ξ (σ a i.castSucc) u * ξ (σ b i.castSucc) v - T) *
-        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T)| ≤ (d + d) * (d + d) := by
-    intro σ
-    exact abs_mul_le_mul_of_abs_le (hΨb fun i j => σ i j.castSucc) (hWb σ)
-  have hBb : ∀ σ : Fin 2 → Fin (N + 1) → α,
-      |ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v *
-        (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T)| ≤ d * (d + d) := by
-    intro σ
-    exact abs_mul_le_mul_of_abs_le (hsp _ _ u v) (hWb σ)
-  refine (abs_integral_add_const_mul_le (P := P) (fun ω => Measure.pi fun _ : Fin 2 =>
+  have hAm : Measurable fun σ : Fin 2 → Fin (N + 1) → α =>
+      (skVectorCavityOverlap ξ N (σ a) (σ b) u v - T u v) *
+        skVectorLastSpinDeviation ξ N a b T u v σ := by
+    simp only [hpt]
+    exact (hWm.mul (measurable_skVectorOverlapDeviation ξ hξ a b T u v)).sub (hBm.const_mul _)
+  have hAb (σ : Fin 2 → Fin (N + 1) → α) := (abs_sub (skVectorLastSpinDeviation ξ N a b T u v σ *
+      skVectorOverlapDeviation ξ N a b T u v σ) _).trans (add_le_add
+    (abs_mul_le_mul_of_abs_le (hWb σ) (abs_skVectorOverlapDeviation_le ξ hbound a b T u v hTb σ))
+    (abs_mul_le_mul_of_abs_le (le_refl |((N : ℝ) + 1)⁻¹|) (hBb σ)))
+  simp only [← hpt] at hAb
+  have h := abs_integral_add_const_mul_le (P := P) (fun ω => Measure.pi fun _ : Fin 2 =>
     (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
       (fun p => g p ω) (fun i => g' i ω) (fun w => Y w ω) 0))
     (fun _ => integrable_of_measurable_bound hAm hAb)
     (fun _ => integrable_of_measurable_bound hBm hBb)
-    (integrable_integral_pi_tilted (ι := Fin 2) (P := P)
-      (μ := Measure.pi fun _ : Fin (N + 1) => μ) hEnm (hAm.comp measurable_snd)
-        (fun _ => hAb))
-    (integrable_integral_pi_tilted (ι := Fin 2) (P := P)
-      (μ := Measure.pi fun _ : Fin (N + 1) => μ) hEnm (hBm.comp measurable_snd)
-        (fun _ => hBb)) hBb hc0 ?_).trans ?_
-  · exact hdec _ hΨm
-  · rw [div_eq_inv_mul]
-    nlinarith [hc0, sq_nonneg (d : ℝ)]
+    (integrable_integral_pi_tilted hEnm (hAm.comp measurable_snd) fun _ => hAb)
+    (integrable_integral_pi_tilted hEnm (hBm.comp measurable_snd) fun _ => hBb) hBb
+    (inv_nonneg.2 (by positivity : 0 ≤ (N : ℝ) + 1)) (by
+      simpa only [skVectorCavityOverlap_def, skVectorLastSpinDeviation_def] using hdec _ hΨm)
+  simp only [hpt, sub_add_cancel] at h
+  exact h.trans_eq (by ring)
 
 end SpinGlasses

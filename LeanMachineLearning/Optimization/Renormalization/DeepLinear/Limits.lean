@@ -31,7 +31,7 @@ particular the depth `L` may grow with the width `n` as long as `L / n → 0`.
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Filter TauCeti.Probability
+open Matrix MeasureTheory ProbabilityTheory Filter TauCeti.Probability
 open scoped NNReal Topology Kronecker
 
 namespace NeuralNetwork

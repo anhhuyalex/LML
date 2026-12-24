@@ -353,9 +353,10 @@ theorem exists_integral_sq_sub_integral_replicaFreeEnergy_le {p : ℕ} (hp : 1 �
   refine (Finset.sum_le_sum fun I _ => integral_integral_sq_replicaFreeEnergy_update_sub_le hθm hA
     hθ0 ν hM hfm hb lam hlam hK0 (fun ω' x' hx' s l => hK ι κ T p hA hθ0 ω' f hb hL hx' s l) I _ rfl
     hx.1 hx.2).trans ?_
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_finset_len, nsmul_eq_mul, ← hQ]
   calc _ = ((Fintype.card ι : ℝ)⁻¹) ^ 2 *
-        (((Fintype.card ι).choose p : ℝ) * ((lam : ℝ) + (lam : ℝ) ^ 2)) * Q := by ring
+        (((Fintype.card ι).choose p : ℝ) * ((lam : ℝ) + (lam : ℝ) ^ 2)) * Q := by
+        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_finset_len, nsmul_eq_mul, hQ]
+        ring
     _ ≤ ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (Fintype.card ι * (γ₀ * (1 + γ₀)) / p) * Q := by
         gcongr
         exact choose_mul_add_sq_le hN hp lam.coe_nonneg hγ₀ hlam

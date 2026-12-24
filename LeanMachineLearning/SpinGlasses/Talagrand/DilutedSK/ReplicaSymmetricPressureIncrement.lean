@@ -107,7 +107,7 @@ theorem four_mul_integral_mul_exp_two_le_one {Sθ : T → ℝ} {ν : Measure T}
 
 /-- The pressure term is Lipschitz in the rate: if `μ₁` and `μ₂` are fixed points of `T_t` and `T_γ`
 with `t, γ ≤ γ₀`, their pressure terms differ by at most `8 E e^{2 S_θ} |t - γ|`. -/
-theorem abs_pressureTerm_fixedPoints_sub_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
+private theorem abs_pressureTerm_fixedPoints_sub_le {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
     {ν : Measure T} [IsProbabilityMeasure ν] (hθm : Measurable (Function.uncurry θ))
     {Sθ : T → ℝ} (hSm : Measurable Sθ) (hθ : ∀ t x, |θ t x| ≤ Sθ t)
     (hU : Integrable (fun t => Sθ t * exp (4 * Sθ t)) ν) {γ₀ : ℝ}

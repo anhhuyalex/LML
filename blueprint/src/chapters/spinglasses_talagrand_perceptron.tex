@@ -3813,6 +3813,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/RSFixedPoint.lean} and
 \begin{lemma}[Random log-partition functions along a square-root path]\label{lem:sg-tal:perceptron-log-partition-sqrt-path}
   \lean{MeasureTheory.abs_log_integral_exp_le_exp_mul_integral_abs,
         MeasureTheory.continuousOn_integral_log_integral_exp_sqrt_path,
+        MeasureTheory.hasDerivAt_log_integral_exp_comp_sqrt_path,
         MeasureTheory.integrable_and_hasDerivAt_integral_log_integral_exp_sqrt_path}
   \leanok
 \litsource{No source found for this form; compare Talagrand, the differentiation of $\varphi$ before Eq.~(2.91)}
@@ -3841,6 +3842,14 @@ $P$-integrable, then the average below is $P$-integrable, and $\varphi$ is diffe
  \varphi'(t)=\int\Bigl\langle\Bigl(\frac{A_\omega}{2\sqrt t}-\frac{C_\omega}{2\sqrt{1-t}}\Bigr)u'(S_t)
  \Bigr\rangle_t\,dP(\omega).
 \]
+\item Let $U$ be a differentiable function on a real normed space $F$ with $\|U'\|\le D$, let $\mu$ be a nonzero finite
+measure, let $A,C$ be $\mu$-integrable functions with values in $F$, and put $S_t=\sqrt t\,A+\sqrt{1-t}\,C$. If
+$U(S_s)\le B$ almost everywhere for all $0<s<1$, then for $0<t<1$
+\[
+ \frac{d}{dt}\log\int e^{U(S_t)}\,d\mu
+ =\Bigl\langle U'(S_t)\Bigl[\frac{A}{2\sqrt t}-\frac{C}{2\sqrt{1-t}}\Bigr]\Bigr\rangle_t ,
+\]
+where $\langle\cdot\rangle_t$ is the average with weight proportional to $e^{U(S_t)}\,d\mu$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -3856,6 +3865,11 @@ continuity of $\varphi$.
 under the integral gives the derivative of $L_s(\omega)$, which is the average in the formula with $s$ in place of $t$.
 If $|u'|\le D_1$, it is at most $\frac{D_1}{2\sqrt\delta}\,b(\omega)$ in absolute value for these $s$, and dominated
 differentiation applies to the integral over $\omega$.
+
+(4) For $s\ge\delta$ and $1-s\ge\delta$ the derivative of $e^{U(S_s)}$ is at most
+$e^BD\,(\|A\|+\|C\|)/(2\sqrt\delta)$ in absolute value, which is $\mu$-integrable. So one may differentiate under the
+integral, and the chain rule for the logarithm gives the average.
+The case $F=\mathbb R$ is the derivative of $L_s(\omega)$ in (3).
 Formalized in \texttt{ForMathlib/Probability/Gibbs/LogPartitionSqrtPath.lean}.
 \end{proof}
 

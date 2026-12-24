@@ -859,10 +859,12 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   simp only [Function.comp_apply, hUU] at hcomp
   have hΛ : ((∑ _C : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {i}}, lam : ℝ≥0) : ℝ) ≤
       γ := by
-    refine le_trans ?_ hγ
-    rw [sum_const, card_univ, nsmul_eq_mul, NNReal.coe_mul, NNReal.coe_natCast, mul_comm]
-    exact mul_le_mul_of_nonneg_left (by exact_mod_cast card_clause_not_disjoint_singleton_le p i)
-      (NNReal.coe_nonneg _)
+    calc _ = (lam : ℝ) * Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val {i}} :=
+          by simp only [sum_const, card_univ, nsmul_eq_mul, NNReal.coe_mul, NNReal.coe_natCast,
+            mul_comm]
+      _ ≤ _ := mul_le_mul_of_nonneg_left
+          (by exact_mod_cast card_clause_not_disjoint_singleton_le p i) (NNReal.coe_nonneg _)
+      _ ≤ γ := hγ
   have hmono := affine_mul_mul_exp_mul_le (a := K.card * B + B') (b := (p - 1 : ℕ) * B)
     (by positivity) (by positivity) hU0 hV1 (NNReal.coe_nonneg _) hΛ
   have hY0 := (mul_nonneg (mul_nonneg (mul_nonneg (by positivity) (NNReal.coe_nonneg _)) hU0)

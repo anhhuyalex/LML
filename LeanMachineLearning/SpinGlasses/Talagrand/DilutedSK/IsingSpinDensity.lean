@@ -88,22 +88,18 @@ theorem continuousSpinOperator_map_spinDensity (hθm : Measurable (Function.uncu
     continuousSpinOperator η₀ θ ν γ (μ.map spinDensity) =
       (dilutedFieldOperator θ ν γ μ).map spinDensity := by
   have hd := isometry_spinDensity.continuous.measurable
-  have hg : Measurable fun (x : ℕ × ℕ → ℝ) i => spinDensity (x i) := by fun_prop
-  have hG : Measurable (Prod.map id (Prod.map id fun (x : ℕ × ℕ → ℝ) i => spinDensity (x i)) :
-      ℕ × ((ℕ → T) × (ℕ × ℕ → ℝ)) → ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η₀))) := by fun_prop
-  have hmap : ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-      (Measure.infinitePi fun _ : ℕ × ℕ => μ))).map
-        (Prod.map id (Prod.map id fun (x : ℕ × ℕ → ℝ) i => spinDensity (x i))) =
-      (poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod
-        (Measure.infinitePi fun _ : ℕ × ℕ => μ.map spinDensity)) := by
-    rw [← Measure.map_prod_map _ _ measurable_id (measurable_id.prodMap hg),
-      ← Measure.map_prod_map _ _ measurable_id hg, Measure.map_id, Measure.map_id,
-      Measure.infinitePi_map_pi (μ := fun _ : ℕ × ℕ => μ) (f := fun _ => spinDensity) fun _ => hd]
+  have hg : MeasurePreserving (fun (x : ℕ × ℕ → ℝ) i => spinDensity (x i))
+      (Measure.infinitePi fun _ => μ) (Measure.infinitePi fun _ => μ.map spinDensity) :=
+    ⟨by fun_prop, Measure.infinitePi_map_pi (μ := fun _ => μ) (f := fun _ => spinDensity)
+      fun _ => hd⟩
+  have hG := (MeasurePreserving.id (poissonMeasure γ)).prod
+    ((MeasurePreserving.id (Measure.infinitePi fun _ : ℕ => ν)).prod hg)
   have hae := aemeasurable_continuousSpinField (η := η₀) hθm hθ ν γ (μ.map spinDensity)
     (map_spinDensity_mem hμ)
-  rw [continuousSpinOperator, dilutedFieldOperator, Measure.map_map hd
-    (measurable_dilutedCavityField hθm measurable_fst (by fun_prop) (by fun_prop)), ← hmap,
-    AEMeasurable.map_map_of_aemeasurable (hmap ▸ hae) hG.aemeasurable]
+  have hfield : (dilutedFieldOperator θ ν γ μ).map spinDensity = _ := Measure.map_map hd
+    (measurable_dilutedCavityField hθm measurable_fst (by fun_prop) (by fun_prop))
+  rw [hfield, continuousSpinOperator, ← hG.map_eq,
+    AEMeasurable.map_map_of_aemeasurable (hG.map_eq ▸ hae) hG.measurable.aemeasurable]
   refine Measure.map_congr ?_
   filter_upwards [Measure.ae_forall_mem_prod_prod_infinitePi (ι := ℕ × ℕ) (poissonMeasure γ)
     (Measure.infinitePi fun _ : ℕ => ν) μ measurableSet_Icc hμ] with p hp

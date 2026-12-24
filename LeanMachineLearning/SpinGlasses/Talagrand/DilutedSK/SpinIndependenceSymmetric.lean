@@ -251,14 +251,7 @@ theorem MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le [Finite J] {p :
   obtain ⟨N₁, hN₁⟩ := exists_abs_coupledAverage_sub_decoupledAverage_le hp hθm hθc hA hθ0 ν hM hw
     hUc hUb hV (γ₀ := γ₀) (ε := ε / 2) (by positivity)
   have hθjoint := measurable_uncurry_of_abs_sub_le hθm hA
-  obtain ⟨M₀, hM₀⟩ := (isCompact_univ_pi fun _ : J =>
-    isCompact_Icc (a := -|C|) (b := |C|)).exists_bound_of_continuousOn hV.continuousOn
-  set M : ℝ := max M₀ 0 with hMdef
-  have hM0 : 0 ≤ M := le_max_right _ _
-  have hVb : ∀ y : J → ℝ, (∀ j, |y j| ≤ |C|) → |V y| ≤ M := fun y hy => by
-    have := hM₀ y (fun j _ => abs_le.1 (hy j))
-    rw [Real.norm_eq_abs] at this
-    exact this.trans (le_max_left _ _)
+  obtain ⟨M, hM0, hVb⟩ := hV.exists_abs_le_of_forall_abs_le |C|
   have hC0 : 0 ≤ |C| := abs_nonneg C
   have hUb' : ∀ j x, |U j x| ≤ |C| := fun j x => (hUb j x).trans (le_abs_self C)
   set n := Fintype.card S with hn

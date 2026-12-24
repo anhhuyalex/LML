@@ -96,7 +96,9 @@ theorem abs_inv_card_pow_mul_sum_sub_le {K S κ : Type*} [Field K] [LinearOrder 
     {a b : (S → κ) → K} {c : K} (h : ∀ i, |a i - b i| ≤ c) :
     |((Fintype.card κ : K)⁻¹) ^ Fintype.card S * ∑ i, a i -
       ((Fintype.card κ : K)⁻¹) ^ Fintype.card S * ∑ i, b i| ≤ c := by
-  rw [← mul_sub, ← sum_sub_distrib, inv_pow, ← Nat.cast_pow, ← Fintype.card_fun]
+  have hcard : ((Fintype.card κ : K)⁻¹) ^ Fintype.card S = ((Fintype.card (S → κ) : ℕ) : K)⁻¹ := by
+    simp
+  rw [hcard, ← mul_sub, ← sum_sub_distrib]
   exact abs_inv_natCast_mul_sum_le card_univ.le
     ((abs_nonneg _).trans (h fun _ => Classical.arbitrary κ)) fun i _ => h i
 

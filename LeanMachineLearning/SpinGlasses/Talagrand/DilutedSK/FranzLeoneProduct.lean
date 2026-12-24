@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDerivative
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogProductAverageAbel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
@@ -244,7 +245,7 @@ noncomputable def productBound (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin
 
 omit [MeasurableSpace W] in
 /-- The clause term is at most `productBound`. -/
-theorem abs_productTheta_le_productBound (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
+private theorem abs_productTheta_le_productBound (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
     (x : (ℝ × ℝ) × (Fin p → W)) (s : Fin p → S) :
     |productTheta f x s| ≤ productBound f m j₀ x :=
   (single_le_sum (f := fun s : Fin p → S => |productTheta f x s|) (fun _ _ => abs_nonneg _)
@@ -252,7 +253,7 @@ theorem abs_productTheta_le_productBound (f : W → S → ℝ) (m : W → ℝ) (
 
 omit [MeasurableSpace W] in
 /-- The site term is at most `productBound`. -/
-theorem abs_productSite_le_productBound (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
+private theorem abs_productSite_le_productBound (f : W → S → ℝ) (m : W → ℝ) (j₀ : Fin p)
     (x : (ℝ × ℝ) × (Fin p → W)) (s : S) : |productSite f m j₀ x s| ≤ productBound f m j₀ x :=
   (single_le_sum (f := fun s : S => |productSite f m j₀ x s|) (fun _ _ => abs_nonneg _)
     (mem_univ s)).trans (le_add_of_nonneg_left (sum_nonneg fun _ _ => abs_nonneg _))
@@ -396,13 +397,14 @@ theorem fresh_combination_log_sum_exp_le [Nonempty S] (Qab : Measure (ℝ × ℝ
           ∂Qab.prod (Measure.pi fun _ : Fin p => Q)) ≤
       -(p - 1) * (∫ ab, log ab.1 ∂Qab + ∫ z : ℝ × (Fin p → W), log (1 + z.1 * ∏ j, m (z.2 j))
         ∂(Qab.map Prod.snd).prod (Measure.pi fun _ : Fin p => Q)) := by
-  have hg := gibbsWeight_nonneg_sum_eq_one E
   have h1 (x : (ℝ × ℝ) × (Fin p → W)) (v : Fin p → ι) :=
     log_sum_exp_add_sub E fun σ => productTheta f x (σ ∘ v)
   have h2 (x : (ℝ × ℝ) × (Fin p → W)) (i : ι) :=
     log_sum_exp_add_sub E fun σ => productSite f m j₀ x (σ i)
   simp_rw [h1, h2]
-  exact fresh_combination_le Qab Q f m _ j₀ hg.1 hg.2 F hA ha hla
+  exact fresh_combination_le Qab Q f m _ j₀
+    (fun σ => by simpa using (sum_exp_div_sum_exp_mem_Icc E {σ}).1) (sum_exp_div_sum_exp E)
+    F hA ha hla
 
 end Combination
 

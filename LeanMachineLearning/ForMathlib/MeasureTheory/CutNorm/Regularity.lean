@@ -32,6 +32,8 @@ cut norm.
   function `h` in `L²` there are partitions of `α` and `β` into at most `2 ^ n` cells such that the
   average of `h` over the cells is at distance at most `2 ‖h‖ / √n` from `h`. The number of cells
   does not depend on `h`. `exists_cutNorm_sub_comp_le` is the case of values in `[0, 1]`.
+* `exists_codes_ae_eq_sum_smul`: a finite combination of indicators of rectangles is a function of
+  finite codes of the two variables.
 
 All the statements hold for arbitrary probability spaces, with atoms or without.
 
@@ -68,17 +70,20 @@ theorem cutNorm_condExp_le (ha : Measurable a) (hb : Measurable b) {f : α × β
   obtain ⟨ψ, hψ, hψB⟩ := exists_measurable_withDensity_eq_of_le
     (Measure.map_mono (μ := ν.restrict B) Measure.restrict_le_self hb)
   have hw : Measurable fun q : ι × κ => (φ q.1 : ℝ) * ψ q.2 := by fun_prop
+  have hφψ : ((μ.restrict A).map a).prod ((ν.restrict B).map b) = ((μ.map a).prod (ν.map b)
+      ).withDensity fun q => ENNReal.ofReal (φ q.1) * ENNReal.ofReal (ψ q.2) := by
+    rw [hφA, hψB, prod_withDensity (by fun_prop) (by fun_prop)]
   have h1 : ∫ z in A ×ˢ B, g (Prod.map a b z) ∂μ.prod ν =
-      ∫ z, ((φ (a z.1) : ℝ) * ψ (b z.2)) • g (Prod.map a b z) ∂μ.prod ν := by
-    rw [← Measure.prod_restrict,
-      ← integral_map (φ := Prod.map a b) hab.aemeasurable hg.aestronglyMeasurable,
-      ← Measure.map_prod_map _ _ ha hb, hφA, hψB, prod_withDensity (by fun_prop) (by fun_prop),
-      integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-        (.of_forall fun q => ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top),
-      Measure.map_prod_map _ _ ha hb, integral_map hab.aemeasurable (by
-        exact (Measurable.stronglyMeasurable (by fun_prop)).smul hg |>.aestronglyMeasurable)]
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (unitInterval.nonneg _)]
-    rfl
+      ∫ z, ((φ (a z.1) : ℝ) * ψ (b z.2)) • g (Prod.map a b z) ∂μ.prod ν :=
+    calc _ = ∫ q, g q ∂((μ.restrict A).map a).prod ((ν.restrict B).map b) := by
+          rw [Measure.map_prod_map _ _ ha hb, Measure.prod_restrict,
+            integral_map hab.aemeasurable hg.aestronglyMeasurable]
+      _ = ∫ q, ((φ q.1 : ℝ) * ψ q.2) • g q ∂(μ.prod ν).map (Prod.map a b) := by
+          rw [hφψ, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+            (.of_forall fun q => ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top),
+            Measure.map_prod_map _ _ ha hb]
+          simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (unitInterval.nonneg _)]
+      _ = _ := integral_map hab.aemeasurable (hw.stronglyMeasurable.smul hg).aestronglyMeasurable
   have hwf : Integrable ((fun z : α × β => (φ (a z.1) : ℝ) * ψ (b z.2)) • f) (μ.prod ν) :=
     hf.mul_smul_unitInterval (hφ.comp ha) (hψ.comp hb)
   have h2 : ∫ z, ((φ (a z.1) : ℝ) * ψ (b z.2)) • g (Prod.map a b z) ∂μ.prod ν =
@@ -125,26 +130,19 @@ theorem cutNorm_sub_condExp_le_of_factor {ι' κ' : Type*} {mι' : MeasurableSpa
     rw [← Prod.map_comp_map, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (hp.prodMap hq).comap_le))
 
-/-- **The weak regularity lemma** (Panchenko, Lemma A.2). For every function `h` in `L²` of a
-product of two probability spaces and every `n > 0` there are measurable functions `a` and `b` with
-values in the finite set `Fin n → Bool` such that the average of `h` over the cells
-`{a = i} × {b = j}` is at distance at most `2 ‖h‖ / √n` from `h` in the cut norm. -/
-theorem exists_cutNorm_sub_condExp_le {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] {h : α × β → ℝ} (hh : MemLp h 2 (μ.prod ν)) {n : ℕ} (hn : 0 < n) :
+/-- **Finite combinations of indicators of rectangles are functions of finite codes.** If `x i` is
+the indicator of the rectangle `A i × B i` for `i < k`, and `k ≤ n`, then `∑ i < k, c i x i` is
+almost everywhere equal to a function of the codes `a x = (x ∈ A i)_i` and `b y = (y ∈ B i)_i`,
+which have values in `Fin n → Bool`. -/
+theorem exists_codes_ae_eq_sum_smul {n k : ℕ} (hkn : k ≤ n) (c : ℕ → ℝ)
+    {x : ℕ → Lp ℝ 2 (μ.prod ν)} (hx : ∀ i < k, ∃ (A : Set α) (B : Set β) (hA : MeasurableSet A)
+      (hB : MeasurableSet B),
+      x i = indicatorConstLp 2 (hA.prod hB) (measure_ne_top (μ.prod ν) _) (1 : ℝ)) :
     ∃ (a : α → Fin n → Bool) (b : β → Fin n → Bool), Measurable a ∧ Measurable b ∧
-      cutNorm μ ν (h - (μ.prod ν)[h | MeasurableSpace.comap (Prod.map a b) inferInstance]) ≤
-        2 * (eLpNorm h 2 (μ.prod ν)).toReal / √n := by
-  let R : Set (Lp ℝ 2 (μ.prod ν)) := {y | ∃ (A : Set α) (B : Set β) (hA : MeasurableSet A)
-    (hB : MeasurableSet B), y = indicatorConstLp 2 (hA.prod hB) (measure_ne_top _ _) (1 : ℝ)}
-  have hε : 0 < (√n)⁻¹ := by positivity
-  obtain ⟨k, x, c, hk, hx, hy⟩ := exists_sum_smul_forall_norm_inner_sub_le (𝕜 := ℝ)
-    (fun _ => R) hh.toLp hε
-  have hkn : k ≤ n := by
-    rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg n), ← div_eq_mul_inv,
-      div_le_one (by positivity)] at hk
-    exact_mod_cast hk
+      ∃ g : α × β → ℝ, StronglyMeasurable[MeasurableSpace.comap (Prod.map a b) inferInstance] g ∧
+        g =ᵐ[μ.prod ν] (∑ i ∈ Finset.range k, c i • x i : Lp ℝ 2 (μ.prod ν)) := by
   have hx' : ∀ i, ∃ (A : Set α) (B : Set β) (hA : MeasurableSet A) (hB : MeasurableSet B), i < k →
-      x i = indicatorConstLp 2 (hA.prod hB) (measure_ne_top _ _) (1 : ℝ) := fun i => by
+      x i = indicatorConstLp 2 (hA.prod hB) (measure_ne_top (μ.prod ν) _) (1 : ℝ) := fun i => by
     by_cases hi : i < k
     · obtain ⟨A, B, hA, hB, h⟩ := hx i hi
       exact ⟨A, B, hA, hB, fun _ => h⟩
@@ -164,7 +162,6 @@ theorem exists_cutNorm_sub_condExp_le {μ : Measure α} {ν : Measure β} [IsPro
       measurable_of_finite _
     exact (this.comp (comap_measurable (Prod.map a b))).stronglyMeasurable
   have hgx : g =ᵐ[μ.prod ν] (∑ i ∈ Finset.range k, c i • x i : Lp ℝ 2 (μ.prod ν)) := by
-    classical
     have h1 : ∀ᵐ z ∂μ.prod ν, ∀ i : Fin k, x i z = (A i ×ˢ B i).indicator (fun _ => 1) z :=
       ae_all_iff.2 fun i => by
         rw [hAB i i.isLt]
@@ -174,9 +171,32 @@ theorem exists_cutNorm_sub_condExp_le {μ : Measure α} {ν : Measure β} [IsPro
       ae_all_iff.2 fun i : Fin k => Lp.coeFn_smul (c i) (x i)] with z h2 h3 h4
     rw [h3, Finset.sum_apply]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [h4, Pi.smul_apply, h2, smul_eq_mul, indicator_apply]
-    exact congrArg _ (if_congr (by rw [mem_prod, mem_iff_boolIndicator, mem_iff_boolIndicator]; rfl)
-      rfl rfl)
+    have h5 : z ∈ A i ×ˢ B i ↔ a z.1 (i.castLE hkn) ∧ b z.2 (i.castLE hkn) := by
+      rw [mem_prod, mem_iff_boolIndicator, mem_iff_boolIndicator]
+      rfl
+    rw [h4, Pi.smul_apply, h2, smul_eq_mul]
+    simp only [indicator, h5]
+  exact ⟨a, b, ha, hb, g, hgm, hgx⟩
+
+/-- **The weak regularity lemma** (Panchenko, Lemma A.2). For every function `h` in `L²` of a
+product of two probability spaces and every `n > 0` there are measurable functions `a` and `b` with
+values in the finite set `Fin n → Bool` such that the average of `h` over the cells
+`{a = i} × {b = j}` is at distance at most `2 ‖h‖ / √n` from `h` in the cut norm. -/
+theorem exists_cutNorm_sub_condExp_le {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {h : α × β → ℝ} (hh : MemLp h 2 (μ.prod ν)) {n : ℕ} (hn : 0 < n) :
+    ∃ (a : α → Fin n → Bool) (b : β → Fin n → Bool), Measurable a ∧ Measurable b ∧
+      cutNorm μ ν (h - (μ.prod ν)[h | MeasurableSpace.comap (Prod.map a b) inferInstance]) ≤
+        2 * (eLpNorm h 2 (μ.prod ν)).toReal / √n := by
+  let R : Set (Lp ℝ 2 (μ.prod ν)) := {y | ∃ (A : Set α) (B : Set β) (hA : MeasurableSet A)
+    (hB : MeasurableSet B), y = indicatorConstLp 2 (hA.prod hB) (measure_ne_top _ _) (1 : ℝ)}
+  have hε : 0 < (√n)⁻¹ := by positivity
+  obtain ⟨k, x, c, hk, hx, hy⟩ := exists_sum_smul_forall_norm_inner_sub_le (𝕜 := ℝ)
+    (fun _ => R) hh.toLp hε
+  have hkn : k ≤ n := by
+    rw [inv_pow, Real.sq_sqrt (Nat.cast_nonneg n), ← div_eq_mul_inv,
+      div_le_one (by positivity)] at hk
+    exact_mod_cast hk
+  obtain ⟨a, b, ha, hb, g, hgm, hgx⟩ := exists_codes_ae_eq_sum_smul hkn c hx
   have hgi : Integrable g (μ.prod ν) := ((Lp.memLp _).integrable one_le_two).congr hgx.symm
   refine ⟨a, b, ha, hb, (cutNorm_sub_condExp_le ha hb (hh.integrable one_le_two) hgi
     hgm).trans ?_⟩
@@ -194,7 +214,7 @@ theorem exists_cutNorm_sub_condExp_le {μ : Measure α} {ν : Measure β} [IsPro
         refine integral_congr_ae (ae_restrict_of_ae ?_)
         filter_upwards [hgx, hh.coeFn_toLp, Lp.coeFn_sub hh.toLp
           (∑ i ∈ Finset.range k, c i • x i)] with z h3 h4 h5
-        rw [h5, Pi.sub_apply, Pi.sub_apply, h3, h4]
+        simp only [h5, Pi.sub_apply, h3, h4]
     _ ≤ (√n)⁻¹ * 1 * (eLpNorm h 2 (μ.prod ν)).toReal := h1.trans (by gcongr)
     _ = (eLpNorm h 2 (μ.prod ν)).toReal / √n := by rw [mul_one, inv_mul_eq_div]
 

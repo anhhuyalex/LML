@@ -20,6 +20,8 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Pow
   `MeasureTheory.sq_integral_le_integral_sq` is the case `n = 2`. No measurability is needed.
 * `integral_rpow_le_integral_rpow_rpow`: Lyapunov, `∫ f ^ p ≤ (∫ f ^ q) ^ (p / q)` for
   `0 ≤ p ≤ q`.
+* `MeasureTheory.one_le_integral_abs_pow_of_integral_sq_eq_one`: a variable with second moment one
+  has absolute moments of all orders `p ≥ 2` at least one.
 -/
 
 @[expose] public section
@@ -91,6 +93,19 @@ lemma integral_rpow_le_integral_rpow_rpow
   exact ⟨h.1.congr heq, (integral_congr_ae heq).symm.trans_le h.2⟩
 
 namespace MeasureTheory
+
+/-- If the second moment of a real variable is one, then its absolute moments of the orders `p ≥ 2`
+are at least one, by Lyapunov's inequality. -/
+theorem one_le_integral_abs_pow_of_integral_sq_eq_one {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ} {p : ℕ} (hp : 2 ≤ p)
+    (hX : Integrable (fun ω => |X ω| ^ p) P) (h2 : ∫ ω, X ω ^ 2 ∂P = 1) :
+    1 ≤ ∫ ω, |X ω| ^ p ∂P := by
+  have h := (integral_rpow_le_integral_rpow_rpow (f := fun ω => |X ω|) (p := 2) (q := p)
+    zero_le_two (by exact_mod_cast hp) (ae_of_all P fun _ => abs_nonneg _)
+    (by simpa only [Real.rpow_natCast] using hX)).2
+  simp only [Real.rpow_natCast, Real.rpow_ofNat, sq_abs, h2] at h
+  by_contra! hlt
+  exact h.not_gt (Real.rpow_lt_one (integral_nonneg fun _ => by positivity) hlt (by positivity))
 
 /-- **Jensen's inequality for an even power:** `(∫ f)ⁿ ≤ ∫ fⁿ` for a probability measure and an
 even exponent `n`, given that `fⁿ` is integrable. No integrability of `f` is needed: otherwise

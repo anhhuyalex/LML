@@ -342,58 +342,29 @@ theorem transportCost_dilutedFieldOperator_add_le_lintegral {θ : T → (Fin (q 
   set R := (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)
     with hR
   set Q := ((poissonMeasure γ).prod (poissonMeasure δ)).prod R with hQ
-  have hF : ∀ k : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) → ℕ, Measurable k →
-      Measurable fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) =>
-        dilutedCavityField θ (k ω) ω.2.1 ω.2.2 := fun k hk =>
-    measurable_dilutedCavityField hθm hk
-      (fun j => (measurable_pi_apply j).comp (measurable_fst.comp measurable_snd))
-      (fun i => (measurable_pi_apply i).comp (measurable_snd.comp measurable_snd))
-  have hF₁ := hF (fun ω => ω.1.1) (measurable_fst.comp measurable_fst)
-  have hF₂ := hF (fun ω => ω.1.1 + ω.1.2)
-    ((measurable_fst.comp measurable_fst).add (measurable_snd.comp measurable_fst))
-  -- the two marginals
-  have hmap : ∀ k : ℕ × ℕ → ℕ, Measurable k →
-      Q.map (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) => (k ω.1, ω.2)) =
-        (((poissonMeasure γ).prod (poissonMeasure δ)).map k).prod R := fun k hk => by
-    have := Measure.map_prod_map ((poissonMeasure γ).prod (poissonMeasure δ)) R hk
-      (measurable_id (α := (ℕ → T) × (ℕ × ℕ → ℝ)))
-    rw [Measure.map_id] at this
-    rw [this]
-    rfl
   have hmeas : Measurable fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → ℝ)) =>
       dilutedCavityField θ p.1 p.2.1 p.2.2 :=
     measurable_dilutedCavityField_comp hθm (g := id) measurable_id
-  have hkm : ∀ k : ℕ × ℕ → ℕ, Measurable k → Measurable fun ω :
-      (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) => (k ω.1, ω.2) := fun k hk =>
-    (hk.comp measurable_fst).prodMk measurable_snd
-  have e₁ : Q.map (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) =>
-      dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2) = dilutedFieldOperator θ ν γ μ := by
-    have h1 : ((poissonMeasure γ).prod (poissonMeasure δ)).map Prod.fst = poissonMeasure γ :=
-      Measure.fst_prod
-    have := hmap Prod.fst measurable_fst
-    rw [h1] at this
-    rw [dilutedFieldOperator, ← this, Measure.map_map hmeas (hkm Prod.fst measurable_fst)]
-    rfl
-  have e₂ : Q.map (fun ω : (ℕ × ℕ) × ((ℕ → T) × (ℕ × ℕ → ℝ)) =>
-      dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2) =
-      dilutedFieldOperator θ ν (γ + δ) μ := by
-    have h1 : ((poissonMeasure γ).prod (poissonMeasure δ)).map (fun x : ℕ × ℕ => x.1 + x.2) =
-        poissonMeasure (γ + δ) := poissonMeasure_conv_poissonMeasure γ δ
-    have hk : Measurable fun x : ℕ × ℕ => x.1 + x.2 := by fun_prop
-    have := hmap (fun x => x.1 + x.2) hk
-    rw [h1] at this
-    rw [dilutedFieldOperator, ← this]
-    exact (Measure.map_map hmeas (hkm _ hk)).symm
-  set Γ : Measure (ℝ × ℝ) := Q.map fun ω =>
-    (dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2,
-      dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2) with hΓ
-  have hΓ₁ : Γ.fst = dilutedFieldOperator θ ν γ μ := by
-    rw [hΓ, Measure.fst_map_prodMk₀ hF₁.aemeasurable hF₂.aemeasurable]; exact e₁
-  have hΓ₂ : Γ.snd = dilutedFieldOperator θ ν (γ + δ) μ := by
-    rw [hΓ, Measure.snd_map_prodMk₀ hF₁.aemeasurable hF₂.aemeasurable]; exact e₂
+  -- the two marginals
+  have h₁ : MeasurePreserving (Prod.map Prod.fst id) Q ((poissonMeasure γ).prod R) :=
+    measurePreserving_fst.prod (.id R)
+  have h₂ : MeasurePreserving (Prod.map (fun x : ℕ × ℕ => x.1 + x.2) id) Q
+      ((poissonMeasure (γ + δ)).prod R) :=
+    MeasurePreserving.prod ⟨by fun_prop, poissonMeasure_conv_poissonMeasure γ δ⟩ (.id R)
+  have hF₁ := hmeas.comp h₁.measurable
+  have hF₂ := hmeas.comp h₂.measurable
+  have hΓ₁ : (Q.map fun ω => (dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2,
+      dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2)).fst = dilutedFieldOperator θ ν γ μ := by
+    rw [dilutedFieldOperator, ← h₁.map_eq, Measure.map_map hmeas h₁.measurable]
+    exact Measure.fst_map_prodMk₀ hF₁.aemeasurable hF₂.aemeasurable
+  have hΓ₂ : (Q.map fun ω => (dilutedCavityField θ ω.1.1 ω.2.1 ω.2.2,
+      dilutedCavityField θ (ω.1.1 + ω.1.2) ω.2.1 ω.2.2)).snd =
+        dilutedFieldOperator θ ν (γ + δ) μ := by
+    rw [dilutedFieldOperator, ← h₂.map_eq, Measure.map_map hmeas h₂.measurable]
+    exact Measure.snd_map_prodMk₀ hF₁.aemeasurable hF₂.aemeasurable
   refine (transportCost_le_lintegral ⟨hΓ₁, hΓ₂⟩ _).trans ?_
-  rw [hΓ, lintegral_map (f := fun p : ℝ × ℝ => edist p.1 p.2) measurable_edist
-    (hF₁.prodMk hF₂)]
+  refine (lintegral_map (f := fun p : ℝ × ℝ => edist p.1 p.2) measurable_edist
+    (hF₁.prodMk hF₂)).trans_le ?_
   have hae : ∀ᵐ ω ∂Q, ∀ i : ℕ × ℕ, ω.2.2 i ∈ Set.Icc (-1 : ℝ) 1 :=
     Measure.ae_forall_mem_prod_prod_infinitePi _ _ μ measurableSet_Icc hμ
   exact lintegral_mono_ae (by filter_upwards [hae] with ω hω using hb ω hω)

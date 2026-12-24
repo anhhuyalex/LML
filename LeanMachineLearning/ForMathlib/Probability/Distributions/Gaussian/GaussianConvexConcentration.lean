@@ -73,12 +73,9 @@ theorem exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn {E : Type*}
   obtain ⟨hi4, hI4⟩ := h4 m hmb
   have heven : Even (2 * k) := even_two_mul k
   have hpow : ∀ x, ((f x - m) ^ (2 * k)) ^ 2 = (f x - m) ^ (4 * k) := fun x => by
-    rw [← pow_mul]
-    congr 1
-    ring
+    rw [← pow_mul, show 2 * k * 2 = 4 * k by ring]
   have h2L : MemLp (fun x => (f x - m) ^ (2 * k)) 2 γ := by
-    refine (memLp_two_iff_integrable_sq ((hf.sub_const m).pow_const _).aestronglyMeasurable).2
-      ?_
+    rw [memLp_two_iff_integrable_sq ((hf.sub_const m).pow_const _).aestronglyMeasurable]
     simpa only [hpow] using hi4
   have hi2 : Integrable (fun x => (f x - m) ^ (2 * k)) γ := h2L.integrable one_le_two
   refine ⟨m, hmb, hi2, ?_⟩
@@ -99,6 +96,27 @@ theorem exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn {E : Type*}
       (by simpa only [Real.norm_eq_abs, sq_abs, hpow] using hI4))
   rw [← integral_add_compl hCm hi2]
   exact add_le_add hgood hfar
+
+/-- The bound of `exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn` for a Lipschitz constant
+`A` with `A ^ 2 ≤ K / n`, where the term from the complement of the good set is at most
+`2 e ^ (-n) Q ^ (2 k)`, as one power. -/
+private theorem four_mul_pow_add_exp_mul_pow_le {n K Q A : ℝ} {k : ℕ} (hk : k ≠ 0) (hn : 0 < n)
+    (hA2 : A ^ 2 ≤ K / n) :
+    4 * (16 * k * A ^ 2) ^ k + 2 * Real.exp (-n) * Q ^ (2 * k) ≤
+      ((64 * K + 2 * Q ^ 2) * k / n) ^ k := by
+  have hpow {b y : ℝ} (hb : 1 ≤ b) (hy : 0 ≤ y) : b * y ^ k ≤ (b * y) ^ k := by
+    rw [mul_pow]
+    exact mul_le_mul_of_nonneg_right (le_self_pow₀ hb hk) (pow_nonneg hy _)
+  have h1 : 2 * Real.exp (-n) * Q ^ (2 * k) ≤ 2 * (Q ^ 2 * k / n) ^ k := by
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (Real.exp_neg_mul_pow_two_mul_le hn Q k) zero_le_two
+  refine (add_le_add (hpow (by norm_num) (by positivity))
+    (h1.trans (hpow one_le_two (by positivity)))).trans ?_
+  refine (pow_add_pow_le (by positivity) (by positivity) hk).trans
+    (pow_le_pow_left₀ (by positivity) ?_ k)
+  calc 4 * (16 * k * A ^ 2) + 2 * (Q ^ 2 * k / n)
+      ≤ 4 * (16 * k * (K / n)) + 2 * (Q ^ 2 * k / n) := by gcongr
+    _ = (64 * K + 2 * Q ^ 2) * k / n := by ring
 
 /-- **Concentration of a function of a Gaussian image, centred at its mean.** Let `T` push the
 standard Gaussian `γ` of `E` forward to the probability measure `μ`, and let `C ⊆ E` be convex
@@ -144,29 +162,7 @@ theorem integrable_and_integral_sub_integral_pow_le_of_lipschitzOn_comp {E X : T
     (hmp.integrable_comp (hmeas m _).aestronglyMeasurable).1 hiγ
   have hmed : ∫ d, (f d - m) ^ (2 * k) ∂μ ≤ ((64 * K + 2 * Q ^ 2) * k / n) ^ k := by
     rw [← htrans _ (hmeas m _)]
-    refine hγle.trans ?_
-    set x : ℝ := 16 * k * A ^ 2 with hx
-    set y : ℝ := Q ^ 2 * k / n with hy
-    have hx0 : 0 ≤ x := by positivity
-    have hy0 : 0 ≤ y := by positivity
-    have h1 : 2 * Real.exp (-n) * Q ^ (2 * k) ≤ 2 * y ^ k := by
-      rw [mul_assoc]
-      exact mul_le_mul_of_nonneg_left (Real.exp_neg_mul_pow_two_mul_le hn Q k) zero_le_two
-    have h4 : 4 * x ^ k ≤ (4 * x) ^ k := by
-      rw [mul_pow (4 : ℝ) x]
-      exact mul_le_mul_of_nonneg_right (le_self_pow₀ (by norm_num : (1 : ℝ) ≤ 4) hk)
-        (pow_nonneg hx0 _)
-    have h2 : 2 * y ^ k ≤ (2 * y) ^ k := by
-      rw [mul_pow (2 : ℝ) y]
-      exact mul_le_mul_of_nonneg_right (le_self_pow₀ one_le_two hk) (pow_nonneg hy0 _)
-    refine (add_le_add h4 (h1.trans h2)).trans ?_
-    refine (pow_add_pow_le (by positivity) (by positivity) hk).trans
-      (pow_le_pow_left₀ (by positivity) ?_ k)
-    have hxA : x ≤ 16 * k * (K / n) := by
-      rw [hx]
-      gcongr
-    calc 4 * x + 2 * y ≤ 4 * (16 * k * (K / n)) + 2 * (Q ^ 2 * k / n) := by gcongr
-      _ = (64 * K + 2 * Q ^ 2) * k / n := by ring
+    exact hγle.trans (four_mul_pow_add_exp_mul_pow_le hk hn hA2)
   have hsym := integral_sub_integral_pow_two_mul_le (μ := μ) (f := f) (m := m) (k := k)
     hf.aestronglyMeasurable hi2
   refine ⟨hsym.1, hsym.2.trans ?_⟩

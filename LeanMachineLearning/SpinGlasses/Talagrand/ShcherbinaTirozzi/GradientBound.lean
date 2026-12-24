@@ -274,8 +274,11 @@ theorem sq_le_of_abs_le_covariance_bound {I F δ a a₀ D n β K B c κ κ₀ ν
     (hI : |I| ≤ √(32 / κ * F) * (a + D * n * β / ν) * √δ) :
     I ^ 2 ≤ 64 * c / κ₀ * (a₀ ^ 2 + D ^ 2 * K) * (B / ν ^ 2 + B ^ 2 * n ^ 2 / ν ^ 4) * δ := by
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have h1 := pow_le_pow_left₀ (abs_nonneg _) hI 2
-  rw [sq_abs, mul_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt hδ] at h1
+  have h1 : I ^ 2 ≤ 32 / κ * F * (a + D * n * β / ν) ^ 2 * δ :=
+    calc I ^ 2 = |I| ^ 2 := (sq_abs I).symm
+      _ ≤ (√(32 / κ * F) * (a + D * n * β / ν) * √δ) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hI 2
+      _ = 32 / κ * F * (a + D * n * β / ν) ^ 2 * δ := by
+        rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt hδ]
   refine h1.trans (mul_le_mul_of_nonneg_right ?_ hδ)
   have h2 : 32 / κ * F ≤ 32 / κ₀ * (c * B / ν ^ 2) :=
     mul_le_mul (div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ) hF hF0 (by positivity)

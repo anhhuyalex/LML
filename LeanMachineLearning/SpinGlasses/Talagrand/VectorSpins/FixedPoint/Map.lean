@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.GaussianField
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
@@ -90,7 +91,7 @@ theorem abs_skVectorFieldAverage_le {d : ℕ} {R : Type*} [Fintype R] (μ : Meas
     |skVectorFieldAverage μ ξ β ρ q F y| ≤ M := by
   have hprob : IsProbabilityMeasure (μ.tilted (skVectorFieldExponent ξ β ρ q y)) :=
     isProbabilityMeasure_tilted
-      (integrable_exp_skVectorFieldExponent μ ξ hξ (Nat.cast_nonneg d) hbound β ρ q y)
+      (integrable_exp_skVectorFieldExponent μ ξ hξ hbound β ρ q y)
   simp only [skVectorFieldAverage_def]
   rw [← Real.norm_eq_abs]
   have := norm_integral_le_of_norm_le_const
@@ -167,17 +168,16 @@ theorem sum_sq_skVectorFieldAverage_sub_le {d : ℕ} (μ : Measure α) [IsProbab
       ∀ u v, W σ u v = a u * b v)
     (hWb : ∀ σ u v, |W σ u v| ≤ d) :
     ∑ u, ∑ v, ((∫ y, skVectorFieldAverage μ ξ β x.2 x.1 (fun σ => W σ u v) y
-        ∂(skVectorGaussianLaw β x.1)) - ∫ y, skVectorFieldAverage μ ξ β x'.2 x'.1 (fun σ => W σ u
-          v) y
-        ∂(skVectorGaussianLaw β x'.1)) ^ 2 ≤ (18 * β ^ 2 * (d : ℝ) ^ 2 * ε) ^ 2 := by
+        ∂(skVectorGaussianLaw β x.1)) - ∫ y, skVectorFieldAverage μ ξ β x'.2 x'.1 (fun σ => W σ u v)
+        y ∂(skVectorGaussianLaw β x'.1)) ^ 2 ≤ (18 * β ^ 2 * (d : ℝ) ^ 2 * ε) ^ 2 := by
   have hd : 0 ≤ (d : ℝ) := Nat.cast_nonneg d
   set D : Fin d → Fin d → ℝ := fun u v =>
     (∫ y, skVectorFieldAverage μ ξ β x.2 x.1 (fun σ => W σ u v) y ∂(skVectorGaussianLaw β x.1)) -
       ∫ y, skVectorFieldAverage μ ξ β x'.2 x'.1 (fun σ => W σ u v) y ∂(skVectorGaussianLaw β x'.1)
     with hD
-  change ∑ u, ∑ v, D u v ^ 2 ≤ _
-  set S : ℝ := ∑ u, ∑ v, D u v ^ 2 with hS
-  have hS0 : 0 ≤ S := Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+  obtain ⟨S, hS⟩ : ∃ S, S = ∑ u, ∑ v, D u v ^ 2 := ⟨_, rfl⟩
+  rw [← hS]
+  have hS0 : 0 ≤ S := hS ▸ Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
   have hsS : Real.sqrt S ^ 2 = S := Real.sq_sqrt hS0
   have hsd : Real.sqrt d ^ 2 = d := Real.sq_sqrt hd
   set F : (Fin 2 → α) → ℝ := fun σ => ∑ j : Fin d × Fin d, D j.1 j.2 * W σ j.1 j.2 with hF
@@ -188,10 +188,9 @@ theorem sum_sq_skVectorFieldAverage_sub_le {d : ℕ} (μ : Measure α) [IsProbab
     have : F σ = ∑ u, ∑ v, D u v * (a u * b v) := by
       simp only [hF, Fintype.sum_prod_type, hab]
     rw [this]
-    have := Matrix.abs_sum_sum_mul_mul_le D a b (Real.sqrt_nonneg S) (Real.sqrt_nonneg _)
-      (Real.sqrt_nonneg _) (by rw [hsS]) (by rw [hsd]; exact ha) (by rw [hsd]; exact hb)
-    calc _ ≤ Real.sqrt S * Real.sqrt d * Real.sqrt d := this
-      _ = Real.sqrt S * d := by rw [mul_assoc, Real.mul_self_sqrt hd]
+    exact (Matrix.abs_sum_sum_mul_mul_le D a b (Real.sqrt_nonneg S) (Real.sqrt_nonneg _)
+      (Real.sqrt_nonneg _) (hS.symm.trans hsS.symm).le (ha.trans_eq hsd.symm)
+      (hb.trans_eq hsd.symm)).trans_eq (by rw [mul_assoc, Real.mul_self_sqrt hd])
   have key := abs_skVectorFieldAverage_sub_le μ ξ hξ hbound β hx hx' hε h1 h2 F hFm
     (mul_nonneg (Real.sqrt_nonneg S) hd) hFb
   have lin : ∀ (y' : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)),
@@ -212,16 +211,13 @@ theorem sum_sq_skVectorFieldAverage_sub_le {d : ℕ} (μ : Measure α) [IsProbab
     refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
     simp only [hD]; ring
   rw [hSeq, abs_of_nonneg hS0] at key
-  set r := Real.sqrt S with hr
-  have hr0 : 0 ≤ r := Real.sqrt_nonneg S
-  have hK0 : 0 ≤ 18 * β ^ 2 * (d : ℝ) ^ 2 * ε := by positivity
-  have hrK : r ≤ 18 * β ^ 2 * (d : ℝ) ^ 2 * ε := by
-    by_contra hcon
-    replace hcon := not_le.mp hcon
-    have : r * r ≤ 18 * β ^ 2 * (d : ℝ) ^ 2 * ε * r := by nlinarith [key, hsS]
-    nlinarith
-  rw [← hsS]
-  exact pow_le_pow_left₀ hr0 hrK 2
+  refine hsS.symm.trans_le (pow_le_pow_left₀ (Real.sqrt_nonneg S) ?_ 2)
+  rcases (Real.sqrt_nonneg S).eq_or_lt with h | h
+  · rw [← h]
+    positivity
+  · refine le_of_mul_le_mul_right ?_ h
+    rw [← sq, hsS]
+    linarith only [key]
 
 /-- **The Lipschitz estimate for the right-hand sides of (1.372)--(1.373)** (entrywise form).
 For two pairs of matrices with `q`, `q'` positive semidefinite and entrywise distance at most
@@ -248,27 +244,38 @@ theorem abs_skVectorFixedPointMap_apply_sub_le {d : ℕ} (μ : Measure α) [IsPr
       _ = ((d : ℝ) * δ) ^ 2 := by simp [mul_pow]; ring
   have hs1 := hsum _ _ h1
   have hs2 := hsum _ _ h2
-  have hent : ∀ M : Fin d → Fin d → ℝ, ∑ u, ∑ v, M u v ^ 2 ≤ (18 * β ^ 2 * (d : ℝ) ^ 2 *
-      ((d : ℝ) * δ)) ^ 2 → |M u v| ≤ 18 * β ^ 2 * (d : ℝ) ^ 3 * δ := fun M hM => by
-    have h3 : M u v ^ 2 ≤ ∑ u, ∑ v, M u v ^ 2 :=
-      (Finset.single_le_sum (f := fun v => M u v ^ 2) (fun _ _ => sq_nonneg _)
-        (Finset.mem_univ v)).trans
-        (Finset.single_le_sum (f := fun u => ∑ v, M u v ^ 2)
-          (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) (Finset.mem_univ u))
-    have h4 : (18 * β ^ 2 * (d : ℝ) ^ 2 * ((d : ℝ) * δ)) = 18 * β ^ 2 * (d : ℝ) ^ 3 * δ := by
-      ring
-    rw [← h4]
-    exact abs_le_of_sq_le_sq' (h3.trans hM) (by positivity) |> fun h => abs_le.2 h
+  have hent (M : Fin d → Fin d → ℝ) (hM : ∑ u, ∑ v, M u v ^ 2 ≤ (18 * β ^ 2 * (d : ℝ) ^ 2 *
+      ((d : ℝ) * δ)) ^ 2) : |M u v| ≤ 18 * β ^ 2 * (d : ℝ) ^ 3 * δ :=
+    (Finset.abs_apply_apply_le_of_sum_sum_sq_le (by positivity) hM u v).trans_eq (by ring)
   refine ⟨?_, ?_⟩
   · exact hent _ (sum_sq_skVectorFieldAverage_sub_le μ ξ hξ hbound β hx hx' hε hs1 hs2
       (fun σ u v => ξ (σ 0) u * ξ (σ 1) v)
       (fun u v => ((hξ u).comp (measurable_pi_apply 0)).mul ((hξ v).comp (measurable_pi_apply 1)))
       (fun σ => ⟨ξ (σ 0), ξ (σ 1), hbound _, hbound _, fun _ _ => rfl⟩)
-      (fun σ u v => abs_spin_mul_le ξ hd hbound (σ 0) (σ 1) u v))
+      (fun σ u v => abs_spin_mul_le ξ hbound (σ 0) (σ 1) u v))
   · exact hent _ (sum_sq_skVectorFieldAverage_sub_le μ ξ hξ hbound β hx hx' hε hs1 hs2
       (fun σ u v => ξ (σ 0) u * ξ (σ 0) v)
       (fun u v => ((hξ u).comp (measurable_pi_apply 0)).mul ((hξ v).comp (measurable_pi_apply 0)))
       (fun σ => ⟨ξ (σ 0), ξ (σ 0), hbound _, hbound _, fun _ _ => rfl⟩)
-      (fun σ u v => abs_spin_mul_le ξ hd hbound (σ 0) (σ 0) u v))
+      (fun σ u v => abs_spin_mul_le ξ hbound (σ 0) (σ 0) u v))
+
+/-- **Displacement near a fixed point.** If `x' = T x'` and `x` is within `δ` of `x'` entrywise,
+then `T x` is within `(1 + 18 β² d³) δ` of `x` entrywise. -/
+theorem abs_skVectorFixedPointMap_apply_sub_self_le {d : ℕ} (μ : Measure α) [IsProbabilityMeasure μ]
+    (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
+    (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ)
+    {x x' : (Fin d → Fin d → ℝ) × (Fin d → Fin d → ℝ)} (hx : (Matrix.of x.1).PosSemidef)
+    (hx' : (Matrix.of x'.1).PosSemidef) (hfix : skVectorFixedPointMap μ ξ β x' = x') {δ : ℝ}
+    (h1 : ∀ u v, |x.1 u v - x'.1 u v| ≤ δ) (h2 : ∀ u v, |x.2 u v - x'.2 u v| ≤ δ) (u v : Fin d) :
+    |(skVectorFixedPointMap μ ξ β x).1 u v - x.1 u v| ≤ (1 + 18 * β ^ 2 * (d : ℝ) ^ 3) * δ ∧
+      |(skVectorFixedPointMap μ ξ β x).2 u v - x.2 u v| ≤
+        (1 + 18 * β ^ 2 * (d : ℝ) ^ 3) * δ := by
+  obtain ⟨h3, h4⟩ := abs_skVectorFixedPointMap_apply_sub_le μ ξ hξ hbound β hx hx' h1 h2 u v
+  rw [hfix] at h3 h4
+  constructor
+  · refine (abs_sub_le _ (x'.1 u v) _).trans ?_
+    linarith only [h3, h1 u v, abs_sub_comm (x.1 u v) (x'.1 u v)]
+  · refine (abs_sub_le _ (x'.2 u v) _).trans ?_
+    linarith only [h4, h2 u v, abs_sub_comm (x.2 u v) (x'.2 u v)]
 
 end SpinGlasses

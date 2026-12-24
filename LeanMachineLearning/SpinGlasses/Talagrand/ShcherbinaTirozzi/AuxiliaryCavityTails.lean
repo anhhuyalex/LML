@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
@@ -142,6 +143,25 @@ theorem shcherbinaTirozziAuxCavity_state_properties {R_rep : Type*} [Fintype R_r
     measurable_integral_pi_tilted
       (μ := (volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)) hEm (hY.comp measurable_snd)⟩
 
+/-- Composing a concave nonpositive potential of slope at most `D` with `x ↦ s x + a`, `|s| ≤ 1`,
+keeps these properties. -/
+private theorem concaveOn_and_bounds_comp_mul_add {w : ℝ → ℝ} {D s : ℝ}
+    (hw : ConcaveOn ℝ Set.univ w) (hw0 : ∀ x, w x ≤ 0) (hwd : Differentiable ℝ w)
+    (hwD : ∀ x, |deriv w x| ≤ D) (hs : |s| ≤ 1) (a : ℝ) :
+    ConcaveOn ℝ Set.univ (fun x => w (s * x + a)) ∧ (∀ x, w (s * x + a) ≤ 0) ∧
+      Differentiable ℝ (fun x => w (s * x + a)) ∧ ∀ x, |deriv (fun x => w (s * x + a)) x| ≤ D := by
+  have hd (x : ℝ) : HasDerivAt (fun x => w (s * x + a)) (deriv w (s * x + a) * s) x :=
+    (hwd _).hasDerivAt.comp x (((hasDerivAt_id x).const_mul s).add_const a |>.congr_deriv
+      (mul_one s))
+  refine ⟨⟨convex_univ, fun x _ y _ b₁ b₂ h₁ h₂ h₃ => ?_⟩, fun x => hw0 _,
+    fun x => (hd x).differentiableAt, fun x => ?_⟩
+  · refine (hw.2 (Set.mem_univ (s * x + a)) (Set.mem_univ (s * y + a)) h₁ h₂ h₃).trans_eq
+      (congrArg w ?_)
+    simp only [smul_eq_mul]
+    linear_combination a * h₃
+  · rw [(hd x).deriv, abs_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg _) hs).trans (hwD _)
+
 /-- **The auxiliary path as a cavity path with `M + 1` potentials** (Eq. (3.99)). For a spin
 observable of one replica, `ν_{t,v}` with the shared Gaussian value `z` is the cavity Gibbs measure
 in which the last constraint has the potential
@@ -170,12 +190,10 @@ theorem exists_potentials_integral_shcherbinaTirozziAuxGibbs_eq {N M : ℕ} {u :
   have hc1 : |c| ≤ Real.sqrt (ρ - q) := by
     rw [hc, abs_of_nonneg (by positivity)]
     exact mul_le_of_le_one_left (Real.sqrt_nonneg _) hsv
-  have ha1 : |a| ≤ Real.sqrt q * |z| := by
-    rw [ha, mul_assoc, abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
-      abs_of_nonneg (Real.sqrt_nonneg q)]
-    exact mul_le_of_le_one_left (by positivity) hsv
-  have hlin (x : ℝ) : HasDerivAt (fun x => Real.sqrt v * x + a) (Real.sqrt v) x := by
-    simpa using ((hasDerivAt_id x).const_mul (Real.sqrt v)).add_const a
+  have ha1 : |a| ≤ Real.sqrt q * |z| :=
+    calc |a| = Real.sqrt (1 - v) * (Real.sqrt q * |z|) := by
+          simp only [ha, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), mul_assoc]
+      _ ≤ Real.sqrt q * |z| := mul_le_of_le_one_left (by positivity) hsv
   have hU (k : Fin (M + 1)) : ConcaveOn ℝ Set.univ
         ((Fin.snoc (fun _ => u) fun x => w (Real.sqrt v * x + a) : Fin (M + 1) → ℝ → ℝ) k) ∧
       (∀ x, (Fin.snoc (fun _ => u) fun x => w (Real.sqrt v * x + a) : Fin (M + 1) → ℝ → ℝ) k x
@@ -190,20 +208,13 @@ theorem exists_potentials_integral_shcherbinaTirozziAuxGibbs_eq {N M : ℕ} {u :
         (Fin.snoc (fun _ => u) fun x => w (Real.sqrt v * x + a) : Fin (M + 1) → ℝ → ℝ) k 0 := by
     refine Fin.lastCases ?_ (fun j => ?_) k
     · simp only [Fin.snoc_last, ite_true]
-      refine ⟨⟨convex_univ, fun x _ y _ b₁ b₂ h₁ h₂ h₃ => ?_⟩, fun x => hw0 _,
-        fun x => ((hwd _).hasDerivAt.comp x (hlin x)).differentiableAt, fun x => ?_, ?_⟩
-      · refine (hwc.2 (Set.mem_univ (Real.sqrt v * x + a)) (Set.mem_univ (Real.sqrt v * y + a))
-          h₁ h₂ h₃).trans_eq (congrArg w ?_)
-        simp only [smul_eq_mul]
-        linear_combination a * h₃
-      · have h := (hwd (Real.sqrt v * x + a)).hasDerivAt.comp x (hlin x)
-        rw [show deriv (fun x => w (Real.sqrt v * x + a)) x = _ from h.deriv, abs_mul,
-          abs_of_nonneg (Real.sqrt_nonneg _)]
-        exact (mul_le_of_le_one_right (abs_nonneg _) (Real.sqrt_le_one.2 hv1)).trans (hwD _)
-      · rw [mul_zero, zero_add]
-        refine le_trans ?_ (hwl a)
-        rw [neg_mul]
-        gcongr
+      obtain ⟨h1, h2, h3, h4⟩ := concaveOn_and_bounds_comp_mul_add hwc hw0 hwd hwD
+        ((abs_of_nonneg (Real.sqrt_nonneg v)).trans_le (Real.sqrt_le_one.2 hv1)) a
+      refine ⟨h1, h2, h3, h4, ?_⟩
+      rw [mul_zero, zero_add]
+      refine le_trans ?_ (hwl a)
+      rw [neg_mul]
+      gcongr
     · simp only [Fin.snoc_castSucc, (Fin.castSucc_lt_last j).ne, ite_false, add_zero, mul_one]
       refine ⟨huc, hu0, hu1, hD, neg_le_of_abs_le (le_add_of_nonneg_right (by positivity))⟩
   refine ⟨_, fun k => (hU k).1, fun k => (hU k).2.1, fun k => (hU k).2.2.1,
@@ -263,9 +274,7 @@ theorem exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le (κ₀ h₀ D 
     rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
     refine (integral_congr_ae (ae_of_all _ fun d => ?_)).trans_le (hz_bd z).2
     exact Real.norm_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)
-  refine ⟨hFi, ?_⟩
-  change ∫ w, F w ∂auxLaw[N, M, r] ≤ K
-  rw [integral_prod_symm _ hFi]
+  refine ⟨hFi, (integral_prod_symm F hFi).trans_le ?_⟩
   refine (integral_mono hFi.integral_prod_right (integrable_const K)
     fun z => (hz_bd z).2).trans_eq ?_
   rw [integral_const, probReal_univ, one_smul]
@@ -314,8 +323,11 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
   refine (hb N (M + 1) κ h r rBar t w.1.1 U _ w.1.2.1 w.1.2.2 hκ hh ht0 ht1 hrr hR (by omega)
     (fun k => (hU1 k).continuous.measurable) hU0
     (by simpa only [abs_of_nonneg hD0] using hUl)).2.trans (Real.exp_le_exp.2 ?_)
-  rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, mul_one, Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ _)]
+  have hsum (a b : ℝ) : ∑ k : Fin (M + 1), a * (1 + if k = Fin.last M then b else 0) =
+      a * (((M + 1 : ℕ) : ℝ) + b) := by
+    simp only [← Finset.mul_sum, Finset.sum_add_distrib, Fin.sum_const, nsmul_eq_mul, mul_one,
+      Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [hsum]
   have hqz : Real.sqrt q * |w.2| ≤ 1 + |Q| * w.2 ^ 2 := by
     have h1 := sq_nonneg (Real.sqrt q * |w.2| - 1)
     rw [sub_sq, mul_pow, Real.sq_sqrt hq0, sq_abs] at h1
@@ -362,14 +374,14 @@ theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
     (by rw [inv_div]; exact half_lt_self hκ0)).1
   -- Jensen's inequality with the exponent `s = 2 / (κ K₁) ≤ 1`.
   set s : ℝ := 2 / (κ * K₁) with hs
-  have hκK : 8 * ((K₀ + 1) * (|R| + 1)) ≤ κ * K₁ := by
-    rw [hK₁, mul_div_assoc', le_div_iff₀ hκ₀, ← mul_assoc, mul_comm κ]
-    exact mul_le_mul_of_nonneg_left hκ (by positivity)
+  have hκK : 8 * ((K₀ + 1) * (|R| + 1)) ≤ κ * K₁ :=
+    calc 8 * ((K₀ + 1) * (|R| + 1)) = κ₀ * K₁ := by rw [hK₁]; field_simp
+      _ ≤ κ * K₁ := mul_le_mul_of_nonneg_right hκ hK₁_pos.le
   have hs1 : s ≤ 1 := (div_le_one (by positivity)).2 (by linarith only [hκK, hone])
   have hsK : s * K₀ ≤ (4 * (|R| + 1))⁻¹ := by
-    rw [hs, div_mul_eq_mul_div, div_le_iff₀ (by positivity), inv_mul_eq_div,
-      le_div_iff₀ (by positivity)]
-    linarith only [hκK, abs_nonneg R]
+    have h1 : 2 * K₀ * (4 * (|R| + 1)) ≤ κ * K₁ := by linarith only [hκK, abs_nonneg R]
+    rw [hs, div_mul_eq_mul_div, div_le_iff₀ (by positivity), inv_mul_eq_div]
+    exact (le_div_iff₀ (by positivity)).2 h1
   have hs4 : (4 * (|R| + 1))⁻¹ ≤ (1 / 4 : ℝ) := by
     rw [one_div]
     exact inv_anti₀ four_pos (by linarith only [abs_nonneg R])
@@ -389,7 +401,7 @@ theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
     simp only [hpow] at hj
     refine (hj.trans (Real.rpow_le_rpow (integral_nonneg fun _ => (Real.exp_pos _).le) hle
       (by positivity))).trans ?_
-    rw [← Real.exp_mul, ← Real.exp_add, ← Real.exp_add, Real.exp_le_exp, Nat.cast_add, Nat.cast_one]
+    simp only [← Real.exp_mul, ← Real.exp_add, Real.exp_le_exp, Nat.cast_add, Nat.cast_one]
     have hT : 0 ≤ ∑ i, w.1.2.2 i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
     have h1 := mul_le_mul_of_nonneg_right (hsK.trans hs4) (by positivity :
       0 ≤ ((N : ℝ) + 1) + Real.sqrt (∑ k, ∑ i, w.1.2.1 k i ^ 2) + ∑ i, w.1.2.2 i ^ 2)
@@ -484,8 +496,7 @@ theorem exists_shcherbinaTirozziAuxCavity_contracted_overlap_tails_and_moments
   have (w : AuxDis[N, M]) : IsProbabilityMeasure (G_aux w) := hprob w
   obtain ⟨hEi, hE⟩ := h3102 N M κ h t v q ρ rBar r u D₂ hκ hh ht0 ht1 hv0 hv1 hq0 hqρ
     hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD
-  have htarget : |if a = b then ρ else q| ≤ Q := by
-    split <;> rw [abs_of_nonneg (by linarith)] <;> linarith
+  have htarget : |if a = b then ρ else q| ≤ Q := abs_ite_le_of_nonneg hq0 hqρ hρQ
   have hTf : Measurable fun p : ℝ^(N + 1) × ℝ => T p.1 := hTm.comp measurable_fst
   obtain ⟨htail, ⟨h4i, h4⟩, h8i, h8⟩ := integral_integral_pi_overlap_tail_and_pow_le_of_exp_moment
     auxLaw[N, M, r] G_aux hν hTf (s := fun p : ℝ^(N + 1) × ℝ => ‖p.1‖ ^ 2 / K₁) hK₁

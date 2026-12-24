@@ -185,7 +185,11 @@ theorem exists_integral_integral_sq_sub_integral_overlap_le_div_sqrt {p : ℕ} (
     exact add_le_add (integral_sub_integral_sq_overlap_le hθc hw (fun I => (ω I).1)
       (fun I => (ω I).2) f hb hL rfl).2 le_rfl
   · refine (integral_add (integrable_const _) hdi).trans_le ?_
-    rw [add_div, integral_const, probReal_univ, one_smul, ← mul_div_assoc]
+    have hconst : ∫ _ω, w * (D ^ (2 * Fintype.card κ) * Fintype.card κ / Fintype.card ι)
+        ∂dilutedDisorder ι p ν lam =
+        w * (D ^ (2 * Fintype.card κ) * Fintype.card κ) / Fintype.card ι := by
+      rw [integral_const, probReal_univ, one_smul, ← mul_div_assoc]
+    rw [hconst, add_div]
     refine add_le_add (div_le_div_of_nonneg_left hD2 (Real.sqrt_pos.2 hNr) ?_) (hK ι hN lam hlam)
     exact Real.sqrt_le_self_iff.2 (.inr (by exact_mod_cast hN))
 

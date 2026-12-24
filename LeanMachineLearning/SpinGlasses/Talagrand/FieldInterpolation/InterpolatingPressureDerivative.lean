@@ -11,10 +11,12 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.Produ
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
 public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSystem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import Mathlib.Analysis.Normed.Operator.Prod
 
 /-!
 # The `s`-derivative of the interpolating pressure (Talagrand Section 5.5, after (5.105))
@@ -30,7 +32,6 @@ The interpolating system of (5.86)-(5.87) is `interpField`, `interpEnergy`, `int
   `s`-derivative of the interpolated field `interpField`;
 * `SpinGlasses.interpEnergyDeriv`: the `s`-derivative of `interpEnergy`,
   `∑_k V'_k(S_{·,s}) S'_{k,s} - (2 √(1-s))⁻¹ ∑_i σ_i z'_i √r`;
-* `SpinGlasses.hasDerivAt_interpField`, `hasDerivAt_interpEnergy`: the pointwise derivatives;
 * `SpinGlasses.hasDerivAt_log_integral_exp_interpEnergy`: derivative of the log partition function
   at fixed disorder, equal to the Gibbs average of `interpEnergyDeriv`;
 * `SpinGlasses.hasDerivAt_interpPressure_eq`: **the derivative of `s ↦ p_{N,M,s}` on `(0, 1)`** is
@@ -89,44 +90,6 @@ theorem interpEnergyDeriv_def (N M : ℕ) (V' : Fin M → (Fin M → ℝ) → �
     (ω : InterpDisorder N M) (x : InterpState N M) : interpEnergyDeriv N M V' q r s ω x =
   ∑ k, V' k (interpField N M q s ω x) * interpFieldDeriv N M q s ω x k -
     (2 * √(1 - s))⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ω.2 i * √r := rfl
-
-/-! ### Pointwise derivative -/
-
-/-- The `s`-derivative of the interpolated field, for `0 < s < 1`. -/
-theorem hasDerivAt_interpField (N M : ℕ) (q : ℝ) {s : ℝ} (hs : s ∈ Set.Ioo (0 : ℝ) 1)
-    (ω : InterpDisorder N M) (x : InterpState N M) (k : Fin M) :
-    HasDerivAt (fun s' => interpField N M q s' ω x k) (interpFieldDeriv N M q s ω x k) s := by
-  have h := hasDerivAt_sqrt_mul_add_sqrt_one_sub_mul hs.1.ne' hs.2.ne
-    ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ))
-    (√q * ω.1.2 k + √(1 - q) * x.2 k)
-  exact h.congr_deriv (by simp only [interpFieldDeriv_def, div_eq_inv_mul])
-
-/-- The `s`-derivative of the interpolating energy at a fixed state and disorder, for `0 < s < 1`;
-only the Fréchet derivative of `V` is used. -/
-theorem hasDerivAt_interpEnergy (N M : ℕ) {V : (Fin M → ℝ) → ℝ} {V' : Fin M → (Fin M → ℝ) → ℝ}
-    (hV : ∀ S, HasFDerivAt V
-      (∑ k, V' k S • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k) S)
-    (q r : ℝ) {s : ℝ} (hs : s ∈ Set.Ioo (0 : ℝ) 1) (ω : InterpDisorder N M)
-    (x : InterpState N M) :
-    HasDerivAt (fun s' => interpEnergy N M V q r s' ω x)
-      (interpEnergyDeriv N M V' q r s ω x) s := by
-  have hF : HasDerivAt (fun s' k => interpField N M q s' ω x k)
-      (fun k => interpFieldDeriv N M q s ω x k) s :=
-    hasDerivAt_pi.2 fun k => hasDerivAt_interpField N M q hs ω x k
-  have hU := (hV (interpField N M q s ω x)).comp_hasDerivAt s hF
-  have hY : HasDerivAt (fun τ : ℝ => √(1 - τ)) (-1 / (2 * √(1 - s))) s :=
-    ((hasDerivAt_id s).const_sub 1).sqrt (sub_pos.2 hs.2).ne'
-  have hE := HasDerivAt.fun_sum (u := Finset.univ) fun i (_ : i ∈ Finset.univ) =>
-    ((hY.const_mul ((x.1 i : ℤ) : ℝ)).mul_const (ω.2 i)).mul_const (√r)
-  refine (hU.add hE).congr_deriv ?_
-  simp only [interpEnergyDeriv_def, _root_.sum_apply, _root_.smul_apply,
-    ContinuousLinearMap.proj_apply, smul_eq_mul, Finset.mul_sum]
-  have h : ∑ i, ((x.1 i : ℤ) : ℝ) * (-1 / (2 * √(1 - s))) * ω.2 i * √r =
-      -∑ i, (2 * √(1 - s))⁻¹ * (((x.1 i : ℤ) : ℝ) * ω.2 i * √r) := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    ring
-  rw [h, ← sub_eq_add_neg]
 
 /-- Definitional unfolding of `interpDisorderLaw`. -/
 theorem interpDisorderLaw_def (N M : ℕ) : interpDisorderLaw N M =
@@ -449,9 +412,6 @@ theorem abs_integral_interpEnergyDeriv_tilted_le (N M : ℕ) {V : (Fin M → ℝ
     isProbabilityMeasure_tilted_of_ae_le hEm.aemeasurable (ae_of_all _ hEle)
   have hbξ : Integrable (interpDerivStateBound N M D δ q) (interpBase N M) :=
     integrable_interpDerivStateBound N M D δ q
-  have hbξm : Measurable (interpDerivStateBound N M D δ q) := by
-    change Measurable fun x : InterpState N M => D * (2 * √δ)⁻¹ * ∑ k, √(1 - q) * |x.2 k|
-    fun_prop
   have hint : Integrable (fun x => interpEnergyDeriv N M V' q r s ω x)
       ((interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
     integrable_tilted_of_abs_le_envelope hEm.aemeasurable hE'm.aestronglyMeasurable
@@ -459,13 +419,11 @@ theorem abs_integral_interpEnergyDeriv_tilted_le (N M : ℕ) {V : (Fin M → ℝ
       (ae_of_all _ fun x => abs_interpEnergyDeriv_le N M hD q r hδ h1 h2 ω x)
   have hbξP : Integrable (interpDerivStateBound N M D δ q)
       ((interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
-    integrable_tilted_of_abs_le_envelope hEm.aemeasurable hbξm.aestronglyMeasurable hbξ.abs
-      (ae_of_all _ hEle) (ae_of_all _ fun x => le_rfl)
+    integrable_tilted_of_ae_le hEm.aemeasurable (ae_of_all _ hEle) hbξ
   have hxiP (k : Fin M) : Integrable (fun x : InterpState N M => |x.2 k|)
       ((interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
-    integrable_tilted_of_abs_le_envelope hEm.aemeasurable (by fun_prop)
-      (by rw [interpBase_def]; exact (integrable_abs_interpState_xi N M k).abs) (ae_of_all _ hEle)
-      (ae_of_all _ fun x => by simp)
+    integrable_tilted_of_ae_le hEm.aemeasurable (ae_of_all _ hEle)
+      (by rw [interpBase_def]; exact integrable_abs_interpState_xi N M k)
   have hsplit (x : InterpState N M) : interpDerivStateBound N M D δ q x =
       ∑ k, D * (2 * √δ)⁻¹ * (√(1 - q) * |x.2 k|) := by
     simp only [interpDerivStateBound, Finset.mul_sum]
@@ -504,34 +462,47 @@ theorem hasDerivAt_log_integral_exp_interpEnergy (N M : ℕ) {V : (Fin M → ℝ
         ∂interpBase N M))
       (∫ x, interpEnergyDeriv N M V' q r s ω x
         ∂(interpBase N M).tilted (interpEnergy N M V q r s ω)) s := by
-  have hVm : Measurable V := (continuous_iff_continuousAt.2 fun S => (hV S).continuousAt).measurable
-  have hV'm := measurable_partial_of_hasFDerivAt hV
-  obtain ⟨δ, hδ, hδb⟩ := exists_Ioo_nhds_bound hs
-  have hbξ : Integrable (interpDerivStateBound N M D δ q) (interpBase N M) :=
-    integrable_interpDerivStateBound N M D δ q
-  have hEm (s' : ℝ) := measurable_interpEnergy N M hVm q r s' ω
-  have hE'm (s' : ℝ) := measurable_interpEnergyDeriv_slice N M hV'm q r s' ω
-  refine hasDerivAt_log_integral_exp_of_dominated (μ := interpBase N M)
-    (E := fun s' x => interpEnergy N M V q r s' ω x)
-    (E' := fun s' x => interpEnergyDeriv N M V' q r s' ω x)
-    (s := Set.Ioo (s - δ) (s + δ)) (Ioo_mem_nhds (by linarith) (by linarith))
-    (Eventually.of_forall fun s' => (Real.measurable_exp.comp (hEm s')).aestronglyMeasurable)
-    (integrable_exp_of_ae_le (hEm s).aemeasurable
-      (ae_of_all _ fun x => (le_abs_self _).trans (abs_interpEnergy_le N M hB q r hs.1.le ω x)))
-    (((hE'm s).mul (Real.measurable_exp.comp (hEm s))).aestronglyMeasurable)
-    (b := fun x => (interpDerivDisorderBound N M D δ q r ω + interpDerivStateBound N M D δ q x) *
-      Real.exp (B + ∑ i, |ω.2 i| * √r))
-    (((integrable_const _).add hbξ).mul_const _) ?_ ?_
-  · refine ae_of_all _ fun x s' hs' => ?_
-    obtain ⟨h1, h2⟩ := hδb s' hs'
-    rw [abs_mul, abs_of_pos (Real.exp_pos _)]
-    exact mul_le_mul (abs_interpEnergyDeriv_le N M hD q r hδ h1 h2 ω x)
-      (Real.exp_le_exp.2 ((le_abs_self _).trans
-        (abs_interpEnergy_le N M hB q r (hδ.trans_le h1).le ω x))) (Real.exp_pos _).le
-      ((abs_nonneg _).trans (abs_interpEnergyDeriv_le N M hD q r hδ h1 h2 ω x))
-  · refine ae_of_all _ fun x s' hs' => ?_
-    obtain ⟨h1, h2⟩ := hδb s' hs'
-    exact hasDerivAt_interpEnergy N M hV q r ⟨hδ.trans_le h1, by linarith⟩ ω x
+  let A (x : InterpState N M) : (Fin M → ℝ) × ℝ :=
+    (fun k => (√(N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ), 0)
+  let C (x : InterpState N M) : (Fin M → ℝ) × ℝ :=
+    (fun k => √q * ω.1.2 k + √(1 - q) * x.2 k, ∑ i, ((x.1 i : ℤ) : ℝ) * ω.2 i * √r)
+  have hE (s' : ℝ) (x : InterpState N M) : V (√s' • A x + √(1 - s') • C x).1 +
+      (√s' • A x + √(1 - s') • C x).2 = interpEnergy N M V q r s' ω x := by
+    refine congrArg₂ (· + ·) rfl ?_
+    simp only [A, C, Prod.snd_add, Prod.smul_snd, smul_eq_mul, mul_zero, zero_add, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  have hA : Integrable A (interpBase N M) := by
+    rw [interpBase_def]
+    exact (Integrable.of_finite (f := fun σ : Fin (N + 1) → ℤˣ => ((fun k =>
+      (√(N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((σ i : ℤ) : ℝ), 0) : (Fin M → ℝ) × ℝ))).comp_fst _
+  have hC : Integrable C (interpBase N M) := by
+    rw [interpBase_def]
+    refine (Integrable.of_eval fun k => (integrable_const _).add (Integrable.const_mul ?_ _)).prodMk
+      (Integrable.comp_fst (f := fun σ : Fin (N + 1) → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) * ω.2 i * √r)
+        .of_finite _)
+    exact (integrable_comp_eval (i := k) IsGaussian.integrable_id).comp_snd _
+  let U' (y : (Fin M → ℝ) × ℝ) : (Fin M → ℝ) × ℝ →L[ℝ] ℝ :=
+    (∑ k, V' k y.1 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin M => ℝ) k).comp
+      (.fst ℝ (Fin M → ℝ) ℝ) + .snd ℝ (Fin M → ℝ) ℝ
+  have hU (y : (Fin M → ℝ) × ℝ) : HasFDerivAt (fun y => V y.1 + y.2) (U' y) y :=
+    ((hV y.1).comp y hasFDerivAt_fst).add hasFDerivAt_snd
+  have hUD (y : (Fin M → ℝ) × ℝ) : ‖U' y‖ ≤ ∑ _k : Fin M, D + 1 := by
+    refine (norm_add_le _ _).trans (add_le_add ((ContinuousLinearMap.opNorm_comp_le _ _).trans
+      ((mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_fst_le ℝ _ _)).trans
+        (norm_sum_le_of_le _ fun k _ => ?_))) (ContinuousLinearMap.norm_snd_le ℝ _ _))
+    rw [norm_smul]
+    exact (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.opNorm_le_bound _
+      zero_le_one fun S => (norm_le_pi_norm S k).trans_eq (one_mul _).symm)).trans (hD k _)
+  have h := hasDerivAt_log_integral_exp_comp_sqrt_path (B := B + ∑ i, |ω.2 i| * √r) hU hUD hA hC
+    (ae_of_all _ fun x s' hs' => (hE s' x).trans_le
+      ((le_abs_self _).trans (abs_interpEnergy_le N M hB q r hs'.1.le ω x))) hs
+  simp only [hE] at h
+  refine h.congr_deriv (integral_congr_ae (ae_of_all _ fun x => ?_))
+  have hS : (√s • A x + √(1 - s) • C x).1 = interpField N M q s ω x := rfl
+  simp only [U', hS, _root_.add_apply, ContinuousLinearMap.comp_apply, _root_.sum_apply,
+    _root_.smul_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
+    ContinuousLinearMap.proj_apply, interpEnergyDeriv_def, interpFieldDeriv_def, A, C]
+  simp [sub_eq_add_neg]
 
 /-- Bound on the log partition function, uniformly for `s ≥ 0`. -/
 theorem abs_log_integral_exp_interpEnergy_le (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
