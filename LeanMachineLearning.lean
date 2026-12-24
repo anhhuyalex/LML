@@ -159,6 +159,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SmulIdAd
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
 public import LeanMachineLearning.ForMathlib.Analysis.LaplaceObservableCounterexamples
+public import LeanMachineLearning.ForMathlib.Analysis.Matrix.TwoPositiveNorm
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth

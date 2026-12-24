@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Map
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
+public import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # Invariance of the cone for the fixed-point map
@@ -73,9 +74,9 @@ theorem skVectorFixedPointMap_fst_posSemidef (x : (Fin d → Fin d → ℝ) × (
       (measurable_skVectorFieldExponent_joint ξ hξ β x.2 x.1) (hξ w)
   have hGb : ∀ y w, |G y w| ≤ Real.sqrt d := fun y w =>
     abs_integral_tilted_le_of_forall_abs_le (Real.sqrt_nonneg _) fun a => hb a w
-  have := Matrix.posSemidef_integral_of_posSemidef (skVectorGaussianLaw β x.1)
-    (fun y => Matrix.vecMulVec (G y) (star (G y)))
-    (fun y => Matrix.posSemidef_vecMulVec_self_star (G y)) (fun u v => by
+  have := TauCeti.posSemidef_integral (μ := skVectorGaussianLaw β x.1)
+    (M := fun y => Matrix.vecMulVec (G y) (star (G y)))
+    (ae_of_all _ fun y => Matrix.posSemidef_vecMulVec_self_star (G y)) (fun u v => by
       refine integrable_of_measurable_bound ((hGm u).mul (hGm v)) (M := d) fun y => ?_
       simp only [Matrix.vecMulVec_apply, star_trivial, abs_mul]
       calc |G y u| * |G y v| ≤ Real.sqrt d * Real.sqrt d :=
@@ -125,9 +126,9 @@ theorem skVectorFixedPointMap_sub_posSemidef (x : (Fin d → Fin d → ℝ) × (
       (∫ a, ξ a u ∂(μ.tilted (e y))) * (∫ a, ξ a v ∂(μ.tilted (e y)))).PosSemidef := fun y => by
     exact Matrix.posSemidef_covariance_of_bounded (μ.tilted (e y)) (fun u a => ξ a u) hξ
       (B := Real.sqrt d) fun u a => hb a u
-  have := Matrix.posSemidef_integral_of_posSemidef (skVectorGaussianLaw β x.1)
-    (fun y => Matrix.of fun u v => (∫ a, ξ a u * ξ a v ∂(μ.tilted (e y))) -
-      (∫ a, ξ a u ∂(μ.tilted (e y))) * (∫ a, ξ a v ∂(μ.tilted (e y)))) hcov
+  have := TauCeti.posSemidef_integral (μ := skVectorGaussianLaw β x.1)
+    (M := fun y => Matrix.of fun u v => (∫ a, ξ a u * ξ a v ∂(μ.tilted (e y))) -
+      (∫ a, ξ a u ∂(μ.tilted (e y))) * (∫ a, ξ a v ∂(μ.tilted (e y)))) (ae_of_all _ hcov)
     (fun u v => (hHi u v).sub (hGGi u v))
   convert this using 1
   ext u v

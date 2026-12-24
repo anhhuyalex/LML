@@ -14,10 +14,9 @@ public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Probability.Moments.Variance
 
 /-!
-# Integrals of positive semidefinite matrices
+# Covariance matrices are positive semidefinite
 
-The entrywise integral of an integrable family of real positive semidefinite matrices is positive
-semidefinite.
+For the entrywise integral of positive semidefinite matrices use `TauCeti.posSemidef_integral`.
 -/
 
 @[expose] public section
@@ -26,43 +25,6 @@ open MeasureTheory ProbabilityTheory
 open scoped Matrix
 
 namespace Matrix
-
-/-- **The entrywise integral of a.e. positive semidefinite matrices is positive semidefinite**,
-for real or complex entries. -/
-theorem posSemidef_integral_of_ae_posSemidef {ι Ω 𝕜 : Type*} [Finite ι] [MeasurableSpace Ω]
-    [RCLike 𝕜] [PartialOrder 𝕜] [StarOrderedRing 𝕜] [OrderClosedTopology 𝕜]
-    [IsOrderedModule ℝ 𝕜] (lam : Measure Ω) (C : Ω → Matrix ι ι 𝕜)
-    (hC : ∀ᵐ ω ∂lam, (C ω).PosSemidef) (hint : ∀ u v, Integrable (fun ω => C ω u v) lam) :
-    (Matrix.of fun u v => ∫ ω, C ω u v ∂lam).PosSemidef := by
-  classical
-  have := Fintype.ofFinite ι
-  rw [Matrix.posSemidef_iff_dotProduct_mulVec]
-  refine ⟨?_, fun x => ?_⟩
-  · ext u v
-    simp only [Matrix.conjTranspose_apply, Matrix.of_apply, RCLike.star_def]
-    rw [← integral_conj]
-    exact integral_congr_ae (hC.mono fun ω h => by
-      simpa only [RCLike.star_def] using h.isHermitian.apply u v)
-  · have h : star x ⬝ᵥ (Matrix.of fun u v => ∫ ω, C ω u v ∂lam) *ᵥ x =
-        ∫ ω, star x ⬝ᵥ C ω *ᵥ x ∂lam := by
-      simp only [dotProduct, Matrix.mulVec, Matrix.of_apply]
-      have hi : ∀ u v, Integrable (fun ω => star x u * (C ω u v * x v)) lam := fun u v =>
-        ((hint u v).mul_const (x v)).const_mul (star x u)
-      simp_rw [Finset.mul_sum]
-      rw [integral_finsetSum Finset.univ fun u _ => integrable_finsetSum _ fun v _ => hi u v]
-      refine Finset.sum_congr rfl fun u _ => ?_
-      rw [integral_finsetSum Finset.univ fun v _ => hi u v]
-      refine Finset.sum_congr rfl fun v _ => ?_
-      rw [integral_const_mul, integral_mul_const]
-    rw [h]
-    exact integral_nonneg_of_ae (hC.mono fun ω h => h.dotProduct_mulVec_nonneg x)
-
-/-- **The entrywise integral of positive semidefinite matrices is positive semidefinite.** -/
-theorem posSemidef_integral_of_posSemidef {ι Ω : Type*} [Finite ι] [MeasurableSpace Ω]
-    (lam : Measure Ω) (C : Ω → Matrix ι ι ℝ) (hC : ∀ ω, (C ω).PosSemidef)
-    (hint : ∀ u v, Integrable (fun ω => C ω u v) lam) :
-    (Matrix.of fun u v => ∫ ω, C ω u v ∂lam).PosSemidef :=
-  posSemidef_integral_of_ae_posSemidef lam C (ae_of_all _ hC) hint
 
 /-- **The covariance matrix of square integrable functions is positive semidefinite.** -/
 theorem posSemidef_covariance_of_memLp {ι α : Type*} [Finite ι] [MeasurableSpace α]

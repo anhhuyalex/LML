@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.Countable
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
+public import TauCeti.MeasureTheory.Integral.PosSemidef
 public import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 
 /-!
@@ -59,10 +59,11 @@ theorem posSemidef_of_integral_mul_eq {ι Ω X : Type*} [MeasurableSpace Ω] {P 
     (Matrix.of fun l l' => D (q (j l) (j l'))).PosSemidef := by
   refine Matrix.posSemidef_iff_submatrix_finset.2 fun J => ?_
   have hL : ∀ l, MemLp (z (j l)) 2 P := fun l => (hz.hasGaussianLaw_eval (j l)).memLp_two
-  have h := Matrix.posSemidef_integral_of_posSemidef P (fun ω (l l' : J) => z (j l) ω * z (j l') ω)
-    (fun ω => Matrix.posSemidef_vecMulVec_self_star fun l : J => z (j l) ω)
+  have h := TauCeti.posSemidef_integral (μ := P)
+    (M := fun ω => Matrix.of fun l l' : J => z (j l) ω * z (j l') ω)
+    (ae_of_all _ fun ω => Matrix.posSemidef_vecMulVec_self_star fun l : J => z (j l) ω)
     fun l l' => (hL l).integrable_mul (hL l')
-  simpa only [hD] using! h
+  simpa only [Matrix.of_apply, hD] using! h
 
 /-- **The free energy of one Gaussian process, with a bounded continuous function.** The function
 `F` of `exists_continuousOn_gram_approx_measure` can be taken bounded and continuous on the space of

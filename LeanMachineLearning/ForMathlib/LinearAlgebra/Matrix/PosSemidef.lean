@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
@@ -16,6 +17,8 @@ public import Mathlib.Topology.Instances.Matrix
 
 Closedness of the positive semidefinite cone is Mathlib's `isClosed_setOfPred_posSemidef`.
 
+* `Matrix.PosSemidef.trace_mul_nonneg`: the trace of a product of positive semidefinite matrices
+  is nonnegative.
 * `Matrix.PosSemidef.sum_mul_mul_nonneg`: the quadratic form as a double sum `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ ≥ 0`.
 * `Matrix.PosSemidef.add_mul_sub_add_sq_mul_nonneg_of_three_groups`: the quadratic form of a matrix
   whose indices are divided into three groups.
@@ -35,6 +38,16 @@ open scoped Matrix
 namespace Matrix
 
 variable {n : Type*}
+
+open scoped MatrixOrder ComplexOrder in
+/-- The trace of a product of two positive semidefinite matrices is nonnegative. -/
+theorem PosSemidef.trace_mul_nonneg {𝕜 : Type*} [RCLike 𝕜] [Fintype n] {A B : Matrix n n 𝕜}
+    (hA : A.PosSemidef) (hB : B.PosSemidef) : 0 ≤ (A * B).trace := by
+  classical
+  have hS : (CFC.sqrt B)ᴴ = CFC.sqrt B := (nonneg_iff_posSemidef.1 (CFC.sqrt_nonneg B)).isHermitian
+  rw [← CFC.sqrt_mul_sqrt_self B hB.nonneg, ← Matrix.mul_assoc, Matrix.trace_mul_comm,
+    ← Matrix.mul_assoc]
+  simpa [hS] using (hA.mul_mul_conjTranspose_same (CFC.sqrt B)).trace_nonneg
 
 /-- A positive semidefinite matrix over a commutative ring with trivial star (e.g. `ℝ`) has a
 nonnegative quadratic form in the double-sum shape `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ`. -/
