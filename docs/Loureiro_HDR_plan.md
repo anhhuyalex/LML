@@ -199,11 +199,11 @@ Kept as it is:
 ## Generalisations and duplicates found after the self-tuned parameter and one step results
 
 To do:
-- `tendstoInProbability_ampAdaptiveParameter`: let the parameter space depend on the time and be a pseudometric
-  space; needs convergence in probability of a finite family in place of `κ → ℝ`.
+- `tendstoInProbability_ampAdaptiveParameter`: each time has its own finite set of real parameters. Kept: real
+  coordinates, since the parameters are empirical averages (no caller needs a general metric space).
 - `ae_exists_le_average_inner_condExp_mul_inner`: `F` finite dimensional is used for uniformity in `v`; the
   pointwise convergence holds in any Hilbert space. Move `exists_pos_mul_norm_sq_le` to ForMathlib if a second
   caller appears (compare the compactness arguments in `Stability.lean`).
 - `tendsto_measureReal_..._goeAction_*` repeat the long limit expression `ampMemMean σ + Gaussian` in every
-  statement; a definition of the limit law of the first `K` iterates would shorten all of them.
-
+  statement. A definition would be a one-expression wrapper, which the conventions forbid; a scoped notation
+  shared by the AMP files would shorten all of them.
