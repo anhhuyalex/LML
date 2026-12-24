@@ -356,6 +356,25 @@ $|W|\pm W=\begin{pmatrix}|M^*|&\pm M\\\pm M^*&|M|\end{pmatrix}\succeq0$. Apply $
 matrices; the trace of the product of the two results is nonnegative.
 \end{proof}
 
+\begin{theorem}[The Gaussian channel at low signal-to-noise ratio]\label{thm:hdr:low-snr}
+\lean{ProbabilityTheory.tendsto_integral_posteriorMean_outer_lowSNR}
+\leanok
+\hdrsource{tool for Lemma 4.2.2; compare Guo, Wu, Shamai and Verd\'u, 2011}
+For $y$ with law $\lambda$ let $\nu_y$ be a centred probability measure on a finite dimensional Euclidean space,
+with covariance $C_y$, such that $\int\!\int e^{c\|z\|^2}d\nu_y(z)\,d\lambda(y)<\infty$ for some $c>0$. Observe
+$o=Az+\xi$ with $z\sim\nu_y$, a linear map $A$ and standard Gaussian noise $\xi$. Then the posterior mean
+$m_y(o)$ satisfies, as $A\to0$,
+\[\int\mathbb E\,m_y(o)\,m_y(o)^{\top}\,d\lambda(y)=\int C_yA^{\top}AC_y\,d\lambda(y)+o(\|A\|^2).\]
+\end{theorem}
+\begin{proof}
+\leanok
+Against the standard Gaussian law of $o$ the posterior mean is $N/D$ with
+$N=\int e^{\langle o,Az\rangle-\|Az\|^2/2}z\,d\nu_y$ and $D$ the same integral without $z$. Since $\nu_y$ is
+centred, $N=A C_yo+O(\|A\|^2)$, with $C_y$ applied first, and $D\to1$, while Jensen's inequality bounds $D$
+below. Dominated convergence in $o$ and then in $y$ gives the limit, since
+$\mathbb E\,\langle o,p\rangle\langle o,q\rangle=\langle p,q\rangle$.
+\end{proof}
+
 \begin{remark}[Lemma 4.2.2: what is not formalized]\label{rem:hdr:stability-rest}
 \hdrsource{Lemma 4.2.2, Definitions 4.2.1, 4.2.2}
 The equivalence between instability of the fixed point and $\alpha>\alpha_c$ concerns the linearisation

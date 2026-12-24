@@ -245,18 +245,22 @@ facts on cumulant generating functions in Mathlib, \texttt{integral\_tilted\_mul
 \end{remark}
 
 \begin{theorem}[Lemma~1: linear stability of a fixed point]\label{thm:inference-lo:stability}
-  \lean{HasFDerivAt.eventually_tendsto_iterate,
-        HasFDerivAt.exists_nhds_forall_exists_iterate_notMem}
+  \lean{HasFDerivWithinAt.eventually_tendsto_iterate,
+        HasFDerivWithinAt.exists_nhds_forall_exists_iterate_notMem}
   \leanok
 \losource{Lemma~1}
-Let $E$ be a normed space and $f:E\to E$ differentiable at a fixed point $x_\star$. If $\|Df(x_\star)\|<1$, the
-iterates of every point near $x_\star$ converge to $x_\star$. If $\|Df(x_\star)v\|\ge c\|v\|$ for all $v$ with
-$c>1$, then every orbit starting near $x_\star$, other than $x_\star$ itself, leaves a neighbourhood of $x_\star$.
+Let $E$ be a normed space, $s\subseteq E$ with $f(s)\subseteq s$, and $f$ differentiable within $s$ at a fixed point
+$x_\star$, with derivative $L$. If $\|L\|<1$, the iterates of every point of $s$ near $x_\star$ converge to
+$x_\star$. Let now $\pi$ be a continuous idempotent commuting with $L$ with $\|L\pi v\|\ge c\|\pi v\|$ for all $v$ and
+$\|Lv\|\le q\|v\|$ when $\pi v=0$, where $c>1$ and $0\le q<c$. Then every orbit starting at a point $y\in s$ near
+$x_\star$, other than $x_\star$, with $\|(1-\pi)(y-x_\star)\|\le\|\pi(y-x_\star)\|$, leaves a neighbourhood of
+$x_\star$. With $\pi=1$ this is instability when $L$ expands every vector.
 \end{theorem}
 \begin{proof}
 \leanok
-Near $x_\star$ the map satisfies $\|f(y)-x_\star\|\le c'\|y-x_\star\|$ with $c'<1$ in the first case, and
-$\ge c'\|y-x_\star\|$ with $c'>1$ in the second. Iterate.
+In the first case $\|f(y)-x_\star\|\le c'\|y-x_\star\|$ with $c'<1$ near $x_\star$. In the second, near $x_\star$ one step
+preserves the region $\|(1-\pi)(y-x_\star)\|\le\|\pi(y-x_\star)\|$ and multiplies $\|\pi(y-x_\star)\|$ by a factor
+larger than $1$. Iterate.
 \end{proof}
 
 \begin{remark}[Comparison with the notes]\label{rem:inference-lo:stability-comparison}

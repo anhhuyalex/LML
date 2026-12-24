@@ -791,6 +791,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothingVariances
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailOverlapDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LowSNR
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatioAsymptotics
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MomentPairing
