@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
 
@@ -244,33 +245,6 @@ theorem memLp_pi_tilted_of_confining {F : Type*} [NormedAddCommGroup F] {κ : �
   rw [mul_pow, ← Finset.prod_pow]
   exact congrArg _ (Finset.prod_congr rfl fun i _ => (pow_mul _ _ _).symm)
 
-/-- An unnormalized replica integral with a confined weight depends continuously on a parameter,
-when the energy and the observable do so at every configuration and the confinement and the
-polynomial growth are uniform in the parameter. -/
-theorem continuousOn_integral_pi_exp_smul_of_confining {T V : Type*} [TopologicalSpace T]
-    [FirstCountableTopology T] [NormedAddCommGroup V] [NormedSpace ℝ V] {s : Set T} {κ : ℝ}
-    (hκ : 0 < κ) {e : T → E → ℝ} (he : ∀ t ∈ s, Measurable (e t)) {A B : ℝ}
-    (hconf : ∀ t ∈ s, ∀ x, e t x ≤ A + B * ‖x‖ - κ * ‖x‖ ^ 2)
-    (hec : ∀ x, ContinuousOn (fun t => e t x) s) {Ψ : T → (R → E) → V}
-    (hΨ : ∀ t ∈ s, AEStronglyMeasurable (Ψ t) (Measure.pi fun _ : R => μ)) {C : ℝ} {m : ℕ}
-    (hΨb : ∀ t ∈ s, ∀ σ, ‖Ψ t σ‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
-    (hΨc : ∀ σ, ContinuousOn (fun t => Ψ t σ) s) :
-    ContinuousOn (fun t => ∫ σ, Real.exp (∑ i, e t (σ i)) • Ψ t σ
-      ∂(Measure.pi fun _ : R => μ)) s := by
-  have hb : Integrable (fun σ : R → E => C * ∏ i, Real.exp A *
-      ((1 + ‖σ i‖) ^ m * Real.exp (B * ‖σ i‖ - κ * ‖σ i‖ ^ 2))) (Measure.pi fun _ : R => μ) :=
-    (Integrable.fintype_prod (f := fun _ : R => fun x : E =>
-      Real.exp A * ((1 + ‖x‖) ^ m * Real.exp (B * ‖x‖ - κ * ‖x‖ ^ 2))) fun _ =>
-        (integrable_one_add_norm_pow_mul_exp (μ := μ) hκ B m).const_mul _).const_mul C
-  refine continuousOn_of_dominated (fun t ht => ?_)
-    (fun t ht => ae_of_all _ fun σ => norm_exp_sum_smul_le_of_confining (hconf t ht) (hΨb t ht σ))
-    hb (ae_of_all _ fun σ => ?_)
-  · have h : Measurable fun σ : R → E => Real.exp (∑ i, e t (σ i)) :=
-      (Finset.measurable_sum _ fun i _ => (he t ht).comp (measurable_pi_apply i)).exp
-    exact h.aestronglyMeasurable.smul (hΨ t ht)
-  · have h : ContinuousOn (fun t => ∑ i, e t (σ i)) s := continuousOn_finsetSum _ fun i _ => hec _
-    exact h.rexp.smul (hΨc σ)
-
 /-- **Continuity of a replica average under a confined energy.** If the energy and the observable
 depend continuously on a parameter at every configuration, and the confinement of the energy and
 the polynomial growth of the observable are uniform in the parameter, then the replica average is
@@ -284,16 +258,19 @@ theorem continuousOn_integral_pi_tilted_of_confining {T V : Type*} [TopologicalS
     (hΨb : ∀ t ∈ s, ∀ σ, ‖Ψ t σ‖ ≤ C * ∏ i, (1 + ‖σ i‖) ^ m)
     (hΨc : ∀ σ, ContinuousOn (fun t => Ψ t σ) s) :
     ContinuousOn (fun t => ∫ σ, Ψ t σ ∂(Measure.pi fun _ : R => μ.tilted (e t))) s := by
-  have hZ := continuousOn_integral_pi_exp_smul_of_confining (μ := μ) (R := R) hκ he hconf hec
-    (Ψ := fun _ _ => (1 : ℝ)) (fun _ _ => aestronglyMeasurable_const) (C := 1) (m := 0)
-    (fun _ _ _ => by simp) fun _ => continuousOn_const
-  simp only [smul_eq_mul, mul_one] at hZ
-  simp only [pi_tilted_eq_tilted_pi, integral_tilted_eq_inv_smul]
-  refine (hZ.inv₀ fun t ht => ?_).smul
-    (continuousOn_integral_pi_exp_smul_of_confining hκ he hconf hec hΨ hΨb hΨc)
-  rw [integral_pi_exp_sum (μ := μ)]
-  exact (pow_pos (integral_exp_pos (integrable_exp_of_confining (μ := μ) hκ
-    (he t ht).aestronglyMeasurable (hconf t ht))) _).ne'
+  have hw (m : ℕ) : Integrable (fun x : E => Real.exp A *
+      ((1 + ‖x‖) ^ m * Real.exp (B * ‖x‖ - κ * ‖x‖ ^ 2))) μ :=
+    (integrable_one_add_norm_pow_mul_exp hκ B m).const_mul _
+  refine fun t₀ ht₀ => tendsto_integral_pi_tilted_of_dominated (eventually_mem_nhdsWithin.mono
+      fun t ht => (he t ht).exp.aestronglyMeasurable) (eventually_mem_nhdsWithin.mono hΨ) (hw 0)
+    ((Integrable.fintype_prod fun _ : R => hw m).const_mul C)
+    (eventually_mem_nhdsWithin.mono fun t ht => ae_of_all _ fun x => ?_)
+    (eventually_mem_nhdsWithin.mono fun t ht => ae_of_all _ fun σ => ?_)
+    (ae_of_all _ fun x => hec x t₀ ht₀) (ae_of_all _ fun σ => hΨc σ t₀ ht₀)
+  · rw [pow_zero, one_mul, ← Real.exp_add, ← add_sub_assoc]
+    exact Real.exp_le_exp.2 (hconf t ht x)
+  · simpa only [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le] using
+      norm_exp_sum_smul_le_of_confining (hconf t ht) (hΨb t ht σ)
 
 /-- **Differentiation of a replica average under a confined energy.** Let the energies `e r` be
 bounded by `A + B ‖x‖ - κ ‖x‖²` with `κ > 0`, uniformly for `r` near `t`, with derivative of

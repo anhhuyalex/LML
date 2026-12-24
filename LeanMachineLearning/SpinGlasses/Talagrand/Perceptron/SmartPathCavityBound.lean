@@ -9,6 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCav
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathEndpoints
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 
@@ -594,7 +595,8 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_ae_abs_le
 
 /-- **Continuity of `t ↦ ν_t(f)` on `[0, 1]` for a general field energy.** For a continuous
 bounded `V`, any finite law `Pold` of the old couplings, any variance `v` and any spin-only `f`.
-At fixed disorder the replica average is continuous in `t` by `continuousOn_integral_pi_tilted`
+At fixed disorder the replica average is continuous in `t`, by
+`continuousOn_integral_pi_tilted_of_le`
 (the energy is continuous in `t`, and bounded by `B + |y|` on `[0, 1]`); dominated convergence over
 the finite disorder law concludes. -/
 theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
@@ -614,10 +616,11 @@ theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
       hV.measurable (fun S => le_of_abs_le (hB S)) ω t
     rw [Real.norm_eq_abs]
     exact abs_integral_le_of_forall_abs_le _ fun σ => (hC _).trans (le_abs_self _)
-  · refine continuousOn_integral_pi_tilted (μ := smartBase[ρ, M]) (s := Set.Icc (0 : ℝ) 1)
-      (fun t _ => measurable_smartPathFieldEnergy_slice hV.measurable t ω) (fun x => ?_)
-      (fun t ht x => abs_smartPathFieldEnergy_le_of_nonneg hB t ht.1 ω x)
-      (measurable_spin_only f) fun σ => hC _
+  · refine continuousOn_integral_pi_tilted_of_le (μ := smartBase[ρ, M]) (s := Set.Icc (0 : ℝ) 1)
+      (fun t _ => (measurable_smartPathFieldEnergy_slice hV.measurable t ω).aemeasurable)
+      (fun x => ?_)
+      (fun t ht x => le_of_abs_le (abs_smartPathFieldEnergy_le_of_nonneg hB t ht.1 ω x))
+      (measurable_spin_only f).aestronglyMeasurable fun σ => hC _
     simp only [smartPathFieldEnergy_eq, smartPathField_eq, smartPathFieldNoAux_eq]
     exact Continuous.continuousOn (by fun_prop)
 

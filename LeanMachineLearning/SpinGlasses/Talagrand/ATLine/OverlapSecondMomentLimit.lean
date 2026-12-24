@@ -15,7 +15,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATL
 
 Below the de Almeida–Thouless line the overlap `R₁₂` of two replicas of the SK model differs from
 `q` by a quantity of order `N^{-1/2}`. This file computes the limit of `N 𝔼 ⟨(R₁₂ - q)²⟩` and the
-limit of the replicon susceptibility in the whole region `α < 1`, for `h > 0`. For `4 β² < 1` this
+limit of the replicon susceptibility in the whole region `α < 1`, for `h ≠ 0`. For `4 β² < 1` this
 is contained in `SpinGlasses.sk_overlap_covariances`.
 
 The cavity equations of Talagrand's Section 1.9 hold for every `β`, with an error of the order of
@@ -53,7 +53,7 @@ private theorem abs_mul_sub_le_of_abs_sub_div_le {M x y d K : ℝ} (hM : 0 < M)
     _ = K * (M * (√M)⁻¹ ^ 3 + M * d) := by ring
     _ = _ := by rw [h1]
 
-/-- **The second moment of the overlap below the de Almeida–Thouless line.** Let `h > 0`, let
+/-- **The second moment of the overlap below the de Almeida–Thouless line.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)` and `q̂ = 𝔼 tanh⁴ (β √q Z + h)`, and assume the strict de
 Almeida–Thouless condition `β² (1 - 2q + q̂) < 1`. For the SK model with `M = N + 1` spins
 `M 𝔼 ⟨(R₁₂ - q)²⟩` converges to an explicit constant `V`, `M 𝔼 ⟨((σ¹ - σ²)⬝(σ³ - σ⁴) / M)²⟩`
@@ -62,7 +62,7 @@ converges to `4 (1 - 2q + q̂) / (1 - β² (1 - 2q + q̂))`, and `M 𝔼 ⟨|R�
 The cavity equations determine the second moments up to a multiple of the third moment. The third
 moment is absorbed by the exponential concentration of the overlap. -/
 theorem tendsto_mul_sk_overlap_second_moments_of_almeidaThouless_lt_one {β h q qhat V : ℝ}
-    (hh : 0 < h)
+    (hh : h ≠ 0)
     (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
     (hqhat : ∫ z, Real.tanh (β * √q * z + h) ^ 4 ∂gaussianReal 0 1 = qhat)
     (hAT : β ^ 2 * (1 - 2 * q + qhat) < 1)

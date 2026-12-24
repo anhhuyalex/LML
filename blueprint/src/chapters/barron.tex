@@ -39,6 +39,12 @@ The four new files are:
     Corollary~\ref{cor:barronSamplingBound}.
 \end{itemize}
 
+\paragraph{Sources.}
+The notes are M.~Telgarsky, \emph{Deep learning theory lecture notes}, version 2021-10-27 v0.0-e7150f2d
+\cite{telgarsky2021notes}, cited below as Telgarsky. Each statement begins with a bold tag that names the statement of
+the notes. The notes attribute Theorem~\ref{thm:barronRepresentation} to \cite{barron1993universal}; the text of that
+paper was not checked.
+
 \paragraph{Notation.}
 Throughout this chapter, $d \in \mathbb{N}$ is the input dimension,
 $\sigma_\theta$ denotes the threshold activation $z \mapsto \mathbf{1}[z \ge 0]$,
@@ -56,6 +62,7 @@ We write $\|f\|_{L_2(P)}^2 = \int f(x)^2\, dP(x)$.
 \begin{definition}[Infinite-width shallow network]\label{def:infiniteWidthNetwork}
   \lean{Approximation.InfiniteWidth.InfiniteWidthNetwork}
   \uses{def:thresholdActivation, def:reluActivation}
+\litsource{Telgarsky, Definition~3.2}
 An \emph{infinite-width shallow network} with activation $\sigma$ and weight space
 $\mathbb{R}^p$ is a pair $(\sigma, \nu)$ where $\nu$ is a signed Borel measure on
 $\mathbb{R}^p$.
@@ -86,6 +93,7 @@ measure given by $d\nu = g'(b)\, db$.
 \begin{proposition}[Univariate integral representation]\label{prop:univariateIntegralRep}
   \lean{Approximation.InfiniteWidth.univariateIntegralRep}
   \uses{def:infiniteWidthNetwork, def:thresholdActivation}
+\litsource{Telgarsky, Proposition~3.1}
 Let $g : \mathbb{R} \to \mathbb{R}$ be differentiable on $[0,1]$ with $g(0) = 0$ and
 $g' \in L^1([0,1])$.  Then for all $x \in [0,1]$,
 \[
@@ -117,6 +125,7 @@ By the fundamental theorem of calculus and $g(0) = 0$,
 
 \begin{definition}[Barron norm]\label{def:barronNorm}
   \lean{Approximation.BarronNorm.barronNorm}
+\litsource{Telgarsky, Definition~3.1; Barron 1993}
 The \emph{Barron norm} of a function $f : \mathbb{R}^d \to \mathbb{R}$ is
 \[
   \|f\|_{\mathrm{Barron}}
@@ -130,12 +139,18 @@ $\widehat{\nabla f}(w) = 2\pi i\, w\, \widehat{f}(w)$.
 \begin{definition}[Barron class]\label{def:barronClass}
   \lean{Approximation.BarronNorm.BarronClass}
   \uses{def:barronNorm}
+\litsource{Telgarsky, Definition~3.1}
 The \emph{Barron class with norm $C$} is
 \[
   \mathcal{F}_C \;:=\; \bigl\{f : \mathbb{R}^d \to \mathbb{R}
     \;\big|\; \widehat{f} \in L^1,\; \|f\|_{\mathrm{Barron}} \le C\bigr\}.
 \]
 \end{definition}
+
+\begin{remark}[The Lean definition of the Barron class]\label{rem:barron:class-lean}
+  The Lean set \texttt{BarronClass} requires that $2\pi\|w\|\,|\widehat f(w)|$ is integrable with integral at most $C$. It does not require $f\in L^1$ or $\widehat f\in L^1$. The Lean Fourier transform of a function that is not integrable is $0$, so every such function, for instance $f(x)=\|x\|^2$ for $d\ge1$, belongs to the Lean class for every $C\ge0$, with norm $0$.
+  The statements that use the class must therefore assume integrability separately. Corollary~\ref{cor:barronSamplingBound} does this in Lean: it assumes that $f$ is continuous and that $f$ and $\widehat f$ are integrable.
+\end{remark}
 
 \begin{remark}\label{rem:barronNormDimensionFree}
   For functions in $\mathcal{F}_C$, Barron's theorem (below) shows that the number of
@@ -150,6 +165,7 @@ The \emph{Barron class with norm $C$} is
 \begin{proposition}[Gaussian Barron norm]\label{prop:gaussianBarronNorm}
   \lean{Approximation.BarronNorm.gaussian_barronNorm_bound}
   \uses{def:barronNorm}
+\litsource{Telgarsky, Section~3.2, the first example after Theorem~3.1; the constants differ, see Remark~\ref{rem:barron:gaussian-constants}}
 Let $f(x) = (2\pi\sigma^2)^{d/2}\exp(-\|x\|^2/(2\sigma^2))$ be the unnormalized Gaussian
 with variance $\sigma^2$.  If $2\pi\sigma^2 \ge 1$, then
 \[
@@ -168,6 +184,36 @@ Applying Hölder's inequality to $\int \|w\| |\widehat{f}(w)| dw$ against the no
 constant of $\widehat{f}$ gives the stated bound; see Barron~(1993), Section~IX.9.
 \end{proof}
 
+\begin{remark}[Four Lean examples with an empty hypothesis are false]\label{rem:barron:examples-lean}
+  The file \texttt{BarronNorm.lean} contains four statements that are not in the text above. They refer to examples of Barron (1993), Section~IX, and each asserts that $w\mapsto2\pi\|w\|\,|\widehat f(w)|$ is integrable. In each one the hypothesis that should restrict $f$ is written as \texttt{True}. Their Lean proofs are \texttt{sorry}, and all four are false.
+
+  Let $d=1$ and $f=\mathbf 1_{[-1,1]}$. Then $\widehat f(w)=\int_{-1}^1e^{-2\pi iwx}\,dx=\frac{\sin(2\pi w)}{\pi w}$, so
+  \[
+    2\pi|w|\,|\widehat f(w)|=2|\sin(2\pi w)|,
+  \]
+  which is not integrable over $\mathbb R$. This function satisfies the hypotheses of each statement:
+  \begin{itemize}
+    \item \texttt{radial\_barron\_integrable}, for $f(x)=g(\|x\|)$: take $g=\mathbf 1_{[0,1]}$.
+    \item \texttt{polynomial\_comp\_barron\_integrable}, for $f(x)=g(P(x))$: take $P(x)=x$ and $g=\mathbf 1_{[-1,1]}$.
+    \item \texttt{analytic\_barron\_integrable} and \texttt{bounded\_derivs\_barron\_integrable}: there is no other condition on $f$.
+  \end{itemize}
+  A sufficient hypothesis for all four conclusions is that $f$ is a Schwartz function, since $\widehat f$ is then a Schwartz function; a weaker one is that $f$ is integrable and $|\widehat f(w)|\le c\,(1+\|w\|)^{-(d+2)}$ for a constant $c$. The hypotheses of Barron (1993) were not checked, because the text of the paper was not available.
+\end{remark}
+
+\begin{remark}[Constants in the Gaussian example]\label{rem:barron:gaussian-constants}
+The bound of Proposition~\ref{prop:gaussianBarronNorm} is false as stated. For $d=1$ and $2\pi\sigma^2=1$ we have
+$f(x)=e^{-\pi x^2}=\widehat f(x)$ and
+$\|f\|_{\mathrm{Barron}}=2\pi\int|w|e^{-\pi w^2}\,dw=2$, but the right side is $1/\sqrt{2\pi}<1$.
+There are two slips. First, the right side bounds $\int\|w\|\,|\widehat f(w)|\,dw$, as in the notes, and not the Barron
+norm, which is $2\pi$ times this integral. Second, the function with
+$\widehat f(w)=\exp(-2\pi^2\sigma^2\|w\|^2)$ is $(2\pi\sigma^2)^{-d/2}\exp(-\|x\|^2/(2\sigma^2))$; the exponent $+d/2$ of
+the prefactor is a misprint in the notes. For this function the computation of the notes gives
+\[
+  \|f\|_{\mathrm{Barron}}\;\le\;\frac{\sqrt{2\pi}\,\sqrt d}{(2\pi\sigma^2)^{(d+1)/2}},
+\]
+which is at most $\sqrt{2\pi d}$ if $2\pi\sigma^2\ge1$. The Lean statement \texttt{gaussian\_barronNorm\_bound} has both slips, and is therefore false. Its proof is \texttt{sorry}.
+\end{remark}
+
 \subsection{Barron's representation theorem}
 
 The main result of Barron~(1993) expresses any function with finite Barron norm as an
@@ -176,6 +222,7 @@ exact infinite-width representation.
 \begin{theorem}[Barron representation]\label{thm:barronRepresentation}
   \lean{Approximation.BarronNorm.barronTheorem}
   \uses{def:barronNorm, def:infiniteWidthNetwork, def:thresholdActivation}
+\litsource{Telgarsky, Theorem~3.1, based on Barron 1993}
 Suppose $f : \mathbb{R}^d \to \mathbb{R}$ satisfies $f \in L^1$, $\widehat{f} \in L^1$,
 and $\|f\|_{\mathrm{Barron}} < \infty$.
 Write $\widehat{f}(w) = |\widehat{f}(w)| \exp(2\pi i\,\theta(w))$.
@@ -220,6 +267,7 @@ The following lemma underpins all sampling-based approximation results in this c
 
 \begin{lemma}[Maurey sampling; Pisier 1980]\label{lem:maureySampling}
   \lean{Approximation.Sampling.maureySampling}
+\litsource{Telgarsky, Lemma~3.1, first display; attributed there to Maurey (Pisier 1980)}
 Let $H$ be a Hilbert space and let $V$ be a random variable supported on $S \subseteq H$
 with $X = \mathbb{E}[V]$.  Let $V_1, \ldots, V_k$ be iid draws from the distribution of $V$.
 Then
@@ -248,6 +296,7 @@ $\mathbb{E}[\|V - X\|^2] \le \mathbb{E}[\|V\|^2]$.
 \begin{lemma}[Existence of deterministic sample]\label{lem:maureySamplingExistence}
   \lean{Approximation.Sampling.maureySamplingExistence}
   \uses{lem:maureySampling}
+\litsource{Telgarsky, Lemma~3.1, second display}
 Under the same hypotheses, there exist deterministic $u_1, \ldots, u_k \in S$ with
 \[
   \Bigl\|X - \tfrac{1}{k}\sum_{i=1}^k u_i\Bigr\|^2
@@ -267,6 +316,7 @@ achieves the bound. (Probabilistic method.)
 \begin{lemma}[Maurey for signed measures]\label{lem:maureySignedMeasure}
   \lean{Approximation.Sampling.maureySamplingSignedMeasure}
   \uses{lem:maureySampling, def:infiniteWidthNetwork}
+\litsource{Telgarsky, Lemma~3.2}
 Let $\mu$ be a nonzero signed measure on $S \subseteq \mathbb{R}^p$ with Jordan
 decomposition $\mu = \mu_+ - \mu_-$ and total mass
 $\|\mu\|_1 = \mu_+(\mathbb{R}^p) + \mu_-(\mathbb{R}^p)$.
@@ -308,6 +358,7 @@ main quantitative approximation result.
 \begin{corollary}[Barron sampling bound]\label{cor:barronSamplingBound}
   \lean{Approximation.Sampling.barronSamplingBound}
   \uses{thm:barronRepresentation, lem:maureySignedMeasure, def:barronClass}
+\litsource{Telgarsky, Example~3.1, item~2; compare Barron 1993}
 Let $f \in \mathcal{F}_C$ and let $P$ be a probability measure supported on
 $\{x : \|x\| \le 1\}$.
 Then for any $k \ge 1$ there exist weights $w_1, \ldots, w_k \in \mathbb{R}^d$,
@@ -336,6 +387,14 @@ Applying Lemma~\ref{lem:maureySignedMeasure} with these parameters gives the bou
   \;\le\; \frac{(2C)^2 \cdot 1}{k} \;=\; \frac{4C^2}{k}. \qedhere
 \]
 \end{proof}
+
+\begin{remark}[Lean status of this chapter]\label{rem:barron:lean-status}
+  \begin{itemize}
+    \item The Lean proof of the representation, \texttt{barronTheorem} (Theorem~\ref{thm:barronRepresentation}), contains several \texttt{sorry}s: the finiteness of the two measures and steps in the computation of the integral. No error was found in the statement.
+    \item \texttt{barronSamplingBound} (Corollary~\ref{cor:barronSamplingBound}) uses \texttt{barronTheorem}, so its proof is not complete either. In its conclusion the numbers called \texttt{signs} are arbitrary real numbers, and not $\pm1$ as in the text; the Lean statement is weaker in this point.
+    \item \texttt{gaussian\_barronNorm\_bound} and the four statements of Remark~\ref{rem:barron:examples-lean} are false, see Remark~\ref{rem:barron:gaussian-constants} for the first.
+  \end{itemize}
+\end{remark}
 
 \begin{remark}[Comparison with folklore constructions]
   \uses{cor:barronSamplingBound}

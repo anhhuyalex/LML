@@ -13,9 +13,10 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 /-!
 # Finite replica averages of a random tilted counting measure
 
-Measurability, continuity, bounded Lp membership and finite-sum linearity for parameter-dependent
-finite Gibbs expectations. Neither the energy nor the observable is required to
-be Gaussian. Replica types may be empty. No model-specific definition is introduced.
+Measurability, bounded Lp membership and finite-sum linearity for parameter-dependent finite Gibbs
+expectations. Continuity is in `ForMathlib/Probability/Gibbs/ReplicaAverageContinuity.lean`. Neither
+the energy nor the observable is required to be Gaussian. Replica types may be empty. No
+model-specific definition is introduced.
 
 The last section treats observables that do not depend on the disorder: such a replica average is
 integrable in the disorder (`integrable_integral_pi_count_tilted_det`), and the two- and
@@ -133,23 +134,6 @@ theorem measurable_integral_pi_count_tilted {E : Type*} [NormedAddCommGroup E]
   (stronglyMeasurable_integral_pi_count_tilted hg fun σ => (hΘ σ).stronglyMeasurable).measurable
 
 end Parameter
-
-/-- **A finite replica average is continuous in a parameter** when the energy and the observable
-are: by `integral_pi_count_tilted_smul` it is a finite sum of Gibbs weights times values of the
-observable. The observable may take values in any real Banach space, and the state space may be
-empty. -/
-theorem continuous_integral_pi_count_tilted {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {T : Type*} [TopologicalSpace T] [Finite α]
-    [Fintype R] {g : T → α → ℝ} (hg : ∀ a, Continuous fun p => g p a)
-    {Θ : T → (R → α) → E} (hΘ : ∀ σ, Continuous fun p => Θ p σ) :
-    Continuous fun p => ∫ σ, Θ p σ ∂(Measure.pi fun _ : R => Measure.count.tilted (g p)) := by
-  have := Fintype.ofFinite α
-  classical
-  simp_rw [integral_pi_count_tilted_smul]
-  exact continuous_finsetSum _ fun σ _ => (continuous_finsetProd _ fun r _ =>
-    (Real.continuous_exp.comp (hg (σ r))).div
-      (continuous_finsetSum _ fun a _ => Real.continuous_exp.comp (hg a)) fun p =>
-      (Finset.sum_pos (fun a _ => Real.exp_pos _) ⟨σ r, Finset.mem_univ _⟩).ne').smul (hΘ σ)
 
 /-- An `L^p` envelope for a random finite Gibbs observable, valued in any real Banach space, also
 dominates its replica average. The disorder measure need not be finite and the envelope need not

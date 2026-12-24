@@ -21,6 +21,8 @@ quadratically in the state.
 
 * `ProbabilityTheory.hasDerivAt_integral_log_integral_exp_of_gaussianCoord_of_confining`: the
   derivative of the mean log-partition function of a confined energy.
+* `ProbabilityTheory.exists_integral_one_add_norm_pow_tilted_le_mul_pow`: the Gibbs moments of a
+  confined energy are bounded by powers of the size of the disorder.
 -/
 
 @[expose] public section
@@ -43,20 +45,21 @@ private theorem sq_le_one_add_sq_mul {C y : ℝ} (hC : 0 ≤ C) (hy : 0 ≤ y) :
   rw [mul_pow]
   exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hC (by linarith) 2) (sq_nonneg _)
 
-/-- The Gibbs average of the envelope is at most quadratic in the size of the disorder. -/
-private theorem exists_integral_sq_mul_tilted_le {E : Type*} [NormedAddCommGroup E]
+/-- **Polynomial moments of a confined Gibbs measure, with one size parameter.** If the energy is at
+most `C S ‖x‖ - κ ‖x‖²` and at least `-C S` on the unit ball, with `S ≥ 1`, then
+`⟨(1 + ‖x‖) ^ m⟩ ≤ L S ^ m`, where `L` depends only on `μ`, `κ`, `C` and `m`. -/
+theorem exists_integral_one_add_norm_pow_tilted_le_mul_pow {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] {κ C : ℝ} (hκ : 0 < κ) (hC : 0 ≤ C) :
+    [μ.IsAddHaarMeasure] {κ C : ℝ} (hκ : 0 < κ) (hC : 0 ≤ C) (m : ℕ) :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ e : E → ℝ, Measurable e → ∀ S : ℝ, 1 ≤ S →
       (∀ x, e x ≤ C * S * ‖x‖ - κ * ‖x‖ ^ 2) → (∀ x, ‖x‖ ≤ 1 → -(C * S) ≤ e x) →
-      ∫ x, (1 + C) ^ 2 * (1 + ‖x‖) ^ 2 ∂μ.tilted e ≤ L * S ^ 2 := by
-  obtain ⟨K₀, hK₀, hK⟩ := exists_integral_one_add_norm_pow_tilted_le μ hκ 2
-  refine ⟨(1 + C) ^ 2 * (K₀ * (1 + 2 * C) ^ 2), by positivity, fun e he S hS h1 h2 => ?_⟩
+      ∫ x, (1 + ‖x‖) ^ m ∂μ.tilted e ≤ L * S ^ m := by
+  obtain ⟨K₀, hK₀, hK⟩ := exists_integral_one_add_norm_pow_tilted_le μ hκ m
+  refine ⟨K₀ * (1 + 2 * C) ^ m, by positivity, fun e he S hS h1 h2 => ?_⟩
   have h0 : 0 ≤ C * S := mul_nonneg hC (zero_le_one.trans hS)
-  rw [integral_const_mul, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ((hK _ he _ _ h0 h0 h1 h2).trans ?_) (sq_nonneg _)
+  refine (hK _ he _ _ h0 h0 h1 h2).trans ?_
   rw [mul_assoc, ← mul_pow]
-  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by linarith) 2) hK₀
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by linarith) m) hK₀
 
 /-- **The derivative in the variances, for a confined energy.** Let `c j` be standard Gaussian
 coordinates of the disorder and `S = 1 + ∑ j, |c j|`, with an integrable third power. The energy is
@@ -111,9 +114,14 @@ theorem hasDerivAt_integral_log_integral_exp_of_gaussianCoord_of_confining {Ω E
       ((hconf r hr ω x).trans ?_)) (by positivity)) (by positivity)
     exact sub_le_sub_right (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hω hC)
       (norm_nonneg x)) _
-  obtain ⟨L, hL, hK⟩ := exists_integral_sq_mul_tilted_le μ hκ hC
-  have hKω (r) (hr : r ∈ s) (ω) := hK (e r ω) (he r hr).of_uncurry_left (S ω) (hS1 ω)
-    (hconf r hr ω) (hlow r hr ω)
+  obtain ⟨L₀, hL₀, hK⟩ := exists_integral_one_add_norm_pow_tilted_le_mul_pow μ hκ hC 2
+  obtain ⟨L, hLe⟩ : ∃ L, L = (1 + C) ^ 2 * L₀ := ⟨_, rfl⟩
+  have hL : 0 ≤ L := hLe ▸ by positivity
+  have hKω (r) (hr : r ∈ s) (ω) :
+      ∫ x, (1 + C) ^ 2 * (1 + ‖x‖) ^ 2 ∂μ.tilted (e r ω) ≤ L * S ω ^ 2 := by
+    rw [integral_const_mul, hLe, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hK (e r ω) (he r hr).of_uncurry_left (S ω) (hS1 ω)
+      (hconf r hr ω) (hlow r hr ω)) (sq_nonneg _)
   refine hasDerivAt_integral_log_integral_exp_of_gaussianCoord hP hcm hupd hs he hv ha ha' hd hed
     had hB (H := fun x => (1 + C) ^ 2 * (1 + ‖x‖) ^ 2) (by fun_prop) (fun x => (hH x).1)
     (fun r hr ω x => (hvC r hr ω x).trans (hH x).2.1)

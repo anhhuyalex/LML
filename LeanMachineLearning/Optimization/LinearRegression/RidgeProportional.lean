@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TraceCfc
+
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoIntegralUniform
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPasturRidge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturAlmostSure
+public import TauCeti.Analysis.Matrix.FunctionalCalculus
 
 /-!
 # Ridge regression with an isotropic design in the proportional regime

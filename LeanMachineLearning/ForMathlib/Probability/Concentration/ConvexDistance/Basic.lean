@@ -12,18 +12,21 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDis
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import TauCeti.Probability.Concentration.ConvexDistance
 
 /-!
 # Talagrand's convex distance on a finite product
 
-Talagrand, *A new look at independence*, Section 4 and 6 (the proof of Theorem 6.8 there gives
-Lemma 4.4.5 of *Spin Glasses*). For a finite family of coordinates `ι` with values in a type `Ω`, a
-set `A ⊆ ι → Ω` and a point `x`, the *convex distance* is the Euclidean distance from `0` to the
+Talagrand, *Concentration of measure and isoperimetric inequalities in product spaces*
+(arXiv:math/9406212), Section 4.1. For a finite family of coordinates `ι` with values in a type `Ω`,
+a set `A ⊆ ι → Ω` and a point `x`, the *convex distance* is the Euclidean distance from `0` to the
 convex hull of the mismatch vectors `i ↦ 1_{x i ≠ y i}`, `y ∈ A`.
 
 ## Main declarations
 
-* `ConvexDistance.convexDist`: the convex distance `d (A, x)`.
+* `ConvexDistance.convexDist`: the convex distance `d (A, x)`, a real number.
+* `ConvexDistance.ofReal_convexDist`: for nonempty `A` it agrees with Tau Ceti's
+  `TauCeti.convexDistance`, a supremum of weighted Hamming distances with values in `ℝ≥0∞`.
 * `ConvexDistance.prodMass`: the product mass `P (A) = ∑_{y ∈ A} ∏ i, p i (y i)` of a finite set.
 * `ConvexDistance.convexDist_cons_sq_le`: the geometric step of the induction on the number of
   coordinates.
@@ -57,6 +60,13 @@ noncomputable def convexDist (A : Set (ι → Ω)) (x : ι → Ω) : ℝ :=
 theorem convexDist_def (A : Set (ι → Ω)) (x : ι → Ω) :
     convexDist A x = Metric.infDist (0 : EuclideanSpace ℝ ι)
       (convexHull ℝ (mismatchVec x '' A)) := rfl
+
+/-- **The two forms of the convex distance agree**: for nonempty `A`, the distance from `0` to the
+convex hull of the mismatch vectors is the supremum of the weighted Hamming distances to `A` over
+all nonnegative weights `a` with `∑ i, a i ^ 2 ≤ 1`, which defines `TauCeti.convexDistance`. -/
+theorem ofReal_convexDist {A : Set (ι → Ω)} (hA : A.Nonempty) (x : ι → Ω) :
+    ENNReal.ofReal (convexDist A x) = TauCeti.convexDistance A x :=
+  (TauCeti.convexDistance_eq_infDist_convexHull hA x).symm
 
 theorem convexDist_nonneg (A : Set (ι → Ω)) (x : ι → Ω) : 0 ≤ convexDist A x :=
   Metric.infDist_nonneg
@@ -414,8 +424,9 @@ section MainInduction
 
 variable [Fintype Ω]
 
-/-- **Talagrand's convex distance inequality on a finite product** (Theorem 4.1.1 of *A new look
-at independence*, in the form `∫ exp (d (A, x)² / 4) dP ≤ 1 / P (A)`). For product weights
+/-- **Talagrand's convex distance inequality on a finite product** (Talagrand, *Concentration
+of measure and isoperimetric inequalities in product spaces*, arXiv:math/9406212, Theorem 4.1.1, for
+a finite alphabet: `∫ exp (d (A, x)² / 4) dP ≤ 1 / P (A)`). For product weights
 `p i : Ω → ℝ` (nonnegative, summing to one) and a finite set `A` of positive mass,
 `∑ x, (∏ i, p i (x i)) exp (d (A, x)² / 4) ≤ 1 / P (A)`. -/
 theorem sum_mul_exp_convexDist_sq_le :

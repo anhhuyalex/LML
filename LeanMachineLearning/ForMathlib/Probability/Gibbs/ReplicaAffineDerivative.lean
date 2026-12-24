@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ApproxSignIBP
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge

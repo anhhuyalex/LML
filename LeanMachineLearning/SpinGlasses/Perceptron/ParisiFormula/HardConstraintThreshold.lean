@@ -471,6 +471,8 @@ theorem exists_threshold_patternField_mem_of_tendsto {ν : ∀ N : ℕ, Measure 
 half-line `[τ, ∞)` and does not have full Gaussian measure. There is a density `α_c` with
 `0 < α_c ≤ log 2 / (-log γ(C))` such that
 
+* `log 2 + 𝒫_C(α)`, which gives the exponential growth of the number of solutions, is positive for
+  `0 ≤ α < α_c` and negative for `α > α_c`;
 * if `M N / N → α` and `0 ≤ α < α_c`, the probability that a solution exists tends to one;
 * if `α > α_c`, the probability that `M ≥ α N` patterns have a solution is exponentially small in
   `N`, uniformly in `M`.
@@ -480,15 +482,18 @@ If `C` has full Gaussian measure, then `𝒫_C(α) = 0` for all `α`, see
 theorem exists_threshold_patternField_mem (hC : MeasurableSet C) (hCτ : Ici τ ⊆ C)
     (h1 : (gaussianReal 0 1).real C ≠ 1) :
     ∃ αc ∈ Ioc 0 (Real.log 2 / -Real.log ((gaussianReal 0 1).real C)),
+      ((∀ α ∈ Ico 0 αc,
+          ((-Real.log 2 : ℝ) : EReal) < perceptronWeightParisiValue (C.indicator 1) α) ∧
+        ∀ α, αc < α →
+          perceptronWeightParisiValue (C.indicator 1) α < ((-Real.log 2 : ℝ) : EReal)) ∧
       (∀ α ∈ Ico 0 αc, ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
         Tendsto (fun N : ℕ => patternLaw[M N, N].real
           {x | ∃ σ : Fin N → ℤˣ, ∀ a, patternField[N, σ, x a] ∈ C}) atTop (𝓝 1)) ∧
       ∀ α, αc < α → ∃ A > 0, ∀ N M : ℕ, α * N ≤ M → patternLaw[M, N].real
-        {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
-  obtain ⟨αc, hαc, -, h⟩ := exists_threshold_patternField_mem_of_tendsto
+        {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) :=
+  exists_threshold_patternField_mem_of_tendsto
     (ν := fun N => Measure.pi fun _ : Fin N => gaussianReal 0 1) hC hCτ h1
-    (fun α hα M hM κ hκ => tendsto_integral_abs_log_max_ncard_sub hC hCτ hκ.1 hκ.2 hα hM)
-    fun α hα n => tendsto_integral_perceptronFreeEnergy_log_max_indicator hC hα n
-  exact ⟨αc, hαc, h⟩
+    (fun _ hα _ hM _ hκ => tendsto_integral_abs_log_max_ncard_sub hC hCτ hκ.1 hκ.2 hα hM)
+    fun _ hα n => tendsto_integral_perceptronFreeEnergy_log_max_indicator hC hα n
 
 end SpinGlasses

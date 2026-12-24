@@ -97,7 +97,7 @@ theorem abs_deriv_rsFunctional_sub_sk_free_energy_le (N : ℕ) {β h q : ℝ →
 Almeida–Thouless condition is `w² 𝔼 (1 - tanh² (w Z + h))² < q`. If it holds at `(w₀, h₀)`, then
 there is a constant `C` such that, for all points near `(w₀, h₀)` and for every `N`, the errors
 `RS - F_{N+1}` at the point and at `(w₀, h₀)` differ by at most `C / (N + 1)`. -/
-theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le {p₀ : ℝ × ℝ} (hh : 0 < p₀.2)
+theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le {p₀ : ℝ × ℝ} (hh : p₀.2 ≠ 0)
     {Q : ℝ × ℝ → ℝ} (hQ : ∀ p, Q p = ∫ z, Real.tanh (p.1 * z + p.2) ^ 2 ∂gaussianReal 0 1)
     (hAT : p₀.1 ^ 2 * ∫ z, (1 - Real.tanh (p₀.1 * z + p₀.2) ^ 2) ^ 2 ∂gaussianReal 0 1 < Q p₀) :
     ∃ C ≥ 0, ∀ᶠ p in 𝓝 p₀, ∀ (N : ℕ) (Δ : ℝ × ℝ → ℝ),
@@ -109,11 +109,11 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le {p₀ : ℝ
             ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
       |Δ p - Δ p₀| ≤ C / (N + 1) := by
   have hQ1 : ContDiff ℝ 1 Q := funext hQ ▸ contDiff_one_integral_tanh_sq
-  have hQ0 {p : ℝ × ℝ} (hp : 0 < p.2) : 0 < Q p := hQ p ▸ fixedPointMap_pos hp.ne' _
+  have hQ0 {p : ℝ × ℝ} (hp : p.2 ≠ 0) : 0 < Q p := hQ p ▸ fixedPointMap_pos hp _
   set B : ℝ × ℝ → ℝ := fun p => p.1 / √(Q p) with hB
-  have hBQ {p : ℝ × ℝ} (hp : 0 < p.2) : B p * √(Q p) = p.1 :=
+  have hBQ {p : ℝ × ℝ} (hp : p.2 ≠ 0) : B p * √(Q p) = p.1 :=
     div_mul_cancel₀ _ (Real.sqrt_pos.2 (hQ0 hp)).ne'
-  have hB1 {p : ℝ × ℝ} (hp : 0 < p.2) : ContDiffAt ℝ 1 B p := contDiff_fst.contDiffAt.div
+  have hB1 {p : ℝ × ℝ} (hp : p.2 ≠ 0) : ContDiffAt ℝ 1 B p := contDiff_fst.contDiffAt.div
     (hQ1.contDiffAt.sqrt (hQ0 hp).ne') (Real.sqrt_pos.2 (hQ0 hp)).ne'
   obtain ⟨C, hC, hloc⟩ := exists_eventually_abs_sk_avg_overlap_sq_sub_le_of_almeidaThouless_lt_one
     (β := B p₀) (q := Q p₀) hh (by rw [hBQ hh, ← hQ]) (by
@@ -124,7 +124,7 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le {p₀ : ℝ
   have hB2 : ContinuousAt (fun p => fderiv ℝ B p) p₀ :=
     ((hB1 hh).fderiv_right (m := 0) (by simp)).continuousAt
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1
-    ((hcurve.eventually hloc).and ((continuousAt_snd.eventually_const_lt hh).and
+    ((hcurve.eventually hloc).and ((continuousAt_snd.eventually_ne hh).and
       ((hB2.norm.eventually_le_const (lt_add_one _)).and
         ((hB1 hh).continuousAt.abs.eventually_le_const (lt_add_one _)))))
   set M₁ := ‖fderiv ℝ B p₀‖ + 1
@@ -199,7 +199,7 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_le {p₀ : ℝ × 
       (fun x y _ _ ⟨C, hC⟩ => ⟨C, fun N => abs_sub_comm (G N x) _ ▸ hC N⟩)
       (left_mem_segment ℝ x y) (right_mem_segment ℝ x y)
     · obtain ⟨C, -, hC⟩ := exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le
-        (hxy p hp).1 hQ (hxy p hp).2
+        (hxy p hp).1.ne' hQ (hxy p hp).2
       exact (hC.filter_mono nhdsWithin_le_nhds).mono fun y hy => ⟨C, fun N => hy N _ fun _ => rfl⟩
     · rw [add_div]
       exact (abs_sub_le _ _ _).trans (add_le_add (hC' N) (hC N))
@@ -239,7 +239,7 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_le {p₀ : ℝ × 
     simp only [G, hQ0, zero_div, sub_eq_zero, rsFunctional_def]
     simpa using this.symm
   obtain ⟨C, hC, hloc⟩ := exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le
-    (p₀ := (w, h)) hh hQ hAT
+    (p₀ := (w, h)) hh.ne' hQ hAT
   refine ⟨C + (|C₂| + |C₁|), by positivity, hloc.mono fun p hp N Δ hΔ => ?_⟩
   obtain rfl : Δ = G N := funext hΔ
   have h4 := hp N _ fun _ => rfl

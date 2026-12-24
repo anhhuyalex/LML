@@ -31,7 +31,9 @@ The Gibbs measure (3.5) is `volume.tilted (fun σ => -H σ)`.
     (3.4), from the concavity of the `u k`.
 * `SpinGlasses.integrable_exp_neg_shcherbinaTirozziHamiltonian`: the partition function is finite.
 * `SpinGlasses.integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le`: Lemma 3.1.5 for the model.
-* `SpinGlasses.inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le`: Lemma 3.1.6.
+* `SpinGlasses.inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le`: Lemma 3.1.6, and
+  `SpinGlasses.inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le_sum`: the version with one
+  constant for each potential.
 -/
 
 @[expose] public section
@@ -201,17 +203,34 @@ theorem memLp_id_shcherbinaTirozziGibbs {κ h : ℝ} (hκ : 0 < κ) {u : Fin M �
     hconf (f := fun σ => σ)
     aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
 
-/-- **Lemma 3.1.6:** if `-D (1 + |x|) ≤ u x ≤ 0`, then
-`1 / Z ≤ (κ / π) ^ (N / 2) exp (D (M + √(M / (κ N) ∑_{k,i} g_{k,i}²)))`. -/
-theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h D : ℝ} (hκ : 0 < κ)
-    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0)
-    (hD : ∀ k x, -D * (1 + |x|) ≤ u k x)
-    (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
+/-- The norm of a row of the disorder, with the scale of the Gaussian measure. -/
+private theorem mul_norm_toLp_le_sqrt {κ c : ℝ} (hκ : 0 < κ) (hc0 : 0 ≤ c)
+    (hcκ : c ≤ (Real.sqrt κ)⁻¹) (g : Fin N → ℝ) :
+    c * ‖(WithLp.toLp 2 (fun i => (Real.sqrt N)⁻¹ * g i) : ℝ^N)‖ ≤
+      Real.sqrt ((κ * N)⁻¹ * ∑ i, g i ^ 2) := by
+  refine Real.le_sqrt_of_sq_le ?_
+  have h1 : ‖(WithLp.toLp 2 (fun i => (Real.sqrt N)⁻¹ * g i) : ℝ^N)‖ ^ 2 =
+      (N : ℝ)⁻¹ * ∑ i, g i ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by
+      change ((Real.sqrt N)⁻¹ * g i) ^ 2 = _
+      rw [mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
+  have h2 : c ^ 2 ≤ κ⁻¹ := (pow_le_pow_left₀ hc0 hcκ 2).trans_eq (by
+    rw [inv_pow, Real.sq_sqrt hκ.le])
+  rw [mul_pow, h1, mul_inv, mul_assoc]
+  exact mul_le_mul_of_nonneg_right h2 (by positivity)
+
+/-- **A lower bound for the partition function, with a constant for each potential:** if
+`-b k (1 + |x|) ≤ u k x ≤ 0`, then
+`1 / Z ≤ (κ / π) ^ (N / 2) exp (∑ k, b k (1 + √((κ N)⁻¹ ∑ i, g_{k,i}²)))`. -/
+theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le_sum {κ h : ℝ} (hκ : 0 < κ)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0) {b : Fin M → ℝ}
+    (hb : ∀ k x, -b k * (1 + |x|) ≤ u k x) (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
     (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u g g₀ σ))⁻¹ ≤
       (κ / π) ^ ((N : ℝ) / 2) *
-        Real.exp (D * (M + Real.sqrt (M / (κ * N) * ∑ k, ∑ i, g k i ^ 2))) := by
-  have hD0 (k : Fin M) : 0 ≤ D := by
-    have h1 := (hD k 0).trans (hu0 k 0)
+        Real.exp (∑ k, b k * (1 + Real.sqrt ((κ * N)⁻¹ * ∑ i, g k i ^ 2))) := by
+  have hb0 (k : Fin M) : 0 ≤ b k := by
+    have h1 := (hb k 0).trans (hu0 k 0)
     simp only [abs_zero, add_zero, mul_one] at h1
     linarith
   set E := ℝ^N
@@ -228,51 +247,25 @@ theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h D : ℝ} (hκ
     Finset.measurable_sum _ fun k _ => (hu k).comp (by fun_prop : Measurable fun σ : E => ⟪v k, σ⟫)
   have hU0 : ∀ σ, U σ ≤ 0 := fun σ => Finset.sum_nonpos fun k _ => hu0 _ _
   have hk' : ∀ k, Integrable (fun z => u k ⟪v k, c • z⟫) (stdGaussian E) ∧
-      ‖∫ z, u k ⟪v k, c • z⟫ ∂stdGaussian E‖ ≤ D + D * c * ‖v k‖ := fun k =>
+      ‖∫ z, u k ⟪v k, c • z⟫ ∂stdGaussian E‖ ≤ b k + b k * c * ‖v k‖ := fun k =>
     integrable_and_norm_integral_stdGaussian_le_of_le_abs_inner
       ((hu k).comp (by fun_prop : Measurable fun z : E => ⟪v k, c • z⟫)).aestronglyMeasurable
-      (mul_nonneg (hD0 k) hc0.le) fun z => by
+      (mul_nonneg (hb0 k) hc0.le) fun z => by
         rw [Function.comp_apply, Real.norm_eq_abs, abs_of_nonpos (hu0 _ _), neg_le]
-        refine le_trans (le_of_eq ?_) (hD _ _)
+        refine le_trans (le_of_eq ?_) (hb _ _)
         rw [real_inner_smul_right, abs_mul, abs_of_pos hc0]
         ring
   have hui := fun k => (hk' k).1
   have hUi : Integrable (fun z : E => U (c • z)) (stdGaussian E) :=
     integrable_finsetSum _ fun k _ => hui k
+  have hnorm (k) : c * ‖v k‖ ≤ Real.sqrt ((κ * N)⁻¹ * ∑ i, g k i ^ 2) :=
+    mul_norm_toLp_le_sqrt hκ hc0.le hcκ (g k)
   have hlow : -(∫ z : E, U (c • z) ∂stdGaussian E) ≤
-      D * (M + Real.sqrt (M / (κ * N) * ∑ k, ∑ i, g k i ^ 2)) := by
-    rcases isEmpty_or_nonempty (Fin M) with hM | ⟨⟨k₀⟩⟩
-    · have hM0 : M = 0 := Fin.isEmpty_iff.mp hM
-      subst hM0
-      simp [hU]
-    have hk : ∀ k, -D * (1 + c * ‖v k‖) ≤ ∫ z, u k ⟪v k, c • z⟫ ∂stdGaussian E := fun k =>
-      le_of_eq_of_le (by ring) (neg_le_of_abs_le (hk' k).2)
-    have hnorm : ∀ k, ‖v k‖ ^ 2 = (N : ℝ)⁻¹ * ∑ i, g k i ^ 2 := fun k => by
-      rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ => by
-        change ((Real.sqrt N)⁻¹ * g k i) ^ 2 = _
-        rw [mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
-    have hCS : ∑ k, ‖v k‖ ≤ Real.sqrt (M / N * ∑ k, ∑ i, g k i ^ 2) := by
-      refine Real.le_sqrt_of_sq_le ?_
-      have := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k => ‖v k‖)
-      simp only [Finset.card_univ, Fintype.card_fin, hnorm, ← Finset.mul_sum] at this
-      exact this.trans_eq (by ring)
-    have hsqrt : c * Real.sqrt (M / N * ∑ k, ∑ i, g k i ^ 2) ≤
-        Real.sqrt (M / (κ * N) * ∑ k, ∑ i, g k i ^ 2) := by
-      refine (mul_le_mul_of_nonneg_right hcκ (Real.sqrt_nonneg _)).trans_eq ?_
-      rw [← Real.sqrt_inv, ← Real.sqrt_mul (inv_nonneg.2 hκ.le)]
-      congr 1
-      rw [div_mul_eq_div_div_swap]
-      ring
-    rw [hU, integral_finsetSum _ fun k _ => hui k, neg_le]
-    refine le_trans ?_ (Finset.sum_le_sum fun k _ => hk k)
-    have hsum : ∑ k : Fin M, -D * (1 + c * ‖v k‖) = -(D * (M + c * ∑ k, ‖v k‖)) := by
-      rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-        Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
-      ring
-    rw [hsum, neg_le_neg_iff]
-    exact mul_le_mul_of_nonneg_left
-      (add_le_add le_rfl ((mul_le_mul_of_nonneg_left hCS hc0.le).trans hsqrt)) (hD0 k₀)
+      ∑ k, b k * (1 + Real.sqrt ((κ * N)⁻¹ * ∑ i, g k i ^ 2)) := by
+    rw [hU, integral_finsetSum _ fun k _ => hui k, ← Finset.sum_neg_distrib]
+    refine Finset.sum_le_sum fun k _ => (neg_le.1 (neg_le_of_abs_le (hk' k).2)).trans ?_
+    rw [mul_add, mul_one, mul_assoc]
+    exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (hnorm k) (hb0 k))
   have heq : ∀ σ : E, -shcherbinaTirozziHamiltonian κ h u g g₀ σ =
       U σ - κ * ‖σ‖ ^ 2 + ⟪a, σ⟫ := fun σ => by
     rw [neg_shcherbinaTirozziHamiltonian_eq, hU, ← ha]
@@ -283,5 +276,32 @@ theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h D : ℝ} (hκ
   rw [finrank_euclideanSpace_fin] at hkey
   exact hkey.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hlow)
     (Real.rpow_nonneg (by positivity) _))
+
+/-- **Lemma 3.1.6:** if `-D (1 + |x|) ≤ u x ≤ 0`, then
+`1 / Z ≤ (κ / π) ^ (N / 2) exp (D (M + √(M / (κ N) ∑_{k,i} g_{k,i}²)))`. -/
+theorem inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le {κ h D : ℝ} (hκ : 0 < κ)
+    {u : Fin M → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    (hD : ∀ k x, -D * (1 + |x|) ≤ u k x)
+    (g : Fin M → Fin N → ℝ) (g₀ : Fin N → ℝ) :
+    (∫ σ, Real.exp (-shcherbinaTirozziHamiltonian κ h u g g₀ σ))⁻¹ ≤
+      (κ / π) ^ ((N : ℝ) / 2) *
+        Real.exp (D * (M + Real.sqrt (M / (κ * N) * ∑ k, ∑ i, g k i ^ 2))) := by
+  refine (inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le_sum hκ hu hu0 hD g g₀).trans
+    (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (Real.rpow_nonneg (by positivity) _))
+  rcases isEmpty_or_nonempty (Fin M) with hM | ⟨⟨k₀⟩⟩
+  · obtain rfl : M = 0 := Fin.isEmpty_iff.mp hM
+    simp
+  have hD0 : 0 ≤ D := by
+    have h1 := (hD k₀ 0).trans (hu0 k₀ 0)
+    simp only [abs_zero, add_zero, mul_one] at h1
+    linarith
+  rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul, mul_one]
+  refine mul_le_mul_of_nonneg_left (add_le_add le_rfl (Real.le_sqrt_of_sq_le ?_)) hD0
+  have h2 := sq_sum_le_card_mul_sum_sq (s := Finset.univ)
+    (f := fun k => Real.sqrt ((κ * N)⁻¹ * ∑ i, g k i ^ 2))
+  simp only [Finset.card_univ, Fintype.card_fin, fun k => Real.sq_sqrt
+    (show 0 ≤ (κ * N)⁻¹ * ∑ i, g k i ^ 2 by positivity), ← Finset.mul_sum] at h2
+  exact h2.trans_eq (by ring)
 
 end SpinGlasses

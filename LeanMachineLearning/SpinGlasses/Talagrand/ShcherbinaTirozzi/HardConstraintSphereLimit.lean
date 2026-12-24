@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialGrowthRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
 import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereSlices
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintOverlapVolumeLimit
 import Mathlib.Topology.MetricSpace.Thickening
@@ -38,7 +39,6 @@ that a smaller ball has a smaller rate.
 ## Main results
 
 * `SpinGlasses.tendsto_log_uniformSphereMeasure_hardConstraint_overlap`: the limit.
-* `SpinGlasses.tendsto_log_volume_ball`: the volume of a ball of radius `√n`.
 
 ## References
 
@@ -174,27 +174,12 @@ private theorem inner_row (he : ‖e‖ = 1) (s : ℝ) (g y : (ℝ ∙ e)ᗮ) :
       Submodule.mem_orthogonal_singleton_iff_inner_right.1 y.property, mul_zero, zero_add]
     rfl
 
-/-- The volume of a shell of the unit ball is at least the fraction `δ` of the volume of the ball.
--/
-private theorem ofReal_mul_volume_ball_le [Nontrivial E] {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) :
-    ENNReal.ofReal δ * volume ((fun z : E => ‖z‖) ⁻¹' Icc 0 1) ≤
-      volume ((fun z : E => ‖z‖) ⁻¹' Icc (1 - δ) 1) := by
-  have hd : Module.finrank ℝ E ≠ 0 := Module.finrank_pos.ne'
-  rw [volume_norm_preimage_Icc le_rfl zero_le_one,
-    volume_norm_preimage_Icc (sub_pos.2 hδ1).le (sub_le_self 1 hδ.le), ← mul_assoc,
-    ← ENNReal.ofReal_mul hδ.le, zero_pow hd]
-  gcongr
-  have h1 : (1 - δ) ^ Module.finrank ℝ E ≤ 1 - δ :=
-    pow_le_of_le_one (sub_pos.2 hδ1).le (sub_le_self 1 hδ.le) hd
-  rw [one_pow]
-  linarith only [h1]
-
 /-- The upper bound for the sphere by the slices. -/
 private theorem uniformSphereMeasure_mul_le_lintegral_slice [Nontrivial E] (he : ‖e‖ = 1) (n : ℕ)
     (G : Fin M → (ℝ ∙ e)ᗮ) (S : Fin M → ℝ) (κ : ℝ) {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ < 1) {I : Set ℝ}
     (hI : MeasurableSet I) :
     ENNReal.ofReal δ * (uniformSphereMeasure E sphereSol[E, e, G, S, κ, I] *
-        (ENNReal.ofReal (√(n : ℝ) ^ n) * volume ((fun z : E => ‖z‖) ⁻¹' Icc 0 1))) ≤
+        (ENNReal.ofReal (√(n : ℝ) ^ n) * volume (closedBall (0 : E) 1))) ≤
       ∫⁻ x in cthickening δ I, slice[n, (ℝ ∙ e)ᗮ, G, S, (κ - δ * |κ|), x, (1 : ℝ)] := by
   have h := uniformSphereMeasure_overlap_mul_volume_le he (fun _ => κ)
     (fun k => S k • e + (G k : E)) hδ1.le hI isClosed_cthickening.measurableSet
@@ -203,10 +188,11 @@ private theorem uniformSphereMeasure_mul_le_lintegral_slice [Nontrivial E] (he :
     at h
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   calc _ = ENNReal.ofReal (√(n : ℝ) ^ n) * (uniformSphereMeasure E sphereSol[E, e, G, S, κ, I] *
-        (ENNReal.ofReal δ * volume ((fun z : E => ‖z‖) ⁻¹' Icc 0 1))) := by ring
+        (ENNReal.ofReal δ * volume (closedBall (0 : E) 1))) := by ring
     _ ≤ _ := by
       gcongr
-      refine ((mul_le_mul_right (ofReal_mul_volume_ball_le hδ hδ1) _).trans h).trans ?_
+      refine ((mul_le_mul_right
+        (ofReal_mul_volume_closedBall_le_volume_shell hδ.le hδ1.le) _).trans h).trans ?_
       exact lintegral_mono fun x => measure_mono fun y hy => ⟨hy.1, hy.2.2⟩
 
 /-- The lower bound for the sphere by the slices. -/
@@ -215,7 +201,7 @@ private theorem lintegral_slice_le_uniformSphereMeasure_mul_add [Nontrivial E] (
     (hI : MeasurableSet I) (hJ : MeasurableSet J) (hJI : ∀ x ∈ J, ∀ y, |y - x| ≤ δ → y ∈ I) :
     ∫⁻ x in J, slice[n, (ℝ ∙ e)ᗮ, G, S, (κ + δ * |κ|), x, (1 : ℝ)] ≤
       uniformSphereMeasure E sphereSol[E, e, G, S, κ, I] *
-        (ENNReal.ofReal (√(n : ℝ) ^ n) * volume ((fun z : E => ‖z‖) ⁻¹' Icc 0 1)) +
+        (ENNReal.ofReal (√(n : ℝ) ^ n) * volume (closedBall (0 : E) 1)) +
       ∫⁻ x in J, slice[n, (ℝ ∙ e)ᗮ, G, S, (κ + δ * |κ|), x, (1 - δ)] := by
   have h := lintegral_volume_overlap_le he (fun _ => κ)
     (fun k => S k • e + (G k : E)) hδ1 hI hJ hJI
@@ -223,8 +209,8 @@ private theorem lintegral_slice_le_uniformSphereMeasure_mul_add [Nontrivial E] (
     at h
   simp only [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   have hball : volume ((fun z : E => ‖z‖) ⁻¹' Icc (1 - δ) 1) ≤
-      volume ((fun z : E => ‖z‖) ⁻¹' Icc 0 1) :=
-    measure_mono (preimage_mono (Icc_subset_Icc_left (sub_pos.2 hδ1).le))
+      volume (closedBall (0 : E) 1) :=
+    measure_mono fun z hz => mem_closedBall_zero_iff.2 hz.2
   rw [mul_left_comm, ← mul_add]
   gcongr
   refine le_trans ?_ (add_le_add_left (h.trans (mul_le_mul_right hball _)) _)
@@ -252,60 +238,6 @@ private theorem finrank_orthogonal (hE : ∀ i, Module.finrank ℝ (E i) = n i +
   have : Fact (Module.finrank ℝ (E i) = n i + 1) := ⟨hE i⟩
   exact Submodule.finrank_orthogonal_span_singleton (norm_ne_zero_iff.1 (he i ▸ one_ne_zero))
 
-/-- The volume of the unit ball by slices. -/
-private theorem volume_ball_eq_lintegral {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {e : E} (he : ‖e‖ = 1)
-    (g : Fin 0 → (ℝ ∙ e)ᗮ) (S : Fin 0 → ℝ) :
-    volume ((fun z : E => ‖z‖) ⁻¹' Icc 0 1) = ∫⁻ x in Icc (-1 : ℝ) 1,
-      volume {y : (ℝ ∙ e)ᗮ | (∀ k, 0 - x * S k ≤ inner ℝ (g k) y) ∧ ‖y‖ ^ 2 ≤ 1 ^ 2 - x ^ 2} := by
-  have h := volume_constraints_shell_eq_lintegral he (fun _ : Fin 0 => (0 : ℝ)) (fun _ => 0)
-    (measurableSet_Icc (a := (-1 : ℝ)) (b := 1)) le_rfl zero_le_one
-  have h1 : {z : E | (∀ k : Fin 0, (0 : ℝ) ≤ ⟪(0 : E), z⟫) ∧ ⟪e, z⟫ ∈ Icc (-1 : ℝ) 1} ∩
-      (fun z : E => ‖z‖) ⁻¹' Icc 0 1 = (fun z : E => ‖z‖) ⁻¹' Icc 0 1 := by
-    refine inter_eq_right.2 fun z hz => ⟨fun k => k.elim0, abs_le.1 ?_⟩
-    exact (abs_real_inner_le_norm e z).trans (by rw [he, one_mul]; exact hz.2)
-  rw [h1] at h
-  rw [h]
-  refine lintegral_congr fun x => congrArg volume (Set.ext fun y => ?_)
-  have h2 : (0 : ℝ) ^ 2 - x ^ 2 ≤ ‖y‖ ^ 2 := by
-    rw [zero_pow two_ne_zero, zero_sub]
-    exact (neg_nonpos.2 (sq_nonneg x)).trans (sq_nonneg _)
-  simp only [IsEmpty.forall_iff, true_and, mem_ofPred_eq, h2]
-
-/-- Without constraints the supremum of the rate over all overlaps is zero. -/
-private theorem biSup_rate_zero :
-    ⨆ x ∈ Icc (-1 : ℝ) 1, rate[(0 : Measure ℝ), 0, x, 1] = 0 := by
-  simp only [Measure.map_zero]
-  refine le_antisymm (iSup₂_le fun x _ => ?_) ?_
-  · rcases le_or_gt ((1 : ℝ) ^ 2 - x ^ 2) 0 with h | h
-    · exact (thresholdLawHardInf_of_nonpos _ h).trans_le bot_le
-    · rw [thresholdLawHardInf_zero h]
-      have h1 : Real.log (1 ^ 2 - x ^ 2) ≤ 0 :=
-        Real.log_nonpos h.le (by linarith only [sq_nonneg x])
-      exact EReal.coe_nonpos.2 (div_nonpos_of_nonpos_of_nonneg h1 zero_le_two)
-  · refine le_trans (le_of_eq ?_) (le_iSup₂ (f := fun x _ => thresholdLawHardInf 0
-      ((1 : ℝ) ^ 2 - x ^ 2)) (0 : ℝ) ⟨by norm_num, zero_le_one⟩)
-    rw [thresholdLawHardInf_zero (by norm_num)]
-    simp
-
-/-- **The exponential rate of the volume of a ball of radius `√n`** in dimension `n + 1` is
-`log (2 π e) / 2`. -/
-theorem tendsto_log_volume_ball (hE : ∀ i, Module.finrank ℝ (E i) = n i + 1)
-    (he : ∀ i, ‖e i‖ = 1) (hn : Tendsto n l atTop) :
-    Tendsto (fun i => ENNReal.log (ENNReal.ofReal (√(n i : ℝ) ^ n i) *
-      volume ((fun z : E i => ‖z‖) ⁻¹' Icc 0 1)) / n i) l (𝓝 (c₀ : EReal)) := by
-  have h := tendsto_log_lintegral_volume_hardConstraint (l := l) (M := fun _ => 0)
-    (F := fun i => (ℝ ∙ e i)ᗮ) (S := fun _ _ => 0) (μ := 0) (finrank_orthogonal hE he) hn
-    (by simp) integrable_zero_measure (by simpa using tendstoWithGrowth_const _ _ _) 0 1
-    (ordConnected_Icc (a := (-1 : ℝ)) (b := 1)) ⟨-1, by norm_num, 1, by norm_num, by norm_num⟩
-    (isBounded_Icc _ _)
-  rw [biSup_rate_zero, zero_add] at h
-  intro s hs
-  refine (eventually_fst_exponentiallyLikely_iff (P := fun i => Measure.pi fun _ : Fin 0 =>
-    stdGaussian (ℝ ∙ e i)ᗮ) hn).1 ((h.eventually_mem hs).mono fun z hz => ?_)
-  rwa [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    ← volume_ball_eq_lintegral (he z.1) z.2 fun _ => 0] at hz
-
 variable {μ : Measure ℝ} [IsFiniteMeasure μ]
 
 /-- The rate of the uniform measure times the volume of the ball. -/
@@ -317,7 +249,7 @@ private theorem tendsto_log_uniformSphereMeasure_mul (hE : ∀ i, Module.finrank
     Tendsto (fun z : Σ i, Fin (M i) → (ℝ ∙ e i)ᗮ =>
         ENNReal.log (uniformSphereMeasure (E z.1) sphereSol[(E z.1), (e z.1), z.2, (S z.1), κ, I] *
           (ENNReal.ofReal (√(n z.1 : ℝ) ^ n z.1) *
-            volume ((fun z : E z.1 => ‖z‖) ⁻¹' Icc 0 1))) / (n z.1 : EReal))
+            volume (closedBall (0 : E z.1) 1))) / (n z.1 : EReal))
       (exponentiallyLikely l n fun i => Measure.pi fun _ : Fin (M i) => stdGaussian (ℝ ∙ e i)ᗮ)
       (𝓝 ((⨆ x ∈ I, rate[μ, κ, x, 1]) + c₀)) := by
   have hn' : Tendsto (fun z : Σ i, Fin (M i) → (ℝ ∙ e i)ᗮ => n z.1) (exponentiallyLikely l n
@@ -387,7 +319,7 @@ theorem tendsto_log_uniformSphereMeasure_hardConstraint_overlap
       (𝓝 (⨆ x ∈ I, thresholdLawHardInf (μ.map fun s => κ - x * s) (1 - x ^ 2))) := by
   have h1 := ENNReal.tendsto_log_div_div_natCast
     (tendsto_log_uniformSphereMeasure_mul hE he hn hμ1 hμ h κ hI hI' hIb)
-    ((tendsto_log_volume_ball hE he hn).comp tendsto_fst_exponentiallyLikely)
+    ((tendsto_log_volume_closedBall hE hn).comp tendsto_fst_exponentiallyLikely)
   rw [EReal.add_sub_cancel_right] at h1
   simp only [one_pow] at h1
   refine h1.congr' ?_
@@ -395,15 +327,10 @@ theorem tendsto_log_uniformSphereMeasure_hardConstraint_overlap
     with z hz
   have hnt : Nontrivial (E z.1) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (hE z.1 ▸ Nat.succ_pos _)
-  have hb := volume_norm_preimage_Icc (E := E z.1) le_rfl zero_le_one
   rw [ENNReal.mul_div_cancel_right]
-  · refine mul_ne_zero (ENNReal.ofReal_pos.2 (pow_pos (Real.sqrt_pos.2 (Nat.cast_pos.2 hz)) _)).ne'
-      ?_
-    rw [hb, zero_pow Module.finrank_pos.ne', one_pow, sub_zero, ENNReal.ofReal_one, one_mul]
-    exact (measure_ball_pos volume _ one_pos).ne'
-  · refine ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_
-    rw [hb]
-    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
+  · exact mul_ne_zero (ENNReal.ofReal_pos.2 (pow_pos (Real.sqrt_pos.2 (Nat.cast_pos.2 hz)) _)).ne'
+      (measure_closedBall_pos volume _ one_pos).ne'
+  · exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_closedBall_lt_top.ne
 
 end Limit
 

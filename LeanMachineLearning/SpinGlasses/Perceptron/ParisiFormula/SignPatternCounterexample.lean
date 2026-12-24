@@ -35,6 +35,7 @@ Hence the free energy per spin has no limit.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Topology
+open TauCeti.Probability
 
 namespace SpinGlasses
 
@@ -67,10 +68,11 @@ theorem exists_patternField_eq_int_mul (σ : Fin N → ℤˣ) {x : Fin N → ℝ
 
 /-- Almost surely all entries of the patterns with random signs are signs. -/
 theorem ae_forall_exists_eq_units_rademacher (M N : ℕ) :
-    ∀ᵐ x ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-      rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)), ∀ a i, ∃ u : ℤˣ, x a i = ((u : ℤ) : ℝ) :=
+    ∀ᵐ x ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure),
+      ∀ a i, ∃ u : ℤˣ, x a i = ((u : ℤ) : ℝ) :=
   Measure.ae_forall_pi_of_ae _ (Measure.ae_forall_pi_of_ae _
-    (P := fun y => ∃ u : ℤˣ, y = ((u : ℤ) : ℝ)) (ae_map_rademacher_eq_or_eq_neg.mono fun x hx => by
+    (P := fun y => ∃ u : ℤˣ, y = ((u : ℤ) : ℝ)) (ae_eq_one_or_eq_neg_one_rademacherMeasure.mono
+      fun x hx => by
       rcases hx with rfl | rfl
       · exact ⟨1, by simp⟩
       · exact ⟨-1, by simp⟩))
@@ -81,15 +83,14 @@ the free energy per spin does not converge. -/
 theorem not_tendsto_integral_perceptronFreeEnergy_rademacher_indicator_rat (c : ℝ) :
     ¬ Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy
         ((Set.range ((↑) : ℚ → ℝ)).indicator 1) x ∂(Measure.pi fun _ : Fin N =>
-          Measure.pi fun _ : Fin N => rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ))) atTop (𝓝 c) := by
+          Measure.pi fun _ : Fin N => rademacherMeasure)) atTop (𝓝 c) := by
   intro hlim
   -- the free energy per spin when all fields give the same value
   have hval {N : ℕ} (hN : N ≠ 0) {v : ℝ} (h : ∀ (σ : Fin N → ℤˣ) (x : Fin N → ℝ),
       (∀ i, ∃ u : ℤˣ, x i = ((u : ℤ) : ℝ)) →
         (Set.range ((↑) : ℚ → ℝ)).indicator (1 : ℝ → ℝ) patternField[N, σ, x] = v) :
       (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy ((Set.range ((↑) : ℚ → ℝ)).indicator 1) x
-        ∂(Measure.pi fun _ : Fin N => Measure.pi fun _ : Fin N =>
-          rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) = v := by
+        ∂(Measure.pi fun _ : Fin N => Measure.pi fun _ : Fin N => rademacherMeasure) = v := by
     rw [integral_congr_ae ((ae_forall_exists_eq_units_rademacher N N).mono fun x hx =>
       perceptronFreeEnergy_eq_mul_of_forall_eq fun a σ => h σ (x a) (hx a))]
     simp [hN]

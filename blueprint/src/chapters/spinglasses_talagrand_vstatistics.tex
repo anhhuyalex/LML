@@ -84,7 +84,7 @@ Lemma~1.6.2''.
 now the case $V(S)=\sum_ku(S_k)$ of the same theorem. The auxiliary Gaussians are integrated out jointly, so
 no product structure of $V$ is used.
 
-\emph{Hypotheses not in the book.} $V$ measurable and bounded above. For the V-statistics energy this follows
+\emph{Additional hypotheses.} $V$ measurable and bounded above. For the V-statistics energy this follows
 from $|u|\le D$ (5.4). No smoothness and no sign of $r$ beyond $r\ge0$ are used.
 \end{remark}
 
@@ -200,7 +200,7 @@ Lean integrates by parts in the individual Gaussian coordinates $a_k$ and $\xi_k
 are not named: the Lean statement keeps the kernel $U_k$ and the combination $\operatorname{pd}$, and
 \texttt{smartPathFieldKernel\_pairFieldPartial} gives the triple sum.
 
-\emph{Hypotheses not in the book.} None of substance. The book's (5.4) bounds all derivatives of order at
+\emph{Additional hypotheses.} None of substance. The book's (5.4) bounds all derivatives of order at
 most $6$; only $u$, $w$ and $\partial w/\partial x$ are used, and they are bounded by the same $D$. $u$ need not
 be symmetric: (5.8) is assumed in the form $\partial u/\partial y(x,y)=w(y,x)$. The coefficient $c$ is
 arbitrary and the law of the old couplings is any finite measure (the book's are Gaussian).
@@ -209,7 +209,7 @@ arbitrary and the law of the old couplings is any finite measure (the book's are
 \begin{lemma}[Gr\"onwall along the smart path]\label{lem:sg-tal:vstat-gronwall}
   \lean{SpinGlasses.integral_integral_pi_smartPathFieldEnergy_le_exp_mul,
         SpinGlasses.continuousOn_integral_integral_pi_smartPathFieldEnergy,
-        MeasureTheory.continuousOn_integral_pi_tilted,
+        MeasureTheory.continuousOn_integral_pi_tilted_of_le,
         MeasureTheory.abs_replicaPairAverage_le_integral_abs,
         MeasureTheory.abs_integral_replicaPairAverage_tilted_le}
   \leanok
@@ -252,7 +252,7 @@ $|\nu_t'(f)|\le 2n^2\nu_t(f)$.
 two terms $\mathrm I$ and $\mathrm{II}$ are each bounded by $2n^2\nu_t(f)$. The general form
 (Lemma~\ref{lem:sg-tal:vstat-gronwall}) holds for any field energy and keeps the dependence on $D$, $M/N$ and $r$.
 
-\emph{Hypotheses not in the book.} None. The right side is $\nu_1(f)$, the smart-path average at $t=1$; at
+\emph{Additional hypotheses.} None. The right side is $\nu_1(f)$, the smart-path average at $t=1$; at
 $t=1$ the last field and the auxiliary spins drop out, so it is the Gibbs average $\nu(f)$ of (5.3) (for the
 perceptron this identification is \texttt{integral\_integral\_pi\_perceptron\_smart\_path\_one\_eq}; for the
 V-statistics energy it is not yet stated separately). The condition $r\le1$ is only used as an upper bound, as
@@ -349,7 +349,7 @@ its summands. The symmetry ``each triplet brings the same contribution'' is prov
 of the constraints acting on the disorder and the auxiliary spins. The constant is explicit,
 $K=8n^2D^2\alpha^2$; the factor $n^2$ comes from $\operatorname{pd}$.
 
-\emph{Hypotheses not in the book.} The law of the old rows is any finite law invariant under permutations of
+\emph{Additional hypotheses.} The law of the old rows is any finite law invariant under permutations of
 the constraints (the book's rows are i.i.d.\ Gaussian); the fixed triple $(j_0,j_1,j_2)$ is any triple of
 distinct constraints (the book's is $(M,M-1,M-2)$). The kernel bound uses only $|w|\le D$.
 \end{remark}
@@ -678,7 +678,7 @@ in Lemma~\ref{lem:sg-tal:vstat-cavity-derivative}. The general bound used for (5
 Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field-bound}. The application to the specific
 observable (5.36) still needs its derivative bounds and the choice of three constraints.
 
-\emph{Hypotheses not in the book.} $\Phi$ must be bounded and differentiable in all the field coordinates,
+\emph{Additional hypotheses.} $\Phi$ must be bounded and differentiable in all the field coordinates,
 with bounded first partials and bounded second partials for changes of the same field coordinate in
 two replicas. The observable bundle supplies these conditions for every field coordinate. The bound
 by the dominating observable is needed only in $J$. For $B_v=w\otimes w$ these properties follow
@@ -756,7 +756,7 @@ case $p_1=p_2=2$. As in Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-bound}, th
 angle $s$, so the bound carries the factor $|\sin s\cos s|$, and the $K/N$ error term is
 $\frac{1}{N+1}$ times the same constant times $\nu(|f|)$.
 
-\emph{Hypotheses not in the book.} The statement does not assume $\alpha D\le1$. In the book this
+\emph{Additional hypotheses.} The statement does not assume $\alpha D\le1$. In the book this
 assumption makes the constant universal: for the book's energy, Lemma~\ref{lem:sg-tal:vstat-pair-field}
 gives the bound $\alpha D$ on $\partial_kV$, so $(1+\alpha D)^2\le4$ and $|J|=3$. The hypotheses on $\Phi$ are those of
 Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field} together with the domination by $A|f|$; $f$ must be
@@ -873,7 +873,7 @@ replaced by the tilted-average comparison of Lemma~\ref{lem:sg-tal:vstat-tilt-pe
 is applied on bounded continuous functions rather than on all functions. Uniqueness is proved among all
 functions, and (5.47) among all measurable functions with values in $[-1,1]$. The constant is $L=4e^4$.
 
-\emph{Hypotheses not in the book.} The Gaussian structure of $\theta$ is not used: $\mu$ and $\nu$ are any
+\emph{Additional hypotheses.} The Gaussian structure of $\theta$ is not used: $\mu$ and $\nu$ are any
 probability measures and $\theta$ is any measurable map into a first countable space $T$. Only
 $|u|\le D$, measurability of $u(\cdot,x)$ and continuity of $u(t,\cdot)$ are used, not the derivative bounds
 (5.4). Measurability of $\gamma_*$ in (5.47) is needed for the integrals in $U(\gamma_*)$ to make sense; the book
@@ -1656,7 +1656,9 @@ All smallness conditions hold since $c_0\ge\max(c_1,4,4L+4)$. Lemma~\ref{lem:sg-
 \lean{SpinGlasses.abs_gObs_le, SpinGlasses.crude_endpoint_bound_le}
 \leanok
 \uses{lem:sg-tal:vstat-overlap-endpoints}
-\talsource{(5.84); no counterpart in the book (the case of at most two constraints is not treated separately there)}
+\litsource{Elementary estimate for the function $g$ of Talagrand, Volume~I, (5.84); auxiliary for
+Theorem~\ref{thm:sg-tal:vstat-overlap-variance-small}, the case of at most two constraints, which is not
+treated separately there}
 (a) If $|q|\le1$ and $g=(\varepsilon_1\varepsilon_2-q)(R^-_{1,2}-q)$ is the observable of (5.84) ($\varepsilon_1,\varepsilon_2$ the last spins of two replicas, $R^-_{1,2}=(N+1)^{-1}\sum_{i\le N}\sigma^1_i\sigma^2_i$ the overlap of the other spins), then $|g|\le4$.
 (b) If $0\le M\le2$ and $m\ge1$ are real numbers and $v\le8D^2/m$, then
 \[
@@ -1779,7 +1781,7 @@ $\nu(F^2)^{1/2}$ (plan section~10). With this error the book's step $(K/N)\nu(f^
 $x\le C_0/m+K_c/\sqrt m\sqrt x+a\,x$ (Lemma~\ref{lem:sg-tal:vstat-overlap-inequality}), which gives $x\le4(C_0+K_c^2)/m$ with the book's rate $1/(N+1)$.
 \emph{Deviations.} (5.77) is stated for $\alpha^3C_{a,b}$ instead of $\alpha A_{a,b}$, since (5.22) is available in the formalization only for the whole pair combination;
 (5.80) carries the extra $L\rho\,\nu(f^2)^{1/2}$ with $\rho\ge|v-\alpha r^*|$ (the book has $v=r=\alpha r^*$ exactly), needed because in (5.83) the real parameter $\alpha$ is only within $3/(N+1)$ of $|K|/(N+1)$ (the window contains the book's density $\alpha=M/(N+1)$, since $|K|=M-3$).
-\emph{Hypotheses not in the book.} $c_0$ depending on the potential's bound only through $c_0MD/(N+1)\le1$ on all $M$ constraints, and i.i.d.\ Gaussian old rows; the number of replicas enters only through $L^n$.
+\emph{Additional hypotheses.} $c_0$ depending on the potential's bound only through $c_0MD/(N+1)\le1$ on all $M$ constraints, and i.i.d.\ Gaussian old rows; the number of replicas enters only through $L^n$.
 \emph{Hypotheses that are in the book.} The symmetry of $u$ is the book's (5.2). The condition $M/(N+1)\le2$ used to be a Lean hypothesis; it is now derived from the book's $D\ge1$ (5.5) with $c_0MD/(N+1)\le1$ (the book argues the same way: $D\ge1$ with $L\alpha D\le1$ gives $\alpha\le1/L\le2$), and the Lean statements assume $1\le D$ instead (Remark~\ref{rem:sg-tal:vstat-d-normalization}). Hypotheses of Lean's (5.83) against the book: none on the number $M$ of constraints (the book has no minimum count; the Lean cavity theorem needs $3\le M$ for three distinct constraints, and $M\le2$ is proved separately by the crude derivative bound along the smart path with (5.84): $\nu_0(g)=0$, $|\nu_1(g)-\nu_0(g)|\le512D^2/(N+1)$, Theorem~\ref{thm:sg-tal:vstat-overlap-variance-small}), the window $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (contains the book's $\alpha=M/N$ up to the shift $N\to N+1$ of the number of spins). Measurability of $\gamma$ is not assumed; it follows from (5.46), see Remark~\ref{rem:sg-tal:vstat-field-fixed-point}.
 \end{remark}
 
@@ -1923,7 +1925,8 @@ by the real arithmetic of Theorem~\ref{thm:sg-tal:vstat-prop-552}.
       MeasureTheory.integral_integral_pi_tilted_comp_glue_of_energy,
       MeasureTheory.integral_integral_pi_tilted_comp_glue}
 \leanok
-\talsource{Model-free; used for (5.59)--(5.62) and (5.73)--(5.75) in the extended cavity}
+\litsource{Standard facts on product measures; used for Talagrand, Volume~I, (5.59)--(5.62) and
+(5.73)--(5.75), in the extended cavity}
 (a) Let $\nu$ be a probability measure on a measurable space $\Xi$, $\iota$ a finite index set and $J\subset\iota$. If $(x,y)\sim\nu^{\otimes\iota}\otimes\nu^{\otimes\iota}$, the vector with coordinates $y_i$ for $i\in J$ and $x_i$ for $i\notin J$ has law $\nu^{\otimes\iota}$.
 (b) Let $(\omega,z)\sim P_0\otimes\nu^{\otimes\iota}$ be the quenched variable ($P_0$ s-finite), $\mu_\alpha$ a $\sigma$-finite base law of the state $a$, so that the state is $(a,\xi)\sim\mu_\alpha\otimes\nu^{\otimes\iota}$, $R$ a finite set of replicas, and $E$ an energy, jointly measurable in the quenched variable and the state,
 with $E(\omega,\mathrm{glue}(z,z''))(a,\mathrm{glue}(\xi,\xi''))=E_d((\omega,z),z'')((a,\xi),\xi'')$ for all arguments, where $\mathrm{glue}(x,y)_i=y_i$ for $i\in J$ and $x_i$ otherwise and $E_d$ is any energy on the doubled space. Then for every jointly measurable observable $H$ of the quenched variable and the $R$ replicas,
@@ -1939,7 +1942,7 @@ so the two sides agree after integration over the quenched variable. (c) is (b) 
 \begin{lemma}[Increment to $\pi/2$ of a periodic function with $|\Phi'|\le B|\sin s\cos s|$]\label{lem:sg-tal:vstat-formathlib-angle}
 \lean{Real.norm_sub_le_pi_mul_of_norm_deriv_le_mul_abs_sin_mul_cos}
 \leanok
-\talsource{Model-free; the calculus step behind every interpolation along $\cos s\,X+\sin s\,Y$ from an arbitrary starting angle}
+\litsource{Elementary calculus; auxiliary for Lemma~\ref{lem:sg-tal:vstat-cavity-integrated-bg}}
 Let $\Phi:\mathbb R\to\mathbb R$ be differentiable with derivative $\Phi'$, $2\pi$-periodic, and suppose $|\Phi'(s)|\le B|\sin s\cos s|$ for all $s$ (then $B\ge0$ automatically, take $s=\pi/4$). Then for every real $a$, $|\Phi(\pi/2)-\Phi(a)|\le\pi B$. The Lean statement \texttt{Real.norm\_sub\_le\_pi\_mul\_of\_norm\_deriv\_le\_mul\_abs\_sin\_mul\_cos} is the same for $\Phi$ with values in a real normed space and $\|\cdot\|$ in place of $|\cdot|$; the real statement is its special case.
 \end{lemma}
 \begin{proof}
@@ -2254,7 +2257,8 @@ and, under the book's hypothesis $D\ge1$, $|p^*_{N,M}-W(\alpha,q)|\le K/\sqrt{N+
 \begin{lemma}[Splitting a Gibbs measure over two blocks of sites, model-free]\label{lem:sg-tal:vstat-block-split}
 \lean{MeasureTheory.map_tilted_pi_subtype, MeasureTheory.integral_tilted_pi_subtype}
 \leanok
-\talsource{Used in the proof of (5.102): the three distinguished constraints are separated from the others}
+\litsource{Standard fact on product measures; used in Talagrand, Volume~I, proof of (5.102), where three
+constraints are separated from the others}
 Let $\iota$ be a finite set of sites, each site $i$ carrying a measurable space $\alpha_i$ with a $\sigma$-finite measure $\mu_i$, let $p$ be a predicate on sites and let $E_1$, $E_2$ be real functions of the configuration restricted to $\{p\}$ and to $\{\neg p\}$. Under the product measure $\prod_i\mu_i$ tilted by $E_1+E_2$, the restrictions to the two blocks are independent, and their laws are the tilts of the two block products by $E_1$ and by $E_2$.
 \end{lemma}
 \begin{proof}
@@ -2265,7 +2269,7 @@ The restriction map is a measure-preserving measurable equivalence (Mathlib). Ti
 \begin{lemma}[Replica average under an energy perturbation, model-free]\label{lem:sg-tal:vstat-replica-perturbation}
 \lean{MeasureTheory.abs_integral_pi_tilted_sub_le}
 \leanok
-\talsource{Used in the proof of (5.102)}
+\litsource{No source found for this form; used in the proof of Talagrand, Volume~I, (5.102)}
 Let $\mu$ be a probability measure, $E$ a bounded energy and $\delta$ a perturbation with $|\delta|\le S$. Then the replica average of a bounded observable under $\mu^{\otimes n}$ tilted by $E+\sum_i\delta$ differs from that under the tilt by $E$ by at most a constant, depending on $S$, $n$ and the bound of the observable, times a power of the second moment of $\delta$ under the tilt by $E$.
 \end{lemma}
 \begin{proof}
@@ -3235,7 +3239,8 @@ For $M\ge3$ this is Theorem~\ref{thm:sg-tal:vstat-interp-overlap-three}; for $M\
       MeasureTheory.integral_le_mul_integral_add, measurable_of_hasFDerivAt_fst_snd,
       ProbabilityTheory.integrable_abs_eval_pi_gaussianReal}
 \leanok
-\talsource{No counterpart in the book: the differentiations under the integral sign and the affine bounds used in the proofs of Theorem~5.5.8 and (5.83)}
+\litsource{Standard facts (differentiation under the integral sign, as in Talagrand, Volume~I, (A.1)--(A.2));
+used in the proofs of Theorem~5.5.8 and (5.83) there}
 (a) \emph{Quenched pressure.} Let $E,E':\mathbb R\to\Omega\to A\to\mathbb R$ with $E(r,\cdot,\cdot)$ jointly measurable for every $r$ and $E'(t,\cdot,\cdot)$ jointly measurable, $\mu$ an s-finite measure on $A$, $P$ a measure on $\Omega$, $t\in\mathbb R$ and $U$ a neighbourhood of $t$. Suppose that for $P$-almost every $\omega$ and every $r\in U$
 the log partition function $r'\mapsto\log\int e^{E(r',\omega,a)}d\mu(a)$ has derivative $\int E'(r,\omega,a)\,d\mu_{r,\omega}(a)$, $\mu_{r,\omega}$ the measure $\mu$ tilted by $E(r,\omega,\cdot)$, that these Gibbs averages are dominated by an integrable $g(\omega)$, and that $\omega\mapsto\log\int e^{E(t,\omega,a)}d\mu$ is integrable.
 Then $r\mapsto\int\log\int e^{E(r,\omega,a)}d\mu\,dP$ has at $t$ the derivative $\int\!\!\int E'(t,\omega,a)\,d\mu_{t,\omega}\,dP$.
@@ -3261,7 +3266,8 @@ The hypotheses are exactly those of the statements above. Model-free helper lemm
       MeasureTheory.integral_integral_pi_tilted_comp_equiv,
       MeasureTheory.tilted_eq_map_of_comp_equiv}
 \leanok
-\talsource{No counterpart in the book: the changes of variables and symmetries used tacitly in the proofs of (5.83) and Theorem~5.5.8}
+\litsource{Standard changes of variables and symmetries; used tacitly in Talagrand, Volume~I, in the proofs of
+(5.83) and Theorem~5.5.8}
 (a) For probability laws $\mu$ of $\beta$ and $\nu$ of $y$ on $\mathbb R$ with $\int\tanh^2d(\mu*\nu)=q$, the iterated integral $\int\!\!\int(\tanh^2(y+\beta)-q)\,d\nu\,d\mu$ is $0$.
 (b) \emph{Splitting off a coordinate.} For an i.i.d.\ product law on $X^{n+1}$, an integral of $f$ equals the integral of $f(\mathrm{snoc}(a,c))$ against the product of the law of the last coordinate and the i.i.d.\ law of the first $n$ coordinates; also in iterated form and, for a bounded jointly measurable $K(z,w)$ and a finite measure in $w$, in the form "last coordinate, then the first $n$, inside the integral in $w$".
 (c) The map that splits the last row off an $(M+1)\times\iota$ i.i.d.\ Gaussian-type array together with one (resp.\ two) auxiliary $(M+1)$-vectors and an independent extra coordinate is measure preserving onto the product of the same laws with $M$ rows and the law of the removed row and scalars (grouped in $\iota\oplus\mathbf 1$, resp.\ $(\iota\oplus\mathbf 1)\oplus\mathbf 1$).
@@ -3285,7 +3291,8 @@ Hypotheses kept: the measure-preserving property of $\varphi,\psi$ in (e) (the s
       MeasureTheory.replicaPairAverage_tilted_prod_fiber_mul,
       MeasureTheory.replicaPairAverage_tilted_prod_add_fiber_mul}
 \leanok
-\talsource{No counterpart in the book: the integration over the Gaussian layer $\xi$ (the $\mathbb E_\xi$ inside the Gibbs average) used in Corollary~5.5.3 for the interpolating system}
+\litsource{Elementary; the integration over the Gaussian layer $\xi$, that is $\mathbb E_\xi$ inside the Gibbs
+average, in Talagrand, Volume~I, Corollary~5.5.3}
 Let $(A,\mu)$ be a finite measure space and $(B,\nu)$ a probability space, $E:A\times B\to\mathbb R$ measurable and bounded above, $E_{\mathrm{eff}}(a)=\log\int e^{E(a,b)}d\nu(b)$, $\nu_a$ the law $\nu$ tilted by $E(a,\cdot)$ and $\bar h(a)=\int h(a,b)\,d\nu_a(b)$ the fiber mean of a measurable $h$.
 (a) For a function $h$ of $b$, $\int e^{E}h\,d\nu=\bigl(\int e^{E}d\nu\bigr)\int h\,d\nu^{E}$, $\nu^E$ the tilted law. (b) $\bar h$ is measurable for measurable $h$.
 (c) \emph{Two replicas.} For a finite set $R$ of replicas, $i\ne j$, bounded measurable $\Phi:A^R\to\mathbb R$ and bounded measurable $h_1,h_2$ on $A\times B$,
@@ -3310,7 +3317,9 @@ The book has no counterpart: it writes $\mathbb E_\xi$ inside the Gibbs average 
       MeasureTheory.integral_sqrt_le_sqrt_integral_of_integrable,
       MeasureTheory.abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt}
 \leanok
-\talsource{No counterpart in the book: the Cauchy--Schwarz step over the external field $z'$ in the extension of Corollary~5.5.3}
+\litsource{The Cauchy--Schwarz inequality; auxiliary for
+Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}, the extension of Talagrand, Volume~I,
+Corollary~5.5.3, to an external field}
 Let $\mu$ be a probability measure and $a,b\ge0$ measurable functions bounded by $C$. (a) $\int\sqrt a\sqrt b\,d\mu\le(\int a)^{1/2}(\int b)^{1/2}$. (b) $\int\sqrt a\,d\mu\le(\int a)^{1/2}$. (c) If $A,B\ge0$ and $|D(x)|\le A\sqrt{a(x)}\sqrt{b(x)}+B\sqrt{a(x)}$ for all $x$ (for an arbitrary function $D$), then $\bigl|\int D\,d\mu\bigr|\le A(\int a)^{1/2}(\int b)^{1/2}+B(\int a)^{1/2}$.
 \end{lemma}
 \begin{proof}

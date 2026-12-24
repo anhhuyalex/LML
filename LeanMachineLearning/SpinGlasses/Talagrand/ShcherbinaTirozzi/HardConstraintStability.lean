@@ -27,7 +27,6 @@ expressions `c⁻¹ mills((τ - y) / c)` and `c⁻² ((τ - y)/c) mills((τ - y)
 
 ## Main declarations
 
-* `SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed`: `∂F/∂ρ` at fixed `q < ρ`.
 * `SpinGlasses.isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft`: along a converging
   sequence of parameters `(α_n, κ_n, h_n, q_n, ρ_n) → (α, κ, h, q, ρ)` with `0 ≤ q < ρ` and
   potentials `u_n` satisfying `exp (u_n (τ - ε_n)) ≤ ε_n → 0`, `(q, ρ)` is a critical point of
@@ -99,6 +98,27 @@ private theorem tendsto_exp_soft_potential {u : ℕ → ℝ → ℝ} {ε y c : �
     filter_upwards [harg.eventually (Ioi_mem_nhds hgt')] with n hn
     rw [huτ n _ hn.le, Real.exp_zero]
 
+/-- Soft-to-hard limit of the Gaussian averages with an integrable weight `g`: along the potentials
+of `tendsto_exp_soft_potential`, `𝔼 [g ξ e^{u_n}] → 𝔼 [g ξ; ξ ≥ (τ - y₀) / c₀]`. -/
+private theorem tendsto_integral_mul_exp_soft_potential {u : ℕ → ℝ → ℝ} {ε y c : ℕ → ℝ}
+    {y₀ c₀ τ : ℝ} (hc₀ : 0 < c₀) (hmono : ∀ n, Monotone (u n)) (hu0 : ∀ n x, u n x ≤ 0)
+    (huτ : ∀ n x, τ ≤ x → u n x = 0) (huε : ∀ n, Real.exp (u n (τ - ε n)) ≤ ε n)
+    (hε : Tendsto ε atTop (𝓝 0)) (hy : Tendsto y atTop (𝓝 y₀)) (hc : Tendsto c atTop (𝓝 c₀))
+    {g : ℝ → ℝ} (hg : Integrable g (gaussianReal 0 1)) :
+    Tendsto (fun n => ∫ ξ, g ξ * Real.exp (u n (y n + c n * ξ)) ∂(gaussianReal 0 1)) atTop
+      (𝓝 (∫ ξ in Ici ((τ - y₀) / c₀), g ξ ∂(gaussianReal 0 1))) := by
+  rw [← integral_indicator measurableSet_Ici]
+  refine tendsto_integral_of_dominated_convergence (fun ξ => ‖g ξ‖)
+    (fun n => hg.aestronglyMeasurable.mul
+      ((hmono n).measurable.comp (by fun_prop)).exp.aestronglyMeasurable) hg.norm
+    (fun n => ae_of_all _ fun ξ => ?_) ?_
+  · rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact mul_le_of_le_one_right (norm_nonneg _) (Real.exp_le_one_iff.2 (hu0 n _))
+  · have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+    filter_upwards [Measure.ae_ne (gaussianReal 0 1) ((τ - y₀) / c₀)] with ξ hξ
+    have h := (tendsto_exp_soft_potential hc₀ hmono huτ huε hε hy hc hξ).const_mul (g ξ)
+    rwa [← indicator_mul_right, funext fun ξ => mul_one (g ξ)] at h
+
 /-- **Soft-to-hard limit of the Gaussian-smoothing ratios:** along a sequence of monotone potentials
 `u_n ≤ 0` vanishing on `[τ, ∞)` with `exp (u_n (τ - ε_n)) ≤ ε_n → 0`, if `y_n → y₀` and
 `c_n → c₀ > 0`, then:
@@ -120,72 +140,20 @@ private theorem tendsto_soft_gaussian_ratios {u : ℕ → ℝ → ℝ} {ε y c :
         (∫ ξ, Real.exp (u n (y n + c n * ξ)) ∂(gaussianReal 0 1))) atTop
       (𝓝 (c₀⁻¹ ^ 2 * (v₀ * mills v₀))) := by
   intro v₀
-  set γ := gaussianReal 0 1
-  have hae : ∀ᵐ ξ ∂γ, ξ ≠ v₀ := by
-    have h0 : γ {v₀} = 0 := by
-      rw [show γ = gaussianReal 0 1 from rfl, gaussianReal_of_var_ne_zero 0 one_ne_zero,
-        withDensity_apply _ (measurableSet_singleton v₀)]
-      simp
-    rwa [ae_iff, show {ξ | ¬ξ ≠ v₀} = {v₀} by ext; simp]
-  have hpt : ∀ᵐ ξ ∂γ, Tendsto (fun n => Real.exp (u n (y n + c n * ξ))) atTop
-      (𝓝 ((Ici v₀).indicator (fun _ => (1 : ℝ)) ξ)) :=
-    hae.mono fun ξ hξ => tendsto_exp_soft_potential hc₀ hmono huτ huε hε hy hc hξ
-  have hZ : Tendsto (fun n => ∫ ξ, Real.exp (u n (y n + c n * ξ)) ∂γ) atTop
-      (𝓝 (γ.real (Ici v₀))) := by
-    have hlim_eq : ∫ ξ, (Ici v₀).indicator (fun _ => (1 : ℝ)) ξ ∂γ = γ.real (Ici v₀) := by
-      rw [integral_indicator measurableSet_Ici, setIntegral_const, smul_eq_mul, mul_one]
-    rw [← hlim_eq]
-    refine tendsto_integral_of_dominated_convergence (fun _ => (1 : ℝ))
-      (fun n => ((hmono n).measurable.comp (by fun_prop)).exp.aestronglyMeasurable)
-      (integrable_const 1)
-      (fun n => ae_of_all _ fun ξ => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact Real.exp_le_one_iff.2 (hu0 n _))
-      hpt
-  have hmom1 := setIntegral_Ici_id_gaussianReal v₀
-  have hmom2 := setIntegral_Ici_sq_sub_one_gaussianReal v₀
-  have hN1 : Tendsto (fun n => ∫ ξ, ξ * Real.exp (u n (y n + c n * ξ)) ∂γ) atTop
-      (𝓝 (gaussianPDFReal 0 1 v₀)) := by
-    have hlim_eq : ∫ ξ, ξ * (Ici v₀).indicator (fun _ => (1 : ℝ)) ξ ∂γ =
-        gaussianPDFReal 0 1 v₀ := by
-      rw [← hmom1, ← integral_indicator measurableSet_Ici]
-      refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-      by_cases h : ξ ∈ Ici v₀ <;> simp [h]
-    rw [← hlim_eq]
-    refine tendsto_integral_of_dominated_convergence (fun ξ => |ξ|)
-      (fun n => (measurable_id.mul
-        ((hmono n).measurable.comp (by fun_prop)).exp).aestronglyMeasurable)
-      ((memLp_id_gaussianReal 1).abs.integrable le_rfl)
-      (fun n => ae_of_all _ fun ξ => by
-        rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-        exact mul_le_of_le_one_right (abs_nonneg _) (Real.exp_le_one_iff.2 (hu0 n _)))
-      (hpt.mono fun ξ hξ => hξ.const_mul ξ)
-  have hN2 : Tendsto (fun n => ∫ ξ, (ξ ^ 2 - 1) * Real.exp (u n (y n + c n * ξ)) ∂γ) atTop
-      (𝓝 (v₀ * gaussianPDFReal 0 1 v₀)) := by
-    have hlim_eq : ∫ ξ, (ξ ^ 2 - 1) * (Ici v₀).indicator (fun _ => (1 : ℝ)) ξ ∂γ =
-        v₀ * gaussianPDFReal 0 1 v₀ := by
-      rw [← hmom2, ← integral_indicator measurableSet_Ici]
-      refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
-      by_cases h : ξ ∈ Ici v₀ <;> simp [h]
-    rw [← hlim_eq]
-    refine tendsto_integral_of_dominated_convergence (fun ξ => ξ ^ 2 + 1)
-      (fun n => (((measurable_id.pow_const 2).sub measurable_const).mul
-        ((hmono n).measurable.comp (by fun_prop)).exp).aestronglyMeasurable)
-      (((memLp_id_gaussianReal 2).integrable_sq).add (integrable_const 1))
-      (fun n => ae_of_all _ fun ξ => by
-        rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-        refine (mul_le_of_le_one_right (abs_nonneg _) (Real.exp_le_one_iff.2 (hu0 n _))).trans ?_
-        exact (abs_sub _ _).trans (by rw [abs_of_nonneg (sq_nonneg _), abs_one]))
-      (hpt.mono fun ξ hξ => hξ.const_mul (ξ ^ 2 - 1))
-  have hZpos : γ.real (Ici v₀) ≠ 0 := (measureReal_gaussianReal_Ici_pos v₀).ne'
-  have hci : Tendsto (fun n => (c n)⁻¹) atTop (𝓝 c₀⁻¹) := hc.inv₀ hc₀.ne'
-  constructor
-  · have h := hci.mul (hN1.div hZ hZpos)
-    exact h.congr fun n => by simp [mul_div_assoc]
-  · have h := (hci.pow 2).mul (hN2.div hZ hZpos)
-    have hlim : c₀⁻¹ ^ 2 * (v₀ * gaussianPDFReal 0 1 v₀ / γ.real (Ici v₀)) =
-        c₀⁻¹ ^ 2 * (v₀ * mills v₀) := by ring
-    rw [hlim] at h
-    exact h.congr fun n => by simp [mul_div_assoc]
+  have hL {g : ℝ → ℝ} (hg : Integrable g (gaussianReal 0 1)) :=
+    tendsto_integral_mul_exp_soft_potential hc₀ hmono hu0 huτ huε hε hy hc hg
+  have hZ := hL (integrable_const (1 : ℝ))
+  simp only [one_mul, setIntegral_const, smul_eq_mul, mul_one] at hZ
+  have hN1 := hL ((memLp_id_gaussianReal 1).integrable le_rfl)
+  have hN2 := hL (((memLp_id_gaussianReal 2).integrable_sq).sub (integrable_const (1 : ℝ)))
+  simp only [id_eq, Pi.sub_apply, setIntegral_Ici_id_gaussianReal,
+    setIntegral_Ici_sq_sub_one_gaussianReal] at hN1 hN2
+  have hZpos := (measureReal_gaussianReal_Ici_pos v₀).ne'
+  have hci := hc.inv₀ hc₀.ne'
+  simp only [mul_div_assoc] at *
+  refine ⟨hci.mul (hN1.div hZ hZpos), (hci.pow 2).mul ?_⟩
+  rw [← mul_div_assoc]
+  exact hN2.div hZ hZpos
 
 /-- **Pointwise bound on `|W_n|` from `|V_n|` and `W_n ≤ V_n²`:** for concave `u ≤ 0` with bounded
 first two derivatives, `W_n(y) ≤ V_n(y)²` and `W_n(y) ≥ -c⁻²` (from `ξ² - 1 ≥ -1`), so
@@ -230,83 +198,110 @@ private theorem abs_W_le_sq_V_add_inv_sq {u : ℝ → ℝ} (huc : ConcaveOn ℝ 
   rw [abs_le]
   constructor <;> linarith [sq_nonneg V, sq_nonneg c⁻¹]
 
-/-- **The partial derivative in `ρ` of `F (q, ρ)` at fixed `q < ρ`:**
-`2 ∂F/∂ρ = α 𝔼[v mills(v)] / (ρ - q) - q / (ρ - q)² + (ρ - q)⁻¹ - 2 κ + h²`,
-where `v(z) = (τ - √q z) / √(ρ - q)`. -/
-theorem hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed (α κ h τ : ℝ) {q ρ : ℝ}
-    (hqρ : q < ρ) :
-    HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q ρ')
-      ((α * (∫ z, ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) *
-            mills ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) ∂(gaussianReal 0 1)) / (ρ - q) -
-          q / (ρ - q) ^ 2 + (ρ - q)⁻¹ - 2 * κ + h ^ 2) / 2) ρ := by
-  have hs₀ : 0 < ρ - q := sub_pos.2 hqρ
-  have hc₀ : 0 < Real.sqrt (ρ - q) := Real.sqrt_pos.2 hs₀
-  set m : ℝ → ℝ := fun ρ' => τ / Real.sqrt (ρ' - q)
-  set σ : ℝ → ℝ := fun ρ' => -Real.sqrt q / Real.sqrt (ρ' - q)
-  set m' : ℝ → ℝ := fun ρ' => -(τ / (2 * (ρ' - q) * Real.sqrt (ρ' - q)))
-  set σ' : ℝ → ℝ := fun ρ' => Real.sqrt q / (2 * (ρ' - q) * Real.sqrt (ρ' - q))
-  have hmd : ∀ᶠ ρ' in 𝓝 ρ, HasDerivAt m (m' ρ') ρ' := by
-    filter_upwards [eventually_gt_nhds hqρ] with ρ' hρ'
-    have hs' : 0 < ρ' - q := sub_pos.2 hρ'
-    have h1 := ((hasDerivAt_id ρ').sub_const q).sqrt hs'.ne'
-    have h2 := (hasDerivAt_const ρ' τ).div h1 (Real.sqrt_pos.2 hs').ne'
-    refine h2.congr_deriv ?_
-    dsimp only [m', id_eq]; rw [Real.sq_sqrt hs'.le]; field_simp; ring
-  have hσd : ∀ᶠ ρ' in 𝓝 ρ, HasDerivAt σ (σ' ρ') ρ' := by
-    filter_upwards [eventually_gt_nhds hqρ] with ρ' hρ'
-    have hs' : 0 < ρ' - q := sub_pos.2 hρ'
-    have h1 := ((hasDerivAt_id ρ').sub_const q).sqrt hs'.ne'
-    have h2 := (hasDerivAt_const ρ' (-Real.sqrt q)).div h1 (Real.sqrt_pos.2 hs').ne'
-    refine h2.congr_deriv ?_
-    dsimp only [σ', id_eq]; rw [Real.sq_sqrt hs'.le]; field_simp; ring
-  have hmc : ContinuousAt m' ρ := by
-    refine (continuousAt_const.div (by fun_prop) ?_).neg
-    exact mul_ne_zero (mul_ne_zero two_ne_zero hs₀.ne') hc₀.ne'
-  have hσc : ContinuousAt σ' ρ := by
-    refine continuousAt_const.div (by fun_prop) ?_
-    exact mul_ne_zero (mul_ne_zero two_ne_zero hs₀.ne') hc₀.ne'
-  have hE := hasDerivAt_integral_log_gaussianTail (m := m) (σ := σ) (m' := m') (σ' := σ')
-    (t := ρ) hmd hσd hmc hσc
-  have hrest : HasDerivAt (fun ρ' => q / (2 * (ρ' - q)) + Real.log (ρ' - q) / 2 - κ * ρ' +
-      h ^ 2 * (ρ' - q) / 2)
-      (-(q / (2 * (ρ - q) ^ 2)) + (ρ - q)⁻¹ / 2 - κ + h ^ 2 / 2) ρ := by
-    have hsub : HasDerivAt (fun ρ' : ℝ => ρ' - q) 1 ρ := (hasDerivAt_id ρ).sub_const q
-    have h1 := (hasDerivAt_const ρ q).div (hsub.const_mul 2) (by positivity)
-    have h2 := (hsub.log hs₀.ne').div_const 2
-    have h3 := (hasDerivAt_id ρ).const_mul κ
-    have h4 := (hsub.const_mul (h ^ 2)).div_const 2
-    refine (((h1.add h2).sub h3).add h4).congr_deriv ?_
-    field_simp; ring
-  have hsum := (hE.const_mul α).add hrest
-  have heq : (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q ρ') =ᶠ[𝓝 ρ]
-      fun ρ' => α * (∫ z, Real.log ((gaussianReal 0 1).real (Ici (m ρ' + σ ρ' * z)))
-          ∂(gaussianReal 0 1)) +
-        (q / (2 * (ρ' - q)) + Real.log (ρ' - q) / 2 - κ * ρ' + h ^ 2 * (ρ' - q) / 2) := by
-    filter_upwards [eventually_gt_nhds hqρ] with ρ' hρ'
-    simp only [shcherbinaTirozziHardFunctional_def]
-    have harg : ∀ z, (τ - Real.sqrt q * z) / Real.sqrt (ρ' - q) = m ρ' + σ ρ' * z :=
-      fun z => by dsimp only [m, σ]; ring
-    simp_rw [harg]
-    ring
-  refine (hsum.congr_of_eventuallyEq heq).congr_deriv ?_
-  have hint_eq : ∫ z, -(mills (m ρ + σ ρ * z)) * (m' ρ + σ' ρ * z) ∂(gaussianReal 0 1) =
-      (∫ z, ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) *
-        mills ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) ∂(gaussianReal 0 1)) /
-        (2 * (ρ - q)) := by
-    rw [← integral_div]
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    dsimp only
-    have h1 : m ρ + σ ρ * z = (τ - Real.sqrt q * z) / Real.sqrt (ρ - q) := by
-      dsimp only [m, σ]; ring
-    rw [h1]
-    dsimp only [m', σ']
-    field_simp [hs₀.ne', hc₀.ne']
-    ring
-  rw [hint_eq]
-  set I := ∫ z, ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) *
-    mills ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) ∂(gaussianReal 0 1)
-  field_simp [hs₀.ne']
-  ring
+/-- **Domination of the soft averages.** For smooth concave potentials `u_n ≤ 0` that vanish on
+`[τ, ∞)`, standard deviations `s_n ≤ s` and smoothing scales `c_n ≥ c > 0`, the squares of the
+ratios `V_n (s_n z)` and the ratios `W_n (s_n z)` have a common integrable bound. -/
+private theorem exists_integrable_bound_soft_ratios {u : ℕ → ℝ → ℝ} {D D₂ σ c : ℕ → ℝ} {τ s c₁ : ℝ}
+    (hc₁ : 0 < c₁) (hs : 0 ≤ s) (huc : ∀ n, ConcaveOn ℝ univ (u n)) (hu0 : ∀ n x, u n x ≤ 0)
+    (huτ : ∀ n x, τ ≤ x → u n x = 0) (hu1 : ∀ n, Differentiable ℝ (u n))
+    (hu2 : ∀ n, Differentiable ℝ (deriv (u n))) (hD : ∀ n x, |deriv (u n) x| ≤ D n)
+    (hD₂ : ∀ n x, |deriv (deriv (u n)) x| ≤ D₂ n) :
+    ∃ B : ℝ → ℝ, Integrable B (gaussianReal 0 1) ∧ ∀ n, c₁ ≤ c n → 0 ≤ σ n → σ n ≤ s → ∀ z,
+      ((∫ ξ, deriv (u n) (σ n * z + c n * ξ) * Real.exp (u n (σ n * z + c n * ξ))
+        ∂(gaussianReal 0 1)) / ∫ ξ, Real.exp (u n (σ n * z + c n * ξ)) ∂(gaussianReal 0 1)) ^ 2 ≤
+          B z ∧
+      |(∫ ξ, (deriv (deriv (u n)) (σ n * z + c n * ξ) + deriv (u n) (σ n * z + c n * ξ) ^ 2) *
+        Real.exp (u n (σ n * z + c n * ξ)) ∂(gaussianReal 0 1)) /
+          ∫ ξ, Real.exp (u n (σ n * z + c n * ξ)) ∂(gaussianReal 0 1)| ≤ B z := by
+  obtain ⟨L, hL0, hL⟩ := exists_sq_mul_integral_deriv_mul_exp_div_le
+  refine ⟨fun z => c₁⁻¹ ^ 2 * ((c₁⁻¹ * (|τ| + s * |z|)) ^ 2 + L) + c₁⁻¹ ^ 2, ?_,
+    fun n hcn hσ0 hσ z => ?_⟩
+  · have h : MemLp (fun z : ℝ => c₁⁻¹ * (|τ| + s * |z|)) 2 (gaussianReal 0 1) :=
+      ((memLp_const |τ|).add ((memLp_id_gaussianReal 2).abs.const_mul s)).const_mul c₁⁻¹
+    exact ((h.integrable_sq.add (integrable_const L)).const_mul _).add (integrable_const _)
+  have hcn0 := hc₁.trans_le hcn
+  have hinv := inv_anti₀ hc₁ hcn
+  have hinv2 := pow_le_pow_left₀ (inv_pos.2 hcn0).le hinv 2
+  have hV := hL (u n) (hu1 n)
+    (monotone_of_deriv_nonneg (hu1 n) ((huc n).deriv_nonneg_of_forall_ge_eq (huτ n))) (hu0 n) τ
+    (huτ n) (D n) (hD n) (c n) hcn0 (σ n * z)
+  have hW := abs_W_le_sq_V_add_inv_sq (huc n) (hu0 n) (hu1 n) (hu2 n) (hD n) (hD₂ n) hcn0 (σ n * z)
+  dsimp only at hW
+  set V := (∫ ξ, deriv (u n) (σ n * z + c n * ξ) * Real.exp (u n (σ n * z + c n * ξ))
+    ∂(gaussianReal 0 1)) / ∫ ξ, Real.exp (u n (σ n * z + c n * ξ)) ∂(gaussianReal 0 1)
+  have hmax : max ((τ - σ n * z) / c n) 0 ≤ c₁⁻¹ * (|τ| + s * |z|) := by
+    refine max_le ?_ (by positivity)
+    have h1 : τ - σ n * z ≤ |τ| + s * |z| := by
+      refine (le_abs_self _).trans ((abs_sub _ _).trans (add_le_add le_rfl ?_))
+      rw [abs_mul, abs_of_nonneg hσ0]
+      exact mul_le_mul_of_nonneg_right hσ (abs_nonneg z)
+    rw [div_eq_inv_mul]
+    exact (mul_le_mul_of_nonneg_left h1 (inv_pos.2 hcn0).le).trans
+      (mul_le_mul_of_nonneg_right hinv (by positivity))
+  have hV' : V ^ 2 ≤ c₁⁻¹ ^ 2 * ((c₁⁻¹ * (|τ| + s * |z|)) ^ 2 + L) := by
+    rw [mul_div_assoc, mul_pow] at hV
+    calc V ^ 2 = (c n)⁻¹ ^ 2 * (c n ^ 2 * V ^ 2) := by field_simp
+      _ ≤ _ := mul_le_mul hinv2 (hV.trans (add_le_add
+        (pow_le_pow_left₀ (le_max_right _ _) hmax 2) le_rfl)) (by positivity) (by positivity)
+  exact ⟨hV'.trans (le_add_of_nonneg_right (by positivity)), hW.trans (add_le_add hV' hinv2)⟩
+
+/-- **Soft-to-hard limit of the parameters `r` and `r̄`** of (3.69). -/
+private theorem tendsto_shcherbinaTirozziR_and_RBar {α q ρ : ℕ → ℝ} {u : ℕ → ℝ → ℝ}
+    {D D₂ ε : ℕ → ℝ} {α₀ q₀ ρ₀ τ : ℝ} (hqρ₀ : q₀ < ρ₀)
+    (huc : ∀ n, ConcaveOn ℝ univ (u n)) (hu0 : ∀ n x, u n x ≤ 0)
+    (huτ : ∀ n x, τ ≤ x → u n x = 0) (hu1 : ∀ n, Differentiable ℝ (u n))
+    (hu2 : ∀ n, Differentiable ℝ (deriv (u n))) (hD : ∀ n x, |deriv (u n) x| ≤ D n)
+    (hD₂ : ∀ n x, |deriv (deriv (u n)) x| ≤ D₂ n)
+    (huε : ∀ n, Real.exp (u n (τ - ε n)) ≤ ε n) (hε : Tendsto ε atTop (𝓝 0))
+    (hα_lim : Tendsto α atTop (𝓝 α₀)) (hq_lim : Tendsto q atTop (𝓝 q₀))
+    (hρ_lim : Tendsto ρ atTop (𝓝 ρ₀)) :
+    Tendsto (fun n => shcherbinaTirozziR (u n) (α n) (q n) (Real.sqrt (ρ n - q n))) atTop
+      (𝓝 (α₀ * (∫ z, mills ((τ - Real.sqrt q₀ * z) / Real.sqrt (ρ₀ - q₀)) ^ 2
+        ∂(gaussianReal 0 1)) / (ρ₀ - q₀))) ∧
+    Tendsto (fun n => shcherbinaTirozziRBar (u n) (α n) (q n) (Real.sqrt (ρ n - q n))) atTop
+      (𝓝 (α₀ * (∫ z, (τ - Real.sqrt q₀ * z) / Real.sqrt (ρ₀ - q₀) *
+        mills ((τ - Real.sqrt q₀ * z) / Real.sqrt (ρ₀ - q₀)) ∂(gaussianReal 0 1)) /
+          (ρ₀ - q₀))) := by
+  have hs₀ := sub_pos.2 hqρ₀
+  have hc₀ := Real.sqrt_pos.2 hs₀
+  have hc_lim : Tendsto (fun n => Real.sqrt (ρ n - q n)) atTop (𝓝 (Real.sqrt (ρ₀ - q₀))) :=
+    (hρ_lim.sub hq_lim).sqrt
+  have hmono (n : ℕ) : Monotone (u n) :=
+    monotone_of_deriv_nonneg (hu1 n) ((huc n).deriv_nonneg_of_forall_ge_eq (huτ n))
+  obtain ⟨B, hB, hle⟩ := exists_integrable_bound_soft_ratios (σ := fun n => Real.sqrt (q n))
+    (c := fun n => Real.sqrt (ρ n - q n)) (s := Real.sqrt q₀ + 1) (half_pos hc₀) (by positivity)
+    huc hu0 huτ hu1 hu2 hD hD₂
+  have hev := (hc_lim.eventually (Ici_mem_nhds (half_lt_self hc₀))).and
+    (hq_lim.sqrt.eventually (Iic_mem_nhds (lt_add_one (Real.sqrt q₀))))
+  have hinv : ((Real.sqrt (ρ₀ - q₀))⁻¹) ^ 2 = (ρ₀ - q₀)⁻¹ := by rw [inv_pow, Real.sq_sqrt hs₀.le]
+  have hlim (z : ℝ) := tendsto_soft_gaussian_ratios hc₀ hmono hu0 huτ huε hε
+    (hq_lim.sqrt.mul_const z) hc_lim
+  have hne : ∀ᶠ n in atTop, Real.sqrt (ρ n - q n) ≠ 0 := hc_lim.eventually_ne hc₀.ne'
+  constructor
+  · rw [mul_div_assoc, ← integral_div]
+    refine hα_lim.mul (tendsto_integral_filter_of_dominated_convergence B
+      (.of_forall fun n => ((measurable_integral_mul_exp_comp_add_div (hu1 n).continuous.measurable
+        (measurable_deriv (u n)) (by fun_prop) _).pow_const 2).aestronglyMeasurable)
+      (hev.mono fun n hn => ae_of_all _ fun z => ?_) hB (ae_of_all _ fun z => ?_))
+    · rw [Real.norm_of_nonneg (sq_nonneg _)]
+      exact (hle n hn.1 (Real.sqrt_nonneg _) hn.2 z).1
+    · have h := (hlim z).1.pow 2
+      rw [mul_pow, hinv, ← div_eq_inv_mul] at h
+      refine h.congr' (hne.mono fun n hn => ?_)
+      beta_reduce
+      rw [integral_deriv_mul_exp_eq_inv_mul_integral_id (hu1 n) (hD n) hn]
+  · rw [mul_div_assoc, ← integral_div]
+    refine hα_lim.mul (tendsto_integral_filter_of_dominated_convergence B
+      (.of_forall fun n => (measurable_integral_mul_exp_comp_add_div (hu1 n).continuous.measurable
+        ((measurable_deriv (deriv (u n))).add ((measurable_deriv (u n)).pow_const 2))
+        (by fun_prop) _).aestronglyMeasurable)
+      (hev.mono fun n hn => ae_of_all _ (hle n hn.1 (Real.sqrt_nonneg _) hn.2 · |>.2)) hB
+      (ae_of_all _ fun z => ?_))
+    have h := (hlim z).2
+    rw [hinv, ← div_eq_inv_mul] at h
+    refine h.congr' (hne.mono fun n hn => ?_)
+    beta_reduce
+    rw [integral_deriv_two_add_sq_mul_exp_eq_inv_sq_mul (hu1 n) (hu2 n) (hD n) (hD₂ n) hn]
 
 /-- **Soft-to-hard limit of the RS equations:** along a sequence of smooth concave potentials
 `u_n ≤ 0` vanishing on `[τ, ∞)` with `exp (u_n (τ - ε_n)) ≤ ε_n → 0`, if
@@ -333,199 +328,98 @@ theorem isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft
     (hq_eq : ∀ n, q n = (r n + h n ^ 2) / (2 * κ n + r n - rBar n) ^ 2) :
     HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α₀ κ₀ h₀ τ q' ρ₀) 0 (Ici 0) q₀ ∧
       HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α₀ κ₀ h₀ τ q₀ ρ') 0 ρ₀ := by
-  set c₀ : ℝ := Real.sqrt (ρ₀ - q₀)
-  have hs₀ : 0 < ρ₀ - q₀ := sub_pos.2 hqρ₀
-  have hc₀ : 0 < c₀ := Real.sqrt_pos.2 hs₀
-  set c : ℕ → ℝ := fun n => Real.sqrt (ρ n - q n)
-  have hc_lim : Tendsto c atTop (𝓝 c₀) := (hρ_lim.sub hq_lim).sqrt
-  have hc_pos : ∀ᶠ n in atTop, c₀ / 2 < c n := hc_lim.eventually (Ioi_mem_nhds (half_lt_self hc₀))
-  have hq_nn : ∀ n, 0 ≤ q n := fun n => by
-    rw [hq_eq n]
-    have hr0 : 0 ≤ r n := by
-      rw [hr_eq n]; exact mul_nonneg (hαn n) (integral_nonneg fun _ => sq_nonneg _)
-    exact div_nonneg (add_nonneg hr0 (sq_nonneg _)) (sq_nonneg _)
-  have hq₀ : 0 ≤ q₀ := ge_of_tendsto hq_lim (Eventually.of_forall hq_nn)
-  have hsq_lim : Tendsto (fun n => Real.sqrt (q n)) atTop (𝓝 (Real.sqrt q₀)) := hq_lim.sqrt
-  have hsq_ub : ∀ᶠ n in atTop, Real.sqrt (q n) ≤ Real.sqrt q₀ + 1 :=
-    hsq_lim.eventually (Iic_mem_nhds (by linarith))
-  have hmono : ∀ n, Monotone (u n) := fun n =>
-    monotone_of_deriv_nonneg (hu1 n) ((huc n).deriv_nonneg_of_forall_ge_eq (huτ n))
-  -- Universal Lemma 3.3.8 bound for dominating `V_n²` and `|W_n|`
-  obtain ⟨L, hL0, h338⟩ := exists_sq_mul_integral_deriv_mul_exp_div_le
-  set M_c : ℝ := (c₀ / 2)⁻¹
-  have hMc0 : 0 < M_c := inv_pos.2 (half_pos hc₀)
-  set B_V : ℝ → ℝ := fun z =>
-    M_c ^ 2 * ((M_c * (|τ| + (Real.sqrt q₀ + 1) * |z|)) ^ 2 + L)
-  set B_dom : ℝ → ℝ := fun z => B_V z + M_c ^ 2
-  have hB_int : Integrable B_dom (gaussianReal 0 1) := by
-    have hid : MemLp (fun z : ℝ => |z|) 2 (gaussianReal 0 1) := (memLp_id_gaussianReal 2).abs
-    have hlin : MemLp (fun z : ℝ => M_c * (|τ| + (Real.sqrt q₀ + 1) * |z|)) 2 (gaussianReal 0 1) :=
-      ((memLp_const |τ|).add (hid.const_mul _)).const_mul M_c
-    exact ((hlin.integrable_sq.add (integrable_const L)).const_mul (M_c ^ 2)).add
-      (integrable_const (M_c ^ 2))
-  -- Define the soft `V_n`, `W_n`
-  let Z_n (n : ℕ) (y : ℝ) : ℝ :=
-    ∫ ξ, Real.exp (u n (y + c n * ξ)) ∂(gaussianReal 0 1)
-  let V_n (n : ℕ) (y : ℝ) : ℝ :=
-    (∫ ξ, deriv (u n) (y + c n * ξ) * Real.exp (u n (y + c n * ξ)) ∂(gaussianReal 0 1)) / Z_n n y
-  let W_n (n : ℕ) (y : ℝ) : ℝ :=
-    (∫ ξ, (deriv (deriv (u n)) (y + c n * ξ) + deriv (u n) (y + c n * ξ) ^ 2) *
-      Real.exp (u n (y + c n * ξ)) ∂(gaussianReal 0 1)) / Z_n n y
-  have hV_dom0 : ∀ᶠ n in atTop, ∀ z : ℝ, V_n n (Real.sqrt (q n) * z) ^ 2 ≤ B_V z := by
-    filter_upwards [hc_pos, hsq_ub] with n hcn hqn z
-    have hcn0 : 0 < c n := (half_pos hc₀).trans hcn
-    have hinv_le : (c n)⁻¹ ≤ M_c := inv_anti₀ (half_pos hc₀) hcn.le
-    have h3 := h338 (u n) (hu1 n) (hmono n) (hu0 n) τ (huτ n) (D n) (hD n) (c n) hcn0
-      (Real.sqrt (q n) * z)
-    rw [mul_div_assoc] at h3
-    have hV2 : V_n n (Real.sqrt (q n) * z) ^ 2 ≤
-        (c n)⁻¹ ^ 2 * (max ((τ - Real.sqrt (q n) * z) / c n) 0 ^ 2 + L) := by
-      have hmul : (c n * V_n n (Real.sqrt (q n) * z)) ^ 2 =
-          c n ^ 2 * V_n n (Real.sqrt (q n) * z) ^ 2 := mul_pow _ _ 2
-      rw [hmul] at h3
-      have := mul_le_mul_of_nonneg_left h3 (sq_nonneg (c n)⁻¹)
-      have hc2 : (c n)⁻¹ ^ 2 * c n ^ 2 = 1 := by field_simp [hcn0.ne']
-      linarith [show (c n)⁻¹ ^ 2 * (c n ^ 2 * V_n n (Real.sqrt (q n) * z) ^ 2) =
-        V_n n (Real.sqrt (q n) * z) ^ 2 by linear_combination V_n n (Real.sqrt (q n) * z) ^ 2 * hc2]
-    have hmax : max ((τ - Real.sqrt (q n) * z) / c n) 0 ≤
-        M_c * (|τ| + (Real.sqrt q₀ + 1) * |z|) := by
-      refine max_le ?_ (by positivity)
-      rw [div_eq_inv_mul]
-      have h1 : τ - Real.sqrt (q n) * z ≤ |τ| + (Real.sqrt q₀ + 1) * |z| := by
-        have := neg_abs_le (Real.sqrt (q n) * z)
-        rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)] at this
-        nlinarith [abs_nonneg z, le_abs_self τ]
-      refine (mul_le_mul_of_nonneg_left h1 (inv_pos.2 hcn0).le).trans ?_
-      exact mul_le_mul_of_nonneg_right hinv_le (by positivity)
-    have hmax2 : max ((τ - Real.sqrt (q n) * z) / c n) 0 ^ 2 ≤
-        (M_c * (|τ| + (Real.sqrt q₀ + 1) * |z|)) ^ 2 :=
-      pow_le_pow_left₀ (le_max_right _ _) hmax 2
-    have hinv2 : (c n)⁻¹ ^ 2 ≤ M_c ^ 2 := pow_le_pow_left₀ (inv_pos.2 hcn0).le hinv_le 2
-    refine hV2.trans ?_
-    dsimp only [B_V]
-    nlinarith [sq_nonneg (M_c * (|τ| + (Real.sqrt q₀ + 1) * |z|))]
-  have hV_dom : ∀ᶠ n in atTop, ∀ z : ℝ, V_n n (Real.sqrt (q n) * z) ^ 2 ≤ B_dom z :=
-    hV_dom0.mono fun n hn z => (hn z).trans (le_add_of_nonneg_right (sq_nonneg M_c))
-  have hW_dom : ∀ᶠ n in atTop, ∀ z : ℝ, |W_n n (Real.sqrt (q n) * z)| ≤ B_dom z := by
-    filter_upwards [hc_pos, hV_dom0] with n hcn hVn z
-    have hcn0 : 0 < c n := (half_pos hc₀).trans hcn
-    have hinv_le : (c n)⁻¹ ≤ M_c := inv_anti₀ (half_pos hc₀) hcn.le
-    have hinv2 : (c n)⁻¹ ^ 2 ≤ M_c ^ 2 := pow_le_pow_left₀ (inv_pos.2 hcn0).le hinv_le 2
-    have hW := abs_W_le_sq_V_add_inv_sq (huc n) (hu0 n) (hu1 n) (hu2 n) (hD n) (hD₂ n) hcn0
-      (Real.sqrt (q n) * z)
-    dsimp only [B_dom]
-    linarith [hVn z]
-  -- Limits of `r n` and `rBar n` via DCT
-  set v_arg : ℝ → ℝ := fun z => (τ - Real.sqrt q₀ * z) / c₀
-  have hr_lim : Tendsto r atTop
-      (𝓝 (α₀ * ∫ z, (c₀⁻¹ * mills (v_arg z)) ^ 2 ∂(gaussianReal 0 1))) := by
-    have hI : Tendsto (fun n => ∫ z, V_n n (Real.sqrt (q n) * z) ^ 2 ∂(gaussianReal 0 1)) atTop
-        (𝓝 (∫ z, (c₀⁻¹ * mills (v_arg z)) ^ 2 ∂(gaussianReal 0 1))) := by
-      refine tendsto_integral_filter_of_dominated_convergence B_dom
-        (Eventually.of_forall fun n =>
-          ((measurable_integral_mul_exp_comp_add_div (hu1 n).continuous.measurable
-            (measurable_deriv (u n)) (by fun_prop) (c n)).pow_const 2).aestronglyMeasurable)
-        (hV_dom.mono fun n hn => ae_of_all _ fun z => by
-          rw [Real.norm_of_nonneg (sq_nonneg _)]; exact hn z)
-        hB_int (ae_of_all _ fun z => ?_)
-      have h1 := (tendsto_soft_gaussian_ratios hc₀ hmono hu0 huτ huε hε
-        (hsq_lim.mul_const z) hc_lim).1
-      refine (h1.pow 2).congr' ?_
-      filter_upwards [hc_pos] with n hcn
-      have hcn0 : 0 < c n := (half_pos hc₀).trans hcn
-      dsimp only [V_n, Z_n]
-      rw [integral_deriv_mul_exp_eq_inv_mul_integral_id (hu1 n) (hD n) hcn0.ne']
-    exact (hα_lim.mul hI).congr fun n => (hr_eq n).symm
-  have hrBar_lim : Tendsto rBar atTop
-      (𝓝 (α₀ * ∫ z, c₀⁻¹ ^ 2 * (v_arg z * mills (v_arg z)) ∂(gaussianReal 0 1))) := by
-    have hI : Tendsto (fun n => ∫ z, W_n n (Real.sqrt (q n) * z) ∂(gaussianReal 0 1)) atTop
-        (𝓝 (∫ z, c₀⁻¹ ^ 2 * (v_arg z * mills (v_arg z)) ∂(gaussianReal 0 1))) := by
-      refine tendsto_integral_filter_of_dominated_convergence B_dom
-        (Eventually.of_forall fun n =>
-          (measurable_integral_mul_exp_comp_add_div (hu1 n).continuous.measurable
-            ((measurable_deriv (deriv (u n))).add ((measurable_deriv (u n)).pow_const 2))
-            (by fun_prop) (c n)).aestronglyMeasurable)
-        (hW_dom.mono fun n hn => ae_of_all _ fun z => by
-          rw [Real.norm_eq_abs]; exact hn z)
-        hB_int (ae_of_all _ fun z => ?_)
-      have h2 := (tendsto_soft_gaussian_ratios hc₀ hmono hu0 huτ huε hε
-        (hsq_lim.mul_const z) hc_lim).2
-      refine h2.congr' ?_
-      filter_upwards [hc_pos] with n hcn
-      have hcn0 : 0 < c n := (half_pos hc₀).trans hcn
-      dsimp only [W_n, Z_n]
-      rw [integral_deriv_two_add_sq_mul_exp_eq_inv_sq_mul (hu1 n) (hu2 n) (hD n) (hD₂ n)
-        hcn0.ne']
-    exact (hα_lim.mul hI).congr fun n => (hrBar_eq n).symm
-  -- Pass to the limit in `ρ_n - q_n = d_n⁻¹` and `q_n = (r_n + h_n²) / d_n²`
-  set r₀ : ℝ := α₀ * ∫ z, (c₀⁻¹ * mills (v_arg z)) ^ 2 ∂(gaussianReal 0 1)
-  set rBar₀ : ℝ := α₀ * ∫ z, c₀⁻¹ ^ 2 * (v_arg z * mills (v_arg z)) ∂(gaussianReal 0 1)
-  set d₀ : ℝ := 2 * κ₀ + r₀ - rBar₀
-  have hd_lim : Tendsto (fun n => 2 * κ n + r n - rBar n) atTop (𝓝 d₀) :=
-    ((hκ_lim.const_mul 2).add hr_lim).sub hrBar_lim
-  have hd_eq (n : ℕ) : 2 * κ n + r n - rBar n = (ρ n - q n)⁻¹ := by
-    have hgap : ρ n - q n = (2 * κ n + r n - rBar n)⁻¹ := by linarith [hρ_eq n, hq_eq n]
-    rw [hgap, inv_inv]
-  have hd₀_eq : d₀ = (ρ₀ - q₀)⁻¹ :=
-    tendsto_nhds_unique hd_lim
-      (((hρ_lim.sub hq_lim).inv₀ hs₀.ne').congr fun n => (hd_eq n).symm)
-  have hd₀_pos : 0 < d₀ := by rw [hd₀_eq]; exact inv_pos.2 hs₀
-  have hq0_eq : q₀ = (r₀ + h₀ ^ 2) / d₀ ^ 2 := by
-    have h2 : Tendsto (fun n => (r n + h n ^ 2) / (2 * κ n + r n - rBar n) ^ 2) atTop
-        (𝓝 ((r₀ + h₀ ^ 2) / d₀ ^ 2)) :=
-      (hr_lim.add (hh_lim.pow 2)).div (hd_lim.pow 2) (pow_ne_zero 2 hd₀_pos.ne')
-    exact tendsto_nhds_unique (hq_lim.congr hq_eq) h2
-  -- Simplify `r₀` and `rBar₀` and identify `∂F/∂q = 0` and `∂F/∂ρ = 0`
-  have hr₀_eq : r₀ = α₀ * (∫ z, mills (v_arg z) ^ 2 ∂(gaussianReal 0 1)) / (ρ₀ - q₀) := by
-    dsimp only [r₀]
-    have h1 : ∀ z, (c₀⁻¹ * mills (v_arg z)) ^ 2 = (ρ₀ - q₀)⁻¹ * mills (v_arg z) ^ 2 := fun z => by
-      rw [mul_pow, inv_pow, Real.sq_sqrt hs₀.le]
-    simp_rw [h1, integral_const_mul]
-    ring
-  have hrBar₀_eq : rBar₀ = α₀ * (∫ z, v_arg z * mills (v_arg z) ∂(gaussianReal 0 1)) /
-      (ρ₀ - q₀) := by
-    dsimp only [rBar₀]
-    have h1 : ∀ z, c₀⁻¹ ^ 2 * (v_arg z * mills (v_arg z)) =
-        (ρ₀ - q₀)⁻¹ * (v_arg z * mills (v_arg z)) := fun z => by
-      rw [inv_pow, Real.sq_sqrt hs₀.le]
-    simp_rw [h1, integral_const_mul]
-    ring
-  have hq_stat : q₀ / (ρ₀ - q₀) ^ 2 - r₀ - h₀ ^ 2 = 0 := by
-    have h1 : q₀ * d₀ ^ 2 = r₀ + h₀ ^ 2 := by
-      rw [hq0_eq, div_mul_cancel₀ _ (pow_ne_zero 2 hd₀_pos.ne')]
-    rw [hd₀_eq, inv_pow, mul_inv_eq_iff_eq_mul₀ (pow_ne_zero 2 hs₀.ne')] at h1
-    rw [div_eq_mul_inv]
-    have : q₀ * ((ρ₀ - q₀) ^ 2)⁻¹ = r₀ + h₀ ^ 2 := by
-      rw [mul_inv_eq_iff_eq_mul₀ (pow_ne_zero 2 hs₀.ne')]; exact h1
-    linarith
-  have hρ_stat : (ρ₀ - q₀)⁻¹ - 2 * κ₀ - r₀ + rBar₀ = 0 := by
-    linarith [hd₀_eq]
-  -- Now verify `HasDerivWithinAt (F · ρ₀) 0 (Ici 0) q₀` and `HasDerivAt (F q₀ ·) 0 ρ₀`
-  have hv_arg_eq : ∀ z, v_arg z = τ / Real.sqrt (ρ₀ - q₀) +
-      -Real.sqrt q₀ / Real.sqrt (ρ₀ - q₀) * z := fun z => by
-    dsimp only [v_arg, c₀]; ring
-  have hρ₀_pos : 0 < ρ₀ := hq₀.trans_lt hqρ₀
-  constructor
-  · rcases hq₀.eq_or_lt with rfl | hq_pos
-    · -- Boundary `q₀ = 0`: `r₀ + h₀² = 0`
-      have hderiv :=
-        hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero α₀ κ₀ h₀ τ hρ₀_pos
-      refine hderiv.congr_deriv ?_
-      have hv0 : ∀ z, v_arg z = τ / Real.sqrt ρ₀ := fun z => by
-        dsimp only [v_arg, c₀]; simp
-      simp_rw [hv0, integral_const, probReal_univ, one_smul, sub_zero] at hr₀_eq
-      rw [zero_div, zero_sub] at hq_stat
-      linarith
-    · -- Interior `0 < q₀ < ρ₀`
-      have hderiv := hasDerivAt_shcherbinaTirozziHardFunctional_overlap α₀ κ₀ h₀ τ hq_pos hqρ₀
-      refine hderiv.hasDerivWithinAt.congr_deriv ?_
-      simp_rw [← hv_arg_eq]
-      rw [← hr₀_eq]
-      linarith
-  · have hderiv := hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed α₀ κ₀ h₀ τ hqρ₀
-    refine hderiv.congr_deriv ?_
-    rw [← hrBar₀_eq]
-    linarith [hq_stat, hρ_stat]
+  have hgap := hρ_lim.sub hq_lim
+  have hs₀ := sub_pos.2 hqρ₀
+  have hq₀ : 0 ≤ q₀ := ge_of_tendsto' hq_lim fun n => by
+    rw [hq_eq n, hr_eq n]
+    exact div_nonneg (add_nonneg (mul_nonneg (hαn n) (integral_nonneg fun _ => sq_nonneg _))
+      (sq_nonneg _)) (sq_nonneg _)
+  obtain ⟨hr, hrBar⟩ := tendsto_shcherbinaTirozziR_and_RBar hqρ₀ huc hu0 huτ hu1 hu2 hD hD₂ huε hε
+    hα_lim hq_lim hρ_lim
+  replace hr := hr.congr fun n => (hr_eq n).symm
+  replace hrBar := hrBar.congr fun n => (hrBar_eq n).symm
+  have hd (n : ℕ) : (ρ n - q n)⁻¹ = 2 * κ n + r n - rBar n := by
+    rw [← inv_inv (2 * κ n + r n - rBar n)]
+    exact congrArg _ (by linarith only [hρ_eq n, hq_eq n])
+  refine (shcherbinaTirozziHardFunctional_critical_iff hq₀ hqρ₀).2 ⟨?_, ?_⟩
+  · refine tendsto_nhds_unique ((hq_lim.div (hgap.pow 2) (pow_ne_zero 2 hs₀.ne')).congr' ?_)
+      (hr.add (hh_lim.pow 2))
+    filter_upwards [hgap.eventually_ne hs₀.ne'] with n hn
+    have h := hq_eq n
+    rw [← hd n, inv_pow, div_inv_eq_mul] at h
+    exact (div_eq_iff (pow_ne_zero 2 hn)).2 h
+  · exact tendsto_nhds_unique ((hgap.inv₀ hs₀.ne').congr hd)
+      (((hκ_lim.const_mul 2).add hr).sub hrBar)
+
+/-- `𝔼 [v A(v)] ≤ 𝔼 A(v)²` at `v = (τ - √q z) / √s`, where `A` is the inverse Mills ratio. -/
+private theorem integral_mul_mills_le_integral_sq (τ q s : ℝ) :
+    ∫ z, (τ - Real.sqrt q * z) / Real.sqrt s * mills ((τ - Real.sqrt q * z) / Real.sqrt s)
+        ∂(gaussianReal 0 1) ≤
+      ∫ z, mills ((τ - Real.sqrt q * z) / Real.sqrt s) ^ 2 ∂(gaussianReal 0 1) := by
+  have e (z : ℝ) : (τ - Real.sqrt q * z) / Real.sqrt s =
+      τ / Real.sqrt s + -Real.sqrt q / Real.sqrt s * z := by ring
+  simp only [e]
+  exact integral_mono (integral_add_mul_mul_gaussianPDFReal_div_measureReal_Ici_comp _ _ _ _).1
+    (integrable_gaussianPDFReal_div_measureReal_Ici_comp _ _).2.2 fun z =>
+      sub_nonneg.1 (hasDerivAt_gaussianPDFReal_div_measureReal_Ici _ _ fun _ => rfl).2
+
+/-- **The bound on `r - r̄`:** if `q = (r + h²) s²`, where `r = α 𝔼 A(v)² / s` and
+`v = (τ - √q z) / √s`, then `r - r̄ ≤ √(α / 2) s⁻¹` for `r̄ = α 𝔼 [v A(v)] / s`. -/
+private theorem sub_le_sqrt_mul_inv_of_overlap_eq {α h τ q s : ℝ} (hα : 0 ≤ α) (hq : 0 ≤ q)
+    (hs : 0 < s) (he : q / s ^ 2 = α * (∫ z, mills ((τ - Real.sqrt q * z) / Real.sqrt s) ^ 2
+      ∂(gaussianReal 0 1)) / s + h ^ 2) :
+    α * (∫ z, mills ((τ - Real.sqrt q * z) / Real.sqrt s) ^ 2 ∂(gaussianReal 0 1)) / s -
+        α * (∫ z, (τ - Real.sqrt q * z) / Real.sqrt s *
+          mills ((τ - Real.sqrt q * z) / Real.sqrt s) ∂(gaussianReal 0 1)) / s ≤
+      Real.sqrt (α / 2) * s⁻¹ := by
+  have hc := (Real.sqrt_pos.2 hs).ne'
+  have e (z : ℝ) : (τ - Real.sqrt q * z) / Real.sqrt s =
+      τ / Real.sqrt s + -Real.sqrt q / Real.sqrt s * z := by ring
+  have hσ2 : (-Real.sqrt q / Real.sqrt s) ^ 2 = q / s := by
+    rw [div_pow, neg_sq, Real.sq_sqrt hq, Real.sq_sqrt hs.le]
+  simp only [e] at he ⊢
+  set m := τ / Real.sqrt s
+  set σ := -Real.sqrt q / Real.sqrt s
+  have hσ : σ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (Real.sqrt_nonneg _))
+    (Real.sqrt_nonneg _)
+  have hi2 := (integrable_gaussianPDFReal_div_measureReal_Ici_comp m σ).2.2
+  have hWA := (integral_add_mul_mul_gaussianPDFReal_div_measureReal_Ici_comp m σ m σ).1
+  have hJ := integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp m σ
+  rw [integral_sub hi2 hWA] at hJ
+  have hle : ∫ z, (m + σ * z) * mills (m + σ * z) ∂(gaussianReal 0 1) ≤
+      ∫ z, mills (m + σ * z) ^ 2 ∂(gaussianReal 0 1) := integral_mono hWA hi2 fun z =>
+    sub_nonneg.1 (hasDerivAt_gaussianPDFReal_div_measureReal_Ici (m + σ * z) _ fun _ => rfl).2
+  have hCS := neg_integral_id_mul_le_sqrt (memLp_id_gaussianReal' 2 (by simp))
+    ((memLp_two_iff_integrable_sq (continuous_gaussianPDFReal_div_measureReal_Ici.comp
+      (by fun_prop : Continuous fun z => m + σ * z)).aestronglyMeasurable).2 hi2)
+    (ae_of_all _ fun z => gaussianPDFReal_div_measureReal_Ici_nonneg _)
+  rw [integral_min_zero_sq_gaussianReal, Function.comp_def] at hCS
+  have hpos : 0 < ∫ z, mills (m + σ * z) ^ 2 ∂(gaussianReal 0 1) := by
+    have h0 (z : ℝ) : 0 < mills (m + σ * z) ^ 2 := pow_pos (div_pos
+      (gaussianPDFReal_pos _ _ _ one_ne_zero) (measureReal_gaussianReal_Ici_pos _)) 2
+    rw [integral_pos_iff_support_of_nonneg (fun z => (h0 z).le) hi2]
+    exact measure_pos_of_superset (s := univ) (fun z _ => (h0 z).ne') (by simp)
+  rw [hJ] at hCS
+  generalize ∫ z, mills (m + σ * z) ^ 2 ∂(gaussianReal 0 1) = I at *
+  generalize ∫ z, (m + σ * z) * mills (m + σ * z) ∂(gaussianReal 0 1) = J at *
+  rw [← sub_div, ← mul_sub, div_eq_mul_inv]
+  refine mul_le_mul_of_nonneg_right (Real.le_sqrt_of_sq_le ?_) (inv_pos.2 hs).le
+  -- `σ² (I - J)² ≤ I / 2` and `σ² ≥ α I`
+  have h1 : σ ^ 2 * (I - J) ^ 2 ≤ 1 / 2 * I := by
+    rw [← mul_pow, ← neg_sq, ← Real.sq_sqrt (by positivity : 0 ≤ 1 / 2 * I)]
+    exact pow_le_pow_left₀ (neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg hσ (sub_nonneg.2 hle)))
+      hCS 2
+  have h2 : α * I ≤ σ ^ 2 := by
+    rw [hσ2]
+    have h3 : q / s = (α * I / s + h ^ 2) * s := by rw [← he]; field_simp
+    rw [h3, add_mul, div_mul_cancel₀ _ hs.ne']
+    exact le_add_of_nonneg_right (by positivity)
+  have h4 : α * (I - J) ^ 2 ≤ 1 / 2 := by
+    refine le_of_mul_le_mul_right ?_ hpos
+    calc _ = α * I * (I - J) ^ 2 := by ring
+      _ ≤ _ := (mul_le_mul_of_nonneg_right h2 (sq_nonneg _)).trans h1
+  rw [mul_pow, sq α, mul_assoc]
+  exact (mul_le_mul_of_nonneg_left h4 hα).trans_eq (by ring)
 
 /-- **Uniform a priori bounds for hard RS critical points:** for `0 < κ₀`, `α₀ < 2`, `τ ≥ 0`,
 there is `C` (depending only on `κ₀, κ₁, α₀, h₀, τ`) such that every hard critical point
@@ -542,167 +436,33 @@ theorem exists_bound_of_shcherbinaTirozziHardFunctional_critical (κ₀ κ₁ α
   have hα₁2 : α₁ < 2 := max_lt hα₀ one_lt_two
   have hα₁0 : 0 < α₁ := one_pos.trans_le (le_max_right _ _)
   obtain ⟨a, δ, ha0, haα, hδ0, hδ⟩ := exists_slope_lt_inv_and_threshold hα₁0 hα₁2
-  set L_m : ℝ := max 3 ((gaussianPDFReal 0 1 1 / (gaussianReal 0 1).real (Ici 1)) ^ 2 + 1)
-  have hLm0 : 0 ≤ L_m := le_trans (by norm_num) (le_max_left _ _)
-  have hmills_sq : ∀ v : ℝ, mills v ^ 2 ≤ max v 0 ^ 2 + L_m := fun v => by
-    rcases le_total v 1 with hv | hv
-    · have hm := monotone_gaussianPDFReal_div_measureReal_Ici hv
-      have hsq : mills v ^ 2 ≤ (gaussianPDFReal 0 1 1 / (gaussianReal 0 1).real (Ici 1)) ^ 2 :=
-        pow_le_pow_left₀ (gaussianPDFReal_div_measureReal_Ici_nonneg v) hm 2
-      have hL : (gaussianPDFReal 0 1 1 / (gaussianReal 0 1).real (Ici 1)) ^ 2 ≤ L_m :=
-        (le_add_of_nonneg_right zero_le_one).trans (le_max_right _ _)
-      linarith [sq_nonneg (max v 0)]
-    · have hv0 : 0 < v := one_pos.trans_le hv
-      have h1 : mills v ≤ v + v⁻¹ := by
-        rw [div_le_iff₀ (measureReal_gaussianReal_Ici_pos v)]
-        refine le_of_mul_le_mul_left ((mul_gaussianPDFReal_le_one_add_sq_mul v).trans_eq ?_) hv0
-        field_simp [hv0.ne']; ring
-      have h2 : mills v ^ 2 ≤ (v + v⁻¹) ^ 2 :=
-        pow_le_pow_left₀ (gaussianPDFReal_div_measureReal_Ici_nonneg v) h1 2
-      have h3 : (v + v⁻¹) ^ 2 = v ^ 2 + 2 + v⁻¹ ^ 2 := by field_simp [hv0.ne']; ring
-      have h4 : v⁻¹ ^ 2 ≤ 1 := by
-        have : v⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hv
-        nlinarith [inv_pos.2 hv0]
-      have h5 : max v 0 = v := max_eq_left hv0.le
-      rw [h5]
-      have hL3 : (3 : ℝ) ≤ L_m := le_max_left _ _
-      linarith
   set Q : ℝ := max ((τ / δ) ^ 2 + 1)
-    ((h₀ ^ 2 / (2 * κ₀) ^ 2 + α₁ * L_m / (2 * κ₀)) / (1 - a * α₁))
+    ((h₀ ^ 2 / (2 * κ₀) ^ 2 + α₁ * 2 / (2 * κ₀)) / (1 - a * α₁))
   set C₁ : ℝ := 2 * κ₁ / (1 - Real.sqrt (α₁ / 2))
   refine ⟨max (Q + (2 * κ₀)⁻¹) C₁, fun α κ h q₀ ρ₀ hα0 hα hκ hκ1 hh hq₀ hqρ₀ hcq hcρ => ?_⟩
   have hαα₁ : α ≤ α₁ := hα.trans (le_max_left _ _)
   set s : ℝ := ρ₀ - q₀
   have hs0 : 0 < s := sub_pos.2 hqρ₀
-  set c : ℝ := Real.sqrt s
-  have hc0 : 0 < c := Real.sqrt_pos.2 hs0
-  have hc2 : c ^ 2 = s := Real.sq_sqrt hs0.le
-  set v_arg : ℝ → ℝ := fun z => (τ - Real.sqrt q₀ * z) / c
-  set r : ℝ := α * (∫ z, mills (v_arg z) ^ 2 ∂(gaussianReal 0 1)) / s
-  set rBar : ℝ := α * (∫ z, v_arg z * mills (v_arg z) ∂(gaussianReal 0 1)) / s
-  have hq_stat : q₀ / s ^ 2 - r - h ^ 2 = 0 := by
-    rcases hq₀.eq_or_lt with rfl | hq_pos
-    · have hρ0 : 0 < ρ₀ := hqρ₀
-      have h0 := (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _
-        (hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero α κ h τ hρ0) hcq
-      have hv0 : ∀ z, v_arg z = τ / Real.sqrt ρ₀ := fun z => by
-        dsimp only [v_arg, c, s]; simp
-      dsimp only [r, s]
-      simp_rw [hv0, integral_const, probReal_univ, one_smul, sub_zero]
-      rw [zero_div, zero_sub]
-      linarith
-    · have h0 := (hcq.hasDerivAt (Ici_mem_nhds hq_pos)).unique
-        (hasDerivAt_shcherbinaTirozziHardFunctional_overlap α κ h τ hq_pos hqρ₀)
-      have hv_eq : ∀ z, τ / Real.sqrt (ρ₀ - q₀) + -Real.sqrt q₀ / Real.sqrt (ρ₀ - q₀) * z =
-          v_arg z := fun z => by dsimp only [v_arg, c, s]; ring
-      simp_rw [hv_eq] at h0
-      dsimp only [r, s]
-      linarith
-  have hρ_stat : rBar - q₀ / s ^ 2 + s⁻¹ - 2 * κ + h ^ 2 = 0 := by
-    have h0 := hcρ.unique (hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed α κ h τ hqρ₀)
-    dsimp only [rBar, v_arg, c, s]
-    linarith
-  have hs_inv : s⁻¹ = 2 * κ + r - rBar := by linarith
-  have hqs : q₀ = (r + h ^ 2) * s ^ 2 := by
-    have : q₀ / s ^ 2 = r + h ^ 2 := by linarith
-    rw [← this, div_mul_cancel₀ _ (pow_ne_zero 2 hs0.ne')]
-  have hr_eq : r = α * ∫ z, (c⁻¹ * mills (v_arg z)) ^ 2 ∂(gaussianReal 0 1) := by
-    have h1 : ∀ z, (c⁻¹ * mills (v_arg z)) ^ 2 = s⁻¹ * mills (v_arg z) ^ 2 := fun z => by
-      rw [mul_pow, inv_pow, hc2]
-    simp_rw [h1, integral_const_mul]
-    dsimp only [r]; ring
-  have hrr : rBar ≤ r := by
-    dsimp only [r, rBar]
-    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ hα0) hs0.le
-    obtain ⟨hi, hzi, hi2⟩ := integrable_gaussianPDFReal_div_measureReal_Ici_comp
-      (τ / c) (-Real.sqrt q₀ / c)
-    have hv_eq : ∀ z, τ / c + -Real.sqrt q₀ / c * z = v_arg z := fun z => by
-      dsimp only [v_arg]; ring
-    simp_rw [hv_eq] at hi hzi hi2
-    have hWA : Integrable (fun z => v_arg z * mills (v_arg z)) (gaussianReal 0 1) := by
-      refine ((hi.const_mul (τ / c)).add (hzi.const_mul (-Real.sqrt q₀ / c))).congr
-        (ae_of_all _ fun z => ?_)
-      simp only [Pi.add_apply, v_arg]; ring
-    exact integral_mono hWA hi2 fun z =>
-      sub_nonneg.1 (hasDerivAt_gaussianPDFReal_div_measureReal_Ici (v_arg z) _ fun _ => rfl).2
+  obtain ⟨hqs, hs_inv⟩ := (shcherbinaTirozziHardFunctional_critical_iff hq₀ hqρ₀).1 ⟨hcq, hcρ⟩
+  have hdiff_le := sub_le_sqrt_mul_inv_of_overlap_eq hα0 hq₀ hs0 hqs
+  have hrr : α * (∫ z, (τ - Real.sqrt q₀ * z) / Real.sqrt s *
+      mills ((τ - Real.sqrt q₀ * z) / Real.sqrt s) ∂(gaussianReal 0 1)) / s ≤
+        α * (∫ z, mills ((τ - Real.sqrt q₀ * z) / Real.sqrt s) ^ 2 ∂(gaussianReal 0 1)) / s :=
+    div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
+      (integral_mul_mills_le_integral_sq τ q₀ s) hα0) hs0.le
+  set r := α * (∫ z, mills ((τ - Real.sqrt q₀ * z) / Real.sqrt s) ^ 2 ∂(gaussianReal 0 1)) / s
   have hsκ : s ≤ (2 * κ₀)⁻¹ := by
     rw [← inv_inv s, hs_inv]
     exact inv_anti₀ (by positivity) (by linarith)
   have hqQ : q₀ ≤ Q := by
-    refine q_le_of_replicaSymmetric_equation (V := fun y => c⁻¹ * mills ((τ - y) / c))
-      hα0 hαα₁ hα₁0 ha0.le haα hδ0 hδ hτ hLm0 hc0 hc2 hs0 hsκ hh hq₀ hqs (fun y => ?_) hr_eq
-    rw [mul_inv_cancel_left₀ hc0.ne']
-    exact hmills_sq _
-  -- Bound `s⁻¹ = 2 κ + r - rBar` using `r - rBar ≤ √(α / 2) * s⁻¹`
-  have hdiff_le : r - rBar ≤ Real.sqrt (α / 2) * s⁻¹ := by
-    rcases hα0.eq_or_lt with rfl | hαpos
-    · simp [r, rBar]
-    rcases hq₀.eq_or_lt with rfl | hq_pos
-    · have hv0 : ∀ z, v_arg z = τ / c := fun z => by dsimp only [v_arg]; simp
-      have h0 : r + h ^ 2 = 0 := by rw [zero_div] at hq_stat; linarith
-      have hr0 : 0 ≤ r := by
-        rw [hr_eq]; exact mul_nonneg hαpos.le (integral_nonneg fun _ => sq_nonneg _)
-      have hr_zero : r = 0 := by linarith [sq_nonneg h]
-      dsimp only [r] at hr_zero
-      simp_rw [hv0, integral_const, probReal_univ, one_smul] at hr_zero
-      have hmills_pos : 0 < mills (τ / c) :=
-        div_pos (gaussianPDFReal_pos _ _ _ one_ne_zero) (measureReal_gaussianReal_Ici_pos _)
-      have : 0 < α * mills (τ / c) ^ 2 / s := div_pos (mul_pos hαpos (sq_pos_of_pos hmills_pos)) hs0
-      linarith
-    · -- `q₀ > 0`: use `integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp`!
-      set m_val : ℝ := τ / c
-      set σ_val : ℝ := -Real.sqrt q₀ / c
-      have hv_eq : ∀ z, m_val + σ_val * z = v_arg z := fun z => by
-        dsimp only [m_val, σ_val, v_arg]; ring
-      obtain ⟨hi, hzi, hi2⟩ := integrable_gaussianPDFReal_div_measureReal_Ici_comp m_val σ_val
-      have hIBP := integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp m_val σ_val
-      simp_rw [hv_eq] at hi hzi hi2 hIBP
-      have hWA : Integrable (fun z => v_arg z * mills (v_arg z)) (gaussianReal 0 1) := by
-        refine ((hi.const_mul m_val).add (hzi.const_mul σ_val)).congr (ae_of_all _ fun z => ?_)
-        simp only [Pi.add_apply, m_val, σ_val, v_arg]; ring
-      rw [integral_sub hi2 hWA] at hIBP
-      have hdiff_eq : r - rBar = α / (Real.sqrt q₀ * c) *
-          (-(∫ z, z * mills (v_arg z) ∂(gaussianReal 0 1))) := by
-        have h1 : ∫ z, mills (v_arg z) ^ 2 ∂(gaussianReal 0 1) -
-            ∫ z, v_arg z * mills (v_arg z) ∂(gaussianReal 0 1) =
-            -(c / Real.sqrt q₀) * ∫ z, z * mills (v_arg z) ∂(gaussianReal 0 1) := by
-          have : ∫ z, z * mills (v_arg z) ∂(gaussianReal 0 1) =
-              σ_val * ((∫ z, mills (v_arg z) ^ 2 ∂(gaussianReal 0 1)) -
-                ∫ z, v_arg z * mills (v_arg z) ∂(gaussianReal 0 1)) := hIBP
-          dsimp only [σ_val] at this
-          have hsq0 : Real.sqrt q₀ ≠ 0 := (Real.sqrt_pos.2 hq_pos).ne'
-          field_simp [hsq0, hc0.ne'] at this ⊢
-          linarith
-        dsimp only [r, rBar]
-        rw [← sub_div, ← mul_sub, h1, ← hc2]
-        have hsq0 : Real.sqrt q₀ ≠ 0 := (Real.sqrt_pos.2 hq_pos).ne'
-        field_simp [hsq0, hc0.ne']
-      have hneg : -(∫ z, z * mills (v_arg z) ∂(gaussianReal 0 1)) ≤
-          Real.sqrt ((∫ z, mills (v_arg z) ^ 2 ∂(gaussianReal 0 1)) / 2) := by
-        have hUL : MemLp (fun z => mills (v_arg z)) 2 (gaussianReal 0 1) :=
-          (memLp_two_iff_integrable_sq
-            (monotone_gaussianPDFReal_div_measureReal_Ici.measurable.comp
-              (by fun_prop)).aestronglyMeasurable).2 hi2
-        have hL2 : MemLp (id : ℝ → ℝ) 2 (gaussianReal 0 1) := memLp_id_gaussianReal' 2 (by simp)
-        refine (neg_integral_id_mul_le_sqrt hL2 hUL (ae_of_all _ fun z =>
-          gaussianPDFReal_div_measureReal_Ici_nonneg _)).trans_eq ?_
-        rw [integral_min_zero_sq_gaussianReal, one_div_mul_eq_div]
-      rw [hdiff_eq]
-      refine (mul_le_mul_of_nonneg_left hneg (by positivity)).trans ?_
-      refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
-      rw [mul_pow, mul_pow, div_pow, mul_pow, Real.sq_sqrt hq₀, hc2,
-        Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity), inv_pow]
-      set I2 : ℝ := ∫ z, mills (v_arg z) ^ 2 ∂(gaussianReal 0 1)
-      have hI_eq : α * I2 = r * s := by
-        dsimp only [r, I2]; field_simp [hs0.ne']
-      have hgoal : α ^ 2 / (q₀ * s) * (I2 / 2) = α / 2 * (r / q₀) := by
-        rw [show α ^ 2 / (q₀ * s) * (I2 / 2) = α / (2 * q₀ * s) * (α * I2) by ring_nf, hI_eq]
-        field_simp [hq_pos.ne', hs0.ne']
-      rw [hgoal]
-      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      rw [div_le_iff₀ hq_pos, inv_mul_eq_div, le_div_iff₀ (pow_pos hs0 2)]
-      rw [hqs]
-      exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (sq_nonneg h)) (sq_nonneg s)
+    refine q_le_of_replicaSymmetric_equation (r := r)
+      (V := fun y => (Real.sqrt s)⁻¹ * mills ((τ - y) / Real.sqrt s)) hα0 hαα₁ hα₁0 ha0.le haα hδ0
+      hδ hτ zero_le_two (Real.sqrt_pos.2 hs0) (Real.sq_sqrt hs0.le) hs0 hsκ hh hq₀
+      ((div_eq_iff (pow_ne_zero 2 hs0.ne')).1 hqs) (fun y => ?_) ?_
+    · rw [mul_inv_cancel_left₀ (Real.sqrt_pos.2 hs0).ne']
+      exact sq_gaussianPDFReal_div_measureReal_Ici_le _
+    · simp only [mul_pow, inv_pow, Real.sq_sqrt hs0.le, integral_const_mul, r]
+      ring
   have hs_inv_le : s⁻¹ ≤ C₁ := by
     have hsq2 : Real.sqrt (α₁ / 2) < 1 := by
       rw [Real.sqrt_lt' one_pos, one_pow]; linarith
@@ -731,136 +491,22 @@ theorem isCritical_shcherbinaTirozziHardFunctional_of_tendsto_hard
       ρ') 0 (ρ n)) :
     HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α₀ κ₀ h₀ τ q' ρ₀) 0 (Ici 0) q₀ ∧
       HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α₀ κ₀ h₀ τ q₀ ρ') 0 ρ₀ := by
-  have hs₀ : 0 < ρ₀ - q₀ := sub_pos.2 hqρ₀
-  set c₀ : ℝ := Real.sqrt (ρ₀ - q₀)
-  have hc₀ : 0 < c₀ := Real.sqrt_pos.2 hs₀
-  set c : ℕ → ℝ := fun n => Real.sqrt (ρ n - q n)
-  have hc_lim : Tendsto c atTop (𝓝 c₀) := (hρ_lim.sub hq_lim).sqrt
-  have hc_pos : ∀ᶠ n in atTop, c₀ / 2 < c n := hc_lim.eventually (Ioi_mem_nhds (half_lt_self hc₀))
-  have hsq_lim : Tendsto (fun n => Real.sqrt (q n)) atTop (𝓝 (Real.sqrt q₀)) := hq_lim.sqrt
-  have hsq_ub : ∀ᶠ n in atTop, Real.sqrt (q n) ≤ Real.sqrt q₀ + 1 :=
-    hsq_lim.eventually (Iic_mem_nhds (by linarith))
-  obtain ⟨C_m, hCm0, hCm⟩ := exists_gaussianPDFReal_div_measureReal_Ici_le
-  set M_c : ℝ := (c₀ / 2)⁻¹
-  have hcm : Continuous fun v : ℝ => mills v :=
-    continuous_iff_continuousAt.2 fun v =>
-      (hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl).1.continuousAt
-  set v_n : ℕ → ℝ → ℝ := fun n z => (τ - Real.sqrt (q n) * z) / c n
-  set v₀ : ℝ → ℝ := fun z => (τ - Real.sqrt q₀ * z) / c₀
-  have hv_dom : ∀ᶠ n in atTop, ∀ z : ℝ, |v_n n z| ≤ M_c * (|τ| + (Real.sqrt q₀ + 1) * |z|) := by
-    filter_upwards [hc_pos, hsq_ub] with n hcn hqn z
-    have hcn0 : 0 < c n := (half_pos hc₀).trans hcn
-    rw [abs_div, abs_of_pos hcn0, div_eq_inv_mul]
-    have h1 : |τ - Real.sqrt (q n) * z| ≤ |τ| + (Real.sqrt q₀ + 1) * |z| := by
-      refine (abs_sub _ _).trans (add_le_add le_rfl ?_)
-      rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      exact mul_le_mul_of_nonneg_right hqn (abs_nonneg z)
-    exact mul_le_mul (inv_anti₀ (half_pos hc₀) hcn.le) h1
-      (abs_nonneg _) (inv_pos.2 (half_pos hc₀)).le
-  set B_dom : ℝ → ℝ := fun z => (C_m + M_c * (|τ| + (Real.sqrt q₀ + 1) * |z|)) ^ 2
-  have hB_int : Integrable B_dom (gaussianReal 0 1) := by
-    have hid : MemLp (fun z : ℝ => |z|) 2 (gaussianReal 0 1) := (memLp_id_gaussianReal 2).abs
-    have hlin : MemLp (fun z : ℝ => C_m + M_c * (|τ| + (Real.sqrt q₀ + 1) * |z|)) 2
-        (gaussianReal 0 1) :=
-      (memLp_const C_m).add (((memLp_const |τ|).add (hid.const_mul _)).const_mul M_c)
-    exact hlin.integrable_sq
-  have hI2_lim : Tendsto (fun n => ∫ z, mills (v_n n z) ^ 2 ∂(gaussianReal 0 1)) atTop
-      (𝓝 (∫ z, mills (v₀ z) ^ 2 ∂(gaussianReal 0 1))) := by
-    refine tendsto_integral_filter_of_dominated_convergence B_dom
-      (Eventually.of_forall fun n => ((hcm.comp (by fun_prop)).pow 2).aestronglyMeasurable)
-      (hv_dom.mono fun n hn => ae_of_all _ fun z => by
-        rw [Real.norm_of_nonneg (sq_nonneg _)]
-        exact pow_le_pow_left₀ (gaussianPDFReal_div_measureReal_Ici_nonneg _)
-          ((hCm _).trans (add_le_add le_rfl (hn z))) 2)
-      hB_int (ae_of_all _ fun z =>
-        ((hcm.pow 2).continuousAt.tendsto).comp
-          ((tendsto_const_nhds.sub (hsq_lim.mul_const z)).div hc_lim hc₀.ne'))
-  have hIv_lim : Tendsto (fun n => ∫ z, v_n n z * mills (v_n n z) ∂(gaussianReal 0 1)) atTop
-      (𝓝 (∫ z, v₀ z * mills (v₀ z) ∂(gaussianReal 0 1))) := by
-    refine tendsto_integral_filter_of_dominated_convergence B_dom
-      (Eventually.of_forall fun n =>
-        (((by fun_prop : Continuous (v_n n)).mul (hcm.comp (by fun_prop))).aestronglyMeasurable))
-      (hv_dom.mono fun n hn => ae_of_all _ fun z => by
-        rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (gaussianPDFReal_div_measureReal_Ici_nonneg _)]
-        have h1 : |v_n n z| ≤ C_m + M_c * (|τ| + (Real.sqrt q₀ + 1) * |z|) :=
-          (hn z).trans (le_add_of_nonneg_left hCm0)
-        have h2 : mills (v_n n z) ≤ C_m + M_c * (|τ| + (Real.sqrt q₀ + 1) * |z|) :=
-          (hCm _).trans (add_le_add le_rfl (hn z))
-        dsimp only [B_dom]
-        rw [sq]
-        exact mul_le_mul h1 h2 (gaussianPDFReal_div_measureReal_Ici_nonneg _) (by positivity))
-      hB_int (ae_of_all _ fun z => by
-        have hv : Tendsto (fun n => v_n n z) atTop (𝓝 (v₀ z)) :=
-          (tendsto_const_nhds.sub (hsq_lim.mul_const z)).div hc_lim hc₀.ne'
-        exact hv.mul (hcm.continuousAt.tendsto.comp hv))
-  -- Pass to the limit in `∂F/∂q = 0` and `∂F/∂ρ = 0`
-  have hq_stat_n : ∀ n, q n / (ρ n - q n) ^ 2 -
-      α n * (∫ z, mills (v_n n z) ^ 2 ∂(gaussianReal 0 1)) / (ρ n - q n) -
-      h n ^ 2 = 0 := fun n => by
-    rcases (hqn n).eq_or_lt with h0 | hpos
-    · have hρn0 : 0 < ρ n := h0 ▸ hqρn n
-      have hcq0 : HasDerivWithinAt
-          (fun q' => shcherbinaTirozziHardFunctional (α n) (κ n) (h n) τ q' (ρ n))
-          0 (Ici 0) 0 := by
-        have h := hcq n
-        rwa [← h0] at h
-      have hd := (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _
-        (hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero
-          (α n) (κ n) (h n) τ hρn0)
-        hcq0
-      have hv0' : ∀ z, v_n n z = τ / Real.sqrt (ρ n) := fun z => by
-        dsimp only [v_n, c]; rw [← h0]; simp
-      simp_rw [hv0', integral_const, probReal_univ, one_smul, ← h0, sub_zero, zero_div, zero_sub]
-      linarith
-    · have hd := ((hcq n).hasDerivAt (Ici_mem_nhds hpos)).unique
-        (hasDerivAt_shcherbinaTirozziHardFunctional_overlap (α n) (κ n) (h n) τ hpos (hqρn n))
-      have hv_eq : ∀ z, τ / Real.sqrt (ρ n - q n) + -Real.sqrt (q n) / Real.sqrt (ρ n - q n) * z =
-          v_n n z := fun z => by dsimp only [v_n, c]; ring
-      simp_rw [hv_eq] at hd
-      linarith
-  have hρ_stat_n : ∀ n, α n * (∫ z, v_n n z * mills (v_n n z) ∂(gaussianReal 0 1)) / (ρ n - q n) -
-      q n / (ρ n - q n) ^ 2 + (ρ n - q n)⁻¹ - 2 * κ n + h n ^ 2 = 0 := fun n => by
-    have hd := (hcρ n).unique
-      (hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed (α n) (κ n) (h n) τ (hqρn n))
-    dsimp only [v_n, c]
-    linarith
-  have hq_stat_0 : q₀ / (ρ₀ - q₀) ^ 2 -
-      α₀ * (∫ z, mills (v₀ z) ^ 2 ∂(gaussianReal 0 1)) / (ρ₀ - q₀) - h₀ ^ 2 = 0 := by
-    have hlim : Tendsto (fun n => q n / (ρ n - q n) ^ 2 -
-        α n * (∫ z, mills (v_n n z) ^ 2 ∂(gaussianReal 0 1)) / (ρ n - q n) - h n ^ 2) atTop
-        (𝓝 (q₀ / (ρ₀ - q₀) ^ 2 -
-          α₀ * (∫ z, mills (v₀ z) ^ 2 ∂(gaussianReal 0 1)) / (ρ₀ - q₀) - h₀ ^ 2)) :=
-      ((hq_lim.div ((hρ_lim.sub hq_lim).pow 2) (pow_ne_zero 2 hs₀.ne')).sub
-        ((hα_lim.mul hI2_lim).div (hρ_lim.sub hq_lim) hs₀.ne')).sub (hh_lim.pow 2)
-    exact tendsto_nhds_unique (hlim.congr fun n => hq_stat_n n) tendsto_const_nhds
-  have hρ_stat_0 : α₀ * (∫ z, v₀ z * mills (v₀ z) ∂(gaussianReal 0 1)) / (ρ₀ - q₀) -
-      q₀ / (ρ₀ - q₀) ^ 2 + (ρ₀ - q₀)⁻¹ - 2 * κ₀ + h₀ ^ 2 = 0 := by
-    have hlim : Tendsto (fun n => α n * (∫ z, v_n n z * mills (v_n n z) ∂(gaussianReal 0 1)) /
-        (ρ n - q n) - q n / (ρ n - q n) ^ 2 + (ρ n - q n)⁻¹ - 2 * κ n + h n ^ 2) atTop
-        (𝓝 (α₀ * (∫ z, v₀ z * mills (v₀ z) ∂(gaussianReal 0 1)) / (ρ₀ - q₀) -
-          q₀ / (ρ₀ - q₀) ^ 2 + (ρ₀ - q₀)⁻¹ - 2 * κ₀ + h₀ ^ 2)) :=
-      (((((hα_lim.mul hIv_lim).div (hρ_lim.sub hq_lim) hs₀.ne').sub
-        (hq_lim.div ((hρ_lim.sub hq_lim).pow 2) (pow_ne_zero 2 hs₀.ne'))).add
-        ((hρ_lim.sub hq_lim).inv₀ hs₀.ne')).sub (hκ_lim.const_mul 2)).add (hh_lim.pow 2)
-    exact tendsto_nhds_unique (hlim.congr fun n => hρ_stat_n n) tendsto_const_nhds
-  constructor
-  · rcases hq₀.eq_or_lt with rfl | hq_pos
-    · have hρ0 : 0 < ρ₀ := hqρ₀
-      refine (hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero α₀ κ₀ h₀ τ
-        hρ0).congr_deriv ?_
-      have hv0' : ∀ z, v₀ z = τ / Real.sqrt ρ₀ := fun z => by dsimp only [v₀, c₀]; simp
-      simp_rw [hv0', integral_const, probReal_univ, one_smul, sub_zero, zero_div,
-        zero_sub] at hq_stat_0
-      linarith
-    · refine (hasDerivAt_shcherbinaTirozziHardFunctional_overlap α₀ κ₀ h₀ τ hq_pos
-        hqρ₀).hasDerivWithinAt.congr_deriv ?_
-      have hv_eq : ∀ z, τ / Real.sqrt (ρ₀ - q₀) + -Real.sqrt q₀ / Real.sqrt (ρ₀ - q₀) * z =
-          v₀ z := fun z => by dsimp only [v₀, c₀]; ring
-      simp_rw [hv_eq]
-      linarith
-  · refine (hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed α₀ κ₀ h₀ τ hqρ₀).congr_deriv ?_
-    dsimp only [v₀, c₀] at hρ_stat_0
-    linarith
+  have hs₀ := (sub_pos.2 hqρ₀).ne'
+  have hgap := hρ_lim.sub hq_lim
+  have h (n : ℕ) := (shcherbinaTirozziHardFunctional_critical_iff (hqn n) (hqρn n)).1
+    ⟨hcq n, hcρ n⟩
+  have hmem : {p : ℝ × ℝ | p.1 < p.2} ∈ 𝓝 (q₀, ρ₀) :=
+    (isOpen_lt continuous_fst continuous_snd).mem_nhds hqρ₀
+  have hI := hα_lim.mul (((ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap
+    (τ := fun _ => τ) continuousOn_const continuousOn_fst continuousOn_snd
+      fun _ hp => hp).continuousAt hmem).tendsto.comp (hq_lim.prodMk_nhds hρ_lim)) |>.div hgap hs₀
+  have hJ := hα_lim.mul (((ContinuousOn.integral_mul_gaussianPDFReal_div_measureReal_Ici_overlap
+    (τ := fun _ => τ) continuousOn_const continuousOn_fst continuousOn_snd
+      fun _ hp => hp).continuousAt hmem).tendsto.comp (hq_lim.prodMk_nhds hρ_lim)) |>.div hgap hs₀
+  exact (shcherbinaTirozziHardFunctional_critical_iff hq₀ hqρ₀).2
+    ⟨tendsto_nhds_unique ((hq_lim.div (hgap.pow 2) (pow_ne_zero 2 hs₀)).congr fun n => (h n).1)
+      (hI.add (hh_lim.pow 2)), tendsto_nhds_unique ((hgap.inv₀ hs₀).congr fun n => (h n).2)
+        (((hκ_lim.const_mul 2).add hI).sub hJ)⟩
 
 /-- **Talagrand, Corollary 3.3.4:** given `0 < κ₀ ≤ κ₁`, `α₀ < 2`, `h₀ ≥ 0`, `τ ≥ 0` and `ε > 0`,
 there exists `ε' > 0` such that whenever `u ≤ 0` is smooth and concave, vanishes on `[τ, ∞)` and
@@ -1013,25 +659,11 @@ theorem shcherbinaTirozziHardFunctional_critical_zero_load {κ : ℝ} (hκ : 0 <
   intro q ρ
   have hgap : ρ - q = (2 * κ)⁻¹ := add_sub_cancel_right _ _
   have hqρ : q < ρ := sub_pos.1 (hgap ▸ inv_pos.2 (by positivity))
-  refine ⟨?_, (hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed 0 κ h τ hqρ).congr_deriv ?_⟩
-  · rcases (show 0 ≤ q by positivity).eq_or_lt with hq | hq
-    · have h0 : h = 0 := by simpa [q, hκ.ne'] using hq.symm
-      rw [← hq]
-      refine (hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero 0 κ h τ
-        (hq ▸ hqρ)).congr_deriv ?_
-      simp [h0]
-    · refine (hasDerivAt_shcherbinaTirozziHardFunctional_overlap 0 κ h τ hq
-        hqρ).hasDerivWithinAt.congr_deriv ?_
-      rw [hgap]
-      simp only [q, zero_mul, zero_div, sub_zero]
-      have := hκ.ne'
-      field_simp
-      ring
-  · rw [hgap]
-    simp only [q, zero_mul, zero_div, zero_sub]
-    have := hκ.ne'
-    field_simp
-    ring
+  refine (shcherbinaTirozziHardFunctional_critical_iff (by positivity) hqρ).2 ?_
+  rw [hgap]
+  simp only [zero_mul, zero_div, zero_add, add_zero, sub_zero, inv_inv, and_true, q]
+  field_simp
+  ring
 
 /-- With no constraint, the normalized quenched log partition equals the hard value at any
 critical point, with the constant `log (2 e π) / 2`. -/

@@ -27,7 +27,7 @@ system sizes and a dimension-only error constant (Section~\ref{sec:sg-tal:vector
 \end{enumerate}
 
 \medskip\noindent\textbf{Source tags.}
-Each definition, lemma, theorem and remark below that has a counterpart in the book begins with a bold tag \textbf{[Talagrand, \dots]} giving the corresponding theorem, lemma, proposition or exercise number and the equation numbers of the book, written (1.$k$) for the displayed equations of Chapter~1 and (A.$k$) for the appendix. The tag says where the statement is found, not that the Lean statement is identical to it; deviations are listed in the remarks of each section. The section headings are this blueprint's own grouping: for example the Slepian lemma, the concentration inequality and the Guerra--Toninelli theorem (Proposition~1.3.3, Theorem~1.3.4 and Theorem~1.3.9 of the book) appear under the heading ``Section~1.1''. A tag reading ``no counterpart in the book'' marks an auxiliary Lean step.
+Each definition, lemma, theorem and remark below that has a counterpart in the book begins with a bold tag \textbf{[Talagrand, \dots]} giving the corresponding theorem, lemma, proposition or exercise number and the equation numbers of the book, written (1.$k$) for the displayed equations of Chapter~1 and (A.$k$) for the appendix. The tag says where the statement is found, not that the Lean statement is identical to it; deviations are listed in the remarks of each section. The section headings are this blueprint's own grouping: for example the Slepian lemma, the concentration inequality and the Guerra--Toninelli theorem (Proposition~1.3.3, Theorem~1.3.4 and Theorem~1.3.9 of the book) appear under the heading ``Section~1.1''. A bold tag without the name Talagrand in front names another source, or says that the statement is a standard fact, or that no source was found for its form; such a tag also names the theorem that uses the statement.
 
 \medskip\noindent\textbf{Conventions and Notation.}
 The spin configuration space is $\Sigma_N = \{-1, +1\}^N$, represented in Lean as functions $\sigma : \mathrm{Fin}\,N \to \mathbb{Z}^\times$ where $\mathbb{Z}^\times = \{-1, +1\}$.
@@ -231,7 +231,7 @@ Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolatio
         Real.add_le_add_one_mul_exp}
   \leanok
   \uses{thm:sg-tal:slepian}
-\talsource{Proposition~1.3.3 (Slepian's lemma) for the function $F=-\log\sum_ae^{x_a+h_a}$; no counterpart in the book as a separate statement}
+\talsource{Proposition~1.3.3 (Slepian's lemma) for the function $F=-\log\sum_ae^{x_a+h_a}$}
 Let $\alpha$ be a finite nonempty set, and let $(X_a)_{a\in\alpha}$ and $(Y_a)_{a\in\alpha}$ be centered Gaussian vectors, possibly on different probability spaces, with $\mathbb{E}[X_a^2] = \mathbb{E}[Y_a^2]$ and $\mathbb{E}[X_aX_b] \le \mathbb{E}[Y_aY_b]$ for all $a,b$.
 Then for any bias $h:\alpha\to\mathbb R$,
 \[
@@ -1469,7 +1469,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKOverlapConcen
 \begin{lemma}[A pointwise inequality for the exponential]\label{lem:sg-tal:pow-le-exp}
   \lean{Real.pow_le_factorial_mul_exp}
   \leanok
-\talsource{no counterpart in the book (the elementary step behind Eq.~(1.88))}
+\talsource{Section~1.4, the inequality $\exp x\ge x^k/k!$ for $x\ge0$ between (1.87) and (1.88)}
 For every real $y\ge0$ and every $r\in\mathbb N$, $y^r\le r!\,e^y$.
 \end{lemma}
 \begin{proof}
@@ -1576,7 +1576,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKAizenmanLebow
 \begin{lemma}[The SK energy is a linear form of the disorder]\label{lem:sg-tal:sk-linear-data}
   \lean{SpinGlasses.exists_sk_linear_data}
   \leanok
-\talsource{implicit in Eq.~(1.113); no displayed counterpart}
+\talsource{(1.113), where it is implicit}
 For every $N\ge1$ and $\beta,h\in\mathbb R$ there are coefficient vectors $a(\sigma)\in\mathbb R^{\{i<j\}}$, $\sigma\in\{-1,1\}^N$, such that for every disorder $g=(g_{ij})_{i<j}$
 \[
 -H_N(\sigma)=\beta N^{-1/2}\sum_{i<j}g_{ij}\sigma_i\sigma_j+h\sum_i\sigma_i=\langle a(\sigma),g\rangle+h\sum_i\sigma_i,\qquad \langle a(\sigma),a(\sigma)\rangle\le \tfrac12\beta^2N ,
@@ -1902,7 +1902,7 @@ The book writes $\langle(\mathbf R_{1,2}-R_{1,4}-R_{3,2}+R_{3,4})^2\rangle\le4\l
 $K(p)$ is the explicit number defined by $K(0)=0$, $K(p+1)=8p(p+1)^{p+1}+2K(p)$ (Lean: \texttt{spinDecorrConst}), obtained from $N^p\le p^p\,N(N-1)\cdots(N-p+1)$ for $p\le N$ (each factor $N-i$, $i<p$, is at least $N/p$) in place of the book's $\sup_{N\ge p}N^p/(N(N-1)\cdots(N-p+1))<\infty$. The induction is over tuples of distinct sites, because that is what the counting argument naturally controls; the statement for a set $S$ is deduced by enumerating $S$.
 \emph{Why:} explicit constants make the statement checkable and let Theorem~\ref{thm:sg-tal:asymp-product} carry an explicit constant; a constant ``depending on $p$ only'' would require quantifying over a family of models inside an existential, which is awkward in Lean.
 
-\item \emph{Total variation distance.} In Theorem~\ref{thm:sg-tal:asymp-product} the distance $\|G_{N,n}-\mu_n\|$ is the sum $\sum_\eta|G_{N,n}(\{\eta\})-\mu_n(\{\eta\})|$ (the book's Eq.~(A.79)), the first $n$ spins are the sites $0,\dots,n-1$, and $\mu_n(\{\eta\})=\prod_{i<n}(1+\eta_i\langle\sigma_i\rangle)/2$. The constant is $4^nK(n)$ times the overlap constant: the book's chain gives $2^n\sum_{I\subseteq[n]}\mathbb{E}(\langle\sigma_I\rangle-\prod_{i\in I}\langle\sigma_i\rangle)^2$, and each of the $2^n$ terms is bounded by $K(n)\nu((R_{1,2}-q)^2)$, using that $K$ is nondecreasing. \emph{Why:} the bound by the maximum over subsets is the simplest uniform one, and the book itself only claims a constant $K(n)$.
+\item \emph{Total variation distance.} In Theorem~\ref{thm:sg-tal:asymp-product} the distance $\|G_{N,n}-\mu_n\|$ is the sum $\sum_\eta|G_{N,n}(\{\eta\})-\mu_n(\{\eta\})|$ (the book's Eq.~(A.79)), the $n$ spins are at any distinct sites $k_1,\dots,k_n$ (the book takes the first $n$), and $\mu_n(\{\eta\})=\prod_{i\le n}(1+\eta_i\langle\sigma_{k_i}\rangle)/2$. The constant is $4^nK(n)$ times the overlap constant: the book's chain gives $2^n\sum_{I\subseteq[n]}\mathbb{E}(\langle\sigma_I\rangle-\prod_{i\in I}\langle\sigma_i\rangle)^2$, and each of the $2^n$ terms is bounded by $K(n)\nu((R_{1,2}-q)^2)$, using that $K$ is nondecreasing. \emph{Why:} the bound by the maximum over subsets is the simplest uniform one, and the book itself only claims a constant $K(n)$.
 
 \item \emph{Section~1.5: a quantitative statement that is linear, not quadratic, in the overlap deviation.}
 The book gives no formal statement in Section~1.5 (``we shall never need a formal statement''); it argues that $\mathbb{E}U^2$, $\mathbb{E}UV$ and $\mathbb{E}V^2$ all tend to the same Gaussian quantity because the Gaussian pair $(\mathbf g\cdot\mathbf x^1,\mathbf g\cdot\mathbf x^2)/\sqrt N$ has covariance $\simeq\left(\begin{smallmatrix}\rho&q\\q&\rho\end{smallmatrix}\right)$ and the law of a Gaussian vector depends on its covariance only. To turn this into a theorem one needs a quantitative dependence of $\mathbb{E}F(Z)$ on the covariance of $Z$. The standard tool, and the one proved in Lean (Lemma~\ref{lem:sg-tal:gaussian-interp}), is Gaussian interpolation: $\frac{d}{ds}\mathbb{E}F(\cos s\,X+\sin s\,Y)=\sin s\cos s\sum_{l,k}(B_{lk}-A_{lk})\,\mathbb{E}\,\partial_k\partial_lF$, which yields a bound that is \emph{linear} in the entries of the covariance difference, namely $\tfrac12\sum_{l,k}|B_{lk}-A_{lk}|\,\|\partial_k\partial_lF\|_\infty$. Here the covariance differences are the overlap deviations $R-q$ and $\|\mathbf x\|^2/N-\rho$ themselves, not their squares. Hence the proved bound is $\mathbb{E}_{\mathbf g}(U-V)^2\le C(f)\big(\nu|R_{1,2}-q|+\langle|\|\mathbf x\|^2/N-\rho|\rangle\big)$ with $C(f)=2(2M_1^2+M_0M_2)$, and for the SK model the Cauchy--Schwarz inequality $\nu|R_{1,2}-q|\le\nu((R_{1,2}-q)^2)^{1/2}$ gives the rate $\sqrt{K_{\mathrm{ov}}/N}$. The earlier planning document stated a bound of the form $L(f)^2\,\nu((R_{1,2}-q)^2)$ (rate $1/N$); that form is a guess of the plan and not a statement of the book. It would require the first-order terms in the covariance deviation to cancel in $\mathbb{E}U^2-2\,\mathbb{E}UV+\mathbb{E}V^2$, which the interpolation estimate does not show (each of the three terms is compared with the same reference value $T$ separately, so only the triangle inequality is available), and I did not establish such a cancellation. I do not claim the quadratic bound is false; it is simply not proved here.
@@ -2092,7 +2092,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/SpinDecorrelation/SKAsymptoticProduc
         SpinGlasses.sk_gibbs_marginal_totalVariation_le}
   \leanok
 \talsource{Theorem~1.4.15, with Eqs.~(1.133)--(1.134)}
-Let $N\ge1$, $\beta,h\in\mathbb R$ with $\beta^2<1/4$, $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$, and $n\le N$. Let $G_{N,n}(\{\eta\})=G_N\{\sigma:\sigma_i=\eta_i,\ i<n\}$ be the law of the first $n$ spins and $\mu_n(\{\eta\})=\prod_{i<n}\frac{1+\eta_i\langle\sigma_i\rangle}{2}$ the product measure with the same one-site means. Then (Theorem~1.4.15)
+Let $N\ge1$, $\beta,h\in\mathbb R$ with $\beta^2<1/4$, $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$, and let $k_1,\dots,k_n$ be distinct sites. Let $G_{N,n}(\{\eta\})=G_N\{\sigma:\sigma_{k_i}=\eta_i,\ i\le n\}$ be the law of the spins at these sites and $\mu_n(\{\eta\})=\prod_{i\le n}\frac{1+\eta_i\langle\sigma_{k_i}\rangle}{2}$ the product measure with the same one-site means. Then (Theorem~1.4.15)
 \[
 \mathbb{E}\Big(\sum_{\eta\in\{-1,1\}^n}\big|G_{N,n}(\{\eta\})-\mu_n(\{\eta\})\big|\Big)^2\le4^nK(n)\,\frac{K_{\mathrm{ov}}}{N}.
 \]
@@ -2542,7 +2542,7 @@ arguments.  \emph{Status:} fully proved.
         ProbabilityTheory.hasDerivAt_integral_conditional_log_sum_exp_trig,
         ProbabilityTheory.hasDerivAt_integral_conditional_log_integral_cosh_trig}
   \leanok
-\talsource{no counterpart in the book; an analytic step inside the proof of Lemma~1.6.3, Eq.~(1.151)}
+\talsource{Appendix~A.2, (A.1)--(A.2), used for (1.151)}
 Let $P_0$ be a probability measure on a nonempty measurable space of old
 disorder, and let $F,D:\mathbb R\times\Omega_0\to\mathbb R$.
 Suppose $F(s,\cdot)$ is almost everywhere strongly measurable for every $s$, $F(t,\cdot)$ is
@@ -2621,7 +2621,7 @@ This is the time reversal $u\mapsto g(b-u)$ of the existing interval Gr\"onwall 
         integral_prod_fun_fst_of_isProbabilityMeasure,
         integral_prod_fun_snd_of_isProbabilityMeasure}
   \leanok
-\talsource{no counterpart in the book; the integration step of Lemma~1.6.4}
+\litsource{Standard fact; auxiliary for Lemma~\ref{lem:sg-tal:cavity-derivative-domination}}
 Let $\mu,\nu$ be measures and $\kappa(x,y)$ a family of measures. If
 $|G(x,y,z)|\le H(x,y,z)$ pointwise and the iterated partial integrals of $H$ are integrable, then
 $\bigl|\iiint G\,d\kappa\,d\nu\,d\mu\bigr|\le\iiint H\,d\kappa\,d\nu\,d\mu$.
@@ -2657,7 +2657,7 @@ open interval $(0,1)$.
         MeasureTheory.integral_nested_prod_gibbs_affine,
         abs_integral_integral_le_of_forall_le}
   \leanok
-\talsource{no counterpart in the book; the bookkeeping behind ``taking expectations in $g_i$, $z$ and $h_{N+1}$'' in the proof of Eq.~(1.181)--(1.182)}
+\talsource{the step ``taking expectations in $g_i$, $z$ and $h_{N+1}$'' in the proof of (1.181)--(1.182)}
 Let $E(\eta,\omega)$ be an energy on a finite configuration space $\alpha$, depending measurably on
 two independent sources of disorder $\eta\sim P_0$ and $\omega\sim P$ (probability measures), and write
 $\langle\Theta\rangle_{\eta,\omega}=\int\Theta(a,b)\,d(\mu_{E(\eta,\omega)}\otimes\mu_{E(\eta,\omega)})$ for
@@ -3027,7 +3027,8 @@ no rate).  \emph{Status:} fully proved.
         MeasureTheory.integral_pi_comp_equiv,
         MeasureTheory.integral_pi_count_tilted_pair}
   \leanok
-\talsource{no counterpart in the book (used implicitly in Proposition~1.6.5)}
+\litsource{Elementary symmetry among replicas; used implicitly in Talagrand, Volume~I, proof of
+Proposition~1.6.5}
 An $R$-replica Gibbs average is unchanged by a relabelling of the replicas, a function of $n$ replicas
 has the same average among $n+2$ replicas, and a function of two distinct replicas has the average of two
 independent replicas.
@@ -3094,7 +3095,7 @@ bounds the endpoint average, and $|\varphi(\pi/2)-\varphi(0)|\le K/2$ for $|\var
         Real.exp_half_le_two,
         Real.HolderConjugate.succ_div_self}
   \leanok
-\talsource{no counterpart in the book (elementary inequalities used in the proof of Proposition~1.6.7)}
+\litsource{Elementary; auxiliary for Theorem~\ref{thm:sg-tal:overlap-moments}}
 For $a,b\ge0$, $\theta>0$ and $n\ge1$, $(a+b)^n\le(1+\theta)^{n-1}a^n+(1+\theta^{-1})^{n-1}b^n$; in particular
 $(|a|+b)^{2k}\le2a^{2k}+(1+4k)^{2k-1}b^{2k}$ (both stated in any linearly ordered field). For odd $n$ and $x\ge0$, $0\le\frac12((a+x)^n-(a-x)^n)\le
 n\,x\,(|a|+x)^{n-1}$. If $Z\le c^pV$ for a conjugate pair $(p,r)$ then $Z^{1/p}V^{1/r}\le cV$. Finally $e^{1/2}\le2$.
@@ -4090,7 +4091,8 @@ show that they are bounded uniformly in $N$, and evaluate them at $s=0$.
 \label{def:sg-tal:exptame}
   \lean{SpinGlasses.ExpTame}
   \leanok
-\talsource{no counterpart in the book; a sufficient condition for the hypothesis (1.196) of Theorem~1.7.11 (Lemma~\ref{lem:sg-tal:exptame-moments})}
+\litsource{No source found for this class; it is a sufficient condition for the hypothesis (1.196) in
+Talagrand, Volume~I, Theorem~1.7.11 (Lemma~\ref{lem:sg-tal:exptame-moments})}
 A function $V:\mathbb R\to\mathbb R$ is \emph{exponentially tame} if it is infinitely differentiable and for every $j\in\mathbb N$ there are
 constants $C_j,c_j\ge0$ with $|V^{(j)}(x)|\le C_je^{c_j|x|}$ for all $x\in\mathbb R$.
 \end{definition}
@@ -4100,7 +4102,8 @@ constants $C_j,c_j\ge0$ with $|V^{(j)}(x)|\le C_je^{c_j|x|}$ for all $x\in\mathb
   \lean{SpinGlasses.ExpTame.deriv_tame,
         SpinGlasses.ExpTame.iterate_deriv_tame}
   \leanok
-\talsource{no counterpart in the book}
+\litsource{Follows from Definition~\ref{def:sg-tal:exptame}; auxiliary for
+Lemma~\ref{lem:sg-tal:exptame-moments}}
 If $V$ is exponentially tame then so are $V'$ and every iterated derivative $V^{(n)}$.
 \end{lemma}
 \begin{proof}
@@ -4120,7 +4123,7 @@ The bound for the $j$-th derivative of $V^{(n)}$ is the bound for the $(j+n)$-th
         iterate_deriv_sub_const,
         abs_iterate_deriv_sub_const_le_add}
   \leanok
-\talsource{no counterpart in the book}
+\litsource{Standard facts on smooth cut-off functions; auxiliary for Theorem~\ref{thm:sg-tal:gibbs-fluct-196}}
 \begin{enumerate}
 \item There is a smooth compactly supported $\chi:\mathbb R\to\mathbb R$ with $\chi=1$ on $[-1,1]$.  Every derivative of a smooth compactly supported function (with values in any normed space) is bounded; write $|\chi^{(i)}|\le A_i$.
 \item For $c\ne0$ the function $x\mapsto\chi(cx)U(x)$ has compact support, and for smooth $U$ and $|c|\le1$,
@@ -4149,7 +4152,8 @@ The bound for the $j$-th derivative of $V^{(n)}$ is the bound for the $(j+n)$-th
         SpinGlasses.ExpTame.integrable_abs_iterate_deriv_pow,
         SpinGlasses.ExpTame.of_hasCompactSupport}
   \leanok
-\talsource{no counterpart in the book}
+\litsource{No source found for this form; it verifies the hypothesis (1.196) in Talagrand, Volume~I,
+Theorem~1.7.11. The Gaussian moment is (A.6) there}
 Let $X$ be a sub-Gaussian random variable with parameter $w$, i.e.\ $\mathbb Ee^{tX}\le e^{wt^2/2}$ for all $t$ (for example $X\sim\mathcal N(0,w)$), and let $g:\mathbb R\to\mathbb R$ be measurable with $|g(x)|\le Ce^{c|x|}$, $C\ge0$.  For every $m\in\mathbb N$, $|g(X)|^m$ is integrable and
 \[
 \mathbb E\,|g(X)|^m\le C^m\cdot2\exp\Bigl(\frac{w(mc)^2}{2}\Bigr).
@@ -4296,7 +4300,8 @@ $r+1$ (the equivalence \texttt{Fin.consEquiv}) and apply Lemma~\ref{lem:sg-tal:p
         Real.exp_abs_le,
         SpinGlasses.ExpTame.integrable_derivProd_projPath}
   \leanok
-\talsource{no counterpart in the book (the book uses H\"older's inequality and (1.196))}
+\litsource{Talagrand, Volume~I, (A.6), for the variables on the path; it takes the place of H\"older's
+inequality with (1.196) in the proof of Theorem~1.7.11 there}
 For every $b\in\mathbb R$ and every replica $\ell$, $e^{bZ_{s,\ell}}$ is integrable and
 \[
 \mathbb E\,e^{bZ_{s,\ell}}=\exp\Bigl(\frac{b^2}{2}\bigl(\cos^2s\,v^2+\sin^2s\,u_\ell\cdot u_\ell\bigr)\Bigr).
@@ -4389,7 +4394,8 @@ book's claim that the constants stay bounded as $\beta$ varies is exactly this u
         SpinGlasses.continuous_projPath_uncurry,
         SpinGlasses.ExpTame.measurable_projSum}
   \leanok
-\talsource{no counterpart in the book (measurability is implicit in taking $\mathbb E\langle\cdot\rangle$ of $\mathrm{projSum}$)}
+\litsource{Measurability, implicit in Talagrand, Volume~I, proof of Theorem~1.7.11, where the average
+$\mathbb E\langle\cdot\rangle$ is taken}
 For fixed $v,s$, the map $(u,\xi,y)\mapsto Z_s(\xi,y)$ and, for fixed $u,v$, the map $(\xi,y)\mapsto Z_s$ are continuous, and for exponentially tame $V$ the
 function $u\mapsto\mathrm{projSum}_r(s)$ is measurable on $(\mathbb R^N)^m$.  Hence $\mathbb E\langle\mathrm{projSum}_r\rangle$ makes sense when $u$ is a measurable function of the Gibbs configurations and the disorder.
 \end{lemma}
@@ -4757,7 +4763,8 @@ For the exponential form, Lemma~\ref{lem:sg-tal:exptame-moments} gives, for $j\l
         ProbabilityTheory.exists_integral_gaussianReal_le,
         ProbabilityTheory.integrable_comp_mul_gaussianReal_of_integrable}
   \leanok
-\talsource{no counterpart in the book; this is how (1.196) enters the formalization}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:gibbs-fluct-196}, where it
+gives the uniform use of (1.196) of Talagrand, Volume~I}
 Let $m\in\mathbb R$, $0<w$ and $2w\le b$, and write $\varphi_{m,w}$ for the density of $\mathcal N(m,w)$.
 \begin{enumerate}
 \item For $|x-m|\ge1$, $\varphi_{m,w}(x)\le2\sqrt b\,\varphi_{m,b}(x)$.
@@ -4783,7 +4790,7 @@ For $|x-m|\ge1$ this is at most $\sqrt b\,w^{-1/2}e^{-1/(4w)}=2\sqrt b\,\sqrt t\
   \uses{lem:sg-tal:gauss-moments-uniform, lem:sg-tal:smooth-cutoff}
   \lean{ProbabilityTheory.exists_integral_abs_iterate_deriv_cutoff_pow_le}
   \leanok
-\talsource{no counterpart in the book}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:gibbs-fluct-196}}
 Let $U$ be smooth and satisfy (1.196), let $\chi$ be smooth with $|\chi^{(i)}|\le A_i$, and let $J\in\mathbb N$, $p\ge1$, $B\ge0$ and $K\in\mathbb R$.  There is $M$ such that, with
 $U_{c,c_0}(x)=\chi(cx)U(x)-c_0$, for all $|c|\le1$, $|c_0|\le K$, $j\le J$ and $0\le w\le B$ the function $|U_{c,c_0}^{(j)}|^p$ is integrable against $\mathcal N(0,w)$ and
 $\int|U_{c,c_0}^{(j)}|^p\,d\mathcal N(0,w)\le M$.
@@ -4806,7 +4813,9 @@ Lemma~\ref{lem:sg-tal:gauss-moments-uniform}(c) gives $M_j$ with $\int G_j^p\,d\
         TauCeti.lintegral_ofReal_le_of_tendsto_of_integral_le,
         TauCeti.integral_le_of_tendsto_of_integral_le}
   \leanok
-\talsource{no counterpart in the book; the statement and its form follow \href{https://github.com/TauCetiProject/TauCeti/blob/d9f46186f06f610d6009b27ece7567b9afb48889/TauCeti/MeasureTheory/Integral/Bochner/Fatou.lean}{TauCeti's Fatou lemma for real integrals}}
+\litsource{Fatou's lemma; the form is that of the library
+\href{https://github.com/TauCetiProject/TauCeti/blob/d9f46186f06f610d6009b27ece7567b9afb48889/TauCeti/MeasureTheory/Integral/Bochner/Fatou.lean}{Tau
+Ceti}}
 Let $F_n\to f$ almost everywhere along a countably generated filter, where eventually $F_n$ is integrable and almost everywhere nonnegative, and frequently $\int F_n\,d\mu\le B$.  Then
 $\int f\,d\mu\le B$; no dominating function is needed.
 \end{lemma}
@@ -5037,7 +5046,8 @@ With $c=4k\varepsilon\beta$ this gives $\mathbb E B^{4k}\le e^{8k^2\beta^2}$, th
   \lean{SpinGlasses.integrable_prod_derivProd_zero,
         SpinGlasses.integrable_integral_gibbs_pow}
   \leanok
-\talsource{no counterpart in the book, which treats the integrability of the quantities in Corollary~1.7.13 as obvious}
+\litsource{Integrability, implicit in Talagrand, Volume~I, Corollary~1.7.13; auxiliary for
+Lemma~\ref{lem:sg-tal:cor-kernel}}
 Let $V$ be exponentially tame, $f$ an energy on $\{-1,1\}^N$ with Gibbs measure $\mu_f$, $m\in\mathbb R^N$ and $n\ge1$.  Then $y\mapsto\bigl(\int V(N^{-1/2}\sum_iy_i(a_i-m_i))\,d\mu_f(a)\bigr)^n$ is integrable against the standard Gaussian measure on $\mathbb R^N$.
 \end{lemma}
 \begin{proof}
@@ -5062,7 +5072,7 @@ $ab=\frac12(ta^2+t^{-1}b^2)-\frac1{2t}(ta-b)^2$.
   \lean{double_integral_le_of_dominated,
         double_integral_pow_two_mul_le_of_abs_le_sum}
   \leanok
-\talsource{no counterpart; the measure-theoretic bookkeeping behind ``integrating over $g$ and over $y$''}
+\litsource{Standard fact (Tonelli's theorem); auxiliary for Theorem~\ref{thm:sg-tal:mul-exp}}
 Let $F\ge0$ on $X\times Y$, and suppose $F(x,y)\le\mathrm{Up}(x,y)$ where for each $x$ the function $\mathrm{Up}(x,\cdot)$ is $\nu$-integrable with $\int\mathrm{Up}(x,y)\,d\nu(y)\le\mathrm{Bnd}(x)$, and $\mathrm{Bnd}$ is $\mu$-integrable with $\int\mathrm{Bnd}\,d\mu\le C$.  Then $\int\!\!\int F\,d\nu\,d\mu\le C$.
 
 Consequently, let $k\ge1$, $c\ge0$ and $|F|\le c\sum_{i\in I}|X_i|$ for a finite index set $I$, where each $X_i^{2k}$ satisfies these hypotheses with a bound $C_i$.  Then $\int\!\!\int F^{2k}\,d\nu\,d\mu\le c^{2k}|I|^{2k-1}\sum_iC_i$.
@@ -5229,7 +5239,7 @@ For reals $u,h,D_1,D_2$:
 \begin{proof}
   \leanok
 (i) is the book's proof: $\frac{A'}{B'}-\frac AB=\frac{A'}{B'}\cdot\frac{B-B'}{B}+\frac1B(A'-A)$, then $|A'|/B'\le1$ and $1/B\le1$.  As in the book, $B'>0$ is not assumed: $|A'|\le B'$ gives $B'\ge0$, and if $B'=0$ then $A'=0$, the quotient $A'/B'$ is $0$ in Lean, and the claim reduces to $|A|/B\le|A|$.
-(ii) is not in the book: $\frac{A'}{B'}-\frac AB=\frac{A'-A}{B'}-\frac AB\cdot\frac{B'-B}{B'}$.  It is the form that is needed when the numerator $A'$ is \emph{not} dominated by the denominator $B'$ (as for Eq.~(1.210) below) and the target quotient $A/B$ is bounded instead.
+(ii) is an elementary identity that the book does not state: $\frac{A'}{B'}-\frac AB=\frac{A'-A}{B'}-\frac AB\cdot\frac{B'-B}{B'}$.  It is the form that is needed when the numerator $A'$ is \emph{not} dominated by the denominator $B'$ (as for Eq.~(1.210) below) and the target quotient $A/B$ is bounded instead.
 \end{proof}
 
 \begin{lemma}[Hyperbolic ratios for an arbitrary probability measure]
@@ -5299,6 +5309,8 @@ The functions $e^{\varepsilon\beta x}$ and $xe^{\varepsilon\beta x}$ satisfy com
 \label{lem:sg-tal:centered-linear}
   \lean{SpinGlasses.integral_dotProduct_centered_mul, SpinGlasses.reaction_form_alg}
   \leanok
+\litsource{Algebra for Theorem~\ref{thm:sg-tal:cor-1715-reaction-book}; the last display in Talagrand,
+Volume~I, proof of Corollary~1.7.15, before ``combining with (1.209) proves (1.210)''}
 Let $\mu$ be a finite measure on a finite set, $\xi_i$ real functions, $w$ a real function, $c\in\mathbb R$ and $y\in\mathbb R^N$. Then
 $\int\bigl(\sum_ic\,(\xi_i-\langle\xi_i\rangle)y_i\bigr)\,w\,d\mu=c\sum_iy_i\bigl(\langle\xi_iw\rangle-\langle\xi_i\rangle\langle w\rangle\bigr)$, where $\langle f\rangle=\int f\,d\mu$.  Moreover, for $D\neq0$, $c\sum_iy_i\frac{S_i}{D}-b\frac{s}{D}-c\sum_iy_im_i=\frac{c\sum_iy_i(S_i-m_iD)}{D}-b\frac sD$.
 \end{lemma}
@@ -7182,7 +7194,7 @@ Gaussian fields on finite sets. The last theorem is then applied to pairs of con
 \begin{lemma}[A Fekete lemma for sequences that are almost superadditive along multiples]\label{lem:sg-tal:fekete-multiples}
 \lean{exists_tendsto_div_atTop_of_mul_le}
 \leanok
-\talsource{Section~1.9, used for the existence of the limit in Theorem~1.9.6; not in the book}
+\litsource{No source found for this form of Fekete's lemma; auxiliary for Theorem~\ref{thm:sg-tal:type-limit}}
 Let $(u_n)_{n\ge1}$ be real numbers and $C,K\in\mathbb R$ such that
 \begin{enumerate}
 \item $u_n\le nC$ for all $n\ge1$;
@@ -7213,7 +7225,8 @@ ProbabilityTheory.integral_log_sum_exp_le_of_hasSubgaussianMGF_sub_integral,
 ProbabilityTheory.exists_integral_log_sum_exp_le_fiber_add}
 \leanok
 \uses{thm:sg:fecentration}
-\talsource{Section~1.9, used for the existence of the limit in Theorem~1.9.6; not in the book}
+\litsource{(1) is Talagrand, Volume~I, (A.12)--(A.13), for sub-Gaussian variables and with the parameter $t$.
+No source found for (2) and (3), which are auxiliary for Theorem~\ref{thm:sg-tal:type-limit}}
 Let $t\in(0,1]$.
 \begin{enumerate}
 \item If $Y_k$, $k\in\kappa$, are finitely many sub-Gaussian variables with parameter $v$ (they may be dependent), then
@@ -7438,6 +7451,9 @@ This is the covariance of the Gaussian vector $Az_{\ell\ell'}+Bz_\ell+Bz_{\ell'}
 \begin{definition}[Uniformly replica symmetric sets]\label{def:sg-tal:uniformly-rs}
 \lean{SpinGlasses.IsUniformlyReplicaSymmetric}
 \leanok
+\litsource{No source found for this definition; it lists what the proofs of Talagrand, Volume~I, Sections~1.10
+and~1.11, use of the condition $\beta<1/2$: (1.74), (1.88) with its consequence (1.296), and
+$\beta^2\,\mathbb E\cosh^{-4}(\beta\sqrt q\,z+h)<1$ from Section~1.8}
 A set $\Theta$ of triples $(\beta,h,q)\in\mathbb R^3$ is \emph{uniformly replica symmetric} if
 \begin{enumerate}
 \item $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ for every $(\beta,h,q)\in\Theta$, where $z$ is standard Gaussian;
@@ -7455,6 +7471,8 @@ SpinGlasses.IsUniformlyReplicaSymmetric.exists_bound,
 SpinGlasses.IsUniformlyReplicaSymmetric.one_sub_sq_mul_pos}
 \leanok
 \uses{def:sg-tal:uniformly-rs, thm:sg-tal:overlap-moments-all}
+\litsource{Talagrand, Volume~I, Section~1.4, (1.88), for the overlap moments with $\beta<1/2$; the rest is
+elementary}
 If $4\beta_0^2<1$, then the solutions $(\beta,h,q)$ of the fixed point equation with
 $\beta^2\le\beta_0^2$ form a uniformly replica symmetric set. Subsets and unions of two uniformly replica symmetric
 sets are uniformly replica symmetric. On a uniformly replica symmetric set there is a constant $A\ge1$
@@ -8554,7 +8572,8 @@ MeasureTheory.integrable_integral_pi_count_tilted_of_bound,
 MeasureTheory.integral_integral_pi_count_tilted_finset_sum,
 MeasureTheory.integral_integral_pi_count_tilted_add}
 \leanok
-\talsource{no separate counterpart in the book (integration preparation for the finite expansions and Eq.~(1.292))}
+\litsource{Differentiation and integrability for finite Gibbs averages, implicit in Talagrand, Volume~I,
+(1.292); auxiliary for Theorem~\ref{thm:sg-tal:live-T-expansion}}
 Let $(\Omega,\mu)$ be any measure space, $X$ a finite nonempty measurable configuration
 space with measurable singletons, and $R$ a finite replica set, possibly empty.
 Suppose $f(\omega,a)$ is an energy and $\Phi(\omega,\rho)$ an observable, both a.e.
@@ -8973,7 +8992,8 @@ $\operatorname{Var}(V)\le\mathbb E(V-g)^2$.
 \lean{SpinGlasses.sk_T_multiindex_memLp}
 \leanok
 \uses{thm:sg-tal:live-T-expansion, lem:sg-tal:finite-tilted-calculus}
-\talsource{no counterpart in the book (integrability preparation for Eqs.~(1.292)--(1.294))}
+\litsource{Integrability, implicit in Talagrand, Volume~I, (1.292)--(1.294); auxiliary for
+Theorem~\ref{thm:sg-tal:gibbs-moment-fluctuations}}
 For any system size $m=N+1$, parameters $\beta,h\in\mathbb R$, finite replica set $R$
 (which may be empty), and exponents $k_P:R\times R\to\mathbb N$, $k_S:R\to\mathbb N$,
 let
@@ -9082,7 +9102,8 @@ $\langle v(\rho^x),v(\rho^y)\rangle$ about $b$.
 \label{lem:sg-tal:finite-sum-square}
 \lean{ProbabilityTheory.integral_sq_fintype_sum_le}
 \leanok
-\talsource{no separate counterpart in the book (the finite expansion after Eq.~(1.295))}
+\litsource{Elementary (Cauchy--Schwarz inequality); used in Talagrand, Volume~I, after (1.295), where $W$ is
+expanded as a sum of terms (1.292)}
 For any measure $\mu$, finite index set $I$, and $X_i\in L^2(\mu)$,
 \[
  \int\left(\sum_{i\in I}X_i\right)^2d\mu
@@ -9375,6 +9396,8 @@ MeasureTheory.integrable_prod_pow_of_integrable_pow,
 MeasureTheory.tendstoInDistribution_of_tendsto_integral_prod_pow,
 MeasureTheory.tendsto_integral_integral_of_tendsto_integral_prod_pow}
 \leanok
+\litsource{Standard fact (method of moments and the Cram\'er--Wold theorem); it turns the moments in
+Talagrand, Volume~I, (1.291), into convergence in distribution}
 Let $I$ be a finite set, let $X_n$ and $Y$ be random vectors in $\mathbb R^I$ such that all moments of the
 coordinates of $X_n$ are finite and $\mathbb Ee^{t\cdot Y}<\infty$ for every $t\in\mathbb R^I$. If
 $\mathbb E\prod_iX_{n,i}^{k_i}\to\mathbb E\prod_iY_i^{k_i}$ for every $k\in\mathbb N^I$, then $X_n\to Y$ in
@@ -9434,6 +9457,9 @@ components.
 SpinGlasses.integral_one_sub_tanh_sq_sq_pos}
 \leanok
 \uses{lem:sg-tal:variance-identification, lem:sg-tal:uniformly-rs}
+\litsource{Talagrand, Volume~I, Section~1.10, the formula $\mathrm E\,g_{\ell,\ell'}^2=N(A^2+2B^2)$ after
+(1.295), with the additional term $NC^2$ for the disorder; $A,B,C$ are given by (1.248), (1.256) and (1.262).
+No source found for the closed form of $v$}
 Put $\alpha=1-2q+\hat q$, $\kappa=1-4q+3\hat q$ and $\zeta=2q+q^2-3\hat q$. If $1-\beta^2\alpha\ne0$ and
 $1-\beta^2\kappa\ne0$, then the numbers $a,b,c$ of Lemma~\ref{lem:sg-tal:variance-identification} satisfy
 \[
@@ -9457,6 +9483,7 @@ $\hat q\le q$, and $c\ge0$, since $c$ is the limit of $m\,\mathbb E\,T^2$.
 \lean{SpinGlasses.tendsto_integral_sk_overlap}
 \leanok
 \uses{thm:sg-tal:overlap-weak-limit, lem:sg-tal:overlap-limit-variance}
+\talsource{(1.291) and (1.295) for two replicas, with the opening of Section~1.10}
 Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and let $(\beta,h,q)\in\Theta$. Then
 $\sqrt m\,(R_{12}-q)$ converges in distribution, under the average over the disorder of the Gibbs measure, to a
 centred Gaussian variable with the variance $v$ of Lemma~\ref{lem:sg-tal:overlap-limit-variance}.
@@ -9803,6 +9830,7 @@ $\nu(\eta_V \hat f \prod U_J^-)$ and $\nu(\eta_V \prod U_J)$ using Proposition~1
 \label{lem:sg-tal:hanen-interior-derivatives}
 \lean{SpinGlasses.hasDerivAt_skCavityPathMean_fin_step, SpinGlasses.hasDerivAt_deriv_skCavityPathMean, SpinGlasses.iteratedDeriv_skCavityPathMean, SpinGlasses.iteratedDerivWithin_skCavityPathMean, SpinGlasses.contDiffOn_skCavityPathMean}
 \leanok
+\talsource{(1.151), and the iterated derivatives $\nu_t^{(m)}$ in the proof of (1.334)}
 For $q \in [0,1]$ and $u \in (0,1)$, the cavity path average of any observable on
 $n$ replicas has a derivative equal to the path average of the first-derivative
 kernel, with its two fresh replicas reindexed by $\operatorname{Fin}(n+2)$.
@@ -9829,6 +9857,7 @@ where the middle equality is the induction hypothesis for $n+2$.
 \begin{lemma}[Weighted cavity replica pairs]\label{lem:sg-tal:hanen-pair-weights}
 \lean{SpinGlasses.skCavityPathDerivKernel_eq_pair_sum, SpinGlasses.sum_abs_skCavityReplicaPairWeight}
 \leanok
+\talsource{(1.151), and the count ``the sum of $2n^2$ terms'' in the proof of (1.334)}
 The first cavity derivative kernel is a signed sum over the three canonical
 families of distinct replica pairs. The sum of the absolute values of their
 coefficients is $2n^2$. This is a one-step identity and weight bound; it is not
@@ -10101,6 +10130,7 @@ using \texttt{integral\_pi\_fin\_add\_mul} and induct on $k$.
 \begin{lemma}[Site symmetry of covariance moments]\label{lem:sg-tal:hanen-cov-site-symmetry}
 \lean{SpinGlasses.sk_covariance_pow_site_perm, SpinGlasses.integral_sk_covariance_pow_eq_skCavityPathMean, SpinGlasses.finPair_disjoint}
 \leanok
+\talsource{(1.331)}
 For any $N,k\in\mathbb N$, deterministic $\beta,h\in\mathbb R$, sites $i,j$ in the
 $(N+1)$-spin SK model, and permutation $\pi$ of its sites, the disorder averages of
 $\operatorname{Cov}_{G}(\sigma_i,\sigma_j)^k$ and
@@ -11045,7 +11075,7 @@ The cavity decomposition applies the existing scalar real-coordinate pair split 
 \begin{lemma}[Bounded-energy calculus for arbitrary spin spaces]\label{lem:sg-tal:bounded-tilt}
 \lean{MeasureTheory.integrable_exp_of_ae_le, MeasureTheory.abs_log_integral_exp_le_of_ae_abs_le, ProbabilityTheory.integrableExpSet_eq_univ_of_ae_abs_le, ProbabilityTheory.hasDerivAt_log_integral_exp_mul_of_ae_abs_le, MeasureTheory.hasDerivAt_integral_mul_exp_mul_of_ae_abs_le, MeasureTheory.hasDerivAt_integral_tilted_mul_of_ae_abs_le}
 \leanok
-\talsource{Auxiliary measure-theoretic calculus for Eqs.~(1.363), (1.377)}
+\litsource{Standard calculus for Gibbs averages; auxiliary for Talagrand, Volume~I, (1.363) and (1.377)}
 Let $\mu$ be any finite measure, and let $X,Y$ be real, almost everywhere measurable
 functions with $|X|\le C$ and $|Y|\le B$ almost everywhere. All exponential moments
 of $X$ exist. For every real $t$,
@@ -11081,7 +11111,7 @@ Write $\mathcal Z(t)=\int e^{tX}d\mu$ and $\mathcal N(t)=\int Ye^{tX}d\mu$, so t
 \begin{lemma}[Tilted averages of vector-valued observables]\label{lem:sg-tal:vector-tilt}
 \lean{MeasureTheory.integral_tilted_eq_inv_smul, MeasureTheory.hasFDerivAt_integral_tilted_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_moving_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_moving_smul, MeasureTheory.hasDerivAt_integral_tilted_smul_of_dominated, MeasureTheory.hasDerivAt_integral_tilted_of_ae_envelope, MeasureTheory.hasDerivAt_integral_tilted_of_ae_integrable_moving, MeasureTheory.hasDerivAt_integral_exp_mul_smul_of_ae_abs_le, MeasureTheory.hasDerivAt_integral_tilted_mul_smul_of_ae_abs_le, MeasureTheory.hasFDerivAt_log_integral_exp_of_dominated, MeasureTheory.norm_integral_smul_sub_smul_integral_le}
 \leanok
-\talsource{Auxiliary measure-theoretic calculus for Eqs.~(1.363), (1.377)}
+\litsource{Standard calculus for Gibbs averages; auxiliary for Talagrand, Volume~I, (1.363) and (1.377)}
 Let $V$ be a real normed space, $\mu\ne0$ a measure, $e_r$ energies with $\partial_re_r=e'_r$ for $r$ in a
 neighbourhood $S$ of $t$ (a.e.), $F_r$ observables with values in $V$ and $\partial_rF_r=F'_r$ (a.e.), and
 $\mu_r=\mu.\mathrm{tilted}(e_r)$. Assume the functions involved are a.e.\ strongly measurable, $e^{e_t}$ is
@@ -11204,6 +11234,7 @@ Summing over $k$ gives the stated derivative.
   \lean{MeasureTheory.lintegral_fintype_prod_eq_prod,
         MeasureTheory.Measure.pi_withDensity, MeasureTheory.Measure.pi_tilted}
   \leanok
+\litsource{Standard fact on product measures; auxiliary for Lemma~\ref{lem:sg-tal:gibbs-replica-product}}
 Let $(\mu_i)_{i\in I}$ be a finite family of sigma-finite measures on spaces $A_i$.
 For nonnegative, almost everywhere measurable $w_i$, the lower integral of
 $\prod_i w_i(x_i)$ against $\bigotimes_i\mu_i$ is the product of the lower integrals
@@ -11823,6 +11854,7 @@ using $\beta\le1$ for positive integral $d$ (a consequence of $15\beta d\le1$) a
 \begin{lemma}[Normalizing finite product Gibbs laws]\label{lem:sg-tal:vector-product-normalization}
 \lean{MeasureTheory.Measure.pi_count, MeasureTheory.tilted_pi_count_tilted, MeasureTheory.integral_exp_pi_count_tilted_eq_div, MeasureTheory.log_integral_exp_pi_count_tilted}
 \leanok
+\talsource{Section~1.12, the remark after (1.363) that the sum over configurations is replaced by an average}
 Let $A,I$ be finite types and $f:A\to\mathbb R$. Put $c=\sum_{a\in A}e^{f(a)}$.
 For any interaction $E:A^I\to\mathbb R$,
 \[
@@ -13125,7 +13157,7 @@ if done, keep the overlap bounds as hypotheses.
 \item \emph{Step S4 (the bound $\nu((R_{1,2,3,4}-\hat q)^{2n})\le K/N^n$).} In the book only as the claim that
 it ``is not very difficult'', with no proof. It is not in the repository. Recommendation: skip for now. It
 could be a standalone four-replica concentration result, but nothing needs it.
-\item \emph{The $q>0$ root of (1.411) at large $\beta$.} Not in the book, which only remarks that (1.411) is
+\item \emph{The $q>0$ root of (1.411) at large $\beta$.} The book only remarks that (1.411) is
 wrong for large $\beta$. Theorem~\ref{thm:sg-tal:replica-large-beta} proves this for the root $q=0$ at $h=0$,
 which covers what the book claims. Recommendation: do not pursue.
 \item \emph{Rendering of this blueprint.} Not a mathematical item. The edited TeX has not been rendered, since no
@@ -13133,7 +13165,7 @@ LaTeX toolchain was available; the declaration and text checks passed. Recommend
 blueprint compiles in continuous integration. An equation-style rewrite of the proofs is cosmetic and low
 priority.
 \end{itemize}
-Added by this blueprint and not in the book: the real-moment Guerra-type bound
+Added by this blueprint to the statements of the book: the real-moment Guerra-type bound
 (Theorem~\ref{thm:sg-tal:replica-real-moment-guerra}) and the large-$\beta$ counterexample
 (Theorem~\ref{thm:sg-tal:replica-large-beta}). Overall, everything the book proves is formalized; the open
 items are unproved remarks of the book, or a route the book declines to use.

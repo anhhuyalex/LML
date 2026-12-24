@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntervalInte
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
 
 /-!
 # Concentration of an observable under a random Gibbs measure
@@ -144,7 +145,7 @@ theorem mul_integral_integral_abs_sub_count_tilted_le
 omit [IsProbabilityMeasure P] in
 /-- The annealed Gibbs average `𝔼⟨f t⟩ₜ` is continuous in the coefficient `t`, if `f t` is
 continuous in `t` and is locally dominated by an integrable function of the randomness. -/
-theorem continuous_integral_integral_count_tilted_add_mul {α : Type*} [Finite α] [Nonempty α]
+theorem continuous_integral_integral_count_tilted_add_mul {α : Type*} [Finite α]
     [MeasurableSpace α] [MeasurableSingletonClass α] {X b : Ω → α → ℝ}
     (hX : ∀ a, AEMeasurable (fun ω => X ω a) P) (hb : ∀ a, AEMeasurable (fun ω => b ω a) P)
     {f : ℝ → Ω → α → ℝ} (hf : ∀ ω a, Continuous fun t => f t ω a)
@@ -155,18 +156,12 @@ theorem continuous_integral_integral_count_tilted_add_mul {α : Type*} [Finite �
   have := Fintype.ofFinite α
   refine continuous_iff_continuousAt.2 fun t₀ => ?_
   obtain ⟨B, hBi, hB⟩ := hB t₀
-  have hsum : ∀ t ω, 0 < ∑ c, Real.exp (X ω c + t * b ω c) := fun t ω => by positivity
-  refine continuousAt_of_dominated (bound := B) (.of_forall fun t => ?_)
-    (hB.mono fun t ht => ae_of_all _ fun ω => ?_) hBi (ae_of_all _ fun ω => ?_)
+  refine tendsto_integral_integral_tilted_of_dominated (.of_forall fun t => ?_) hBi
+    (hB.mono fun t ht => ae_of_all _ fun ω => ae_of_all _ (ht ω)) (ae_of_all _ fun ω => ?_)
   · simp_rw [integral_count_tilted_smul, smul_eq_mul]
     exact (Finset.aemeasurable_fun_sum _ fun a _ => (aemeasurable_gibbsWeight (fun c =>
       (hX c).add ((hb c).const_mul t)) a).mul (hfm t a)).aestronglyMeasurable
-  · simpa using norm_integral_le_of_norm_le_const (f := f t ω) (C := B ω)
-      (μ := Measure.count.tilted fun c => X ω c + t * b ω c) (ae_of_all _ (ht ω))
-  · simp_rw [integral_count_tilted_smul, smul_eq_mul]
-    exact (continuous_finsetSum _ fun a _ => ((by fun_prop : Continuous fun t : ℝ =>
-      Real.exp (X ω a + t * b ω a)).div (by fun_prop) fun t => (hsum t ω).ne').mul
-        (hf ω a)).continuousAt
+  · exact (continuous_integral_count_tilted (fun a => by fun_prop) (hf ω)).continuousAt
 
 /-- **An observable is concentrated under a random Gibbs measure, on average over its coefficient**
 (the argument of Panchenko, Theorem 3.3).  Let `φ t = log ∑ₐ exp (X a + t b a)` and `m t = 𝔼⟨b⟩ₜ`.

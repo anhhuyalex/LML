@@ -47,6 +47,7 @@ exponentially close to one.
 public section
 
 open MeasureTheory ProbabilityTheory Filter Topology Set
+open TauCeti.Probability
 open scoped Pointwise
 
 namespace SpinGlasses
@@ -161,14 +162,13 @@ theorem exists_threshold_patternField_mem_rademacher (hC : MeasurableSet C) (hC�
           perceptronWeightParisiValue (C.indicator 1) α < ((-Real.log 2 : ℝ) : EReal)) ∧
       (∀ α ∈ Ico 0 αc, ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
         Tendsto (fun N : ℕ => (Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
-          rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)).real
+          rademacherMeasure).real
             {x | ∃ σ : Fin N → ℤˣ, ∀ a, patternField[N, σ, x a] ∈ C}) atTop (𝓝 1)) ∧
       ∀ α, αc < α → ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-        (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-          rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)).real
+        (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure).real
             {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) :=
-  exists_threshold_patternField_mem_of_moments moments_map_rademacher.1 moments_map_rademacher.2.1
-    moments_map_rademacher.2.2 hC hCτ hC0 hC1
+  exists_threshold_patternField_mem_of_moments moments_rademacherMeasure.1
+    moments_rademacherMeasure.2.1 moments_rademacherMeasure.2.2 hC hCτ hC0 hC1
 
 /-! ### The condition on the boundary is needed -/
 
@@ -192,8 +192,7 @@ patterns with random signs almost surely every field is one of these numbers, so
 the set if and only if it is at least `τ`. -/
 theorem exists_measurableSet_forall_patternField_mem_iff (τ : ℝ) :
     ∃ C : Set ℝ, MeasurableSet C ∧ Ici τ ⊆ C ∧ (gaussianReal 0 1).real C = 1 ∧
-      ∀ M N : ℕ, ∀ᵐ x ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-        rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)),
+      ∀ M N : ℕ, ∀ᵐ x ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure),
           ∀ (a : Fin M) (σ : Fin N → ℤˣ), patternField[N, σ, x a] ∈ C ↔
             patternField[N, σ, x a] ∈ Ici τ := by
   set D : Set ℝ := range fun p : ℕ × ℤ => (√(p.1 : ℝ))⁻¹ * p.2
@@ -227,10 +226,9 @@ theorem exists_perceptronWeightParisiValue_eq_zero_and_not_tendsto_rademacher (�
             ({σ : Fin N → ℤˣ | ∀ a, patternField[N, σ, x a] ∈ C}.ncard : ℝ) -
           (max 0 ((Real.log 2 : ℝ) + perceptronWeightParisiValue (C.indicator 1) α)).toReal|
             ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
-              rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ))) atTop (𝓝 0)) ∧
+              rademacherMeasure)) atTop (𝓝 0)) ∧
       ∃ α₀ : ℝ, ∀ α, α₀ < α → ∃ A > 0, ∀ N M : ℕ, α * N ≤ M →
-        (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-          rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)).real
+        (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => rademacherMeasure).real
             {x | ∃ σ : Fin N → ℤˣ, ∀ b, patternField[N, σ, x b] ∈ C} ≤ A * Real.exp (-(N / A)) := by
   obtain ⟨C, hC, hCτ, hC1, hiff⟩ := exists_measurableSet_forall_patternField_mem_iff τ
   have hP := perceptronWeightParisiValue_indicator_eq_zero hC hC1
@@ -241,7 +239,7 @@ theorem exists_perceptronWeightParisiValue_eq_zero_and_not_tendsto_rademacher (�
   have hτ1 : (gaussianReal 0 1).real (Ici τ) < 1 := by
     rw [measureReal_gaussianReal_Ici_eq_one_sub_cdf]
     exact sub_lt_self _ (TauCeti.Probability.cdf_gaussianReal_pos 0 one_ne_zero τ)
-  obtain ⟨h3, h1, h2⟩ := moments_map_rademacher
+  obtain ⟨h3, h1, h2⟩ := moments_rademacherMeasure
   refine ⟨C, hC, hCτ, hP, fun α hα M hM hlim => ?_, ?_⟩
   · have hH := tendsto_integral_abs_log_ncard_sub_of_moments h3 h1 h2 measurableSet_Ici
       (Subset.refl (Ici τ)) hτ0 hα.le hM
@@ -250,7 +248,7 @@ theorem exists_perceptronWeightParisiValue_eq_zero_and_not_tendsto_rademacher (�
           perceptronWeightParisiValue ((Ici τ).indicator 1) α)).toReal := by
       refine eq_of_tendsto_integral_norm_sub (fun N => (integrable_log_ncard_patternField_mem
         measurableSet_Ici (Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
-          rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ))).const_mul (N : ℝ)⁻¹)
+          rademacherMeasure)).const_mul (N : ℝ)⁻¹)
         (hlim.congr fun N => integral_congr_ae ((hiff (M N) N).mono fun x hx => ?_)) hH
       simp only [hx, Real.norm_eq_abs]
     rw [hP, add_zero] at he

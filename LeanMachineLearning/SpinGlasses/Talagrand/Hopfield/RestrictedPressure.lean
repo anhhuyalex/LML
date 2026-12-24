@@ -32,7 +32,8 @@ With the pivot column `k₀` equal to `1`, the magnetization
 
 @[expose] public section
 
-open Finset MeasureTheory ProbabilityTheory ConvexDistance
+open Finset MeasureTheory ProbabilityTheory
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -134,11 +135,10 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbability
 omit [Fintype κ] in
 /-- For an array with the pivot column equal to `1`, `pivotMagnetization` evaluated at the
 off-pivot entries is the magnetization of the array. -/
-theorem pivotMagnetization_valVec (k₀ : κ) (a : ι × κ → ℤˣ) (ha : ∀ i, a (i, k₀) = 1)
+theorem pivotMagnetization_offPivot (k₀ : κ) (a : ι × κ → ℤˣ) (ha : ∀ i, a (i, k₀) = 1)
     (σ : ι → ℤˣ) :
     pivotMagnetization k₀ σ
-        (valVec (fun (_ : {p : ι × κ // p.2 ≠ k₀}) (ε : ℤˣ) => ((ε : ℤ) : ℝ))
-          fun q => a q.val) =
+        (WithLp.toLp 2 fun q : {p : ι × κ // p.2 ≠ k₀} => ((a q.val : ℤ) : ℝ)) =
       (Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
         (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ) := by
   rw [pivotMagnetization_def]
@@ -146,7 +146,7 @@ theorem pivotMagnetization_valVec (k₀ : κ) (a : ι × κ → ℤˣ) (ha : ∀
   ext k
   by_cases hk : k = k₀
   · subst hk; simp [ha]
-  · simp [hk, valVec_apply]
+  · simp [hk]
 
 /-- The restricted pressure `X ↦ N⁻¹ log ∑ σ ∈ A, exp (β N ‖T (m_X σ)‖² / 2)`, with a linear map
 `T`, has convex sublevel sets, for `β ≥ 0` and a nonempty finite set `A` of spin configurations. -/
@@ -240,11 +240,9 @@ private theorem measureReal_forall_norm_pivotMagnetization_le_ge
     {B : ℝ} (hB : 1 ≤ B) (hload : (Fintype.card κ : ℝ) ≤ B * Fintype.card ι)
     (A : Finset (ι → ℤˣ)) :
     1 - 4 * Real.exp (-(6 * Fintype.card ι)) ≤
-      (Measure.pi fun _ : {p : ι × κ // p.2 ≠ k₀} => uniformOn (Set.univ : Set ℤˣ)).real
-        {x | ∀ σ ∈ A, ‖pivotMagnetization k₀ σ
-          (valVec (fun _ (ε : ℤˣ) => ((ε : ℤ) : ℝ)) x)‖ ≤ √(1281 * B)} := by
-  classical
-  have hL := hind.hasLaw_pi hlaw
+      P.real {ω | ∀ σ ∈ A, ‖pivotMagnetization k₀ σ
+        (WithLp.toLp 2 fun q : {p : ι × κ // p.2 ≠ k₀} => ((ζ q.val ω : ℤ) : ℝ))‖ ≤
+          √(1281 * B)} := by
   have hB0 : 0 < B := by linarith
   have hexp : 4 * Real.exp (-(6 * (B * Fintype.card ι))) ≤
       4 * Real.exp (-(6 * Fintype.card ι)) := by
@@ -252,19 +250,19 @@ private theorem measureReal_forall_norm_pivotMagnetization_le_ge
       (le_mul_of_one_le_left (Nat.cast_nonneg (Fintype.card ι)) hB) (by norm_num : (0 : ℝ) ≤ 6)))]
   have hbad := (measureReal_exists_norm_sq_magnetization_gt_le_of_load k₀ hpiv hind hlaw hB
     hload).trans hexp
-  set S : Set ({p : ι × κ // p.2 ≠ k₀} → ℤˣ) := {x | ∀ σ ∈ A, ‖pivotMagnetization k₀ σ
-    (valVec (fun _ (ε : ℤˣ) => ((ε : ℤ) : ℝ)) x)‖ ≤ √(1281 * B)} with hS
-  have hcompl : (Measure.pi fun _ : {p : ι × κ // p.2 ≠ k₀} =>
-      uniformOn (Set.univ : Set ℤˣ)).real Sᶜ ≤ 4 * Real.exp (-(6 * Fintype.card ι)) := by
-    refine le_trans (le_of_eq (hL.measureReal_eq (p := fun x => x ∉ S) .of_discrete).symm)
-      (le_trans (measureReal_mono fun ω hω => ?_) hbad)
-    simp only [Set.mem_ofPred_eq, hS, not_forall, not_le] at hω
+  set S : Set Ω := {ω | ∀ σ ∈ A, ‖pivotMagnetization k₀ σ
+    (WithLp.toLp 2 fun q : {p : ι × κ // p.2 ≠ k₀} => ((ζ q.val ω : ℤ) : ℝ))‖ ≤ √(1281 * B)}
+    with hS
+  have hcompl : P.real Sᶜ ≤ 4 * Real.exp (-(6 * Fintype.card ι)) := by
+    refine (measureReal_mono fun ω hω => ?_).trans hbad
+    simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, hS, not_forall, not_le] at hω
     obtain ⟨σ, -, hσ⟩ := hω
     refine ⟨σ, ?_⟩
-    rw [pivotMagnetization_valVec k₀ (fun p => ζ p ω) (fun i => hpiv i ω) σ] at hσ
+    rw [pivotMagnetization_offPivot k₀ (fun p => ζ p ω) (fun i => hpiv i ω) σ] at hσ
     have := pow_lt_pow_left₀ hσ (Real.sqrt_nonneg _) two_ne_zero
     rwa [Real.sq_sqrt (by positivity)] at this
-  rw [probReal_compl_eq_one_sub (Set.toFinite _).measurableSet] at hcompl
+  have hone := measureReal_union_le (μ := P) S Sᶜ
+  rw [Set.union_compl_self, probReal_univ] at hone
   linarith
 
 omit [DecidableEq κ] in
@@ -292,48 +290,42 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le_of_load
   classical
   set N : ℝ := (Fintype.card ι : ℝ) with hN
   have hNpos : 0 < N := Nat.cast_pos.2 hι
-  set ν : {p : ι × κ // p.2 ≠ k₀} → Measure ℤˣ := fun _ => uniformOn (Set.univ : Set ℤˣ) with hν
-  set v : {p : ι × κ // p.2 ≠ k₀} → ℤˣ → ℝ := fun _ ε => ((ε : ℤ) : ℝ) with hv
   set R : ℝ := Real.sqrt (1281 * B) with hR
   set Ct : Set (EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀}) :=
     {X | ∀ σ ∈ A, ‖pivotMagnetization k₀ σ X‖ ≤ R} with hCt
   set G : EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀} → ℝ := fun X =>
     N⁻¹ * Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2 *
       ‖T (pivotMagnetization k₀ σ X)‖ ^ 2)) with hG
-  have hL := hind.hasLaw_pi hlaw
-  have hmag : ∀ ω σ, pivotMagnetization k₀ σ (valVec v fun q => ζ q.val ω) =
+  have hmag : ∀ ω σ, pivotMagnetization k₀ σ
+      (WithLp.toLp 2 fun q : {p : ι × κ // p.2 ≠ k₀} => ((ζ q.val ω : ℤ) : ℝ)) =
       N⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
         (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) := fun ω σ =>
-    pivotMagnetization_valVec k₀ (fun p => ζ p ω) (fun i => hpiv i ω) σ
+    pivotMagnetization_offPivot k₀ (fun p => ζ p ω) (fun i => hpiv i ω) σ
   have hB0 : 0 < B := by linarith
-  have hc : 1 - 4 * Real.exp (-(6 * N)) ≤ (Measure.pi ν).real {x | valVec v x ∈ Ct} :=
+  have hc : 1 - 4 * Real.exp (-(6 * N)) ≤
+      P.real {ω | WithLp.toLp 2 (fun q : {p : ι × κ // p.2 ≠ k₀} => ((ζ q.val ω : ℤ) : ℝ)) ∈ Ct} :=
     measureReal_forall_norm_pivotMagnetization_le_ge k₀ hpiv hind hlaw hB hload A
-  have hcpos : 0 < (Measure.pi ν).real {x | valVec v x ∈ Ct} := by
-    linarith [exp_neg_six_mul_le_one_seventh (Nat.one_le_cast.2 hι : (1 : ℝ) ≤ N)]
-  have hLpos : 0 < β * R * (Real.sqrt N)⁻¹ := by positivity
-  obtain ⟨m, hm⟩ := exists_median_measureReal_abs_sub_ge_le ν (v := v) (D := 2) (by norm_num)
-    (fun _ a b => Int.abs_units_cast_sub_le_two a b)
-    (convex_setOf_norm_pivotMagnetization_le k₀ A R)
-    (G := G) (fun a => convex_setOf_pressure_le k₀ T A hA hβ.le hι a) hLpos
-    (fun X hX Y hY => pressure_sub_le k₀ hT A hA hβ.le hι hX hY) hcpos
+  set L : ℝ≥0 := ⟨β * R * (Real.sqrt N)⁻¹, by positivity⟩
+  have hGq : QuasiconvexOn ℝ Ct G := fun a =>
+    (convex_setOf_norm_pivotMagnetization_le k₀ A R).inter
+      (convex_setOf_pressure_le k₀ T A hA hβ.le hι a)
+  have hlip : LipschitzOnWith L G Ct := .of_le_add_mul L fun X hX Y hY => by
+    rw [dist_eq_norm]
+    exact sub_le_iff_le_add'.1 (pressure_sub_le k₀ hT A hA hβ.le hι hX hY)
+  obtain ⟨m, hm⟩ := hind.exists_median_measureReal_abs_sub_ge_le_of_units
+    (fun q => (hlaw q).aemeasurable) hGq hlip
   refine ⟨m, fun u hu => ?_⟩
-  have e := hL.measureReal_eq (p := fun x => u ≤ |G (valVec v x) - m|) .of_discrete
-  have hrew : {ω | u ≤ |N⁻¹ * Real.log (∑ σ ∈ A, Real.exp (β * Fintype.card ι / 2 *
-      ‖T (N⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) :
-        EuclideanSpace ℝ κ))‖ ^ 2)) - m|} =
-      {ω | u ≤ |G (valVec v fun q => ζ q.val ω) - m|} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, hG, hmag]
-  rw [hrew, e]
+  simp only [← hmag]
   refine (hm u hu).trans ?_
-  have hE : Real.exp (-(u ^ 2 / (4 * 2 ^ 2 * (β * R * (Real.sqrt N)⁻¹) ^ 2))) =
+  have hE : Real.exp (-(u ^ 2 / (16 * (L : ℝ) ^ 2))) =
       Real.exp (-(N * u ^ 2 / (16 * (1281 * B) * β ^ 2))) := by
     congr 2
+    change u ^ 2 / (16 * (β * R * (Real.sqrt N)⁻¹) ^ 2) = _
     rw [mul_pow, mul_pow, inv_pow, Real.sq_sqrt hNpos.le, hR, Real.sq_sqrt (by positivity)]
     field_simp
-    ring
   rw [hE]
-  set c := (Measure.pi ν).real {x | valVec v x ∈ Ct}
+  set c := P.real {ω | WithLp.toLp 2
+    (fun q : {p : ι × κ // p.2 ≠ k₀} => ((ζ q.val ω : ℤ) : ℝ)) ∈ Ct}
   have hE0 := Real.exp_pos (-(N * u ^ 2 / (16 * (1281 * B) * β ^ 2)))
   have h1 : 4 / c ≤ 4 / (1 - 4 * Real.exp (-(6 * N))) :=
     div_le_div_of_nonneg_left (by norm_num)

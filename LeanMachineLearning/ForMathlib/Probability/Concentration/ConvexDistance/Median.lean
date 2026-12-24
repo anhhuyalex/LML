@@ -5,187 +5,229 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Median
-public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Separation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
-public import Mathlib.Probability.ConditionalProbability
+public import Mathlib.Analysis.Convex.Quasiconvex
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.Concentration.Talagrand -- shake: keep
+import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+import LeanMachineLearning.ForMathlib.Probability.Median
+import Mathlib.Probability.HasLaw
 
 /-!
-# Concentration around a median for convex-sublevel Lipschitz functions of independent coordinates
+# Concentration around a median for functions that are quasiconvex and Lipschitz on a set
 
-Talagrand, *A new look at independence*, Theorem 6.8 (the form used in Lemma 4.4.5 of
-*Spin Glasses*). Let `P = Measure.pi ν` be a product of probability measures on a finite type `Ω`,
-let `valVec v x ∈ ℝ^J` be the vector of real values of a point `x`, with oscillation at most `D`
-in each coordinate. Let `G : ℝ^J → ℝ` have convex sublevel sets and be `L`-Lipschitz on a convex
-set `Ct`, with `P {x | valVec v x ∈ Ct} = c > 0`. Then `G ∘ valVec v` has a median `m` such that
-`P (u ≤ |G (valVec v x) - m|) ≤ (1 - c) + (4 / c) * exp (-u² / (4 D² L²))`.
+This is the concentration principle behind Lemma 4.4.5 of Talagrand, *Spin Glasses*, who refers to
+Section 6 of *A new look at independence* (Ann. Probab. 24, 1996). Let `X j`, `j ∈ J`, be
+independent real random variables, each almost surely in an interval of length at most `w`. Let
+`G : ℝ^J → ℝ` be quasiconvex and `L`-Lipschitz on a set `C`, with `P (X ∈ C) = c > 0`. Then there is
+a number `m`, a median of `G (X)` given `X ∈ C`, such that
+`P (u ≤ |G (X) - m|) ≤ (1 - c) + (4 / c) * exp (-u² / (4 w² L²))`.
 
-## Main declarations
+The proof applies Tau Ceti's exponential bound for the distance to a convex set
+(`TauCeti.Probability.measureReal_mul_integral_exp_infDist_sq_div_four_le`, for intervals of length
+at most one) to the sublevel sets of `G` in `C`. Tau Ceti's own median inequality is the case where
+`C` is the whole space.
 
-* `ConvexDistance.measureReal_mul_measureReal_le`: the two-set form
-  `P {G ≤ a} P {b ≤ G} ≤ exp (-(b - a)² / (4 D² L²))` inside `Ct`.
-* `ConvexDistance.exists_median_measureReal_abs_sub_ge_le`: the concentration around a median.
+## Main results
+
+* `ProbabilityTheory.iIndepFun.measureReal_mul_integral_exp_infDist_sq_le`: the exponential bound
+  for the distance to a convex set, for intervals of length at most `w`.
+* `ProbabilityTheory.iIndepFun.measureReal_mul_measureReal_le_of_quasiconvexOn`: the two-set form
+  `P (X ∈ C, G (X) ≤ a) P (X ∈ C, b ≤ G (X)) ≤ exp (-(b - a)² / (4 w² L²))`.
+* `ProbabilityTheory.iIndepFun.exists_median_measureReal_abs_sub_ge_le`: the concentration around a
+  median.
+* `ProbabilityTheory.iIndepFun.exists_median_measureReal_abs_sub_ge_le_of_units`: the case of
+  independent signs.
 -/
 
-@[expose] public section
+public section
 
-open Finset Metric MeasureTheory
+open MeasureTheory Metric Set
+open scoped NNReal Pointwise
 
-namespace ConvexDistance
+namespace ProbabilityTheory.iIndepFun
 
-variable {J Ω : Type*} [Fintype J] [DecidableEq J] [Fintype Ω] [DecidableEq Ω]
-  [MeasurableSpace Ω] [MeasurableSingletonClass Ω] (ν : J → Measure Ω)
-  [∀ j, IsProbabilityMeasure (ν j)]
+variable {J Ω : Type*} [Fintype J] [MeasurableSpace Ω] {P : Measure Ω} {X : J → Ω → ℝ}
+  {l r : J → ℝ} {w : ℝ}
 
-omit [DecidableEq J] [DecidableEq Ω] [Fintype Ω] in
-/-- **The product measure of a finite set is its product mass** for the weights
-`p j a = (ν j).real {a}`. -/
-theorem measureReal_pi_eq_prodMass (S : Finset (J → Ω)) :
-    (Measure.pi ν).real (S : Set (J → Ω)) = prodMass (fun j a => (ν j).real {a}) S := by
-  rw [← sum_measureReal_singleton, prodMass_def]
-  exact Finset.sum_congr rfl fun x _ => Measure.real_pi_singleton ν x
+/-- **Talagrand's exponential bound for the distance to a convex set.** Let the `X j` be
+independent, each almost surely in an interval of length at most `w`, and let `A` be convex. Then
+`P (X ∈ A) * E exp (dist (X, A)² / (4 w²)) ≤ 1`. -/
+theorem measureReal_mul_integral_exp_infDist_sq_le (hi : iIndepFun X P)
+    (hX : ∀ j, AEMeasurable (X j) P) (hw : 0 < w) (hwidth : ∀ j, r j - l j ≤ w)
+    (hbox : ∀ j, ∀ᵐ ω ∂P, X j ω ∈ Icc (l j) (r j)) {A : Set (EuclideanSpace ℝ J)}
+    (hA : Convex ℝ A) :
+    P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∈ A} *
+      ∫ ω, Real.exp (infDist (WithLp.toLp 2 fun j => X j ω) A ^ 2 / (4 * w ^ 2)) ∂P ≤ 1 := by
+  have := hi.isProbabilityMeasure
+  have hY (j : J) : AEMeasurable (fun ω => w⁻¹ * X j ω) P := (hX j).const_mul _
+  have hP (j : J) : IsProbabilityMeasure (P.map fun ω => w⁻¹ * X j ω) :=
+    (Measure.isProbabilityMeasure_map_iff (hY j)).2 inferInstance
+  have hlaw : HasLaw (fun ω j => w⁻¹ * X j ω) (Measure.pi fun j => P.map fun ω => w⁻¹ * X j ω) P :=
+    (hi.comp (fun _ x => w⁻¹ * x) fun _ => measurable_const_mul _).hasLaw_pi
+      fun j => hasLaw_map (hY j)
+  have key := TauCeti.Probability.measureReal_mul_integral_exp_infDist_sq_div_four_le
+    (μ := fun j => P.map fun ω => w⁻¹ * X j ω) (a := fun j => w⁻¹ * l j) (b := fun j => w⁻¹ * r j)
+    (fun j => by rw [← mul_sub, inv_mul_le_iff₀ hw, mul_one]; exact hwidth j)
+    (fun j => (ae_map_iff (hY j) measurableSet_Icc).2 <| by
+      filter_upwards [hbox j] with ω hω
+      exact ⟨mul_le_mul_of_nonneg_left hω.1 (by positivity),
+        mul_le_mul_of_nonneg_left hω.2 (by positivity)⟩)
+    (hA.smul w⁻¹)
+  have hscale (ω : Ω) : (WithLp.toLp 2 fun j => w⁻¹ * X j ω : EuclideanSpace ℝ J) =
+      w⁻¹ • WithLp.toLp 2 fun j => X j ω := rfl
+  have hcont : Continuous fun x : J → ℝ =>
+      Real.exp (infDist (WithLp.toLp 2 x : EuclideanSpace ℝ J) (w⁻¹ • A) ^ 2 / 4) := by
+    have := PiLp.continuous_toLp 2 fun _ : J => ℝ
+    fun_prop
+  rw [← hlaw.integral_comp hcont.aestronglyMeasurable] at key
+  refine le_trans (mul_le_mul_of_nonneg_right ?_ (integral_nonneg fun ω => (Real.exp_pos _).le))
+    (le_of_eq_of_le (congrArg _ (integral_congr_ae (.of_forall fun ω => ?_))) key)
+  · rw [← hlaw.map_eq]
+    refine (measureReal_mono fun ω hω => ?_).trans
+      (ENNReal.toReal_mono (measure_ne_top _ _) (Measure.le_map_apply hlaw.aemeasurable _))
+    exact smul_mem_smul_set (a := w⁻¹) (s := A) hω
+  · simp only [Function.comp_apply, hscale, infDist_smul₀, norm_inv, Real.norm_of_nonneg hw.le]
+    congr 1
+    field_simp
 
-section Pair
+/-- **Product of the masses of a low sublevel set and a distant high set.** Let the `X j` be
+independent, each almost surely in an interval of length at most `w`, and let `G` be quasiconvex
+and `L`-Lipschitz on `C`. For `a ≤ b`,
+`P (X ∈ C, G (X) ≤ a) * P (X ∈ C, b ≤ G (X)) ≤ exp (-(b - a)² / (4 w² L²))`. -/
+theorem measureReal_mul_measureReal_le_of_quasiconvexOn (hi : iIndepFun X P)
+    (hX : ∀ j, AEMeasurable (X j) P) (hw : 0 < w) (hwidth : ∀ j, r j - l j ≤ w)
+    (hbox : ∀ j, ∀ᵐ ω ∂P, X j ω ∈ Icc (l j) (r j)) {C : Set (EuclideanSpace ℝ J)}
+    {G : EuclideanSpace ℝ J → ℝ} (hG : QuasiconvexOn ℝ C G) {L : ℝ≥0}
+    (hL : LipschitzOnWith L G C) {a b : ℝ} (hab : a ≤ b) :
+    P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∈ C ∧ G (WithLp.toLp 2 fun j => X j ω) ≤ a} *
+        P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∈ C ∧ b ≤ G (WithLp.toLp 2 fun j => X j ω)} ≤
+      Real.exp (-((b - a) ^ 2 / (4 * w ^ 2 * L ^ 2))) := by
+  have := hi.isProbabilityMeasure
+  rcases eq_or_ne L 0 with rfl | hL0
+  · simpa using (mul_le_of_le_one_right measureReal_nonneg measureReal_le_one).trans
+      measureReal_le_one
+  have hLpos : (0 : ℝ) < L := by positivity
+  set Z : Ω → EuclideanSpace ℝ J := fun ω => WithLp.toLp 2 fun j => X j ω
+  set A : Set (EuclideanSpace ℝ J) := {x | x ∈ C ∧ G x ≤ a}
+  set B : Set Ω := {ω | Z ω ∈ C ∧ b ≤ G (Z ω)}
+  change P.real (Z ⁻¹' A) * P.real B ≤ _
+  rcases A.eq_empty_or_nonempty with hA | hA
+  · simp [hA, Real.exp_nonneg]
+  set e : ℝ := (b - a) ^ 2 / (4 * w ^ 2 * L ^ 2)
+  have key := hi.measureReal_mul_integral_exp_infDist_sq_le hX hw hwidth hbox (hG a)
+  have hZ : AEMeasurable Z P :=
+    (WithLp.measurable_toLp 2 _).comp_aemeasurable (aemeasurable_pi_iff.2 hX)
+  have hint : Integrable (fun ω => Real.exp (infDist (Z ω) A ^ 2 / (4 * w ^ 2))) P := by
+    have hcont : Continuous fun x => Real.exp (infDist x A ^ 2 / (4 * w ^ 2)) := by fun_prop
+    obtain ⟨K, hK⟩ := (isCompact_univ_pi fun j =>
+      isCompact_Icc (a := l j) (b := r j)).exists_bound_of_continuousOn
+        (hcont.comp (PiLp.continuous_toLp 2 fun _ : J => ℝ)).continuousOn
+    refine .of_bound (hcont.measurable.comp_aemeasurable hZ).aestronglyMeasurable K ?_
+    filter_upwards [ae_all_iff.2 hbox] with ω hω using hK _ fun j _ => hω j
+  have hmarkov : Real.exp e * P.real B ≤
+      ∫ ω, Real.exp (infDist (Z ω) A ^ 2 / (4 * w ^ 2)) ∂P := by
+    refine le_trans (mul_le_mul_of_nonneg_left (measureReal_mono fun ω hω => ?_)
+      (Real.exp_pos _).le) (mul_meas_ge_le_integral_of_nonneg
+        (.of_forall fun _ => (Real.exp_pos _).le) hint (Real.exp e))
+    have hd : (b - a) / L ≤ infDist (Z ω) A := (le_infDist hA).2 fun y hy => by
+      rw [div_le_iff₀' hLpos]
+      have h := hL.dist_le_mul _ hω.1 _ hy.1
+      rw [Real.dist_eq] at h
+      linarith [le_abs_self (G (Z ω) - G y), hω.2, hy.2]
+    refine Real.exp_le_exp.2 ?_
+    calc e = ((b - a) / L) ^ 2 / (4 * w ^ 2) := by simp only [e]; field_simp
+      _ ≤ _ := by have := div_nonneg (sub_nonneg.2 hab) hLpos.le; gcongr
+  have h : P.real (Z ⁻¹' A) * (Real.exp e * P.real B) ≤ 1 :=
+    (mul_le_mul_of_nonneg_left hmarkov measureReal_nonneg).trans key
+  rw [Real.exp_neg, ← one_div, le_div_iff₀ (Real.exp_pos _)]
+  linarith
 
-variable (v : J → Ω → ℝ) {D : ℝ}
-
-omit [DecidableEq J] [DecidableEq Ω] [Fintype Ω] in
-/-- **Product of the masses of a low sublevel set and a distant high set.** For `a ≤ b`, the sets
-`{x ∈ C | G x ≤ a}` and `{x ∈ C | b ≤ G x}` satisfy
-`P (·) * P (·) ≤ exp (-(b - a)² / (4 D² L²))`. -/
-theorem measureReal_mul_measureReal_le [Finite Ω] (hD : 0 < D) (hv : ∀ j a b, |v j a - v j b| ≤ D)
-    {Ct : Set (EuclideanSpace ℝ J)} (hCt : Convex ℝ Ct) {G : EuclideanSpace ℝ J → ℝ}
-    (hG : ∀ a, Convex ℝ {q | G q ≤ a}) {L : ℝ} (hL : 0 < L)
-    (hlip : ∀ q ∈ Ct, ∀ q' ∈ Ct, G q - G q' ≤ L * ‖q - q'‖) {a b : ℝ} (hab : a ≤ b) :
-    (Measure.pi ν).real {x | valVec v x ∈ Ct ∧ G (valVec v x) ≤ a} *
-        (Measure.pi ν).real {x | valVec v x ∈ Ct ∧ b ≤ G (valVec v x)} ≤
-      Real.exp (-((b - a) ^ 2 / (4 * D ^ 2 * L ^ 2))) := by
-  classical
-  have := Fintype.ofFinite Ω
-  set A : Finset (J → Ω) := Finset.univ.filter fun x => valVec v x ∈ Ct ∧ G (valVec v x) ≤ a
-    with hA
-  set B : Finset (J → Ω) := Finset.univ.filter fun x => valVec v x ∈ Ct ∧ b ≤ G (valVec v x)
-    with hB
-  have hAset : {x | valVec v x ∈ Ct ∧ G (valVec v x) ≤ a} = (A : Set (J → Ω)) := by
-    ext x; simp [hA]
-  have hBset : {x | valVec v x ∈ Ct ∧ b ≤ G (valVec v x)} = (B : Set (J → Ω)) := by
-    ext x; simp [hB]
-  rw [hAset, hBset, measureReal_pi_eq_prodMass, measureReal_pi_eq_prodMass]
-  have hp0 : ∀ j ω, 0 ≤ (fun j a => (ν j).real {a}) j ω := fun j ω => measureReal_nonneg
-  have hp1 : ∀ j, ∑ ω, (fun j a => (ν j).real {a}) j ω = 1 := fun j => by
-    rw [sum_measureReal_singleton, Finset.coe_univ, probReal_univ]
-  have hmass0 : 0 ≤ prodMass (fun j a => (ν j).real {a}) A :=
-    Finset.sum_nonneg fun y _ => Finset.prod_nonneg fun j _ => hp0 j (y j)
-  rcases hmass0.eq_or_lt with h0 | hApos
-  · rw [← h0, zero_mul]; exact (Real.exp_pos _).le
-  have hAne : A.Nonempty := by
-    by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty] at h
-    simp [prodMass_def, h] at hApos
-  have hhull : convexHull ℝ (valVec v '' (A : Set (J → Ω))) ⊆ Ct ∩ {q | G q ≤ a} := by
-    refine convexHull_min ?_ (hCt.inter (hG a))
-    rintro _ ⟨y, hy, rfl⟩
-    simp only [hA, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hy
-    exact hy
-  have hne : (convexHull ℝ (valVec v '' (A : Set (J → Ω)))).Nonempty :=
-    (convexHull_nonempty_iff (𝕜 := ℝ)).2 ((Set.Nonempty.image _ (by exact_mod_cast hAne)))
-  have hsep : ∀ y ∈ B, (b - a) / L ≤
-      Metric.infDist (valVec v y) (convexHull ℝ (valVec v '' (A : Set (J → Ω)))) := by
-    intro y hy
-    simp only [hB, Finset.mem_filter, Finset.mem_univ, true_and] at hy
-    refine (Metric.le_infDist hne).2 fun q hq => ?_
-    obtain ⟨hqC, hqG⟩ := hhull hq
-    have h1 := hlip _ hy.1 q hqC
-    rw [dist_eq_norm, div_le_iff₀ hL]
-    simp only [Set.mem_ofPred_eq] at hqG
-    nlinarith
-  have := prodMass_mul_prodMass_le _ hp0 hp1 v hD (div_nonneg (sub_nonneg.2 hab) hL.le) hv hApos
-    hsep
-  refine this.trans_eq ?_
-  congr 2
-  field_simp
-
-end Pair
-
-section Median
-
-variable {v : J → Ω → ℝ} {D : ℝ}
-
-omit [DecidableEq J] [DecidableEq Ω] [Fintype Ω] in
-/-- **Concentration around a median of a convex-sublevel Lipschitz function of independent
-coordinates** (Talagrand, *A new look at independence*, Theorem 6.8, in the form used for
-Lemma 4.4.5 of *Spin Glasses*). Let `G : ℝ^J → ℝ` have convex sublevel sets and be
-`L`-Lipschitz (in the one-sided form `G q - G q' ≤ L ‖q - q'‖`) on a convex set `Ct`. If
-`valVec v x ∈ Ct` with probability `c > 0` under the product measure, then `G ∘ valVec v` has a
-median `m` such that, for every `u ≥ 0`,
-`P (u ≤ |G (valVec v x) - m|) ≤ (1 - c) + (4 / c) exp (-u² / (4 D² L²))`. -/
-theorem exists_median_measureReal_abs_sub_ge_le [Finite Ω] (hD : 0 < D)
-    (hv : ∀ j a b, |v j a - v j b| ≤ D)
-    {Ct : Set (EuclideanSpace ℝ J)} (hCt : Convex ℝ Ct) {G : EuclideanSpace ℝ J → ℝ}
-    (hG : ∀ a, Convex ℝ {q | G q ≤ a}) {L : ℝ} (hL : 0 < L)
-    (hlip : ∀ q ∈ Ct, ∀ q' ∈ Ct, G q - G q' ≤ L * ‖q - q'‖)
-    (hc : 0 < (Measure.pi ν).real {x | valVec v x ∈ Ct}) :
+/-- **Concentration around a median of a function that is quasiconvex and Lipschitz on a set**
+(the principle behind Lemma 4.4.5 of Talagrand, *Spin Glasses*). Let the `X j` be independent, each
+almost surely in an interval of length at most `w`, and let `G` be quasiconvex and `L`-Lipschitz on
+`C`. Let `c = P (X ∈ C)`. There is a number `m`, a median of `G (X)` given `X ∈ C`, such that for
+every `u ≥ 0` `P (u ≤ |G (X) - m|) ≤ (1 - c) + (4 / c) exp (-u² / (4 w² L²))`. For `c = 0` the
+right-hand side is `1` in Lean. -/
+theorem exists_median_measureReal_abs_sub_ge_le (hi : iIndepFun X P)
+    (hX : ∀ j, AEMeasurable (X j) P) (hw : 0 < w) (hwidth : ∀ j, r j - l j ≤ w)
+    (hbox : ∀ j, ∀ᵐ ω ∂P, X j ω ∈ Icc (l j) (r j)) {C : Set (EuclideanSpace ℝ J)}
+    (hCm : NullMeasurableSet {ω | WithLp.toLp 2 (fun j => X j ω) ∈ C} P)
+    {G : EuclideanSpace ℝ J → ℝ} (hG : QuasiconvexOn ℝ C G) {L : ℝ≥0}
+    (hL : LipschitzOnWith L G C) :
     ∃ m : ℝ, ∀ u : ℝ, 0 ≤ u →
-      (Measure.pi ν).real {x | u ≤ |G (valVec v x) - m|} ≤
-        (1 - (Measure.pi ν).real {x | valVec v x ∈ Ct}) +
-          4 / (Measure.pi ν).real {x | valVec v x ∈ Ct} *
-            Real.exp (-(u ^ 2 / (4 * D ^ 2 * L ^ 2))) := by
-  have := Fintype.ofFinite Ω
-  set P := Measure.pi ν with hP
-  set C : Set (J → Ω) := {x | valVec v x ∈ Ct} with hC
-  set c := P.real C with hcdef
-  have hCm : MeasurableSet C := (Set.toFinite C).measurableSet
-  have hPC0 : P C ≠ 0 := fun h => hc.ne' (by simp [hcdef, measureReal_def, h])
-  have : IsProbabilityMeasure (ProbabilityTheory.cond P C) :=
-    ProbabilityTheory.cond_isProbabilityMeasure hPC0
-  obtain ⟨m, hlo, hhi⟩ := ProbabilityTheory.exists_median (ProbabilityTheory.cond P C)
-    (f := fun x => G (valVec v x)) (measurable_of_countable _)
-  have hcond : ∀ t : Set (J → Ω), (ProbabilityTheory.cond P C).real t = c⁻¹ * P.real (C ∩ t) := by
-    intro t
-    rw [measureReal_def, ProbabilityTheory.cond_apply hCm, ENNReal.toReal_mul,
-      ENNReal.toReal_inv]
-    rfl
-  rw [hcond] at hlo hhi
-  have hlo' : c / 2 ≤ P.real {x | valVec v x ∈ Ct ∧ G (valVec v x) ≤ m} := by
-    change c / 2 ≤ P.real (C ∩ {ω | G (valVec v ω) ≤ m})
-    linarith [(le_inv_mul_iff₀ hc).1 hlo]
-  have hhi' : c / 2 ≤ P.real {x | valVec v x ∈ Ct ∧ m ≤ G (valVec v x)} := by
-    change c / 2 ≤ P.real (C ∩ {ω | m ≤ G (valVec v ω)})
-    linarith [(le_inv_mul_iff₀ hc).1 hhi]
+      P.real {ω | u ≤ |G (WithLp.toLp 2 fun j => X j ω) - m|} ≤
+        (1 - P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∈ C}) +
+          4 / P.real {ω | WithLp.toLp 2 (fun j => X j ω) ∈ C} *
+            Real.exp (-(u ^ 2 / (4 * w ^ 2 * L ^ 2))) := by
+  have := hi.isProbabilityMeasure
+  have htwo {a b : ℝ} (hab : a ≤ b) :=
+    hi.measureReal_mul_measureReal_le_of_quasiconvexOn hX hw hwidth hbox hG hL hab
+  set Z : Ω → EuclideanSpace ℝ J := fun ω => WithLp.toLp 2 fun j => X j ω
+  have hZ : AEMeasurable Z P :=
+    (WithLp.measurable_toLp 2 _).comp_aemeasurable (aemeasurable_pi_iff.2 hX)
+  set S : Set Ω := {ω | Z ω ∈ C}
+  set c := P.real S
+  rcases (measureReal_nonneg : 0 ≤ c).eq_or_lt with hc | hc
+  · exact ⟨0, fun u _ => measureReal_le_one.trans_eq (by simp [show c = 0 from hc.symm])⟩
+  -- a median of `G (X)` for the restriction of `P` to `X ∈ C`, where `G` is Lipschitz
+  obtain ⟨m, hlo, hhi⟩ := exists_median (P.restrict S) (f := fun ω => G (Z ω)) <| by
+    obtain ⟨g, hg, hgG⟩ := hL.extend_real
+    refine (hg.continuous.measurable.comp_aemeasurable hZ).restrict.congr ?_
+    filter_upwards [ae_restrict_mem₀ hCm] with ω hω using (hgG hω).symm
+  have hrestrict (t : Set Ω) : (P.restrict S).real t = P.real (S ∩ t) := by
+    rw [measureReal_def, Measure.restrict_apply₀' hCm, inter_comm, measureReal_def]
+  rw [hrestrict, hrestrict, inter_univ] at hlo hhi
+  replace hlo : c / 2 ≤ P.real {ω | Z ω ∈ C ∧ G (Z ω) ≤ m} := hlo
+  replace hhi : c / 2 ≤ P.real {ω | Z ω ∈ C ∧ m ≤ G (Z ω)} := hhi
   refine ⟨m, fun u hu => ?_⟩
-  set E := Real.exp (-(u ^ 2 / (4 * D ^ 2 * L ^ 2))) with hE
-  have hup := measureReal_mul_measureReal_le ν v hD hv hCt hG hL hlip (a := m) (b := m + u)
-    (by linarith)
-  have hlow := measureReal_mul_measureReal_le ν v hD hv hCt hG hL hlip (a := m - u) (b := m)
-    (by linarith)
-  rw [show m + u - m = u by ring] at hup
-  rw [show m - (m - u) = u by ring] at hlow
-  set Up := {x | valVec v x ∈ Ct ∧ m + u ≤ G (valVec v x)} with hUp
-  set Lo := {x | valVec v x ∈ Ct ∧ G (valVec v x) ≤ m - u} with hLo
-  have hUp' : P.real Up ≤ 2 / c * E := by
+  have hup := htwo (show m ≤ m + u by linarith)
+  have hlow := htwo (show m - u ≤ m by linarith)
+  rw [add_sub_cancel_left] at hup
+  rw [sub_sub_cancel] at hlow
+  set U := {ω | Z ω ∈ C ∧ m + u ≤ G (Z ω)}
+  set D := {ω | Z ω ∈ C ∧ G (Z ω) ≤ m - u}
+  set E := Real.exp (-(u ^ 2 / (4 * w ^ 2 * L ^ 2)))
+  have hU : P.real U ≤ 2 / c * E := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-    nlinarith [measureReal_nonneg (μ := P) (s := Up)]
-  have hLo' : P.real Lo ≤ 2 / c * E := by
+    linarith [mul_le_mul_of_nonneg_right hlo (measureReal_nonneg (μ := P) (s := U))]
+  have hD : P.real D ≤ 2 / c * E := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-    nlinarith [measureReal_nonneg (μ := P) (s := Lo)]
-  have hsub : {x | u ≤ |G (valVec v x) - m|} ⊆ Cᶜ ∪ (Up ∪ Lo) := by
-    intro x hx
-    by_cases hxC : x ∈ C
-    · right
-      have hx' : u ≤ |G (valVec v x) - m| := hx
-      rcases le_abs'.1 hx' with h | h
-      · right; exact ⟨hxC, by linarith⟩
-      · left; exact ⟨hxC, by linarith⟩
-    · left; exact hxC
-  calc P.real {x | u ≤ |G (valVec v x) - m|}
-      ≤ P.real (Cᶜ ∪ (Up ∪ Lo)) := measureReal_mono hsub
-    _ ≤ P.real Cᶜ + P.real (Up ∪ Lo) := measureReal_union_le _ _
-    _ ≤ P.real Cᶜ + (P.real Up + P.real Lo) := by
-        gcongr; exact measureReal_union_le _ _
+    linarith [mul_le_mul_of_nonneg_left hhi (measureReal_nonneg (μ := P) (s := D))]
+  have hsub : {ω | u ≤ |G (Z ω) - m|} ⊆ Sᶜ ∪ (U ∪ D) := fun ω (hω : u ≤ |G (Z ω) - m|) => by
+    by_cases hS : ω ∈ S
+    · rcases le_abs'.1 hω with h | h
+      · exact .inr (.inr ⟨hS, by linarith⟩)
+      · exact .inr (.inl ⟨hS, by linarith⟩)
+    · exact .inl hS
+  calc P.real {ω | u ≤ |G (Z ω) - m|} ≤ P.real Sᶜ + (P.real U + P.real D) :=
+        (measureReal_mono hsub).trans (measureReal_union_le _ _ |>.trans
+          (by gcongr; exact measureReal_union_le _ _))
     _ ≤ (1 - c) + (2 / c * E + 2 / c * E) := by
-        rw [probReal_compl_eq_one_sub hCm]; gcongr
+        rw [probReal_compl_eq_one_sub₀ hCm]; gcongr
     _ = (1 - c) + 4 / c * E := by ring
 
-end Median
+/-- **Concentration around a median for independent signs.** The case of
+`ProbabilityTheory.iIndepFun.exists_median_measureReal_abs_sub_ge_le` where the coordinates are
+independent signs with any laws. The interval length is `w = 2`. -/
+theorem exists_median_measureReal_abs_sub_ge_le_of_units {ζ : J → Ω → ℤˣ} (hi : iIndepFun ζ P)
+    (hζ : ∀ j, AEMeasurable (ζ j) P) {C : Set (EuclideanSpace ℝ J)} {G : EuclideanSpace ℝ J → ℝ}
+    (hG : QuasiconvexOn ℝ C G) {L : ℝ≥0} (hL : LipschitzOnWith L G C) :
+    ∃ m : ℝ, ∀ u : ℝ, 0 ≤ u →
+      P.real {ω | u ≤ |G (WithLp.toLp 2 fun j => ((ζ j ω : ℤ) : ℝ)) - m|} ≤
+        (1 - P.real {ω | WithLp.toLp 2 (fun j => ((ζ j ω : ℤ) : ℝ)) ∈ C}) +
+          4 / P.real {ω | WithLp.toLp 2 (fun j => ((ζ j ω : ℤ) : ℝ)) ∈ C} *
+            Real.exp (-(u ^ 2 / (16 * L ^ 2))) := by
+  have hm : Measurable fun ε : ℤˣ => ((ε : ℤ) : ℝ) := .of_discrete
+  have hC : NullMeasurableSet {ω | WithLp.toLp 2 (fun j => ((ζ j ω : ℤ) : ℝ)) ∈ C} P :=
+    (aemeasurable_pi_iff.2 hζ).nullMeasurableSet_preimage
+      (s := {x : J → ℤˣ | WithLp.toLp 2 (fun j => ((x j : ℤ) : ℝ)) ∈ C}) .of_discrete
+  obtain ⟨m, h⟩ := (hi.comp _ fun _ => hm).exists_median_measureReal_abs_sub_ge_le
+    (fun j => hm.comp_aemeasurable (hζ j)) two_pos (l := fun _ => -1) (r := fun _ => 1)
+    (fun _ => by norm_num)
+    (fun j => .of_forall fun ω => by rcases Int.units_eq_one_or (ζ j ω) with h | h <;> simp [h])
+    hC hG hL
+  exact ⟨m, fun u hu => (h u hu).trans_eq (by norm_num [Function.comp_def])⟩
 
-end ConvexDistance
+end ProbabilityTheory.iIndepFun

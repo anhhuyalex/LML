@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Dynamics.Consensus
+public import LeanMachineLearning.ForMathlib.Dynamics.SphereFlow
 public import Mathlib.Analysis.Calculus.Deriv.Inv
-public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Analysis.Normed.Module.Normalize
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 
@@ -30,7 +30,13 @@ linear consensus dynamics `y_i' = ∑ j, a_ij (⟪w, x_j⟫ / ⟪w, x_i⟫) (y_j
 
 * `le_inner_of_sphere_consensus`: the hemisphere is preserved.
 * `exists_forall_norm_sub_le_of_sphere_consensus`: convergence to one point, with a rate.
+* `norm_eq_one_of_sphere_consensus`: for bounded weights the points stay on the sphere.
 * `exists_forall_norm_sub_le_of_softmax_attention`: softmax weights with bounded scores.
+* `existsUnique_isIntegralCurve_softmax_attention`: global existence and uniqueness for softmax
+  weights whose scores are a continuously differentiable function of the points.
+* `exists_isIntegralCurve_softmax_attention_forall_norm_sub_le`,
+  `exists_isIntegralCurve_selfAttention_forall_norm_sub_le`: the solution from initial points in an
+  open hemisphere exists for all times, stays on the sphere and converges to one point.
 
 ## References
 
@@ -199,7 +205,35 @@ theorem exp_neg_two_mul_div_card_le_softmax {z : ι → ℝ} {R : ℝ} (hz : ∀
       gcongr
       exact neg_le_of_abs_le (hz i)
 
-omit hx ha in
+omit hx1 ha hc hw in
+/-- **The sphere is invariant.** If the weights are bounded and all points have norm one at the
+initial time, then they have norm one at all later times. -/
+theorem norm_eq_one_of_sphere_consensus {A : ℝ} (hA : ∀ t ∈ Ici s, ∀ i j, |a t i j| ≤ A)
+    (h1 : ∀ i, ‖x s i‖ = 1) {t : ℝ} (ht : t ∈ Ici s) (i : ι) : ‖x t i‖ = 1 := by
+  have hsub : Icc s t ⊆ Ici s := Icc_subset_Ici_self
+  choose B hB using fun j => isCompact_Icc.exists_bound_of_continuousOn (f := (x · j))
+    fun r hr => (hx r (hsub hr) j).continuousWithinAt.mono hsub
+  refine norm_eq_one_of_hasDerivWithinAt_sub_inner_smul (x := (x · i)) (C := ∑ j, A * B j)
+    (fun r hr => (hx r (hsub hr) i).mono hsub) (fun r hr => ?_) ⟨le_rfl, ht⟩ (h1 i) ⟨ht, le_rfl⟩
+  refine norm_sum_le_of_le _ fun j _ => ?_
+  rw [norm_smul, Real.norm_eq_abs]
+  exact mul_le_mul (hA r hr.1 i j) (hB j r hr) (norm_nonneg _)
+    ((abs_nonneg _).trans (hA r hr.1 i j))
+
+omit hx hx1 ha hc hw in
+/-- Unit vectors which move by softmax attention, with arbitrary scores `S_ij(t)`, stay on the unit
+sphere. -/
+theorem norm_eq_one_of_softmax_attention {S : ℝ → ι → ι → ℝ}
+    (hx : ∀ t ∈ Ici s, ∀ i, HasDerivWithinAt (x · i)
+      (∑ j, TauCeti.softmax (S t i) j • x t j -
+        ⟪∑ j, TauCeti.softmax (S t i) j • x t j, x t i⟫ • x t i) (Ici s) t)
+    (h1 : ∀ i, ‖x s i‖ = 1) {t : ℝ} (ht : t ∈ Ici s) (i : ι) : ‖x t i‖ = 1 := by
+  refine norm_eq_one_of_sphere_consensus (A := 1) hx (fun t _ i j => ?_) h1 ht i
+  have : Nonempty ι := ⟨i⟩
+  rw [abs_of_pos (TauCeti.softmax_pos _ j), ← TauCeti.sum_softmax (S t i)]
+  exact Finset.single_le_sum (fun k _ => (TauCeti.softmax_pos (S t i) k).le) (Finset.mem_univ j)
+
+omit hx hx1 ha in
 /-- **Clustering for softmax attention.** If the attention weights are the softmax of scores
 `S_ij(t)` bounded by `R`, then unit vectors which start in the open hemisphere around `w` converge
 to one point at the rate `c exp (-2 R)`. The scores may be `⟪Q x_i, K x_j⟫` for any bounded maps `Q`
@@ -208,12 +242,12 @@ theorem exists_forall_norm_sub_le_of_softmax_attention [Nonempty ι] {S : ℝ �
     (hx : ∀ t ∈ Ici s, ∀ i, HasDerivWithinAt (x · i)
       (∑ j, TauCeti.softmax (S t i) j • x t j -
         ⟪∑ j, TauCeti.softmax (S t i) j • x t j, x t i⟫ • x t i) (Ici s) t)
-    (hS : ∀ t ∈ Ici s, ∀ i j, |S t i j| ≤ R) (hw1 : ‖w‖ = 1) :
+    (h1 : ∀ i, ‖x s i‖ = 1) (hS : ∀ t ∈ Ici s, ∀ i j, |S t i j| ≤ R) (hw1 : ‖w‖ = 1) :
     ∃ z : H, ‖z‖ = 1 ∧ ∀ t ∈ Ici s, ∀ i,
       ‖x t i - z‖ ≤ 4 / c * Real.exp (-(c * Real.exp (-(2 * R))) * (t - s)) := by
   refine exists_forall_norm_sub_le_of_sphere_consensus (a := fun t i => TauCeti.softmax (S t i))
-    hx hx1 (fun t _ i j => (TauCeti.softmax_pos _ j).le) hc hw hw1 (Real.exp_pos _)
-    fun t ht i k _ => ?_
+    hx (fun t ht => norm_eq_one_of_softmax_attention hx h1 ht)
+    (fun t _ i j => (TauCeti.softmax_pos _ j).le) hc hw hw1 (Real.exp_pos _) fun t ht i k _ => ?_
   calc Real.exp (-(2 * R))
     _ = ∑ _j : ι, Real.exp (-(2 * R)) / Fintype.card ι := by
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_div_cancel₀]
@@ -222,18 +256,97 @@ theorem exists_forall_norm_sub_le_of_softmax_attention [Nonempty ι] {S : ℝ �
       le_min (exp_neg_two_mul_div_card_le_softmax (hS t ht i) j)
         (exp_neg_two_mul_div_card_le_softmax (hS t ht k) j)
 
-omit hx ha in
+omit hx hx1 ha in
 /-- **Clustering of the self-attention dynamics in a hemisphere.** This is the case of the scores
 `β ⟪x_i, x_j⟫`, with an explicit rate `c exp (-2 |β|)`, for every real `β`. -/
 theorem exists_forall_norm_sub_le_of_selfAttention [Nonempty ι] {β : ℝ}
     (hx : ∀ t ∈ Ici s, ∀ i, HasDerivWithinAt (x · i)
       (∑ j, TauCeti.softmax (fun j => β * ⟪x t i, x t j⟫) j • x t j -
         ⟪∑ j, TauCeti.softmax (fun j => β * ⟪x t i, x t j⟫) j • x t j, x t i⟫ • x t i) (Ici s) t)
-    (hw1 : ‖w‖ = 1) :
+    (h1 : ∀ i, ‖x s i‖ = 1) (hw1 : ‖w‖ = 1) :
     ∃ z : H, ‖z‖ = 1 ∧ ∀ t ∈ Ici s, ∀ i,
-      ‖x t i - z‖ ≤ 4 / c * Real.exp (-(c * Real.exp (-(2 * |β|))) * (t - s)) :=
-  exists_forall_norm_sub_le_of_softmax_attention (S := fun t i j => β * ⟪x t i, x t j⟫) hx1 hc hw hx
-    (fun t ht i j => by
+      ‖x t i - z‖ ≤ 4 / c * Real.exp (-(c * Real.exp (-(2 * |β|))) * (t - s)) := by
+  have hx1 (t : ℝ) (ht : t ∈ Ici s) := norm_eq_one_of_softmax_attention
+    (S := fun t i j => β * ⟪x t i, x t j⟫) hx h1 ht
+  refine exists_forall_norm_sub_le_of_softmax_attention (S := fun t i j => β * ⟪x t i, x t j⟫)
+    hc hw hx h1 (fun t ht i j => ?_) hw1
+  rw [abs_mul]
+  refine mul_le_of_le_one_right (abs_nonneg _) ?_
+  simpa [hx1 t ht] using abs_real_inner_le_norm (x t i) (x t j)
+
+omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] hx hx1 ha hc hw in
+/-- The softmax function is smooth. -/
+theorem contDiff_softmax {n : WithTop ℕ∞} : ContDiff ℝ n (TauCeti.softmax : (ι → ℝ) → ι → ℝ) := by
+  refine contDiff_pi.2 fun i => ?_
+  simp only [TauCeti.softmax_apply]
+  refine ContDiff.div (by fun_prop) (by fun_prop) fun z => ?_
+  exact (Finset.univ.sum_exp_pos ⟨i, Finset.mem_univ i⟩ z).ne'
+
+omit hx hx1 ha hc hw in
+/-- The softmax averages of the points are as smooth as the scores. -/
+theorem contDiff_softmax_attention {n : WithTop ℕ∞} {S : (ι → H) → ι → ι → ℝ}
+    (hS : ContDiff ℝ n S) : ContDiff ℝ n fun x i => ∑ j, TauCeti.softmax (S x i) j • x j :=
+  contDiff_pi.2 fun i => ContDiff.sum fun j _ =>
+    (contDiff_pi.1 (contDiff_softmax.comp (contDiff_pi.1 hS i)) j).smul
+      (contDiff_apply ℝ (fun _ => H) j)
+
+omit hx hx1 ha hc hw in
+/-- **Self-attention dynamics on the sphere are well posed.** Let the scores be a continuously
+differentiable function `S` of the points. From initial points of norm one the equation with softmax
+weights has exactly one solution on the whole time axis. -/
+theorem existsUnique_isIntegralCurve_softmax_attention {S : (ι → H) → ι → ι → ℝ}
+    (hS : ContDiff ℝ 1 S) {x₀ : ι → H} (h1 : ∀ i, ‖x₀ i‖ = 1) :
+    ∃! x : ℝ → ι → H, x 0 = x₀ ∧ IsIntegralCurve x fun _ x i =>
+      ∑ j, TauCeti.softmax (S x i) j • x j - ⟪∑ j, TauCeti.softmax (S x i) j • x j, x i⟫ • x i := by
+  have : FiniteDimensional ℝ (Submodule.span ℝ (range x₀)) := .span_of_finite ℝ (finite_range x₀)
+  exact existsUnique_isIntegralCurve_sub_inner_smul (contDiff_softmax_attention hS)
+    (.span ℝ (range x₀))
+    (fun x hx i => Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (hx j))
+    (fun i => Submodule.subset_span (mem_range_self i)) h1
+
+omit hx hx1 ha hc hw in
+/-- **Clustering from initial data.** Let `x₀` be unit vectors with `c ≤ ⟪w, x₀ i⟫` for a unit
+vector `w` and `c > 0`. Let the scores be a continuously differentiable function of the points,
+bounded by `R` on the unit sphere. Then the dynamics with softmax weights has a solution on the
+whole time axis which starts at `x₀`. Its points stay on the unit sphere and converge to one point
+at the rate `c exp (-2 R)`. -/
+theorem exists_isIntegralCurve_softmax_attention_forall_norm_sub_le [Nonempty ι]
+    {S : (ι → H) → ι → ι → ℝ} (hS : ContDiff ℝ 1 S) {R : ℝ}
+    (hR : ∀ x : ι → H, (∀ i, ‖x i‖ = 1) → ∀ i j, |S x i j| ≤ R) {x₀ : ι → H}
+    (h1 : ∀ i, ‖x₀ i‖ = 1) (hw1 : ‖w‖ = 1) (hc : 0 < c) (hw : ∀ i, c ≤ ⟪w, x₀ i⟫) :
+    ∃ x : ℝ → ι → H, x 0 = x₀ ∧
+      (IsIntegralCurve x fun _ x i => ∑ j, TauCeti.softmax (S x i) j • x j -
+        ⟪∑ j, TauCeti.softmax (S x i) j • x j, x i⟫ • x i) ∧
+      (∀ t i, ‖x t i‖ = 1) ∧
+      ∃ z : H, ‖z‖ = 1 ∧ ∀ t, 0 ≤ t → ∀ i,
+        ‖x t i - z‖ ≤ 4 / c * Real.exp (-(c * Real.exp (-(2 * R))) * t) := by
+  obtain ⟨x, ⟨hx0, hx⟩, -⟩ := existsUnique_isIntegralCurve_softmax_attention hS h1
+  subst hx0
+  have hx1 (t : ℝ) := norm_eq_one_of_isIntegralCurveOn_sub_inner_smul
+    (contDiff_softmax_attention hS).continuous ordConnected_univ (hx.isIntegralCurveOn univ)
+    (mem_univ 0) h1 (mem_univ t)
+  obtain ⟨z, hz, h⟩ := exists_forall_norm_sub_le_of_softmax_attention (s := 0)
+    (S := fun t => S (x t)) hc hw (fun t _ i => (hasDerivAt_pi.1 (hx t) i).hasDerivWithinAt) h1
+    (fun t _ => hR _ (hx1 t)) hw1
+  exact ⟨x, rfl, hx, hx1, z, hz, fun t ht i => by simpa using h t ht i⟩
+
+omit hx hx1 ha hc hw in
+/-- **Clustering of self-attention from initial data.** This is the case of the scores
+`β ⟪x_i, x_j⟫`, with the rate `c exp (-2 |β|)`, for every real `β`. -/
+theorem exists_isIntegralCurve_selfAttention_forall_norm_sub_le [Nonempty ι] (β : ℝ) {x₀ : ι → H}
+    (h1 : ∀ i, ‖x₀ i‖ = 1) (hw1 : ‖w‖ = 1) (hc : 0 < c) (hw : ∀ i, c ≤ ⟪w, x₀ i⟫) :
+    ∃ x : ℝ → ι → H, x 0 = x₀ ∧
+      (IsIntegralCurve x fun _ x i =>
+        ∑ j, TauCeti.softmax (fun j => β * ⟪x i, x j⟫) j • x j -
+          ⟪∑ j, TauCeti.softmax (fun j => β * ⟪x i, x j⟫) j • x j, x i⟫ • x i) ∧
+      (∀ t i, ‖x t i‖ = 1) ∧
+      ∃ z : H, ‖z‖ = 1 ∧ ∀ t, 0 ≤ t → ∀ i,
+        ‖x t i - z‖ ≤ 4 / c * Real.exp (-(c * Real.exp (-(2 * |β|))) * t) :=
+  exists_isIntegralCurve_softmax_attention_forall_norm_sub_le
+    (S := fun x i j => β * ⟪x i, x j⟫)
+    (contDiff_pi.2 fun i => contDiff_pi.2 fun j => contDiff_const.mul
+      ((contDiff_apply ℝ (fun _ => H) i).inner ℝ (contDiff_apply ℝ (fun _ => H) j)))
+    (fun x hx i j => by
       rw [abs_mul]
       refine mul_le_of_le_one_right (abs_nonneg _) ?_
-      simpa [hx1 t ht] using abs_real_inner_le_norm (x t i) (x t j)) hw1
+      simpa [hx] using abs_real_inner_le_norm (x i) (x j)) h1 hw1 hc hw

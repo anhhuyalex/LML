@@ -13,12 +13,16 @@ All results are over $\mathbb{R}^d$ with the standard topology.
 Compact sets are taken to be closed bounded subsets of $\mathbb{R}^d$.
 We write $\|f\|_\infty = \sup_x |f(x)|$ for the sup-norm and $\|f\|_1 = \int |f(x)| \, dx$ for the $L^1$-norm.
 
+The notes are M.~Telgarsky, \emph{Deep learning theory lecture notes}, version 2021-10-27 v0.0-e7150f2d \cite{telgarsky2021notes}, cited below as Telgarsky.
+Each statement begins with a bold tag that names the statement of the notes from which it is taken, and the original paper if the notes name one.
+
 \section{Neural network function classes}
 
 \subsection{Single hidden layer networks}
 
 \begin{definition}[Single-hidden-layer network class]\label{def:oneHiddenLayerClass}
   \lean{Approximation.OneHiddenLayer.FunctionClass}
+\litsource{Telgarsky, Section~2.2, the definition of $\mathcal F_{\sigma,d,m}$ and $\mathcal F_{\sigma,d}$ after Remark~2.4}
 Let $\sigma : \mathbb{R} \to \mathbb{R}$ be an activation function, $d \in \mathbb{N}$ an input dimension, and $m \in \mathbb{N}$ a width.
 The \emph{single-hidden-layer network class} $\mathcal{F}_{\sigma,d,m}$ is the set of functions $f : \mathbb{R}^d \to \mathbb{R}$ of the form
 \[
@@ -37,21 +41,25 @@ The \emph{unbounded-width class} is $\mathcal{F}_{\sigma,d} := \bigcup_{m \ge 0}
 
 \begin{definition}[Threshold activation]\label{def:thresholdActivation}
   \lean{NeuralNetwork.threshold}
+\litsource{Telgarsky, Proposition~2.1, the threshold nodes}
 The \emph{threshold activation} (Heaviside step function) is $\sigma_\theta : \mathbb{R} \to \mathbb{R}$ defined by $\sigma_\theta(z) = \mathbf{1}[z \ge 0]$.
 \end{definition}
 
 \begin{definition}[ReLU activation]\label{def:reluActivation}
   \lean{NeuralNetwork.relu}
+\litsource{Telgarsky, Section~2.1, the ReLU nodes of Theorem~2.1; standard definition}
 The \emph{ReLU activation} is $\sigma_\mathrm{ReLU} : \mathbb{R} \to \mathbb{R}$ defined by $\sigma_\mathrm{ReLU}(z) = \max(z, 0)$.
 \end{definition}
 
 \begin{definition}[Cosine activation]\label{def:cosActivation}
   \lean{Real.cos}
+\litsource{Telgarsky, Section~2.2, the activation $\sigma=\cos$ before Theorem~2.2}
 The \emph{cosine activation} is $\sigma_{\cos} : \mathbb{R} \to \mathbb{R}$ defined by $\sigma_{\cos}(z) = \cos(z)$.
 \end{definition}
 
 \begin{definition}[Sigmoidal activation]\label{def:sigmoidalActivation}
   \lean{Approximation.Sigmoidal}
+\litsource{Telgarsky, Theorem~2.3, the hypothesis on $\sigma$}
 A function $\sigma : \mathbb{R} \to \mathbb{R}$ is \emph{sigmoidal} if it is continuous and satisfies
 \[
   \lim_{z \to -\infty} \sigma(z) = 0
@@ -65,6 +73,7 @@ A function $\sigma : \mathbb{R} \to \mathbb{R}$ is \emph{sigmoidal} if it is con
 
 \begin{definition}[Two-hidden-layer network class]\label{def:twoHiddenLayerClass}
   \lean{Approximation.TwoHiddenLayer.FunctionClass}
+\litsource{Telgarsky, Section~2.1, the 3-layer networks of Theorem~2.1; the notation is not in the source}
 Let $\sigma : \mathbb{R} \to \mathbb{R}$, $d \in \mathbb{N}$, and let $m_1, m_2 \in \mathbb{N}$ be widths.
 The \emph{two-hidden-layer network class} $\mathcal{G}_{\sigma,d,m_1,m_2}$ is the set of functions $f : \mathbb{R}^d \to \mathbb{R}$ of the form
 \[
@@ -81,6 +90,7 @@ with parameters $c \in \mathbb{R}^{m_2}$, $V \in \mathbb{R}^{m_2 \times m_1}$, $
 
 \begin{definition}[Lipschitz function]\label{def:lipschitz}
   \lean{LipschitzWith}
+\litsource{Standard definition; used in Telgarsky, Proposition~2.1}
 A function $g : \mathbb{R} \to \mathbb{R}$ is \emph{$\rho$-Lipschitz} (with constant $\rho \ge 0$) if for all $x, y \in \mathbb{R}$,
 \[
   |g(x) - g(y)| \le \rho \, |x - y|
@@ -94,6 +104,7 @@ A function $g : \mathbb{R} \to \mathbb{R}$ is \emph{$\rho$-Lipschitz} (with cons
 
 \begin{definition}[Step-function approximant]\label{def:stepApprox}
   \lean{Approximation.Univariate.stepApprox}
+\litsource{Telgarsky, Proposition~2.1, the network $f$ in the proof}
 Let $g : \mathbb{R} \to \mathbb{R}$ be $\rho$-Lipschitz and let $\epsilon > 0$.
 Set $m := \lceil \rho / \epsilon \rceil$, and for $i \in \{0, \ldots, m-1\}$ define breakpoints $b_i := i \epsilon / \rho$ and coefficients
 \[
@@ -108,17 +119,20 @@ The \emph{step-function approximant} is
 
 \begin{lemma}[Step approximant constancy]\label{lem:stepApproxCollapse}
   \lean{Approximation.Univariate.stepApprox_collapse}
+\litsource{Telgarsky, Proposition~2.1, a step of the proof}
 The step approximant $f_\epsilon(x)$ is constant on any interval $[b_k, x]$ containing no breakpoints in its interior.
 \end{lemma}
 
 \begin{lemma}[Local Lipschitz bounds]\label{lem:absGBreakpointSubLe}
   \lean{Approximation.Univariate.abs_g_breakpoint_sub_le}
+\litsource{Telgarsky, Proposition~2.1, a step of the proof}
 For a $\rho$-Lipschitz function $g$, the difference $|g(x) - g(b_k)|$ is bounded by $\rho |x - b_k|$ across the interpolation intervals.
 \end{lemma}
 
 \begin{proposition}[Univariate folklore approximation]\label{prop:univariateFolklore}
   \uses{def:lipschitz, def:stepApprox, def:thresholdActivation, def:oneHiddenLayerClass, lem:stepApproxCollapse, lem:absGBreakpointSubLe}
   \lean{Approximation.Univariate.stepApprox_error}
+\litsource{Telgarsky, Proposition~2.1}
 Suppose $g : \mathbb{R} \to \mathbb{R}$ is $\rho$-Lipschitz.
 For any $\epsilon > 0$, the step-function approximant $f_\epsilon$ belongs to $\mathcal{F}_{\sigma_\theta, 1, \lceil \rho/\epsilon \rceil}$ and satisfies
 \[
@@ -146,6 +160,7 @@ For any $\epsilon > 0$, the step-function approximant $f_\epsilon$ belongs to $\
 
 \begin{definition}[Uniform modulus of continuity]\label{def:modulusContinuity}
   \lean{Approximation.Multivariate.uniformModulus}
+\litsource{Telgarsky, Theorem~2.1, the choice of $\delta$; standard definition}
 For a continuous function $g : \mathbb{R}^d \to \mathbb{R}$ and $\delta > 0$, the \emph{uniform modulus of continuity at scale $\delta$} is
 \[
   \omega_g(\delta) := \sup \{ |g(x) - g(x')| : \|x - x'\|_\infty \le \delta \}
@@ -156,12 +171,14 @@ We say $g$ has \emph{modulus $\epsilon$ at scale $\delta$} if $\omega_g(\delta) 
 
 \begin{definition}[Rectangle partition]\label{def:rectanglePartition}
   \lean{Approximation.Multivariate.RectanglePartition}
+\litsource{Telgarsky, Lemma~2.1, the partition $\mathcal P$}
 A \emph{$\delta$-fine rectangle partition} of a set $U \subseteq \mathbb{R}^d$ is a finite collection $\mathcal{P} = (R_1, \ldots, R_N)$ of half-open rectangles $R_i = \prod_{j=1}^d [a_{ij}, b_{ij})$ that partition $U$, with all side lengths $b_{ij} - a_{ij} \le \delta$.
 \end{definition}
 
 \begin{lemma}[Piecewise constant approximation]\label{lem:piecewiseConst}
   \uses{def:modulusContinuity, def:rectanglePartition}
   \lean{Approximation.Multivariate.piecewiseConstApprox}
+\litsource{Telgarsky, Lemma~2.1}
 Let $g : \mathbb{R}^d \to \mathbb{R}$ be continuous with modulus $\epsilon$ at scale $\delta$, and let $\mathcal{P} = (R_1, \ldots, R_N)$ be a $\delta$-fine rectangle partition of a set $U$.
 Then there exist scalars $\alpha_1, \ldots, \alpha_N$ such that the piecewise constant function $h = \sum_{i=1}^N \alpha_i \mathbf{1}_{R_i}$ satisfies
 \[
@@ -179,6 +196,7 @@ Then there exist scalars $\alpha_1, \ldots, \alpha_N$ such that the piecewise co
 \begin{definition}[Rectangle indicator network]\label{def:rectIndicatorNet}
   \lean{Approximation.Multivariate.rectIndicatorNet}
   \uses{def:reluActivation, def:twoHiddenLayerClass}
+\litsource{Telgarsky, Theorem~2.1, the functions $g_{\gamma,j}$ and $g_\gamma$ in the proof}
 Let rectangle $R = \prod_{j=1}^d [a_j, b_j) \subseteq \mathbb{R}^d$ and $\gamma > 0$.
 For each coordinate $j$, define the ``soft step'' function
 \[
@@ -197,12 +215,14 @@ and define the \emph{rectangle indicator network} as
 
 \begin{lemma}[Soft step properties]\label{lem:softStepProps}
   \lean{Approximation.Multivariate.softStep_eq_one, Approximation.Multivariate.softStep_eq_zero, Approximation.Multivariate.softStep_le_one}
+\litsource{Telgarsky, Theorem~2.1, the values of $g_{\gamma,j}$ in the proof}
 The soft step function $g_{\gamma,j}(z)$ acts as a relaxed indicator: it equals $1$ exactly on $[a_j, b_j]$, equals $0$ outside $[a_j - \gamma, b_j + \gamma]$, and is globally bounded between $0$ and $1$.
 \end{lemma}
 
 \begin{lemma}[Rectangle indicator approximation]\label{lem:rectIndicator}
   \uses{def:rectIndicatorNet, def:twoHiddenLayerClass, lem:softStepProps}
   \lean{Approximation.Multivariate.rectIndicatorNet_one, Approximation.Multivariate.rectIndicatorNet_zero, Approximation.Multivariate.rectIndicatorNet_nonneg, Approximation.Multivariate.rectIndicatorNet_le_one, Approximation.Multivariate.rectIndicatorNet_L1_error}
+\litsource{Telgarsky, Theorem~2.1, the values of $g_\gamma$ and the bound of $\|g_\gamma-\mathbf 1_{R_i}\|_1$ in the proof}
 For rectangle $R \subseteq \mathbb{R}^d$, the network $g_\gamma$ lies in $\mathcal{G}_{\sigma_\mathrm{ReLU},d,\mathcal{O}(d),1}$ (two hidden layers with $\mathcal{O}(d)$ nodes in the first layer) and satisfies:
 \begin{enumerate}
   \item $g_\gamma(x) = 1$ for $x \in R$,
@@ -222,6 +242,7 @@ Moreover, $\|g_\gamma - \mathbf{1}_R\|_1 = \mathcal{O}(\gamma)$ as $\gamma \to 0
 \begin{theorem}[Multivariate folklore approximation]\label{thm:multivariateFolklore}
   \uses{def:modulusContinuity, def:rectanglePartition, lem:piecewiseConst, lem:rectIndicator, def:twoHiddenLayerClass}
   \lean{Approximation.Multivariate.folkloreBound}
+\litsource{Telgarsky, Theorem~2.1; see Remark~\ref{rem:approx:widths}}
 Let $g : \mathbb{R}^d \to \mathbb{R}$ be continuous with modulus $\epsilon$ at scale $\delta$.
 Then there exists a function $f \in \mathcal{G}_{\sigma_\mathrm{ReLU}, d, \mathcal{O}(d/\delta^d), 1}$ (two hidden layers, $\Omega(1/\delta^d)$ total nodes) such that
 \[
@@ -243,6 +264,13 @@ Then there exists a function $f \in \mathcal{G}_{\sigma_\mathrm{ReLU}, d, \mathc
   Choose $\gamma$ small enough so that the first term is at most $\epsilon$.
 \end{proof}
 
+\begin{remark}[The widths in the multivariate construction]\label{rem:approx:widths}
+  The network $f=\sum_i\alpha_ig_\gamma(\cdot;R_i)$ of the proof has one node of the second hidden layer for each rectangle.
+  Its second width is $N$, and not $1$ as in the class named in Theorem~\ref{thm:multivariateFolklore}; the first width is $\mathcal O(dN)$.
+  Telgarsky, Theorem~2.1, states only the number $\Omega(1/\delta^d)$ of nodes. The Lean theorem asserts the existence of a network of some widths $m_1,m_2$ and gives no bound for them.
+  The class with second width $1$ in the statement must therefore be read as the class with second width $N$. The source does not claim that second width $1$ suffices, and it is not proved here.
+\end{remark}
+
 \begin{remark}[Curse of dimension]
   The number of nodes in Theorem~\ref{thm:multivariateFolklore} grows as $\Omega(1/\delta^d)$.
   For CIFAR images $d = 3072$, this is astronomically large.
@@ -258,6 +286,7 @@ Then there exists a function $f \in \mathcal{G}_{\sigma_\mathrm{ReLU}, d, \mathc
 \begin{lemma}[Cosine class closed under multiplication]\label{lem:cosClosedMult}
   \uses{def:oneHiddenLayerClass, def:cosActivation}
   \lean{Approximation.Universal.cos_mul_mem}
+\litsource{Telgarsky, Section~2.2, the product formula before Theorem~2.2; Hornik, Stinchcombe and White 1989}
 $\mathcal{F}_{\cos,d}$ is closed under pointwise multiplication: if $f, g \in \mathcal{F}_{\cos,d}$, then $fg \in \mathcal{F}_{\cos,d}$.
 \end{lemma}
 
@@ -274,6 +303,7 @@ $\mathcal{F}_{\cos,d}$ is closed under pointwise multiplication: if $f, g \in \m
 \begin{lemma}[Exponential class closed under multiplication]\label{lem:expClosedMult}
   \uses{def:oneHiddenLayerClass}
   \lean{Approximation.Universal.exp_mul_mem}
+\litsource{Telgarsky, Lemma~2.3, step~4 of the proof}
 $\mathcal{F}_{\exp,d}$ (the function class with activation $\sigma = \exp$) is closed under pointwise multiplication.
 \end{lemma}
 
@@ -288,6 +318,7 @@ $\mathcal{F}_{\exp,d}$ (the function class with activation $\sigma = \exp$) is c
 
 \begin{theorem}[Stone-Weierstrass]\label{thm:stoneWeierstrass}
   \lean{ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints}
+\litsource{Telgarsky, Theorem~2.2, for a compact Hausdorff space instead of $[0,1]^d$; he cites Folland 1999, Theorem~4.45}
 Let $S$ be a compact Hausdorff space and $\mathcal{F}$ a subalgebra of $C(S, \mathbb{R})$ that separates points and contains a non-vanishing function.
 Then $\mathcal{F}$ is dense in $C(S, \mathbb{R})$ in the sup-norm topology.
 \end{theorem}
@@ -299,6 +330,7 @@ Then $\mathcal{F}$ is dense in $C(S, \mathbb{R})$ in the sup-norm topology.
 
 \begin{definition}[Universal approximator]\label{def:universalApprox}
   \lean{Approximation.Universal.IsUniversal}
+\litsource{Telgarsky, Definition~2.1, here for all compact sets at once}
 A function class $\mathcal{F}$ is a \emph{universal approximator over compact sets} if for every compact $S \subseteq \mathbb{R}^d$, every continuous $g : S \to \mathbb{R}$, and every $\epsilon > 0$, there exists $f \in \mathcal{F}$ with
 \[
   \sup_{x \in S} |f(x) - g(x)| \le \epsilon
@@ -308,12 +340,14 @@ A function class $\mathcal{F}$ is a \emph{universal approximator over compact se
 
 \begin{lemma}[Cosine class separates points]\label{lem:cosSeparatesPoints}
   \lean{Approximation.Universal.cos_separates_points, Approximation.Universal.cos_nonvanishing, Approximation.Universal.cos_one_mem}
+\litsource{Telgarsky, Lemma~2.2, steps~2 and~3 of the proof}
 The cosine class $\mathcal{F}_{\cos,d}$ contains the constant $1$, is nowhere vanishing, and strongly separates points: for any $x \ne x'$, there exists $f \in \mathcal{F}_{\cos,d}$ such that $f(x) \ne f(x')$.
 \end{lemma}
 
 \begin{lemma}[Cosine class is universal]\label{lem:cosUniversal}
   \uses{def:oneHiddenLayerClass, def:cosActivation, def:universalApprox, lem:cosClosedMult, thm:stoneWeierstrass, lem:cosSeparatesPoints}
   \lean{Approximation.Universal.cos_isUniversal}
+\litsource{Telgarsky, Lemma~2.2; Hornik, Stinchcombe and White 1989}
 $\mathcal{F}_{\cos,d}$ is a universal approximator over compact sets.
 \end{lemma}
 
@@ -329,12 +363,14 @@ $\mathcal{F}_{\cos,d}$ is a universal approximator over compact sets.
 
 \begin{lemma}[Exponential class separates points]\label{lem:expSeparatesPoints}
   \lean{Approximation.Universal.exp_separates_points, Approximation.Universal.exp_one_mem}
+\litsource{Telgarsky, Lemma~2.3, steps~2 and~3 of the proof}
 Similarly, the exponential class $\mathcal{F}_{\exp,d}$ contains the constant $1$ and strongly separates points.
 \end{lemma}
 
 \begin{lemma}[Exponential class is universal]\label{lem:expUniversal}
   \uses{def:oneHiddenLayerClass, def:universalApprox, lem:expClosedMult, thm:stoneWeierstrass, lem:expSeparatesPoints}
   \lean{Approximation.Universal.exp_isUniversal}
+\litsource{Telgarsky, Lemma~2.3}
 $\mathcal{F}_{\exp,d}$ is a universal approximator over compact sets.
 \end{lemma}
 
@@ -346,6 +382,7 @@ $\mathcal{F}_{\exp,d}$ is a universal approximator over compact sets.
 \begin{theorem}[Universal approximation for sigmoidal activations]\label{thm:universalSigmoidal}
   \uses{def:sigmoidalActivation, def:universalApprox, lem:cosUniversal}
   \lean{Approximation.Universal.sigmoidal_isUniversal}
+\litsource{Telgarsky, Theorem~2.3; Hornik, Stinchcombe and White 1989}
 Let $\sigma$ be a sigmoidal activation.
 Then $\mathcal{F}_{\sigma,d}$ is a universal approximator over compact sets.
 \end{theorem}
@@ -362,6 +399,7 @@ Then $\mathcal{F}_{\sigma,d}$ is a universal approximator over compact sets.
 \begin{corollary}[ReLU universal approximation]\label{cor:reluUniversal}
   \uses{def:reluActivation, def:universalApprox, thm:universalSigmoidal}
   \lean{Approximation.Universal.relu_isUniversal}
+\litsource{Telgarsky, Remark~2.6, first item}
 $\mathcal{F}_{\sigma_\mathrm{ReLU},d}$ is a universal approximator over compact sets.
 In particular, the function $z \mapsto \sigma_\mathrm{ReLU}(z) - \sigma_\mathrm{ReLU}(z-1)$ is sigmoidal-like after reparametrization.
 \end{corollary}
@@ -375,18 +413,28 @@ In particular, the function $z \mapsto \sigma_\mathrm{ReLU}(z) - \sigma_\mathrm{
 \begin{corollary}[Cybenko duality]\label{cor:cybenkoDuality}
   \uses{def:sigmoidalActivation}
   \lean{Approximation.Universal.cybenko_duality}
+\litsource{Compare Cybenko 1989, as described in Telgarsky, Remark~2.7, first item; the text of Cybenko was not checked; see Remark~\ref{rem:approx:cybenko}}
 A continuous activation function $\sigma$ is universal if and only if the only signed Radon measure $\mu$ satisfying $\int \sigma(w^\top x + b) d\mu(x) = 0$ for all $w,b$ is the zero measure.
 \end{corollary}
 
 \begin{corollary}[Leshno's theorem]\label{cor:leshnoUniversal}
   \lean{Approximation.Universal.leshno_isUniversal_iff_not_polynomial}
+\litsource{Leshno, Lin, Pinkus and Schocken 1993, as quoted in Telgarsky, Remark~2.6, third item, and Remark~2.7; the text of the paper was not checked; see Remark~\ref{rem:approx:cybenko}}
 A continuous activation function $\sigma$ is universal if and only if $\sigma$ is not a polynomial.
 \end{corollary}
+
+\begin{remark}[The statements of Cybenko and Leshno]\label{rem:approx:cybenko}
+  In Corollary~\ref{cor:cybenkoDuality} the measures $\mu$ are finite signed measures on a fixed compact set, and universality refers to that set.
+  The Lean declaration \texttt{cybenko\_duality} does not contain the duality criterion. Its statement is that $\mathcal F_{\sigma,d}$ is universal for every sigmoidal $\sigma$, which is Theorem~\ref{thm:universalSigmoidal}.
+  Corollary~\ref{cor:leshnoUniversal} needs $d\ge1$. For $d=0$ the domain is one point, and the nonzero polynomial $\sigma=1$ is universal. The Lean statement \texttt{leshno\_isUniversal\_iff\_not\_polynomial} has no hypothesis on $d$, so it is false. In detail, for $d=0$ and $\sigma=1$ the class contains every constant $a\cdot\sigma(0+b)=a$, and every function on a point is constant; so the class is universal, although $\sigma$ is a polynomial.
+  The corrected statement has the hypothesis $d\ge1$. The Lean proof is \texttt{sorry}.
+\end{remark}
 
 \section{Integral representations (Infinite-width limits)}\label{sec:infiniteWidth}
 
 \begin{theorem}[Univariate integral representation]\label{thm:univariateIntegralRep}
   \lean{Approximation.InfiniteWidth.univariateIntegralRep}
+\litsource{Compare Telgarsky, Proposition~3.1 (threshold activation on $[0,1]$); see Remark~\ref{rem:approx:repeated}}
 Any sufficiently smooth univariate function can be represented as an infinite-width limit (an integral) over a continuum of neurons. Specifically, there exists a signed measure $\nu$ on the parameter space such that
 \[
   f(x) = \int_{\Omega} a(w,b) \sigma(w^\top x + b) \, d\nu(w,b)
@@ -394,17 +442,25 @@ Any sufficiently smooth univariate function can be represented as an infinite-wi
 \]
 \end{theorem}
 
+\begin{remark}[Statements repeated in the next chapter]\label{rem:approx:repeated}
+  This section and the next two are a summary of Chapter~\ref{chap:barron}, with the same Lean declarations.
+  The Lean declaration of Theorem~\ref{thm:univariateIntegralRep} is Proposition~\ref{prop:univariateIntegralRep}: the function is defined on $[0,1]$, vanishes at $0$, and the activation is the threshold. No source was found for a representation of a univariate function with an arbitrary activation, as the text of the theorem suggests.
+  Theorem~\ref{thm:maureySampling} is Lemma~\ref{lem:maureySampling} together with Lemma~\ref{lem:maureySamplingExistence}.
+\end{remark}
+
 \section{Maurey sampling}\label{sec:maureySampling}
 
 Maurey's empirical method shows that elements of the convex hull of a symmetric set can be efficiently approximated by finite sums.
 
 \begin{lemma}[Barycenter properties]\label{lem:barycenterProps}
   \lean{Approximation.Sampling.sum_weight_inner_barycenter_sub_eq_zero, Approximation.Sampling.sum_weight_norm_sub_barycenter_sq}
+\litsource{Telgarsky, Lemma~3.1, the variance identity in the proof}
 For a convex combination $X = \sum \alpha_i z_i$, the expected error of a single random sample matches the variance, leading to the fundamental identity bounding the squared norm of the difference.
 \end{lemma}
 
 \begin{theorem}[Maurey sampling bounds]\label{thm:maureySampling}
   \lean{Approximation.Sampling.maureySampling, Approximation.Sampling.maureySamplingExistence}
+\litsource{Telgarsky, Lemma~3.1, with the term $-\|X\|^2$ of its proof; attributed there to Maurey (Pisier 1980)}
 If a function $f$ lies in the convex hull of a symmetric dictionary $\mathcal{D}$ bounded by $C$, then for any $m \ge 1$, there exists a sparse approximation $f_m = \frac{1}{m} \sum_{i=1}^m g_i$ with $g_i \in \mathcal{D}$ such that
 \[
   \|f - f_m\|^2 \le \frac{C^2 - \|f\|^2}{m}
@@ -414,8 +470,9 @@ If a function $f$ lies in the convex hull of a symmetric dictionary $\mathcal{D}
 
 \section{Barron's approximation theorem}\label{sec:barron}
 
-\begin{definition}[Barron class]\label{def:barronClass}
+\begin{definition}[Barron class]\label{def:approx:barronClass}
   \lean{Approximation.BarronNorm.BarronClass}
+\litsource{Telgarsky, Definition~3.1, up to the factor $2\pi$; Barron 1993}
 A function $f : \mathbb{R}^d \to \mathbb{R}$ belongs to the Barron class with constant $C$ if its Fourier transform $\hat{f}$ satisfies
 \[
   \int_{\mathbb{R}^d} \|w\| |\hat{f}(w)| \, dw \le C
@@ -424,8 +481,9 @@ A function $f : \mathbb{R}^d \to \mathbb{R}$ belongs to the Barron class with co
 \end{definition}
 
 \begin{theorem}[Barron's theorem]\label{thm:barronTheorem}
-  \uses{def:barronClass, thm:maureySampling}
+  \uses{def:approx:barronClass, thm:maureySampling}
   \lean{Approximation.BarronNorm.barronTheorem}
+\litsource{Barron 1993; the text and the number of the statement were not checked; compare Telgarsky, Example~3.1, item~2; see Remark~\ref{rem:approx:barron}}
 Let $f$ be a function in the Barron class with constant $C$. For any $m \ge 1$ and any compact domain $U$ contained in the ball of radius $r$, there exists a single-hidden-layer network $f_m \in \mathcal{F}_{\sigma, d, m}$ such that
 \[
   \int_U (f(x) - f_m(x))^2 \, dx \le \frac{(2rC)^2}{m}
@@ -433,3 +491,26 @@ Let $f$ be a function in the Barron class with constant $C$. For any $m \ge 1$ a
 \]
 Importantly, this rate $\mathcal{O}(1/m)$ is independent of the dimension $d$, overcoming the curse of dimensionality present in Theorem~\ref{thm:multivariateFolklore}.
 \end{theorem}
+
+\begin{remark}[Two normalisations of the Barron class]\label{rem:approx:barron-class}
+  Definition~\ref{def:approx:barronClass} has the integral $\int\|w\|\,|\widehat f(w)|\,dw$ without the factor $2\pi$. The Lean definition and Definition~\ref{def:barronClass} of Chapter~\ref{chap:barron} use $2\pi\int\|w\|\,|\widehat f(w)|\,dw$. So the constant $C$ of this section corresponds to the constant $2\pi C$ there.
+\end{remark}
+
+\begin{remark}[Lean status of this chapter]\label{rem:approx:lean-status}
+  The following Lean statements have a proof that contains \texttt{sorry}, or that uses such a statement.
+  \begin{itemize}
+    \item \texttt{leshno\_isUniversal\_iff\_not\_polynomial} is false for $d=0$, see Remark~\ref{rem:approx:cybenko}.
+    \item \texttt{sigmoidal\_isUniversal}, \texttt{relu\_isUniversal} and \texttt{cybenko\_duality} are open. No error was found in the statements, but the third repeats the first.
+    \item \texttt{folkloreBound}, together with the two lemmas \texttt{rectIndicatorNet\_mem\_FunctionClass} and \texttt{sum\_rectIndicatorNet\_mem\_FunctionClass}, is open. It gives no bound for the widths, see Remark~\ref{rem:approx:widths}.
+    \item \texttt{univariateSamplingBound} is open.
+    \item \texttt{barronTheorem} is open, and \texttt{barronSamplingBound} uses it, see Remark~\ref{rem:barron:lean-status}.
+  \end{itemize}
+\end{remark}
+
+\begin{remark}[The measure in Barron's theorem]\label{rem:approx:barron}
+  Theorem~\ref{thm:barronTheorem} needs a probability measure $P$ on $U$ in place of $\mathrm dx$, as in Telgarsky, Example~3.1, item~2, where $r=1$, the units are thresholds and the function approximated is $f-f(0)$.
+  For the Lebesgue measure the inequality is false. Let $d=3$, $m=1$, $f_s(x)=e^{-\|x\|^2/s^2}$, and let $U$ be the ball of radius $r=s$.
+  By scaling, the constant of $f_s$ is $C_1/s$, where $C_1$ is the constant of $f_1$, so the right side $(2rC)^2$ does not depend on $s$. The left side is $s^3$ times the squared distance in $L^2$ of the unit ball between $f_1$ and a function of the form $a\,\sigma(w^\top x+b)$.
+  This distance is bounded below by a positive number, because every $L^2$ limit of functions of one linear form is a function of one linear form, and $f_1$ is not. So the inequality fails for large $s$.
+  The Lean declaration named in the theorem is the integral representation of Theorem~\ref{thm:barronRepresentation}, and not this bound. The bound for finite width is Corollary~\ref{cor:barronSamplingBound}.
+\end{remark}

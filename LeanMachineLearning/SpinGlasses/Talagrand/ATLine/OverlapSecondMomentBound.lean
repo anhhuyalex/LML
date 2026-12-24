@@ -14,7 +14,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKSpinProdu
 /-!
 # Means of the overlap and of one spin at rate `1 / N`, uniformly near a point
 
-Let `h > 0`, let `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition.
+Let `h ≠ 0`, let `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition.
 For all solutions `(β', h', q')` of the fixed point equation near `(β, h, q)` and for every number
 `N` of spins, the means of `R₁₂²` and of one spin differ from their replica symmetric values by at
 most `C / N`. These two numbers are the partial derivatives of the free energy, up to simple
@@ -37,13 +37,13 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
-/-- **The overlap and the magnetization at rate `1 / N`, locally uniformly.** Let `h > 0`, let
+/-- **The overlap and the magnetization at rate `1 / N`, locally uniformly.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition. There is a constant
 `C` such that, for every `N` and for all solutions `(β', h', q')` of the fixed point equation in a
 neighbourhood of `(β, h, q)`, the SK model with `N + 1` spins at `(β', h')` satisfies
 `|𝔼 ⟨R₁₂²⟩ - q'²| ≤ C / (N + 1)` and `|𝔼 ⟨σ_{N+1}⟩ - 𝔼 tanh (β' √q' Z + h')| ≤ C / (N + 1)`. -/
 theorem exists_eventually_abs_sk_avg_overlap_sq_sub_le_of_almeidaThouless_lt_one {β h q : ℝ}
-    (hh : 0 < h) (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hh : h ≠ 0) (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
     (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
     ∃ C ≥ 0, ∀ᶠ x : ℝ × ℝ × ℝ in 𝓝 (β, h, q),
       ∫ z, Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2 →

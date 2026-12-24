@@ -519,7 +519,8 @@ weighted sums below assume (gate G2 of the plan: explicit hypotheses with the sa
   Real.integral_comp_exp_neg_mul_mul_exp_neg, Real.integral_comp_exp_neg_mul_div_one_add,
   Real.integral_mul_exp_neg_mul_div_one_add}
 \leanok
-\talsource{Not in the book; needed for the energy term missing in (7.13)}
+\litsource{No source found for this form; auxiliary for Proposition~\ref{prop:sg-tal:assign-extra-row-limit},
+towards the energy term that is missing in Talagrand, Volume~I, (7.13)}
 For $0\le a\le1$ and $t\ge0$ let
 $g_{(a)}(t)=\int_a^1(-\log y)\,\dfrac{t}{1+ty}\,\mathrm dy$, and let $g=g_{(0)}$.
 \begin{enumerate}
@@ -1562,7 +1563,8 @@ most $(r+s)/|T|$ by Step~2. The second part has total mass $s/|T|$ and cost at m
   SpinGlasses.tendsto_lintegral_transportCost_empirical_colRatio_of_row_removed}
 \leanok
 \uses{lem:sg-tal:assign-remove-rows-cols, lem:sg-tal:assign-transport-basic}
-\talsource{Not in the book; needed for the energy term missing in (7.13)}
+\litsource{No source found for this form; auxiliary for Proposition~\ref{prop:sg-tal:assign-extra-row-limit}.
+The concentration of the empirical measure is Talagrand, Volume~I, Theorem~7.5.1}
 Let $\alpha\ge0$, $\beta\ge0$ and $M(N)=\lfloor N(1+\alpha)\rfloor$. Let $\rho_N$ be finite measures and
 $\mu$ a measure with
 \[
@@ -1655,6 +1657,8 @@ hold because $1/s\ge0$ and $0\le1/(1+s)\le1$ for $s\in[0,\infty]$.
 \leanok
 \uses{def:sg-tal:assign-poisson-operators, thm:sg:poisson-sum-transforms,
   lem:sg:poisson-campbell}
+\talsource{(7.9)--(7.10), for the sums in the denominators; the finiteness and the characteristic function are
+not discussed there}
 Let $\eta$ be a probability measure on $[0,\infty)$ and let $S_\gamma=\sum_iY_ie^{-\gamma\xi_i}$ be the sum
 of Definition~\ref{def:sg-tal:assign-poisson-operators}.
 \begin{enumerate}
@@ -2942,7 +2946,8 @@ rows of $a'$ and the row $x$ together are a system with $n+1$ rows and $m$ colum
   SpinGlasses.mul_meanCost_succ_eq}
 \leanok
 \uses{def:sg-tal:assign-embedding-sum}
-\talsource{Not in the book; (7.21) is used. Needed for the energy term missing in (7.13)}
+\litsource{No source found for this form; it follows from the expansion along a row, Talagrand, Volume~I,
+(7.21), and is auxiliary for Theorem~\ref{thm:sg-tal:assign-energy-limit}}
 Let $n\le m$ and $\gamma\ge0$, and let $h$ be a measurable function that is bounded almost surely under the
 law of one weight. Let $a$ be a matrix of weights with $n+1$ rows, $m$ columns and scale $\gamma$. Then
 \[
@@ -2978,8 +2983,8 @@ theorem applies. All $n+1$ rows give the same expectation.
 \leanok
 \uses{lem:sg-tal:assign-log-kernel-integral, prop:sg-tal:assign-prop-7-6-2, lem:sg-tal:assign-lemma-7-4-8,
   prop:sg-tal:assign-empirical-row-removed, lem:sg-tal:assign-transport-basic}
-\talsource{Not in the book; needed for the energy term missing in (7.13). Paper notes, Section~9,
-  Steps~1--5}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}. The
+derivation is in Section~9, Steps~1--5, of the notes named in the introduction of this chapter}
 Let $k\ge0$ be a function on $[0,1]$, continuous on $(0,1]$, with $\int_0^1k(y)\,\mathrm dy\le1$. For
 $t\ge0$ put
 \[
@@ -3049,7 +3054,8 @@ the claim.
 \lean{SpinGlasses.integral_log_one_add_mul_eq}
 \leanok
 \uses{prop:sg-tal:assign-extra-row-limit, lem:sg-tal:assign-extra-row}
-\talsource{Not in the book; paper notes, Section~9, Step~6}
+\litsource{No source found for this identity; auxiliary for Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}. The
+derivation is in Section~9, Step~6, of the notes named in the introduction of this chapter}
 Let $\mu$ and $\nu$ be as in Proposition~\ref{prop:sg-tal:assign-extra-row-limit}. Then
 \[
   \iint\log(1+xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v)=\frac\beta{1+\alpha}.
@@ -3067,7 +3073,9 @@ $\gamma/m$, which tends to $\beta/(1+\alpha)$.
 \lean{SpinGlasses.tendsto_mul_meanCost}
 \leanok
 \uses{prop:sg-tal:assign-extra-row-limit, lem:sg-tal:assign-extra-row}
-\talsource{Not in the book; paper notes, Section~9, Step~7}
+\litsource{No source found for this limit; it gives the energy term that is missing in Talagrand, Volume~I,
+(7.13) (Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}). The derivation is in Section~9, Step~7, of the notes named
+in the introduction of this chapter}
 Let $\mu$ and $\nu$ be as in Proposition~\ref{prop:sg-tal:assign-extra-row-limit}, and let $s\ge0$ be a
 fixed integer. Suppose that the hypothesis on $\eta_n$ holds for $r=s+1$. Then
 \[

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCosh
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
@@ -212,8 +213,7 @@ theorem integrable_log_sk_partition_random_field (hμ : Integrable (fun x => x) 
       ((Measure.pi fun _ : Fin N => μ).prod (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) :=
   integrable_log_sum_exp fun σ =>
     (((hasGaussianLaw_sk_pair_field N c).eval σ).integrable.comp_snd _).add
-      ((integrable_finsetSum _ fun i _ => ((measurePreserving_eval (fun _ : Fin N => μ)
-        i).integrable_comp_of_integrable hμ).mul_const _).comp_fst _)
+      ((integrable_sum_comp_eval fun i => hμ.mul_const ((σ i : ℤ) : ℝ)).comp_fst _)
 
 /-- **Averaging the decoupled free energy over i.i.d. site fields.**  For fields `hᵢ` i.i.d. of law
 `μ` with a finite first moment,
@@ -252,9 +252,8 @@ theorem integral_log_sk_partition_random_field_le (hμ : Integrable (fun x => x)
   have hsite : Integrable (fun h : Fin N → ℝ => (N : ℝ)⁻¹ * ∑ i, (Real.log 2 +
       ∫ x, Real.log (Real.cosh (β * √q * x + h i)) ∂(gaussianReal 0 1)))
       (Measure.pi fun _ : Fin N => μ) :=
-    (integrable_finsetSum _ fun i _ => (integrable_const _).add
-      (integrable_comp_eval (μ := fun _ : Fin N => μ) (i := i)
-        (integrable_log_cosh_affine_prod hμ _).integral_prod_left)).const_mul _
+    (integrable_sum_comp_eval fun _ => (integrable_const _).add
+      (integrable_log_cosh_affine_prod hμ _).integral_prod_left).const_mul _
   rw [integral_prod _ hint, ← integral_const_mul,
     ← integral_inv_mul_sum_log_cosh_site_field μ hμ hN]
   calc _ ≤ ∫ h : Fin N → ℝ, ((N : ℝ)⁻¹ * ∑ i, (Real.log 2 +

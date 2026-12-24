@@ -226,19 +226,21 @@ section SK
 
 open scoped Classical in
 /-- **Theorem 1.4.15 (Talagrand): the SK Gibbs measure is asymptotically a product measure on a
-finite number of spins.**  For `β² < 1/4` at the fixed point `q = 𝔼 tanh² (β √q z + h)`, let
-`G_{N,n}({η}) = G_N{σ ; σᵢ = ηᵢ for i < n}` be the law of the first `n` spins and
-`μ_n({η}) = ∏ᵢ (1 + ηᵢ ⟨σᵢ⟩) / 2` the product measure with the same one-site means.  Then
-`𝔼 ‖G_{N,n} - μ_n‖² ≤ K(n) / N`, where `‖⋅‖` is the total variation distance
-`∑_η |G_{N,n}({η}) - μ_n({η})|` and `K(n) = 4^n spinDecorrConst n K`. -/
+finite number of spins.** For `β² < 1/4` at the fixed point `q = 𝔼 tanh² (β √q z + h)` and `n`
+distinct sites `ι i`, let `G_{N,n}({η}) = G_N{σ ; σ_{ι i} = ηᵢ for i < n}` be the law of the spins
+at these sites and `μ_n({η}) = ∏ᵢ (1 + ηᵢ ⟨σ_{ι i}⟩) / 2` the product measure with the same one-site
+means. Then `𝔼 ‖G_{N,n} - μ_n‖² ≤ K(n) / N`, where `‖⋅‖` is the total variation distance `∑_η
+|G_{N,n}({η}) - μ_n({η})|` and `K(n) = 4^n spinDecorrConst n K`. The bound does not depend on the
+sites. -/
 theorem sk_gibbs_marginal_totalVariation_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
     (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (hβ : β ^ 2 < 1 / 4) {n : ℕ} (hn : n ≤ N) :
+    (hβ : β ^ 2 < 1 / 4) {n : ℕ} (ι : Fin n → Fin N)
+    (hι : Function.Injective ι) :
     ∫ g : FinPairs N → ℝ, (∑ η : Fin n → ℤˣ,
         |(Measure.count.tilted fun a => (Real.sqrt N)⁻¹ * β *
             (∑ p : FinPairs N, g p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
-            h * ∑ i, ((a i : ℤ) : ℝ)).real {σ : Fin N → ℤˣ | ∀ i, σ (Fin.castLE hn i) = η i} -
-          ∏ i, (1 + ((η i : ℤ) : ℝ) * ∫ σ : Fin N → ℤˣ, ((σ (Fin.castLE hn i) : ℤ) : ℝ)
+            h * ∑ i, ((a i : ℤ) : ℝ)).real {σ : Fin N → ℤˣ | ∀ i, σ (ι i) = η i} -
+          ∏ i, (1 + ((η i : ℤ) : ℝ) * ∫ σ : Fin N → ℤˣ, ((σ (ι i) : ℤ) : ℝ)
             ∂(Measure.count.tilted fun a => (Real.sqrt N)⁻¹ * β *
               (∑ p : FinPairs N, g p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
               h * ∑ i, ((a i : ℤ) : ℝ))) / 2|) ^ 2
@@ -259,12 +261,12 @@ theorem sk_gibbs_marginal_totalVariation_le {N : ℕ} (hN : 0 < N) (β h q : ℝ
     (ξ := fun (i : Fin N) (σ : Fin N → ℤˣ) => ((σ i : ℤ) : ℝ))
     (w := fun g σ => Real.exp (E g σ) / ∑ b, Real.exp (E g b)) hN hξ hw0 hw1 hwm
     (fun π => Equiv.arrowCongr π.symm (Equiv.refl ℤˣ)) (fun π i σ => by simp) hsym hq
-    (Fin.castLE hn) (Fin.castLE_injective hn)
+    ι hι
   have hov' := sk_expected_sq_overlap_le_weights hN β h q hfix hβ E hE
   have hcyl : ∀ (g : FinPairs N → ℝ) (η : Fin n → ℤˣ),
-      (Measure.count.tilted (E g)).real {σ : Fin N → ℤˣ | ∀ i, σ (Fin.castLE hn i) = η i} =
+      (Measure.count.tilted (E g)).real {σ : Fin N → ℤˣ | ∀ i, σ (ι i) = η i} =
       ∑ σ, Real.exp (E g σ) / (∑ b, Real.exp (E g b)) *
-        (if ∀ i, ((σ (Fin.castLE hn i) : ℤ) : ℝ) = ((η i : ℤ) : ℝ) then 1 else 0) := fun g η => by
+        (if ∀ i, ((σ (ι i) : ℤ) : ℝ) = ((η i : ℤ) : ℝ) then 1 else 0) := fun g η => by
     rw [← integral_indicator_one (Set.toFinite _).measurableSet, integral_count_tilted_smul]
     simp only [smul_eq_mul]
     refine Finset.sum_congr rfl fun σ _ => ?_

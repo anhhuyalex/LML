@@ -232,19 +232,6 @@ theorem measurable_integral_exp_cavityPath (hu : Measurable u) (q : ℝ) :
     Real.measurable_exp.comp (hu.comp (by fun_prop))
   exact (hj.stronglyMeasurable.integral_prod_right' (ν := gaussianReal 0 1)).measurable
 
-/-- Measurability of `z ↦ ∫ ξ, u'(√q z + √(1 - q) ξ) exp (u (√q z + √(1 - q) ξ)) ∂𝒩(0, 1)` for
-measurable `u`. -/
-theorem measurable_integral_deriv_mul_exp_cavityPath (hu : Measurable u) (q : ℝ) :
-    Measurable fun z : ℝ =>
-      ∫ ξ : ℝ, deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ) *
-        Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1 := by
-  have hj : Measurable fun p : ℝ × ℝ =>
-      deriv u (Real.sqrt q * p.1 + Real.sqrt (1 - q) * p.2) *
-        Real.exp (u (Real.sqrt q * p.1 + Real.sqrt (1 - q) * p.2)) :=
-    ((measurable_deriv u).comp (by fun_prop)).mul
-      (Real.measurable_exp.comp (hu.comp (by fun_prop)))
-  exact (hj.stronglyMeasurable.integral_prod_right' (ν := gaussianReal 0 1)).measurable
-
 /-- Pointwise bound on the cavity-path log-partition function: if `|u x| ≤ B`, then
 `|log ∫ ξ, exp (u (√q z + √(1 - q) ξ)) ∂𝒩(0, 1)| ≤ B`. -/
 theorem abs_log_integral_exp_cavityPath_le {B : ℝ} (hu : Measurable u) (hB : ∀ x, |u x| ≤ B)

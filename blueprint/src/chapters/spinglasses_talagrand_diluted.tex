@@ -467,7 +467,7 @@ Banach-space form and $(n+1)^k\le2^{k-1}(n^k+1)$.
     ProbabilityTheory.integral_sq_mul_pow_sub_one_poissonMeasure}
   \leanok
   \uses{lem:sg-tal:diluted-chen-stein}
-\talsource{Not stated in the book; planned for the Poisson-mean derivatives of Section~6.5}
+\talsource{Appendix~A.10, (A.63); the other two formulas are derivatives of it}
 Let $r$ have law $\mathrm{Po}(\lambda)$ and $x\in\mathbb R$. Then
 $\mathrm Ex^r=e^{\lambda(x-1)}$, $\mathrm E\,rx^{r-1}=\lambda e^{\lambda(x-1)}$ and
 $\mathrm E\,r^2x^{r-1}=\lambda(1+\lambda x)e^{\lambda(x-1)}$.
@@ -2453,6 +2453,7 @@ independent, that is the image of $\mathrm{Po}(\gamma)\otimes\nu^{\otimes\mathbb
     MeasureTheory.Measure.ae_forall_mem_prod_prod_infinitePi}
   \leanok
   \uses{def:sg-tal:diluted-field-operator}
+\talsource{Section~6.3, the random variable (6.51) and its law; measurability is implicit there}
 Let $\theta$ be jointly measurable. Then $(r,t,X)\mapsto F(r,t,X)$ is measurable, also when $X$ is
 replaced by $g\circ z$ for a measurable $g$ and $z$ is a coordinate of a larger disorder. For means in
 $[-1,1]$, $|F|\le1$. If $\mu$ is a probability measure concentrated on $[-1,1]$, then so is
@@ -5398,6 +5399,7 @@ Lemma 6.7.6 (open).
   \lean{ProbabilityTheory.integrable_and_integral_exp_mul_sq_add_mul_gaussianReal_zero,
     ProbabilityTheory.integrable_abs_and_integral_abs_gaussianReal_le}
   \leanok
+\talsource{Appendix~A.3, (A.11); the bound for $\mathrm E|g|$ is elementary}
 For $g\sim\mathcal N(0,v)$ and $lv<1/2$, $\mathrm E\exp(lg^2+cg)=(1-2lv)^{-1/2}\exp\bigl(c^2v/(2(1-2lv))\bigr)$, and $\mathrm E|g|\le2e^{v/2}$.
 \end{lemma}
 
@@ -5414,6 +5416,7 @@ which replaces $l,c$ by $lv,c\sqrt v$. For the first moment, $|x|\le e^x+e^{-x}$
     ProbabilityTheory.exists_integral_exp_mul_abs_mul_le}
   \leanok
   \uses{lem:sg-tal:convex-gaussian-quadratic}
+\talsource{Section~6.7, (6.176)--(6.177) and the displays between them, for one density}
 Let $v>0$, $a\ge0$, $L\ge0$ and let $Y\colon\mathbb R\to\mathbb R$ be a function with $\int Y\,d\mathcal N(0,v)=1$ and
 $Y(y)\le Y(x)e^{L|y-x|}$ for all $x,y$ (nonnegativity and measurability of $Y$ are consequences, see the proof and Remark~\ref{rem:sg-tal:convex-density-generality}). Then $Y(0)\le\exp(2L e^{v/2})$ and
 \[
@@ -5448,6 +5451,7 @@ Lean therefore states the model-free bound for an arbitrary real function and th
 \begin{lemma}[Model-free: the law of one coordinate of a product measure with a density]\label{lem:sg-tal:convex-coordinate-law}
   \lean{MeasureTheory.map_eval_withDensity_pi}
   \leanok
+\litsource{Standard fact; the formula for $f(\sigma_1)$ in Talagrand, Volume~I, Section~6.7, before (6.175)}
 Let $\mu$ be a finite product of $\sigma$-finite measures, with $\mu_j$ a probability measure, and $\Phi\ge0$ a measurable function.
 The law of the $j$-th coordinate under $\mu\cdot\Phi$ is $\mu_j\cdot\bigl(x\mapsto\int\Phi(\sigma\text{ with }\sigma_j:=x)\,d\mu(\sigma)\bigr)$.
 \end{lemma}
@@ -5461,6 +5465,7 @@ $(\sigma,t)\mapsto\sigma[j:=t]$, so $\int\mathbf 1_S(\sigma_j)\Phi(\sigma)\,d\mu
   \lean{SpinGlasses.sum_dist_update_comp_orderEmbOfFin_le, SpinGlasses.abs_dilutedEnergy_update_sub_le,
     SpinGlasses.continuous_of_abs_sub_le_mul_sum_dist}
   \leanok
+\litsource{Talagrand, Volume~I, Section~6.7, the consequence of (6.173) in the proof of (6.175)}
 Let $(X,d)$ be a pseudo-metric space and assume $|\theta_t(s)-\theta_t(s')|\le A\sum_{j\le p}d(s_j,s'_j)$ for all $t,s,s'$ ((6.173)). Then for every configuration $\sigma$, site $i$ and $x,y\in X$,
 \[
   \bigl|-H(\sigma[i:=y])+H(\sigma[i:=x])\bigr|\le A\,d(y,x)\sum_{I\ni i}r_I,
@@ -5479,6 +5484,7 @@ and each $\theta_t$ is continuous.
     MeasureTheory.map_eval_pi_tilted_eq_withDensity}
   \leanok
   \uses{lem:sg-tal:convex-coordinate-law}
+\talsource{Section~6.7, (6.175), for an arbitrary energy with a one-sided bound}
 Let $\eta=\bigotimes_j\eta_j$ be a product of probability measures, $U$ a measurable energy with $U\le C$, and $\rho$ any function on pairs of values of the coordinate $j$. If $U(\sigma[j:=y])\le U(\sigma[j:=x])+L\rho(x,y)$ for all $\sigma,x,y$, then the law of $\sigma_j$ under $\eta e^{U}/Z$ is $\eta_j\cdot Y$ for the measurable $Y(x)=Z^{-1}\int e^{U(\sigma[j:=x])}d\eta(\sigma)\ge0$, and $Y(y)\le Y(x)e^{L\rho(x,y)}$.
 \end{lemma}
 
@@ -5553,6 +5559,7 @@ Let $K_1$ be the constant of Lemma~\ref{lem:sg-tal:convex-site-moment-fixed}, $c
 \begin{lemma}[Model-free: perturbation of a finite product of bounded elements of a normed ring]\label{lem:sg-tal:convex-product-perturbation}
   \lean{Finset.norm_prod_sub_prod_le_sum_prod_erase_mul, TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub}
   \leanok
+\litsource{Elementary; used for the Lipschitz constant (6.183) of $R$ in Talagrand, Volume~I, Section~6.7}
 Let $R$ be a seminormed commutative ring, $s$ a finite set, $a_i,b_i\in R$ and $B_i\in\mathbb R$ with $\|a_i\|,\|b_i\|\le B_i$ for $i\in s$. Then
 $\bigl\|\prod_sa_i-\prod_sb_i\bigr\|\le\sum_{l\in s}\bigl(\prod_{m\in s\setminus\{l\}}B_m\bigr)\|a_l-b_l\|$.
 In particular, for $R=\mathbb R$ and a common bound $B_i=D$: $\bigl|\prod_sa_i-\prod_sb_i\bigr|\le D^{|s|-1}\sum_s|a_i-b_i|$.
@@ -5602,12 +5609,16 @@ $|R(x)-R(y)|\le D^n\sqrt{n/N}\,\|x-y\|$.
     MeasureTheory.integral_sub_integral_sq_tilted_pi_pi_gaussianReal_le,
     MeasureTheory.integral_sub_integral_sq_tilted_pi_gaussianReal_le_mul,
     MeasureTheory.integral_sub_integral_sq_tilted_pi_pi_gaussianReal_le_mul,
-    ConcaveOn.memLp_and_variance_tilted_le, ConcaveOn.integral_sub_integral_pow_tilted_le,
+    ConcaveOn.memLp_and_variance_tilted_le,
+    ConcaveOn.memLp_and_variance_tilted_restrict_le, ConcaveOn.integral_sub_integral_pow_tilted_le,
     ConcaveOn.integral_exp_sq_sub_integral_tilted_le_four,
     LipschitzWith.limsup_max_sub_div_norm_le, ConcaveOn.sum}
   \leanok
+\litsource{Variance: Brascamp and Lieb 1976, reference~[37] of Talagrand, Volume~I, which was not available
+for the theorem number. Exponential and higher moments: Talagrand, Volume~I, Theorem~3.1.4, (3.15)--(3.17)}
 Let $J$ be a finite type, $w>0$, $U:\mathbb R^J\to\mathbb R$ concave and $F$ $A$-Lipschitz for the Euclidean norm. For $G=\bigl(\bigotimes_{j\in J}\mathcal N(0,w)\bigr)e^{U}/Z$ one has $\operatorname{Var}_G(F)\le w\,A^2$, hence $\le64\,w\,A^2$ (the constant of Maurey's inequality (3.17) for $k=1$; the Lean statements with $64$ are kept as corollaries), with $\mathrm E_G(F-\mathrm EF_G)^2$ integrable.
-The real content is general: if $E$ is a finite-dimensional real inner product space with Haar measure $\mu_0$, $\kappa>0$ and $g+\kappa\|z\|^2$ is concave (so $\mu_0e^{g}/Z$ is $2\kappa$-strongly log-concave), then every $A$-Lipschitz $f$ has $\operatorname{Var}f\le A^2/(2\kappa)$ (Brascamp--Lieb), $\mathrm E(f-\mathrm Ef)^{2k}\le4(8kA^2/\kappa)^k$ (Maurey (3.17)) and $\mathrm E\exp(\kappa(f-\mathrm Ef)^2/(8A^2))\le4$ ((3.16)), with no measurability or integrability hypothesis on $g$. The same holds for the iterated product over $\iota\times\kappa$ (sites and replicas) with the Euclidean norm of the array. No integrability of $e^U$ is assumed (if it fails, the tilted measure is $0$).
+The real content is general: if $E$ is a finite-dimensional real inner product space with Haar measure $\mu_0$, $\kappa>0$ and $g+\kappa\|z\|^2$ is concave (so $\mu_0e^{g}/Z$ is $2\kappa$-strongly log-concave), then every $A$-Lipschitz $f$ has $\operatorname{Var}f\le A^2/(2\kappa)$ (Brascamp--Lieb), $\mathrm E(f-\mathrm Ef)^{2k}\le4(8kA^2/\kappa)^k$ (Maurey (3.17)) and $\mathrm E\exp(\kappa(f-\mathrm Ef)^2/(8A^2))\le4$ ((3.16)), with no measurability or integrability hypothesis on $g$. The variance bound also holds for the measure restricted to a
+convex set $C$, not necessarily compact, when $g+\kappa\|z\|^2$ is concave on $C$ and $f$ is $A$-Lipschitz on $C$. The same holds for the iterated product over $\iota\times\kappa$ (sites and replicas) with the Euclidean norm of the array. No integrability of $e^U$ is assumed (if it fails, the tilted measure is $0$).
 \end{theorem}
 
 \begin{proof}
@@ -5647,6 +5658,9 @@ Let $\theta_t$ be concave on $\mathbb R^p$ (for all $t$), $w>0$, $f_1,\dots,f_n:
     MeasureTheory.integral_sq_sub_integral_le_sum_of_condExp_eq,
     MeasureTheory.integral_sq_sub_integral_le_sum_pi}
   \leanok
+\litsource{The Efron--Stein inequality, a classical fact; the original papers were not available. Its use
+follows the martingale differences $\mathrm E_{m+1}\varphi-\mathrm E_m\varphi$ in Talagrand, Volume~I,
+Section~6.7, around (6.187)--(6.188)}
 Let $(\Omega_i,\mu_i)_{i\in\iota}$ be finitely many probability spaces, $\varphi\in L^2(\bigotimes_i\mu_i)$, and for each $i$ let $\psi_i\in L^2$ be a function that does not depend on the coordinate $\omega_i$ (it is measurable for the $\sigma$-algebra of the other coordinates). Then
 \[
   \operatorname{Var}\varphi\le\sum_{i\in\iota}\mathrm E(\varphi-\psi_i)^2 .
@@ -5670,6 +5684,7 @@ Let $(\Omega_i,\mu_i)_{i\in\iota}$ be finitely many probability spaces, $\varphi
     sum_prod_erase_second_le, concaveOn_prod_sub_sum_norm_sq, concaveOn_prod_sub_sq,
     concaveOn_sum_prod_sub_sq}
   \leanok
+\talsource{Section~6.7, the bound of the second differential of $R$ after (6.186)}
 (i) If $g$ is $C^2$ on a real inner product space and $D^2g(x)[v,v]\le M\|v\|^2$ for all $x,v$, then $g-\frac M2\|\cdot\|^2$ is concave.
 (ii) Let $\kappa$ be finite, $n=|\kappa|$, $E_l$ real inner product spaces and $f_l:E_l\to\mathbb R$ of class $C^2$ with $|f_l|\le D$, $\|f_l'\|\le D$ and $|D^2f_l(x)[v,v]|\le D\|v\|^2$. If $D^n(n+1)\le M$, then $x\mapsto\prod_lf_l(x_l)-\frac M2\sum_l\|x_l\|^2$ is concave on $\prod_lE_l$. For $E_l=\mathbb R$ this is the case $|f_l|,|f_l'|,|f_l''|\le D$, and for $\lambda\ge0$ and an iterated array the function $\lambda\sum_i\prod_lf_l(\sigma_{il})-\frac{\lambda M}2\sum_{i,l}\sigma_{il}^2$ is concave.
 \end{theorem}
@@ -5686,6 +5701,8 @@ Let $(\Omega_i,\mu_i)_{i\in\iota}$ be finitely many probability spaces, $\varphi
     MeasureTheory.pi_tilted_tilted_eq, MeasureTheory.pi_gaussianReal_tilted_eq,
     MeasureTheory.pi_pi_gaussianReal_tilted_eq}
   \leanok
+\litsource{Elementary; used for the change from $\kappa$ to $\kappa/2$ between (6.185) and (6.186) in
+Talagrand, Volume~I, Section~6.7}
 If $w,w'>0$ and $\frac1{2w'}=\frac1{2w}-c$, then for every energy $U$ the product of $\mathcal N(0,w)$ tilted by $U$ equals the product of $\mathcal N(0,w')$ tilted by $U-c\sum_jx_j^2$; the same holds for the iterated product over $\iota\times\kappa$.
 \end{theorem}
 
@@ -5721,6 +5738,8 @@ Let $\theta_t$ be concave, $w>0$, $f_l$ of class $C^2$ with $|f_l|,|f_l'|,|f_l''
     ProbabilityTheory.measurable_cgf_tilted_disorder,
     ProbabilityTheory.integral_sq_sub_integral_gibbs_mean_le}
   \leanok
+\litsource{Talagrand, Volume~I, Lemma~4.5.2, (4.134)--(4.138), for $k=1$ and $\delta=0$, as it is used for
+(6.184) there}
 Let $\nu_\omega=\mu_0e^{E_\omega}/Z_\omega$ be Gibbs probability measures with a jointly measurable energy bounded above, $X$ a measurable observable with $|X|\le C$, $w\ge0$, $\lambda_0>0$, and suppose that for every $\omega$ and $t\in[0,\lambda_0]$ the variance of $X$ under $\nu_\omega$ tilted by $tX$ is at most $V$. Put $\varphi_\omega(x)=w\log\int e^{xX}d\nu_\omega$. If $\mathrm E(\varphi(x)-\mathrm E\varphi(x))^2\le C_2$ for $x\in[0,\lambda_0]$ and $C_2\le\lambda_0^4(wV)^2$, then
 \[
   \mathrm E\Bigl(w\!\int\!X\,d\nu_\omega-\mathrm E\,w\!\int\!X\,d\nu_\omega\Bigr)^2\le9\,wV\sqrt{C_2}.

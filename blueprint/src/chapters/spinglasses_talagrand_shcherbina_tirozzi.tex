@@ -3,7 +3,7 @@
 This chapter starts Chapter~3 of Michel Talagrand's \emph{Spin Glasses: A Challenge for Mathematicians}
 (Volume~I, Springer, 2010). The configuration space is $\mathbb R^N$ and convexity of the Hamiltonian
 replaces any high-temperature condition. Each statement carries a source tag naming the passage of the book
-it corresponds to. General tools are stated in the generality in which they are proved.
+it corresponds to, or another source, or saying that no source was found for its form. General tools are stated in the generality in which they are proved.
 
 \section{Convexity tools (Talagrand Section~3.1)}\label{sec:sg-tal:st-convexity-tools}
 
@@ -211,13 +211,18 @@ Lemma~\ref{lem:sg-tal:st-centering}(4). Now $X^k\le(Y+C)^k\le2^{k-1}(Y^k+C^k)$.
         exists_finset_closedBall_net,
         exists_finset_unitBall_net,
         ContinuousLinearMap.opNorm_le_four_mul_of_net,
+        ContinuousLinearMap.exists_finset_opNorm_le_four_mul_abs_inner,
+        MeasureTheory.measureReal_le_card_mul_of_forall_exists,
         ProbabilityTheory.measureReal_opNorm_gt_le_of_hasSubgaussianMGF,
         ProbabilityTheory.hasSubgaussianMGF_bilinear_gaussian,
         ProbabilityTheory.measureReal_abs_bilinear_gaussian_ge_le,
+        ProbabilityTheory.hasSubgaussianMGF_inner_toEuclideanLin_gaussian,
         ProbabilityTheory.measureReal_l2_opNorm_gaussian_gt_le,
         ProbabilityTheory.exists_measureReal_l2_opNorm_gaussian_gt_le_exp}
   \leanok
-\talsource{Proposition~A.8.1 and Lemma~A.9.1, Eq.~(A.51)}
+\talsource{Proposition~A.8.1 and Lemma~A.9.1, Eq.~(A.51); compare: the book has a triangular Gaussian array and unspecified constants}
+\litsource{Vershynin, \emph{High-Dimensional Probability}, first edition, Theorem~4.4.5: compare for the sub-Gaussian form; there the
+entries are independent and the constant is unspecified, the proof is the same net argument}
 Let $G=(g_{k,i})$ be a $K\times I$ matrix of independent standard Gaussians and $\|G\|$ its $\ell^2$
 operator norm. For $t\ge0$,
 \[
@@ -226,14 +231,16 @@ operator norm. For $t\ge0$,
 Consequently for every $a$ there is $L>0$ such that $|K|\le a|I|$ implies
 $\mathbb P(\|G\|>L\sqrt{|I|})\le Le^{-|I|}$.
 More generally, let $E,F$ be finite-dimensional real inner product spaces and $G$ a random linear map $E\to F$ on a finite
-measure space such that $\langle y,Gx\rangle$ is sub-Gaussian with parameter $1$ whenever $\|x\|,\|y\|\le1$. Then
-$\mathbb P(\|G\|>t)\le2\cdot5^{\dim E+\dim F}e^{-t^2/32}$.
+measure space such that $\langle y,Gx\rangle$ is sub-Gaussian with parameter $c$ whenever $\|x\|,\|y\|\le1$. Then
+$\mathbb P(\|G\|>t)\le2\cdot5^{\dim E+\dim F}e^{-t^2/(32c)}$. The net argument does not depend on $G$: there are at most
+$5^{\dim E+\dim F}$ pairs $(x,y)$ of points of the unit balls such that every linear map $T:E\to F$ satisfies
+$\|T\|\le4|\langle y,Tx\rangle|$ for one of them.
 \end{lemma}
 \begin{proof}
   \leanok
 A $2\varepsilon$-separated subset of $\bar B(0,\rho)$ in a $d$-dimensional space has at most $(1+\rho/\varepsilon)^d$ points (the balls of radius $\varepsilon$ around its points are disjoint and lie in $\bar B(0,\rho+\varepsilon)$, so compare Haar measures), and a separated set of maximal cardinality is a $2\varepsilon$-net. With $\rho=1$, $\varepsilon=1/4$ the unit ball has a $1/2$-net with at most $5^d$ points. If $|\langle b,Ga\rangle|\le S$ on two such nets then $\|G\|\le4S$ (apply the
-approximation once in each argument). Each $\langle b,Ga\rangle$ is sub-Gaussian with parameter $1$ (for the Gaussian
-matrix it is a centered Gaussian of variance at most $1$), and the union bound gives the bound with $S=t/4$. The second follows by taking
+approximation once in each argument). Take for $S$ the maximum over the two nets. Each $\langle b,Ga\rangle$ is sub-Gaussian with parameter $c$ (for the
+Gaussian matrix it is a centered Gaussian of variance at most $1$, so $c=1$), and the union bound gives the bound with $S=t/4$. The second follows by taking
 $L^2\ge32(1+(1+|a|)\log5)$.
 \end{proof}
 
@@ -725,6 +732,9 @@ coefficient of $\sum g_{i,k}^2$ is $1/(8N)$.
         ProbabilityTheory.integral_integral_inner_tilted_sub_sq_le}
   \leanok
   \uses{cor:sg-tal:st-gaussian-poincare, thm:sg-tal:st-brascamp-lieb-derivative}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Appendix~A, (A.2)--(A.3), there for the two
+overlaps of the Shcherbina--Tirozzi model. No source found for a general observable. The same two steps, with
+moments of every order, are Talagrand, Volume~I, Proposition~3.1.17 and Theorem~3.1.18}
 Let $\omega$ be a standard Gaussian vector, and let $\langle\cdot\rangle_\omega$ be the average for the probability measure with density proportional to $e^{e_\omega(x)}$ on a Euclidean space $E$. Suppose that $e_\omega(x)\le A(\omega)+B(\omega)\|x\|-\kappa\|x\|^2$ with
 $\kappa>0$ and continuous $A,B$. Suppose also that $e_\omega(x)$ has the derivative $X_{\omega,v}(x)$ in every direction $v$ of the disorder, that $X_{\omega,v}$ has polynomial growth with a coefficient that is continuous in $\omega$, and that
 \[
@@ -763,6 +773,8 @@ $\frac{2a^2}\kappa\langle\|Sx\|^2\rangle$ and $\frac{a^2}\kappa\langle\|Sx\|^2\r
         SpinGlasses.exists_integral_constraint_overlaps_sub_sq_le}
   \leanok
   \uses{thm:sg-tal:random-log-concave}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Appendix~A, (A.3), there for one potential and
+$A=\mathrm{id}$; for $C=0$ and $\beta=0$ compare Talagrand, Volume~I, Theorem~3.1.18}
 Let $\kappa_0>0$ and $h_0,D,\beta_0,\lambda\ge0$. There is a $K$ which depends only on these numbers such that the following holds. Let $N\ge1$ and $M\le10N$, let $E$ be a Euclidean space of dimension at most $\lambda N$, and let $A:E\to\mathbb R^N$ and
 $C:E\to\mathbb R^M$ be linear with $\|Ax\|\le\|x\|$ and $\|C\|^2\le\lambda$. Let $\kappa\ge\kappa_0$, $|h|\le h_0$, $|p|\le1$ and $|\beta|\le\beta_0$. Let $q$ be measurable with $\kappa\|x\|^2\le q(x)\le\lambda\kappa\|x\|^2$, and let $q-\kappa\|\cdot\|^2$ be convex. Let the $u_k$ be
 concave and differentiable with $-D(1+|x|)\le u_k(x)\le0$, $|u_k'|\le D$ and $u_k'$ $D$-Lipschitz. Let $g,v,g_0$ be independent standard Gaussian, and consider the energy
@@ -797,6 +809,8 @@ $P$ is $1$ plus $\|pg\|^2/N$, $\beta^2\|v\|^2/N$ and $h^2\|g_0\|^2/N$. Therefore
         SpinGlasses.exists_integral_path_overlaps_sub_sq_le_of_time}
   \leanok
   \uses{thm:sg-tal:random-ridge}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), (3.17) and Appendix~A, (A.3), for the path
+(3.10); there the potentials are equal}
 Let the $u_k$ be as in Theorem~\ref{thm:sg-tal:random-ridge}, let $\xi_1,\dots,\xi_M$ be further standard Gaussian variables, and let the reference measure be $d\sigma\otimes\gamma_M(d\xi)$. For $0\le t\le1$, $0\le Q\le t\rho$ and $r\ge0$ consider the energy
 \[
 \sum_{k\le M}u_k\Bigl(\sqrt{\tfrac{1-t}N}\sum_{i\le N}g_{k,i}\sigma_i+\sqrt Q\,v_k+\sqrt{t\rho-Q}\,\xi_k\Bigr)+\sqrt{h^2+r}\sum_{i\le N}g_{0,i}\sigma_i-\kappa\|\sigma\|^2 .
@@ -820,6 +834,9 @@ used, so there is no singularity at $t=1$, $Q=0$ or $Q=t\rho$. The variance of t
         ProbabilityTheory.hasDerivAt_integral_log_integral_exp_of_gaussianCoord,
         ProbabilityTheory.hasDerivAt_integral_log_integral_exp_of_gaussianCoord_of_confining}
   \leanok
+\litsource{No source found for this form. It is Gaussian integration by parts, Talagrand, Volume~I, (A.17), as
+in the sum rule (3.13)--(3.14) of Camilli, Contucci and Mingione (arXiv:2612.04291); auxiliary for
+Corollary~\ref{cor:sg-tal:st-path-derivative}}
 Let $c_1,\dots,c_J$ be independent standard Gaussian coordinates of the disorder. Let the energy $e_t(\omega,x)$ have the derivative $v_t+\sum_jb_j'(t)c_ja_j$ in $t$. Along the line of $c_j$ let it have the derivative $b_j(t)a_j$, and let $a_j$ have the derivative
 $b_j(t)a_j'$. This is the case if $c_j$ enters with the coefficient $b_j(t)$. Let $H\ge1$ be a function of the state that bounds $|v_t|$, $|a_j|$, $a_j^2$ and $|a_j'|$, such that $He^{e_t}$ has an integrable bound near $t$ and along the lines. Let $\langle H\rangle\le K(\omega)$, with
 $K$ and $c_jK$ integrable, and let $\log\int e^{e_t}d\mu$ be integrable. Then
@@ -842,6 +859,8 @@ formula. For a confined energy take $H=(1+C)^2(1+\|x\|)^2$. Its Gibbs average is
         ProbabilityTheory.hasDerivAt_integral_log_integral_exp_sum_rule}
   \leanok
   \uses{thm:sg-tal:variance-derivative}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), the derivatives in the proof of the sum rule
+(3.13)--(3.14), there for one potential and $X_i(\sigma)=\sigma_i$}
 Let $E$ be a finite-dimensional normed space with a Haar measure, let $X_1,\dots,X_n$ be measurable functions on $E$ with $|X_i(x)|\le\|x\|$, and let $q(x)\ge\kappa\|x\|^2$ with $\kappa>0$ be bounded above on the unit ball. Let $u_k$ be twice differentiable with
 $-D(1+|y|)\le u_k(y)\le0$ and $|u_k'|,|u_k''|\le D$. Put $U_k(w,y)=\log\mathbb E_\xi e^{u_k(y+\sqrt w\,\xi)}$, and consider the energy
 \[
@@ -869,6 +888,8 @@ product is completed.
   \lean{SpinGlasses.hasDerivAt_path_freeEnergy}
   \leanok
   \uses{thm:sg-tal:constraint-variance-derivative}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), the sum rule (3.13)--(3.14) for the path (3.10),
+in differential form and with a fixed confinement}
 Let $F(t)$ be $1/N$ times the mean log-partition function on the path of Corollary~\ref{cor:sg-tal:st-path-overlaps}, where $Q$ and $r$ are functions of $t<1$. The potentials are as in Theorem~\ref{thm:sg-tal:constraint-variance-derivative}, and need not be concave. Let
 $S_{11}$ and $S_{12}$ be the sums of that theorem divided by $N$. Then
 \[
@@ -885,8 +906,12 @@ Take $X_i(\sigma)=\sigma_i$, $a=(1-t)/N$, $b=Q$, $w=t\rho-Q$ and $s=h^2+r$.
   \lean{exists_forall_abs_diag_sub_sub_le, exists_forall_abs_diag_polygon_sub_sum_le,
         adaptivePathRegion, convex_adaptivePathRegion, isCompact_adaptivePathRegion,
         exists_polygon_mem_adaptivePathRegion, exists_abs_sub_le_of_product_error_left,
-        exists_abs_sub_le_of_product_error_right, abs_sub_saddle_le}
+        exists_abs_sub_le_of_product_error_right, exists_abs_min_sub_le_of_product_error,
+        abs_sub_saddle_le, adaptivePathRegion_def}
   \leanok
+\litsource{No source found for this form. It is the adaptive interpolation method of Barbier and Macris
+(arXiv:1705.02780), Section~2, with the choice (44) of the trial parameters; for the Shcherbina--Tirozzi model
+compare Camilli, Contucci and Mingione (arXiv:2612.04291), (3.16)}
 \begin{enumerate}
 \item Let $K$ be compact and convex, and $V$ a compact set of directions. For $\theta'\in K$ let $\theta\mapsto\Phi(\theta,\theta')$ be continuous on $K$ with the derivative $g(\theta,v,\theta')$ in the directions $v\in V$, inside every segment, with $g$ continuous. Let
 $\Phi(\theta,\theta)\le\Phi(\theta,\theta')$, and put $\varphi(\theta)=\Phi(\theta,\theta)$. For every $\varepsilon>0$ there is an $n_0$ such that for all $n\ge n_0$ and all polygons $\theta_{i+1}=\theta_i+v_i/n$ in $K$ with $v_i\in V$,
@@ -898,6 +923,9 @@ $\Phi(\theta,\theta)\le\Phi(\theta,\theta')$, and put $\varphi(\theta)=\Phi(\the
 \bigl|g(\theta,(1,q,r),\theta)-c\,r(\rho-q)-c\,(S(\theta)-r)(R(\theta)-q)\bigr|\le\eta .
 \]
 If $S\in[0,r_1]$ on $K$, then for all $q\in[0,q_1]$ and $\varepsilon>0$ there is an $r\in[0,r_1]$ with $|\varphi(1,q,r)-\varphi(0)-c\,r(\rho-q)|\le\eta+\varepsilon$. If $R\in[0,q_1]$ on $K$, then for all $r\in[0,r_1]$ and $\varepsilon>0$ there is such a $q\in[0,q_1]$.
+The functions in this setting can come from a minimum: let $F(\theta,x)$ be continuous in $\theta\in K$ for $x\in I$, with a derivative $g(\theta,x,q,r)$ in the direction
+$(1,q,r)$ that is jointly continuous, and let $m(\theta)\in I$ be a continuous choice of the minimizers of $F(\theta,\cdot)$ on $I$. Then the condition is needed only for
+$g(\theta,m(\theta),q,r)$, and the conclusions hold for $\varphi(\theta)=F(\theta,m(\theta))$.
 \item Let $F$ and $\Psi$ be such that for every $x\in A$ there is a $y\in B$ with $|F-\Psi(x,y)|\le\eta$, and for every $y\in B$ there is such an $x\in A$. If $\Psi(x_0,\cdot)$ has its maximum at $y_0$ and $\Psi(\cdot,y_0)$ has its minimum at $x_0$, then $|F-\Psi(x_0,y_0)|\le\eta$.
 \end{enumerate}
 \end{lemma}
@@ -909,7 +937,7 @@ If $S\in[0,r_1]$ on $K$, then for all $q\in[0,q_1]$ and $\varepsilon>0$ there is
 \]
 By the mean value theorem both bounds are $h\,g(\theta,v,\theta)$ up to $\varepsilon h$, because $g$ is uniformly continuous on the compact set $K\times V\times K$. Sum over the steps. The directions $v_i$ can depend on $\theta_i$ in any way.
 (2) For the first claim take the slopes $q$ and $r_i=S(\theta_i)$. The product vanishes at every vertex, and the mean of $c\,r_i(\rho-q)$ is $c\,\bar r(\rho-q)$, where $\bar r$ is the mean of the $r_i$ and the last coordinate of the end point. For the second claim take the slopes
-$q_i=R(\theta_i)$ and $r$.
+$q_i=R(\theta_i)$ and $r$. For a minimum use (1) with $\Phi(\theta,\theta')=F(\theta,m(\theta'))$.
 (3) Take $x=x_0$ for the upper bound and $y=y_0$ for the lower bound.
 \end{proof}
 
@@ -1243,6 +1271,7 @@ $\langle(x-x_0)^2\rangle\le(2\kappa)^{-1}$, hence $|m-x_0|\le(2\kappa)^{-1/2}$.
         SpinGlasses.isProbabilityMeasure_shcherbinaTirozziCavityGibbs}
   \leanok
   \uses{def:sg-tal:st-cavity, lem:sg-tal:st-quadratic}
+\talsource{Section~3.2, the Hamiltonian (3.61); its convexity is (3.4) for this Hamiltonian}
 Let the $u_k$ be measurable. Then $H_t$ is jointly measurable, and $-H_t$ splits as a function of $\rho$ at the given
 value of $\varepsilon$ plus
 $-(\kappa+(1-t)(r-\bar r)/2)\,\varepsilon^2+(hg_{N+1}+\sqrt{1-t}\,y)\,\varepsilon$. If $\kappa>0$, $u_k\le0$ and
@@ -2757,6 +2786,8 @@ The next lemma derives them for a quadratic confinement.
 \label{lem:sg-tal:st-affine-tilt-variance}
   \lean{MeasureTheory.sq_apply_le_variance_tilted_mul_of_affine_potential}
   \leanok
+\litsource{No source found for this form. It is an inequality of Cram\'er--Rao type; auxiliary for
+Lemma~\ref{lem:sg-tal:st-physical-overlap-gap}}
 Let $E$ be a finite-dimensional real inner-product space with additive Haar
 measure $\mu_0$. Let $a_k,b,L$ be continuous linear functionals, with $k$
 in a finite index set, and let $c_k$ be real constants. For $\kappa>0$ set
@@ -4004,6 +4035,8 @@ Lemma~\ref{lem:sg-tal:st-last-product-moments} the second.
         SpinGlasses.exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates}
   \leanok
   \uses{thm:sg-tal:st-eq-3119,lem:sg-tal:st-marked-endpoints,thm:sg-tal:st-cavity-derivative}
+\talsource{Theorem~3.2.14, the first step of the proof: the terms of Proposition~3.2.1 cancel with accuracy
+$K/N$ by (3.119)}
 Under the assumptions of Theorem~\ref{thm:sg-tal:st-eq-3119}, with
 $\alpha=(M+1)/(N+1)$ and $g$ a product of last spins,
 \[
@@ -4186,11 +4219,15 @@ $\delta_1,\delta_2$ of Proposition~3.2.4, the equations meant are (3.69),
 
 \begin{lemma}[Continuity of weighted averages]\label{lem:sg-tal:st-weighted-continuity}
   \lean{MeasureTheory.integral_exp_pos_of_ae_le,
+        MeasureTheory.tendsto_integral_tilted_of_dominated,
+        MeasureTheory.tendsto_log_integral_exp_of_dominated,
+        MeasureTheory.tendsto_integral_integral_tilted_of_dominated,
+        MeasureTheory.tendsto_integral_pi_tilted_of_dominated,
         MeasureTheory.continuous_integral_exp_smul_of_isFiniteMeasure,
         MeasureTheory.continuous_integral_tilted_of_isFiniteMeasure,
         MeasureTheory.continuous_integral_comp_integral_tilted_of_isFiniteMeasure}
   \leanok
-\talsource{Continuity needed in the limit after Proposition~3.2.12}
+\talsource{Continuity needed in the limit after Proposition~3.2.12; the book does not state this lemma. No source found for the general statements at the end, which follow from Lebesgue's dominated convergence theorem}
 Let $\mu$ be a finite nonzero measure. Suppose $g_p$ and $w_p$ are measurable in the
 integration variable and continuous in the parameter $p$ at each point. The parameter
 space is first countable. If $|g_p|\le B$ and $w_p\le C$, then the numerator and the ratio
@@ -4202,6 +4239,14 @@ are continuous. The Lean result also allows an outer finite-measure average of a
 continuous function $\varphi$ of the ratio, provided $\varphi$ is bounded on $[-B,B]$
 and the argument of the inner integrals is jointly measurable in the two integration
 variables.
+
+More generally, let $\mu$ be any measure, and let $w_p\to w$ and $g_p\to g$ almost everywhere along a countably
+generated filter, with $g_p$ valued in a normed space. If $e^{w_p}$ and $e^{w_p}\|g_p\|$ have integrable majorants,
+then $\log\int e^{w_p}\,d\mu$ and the average of $g_p$ for the measure with density proportional to $e^{w_p}$ converge
+to the corresponding quantities for $w$ and $g$. The same holds for the average over finitely many replicas, when $\mu$ is
+$\sigma$-finite and $e^{w_p}$ (for one replica) and $e^{\sum_iw_p(\sigma^i)}\|g_p(\sigma)\|$ have integrable majorants,
+and for the mean over a further random parameter $\omega$, when the average converges for almost every $\omega$ and
+$\|g_p\|$ is at most an integrable function of $\omega$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -4220,6 +4265,13 @@ is positive. For continuity of the numerator alone, $\mu$ may be zero.
 Joint measurability gives measurability of the inner integrals. The bound on $\varphi$
 then gives a constant integrable dominator for the outer average.
 Formalized in \texttt{FiniteMeasureExpContinuity}.
+
+\emph{Step 3 (the general statements).} Dominated convergence applies to $\int e^{w_p}\,d\mu$ and to $\int e^{w_p}g_p\,d\mu$. The
+limit $e^{w}$ is integrable, because it is a limit of measurable functions below the majorant, so its integral is positive if
+$\mu\ne0$. For several replicas the energy is $\sum_iw_p(\sigma^i)$ with the measure $\mu^{\otimes R}$, and
+the product of the majorants of the single weights is an integrable majorant of its exponential. For the outer mean use dominated
+convergence once more, since a Gibbs average has norm at most the bound of $\|g_p\|$.
+Formalized in \texttt{TiltedAverageContinuity} and \texttt{ReplicaAverageContinuity}.
 \end{proof}
 
 \begin{remark}[Generality of the continuity lemmas]
@@ -4566,6 +4618,8 @@ gives the quadratic bound on $\log T$.
         ProbabilityTheory.hasDerivAt_integral_comp_add_mul_gaussianReal_smul,
         ProbabilityTheory.hasDerivAt_integral_comp_add_mul_gaussianReal}
   \leanok
+\litsource{Standard fact on differentiation under the integral; used in Talagrand, Volume~I, proof of
+Lemma~3.3.13, (3.151)--(3.152)}
 Let $V$ be a real normed space and let $f:\mathbb R\to V$ have derivative $f'$ at every point.
 \begin{enumerate}
 \item $f'$ is strongly measurable, and $\|f'(y)\|\le C(1+|y|)^k$ for all $y$ implies
@@ -4603,26 +4657,40 @@ Formalized in \texttt{ForMathlib/Probability/Moments/GaussianAffineDerivative.le
   \lean{ProbabilityTheory.integrable_gaussianPDFReal_div_measureReal_Ici_comp,
         ProbabilityTheory.integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp,
         ProbabilityTheory.one_add_sq_mul_integral_id_mul_gaussianPDFReal_div_measureReal_Ici,
+        ProbabilityTheory.integral_add_mul_mul_gaussianPDFReal_div_measureReal_Ici_comp,
+        ProbabilityTheory.one_add_sq_mul_integral_mul_gaussianPDFReal_div_measureReal_Ici,
+        ProbabilityTheory.sq_gaussianPDFReal_div_measureReal_Ici_le,
         ProbabilityTheory.exists_abs_sq_gaussianPDFReal_div_measureReal_Ici_le,
         ProbabilityTheory.hasDerivAt_integral_log_gaussianTail,
-        ProbabilityTheory.hasDerivAt_integral_sq_gaussianPDFReal_div_measureReal_Ici_comp}
+        ProbabilityTheory.hasDerivAt_integral_sq_gaussianPDFReal_div_measureReal_Ici_comp,
+        ContinuousOn.integral_comp_gaussianReal_overlap,
+        ContinuousOn.integral_mul_gaussianPDFReal_div_measureReal_Ici_overlap}
   \leanok
   \uses{lem:sg-tal:st-mills-growth, lem:sg-tal:st-affine-curve}
-\talsource{the integrations by parts of Section~3.3}
+\talsource{Section~3.3, (3.133) and (3.134), and (3.154) for the formula with $\mathbb E\,zA(W)$}
+\litsource{No source found for the bound $A(v)^2\le\max(v,0)^2+2$ and for the continuity statement in this form; they are auxiliary for Lemma~\ref{lem:sg-tal:st-hard-boundary} and Corollary~\ref{cor:sg-tal:st-soft-hard-stability}}
 Let $z$ be a standard Gaussian, $A=p/T$ and $W=m+\sigma z$. Then $A(W)$, $zA(W)$ and $A(W)^2$ are integrable,
 \[
 \mathbb E\,zA(W)=\sigma\,\mathbb E\bigl[A(W)^2-WA(W)\bigr],\qquad
 (1+\sigma^2)\,\mathbb E\,zA(W)=\sigma\bigl(\mathbb E A(W)^2-m\,\mathbb E A(W)\bigr),
 \]
+\[
+(1+\sigma^2)\,\mathbb E\,WA(W)=m\,\mathbb E A(W)+\sigma^2\,\mathbb E A(W)^2 ,\qquad A(v)^2\le\max(v,0)^2+2\quad(v\in\mathbb R),
+\]
 and both $A^2$ and its derivative $2A(A^2-vA)$ are bounded by a constant times $(1+|v|)^3$. Consequently, for
 differentiable $m(t),\sigma(t)$ with continuous derivatives, $t\mapsto\mathbb E\log T(W)$ and
-$t\mapsto\mathbb E A(W)^2$ may be differentiated under the expectation.
+$t\mapsto\mathbb E A(W)^2$ may be differentiated under the expectation. If $f$ is continuous with
+$|f(v)|\le C(1+|v|)^k$, then $\mathbb E f\bigl((\tau-z\sqrt q)/\sqrt{\rho-q}\bigr)$ is a continuous function of
+$(\tau,q,\rho)$ on $\{q<\rho\}$, for example for $f(v)=A(v)^2$ and $f(v)=vA(v)$.
 \end{lemma}
 \begin{proof}
   \leanok
   \uses{lem:sg-tal:st-mills-growth, lem:sg-tal:st-affine-curve}
 The bounds follow from $0\le A(v)\le C+|v|$. The first identity is Gaussian integration by parts with
-$A'=A^2-vA$; the second solves it for $\mathbb E\,zA(W)$.
+$A'=A^2-vA$; the second solves it for $\mathbb E\,zA(W)$, and the third follows from
+$\mathbb E\,WA(W)=m\,\mathbb EA(W)+\sigma\,\mathbb E\,zA(W)$. For the bound on $A^2$ we use $v<A(v)$ and
+$A(v)(A(v)-v)<1$. If $v\le0$, then $A(v)^2\le1+vA(v)\le1$. If $v\ge0$, then
+$A(v)^2-v^2=A(v)(A(v)-v)+v(A(v)-v)\le2A(v)(A(v)-v)<2$. The continuity is dominated convergence.
 \end{proof}
 
 \begin{definition}[The functional of the hard constraint]\label{def:sg-tal:st-hard-functional}
@@ -4638,12 +4706,23 @@ F(q,\rho)=\alpha\,\mathbb E\log T\Bigl(\frac{\tau-z\sqrt q}{\sqrt{\rho-q}}\Bigr)
 
 \begin{lemma}[Derivatives of the functional]\label{lem:sg-tal:st-hard-derivatives}
   \lean{SpinGlasses.shcherbinaTirozziHardFunctional_ratio_eq,
+        ProbabilityTheory.hasDerivAt_integral_log_gaussianTail_radius,
+        SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_overlap,
+        SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed,
         SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_self,
         SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_ratio}
   \leanok
   \uses{def:sg-tal:st-hard-functional, lem:sg-tal:st-mills-growth, lem:sg-tal:st-affine-curve,
     lem:sg-tal:st-mills-affine}
-\talsource{Lemma~3.3.13, Eqs.~(3.149), (3.151), (3.152)}
+\talsource{Lemma~3.3.13, Eqs.~(3.149), (3.151), (3.152); the two derivatives of $F$ are not printed in Section~3.3, compare (3.153)}
+Let $v=(\tau-z\sqrt q)/\sqrt{\rho-q}$. For $0<q<\rho$,
+\[
+2\,\frac{\partial F}{\partial q}=\frac q{(\rho-q)^2}-\frac{\alpha}{\rho-q}\,\mathbb EA(v)^2-h^2 ,
+\]
+and for $q<\rho$,
+\[
+2\,\frac{\partial F}{\partial\rho}=\frac{\alpha}{\rho-q}\,\mathbb E\,vA(v)-\frac q{(\rho-q)^2}+\frac1{\rho-q}-2\kappa+h^2 .
+\]
 Let $G(x,\rho)=F\bigl(x\rho/(1+x),\rho\bigr)$ and $W=\tau\sqrt{1+x}/\sqrt\rho-z\sqrt x$. For $x\ge0$ and $\rho>0$,
 \[
 G(x,\rho)=\alpha\,\mathbb E\log T(W)+\frac x2+\frac12\bigl(\log\rho-\log(1+x)\bigr)-\kappa\rho
@@ -4662,10 +4741,11 @@ and for $x>0$,
   \leanok
   \uses{def:sg-tal:st-hard-functional, lem:sg-tal:st-mills-growth, lem:sg-tal:st-affine-curve,
     lem:sg-tal:st-mills-affine}
-The first identity is a substitution. Both derivatives follow from Lemma~\ref{lem:sg-tal:st-affine-curve}
-applied to $f=\log T$. For the derivative in $x$, integration by parts in $z$ and $A'=A^2-vA$ give
-$(1+x)\,\mathbb E[zA(W)]=-\sqrt x\,\bigl(\mathbb EA(W)^2-\tau\sqrt{1+x}\,\rho^{-1/2}\,\mathbb EA(W)\bigr)$, and
-substituting this removes the terms containing $\mathbb EA(W)$.
+The derivatives in $q$, in $\rho$ at fixed $q$, and in $\rho$ at fixed $x$ follow from
+Lemma~\ref{lem:sg-tal:st-affine-curve} applied to $f=\log T$. In the derivative in $q$ the formula for
+$\mathbb E\,zA(W)$ of Lemma~\ref{lem:sg-tal:st-mills-affine} removes the terms containing $\mathbb EA(v)$.
+The formula for $G$ is a substitution: at $q=x\rho/(1+x)$ we have $\rho-q=\rho/(1+x)$ and $v=W$. The derivative in $x$
+is the chain rule for $q=x\rho/(1+x)$, with $dq/dx=\rho/(1+x)^2$.
 \end{proof}
 
 \begin{lemma}[Monotonicity of the derivatives]\label{lem:sg-tal:st-hard-monotone}
@@ -4753,17 +4833,17 @@ $G(x_1,\rho_1)<G(x_2,\rho_2)$. Exchanging the two points gives the reverse stric
 \end{proof}
 
 \begin{lemma}[The overlap derivative, including the boundary $q=0$]\label{lem:sg-tal:st-hard-boundary}
-  \lean{SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_overlap,
+  \lean{SpinGlasses.hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap,
         SpinGlasses.hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero,
-        SpinGlasses.eq_zero_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero}
+        SpinGlasses.eq_zero_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero,
+        SpinGlasses.shcherbinaTirozziHardFunctional_critical_iff}
   \leanok
-  \uses{def:sg-tal:st-hard-functional, lem:sg-tal:st-hard-derivatives, lem:sg-tal:st-mills-affine,
-        lem:sg-tal:st-rs-envelope}
-\talsource{Theorem~3.3.1, the case $q=0$}
+  \uses{def:sg-tal:st-hard-functional, lem:sg-tal:st-hard-derivatives, lem:sg-tal:st-mills-affine}
+\talsource{Theorem~3.3.1 and (3.122), the case $q=0$; for (4) compare (3.76) and (3.77), which are the equations for a smooth $u$}
 Write $A(w)=p(w)/\mathbb P(\xi\ge w)$ for the inverse Mills ratio and $W=(\tau-z\sqrt q)/\sqrt{\rho-q}$ with $z$ standard
 Gaussian.
 \begin{enumerate}
-\item For $0<q<\rho$ and all real $\alpha,\kappa,h,\tau$,
+\item For $0\le q<\rho$ and all real $\alpha,\kappa,h,\tau$, with the right derivative at $q=0$,
 \[
 \frac{\partial F}{\partial q}(q,\rho)=\frac12\Bigl(\frac q{(\rho-q)^2}-\frac{\alpha}{\rho-q}\,\mathbb EA(W)^2-h^2\Bigr).
 \]
@@ -4772,24 +4852,26 @@ Gaussian.
 -\frac12\Bigl(\frac\alpha\rho\,A\bigl(\tau/\sqrt\rho\bigr)^2+h^2\Bigr).
 \]
 \item Hence if $\alpha\ge0$ and this right derivative vanishes, then $\alpha=0$ and $h=0$.
+\item Let $0\le q<\rho$, $r=\alpha\,\mathbb EA(W)^2/(\rho-q)$ and $\bar r=\alpha\,\mathbb E\,WA(W)/(\rho-q)$. Then
+$\partial_qF(q,\rho)=0=\partial_\rho F(q,\rho)$, with the right derivative in $q$ if $q=0$, if and only if
+\[
+\frac q{(\rho-q)^2}=r+h^2\qquad\text{and}\qquad\frac1{\rho-q}=2\kappa+r-\bar r .
+\]
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{def:sg-tal:st-hard-functional, lem:sg-tal:st-hard-derivatives, lem:sg-tal:st-mills-affine,
-        lem:sg-tal:st-rs-envelope}
-(1) Put $x=q/(\rho-q)$, so that $q=x\rho/(1+x)$ and $F(q,\rho)=G(x,\rho)$, where $G(x,\rho)=F(x\rho/(1+x),\rho)$. The argument
-$\tau\sqrt{1+x}/\sqrt\rho-\sqrt x\,z$ of $A$ in Lemma~\ref{lem:sg-tal:st-hard-derivatives} equals $W$, and that lemma gives
-\[
-\frac{\partial G}{\partial x}=\frac x{2(1+x)}\Bigl(1-\frac{\alpha\,\mathbb EA(W)^2}{x}-\frac{h^2\rho}{x(1+x)}\Bigr).
-\]
-Since $1+x=\rho/(\rho-q)$ and $dx/dq=\rho/(\rho-q)^2$, the chain rule gives the formula.
-
-(2) $F(\cdot,\rho)$ is continuous from the right at $0$ (through the variables $x=q/(\rho-q)$), and as $q\to0^+$ the derivative in (1)
-converges: $A(w)\le C+|w|$ dominates $A(W)^2$ by a square-integrable function for $q<\rho/2$, and $W\to\tau/\sqrt\rho$. A function
+  \uses{def:sg-tal:st-hard-functional, lem:sg-tal:st-hard-derivatives, lem:sg-tal:st-mills-affine}
+(1) For $q>0$ this is Lemma~\ref{lem:sg-tal:st-hard-derivatives}. At $q=0$: the function $F(\cdot,\rho)$ and the right side of
+(1) are continuous on $[0,\rho)$, by the continuity of the averages in Lemma~\ref{lem:sg-tal:st-mills-affine}. A function
 which is continuous at the endpoint and whose derivative has a limit there has that limit as one-sided derivative.
 
-(3) $A>0$, so both nonnegative terms must vanish. Formalized in
+(2) This is (1) at $q=0$, where $W=\tau/\sqrt\rho$ is not random.
+
+(3) $A>0$, so both nonnegative terms must vanish.
+
+(4) The first equation is (1). Adding it to the formula for $\partial_\rho F$ in Lemma~\ref{lem:sg-tal:st-hard-derivatives}
+gives the second. Formalized in
 \texttt{HardConstraintBoundary}.
 \end{proof}
 
@@ -4934,6 +5016,8 @@ Formalized in \texttt{HardConstraintExistence}.
         integral_rpow_le_rpow_integral,
         le_exp_mul_add_endpoint_of_exists_hasDerivAt_Ioo}
   \leanok
+\litsource{No source found for this form. Talagrand, Volume~I, Lemma~3.3.6, (3.130), uses it with the words
+``obvious by (3.122)''; auxiliary for Lemma~\ref{lem:sg-tal:st-rs-envelope}}
 Let $A\subset\mathbb R$ with $a_0\in A$, let $S\subset X$ and $T\subset Y$ be subsets of topological
 spaces, and suppose that for $a\in A$ near $a_0$, $(x(a),y(a))\in S\times T$ is a saddle point of $G(a,\cdot,\cdot)$
 (minimizer over $S$ in the first variable, maximizer over $T$ in the second). If $(x,y)$ is continuous within $A$ at
@@ -5524,8 +5608,7 @@ fourth-moment bound in Lemma~\ref{lem:sg-tal:st-overlap-second-moments}.
 \end{remark}
 
 \begin{corollary}[Soft-to-hard stability of RS solutions]\label{cor:sg-tal:st-soft-hard-stability}
-  \lean{SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed,
-        SpinGlasses.isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft,
+  \lean{SpinGlasses.isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft,
         SpinGlasses.exists_bound_of_shcherbinaTirozziHardFunctional_critical,
         SpinGlasses.exists_soft_rs_close_to_hard,
         SpinGlasses.exists_soft_rs_close_to_hard_unconditional}
@@ -5549,7 +5632,7 @@ critical point $(q_0,\rho_0)$ exists and satisfies
         thm:sg-tal:st-hard-uniqueness-boundary, lem:sg-tal:st-mills, lem:sg-tal:st-ratio}
 \emph{Step 1 (a priori bounds).} Theorem~\ref{thm:sg-tal:st-rs-bounds} bounds $q_n,\rho_n,(\rho_n-q_n)^{-1}\le C$
 uniformly for soft solutions. The same argument applied to the inverse Mills ratio (via
-$A(v)^2\le(\max(v,0))^2+L_m$ and Gaussian integration by parts) bounds $q_{0,n},\rho_{0,n},(\rho_{0,n}-q_{0,n})^{-1}\le C_0$
+$A(v)^2\le(\max(v,0))^2+2$ and Gaussian integration by parts) bounds $q_{0,n},\rho_{0,n},(\rho_{0,n}-q_{0,n})^{-1}\le C_0$
 uniformly for hard critical points.
 
 \emph{Step 2 (soft-to-hard limit).} Assume for contradiction that a counterexample sequence exists with
@@ -6142,6 +6225,7 @@ makes the integral independent of how $f$ is specified outside $C$.
   \lean{MeasureTheory.memLp_and_variance_le_integral_limsup_sq_of_strongConvexOn}
   \leanok
   \uses{thm:sg-tal:st-brascamp-lieb-locally-lipschitz}
+\talsource{Eq.~(3.157), with strong convexity in place of the midpoint condition (3.4)}
 The locally Lipschitz bound holds if $H$ is $2\kappa$-strongly convex on $C$.
 Strong convexity on $C$ supplies convexity of $C$ and the midpoint gap.
 \end{corollary}
@@ -6168,6 +6252,8 @@ the gap is at least $\kappa\|(x-y)/2\|^2$, so the locally Lipschitz bound applie
     ConcaveOn.integral_exp_sq_sub_integral_tilted_stdGaussian_le_four}
   \leanok
   \uses{thm:sg-tal:st-brascamp-lieb-derivative}
+\talsource{Eq.~(3.157) for $H(x)=\|x\|^2/2$; for the bounds on moments of concave tilts, Theorem~3.1.4,
+(3.16)--(3.17)}
 Let $\gamma$ be the standard Gaussian law on a finite-dimensional real inner product
 space $E$. If $f\colon E\to\mathbb R$ is locally Lipschitz and $\|Df\|^2$ is integrable
 under $\gamma$, then $f\in L^2(\gamma)$ and
@@ -6821,6 +6907,7 @@ and in the same way for a potential $u$ in the place of the constraints.
         ProbabilityTheory.integral_neg_tilted_le_neg_log}
   \leanok
   \uses{lem:pp:association, cor:sg-tal:st-gaussian-poincare}
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:sg-tal:gardner-typical}. The moment inequality in the proof is Talagrand, Volume~I, Theorem~3.1.4}
 Let $U\le0$ be a concave function on $\mathbb R^n$ and let $\langle\cdot\rangle_U$ be the average for the probability measure
 with density proportional to $e^U$ with respect to $\gamma$.
 \begin{enumerate}
@@ -6853,6 +6940,7 @@ $f=\|x\|^2/4$ with $\int e^{\|x\|^2/4}d\gamma=2^{n/2}$ and $\log2\le1$.
         SpinGlasses.exists_measurableSet_half_mul_le_stdGaussian_real_sum_violation_sq_le}
   \leanok
   \uses{lem:sg-tal:gardner-cavity-moment}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:gardner-soft-to-hard}, which replaces Talagrand, Volume~II, Proposition~8.3.9}
 Fix $\alpha_0\in\mathbb R$, $T,C_0,A\ge0$ and $B,\eta>0$. There is $\delta>0$ with the following property. Let $N\ge1$,
 $M\le\alpha_0N$, $0\le b\le B$, and let $\tau_1,\dots,\tau_M\in\mathbb R$ satisfy $\sum_k(\tau_k)_+^4\le TN$. Let the functions
 $u_k\le0$ be concave and nondecreasing with $\tau_k-y\le\delta(1-u_k(y))$ for all $y$ and $k\le M$,
@@ -6893,6 +6981,7 @@ Gibbs measure.
         ProbabilityTheory.integral_smul_exp_inner_map_inv_sqrt_smul_stdGaussian}
   \leanok
   \uses{lem:sg-tal:gardner-typical, lem:sg-tal:gardner-concentration}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:gardner-soft-to-hard}, which replaces Talagrand, Volume~II, Proposition~8.3.9}
 Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $\alpha_0<2$, $T,C\ge0$, $\varepsilon>0$. There is $\rho$ such that for every $\eta>0$
 there is $\delta>0$ with the following property. For every $D$ there is $N_0$ such that the following holds for $N\ge N_0$,
 $M\le\alpha_0N$, $\kappa\in[\kappa_0,\kappa_1]$ and $|h|\le h_0$. Let $\sum_k(\tau_k)_+^4\le TN$, and let $u_1,\dots,u_M\le0$ be
@@ -6930,6 +7019,7 @@ constant factor is absorbed by $e^{\varepsilon N/2}$.
         ProbabilityTheory.mul_stdGaussian_real_le_card_mul_of_affine_cover,
         Finset.card_biUnion_piAntidiag_mul_pow_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:gardner-soft-to-hard}, which replaces Talagrand, Volume~II, Proposition~8.3.9}
 Fix $\alpha_0,A,B,R$ and $\delta,c,\varepsilon>0$. There are $l\in(0,1)$ and $\eta>0$ with the following property. Let
 $M\le\alpha_0N$, $b^{-1}\le B$, $\|m\|^2\le AN$ and $\|m'-m\|^2\le l^2N$. Suppose that
 \begin{equation}\label{eq:sg-tal:gardner-room}
@@ -6971,6 +7061,8 @@ $\zeta$ small, then $\theta$ small depending on $\zeta$, and then $\eta$.
         ProbabilityTheory.measureReal_stdGaussian_le_infDist_le}
   \leanok
   \uses{lem:sg-tal:gardner-half, lem:sg-tal:gardner-repair, thm:gaussian-system-solvable, lem:gaussian-system-radius}
+\talsource{compare Vol.~II, Proposition~8.3.9}
+\litsource{The book compares truncated means of logarithms for one potential. No source found for this form with exponential error probabilities and different thresholds, or for this proof}
 Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $\alpha_0<2$, $T,C\ge0$ and $\varepsilon>0$. There is $\delta>0$ such that for every $D$
 there is $K$ with the following property. Let $M\le\alpha_0N$, $\kappa\in[\kappa_0,\kappa_1]$, $|h|\le h_0$, and let the
 thresholds $\tau_k$, the potentials $u_k$ and the number $F$ satisfy the hypotheses of Lemma~\ref{lem:sg-tal:gardner-half} for
@@ -7043,6 +7135,8 @@ Theorem~\ref{thm:sg-tal:gardner-soft-to-hard} applies.
   \lean{SpinGlasses.exists_confinement_critical_radius_gap}
   \leanok
   \uses{lem:sg-tal:gardner-confinement, lem:sg-tal:gardner-density, thm:sg-tal:st-hard-existence}
+\talsource{compare Vol.~II, Lemma~8.4.7}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:gardner-sphere}}
 Let $\tau\ge0$, $\alpha_0<\alpha(\tau)$ and $\eta>0$. There are $0<s\le\min(1,\eta)$ and $\beta>0$ such that for all
 $0\le\alpha\le\alpha_0$, with $\kappa=\kappa(\alpha)$ and $h=0$,
 \[
@@ -7067,6 +7161,8 @@ function $\rho_0(\alpha,\kappa+s)$ is less than $1$ by strict monotonicity, so i
   \leanok
   \uses{lem:sg-tal:gardner-gap, lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula, lem:sg-tal:gardner-confinement,
         lem:sg-tal:gardner-density}
+\talsource{compare Vol.~II, the proof of Theorem~8.4.1, which deduces (8.76) from Theorem~8.3.1}
+\litsource{No source found for this form, with rows of any joint law}
 Let $\tau\ge0$, $\alpha_0<\alpha(\tau)$ and $\varepsilon>0$. There are $\kappa_1$, $\varepsilon'>0$ and $N_0$, depending only on
 these numbers, with the following property. Let $N\ge N_0$ and $M\le\alpha_0N$, and let $x_1,\dots,x_M\in\mathbb R^N$ be random
 rows with any joint law. Let $Z(\kappa)$ be the $\gamma_\kappa$-measure of the points $\sigma$ with
@@ -7135,6 +7231,8 @@ $\rho_0(\kappa)=1$ and Lemma~\ref{lem:sg-tal:gardner-formula}, and $\kappa$ is b
   \lean{SpinGlasses.exists_forall_exp_le_gardnerVolume_comp_castLE}
   \leanok
   \uses{lem:sg-tal:gardner-volume, lem:sg-tal:gardner-formula}
+\talsource{compare Vol.~II, the deduction of (8.78) from (8.76) after Lemma~8.4.8}
+\litsource{No source found for this form, for given rows}
 Let $\tau\ge0$ and $a\in\mathbb R$. There are $\alpha_0<\alpha(\tau)$ and $N_0$ such that for $N\ge N_0$ and $M\ge\alpha(\tau)N$
 there is a number $m\le\min(M,\alpha_0N)$ with the following property, for all rows $x_1,\dots,x_M$ and all thresholds. If
 $V_t(x)\ge e^{-aN}$, then the volume for the first $m$ rows is at least $e^{N(\mathcal G(m/N,\tau)+1)}$.
@@ -7216,6 +7314,7 @@ Theorem~\ref{thm:gaussian-system-infeasible} with $m=\alpha_0/\alpha(\tau)>1$.
         Module.Dual.card_lt_finrank_of_forall_eq_zero,
         Module.Dual.exists_forall_pos_of_forall_nonneg}
   \leanok
+\litsource{Cover 1965, \emph{Geometrical and statistical properties of systems of linear inequalities with applications in pattern recognition}, IEEE Trans.\ Electron.\ Comput.\ EC-14, Theorem~1 and Eq.~(5), for the Euclidean space}
 Let $V$ be a vector space of dimension $N$ over a linearly ordered field, and let $f_0,\dots,f_n$ be linear
 functionals on $V$ in general position: any $N$ of them or fewer are linearly independent. Exactly
 $2\sum_{k<N}\binom nk$ of the vectors $\epsilon\in\{-1,1\}^{n+1}$ have a point $x\in V$ with $\epsilon_if_i(x)>0$ for all $i$.
@@ -7241,6 +7340,7 @@ linearly independent and some $w$ has $f_i(w)=1$ for $i\in I$. Take $z=x+tw$ wit
         MeasureTheory.measureReal_pi_exists_forall_inner_pos_eq}
   \leanok
   \uses{thm:sg-tal:cover-count}
+\litsource{Wendel 1962, \emph{A problem in geometric probability}, Math.\ Scand.\ 11, 109--111, Eq.~(1), for a joint law that is invariant under the reflections $x_i\mapsto-x_i$}
 Let $x_0,\dots,x_n$ be random vectors in a Euclidean space of dimension $N$, almost surely in general position, whose joint
 law does not change when the signs of some of them are changed. Then
 \[
@@ -7265,6 +7365,7 @@ $x_i$ is almost surely not in the span of fewer than $N$ of the other ones, beca
         Nat.sum_range_choose_div_two_pow_le, Nat.one_sub_sum_range_choose_div_two_pow_le}
   \leanok
   \uses{thm:sg-tal:wendel, def:sg-tal:gardner, lem:sg-tal:gardner-density}
+\litsource{Part~(1): Wendel 1962, Math.\ Scand.\ 11, Eq.~(1), with closed half-spaces here. Part~(2): compare Cover 1965, IEEE Trans.\ Electron.\ Comput.\ EC-14, Section~V, for the capacity $2$}
 Let $p_{N,M}$ be the probability that some $y\ne0$ in $\mathbb R^N$ satisfies $\langle g_k,y\rangle\ge0$ for all $k\le M$.
 \begin{enumerate}
 \item $p_{N,M}=2^{-(M-1)}\sum_{k<N}\binom{M-1}k$ for $M\ge1$, and $p_{N,2N}=\frac12$ for $N\ge1$.
@@ -7369,6 +7470,8 @@ $S_k(\sigma)\ge\kappa-xs_k$ with a random number $s_k$ for each constraint.
         SpinGlasses.integral_log_partition_shcherbinaTirozzi_sub_removeRow,
         MeasureTheory.measurePreserving_piSuccAbove_prod}
   \leanok
+\talsource{Section~3.1, (3.1), (3.2), (3.6) and (3.7), with (3.59) for $\rho_*,q_*$ and the functional
+(3.116), here with one potential for each constraint}
 A \emph{constraint potential} with constant $D$ is a concave function $u\le0$ of class $C^4$ on $\mathbb R$ with
 $u(x)\ge-D(1+|x|)$ and $|u^{(j)}|\le D$ for $1\le j\le4$. For constraint potentials $u_1,\dots,u_M$ let
 \[
@@ -7403,6 +7506,8 @@ depend on $\kappa_0,\kappa_1,h_0,D$ only, and $N\ge N_0$.
         SpinGlasses.exists_abs_overlap_increment_le}
   \leanok
   \uses{def:sg-tal:st-constraint-potential}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Lemma~S.1.5, (S.1.16), for the first bound; the
+interpolation is (S.1.9). No source found for the bound $K/N$ on the change of the overlaps}
 Let $F'$ and $\rho_*',q_*'$ belong to the system without the constraint $k$. Then
 \[
 \Bigl|N(F-F')-A_k(q_*',\rho_*'-q_*')\Bigr|\le\frac K{\sqrt N},\qquad
@@ -7438,6 +7543,8 @@ differences, and its mean is at most $K/N$.
         SpinGlasses.exists_abs_rs_equations_shcherbinaTirozzi_le}
   \leanok
   \uses{def:sg-tal:st-constraint-potential, lem:sg-tal:st-one-row}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Lemma~S.1.6 and (S.1.28)--(S.1.29). For one potential
+compare Talagrand, Volume~I, Propositions~3.2.4 and~3.2.12, which use a cavity in $N$}
 Let $v=\rho_*-q_*$, and let $r_k$ and $\bar r_k$ be the means over $z$ of $a_1^2$ and $a_2$, where $a_j$ is the quotient of
 $\mathbb E_\xi(e^{u_k})^{(j)}(\sqrt{q_*}z+\sqrt v\xi)$ and $\mathbb E_\xi e^{u_k(\sqrt{q_*}z+\sqrt v\xi)}$. Then
 \begin{align*}
@@ -7471,6 +7578,8 @@ Lemma~\ref{lem:sg-tal:st-one-row}. No cavity in $N$ is used, and no symmetry bet
         SpinGlasses.abs_entropy_expansion_le}
   \leanok
   \uses{def:sg-tal:st-constraint-potential}
+\litsource{No source found for this form; the first derivatives are (3.2) of Camilli, Contucci and Mingione
+(arXiv:2612.04291). Auxiliary for Theorem~\ref{thm:sg-tal:st-free-energy-mean-overlaps}}
 For $q,q',v,v'\ge0$, including $0$,
 \[
 \Bigl|A_k(q',v')-A_k(q,v)-\frac{v'-v}2\bar r_k-\frac{q'-q}2(\bar r_k-r_k)\Bigr|\le K(|q'-q|+|v'-v|)^2,
@@ -7490,6 +7599,8 @@ $|(e^{u})^{(j)}|\le Ke^{u}$.
         SpinGlasses.exists_abs_free_energy_sub_rsFunctional_le}
   \leanok
   \uses{lem:sg-tal:st-one-row, thm:sg-tal:st-approx-rs, lem:sg-tal:st-row-taylor}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Theorem~2.2(i), (2.11), there for one potential
+and without a rate. Talagrand, Volume~I, asks for this statement after (3.117)}
 The gradient of $\Psi$ at $(\rho_*,q_*)$ is at most $K/\sqrt N$, $\rho_*-q_*\ge1/K$ and $0\le q_*\le\rho_*\le K$. Moreover
 \[
 \Bigl|F-\Psi(\rho_*,q_*)-\frac12\log(2\pi e)\Bigr|\le\frac K{\sqrt N}.
@@ -7523,6 +7634,8 @@ the gradient, $K/\sqrt N$, times $K/N$, plus $K/N^2$. The sum of at most $10N$ e
         SpinGlasses.rsFunctional_line}
   \leanok
   \uses{def:sg-tal:st-constraint-potential, lem:sg-tal:st-row-taylor}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), proofs of Lemmas~S.4.2 and~S.4.3: (S.4.9) for part~(1), and
+(S.4.19) with the display after it for part~(2), where the direction is tangent to the ray}
 Let $M\le aN$.
 \begin{enumerate}
 \item On $0\le q<\rho$ with $\rho$ fixed, $\partial_q\Psi=\dfrac{g(q)}{2(\rho-q)^2}$, where $g(q')-g(q)\ge(1-a)(q'-q)$ for $q\le q'$.
@@ -7556,6 +7669,10 @@ $\frac12(1-\frac MN)\log v$.
         SpinGlasses.exists_free_energy_minimax_bounds}
   \leanok
   \uses{thm:sg-tal:st-free-energy-mean-overlaps, lem:sg-tal:st-lines-rays}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Theorem~2.1, (2.8), for one potential, every
+density and no rate; Chen and El~Alaoui (arXiv:2606.06469), Theorem~S.1.1, (S.1.5)--(S.1.6), for random shifts
+of one potential. An earlier formula of this kind is Shcherbina and Tirozzi (arXiv:math-ph/0112003), Theorem~2,
+(2.15)}
 Let $a<1$. There are $K,Q,N_0$, depending on $\kappa_0,\kappa_1,h_0,D,a$ only, such that for $N\ge N_0$ and $M\le aN$ the number
 $F_0=F-\frac12\log(2\pi e)$ has two properties:
 \begin{enumerate}
@@ -7611,6 +7728,8 @@ $-D(1+|x|)\le u_k(x)\le0$ for all $k$ and $x$.
         SpinGlasses.shcherbinaTirozzi_freeEnergy_le}
   \leanok
   \uses{lem:sg-tal:st-partition}
+\litsource{Camilli, Contucci and Mingione (arXiv:2612.04291), Lemma~3.9, (3.36)--(3.37), for parts~(1)--(3).
+Parts~(4) and~(5) are Jensen's inequality and a Gaussian integral; compare Remark~3.10 there}
 Let $N\ge1$, and let the $u_k$ be measurable. In (1)--(3) let $M\le10N$.
 \begin{enumerate}
 \item For all $\kappa,\kappa'>0$ we have $(\kappa-\kappa')\,m_N(\kappa)\le F_N(\kappa')-F_N(\kappa)$.
@@ -7632,45 +7751,214 @@ for $h=0$ plus $h\sum_ig_{0,i}\langle\sigma_i\rangle_{h=0}$, and the last term h
 \begin{theorem}[The confinement with a prescribed self-overlap]\label{thm:sg-tal:st-confinement-load-two}
   \lean{SpinGlasses.exists_measureReal_stdGaussian_cone_lt_exp_le,
         SpinGlasses.exists_le_shcherbinaTirozzi_freeEnergy_of_load_lt_two,
-        SpinGlasses.exists_forall_lt_selfOverlap,
-        SpinGlasses.exists_forall_selfOverlap_lt,
-        SpinGlasses.exists_confinement_selfOverlap_eq,
+        SpinGlasses.exists_le_selfOverlap_of_load_lt_two,
+        SpinGlasses.mul_selfOverlap_le,
+        SpinGlasses.integrable_freeEnergy_of_random,
+        SpinGlasses.integrable_selfOverlap_of_random,
+        SpinGlasses.continuousOn_integral_selfOverlap_of_random,
+        SpinGlasses.exists_lt_integral_selfOverlap_lt,
+        SpinGlasses.exists_confinement_integral_selfOverlap_eq,
         SpinGlasses.forall_neg_le_or_of_monotone_or_antitone}
   \leanok
   \uses{lem:sg-tal:st-partition}
-Let $a<2$, $h_0\ge0$ and $0<\rho_0\le\rho_1$.
+\litsource{No source found for this form. Part~(1) follows from Talagrand, Volume~II, Theorem~8.3.1, for
+$\tau=0$. For part~(3) compare Shcherbina and Tirozzi (arXiv:math-ph/0112003), Corollary~1, (2.9), where the
+confinement is also chosen by a minimum}
+Let $a<2$, $D,h_0\ge0$ and $0<\rho_0\le\rho_1$.
 \begin{enumerate}
 \item Let $g_1,\dots,g_M$ be independent standard Gaussian vectors in $\mathbb R^N$ and $\gamma$ the standard Gaussian measure. There are $C\ge0$ and $K>0$, which depend only on $a$, such that for $M\le aN$ the cone $A=\{\sigma:g_k\cdot\sigma\ge0\ \forall k\}$
 satisfies $\mathbb P(\gamma(A)<e^{-CN})\le Ke^{-N/K}$.
-\item Let the $u_k$ be measurable, and let each $u_k$ be at least $-D$ on $[0,\infty)$ or on $(-\infty,0]$. With $C$ and $K$ from (1), for all $N\ge1$, $M\le aN$ and $\kappa>0$,
+\item Let the $u_k$ be measurable with $-b_k(1+|x|)\le u_k(x)\le0$, and let each $u_k$ be at least $-b_k$ on $[0,\infty)$ or on $(-\infty,0]$. Put $\bar b=\frac1N\sum_{k\le M}b_k$. With $C$ and $K$ from (1), for all $N\ge1$, $M\le aN$ and $\kappa>0$,
 \[
-F_N(\kappa)\ge\frac12\log\frac\pi\kappa-C-Da-Da\sqrt{\frac{Ke^{-N/K}}\kappa}.
+F_N(\kappa)\ge\frac12\log\frac\pi\kappa-C-\bar b\Bigl(1+\sqrt{\frac{Ke^{-N/K}}\kappa}\Bigr).
 \]
-\item There are $0<\kappa_0\le\kappa_1$ and $N_0$, which depend only on $a,D,h_0,\rho_0,\rho_1$, such that for all $N\ge N_0$, $M\le aN$, $|h|\le h_0$, all potentials as in (2) and all $\rho\in[\rho_0,\rho_1]$ there is $\kappa\in[\kappa_0,\kappa_1]$ with
-$m_N(\kappa)=\rho$. This $\kappa$ minimizes $\kappa'\mapsto F_N(\kappa')+\kappa'\rho$ over $\kappa'>0$.
+If also $\kappa\le1$ and $Ke^{-N/K}\le\kappa$, then $m_N(\kappa)\ge\frac12\log\frac1\kappa-C-2\bar b-\frac{h^2}4$.
+\item For all $M\le10N$ and $\kappa>0$, without the condition on the half-lines,
+$\frac\kappa2m_N(\kappa)\le\frac12\log2+\frac{h^2}{2\kappa}+\bar b(1+\kappa^{-1/2})$.
+\item Let the potentials and the numbers $b_k\ge0$ be random, independent of the disorder $(g,g_0)$, jointly measurable, with the bounds of (2) for every value and $\mathbb Eb_k\le D$. Let $\overline F_N$ and $\overline m_N$ be the means of $F_N$ and $m_N$ over the
+potentials. There are $0<\kappa_0\le\kappa_1$ and $N_0$, which depend only on $a,D,h_0,\rho_0,\rho_1$, such that for all $N\ge N_0$, $M\le aN$ and $|h|\le h_0$ we have $\overline m_N(\kappa_1)<\rho_0$ and $\rho_1<\overline m_N(\kappa_0)$. So for every
+$\rho\in[\rho_0,\rho_1]$ there is $\kappa\in[\kappa_0,\kappa_1]$ with $\overline m_N(\kappa)=\rho$. This $\kappa$ minimizes $\kappa'\mapsto\overline F_N(\kappa')+\kappa'\rho$ over $\kappa'>0$.
 \end{enumerate}
-A monotone potential with $-D(1+|x|)\le u_k(x)\le0$ satisfies the condition in (2).
+A monotone potential with $-D(1+|x|)\le u_k(x)\le0$ satisfies the condition in (2) with $b_k=D$. Potentials that are not random are a special case of (4).
 \end{theorem}
 \begin{proof}
   \leanok
   \uses{lem:sg-tal:st-confinement-monotone, thm:sg-tal:gardner-gaussian, thm:sg-tal:st-hard-existence}
 (1) This is Theorem~\ref{thm:sg-tal:gardner-gaussian} for the threshold $0$, the field $0$ and $\kappa=\frac12$. The critical point exists by Theorem~\ref{thm:sg-tal:st-hard-existence}, and the value there is bounded below on compact sets of loads less than $2$.
 
-(2) By Lemma~\ref{lem:sg-tal:st-confinement-monotone}(4) let $h=0$. The law of $g_k$ is symmetric, so we may assume that each $u_k$ is at least $-D$ on $[0,\infty)$. On the cone $A$ all the potentials are at least $-D$, and $\gamma(A)$ does not change under a dilation, so
-$\log Z_N\ge\frac N2\log\frac\pi\kappa-DM+\log\gamma(A)$. For every disorder Lemma~\ref{lem:sg-tal:st-partition} gives $\log Z_N\ge\frac N2\log\frac\pi\kappa-DM-D\bigl(\frac M{\kappa N}\sum_{k,i}g_{k,i}^2\bigr)^{1/2}$. Use the first bound outside the event of (1), and
-the second bound on this event. By the Cauchy--Schwarz inequality the last term on the event has mean at most $DM(Ke^{-N/K}/\kappa)^{1/2}$.
-
-(3) Let $\kappa<1$ and $Ke^{-N/K}\le\kappa$. Part (2) and Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1),(5) give
+(2) By Lemma~\ref{lem:sg-tal:st-confinement-monotone}(4) let $h=0$. The law of $g_k$ is symmetric, so we may assume that each $u_k$ is at least $-b_k$ on $[0,\infty)$. On the cone $A$ the sum of the potentials is at least $-N\bar b$, and $\gamma(A)$ does not change under a dilation, so
+$\log Z_N\ge\frac N2\log\frac\pi\kappa-N\bar b+\log\gamma(A)$. For every disorder, Jensen's inequality for the Gaussian measure with the density $(\kappa/\pi)^{N/2}e^{-\kappa\|\sigma\|^2}$ gives $\log Z_N\ge\frac N2\log\frac\pi\kappa-\sum_kb_k\bigl(1+\bigl(\frac1{\kappa N}\sum_ig_{k,i}^2\bigr)^{1/2}\bigr)$. Use
+the first bound outside the event of (1), and the second bound on this event. By the Cauchy--Schwarz inequality the last term on the event has mean at most $N\bar b(Ke^{-N/K}/\kappa)^{1/2}$. For the bound of $m_N$, Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1),(5) gives
 \[
-m_N(\kappa)\ge(1-\kappa)\,m_N(\kappa)\ge F_N(\kappa)-F_N(1)\ge\frac12\log\frac1\kappa-C-2Da-\frac{h_0^2}4 .
+m_N(\kappa)\ge(1-\kappa)\,m_N(\kappa)\ge F_N(\kappa)-F_N(1)\ge\frac12\log\frac1\kappa-C-2\bar b-\frac{h^2}4 .
 \]
-So $m_N(\kappa_0)>\rho_1$ for a small $\kappa_0$ and all large $N$. For $\kappa\ge1$ the second bound in the proof of (2) holds for every disorder and gives $\frac\kappa2m_N(\kappa)\le F_N(\frac\kappa2)-F_N(\kappa)\le\frac12\log2+\frac{h_0^2}2+20D$. So $m_N(\kappa_1)<\rho_0$ for a
-large $\kappa_1$. Since $m_N$ is continuous, it takes the value $\rho$ in $[\kappa_0,\kappa_1]$. By Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1) this point is a minimizer.
+
+(3) The second bound in the proof of (2) holds for every disorder. With Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1),(5) it gives the bound for
+$\frac\kappa2m_N(\kappa)\le F_N(\frac\kappa2)-F_N(\kappa)$.
+
+(4) Take the mean of (2) and (3) over the potentials, where $\mathbb E\bar b\le|a|D$. By (2) $\overline m_N(\kappa_0)>\rho_1$ for a small $\kappa_0$ and all large $N$, and by (3) $\overline m_N(\kappa_1)<\rho_0$ for a large $\kappa_1$. The function $\overline m_N$ is nonincreasing and
+continuous by Lemma~\ref{lem:sg-tal:st-confinement-monotone}(2),(3) and dominated convergence, with the bound (3) at a smaller $\kappa$. So it takes the value $\rho$ in $[\kappa_0,\kappa_1]$. The mean of Lemma~\ref{lem:sg-tal:st-confinement-monotone}(1) over the potentials shows that this
+point is a minimizer.
 \end{proof}
 
 \begin{remark}[Use, and small $N$]\label{rem:sg-tal:st-confinement-load-two}
-Theorem~\ref{thm:sg-tal:st-confinement-load-two} is a first step towards the minimax formula of Theorem~\ref{thm:sg-tal:st-family-minimax} for loads up to $2$. That formula is proved here only for $a<1$. Part (3) is only for $N\ge N_0$. For $M>N$ the cone $A$ has empty interior with
-positive probability, and then the first bound in the proof of (2) says nothing.
+Theorem~\ref{thm:sg-tal:st-confinement-load-two} is a first step towards the minimax formula of Theorem~\ref{thm:sg-tal:st-family-minimax} for loads up to $2$. That formula is proved here only for $a<1$. Part (4) is only for $N\ge N_0$. For $M>N$ the cone $A$ has empty interior with
+positive probability, and then the first bound in the proof of (2) says nothing. Random potentials are needed for the path of Corollary~\ref{cor:sg-tal:st-path-overlaps}, where the variables $v_k$ are a part of the potential.
+\end{remark}
+
+\subsection*{The sum rule on the interpolation path, for loads less than two}
+
+We use the path of Corollary~\ref{cor:sg-tal:st-path-overlaps}. For $\theta=(t,Q,r)$ let
+\[
+e_{\theta,\kappa}(\sigma)=\sum_{k\le M}\log\mathbb E_\xi\exp u_k\Bigl(\sqrt{\tfrac{1-t}N}\sum_{i\le N}g_{k,i}\sigma_i+\sqrt Q\,v_k+\sqrt{t\rho-Q}\,\xi\Bigr)+\sqrt{h^2+r}\sum_{i\le N}g_{0,i}\sigma_i-\kappa\|\sigma\|^2 .
+\]
+Let $\langle\cdot\rangle_{\theta,\kappa}$ be the average for the Gibbs measure on $\mathbb R^N$ with this energy, and let
+\[
+F(\theta,\kappa)=\frac1N\,\mathbb E\log\int e^{e_{\theta,\kappa}(\sigma)}d\sigma+\kappa\rho .
+\]
+The points $\theta$ are in the set $K_\rho=\{0\le t\le1,\ 0\le Q\le t\rho,\ 0\le r\le tr_1\}$. At $\theta=0$ the energy is the one of the model. At $\theta=(1,q,r)$ the spins do not interact, and the constraints do not contain the spins.
+
+\begin{lemma}[Disorder averages for confined energies]\label{lem:sg-tal:quenched-confined}
+  \lean{ProbabilityTheory.integrable_tilted_of_confining,
+        ProbabilityTheory.integrable_integral_tilted_of_confining,
+        ProbabilityTheory.continuousOn_integral_integral_tilted_of_confining,
+        ProbabilityTheory.integrable_integral_prod_tilted_of_confining,
+        ProbabilityTheory.continuousOn_integral_integral_prod_tilted_of_confining,
+        ProbabilityTheory.continuousOn_integral_log_integral_exp_of_confining,
+        ProbabilityTheory.exists_integral_one_add_norm_pow_tilted_le_mul_pow,
+        MeasureTheory.tendsto_integral_tilted_of_dominated,
+        MeasureTheory.tendsto_log_integral_exp_of_dominated,
+        ProbabilityTheory.sub_mul_integral_integral_tilted_le,
+        ProbabilityTheory.sub_mul_integral_integral_tilted_lt,
+        ProbabilityTheory.strictAntiOn_integral_integral_tilted,
+        ProbabilityTheory.integrable_integral_tilted_of_log_partition,
+        ProbabilityTheory.not_ae_eq_const_norm_sq,
+        ProbabilityTheory.confined_second_moment_facts,
+        exists_continuousOn_apply_eq_of_strictAntiOn,
+        ProbabilityTheory.exists_continuousOn_confinement_second_moment_eq}
+  \leanok
+\litsource{No source found for this form; dominated convergence and the strict Gibbs variational inequality; auxiliary for Theorem~\ref{thm:sg-tal:st-path-confinement}}
+Let $E$ be a finite-dimensional normed space with a Haar measure $\mu$. Let $\omega$ be random and $\theta$ a point of a first countable space $\Theta$. Let the energies $e_\theta(\omega,x)$ be measurable and, for fixed $(\omega,x)$, continuous in $\theta$. Suppose that
+\[
+e_\theta(\omega,x)\le C\,S(\omega)\|x\|-\kappa_0\|x\|^2\quad(x\in E),\qquad e_\theta(\omega,x)\ge-C\,S(\omega)\quad(\|x\|\le1),
+\]
+where $\kappa_0>0$, $C\ge0$, and $S\ge1$ has the moments that are used below.
+\begin{enumerate}
+\item For every $m$ there is $K$, which depends only on $\mu,\kappa_0,C,m$, with $\langle(1+\|x\|)^m\rangle_{\theta,\omega}\le K\,S(\omega)^m$. Let $\mathbb ES^m<\infty$, and let $Y_\theta(\omega,x)$ be continuous in $\theta$ with $\|Y_\theta(\omega,x)\|\le L(1+\|x\|)^m$. Then
+$\theta\mapsto\mathbb E\langle Y_\theta\rangle_{\theta,\omega}$ is continuous. The same holds for functions of two independent replicas. If $\mathbb ES^2<\infty$, then $\theta\mapsto\mathbb E\log\int e^{e_\theta}d\mu$ is continuous.
+\item Let $E\ne0$, let the energies be $e_\theta(\omega,x)-\kappa\|x\|^2$ with $\kappa\in[\kappa_0,\kappa_1]$, let the two bounds hold uniformly in $\kappa$, and let $\mathbb ES^2<\infty$. Put $\varphi_\theta(\kappa)=\mathbb E\log\int e^{e_\theta-\kappa\|x\|^2}d\mu$ and
+$m_\theta(\kappa)=\mathbb E\langle\|x\|^2\rangle_{\theta,\kappa}$. Then $m_\theta$ is strictly decreasing, and $(\kappa-\kappa')m_\theta(\kappa)\le\varphi_\theta(\kappa')-\varphi_\theta(\kappa)$.
+\item In (2) let $m_\theta(\kappa_1)\le c\le m_\theta(\kappa_0)$ for all $\theta$. Then there is a continuous function $\kappa(\theta)$ with values in $[\kappa_0,\kappa_1]$ and $m_\theta(\kappa(\theta))=c$. The point $\kappa(\theta)$ minimizes
+$\varphi_\theta(\kappa)+\kappa c$ on $[\kappa_0,\kappa_1]$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The bound from below on the unit ball gives $\int e^{e_\theta}d\mu\ge\mu(B_1)e^{-CS}$. For $\|x\|\ge RS$ with a large constant $R$ the energy is at most $-\frac{\kappa_0}2\|x\|^2$, and the part of the integral with $\|x\|\ge RS$ is at most a constant times
+$e^{-CS}$. This gives the moments. For fixed $\omega$ the function $(1+\|x\|)^me^{CS\|x\|-\kappa_0\|x\|^2}$ is integrable and bounds $e^{e_\theta}$ and $\|Y_\theta\|e^{e_\theta}$, up to a constant. By dominated convergence the numerator and the denominator of $\langle Y_\theta\rangle$ are
+continuous, and the denominator is positive. Now $\|\langle Y_\theta\rangle_{\theta,\omega}\|\le LK\,S^m$ allows dominated convergence in $\omega$. Two replicas have the energy $e_\theta(\omega,x)+e_\theta(\omega,y)$, which has the same two bounds with another constant. For the free energy, $|\log\int e^{e_\theta}d\mu|$ is at most a constant times $S^2$.
+
+(2) By Jensen's inequality $\log\int e^{e_\theta-\kappa'\|x\|^2}d\mu-\log\int e^{e_\theta-\kappa\|x\|^2}d\mu=\log\langle e^{(\kappa-\kappa')\|x\|^2}\rangle_{\theta,\kappa}\ge(\kappa-\kappa')\langle\|x\|^2\rangle_{\theta,\kappa}$. The inequality is strict for $\kappa\ne\kappa'$, because
+spheres have Haar measure zero and so $\|x\|^2$ is not constant almost everywhere. Take the mean, and add the inequalities for $(\kappa,\kappa')$ and $(\kappa',\kappa)$.
+
+(3) By (1) $m_\theta(\kappa)$ is continuous in $\kappa$ and in $\theta$ separately. The intermediate value theorem gives $\kappa(\theta)$. Let $y>\kappa(\theta)$ with $y\le\kappa_1$. Then $m_\theta(y)<c$, so $m_{\theta'}(y)<c$ for $\theta'$ near $\theta$, and $\kappa(\theta')<y$
+since $m_{\theta'}$ is decreasing. The bound from below is the same, so $\kappa$ is continuous. By (2) with $\kappa=\kappa(\theta)$ the point $\kappa(\theta)$ is a minimizer.
+\end{proof}
+
+\begin{theorem}[The confinement on the whole path]\label{thm:sg-tal:st-path-confinement}
+  \lean{ProbabilityTheory.log_integral_exp_nonpos,
+        ProbabilityTheory.neg_mul_le_log_integral_exp_comp_shift,
+        ProbabilityTheory.continuous_smoothedPotential,
+        ProbabilityTheory.exists_confining_random_constraints,
+        SpinGlasses.exists_confining_path,
+        SpinGlasses.exists_path_confinement}
+  \leanok
+  \uses{cor:sg-tal:st-path-overlaps, thm:sg-tal:st-confinement-load-two}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:st-path-sum-rule}. Compare Chen and El Alaoui 2026, arXiv:2606.06469, supplement, Lemma~S.2.1(2), where the confinement is chosen in the limit and for loads less than $1$}
+Let $a<2$, $D,h_0,r_1\ge0$ and $0<\rho_0\le\rho_1$. There are $0<\kappa_0\le\kappa_1$ and $N_0$, which depend only on these numbers, with the following property. Let $N\ge N_0$, $M\le aN$, $|h|\le h_0$ and $\rho\in[\rho_0,\rho_1]$. Let the $u_k$ be Lipschitz with
+$-D(1+|y|)\le u_k(y)\le0$, and let each $u_k$ be at least $-D$ on $[0,\infty)$ or on $(-\infty,0]$. Then there is a continuous function $\kappa:K_\rho\to[\kappa_0,\kappa_1]$ such that for all $\theta\in K_\rho$
+\[
+\mathbb E\langle R_{11}\rangle_{\theta,\kappa(\theta)}=\rho,\qquad F(\theta,\kappa(\theta))\le F(\theta,\kappa')\quad\text{for all }\kappa'\in[\kappa_0,\kappa_1].
+\]
+The numbers $\kappa_0,\kappa_1,N_0$ do not depend on the Lipschitz constants.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-confinement-load-two, lem:sg-tal:quenched-confined}
+\emph{The ends.} At fixed $v$ the energy is the one of the model with the potentials $W_k(x)=\log\mathbb E_\xi\exp u_k(\sqrt{1-t}\,x+c_k+\sqrt w\,\xi)$, where $c_k=\sqrt Q\,v_k$ and $w=t\rho-Q$, and with the field $\sqrt{h^2+r}$. By Jensen's inequality and $\mathbb E|\xi|\le1$ we have
+$W_k(x)\ge-b_k(1+|x|)$ with $b_k=D(1+|c_k|+\sqrt w)$. Let $u_k\ge-D$ on $[0,\infty)$ and $x\ge0$. If $y=\sqrt{1-t}\,x+c_k+\sqrt w\,\xi$ is negative, then $|y|\le|c_k|+\sqrt w|\xi|$, so in all cases $u_k(y)\ge-D(1+|c_k|+\sqrt w|\xi|)$, and $W_k(x)\ge-b_k$. The other half-line is the same. The
+potentials $W_k$ are random through $v$, and $\mathbb Eb_k\le D(1+2\sqrt{\rho_1})$. Theorem~\ref{thm:sg-tal:st-confinement-load-two}(4), for the field bound $(h_0^2+r_1)^{1/2}$, gives $\kappa_0$, $\kappa_1$ and $N_0$ such that $\mathbb E\langle R_{11}\rangle$ is larger than $\rho_1$ at $\kappa_0$ and
+less than $\rho_0$ at $\kappa_1$, for all $\theta\in K_\rho$.
+
+\emph{Continuity.} The coefficients $\sqrt{1-t}$, $\sqrt Q$, $\sqrt{t\rho-Q}$ and $\sqrt{h^2+r}$ are continuous and bounded on $K_\rho$, and $(y,s)\mapsto\log\mathbb E_\xi e^{u_k(y+s\xi)}$ is continuous for a Lipschitz function $u_k\le0$. The energy is at most
+$\sqrt{h^2+r_1}\,\|g_0\|\,\|\sigma\|-\kappa_0\|\sigma\|^2$, and for $\|\sigma\|\le1$ it is at least $-C\,S$ with $S=1+\sum|g_{k,i}|+\sum|v_k|+\sum|g_{0,i}|$, up to the choice of $C$, which can depend on $N$. All moments of $S$ are finite. Use Lemma~\ref{lem:sg-tal:quenched-confined}(3) with $c=N\rho$.
+\end{proof}
+
+\begin{lemma}[The product error]\label{lem:sg-tal:sum-rule-product-error}
+  \lean{ProbabilityTheory.integral_sum_rule_eq,
+        ProbabilityTheory.abs_integral_integral_mul_sub_le,
+        ProbabilityTheory.abs_integral_sum_rule_sub_product_le,
+        ProbabilityTheory.continuousOn_integral_sum_rule,
+        ProbabilityTheory.abs_integral_sum_rule_sub_product_le_of_confining}
+  \leanok
+\litsource{No source found for this model-free form. Compare Barbier, Krzakala, Macris, Miolane and Zdeborov\'a 2017, arXiv:1708.03395, Proposition~5, where the product error vanishes by the choice of the path}
+Let $S_{12},R_{12}$ be random functions of two replicas and $S_{11},R_{11}$ random functions of one replica, such that all averages below exist. Let $|S_{12}|\le B$ and $|S_{11}|\le B$. Let $\mathbb E\langle R_{11}\rangle=\rho$ and $\mathbb E\langle R_{12}\rangle=R$. Let
+$\mathbb E\langle(R_{11}-\rho)^2\rangle\le\delta$ and $\mathbb E\langle(R_{12}-R)^2\rangle\le\delta$. Then for all real $q$ and $r$ the number
+\[
+g(q,r)=\tfrac{r(\rho-q)}2+\tfrac12\mathbb E\langle(S_{12}-r)(R_{12}-q)\rangle-\tfrac12\mathbb E\langle S_{11}(R_{11}-\rho)\rangle+\tfrac r2\bigl(\mathbb E\langle R_{11}\rangle-\rho\bigr)
+\]
+satisfies
+\[
+\Bigl|g(q,r)-\tfrac{r(\rho-q)}2-\tfrac12\bigl(\mathbb E\langle S_{12}\rangle-r\bigr)(R-q)\Bigr|\le B\sqrt\delta .
+\]
+In the setting of Lemma~\ref{lem:sg-tal:quenched-confined}, with $S_{12}$, $S_{11}$ continuous in $\theta$ and $|R_{12}|,|R_{11}|\le(1+\|x\|)^2$, the number $g(q,r)$ is jointly continuous in $(\theta,q,r)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:quenched-confined}
+The number $g(q,r)$ is a polynomial in $q$ and $r$ whose coefficients are the means of $S_{12}R_{12}$, $S_{12}$, $R_{12}$, $S_{11}R_{11}$, $S_{11}$ and $R_{11}$. This gives the continuity by Lemma~\ref{lem:sg-tal:quenched-confined}(1). The difference on the left-hand side is
+$\frac12\mathbb E\langle S_{12}(R_{12}-R)\rangle-\frac12\mathbb E\langle S_{11}(R_{11}-\rho)\rangle$. By the Cauchy--Schwarz inequality each of the two means is at most $B\sqrt\delta$ in absolute value.
+\end{proof}
+
+\begin{theorem}[The two sum rules on the path]\label{thm:sg-tal:st-path-sum-rule}
+  \lean{SpinGlasses.exists_integral_averaged_path_overlaps_sub_sq_le,
+        SpinGlasses.exists_path_sum_rule}
+  \leanok
+  \uses{cor:sg-tal:st-path-overlaps}
+\litsource{No source found for this model. Compare Barbier, Krzakala, Macris, Miolane and Zdeborov\'a 2017, arXiv:1708.03395, Propositions~5, 7 and~8, for a generalized linear model on the Nishimori line}
+Let $a<2$, $D,h_0,r_1\ge0$, $aD^2\le r_1$ and $0<\rho_0\le\rho_1$. There are $0<\kappa_0\le\kappa_1$, $K$ and $N_0$, which depend only on these numbers, with the following property. Let $N\ge N_0$, $M\le aN$, $|h|\le h_0$ and $\rho\in[\rho_0,\rho_1]$. Let the $u_k$ be concave with
+$-D(1+|y|)\le u_k(y)\le0$, let each $u_k$ be at least $-D$ on $[0,\infty)$ or on $(-\infty,0]$, and let them have two continuous derivatives with $|u_k'|,|u_k''|\le D$. Then the function $\kappa(\theta)$ of Theorem~\ref{thm:sg-tal:st-path-confinement} exists, and with $\varphi(\theta)=F(\theta,\kappa(\theta))$
+\begin{enumerate}
+\item for every $q\in[0,\rho]$ there is $r\in[0,r_1]$ with $\bigl|\varphi(1,q,r)-\varphi(0)-\frac{r(\rho-q)}2\bigr|\le\dfrac K{\sqrt N}$;
+\item for every $r\in[0,r_1]$ there is $q\in[0,\rho]$ with the same inequality.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:st-path-confinement, cor:sg-tal:st-path-overlaps, cor:sg-tal:st-path-derivative, lem:sg-tal:adaptive-path, lem:sg-tal:sum-rule-product-error}
+\emph{Concentration.} The energy $e_{\theta,\kappa}$ is the energy of Corollary~\ref{cor:sg-tal:st-path-overlaps} after the integration over $\xi$. So the Gibbs measure here is the marginal in $\sigma$ of the Gibbs measure there, and the overlaps are functions of $\sigma$ alone. By the corollary the variances
+of $R_{11}$ and $R_{12}$ are at most $K_0/N$, uniformly for $\theta\in K_\rho$ and $\kappa\in[\kappa_0,\kappa_1]$.
+
+\emph{The derivative.} Let $U_k(w,y)=\log\mathbb E_\xi e^{u_k(y+\sqrt w\xi)}$, and let $S_{11}$ and $S_{12}$ be as in Corollary~\ref{cor:sg-tal:st-path-derivative}. In the direction $(1,q,r)$, at an inner point of a segment in $K_\rho$, each of the variances $1-t$, $Q$, $t\rho-Q$ and $h^2+r$ is positive or vanishes on
+a neighbourhood in the segment. So the corollary gives the derivative of $F(\cdot,\kappa)$, and it is $g(q,r)$ of Lemma~\ref{lem:sg-tal:sum-rule-product-error}. The derivatives of $U_k$ are averages of $u_k'$ and $u_k''+u_k'^2$ over $\xi$, so $|S_{12}|\le2D^2$ and $|S_{11}|\le2(D+D^2)$, and they are
+continuous in $(w,y)$, because $u_k''$ is continuous. At $\kappa=\kappa(\theta)$ we have $\mathbb E\langle R_{11}\rangle=\rho$. The lemma with $\delta=K_0/N$ gives the product form of the derivative up to $K/\sqrt N$.
+
+\emph{The ranges.} Independent replicas give $\mathbb E\langle S_{12}\rangle=\frac1N\sum_k\mathbb E\langle U_k'\rangle^2\in[0,aD^2]\subset[0,r_1]$ and $\mathbb E\langle R_{12}\rangle=\frac1N\sum_i\mathbb E\langle\sigma_i\rangle^2\in[0,\mathbb E\langle R_{11}\rangle]=[0,\rho]$.
+
+Now apply Lemma~\ref{lem:sg-tal:adaptive-path}(2), in the form for a minimum, to $F(\theta,\kappa)$ and $m(\theta)=\kappa(\theta)$, with $c=\frac12$ and $\varepsilon=N^{-1/2}$.
+\end{proof}
+
+\begin{remark}[Hypotheses, and what is open]\label{rem:sg-tal:st-path-sum-rule}
+(1) \emph{What is open.} The minimax formula of Theorem~\ref{thm:sg-tal:st-family-minimax} is still proved only for loads less than $1$. For loads up to $2$ two steps are missing. The first is the value $\varphi(1,q,r)$, which belongs to independent spins and independent constraints; here the minimum over $[\kappa_0,\kappa_1]$ has to be
+compared with the minimum over all $\kappa>0$. The second is a saddle point of the resulting function of $(q,r)$, which Lemma~\ref{lem:sg-tal:adaptive-path}(3) needs.
+
+(2) \emph{Extra hypotheses.} The continuity of $u_k''$ is used only for the continuity of the derivative $g$ in $\theta$, and the constants do not depend on its modulus of continuity. It should not be necessary: the convolution of $u_k$ with a Gaussian density of variance $\delta^2$ is concave, is
+at most $0$, keeps the bound of $u_k'$, has a second derivative bounded by the Lipschitz constant of $u_k'$, and differs from $u_k$ by at most $D\delta$. So the free energies change by at most $aD\delta$, uniformly on the path, and one can let $\delta\to0$ at fixed $N$. This reduction is not formalized. The
+condition on a half-line is used for the bound from below in Theorem~\ref{thm:sg-tal:st-confinement-load-two}(2). It holds for monotone potentials with $u_k(0)\ge-D$. We do not know whether it is necessary.
+
+(3) \emph{Small $N$.} The sum rules are stated for $N\ge N_0$, because the confinement $\kappa(\theta)$ is found only for large $N$.
+
+(4) \emph{The minimizer.} The point $\kappa(\theta)$ minimizes $F(\theta,\cdot)$ on $[\kappa_0,\kappa_1]$. This is what the sum rule uses. At $\theta=0$ Theorem~\ref{thm:sg-tal:st-confinement-load-two}(4) gives the minimum over all $\kappa'>0$; on the rest of the path this is not stated in Lean.
 \end{remark}
 
 \section{Hard constraints with a threshold for each constraint}\label{sec:sg-tal:st-threshold-law}
@@ -7692,6 +7980,8 @@ B_t(q,v)=\mathbb E_z\log T\Bigl(\frac{t-\sqrt q\,z}{\sqrt v}\Bigr)\le0 .
         SpinGlasses.integral_inv_smul_sum_dirac}
   \leanok
   \uses{def:sg-tal:st-hard-functional}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), (S.1.4)--(S.1.5) for the hard constraint, where $\nu$ is
+$\alpha$ times the law of $\kappa-xS$. For $\nu=\alpha\delta_\tau$ it is Talagrand, Volume~I, (3.121)}
 For a finite measure $\nu$ on $\mathbb R$, $0\le q<\rho$ and $v=\rho-q$ let
 \[
 \Psi_\nu(\rho,q)=\int B_t(q,v)\,d\nu(t)+\frac q{2v}+\frac12\log v-\kappa\rho+\frac{h^2v}2 .
@@ -7711,6 +8001,9 @@ Definition~\ref{def:sg-tal:st-hard-functional}. For $M$ constraints and $N$ spin
         SpinGlasses.exists_forall_ge_thresholdLawHardFunctional_zero}
   \leanok
   \uses{def:sg-tal:st-threshold-law}
+\litsource{No source found for this uniform form; auxiliary for Theorem~\ref{thm:sg-tal:st-threshold-minimax}.
+For part~(3) and mass less than one compare the lower bound for $\partial_\rho\bar\phi$ in (S.4.17) of Chen
+and El~Alaoui (arXiv:2606.06469)}
 Let $a<2$ and $T_0\ge0$. The constants below depend on $a$ and $T_0$ only, and hold for all finite measures $\nu$ of mass
 at most $a$ with $\int t_+^2\,d\nu\le T_0$.
 \begin{enumerate}
@@ -7740,6 +8033,8 @@ and $cq/v=c\rho/v-c$. This is (1). For (2) and (3) use $A/v+\frac12\log v\ge\fra
         SpinGlasses.exists_seq_isConstraintPotential_tendsto_rowFree}
   \leanok
   \uses{def:sg-tal:st-constraint-potential, lem:sg-tal:st-smooth-cutoff}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:st-threshold-minimax}. Its
+role is that of the mollifier (S.1.7) and the limit (S.1.38) in Chen and El~Alaoui (arXiv:2606.06469)}
 If $u\le0$ is measurable and vanishes on $[t,\infty)$, then $B_t\le A_u$, where $A_u$ is the free energy of $u$ in
 Definition~\ref{def:sg-tal:st-constraint-potential}. Moreover, let $L,Q\in\mathbb R$ and $v_0,\eta>0$. For every small $\delta>0$ there is $D$ such
 that every $t\in[-L,L]$ has a nondecreasing constraint potential $u$ with constant $D$, which vanishes on $[t,\infty)$, satisfies
@@ -7765,6 +8060,8 @@ bounded for the shifted field $\sqrt q\,z-t$, which is at most $\sqrt Q\,|z|+|L|
         SpinGlasses.concaveOn_thresholdLawHardFunctional_ray}
   \leanok
   \uses{lem:sg-tal:st-threshold-penalties, lem:sg-tal:st-lines-rays, lem:sg-tal:st-threshold-law-lower}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), proofs of Lemmas~S.4.2 and~S.4.3: (S.4.9) for the line, and
+(S.4.19) with the display after it for the ray}
 Let the mass of $\nu$ be at most $a$, and let $\int t_+^2\,d\nu<\infty$.
 \begin{enumerate}
 \item For $\rho>0$, $s\mapsto\Psi_\nu(\rho,\rho-\frac1s)+\frac{1-a}2\log s$ is convex on $[1/\rho,\infty)$.
@@ -7786,6 +8083,8 @@ $\nu$ keep convexity. The remaining terms are explicit.
         ConvexOn.le_of_add_mul_log,
         ConcaveOn.mem_and_le_of_forall_exists_sub_mul}
   \leanok
+\litsource{Elementary facts on convex functions; auxiliary for Theorem~\ref{thm:sg-tal:st-threshold-minimax}
+and Lemma~\ref{lem:sg-tal:minimax-laplace-duality}}
 \begin{enumerate}
 \item A concave function on a set that is at least a constant at points of the set tending to $+\infty$ is nondecreasing.
 On $(x_0,\infty)$ it has at every point a supporting line with nonnegative slope.
@@ -7809,6 +8108,7 @@ $k=m$ gives $w-m\rho\le W(r)-mr\le W(\rho)-m\rho$.
   \lean{SpinGlasses.exists_forall_exists_thresholdLawHardFunctional_le_add_mul}
   \leanok
   \uses{lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line, lem:sg-tal:st-threshold-law-lower}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Lemma~S.4.3, there by the second derivative (S.4.20)}
 Let $\kappa=0$, let the mass of $\nu$ be at most $1$, and let $\int t_+^2\,d\nu<\infty$. For every $0\le q_1<\rho_1$ there is $m\ge0$ such that for every
 $\rho>0$ some $q\in[0,\rho)$ satisfies
 \[
@@ -7829,6 +8129,9 @@ $\rho=c^2v^2+v$, and $v-v_1\le(\rho-\rho_1)/(1+2c^2v_1)$ by convexity of $c^2v^2
         Real.mul_exp_neg_div_add_mul_exp_neg_div_le}
   \leanok
   \uses{thm:sg-tal:gardner-gaussian-upper, thm:sg-tal:gardner-soft-to-hard, def:sg-tal:st-constraint-potential}
+\litsource{No source found for this form. It is the comparison of a steep penalty with the hard constraint in
+Talagrand, Volume~II, proof of Theorem~8.3.1 with Propositions~8.3.6 and~8.3.9; Chen and El~Alaoui
+(arXiv:2606.06469), (S.1.37), do it in another way for load less than one}
 Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $\alpha_0<2$, $T_0,C\ge0$ and $\varepsilon>0$. There is $\delta>0$ such that for every $D$ there is $K$ with the
 following property. Let $N\ge1$, $M\le\alpha_0N$, $\kappa\in[\kappa_0,\kappa_1]$, $|h|\le h_0$ and $\sum_k(\tau_k)_+^4\le T_0N$. Let $u_1,\dots,u_M$ be nondecreasing
 constraint potentials with constant $D$, let $u_k=0$ on $[\tau_k,\infty)$, and let $\tau_k-y\le\delta(1-u_k(y))$ for all $y$. If their free energy
@@ -7852,6 +8155,8 @@ Theorem~\ref{thm:sg-tal:gardner-gaussian-upper}. Add the two exceptional probabi
   \leanok
   \uses{thm:sg-tal:st-threshold-two-sided, thm:sg-tal:st-family-minimax, lem:sg-tal:st-threshold-penalties,
         lem:sg-tal:st-threshold-convexity, lem:sg-tal:half-line, lem:sg-tal:st-threshold-law-lower}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~S.1.1, (S.1.5)--(S.1.6), for the hard constraint and
+the random thresholds $\kappa-xS_k$. For one threshold it is Talagrand, Volume~II, Theorem~8.3.1, (8.38)}
 Let $0<\kappa_0\le\kappa_1$, $h_0\ge0$, $a<1$, $L\ge0$ and $\varepsilon>0$. There are $0<c_1\le Q_1$, $K>0$ and $N_0$, depending on these numbers only, with
 the following property. Let $N\ge N_0$, $M\le aN$, $\kappa\in[\kappa_0,\kappa_1]$, $|h|\le h_0$ and $|\tau_k|\le L$ for all $k$, and let
 $\nu=N^{-1}\sum_k\delta_{\tau_k}$. There is a number $F_0$, not random, such that
@@ -7897,6 +8202,8 @@ radius is not claimed to be unique.
   \lean{MeasureTheory.measure_le_le_exp_mul_lintegral_exp_neg,
         MeasureTheory.lintegral_exp_neg_le_of_forall_measure_le}
   \leanok
+\litsource{Standard fact (Chebyshev's inequality and Tonelli's theorem); used in Talagrand, Volume~II, in the
+inequality before (8.81)}
 Let $\mu$ be a measure and $f$ a measurable real function.
 \begin{enumerate}
 \item $\mu\{f\le r\}\le e^{kr}\int e^{-kf}\,d\mu$ for $k\ge0$ and $r\in\mathbb R$.
@@ -7914,6 +8221,8 @@ $\int e^{-kf}\,d\mu\le\frac k{k-k'}\,C$.
         ConvexOn.logConcave_measure_sublevel_prodMk,
         ConvexOn.concaveOn_log_measureReal_sublevel}
   \leanok
+\litsource{Standard consequence of the Pr\'ekopa--Leindler inequality, Talagrand, Volume~I, Theorem~3.1.3,
+(3.11)--(3.12); used as in Chen and El~Alaoui (arXiv:2606.06469), Lemma~S.2.2}
 Let $\nu$ be a measure on $F$ with the Pr\'ekopa--Leindler property, for example Lebesgue measure or a Gaussian measure. Let $C\subset E\times F$ be
 convex and measurable, and let $f$ be measurable, and convex on $C$. Then $(x,r)\mapsto\nu\{y:(x,y)\in C,\ f(x,y)\le r\}$ is log-concave on
 $E\times\mathbb R$. In particular, for convex $C\subset F$ and $f$ convex on $C$ such that all the sets $C\cap\{f\le r\}$ have finite measure, $r\mapsto\log\nu(C\cap\{f\le r\})$ is concave on the set of the
@@ -7934,6 +8243,8 @@ the slices of a convex set is log-concave by the Pr\'ekopa--Leindler inequality.
         ProbabilityTheory.volume_real_sq_norm_le_le_exp}
   \leanok
   \uses{lem:sg-tal:laplace-sublevel}
+\litsource{Talagrand, Volume~II, Section~8.4, the two displays before (8.81), for part~(1); the other parts
+are elementary}
 Let $C$ be a measurable subset of a Euclidean space of dimension $d$, and write $|C|_r$ for the volume of $C\cap\{\|x\|^2\le rd\}$. For $\kappa>0$ let
 $\gamma_\kappa$ be the centered Gaussian probability measure with variance $1/(2\kappa)$ in each coordinate. Let $c=\frac12\log(2\pi e)$.
 \begin{enumerate}
@@ -7955,6 +8266,9 @@ $\gamma_\kappa(\mathbb R^d)=1$.
   \lean{exists_sub_le_of_forall_exists_sub_mul, le_add_of_forall_exists_le_add_mul}
   \leanok
   \uses{lem:sg-tal:half-line}
+\litsource{No source found for this form. It is the step from (8.80) to (8.81) in Talagrand, Volume~II, and
+the use of Lemma~S.2.1 in the proof of (S.2.10) in Chen and El~Alaoui (arXiv:2606.06469); auxiliary for
+Theorem~\ref{thm:sg-tal:st-threshold-ball-volume}}
 Let $\Phi(q,r)$ be real numbers for $0\le q<r$, let $V(r)=\inf_{0\le q<r}\Phi(q,r)$, and let $0<\gamma<\rho\le R$, $0\le\kappa_0\le\kappa_1$, $0<r_1\le R$,
 $\kappa_0r_1\le1$ and $b+B_0+1\le\kappa_1\gamma$. Let $V(r_1)\ge b+2$ and $V(\rho-\gamma)\ge-B_0$.
 \begin{enumerate}
@@ -7982,6 +8296,8 @@ $w\le V(r)-\kappa(r-\rho)+2e\le V(\rho)+(m-\kappa)(r-\rho)+2e$ up to the small e
   \leanok
   \uses{thm:sg-tal:st-threshold-minimax, lem:sg-tal:st-threshold-radius, lem:sg-tal:st-threshold-law-lower,
         lem:sg-tal:logconcave-sublevel, lem:sg-tal:volume-in-balls, lem:sg-tal:minimax-laplace-duality}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Proposition~S.2.3(1), (S.2.10), there for the surface of the
+sphere and the random thresholds $\kappa-xS_k$. For one threshold compare Talagrand, Volume~II, (8.81)}
 Let $a<1$, $L\ge0$, $0<\gamma<\rho_0\le\rho_1$, $B_0\in\mathbb R$ and $\varepsilon>0$. There is $K>0$, depending on these numbers only, with the following
 property. Let $M\le aN$ and $|\tau_k|\le L$, let $\nu=N^{-1}\sum_k\delta_{\tau_k}$, and let $\Psi_\nu$ be the functional for $\kappa=0$ and $h=0$. Let
 $g_1,\dots,g_M$ be independent standard Gaussian vectors in $\mathbb R^N$, and let
@@ -8027,6 +8343,8 @@ $u=xe+\sqrt{1-x^2}\,w$, where $e$ is a fixed unit vector and $w\perp e$ is a uni
 \begin{lemma}[A convex norm and its two zeros]\label{lem:sg-tal:convex-excess-norm}
   \lean{MeasureTheory.convexOn_const_mul_lpNorm_comp_sub, ConvexOn.exists_two_zeros}
   \leanok
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), proof of Lemma~3.1 in Section~S.4.2, (S.4.25), there for the
+positive part in $L^2$}
 \begin{enumerate}
 \item Let $1\le p\le\infty$. Let $U_x(\omega)$ be convex in $x$ for every $\omega$, let $t$ be concave, and let $\varphi\ge0$ be convex, nondecreasing and
 Lipschitz with constant $1$. Suppose that $\varphi(U_x-t(x)Z)$ and $Z$ are in $L^p$ and that $a\ge0$, $a\|Z\|_p\le1$. Then
@@ -8052,6 +8370,8 @@ The right side is the same.
         SpinGlasses.exists_hardConstraint_overlap_endpoints}
   \leanok
   \uses{lem:sg-tal:convex-excess-norm}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Lemma~3.1 and (3.7), there for the two laws (3.5) and (3.6)
+and an independent Gaussian $Z$}
 Let $S,Z$ be random variables with finite second moments, $\alpha\ge0$, $\alpha\,\mathbb EZ^2\le1$ and $\kappa\in\mathbb R$. Let
 \[
 r(x)=1-x^2-\alpha\,\mathbb E\bigl(\kappa-xS-\sqrt{1-x^2}\,Z\bigr)_+^2 .
@@ -8081,6 +8401,8 @@ Finally $f(1)=\sqrt\alpha\,\|(\kappa-S)_+\|_2>0$ and $f(-1)=\sqrt\alpha\,\|(\kap
         ProbabilityTheory.ofReal_mul_volume_closedBall_le_volume_shell,
         MeasureTheory.volume_eq_lintegral_volume_orthogonal}
   \leanok
+\litsource{Standard facts (polar coordinates and Fubini's theorem). Parts~(1) and~(2) have the role of (8.97)
+and (8.98) in Talagrand, Volume~II; part~(4) that of (S.2.8) in Chen and El~Alaoui (arXiv:2606.06469)}
 Let $E$ be a Euclidean space of positive dimension $d$, and $\sigma$ the uniform probability measure on its unit sphere. Let $T$ be a Borel set of the
 sphere, $A\subset E$, and $R$ a bounded Borel set of real numbers.
 \begin{enumerate}
@@ -8097,12 +8419,34 @@ For the uniform law on a ball, the direction and the norm are independent, and t
 of the volume of balls, and $(1-\delta)^d\le1-\delta$. For (4), $(x,y)\mapsto xe+y$ is an isometry from $\mathbb R\times e^\perp$ to $E$; use Fubini's theorem.
 \end{proof}
 
+\begin{lemma}[The volume of a ball of radius $\sqrt n$]\label{lem:sg-tal:ball-volume-rate}
+  \lean{Real.tendsto_log_Gamma_add_one_div_sub_log,
+        MeasureTheory.tendsto_log_volume_closedBall}
+  \leanok
+\litsource{No source found for this form; it follows from Stirling's formula and is auxiliary for Theorem~\ref{thm:sg-tal:gardner-sphere-law}}
+\begin{enumerate}
+\item $\frac1x\log\Gamma(x+1)-\log x\to-1$ for real $x\to\infty$.
+\item Let $k\ge0$ be an integer, let $n_i\to\infty$, and let $b_i$ be the volume of the unit ball in a Euclidean space of dimension $n_i+k$. Then $\frac1{n_i}\log(n_i^{n_i/2}b_i)\to\frac12\log(2\pi e)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $x\ge1$ and $m=\lfloor x\rfloor$. The Gamma function is increasing on $[2,\infty)$, so $m!\le\Gamma(x+1)\le(m+1)!\le2x\,m!$. By Stirling's formula $\frac1m\log m!-\log m\to-1$. Moreover $m/x\to1$ and
+$0\le(1-\frac mx)\log x\le\frac{\log x}x\to0$. So $\frac1x\log m!-\log x\to-1$, and $\frac1x\log(2x)\to0$. (2) Let $n=n_i$ and $d=n+k$. The volume is $b_i=\pi^{d/2}/\Gamma(\frac d2+1)$. By (1) with $x=\frac d2$,
+\[
+\frac1n\log(n^{n/2}b_i)=\frac12\log n+\frac d{2n}\Bigl(\log\pi+1-\log\frac d2+o(1)\Bigr)=\frac12\log(2\pi e)+\frac12\Bigl(\log\frac nd-\frac kn\log d\Bigr)+o(1),
+\]
+and the last bracket tends to $0$.
+\end{proof}
+
 \begin{theorem}[From volumes in balls to the sphere at a fixed overlap]\label{thm:sg-tal:st-sphere-slices}
   \lean{SpinGlasses.volume_constraints_shell_eq_lintegral,
         SpinGlasses.uniformSphereMeasure_overlap_mul_volume_le,
         SpinGlasses.lintegral_volume_overlap_le}
   \leanok
   \uses{lem:sg-tal:shells-slices}
+\litsource{No source found for this form. Chen and El~Alaoui (arXiv:2606.06469), (S.2.7)--(S.2.8), have the
+exact formula for the surface measure in place of the two inequalities for shells}
 Let $E$ and $\sigma$ be as in Lemma~\ref{lem:sg-tal:shells-slices}, $e$ a unit vector, $g_k\in E$, $c_k\in\mathbb R$ and $0\le\delta<1$. For thresholds $c$ and
 $x\in\mathbb R$ let
 \[
@@ -8127,6 +8471,8 @@ $\|xe+y\|^2=x^2+\|y\|^2$ and $\langle e,xe+y\rangle=x$.
   \lean{ConvexOn.measureReal_sublevel_le_exp_mul, ConvexOn.one_sub_exp_mul_measureReal_sublevel_le}
   \leanok
   \uses{lem:sg-tal:logconcave-sublevel}
+\litsource{No source found for this form. Talagrand, Volume~II, Section~8.4, says after (8.81) that only the
+region very close to the boundary contributes to the volume of a ball}
 Let $C$ be a convex set, $f$ a convex function on $C$, and $v(r)$ the measure of $C\cap\{f\le r\}$, as in Lemma~\ref{lem:sg-tal:logconcave-sublevel}. Let
 $r'<r<r_1$, $v(r)>0$ and $v(r_1)\ge e^mv(r)$, and put $\theta=m(r-r')/(r_1-r)$. Then $v(r')\le e^{-\theta}v(r)$, and the measure of $C\cap\{r'\le f\le r\}$ is at least
 $(1-e^{-\theta})v(r)$.
@@ -8142,6 +8488,8 @@ If $v(r')=0$ this is clear. Otherwise compare the slopes of the concave function
         ProbabilityTheory.exists_hasSubexponentialMGF_sub_integral,
         ProbabilityTheory.exists_measureReal_le_abs_sum_sub_le_exp}
   \leanok
+\litsource{Standard facts: part~(1) on convex functions, part~(2) Bernstein's inequality. Part~(1) is used as
+in Chen and El~Alaoui (arXiv:2606.06469), proof of (S.2.11)}
 \begin{enumerate}
 \item Let $F_i$ be convex functions on $[u,v]$ that converge pointwise, along a filter, to a function $f$ that is continuous on $[u,v]$. Then the convergence
 is uniform on $[u,v]$. The same holds for concave functions.
@@ -8163,6 +8511,8 @@ $\mathbb Ee^{tY}\le\exp(4t^2\theta^{-2}\,\mathbb Ee^{\theta|Y|})$ for $|t|\le\th
   \lean{ProbabilityTheory.exponentiallyLikely, ProbabilityTheory.asymptoticallyLikely,
         ProbabilityTheory.mem_exponentiallyLikely_iff, ProbabilityTheory.mem_asymptoticallyLikely_iff}
   \leanok
+\litsource{No source found for this form. It expresses ``with probability at least $1-\exp(-cd)$'' in
+Theorem~3.1 of Chen and El~Alaoui (arXiv:2606.06469) by a filter}
 Let $i$ range over an index set with a filter $l$, let $n_i\in\mathbb N$, and let $P_i$ be a measure on a space $\Omega_i$. A set $A$ of pairs $(i,\omega)$ with
 $\omega\in\Omega_i$ is \emph{exponentially likely} if for some $K>0$
 \[
@@ -8191,6 +8541,7 @@ It is \emph{asymptotically likely} if $P_i\{\omega:(i,\omega)\notin A\}\to0$ alo
         ProbabilityTheory.mem_exponentiallyLikely_of_forall_ultrafilter}
   \leanok
   \uses{def:sg-tal:exponentially-likely}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:st-sphere-rate}}
 \begin{enumerate}
 \item If $n_i\to\infty$, every exponentially likely event is asymptotically likely.
 \item Let the index be $N\in\mathbb N$ with $N\to\infty$, and let all $P_N$ be finite. Then the bound can be required for all $N$. So $X_N\to c$ along the filter of
@@ -8230,6 +8581,8 @@ every set of $l$. The sets $B_K$ decrease in $K$. So some ultrafilter finer than
         ProbabilityTheory.integral_max_add_sqrt_mul_sq_le_add,
         ProbabilityTheory.integral_max_add_sqrt_mul_sq_le}
   \leanok
+\litsource{Elementary; auxiliary for Lemma~\ref{lem:sg-tal:st-hard-infimum}. Compare the proof of (S.4.12) in
+Chen and El~Alaoui (arXiv:2606.06469)}
 Let $Z$ be a standard Gaussian variable and $\psi(t,\rho)=\mathbb E(t+\sqrt\rho Z)_+^2$. Then $\psi(t,q)\le\psi(t,\rho)\le\psi(t,q)+\rho-q$ for $0\le q\le\rho$.
 Moreover $\log\mathbb P(Z\ge x)\le-x_+^2/2$ for all $x\in\mathbb R$.
 \end{lemma}
@@ -8244,6 +8597,8 @@ $y_+^2+2y_+w\le(y+w)_+^2\le y_+^2+2y_+w+w^2$. Take $y=t+\sqrt qZ_1$, $w=\sqrt{\r
         SpinGlasses.thresholdLawHardInf_of_nonpos}
   \leanok
   \uses{def:sg-tal:st-threshold-law}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), the function $\bar\phi(x,\rho)$ of (S.2.2), here for any law
+of the thresholds}
 For a finite measure $\nu$ on $\mathbb R$ let $\Phi_\nu(q,\rho)$ be the functional of Definition~\ref{def:sg-tal:st-threshold-law} without confinement and field, and
 \[
 V_\nu(\rho)=\inf_{0\le q<\rho}\Phi_\nu(q,\rho)\in[-\infty,\infty)\quad(\rho>0),\qquad V_\nu(\rho)=-\infty\quad(\rho\le0).
@@ -8261,6 +8616,8 @@ V_\nu(\rho)=\inf_{0\le q<\rho}\Phi_\nu(q,\rho)\in[-\infty,\infty)\quad(\rho>0),\
         SpinGlasses.isOpen_setOf_thresholdLawHardInf_ne_bot}
   \leanok
   \uses{def:sg-tal:st-hard-infimum, lem:sg-tal:gaussian-positive-part}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Lemma~S.4.2 with (S.4.12)--(S.4.14), for part~(4); no source
+found for the explicit bounds~(2) and~(3)}
 Let $\nu$ have mass $a$ and $\int t_+^2\,d\nu<\infty$. Let $e(\rho)=\int\mathbb E(t+\sqrt\rho Z)_+^2\,d\nu(t)$ and $C_s=\frac12(1+\frac1s)+\frac12\log(2\pi)$ for $s>0$.
 \begin{enumerate}
 \item $e(q)\le e(\rho)\le e(q)+a(\rho-q)$ for $q\le\rho$.
@@ -8284,6 +8641,7 @@ this is at most $\frac{\rho-e(\rho)}{2v}-\frac{1-a}2+\frac12\log v$. Take $v=r$ 
         SpinGlasses.tendsto_thresholdLawHardInf_atTop, SpinGlasses.thresholdLawHardInf_lt_of_lt}
   \leanok
   \uses{def:sg-tal:st-hard-infimum}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Lemmas~S.4.3 and~S.4.4, there for mass less than one}
 Let $\nu$ have mass at most $1$ and $\int t_+^2\,d\nu<\infty$. Then $V_\nu$ is nondecreasing on $\mathbb R$, and
 $V_\nu(\rho)\to\infty$ as $\rho\to\infty$. Where it is finite, it is concave, continuous and strictly increasing.
 \end{lemma}
@@ -8298,6 +8656,7 @@ concave function is continuous on an open interval.
 \begin{definition}[Convergence of measures with a growth function]\label{def:sg-tal:tendsto-with-growth}
   \lean{MeasureTheory.TendstoWithGrowth, MeasureTheory.tendstoWithGrowth_iff}
   \leanok
+\litsource{Weak convergence with moments; no source was looked up for this form; auxiliary for Theorem~\ref{thm:sg-tal:st-ball-rate}}
 Let $w\ge0$ be a function on a topological space $X$. Measures $\nu_i$ on $X$ converge to $\nu$ \emph{with the growth $w$}, along a filter, if $\int f\,d\nu_i\to\int f\,d\nu$ for
 every continuous $f:X\to\mathbb R$ with $|f|\le C(1+w)$ for some $C$.
 \end{definition}
@@ -8313,6 +8672,8 @@ every continuous $f:X\to\mathbb R$ with $|f|\le C(1+w)$ for some $C$.
         MeasureTheory.exists_tendstoWithGrowth_of_isCompact}
   \leanok
   \uses{def:sg-tal:tendsto-with-growth}
+\litsource{No source found for this form; standard facts on weak convergence, auxiliary for
+Theorem~\ref{thm:sg-tal:st-ball-rate}}
 \begin{enumerate}
 \item If $\nu_i\to\nu$ with the growth $w$, then the masses converge, and $\nu_i\to\nu$ with every growth $w_1\ge0$ such that $1+w_1\le K(1+w)$.
 \item If $\nu_i\to\nu$ with the growth $w$, $\varphi:X\to Y$ is continuous and $1+w'(\varphi(x))\le K(1+w(x))$, then $\varphi_*\nu_i\to\varphi_*\nu$ with the growth $w'$.
@@ -8341,6 +8702,9 @@ bounded on $S$.
         SpinGlasses.continuous_thresholdLawHardInf}
   \leanok
   \uses{def:sg-tal:st-hard-infimum, def:sg-tal:tendsto-with-growth}
+\litsource{No source found for the continuity in the law of the thresholds. For the continuity in the overlap
+$x$ see Chen and El~Alaoui (arXiv:2606.06469), Lemmas~S.2.1(3) and~S.2.4; auxiliary for
+Theorem~\ref{thm:sg-tal:st-ball-rate}}
 Let $\nu_i$ and $\nu$ have masses at most $1$, and let the integrals of $t_+^2$ be finite. Suppose that $\nu_i\to\nu$ with the growth $t_+^2$, and that
 $\rho_i\to\rho$ in $\mathbb R$. Then $V_{\nu_i}(\rho_i)\to V_\nu(\rho)$ in $[-\infty,\infty)$. In particular
 $V_\nu$ is continuous on $\mathbb R$.
@@ -8363,6 +8727,8 @@ Lemma~\ref{lem:sg-tal:convex-uniform-exponential-lln}(1).
         MeasureTheory.volume_halfspaces_ball_rpow_mul_rpow_le}
   \leanok
   \uses{lem:sg-tal:logconcave-sublevel}
+\litsource{Consequence of the Pr\'ekopa--Leindler inequality, as in Chen and El~Alaoui (arXiv:2606.06469),
+Lemma~S.2.2(1), where the thresholds are affine in the overlap $x$}
 Let $A_1,\dots,A_M$ be linear forms on a Euclidean space, and let $v(\tau,r)$ be the volume of $\{x:A_kx\ge\tau_k\ \forall k,\ \|x\|^2\le r\}$. Then $v$ is log-concave on
 $\mathbb R^M\times\mathbb R$. In particular, for $0<s\le1$,
 \[
@@ -8380,6 +8746,7 @@ The set of the $(\tau,x)$ with $A_kx\ge\tau_k$ for all $k$ is convex, and $\|x\|
         SpinGlasses.exists_measureReal_not_volume_ball_rpow_mul_exp_le}
   \leanok
   \uses{thm:sg-tal:st-threshold-ball-volume}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:st-ball-rate}}
 Let $g_1,\dots,g_M$ be independent standard Gaussian vectors in $\mathbb R^N$. For $\tau\in\mathbb R^M$ let
 $v(\tau,\rho)=\mathrm{vol}\{\sigma:\langle g_k,\sigma\rangle/\sqrt N\ge\tau_k\ \forall k,\ \|\sigma\|^2\le\rho N\}$. Let $a<1$ and $T\ge0$. There are $R,K>0$ and $C\ge0$, which depend only on
 $a$ and $T$, such that the following holds for all $N$ and all $M\le aN$.
@@ -8424,6 +8791,8 @@ events of Definition~\ref{def:sg-tal:exponentially-likely}, for the sizes $n_i\t
         ProbabilityTheory.exists_forall_measureReal_exp_neg_lt_toReal}
   \leanok
   \uses{def:sg-tal:exponentially-likely}
+\litsource{Elementary; used in the Laplace method as in Chen and El~Alaoui (arXiv:2606.06469), proof of
+Theorem~S.2.5}
 Let $n_z\to\infty$ along a filter, and let $v_z,u_z,w_z\in[0,\infty]$.
 \begin{enumerate}
 \item $\frac1{n_z}\log v_z\to A\in[-\infty,\infty]$ if and only if, eventually, $v_z\ge e^{n_zc}$ for every real $c<A$, and $v_z\le e^{n_zc}$ for every real $c>A$.
@@ -8446,6 +8815,8 @@ Lemma~\ref{lem:sg-tal:exponentially-likely}(2).
         TauCeti.LogConcave.eventually_exp_le_lintegral, TauCeti.LogConcave.eventually_lintegral_le_exp,
         TauCeti.LogConcave.tendsto_log_lintegral_div_natCast}
   \leanok
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), proof of Theorem~S.2.5, (S.2.15)--(S.2.16), there for the
+function $Z(x)$ of (S.2.7)}
 Let $n_z\to\infty$ along a filter, let $W_z:\mathbb R\to[0,\infty)$ be log-concave, and let $\varphi:\mathbb R\to[-\infty,\infty)$ be continuous with $\frac1{n_z}\log W_z(x)\to\varphi(x)$ for every
 $x$. Let $\varphi(x_0)>-\infty$, and let $\varphi(p)=\varphi(q)=-\infty$ for some $p\le x_0\le q$. Then for every bounded interval $J$ with more than one point
 \[
@@ -8471,6 +8842,8 @@ $W_z(a)\ge\min(W_z(x),W_z(x_0))$, so $W_z(x)\le W_z(a)\le e^{n_zc'}$. The case $
         ProbabilityTheory.tendstoWithGrowth_empirical_asymptoticallyLikely}
   \leanok
   \uses{def:sg-tal:tendsto-with-growth, def:sg-tal:exponentially-likely}
+\litsource{Standard fact (the law of large numbers and Bernstein's inequality); no source found for this form,
+auxiliary for Theorem~\ref{thm:sg-tal:st-sphere-rate}}
 Let $X_1,X_2,\dots$ be independent with the law $\varrho$, let $w\ge0$, $n_i\to\infty$ and $M_i/n_i\to\alpha$. Consider the random measures $\frac1{n_i}\sum_{k\le M_i}\delta_{X_k}$.
 \begin{enumerate}
 \item If $\int e^{\theta w}\,d\varrho<\infty$ for some $\theta>0$, they converge to $\alpha\varrho$ with the growth $w$, with exponentially small errors.
@@ -8489,6 +8862,8 @@ Lemma~\ref{lem:sg-tal:convex-uniform-exponential-lln}(2), because $e^{\theta'|f|
         SpinGlasses.tendsto_log_volume_hardConstraint_ball_of_finrank_eq}
   \leanok
   \uses{def:sg-tal:st-hard-infimum, def:sg-tal:tendsto-with-growth, def:sg-tal:exponentially-likely}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Proposition~S.2.3(1), (S.2.10), there for the surface of the
+sphere and the random thresholds $\kappa-xS_k$}
 Let $n_i\to\infty$, and let $\tau_{i,k}\in\mathbb R$, $k\le M_i$, be such that $\frac1{n_i}\sum_k\delta_{\tau_{i,k}}\to\nu$ with the growth $t^2$, where $\nu$ has mass less than $1$ and
 $\int t^2\,d\nu<\infty$. Let $F_i$ be a Euclidean space of dimension $n_i$, and let $G_{i,k}$ be independent standard Gaussian vectors in $F_i$. Then for every $\rho\in\mathbb R$
 \[
@@ -8531,6 +8906,7 @@ At a density below one there is another argument, and it does not depend on the 
   \lean{SpinGlasses.tendsto_log_uniformSphereMeasure_forall_le_inner}
   \leanok
   \uses{def:sg-tal:st-hard-infimum, def:sg-tal:tendsto-with-growth, def:sg-tal:exponentially-likely}
+\talsource{compare Vol.~II, Theorem~8.4.1, Eqs.~(8.76) and (8.77): one threshold $\tau\ge0$ and densities below $\alpha(\tau)$}
 Let $n_i\to\infty$, and let $\tau_{i,k}\in\mathbb R$, $k\le M_i$, be such that $\frac1{n_i}\sum_k\delta_{\tau_{i,k}}\to\nu$ with the growth $t^2$, where $\nu$ has mass less than $1$ and
 $\int t^2\,d\nu<\infty$. Let $F_i$ be a Euclidean space of dimension $n_i$ with the uniform probability measure $\sigma$ on its unit sphere, and let $G_{i,k}$ be independent standard Gaussian
 vectors in $F_i$. Then
@@ -8541,10 +8917,10 @@ with exponentially small errors. The limit can be $-\infty$.
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:st-ball-rate, lem:sg-tal:st-hard-infimum-radius, lem:sg-tal:st-hard-infimum-limit, lem:sg-tal:tendsto-with-growth, lem:sg-tal:exponential-rates, lem:sg-tal:shells-slices, lem:sg-tal:exponentially-likely}
+  \uses{thm:sg-tal:st-ball-rate, lem:sg-tal:ball-volume-rate, lem:sg-tal:st-hard-infimum-radius, lem:sg-tal:st-hard-infimum-limit, lem:sg-tal:tendsto-with-growth, lem:sg-tal:exponential-rates, lem:sg-tal:shells-slices, lem:sg-tal:exponentially-likely}
 Let $n=n_i$, let $A$ be the set in the theorem, let $b$ be the volume of the unit ball, and let $v(\tau,\rho)$ be the volume of the points $y$ with $\langle G_{i,k},y\rangle\ge\tau_k$ for all $k$ and
 $\|y\|^2\le\rho$. For real $\delta$ let $\tau^\delta_k=\tau_k+\delta|\tau_k|$, and let $\nu^\delta$ be the image of $\nu$ under $t\mapsto t+\delta|t|$. The empirical measures of $\tau^\delta$ converge
-to $\nu^\delta$. By Theorem~\ref{thm:sg-tal:st-ball-rate} the rate of $n^{n/2}v(\tau^\delta,\rho)$ is $V_{\nu^\delta}(\rho)+c_0$, and without constraints it gives the rate $c_0$ for $n^{n/2}b$. By
+to $\nu^\delta$. By Theorem~\ref{thm:sg-tal:st-ball-rate} the rate of $n^{n/2}v(\tau^\delta,\rho)$ is $V_{\nu^\delta}(\rho)+c_0$. By Lemma~\ref{lem:sg-tal:ball-volume-rate} the rate of $n^{n/2}b$ is $c_0$. By
 Lemma~\ref{lem:sg-tal:st-hard-infimum-limit}, $V_{\nu^\delta}(1)\to V_\nu(1)$ as $\delta\to0$.
 
 \emph{Upper bound.} Let $0<\delta<1$. If $1-\delta\le s\le1$ and $x\ge t$, then $sx\ge t-\delta|t|$. So Lemma~\ref{lem:sg-tal:shells-slices}(1) and (3) give $\delta\,\sigma(A)\,b\le v(\tau^{-\delta},1)$, and
@@ -8562,6 +8938,8 @@ Lemma~\ref{lem:sg-tal:exponential-rates}(3), and the rate of $\sigma(A)$ is at l
   \lean{SpinGlasses.exists_measureReal_not_exp_le_gardnerVolume_le_exp}
   \leanok
   \uses{def:sg-tal:gardner, def:sg-tal:st-hard-infimum}
+\talsource{compare Vol.~II, Theorem~8.4.1, Eq.~(8.76): one threshold $\tau\ge0$}
+\litsource{No source found for thresholds that depend on the row}
 Let $\alpha_0<1$, $b<1$, $L\in\mathbb R$ and $\varepsilon>0$. There is $K>0$ such that the following holds for all $N$, all $M\le\alpha_0N$ and all $t\in\mathbb R^M$ with $|t_k|\le L$ and
 $\frac1N\sum_k\mathbb E(t_k+z)_+^2\le b$. Let $\nu=\frac1N\sum_k\delta_{t_k}$. Then
 \[
@@ -8582,6 +8960,8 @@ and $V_\nu(1)\to V_{\nu_\infty}(1)$ by Lemma~\ref{lem:sg-tal:st-hard-infimum-lim
         SpinGlasses.exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_one}
   \leanok
   \uses{def:sg-tal:gardner, def:sg-tal:st-hard-infimum}
+\talsource{Vol.~II, Research Problem~8.4.3 for densities below $1$; compare Theorem~8.4.1, Eqs.~(8.76) and (8.77), for $\tau\ge0$}
+\litsource{compare Chen and El Alaoui, arXiv:2606.06469, Theorem~3.1; see Remark~\ref{rem:sg-tal:gardner-negative-threshold}}
 Let $\tau\in\mathbb R$.
 \begin{enumerate}
 \item If $0\le\alpha<\alpha(\tau)$, then $\mathcal G(\alpha,\tau)=V_{\alpha\delta_\tau}(1)$, and this number is finite.
@@ -8603,8 +8983,16 @@ For $\tau\le0$ we have $\alpha(\tau)\ge2$, so $\alpha_0<1$ is the only condition
 \begin{remark}[Research Problems~8.4.2 and~8.4.3 of the book]\label{rem:sg-tal:gardner-negative-threshold}
 \talsource{Vol.~II, Research Problems~8.4.2 and~8.4.3}
 Problem~8.4.3 asks to understand what happens for any $\tau<0$ and $\alpha>0$. Theorem~\ref{thm:sg-tal:gardner-sphere-any-sign} answers it for $\alpha<1$: the formula (8.77) of the case $\tau\ge0$ holds, with an
-exponentially small error probability. For $\alpha>\alpha(\tau)$ there are no solutions, by Theorem~\ref{thm:sg-tal:gardner-empty}. The case $1\le\alpha\le\alpha(\tau)$ is not treated here. The proof needs
+exponentially small error probability. For $\alpha>\alpha(\tau)$ there are no solutions, by Theorem~\ref{thm:sg-tal:gardner-empty}. The proof needs
 $\alpha<1$ in two places: for the volume in balls (Remark~\ref{rem:sg-tal:st-load-below-one}), and for the monotonicity of $V_\nu$.
+
+\emph{Open point.} The case $\tau<0$ and $1\le\alpha\le\alpha(\tau)$ is not proved here. The following observations are neither formalized nor checked in
+detail. The value $\alpha=1$ alone may be within reach by continuity: if $\varepsilon N$ half-spaces are added to a system of density
+$1-\varepsilon$, one expects each of them to change the logarithm of the volume by a bounded amount, except with small probability. For $\alpha>1$ this argument
+bounds the error only by a multiple of $\alpha-1$ and does not give the formula. A proof for $\alpha>1$ by the present method needs the
+volume in balls at such densities. It also needs that this volume is carried by the boundary sphere. For small $\tau<0$ that is plausible for $\alpha$
+somewhat above $1$, but not on the whole interval. For very negative $\tau$ and $\alpha$ near $\alpha(\tau)$ the formula itself is in doubt, because the
+set of solutions is not convex on the sphere and replica symmetry may be broken.
 
 Problem~8.4.2 asks to extend (8.78) to $\tau<0$ and small $\alpha$. But (8.78) is about $\alpha\ge\alpha(\tau)$, and $\alpha(\tau)>2$ for $\tau<0$. We think that (8.76) is meant. Then
 Theorem~\ref{thm:sg-tal:gardner-sphere-any-sign} answers the question.
@@ -8622,6 +9010,7 @@ $\alpha(\tau)>1$, for example for $\tau=0$, where $\alpha(0)=2$.
         SpinGlasses.logConcave_volume_hardConstraint_overlap, SpinGlasses.thresholdLawHardInf_overlap_ne_bot_iff}
   \leanok
   \uses{def:sg-tal:st-hard-infimum}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Lemma~S.2.4 with Lemma~3.1 for parts~(1) and~(2), and Lemma~S.2.2(2) for part~(3)}
 Let $\mu$ be a measure on $\mathbb R$ of mass at most $1$ with $\int s^2\,d\mu<\infty$. For $\kappa,x,t\in\mathbb R$ let $\mu_{\kappa,x}$ be the image of $\mu$ under $s\mapsto\kappa-xs$, and let
 $\Lambda(\kappa,x,t)=V_{\mu_{\kappa,x}}(t^2-x^2)$.
 \begin{enumerate}
@@ -8645,6 +9034,8 @@ $x$, the function $t^2-x^2$ is concave, and the volume increases with the radius
   \lean{SpinGlasses.tendsto_log_lintegral_volume_hardConstraint}
   \leanok
   \uses{lem:sg-tal:st-overlap-rate, def:sg-tal:exponentially-likely}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~S.2.5, (S.2.15), there for slices of the sphere and
+random $S_k$}
 Let $n_i$, $F_i$, $G_{i,k}$ be as in Theorem~\ref{thm:sg-tal:st-ball-rate}. Let $S_{i,k}\in\mathbb R$, $k\le M_i$, be such that $\frac1{n_i}\sum_k\delta_{S_{i,k}}\to\mu$ with the growth $s^2$, where $\mu$ has mass less than $1$ and
 $\int s^2\,d\mu<\infty$. Let $\kappa,t\in\mathbb R$, and let $J$ be a bounded interval with more than one point. Then
 \[
@@ -8668,6 +9059,7 @@ $t$. Since $c$ is arbitrary, the limit is $-\infty$.
   \lean{SpinGlasses.tendsto_log_uniformSphereMeasure_hardConstraint_overlap}
   \leanok
   \uses{lem:sg-tal:st-overlap-rate, def:sg-tal:exponentially-likely}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~S.2.5, (S.2.15), there for random $S_k$}
 Let $S_{i,k}$ and $\mu$ be as in Theorem~\ref{thm:sg-tal:st-overlap-volume-rate}. Let $E_i$ be a Euclidean space of dimension $n_i+1$ with the uniform probability measure $\sigma$ on its unit sphere, let
 $e_i\in E_i$ be a unit vector, and let $G_{i,k}$ be independent standard Gaussian vectors in $e_i^\perp$. For a bounded interval $I$ with more than one point let
 \[
@@ -8677,11 +9069,11 @@ Then $\frac1{n_i}\log\sigma(A_I)\to\sup_{x\in I}V_{\mu_{\kappa,x}}(1-x^2)$ with 
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:st-sphere-slices, thm:sg-tal:st-overlap-volume-rate, lem:sg-tal:st-overlap-rate, lem:sg-tal:st-hard-infimum-radius, lem:sg-tal:exponential-rates, lem:sg-tal:shells-slices}
+  \uses{thm:sg-tal:st-sphere-slices, thm:sg-tal:st-overlap-volume-rate, lem:sg-tal:ball-volume-rate, lem:sg-tal:st-overlap-rate, lem:sg-tal:st-hard-infimum-radius, lem:sg-tal:exponential-rates, lem:sg-tal:shells-slices}
 Let $n=n_i$, let $b$ be the volume of the unit ball of $E_i$, and for an interval $J$ let $U(\kappa,J,t)$ be $n^{n/2}$ times the integral over $J$ in Theorem~\ref{thm:sg-tal:st-overlap-volume-rate}. Write
 $\Lambda(\kappa,J,t)=\sup_{x\in J}\Lambda(\kappa,x,t)$.
 
-\emph{The ball.} Without constraints $V_0(\rho)=\frac12\log\rho$, and $\sup_{|x|\le1}\frac12\log(1-x^2)=0$. So by Theorem~\ref{thm:sg-tal:st-overlap-volume-rate} the rate of $n^{n/2}b$ is $c_0$.
+\emph{The ball.} By Lemma~\ref{lem:sg-tal:ball-volume-rate} with $k=1$ the rate of $n^{n/2}b$ is $c_0$.
 
 \emph{Upper bound.} Let $0<\delta<1$, and let $I^\delta$ be the set of the points at distance at most $\delta$ from $I$. The shell $\{1-\delta\le\|z\|\le1\}$ has at least the volume $\delta b$. By
 Theorem~\ref{thm:sg-tal:st-sphere-slices}(1), $\delta\,\sigma(A_I)\,n^{n/2}b\le U(\kappa-\delta|\kappa|,I^\delta,1)$. So the rate of $\sigma(A_I)$ is at most $\Lambda(\kappa-\delta|\kappa|,I^\delta,1)$. Let
@@ -8704,6 +9096,8 @@ $\sigma(A_I)$ is at least $\Lambda(\kappa',J,1)>c$.
         SpinGlasses.tendsto_log_cond_uniformSphereMeasure}
   \leanok
   \uses{lem:sg-tal:st-overlap-rate, def:sg-tal:exponentially-likely}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~3.1, (3.9)--(3.10), and Theorem~S.2.5, there for the
+laws (3.5) and (3.6) of $S$. No source found for part~(2), where only $\mathbb ES^2<\infty$ is assumed}
 Let $n_i\to\infty$ and $M_i/n_i\to\alpha<1$. Let $S$ be a random variable. Let $g_1,\dots,g_{M_i}$ be independent vectors in $E_i$ with the law of $Se_i+G$, where $G$ is a standard Gaussian vector in $e_i^\perp$ that is
 independent of $S$. Let $\kappa\in\mathbb R$, and let $I$ be a bounded interval with more than one point. Let $A_I$ be the set of the unit vectors $u$ with $\langle g_k,u\rangle\ge\kappa$ for all $k$ and $\langle e_i,u\rangle\in I$. Put
 \[
@@ -8733,6 +9127,8 @@ Lemma~\ref{lem:sg-tal:exponential-rates}(2), because $\sup_{[-1,1]}\bar\varphi<\
         SpinGlasses.exists_measureReal_not_exp_le_cond_uniformSphereMeasure_le_exp}
   \leanok
   \uses{lem:sg-tal:st-overlap-rate}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~3.1, (3.10), there for the laws (3.5) and (3.6) of
+$S$; part~(1) is (3.9) for the whole sphere and (S.2.15) for an interval}
 For $N\in\mathbb N$ let $E_N$ be a Euclidean space of dimension $N+1$, $e\in E_N$ a unit vector, and $M_N/N\to\alpha<1$. Let the data points $\omega_1,\dots,\omega_{M_N}$ be independent with one law, and let the rows $g_k=r_N(\omega_k)\in E_N$ have
 the law of $Se+G$, where $G$ is a standard Gaussian vector in $e^\perp$, $S$ is independent of $G$, and $\mathbb Ee^{cS^2}<\infty$ for some $c>0$. The law of $S$ does not depend on $N$. Let $\kappa\in\mathbb R$, let
 $I\subseteq[-1,1]$ be an interval with more than one point, and let $A_I$ and $\bar\varphi$ be as in Theorem~\ref{thm:sg-tal:st-sphere-rate}. Let $Z$ be a standard Gaussian variable, independent of $S$.
@@ -8762,6 +9158,7 @@ of the data, so Lemma~\ref{lem:sg-tal:exponentially-likely}(5) gives the limits 
         SpinGlasses.map_smul_gaussianMixture_eq, SpinGlasses.isProbabilityMeasure_withDensity_two_mul,
         SpinGlasses.map_smul_linkModel_eq}
   \leanok
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), the models (2.1)--(2.2) and the laws (3.5)--(3.6)}
 Let $E$ be a Euclidean space, $e\in E$ a unit vector, and let $Z$ be a standard Gaussian vector in $E$.
 \begin{enumerate}
 \item $\langle e,Z\rangle$ is a standard Gaussian variable, the projection of $Z$ to $e^\perp$ is a standard Gaussian vector in $e^\perp$, and the two are independent.
@@ -8783,6 +9180,7 @@ $2\mathbb Eh(Z_1)=\mathbb E(h(Z_1)+h(-Z_1))=1$ for a standard Gaussian variable 
         SpinGlasses.logistic_measure_interpolators, SpinGlasses.logistic_overlap_largeDeviation}
   \leanok
   \uses{thm:sg-tal:st-overlap-ldp}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~3.1, (3.9)--(3.10), for the models (2.1) and (2.2)}
 Let $E_N$, $e$, $M_N$, $\alpha<1$, $\kappa$ and $I$ be as in Theorem~\ref{thm:sg-tal:st-overlap-ldp}, and let $m\in\mathbb R$. Let $(X_k,y_k)$, $k\le M_N$, be independent samples of one of the following models.
 \begin{enumerate}
 \item Gaussian mixture: $X=yme+Z$ with $y$ and $Z$ as in Lemma~\ref{lem:sg-tal:st-model-rows}(2). Here $S$ has the law $\mathcal N(m,1)$.
@@ -8798,9 +9196,9 @@ The law of $yX$ is Lemma~\ref{lem:sg-tal:st-model-rows}. For $c<\frac12$ and a G
 
 \begin{lemma}[The area of a part of a sphere]\label{lem:sg-tal:sphere-area}
   \lean{TauCeti.Probability.euclideanHausdorffMeasure_sphere_inter,
-        SpinGlasses.tendsto_log_volume_ball,
         SpinGlasses.tendsto_log_sqrt_pow_mul_roundSphereVolume}
   \leanok
+\litsource{Talagrand, Volume~II, (8.96), for part~(2); part~(1) is the scaling of the area, as in (8.95)}
 Let $|A|$ be the $(d-1)$-dimensional area of a Borel subset $A$ of a sphere around the origin in a Euclidean space $E$ of dimension $d$. This is the Hausdorff measure with the usual normalization. Let $\sigma$ be the uniform
 probability measure on the unit sphere.
 \begin{enumerate}
@@ -8810,9 +9208,9 @@ probability measure on the unit sphere.
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{thm:sg-tal:st-overlap-volume-rate}
+  \uses{lem:sg-tal:ball-volume-rate}
 (1) The map $u\mapsto ru$ multiplies the area by $r^{d-1}$, and on the unit sphere the area is a multiple of $\sigma$. (2) Let $N=d-1$ and let $b$ be the volume of the unit ball in dimension $d$. The unit sphere has the area $db$, so
-$a_d=d^{N/2}\,d\,b$. Without constraints and with $J=[-1,1]$, Theorem~\ref{thm:sg-tal:st-overlap-volume-rate} gives $\frac1N\log(N^{N/2}b)\to\frac12\log(2\pi e)$, because $\sup_{|x|<1}\frac12\log(1-x^2)=0$. The remaining factor
+$a_d=d^{N/2}\,d\,b$. Lemma~\ref{lem:sg-tal:ball-volume-rate} with $k=1$ gives $\frac1N\log(N^{N/2}b)\to\frac12\log(2\pi e)$. The remaining factor
 $d\,(d/N)^{N/2}$ is at most $d\sqrt e$, so it does not change the rate.
 \end{proof}
 
@@ -8822,6 +9220,8 @@ $d\,(d/N)^{N/2}$ is at most $d\sqrt e$, so it does not change the rate.
         SpinGlasses.gaussianMixture_area_interpolators, SpinGlasses.logistic_area_interpolators}
   \leanok
   \uses{thm:sg-tal:st-overlap-ldp, thm:sg-tal:st-interpolator-models}
+\litsource{Chen and El~Alaoui (arXiv:2606.06469), Theorem~3.1, (3.9), for part~(2); part~(1) is the same
+statement for an interval of overlaps, (S.2.15)}
 Let $d=N+1$ be the dimension of $E_N$, and let $Z$ be a standard Gaussian variable.
 \begin{enumerate}
 \item In the setting of Theorem~\ref{thm:sg-tal:st-overlap-ldp}(1) let $A'_I$ be the set of the points $\theta\in E_N$ with $\|\theta\|=\sqrt d$, $\langle g_k,\theta\rangle\ge\kappa\sqrt d$ for all $k$ and $\langle e,\theta\rangle/\sqrt d\in I$. For
@@ -8849,6 +9249,8 @@ statement trivial for the other $N$. (2) Take $I=[-1,1]$ and $x_0=0$. The condit
         SpinGlasses.not_exists_measureReal_not_exp_le_uniformSphereMeasure_le}
   \leanok
   \uses{thm:sg-tal:st-overlap-ldp}
+\litsource{No source found. Theorem~3.1 of Chen and El~Alaoui (arXiv:2606.06469) has two laws of $S$ with
+Gaussian tails, for which the question does not arise}
 Let $E_N$, $e$ and the rows $g_1,\dots,g_{M_N}$ be as in Theorem~\ref{thm:sg-tal:st-overlap-ldp}, but with $\mathbb Ee^{cS_-^2}=\infty$ for every $c>0$, where $S_-=\max(-S,0)$. For the numbers $M_N$ assume only $M_N\ge1$ for all large $N$. Let
 $\kappa\in\mathbb R$ and $I\subseteq[x_0,\infty)$ with $x_0>0$. Let $A_I$ be the set of the unit vectors $u$ with $\langle g_k,u\rangle\ge\kappa$ for all $k$ and $\langle e,u\rangle\in I$.
 \begin{enumerate}

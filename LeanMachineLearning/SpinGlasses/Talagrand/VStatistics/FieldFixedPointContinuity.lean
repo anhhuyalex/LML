@@ -347,9 +347,9 @@ derivative (5.68) this is the continuity of `q ↦ r*(q)`, hence of `r(q) = α r
 `q ↦ γ_q'` is known to be sup-norm continuous. -/
 theorem tendsto_integral_sq_integral_tilted [IsFiniteMeasure μ] [IsProbabilityMeasure ν]
     {l : Filter ι} [l.IsCountablyGenerated] {θ : ι → Z × Ξ → T} {q₀ : ι}
-    (hθ : ∀ᶠ q in l, Measurable (θ q)) (hθ₀ : Measurable (θ q₀))
+    (hθ : ∀ᶠ q in l, Measurable (θ q))
     (hθt : ∀ p, Tendsto (fun q => θ q p) l (𝓝 (θ q₀ p))) {γ γ' : ι → T →ᵇ ℝ} {B : ℝ}
-    (hγ1 : ∀ᶠ q in l, ‖γ q‖ ≤ 1) (hγ₀1 : ‖γ q₀‖ ≤ 1) (hγ'B : ∀ᶠ q in l, ‖γ' q‖ ≤ B)
+    (hγ1 : ∀ᶠ q in l, ‖γ q‖ ≤ 1) (hγ'B : ∀ᶠ q in l, ‖γ' q‖ ≤ B)
     (hγt : Tendsto γ l (𝓝 (γ q₀))) (hγ't : Tendsto γ' l (𝓝 (γ' q₀))) :
     Tendsto (fun q => ∫ z, (∫ ξ, γ' q (θ q (z, ξ)) ∂(ν.tilted fun ξ => γ q (θ q (z, ξ)))) ^ 2 ∂μ)
       l (𝓝 (∫ z, (∫ ξ, γ' q₀ (θ q₀ (z, ξ)) ∂(ν.tilted fun ξ => γ q₀ (θ q₀ (z, ξ)))) ^ 2 ∂μ)) := by
@@ -373,13 +373,15 @@ theorem tendsto_integral_sq_integral_tilted [IsFiniteMeasure μ] [IsProbabilityM
       (f := fun ξ => γ' q (θ q (z, ξ))) ((norm_nonneg _).trans hqB) fun ξ => (hb _ _).trans hqB
     rw [Real.norm_eq_abs, abs_pow]
     exact pow_le_pow_left₀ (abs_nonneg _) h 2
-  · exact (tendsto_integral_tilted_of_tendsto (ν := ν) (l := l)
+  · exact (tendsto_integral_tilted_of_tendsto (μ := ν) (l := l)
       (f := fun q ξ => γ q (θ q (z, ξ))) (Y := fun q ξ => γ' q (θ q (z, ξ)))
       (f₀ := fun ξ => γ q₀ (θ q₀ (z, ξ))) (Y₀ := fun ξ => γ' q₀ (θ q₀ (z, ξ))) (C := 1) (G := B)
-      (hθ.mono fun q hq => hmeas (γ q) hq z) (hθ.mono fun q hq => hmeas (γ' q) hq z)
-      (hmeas (γ q₀) hθ₀ z) (hγ1.mono fun q hq ξ => (hb _ _).trans hq)
-      (fun ξ => (hb _ _).trans hγ₀1) (hγ'B.mono fun q hq ξ => (hb _ _).trans hq)
-      (fun ξ => hev γ (γ q₀) hγt (z, ξ)) (fun ξ => hev γ' (γ' q₀) hγ't (z, ξ))).pow 2
+      (hθ.mono fun q hq => (hmeas (γ q) hq z).aemeasurable)
+      (hθ.mono fun q hq => (hmeas (γ' q) hq z).aestronglyMeasurable)
+      (hγ1.mono fun q hq => ae_of_all _ fun ξ => (Real.le_norm_self _).trans ((hb _ _).trans hq))
+      (hγ'B.mono fun q hq => ae_of_all _ fun ξ => (hb _ _).trans hq)
+      (ae_of_all _ fun ξ => hev γ (γ q₀) hγt (z, ξ))
+      (ae_of_all _ fun ξ => hev γ' (γ' q₀) hγ't (z, ξ))).pow 2
 
 end Overlap
 
@@ -455,7 +457,7 @@ theorem continuousOn_mul_integral_sq_integral_tilted_gaussian {W : ℝ → ℝ �
       rw [Real.norm_eq_abs, hγ' q hq x]
       exact abs_tiltedFieldOperator_le hα hW _ x
   exact tendsto_integral_sq_integral_tilted (μ := μ) (ν := ν)
-    (Eventually.of_forall hm) (hm q₀) hθt (eventually_nhdsWithin_of_forall hγ1) (hγ1 q₀ hq₀)
+    (Eventually.of_forall hm) hθt (eventually_nhdsWithin_of_forall hγ1)
     (eventually_nhdsWithin_of_forall hB) (hγc q₀ hq₀) hγ'c
 
 /-- **Existence of a sup-norm continuous family of fixed points** (first paragraph of the proof

@@ -947,15 +947,17 @@ The variables $Z_i^2-\mathbb EZ_i^2$ are independent and sub-exponential with pa
 \end{proof}
 
 \begin{lemma}[Operator norm of a symmetric operator from a net]\label{lem:sg-tal:hop-symm-net}
-  \lean{ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net}
+  \lean{ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net,
+        ContinuousLinearMap.exists_finset_opNorm_le_eight_mul_abs_inner_of_symmetric}
   \leanok
 \talsource{Appendix~A.8, Proposition~A.8.1, (A.47)--(A.50), and its use in Appendix~A.9}
 Let $T$ be a symmetric operator on a real inner product space and $A$ a set such that every point of the unit ball is within $1/2$ of $A$. If $|\langle x,Tx\rangle|\le S$ at every midpoint
-$x=(a\pm b)/2$ with $a,b\in A$, then $\|T\|\le8S$.
+$x=(a\pm b)/2$ with $a,b\in A$, then $\|T\|\le8S$. In dimension $d$ there are therefore at most $2\cdot25^d$ points of the unit ball such that every symmetric $T$
+satisfies $\|T\|\le8|\langle x,Tx\rangle|$ at one of them.
 \end{lemma}
 \begin{proof}
   \leanok
-By polarization $\langle b,Ta\rangle=Q(\frac{a+b}2)-Q(\frac{a-b}2)$ with $Q(x)=\langle x,Tx\rangle$, so $|\langle b,Ta\rangle|\le2S$ for $a,b\in A$, and the two-net bound $\|T\|\le4\cdot2S$ applies. The net is nonempty, so $S\ge0$ is automatic.
+By polarization $\langle b,Ta\rangle=Q(\frac{a+b}2)-Q(\frac{a-b}2)$ with $Q(x)=\langle x,Tx\rangle$, so $|\langle b,Ta\rangle|\le2S$ for $a,b\in A$, and the two-net bound $\|T\|\le4\cdot2S$ applies. The net is nonempty, so $S\ge0$ is automatic. In dimension $d$ take a $1/2$-net with at most $5^d$ points; it has at most $25^d$ pairs and two midpoints for each pair.
 \end{proof}
 
 \begin{theorem}[Sums of centered row outer products over all directions]\label{thm:sg-tal:hop-row-gram}
@@ -1945,12 +1947,12 @@ $\rho_0/2$ and increase the load denominator by a factor of four.
 \section{Section 4.4: selecting a state with an external field (Talagrand Section~4.4)}\label{sec:sg-tal:hop-external-field}
 
 \begin{theorem}[Talagrand's convex-distance inequality on a finite product]\label{thm:sg-tal:hop-convex-distance}
-  \lean{ConvexDistance.convexDist,
+  \lean{ConvexDistance.convexDist, TauCeti.convexDistance, ConvexDistance.ofReal_convexDist,
         ConvexDistance.sum_mul_exp_convexDist_sq_le,
         ConvexDistance.sum_mul_exp_convexDist_sq_le_of_fintype,
         Finset.sum_mul_rpow_mul_rpow_le, Finset.sum_mul_exp_add_le}
   \leanok
-\talsource{Section~4.4, Lemma~4.4.5, via Theorem~6.8 of reference~[140] (Talagrand, \emph{A new look at independence}, Section~6)}
+\litsource{M.~Talagrand, \emph{Concentration of measure and isoperimetric inequalities in product spaces}, 1995, arXiv:math/9406212, Theorem~4.1.1, (4.1.2), there for every product of probability spaces}
 Let $\Omega$ be a finite set, $J$ a finite index set, $p_j$ probability weights on $\Omega$ and $P(S)=\sum_{y\in S}\prod_jp_j(y_j)$. For $A\subseteq\Omega^J$ and $x\in\Omega^J$ let $d(A,x)$ be the Euclidean distance from $0$ to the convex hull of the mismatch vectors $(\mathbf 1_{x_j\ne y_j})_j$, $y\in A$. If $P(A)>0$ then $\sum_xP(\{x\})\,e^{d(A,x)^2/4}\le1/P(A)$.
 \end{theorem}
 \begin{proof}
@@ -1958,21 +1960,53 @@ Let $\Omega$ be a finite set, $J$ a finite index set, $p_j$ probability weights 
 Induction on $|J|$, splitting off one coordinate $t$. Let $A_t$ be the slice of $A$ at $t$ and $B$ the projection of $A$. A convex combination with weight $\lambda$ of a mismatch vector of $A_t$ and weight $1-\lambda$ of one of $B$ (lifted to $A$, with a mismatch in the new coordinate) gives $d(A,(t,x'))^2\le\lambda d(A_t,x')^2+(1-\lambda)d(B,x')^2+(1-\lambda)^2$; minimizers exist because the hull of a finite set is compact. After H\"older's inequality with the exponents $1/\lambda$ and $1/(1-\lambda)$ (Lean: \texttt{Finset.sum\_mul\_exp\_add\_le}) and the induction hypotheses, the contribution of the slice $t$ is at most $P'(B)^{-1}r^{-\lambda}e^{(1-\lambda)^2/4}$ with $r=P'(A_t)/P'(B)$. The scalar inequality $\inf_\lambda r^{-\lambda}e^{(1-\lambda)^2/4}\le2-r$ (take $\lambda=\max(0,1+2\log r)$ and use $1-2s\le e^{-2s}$) gives the bound $P'(B)^{-1}(2-r)$, and summing over $t$ with $p(2-p)\le1$ closes the induction. The result for every finite index type follows by reindexing along an equivalence with $\operatorname{Fin}n$.
 \end{proof}
 
-\begin{theorem}[Concentration around a median for a convex-sublevel Lipschitz function of independent coordinates]\label{thm:sg-tal:hop-median-tail}
-  \lean{ConvexDistance.infDist_valVec_le, PiLp.norm_le_norm_of_forall_norm_le,
-        ConvexDistance.prodMass_mul_prodMass_le,
-        ConvexDistance.measureReal_pi_eq_prodMass,
-        ConvexDistance.measureReal_mul_measureReal_le,
-        ConvexDistance.exists_median_measureReal_abs_sub_ge_le}
+\begin{remark}[The convex distance in Tau Ceti]\label{rem:sg-tal:hop-convex-distance-tauceti}
+Tau Ceti defines the convex distance (\texttt{TauCeti.convexDistance}) as the supremum over all weights $a_j\ge0$ with $\sum_ja_j^2\le1$ of the weighted Hamming distance $\inf_{y\in A}\sum_ja_j\mathbf 1_{x_j\ne y_j}$. Its values are in $[0,\infty]$, and it is $\infty$ for $A=\emptyset$. For $A\ne\emptyset$ it equals the distance $d(A,x)$ above (Lean: \texttt{ConvexDistance.ofReal\_convexDist}). Tau Ceti has no inequality for this distance. It has the inequality of Theorem~\ref{thm:sg-tal:hop-convex-set-distance} for the Euclidean distance to a convex set, and proves it directly by induction on the number of coordinates. So the proof of Theorem~\ref{thm:sg-tal:hop-convex-distance} is kept here. No other result of this chapter uses it.
+\end{remark}
+
+\begin{remark}[Theorem~\ref{thm:sg-tal:hop-convex-distance} is weaker than its source]\label{rem:sg-tal:hop-convex-distance-finite}
+Talagrand's Theorem~4.1.1 (arXiv:math/9406212) holds for the product of arbitrary probability spaces. Lean proves it only for a finite set $\Omega$; the weights $p_j$ may depend on the coordinate. The general case is open in Lean, both here and in Tau Ceti. It is not needed for the Hopfield model, where the coordinates are signs.
+\end{remark}
+
+\begin{theorem}[Exponential moment of the distance to a convex set]\label{thm:sg-tal:hop-convex-set-distance}
+  \lean{TauCeti.Probability.measureReal_mul_integral_exp_infDist_sq_div_four_le,
+        ProbabilityTheory.iIndepFun.measureReal_mul_integral_exp_infDist_sq_le}
   \leanok
-  \uses{thm:sg-tal:hop-convex-distance}
-\talsource{Section~4.4, Lemma~4.4.5, via Theorem~6.8 of reference~[140]}
-Let $\nu_j$ be probability measures on a finite measurable space $\Omega$ with measurable points, $v_j:\Omega\to\mathbb R$ with $|v_j(a)-v_j(b)|\le D$, $C\subseteq\mathbb R^J$ convex and $G:\mathbb R^J\to\mathbb R$ with convex sublevel sets and $G(q)-G(q')\le L\|q-q'\|$ on $C$. If $c=\mathbb P(\mathrm{val}(x)\in C)>0$ under $\bigotimes_j\nu_j$, there is $m$ with $\mathbb P(u\le|G(\mathrm{val}\,x)-m|)\le(1-c)+\frac4c\exp(-u^2/(4D^2L^2))$ for all $u\ge0$.
+\litsource{Compare M.~Talagrand, 1995, arXiv:math/9406212, Theorem~4.1.1, (4.1.2), which has the convex distance in place of the Euclidean distance. The Talagrand book names Section~6 of its reference~[140] (\emph{A new look at independence}, Ann.\ Probab.\ 24, 1996) for this principle; the text of [140] was not available, so the number of the statement there was not checked}
+Let $J$ be a finite set and let $X=(X_j)_{j\in J}$ be independent real random variables, each almost surely in an interval of length at most $w>0$. For every convex set $A\subseteq\mathbb R^J$,
+\[\mathbb P(X\in A)\;\mathbb E\exp\Bigl(\frac{\operatorname{dist}(X,A)^2}{4w^2}\Bigr)\le1,\]
+where $\operatorname{dist}$ is the Euclidean distance, and $\mathbb P$ is the outer probability if the event is not measurable.
 \end{theorem}
 \begin{proof}
   \leanok
-The Euclidean distance from $\mathrm{val}(y)$ to the hull of $\mathrm{val}(A)$ is at most $D\,d(A,y)$ (use the same convex combination for both hulls and compare $|v_j(a)-v_j(b)|\le D\mathbf 1_{a\ne b}$). With Markov's inequality applied to Theorem~\ref{thm:sg-tal:hop-convex-distance} this gives $P(A)P(B)\le\exp(-s^2/(4D^2))$ when $B$ is at distance at least $s$ from the hull of $A$. Condition on $C$ (mass $c$) and take a median $m$ of $G$ there (Mathlib's \texttt{ProbabilityTheory.exists\_median}); both median sets have mass at least $c/2$. For the upper tail apply the separation to $A=\{G\le m\}\cap C$ and $B=\{G\ge m+u\}\cap C$ (their hulls are separated by $u/L$ since the sublevel set is convex and $G$ is Lipschitz on $C$); the lower tail is symmetric. Each tail inside $C$ is at most $\frac2c\exp(-u^2/(4D^2L^2))$, and the exterior of $C$ adds $1-c$. The product measure is the product mass by \texttt{Measure.pi\_singleton}.
+For $w=1$ this is a theorem of Tau Ceti. In general the variables $X_j/w$ lie in intervals of length at most $1$. The set $w^{-1}A$ is convex, $X/w\in w^{-1}A$ if and only if $X\in A$, and $\operatorname{dist}(X/w,w^{-1}A)=w^{-1}\operatorname{dist}(X,A)$.
 \end{proof}
+
+\begin{theorem}[Concentration around a median for a quasiconvex Lipschitz function of independent coordinates]\label{thm:sg-tal:hop-median-tail}
+  \lean{ProbabilityTheory.iIndepFun.measureReal_mul_measureReal_le_of_quasiconvexOn,
+        ProbabilityTheory.iIndepFun.exists_median_measureReal_abs_sub_ge_le,
+        ProbabilityTheory.iIndepFun.exists_median_measureReal_abs_sub_ge_le_of_units}
+  \leanok
+  \uses{thm:sg-tal:hop-convex-set-distance, lem:sg-tal:st-centering}
+\talsource{Section~4.4, the principle behind Lemma~4.4.5; the book says that the lemma ``is proved exactly as Theorem~6.8'' of its reference~[140] and does not state the principle. The text of [140] was not available, so the statement here was not compared with that theorem}
+Let $X=(X_j)_{j\in J}$ be independent real random variables, $J$ finite, each almost surely in an interval of length at most $w>0$. Let $C\subseteq\mathbb R^J$, and let $G:\mathbb R^J\to\mathbb R$ be such that the sets $\{q\in C:G(q)\le a\}$, $a\in\mathbb R$, are convex and $|G(q)-G(q')|\le L\|q-q'\|$ for $q,q'\in C$.
+\begin{enumerate}
+\item For $a\le b$, $\mathbb P(X\in C,\,G(X)\le a)\,\mathbb P(X\in C,\,G(X)\ge b)\le\exp\bigl(-\frac{(b-a)^2}{4w^2L^2}\bigr)$.
+\item Let the event $\{X\in C\}$ be measurable up to a null set, with probability $c>0$. There is a number $m$ with
+\[\mathbb P(|G(X)-m|\ge u)\le(1-c)+\frac4c\exp\Bigl(-\frac{u^2}{4w^2L^2}\Bigr)\qquad\text{for all }u\ge0.\]
+\end{enumerate}
+In particular, if the $X_j$ are independent signs with any laws, then $w=2$, the exponent is $-u^2/(16L^2)$, and the event $\{X\in C\}$ is always measurable up to a null set.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $A=\{q\in C:G(q)\le a\}$, which is convex. If $A$ is empty, the left side is $0$. If $X\in C$ and $G(X)\ge b$, then $b-a\le G(X)-G(q)\le L\|X-q\|$ for every $q\in A$, so $\operatorname{dist}(X,A)\ge(b-a)/L$. Markov's inequality and Theorem~\ref{thm:sg-tal:hop-convex-set-distance} give
+\[\mathbb P(X\in A)\,e^{(b-a)^2/(4w^2L^2)}\,\mathbb P(X\in C,\,G(X)\ge b)\le\mathbb P(X\in A)\,\mathbb E\,e^{\operatorname{dist}(X,A)^2/(4w^2)}\le1.\]
+(2) On $C$ the function $G$ agrees with a Lipschitz function on $\mathbb R^J$, so $G(X)$ is measurable up to a null set on $\{X\in C\}$. By Lemma~\ref{lem:sg-tal:st-centering}(1) it has a median $m$ under the conditional law given $X\in C$. So $\mathbb P(X\in C,G(X)\le m)\ge c/2$ and $\mathbb P(X\in C,G(X)\ge m)\ge c/2$. Part (1) with $(a,b)=(m,m+u)$ and with $(a,b)=(m-u,m)$ shows that $\mathbb P(X\in C,G(X)\ge m+u)$ and $\mathbb P(X\in C,G(X)\le m-u)$ are each at most $\frac2c\exp(-u^2/(4w^2L^2))$. The complement of $\{X\in C\}$ has probability $1-c$.
+\end{proof}
+
+\begin{remark}[Comparison with the median inequality of Tau Ceti]\label{rem:sg-tal:hop-median-tail-tauceti}
+Tau Ceti states the median inequality for a function that is quasiconvex and $L$-Lipschitz on the whole space $\mathbb R^J$, for intervals of length at most $1$, and for every median $m$ of $G(X)$. The bound is $4\exp(-u^2/(4L^2))$. This is part (2) for $C=\mathbb R^J$ and $w=1$. The restriction to a set $C$ is needed in Lemma~4.4.5: the pressure there is quadratic in the magnetization, and it has a small Lipschitz constant only where the magnetizations are bounded. The conditioning on $C$ costs the factor $1/c$ and the term $1-c$. An earlier version of this section proved the theorem only for coordinates with values in a finite set, from Theorem~\ref{thm:sg-tal:hop-convex-distance}. The present version has arbitrary laws on bounded intervals.
+\end{remark}
 
 \begin{lemma}[The sets $B_{k,\tau}$, $C_{k,\tau}$ and the field comparison, (4.119)--(4.124)]\label{lem:sg-tal:hop-restricted-partition}
   \lean{SpinGlasses.hopfieldCoordinateSet,
@@ -2012,7 +2046,7 @@ For $\beta>0$ there is $K$ depending only on $\beta$ such that the following hol
 \end{lemma}
 \begin{proof}
   \leanok
-For a fixed set $A$ of spin configurations, $\mathbf m(\sigma)$, and so $T\mathbf m(\sigma)$, is an affine function of the off-pivot entries $X$, with $\|\mathbf m_X(\sigma)-\mathbf m_Y(\sigma)\|\le\|X-Y\|/\sqrt N$ by Cauchy--Schwarz. The function $F(X)=N^{-1}\log\sum_{\sigma\in A}\exp(\beta N\|T\mathbf m_X(\sigma)\|^2/2)$ is convex, hence has convex sublevel sets (each exponent is convex in $X$, and $\log\sum\exp$ of convex functions is convex by H\"older's inequality, the counting-measure case of Lemma~\ref{lem:sg-tal:hop-log-integral-exp}(2)) and is $\beta R/\sqrt N$-Lipschitz on the convex set where $\|\mathbf m_X(\sigma)\|\le R$ for all $\sigma\in A$, because $\|Ta-Tb\|\le\|a-b\|$ and $\|Ta\|\le R$ for $\|a\|\le R$, $|\|a\|^2-\|b\|^2|\le2R\|a-b\|$ there and $\log\sum\exp$ is $1$-Lipschitz for the sup norm. By Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} (with $M\le N$) the set has probability at least $1-4e^{-6N}$ for $R=\sqrt{1281}$, which is positive for $N\ge1$. Theorem~\ref{thm:sg-tal:hop-median-tail} with $D=2$ gives a center with the tail $4e^{-6N}+\frac4{1-4e^{-6N}}e^{-Nu^2/(16\cdot1281\beta^2)}$, and for $0\le u\le1$ and $N\ge1$ this is at most $K\exp(-Nu^2/K)$ (the empty set $A$ has pressure $0$ and the tail is $0$ for $u>0$). For $M\le BN$ the constant $1281$ is replaced by $1281B$. The sets $C_{k,\tau}$ for the array $\zeta$ are mapped to $C_{k_0,1}$ by a column permutation with sign changes, which preserves the uniform array law, and the pivot array has the law of the uniform array with each row multiplied by its first entry (Lean: \texttt{measureReal\_array\_mem\_eq\_of\_pivot}); a row flip with the same spin flip leaves $\mathbf m$ unchanged. The column permutation that exchanges $k$ and $k_0$ changes $\|S^{(k)}\mathbf m\|$ into $\|S^{(k_0)}\mathbf m\|$, because $\|S^{(k)}v\|^2=s^2\|v\|^2+(1-s^2)v_k^2$. So all $S_t(k,\tau)$ have the law of $S_t(k_0,1)$, and the set of $C_{k_0,1}$ for the pivot is the fixed set $\{\sigma:N^{-1}\sum\sigma_i\ge t\}$.
+For a fixed set $A$ of spin configurations, $\mathbf m(\sigma)$, and so $T\mathbf m(\sigma)$, is an affine function of the off-pivot entries $X$, with $\|\mathbf m_X(\sigma)-\mathbf m_Y(\sigma)\|\le\|X-Y\|/\sqrt N$ by Cauchy--Schwarz. The function $F(X)=N^{-1}\log\sum_{\sigma\in A}\exp(\beta N\|T\mathbf m_X(\sigma)\|^2/2)$ is convex, hence has convex sublevel sets (each exponent is convex in $X$, and $\log\sum\exp$ of convex functions is convex by H\"older's inequality, the counting-measure case of Lemma~\ref{lem:sg-tal:hop-log-integral-exp}(2)) and is $\beta R/\sqrt N$-Lipschitz on the convex set where $\|\mathbf m_X(\sigma)\|\le R$ for all $\sigma\in A$, because $\|Ta-Tb\|\le\|a-b\|$ and $\|Ta\|\le R$ for $\|a\|\le R$, $|\|a\|^2-\|b\|^2|\le2R\|a-b\|$ there and $\log\sum\exp$ is $1$-Lipschitz for the sup norm. By Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} (with $M\le N$) the set has probability at least $1-4e^{-6N}$ for $R=\sqrt{1281}$, which is positive for $N\ge1$. Theorem~\ref{thm:sg-tal:hop-median-tail} for signs ($w=2$) gives a center with the tail $4e^{-6N}+\frac4{1-4e^{-6N}}e^{-Nu^2/(16\cdot1281\beta^2)}$, and for $0\le u\le1$ and $N\ge1$ this is at most $K\exp(-Nu^2/K)$ (the empty set $A$ has pressure $0$ and the tail is $0$ for $u>0$). For $M\le BN$ the constant $1281$ is replaced by $1281B$. The sets $C_{k,\tau}$ for the array $\zeta$ are mapped to $C_{k_0,1}$ by a column permutation with sign changes, which preserves the uniform array law, and the pivot array has the law of the uniform array with each row multiplied by its first entry (Lean: \texttt{measureReal\_array\_mem\_eq\_of\_pivot}); a row flip with the same spin flip leaves $\mathbf m$ unchanged. The column permutation that exchanges $k$ and $k_0$ changes $\|S^{(k)}\mathbf m\|$ into $\|S^{(k_0)}\mathbf m\|$, because $\|S^{(k)}v\|^2=s^2\|v\|^2+(1-s^2)v_k^2$. So all $S_t(k,\tau)$ have the law of $S_t(k_0,1)$, and the set of $C_{k_0,1}$ for the pivot is the fixed set $\{\sigma:N^{-1}\sum\sigma_i\ge t\}$.
 \end{proof}
 
 \begin{theorem}[Theorems~4.4.3 and 4.4.4: selecting the state of the first pattern]\label{thm:sg-tal:hop-pattern-selection}
@@ -2059,7 +2093,7 @@ image of $G$ under $\sigma\mapsto\mathbf m(\sigma)$, which gives the statement f
 \end{proof}
 
 \begin{remark}[Comparison with the book, Section~4.4]\label{rem:sg-tal:hop-external-field}
-The book proves Theorem~4.4.4 for $\beta>1$, $\rho_0\le m/2$ and $\alpha\le m^2\rho_0^2/L$, derives it from Theorem~4.3.2 and from Theorem~4.4.3 as a union of two sets, and proves Theorem~4.4.3 for $\alpha\le m^4/L$. Lean states Theorem~4.4.4 first, for $\beta\ge1$ and $0<\rho_0\le m$ (stronger; the range of Theorem~4.3.2 is the same), with the load $M\le N\rho_0^2m^2/L$ where $L=16L_0$ (the book's $L$ is unspecified), and obtains Theorem~4.4.3 from it at $\rho_0=m/4$, with the load $M\le Nm^4/(16L)$; this is the book's range up to the value of the universal constant. The book's displayed equality between (4.118) and the union of the two sets (4.117) and ``distance $\ge\rho_0$ from every $\pm me_k$'' is not used: the radii in the proof differ (the Lean proof uses the inclusion of the set (4.118) in the union of the far set at radius $\rho_0/4$ and the wrong balls $B_{k,\tau}$). The book's statement of Lemma~4.4.5 asserts one number $a$ for ``each $k\le M$, each $\tau$'' and proves only $k=\tau=1$ by equality of laws; Lean proves the equality of laws (column permutation with sign changes, preserving the uniform array law, together with the row flip) rather than assuming it, and states Lemma~4.4.5 for every threshold $t$ (the book uses $t=3m^*/4$). The constant $K$ depends only on $\beta$ in Lemma~4.4.5, and on $\beta,h,m,\rho_0$ in Theorems~4.4.3--4.4.4, but not on $N$ or $M$. Lemma~4.4.5 proves $\mathbb P(|N^{-1}\log S-a|\ge u)\le K\exp(-Nu^2/K)$ for $0\le u\le1$ and $N\ge1$, $M\le N$; the median of the pressure under the conditional law on $\|\mathbf m\|\le\sqrt{1281}$ serves as the number $a$ (the book asks only for the existence of a number). Additional hypotheses: independence and uniform law of the off-pivot entries are the book's (4.20) with the first pattern frozen; the load $M\le N$ is used in Lemma~4.4.5 for the Gram-matrix bound. The book's reference~[140] is cited for the convex-distance inequality, which Lean proves in Theorem~\ref{thm:sg-tal:hop-convex-distance} for finite product spaces (any finite $J$ and any finite $\Omega$ with unequal marginals).
+The book proves Theorem~4.4.4 for $\beta>1$, $\rho_0\le m/2$ and $\alpha\le m^2\rho_0^2/L$, derives it from Theorem~4.3.2 and from Theorem~4.4.3 as a union of two sets, and proves Theorem~4.4.3 for $\alpha\le m^4/L$. Lean states Theorem~4.4.4 first, for $\beta\ge1$ and $0<\rho_0\le m$ (stronger; the range of Theorem~4.3.2 is the same), with the load $M\le N\rho_0^2m^2/L$ where $L=16L_0$ (the book's $L$ is unspecified), and obtains Theorem~4.4.3 from it at $\rho_0=m/4$, with the load $M\le Nm^4/(16L)$; this is the book's range up to the value of the universal constant. The book's displayed equality between (4.118) and the union of the two sets (4.117) and ``distance $\ge\rho_0$ from every $\pm me_k$'' is not used: the radii in the proof differ (the Lean proof uses the inclusion of the set (4.118) in the union of the far set at radius $\rho_0/4$ and the wrong balls $B_{k,\tau}$). The book's statement of Lemma~4.4.5 asserts one number $a$ for ``each $k\le M$, each $\tau$'' and proves only $k=\tau=1$ by equality of laws; Lean proves the equality of laws (column permutation with sign changes, preserving the uniform array law, together with the row flip) rather than assuming it, and states Lemma~4.4.5 for every threshold $t$ (the book uses $t=3m^*/4$). The constant $K$ depends only on $\beta$ in Lemma~4.4.5, and on $\beta,h,m,\rho_0$ in Theorems~4.4.3--4.4.4, but not on $N$ or $M$. Lemma~4.4.5 proves $\mathbb P(|N^{-1}\log S-a|\ge u)\le K\exp(-Nu^2/K)$ for $0\le u\le1$ and $N\ge1$, $M\le N$; the median of the pressure under the conditional law on $\|\mathbf m\|\le\sqrt{1281}$ serves as the number $a$ (the book asks only for the existence of a number). Additional hypotheses: independence and uniform law of the off-pivot entries are the book's (4.20) with the first pattern frozen; the load $M\le N$ is used in Lemma~4.4.5 for the Gram-matrix bound. The book's reference~[140] is cited for the concentration inequality. Lean proves it in Theorem~\ref{thm:sg-tal:hop-median-tail} from Tau Ceti's inequality for the distance to a convex set (Theorem~\ref{thm:sg-tal:hop-convex-set-distance}). The convex-distance inequality itself is Theorem~\ref{thm:sg-tal:hop-convex-distance}, for finite product spaces (any finite $J$ and any finite $\Omega$ with unequal marginals).
 \end{remark}
 
 \section{Section 4.5: the smoothed Gibbs measure and fluctuations of a random convex function (Talagrand Section~4.5)}\label{sec:sg-tal:hop-overlap-control}
@@ -2189,7 +2223,7 @@ Let $\nu$ be a nonzero measure. (1) H\"older: for $a,b>0$ with $a+b=1$, $\int e^
   \lean{SpinGlasses.sum_norm_sq_offPivot_sub_eq,
         SpinGlasses.pivotRow_add_smul,
         SpinGlasses.sum_norm_pivotRow_sub_le,
-        SpinGlasses.pivotRow_valVec,
+        SpinGlasses.pivotRow_offPivot,
         SpinGlasses.integral_restrictedPressure_sub_integral_pow_le}
   \leanok
   \uses{thm:sg-tal:hop-median-tail, lem:sg-tal:hop-tail-moment, lem:sg-tal:hop-log-integral-exp}
@@ -2206,7 +2240,7 @@ The book's (4.134) is one replica ($E=\mathbb R^M$, $\pi=\mathrm{id}$, Lebesgue 
 \end{lemma}
 \begin{proof}
   \leanok
-View $\varphi$ as a function $G$ of the off-pivot entries $X$. Since $\langle\eta_i,\pi_rz\rangle=\langle\pi_r^*\eta_i,z\rangle$ for the adjoint $\pi_r^*$, the exponent is a $\log\cosh$ pressure on $E$ in the rows $\pi_r^*\eta_i(X)$, indexed by the pairs $(i,r)$. These rows are affine in $X$, so by Lemma~\ref{lem:sg-tal:hop-log-integral-exp}(5) the function $G$ is convex, and therefore its sublevel sets are convex. The same lemma bounds $|G(X)-G(Y)|$ by $N^{-1}\beta R\sum_{i,r}\|\pi_r^*(\eta_i(X)-\eta_i(Y))\|\le N^{-1}\beta R|\rho|\sum_i\|\eta_i(X)-\eta_i(Y)\|$, because $\|\pi_r^*\|=\|\pi_r\|\le1$. By Cauchy--Schwarz this is at most $N^{-1}\beta R|\rho|\sqrt N\|X-Y\|$, because the squared row differences add up to $\|X-Y\|^2$. So $G$ is $L$-Lipschitz with $L=\beta|\rho|R/\sqrt N$. Theorem~\ref{thm:sg-tal:hop-median-tail} applies with the whole space as the convex set ($c=1$) and $D=2$, since two signs differ by at most $2$. It gives a number $m$ with $\mathbb P(|G-m|\ge u)\le4\exp(-u^2/(16L^2))=4\exp(-Nu^2/(16\beta^2|\rho|^2R^2))$ under the product of the uniform laws. This tail transfers to $\varphi$ because the joint law of the off-pivot entries is that product. Lemma~\ref{lem:sg-tal:hop-tail-moment} with $A=4$ and $s=16\beta^2|\rho|^2R^2/N$ gives $\mathbb E(\varphi-\mathbb E\varphi)^{2k}\le4^k\cdot4\,k!\,s^k$. Finally $4\le4^k$ and $k!\le k^k$ give at most $(16ks)^k=(256\beta^2|\rho|^2R^2k/N)^k$.
+View $\varphi$ as a function $G$ of the off-pivot entries $X$. Since $\langle\eta_i,\pi_rz\rangle=\langle\pi_r^*\eta_i,z\rangle$ for the adjoint $\pi_r^*$, the exponent is a $\log\cosh$ pressure on $E$ in the rows $\pi_r^*\eta_i(X)$, indexed by the pairs $(i,r)$. These rows are affine in $X$, so by Lemma~\ref{lem:sg-tal:hop-log-integral-exp}(5) the function $G$ is convex, and therefore its sublevel sets are convex. The same lemma bounds $|G(X)-G(Y)|$ by $N^{-1}\beta R\sum_{i,r}\|\pi_r^*(\eta_i(X)-\eta_i(Y))\|\le N^{-1}\beta R|\rho|\sum_i\|\eta_i(X)-\eta_i(Y)\|$, because $\|\pi_r^*\|=\|\pi_r\|\le1$. By Cauchy--Schwarz this is at most $N^{-1}\beta R|\rho|\sqrt N\|X-Y\|$, because the squared row differences add up to $\|X-Y\|^2$. So $G$ is $L$-Lipschitz with $L=\beta|\rho|R/\sqrt N$. Theorem~\ref{thm:sg-tal:hop-median-tail} applies to the off-pivot entries, which are independent signs, with the whole space as the set $C$ ($c=1$). It gives a number $m$ with $\mathbb P(|\varphi-m|\ge u)\le4\exp(-u^2/(16L^2))=4\exp(-Nu^2/(16\beta^2|\rho|^2R^2))$. Lemma~\ref{lem:sg-tal:hop-tail-moment} with $A=4$ and $s=16\beta^2|\rho|^2R^2/N$ gives $\mathbb E(\varphi-\mathbb E\varphi)^{2k}\le4^k\cdot4\,k!\,s^k$. Finally $4\le4^k$ and $k!\le k^k$ give at most $(16ks)^k=(256\beta^2|\rho|^2R^2k/N)^k$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Lemma~4.5.1]\label{rem:sg-tal:hop-pressure-fluctuation}
@@ -2218,7 +2252,7 @@ View $\varphi$ as a function $G$ of the off-pivot entries $X$. Since $\langle\et
 \[
 \frac{\partial F}{\partial x_{i,k}}
  =\frac{\beta}{N}\langle z_k\tanh(\beta\mathbf x_i\cdot\mathbf z+h)\rangle.
-\] Lean avoids derivatives: $\log\cosh$ is $1$-Lipschitz, and $\log\int\exp$ is $1$-Lipschitz for the uniform norm. The book applies ``the abstract principle of [120], Section~6''; Lean uses the median tail of Theorem~\ref{thm:sg-tal:hop-median-tail}, which is the convex-distance inequality of Section~4.4. The book's tail $\exp(-Nu^2/K)$ has no prefactor, while the Lean tail has the prefactor $4$, which only changes the constant.
+\] Lean avoids derivatives: $\log\cosh$ is $1$-Lipschitz, and $\log\int\exp$ is $1$-Lipschitz for the uniform norm. The book applies ``the abstract principle of [120], Section~6''; Lean uses the median tail of Theorem~\ref{thm:sg-tal:hop-median-tail}, which comes from the inequality for the distance to a convex set. The book's tail $\exp(-Nu^2/K)$ has no prefactor, while the Lean tail has the prefactor $4$, which only changes the constant.
 
 \emph{Additional hypotheses.} Lean adds measurability of $B$, positive measure of $B$ (so that the integral is positive), continuity of $V_0$ (for integrability over the bounded set $B$) and $\beta>0$. The book's set $B$ is the ball $\sum_kz_k^2\le L$, which is the case $R=\sqrt L$. Independence and the uniform law of the off-pivot entries are the book's (4.20) with the first pattern frozen.
 \end{remark}
@@ -5286,8 +5320,135 @@ sequence. By dominated convergence its mean tends to zero.
 The threshold is $\sup_{0<\theta\le\lambda}(\theta m-\Lambda(\theta))$. For Gaussian patterns and the query $\sigma=x$ we have $m=\mathbb E\sigma_1^2=1$, and it is
 $\lambda-\frac{\lambda^2}2$ for $\lambda\le1$ and $\frac12$ for $\lambda\ge1$. This is $\alpha_1(\lambda)$ in (D7) of Lucibello and M\'ezard. For patterns with signs and
 $\tanh\lambda\ge m$ it is $I(m)$. For the query $\sigma=x$ it is $\lambda-\log\cosh\lambda$. The threshold concerns one pattern, and it is the
-threshold for the softmax weight. The paper reads retrieval from the energy. The lower bound of the paper for the simultaneous retrieval
-of all patterns and its results on the size of the basins of attraction are not formalized.
+threshold for the softmax weight. The paper reads retrieval from the energy. Theorem~\ref{thm:sg-tal:dam-threshold-values} computes the
+supremum, and Theorem~\ref{thm:sg-tal:dam-simultaneous} treats all patterns at the same time.
+\end{remark}
+
+\begin{theorem}[Closed forms of the threshold]\label{thm:sg-tal:dam-threshold-values}
+  \lean{SpinGlasses.isGreatest_image_mul_sub_sq_div_two_mul, SpinGlasses.isGreatest_image_mul_sub_log_cosh, SpinGlasses.exists_tendsto_measureReal_softmaxWeight_le_gaussian_self, SpinGlasses.exists_tendsto_measureReal_le_softmaxWeight_gaussian_self, SpinGlasses.exists_tendsto_measureReal_softmaxWeight_le_rademacher_of_lt, SpinGlasses.exists_tendsto_measureReal_le_softmaxWeight_rademacher_of_lt}
+  \leanok
+  \uses{thm:sg-tal:dam-retrieval}
+\litsource{Lucibello and M\'ezard 2024, arXiv:2304.14964, (D7) for Gaussian patterns, derived there from (7) and (D5); no source found for the form
+with signs, compare (7), (A16) and (A17)}
+Let $\lambda,m,v>0$ and $H(p)=-p\log p-(1-p)\log(1-p)$.
+\begin{enumerate}
+\item The maximum of $\theta m-\frac{\theta^2}2v$ on $(0,\lambda]$ is $\lambda m-\frac{\lambda^2}2v$ if $\lambda v\le m$, and $\frac{m^2}{2v}$ if $\lambda v>m$.
+\item The maximum of $\theta m-\log\cosh\theta$ on $(0,\lambda]$ is $\lambda m-\log\cosh\lambda$ if $\tanh\lambda\le m$, and
+$\log2-H(\frac{1+m}2)$ if $\tanh\lambda>m$.
+\item Let the patterns be standard Gaussian vectors in $\mathbb R^N$, let $\frac1N\log|\mathcal K|\to\alpha$, and let the query be the pattern $x$. Put
+$\alpha_1=\lambda-\frac{\lambda^2}2$ for $\lambda\le1$ and $\alpha_1=\frac12$ for $\lambda>1$. The softmax weight of $x$ tends to one in probability
+if $\alpha<\alpha_1$, and to zero if $\alpha>\alpha_1$, both with an exponential rate.
+\item Let the patterns have uniform signs, let $\frac1N\log|\mathcal K|\to\alpha$, and let $x$ and $\sigma$ have $\frac1N\langle x,\sigma\rangle\to m$, where
+$\sigma$ has signs. The same holds with the value of (2) in the place of $\alpha_1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The function is concave, and its derivative $m-\theta v$ vanishes at $m/v$.
+(2) For all $\theta$ and $x$ we have $\theta\tanh x-\log\cosh\theta\le x\tanh x-\log\cosh x$, because $\log\cosh$ is convex with the derivative $\tanh$. If
+$\tanh\lambda\le m$, take $x=\lambda$ and add $\theta(m-\tanh\lambda)\le\lambda(m-\tanh\lambda)$. If $\tanh\lambda>m$, take
+$x=\operatorname{artanh}m\in(0,\lambda)$, where the value is $x\tanh x-\log\cosh x=\log2-H(\frac{1+m}2)$.
+(3) and (4) are Theorem~\ref{thm:sg-tal:dam-retrieval}, (4) with $\sigma=x$, and (2). That theorem has the assumption $\alpha>0$ for the second half. Here
+$\alpha$ is larger than the threshold, which is positive.
+\end{proof}
+
+\subsection{Retrieval of all patterns at the same time}\label{sec:sg-tal:dam-simultaneous}
+
+\begin{lemma}[One large variable or a large truncated sum]\label{lem:sg-tal:dam-exp-sum-tail}
+  \lean{ProbabilityTheory.mgf_one_le_exp_two_mul_integral, ProbabilityTheory.iIndepFun.measureReal_le_sum_le_exp, ProbabilityTheory.iIndepFun.measureReal_le_sum_exp_le, ProbabilityTheory.iIndepFun.measureReal_mul_exp_le_sum_exp_le}
+  \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:dam-simultaneous}. The truncation is the usual one for the random energy
+model, compare the upper deviations in Lucibello and M\'ezard 2024, arXiv:2304.14964, (8)}
+Let $X_i$, $i\in S$, be independent, $S$ finite, $0\le r\le t$, and let $\mathbb Ee^{rX_i}<\infty$.
+\begin{enumerate}
+\item For all real $b$ and $v$
+\[
+\mathbb P\Bigl(\sum_{i\in S}e^{tX_i}\ge b\Bigr)\le\sum_{i\in S}\mathbb P(X_i>v)+\exp\Bigl(2\sum_{i\in S}e^{-rv}\,\mathbb Ee^{rX_i}-be^{-tv}\Bigr).
+\]
+\item Let also $\theta,p\ge0$ and $\mathbb Ee^{\theta X_i}<\infty$. For all real $m$, $u$ and $\delta$ the probability of
+$\sum_{i\in S}e^{tX_i}\ge\delta e^{tm}$ is at most
+\[
+e^{\theta u}\sum_{i\in S}e^{-\theta m}\,\mathbb Ee^{\theta X_i}+\exp(2-\delta e^{tu})+\Bigl(e^{ru}\sum_{i\in S}e^{-rm}\,\mathbb Ee^{rX_i}\Bigr)^p.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $Y_i\in[0,1]$ be independent. From $e^y\le1+2y$ on $[0,1]$ we have $\mathbb Ee^{Y_i}\le e^{2\mathbb EY_i}$, so $\mathbb P(\sum_iY_i\ge a)\le e^{2\sum_i\mathbb EY_i-a}$.
+(1) If no $X_i$ is above $v$, then $\sum_ie^{tX_i}=e^{tv}\sum_iY_i$ with $Y_i=e^{t(X_i-v)}1_{X_i\le v}$. Here $0\le Y_i\le1$ and $Y_i\le e^{r(X_i-v)}$.
+(2) Take $v=m-u$ and $b=\delta e^{tm}$ in (1). The first sum is bounded with Markov's inequality. Let $G$ be the base of the last power. The exponent in (1) is
+$2G-\delta e^{tu}$. For $G\le1$ it is at most $2-\delta e^{tu}$. For $G>1$ the last term $G^p$ is at least one.
+\end{proof}
+
+\begin{theorem}[Retrieval of all patterns]\label{thm:sg-tal:dam-simultaneous}
+  \lean{SpinGlasses.measureReal_pi_softmax_le, SpinGlasses.measureReal_pi_exists_softmax_le, SpinGlasses.exists_tendsto_measureReal_pi_exists_softmax_le, SpinGlasses.measureReal_pi_exists_softmax_le_rademacher, SpinGlasses.exists_tendsto_measureReal_pi_exists_softmax_le_rademacher, SpinGlasses.measureReal_pi_exists_softmax_le_gaussian, SpinGlasses.exists_tendsto_measureReal_pi_exists_softmax_le_gaussian, SpinGlasses.exists_tendsto_measureReal_pi_exists_softmax_le_gaussian_of_one_le}
+  \leanok
+  \uses{lem:sg-tal:dam-exp-sum-tail}
+\litsource{Lucibello and M\'ezard 2024, arXiv:2304.14964, (8)--(10) for the union bound with the radius of the pattern, and (D8)--(D13) for part~(3);
+no source found for parts~(1) and~(2)}
+Let $\xi^\mu\in E^N$, $\mu\in\mathcal K$, be independent with independent coordinates of a law $\varrho$ on $E$. Let $x,s:E\to\mathbb R$ be measurable, with
+$\int e^{tx}\,d\varrho<\infty$ for all $t$. The pattern $\nu$ is $(x(\xi^\nu_j))_j$, and its query is $(s(\xi^\nu_j))_j$. For $\lambda>0$ let
+\[
+p_\nu=\frac{\exp\bigl(\lambda\sum_jx(\xi^\nu_j)s(\xi^\nu_j)\bigr)}{\sum_{\mu\in\mathcal K}\exp\bigl(\lambda\sum_jx(\xi^\mu_j)s(\xi^\nu_j)\bigr)},\qquad
+\varphi_\theta(z)=e^{-\theta x(z)s(z)}\int e^{\theta x(y)s(z)}\,d\varrho(y).
+\]
+\begin{enumerate}
+\item Let $A\subseteq\mathcal K$, $\theta,p\ge0$ and $0\le r\le\lambda$, let $\varphi_\theta$ and $\varphi_r^p$ be integrable, and let $u,\delta\in\mathbb R$. Then
+\[
+\mathbb P(\exists\nu\in A:p_\nu\le1-\delta)\le|A|\Bigl(|\mathcal K|e^{\theta u}\bigl(\textstyle\int\varphi_\theta\,d\varrho\bigr)^N+\exp(2-\delta e^{\lambda u})
++(|\mathcal K|e^{ru})^p\bigl(\textstyle\int\varphi_r^p\,d\varrho\bigr)^N\Bigr).
+\]
+Let $N\to\infty$, $|\mathcal K|\le e^{aN}$, $|A|\le e^{gN}$ and $r>0$. If $a+g+\log\int\varphi_\theta\,d\varrho<0$ and
+$g+pa+\log\int\varphi_r^p\,d\varrho<0$, then there is $c>0$ with $\mathbb P(\exists\nu\in A:p_\nu\le1-e^{-cN})\to0$.
+\item \emph{Signs.} Let the patterns have uniform signs, and let the query of the pattern $\nu$ be $(d^\nu_j\xi^\nu_j)_j$ with fixed signs $d^\nu_j$ and
+$\sum_jd^\nu_j\ge mN$. If $a+g<\theta m-\log\cosh\theta$ for some $\theta\ge0$, and $a<rm-\log\cosh r$ for some $r\in(0,\lambda]$, then the conclusion of (1)
+holds. With all patterns, $g=a$, and $m\in(0,1)$ the first condition is $2a<\log2-H(\frac{1+m}2)$. For $m=1$ it is $2a<\log2$.
+\item \emph{Gaussian patterns.} Let $\varrho=\mathcal N(0,1)$, let the query be the pattern, and let $r\in(0,\lambda]$ and $C=r-\frac{r^2}2$. If $0<a<C$,
+$2(a+g)<\log2$ and $2g<\frac aC-1-\log\frac aC$, then the conclusion of (1) holds. For $\lambda\ge1$ and $|\mathcal K|\le e^{aN}$ with $a<\frac14\log2$, all
+patterns have $p_\nu\ge1-e^{-cN}$, with probability tending to one.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Fix $\nu\in A$ and the row $\xi^\nu=z$. Let $m(z)=\sum_jx(z_j)s(z_j)$. If $p_\nu\le1-\delta$, then the sum of the terms $\mu\ne\nu$ is at least $\delta e^{\lambda m(z)}$.
+The overlaps $\sum_jx(\xi^\mu_j)s(z_j)$, $\mu\ne\nu$, are independent, and
+$e^{-\theta m(z)}\,\mathbb Ee^{\theta\sum_jx(\xi^\mu_j)s(z_j)}=\prod_j\varphi_\theta(z_j)$. Apply Lemma~\ref{lem:sg-tal:dam-exp-sum-tail}(2) with $t=\lambda$ and integrate over
+$z$. The integrals of the products are the powers in the statement. Then sum over $\nu\in A$. For the limit take $u=\varepsilon N$ and
+$\delta=e^{-\lambda\varepsilon N/2}$. For small $\varepsilon$ the first and the last term are exponentially small, and the middle term is at most
+$\exp(gN+2-e^{\lambda\varepsilon N/2})$.
+
+(2) Use the same argument for the rows with signs. For every $z$ with signs $m(z)=\sum_jd^\nu_j\ge mN$, and the exponential moment is $(\cosh\theta)^N$. So the bound for one
+pattern has $e^{-N(\theta m-\log\cosh\theta)}$ and $e^{-pN(rm-\log\cosh r)}$ in the place of the two integrals. The second condition is
+$g+pa<p(rm-\log\cosh r)$, which holds for large $p$. The supremum over $\theta\ge0$ of $\theta m-\log\cosh\theta$ is $\log2-H(\frac{1+m}2)$ for $0<m<1$, by
+Theorem~\ref{thm:sg-tal:dam-threshold-values}(2), and $\log2$ for $m=1$.
+
+(3) Here $\varphi_\theta(z)=e^{-(\theta-\theta^2/2)z^2}$. For $\theta=1$ the integral is $2^{-1/2}$, and the first condition of (1) is $2(a+g)<\log2$. Next
+$\int\varphi_r^p\,d\varrho=(1+2pC)^{-1/2}$. Take $p$ with $1+2pC=\frac Ca$, which is the best choice. The second condition is
+$g+\frac12(1-\frac aC)-\frac12\log\frac Ca<0$. For $\lambda\ge1$ and $g=a$ take $r=1$, $C=\frac12$. The last condition is $\log(2a)<-1$. It follows from
+$2a<\frac12\log2<e^{-1}$. If $a\le0$, replace it by a small positive number.
+\end{proof}
+
+\begin{remark}[Comparison with the paper]\label{rem:sg-tal:dam-simultaneous-source}
+\litsource{Lucibello and M\'ezard 2024, arXiv:2304.14964, (8)--(10) and (D8)--(D13)}
+The paper writes $1-p_1=e^{-NA(\alpha,\lambda)}$ for the probability that one pattern is not retrieved. It finds $A$ from the large deviations of the radius
+$\|\xi\|/\sqrt N$ and of the free energy for a given radius, and calls the composition easy to show. The union bound gives
+$\alpha_c^{lb}(\lambda)=\sup\{\alpha:A(\alpha,\lambda)>\alpha\}$.
+
+\emph{The two regions are equal.} Let $g=a=\alpha$, $r=\min(\lambda,1)$ and $x=\alpha/C$, so $x=r_0^2$ in (D12). For $\alpha<C$ the first minimum in (D13) is
+$\frac12(x-1-\log x)$, and it is larger than $\alpha$ if and only if $2\alpha<x-1-\log x$. For $x\le\frac12$ the second minimum is
+$\frac12\log2-\alpha$, and it is larger than $\alpha$ if and only if $4\alpha<\log2$. For $x>\frac12$ the condition for the first minimum implies both the condition for
+the second one and $4\alpha<\log2$. So Theorem~\ref{thm:sg-tal:dam-simultaneous}(3) proves the lower bound $\alpha_c\ge\alpha_c^{lb}(\lambda)$ of the paper for all
+$\lambda>0$. For $\lambda\gtrsim0.70091$ its value is $\frac14\log2$, as in the paper. We do not prove this numerical statement. The case $\lambda\ge1$ is in
+Lean, and also the conditions of part~(3) for every $\lambda$.
+
+\emph{What is not covered.} Retrieval means here that the softmax weight is close to one, so that one step of the attention map is close to the pattern
+(Theorem~\ref{thm:sg-tal:dam-attention}(4)). The criterion of the paper compares two terms of the energy. We prove an upper bound for the probability of an error, and
+not the exact rate $A(\alpha,\lambda)$. We do not prove that the threshold for all patterns is equal to $\alpha_c^{lb}$. The paper leaves this gap open for Gaussian patterns.
+Patterns on the sphere, for which the paper finds $\alpha_c=\alpha_1$, are not formalized.
+
+\emph{Signs.} For $m=1$ part~(2) gives the retrieval of all patterns for $\alpha<\min(\frac12\log2,\lambda-\log\cosh\lambda)$. This cannot be improved: for
+$\alpha>\frac12\log2$ two of the patterns are equal with probability tending to one, and then both have a weight of at most $\frac12$. For
+$\alpha>\lambda-\log\cosh\lambda$ one given pattern is not retrieved, by Theorem~\ref{thm:sg-tal:dam-retrieval}(2). The argument with equal patterns is not formalized.
 \end{remark}
 
 \subsection{The energy and the attention map}\label{sec:sg-tal:dam-attention}
@@ -5328,6 +5489,10 @@ place of $\beta_o=I^{-1}(\alpha)$, and the inequality $\alpha+\beta_o\le1-2\rho$
 Severity: gap in the proof; the theorem is true. Remark~\ref{rem:sg-tal:dam-gap}.
 \item \textbf{Demircigil et al., Theorem~1.1.} Stated without a proof. Severity: no proof in the source. Part (2) is the case $m=1$, $b=1$ of
 Theorem~\ref{thm:sg-tal:dam-polynomial}. Remark~\ref{rem:sg-tal:dam-polynomial-constants}.
+\item \textbf{Ramsauer et al., (405).} Printed: $\varepsilon\le e(N-1)M\exp(-\beta\Delta_i)$. Correct: $\varepsilon\le e(N-1)\exp(-\beta\Delta_i)$. By (404)
+$\varepsilon=(N-1)\exp(-\beta(\Delta_i-2\varrho M))$, where $\varrho$ is the larger of the two distances and $\varrho\le\frac1{2\beta M}$. For
+$\varrho=\frac1{2\beta M}$ the corrected line is an equality, so the printed line is false for $M<1$ and $N\ge2$. Severity: misprint. The result (402) has the
+correct factor $2e(N-1)M$. We do not use this line.
 \item \textbf{Lucibello and M\'ezard, (A1) and (A4).} Printed: $\max_{[a,b]}s$. Correct: $\min_{[a,b]}s$. Severity: misprints.
 Remark~\ref{rem:sg-tal:dam-rem-source}.
 \end{itemize}
@@ -5342,12 +5507,18 @@ Theorem~1.2(2) for the dynamics in which the sums over the indices include equal
 which depends on all patterns, for example the worst choice of $\rho N$ wrong signs, is not covered. In
 Theorem~\ref{thm:sg-tal:dam-exponential}(2) we assume $\lambda\ge\frac12$, and the paper has $\lambda=1$. For smaller $\lambda$ use part (1).
 
-(3) \emph{Not formalized from Lucibello and M\'ezard}: the retrieval criterion with the energy, the lower bound for the retrieval of all
-patterns, the size of the basins of attraction, and patterns on the sphere. Theorem~\ref{thm:sg-tal:dam-rem} assumes $\alpha>0$, and it gives
+(3) \emph{Not formalized from Lucibello and M\'ezard}: the retrieval criterion with the energy, the size of the basins of attraction, and
+patterns on the sphere. For the retrieval of all patterns see Remark~\ref{rem:sg-tal:dam-simultaneous-source}. Theorem~\ref{thm:sg-tal:dam-rem} assumes $\alpha>0$, and it gives
 convergence in probability. The paper states almost sure convergence in (A7).
 
 (4) \emph{The attention map.} Theorem~\ref{thm:sg-tal:dam-attention} shows that the lengths of the steps tend to zero. It does not show
-that the iterates converge.
+that the iterates converge. Theorem~2 of Ramsauer et al., arXiv:2008.02217, says more: the energies converge to the energy of a stationary
+point, and either the iterates converge or their limit points form a connected compact set of stationary points. This is not formalized. Part (4)
+of our theorem bounds the error by $1-p_\nu$. The bound of their Lemma~A4 follows from it, since $1-p_\nu\le(N-1)e^{-\beta c}$ in their notation. Their
+energy (2) has the additive constant $\beta^{-1}\log N+\frac12M^2$, and ours does not.
+
+(5) \emph{Several damaged queries.} The wrong signs in Theorem~\ref{thm:sg-tal:dam-simultaneous}(2) are fixed. The bound does not depend on them, so it also holds for
+random signs which are independent of the patterns. Wrong signs that depend on the patterns are not covered.
 \end{remark}
 
 \section{Errata and differences from the book: Volume~II, Chapter~10}\label{sec:sg-tal:hop-errata}

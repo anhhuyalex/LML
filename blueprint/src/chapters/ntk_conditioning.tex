@@ -11,6 +11,10 @@ Everything in this chapter is formalized and fully proved.
 A \emph{Gaussian weight matrix} is $W\in\mathbb R^{n\times p}$ with i.i.d.\ $\mathcal N(0,1)$ entries; its law is $\mathcal N(0,1)^{\otimes n\times p}$ (written out as an iterated \texttt{Measure.pi} in Lean), and a \emph{Gaussian row} is a vector in $\mathbb R^p$ with i.i.d.\ $\mathcal N(0,1)$ entries ($\mathcal N(0,I_p)$); see Section~\ref{sec:ntkdeep:setup}.
 For a measure $\mu$ and real random variables $X_n$, we say that $X_n\to c$ \emph{in measure} (in probability when $\mu$ is a probability measure) if $\mu(|X_n-c|\ge\varepsilon)\to0$ for every $\varepsilon>0$. For matrix- or vector-valued sequences the distance is the maximum over entries, so convergence in measure is equivalent to entrywise convergence in measure. $\|A\|_F$ is the Frobenius norm, $u\cdot v$ the Euclidean inner product, and $\odot$ the Hadamard (entrywise) product.
 
+\medskip\noindent\textbf{Sources.}
+In the source lines of this chapter, ``Li'' is M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5~September 2026 \cite{li2026scaling}.
+``No source found'' means that the statement was looked for in these texts and not found; it does not mean that the statement is new.
+
 
 \section{Orthogonal projectors and elementary matrix inequalities}\label{sec:ntkcond:projectors}
 
@@ -19,6 +23,7 @@ The decoupling argument of Chapter~\ref{chap:ntkdn} splits a Gaussian weight mat
 \begin{definition}[Orthogonal projection matrix and its complement]\label{def:ntkcond:projector}
   \lean{Matrix.isStarProjection_matrix_real_iff, IsStarProjection.transpose_eq}
   \leanok
+\litsource{Li, Lemma~2.26, the projectors $P_\varphi$, $P_\varphi^\perp$}
 A real square matrix $P$ is an \emph{orthogonal projection matrix} if $P^\top=P$ and $P^2=P$. In Lean this is Mathlib's \texttt{IsStarProjection} (a self-adjoint idempotent), which for real matrices unfolds to exactly these two equations (\texttt{isStarProjection\_matrix\_real\_iff}). Its \emph{complement} is $P^\perp:=I-P$; in Lean this is written out as \texttt{1 - P} (Mathlib's \texttt{IsStarProjection.one\_sub} shows it is again a projection), so there is no separate definition.
 \end{definition}
 
@@ -28,6 +33,7 @@ A real square matrix $P$ is an \emph{orthogonal projection matrix} if $P^\top=P$
         Matrix.mul_self_orthogonalComplement, Matrix.orthogonalDecomposition, Matrix.residual_annihilates,
         Matrix.orthogonalDecomposition_mul}
   \leanok
+\litsource{Li, proof of Lemma~2.26, (A.21), (A.22)}
 Let $P$ be an orthogonal projection matrix. Then:
 \begin{enumerate}
   \item $P^\perp$ is an orthogonal projection matrix, and $P^\perp P=0$ (hence also $PP^\perp=0$, by transposition).
@@ -55,6 +61,7 @@ Part~(3) is the algebraic reason that forward propagation through a layer only s
         Matrix.frobSq_mul_projector_le, Matrix.frobSq_compress_le, Matrix.trace_compress_projector,
         Matrix.trace_compress_orthogonalComplement}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:conditionalChebyshev}}
 Let $Q$ be an orthogonal projection matrix on $\mathbb R^p$, $A\in\mathbb R^{p\times p}$, $B\in\mathbb R^{p\times q}$, $B'\in\mathbb R^{q\times p}$ and $x\in\mathbb R^p$. Then
 \begin{enumerate}
   \item $\|Qx\|^2=x\cdot Qx\le\|x\|^2$;
@@ -72,6 +79,7 @@ Let $Q$ be an orthogonal projection matrix on $\mathbb R^p$, $A\in\mathbb R^{p\t
   \lean{NTK.dotProduct_sq_le_mul_self, NTK.sum_mul_transpose_le_frobSq, NTK.sum_prod_prod_mul,
         NTK.quadForm_mul_mul_transpose}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:sandwichVariance}}
 Let $u,v\in\mathbb R^p$, $A\in\mathbb R^{p\times p}$, $W\in\mathbb R^{n\times p}$, $x,y\in\mathbb R^n$.
 \begin{enumerate}
   \item $(u\cdot v)^2\le\|u\|^2\|v\|^2$ and $\operatorname{tr}(A^2)=\sum_{k,l}A_{kl}A_{lk}\le\|A\|_F^2$.
@@ -91,6 +99,7 @@ Let $u,v\in\mathbb R^p$, $A\in\mathbb R^{p\times p}$, $W\in\mathbb R^{n\times p}
         NTK.mul_transpose_posSemidef, Matrix.posSemidef_of_const_mul_dotProduct,
         NTK.posSemidef_allOnes, NTK.hadamard_allOnes, NTK.allOnes_hadamard}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:gramPsd}}
 Let $M\in\mathbb R^{m\times n}$ have rows $M_\alpha$, and let $\mathbf 1_{m\times m}$ be the all-ones matrix. Then the matrices $(M_\alpha\cdot M_\beta)_{\alpha\beta}=MM^\top$, $c\,MM^\top$ ($c\ge0$) and $\mathbf 1_{m\times m}$ are symmetric and positive semidefinite, and $A\odot\mathbf 1_{m\times m}=\mathbf 1_{m\times m}\odot A=A$ for every matrix $A$.
 \end{lemma}
 
@@ -111,8 +120,14 @@ These facts are used for the positive semidefiniteness of the layerwise Gram mat
 \begin{definition}[Gram projector]\label{def:ntkcond:gramProjector}
   \lean{Matrix.gramProjector}
   \leanok
+\litsource{Li, Lemma~2.26, the matrix $P_\varphi$, with the inverse in place of the pseudo-inverse; see Remark~\ref{rem:ntkcond:pseudoinverse}}
 For $\Phi\in\mathbb R^{n\times m}$ put $P_\Phi:=\Phi(\Phi^\top\Phi)^{-1}\Phi^\top\in\mathbb R^{n\times n}$, where $(\cdot)^{-1}$ is the matrix inverse with the convention that it equals $0$ for a singular matrix.
 \end{definition}
+
+\begin{remark}[Inverse and pseudo-inverse]\label{rem:ntkcond:pseudoinverse}
+  Lemma~2.26 of Li uses the pseudo-inverse, $P_\varphi=\varphi(\varphi^\top\varphi)^\dagger\varphi^\top$, and this is the orthogonal projector onto the column space of $\varphi$ for every $\varphi$.
+  The matrix $P_\Phi$ defined here agrees with it if $\Phi^\top\Phi$ is invertible. If $\Phi^\top\Phi$ is singular and $\Phi\ne0$, then $P_\Phi=0$, but the projector of the source is not $0$.
+\end{remark}
 
 If $\Phi^\top\Phi$ is invertible ($\Phi$ has full column rank) then $P_\Phi$ is the orthogonal projector onto the column span of $\Phi$. In the application $\Phi=[\varphi(h^\alpha)]_{\alpha\le m}$ is the matrix of the $m$ forward features of one layer.
 
@@ -122,6 +137,7 @@ If $\Phi^\top\Phi$ is invertible ($\Phi$ has full column rank) then $P_\Phi$ is 
         Matrix.gramProjector_mul_self,
         Matrix.mul_eq_mul_gramProjector_mul}
   \leanok
+\litsource{Li, Lemma~2.26, ``the orthogonal projector onto $\operatorname{col}(\varphi)$''}
 Let $\Phi\in\mathbb R^{n\times m}$ and $P=P_\Phi$.
 \begin{enumerate}
   \item $P^\top=P$ always, and $P$ is an orthogonal projection matrix \emph{for every} $\Phi$ (if $\Phi^\top\Phi$ is singular, $P=0$).
@@ -147,6 +163,7 @@ The convention $0^{-1}=0$ is deliberate: it makes $\Phi\mapsto P_\Phi$ a functio
   \uses{def:ntkcond:gramProjector, lem:ntkcond:gramProjectorProps}
   \lean{Matrix.transpose_mulVec_eq_gramProjector_add}
   \leanok
+\litsource{Li, (A.21), applied to $V^\top u$}
 Let $\Phi\in\mathbb R^{n\times m}$ with $\Phi^\top\Phi$ invertible, $V\in\mathbb R^{k\times n}$ and $u\in\mathbb R^k$. Then
 \[
   V^\top u\;=\;\Phi\,c\;+\;(VP_\Phi^\perp)^\top u,\qquad c=(\Phi^\top\Phi)^{-1}(V\Phi)^\top u.
@@ -173,6 +190,7 @@ Statements about convergence in measure and about Fubini decompositions require 
         NTK.measurable_matrix_transpose, NTK.measurable_mulVec, Measurable.dotProduct,
         Matrix.measurable_nonsing_inv, NTK.measurable_orthogonalComplement}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:conditionalChebyshev}}
 Let $Z$ be a measurable space and $A:Z\to\mathbb R^{n\times p}$, $B:Z\to\mathbb R^{p\times q}$, $v:Z\to\mathbb R^p$, $u:Z\to\mathbb R^p$ maps. Then $A$ is measurable if and only if each entry $z\mapsto A(z)_{ij}$ is. If $A,B,u,v$ are measurable, so are $z\mapsto A(z)B(z)$, $A(z)^\top$, $A(z)v(z)$, $u(z)\cdot v(z)$, and, for measurable $P:Z\to\mathbb R^{p\times p}$, $z\mapsto I-P(z)$. The inversion map $A\mapsto A^{-1}$ on $\mathbb R^{n\times n}$ (with $0^{-1}=0$) is measurable.
 \end{lemma}
 
@@ -191,6 +209,7 @@ The arguments in Chapter~\ref{chap:ntkdn} manipulate dozens of sequences that co
         MeasureTheory.tendstoInMeasure_sub, MeasureTheory.tendstoInMeasure_mul, MeasureTheory.tendstoInMeasure_sum_mul,
         MeasureTheory.tendstoInMeasure_pi, MeasureTheory.tendstoInMeasure_of_dist_le_add}
   \leanok
+\litsource{No source found for this form; standard, auxiliary for Theorem~\ref{thm:ntkdn:induction}}
 Let $f_n\to a$ and $g_n\to b$ in measure.
 \begin{enumerate}
   \item A constant sequence, and more generally a deterministic real sequence $c_n\to a$, converges in measure to $a$.
@@ -210,6 +229,7 @@ Let $f_n\to a$ and $g_n\to b$ in measure.
         MeasureTheory.tendstoInMeasure_zero_of_sq_le_on_good, MeasureTheory.tendstoInMeasure_congr_of_measure_ne_tendsto,
         MeasureTheory.tendstoInMeasure_congr_on_good, MeasureTheory.tendstoInMeasure_of_comp_fst}
   \leanok
+\litsource{No source found for this form; standard, auxiliary for Theorem~\ref{thm:ntkdn:decoupling}}
 \begin{enumerate}
   \item If $|f_n|\le g_n$ pointwise and $g_n\to0$ in measure, then $f_n\to0$ in measure. The same holds under $f_n^2\le g_n$.
   \item Let $G_n$ be measurable sets with $\mu(G_n^c)\to0$. If $f_n^2\le g_n$ on $G_n$ and $g_n\to0$ in measure, then $f_n\to0$ in measure.
@@ -228,6 +248,7 @@ The good-event statements (2) and (3) are used for the event that the empirical 
 \begin{lemma}[Chebyshev squeeze]\label{lem:ntkcond:mconvSqueeze}
   \lean{MeasureTheory.tendsto_lintegral_min_one_ofReal, MeasureTheory.tendsto_measure_of_le_lintegral_min_one}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:residualQuad}}
 Let $\mu$ be a probability measure and $b_n\ge0$ with $b_n\to0$ in measure. Then $\int\min(1,b_n)\,d\mu\to0$. Consequently, if $E_n$ are events with $\mu(E_n)\le\int\min(1,b_n)\,d\mu$ for all large $n$, then $\mu(E_n)\to0$.
 \end{lemma}
 
@@ -242,6 +263,7 @@ All the conditional Chebyshev bounds below have exactly this shape: the conditio
   \uses{lem:ntkdeep:probTools}
   \lean{MeasureTheory.tendstoInMeasure_matrix_inv, MeasureTheory.tendstoInMeasure_matrix_inv_of_posDef}
   \leanok
+\litsource{No source found for this form; standard, auxiliary for Lemma~\ref{lem:ntkdn:singular}}
 Let $F_n$ be random matrices over a finite index set $\iota$ with $F_n\to M$ in measure. If $M$ is invertible (for instance positive definite), then $F_n^{-1}\to M^{-1}$ in measure, with the convention $0^{-1}=0$ for singular matrices.
 \end{theorem}
 
@@ -262,6 +284,7 @@ Throughout this section $W\in\mathbb R^{n\times p}$ has i.i.d.\ $\mathcal N(0,1)
   \lean{ProbabilityTheory.integral_gaussianInit_entry, ProbabilityTheory.integral_gaussianInit_entry_sq, ProbabilityTheory.memLp_entry,
         ProbabilityTheory.integrable_entry_mul_entry, ProbabilityTheory.integral_gaussianInit_entry_mul_entry}
   \leanok
+\litsource{No source found for this form; standard, auxiliary for Lemma~\ref{lem:ntkcond:transposeMoments}}
 Every entry $W_{ik}$ is in $L^2$ with $\mathbb E[W_{ik}]=0$ and $\mathbb E[W_{ik}^2]=1$, products of two entries are integrable, and
 \[
   \mathbb E[W_{ik}W_{jl}]=\delta_{ij}\,\delta_{kl}.
@@ -277,6 +300,7 @@ The entries are independent standard Gaussians, so $W_{ik}\in L^2$, the mean is 
   \uses{lem:ntkcond:coordMoments}
   \lean{NTK.integral_mulVec_transpose_mul_apply, NTK.integrable_mulVec_transpose_mul_apply}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:quadMean}}
 For $u,v\in\mathbb R^n$ and $k,l\in\{1,\dots,p\}$, the product $(W^\top u)_k(W^\top v)_l$ is integrable and
 \[
   \mathbb E\bigl[(W^\top u)_k\,(W^\top v)_l\bigr]=\delta_{kl}\,(u\cdot v).
@@ -293,6 +317,7 @@ $(W^\top u)_k(W^\top v)_l=\sum_{i,j}u_iv_jW_{ik}W_{jl}$ and, by Lemma~\ref{lem:n
   \uses{lem:ntkcond:coordMoments}
   \lean{NTK.integral_gaussianMatrix_quadForm, NTK.backward_empirical_quadForm_asymptotic_limit}
   \leanok
+\litsource{Li, (2.88), the ``elementary Gaussian quadratic-form identity''}
 For all $u,v\in\mathbb R^n$ and every (not necessarily symmetric) $A\in\mathbb R^{p\times p}$,
 \[
   \mathbb E\bigl[u^\top(WAW^\top)v\bigr]=(u\cdot v)\operatorname{tr}A.
@@ -317,6 +342,7 @@ The normalized form says that, when $u,v$ are fixed, a Gaussian sandwich $\tfrac
         NTK.matrix_mul_apply_eq_sum, NTK.memLp_mul_entry, NTK.integral_mul_entry,
         NTK.integral_mul_entry_mul_mul_entry}
   \leanok
+\litsource{Li, Propositions~2.8 and~2.10, for matrices}
 \begin{enumerate}
   \item The matrix $W$ (all entries, indexed by arbitrary finite types) is jointly Gaussian, being a vector of independent Gaussian rows. Hence for deterministic matrices $A\in\mathbb R^{p\times q}$, $B\in\mathbb R^{p\times r}$ the pair $(WA,WB)$ is jointly Gaussian.
   \item $(WA)_{ik}=\sum_aA_{ak}W_{ia}$ is centred and in $L^2$.
@@ -335,6 +361,7 @@ The entries of $W$ are independent Gaussians, hence jointly Gaussian, and a line
   \lean{NTK.indepFun_gaussianInit_mul_of_transpose_mul_eq_zero,
         NTK.indepFun_gaussian_orthogonal_projection, NTK.indepFun_conditioned_weight_history}
   \leanok
+\litsource{Li, Lemma~2.26, (2.82), and its proof, (A.21)--(A.23)}
 Let $W\sim\mathcal N(0,1)^{\otimes n\times p}$.
 \begin{enumerate}
   \item If $A\in\mathbb R^{p\times q}$ and $B\in\mathbb R^{p\times r}$ satisfy $A^\top B=0$, then $WA$ and $WB$ are independent.
@@ -362,6 +389,7 @@ Theorem~\ref{thm:ntkcond:quadMean} gives the \emph{mean} of the sandwich $u^\top
   \lean{NTK.measurable_toLp_uncurry, NTK.map_gaussianInit_pairIndex,
         NTK.map_gaussianInit_toLp_uncurry}
   \leanok
+\litsource{Li, proof of Lemma~A.5, the statement $\operatorname{vec}(W)\sim\mathcal N(0,I_{n^2})$}
 Let $\mathrm{vec}:W\mapsto(W_{ik})_{(i,k)\in[n]\times[p]}\in\mathbb R^{[n]\times[p]}$ be the flattening of a matrix (in Lean, \texttt{WithLp.toLp 2 (Function.uncurry W)}). It is measurable, and the law of $\mathrm{vec}(W)$ under $W\sim\mathcal N(0,1)^{\otimes n\times p}$ is the standard Gaussian $\mathcal N(0,I_{np})$ on $\mathbb R^{[n]\times[p]}$ (the product of $np$ copies of $\mathcal N(0,1)$).
 \end{lemma}
 
@@ -374,6 +402,7 @@ The matrix measure is by definition the product of one-dimensional standard Gaus
   \lean{NTK.memLp_coord_stdGaussian, ENNReal.instHolderTripleFourFourTwo, NTK.memLp_coord_mul_stdGaussian,
         NTK.integrable_coord_four, NTK.integral_coord_four}
   \leanok
+\litsource{Isserlis' formula; no text with a numbered statement was checked}
 Let $z\sim\mathcal N(0,I_N)$. Every coordinate is in $L^q$ for all $q<\infty$; products $z_az_b$ are in $L^2$ and products $z_az_bz_cz_d$ are integrable, and
 \[
   \mathbb E\bigl[z_az_bz_cz_d\bigr]=\delta_{ab}\delta_{cd}+\delta_{ac}\delta_{bd}+\delta_{ad}\delta_{bc}\qquad(\text{Isserlis' formula}).
@@ -391,6 +420,7 @@ The Lean proof of this lemma cites the already formalized Isserlis formula for t
   \uses{lem:ntkcond:coordFour}
   \lean{NTK.integral_quadForm_sq_stdGaussian}
   \leanok
+\litsource{No source found for this form; it follows from Lemma~\ref{lem:ntkcond:coordFour}}
 Let $z\sim\mathcal N(0,I_N)$ and let $C$ be any real $N\times N$ matrix. Then
 \[
   \mathbb E\bigl[(z^\top Cz)^2\bigr]=(\operatorname{tr}C)^2+\operatorname{tr}(C^2)+\|C\|_F^2 .
@@ -413,6 +443,7 @@ $\sum C_{ab}C_{cd}(\delta_{ab}\delta_{cd}+\delta_{ac}\delta_{bd}+\delta_{ad}\del
         NTK.integral_quadForm_sq_gaussianInit, NTK.memLp_quadForm_gaussianInit,
         NTK.gaussianInit_quadForm_chebyshev}
   \leanok
+\litsource{No source found for this form; quantitative version of the sentence after (2.88) in Li}
 Let $W\sim\mathcal N(0,1)^{\otimes n\times p}$, $B\in\mathbb R^{n\times n}$ and $A\in\mathbb R^{p\times p}$, and let $\tau=\sum_{i,j}B_{ij}(WAW^\top)_{ij}$ be the \emph{trace form}. Then $\tau\in L^2$, $\mathbb E\tau=\operatorname{tr}B\operatorname{tr}A$ and
 \[
   \mathbb E\tau^2=(\operatorname{tr}B\operatorname{tr}A)^2+\Bigl(\sum_{i,j}B_{ij}B_{ji}\Bigr)\Bigl(\sum_{k,l}A_{kl}A_{lk}\Bigr)+\|B\|_F^2\|A\|_F^2 .
@@ -455,6 +486,7 @@ The sandwich bound of Theorem~\ref{thm:ntkcond:sandwichVariance} is for determin
   \lean{ProbabilityTheory.integral_linearForm_gaussianInit, ProbabilityTheory.memLp_linearForm_gaussianInit,
         NTK.integral_linearForm_sq_gaussianInit, NTK.gaussianInit_linearForm_chebyshev}
   \leanok
+\litsource{No source found for this form; it follows from Li, Proposition~2.9, and the Chebyshev inequality}
 For $W\sim\mathcal N(0,1)^{\otimes n\times p}$, $u\in\mathbb R^n$ and $c\in\mathbb R^p$, $u\cdot(Wc)$ is centred and in $L^2$ with $\mathbb E\bigl[(u\cdot Wc)^2\bigr]=\|u\|^2\|c\|^2$, and for $\varepsilon>0$
 \[
   \Pr\bigl[|u\cdot Wc|\ge\varepsilon\bigr]\le\frac{\|u\|^2\|c\|^2}{\varepsilon^2}.
@@ -473,6 +505,7 @@ $u\cdot Wc=\sum_{i,k}u_ic_kW_{ik}$ is a centred Gaussian with variance $\sum_{i,
   \uses{thm:ntkcond:lemma226}
   \lean{NTK.gaussianInit_measure_le_lintegral_of_section}
   \leanok
+\litsource{No source found for this form; it follows from the independence in Li, Lemma~2.26, and Fubini's theorem}
 Let $P\in\mathbb R^{p\times p}$ be an orthogonal projection matrix, $W\sim\mathcal N(0,1)^{\otimes n\times p}$, and $E$ a measurable subset of pairs of $n\times p$ matrices. Let $B:\mathbb R^{n\times p}\to[0,\infty]$ be measurable such that for every fixed $x$,
 \[
   \Pr\bigl[(x,\,WP^\perp)\in E\bigr]\le B(x).
@@ -495,6 +528,7 @@ By Theorem~\ref{thm:ntkcond:lemma226}(2) the law of $(WP,WP^\perp)$ is the produ
   \uses{thm:ntkcond:sandwichVariance, lem:ntkcond:linearForm, lem:ntkcond:projectorNorms}
   \lean{NTK.quadForm_section_le, NTK.linearForm_section_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:conditionalChebyshev}}
 Let $Q\in\mathbb R^{p\times p}$ be an orthogonal projection matrix, $A\in\mathbb R^{p\times p}$, $u_0,v_0\in\mathbb R^n$, $b\in\mathbb R^p$, $\varepsilon>0$ and $V\sim\mathcal N(0,1)^{\otimes n\times p}$. Then
 \[
   \Pr\Bigl[\bigl|u_0^\top(VQ)A(VQ)^\top v_0-(u_0\cdot v_0)\operatorname{tr}(QAQ)\bigr|\ge\varepsilon\Bigr]\le\frac{2\|u_0\|^2\|v_0\|^2\|A\|_F^2}{\varepsilon^2},\qquad
@@ -514,6 +548,7 @@ Since $Q^\top=Q$, $(VQ)A(VQ)^\top=V(QAQ)V^\top$, so Theorem~\ref{thm:ntkcond:san
         NTK.conditional_linearForm_chebyshev, NTK.conditional_linearForm_chebyshev_normalized,
         NTK.conditional_traceForm_chebyshev}
   \leanok
+\litsource{No source found for this form; quantitative version of the sentence after (2.88) in Li}
 Let $(\Omega,\mu)$ be a probability space (the \emph{past}), $V\sim\mathcal N(0,1)^{\otimes n\times p}$ independent of the past, and let $P:\Omega\to\mathbb R^{p\times p}$ and $A:\Omega\to\mathbb R^{p\times p}$ be measurable with $P(a)$ an orthogonal projection matrix for every $a$. Let $u,v:\mathbb R^{n\times p}\times\Omega\to\mathbb R^n$ be measurable, and abbreviate
 \[
   \tilde u=u(VP(a),a),\qquad\tilde v=v(VP(a),a),\qquad R=VP(a)^\perp .
@@ -560,6 +595,7 @@ This section contains the concentration steps for \emph{fresh} Gaussian layers: 
 \begin{lemma}[Section-bound squeeze]\label{lem:ntkcond:sectionSqueeze}
   \lean{NTK.tendsto_of_lintegral_section_bound}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:conditionalActivation}}
 Let $(\Omega_1,\mu_1)$ be a probability space and $P_n=\int\sigma_n(b)\,d\mu_1(b)$ (a Fubini decomposition of a probability into conditional probabilities $\sigma_n(b)\in[0,\infty]$ given $b$). Suppose that for all large $n$ and all $b$,
 \[
   \sigma_n(b)\le\mathbf 1_{E_n}(b)+c_n,\qquad\mu_1(E_n)\le u_n,\qquad u_n\to0,\;c_n\to0 .
@@ -577,6 +613,7 @@ This is the form in which a conditional Chebyshev bound is used: the conditional
 \begin{lemma}[Chebyshev for a fixed Gaussian layer]\label{lem:ntkcond:chebyshevFixedCov}
   \lean{NTK.chebyshev_activationProduct_pi}
   \leanok
+\litsource{Li, proof sketch of Theorem~2.13, (2.33), with the Chebyshev inequality}
 Let $K\in\mathbb R^{m\times m}$, let $Z_1,\dots,Z_n$ be i.i.d.\ $\mathcal N(0,K)$ in $\mathbb R^m$, let $\varphi$ be continuous with $|\varphi(x)|\le C(1+|x|^p)$, $\alpha,\beta\in[m]$, and $\delta>0$. Put $M_{\alpha\beta}(K):=\mathbb E_{z\sim\mathcal N(0,K)}[(\varphi(z_\alpha)\varphi(z_\beta))^2]$ (a finite quantity). Then
 \[
   \Pr\Bigl[\Bigl|\frac1n\sum_{j=1}^n\varphi(Z_{j,\alpha})\varphi(Z_{j,\beta})-\mathbb E_{z\sim\mathcal N(0,K)}[\varphi(z_\alpha)\varphi(z_\beta)]\Bigr|\ge\delta\Bigr]\le\frac{M_{\alpha\beta}(K)}{n\,\delta^2}.
@@ -593,6 +630,7 @@ The summands $Y_j=\varphi(Z_{j,\alpha})\varphi(Z_{j,\beta})$ are i.i.d.\ with fi
   \uses{thm:ntkdeep:covarianceContinuity, lem:ntkcond:measurability}
   \lean{NTK.continuousOn_covarianceEntry, NTK.measurable_comp_of_continuousOn_psd}
   \leanok
+\litsource{Li, proof sketch of Theorem~2.13, the continuity of $\mathcal C_\varphi$; the first claim is part of Theorem~\ref{thm:ntkdeep:covarianceContinuity}}
 Let $\varphi$ be continuous with polynomial growth. The map $K\mapsto\mathbb E_{z\sim\mathcal N(0,K)}[\varphi(z_\alpha)\varphi(z_\beta)]$ is continuous on the cone of positive semidefinite matrices. If $F:\mathbb R^{m\times m}\to\mathbb R$ is continuous on that cone and $S:\Omega\to\mathbb R^{m\times m}$ is measurable with positive semidefinite values, then $\omega\mapsto F(S(\omega))$ is measurable.
 \end{lemma}
 
@@ -606,6 +644,7 @@ The first claim is Theorem~\ref{thm:ntkdeep:covarianceContinuity}. For the secon
   \uses{lem:ntkcond:sectionSqueeze, lem:ntkcond:chebyshevFixedCov, lem:ntkcond:covarianceEntryContinuity, thm:ntkdeep:covarianceContinuity}
   \lean{NTK.tendsto_measure_conditional_activationProduct}
   \leanok
+\litsource{Li, (2.28), and proof sketch of Theorem~2.13, (2.33)}
 Let $(\Omega_2,\nu)$ and $(\Omega_1,\mu_1)$ be probability spaces and $q=(a,b)\in\Omega_2\times\Omega_1$, where $a$ is the \emph{fresh} layer and $b$ the \emph{past}. Let $\varphi$ be continuous of polynomial growth. For each $n$ let $K_n:\Omega_2\times\Omega_1\to\mathbb R^{m\times m}$ be measurable, positive semidefinite-valued and independent of $a$, and suppose $K_n\to K_\infty$ in measure for $\nu\otimes\mu_1$, with $K_\infty$ positive semidefinite. Let $Z_n(q)\in(\mathbb R^m)^n$ be measurable and such that, for each fixed past $b$, the law of $a\mapsto Z_n(a,b)$ under $\nu$ is the product $\mathcal N(0,K_n(a,b))^{\otimes n}$. Then for every $\delta>0$,
 \[
   (\nu\otimes\mu_1)\Bigl[\Bigl|\frac1n\sum_{j\le n}\varphi(Z_{n,j,\alpha})\varphi(Z_{n,j,\beta})-\mathbb E_{z\sim\mathcal N(0,K_n)}[\varphi(z_\alpha)\varphi(z_\beta)]\Bigr|\ge\delta\Bigr]\xrightarrow[n\to\infty]{}0 .
@@ -628,6 +667,7 @@ At the top layer the backward sensitivity is $g_{d-1}=W_d\odot\varphi'(h_{d-1})$
   \lean{NTK.gaussianSqCenteredVariance_nonneg,
         NTK.memLp_sq_sub_one_mul_gaussianReal, NTK.chebyshev_centeredSquare_weighted}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:weightedAverage}}
 Let $\sigma^2_{\mathrm{sq}}:=\operatorname{Var}_{x\sim\mathcal N(0,1)}(x^2-1)=2$ (a nonnegative constant). For fixed $y\in\mathbb R^n$, $x\mapsto(x^2-1)y$ is in $L^2(\mathcal N(0,1))$, and for $a\sim\mathcal N(0,I_n)$ and $\varepsilon>0$,
 \[
   \Pr\Bigl[\Bigl|\frac1n\sum_{j=1}^n(a_j^2-1)\,y_j\Bigr|\ge\varepsilon\Bigr]\le\frac{\sigma_{\mathrm{sq}}^2\,\sum_jy_j^2}{n^2\varepsilon^2}.
@@ -643,6 +683,7 @@ The summands $(a_j^2-1)y_j$ are independent, centred, with variance $\sigma_{\ma
   \uses{lem:ntkcond:centeredSquare, lem:ntkcond:sectionSqueeze}
   \lean{NTK.tendstoInMeasure_gaussianSq_weighted_average}
   \leanok
+\litsource{Li, proof sketch of Proposition~2.27, (2.86) and the text after it, for general weights}
 Let $(\Omega,\nu_H)$ be a probability space, let $y_n:\Omega\to\mathbb R^n$ be measurable weights, and let $a\sim\mathcal N(0,I)$ be an infinite i.i.d.\ standard Gaussian sequence independent of $\Omega$. Suppose $\frac1n\sum_{j\le n}y_{n,j}\to c_1$ and $\frac1n\sum_{j\le n}y_{n,j}^2\to c_2$ in measure. Then, in measure for $\nu_H\otimes\mathcal N(0,1)^{\otimes\mathbb N}$,
 \[
   \frac1n\sum_{j\le n}a_j^2\,y_{n,j}\longrightarrow c_1 .
@@ -661,6 +702,7 @@ The second-moment hypothesis is used only to make the fluctuation tight; the lim
   \uses{lem:ntkcond:sectionSqueeze}
   \lean{NTK.chebyshev_linear_weighted, NTK.tendstoInMeasure_gaussianLinear_average}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:top}}
 \begin{enumerate}
   \item For fixed $y\in\mathbb R^n$ and $a\sim\mathcal N(0,I_n)$, $\Pr\bigl[|\frac1n\sum_ja_jy_j|\ge\varepsilon\bigr]\le\sum_jy_j^2/(n^2\varepsilon^2)$.
   \item Let $y_n:\Omega\to\mathbb R^n$ be measurable weights on a probability space, such that $\frac1n\sum_jy_{n,j}^2$ is bounded above by a sequence converging in measure (stochastic boundedness in the sense of Definition~\ref{def:ntkcond:bddByConv}), and let $v$ be an independent infinite i.i.d.\ $\mathcal N(0,1)$ sequence. Then $\frac1n\sum_{j\le n}v_jy_{n,j}\to0$ in measure.
@@ -681,6 +723,7 @@ Theorem~\ref{thm:ntkcond:conditionalChebyshev} is a statement for a fixed width.
 \begin{definition}[Stochastic domination by a convergent sequence]\label{def:ntkcond:bddByConv}
   \lean{NTK.BddByConv}
   \leanok
+\litsource{No source found for this form; notation for Theorem~\ref{thm:ntkcond:residualQuad}}
 A sequence of real random variables $q_n$ on $(\Omega,\mu)$ is \emph{dominated by a convergent sequence} if there are random variables $B_n\ge q_n$ and a constant $c\in\mathbb R$ with $B_n\to c$ in measure.
 \end{definition}
 
@@ -688,6 +731,7 @@ A sequence of real random variables $q_n$ on $(\Omega,\mu)$ is \emph{dominated b
   \uses{def:ntkcond:bddByConv}
   \lean{NTK.BddByConv.of_tendstoInMeasure}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:residualQuad}}
 If $q_n\to c$ in measure, then $(q_n)$ is dominated by a convergent sequence (take $B_n=q_n$).
 \end{lemma}
 
@@ -702,6 +746,7 @@ This is the form of ``tightness'' that the Chebyshev bounds require: the normali
   \uses{def:ntkcond:gramProjector}
   \lean{NTK.atProj}
   \leanok
+\litsource{No source found for this form; notation for Theorem~\ref{thm:ntkcond:residualQuad}}
 Let $\Phi:Z\to\mathbb R^{n\times m}$ be the past-measurable feature matrix and $u:\mathbb R^{n\times n}\times Z\to\mathbb R^n$. For a point $(z,V)\in Z\times\mathbb R^{n\times n}$ put
 \[
   \texttt{atProj}\,\Phi\,u\,(z,V):=u\bigl(VP_{\Phi(z)},\,z\bigr),
@@ -713,6 +758,7 @@ i.e.\ $u$ evaluated at the projected weight. It is measurable whenever $\Phi$ an
   \uses{def:ntkcond:atProj, lem:ntkcond:measurability, lem:ntkcond:gramProjectorProps}
   \lean{NTK.measurable_gramProjector, NTK.measurable_atProj, NTK.tendstoInMeasure_inv_nat_mul}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:residualQuad}}
 If $\Phi:Z\to\mathbb R^{n\times m}$ is measurable, then $z\mapsto P_{\Phi(z)}$ is measurable; $\texttt{atProj}\,\Phi\,u$ is measurable for measurable $u$. If $f_n\to c$ in measure, then $n^{-1}f_n\to0$ in measure.
 \end{lemma}
 
@@ -725,6 +771,7 @@ $P_\Phi=\Phi(\Phi^\top\Phi)^{-1}\Phi^\top$ is a composition of the measurable op
   \uses{thm:ntkcond:conditionalChebyshev, lem:ntkcond:mconvSqueeze, def:ntkcond:bddByConv, def:ntkcond:atProj, lem:ntkcond:atProjMeasurable, lem:ntkcond:gramProjectorProps}
   \lean{NTK.tendsto_residualQuadForm}
   \leanok
+\litsource{Li, proof sketch of Proposition~2.27, the sentence after (2.88), which claims the concentration without proof}
 Let $(\Omega,\mu)$ be a probability space, $(Z,\rho)$ a probability space (the \emph{past}) and, for each $n$, $\Psi_n:\Omega\to Z\times\mathbb R^{n\times n}$ a measure-preserving map onto $\rho\otimes\mathcal N(0,1)^{\otimes n\times n}\;n\;n$; write $\Psi_n(\omega)=(z,V)$. Let $\Phi_n:Z\to\mathbb R^{n\times m}$ and $A_n:Z\to\mathbb R^{n\times n}$ be measurable, and $u_n,v_n:\mathbb R^{n\times n}\times Z\to\mathbb R^n$ measurable. Put $P=P_{\Phi_n(z)}$, $\tilde u=\texttt{atProj}\,\Phi_n\,u_n(z,V)$, $\tilde v=\texttt{atProj}\,\Phi_n\,v_n(z,V)$ and $R=VP^\perp$. Assume that the three sequences
 \[
   n^{-1}\|\tilde u\|^2,\qquad n^{-1}\|\tilde v\|^2,\qquad n^{-1}\|A_n(z)\|_F^2
@@ -745,6 +792,7 @@ Transport the event along $\Psi_n$, which is measure preserving, to $\rho\otimes
   \uses{thm:ntkcond:conditionalChebyshev, lem:ntkcond:mconvSqueeze, def:ntkcond:bddByConv, def:ntkcond:atProj, lem:ntkcond:atProjMeasurable}
   \lean{NTK.tendsto_residualLinearForm}
   \leanok
+\litsource{No source found for this form; one of the estimates that Li, Remark~2.28, leaves out}
 In the setting of Theorem~\ref{thm:ntkcond:residualQuad}, let in addition $b_n:Z\to\mathbb R^n$ be measurable, and assume $n^{-1}\|\tilde u\|^2$ and $n^{-1}\|b_n(z)\|^2$ are dominated by convergent sequences. Then for every $\varepsilon>0$
 \[
   \mu\Bigl[\Bigl|n^{-1}\sqrt{n^{-1}}\;\tilde u\cdot\bigl(VP^\perp\bigr)b_n(z)\Bigr|\ge\varepsilon\Bigr]\xrightarrow[n\to\infty]{}0 .
@@ -771,6 +819,7 @@ The proof of Theorem~\ref{thm:ntkdeep:deepCovariance} in Chapter~\ref{chap:ntkde
   \uses{def:ntkdeep:deepPreactivation}
   \lean{NTK.deepPreactivation_congr_of_eqOn, NTK.deepPreactivation_eq_prefix}
   \leanok
+\litsource{No source found for this form; consequence of (2.17), (2.18) in Li}
 Let $W,W':\mathbb N\to\mathbb N\to\mathbb N\to\mathbb R$ be weight populations.
 \begin{enumerate}
   \item If $W_k=W'_k$ for all $k\le\ell$, then the layer-$\ell$ preactivations coincide: $h_\ell[W]=h_\ell[W']$.
@@ -786,6 +835,7 @@ Let $W,W':\mathbb N\to\mathbb N\to\mathbb N\to\mathbb R$ be weight populations.
 \begin{lemma}[Polynomial growth is stable]\label{lem:ntkcond:polyGrowth}
   \lean{NTK.polynomial_growth_mono, NTK.polynomial_growth_sq}
   \leanok
+\litsource{No source found for this form; elementary, auxiliary for Theorem~\ref{thm:ntkcond:featureCovariance}}
 Let $|\varphi(x)|\le C(1+|x|^p)$ for all $x$.
 \begin{enumerate}
   \item If $p\le p'$ and $2C\le C'$ then $|\varphi(x)|\le C'(1+|x|^{p'})$ for all $x$.
@@ -804,6 +854,7 @@ The factor $2$ in (1) cannot be dropped, since $|x|^p\le|x|^{p'}$ fails near $0$
   \uses{def:ntkdeep:deepPreactivation}
   \lean{NTK.measurable_deepFeatureAverage}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkcond:successorDeviation}}
 For measurable $\varphi,\psi$, the empirical feature average
 \[
   w\longmapsto\frac1n\sum_{j\le n}\psi\bigl(h_\ell(\alpha)_j[w]\bigr)\,\psi\bigl(h_\ell(\beta)_j[w]\bigr)
@@ -820,6 +871,7 @@ Each preactivation is measurable by Lemma~\ref{lem:ntkdeep:freshLayer}(3), $\psi
   \uses{thm:ntkcond:conditionalActivation, lem:ntkcond:locality, lem:ntkcond:featureAverageMeasurable, lem:ntkdeep:freshLayer, thm:ntkdeep:covarianceContinuity}
   \lean{NTK.deepPreactivation_succ_deviation_tendsto}
   \leanok
+\litsource{Li, (2.28), for a feature map $\psi$ different from the activation; compare the text after (2.70)}
 Let $\varphi,\psi$ be continuous, $\psi$ of polynomial growth, $X$ the inputs, and $L$ the number of weight populations with $\ell+1<L$. Write $\hat K^{(n)}_\ell(w)=\bigl(\frac1n\sum_j\varphi(h_\ell(\alpha)_j[w])\varphi(h_\ell(\beta)_j[w])\bigr)_{\alpha\beta}$. Suppose $\hat K^{(n)}_\ell\to K_{\lim}$ in probability, with $K_{\lim}$ positive semidefinite. Then for every $\delta>0$ and $\alpha,\beta$,
 \[
   \Pr\Bigl[\Bigl|\frac1n\sum_j\psi\bigl(h_{\ell+1}(\alpha)_j\bigr)\psi\bigl(h_{\ell+1}(\beta)_j\bigr)-\int\psi(z_\alpha)\psi(z_\beta)\,d\mathcal N\bigl(0,\hat K^{(n)}_\ell\bigr)(z)\Bigr|\ge\delta\Bigr]\xrightarrow[n\to\infty]{}0 .
@@ -836,6 +888,7 @@ Split the $L$-fold product measure at the coordinate $\ell+1$ (a measure-preserv
   \uses{thm:ntkcond:successorDeviation, thm:ntkdeep:covarianceContinuity, lem:ntkdeep:probTools, lem:ntkcond:mconvAlgebra}
   \lean{NTK.deepFeatureCovariance_succ_tendstoInMeasure}
   \leanok
+\litsource{Li, proof sketch of Theorem~2.13, the induction step; for $\psi=\varphi'$ the text after (2.70)}
 Under the hypotheses of Theorem~\ref{thm:ntkcond:successorDeviation}, the empirical feature covariance of layer $\ell+1$ converges in probability:
 \[
   \Bigl(\frac1n\sum_j\psi\bigl(h_{\ell+1}(\alpha)_j\bigr)\psi\bigl(h_{\ell+1}(\beta)_j\bigr)\Bigr)_{\alpha\beta}\longrightarrow\Bigl(\int\psi(z_\alpha)\psi(z_\beta)\,d\mathcal N(0,K_{\lim})\Bigr)_{\alpha\beta}.
@@ -852,6 +905,7 @@ The empirical Gram matrices $\hat K^{(n)}_\ell$ are positive semidefinite (they 
   \uses{thm:ntkcond:successorFeature, thm:ntkdeep:deepCovariance, def:ntkdeep:layerCovariance, lem:ntkdeep:freshLayer}
   \lean{NTK.deepEmpiricalFeatureCovariance_tendstoInMeasure}
   \leanok
+\litsource{Li, Theorem~2.13, (2.31), for $\psi=\varphi$, and the text after (2.70) for $\psi=\varphi'$}
 Let $\varphi,\psi:\mathbb R\to\mathbb R$ be continuous with $|\varphi(x)|\le C(1+|x|^p)$ and $|\psi(x)|\le C_\psi(1+|x|^{p_\psi})$. Let $\Sigma^0=\Phi_0=\frac1d XX^\top$ and $\Sigma^{\ell+1}=\mathcal C_\varphi(\Sigma^\ell)$ (\texttt{layerCovarianceSeq}). Then for every layer $\ell<L$ of the depth-$L$ network built from the activation $\varphi$, as $n\to\infty$,
 \[
   \frac1n\sum_{j\le n}\psi\bigl(h_\ell(\alpha)_j\bigr)\psi\bigl(h_\ell(\beta)_j\bigr)\;\longrightarrow\;\mathbb E_{z\sim\mathcal N(0,\Sigma^\ell)}\bigl[\psi(z_\alpha)\psi(z_\beta)\bigr]

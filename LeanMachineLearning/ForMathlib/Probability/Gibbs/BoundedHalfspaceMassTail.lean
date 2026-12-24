@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LinearFormLogPartitionGrowth
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import TauCeti.Probability.Moments.SubGaussian.LinearForms
 import LeanMachineLearning.ForMathlib.Probability.Concentration.QuasiconvexLipschitz
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 

@@ -2,7 +2,7 @@
 
 \section{Introduction}
 
-This chapter formalizes Chapter~5 of the deep learning theory notes (Telgarsky 2021).
+This chapter formalizes Chapter~5 of M.~Telgarsky, \emph{Deep learning theory lecture notes}, version 2021-10-27 v0.0-e7150f2d \cite{telgarsky2021notes}, cited below as Telgarsky.
 The central question is: why does depth help neural networks, beyond what can be achieved
 by shallow (single-hidden-layer) networks?
 
@@ -33,6 +33,7 @@ All networks use the ReLU activation $\sigma_r(z) = \max(z, 0)$.
 
 \begin{definition}[$\Delta$ tent function]\label{def:deltaTent}
   \lean{Depth.deltaTent}
+\litsource{Telgarsky, Section~5.1, the definition of $\Delta$}
 Define $\Delta : \mathbb{R} \to \mathbb{R}$ by
 \[
   \Delta(x) := 2\sigma_r(x) - 4\sigma_r(x - \tfrac{1}{2}) + 2\sigma_r(x - 1)
@@ -58,12 +59,14 @@ Equivalently,
 
 \begin{definition}[Fractional part]\label{def:fractionalPart}
   \lean{Int.fract}
+\litsource{Telgarsky, Proposition~5.1, the notation $\langle x\rangle$}
 For $x \in \mathbb{R}$, the \emph{fractional part} is $\langle x \rangle := x - \lfloor x \rfloor$.
 In Lean this is Mathlib's \texttt{Int.fract}.
 \end{definition}
 
 \begin{definition}[Iterated composition $\Delta^L$]\label{def:deltaTentIter}
   \lean{Depth.deltaTentIter}
+\litsource{Telgarsky, Section~5.1, the notation $\Delta^L$ before Proposition~5.1}
 Define the $L$-fold composition $\Delta^L : \mathbb{R} \to \mathbb{R}$ by $\Delta^0 := \mathrm{id}$
 and $\Delta^{L+1} := \Delta \circ \Delta^L$.
 \end{definition}
@@ -71,6 +74,7 @@ and $\Delta^{L+1} := \Delta \circ \Delta^L$.
 \begin{proposition}[Proposition 5.1]\label{prop:deltaTentIter_eq}
   \uses{def:deltaTent, def:deltaTentIter, def:fractionalPart}
   \lean{Depth.deltaTentIter_eq}
+\litsource{Telgarsky, Proposition~5.1; see Remark~\ref{rem:depth:tent-domain} for the domain}
 For all $L \geq 1$ and all $x \in \mathbb{R}$,
 \[
   \Delta^L(x) = \Delta\!\left(\langle 2^{L-1} x \rangle\right).
@@ -101,9 +105,18 @@ and each copy has width $2^{-(L-1)}$.
   \end{itemize}
 \end{proof}
 
+\begin{remark}[The domain in Proposition~5.1 of the notes]\label{rem:depth:tent-domain}
+  The identity of Proposition~\ref{prop:deltaTentIter_eq} is true for $x\in[0,1]$, which is the only case
+  treated in the proof, in the notes and here, and it is the hypothesis of the Lean theorem. It fails outside
+  $[0,1]$: there $\Delta(x)=0$, hence $\Delta^L(x)=0$ for every $L\ge1$, while for $L=1$ and $x=\tfrac32$ the
+  right side is $\Delta(\langle\tfrac32\rangle)=\Delta(\tfrac12)=1$. The words ``all $x\in\mathbb R$'' in the statement
+  must therefore be read as ``all $x\in[0,1]$''.
+\end{remark}
+
 \begin{lemma}[Reflection symmetry]\label{lem:deltaTent_reflection}
   \uses{def:deltaTent}
   \lean{Depth.deltaTent_reflection}
+\litsource{Telgarsky, proof of Proposition~5.1, the identity $\Delta(z)=\Delta(1-z)$}
 For all $z \in [0,1]$, $\Delta(z) = \Delta(1-z)$.
 \end{lemma}
 
@@ -111,6 +124,7 @@ For all $z \in [0,1]$, $\Delta(z) = \Delta(1-z)$.
 
 \begin{definition}[Affine pieces]\label{def:numAffinePieces}
   \lean{Depth.numAffinePieces}
+\litsource{Telgarsky, Definition~5.1}
 For a univariate function $f : \mathbb{R} \to \mathbb{R}$, let $N_A(f)$ denote the
 \emph{number of affine pieces}: the minimum cardinality of a partition of $\mathbb{R}$
 into intervals on each of which $f$ is affine (i.e., of the form $x \mapsto ax + b$).
@@ -119,14 +133,15 @@ If no finite partition exists, set $N_A(f) = \infty$.
 
 \begin{remark}
   $N_A(\sigma_r) = 2$ (the negative ray and the positive ray).
-  $N_A(\Delta) = 3$ (three affine pieces: $(-\infty,0)$, $[0,1/2)$, $[1/2,1)$ collapsed with $[1,\infty)$).
-  $N_A(\Delta^L) = 2^L$ by Proposition~\ref{prop:deltaTentIter_eq}.
+  $N_A(\Delta) = 4$: the pieces are $(-\infty,0)$, $[0,1/2)$, $[1/2,1)$ and $[1,\infty)$, where $\Delta$ has the slopes $0,2,-2,0$.
+  $N_A(\Delta^L) = 2^L+2$ for $L\ge1$: by Proposition~\ref{prop:deltaTentIter_eq} there are $2^L$ pieces on $[0,1]$, and $\Delta^L=0$ on the two rays outside.
 \end{remark}
 
 \begin{lemma}[Combination rules (Lemma 5.2)]\label{lem:combination_rules}
   \uses{def:numAffinePieces}
   \lean{Depth.numAffinePieces_add_le, Depth.numAffinePieces_linearComb_le,
         Depth.numAffinePieces_comp_le, Depth.numAffinePieces_composed_linear_le}
+\litsource{Telgarsky, Lemma~5.2}
 Let $f, g, g_1, \ldots, g_k : \mathbb{R} \to \mathbb{R}$ and scalars $a_1, \ldots, a_k, b \in \mathbb{R}$. Then:
 \begin{enumerate}
   \item $N_A(f + g) \leq N_A(f) + N_A(g)$.
@@ -161,6 +176,7 @@ Let $f, g, g_1, \ldots, g_k : \mathbb{R} \to \mathbb{R}$ and scalars $a_1, \ldot
 \begin{lemma}[Affine piece bound for ReLU networks (Lemma 5.1)]\label{lem:numAffinePieces_network}
   \uses{def:numAffinePieces, lem:combination_rules}
   \lean{Depth.numAffinePieces_network_le}
+\litsource{Telgarsky, Lemma~5.1}
 Let $f : \mathbb{R} \to \mathbb{R}$ be the output of a ReLU network with $L$ layers of widths
 $(m_1, \ldots, m_L)$ and $m = \sum_i m_i$ total nodes.
 \begin{enumerate}
@@ -183,11 +199,32 @@ $(m_1, \ldots, m_L)$ and $m = \sum_i m_i$ total nodes.
   \leq 2 \sum_j 2^i \prod_{k<i} m_k = 2^{i+1} m_i \prod_{k<i} m_k$.
 \end{proof}
 
+\begin{remark}[The Lean statements about affine pieces are false as they stand]\label{rem:depth:pieces-lean}
+  The Lean proofs of the statements in this remark are \texttt{sorry}, and no proof exists without a change of the statements. There are two causes in the definitions.
+  \begin{itemize}
+    \item \texttt{Depth.AffinePiecePartition} admits the bounded intervals and the closed rays $(-\infty,b]$ and $[a,\infty)$, but not the open rays and not $\mathbb R$. A disjoint cover of $\mathbb R$ by such sets has at least three members: one ray on each side, and a set in the nonempty open gap between them. So every partition has at least $3$ pieces.
+    \item \texttt{Depth.numAffinePieces} is the infimum of a set of natural numbers. If no finite partition exists the value is $0$, and not $\infty$ as in Definition~\ref{def:numAffinePieces}.
+  \end{itemize}
+  The counterexamples are the following, where $N_A$ is the Lean number.
+  \begin{itemize}
+    \item \texttt{numAffinePieces\_relu} asserts $N_A(\sigma_r)=2$. The Lean value is $3$.
+    \item \texttt{numAffinePieces\_add\_le}: let $f(x)=x^2$ and $g(x)=-x^2$. Then $N_A(f+g)=N_A(0)=3$, and $N_A(f)+N_A(g)=0+0$.
+    \item \texttt{numAffinePieces\_linearComb\_le}: for $n=0$ the left side is $N_A(b)=3$ and the right side is an empty sum.
+    \item \texttt{numAffinePieces\_comp\_le}: let $f=0$ and $g(x)=x^2$. Then $N_A(f\circ g)=3$, and $N_A(f)\,N_A(g)=3\cdot0$.
+    \item \texttt{numAffinePieces\_composed\_linear\_le}: for $n=0$ the left side is $3$ and the right side is $0$.
+    \item \texttt{numAffinePieces\_network\_le}: the function $f$ is not related to the network. Let $f=\Delta$ and take one layer with one node. The bound is $(2\cdot1/1)^1=2$, and $N_A(\Delta)=4$.
+    \item \texttt{numAffinePieces\_deltaTentIter} asserts $N_A(\Delta^{L^2+2})=2^{L^2+2}$. This is the number of pieces on $[0,1]$. On $\mathbb R$ there are also the two rays where the function is $0$, so the number is $2^{L^2+2}+2$; for $L=1$ it is $10$ and not $8$.
+  \end{itemize}
+  A corrected definition admits all intervals, including the open rays and $\mathbb R$, and has the value $\infty$ if there is no finite partition. Lemma~\ref{lem:combination_rules} also needs $n\ge1$ in the two rules for linear combinations, because a constant function has one piece. Lemma~\ref{lem:numAffinePieces_network} needs the hypothesis that $f$ is the function computed by the network.
+  The Lean declaration \texttt{numAffinePieces\_node\_le}, for the first part of that lemma, has the statement \texttt{True} and says nothing.
+\end{remark}
+
 \section{Depth separation theorem}\label{sec:separation}
 
 \begin{theorem}[Depth separation (Theorem 5.1, Telgarsky 2015, 2016)]\label{thm:depthSeparation}
   \uses{def:deltaTentIter, def:numAffinePieces, lem:numAffinePieces_network, prop:deltaTentIter_eq}
   \lean{Depth.depthSeparation}
+\litsource{Telgarsky, Theorem~5.1; compare Telgarsky 2016 (arXiv:1602.04485)}
 For any $L \geq 2$, let $f = \Delta^{L^2+2}$.
 Then $f$ is realized by a ReLU network with $3L^2+6$ nodes and $2L^2+4$ layers.
 Moreover, any ReLU network $g$ with at most $2^L$ nodes and at most $L$ layers satisfies
@@ -222,6 +259,15 @@ Moreover, any ReLU network $g$ with at most $2^L$ nodes and at most $L$ layers s
   \]
 \end{proof}
 
+\begin{remark}[The Lean statement of the depth separation]\label{rem:depth:separation-lean}
+  The Lean structure \texttt{Depth.ReLUNetwork} contains widths, weights and biases, but no function that evaluates a network at an input. The statements that need the output of a network write a formula in which each node of the last layer has the input $\sigma_r(0)=0$. This formula does not depend on $x$.
+  \begin{itemize}
+    \item In \texttt{Depth.depthSeparation} the hypothesis on $g$ is that $g(x)$ equals such a formula, so $g$ is constant. For a constant $c$ the inequality is true, since $\int_0^1|\Delta^{n}(x)-c|\,dx\ge\tfrac14$, but this is not Theorem~\ref{thm:depthSeparation}. The Lean proof is \texttt{sorry}.
+    \item \texttt{Depth.deltaTentIter\_network\_size} asserts that $\sum_ja_j\sigma_r(0)=\Delta^{n}(x)$ for all $x$, with $n=L^2+2$. The left side is $0$, and $\Delta^{n}(2^{-n})=1$. The statement is false, and its Lean proof is \texttt{sorry}.
+  \end{itemize}
+  A correct statement needs an evaluation function for \texttt{ReLUNetwork}. The same defect occurs in Remarks~\ref{rem:depth:square-lean} and~\ref{rem:depth:prod-lean}.
+\end{remark}
+
 \begin{remark}[Why $L_1$ norm?]\label{rem:L1_norm}
   We use the $L_1$ norm because we need $g$ to fail on a set of positive measure,
   not just at a few points. If we replaced $\Delta$ with the similar function $4x(1-x)$,
@@ -241,6 +287,7 @@ Moreover, any ReLU network $g$ with at most $2^L$ nodes and at most $L$ layers s
 
 \begin{definition}[Interpolation grid $S_i$]\label{def:squareInterpGrid}
   \lean{Depth.squareInterpGrid}
+\litsource{Telgarsky, Section~5.3, the points $S_i$ before Theorem~5.2}
 For $i \in \mathbb{N}$, let $S_i := \{0, 1/2^i, 2/2^i, \ldots, 1\}$ be the uniform grid
 of $2^i+1$ points in $[0,1]$.
 \end{definition}
@@ -248,6 +295,7 @@ of $2^i+1$ points in $[0,1]$.
 \begin{definition}[Piecewise-linear interpolation $h_i$]\label{def:squareInterp}
   \uses{def:deltaTentIter, def:squareInterpGrid}
   \lean{Depth.squareInterp}
+\litsource{Telgarsky, Section~5.3, the interpolant $h_i$ before Theorem~5.2}
 Let $h_i : \mathbb{R} \to \mathbb{R}$ be the piecewise-linear interpolation of $x^2$
 on the grid $S_i$, defined by the recursion
 \[
@@ -270,6 +318,7 @@ Equivalently,
 \begin{lemma}[Recursion and interpolation property]\label{lem:squareInterp_recursion}
   \uses{def:squareInterp, def:deltaTentIter}
   \lean{Depth.squareInterp_recursion, Depth.squareInterp_on_grid}
+\litsource{Telgarsky, Section~5.3, the computation of $h_{i+1}-h_i$ before Theorem~5.2}
 \begin{enumerate}
   \item $h_{i+1}(x) = h_i(x) - \Delta^{i+1}(x)/4^{i+1}$ for all $x$.
   \item $h_i(k/2^i) = (k/2^i)^2$ for all $k \leq 2^i$ (interpolation on the grid).
@@ -280,6 +329,7 @@ Equivalently,
 \begin{theorem}[Approximation of $x^2$ (Theorem 5.2)]\label{thm:squareApprox}
   \uses{def:squareInterp, lem:squareInterp_recursion, def:deltaTentIter, lem:numAffinePieces_network}
   \lean{Depth.squareInterp_error, Depth.squareInterp_network_size, Depth.squareApprox_lower_bound}
+\litsource{Telgarsky, Theorem~5.2}
 \begin{enumerate}
   \item $h_i$ is the piecewise-linear interpolation of $x^2$ on $[0,1]$ with interpolation
     points $S_i$.
@@ -316,16 +366,27 @@ Equivalently,
 \begin{corollary}[Logarithmic depth-width tradeoff]\label{cor:squareApprox_log}
   \uses{thm:squareApprox}
   \lean{Depth.squareInterp_approx}
+\litsource{Telgarsky, Remark~5.12, first item}
 For any $\epsilon > 0$, $x^2$ can be approximated on $[0,1]$ to sup-norm error $\epsilon$
 by a ReLU network with $\mathcal{O}(\log(1/\epsilon))$ layers and $\mathcal{O}(\log(1/\epsilon))$ nodes.
 Part~(4) shows this depth-width is also \emph{necessary} (up to constants).
 \end{corollary}
+
+\begin{remark}[The Lean statements on the size of networks for $x^2$ are false as they stand]\label{rem:depth:square-lean}
+  \begin{itemize}
+    \item \texttt{Depth.squareInterp\_network\_size} asserts $\sum_ja_j\sigma_r(0)=h_i(x)$ for $x\in[0,1]$. The left side is $0$ and $h_i(1)=1$. For $i=0$ there is also no network with $2i=0$ layers, since the Lean structure requires at least one.
+    \item \texttt{Depth.squareApprox\_lower\_bound}, for part~4 of Theorem~\ref{thm:squareApprox}, has a network and a function $f$ that are not related. For $f(x)=x^2$, one layer and one node, the left side is $1/(5760\cdot2^4)=1/92160$ and the right side is $0$.
+  \end{itemize}
+  The corrected statements replace the sum, respectively $f$, by the function computed by the network. The Lean proofs of both are \texttt{sorry}.
+  The declarations \texttt{squareInterp\_on\_grid}, \texttt{squareInterp\_midpoint\_diff}, \texttt{squareInterp\_error}, \texttt{squareInterp\_approx} and \texttt{minL2Error\_affine\_on\_interval} are also \texttt{sorry}. No error was found in their statements.
+\end{remark}
 
 \section{Approximate multiplication}\label{sec:products}
 
 \begin{definition}[Approximate pairwise product]\label{def:approxProd2}
   \uses{def:squareInterp}
   \lean{Depth.approxProd2}
+\litsource{Telgarsky, proof of Lemma~5.3, the network $\mathrm{prod}_{k,2}$}
 For precision parameter $k \in \mathbb{N}$, define the \emph{approximate pairwise product}
 \[
   \mathrm{prod}_{k,2}(a, b) := \frac{1}{2}\left(4 h_k\!\left(\frac{a+b}{2}\right) - h_k(a) - h_k(b)\right).
@@ -333,9 +394,22 @@ For precision parameter $k \in \mathbb{N}$, define the \emph{approximate pairwis
 This uses the polarization identity $ab = \frac{1}{2}((a+b)^2 - a^2 - b^2)$.
 \end{definition}
 
+\begin{remark}[The index in the pairwise product]\label{rem:depth:prod-index}
+  The formula above is the one of the notes. With it, part~3 of Lemma~\ref{lem:approxProdL} is false: for $k=1$, $a=\tfrac12$, $b=0$ we have $h_1(\tfrac14)=\tfrac14-\tfrac14\Delta(\tfrac14)=\tfrac18$ and $h_1(\tfrac12)=\tfrac12-\tfrac14=\tfrac14$, so
+  \[
+    \mathrm{prod}_{1,2}(\tfrac12,0)=\tfrac12\bigl(4\cdot\tfrac18-\tfrac14-0\bigr)=\tfrac18\ne0 .
+  \]
+  The notes derive part~3 from $h_k(0)=0$ only, which is not enough. The Lean definition \texttt{Depth.approxProd2} has $h_{k+1}$ in place of $h_k$ in the first term:
+  \[
+    \tfrac12\Bigl(4h_{k+1}\bigl(\tfrac{a+b}2\bigr)-h_k(a)-h_k(b)\Bigr).
+  \]
+  This repairs the lemma, because $4h_{k+1}(a/2)=h_k(a)$ for $a\in[0,1]$. The error bound of part~1 remains true, since the uniform error of $h_{k+1}$ is at most the bound $4^{-k-1}$ used for $h_k$.
+\end{remark}
+
 \begin{definition}[Approximate $l$-way product]\label{def:approxProdL}
   \uses{def:approxProd2}
   \lean{Depth.approxProdL}
+\litsource{Telgarsky, proof of Lemma~5.3, the recursion for $\mathrm{prod}_{k,l}$}
 Define $\mathrm{prod}_{k,1}(x_1) := x_1$ and for $l > 1$:
 \[
   \mathrm{prod}_{k,l}(x_1, \ldots, x_l) :=
@@ -347,6 +421,7 @@ Define $\mathrm{prod}_{k,1}(x_1) := x_1$ and for $l > 1$:
   \uses{def:approxProdL, def:approxProd2, thm:squareApprox}
   \lean{Depth.approxProdL_eval, Depth.approxProdL_zero_of_zero, Depth.approxProdL_range,
         Depth.approxProdL_network_size}
+\litsource{Telgarsky, Lemma~5.3}
 For any $k, l \in \mathbb{N}$, $\mathrm{prod}_{k,l}$ satisfies:
 \begin{enumerate}
   \item $|\mathrm{prod}_{k,l}(x) - \prod_{j=1}^l x_j| \leq l \cdot 4^{-k}$ for all $x \in [0,1]^l$.
@@ -380,10 +455,19 @@ For any $k, l \in \mathbb{N}$, $\mathrm{prod}_{k,l}$ satisfies:
   giving $\mathcal{O}(kl)$ layers and $\mathcal{O}(kl + l^2)$ nodes total.
 \end{proof}
 
+\begin{remark}[Two Lean statements on products are false as they stand]\label{rem:depth:prod-lean}
+  \begin{itemize}
+    \item \texttt{Depth.approxProdL\_zero\_of\_zero} has no hypothesis on the range of $x$. For $k=0$, $l=2$, $x=(2,0)$ the value is $\tfrac12\bigl(4h_1(1)-h_0(2)-h_0(0)\bigr)=\tfrac12(4-2-0)=1$. The corrected statement assumes $x\in[0,1]^l$.
+    \item \texttt{Depth.approxProdL\_network\_size} asserts $\sum_ja_j\sigma_r(0)=\mathrm{prod}_{k,l}(x)$ on $[0,1]^l$. The left side is $0$ and $\mathrm{prod}_{k,l}(1,\dots,1)=1$, so it is false for all $k,l\ge1$; see Remark~\ref{rem:depth:separation-lean} for the cause. The corrected statement has the function computed by the network on the left side.
+  \end{itemize}
+  The Lean proofs of both are \texttt{sorry}. So are those of \texttt{approxProd2\_eval}, \texttt{approxProd2\_range} and \texttt{approxProdL\_range}, and the induction step of \texttt{approxProdL\_eval}. No error was found in these statements.
+\end{remark}
+
 \section{Sobolev ball approximation}\label{sec:sobolev}
 
 \begin{definition}[Multi-index]\label{def:multiIndex}
   \lean{Depth.MultiIndex}
+\litsource{Telgarsky, Lemma~5.4, the multi-indices $\vec\alpha$}
 A \emph{multi-index} of degree $\leq r$ in $d$ variables is a vector
 $\alpha \in \mathbb{N}^d$ with $|\alpha| := \sum_i \alpha_i \leq r$.
 The corresponding monomial is $x^\alpha := \prod_{i=1}^d x_i^{\alpha_i}$.
@@ -392,6 +476,7 @@ The corresponding monomial is $x^\alpha := \prod_{i=1}^d x_i^{\alpha_i}$.
 \begin{definition}[Approximate monomials]\label{def:monoApprox}
   \uses{def:multiIndex, def:approxProdL}
   \lean{Depth.monoApprox}
+\litsource{Telgarsky, Lemma~5.4 and its proof, the network $\mathrm{mono}_{k,r}$}
 For $k, d, r \in \mathbb{N}$, let $N$ be the number of multi-indices of degree $\leq r$ in $d$ variables.
 The \emph{approximate monomial network} $\mathrm{mono}_{k,r} : \mathbb{R}^d \to \mathbb{R}^N$ is defined by:
 for multi-index $\alpha$ of degree $q = |\alpha|$, write $\alpha$ as a repetition vector $v \in \{1,\ldots,d\}^q$
@@ -404,6 +489,7 @@ for multi-index $\alpha$ of degree $q = |\alpha|$, write $\alpha$ as a repetitio
 \begin{lemma}[Approximate monomials (Lemma 5.4)]\label{lem:monoApprox}
   \uses{def:monoApprox, lem:approxProdL}
   \lean{Depth.monoApprox_eval, Depth.monoApprox_network_size}
+\litsource{Telgarsky, Lemma~5.4}
 For all $k, d, r$ and all $x \in [0,1]^d$:
 \begin{enumerate}
   \item $|\mathrm{mono}_{k,r}(x)_\alpha - x^\alpha| \leq r \cdot 4^{-k}$ for every multi-index $\alpha$ of degree $\leq r$.
@@ -412,8 +498,14 @@ For all $k, d, r$ and all $x \in [0,1]^d$:
 \end{enumerate}
 \end{lemma}
 
+\begin{remark}[Placeholders in the Lean statements on monomials]\label{rem:depth:mono-lean}
+  The Lean definition \texttt{Depth.monoApprox} contains \texttt{sorry} in place of the repetition vector, so \texttt{monoApprox\_eval} cannot be checked. In \texttt{monoApprox\_network\_size} the network is not related to the monomials: a network of width zero satisfies the statement.
+  The auxiliary Lean lemma \texttt{Depth.numMultiIndices\_le} asserts that there are at most $d^r$ multi-indices of degree $\le r$. This is false: for $d=r=1$ there are two, $0$ and $1$, and $d^r=1$. The number is $\binom{d+r}r$, which is at most $(d+1)^r$. All three proofs are \texttt{sorry}.
+\end{remark}
+
 \begin{definition}[Univariate bump function]\label{def:univariateBump}
   \lean{Depth.univariateBump}
+\litsource{Telgarsky, proof of Lemma~5.5, the bump $h$}
 For $s \in \mathbb{N}$, define the \emph{univariate bump} $h_s : \mathbb{R} \to \mathbb{R}$ by
 \[
   h_s(a) := \sigma_r(sa + 1) - 2\sigma_r(sa) + \sigma_r(sa - 1)
@@ -428,12 +520,26 @@ For $s \in \mathbb{N}$, define the \emph{univariate bump} $h_s : \mathbb{R} \to 
 \begin{lemma}[Partition identity]\label{lem:bump_partition}
   \uses{def:univariateBump}
   \lean{Depth.univariateBump_partition}
+\litsource{Telgarsky, proof of Lemma~5.5, last display, with the sign error of the notes; see Remark~\ref{rem:depth:bump-sign}}
 For all $z \in [0, 1/s]$: $h_s(z) + h_s(z + 1/s) = 1$.
 \end{lemma}
+
+\begin{remark}[A sign error in the source]\label{rem:depth:bump-sign}
+  The identity as written above, $h_s(z)+h_s(z+1/s)=1$, is false. For $z=1/(2s)$ its left side is
+  $h_s(1/(2s))+h_s(3/(2s))=\tfrac12+0$. The correct identity is
+  \[
+    h_s(z)+h_s(z-1/s)=(1-sz)+(1+s(z-1/s))=1\qquad(0\le z\le 1/s).
+  \]
+  The error comes from the last display of the proof of Lemma~5.5 in the notes: the active grid points are
+  $v=u+w$ with $w\in\{0,1/s\}^d$, so that $x-v=x-u-w$, and the notes write $x-u+w$. The proof of
+  Lemma~\ref{lem:partitionOfUnity} is correct after the replacement of $+w_j$ and $+1/s$ by $-w_j$ and $-1/s$.
+  The Lean declaration \texttt{Depth.univariateBump\_partition} still has the incorrect sign, and its proof is \texttt{sorry}.
+\end{remark}
 
 \begin{definition}[Multivariate bump and partition of unity]\label{def:partitionOfUnity}
   \uses{def:univariateBump, def:approxProdL}
   \lean{Depth.partitionOfUnity, Depth.multivariateBump}
+\litsource{Telgarsky, proof of Lemma~5.5, the functions $f_v$ and $\mathrm{part}_{k,s}$}
 For the grid $S = \{0, 1/s, \ldots, 1\}^d$, define for each grid point $v \in S$:
 \[
   f_v(x) := \mathrm{prod}_{k,d}(h_s(x_1 - v_1), \ldots, h_s(x_d - v_d)).
@@ -445,6 +551,7 @@ The \emph{approximate partition of unity} is $\mathrm{part}_{k,s}(x)_v := f_v(x)
   \uses{def:partitionOfUnity, lem:approxProdL, lem:bump_partition}
   \lean{Depth.partitionOfUnity_support, Depth.partitionOfUnity_approx,
         Depth.partitionOfUnity_network_size}
+\litsource{Telgarsky, Lemma~5.5}
 For any $k, d, s \in \mathbb{N}$ with $s \geq 1$:
 \begin{enumerate}
   \item \emph{(Local support)} $\mathrm{part}_{k,s}(x)_v = 0$ for $x \notin \prod_j [v_j - 1/s, v_j + 1/s]$.
@@ -476,8 +583,15 @@ For any $k, d, s \in \mathbb{N}$ with $s \geq 1$:
   $|S| = (s+1)^d$ bump functions run in parallel.
 \end{proof}
 
+\begin{remark}[The domain in the Lean statement of the partition of unity]\label{rem:depth:partition-lean}
+  \texttt{Depth.partitionOfUnity\_approx} assumes only $x_j\ge0$ for all $j$, and is false. Let $d=1$, $s=1$, $k=2$ and $x=5$. The grid is $\{0,1\}$ and the bumps $h_1(5-0)$ and $h_1(5-1)$ are $0$, so the left side is $|0-1|=1$, while the right side is $1\cdot2\cdot4^{-2}=\tfrac18$.
+  The corrected statement assumes $x\in[0,1]^d$, as in Lemma~\ref{lem:partitionOfUnity}. Its Lean proof is \texttt{sorry}, as are those of \texttt{univariateBump\_support} and \texttt{partitionOfUnity\_support}, in which no error was found.
+  In \texttt{partitionOfUnity\_network\_size} the network is not related to the partition of unity, so the statement has no content.
+\end{remark}
+
 \begin{definition}[Sobolev ball]\label{def:sobolevBall}
   \lean{Depth.SobolevBall}
+\litsource{Telgarsky, Theorem~5.4, the hypotheses on $g$}
 The \emph{Sobolev ball} $\mathcal{W}^r_\infty(M)$ is the class of functions $g : \mathbb{R}^d \to \mathbb{R}$
 with $g(x) \in [0,1]$ for all $x$, and all partial derivatives of all orders $\leq r$ bounded in
 sup-norm by $M > 0$.
@@ -486,6 +600,7 @@ sup-norm by $M > 0$.
 \begin{theorem}[Taylor approximation error]\label{thm:taylorError}
   \uses{def:sobolevBall}
   \lean{Depth.taylorExpansion_error}
+\litsource{Telgarsky, proof of Theorem~5.4, the Taylor error}
 Let $g \in \mathcal{W}^r_\infty(M)$ and let $p_v$ denote the degree-$r$ Taylor expansion of $g$ at $v$.
 For $x \in [0,1]^d$ with $\|x - v\|_\infty \leq 1/s$,
 \[
@@ -493,10 +608,16 @@ For $x \in [0,1]^d$ with $\|x - v\|_\infty \leq 1/s$,
 \]
 \end{theorem}
 
+\begin{remark}[Placeholders in the Lean statement of the Taylor bound]\label{rem:depth:taylor-lean}
+  In the Lean definition \texttt{Depth.SobolevBall} the condition on the derivatives is \texttt{True}, so the class contains every function with values in $[0,1]$, and the number $M$ does not occur in it. The definition \texttt{Depth.taylorExpansion} is \texttt{sorry}.
+  So \texttt{taylorExpansion\_error} is not Theorem~\ref{thm:taylorError}. If \texttt{taylorExpansion} is replaced by the Taylor polynomial, the statement is false: for $d=1$, $r=0$, $M=0$, $s=1$, $g(x)=(1+\sin x)/2$, $v=0$ and $x=1$ the left side is $\tfrac12\sin1>0$ and the right side is $0$. The corrected statement needs the bound $M$ on the derivatives in the definition of the class.
+\end{remark}
+
 \begin{theorem}[Sobolev ball approximation (Theorem 5.4)]\label{thm:sobolevBallApprox}
   \uses{def:sobolevBall, def:monoApprox, def:partitionOfUnity, lem:monoApprox,
         lem:partitionOfUnity, lem:approxProdL, thm:taylorError}
   \lean{Depth.sobolevBallApprox}
+\litsource{Telgarsky, Theorem~5.4; see Remark~\ref{rem:depth:sobolev-source}}
 Let $g \in \mathcal{W}^r_\infty(M)$, $k, s \geq 1$.
 Then there exists a ReLU network $f$ with $\mathcal{O}(k(r+d))$ layers and
 $\mathcal{O}((kd + d^2 + r^2 d^r + krd^r) s^d)$ nodes such that
@@ -536,9 +657,17 @@ $\mathcal{O}((kd + d^2 + r^2 d^r + krd^r) s^d)$ nodes such that
   Combining gives the claimed bound.
 \end{proof}
 
+\begin{remark}[Status of the source]\label{rem:depth:sobolev-source}
+  Remark~5.15 of the notes marks this theorem as ``not quite right'': the width obtained is worse than the
+  width $c(d,r)\ln(1/\epsilon)\,\epsilon^{-d/r}$ that the notes quote from Yarotsky (2016), and the
+  discrepancy is not resolved there. The size bounds in Corollary~\ref{cor:sobolevOptimal} hide logarithmic
+  factors in $\tilde{\mathcal O}$, as Theorem~5.3 of the notes does.
+\end{remark}
+
 \begin{corollary}[Optimal size for Sobolev approximation]\label{cor:sobolevOptimal}
   \uses{thm:sobolevBallApprox}
   \lean{Depth.sobolevBallApprox_optimalSize}
+\litsource{Compare Telgarsky, Theorem~5.3 (due to Yarotsky, 2016; the original was not checked); the choice of $s$ and $k$ is a consequence of Theorem~\ref{thm:sobolevBallApprox}}
 For any $\epsilon > 0$, setting $s = \lceil \epsilon^{-1/r} \rceil$ and $k = \lceil \log_4(d \cdot 2^d / \epsilon) \rceil$,
 there exists a ReLU network $f$ approximating $g \in \mathcal{W}^r_\infty(M)$ to error $\epsilon$ with
 \[
@@ -547,6 +676,15 @@ there exists a ReLU network $f$ approximating $g \in \mathcal{W}^r_\infty(M)$ to
   \text{layers} = \mathcal{O}(\log(1/\epsilon)).
 \]
 \end{corollary}
+
+\begin{remark}[The Lean statements on Sobolev balls]\label{rem:depth:sobolev-lean}
+  In \texttt{Depth.sobolevBallApprox} and \texttt{Depth.sobolevBallApprox\_optimalSize} the function $f$ is not related to the network. If $f=g$ is chosen, the inequality for $|f-g|$ is trivial, and only the bounds on the size of an arbitrary network remain. These statements do not express Theorem~\ref{thm:sobolevBallApprox} or Corollary~\ref{cor:sobolevOptimal}. Both Lean proofs are \texttt{sorry}.
+  \begin{itemize}
+    \item For $d=r=0$ the first statement is false: it asks for at most $6k(r+d)=0$ layers, and a Lean network has at least one.
+    \item The second statement is false for $\epsilon>1$. Let $\epsilon=2$, $d=r=1$, $M=0$ and $g=0$. The bound for the number of nodes is $\tfrac12\ln\tfrac12<0$.
+  \end{itemize}
+  A corrected version needs an evaluation function for the networks, the real definition of the Sobolev ball (Remark~\ref{rem:depth:taylor-lean}), the hypothesis $\epsilon<1$, and a constant that depends on $d$, $r$ and $M$ in the number of nodes.
+\end{remark}
 
 \begin{remark}[Curse of dimension]\label{rem:curse_dimension}
   The node count $\tilde{\mathcal{O}}(\epsilon^{-d/r})$ reflects the curse of dimension:

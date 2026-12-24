@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
-public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.BoundaryApproximation
+public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.EmpiricalFieldAverages
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.SiteFieldReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFreeEnergyParameters
 
@@ -163,13 +163,7 @@ private theorem site_field_sub_le_add_mul (hN : 0 < N) (hq : 0 < q) {x : ℝ} (h
   have h1 := (abs_le.1 (abs_sk_free_energy_site_field_sub_le hN (w / √q) (w / √x) η η)).1
   simp only [sub_self, abs_zero, Finset.sum_const_zero, mul_zero, add_zero, div_pow,
     Real.sq_sqrt hq.le, Real.sq_sqrt hx0.le] at h1
-  have h2 : |w ^ 2 / q - w ^ 2 / x| ≤ w ^ 2 * (2 / q ^ 2 * |x - q|) := by
-    have e : w ^ 2 / q - w ^ 2 / x = w ^ 2 * ((x - q) / (q * x)) := by field_simp
-    rw [e, abs_mul, abs_of_nonneg (sq_nonneg w), abs_div, abs_of_pos (mul_pos hq hx0)]
-    refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg w)
-    rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
-    have := mul_le_mul_of_nonneg_left hx (by positivity : 0 ≤ 2 * |x - q| * q)
-    linarith
+  have h2 := abs_div_sub_div_le_mul_abs_sub (sq_nonneg w) hq hx
   have h3 : w ^ 2 / q / 4 * (1 - q) ^ 2 - w ^ 2 / x / 4 * (1 - x) ^ 2 =
       (w ^ 2 / q - w ^ 2 / x) / 4 + w ^ 2 * (q - x) / 4 := by field_simp; ring
   have h4 := mul_le_mul_of_nonneg_left ((le_abs_self (q - x)).trans_eq (abs_sub_comm q x))
@@ -188,16 +182,10 @@ private theorem exists_forall_eventually_site_field_sub_le (hq : 0 < q) {a m : �
     ∃ C, ∀ D > 0, ∀ᶠ N : ℕ in atTop, ∀ η : Fin N → ℝ,
       R[N; w; η] + w ^ 2 / q / 4 * (1 - q) ^ 2 - F[N; w / √q; η] ≤
         D + C * (|Q[N; w; η] - q| + |A[N; w; η] - a| + |M[N; w; η] - m|) := by
-  obtain ⟨r, hr, h1, h2, h3⟩ : ∃ r : ℝ, 0 < r ∧ r ≤ q / 2 ∧ r ≤ m / 2 ∧
-      (w ^ 2 + 1) * r ≤ (q - w ^ 2 * a) / 2 :=
-    ⟨min (min (q / 2) (m / 2)) ((q - w ^ 2 * a) / 2 / (w ^ 2 + 1)),
-      lt_min (by positivity) (div_pos (by linarith) (by positivity)),
-      (min_le_left _ _).trans (min_le_left _ _), (min_le_left _ _).trans (min_le_right _ _),
-      (le_div_iff₀' (by positivity)).1 (min_le_right _ _)⟩
+  obtain ⟨r, hr, δ, hδ, hnear⟩ := exists_pos_forall_abs_sub_le_almeidaThouless hq ha hm
   set C₀ := |w| + w ^ 2 / q / 2 + w ^ 2 / q / 4 * (1 - q) ^ 2 with hC₀
   set C₁ := w ^ 2 * (2 / q ^ 2 + 1) with hC₁
   refine ⟨C₁ + C₀ / r, fun D hD => ?_⟩
-  have hδ : 0 < (q - w ^ 2 * a) / (4 * q) := div_pos (by linarith) (by positivity)
   filter_upwards [eventually_site_field_sub_le (K := 2 * w ^ 2 / q) hδ (half_pos hq) (half_pos hm)
     hD, eventually_gt_atTop 0] with N hN hN0 η
   have hC0 : 0 ≤ C₀ := by positivity
@@ -210,21 +198,9 @@ private theorem exists_forall_eventually_site_field_sub_le (hq : 0 < q) {a m : �
   have hy0 := abs_nonneg (y - a)
   have hv0 := abs_nonneg (v - m)
   by_cases hdev : |x - q| + |y - a| + |v - m| ≤ r
-  · obtain ⟨hx1, hx2⟩ := abs_le.1 (by linarith : |x - q| ≤ r)
-    obtain ⟨-, hy2⟩ := abs_le.1 (by linarith : |y - a| ≤ r)
-    obtain ⟨hv1, -⟩ := abs_le.1 (by linarith : |v - m| ≤ r)
-    have hxq : q / 2 ≤ x := by linarith
-    have hδx : (q - w ^ 2 * a) / (4 * q) * x ≤ (q - w ^ 2 * a) / 2 := by
-      have := mul_le_mul_of_nonneg_left (by linarith : x ≤ 2 * q) hδ.le
-      refine this.trans_eq ?_
-      field_simp
-      ring
-    have h4 := hN (w := w) (η := η)
-      (by have := mul_le_mul_of_nonneg_left hxq (by positivity : 0 ≤ 2 * w ^ 2 / q)
-          refine le_of_eq_of_le ?_ this
-          field_simp) hxq
-      (by have := mul_le_mul_of_nonneg_left (by linarith : y ≤ a + r) (sq_nonneg w)
-          linarith) (by linarith)
+  · obtain ⟨h1, hxq, h2, h3⟩ := hnear (by linarith : |x - q| ≤ r) (by linarith : |y - a| ≤ r)
+      (by linarith : |v - m| ≤ r)
+    have h4 := hN (w := w) (η := η) h1 hxq h2 h3
     have h5 := site_field_sub_le_add_mul hN0 hq hxq w (R[N; w; η]) η
     have h6 := mul_nonneg hC1 (add_nonneg hy0 hv0)
     have h7 : 0 ≤ C₀ / r * (|x - q| + |y - a| + |v - m|) := by positivity
@@ -243,30 +219,6 @@ end Deterministic
 section Random
 
 variable {ν : Measure ℝ} [IsProbabilityMeasure ν]
-
-/-- The mean over the law of the field, as an iterated integral. -/
-private theorem integral_prod_comp_eq {f : ℝ → ℝ} (hf : Continuous f) (hf1 : ∀ x, |f x| ≤ 1)
-    (w : ℝ) :
-    ∫ p : ℝ × ℝ, f (w * p.2 + p.1) ∂(ν.prod (gaussianReal 0 1)) =
-      ∫ y, ∫ z, f (w * z + y) ∂gaussianReal 0 1 ∂ν :=
-  integral_prod (fun p : ℝ × ℝ => f (w * p.2 + p.1))
-    (.of_bound (by fun_prop) 1 (.of_forall fun _ => hf1 _))
-
-/-- The mean over the Gaussian variable is a bounded measurable function of the field. -/
-private theorem integrable_integral_comp {f : ℝ → ℝ} (hf : Continuous f) (hf1 : ∀ x, |f x| ≤ 1)
-    (w : ℝ) : Integrable (fun y => ∫ z, f (w * z + y) ∂gaussianReal 0 1) ν :=
-  (Integrable.of_bound (μ := ν.prod (gaussianReal 0 1)) (f := fun p : ℝ × ℝ => f (w * p.2 + p.1))
-    (by fun_prop) 1 (.of_forall fun _ => hf1 _)).integral_prod_left
-
-private theorem abs_one_sub_tanh_sq_sq_le_one (x : ℝ) : |(1 - Real.tanh x ^ 2) ^ 2| ≤ 1 := by
-  rw [abs_pow]
-  exact pow_le_one₀ (abs_nonneg _) (Real.abs_one_sub_tanh_sq_le _)
-
-/-- An average over independent sites is integrable. -/
-private theorem integrable_site_average {f : ℝ → ℝ} (hf : Integrable f ν) (N : ℕ) :
-    Integrable (fun η : Fin N → ℝ => (N : ℝ)⁻¹ * ∑ i, f (η i)) (Measure.pi fun _ => ν) :=
-  (integrable_finsetSum _ fun i _ =>
-    (measurePreserving_eval (fun _ : Fin N => ν) i).integrable_comp_of_integrable hf).const_mul _
 
 /-- The mean free energy for random fields is the mean of the free energy for fixed fields. -/
 private theorem integrable_and_integral_free_energy (hν : Integrable (fun y => y) ν) (N : ℕ)
@@ -303,29 +255,19 @@ private theorem eventually_random_field_sub_le_of_lt_one {β q D : ℝ}
   have hw2 : w ^ 2 = β ^ 2 * q := by rw [hw, mul_pow, Real.sq_sqrt hq.le]
   have hβ : w / √q = β := mul_div_cancel_right₀ _ hs.ne'
   have hβ2 : w ^ 2 / q = β ^ 2 := by rw [hw2, mul_div_cancel_right₀ _ hq.ne']
-  rw [integral_prod_comp_eq (f := fun x => Real.tanh x ^ 2) (by fun_prop)
+  rw [integral_comp_mul_add_prod_eq (f := fun x => Real.tanh x ^ 2) (by fun_prop)
     Real.abs_tanh_sq_le_one] at hfix
-  rw [integral_prod_comp_eq (f := fun x => (1 - Real.tanh x ^ 2) ^ 2) (by fun_prop)
+  rw [integral_comp_mul_add_prod_eq (f := fun x => (1 - Real.tanh x ^ 2) ^ 2) (by fun_prop)
     abs_one_sub_tanh_sq_sq_le_one] at hAT
-  have i1 := integrable_integral_comp (ν := ν) (f := fun x => Real.tanh x ^ 2) (by fun_prop)
-    Real.abs_tanh_sq_le_one w
-  have i2 := integrable_integral_comp (ν := ν) (f := fun x => (1 - Real.tanh x ^ 2) ^ 2)
+  have i1 := integrable_integral_comp_mul_add (ν := ν) (f := fun x => Real.tanh x ^ 2)
+    (by fun_prop) Real.abs_tanh_sq_le_one w
+  have i2 := integrable_integral_comp_mul_add (ν := ν) (f := fun x => (1 - Real.tanh x ^ 2) ^ 2)
     (by fun_prop) abs_one_sub_tanh_sq_sq_le_one w
-  have i3 : Integrable (fun y => (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ^ 2) ν := by
-    refine .of_bound ((integrable_integral_comp (ν := ν) (f := Real.tanh) (by fun_prop)
-      (fun x => (Real.abs_tanh_lt_one x).le) w).aestronglyMeasurable.pow 2) 1
-        (.of_forall fun y => ?_)
-    rw [norm_pow]
-    refine pow_le_one₀ (norm_nonneg _) ((norm_integral_le_of_norm_le_const (C := 1)
-      (.of_forall fun z => (Real.abs_tanh_lt_one _).le)).trans_eq (by simp))
-  have hm : 0 < ∫ y, (∫ z, Real.tanh (w * z + y) ∂gaussianReal 0 1) ^ 2 ∂ν := by
-    refine (integral_nonneg fun y => sq_nonneg _).lt_of_ne' fun h => hν0 ?_
-    filter_upwards [(integral_eq_zero_iff_of_nonneg (fun y => sq_nonneg _) i3).1 h] with y hy
-    by_contra hy0
-    exact integral_tanh_ne_zero hy0 w (pow_eq_zero_iff two_ne_zero |>.1 hy)
+  have i3 := integrable_sq_integral_tanh (ν := ν) w
   obtain ⟨C, hC⟩ := exists_forall_eventually_site_field_sub_le (w := w) hq
     (a := ∫ y, ∫ z, (1 - Real.tanh (w * z + y) ^ 2) ^ 2 ∂gaussianReal 0 1 ∂ν)
-    (by rw [hw2, mul_right_comm]; exact mul_lt_of_lt_one_left hq hAT) hm
+    (by rw [hw2, mul_right_comm]; exact mul_lt_of_lt_one_left hq hAT)
+    (integral_sq_integral_tanh_pos hν0 w)
   have hlim := (((tendsto_integral_abs_inv_mul_sum_sub i1).add
     (tendsto_integral_abs_inv_mul_sum_sub i2)).add
       (tendsto_integral_abs_inv_mul_sum_sub i3)).const_mul C
@@ -337,10 +279,10 @@ private theorem eventually_random_field_sub_le_of_lt_one {β q D : ℝ}
       ∫ z, Real.log (Real.cosh (w * z + y)) ∂gaussianReal 0 1) ν :=
     (integrable_const _).add (integrable_log_cosh_affine_prod hν w).integral_prod_left
   simp only [hβ, hβ2] at hN
-  have key := integral_add_const_sub_le (integrable_site_average i4 N) iF
-    ((integrable_site_average i1 N).sub (integrable_const q)).abs
-    ((integrable_site_average i2 N).sub (integrable_const _)).abs
-    ((integrable_site_average i3 N).sub (integrable_const _)).abs hN
+  have key := integral_add_const_sub_le ((integrable_sum_comp_eval fun _ => i4).const_mul _) iF
+    (((integrable_sum_comp_eval fun _ => i1).const_mul _).sub (integrable_const q)).abs
+    (((integrable_sum_comp_eval fun _ => i2).const_mul _).sub (integrable_const _)).abs
+    (((integrable_sum_comp_eval fun _ => i3).const_mul _).sub (integrable_const _)).abs hN
   rw [eF, integral_inv_mul_sum_log_cosh_site_field ν hν hN0 w] at key
   simp only [Pi.sub_apply] at key
   linarith
@@ -372,10 +314,10 @@ private theorem abs_random_field_free_energy_sub_le (hν : Integrable (fun y => 
   have e3 := integral_inv_card_smul_sum_comp_eval (ι := Fin N) hi.abs
   simp only [smul_eq_mul, Fintype.card_fin] at e3
   refine (abs_integral_sub_integral_le hmp i2 i1 ((integrable_const (|β' ^ 2 - β ^ 2| / 2)).add
-    (integrable_site_average hi.abs N)) fun η =>
+    ((integrable_sum_comp_eval fun _ => hi.abs).const_mul _)) fun η =>
       abs_sk_free_energy_site_field_sub_le hN β' β (fun i => h' (η i)) η).trans_eq ?_
-  rw [integral_add' (integrable_const _) (integrable_site_average hi.abs N), e3, integral_const,
-    probReal_univ, one_smul]
+  rw [integral_add' (integrable_const _) ((integrable_sum_comp_eval fun _ => hi.abs).const_mul _),
+    e3, integral_const, probReal_univ, one_smul]
 
 /-- The free energy of independent spins is Lipschitz in `w` and in the field, with the `L¹`
 distance. -/

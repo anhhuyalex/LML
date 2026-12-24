@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverageContinuity
 
 /-!
 # Continuity of exponentially weighted integrals on a finite measure space
@@ -45,24 +45,20 @@ theorem continuous_integral_exp_smul_of_isFiniteMeasure
   exact mul_le_mul (Real.exp_le_exp.2 (hw p x)) (hg p x) (norm_nonneg _) (Real.exp_pos _).le
 
 /-- Continuity of the tilted average `p ↦ ∫ x, g p x ∂(μ.tilted (w p))`. -/
-theorem continuous_integral_tilted_of_isFiniteMeasure [NeZero μ]
+theorem continuous_integral_tilted_of_isFiniteMeasure
     (hgc : ∀ x, Continuous fun p => g p x) (hwc : ∀ x, Continuous fun p => w p x)
     (hgm : ∀ p, AEStronglyMeasurable (g p) μ) (hwm : ∀ p, AEMeasurable (w p) μ)
     (hg : ∀ p x, ‖g p x‖ ≤ B) (hw : ∀ p x, w p x ≤ C) :
-    Continuous fun p => ∫ x, g p x ∂(μ.tilted (w p)) := by
-  have hZ : Continuous fun p => ∫ x, Real.exp (w p x) ∂μ := by
-    simpa only [smul_eq_mul, mul_one] using continuous_integral_exp_smul_of_isFiniteMeasure
-      (μ := μ) (g := fun _ _ => (1 : ℝ)) (B := 1) (fun _ => continuous_const) hwc
-      (fun _ => aestronglyMeasurable_const) hwm (fun _ _ => by simp) hw
-  simp_rw [integral_tilted_eq_inv_smul]
-  exact (hZ.inv₀ fun p =>
-    (integral_exp_pos_of_ae_le (hwm p) (ae_of_all _ (hw p))).ne').smul
-    (continuous_integral_exp_smul_of_isFiniteMeasure hgc hwc hgm hwm hg hw)
+    Continuous fun p => ∫ x, g p x ∂(μ.tilted (w p)) :=
+  continuous_iff_continuousAt.2 fun _ => tendsto_integral_tilted_of_tendsto (.of_forall hwm)
+    (.of_forall hgm) (.of_forall fun q => ae_of_all _ (hw q))
+    (.of_forall fun q => ae_of_all _ (hg q))
+    (ae_of_all _ fun x => (hwc x).continuousAt) (ae_of_all _ fun x => (hgc x).continuousAt)
 
 /-- Continuity of an outer average `p ↦ ∫ ω, φ (∫ x, f (arg p ω x) ∂tilted) ∂ν`, where the
 tilt has log weight `u (arg p ω x)`. -/
 theorem continuous_integral_comp_integral_tilted_of_isFiniteMeasure {Ω : Type*}
-    [MeasurableSpace Ω] {ν : Measure Ω} [IsFiniteMeasure ν] [NeZero μ] {arg : P → Ω → α → ℝ}
+    [MeasurableSpace Ω] {ν : Measure Ω} [IsFiniteMeasure ν] {arg : P → Ω → α → ℝ}
     {f u φ : ℝ → ℝ} {Bφ : ℝ} (harg_c : ∀ ω x, Continuous fun p => arg p ω x)
     (harg_m : ∀ p, Measurable fun q : Ω × α => arg p q.1 q.2)
     (hf : Continuous f) (hu : Continuous u) (hφ : Continuous φ)

@@ -20,8 +20,10 @@ Throughout, `mills v = p v / ℙ (ξ ≥ v)` is the inverse Mills ratio.
 
 ## Main declarations
 
-* `SpinGlasses.hasDerivAt_shcherbinaTirozziHardFunctional_overlap`: for `0 < q < ρ`,
+* `SpinGlasses.hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap`: for `0 ≤ q < ρ`,
   `2 ∂F/∂q = q / (ρ - q)² - α 𝔼 mills(…)² / (ρ - q) - h²`.
+* `SpinGlasses.shcherbinaTirozziHardFunctional_critical_iff`: a pair `0 ≤ q < ρ` is critical exactly
+  if it solves the two replica-symmetric equations.
 * `SpinGlasses.hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero`: the right
   derivative at `q = 0` is `-(α mills (τ / √ρ)² / ρ + h²) / 2`.
 * `SpinGlasses.eq_zero_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero`: a
@@ -37,38 +39,51 @@ open scoped Topology
 
 namespace SpinGlasses
 
-/-- **The partial derivative in `q` of the hard replica-symmetric functional** for `0 < q < ρ`:
-it is the left side minus the right side of the fixed-point equation for the overlap. -/
-theorem hasDerivAt_shcherbinaTirozziHardFunctional_overlap (α κ h τ : ℝ) {q ρ : ℝ} (hq : 0 < q)
-    (hqρ : q < ρ) :
-    HasDerivAt (fun r => shcherbinaTirozziHardFunctional α κ h τ r ρ)
-      ((q / (ρ - q) ^ 2 - α * (∫ z, mills (τ / Real.sqrt (ρ - q) +
-          -Real.sqrt q / Real.sqrt (ρ - q) * z) ^ 2 ∂(gaussianReal 0 1)) / (ρ - q) -
-        h ^ 2) / 2) q := by
-  have hs : 0 < ρ - q := sub_pos.2 hqρ
-  have hρ : 0 < ρ := hq.trans hqρ
-  have hx : 0 < q / (ρ - q) := div_pos hq hs
-  have hinner : HasDerivAt (fun r => r / (ρ - r)) (ρ / (ρ - q) ^ 2) q := by
-    refine ((hasDerivAt_id q).div ((hasDerivAt_id q).const_sub ρ) hs.ne').congr_deriv ?_
-    simp only [id_eq]; ring
-  have hG := (hasDerivAt_shcherbinaTirozziHardFunctional_ratio α κ h τ hx hρ).comp q hinner
-  refine (hG.congr_of_eventuallyEq ?_).congr_deriv ?_
-  · filter_upwards [Iio_mem_nhds hqρ] with r (hr : r < ρ)
-    have hsr : ρ - r ≠ 0 := (sub_pos.2 hr).ne'
-    have hr' : r / (ρ - r) * ρ / (1 + r / (ρ - r)) = r := by
-      have h1 : 1 + r / (ρ - r) = ρ / (ρ - r) := by field_simp; ring
-      rw [h1]; have := hρ.ne'; field_simp
-    simp only [Function.comp_apply, hr']
-  · have h1x : 1 + q / (ρ - q) = ρ / (ρ - q) := by
-      have := hs.ne'; field_simp; ring
-    have hm : τ * Real.sqrt (1 + q / (ρ - q)) / Real.sqrt ρ = τ / Real.sqrt (ρ - q) := by
-      have := (Real.sqrt_pos.2 hρ).ne'; have := (Real.sqrt_pos.2 hs).ne'
-      rw [h1x, Real.sqrt_div hρ.le]; field_simp
-    have hσ : -Real.sqrt (q / (ρ - q)) = -Real.sqrt q / Real.sqrt (ρ - q) := by
-      rw [Real.sqrt_div hq.le, neg_div]
-    rw [hm, hσ, h1x]
-    have := hs.ne'; have := hρ.ne'; have := hq.ne'
-    field_simp
+/-- The hard functional is jointly continuous in all six arguments where `q < ρ`. -/
+theorem _root_.ContinuousOn.shcherbinaTirozziHardFunctional {X : Type*} [TopologicalSpace X]
+    {s : Set X} {α κ h τ q ρ : X → ℝ} (hα : ContinuousOn α s) (hκ : ContinuousOn κ s)
+    (hh : ContinuousOn h s) (hτ : ContinuousOn τ s) (hq : ContinuousOn q s)
+    (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
+    ContinuousOn (fun x => SpinGlasses.shcherbinaTirozziHardFunctional (α x) (κ x) (h x) (τ x)
+      (q x) (ρ x)) s := by
+  have hΔ : ContinuousOn (fun x => ρ x - q x) s := hρ.sub hq
+  have h0 (x : X) (hx : x ∈ s) : ρ x - q x ≠ 0 := (sub_pos.2 (hqρ x hx)).ne'
+  simp only [SpinGlasses.shcherbinaTirozziHardFunctional]
+  exact ((((hα.mul (hτ.integral_log_gaussianTail_overlap hq hρ hqρ)).add
+    (hq.div (continuousOn_const.mul hΔ) fun x hx => mul_ne_zero two_ne_zero (h0 x hx))).add
+      ((hΔ.log h0).div_const 2)).sub (hκ.mul hρ)).add (((hh.pow 2).mul hΔ).div_const 2)
+
+/-- **The derivative of the hard replica-symmetric functional in `q`,** for `0 ≤ q < ρ`; at `q = 0`
+it is one-sided. -/
+theorem hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap (α κ h τ : ℝ) {q ρ : ℝ}
+    (hq : 0 ≤ q) (hqρ : q < ρ) :
+    HasDerivWithinAt (fun r => shcherbinaTirozziHardFunctional α κ h τ r ρ)
+      ((q / (ρ - q) ^ 2 - α * (∫ z, mills ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) ^ 2
+        ∂(gaussianReal 0 1)) / (ρ - q) - h ^ 2) / 2) (Ici 0) q := by
+  have hd (r : ℝ) (hr : r ∈ Ioo 0 ρ) :=
+    hasDerivAt_shcherbinaTirozziHardFunctional_overlap α κ h τ hr.1 hr.2
+  have e (r z : ℝ) : τ / Real.sqrt (ρ - r) + -Real.sqrt r / Real.sqrt (ρ - r) * z =
+      (τ - Real.sqrt r * z) / Real.sqrt (ρ - r) := by ring
+  simp only [e] at hd
+  rcases hq.eq_or_lt with rfl | hq0
+  · have hc : ContinuousOn (fun r => shcherbinaTirozziHardFunctional α κ h τ r ρ) (Iio ρ) :=
+      ContinuousOn.shcherbinaTirozziHardFunctional continuousOn_const continuousOn_const
+        continuousOn_const continuousOn_const continuousOn_id continuousOn_const fun _ hr => hr
+    have hI := ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap (s := Iio ρ)
+      (τ := fun _ => τ) (ρ := fun _ => ρ) continuousOn_const continuousOn_id continuousOn_const
+      fun _ hr => hr
+    have hne : ∀ r ∈ Iio ρ, ρ - r ≠ 0 := fun r hr => (sub_pos.2 hr).ne'
+    have hgap : ContinuousOn (fun r : ℝ => ρ - r) (Iio ρ) := by fun_prop
+    have hlim := (((continuousOn_id.div (hgap.pow 2) fun r hr => pow_ne_zero 2 (hne r hr)).sub
+      (((continuousOn_const (c := α)).mul hI).div hgap hne)).sub
+        (continuousOn_const (c := h ^ 2))).div_const 2
+        |>.continuousAt (isOpen_Iio.mem_nhds hqρ)
+        |>.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+    exact hasDerivWithinAt_Ici_of_tendsto_deriv
+      (fun r hr => (hd r hr).differentiableAt.differentiableWithinAt)
+      ((hc 0 hqρ).mono fun _ hr => hr.2) (Ioo_mem_nhdsGT hqρ)
+      (hlim.congr' (eventually_of_mem (Ioo_mem_nhdsGT hqρ) fun r hr => (hd r hr).deriv.symm))
+  · exact (hd q ⟨hq0, hqρ⟩).hasDerivWithinAt
 
 /-- **The right derivative of the hard replica-symmetric functional in `q` at the boundary
 `q = 0`.** -/
@@ -76,124 +91,32 @@ theorem hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero (α κ h �
     (hρ : 0 < ρ) :
     HasDerivWithinAt (fun r => shcherbinaTirozziHardFunctional α κ h τ r ρ)
       (-(α * mills (τ / Real.sqrt ρ) ^ 2 / ρ + h ^ 2) / 2) (Ici 0) 0 := by
-  set f : ℝ → ℝ := fun r => shcherbinaTirozziHardFunctional α κ h τ r ρ with hf
-  have hmem : Ioo (0 : ℝ) ρ ∈ 𝓝[>] (0 : ℝ) := Ioo_mem_nhdsGT hρ
-  have hdiff : DifferentiableOn ℝ f (Ioo 0 ρ) := fun q hq =>
-    (hasDerivAt_shcherbinaTirozziHardFunctional_overlap α κ h τ hq.1
-      hq.2).differentiableAt.differentiableWithinAt
-  -- continuity at `0`, through the variables `x = q / (ρ - q)`
-  have hcont : ContinuousWithinAt f (Ioo 0 ρ) 0 := by
-    set Φ : ℝ × ℝ → ℝ := fun p => ∫ z, Real.log ((gaussianReal 0 1).real
-      (Ici (τ * Real.sqrt (1 + p.1) / Real.sqrt p.2 + -Real.sqrt p.1 * z)))
-      ∂(gaussianReal 0 1) with hΦ
-    set g : ℝ → ℝ × ℝ := fun q => (q / (ρ - q), ρ) with hg
-    set G : ℝ → ℝ := fun q => α * Φ (g q) + q / (2 * (ρ - q)) + Real.log (ρ - q) / 2 -
-      κ * ρ + h ^ 2 * (ρ - q) / 2 with hG
-    have hfG : ∀ q, 0 ≤ q → q < ρ → f q = G q := fun q hq0 hqρ => by
-      have hs : 0 < ρ - q := sub_pos.2 hqρ
-      have hx : 1 + q / (ρ - q) = ρ / (ρ - q) := by
-        have := hs.ne'
-        field_simp
-        ring
-      have e : ∀ z : ℝ, (τ - Real.sqrt q * z) / Real.sqrt (ρ - q) =
-          τ * Real.sqrt (1 + q / (ρ - q)) / Real.sqrt ρ +
-            -Real.sqrt (q / (ρ - q)) * z := fun z => by
-        rw [hx, Real.sqrt_div' _ hs.le, Real.sqrt_div' _ hs.le]
-        have := (Real.sqrt_pos.2 hρ).ne'
-        have := (Real.sqrt_pos.2 hs).ne'
-        field_simp
-        ring
-      simp only [hf, hG, hΦ, hg, shcherbinaTirozziHardFunctional, e]
-    have hgc : ContinuousWithinAt g (Ioo 0 ρ) 0 := by
-      refine ContinuousWithinAt.prodMk ?_ continuousWithinAt_const
-      exact (continuousAt_id.div (by fun_prop) (by simpa using hρ.ne')).continuousWithinAt
-    have hg0 : g 0 = (0, ρ) := by simp [hg]
-    have hΦc : ContinuousWithinAt (fun q => Φ (g q)) (Ioo 0 ρ) 0 := by
-      have h0 : ContinuousWithinAt Φ (Ici 0 ×ˢ Ioi 0) (g 0) := by
-        rw [hg0]
-        exact continuousOn_integral_log_gaussianTail_ratio τ (0, ρ) ⟨self_mem_Ici, hρ⟩
-      exact h0.comp hgc fun q hq => ⟨(div_pos hq.1 (sub_pos.2 hq.2)).le, hρ⟩
-    have hGc : ContinuousWithinAt G (Ioo 0 ρ) 0 := by
-      have h1 : ContinuousAt (fun q : ℝ => q / (2 * (ρ - q))) 0 :=
-        continuousAt_id.div (by fun_prop) (by simpa using hρ.ne')
-      have h2 : ContinuousAt (fun q : ℝ => Real.log (ρ - q)) 0 :=
-        ContinuousAt.log (by fun_prop) (by simpa using hρ.ne')
-      have h3 : ContinuousAt (fun q : ℝ => h ^ 2 * (ρ - q) / 2) 0 := by fun_prop
-      exact ((((hΦc.const_mul α).add h1.continuousWithinAt).add
-        (h2.continuousWithinAt.div_const 2)).sub continuousWithinAt_const).add
-          h3.continuousWithinAt
-    exact hGc.congr (fun q hq => hfG q hq.1.le hq.2) (hfG 0 le_rfl hρ)
-  -- the limit of the derivative
-  have hlim : Tendsto (fun q => deriv f q) (𝓝[>] 0)
-      (𝓝 (-(α * mills (τ / Real.sqrt ρ) ^ 2 / ρ + h ^ 2) / 2)) := by
-    set I : ℝ → ℝ := fun q => ∫ z, mills (τ / Real.sqrt (ρ - q) +
-      -Real.sqrt q / Real.sqrt (ρ - q) * z) ^ 2 ∂(gaussianReal 0 1) with hI
-    have hsmall : Ioo (0 : ℝ) (ρ / 2) ∈ 𝓝[>] (0 : ℝ) := Ioo_mem_nhdsGT (half_pos hρ)
-    have hcm : Continuous fun v : ℝ => mills v :=
-      continuous_iff_continuousAt.2 fun v =>
-        (hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl).1.continuousAt
-    have hIlim : Tendsto I (𝓝[>] 0) (𝓝 (mills (τ / Real.sqrt ρ) ^ 2)) := by
-      obtain ⟨C, hC0, hC⟩ := exists_gaussianPDFReal_div_measureReal_Ici_le
-      set B : ℝ := C + |τ| / Real.sqrt (ρ / 2) with hB
-      have hbound : Integrable (fun z : ℝ => (B + |z|) ^ 2) (gaussianReal 0 1) :=
-        ((memLp_const B).add (memLp_id_gaussianReal 2).abs).integrable_sq
-      have hconst : ∫ _ : ℝ, mills (τ / Real.sqrt ρ) ^ 2 ∂(gaussianReal 0 1) =
-          mills (τ / Real.sqrt ρ) ^ 2 := by simp
-      rw [← hconst]
-      refine tendsto_integral_filter_of_dominated_convergence (fun z => (B + |z|) ^ 2)
-        (Eventually.of_forall fun q =>
-          ((hcm.comp (by fun_prop : Continuous fun z : ℝ => τ / Real.sqrt (ρ - q) +
-            -Real.sqrt q / Real.sqrt (ρ - q) * z)).pow 2).aestronglyMeasurable)
-        (eventually_of_mem hsmall fun q hq => ae_of_all _ fun z => ?_) hbound
-        (ae_of_all _ fun z => ?_)
-      · have hd : ρ / 2 ≤ ρ - q := by linarith [hq.2]
-        have hd0 : 0 < ρ - q := (half_pos hρ).trans_le hd
-        have hm : |τ / Real.sqrt (ρ - q)| ≤ |τ| / Real.sqrt (ρ / 2) := by
-          rw [abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
-          exact div_le_div_of_nonneg_left (abs_nonneg _) (Real.sqrt_pos.2 (half_pos hρ))
-            (Real.sqrt_le_sqrt hd)
-        have hσ : |-Real.sqrt q / Real.sqrt (ρ - q)| ≤ 1 := by
-          rw [abs_div, abs_neg, abs_of_nonneg (Real.sqrt_nonneg _),
-            abs_of_nonneg (Real.sqrt_nonneg _), div_le_one (Real.sqrt_pos.2 hd0)]
-          exact Real.sqrt_le_sqrt (by linarith [hq.2])
-        have hv : |τ / Real.sqrt (ρ - q) + -Real.sqrt q / Real.sqrt (ρ - q) * z| ≤
-            |τ| / Real.sqrt (ρ / 2) + |z| := by
-          refine (abs_add_le _ _).trans (add_le_add hm ?_)
-          rw [abs_mul]
-          exact mul_le_of_le_one_left (abs_nonneg _) hσ
-        rw [Real.norm_of_nonneg (sq_nonneg _)]
-        refine pow_le_pow_left₀ (gaussianPDFReal_div_measureReal_Ici_nonneg _) ?_ 2
-        refine (hC _).trans ?_
-        rw [hB, add_assoc]
-        exact add_le_add le_rfl hv
-      · have harg : ContinuousAt (fun q : ℝ => τ / Real.sqrt (ρ - q) +
-            -Real.sqrt q / Real.sqrt (ρ - q) * z) 0 := by
-          have hne : Real.sqrt (ρ - 0) ≠ 0 := by
-            rw [sub_zero]
-            exact (Real.sqrt_pos.2 hρ).ne'
-          have hd : ContinuousAt (fun q : ℝ => Real.sqrt (ρ - q)) 0 := by fun_prop
-          have hn : ContinuousAt (fun q : ℝ => -Real.sqrt q) 0 := by fun_prop
-          exact (continuousAt_const.div hd hne).add ((hn.div hd hne).mul continuousAt_const)
-        have h := ((hcm.pow 2).continuousAt.comp harg).tendsto
-        simp only [Function.comp_def, sub_zero, Real.sqrt_zero, neg_zero, zero_div, zero_mul,
-          add_zero] at h
-        exact h.mono_left nhdsWithin_le_nhds
-    have hmain : Tendsto (fun q : ℝ => (q / (ρ - q) ^ 2 - α * I q / (ρ - q) - h ^ 2) / 2)
-        (𝓝[>] 0) (𝓝 ((0 / (ρ - 0) ^ 2 - α * mills (τ / Real.sqrt ρ) ^ 2 / (ρ - 0) -
-          h ^ 2) / 2)) := by
-      have hid : Tendsto (fun q : ℝ => q) (𝓝[>] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
-      have hsub : Tendsto (fun q : ℝ => ρ - q) (𝓝[>] 0) (𝓝 (ρ - 0)) := hid.const_sub ρ
-      have hne : ρ - 0 ≠ 0 := by simpa using hρ.ne'
-      exact (((hid.div (hsub.pow 2) (pow_ne_zero 2 hne)).sub
-        ((hIlim.const_mul α).div hsub hne)).sub_const (h ^ 2)).div_const 2
-    have hval : (0 / (ρ - 0) ^ 2 - α * mills (τ / Real.sqrt ρ) ^ 2 / (ρ - 0) - h ^ 2) / 2 =
-        -(α * mills (τ / Real.sqrt ρ) ^ 2 / ρ + h ^ 2) / 2 := by
-      rw [zero_div, sub_zero]
-      ring
-    rw [hval] at hmain
-    refine hmain.congr' (eventually_of_mem hmem fun q hq => ?_)
-    exact (hasDerivAt_shcherbinaTirozziHardFunctional_overlap α κ h τ hq.1 hq.2).deriv.symm
-  exact hasDerivWithinAt_Ici_of_tendsto_deriv hdiff hcont hmem hlim
+  refine (hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap α κ h τ le_rfl hρ).congr_deriv ?_
+  simp only [Real.sqrt_zero, zero_mul, sub_zero, integral_const, probReal_univ, one_smul, zero_div]
+  ring
+
+/-- **The critical equations of the hard replica-symmetric functional.** For `0 ≤ q < ρ` the pair
+`(q, ρ)` is a critical point (one-sided in `q` at `q = 0`) exactly if `q / (ρ - q)² = r + h²` and
+`(ρ - q)⁻¹ = 2 κ + r - r̄`, where `r = α 𝔼 A(v)² / (ρ - q)`, `r̄ = α 𝔼 [v A(v)] / (ρ - q)`,
+`v = (τ - √q z) / √(ρ - q)` and `A` is the inverse Mills ratio. -/
+theorem shcherbinaTirozziHardFunctional_critical_iff {α κ h τ q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q < ρ) :
+    HasDerivWithinAt (fun r => shcherbinaTirozziHardFunctional α κ h τ r ρ) 0 (Ici 0) q ∧
+        HasDerivAt (fun r => shcherbinaTirozziHardFunctional α κ h τ q r) 0 ρ ↔
+      q / (ρ - q) ^ 2 = α * (∫ z, mills ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) ^ 2
+          ∂(gaussianReal 0 1)) / (ρ - q) + h ^ 2 ∧
+        (ρ - q)⁻¹ = 2 * κ + α * (∫ z, mills ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) ^ 2
+          ∂(gaussianReal 0 1)) / (ρ - q) -
+            α * (∫ z, (τ - Real.sqrt q * z) / Real.sqrt (ρ - q) *
+              mills ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) ∂(gaussianReal 0 1)) / (ρ - q) := by
+  have h1 := hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap α κ h τ hq hqρ
+  have h2 := hasDerivAt_shcherbinaTirozziHardFunctional_self_fixed α κ h τ hqρ
+  constructor
+  · rintro ⟨hc, hc'⟩
+    have e1 := (uniqueDiffOn_Ici (0 : ℝ) q hq).eq_deriv _ h1 hc
+    have e2 := h2.unique hc'
+    exact ⟨by linarith only [e1], by linarith only [e1, e2]⟩
+  · rintro ⟨e1, e2⟩
+    exact ⟨h1.congr_deriv (by linarith only [e1]), h2.congr_deriv (by linarith only [e1, e2])⟩
 
 /-- A critical point of the hard replica-symmetric functional in `q` on the boundary `q = 0`
 exists only without constraints and external field: `α = h = 0`. -/
@@ -295,19 +218,5 @@ theorem hasDerivAt_shcherbinaTirozziHardFunctional_of_critical {κ h τ α₀ : 
     ?_ (hcrit.mono fun _ h => h.2.2.2)
   filter_upwards [hcrit, hpos] with a ha h0
   exact ha.2.2.1.hasDerivAt (Ici_mem_nhds h0)
-
-/-- The hard functional is jointly continuous in all six arguments where `q < ρ`. -/
-theorem _root_.ContinuousOn.shcherbinaTirozziHardFunctional {X : Type*} [TopologicalSpace X]
-    {s : Set X} {α κ h τ q ρ : X → ℝ} (hα : ContinuousOn α s) (hκ : ContinuousOn κ s)
-    (hh : ContinuousOn h s) (hτ : ContinuousOn τ s) (hq : ContinuousOn q s)
-    (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
-    ContinuousOn (fun x => SpinGlasses.shcherbinaTirozziHardFunctional (α x) (κ x) (h x) (τ x)
-      (q x) (ρ x)) s := by
-  have hΔ : ContinuousOn (fun x => ρ x - q x) s := hρ.sub hq
-  have h0 (x : X) (hx : x ∈ s) : ρ x - q x ≠ 0 := (sub_pos.2 (hqρ x hx)).ne'
-  simp only [SpinGlasses.shcherbinaTirozziHardFunctional]
-  exact ((((hα.mul (hτ.integral_log_gaussianTail_overlap hq hρ hqρ)).add
-    (hq.div (continuousOn_const.mul hΔ) fun x hx => mul_ne_zero two_ne_zero (h0 x hx))).add
-      ((hΔ.log h0).div_const 2)).sub (hκ.mul hρ)).add (((hh.pow 2).mul hΔ).div_const 2)
 
 end SpinGlasses

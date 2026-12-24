@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.MetricSpace.Contracting
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteMeasureExpContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKFixedPointRS
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
@@ -180,55 +181,13 @@ lower bound on `u` is needed. -/
 theorem continuous_rhat {u : ℝ → ℝ} (hu : Continuous u) (hdu : Continuous (deriv u))
     {B D₁ : ℝ} (hB_le : ∀ x, u x ≤ B) (hD₁ : ∀ x, |deriv u x| ≤ D₁) :
     Continuous (perceptronRhat u) := by
-  let γ : Measure ℝ := gaussianReal 0 1
-  have hum : Measurable u := hu.measurable
-  let N_fn (q z : ℝ) : ℝ :=
-    ∫ ξ, deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ) *
-      Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ
-  let Z_fn (q z : ℝ) : ℝ :=
-    ∫ ξ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ
-  have hZ_pos (q z : ℝ) : 0 < Z_fn q z :=
-    integral_exp_pos (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hum hB_le q z)
-  have hN_cont (z : ℝ) : Continuous fun q => N_fn q z := by
-    refine continuous_of_dominated (bound := fun _ => |D₁| * Real.exp B)
-      (fun q => ?_) (fun q => ae_of_all _ fun ξ => ?_) (integrable_const _)
-      (ae_of_all _ fun ξ => ?_)
-    · exact ((hdu.comp (by fun_prop)).mul
-        (Real.continuous_exp.comp
-          (hu.comp (by fun_prop)))).measurable.aestronglyMeasurable
-    · rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-      exact mul_le_mul ((hD₁ _).trans (le_abs_self _)) (Real.exp_le_exp.2 (hB_le _))
-        (Real.exp_pos _).le (abs_nonneg _)
-    · exact (hdu.comp (by fun_prop)).mul
-        (Real.continuous_exp.comp (hu.comp (by fun_prop)))
-  have hZ_cont (z : ℝ) : Continuous fun q => Z_fn q z := by
-    refine continuous_of_dominated (bound := fun _ => Real.exp B)
-      (fun q => ?_) (fun q => ae_of_all _ fun ξ => ?_) (integrable_const _)
-      (ae_of_all _ fun ξ => ?_)
-    · exact (Real.continuous_exp.comp
-        (hu.comp (by fun_prop))).measurable.aestronglyMeasurable
-    · rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-      exact Real.exp_le_exp.2 (hB_le _)
-    · exact Real.continuous_exp.comp (hu.comp (by fun_prop))
-  let ρ (q z : ℝ) : ℝ := (N_fn q z / Z_fn q z) ^ 2
-  have hρ_cont (z : ℝ) : Continuous fun q => ρ q z :=
-    ((hN_cont z).div (hZ_cont z) fun q => (hZ_pos q z).ne').pow 2
-  have hρ_meas (q : ℝ) : AEStronglyMeasurable (ρ q) γ :=
-    (((measurable_integral_deriv_mul_exp_cavityPath hum q).div
-      (measurable_integral_exp_cavityPath hum q)).pow_const 2).aestronglyMeasurable
-  have hρ_bd (q z : ℝ) : ‖ρ q z‖ ≤ |D₁| ^ 2 := by
-    have hprob := isProbabilityMeasure_tilted (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hum
-        hB_le q z)
-    have h := abs_integral_le_of_forall_abs_le
-      (γ.tilted fun ξ : ℝ => u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ))
-      (f := fun ξ => deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) (M := |D₁|)
-      fun ξ => (hD₁ _).trans (le_abs_self _)
-    rw [integral_tilted_eq_div] at h
-    dsimp only [ρ, N_fn, Z_fn]
-    rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) h 2
-  exact continuous_of_dominated (bound := fun _ => |D₁| ^ 2) hρ_meas
-    (fun q => ae_of_all _ (hρ_bd q)) (integrable_const _) (ae_of_all _ hρ_cont)
+  rw [funext (perceptronRhat_eq_integral_sq_integral_tilted u)]
+  exact continuous_integral_comp_integral_tilted_of_isFiniteMeasure
+    (arg := fun q z ξ => Real.sqrt q * z + Real.sqrt (1 - q) * ξ) (φ := fun t => t ^ 2)
+    (fun _ _ => by fun_prop) (fun _ => by fun_prop) hdu hu (by fun_prop) hD₁ hB_le
+    (Bφ := D₁ ^ 2) fun t ht => by
+      rw [abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg t) ht 2
 
 /-- **Angle parametrization of `r̂(cos² s)`:** for `s ∈ [0, π / 2]`, `r̂(cos² s)` equals the
 two-replica tilted rotation integral with trivial old state `Unit`, `X_sh = 1`, `Y_aux = 1`, and

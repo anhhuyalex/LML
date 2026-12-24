@@ -5,11 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GaussianSmoothedPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomConstraintPathDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMomentBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExpIntegrable
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
@@ -63,99 +60,6 @@ theorem exists_hasDerivAt_sqrt_mul_eq {a a' : ℝ → ℝ} {t : ℝ}
     · rw [zero_mul, ha.self_of_nhds.1.unique
         ((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq h0), zero_div]
 
-
-section Potential
-
-variable {u : ℝ → ℝ} {D : ℝ}
-
-/-- A linear lower bound of the potential, by the convexity of the exponential function. -/
-private theorem le_log_integral_exp_smoothed {L : NNReal} (hL : LipschitzWith L u) {δ B : ℝ} {y : ℝ}
-    (hi : Integrable (fun ξ => Real.exp (u (y + δ * ξ))) (gaussianReal 0 1)) (hD0 : 0 ≤ D)
-    (huD : ∀ y, -D * (1 + |y|) ≤ u y) (hδ : |δ| ≤ B) :
-    -(D * (1 + B)) * (1 + |y|) ≤
-      Real.log (∫ ξ, Real.exp (u (y + δ * ξ)) ∂gaussianReal 0 1) := by
-  have hui := hL.integrable_comp_add_mul_gaussianReal y δ
-  have h1 : Integrable (fun ξ : ℝ => |ξ|) (gaussianReal 0 1) := IsGaussian.integrable_id.abs
-  have h2 := integral_le_logMeanExp hui hi (t := 1) ⟨zero_le_one, le_rfl⟩
-  rw [logMeanExp_one] at h2
-  refine le_trans ?_ h2
-  have h3 : ∫ ξ, -D * (1 + |y| + |δ| * |ξ|) ∂gaussianReal 0 1 ≤
-      ∫ ξ, u (y + δ * ξ) ∂gaussianReal 0 1 := by
-    refine integral_mono (((integrable_const _).add (h1.const_mul _)).const_mul _) hui
-      fun ξ => le_trans ?_ (huD _)
-    rw [neg_mul, neg_mul, neg_le_neg_iff, ← abs_mul]
-    exact mul_le_mul_of_nonneg_left (by linarith [abs_add_le y (δ * ξ)]) hD0
-  refine le_trans ?_ h3
-  rw [integral_const_mul, integral_add (integrable_const _) (h1.const_mul _), integral_const,
-    integral_const_mul, probReal_univ, one_smul, neg_mul, neg_mul, neg_le_neg_iff, mul_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ hD0
-  have h4 := mul_le_mul hδ integral_abs_gaussianReal_le_one (by positivity)
-    ((abs_nonneg δ).trans hδ)
-  nlinarith [abs_nonneg y, (abs_nonneg δ).trans hδ, mul_nonneg ((abs_nonneg δ).trans hδ)
-    (abs_nonneg y)]
-
-/-- The potential `W = log 𝔼 exp u (y + δ ξ)`: bounds, and the second derivative. -/
-private theorem smoothed_potential_bounds (hu : Differentiable ℝ u)
-    (hu' : Differentiable ℝ (deriv u)) (hu0 : ∀ y, u y ≤ 0) (huD : ∀ y, -D * (1 + |y|) ≤ u y)
-    (hD : ∀ y, |deriv u y| ≤ D) (hD₂ : ∀ y, |deriv (deriv u) y| ≤ D) {δ B : ℝ} (hδ : |δ| ≤ B)
-    {A T : ℝ → ℝ}
-    (hA : ∀ y, A y = ∫ ξ, deriv u (y + δ * ξ) ∂(gaussianReal 0 1).tilted fun ξ => u (y + δ * ξ))
-    (hT : ∀ y, T y = ∫ ξ, (deriv (deriv u) (y + δ * ξ) + deriv u (y + δ * ξ) ^ 2)
-      ∂(gaussianReal 0 1).tilted fun ξ => u (y + δ * ξ)) (y : ℝ) :
-    Real.log (∫ ξ, Real.exp (u (y + δ * ξ)) ∂gaussianReal 0 1) ≤ 0 ∧
-    -(D * (1 + B)) * (1 + |y|) ≤ Real.log (∫ ξ, Real.exp (u (y + δ * ξ)) ∂gaussianReal 0 1) ∧
-    |A y| ≤ D ∧ |T y| ≤ D + D ^ 2 ∧ HasDerivAt A (T y - A y ^ 2) y := by
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have hL := hu.lipschitzWith_of_abs_deriv_le hD
-  have hi (y) : Integrable (fun ξ => Real.exp (u (y + δ * ξ))) (gaussianReal 0 1) := by
-    simpa only [one_mul] using hL.integrable_exp_mul_gaussianReal 1 y δ
-  have hν (y) : IsProbabilityMeasure ((gaussianReal 0 1).tilted fun ξ => u (y + δ * ξ)) :=
-    isProbabilityMeasure_tilted (hi y)
-  refine ⟨Real.log_nonpos (integral_nonneg fun ξ => (Real.exp_pos _).le) ?_, ?_, ?_, ?_, ?_⟩
-  · refine (integral_mono (hi y) (integrable_const 1) fun ξ => Real.exp_le_one_iff.2 (hu0 _)).trans
-      (by simp)
-  · exact le_log_integral_exp_smoothed hL (hi y) hD0 huD hδ
-  · rw [hA]
-    simpa using norm_integral_le_of_norm_le_const
-      (μ := (gaussianReal 0 1).tilted fun ξ => u (y + δ * ξ))
-      (f := fun ξ => deriv u (y + δ * ξ)) (ae_of_all _ fun ξ => hD _)
-  · rw [hT]
-    simpa using norm_integral_le_of_norm_le_const
-      (μ := (gaussianReal 0 1).tilted fun ξ => u (y + δ * ξ))
-      (f := fun ξ => deriv (deriv u) (y + δ * ξ) + deriv u (y + δ * ξ) ^ 2)
-      (ae_of_all _ fun ξ => abs_deriv_deriv_add_sq_deriv_le hD hD₂ _)
-  · have h2 := (hasDerivAt_log_integral_exp_comp_add_gaussianReal hu hu' hu0 hD hD₂ δ y).2.2
-    have eA : A = fun y => (∫ ξ, deriv u (y + δ * ξ) * Real.exp (u (y + δ * ξ))
-        ∂gaussianReal 0 1) / ∫ ξ, Real.exp (u (y + δ * ξ)) ∂gaussianReal 0 1 := funext fun y => by
-      rw [hA, integral_tilted_eq_inv_smul, smul_eq_mul, ← div_eq_inv_mul]
-      simp only [smul_eq_mul, mul_comm]
-    have eT : T y = (∫ ξ, (deriv (deriv u) (y + δ * ξ) + deriv u (y + δ * ξ) ^ 2) *
-        Real.exp (u (y + δ * ξ)) ∂gaussianReal 0 1) /
-          ∫ ξ, Real.exp (u (y + δ * ξ)) ∂gaussianReal 0 1 := by
-      rw [hT, integral_tilted_eq_inv_smul, smul_eq_mul, ← div_eq_inv_mul]
-      simp only [smul_eq_mul, mul_comm]
-    rw [eT, eA]
-    exact h2
-
-/-- The joint derivative of the potential in the standard deviation and in the argument. -/
-private theorem hasFDerivAt_smoothed_potential (hu : Differentiable ℝ u)
-    (hu' : Differentiable ℝ (deriv u)) (hD : ∀ y, |deriv u y| ≤ D)
-    (hD₂ : ∀ y, |deriv (deriv u) y| ≤ D) {δ δ' : ℝ → ℝ} {r : ℝ}
-    (hδ : ∀ᶠ r in 𝓝 r, HasDerivAt δ (δ' r) r) (hδ' : ContinuousAt δ' r) (y : ℝ) :
-    HasFDerivAt (fun z : ℝ × ℝ =>
-        Real.log (∫ ξ, Real.exp (u (z.2 + δ z.1 * ξ)) ∂gaussianReal 0 1))
-      ((δ r * δ' r * ∫ ξ, (deriv (deriv u) (y + δ r * ξ) + deriv u (y + δ r * ξ) ^ 2)
-          ∂(gaussianReal 0 1).tilted fun ξ => u (y + δ r * ξ)) • .fst ℝ ℝ ℝ +
-        (∫ ξ, deriv u (y + δ r * ξ) ∂(gaussianReal 0 1).tilted fun ξ => u (y + δ r * ξ)) •
-          .snd ℝ ℝ ℝ) (r, y) := by
-  have h := hasFDerivAt_logMeanExp_gaussianReal_path (U := fun _ => u) (V := fun _ _ => 0) (M := 0)
-    (.of_forall fun r y => by
-      rw [zero_smul, zero_add]
-      exact (hu y).hasDerivAt.comp_hasFDerivAt (r, y) hasFDerivAt_snd)
-    (.of_forall fun _ _ => by simp) (.of_forall fun _ => hD) hu' hD₂ hδ hδ' 1 y
-  simpa only [logMeanExp_one, one_mul, zero_add, integral_const_mul] using h
-
-end Potential
 
 section Replicas
 
@@ -277,19 +181,6 @@ private theorem abs_sub_sq_le {x y C D : ℝ} (hx : |x| ≤ C) (hy : |y| ≤ D) 
   rw [abs_pow]
   exact pow_le_pow_left₀ (abs_nonneg _) hy 2
 
-private theorem measurable_of_hasDerivAt_sub_sq {A T : ℝ → ℝ}
-    (h : ∀ y, HasDerivAt A (T y - A y ^ 2) y) : Measurable A ∧ Measurable T := by
-  have hA : Measurable A := (continuous_iff_continuousAt.2 fun y => (h y).continuousAt).measurable
-  refine ⟨hA, ?_⟩
-  rw [show T = fun y => deriv A y + A y ^ 2 from funext fun y => by rw [(h y).deriv]; ring]
-  exact (measurable_deriv A).add (hA.pow_const 2)
-
-private theorem measurable_log_integral_exp_smoothed {u : ℝ → ℝ} (hu : Differentiable ℝ u)
-    (δ : ℝ) : Measurable fun y => Real.log (∫ ξ, Real.exp (u (y + δ * ξ)) ∂gaussianReal 0 1) := by
-  have h : Measurable fun z : ℝ × ℝ => Real.exp (u (z.1 + δ * z.2)) :=
-    (hu.continuous.measurable.comp (by fun_prop)).exp
-  exact h.stronglyMeasurable.integral_prod_right'.measurable.log
-
 /-- The law of the disorder, with independent standard Gaussian entries. -/
 local notation "constraintLaw[" K ", " ι "]" => Measure.prod
   (Measure.pi fun _ : K => Measure.pi fun _ : ι => gaussianReal 0 1)
@@ -342,12 +233,12 @@ private theorem gibbs_facts {E : Type*} [NormedAddCommGroup E]
     IsProbabilityMeasure G ∧ (∀ i, MemLp (X i) 2 G) ∧ (∀ k, Measurable fun x => A k (Y x k)) ∧
       (∀ k, Measurable fun x => T k (Y x k)) ∧ (∀ k y, |A k y| ≤ |D| + D ^ 2) ∧
       ∀ k y, |T k y| ≤ |D| + D ^ 2 := by
-  have hbd (k y) := smoothed_potential_bounds (hu k) (hu' k) (hu0 k) (huD k) (hD k) (hD₂ k)
+  have hbd (k y) := smoothedPotential_bounds (hu k) (hu' k) (hu0 k) (huD k) (hD k) (hD₂ k)
     (le_refl |δ|) (hA k) (hT k) y
   have hm (k) := measurable_of_hasDerivAt_sub_sq fun y => (hbd k y).2.2.2.2
   have h := isProbabilityMeasure_and_memLp_gibbs μ hκ hXm hX hqm
     (Finset.measurable_sum Finset.univ fun k _ =>
-      (measurable_log_integral_exp_smoothed (hu k) δ).comp (hY k)) hqκ
+      (measurable_log_integral_exp_smoothed (hu k).continuous.measurable δ).comp (hY k)) hqκ
     (fun x => Finset.sum_nonpos fun k _ => (hbd k (Y x k)).1) c z
   simp only [comp_apply, ← hG] at h
   exact ⟨h.1, h.2, fun k => (hm k).1.comp (hY k), fun k => (hm k).2.comp (hY k),
@@ -403,7 +294,7 @@ theorem hasDerivAt_integral_log_integral_exp_variances {E : Type*} [NormedAddCom
   set B := max (max Ba Bb) (max Bw Bs)
   have hM : Ba ≤ B ∧ Bb ≤ B ∧ Bw ≤ B ∧ Bs ≤ B := by simp [B]
   have hB : 0 ≤ B := (abs_nonneg _).trans (hda.self_of_nhds.2.1.trans hM.1)
-  have hsm (k r) (hr : |√(w r)| ≤ Bw) := smoothed_potential_bounds (hu k) (hu' k) (hu0 k) (huD k)
+  have hsm (k r) (hr : |√(w r)| ≤ Bw) := smoothedPotential_bounds (hu k) (hu' k) (hu0 k) (huD k)
     (hD k) (hD₂ k) (hr.trans hM.2.2.1) (fun y => rfl) fun y => rfl
   have hbd (k y) := hsm k t hdw.self_of_nhds.2.1 y
   simp only [← hA, ← hT] at hbd
@@ -418,7 +309,7 @@ theorem hasDerivAt_integral_log_integral_exp_variances {E : Type*} [NormedAddCom
     (A := fun r k y => ∫ ξ, deriv (u k) (y + √(w r) * ξ)
       ∂(gaussianReal 0 1).tilted fun ξ => u k (y + √(w r) * ξ))
     (A' := fun k y => T k y - A k y ^ 2)
-    (fun r hr k y => hasFDerivAt_smoothed_potential (hu k) (hu' k) (hD k) (hD₂ k)
+    (fun r hr k y => hasFDerivAt_smoothedPotential (hu k) (hu' k) (hD k) (hD₂ k)
       (hr.2.2.2.mono fun _ h => h.1) hr.2.2.2.self_of_nhds.2.2.2 y)
     ?_ ?_ ?_ ?_ ?_ ?_ (fun r hr => ⟨hr.1.1, hr.1.2.1.trans hM.1, hr.1.2.2.1.trans hM.1⟩)
     (fun r hr => ⟨hr.2.1.1, hr.2.1.2.1.trans hM.2.1, hr.2.1.2.2.1.trans hM.2.1⟩)

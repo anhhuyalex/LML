@@ -24,8 +24,6 @@ it is sharper than the result for random fields.
 
 * `SpinGlasses.exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one`: the error bound for a
   finite system.
-* `SpinGlasses.exists_pos_forall_smart_path_pair_free_energy_gap_le_of_almeidaThouless_lt_one`: the
-  free energy of two replicas with a reward for the distance of the overlap to `q`.
 * `SpinGlasses.exists_forall_smart_path_overlap_tail_le_of_almeidaThouless_lt_one`: the exponential
   concentration of the overlap, uniformly on the smart path.
 * `SpinGlasses.tendsto_sk_free_energy_of_almeidaThouless_le_one`: the limit in the closed region,
@@ -79,39 +77,6 @@ theorem exists_forall_rsFunctional_sub_le_of_almeidaThouless_lt_one {β h q : �
     (hfix ▸ (fixedPointMap_pos hh _).le) fun _ => h
   rw [← hφ 0, h0, inv_mul_sum_const hN, Real.cos_zero, one_pow, mul_one] at h1
   simpa only [rsFunctional_def, ← Finset.mul_sum] using h1
-
-/-- **Two replicas with a reward for the overlap do not gain free energy on the smart path.** Let
-`h ≠ 0`, let `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition
-`β² 𝔼 (1 - tanh² (β √q Z + h))² < 1`. There is `κ > 0` such that for every `D > 0` and all large
-`N` the additional energy `N κ (R - q)²` increases the mean free energy of two replicas by at most
-`N D`, at every angle `0 ≤ t ≤ π / 2` of the smart path. -/
-theorem exists_pos_forall_smart_path_pair_free_energy_gap_le_of_almeidaThouless_lt_one
-    {β h q : ℝ} (hh : h ≠ 0) (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) :
-    ∃ κ > 0, ∀ D > 0, ∀ᶠ N : ℕ in atTop, ∀ t ∈ Set.Icc 0 (Real.pi / 2),
-      ∀ H : (Fin N → ℤˣ) → (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ, (∀ σ ω, H σ ω =
-        Real.cos t * ((√N)⁻¹ * β *
-          ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-        Real.sin t * (β * √q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ))) →
-      ∫ ω, Real.log (∑ p : (Fin N → ℤˣ) × (Fin N → ℤˣ), Real.exp (H p.1 ω + H p.2 ω +
-          (h * ∑ i, ((p.1 i : ℤ) : ℝ) + h * ∑ i, ((p.2 i : ℤ) : ℝ)) +
-            N * (κ * ((N : ℝ)⁻¹ * ((fun i => ((p.1 i : ℤ) : ℝ)) ⬝ᵥ
-              fun i => ((p.2 i : ℤ) : ℝ)) - q) ^ 2)))
-          ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-            (Measure.pi fun _ : Fin N => gaussianReal 0 1)) -
-        2 * ∫ ω, Real.log (∑ σ : Fin N → ℤˣ, Real.exp (H σ ω + h * ∑ i, ((σ i : ℤ) : ℝ)))
-          ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-            (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ N * D := by
-  obtain ⟨κ, hκ, hgap⟩ := exists_pos_eventually_site_field_smart_path_gap_le (K := β ^ 2)
-    (δ := 1 - β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1)
-      (sub_pos.2 hAT) (hfix ▸ fixedPointMap_pos hh _)
-      (sq_pos_of_ne_zero (integral_tanh_ne_zero hh (β * √q)))
-  refine ⟨κ, hκ, fun D hD => ?_⟩
-  filter_upwards [hgap D hD, eventually_gt_atTop 0] with N hN' hN t ht H hH
-  have h1 := (hN' (β := β) (q := q) (η := fun _ => h) le_rfl le_rfl
-    (by rwa [inv_mul_sum_const hN]) (by rw [inv_mul_sum_const hN, sub_sub_cancel])
-    (by rw [inv_mul_sum_const hN]) t ht H hH).2
-  simpa only [← Finset.mul_sum] using h1
 
 /-- **Exponential concentration of the overlap on the smart path** (Kusuoka–Nakajima, Corollary
 3.3). Let `h ≠ 0`, let `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless

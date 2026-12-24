@@ -227,12 +227,11 @@ theorem volume_norm_preimage_Icc {r R : ℝ} (hr : 0 ≤ r) (hrR : r ≤ R) :
 /-- The volume of the shell between the radii `1 - δ` and `1` is at least the fraction `δ` of the
 volume of the unit ball. -/
 theorem ofReal_mul_volume_closedBall_le_volume_shell {δ : ℝ} (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1) :
-    ENNReal.ofReal δ * volume ((fun z : E => ‖z‖) ⁻¹' Icc 0 1) ≤
+    ENNReal.ofReal δ * volume (closedBall (0 : E) 1) ≤
       volume ((fun z : E => ‖z‖) ⁻¹' Icc (1 - δ) 1) := by
   have hd : Module.finrank ℝ E ≠ 0 := Module.finrank_pos.ne'
-  rw [volume_norm_preimage_Icc le_rfl zero_le_one,
-    volume_norm_preimage_Icc (sub_nonneg.2 hδ1) (sub_le_self 1 hδ), ← mul_assoc,
-    ← ENNReal.ofReal_mul hδ, zero_pow hd]
+  rw [Measure.addHaar_closedBall_eq_addHaar_ball,
+    volume_norm_preimage_Icc (sub_nonneg.2 hδ1) (sub_le_self 1 hδ)]
   gcongr
   have h1 : (1 - δ) ^ Module.finrank ℝ E ≤ 1 - δ :=
     pow_le_of_le_one (sub_nonneg.2 hδ1) (sub_le_self 1 hδ) hd

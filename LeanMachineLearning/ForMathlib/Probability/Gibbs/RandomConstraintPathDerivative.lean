@@ -23,6 +23,8 @@ derivatives of the variances.
 ## Main results
 
 * `ProbabilityTheory.hasDerivAt_integral_log_integral_exp_random_constraints`: the derivative.
+* `ProbabilityTheory.exists_constraint_energy_bounds`: the energy is confined up to a random linear
+  term.
 -/
 
 @[expose] public section
@@ -322,6 +324,26 @@ private theorem constraint_energy_bounds [Fintype K] [Fintype ι] {E : Type*}
     have h5 : L ≤ |L| * S := (le_abs_self L).trans (le_mul_of_one_le_right (abs_nonneg L) hS)
     have h6 := mul_le_mul_of_nonneg_right hC hS0
     linarith [(abs_le.1 hF).1, hqL x hx]
+
+/-- **The size of the disorder controls the energy.** There is a random variable `S ≥ 1` with finite
+moments, such that every energy with nonpositive potentials `W k y ≥ -D (1 + |y|)`, coefficients
+bounded by `B` and confinement `q x ≥ κ ‖x‖²` is at most `C S ‖x‖ - κ ‖x‖²`, and at least `-C S` on
+the unit ball. The constant `C` is explicit. -/
+theorem exists_constraint_energy_bounds (K ι E : Type*) [Fintype K] [Fintype ι]
+    [NormedAddCommGroup E] :
+    ∃ S : (K → ι → ℝ) × (K → ℝ) × (ι → ℝ) → ℝ, (∀ ω, 1 ≤ S ω) ∧
+      (∀ n : ℕ, Integrable (fun ω => S ω ^ n) constraintLaw[K, ι]) ∧
+      ∀ {κ D L B C : ℝ} {X : ι → E → ℝ} {q : E → ℝ} {W : K → ℝ → ℝ} {p β γ : ℝ},
+        (∀ i x, |X i x| ≤ ‖x‖) → (∀ x, κ * ‖x‖ ^ 2 ≤ q x) →
+        (∀ x, ‖x‖ ≤ 1 → q x ≤ L) → (∀ k y, W k y ≤ 0) → (∀ k y, -D * (1 + |y|) ≤ W k y) →
+        |p| ≤ B → |β| ≤ B → |γ| ≤ B → C = Fintype.card K * (|D| * (1 + B)) + B + |L| →
+        ∀ ω x, (∑ k, W k (p * ∑ i, ω.1 k i * X i x + β * ω.2.1 k)) +
+            γ * ∑ i, ω.2.2 i * X i x - q x ≤ C * S ω * ‖x‖ - κ * ‖x‖ ^ 2 ∧
+          (‖x‖ ≤ 1 → -(C * S ω) ≤ (∑ k, W k (p * ∑ i, ω.1 k i * X i x + β * ω.2.1 k)) +
+            γ * ∑ i, ω.2.2 i * X i x - q x) :=
+  ⟨fun ω => 1 + ∑ j, |constraintCoord j ω|, fun _ => le_add_of_nonneg_right (by positivity),
+    integrable_one_add_sum_abs_constraintCoord_pow, fun hX hqκ hqL hW0 hWD hp hβ hγ hC =>
+      constraint_energy_bounds hX hqκ hqL hW0 hWD hp hβ hγ hC.ge⟩
 
 private theorem measurable_of_hasDerivAt {f f' : ℝ → ℝ} (h : ∀ y, HasDerivAt f (f' y) y) :
     Measurable f' := by

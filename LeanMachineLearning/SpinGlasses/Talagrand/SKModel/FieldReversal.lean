@@ -20,7 +20,6 @@ averages at `h` and at `-h`.
 ## Main results
 
 * `SpinGlasses.integral_integral_sk_replica_neg_field`: the field reversal.
-* `SpinGlasses.integral_tanh_pow_neg_field`: the even moments of `tanh (w Z + h)` are even in `h`.
 -/
 
 @[expose] public section
@@ -53,12 +52,5 @@ theorem integral_integral_sk_replica_neg_field {R : Type*} [Fintype R] (N : ℕ)
   simp only [id, Pi.neg_apply, Units.val_neg, Int.cast_neg, mul_neg, neg_mul, neg_neg,
     Finset.sum_neg_distrib]
   rfl
-
-/-- The even moments of `tanh (w Z + h)` are even functions of `h`. -/
-theorem integral_tanh_pow_neg_field (w h : ℝ) {k : ℕ} (hk : Even k) :
-    ∫ z, Real.tanh (w * z + -h) ^ k ∂gaussianReal 0 1 =
-      ∫ z, Real.tanh (w * z + h) ^ k ∂gaussianReal 0 1 :=
-  integral_comp_mul_add_neg_gaussianReal (f := fun x => Real.tanh x ^ k)
-    (fun x => by simp only [Real.tanh_neg, hk.neg_pow]) 1 w h
 
 end SpinGlasses

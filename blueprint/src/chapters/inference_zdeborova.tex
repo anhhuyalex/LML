@@ -834,6 +834,7 @@ $\liminf a_n^{-1}\log\mu_n(G)\ge-\inf_{G\cap K}I$, written without logarithms of
   \lean{ProbabilityTheory.hasLDP_comap_of_ldpBounds}
   \leanok
   \uses{def:inference-zk:ldp-bounds}
+\litsource{No source found for this form; it compares Definition~\ref{def:inference-zk:ldp-bounds} with the usual large deviation principle and is auxiliary for Theorem~\ref{thm:inference-zk:varadhan-ldp}}
 Let $K$ be a compact subset of a Hausdorff space, $\mu_n$ concentrated on $K$, $I$ lower
 semicontinuous on $K$ with $I\ge m$ there, and $a_n>0$ eventually. If the two bounds of
 Definition~\ref{def:inference-zk:ldp-bounds} hold, then the restrictions of $e^{a_nm}\mu_n$ to the
@@ -2203,6 +2204,7 @@ For $\nu=\delta_c$ the substitution $y\mapsto-(c+y)$ turns $G$ into the Curie--W
         MeasureTheory.exists_integral_softmax_add_eq}
   \leanok
   \uses{thm:inference-zk:rs-action}
+\litsource{No source found for this form; it extends the calculus of Krzakala and Zdeborov\'a, Chapter~2, Section~2.2.3, to the spins with finitely many states of their Exercise~1.6}
 This is not in the notes: it is the calculus behind Theorem~\ref{thm:inference-zk:rs-action} for a spin with a finite alphabet $S$ (the Potts case of Exercise~1.6) instead of $\pm1$.
 For an integrable random vector $g\in\mathbb R^S$ let $\Lambda(y)=\mathbb E\log\sum_se^{g_s+y_s}$ and $w_s(y)=e^{g_s+y_s}/\sum_te^{g_t+y_t}$. Then $\Lambda$ is finite, its directional derivative in the direction $v$ is $\mathbb E\sum_sw_s(y)v_s$,
 it lies above its tangent planes, $\Lambda(y)\ge\Lambda(y_0)+\sum_s(y_s-y_{0,s})\,\mathbb Ew_s(y_0)$, and if $\mathbb Ew_s(y_0)=m_s$ for all $s$ then $y_0$ minimizes $y\mapsto\Lambda(y)-\sum_sy_sm_s$.
@@ -2485,6 +2487,7 @@ Take the supremum over $m$ and divide by $\beta$.
         SpinGlasses.strictConcaveOn_integral_tanh,
         SpinGlasses.strictConcaveOn_integral_tanh_gaussianReal}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:inference-zk:rfim-energy-gaussian}}
 \begin{enumerate}
 \item Let $\nu$ be a finite measure on $\mathbb R$ with $\nu(-A)\le\nu(A)$ for every Borel set $A\subset(0,\infty)$ and $\nu((-\infty,0))<\nu((0,\infty))$. Let $\psi$ be odd, integrable for $\nu$ and positive on $(0,\infty)$. Then $\int\psi\,d\nu>0$.
 \item Let $\mu$ have an even density that is nonincreasing on $[0,\infty)$, and let $m\ge0$. Then the law $\nu$ of $h+m$, $h\sim\mu$, satisfies $\nu(-A)\le\nu(A)$ for every Borel set $A\subset(0,\infty)$. This is also true for $\mu=N(0,\Delta)$, $\Delta\ge0$.
@@ -2549,6 +2552,7 @@ In the cases (2) and (3) the potential $\Phi_{\mathrm{RS}}(\cdot;\beta)$ is even
         MeasureTheory.Measure.continuousAt_cdf_iff,
         IsCompact.tendsto_nhds_of_tendsto_comp}
   \leanok
+\litsource{Standard facts of differentiation under the integral; no numbered source was checked; auxiliary for Theorem~\ref{thm:inference-zk:rfim-zero-temperature-magnetization}}
 \begin{enumerate}
 \item Let $\mu$ be a finite measure on a normed space $E$, and let $\varphi:E\to F$ be Lipschitz and integrable. Then $m\mapsto\int\varphi(x+m)\,\mu(dx)$ is Lipschitz. It is differentiable at $m$ if $\varphi$ is differentiable at $x+m$ for $\mu$-almost every $x$, and the derivative is the mean of the derivatives.
 \item Let $h$ have a finite first moment and $\mathbb P(h=-m)=0$. Then the derivative of $m\mapsto\mathbb E|h+m|$ is $\mathbb E\operatorname{sign}(h+m)=1-2\,\mathbb P(h\le-m)$.
@@ -2817,11 +2821,10 @@ equal, and the factor $\frac12$ cancels the $2$ of Step~2.
 
 \begin{theorem}[The Gaussian Poincar\'e inequality from the Rademacher bound; Exercise~2.1, item 5]\label{thm:inference-zk:gaussian-poincare-clt}
   \lean{ProbabilityTheory.abs_sq_slope_sub_sq_deriv_le,
-        ProbabilityTheory.rademacher, ProbabilityTheory.integral_rademacher,
-        ProbabilityTheory.variance_comp_sum_rademacher_le,
-        ProbabilityTheory.integral_comp_eval_rademacher,
-        ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_rademacher,
-        ProbabilityTheory.tendsto_integral_comp_inv_sqrt_mul_sum_rademacher,
+        TauCeti.Probability.rademacherMeasure, TauCeti.Probability.integral_rademacherMeasure,
+        ProbabilityTheory.variance_comp_sum_rademacherMeasure_le,
+        ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_rademacherMeasure,
+        ProbabilityTheory.tendsto_integral_comp_inv_sqrt_mul_sum_rademacherMeasure,
         ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv_of_bounded,
         ProbabilityTheory.memLp_and_variance_le_integral_sq_deriv_gaussianReal}
   \leanok
@@ -4094,7 +4097,9 @@ Theorem~\ref{thm:inference-zk:stieltjes-continuity} gives the spectral measures.
 ProbabilityTheory.measureReal_norm_normalizedResolventTrace_gram_sub_integral_ge_le,
 ProbabilityTheory.ae_tendsto_normalizedResolventTrace_gram_sub_integral}
 \leanok
-\zksource{Chapter 3, Exercise~3.1}
+\litsource{Compare A.~Guntuboyina and H.~Leeb, 2008, arXiv:0810.2753, Theorem~1(ii): also by McDiarmid's inequality,
+for real matrices and real test functions of bounded variation, with other constants. The notes do not state this
+concentration; it is an auxiliary result for their Exercise~3.1}
 Let $X$ be a random complex $M\times N$ matrix with independent columns, $M\ge1$ and $N\ge1$. The columns may have any
 laws, the entries of one column may depend on each other, and no moments are assumed. For $c\in\mathbb R$ and
 $z\notin\mathbb R$ put $S(z)=\frac1M\operatorname{Tr}(c\,XX^{\ast}-z)^{-1}$. Then for every $t\ge0$
@@ -5036,6 +5041,7 @@ is a quotient rule at $a=1/q$ where $A=B$. Solving the linear equation in $e^{-\
 \begin{lemma}[Derivative of normalized product weights]\label{lem:inference-zk:normalized-product-derivative}
   \lean{TauCeti.hasDerivAt_normalizeWeights_mul_prod}
   \leanok
+\litsource{No source found for this form; the common computation in Krzakala and Zdeborov\'a, Chapter~6, Section~6.6, and Chapter~10, Section~10.4.2; auxiliary for Theorems~\ref{thm:inference-zk:potts-stability} and~\ref{thm:inference-zk:block-transfer}}
 Let $n$ be a finite weight vector with $\sum_i n_i=1$, let $e\ne0$ and let $d_k\ne0$ for
 $k\in T$. Normalize the weights $n_i\,e\prod_{k\in T}(d_k+v_{ki}y)$. The derivative of the
 normalized weight $i$ at $y=0$ is
@@ -5523,6 +5529,7 @@ For $S=\pm1$ one has $e^{aS}=\cosh a+S\sinh a$; then use independence.
         MeasureTheory.integral_pi_update_eq_integral_insertNth,
         MeasureTheory.abs_integral_pi_piecewise_sub_le, MeasureTheory.integral_pi_mixture_sub}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:inference-zk:population-derivative}}
 Let $Q_\varepsilon=(1-\varepsilon)Q+\varepsilon Q'$. For bounded measurable $G$ on $X^{n+1}$,
 \[
 \int G\,dQ_\varepsilon^{\otimes(n+1)}-\int G\,dQ^{\otimes(n+1)}
@@ -5598,6 +5605,7 @@ $TQ$ and $Q$ agree.
         MeasureTheory.existsUnique_isFixedPt_map_prod_infinitePi,
         MeasureTheory.transportCost_iterate_map_prod_infinitePi_le}
   \leanok
+\litsource{Compare Aldous and Bandyopadhyay 2005, arXiv:math/0401388, Lemma~5 (the contraction method, for a contraction in a complete metric on laws)}
 Let $F_\omega:E^{\mathbb N}\to E$ preserve a nonempty compact set $K\subseteq E$ and satisfy, on average over $\omega$,
 $\mathbb E\,d(F_\omega u,F_\omega v)\le\sum_iq_i\,d(u_i,v_i)$ on $K$ with $q=\sum_iq_i<1$. Let $T\mu$ be the law of
 $F_\omega(u_0,u_1,\dots)$ with $u_i\sim\mu$ i.i.d. Then $T$ has exactly one fixed point $\mu_\star$ among the probability
@@ -5757,6 +5765,7 @@ neighbours is finite.
         ProbabilityTheory.gaussianPDFReal_zero_le_of_abs_le,
         ProbabilityTheory.integral_comp_add_gaussianReal_le}
   \leanok
+\litsource{Compare Anderson 1955, \emph{The integral of a symmetric unimodal function}; the text and the number of the statement were not checked}
 If $f,g$ are nonincreasing functions of the norm, then $\int f(y)\,g(y-x)\,dy\le\int f(y)\,g(y)\,dy$. Hence
 $\mathbb Ew(G+x)\le\mathbb Ew(G)$ for a centred Gaussian $G$ and a symmetric nonincreasing $w$.
 \end{lemma}
@@ -5798,6 +5807,7 @@ to invariant laws.
   \lean{MeasureTheory.integral_pi_le_integral_pi_of_monotone,
         MeasureTheory.exists_isFixedPt_map_prod_pi_of_monotone}
   \leanok
+\litsource{Compare Aldous and Bandyopadhyay 2005, arXiv:math/0401388, Lemmas~4 and~15 (iteration from the unit mass at~$0$)}
 Let $F_\omega:K^n\to K$ be continuous and monotone on a compact $K\subset\mathbb R$, and let $\mu_0\le T\mu_0$ in the
 stochastic order. Then $T$ has a fixed point above $\mu_0$.
 \end{theorem}
@@ -5841,6 +5851,7 @@ edges, but no tree structure is used below.
 \begin{theorem}[Decay at high temperature]\label{thm:inference-zk:decay-high}
   \lean{MeasureTheory.abs_iterate_cavity_sub_le}
   \leanok
+\litsource{No source found for this form; it is the high-temperature companion of Theorem~\ref{thm:inference-zk:decay-ferro}}
 If $|\tanh J_i|\le q$ and two initial conditions differ by at most $D$, then after $n$ sweeps the messages at $i$
 differ by at most $q^nD$ times the number of walks of length $n$ from $i$.
 \end{theorem}
@@ -5852,6 +5863,7 @@ $f_i$ is $|\tanh J_i|$-Lipschitz; induct on $n$.
 \begin{theorem}[Monotone concave maps]\label{thm:inference-zk:monotone-concave}
   \lean{ConcaveOn.smul_le_map_of_smul_le, ConcaveOn.smul_iterate_le_iterate}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorems~\ref{thm:inference-zk:decay-ferro} and~\ref{thm:inference-zk:concave-rde}}
 Let $F$ be monotone and concave on an order interval $[0,e]$, with $re\le F(0)$, $F(e)\le e$ and $0\le r\le1$. Then
 \[
 \big(1-(1-r)^n\big)F^n(e)\le F^n(0)\le F^n(e) .
@@ -5885,6 +5897,7 @@ $f_i$ is increasing and concave on $[0,\infty)$; apply Theorem~\ref{thm:inferenc
         MeasureTheory.map_prod_infinitePi_map_comp}
   \leanok
   \uses{thm:inference-zk:monotone-concave, thm:inference-zk:rde}
+\litsource{No source found for this form; compare Dembo and Montanari 2010, arXiv:0804.4726, Lemma~2.3 (uniqueness for the Ising recursion in a positive field) and Lemma~4.6 (dependence on $\beta$)}
 Let $F_\omega$ be monotone and concave on $[0,b]^{\mathbb N}$ with $rb\le F_\omega(0)$, $F_\omega(b)\le b$ and $r>0$.
 Then any two populations started on $[0,b]$ are within $2b(1-r)^n$ in Wasserstein distance after $n$ steps. If
 moreover $F_\omega$ is Lipschitz on average with a finite constant (not necessarily less than one), there is exactly one
@@ -5919,6 +5932,7 @@ Theorem~\ref{thm:inference-zk:concave-rde}: $f_J$ is monotone and $1$-Lipschitz 
         MeasureTheory.abs_integral_tilted_character_le,
         MeasureTheory.integral_tilted_character_mul_le}
   \leanok
+\litsource{Ginibre 1970, \emph{General formulation of Griffiths' inequalities}; the text and the number of the statement were not checked; compare Dembo and Montanari 2010, arXiv:0804.4726, Theorem~3.1}
 Let $\mu$ be a finite invariant measure on a group, $\chi_c$ finitely many $\pm1$-valued characters and
 $\langle\cdot\rangle_K$ the Gibbs mean with weight $\exp\sum_cK_c\chi_c$. For a character $\psi$: if $|K'|\le K$ then
 $|\langle\psi\rangle_{K'}|\le\langle\psi\rangle_K$; and if $K\ge0$ then
@@ -7558,6 +7572,7 @@ at finite $N$, before averaging over the hidden signal. The upper-bound argument
 ProbabilityTheory.integral_separableLogZ_elim_zero_right,
 ProbabilityTheory.separableLogZ_congr_ae}
 \leanok
+\litsource{No source found for this form; auxiliary for the upper bound in Krzakala and Zdeborov\'a, Chapter~8, Section~8.4}
 Fix the hidden signal and a finite reference measure. If the noise coordinates are
 independent with a common probability law, deleting a block of zero-strength coordinates
 preserves the expected log-partition function. The log-partition function is also
@@ -7578,6 +7593,7 @@ almost everywhere, so their exponential integrals and logarithms agree.
 ProbabilityTheory.hasSubgaussianMGF_log_integral_exp_gaussianSignalEnergy}
 \leanok
 \uses{cor:sg:feconc-bias}
+\litsource{No source found for this form; an application of the Gaussian concentration inequality, auxiliary for the upper bound in Krzakala and Zdeborov\'a, Chapter~8, Section~8.4}
 Let $a(s)$ be a measurable signal with finitely many real coordinates and
 $\sum_k a_k(s)^2\le v$ for every candidate $s$. With independent standard Gaussian
 noise $z$, the log-partition function with energy $h(s)+a(s)\cdot z$ has sub-Gaussian
@@ -7658,7 +7674,7 @@ For $m\ge0$ arbitrary, the lower bound at every $N$ and the limit give $\Phi_{\r
         ProbabilityTheory.gaussianPrior_scalarChannelOverlap,
         ProbabilityTheory.gaussianPrior_selfConsistent_iff,
         ProbabilityTheory.exists_pos_gaussianPrior_selfConsistent_iff,
-        ProbabilityTheory.integral_map_rademacher,
+        TauCeti.Probability.integral_rademacherMeasure,
         ProbabilityTheory.scalarChannelPosteriorMean_rademacher,
         ProbabilityTheory.scalarChannelOverlap_rademacher_zero,
         ProbabilityTheory.scalarChannelPosteriorVar_rademacher,
@@ -8156,6 +8172,7 @@ $\partial_j(g\circ Q)(x)=\sum_b\partial_bg(Qx)\,Q_{bj}$ and an exchange of the t
         ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction}
   \leanok
 \uses{thm:inference-zk:amp-linear}
+\litsource{Javanmard and Montanari (2013), Theorem~1}
 Vector valued iterates with block dependent denoisers are treated in \cite[Theorem~1]{javanmard2013state}.
 Let each coordinate carry a row of $q$ numbers and consider
 \[
@@ -8182,6 +8199,7 @@ Theorem~\ref{thm:inference-zk:amp-linear} applies.
         ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_lipschitz}
   \leanok
 \uses{thm:inference-zk:amp-linear}
+\litsource{Javanmard and Montanari (2013), Theorem~1; Bayati and Montanari (2011), Theorem~1}
 For test functions of order $2$ this is the scalar case of \cite[Theorem~1]{javanmard2013state}; the rectangular
 counterpart is \cite[Theorem~1]{bayati2011dynamics}.
 Let the denoisers read the whole history and be Lipschitz, with $|f_k(0)|$ bounded and bounded Lipschitz partial

@@ -24,6 +24,11 @@ space need not be complete.
 * `norm_sub_le_mul_exp_of_consensus`: exponential decay of the diameter.
 * `mem_convexHull_of_consensus`: the points stay in the convex hull of their initial positions.
 * `exists_forall_norm_sub_le_of_consensus`: exponential convergence to one point.
+
+## References
+
+* S. Motsch, E. Tadmor, *Heterophilious dynamics enhances consensus*, arXiv:1301.4123,
+  Proposition 2.1 and Theorem 2.2.
 -/
 
 @[expose] public section

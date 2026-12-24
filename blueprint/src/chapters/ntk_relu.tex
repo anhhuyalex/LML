@@ -22,12 +22,19 @@ The proof reduces by positive homogeneity to unit variances, by a Cholesky facto
 standard Gaussian coordinates, and then evaluates the integral in polar coordinates; the radial and
 angular integrals separate.
 
+\medskip\noindent\textbf{Sources.}
+In the source lines of this chapter, ``Li'' is M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5~September 2026 \cite{li2026scaling};
+``Telgarsky'' is M.~Telgarsky, \emph{Deep learning theory lecture notes}, version of 27~October 2021 \cite{telgarsky2021notes}.
+The paper of Cho and Saul \cite{cho2009kernel} was not available, and its numbers were not checked.
+``No source found'' means that the statement was looked for in these texts and not found; it does not mean that the statement is new.
+
 
 \section{The ReLU and its derivative}\label{sec:ntkr:relu}
 
 \begin{definition}[ReLU, its derivative, and the threshold function]\label{def:ntkr:relu}
   \lean{NeuralNetwork.relu, NeuralNetwork.threshold}
   \leanok
+\litsource{Li, the text before Proposition~2.5; the value at $0$ follows Telgarsky, Section~4.3}
 $\operatorname{relu}(z)=\max(z,0)$, and $\operatorname{threshold}(z)=\mathbf 1[z\ge0]$ (the derivative of ReLU away from $0$; the ReLU is differentiable except at $0$, and the value
 at $0$ is a convention).
 \end{definition}
@@ -38,6 +45,7 @@ at $0$ is a convention).
         NTK.reluIndicator_pos_mul, NTK.relu_eq_reluDeriv_mul, NeuralNetwork.measurable_threshold,
         NTK.abs_reluIndicator_le}
   \leanok
+\litsource{Li, proof of Proposition~2.5, positive homogeneity; Telgarsky, Remark~4.8, the identity $\sigma(z)=z\sigma'(z)$}
 \begin{enumerate}
   \item $\operatorname{relu}$ is continuous, and $\operatorname{relu}(u)=\max(u,0)$.
   \item (Positive homogeneity) For $c\ge0$, $\operatorname{relu}(cu)=c\operatorname{relu}(u)$. For $c>0$,
@@ -64,6 +72,7 @@ standard Gaussians, i.e.\ the ReLU product of two unit Gaussian projections sepa
   \uses{lem:ntkr:reluProps}
   \lean{NTK.angular_relu_integral, NTK.angular_indicator_integral}
   \leanok
+\litsource{No source found for this form; auxiliary for Proposition~\ref{prop:ntkr:angleIntegrals}}
 For $\theta\in[0,\pi]$,
 \begin{align*}
   \int_{-\pi}^{\pi}\operatorname{relu}(\cos\varphi)\operatorname{relu}(\cos(\varphi-\theta))\,d\varphi
@@ -88,6 +97,7 @@ On the sector the ReLU product equals $\cos\varphi\cos(\varphi-\theta)=\tfrac12[
 \begin{lemma}[Pushing the Gaussian row measure to Euclidean space]\label{lem:ntkr:pushforward}
   \lean{NTK.integral_gaussianRowMeasure_eq_integral_stdGaussian, NTK.map_pi_eval_two}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkr:reluNTK}}
 For every measurable $f:\mathbb R^d\to\mathbb R$, $\int f\,d(\mathcal N(0,I_d))$ computed with the
 row-wise Gaussian measure of Chapter~\ref{chap:ntk} equals the integral against the standard
 Gaussian measure of the Euclidean space $\mathbb R^d$. Moreover, under a product probability
@@ -106,6 +116,7 @@ The statement about two coordinates is the marginal of a product measure.
   \lean{NTK.integral_prod_stdGaussian_eq_density, NTK.integral_radial_gaussian_one,
         NTK.integral_radial_gaussian_three, NTK.stdGaussian_density_polar}
   \leanok
+\litsource{No source found for this form; auxiliary for Proposition~\ref{prop:ntkr:angleIntegrals}}
 Let $\phi(x)=(2\pi)^{-1/2}e^{-x^2/2}$ be the standard Gaussian density. For all $r,\varphi\in\mathbb R$,
 $\phi(r\cos\varphi)\,\phi(r\sin\varphi)=\frac1{2\pi}e^{-r^2/2}$. For a function $f$ on $\mathbb R^2$,
 $\int f\,d(\gamma\otimes\gamma)=\int\phi(p_1)\phi(p_2)f(p)\,dp$, and the radial moments are
@@ -125,6 +136,7 @@ $[-e^{-r^2/2}]_0^\infty=1$. For the second, integrate by parts: $\int_0^\infty r
   \lean{NTK.integral_prod_stdGaussian_relu, NTK.integral_prod_stdGaussian_reluIndicator,
         NTK.integral_stdGaussian_relu_angle, NTK.integral_stdGaussian_reluIndicator_angle}
   \leanok
+\litsource{Compare Li, (2.13), (2.16), which are proved there without polar coordinates}
 Let $\theta\in[0,\pi]$ and let $(Z_1,Z_2)$ be independent standard Gaussians (equivalently, a
 standard Gaussian on $\texttt{EuclideanSpace}\,\mathbb R^2$). Then
 \begin{align*}
@@ -166,6 +178,7 @@ be the standardized correlation matrix.
         NTK.toEuclideanCLM_adjoint, NTK.toEuclideanCLM_diagScale_adjoint,
         NTK.cholesky2x2_mul_transpose}
   \leanok
+\litsource{Li, (2.11), and the coupling in the proof of Proposition~2.5}
 \begin{enumerate}
   \item $R_\rho$ is positive semidefinite for $|\rho|\le1$.
   \item If $\Sigma=\left(\begin{smallmatrix}
@@ -193,6 +206,7 @@ nonnegative). (3) and (4) are direct matrix computations.
   \uses{lem:ntkr:corr}
   \lean{NTK.map_cholesky2x2_stdGaussian, NTK.map_diagScale2x2_multivariateGaussian}
   \leanok
+\litsource{Li, Proposition~2.8, for the two linear maps in the proof of Proposition~2.5}
 For $|\rho|\le1$ the pushforward of the standard Gaussian on $\mathbb R^2$ under $L_\rho$ is
 $\mathcal N(0,R_\rho)$. For $\Sigma$ as in Lemma~\ref{lem:ntkr:corr}, the pushforward of
 $\mathcal N(0,R_\rho)$ under $D$ is $\mathcal N(0,\Sigma)$.
@@ -213,6 +227,7 @@ respectively, and a centred Gaussian is determined by its covariance.
         NTK.expected_relu_mul_relu_eq_scale_mul_standardized,
         NTK.expected_reluIndicator_mul_reluIndicator_eq_standardized}
   \leanok
+\litsource{Li, proof of Proposition~2.5, the reduction to a standard pair by positive homogeneity}
 Let $(h^\alpha,h^\beta)\sim\mathcal N(0,\Sigma)$ with $\Phi_{\alpha\alpha},\Phi_{\beta\beta}>0$ and
 correlation $\rho$. Then
 \begin{align*}
@@ -239,6 +254,7 @@ positive scalings, so the indicator product is unchanged. Integrate both identit
         NTK.expected_reluIndicator_mul_reluIndicator_standardized,
         NTK.expected_relu_mul_relu_standardized}
   \leanok
+\litsource{Li, Proposition~2.5, (2.12), (2.13), with $\Phi^{\alpha\alpha}=\Phi^{\beta\beta}=1$}
 For $\rho\in[-1,1]$,
 \begin{align*}
   \mathbb E_{\mathcal N(0,R_\rho)}\bigl[\mathbf 1[z_0\ge0]\mathbf 1[z_1\ge0]\bigr]
@@ -266,6 +282,7 @@ $\arccos\rho=\pi/2-\arcsin\rho$, which gives the arcsine forms.
         NTK.expected_reluDeriv_mul_reluDeriv_bivariate,
         NTK.expected_relu_mul_relu_bivariate, NTK.limitingRecurrence_relu_bivariate}
   \leanok
+\litsource{Li, Proposition~2.5, (2.12), (2.13), who refers to Cho and Saul (2009; the original was not checked)}
 Let $(h^\alpha,h^\beta)\sim\mathcal N(0,\Sigma)$, where $\Sigma\succeq0$, $\Phi_{\alpha\alpha},\Phi_{\beta\beta}>0$, and
 $\rho=\Phi_{\alpha\beta}/\sqrt{\Phi_{\alpha\alpha}\Phi_{\beta\beta}}$. Then
 \begin{align*}
@@ -296,6 +313,7 @@ $k(x,x')=(x\cdot x')\,\mathbb E_{w\sim\mathcal N(0,I_d)}[\sigma'(w\cdot x)\sigma
   \uses{def:ntkf:matrixCLM}
   \lean{NTK.map_matrixCLM_stdGaussian}
   \leanok
+\litsource{Li, Proposition~2.8, with $\mu=0$, $\Sigma=I$}
 For $A\in\mathbb R^{k\times d}$, the image of the standard Gaussian on $\mathbb R^d$ under
 $v\mapsto Av$ is the centred Gaussian on $\mathbb R^k$ with covariance $AA^\top$.
 \end{lemma}
@@ -310,6 +328,7 @@ $A\,I_d\,A^\top=AA^\top$.
   \uses{lem:ntkr:matrixPush, prop:ntkr:standardized}
   \lean{NTK.dotProduct_mem_Icc_of_unit, NTK.prob_halfspace_intersect}
   \leanok
+\litsource{Telgarsky, Section~4.3, the three items before Remark~4.13; Li, (2.13)}
 If $x\cdot x=x'\cdot x'=1$ then $x\cdot x'\in[-1,1]$ (Cauchy--Schwarz) and
 \[
   \Pr_{w\sim\mathcal N(0,I_d)}\bigl[w\cdot x\ge0,\ w\cdot x'\ge0\bigr]
@@ -330,6 +349,7 @@ computation is Proposition~\ref{prop:ntkr:standardized}.
   \uses{lem:ntkr:halfspaces, def:ntk:shallowLimitingNTK}
   \lean{NTK.reluNTK_closedForm, NTK.reluNTK_nonneg_of_nonneg_inner, NTK.reluNTK_self}
   \leanok
+\litsource{Telgarsky, Section~4.3, the closed form before Remark~4.13}
 For $x,x'\in\mathbb R^d$ with $x\cdot x=x'\cdot x'=1$, the limiting NTK of the ReLU network is
 \[
   k(x,x')=(x\cdot x')\,\frac{\pi-\arccos(x\cdot x')}{2\pi}.

@@ -94,7 +94,7 @@ SpinGlasses.ae_hasLDP_patternFieldEmpiricalLaw  # large deviations of the fields
 
 ## Inference (Krzakala and Zdeborova)
 ProbabilityTheory.tendsto_measureReal_ampField_goeAction  # AMP state evolution
-ProbabilityTheory.tendsto_measureReal_ampField_goeAction_joint  # joint state evolution
+ProbabilityTheory.tendsto_measureReal_ampDelayField_goeAction_joint  # joint state evolution
 ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction  # AMP, denoisers of all iterates
 ProbabilityTheory.tendsto_measureReal_ampField_matrix_sq_error  # matrix error of Bayes AMP
 ProbabilityTheory.tendsto_measureReal_ampField_denoiser  # Bayes-optimal AMP

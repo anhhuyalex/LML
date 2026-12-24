@@ -17,12 +17,19 @@ Inputs $x^1,\dots,x^m\in\mathbb R^d$ are collected in $X$, and we always train o
 $\tilde x^\alpha=x^\alpha/\sqrt d$. The activation is $\varphi:\mathbb R\to\mathbb R$. We write $\theta=(W,a)$ with hidden weights
 $W\in\mathbb R^{n\times d}$ (rows $w_i$) and readout weights $a\in\mathbb R^n$.
 
+\medskip\noindent\textbf{Sources.}
+In the source lines of this chapter, ``Li'' is M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5~September 2026 \cite{li2026scaling};
+``Lee et al.''\ is \emph{Wide Neural Networks of Any Depth Evolve as Linear Models Under Gradient Descent}, arXiv:1902.06720 \cite{lee2019wide}; numbers with S belong to its supplement.
+The chapter also refers to Jacot et al.\ (arXiv:1806.07572) \cite{jacot2018neural}.
+``No source found'' means that the statement was looked for in these texts and not found; it does not mean that the statement is new.
+
 
 \section{The model, its parameters and the initialization}\label{sec:ntktl:model}
 
 \begin{definition}[Two-layer network and output vector]\label{def:ntktl:network}
   \lean{NTK.evalSingle, NTK.evalVector, NTK.empiricalCovariance}
   \leanok
+\litsource{Li, Definition~2.18, (2.48), and (2.3) for $\Phi^{(n)}$; the factor $n_0^{-1/2}$ is put into the inputs}
 For hidden weights $W$ and readout weights $a$ the network output at an input $x$ is
 \[
   f(x;W,a)=\frac1{\sqrt n}\sum_{i=1}^na_i\,\varphi(w_i\cdot x),
@@ -34,6 +41,7 @@ $\Phi^{(n)}_{\alpha\beta}=\frac1n\sum_{i=1}^n\varphi(w_i\cdot x^\alpha)\varphi(w
 \begin{definition}[Initialization measure]\label{def:ntktl:init}
   \uses{def:ntk:gaussianInit}
   \leanok
+\litsource{Li, (2.2); Definition~2.18}
 The \emph{initialization measure} on pairs $(W,a)$ is $\mu_{n,d}:=\mathcal N(0,I_d)^{\otimes n}\otimes\mathcal N(0,1)^{\otimes n}$ (in Lean written out as a \texttt{Measure.pi}\,\texttt{.prod}\,\texttt{Measure.pi} of standard Gaussians, with no separate definition): the hidden rows
 $w_i\sim\mathcal N(0,I_d)$ and readout weights $a_i\sim\mathcal N(0,1)$ are all independent. The single-neuron law $\nu_d$ on $(w,a)\in\mathbb R^d\times\mathbb R$
 is $\mathcal N(0,I_d)\otimes\mathcal N(0,1)$.
@@ -44,6 +52,7 @@ is $\mathcal N(0,I_d)\otimes\mathcal N(0,1)$.
   \lean{NTK.measurePreserving_arrowProd_singleNeuronMeasure, MeasureTheory.Measure.measurePreserving_prefixMap, NTK.map_prefixMap_infinitePi,
         NTK.measurePreserving_infiniteSeq_to_init, NTK.measureReal_initMeasure_neuronAverage_le}
   \leanok
+\litsource{No source found for this form; it makes precise the i.i.d.\ neurons $(a_i,w_i)$ of Li, (2.2), for the limit in (2.52)}
 (1) The rearrangement $\bigl((w_i,a_i)\bigr)_{i<n}\mapsto\bigl((w_i)_i,(a_i)_i\bigr)$ carries the product of $n$ copies of the single-neuron law onto $\mu_{n,d}$.
 (2) Restricting an infinite i.i.d.\ sequence to its first $n$ elements is measure preserving from $\nu^{\otimes\mathbb N}$ to $\nu^{\otimes n}$; hence the first $n$ neurons of an infinite i.i.d.\
 neuron sequence have law $\mu_{n,d}$.
@@ -61,6 +70,7 @@ $\mu_{n,d}$-probability at least $1-\delta$; the threshold does not depend on th
   \lean{NTK.paramIndexEquiv, NTK.packParams, NTK.netFromParams, NTK.gradW, NTK.gradA,
         NTK.gradParams}
   \leanok
+\litsource{No source found for this form; notation for the parameter vector $\theta$ of Li, (2.35)}
 The trainable parameters are the flat vector $\theta\in\mathbb R^{nd+n}$ obtained by concatenating the entries $W_{ij}$ with the readout weights $a_i$ through the canonical bijection
 $(\{1..n\}\times\{1..d\})\sqcup\{1..n\}\simeq\{1..nd+n\}$ \texttt{paramIndexEquiv}. Thus the coordinates of $W_{ij}$ and $a_i$ are respectively \texttt{paramIndexEquiv}$(\mathrm{Sum.inl}(i,j))$ and \texttt{paramIndexEquiv}$(\mathrm{Sum.inr}(i))$. $\operatorname{packParams}(W,a)$ is this flat vector; the two blocks are recovered by evaluating $\theta$ at those coordinates.
 The network written in the flat parameter is $\operatorname{netFromParams}(x,\theta)=f(x;\operatorname{unpackW}\theta,\operatorname{unpackA}\theta)$. Its two gradient blocks are
@@ -78,6 +88,7 @@ and $\operatorname{gradParams}(x,\theta)=\operatorname{packParams}(\operatorname
         NTK.packParams_unpack, NTK.continuous_packParams, NTK.inner_packParams,
         NTK.inner_packParams_packParams, NTK.norm_sq_sub_unpack}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:gradient}}
 $\operatorname{unpackW}(\operatorname{packParams}(W,a))=W$, $\operatorname{unpackA}(\operatorname{packParams}(W,a))=a$, and $\operatorname{packParams}(\operatorname{unpackW}\theta,\operatorname{unpackA}\theta)=\theta$. The map $(W,a)\mapsto\operatorname{packParams}(W,a)$ is continuous. Inner products and norms decompose over the two blocks:
 \begin{align*}
   \langle\operatorname{packParams}(W_1,a_1),\operatorname{packParams}(W_2,a_2)\rangle&=\sum_iw_{1,i}\cdot w_{2,i}+\sum_ia_{1,i}a_{2,i},\\
@@ -95,6 +106,7 @@ Direct from the definition of the index bijection.
   \lean{NTK.netFromParams_eq_normalized_sum, NTK.trainingOutputs_netFromParams_packParams,
         NTK.trainingResidual_netFromParams_packParams}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:gradient}}
 $\operatorname{netFromParams}(x,\theta)=n^{-1/2}\sum_i\operatorname{unpackA}(\theta)_i\,\varphi(\operatorname{unpackW}(\theta)_i\cdot x)$. The training outputs and the residual of $\operatorname{netFromParams}$ at $\operatorname{packParams}(W,a)$ equal
 $f_m(W,a)$ and $f_m(W,a)-y$.
 \end{lemma}
@@ -109,6 +121,7 @@ $f_m(W,a)$ and $f_m(W,a)-y$.
         NTK.unpackW_tangentFeature, NTK.unpackA_tangentFeature,
         NTK.outputJacobian_netFromParams_apply_W, NTK.outputJacobian_netFromParams_apply_a}
   \leanok
+\litsource{Li, (2.51)}
 If $\varphi$ is differentiable at every $w_i\cdot x$, then $\operatorname{netFromParams}(x,\cdot)$ is Fr\'echet differentiable at $\theta$ with gradient $\operatorname{gradParams}(x,\theta)$; hence the tangent feature is
 $\nabla_\theta f(x;\theta)=\operatorname{packParams}(\operatorname{gradW},\operatorname{gradA})$, with block equations $\operatorname{unpackW}(\nabla f)=\operatorname{gradW}$ and $\operatorname{unpackA}(\nabla f)=\operatorname{gradA}$. The entries of the output Jacobian are
 $J(\theta)_{\alpha,\mathrm{idxW}(i,j)}=\operatorname{gradW}(x^\alpha,\theta)_{ij}$ and $J(\theta)_{\alpha,\mathrm{idxA}(i)}=\operatorname{gradA}(x^\alpha,\theta)_i$.
@@ -145,6 +158,7 @@ $\operatorname{gradW}_i\cdot(w_i-w_{0,i})=n^{-1/2}a_i\varphi'(w_{0,i}\cdot x)\,(
   \uses{thm:ntktl:gradient, thm:ntkgf:kineticEnergy}
   \lean{NTK.forwardGF_readout_hasDerivAt, NTK.forwardGF_inputWeight_hasDerivAt}
   \leanok
+\litsource{Li, (2.54)}
 Along a forward gradient flow of the MSE loss of the two-layer network, at every positive time (with $\varphi$ differentiable at the pre-activations),
 \[
   \partial_ta_i=-\frac1{m\sqrt n}\sum_\alpha r^\alpha\,\varphi(w_i\cdot x^\alpha),\qquad
@@ -164,6 +178,7 @@ By Theorem~\ref{thm:ntkgf:kineticEnergy}, $\partial_t\theta_k=-\frac1m\sum_\alph
         NTK.outputJacobian_netFromParams_frobenius_norm_sq,
         NTK.outputJacobian_sub_frobenius_norm_sq}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:jacobianLipschitz}}
 The squared Frobenius norm of the output Jacobian is the coordinate energy $\sum_{\alpha,k}J_{\alpha k}^2$ and splits over the hidden and readout blocks:
 $\|J(\theta)\|^2=\sum_{\alpha,i,j}\operatorname{gradW}(x^\alpha,\theta)_{ij}^2+\sum_{\alpha,i}\operatorname{gradA}(x^\alpha,\theta)_i^2$. Likewise
 $\|J(\theta_1)-J(\theta_2)\|^2$ is the sum of the squared differences of the two gradient blocks.
@@ -176,6 +191,7 @@ $\|J(\theta_1)-J(\theta_2)\|^2$ is the sum of the squared differences of the two
   \uses{def:ntkgf:jacobian, thm:ntktl:gradient}
   \lean{NTK.empiricalNTKMatrix_netFromParams_apply, NTK.empiricalNTKMatrix_netFromParams_eq_neuron_sum}
   \leanok
+\litsource{Li, (2.52), (2.53); Exercise~4 of Section~2.6, (2.91)}
 The empirical NTK matrix of $\operatorname{netFromParams}$ splits into an input-weight Gram matrix and a readout Gram matrix,
 \[
   K_{\alpha\beta}(\theta)=\sum_i\operatorname{gradW}(x^\alpha,\theta)_i\cdot\operatorname{gradW}(x^\beta,\theta)_i+\sum_i\operatorname{gradA}(x^\alpha,\theta)_i\operatorname{gradA}(x^\beta,\theta)_i,
@@ -200,6 +216,7 @@ $\operatorname{gradA}(x^\alpha)_i\operatorname{gradA}(x^\beta)_i=\frac1n\varphi(
         NTK.empiricalNTKMatrix_netFromParams_scaled_dataset_of_seq,
         NTK.empiricalNTKMatrix_netFromParams_scaled_dataset_of_seq_matrix}
   \leanok
+\litsource{Li, (2.52), (2.53), with the factor $n_0^{-1/2}$ written out}
 On the scaled input $x/\sqrt d$: $f(x/\sqrt d;\theta)=n^{-1/2}\sum_ia_i\varphi\bigl((w_i\cdot x)/\sqrt d\bigr)$, $\operatorname{gradW}(x/\sqrt d,\theta)_{ij}=n^{-1/2}d^{-1/2}a_i\varphi'(\cdot)x_j$ and $\operatorname{gradA}=n^{-1/2}\varphi(\cdot)$, and
 \[
   K_{\alpha\beta}(\theta)=\frac1n\sum_i\Bigl[\varphi\bigl(\tfrac{w_i\cdot x^\alpha}{\sqrt d}\bigr)\varphi\bigl(\tfrac{w_i\cdot x^\beta}{\sqrt d}\bigr)+a_i^2\,\varphi'\bigl(\tfrac{w_i\cdot x^\alpha}{\sqrt d}\bigr)\varphi'\bigl(\tfrac{w_i\cdot x^\beta}{\sqrt d}\bigr)\tfrac{x^\alpha\cdot x^\beta}{d}\Bigr].
@@ -242,6 +259,7 @@ In this chapter $d$ is held fixed while $n\to\infty$, so the scaling is not need
   \uses{def:ntktl:network}
   \lean{NTK.limitingCovariance, NTK.limitingFullNTKMatrix}
   \leanok
+\litsource{Li, (2.4) for the covariance and (2.53) for the limiting NTK}
 For inputs $X$ and an activation $\varphi$, the limiting (NNGP) covariance is $\Phi_{\alpha\beta}(\varphi;X)=\mathbb E_{w\sim\mathcal N(0,I_d)}[\varphi(w\cdot x^\alpha)\varphi(w\cdot x^\beta)]$. With $\tilde X=X/\sqrt d$ the
 \emph{limiting full NTK matrix} of the two-layer network is
 \[
@@ -255,6 +273,7 @@ where $\odot$ is the entrywise (Hadamard) product. Entrywise $K_{\infty,\alpha\b
   \lean{NTK.limitingFullNTKMatrix_apply, NTK.limitingFullNTKMatrix_eq_add_hadamard,
         NTK.limitingFullNTKMatrix_posSemidef}
   \leanok
+\litsource{Li, proof of Theorem~2.20, Step~1, the positive semidefiniteness of $K$; it is proved there from the finite-width kernels}
 $K_\infty$ equals $\Phi(\varphi;\tilde X)+\Phi(\varphi';\tilde X)\odot(\tilde X\tilde X^\top)$, and is positive semidefinite (in particular symmetric) if $\varphi,\varphi'$ are measurable with Gaussian second moments along every row.
 \end{theorem}
 
@@ -274,6 +293,7 @@ An earlier version stated, as a separate formalized fact, that $K_\infty$ is sym
   \lean{NTK.limitingCovariance_posDef_of_ae_independent,
         NTK.limitingFullNTKMatrix_posDef_of_ae_independent}
   \leanok
+\litsource{No source found for this form; compare Li, Remark~2.23, and Jacot et al.\ (arXiv:1806.07572), Proposition~2}
 Call the features $w\mapsto\varphi(w\cdot\tilde x^\alpha)$ \emph{independent modulo Gaussian-null sets} if no nontrivial combination $\sum_\alpha u_\alpha\varphi(w\cdot\tilde x^\alpha)$ vanishes for almost every Gaussian $w$.
 Then $\Phi(\varphi;\tilde X)$ is positive definite, hence so is $K_\infty$. (The inputs $x^\alpha$ are then also pairwise distinct; this consequence is not formalized, see the remark below.)
 \end{theorem}
@@ -328,6 +348,7 @@ An earlier version also formalized the consequence ``the inputs $x^\alpha$ are p
         NTK.fullNTKMatrix_scaled_dataset_tendsto_limitingFullNTKMatrix,
         NTK.empiricalNTKMatrix_netFromParams_scaled_dataset_tendsto_limitingFullNTKMatrix}
   \leanok
+\litsource{Li, proof of Theorem~2.20, Step~1, (2.52), (2.53)}
 Let $g_{\alpha\beta}(w,a)=\varphi(w\cdot x^\alpha)\varphi(w\cdot x^\beta)+a^2\varphi'(w\cdot x^\alpha)\varphi'(w\cdot x^\beta)(x^\alpha\cdot x^\beta)$ be the single-neuron NTK summand. If $\varphi,\varphi'$ are measurable with integrable products against the Gaussian
 (for instance if they are in $L^2$ along the rows), then $g_{\alpha\beta}$ is measurable, integrable and (given $L^2$ products) square integrable for the single-neuron law, with
 \[
@@ -358,6 +379,7 @@ An earlier version listed two further integrability facts as formalized: integra
   \lean{NTK.outputJacobian_netFromParams_norm_sq_le_readout_energy,
         NTK.outputJacobian_netFromParams_norm_sq_le, NTK.outputJacobian_netFromParams_norm_sq_le_energies}
   \leanok
+\litsource{No source found for this form; compare Lee et al., Lemma~2, (S99), second line}
 Let $J(\theta)$ be the output Jacobian of Definition~\ref{def:ntkgf:jacobian}. Suppose $|\varphi|\le C_0$ and $|\varphi'|\le C_1$. Then
 \[
   \|J(\theta)\|^2\le mC_0^2+\Bigl(C_1^2\sum_{\alpha,j}x^\alpha_j{}^2\Bigr)\cdot\frac1n\sum_ia_i^2 .
@@ -375,6 +397,7 @@ By Lemma~\ref{lem:ntktl:jacobianNorm}, $\|J\|^2=\sum_{\alpha,i}\frac1n\bigl(\var
   \lean{NTK.outputJacobian_netFromParams_frobenius_norm_concentration,
         NTK.outputJacobian_netFromParams_frobenius_norm_concentration_of_L2}
   \leanok
+\litsource{Compare Lee et al., Lemma~2, (S99), second line; here with an explicit constant for two layers}
 Let $\varphi$ be differentiable with $|\varphi'|\le C_1$, and let $\delta>0$. Under the Gaussian initialization, with probability at least $1-\delta$, uniformly in the width $n\ge1$:
 \begin{enumerate}
   \item if $|\varphi|\le C_0$,
@@ -431,6 +454,7 @@ In both items the bound does not depend on the width $n$, since $\mathbb E[R_n]$
         NTK.norm_trainingOutputs_netFromParams_sub_linearization_le,
         NTK.abs_netFromParams_sub_linearization_le, NTK.norm_gradParams_sub_le}
   \leanok
+\litsource{Compare Lee et al., Lemma~2, (S99), first line; here with the factor $n^{-1/2}$, see Remark~\ref{rem:ntktl:jacobian-factor}}
 Let $\varphi$ be $C_1$-Lipschitz with $|\varphi'|\le C_1$ and $\varphi'$ $C_2$-Lipschitz, and let $R$ bound the readout weights of $\theta_1$. Then
 \[
   \|J(\theta_1)-J(\theta_2)\|_{\mathrm F}\le\frac{K}{\sqrt n}\,\|\theta_1-\theta_2\|,\qquad
@@ -453,6 +477,14 @@ $(w_1\cdot x-w_2\cdot x)^2\le\|w_1-w_2\|^2\|x\|^2$, together with $(u+v)^2\le2u^
 Theorem~\ref{thm:ntkgf:taylor} with $L=K/\sqrt n$ (on the ball where the readout weights at the base point are bounded by $R$). The single-input statements are the case of a one-point dataset, whose Jacobian is the row $\nabla f(x;\theta)$.
 \end{proof}
 
+\begin{remark}[The width factor in the source]\label{rem:ntktl:jacobian-factor}
+  Lemma~2 of Lee et al., (S99), is stated for the NTK parameterization as $\|J(\theta)-J(\tilde\theta)\|_{\mathrm F}\le K\|\theta-\tilde\theta\|$,
+  without a factor $n^{-1/2}$. In this parameterization the parameters move by an amount of order one, (S97), so the printed bound does not by itself
+  give the rate $n^{-1/2}$ of the kernel in (S98). Theorem~\ref{thm:ntktl:jacobianLipschitz} contains the factor $n^{-1/2}$. Its constant depends on a
+  bound $R$ for the readout weights, and $R$ is of order $\sqrt{\log n}$ at a Gaussian initialization. This is the origin of the factor $\sqrt{\log n}$ in Theorem~\ref{thm:ntktl:globalEvent};
+  the argument by neuron averages in Theorem~\ref{thm:ntktl:driftRate} removes it.
+\end{remark}
+
 
 \section{Concentration of the empirical NTK at initialization}\label{sec:ntktl:ntkConcentration}
 
@@ -463,6 +495,7 @@ In this section $\varphi$ is differentiable, $\varphi'$ is measurable, and the $
   \lean{NTK.chebyshev_entrywise_empiricalNTKMatrix, NTK.chebyshev_matrix_empiricalNTKMatrix,
         NTK.tendsto_initMeasure_empiricalNTKMatrix_ge_eps}
   \leanok
+\litsource{No source found for this form; quantitative version of Li, proof of Theorem~2.20, Step~1}
 Let $K_n$ be the empirical NTK matrix on the scaled dataset at $\theta_0=\operatorname{packParams}(W,a)$ with $(W,a)\sim\mu_{n,d}$.
 \begin{enumerate}
   \item For every entry and every $c>0$, $\Pr\bigl[|K_{n,\alpha\beta}-K_{\infty,\alpha\beta}|\ge c\bigr]\le\dfrac{\operatorname{Var}(g_{\alpha\beta})}{n\,c^2}\le\dfrac{\mathbb E[g_{\alpha\beta}^2]}{n\,c^2}$.
@@ -484,6 +517,7 @@ For (2) note that $\|A\|_{\mathrm F}\ge\varepsilon$ forces some entry to be at l
         NTK.chebyshev_matrix_empiricalNTKMatrix_spectral_gap_failure,
         NTK.tendsto_initMeasure_initial_spectral_gap_failure}
   \leanok
+\litsource{Li, Remark~2.23, (2.62), with an explicit gap and rate}
 Suppose $K_\infty-\lambda_\infty I\succeq0$ with $\lambda_\infty>0$. If $\|K_n-K_\infty\|\le\lambda_\infty/2$ then $K_n$ satisfies the Rayleigh--Ritz condition with parameter $\lambda_\infty/2$. Consequently the probability that the initial empirical NTK matrix fails the Rayleigh--Ritz bound with parameter
 $\lambda_\infty/2$ is $O(1/n)$ and tends to $0$ as $n\to\infty$.
 \end{theorem}
@@ -501,6 +535,7 @@ $K_\infty$ satisfies the Rayleigh--Ritz condition with parameter $\lambda_\infty
   \lean{NTK.measurable_empiricalNTKMatrix_netFromParams_packParams,
         NTK.measurableSet_empiricalNTKMatrix_dist_ge}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:ntkChebyshev}}
 For differentiable $\varphi$ with measurable $\varphi'$, the empirical NTK matrix is a measurable function of the initialization $(W,a)$, and for every matrix $K$ and $\varepsilon$ the event $\{\|K_n-K\|\ge\varepsilon\}$ is measurable.
 \end{lemma}
 
@@ -510,6 +545,7 @@ For differentiable $\varphi$ with measurable $\varphi'$, the empirical NTK matri
         NTK.tendstoInDistribution_joint_initial_residual_empiricalNTK,
         NTK.exists_initial_residual_radius}
   \leanok
+\litsource{Li, Theorem~2.3, (2.8), for the residual; the joint law with the kernel follows from it and (2.53) by Theorem~\ref{thm:ntkf:slutsky}}
 On the scaled dataset, the initial training residual $r_n(0)=f_m(W,a)-y$ converges in distribution as $n\to\infty$ to $G-y$ with $G\sim\mathcal N\bigl(0,\Phi(\varphi;\tilde X)\bigr)$. The pair $(r_n(0),K_n(0))$ converges in distribution to $(G-y,K_\infty)$, where $K_\infty$ is deterministic.
 Moreover, for every $\varepsilon>0$ there is a single deterministic radius $R\ge0$, valid for all widths, with $\Pr\bigl[\|r_n(0)\|>R\bigr]\le\varepsilon$ for all $n$.
 \end{theorem}
@@ -528,6 +564,7 @@ $K_n(0)\to K_\infty$ in probability (Theorem~\ref{thm:ntktl:ntkChebyshev}) and $
   \uses{thm:ntktl:jacobianConcentration, lem:ntkf:measureAlgebra, lem:ntkf:subGaussTail}
   \lean{NTK.exists_measurableSet_initial_jacobian_and_readout_bounds}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:kernelFreezeGaussian}}
 Assume $\varphi$ is differentiable with $\varphi,\varphi'$ measurable, $\delta\in(0,1]$, $M_0$ is such that $\Pr[\|J(\theta_0)\|\le M_0]\ge1-\delta$. Then there is a measurable event $E$ of probability at least $1-2\delta$ on which both
 $\|J(\theta_0)\|\le M_0$ and every readout weight satisfies $|a_i|\le\sqrt{2\log(2n/\delta)}$.
 \end{lemma}
@@ -545,6 +582,7 @@ Intersect with the Jacobian event using Lemma~\ref{lem:ntkf:measureAlgebra}(1).
         NTK.lazy_training_global_bounds_of_initial_jacobian_and_readout_bounds,
         NTK.freeze_bound_of_initial_jacobian_and_readout_bounds}
   \leanok
+\litsource{No source found for this form; compare Lee et al., Lemma~2, (S99)}
 Suppose at $\theta_0=\operatorname{packParams}(W,a)$ the initial Jacobian norm is at most $M_0$ and all readout weights are at most $R_0=\sqrt{2\log(2n/\delta)}$. Then on the closed ball of radius $r$ around $\theta_0$, the output Jacobian is $M$-bounded and
 $L_J$-Lipschitz relative to $\theta_0$ for any $M\ge M_0+L_Jr$ and $L_J$ at least the Lipschitz constant of Theorem~\ref{thm:ntktl:jacobianLipschitz} with $R=R_0+r$. Consequently, for any forward gradient flow from $\theta_0$ and any constants satisfying the
 relations of Theorem~\ref{thm:ntkgf:lazyDisplacement}, for all $t\ge0$ the flow stays within $C$ of $\theta_0$, the kernel satisfies the Rayleigh--Ritz bound with parameter $\lambda_0/2$, drifts by at most $(2ML_J)C$, and the residual and loss decay exponentially;
@@ -562,6 +600,7 @@ Theorem~\ref{thm:ntkgf:lazyGlobal} then applies verbatim.
   \uses{thm:ntktl:ballBounds, lem:ntktl:goodEvent}
   \lean{NTK.lazy_training_kernel_freeze_bound_of_gaussian_init}
   \leanok
+\litsource{Compare Lee et al., Theorem~G.4, (S97), (S98), for gradient descent; here for gradient flow and two layers, with explicit constants}
 Let $\varphi$ be differentiable and bounded with bounded Lipschitz derivative, $\delta\in(0,1]$. With probability at least $1-2\delta$ over the Gaussian initialization $(W,a)$, the following holds at $\theta_0=\operatorname{packParams}(W,a)$: for any gradient flow from $\theta_0$ with initial gap $\lambda_0$, and any radius $r$, target $C<r$, Jacobian bound $M$ and
 Lipschitz constant $L_J$ satisfying the relations of Theorem~\ref{thm:ntkgf:lazyDisplacement} and dominating the concrete constants of Theorems~\ref{thm:ntktl:jacobianConcentration} and~\ref{thm:ntktl:jacobianLipschitz}, the empirical NTK matrix drifts by at most $(2ML_J)C$ for all $t\ge0$. No free hypothesis on the displacement or on a Lipschitz bound remains.
 \end{theorem}
@@ -578,6 +617,7 @@ Take the event of Lemma~\ref{lem:ntktl:goodEvent}; on it apply Theorem~\ref{thm:
 \begin{definition}[Smooth activation]\label{def:ntktl:smoothActivation}
   \lean{NTK.SmoothActivation}
   \leanok
+\litsource{Lee et al., Section~G, Assumption~4, (S38); Li, Theorem~2.20, has only ``sufficiently nice $\varphi$''}
 An activation $\varphi$ is \emph{smooth with constants $C_1,C_2$} if it is differentiable, $|\varphi'|\le C_1$ and $\varphi'$ is $C_2$-Lipschitz. No bound on the value of $\varphi$ is assumed: a bounded derivative already gives linear growth $|\varphi(z)|\le|\varphi(0)|+C_1|z|$,
 which is all Gaussian initialization needs.
 \end{definition}
@@ -587,6 +627,7 @@ which is all Gaussian initialization needs.
   \lean{NTK.activation_regularity_of_bounds, NTK.activation_memLp_two, NTK.activation_locallyLipschitz,
         NTK.tendsto_jacobianLipschitzScale}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:globalEvent}}
 For a smooth activation: $C_1,C_2\ge0$, $\varphi$ is $C_1$-Lipschitz, $\varphi'$ is measurable, $\varphi(w\cdot x)$ and $\varphi'(w\cdot x)$ are in $L^2$ of the Gaussian for every $x$, and $\varphi,\varphi'$ are locally Lipschitz.
 Moreover, at a fixed displacement radius $r$ the Jacobian-Lipschitz scale of Theorem~\ref{thm:ntktl:jacobianLipschitz} (evaluated with the readout bound $\sqrt{2\log(2n/\delta)}+r$) tends to $0$ as $n\to\infty$.
 \end{lemma}
@@ -604,6 +645,7 @@ $\sqrt{c_1(\log n)+c_2}/\sqrt n\to0$ since $\log n=o(n)$.
         NTK.exists_measurableSet_global_lazy_training_event,
         NTK.exists_kernel_freeze_event_of_positive_gap}
   \leanok
+\litsource{Compare Lee et al., Theorem~G.4, (S97), (S98), for gradient descent; here for gradient flow, with the additional factor $\sqrt{\log n}$, which Theorem~\ref{thm:ntktl:globalEventInvSqrt} removes}
 Let $\varphi$ be a smooth activation, $m,d\ge1$, and suppose $K_\infty-\lambda_\infty I\succeq0$ with $\lambda_\infty>0$. For every $\delta\in(0,1]$ and $\varepsilon>0$ there are a deterministic sequence $\mathrm{freezeRate}(n)\to0$ with $\mathrm{freezeRate}(n)\le K_0\sqrt{\log n/n}$ and a width $N$
 such that for every $n\ge N$ there is a \emph{measurable} event $E$ of $\mu_{n,d}$-probability at least $1-2\delta-2\varepsilon$ such that from every initialization in $E$, every forward gradient flow $\theta$ of the MSE loss satisfies, for all $t\ge0$:
 \begin{itemize}
@@ -629,6 +671,7 @@ $\lambda_0/2=\lambda_\infty/4$.
   \lean{NTK.global_positive_gap_lazy_training_limit,
         NTK.exists_kernel_freeze_event_of_positive_gap_of_confidence}
   \leanok
+\litsource{Compare Lee et al., Theorem~2.1, (17), the third quantity}
 Under the hypotheses of Theorem~\ref{thm:ntktl:globalEvent}, let $\theta_n(p)$ be forward gradient-flow trajectories for $\mu_{n,d}$-almost every initialization $p$. For every confidence $\eta\in(0,1]$ there are $\mathrm{freezeRate}(n)\to0$ with
 $\mathrm{freezeRate}(n)\le K_0\sqrt{\log n/n}$ and $N$ such that for $n\ge N$ there is a measurable event $E$ of probability at least $1-\eta$ on which, for almost every initialization, the conclusions of Theorem~\ref{thm:ntktl:globalEvent} hold for $\theta_n(p)$. In the single-confidence form, with probability at least $1-\eta$ every gradient flow keeps the empirical NTK within
 $\mathrm{freezeRate}(n)$ of its initial value for all $t\ge0$.
@@ -647,6 +690,7 @@ Apply Theorem~\ref{thm:ntktl:globalEvent} with $\delta=\varepsilon=\eta/4$.
         NTK.exists_finite_horizon_kernel_freeze_event,
         NTK.exists_finite_horizon_kernel_freeze_event_of_confidence}
   \leanok
+\litsource{Li, proof of Theorem~2.20, Step~2, (2.55), (2.56), in the form of a high-probability event}
 Let $\varphi$ be a smooth activation, $T\ge0$, $\delta\in(0,1]$ and $\varepsilon>0$. There are $R\ge0$, $C$, $M$, sequences $\mathrm{freezeRate},\mathrm{jacRate},\mathrm{taylorRate}\to0$ and $N$ such that for $n\ge N$ there is a measurable event $E$ of probability at least $1-2\delta-\varepsilon$ on which the initial residual satisfies $\|r(0)\|\le R$, all readout weights are at most
 $\sqrt{2\log(2n/\delta)}$, $\|J(\theta_0)\|\le M$, and every forward gradient flow from $\theta_0$ satisfies, for all $t\in[0,T]$,
 \begin{align*}
@@ -672,6 +716,7 @@ The $\sqrt{\log n}$ above comes from the \emph{maximum} readout weight. Replacin
 \begin{definition}[Per-neuron scales and moment]\label{def:ntktl:neuronMoment}
   \lean{NTK.neuronLipschitzScaleSq, NTK.neuronJacobianScaleSq, NTK.neuronMoment}
   \leanok
+\litsource{No source found for this form; compare the empirical second moments of (2.57), (2.58) in Li, proof of Theorem~2.20, Step~2}
 For a single neuron $(w,a)$ define the squared per-neuron Jacobian-Lipschitz scale (the coefficient of the neuron's squared displacement in the squared Jacobian-block variation), the squared per-neuron activation scale (an upper bound for $n$ times the squared Frobenius norm of the neuron's Jacobian block),
 and the per-neuron observable $\operatorname{neuronMoment}(w,a)$ whose empirical average controls the drift. It is a polynomial of degree four in $(\varphi(w\cdot x),a)$, hence integrable under Gaussian initialization as soon as $\varphi(w\cdot x)$ is square integrable.
 \end{definition}
@@ -681,6 +726,7 @@ and the per-neuron observable $\operatorname{neuronMoment}(w,a)$ whose empirical
   \lean{NTK.neuronLipschitzScaleSq_nonneg, NTK.neuronJacobianScaleSq_nonneg, NTK.neuronMoment_nonneg,
         NTK.measurable_neuronMoment, NTK.integrable_neuronMoment, NTK.exists_neuronMoment_event}
   \leanok
+\litsource{No source found for this form; it is the claim ``these derivatives have bounded empirical second moments'' in Li after (2.58)}
 The scales and the moment are nonnegative, the moment is measurable and integrable for the single-neuron law, and for every $\delta>0$ there is a width-independent threshold $\tau$ such that the empirical average $\frac1n\sum_i\operatorname{neuronMoment}(w_i,a_i)$ is at most $\tau$ on a measurable initialization event of probability at least $1-\delta$, for every width.
 \end{lemma}
 
@@ -695,6 +741,7 @@ Polynomials are measurable and integrable against Gaussians with finite moments;
   \lean{NTK.norm_restrictCoords_neuronCoords_le, NTK.neuron_block_energy_le,
         NTK.outputJacobian_sub_norm_sq_le_neuron_sum, NTK.neuron_displacement_le}
   \leanok
+\litsource{Compare Li, (2.55), which bounds the average over the neurons only}
 If the flow stays within $C$ of $\theta_0$ and the residual decays as $\|r(t)\|\le Re^{-\nu t}$, then neuron $i$ moves at most $b_iR/(m\nu)$, where $b_i^2=2n^{-1}(Q_i+C^2\Lambda_i^2)$ and $Q_i,\Lambda_i^2$ are the per-neuron scales at initialization. Moreover the squared Jacobian variation is a sum over neurons,
 $\|J(\theta)-J(\theta_0)\|^2\le\sum_i(\text{block variation of neuron }i)$.
 \end{theorem}
@@ -711,6 +758,7 @@ The sum formula for the squared Jacobian variation is a regrouping of the sum of
   \uses{thm:ntktl:neuronDisplacement, thm:ntkgf:kernelLipschitz, lem:ntktl:neuronMomentProps}
   \lean{NTK.kernel_drift_le_of_neuron_moments}
   \leanok
+\litsource{Li, proof of Theorem~2.20, Step~2, (2.56)--(2.58), the bound $O_P(n^{-1/2})$; here uniform in time under exponential decay}
 Let $\theta$ be a gradient flow from $\theta_0$ for the two-layer MSE loss, staying within $C$ of $\theta_0$ with residual decaying as $\|r(t)\|\le Re^{-\nu t}$ and output Jacobian bounded by $M$ along the flow and at $\theta_0$. If the empirical average of $\operatorname{neuronMoment}$ at initialization is at most $\tau$, then for all $t\ge0$
 \[
   \|K(\theta(t))-K(\theta_0)\|\le\frac{2M\,(R/(m\nu))\sqrt{2(1+C^2)\tau}}{\sqrt n}.
@@ -729,6 +777,7 @@ Inserting this, the sum is controlled by the \emph{empirical average over neuron
   \lean{NTK.exists_measurableSet_global_lazy_training_event_inv_sqrt_width,
         NTK.global_positive_gap_lazy_training_limit_inv_sqrt_width}
   \leanok
+\litsource{Lee et al., Theorem~2.1, (17), the third quantity, for networks with two layers; compare Theorem~G.4, (S98), for gradient descent}
 Under the hypotheses of Theorem~\ref{thm:ntktl:globalEvent}, the same conclusions hold with $\mathrm{freezeRate}(n)\le K_0/\sqrt n$ (no logarithm) on a measurable event of probability at least $1-3\delta-2\varepsilon$; in the in-probability form with confidence $\eta\in(0,1]$, the same improvement at confidence $1-\eta$.
 \end{theorem}
 
@@ -748,6 +797,7 @@ The theorems above are a priori estimates for any forward gradient flow. We now 
   \uses{lem:ntkf:locLip, thm:ntktl:gradient}
   \lean{NTK.gradient_mseLoss_netFromParams_apply, NTK.locallyLipschitz_neg_gradient_mseLoss_netFromParams}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:flowExists}}
 The coordinates of $-\nabla L$ for the two-layer network are expressed through the hidden and readout blocks as finite sums of products of locally Lipschitz functions of the packed parameters (using $\varphi,\varphi'$ locally Lipschitz); hence the field $\theta\mapsto-\nabla L(\theta)$ is locally Lipschitz.
 \end{lemma}
 
@@ -762,6 +812,7 @@ By Theorem~\ref{thm:ntktl:coordinateFlow}, each coordinate of $-\nabla L$ is $-\
   \lean{NTK.exists_forwardGradientFlow, NTK.forwardGradientFlow_unique,
         NTK.exists_forwardGradientFlow_family}
   \leanok
+\litsource{No source found for this form; Li, (2.38), assumes the flow without a proof of existence}
 Let $\varphi$ be a smooth activation and fix $n,d,m$ and a dataset. There is a map $\Phi$ such that $\Phi(\theta_0)$ is a forward gradient flow of the MSE loss from $\theta_0$, jointly continuous in $(\theta_0,t)$. Two forward gradient flows from the same initialization agree for all $t\ge0$. There is a family
 $\theta_n(p)$ such that for every width $n$ and every initialization $p$, $\theta_n(p)$ is a forward gradient flow started at $\operatorname{packParams}(p)$, and each fixed-time evaluation is continuous, hence measurable, in $p$. Nothing is asserted for negative times, where solutions can blow up.
 \end{theorem}
@@ -779,6 +830,7 @@ continuity in the initial condition is part of Theorem~\ref{thm:ntkf:forwardFlow
   \uses{def:ntktl:smoothActivation, thm:ntktl:posDef, thm:ntkf:spectralGap}
   \lean{NTK.exists_positive_gap_of_feature_independence}
   \leanok
+\litsource{No source found for this form; compare Li, Remark~2.23, and Jacot et al.\ (arXiv:1806.07572), Proposition~2}
 For a smooth activation, if the scaled features are independent modulo Gaussian-null sets, then $K_\infty$ is positive definite and there is $\lambda_\infty>0$ with $K_\infty-\lambda_\infty I\succeq0$.
 \end{theorem}
 
@@ -795,6 +847,7 @@ Positive definiteness is Theorem~\ref{thm:ntktl:posDef} (the smoothness supplies
         NTK.gradientFlow_global_positive_gap_lazy_training_limit_inv_sqrt_width,
         NTK.gradientFlow_global_lazy_training_limit_of_feature_independence}
   \leanok
+\litsource{Li, Theorem~2.20, (2.49), (2.50); Lee et al., Theorem~2.2, for the limit laws}
 For a smooth activation, the constructed family of trajectories (defined for every width and every initialization, measurable in the initialization) satisfies all the conclusions of the preceding sections with no trajectory hypothesis:
 \begin{enumerate}
   \item (finite horizon, no gap) kernel stationarity in probability on every $[0,T]$, and at every fixed $t\ge0$ the trained residual and predictions converge in distribution to $\exp(-\tfrac tmK_\infty)(G-y)$ and $y+\exp(-\tfrac tmK_\infty)(G-y)$, $G\sim\mathcal N(0,\Phi(\varphi;\tilde X))$;
@@ -819,6 +872,7 @@ Theorem~\ref{thm:ntktl:gapFromIndependence}.
         NTK.tendsto_measure_exists_gt_of_eventually_good_events,
         NTK.tendsto_measure_exists_gt_of_good_events}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:finiteHorizonLimits}}
 Let $\mu_n$ be probability measures, $\mathrm{Good}_n(p)$ a property holding almost surely, and $D_n(p,t)\ge0$. Fix $\varepsilon_0>0$. Suppose for every confidence $c>0$ and all large $n$ there is a measurable event $E$ with $\mu_n(E^c)\le c$ on which $D_n(p,t)\le\varepsilon_0$ for all $t\in S$ whenever $\mathrm{Good}_n(p)$.
 Then $\mu_n\{p:\exists t\in S,\ D_n(p,t)>\varepsilon_0\}\to0$ (outer measure; the bad set need not be measurable). The special case in which the good event forces $D_n(p,t)\le\rho(n)$ for a fixed sequence $\rho\to0$ is the shared endgame of the kernel, Jacobian and linearization drift theorems below.
 \end{lemma}
@@ -833,6 +887,7 @@ The bad set is contained in $E^c$ up to a null set, whose measure is at most $c$
   \lean{NTK.tendsto_measure_kernel_drift_finite_horizon, NTK.tendsto_measure_jacobian_drift_finite_horizon,
         NTK.tendsto_measure_linearization_error_finite_horizon}
   \leanok
+\litsource{Li, Theorem~2.20, (2.49), and its proof, Step~2, for the kernel; compare Lee et al., Theorem~2.1, (17), for the linearization}
 Let $\theta_n(p)$ be forward gradient flows for almost every initialization, $T\ge0$ and $\varepsilon_0>0$. Then the probabilities that, somewhere on $[0,T]$,
 (i) the empirical NTK drifts from its initial value by more than $\varepsilon_0$,
 (ii) the output Jacobian $J(\theta(t))$ moves by more than $\varepsilon_0$ from $J(\theta(0))$ in Frobenius norm,
@@ -851,6 +906,7 @@ Theorem~\ref{thm:ntktl:finiteHorizonEvent} gives, for every confidence, a measur
   \lean{NTK.tendsto_measure_jacobian_drift_global_positive_gap,
         NTK.tendsto_measure_linearization_error_global_positive_gap}
   \leanok
+\litsource{Lee et al., Theorem~2.1, (17), for networks with two layers and without the rate}
 Suppose $K_\infty-\lambda_\infty I\succeq0$ with $\lambda_\infty>0$ and the trajectories are gradient flows for almost every initialization. For every $\varepsilon_0>0$, $\Pr\bigl[\sup_{t\ge0}\|J(\theta(t))-J(\theta(0))\|>\varepsilon_0\bigr]\to0$ and
 $\Pr\bigl[\sup_{t\ge0}\|f(\theta(t))-f(\theta(0))-J(\theta(0))(\theta(t)-\theta(0))\|>\varepsilon_0\bigr]\to0$: the nonlinear network stays within $o(1)$ of its initialization linearization for all time on the training inputs.
 \end{theorem}
@@ -867,6 +923,7 @@ The positive gap makes the residual decay exponentially, so the displacement bou
         NTK.tendsto_measure_test_linearization_error_finite_horizon,
         NTK.tendsto_measure_test_linearization_error_global_positive_gap}
   \leanok
+\litsource{Compare Lee et al., Theorem~2.1, (17), the first quantity; here the linearization is taken along the trained parameters}
 For a smooth activation and a test input $x$ (scaled by $1/\sqrt d$), if the readout weights of $\theta_0$ are bounded by $R$ and $\|\theta-\theta_0\|\le C$, then the network differs from its linearization at $\theta_0$ by at most $\frac{K_x(R)}{2\sqrt n}C^2$. With $R=R_0(n)=\sqrt{2\log(2n/\delta)}$ this rate tends to $0$. Hence for every $\varepsilon_0>0$
 \[
   \Pr\Bigl[\exists t\in[0,T]:\ \bigl|f(x;\theta(t))-f(x;\theta(0))-\langle\nabla f(x;\theta(0)),\theta(t)-\theta(0)\rangle\bigr|>\varepsilon_0\Bigr]\to0,
@@ -889,6 +946,7 @@ The deterministic bound is Theorem~\ref{thm:ntktl:jacobianLipschitz}; the rate i
         NTK.tendstoInDistribution_trainingResidual_matrix_exp,
         NTK.tendstoInDistribution_trainingOutputs_matrix_exp}
   \leanok
+\litsource{Li, Theorem~2.20, (2.50), with (2.59); compare Lee et al., Theorem~2.2}
 Let $\theta_n(p)$ be gradient flows for almost every initialization, measurable in the initialization. At each fixed $t\ge0$ and for every $\varepsilon_0>0$,
 $\Pr\bigl[\|r_n(t)-\exp(-\tfrac tmK_\infty)r_n(0)\|\ge\varepsilon_0\bigr]\to0$ (no spectral gap), and the trained residual and predictions on the scaled dataset converge in distribution to
 \[
@@ -908,6 +966,7 @@ $(G,K)\mapsto\exp(-\frac tmK)(G-y)$, and the perturbation Lemma~\ref{lem:ntkf:sl
   \uses{thm:ntktl:ntkChebyshev, def:ntkgf:crossKernel, lem:ntkgf:crossKernelFormulas}
   \lean{NTK.scaled_snoc, NTK.tendsto_initMeasure_crossKernel_ge_eps}
   \leanok
+\litsource{Li, proof of Theorem~2.20, Step~1, (2.53), for the dataset with one more point}
 For a test input $x$ let $k_n(x)=k_{\theta_0}(x)$ be the initial cross-kernel vector of Definition~\ref{def:ntkgf:crossKernel}, $k_n(x)_\alpha=\langle\nabla f(x;\theta_0),\nabla f(x^\alpha;\theta_0)\rangle=(J(\theta_0)\nabla f(x;\theta_0))_\alpha$. Then $k_n(x)$ converges in probability to $k_\infty(x,X)_\alpha=K_\infty^{(X,x)}(\text{last},\alpha)$, the train--test entries of the limiting NTK of the extended dataset $(X,x)$.
 \end{theorem}
 
@@ -922,6 +981,7 @@ The cross-kernel is a row of the empirical NTK matrix of the extended dataset (L
   \lean{NTK.tendsto_measure_crossKernel_drift_finite_horizon,
         NTK.tendsto_measure_crossKernel_drift_global_positive_gap}
   \leanok
+\litsource{Li, proof of Theorem~2.20, Step~2, for the dataset with one more point}
 For a test input $x$, the cross-kernel vector $k_\theta(x)=J(\theta)\nabla_\theta f(x;\theta)$ stays within $\varepsilon_0$ of its initial value on $[0,T]$ with probability tending to $1$ (no spectral gap), and for all $t\ge0$ if $K_\infty\succeq\lambda_\infty I$ with $\lambda_\infty>0$.
 \end{theorem}
 
@@ -937,6 +997,7 @@ $\|\nabla f(x;\theta(0))\|$, which concentrates by Theorem~\ref{thm:ntktl:crossK
   \lean{NTK.tendsto_measure_test_prediction_finite_horizon,
         NTK.tendsto_measure_test_prediction_global_positive_gap}
   \leanok
+\litsource{Lee et al., (10), (11) for the formula and Theorem~2.1, (17), for the approximation}
 Let $\theta_n(p)$ be gradient flows for almost every initialization, let $K_\infty$ be invertible, $k_\infty=k_\infty(x,X)$ and $a=K_\infty^{-1}k_\infty$. For a test input $x$ let $f_t(x)$ be the trained output and $r_0=f_0(X)-y$ the initial residual. Then for every fixed $t\ge0$ and $\varepsilon_0>0$,
 \[
   \Pr\Bigl[\bigl|f_t(x)-\bigl(f_0(x)-a^\top\bigl(r_0-\exp(-\tfrac tmK_\infty)r_0\bigr)\bigr)\bigr|\ge\varepsilon_0\Bigr]\to0.
@@ -955,6 +1016,7 @@ or Theorem~\ref{thm:ntkgf:predictionUniform} (uniform in time), whose three erro
   \uses{thm:ntktl:testPrediction}
   \lean{NTK.test_prediction_kernel_interpolation_limit}
   \leanok
+\litsource{Lee et al., (10), (11) with $t\to\infty$ and Theorem~2.1, (17); compare Arora et al.\ (arXiv:1904.11955), Theorem~3.2}
 Under the hypotheses of the uniform part of Theorem~\ref{thm:ntktl:testPrediction}, the trained network converges, first as the width grows and then as time grows, to the ridgeless kernel-regression interpolant: for every $\varepsilon_0,c>0$ there is a time $T_0$ such that for all large $n$, with probability at least $1-c$,
 \[
   \Bigl|f_t(x)-\bigl(f_0(x)+k_\infty(x,X)^\top K_\infty^{-1}\bigl(y-f_0(X)\bigr)\bigr)\Bigr|\le\varepsilon_0\qquad\text{simultaneously for all }t\ge T_0 .

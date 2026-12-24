@@ -13,12 +13,20 @@ Everything in this chapter is formalized and fully proved. In particular Part~1 
 $d$ is the input dimension, $n$ the (hidden) width, $m$ the number of evaluation points $x^1,\dots,x^m$ (collected in $X$), and $\varphi$ the activation. $\gamma=\mathcal N(0,1)$.
 For a positive semidefinite matrix $\Sigma$, $\mathcal N(0,\Sigma)$ is the centred Gaussian with covariance $\Sigma$ (\texttt{multivariateGaussian}).
 
+\medskip\noindent\textbf{Sources.}
+In the source lines of this chapter, ``Li'' is M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5~September 2026 \cite{li2026scaling};
+``Lee et al.''\ is \emph{Wide Neural Networks of Any Depth Evolve as Linear Models Under Gradient Descent}, arXiv:1902.06720 \cite{lee2019wide}; numbers with S belong to its supplement.
+The deep network Gaussian process is also in J.~Lee et al.\ (arXiv:1711.00165) \cite{lee2018deep}.
+The paper of Cho and Saul \cite{cho2009kernel} was not available, and its numbers were not checked.
+``No source found'' means that the statement was looked for in these texts and not found; it does not mean that the statement is new.
+
 
 \section{Gaussian vector algebra}\label{sec:ntkdeep:gaussianAlgebra}
 
 \begin{theorem}[Linear images of Gaussian vectors, Proposition~2.8]\label{thm:ntkdeep:linearImage}
   \lean{NTK.real_inner_eq_dotProduct, ProbabilityTheory.map_mulVec_multivariateGaussian}
   \leanok
+\litsource{Li, Proposition~2.8}
 If $g\sim\mathcal N(\mu,S)$ with $S\succeq0$ and $A$ is a deterministic matrix, then $Ag\sim\mathcal N(A\mu,\,ASA^\top)$. The real inner product on a finite-dimensional Euclidean space is the dot product of the underlying coordinate vectors.
 \end{theorem}
 
@@ -31,6 +39,7 @@ The characteristic function of $Ag$ at $t$ is that of $g$ at $A^\top t$, namely 
   \uses{thm:ntkdeep:linearImage}
   \lean{ProbabilityTheory.map_toLp_dotProduct_pi_gaussianReal}
   \leanok
+\litsource{Li, Proposition~2.9, (2.20), and its extension to $m$ vectors}
 For $g\sim\mathcal N(0,I_n)$ and fixed vectors $u,v\in\mathbb R^n$, the pair $(g\cdot u,g\cdot v)$ is
 a bivariate centred Gaussian with covariance
 $\left(\begin{smallmatrix}u\cdot u&u\cdot v\\u\cdot v&v\cdot v\end{smallmatrix}\right)$.
@@ -47,6 +56,7 @@ The vector of projections is $Ug$ where $U$ has rows $u^\alpha$; apply Theorem~\
   \uses{thm:ntkdeep:projections}
   \lean{ProbabilityTheory.map_toLp_dotProduct_pi_pi_gaussianReal}
   \leanok
+\litsource{Li, Proposition~2.10, (2.21), and its extension to $m$ vectors}
 Let $W\in\mathbb R^{r\times n}$ have i.i.d.\ standard Gaussian entries and let $u^1,\dots,u^m\in\mathbb R^n$ be fixed. The row-indexed family $i\mapsto(W_i\cdot u^\alpha)_{\alpha\le m}$ consists of $r$ i.i.d.\ copies of the $m$-variate centred Gaussian with covariance $(u^\alpha\cdot u^\beta)_{\alpha\beta}$; for $m=2$ and a pair $u,v$ this is
 the statement that $i\mapsto(W_i\cdot u,W_i\cdot v)$ consists of $r$ i.i.d.\ copies of the bivariate Gaussian of Theorem~\ref{thm:ntkdeep:projections}.
 \end{theorem}
@@ -67,6 +77,7 @@ The rows of $W$ are i.i.d.\ $\mathcal N(0,I_n)$, so the pushforward of the produ
   \lean{NTK.map_gaussianReadoutMeasure_coord, NTK.iIndepFun_readoutWeights, NTK.map_gaussianInit_row,
         NTK.iIndepFun_inputWeights, NTK.indepFun_input_readout}
   \leanok
+\litsource{Li, (2.2)}
 Each readout coordinate $a_i$ has marginal $\gamma$ and the readout weights are mutually independent. Each input row $W_i$ has marginal $\mathcal N(0,I_d)$ and the rows are mutually independent. The family of input weights $W$ is independent of the readout weights $a$ under $\mu_{n,d}\;n\;d$.
 \end{lemma}
 
@@ -81,6 +92,7 @@ These are the standard properties of a product measure: marginals of a product a
         NTK.evalVector_measurable, NTK.inner_evalVector_continuous, NTK.inner_evalVector_measurable,
         NTK.evalSingle_joint_measurable, NTK.evalVector_joint_measurable}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdeep:conditionalNormality}}
 The network output $f(x;W,a)=n^{-1/2}\sum_ia_i\varphi(W_i\cdot x)$ is linear, hence continuous and measurable, in the readout weights $a$ for fixed $W$, and the inner products $\langle t,f_m(W,a)\rangle=\sum_\alpha t_\alpha f(x^\alpha;W,a)$ are continuous in $a$; if $\varphi$ is measurable, $f$ and $f_m$ are jointly measurable in $(W,a)$.
 \end{lemma}
 
@@ -90,6 +102,7 @@ The network output $f(x;W,a)=n^{-1/2}\sum_ia_i\varphi(W_i\cdot x)$ is linear, he
         NTK.prob_max_abs_gaussianReadout_ge_le, NTK.prob_forall_abs_gaussianReadout_le,
         NTK.initMeasure_forall_abs_readout_ge}
   \leanok
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:ntktl:goodEvent}}
 Let $\mathcal E_n(a)=\frac1n\sum_ia_i^2$ be the normalized readout energy. Then for $\delta>0$ and $n\ge1$,
 $\Pr[\mathcal E_n\le1/\delta]\ge1-\delta$. For every $\varepsilon\ge0$ and coordinate $i$, $\Pr[|a_i|\ge\varepsilon]\le2e^{-\varepsilon^2/2}$, and
 $\Pr[\exists i:|a_i|\ge\varepsilon]\le2n\,e^{-\varepsilon^2/2}$. Consequently (Gap~4b), for $\delta\in(0,1]$, with probability at least $1-\delta$ every readout weight satisfies
@@ -111,6 +124,7 @@ The lift to $\mu_{n,d}$ holds because the event depends only on the second facto
   \lean{NTK.measureReal_gaussianInit_activationEnergy_le, NTK.memLp_gaussianRow_comp_of_linear_growth,
         NTK.memLp_two_gaussianRow_mul_comp_of_linear_growth}
   \leanok
+\litsource{No source found for this form; sufficient conditions for the hypothesis (2.7) of Li, Theorem~2.3}
 (1) A measurable activation with $|\varphi(z)|\le A+B|z|$ has all Gaussian moments along a row: $\varphi(w\cdot x)\in L^p(\mathcal N(0,I_d))$ for all $p$, and a product $\varphi(w\cdot x)\varphi(w\cdot x')$ is in $L^2$.
 (2) If $\varphi(w\cdot x^\alpha)\in L^2$ for all $\alpha$ and $\sum_\alpha\mathbb E\varphi(w\cdot x^\alpha)^2\le\tau\delta$, then the activation energy $\frac1n\sum_i\sum_\alpha\varphi(W_i\cdot x^\alpha)^2$ is at most $\tau$ with probability at least $1-\delta$.
 \end{lemma}
@@ -128,6 +142,7 @@ The lift to $\mu_{n,d}$ holds because the event depends only on the second facto
   \uses{def:ntktl:network}
   \lean{NTK.projectionCoeff}
   \leanok
+\litsource{No source found for this form; notation for the proof of Theorem~\ref{thm:ntkdeep:conditionalNormality}}
 For $c\in\mathbb R^m$ and hidden unit $i$, $\psi_i:=\operatorname{projectionCoeff}\,n\,\varphi\,W\,X\,c\,i=\frac1{\sqrt n}\sum_\alpha c_\alpha\varphi(W_i\cdot x^\alpha)$.
 \end{definition}
 
@@ -137,6 +152,7 @@ For $c\in\mathbb R^m$ and hidden unit $i$, $\psi_i:=\operatorname{projectionCoef
         NTK.projectionCoeff_sq, NTK.sum_projectionCoeff_sq_eq_bilin, NTK.empiricalCovariance_isHermitian,
         NTK.empiricalCovariance_nonneg, NTK.empiricalCovariance_posSemidef}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdeep:conditionalNormality}}
 For every $c$: $\sum_\alpha c_\alpha f(x^\alpha;W,a)=\sum_ia_i\psi_i$ (Step~1); for measurable $\varphi$, $\psi_i$ is a measurable function of $W$ (Step~2: it is $\mathcal F$-measurable, $\mathcal F=\sigma(W)$); $\psi_i^2=\frac1n\sum_{\alpha,\beta}c_\alpha c_\beta\varphi(W_i\cdot x^\alpha)\varphi(W_i\cdot x^\beta)$; and (Step~4)
 \[
   \sum_i\psi_i^2=c^\top\Phi^{(n)}c .
@@ -155,6 +171,7 @@ Interchange the sums in $\sum_\alpha c_\alpha\frac1{\sqrt n}\sum_ia_i\varphi(W_i
         NTK.map_readout_inner_evalVector, NTK.charFun_readout_evalVector, NTK.exact_conditional_normality,
         NTK.isGaussian_conditional_output, NTK.isGaussianProcess_exact_conditional_output}
   \leanok
+\litsource{Li, (2.3)}
 Conditional on the input weights $W$ (the $\sigma$-algebra $\mathcal F$), the output vector under the readout distribution is an exact centred multivariate Gaussian,
 \[
   f_m(W,\cdot)\;\sim\;\mathcal N\bigl(0,\Phi^{(n)}\bigr).
@@ -173,6 +190,7 @@ Equivalently, each scalar projection $\sum_\alpha c_\alpha f(x^\alpha;W,a)$ is $
   \uses{thm:ntkdeep:conditionalNormality}
   \lean{NTK.integral_conditional_output_eq_zero, NTK.cov_conditional_output_eq_covariance}
   \leanok
+\litsource{Li, (2.3)}
 Under the conditional law of Theorem~\ref{thm:ntkdeep:conditionalNormality}, the mean of the output vector is $0$ and the covariance of $f(x^\alpha)$ and $f(x^\beta)$ is $\Phi^{(n)}_{\alpha\beta}$.
 \end{lemma}
 
@@ -183,6 +201,7 @@ Under the conditional law of Theorem~\ref{thm:ntkdeep:conditionalNormality}, the
   \uses{def:ntktl:shallowLimitingNTK}
   \lean{NTK.limitingCovariance, NTK.limitingCovariance_apply}
   \leanok
+\litsource{Li, (2.4); Theorem~2.3}
 $\Phi^{(\infty)}_{\alpha\beta}=\Phi_{\alpha\beta}(\varphi;X)=\int\varphi(w\cdot x^\alpha)\varphi(w\cdot x^\beta)\,d\mathcal N(0,I_d)(w)$ (Definition~\ref{def:ntktl:shallowLimitingNTK}).
 \end{definition}
 
@@ -191,6 +210,7 @@ $\Phi^{(\infty)}_{\alpha\beta}=\Phi_{\alpha\beta}(\varphi;X)=\int\varphi(w\cdot 
   \lean{NTK.measurable_cov_summand, NTK.integrable_cov_summand_of_memLp, NTK.empiricalCovariance_tendsto_integral,
         NTK.empiricalCovariance_tendsto_matrix_integral, NTK.empiricalCovariance_tendsto_limitingCovariance}
   \leanok
+\litsource{Li, (2.4)}
 Let $\varphi$ be measurable with $\varphi(w\cdot x^\alpha)\in L^2(\mathcal N(0,I_d))$ for every $\alpha$. For an infinite i.i.d.\ sequence of rows $w_0,w_1,\dots\sim\mathcal N(0,I_d)$, almost surely, as $n\to\infty$,
 \[
   \Phi^{(n)}_{\alpha\beta}=\frac1n\sum_{i<n}\varphi(w_i\cdot x^\alpha)\varphi(w_i\cdot x^\beta)\longrightarrow\Phi^{(\infty)}_{\alpha\beta},
@@ -211,6 +231,7 @@ entrywise and hence as matrices.
         NTK.sum_sum_mul_limitingCovariance_eq_integral_sq, NTK.sum_sum_mul_limitingCovariance_nonneg,
         NTK.limitingCovariance_nonneg, NTK.limitingCovariance_posSemidef}
   \leanok
+\litsource{Li, proof of Theorem~2.3, (2.9)}
 Under the hypotheses of Theorem~\ref{thm:ntkdeep:covarianceSLLN}, $\Phi^{(\infty)}$ is symmetric and positive semidefinite, with the expectation-of-square identity
 \[
   \sum_{\alpha,\beta}u_\alpha u_\beta\,\Phi^{(\infty)}_{\alpha\beta}=\mathbb E_w\Bigl[\Bigl(\sum_\alpha u_\alpha\varphi(w\cdot x^\alpha)\Bigr)^2\Bigr]\ge0 .
@@ -226,6 +247,7 @@ Expand the square and integrate term by term (all terms are integrable by Cauchy
   \uses{def:ntktl:init, def:ntktl:network}
   \lean{NTK.outputMeasure, NTK.outputMeasure_eq_map, NTK.isProbabilityMeasure_outputMeasure}
   \leanok
+\litsource{No source found for this form; notation for Theorem~\ref{thm:ntkdeep:nngpLimit}}
 For measurable $\varphi$, $\operatorname{outputMeasure}\;n\;d\;\varphi\;X$ is the law of $f_m(W,a)$ under $\mu_{n,d}\;n\;d$, a probability measure on $\mathbb R^m$.
 \end{definition}
 
@@ -238,6 +260,7 @@ For measurable $\varphi$, $\operatorname{outputMeasure}\;n\;d\;\varphi\;X$ is th
         NTK.tendsto_integral_charFun_infinitePi, NTK.tendsto_charFun_outputMeasure,
         NTK.tendsto_charFun_outputMeasure_eq_multivariateGaussian}
   \leanok
+\litsource{Li, the step from (2.4) to (2.5), and the proof of Theorem~2.3, conditional characteristic functions}
 For every $t\in\mathbb R^m$ and width $n$,
 \[
   \widehat{\operatorname{outputMeasure}}(t)=\mathbb E_W\bigl[\exp\bigl(-\tfrac12\,t^\top\Phi^{(n)}(W)\,t\bigr)\bigr],
@@ -263,6 +286,7 @@ Using the measure-preserving identification of the first $n$ rows of an infinite
   \lean{NTK.outputMeasure_tendsto_multivariateGaussian, NTK.tendstoInDistribution_evalVector,
         NTK.tendstoInDistribution_evalVector_scaled_dataset, NTK.tendstoInDistribution_initialResidual_evalVector}
   \leanok
+\litsource{Li, Theorem~2.3, (2.8)}
 Let $\varphi$ be measurable with $\varphi(w\cdot x^\alpha)\in L^2(\mathcal N(0,I_d))$ for every $\alpha$. As the width $n\to\infty$, the output vector $f_m=(f(x^1;\theta),\dots,f(x^m;\theta))^\top$ under $\mu_{n,d}\;n\;d$ converges in distribution, equivalently the output laws converge weakly, to the centred Gaussian
 \[
   f_m\xrightarrow{d}\mathcal N\bigl(0,\Phi^{(\infty)}\bigr)\qquad\text{in }\mathbb R^m .
@@ -280,6 +304,7 @@ The same holds on the scaled dataset $X/\sqrt d$ with $\Phi^{(\infty)}=\Phi(\var
   \uses{thm:ntkdeep:charFun}
   \lean{NTK.isTightMeasureSet_range_outputMeasure, NTK.isTightMeasureSet_range_outputMeasure_scaled_dataset}
   \leanok
+\litsource{No source found for this form; it follows from Theorem~\ref{thm:ntkdeep:nngpLimit}, and it is not the tightness in $C(K)$ of Li, Lemma~A.1}
 Under the hypotheses of Theorem~\ref{thm:ntkdeep:nngpLimit}, the set $\{\operatorname{outputMeasure}\;n\;d\;\varphi\;X:n\in\mathbb N\}$ is tight, also on the scaled dataset.
 \end{theorem}
 
@@ -297,6 +322,7 @@ Pointwise convergence of characteristic functions to a continuous limit implies 
         NTK.tendsto_charFun_map_projection_eq_gaussianReal, NTK.isProbabilityMeasure_map_projection,
         NTK.map_projection_tendsto_gaussianReal, NTK.tendstoInDistribution_projection}
   \leanok
+\litsource{Li, Exercise~2.1}
 For every fixed $u\in\mathbb R^m$, the scalar $S_n(u)=\sum_\alpha u_\alpha f(x^\alpha;\theta)$ converges in distribution to a centred univariate normal,
 \[
   S_n(u)\xrightarrow{d}\mathcal N\bigl(0,\,u^\top\Phi^{(\infty)}u\bigr).
@@ -321,6 +347,7 @@ The following concerns one layer-to-layer transition with general weight and bia
 \begin{definition}[Empirical and limiting layer covariance]\label{def:ntkdeep:layerCovariance}
   \lean{NTK.layerCovarianceSeq}
   \leanok
+\litsource{Li, (2.24), (2.29), (2.30) for $\sigma_w=1$, $\sigma_b=0$; compare Lee et al., (1), for the scales $\sigma_w,\sigma_b$}
 Given $H$, the empirical layer covariance is $\Sigma^{(\ell+1),(n)}_{\alpha\beta}=\sigma_b^2+\frac{\sigma_w^2}n\sum_jH_{j\alpha}H_{j\beta}$. For a covariance $K$ the \emph{covariance operator} is
 \[
   \mathcal C_\varphi(K)_{\alpha\beta}:=\sigma_b^2+\sigma_w^2\int\varphi(z_\alpha)\varphi(z_\beta)\,d\mathcal N(0,K)(z).
@@ -338,6 +365,7 @@ The recursive limiting kernel started from a base kernel $\Phi_0$ is $\Phi_{\ell
         NTK.limitingRecurrence_isHermitian_multivariate, NTK.limitingRecurrence_nonneg_multivariate,
         NTK.limitingRecurrence_posSemidef_multivariate}
   \leanok
+\litsource{Li, (2.26), and proof sketch of Theorem~2.13, (2.32), for $\sigma_w=1$, $\sigma_b=0$}
 (1) Conditional on $H$, the vector of next-layer preactivations is exactly $\mathcal N(0,\Sigma^{(\ell+1),(n)})$, and the empirical layer covariance is symmetric positive semidefinite.
 (2) If the previous-layer preactivation vectors $Z_j\sim\mathcal N(0,K)$ are i.i.d.\ and $\varphi$ is measurable with $\varphi(z_\alpha)\in L^2(\mathcal N(0,K))$, then almost surely, entrywise,
 \[
@@ -361,6 +389,7 @@ $(\sigma_bt\cdot\mathbf 1)^2+\sum_j(\frac{\sigma_w}{\sqrt n}\sum_\alpha t_\alpha
         NTK.tendsto_charFun_sequential_preactivation_multivariate,
         NTK.tendstoInDistribution_sequential_preactivation}
   \leanok
+\litsource{Li, Remark~2.14, the successive width limit; the original of Lee et al.\ (arXiv:1711.00165) cited there is compared only}
 Let $K\succeq0$, $\varphi$ measurable with $\varphi(z_\alpha)\in L^2(\mathcal N(0,K))$ for every $\alpha$. Let the previous layer be i.i.d.\ $\mathcal N(0,K)$ vectors $Z_j$, independent of $(w,b)$. Then the next-layer preactivation vector
 $\sigma_b\,b+\frac{\sigma_w}{\sqrt n}\sum_{j<n}w_j\,\varphi(Z_j)\in\mathbb R^m$ converges in distribution as $n\to\infty$ to $\mathcal N\bigl(0,\mathcal C_\varphi(K)\bigr)$.
 \end{theorem}
@@ -379,6 +408,7 @@ $\exp(-\frac12t^\top\mathcal C_\varphi(K)t)$, bounded by $1$ since $\Sigma^{(\el
   \uses{def:ntkdeep:layerCovariance, thm:ntkdeep:sequential}
   \lean{NTK.layerCovarianceSeq_posSemidef}
   \leanok
+\litsource{Li, (2.9), applied to each layer of (2.30)}
 If the base kernel $\Phi_0$ is positive semidefinite and $\varphi$ is measurable and square integrable against $\mathcal N(0,\Phi_\ell)$ for each $\ell$, then every $\Phi_\ell$ is positive semidefinite.
 \end{lemma}
 
@@ -391,6 +421,7 @@ Induct on $\ell$ using that $\mathcal C_\varphi$ preserves positive semidefinite
 \begin{lemma}[Independence across depth]\label{lem:ntkdeep:independenceDepth}
   \lean{NTK.indepFun_layer_history}
   \leanok
+\litsource{Li, the sentence after (2.25)}
 If the per-layer weight matrices $W_0,\dots,W_{L-1}$ are independent and identically initialized, then for every layer $\ell$ the matrix $W_\ell$ is independent of the history $(W_i)_{i<\ell}$ (the finite-width analogue of ``$W_\ell$ is independent of $\mathcal F_\ell$'').
 \end{lemma}
 
@@ -405,6 +436,7 @@ A family of independent coordinates is independent of any sub-family of other co
         NTK.conditional_preactivations_eq_pi,
         NTK.empirical_layer_covariance_posSemidef_multivariate}
   \leanok
+\litsource{Li, (2.26) and Definition~2.11, (2.22)}
 (1) Concatenating $n$ i.i.d.\ copies of an $m$-variate $\mathcal N(0,\Phi)$ (stacked $(\alpha,j)$) gives a Gaussian with Kronecker covariance $\Phi\otimes I_n$.
 (2) Conditional on the previous layer $H\in\mathbb R^{n\times m}$, the full width-$n'$ next-layer preactivation $\mathbf H_{\ell+1}\in\mathbb R^{mn'}$ with entries $\frac1{\sqrt n}\sum_kW_{jk}H_{k\alpha}$ is exactly $\mathcal N\bigl(0,\Phi^{(n)}_\ell\otimes I_{n'}\bigr)$, where $\Phi^{(n)}_{\ell,\alpha\beta}=\frac1n\sum_kH_{k\alpha}H_{k\beta}$.
 (3) Equivalently, conditionally on $H$ the new-neuron vectors $\bigl(\frac1{\sqrt n}\sum_kW_{jk}\varphi(H_k)\bigr)_{j\le n'}$ are i.i.d.\ centred Gaussians with common covariance $\frac1n\sum_k\varphi(H_k)\varphi(H_k)^\top$, which is positive semidefinite.
@@ -426,6 +458,7 @@ Part~(3) used to be backed by a dedicated lemma (Lean: \texttt{conditional\_prea
         NTK.memLp_activation_coordinate_of_polynomial_growth_of_nat,
         NTK.memLp_activation_product_of_polynomial_growth}
   \leanok
+\litsource{Li, proof sketch of Theorem~2.13, the last paragraph, ``polynomial growth \dots''}
 If $\varphi$ is measurable with $|\varphi(x)|\le C(1+|x|^p)$, then for every Gaussian $\mathcal N(0,K)$ and coordinate $\alpha$, $\varphi(z_\alpha)\in L^q$ for every finite $q$, and the product $\varphi(z_\alpha)\varphi(z_\beta)$ is in $L^2$.
 \end{lemma}
 
@@ -440,6 +473,7 @@ Gaussian measures have moments of every finite order, so $|\varphi(z_\alpha)|^q\
         NTK.conditional_empiricalCovariance_tendstoInMeasure_of_polynomial_growth,
         NTK.conditional_empiricalCovariance_tendstoInMeasure_layerCovarianceSeq}
   \leanok
+\litsource{Li, (2.27)--(2.29), and proof sketch of Theorem~2.13, (2.33)}
 For an i.i.d.\ sequence of conditional preactivation vectors $Z_j\sim\mathcal N(0,K)$ and a continuous $\varphi$ of polynomial growth, the activated empirical covariance converges in probability to the Gaussian covariance update of $K$:
 \[
   \frac1n\sum_{j<n}\varphi(Z_{j,\alpha})\varphi(Z_{j,\beta})\xrightarrow{\ \Pr\ }\int\varphi(z_\alpha)\varphi(z_\beta)\,d\mathcal N(0,K).
@@ -461,6 +495,7 @@ Theorem~\ref{thm:ntkf:slln} is stronger for a fixed conditioning realization). T
   \lean{NTK.deepPreactivation, NTK.deepPreactivation_congr_of_eqOn,
         NTK.deepPreactivation_eq_prefix}
   \leanok
+\litsource{Li, (2.17)--(2.19); one infinite population of weights serves all widths here}
 Let $W:\mathbb N\to\mathbb N\to\mathbb N\to\mathbb R$ be a single infinite population of i.i.d.\ standard Gaussian weights indexed by (layer, neuron, source neuron). The depth-$L$ preactivations $h_\ell(X^\alpha)_j$ are defined by
 \[
   h_0(\alpha)_j=\frac1{\sqrt d}\sum_{k<d}W_{0,j,k}\,x^\alpha_k,\qquad
@@ -474,6 +509,7 @@ and the output is $f_m(\theta)_\alpha=n^{-1/2}\sum_{j<n}a_j\,\varphi\bigl(h_{L-1
   \uses{def:ntkdeep:deepPreactivation, lem:ntkdeep:independenceDepth}
   \lean{NTK.map_infinitePi_input_preactivations, NTK.indepFun_deepLayer_history}
   \leanok
+\litsource{Li, the sentence after (2.25), and (2.26) for the input layer}
 (1) The infinite input-weight population, evaluated at the fixed inputs and normalized by $1/\sqrt d$, is an i.i.d.\ family of centred Gaussians with the base Gram covariance $(\Phi_0)_{\alpha\beta}=\frac1d\,x^\alpha\cdot x^\beta$.
 (2) For the layer population $\Omega=(\mathbb R^{\mathbb N\times\mathbb N})^L$ with product Gaussian measure, the weights $w_\ell$ of layer $\ell$ are independent of the history $(w_i)_{i<\ell}$.
 \end{lemma}
@@ -495,6 +531,7 @@ An earlier version of the deep-network definition and of this lemma also contain
         NTK.tendsto_matrixTail_of_tendsto_entrywise, MeasureTheory.tendstoInMeasure_comp_measurePreserving,
         MeasureTheory.tendsto_integral_of_tendstoInMeasure_of_bounded}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdeep:deepCovariance}}
 (1) (Continuous mapping to a constant) If $f_n\to y$ in probability and $g$ is continuous at $y$ (or continuous at $y$ relative to a set containing all the values of $f_n$), then $g\circ f_n\to g(y)$ in probability.
 (2) (Two-stage convergence) If $f_n$ is close in probability to $g_n$ ($\Pr[\mathrm{dist}(f_n,g_n)\ge\varepsilon]\to0$) and $g_n\to h$ in probability, then $f_n\to h$ in probability.
 (3) For matrix-valued sequences it suffices to prove the entrywise tail estimates.
@@ -513,6 +550,7 @@ Here \texttt{Matrix} receives its pseudo-(e)metric structure from the underlying
   \uses{def:ntkdeep:layerCovariance}
   \lean{NTK.abs_toEuclideanCLM_ofLp_le, NTK.continuousWithinAt_covarianceMap, NTK.continuousWithinAt_activationProductSq}
   \leanok
+\litsource{Li, proof sketch of Theorem~2.13, the continuity of $\mathcal C_\varphi$ (stated there without proof)}
 Let $\varphi$ be continuous with $|\varphi(x)|\le C(1+|x|^p)$. The map $K\mapsto\mathcal C(K)_{\alpha\beta}=\int\varphi(z_\alpha)\varphi(z_\beta)\,d\mathcal N(0,K)$ is continuous \emph{within the positive semidefinite cone} at every positive semidefinite $K_0$, including singular (rank-deficient) $K_0$. The same holds for the second-moment matrix
 $K\mapsto\int(\varphi(z_\alpha)\varphi(z_\beta))^2\,d\mathcal N(0,K)$.
 \end{theorem}
@@ -530,6 +568,7 @@ every coordinate of $K^{1/2}z$ is bounded by $\|K^{1/2}\|\,\|z\|$. Dominated con
         NTK.conditional_preactivations_infinite_eq_pi, NTK.conditional_deepPreactivation_succ_infinite_eq_pi,
         NTK.map_infinitePi_real_eq_gaussianReadoutMeasure, NTK.measurable_deepPreactivation}
   \leanok
+\litsource{Li, (2.26), and proof sketch of Theorem~2.13, (2.32), (2.33)}
 (1) (Base case) The empirical covariance of the input layer, $\frac1n\sum_{j<n}\varphi(h_0(\alpha)_j)\varphi(h_0(\beta)_j)$, converges in probability to $\Phi_1=\mathcal C_\varphi(\Phi_0)$, with $\Phi_0=\frac1d\,XX^\top$; in particular the layer-zero case of the deep recursion holds for the layer population.
 (2) (Conditional law) With all preceding populations fixed, a fresh infinite population produces an i.i.d.\ Gaussian next preactivation layer: the pushforward of the infinite Gaussian population restricted to the first $n$ rows and columns is the finite conditional layer law
 $\bigotimes_{j<n}\mathcal N\bigl(0,\tfrac1n\sum_k\varphi(H_k)\varphi(H_k)^\top\bigr)$, in particular for $h_{\ell+1}$ given the weights of layers $\le\ell$.
@@ -547,6 +586,7 @@ $\bigotimes_{j<n}\mathcal N\bigl(0,\tfrac1n\sum_k\varphi(H_k)\varphi(H_k)^\top\b
   \uses{lem:ntkdeep:freshLayer, thm:ntkdeep:covarianceContinuity, lem:ntkdeep:probTools, thm:ntkdeep:covariancePropagation}
   \lean{NTK.deepEmpiricalCovariance_tendstoInMeasure}
   \leanok
+\litsource{Li, Theorem~2.13, (2.31)}
 Let $\varphi$ be continuous with $|\varphi(x)|\le C(1+|x|^p)$. For every layer $\ell<L$, as the width $n\to\infty$, the empirical covariance of the layer-$\ell$ post-activations of the depth-$L$ network,
 $\Phi^{(n)}_\ell(\alpha,\beta)=\frac1n\sum_{j<n}\varphi(h_\ell(\alpha)_j)\varphi(h_\ell(\beta)_j)$, converges in probability to the deterministic recursive kernel $\Phi_{\ell+1}=\texttt{layerCovarianceSeq}\;1\;0\;\varphi\;m\;\Phi_0\;(\ell+1)$.
 \end{theorem}
@@ -566,6 +606,7 @@ Formally, the conditional step is \texttt{tendsto\_measure\_conditional\_activat
         NTK.charFun_map_deepEval, NTK.norm_charFun_deepEval_le_one, NTK.aestronglyMeasurable_charFun_deepEval,
         NTK.tendsto_charFun_map_deepEval_of_covariance_tendsto, NTK.tendstoInDistribution_deepEval_of_covariance_tendsto}
   \leanok
+\litsource{Li, proof sketch of Theorem~2.13, the last sentence}
 Let $\varphi$ be continuous with polynomial growth, and suppose that the empirical covariance of the final hidden layer converges in probability to the recursive kernel,
 $\frac1n\sum_{j<n}\varphi(h_{L-1}(\alpha)_j)\varphi(h_{L-1}(\beta)_j)\to\Phi_L$ (the conclusion of Theorem~\ref{thm:ntkdeep:deepCovariance} for $\ell=L-1$). Then the output vector converges in distribution as $n\to\infty$ to $\mathcal N(0,\Phi_L)$, $\Phi_L=\texttt{layerCovarianceSeq}\;1\;0\;\varphi\;m\;\Phi_0\;L$.
 \end{theorem}
@@ -581,6 +622,7 @@ By the law of total expectation (Fubini) the characteristic function of the outp
   \uses{thm:ntkdeep:deepOutputStandalone, thm:ntkdeep:deepCovariance}
   \lean{NTK.tendsto_charFun_map_deepEval, NTK.tendstoInDistribution_deepEval}
   \leanok
+\litsource{Li, Theorem~2.13, the convergence of the output vector}
 For $L\ge1$, a continuous activation of polynomial growth, as the width $n\to\infty$ the output vector $f_m(\theta)_\alpha=n^{-1/2}\sum_ja_j\varphi(h_{L-1}(\alpha)_j)$ of the depth-$L$ network converges in distribution to the centred Gaussian $\mathcal N(0,\Phi_L)$, and its characteristic function converges pointwise.
 \end{theorem}
 
@@ -598,6 +640,7 @@ Apply the standalone form, Theorem~\ref{thm:ntkdeep:deepOutputStandalone}, with 
   \lean{NTK.expected_reluDeriv_mul_reluDeriv_bivariate_eq_arcCosineJ0,
         NTK.expected_relu_mul_relu_bivariate_eq_arcCosineJ1}
   \leanok
+\litsource{Li, (2.71) and Remark~2.6, rewritten with $\theta=\arccos\rho$; Cho and Saul (2009) was not checked}
 Let $\theta=\arccos\rho\in[0,\pi]$ and define the order-$0$ and order-$1$ arc-cosine kernels $J_0(\theta)=\frac1\pi(\pi-\theta)$ and $J_1(\theta)=\frac1\pi\bigl(\sin\theta+(\pi-\theta)\cos\theta\bigr)$ of Cho and Saul. For a centred bivariate Gaussian $(h^\alpha,h^\beta)$ with covariance $\Sigma$ as in Theorem~\ref{thm:ntkr:choSaul},
 \[
   \mathbb E\bigl[\varphi'(h^\alpha)\varphi'(h^\beta)\bigr]=\tfrac12J_0(\theta),\qquad
@@ -616,5 +659,6 @@ These are trigonometric rewrites of Theorem~\ref{thm:ntkr:choSaul}: $\frac14+\fr
   \uses{def:ntkdeep:deepPreactivation, thm:ntkdeep:conditionalNormality}
   \lean{NTK.integral_conditional_deepOutput_eq_zero, NTK.cov_conditional_deepOutput_eq_covariance}
   \leanok
+\litsource{Li, (2.3) applied to the last hidden layer, as in the proof sketch of Theorem~2.13}
 Conditional on the hidden weights, the mean of the depth-$L$ output vector is $0$ and the covariance of the outputs at $x^\alpha,x^\beta$ is $\Phi^{(n)}_{L,\alpha\beta}=\frac1n\sum_j\varphi(h_{L-1}(\alpha)_j)\varphi(h_{L-1}(\beta)_j)$.
 \end{lemma}

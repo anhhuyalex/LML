@@ -3,7 +3,7 @@
 
 \section{Introduction}
 
-This chapter formalizes the semi-classical convex optimization results from Chapters~6--7 of the deep learning theory notes (Telgarsky 2021).
+This chapter formalizes the semi-classical convex optimization results from Chapters~6--7 of M.~Telgarsky, \emph{Deep learning theory lecture notes}, version 2021-10-27 v0.0-e7150f2d \cite{telgarsky2021notes}, cited below as Telgarsky.
 The central question is: given a differentiable objective $\widehat{\mathcal{R}} : \mathbb{R}^d \to \mathbb{R}$, how quickly do first-order methods---gradient descent and gradient flow---find a point with small gradient norm or small function value?
 
 Our presentation follows the notes in one key respect: \emph{we avoid assuming the existence of a minimizer}.
@@ -35,6 +35,7 @@ In the Lean formalization we abstract to an arbitrary inner product space $E$ ov
 \begin{definition}[Gradient descent iterate]\label{def:gdIterate}
   \lean{ConvexOpt.gdIterate}
   \leanok
+\litsource{Telgarsky, Section~7.1.1, the recursion for $w_{i+1}$ before Theorem~7.1}
 Let $f : \mathbb{R}^d \to \mathbb{R}$ be differentiable, $w_0 \in \mathbb{R}^d$ an initial point, and $(\eta_i)_{i \ge 0}$ a sequence of step sizes.
 The \emph{gradient descent iterates} $(w_i)_{i \ge 0}$ are defined by
 \[
@@ -44,6 +45,7 @@ The \emph{gradient descent iterates} $(w_i)_{i \ge 0}$ are defined by
 
 \begin{definition}[Gradient flow trajectory]\label{def:gfTrajectory}
   \lean{ConvexOpt.GFTrajectory}
+\litsource{Telgarsky, Theorem~7.2 and the display before it, the gradient flow}
 Let $f : \mathbb{R}^d \to \mathbb{R}$ be continuously differentiable.
 A \emph{gradient flow trajectory} is a $C^1$ curve $w : [0, \infty) \to \mathbb{R}^d$ satisfying
 \[
@@ -58,6 +60,7 @@ A \emph{gradient flow trajectory} is a $C^1$ curve $w : [0, \infty) \to \mathbb{
 \begin{definition}[$\beta$-smooth function]\label{def:betaSmooth}
   \lean{ConvexOpt.BetaSmooth}
   \leanok
+\litsource{Telgarsky, Section~7.1, the first display}
 A differentiable function $f : \mathbb{R}^d \to \mathbb{R}$ is \emph{$\beta$-smooth} (for $\beta \ge 0$) if its gradient is $\beta$-Lipschitz:
 \[
   \|\nabla f(w) - \nabla f(v)\| \le \beta \|w - v\| \qquad \forall w, v \in \mathbb{R}^d.
@@ -67,7 +70,7 @@ A differentiable function $f : \mathbb{R}^d \to \mathbb{R}$ is \emph{$\beta$-smo
 \begin{lemma}[Quadratic upper bound from smoothness]\label{lem:smoothUpperBound}
   \uses{def:betaSmooth}
   \lean{ConvexOpt.smooth_upper_bound}
-  \leanok
+\litsource{Telgarsky, Section~7.1, the key inequality (second display) and its proof before Example~7.1}
 If $f$ is $\beta$-smooth, then for all $w, v \in \mathbb{R}^d$,
 \[
   f(v) \le f(w) + \langle \nabla f(w), v - w \rangle + \frac{\beta}{2} \|v - w\|^2.
@@ -92,7 +95,7 @@ By Cauchy--Schwarz and $\beta$-Lipschitz continuity of $\nabla f$:
 \begin{lemma}[GD descent step]\label{lem:gdDescentStep}
   \uses{def:betaSmooth, def:gdIterate}
   \lean{ConvexOpt.gd_descent_step}
-  \leanok
+\litsource{Telgarsky, Section~7.1.1, (3); the case $\eta=1/\beta$ is after Remark~7.1}
 If $f$ is $\beta$-smooth and $\eta \in [0, 2/\beta]$, then a single gradient descent step $w' = w - \eta \nabla f(w)$ satisfies
 \[
   f(w') \le f(w) - \eta \Bigl(1 - \frac{\beta \eta}{2}\Bigr) \|\nabla f(w)\|^2.
@@ -121,6 +124,7 @@ Apply Lemma~\ref{lem:smoothUpperBound} with $v = w' = w - \eta \nabla f(w)$:
 \begin{theorem}[GD convergence to stationary points]\label{thm:gdStationary}
   \uses{def:betaSmooth, def:gdIterate, lem:gdDescentStep}
   \lean{ConvexOpt.gd_stationary_convergence}
+\litsource{Telgarsky, Theorem~7.1, the case $\eta=1/\beta$}
 Let $f$ be $\beta$-smooth, $(w_i)_{i \ge 0}$ the gradient descent iterates with constant step size $\eta = 1/\beta$.
 Then:
 \begin{enumerate}
@@ -158,6 +162,7 @@ The Lean statements for the stationary points are not proved, and two of them do
 \begin{theorem}[GF convergence to stationary points]\label{thm:gfStationary}
   \uses{def:gfTrajectory}
   \lean{ConvexOpt.gf_stationary_convergence}
+\litsource{Telgarsky, Theorem~7.2}
 Let $f$ be differentiable and $w : [0, \infty) \to \mathbb{R}^d$ a gradient flow trajectory.
 For any $t > 0$,
 \[
@@ -184,6 +189,7 @@ Integrating over $[0,t]$:
 \begin{definition}[Convex function]\label{def:convex}
   \lean{ConvexOpt.IsConvex}
   \leanok
+\litsource{Telgarsky, the display before Theorem~7.3; Remark~7.5, first-order view}
 A differentiable function $f : \mathbb{R}^d \to \mathbb{R}$ is \emph{convex} if for all $w, v \in \mathbb{R}^d$,
 \[
   f(v) \ge f(w) + \langle \nabla f(w), v - w \rangle.
@@ -197,6 +203,7 @@ In Lean, this is an instance of \texttt{ConvexOn ℝ Set.univ f} from Mathlib to
 \begin{theorem}[GD smooth+convex convergence with reference point]\label{thm:gdConvex}
   \uses{def:betaSmooth, def:convex, def:gdIterate, lem:smoothUpperBound}
   \lean{ConvexOpt.gd_convex_convergence}
+\litsource{Telgarsky, Theorem~7.3}
 Suppose $f$ is $\beta$-smooth and convex, and $(w_i)_{i \ge 0}$ are the GD iterates with $\eta = 1/\beta$.
 For any reference point $z \in \mathbb{R}^d$ and any $t \ge 1$,
 \[
@@ -232,6 +239,7 @@ For applications without a minimizer (e.g., margin maximization), one uses a car
 \begin{theorem}[GF smooth+convex convergence with reference point]\label{thm:gfConvex}
   \uses{def:gfTrajectory, def:convex}
   \lean{ConvexOpt.gf_convex_convergence}
+\litsource{Telgarsky, Theorem~7.4}
 Suppose $f$ is convex and $w : [0, \infty) \to \mathbb{R}^d$ is a gradient flow trajectory.
 For any reference point $z \in \mathbb{R}^d$ and any $t > 0$,
 \[
@@ -266,6 +274,7 @@ Integrating over $[0, t]$ and using $f(w(s)) \ge f(w(t))$ (monotone decrease via
 \begin{definition}[$\lambda$-strongly convex function]\label{def:stronglyConvex}
   \lean{ConvexOpt.IsStronglyConvex}
   \leanok
+\litsource{Telgarsky, Remark~7.5, first-order view; the equivalence is in the zeroth-order view}
 A differentiable function $f : \mathbb{R}^d \to \mathbb{R}$ is \emph{$\lambda$-strongly convex} (for $\lambda > 0$) if for all $w, v \in \mathbb{R}^d$,
 \[
   f(v) \ge f(w) + \langle \nabla f(w), v - w \rangle + \frac{\lambda}{2}\|v - w\|^2.
@@ -281,6 +290,7 @@ The condition number of $f$ (when also $\beta$-smooth) is $\kappa := \beta/\lamb
 \begin{theorem}[GD strongly convex+smooth: linear rate]\label{thm:gdStronglyConvex}
   \uses{def:betaSmooth, def:stronglyConvex, def:gdIterate, lem:smoothUpperBound}
   \lean{ConvexOpt.gd_strongly_convex_convergence}
+\litsource{Telgarsky, Theorem~7.5, the second guarantee; see Remark~\ref{rem:opt:missing-statement}}
 Suppose $f$ is $\beta$-smooth and $\lambda$-strongly convex with minimizer $\bar{w}$.
 The GD iterates with $\eta = 1/\beta$ satisfy, for all $i \ge 0$,
 \[
@@ -312,9 +322,17 @@ Combining and using $f(w') \ge f(\bar{w})$:
 \]
 \end{proof}
 
+\begin{remark}[The number of the source theorem]\label{rem:opt:missing-statement}
+  In the copy of the notes used here the statement of this theorem is missing: the text jumps from the
+  regularization remark to the words ``For the second guarantee'' in the middle of its proof. The proof of the
+  second guarantee is the proof above. The number~7.5 is inferred from the neighbouring Theorems~7.4 and~7.6
+  and was not seen next to the statement.
+\end{remark}
+
 \begin{theorem}[GF strongly convex: exponential rate]\label{thm:gfStronglyConvex}
   \uses{def:gfTrajectory, def:stronglyConvex}
   \lean{ConvexOpt.gf_strongly_convex_convergence}
+\litsource{Telgarsky, Theorem~7.6}
 Suppose $f$ is $\lambda$-strongly convex with minimizer $\bar{w}$, and $w(t)$ is a gradient flow trajectory.
 Then:
 \[
@@ -342,6 +360,7 @@ $\frac{\mathrm{d}}{\mathrm{d}t}(f(w(t)) - f(\bar{w})) = -\|\nabla f(w(t))\|^2 \l
 \begin{theorem}[GD strongly convex+smooth: combined bound with reference point]\label{thm:gdStronglyConvexRef}
   \uses{def:betaSmooth, def:stronglyConvex, def:gdIterate}
   \lean{ConvexOpt.gd_strongly_convex_ref}
+\litsource{Telgarsky, Theorem~7.7 (stated there without proof)}
 Suppose $f$ is $\beta$-smooth and $\lambda$-strongly convex.
 The GD iterates with step size $\eta = \frac{2}{\beta + \lambda}$ satisfy, for any $z \in \mathbb{R}^d$ and $t \ge 0$,
 \[
@@ -362,6 +381,7 @@ See Telgarsky (2021), Theorem 7.7.
 \begin{definition}[Approximate gradient iteration]\label{def:approxGDIterate}
   \lean{ConvexOpt.approxGDIterate}
   \leanok
+\litsource{Telgarsky, section on stochastic gradients, the first display and the definition of $\epsilon_i$ before Lemma~7.2}
 Let $f : \mathbb{R}^d \to \mathbb{R}$, $w_0 \in \mathbb{R}^d$, $\eta \ge 0$, and $(g_i)_{i \ge 0}$ a sequence of \emph{approximate gradient vectors} $g_i \in \mathbb{R}^d$.
 The \emph{approximate gradient iterate} sequence $(w_i)_{i \ge 0}$ is
 \[
@@ -374,7 +394,7 @@ for a fixed reference point $z$.
 \begin{lemma}[Approximate gradient convergence]\label{lem:approxGDConvergence}
   \uses{def:convex, def:approxGDIterate}
   \lean{ConvexOpt.approxGD_convergence}
-  \leanok
+\litsource{Telgarsky, Lemma~7.2}
 Suppose $f$ is convex.
 Let $G := \max_i \|g_i\|$ and $\eta = c/\sqrt{t}$ for a constant $c > 0$.
 For any reference point $z$ and any $t \ge 1$,
@@ -398,6 +418,7 @@ The Jensen bound follows since $f$ is convex.
 \begin{definition}[Stochastic gradient oracle]\label{def:sgdOracle}
   \lean{ConvexOpt.IsStochasticGradient}
   \leanok
+\litsource{Telgarsky, the display before Remark~7.16}
 Let $(\Omega, \mathcal{F}, P)$ be a probability space.
 Random variables $w_i, g_i : \Omega \to \mathbb{R}^d$ form a \emph{stochastic gradient oracle} for $f$ if, for all $i \ge 0$,
 \[
@@ -413,6 +434,7 @@ Moreover, $|\epsilon_i| \le (\|g_i\| + \|\nabla f(w_i)\|)\|w_i - z\| \le 2GD$ wh
 
 \begin{theorem}[Azuma--Hoeffding inequality]\label{thm:azumaHoeffding}
   \lean{ConvexOpt.azuma_hoeffding}
+\litsource{Telgarsky, Theorem~7.8 (stated there without proof), with the hypothesis corrected; see Remark~\ref{rem:opt:azuma-hypothesis}}
 Let $(Z_i)_{i=1}^t$ be a martingale difference sequence with $|Z_i| \le R$ a.s.
 Then for any $\delta \in (0,1)$, with probability at least $1 - \delta$,
 \[
@@ -425,6 +447,15 @@ This is a standard result. Mathlib contains it for conditionally sub-Gaussian in
 See Telgarsky (2021), Theorem 7.8.
 \end{proof}
 
+\begin{remark}[The hypothesis of the Azuma--Hoeffding inequality in the source]\label{rem:opt:azuma-hypothesis}
+  Theorem~7.8 of the notes assumes only $\mathbb E|Z_i|\le R$. This is not sufficient. Take $t=1$,
+  $\delta=1/100$, $R>0$ and $Z_1=\pm25R$ with probability $1/50$ each and $Z_1=0$ otherwise. Then
+  $\mathbb EZ_1=0$ and $\mathbb E|Z_1|=R$, but $R\sqrt{2\ln(1/\delta)}<4R$, so the claimed bound fails with
+  probability $1/50>\delta$. The statement above assumes $|Z_i|\le R$ almost surely. In the application,
+  Lemma~\ref{lem:sgdHighProb}, the almost sure bound $|\epsilon_i|\le2GD$ holds, so the notes' conclusion there
+  is not affected.
+\end{remark}
+
 \begin{remark}[The Lean statement is false as it stands]\label{rem:azumaHoeffding-lean}
 The Lean theorem \texttt{ConvexOpt.azuma\_hoeffding} has no proof, and it cannot have one. Its hypothesis \texttt{ConvexOpt.MartingaleDiff} asks only that the $Z_i$ are adapted and integrable. The condition $\mathbb E[Z_i\mid\mathcal F_{i-1}]=0$ is missing. For $Z_i=1$, $R=1$, $t=8$ and $\delta=\frac12$ the sum is $8$, and the bound is $\sqrt{16\log2}<4$. So the event has probability $0$ and not at least $\frac12$. This counterexample was checked in Lean. The theorem above is correct. The repair is to add the condition to the definition. The Lean statement for Lemma~\ref{lem:sgdHighProb} is false too, for a different reason; see Remark~\ref{rem:sgdOracle-lean}.
 \end{remark}
@@ -432,6 +463,7 @@ The Lean theorem \texttt{ConvexOpt.azuma\_hoeffding} has no proof, and it cannot
 \begin{lemma}[SGD high-probability convergence]\label{lem:sgdHighProb}
   \uses{def:convex, def:approxGDIterate, def:sgdOracle, thm:azumaHoeffding, lem:approxGDConvergence}
   \lean{ConvexOpt.sgd_high_prob_convergence}
+\litsource{Telgarsky, Lemma~7.3}
 Suppose $f$ is convex.
 Let $(w_i, g_i)$ satisfy Definition~\ref{def:sgdOracle}, and let $w_{i+1} = w_i - \eta g_i$ with $\eta = 1/\sqrt{t}$.
 Let $G$ and $D$ be constants with $\|g_i\| \le G$ and $\|w_i - z\| \le D$ almost surely for all $i < t$.
@@ -452,6 +484,24 @@ Theorem~\ref{thm:azumaHoeffding} gives, with probability $\ge 1 - \delta$:
 \]
 Dividing by $t$ and adding to the bound of Lemma~\ref{lem:approxGDConvergence} with $\eta = 1/\sqrt{t}$ yields the result.
 \end{proof}
+
+\begin{remark}[The Lean statement on the noise terms]\label{rem:opt:noise-lean}
+  The Lean lemma \texttt{ConvexOpt.noise\_is\_martingale\_diff} asserts $\mathbb E[\langle g_i-\nabla f(w_i),z-w_i\rangle\mid\mathcal F_i]=0$ for every function $z:\Omega\to E$. It is false. Let $\Omega=(0,1)$ with Lebesgue measure, let every $\mathcal F_i$ be the Borel $\sigma$-algebra, and take $E=\mathbb R$, $f=0$, $w_i=0$, $g_i(\omega)=1/\omega$ and $z(\omega)=\omega$. The function $g_i$ is not integrable, so its Lean conditional expectation is $0=\nabla f(w_i)$ and the hypotheses hold. The product is $g_iz=1$, with conditional expectation $1$.
+  The corrected statement assumes that $g_i$ and the product are integrable, that $z$ is $\mathcal F_i$-measurable (a deterministic $z$ in the text), and that $g_i$ is measurable with respect to $\mathcal F_{i+1}$ only. Its Lean proof is \texttt{sorry}.
+\end{remark}
+
+\begin{remark}[Lean status of this chapter]\label{rem:opt:lean-status}
+  The false Lean statements are in Remarks~\ref{rem:stationary-lean}, \ref{rem:azumaHoeffding-lean}, \ref{rem:sgdOracle-lean} and~\ref{rem:opt:noise-lean}. The following Lean statements have a proof that contains \texttt{sorry}, and no error was found in them.
+  \begin{itemize}
+    \item \texttt{smooth\_upper\_bound} (Lemma~\ref{lem:smoothUpperBound}). The Lean proofs of \texttt{gd\_descent\_step} and \texttt{gd\_strongly\_convex\_convergence} are written but use it, so they are not complete.
+    \item \texttt{approxGD\_convergence} (Lemma~\ref{lem:approxGDConvergence}), \texttt{gd\_convex\_convergence}, \texttt{gf\_monotone}, \texttt{gf\_convex\_convergence}, \texttt{gf\_strongly\_convex\_convergence} and \texttt{gf\_strongly\_convex\_obj\_convergence}.
+    \item \texttt{gd\_strongly\_convex\_ref}. The statement was checked as follows. Let $\eta=2/(\beta+\mu)$, $g=\nabla f(w)$ and $w'=w-\eta g$. Lemma~\ref{lem:gdDescentStep} gives $f(w')\le f(w)-\frac{2\mu}{(\beta+\mu)^2}\|g\|^2$, and
+      \[
+        \tfrac\mu2\|w'-z\|^2=\tfrac\mu2\|w-z\|^2-\mu\eta\langle g,w-z\rangle+\tfrac{2\mu}{(\beta+\mu)^2}\|g\|^2 .
+      \]
+      In the sum the terms with $\|g\|^2$ cancel. Strong convexity gives $\langle g,w-z\rangle\ge f(w)-f(z)+\frac\mu2\|w-z\|^2$, so one step multiplies $f(w)-f(z)+\frac\mu2\|w-z\|^2$ by at most $1-\mu\eta=\frac{\beta-\mu}{\beta+\mu}$.
+  \end{itemize}
+\end{remark}
 
 \begin{remark}[In expectation]
 Let $w_{i+1} = w_i - \eta g_i$ with $\eta = 1/\sqrt{t}$ and a deterministic $w_0$.

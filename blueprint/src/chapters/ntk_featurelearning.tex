@@ -35,6 +35,13 @@ normalized kernel $K^{(n)}$, the one-step weights, the feature-learning criterio
 and the mean-field loss $L(\rho)$ are all written out explicitly or are existing objects
 (\texttt{empiricalNTKMatrix}, \texttt{mseLoss}, \texttt{TauCeti.Probability.empiricalFiniteMeasure}).
 
+\medskip\noindent\textbf{Sources.}
+In the source lines of this chapter, ``Li'' is M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5~September 2026 \cite{li2026scaling};
+``Mei, Montanari and Nguyen'' is arXiv:1804.06561 \cite{mei2018mean};
+``Chizat and Bach'' is arXiv:1805.09545 \cite{chizat2018global};
+``Yang and Hu'' is arXiv:2011.14522 \cite{yang2021feature}.
+``No source found'' means that the statement was looked for in these texts and not found; it does not mean that the statement is new.
+
 
 \section{General tools}\label{sec:ntkfl:tools}
 
@@ -42,6 +49,7 @@ and the mean-field loss $L(\rho)$ are all written out explicitly or are existing
   \lean{Asymptotics.isTheta_pow_iff, Asymptotics.isTheta_iff_div_isTheta_one,
         Asymptotics.isTheta_sq_div_one_iff}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkfl:criterion}}
 Let $f,g:\alpha\to\mathbb K$ ($\mathbb K$ a normed field) along a filter $l$.
 (1) For $k\ne0$: $f^k=\Theta(g^k)\iff f=\Theta(g)$.
 (2) If $g$ is eventually nonzero: $f=\Theta(g)\iff f/g=\Theta(1)$.
@@ -61,6 +69,7 @@ and~\ref{sec:ntkfl:regimes} is Mathlib's \texttt{IsTheta.mul}/\texttt{.div}/\tex
 \begin{definition}[Empirical measure of a finite family]\label{def:ntkfl:empirical}
   \lean{TauCeti.Probability.empiricalFiniteMeasure}
   \leanok
+\litsource{Li, Definition~4.2, (4.16), for a general finite family}
 For a finite family $x=(x_i)_{i\in\iota}$ in a measurable space the \emph{empirical measure} is
 $\hat\rho_x:=\frac1{|\iota|}\sum_{i\in\iota}\delta_{x_i}$.
 \end{definition}
@@ -72,6 +81,7 @@ $\hat\rho_x:=\frac1{|\iota|}\sum_{i\in\iota}\delta_{x_i}$.
         MeasureTheory.lintegral_empiricalFiniteMeasure_of_measurableSingletonClass,
         TauCeti.Probability.empiricalFiniteMeasure_comp_equiv}
   \leanok
+\litsource{No source found for this form; the step from (4.16) to (4.17) in Li}
 (1) If $\iota\ne\emptyset$ then $\hat\rho_x$ is a probability measure.
 (2) If singletons are measurable, then for every $g:\alpha\to E$ (with $E$ a Banach space) and every $\iota$,
 $\int g\,d\hat\rho_x=\frac1{|\iota|}\sum_ig(x_i)$ \emph{with no measurability or integrability hypothesis}; the
@@ -90,6 +100,7 @@ by reindexing the sum, and $|\kappa|=|\iota|$.
   \lean{gradient_const_mul, NTK.tangentFeature_const_mul, NTK.outputJacobian_const_mul,
         NTK.empiricalNTKMatrix_const_mul}
   \leanok
+\litsource{Li, the sentence after (4.12), the raw gradient Gram matrix $\gamma_n^{-2}K^{(n)}$}
 Let $f$ be any model and $c\in\mathbb R$. Then $\nabla(c\,g)=c\,\nabla g$ for any scalar function $g$ on an inner product space; the tangent features of $cf$
 are $c$ times those of $f$; the output Jacobian of $cf$ is $c\,J_f$; and the empirical NTK matrix of $cf$ is
 $c^2K_f$.
@@ -109,6 +120,7 @@ The Jacobian rows are the tangent features, and $K=JJ^\top$ gives $K_{cf}=(cJ)(c
   \uses{def:ntktl:network, def:ntktl:packing}
   \lean{NTK.featureLearningNetwork}
   \leanok
+\litsource{Li, (4.4)}
 For $\gamma\in\mathbb R$ the network with scaling knob $\gamma$ is
 \[
   f_\gamma(x;\theta):=\gamma^{-1}f\bigl(x/\sqrt d;\theta\bigr),\qquad\text{i.e.}\qquad
@@ -128,6 +140,7 @@ and $\gamma=\sqrt n$ the mean-field parametrization, in which the prefactor is $
         NTK.empiricalNTKMatrix_featureLearningNetwork_sqrt,
         NTK.trainingResidual_featureLearningNetwork_add}
   \leanok
+\litsource{Li, (4.12) and the sentence after it; (4.15)}
 Let $\tilde x^\alpha:=x^\alpha/\sqrt d$, and let $K^{(n)}(\theta)$ be the empirical NTK matrix of $f$ on the scaled dataset $(\tilde x^\alpha)$
 (the \emph{normalized kernel}; by Theorem~\ref{thm:ntktl:scaledDataset} it equals the neuron average
 $K^{(n),\alpha\beta}=\frac1n\sum_i[\varphi(h_i^\alpha)\varphi(h_i^\beta)+a_i^2\varphi'(h_i^\alpha)\varphi'(h_i^\beta)\Phi_0^{\alpha\beta}]$ with
@@ -153,6 +166,7 @@ NTK matrix is $K^{(n)}$ by definition of the scaled dataset. (4) is a coordinate
   \lean{NTK.inner_tangentFeature_featureLearningNetwork, NTK.gradient_inputWeight_mseLoss,
         NTK.gradient_readout_mseLoss}
   \leanok
+\litsource{Li, (4.8)}
 Let $\varphi$ be differentiable, $\gamma\in\mathbb R$, $\theta=\mathrm{packParams}(W,a)$ and write
 $f^\beta=f_\gamma(x^\beta;\theta)$. For the loss $L=\mathrm{mseLoss}(f_\gamma)$ on $(X,y)$:
 \begin{align*}
@@ -174,6 +188,7 @@ evaluated entrywise.
   \uses{thm:ntkfl:gradients}
   \lean{NTK.one_step_preactivation_update}
   \leanok
+\litsource{Li, (4.9)}
 Let $\varphi$ be differentiable and $(W',a')$ be the parameters after one gradient step of size $\eta$,
 $\mathrm{packParams}(W',a')=\mathrm{packParams}(W,a)-\eta\nabla L(W,a)$, for the loss of $f_\gamma$. Then the preactivation of hidden unit $i$ on sample $\alpha$
 moves by
@@ -194,6 +209,7 @@ $\frac1{\sqrt d}\cdot\frac1{\sqrt d}\langle x^\beta,x^\alpha\rangle$ into $\Phi_
   \uses{lem:ntkfl:gammaNTK, thm:ntkgf:outputODE}
   \lean{NTK.hasDerivAt_predictor_featureLearningNetwork}
   \leanok
+\litsource{Li, (4.13)}
 Let $\varphi$ be differentiable and let $\theta(\cdot)$ follow gradient flow at rate $\eta$ for the loss of $f_\gamma$, $\theta'(t)=-\eta\nabla L(\theta(t))$. Then the training predictions
 $f_\gamma(\theta(t))=(f_\gamma(x^\alpha;\theta(t)))_\alpha$ are differentiable and
 \[
@@ -231,6 +247,7 @@ with $\Delta h$ the explicit expression of Theorem~\ref{thm:ntkfl:oneStep}.
   \uses{lem:ntkfl:theta}
   \lean{NTK.normalized_sq_displacement_isTheta}
   \leanok
+\litsource{Li, (4.10), (4.11), with the heuristic hypothesis made explicit}
 Suppose $\Delta h_i^{(n)}=c_nS_i^{(n)}$ for all $n,i$ and the neuron average $\frac1n\sum_i(S_i^{(n)})^2=\Theta(1)$ (typical coordinates are of order one).
 Then $\frac1n\sum_i(\Delta h_i^{(n)})^2=\Theta(c_n^2)$.
 \end{theorem}
@@ -244,6 +261,7 @@ $\frac1n\sum_i(c_nS_i)^2=c_n^2\cdot\frac1n\sum_iS_i^2$, and a product of $c_n^2$
   \uses{thm:ntkfl:oneStep, thm:ntkfl:displacement, lem:ntkfl:theta}
   \lean{NTK.featureLearning_criterion_iff_learningRate, NTK.featureLearning_iff_learningRate_of_oneStep}
   \leanok
+\litsource{Li, (4.6), (4.11), and the text after (4.11)}
 (1) For positive sequences $\gamma_n$ and any $\eta_n$:
 $\bigl(\eta_n/(\gamma_n\sqrt n)\bigr)^2=\Theta(1)\iff\eta_n=\Theta(\gamma_n\sqrt n)$.
 (2) Let $\varphi$ be differentiable, $m>0$, and for each $n$ let $(W_n',a_n')$ be obtained from $(W_n,a_n)$ by one gradient step of size $\eta_n$ on the loss of $f_{\gamma_n}$ (fixed data $X,y$).
@@ -268,6 +286,7 @@ squared displacement of the features, up to the constant $m^{-2}$) and the \emph
 \begin{theorem}[Master scaling lemma]\label{thm:ntkfl:master}
   \lean{NTK.scales_isTheta}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkfl:regimes}, compare Li, (4.11), (4.13)}
 If $\gamma=\Theta(\gamma')$ and $\eta=\Theta(\eta')$ then $(\eta/(\gamma\sqrt n))^2=\Theta\bigl((\eta'/(\gamma'\sqrt n))^2\bigr)$ and $\eta/\gamma^2=\Theta(\eta'/\gamma'^2)$.
 \end{theorem}
 
@@ -282,6 +301,7 @@ Quotients, products with $\sqrt n$, and powers preserve $\Theta$ (\texttt{IsThet
         NTK.scaling_naive_large_eta_instability, NTK.scaling_mean_field_isTheta_one,
         NTK.scaling_mean_field_muP_balance}
   \leanok
+\litsource{Li, Section~4.1, the regimes 1--3, (4.14), (4.15); Table~4.1}
 \begin{enumerate}
   \item (Lazy / NTK: $\gamma=1$, $\eta=\Theta(1)$.) Feature motion $=\Theta(n^{-1})\to0$ and function motion $=\Theta(1)$; moreover $\eta=O(1)$ implies $\eta=o(\sqrt n)$, i.e.\ $\eta$ is below the feature-learning scale.
   \item (Naive large rate: $\gamma=1$, $\eta=\Theta(\sqrt n)$.) Feature motion $=\Theta(1)$ (features are learned), but function motion $=\Theta(\sqrt n)\to\infty$: the predictor dynamics blow up.
@@ -301,6 +321,7 @@ The statement $\eta=O(1)\Rightarrow\eta=o(\sqrt n)$ is Mathlib's \texttt{IsBigO.
   \lean{NTK.featureMotion_and_functionMotion_isTheta_one_iff, NTK.unique_scaling_balance_solution,
         NTK.featureMotion_and_functionMotion_isTheta_one_iff_meanField}
   \leanok
+\litsource{Li, the text after (4.13), ``solving these two constraints''; compare Yang and Hu, Section~3}
 Let $\gamma_n$ be eventually nonzero. Then
 \[
   \Bigl(\bigl(\tfrac{\eta_n}{\gamma_n\sqrt n}\bigr)^2=\Theta(1)\ \wedge\ \tfrac{\eta_n}{\gamma_n^2}=\Theta(1)\Bigr)
@@ -324,6 +345,7 @@ $\eta=\Theta(\gamma\sqrt n)$ and $\eta=\Theta(\gamma^2)$ we get $\gamma\sqrt n=\
   \uses{lem:ntkfl:gammaNTK, thm:ntktl:initialWeakLimit}
   \lean{NTK.tendsto_initial_trainingResidual_add_target}
   \leanok
+\litsource{Li, the last paragraph of Section~4.1}
 Let $\varphi$ be measurable with $w\mapsto\varphi(\langle w,\tilde x^\alpha\rangle)$ in $L^2(\mathcal N(0,I_d))$ for each $\alpha$ (with $\tilde x^\alpha=x^\alpha/\sqrt d$), and let $\gamma_n\to\infty$ (for example the mean-field value $\gamma_n=\sqrt n$).
 Under the Gaussian initialization $\mu_{n,d}$ (Definition~\ref{def:ntktl:init}), for every $\varepsilon>0$,
 \[
@@ -343,6 +365,7 @@ Hence the probability is at most $\delta$ for all large $n$.
   \uses{thm:ntkfl:gradients, thm:ntktl:jacobianLipschitz, thm:ntkgf:kernelLipschitz, thm:ntkgf:mseGradient}
   \lean{NTK.norm_oneStep_displacement_le, NTK.kernel_drift_oneStep_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkfl:freeze}}
 Let $n>0$, $C_1,C_2,R\ge0$, and let $\varphi$ be differentiable and $C_1$-Lipschitz, $|\varphi'|\le C_1$ and $\varphi'$ $C_2$-Lipschitz; let $\gamma>0$, $\eta\in\mathbb R$, and $\theta_1=\theta_0-\eta\nabla L(\theta_0)$ be one step on the loss of $f_\gamma$. Write $J$ for the Jacobian of $f$ on the scaled dataset and
 $K^{(n)}=JJ^\top$. Assume $\|J(\theta_0)\|,\|J(\theta_1)\|\le M$, $\|r_\gamma(\theta_0)\|\le\rho$, the readouts of $\theta_1$ are bounded by $R$, and $K_c\ge\bigl(\sum_\alpha(2R^2C_2^2\|\tilde x^\alpha\|^4+3C_1^2\|\tilde x^\alpha\|^2)\bigr)^{1/2}$. Then (with Frobenius norms)
 \begin{align*}
@@ -363,6 +386,7 @@ $\|K(\theta_1)-K(\theta_0)\|\le2M\cdot\frac{K_c}{\sqrt n}\cdot\frac{|\eta|}{\gam
   \uses{thm:ntkfl:kernelDrift, thm:ntkfl:regimes}
   \lean{NTK.tendsto_kernel_drift_of_isLittleO}
   \leanok
+\litsource{No source found for this form; compare Li, regime~1, (4.14)}
 Under the hypotheses of Theorem~\ref{thm:ntkfl:kernelDrift} with constants $C_1,C_2,R,M,\rho,K_c$ uniform in the width (the bounds on $J$ and $r$ holding eventually in $n$) and $\gamma_n>0$, if
 $\eta_n=o(\gamma_n\sqrt n)$, then $\|K^{(n)}(\theta_1^{(n)})-K^{(n)}(\theta_0^{(n)})\|\to0$. In particular this holds in the lazy regime $\gamma=1$, $\eta=O(1)$ (Theorem~\ref{thm:ntkfl:regimes}(1)).
 \end{theorem}
@@ -392,6 +416,7 @@ $L(\rho)=\frac1{2m}\sum_\alpha(f_\rho(x^\alpha)-y^\alpha)^2$ is the existing \te
   \lean{NTK.integral_empiricalMeasure_neuron,
         NTK.integral_empiricalMeasure_neuron_eq_featureLearningNetwork}
   \leanok
+\litsource{Li, Definition~4.2, (4.17); compare Mei, Montanari and Nguyen, (1)}
 For every $n,d$, activation $\varphi$, readout weights $a$, hidden weights $W$ and input $x$ (no hypothesis on $\varphi$, and $n=0$ allowed),
 \[
   f_{\rho^{(n)}}(x)=\frac1n\sum_{i=1}^na_i\,\varphi\Bigl(\frac{\langle w_i,x\rangle}{\sqrt d}\Bigr)=f_{\sqrt n}\bigl(x;\mathrm{packParams}(W,a)\bigr).
@@ -407,6 +432,7 @@ The first equality is Lemma~\ref{lem:ntkfl:empirical}(2) applied to $g(p)=p_1\,\
   \uses{thm:ntkfl:integralRep}
   \lean{NTK.trainingResidual_integral_empiricalMeasure, NTK.mseLoss_integral_empiricalMeasure}
   \leanok
+\litsource{Li, (4.27), at the empirical measure; compare Mei, Montanari and Nguyen, (4), (5)}
 With $\rho^{(n)}=\hat\rho_{(a_i,w_i)}$, the training residual and the empirical MSE loss of $\rho\mapsto(f_\rho(x^\alpha))_\alpha$ at $\rho^{(n)}$ are those of the width-$n$ mean-field network $f_{\sqrt n}$ at $\mathrm{packParams}(W,a)$:
 $r(\rho^{(n)})=r_{\sqrt n}(W,a)$ and $L(\rho^{(n)})=L(W,a)$.
 \end{theorem}
@@ -423,6 +449,7 @@ Both sides are built from the vector of predictions on the data, which agree coo
   \uses{thm:ntkfl:integralRep}
   \lean{NTK.meanFieldVelocityField}
   \leanok
+\litsource{Li, Definition~4.4, (4.21), (4.22)}
 For $\eta_0\in\mathbb R$, a particle $p=(a,w)\in\mathbb R\times\mathbb R^d$ and a measure $\rho$ on $\mathbb R\times\mathbb R^d$ let $h^\beta:=d^{-1/2}\langle w,x^\beta\rangle$ and define $b(p,\rho)=(b_a,b_w)$ by
 \[
   b_a(p,\rho)=-\frac{\eta_0}{m}\sum_{\beta=1}^m\bigl(f_\rho(x^\beta)-y^\beta\bigr)\varphi(h^\beta),\qquad
@@ -434,6 +461,7 @@ For $\eta_0\in\mathbb R$, a particle $p=(a,w)\in\mathbb R\times\mathbb R^d$ and 
   \uses{def:ntkfl:velocity, thm:ntkfl:gradients, thm:ntkfl:integralRep}
   \lean{NTK.width_factor_cancellation}
   \leanok
+\litsource{Li, (4.18), (4.19), the step between them}
 Let $\varphi$ be differentiable, $L$ the loss of the mean-field network $f_{\sqrt n}$ and $\theta=\mathrm{packParams}(W,a)$. For every neuron $i$ (so $n>0$) and every $m,d$,
 \[
   b\bigl((a_i,w_i),\rho^{(n)}\bigr)=\bigl(-\eta_0n\,\partial_{a_i}L(\theta),\ -\eta_0n\,\nabla_{w_i}L(\theta)\bigr).
@@ -450,6 +478,7 @@ Theorem~\ref{thm:ntkfl:gradients} with $\gamma=\sqrt n$ gives $\partial_{a_i}L=\
   \uses{thm:ntkfl:cancellation, thm:ntkgf:outputODE}
   \lean{NTK.interacting_particle_system_ode}
   \leanok
+\litsource{Li, (4.19); compare Chizat and Bach, Definition~2.2}
 Let $\varphi$ be differentiable and let $t\mapsto\theta(t)=\mathrm{packParams}(W(t),a(t))$ follow gradient flow at the accelerated rate $\eta_0n$ for the loss of $f_{\sqrt n}$: $\theta'(t)=-\eta_0n\nabla L(\theta(t))$.
 Then for every neuron $i$ the particle $t\mapsto(a_i(t),w_i(t))$ is differentiable and
 \[
@@ -467,6 +496,7 @@ A curve in Euclidean space is differentiable with derivative $v$ iff each coordi
   \uses{def:ntkfl:velocity, lem:ntkfl:empirical}
   \lean{NTK.meanFieldVelocityField_congr, NTK.mean_field_coupling_structure}
   \leanok
+\litsource{Li, the sentence after (4.19) for part~(1); Remark~4.5 for part~(2)}
 (1) If two measures $\rho,\rho'$ have the same predictions $f_\rho(x^\beta)=f_{\rho'}(x^\beta)$ on every data point then $b(p,\rho)=b(p,\rho')$ for every particle $p$:
 a particle feels the others \emph{only} through the scalar predictions on the data.
 (2) For any permutation $\sigma$ of the $n$ neurons, $b\bigl(p,\hat\rho_{(a_{\sigma(j)},w_{\sigma(j)})}\bigr)=b\bigl(p,\hat\rho_{(a_j,w_j)}\bigr)$: the coupling is all-to-all with the permutation-symmetric weight $1/n$ carried by the empirical measure.

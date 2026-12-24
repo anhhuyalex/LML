@@ -514,6 +514,7 @@ probability measure and $|g|\le\sum_a|g(a)|$ pointwise.
         TauCeti.mgf_tilted_mul, TauCeti.integrableExpSet_tilted_mul,
         TauCeti.cgf_tilted_mul}
   \leanok
+\litsource{Standard fact on exponential changes of measure; compare Panchenko, (1.9), for the Gibbs measure}
 Let $\mu$ be a measure and $\psi,X$ real functions. Write $Z_\mu(\psi)=\int e^\psi\,d\mu$, let $M_{X,\mu}$
 and $K_{X,\mu}$ be the moment-generating and the cumulant-generating function of $X$ under $\mu$, and let
 $\mu^\psi$ be the measure with density $e^\psi/Z_\mu(\psi)$ with respect to $\mu$.
@@ -684,6 +685,7 @@ Sections~\ref{sec:sg:free}--\ref{sec:sg:gibbs} apply to it. Formalized in
         ProbabilityTheory.integral_tsum_dotProduct_mul_tsum_dotProduct,
         ProbabilityTheory.measurable_tsum_dotProduct, ProbabilityTheory.integrable_tsum_dotProduct}
   \leanok
+\litsource{Standard facts; used in Panchenko, Section~1.1, for the series (1.12) and its covariance (1.15)}
 (1) Let $g$ be a standard Gaussian vector of a finite-dimensional real inner product space $E$, let $a,b\in
 E$ and $m\in\mathbb R$. The linear form $\langle a,g\rangle$ has the law $\mathcal N(0,\|a\|^2)$ and finite
 moments of every order. It is centered, $e^{\langle a,g\rangle}$ and $\cosh(\langle a,g\rangle+m)$ are
@@ -930,6 +932,8 @@ it.
 \end{proof}
 
 \begin{definition}[Replacing one coordinate]\label{def:sg:update}
+\litsource{Standard notation; used in Panchenko, Section~1.2, implicitly, where the expectation in one
+variable is taken first in (1.21)}
 Let $\iota$ be a finite set, let $(E_i)_{i\in\iota}$ be measurable spaces, and let
 $x=(x_i)_{i\in\iota}\in\prod_iE_i$. For $j\in\iota$ and $t\in E_j$ the point $x[j:=t]\in\prod_iE_i$
 (\texttt{Function.update x j t}) is
@@ -942,6 +946,7 @@ For fixed $j$, the map $(x,t)\mapsto x[j:=t]$ from $\prod_iE_i\times E_j$ to $\p
         MeasureTheory.integral_pi_eq_integral_update}
   \leanok
   \uses{def:sg:update}
+\litsource{Standard fact (Fubini's theorem); used in Panchenko, Section~1.2, for the step from (1.21) to (1.23)}
 Let $\pi=\bigotimes_i\mu_i$ be a finite product of $\sigma$-finite measures on the spaces $E_i$, and let
 $\mu_j$ be a probability measure. The map $(x,t)\mapsto x[j:=t]$ sends $\pi\otimes\mu_j$ to $\pi$. If $f$ is
 $\pi$-integrable with values in a real normed space, then $(x,t)\mapsto f(x[j:=t])$ is
@@ -1158,6 +1163,7 @@ expected Gibbs average of a Gaussian field into an expected Gibbs average of cov
 interpolation arguments use them. Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/IntegrationByParts.lean}.
 
 \begin{definition}[Configuration space]\label{def:sg:configspace}
+\pansource{Section~1.2, the index set $\Sigma$ before (1.26)}
 A \emph{configuration space} is a nonempty set $\alpha$ with the $\sigma$-algebra of all its subsets; its
 elements are called
 \emph{configurations}. Examples are the hypercube $\{-1,+1\}^\iota$ and, in Section~\ref{sec:sg:countable}, a
@@ -1174,6 +1180,7 @@ convergence arguments; see Section~\ref{sec:sg:countable}.
 \end{remark}
 
 \begin{definition}[Gaussian field]\label{def:sg:gaussianfield}
+\pansource{Section~1.2, the jointly Gaussian vectors before (1.26)}
 Let $\alpha$ be a configuration space. A \emph{Gaussian field} on $\alpha$ is a family
 $x=(x(a))_{a\in\alpha}$ of real random variables on a probability space such that every finite linear
 combination $\sum_ac_ax(a)$ is a real Gaussian variable, possibly constant. In Lean this is
@@ -1381,7 +1388,7 @@ differentiating replica averages as functions on $\mathbb R^\alpha$, and gets (1
 one replica. The Gaussian factor is an arbitrary variable $W$ in Theorem~\ref{thm:sg:replica}(1), so the formula
 also applies to a single disorder variable $W=g_{ij}$.
 
-\emph{Hypotheses not in the book.} The field $x$ must be centered; see Remark~\ref{rem:sg:ibp-centering}. The
+\emph{Additional hypotheses.} The field $x$ must be centered; see Remark~\ref{rem:sg:ibp-centering}. The
 form $G=e^h$ requires $G(a)>0$ for every $a$. Weights $G(a)\ge0$ on a finite or countable set are covered by
 the theorem for Lemma~1.2, Theorem~\ref{thm:sg:lemma12}.
 
@@ -1410,6 +1417,8 @@ indexed by a countable tree. Formalized in \texttt{ForMathlib/Probability/Gibbs/
         ProbabilityTheory.integrable_tsum_of_tsum_eLpNorm_ne_top,
         ProbabilityTheory.integrable_tsum_of_tsum_eLpNorm_one_ne_top}
   \leanok
+\litsource{Standard facts (Tannery's theorem); they take the place of the estimates (1.32)--(1.35) in
+Panchenko's proof of Lemma~1.2}
 Let $J$ be a finite set and $\alpha$ a set.
 \begin{enumerate}
 \item If $f_j:\alpha\to\mathbb R$ is summable for every $j\in J$, then $\sigma\mapsto\prod_jf_j(\sigma_j)$ is
@@ -2092,6 +2101,8 @@ and by Fubini's theorem
         ProbabilityTheory.IsGaussianProcess.exists_seq_ae_tendsto_log_sum_exp}
   \leanok
   \uses{lem:sg:gaussexp}
+\litsource{(1) is Panchenko, (1.40), for a general measure space. No source found for (2); it takes the place
+of the restriction to the largest weights in Panchenko's proof of Theorem~1.2}
 Let $(S,G)$ be a finite nonzero measure space and $(g(s))_{s\in S}$ a Gaussian process, not necessarily
 centered, such that $(s,\omega)\mapsto g(s,\omega)$ is measurable and $\mathbb E[g(s)^2]\le v$ for all
 $s$. Then:
@@ -2127,6 +2138,8 @@ the logarithms converge.
         ProbabilityTheory.hasSubgaussianMGF_sub_integral_of_ae_tendsto}
   \leanok
   \uses{lem:sg:symm}
+\litsource{No source found for this form; it follows from Fatou's lemma and takes the place of the passage to
+the limit in Panchenko's proof of Theorem~1.2}
 Let $F_n\to Y$ almost surely on a probability space, let $\mathbb E[e^{tF_n}]<\infty$ for all $n$ and all
 $t\in\mathbb R$, and let $F_n'$ be an independent copy of $F_n$. If $\mathbb E[e^{t(F_n-F_n')}]\le
 e^{ct^2/2}$ for all $n$ and $t$, then $\mathbb E[e^{tY}]<\infty$ for all $t$, and $Y-\mathbb E[Y]$ is
@@ -2195,6 +2208,8 @@ variance bound is the Gaussian Poincar\'e inequality. It is better than the boun
   \leanok
   \uses{thm:sg:fecentration, lem:sg:sampling, lem:sg:subgauss-limit,
         thm:inference-zk:gaussian-log-partition-variance}
+\litsource{Panchenko, Theorem~1.2, (1.38)--(1.41), extended from countable sets to finite measure spaces; the
+variance bound is $v$ in place of $8a$}
 Let $(S,G)$ be a finite nonzero measure space and $(g(s))_{s\in S}$ a Gaussian process, not necessarily
 centered, that is jointly measurable in $(s,\omega)$ and satisfies $\mathbb E[g(s)^2]\le v$ for all $s$.
 Put $X=\log\int e^{g(s)}\,dG(s)$. Then $X\in L^2$,
@@ -2225,6 +2240,7 @@ Here $\mathrm{Var}(X)$ is an element of $[0,\infty]$; its finiteness shows $X\in
 \lean{ProbabilityTheory.hasSubgaussianMGF_log_integral_exp_add}
 \leanok
 \uses{thm:sg:feconc-general}
+\litsource{Panchenko, Theorem~1.2, (1.38)--(1.41), for a finite measure space, applied to the measure $e^h\,dG$}
 Let $G$ be a nonzero measure and let $e^h$ be integrable against $G$.
 Let $g$ be jointly measurable and Gaussian with
 $\mathbb E[g(s)^2]\le v$ for all $s$. Then $X-\mathbb E X$ is sub-Gaussian with
@@ -2618,6 +2634,8 @@ $v$.
         ProbabilityTheory.HasSubgaussianMGF.integral_exp_le,
         ProbabilityTheory.HasSubgaussianMGF.integral_pow_abs_le}
   \leanok
+\litsource{Standard facts on sub-Gaussian variables; auxiliary for Theorem~\ref{thm:sg:gibbs-truncation},
+compare Panchenko, (1.70)--(1.72)}
 Let $X$ be sub-Gaussian with parameter $c$, on an arbitrary measure space. Then $e^{t|X|}$, $X$, $\cosh X$
 and $|X|^k$ are integrable for all $t\in\mathbb R$ and $k\in\mathbb N$, and
 \[\mathbb E[e^{t|X|}]\le2e^{ct^2/2},\quad\mathbb E[2\cosh X]\le2e^{c/2},\quad\mathbb E[e^X]\le e^{c/2},\quad
@@ -2947,6 +2965,8 @@ e^g\rangle\ge\langle g\rangle$, and $\mathbb E[\langle g\rangle]=\langle\mathbb 
   \lean{SpinGlasses.sk_cavity_z, SpinGlasses.sk_cavity_y, SpinGlasses.sk_increment_bounds}
   \leanok
   \uses{thm:sg:ass, thm:sg:cavity-cov, lem:sg:jensen}
+\litsource{No source found for these explicit bounds; they follow from Panchenko, (1.58) and (1.59), and
+Jensen's inequality, as in the bound after (1.69)}
 For every $\beta\in\mathbb R$ and $N\ge1$
 \[\log2-\frac{\beta^2}2\le A_N\le\log2+\beta^2 .\]
 \end{theorem}
@@ -3138,6 +3158,8 @@ hypothesis on $m$ and $m'$.
   \lean{Matrix.posSemidef_of_const_mul_dotProduct, isClosed_setOfPred_posSemidef,
         Matrix.PosSemidef.sum_mul_mul_nonneg}
   \leanok
+\litsource{Standard fact; used in Panchenko, Section~1.3, before (1.74), for the positive definiteness of the
+limiting array}
 Let $c\ge0$ and let $(v_l)$ be a finite family of vectors in $\mathbb R^n$. Then the matrix
 $(c\,v_l\cdot v_{l'})_{l,l'}$ is positive semidefinite. A positive semidefinite real matrix $M$ satisfies
 $\sum_{l,l'}x_lx_{l'}M_{l,l'}\ge0$ for all real $x$, and the set of positive semidefinite $n\times n$
@@ -3156,6 +3178,8 @@ $x$. Each of these conditions is closed in $M$.
         Matrix.isCompact_setOf_posSemidef_diag_mem}
   \leanok
   \uses{lem:sg:gram-psd}
+\litsource{Standard fact; used in Panchenko, Section~1.3, after (1.73), for the choice of a convergent
+subsequence of overlap arrays}
 Let $T$ be a set, finite or infinite, and let $\mathbb K=\mathbb R$ or $\mathbb K=\mathbb C$. An array
 $A\in\mathbb K^{T\times T}$ is called \emph{positive semidefinite} if the matrix $(A_{l,l'})_{l,l'\in J}$ is
 positive semidefinite for every finite $J\subseteq T$.
@@ -3184,6 +3208,8 @@ by Tychonoff's theorem.
         MeasureTheory.Measure.measurable_tilted,
         MeasureTheory.stronglyMeasurable_integral_tilted_dep}
   \leanok
+\litsource{Standard fact, proved as in the library Tau Ceti (Remark~\ref{rem:sg:measurable-tilt-source}); used
+implicitly in Panchenko, Section~1.3, for the random Gibbs measure in (1.73)}
 Let $h:\Omega\times X\to\mathbb R$ be jointly measurable. For a measure $\mu$ on $X$ write
 $\mu_{h(\omega,\cdot)}$ for the tilted measure
 \[
@@ -3278,6 +3304,8 @@ Lemma~\ref{lem:sg:gram-psd}.
   \lean{MeasureTheory.ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one,
         MeasureTheory.ProbabilityMeasure.map_eq_of_tendsto}
   \leanok
+\litsource{Standard fact (Prokhorov's theorem); the ``selection theorem'' in Panchenko, Section~1.3, between
+(1.73) and (1.74)}
 Let $E$ be a separable metrizable space with its Borel $\sigma$-algebra.
 \begin{enumerate}
 \item[(a)] Let $K\subseteq E$ be compact and let $\mu_n$ be probability measures on $E$ with $\mu_n(K)=1$.
@@ -3634,6 +3662,8 @@ standard Borel space with the same product with $\mu$ agree $\mu$-almost everywh
 \begin{lemma}[Convergence of the norms of conditional expectations along a filtration]\label{lem:sg:levy}
   \lean{MeasureTheory.tendsto_integral_sq_condExp}
   \leanok
+\litsource{Standard fact (L\'evy's upward theorem and dominated convergence); compare the norms of conditional
+expectations in Panchenko, (1.86)--(1.87)}
 Let $\mu$ be a finite measure, $\mathscr G_1\subseteq\mathscr G_2\subseteq\dots$ $\sigma$-algebras,
 $\mathscr G_\infty$ the $\sigma$-algebra generated by their union, and $f$ a bounded function. Then
 \[
@@ -4133,7 +4163,8 @@ by the constant $c$ changes the array only on a null set.
   \lean{TauCeti.Probability.ae_injective_infinitePi,
         ProbabilityTheory.exists_aldousHoover_representation_jointly}
   \leanok
-\pansource{not in the book; Theorem~1.5 without the symmetry of the array}
+\litsource{D.~N. Hoover, \emph{Relations on probability spaces}, 1979, reference~[29] of Panchenko, which was not
+available for the theorem number; Panchenko, Theorem~1.5, (1.80), is the case of a symmetric array}
 Let $T$ be an infinite set and let $(R_{l,l'})_{l,l'\in T}$ be a random array on a probability space, with
 values in a nonempty standard Borel space $E$, such that $(R_{e(l),e(l')})_{l,l'}\overset
 d=(R_{l,l'})_{l,l'}$ for every permutation $e$ of $T$ that moves only finitely many indices. The array need
@@ -4178,6 +4209,8 @@ $T_1\times T_2$ are called cells.
         MeasureTheory.Measure.map_infinitePi_pair_of_disjoint,
         MeasureTheory.Measure.map_prod_infinitePi_pair_of_disjoint}
   \leanok
+  \uses{lem:sg:indep-tools}
+\litsource{Standard fact; auxiliary for Theorem~\ref{thm:sg:aldous-hoover-sep}}
 Let $(c_i)_{i\in I}$ be i.i.d.\ with law $\nu$, let $f:A\to I$ and $g:B\to I$ be injective with disjoint
 ranges, and let $a$ be a random element which is independent of $(c_i)_i$. Then $a$,
 $(c_{f(\alpha)})_{\alpha\in A}$ and $(c_{g(\beta)})_{\beta\in B}$ are independent, and the last two are
@@ -4426,6 +4459,7 @@ if the matrix $(A_{l,l'})_{l,l'<k}$ is (symmetric and) positive semidefinite for
         Matrix.posSemidef_symm,
         Matrix.posSemidef_comp}
   \leanok
+\pansource{Section~1.5, the choice of $x_l$ in the span of the first $l$ elements of a basis, before (1.102)}
 For an array $A$ define $L=L(A)$ recursively by $L_{l,k}=0$ for $k>l$ and
 \[
   L_{l,k}=\frac{A_{l,k}-\sum_{j<k}L_{l,j}L_{k,j}}{L_{k,k}}\quad(k<l),\qquad
@@ -4499,6 +4533,7 @@ only the covariance matters.
         ProbabilityTheory.ae_tendsto_atTop_mean_infinitePi_blocks}
   \leanok
   \uses{lem:sg:iid-split}
+\pansource{Section~1.5, the two strong laws of large numbers between (1.98) and (1.99)}
 Let $\nu$ be a probability measure on a measurable space $C$.
 \begin{enumerate}
 \item[(a)] Let $(c_i)_{i\in\mathbb N}$ be i.i.d.\ with law $\nu$, let $a$ be independent of $(c_i)_i$ with
@@ -5172,6 +5207,8 @@ it as an argument, which is no restriction, since there is only one.
         MeasureTheory.norm_sq_toLp_two,
         MeasureTheory.measurable_toLp_section}
   \leanok
+\litsource{Standard fact; used implicitly in Panchenko, Section~1.5, for the vectors
+$h_l=\sigma^{(1)}(w,u_l,\cdot)$ in $L^2([0,1])$ after (1.99)}
 Let $A$ be a measurable space, $(B,\nu)$ an s-finite measure space, $E$ a second countable normed group
 with its Borel $\sigma$-algebra, and $1\le p<\infty$ such that $L^p(\nu,E)$ is separable. Let $F:A\times
 B\to E$ be measurable with $F(a,\cdot)\in L^p(\nu,E)$ for every $a\in A$. Then $a\mapsto[F(a,\cdot)]\in
@@ -5655,6 +5692,8 @@ $r_n\ne0$. Apply Lemma~\ref{lem:sg:poisson-distinct}(3) to the blocks of (1).
 \begin{lemma}[The law of the counting measure is that of the product model]\label{lem:sg:poisson-canonical-law}
   \lean{ProbabilityTheory.identDistrib_poissonCountingMeasure_canonical}
   \leanok
+\litsource{Standard fact; auxiliary for Theorem~\ref{thm:sg:poisson-equivalence}, for the construction (2.3)
+of Panchenko}
 The counting measure of independent Poisson blocks with rates $r_n$ and sample laws $\nu_n$, on any
 probability space, has the same law, as a random measure on $S$, as the counting measure of the coordinate
 blocks of Lemma~\ref{thm:sg:poisson-blocks-exist}.
@@ -5775,6 +5814,8 @@ $N_n$ are independent.
         ProbabilityTheory.ae_injective_poissonBlocks}
   \leanok
   \uses{lem:sg:poisson-campbell, lem:sg:poisson-distinct, thm:sg:poisson-existence, thm:sg:poisson-map}
+\litsource{(3) is the case of infinite mass in Panchenko, Theorem~2.5; (4) is the sentence before (2.3) there,
+combined with Theorem~2.1. (1) and (2) are standard consequences of Campbell's formula}
 Let $M$ be the counting measure of blocks $B_n$ with the laws
 $\mathrm{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N}$, let $\mu=\sum_nr_n\nu_n$, and let $Q=\{(n,l):l<N_n\}$ be the
 random index set of the points. In (1) and (2) the blocks need not be independent.
@@ -5910,6 +5951,8 @@ Theorem~\ref{thm:sg:poisson-partition} allows cells with $\mu(A_m)=0$.
         ProbabilityTheory.ae_poissonCountingMeasure_apply_eq_top}
   \leanok
   \uses{lem:sg:poisson-campbell, thm:sg:poisson-existence, thm:sg:poisson-blocks-exist}
+\litsource{Classical (Campbell's theorem); the reference of Panchenko for Section~2.1 is J.~F.~C. Kingman,
+\emph{Poisson Processes}, 1993, which was not available for the theorem number}
 Let $M$ be the counting measure of independent Poisson blocks with rates $r_n$ and sample laws $\nu_n$, and
 let $\mu=\sum_nr_n\nu_n$. So $\int f\,dM$ is the sum of $f$ over the points of the process.
 \begin{enumerate}
@@ -5957,14 +6000,16 @@ $\mu(A)=\infty$ of Theorem~\ref{thm:sg:poisson-existence}.
 \end{proof}
 
 \begin{definition}[The law of a Poisson process]\label{def:sg:poisson-law}
-  \lean{ProbabilityTheory.exists_probabilityMeasure_sum_smul_eq,
-        ProbabilityTheory.exists_isProbabilityMeasure_laplace_poissonProcess,
+  \lean{ProbabilityTheory.exists_isProbabilityMeasure_laplace_poissonProcess,
         ProbabilityTheory.poissonProcessLaw,
         ProbabilityTheory.isProbabilityMeasure_poissonProcessLaw,
         ProbabilityTheory.lintegral_exp_neg_lintegral_poissonProcessLaw,
         ProbabilityTheory.hasLaw_poissonProcessLaw_iff}
   \leanok
   \uses{thm:sg:poisson-sum-transforms, thm:sg:poisson-blocks-exist}
+\litsource{The process is the one of Panchenko, (2.1)--(2.3). Its characterization by the Laplace functional
+is classical; the reference of Panchenko for Section~2.1 is J.~F.~C. Kingman, \emph{Poisson Processes}, 1993,
+which was not available for the theorem number}
 Let $\mu$ be an s-finite measure on $S$, that is, a countable sum of finite measures. The law of the Poisson process with mean measure $\mu$ is the only
 probability measure $\mathcal P_\mu$ on the space of measures on $S$ with
 \[\int\exp\Big(-\int f\,dM\Big)\,\mathcal P_\mu(dM)=\exp\Big(-\int_S\big(1-e^{-f}\big)\,d\mu\Big)\qquad\text{for all measurable }f:S\to[0,\infty].\]
@@ -6147,6 +6192,7 @@ is not integrable at $0$.
         ProbabilityTheory.exists_probabilityMeasure_sum_smul_eq}
   \leanok
 \uses{thm:sg:poisson-blocks-exist}
+\pansource{(2.3) for the set of points, and (2.4) for the intensity}
 \begin{enumerate}
 \item Let $M$ be the counting measure with counts $N_n$ and points $X_{nl}$, and let $Q=\{q=(n,l):l<N_n\}$.
 Then $M=\sum_{q\in Q}\delta_{X_q}$. Hence $\int f\,dM=\sum_{q\in Q}f(X_q)$ for every measurable $f\ge0$, and
@@ -6237,6 +6283,7 @@ If $M$ is a counting measure, this is its $(n+1)$-st largest positive point, cou
         MeasureTheory.measure_Ioi_eq_iSup_add_one_div,
         MeasureTheory.tsum_nthLargestAtom}
   \leanok
+\pansource{Section~2.2, the decreasing enumeration around (2.14)}
 \begin{enumerate}
 \item The map $M\mapsto u_n(M)$ is measurable on the space of measures on $\mathbb R$, and
 $u_0(M)\ge u_1(M)\ge\cdots$.
@@ -7134,6 +7181,7 @@ tight finite measures (Theorem~\ref{thm:sg-tal:tail-ext-moments}).
         ProbabilityTheory.identDistrib_of_poissonDirichlet_powerSum_products}
   \leanok
   \uses{lem:sg:pd-moment-ext}
+\pansource{Section~2.2, the proof of Theorem~2.8}
 Let $v$ and $v'$ be almost everywhere measurable random sequences on two probability spaces that lie
 almost surely in $V$. If $\mathbb E\prod_{i\le k}p_{s_i}(v)=\mathbb E'\prod_{i\le k}p_{s_i}(v')$ for all
 $k\ge0$ and all integers $s_1,\dots,s_k\ge2$, then $v$ and $v'$ have the same law.
@@ -7214,6 +7262,7 @@ recovers the largest coordinate from high powers and then removes it (Lemma~\ref
         MeasureTheory.Measure.measurable_pi_kernel,
         MeasureTheory.integrable_integral_of_bound}
   \leanok
+\litsource{(1) is the display before Theorem~2.1 in Panchenko; (2)--(4) are standard facts of measure theory}
 \begin{enumerate}
 \item The image of $\sum_nr_n\nu_n$ under a measurable map $f$ is $\sum_nr_n\,f_*\nu_n$.
 \item Let $J$ be finite and let $\lambda_j=\sum_{i\in I_j}\mu_{j,i}$, $j\in J$, be $\sigma$-finite measures. Then
@@ -9222,6 +9271,7 @@ and probability from \texttt{ForMathlib/}.
   \lean{ProbabilityTheory.iIndepFun_hasLaw_of_hasLaw_infinitePi,
         ProbabilityTheory.iIndepFun_hasLaw_of_hasLaw_infinitePi_prod}
   \leanok
+\litsource{Standard fact; used for the independent Poisson processes of Panchenko, Section~2.3, before (2.44)}
 If the law of a random vector $(X_i)_{i\in I}$ is a product of probability measures $\mu_i$, then the $X_i$ are
 independent and $X_i$ has the law $\mu_i$. If the law of a pair $((X_i)_i,Y)$ is
 $\big(\bigotimes_i\mu_i\big)\otimes\tau$, then this holds for $(X_i)_i$, and $Y$ has the law $\tau$.
@@ -9252,6 +9302,7 @@ Direct integration.
 \begin{lemma}[Comparison of powers]\label{lem:sg:moment-facts}
   \lean{ENNReal.rpow_le_one_add_rpow}
   \leanok
+\litsource{Elementary; the case $q=1$ is used in Panchenko, proof of Lemma~2.1}
 For $0\le p\le q$ and $x\in[0,\infty]$, $x^p\le1+x^q$.
 \end{lemma}
 \begin{proof}
@@ -9262,6 +9313,7 @@ If $x\le1$ then $x^p\le1$, and if $x>1$ then $x^p\le x^q$.
 \begin{lemma}[Prepending a coordinate is measurable]\label{lem:sg:cons-measurable}
   \lean{measurable_fin_cons_pair}
   \leanok
+\litsource{Standard fact; used for the variables along a path of the tree in Panchenko, Section~2.3}
 For measurable spaces $\Xi_0,\dots,\Xi_l$ the map $(\theta,\theta')\mapsto(\theta,\theta')$ from
 $\Xi_0\times\prod_{i=1}^l\Xi_i$ to $\prod_{i=0}^l\Xi_i$ is measurable.
 \end{lemma}
@@ -9292,6 +9344,7 @@ written out in each statement.
         abs_tsum_prod_div_mul_le}
   \leanok
   \uses{def:sg:gibbs-series}
+\litsource{Elementary properties of the replica average, Panchenko, (1.26)--(1.27), for a countable set}
 Let $W:A\to\mathbb R$ with $\sum_aW(a)\ne0$ (in particular the series converges), and let $|\Phi|\le M$.
 \begin{enumerate}
 \item $\sum_{\sigma\in A^K}\prod_kW(\sigma_k)/\sum_aW(a)=1$, and the series $\langle\Phi\rangle_W$
@@ -9321,6 +9374,8 @@ converges absolutely. The second claim holds for bounded functions $\Phi$ with v
         abs_tsum_prod_pi_mul_eval_le,
         tsum_option_fin_replica_eq}
   \leanok
+\litsource{Elementary; used for the replica averages, Panchenko, (1.27), over the leaves of the tree of
+Section~2.3}
 Let $J$ be a finite set, $A$ a set, and let $w,\chi$ be real functions on $A$ and $\Phi$ a real function on
 $A^J$.
 \begin{enumerate}
@@ -9366,6 +9421,7 @@ one are $\sum_aw_a=1$. The same holds for the coordinate $*$. (4) Bound $|\Phi|$
         ProbabilityTheory.IndepFun.integral_comp_prod,
         ProbabilityTheory.IndepFun.integrable_comp_prod_iff}
   \leanok
+\litsource{Standard facts on Gaussian variables and Fubini's theorem}
 (a) Independent random variables with Gaussian laws in a separable real Banach space form a Gaussian
 process. In particular the coordinates form a Gaussian process under a product of standard Gaussian laws. If
 $(X_a)$ is a real Gaussian process and $t$ is real, then $(X_a)$ and $(tX_a)$ together form a Gaussian
@@ -9400,6 +9456,8 @@ $P_Z\otimes P_G$; use Fubini's theorem.
         MeasureTheory.measurePreserving_prod_regroup,
         ProbabilityTheory.IndepFun.integral_comp_pair_eq_integral_integral_map}
   \leanok
+\litsource{Standard facts on product measures and independence; used for the $\sigma$-algebras in Panchenko,
+(1.85) and (1.90)}
 (a) The $\sigma$-algebra generated by a map into a product is the supremum of the $\sigma$-algebras
 generated by its coordinates; the same holds for the coordinates in a subset of the index set or in
 the range of an index map. (b) For an independent family of measurable functions the vectors of the
@@ -9425,6 +9483,7 @@ joint law of independent variables is the product of their laws; use Fubini.
         ProbabilityTheory.tsum_eLpNorm_coord_ne_top,
         ProbabilityTheory.dotProduct_mulVec_eq_sum_vecMulVec}
   \leanok
+\litsource{Standard facts; used in Panchenko, Section~1.1, for the series (1.12)}
 (a) Let $g=(g_p)_p$ have independent standard Gaussian vectors $g_p\in\mathbb R^{\kappa_p}$ as
 blocks. The expectation of a measurable function of $g_p$ is its integral against
 $N(0,1)^{\otimes\kappa_p}$. (b) For independent standard Gaussians $(X_a)$ and $s,t\in\mathbb R$,
@@ -9447,6 +9506,7 @@ standard Gaussians. (c) $\|\langle a_p,g_p\rangle\|_{L^2}=\|a_p\|$. (d) Expand b
         ProbabilityTheory.HasSubgaussianMGF.measure_sum_le_le_of_iIndepFun,
         ProbabilityTheory.HasSubgaussianMGF.measure_sum_range_le_le_of_iIndepFun}
   \leanok
+\litsource{Standard facts: Chernoff's bound and Hoeffding's inequality for sub-Gaussian variables}
 (a) Let $X$ be sub-Gaussian with variance proxy $c$ given the $\sigma$-algebra $\mathcal G$, that is
 $\mathbb E[e^{tX}\mid\mathcal G]\le e^{ct^2/2}$ for all $t$. Then
 $\mathbb E[e^{tX-ct^2/2}\mid\mathcal G]\le1$ almost surely, and $e^{tX-ct^2/2}\in L^p$ for every
@@ -9480,6 +9540,7 @@ $t=\varepsilon/c$. (c) For independent variables the variance proxies add.
         Measurable.integral_prod_right',
         MeasureTheory.Measure.smul_cond_eq_restrict}
   \leanok
+\litsource{Standard facts; for (b) see Lemma~\ref{lem:sg:cholesky} and Panchenko, Section~1.5, before (1.102)}
 (a) A function $f$ on a finite nonempty set with values in a linear order attains its maximum at an
 index $\mathrm{argmax}\,f$; the maximum and the argmax are measurable functions of $f$, and $-\max
 f=\min(-f)$ in an ordered group. (b) For an infinite real matrix $A$ the lower triangular matrix
@@ -9520,6 +9581,7 @@ conditional measure. (f) is the triangle inequality.
         ProbabilityTheory.HasCondDistrib.condDistrib_ae_eq,
         ProbabilityTheory.hasCondDistrib_of_condDistrib_ae_eq}
   \leanok
+\litsource{Standard facts on regular conditional distributions; compare the Coding Lemma, Panchenko, Lemma~1.4}
 Let $X,Y$ be random variables on a finite measure space with values in measurable spaces, where $X$
 and $Y$ are almost everywhere measurable, and let $\kappa$ be an s-finite kernel. Write $Y\mid
 X\sim\kappa$ if the law of $(X,Y)$ is $(\mathrm{law}\,X)\otimes\kappa$.
@@ -10076,7 +10138,7 @@ The parameters do not depend on the subsequence along which the limit is taken.
 \emph{The constant $c$ in Lemma~3.3.} The proof in the book (lines 3440--3445) bounds $|A_N(x)|$ by $c=\xi'(1)+\theta(1)$. The displayed bounds are for $\log\langle\cosh z_N\rangle$, and $A_N$ contains $\log\langle2\cosh z_N\rangle$. So the term $\log2$ is missing. With
 $c=\log2+\xi'(1)+\theta(1)$ the argument is correct. Nothing depends on the value of $c$. In Lean the lower bound for $A_i$ comes from the compactness in Step~1 of Theorem~\ref{thm:sg:overlap-law-lower-bound}.
 
-\emph{An addition.} Theorem~\ref{thm:sg:overlap-law-lower-bound} is not in the book. It contains the passage to the limit of Section~3.6, and it replaces the quantitative argument of Section~3.3.
+\emph{An addition.} Theorem~\ref{thm:sg:overlap-law-lower-bound} is no separate statement of the book. It contains the passage to the limit of Section~3.6, and it replaces the quantitative argument of Section~3.3.
 \end{remark}
 
 \section{Talagrand's positivity principle for finite systems (Panchenko Section~3.3)}\label{sec:sg:positivity-finite}
@@ -10608,6 +10670,7 @@ in $\mathcal G_1$ is a continuous function of the law of $R_{1,2}$. (3) By (2), 
         SpinGlasses.map_quantile_subtypeVal}
   \leanok
   \uses{def:sg:parisi-functional, thm:pp:monotone-recursion}
+\pansource{(3.87), with (3.11) for laws with finite support}
 Let $\psi,\theta:[0,1]\to\mathbb R$ be continuous, let $\psi$ be nondecreasing with $\psi(0)\ge0$, and let $f:\mathbb R\to\mathbb R$ be measurable with at most linear growth. For a law $\mu$ on $[0,1]$ let $q_\mu:(0,1)\to[0,1]$ be its quantile function. Then $\psi\circ q_\mu$ is a monotone path with values in $[0,\psi(1)]$, and
 \[
  \mathscr P^f_{\psi,\theta}(\mu)=\mathcal V_{f,\psi(1)}(\psi\circ q_\mu)-\frac12\Big(\theta(1)-\int\theta\,d\mu\Big),
@@ -12008,7 +12071,8 @@ to the cascade, as a random measure on the leaves. The value is given by (1) wit
         SpinGlasses.integral_abs_log_sum_exp_perturbedDisorder_sub_le}
   \leanok
   \uses{thm:sg:perturbation-signs, lem:sg:poisson-shift, thm:sg:free-energy-covariance}
-\pansource{not in the book; needed for the first perturbation}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg:regularized-free-energy-limit}. It extends
+Panchenko, Theorem~1.2, (1.41), to the perturbation (4.11) there}
 In the notation of Section~\ref{sec:sg:regularizing} let $\mathbb EH(a)^2\le V$, $|A|\le a_0$ and $|B|\le b_0$, and let
 \[
  \mathcal F=\log\sum_{a\in S}\exp\Big(H(a)+\sum_{k\le\pi}\log\cosh z_k(a)+\sum_{k\le\pi'}y_k(a)\Big).

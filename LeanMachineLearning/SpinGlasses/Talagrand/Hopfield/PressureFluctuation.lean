@@ -16,8 +16,8 @@ Talagrand, *Spin Glasses*, Section 4.5, Lemma 4.5.1, (4.134). With the pivot col
 `1` and independent uniform signs elsewhere, the pressure
 `φ = N⁻¹ log ∫_B exp (∑ i, log cosh (β ⟪η i, z⟫ + h i) + V₀ z) dz`
 on a set `B ⊆ closedBall 0 R` is a convex, `β R N^{-1/2}`-Lipschitz function of the off-pivot
-entries. The convex-distance inequality then gives a Gaussian tail around a median, and (A.35)
-with (3.22) gives `E (φ - E φ)^(2k) ≤ (256 β² R² k / N)^k`.
+entries. Talagrand's inequality for independent signs then gives a Gaussian tail around a median,
+and (A.35) with (3.22) gives `E (φ - E φ)^(2k) ≤ (256 β² R² k / N)^k`.
 
 The Lean statement allows several replicas: `z` lives in any finite-dimensional space `E`, and the
 energy is `∑ i, ∑ r, log cosh (β ⟪η i, π r z⟫ + h i)` for linear contractions `π r : E → ℝ^M`. It is
@@ -35,8 +35,8 @@ uniform in `λ` and `f`.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory ConvexDistance
-open scoped RealInnerProductSpace Nat
+open MeasureTheory ProbabilityTheory
+open scoped NNReal RealInnerProductSpace Nat
 
 namespace SpinGlasses
 
@@ -83,15 +83,15 @@ theorem sum_norm_pivotRow_sub_le (k₀ : κ) (X Y : EuclideanSpace ℝ {p : ι �
 omit [Fintype ι] [Fintype κ] in
 /-- For an array with the pivot column equal to `1`, the row built from the off-pivot entries is
 the row of the array. -/
-theorem pivotRow_valVec (k₀ : κ) (a : ι × κ → ℤˣ) (ha : ∀ i, a (i, k₀) = 1) (i : ι) :
+theorem pivotRow_offPivot (k₀ : κ) (a : ι × κ → ℤˣ) (ha : ∀ i, a (i, k₀) = 1) (i : ι) :
     (WithLp.toLp 2 fun k => if h : k = k₀ then (1 : ℝ) else
-        valVec (fun (_ : {p : ι × κ // p.2 ≠ k₀}) (ε : ℤˣ) => ((ε : ℤ) : ℝ))
-          (fun q => a q.val) ⟨(i, k), h⟩ : EuclideanSpace ℝ κ) =
+        (WithLp.toLp 2 fun q : {p : ι × κ // p.2 ≠ k₀} => ((a q.val : ℤ) : ℝ)) ⟨(i, k), h⟩ :
+          EuclideanSpace ℝ κ) =
       (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ) := by
   ext k
   by_cases hk : k = k₀
   · subst hk; simp [ha]
-  · simp [hk, valVec_apply]
+  · simp [hk]
 
 omit [DecidableEq κ] in
 /-- **Lemma 4.5.1 (Talagrand (4.134)), for any number of replicas.** Let the pivot column `k₀` of
@@ -129,8 +129,8 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
   have hNpos : 0 < N := Nat.cast_pos.2 hι
   set n : ℝ := (Fintype.card ρ : ℝ) with hn
   have hnpos : 0 < n := Nat.cast_pos.2 Fintype.card_pos
-  set ν : {p : ι × κ // p.2 ≠ k₀} → Measure ℤˣ := fun _ => uniformOn (Set.univ : Set ℤˣ)
-  set v : {p : ι × κ // p.2 ≠ k₀} → ℤˣ → ℝ := fun _ ε => ((ε : ℤ) : ℝ) with hv
+  set Z : Ω → EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀} := fun ω =>
+    WithLp.toLp 2 fun q => ((ζ q.val ω : ℤ) : ℝ)
   set row : ι → EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀} → EuclideanSpace ℝ κ := fun i X =>
     WithLp.toLp 2 fun k => if h : k = k₀ then (1 : ℝ) else X ⟨(i, k), h⟩ with hrowdef
   -- the replica rows `π r† (row i X)` in `E`
@@ -163,8 +163,6 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
     have := (convexOn_log_integral_exp_sum_log_cosh rowE hlinE β (fun p => h p.1) V₀
       hint).smul (inv_nonneg.2 hNpos.le)
     simpa only [smul_eq_mul, henergy] using this
-  have hGconv : ∀ a, Convex ℝ {q | G q ≤ a} := fun a => by
-    simpa only [Set.mem_univ, true_and] using hconv.convex_le a
   set L : ℝ := β * n * R * (Real.sqrt N)⁻¹ with hL
   have hLpos : 0 < L := by positivity
   have hadj : ∀ r (x : EuclideanSpace ℝ κ), ‖ContinuousLinearMap.adjoint (π r) x‖ ≤ ‖x‖ :=
@@ -173,8 +171,8 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
       rw [LinearIsometryEquiv.norm_map]
       exact mul_le_of_le_one_left (norm_nonneg _)
         (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => by simpa using hπ r z)
-  have hlip : ∀ q ∈ Set.univ, ∀ q' ∈ Set.univ, G q - G q' ≤ L * ‖q - q'‖ := by
-    intro q _ q' _
+  have hlip : ∀ q q', G q - G q' ≤ L * ‖q - q'‖ := by
+    intro q q'
     have h1 := abs_log_integral_exp_sum_log_cosh_sub_le rowE β (fun p => h p.1) V₀ hRae hint q q'
     simp only [henergy] at h1
     rw [abs_of_pos hβ] at h1
@@ -194,36 +192,33 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
           rw [hL]
           field_simp
           rw [Real.sq_sqrt hNpos.le]
-  -- the median tail on the product space, transported to `P`
-  have hc : (Measure.pi ν).real {x | valVec v x ∈ (Set.univ : Set _)} = 1 := by simp
-  obtain ⟨m, hm⟩ := exists_median_measureReal_abs_sub_ge_le ν (v := v) (D := 2) (by norm_num)
-    (fun _ a b => Int.abs_units_cast_sub_le_two a b) convex_univ hGconv hLpos hlip
-    (by rw [hc]; norm_num)
-  have hlaw' := hind.hasLaw_pi hlaw
-  have hrowv : ∀ ω i, row i (valVec v fun q => ζ q.val ω) =
+  -- the median tail
+  obtain ⟨m, hm⟩ := hind.exists_median_measureReal_abs_sub_ge_le_of_units
+    (fun q => (hlaw q).aemeasurable) hconv.quasiconvexOn
+    (L := ⟨L, hLpos.le⟩) (.of_le_add_mul _ fun q _ q' _ => by
+      rw [dist_eq_norm]; exact sub_le_iff_le_add'.1 (hlip q q'))
+  have hrowv : ∀ ω i, row i (Z ω) =
       (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) :=
-    fun ω => pivotRow_valVec k₀ (fun p => ζ p ω) (fun i => hpiv i ω)
-  have hF : ∀ ω, F ω = G (valVec v fun q => ζ q.val ω) := fun ω => by
+    fun ω => pivotRow_offPivot k₀ (fun p => ζ p ω) (fun i => hpiv i ω)
+  have hF : ∀ ω, F ω = G (Z ω) := fun ω => by
     simp only [hG, hrowv]
     rfl
   set s : ℝ := 16 * β ^ 2 * n ^ 2 * R ^ 2 / N with hs
   have hspos : 0 < s := by positivity
   have htail : ∀ u, 0 < u → P.real {ω | u ≤ |F ω - m|} ≤ 4 * Real.exp (-(u ^ 2 / s)) := by
     intro u hu
-    have e := hlaw'.measureReal_eq (p := fun x => u ≤ |G (valVec v x) - m|) .of_discrete
-    have hset : {ω | u ≤ |F ω - m|} = {ω | u ≤ |G (valVec v fun q => ζ q.val ω) - m|} := by
-      ext ω; simp only [Set.mem_ofPred_eq, hF]
-    rw [hset, e]
+    simp only [hF]
     refine (hm u hu.le).trans (le_of_eq ?_)
-    rw [hc, sub_self, zero_add, div_one]
-    congr 2
+    simp only [Set.mem_univ, Set.ofPred_true, probReal_univ, sub_self, zero_add, div_one]
+    congr 3
+    change u ^ 2 / (16 * L ^ 2) = _
     rw [hs, hL, mul_pow, mul_pow, inv_pow, Real.sq_sqrt hNpos.le]
     field_simp
-    ring
   have hFm : AEMeasurable F P := by
-    have : F = (fun x => G (valVec v x)) ∘ fun ω q => ζ q.val ω := funext hF
-    rw [this]
-    exact (Measurable.of_discrete).comp_aemeasurable hlaw'.aemeasurable
+    rw [show F = (fun x : {p : ι × κ // p.2 ≠ k₀} → ℤˣ =>
+      G (WithLp.toLp 2 fun q => ((x q : ℤ) : ℝ))) ∘ fun ω q => ζ q.val ω from funext hF]
+    exact Measurable.of_discrete.comp_aemeasurable
+      (aemeasurable_pi_iff.2 fun q => (hlaw q).aemeasurable)
   obtain ⟨hi, hle⟩ := integral_sub_integral_pow_le_of_measureReal_abs_sub_ge_le hFm m
     (by norm_num) hspos htail hk
   refine ⟨hi, hle.trans ?_⟩
