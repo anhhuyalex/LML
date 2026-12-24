@@ -308,17 +308,19 @@ private theorem exists_hardConstraint_minimax_grid {κ₀ κ₂ a L e : ℝ} (h�
   -- the field does not occur in the event
   have h4 (i : ℕ) (hi : i < n) := h3 i hi _ rfl
   simp only [zero_mul, Real.exp_zero, setIntegral_const, smul_eq_mul, mul_one] at h4
-  refine (measureReal_mono (s₂ := ⋃ i ∈ Finset.range n, {g : Fin M → Fin N → ℝ |
-      ((stdGaussian (ℝ^N)).map fun x => (√(2 * (κ₀ + i * η)))⁻¹ • x).real
-        {σ : ℝ^N | ∀ k, τ k ≤ (√N)⁻¹ * ∑ i, g k i * σ i} ∉ Ico (Real.exp (N *
-      (F i + (1 + Real.log (2 * (κ₀ + i * η))) / 2 - e))) (Real.exp (N *
-      (F i + (1 + Real.log (2 * (κ₀ + i * η))) / 2 + e)))})
-      (fun g hg => ?_) (measure_ne_top _ _)).trans
-    ((measureReal_biUnion_finset_le _ _).trans ((Finset.sum_le_card_nsmul _ _ _ fun i hi =>
-      le_of_eq_of_le ?_ (h4 i (Finset.mem_range.1 hi))).trans_eq
-        (by rw [Finset.card_range, nsmul_eq_mul])))
+  -- a name for the sets keeps the union bound from unfolding them, which is very expensive
+  let bad (i : ℕ) : Set (Fin M → Fin N → ℝ) := {g |
+    ((stdGaussian (ℝ^N)).map fun x => (√(2 * (κ₀ + i * η)))⁻¹ • x).real
+      {σ : ℝ^N | ∀ k, τ k ≤ (√N)⁻¹ * ∑ i, g k i * σ i} ∉ Ico (Real.exp (N *
+    (F i + (1 + Real.log (2 * (κ₀ + i * η))) / 2 - e))) (Real.exp (N *
+    (F i + (1 + Real.log (2 * (κ₀ + i * η))) / 2 + e)))}
+  refine (measureReal_mono (s₂ := ⋃ i ∈ Finset.range n, bad i) (fun g hg => ?_)
+    (measure_ne_top _ _)).trans ((measureReal_biUnion_finset_le _ bad).trans
+      ((Finset.sum_le_card_nsmul _ _ _ fun i hi =>
+        le_of_eq_of_le ?_ (h4 i (Finset.mem_range.1 hi))).trans_eq
+          (by rw [Finset.card_range, nsmul_eq_mul])))
   · by_contra hcon
-    simp only [mem_iUnion, Finset.mem_range, mem_ofPred_eq, not_exists, not_not] at hcon
+    simp only [bad, mem_iUnion, Finset.mem_range, mem_ofPred_eq, not_exists, not_not] at hcon
     exact hg fun i hi => ⟨(hcon i hi).1.trans_eq' (by ring_nf),
       (hcon i hi).2.le.trans_eq (by ring_nf)⟩
   · rw [← measureReal_prod_preimage_fst _ (Measure.pi fun _ : Fin N => gaussianReal 0 1)]

@@ -64,8 +64,8 @@ theorem integral_abs_dotProduct_pow_three_prod_le {Q R : Type*} [Fintype Q] [Mea
     ∫ p, |c p.2 ⬝ᵥ p.1| ^ 3 ∂(Measure.pi κ).prod ρ ≤ (9 + 2 * M) * √d ^ 3 := by
   by_cases hi : Integrable (fun p : (Q → ℝ) × R => |c p.2 ⬝ᵥ p.1| ^ 3) ((Measure.pi κ).prod ρ)
   · rw [integral_prod_symm _ hi]
-    exact (integral_mono hi.integral_prod_right (integrable_const ((9 + 2 * M) * √d ^ 3)) fun r =>
-      integral_abs_dotProduct_pow_three_le (hd r) hM h h1 h2 h3).trans_eq (by simp)
+    have hle (r : R) := integral_abs_dotProduct_pow_three_le (hd r) hM h h1 h2 h3
+    exact (integral_mono hi.integral_prod_right (integrable_const _) hle).trans_eq (by simp)
   · rw [integral_undef hi]
     positivity
 
@@ -102,7 +102,8 @@ theorem integral_abs_dotProduct_pow_three_le_of_forall_eq {Q B : Type*} [Fintype
   rw [hT.map_eq] at h0
   rw [integral_congr_ae (ae_of_all _ hx)]
   refine h0.symm.trans_le ?_
-  exact integral_abs_dotProduct_pow_three_prod_le (fun r => hd (e r)) hM h h1 h2 h3
+  exact integral_abs_dotProduct_pow_three_prod_le (c := fun r => c (e r)) (fun r => hd (e r)) hM
+    h h1 h2 h3
 
 /-- The logarithm of a partition function is at most `|A| + ∫ B` in absolute value, if the energy is
 at most `A` and has the integrable bound `B` in absolute value. -/

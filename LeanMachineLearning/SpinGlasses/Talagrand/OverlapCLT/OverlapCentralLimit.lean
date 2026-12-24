@@ -390,7 +390,8 @@ theorem tendsto_integral_sk_overlap {Θ : Set (ℝ × ℝ × ℝ)}
   have key := tendsto_integral_sk_overlaps hΘ hx hr rfl rfl rfl
     (f.compContinuous ⟨fun y : {p : Fin 2 × Fin 2 // p.1 < p.2} → ℝ => y p, by fun_prop⟩)
   rw [hv, ← sk_overlap_component_variances_add hD.ne' hD'.ne' rfl rfl rfl,
-    ← map_overlap_limit hA.le hB hC p, integral_map (by fun_prop) (by fun_prop)]
+    ← map_overlap_limit hA.le hB hC p,
+    integral_map (Measurable.aemeasurable (by fun_prop)) (by fun_prop)]
   exact key
 
 end SpinGlasses
