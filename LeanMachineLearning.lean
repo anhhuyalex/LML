@@ -42,6 +42,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Field.ProdDivRegularization
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
+public import LeanMachineLearning.ForMathlib.Algebra.Order.RateExponent
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Algebra.ReciprocalQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Analytic.PowerSeriesZero
