@@ -11,6 +11,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 | Lecture | Content | Status |
 |---|---|---|
 | 1 | LASSO, restricted strong convexity bound | covered by Tau Ceti (`lasso_restrictedEigenvalue`) |
+| 12 | existence and uniqueness for the lasso state evolution equation | new: `SoftThresholdStateEvolution.lean` |
 | 1, 12 | Bayati–Montanari asymptotic risk | not formalized (below) |
 | 2 | derivatives of the free energy | covered |
 | 3 | Curie–Weiss free entropy | covered |
@@ -44,6 +45,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
    through a mesh, with Tau Ceti's `Set.gaussianWidth`. The restriction lemma it needs is now public
    (`measurePreserving_stdGaussian_comp_of_injective`).
 7. [ ] Upstream to Tau Ceti: `GordonEscape.lean` and `StandardVector/Restrict.lean`.
+8. [x] The fixed point theorem of (Lecture 12) holds for a signal in any space with a continuous
+   real scalar action and any bounded continuous `ρ` increasing along rays (group lasso and
+   matrix-valued AMP have this shape).
+9. [ ] Upstream to Tau Ceti: evenness, derivative and monotonicity of `softThresholdRisk`.
 4. [ ] When Tau Ceti is bumped: cite `ConvexOn.fista_rate` and the proximal gradient rates for
    Lecture 19. Do not reprove them in LML.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains
@@ -58,6 +63,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   over a general bounded `K` equals the one over its closure (no caller).
 * `measurePreserving_stdGaussian_shcherbinaTirozziDisorder` and its cavity analogue are not derived
   from the restriction lemma: their targets are products of product measures, not `stdGaussian`.
+* The state evolution equation needs `σ > 0`: without noise `τ = 0` also solves it.
 * Kahane's lemma is stated on `κ → ℝ`, matching `hasDerivAt_integral_comp_trig`.
 
 ## Not formalized, with reasons
@@ -69,7 +75,8 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   object is state evolution (Lecture 22), which is covered.
 * **Bayati–Montanari LASSO risk** (Lectures 1, 12, 19): needs the convergence of AMP iterates to the
   LASSO minimizer on top of state evolution. Possible next project; the alternative route is the
-  CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`.
+  CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`. The calibration of the
+  threshold `α` to the penalty `λ` (second equation of Lecture 12) is also not formalized.
 * **Fan–Mei–Montanari TAP theorem** (Lecture 24): a Kac–Rice complexity computation. Tau Ceti has
   only the Kac–Rice upper bound.
 * **Mei–Montanari random features asymptotics** (Lecture 24): a linear pencil analysis; the
