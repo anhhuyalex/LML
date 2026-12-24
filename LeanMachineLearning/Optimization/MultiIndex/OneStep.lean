@@ -8,7 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
-public import TauCeti.Probability.Moments.Sample.Mean
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleMeanPi
+public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 
 /-!
@@ -27,6 +28,8 @@ carries information about the target, and bounds its fluctuations.
   directions and to the weight.
 * `MultiIndex.integral_sq_average_inner_sub_le`: along a direction `v`, the empirical average of `n`
   samples is within `B² ‖v‖² / n` of its expectation in mean square.
+* `MultiIndex.integral_norm_sq_average_sub_le`: the whole empirical gradient is within
+  `B² dim / n` of its expectation.
 
 The order of the correlation with the target is given by
 `ProbabilityTheory.abs_integral_mul_inner_stdGaussian_le_of_forall_lt`.
@@ -117,38 +120,36 @@ theorem integral_sq_average_inner_sub_le {n : ℕ} [NeZero n] {h : E → ℝ} (h
     refine (hv.const_mul B).mono (by fun_prop) (ae_of_all _ fun x => ?_)
     rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul]
     exact mul_le_mul_of_nonneg_right ((hB x).trans (le_abs_self B)) (abs_nonneg _)
-  have hmp (i : Fin n) := measurePreserving_eval (fun _ : Fin n => stdGaussian E) i
-  have hsq : ∫ x, f x ^ 2 ∂stdGaussian E ≤ B ^ 2 * ‖v‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, ← integral_inner_mul_inner_stdGaussian v v,
+  have hsq : ∫ x, ‖f x‖ ^ 2 ∂stdGaussian E ≤ B ^ 2 * ‖v‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq v, ← integral_inner_mul_inner_stdGaussian v v,
       ← integral_const_mul]
-    simp only [← sq]
+    simp only [← sq, Real.norm_eq_abs, sq_abs]
     refine integral_mono hfm.integrable_sq (hv.integrable_sq.const_mul _) fun x => ?_
     simp only [hf, mul_pow]
     exact mul_le_mul_of_nonneg_right (sq_le_sq' (abs_le.1 (hB x)).1 (abs_le.1 (hB x)).2)
       (sq_nonneg _)
-  have hindep : Pairwise fun i j : Fin n =>
-      (fun X : Fin n → E => f (X i)) ⟂ᵢ[Measure.pi fun _ => stdGaussian E] fun X => f (X j) :=
-    fun i j hij => (iIndepFun_pi (μ := fun _ : Fin n => stdGaussian E)
-      (X := fun _ => f) fun _ => hfm.aestronglyMeasurable.aemeasurable).indepFun hij
-  have hmap (i : Fin n) (φ : E → ℝ) (hφ : AEStronglyMeasurable φ (stdGaussian E)) :
-      ∫ X, φ (X i) ∂Measure.pi (fun _ : Fin n => stdGaussian E) = ∫ x, φ x ∂stdGaussian E := by
-    have h := integral_map (μ := Measure.pi fun _ : Fin n => stdGaussian E)
-      (hmp i).aemeasurable (f := φ) ((hmp i).map_eq.symm ▸ hφ)
-    rwa [(hmp i).map_eq, eq_comm] at h
-  have hvar : ∫ x, (f x - ∫ y, f y ∂stdGaussian E) ^ 2 ∂stdGaussian E ≤
-      ∫ x, f x ^ 2 ∂stdGaussian E := by
-    have := variance_le_expectation_sq (μ := stdGaussian E) hfm.aestronglyMeasurable
-    rwa [variance_eq_integral hfm.aestronglyMeasurable.aemeasurable] at this
-  have key := TauCeti.integral_norm_finiteMean_sub_sq_le_of_forall_le
-    (μ := Measure.pi fun _ : Fin n => stdGaussian E)
-    (X := fun (i : Fin n) (X : Fin n → E) => f (X i)) (m := ∫ x, f x ∂stdGaussian E)
-    (γ := B ^ 2 * ‖v‖ ^ 2) (fun i => hfm.comp_measurePreserving (hmp i))
-    (fun i => hmap i f hfm.aestronglyMeasurable) hindep fun i => by
-      simp only [Real.norm_eq_abs, sq_abs]
-      rw [hmap i (fun x => (f x - ∫ y, f y ∂stdGaussian E) ^ 2)
-        ((hfm.aestronglyMeasurable.sub aestronglyMeasurable_const).pow 2)]
-      exact hvar.trans hsq
-  simpa only [TauCeti.finiteMean_eq_inv_smul_sum, Fintype.card_fin, Real.norm_eq_abs, sq_abs,
-    smul_eq_mul, hf] using key
+  have key := integral_norm_sq_average_pi_sub_le (n := n) hfm
+  simp only [Real.norm_eq_abs, sq_abs, smul_eq_mul] at key hsq
+  exact key.trans (by gcongr)
+
+/-- **Concentration of the whole empirical gradient:** `n` much larger than the dimension suffices
+for the empirical gradient to be close to its expectation in norm. -/
+theorem integral_norm_sq_average_sub_le {n : ℕ} [NeZero n] {h : E → ℝ} (hh : Measurable h)
+    {B : ℝ} (hB : ∀ x, |h x| ≤ B) :
+    ∫ X, ‖(n : ℝ)⁻¹ • ∑ i : Fin n, h (X i) • X i - ∫ x, h x • x ∂stdGaussian E‖ ^ 2
+        ∂Measure.pi (fun _ => stdGaussian E) ≤
+      B ^ 2 * Module.finrank ℝ E / n := by
+  have hid : MemLp (fun x : E => x) 2 (stdGaussian E) := IsGaussian.memLp_two_id
+  have hfm : MemLp (fun x => h x • x) 2 (stdGaussian E) := by
+    refine (hid.const_smul B).mono (by fun_prop) (ae_of_all _ fun x => ?_)
+    rw [Pi.smul_apply, norm_smul, norm_smul]
+    exact mul_le_mul_of_nonneg_right ((hB x).trans (le_abs_self B)) (norm_nonneg _)
+  refine (integral_norm_sq_average_pi_sub_le hfm).trans ?_
+  gcongr
+  rw [← TauCeti.Probability.integral_norm_sq_stdGaussian E, ← integral_const_mul]
+  refine integral_mono hfm.norm.integrable_sq (hid.norm.integrable_sq.const_mul _) fun x => ?_
+  simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  exact mul_le_mul_of_nonneg_right (sq_le_sq' (abs_le.1 (hB x)).1 (abs_le.1 (hB x)).2)
+    (sq_nonneg _)
 
 end MultiIndex

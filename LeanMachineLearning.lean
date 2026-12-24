@@ -1306,6 +1306,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SampleMeanPi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.EfronSteinBernoulliSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignCubeChaos

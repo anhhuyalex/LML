@@ -439,19 +439,25 @@ $|\langle a,b\rangle|^k$ and the products of coefficients by Parseval's identity
 \end{proof}
 
 \begin{theorem}[The first gradient step: concentration]\label{thm:hdr:one-step-concentration}
-\lean{MultiIndex.integral_sq_average_inner_sub_le}
+\lean{ProbabilityTheory.integral_norm_sq_average_pi_sub_le,
+      MultiIndex.integral_sq_average_inner_sub_le,
+      MultiIndex.integral_norm_sq_average_sub_le}
 \leanok
 \hdrsource{Section 3.2.1}
 Let $x_1,\dots,x_n$ be independent standard Gaussian vectors, $|h|\le B$ measurable and $v$ a vector. Then
 \[
   \mathbb E\Big(\frac1n\sum_{i\le n}h(x_i)\langle v,x_i\rangle-\mathbb E\,h(x)\langle v,x\rangle\Big)^2
-  \le\frac{B^2\|v\|^2}{n}.
+  \le\frac{B^2\|v\|^2}{n},
+  \qquad
+  \mathbb E\Big\|\frac1n\sum_{i\le n}h(x_i)\,x_i-\mathbb E\,h(x)\,x\Big\|^2\le\frac{B^2d}{n},
 \]
+where $d$ is the dimension. So $n\gg d$ samples suffice for the whole gradient.
 \end{theorem}
 
 \begin{proof}
 \leanok
-The summands are independent; their variance is at most $B^2\|v\|^2$.
+For independent samples with values in a Hilbert space, the mean square error of the average is at most the
+second moment of one sample divided by $n$; here it is at most $B^2\|v\|^2$, respectively $B^2d$.
 \end{proof}
 
 \begin{remark}[What this gives for weak learnability]\label{rem:hdr:one-step}
