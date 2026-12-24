@@ -43,6 +43,8 @@ Facts on `G = (M + λ)⁻¹` for a real positive semidefinite matrix `M` and `λ
   equation.
 * `Matrix.PosSemidef.existsUnique_ridge_selfConsistent`: for `n, λ > 0` there is exactly one
   `ν > 0` with `ν - λ = ν tr (M (M + ν)⁻¹) / n`.
+* `Matrix.inv_smul_inv_add_transpose_mul_self_mul_transpose`: anisotropic ridge is isotropic ridge
+  after whitening.
 -/
 
 @[expose] public section
@@ -164,6 +166,25 @@ theorem abs_log_det_add_sub_sub_trace_le {A H : Matrix d d ℝ} (hA : A.PosDef)
   have h0 : 0 ≤ Fintype.card d * (‖A⁻¹‖ * ‖(A + H)⁻¹‖) * ‖H‖ ^ 2 := by positivity
   rw [abs_le]
   constructor <;> linarith
+
+/-- **An anisotropic ridge is an isotropic ridge in whitened coordinates**: with the penalty
+`lam ‖C⁻¹ v‖²` on a design `M`, the solution is `C` times the solution of the plain ridge on the
+design `M C`. -/
+theorem inv_smul_inv_add_transpose_mul_self_mul_transpose {R n p : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] [Fintype p] {C : Matrix n n R} (hC : IsUnit C.det) (M : Matrix p n R)
+    (lam : R) :
+    (lam • (C * C.transpose)⁻¹ + M.transpose * M)⁻¹ * M.transpose =
+      C * (lam • 1 + (M * C).transpose * (M * C))⁻¹ * (M * C).transpose := by
+  have hCt : IsUnit C.transpose.det := by rwa [det_transpose]
+  have h : lam • (C * C.transpose)⁻¹ + M.transpose * M =
+      C.transpose⁻¹ * (lam • 1 + (M * C).transpose * (M * C)) * C⁻¹ := by
+    rw [Matrix.mul_add, Matrix.add_mul, mul_inv_rev, Matrix.mul_smul, Matrix.mul_one,
+      Matrix.smul_mul, transpose_mul]
+    simp only [Matrix.mul_assoc, mul_nonsing_inv C hC, Matrix.mul_one,
+      nonsing_inv_mul_cancel_left C.transpose _ hCt]
+  rw [h, mul_inv_rev, mul_inv_rev, nonsing_inv_nonsing_inv C hC,
+    nonsing_inv_nonsing_inv _ hCt, transpose_mul]
+  simp only [Matrix.mul_assoc]
 
 namespace PosSemidef
 

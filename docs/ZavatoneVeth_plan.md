@@ -139,9 +139,24 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 * The evidence is written with `det` and `trace` of matrices, not of operators: the Gaussian
   integral used (`multivariateGaussian`) is a matrix statement.
 
+## Chapters 11-13 (linear Bayesian learning curves)
+
+**Done:** the two facts behind Lemma 12.2.1: the law of `Z A` depends only on `AᵀA`
+(`GaussianCholesky`), and anisotropic ridge is isotropic ridge after whitening (`RidgeResolvent`).
+
+**Open:**
+* The assembly of Lemma 12.2.1 over a chain of layers of varying widths.
+* Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
+  `L = 0` from the ridge regression results in `Optimization/LinearRegression`; `L ≥ 1` from free
+  probability for products of Wishart matrices (see the Chapter 3 section above).
+* Lemmas 12.4.1 and 12.4.2 are inequalities about the solutions of the self-consistent equations and
+  can be formalized independently of the replica step.
+
 ## Duplicates and generalizations (to do)
 
 Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
+
+* Done: `map_dotProduct_eq_of_gram_eq` allows different numbers of Gaussians on the two sides.
 
 * `abs_integral_tilted_sub_sub_covariance_le` (bounded tilt and observable) and
   `Moments/TiltedFirstOrder` (square integrable) expand the same tilted mean; the first could be

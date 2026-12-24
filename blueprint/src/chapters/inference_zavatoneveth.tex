@@ -712,3 +712,43 @@ the higher order terms nor the posterior covariance are treated. The expansion o
 Canatar, Ruben and Pehlevan (2022) is the source of the form of the leading term; the remainder
 bound is in neither.
 
+\section{Deep linear random features with structured weights (Chapter 12)}
+
+\begin{lemma}[Only the Gram matrix of a covariance factor matters]
+\label{lem:zv:gaussianMatrixGram}
+\lean{ProbabilityTheory.map_mul_pi_pi_gaussianReal_eq_of_gram_eq,
+  ProbabilityTheory.map_mul_pi_gaussianReal_eq_of_gram_eq}
+\leanok
+Let $Z_0,\dots,Z_L$ be independent standard Gaussian matrices and $A_l,B_l$ fixed matrices, possibly
+with different inner dimensions, such that $A_l^\top A_l=B_l^\top B_l$. Then
+$(Z_lA_l)_l$ and $(Z_lB_l)_l$ have the same law.
+\end{lemma}
+\begin{proof}
+\leanok
+The rows of $ZA$ are independent linear forms of Gaussian vectors with Gram matrix $A^\top A$.
+\end{proof}
+
+\begin{lemma}[Anisotropic ridge after whitening]
+\label{lem:zv:anisotropicRidge}
+\lean{Matrix.inv_smul_inv_add_transpose_mul_self_mul_transpose}
+\leanok
+For $C$ invertible,
+$\bigl(\lambda(CC^\top)^{-1}+M^\top M\bigr)^{-1}M^\top
+ =C\bigl(\lambda+(MC)^\top MC\bigr)^{-1}(MC)^\top$.
+\end{lemma}
+\begin{proof}
+\leanok
+Factor $C^{-\top}$ on the left and $C^{-1}$ on the right.
+\end{proof}
+
+\paragraph{Lemma 12.2.1 of the thesis.}
+Write $X=Z_0\Sigma_0^{1/2}$ and $U_l=\Gamma_l^{1/2}Z_l\Sigma_l^{1/2}$, and put
+$C=\Gamma_{L+1}^{1/2}$ in Lemma~\ref{lem:zv:anisotropicRidge}. The ridge estimator and its error then
+depend on the Gaussians only through the products $Z_lA_l$, with
+$A_l=\Sigma_l^{1/2}\Gamma_{l+1}^{1/2}$, and
+$A_l^\top A_l=\Gamma_{l+1}^{1/2}\Sigma_l\Gamma_{l+1}^{1/2}=\tilde\Sigma_l$. The teacher enters
+through $\tilde w_*=\Gamma_1^{-1/2}w_*$. Lemma~\ref{lem:zv:gaussianMatrixGram} with
+$B_l=\tilde\Sigma_l^{1/2}$ gives the equality in distribution, at finite size and for every
+$\lambda>0$. The two lemmas are formalized; this assembly, over a chain of layers of varying widths,
+is not. Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized.
+
