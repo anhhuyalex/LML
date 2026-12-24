@@ -114,7 +114,7 @@ private lemma isProbabilityMeasure_layer {ι : Type*} [Fintype ι] {n : ℕ} (Cw
       (measurable_id.prodMk measurable_const)).aemeasurable).2 inferInstance
 
 /-- The kernel entries of one layer have fourth moments. -/
-private lemma memLp_normalizedGram_layer {ι : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ≥0)
+lemma memLp_normalizedGram_layer {ι : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ≥0)
     (D : A → ι → ℝ) (a b : A) :
     MemLp (fun y : A → Fin n → ℝ => normalizedGram y a b) 4
       ((layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
@@ -135,7 +135,7 @@ private lemma memLp_normalizedGram_layer {ι : Type*} [Fintype ι] {n : ℕ} (Cw
   exact (memLp_finsetSum _ fun j _ => (h8 a j).fun_mul (h8 b j)).const_mul _
 
 /-- The centred covariance of two kernel entries after one layer. -/
-private lemma integral_layer_sub_mul_sub {ι : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ≥0)
+theorem integral_normalizedGram_layer_sub_mul_sub {ι : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ≥0)
     (D : A → ι → ℝ) (hn : 0 < n) (a b c d : A) :
     ∫ y, (normalizedGram y a b - Cw * normalizedGram D a b)
           * (normalizedGram y c d - Cw * normalizedGram D c d)
@@ -195,7 +195,7 @@ private lemma integral_layer_prod_sub_eq {ι : Type*} [Fintype ι] {n : ℕ} (Cw
     rw [integral_sub ((memLp_normalizedGram_layer Cw D a b).integrable (by norm_num))
       (integrable_const _), h, integral_const, probReal_univ, one_smul, sub_self]
   have hcov : ∀ a b c d, ∫ y, F y a b * F y c d ∂μ n = cov a b c d / n := fun a b c d =>
-    integral_layer_sub_mul_sub Cw D hn a b c d
+    integral_normalizedGram_layer_sub_mul_sub Cw D hn a b c d
   have hexp : ∀ y, (normalizedGram y a b - k₁) * (normalizedGram y c d - k₂)
       * (normalizedGram y e f - k₃) = (F y a b + (Cw * G a b - k₁))
         * (F y c d + (Cw * G c d - k₂)) * (F y e f + (Cw * G e f - k₃)) := fun y => by
@@ -487,16 +487,8 @@ private lemma integral_mix_pow_four_bound (hv : ∀ c, 0 ≤ v c) (ℓ : ℕ) (a
       (mixedLinearLaw Cw τ v n D ℓ) := fun e =>
     ((memLp_normalizedGram_mixedLinearLaw Cw τ n D ℓ e e).integrable_norm_pow
       four_ne_zero).congr (.of_forall fun z => by simp [Even.pow_abs (show Even 4 by decide)])
-  have hpt : ∀ x : C → ℝ, (∑ c, v c * x c) ^ 4 ≤ V ^ 3 * ∑ c, v c * x c ^ 4 := fun x => by
-    have key : ∀ x : C → ℝ, (∑ c, v c * x c) ^ 2 ≤ V * ∑ c, v c * x c ^ 2 := fun x =>
-      Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun c _ => hv c)
-        (fun c _ => mul_nonneg (hv c) (sq_nonneg _)) fun c _ => le_of_eq (by ring)
-    calc (∑ c, v c * x c) ^ 4 = ((∑ c, v c * x c) ^ 2) ^ 2 := by ring
-      _ ≤ (V * ∑ c, v c * x c ^ 2) ^ 2 := pow_le_pow_left₀ (sq_nonneg _) (key x) 2
-      _ = V ^ 2 * (∑ c, v c * x c ^ 2) ^ 2 := by ring
-      _ ≤ V ^ 2 * (V * ∑ c, v c * (x c ^ 2) ^ 2) :=
-          mul_le_mul_of_nonneg_left (key _) (sq_nonneg _)
-      _ = _ := by simp only [← pow_mul]; ring
+  have hpt : ∀ x : C → ℝ, (∑ c, v c * x c) ^ 4 ≤ V ^ 3 * ∑ c, v c * x c ^ 4 := fun x =>
+    Finset.sum_mul_pow_four_le (fun c _ => hv c) x
   have hsum : Integrable (fun z => ∑ c, v c * normalizedGram z (τ c a) (τ c a) ^ 4)
       (mixedLinearLaw Cw τ v n D ℓ) :=
     integrable_finsetSum _ fun c _ => (hK4 _).const_mul _
