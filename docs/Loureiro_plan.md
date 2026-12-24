@@ -113,12 +113,6 @@ Done:
   `IsGaussian.measurePreserving_smul_add_smul` (any centred Gaussian measure on a separable Banach space), which
   `IsGaussian.map_add_cos_smul_add_sin_smul` now uses as well.
 
-To do:
-- G5. `GaussianSmoothingPath.lean` (heat equation along a path) is the one-row case of
-  `GaussianPrice.lean`; it is kept because it allows Banach values and polynomial growth. The cos/sin interpolation of
-  `Interpolation/Covariance.lean` could be derived from `GaussianPrice.lean` for Gaussian vectors written as linear
-  images of standard ones; not done, since its statement is for abstract independent Gaussian families.
-- G6. `GaussianSmoothingLogDeriv.lean` assumes a bounded likelihood; exponential growth would suffice (no caller).
 - G1 (done). The block iteration did not need the selection matrix of `AMPLinear.lean`: a delayed denoiser is
   enough (`ampDelayField`, `ampStateEvolutionAt`, `ampCovarianceAt`, joint theorem
   `tendsto_measureReal_ampDelayField_goeAction_joint`). The iteration without memory is the case `p = Fin.last`.
@@ -131,16 +125,7 @@ To do:
   `ae_tendsto_mean_infinitePi`, and private clamp bounds that restated `ForMathlib/Algebra/Order/Clamp.lean`.
   Not used: `TendstoWithGrowth` (`GrowthConvergence.lean`) tests against continuous functions of all variables,
   while the AMP labels live in a bare measurable space and the limit is in probability.
-- G9. `tendsto_measureReal_average_of_pseudoLipschitz` is for `A → ℝ` and order 2. A finite-dimensional normed
-  space in place of `A → ℝ` needs a radial truncation, and order `p` needs the `p`-th moments; no caller for either.
-- G10. `tendsto_average_sq_of_close` (`AMPSecondMoment.lean`, private) is model independent and holds in any inner
-  product space: move it to `ForMathlib/MeasureTheory` or `Topology` when a second caller appears
-  (the truncation argument for Lipschitz denoisers is the likely one).
-- G2. State `AMPLinear` for matrices with a finite column type (`Matrix (κ τ) (Fin τ) ℝ`) instead of `Fin (d τ)`, if a
-  caller needs it: matrix-valued AMP over an arbitrary finite column type then avoids the `finProdFinEquiv` reindexing.
 - G3 (closed). G1 did not need a selection matrix, so `sum_block_smul` has no second user.
-- G4. For each new Loureiro theorem (L1-L8): finite index types instead of `Fin p`, inner product spaces instead of
-  `R^N` (L4), arbitrary finite measures for spectra instead of finite eigenvalue families (L1, if the proofs allow).
 - G11 (done). Searches made while proving A1 (Octo, `repo:anhhuyalex/LML` and Mathlib: norm monotonicity, limits of
   positive semidefinite matrices, Gaussian square-root representation, operator norm of Gaussian matrices, smooth
   truncation): the arctan truncation facts moved to `ForMathlib/Analysis/SpecialFunctions/ArctanTruncation.lean`;
@@ -150,19 +135,6 @@ To do:
   `exists_measureReal_l2_opNorm_gaussian_gt_le_exp` is universe polymorphic.
 - G13 (done). `ForMathlib/LinearAlgebra/Matrix/TraceCfc.lean` was an exact copy of Tau Ceti's
   `Matrix.IsHermitian.trace_cfc`; deleted.
-- G14. `ResolventTraceConcentration.lean` (complex `z`, McDiarmid, exponential tails, independent columns) and the
-  private variance bound of `DeterministicEquivalent.lean` (real `lambda`, Efron-Stein) prove concentration of the same
-  trace by two routes; one statement for complex `z` with test matrices would serve both, if complex `z` is added.
-- G12 (done). Octo searches on the A1 helpers: `sqrt_inv_mul_sum_sq_eq_norm_div` moved from `AMPAverages.lean` to
-  `PiLpLipschitz.lean` (namespace `EuclideanSpace`), and `norm_toLp_le_of_average_sq_le` is now derived from it.
-  Kept: the private set-covering bounds of `AMPLipschitz.lean` and `PseudoLipschitzAverage.lean` (different shapes,
-  one caller each); `NTK.integral_quadForm_sq_stdGaussian` is a Gaussian case of `QuadraticFormVariance.lean`
-  with its own exact formula, left in place.
-- G13 (done). `ForMathlib/LinearAlgebra/Matrix/TraceCfc.lean` was an exact copy of Tau Ceti's
-  `Matrix.IsHermitian.trace_cfc`; deleted.
-- G14. `ResolventTraceConcentration.lean` (complex `z`, McDiarmid, exponential tails, independent columns) and the
-  private variance bound of `DeterministicEquivalent.lean` (real `lambda`, Efron-Stein) prove concentration of the same
-  trace by two routes; one statement for complex `z` with test matrices would serve both, if complex `z` is added.
 - G12 (done). Octo searches on the A1 helpers: `sqrt_inv_mul_sum_sq_eq_norm_div` moved from `AMPAverages.lean` to
   `PiLpLipschitz.lean` (namespace `EuclideanSpace`), and `norm_toLp_le_of_average_sq_le` is now derived from it.
   Kept: the private set-covering bounds of `AMPLipschitz.lean` and `PseudoLipschitzAverage.lean` (different shapes,
@@ -170,6 +142,26 @@ To do:
   with its own exact formula, left in place.
 - Kept in A1: pseudo-Lipschitz tests of order 2 only (the second-moment limit is what is available), real valued
   iterates, denoised values with mean 0, bounded signal, denoisers Lipschitz with constants independent of the size.
+- G4 (done). Checked the files of L1-L9: no statement takes `Fin p` or `R^N`; the only `Fin 2` is the pair of
+  correlated Gaussians inside a proof of `HermiteCorrelation.lean`. L4 is on a Hilbert space, spectra are measures.
+
+Nothing is left to do. The following stay as they are; each waits for a caller, or a setting, which the library does
+not have:
+- G5. `GaussianSmoothingPath.lean` (heat equation along a path) is the one-row case of
+  `GaussianPrice.lean`; it is kept because it allows Banach values and polynomial growth. The cos/sin interpolation of
+  `Interpolation/Covariance.lean` could be derived from `GaussianPrice.lean` for Gaussian vectors written as linear
+  images of standard ones; not done, since its statement is for abstract independent Gaussian families.
+- G6. `GaussianSmoothingLogDeriv.lean` assumes a bounded likelihood; exponential growth would suffice (no caller).
+- G9. `tendsto_measureReal_average_of_pseudoLipschitz` is for `A → ℝ` and order 2. A finite-dimensional normed
+  space in place of `A → ℝ` needs a radial truncation, and order `p` needs the `p`-th moments; no caller for either.
+- G10. `tendsto_average_sq_of_close` (`AMPSecondMoment.lean`, private) is model independent and holds in any inner
+  product space: move it to `ForMathlib/MeasureTheory` or `Topology` when a second caller appears
+  (the truncation argument for Lipschitz denoisers is the likely one).
+- G2. State `AMPLinear` for matrices with a finite column type (`Matrix (κ τ) (Fin τ) ℝ`) instead of `Fin (d τ)`, if a
+  caller needs it: matrix-valued AMP over an arbitrary finite column type then avoids the `finProdFinEquiv` reindexing.
+- G14. `ResolventTraceConcentration.lean` (complex `z`, McDiarmid, exponential tails, independent columns) and the
+  private variance bound of `DeterministicEquivalent.lean` (real `lambda`, Efron-Stein) prove concentration of the same
+  trace by two routes; one statement for complex `z` with test matrices would serve both, if complex `z` is added.
 
 Checked and kept:
 - `ReplicaSymmetric.lean` and `inv_fromBlocks_replicate` (`BorderedInverse.lean`) both invert bordered matrices, but
