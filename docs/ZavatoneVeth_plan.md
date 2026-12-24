@@ -489,3 +489,37 @@ Reuse and generalization to-dos from the port:
   derive it from that lemma and state the second moments over the parameter measure only.
 - Older entries of the deep linear files still write `.1`/`.2` and long `rw` chains; apply the
   conventions of the portkey prompt when a declaration is next touched.
+
+## (D.176) at every depth (done, `DeepLinear/MixedCovariance.lean`)
+
+`tendsto_mul_covariance_mixedLinearLaw` (limit of `r Cov(K_ab, K_cd)` by the layer recursion, any
+mixing, any filter) and `tendsto_mul_reweighted_kernel_sub_mixedLinearLaw` (first order posterior
+mean kernel for any reweighting bounded on PSD matrices and `C²` at the mean kernel). New helpers:
+`Pi.norm_pow_le_sum_norm_pow` (ForMathlib), `measurable_normalizedGram_apply` moved to
+`DeepLinear/Basic.lean` (it was private in one file and re-proved inline in another).
+Kept: finite batch in the posterior theorem (sup norm on `A → A → ℝ`), widths bounded below at all
+layers (the concentration constant is stated that way), Gaussian weights with no biases (inherited
+from `mixedLinearLaw`).
+
+## Predictor corrections (D.7.1): general observable (done)
+
+`tendsto_mul_integral_comp_sub` and `tendsto_mul_reweighted_mean_comp_sub` (second order delta
+method, `ForMathlib/.../ReweightedMean.lean`, Taylor remainder from Tau Ceti, quadratic growth via
+`ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq_of_growth`) and
+`tendsto_mul_reweighted_observable_sub_mixedLinearLaw` (any `C²` kernel observable, any depth).
+Open: instantiate `g` with the GP regression mean and covariance to obtain the matrix formulas
+(D.236)-(D.239), then the low temperature limits (D.241)-(D.247).
+To do (reuse): the bounded version `exists_norm_sub_sub_fderiv_le_mul_sq` follows from the growth
+version; prove it that way. `tendsto_mul_reweighted_mean_sub` and the delta method share the
+denominator limit; check whether the former is a corollary.
+
+### (D.236): checked by hand, next to formalize
+
+(D.236)-(D.237) is correct as printed. With `A` the train block, `R` the train-test block,
+`Γ = A + c`, `s = Σ 1/n_ℓ`, `Cov(δK_ab, δK_cd) = s (K_ac K_bd + K_ad K_bc)`:
+the Hessian term of `g = Rᵀ Γ⁻¹ Y` gives `-c s Rᵀ Γ⁻¹ (A Γ⁻¹ + tr(Γ⁻¹ A)) Γ⁻¹ Y` and the
+`Dg ⊗ Dlog w` term gives `n_d c s Rᵀ Γ⁻¹ Q A Γ⁻¹ Y`, `Q = σ⁻² Γ⁻¹ G_yy Γ⁻¹ - Γ⁻¹`.
+Lean route: `tendsto_mul_reweighted_observable_sub_mixedLinearLaw` with one channel; `W` has the
+closed form `C_w^{2ℓ} (Σ_{j ≤ ℓ} α_j)(G_ac G_bd + G_ad G_bc)`; take train/test as two maps into
+the batch; Hessian of `g` through the second derivative along lines; determinant derivative from
+`TauCeti/Analysis/Calculus/FDeriv/Det`.

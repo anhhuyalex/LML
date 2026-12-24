@@ -333,11 +333,6 @@ private lemma integrable_pow_four (ℓ : ℕ) (a b : A) :
     Integrable (fun z => normalizedGram z a b ^ 4) (mixedLinearLaw Cw τ v n D ℓ) := by
   simpa using integrable_sub_pow_four Cw τ n D ℓ a b 0
 
-private lemma measurable_normalizedGram_apply {m : ℕ} (a b : A) :
-    Measurable fun y : A → Fin m → ℝ => normalizedGram y a b :=
-  show Measurable fun y : A → Fin m → ℝ => (∑ i, y a i * y b i) / (Fintype.card (Fin m) : ℝ) from
-    by fun_prop
-
 /-- The integral over the previous layer of the fourth power of its mixed kernel. -/
 private lemma integral_mix_pow_four_le (hv : ∀ c, 0 ≤ v c) (ℓ : ℕ) (a b : A) (k : A → A → ℝ)
     {S : ℝ}
@@ -400,6 +395,54 @@ theorem integral_normalizedGram_self_pow_four_mixedLinearLaw_le (hv : ∀ c, 0 �
     simp only [S, ← hV, pow_succ]
     ring
 
+/-- The fourth moment of a kernel entry about any centre `Cw ∑ v k`, given the features below the
+layer: the fluctuation of the layer plus the deviation of the features from `k`. -/
+private lemma integral_layer_mix_pow_four_le (hv : ∀ c, 0 ≤ v c) (hn : ∀ ℓ, 0 < n ℓ) {ℓ m : ℕ}
+    (hm0 : 0 < m) (hm : m ≤ n (ℓ + 1)) (a b : A) (k : A → A → ℝ) (z : A → Fin (n ℓ) → ℝ) :
+    ∫ y, (normalizedGram y a b - (Cw : ℝ) * ∑ c, v c * k (τ c a) (τ c b)) ^ 4
+        ∂(layerGaussianInit (⟨0, Cw⟩) (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))).map
+          (fun q e => (DenseLayer.ofParams q).preactivation (mixFeatures τ v z e))
+      ≤ 8 * (27136 * ((Cw : ℝ) ^ 4 * (∑ c, v c) ^ 3
+              * (∑ c, v c * normalizedGram z (τ c a) (τ c a) ^ 4)
+            + (Cw : ℝ) ^ 4 * (∑ c, v c) ^ 3
+              * (∑ c, v c * normalizedGram z (τ c b) (τ c b) ^ 4)) / (m : ℝ) ^ 2
+          + (Cw : ℝ) ^ 4 * (∑ c, v c) ^ 3
+            * ∑ c, v c * (normalizedGram z (τ c a) (τ c b) - k (τ c a) (τ c b)) ^ 4) := by
+  set V := ∑ c, v c with hV
+  have hV0 : 0 ≤ V := Finset.sum_nonneg fun c _ => hv c
+  set W := (Cw : ℝ) ^ 4 * V ^ 3
+  set U := fun (z : A → Fin (n ℓ) → ℝ) (e f : A) (k : A → A → ℝ) =>
+    ∑ c, v c * (normalizedGram z (τ c e) (τ c f) - k (τ c e) (τ c f)) ^ 4
+  have hU : ∀ e, ∑ c, v c * normalizedGram z (τ c e) (τ c e) ^ 4 = U z e e 0 := fun e => by
+    simp only [U, Pi.zero_apply, sub_zero]
+  rw [hU a, hU b]
+  change _ ≤ 8 * (27136 * (W * U z a a 0 + W * U z b b 0) / (m : ℝ) ^ 2 + W * U z a b k)
+  have h := integral_sub_pow_four_layer_le Cw (mixFeatures τ v z) (hn (ℓ + 1)) a b
+    ((Cw : ℝ) * ∑ c, v c * k (τ c a) (τ c b))
+  refine h.trans (mul_le_mul_of_nonneg_left (add_le_add ?_ ?_) (by norm_num))
+  · have hs : ∀ e, ((Cw : ℝ) * normalizedGram (mixFeatures τ v z) e e) ^ 4
+        ≤ W * U z e e 0 := fun e => by
+      rw [normalizedGram_mixFeatures τ hv (hn ℓ), mul_pow]
+      simp only [W, U, Pi.zero_apply, sub_zero, mul_assoc]
+      exact mul_le_mul_of_nonneg_left (sum_mul_pow_four_le hv _) (by positivity)
+    have h0 : ∀ e, 0 ≤ W * U z e e 0 := fun e =>
+      le_trans (Even.pow_nonneg (by decide) _) (hs e)
+    have hmn : (m : ℝ) ≤ n (ℓ + 1) := by exact_mod_cast hm
+    exact div_le_div₀ (mul_nonneg (by norm_num) (add_nonneg (h0 a) (h0 b)))
+      (mul_le_mul_of_nonneg_left (add_le_add (hs a) (hs b)) (by norm_num))
+      (by positivity) (by gcongr)
+  · rw [normalizedGram_mixFeatures τ hv (hn ℓ), ← mul_sub, ← Finset.sum_sub_distrib, mul_pow]
+    simp only [← mul_sub, W, U, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    have e : ∀ t : ℝ, |t| ^ 4 = t ^ 4 := fun t => Even.pow_abs (by decide) t
+    have h1 : |∑ c, v c * (normalizedGram z (τ c a) (τ c b) - k (τ c a) (τ c b))|
+        ≤ ∑ c, v c * |normalizedGram z (τ c a) (τ c b) - k (τ c a) (τ c b)| :=
+      (Finset.abs_sum_le_sum_abs _ _).trans_eq
+        (Finset.sum_congr rfl fun c _ => by rw [abs_mul, abs_of_nonneg (hv c)])
+    have h2 := (pow_le_pow_left₀ (abs_nonneg _) h1 4).trans
+      (sum_mul_pow_four_le hv _)
+    simpa only [e] using h2
+
 /-- One step of the induction: a layer adds its own fluctuation to the propagated one. -/
 private lemma integral_succ_sub_pow_four_le (hv : ∀ c, 0 ≤ v c) (hn : ∀ ℓ, 0 < n ℓ) {ℓ m : ℕ}
     (hm0 : 0 < m) (hm : m ≤ n (ℓ + 1)) (a b : A) {S B : ℝ}
@@ -428,37 +471,7 @@ private lemma integral_succ_sub_pow_four_le (hv : ∀ c, 0 ≤ v c) (hn : ∀ �
   set W := (Cw : ℝ) ^ 4 * V ^ 3
   set U := fun (z : A → Fin (n ℓ) → ℝ) (e f : A) (k : A → A → ℝ) =>
     ∑ c, v c * (normalizedGram z (τ c e) (τ c f) - k (τ c e) (τ c f)) ^ 4
-  have key : ∀ z : A → Fin (n ℓ) → ℝ, ∫ y, (normalizedGram y a b
-        - (Cw : ℝ) * ∑ c, v c * k (τ c a) (τ c b)) ^ 4
-      ∂(layerGaussianInit (⟨0, Cw⟩) (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))).map
-        (fun q e => (DenseLayer.ofParams q).preactivation (mixFeatures τ v z e))
-      ≤ 8 * (27136 * (W * U z a a 0 + W * U z b b 0) / (m : ℝ) ^ 2 + W * U z a b k) := by
-    intro z
-    have h := integral_sub_pow_four_layer_le Cw (mixFeatures τ v z) (hn (ℓ + 1)) a b
-      ((Cw : ℝ) * ∑ c, v c * k (τ c a) (τ c b))
-    refine h.trans (mul_le_mul_of_nonneg_left (add_le_add ?_ ?_) (by norm_num))
-    · have hs : ∀ e, ((Cw : ℝ) * normalizedGram (mixFeatures τ v z) e e) ^ 4
-          ≤ W * U z e e 0 := fun e => by
-        rw [normalizedGram_mixFeatures τ hv (hn ℓ), mul_pow]
-        simp only [W, U, Pi.zero_apply, sub_zero, mul_assoc]
-        exact mul_le_mul_of_nonneg_left (sum_mul_pow_four_le hv _) (by positivity)
-      have h0 : ∀ e, 0 ≤ W * U z e e 0 := fun e =>
-        le_trans (Even.pow_nonneg (by decide) _) (hs e)
-      have hmn : (m : ℝ) ≤ n (ℓ + 1) := by exact_mod_cast hm
-      exact div_le_div₀ (mul_nonneg (by norm_num) (add_nonneg (h0 a) (h0 b)))
-        (mul_le_mul_of_nonneg_left (add_le_add (hs a) (hs b)) (by norm_num))
-        (by positivity) (by gcongr)
-    · rw [normalizedGram_mixFeatures τ hv (hn ℓ), ← mul_sub, ← Finset.sum_sub_distrib, mul_pow]
-      simp only [← mul_sub, W, U, mul_assoc]
-      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-      have e : ∀ t : ℝ, |t| ^ 4 = t ^ 4 := fun t => Even.pow_abs (by decide) t
-      have h1 : |∑ c, v c * (normalizedGram z (τ c a) (τ c b) - k (τ c a) (τ c b))|
-          ≤ ∑ c, v c * |normalizedGram z (τ c a) (τ c b) - k (τ c a) (τ c b)| :=
-        (Finset.abs_sum_le_sum_abs _ _).trans_eq
-          (Finset.sum_congr rfl fun c _ => by rw [abs_mul, abs_of_nonneg (hv c)])
-      have h2 := (pow_le_pow_left₀ (abs_nonneg _) h1 4).trans
-        (sum_mul_pow_four_le hv _)
-      simpa only [e] using h2
+  have key := fun z => integral_layer_mix_pow_four_le Cw τ n hv hn hm0 hm a b k z
   have hia : Integrable (fun z => W * U z a a 0) (mixedLinearLaw Cw τ v n D ℓ) := by
     simpa only [U, Pi.zero_apply, sub_zero] using hda.1.const_mul W
   have hib : Integrable (fun z => W * U z b b 0) (mixedLinearLaw Cw τ v n D ℓ) := by
@@ -468,7 +481,8 @@ private lemma integral_succ_sub_pow_four_le (hv : ∀ c, 0 ≤ v c) (hn : ∀ �
   have hsum := ((hia.add hib).const_mul 27136).div_const ((m : ℝ) ^ 2)
   simp only [Pi.add_apply] at hsum
   refine (integral_mono_of_nonneg (.of_forall fun z => integral_nonneg fun y =>
-    Even.pow_nonneg (by decide) _) ((hsum.add hi).const_mul 8) (.of_forall key)).trans ?_
+    Even.pow_nonneg (by decide) _) ((hsum.add hi).const_mul 8) (.of_forall fun z => (key z).trans_eq
+      (by simp only [W, U, V, Pi.zero_apply, sub_zero, Pi.add_apply]))).trans ?_
   simp only [Pi.add_apply]
   rw [integral_const_mul, integral_add hsum hi, integral_div, integral_const_mul,
     integral_add hia hib]

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import TauCeti.Analysis.Calculus.SecondOrderExpansion
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 
 /-!
@@ -28,6 +29,8 @@ of `X` times `‖O‖∞ L / a`:
   reweighted mean of `F` by `w (Y)` is `E F + lim r E[(F - E F) Dw(y)(Y - y)] / (w y r)` to first
   order. The perturbative statement is classical; this form with explicit hypotheses is not taken
   from a source.
+* `MeasureTheory.tendsto_mul_integral_comp_sub`: the second order delta method for expectations.
+* `MeasureTheory.tendsto_mul_reweighted_mean_comp_sub`: its form for a reweighted mean of `g (Y)`.
 -/
 
 @[expose] public section
@@ -135,29 +138,36 @@ private lemma integrable_norm_pow_of_memLp_four (i : κ) (h : MemLp (fun ω => Y
     h.integrable_norm_pow four_ne_zero⟩
 
 omit [NormedSpace ℝ E] in
+/-- Under `E‖Y - y‖⁴ = O(r⁻²)` the second moment of `Y - y` is `O(r⁻¹)`. -/
+private lemma eventually_integral_norm_sub_sq_le (hr : Tendsto r l atTop)
+    (h4 : ∀ i, MemLp (fun ω => Y i ω - y) 4 (P i))
+    (hB : ∀ᶠ i in l, r i ^ 2 * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i ≤ B) :
+    ∀ᶠ i in l, ∫ ω, ‖Y i ω - y‖ ^ 2 ∂P i ≤ (1 + B) / 2 * (r i)⁻¹ := by
+  filter_upwards [hB, hr.eventually_gt_atTop 0] with i hi hri
+  obtain ⟨-, i2, i4⟩ := integrable_norm_pow_of_memLp_four i (h4 i)
+  have h : ∫ ω, ‖Y i ω - y‖ ^ 2 ∂P i ≤ ∫ ω, ((r i)⁻¹ + r i * ‖Y i ω - y‖ ^ 4) / 2 ∂P i := by
+    refine integral_mono i2 (((integrable_const _).add (i4.const_mul _)).div_const _)
+      fun ω => ?_
+    have := two_mul_le_add_sq (√(r i))⁻¹ (√(r i) * ‖Y i ω - y‖ ^ 2)
+    rw [mul_pow, inv_pow, sq_sqrt hri.le, ← mul_assoc, mul_assoc 2,
+      inv_mul_cancel₀ (sqrt_pos.2 hri).ne', mul_one, ← pow_mul] at this
+    linarith
+  rw [integral_div, integral_add (integrable_const _) (i4.const_mul _), integral_const_mul,
+    integral_const, probReal_univ, one_smul] at h
+  refine h.trans ?_
+  have : r i * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i ≤ B * (r i)⁻¹ := by
+    rw [← div_eq_mul_inv, le_div_iff₀ hri]
+    linarith
+  linarith
+
+omit [NormedSpace ℝ E] in
 /-- Under `E‖Y - y‖⁴ = O(r⁻²)` the first two absolute moments of `Y - y` tend to `0`. -/
 private lemma tendsto_integral_norm_sub (hr : Tendsto r l atTop)
     (h4 : ∀ i, MemLp (fun ω => Y i ω - y) 4 (P i))
     (hB : ∀ᶠ i in l, r i ^ 2 * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i ≤ B) :
     Tendsto (fun i => ∫ ω, ‖Y i ω - y‖ ∂P i) l (𝓝 0) ∧
       Tendsto (fun i => ∫ ω, ‖Y i ω - y‖ ^ 2 ∂P i) l (𝓝 0) := by
-  have h2 : ∀ᶠ i in l, ∫ ω, ‖Y i ω - y‖ ^ 2 ∂P i ≤ (1 + B) / 2 * (r i)⁻¹ := by
-    filter_upwards [hB, hr.eventually_gt_atTop 0] with i hi hri
-    obtain ⟨-, i2, i4⟩ := integrable_norm_pow_of_memLp_four i (h4 i)
-    have h : ∫ ω, ‖Y i ω - y‖ ^ 2 ∂P i ≤ ∫ ω, ((r i)⁻¹ + r i * ‖Y i ω - y‖ ^ 4) / 2 ∂P i := by
-      refine integral_mono i2 (((integrable_const _).add (i4.const_mul _)).div_const _)
-        fun ω => ?_
-      have := two_mul_le_add_sq (√(r i))⁻¹ (√(r i) * ‖Y i ω - y‖ ^ 2)
-      rw [mul_pow, inv_pow, sq_sqrt hri.le, ← mul_assoc, mul_assoc 2,
-        inv_mul_cancel₀ (sqrt_pos.2 hri).ne', mul_one, ← pow_mul] at this
-      linarith
-    rw [integral_div, integral_add (integrable_const _) (i4.const_mul _), integral_const_mul,
-      integral_const, probReal_univ, one_smul] at h
-    refine h.trans ?_
-    have : r i * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i ≤ B * (r i)⁻¹ := by
-      rw [← div_eq_mul_inv, le_div_iff₀ hri]
-      linarith
-    linarith
+  have h2 := eventually_integral_norm_sub_sq_le hr h4 hB
   have hT2 : Tendsto (fun i => ∫ ω, ‖Y i ω - y‖ ^ 2 ∂P i) l (𝓝 0) :=
     squeeze_zero' (.of_forall fun i => integral_nonneg fun _ => by positivity) h2
       (by simpa using hr.inv_tendsto_atTop.const_mul ((1 + B) / 2))
@@ -308,6 +318,216 @@ theorem tendsto_mul_reweighted_mean_sub [MeasurableSpace E] [BorelSpace E] {F : 
   simp only [Pi.div_apply]
   rw [← mul_add, ← hsplit]
   field_simp
+
+omit [NormedSpace ℝ E] in
+/-- The second order remainder of an expectation is negligible at the scale `r`. -/
+private lemma tendsto_mul_integral_taylor_remainder
+    {R : E → ℝ} {s : Set E} {C : ℝ} (hr : Tendsto r l atTop)
+    (hYs : ∀ i, ∀ᵐ ω ∂P i, Y i ω ∈ s) (hY : ∀ i, MemLp (fun ω => Y i ω - y) 4 (P i))
+    (hB : ∀ᶠ i in l, r i ^ 2 * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i ≤ B)
+    (hsmall : R =o[𝓝 y] fun t => ‖t - y‖ ^ 2) (hC : ∀ t ∈ s, ‖R t‖ ≤ C * ‖t - y‖ ^ 2)
+    (h2 : ∀ᶠ i in l, ∫ ω, ‖Y i ω - y‖ ^ 2 ∂P i ≤ (1 + B) / 2 * (r i)⁻¹) :
+    Tendsto (fun i => r i * ∫ ω, R (Y i ω) ∂P i) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun η hη => ?_
+  set K := max ((1 + B) / 2) 0 with hK
+  set ε := η / (2 * (K + 1)) with hε
+  have hK0 : 0 ≤ K := le_max_right _ _
+  have hε0 : 0 < ε := by positivity
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 (hsmall.def hε0)
+  set C' := max C 0 / δ ^ 2
+  have hbound : ∀ t ∈ s, ‖R t‖ ≤ ε * ‖t - y‖ ^ 2 + C' * ‖t - y‖ ^ 4 := by
+    intro t ht
+    rcases lt_or_ge (dist t y) δ with h | h
+    · have := hball h
+      rw [Real.norm_of_nonneg (sq_nonneg ‖t - y‖)] at this
+      exact this.trans (le_add_of_nonneg_right (by positivity))
+    · have h1 : δ ^ 2 ≤ ‖t - y‖ ^ 2 := by
+        rw [← dist_eq_norm]; exact pow_le_pow_left₀ hδ.le h 2
+      refine ((hC t ht).trans ?_).trans (le_add_of_nonneg_left (by positivity))
+      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      calc C * ‖t - y‖ ^ 2 * δ ^ 2 ≤ max C 0 * ‖t - y‖ ^ 2 * ‖t - y‖ ^ 2 := by
+            gcongr; exact le_max_left _ _
+        _ = max C 0 * ‖t - y‖ ^ 4 := by ring
+  have htail : ∀ᶠ i in l, C' * max B 0 * (r i)⁻¹ < η / 2 := by
+    have h := hr.inv_tendsto_atTop.const_mul (C' * max B 0)
+    rw [mul_zero] at h
+    exact h.eventually_lt_const (half_pos hη)
+  filter_upwards [hB, h2, htail, hr.eventually_gt_atTop 0] with i hi h2i hti hri
+  obtain ⟨-, i2, i4⟩ := integrable_norm_pow_of_memLp_four i (hY i)
+  have hR : ‖∫ ω, R (Y i ω) ∂P i‖
+      ≤ ε * ∫ ω, ‖Y i ω - y‖ ^ 2 ∂P i + C' * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i := by
+    rw [← integral_const_mul, ← integral_const_mul,
+      ← integral_add (i2.const_mul _) (i4.const_mul _)]
+    exact norm_integral_le_of_norm_le ((i2.const_mul _).add (i4.const_mul _))
+      ((hYs i).mono fun ω h => hbound _ h)
+  rw [dist_zero_right, norm_mul, Real.norm_of_nonneg hri.le]
+  have hsq : r i * (ε * ∫ ω, ‖Y i ω - y‖ ^ 2 ∂P i) ≤ ε * K := by
+    refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h2i hε0.le) hri.le).trans ?_
+    rw [show r i * (ε * ((1 + B) / 2 * (r i)⁻¹)) = ε * ((1 + B) / 2) by field_simp]
+    exact mul_le_mul_of_nonneg_left (le_max_left _ _) hε0.le
+  have hfour : r i * (C' * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i) ≤ C' * max B 0 * (r i)⁻¹ := by
+    rw [show r i * (C' * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i)
+      = C' * (r i ^ 2 * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i) * (r i)⁻¹ by field_simp]
+    have : (0 : ℝ) ≤ C' := by positivity
+    gcongr
+    exact hi.trans (le_max_left _ _)
+  have hεK : ε * K < η / 2 := by
+    rw [hε, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    nlinarith
+  refine (mul_le_mul_of_nonneg_left hR hri.le).trans_lt ?_
+  rw [mul_add]
+  linarith
+
+/-- **The second order delta method for expectations.** Let `Y i` have mean `y` with
+`E‖Y - y‖⁴ = O(r⁻²)` and let `h` grow at most quadratically on a set carrying `Y i` and be `C²`
+at `y`. If
+`r E[D²h(y)(Y - y, Y - y)] → c`, then `r (E h(Y) - h y) → c / 2`. -/
+theorem tendsto_mul_integral_comp_sub [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
+    {h : E → ℝ} {s : Set E} {M c : ℝ} (hh : ContDiffAt ℝ 2 h y) (hhm : Measurable h)
+    (hhb : ∀ t ∈ s, ‖h t‖ ≤ M * (1 + ‖t - y‖ ^ 2))
+    (hr : Tendsto r l atTop) (hYs : ∀ i, ∀ᵐ ω ∂P i, Y i ω ∈ s)
+    (hY : ∀ i, MemLp (fun ω => Y i ω - y) 4 (P i)) (hmean : ∀ i, ∫ ω, Y i ω - y ∂P i = 0)
+    (hB : ∀ᶠ i in l, r i ^ 2 * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i ≤ B)
+    (hc : Tendsto (fun i => r i * ∫ ω, fderiv ℝ (fderiv ℝ h) y (Y i ω - y) (Y i ω - y) ∂P i)
+      l (𝓝 c)) :
+    Tendsto (fun i => r i * ((∫ ω, h (Y i ω) ∂P i) - h y)) l (𝓝 (c / 2)) := by
+  obtain ⟨C, hC⟩ := hh.exists_norm_sub_sub_fderiv_le_mul_sq_of_growth hhb
+  set D := fderiv ℝ h y
+  set H := fderiv ℝ (fderiv ℝ h) y
+  set R : E → ℝ := fun t => h t - h y - D (t - y) - 2⁻¹ * H (t - y) (t - y) with hRdef
+  have hH : ∀ u : E, ‖H u u‖ ≤ ‖H‖ * ‖u‖ ^ 2 := fun u => by
+    rw [sq, ← mul_assoc]; exact H.le_opNorm₂ u u
+  have hrem : Tendsto (fun i => r i * ∫ ω, R (Y i ω) ∂P i) l (𝓝 0) := by
+    refine tendsto_mul_integral_taylor_remainder (C := C + ‖H‖) hr hYs hY hB
+      hh.isLittleO_sub_taylor_two (fun t ht => ?_) (eventually_integral_norm_sub_sq_le hr hY hB)
+    refine (norm_sub_le _ _).trans ?_
+    rw [add_mul, norm_mul]
+    refine add_le_add (hC t ht) ((mul_le_of_le_one_left (norm_nonneg _) ?_).trans (hH _))
+    norm_num
+  have hlim := hrem.add (hc.div_const 2)
+  rw [zero_add] at hlim
+  refine hlim.congr fun i => ?_
+  have hm : AEStronglyMeasurable (fun ω => Y i ω - y) (P i) := (hY i).aestronglyMeasurable
+  have hYm : AEMeasurable (Y i) (P i) :=
+    (hm.aemeasurable.add_const y).congr (.of_forall fun ω => sub_add_cancel _ _)
+  have ih : Integrable (fun ω => h (Y i ω)) (P i) :=
+    (((integrable_const (1 : ℝ)).add (integrable_norm_pow_of_memLp_four i (hY i)).2.1).const_mul
+      M).mono' (hhm.comp_aemeasurable hYm).aestronglyMeasurable
+      ((hYs i).mono fun ω hω => hhb _ hω)
+  have iD : Integrable (fun ω => D (Y i ω - y)) (P i) :=
+    D.integrable_comp ((hY i).integrable (by norm_num))
+  have iH : Integrable (fun ω => H (Y i ω - y) (Y i ω - y)) (P i) :=
+    ((integrable_norm_pow_of_memLp_four i (hY i)).2.1.const_mul ‖H‖).mono'
+      (H.aestronglyMeasurable_comp₂ hm hm) (.of_forall fun ω => hH _)
+  have hsplit : ∫ ω, R (Y i ω) ∂P i
+      = (∫ ω, h (Y i ω) ∂P i) - h y - 2⁻¹ * ∫ ω, H (Y i ω - y) (Y i ω - y) ∂P i := by
+    simp only [hRdef]
+    rw [integral_sub ((ih.sub' (integrable_const _)).sub' iD) (iH.const_mul _),
+      integral_sub (ih.sub' (integrable_const _)) iD, integral_sub ih (integrable_const _),
+      D.integral_comp_comm ((hY i).integrable (by norm_num)), hmean, map_zero, sub_zero,
+      integral_const, probReal_univ, one_smul, integral_const_mul]
+  rw [hsplit]
+  ring
+
+/-- The second derivative on the diagonal of `(g - g y) w` at `y`. -/
+private lemma fderiv_fderiv_sub_const_mul_apply {g w : E → ℝ} (hg : ContDiffAt ℝ 2 g y)
+    (hw : ContDiffAt ℝ 2 w y) (u : E) :
+    fderiv ℝ (fderiv ℝ fun t => (g t - g y) * w t) y u u
+      = w y * fderiv ℝ (fderiv ℝ g) y u u + 2 * (fderiv ℝ g y u * fderiv ℝ w y u) := by
+  have hd : ∀ f : E → ℝ, ContDiffAt ℝ 2 f y → HasFDerivAt f (fderiv ℝ f y) y ∧
+      HasFDerivAt (fderiv ℝ f) (fderiv ℝ (fderiv ℝ f) y) y := fun f hf =>
+    ⟨(hf.differentiableAt (by norm_num)).hasFDerivAt,
+      ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)).hasFDerivAt⟩
+  have h1 : fderiv ℝ (fun t => (g t - g y) * w t)
+      =ᶠ[𝓝 y] fun t => (g t - g y) • fderiv ℝ w t + w t • fderiv ℝ g t := by
+    filter_upwards [hg.eventually (by simp), hw.eventually (by simp)] with t htg htw
+    exact (((htg.differentiableAt (by norm_num)).hasFDerivAt.sub_const (g y)).mul
+      (htw.differentiableAt (by norm_num)).hasFDerivAt).fderiv
+  have h2 := (((hd g hg).1.sub_const (g y)).smul (hd w hw).2).add
+    ((hd w hw).1.smul (hd g hg).2)
+  rw [h1.fderiv_eq, HasFDerivAt.fderiv (f := fun t => (g t - g y) • fderiv ℝ w t
+    + w t • fderiv ℝ g t) h2]
+  simp [ContinuousLinearMap.smulRight_apply]
+  ring
+
+omit [NormedSpace ℝ E] [∀ i, IsProbabilityMeasure (P i)] in
+/-- A centred observable of quadratic growth times a bounded weight has quadratic growth. -/
+private lemma norm_sub_mul_le_of_growth {g w : E → ℝ} {s : Set E} {Mg Mw : ℝ}
+    (hgb : ∀ t ∈ s, ‖g t‖ ≤ Mg * (1 + ‖t - y‖ ^ 2)) (hwb : ∀ t ∈ s, ‖w t‖ ≤ Mw) (t : E)
+    (ht : t ∈ s) (a : ℝ) :
+    ‖(g t - a) * w t‖ ≤ (max Mg 0 + ‖a‖) * max Mw 0 * (1 + ‖t - y‖ ^ 2) := by
+  have h : ‖g t - a‖ ≤ (max Mg 0 + ‖a‖) * (1 + ‖t - y‖ ^ 2) := by
+    refine (norm_sub_le _ _).trans ?_
+    rw [add_mul]
+    exact add_le_add ((hgb t ht).trans (by gcongr; exact le_max_left _ _))
+      (le_mul_of_one_le_right (norm_nonneg _) (le_add_of_nonneg_right (sq_nonneg _)))
+  rw [norm_mul, mul_right_comm]
+  exact mul_le_mul h ((hwb t ht).trans (le_max_left _ _)) (norm_nonneg _) (by positivity)
+
+/-- **The second order delta method for reweighted means.** Let `Y i` have mean `y` with
+`E‖Y - y‖⁴ = O(r⁻²)`, let the weight `w` be bounded and the observable `g` grow at most
+quadratically on a set carrying `Y i`, both `C²` at `y`, with `w y ≠ 0`. If `r E[D²g(y)(Y - y, Y -
+  y)] → c₁` and
+`r E[Dg(y)(Y - y) Dw(y)(Y - y)] → c₂`, then
+`r (E[g(Y) w(Y)] / E[w(Y)] - g y) → c₁ / 2 + c₂ / w y`. -/
+theorem tendsto_mul_reweighted_mean_comp_sub [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
+    {g w : E → ℝ} {s : Set E} {Mg Mw c₁ c₂ : ℝ} (hg : ContDiffAt ℝ 2 g y)
+    (hgm : Measurable g) (hgb : ∀ t ∈ s, ‖g t‖ ≤ Mg * (1 + ‖t - y‖ ^ 2))
+    (hw : ContDiffAt ℝ 2 w y)
+    (hwm : Measurable w) (hwb : ∀ t ∈ s, ‖w t‖ ≤ Mw) (hwy : w y ≠ 0) (hr : Tendsto r l atTop)
+    (hYs : ∀ i, ∀ᵐ ω ∂P i, Y i ω ∈ s) (hY : ∀ i, MemLp (fun ω => Y i ω - y) 4 (P i))
+    (hmean : ∀ i, ∫ ω, Y i ω - y ∂P i = 0)
+    (hB : ∀ᶠ i in l, r i ^ 2 * ∫ ω, ‖Y i ω - y‖ ^ 4 ∂P i ≤ B)
+    (hc₁ : Tendsto (fun i => r i * ∫ ω, fderiv ℝ (fderiv ℝ g) y (Y i ω - y) (Y i ω - y) ∂P i)
+      l (𝓝 c₁))
+    (hc₂ : Tendsto (fun i => r i * ∫ ω, fderiv ℝ g y (Y i ω - y) * fderiv ℝ w y (Y i ω - y) ∂P i)
+      l (𝓝 c₂)) :
+    Tendsto (fun i => r i * ((∫ ω, g (Y i ω) * w (Y i ω) ∂P i) / (∫ ω, w (Y i ω) ∂P i) - g y)) l
+      (𝓝 (c₁ / 2 + c₂ / w y)) := by
+  have hYm : ∀ i, AEMeasurable (Y i) (P i) := fun i =>
+    (((hY i).aestronglyMeasurable.aemeasurable.add_const y).congr
+      (.of_forall fun ω => sub_add_cancel _ _))
+  have hint : ∀ (f : E → ℝ) (M : ℝ), Measurable f → (∀ t ∈ s, ‖f t‖ ≤ M) → ∀ i,
+      Integrable (fun ω => f (Y i ω)) (P i) := fun f M hf hfb i =>
+    .of_bound (hf.comp_aemeasurable (hYm i)).aestronglyMeasurable M
+      ((hYs i).mono fun ω h => hfb _ h)
+  have hsum : Tendsto (fun i => r i * ∫ ω, fderiv ℝ (fderiv ℝ fun t => (g t - g y) * w t) y
+      (Y i ω - y) (Y i ω - y) ∂P i) l (𝓝 (w y * c₁ + 2 * c₂)) := by
+    refine ((hc₁.const_mul (w y)).add (hc₂.const_mul 2)).congr fun i => ?_
+    have hm := (hY i).aestronglyMeasurable
+    have hD : ∀ f : E →L[ℝ] ℝ, MemLp (fun ω => f (Y i ω - y)) 2 (P i) := fun f =>
+      f.comp_memLp' ((hY i).mono_exponent (by norm_num))
+    set H := fderiv ℝ (fderiv ℝ g) y
+    have iH : Integrable (fun ω => H (Y i ω - y) (Y i ω - y)) (P i) :=
+      ((integrable_norm_pow_of_memLp_four i (hY i)).2.1.const_mul ‖H‖).mono'
+        (H.aestronglyMeasurable_comp₂ hm hm)
+        (.of_forall fun ω => by rw [sq, ← mul_assoc]; exact H.le_opNorm₂ _ _)
+    have i2 : Integrable (fun ω => fderiv ℝ g y (Y i ω - y) * fderiv ℝ w y (Y i ω - y)) (P i) :=
+      (hD _).integrable_mul (hD _)
+    simp_rw [fderiv_fderiv_sub_const_mul_apply hg hw]
+    rw [integral_add (iH.const_mul _) (i2.const_mul _), integral_const_mul, integral_const_mul]
+    ring
+  have hnum := tendsto_mul_integral_comp_sub (h := fun t => (g t - g y) * w t)
+    ((hg.sub contDiffAt_const).mul hw) ((hgm.sub_const _).mul hwm)
+    (fun t ht => norm_sub_mul_le_of_growth hgb hwb t ht (g y)) hr hYs hY hmean hB hsum
+  obtain ⟨C, hC⟩ := hw.exists_norm_sub_sub_fderiv_le_mul_sq hwb
+  have hden := tendsto_integral_weight (C := C) (fderiv ℝ w y) hr hY hB (hint w Mw hwm hwb)
+    fun i => (hYs i).mono fun ω h => (hC _ h).trans (by gcongr; exact le_max_left _ _)
+  have hlim := hnum.div hden hwy
+  rw [show (w y * c₁ + 2 * c₂) / 2 / w y = c₁ / 2 + c₂ / w y by field_simp] at hlim
+  refine hlim.congr' ((hden.eventually_ne hwy).mono fun i hi => ?_)
+  have h1 : Integrable (fun ω => g (Y i ω) * w (Y i ω)) (P i) := by
+    refine (((integrable_const (1 : ℝ)).add
+      (integrable_norm_pow_of_memLp_four i (hY i)).2.1).const_mul
+      ((max Mg 0 + ‖(0 : ℝ)‖) * max Mw 0)).mono'
+      ((hgm.mul hwm).comp_aemeasurable (hYm i)).aestronglyMeasurable ((hYs i).mono fun ω h => ?_)
+    simpa only [sub_zero, Pi.add_apply] using norm_sub_mul_le_of_growth hgb hwb _ h 0
+  have h2 := (hint w Mw hwm hwb i).const_mul (g y)
+  simp only [Pi.div_apply, sub_self, zero_mul, sub_zero]
+  simp_rw [sub_mul]
+  rw [integral_sub h1 h2, integral_const_mul]
+  field_simp
+
 
 end Expansion
 

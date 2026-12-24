@@ -1847,6 +1847,98 @@ One layer: Marcinkiewicz--Zygmund for the average over the $n$ independent outpu
 induction on the depth, adding the fluctuation of each layer to the propagated one.
 \end{proof}
 
+\begin{theorem}[Large width kernel covariance at every depth]
+\label{thm:zv:kernelCovarianceLimit}
+\uses{thm:zv:mixedMoments}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_covariance_mixedLinearLaw}
+\leanok
+Keep the notation of Theorem~\ref{thm:zv:mixedMoments} with fixed input Gram matrix, and let the
+widths grow with a scale $r\to\infty$ such that $r/n_{\ell}\to\alpha_{\ell}$. Put
+$k^{(\ell)}=(C_wT)^{\ell}K^{(0)}$, $W^{(0)}=0$ and
+\[
+  W^{(\ell+1)}_{ab,cd}=C_w^2\sum_{e,f}v_ev_f\Big(W^{(\ell)}_{ea\,eb,\,fc\,fd}
+   +\alpha_{\ell+1}\big(k^{(\ell)}_{ea\,ec}k^{(\ell)}_{fb\,fd}
+   +k^{(\ell)}_{ea\,ed}k^{(\ell)}_{fb\,fc}\big)\Big).
+\]
+Then $r\big(\mathbb E[K^{(\ell)}_{ab}K^{(\ell)}_{cd}]-k^{(\ell)}_{ab}k^{(\ell)}_{cd}\big)\to
+W^{(\ell)}_{ab,cd}$.
+\end{theorem}
+\begin{proof}
+\leanok
+Induction on $\ell$. Subtracting the product of the two mean recursions from the second moment
+recursion expresses the rescaled covariance of layer $\ell+1$ through that of layer $\ell$ and
+through $r/n_{\ell+1}$ times second moments, which converge to the products of the means.
+\end{proof}
+
+\begin{theorem}[Posterior mean kernel to first order at every depth; (D.176)]
+\label{thm:zv:kernelPosteriorAllDepths}
+\uses{thm:zv:kernelCovarianceLimit, thm:zv:kernelConcentration, thm:zv:reweightedExpansion}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_reweighted_kernel_sub_mixedLinearLaw}
+\leanok
+In the setting of Theorem~\ref{thm:zv:kernelCovarianceLimit}, let the batch be finite and all widths
+be at least $m$ with $r\le c\,m$. Let $w$ be a measurable function of the kernel which is bounded on
+positive semidefinite matrices, $C^2$ at $k^{(\ell)}$ and nonzero there. Then
+\[
+  r\Big(\frac{\mathbb E[K^{(\ell)}_{ab}\,w(K^{(\ell)})]}{\mathbb E[w(K^{(\ell)})]}-k^{(\ell)}_{ab}
+   \Big)\longrightarrow\frac{Dw(k^{(\ell)})\big[W^{(\ell)}_{ab,\cdot\cdot}\big]}{w(k^{(\ell)})}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Apply the expansion of a reweighted mean, with the fourth moment bound of
+Theorem~\ref{thm:zv:kernelConcentration} and the covariance limit of
+Theorem~\ref{thm:zv:kernelCovarianceLimit}.
+\end{proof}
+
+\textbf{Comparison.} (D.176) is the depth two instance, where $w$ is the Gaussian marginal
+likelihood of the linear readout. The thesis does not state the correction for general depth,
+mixing and reweighting in this form. The two theorems do not use (D.112), so they are not affected
+by the error described in Remark~\ref{rem:zv:errorConvCovariance}.
+
+\begin{theorem}[Second order delta method for reweighted means]
+\label{thm:zv:reweightedDelta}
+\lean{MeasureTheory.tendsto_mul_integral_comp_sub,
+  MeasureTheory.tendsto_mul_reweighted_mean_comp_sub}
+\leanok
+Let $\mathbb EY=y$, $\mathbb E\lVert Y-y\rVert^4=O(r^{-2})$, and let $h$ be $C^2$ at $y$ with at most
+quadratic growth on a set carrying $Y$. If $r\,\mathbb E[D^2h(y)(Y-y,Y-y)]\to c$ then
+$r(\mathbb Eh(Y)-h(y))\to c/2$. If moreover $w$ is bounded, $C^2$ at $y$ with $w(y)\ne0$, $g$ is as
+$h$, $r\,\mathbb E[D^2g(y)(Y-y,Y-y)]\to c_1$ and $r\,\mathbb E[Dg(y)(Y-y)\,Dw(y)(Y-y)]\to c_2$, then
+\[
+  r\Big(\frac{\mathbb E[g(Y)w(Y)]}{\mathbb E[w(Y)]}-g(y)\Big)\to\frac{c_1}2+\frac{c_2}{w(y)}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Taylor's theorem with Peano remainder. The remainder is at most $\epsilon\lVert Y-y\rVert^2$ near $y$
+and $C\lVert Y-y\rVert^4$ away from it, so it is $o(1/r)$ in mean. For the ratio apply the first
+statement to $h=(g-g(y))\,w$.
+\end{proof}
+
+\begin{theorem}[Posterior mean of a smooth kernel observable at every depth]
+\label{thm:zv:kernelObservableAllDepths}
+\uses{thm:zv:reweightedDelta, thm:zv:kernelPosteriorAllDepths}
+\lean{NeuralNetwork.DeepLinear.tendsto_mul_reweighted_observable_sub_mixedLinearLaw}
+\leanok
+In the setting of Theorem~\ref{thm:zv:kernelPosteriorAllDepths} let also $g$ be measurable, $C^2$ at
+$k=k^{(\ell)}$, with at most quadratic growth on positive semidefinite matrices. With $e_{ab}$ the
+matrix units and $W=W^{(\ell)}$,
+\[
+  r\Big(\frac{\mathbb E[g(K)w(K)]}{\mathbb E[w(K)]}-g(k)\Big)\to
+  \frac12\sum_{a,b}D^2g(k)\big[e_{ab},W_{ab,\cdot\cdot}\big]
+  +\frac1{w(k)}\sum_{a,b}Dg(k)[e_{ab}]\;Dw(k)\big[W_{ab,\cdot\cdot}\big].
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+The covariance limit evaluates both bilinear forms; then apply
+Theorem~\ref{thm:zv:reweightedDelta}.
+\end{proof}
+
+\textbf{Comparison.} This is the general form of the predictor corrections of D.7.1: there $g$ is a
+block of the Gaussian process regression mean $\hat R^{\top}(K+c)^{-1}Y$ or covariance, and $w$ the
+marginal likelihood. The explicit matrix expressions (D.236)--(D.239) are not yet derived from it.
+
 \begin{theorem}[(D.112) does not hold from depth two on]
 \label{thm:zv:convCounterexample}
 \uses{thm:zv:mixedMoments}

@@ -340,4 +340,31 @@ theorem ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq {h : E → F} {a : E}
     refine (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans ?_) (L.le_opNorm _))
     exact add_le_add ((hb t ht).trans (le_max_left _ _)) le_rfl
 
+/-- **Uniform quadratic remainder under quadratic growth**: the bound of
+`ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq` holds when `‖h t‖ ≤ B (1 + ‖t - a‖²)` on `s`. -/
+theorem ContDiffAt.exists_norm_sub_sub_fderiv_le_mul_sq_of_growth {h : E → F} {a : E}
+    (hd : ContDiffAt ℝ 2 h a) {s : Set E} {B : ℝ}
+    (hb : ∀ t ∈ s, ‖h t‖ ≤ B * (1 + ‖t - a‖ ^ 2)) :
+    ∃ M, ∀ t ∈ s, ‖h t - h a - fderiv ℝ h a (t - a)‖ ≤ M * ‖t - a‖ ^ 2 := by
+  obtain ⟨M, hM⟩ := hd.exists_norm_sub_sub_fderiv_le_mul_sq
+    (s := s ∩ Metric.closedBall a 1) (B := max B 0 * 2) fun t ht => by
+      have h1 : ‖t - a‖ ≤ 1 := by simpa [dist_eq_norm] using ht.2
+      exact (hb t ht.1).trans (mul_le_mul (le_max_left _ _)
+        (by nlinarith [norm_nonneg (t - a)]) (by positivity) (le_max_right _ _))
+  refine ⟨max M (2 * max B 0 + ‖h a‖ + ‖fderiv ℝ h a‖), fun t ht => ?_⟩
+  rcases le_or_gt ‖t - a‖ 1 with h1 | h1
+  · refine (hM t ⟨ht, by simpa [dist_eq_norm] using h1⟩).trans ?_
+    exact mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _)
+  · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _))
+    have hu : ‖t - a‖ ≤ ‖t - a‖ ^ 2 := by nlinarith
+    have hu1 : (1 : ℝ) ≤ ‖t - a‖ ^ 2 := by nlinarith
+    have ht' : ‖h t‖ ≤ max B 0 * (1 + ‖t - a‖ ^ 2) :=
+      (hb t ht).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+    have hD := (fderiv ℝ h a).le_opNorm (t - a)
+    refine (norm_sub_le _ _).trans ((add_le_add (norm_sub_le _ _) le_rfl).trans ?_)
+    nlinarith [le_max_right B 0, norm_nonneg (h a), norm_nonneg (fderiv ℝ h a),
+      mul_le_mul_of_nonneg_left hu (norm_nonneg (fderiv ℝ h a)),
+      mul_le_mul_of_nonneg_left hu1 (norm_nonneg (h a)),
+      mul_le_mul_of_nonneg_left hu1 (le_max_right B 0)]
+
 end BoundedRemainder
