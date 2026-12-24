@@ -1336,6 +1336,24 @@ variance $c=\beta^{-1}$; the zero temperature formula is Theorem~\ref{thm:zv:zer
 The ratio $\mathbb E[\bar Bh(\bar A)]/\mathbb E[h(\bar A)]$ is the posterior mean after integrating
 out the output weights (Theorem~\ref{thm:zv:readoutPosterior}).
 
+\begin{theorem}[First order expansion of a reweighted mean]
+\label{thm:zv:reweightedExpansion}
+\lean{MeasureTheory.tendsto_mul_reweighted_mean_sub}
+\leanok
+Let $r\to\infty$, $\mathbb E\lVert Y-y\rVert^4=O(r^{-2})$, $\mathbb EF=f$,
+$\operatorname{Var}F=O(r^{-1})$, and let $w$ be bounded on a set carrying $Y$ and $C^2$ at $y$ with
+$w(y)\ne0$. If $r\,\mathbb E[(F-f)\,Dw(y)(Y-y)]\to c$ then
+\[r\Big(\frac{\mathbb E[F\,w(Y)]}{\mathbb E\,w(Y)}-f\Big)\to\frac{c}{w(y)}.\]
+\end{theorem}
+\begin{proof}
+\leanok
+Write $w(Y)=w(y)+Dw(y)(Y-y)+R$ with $|R|\le C\lVert Y-y\rVert^2$. Then
+$r|\mathbb E[(F-f)R]|=O(r^{-1/2})$ and $\mathbb Ew(Y)\to w(y)$.
+\end{proof}
+This is the mechanism behind the finite width corrections of the thesis at any depth, without
+assuming that the kernels are averages of independent terms. The statement is not taken from a
+source.
+
 \begin{theorem}[(J.175) does not hold to the stated order]
 \label{thm:zv:sqrtMean}
 \lean{ProbabilityTheory.tendsto_mul_integral_comp_mean_sub,
