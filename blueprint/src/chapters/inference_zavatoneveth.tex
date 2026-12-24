@@ -2568,30 +2568,30 @@ assume $\eta^2<\alpha-1$, which includes the noiseless case
 \lean{tendsto_atTop_of_ridgeless_selfConsistent, tendsto_div_of_ridgeless_selfConsistent,
   tendsto_sub_of_ridgeless_selfConsistent, tendsto_sq_mul_integral_of_ridgeless_selfConsistent}
 \leanok
-Let $\mu$ be a finite measure on $[0,\infty)$ with $m_1=\int s\,d\mu>0$ and
-$m_2=\int s^2d\mu<\infty$, and let $\kappa(\alpha)>0$ solve
-$\alpha\int\frac{s}{\kappa+s}d\mu=1$. As $\alpha\to\infty$,
+Let $\xi\ge0$ be a function on a measure space (the spectrum; the measure may be infinite) with
+$m_1=\int\xi>0$ and $m_2=\int\xi^2<\infty$, and let $\kappa(\alpha)>0$ solve
+$\alpha\int\frac{\xi}{\xi+\kappa}=1$. As $\alpha\to\infty$,
 \[\kappa\to\infty,\qquad\frac\kappa\alpha\to m_1,\qquad
 \kappa-\alpha m_1\to-\frac{m_2}{m_1},\qquad
-\alpha^2\int\Big(\frac{s}{\kappa+s}\Big)^2d\mu\to\frac{m_2}{m_1^2}.\]
+\alpha^2\int\Big(\frac{\xi}{\xi+\kappa}\Big)^2\to\frac{m_2}{m_1^2}.\]
 \end{theorem}
 \begin{proof}
 \leanok
-If $\kappa\le K$ then $1/\alpha\ge\int\frac{s}{K+s}d\mu>0$, so $\kappa\to\infty$. Then
+If $\kappa\le K$ then $1/\alpha\ge\int\frac{\xi}{\xi+K}>0$, so $\kappa\to\infty$. Then
 \begin{align*}
-\frac\kappa\alpha&=m_1-\int\frac{s^2}{\kappa+s}d\mu
-  &&\Big(\tfrac{\kappa s}{\kappa+s}=s-\tfrac{s^2}{\kappa+s}\Big)\\
-\kappa-\alpha m_1&=-\frac\alpha\kappa\int s^2\,\frac{\kappa}{\kappa+s}d\mu&&\\
-\alpha^2\int\Big(\frac{s}{\kappa+s}\Big)^2d\mu
-  &=\Big(\frac\alpha\kappa\Big)^2\int s^2\Big(\frac{\kappa}{\kappa+s}\Big)^2d\mu,
+\frac\kappa\alpha&=m_1-\int\frac{\xi^2}{\xi+\kappa}
+  &&\Big(\tfrac{\kappa\xi}{\xi+\kappa}=\xi-\tfrac{\xi^2}{\xi+\kappa}\Big)\\
+\kappa-\alpha m_1&=-\frac\alpha\kappa\int\xi^2\,\frac{\kappa}{\xi+\kappa}&&\\
+\alpha^2\int\Big(\frac{\xi}{\xi+\kappa}\Big)^2
+  &=\Big(\frac\alpha\kappa\Big)^2\int\xi^2\Big(\frac{\kappa}{\xi+\kappa}\Big)^2,
 \end{align*}
-where $\int\frac{s^2}{\kappa+s}d\mu\le m_2/\kappa\to0$, and
-$\int s^2(\kappa/(\kappa+s))^nd\mu\to m_2$ by dominated convergence.
+where $\int\frac{\xi^2}{\xi+\kappa}\le m_2/\kappa\to0$, and
+$\int\xi^2(\kappa/(\xi+\kappa))^n\to m_2$ by dominated convergence.
 \end{proof}
 
 The thesis assumes a Laurent series for $\kappa$ in $1/\alpha$ and solves order by order. The
 limits above need neither that ansatz nor moments beyond the second; an $\mathcal O(\alpha^{-1})$
-remainder would need a third moment. With $\mu_\ell=1-\alpha_\ell\int(s/(\kappa_\ell+s))^2d\mu$
+remainder would need a third moment. With $\mu_\ell=1-\alpha_\ell\int(\xi/(\xi+\kappa_\ell))^2$
 the last limit is $\alpha_\ell(1-\mu_\ell)\to m_2/m_1^2$, the coefficient of the width terms in
 (G.180).
 

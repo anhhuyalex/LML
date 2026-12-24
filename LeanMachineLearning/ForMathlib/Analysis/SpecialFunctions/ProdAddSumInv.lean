@@ -6,6 +6,7 @@ Authors: Anh Nguyen
 module
 
 public import Mathlib.Analysis.MeanInequalities
+public import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Lower bounds for `s ∏ x i + ∑ (x i)⁻¹`
@@ -88,23 +89,14 @@ theorem mul_prod_add_sum_inv_eq_iff (hs : 0 < s) (hx : ∀ i ∈ t, 0 < x i) :
       mul_inv_cancel₀ (pow_ne_zero _ hr0.ne'), mul_one]
     ring
 
-/-- The Weierstrass product inequality. -/
-private lemma one_sub_sum_one_sub_le_prod (h0 : ∀ i ∈ t, 0 ≤ x i) (h1 : ∀ i ∈ t, x i ≤ 1) :
-    1 - ∑ i ∈ t, (1 - x i) ≤ ∏ i ∈ t, x i := by
-  induction t using Finset.cons_induction with
-  | empty => simp
-  | cons a u ha ih =>
-    have h0' : ∀ i ∈ u, 0 ≤ x i := fun i hi => h0 i (mem_cons_of_mem hi)
-    have h1' : ∀ i ∈ u, x i ≤ 1 := fun i hi => h1 i (mem_cons_of_mem hi)
-    rw [sum_cons, prod_cons]
-    nlinarith [ih h0' h1', mul_nonneg (sub_nonneg.2 (h1 a (mem_cons_self a u)))
-      (sub_nonneg.2 (prod_le_one₀ h0' h1'))]
-
 /-- For `s ≤ 1` the minimum of `s ∏ x i + ∑ (x i)⁻¹` over `(0, 1]` is at `x = 1`. -/
 theorem add_card_le_mul_prod_add_sum_inv (hs : s ≤ 1) (hx : ∀ i ∈ t, 0 < x i)
     (hx1 : ∀ i ∈ t, x i ≤ 1) : s + #t ≤ s * ∏ i ∈ t, x i + ∑ i ∈ t, (x i)⁻¹ := by
   have hP1 : ∏ i ∈ t, x i ≤ 1 := prod_le_one₀ (fun i hi => (hx i hi).le) hx1
-  have hw := one_sub_sum_one_sub_le_prod (fun i hi => (hx i hi).le) hx1
+  have hw : 1 - ∑ i ∈ t, (1 - x i) ≤ ∏ i ∈ t, x i := by
+    have h := t.one_sub_sum_le_prod (a := fun i => 1 - x i) (fun i hi => sub_nonneg.2 (hx1 i hi))
+      fun i hi => sub_le_self 1 (hx i hi).le
+    simpa only [sub_sub_cancel] using h
   have hinv : ∑ i ∈ t, (1 - x i) ≤ ∑ i ∈ t, ((x i)⁻¹ - 1) := sum_le_sum fun i hi => by
     have h0 := hx i hi
     rw [inv_eq_one_div, div_sub_one h0.ne', le_div_iff₀ h0]

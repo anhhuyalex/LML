@@ -601,3 +601,15 @@ in the blueprint without separate declarations. (D.249)-(D.253) were already for
 * Hypotheses kept without a counterexample: `w` bounded on positive semidefinite kernels (growth
   conditions would need moments of the kernel of all orders), one Gram matrix `G` for all `i` (no
   caller with a converging one), widths comparable to `r` (used by the fourth moment bound).
+
+## Generalization pass after H.80-H.81, F.6 and G.5
+
+* Done: the large load limits take a spectrum `ξ ≥ 0` on any measure space (they had a finite
+  measure on `ℝ`), and reuse `integral_div_add_pos_iff` and `Integrable.div_add_const`; the
+  Weierstrass product inequality is Tau Ceti's `Finset.one_sub_sum_le_prod`.
+* Kept: `add_integral_exp_smul_eq_add_integral` has a constant generator over `ℝ` (the time
+  dependent version would use `TauCeti.propagator`; no caller). `langevin_eq_sub_integral` has
+  `z 0 = 0`, as (H.81). `Matrix.piCLMAlgHom` is for square matrices (an algebra map is needed to
+  commute with `exp`). The NN comparisons of F.6 are for two layers, as in the thesis.
+* To do (no caller yet): the large load limits for `effectiveRegularization` as the sample number
+  tends to `0`; a remainder rate under a finite third moment.
