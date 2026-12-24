@@ -1408,6 +1408,7 @@ public import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EventuallyUniformOnCompact
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.SeparatedBumps
 public import LeanMachineLearning.ForMathlib.Topology.Metrizable.PiCountable
 public import LeanMachineLearning.ForMathlib.Topology.Order.ComonotoneSum
 public import LeanMachineLearning.ForMathlib.Topology.Order.CountableThresholds

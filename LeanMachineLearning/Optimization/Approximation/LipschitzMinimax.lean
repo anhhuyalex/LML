@@ -43,73 +43,21 @@ variable {d m : ℕ}
 /-- The centre of the cube of side `1 / m` with index `k`. -/
 local notation "𝐜[" m ", " k "]" => fun i => (((k i : Fin m) : ℕ) + 1 / 2 : ℝ) / (m : ℝ)
 
-/-- The bump of height `L r` and radius `r` around the centre of the cube `k`. -/
-local notation "𝛗[" L ", " r ", " m ", " k "]" =>
-  fun x => L * max (r - dist x 𝐜[m, k]) 0
+section Cubes
 
-section Bumps
-
-variable {L r : ℝ} {k j : Fin d → Fin m}
-
-/-- Two bumps of radius `1 / (2 m)` have disjoint supports. -/
-private lemma bump_disjoint (hm : 0 < m) (hjk : j ≠ k) (x : Fin d → ℝ) :
-    𝛗[L, 1 / (2 * m), m, j] x = 0 ∨ 𝛗[L, 1 / (2 * m), m, k] x = 0 := by
+/-- Two distinct centres are at distance at least `1 / m`. -/
+private lemma le_dist_centre (hm : 0 < m) {k j : Fin d → Fin m} (hjk : j ≠ k) :
+    2 * (1 / (2 * (m : ℝ))) ≤ dist 𝐜[m, j] 𝐜[m, k] := by
   have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
-  by_contra h
-  push Not at h
-  have hlt (k : Fin d → Fin m) (hk : L * max (1 / (2 * m) - dist x 𝐜[m, k]) 0 ≠ 0) :
-      dist x 𝐜[m, k] < 1 / (2 * m) := by
-    by_contra hc
-    exact hk (by rw [max_eq_right (by linarith), mul_zero])
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hjk
-  have h1 : dist (𝐜[m, j] i) (𝐜[m, k] i) < 1 / m := by
-    refine (dist_le_pi_dist 𝐜[m, j] 𝐜[m, k] i).trans_lt ?_
-    refine (dist_triangle_left _ _ x).trans_lt ?_
-    refine (add_lt_add (hlt j h.1) (hlt k h.2)).trans_eq ?_
-    field_simp
-    norm_num
-  have h2 : (1 : ℝ) ≤ |((j i : ℕ) : ℝ) - ((k i : ℕ) : ℝ)| := by
+  have h : (1 : ℝ) ≤ |((j i : ℕ) : ℝ) - ((k i : ℕ) : ℝ)| := by
     have : ((j i : ℕ) : ℤ) - (k i : ℕ) ≠ 0 :=
       sub_ne_zero.2 fun h => hi (Fin.ext (by exact_mod_cast h))
     exact_mod_cast Int.one_le_abs this
-  rw [Real.dist_eq, ← sub_div, abs_div, abs_of_pos hm', div_lt_div_iff_of_pos_right hm',
-    add_sub_add_right_eq_sub] at h1
-  exact h1.not_ge h2
-
-/-- A sum of bumps with disjoint supports is `L`-Lipschitz. -/
-private lemma lipschitzWith_sum_bump (hm : 0 < m) (hL : 0 ≤ L) (ω : (Fin d → Fin m) → Bool) :
-    LipschitzWith L.toNNReal
-      fun x => ∑ k, if ω k then 𝛗[L, 1 / (2 * m), m, k] x else 0 := by
-  have h0 (k : Fin d → Fin m) (x : Fin d → ℝ) : 0 ≤ 𝛗[L, 1 / (2 * m), m, k] x :=
-    mul_nonneg hL (le_max_right _ _)
-  have hb (k : Fin d → Fin m) (x y : Fin d → ℝ) :
-      𝛗[L, 1 / (2 * m), m, k] x ≤ 𝛗[L, 1 / (2 * m), m, k] y + L * dist x y := by
-    dsimp only
-    rw [← mul_add]
-    refine mul_le_mul_of_nonneg_left (max_le ?_ (by positivity)) hL
-    have := dist_triangle y x 𝐜[m, k]
-    rw [dist_comm y x] at this
-    linarith [le_max_left (1 / (2 * (m : ℝ)) - dist y 𝐜[m, k]) 0]
-  have hnn (ω : (Fin d → Fin m) → Bool) (x : Fin d → ℝ) (k : Fin d → Fin m) :
-      0 ≤ if ω k then 𝛗[L, 1 / (2 * m), m, k] x else 0 := by
-    split_ifs
-    exacts [h0 k x, le_rfl]
-  refine LipschitzWith.of_le_add_mul _ fun x y => ?_
-  rw [Real.coe_toNNReal L hL]
-  by_cases hx : ∀ k, (if ω k then 𝛗[L, 1 / (2 * m), m, k] x else 0) = 0
-  · rw [Finset.sum_eq_zero fun k _ => hx k]
-    exact add_nonneg (Finset.sum_nonneg fun k _ => hnn ω y k) (by positivity)
-  push Not at hx
-  obtain ⟨k, hk⟩ := hx
-  have hω : ω k = true := by
-    by_contra h
-    exact hk (ite_eq_right h)
-  rw [ite_eq_left hω] at hk
-  rw [Finset.sum_eq_single k (fun j _ hj => ?_) (by simp), ite_eq_left hω]
-  · refine (hb k x y).trans (add_le_add ?_ le_rfl)
-    refine le_of_eq_of_le (ite_eq_left hω).symm
-      (Finset.single_le_sum (fun j _ => hnn ω y j) (Finset.mem_univ k))
-  · rw [(bump_disjoint (L := L) hm hj x).resolve_right hk, ite_self]
+  refine le_trans ?_ (dist_le_pi_dist 𝐜[m, j] 𝐜[m, k] i)
+  rw [Real.dist_eq, ← sub_div, abs_div, abs_of_pos hm', add_sub_add_right_eq_sub,
+    mul_one_div, div_mul_cancel_left₀ two_ne_zero, inv_eq_one_div]
+  exact div_le_div_of_nonneg_right h hm'.le
 
 /-- The ball of radius `1 / (2 m)` around a centre lies in the unit cube. -/
 private lemma closedBall_subset_Icc (hm : 0 < m) (k : Fin d → Fin m) :
@@ -128,51 +76,16 @@ private lemma closedBall_subset_Icc (hm : 0 < m) (k : Fin d → Fin m) :
     exact ⟨by linarith [hi.1], by linarith [hi.2]⟩
   exact ⟨fun i => (h i).1, fun i => (h i).2⟩
 
-/-- The second moment of a bump is at most its squared height times the volume of its support,
-and at least a quarter of it times the volume of the ball of half the radius. -/
-private lemma lintegral_sq_bump (hm : 0 < m) (hL : 0 ≤ L) (k : Fin d → Fin m) :
-    let r : ℝ := 1 / (2 * m)
-    let μ : Measure (Fin d → ℝ) := volume.restrict (Set.Icc 0 1)
-    ENNReal.ofReal ((L * (r / 2)) ^ 2 * r ^ d) ≤
-        ∫⁻ x, ENNReal.ofReal (𝛗[L, r, m, k] x ^ 2) ∂μ ∧
-      ∫⁻ x, ENNReal.ofReal (𝛗[L, r, m, k] x ^ 2) ∂μ ≤
-        ENNReal.ofReal ((L * r) ^ 2 * (2 * r) ^ d) := by
-  intro r μ
-  have hr : 0 < r := by have : (0 : ℝ) < m := Nat.cast_pos.2 hm; positivity
-  have hsub : closedBall 𝐜[m, k] r ⊆ Set.Icc 0 1 := closedBall_subset_Icc hm k
-  have hvol {t : ℝ} (ht : 0 ≤ t) (htr : t ≤ r) :
-      μ (closedBall 𝐜[m, k] t) = ENNReal.ofReal ((2 * t) ^ d) := by
-    rw [Measure.restrict_apply measurableSet_closedBall,
-      Set.inter_eq_self_of_subset_left ((closedBall_subset_closedBall htr).trans hsub),
-      Real.volume_pi_closedBall _ ht, Fintype.card_fin]
-  constructor
-  · calc ENNReal.ofReal ((L * (r / 2)) ^ 2 * r ^ d)
-        = ∫⁻ _ in closedBall 𝐜[m, k] (r / 2), ENNReal.ofReal ((L * (r / 2)) ^ 2) ∂μ := by
-          rw [setLIntegral_const, hvol (by positivity) (by linarith),
-            ← ENNReal.ofReal_mul (sq_nonneg _), mul_div_cancel₀ r two_ne_zero]
-      _ ≤ ∫⁻ x in closedBall 𝐜[m, k] (r / 2), ENNReal.ofReal (𝛗[L, r, m, k] x ^ 2) ∂μ := by
-          refine setLIntegral_mono (by fun_prop) fun x hx => ENNReal.ofReal_le_ofReal ?_
-          refine pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_left ?_ hL) 2
-          exact le_max_of_le_left (by linarith [mem_closedBall.1 hx])
-      _ ≤ _ := setLIntegral_le_lintegral _ _
-  · calc ∫⁻ x, ENNReal.ofReal (𝛗[L, r, m, k] x ^ 2) ∂μ
-        ≤ ∫⁻ x, (closedBall 𝐜[m, k] r).indicator
-            (fun _ => ENNReal.ofReal ((L * r) ^ 2)) x ∂μ := by
-          refine lintegral_mono fun x => ?_
-          by_cases hx : x ∈ closedBall 𝐜[m, k] r
-          · rw [Set.indicator_of_mem hx]
-            refine ENNReal.ofReal_le_ofReal (pow_le_pow_left₀
-              (mul_nonneg hL (le_max_right _ _)) (mul_le_mul_of_nonneg_left
-                (max_le (by linarith [dist_nonneg (x := x) (y := 𝐜[m, k])]) hr.le) hL) 2)
-          · rw [mem_closedBall, not_le] at hx
-            dsimp only
-            rw [max_eq_right (by linarith : r - dist x 𝐜[m, k] ≤ 0)]
-            simp
-      _ = ENNReal.ofReal ((L * r) ^ 2 * (2 * r) ^ d) := by
-          rw [lintegral_indicator_const measurableSet_closedBall, hvol hr.le le_rfl,
-            ← ENNReal.ofReal_mul (sq_nonneg _)]
+/-- The volume of a ball around a centre, for the uniform law on the unit cube. -/
+private lemma volume_closedBall_centre (hm : 0 < m) (k : Fin d → Fin m) {t : ℝ} (ht : 0 ≤ t)
+    (htm : t ≤ 1 / (2 * m)) :
+    volume.restrict (Set.Icc 0 1) (closedBall 𝐜[m, k] t) = ENNReal.ofReal ((2 * t) ^ d) := by
+  rw [Measure.restrict_apply measurableSet_closedBall,
+    Set.inter_eq_self_of_subset_left
+      ((closedBall_subset_closedBall htm).trans (closedBall_subset_Icc hm k)),
+    Real.volume_pi_closedBall _ ht, Fintype.card_fin]
 
-end Bumps
+end Cubes
 
 /-- The number of cubes per side. -/
 private lemma grid_size {d m : ℕ} {Q : ℝ} (hQ : 1 ≤ Q) (hm : m = ⌈Q ^ ((1 : ℝ) / (d + 2))⌉₊) :
@@ -254,16 +167,22 @@ theorem exists_lipschitzWith_le_lintegral_sq_sub (d n : ℕ) {L : ℝ} {v : ℝ�
     ⟨by simp [Real.volume_Icc_pi]⟩
   set r : ℝ := 1 / (2 * m) with hr
   have hKL (a b : ℝ) : klDiv ((gaussianReal 0 v).map (a + ·)) ((gaussianReal 0 v).map (b + ·))
-      ≤ ENNReal.ofReal ((2 * (v : ℝ))⁻¹ * (a - b) ^ 2) := by
+      ≤ ENNReal.ofReal ((2 * (v : ℝ))⁻¹ * ‖a - b‖ ^ 2) := by
     rw [gaussianReal_map_const_add, gaussianReal_map_const_add, zero_add, zero_add,
       Real.klDiv_gaussianReal _ _ hv]
+    rw [Real.norm_eq_abs, sq_abs]
     exact (congrArg _ (by ring)).le
-  obtain ⟨ω, hω⟩ := exists_le_lintegral_sq_sub_of_disjoint_bumps
+  have hr0 : 0 < r := by have : (0 : ℝ) < m := Nat.cast_pos.2 hm0; positivity
+  obtain ⟨f, hf, hle⟩ := exists_lipschitzWith_le_lintegral_sq_sub_of_separated
     (μ := volume.restrict (Set.Icc (0 : Fin d → ℝ) 1)) (ρ := gaussianReal 0 v)
-    (φ := fun k : Fin d → Fin m => 𝛗[L, r, m, k]) (by positivity) hKL (fun k => by fun_prop)
-    (fun j k hjk x => bump_disjoint hm0 hjk x) (by positivity)
-    (fun k => (lintegral_sq_bump hm0 hL.le k).1) (fun k => (lintegral_sq_bump hm0 hL.le k).2) hg
-  refine ⟨_, lipschitzWith_sum_bump hm0 hL.le ω, le_trans ?_ hω⟩
+    (ι := Fin d → Fin m) (c := fun k => 𝐜[m, k]) (r := r) (w := r ^ d) (W := (2 * r) ^ d)
+    (by positivity) hKL hr0.le hL.le (by positivity) (fun j k hjk => le_dist_centre hm0 hjk)
+    (fun k => by
+      rw [volume_closedBall_centre hm0 k (by positivity) (by linarith),
+        mul_div_cancel₀ r two_ne_zero])
+    (fun k => (volume_closedBall_centre hm0 k hr0.le le_rfl).le) hg
+  simp only [Real.norm_eq_abs, sq_abs] at hle
+  refine ⟨f, hf, le_trans ?_ hle⟩
   rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_div_of_pos four_pos,
     ← ENNReal.ofReal_mul (by positivity), Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
   refine ENNReal.ofReal_le_ofReal ?_

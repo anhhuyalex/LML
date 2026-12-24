@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Dynamics.FixedPointStability
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearEstimator
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LowSNR
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianShift
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import TauCeti.Analysis.Matrix.Frobenius
@@ -657,60 +658,41 @@ theorem mapsTo_stateEvolution {α : ℝ} (hα : 0 ≤ α) :
     exact h.smul hα
   exact posSemidef_inv_one_add_mul hX
 
-omit [DecidableEq ι] in
-/-- The quadratic form of `𝔼 m mᵀ`, for the means `m` of the preactivations given the label. -/
-private lemma dotProduct_secondMoment_mean (v : ι → ℝ) :
-    let Q := Matrix.of fun i j => ∫ y, (∫ z, z i ∂ν y) * (∫ z, z j ∂ν y) ∂lam
-    𝒬[lam, ν, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)] = Q ∧ Q.PosSemidef ∧
-      Integrable (fun y => (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) ^ 2) lam ∧
-      v ⬝ᵥ Q.mulVec v = ∫ y, (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) ^ 2 ∂lam := by
-  intro Q
-  have hm (y : Y) (o : EuclideanSpace ℝ ι) (i : ι) :
-      𝒩[ν y, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι), o, i] = ∫ z, z i ∂ν y := by simp
-  have hD (y : Y) (o : EuclideanSpace ℝ ι) :
-      𝒟[ν y, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι), o] = 1 := by simp
-  have h0 (i j : ι) : Integrable (fun y => (∫ z, z i ∂ν y) * ∫ z, z j ∂ν y) lam :=
-    (integrable_posteriorMoment_entry lam ν hjoint 0 i j).2.congr
-      (ae_of_all _ fun y => by simp only [hm, hD, div_one, integral_const, probReal_univ, one_smul])
-  have hQ : 𝒬[lam, ν, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)] = Q := by
-    ext i j
-    simp only [Matrix.of_apply, hm, hD, div_one, integral_const, probReal_univ, one_smul, Q]
-  have hsq (v : ι → ℝ) (y : Y) : (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) ^ 2 =
-      ∑ i, ∑ j, v i * v j * ((∫ z, z i ∂ν y) * ∫ z, z j ∂ν y) := by
-    rw [sq, dotProduct, Finset.sum_mul_sum]
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  have hint (v : ι → ℝ) : Integrable (fun y => (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) ^ 2) lam := by
-    simp only [hsq]
-    exact integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
-      (h0 i j).const_mul _
-  have hform (v : ι → ℝ) :
-      v ⬝ᵥ Q.mulVec v = ∫ y, (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) ^ 2 ∂lam := by
-    simp only [hsq]
-    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => (h0 i j).const_mul _]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [integral_finsetSum _ fun j _ => (h0 i j).const_mul _, Matrix.mulVec, dotProduct,
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [integral_const_mul]
-    simp only [Q, Matrix.of_apply]
-    ring
-  refine ⟨hQ, Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x => ?_, hint v, hform v⟩
-  · ext i j
-    simp [Q, mul_comm]
-  · rw [star_trivial, hform]
-    exact integral_nonneg fun y => sq_nonneg _
-
 /-- **The trivial subspace** (Theorem 4.2.1, at the level of state evolution): after one step
 from the uninformed overlap, the directions without overlap are exactly those which are
 uncorrelated with the preactivations given the label, at every sample ratio `α > 0`. -/
 theorem stateEvolution_zero_mulVec_eq_zero_iff {α : ℝ} (hα : 0 < α) (v : ι → ℝ) :
     (ℱ[lam, ν, α, (0 : Matrix ι ι ℝ)]).mulVec v = 0 ↔
       ∀ᵐ y ∂lam, (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) = 0 := by
-  obtain ⟨hQ, hpsd, hint, hform⟩ := dotProduct_secondMoment_mean lam ν hjoint v
+  have hm (y : Y) (i : ι) :
+      𝒩[ν y, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι), 0, i] = ∫ z, z i ∂ν y := by simp
+  have hD (y : Y) :
+      𝒟[ν y, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι), 0] = 1 := by simp
+  have hmem (i : ι) : MemLp (fun y => ∫ z, z i ∂ν y) 2 lam := by
+    have hmeas : AEStronglyMeasurable (fun y => ∫ z, z i ∂ν y) lam :=
+      ((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).continuous.stronglyMeasurable
+        |>.integral_kernel (κ := ν)).aestronglyMeasurable
+    refine (memLp_two_iff_integrable_sq hmeas).2
+      ((integrable_posteriorMoment_entry lam ν hjoint 0 i i).2.congr (ae_of_all _ fun y => ?_))
+    simp [sq]
+  set Q := Matrix.of fun i j => ∫ y, (∫ z, z i ∂ν y) * (∫ z, z j ∂ν y) ∂lam with hQ
+  have hQ0 : 𝒬[lam, ν, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)] = Q := by
+    ext i j
+    simp [Q]
+  have hform (w : ι → ℝ) :
+      dotProduct w (Q.mulVec w) = ∫ y, (dotProduct w fun i => ∫ z, z i ∂ν y) ^ 2 ∂lam := by
+    simp only [sq, dotProduct_comm w fun i => _]
+    rw [integral_dotProduct_mul_dotProduct _ hmem Q (fun _ _ => rfl) w w]
+    exact dotProduct_comm _ _
+  have hpsd : Q.PosSemidef := by
+    refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x => ?_
+    · ext i j
+      simp [Q, mul_comm]
+    · rw [star_trivial, hform]
+      exact integral_nonneg fun y => sq_nonneg _
   have hA : 𝒜[(0 : Matrix ι ι ℝ)] = 0 := by simp
-  set Q := Matrix.of fun i j => ∫ y, (∫ z, z i ∂ν y) * (∫ z, z j ∂ν y) ∂lam with hQdef
   have hX : 𝒳[lam, ν, α, (0 : Matrix ι ι ℝ)] = α • Q := by
-    rw [hA, hQ]
+    rw [hA, hQ0]
     simp
   have hXpsd : (α • Q).PosSemidef := hpsd.smul hα.le
   have hu : IsUnit (1 + α • Q).det := (Matrix.isUnit_iff_isUnit_det _).1
@@ -720,10 +702,10 @@ theorem stateEvolution_zero_mulVec_eq_zero_iff {α : ℝ} (hα : 0 < α) (v : ι
     have h' := congrArg (1 + α • Q).mulVec h
     rwa [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv_cancel_left _ _ hu,
       Matrix.mulVec_zero] at h'
-  rw [hX, h1, ← hXpsd.dotProduct_mulVec_zero_iff, star_trivial, Matrix.smul_mulVec,
-    dotProduct_smul, smul_eq_mul, mul_eq_zero, or_iff_right hα.ne', hform,
-    integral_eq_zero_iff_of_nonneg (fun y => sq_nonneg _) hint]
-  exact Filter.eventually_congr (ae_of_all _ fun y => by simp)
+  rw [hX, h1, Matrix.smul_mulVec, smul_eq_zero, or_iff_right hα.ne']
+  refine (mulVec_eq_zero_iff_of_integral_mul _ hmem Q (fun _ _ => rfl) v).trans
+    (Filter.eventually_congr (ae_of_all _ fun y => ?_))
+  rw [dotProduct_comm]
 
 end Map
 

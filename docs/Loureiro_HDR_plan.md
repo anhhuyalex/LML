@@ -95,6 +95,25 @@ Lemmas 3.4.1, 3.4.2, 4.1.1; Proposition 4.3.1; Conjectures 2.7.1, 3.3.1, 4.2.1.
 - To check for reuse: `SeparableMMSE.lean` and `IMMSE.lean` differentiate free entropies in the
   signal-to-noise ratio; `LowSNR` could give their second derivative at zero.
 
+## Duplicate and generalisation findings from the third pass
+
+Done:
+- The bump functions of Theorem 1.2.1 are in `ForMathlib/Topology/MetricSpace/SeparatedBumps.lean`, for any
+  pseudometric space.
+- The regression lower bound takes responses and noise in any second countable normed space, and has a form
+  for any metric measure space (`exists_lipschitzWith_le_lintegral_sq_sub_of_separated`). The cube theorem is a
+  corollary.
+- `Covariance.lean` has the kernel of a second-moment matrix (`mulVec_eq_zero_iff_of_integral_mul`). The
+  trivial subspace theorem uses it, and its private lemma, which partly repeated
+  `integral_dotProduct_mul_dotProduct`, is gone.
+
+Kept as it is, and to do:
+- The packing theorem is for real-valued regression functions: the cube is its only caller.
+- Estimators are deterministic (the thesis's class), and the cube theorem has Gaussian noise.
+- To do: `tendsto_zero_of_forall_pos_le_mul_add` (private in `TwoResolventEquivalent.lean`) is generic and could
+  move to ForMathlib once it has a second caller.
+- To do: integrability of normalised traces is proved privately in two random matrix files.
+
 ## Duplicate and generalisation findings from the second pass
 
 Done:

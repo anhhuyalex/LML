@@ -18,6 +18,28 @@ names; the theorems about them quantify over $g$ and $W$ directly. Definition 1.
 by statements which are not formalized.
 \end{remark}
 
+\begin{theorem}[Lipschitz regression on a metric measure space]\label{thm:hdr:minimax-metric}
+\lean{Metric.lipschitzWith_sum_ite_bump,
+      ProbabilityTheory.exists_lipschitzWith_le_lintegral_sq_sub_of_separated}
+\leanok
+Let $(X,d,\mu)$ be a metric space with a probability measure, and let $c_k$, $k\in K$, be $2r$-separated points
+with $\mu(\bar B(c_k,r/2))\ge w$ and $\mu(\bar B(c_k,r))\le W$. Let $y=f(x)+\varepsilon$, $x\sim\mu$, where shifts
+of the noise law by $a$ and $a'$ have relative entropy at most $\kappa(a-a')^2$. For every measurable estimator
+$\hat f$ from $n$ samples there is an $L$-Lipschitz $f$ with
+\[
+  \mathbb E\int(\hat f-f)^2\,d\mu\ge \frac{(Lr/2)^2w}{4}\cdot\frac{|K|}{2}
+  \Big(1-\sqrt{n\kappa (Lr)^2W/2}\Big).
+\]
+This statement is not in the thesis. It separates the geometry used in Theorem 1.2.1 from the cube.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The functions $\varphi_k(x)=L\max(r-d(x,c_k),0)$ have disjoint supports and every signed sum of a subfamily is
+$L$-Lipschitz. They satisfy $(Lr/2)^2w\le\int\varphi_k^2\,d\mu\le(Lr)^2W$. Apply the general step in the proof of
+Theorem~\ref{thm:hdr:minimax}.
+\end{proof}
+
 \begin{theorem}[Theorem 1.2.1: the minimax lower bound]\label{thm:hdr:minimax}
 \lean{ProbabilityTheory.exists_le_lintegral_sq_sub_of_disjoint_bumps,
       LipschitzRegression.exists_lipschitzWith_le_lintegral_sq_sub}
@@ -33,7 +55,8 @@ $v\le nL^2$. For every measurable estimator $\hat f$ from $n$ samples there is a
 \begin{proof}
 \leanok
 General step: let $\varphi_k$, $k\in K$, have disjoint supports with $b\le\int\varphi_k^2\le B$, and let shifts of
-the noise law by $a$ and $a'$ have relative entropy at most $\kappa(a-a')^2$. For $f_\omega=\sum_k\omega_k\varphi_k$,
+the noise law by $a$ and $a'$ (in a normed space of responses) have relative entropy at most
+$\kappa\|a-a'\|^2$. For $f_\omega=\sum_k\omega_k\varphi_k$,
 $\omega\in\{0,1\}^K$, an estimator determines a vertex $\hat\omega$ with
 $\int(\hat f-f_\omega)^2\ge\frac b4\,|\{k:\hat\omega_k\ne\omega_k\}|$, and neighbouring vertices give samples at
 relative entropy at most $n\kappa B$. Assouad's lemma gives the bound
@@ -529,7 +552,8 @@ by statements which are not formalized.
 \end{remark}
 
 \begin{theorem}[Theorem 4.2.1: the trivial subspace]\label{thm:hdr:trivial-subspace}
-\lean{MultiIndex.stateEvolution_zero_mulVec_eq_zero_iff}
+\lean{ProbabilityTheory.mulVec_eq_zero_iff_of_integral_mul,
+      MultiIndex.stateEvolution_zero_mulVec_eq_zero_iff}
 \leanok
 \uses{thm:hdr:threshold}
 \hdrsource{Theorem 4.2.1 and Definition 4.2.1, at the level of state evolution}
