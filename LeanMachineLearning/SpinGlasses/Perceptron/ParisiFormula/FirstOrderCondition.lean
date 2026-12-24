@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 
-public import LeanMachineLearning.ForMathlib.Order.MonotoneMaximizer
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.InfimumBelowOne
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathTangent
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LowerBoundFromTangents
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.RandomActivationValue
 
 /-!
@@ -24,14 +24,11 @@ Let `J v` be the integral over `[0, v]` of the second moments of the derivative 
 let `Γ t` be the same integral for `ℓ` at `h`. The condition is that for each `v ∈ [0, 1)` there is
 `t ≥ 0` with `α (J v - ∫ J (p u) du) + (Γ t - ∫ Γ (h u) du) + ∫ h p ≤ t v`.
 
-The proof uses only the tangents of `V` and `ℓ`, for any functional `V`. The first result is this
-abstract statement. For a constant path `p` it contains the criterion for replica symmetry in the
-file `ReplicaSymmetryCriterion`.
+The proof uses only the tangents of `V` and `ℓ`, see `LowerBoundFromTangents.lean`. For a constant
+path `p` it contains the criterion for replica symmetry in the file `ReplicaSymmetryCriterion`.
 
 ## Main results
 
-* `SpinGlasses.IsStepPath.exists_fieldPath_forall_mul_le`: a trial field for a path.
-* `SpinGlasses.IsStepPath.le_add_isingEntropy_of_tangent`: the lower bound from two tangents.
 * `SpinGlasses.le_randomPerceptronParisiValue_of_forall_exists_le`: the condition for a pair of
   paths `p`, `h`.
 * `SpinGlasses.randomPerceptronParisiValue_eq_of_forall_exists_le`: a minimizer.
@@ -45,57 +42,6 @@ open scoped NNReal
 namespace SpinGlasses
 
 variable {A B : ℝ → ℝ} {a b c₀ v R : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
-
-/-- **A trial field for a path.** Let `B` be continuous on `[0, R]`. If for each value `v` of the
-path `q` there is `t ∈ [0, R]` with `A v + B t ≤ t v`, then there is one field path `h` with values
-in `[0, R]` and with the partition of `q`, such that `A (q p) + B (h p) ≤ h p * q p` for all `p`. -/
-theorem IsStepPath.exists_fieldPath_forall_mul_le (hq : IsStepPath k ζ q)
-    (hB : ContinuousOn B (Icc 0 R))
-    (h : ∀ p < k, ∃ t ∈ Icc 0 R, A (q (p + 1)) + B t ≤ t * q (p + 1)) :
-    ∃ h : ℕ → ℝ, IsStepPath k ζ h ∧ h k ≤ R ∧
-      ∀ p < k, A (q (p + 1)) + B (h (p + 1)) ≤ h (p + 1) * q (p + 1) := by
-  have hk : 0 < k := by
-    by_contra h0
-    obtain rfl : k = 0 := by omega
-    exact zero_ne_one (hq.weight_zero.symm.trans hq.weight_last)
-  obtain ⟨t, ht, -⟩ := h 0 hk
-  obtain ⟨H, hH, hmax⟩ := isCompact_Icc.exists_monotone_forall_mul_sub_le ⟨t, ht⟩ hB
-  refine ⟨_, hq.comp_monotoneOn (hH.monotoneOn _) (hmax 0).1.1, ?_, fun p hp => ?_⟩
-  · simpa only [hk.ne', ite_false] using (hmax _).1.2
-  obtain ⟨t, ht, hle⟩ := h p hp
-  have := (hmax (q (p + 1))).2 t ht
-  simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false]
-  linarith
-
-/-- **The lower bound from two tangents.** Let `v` be a number with the tangent bound
-`a - ½ ∫ A (q u) du ≤ v`, and let the field functional have the tangent bound
-`b - ½ ∫ B (h u) du ≤ ℓ(h)` for all paths `h` with values in `[0, R]`. If for each value `s` of the
-path `q` there is `t ∈ [0, R]` with `A s + B t + c₀ ≤ t s`, then `v + S(q) ≥ a + b + c₀ / 2`. -/
-theorem IsStepPath.le_add_isingEntropy_of_tangent (hq : IsStepPath k ζ q)
-    (hB : ContinuousOn B (Icc 0 R))
-    (hv : a - (∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * A (q (p + 1))) / 2 ≤ v)
-    (hℓ : ∀ h, IsStepPath k ζ h → h k ≤ R →
-      b - (∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * B (h (p + 1))) / 2 ≤
-        isingFieldFunctional k ζ h)
-    (hAB : ∀ p < k, ∃ t ∈ Icc 0 R, A (q (p + 1)) + B t + c₀ ≤ t * q (p + 1)) :
-    ((a + b + c₀ / 2 : ℝ) : EReal) ≤ (v : EReal) + isingEntropy (stepPath k ζ q) := by
-  obtain ⟨h, hh, hhR, hle⟩ := hq.exists_fieldPath_forall_mul_le (A := fun s => A s + c₀) hB
-    fun p hp => by simpa only [add_right_comm] using hAB p hp
-  have h3 : ∫ u in (0 : ℝ)..1, stepPath k ζ h u * stepPath k ζ q u =
-      ∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * (h (p + 1) * q (p + 1)) := by
-    have e := hq.integral_eq_sum (g := fun u => stepPath k ζ h u * stepPath k ζ q u)
-      (c := fun p => h (p + 1) * q (p + 1))
-      (fun i hi u hu => by rw [hq.stepPath_of_mem_Ico hi hu, hh.stepPath_of_mem_Ico hi hu])
-      k.zero_le
-    rwa [hq.weight_zero, Nat.Ico_zero_eq_range] at e
-  have h4 := Finset.sum_le_sum fun p hp => mul_le_mul_of_nonneg_left (hle p (Finset.mem_range.1 hp))
-    (hq.weight_sub_nonneg (Finset.mem_range.1 hp))
-  have h5 : ∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * c₀ = c₀ := by
-    rw [← Finset.sum_mul, hq.sum_weight_sub, one_mul]
-  simp only [mul_add, Finset.sum_add_distrib, h5] at h4
-  refine le_trans ?_ (add_le_add_right (le_isingEntropy (stepPath k ζ q) hh) _)
-  rw [← EReal.coe_add, h3]
-  exact EReal.coe_le_coe_iff.2 (by linarith [hℓ h hh hhR])
 
 /-! ### The condition for a pair of paths -/
 
@@ -191,21 +137,6 @@ private theorem integral_stepPathRecursion_eq {T : ℝ} (hq : IsStepPath k ζ q)
   simp only [monotonePathRecursion_stepPath (hL _).continuous.measurable
     (hL _).isBigO_one_add_abs hq hqT]
 
-/-- The variational value is finite: it is the infimum in `[-∞, ∞]`. -/
-private theorem coe_randomPerceptronParisiValue_eq (hα : 0 ≤ α) :
-    (randomPerceptronParisiValue ν f α : EReal) =
-      ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
-        ((α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν : ℝ) : EReal) +
-          isingEntropy (stepPath k ζ q) := by
-  obtain ⟨B, hB⟩ := exists_forall_abs_monotonePathRecursion_le D.toNNReal 1
-  refine coe_isingParisiValue (c := α * -∫ θ, (|f θ 0| + B) ∂ν) fun k ζ q hq hq1 => ?_
-  rw [integral_stepPathRecursion_eq hf hD hq hq1]
-  refine mul_le_mul_of_nonneg_left ?_ hα
-  refine (abs_le.1 ((abs_integral_le_integral_abs).trans (integral_mono
-    ((hq.isMonotonePath hq1).integrable_monotonePathRecursion hm hf hD h0).abs
-      (h0.abs.add (integrable_const B)) fun θ => ?_))).1
-  exact hB ((hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) (hq.isMonotonePath hq1)
-
 variable (hf' : ∀ θ, Differentiable ℝ (deriv (f θ))) (hD₂ : ∀ θ x, |deriv (deriv (f θ)) x| ≤ D₂)
   (hconv : ∀ θ, ConvexOn ℝ univ (f θ)) (hα : 0 ≤ α) (hp : IsMonotonePath 1 p)
   (hh : IsMonotonePath R h)
@@ -228,7 +159,8 @@ least `α ∫ V_{f θ}(p) ∂ν + ℓ(h) + ½ ∫ h p`. -/
 theorem le_randomPerceptronParisiValue_of_forall_exists_le :
     α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν + monotoneFieldFunctional h +
       (∫ u in (0 : ℝ)..1, h u * p u) / 2 ≤ randomPerceptronParisiValue ν f α := by
-  rw [← EReal.coe_le_coe_iff, coe_randomPerceptronParisiValue_eq hm hf hD h0 hα,
+  rw [← EReal.coe_le_coe_iff, (IsIntegrableActivation.of_lipschitzWith hm (fun θ =>
+    (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) h0).coe_randomPerceptronParisiValue hα,
     ← iInf_isStepPath_lt_one_eq_of_tendsto fun k ζ q hq hq1 => ?_]
   · refine le_iInf₂ fun k ζ => le_iInf₂ fun q hq => le_iInf fun hq1 => ?_
     refine hq.le_add_isingEntropy_of_isMonotonePath hh (A := fun v => α *
@@ -267,7 +199,9 @@ theorem randomPerceptronParisiValue_eq_of_forall_exists_le
     (randomPerceptronParisiValue ν f α : EReal) =
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p := by
   refine le_antisymm ?_ ((add_le_add_right hS _).trans ?_)
-  · rw [coe_randomPerceptronParisiValue_eq hm hf hD h0 hα, ← iInf_isMonotonePath_eq_of_tendsto
+  · rw [(IsIntegrableActivation.of_lipschitzWith hm (fun θ =>
+      (hf θ).lipschitzWith_of_abs_deriv_le (hD θ)) h0).coe_randomPerceptronParisiValue hα,
+      ← iInf_isMonotonePath_eq_of_tendsto
       (W := fun q => α * ∫ θ, monotonePathRecursion (f θ) 1 q ∂ν)
       (fun k ζ q hq hq1 => by rw [integral_stepPathRecursion_eq hf hD hq hq1])
       fun q hq k ζ r hr hr1 hlim => ?_]

@@ -49,6 +49,12 @@ theorem isProbabilityMeasure_mixture (hε : ε ∈ Icc (0 : ℝ) 1) :
   refine ⟨?_⟩
   simp [← ENNReal.ofReal_add (sub_nonneg.2 hε.2) hε.1]
 
+/-- A convex combination of two probability measures is a probability measure. This is
+`isProbabilityMeasure_mixture` with two coefficients. -/
+theorem isProbabilityMeasure_ofReal_smul_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hab : a + b = 1) : IsProbabilityMeasure (ENNReal.ofReal a • Q + ENNReal.ofReal b • Q') :=
+  eq_sub_of_add_eq hab ▸ isProbabilityMeasure_mixture ⟨hb, by linarith⟩
+
 omit [IsProbabilityMeasure Q] [IsProbabilityMeasure Q'] in
 /-- The integral against a mixture of two measures. -/
 theorem integral_mixture (hε : ε ∈ Icc (0 : ℝ) 1) {g : X → ℝ} (hg : Integrable g Q)

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExpTangent
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
 
@@ -25,6 +26,8 @@ of the Gibbs variational principle.
 
 ## Main results
 
+* `SpinGlasses.integral_deriv_tilted_parisiRecursion`: the derivative of the recursion as a tilted
+  mean of the derivative after the first level.
 * `SpinGlasses.affine_sub_cosh_le_parisiRecursion_succ`: one more level in an affine lower bound.
 * `SpinGlasses.affine_sub_le_parisiRecursion`: an affine lower bound with a changed slope.
 * `SpinGlasses.tangent_sub_le_parisiRecursion`: the inequality of the tangent.
@@ -50,6 +53,16 @@ local notation "𝓤[" f ", " r ", " ζ ", " δ "]" =>
 local notation "𝓢[" f ", " r ", " ζ ", " δ "; " p "]" =>
   parisiDerivSecondMoment f r (fun p => ζ (p + 1)) (fun p => δ (p + 1)) p
 
+/-- The derivative of the recursion is the tilted mean of the derivative after the first level. -/
+theorem integral_deriv_tilted_parisiRecursion (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (r : ℕ) (ζ δ : ℕ → ℝ) (y : ℝ) :
+    ∫ z, deriv (parisiRecursion f r (fun p => ζ (p + 1)) fun p => δ (p + 1)) (y + δ 0 * z)
+      ∂(gaussianReal 0 1).tilted (fun z => ζ 0 *
+        parisiRecursion f r (fun p => ζ (p + 1)) (fun p => δ (p + 1)) (y + δ 0 * z)) =
+      deriv (parisiRecursion f (r + 1) ζ δ) y := by
+  rw [(deriv_parisiRecursion hf hD _ _ _).2.2, (deriv_parisiRecursion hf hD _ _ _).2.2,
+    parisiRecursionMean_succ]
+
 /-- The tilted mean over the first level of a linear combination of the second moments, of the
 first derivative, of a constant and of the function `cosh (k ·)`. -/
 private theorem integrable_and_le_integral_sum_mul_parisiDerivSecondMoment
@@ -71,11 +84,7 @@ private theorem integrable_and_le_integral_sum_mul_parisiDerivSecondMoment
     (fun q => δ (q + 1)) (ζ 0) y (δ 0)
   obtain ⟨hc, hc'⟩ := integral_cosh_comp_affine_tilted_gaussianReal_le h1 h2
     (abs_le.2 ⟨by linarith [h0.1], h0.2⟩) y (δ 0) k
-  have hu : ∫ z, deriv 𝓤[f, r, ζ, δ] (y + δ 0 * z)
-      ∂(gaussianReal 0 1).tilted (fun z => ζ 0 * 𝓤[f, r, ζ, δ] (y + δ 0 * z)) =
-        deriv (parisiRecursion f (r + 1) ζ δ) y := by
-    rw [(deriv_parisiRecursion hf hD _ _ _).2.2, (deriv_parisiRecursion hf hD _ _ _).2.2,
-      parisiRecursionMean_succ]
+  have hu := integral_deriv_tilted_parisiRecursion hf hD r ζ δ y
   set ν := (gaussianReal 0 1).tilted fun z => ζ 0 * 𝓤[f, r, ζ, δ] (y + δ 0 * z) with hν
   have hi (p : ℕ) : Integrable (fun z => a p * 𝓢[f, r, ζ, δ; p] (y + δ 0 * z)) ν := by
     refine (Integrable.of_bound (Measurable.aestronglyMeasurable (by
@@ -136,11 +145,7 @@ theorem affine_sub_cosh_le_parisiRecursion_succ (hf : Differentiable ℝ f)
     (fun q => δ (q + 1)) (ζ₀ 0) y (δ 0)
   obtain ⟨hR, hR'⟩ := integrable_and_le_integral_sum_mul_parisiDerivSecondMoment hf hD hn
     (hζ₀ 0 r.succ_pos) δ a e c₀ k y hQ
-  have hu : ∫ z, deriv 𝓤[f, r, ζ₀, δ] (y + δ 0 * z)
-      ∂(gaussianReal 0 1).tilted (fun z => ζ₀ 0 * 𝓤[f, r, ζ₀, δ] (y + δ 0 * z)) =
-        deriv (parisiRecursion f (r + 1) ζ₀ δ) y := by
-    rw [(deriv_parisiRecursion hf hD _ _ _).2.2, (deriv_parisiRecursion hf hD _ _ _).2.2,
-      parisiRecursionMean_succ]
+  have hu := integral_deriv_tilted_parisiRecursion hf hD r ζ₀ δ y
   have hd : Integrable (fun z => deriv 𝓤[f, r, ζ₀, δ] (y + δ 0 * z)) ((gaussianReal 0 1).tilted
       fun z => ζ₀ 0 * 𝓤[f, r, ζ₀, δ] (y + δ 0 * z)) :=
     .of_bound (Measurable.aestronglyMeasurable (by
@@ -234,15 +239,8 @@ theorem tangent_sub_le_parisiRecursion (hf : Differentiable ℝ f) (hD : ∀ x, 
       parisiRecursion f r ζ δ x := by
   have h := affine_sub_le_parisiRecursion hf hD hf' hD₂ hL (c := 0) (k := 0) le_rfl
     (fun x y (_ : |x - y| ≤ _) => by
-      rw [zero_mul, sub_zero, add_zero]
-      rcases lt_trichotomy x y with h | rfl | h
-      · have := hc.slope_le_of_hasDerivAt (mem_univ x) (mem_univ y) h (hf y).hasDerivAt
-        rw [slope_def_field, div_le_iff₀ (sub_pos.2 h)] at this
-        linarith
-      · simp
-      · have := hc.le_slope_of_hasDerivAt (mem_univ y) (mem_univ x) h (hf y).hasDerivAt
-        rw [slope_def_field, le_div_iff₀ (sub_pos.2 h)] at this
-        linarith) δ hζ hζ₀ x y le_rfl
+      simpa using hc.add_mul_sub_le_of_hasDerivWithinAt (mem_univ y) (mem_univ x)
+        (hf y).hasDerivAt.hasDerivWithinAt) δ hζ hζ₀ x y le_rfl
   simpa only [zero_mul, add_zero, sub_zero] using h
 
 end SpinGlasses

@@ -280,7 +280,8 @@ theorem measureReal_exists_mul_interactionField_nonpos_le {F : ℝ → ℝ} (hF 
       ⟨_, by rw [measureReal_def, ae_iff.1 (hd.and hs), ENNReal.toReal_zero],
         fun d h => not_not.1 h⟩
     have h := measureReal_prod_le_add (μ := R)
-      (ν := Measure.pi fun _ : κ => Measure.pi fun _ : ι => rademacherMeasure) (hS p) E
+      (ν := Measure.pi fun _ : κ => Measure.pi fun _ : ι => rademacherMeasure)
+      (hS p).nullMeasurableSet E
       (show 0 ≤ c by positivity) fun d h =>
         measureReal_mul_interactionField_nonpos_le hF ((hE d h).1 p.1) p.1 p.2 hs0 hB
           ((hE d h).2 p hp) (hτ p.2) (hv p.2)

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDifferenceComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityLastSpinDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSEquations
 
@@ -430,6 +431,150 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le
       _ ≤ K * A * Err :=
           mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h4 hA) hErr0
 
+/-- The terms of the replica differences along the cavity path are integrable: `f` times one factor
+`W`, and `f` times a product of two factors `W` at two replicas, for a function `W` of the disorder
+and one configuration that grows at most polynomially in the configuration. -/
+private theorem integrable_cavity_replica_terms {R : Type*} [Fintype R] {N M : ℕ}
+    {κ h rBar t D : ℝ} {r : ℝ≥0} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht : t ∈ Set.Icc 0 1)
+    {u : ℝ → ℝ} (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u) (hD : ∀ x, |deriv u x| ≤ D)
+    {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) {C : ℝ} {m : ℕ}
+    (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) {W : CavDis[N, M] → ℝ^(N + 1) → ℝ}
+    (hW : Measurable (Function.uncurry W)) {L : ℝ} {k : ℕ}
+    (hWb : ∀ d x, |W d x| ≤ L * (1 + ‖x‖) ^ k) :
+    let G (d : CavDis[N, M]) : Measure (ℝ^(N + 1)) := volume.tilted fun σ =>
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
+    (∀ o : Option R, Integrable (fun d => ∫ σ : Option R → ℝ^(N + 1),
+        f (fun l => σ (some l)) * W d (σ o) ∂(Measure.pi fun _ => G d)) cavLaw[N, M, r]) ∧
+      (∀ (a b : Option (Option R)) d, Integrable (fun τ : Option (Option R) → ℝ^(N + 1) =>
+        f (fun l => τ (some (some l))) * (W d (τ a) * W d (τ b))) (Measure.pi fun _ => G d)) ∧
+      ∀ a b : Option (Option R), Integrable (fun d => ∫ τ : Option (Option R) → ℝ^(N + 1),
+        f (fun l => τ (some (some l))) * (W d (τ a) * W d (τ b)) ∂(Measure.pi fun _ => G d))
+          cavLaw[N, M, r] := by
+  intro G
+  have hWm {J : Type _} (o : J) :
+      Measurable fun q : CavDis[N, M] × (J → ℝ^(N + 1)) => W q.1 (q.2 o) :=
+    hW.comp (measurable_fst.prodMk ((measurable_pi_apply o).comp measurable_snd))
+  have hfm {J : Type _} (e : R → J) :
+      Measurable fun q : CavDis[N, M] × (J → ℝ^(N + 1)) => f fun l => q.2 (e l) :=
+    hf.comp (Measurable.of_eval fun l => (measurable_pi_apply (e l)).comp measurable_snd)
+  have hm2 (a b : Option (Option R)) :=
+    (hfm fun l => some (some l)).mul ((hWm (J := Option (Option R)) a).mul (hWm b))
+  have hb2 (a b : Option (Option R)) d (τ : Option (Option R) → ℝ^(N + 1)) :=
+    abs_mul_le_mul_prod_one_add_norm_pow
+      (abs_comp_some_le_prod (fun o => abs_comp_some_le_prod hfb o) τ)
+      (abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_eval_le_prod (hWb d) τ a)
+        (abs_comp_eval_le_prod (hWb d) τ b))
+  refine ⟨fun o => integrable_integral_pi_shcherbinaTirozziCavity hκ r hrr ht hu0 hu1 hD
+    (fun d σ => abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_some_le_prod hfb σ)
+      (abs_comp_eval_le_prod (hWb d) σ o)) ((hfm some).mul (hWm o)), fun a b d => ?_,
+    fun a b => integrable_integral_pi_shcherbinaTirozziCavity hκ r hrr ht hu0 hu1 hD
+      (hb2 a b) (hm2 a b)⟩
+  exact integrable_pi_tilted_of_confining (A := 0) hκ
+    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t d.1
+      (fun _ => hu1.continuous.measurable) d.2.1 d.2.2).neg.aestronglyMeasurable
+    (fun x => by
+      rw [zero_add]
+      exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr ht.1 ht.2 (fun _ => hu0) d.2.1
+        d.2.2 x)
+    ((hm2 a b).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable (hb2 a b d)
+
+/-- The kernels `U = u'(S) ε` and `V = (u'' + u'²)(S) ε²` of Proposition 3.2.1 and the powers
+`ε`, `ε²` of the last spin are measurable and grow at most quadratically. -/
+private theorem cavity_kernels_measurable_and_abs_le {N M : ℕ} (t : ℝ) {D : ℝ} {u : ℝ → ℝ}
+    (hD1 : ∀ x, |deriv u x| ≤ D) (hD2 : ∀ x, |deriv (deriv u) x| ≤ D) (k : Fin M) :
+    (Measurable (Function.uncurry fun (d : CavDis[N, M]) (σ : ℝ^(N + 1)) =>
+        deriv u cfield[N, t, d.2.1, k, σ] * σ (Fin.last N)) ∧
+      ∀ (d : CavDis[N, M]) (σ : ℝ^(N + 1)),
+        |deriv u cfield[N, t, d.2.1, k, σ] * σ (Fin.last N)| ≤ D * (1 + ‖σ‖) ^ 1) ∧
+    (Measurable (Function.uncurry fun (d : CavDis[N, M]) (σ : ℝ^(N + 1)) =>
+        (deriv (deriv u) cfield[N, t, d.2.1, k, σ] + deriv u cfield[N, t, d.2.1, k, σ] ^ 2) *
+          σ (Fin.last N) ^ 2) ∧
+      ∀ (d : CavDis[N, M]) (σ : ℝ^(N + 1)),
+        |(deriv (deriv u) cfield[N, t, d.2.1, k, σ] + deriv u cfield[N, t, d.2.1, k, σ] ^ 2) *
+          σ (Fin.last N) ^ 2| ≤ (D + D ^ 2) * (1 + ‖σ‖) ^ 2) ∧
+    (∀ σ : ℝ^(N + 1), |σ (Fin.last N)| ≤ 1 * (1 + ‖σ‖) ^ 1) ∧
+      ∀ σ : ℝ^(N + 1), |σ (Fin.last N) ^ 2| ≤ 1 * (1 + ‖σ‖) ^ 2 := by
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
+  have hε (σ : ℝ^(N + 1)) : |σ (Fin.last N)| ≤ 1 + ‖σ‖ :=
+    (PiLp.norm_apply_le σ (Fin.last N)).trans (le_add_of_nonneg_left zero_le_one)
+  have hε2 (σ : ℝ^(N + 1)) : |σ (Fin.last N) ^ 2| ≤ (1 + ‖σ‖) ^ 2 := by
+    rw [abs_pow]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hε σ) 2
+  have hS := measurable_cavity_field (N := N) (M := M) t k
+  have hεm : Measurable fun q : CavDis[N, M] × ℝ^(N + 1) => q.2 (Fin.last N) := by fun_prop
+  refine ⟨⟨((measurable_deriv u).comp hS).mul hεm, fun d σ => ?_⟩,
+    ⟨(((measurable_deriv (deriv u)).comp hS).add
+      (((measurable_deriv u).comp hS).pow_const 2)).mul (hεm.pow_const 2), fun d σ => ?_⟩,
+    fun σ => by simpa using hε σ, fun σ => by simpa using hε2 σ⟩
+  · rw [abs_mul, pow_one]
+    exact mul_le_mul (hD1 _) (hε σ) (abs_nonneg _) hD0
+  · rw [abs_mul]
+    exact mul_le_mul (abs_deriv_deriv_add_sq_deriv_le hD1 hD2 _) (hε2 σ) (abs_nonneg _)
+      (by positivity)
+
+/-- **Proposition 3.2.1 with one constraint.** By the symmetry between the `M + 1` constraints, the
+sum over the constraints in the derivative of `ν_t(f)` is `M + 1` times the term of the last one:
+`ν_t'(f) = (α 𝔼 D(V) - r̄ 𝔼 D(ε²)) / 2 + (α 𝔼 P(U ⊗ U) - r 𝔼 P(ε ⊗ ε))`, with
+`α = (M + 1) / (N + 1)`, `D = replicaDiff G_t f`, `P = replicaPairAverage G_t f`. -/
+private theorem hasDerivAt_shcherbinaTirozziCavity_last_constraint {R : Type*} [Fintype R]
+    [LinearOrder R] {N M : ℕ} {κ h t rBar D : ℝ} {r : ℝ≥0} (hκ : 0 < κ) (hrr : rBar ≤ r)
+    (ht0 : 0 < t) (ht1 : t < 1) {u : ℝ → ℝ} (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
+    (hu2 : Differentiable ℝ (deriv u)) (hD1 : ∀ x, |deriv u x| ≤ D)
+    (hD2 : ∀ x, |deriv (deriv u) x| ≤ D) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f)
+    {C : ℝ} {m : ℕ} (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) :
+    let G (s : ℝ) (d : CavDis[N, M + 1]) : Measure (ℝ^(N + 1)) := volume.tilted fun σ =>
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar s d.1 (fun _ => u) d.2.1 d.2.2 σ
+    let U (d : CavDis[N, M + 1]) (σ : ℝ^(N + 1)) : ℝ :=
+      deriv u cfield[N, t, d.2.1, Fin.last M, σ] * σ (Fin.last N)
+    let V (d : CavDis[N, M + 1]) (σ : ℝ^(N + 1)) : ℝ :=
+      (deriv (deriv u) cfield[N, t, d.2.1, Fin.last M, σ] +
+        deriv u cfield[N, t, d.2.1, Fin.last M, σ] ^ 2) * σ (Fin.last N) ^ 2
+    HasDerivAt (fun s => ∫ d, ∫ σ, f σ ∂(Measure.pi fun _ : R => G s d) ∂cavLaw[N, M + 1, r])
+      ((((M : ℝ) + 1) / ((N : ℝ) + 1) *
+            (∫ d, replicaDiff (G t d) f (V d) ∂cavLaw[N, M + 1, r]) -
+          rBar * ∫ d, replicaDiff (G t d) f (fun σ => σ (Fin.last N) ^ 2)
+            ∂cavLaw[N, M + 1, r]) / 2 +
+        (((M : ℝ) + 1) / ((N : ℝ) + 1) *
+            (∫ d, replicaPairAverage (G t d) f (fun a b => U d a * U d b) ∂cavLaw[N, M + 1, r]) -
+          r * ∫ d, replicaPairAverage (G t d) f (fun a b => a (Fin.last N) * b (Fin.last N))
+            ∂cavLaw[N, M + 1, r])) t := by
+  intro G U V
+  obtain ⟨hIV, hIU, hIPε, hIDε, hderiv⟩ :=
+    hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity (N := N) (M := M + 1) (R := R)
+      (h := h) hκ r hrr hu0 hu1 hu2 hD1 hD2 ht0 ht1 hf hfb
+  have hV (k : Fin (M + 1)) : ∫ d, replicaDiff (G t d) f (fun σ =>
+        (deriv (deriv u) cfield[N, t, d.2.1, k, σ] + deriv u cfield[N, t, d.2.1, k, σ] ^ 2) *
+          σ (Fin.last N) ^ 2) ∂cavLaw[N, M + 1, r] =
+      ∫ d, replicaDiff (G t d) f (V d) ∂cavLaw[N, M + 1, r] := by
+    have hi (k : Fin (M + 1)) := (integrable_cavity_replica_terms (h := h) hκ hrr
+      ⟨ht0.le, ht1.le⟩ hu0 hu1 hD1 hf hfb
+      (cavity_kernels_measurable_and_abs_le (N := N) t hD1 hD2 k).2.1.1
+      (cavity_kernels_measurable_and_abs_le (N := N) t hD1 hD2 k).2.1.2).1
+    have hs (o : Option R) := integral_shcherbinaTirozziCavity_constraint_swap
+      (R_rep := Option R) κ h r rBar t u k fun row σ => f (fun l => σ (some l)) *
+        ((deriv (deriv u) cfield[N, t, (fun _ : Fin 1 => row), 0, σ o] +
+          deriv u cfield[N, t, (fun _ : Fin 1 => row), 0, σ o] ^ 2) * (σ o) (Fin.last N) ^ 2)
+    refine (integral_replicaDiff_eq (hi k)).trans (Eq.trans ?_
+      (integral_replicaDiff_eq (hi (Fin.last M))).symm)
+    exact congrArg₂ (· - ·) (Finset.sum_congr rfl fun i _ => hs (some i))
+      (congrArg _ (hs none))
+  have hU (k : Fin (M + 1)) : ∫ d, replicaPairAverage (G t d) f (fun a b =>
+        (deriv u cfield[N, t, d.2.1, k, a] * a (Fin.last N)) *
+          (deriv u cfield[N, t, d.2.1, k, b] * b (Fin.last N))) ∂cavLaw[N, M + 1, r] =
+      ∫ d, replicaPairAverage (G t d) f (fun a b => U d a * U d b) ∂cavLaw[N, M + 1, r] :=
+    integral_shcherbinaTirozziCavity_constraint_swap (R_rep := Option (Option R)) κ h r rBar t u k
+      fun row τ => f (fun l => τ (some (some l))) * replicaPairCombination (fun a b =>
+        (deriv u cfield[N, t, (fun _ : Fin 1 => row), 0, a] * a (Fin.last N)) *
+          (deriv u cfield[N, t, (fun _ : Fin 1 => row), 0, b] * b (Fin.last N))) τ
+  refine hderiv.congr_deriv ?_
+  have hsum (k : Fin (M + 1)) := (integral_add ((hIV k).div_const 2) (hIU k)).trans
+    (congrArg₂ (· + ·) ((integral_div 2 _).trans (congrArg (· / 2) (hV k))) (hU k))
+  rw [Finset.sum_congr rfl fun k _ => hsum k,
+    integral_add (hIPε.const_mul (r : ℝ)) ((hIDε.const_mul rBar).div_const 2), integral_div,
+    integral_const_mul, integral_const_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul, Nat.cast_add, Nat.cast_one, div_eq_mul_inv ((M : ℝ) + 1)]
+  ring
+
 /-- **Assembly of Proposition 3.2.1.** The derivative of `ν_t(f)` along the cavity path is small
 as soon as, at time `t`, the two replaced averages are close: the diagonal terms
 `α ν_t(f ε_o² (u'' + u'²)(S_o))` to `r̄ ν_t(f ε_o²)`, and the off-diagonal terms
@@ -474,610 +619,33 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
           ∂(Measure.pi fun _ : R_rep => G_full s d) ∂P_full) D_val t ∧
       |D_val| ≤ ((Fintype.card R_rep : ℝ) + 1) * E₁ +
         3 * ((Fintype.card R_rep : ℝ) + 1) ^ 2 * E₂ := by
-  intro α P_full G_full U₀ V₀ hterm1₀ hterm2₀
-  set n : ℕ := Fintype.card R_rep
-  have hum : Measurable u := hu1.continuous.measurable
-  have hr_coe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
-  have hrr' : rBar ≤ (r.toNNReal : ℝ) := by rw [hr_coe]; exact hrr
-  -- Step 1: Differentiate via Proposition 3.2.1
-  obtain ⟨hIV, hIU, hIPε, hIDε, hderiv⟩ :=
-    hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity (N := N) (M := M + 1) (R := R_rep)
-      (h := h) hκ0 r.toNNReal hrr' hu0 hu1 hu2 hD1 hD2 ht0 ht1 hf hfb
-  refine ⟨_, hderiv, ?_⟩
-  set U : Fin (M + 1) → CavDis[N, M + 1] → ℝ^(N + 1) → ℝ := fun k d σ =>
-    deriv u cfield[N, t, d.2.1, k, σ] * σ (Fin.last N)
-  set V_k : Fin (M + 1) → CavDis[N, M + 1] → ℝ^(N + 1) → ℝ := fun k d σ =>
-    (deriv (deriv u) cfield[N, t, d.2.1, k, σ] + deriv u cfield[N, t, d.2.1, k, σ] ^ 2) *
-      σ (Fin.last N) ^ 2
-  -- Integrability of each replica term under `G_full t d` and `P_full`
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD1 0)
-  have hconf : ∀ (d : CavDis[N, M + 1]) (x : ℝ^(N + 1)),
-      -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t d.1 (fun _ => u) d.2.1 d.2.2 x ≤
-        0 + (|h| * ∑ i, |d.2.2 i| + |d.1|) * ‖x‖ - κ * ‖x‖ ^ 2 := fun d x => by
-    rw [zero_add]
-    exact neg_shcherbinaTirozziCavityHamiltonian_le κ h d.1 hrr' ht0.le ht1.le (fun _ => hu0) d.2.1
-      d.2.2 x
-  have hem : ∀ d : CavDis[N, M + 1], Measurable fun x : ℝ^(N + 1) =>
-      -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t d.1 (fun _ => u) d.2.1 d.2.2 x :=
-        fun d =>
-    (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r.toNNReal rBar t d.1 (fun _ => hum)
-      d.2.1 d.2.2).neg
-  have hε_m : Measurable fun x : ℝ^(N + 1) => x (Fin.last N) := by
-    fun_prop
-  have hε_b : ∀ x : ℝ^(N + 1), |x (Fin.last N)| ≤ 1 * (1 + ‖x‖) ^ 1 := fun x => by
-    rw [one_mul, pow_one]
-    exact (show |x (Fin.last N)| ≤ ‖x‖ by
-      simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le x (Fin.last N)).trans (by linarith)
-  have hε2_b : ∀ x : ℝ^(N + 1), |x (Fin.last N) ^ 2| ≤ 1 * (1 + ‖x‖) ^ 2 := fun x => by
-    rw [one_mul, abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _)
-      ((show |x (Fin.last N)| ≤ ‖x‖ by
-        simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le x (Fin.last N)).trans (by linarith))
-      2
-  have hUm : ∀ k d, Measurable (U k d) := fun k d => by
-    have hfm : Measurable fun x : ℝ^(N + 1) => cfield[N, t, d.2.1, k, x] :=
-      (((Finset.measurable_sum _ fun i _ =>
-        ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i.castSucc).measurable).const_mul
-          _).add ((hε_m.const_mul _).const_mul _)).const_mul _)
-    exact ((measurable_deriv u).comp hfm).mul hε_m
-  have hUb : ∀ k d x, |U k d x| ≤ D * (1 + ‖x‖) ^ 1 := fun k d x => by
-    dsimp only [U]
-    rw [abs_mul]
-    have h1 := hε_b x; rw [one_mul] at h1
-    exact mul_le_mul (hD1 _) h1 (abs_nonneg _) hD0
-  have hVm : ∀ k d, Measurable (V_k k d) := fun k d => by
-    have hfm : Measurable fun x : ℝ^(N + 1) => cfield[N, t, d.2.1, k, x] :=
-      (((Finset.measurable_sum _ fun i _ =>
-        ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i.castSucc).measurable).const_mul
-          _).add ((hε_m.const_mul _).const_mul _)).const_mul _)
-    exact (((measurable_deriv (deriv u)).comp hfm).add
-      (((measurable_deriv u).comp hfm).pow_const 2)).mul (hε_m.pow_const 2)
-  have hVb : ∀ k d x, |V_k k d x| ≤ (D + D ^ 2) * (1 + ‖x‖) ^ 2 := fun k d x => by
-    dsimp only [V_k]
-    rw [abs_mul]
-    have h1 : |deriv (deriv u) cfield[N, t, d.2.1, k, x] +
-        deriv u cfield[N, t, d.2.1, k, x] ^ 2| ≤ D + D ^ 2 :=
-      abs_deriv_deriv_add_sq_deriv_le hD1 hD2 _
-    have h2 := hε2_b x; rw [one_mul] at h2
-    exact mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
-  -- Helper: integrability over `P_full` of any polynomially bounded `R'`-replica observable
-  have hP_int : ∀ {R' : Type} [Fintype R'] (Φ : CavDis[N, M + 1] → (R' → ℝ^(N + 1)) → ℝ)
-      (C' : ℝ) (m' : ℕ),
-      (Measurable fun q : CavDis[N, M + 1] × (R' → ℝ^(N + 1)) => Φ q.1 q.2) →
-      (∀ d σ, |Φ d σ| ≤ C' * ∏ l, (1 + ‖σ l‖) ^ m') →
-      Integrable (fun d => ∫ σ : R' → ℝ^(N + 1), Φ d σ
-        ∂(Measure.pi fun _ : R' => G_full t d)) P_full := by
-    intro R' _ Φ C' m' hΦm hΦb
-    exact integrable_integral_pi_shcherbinaTirozziCavity hκ0 r.toNNReal hrr'
-      ⟨ht0.le, ht1.le⟩ hu0 hu1 hD1 hΦb hΦm
-  have hswap_V : ∀ k : Fin (M + 1),
-      (∫ d, replicaDiff (G_full t d) f (V_k k d) ∂P_full) =
-      ∫ d, replicaDiff (G_full t d) f (V_k (Fin.last M) d) ∂P_full := fun k => by
-    have hrew : ∀ j : Fin (M + 1), ∀ d,
-        replicaDiff (G_full t d) f (V_k j d) =
-        ∫ σ : Option R_rep → ℝ^(N + 1), f (fun l => σ (some l)) *
-          (∑ i : R_rep, V_k j d (σ (some i)) - (n : ℝ) * V_k j d (σ none))
-          ∂(Measure.pi fun _ : Option R_rep => G_full t d) := fun j d =>
-      replicaDiff_eq_integral_of_integrable (G_full t d) f (V_k j d) fun o =>
-        integrable_replicaDiff_term_of_confining (μ := volume) hκ0 (hem d) (hconf d) hf hfb
-          (hVm j d) (hVb j d) o
-    simp_rw [hrew]
-    exact integral_shcherbinaTirozziCavity_constraint_swap (R_rep := Option R_rep) κ h r.toNNReal
-      rBar t u k (fun row σ => f (fun l => σ (some l)) *
-        (∑ i : R_rep, (deriv (deriv u) ((Real.sqrt (N + 1))⁻¹ *
-            ((∑ j : Fin N, row j.castSucc * (σ (some i)) j.castSucc) +
-              Real.sqrt t * (row (Fin.last N) * (σ (some i)) (Fin.last N)))) +
-          deriv u ((Real.sqrt (N + 1))⁻¹ *
-            ((∑ j : Fin N, row j.castSucc * (σ (some i)) j.castSucc) +
-              Real.sqrt t * (row (Fin.last N) * (σ (some i)) (Fin.last N)))) ^ 2) *
-          (σ (some i)) (Fin.last N) ^ 2 -
-        (n : ℝ) * ((deriv (deriv u) ((Real.sqrt (N + 1))⁻¹ *
-            ((∑ j : Fin N, row j.castSucc * (σ none) j.castSucc) +
-              Real.sqrt t * (row (Fin.last N) * (σ none) (Fin.last N)))) +
-          deriv u ((Real.sqrt (N + 1))⁻¹ *
-            ((∑ j : Fin N, row j.castSucc * (σ none) j.castSucc) +
-              Real.sqrt t * (row (Fin.last N) * (σ none) (Fin.last N)))) ^ 2) *
-          (σ none) (Fin.last N) ^ 2)))
-  have hswap_U : ∀ k : Fin (M + 1),
-      (∫ d, replicaPairAverage (G_full t d) f (fun a b => U k d a * U k d b) ∂P_full) =
-      ∫ d, replicaPairAverage (G_full t d) f
-        (fun a b => U (Fin.last M) d a * U (Fin.last M) d b) ∂P_full := fun k => by
-    simp only [replicaPairAverage_eq]
-    exact integral_shcherbinaTirozziCavity_constraint_swap (R_rep := Option (Option R_rep)) κ h
-      r.toNNReal rBar t u k (fun row τ => f (fun l => τ (some (some l))) *
-        replicaPairCombination (fun a b =>
-          (deriv u ((Real.sqrt (N + 1))⁻¹ *
-              ((∑ j : Fin N, row j.castSucc * a j.castSucc) +
-                Real.sqrt t * (row (Fin.last N) * a (Fin.last N)))) * a (Fin.last N)) *
-          (deriv u ((Real.sqrt (N + 1))⁻¹ *
-              ((∑ j : Fin N, row j.castSucc * b j.castSucc) +
-                Real.sqrt t * (row (Fin.last N) * b (Fin.last N)))) * b (Fin.last N))) τ)
-  -- Step 3: Simplify the derivative expression to
-  -- `(α * 𝔼[D(V_last)] - rBar * 𝔼[D(ε²)]) / 2 + (α * 𝔼[P(U_last ⊗ U_last)] - r * 𝔼[P(ε ⊗ ε)])`
-  have hD_eq :
-      ((N : ℝ) + 1)⁻¹ * (∑ k : Fin (M + 1), ∫ d, (replicaDiff (G_full t d) f (V_k k d) / 2 +
-          replicaPairAverage (G_full t d) f (fun a b => U k d a * U k d b)) ∂P_full) -
-        ∫ d, ((r.toNNReal : ℝ) * replicaPairAverage (G_full t d) f
-            (fun a b => a (Fin.last N) * b (Fin.last N)) +
-          rBar * replicaDiff (G_full t d) f (fun σ => σ (Fin.last N) ^ 2) / 2) ∂P_full =
-      (α * (∫ d, replicaDiff (G_full t d) f (V_k (Fin.last M) d) ∂P_full) -
-        rBar * (∫ d, replicaDiff (G_full t d) f (fun σ => σ (Fin.last N) ^ 2) ∂P_full)) / 2 +
-      (α * (∫ d, replicaPairAverage (G_full t d) f
-          (fun a b => U (Fin.last M) d a * U (Fin.last M) d b) ∂P_full) -
-        r * (∫ d, replicaPairAverage (G_full t d) f
-          (fun a b => a (Fin.last N) * b (Fin.last N)) ∂P_full)) := by
-    have hsum1 : ∀ k : Fin (M + 1),
-        ∫ d, (replicaDiff (G_full t d) f (V_k k d) / 2 +
-          replicaPairAverage (G_full t d) f (fun a b => U k d a * U k d b)) ∂P_full =
-        (∫ d, replicaDiff (G_full t d) f (V_k (Fin.last M) d) ∂P_full) / 2 +
-          ∫ d, replicaPairAverage (G_full t d) f
-            (fun a b => U (Fin.last M) d a * U (Fin.last M) d b) ∂P_full := fun k => by
-      rw [integral_add ((hIV k).div_const 2) (hIU k), integral_div, hswap_V k, hswap_U k]
-    have h2 : ∫ d, ((r.toNNReal : ℝ) * replicaPairAverage (G_full t d) f
-            (fun a b => a (Fin.last N) * b (Fin.last N)) +
-          rBar * replicaDiff (G_full t d) f (fun σ => σ (Fin.last N) ^ 2) / 2) ∂P_full =
-        r * (∫ d, replicaPairAverage (G_full t d) f
-            (fun a b => a (Fin.last N) * b (Fin.last N)) ∂P_full) +
-          rBar * (∫ d, replicaDiff (G_full t d) f (fun σ => σ (Fin.last N) ^ 2) ∂P_full) / 2 := by
-      have hi1 : Integrable (fun d => (r.toNNReal : ℝ) * replicaPairAverage (G_full t d) f
-          (fun a b => a (Fin.last N) * b (Fin.last N))) P_full := hIPε.const_mul (r.toNNReal : ℝ)
-      have hi2 : Integrable (fun d => rBar * replicaDiff (G_full t d) f
-          (fun σ => σ (Fin.last N) ^ 2) / 2) P_full := (hIDε.const_mul rBar).div_const 2
-      rw [integral_add hi1 hi2, integral_div, integral_const_mul, integral_const_mul, hr_coe]
-    have h1 : ∑ k : Fin (M + 1), ∫ d, (replicaDiff (G_full t d) f (V_k k d) / 2 +
-          replicaPairAverage (G_full t d) f (fun a b => U k d a * U k d b)) ∂P_full =
-        ((M : ℝ) + 1) * ((∫ d, replicaDiff (G_full t d) f (V_k (Fin.last M) d) ∂P_full) / 2 +
-          ∫ d, replicaPairAverage (G_full t d) f
-            (fun a b => U (Fin.last M) d a * U (Fin.last M) d b) ∂P_full) := by
-      simp_rw [hsum1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-        Nat.cast_add, Nat.cast_one]
-    rw [h1, h2]
-    dsimp only [α]
-    rw [div_eq_mul_inv ((M : ℝ) + 1)]
-    ring
-  rw [hD_eq]
-  have hterm1 : ∀ o : Option R_rep,
-      |α * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1), f (fun l => σ (some l)) * V_k (Fin.last M) d (σ o)
-          ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
-        rBar * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-          f (fun l => σ (some l)) * (σ o) (Fin.last N) ^ 2
-          ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full)| ≤ E₁ := hterm1₀
-  have hterm2 : ∀ {a b : Option (Option R_rep)}, a ≠ b →
-      |α * (∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-          f (fun l => τ (some (some l))) * (U (Fin.last M) d (τ a) * U (Fin.last M) d (τ b))
-          ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full) -
-        r * (∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-          f (fun l => τ (some (some l))) * ((τ a) (Fin.last N) * (τ b) (Fin.last N))
-          ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full)| ≤ E₂ :=
-    fun hab => hterm2₀ _ _ hab
+  intro α P_full G_full U V hterm1 hterm2
+  have hr : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
+  have hrr' : rBar ≤ (r.toNNReal : ℝ) := hrr.trans_eq hr.symm
+  have ht : t ∈ Set.Icc 0 1 := ⟨ht0.le, ht1.le⟩
+  refine ⟨_, hasDerivAt_shcherbinaTirozziCavity_last_constraint hκ0 hrr' ht0 ht1 hu0 hu1 hu2
+    hD1 hD2 hf hfb, ?_⟩
+  obtain ⟨⟨hUm, hUb⟩, ⟨hVm, hVb⟩, hεb, hε2b⟩ :=
+    cavity_kernels_measurable_and_abs_le (N := N) t hD1 hD2 (Fin.last M)
+  have hUi := (integrable_cavity_replica_terms (h := h) hκ0 hrr' ht hu0 hu1 hD1 hf hfb hUm hUb).2
+  have hVi := (integrable_cavity_replica_terms (h := h) hκ0 hrr' ht hu0 hu1 hD1 hf hfb hVm hVb).1
+  have hεi := (integrable_cavity_replica_terms (M := M + 1) (h := h) hκ0 hrr' ht hu0 hu1 hD1 hf hfb
+    (W := fun _ σ => σ (Fin.last N)) (by fun_prop) fun _ => hεb).2
+  have hε2i := (integrable_cavity_replica_terms (M := M + 1) (h := h) hκ0 hrr' ht hu0 hu1 hD1 hf hfb
+    (W := fun _ σ => σ (Fin.last N) ^ 2) (by fun_prop) fun _ => hε2b).1
+  have hDiff := abs_mul_integral_replicaDiff_sub_le (P := P_full) (ν := G_full t) (F := f)
+    (h := V) (h' := fun _ σ => σ (Fin.last N) ^ 2) α rBar hVi hε2i hterm1
+  have hPair := abs_mul_integral_replicaPairAverage_sub_le (P := P_full) (ν := G_full t) (F := f)
+    (U := fun d a b => U d a * U d b) (U' := fun _ a b => a (Fin.last N) * b (Fin.last N))
+    α r.toNNReal hUi.1 hUi.2 hεi.1 hεi.2 fun a b hab =>
+      (congrArg (fun x : ℝ => |α * _ - x * _|) hr).trans_le (hterm2 a b hab)
   have hE₁ : 0 ≤ E₁ := (abs_nonneg _).trans (hterm1 none)
-  have hE₂ : 0 ≤ E₂ := (abs_nonneg _).trans (hterm2 (a := some none) (b := none) (by simp))
-  -- Expand `replicaDiff` over `P_full`
-  have hDiff_bd :
-      |α * (∫ d, replicaDiff (G_full t d) f (V_k (Fin.last M) d) ∂P_full) -
-        rBar * (∫ d, replicaDiff (G_full t d) f (fun σ => σ (Fin.last N) ^ 2) ∂P_full)| ≤
-      2 * (n : ℝ) * (E₁) := by
-    have hV_term_i : ∀ o : Option R_rep, Integrable (fun d => ∫ σ : Option R_rep → ℝ^(N + 1),
-        f (fun l => σ (some l)) * V_k (Fin.last M) d (σ o)
-        ∂(Measure.pi fun _ : Option R_rep => G_full t d)) P_full := fun o => by
-      refine hP_int (fun d σ => f (fun l => σ (some l)) * V_k (Fin.last M) d (σ o))
-        (C * (D + D ^ 2)) (m + 2) ?_ fun d σ => ?_
-      · have hfm : Measurable fun q :
-            (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) ×
-              (Option R_rep → ℝ^(N + 1)) =>
-            cfield[N, t, q.1.2.1, Fin.last M, q.2 o] := by
-          have hg_m : ∀ i : Fin (N + 1), Measurable fun q :
-              (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) ×
-                (Option R_rep → ℝ^(N + 1)) => q.1.2.1 (Fin.last M) i := fun i =>
-            (measurable_pi_apply i).comp ((measurable_pi_apply (Fin.last M)).comp
-              (measurable_fst.comp (measurable_snd.comp measurable_fst)))
-          have hσ_m : ∀ i : Fin (N + 1), Measurable fun q :
-              (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) ×
-                (Option R_rep → ℝ^(N + 1)) => (q.2 o) i := fun i =>
-            ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable).comp
-              ((measurable_pi_apply o).comp measurable_snd)
-          exact (((Finset.measurable_sum _ fun i _ =>
-            (hg_m i.castSucc).mul (hσ_m i.castSucc)).add
-            (((hg_m (Fin.last N)).mul (hσ_m (Fin.last N))).const_mul _)).const_mul _)
-        have hfo : Measurable fun q : CavDis[N, M + 1] × (Option R_rep → ℝ^(N + 1)) =>
-            f (fun l => q.2 (some l)) :=
-          hf.comp (Measurable.of_eval fun l =>
-            (measurable_pi_apply (some l)).comp measurable_snd)
-        exact hfo.mul ((((measurable_deriv (deriv u)).comp hfm).add
-          (((measurable_deriv u).comp hfm).pow_const 2)).mul
-          ((hε_m.comp ((measurable_pi_apply o).comp measurable_snd)).pow_const 2))
-      · exact abs_mul_le_mul_prod_one_add_norm_pow (abs_comp_some_le_prod hfb σ)
-          (abs_comp_eval_le_prod (hVb (Fin.last M) d) σ o)
-    have hε_term_i : ∀ o : Option R_rep, Integrable (fun d => ∫ σ : Option R_rep → ℝ^(N + 1),
-        f (fun l => σ (some l)) * (σ o) (Fin.last N) ^ 2
-        ∂(Measure.pi fun _ : Option R_rep => G_full t d)) P_full := fun o => by
-      refine hP_int (fun _ σ => f (fun l => σ (some l)) * (σ o) (Fin.last N) ^ 2) C (m + 2)
-        ((hf.comp (Measurable.of_eval fun l =>
-          (measurable_pi_apply (some l)).comp measurable_snd)).mul
-          ((hε_m.comp ((measurable_pi_apply o).comp measurable_snd)).pow_const 2)) fun _ σ => ?_
-      simpa only [mul_one] using abs_mul_le_mul_prod_one_add_norm_pow
-        (abs_comp_some_le_prod hfb σ) (abs_comp_eval_le_prod hε2_b σ o)
-    have hV_split : (∫ d, replicaDiff (G_full t d) f (V_k (Fin.last M) d) ∂P_full) =
-        (∑ i : R_rep, ∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-          f (fun l => σ (some l)) * V_k (Fin.last M) d (σ (some i))
-          ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
-        (n : ℝ) * ∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-          f (fun l => σ (some l)) * V_k (Fin.last M) d (σ none)
-          ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full := by
-      simp only [replicaDiff_eq]
-      rw [integral_sub (integrable_finsetSum _ fun i _ => hV_term_i (some i))
-        ((hV_term_i none).const_mul _),
-        integral_finsetSum _ fun i _ => hV_term_i (some i), integral_const_mul]
-    have hε_split : (∫ d, replicaDiff (G_full t d) f (fun σ => σ (Fin.last N) ^ 2) ∂P_full) =
-        (∑ i : R_rep, ∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-          f (fun l => σ (some l)) * (σ (some i)) (Fin.last N) ^ 2
-          ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
-        (n : ℝ) * ∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-          f (fun l => σ (some l)) * (σ none) (Fin.last N) ^ 2
-          ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full := by
-      simp only [replicaDiff_eq]
-      rw [integral_sub (integrable_finsetSum _ fun i _ => hε_term_i (some i))
-        ((hε_term_i none).const_mul _),
-        integral_finsetSum _ fun i _ => hε_term_i (some i), integral_const_mul]
-    rw [hV_split, hε_split]
-    have hcomb :
-        α * ((∑ i : R_rep, ∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * V_k (Fin.last M) d (σ (some i))
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
-          (n : ℝ) * ∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * V_k (Fin.last M) d (σ none)
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
-        rBar * ((∑ i : R_rep, ∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * (σ (some i)) (Fin.last N) ^ 2
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
-          (n : ℝ) * ∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * (σ none) (Fin.last N) ^ 2
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) =
-        (∑ i : R_rep, (α * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * V_k (Fin.last M) d (σ (some i))
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
-          rBar * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * (σ (some i)) (Fin.last N) ^ 2
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full))) -
-        (n : ℝ) * (α * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * V_k (Fin.last M) d (σ none)
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
-          rBar * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * (σ none) (Fin.last N) ^ 2
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full)) := by
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum]; ring
-    rw [hcomb]
-    refine (abs_sub _ _).trans ?_
-    have hsum_bd : |∑ i : R_rep, (α * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * V_k (Fin.last M) d (σ (some i))
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
-          rBar * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * (σ (some i)) (Fin.last N) ^ 2
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full))| ≤
-        (n : ℝ) * (E₁) :=
-      Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hterm1 (some i)
-    have hnone_bd : |(n : ℝ) * (α * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * V_k (Fin.last M) d (σ none)
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
-          rBar * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
-            f (fun l => σ (some l)) * (σ none) (Fin.last N) ^ 2
-            ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full))| ≤
-        (n : ℝ) * (E₁) := by
-      rw [abs_mul, Nat.abs_cast]
-      exact mul_le_mul_of_nonneg_left (hterm1 none) (Nat.cast_nonneg _)
-    linarith
-  -- Expand `replicaPairAverage` over `P_full`
-  have hPair_bd :
-      |α * (∫ d, replicaPairAverage (G_full t d) f
-          (fun a b => U (Fin.last M) d a * U (Fin.last M) d b) ∂P_full) -
-        r * (∫ d, replicaPairAverage (G_full t d) f
-          (fun a b => a (Fin.last N) * b (Fin.last N)) ∂P_full)| ≤
-      (3 * ((n : ℝ) + 1) ^ 2) * (E₂) := by
-    -- Helper: integrability of one pair term over `G_full t d` and `P_full`
-    have hU_term_i : ∀ a b : Option (Option R_rep),
-        Integrable (fun d => ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-          f (fun l => τ (some (some l))) * (U (Fin.last M) d (τ a) * U (Fin.last M) d (τ b))
-          ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) P_full := fun a b => by
-      refine hP_int (fun d τ =>
-          f (fun l => τ (some (some l))) * (U (Fin.last M) d (τ a) * U (Fin.last M) d (τ b)))
-        (C * D ^ 2) (m + 2) ?_ fun d τ => ?_
-      · have hfm : ∀ o : Option (Option R_rep), Measurable fun q :
-            (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) ×
-              (Option (Option R_rep) → ℝ^(N + 1)) =>
-            cfield[N, t, q.1.2.1, Fin.last M, q.2 o] := fun o => by
-          have hg_m : ∀ i : Fin (N + 1), Measurable fun q :
-              (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) ×
-                (Option (Option R_rep) → ℝ^(N + 1)) => q.1.2.1 (Fin.last M) i := fun i =>
-            (measurable_pi_apply i).comp ((measurable_pi_apply (Fin.last M)).comp
-              (measurable_fst.comp (measurable_snd.comp measurable_fst)))
-          have hσ_m : ∀ i : Fin (N + 1), Measurable fun q :
-              (ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) ×
-                (Option (Option R_rep) → ℝ^(N + 1)) => (q.2 o) i := fun i =>
-            ((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable).comp
-              ((measurable_pi_apply o).comp measurable_snd)
-          exact (((Finset.measurable_sum _ fun i _ =>
-            (hg_m i.castSucc).mul (hσ_m i.castSucc)).add
-            (((hg_m (Fin.last N)).mul (hσ_m (Fin.last N))).const_mul _)).const_mul _)
-        have hfo : Measurable fun q : CavDis[N, M + 1] × (Option (Option R_rep) → ℝ^(N + 1)) =>
-            f (fun l => q.2 (some (some l))) :=
-          hf.comp (Measurable.of_eval fun l =>
-            (measurable_pi_apply (some (some l))).comp measurable_snd)
-        have hUm_o : ∀ o : Option (Option R_rep), Measurable fun q :
-            CavDis[N, M + 1] × (Option (Option R_rep) → ℝ^(N + 1)) =>
-              U (Fin.last M) q.1 (q.2 o) := fun o =>
-          ((measurable_deriv u).comp (hfm o)).mul
-            (hε_m.comp ((measurable_pi_apply o).comp measurable_snd))
-        exact hfo.mul ((hUm_o a).mul (hUm_o b))
-      · have h1 : |f (fun l => τ (some (some l)))| ≤
-            C * ∏ l : Option (Option R_rep), (1 + ‖τ l‖) ^ m :=
-          abs_comp_some_le_prod (fun o => abs_comp_some_le_prod hfb o) τ
-        have h2 := abs_comp_eval_le_prod (hUb (Fin.last M) d) τ a
-        have h3 := abs_comp_eval_le_prod (hUb (Fin.last M) d) τ b
-        have h23 := abs_mul_le_mul_prod_one_add_norm_pow h2 h3
-        rw [← sq] at h23
-        exact abs_mul_le_mul_prod_one_add_norm_pow h1 h23
-    have hεp_term_i : ∀ a b : Option (Option R_rep),
-        Integrable (fun d => ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-          f (fun l => τ (some (some l))) * ((τ a) (Fin.last N) * (τ b) (Fin.last N))
-          ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) P_full := fun a b => by
-      refine hP_int (fun _ τ =>
-          f (fun l => τ (some (some l))) * ((τ a) (Fin.last N) * (τ b) (Fin.last N)))
-        C (m + 2)
-        ((hf.comp (Measurable.of_eval fun l =>
-          (measurable_pi_apply (some (some l))).comp measurable_snd)).mul
-          ((hε_m.comp ((measurable_pi_apply a).comp measurable_snd)).mul
-            (hε_m.comp ((measurable_pi_apply b).comp measurable_snd)))) fun _ τ => ?_
-      have h1 : |f (fun l => τ (some (some l)))| ≤
-          C * ∏ l : Option (Option R_rep), (1 + ‖τ l‖) ^ m :=
-        abs_comp_some_le_prod (fun o => abs_comp_some_le_prod hfb o) τ
-      have h2 := abs_comp_eval_le_prod hε_b τ a
-      have h3 := abs_comp_eval_le_prod hε_b τ b
-      have h23 := abs_mul_le_mul_prod_one_add_norm_pow h2 h3
-      rw [mul_one] at h23
-      simpa only [mul_one] using abs_mul_le_mul_prod_one_add_norm_pow h1 h23
-    -- Expand `replicaPairAverage` for any kernel `K_ker` with integrable terms
-    have hpair_expand : ∀ (K_ker : CavDis[N, M + 1] → ℝ^(N + 1) → ℝ^(N + 1) → ℝ),
-        (∀ d a b, Integrable (fun τ : Option (Option R_rep) → ℝ^(N + 1) =>
-            f (fun l => τ (some (some l))) * K_ker d (τ a) (τ b))
-          (Measure.pi fun _ : Option (Option R_rep) => G_full t d)) →
-        (∀ a b, Integrable (fun d => ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-            f (fun l => τ (some (some l))) * K_ker d (τ a) (τ b)
-            ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) P_full) →
-        (∫ d, replicaPairAverage (G_full t d) f (K_ker d) ∂P_full) =
-          (∑ p : R_rep × R_rep with p.1 < p.2,
-            ∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-              f (fun l => τ (some (some l))) * K_ker d (τ (some (some p.1))) (τ (some (some p.2)))
-              ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full) -
-          (n : ℝ) * (∑ l : R_rep,
-            ∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-              f (fun l' => τ (some (some l'))) * K_ker d (τ (some (some l))) (τ (some none))
-              ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full) +
-          (n : ℝ) * ((n : ℝ) + 1) / 2 *
-            (∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-              f (fun l' => τ (some (some l'))) * K_ker d (τ (some none)) (τ none)
-              ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full) := by
-      intro K_ker hKi_d hKi_P
-      have hpt_d : ∀ d, replicaPairAverage (G_full t d) f (K_ker d) =
-          (∑ p : R_rep × R_rep with p.1 < p.2,
-            ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-              f (fun l => τ (some (some l))) * K_ker d (τ (some (some p.1))) (τ (some (some p.2)))
-              ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) -
-          (n : ℝ) * (∑ l : R_rep,
-            ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-              f (fun l' => τ (some (some l'))) * K_ker d (τ (some (some l))) (τ (some none))
-              ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) +
-          (n : ℝ) * ((n : ℝ) + 1) / 2 *
-            (∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-              f (fun l' => τ (some (some l'))) * K_ker d (τ (some none)) (τ none)
-              ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) := fun d => by
-        rw [replicaPairAverage_eq]
-        have h1 : Integrable (fun τ : Option (Option R_rep) → ℝ^(N + 1) =>
-            ∑ p : R_rep × R_rep with p.1 < p.2,
-              f (fun l => τ (some (some l))) *
-                K_ker d (τ (some (some p.1))) (τ (some (some p.2))))
-            (Measure.pi fun _ : Option (Option R_rep) => G_full t d) :=
-          integrable_finsetSum _ fun p _ => hKi_d d (some (some p.1)) (some (some p.2))
-        have h2 : Integrable (fun τ : Option (Option R_rep) → ℝ^(N + 1) =>
-            (n : ℝ) * ∑ l : R_rep,
-              f (fun l' => τ (some (some l'))) * K_ker d (τ (some (some l))) (τ (some none)))
-            (Measure.pi fun _ : Option (Option R_rep) => G_full t d) :=
-          (integrable_finsetSum _ fun l _ => hKi_d d (some (some l)) (some none)).const_mul _
-        have h3 : Integrable (fun τ : Option (Option R_rep) → ℝ^(N + 1) =>
-            (n : ℝ) * ((n : ℝ) + 1) / 2 *
-              (f (fun l' => τ (some (some l'))) * K_ker d (τ (some none)) (τ none)))
-            (Measure.pi fun _ : Option (Option R_rep) => G_full t d) :=
-          (hKi_d d (some none) none).const_mul _
-        have h12 : Integrable (fun τ : Option (Option R_rep) → ℝ^(N + 1) =>
-            (∑ p : R_rep × R_rep with p.1 < p.2,
-              f (fun l => τ (some (some l))) *
-                K_ker d (τ (some (some p.1))) (τ (some (some p.2)))) -
-            (n : ℝ) * ∑ l : R_rep,
-              f (fun l' => τ (some (some l'))) * K_ker d (τ (some (some l))) (τ (some none)))
-            (Measure.pi fun _ : Option (Option R_rep) => G_full t d) := h1.sub h2
-        have hrew : (fun τ : Option (Option R_rep) → ℝ^(N + 1) =>
-            f (fun r => τ (some (some r))) * replicaPairCombination (K_ker d) τ) =
-            fun τ =>
-              ((∑ x ∈ Finset.filter (fun p : R_rep × R_rep => p.1 < p.2) Finset.univ,
-                  f (fun l => τ (some (some l))) *
-                    K_ker d (τ (some (some x.1))) (τ (some (some x.2)))) -
-                (n : ℝ) * (∑ l : R_rep,
-                  f (fun l' => τ (some (some l'))) *
-                    K_ker d (τ (some (some l))) (τ (some none)))) +
-                (n : ℝ) * ((n : ℝ) + 1) / 2 *
-                  (f (fun l' => τ (some (some l'))) * K_ker d (τ (some none)) (τ none)) :=
-          funext fun τ => by
-            dsimp only [replicaPairCombination, n]
-            rw [mul_add, mul_sub, Finset.mul_sum,
-              ← Finset.mul_sum (s := Finset.univ) (a := f (fun l' => τ (some (some l'))))]
-            ring
-        rw [hrew, integral_add h12 h3, integral_sub h1 h2,
-          integral_finsetSum _ fun p _ => hKi_d d (some (some p.1)) (some (some p.2)),
-          integral_const_mul, integral_finsetSum _ fun l _ => hKi_d d (some (some l)) (some none),
-          integral_const_mul]
-      simp_rw [hpt_d]
-      have hP1 : Integrable (fun d => ∑ p : R_rep × R_rep with p.1 < p.2,
-          ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-            f (fun l => τ (some (some l))) * K_ker d (τ (some (some p.1))) (τ (some (some p.2)))
-            ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) P_full :=
-        integrable_finsetSum _ fun p _ => hKi_P (some (some p.1)) (some (some p.2))
-      have hP2 : Integrable (fun d => (n : ℝ) * ∑ l : R_rep,
-          ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-            f (fun l' => τ (some (some l'))) * K_ker d (τ (some (some l))) (τ (some none))
-            ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) P_full :=
-        (integrable_finsetSum _ fun l _ => hKi_P (some (some l)) (some none)).const_mul _
-      have hP3 : Integrable (fun d => (n : ℝ) * ((n : ℝ) + 1) / 2 *
-          ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-            f (fun l' => τ (some (some l'))) * K_ker d (τ (some none)) (τ none)
-            ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) P_full :=
-        (hKi_P (some none) none).const_mul _
-      have hP12 : Integrable (fun d =>
-          (∑ p : R_rep × R_rep with p.1 < p.2,
-            ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-              f (fun l => τ (some (some l))) * K_ker d (τ (some (some p.1))) (τ (some (some p.2)))
-              ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) -
-          (n : ℝ) * ∑ l : R_rep,
-            ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-              f (fun l' => τ (some (some l'))) * K_ker d (τ (some (some l))) (τ (some none))
-              ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d)) P_full := hP1.sub hP2
-      rw [integral_add hP12 hP3, integral_sub hP1 hP2,
-        integral_finsetSum _ fun p _ => hKi_P (some (some p.1)) (some (some p.2)),
-        integral_const_mul, integral_finsetSum _ fun l _ => hKi_P (some (some l)) (some none),
-        integral_const_mul]
-    have hU_exp := hpair_expand (fun d a b => U (Fin.last M) d a * U (Fin.last M) d b)
-      (fun d a b => integrable_pi_tilted_of_confining hκ0 (hem d).aestronglyMeasurable (hconf d)
-        (((hf.comp (Measurable.of_eval fun l => measurable_pi_apply (some (some l)))).mul
-          (((hUm (Fin.last M) d).comp (measurable_pi_apply a)).mul
-            ((hUm (Fin.last M) d).comp (measurable_pi_apply b)))).aestronglyMeasurable)
-        fun τ => by
-          rw [Real.norm_eq_abs]
-          have h1 := abs_comp_some_le_prod (fun o => abs_comp_some_le_prod hfb o) τ
-          have h23 := abs_mul_le_mul_prod_one_add_norm_pow
-            (abs_comp_eval_le_prod (hUb (Fin.last M) d) τ a)
-            (abs_comp_eval_le_prod (hUb (Fin.last M) d) τ b)
-          exact abs_mul_le_mul_prod_one_add_norm_pow h1 h23)
-      hU_term_i
-    have hε_exp := hpair_expand (fun _ a b => a (Fin.last N) * b (Fin.last N))
-      (fun d a b => integrable_pi_tilted_of_confining hκ0 (hem d).aestronglyMeasurable (hconf d)
-        (((hf.comp (Measurable.of_eval fun l => measurable_pi_apply (some (some l)))).mul
-          ((hε_m.comp (measurable_pi_apply a)).mul
-            (hε_m.comp (measurable_pi_apply b)))).aestronglyMeasurable)
-        fun τ => by
-          rw [Real.norm_eq_abs]
-          have h1 := abs_comp_some_le_prod (fun o => abs_comp_some_le_prod hfb o) τ
-          have h23 := abs_mul_le_mul_prod_one_add_norm_pow
-            (abs_comp_eval_le_prod hε_b τ a) (abs_comp_eval_le_prod hε_b τ b)
-          exact abs_mul_le_mul_prod_one_add_norm_pow h1 h23)
-      hεp_term_i
-    rw [hU_exp, hε_exp]
-    -- Group matching terms and apply `hterm2`
-    set Δ : Option (Option R_rep) → Option (Option R_rep) → ℝ := fun a b =>
-      α * (∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-          f (fun l => τ (some (some l))) * (U (Fin.last M) d (τ a) * U (Fin.last M) d (τ b))
-          ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full) -
-        r * (∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-          f (fun l => τ (some (some l))) * ((τ a) (Fin.last N) * (τ b) (Fin.last N))
-          ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full)
-    have hcomb2 :
-        α * ((∑ p : R_rep × R_rep with p.1 < p.2,
-              ∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-                f (fun l => τ (some (some l))) *
-                  (U (Fin.last M) d (τ (some (some p.1))) * U (Fin.last M) d (τ (some (some p.2))))
-                ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full) -
-            (n : ℝ) * (∑ l : R_rep,
-              ∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-                f (fun l' => τ (some (some l'))) *
-                  (U (Fin.last M) d (τ (some (some l))) * U (Fin.last M) d (τ (some none)))
-                ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full) +
-            (n : ℝ) * ((n : ℝ) + 1) / 2 *
-              (∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-                f (fun l' => τ (some (some l'))) *
-                  (U (Fin.last M) d (τ (some none)) * U (Fin.last M) d (τ none))
-                ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full)) -
-        r * ((∑ p : R_rep × R_rep with p.1 < p.2,
-              ∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-                f (fun l => τ (some (some l))) *
-                  ((τ (some (some p.1))) (Fin.last N) * (τ (some (some p.2))) (Fin.last N))
-                ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full) -
-            (n : ℝ) * (∑ l : R_rep,
-              ∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-                f (fun l' => τ (some (some l'))) *
-                  ((τ (some (some l))) (Fin.last N) * (τ (some none)) (Fin.last N))
-                ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full) +
-            (n : ℝ) * ((n : ℝ) + 1) / 2 *
-              (∫ d, ∫ τ : Option (Option R_rep) → ℝ^(N + 1),
-                f (fun l' => τ (some (some l'))) *
-                  ((τ (some none)) (Fin.last N) * (τ none) (Fin.last N))
-                ∂(Measure.pi fun _ : Option (Option R_rep) => G_full t d) ∂P_full)) =
-        (∑ p : R_rep × R_rep with p.1 < p.2, Δ (some (some p.1)) (some (some p.2))) -
-          (n : ℝ) * (∑ l : R_rep, Δ (some (some l)) (some none)) +
-          (n : ℝ) * ((n : ℝ) + 1) / 2 * Δ (some none) none := by
-      dsimp only [Δ]
-      simp only [Finset.sum_sub_distrib, ← Finset.mul_sum]
-      ring
-    rw [hcomb2]
-    have h1 : |∑ p : R_rep × R_rep with p.1 < p.2, Δ (some (some p.1)) (some (some p.2))| ≤
-        (n : ℝ) ^ 2 * (E₂) := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-      have hle : ∑ p : R_rep × R_rep with p.1 < p.2, |Δ (some (some p.1)) (some (some p.2))| ≤
-          ∑ _p : R_rep × R_rep with _p.1 < _p.2, E₂ :=
-        Finset.sum_le_sum fun p hp => hterm2 (by
-          intro h
-          have h12 : p.1 = p.2 := Option.some_injective _ (Option.some_injective _ h)
-          exact ne_of_lt (Finset.mem_filter.1 hp).2 h12)
-      refine hle.trans ?_
-      rw [Finset.sum_const, nsmul_eq_mul]
-      refine mul_le_mul_of_nonneg_right ?_ hE₂
-      have hcard : (Finset.filter (fun p : R_rep × R_rep => p.1 < p.2) Finset.univ).card ≤
-          Fintype.card (R_rep × R_rep) := Finset.card_filter_le _ _
-      rw [Fintype.card_prod] at hcard
-      have hcard' : ((Finset.filter (fun p : R_rep × R_rep => p.1 < p.2) Finset.univ).card : ℝ) ≤
-          (n : ℝ) * (n : ℝ) := by exact_mod_cast hcard
-      linarith [sq (n : ℝ)]
-    have h2 : |(n : ℝ) * ∑ l : R_rep, Δ (some (some l)) (some none)| ≤
-        (n : ℝ) ^ 2 * (E₂) := by
-      rw [abs_mul, Nat.abs_cast]
-      refine (mul_le_mul_of_nonneg_left (Finset.abs_sum_le_card_mul_of_abs_le _
-        fun l => hterm2 (by simp)) (Nat.cast_nonneg _)).trans_eq ?_
-      rw [← mul_assoc, ← sq]
-    have h3 : |(n : ℝ) * ((n : ℝ) + 1) / 2 * Δ (some none) none| ≤
-        ((n : ℝ) + 1) ^ 2 * (E₂) := by
-      rw [abs_mul, abs_of_nonneg (by positivity)]
-      refine (mul_le_mul_of_nonneg_left (hterm2 (by simp)) (by positivity)).trans ?_
-      refine mul_le_mul_of_nonneg_right ?_ hE₂
-      have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-      have hsq : ((n : ℝ) + 1) ^ 2 = (n : ℝ) * (n : ℝ) + 2 * (n : ℝ) + 1 := by ring
-      have hlhs : (n : ℝ) * ((n : ℝ) + 1) = (n : ℝ) * (n : ℝ) + (n : ℝ) := by ring
-      have hnn : (0 : ℝ) ≤ (n : ℝ) * (n : ℝ) := mul_nonneg hn0 hn0
-      linarith only [hn0, hsq, hlhs, hnn]
-    have htri : |(∑ p : R_rep × R_rep with p.1 < p.2, Δ (some (some p.1)) (some (some p.2))) -
-          (n : ℝ) * (∑ l : R_rep, Δ (some (some l)) (some none)) +
-          (n : ℝ) * ((n : ℝ) + 1) / 2 * Δ (some none) none| ≤
-        |∑ p : R_rep × R_rep with p.1 < p.2, Δ (some (some p.1)) (some (some p.2))| +
-          |(n : ℝ) * (∑ l : R_rep, Δ (some (some l)) (some none))| +
-          |(n : ℝ) * ((n : ℝ) + 1) / 2 * Δ (some none) none| :=
-      (abs_add_le _ _).trans (add_le_add (abs_sub _ _) le_rfl)
-    have hnsq : (n : ℝ) ^ 2 ≤ ((n : ℝ) + 1) ^ 2 :=
-      pow_le_pow_left₀ (Nat.cast_nonneg n) (le_add_of_nonneg_right (zero_le_one : (0 : ℝ) ≤ 1)) 2
-    have hKAE : 0 ≤ E₂ := hE₂
-    calc _ ≤ (n : ℝ) ^ 2 * (E₂) + (n : ℝ) ^ 2 * (E₂) +
-              ((n : ℝ) + 1) ^ 2 * (E₂) := htri.trans (add_le_add (add_le_add h1 h2) h3)
-      _ ≤ ((n : ℝ) + 1) ^ 2 * (E₂) + ((n : ℝ) + 1) ^ 2 * (E₂) +
-            ((n : ℝ) + 1) ^ 2 * (E₂) :=
-          add_le_add (add_le_add (mul_le_mul_of_nonneg_right hnsq hKAE)
-            (mul_le_mul_of_nonneg_right hnsq hKAE)) le_rfl
-      _ = (3 * ((n : ℝ) + 1) ^ 2) * (E₂) := by ring
-  -- Combine `hDiff_bd` and `hPair_bd`
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_div, abs_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)]
-  have h1 : |α * (∫ d, replicaDiff (G_full t d) f (V_k (Fin.last M) d) ∂P_full) -
-      rBar * (∫ d, replicaDiff (G_full t d) f (fun σ => σ (Fin.last N) ^ 2) ∂P_full)| / 2 ≤
-      ((n : ℝ) + 1) * E₁ := by
-    have hle := div_le_div_of_nonneg_right hDiff_bd zero_le_two
-    have hn : (n : ℝ) ≤ (n : ℝ) + 1 := by linarith
-    calc _ ≤ 2 * (n : ℝ) * E₁ / 2 := hle
-      _ = (n : ℝ) * E₁ := by ring
-      _ ≤ ((n : ℝ) + 1) * E₁ := mul_le_mul_of_nonneg_right hn hE₁
-  exact add_le_add h1 hPair_bd
+  have hE₂ : 0 ≤ E₂ := (abs_nonneg _).trans (hterm2 (some none) none (by simp))
+  have hn : (0 : ℝ) ≤ Fintype.card R_rep := Nat.cast_nonneg _
+  refine (abs_add_le _ _).trans (add_le_add ?_ (hPair.trans ?_))
+  · rw [abs_div, abs_two, div_le_iff₀ two_pos]
+    exact hDiff.trans (by nlinarith only [hE₁, hn])
+  · exact mul_le_mul_of_nonneg_right (by nlinarith only [hn]) hE₂
 
 /-- **General Proposition 3.2.10 for any `f : (R_rep → ℝ^(N+1)) → ℝ`** whose products with
 `ε_a ε_b` have bounded `L²` norm along `ν_{t,s}`: along the cavity path `ν_t` at the RS parameters

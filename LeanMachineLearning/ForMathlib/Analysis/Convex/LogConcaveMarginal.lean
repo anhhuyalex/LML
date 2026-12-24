@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
@@ -244,15 +245,8 @@ theorem exists_integral_sub_sq_mul_exp_concave_sub_mul_sq_le {v v' : ℝ → ℝ
     have h := hv.antitoneOn_deriv (fun z _ => (hvd z).differentiableAt) (mem_univ x)
       (mem_univ y) hxy
     rwa [(hvd x).deriv, (hvd y).deriv] at h
-  have htan : ∀ x, v x ≤ v 0 + v' 0 * x := fun x => by
-    rcases lt_trichotomy x 0 with h | rfl | h
-    · have := hv.le_slope_of_hasDerivAt (mem_univ x) (mem_univ 0) h (hvd 0)
-      rw [slope_def_field, le_div_iff₀ (sub_pos.2 h)] at this
-      linarith
-    · simp
-    · have := hv.slope_le_of_hasDerivAt (mem_univ 0) (mem_univ x) h (hvd 0)
-      rw [slope_def_field, sub_zero, div_le_iff₀ h] at this
-      linarith
+  have htan (x : ℝ) : v x ≤ v 0 + v' 0 * x := by
+    simpa using hv.le_add_mul_sub_of_hasDerivAt (mem_univ 0) (hvd 0) (mem_univ x)
   have hfar : ∀ x, |v' 0 + d| / κ ≤ |x| → w x ≤ w 0 := fun x hx => by
     have h1 : |v' 0 + d| ≤ κ * |x| := by
       rw [div_le_iff₀ hκ] at hx

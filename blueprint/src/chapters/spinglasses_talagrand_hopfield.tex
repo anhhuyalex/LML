@@ -3469,7 +3469,7 @@ $\mathbb E\exp\langle x,u\rangle\le\exp(\|u\|+\|u\|^2/2)$.
 \end{definition}
 
 \begin{lemma}[The effect of one row]\label{lem:sg-tal:hop-one-row}
-  \lean{SpinGlasses.variance_localizedGibbs_le, SpinGlasses.rowMomentBound, SpinGlasses.integral_sq_inner_sinh_smul_le, SpinGlasses.integral_sq_variance_cosh_le, SpinGlasses.integral_sq_localizedGibbs_sub_erase_le, SpinGlasses.integral_sq_norm_sq_localizedGibbs_sub_erase_le, SpinGlasses.integral_sq_localizedGibbs_univ_sub_erase_le, SpinGlasses.integral_sq_norm_sq_localizedGibbs_univ_sub_erase_le, SpinGlasses.integral_sq_sum_sq_tanh_localizedGibbs_sub_erase_le, SpinGlasses.integral_inner_sinh_smul_pow_four_le, SpinGlasses.integral_pow_four_localizedGibbs_sub_erase_le}
+  \lean{SpinGlasses.variance_localizedGibbs_le, SpinGlasses.rowMomentBound, SpinGlasses.integral_inner_sinh_smul_pow_le, SpinGlasses.integral_sq_inner_sinh_smul_le, SpinGlasses.integral_sq_variance_cosh_le, SpinGlasses.integral_sq_localizedGibbs_sub_erase_le, SpinGlasses.integral_sq_norm_sq_localizedGibbs_sub_erase_le, SpinGlasses.integral_sq_localizedGibbs_univ_sub_erase_le, SpinGlasses.integral_sq_norm_sq_localizedGibbs_univ_sub_erase_le, SpinGlasses.integral_sq_sum_sq_tanh_localizedGibbs_sub_erase_le, SpinGlasses.integral_inner_sinh_smul_pow_four_le, SpinGlasses.integral_pow_four_localizedGibbs_sub_erase_le}
   \leanok
   \uses{lem:sg-tal:hop-reweighting, def:sg-tal:hop-localized-gibbs}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:sg-tal:hop-second-moments}, for the measure of Talagrand, Volume~I, (4.125) and (4.128); compare Volume~II, (10.129)--(10.132)}
@@ -3496,8 +3496,9 @@ On $\mathcal A_i$ the measure $\langle\cdot\rangle_{-i}$ is strongly log-concave
 Theorem~\ref{thm:sg-tal:hop-curvature-concentration} an $A$-Lipschitz function has variance at most $32A^2/\kappa$. The
 row $i$ is independent of $\langle\cdot\rangle_{-i}$. The weight $w_i$ is at least $1$ and has gradient
 $\beta\sinh(\beta\langle x_i,z\rangle+h)x_i$. For $\|z\|\le R$ and $\|v\|\le1$ the moments
-$\mathbb E(\sinh(\beta\langle x_i,z\rangle+h)\langle x_i,v\rangle)^{2j}$, $j\le2$, are bounded by the exponential moments of
-$\langle x_i,z\rangle$ and $\langle x_i,v\rangle$, hence by a number that depends only on $\beta,h,R$. So
+$\mathbb E(\sinh(\beta\langle x_i,z\rangle+h)\langle x_i,v\rangle)^n$, $n\ge2$ even, are bounded by a number that depends only on
+$n,\beta,h,R$. This follows from $\sinh^ny\le\cosh^ny\le\cosh(ny)$ and $q^n\le n!\cosh q$, since
+$2\cosh(ny)\cosh q=\cosh(ny+q)+\cosh(ny-q)$ and the exponential moments of $\langle x_i,n\beta z\pm v\rangle$ are bounded. Only $n=2,4$ are needed. So
 Lemma~\ref{lem:sg-tal:hop-reweighting} with $c=32/\kappa$ and $a=1$ gives the bounds on $\mathcal A_i$. Its third part also uses
 $\operatorname{Var}w_i\le\langle w_i^2\rangle_{-i}$. Off $\mathcal A_i$ the averages are still defined, and the differences are at most $2D$ and $D^2$.
 This proves (1) and (2).

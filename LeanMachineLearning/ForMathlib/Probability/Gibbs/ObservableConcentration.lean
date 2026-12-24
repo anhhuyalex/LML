@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.IntervalIntegralBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
@@ -109,14 +110,10 @@ theorem mul_integral_integral_abs_sub_count_tilted_le
   have hconv := convexOn_integral_log_sum_exp_add_mul hX hb hZ
   simp only [← hφ, ← hF] at hd hconv
   have hFt : HasDerivAt F m t := hm ▸ (hd t).2
-  have hp : 0 ≤ F (t + y) - F t - y * m := by
-    have := hconv.le_slope_of_hasDerivAt (mem_univ t) (mem_univ (t + y)) (by linarith) hFt
-    rw [slope_def_field, add_sub_cancel_left, le_div_iff₀ hy] at this
-    linarith
-  have hn : 0 ≤ F (t - y) - F t + y * m := by
-    have := hconv.slope_le_of_hasDerivAt (mem_univ (t - y)) (mem_univ t) (by linarith) hFt
-    rw [slope_def_field, sub_sub_cancel, div_le_iff₀ hy] at this
-    linarith
+  have htan (s : ℝ) := hconv.add_mul_sub_le_of_hasDerivWithinAt (mem_univ t) (mem_univ s)
+    hFt.hasDerivWithinAt
+  have hp : 0 ≤ F (t + y) - F t - y * m := by linarith [htan (t + y)]
+  have hn : 0 ≤ F (t - y) - F t + y * m := by linarith [htan (t - y)]
   simp only [← hF] at hv ⊢
   have hi : ∀ s, Integrable (fun ω => |φ s ω - F s|) P := fun s =>
     ((hd s).1.sub (integrable_const _)).abs

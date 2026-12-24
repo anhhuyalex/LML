@@ -8,11 +8,15 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.Analysis.Convex.Slope
+public import TauCeti.Analysis.Convex.Strong
 
 /-!
-# Tangent-line gaps of concave functions of one variable
+# Tangent lines of convex and concave functions of one variable
 
+* `ConvexOn.add_mul_sub_le_of_hasDerivWithinAt`: a convex function lies above its tangent line.
 * `ConcaveOn.le_add_mul_sub_of_hasDerivAt`: a concave function lies below its tangent line.
+* `MonotoneOn.convexOn_of_hasDerivAt`, `AntitoneOn.concaveOn_of_hasDerivAt`: a function with a
+  monotone (antitone) derivative on an open convex set is convex (concave).
 * `le_add_mul_sub_sub_min_of_concaveOn_add_sq`: if `f` is concave on `[0, ∞)` and
   `f + (κ / 2) x ^ 2` is concave on `[0, x₀ + 1]`, with `0 < x₀ ≤ 1`, then
   `f x ≤ f x₀ + f' (x₀) (x - x₀) - (κ / 2) min 1 ((x - x₀) ^ 2)` for all `x ≥ 0`.
@@ -22,18 +26,35 @@ public import Mathlib.Analysis.Convex.Slope
 
 open Set
 
+/-- **A convex function lies above its tangent line** at every point where it has a derivative. -/
+theorem ConvexOn.add_mul_sub_le_of_hasDerivWithinAt {S : Set ℝ} {f : ℝ → ℝ} {x y f' : ℝ}
+    (hf : ConvexOn ℝ S f) (hx : x ∈ S) (hy : y ∈ S) (hd : HasDerivWithinAt f f' S x) :
+    f x + f' * (y - x) ≤ f y := by
+  simpa [mul_comm] using hf.add_le_of_hasFDerivWithinAt hx hy hd.hasFDerivWithinAt
+
 /-- A concave function lies below its tangent line at every point where it has a derivative. -/
 theorem ConcaveOn.le_add_mul_sub_of_hasDerivAt {S : Set ℝ} {f : ℝ → ℝ} {x f' : ℝ}
     (hf : ConcaveOn ℝ S f) (hx : x ∈ S) (hd : HasDerivAt f f' x) {y : ℝ} (hy : y ∈ S) :
     f y ≤ f x + f' * (y - x) := by
-  rcases lt_trichotomy x y with hxy | rfl | hyx
-  · have := hf.slope_le_of_hasDerivAt hx hy hxy hd
-    rw [slope_def_field, div_le_iff₀ (sub_pos.2 hxy)] at this
-    linarith
-  · simp
-  · have := hf.le_slope_of_hasDerivAt hy hx hyx hd
-    rw [slope_def_field, le_div_iff₀ (sub_pos.2 hyx)] at this
-    linarith
+  have h := hf.neg.add_mul_sub_le_of_hasDerivWithinAt hx hy hd.neg.hasDerivWithinAt
+  simp only [Pi.neg_apply] at h
+  linarith
+
+/-- **A function with a monotone derivative on an open convex set is convex.** -/
+theorem MonotoneOn.convexOn_of_hasDerivAt {D : Set ℝ} (hD : Convex ℝ D) (ho : IsOpen D)
+    {f f' : ℝ → ℝ} (hd : ∀ x ∈ D, HasDerivAt f (f' x) x) (h : MonotoneOn f' D) :
+    ConvexOn ℝ D f :=
+  MonotoneOn.convexOn_of_deriv hD (fun x hx => (hd x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hd x (interior_subset hx)).differentiableAt.differentiableWithinAt)
+    (ho.interior_eq.symm ▸ h.congr fun x hx => (hd x hx).deriv.symm)
+
+/-- **A function with an antitone derivative on an open convex set is concave.** -/
+theorem AntitoneOn.concaveOn_of_hasDerivAt {D : Set ℝ} (hD : Convex ℝ D) (ho : IsOpen D)
+    {f f' : ℝ → ℝ} (hd : ∀ x ∈ D, HasDerivAt f (f' x) x) (h : AntitoneOn f' D) :
+    ConcaveOn ℝ D f :=
+  AntitoneOn.concaveOn_of_deriv hD (fun x hx => (hd x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hd x (interior_subset hx)).differentiableAt.differentiableWithinAt)
+    (ho.interior_eq.symm ▸ h.congr fun x hx => (hd x hx).deriv.symm)
 
 /-- **Tangent gap with a quadratic correction.** Let `f` be concave on `[0, ∞)` with derivative
 `d` at `x₀ ∈ (0, 1]`, and suppose `f + (κ / 2) x ^ 2` is concave on `[0, x₀ + 1]`, `κ ≥ 0`. Then

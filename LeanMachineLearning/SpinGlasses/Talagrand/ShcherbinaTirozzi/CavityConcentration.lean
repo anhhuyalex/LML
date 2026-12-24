@@ -738,11 +738,8 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_pow_le
       hκ hh ht0 ht1 hrr hrr_diff hM hu hu0 hD hud hD1 hD2 (fun s => G (d + s • Δ)) fun _ => rfl)
     fun d => h334 N M k κ h r rBar t d.1 u d.2.1 d.2.2 hκ hh ht0 ht1 hrr hrr_diff hM (by omega)
       hu hu0 hD (G d) rfl
-  have hbary : ∫ q, ((N : ℝ) + 1)⁻¹ * ⟪q.1, q.2⟫ ∂((G d).prod (G d)) =
-      ((N : ℝ) + 1)⁻¹ * ‖∫ σ, σ ∂(G d)‖ ^ 2 := by
-    rw [integral_const_mul, ← real_inner_self_eq_norm_sq]
-    exact congrArg _ (integral_prod_bilin (innerSL ℝ) (h1 d) (h1 d))
-  rw [hbary, abs_of_nonneg (mul_nonneg (inv_nonneg.2 hN0.le) (sq_nonneg _)), div_eq_inv_mul]
+  rw [integral_const_mul_inner_prod_self (h1 d),
+    abs_of_nonneg (mul_nonneg (inv_nonneg.2 hN0.le) (sq_nonneg _)), div_eq_inv_mul]
   exact mul_le_mul_of_nonneg_left ((sq_norm_integral_le_integral_sq_norm (hnorm d)).trans
     (hsq d).2) (inv_nonneg.2 hN0.le)
 

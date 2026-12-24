@@ -43,7 +43,8 @@ recursion.
 ## References
 
 * D. Fu, Y. Sohn, *Parisi formula for Ising and spherical perceptrons*, 2026, Proposition 7.1, for
-  finitely many bounded Lipschitz directions.
+  finitely many bounded Lipschitz directions. The proposition also gives a Lipschitz constant of the
+  gradient; that bound is not stated here.
 -/
 
 @[expose] public section

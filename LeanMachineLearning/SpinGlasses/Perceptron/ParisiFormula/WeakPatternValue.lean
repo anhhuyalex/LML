@@ -42,9 +42,7 @@ theorem abs_monotonePathRecursion_add_const_mul_sub_le {f u K : ℝ → ℝ} (hf
     |monotonePathRecursion (fun x => f x + ε * u x) 1 p - (monotonePathRecursion f 1 p +
       ε * (∫ y, u y ∂gaussianReal 0 1) + ε ^ 2 / 2 * ((∫ y, u y ^ 2 ∂gaussianReal 0 1) -
         ∫ s in (0 : ℝ)..1, K (p s)))| ≤ B ^ 3 / 3 * |ε| ^ 3 := by
-  have h0 : monotonePathRecursion (fun _ => 0) 1 p = 0 := by
-    simpa using abs_monotonePathRecursion_le (f := fun _ => 0) measurable_const (C := 0) (by simp)
-      hp
+  have h0 := monotonePathRecursion_zero hp
   rcases hfu with rfl | rfl
   · simpa [h0, Pi.zero_def] using abs_monotonePathRecursion_const_mul_sub_le hu hB hKc hK hp ε
   · have h := abs_monotonePathRecursion_const_mul_sub_le (B := 0) hu (by simp) hKc hK hp 1

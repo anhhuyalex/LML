@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpSecondMoment
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
@@ -72,8 +73,8 @@ theorem parisiFunctionalOfLaw_two_values (hf : Measurable f) (hO : f =O[⊤] fun
       stepPathRecursion f (Cz 1) 2 (twoValues x 1) (twoValues (Cz a) (Cz b)) -
         (Cy 1 - (x * Cy a + (1 - x) * Cy b)) / 2 := by
   have : IsProbabilityMeasure (ENNReal.ofReal x • Measure.dirac a +
-      ENNReal.ofReal (1 - x) • Measure.dirac b) := ⟨by
-    simp [← ENNReal.ofReal_add hx.1.le (sub_nonneg.2 hx.2.le)]⟩
+      ENNReal.ofReal (1 - x) • Measure.dirac b) :=
+    isProbabilityMeasure_ofReal_smul_add hx.1.le (sub_nonneg.2 hx.2.le) (add_sub_cancel x 1)
   have h := (isStepPath_twoValues_weight hx a.property.1 hab).parisiFunctionalOfLaw_eq hf hO hzm hz0
     hCy b.property.2 (μ := ENNReal.ofReal x • Measure.dirac a +
       ENNReal.ofReal (1 - x) • Measure.dirac b) (by

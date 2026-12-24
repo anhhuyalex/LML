@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBoundField
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ReplicaSymmetricOrderParameter
@@ -168,8 +169,8 @@ theorem exists_integral_parisiFunctionalOfLaw_log_cosh_lt (hν : Integrable (fun
         rwa [integral_prod _ hi2] at hAT)
   obtain ⟨e, he, he0, he1⟩ := (hv.and (Ioo_mem_nhdsGT zero_lt_one)).exists
   have : IsProbabilityMeasure (ENNReal.ofReal (1 - e) • Measure.dirac (⟨q, hqm⟩ : Icc (0 : ℝ) 1) +
-      ENNReal.ofReal e • Measure.dirac v) := ⟨by
-    simp [← ENNReal.ofReal_add (sub_nonneg.2 he1.le) he0.le]⟩
+      ENNReal.ofReal e • Measure.dirac v) :=
+    isProbabilityMeasure_mixture ⟨he0.le, he1.le⟩
   exact ⟨⟨_, this⟩, he.trans_eq
     (integral_parisiFunctionalOfLaw_log_cosh_dirac hν hzm hz0 hCy ⟨q, hqm⟩)⟩
 

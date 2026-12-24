@@ -76,9 +76,10 @@ theorem hasDerivAt_path_freeEnergy {κ h ρ D t : ℝ} (hN : 0 < N) (hκ : 0 < �
     (volume : Measure (EuclideanSpace ℝ (Fin N))) hκ (X := fun i σ => σ i) (by fun_prop)
     (fun i σ => PiLp.norm_apply_le σ i) (q := fun σ => κ * ‖σ‖ ^ 2) (by fun_prop)
     (fun _ => le_rfl) (L := κ)
-    (fun σ hσ => mul_le_of_le_one_right hκ.le (pow_le_one₀ (norm_nonneg _) hσ)) hu hu' hu0 huD hD
-    hD₂ (a := fun r => (1 - r) / N) (a' := fun _ => -(N : ℝ)⁻¹) (b := Q) (b' := Q')
-    (w := fun r => r * ρ - Q r) (w' := fun r => ρ - Q' r) (s := fun r => h ^ 2 + R r) (s' := R')
+    (fun σ hσ => mul_le_of_le_one_right hκ.le (pow_le_one₀ (norm_nonneg _) hσ))
+    (fun k => ⟨hu k, hu' k, hu0 k, huD k, hD k, hD₂ k⟩) (a := fun r => (1 - r) / N)
+    (a' := fun _ => -(N : ℝ)⁻¹) (b := Q) (b' := Q') (w := fun r => r * ρ - Q r)
+    (w' := fun r => ρ - Q' r) (s := fun r => h ^ 2 + R r) (s' := R')
     ⟨.inl (div_pos (sub_pos.2 ht) hN'), .of_forall fun r => ⟨?_, continuousAt_const⟩⟩
     ⟨hQ0, hQ⟩ ⟨hw0, hQ.mono fun r hr => ⟨?_, continuousAt_const.sub hr.2⟩⟩
     ⟨hR0, hR.mono fun r hr => ⟨hr.1.const_add _, hr.2⟩⟩ hA hT hY' he hG rfl (add_sub_cancel _ _)

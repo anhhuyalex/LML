@@ -88,10 +88,8 @@ theorem exists_forall_measureReal_exists_patternField_one_div_twenty_le {μ : Me
     ∃ A > 0, ∀ N M : ℕ, 0.7812 * (N : ℝ) ≤ M →
       (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => μ).real
         {x | ∃ σ : Fin N → ℤˣ, ∀ b, 1 / 20 ≤ patternField[N, σ, x b]} ≤
-          A * Real.exp (-(N / A)) := by
-  obtain ⟨r, s, hr, hs, hneg⟩ := exists_halfSpace_one_div_twenty_value_neg
-  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
-  exact exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments h3 h1 h2
-    measurableSet_Ici (by rw [frontier_Ici]; exact measure_singleton _) (by norm_num) hr hs hneg
+          A * Real.exp (-(N / A)) :=
+  exists_forall_measureReal_exists_le_patternField_le_of_moments h3 h1 h2 (by norm_num)
+    exists_halfSpace_one_div_twenty_value_neg
 
 end SpinGlasses

@@ -212,6 +212,57 @@ theorem integral_cosh_inner_add_le
     _ = _ := by ring
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- **The gradient of the weight of a random row in a fixed direction, even moments.** For
+`‖z‖ ≤ R` the moment of order `n` of `⟪β sinh (β ⟪r, z⟫ + h) r, v⟫` is bounded by a constant that
+does not depend on the dimension. -/
+theorem integral_inner_sinh_smul_pow_le {n : ℕ} (hn : Even n) (hn0 : n ≠ 0)
+    (hr : ∀ u, ∫ e, Real.exp ⟪r e, u⟫ ∂ν ≤ Real.exp (‖u‖ + ‖u‖ ^ 2 / 2)) {R : ℝ} {z : E}
+    (hz : ‖z‖ ≤ R) (v : E) :
+    ∫ e, ⟪(β * Real.sinh (β * ⟪r e, z⟫ + h)) • r e, v⟫ ^ n ∂ν ≤
+      n.factorial * β ^ n * Real.exp (n * |h|) *
+        Real.exp (n * |β| * R + 1 + (n * |β| * R + 1) ^ 2 / 2) * ‖v‖ ^ n := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp [hn0]
+  have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
+  have hβ := hn.pow_nonneg β
+  set p := n * |β| * R + 1
+  set w := ‖v‖⁻¹ • v with hw
+  have hbd (τ : ℝ) (hτ : |τ| = 1) : ∫ e, Real.cosh (⟪r e, (n * β) • z + τ • w⟫ + n * h) ∂ν ≤
+      Real.exp (n * |h|) * Real.exp (p + p ^ 2 / 2) := by
+    have hn : ‖(n * β) • z + τ • w‖ ≤ p := (norm_add_le _ _).trans <| by
+      rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, hτ, abs_mul, Nat.abs_cast,
+        norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv0.ne', mul_one]
+      exact add_le_add_left (mul_le_mul_of_nonneg_left hz (by positivity)) 1
+    refine (integral_cosh_inner_add_le hr _ _).trans ?_
+    rw [abs_mul, Nat.abs_cast]
+    gcongr
+  have hpt (e : X) : ⟪(β * Real.sinh (β * ⟪r e, z⟫ + h)) • r e, v⟫ ^ n ≤
+      n.factorial * β ^ n * ‖v‖ ^ n / 2 * (Real.cosh (⟪r e, (n * β) • z + (1 : ℝ) • w⟫ + n * h) +
+        Real.cosh (⟪r e, (n * β) • z + (-1 : ℝ) • w⟫ + n * h)) := by
+    have e0 : ⟪r e, v⟫ = ‖v‖ * ⟪r e, w⟫ := by
+      rw [hw, inner_smul_right, mul_inv_cancel_left₀ hv0.ne']
+    have h1 := Real.cosh_pow_le_cosh_nat_mul n (β * ⟪r e, z⟫ + h)
+    have h2 := Real.pow_le_factorial_mul_cosh hn ⟪r e, w⟫
+    have h3 : Real.sinh (β * ⟪r e, z⟫ + h) ^ n ≤ Real.cosh (n * (β * ⟪r e, z⟫ + h)) := by
+      refine le_trans ?_ h1
+      rw [← hn.pow_abs]
+      exact pow_le_pow_left₀ (abs_nonneg _) (abs_le.2
+        ⟨by linarith [Real.exp_pos (β * ⟪r e, z⟫ + h),
+          Real.cosh_add_sinh (β * ⟪r e, z⟫ + h)], (Real.sinh_lt_cosh _).le⟩) n
+    have h4 := mul_le_mul h3 h2 (hn.pow_nonneg _) (Real.cosh_pos _).le
+    simp only [inner_add_right, inner_smul_right, inner_smul_left, one_mul, neg_mul, e0,
+      add_right_comm _ _ (n * h), Real.cosh_add _ ⟪r e, w⟫, Real.cosh_add _ (-⟪r e, w⟫),
+      Real.cosh_neg, Real.sinh_neg, conj_trivial]
+    rw [show n * β * ⟪r e, z⟫ + n * h = n * (β * ⟪r e, z⟫ + h) by ring]
+    calc _ = β ^ n * ‖v‖ ^ n * (Real.sinh (β * ⟪r e, z⟫ + h) ^ n * ⟪r e, w⟫ ^ n) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left h4 (by positivity)
+      _ = _ := by ring
+  refine (integral_mono .of_finite .of_finite hpt).trans ?_
+  rw [integral_const_mul, integral_add .of_finite .of_finite]
+  refine (mul_le_mul_of_nonneg_left (add_le_add (hbd 1 (by simp)) (hbd (-1) (by simp)))
+    (by positivity)).trans_eq (by ring)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **The gradient of the weight of a random row in a fixed direction.** For `‖z‖ ≤ R` the second
 moment of `⟪β sinh (β ⟪r, z⟫ + h) r, v⟫` is bounded by a constant that does not depend on the
 dimension. -/
@@ -220,56 +271,10 @@ theorem integral_sq_inner_sinh_smul_le
     (hz : ‖z‖ ≤ R) (v : E) :
     ∫ e, ⟪(β * Real.sinh (β * ⟪r e, z⟫ + h)) • r e, v⟫ ^ 2 ∂ν ≤
       rowMomentBound β h R * ‖v‖ ^ 2 := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
-  set P := 2 * |β| * R + 1 with hP
-  set w := ‖v‖⁻¹ • v with hw
-  have hw1 : ‖w‖ = 1 := by simp [hw, norm_smul, hv0.ne']
-  have hbd : ∀ τ : ℝ, |τ| = 1 → ∫ e, Real.cosh (⟪r e, (2 * β) • z + τ • w⟫ + 2 * h) ∂ν ≤
-      Real.exp (2 * |h|) * Real.exp (P + P ^ 2 / 2) := fun τ hτ => by
-    have hn : ‖(2 * β) • z + τ • w‖ ≤ P := (norm_add_le _ _).trans (by
-      rw [norm_smul, norm_smul, hw1, Real.norm_eq_abs, Real.norm_eq_abs, hτ, abs_mul, abs_two, hP]
-      have := mul_le_mul_of_nonneg_left hz (by positivity : 0 ≤ 2 * |β|)
-      linarith)
-    refine (integral_cosh_inner_add_le hr _ _).trans ?_
-    rw [abs_mul, abs_two]
-    gcongr
-  have hpt : ∀ e, ⟪(β * Real.sinh (β * ⟪r e, z⟫ + h)) • r e, v⟫ ^ 2 ≤ β ^ 2 * ‖v‖ ^ 2 *
-      (Real.cosh (⟪r e, (2 * β) • z + (1 : ℝ) • w⟫ + 2 * h) +
-        Real.cosh (⟪r e, (2 * β) • z + (-1 : ℝ) • w⟫ + 2 * h)) := fun e => by
-    set y := β * ⟪r e, z⟫ + h with hy
-    set q := ⟪r e, w⟫ with hq
-    have e0 : ⟪r e, v⟫ = ‖v‖ * q := by
-      rw [hq, hw, inner_smul_right, mul_inv_cancel_left₀ hv0.ne']
-    have e1 : ⟪r e, (2 * β) • z + (1 : ℝ) • w⟫ + 2 * h = 2 * y + q := by
-      rw [inner_add_right, inner_smul_right, inner_smul_right]; ring
-    have e2 : ⟪r e, (2 * β) • z + (-1 : ℝ) • w⟫ + 2 * h = 2 * y - q := by
-      rw [inner_add_right, inner_smul_right, inner_smul_right]; ring
-    rw [e1, e2, Real.cosh_add, Real.cosh_sub, inner_smul_left, e0]
-    have h1 : Real.sinh y ^ 2 ≤ Real.cosh (2 * y) := by
-      linarith [Real.cosh_two_mul y, sq_nonneg (Real.cosh y)]
-    have h2 : q ^ 2 ≤ 2 * Real.cosh q := by linarith [Real.one_add_sq_div_two_le_cosh q]
-    calc _ = β ^ 2 * ‖v‖ ^ 2 * (Real.sinh y ^ 2 * q ^ 2) := by simp; ring
-      _ ≤ β ^ 2 * ‖v‖ ^ 2 * (Real.cosh (2 * y) * (2 * Real.cosh q)) := by
-        gcongr
-      _ = _ := by ring
-  calc _ ≤ ∫ e, β ^ 2 * ‖v‖ ^ 2 *
-        (Real.cosh (⟪r e, (2 * β) • z + (1 : ℝ) • w⟫ + 2 * h) +
-          Real.cosh (⟪r e, (2 * β) • z + (-1 : ℝ) • w⟫ + 2 * h)) ∂ν :=
-        integral_mono .of_finite .of_finite hpt
-    _ ≤ β ^ 2 * ‖v‖ ^ 2 * (Real.exp (2 * |h|) * Real.exp (P + P ^ 2 / 2) +
-          Real.exp (2 * |h|) * Real.exp (P + P ^ 2 / 2)) := by
-        rw [integral_const_mul, integral_add .of_finite .of_finite]
-        gcongr
-        · exact hbd 1 (by simp)
-        · exact hbd (-1) (by simp)
-    _ = 2 * β ^ 2 * Real.exp (2 * |h|) * Real.exp (P + P ^ 2 / 2) * ‖v‖ ^ 2 := by ring
-    _ ≤ rowMomentBound β h R * ‖v‖ ^ 2 := by
-        have hR : 0 ≤ |β| * R := mul_nonneg (abs_nonneg _) ((norm_nonneg z).trans hz)
-        rw [rowMomentBound_def, hP]
-        gcongr ?_ * Real.exp ?_ * Real.exp (?_ + ?_ ^ 2 / 2) * _ <;>
-          linarith [abs_nonneg h]
+  have hR : 0 ≤ |β| * R := mul_nonneg (abs_nonneg _) ((norm_nonneg z).trans hz)
+  refine (integral_inner_sinh_smul_pow_le even_two two_ne_zero hr hz v).trans ?_
+  rw [rowMomentBound_def, Nat.factorial_two, Nat.cast_ofNat]
+  gcongr ?_ * Real.exp ?_ * Real.exp (?_ + ?_ ^ 2 / 2) * _ <;> linarith [abs_nonneg h]
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] in
 /-- **The variance of the weight of a random row.** For a probability measure on a set of radius `R`
@@ -294,21 +299,13 @@ theorem integral_sq_variance_cosh_le
     exact (pow_le_pow_left₀ (variance_nonneg _ _) hv 2).trans hCS
   have hz : ∀ᵐ z ∂μ, ∫ e, Real.cosh (β * ⟪r e, z⟫ + h) ^ 4 ∂ν ≤ rowMomentBound β h R := by
     filter_upwards [hR] with z hz
-    have hle : ∀ y : ℝ, Real.cosh y ^ 4 ≤ Real.cosh (4 * y) := fun y => by
-      have h1 : Real.cosh y ^ 2 ≤ Real.cosh (2 * y) := by
-        rw [Real.cosh_two_mul]; linarith [sq_nonneg (Real.sinh y)]
-      have h2 : Real.cosh (2 * y) ^ 2 ≤ Real.cosh (4 * y) := by
-        rw [show 4 * y = 2 * (2 * y) by ring, Real.cosh_two_mul (2 * y)]
-        linarith [sq_nonneg (Real.sinh (2 * y))]
-      calc Real.cosh y ^ 4 = (Real.cosh y ^ 2) ^ 2 := by ring
-        _ ≤ Real.cosh (2 * y) ^ 2 := pow_le_pow_left₀ (sq_nonneg _) h1 2
-        _ ≤ _ := h2
     have hn : ‖(4 * β) • z‖ ≤ 4 * |β| * R + 1 := by
       rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
       linarith [mul_le_mul_of_nonneg_left hz (by positivity : 0 ≤ 4 * |β|)]
     calc _ ≤ ∫ e, Real.cosh (⟪r e, (4 * β) • z⟫ + 4 * h) ∂ν :=
-          integral_mono .of_finite .of_finite fun e => (hle _).trans_eq (by
-            rw [inner_smul_right]; ring_nf)
+          integral_mono .of_finite .of_finite fun e =>
+            (Real.cosh_pow_le_cosh_nat_mul 4 _).trans_eq (by
+            rw [inner_smul_right, Nat.cast_ofNat]; ring_nf)
       _ ≤ Real.exp |4 * h| * Real.exp (‖(4 * β) • z‖ + ‖(4 * β) • z‖ ^ 2 / 2) :=
           integral_cosh_inner_add_le hr _ _
       _ ≤ 1 * Real.exp (4 * |h|) * Real.exp (4 * |β| * R + 1 + (4 * |β| * R + 1) ^ 2 / 2) := by

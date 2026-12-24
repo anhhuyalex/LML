@@ -294,14 +294,10 @@ theorem exists_tendsto_discrete_order_parameter (μ : ProbabilityMeasure (Icc (0
 theorem IsMonotonePath.exists_probabilityMeasure_map_eq {p : ℝ → ℝ} (hp : IsMonotonePath 1 p) :
     ∃ μ : ProbabilityMeasure (Icc (0 : ℝ) 1), (μ : Measure (Icc (0 : ℝ) 1)).map (↑) =
       (volume.restrict (Ioo (0 : ℝ) 1)).map p := by
-  have hae : ∀ᵐ x ∂(volume.restrict (Ioo (0 : ℝ) 1)).map p, x ∈ Icc (0 : ℝ) 1 :=
-    (ae_map_iff hp.aemeasurable measurableSet_Icc).2
-      ((ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc)
   have h := map_comap_subtypeVal (measurableSet_Icc (a := (0 : ℝ)) (b := 1))
     ((volume.restrict (Ioo (0 : ℝ) 1)).map p)
-  rw [Measure.restrict_eq_self_of_ae_mem hae] at h
-  have hprob := (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2
-    (inferInstance : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)))
+  rw [Measure.restrict_eq_self_of_ae_mem hp.ae_map_mem_Icc] at h
+  have hprob := hp.isProbabilityMeasure_map
   rw [← h, Measure.isProbabilityMeasure_map_iff measurable_subtypeVal.aemeasurable] at hprob
   exact ⟨⟨_, hprob⟩, h⟩
 

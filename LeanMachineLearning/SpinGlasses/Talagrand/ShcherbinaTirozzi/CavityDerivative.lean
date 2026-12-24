@@ -256,7 +256,9 @@ private theorem measurable_cavity_coord (i : Fin (N + 1)) :
     Measurable fun σ : ℝ^(N + 1) => σ i := by
   fun_prop
 
-private theorem measurable_cavity_field (t : ℝ) (k : Fin M) :
+/-- The constraint fields of the cavity path are jointly measurable in the disorder and the
+spins. -/
+theorem measurable_cavity_field (t : ℝ) (k : Fin M) :
     Measurable fun q : CavDis[N, M] × ℝ^(N + 1) => cfield[N, t, q.1.2.1, k, q.2] := by
   have hg : ∀ i : Fin (N + 1), Measurable fun q : CavDis[N, M] × ℝ^(N + 1) => q.1.2.1 k i :=
     fun i => (measurable_pi_apply i).comp ((measurable_pi_apply k).comp

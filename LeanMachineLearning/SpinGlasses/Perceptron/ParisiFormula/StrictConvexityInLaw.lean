@@ -150,7 +150,7 @@ local notation "𝓛[" q "]" => Measure.map q (volume.restrict (Ioo (0 : ℝ) 1)
 /-- A value of the distribution function of a path, moved away from `0` by `e`. -/
 private theorem IsMonotonePath.mix_mem_Icc {p : ℝ → ℝ} (hp : IsMonotonePath T p) {e : ℝ}
     (he1 : e ≤ 1) (x : ℝ) : (1 - e) * 𝓛[p].real (Iic x) + e ∈ Icc e 1 := by
-  have := (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance
+  have := hp.isProbabilityMeasure_map
   have h2 : 0 ≤ 1 - e := by linarith
   exact ⟨le_add_of_nonneg_left (mul_nonneg h2 measureReal_nonneg),
     by linarith [mul_le_of_le_one_right h2 (measureReal_le_one (μ := 𝓛[p]) (s := Iic x))]⟩
@@ -162,7 +162,7 @@ private theorem IsMonotonePath.abs_parisiRecursion_mix_sub_le {p : ℝ → ℝ} 
         (fun _ => √(T / N)) 0 -
       parisiRecursion f N (fun j => 𝓛[p].real (Iic (j * (T / N)))) (fun _ => √(T / N)) 0| ≤
     K ^ 2 * T * e / 2 := by
-  have := (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance
+  have := hp.isProbabilityMeasure_map
   have hT0 := hp.nonneg_total
   refine (abs_parisiRecursion_sub_weight_le hf _ (fun j _ => he.trans (hp.mix_mem_Icc he1 _).1)
     (fun j _ => measureReal_nonneg) 0).trans ?_
@@ -253,14 +253,9 @@ theorem monotonePathRecursion_lt_of_map_eq (hf : Differentiable ℝ f)
     (hlaw : 𝓛[q] = ENNReal.ofReal a • 𝓛[p] + ENNReal.ofReal b • 𝓛[p']) (hne : 𝓛[p] ≠ 𝓛[p']) :
     monotonePathRecursion f T q < a * monotonePathRecursion f T p +
       b * monotonePathRecursion f T p' := by
-  have hprob {p : ℝ → ℝ} (hp : IsMonotonePath T p) : IsProbabilityMeasure 𝓛[p] :=
-    (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance
-  have := hprob hq
-  have := hprob hp
-  have := hprob hp'
-  have hsupp {p : ℝ → ℝ} (hp : IsMonotonePath T p) : ∀ᵐ x ∂𝓛[p], x ∈ Icc 0 T :=
-    (ae_map_iff hp.aemeasurable measurableSet_Icc).2
-      ((ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc)
+  have := hq.isProbabilityMeasure_map
+  have := hp.isProbabilityMeasure_map
+  have := hp'.isProbabilityMeasure_map
   have hreal (S : Set ℝ) : 𝓛[q].real S = a * 𝓛[p].real S + b * 𝓛[p'].real S := by
     have h := measureReal_eq_sum_of_eq_sum_smul (μ := 𝓛[q]) (s := .univ) (c := ![a, b])
       (ν := ![𝓛[p], 𝓛[p']]) (S := S) (by simp [Fin.forall_fin_two, ha.le, hb.le])
@@ -276,11 +271,11 @@ theorem monotonePathRecursion_lt_of_map_eq (hf : Differentiable ℝ f)
     exact ⟨(h1 t ⟨le_rfl, htu⟩).1, le_of_forall_lt fun c hc => (le_max_left c t).trans_lt
       (h1 _ ⟨le_max_right _ _, max_lt hc htu⟩).2⟩
   obtain ⟨t, u, d, htu, hd, hle | hle⟩ := exists_forall_mem_Ico_le_cdf_sub hne
-  · obtain ⟨h0, hT⟩ := hsub (hsupp hp) (hsupp hp') htu hd hle
+  · obtain ⟨h0, hT⟩ := hsub hp.ae_map_mem_Icc hp'.ae_map_mem_Icc htu hd hle
     exact monotonePathRecursion_lt_of_forall_mem_Ico hf hD hf' hD₂ hκ h ha hb hab hq hp hp'
       (fun x => hreal _) h0 (sub_pos.2 htu) hd (by linarith) (by
         simpa only [add_sub_cancel, cdf_eq_real] using hle)
-  · obtain ⟨h0, hT⟩ := hsub (hsupp hp') (hsupp hp) htu hd hle
+  · obtain ⟨h0, hT⟩ := hsub hp'.ae_map_mem_Icc hp.ae_map_mem_Icc htu hd hle
     rw [add_comm]
     exact monotonePathRecursion_lt_of_forall_mem_Ico hf hD hf' hD₂ hκ h hb ha
       ((add_comm _ _).trans hab) hq hp' hp (fun x => (hreal _).trans (add_comm _ _)) h0

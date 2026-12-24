@@ -113,15 +113,8 @@ private theorem exp_neg_le_parisiRecursionMean_exp_neg_two_mul_min (h0 : ∀ x, 
     δ (fun _ _ => le_rfl) x
   have h3 := neg_sub_sum_le_parisiRecursion_neg hf hO hE δ hζ x
   have h4 := parisiRecursion_le_add_sum hf hO hE δ hζ x
-  have hpos : 0 < parisiRecursionMean f (fun x => Real.exp (-(2 * min (f x) n))) r ζ δ x := by
-    have h6 := parisiRecursionMean_mono hf hO (A := fun _ => Real.exp (-(2 * n)))
-      (B := fun x => Real.exp (-(2 * min (f x) n))) (D := 1) measurable_const
-      (fun _ => le_rfl) (by fun_prop) (fun x => by
-        rw [abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff]
-        linarith [le_min (h0 x) (n.cast_nonneg (α := ℝ))]) (fun x => Real.exp_le_exp.2 (by
-          linarith [min_le_right (f x) n])) r ζ δ x
-    rw [parisiRecursionMean_const hf hO] at h6
-    exact (Real.exp_pos _).trans_le h6
+  have hpos : 0 < parisiRecursionMean f (fun x => Real.exp (-(2 * min (f x) n))) r ζ δ x :=
+    (Real.exp_pos _).trans_le (exp_neg_le_parisiRecursionMean_exp hf hO hBm hB r ζ δ x)
   exact (Real.le_log_iff_exp_le hpos).1 (le_trans (by linarith) h1)
 
 /-- **The tilted mean of `exp (-2 f)`,** for a nonnegative function `f` in the situation of

@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivativ
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
 # Gaussian averages as functions of the mean and the standard deviation
@@ -62,26 +63,6 @@ theorem norm_integral_comp_mul_add_gaussianReal_sub_le (hf : ∀ y, HasDerivAt f
         exact mul_le_mul_of_nonneg_right (hB s (Ico_subset_Icc_self hs)) (abs_nonneg _)
   simpa using h
 
-/-- The second moment of `t z + a` about `b`, for a standard Gaussian variable `z`. -/
-theorem integral_mul_add_sub_sq_gaussianReal (t a b : ℝ) :
-    ∫ z, (t * z + a - b) ^ 2 ∂gaussianReal 0 1 = t ^ 2 + (a - b) ^ 2 := by
-  have hm : MemLp id 2 (gaussianReal 0 1) := memLp_id_gaussianReal 2
-  have hsq : Integrable (fun z : ℝ => z ^ 2) (gaussianReal 0 1) := hm.integrable_sq
-  have hid : Integrable (fun z : ℝ => z) (gaussianReal 0 1) := hm.integrable (by norm_num)
-  have hvar : ∫ z : ℝ, z ^ 2 ∂gaussianReal 0 1 = 1 := by
-    simpa using integral_pow_add_two_gaussianReal 0
-  have h1 : Integrable (fun z : ℝ => t ^ 2 * z ^ 2) (gaussianReal 0 1) := hsq.const_mul _
-  have h2 : Integrable (fun z : ℝ => 2 * t * (a - b) * z) (gaussianReal 0 1) := hid.const_mul _
-  have h12 : Integrable (fun z : ℝ => t ^ 2 * z ^ 2 + 2 * t * (a - b) * z) (gaussianReal 0 1) :=
-    h1.add h2
-  calc ∫ z, (t * z + a - b) ^ 2 ∂gaussianReal 0 1
-      = ∫ z, (t ^ 2 * z ^ 2 + 2 * t * (a - b) * z + (a - b) ^ 2) ∂gaussianReal 0 1 := by
-        congr 1; funext z; ring
-    _ = _ := by
-        rw [integral_add h12 (integrable_const _), integral_add h1 h2, integral_const_mul,
-          integral_const_mul, hvar, integral_id_gaussianReal]
-        simp
-
 /-- **First-order expansion of a Gaussian average.** If `‖f''‖ ≤ C`, then `𝔼 f (t z + a)` is
 within `C / 2 * (t ^ 2 + (a - b) ^ 2)` of `f b + (a - b) f' b`, for every real `b`. -/
 theorem norm_integral_comp_mul_add_gaussianReal_sub_sub_smul_le [CompleteSpace F]
@@ -124,6 +105,10 @@ theorem norm_integral_comp_mul_add_gaussianReal_sub_sub_smul_le [CompleteSpace F
           (ae_of_all _ fun z => (norm_sub_sub_smul_le_of_norm_deriv_deriv_le
             (fun y _ => (hf y).hasDerivWithinAt) (fun y _ => (hf' y).hasDerivWithinAt)
             fun y _ => hC y).trans_eq (by rw [sq_abs]))
-    _ = _ := by rw [integral_const_mul, integral_mul_add_sub_sq_gaussianReal]
+    _ = _ := by
+        have h := integral_add_mul_sq_gaussianReal (a - b) t 0 1
+        simp only [mul_zero, add_zero, NNReal.coe_one, mul_one] at h
+        rw [integral_const_mul, add_comm (t ^ 2), ← h]
+        simp only [add_comm (a - b), add_sub_assoc]
 
 end ProbabilityTheory

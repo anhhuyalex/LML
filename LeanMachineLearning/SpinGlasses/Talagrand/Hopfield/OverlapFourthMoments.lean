@@ -143,19 +143,6 @@ theorem exists_const_localizedGibbs_pow_four_sub_mean_le :
         rw [add_div]
         gcongr
 
-/-- `D exp (-x / D) √Q ≤ 2 D³ b⁴ / x²` if `Q ≤ b⁸`. -/
-private theorem mul_exp_mul_sqrt_le_div_sq {D x b Q : ℝ} (hD : 0 < D) (hx : 0 < x)
-    (hQ : Q ≤ b ^ 8) : D * Real.exp (-(x / D)) * √Q ≤ 2 * D ^ 3 * b ^ 4 / x ^ 2 := by
-  have h1 : Real.exp (-(x / D)) ≤ 2 * D ^ 2 / x ^ 2 := by
-    have h := Real.pow_div_factorial_le_exp (x / D) (by positivity) 2
-    rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by positivity), inv_div]
-    refine (le_of_eq ?_).trans h
-    norm_num [Nat.factorial]
-    field_simp
-  have h2 : √Q ≤ b ^ 4 := Real.sqrt_le_iff.2 ⟨by positivity, hQ.trans_eq (by ring)⟩
-  calc D * Real.exp (-(x / D)) * √Q ≤ D * (2 * D ^ 2 / x ^ 2) * b ^ 4 := by gcongr
-    _ = _ := by ring
-
 section Transfer
 
 variable {Ω ι κ : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω}
@@ -212,9 +199,11 @@ private theorem integral_integral_pow_four_magnetization_sub_mean_le (k₀ j : �
     ((hgm.sub_const c).pow_const 4).aestronglyMeasurable).2 ?_).trans ?_) (by norm_num)
   · simpa only [hsq] using hint ω c (4 * 2)
   · simp only [hsq]
-    exact add_le_add_right (mul_exp_mul_sqrt_le_div_sq hD (Nat.cast_pos.2 hN0)
-      (integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN0 hpiv hind hlaw hM hA hβ h hgm hg c
-        (j := 2) hN).2) _
+    refine add_le_add_right ?_ _
+    simpa using Real.mul_exp_mul_sqrt_le_div_pow 2 hD (Nat.cast_pos.2 hN0)
+      (by positivity : 0 ≤ (1536 * (1 + |c|)) ^ 4)
+      ((integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN0 hpiv hind hlaw hM hA hβ h hgm hg c
+        (j := 2) hN).2.trans_eq (by ring))
 
 /-- The fourth central moment of a function bounded by one is at most `16`. -/
 private theorem integral_integral_pow_four_sub_mean_le_const {X : Type*} [MeasurableSpace X]

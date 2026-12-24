@@ -332,6 +332,60 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
     exact integral_sub_pow_four_mul_le_of_disorder_growth hK₉ hM hN hk0 hk hf hgrowth
       (by rw [← hL]; exact hmb)
 
+/-- **Concentration of an observable under a random measure driven by the disorder.** The
+probability measures `Γ d` depend on the disorder `d = (g, g₀)`. If the averages `m d = ∫ f ∂(Γ d)`
+have the growth and the derivatives of
+`exists_integral_sub_integral_pow_le_of_disorder_gradient`, and `f` is concentrated around `m d`
+under `Γ d`, then `f` is concentrated around the average of `m`. This gives Theorem 3.1.18 for
+`R_{1,1}` with `Γ d = G d` and for `R_{1,2}` with `Γ d = G d ⊗ G d`. -/
+private theorem exists_integral_integral_sub_pow_le_of_disorder_gradient
+    {K₉ K₁₁ K₁₆ : ℝ} (hK₉ : 0 ≤ K₉) (hK₁₁ : 0 ≤ K₁₁) (hK₁₆ : 0 ≤ K₁₆) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ), M ≤ 10 * N → 4 * k ≤ N →
+      ∀ {X : Type} [MeasurableSpace X] (Γ : Dis[N, M] → Measure X)
+        [∀ d, IsProbabilityMeasure (Γ d)] {f : X → ℝ}, Measurable f →
+      (∀ F : Dis[N, M] → X → ℝ, Measurable (Function.uncurry F) →
+        (∀ d, Integrable (F d) (Γ d)) → Measurable fun d => ∫ p, F d p ∂(Γ d)) →
+      (∀ d, Integrable f (Γ d)) →
+      (∀ d, |∫ p, f p ∂(Γ d)| ≤
+        K₉ * (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / N) →
+      (∀ d Δ : Dis[N, M], ∃ f' : ℝ, HasDerivAt (fun t : ℝ => ∫ p, f p ∂(Γ (d + t • Δ))) f' 0 ∧
+        f' ^ 2 ≤ K₁₆ * ((N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2 +
+          (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ 2 * ‖Matrix.of d.1‖ ^ 2 /
+            (N : ℝ) ^ 4) * ((∑ k, ∑ i, Δ.1 k i ^ 2) + ∑ i, Δ.2 i ^ 2)) →
+      (∀ d, Integrable (fun p => (f p - ∫ q, f q ∂(Γ d)) ^ (2 * k)) (Γ d) ∧
+        ∫ p, (f p - ∫ q, f q ∂(Γ d)) ^ (2 * k) ∂(Γ d) ≤
+          (K₁₁ * k * (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2) ^ k) →
+      Integrable (fun d => ∫ p, (f p - ∫ e, ∫ q, f q ∂(Γ e) ∂law[N, M]) ^ (2 * k) ∂(Γ d))
+          law[N, M] ∧
+        ∫ d, ∫ p, (f p - ∫ e, ∫ q, f q ∂(Γ e) ∂law[N, M]) ^ (2 * k) ∂(Γ d) ∂law[N, M] ≤
+          (K * k / N) ^ k := by
+  obtain ⟨K₁₇, hK₁₇, h317⟩ :=
+    exists_integral_sub_integral_pow_le_of_disorder_gradient K₉ K₁₆ hK₉ hK₁₆
+  refine ⟨4 * (40 * K₁₁ + K₁₇), by positivity,
+    fun N M k hM hk X _ Γ _ f hf hmeas hfi hgrowth hgrad hquench => ?_⟩
+  rcases eq_or_ne k 0 with rfl | hk0
+  · simp
+  have h12 := integral_integral_sub_integral_pow_le_of_radius hK₁₁ hM (by omega) Γ hf hmeas hfi
+    hquench
+  obtain ⟨m, hm⟩ : ∃ m : Dis[N, M] → ℝ, ∀ d, ∫ q, f q ∂(Γ d) = m d := ⟨_, fun _ => rfl⟩
+  have hmm : Measurable m := (funext hm) ▸ hmeas (fun _ => f) (hf.comp measurable_snd) hfi
+  simp only [hm] at hgrowth hgrad hquench h12 ⊢
+  have h17 := h317 N M k hM hk m hmm hgrowth hgrad _ rfl
+  set c : ℝ := ∫ e, m e ∂law[N, M]
+  have hmc : Measurable fun d => ∫ p, (f p - c) ^ (2 * k) ∂(Γ d) :=
+    hmeas (fun _ p => (f p - c) ^ (2 * k)) (((hf.sub_const c).pow_const _).comp measurable_snd)
+      fun d => by
+        simpa only [sub_add_sub_cancel] using (integral_add_pow_two_mul_le (μ := Γ d)
+          (X := fun p => f p - m d) (Y := fun _ => m d - c)
+          (hf.sub_const _).aestronglyMeasurable aestronglyMeasurable_const (hquench d).1
+          (integrable_const _)).1
+  have h := integral_integral_sub_pow_le_of_center (P := law[N, M]) (G := Γ) hf hk0 c hmc
+    (fun d => (hquench d).1) (a := 40 * K₁₁ * k / N) (b := K₁₇ * k / N) (by positivity)
+    (by positivity) h12.1 h12.2 h17.1 h17.2
+  refine ⟨h.1, h.2.trans_eq ?_⟩
+  congr 1
+  ring
+
 /-- **Theorem 3.1.18 (Theorem 3.1.1) for `R_{1,1}`, Eqs. (3.8), (3.57):** for `4 k ≤ N`,
 `ν ((R_{1,1} - ν (R_{1,1})) ^ (2 k)) ≤ (K k / N) ^ k`, where `ν f = 𝔼 ⟨f⟩` and `K` depends only
 on `κ₀, h₀, D`. -/
@@ -353,72 +407,33 @@ theorem exists_integral_shcherbinaTirozzi_selfOverlap_sub_pow_le (κ₀ h₀ D :
   obtain ⟨K₉, hK₉, h319⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ D hκ₀
   obtain ⟨K₁₆, hK₁₆, h316⟩ :=
     exists_hasDerivAt_integral_shcherbinaTirozzi_selfOverlap_line κ₀ h₀ D hκ₀
-  obtain ⟨K₁₇, hK₁₇, h317⟩ :=
-    exists_integral_sub_integral_pow_le_of_disorder_gradient K₉ K₁₆ hK₉ hK₁₆
-  obtain ⟨K₁₂, hK₁₂, h312⟩ :=
-    exists_integral_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le κ₀ h₀ D hκ₀
-  obtain ⟨K₁₁, -, h335⟩ :=
+  obtain ⟨K₁₁, hK₁₁, h335⟩ :=
     exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le κ₀ h₀ D hκ₀
-  refine ⟨4 * (K₁₂ + K₁₇), by positivity, fun N M k κ h u hκ hh hM hk hu hu0 hD hud
-    hD1 hD2 G hG P hP => ?_⟩
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
+  obtain ⟨K, hK, hmain⟩ :=
+    exists_integral_integral_sub_pow_le_of_disorder_gradient hK₉ hK₁₁ hK₁₆
+  refine ⟨K, hK, fun N M k κ h u hκ hh hM hk hu hu0 hD hud hD1 hD2 G hG P hP => ?_⟩
+  subst hP
   have hum := fun k => (hu k).measurable_of_univ
-  have : IsProbabilityMeasure P := by rw [hP]; infer_instance
-  have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d => by
+  have hprob (d : Dis[N, M]) : IsProbabilityMeasure (G d) := by
     rw [hG d]
-    exact isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 hum hu0 d.1 d.2
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  have hN : 1 ≤ N := by omega
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  have hkN : k ≤ N := by omega
-  have hE : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
-      ℝ^N => -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
+    exact isProbabilityMeasure_shcherbinaTirozziGibbs (hκ₀.trans_le hκ) hum hu0 d.1 d.2
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · obtain rfl : k = 0 := by omega
+    simp
+  have hE : Measurable fun p : Dis[N, M] × ℝ^N =>
+      -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
     (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
-  have hRm : Measurable fun σ : ℝ^N => (N : ℝ)⁻¹ * ‖σ‖ ^ 2 := by fun_prop
-  obtain ⟨m, hm⟩ : ∃ m : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ, ∀ d,
-      ∫ τ, (N : ℝ)⁻¹ * ‖τ‖ ^ 2 ∂(G d) = m d := ⟨_, fun _ => rfl⟩
-  have hmm : Measurable m := by
-    have h : Measurable fun d => ∫ τ, (N : ℝ)⁻¹ * ‖τ‖ ^ 2 ∂(G d) := by
-      simp_rw [hG]
-      exact measurable_integral_tilted hE hRm
-    exact (funext hm) ▸ h
-  have hgrowth : ∀ d, |m d| ≤
-      K₉ * (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / N := fun d => by
-    have h1 := (h319 N M 1 κ h u d.1 d.2 hκ hh hM (by omega) hum hu0 hD).2
-    rw [← hG d] at h1
-    simp only [mul_one, pow_one] at h1
-    rw [← hm, abs_of_nonneg (integral_nonneg fun τ =>
-      mul_nonneg (inv_nonneg.2 hN0.le) (sq_nonneg _)), integral_const_mul, div_eq_inv_mul]
-    exact mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 hN0.le)
-  have hgrad : ∀ d Δ : (Fin M → Fin N → ℝ) × (Fin N → ℝ), ∃ f' : ℝ,
-      HasDerivAt (fun t : ℝ => m (d + t • Δ)) f' 0 ∧
-      f' ^ 2 ≤ K₁₆ * ((N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2 +
-        (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ 2 * ‖Matrix.of d.1‖ ^ 2 /
-          (N : ℝ) ^ 4) * ((∑ k, ∑ i, Δ.1 k i ^ 2) + ∑ i, Δ.2 i ^ 2) := fun d Δ => by
-    obtain ⟨f', hf', hb⟩ := h316 N M κ h u d.1 Δ.1 d.2 Δ.2 hκ hh hM hN hu hu0 hD hud
-      hD1 hD2
-    refine ⟨f', hf'.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => ?_), hb⟩
-    refine (hm _).symm.trans ?_
-    rw [hG]
-    rfl
-  have h17 := h317 N M k hM hk m hmm hgrowth hgrad P hP
-  have h12 := h312 N M k κ h u hκ hh hM hkN hu hu0 hD G hG P hP
-  have hfix : ∀ d, Integrable (fun σ => ((N : ℝ)⁻¹ * ‖σ‖ ^ 2 -
-      ∫ τ, (N : ℝ)⁻¹ * ‖τ‖ ^ 2 ∂(G d)) ^ (2 * k)) (G d) := fun d =>
-    (h335 N M k κ h u d.1 d.2 hκ hh hM hkN hu hu0 hD (G d) (hG d)).1
-  set c : ℝ := ∫ e, ∫ τ, (N : ℝ)⁻¹ * ‖τ‖ ^ 2 ∂(G e) ∂P with hc
-  have hcm : c = ∫ e, m e ∂P := by rw [hc]; simp only [hm]
-  have hmc : Measurable fun d => ∫ σ, ((N : ℝ)⁻¹ * ‖σ‖ ^ 2 - c) ^ (2 * k) ∂(G d) := by
-    simp_rw [hG]
-    exact measurable_integral_tilted hE ((hRm.sub_const c).pow_const _)
-  have h := integral_integral_sub_pow_le_of_center (P := P) (G := G)
-    (R := fun σ : ℝ^N => (N : ℝ)⁻¹ * ‖σ‖ ^ 2) hRm hk0 c hmc hfix
-    (a := K₁₂ * k / N) (b := K₁₇ * k / N) (by positivity) (by positivity) h12.1 h12.2
-    (by simpa only [hm, hcm] using h17.1) (by simpa only [hm, hcm] using h17.2)
-  refine ⟨h.1, h.2.trans_eq ?_⟩
-  congr 1
-  ring
+  have hsq (d : Dis[N, M]) := h319 N M 1 κ h u d.1 d.2 hκ hh hM (by omega) hum hu0 hD
+  simp only [← hG, mul_one, pow_one] at hsq
+  refine hmain N M k hM hk G (by fun_prop)
+    (fun F hF _ => by simp only [hG]; exact measurable_integral_tilted_dep hE hF)
+    (fun d => (hsq d).1.const_mul _) (fun d => ?_) (fun d Δ => ?_)
+    fun d => h335 N M k κ h u d.1 d.2 hκ hh hM (by omega) hu hu0 hD (G d) (hG d)
+  · rw [abs_of_nonneg (integral_nonneg fun τ => by positivity), integral_const_mul,
+      div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_left (hsq d).2 (by positivity)
+  · simp only [hG]
+    exact h316 N M κ h u d.1 Δ.1 d.2 Δ.2 hκ hh hM hN hu hu0 hD hud hD1 hD2
 
 /-- **Theorem 3.1.18 (Theorem 3.1.1) for `R_{1,2}`, Eqs. (3.9), (3.58):** for `4 k ≤ N`,
 `ν ((R_{1,2} - ν (R_{1,2})) ^ (2 k)) ≤ (K k / N) ^ k`, where `ν f = 𝔼 ⟨f⟩` and `K` depends only
@@ -442,92 +457,37 @@ theorem exists_integral_shcherbinaTirozzi_overlap_sub_pow_le (κ₀ h₀ D : ℝ
   obtain ⟨K₉, hK₉, h319⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ D hκ₀
   obtain ⟨K₁₆, hK₁₆, h316⟩ :=
     exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line κ₀ h₀ D hκ₀
-  obtain ⟨K₁₇, hK₁₇, h317⟩ :=
-    exists_integral_sub_integral_pow_le_of_disorder_gradient K₉ K₁₆ hK₉ hK₁₆
-  obtain ⟨K₁₂, hK₁₂, h312⟩ :=
-    exists_integral_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le κ₀ h₀ D hκ₀
-  obtain ⟨K₁₁, -, h334⟩ := exists_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le κ₀ h₀ D hκ₀
-  refine ⟨4 * (K₁₂ + K₁₇), by positivity, fun N M k κ h u hκ hh hM hk hu hu0 hD hud
-    hD1 hD2 G hG P hP => ?_⟩
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
+  obtain ⟨K₁₁, hK₁₁, h334⟩ :=
+    exists_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le κ₀ h₀ D hκ₀
+  obtain ⟨K, hK, hmain⟩ :=
+    exists_integral_integral_sub_pow_le_of_disorder_gradient hK₉ hK₁₁ hK₁₆
+  refine ⟨K, hK, fun N M k κ h u hκ hh hM hk hu hu0 hD hud hD1 hD2 G hG P hP => ?_⟩
+  subst hP
   have hum := fun k => (hu k).measurable_of_univ
-  have : IsProbabilityMeasure P := by rw [hP]; infer_instance
-  have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d => by
+  have hprob (d : Dis[N, M]) : IsProbabilityMeasure (G d) := by
     rw [hG d]
-    exact isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 hum hu0 d.1 d.2
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  have hN : 1 ≤ N := by omega
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  have hkN : k ≤ N := by omega
-  have hE : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
-      ℝ^N => -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
+    exact isProbabilityMeasure_shcherbinaTirozziGibbs (hκ₀.trans_le hκ) hum hu0 d.1 d.2
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · obtain rfl : k = 0 := by omega
+    simp
+  have hE : Measurable fun p : Dis[N, M] × ℝ^N =>
+      -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
     (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
-  have hRm : Measurable fun p : ℝ^N × ℝ^N =>
-      (N : ℝ)⁻¹ * ⟪p.1, p.2⟫ := by fun_prop
-  have hnorm : ∀ d, MemLp (fun σ : ℝ^N => σ) 2 (G d) := fun d => by
-    rw [hG d]; exact memLp_id_shcherbinaTirozziGibbs hκ0 hum hu0 d.1 d.2
-  have hbary : ∀ d, ∫ q, (N : ℝ)⁻¹ * ⟪q.1, q.2⟫ ∂((G d).prod (G d)) =
-      (N : ℝ)⁻¹ * ‖∫ σ, σ ∂(G d)‖ ^ 2 := fun d => by
-    have h1 := (hnorm d).integrable one_le_two
-    rw [integral_const_mul, ← real_inner_self_eq_norm_sq]
-    exact congrArg _ (integral_prod_bilin (innerSL ℝ) h1 h1)
-  have hmeas : ∀ F : ℝ^N × ℝ^N → ℝ, Measurable F →
-      (∀ d, Integrable F ((G d).prod (G d))) →
-      Measurable fun d => ∫ p, F p ∂((G d).prod (G d)) := fun F hF hFi => by
-    simp only [hG] at hFi ⊢
-    exact measurable_integral_prod_tilted_dep hE (F := fun _ => F) (hF.comp measurable_snd) hFi
-  have hRi : ∀ d, Integrable (fun p : ℝ^N × ℝ^N =>
-      (N : ℝ)⁻¹ * ⟪p.1, p.2⟫) ((G d).prod (G d)) := fun d =>
-    have h1 := (hnorm d).integrable one_le_two
-    (h1.inner_fst_snd h1).const_mul _
-  obtain ⟨m, hm⟩ : ∃ m : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ, ∀ d,
-      ∫ q, (N : ℝ)⁻¹ * ⟪q.1, q.2⟫ ∂((G d).prod (G d)) = m d := ⟨_, fun _ => rfl⟩
-  have hmm : Measurable m := (funext hm) ▸ hmeas _ hRm hRi
-  have hgrowth : ∀ d, |m d| ≤
-      K₉ * (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / N := fun d => by
-    have h1 := (h319 N M 1 κ h u d.1 d.2 hκ hh hM (by omega) hum hu0 hD).2
-    rw [← hG d] at h1
-    simp only [mul_one, pow_one] at h1
-    rw [← hm, hbary, abs_of_nonneg (mul_nonneg (inv_nonneg.2 hN0.le) (sq_nonneg _)),
-      div_eq_inv_mul]
-    exact mul_le_mul_of_nonneg_left
-      ((sq_norm_integral_le_integral_sq_norm (hnorm d)).trans h1) (inv_nonneg.2 hN0.le)
-  have hgrad : ∀ d Δ : (Fin M → Fin N → ℝ) × (Fin N → ℝ), ∃ f' : ℝ,
-      HasDerivAt (fun t : ℝ => m (d + t • Δ)) f' 0 ∧
-      f' ^ 2 ≤ K₁₆ * ((N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2 +
-        (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ 2 * ‖Matrix.of d.1‖ ^ 2 /
-          (N : ℝ) ^ 4) * ((∑ k, ∑ i, Δ.1 k i ^ 2) + ∑ i, Δ.2 i ^ 2) := fun d Δ => by
-    obtain ⟨f', hf', hb⟩ := h316 N M κ h u d.1 Δ.1 d.2 Δ.2 hκ hh hM hN hu hu0 hD hud
-      hD1 hD2 (fun t => G (d + t • Δ)) fun t => by rw [hG]; rfl
-    exact ⟨f', hf'.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => (hm _).symm), hb⟩
-  have h17 := h317 N M k hM hk m hmm hgrowth hgrad P hP
-  have h12 := h312 N M k κ h u hκ hh hM hkN hu hu0 hD G hG P hP
-  have hfix : ∀ d, Integrable (fun p : ℝ^N × ℝ^N =>
-      ((N : ℝ)⁻¹ * ⟪p.1, p.2⟫ - ∫ q, (N : ℝ)⁻¹ * ⟪q.1, q.2⟫ ∂((G d).prod (G d))) ^ (2 * k))
-      ((G d).prod (G d)) := fun d =>
-    (h334 N M k κ h u d.1 d.2 hκ hh hM hkN hu hu0 hD (G d) (hG d)).1
-  set c : ℝ := ∫ e, ∫ q, (N : ℝ)⁻¹ * ⟪q.1, q.2⟫ ∂((G e).prod (G e)) ∂P with hc
-  have hcm : c = ∫ e, m e ∂P := by rw [hc]; simp only [hm]
-  have hci : ∀ d, Integrable (fun p : ℝ^N × ℝ^N =>
-      ((N : ℝ)⁻¹ * ⟪p.1, p.2⟫ - c) ^ (2 * k)) ((G d).prod (G d)) := fun d => by
-    have h := (integral_add_pow_two_mul_le (μ := (G d).prod (G d))
-      (X := fun p => (N : ℝ)⁻¹ * ⟪p.1, p.2⟫ -
-        ∫ q, (N : ℝ)⁻¹ * ⟪q.1, q.2⟫ ∂((G d).prod (G d)))
-      (Y := fun _ => (∫ q, (N : ℝ)⁻¹ * ⟪q.1, q.2⟫ ∂((G d).prod (G d))) - c)
-      (hRm.sub_const _).aestronglyMeasurable aestronglyMeasurable_const (hfix d)
-      (integrable_const _)).1
-    simpa only [sub_add_sub_cancel] using h
-  have hmc : Measurable fun d => ∫ p, ((N : ℝ)⁻¹ * ⟪p.1, p.2⟫ - c) ^ (2 * k)
-      ∂((G d).prod (G d)) :=
-    hmeas _ ((hRm.sub_const c).pow_const _) hci
-  have h := integral_integral_sub_pow_le_of_center (P := P) (G := fun d => (G d).prod (G d))
-    (R := fun p : ℝ^N × ℝ^N =>
-      (N : ℝ)⁻¹ * ⟪p.1, p.2⟫) hRm hk0 c hmc hfix
-    (a := K₁₂ * k / N) (b := K₁₇ * k / N) (by positivity) (by positivity) h12.1 h12.2
-    (by simpa only [hm, hcm] using h17.1) (by simpa only [hm, hcm] using h17.2)
-  refine ⟨h.1, h.2.trans_eq ?_⟩
-  congr 1
-  ring
+  have hsq (d : Dis[N, M]) := h319 N M 1 κ h u d.1 d.2 hκ hh hM (by omega) hum hu0 hD
+  simp only [← hG, mul_one, pow_one] at hsq
+  have hid (d : Dis[N, M]) : MemLp (fun σ : ℝ^N => σ) 2 (G d) :=
+    (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2 (hsq d).1
+  have h1 (d : Dis[N, M]) := (hid d).integrable one_le_two
+  refine hmain N M k hM hk (fun d => (G d).prod (G d)) (by fun_prop)
+    (fun F hF hFi => by
+      simp only [hG] at hFi ⊢
+      exact measurable_integral_prod_tilted_dep hE hF hFi)
+    (fun d => ((h1 d).inner_fst_snd (h1 d)).const_mul _) (fun d => ?_)
+    (fun d Δ => h316 N M κ h u d.1 Δ.1 d.2 Δ.2 hκ hh hM hN hu hu0 hD hud hD1 hD2
+      (fun t => G (d + t • Δ)) fun t => hG _)
+    fun d => h334 N M k κ h u d.1 d.2 hκ hh hM (by omega) hu hu0 hD (G d) (hG d)
+  rw [integral_const_mul_inner_prod_self (h1 d), abs_of_nonneg (by positivity), div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_left
+    ((sq_norm_integral_le_integral_sq_norm (hid d)).trans (hsq d).2) (by positivity)
 
 end SpinGlasses

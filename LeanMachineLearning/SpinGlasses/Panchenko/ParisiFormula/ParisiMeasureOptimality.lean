@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DistributionFunctionFubini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FirstOrderCondition
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightFunctionTangent
 
@@ -265,7 +266,7 @@ theorem tendsto_parisiFunctionalOfLaw_sub_div (μ ν : Measure (Icc (0 : ℝ) 1)
           ∫ x, parisiPotential f Cz Cy μ x ∂μ) / 2)) := by
   have hprob {e : ℝ} (he : e ∈ Ioo (0 : ℝ) 1) :
       IsProbabilityMeasure (ENNReal.ofReal (1 - e) • μ + ENNReal.ofReal e • ν) :=
-    ⟨by simp [← ENNReal.ofReal_add (sub_nonneg.2 he.2.le) he.1.le]⟩
+    isProbabilityMeasure_mixture (Ioo_subset_Icc_self he)
   have hcz := measurable_variance hzm
   have hμ := (isMonotonePath_quantile μ).comp_monotoneOn hzm hz0
   have h := hμ.tendsto_monotonePathRecursion_sub_div
@@ -293,10 +294,8 @@ theorem tendsto_parisiFunctionalOfLaw_sub_div (μ ν : Measure (Icc (0 : ℝ) 1)
   have hYi (ν : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure ν] :
       Integrable (fun x : Icc (0 : ℝ) 1 => Cy x) ν :=
     (BoundedContinuousFunction.mkOfCompact ⟨_, hCy.domRestrict⟩).integrable ν
-  rw [parisiFunctionalOfLaw_def, parisiFunctionalOfLaw_def, integral_add_measure
-    ((hYi μ).smul_measure ENNReal.ofReal_ne_top) ((hYi ν).smul_measure ENNReal.ofReal_ne_top),
-    integral_smul_measure, integral_smul_measure, ENNReal.toReal_ofReal (sub_nonneg.2 he.2.le),
-    ENNReal.toReal_ofReal he.1.le, smul_eq_mul, smul_eq_mul]
+  rw [parisiFunctionalOfLaw_def, parisiFunctionalOfLaw_def,
+    integral_mixture (Ioo_subset_Icc_self he) (hYi μ) (hYi ν)]
   field [he.1.ne']
 
 /-- The difference quotients of the first variation have a bound that depends on `f` only
@@ -307,8 +306,8 @@ theorem abs_parisiFunctionalOfLaw_sub_div_le {M : ℝ}
     |(parisiFunctionalOfLaw f Cz Cy (ENNReal.ofReal (1 - e) • μ + ENNReal.ofReal e • μ') -
       parisiFunctionalOfLaw f Cz Cy μ) / e| ≤ M + D ^ 2 * Cz 1 := by
   set μe := ENNReal.ofReal (1 - e) • μ + ENNReal.ofReal e • μ'
-  have : IsProbabilityMeasure μe :=
-    ⟨by simp [μe, ← ENNReal.ofReal_add (sub_nonneg.2 he.2.le) he.1.le]⟩
+  have he' := Ioo_subset_Icc_self he
+  have : IsProbabilityMeasure μe := isProbabilityMeasure_mixture he'
   have hi (μ₁ μ₂ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :=
     integrable_parisiPotential hzm hz0 hf hD hf' hD₂ hCy μ₁ μ₂
   have hb (μ₁ μ₂ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :
@@ -320,10 +319,8 @@ theorem abs_parisiFunctionalOfLaw_sub_div_le {M : ℝ}
       ∫ x, parisiPotential f Cz Cy μ₁ x ∂μe =
         (1 - e) * ∫ x, parisiPotential f Cz Cy μ₁ x ∂μ +
           e * ∫ x, parisiPotential f Cz Cy μ₁ x ∂μ' := by
-    rw [integral_add_measure ((hi μ₁ μ).smul_measure ENNReal.ofReal_ne_top)
-      ((hi μ₁ μ').smul_measure ENNReal.ofReal_ne_top), integral_smul_measure, integral_smul_measure,
-      ENNReal.toReal_ofReal (sub_nonneg.2 he.2.le), ENNReal.toReal_ofReal he.1.le, smul_eq_mul,
-      smul_eq_mul]
+    rw [integral_mixture he' (hi μ₁ μ) (hi μ₁ μ')]
+    ring
   have htan (μ₁ μ₂ : Measure (Icc (0 : ℝ) 1)) [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂] :=
     half_integral_parisiPotential_sub_le hzm hz0 hf hD hf' hD₂ hconv hCy μ₁ μ₂
   have h1 := htan μ μe

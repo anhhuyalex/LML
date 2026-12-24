@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 
 /-!
 # The derivative of a Gaussian average in its mean and standard deviation
@@ -20,28 +22,6 @@ public section
 open MeasureTheory
 
 namespace ProbabilityTheory
-
-/-- A function with bounded derivative is integrable along a Gaussian: `z ↦ f (t z + a)`. -/
-theorem integrable_comp_mul_add_gaussianReal_of_hasDerivAt {f f' : ℝ → ℝ}
-    (hf : ∀ x, HasDerivAt f (f' x) x) {C : ℝ} (hC : ∀ x, |f' x| ≤ C) (t a : ℝ) :
-    Integrable (fun z => f (t * z + a)) (gaussianReal 0 1) := by
-  have hfc : Continuous f := continuous_iff_continuousAt.2 fun x => (hf x).continuousAt
-  have hid : Integrable (fun z : ℝ => z) (gaussianReal 0 1) :=
-    (memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable (by simp)
-  have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0)
-  refine (((hid.norm.const_mul |t|).add (integrable_const |a|)).const_mul C |>.add
-    (integrable_const |f 0|)).mono' (by fun_prop) (ae_of_all _ fun z => ?_)
-  have h1 := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (s := Set.univ) (f := f)
-    (fun x _ => (hf x).hasDerivWithinAt) (fun x _ => hC x) convex_univ (Set.mem_univ 0)
-    (Set.mem_univ (t * z + a))
-  rw [sub_zero] at h1
-  have h2 : ‖t * z + a‖ ≤ |t| * ‖z‖ + |a| :=
-    (norm_add_le _ _).trans_eq (by rw [norm_mul, Real.norm_eq_abs t, Real.norm_eq_abs a])
-  have h3 := norm_sub_norm_le (f (t * z + a)) (f 0)
-  have h4 := mul_le_mul_of_nonneg_left h2 hC0
-  simp only [Pi.add_apply]
-  rw [Real.norm_eq_abs (f 0)] at h3
-  linarith
 
 /-- **Joint differentiability of `(a, t) ↦ 𝔼 f (t z + a)`** for `f` with bounded continuous
 derivative. -/
@@ -61,7 +41,9 @@ theorem hasFDerivAt_integral_comp_mul_add_gaussianReal {f f' : ℝ → ℝ}
     refine (hid.norm.mul_const C).mono' (by fun_prop) (ae_of_all _ fun z => ?_)
     rw [norm_mul]
     exact mul_le_mul_of_nonneg_left (hC _) (norm_nonneg _)
-  have hfi := integrable_comp_mul_add_gaussianReal_of_hasDerivAt hf hC p.2 p.1
+  have hfi : Integrable (fun z => f (p.2 * z + p.1)) (gaussianReal 0 1) :=
+    (Differentiable.lipschitzWith_of_abs_deriv_le (fun x => (hf x).differentiableAt) fun x =>
+      (hf x).deriv ▸ hC x).integrable_comp ((hid.const_mul _).add (integrable_const _))
   have hderiv (z : ℝ) (x : ℝ × ℝ) : HasFDerivAt (fun p : ℝ × ℝ => f (p.2 * z + p.1))
       (f' (x.2 * z + x.1) • (z • ContinuousLinearMap.snd ℝ ℝ ℝ + ContinuousLinearMap.fst ℝ ℝ ℝ))
       x := by

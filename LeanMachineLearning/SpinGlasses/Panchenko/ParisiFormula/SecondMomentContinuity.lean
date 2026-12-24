@@ -53,6 +53,23 @@ theorem parisiRecursionMean_const (hf : Measurable f) (hO : f =O[⊤] fun x => 1
       (fun p => δ (p + 1)) (ζ 0) x (δ 0)
     simp [parisiRecursionMean_succ, parisiRecursionMean_const hf hO c r]
 
+/-- A lower bound of a bounded function is a lower bound of its tilted mean. -/
+theorem le_parisiRecursionMean {c : ℝ} (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (hA : Measurable A) (hC : ∀ x, |A x| ≤ C) (hc : ∀ x, c ≤ A x) (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ) :
+    c ≤ parisiRecursionMean f A r ζ δ x :=
+  (parisiRecursionMean_const hf hO c r ζ δ x).symm.trans_le
+    (parisiRecursionMean_mono hf hO measurable_const (fun _ => le_rfl) hA hC hc r ζ δ x)
+
+/-- The tilted mean of `exp B` is at least `exp (-C)` if `|B| ≤ C`. -/
+theorem exp_neg_le_parisiRecursionMean_exp (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (hB : Measurable B) (hC : ∀ x, |B x| ≤ C) (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ) :
+    Real.exp (-C) ≤ parisiRecursionMean f (fun x => Real.exp (B x)) r ζ δ x :=
+  le_parisiRecursionMean hf hO hB.exp (C := Real.exp C)
+    (fun x => by
+      rw [abs_of_pos (Real.exp_pos _)]
+      exact Real.exp_le_exp.2 ((le_abs_self _).trans (hC x)))
+    (fun x => Real.exp_le_exp.2 (abs_le.1 (hC x)).1) r ζ δ x
+
 /-- The change of the recursion under a bounded change `B` of the terminal function is at most the
 logarithm of the tilted mean of `exp B`, for weights in `[0, 1]`. -/
 theorem parisiRecursion_add_sub_le_log_parisiRecursionMean_exp (hf : Measurable f)
@@ -88,13 +105,8 @@ theorem parisiRecursion_add_sub_le_log_parisiRecursionMean_exp (hf : Measurable 
         rw [Real.norm_of_nonneg (Real.exp_pos _).le]
         exact Real.exp_le_exp.2 ((le_abs_self _).trans (hb _)))
     have hpos (y : ℝ) : 0 < parisiRecursionMean f (fun x => Real.exp (B x)) r (fun p => ζ (p + 1))
-        (fun p => δ (p + 1)) y := by
-      have h := parisiRecursionMean_mono hf hO (A := fun _ => Real.exp (-C)) (C := Real.exp (-C))
-        measurable_const (fun _ => (abs_of_pos (Real.exp_pos _)).le) hEm hE
-        (fun x => Real.exp_le_exp.2 (abs_le.1 (hC x)).1) r (fun p => ζ (p + 1))
-          (fun p => δ (p + 1)) y
-      exact (Real.exp_pos (-C)).trans_le
-        ((parisiRecursionMean_const hf hO _ r _ _ _).symm.trans_le h)
+        (fun p => δ (p + 1)) y :=
+      (Real.exp_pos (-C)).trans_le (exp_neg_le_parisiRecursionMean_exp hf hO hB hC r _ _ y)
     rw [parisiRecursion_succ, parisiRecursion_succ, logMeanExp_sub_logMeanExp_eq_tilted
       (fun _ => integrable_comp_gaussianReal_of_isBigO hm' hU' x _)
       (fun _ => integrable_comp_gaussianReal_of_isBigO hm hU x _)
@@ -163,15 +175,8 @@ theorem parisiRecursion_add_mul_sub_mem_Icc (hf : Measurable f) (hO : f =O[⊤] 
         linarith [hsq x]) r ζ δ x
     rw [parisiRecursionMean_add_const_mul hf hO measurable_const (fun _ => le_rfl) hA hC,
       parisiRecursionMean_const hf hO] at h2
-    have h3 : 0 < parisiRecursionMean f (fun x => Real.exp (ε * A x)) r ζ δ x := by
-      have h := parisiRecursionMean_mono hf hO (A := fun _ => Real.exp (-(ε * C)))
-        (C := Real.exp (-(ε * C))) measurable_const (fun _ => (abs_of_pos (Real.exp_pos _)).le)
-        (B := fun x => Real.exp (ε * A x)) (D := Real.exp (ε * C)) (by fun_prop)
-        (fun x => by
-          rw [abs_of_pos (Real.exp_pos _)]
-          exact Real.exp_le_exp.2 ((le_abs_self _).trans (hεA x)))
-        (fun x => Real.exp_le_exp.2 (abs_le.1 (hεA x)).1) r ζ δ x
-      exact (Real.exp_pos _).trans_le ((parisiRecursionMean_const hf hO _ r _ _ _).symm.trans_le h)
+    have h3 : 0 < parisiRecursionMean f (fun x => Real.exp (ε * A x)) r ζ δ x :=
+      (Real.exp_pos _).trans_le (exp_neg_le_parisiRecursionMean_exp hf hO hεm hεA r ζ δ x)
     linarith [Real.log_le_sub_one_of_pos h3]
 
 /-- **The tilted means depend continuously on the weights and on the terminal function,** uniformly

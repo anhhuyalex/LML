@@ -325,7 +325,7 @@ private theorem measureReal_halfspace_le_add_add (ha : Measurable a) {ν : ι �
       ((ha.comp measurable_fst).dotProduct measurable_snd) τ
   have hS := measurableSet_le hm3 (measurable_const (a := q))
   rw [← hΦ.measureReal_preimage hS.nullMeasurableSet]
-  refine (measureReal_prod_le_add (hΦ.measurable hS) _ hp fun w hw => ?_).trans
+  refine (measureReal_prod_le_add (hΦ.measurable hS).nullMeasurableSet _ hp fun w hw => ?_).trans
     (add_le_add_left ((measureReal_union_le _ _).trans (add_le_add h1 hfix)) p)
   simp only [mem_union, mem_ofPred_eq, mem_preimage, not_or, not_lt, not_le] at hw
   refine measureReal_section_le ha hB1 hνB hc hν1 hν2 hG hβ hP hw.1 ?_ hτ

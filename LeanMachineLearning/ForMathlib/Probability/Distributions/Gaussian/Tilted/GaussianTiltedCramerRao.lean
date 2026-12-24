@@ -24,6 +24,8 @@ comparable to `cosh a` and `(cosh a)⁻¹`.
 
 ## Main results
 
+* `ProbabilityTheory.memLp_tilted_gaussianReal_of_isBigO`: a function of polynomial growth has all
+  moments for `ν`.
 * `ProbabilityTheory.integral_sub_deriv_mul_tilted_gaussianReal`: the integration by parts for `ν`.
 * `ProbabilityTheory.sq_integral_deriv_tilted_gaussianReal_le_mul_variance`: the lower bound of the
   variance.
@@ -43,31 +45,23 @@ namespace ProbabilityTheory
 
 variable {F A : ℝ → ℝ} {C D D₂ : ℝ}
 
+/-- A function of polynomial growth has all moments for a Gaussian measure that is tilted by a
+function with a bounded derivative. -/
+theorem memLp_tilted_gaussianReal_of_isBigO (hF : Differentiable ℝ F)
+    (hD : ∀ x, |deriv F x| ≤ D) (hA : Measurable A) {k : ℕ} (hO : A =O[⊤] fun x => (1 + |x|) ^ k)
+    {p : ℕ} (hp : p ≠ 0) : MemLp A p ((gaussianReal 0 1).tilted F) := by
+  rw [← integrable_norm_rpow_iff hA.aestronglyMeasurable (Nat.cast_ne_zero.2 hp)
+    (ENNReal.natCast_ne_top p)]
+  simp only [ENNReal.toReal_natCast, Real.rpow_natCast]
+  refine integrable_tilted_gaussianReal_of_isBigO_pow hF hD (by fun_prop) (k := k * p) ?_
+  simpa only [pow_mul] using hO.norm_left.pow p
+
 /-- A function of linear growth is square integrable for a Gaussian measure that is tilted by a
 function with a bounded derivative. -/
 theorem memLp_two_tilted_gaussianReal_of_isBigO (hF : Differentiable ℝ F)
     (hD : ∀ x, |deriv F x| ≤ D) (hA : Measurable A) (hO : A =O[⊤] fun x => 1 + |x|) :
-    MemLp A 2 ((gaussianReal 0 1).tilted F) := by
-  have hFO := (hF.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
-  have hFm := hF.continuous.measurable
-  obtain ⟨C, hC, h⟩ := hO.exists_abs_le_one_add_abs
-  have hi := integrable_exp_mul_comp_gaussianReal_of_isBigO (U := fun x => F x + (1 + |x|))
-    (by fun_prop) (hFO.add (isBigO_refl _ _)) 1 0 1
-  rw [memLp_two_iff_integrable_sq hA.aestronglyMeasurable,
-    integrable_tilted_iff (integrable_exp_gaussianReal_of_abs_deriv_le hF hD)]
-  refine (hi.const_mul (2 * C ^ 2)).mono' (Measurable.aestronglyMeasurable (by fun_prop))
-    (ae_of_all _ fun y => ?_)
-  rw [smul_eq_mul, Real.norm_of_nonneg (by positivity)]
-  simp only [one_mul, zero_add, Real.exp_add (F y)]
-  have h1 : (1 + |y|) ^ 2 ≤ 2 * Real.exp (1 + |y|) := by
-    linarith [Real.quadratic_le_exp_of_nonneg (by positivity : 0 ≤ 1 + |y|), abs_nonneg y]
-  have h2 : A y ^ 2 ≤ C ^ 2 * (1 + |y|) ^ 2 := by
-    rw [← mul_pow, ← sq_abs (A y)]
-    exact pow_le_pow_left₀ (abs_nonneg _) (h y) 2
-  calc Real.exp (F y) * A y ^ 2 ≤ Real.exp (F y) * (C ^ 2 * (2 * Real.exp (1 + |y|))) := by
-        gcongr
-        exact h2.trans (by gcongr)
-    _ = 2 * C ^ 2 * (Real.exp (F y) * Real.exp (1 + |y|)) := by ring
+    MemLp A 2 ((gaussianReal 0 1).tilted F) :=
+  memLp_tilted_gaussianReal_of_isBigO hF hD hA (k := 1) (by simpa using hO) two_ne_zero
 
 /-- **Integration by parts for a tilted Gaussian measure:** `∫ (y - F' y) A y = ∫ A' y` for the
 measure with the density `exp F`, up to normalization, and a function `A` with a bounded

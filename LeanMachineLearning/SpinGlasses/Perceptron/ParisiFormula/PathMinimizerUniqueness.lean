@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConvexityInLaw
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StrictConvexityInLaw
@@ -46,19 +47,14 @@ variable {T P : ℝ} {V : (ℝ → ℝ) → ℝ}
 theorem IsMonotonePath.exists_map_eq_add {p p' : ℝ → ℝ} (hp : IsMonotonePath T p)
     (hp' : IsMonotonePath T p') {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
     ∃ q, IsMonotonePath T q ∧ 𝓛[q] = ENNReal.ofReal a • 𝓛[p] + ENNReal.ofReal b • 𝓛[p'] := by
-  have hprob {p : ℝ → ℝ} (hp : IsMonotonePath T p) : IsProbabilityMeasure 𝓛[p] :=
-    (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance
-  have hsupp {p : ℝ → ℝ} (hp : IsMonotonePath T p) : ∀ᵐ x ∂𝓛[p], x ∈ Icc 0 T :=
-    (ae_map_iff hp.aemeasurable measurableSet_Icc).2
-      ((ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc)
-  have := hprob hp
-  have := hprob hp'
+  have := hp.isProbabilityMeasure_map
+  have := hp'.isProbabilityMeasure_map
   have : IsProbabilityMeasure (ENNReal.ofReal a • 𝓛[p] + ENNReal.ofReal b • 𝓛[p']) :=
-    ⟨by simp [← ENNReal.ofReal_add ha hb, hab]⟩
+    isProbabilityMeasure_ofReal_smul_add ha hb hab
   obtain ⟨q, hq, hqT, h⟩ := exists_monotoneOn_map_restrict_Ioo_eq
     (ν := ENNReal.ofReal a • 𝓛[p] + ENNReal.ofReal b • 𝓛[p']) (a := 0) (b := T)
-    (ae_add_measure_iff.2 ⟨Measure.ae_smul_measure (hsupp hp) _,
-      Measure.ae_smul_measure (hsupp hp') _⟩)
+    (ae_add_measure_iff.2 ⟨Measure.ae_smul_measure hp.ae_map_mem_Icc _,
+      Measure.ae_smul_measure hp'.ae_map_mem_Icc _⟩)
   exact ⟨q, ⟨hq, hqT⟩, h⟩
 
 /-- **Two minimizers are equal almost everywhere.** Let `V` be strictly convex at the midpoint of

@@ -25,6 +25,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductExpansi
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductOfWeightedSums
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductPerturbation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.QuarticSignProd
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RangeBlocks
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RelationFibers
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.SortedPairs
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
@@ -670,6 +671,7 @@ public import LeanMachineLearning.ForMathlib.Numerics.Interval.LogGaussianCdf
 public import LeanMachineLearning.ForMathlib.Numerics.Interval.LogOneAddExp
 public import LeanMachineLearning.ForMathlib.Order.ApproximateMinimax
 public import LeanMachineLearning.ForMathlib.Order.ConditionallyCompleteLattice.Absorption
+public import LeanMachineLearning.ForMathlib.Order.Filter.CountablyGeneratedReduction
 public import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 public import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 public import LeanMachineLearning.ForMathlib.Order.Filter.UltrafilterChoice
@@ -681,6 +683,7 @@ public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Nat
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 public import LeanMachineLearning.ForMathlib.Order.MonotoneMaximizer
+public import LeanMachineLearning.ForMathlib.Order.MonotoneOnNat
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.Bayes.Estimation
@@ -1115,6 +1118,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSt
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDensityDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDifferenceComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
@@ -1310,6 +1314,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageR
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RademacherGeneralization
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaInnerProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RidgeCovarianceBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
@@ -1829,6 +1834,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.Integrabl
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableStepPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LastSpinExchangeability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LimitingOverlapMinimizer
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LowerBoundFromTangents
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MassTransfer
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula

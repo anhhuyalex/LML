@@ -519,11 +519,15 @@ theorem interpFieldAvg_partialOverlap_step (hu : Continuous u) {B : ℝ} (hB : �
       interpFieldAvg u M s q r (fun τ : Fin 2 → Fin (N + 1) → ℤˣ =>
         partialOverlap q (Finset.Ici m) (τ 0) (τ 1) ^ (2 * k)) ≤
         (64 * (k : ℝ) / ((N : ℝ) + 1)) ^ k) :
-    let V (m : Fin (N + 1)) := interpFieldAvg u M s q r (fun τ : Fin 2 → Fin (N + 1) → ℤˣ =>
-      partialOverlap q (Finset.Ici m) (τ 0) (τ 1) ^ (2 * k + 2))
-    V n.castSucc ≤ (1 / 4) * V n.castSucc + (1 / 4) * V 0 +
-      (1 / 2) * (64 * ((k : ℝ) + 1) / ((N : ℝ) + 1)) ^ (k + 1) := by
-  intro V
+    interpFieldAvg u M s q r (fun τ : Fin 2 → Fin (N + 1) → ℤˣ =>
+        partialOverlap q (Finset.Ici n.castSucc) (τ 0) (τ 1) ^ (2 * k + 2)) ≤
+      (1 / 4) * interpFieldAvg u M s q r (fun τ : Fin 2 → Fin (N + 1) → ℤˣ =>
+          partialOverlap q (Finset.Ici n.castSucc) (τ 0) (τ 1) ^ (2 * k + 2)) +
+        (1 / 4) * interpFieldAvg u M s q r (fun τ : Fin 2 → Fin (N + 1) → ℤˣ =>
+          partialOverlap q (Finset.Ici 0) (τ 0) (τ 1) ^ (2 * k + 2)) +
+        (1 / 2) * (64 * ((k : ℝ) + 1) / ((N : ℝ) + 1)) ^ (k + 1) := by
+  let V (m : Fin (N + 1)) := interpFieldAvg u M s q r (fun τ : Fin 2 → Fin (N + 1) → ℤˣ =>
+    partialOverlap q (Finset.Ici m) (τ 0) (τ 1) ^ (2 * k + 2))
   have hum : Measurable u := hu.measurable
   have hBle : ∀ x, u x ≤ B := fun x => (le_abs_self _).trans (hB x)
   have hqm : q ∈ Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r

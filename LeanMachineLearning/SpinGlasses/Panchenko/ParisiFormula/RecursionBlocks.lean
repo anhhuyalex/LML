@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Order.MonotoneOnNat
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionDerivativeIncrement
 
 /-!
@@ -33,11 +34,6 @@ namespace SpinGlasses
 
 variable {f A : ℝ → ℝ} {C D : ℝ}
 
-private theorem le_of_forall_le_succ {b : ℕ → ℕ} {r : ℕ} (hb : ∀ p < r, b p ≤ b (p + 1)) {p q : ℕ}
-    (hpq : p ≤ q) (hq : q ≤ r) : b p ≤ b q :=
-  Nat.le_induction (fun _ => le_rfl) (fun n _ ih hn => (ih (by omega)).trans (hb n (by omega))) q
-    hpq hq
-
 /-- The variance of a block, as a sum from the start of the block. -/
 private theorem sum_range_sub_eq {δ δ' : ℕ → ℝ} {a b p : ℕ}
     (h : ∑ q ∈ Finset.Ico a b, δ' q ^ 2 = δ p ^ 2) :
@@ -59,7 +55,8 @@ theorem parisiRecursion_eq_of_blocks (hf : Measurable f) (hO : f =O[⊤] fun x =
       (fun p hp => by simpa only [add_comm 1] using hζ (p + 1) (by omega))
       fun p hp => by simpa only [add_comm 1] using hδ (p + 1) (by omega)
     have h1 : b 0 ≤ b 1 := hb 0 r.succ_pos
-    have h2 : b 1 ≤ b (r + 1) := le_of_forall_le_succ hb r.succ_pos le_rfl
+    have h2 : b 1 ≤ b (r + 1) :=
+      monotoneOn_nat_Iic_of_le_succ hb r.succ_pos (Set.mem_Iic.2 le_rfl) r.succ_pos
     have hζ0 (p : ℕ) (hp : p < b 1 - b 0) : ζ' (b 0 + p) = ζ 0 :=
       hζ 0 r.succ_pos _ (Finset.mem_Ico.2 ⟨by omega, by rw [zero_add]; omega⟩)
     rw [show b (r + 1) - b 0 = (b 1 - b 0) + (b (r + 1) - b 1) by omega]
@@ -90,7 +87,8 @@ theorem parisiRecursionMean_eq_of_blocks (hf : Measurable f) (hO : f =O[⊤] fun
     have hU := parisiRecursion_eq_of_blocks hf hO (b := fun p => b (p + 1))
       (ζ := fun p => ζ (1 + p)) (δ := fun p => δ (1 + p)) hb' hζ' hδ'
     have h1 : b 0 ≤ b 1 := hb 0 r.succ_pos
-    have h2 : b 1 ≤ b (r + 1) := le_of_forall_le_succ hb r.succ_pos le_rfl
+    have h2 : b 1 ≤ b (r + 1) :=
+      monotoneOn_nat_Iic_of_le_succ hb r.succ_pos (Set.mem_Iic.2 le_rfl) r.succ_pos
     have hζ0 (p : ℕ) (hp : p < b 1 - b 0) : ζ' (b 0 + p) = ζ 0 :=
       hζ 0 r.succ_pos _ (Finset.mem_Ico.2 ⟨by omega, by rw [zero_add]; omega⟩)
     rw [show b (r + 1) - b 0 = (b 1 - b 0) + (b (r + 1) - b 1) by omega]

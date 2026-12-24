@@ -215,18 +215,7 @@ private theorem parisiRecursion_combination_add_mul_sub_le (hf : Differentiable 
     linear_combination -ζ p * hab
   have e2 (p : ℕ) : ζ' p - (a * ζ p + b * ζ' p) = -a * (ζ p - ζ' p) := by
     linear_combination -ζ' p * hab
-  have hE : a * ∑ p ∈ Finset.range r, (a * ζ p + b * ζ' p) ^ 2 / (2 * ζ p) * (δ p ^ 4 * L ^ 2) +
-      b * ∑ p ∈ Finset.range r, (a * ζ p + b * ζ' p) ^ 2 / (2 * ζ' p) * (δ p ^ 4 * L ^ 2) ≤
-        ∑ p ∈ Finset.range r, (a / (2 * ζ p) + b / (2 * ζ' p)) * (δ p ^ 4 * L ^ 2) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_le_sum fun p hp => ?_
-    have hp := Finset.mem_range.1 hp
-    have h4 : (a * ζ p + b * ζ' p) ^ 2 ≤ 1 := pow_le_one₀ (hz p hp).1 (hz p hp).2
-    have h5 : 0 ≤ (a / (2 * ζ p) + b / (2 * ζ' p)) * (δ p ^ 4 * L ^ 2) := by
-      have := (hζ p hp).1; have := (hζ' p hp).1
-      positivity
-    refine (le_of_eq ?_).trans (mul_le_of_le_one_left h5 h4)
-    ring
+  have hE := sum_error_combination_le (L := L) ha hb hab δ hζ hζ'
   simp only [e1, e2, sub_self, mul_zero, add_zero, mul_assoc, mul_div_assoc, ← Finset.mul_sum,
     neg_sq] at h3 hE ⊢
   set U := parisiRecursion f r (fun p => a * ζ p + b * ζ' p) δ y

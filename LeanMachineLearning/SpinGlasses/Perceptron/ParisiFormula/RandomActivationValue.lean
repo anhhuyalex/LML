@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.InfimumBelowOne
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.IntegrableStepPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
+import TauCeti.Probability.Distributions.Chi.Gaussian
 
 /-!
 # The variational value for patterns with random activation functions
@@ -17,8 +19,24 @@ where the types `θ` are independent with a common law `ν`. In the variational 
 of this formula is `SpinGlasses.randomPerceptronParisiValue ν f α`. For a constant family `f` it is
 the value `SpinGlasses.perceptronParisiValue f α` of the perceptron with one activation function.
 
+The integrability conditions for the Parisi formula are: `f θ (G)` is integrable over `(θ, G)`,
+`exp f θ (G)` is integrable over `G` for almost every `θ`, and `log 𝔼_G exp f θ (G)` is integrable
+over `θ`. Under these conditions the quenched and the annealed bounds of the variational value are
+finite. No exponential moment over `θ` is needed.
+
+## Main definitions
+
+* `SpinGlasses.randomPerceptronParisiValue`: the variational value.
+* `SpinGlasses.IsIntegrableActivation`: the integrability conditions.
+
 ## Main results
 
+* `SpinGlasses.IsIntegrableActivation.of_abs_le`,
+  `SpinGlasses.IsIntegrableActivation.of_abs_le_add_mul_abs`,
+  `SpinGlasses.IsIntegrableActivation.of_lipschitzWith`: bounded functions, linear growth, and a
+  common Lipschitz constant.
+* `SpinGlasses.IsIntegrableActivation.coe_randomPerceptronParisiValue`: the variational value is
+  finite, and it is the infimum in `[-∞, ∞]`.
 * `SpinGlasses.randomPerceptronParisiValue_const`: the case of one activation function.
 * `SpinGlasses.randomPerceptronParisiValue_map`: the value depends only on the law of `f θ`.
 * `SpinGlasses.iInf_isStepPath_lt_one_eq_random`,
@@ -35,7 +53,8 @@ the value `SpinGlasses.perceptronParisiValue f α` of the perceptron with one ac
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
+open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set Function
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -57,7 +76,7 @@ theorem randomPerceptronParisiValue_const (ν : Measure Θ) [IsProbabilityMeasur
   simp only [randomPerceptronParisiValue_def, integral_const, probReal_univ, one_smul,
     perceptronParisiValue_def]
 
-variable {ν : Measure Θ} {f : Θ → ℝ → ℝ} {C α : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
+variable {ν : Measure Θ} {f : Θ → ℝ → ℝ} {B C α : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
 
 /-- The variational value depends only on the law of the activation function: it does not change if
 the type is a finite label `τ θ`, and the activation function depends only on the label. -/
@@ -69,6 +88,135 @@ theorem randomPerceptronParisiValue_map {T : Type*} [Countable T] [MeasurableSpa
   congr! 5
   exact integral_map hτ.aemeasurable (measurable_of_countable _).aestronglyMeasurable
 
+/-! ### The integrability conditions -/
+
+/-- **The integrability conditions for random activation functions.** For the law `ν` of the types
+and a standard Gaussian variable `G`, the function `f θ (G)` is integrable over `(θ, G)`, the
+function `exp f θ (G)` is integrable over `G` for almost every type `θ`, and the annealed value
+`log 𝔼_G exp f θ (G)` is integrable over `θ`. -/
+structure IsIntegrableActivation (ν : Measure Θ) (f : Θ → ℝ → ℝ) : Prop where
+  /-- The activation function is a jointly measurable function of the type and of the field. -/
+  measurable : Measurable (uncurry f)
+  /-- The activation function is integrable over the type and the field. -/
+  integrable : Integrable (uncurry f) (ν.prod (gaussianReal 0 1))
+  /-- The exponential of the activation function has a finite mean for almost every type. -/
+  ae_integrable_exp : ∀ᵐ θ ∂ν, Integrable (fun y => Real.exp (f θ y)) (gaussianReal 0 1)
+  /-- The annealed value is integrable over the types. -/
+  integrable_log : Integrable (fun θ => Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1)) ν
+
+namespace IsIntegrableActivation
+
+/-- Bounded activation functions satisfy the integrability conditions. -/
+theorem of_abs_le [IsProbabilityMeasure ν] (hf : Measurable (uncurry f))
+    (hB : ∀ θ x, |f θ x| ≤ B) : IsIntegrableActivation ν f where
+  measurable := hf
+  integrable := .of_bound hf.aestronglyMeasurable B (ae_of_all _ fun _ => hB _ _)
+  ae_integrable_exp := ae_of_all _ fun θ => .of_bound
+    hf.of_uncurry_left.exp.aestronglyMeasurable (Real.exp B) (ae_of_all _ fun y => by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact Real.exp_le_exp.2 (le_of_abs_le (hB θ y)))
+  integrable_log := .of_bound
+    (hf.exp.stronglyMeasurable.integral_prod_right').measurable.log.aestronglyMeasurable B
+      (ae_of_all _ fun θ => abs_log_integral_exp_le_of_ae_abs_le hf.of_uncurry_left.aemeasurable
+        (ae_of_all _ (hB θ)))
+
+/-- **The case of linear growth.** Let `|f θ y| ≤ k θ + L θ |y|`, where `k` is integrable and `L` is
+square integrable. Then the integrability conditions hold. A constant `L` is the case of a common
+Lipschitz constant and an integrable value at `0`. -/
+theorem of_abs_le_add_mul_abs [IsProbabilityMeasure ν] (hf : Measurable (uncurry f))
+    {k L : Θ → ℝ} (hk : Integrable k ν) (hL : MemLp L 2 ν)
+    (hfL : ∀ θ y, |f θ y| ≤ k θ + L θ * |y|) :
+    IsIntegrableActivation ν f := by
+  have hexp (θ : Θ) : Integrable (fun y => Real.exp (k θ + L θ * |y|)) (gaussianReal 0 1) := by
+    simpa only [Real.exp_add] using (integrable_exp_mul_abs_gaussianReal (L θ)).const_mul _
+  have hfθ (θ : Θ) : Integrable (fun y => Real.exp (f θ y)) (gaussianReal 0 1) :=
+    (hexp θ).mono' hf.of_uncurry_left.exp.aestronglyMeasurable (ae_of_all _ fun y => by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+      exact Real.exp_le_exp.2 (le_of_abs_le (hfL θ y)))
+  have hbound : Integrable (fun z : Θ × ℝ => k z.1 + L z.1 * |z.2|) (ν.prod (gaussianReal 0 1)) :=
+    (hk.comp_fst _).add ((hL.integrable one_le_two).mul_prod integrable_abs_id_gaussianReal)
+  have hi : Integrable (uncurry f) (ν.prod (gaussianReal 0 1)) :=
+    hbound.mono' hf.aestronglyMeasurable (ae_of_all _ fun z => hfL z.1 z.2)
+  refine ⟨hf, hi, ae_of_all _ hfθ, ?_⟩
+  refine (hi.integral_prod_left.abs.add ((hk.add (hL.integrable_sq.div_const 2)).add
+    (integrable_const (Real.log 2))).abs).mono' (hf.exp.stronglyMeasurable.integral_prod_right'
+      (ν := gaussianReal 0 1)).measurable.log.aestronglyMeasurable ?_
+  filter_upwards [hi.prod_right_ae] with θ hθ
+  have h1 : ∫ y, f θ y ∂gaussianReal 0 1 ≤ Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) :=
+    integral_le_log_integral_exp hθ (hfθ θ)
+  have h2 : Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) ≤
+      k θ + L θ ^ 2 / 2 + Real.log 2 := by
+    refine (Real.log_le_log (integral_exp_pos (hfθ θ)) ((integral_mono (hfθ θ) (hexp θ) fun y =>
+      Real.exp_le_exp.2 (le_of_abs_le (hfL θ y))).trans ?_)).trans_eq
+        (Real.log_exp (k θ + L θ ^ 2 / 2 + Real.log 2))
+    simp only [Real.exp_add, integral_const_mul, Real.exp_log two_pos,
+      TauCeti.Probability.integral_exp_mul_abs_gaussianReal, mul_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+    rw [mul_comm (Real.exp _) 2]
+    exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (Real.exp_pos _).le (cdf_le_one _ _))
+      two_pos.le
+  exact (abs_le_max_abs_abs h1 h2).trans (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+
+/-- **A common Lipschitz constant** and an integrable value at `0` imply the integrability
+conditions. -/
+theorem of_lipschitzWith [IsProbabilityMeasure ν] (hf : Measurable (uncurry f)) {K : ℝ≥0}
+    (hK : ∀ θ, LipschitzWith K (f θ)) (h0 : Integrable (fun θ => f θ 0) ν) :
+    IsIntegrableActivation ν f :=
+  of_abs_le_add_mul_abs hf h0.abs (memLp_const (K : ℝ)) fun θ y => by
+    have h := (hK θ).dist_le_mul y 0
+    rw [Real.dist_eq, Real.dist_eq, sub_zero] at h
+    linarith [abs_sub_abs_le_abs_sub (f θ y) (f θ 0)]
+
+/-- For almost every type, the value of every step path lies between the mean of `f θ` and the
+annealed value. -/
+theorem ae_stepPathRecursion_mem_Icc [SFinite ν] (h : IsIntegrableActivation ν f) :
+    ∀ᵐ θ ∂ν, ∀ (k : ℕ) (ζ q : ℕ → ℝ), IsStepPath k ζ q → q k ≤ 1 →
+      stepPathRecursion (f θ) 1 k ζ q ∈ Set.Icc (∫ y, f θ y ∂gaussianReal 0 1)
+        (Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1)) := by
+  filter_upwards [h.integrable.prod_right_ae, h.ae_integrable_exp] with θ h1 h2 k ζ q hq hq1
+  simpa using stepPathRecursion_mem_Icc_of_integrable h.measurable.of_uncurry_left (T := 1)
+    (by simpa using h1) (by simpa using h2) hq hq1
+
+/-- The value of a step path is an integrable function of the type. -/
+theorem integrable_stepPathRecursion [SFinite ν] (h : IsIntegrableActivation ν f)
+    (hq : IsStepPath k ζ q) (hq1 : q k ≤ 1) :
+    Integrable (fun θ => stepPathRecursion (f θ) 1 k ζ q) ν := by
+  refine (h.integrable.integral_prod_left.abs.add h.integrable_log.abs).mono'
+    (measurable_stepPathRecursion_left h.measurable _ _ _ _).aestronglyMeasurable ?_
+  filter_upwards [h.ae_stepPathRecursion_mem_Icc] with θ hθ
+  exact (abs_le_max_abs_abs (hθ k ζ q hq hq1).1 (hθ k ζ q hq hq1).2).trans
+    (max_le_add_of_nonneg (abs_nonneg _) (abs_nonneg _))
+
+/-- A lower bound of the first term of the variational formula for all step paths. -/
+theorem mul_integral_le_mul_integral_stepPathRecursion [SFinite ν]
+    (h : IsIntegrableActivation ν f) (hα : 0 ≤ α) (k : ℕ) (ζ q : ℕ → ℝ) (hq : IsStepPath k ζ q)
+    (hq1 : q k ≤ 1) : α * ∫ θ, ∫ y, f θ y ∂gaussianReal 0 1 ∂ν ≤
+      α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν :=
+  mul_le_mul_of_nonneg_left (integral_mono_ae h.integrable.integral_prod_left
+    (h.integrable_stepPathRecursion hq hq1)
+    (h.ae_stepPathRecursion_mem_Icc.mono fun _ hθ => (hθ k ζ q hq hq1).1)) hα
+
+/-- **The variational value is finite** under the integrability conditions: it is equal to the
+infimum in `[-∞, ∞]`. -/
+theorem coe_randomPerceptronParisiValue [SFinite ν] (h : IsIntegrableActivation ν f)
+    (hα : 0 ≤ α) : (randomPerceptronParisiValue ν f α : EReal) =
+      ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
+        ((α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν : ℝ) : EReal) +
+          isingEntropy (stepPath k ζ q) :=
+  coe_isingParisiValue (h.mul_integral_le_mul_integral_stepPathRecursion hα)
+
+/-- **The quenched and the annealed bound of the variational value.** -/
+theorem randomPerceptronParisiValue_mem_Icc [SFinite ν] (h : IsIntegrableActivation ν f)
+    (hα : 0 ≤ α) : randomPerceptronParisiValue ν f α ∈
+      Set.Icc (α * ∫ θ, ∫ y, f θ y ∂gaussianReal 0 1 ∂ν)
+        (α * ∫ θ, Real.log (∫ y, Real.exp (f θ y) ∂gaussianReal 0 1) ∂ν) := by
+  simp only [← stepPathRecursion_zero_path]
+  exact isingParisiValue_mem_Icc (h.mul_integral_le_mul_integral_stepPathRecursion hα)
+
+end IsIntegrableActivation
+
+/-! ### Uniformly bounded activation functions -/
+
 /-- A common bound of the activation functions is a bound of the mean value of every path. -/
 theorem abs_integral_stepPathRecursion_le [IsProbabilityMeasure ν] (hf : ∀ θ, Measurable (f θ))
     (hC : ∀ θ x, |f θ x| ≤ C) (T : ℝ) (k : ℕ) (ζ q : ℕ → ℝ) :
@@ -76,17 +224,6 @@ theorem abs_integral_stepPathRecursion_le [IsProbabilityMeasure ν] (hf : ∀ θ
   simpa using norm_integral_le_of_norm_le_const (μ := ν)
     (f := fun θ => stepPathRecursion (f θ) T k ζ q)
     (ae_of_all _ fun θ => abs_stepPathRecursion_le (hf θ) (hC θ) T k ζ q)
-
-/-- **The variational value is finite** for uniformly bounded activation functions: it is equal to
-the infimum in `[-∞, ∞]`. -/
-theorem coe_randomPerceptronParisiValue [IsProbabilityMeasure ν] (hf : ∀ θ, Measurable (f θ))
-    (hC : ∀ θ x, |f θ x| ≤ C) (hα : 0 ≤ α) :
-    (randomPerceptronParisiValue ν f α : EReal) =
-      ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
-        ((α * ∫ θ, stepPathRecursion (f θ) 1 k ζ q ∂ν : ℝ) : EReal) +
-          isingEntropy (stepPath k ζ q) :=
-  coe_isingParisiValue (c := α * -C) fun k ζ q _ _ => mul_le_mul_of_nonneg_left
-    (neg_le_of_abs_le (abs_integral_stepPathRecursion_le hf hC 1 k ζ q)) hα
 
 /-- **A common bound of the activation functions** gives a bound of the variational value. -/
 theorem abs_randomPerceptronParisiValue_le [IsProbabilityMeasure ν] (hf : ∀ θ, Measurable (f θ))
@@ -195,7 +332,7 @@ theorem randomPerceptronParisiValue_le_add_isingEntropy [IsProbabilityMeasure ν
     (hf : Measurable (Function.uncurry f)) (hC : ∀ θ x, |f θ x| ≤ C) (hα : 0 ≤ α) {p : ℝ → ℝ}
     (hp : IsMonotonePath 1 p) : (randomPerceptronParisiValue ν f α : EReal) ≤
       ((α * ∫ θ, monotonePathRecursion (f θ) 1 p ∂ν : ℝ) : EReal) + isingEntropy p := by
-  rw [coe_randomPerceptronParisiValue (fun _ => hf.of_uncurry_left) hC hα,
+  rw [(IsIntegrableActivation.of_abs_le hf hC).coe_randomPerceptronParisiValue hα,
     ← iInf_isMonotonePath_eq_random hf hC α]
   exact iInf₂_le p hp
 

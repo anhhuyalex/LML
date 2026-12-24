@@ -50,10 +50,7 @@ theorem integral_monotonePathRecursion_eq_mul_of_forall_ne {o : Θ} (h : ∀ θ,
   have := Fintype.ofFinite Θ
   rw [integral_fintype .of_finite, Finset.sum_eq_single_of_mem o (Finset.mem_univ o)
     fun θ _ hθ => ?_, smul_eq_mul]
-  have h0 : monotonePathRecursion (fun _ => 0) 1 p = 0 := by
-    simpa using abs_monotonePathRecursion_le (f := fun _ => 0) measurable_const (C := 0) (by simp)
-      hp
-  rw [h θ hθ, Pi.zero_def, h0, smul_zero]
+  rw [h θ hθ, Pi.zero_def, monotonePathRecursion_zero hp, smul_zero]
 
 /-- **One activation function with a random number of patterns.** If only the type `o` has an
 activation function that is not zero, then the variational value is the one for the single function

@@ -3972,6 +3972,7 @@ Use this three times: for bounded $u$ with Lemma~\ref{lem:pp:finite-labels} and 
 
 \begin{lemma}[Linear growth with random constants]\label{lem:pp:random-linear-growth}
   \lean{SpinGlasses.IsIntegrableActivation.of_abs_le_add_mul_abs,
+        SpinGlasses.IsIntegrableActivation.of_lipschitzWith,
         SpinGlasses.integrable_exp_abs_uncurry_of_abs_le,
         SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le}
   \leanok
@@ -4451,7 +4452,8 @@ Corollary~\ref{cor:pp:no-solution} reduces a bound of the capacity to one inequa
         SpinGlasses.tendsto_integral_log_exp_neg_add,
         SpinGlasses.exists_perceptronRSFunctional_indicator_neg,
         SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_hard,
-        SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments}
+        SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments,
+        SpinGlasses.exists_forall_measureReal_exists_le_patternField_le_of_moments}
   \leanok
   \uses{cor:pp:no-solution}
 \litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7, (18)}
@@ -4459,7 +4461,7 @@ Let $C$ be a Borel set, $\alpha,r\ge0$, $q=\mathbb E\tanh^2(\sqrt rG)$ and $P(z)
 \[
  \mathbb E\log\big(2\cosh(\sqrt rG)\big)-\tfrac12r(1-q)+\alpha\,\mathbb E\log P(G)<0 .
 \]
-Then there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$ Gaussian patterns. If the boundary of $C$ is a null set, the same holds for patterns with independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment, with $A$ depending on the law.
+Then there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$ Gaussian patterns. If the boundary of $C$ is a null set, the same holds for patterns with independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment, with $A$ depending on the law. In particular it holds for the half-spaces $C=[\kappa,\infty)$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -5294,7 +5296,8 @@ The first weight can be zero. Replace it by $\varepsilon>0$ and let $\varepsilon
   \lean{IsMaxOn.le_of_mul_sub,
         IsCompact.exists_monotone_forall_mul_sub_le,
         SpinGlasses.IsStepPath.comp_monotoneOn,
-        SpinGlasses.IsStepPath.exists_fieldPath_forall_le,
+        SpinGlasses.IsStepPath.exists_fieldPath_forall_mul_le,
+        SpinGlasses.IsStepPath.le_add_isingEntropy_of_tangent,
         SpinGlasses.IsStepPath.stepPathRecursion_const_sub_le_of_lipschitzWith,
         SpinGlasses.IsStepPath.stepPathRecursion_const_add_isingEntropy_le,
         SpinGlasses.perceptronParisiValue_eq_const_of_forall_exists_le,
@@ -6203,6 +6206,15 @@ Let $\alpha\ge0$.
 \]
 by (1). Lemma~\ref{lem:pp:second-difference}(1) gives the claim. (4) By (2) the second difference is at most $\alpha\|g\|_\infty^2$. The map is Lipschitz with the constant $\alpha$, so Lemma~\ref{lem:pp:second-difference}(1) applies.
 \end{proof}
+
+\begin{remark}[The Lipschitz bound of the gradient is not formalized]\label{rem:pp:gradient-lipschitz}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Proposition~7.1}
+Theorem~\ref{thm:pp:pressure-differentiable} is weaker than its source in one point. Let $\alpha>0$, let $f_1,\dots,f_k$ be bounded and Lipschitz, and let $\Lambda(\lambda)=\alpha^{-1}\mathscr P_{\sum_i\lambda_if_i}(\alpha)$ for $\lambda\in\mathbb R^k$. Proposition~7.1 of Fu and Sohn says that $\Lambda$ is convex and continuously differentiable, and that
+\[
+ \|\nabla\Lambda(\lambda)-\nabla\Lambda(\lambda')\|_2\le C\,\|\lambda-\lambda'\|_2,\qquad C=\tfrac14\sum_{i=1}^k(\sup f_i-\inf f_i)^2 .
+\]
+The Lean statements give the convexity and the differentiability, for more general functions $f_i$. They do not state that the gradient is continuous, and they do not state its Lipschitz bound.
+\end{remark}
 
 \begin{theorem}[Convergence for all activations on one event]\label{thm:pp:free-energy-almost-sure}
   \lean{Dense.exists_forall_dist_lt_of_isCompact,

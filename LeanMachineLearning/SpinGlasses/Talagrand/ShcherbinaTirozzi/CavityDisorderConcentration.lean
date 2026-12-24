@@ -525,46 +525,28 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
     -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ with hG
   have : IsProbabilityMeasure G :=
     isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum) (fun _ => hu0) g g₀
-  have hid : MemLp (fun σ : ℝ^(N + 1) => σ) 2 G := by
-    rw [hG]
-    exact memLp_id_shcherbinaTirozziCavityGibbs hκ0 hrr ht0 ht1 hum hu0 _ _
+  have hid : MemLp (fun σ : ℝ^(N + 1) => σ) 2 G :=
+    memLp_id_shcherbinaTirozziCavityGibbs hκ0 hrr ht0 ht1 hum hu0 _ _
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
   have hB0 : 0 ≤ B := add_nonneg (add_nonneg (by positivity)
     (Finset.sum_nonneg fun _ _ => sq_nonneg _)) (sq_nonneg y)
   set F : ℝ^(N + 1) → ℝ := fun σ => ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 with hF
   have hFm : Measurable F := by fun_prop
-  have hFb : ∀ σ, |F σ| ≤ 1 * (1 + ‖σ‖) ^ 2 := fun σ => by
-    rw [hF, abs_of_nonneg (mul_nonneg (inv_nonneg.2 hN0.le) (sq_nonneg _)), one_mul]
-    exact (mul_le_of_le_one_left (sq_nonneg _) (inv_le_one_of_one_le₀ hN1)).trans
-      (pow_le_pow_left₀ (norm_nonneg _) (le_add_of_nonneg_left zero_le_one) 2)
   set X : ℝ^(N + 1) → ℝ := fun σ =>
     (∑ k : Fin M, deriv u cfield[N, t, g, k, σ] * cfield[N, t, Δg, k, σ]) +
       h * (∑ i, Δg₀ i * σ i) + Real.sqrt (1 - t) * Δy * σ (Fin.last N) with hX
   have hder := hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line (h := h) hκ0 hrr ht0 ht1 hud
-    hu0 hD1 y Δy g Δg g₀ Δg₀ hFm hFb
+    hu0 hD1 y Δy g Δg g₀ Δg₀ hFm (abs_inv_mul_norm_sq_le hN1)
   simp only [zero_mul, add_zero, ← hG] at hder
   refine ⟨_, hder, ?_⟩
-  have hFL : MemLp F 2 G := by
-    refine (memLp_two_iff_integrable_sq hFm.aestronglyMeasurable).2 ?_
-    have h4 := (h319 N M 2 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum
-      hu0 hD).1
-    rw [← hG] at h4
-    have e : (fun σ => F σ ^ 2) = fun σ => (((N : ℝ) + 1)⁻¹) ^ 2 * ‖σ‖ ^ (2 * 2) :=
-      funext fun σ => by
-      rw [hF]; ring
-    rw [e]; exact h4.const_mul _
+  have hFL : MemLp F 2 G := memLp_const_mul_norm_sq hid.aestronglyMeasurable
+    (h319 N M 2 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD).1 _
   have hXL := memLp_cavityDisorderDerivative hD1 g Δg Δg₀ G hid X fun _ => rfl
   set f : ℝ^(N + 1) → ℝ := fun σ => F σ - ∫ τ, F τ ∂G with hf
   have hfL : MemLp f 2 G := hFL.sub (memLp_const _)
   have hf0 : ∫ σ, f σ ∂G = 0 := by
     rw [hf, integral_sub_const_of_isProbabilityMeasure _ _ _ (hFL.integrable one_le_two), sub_self]
-  have hcov : (∫ σ, F σ * X σ ∂G) - (∫ σ, F σ ∂G) * ∫ σ, X σ ∂G = ∫ σ, f σ * X σ ∂G := by
-    have e : (fun σ => f σ * X σ) = fun σ => F σ * X σ - (∫ τ, F τ ∂G) * X σ := funext fun σ => by
-      rw [hf]; ring
-    have h1 : Integrable (fun σ => F σ * X σ) G := hFL.integrable_mul hXL
-    rw [e, integral_sub h1 ((hXL.integrable one_le_two).const_mul _),
-      integral_const_mul (∫ τ, F τ ∂G) X]
   have hf2 : ∫ σ, f σ ^ 2 ∂G ≤ K₁₁ * B / ((N : ℝ) + 1) ^ 2 := by
     have h1 := (h335 N M 1 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hu hu0
       hD G hG).2
@@ -575,7 +557,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
       hu0 hD).2
     rw [← hG] at h1
     simpa only [mul_one, pow_one] using h1
-  rw [hcov]
+  rw [integral_mul_sub_const_mul_integral (hFL.integrable_mul hXL) (hXL.integrable one_le_two)]
   exact sq_integral_mul_cavityDisorderDerivative_le hκ₀ hκ hh hrr ht0 ht1 hM hu hu0 hD1 hD2
     Δy g Δg g₀ Δg₀ G hG hfL hf0 hK₁₁ hK₉ hB0 hf2 hbary X fun _ => rfl
 
@@ -608,7 +590,6 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
       hD1 hD2 G hGs => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum := hu.measurable_of_univ
-  have hq : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have hG : G 0 = volume.tilted fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ := by
     rw [hGs 0]; simp
@@ -616,8 +597,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
     rw [hGs s]; exact isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum)
       (fun _ => hu0) _ _
   have hidt : ∀ s, MemLp (fun σ : ℝ^(N + 1) => σ) 2 (G s) := fun s => by
-    rw [hGs s]
-    exact memLp_id_shcherbinaTirozziCavityGibbs hκ0 hrr ht0 ht1 hum hu0 _ _
+    rw [hGs s]; exact memLp_id_shcherbinaTirozziCavityGibbs hκ0 hrr ht0 ht1 hum hu0 _ _
   have hid := hidt 0
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
@@ -628,101 +608,31 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
     (∑ k : Fin M, deriv u cfield[N, t, g, k, σ] * cfield[N, t, Δg, k, σ]) +
       h * (∑ i, Δg₀ i * σ i) + Real.sqrt (1 - t) * Δy * σ (Fin.last N) with hX
   have hXL := memLp_cavityDisorderDerivative hD1 g Δg Δg₀ (G 0) hid X fun _ => rfl
-  have hcoordL : ∀ i : Fin (N + 1), MemLp (fun σ : ℝ^(N + 1) => σ i) 2 (G 0) :=
-    fun i => (EuclideanSpace.proj (𝕜 := ℝ) i).comp_memLp' hid
-  have hbi : ∀ s i, (∫ σ, σ ∂(G s)) i = ∫ σ, σ i ∂(G s) := fun s i =>
-    ((EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm ((hidt s).integrable one_le_two)).symm
-  have hcoord : ∀ i : Fin (N + 1), HasDerivAt (fun s => ∫ σ, σ i ∂(G s))
-      ((∫ σ, σ i * X σ ∂(G 0)) - b i * ∫ σ, X σ ∂(G 0)) 0 := fun i => by
-    have hm : Measurable fun σ : ℝ^(N + 1) => σ i := by
-      fun_prop
-    have hbound : ∀ σ : ℝ^(N + 1), |σ i| ≤ 1 * (1 + ‖σ‖) ^ 1 := fun σ => by
-      have h1 : |σ i| ≤ ‖σ‖ := by simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le σ i
-      rw [one_mul, pow_one]; exact h1.trans (le_add_of_nonneg_left zero_le_one)
+  have hcoord (i : Fin (N + 1)) : HasDerivAt (fun s => ∫ σ, σ i ∂(G s))
+      ((∫ σ, σ i * X σ ∂(G 0)) - (∫ σ, σ i ∂(G 0)) * ∫ σ, X σ ∂(G 0)) 0 := by
+    have hbound (σ : ℝ^(N + 1)) : |σ i| ≤ 1 * (1 + ‖σ‖) ^ 1 := by
+      simpa using (PiLp.norm_apply_le σ i).trans (le_add_of_nonneg_left zero_le_one)
     have h := hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line (h := h) hκ0 hrr ht0 ht1 hud
-      hu0 hD1 y Δy g Δg g₀ Δg₀ hm hbound
-    simp only [← hGs] at h
-    rw [hb, hbi]; exact h
-  have hsq : HasDerivAt (fun s => ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G s)) ^ 2)
-      (((N : ℝ) + 1)⁻¹ * ∑ i, 2 * b i * ((∫ σ, σ i * X σ ∂(G 0)) - b i * ∫ σ, X σ ∂(G 0))) 0 := by
-    refine (HasDerivAt.fun_sum fun i _ => ?_).const_mul _
-    refine ((hcoord i).pow 2).congr_deriv ?_
-    rw [hb, hbi]; ring
-  have hfun : (fun s => ∫ p, ((N : ℝ) + 1)⁻¹ * ⟪p.1, p.2⟫ ∂((G s).prod (G s))) =
-      fun s => ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G s)) ^ 2 := funext fun s => by
-    have h1 := (hidt s).integrable one_le_two
-    rw [integral_const_mul]
-    have h2 : ∫ p, ⟪p.1, p.2⟫ ∂((G s).prod (G s)) = ‖∫ σ, σ ∂(G s)‖ ^ 2 := by
-      rw [← real_inner_self_eq_norm_sq]; exact integral_prod_bilin (innerSL ℝ) h1 h1
-    rw [h2, EuclideanSpace.real_norm_sq_eq]; simp_rw [hbi]
-  rw [hfun]
-  refine ⟨_, hsq, ?_⟩
-  set f : ℝ^(N + 1) → ℝ := fun σ => 2 * ((N : ℝ) + 1)⁻¹ * (⟪b, σ⟫ - ⟪b, b⟫) with hf
-  have hbL : MemLp (fun σ => ⟪b, σ⟫) 2 (G 0) := hid.const_inner b
-  have hfL : MemLp f 2 (G 0) := (hbL.sub (memLp_const _)).const_mul _
-  have hinner : ∫ σ, ⟪b, σ⟫ ∂(G 0) = ⟪b, b⟫ := integral_inner (hid.integrable one_le_two) b
-  have hf0 : ∫ σ, f σ ∂(G 0) = 0 := by
-    rw [hf, integral_const_mul, integral_sub (hbL.integrable one_le_two) (integrable_const _),
-      hinner, integral_const, probReal_univ, one_smul, sub_self, mul_zero]
-  have hcov : ((N : ℝ) + 1)⁻¹ * ∑ i, 2 * b i *
-      ((∫ σ, σ i * X σ ∂(G 0)) - b i * ∫ σ, X σ ∂(G 0)) = ∫ σ, f σ * X σ ∂(G 0) := by
-    have h1 : ∀ i : Fin (N + 1), Integrable (fun σ => σ i * X σ) (G 0) := fun i =>
-      (hcoordL i).integrable_mul hXL
-    have h2 : Integrable (fun σ => ⟪b, σ⟫ * X σ) (G 0) := hbL.integrable_mul hXL
-    have h3 : ∑ i, b i * ∫ σ, σ i * X σ ∂(G 0) = ∫ σ, ⟪b, σ⟫ * X σ ∂(G 0) := by
-      simp_rw [← integral_const_mul]
-      rw [← integral_finsetSum _ fun i _ => (h1 i).const_mul _]
-      refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-      simp only [PiLp.inner_apply, Finset.sum_mul, RCLike.inner_apply, conj_trivial]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    have h4 : ∑ i, b i * b i = ⟪b, b⟫ := by
-      simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
-    have e : (fun σ => f σ * X σ) = fun σ =>
-        2 * ((N : ℝ) + 1)⁻¹ * (⟪b, σ⟫ * X σ) - 2 * ((N : ℝ) + 1)⁻¹ * ⟪b, b⟫ * X σ :=
-      funext fun σ => by rw [hf]; ring
-    rw [e, integral_sub (h2.const_mul _) ((hXL.integrable one_le_two).const_mul _),
-      integral_const_mul, integral_const_mul, ← h3, ← h4]
-    have h5 : ∑ i, 2 * b i * ((∫ σ, σ i * X σ ∂(G 0)) - b i * ∫ σ, X σ ∂(G 0)) =
-        2 * (∑ i, b i * ∫ σ, σ i * X σ ∂(G 0)) -
-          2 * (∑ i, b i * b i) * ∫ σ, X σ ∂(G 0) := by
-      rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    rw [h5]; ring
+      hu0 hD1 y Δy g Δg g₀ Δg₀ (F := fun σ => σ i) (by fun_prop) hbound
+    simpa only [← hGs] using h
+  refine ⟨_, hasDerivAt_integral_inner_prod_self (fun s => (hidt s).integrable one_le_two)
+    (hXL.integrable one_le_two) (memLp_one_iff_integrable.1 (hXL.smul hid)) hcoord _, ?_⟩
   have hbary : ‖b‖ ^ 2 ≤ K₉ * B := by
     refine (sq_norm_integral_le_integral_sq_norm hid).trans ?_
     have h1 := (h319 N M 1 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum
       hu0 hD).2
     rw [← hG] at h1
     simpa only [mul_one, pow_one] using h1
-  have hf2 : ∫ σ, f σ ^ 2 ∂(G 0) ≤ 128 * K₉ / κ₀ * B / ((N : ℝ) + 1) ^ 2 := by
-    have hlip : ∀ x z : ℝ^(N + 1), |⟪b, x⟫ - ⟪b, z⟫| ≤ ‖b‖ * ‖x - z‖ := fun x z => by
-      rw [← inner_sub_right]; exact abs_real_inner_le_norm _ _
-    have hMau := (integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := Set.univ)
-      (H := shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀)
-      convex_univ (NeZero.ne _)
-      (integrableOn_univ.2
-        (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ0 hq (fun _ => hum) (fun _ => hu0)
-          g g₀))
-      (fun x _ z _ =>
-        shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq (fun _ => hu) g g₀ x z)
-      hκ0 (norm_nonneg b) (fun x _ z _ => hlip x z) 1).2
-    simp only [Measure.restrict_univ, ← hG, hinner, Nat.cast_one, mul_one, pow_one] at hMau
-    have ef : (fun σ => f σ ^ 2) = fun σ =>
-        (2 * ((N : ℝ) + 1)⁻¹) ^ 2 * (⟪b, σ⟫ - ⟪b, b⟫) ^ 2 := funext fun σ => by
-      rw [hf, mul_pow]
-    rw [ef, integral_const_mul]
-    have h1 : (2 * ((N : ℝ) + 1)⁻¹) ^ 2 * (4 * (8 * ‖b‖ ^ 2 / κ)) ≤
-        128 * K₉ / κ₀ * B / ((N : ℝ) + 1) ^ 2 := by
-      have h2 : ‖b‖ ^ 2 / κ ≤ K₉ * B / κ₀ := div_le_div₀ (mul_nonneg hK₉ hB0) hbary hκ₀ hκ
-      calc (2 * ((N : ℝ) + 1)⁻¹) ^ 2 * (4 * (8 * ‖b‖ ^ 2 / κ))
-          = 128 / ((N : ℝ) + 1) ^ 2 * (‖b‖ ^ 2 / κ) := by field_simp; ring
-        _ ≤ 128 / ((N : ℝ) + 1) ^ 2 * (K₉ * B / κ₀) :=
-            mul_le_mul_of_nonneg_left h2 (by positivity)
-        _ = 128 * K₉ / κ₀ * B / ((N : ℝ) + 1) ^ 2 := by ring
-    exact (mul_le_mul_of_nonneg_left hMau (sq_nonneg _)).trans h1
-  rw [hcov]
+  have hf2 := integral_sq_two_mul_inv_mul_inner_sub_self_le (hid.integrable one_le_two) hb.symm
+    hκ₀ hκ (ν := (N : ℝ) + 1) (by positivity) hbary (by
+      rw [hG]
+      exact (integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le hκ0 hrr ht1 hu hu0 g g₀
+        (norm_nonneg b)
+        (fun x z => by rw [← inner_sub_right]; exact abs_real_inner_le_norm _ _) 1).2)
   exact sq_integral_mul_cavityDisorderDerivative_le hκ₀ hκ hh hrr ht0 ht1 hM hu hu0 hD1 hD2
-    Δy g Δg g₀ Δg₀ (G 0) hG hfL hf0 (by positivity) hK₉ hB0 hf2 hbary X fun _ => rfl
+    Δy g Δg g₀ Δg₀ (G 0) hG (memLp_const_mul_inner_sub_self hid b _)
+    (integral_const_mul_inner_sub_self (hid.integrable one_le_two) hb.symm _) (by positivity)
+    hK₉ hB0 hf2 hbary X fun _ => rfl
 
 end CavityGradient
 

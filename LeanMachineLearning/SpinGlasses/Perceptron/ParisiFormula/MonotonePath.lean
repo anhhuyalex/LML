@@ -25,6 +25,9 @@ path, and it is uniformly continuous in `L¹`. So the bounds for step paths hold
 * `SpinGlasses.IsMonotonePath`: nondecreasing on `(0, 1)`, with values in `[0, T]`.
 * `SpinGlasses.IsMonotonePath.exists_isStepPath_le_le`,
   `SpinGlasses.IsMonotonePath.exists_seq_isStepPath`: step paths below and above a monotone path.
+* `SpinGlasses.IsMonotonePath.isProbabilityMeasure_map`,
+  `SpinGlasses.IsMonotonePath.ae_map_mem_Icc`: the law of a path is a probability measure on
+  `[0, T]`.
 * `SpinGlasses.monotonePathRecursion`: the value at a monotone path.
 * `SpinGlasses.monotonePathRecursion_stepPath`,
   `SpinGlasses.tendsto_stepPathRecursion_monotonePathRecursion`: it agrees with the recursion at
@@ -101,6 +104,17 @@ theorem nonneg_total : 0 ≤ T :=
 /-- A monotone path is measurable up to null sets. -/
 theorem aemeasurable : AEMeasurable q (volume.restrict (Ioo 0 1)) :=
   aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.monotoneOn
+
+/-- The law of a monotone path at a uniform point of `(0, 1)` is a probability measure. -/
+theorem isProbabilityMeasure_map :
+    IsProbabilityMeasure (Measure.map q (volume.restrict (Ioo (0 : ℝ) 1))) :=
+  (Measure.isProbabilityMeasure_map_iff h.aemeasurable).2 inferInstance
+
+/-- The law of a monotone path with values in `[0, T]` lives on `[0, T]`. -/
+theorem ae_map_mem_Icc :
+    ∀ᵐ x ∂Measure.map q (volume.restrict (Ioo (0 : ℝ) 1)), x ∈ Icc 0 T :=
+  (ae_map_iff h.aemeasurable measurableSet_Icc).2
+    ((ae_restrict_mem measurableSet_Ioo).mono h.mem_Icc)
 
 /-- A monotone path is integrable on the open interval. -/
 theorem integrableOn_Ioo : IntegrableOn q (Ioo 0 1) := by
@@ -318,6 +332,11 @@ theorem abs_monotonePathRecursion_le (hf : Measurable f) {C : ℝ} (hC : ∀ x, 
   exact le_of_tendsto' (tendsto_stepPathRecursion_monotonePathRecursion hf
     (isBigO_one_add_abs_of_forall_abs_le hC) h (fun n => (hr n).1) (fun n => (hr n).2.1) hlr).abs
       fun _ => abs_stepPathRecursion_le hf hC _ _ _ _
+
+/-- The value at every monotone path is zero for the function zero. -/
+theorem monotonePathRecursion_zero (h : IsMonotonePath T q) :
+    monotonePathRecursion (fun _ => 0) T q = 0 := by
+  simpa using abs_monotonePathRecursion_le (f := fun _ => 0) measurable_const (C := 0) (by simp) h
 
 /-- **The tail order** (Eq. (3.9)) for monotone paths: if `∫ q ≤ ∫ q'` over `[s, 1]` for every
 `s ∈ [0, 1]`, then the value at `q'` is at most the value at `q`. -/

@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Order.MonotoneMaximizer
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.InfimumBelowOne
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LowerBoundFromTangents
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetryLowDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
@@ -86,34 +86,6 @@ theorem IsStepPath.stepPathRecursion_const_sub_le_of_lipschitzWith (hq : IsStepP
   exact oneJumpSecondMoment_eq_of_smoothing hm hO (le_max_right _ _)
     (ht.2.trans (sup_le (le_max_right _ _) (h5.trans (le_max_left _ _)))) hT.le
 
-/-- **A trial field for a path.** If for each value `v` of the path `q` there is `t ≥ 0` with
-`A v + ∫ γ over [r, t] ≤ t v`, then there is one field path `h` with the partition of `q`, such that
-`A (q p) + ∫ γ over [r, h p] ≤ h p * q p` for all `p`. -/
-theorem IsStepPath.exists_fieldPath_forall_le (hq : IsStepPath k ζ q) (hr : 0 ≤ r) {A : ℝ → ℝ}
-    (h : ∀ p < k, ∃ t, 0 ≤ t ∧ A (q (p + 1)) + (∫ s in r..t, fieldSecondMoment r s) ≤
-      t * q (p + 1)) :
-    ∃ h : ℕ → ℝ, IsStepPath k ζ h ∧ ∀ p < k, A (q (p + 1)) +
-      (∫ s in r..h (p + 1), fieldSecondMoment r s) ≤ h (p + 1) * q (p + 1) := by
-  choose! t ht0 ht using h
-  set R := r + ∑ p ∈ Finset.range k, t p with hRdef
-  have hsum (p : ℕ) (hp : p < k) : t p ≤ R :=
-    (Finset.single_le_sum (f := t) (fun i hi => ht0 i (Finset.mem_range.1 hi))
-      (Finset.mem_range.2 hp)).trans (le_add_of_nonneg_left hr)
-  have hrR : r ≤ R := le_add_of_nonneg_right
-    (Finset.sum_nonneg fun i hi => ht0 i (Finset.mem_range.1 hi))
-  have hR := hr.trans hrR
-  have hint : IntervalIntegrable (fieldSecondMoment r) volume 0 R :=
-    ((continuousOn_fieldSecondMoment hr).mono fun x hx => by
-      rw [uIcc_of_le hR] at hx; exact hx.1).intervalIntegrable
-  have hΓ := intervalIntegral.continuousOn_primitive_interval' hint
-    (by rw [uIcc_of_le hR]; exact ⟨hr, hrR⟩)
-  rw [uIcc_of_le hR] at hΓ
-  obtain ⟨H, hH, hmax⟩ := isCompact_Icc.exists_monotone_forall_mul_sub_le ⟨0, le_rfl, hR⟩ hΓ
-  refine ⟨_, hq.comp_monotoneOn (hH.monotoneOn _) (hmax 0).1.1, fun p hp => ?_⟩
-  have := (hmax (q (p + 1))).2 (t p) ⟨ht0 p hp, hsum p hp⟩
-  simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false]
-  linarith [ht p hp]
-
 /-- **The lower bound for one path.** If the condition of the criterion holds at the values of the
 path `q`, then the variational functional at `q` is at least its value at the constant path `c`. -/
 theorem IsStepPath.stepPathRecursion_const_add_isingEntropy_le (hq : IsStepPath k ζ q)
@@ -124,28 +96,31 @@ theorem IsStepPath.stepPathRecursion_const_add_isingEntropy_le (hq : IsStepPath 
     ((α * stepPathRecursion f 1 1 (fun p => p) κ[c] : ℝ) : EReal) +
         isingEntropy (stepPath 1 (fun p => p) κ[c]) ≤
       ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-  obtain ⟨h, hh, hle⟩ := hq.exists_fieldPath_forall_le hr
-    (A := fun v => α * (∫ s in c..v, oneJumpSecondMoment f 1 c s) + r * c) h
+  choose! t ht0 ht using h
+  set R := r + ∑ p ∈ Finset.range k, t p
+  have hsum (p : ℕ) (hp : p < k) : t p ≤ R :=
+    (Finset.single_le_sum (f := t) (fun i hi => ht0 i (Finset.mem_range.1 hi))
+      (Finset.mem_range.2 hp)).trans (le_add_of_nonneg_left hr)
+  have hrR : r ≤ R := le_add_of_nonneg_right
+    (Finset.sum_nonneg fun i hi => ht0 i (Finset.mem_range.1 hi))
+  have hR := hr.trans hrR
+  have hi : IntervalIntegrable (fieldSecondMoment r) volume 0 R :=
+    ((continuousOn_fieldSecondMoment hr).mono fun x hx => by
+      rw [uIcc_of_le hR] at hx; exact hx.1).intervalIntegrable
+  have hB := intervalIntegral.continuousOn_primitive_interval' hi
+    (by rw [uIcc_of_le hR]; exact ⟨hr, hrR⟩ : r ∈ uIcc 0 R)
+  rw [uIcc_of_le hR] at hB
   have hc1 : c ∈ Ico (0 : ℝ) 1 :=
     ⟨hc ▸ (integral_tanh_sq_mem_Icc _).1, hc.trans_lt (integral_tanh_sq_sqrt_lt_one hr)⟩
   have h1 := mul_le_mul_of_nonneg_left
     (hq.stepPathRecursion_const_sub_le_of_lipschitzWith hf hconv hq1 hc1) hα
-  have h2 := hh.isingFieldFunctional_const_sub_le hr
-  have h3 : ∫ u in (0 : ℝ)..1, stepPath k ζ h u * stepPath k ζ q u =
-      ∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * (h (p + 1) * q (p + 1)) := by
-    have e := hq.integral_eq_sum (g := fun u => stepPath k ζ h u * stepPath k ζ q u)
-      (c := fun p => h (p + 1) * q (p + 1))
-      (fun i hi u hu => by rw [hq.stepPath_of_mem_Ico hi hu, hh.stepPath_of_mem_Ico hi hu])
-      k.zero_le
-    rwa [hq.weight_zero, Nat.Ico_zero_eq_range] at e
-  have h4 := Finset.sum_le_sum fun p hp => mul_le_mul_of_nonneg_left (hle p (Finset.mem_range.1 hp))
-    (hq.weight_sub_nonneg (Finset.mem_range.1 hp))
-  have h5 : ∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * (r * c) = r * c := by
-    rw [← Finset.sum_mul, hq.sum_weight_sub, one_mul]
-  simp only [mul_add, Finset.sum_add_distrib, h5, mul_left_comm _ α, ← Finset.mul_sum] at h4
-  refine le_trans ?_ (add_le_add_right (le_isingEntropy (stepPath k ζ q) hh) _)
-  rw [isingEntropy_const hr hc, ← EReal.coe_add, ← EReal.coe_add, h3]
-  exact EReal.coe_le_coe_iff.2 (by linarith)
+  rw [isingEntropy_const hr hc, ← EReal.coe_add, ← add_assoc]
+  refine hq.le_add_isingEntropy_of_tangent
+    (A := fun v => α * ∫ s in c..v, oneJumpSecondMoment f 1 c s) hB ?_
+      (fun h hh _ => hh.isingFieldFunctional_const_sub_le hr)
+      fun p hp => ⟨t p, ⟨ht0 p hp, hsum p hp⟩, by linarith [ht p hp]⟩
+  simp only [mul_left_comm _ α, ← Finset.mul_sum]
+  linarith
 
 /-- **A criterion for replica symmetry.** Let `f` be convex and Lipschitz, and let
 `c = 𝔼 tanh² (√r Z)`. Suppose that for each `v ∈ [0, 1)` there is `t ≥ 0` with

@@ -377,7 +377,7 @@ section QuenchedConcentration
 /-- **Maurey's inequality for the cavity Gibbs measure:** for concave `u ≤ 0`, `rBar ≤ r`,
 `t ≤ 1`, and an `A`-Lipschitz function `f` on `ℝ^(N+1)`,
 `⟨(f - ⟨f⟩_t) ^ (2 k)⟩_t ≤ 4 (8 k A² / κ) ^ k`. -/
-private theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M : ℕ}
+theorem integral_sub_integral_pow_shcherbinaTirozziCavityGibbs_le {N M : ℕ}
     {κ h r rBar t y : ℝ} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht1 : t ≤ 1)
     {u : ℝ → ℝ} (hu : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0)
     (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ)

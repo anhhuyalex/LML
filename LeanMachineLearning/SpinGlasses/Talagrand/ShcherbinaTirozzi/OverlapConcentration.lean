@@ -26,6 +26,8 @@ the disorder, at rate `(K k / N)^k` (Proposition 3.1.12). The constants depend o
   Gibbs measure.
 * `SpinGlasses.exists_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le`: Eq. (3.34).
 * `SpinGlasses.exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le`: Eq. (3.35).
+* `SpinGlasses.integral_integral_sub_integral_pow_le_of_radius`: the average over the disorder of
+  a concentration bound for fixed disorder.
 * `SpinGlasses.exists_integral_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le`: Eq. (3.42).
 * `SpinGlasses.exists_integral_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le`:
   Eq. (3.43).
@@ -142,6 +144,47 @@ theorem exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le (κ₀ h�
   refine ⟨h.1, h.2.trans_eq ?_⟩
   rw [inv_pow, ← div_eq_mul_inv]
 
+/-- **Average over the disorder of a concentration bound for fixed disorder.** Let `Γ d` be
+probability measures that depend measurably on the disorder. If for every `d` the central moment
+of `f` under `Γ d` is at most `(K k B^* / N²) ^ k`, then its average over the disorder is at most
+`(40 K k / N) ^ k`. With `Γ d = G d ⊗ G d` and with `Γ d = G d` this gives the two parts of
+Talagrand's Proposition 3.1.12. -/
+theorem integral_integral_sub_integral_pow_le_of_radius {X : Type*} [MeasurableSpace X] {K : ℝ}
+    (hK : 0 ≤ K) (hM : M ≤ 10 * N) {k : ℕ} (hk : k ≤ N) (Γ : Dis[N, M] → Measure X)
+    [∀ d, IsProbabilityMeasure (Γ d)] {f : X → ℝ} (hf : Measurable f)
+    (hmeas : ∀ F : Dis[N, M] → X → ℝ, Measurable (Function.uncurry F) →
+      (∀ d, Integrable (F d) (Γ d)) → Measurable fun d => ∫ p, F d p ∂(Γ d))
+    (hfi : ∀ d, Integrable f (Γ d))
+    (h : ∀ d, Integrable (fun p => (f p - ∫ q, f q ∂(Γ d)) ^ (2 * k)) (Γ d) ∧
+      ∫ p, (f p - ∫ q, f q ∂(Γ d)) ^ (2 * k) ∂(Γ d) ≤
+        (K * k * (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2) ^ k) :
+    Integrable (fun d => ∫ p, (f p - ∫ q, f q ∂(Γ d)) ^ (2 * k) ∂(Γ d)) law[N, M] ∧
+      ∫ d, ∫ p, (f p - ∫ q, f q ∂(Γ d)) ^ (2 * k) ∂(Γ d) ∂law[N, M] ≤ (40 * K * k / N) ^ k := by
+  rcases eq_or_ne k 0 with rfl | hk0
+  · simp
+  have hN : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
+  have hB := integral_shcherbinaTirozzi_radius_pow_le (N := N) (M := M) hM hk
+  -- name the average of `f` so that it is not unfolded during unification
+  obtain ⟨m, hm⟩ : ∃ m : Dis[N, M] → ℝ, ∀ d, ∫ q, f q ∂(Γ d) = m d := ⟨_, fun _ => rfl⟩
+  have hmm : Measurable m := (funext hm) ▸ hmeas (fun _ => f) (hf.comp measurable_snd) hfi
+  simp only [hm] at h ⊢
+  have hFm := hmeas (fun d p => (f p - m d) ^ (2 * k))
+    (((hf.comp measurable_snd).sub (hmm.comp measurable_fst)).pow_const _) fun d => (h d).1
+  have hpt (d : Dis[N, M]) : ∫ p, (f p - m d) ^ (2 * k) ∂(Γ d) ≤
+      (K * k / (N : ℝ) ^ 2) ^ k * (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ k := by
+    rw [← mul_pow, div_mul_eq_mul_div]
+    exact (h d).2
+  have hi : Integrable (fun d => ∫ p, (f p - m d) ^ (2 * k) ∂(Γ d)) law[N, M] :=
+    (hB.1.const_mul _).mono' hFm.aestronglyMeasurable (ae_of_all _ fun d => by
+      rw [Real.norm_of_nonneg (integral_nonneg fun p => (even_two_mul k).pow_nonneg _)]
+      exact hpt d)
+  refine ⟨hi, (integral_mono hi (hB.1.const_mul _) hpt).trans ?_⟩
+  rw [integral_const_mul]
+  refine (mul_le_mul_of_nonneg_left hB.2 (by positivity)).trans_eq ?_
+  rw [← mul_pow]
+  congr 1
+  field_simp
+
 /-- **Proposition 3.1.12, Eq. (3.42):** for `k ≤ N`,
 `𝔼⟨(R_{1,2} - ⟨R_{1,2}⟩) ^ (2 k)⟩ ≤ (K k / N) ^ k` over the standard Gaussian disorder. -/
 theorem exists_integral_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ₀ h₀ D : ℝ)
@@ -163,75 +206,24 @@ theorem exists_integral_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ�
   obtain ⟨K, hK, h334⟩ := exists_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le κ₀ h₀ D hκ₀
   refine ⟨40 * K, by positivity,
     fun N M k κ h u hκ hh hM hk hu hu0 hD G hG P hP => ?_⟩
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
+  subst hP
   have hum := fun k => (hu k).measurable_of_univ
-  have : IsProbabilityMeasure P := by rw [hP]; infer_instance
-  have : ∀ d, IsProbabilityMeasure (G d) := fun d => by
+  have (d : Dis[N, M]) : IsProbabilityMeasure (G d) := by
     rw [hG d]
     exact isProbabilityMeasure_shcherbinaTirozziGibbs (hκ₀.trans_le hκ) hum hu0 d.1 d.2
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  have hN : 1 ≤ N := by omega
-  -- measurability in the disorder
-  have hE : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
-      ℝ^N => -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
+  have hE : Measurable fun p : Dis[N, M] × ℝ^N =>
+      -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
     (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
-  have h12m : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
-      (ℝ^N × ℝ^N) => (N : ℝ)⁻¹ * ⟪p.2.1, p.2.2⟫ := by
-    fun_prop
-  have h12i : ∀ d, Integrable (fun q : ℝ^N × ℝ^N =>
-      (N : ℝ)⁻¹ * ⟪q.1, q.2⟫) ((G d).prod (G d)) := fun d => by
-    have h1 : Integrable (fun σ : ℝ^N => σ) (G d) := by
-      rw [hG d]
-      exact (memLp_id_shcherbinaTirozziGibbs hκ0 hum hu0 d.1 d.2).integrable one_le_two
-    exact (h1.inner_fst_snd h1).const_mul _
-  have hmeas2 : ∀ F : (Fin M → Fin N → ℝ) × (Fin N → ℝ) →
-      ℝ^N × ℝ^N → ℝ,
-      (Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
-        (ℝ^N × ℝ^N) => F p.1 p.2) →
-      (∀ d, Integrable (F d) ((G d).prod (G d))) →
-      Measurable fun d => ∫ p, F d p ∂((G d).prod (G d)) := fun F hF hFi => by
-    simp only [hG] at hFi ⊢
-    exact measurable_integral_prod_tilted_dep hE hF hFi
-  -- name the Gibbs average of the overlap so that it is not unfolded during unification
-  obtain ⟨m, hm⟩ : ∃ m : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ, ∀ d,
-      ∫ q, (N : ℝ)⁻¹ * ⟪q.1, q.2⟫ ∂((G d).prod (G d)) = m d := ⟨_, fun _ => rfl⟩
-  have hmm : Measurable m := by
-    have h := hmeas2 (fun _ q => (N : ℝ)⁻¹ * ⟪q.1, q.2⟫) h12m h12i
-    exact (funext hm) ▸ h
-  have hfix := fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
-    h334 N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 hD (G d) (hG d)
-  simp only [hm] at hfix ⊢
-  have hFj : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
-      (ℝ^N × ℝ^N) =>
-      ((N : ℝ)⁻¹ * ⟪p.2.1, p.2.2⟫ - m p.1) ^ (2 * k) :=
-    (h12m.sub (hmm.comp measurable_fst)).pow_const _
-  have hFm := hmeas2 (fun d p => ((N : ℝ)⁻¹ * ⟪p.1, p.2⟫ - m d) ^ (2 * k)) hFj
-    fun d => (hfix d).1
-  have hB := integral_shcherbinaTirozzi_radius_pow_le (N := N) (M := M) hM hk
-  rw [← hP] at hB
-  set c : ℝ := (K * k / (N : ℝ) ^ 2) ^ k with hc
-  have hc0 : 0 ≤ c := by positivity
-  have hbound : ∀ d : (Fin M → Fin N → ℝ) × (Fin N → ℝ),
-      (K * k * (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2) ^ k =
-        c * (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ k := fun d => by
-    rw [hc, ← mul_pow]
-    congr 1
-    ring
-  have hdom := hB.1.const_mul c
-  have hFnn : ∀ d, 0 ≤ ∫ p, ((N : ℝ)⁻¹ * ⟪p.1, p.2⟫ - m d) ^ (2 * k) ∂((G d).prod (G d)) :=
-    fun d => integral_nonneg fun p => (even_two_mul k).pow_nonneg _
-  have hi : Integrable (fun d => ∫ p, ((N : ℝ)⁻¹ * ⟪p.1, p.2⟫ - m d) ^ (2 * k)
-      ∂((G d).prod (G d))) P :=
-    Integrable.mono' hdom hFm.aestronglyMeasurable (ae_of_all _ fun d => by
-      rw [Real.norm_of_nonneg (hFnn d), ← hbound]
-      exact (hfix d).2)
-  refine ⟨hi, (integral_mono hi hdom fun d => (hfix d).2.trans_eq (hbound d)).trans ?_⟩
-  rw [integral_const_mul]
-  refine (mul_le_mul_of_nonneg_left hB.2 hc0).trans_eq ?_
-  rw [hc, ← mul_pow]
-  congr 1
-  field_simp
+  have hid (d : Dis[N, M]) : MemLp (fun σ : ℝ^N => σ) 2 (G d) := by
+    rw [hG d]
+    exact memLp_id_shcherbinaTirozziGibbs (hκ₀.trans_le hκ) hum hu0 d.1 d.2
+  exact integral_integral_sub_integral_pow_le_of_radius hK hM hk (fun d => (G d).prod (G d))
+    (by fun_prop) (fun F hF hFi => by
+      simp only [hG] at hFi ⊢
+      exact measurable_integral_prod_tilted_dep hE hF hFi)
+    (fun d => (((hid d).integrable one_le_two).inner_fst_snd
+      ((hid d).integrable one_le_two)).const_mul _)
+    fun d => h334 N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 hD (G d) (hG d)
 
 /-- **Proposition 3.1.12, Eq. (3.43):** for `k ≤ N`,
 `𝔼⟨(R_{1,1} - ⟨R_{1,1}⟩) ^ (2 k)⟩ ≤ (K k / N) ^ k` over the standard Gaussian disorder. -/
@@ -253,53 +245,22 @@ theorem exists_integral_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le (
     exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le κ₀ h₀ D hκ₀
   refine ⟨40 * K, by positivity,
     fun N M k κ h u hκ hh hM hk hu hu0 hD G hG P hP => ?_⟩
+  subst hP
   have hum := fun k => (hu k).measurable_of_univ
-  have : IsProbabilityMeasure P := by rw [hP]; infer_instance
-  have : ∀ d, IsProbabilityMeasure (G d) := fun d => by
+  have (d : Dis[N, M]) : IsProbabilityMeasure (G d) := by
     rw [hG d]
     exact isProbabilityMeasure_shcherbinaTirozziGibbs (hκ₀.trans_le hκ) hum hu0 d.1 d.2
-  rcases eq_or_ne k 0 with rfl | hk0
-  · simp
-  have hN : 1 ≤ N := by omega
-  have hE : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
-      ℝ^N => -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
+  have hE : Measurable fun p : Dis[N, M] × ℝ^N =>
+      -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
     (measurable_shcherbinaTirozziHamiltonian κ h hum).neg
-  have hmean : Measurable fun d => ∫ τ, (N : ℝ)⁻¹ * ‖τ‖ ^ 2 ∂(G d) := by
-    simp_rw [hG]
-    exact measurable_integral_tilted hE (by fun_prop)
-  have hsq : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
-      ℝ^N => (N : ℝ)⁻¹ * ‖p.2‖ ^ 2 := by fun_prop
-  have hFm : Measurable fun d => ∫ σ, ((N : ℝ)⁻¹ * ‖σ‖ ^ 2 -
-      ∫ τ, (N : ℝ)⁻¹ * ‖τ‖ ^ 2 ∂(G d)) ^ (2 * k) ∂(G d) := by
-    have h1 := measurable_integral_tilted_dep (μ := volume)
-      (e := fun d σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)
-      (Y := fun d σ => ((N : ℝ)⁻¹ * ‖σ‖ ^ 2 - ∫ τ, (N : ℝ)⁻¹ * ‖τ‖ ^ 2 ∂(G d)) ^ (2 * k)) hE
-      ((hsq.sub (hmean.comp measurable_fst)).pow_const _)
-    simpa only [← hG] using h1
-  have hfix := fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
-    h335 N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 hD (G d) (hG d)
-  have hB := integral_shcherbinaTirozzi_radius_pow_le (N := N) (M := M) hM hk
-  rw [← hP] at hB
-  set c : ℝ := (K * k / (N : ℝ) ^ 2) ^ k with hc
-  have hc0 : 0 ≤ c := by positivity
-  have hbound : ∀ d : (Fin M → Fin N → ℝ) × (Fin N → ℝ),
-      (K * k * (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / (N : ℝ) ^ 2) ^ k =
-        c * (N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ^ k := fun d => by
-    rw [hc, ← mul_pow]
-    congr 1
-    ring
-  have hdom := hB.1.const_mul c
-  have hi : Integrable (fun d => ∫ σ, ((N : ℝ)⁻¹ * ‖σ‖ ^ 2 -
-      ∫ τ, (N : ℝ)⁻¹ * ‖τ‖ ^ 2 ∂(G d)) ^ (2 * k) ∂(G d)) P :=
-    Integrable.mono' hdom hFm.aestronglyMeasurable (ae_of_all _ fun d => by
-      rw [Real.norm_of_nonneg (integral_nonneg fun σ => (even_two_mul k).pow_nonneg _),
-        ← hbound]
-      exact (hfix d).2)
-  refine ⟨hi, (integral_mono hi hdom fun d => (hfix d).2.trans_eq (hbound d)).trans ?_⟩
-  rw [integral_const_mul]
-  refine (mul_le_mul_of_nonneg_left hB.2 hc0).trans_eq ?_
-  rw [hc, ← mul_pow]
-  congr 1
-  field_simp
+  have hid (d : Dis[N, M]) : MemLp (fun σ : ℝ^N => σ) 2 (G d) := by
+    rw [hG d]
+    exact memLp_id_shcherbinaTirozziGibbs (hκ₀.trans_le hκ) hum hu0 d.1 d.2
+  exact integral_integral_sub_integral_pow_le_of_radius hK hM hk G (by fun_prop)
+    (fun F hF _ => by
+      simp only [hG]
+      exact measurable_integral_tilted_dep hE hF)
+    (fun d => ((memLp_two_iff_integrable_sq_norm (hid d).aestronglyMeasurable).1 (hid d)).const_mul
+      _) fun d => h335 N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 hD (G d) (hG d)
 
 end SpinGlasses

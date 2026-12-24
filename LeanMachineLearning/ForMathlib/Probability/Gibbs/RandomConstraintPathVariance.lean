@@ -24,6 +24,11 @@ of the free energy is a combination of `a'/2`, `b'/2`, `w'/2` and `s'/2`. With
 The variable `ξ` has no term with two replicas, because its average is inside the partition
 function. A variance may also vanish near `t`.
 
+## Main definitions
+
+* `ProbabilityTheory.IsSoftPotential`: the conditions on the potentials `u k`.
+* `ProbabilityTheory.IsPathVariance`: the conditions on the variances `a`, `b`, `w` and `s`.
+
 ## Main results
 
 * `ProbabilityTheory.exists_hasDerivAt_sqrt_mul_eq`: the square root of a variance.
@@ -39,15 +44,38 @@ open MeasureTheory Filter Topology Function
 
 namespace ProbabilityTheory
 
+/-- A nonpositive potential with at most linear growth and two bounded derivatives. The constant `D`
+bounds the growth and the derivatives. -/
+structure IsSoftPotential (D : ℝ) (u : ℝ → ℝ) : Prop where
+  /-- The potential is differentiable. -/
+  differentiable : Differentiable ℝ u
+  /-- The derivative is differentiable. -/
+  differentiable_deriv : Differentiable ℝ (deriv u)
+  /-- The potential is nonpositive. -/
+  nonpos : ∀ y, u y ≤ 0
+  /-- The potential decreases at most linearly. -/
+  growth : ∀ y, -D * (1 + |y|) ≤ u y
+  /-- The first derivative is bounded. -/
+  abs_deriv_le : ∀ y, |deriv u y| ≤ D
+  /-- The second derivative is bounded. -/
+  abs_deriv_deriv_le : ∀ y, |deriv (deriv u) y| ≤ D
+
+/-- A variance `a` on a path, with the derivative `a'`: it is continuously differentiable near the
+time `t`, and it is positive at `t` or vanishes near `t`. -/
+structure IsPathVariance (a a' : ℝ → ℝ) (t : ℝ) : Prop where
+  /-- The variance is positive at `t` or vanishes near `t`. -/
+  pos_or_eventually_eq_zero : 0 < a t ∨ ∀ᶠ r in 𝓝 t, a r = 0
+  /-- The variance is continuously differentiable near `t`. -/
+  eventually_hasDerivAt : ∀ᶠ r in 𝓝 t, HasDerivAt a (a' r) r ∧ ContinuousAt a' r
+
 /-- The square root of a differentiable variance, which is positive or vanishes near `t`, has a
 continuous derivative near `t`. The product with the square root is half of the derivative of the
 variance, also if the variance vanishes. -/
 theorem exists_hasDerivAt_sqrt_mul_eq {a a' : ℝ → ℝ} {t : ℝ}
-    (h0 : 0 < a t ∨ ∀ᶠ r in 𝓝 t, a r = 0)
-    (ha : ∀ᶠ r in 𝓝 t, HasDerivAt a (a' r) r ∧ ContinuousAt a' r) :
+    (h : IsPathVariance a a' t) :
     ∃ d : ℝ → ℝ, (∀ᶠ r in 𝓝 t, HasDerivAt (fun r => √(a r)) (d r) r ∧ ContinuousAt d r) ∧
       d t * √(a t) = a' t / 2 := by
-  rcases h0 with h0 | h0
+  obtain ⟨h0 | h0, ha⟩ := h
   · refine ⟨fun r => a' r / (2 * √(a r)), ?_, ?_⟩
     · filter_upwards [ha, ha.self_of_nhds.1.continuousAt.eventually_const_lt h0] with r h h'
       have h1 : 2 * √(a r) ≠ 0 := (mul_pos two_pos (Real.sqrt_pos.2 h')).ne'
@@ -146,11 +174,10 @@ variable {K ι : Type*} [Fintype K] [Fintype ι]
 
 /-- The square root of a variance and its derivative are locally bounded. -/
 private theorem exists_sqrt_data {a a' : ℝ → ℝ} {t : ℝ}
-    (ha : (0 < a t ∨ ∀ᶠ r in 𝓝 t, a r = 0) ∧
-      ∀ᶠ r in 𝓝 t, HasDerivAt a (a' r) r ∧ ContinuousAt a' r) :
+    (ha : IsPathVariance a a' t) :
     ∃ (d : ℝ → ℝ) (B : ℝ), (∀ᶠ r in 𝓝 t, HasDerivAt (fun r => √(a r)) (d r) r ∧
       |√(a r)| ≤ B ∧ |d r| ≤ B ∧ ContinuousAt d r) ∧ d t * √(a t) = a' t / 2 := by
-  obtain ⟨d, hd, h⟩ := exists_hasDerivAt_sqrt_mul_eq ha.1 ha.2
+  obtain ⟨d, hd, h⟩ := exists_hasDerivAt_sqrt_mul_eq ha
   refine ⟨d, max (|√(a t)| + 1) (|d t| + 1), ?_, h⟩
   filter_upwards [hd, hd.self_of_nhds.1.continuousAt.abs.eventually_le_const (lt_add_one _),
     hd.self_of_nhds.2.abs.eventually_le_const (lt_add_one _)] with r h1 h2 h3
@@ -220,9 +247,7 @@ private theorem isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le {E : Type*}
     [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] {κ D δ : ℝ} (hκ : 0 < κ) {X : ι → E → ℝ}
     (hXm : ∀ i, Measurable (X i)) (hX : ∀ i x, |X i x| ≤ ‖x‖) {q : E → ℝ}
     (hqm : Measurable q) (hqκ : ∀ x, κ * ‖x‖ ^ 2 ≤ q x) {u : K → ℝ → ℝ}
-    (hu : ∀ k, Differentiable ℝ (u k)) (hu' : ∀ k, Differentiable ℝ (deriv (u k)))
-    (hu0 : ∀ k y, u k y ≤ 0) (huD : ∀ k y, -D * (1 + |y|) ≤ u k y) (hD : ∀ k y, |deriv (u k) y| ≤ D)
-    (hD₂ : ∀ k y, |deriv (deriv (u k)) y| ≤ D) {A T : K → ℝ → ℝ}
+    (hu : ∀ k, IsSoftPotential D (u k)) {A T : K → ℝ → ℝ}
     (hA : ∀ k y, A k y = ∫ ξ, deriv (u k) (y + δ * ξ)
       ∂(gaussianReal 0 1).tilted fun ξ => u k (y + δ * ξ))
     (hT : ∀ k y, T k y = ∫ ξ, (deriv (deriv (u k)) (y + δ * ξ) +
@@ -233,12 +258,14 @@ private theorem isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le {E : Type*}
     IsProbabilityMeasure G ∧ (∀ i, MemLp (X i) 2 G) ∧ (∀ k, Measurable fun x => A k (Y x k)) ∧
       (∀ k, Measurable fun x => T k (Y x k)) ∧ (∀ k y, |A k y| ≤ |D| + D ^ 2) ∧
       ∀ k y, |T k y| ≤ |D| + D ^ 2 := by
-  have hbd (k y) := smoothedPotential_bounds (hu k) (hu' k) (hu0 k) (huD k) (hD k) (hD₂ k)
+  have hbd (k y) := smoothedPotential_bounds (hu k).differentiable (hu k).differentiable_deriv
+    (hu k).nonpos (hu k).growth (hu k).abs_deriv_le (hu k).abs_deriv_deriv_le
     (le_refl |δ|) (hA k) (hT k) y
   have hm (k) := measurable_of_hasDerivAt_sub_sq fun y => (hbd k y).2.2.2.2
   have h := isProbabilityMeasure_and_memLp_gibbs μ hκ hXm hX hqm
     (Finset.measurable_sum Finset.univ fun k _ =>
-      (measurable_log_integral_exp_smoothed (hu k).continuous.measurable δ).comp (hY k)) hqκ
+      (measurable_log_integral_exp_smoothed (hu k).differentiable.continuous.measurable δ).comp
+        (hY k)) hqκ
     (fun x => Finset.sum_nonpos fun k _ => (hbd k (Y x k)).1) c z
   simp only [comp_apply, ← hG] at h
   exact ⟨h.1, h.2, fun k => (hm k).1.comp (hY k), fun k => (hm k).2.comp (hY k),
@@ -258,18 +285,10 @@ theorem hasDerivAt_integral_log_integral_exp_variances {E : Type*} [NormedAddCom
     [μ.IsAddHaarMeasure] {κ D L t : ℝ} (hκ : 0 < κ)
     {X : ι → E → ℝ} (hXm : ∀ i, Measurable (X i)) (hX : ∀ i x, |X i x| ≤ ‖x‖) {q : E → ℝ}
     (hqm : Measurable q) (hqκ : ∀ x, κ * ‖x‖ ^ 2 ≤ q x)
-    (hqL : ∀ x, ‖x‖ ≤ 1 → q x ≤ L) {u : K → ℝ → ℝ} (hu : ∀ k, Differentiable ℝ (u k))
-    (hu' : ∀ k, Differentiable ℝ (deriv (u k))) (hu0 : ∀ k y, u k y ≤ 0)
-    (huD : ∀ k y, -D * (1 + |y|) ≤ u k y) (hD : ∀ k y, |deriv (u k) y| ≤ D)
-    (hD₂ : ∀ k y, |deriv (deriv (u k)) y| ≤ D) {a a' b b' w w' s s' : ℝ → ℝ}
-    (ha : (0 < a t ∨ ∀ᶠ r in 𝓝 t, a r = 0) ∧
-      ∀ᶠ r in 𝓝 t, HasDerivAt a (a' r) r ∧ ContinuousAt a' r)
-    (hb : (0 < b t ∨ ∀ᶠ r in 𝓝 t, b r = 0) ∧
-      ∀ᶠ r in 𝓝 t, HasDerivAt b (b' r) r ∧ ContinuousAt b' r)
-    (hw : (0 < w t ∨ ∀ᶠ r in 𝓝 t, w r = 0) ∧
-      ∀ᶠ r in 𝓝 t, HasDerivAt w (w' r) r ∧ ContinuousAt w' r)
-    (hs : (0 < s t ∨ ∀ᶠ r in 𝓝 t, s r = 0) ∧
-      ∀ᶠ r in 𝓝 t, HasDerivAt s (s' r) r ∧ ContinuousAt s' r) {A T : K → ℝ → ℝ}
+    (hqL : ∀ x, ‖x‖ ≤ 1 → q x ≤ L) {u : K → ℝ → ℝ} (hu : ∀ k, IsSoftPotential D (u k))
+    {a a' b b' w w' s s' : ℝ → ℝ}
+    (ha : IsPathVariance a a' t) (hb : IsPathVariance b b' t) (hw : IsPathVariance w w' t)
+    (hs : IsPathVariance s s' t) {A T : K → ℝ → ℝ}
     (hA : ∀ k y, A k y = ∫ ξ, deriv (u k) (y + √(w t) * ξ)
       ∂(gaussianReal 0 1).tilted fun ξ => u k (y + √(w t) * ξ))
     (hT : ∀ k y, T k y = ∫ ξ, (deriv (deriv (u k)) (y + √(w t) * ξ) +
@@ -295,8 +314,9 @@ theorem hasDerivAt_integral_log_integral_exp_variances {E : Type*} [NormedAddCom
   set B := max (max Ba Bb) (max Bw Bs)
   have hM : Ba ≤ B ∧ Bb ≤ B ∧ Bw ≤ B ∧ Bs ≤ B := by simp [B]
   have hB : 0 ≤ B := (abs_nonneg _).trans (hda.self_of_nhds.2.1.trans hM.1)
-  have hsm (k r) (hr : |√(w r)| ≤ Bw) := smoothedPotential_bounds (hu k) (hu' k) (hu0 k) (huD k)
-    (hD k) (hD₂ k) (hr.trans hM.2.2.1) (fun y => rfl) fun y => rfl
+  have hsm (k r) (hr : |√(w r)| ≤ Bw) := smoothedPotential_bounds
+    (hu k).differentiable (hu k).differentiable_deriv (hu k).nonpos (hu k).growth
+    (hu k).abs_deriv_le (hu k).abs_deriv_deriv_le (hr.trans hM.2.2.1) (fun y => rfl) fun y => rfl
   have hbd (k y) := hsm k t hdw.self_of_nhds.2.1 y
   simp only [← hA, ← hT] at hbd
   have hYm (ω k) : Measurable fun x => Y t ω x k := by simp only [hY]; fun_prop
@@ -310,7 +330,8 @@ theorem hasDerivAt_integral_log_integral_exp_variances {E : Type*} [NormedAddCom
     (A := fun r k y => ∫ ξ, deriv (u k) (y + √(w r) * ξ)
       ∂(gaussianReal 0 1).tilted fun ξ => u k (y + √(w r) * ξ))
     (A' := fun k y => T k y - A k y ^ 2)
-    (fun r hr k y => hasFDerivAt_smoothedPotential (hu k) (hu' k) (hD k) (hD₂ k)
+    (fun r hr k y => hasFDerivAt_smoothedPotential (hu k).differentiable
+      (hu k).differentiable_deriv (hu k).abs_deriv_le (hu k).abs_deriv_deriv_le
       (hr.2.2.2.mono fun _ h => h.1) hr.2.2.2.self_of_nhds.2.2.2 y)
     ?_ ?_ ?_ ?_ ?_ ?_ (fun r hr => ⟨hr.1.1, hr.1.2.1.trans hM.1, hr.1.2.2.1.trans hM.1⟩)
     (fun r hr => ⟨hr.2.1.1, hr.2.1.2.1.trans hM.2.1, hr.2.1.2.2.1.trans hM.2.1⟩)
@@ -319,8 +340,8 @@ theorem hasDerivAt_integral_log_integral_exp_variances {E : Type*} [NormedAddCom
     simp only [← hA, ← hT, sub_add_cancel]
     simp only [← hG, eda, edb, eds, mul_comm (√(w t)), edw]
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ :=
-      isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le μ hκ hXm hX hqm hqκ hu hu' hu0 huD hD
-        hD₂ hA hT (hYm ω) (√(s t)) ω.2.2 ((hG ω).trans (congrArg _ (funext (he t ω))))
+      isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le μ hκ hXm hX hqm hqκ hu hA hT
+        (hYm ω) (√(s t)) ω.2.2 ((hG ω).trans (congrArg _ (funext (he t ω))))
     exact (replica_form (A := fun k x => A k (Y t ω x k)) (T := fun k x => T k (Y t ω x k))
       h3 h4 (fun k _ => h5 k _) (fun k _ => h6 k _) h2 _ _ _ _).trans (by ring)
   · exact fun k y => by simpa only [← hA, ← hT] using (hbd k y).2.2.2.2
@@ -343,18 +364,10 @@ theorem hasDerivAt_integral_log_integral_exp_sum_rule {E : Type*} [NormedAddComm
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
     [μ.IsAddHaarMeasure] {κ D L t : ℝ} (hκ : 0 < κ) {X : ι → E → ℝ} (hXm : ∀ i, Measurable (X i))
     (hX : ∀ i x, |X i x| ≤ ‖x‖) {q : E → ℝ} (hqm : Measurable q) (hqκ : ∀ x, κ * ‖x‖ ^ 2 ≤ q x)
-    (hqL : ∀ x, ‖x‖ ≤ 1 → q x ≤ L) {u : K → ℝ → ℝ} (hu : ∀ k, Differentiable ℝ (u k))
-    (hu' : ∀ k, Differentiable ℝ (deriv (u k))) (hu0 : ∀ k y, u k y ≤ 0)
-    (huD : ∀ k y, -D * (1 + |y|) ≤ u k y) (hD : ∀ k y, |deriv (u k) y| ≤ D)
-    (hD₂ : ∀ k y, |deriv (deriv (u k)) y| ≤ D) {a a' b b' w w' s s' : ℝ → ℝ}
-    (ha : (0 < a t ∨ ∀ᶠ r in 𝓝 t, a r = 0) ∧
-      ∀ᶠ r in 𝓝 t, HasDerivAt a (a' r) r ∧ ContinuousAt a' r)
-    (hb : (0 < b t ∨ ∀ᶠ r in 𝓝 t, b r = 0) ∧
-      ∀ᶠ r in 𝓝 t, HasDerivAt b (b' r) r ∧ ContinuousAt b' r)
-    (hw : (0 < w t ∨ ∀ᶠ r in 𝓝 t, w r = 0) ∧
-      ∀ᶠ r in 𝓝 t, HasDerivAt w (w' r) r ∧ ContinuousAt w' r)
-    (hs : (0 < s t ∨ ∀ᶠ r in 𝓝 t, s r = 0) ∧
-      ∀ᶠ r in 𝓝 t, HasDerivAt s (s' r) r ∧ ContinuousAt s' r) {A T : K → ℝ → ℝ}
+    (hqL : ∀ x, ‖x‖ ≤ 1 → q x ≤ L) {u : K → ℝ → ℝ} (hu : ∀ k, IsSoftPotential D (u k))
+    {a a' b b' w w' s s' : ℝ → ℝ}
+    (ha : IsPathVariance a a' t) (hb : IsPathVariance b b' t) (hw : IsPathVariance w w' t)
+    (hs : IsPathVariance s s' t) {A T : K → ℝ → ℝ}
     (hA : ∀ k y, A k y = ∫ ξ, deriv (u k) (y + √(w t) * ξ)
       ∂(gaussianReal 0 1).tilted fun ξ => u k (y + √(w t) * ξ))
     (hT : ∀ k y, T k y = ∫ ξ, (deriv (deriv (u k)) (y + √(w t) * ξ) +
@@ -372,14 +385,14 @@ theorem hasDerivAt_integral_log_integral_exp_sum_rule {E : Type*} [NormedAddComm
             (n⁻¹ * (∑ i, X i z.1 * X i z.2) - b' t) ∂(G ω).prod (G ω)) -
           1 / 2 * (∫ x, n⁻¹ * (∑ k, T k (Y t ω x k)) * (n⁻¹ * (∑ i, X i x ^ 2) - ρ) ∂G ω) +
           s' t / 2 * ((∫ x, n⁻¹ * ∑ i, X i x ^ 2 ∂G ω) - ρ))) ∂constraintLaw[K, ι]) t := by
-  refine ((hasDerivAt_integral_log_integral_exp_variances μ hκ hXm hX hqm hqκ hqL hu hu' hu0 huD hD
-    hD₂ ha hb hw hs hA hT hY he hG).const_mul n⁻¹).congr_deriv ?_
+  refine ((hasDerivAt_integral_log_integral_exp_variances μ hκ hXm hX hqm hqκ hqL hu ha hb
+    hw hs hA hT hY he hG).const_mul n⁻¹).congr_deriv ?_
   rw [← integral_const_mul, han, hbw]
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
   have hYm (k) : Measurable fun x => Y t ω x k := by simp only [hY]; fun_prop
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ :=
-    isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le μ hκ hXm hX hqm hqκ hu hu' hu0 huD hD
-      hD₂ hA hT hYm (√(s t)) ω.2.2 ((hG ω).trans (congrArg _ (funext (he t ω))))
+    isProbabilityMeasure_memLp_gibbs_and_abs_smoothed_le μ hκ hXm hX hqm hqκ hu hA hT hYm
+      (√(s t)) ω.2.2 ((hG ω).trans (congrArg _ (funext (he t ω))))
   have hsum {F : K → ℝ} {C : ℝ} (hF : ∀ k, |F k| ≤ C) : |∑ k, F k| ≤ Fintype.card K * C := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans
       ((Finset.sum_le_card_nsmul _ _ C fun k _ => hF k).trans_eq ?_)

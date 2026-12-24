@@ -9,10 +9,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.Basic
-public import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianSmoothingLogDeriv
 
 /-!
 # The second derivative of the logarithm of a Gaussian smoothing
@@ -26,8 +26,11 @@ for every `f`. If `|f| ≤ B`, then `v'' + (v')² ≤ (exp (2 B) - 1) / s²`.
 ## Main results
 
 * `ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le`: the two derivatives.
+* `ProbabilityTheory.neg_one_div_sq_le_deriv_deriv_log_integral_comp_add_gaussianReal`: the lower
+  bound, for every bounded measurable function `g ≥ 0` in place of `exp f` that is not zero almost
+  everywhere.
 * `ProbabilityTheory.neg_one_div_sq_le_deriv_deriv_log_integral_exp_comp_add_gaussianReal`: the
-  lower bound.
+  lower bound for `exp f`.
 * `ProbabilityTheory.deriv_deriv_add_sq_deriv_log_integral_exp_comp_add_gaussianReal_le`: the upper
   bound for a bounded function.
 * `ProbabilityTheory.concaveOn_log_integral_exp_gaussianReal`,
@@ -93,43 +96,36 @@ theorem hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le (hf : Measurable
   generalize ∫ ξ, (ξ ^ 2 - 1) * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 = K
   field_simp
 
+/-- **The second derivative of the logarithm of a Gaussian smoothing is at least `-1 / s²`.** The
+function `g ≥ 0` is measurable and bounded, and it is not zero almost everywhere. -/
+theorem neg_one_div_sq_le_deriv_deriv_log_integral_comp_add_gaussianReal {g : ℝ → ℝ}
+    {C : ℝ} (hg : Measurable g) (hg0 : ∀ x, 0 ≤ g x) (hC : ∀ x, g x ≤ C) (hs : s ≠ 0)
+    (hpos : 0 < ∫ ξ, g (s * ξ) ∂gaussianReal 0 1) (x : ℝ) : -(1 / s ^ 2) ≤
+      deriv (deriv fun x => Real.log (∫ ξ, g (x + s * ξ) ∂gaussianReal 0 1)) x := by
+  let v : NNReal := .mk (s ^ 2) (sq_nonneg s)
+  have e (x : ℝ) : ∫ ξ, g (x + s * ξ) ∂gaussianReal 0 1 = ∫ z, g z ∂gaussianReal x v := by
+    have h : (gaussianReal 0 1).map (fun ξ => x + s * ξ) = gaussianReal x v := by
+      rw [show (fun ξ => x + s * ξ) = (x + ·) ∘ (s * ·) from rfl, ← Measure.map_map (by fun_prop)
+        (by fun_prop), gaussianReal_map_const_mul, gaussianReal_map_const_add]
+      simp [v]
+    rw [← h, integral_map (by fun_prop) hg.aestronglyMeasurable]
+  have hv : v ≠ 0 := fun h => hs (pow_eq_zero_iff two_ne_zero |>.1 (congrArg NNReal.toReal h))
+  have hpos' : 0 < ∫ z, g z ∂gaussianReal 0 v := by simpa [← e] using hpos
+  simp only [e]
+  rw [funext fun y => (hasDerivAt_log_integral_gaussianReal hv hg hg0 hC hpos' y).deriv,
+    (hasDerivAt_posteriorMean_sub_div hg hg0 hC x).deriv]
+  exact neg_le_sub_iff_le_add.2 (le_add_of_nonneg_left
+    (div_nonneg (variance_nonneg _ _) (sq_nonneg _)))
+
 /-- **The lower bound of the second derivative of the logarithm of a Gaussian smoothing:** if `f`
 is measurable and bounded above, `s ≠ 0`, and `v x = log 𝔼 exp f(x + s ξ)`, then
 `v'' ≥ -1 / s²`. -/
 theorem neg_one_div_sq_le_deriv_deriv_log_integral_exp_comp_add_gaussianReal (hf : Measurable f)
     (hU : ∀ x, f x ≤ U) (hs : s ≠ 0) (x : ℝ) : -(1 / s ^ 2) ≤
-      deriv (deriv fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x := by
-  have hi (k : ℕ) := integrable_pow_mul_exp_comp_add_gaussianReal hf hU k x s
-  have hCS : (∫ ξ, ξ * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) ^ 2 ≤
-      (∫ ξ, ξ ^ 2 * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) *
-        ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 := by
-    have e (y : ℝ) : Real.exp (y / 2) ^ 2 = Real.exp y := by
-      rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero]
-    have hm : MemLp (fun ξ => ξ * Real.exp (f (x + s * ξ) / 2)) 2 (gaussianReal 0 1) :=
-      (memLp_two_iff_integrable_sq (Measurable.aestronglyMeasurable (by fun_prop))).2
-        ((hi 2).congr (.of_forall fun ξ => by simp only [mul_pow, e]))
-    have hm' : MemLp (fun ξ => Real.exp (f (x + s * ξ) / 2)) 2 (gaussianReal 0 1) :=
-      (memLp_two_iff_integrable_sq (Measurable.aestronglyMeasurable (by fun_prop))).2
-        ((hi 0).congr (.of_forall fun ξ => by simp only [e, pow_zero, one_mul]))
-    refine (congrArg (· ^ 2) (integral_congr_ae (.of_forall fun ξ => ?_))).trans_le
-      ((TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq hm hm').trans_eq ?_)
-    · simp only [mul_assoc, ← Real.exp_add, add_halves]
-    · simp only [mul_pow, e]
-  have eM : ∫ ξ, (ξ ^ 2 - 1) * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 =
-      ∫ ξ, ξ ^ 2 * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 -
-        ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 := by
-    rw [← integral_sub (hi 2) (by simpa using hi 0)]
-    exact integral_congr_ae (.of_forall fun ξ => by ring)
-  rw [(hasDerivAt_log_integral_exp_comp_add_gaussianReal_of_le hf hU hs x).2.deriv, eM]
-  have hZ := integral_exp_comp_add_gaussianReal_pos hf hU x s
-  generalize ∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 = Z at *
-  generalize ∫ ξ, ξ ^ 2 * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 = M at *
-  generalize ∫ ξ, ξ * Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1 = A at *
-  rw [← sub_nonneg]
-  have e : (M - Z) / (s ^ 2 * Z) - (A / (s * Z)) ^ 2 - -(1 / s ^ 2) =
-      (M * Z - A ^ 2) / (s ^ 2 * Z ^ 2) := by field_simp; ring
-  rw [e]
-  exact div_nonneg (sub_nonneg.2 hCS) (by positivity)
+      deriv (deriv fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x :=
+  neg_one_div_sq_le_deriv_deriv_log_integral_comp_add_gaussianReal (g := fun x => Real.exp (f x))
+    hf.exp (fun _ => (Real.exp_pos _).le) (fun x => Real.exp_le_exp.2 (hU x)) hs
+    (by simpa using integral_exp_comp_add_gaussianReal_pos hf hU 0 s) x
 
 /-- **The upper bound for a bounded function:** if `|f| ≤ B` and `v x = log 𝔼 exp f(x + s ξ)`, then
 `v'' + (v')² ≤ (exp (2 B) - 1) / s²`. -/

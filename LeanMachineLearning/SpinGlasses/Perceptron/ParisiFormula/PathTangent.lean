@@ -55,7 +55,7 @@ variable {f p : ℝ → ℝ} {D D₂ T : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
 /-- The distribution function of a path is an admissible weight function. -/
 theorem IsMonotonePath.weight_measureReal_Iic (hp : IsMonotonePath T p) (S : ℝ) :
     MonotoneOn 𝔽[p] (Icc 0 S) ∧ MapsTo 𝔽[p] (Icc 0 S) (Icc 0 1) := by
-  have := (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance
+  have := hp.isProbabilityMeasure_map
   exact ⟨(monotone_measureReal_Iic _).monotoneOn _,
     fun _ _ => ⟨measureReal_nonneg, measureReal_le_one⟩⟩
 
@@ -64,11 +64,9 @@ distribution function of a path `p` is `∫ G over [0, T]` minus the mean of `�
 theorem IsMonotonePath.integral_measureReal_Iic_mul (hp : IsMonotonePath T p) {G : ℝ → ℝ}
     (hG : ContinuousOn G (Icc 0 T)) :
     ∫ t in 0..T, 𝔽[p] t * G t = (∫ t in 0..T, G t) - ∫ u in (0 : ℝ)..1, ∫ t in 0..p u, G t := by
-  have := (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance
+  have := hp.isProbabilityMeasure_map
   have hT := hp.nonneg_total
-  have hae : ∀ᵐ s ∂(volume.restrict (Ioo (0 : ℝ) 1)).map p, s ∈ Icc 0 T :=
-    (ae_map_iff hp.aemeasurable measurableSet_Icc).2
-      ((ae_restrict_mem measurableSet_Ioo).mono hp.mem_Icc)
+  have hae := hp.ae_map_mem_Icc
   have hi {a b : ℝ} (ha : a ∈ Icc 0 T) (hb : b ∈ Icc 0 T) : IntervalIntegrable G volume a b :=
     (hG.mono (ordConnected_Icc.uIcc_subset ha hb)).intervalIntegrable
   have h0 : (0 : ℝ) ∈ Icc 0 T := left_mem_Icc.2 hT
@@ -237,11 +235,10 @@ theorem parisiDerivSecondMomentOfWeight_log_cosh_eq {S t : ℝ} {w : ℝ → ℝ
 /-- The distribution function of a path with values in `[0, T]` is `1` from `T` on. -/
 theorem IsMonotonePath.measureReal_Iic_eq_one (hp : IsMonotonePath T p) {s : ℝ} (hs : T ≤ s) :
     𝔽[p] s = 1 := by
-  have := (Measure.isProbabilityMeasure_map_iff hp.aemeasurable).2 inferInstance
+  have := hp.isProbabilityMeasure_map
   beta_reduce
-  rw [measureReal_def, (mem_ae_iff_prob_eq_one measurableSet_Iic).1 ((ae_map_iff hp.aemeasurable
-    measurableSet_Iic).2 ((ae_restrict_mem measurableSet_Ioo).mono fun u hu =>
-      (hp.mem_Icc u hu).2.trans hs)), ENNReal.toReal_one]
+  rw [measureReal_def, (mem_ae_iff_prob_eq_one measurableSet_Iic).1
+    (hp.ae_map_mem_Icc.mono fun _ hx => hx.2.trans hs), ENNReal.toReal_one]
 
 /-- **The tangent of the field functional at a monotone path** `h`, for step paths `q`. -/
 theorem IsMonotonePath.sub_sum_mul_integral_le_isingFieldFunctional (hp : IsMonotonePath T p)
