@@ -402,8 +402,22 @@ $\mathbb E\langle c+T\xi,d+U\xi\rangle=\langle c,d\rangle+\mathrm{Tr}(T^\ast U)$
 $SRS=R\Omega$, which is self-adjoint, and the three identities are three choices of $c,d,T,U$.
 \end{proof}
 
+\begin{remark}[Remark 2.5.1: the equivalent model]\label{rem:hdr:conditioning}
+\hdrsource{Remark 2.5.1; the conditional law is formalized in the Tau Ceti library}
+Let $(u,v)$ be centred Gaussian with covariance
+$\left(\begin{smallmatrix}\Psi&\Phi^\top\\\Phi&\Omega\end{smallmatrix}\right)$. The conditional law of $u$
+given $v$ is Gaussian with mean $\Phi^\top\Omega^{+}v$ and covariance
+$\Psi-\Phi^\top\Omega^{+}\Phi$, where $\Omega^{+}$ is the pseudoinverse; the covariance need only be
+positive semidefinite, so $\Omega$ may be singular (the thesis assumes it is positive definite). This is the
+decomposition (2.78)--(2.79). The conditional law is the theorem
+\texttt{TauCeti.Probability.condDistrib\_multivariateGaussian}. It follows (not formalized here) that
+$\langle\theta_\star,u\rangle=\langle\beta_\star,v\rangle+\xi$ with $\beta_\star=\Omega^{+}\Phi\theta_\star$
+and a centred Gaussian $\xi$, independent of $v$, of variance
+$\langle\theta_\star,(\Psi-\Phi^\top\Omega^{+}\Phi)\,\theta_\star\rangle$.
+\end{remark}
+
 \begin{remark}[Section 2.4--2.5: Gaussian equivalence and convex estimation]\label{rem:hdr:equivalence}
-\hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollary 2.6.1, Remarks 2.4.1, 2.5.1, 2.5.2}
+\hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollary 2.6.1, Remarks 2.4.1, 2.5.2}
 \emph{Not formalized.} Theorems 2.4.1, 2.5.1 and 2.5.2 are research results (Gaussian equivalence, and an
 analysis by Gordon's inequality) which the thesis states informally. The formulas of Theorem 2.5.2 as printed
 have inconsistent dimensions (for instance $\Phi\theta_\star$ and $\theta_\star$ are used in the same
