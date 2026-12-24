@@ -70,6 +70,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivZeroOfEventuallyZero
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDeriv.GaussianProcessRegression
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FactorialDerivBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
@@ -1696,6 +1697,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedK
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OptimalRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PredictorCorrection
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ReLUMixture
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Tails

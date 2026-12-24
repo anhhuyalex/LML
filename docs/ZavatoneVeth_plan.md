@@ -513,13 +513,25 @@ To do (reuse): the bounded version `exists_norm_sub_sub_fderiv_le_mul_sq` follow
 version; prove it that way. `tendsto_mul_reweighted_mean_sub` and the delta method share the
 denominator limit; check whether the former is a corollary.
 
-### (D.236): checked by hand, next to formalize
+### (D.236)-(D.237): done, at every depth
 
-(D.236)-(D.237) is correct as printed. With `A` the train block, `R` the train-test block,
-`Γ = A + c`, `s = Σ 1/n_ℓ`, `Cov(δK_ab, δK_cd) = s (K_ac K_bd + K_ad K_bc)`:
-the Hessian term of `g = Rᵀ Γ⁻¹ Y` gives `-c s Rᵀ Γ⁻¹ (A Γ⁻¹ + tr(Γ⁻¹ A)) Γ⁻¹ Y` and the
-`Dg ⊗ Dlog w` term gives `n_d c s Rᵀ Γ⁻¹ Q A Γ⁻¹ Y`, `Q = σ⁻² Γ⁻¹ G_yy Γ⁻¹ - Γ⁻¹`.
-Lean route: `tendsto_mul_reweighted_observable_sub_mixedLinearLaw` with one channel; `W` has the
-closed form `C_w^{2ℓ} (Σ_{j ≤ ℓ} α_j)(G_ac G_bd + G_ad G_bc)`; take train/test as two maps into
-the batch; Hessian of `g` through the second derivative along lines; determinant derivative from
-`TauCeti/Analysis/Calculus/FDeriv/Det`.
+`tendsto_mul_reweighted_predictor_sub` (`DeepLinear/PredictorCorrection.lean`) with the calculus in
+`ForMathlib/Analysis/Calculus/FDeriv/GaussianProcessRegression.lean`. The thesis formula is correct.
+
+Searched (Octo on LML and Mathlib, LeanExplore on Tau Ceti): matrix curve product rule, inverse and
+determinant derivatives, Gaussian process regression derivatives, Wishart contraction. Tau Ceti's
+`Matrix.hasDerivWithinAt_mul_of_entries`, `hasDerivWithinAt_inv_of_entries` and
+`hasDerivWithinAt_det_of_entries` replace the copies first written here. Nothing found for the
+regression derivatives or the contraction.
+
+Kept concrete, and why: real scalars and finite `B` (the kernel is a point of `B → B → ℝ`, the
+reweighted delta method needs a finite dimensional space); one channel without mixing (with mixing
+the limit is stated with a general `W` by `tendsto_mul_reweighted_observable_sub_mixedLinearLaw`,
+but `W` has no product form to contract).
+
+To do:
+- the three private `sum_sum_*_mul_submatrix_single_mul_apply` contractions are one statement about
+  `∑ a b, Z a b * (L * E_ab.submatrix f g * N)`; try to merge them, and share it with (D.238);
+- (D.238)-(D.239): same observable theorem with `g` the conditional covariance plus products of
+  means; needs the test-test block in `sum_resolvent_wishart`;
+- the measurability lemmas repeat the continuity of `t ↦ t(e₁, e₁) + c`; state it once.
