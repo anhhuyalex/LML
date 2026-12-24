@@ -110,9 +110,23 @@ theorem normalizedEnergy_nonneg {ι : Type uI} [Fintype ι] (x : ι → ℝ) :
   simp only [normalizedEnergy_def]
   positivity
 
+/-- Normalized energy is continuous. -/
+@[fun_prop] theorem continuous_normalizedEnergy {ι : Type uI} [Fintype ι] :
+    Continuous (normalizedEnergy : (ι → ℝ) → ℝ) := by
+  simp only [funext normalizedEnergy_def]
+  fun_prop
+
+/-- Normalized energy is measurable. -/
+@[fun_prop] theorem measurable_normalizedEnergy {ι : Type uI} [Fintype ι] :
+    Measurable (normalizedEnergy : (ι → ℝ) → ℝ) :=
+  continuous_normalizedEnergy.measurable
+
 /-- Normalized energy bundled as a nonnegative real. -/
 def normalizedEnergyNNReal {ι : Type uI} [Fintype ι] (x : ι → ℝ) : ℝ≥0 :=
   ⟨normalizedEnergy x, normalizedEnergy_nonneg x⟩
+
+@[simp] theorem coe_normalizedEnergyNNReal {ι : Type uI} [Fintype ι] (x : ι → ℝ) :
+    (normalizedEnergyNNReal x : ℝ) = normalizedEnergy x := rfl
 
 /-- Rewrite the existing layer covariance in terms of the normalized Gram matrix.
 

@@ -31,16 +31,27 @@ replica computation, Wigner's semicircle law by the cavity method
 \item \emph{Chapters~4 and~5, belief propagation.} The cavity recursion (4.1)
 (Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}), belief propagation and the Bethe formula on trees and tree factor
 graphs, and the ferromagnet on sparse random graphs, where the free entropy converges to the Bethe free entropy
-(Theorem~\ref{thm:inference-zk:bethe-limit}).
+(Theorem~\ref{thm:inference-zk:bethe-limit}) if the external fields have a positive lower bound
+(Remark~\ref{rem:inference-zk:bethe-limit-scope}). The same limit for random regular graphs, with a constant positive field,
+is Theorem~\ref{thm:inference-zk:regular-ferro-free-entropy}.
 \item \emph{Chapter~6, the Potts model and colouring.} The fixed points of belief propagation, their stability and the
-annealed free entropies (from Theorem~\ref{thm:inference-zk:potts-bethe} on).
+annealed free entropies (from Theorem~\ref{thm:inference-zk:potts-bethe} on). The limit of the free entropy is proved for
+the ferromagnet with two colours on random regular graphs (Theorem~\ref{thm:inference-zk:potts-two-colors}), and for the
+matchings of Exercise~6.3~(c) (Theorem~\ref{thm:inference-zk:regular-matching}). One inequality of the notes is false for
+$q=4$ colours (Remark~\ref{rem:inference-zk:potts-ks-q4}).
 \item \emph{Chapter~7, denoising.} The Nishimori identity, the optimal estimators, the relation between mutual information and
-error for the scalar channel (Theorem~\ref{thm:inference-zk:immse}), and sparse vector denoising.
-\item \emph{Chapter~8, the spiked Wigner model.} The limit of the free entropy for priors of bounded support
-(Theorem~\ref{thm:inference-zk:spike-limit}).
-\item \emph{Chapters~9 and~12, message passing.} Overlap concentration, and state evolution for approximate message passing
+error for the scalar channel (Theorem~\ref{thm:inference-zk:immse}), and sparse vector denoising with the jump of the
+minimal mean square error (Theorem~\ref{thm:inference-zk:sparse-vector-mmse}).
+\item \emph{Chapter~8, spiked matrices.} The limit of the free entropy of the spiked Wigner model
+(Theorem~\ref{thm:inference-zk:spike-limit}) and of the spiked Wishart model
+(Theorem~\ref{thm:inference-zk:spike-wishart-limit}), both for priors of bounded support. The second result is not in the notes.
+\item \emph{Chapters~9 and~12, message passing.} The limit of the squared overlap in the spiked Wigner model, for all
+but countably many signal-to-noise ratios (Theorem~\ref{thm:inference-zk:spike-overlap-limit}), and state evolution for
+approximate message passing. State evolution is proved for a bounded signal, a fixed number of iterations and convergence in probability
 (Theorems~\ref{thm:inference-zk:amp-state-evolution}, \ref{thm:inference-zk:amp-joint-state-evolution},
-\ref{thm:inference-zk:amp-blocks} and~\ref{thm:inference-zk:amp-rectangular}).
+\ref{thm:inference-zk:amp-blocks} and~\ref{thm:inference-zk:amp-rectangular}). It includes the Bayes-optimal iteration
+(Theorem~\ref{thm:inference-zk:amp-bayes}), Lipschitz denoisers (Theorem~\ref{thm:inference-zk:amp-lipschitz}) and
+matrix-valued iterates (Theorem~\ref{thm:inference-zk:amp-matrix}).
 \item \emph{Chapters~10, 11, 13, 14 and~16.} The exact identities, fixed points and linear stability criteria for the
 stochastic block model, the spin glass game, planted colouring, the random subcube model and linear estimation. The
 thresholds that the notes predict for message passing on these models are not proved.
@@ -50,8 +61,13 @@ and~\ref{thm:inference-zk:rem-participation}).
 \item \emph{Chapters~17 and~18.} Mostly links to other chapters, with the risk of the minimum-norm interpolator
 (Theorem~\ref{thm:inference-zk:min-norm-risk}).
 \end{itemize}
-\emph{Not formalized.} Remark~\ref{rem:inference-zk:gap-status} lists every gap and says for each whether it is
-proved elsewhere in this chapter or left out on purpose.
+The last section of the chapter is not in the notes. It proves the spiked Wishart formula by the adaptive interpolation
+method (Theorem~\ref{thm:inference-zk:adaptive-interpolation}) and contains first steps towards generalized linear models. The
+replica formula for generalized linear models is still open, and Remark~\ref{rem:inference-zk:glm-open} lists the missing
+steps.
+
+\emph{Not formalized.} Remark~\ref{rem:inference-zk:gap-status} lists the main gaps in two groups: those that are now
+proved in this chapter, and those that are left out on purpose. The comparison remarks give the smaller ones.
 \end{remark}
 
 \begin{remark}[What is not formalized, and why]\label{rem:inference-zk:gap-status}
@@ -75,8 +91,14 @@ $\pm m^*$: \texttt{not\_differentiableAt\_sSup\_sq\_add\_binEntropy\_zero\_of\_o
 Wigner model to $m^{*2}$ at a unique maximizer $m^*$ of the replica symmetric functional, so that (9.13) is an equation for the
 limit overlap itself: Theorem~\ref{thm:inference-zk:spike-overlap-limit}, proved by convexity in the signal-to-noise ratio
 rather than by the cavity computation of the notes.
+\item Chapter~8: the limit of the free entropy of the spiked Wishart (bipartite) model. The notes define the model and write its
+posterior (\texttt{posterior\_spikeWishart}), but state no theorem about its free entropy. The interpolation proof for the spiked Wigner
+model does not carry over: its lower bound uses $\mathbb E\langle(Q-Nm)^2\rangle\ge0$, and the bipartite model has instead a product of two
+overlaps, $(Q_u-a)(Q_v-b)$, which has no sign. Theorem~\ref{thm:inference-zk:spike-wishart-limit} proves the limit by adaptive interpolation,
+for priors of bounded support. The formula is due to L.~Miolane, \href{https://arxiv.org/abs/1702.00473}{arXiv:1702.00473}, who assumes
+only a finite second moment and also treats finite rank. Remark~\ref{rem:inference-zk:spike-wishart-scope} lists what is still open.
 \end{itemize}
-\emph{C. Left out on purpose.}
+\emph{B. Left out on purpose.}
 \begin{itemize}
 \item Programs, simulations, numerical tables and plots (Exercises~1.4, 1.5, 2.3, 3.1, 4.2, 6.3, 7.2, 8.1, 8.2 and
 Section~7.3, and numerical comparisons such as those with lattice critical temperatures or the ordering of the Potts
@@ -84,11 +106,6 @@ thresholds): they are computations, not mathematical statements.
 \item The replica limit $n\to0$, the exchange of limits, the Fourier form of $\delta$-functions, contour integrals and saddle
 points in imaginary directions: as written in the notes these are not statements with a truth value. Where their conclusion is
 a theorem, it is proved by another route (group A).
-\item A free entropy limit for the Wishart-spike (bipartite) model of Chapter~8: the notes define the model and write its posterior,
-which is formalized (\texttt{posterior\_spikeWishart}), but state no theorem about its free entropy. It would not follow from the
-spike-Wigner proof: the lower bound there uses $\mathbb E\langle(Q-Nm)^2\rangle\ge0$, whereas the bipartite model leads to the product of two
-overlaps $(Q_u-a)(Q_v-b)$, which has no sign, and the limit is a sup--inf formula (Miolane, \emph{Fundamental limits of low-rank matrix
-estimation: the non-symmetric case}, 2017).
 \item Exercise~1.4 (Metropolis--Hastings): set aside by agreement with the person directing this formalization.
 \item Claims that the notes quote from physics without proof: Sections~4.3.2 to~4.3.5 for models other than the ferromagnet
 (for the ferromagnet see Theorems~\ref{thm:inference-zk:bp-correct} and~\ref{thm:inference-zk:bethe-limit}), and the identification of metastable branches in

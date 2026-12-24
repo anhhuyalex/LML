@@ -40,6 +40,11 @@ theorem widthMomentFactor_def (m n : ℕ) :
     widthMomentFactor m n =
       ∏ s ∈ Finset.range m, (1 + (2 * s : ℝ) / (n : ℝ)) := rfl
 
+/-- Every width factor is positive, also for `n = 0`, where `2 * s / n = 0`. -/
+theorem widthMomentFactor_pos (m n : ℕ) : 0 < widthMomentFactor m n := by
+  rw [widthMomentFactor_def]
+  exact Finset.prod_pos fun s _ => by positivity
+
 @[simp] theorem widthMomentFactor_zero (n : ℕ) : widthMomentFactor 0 n = 1 := by
   simp [widthMomentFactor]
 
@@ -614,6 +619,24 @@ theorem integral_normalizedEnergy_pow_randomLayerKernel
     _ = ((Cw : ℝ) * NeuralNetwork.normalizedEnergy x) ^ m *
           widthMomentFactor m (Fintype.card κ) := by
           rw [integral_normalizedEnergy_pow_stdGaussian m (by simpa using hκ), Fintype.card_fin]
+
+/-- Every power of the normalized energy is integrable for the law of one fresh layer. -/
+theorem integrable_normalizedEnergy_pow_oneLayerOutputLaw
+    {ι : Type uI} {κ : Type uJ} [Fintype ι] [Fintype κ]
+    (Cw : ℝ≥0) (x : ι → ℝ) (m : ℕ) (hκ : 0 < Fintype.card κ) :
+    Integrable (fun z : κ → ℝ => NeuralNetwork.normalizedEnergy z ^ m)
+      (oneLayerOutputLaw (ι := ι) (κ := κ) Cw x) := by
+  have hg : Integrable (fun g : Fin (Fintype.card κ) → ℝ => NeuralNetwork.normalizedEnergy g ^ m)
+      (Measure.pi fun _ : Fin (Fintype.card κ) => gaussianReal 0 1) := by
+    refine Integrable.of_integral_ne_zero ?_
+    rw [integral_normalizedEnergy_pow_stdGaussian m (by simpa using hκ)]
+    exact (widthMomentFactor_pos _ _).ne'
+  rw [oneLayerOutputLaw_eq_map_stdGaussian, integrable_map_measure
+    (by fun_prop : Continuous fun z : κ → ℝ => NeuralNetwork.normalizedEnergy z ^ m
+      ).aestronglyMeasurable
+    (Measurable.of_eval fun j => (measurable_pi_apply _).const_mul _).aemeasurable]
+  simp only [Function.comp_def, normalizedEnergy_comp_smul_equiv, mul_pow]
+  exact hg.const_mul _
 
 end NeuralNetwork.DeepLinear
 
