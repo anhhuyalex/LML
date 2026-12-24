@@ -894,3 +894,32 @@ The first bound is (9.7) with $\delta=\lambda\langle\delta K\rangle$, and the se
 the error of order $\lambda^2$ made explicit. The formulas (9.8)--(9.9) insert the perturbative mean
 kernel of Chapter 8, and are not formalized.
 
+\section{The complete recipe for sampling (Chapter 14)}
+
+\begin{theorem}[Ma, Chen and Fox 2015, Theorem 1]
+\label{thm:zv:completeRecipe}
+\lean{MeasureTheory.integral_completeRecipe_generator_mul_exp_neg_eq_zero}
+\leanok
+Let $E$ be a finite dimensional real inner product space with orthonormal basis $(e_i)$, let $U$ be
+$C^1$, let $D,S$ be $C^1$ fields of operators with $S(x)$ skew adjoint, and let
+$\Phi=\sum_i\partial_i(D+S)e_i$. For every compactly supported $\varphi\in C^2$,
+\[
+ \int\Bigl(\sum_i\langle\nabla^2\varphi\,e_i,De_i\rangle
+ +\langle\nabla\varphi,\Phi-(D+S)\nabla U\rangle\Bigr)e^{-U}\,dx=0.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+With $X=(D+S)^{*}\nabla\varphi$ the integrand is $(\operatorname{div}X-\langle\nabla U,X\rangle)
+e^{-U}=\operatorname{div}(e^{-U}X)$: the skew part of $D+S$ does not see the symmetric Hessian.
+Apply the weighted divergence theorem (Tau Ceti).
+\end{proof}
+
+\paragraph{(14.12) of the thesis.}
+The bracket is the generator of $dz=(\Phi-(D+S)\nabla U)\,dt+\sqrt{2D}\,dW$, so the measure with
+density $e^{-U}$ is infinitesimally invariant. The sign of the correction matters: the drift is
+$-(D+S)\nabla U+\operatorname{div}(D+S)$, the convention of Ma, Chen and Fox, whereas (14.12) writes
+$-\{(D+S)\nabla U+\Phi\}$ with $\Phi=\operatorname{div}(D+S)$. With constant $D$ and $S$, as in
+(14.13), $\Phi=0$ and the two agree. Existence of the diffusion and invariance under its semigroup
+are not formalized.
+

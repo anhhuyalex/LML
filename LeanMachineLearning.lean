@@ -413,6 +413,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedContinuousComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CompleteRecipe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecoupling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation

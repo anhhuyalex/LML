@@ -170,7 +170,9 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 
 **Open:**
 * The laws of the linear stochastic differential equations (14.13) at time `t`.
-* The invariance of the target under the "complete recipe" (14.12).
+* Semigroup invariance under the "complete recipe" (14.12). The generator identity is done
+  (`Integral/CompleteRecipe`, over Tau Ceti's weighted divergence theorem). As printed, (14.12) has
+  the wrong sign on the correction `Φ` for state dependent matrices.
 * Chapter 15: the sampler for Poisson compressed sensing. The statements are modelling choices;
   concavity of the log posterior and monotonicity of the preconditioned flow are not formalized.
 
