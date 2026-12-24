@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
-import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 import Mathlib.MeasureTheory.Integral.ExpDecay
 
 /-!

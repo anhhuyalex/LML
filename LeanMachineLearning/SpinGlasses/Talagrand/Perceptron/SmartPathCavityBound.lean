@@ -620,7 +620,8 @@ theorem continuousOn_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
       (fun t _ => (measurable_smartPathFieldEnergy_slice hV.measurable t ω).aemeasurable)
       (fun x => ?_)
       (fun t ht x => le_of_abs_le (abs_smartPathFieldEnergy_le_of_nonneg hB t ht.1 ω x))
-      (measurable_spin_only f).aestronglyMeasurable fun σ => hC _
+      (fun _ _ => (measurable_spin_only f).aestronglyMeasurable) (fun _ => continuousOn_const)
+      fun _ _ σ => hC _
     simp only [smartPathFieldEnergy_eq, smartPathField_eq, smartPathFieldNoAux_eq]
     exact Continuous.continuousOn (by fun_prop)
 

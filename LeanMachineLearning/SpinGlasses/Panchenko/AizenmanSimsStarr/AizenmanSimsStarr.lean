@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration
 
 /-!

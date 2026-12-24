@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.L2Space
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -170,8 +171,9 @@ private theorem abs_integral_sub_integral_le {Q : Type*} [MeasurableSpace Q] {ρ
     {f g u v : Q → ℝ} {K : ℝ} (hf : Integrable f ρ) (hg : Integrable g ρ) (hu : Integrable u ρ)
     (hv : Integrable v ρ) (h : ∀ q, |f q - g q| ≤ K * (u q - v q)) :
     |∫ q, f q ∂ρ - ∫ q, g q ∂ρ| ≤ K * (∫ q, u q ∂ρ - ∫ q, v q ∂ρ) := by
-  rw [← integral_sub hf hg, ← integral_sub hu hv, ← integral_const_mul, ← Real.norm_eq_abs]
-  exact norm_integral_le_of_norm_le ((hu.sub hv).const_mul K) (ae_of_all _ h)
+  rw [← integral_sub hu hv, ← integral_const_mul]
+  exact norm_integral_sub_integral_le_of_norm_sub_le hf hg ((hu.sub hv).const_mul K)
+    (ae_of_all _ h)
 
 /-- The bookkeeping of the truncation argument: `a, b, c, d` are empirical quantities and
 `a', b', c', d'` their limits. -/

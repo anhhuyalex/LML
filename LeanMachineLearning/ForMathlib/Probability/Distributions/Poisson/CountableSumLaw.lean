@@ -7,14 +7,16 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Independence.LaplaceTransform
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundLaplace
+public import TauCeti.Probability.Distributions.Poisson.CountableSum
+import TauCeti.Probability.Distributions.Poisson.Laplace
 
 /-!
 # The law of a countable sum of independent Poisson variables
 
 Let `X i ~ Po(r i)` be independent, for `i` in a countable index type. The sum `∑ X i`, with values
 in `[0, ∞]`, has the law `Po(∑ r i)` if `∑ r i < ∞` and is almost surely infinite otherwise. The
-two cases have one proof: the Laplace transform of the sum is `exp(-(∑ r i) (1 - exp(-n)))`.
+first case is `ProbabilityTheory.iIndepFun.hasLaw_tsum_natCast_poissonMeasure` in Tau Ceti. In the
+second case `E exp(-∑ X i) = exp(-(∑ r i) (1 - exp(-1))) = 0`.
 -/
 
 @[expose] public section
@@ -33,43 +35,29 @@ theorem iIndepFun.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq {Ω ι : Type*} 
     HasLaw (fun ω => ∑' i, (X i ω : ℝ≥0∞))
       (if R = ∞ then Measure.dirac ∞ else Po(R.toNNReal).map (Nat.cast : ℕ → ℝ≥0∞)) P := by
   have := hX.isProbabilityMeasure
-  have hcast : Measurable (Nat.cast : ℕ → ℝ≥0∞) := measurable_of_countable _
-  have hXm : ∀ i, AEMeasurable (fun ω => (X i ω : ℝ≥0∞)) P := fun i =>
-    hcast.comp_aemeasurable (hLaw i).aemeasurable
-  have hSm : AEMeasurable (fun ω => ∑' i, (X i ω : ℝ≥0∞)) P := AEMeasurable.tsum hXm
-  refine ⟨hSm, ?_⟩
-  have := (Measure.isProbabilityMeasure_map_iff hSm).2 ‹_›
-  have hcp : ∀ s : ℝ≥0, IsProbabilityMeasure (Po(s).map (Nat.cast : ℕ → ℝ≥0∞)) := fun s =>
-    (Measure.isProbabilityMeasure_map_iff hcast.aemeasurable).2 inferInstance
-  have : IsProbabilityMeasure (if R = ∞ then Measure.dirac ∞ else
-      Po(R.toNNReal).map (Nat.cast : ℕ → ℝ≥0∞)) := by
-    split_ifs <;> infer_instance
-  refine Measure.ext_of_lintegral_exp_neg_nat_mul fun n => ?_
-  have hn : Measurable fun x : ℝ≥0∞ => EReal.exp (-((n * x : ℝ≥0∞) : EReal)) :=
-    EReal.measurable_exp_neg_coe_comp (measurable_const_mul _)
-  -- with `b = exp(-n)`, the transform of `Po(s)` is the generating function at `b`
-  set b : ℝ≥0∞ := EReal.exp (-((n : ℝ≥0∞) : EReal)) with hb
-  have hpow : ∀ m : ℕ, EReal.exp (-((n * m : ℝ≥0∞) : EReal)) = b ^ m := fun m => by
-    rw [mul_comm, EReal.exp_neg_coe_nat_mul]
-  have hpo : ∀ s : ℝ≥0, ∫⁻ m, b ^ m ∂Po(s) = EReal.exp (-((s * (1 - b) : ℝ≥0∞) : EReal)) :=
-    fun s => lintegral_pow_poissonMeasure_of_le_one s (EReal.exp_neg_coe_le_one _)
-  have hL : ∫⁻ ω, EReal.exp (-((n * ∑' i, (X i ω : ℝ≥0∞) : ℝ≥0∞) : EReal)) ∂P =
-      EReal.exp (-((R * (1 - b) : ℝ≥0∞) : EReal)) := by
-    simp only [← ENNReal.tsum_mul_left, ← hR, ← ENNReal.tsum_mul_right]
-    refine (hX.comp (fun _ m => (n : ℝ≥0∞) * (m : ℝ≥0∞)) fun _ =>
-      measurable_of_countable _).lintegral_exp_neg_tsum (fun i => (hXm i).const_mul _) fun i => ?_
-    simpa only [Function.comp_apply, hpow, hpo] using (hLaw i).lintegral_comp
-      (f := fun m : ℕ => b ^ m) (measurable_of_countable _).aemeasurable
-  rw [lintegral_map' hn.aemeasurable hSm, hL]
   split_ifs with h
-  · rw [h, lintegral_dirac' _ hn]
-    rcases Nat.eq_zero_or_pos n with rfl | hpos
-    · simp [hb]
-    · have : b < 1 := by
-        rw [hb, ← EReal.exp_zero]
-        exact EReal.exp_strictMono (by simpa using hpos)
-      rw [ENNReal.top_mul (tsub_pos_of_lt this).ne', ENNReal.mul_top (by exact_mod_cast hpos.ne')]
-  · rw [lintegral_map hn hcast]
-    simp only [hpow, hpo, ENNReal.coe_toNNReal h]
+  · have hcast : Measurable (Nat.cast : ℕ → ℝ≥0∞) := measurable_of_countable _
+    have hSm : AEMeasurable (fun ω => ∑' i, (X i ω : ℝ≥0∞)) P :=
+      AEMeasurable.tsum fun i => hcast.comp_aemeasurable (hLaw i).aemeasurable
+    have hne : 1 - EReal.exp (-((1 : ℝ≥0∞) : EReal)) ≠ 0 := by
+      rw [← ENNReal.coe_expNeg]
+      exact (tsub_pos_of_lt (ENNReal.expNeg_lt_one one_ne_zero)).ne'
+    have hL := (hX.comp (fun _ => (Nat.cast : ℕ → ℝ≥0∞)) fun _ => hcast).lintegral_exp_neg_tsum
+      (fun i => hcast.comp_aemeasurable (hLaw i).aemeasurable)
+      (c := fun i => r i * (1 - EReal.exp (-((1 : ℝ≥0∞) : EReal)))) fun i => by
+        rw [← ENNReal.coe_expNeg, ← ENNReal.coe_expNeg,
+          ← TauCeti.Probability.lintegral_expNeg_mul_natCast_poissonMeasure]
+        simpa only [Function.comp_apply, one_mul, ← ENNReal.coe_expNeg] using
+          (hLaw i).lintegral_comp (f := fun m : ℕ => (ENNReal.expNeg m : ℝ≥0∞))
+            (measurable_of_countable _).aemeasurable
+    rw [ENNReal.tsum_mul_right, hR, h, ENNReal.top_mul hne] at hL
+    refine hasLaw_dirac_of_ae_eq ?_
+    have hS0 := (lintegral_eq_zero_iff'
+      (EReal.continuous_exp_neg_coe.measurable.comp_aemeasurable hSm)).1 (by simpa using hL)
+    filter_upwards [hS0] with ω hω
+    simpa using hω
+  · have hr : Summable r := ENNReal.tsum_coe_ne_top_iff_summable.1 (hR ▸ h)
+    rw [← hR, ← ENNReal.coe_tsum hr, ENNReal.toNNReal_coe]
+    exact hX.hasLaw_tsum_natCast_poissonMeasure hLaw hr
 
 end ProbabilityTheory

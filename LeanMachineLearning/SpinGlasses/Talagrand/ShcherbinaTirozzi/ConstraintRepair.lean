@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Combinatorics.IntegerVectorCount
 
-public import LeanMachineLearning.ForMathlib.Probability.StdGaussianAffineCover
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianAffineCover
 
 /-!
 # Repairing slightly violated half-space constraints

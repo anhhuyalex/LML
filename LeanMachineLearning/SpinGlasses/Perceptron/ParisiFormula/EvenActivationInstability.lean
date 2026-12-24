@@ -8,8 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricEquation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ReplicaSymmetricInstability
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TanhSecondMoment
-import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExp
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.TanhSecondMoment
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
 import TauCeti.Probability.Distributions.Gaussian.Poincare
 
 /-!

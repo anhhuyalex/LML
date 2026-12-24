@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyBase
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityModel
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
 

@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogTailApproximation
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.LogTailApproximation
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ReplicaSymmetricMinMax
 import TauCeti.Analysis.Convex.Function.Topology
 

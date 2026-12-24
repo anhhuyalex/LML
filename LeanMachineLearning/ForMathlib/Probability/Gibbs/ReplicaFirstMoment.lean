@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!

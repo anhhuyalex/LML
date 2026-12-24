@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights

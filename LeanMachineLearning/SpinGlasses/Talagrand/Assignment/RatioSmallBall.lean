@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
 

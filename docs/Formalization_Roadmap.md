@@ -34,13 +34,14 @@ Ordered by value for effort, after dependencies, as of 23 December 2026. Value m
 
 The audits read the commits of 23 December (up to `f328888e`) in waves. So far they found no headline theorem that is false or that assumes something its source derives. The list with file names and line numbers is in section 3 of the M14/M12 plan and in the two reviews dated 24 December. In order:
 
-- [ ] **Merge the finished clean-up work.** Four hand-ins wait: smaller proofs for sign sums, one source for the ridge fixed-point equation, Tau Ceti’s versions of Aldous–Hoover, Poisson and semicircle results (about 1,000 lines less), and shorter proofs for the limits of tilted measures. The clean-up of the AT-line files is in its last checks.
-- [ ] **Delete the ten older Hopfield files (4,453 lines).** They prove the replica-symmetric equations with error N^(−1/4). `ReplicaSymmetricRate.lean` and `NoiseEquationsRate.lean` prove them with error K/N under the same hypotheses. The blueprint entry must then point to the newer theorems. The last commit that contains the files is `f328888e`.
+- [x] **Merge the finished clean-up work.** Done 24 December: smaller proofs for sign sums, one source for the ridge fixed-point equation, Tau Ceti’s versions of Aldous–Hoover, Poisson and semicircle results, shorter proofs for the limits of tilted measures, and no proof over 50 lines in the AT-line folder.
+- [x] **Delete the ten older Hopfield files (4,453 lines).** Done 24 December. They proved the replica-symmetric equations with error N^(−1/4). `ReplicaSymmetricRate.lean` and `NoiseEquationsRate.lean` prove them with error K/N under the same hypotheses, and the blueprint entry now points to these. The last commit that contains the files is `f328888e`.
 - [ ] **Repeated proofs.** Four overlap-row proofs for the SK model (about 220 lines) follow from three general lemmas. Three capacity bounds share one lemma. The criterion for a point mass follows from the first-order condition of the Parisi functional, without continuity of the terminal function.
+- [ ] **Similar proofs in the overlap files (about 790 lines less).** Four merges are written and compile: the concentration of the overlap and of the gradient in the Shcherbina–Tirozzi model, and the moments and the classification in the overlap central limit theorem. The files that import them must still be rebuilt.
 - [ ] **Weaker hypotheses.** Remove the redundant hypotheses in the deterministic equivalents of the resolvent, `t ≠ 0` in `deriv_parisiInfimum_pow_eq`, and the countability instance in the Hopfield free-energy limit.
 - [ ] **Sharper statements.** State both halves 0 ≤ φ_RS − φ_N ≤ C/N of Kusuoka–Nakajima (1.11) in one theorem. State the Lipschitz bound for the gradient in Fu–Sohn’s Proposition 7.1.
 - [ ] **One place for notation and hypotheses.** `ℝ^n` is declared again in 45 files. The three hypotheses on the Hopfield patterns are repeated 123 times in 39 files; try one structure on one file first, before step 14.
-- [ ] **Long proofs and files.** Thirteen proofs over 50 lines in new files, `let` in 26 statements, and three files over 1,000 lines. Older files have about 430 more proofs over 50 lines.
+- [ ] **Long proofs and files.** Thirteen proofs over 50 lines in new files, `let` in 26 statements, and three files over 1,000 lines. Older files have about 430 more proofs over 50 lines. The longest are in `ReplicaSymmetricIncrement.lean`: eleven proofs, up to 472 lines.
 - [ ] **`Optimization/`.** Correct the false statements in Depth and Approximation, and remove fifteen exact duplicates.
 - [ ] **Second reader** for random activations and for the theorems of the evening of 23 December.
 
@@ -75,7 +76,7 @@ Adaptive interpolation is done in a general form, and the spiked Wishart model i
 - [ ] **12. Montanari’s algorithm (M18, L–XL).** LML has the unique Parisi measure, its first-order condition, and AMP for Lipschitz denoisers with memory. Left: the zero-temperature functional, and regularity of the Parisi PDE.
 - [ ] **13. Full replica symmetry breaking (M16, L–XL).** After step 9. It shares the Parisi PDE with step 12.
 - [ ] **14. The larger Hopfield region (L).** Step 12c of the Volume II plan. Only large β is new.
-- [ ] **15. The deep-linear depth theorem, or Paquette et al. (M9, L).** The first waits for the 15 `DeepLinear/` sorries.
+- [ ] **15. The deep-linear depth theorem, or Paquette et al. (M9, L).** The `DeepLinear/` files are free of sorries since 24 December, so the first can start.
 - [ ] **16. Rigorous DMFT for SGD (M11, XL).**
 - [ ] **17. The exact half-space capacity (XL, uncertain).** The numerical test passed on 23 December, so this route is still open. The constant path beats every path with two values that the test covers, for margins −0.5, 0, 0.5 and 1 up to the predicted capacity. A proof still needs an argument for concave activations, which nobody has.
 
@@ -97,9 +98,8 @@ These are smaller than the steps above, or wait for a user of the result. Each n
 ### 6. Upkeep, in slack time
 
 - [ ] Work through the list of duplicates and long proofs in the repository copy of the M14/M12 plan.
-- [ ] Clear the 15 `DeepLinear/` sorries.
-- [ ] Remove the `gibbs-measure/` submodule, which Tau Ceti replaces.
-- [ ] Refresh the stale remarks `rem:sg-tal:diluted-status` and `rem:inference-zk:status`.
+- [x] Clear the 15 `DeepLinear/` sorries (24 Dec).
+- [x] Refresh the stale remarks `rem:sg-tal:diluted-status` and `rem:inference-zk:status` (24 Dec).
 
 ### Finished since 17 December
 
@@ -129,7 +129,7 @@ As of commit `f328888e` (23 December 2026, 22:03 Vancouver time), the spin-glass
 - Krzakala–Zdeborová ch. 1–18, in their rigorous parts (315 of 317 statements); heuristic steps are remarked, not formalized;
 - new chapters on interacting particle systems (24 statements), ridge regression equivalents (17), and two sets of notes by Loureiro (17 and 8), all formalized.
 
-`SpinGlasses/` (1,006 files, about 310,000 lines) and `ForMathlib/` (1,425 files, about 278,000 lines) contain no sorries. The remaining 94 sorries in `LeanMachineLearning/` (2,663 files, about 679,000 lines) sit in `Optimization/`. The toolchain is Lean v4.38.0-rc2, with Tau Ceti pinned to its daily tag `main-2026-12-22`. These are text searches of the source; we did not compile it.
+`SpinGlasses/` (1,006 files, about 310,000 lines) and `ForMathlib/` (1,425 files, about 278,000 lines) contain no sorries. The remaining 79 sorries in `LeanMachineLearning/` (2,663 files, about 679,000 lines) sit in `Optimization/`. The toolchain is Lean v4.38.0-rc2, with Tau Ceti pinned to its daily tag `main-2026-12-23`. These are text searches of the source; we did not compile it.
 
 | Blueprint chapter | Content | Source | Status, 23 Dec 2026 |
 | --- | --- | --- | --- |
@@ -188,7 +188,9 @@ As of commit `f328888e` (23 December 2026, 22:03 Vancouver time), the spin-glass
 - **Write-up.** Sections on the main results in the chapters on the perceptron, the AT line and Panchenko’s book.
 - **Volume II.** The constant K in Theorem 8.4.1 must depend on ε. The mean volume is exactly P(z ≥ τ)^M, and the Gardner formula is strictly smaller than α log P(z ≥ τ) (`Gardner/SphereMeanVolume.lean`).
 - **Ridge regression.** The rates of the deterministic bias and variance under power-law spectra (step 3), and the low signal-to-noise expansion of the Gaussian channel (`LowSNR.lean`).
-- **Tau Ceti.** The bump to the daily tag `main-2026-12-23` builds without errors in a separate worktree and is not merged yet. It deletes three LML lemmas that Tau Ceti now has.
+- **Tau Ceti.** LML is pinned to the daily tag `main-2026-12-23`. Three LML lemmas that Tau Ceti now has are deleted.
+- **Folders.** `Probability/Distributions/Gaussian`, `Probability/Moments` and `MeasureTheory/Integral` in `ForMathlib/` are split into subfolders (330 files). `scripts/folder_split/moves.tsv` lists the old and new module names. A branch with its own new files merges `main` and then runs `python3 scripts/folder_split/apply_moves.py . --names-only`.
+- **`Optimization/`.** Theorem 7.6 and Lemma 7.3 of Telgarsky are proved in full, and two ridge limits have weaker hypotheses.
 - **Literature.** More than 70 papers added to `docs/literature`.
 
 **What these theorems do not cover yet:**
@@ -205,7 +207,7 @@ As of commit `f328888e` (23 December 2026, 22:03 Vancouver time), the spin-glass
 - Ch. 12–13, gradient flow and two-layer lazy training; ch. 18, mean-field regime and particle systems: the starting point for Phases 6 and 8.
 - Ch. 15, projections and Gaussian conditioning: the core tool of AMP state evolution (Phase 4) and of rigorous DMFT (Phase 8).
 - Ch. 19, double descent in random-feature regression: the model class behind the solvable scaling-law papers (Phase 6) and the diffusion random-features analysis (Phase 7).
-- Ch. 20, renormalization and deep linear networks (15 sorries left in `DeepLinear/`): the setting of the 2026 dispute on whether depth speeds up training (Phase 6).
+- Ch. 20, renormalization and deep linear networks: the setting of the 2026 dispute on whether depth speeds up training (Phase 6).
 
 **Reusable ForMathlib infrastructure already built:** Gaussian integration by parts, comparison and interpolation; Gibbs measures as Mathlib's `Measure.tilted` with replica Stein identities; Talagrand's convex-distance concentration; Brascamp–Lieb, Herbst and Poincaré for log-concave measures; `TransportCost`; `Empirical`; `TiltedZeroTemperature`; `UltrametricEmbed`; de Finetti, Aldous–Hoover and Dovbysh–Sudakov.
 
@@ -444,7 +446,7 @@ Most of this literature is Tier C, so the plan is to formalize the rigorous anch
 **Rigorous anchors (Tier A)**
 
 1. **Compute-optimal phase diagram for power-law random features** (Paquette, Paquette, Xiao & Pennington, NeurIPS 2024). The scaling exponents come with mathematical proof. Builds on ch. 19 (random-feature regression). Effort L.
-2. **Depth and training-time scaling in deep linear networks** (Watanabe, Karakida & Teramae, 2026 preprint). It argues that a 2025 Bordelon–Pehlevan prediction extended a two-layer result to all depths without proof. Builds on the deep-linear modules in ch. 20, whose 15 sorries must be cleared first. Effort M–L. A Lean proof would settle which claim holds.
+2. **Depth and training-time scaling in deep linear networks** (Watanabe, Karakida & Teramae, 2026 preprint). It argues that a 2025 Bordelon–Pehlevan prediction extended a two-layer result to all depths without proof. Builds on the deep-linear modules in ch. 20, which are free of sorries since 24 December. Effort M–L. A Lean proof would settle which claim holds.
 3. **Effective dynamics of SGD in high dimension** (Ben Arous, Gheissari & Jagannath, NeurIPS 2022). Rigorous limit theorems for summary statistics; stochastic-approximation tools. Effort L.
 4. **Mean-field limit of two-layer networks** (Mei, Montanari & Nguyen, PNAS 2018). Extends ch. 18. Effort L; needs Wasserstein-space PDE (shared with Phase 3a).
 5. **In-context learning by linear attention** (Lu, Letey, Zavatone-Veth, Maiti & Pehlevan, PNAS 2025). Sharp asymptotics; check which statements are proved before starting. Its 2026 extensions to nonlinear teachers and to classification are listed below the Misiakiewicz items. Effort L; needs random-matrix tools.
@@ -618,7 +620,7 @@ AMP state evolution, which unlocks the most targets, is now in LML, with joint l
 | --- | --- | --- | --- | --- |
 | Poisson point processes: mapping, superposition, marking | Phase 1b cascades (M4, M8), Phase 7.1–3 REM | `ForMathlib/Probability/PointProcess/Poisson/` (incl. `poissonProcess_marking`); `ForMathlib/Probability/Distributions/Poisson/`; `LaplaceLogLimit.lean` | Done in LML | — |
 | Random-matrix laws and deterministic equivalents | Phase 6 scaling laws and in-context learning, Phase 7.5, Phase 5 extensive width, Phase 3c complexity | `ForMathlib/Probability/RandomMatrix/` (semicircle, Marchenko–Pastur, cavity resolvent, Wishart log-det); `StieltjesInversion`; Ch. 19 random features | Done in LML for Wigner and Wishart matrices (universality, rate N^(−1/2)); general covariances done 23 Dec in normalised trace, at a negative real argument; first target: the dimension-free equivalents of Cheng–Montanari and Misiakiewicz–Saeed (Phase 6, D1). TauCeti has the rank-one resolvent update (Sherman–Morrison) that D1 needs | S–M |
-| Gaussian integration by parts under e^(a\|y\|²) growth (generalizing the current C·e^(c‖y‖₁) bound) | Phase 3a, Phase 5 GLMs, Phase 5b Hopfield free energy | `ForMathlib/Probability/Moments/GaussianVector.lean` (still the C·exp(c‖x‖) bound) | In TauCeti (`Gaussian/IntegrationByParts/Multivariate.lean`): singular covariances allowed, and integrability is assumed instead of a growth bound, so e^(a\|y\|²) growth is covered whenever the integrals exist. Import it (M3) | S |
+| Gaussian integration by parts under e^(a\|y\|²) growth (generalizing the current C·e^(c‖y‖₁) bound) | Phase 3a, Phase 5 GLMs, Phase 5b Hopfield free energy | `ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianVector.lean` (still the C·exp(c‖x‖) bound) | In TauCeti (`Gaussian/IntegrationByParts/Multivariate.lean`): singular covariances allowed, and integrability is assumed instead of a growth bound, so e^(a\|y\|²) growth is covered whenever the integrals exist. Import it (M3) | S |
 | Concentration: Talagrand's convex-distance inequality, Hanson–Wright, sub-Gaussian matrices | Phase 2 Gardner, Phase 5 perceptron, diluted SK | `ForMathlib/Probability/Concentration/ConvexDistance/` (finite alphabets); `SubGaussian/` (Square, WeightedSum, Symmetrization); Efron–Stein for Bernoulli sums | Gordon’s inequality for compact sets and Gaussian matrices is done in LML (23 Dec, `GordonProcess.lean`, `RandomHalfspaces.lean`). Tau Ceti has Talagrand’s inequality for independent coordinates in intervals of length ≤ 1, Hanson–Wright, Efron–Stein, Slepian and Gordon for finite families; import the rest when needed (M3) | S |
 | Rademacher complexity: contraction, Massart’s lemma | Phase 5a perceptron and GLM bounds; blueprint ch. 4 | None | In TauCeti (`Statistics/Learning/Rademacher/`): empirical complexity, signed contraction with no φ(0) = 0 condition, Massart’s lemma, kernel balls. The absolute-value Ledoux–Talagrand form is absent. Import | S |
 | Generalization bounds: McDiarmid, symmetrization for suprema, expected Rademacher complexity | Phase 5a; blueprint ch. 4 | Mathlib’s Azuma–Hoeffding (`measure_sum_ge_le_of_hasCondSubgaussianMGF`) | McDiarmid and symmetrization for sums are in TauCeti. Atlas has population Rademacher complexity, high-probability generalization bounds and Dudley chaining (`CSLibExt/MachineLearning/RademacherGeneralization.lean`, `DudleyRademacher.lean`). Port, or reprove on TauCeti’s definitions | S |
@@ -640,7 +642,7 @@ Check Mathlib, TauCeti and nearby Lean projects before starting any row: coverag
 
 LML depends on Tau Ceti directly, pinned to a tag. Spin-glass theorems, verification targets and the blueprint stay in LML.
 
-**Current state (23 Dec).** The pin is the daily tag `main-2026-12-22`, on Lean v4.38.0-rc2. `scripts/sync_tauceti_pins.py` keeps the toolchain and the Mathlib commit equal to Tau Ceti’s, and CI downloads its compiled files. This settles policies 1 and 2 below, and files import Tau Ceti directly rather than through one adapter folder (policy 3). After each bump, repeat the axiom check of the headline theorems. Older files with inline adaptations can stay as they are (policy 5).
+**Current state (24 Dec).** The pin is the daily tag `main-2026-12-23`, on Lean v4.38.0-rc2. `scripts/sync_tauceti_pins.py` keeps the toolchain and the Mathlib commit equal to Tau Ceti’s, and CI downloads its compiled files. This settles policies 1 and 2 below, and files import Tau Ceti directly rather than through one adapter folder (policy 3). After each bump, repeat the axiom check of the headline theorems. Older files with inline adaptations can stay as they are (policy 5).
 
 [TauCeti](https://lean-lang.org/use-cases/tau-ceti) is an open Lean 4 library downstream of Mathlib: AI agents write and review the proofs, and humans write the roadmaps. The Lean FRO and the Mathlib Initiative incubate it. Its [Reservoir page](https://reservoir.lean-lang.org/@TauCetiProject/TauCeti) sets the terms below: Apache 2.0 licence, tagged releases for downstream use, a Mathlib bump attempted every hour, and no stated guarantee that names stay stable.
 
@@ -702,7 +704,7 @@ The [M12/M14 plan](https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK) works thes
 6. **M6. Quantitative propagation of chaos and transformer clustering** (Phase 8a, 8c). **Done 23 Dec** for Lipschitz interactions without noise, and for self-attention started in an open hemisphere. Left: noise, and other starting points.
 7. **M7.** AMP state evolution (Phase 4.1). **Done 23 Dec** for Lipschitz denoisers and bounded signals: joint laws at finitely many times, side information, memory, matrix-valued iterates, rectangular matrices, and the Bayes-optimal case.
 8. **M8. Parisi formula** (Phase 1b.5), with every ledger hypothesis it depends on discharged, its statement reviewed, and a clean CI axiom audit. Keystone. Formula done 17 Dec (Thm 3.1, all p ≥ 1, odd and even); review and audit still to do.
-9. **M9. Paquette et al. phase diagram, or the deep-linear depth theorem** (Phase 6), on LML’s own Marchenko–Pastur and resolvent results, after clearing the 15 `DeepLinear/` sorries.
+9. **M9. Paquette et al. phase diagram, or the deep-linear depth theorem** (Phase 6), on LML’s own Marchenko–Pastur and resolvent results. The `DeepLinear/` files are free of sorries since 24 December.
 10. **M10.** GLM replica formula (Phase 5). **Headline target, under way.** Done 23 Dec: adaptive interpolation, the spiked Wishart model, the output channel, and overlap concentration for a random design. Four steps are missing; see the to-do list. Effort M–L.
 11. **M11.** Rigorous DMFT for SGD (Phase 8d). Built on M7, whose joint law across iterations is now in LML.
 12. **M12.** Lopatto's AT-line theorem. **Done 23 Dec**, for all real β and h with α ≤ 1, by Kusuoka–Nakajima’s route, with the O(1/N) rate and the central limit theorem of the overlap for h ≠ 0 and α < 1. Toninelli’s converse is done too, and the exact line for random fields. Lopatto’s own proof moves to M16.
@@ -755,11 +757,11 @@ Loureiro’s notes have thirteen smaller misprints, listed in `Loureiro_plan.md`
 
 **Technical debt that gates tracks.**
 
-- 15 sorries in `Optimization/Renormalization/DeepLinear/` (Asymptotics.lean 5, Fluctuations.lean 4, Limits.lean 6) gate the Watanabe–Karakida–Teramae deep-linear depth theorem (Phase 6). Untouched since 8 Dec.
+- The 15 sorries in `Optimization/Renormalization/DeepLinear/` were cleared on 24 December, so the Watanabe–Karakida–Teramae deep-linear depth theorem (Phase 6) can start.
 - The 7 sorries in `gibbs-measure/Mathlib/` no longer gate Phase 9: TauCeti proves the DLR and Dobrushin material. Compare the statements, then remove the submodule rather than proving them.
 - Gaussian integration by parts under C·e^(c‖y‖₁) growth only: generalize before Phases 3a, 5 (GLMs) and 5b (Hopfield free energy). Check TauCeti's singular-covariance IBP first.
 - Book-form cascade statements skipped in ch. 22 ((2.59)–(2.60), Lemma 2.5 general exponents, Thm 2.11): backfill only if Phase 1b invokes them.
-- 94 sorries in `Optimization/`: Depth 36, Renormalization 31 (15 in DeepLinear), Approximation 26, NTK 1. The 16 in ConvexOpt were closed on 23 December.
+- 79 sorries in `Optimization/`. The 16 in ConvexOpt were closed on 23 December and the 15 in DeepLinear on 24 December.
 - Diluted SK Thm 6.4.8 and Lemma 6.4.9 are proved at rate N^(−1/2), where the book has K/N (K log N/N): sharpen only if a later phase needs the rate.
 - The status remark `rem:sg-tal:diluted-status` still lists §§6.3–6.7 as next: refresh it.
 - The status remark `rem:inference-zk:status` still describes only the introduction, chapters 1–3 and §4.1, although the chapter now reaches chapter 9 of the notes: refresh it.

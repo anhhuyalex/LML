@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.FluctuationDissipation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
 
 /-!
 # The variance of a bounded observable is integrable in the conjugate field

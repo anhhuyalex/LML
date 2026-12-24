@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SupMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SupMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLocalMagnetizations
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKTAPEquation
 

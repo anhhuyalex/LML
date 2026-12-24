@@ -10,7 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityBgNota
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointSymmetry
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosBracket
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 
 /-!
 # The first interpolation of Theorem 5.4.3: from the smart path to the decoupled endpoint

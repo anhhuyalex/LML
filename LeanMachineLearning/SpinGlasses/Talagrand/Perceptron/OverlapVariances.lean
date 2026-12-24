@@ -10,7 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcen
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVarianceHighMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 

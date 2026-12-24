@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedTransfer
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedTransfer
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MagnetizationOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 

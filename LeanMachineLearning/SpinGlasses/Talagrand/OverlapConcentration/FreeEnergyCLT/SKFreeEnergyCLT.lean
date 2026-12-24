@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKCenteredPathODE
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # The central limit theorem for the free energy (Talagrand, Theorem 1.4.11)

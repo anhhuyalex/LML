@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.FreeEnergyGronwall
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
 
 /-!

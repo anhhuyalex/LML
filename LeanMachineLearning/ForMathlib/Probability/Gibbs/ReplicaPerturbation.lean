@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DensityPerturbation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductDensityL1
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.ProductDensityL1
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import Mathlib.Algebra.Order.Chebyshev
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp

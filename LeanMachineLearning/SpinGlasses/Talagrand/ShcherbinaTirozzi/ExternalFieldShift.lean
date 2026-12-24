@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianShift
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianShift
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate

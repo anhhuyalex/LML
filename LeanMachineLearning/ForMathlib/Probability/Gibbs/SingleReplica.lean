@@ -6,11 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.LargeDeviationsRandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyAlmostSure

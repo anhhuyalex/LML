@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Variance

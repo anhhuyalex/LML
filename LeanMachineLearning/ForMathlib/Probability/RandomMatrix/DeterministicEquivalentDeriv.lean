@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareDeriv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RidgeSelfConsistentDeriv
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.MeanSquareDeriv
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.Ridge.RidgeSelfConsistentDeriv
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.DeterministicEquivalent
 
 /-!

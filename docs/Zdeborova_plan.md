@@ -398,7 +398,7 @@ Duplicate/generalization search after the vector shift file (2026-12-15, repo + 
   (`log_sum_exp_add_sub_ge` in `LogSumExpTilt.lean` is a tilt-on-a-subset bound, a different statement).
 
 Still to do:
-- [~] Vector spins (partly done 2026-12-15): `ForMathlib/MeasureTheory/Integral/LogSumExpShift.lean` has the
+- [~] Vector spins (partly done 2026-12-15): `ForMathlib/MeasureTheory/Integral/LogIntegral/LogSumExpShift.lean` has the
   `|S|`-state shift calculus: `log_sum_exp_add_tangent_le`, `integrable_log_sum_exp_add`, `integrable_softmax`,
   `integral_log_sum_exp_add_tangent_le`, `hasDerivAt_integral_log_sum_exp_add_mul` (directional derivative, softmax
   weights), `integral_log_sum_exp_add_sub_inner_le` (a stationary point minimizes the Legendre functional; the
@@ -762,7 +762,7 @@ Open (to do), with reasons:
 1. Done (G7): `hasFDerivAt_sub_bilinear_of_stationary`; the one-variable spherical envelope is a
    case of it.
 2. Done (G5): `integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_of_posDef`.
-3. Done 2026-12-16: `resolventTransform_withDensity_semicircle` and the Stieltjes continuity theorem
+3. Done 2026-12-16: the resolvent transform of the semicircle law (since 2026-12-24 from Tau Ceti’s `semicircleReal`) and the Stieltjes continuity theorem
    give `tendsto_integral_norm_integral_eigenvalues_sub_semicircle`.
 4. The `n → 0` limit and the saddle point evaluation (`rem:inference-zk:replica-formal`) are not
    rigorous in the notes and are not formalized.
@@ -866,7 +866,7 @@ Lean, all without `sorry`:
 - `ForMathlib/LinearAlgebra/Matrix/ResolventBounds.lean` (Ward identity, `1/η` and `N/η²` bounds).
 - `ForMathlib/LinearAlgebra/Matrix/BorderedInverse.lean` (corner entry = Schur complement inverse,
   cofactor formula).
-- `ForMathlib/Probability/Moments/QuadraticFormVariance.lean` (four-point function, variance).
+- `ForMathlib/Probability/Moments/IndependentSum/QuadraticFormVariance.lean` (four-point function, variance).
 - `ForMathlib/MeasureTheory/Integral/InvSubInv.lean` (`E‖X⁻¹-Y⁻¹‖ ≤ η⁻² E‖X-Y‖`).
 - `ForMathlib/Analysis/Normed/ReciprocalIteration.lean` (recursion `s ↦ -(z+s)⁻¹`).
 - `ForMathlib/Probability/RandomMatrix/CavityResolvent.lean` (the cavity estimate and its `σ² = 1/N` form).
@@ -943,7 +943,7 @@ Lean, without `sorry`; blueprint subsection 3.4 and `rem:inference-zk:wishart-co
   The blueprint node is `thm:inference-zk:mp-almost-sure`.
 - `ForMathlib/MeasureTheory/Measure/StieltjesContinuity.lean`: random probability measures on `ℝ`,
   test functions with values in a Banach space.
-- `ForMathlib/Probability/Moments/GaussianQuadraticExp.lean`: `E exp (-½ gᵀBg) = (√det (1 + B))⁻¹`,
+- `ForMathlib/Probability/Distributions/Gaussian/StandardVector/GaussianQuadraticExp.lean`: `E exp (-½ gᵀBg) = (√det (1 + B))⁻¹`,
   the disorder average of the replica computation.
 - `SpinGlasses/WignerMatrix/ReplicaSymmetricWishart.lean`: ansatz, saddle point, envelope.
 
@@ -1101,7 +1101,7 @@ concentration); `lambda < 0` is needed for `A - lambda` to be positive definite.
 Source: notes lines 1959--2077.
 
 - [x] D1. Lemmas on iterated marginals: `DependsOn.lmarginal`, factorization over disjoint blocks
-      (`ForMathlib/MeasureTheory/Integral/MarginalProd.lean`, in the library).
+      (`ForMathlib/MeasureTheory/Integral/Pi/MarginalProd.lean`, in the library).
 - [x] D2. Branches of a tree and finite convergence of message passing
       (`ForMathlib/Combinatorics/SimpleGraph/Branch.lean`, in the library).
 - [x] D3. Pairwise models on a tree (`ForMathlib/Probability/GraphicalModel/PairwiseTree.lean`,
@@ -1734,6 +1734,10 @@ with the pinned Tau Ceti, at revision `a7a9ff35`. These come before the items ab
       needs `AEMeasurable`), `iIndepFun.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq` (also the
       non-summable case), `Matrix.mul_mul_transpose_apply_eq_dotProduct_mulVec`,
       `im_resolventTransform_ofReal_add_mul_I`, `HasSubgaussianMGF.toHasSubexponentialMGF`.
+      Update for the tag `main-2026-12-23`: Tau Ceti has now the more general forms of
+      `IsCompact.tendsto_nhds_of_unique_preimage` and of the extension of a finite injection to a
+      permutation (`Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset`), and it has
+      `Real.abs_tanh`. The three LML copies are deleted.
       `Finpartition.Pairing` keeps the unfolded property `∀ B ∈ P.parts, #B = 2`, because Tau
       Ceti's `IsPairing` is opaque outside its module (`def` bodies are not exposed) and every
       caller applies the property to a block; `Finpartition.isPairing_iff` converts.
@@ -1913,7 +1917,7 @@ ground state, Chertkov 2008).
       `integral_pi_mul_of_ne_of_aestronglyMeasurable`). They are now the generic
       `integral_infinitePi_comp_equiv` (any `e : ι ≃ ι'`; the swap of two coordinates is
       `e = Equiv.swap`) and `integral_infinitePi_mul_of_ne` (any index type, `RCLike` values,
-      `AEStronglyMeasurable`) in the new `MeasureTheory/Integral/InfinitePi.lean`, replacing the
+      `AEStronglyMeasurable`) in the new `MeasureTheory/Integral/Pi/InfinitePi.lean`, replacing the
       `ℕ`-only, real-valued, `Measurable` versions. No duplicate was found for the tanh second
       differences, `abs_integral_prod_sub_sub_le`, `compoundLaw` (the Wald identity
       `integrable_and_integral_sum_range_infinitePi` is the mean, `compoundLaw` the law),
@@ -1995,7 +1999,7 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
   (`integral_norm_sub_sq_eq_add_condExp`, `lintegral_eNorm_sub_sq_eq_add_condExp`,
   `isMinOn_iff_ae_eq_of_eq_integral_add`) and `TauCeti/Probability/Moments/CondVar.lean`.
 - Median existence: LML's `ForMathlib/Probability/Median.lean` (`ProbabilityTheory.exists_median`).
-- Stein's lemma: LML's `ForMathlib/Probability/Moments/GaussianStein.lean`
+- Stein's lemma: LML's `ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianStein.lean`
   (`integral_id_smul_gaussianReal_eq`, `integral_id_mul_gaussianReal_eq`).
 - Differential entropy and KL divergence: Tau Ceti's
   `TauCeti/InformationTheory/DifferentialEntropy/Gaussian.lean`
@@ -2021,14 +2025,14 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
       `klDiv_compProd_comap` duplicates `TauCeti.klDiv_compProd_comap`
       (`TauCeti/InformationTheory/KullbackLeibler/ChainRule.lean:161`). Compare statements and
       deduplicate.
-- [ ] **D2 (overlap).** `ForMathlib/Probability/Moments/GaussianStein.lean`
+- [ ] **D2 (overlap).** `ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianStein.lean`
       (`integral_id_smul_gaussianReal_eq`, `integral_id_mul_gaussianReal_eq`,
       `integral_id_mul_comp_affine_gaussianReal`) overlaps with
       `TauCeti/Probability/Distributions/Gaussian/IntegrationByParts/Basic.lean`
       (`integral_sub_smul_eq_smul_integral_deriv_gaussianReal`,
       `integral_mul_eq_integral_deriv_gaussianReal`, `integral_mul_comp_affine_gaussianReal`) and
       `Multivariate.lean` (`gaussian_integration_by_parts`). Compare hypotheses and keep one.
-- [ ] **D3 (overlap).** `ForMathlib/Probability/Distributions/Gaussian/MillsRatio.lean` overlaps
+- [ ] **D3 (overlap).** `ForMathlib/Probability/Distributions/Gaussian/Tail/MillsRatio.lean` overlaps
       with `TauCeti/Probability/Distributions/Gaussian/MillsRatio.lean`. Compare statements.
 - [ ] **D4 (generalization candidate for Tau Ceti).** `ForMathlib/Probability/Median.lean`
       (`exists_median`) and our new `ForMathlib/Probability/Bayes/Estimation.lean` (Nishimori,
@@ -2065,7 +2069,7 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
       see the blueprint. Generic additions: `multivariateGaussian_eq_withDensity_ofReal`,
       `snd_compProd_gaussianKernel_eq_conv`, `memLp_two_{fst,snd}_compProd_gaussianKernel`,
       `integrable_inner_compProd_gaussianKernel`, `integral_inner_compProd_gaussianKernel`.*
-      New file: `ForMathlib/Probability/Distributions/Gaussian/Channel.lean`.
+      New file: `ForMathlib/Probability/Distributions/Gaussian/Channel/Basic.lean`.
   - Section 7.2.1 posteriors for any `Fintype ι` (`N = card ι`) and `Δ > 0`:
     `posterior_rademacher_gaussianObs` (7.7),
     `posterior_gaussian_gaussianObs` (7.9, general prior `gaussianReal m u`),
@@ -2086,9 +2090,9 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
       *Done (2026-12-21).* The earlier draft of `IMMSE.lean` (51 errors, never compiled) was replaced by a
       rewrite in the observation coordinate `y` for the scalar channel `Y = sqrt lam * x0 + z`
       (the vector `Channel.lean` uses `Y = X + N(0, 1 / lam)`, so `y_here = sqrt lam * y_there`).
-      Files: `MeasureTheory/Integral/DerivUnderIntegralCompact.lean`
+      Files: `MeasureTheory/Integral/Parametric/DerivUnderIntegralCompact.lean`
       (`hasDerivAt_integral_of_continuousOn_of_ae_mem`: differentiation under the integral for a
-      compactly supported finite measure, no domination bound), `Probability/Moments/GaussianExpGrowth.lean`
+      compactly supported finite measure, no domination bound), `Probability/Distributions/Gaussian/Moments/GaussianExpGrowth.lean`
       (`IsExpBdd` growth class, `integral_id_mul_sub_gaussianReal_eq` = Stein's lemma for `y * H y - K y`),
       `Gaussian/ScalarChannel.lean` (energy, `Z`, unnormalized moments `P_k`, law transfer
       `integral_prod_comp_add_eq_integral`) and `Gaussian/IMMSE.lean` (F, q, MMSE, I and all theorems below).
@@ -2120,7 +2124,7 @@ Duplicate searches (local `rg` over `LeanMachineLearning/`, `.lake/packages/TauC
       `sum_card_filter_eq_sq_eq_card_filter_eq`; Mathlib's `integrable_comp_eval` and
       `Fintype.sum_eq_add_sum_subtype_ne` replaced hand-written blocks. Blueprint
       `thm:inference-zk:sparse-vector-free-entropy`, `thm:inference-zk:sparse-vector-decay`.*
-      New file: `ForMathlib/Probability/Distributions/Gaussian/SparseVectorDenoising.lean`.
+      New file: `ForMathlib/Probability/Distributions/Gaussian/Channel/SparseVectorDenoising.lean`.
   - Any `Fintype ι` (`Nonempty ι`, `d = card ι`), `c > 0`, `Δ > 0`, specializing to `d = 2^N`,
     `c = N`:
     `sparseVectorPartition`, `sparseVectorFreeEntropy`.
@@ -2367,7 +2371,7 @@ reach (the end of 8.4):
 posterior (`Gaussian/SpikeModel.lean`, `SignalChannel.lean`), and the **Guerra lower bound at the level of the generic
 channel**: `SeparableChannel.lean` (observation `Y_k = a_k u_k(ξ) + z_k`, any standard Borel prior `ν`, any finite
 `K`, bounded features; main result `hasDerivAt_separableFreeEntropy`: `d/dr F = ∑_k a_k a_k' E⟨u_k⟩²` after
-Nishimori), `ForMathlib/MeasureTheory/Integral/TwoReplicaOverlap.lean` (the two-replica overlap identity and
+Nishimori), `ForMathlib/MeasureTheory/Integral/Replica/TwoReplicaOverlap.lean` (the two-replica overlap identity and
 `sum_sum_sq_integral_mul_sub_nonneg`), and `SpikeGuerra.lean` with the main theorem
 `separableFreeEntropy_spike_zero_sub_le`: `F(θ=0) − λ N m²/4 ≤ F(θ=π/2)` for `K = SymPairs ι ⊕ ι`, features
 `x_i x_j` and `x_i`, strengths `(√(λ/N) sin θ, √(λ m) cos θ)`, bounded prior, `λ, m ≥ 0`. It is proved with the
@@ -2882,7 +2886,7 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
    Overlap concentration behind (9.13)/(9.28): reuse map (Octo, 2026-12-22), replacing new proofs in the
    blueprint plan's steps: step 3 (Var Phi <= C/N) from `variance_pi_le_sum_sq_of_abs_sub_le` (`EfronStein.lean`)
    and Gaussian concentration; step 4 (values to derivatives) from `integral_abs_pow_sub_deriv_le`
-   (`Probability/Moments/DerivativeFluctuation.lean`); step 2 from `hasDerivAt_integral_separableLogZ`. New:
+   (`Probability/Moments/ConvexDerivative/DerivativeFluctuation.lean`); step 2 from `hasDerivAt_integral_separableLogZ`. New:
    step 5, `E<(R - E<R>)^2> <= 4 E<(L - E<L>)^2>` (Barbier), for any separable Gaussian channel plus a site
    side channel (state it model-independently), and step 6.
 
@@ -3612,7 +3616,7 @@ Done:
 - G1: AMP takes side information in any measurable space, per-coordinate denoisers, finitely many
   blocks with their own laws, and signal strength and denoisers that depend on the size.
 - D5: `map_pi_gaussianReal_mulVec` is model-independent and is now in
-  `ForMathlib/Probability/Distributions/Gaussian/PiMulVec.lean`.
+  `ForMathlib/Probability/Distributions/Gaussian/StandardVector/PiMulVec.lean`.
 - D6: `PairPotential.measurable_partial₂` uses `measurable_uncurry_of_hasDerivAt`, which follows
   from `stronglyMeasurable_of_hasDerivAt_param`.
 - D7: the two block steps of the rectangular embedding share `chain_step`.

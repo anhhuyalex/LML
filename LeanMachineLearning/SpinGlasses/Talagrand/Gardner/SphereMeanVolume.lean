@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereFormula
 public import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.SphereVolume
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 
 /-!
 # The mean Gardner volume, and the constant in Talagrand's Theorem 8.4.1

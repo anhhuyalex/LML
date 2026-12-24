@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 
 /-!
@@ -137,9 +137,9 @@ theorem hasDerivAt_integral_log_integral_exp_field_q
   let m := ∫ x : ℝ, |x| ∂γ
   let dom (z : Fin M → ℝ) : ℝ := D / (2 * √δ) * ∑ k, (|z k| + Real.exp (2 * B) * m)
   have hdom_i : Integrable dom P := by
-    refine Integrable.const_mul (integrable_finsetSum _ fun k _ => ?_) _
-    exact ((integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k)
-      IsGaussian.integrable_id).abs).add (integrable_const _)
+    refine Integrable.const_mul (integrable_sum_comp_eval
+      (f := fun _ x => |x| + Real.exp (2 * B) * m) fun _ => ?_) _
+    exact IsGaussian.integrable_id.abs.add (integrable_const _)
   have hbound (z : Fin M → ℝ) {t : ℝ} (ht : t ∈ Ioo (q - δ) (q + δ)) :
       |∫ ξ, ∑ k, V' k (fun j => √t * z j + √(1 - t) * ξ j) *
         (z k / (2 * √t) - ξ k / (2 * √(1 - t))) ∂(P.tilted fun ξ =>

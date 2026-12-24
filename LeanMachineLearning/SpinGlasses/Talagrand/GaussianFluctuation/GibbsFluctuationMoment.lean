@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsGramMoments
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MomentsUniformInVariance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.MomentsUniformInVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 

@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshShift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCosh
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCosh
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBoundField
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ReplicaSymmetricOrderParameter
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathConvexity

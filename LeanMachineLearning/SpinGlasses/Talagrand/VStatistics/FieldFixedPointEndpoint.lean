@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTiltedProd
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedBlockSplit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique

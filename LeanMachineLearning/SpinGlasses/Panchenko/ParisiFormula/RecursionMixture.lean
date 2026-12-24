@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExpComm
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.LogMeanExpComm
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedGaussianRecursion
 
 /-!

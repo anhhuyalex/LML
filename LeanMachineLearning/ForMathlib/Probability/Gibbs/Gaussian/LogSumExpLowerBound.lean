@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
 
 /-!
 # Weakly correlated Gaussian families have many large values

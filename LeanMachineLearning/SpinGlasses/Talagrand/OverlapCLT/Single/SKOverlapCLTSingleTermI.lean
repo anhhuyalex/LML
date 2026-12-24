@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTTermI
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Single.SKOverlapCLTSingleContractions
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisAlgebra
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 
 /-!
 # Quantitative contractions of a leading single factor (term I of Proposition 1.10.5)

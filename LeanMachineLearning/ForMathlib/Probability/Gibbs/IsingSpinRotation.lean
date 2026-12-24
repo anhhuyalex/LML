@@ -9,9 +9,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.MeanSquareEnergyComparison
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
-import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteSpaceParametric
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteSpaceParametric
 import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.Branch
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.ProdEdges
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MarginalProd
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.MarginalProd
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensity
 

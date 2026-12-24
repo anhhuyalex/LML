@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.NearCoordinateAxis
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignQuadraticTruncatedMean
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignQuadraticTruncatedMean
 
 /-!
 # The expected truncated penalty away from the signed basis vectors

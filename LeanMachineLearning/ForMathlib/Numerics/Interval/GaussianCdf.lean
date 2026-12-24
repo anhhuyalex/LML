@@ -13,7 +13,7 @@ public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Pi
 public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Rational
 public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Series
 public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Sqrt
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CdfSeries
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.CdfSeries
 
 /-!
 # Computable enclosures of the Gaussian density and distribution function

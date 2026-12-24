@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConcentrationCenter
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
 

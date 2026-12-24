@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BlockwiseProductRatio
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.BlockwiseProductRatio
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.HypercubeExpRatio
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure

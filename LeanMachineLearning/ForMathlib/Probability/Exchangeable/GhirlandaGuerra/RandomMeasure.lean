@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapSupport
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture

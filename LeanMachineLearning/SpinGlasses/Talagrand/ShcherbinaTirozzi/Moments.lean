@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 
 /-!

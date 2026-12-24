@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignExpMoment
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignExpMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.UniformPatternArray
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2

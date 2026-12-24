@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.StdGaussianDirection
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianDirection
 public import LeanMachineLearning.SpinGlasses.Basic
 
 /-!

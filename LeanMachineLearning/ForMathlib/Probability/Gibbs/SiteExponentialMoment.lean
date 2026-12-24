@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogLipschitzDensity
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.LogLipschitzDensity
 
 /-!
 # One-site exponential moments of a Gibbs measure with Gaussian reference measure

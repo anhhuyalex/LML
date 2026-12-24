@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalGaussian
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMomentBound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianMomentBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 
 /-!

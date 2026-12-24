@@ -177,7 +177,11 @@ private theorem tendsto_rescaled_isingPatternFreeEnergy
   have h3 (ε : ℝ) (θ : Θ) (x : ℝ) : f θ x + ε * u θ x + ε * (y - 1) * (s θ * u θ x) =
       f θ x + ε * ((1 + (y - 1) * s θ) * u θ x) := by ring
   simp only [h3]
-  exact Tendsto.curry_nhds (.of_forall fun ε => (((h1 ε).sub_const _).sub_const _).div_const _) hL
+  -- the constants are written out, since finding them from the goal is very expensive
+  have h4 (ε : ℝ) := (((h1 ε).sub_const (randomPerceptronParisiValue ν f α)).sub_const
+    (ε * (α * (∫ θ, ∫ x, u θ x ∂gaussianReal 0 1 ∂ν) +
+      (y - 1) * (α * ∫ θ, s θ * ∫ x, u θ x ∂gaussianReal 0 1 ∂ν)))).div_const (ε ^ 2)
+  exact Tendsto.curry_nhds (.of_forall h4) hL
 
 /-- **The overlap for a positive fraction of weak patterns.** Let `p₀` be a minimizer of the
 variational problem for `f`. Suppose that, for all `y ∈ (0, 2)`, no minimizer `p` for `f` has a

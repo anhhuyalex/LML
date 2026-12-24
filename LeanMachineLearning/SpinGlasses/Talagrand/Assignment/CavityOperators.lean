@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
@@ -20,7 +20,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiric
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
-import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 
 /-!
 # Cavity operators A and B for the assignment problem (Talagrand, Section 7.6)

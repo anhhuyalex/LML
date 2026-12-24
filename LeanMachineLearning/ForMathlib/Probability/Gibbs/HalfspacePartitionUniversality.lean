@@ -11,10 +11,10 @@ import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductReferenceFactorReplacement
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductReferencePartitionConcentration
-import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -112,8 +112,8 @@ private theorem measurable_and_log_integral_exp_penalty_bounds (hu : ∀ j, Meas
     Finset.measurable_fun_sum _ fun j _ => (hu j).comp
       ((measurable_snd.dotProduct ((measurable_pi_apply j).comp measurable_fst)).const_mul c)
   refine ⟨hm.exp.stronglyMeasurable.integral_prod_right'.measurable.log, fun x => ?_⟩
-  have hmx : Measurable fun σ : ι → ℝ => ∑ j, u j (c * (σ ⬝ᵥ x j)) :=
-    hm.comp measurable_prodMk_left
+  have hmx : Measurable fun σ : ι → ℝ => ∑ j, u j (c * (σ ⬝ᵥ x j)) := by
+    fun_prop
   have hE0 (σ : ι → ℝ) : ∑ j, u j (c * (σ ⬝ᵥ x j)) ≤ 0 := Finset.sum_nonpos fun j _ => hu0 j _
   have hexp := integrable_exp_penalty hu hu0 c x
   have hpos := integral_exp_pos hexp

@@ -3038,7 +3038,7 @@ formalization.
 
 This chapter is the implementation blueprint for the chapter ``Effective Theory of Deep Linear
 Networks at Initialization'' in \texttt{docs/Renormalization.md}, beginning at line~1536 and ending
-at the end of that file.  This is Chapter~3 of Roberts--Yaida \cite{roberts2022principles}.  It deliberately builds on the preceding renormalization and neural-network
+at the end of that file.  The copy of that file in this repository stops before line~1536.  This is Chapter~3 of Roberts--Yaida \cite{roberts2022principles}.  It deliberately builds on the preceding renormalization and neural-network
 infrastructure rather than introducing another representation of an MLP, Gaussian initialization,
 joint moment, cumulant, or induced law.
 
@@ -3098,8 +3098,8 @@ but no Gamma-function API is needed for the network proof.
 
 \begin{remark}[Limits require filters and fixed parameters]
 Every $1/n$ expansion below fixes $m$ and, where applicable, the depth.  The double-scaling theorem
-quantifies over a sequence $L(n)$ and assumes both $L(n)\to\infty$ and
-$L(n)/n\to r$.  It does not assert uniformity in the moment order $m$.  The two iterated limits are
+quantifies over a sequence $L(n)$ and assumes only $L(n)/n\to r$ (see
+Remark~\ref{rem:dln:hypotheses}).  It does not assert uniformity in the moment order $m$.  The two iterated limits are
 stated in $\mathbb R_{\geq0}\cup\{\infty\}$ (or as filter divergence), because one of them is not a
 finite real limit.
 \end{remark}
@@ -3143,8 +3143,8 @@ The files have the following responsibilities.
   \item[\texttt{DeepLinear/Fluctuations.lean}] Connected four- and six-point amplitudes,
     distinct-neuron square covariance, and exact energy variance.
   \item[\texttt{DeepLinear/Asymptotics.lean}] Reusable finite-product expansions and
-    one-plus-small-factor limits.  Generic lemmas should be promoted to
-    \texttt{ForMathlib/Analysis/Asymptotics} after their second use.
+    one-plus-small-factor limits.  The general product expansion is in
+    \texttt{ForMathlib/Analysis/Asymptotics/ProdOneAdd.lean}.
   \item[\texttt{DeepLinear/Limits.lean}] Fixed-depth, fixed-width, double-scaling, and weak-law
     limits.
 \end{description}
@@ -3154,24 +3154,20 @@ targeted modules compile.
 
 \subsection{Implemented statement skeleton and exact conventions}
 
-The declaration skeleton described in this chapter is now implemented and typechecked.  This is a
-statement-complete milestone, not a claim that every proof is complete: nontrivial Gaussian
-transport, tower-property, cumulant, asymptotic, and weak-convergence proofs currently use
-\texttt{sorry}.  Each such placeholder is attached to a docstring containing both an informal
-proof and a precise source.  Elementary normalization lemmas and several structural facts are
-already proved.  The umbrella module
+All statements of this chapter that name a Lean declaration are proved in Lean, without
+\texttt{sorry}; see Remark~\ref{rem:dln:lean-status}.  The umbrella module
 \texttt{LeanMachineLearning.Optimization.Renormalization.DeepLinear} exports the following layers:
 \begin{center}
 \begin{tabular}{lll}
 \toprule
 Module & Public mathematical interface & Status \\
 \midrule
-\texttt{Basic} & Gram/energy, shape specialization, output laws & typechecked \\
-\texttt{GaussianLayer} & conditional Gaussian law, radial moments & typechecked \\
-\texttt{Moments} & odd/even correlators, batch covariance, criticality & typechecked \\
-\texttt{Fluctuations} & connected four/six point and energy variance & typechecked \\
-\texttt{Asymptotics} & finite-product and exponential remainders & typechecked \\
-\texttt{Limits} & width/depth/double-scaling and weak-law limits & typechecked \\
+\texttt{Basic} & Gram/energy, shape specialization, output laws & proved \\
+\texttt{GaussianLayer} & conditional Gaussian law, radial moments & proved \\
+\texttt{Moments} & odd/even correlators, batch covariance, criticality & proved \\
+\texttt{Fluctuations} & connected four/six point and energy variance & proved \\
+\texttt{Asymptotics} & finite-product and exponential remainders & proved \\
+\texttt{Limits} & width/depth/double-scaling and weak-law limits & proved \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -3188,8 +3184,9 @@ later proof work.
   \item The general covariance theorem is stated with Mathlib's \texttt{covariance}; a separate
     closed-form theorem states the corresponding integral of $z_a(i)z_b(j)$.  Centering is not
     silently assumed in a rewrite.
-  \item Positive input and hidden widths occur in the finite-network moment statements.  Positive
-    observed width is additionally required by normalized-output-energy variance.  This prevents
+  \item Positive input and hidden widths occur in the statements on moments of the output
+    coordinates.  The statements on the normalized output energy need positive hidden and observed
+    widths, but no condition on the input width.  This prevents
     Lean's total division at zero from changing the intended fan-in scaling.
   \item Divergence is a \texttt{Tendsto ... atTop atTop} proposition.  The noncommuting-regime
     theorem is a conjunction of a finite real limit and a divergence statement; it does not place
@@ -3533,8 +3530,13 @@ The connected four-point correlator is the three-pairing Kronecker tensor multip
 \[
  \big(C_2(w)-1\big)G_2^2.
 \]
-The proof should use \texttt{jointCumulant\_four\_of\_centered}; it should not re-expand the
-partition lattice.
+
+\begin{proof}
+The outputs are centered by Theorem~\ref{thm:dln:oddMoments}, so the fourth cumulant is the fourth
+moment minus the three products of second moments.  By Theorem~\ref{thm:dln:evenMoments} the second
+moments are $\mathbf 1_{j=k}G_2$ and the fourth moment is $\Delta(a)C_2(w)G_2^2$.  The three
+products add up to $\Delta(a)G_2^2$.
+\end{proof}
 \end{corollary}
 
 \begin{corollary}[Interaction between distinct squared neurons]
@@ -3548,11 +3550,37 @@ If $j\neq k$, then
    =\big(C_2(w)-1\big)G_2^2.
 \]
 This is the formal content of \texttt{eq:deep-linear-scale}.
+
+\begin{proof}
+For the indices $(j,j,k,k)$ with $j\ne k$ exactly one of the three pairings contributes, so
+$\mathbb E z_j^2z_k^2=C_2(w)G_2^2$, while $\mathbb Ez_j^2\,\mathbb Ez_k^2=G_2^2$.
+\end{proof}
 \end{corollary}
+
+\begin{theorem}[All moments of the normalized energy]
+\label{thm:dln:energyMoments}
+\uses{thm:dln:energyStep, def:dln:amplitude}
+\lean{NeuralNetwork.DeepLinear.integrable_and_integral_normalizedEnergy_pow}
+\litsource{No source found for general $m$; the cases $m=1,2$ give Roberts--Yaida, (3.33)}
+Let the hidden widths $w$ and the observed width $n_\ell$ be positive.  Then every power of the
+normalized output energy is integrable, and
+\[
+ \mathbb E\,Q_{n_\ell}(z^{(\ell)})^m=C_m(w)\,c_{2m}(n_\ell)\,G_2^m
+ \qquad(m\in\mathbb N).
+\]
+
+\begin{proof}
+Induct over the layers.  For one layer this is Theorem~\ref{thm:dln:energyStep}; the powers are
+integrable because the energy of a fresh layer is $C_WQ(x)$ times that of a standard Gaussian
+vector.  For more layers, condition on the first hidden layer $y$, of width $k$.  The induction
+hypothesis gives the conditional moment as a constant times $Q(y)^m$, and
+Theorem~\ref{thm:dln:energyStep} gives $\mathbb EQ(y)^m=(C_WQ(x))^mc_{2m}(k)$.
+\end{proof}
+\end{theorem}
 
 \begin{theorem}[Exact normalized-energy fluctuation]
 \label{thm:dln:energyVariance}
-\uses{thm:dln:energyStep, cor:dln:fourPoint}
+\uses{thm:dln:energyMoments, cor:dln:fourPoint}
 \lean{NeuralNetwork.DeepLinear.variance_normalizedEnergy}
 \litsource{Roberts--Yaida, (3.33), with the product of (3.25) inserted}
 If the observed layer also has width $n_\ell>0$, then
@@ -3561,7 +3589,7 @@ If the observed layer also has width $n_\ell>0$, then
  =\left[\prod_{s=1}^{\ell}\left(1+\frac2{n_s}\right)-1\right]G_2^2.
 \]
 This exact identity is preferable to the source's final asymptotic line.  It follows immediately
-from the $m=1,2$ energy moments and \texttt{variance\_eq\_sub}.
+from the cases $m=1,2$ of Theorem~\ref{thm:dln:energyMoments}, since $c_2=1$.
 \end{theorem}
 
 \begin{corollary}[Equal-width fluctuation]
@@ -3634,14 +3662,15 @@ For a finite family $a_i\in\mathbb R$,
   =1+\frac{\sum_i a_i}{n}+O(n^{-2})
  \qquad(n\to\infty).
 \]
-In Lean this is an \texttt{IsBigO} statement on \texttt{atTop} with functions
-$\mathbb N\to\mathbb R$.
+Lean proves a more general statement, \texttt{Asymptotics.isBigO\_finset\_prod\_sub\_one\_add}:
+if $f_i=1+a_iu+O(|u|^2)$ for finitely many functions $f_i$ with values in a normed commutative ring,
+and $u$ is bounded along a filter, then $\prod_if_i=1+(\sum_ia_i)u+O(|u|^2)$ along this filter.
+The lemma is the case $u=1/n$ with $f_i=1+a_iu$.
 
 \begin{proof}
-Induct over the finset.  In the successor step multiply
-$(1+A/n+O(n^{-2}))(1+a/n)$, collect the new linear coefficient $A+a$, and absorb
-$Aa/n^2$ and the old remainder times $1+a/n$ into $O(n^{-2})$.  Eventual boundedness of
-$1+a/n$ follows from $1/n\to0$.
+Induct over the finite set.  Multiply $(1+Au+O(|u|^2))(1+au+O(|u|^2))$.  The new linear
+coefficient is $A+a$, and $Aau^2$ and the products with a remainder are $O(|u|^2)$, because $u$ is
+bounded.
 \end{proof}
 \end{lemma}
 
@@ -3654,7 +3683,7 @@ For fixed $m$,
 \[
  c_{2m}(n)=1+\frac{m(m-1)}n+O(n^{-2}).
 \]
-The coefficient follows from $\sum_{s<m}2s=m(m-1)$.
+This is Lemma~\ref{lem:dln:finiteProductExpansion} with $a_s=2s$, since $\sum_{s<m}2s=m(m-1)$.
 \end{lemma}
 
 \begin{lemma}[Fixed-depth equal-width expansion]
@@ -3668,7 +3697,8 @@ For fixed $m$ and $L\geq1$,
  =1+\frac{m(m-1)(L-1)}n+O(n^{-2}).
 \]
 In particular, $G_4-G_2^2=2(L-1)G_2^2/n+O(n^{-2})$ and
-$\operatorname{Var}(Q)=2LG_2^2/n+O(n^{-2})$.
+$\operatorname{Var}(Q)=2LG_2^2/n+O(n^{-2})$.  The proof applies the general form of
+Lemma~\ref{lem:dln:finiteProductExpansion} to $L-1$ equal factors $c_{2m}(n)$.
 \end{lemma}
 
 \begin{lemma}[Exponential Taylor remainders]
@@ -3681,8 +3711,9 @@ At $r\to0$,
  e^{2r}-1=2r+O(r^2),\qquad
  e^{6r}-3e^{2r}+2=12r^2+O(r^3).
 \]
-Use the verified Mathlib theorem \texttt{Real.exp\_sub\_sum\_range\_isBigO\_pow} and finite
-algebra.  Do not introduce a custom Taylor theorem.
+Both follow from Taylor's formula for the exponential.  In the second sum the constant terms
+$1-3+2$ and the linear terms $6r-3\cdot2r$ cancel, and the quadratic term is
+$(36/2-3\cdot4/2)r^2=12r^2$.
 \end{lemma}
 
 \section{Large-width, large-depth, and double-scaling limits}
@@ -3700,26 +3731,51 @@ Thus every fixed finite joint moment tends to its Gaussian Wick value.  This the
 itself claim convergence of measures.
 \end{theorem}
 
-\begin{theorem}[Fixed-depth weak Gaussian limit]
-\label{thm:dln:weakGaussianLimit}
-\uses{def:dln:ensemble, thm:dln:energyStep}
-\lean{NeuralNetwork.DeepLinear.tendsto_outputLaw_fixedDepth_atTop}
-\litsource{Compare Roberts--Yaida, the sentence after (3.49), where the Gaussian limit is asserted; the convergence of laws is not proved there}
-Fix positive input and output dimensions, depth $L$, input $x$, and $C_W$.  Let every hidden width
-equal $n$.  As $n\to\infty$, the single-input output probability measure converges weakly to
+\begin{theorem}[Gaussian approximation at finite width]
+\label{thm:dln:charFunBound}
+\uses{def:dln:ensemble, thm:dln:energyStep, thm:dln:energyVariance}
+\lean{NeuralNetwork.DeepLinear.norm_charFun_outputLaw_sub_le}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:dln:weakGaussianLimit}}
+Let $w$ be the list of hidden widths, all positive, let $L=|w|+1$, and let $z$ be the output on the input
+$x$.  For every $t\in\mathbb R^{n_L}$,
 \[
- \bigotimes_{j=1}^{n_L}\mathcal N\big(0,C_W^LQ_{n_0}(x)\big).
+ \Big|\mathbb E e^{i\langle t,z\rangle}-\exp\Big(-\frac{|t|^2}2C_W^LQ(x)\Big)\Big|
+  \le\frac{|t|^2}2\,C_W^L\,Q(x)\sum_{k\in w}\sqrt{\frac2k}.
 \]
 
 \begin{proof}
-Couple each layer to a fresh standard Gaussian vector.  The normalized squared norm multiplier has
-mean $1$ and variance $2/n$, hence converges to $1$ in $L^2$ and in probability.  Induction over
-the fixed number of layers and the continuous-mapping/Slutsky argument make the random variance
-converge to $C_W^LQ(x)$.  Bounded continuous test functions then give weak convergence of the
-finite output vector.  A provisional \texttt{sorry} is permitted only with this proof in its
-docstring and a precise citation to a standard Slutsky theorem, for example
-\texttt{https://en.wikipedia.org/wiki/Slutsky\%27s\_theorem}; moment convergence is not an accepted
-substitute.
+Induct over the layers.  Without hidden layers the output is Gaussian and both sides are zero.
+Otherwise let $y$ be the first hidden layer, of width $k$, and let $w'$ be the list of the other
+hidden widths.  Put $a=\frac{|t|^2}2C_W^{L-1}$.  By the induction hypothesis the conditional
+characteristic function given $y$ differs from $e^{-aQ(y)}$ by at most
+$aQ(y)\sum_{k'\in w'}\sqrt{2/k'}$.  The mean of $Q(y)$ is $C_WQ(x)$, so after averaging over $y$ this
+error is at most $aC_WQ(x)\sum_{k'\in w'}\sqrt{2/k'}$.  Since $|e^{-u}-e^{-v}|\le|u-v|$ for
+$u,v\ge0$, replacing $Q(y)$ by its mean costs at most
+\[
+ a\,\mathbb E|Q(y)-C_WQ(x)|\le a\sqrt{\operatorname{Var}Q(y)}=a\,C_WQ(x)\sqrt{2/k}.
+\]
+The two errors add up to the claim.
+\end{proof}
+\end{theorem}
+
+\begin{theorem}[Fixed-depth weak Gaussian limit]
+\label{thm:dln:weakGaussianLimit}
+\uses{thm:dln:charFunBound}
+\lean{NeuralNetwork.DeepLinear.tendsto_outputLaw_fixedDepth_atTop,
+NeuralNetwork.DeepLinear.tendsto_outputLaw_of_tendsto_sum_sqrt}
+\litsource{Compare Roberts--Yaida, the sentence after (3.49), where the Gaussian limit is asserted; the convergence of laws is not proved there}
+Fix the input and output dimensions, the depth $L$, the input $x$, and $C_W$.  Let every hidden width
+equal $n$.  As $n\to\infty$, the law of the output on the single input $x$ converges weakly to
+\[
+ \bigotimes_{j=1}^{n_L}\mathcal N\big(0,C_W^LQ_{n_0}(x)\big).
+\]
+More generally the hidden widths may differ: it is enough that the depth is fixed and that
+$\sum_{k\in w}\sqrt{2/k}\to0$, where $w$ is the list of hidden widths
+(\texttt{tendsto\_outputLaw\_of\_tendsto\_sum\_sqrt}).
+
+\begin{proof}
+By Theorem~\ref{thm:dln:charFunBound} the characteristic function of the output converges at each
+point to that of the Gaussian law.  L\'evy's convergence theorem gives weak convergence.
 \end{proof}
 \end{theorem}
 
@@ -3753,11 +3809,7 @@ divergence via \texttt{atTop}.  No unimplemented extended-real iterated-limit eq
 \uses{lem:dln:widthFactorExpansion}
 \lean{NeuralNetwork.DeepLinear.tendsto_equalWidthCorrection_doubleScaling}
 \litsource{Roberts--Yaida, (3.52)--(3.55)}
-Fix $m$.  Let $L:\mathbb N\to\mathbb N$ satisfy
-\[
- L(n)\to\infty,\qquad \frac{L(n)}n\to r\in\mathbb R_{\geq0}.
-\]
-Then
+Fix $m$.  Let $L:\mathbb N\to\mathbb N$ satisfy $L(n)/n\to r\in\mathbb R$.  Then $r\ge0$ and
 \[
  c_{2m}(n)^{L(n)-1}\longrightarrow e^{m(m-1)r}.
 \]
@@ -3766,13 +3818,9 @@ $e^{m(m-1)r}q^m$.
 
 \begin{proof}
 Lemma~\ref{lem:dln:widthFactorExpansion} gives
-$c_{2m}(n)=1+a/n+O(n^{-2})$ with $a=m(m-1)$.  Hence
-$L(n)(c_{2m}(n)-1)\to ar$ and
-$L(n)(c_{2m}(n)-1)^2\to0$.  Apply the logarithmic form of the
-$(1+u_n)^{L_n}$ exponential limit; first prove it as a reusable lemma if Mathlib's
-\texttt{Real.tendsto\_one\_add\_pow\_exp\_of\_tendsto} does not match the varying exponent.  The
-subtraction of one from $L(n)$ is negligible.  All eventual positivity obligations are discharged
-before applying \texttt{log}.
+$n(c_{2m}(n)-1)\to a$ with $a=m(m-1)$.  Since $(L(n)-1)/n\to r$ as well, the product
+$(L(n)-1)(c_{2m}(n)-1)$ tends to $ar$.  Now use that $(1+u_n)^{s_n}\to e^t$ whenever $u_n\to0$ and
+$s_nu_n\to t$ (\texttt{Real.tendsto\_one\_add\_pow\_exp\_of\_tendsto\_mul}).
 \end{proof}
 \end{theorem}
 
@@ -3794,13 +3842,26 @@ $12r^2q^3+O(r^3)$.  This proves the claimed hierarchy at orders four and six wit
 unproved all-orders cumulant theorem.
 \end{corollary}
 
+\begin{remark}[Hypotheses that are not needed]\label{rem:dln:hypotheses}
+\litsource{Compare Roberts--Yaida, (3.52)--(3.55) and the sentence after (3.49)}
+\begin{itemize}
+  \item The double-scaling limit is about $L,n\to\infty$ with $L/n\to r$.  The assumption
+    $L(n)\to\infty$ is not needed in Theorem~\ref{thm:dln:doubleScaling} and
+    Corollary~\ref{cor:dln:doubleScaledCumulants}.  If $r>0$ it follows from $L(n)/n\to r$.  If
+    $r=0$ the depth may stay bounded, and the limits are $1$ and $0$, the values of a Gaussian law.
+  \item Theorems~\ref{thm:dln:weakGaussianLimit} and~\ref{thm:dln:energyVariance} hold for an empty
+    input as well.  Then $Q(x)=0$ in Lean, and the output is zero.
+\end{itemize}
+\end{remark}
+
 \begin{remark}[Lean status of this chapter]\label{rem:dln:lean-status}
-  The following Lean statements have a proof that is \texttt{sorry}, or that uses such a statement. No error was found in them.
-  \begin{itemize}
-    \item In \texttt{Fluctuations.lean}: \texttt{jointCumulant\_four\_outputLaw}, \texttt{covariance\_sq\_coordinates}, \texttt{variance\_normalizedEnergy} and \texttt{variance\_normalizedEnergy\_equalWidth} (Corollaries~\ref{cor:dln:connectedFour}, \ref{cor:dln:squareCovariance}, Theorem~\ref{thm:dln:energyVariance}, Corollary~\ref{cor:dln:equalWidthVariance}).
-    \item In \texttt{Asymptotics.lean}: the expansions of Lemmas~\ref{lem:dln:finiteProductExpansion}, \ref{lem:dln:widthFactorExpansion}, \ref{lem:dln:fixedDepthExpansion} and~\ref{lem:dln:expRemainders}.
-    \item In \texttt{Limits.lean}: Theorems~\ref{thm:dln:fixedDepthLimit}, \ref{thm:dln:weakGaussianLimit}, \ref{thm:dln:fixedWidthDivergence}, \ref{thm:dln:doubleScaling} and Corollary~\ref{cor:dln:doubleScaledCumulants}. Corollary~\ref{cor:dln:noncommuting} uses the first and the third of them.
-  \end{itemize}
+  Every statement of this chapter that names a Lean declaration is proved in Lean without
+  \texttt{sorry}, and the proofs use only the standard axioms.  Not formalized: the Gamma-function form
+  of the factor $c_{2m}(n)$, and connected correlators of order eight and higher.  At order six Lean
+  has the coefficient of Corollary~\ref{cor:dln:connectedSix}, but not the identity between this
+  coefficient and the sixth joint cumulant of the output law.  The limits of the output law are proved for
+  a single input.  The source also states the Gaussian limit for several inputs, and this is not
+  formalized.
 \end{remark}
 
 \section{Refactors and reusable API policy}
@@ -3924,15 +3985,12 @@ The new plan complies with the lessons completely in both workflow and theorem d
     theorem statements, complying with Section~1.4 and preventing hidden zero-measure or
     division-by-zero semantics.
   \item Every asymptotic theorem fixes the parameters on which its constants depend.  Weak
-    convergence is proved separately from moments, so no false inference is hidden by a
-    \texttt{sorry}; this is direct compliance with \textbf{Rule 18}.
+    convergence is proved separately from moments; this is direct compliance with \textbf{Rule 18}.
   \item Low-order formulas are derived from general declarations before long downstream proofs,
     and declaration order follows the displayed dependency graph, complying with
     \textbf{Rule 9} and Section~14.34.
-  \item While the weak-limit theorem remains \texttt{sorry}, its docstring contains the informal
-    coupling/Slutsky proof and a precise source as specified above.  This is acceptable for the
-    present statement-complete milestone requested here; the later proof-complete/mergeable
-    milestone does not accept the placeholder.
+  \item The weak-limit theorem is proved through characteristic functions, with an explicit error
+    bound at finite width (Theorem~\ref{thm:dln:charFunBound}).
 \end{enumerate}
 
 This is total rather than aspirational compliance: every phase has a mathematical acceptance
@@ -4657,8 +4715,7 @@ chapter's own scope.
     \texttt{QuarticCoupling}, with the permutation-invariance proof obligation reduced to
     \texttt{jointCumulant\_perm}. This directly benefits \texttt{DeepLinear/Fluctuations.lean},
     whose \texttt{jointCumulant\_four\_outputLaw} could be restated as an instance once the bridge
-    exists, though no change to \texttt{DeepLinear.lean} is proposed at this time (its open proofs are
-    listed in Remark~\ref{rem:dln:lean-status}; churn is not justified until \texttt{RGFlow} exists and the bridge is
+    exists, though no change to \texttt{DeepLinear.lean} is proposed at this time (churn is not justified until \texttt{RGFlow} exists and the bridge is
     exercised at least twice, matching the promotion criterion already stated in the
     ``Refactors and reuse in LML'' section of Chapter~\ref{chap:renormalization}).
   \item \textbf{Reuse, do not duplicate, \texttt{covarianceWith}.} Every appearance of

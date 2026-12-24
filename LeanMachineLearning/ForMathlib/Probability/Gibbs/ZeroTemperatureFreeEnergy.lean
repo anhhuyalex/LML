@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
-public import LeanMachineLearning.ForMathlib.Probability.Moments.DiscreteLyapunov
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.DiscreteLyapunov
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
 public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.LimitInterchange
 
 /-!

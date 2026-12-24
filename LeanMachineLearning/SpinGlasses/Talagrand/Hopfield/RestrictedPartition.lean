@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTiltedComparison
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTiltedComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
 
 /-!

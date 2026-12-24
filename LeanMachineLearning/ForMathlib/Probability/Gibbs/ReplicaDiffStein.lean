@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffDerivative
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 

@@ -99,7 +99,7 @@ The Gaussian linear-form moment bounds give integrability, including singular Gr
 The statements concern fixed spins under the disorder law; they do not say that the field stays standard normal
 when $\sigma$ is drawn from a Gibbs measure that depends on $g$.
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/GaussianFields.lean}, with the general Gaussian
-facts in \texttt{ForMathlib/Probability/Moments/GaussianGram.lean} and
+facts in \texttt{ForMathlib/Probability/Distributions/Gaussian/GaussianGram.lean} and
 \texttt{GaussianPiLinearForm.lean}.
 \end{proof}
 
@@ -474,7 +474,7 @@ The coordinate Gaussian law and the product pushforward identity give
 
 The result is stated for the Gaussian measure and the normalized surface measure of the volume-induced
 sphere measure; it does not claim a uniform law for spins that depend on the disorder. Formalized in
-\texttt{ForMathlib/Probability/StdGaussianDirection.lean} and
+\texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/StdGaussianDirection.lean} and
 \texttt{SpinGlasses/Talagrand/Perceptron/RandomNormals.lean}.
 \end{proof}
 
@@ -637,7 +637,7 @@ Apply Step~2 to indicators, then use the product pushforward identity:
 \]
 Integration of a measurable observable against these equal laws gives the replica statement,
 including an empty replica set.
-Formalized in \texttt{ForMathlib/MeasureTheory/Integral/ProductTiltedMarginal.lean}.
+Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Tilted/ProductTiltedMarginal.lean}.
 \end{proof}
 
 \begin{theorem}[Integrating the auxiliary spins]\label{thm:sg-tal:perceptron-auxiliary-spins}
@@ -1046,7 +1046,7 @@ Write $Z(s)=\int e^{e_s}\,d\mu$ and $A(s)=\int F e^{e_s}\,d\mu$, with $|F|\le C$
 \emph{Formalization note.} The measure need not be finite. Measurability and derivative bounds
 are allowed almost everywhere. The hypotheses explicitly justify the exchange of derivative
 and integral; applying this lemma to a model still requires proving them.
-Formalized in \texttt{ForMathlib/MeasureTheory/Integral/BoundedTilted.lean}.
+Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Tilted/BoundedTilted.lean}.
 \end{proof}
 
 \begin{lemma}[Replica response and a fresh replica]\label{lem:sg-tal:perceptron-replica-response}
@@ -1262,7 +1262,7 @@ The triangle inequality gives the second assertion.
 \emph{Formalization note.} These are general estimates for integrable, possibly unbounded
 observables. The source does not state them separately. They supply a denominator bound
 when justifying the disorder expectation in (2.26); no system-size-uniform bound is claimed.
-Formalized in \texttt{ForMathlib/MeasureTheory/Integral/BoundedTilted.lean} and
+Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Tilted/BoundedTilted.lean} and
 \texttt{ForMathlib/MeasureTheory/Integral/IntegrableOfBound.lean}.
 \end{proof}
 
@@ -1336,7 +1336,7 @@ by Mathlib's dominated integral derivative theorem and the preceding uniform bou
 \emph{Formalization note.} No Gaussian hypothesis or finite state space enters this theorem.
 It supplies the analytic step omitted from the printed calculation. Its hypotheses are
 checked for the actual perceptron law below; they are not substitutes for that check.
-Formalized in \texttt{ForMathlib/MeasureTheory/Integral/ExpectedTilted.lean}.
+Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Tilted/ExpectedTilted.lean}.
 \end{proof}
 
 \begin{theorem}[Averaging the perceptron derivative over shared disorder]\label{thm:sg-tal:perceptron-disorder-derivative}
@@ -2122,7 +2122,7 @@ integral of the sum splits. (ii) Expand $DF(X)v=\sum_lv_l\,\partial_lF(X)$ and
 $\mathbb E[W_iX]=(\mathbb E[W_iX_l])_l$, and likewise for $Z$. (iii) Take $H(t)=t^{-n}$ on $s=[z_0,\infty)$:
 $H'(t)=-nt^{-n-1}$, $|H|\le z_0^{-n}$, $|H'|\le nz_0^{-n-1}$. (iv) Take $H(t)=t^{-n}G(\log t)$ on $s=[z_0,z_1]$,
 so $H'(t)=t^{-n-1}\bigl(G'(\log t)-nG(\log t)\bigr)$.
-Formalized in \texttt{ForMathlib/Probability/Moments/GaussianSteinRatio.lean}.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianSteinRatio.lean}.
 \end{proof}
 
 \begin{lemma}[Gaussian rotation interpolation with an extra smooth parameter]\label{lem:sg-tal:perceptron-interpolation-param}
@@ -2172,7 +2172,7 @@ the derivative is $\mathbb E\bigl[(\sum_ka_k'\eta_k)f'(y+\sum_ka_k\eta_k)\bigr]$
 gives $\mathbb E[\eta_jf'(y+\sum_ka_k\eta_k)]=a_j\,\mathbb Ef''(y+\sum_ka_k\eta_k)$. No square root of $\sum_ka_k^2$
 occurs, so the formula holds also where all $a_k$ vanish. With $(a,b)=(\cos s\,a_0,\sin s\sqrt{1-q})$ the factor is
 $\sin s\cos s\,(1-q-a_0^2)$, the same-replica entry of $\mathrm{Cov}\,V-\mathrm{Cov}\,U$.
-Formalized in \texttt{ForMathlib/Probability/Moments/GaussianSmoothingPath.lean}.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/GaussianSmoothingPath.lean}.
 \end{proof}
 
 \begin{lemma}[$C^2$ regularity of a parametric integral over a non-compact space]\label{lem:sg-tal:perceptron-contdiff-parametric}
@@ -2185,7 +2185,7 @@ Let $G(p,\eta)$ be jointly $C^2$, $G(p,\cdot)$ integrable for every $p$, and sup
 \begin{proof}
   \leanok
 Mathlib's \texttt{ContDiff.parametric\_integral} requires the integration domain to lie in a compact set, so it does not apply to Gaussian integrals over $\mathbb R^2$. Instead, \texttt{hasFDerivAt\_integral\_of\_dominated\_of\_fderiv\_le} gives the Fr\'echet derivative $\int \partial_pG\,d\nu$, and \texttt{continuous\_of\_dominated} (with the bound $b_1$) shows it is continuous, which is the $C^1$ statement; applying it again to $\partial_pG$ with the bound $b_2$ gives the $C^2$ statement via \texttt{contDiff\_succ\_iff\_fderiv}.
-Formalized in \texttt{ForMathlib/MeasureTheory/Integral/ContDiffParametric.lean}.
+Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Parametric/ContDiffParametric.lean}.
 \end{proof}
 
 \begin{lemma}[$C^2$ regularity of the Gaussian smoothing in the smoothing parameters]\label{lem:sg-tal:perceptron-smoothing-regularity}
@@ -2198,7 +2198,7 @@ Let $g$ be $C^2$ with $g,g',g''$ bounded. Then $(\tau_1,\tau_2,y)\mapsto\mathbb 
 \begin{proof}
   \leanok
 The integrand is $g\circ\ell_\eta$ with $\ell_\eta(\tau,y)=y+\tau_1\eta_1+\tau_2\eta_2$ linear of norm at most $1+|\eta_1|+|\eta_2|$. Hence the first parameter derivative is $g'(\ell_\eta)\,\ell_\eta$ and the second is $g''(\ell_\eta)\,\ell_\eta\otimes\ell_\eta$, bounded by $\|g'\|_\infty(1+|\eta_1|+|\eta_2|)$ and $3\|g''\|_\infty(1+\eta_1^2+\eta_2^2)$, which are integrable for the Gaussian law. Apply the preceding lemma.
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/SmoothingRegularity.lean}.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/SmoothingRegularity.lean}.
 \end{proof}
 
 \begin{lemma}[Regularity of the cavity smoothing $\psi$]\label{lem:sg-tal:perceptron-cavity-regularity}
@@ -2232,7 +2232,7 @@ Along $\tau(s)=(\cos s\,a_0,\sin s\sqrt{1-q})$ the heat equation gives $\frac d{
 \frac d{ds}\,\mathbb E_\xi\langle f\rangle_{t,s}\Big|_{s=t}=\sin t\cos t\;\mathbb E_\xi\bigl\langle f\,\Theta\bigr\rangle,\quad \Theta=\sum_{\sigma,\sigma'}c_{\sigma\sigma'}u_\sigma u_{\sigma'}\bigl(X_\sigma X_{\sigma'}-nG_\sigma(\mathbf 1[\sigma=\sigma']-G_{\sigma'})\bigr)-\sum_\sigma c_{\sigma\sigma}u_\sigma^2X_\sigma
 \]
 with $c=q-C$, $u=\psi'/\psi$, $X_\sigma=N_\sigma-nG_\sigma$ (\texttt{hasDerivAt\_integral\_cavityRatio\_theta}).
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/ExpSmoothing.lean} (the smoothing $\psi$ itself) and \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityRegularity.lean}.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/ExpSmoothing.lean} (the smoothing $\psi$ itself) and \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityRegularity.lean}.
 \end{proof}
 
 \begin{lemma}[Calculus of functions with bounded derivatives]\label{lem:sg-tal:boundedc2}
@@ -2250,7 +2250,7 @@ Call a real function on a normed space \emph{$C^2$-bounded} if it is $C^2$ and i
 \begin{proof}
   \leanok
 The algebra follows from the Leibniz rule and the chain rule $(h\circ f)'=h'(f)f'$, $(h\circ f)''=h'(f)f''+h''(f)f'\otimes f'$ with norm estimates $\|a\,T\|=|a|\|T\|$ and $\|c\otimes v\|=\|c\|\|v\|$; the inverse is the composition with $x\mapsto x^{-1}$ on $[c,\infty)$, where $|h|,|h'|,|h''|\le c^{-1}+c^{-2}+2c^{-3}$. The integral statement is the dominated differentiation of the $C^2$ regularity lemma with the three bounds integrated.
-Formalized in \texttt{ForMathlib/Analysis/Calculus/BoundedC2.lean}, \texttt{ForMathlib/MeasureTheory/Integral/ContDiffParametric.lean}, \texttt{ForMathlib/Probability/Distributions/Gaussian/SmoothingRegularity.lean} and \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityRegularity.lean}.
+Formalized in \texttt{ForMathlib/Analysis/Calculus/BoundedC2.lean}, \texttt{ForMathlib/MeasureTheory/Integral/Parametric/ContDiffParametric.lean}, \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/SmoothingRegularity.lean} and \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityRegularity.lean}.
 \end{proof}
 
 \begin{lemma}[Interpolation with a parameter for bounded derivatives]\label{lem:sg-tal:perceptron-interpolation-bounded}
@@ -2639,6 +2639,39 @@ what allows $f$ to depend on the old disorder through an unbounded Gibbs observa
 Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedRotationBound.lean}.
 \end{proof}
 
+\begin{corollary}[The rotation derivative is quadratically small]\label{cor:sg-tal:perceptron-tilted-rotation-bound}
+  \lean{ProbabilityTheory.exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le}
+  \leanok
+  \uses{thm:sg-tal:perceptron-tilted-rotation-ibp-avg}
+\litsource{No source found for this form; compare Talagrand, the bound of $\varphi''$ after Eq.~(2.92)}
+Assume the hypotheses of Theorem~\ref{thm:sg-tal:perceptron-tilted-rotation-ibp-avg}. Let $n=|R|$ and
+$\langle\cdot\rangle_0=\mu_0(\omega_0)^{\otimes R}$ or $\mu_0(\omega_0)^{\otimes2}$, and suppose in addition that
+$\langle f^2\rangle_0<\infty$ for $P_0$-almost every $\omega_0$, and that $\langle f^2\rangle_0$ and
+$\langle C(\sigma_1,\sigma_2)^2\rangle_0$ are $P_0$-integrable. Then the derivative at $s_0$ is
+$\sin s_0\cos s_0\,z$ with
+\[
+ |z|\le(n+1)^2(1+D_1)^2\prod_{r\in R}\bigl(M_{0,r}+M_{1,r}+M_{0,r}D_1\bigr)\,e^{2(n+2)B}\;
+ \frac12\int\bigl(\langle f^2\rangle_0+\langle C(\sigma_1,\sigma_2)^2\rangle_0\bigr)\,dP_0 .
+\]
+Here $M_{0,r}$ and $M_{1,r}$ are the bounds of $|\psi_r|$ and $|\psi_r'|$. The bounds of $u''$ and $\psi_r''$ do not
+enter the constant.
+\end{corollary}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:perceptron-tilted-l1-bound}
+Consider one term of the four-group formula. It is a replica average of $f\,C(\sigma_i,\sigma_j)$, with two different
+replicas $i,j$, times a product which is bounded by $\prod_r(M_{0,r}+M_{1,r}+M_{0,r}D_1)$ and by one factor $D_1$ for each
+fresh replica. By Lemma~\ref{lem:sg-tal:perceptron-tilted-l1-bound} the bounded tilt on at most $n+2$ replicas costs
+the factor $e^{2(n+2)B}$, and $|f\,C|\le\frac12(f^2+C^2)$. Since $i\ne j$ and the replicas are independent under
+$\mu_0(\omega_0)^{\otimes}$, the average of $C(\sigma_i,\sigma_j)^2$ does not depend on the pair. There are at most
+$n^2$ terms without a fresh replica, $2n^2$ terms with one factor $D_1$, and one term with the factor $n(n+1)D_1^2$. Now
+\[
+ n^2+2n^2D_1+n(n+1)D_1^2\le(n+1)^2(1+D_1)^2 ,
+\]
+and it remains to integrate over $\omega_0$.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedRotationBound.lean}.
+\end{proof}
+
 \begin{theorem}[H\"older bounds for replica pair averages of a random Gibbs law]\label{thm:sg-tal:perceptron-pair-holder}
   \lean{MeasureTheory.integral_integral_pair_holder_prob,
         MeasureTheory.integral_integral_pair_holder_one_top,
@@ -2673,7 +2706,7 @@ measurability of the section integral of $|f|$.
 An energy change bounded by $C$ preserves section integrability. The disorder integral of
 the absolute section moment transfers in either direction by the factor $e^{2|R|C}$.
 Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaPairBound.lean} and
-\texttt{ForMathlib/MeasureTheory/Integral/IteratedHolder.lean}. The two-sided transfer is in
+\texttt{ForMathlib/MeasureTheory/Integral/Iterated/IteratedHolder.lean}. The two-sided transfer is in
 \texttt{ForMathlib/Probability/Gibbs/ReplicaComparison.lean}.
 \end{proof}
 
@@ -3842,10 +3875,58 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/RSFixedPoint.lean} and
 \texttt{ReplicaSymmetricVariational.lean}.
 \end{proof}
 
+\begin{lemma}[Random log-partition functions along a square-root path]\label{lem:sg-tal:perceptron-log-partition-sqrt-path}
+  \lean{MeasureTheory.abs_log_integral_exp_le_integral_abs,
+        MeasureTheory.continuousOn_integral_log_integral_exp_sqrt_path,
+        MeasureTheory.integrable_and_hasDerivAt_integral_log_integral_exp_sqrt_path}
+  \leanok
+\litsource{No source found for this form; compare Talagrand, the differentiation of $\varphi$ before Eq.~(2.91)}
+Let $(\Omega,P)$ be a measure space, let $\rho_\omega$ be probability measures on a measurable space, and let
+$A_\omega$, $C_\omega$ be measurable functions on that space. For $u:\mathbb R\to\mathbb R$ with $u\le B$ put
+\[
+ S_t=\sqrt t\,A_\omega+\sqrt{1-t}\,C_\omega,\qquad
+ L_t(\omega)=\log\int e^{u(S_t)}\,d\rho_\omega,\qquad
+ \varphi(t)=\int L_t\,dP .
+\]
+\begin{enumerate}
+\item If $f\le0$ is integrable for a probability measure $\rho$, then $|\log\int e^f\,d\rho|\le\int|f|\,d\rho$.
+\item Let $u$ be continuous, and for $t$ in a set $I\subseteq\mathbb R$ let $L_t$ be almost everywhere measurable with
+$|L_t|\le b$ almost everywhere, where $b$ is $P$-integrable. Then $\varphi$ is continuous on $I$. The endpoints $0$ and
+$1$ may belong to $I$, and $A_\omega$ and $C_\omega$ need not be integrable.
+\item Let $u$ be differentiable with bounded $u'$, let $A_\omega$ and $C_\omega$ be $\rho_\omega$-integrable, and let
+$b$ be $P$-integrable with
+\[
+ \langle|A_\omega|+|C_\omega|\rangle_s\le b(\omega)\qquad(0<s<1),
+\]
+where $\langle\cdot\rangle_s$ is the average with weight proportional to $e^{u(S_s)}\,d\rho_\omega$. Let $0<t<1$. If the
+functions $L_s$ ($0<s<1$) and the average below are almost everywhere measurable in $\omega$ and $L_t$ is
+$P$-integrable, then the average below is $P$-integrable, and $\varphi$ is differentiable at $t$ with
+\[
+ \varphi'(t)=\int\Bigl\langle\Bigl(\frac{A_\omega}{2\sqrt t}-\frac{C_\omega}{2\sqrt{1-t}}\Bigr)u'(S_t)
+ \Bigr\rangle_t\,dP(\omega).
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Since $e^f\le1$, the logarithm is at most $0$, and Jensen's inequality gives $\log\int e^f\,d\rho\ge\int f\,d\rho$.
+
+(2) For fixed $\omega$ the weight $e^{u(S_t)}$ is continuous in $t$ and at most $e^B$, so $L_t(\omega)$ is
+continuous in $t$ by dominated convergence. A second use of dominated convergence, with the bound $b$, gives the
+continuity of $\varphi$.
+
+(3) Choose $\delta>0$ such that $s\ge\delta$ and $1-s\ge\delta$ for all $s$ near $t$. For fixed $\omega$, differentiation
+under the integral gives the derivative of $L_s(\omega)$, which is the average in the formula with $s$ in place of $t$.
+If $|u'|\le D_1$, it is at most $\frac{D_1}{2\sqrt\delta}\,b(\omega)$ in absolute value for these $s$, and dominated
+differentiation applies to the integral over $\omega$.
+Formalized in \texttt{ForMathlib/Probability/Gibbs/LogPartitionSqrtPath.lean}.
+\end{proof}
+
 \begin{proposition}[Discrete cavity increment, second-derivative bound, and conditional summation step in the second proof, (2.90)--(2.93)]\label{prop:sg-tal:perceptron-second-proof-increment}
   \lean{SpinGlasses.perceptron_pressure_succ_sub_eq, SpinGlasses.hasDerivAt_second_proof_interpolation, norm_sub_sub_deriv_zero_le_half_of_Ioo, SpinGlasses.exists_hasDerivAt_second_proof_deriv_abs_le, SpinGlasses.secondProof_continuity_and_endpoints, SpinGlasses.exists_abs_perceptron_pressure_succ_sub_add_le, SpinGlasses.abs_perceptron_pressure_succ_sub_le_of_centered_overlap, SpinGlasses.abs_perceptron_pressure_sub_rs_le_of_centered_overlap}
   \leanok
   \uses{thm:sg-tal:perceptron-tilted-stein, thm:sg-tal:perceptron-tilted-rotation-ibp-avg,
+        cor:sg-tal:perceptron-tilted-rotation-bound, lem:sg-tal:perceptron-log-partition-sqrt-path,
         thm:sg-tal:perceptron-rs-fixed-point, prop:sg-tal:perceptron-rs-envelope}
 \talsource{Section~2.4, Eqs.~(2.90)--(2.93) and completion of the second proof of Theorem~2.4.2}
 Write $\mu_M(g_0)$ for the quenched $M$-constraint perceptron Gibbs measure on $\Sigma_{N+1}$ and
@@ -3906,7 +3987,11 @@ $(g_0,g_M)$ via \texttt{measurePreserving\_finSuccProd} writes $Z_{N+1,M+1}=Z_{N
 \int\exp u(S_M)\,d\mu_M(g_0)$; taking $(N+1)^{-1}\mathbb E\log$ and integrating out $g_M$ in the
 $\log Z_{N+1,M}$ term gives~(1) (\texttt{perceptron\_pressure\_succ\_sub\_eq}). Integrability of the three logarithms follows from \texttt{integrable\_log\_sum\_exp} (a finite sum of exponentials of integrable energies): each spin field $(N+1)^{-1/2}\sum_ig_i\tau_i$ is $\mathcal N(0,1)$ (\texttt{map\_normalized\_constraint\_field\_eq\_gaussianReal}), so $u$ of it is integrable, and $\log R=\log Z_{M+1}-\log Z_M$ is integrable as a difference. No bound on $u$ is needed.
 
-\emph{Step 2 (differentiation and Stein ratio IBP, (2.91)).} The Lean proof has three parts: the dominated differentiation of $\varphi$ with its integrable derivative (\texttt{hasDerivAt\_secondProof\_logPartition}, which uses the general \texttt{hasDerivAt\_log\_integral\_exp\_of\_dominated}), the Stein identity at a fixed old disorder (\texttt{secondProof\_stein\_fixed\_disorder}, whose covariances are \texttt{interp\_stein\_cov\_shared} and \texttt{interp\_stein\_cov\_diag}, shared with (2.82)), and the transport of the disorder and of the state to the Stein coordinates (\texttt{integral\_secondProof\_stein}). Differentiating $\varphi(v)$ on a
+\emph{Step 2 (differentiation and Stein ratio IBP, (2.91)).} The differentiation of $\varphi$, with an integrable
+derivative, is Lemma~\ref{lem:sg-tal:perceptron-log-partition-sqrt-path}(3) for the fields $A=S_M$ and
+$C=\sqrt q\,z+\sqrt{1-q}\,\xi$. The covariances needed for the Stein identity are \texttt{interp\_stein\_cov\_shared} and
+\texttt{interp\_stein\_cov\_diag}, shared with (2.82). One change of coordinates, which writes the Gaussian variables
+$(g_M,z)$ as one Gaussian vector, brings both (2.91) and Step~3 to the form of the general theorems. Differentiating $\varphi(v)$ on a
 compact subinterval of $(0,1)$ brings down $S'_v u'(S_v)$ under the tilted product law
 $(\mu_M(g_0)\otimes\gamma)^{\mathrm{tilted}(u\circ S_v)}$. At fixed $g_0$, applying
 Theorem~\ref{thm:sg-tal:perceptron-tilted-stein} (\texttt{stein\_tilted\_replica\_ratio}) on
@@ -3919,9 +4004,9 @@ $v=\cos^2 s$ on $v\in(0,1)$ ($s=\arccos\sqrt v$) removes the endpoint square-roo
 Theorem~\ref{thm:sg-tal:perceptron-tilted-rotation-ibp-avg}, differentiating the angle form of $\varphi'$
 has prefactor $\sin s\cos s$, which cancels $(-2\sin s\cos s)^{-1}$ from $\frac{d}{dv}\arccos\sqrt v$.
 In each of the four replica covariance groups ($|R|\le 4$), a second factor $q-R_{\ell,\ell'}$ appears;
-estimating $|R_{1,2}-q|\,|R_{\ell,\ell'}-q|$ by $\frac12\bigl((R_{1,2}-q)^2+(R_{\ell,\ell'}-q)^2\bigr)$
-and removing the bounded cavity tilt via $\exp(8|D|)$ gives
-$|\varphi''(v)|\le K_{\rm sec}\,\nu((R_{1,2}-q)^2)$. Continuity of $\varphi$ and $\varphi'$ on $[0,1]$,
+Corollary~\ref{cor:sg-tal:perceptron-tilted-rotation-bound} with $n=2$ and $f=R_{1,2}-q$ estimates
+$|R_{1,2}-q|\,|R_{\ell,\ell'}-q|$ by $\frac12\bigl((R_{1,2}-q)^2+(R_{\ell,\ell'}-q)^2\bigr)$ and removes the bounded cavity
+tilt, which gives $|\varphi''(v)|\le K_{\rm sec}\,\nu((R_{1,2}-q)^2)$. Continuity of $\varphi$ and $\varphi'$ on $[0,1]$,
 together with the endpoint formulas
 \[
  \varphi(1)=(N+1)\bigl(p_{N+1,M+1}-p_{N+1,M}\bigr),\quad

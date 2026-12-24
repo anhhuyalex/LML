@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityCloudLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityRatioRegularization
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Field.ProdDivRegularization
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiOptionMul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiOptionMul
 
 /-!
 # The cavity ratios and the decoupled cloud, `δ → 0`

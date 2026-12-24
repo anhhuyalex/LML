@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRatioHessian
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 
 /-!

@@ -602,9 +602,7 @@ theorem abs_decoupledAverage_sub_decoupledAverage_le {p : ℕ} {θ : T → (Fin 
         Integrable (fun τ : S → ι → ℝ => ∑ s, exp |τ s (i s)|)
           (Measure.pi fun s => dilutedGibbs p θ w (ω s)) := fun ω => by
       have := fun s => hGs (ω s)
-      exact integrable_finsetSum _ fun s _ =>
-        integrable_comp_eval (μ := fun s => dilutedGibbs p θ w (ω s)) (i := s)
-          (f := fun τ : ι → ℝ => exp |τ (i s)|) (hT1 (ω s) (i s))
+      exact integrable_sum_comp_eval fun s => hT1 (ω s) (i s)
     have hterm : ∀ (ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) (s : S),
         Integrable (fun τ : S → ι → ℝ => exp |τ s (i s)|)
           (Measure.pi fun s => dilutedGibbs p θ w (ω s)) := fun ω s => by

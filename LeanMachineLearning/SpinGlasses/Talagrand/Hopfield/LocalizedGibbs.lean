@@ -163,7 +163,7 @@ theorem variance_localizedGibbs_le (hB : IsCompact B) (hB0 : volume B ≠ 0) {κ
     exact (hcont.aestronglyMeasurable hB.measurableSet).mono_ac
       (tilted_absolutelyContinuous _ _)
   rw [variance_eq_integral hGm.aemeasurable]
-  have h := (ConcaveOn.integral_sub_integral_pow_le_of_lipschitz hB.measurableSet hB0
+  have h := (ConcaveOn.integral_sub_integral_pow_le_of_lipschitz hB0
     (integrableOn_exp_localizedGibbs hB) hκ hconc hA hG 1).2
   simp only [mul_one, Nat.cast_one, pow_one] at h
   exact h.trans_eq (by ring)

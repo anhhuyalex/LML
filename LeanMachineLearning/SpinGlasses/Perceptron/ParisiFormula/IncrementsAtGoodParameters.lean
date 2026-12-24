@@ -301,7 +301,9 @@ theorem exists_good_parameters_forall_add_isingEntropy_le [DecidableEq Θ] {ι :
   have hd' (θ : Θ) := measurable_deriv (deriv (f θ))
   obtain ⟨S, hS, hS1, hgood⟩ := exists_good_parameters_forall_family_restored_covariance hN
     (fun θ => (hf θ).of_le (by norm_num)) hfc hτ hst hMs
-  have hbox : MeasurableSet {y : ℕ → ℝ | ∀ q, |y q| ≤ 2} := by measurability
+  have hbox : MeasurableSet {y : ℕ → ℝ | ∀ q, |y q| ≤ 2} := by
+    rw [ofPred_forall]
+    exact .iInter fun q => measurableSet_le (by fun_prop) measurable_const
   refine ⟨fun i => S i ∩ {y | ∀ q, |y q| ≤ 2}, fun i => (hS i).inter hbox, ?_,
     fun y hyS {l' _ Λ Γ} hl hlim hΛ => ?_⟩
   · refine hS1.congr fun i => measureReal_congr ?_

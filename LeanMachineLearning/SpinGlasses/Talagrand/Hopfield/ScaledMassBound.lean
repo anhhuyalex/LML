@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AxisVarianceIntegral
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.AxisVarianceIntegral
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PartitionLowerBounds
 
 /-!

@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InfinitePi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.InfinitePi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PathLabel

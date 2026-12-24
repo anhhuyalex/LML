@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntervalIntegralBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.IntervalIntegralBound
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.MagnetizationConcentration
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.PlugInMagnetization
 

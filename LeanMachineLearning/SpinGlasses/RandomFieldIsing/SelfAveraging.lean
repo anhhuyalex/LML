@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 public import LeanMachineLearning.SpinGlasses.Basic
 
 /-!

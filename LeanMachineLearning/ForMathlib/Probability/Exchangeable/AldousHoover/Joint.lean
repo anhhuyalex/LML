@@ -5,9 +5,12 @@ Authors: LML Contributors
 -/
 module
 
-public import TauCeti.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
-public import LeanMachineLearning.ForMathlib.Probability.Independence.Nonatomic
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.Joint.Representation -- shake: keep
+import Mathlib.Order.Sym2
+import Mathlib.Probability.Kernel.Representation
+import TauCeti.Probability.Process.Array.AldousHoover.NoiseSplit
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -26,18 +29,18 @@ graph.  This file proves that `R` has the law of `g (w, u_l)` on the diagonal an
 
 * `ProbabilityTheory.exists_aldousHoover_representation_jointly`: the representation, for every
   infinite index type.
+* `ProbabilityTheory.identDistrib_aldousHoover_comp_injective`: the converse, an array of this form
+  is jointly exchangeable.
 
 ## Proof
 
-Attach an independent uniform label to every index. The labels are almost surely distinct
-(`TauCeti.Probability.ae_injective_infinitePi`), so they orient every pair of indices. For every
-pair `{l, l'}` record the value of `R` in the order of the labels, the value in the reverse order,
-and the smaller label. This array is symmetric and exchangeable, so the theorem for symmetric arrays
-represents it. Its diagonal contains the labels, and from the labels and the two recorded values one
-reads off `R l l'`.
-
-The converse, that an array of this form is jointly exchangeable, is
-`ProbabilityTheory.identDistrib_aldousHoover_comp_injective`.
+For arrays indexed by `ℕ` this is Tau Ceti's theorem
+`TauCeti.Probability.JointlyExchangeable.exists_map_jointArray_eq`. Tau Ceti's coding has one
+function `F` for all the entries, and its diagonal entries `F (w, u_l, u_l, x_{l, l})` use the noise
+of the cell `{l, l}`. Here the diagonal entries are functions of `w` and `u_l` only, as in the book:
+write `u_l` as a function of two independent uniform variables, and use the second one in place of
+`x_{l, l}`. The step from `ℕ` to an infinite index type uses that both laws are invariant under
+permutations that move finitely many indices.
 
 ## References
 
@@ -48,18 +51,87 @@ The converse, that an array of this form is jointly exchangeable, is
 
 @[expose] public section
 
-open MeasureTheory Set Function
+open MeasureTheory Set Function TauCeti.Probability TauCeti.Probability.AldousHoover
 open scoped unitInterval
 
 namespace ProbabilityTheory
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P : Measure Ω}
 
+/-- **The converse of the Aldous–Hoover theorem.**  The array
+`(l, l') ↦ if l = l' then g (w, u_l) else f (w, u_l, u_{l'}, x_{l, l'})`, with `w ∼ μ`, `u_l ∼ ν`
+and `x_c ∼ ρ` all independent, keeps its law when its vertices are relabelled along an injection
+`b : ι' → ι`. For a permutation `b` of `ι` this says that the array is weakly exchangeable:
+relabelling the vertices relabels the noise `(u_l)` and `(x_c)`, whose law is invariant
+(`TauCeti.measurePreserving_infinitePi_comp_of_injective`). The vertex types and the three laws are
+arbitrary (`μ` s-finite, `ν` and `ρ` probability measures), and `f` need not be symmetric;
+Panchenko's statement is the case of `ℕ` and uniform noise. -/
+theorem identDistrib_aldousHoover_comp_injective {α γ δ ι ι' : Type*} [MeasurableSpace α]
+    [MeasurableSpace γ] [MeasurableSpace δ] [DecidableEq ι] [DecidableEq ι'] {μ : Measure α}
+    [SFinite μ] {ν : Measure γ} [IsProbabilityMeasure ν] {ρ : Measure δ} [IsProbabilityMeasure ρ]
+    {g : α × γ → E} {f : α × γ × γ × δ → E} (hg : Measurable g) (hf : Measurable f)
+    {b : ι' → ι} (hb : Injective b) :
+    IdentDistrib
+      (fun (η : (α × (ι → γ)) × (Sym2 ι → δ)) (p : ι' × ι') =>
+        if b p.1 = b p.2 then g (η.1.1, η.1.2 (b p.1))
+        else f (η.1.1, η.1.2 (b p.1), η.1.2 (b p.2), η.2 s(b p.1, b p.2)))
+      (fun (η : (α × (ι' → γ)) × (Sym2 ι' → δ)) (p : ι' × ι') =>
+        if p.1 = p.2 then g (η.1.1, η.1.2 p.1)
+        else f (η.1.1, η.1.2 p.1, η.1.2 p.2, η.2 s(p.1, p.2)))
+      ((μ.prod (Measure.infinitePi fun _ : ι => ν)).prod (Measure.infinitePi fun _ : Sym2 ι => ρ))
+      ((μ.prod (Measure.infinitePi fun _ : ι' => ν)).prod
+        (Measure.infinitePi fun _ : Sym2 ι' => ρ)) := by
+  simp only [hb.eq_iff]
+  exact (((MeasurePreserving.id μ).prod
+    (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ν) hb)).prod
+    (TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ => ρ)
+      (Sym2.map.injective hb))).identDistrib_comp
+    (T := fun (η : (α × (ι' → γ)) × (Sym2 ι' → δ)) (p : ι' × ι') =>
+      if p.1 = p.2 then g (η.1.1, η.1.2 p.1)
+      else f (η.1.1, η.1.2 p.1, η.1.2 p.2, η.2 s(p.1, p.2)))
+    (measurable_pi_iff.2 fun p => by split_ifs <;> fun_prop)
+
+/-- The place of the noise variables of a joint coding in a noise family with two variables for
+every vertex: the noise of the diagonal cell `{l, l}` is the second variable of the vertex `l`. -/
+private noncomputable def diagonalNoiseIndex :
+    NoiseIndex Unit (Sym2 ℕ) → NoiseIndex Bool (Sym2 ℕ)
+  | .global => .global
+  | .vertex _ l => .vertex false l
+  | .cell c => if c.IsDiag then .vertex true c.inf else .cell c
+
+private theorem injective_diagonalNoiseIndex : Injective diagonalNoiseIndex := by
+  have hd : ∀ c : Sym2 ℕ, c.IsDiag → c = s(c.inf, c.inf) := fun c hc => by
+    induction c using Sym2.ind with
+    | _ a b => simp_all
+  rintro (_ | ⟨_, l⟩ | c) (_ | ⟨_, l'⟩ | c') h <;> simp only [diagonalNoiseIndex] at h <;>
+    try split_ifs at h
+  all_goals try first | (cases h; done) | (cases h; rfl)
+  rename_i h1 h2
+  rw [hd c h1, hd c' h2, (NoiseIndex.vertex.inj h).2]
+
+/-- One uniform variable gives two independent ones: there is a measurable `φ` such that the family
+`φ (u_l) i`, for `l : ℕ` and `i : Bool`, is independent and uniform when `(u_l)` is. -/
+private theorem exists_measurePreserving_splitUniform : ∃ φ : I → Bool → I, Measurable φ ∧
+    MeasurePreserving (fun (u : ℕ → I) (q : ℕ × Bool) => φ (u q.1) q.2)
+      (Measure.infinitePi fun _ : ℕ => (volume : Measure I))
+      (Measure.infinitePi fun _ : ℕ × Bool => (volume : Measure I)) := by
+  obtain ⟨φ, hφ, hφv⟩ :=
+    Measure.exists_measurable_map_eq (Measure.infinitePi fun _ : Bool => (volume : Measure I))
+  refine ⟨φ, hφ, by fun_prop, ?_⟩
+  have h1 := Measure.infinitePi_map_pi (fun _ : ℕ => (volume : Measure I)) (f := fun _ => φ)
+    fun _ => hφ
+  simp only [hφv] at h1
+  rw [← Measure.infinitePi_map_curry_symm (fun (_ : ℕ) (_ : Bool) => (volume : Measure I)), ← h1,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  rfl
+
 /-- The representation of jointly exchangeable arrays indexed by `ℕ`;
-`exists_aldousHoover_representation_jointly` is the statement for every infinite index type. -/
+`exists_aldousHoover_representation_jointly` is the statement for every infinite index type. Tau
+Ceti's coding `F (w, u_l, u_{l'}, x_{l, l'})` also uses the noise `x_{l, l}` on the diagonal. Here
+this noise is taken from `u_l`, because one uniform variable gives two independent ones. -/
 private theorem exists_aldousHoover_representation_jointly_nat [IsProbabilityMeasure P]
-    [StandardBorelSpace E] [Nonempty E] {R : Ω → ℕ → ℕ → E} (hR : Measurable R)
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+    [StandardBorelSpace E] {R : Ω → ℕ → ℕ → E} (hR : Measurable R)
+    (hexch : ∀ e : Equiv.Perm ℕ,
       IdentDistrib (fun ω l l' => R ω (e l) (e l')) R P P) :
     ∃ (g : I × I → E) (f : I × I × I × I → E), Measurable g ∧ Measurable f ∧
       IdentDistrib (fun ω (p : ℕ × ℕ) => R ω p.1 p.2)
@@ -68,61 +140,42 @@ private theorem exists_aldousHoover_representation_jointly_nat [IsProbabilityMea
           else f (η.1.1, η.1.2 p.1, η.1.2 p.2, η.2 s(p.1, p.2))) P
         (((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))).prod
           (Measure.infinitePi fun _ : Sym2 ℕ => (volume : Measure I))) := by
-  set γ := Measure.infinitePi fun _ : ℕ => (volume : Measure I) with hγ
-  -- orient every pair of indices by the labels `z.2`
-  let Φ : (ℕ → ℕ → E) × (ℕ → I) → ℕ → ℕ → (E × E) × I := fun z a b =>
-    (if z.2 a ≤ z.2 b then (z.1 a b, z.1 b a) else (z.1 b a, z.1 a b), min (z.2 a) (z.2 b))
-  have hΦ : Measurable Φ := measurable_pi_iff.2 fun a => measurable_pi_iff.2 fun b =>
-    (Measurable.ite (measurableSet_le (by fun_prop) (by fun_prop)) (by fun_prop)
-      (by fun_prop)).prodMk (by fun_prop)
-  have hpair : Measurable fun z : Ω × (ℕ → I) => (R z.1, z.2) := by fun_prop
-  have hinj : ∀ᵐ z ∂P.prod γ, Injective z.2 :=
-    Measure.quasiMeasurePreserving_snd.ae
-      (TauCeti.Probability.ae_injective_infinitePi fun _ => (volume : Measure I))
-  obtain ⟨g, f, hg, hf, -, hid⟩ := exists_aldousHoover_representation_of_curried (P := P.prod γ)
-    (R := fun z => Φ (R z.1, z.2)) (fun l l' => (measurable_pi_apply l').comp
-      ((measurable_pi_apply l).comp (hΦ.comp hpair))) (by
-        filter_upwards [hinj] with z hz l l'
-        rcases lt_trichotomy (z.2 l) (z.2 l') with h | h | h
-        · simp [Φ, h.le, h.not_ge]
-        · rw [hz h]
-        · simp [Φ, h.le, h.not_ge]) (fun e he => by
-        have h1 : IdentDistrib (fun z : Ω × (ℕ → I) => ((fun l l' => R z.1 (e l) (e l')), z.2 ∘ e))
-            (fun z => (R z.1, z.2)) (P.prod γ) (P.prod γ) := by
-          refine ⟨Measurable.aemeasurable (by fun_prop), hpair.aemeasurable, ?_⟩
-          have e1 := Measure.map_prod_map P γ (f := fun ω l l' => R ω (e l) (e l')) (by fun_prop)
-            (g := fun u : ℕ → I => u ∘ e) (by fun_prop)
-          have e2 := Measure.map_prod_map P γ (f := R) hR (g := id) measurable_id
-          rw [Measure.map_id] at e2
-          have e3 : MeasurePreserving (fun u : ℕ → I => u ∘ e) γ γ :=
-            TauCeti.measurePreserving_infinitePi_comp_of_injective
-              (fun _ => (volume : Measure I)) e.injective
-          rw [(hexch e he).map_eq, e3.map_eq] at e1
-          exact e1.symm.trans e2
-        exact h1.comp hΦ)
-  -- read the original array off the oriented one
-  let Ψ : (ℕ × ℕ → (E × E) × I) → ℕ × ℕ → E := fun y p =>
-    if p.1 = p.2 then (y p).1.1
-    else if (y (p.1, p.1)).2 ≤ (y (p.2, p.2)).2 then (y p).1.1 else (y p).1.2
-  have hΨ : Measurable Ψ := measurable_pi_iff.2 fun p =>
-    Measurable.ite (.const _) (by fun_prop)
-      (Measurable.ite (measurableSet_le (by fun_prop) (by fun_prop)) (by fun_prop) (by fun_prop))
-  refine ⟨fun q => (g q).1.1, fun q => if (g (q.1, q.2.1)).2 ≤ (g (q.1, q.2.2.1)).2
-    then (f q).1.1 else (f q).1.2, by fun_prop, Measurable.ite (measurableSet_le (by fun_prop)
-      (by fun_prop)) (by fun_prop) (by fun_prop), ?_⟩
-  have h0 := (measurePreserving_fst (μ := P) (ν := γ)).identDistrib_comp
-    (T := fun ω (p : ℕ × ℕ) => R ω p.1 p.2) (by fun_prop)
-  have h1 := hid.comp hΨ
-  have e1 : (Ψ ∘ fun (z : Ω × (ℕ → I)) (p : ℕ × ℕ) => Φ (R z.1, z.2) p.1 p.2) =
-      (fun ω (p : ℕ × ℕ) => R ω p.1 p.2) ∘ Prod.fst := by
-    funext z p
-    by_cases h : p.1 = p.2
-    · simp [Ψ, Φ, h]
-    · by_cases h' : z.2 p.1 ≤ z.2 p.2 <;> simp [Ψ, Φ, h, h']
-  rw [e1] at h1
-  refine h0.symm.trans (h1.trans (.of_ae_eq h1.aemeasurable_snd (ae_of_all _ fun η => ?_)))
-  funext p
-  by_cases h : p.1 = p.2 <;> simp [Ψ, h]
+  have hRm : Measurable fun ω (p : ℕ × ℕ) => R ω p.1 p.2 := by fun_prop
+  have := (Measure.isProbabilityMeasure_map_iff (μ := P) hRm.aemeasurable).2 ‹_›
+  obtain ⟨F, hF, hFρ⟩ := ((jointlyExchangeable_map_iff (μ := P) (X := fun p ω => R ω p.1 p.2)
+    fun p => by fun_prop).2 (jointlyExchangeable_iff.2 fun e =>
+      ((hexch e).comp (u := fun (x : ℕ → ℕ → E) (p : ℕ × ℕ) => x p.1 p.2)
+        (by fun_prop)).map_eq)).exists_map_jointArray_eq
+  obtain ⟨φ, hφ, hsplit⟩ := exists_measurePreserving_splitUniform
+  let Y : (I × (ℕ × Bool → I)) × (Sym2 ℕ → I) → ℕ × ℕ → E := fun η p =>
+    if p.1 = p.2 then F (η.1.1, η.1.2 (p.1, false), η.1.2 (p.1, false), η.1.2 (p.1, true))
+    else F (η.1.1, η.1.2 (p.1, false), η.1.2 (p.2, false), η.2 s(p.1, p.2))
+  have hY : Measurable Y := measurable_pi_iff.2 fun p => by
+    simp only [Y]; split_ifs <;> fun_prop
+  refine ⟨fun q => F (q.1, φ q.2 false, φ q.2 false, φ q.2 true),
+    fun q => F (q.1, φ q.2.1 false, φ q.2.2.1 false, q.2.2.2), by fun_prop, by fun_prop, ?_⟩
+  have h1 : MeasurePreserving
+      (fun (z : NoiseIndex Bool (Sym2 ℕ) → I) i => z (diagonalNoiseIndex i))
+      (noiseMeasure Bool (Sym2 ℕ)) (noiseMeasure Unit (Sym2 ℕ)) := by
+    simpa only [noiseMeasure_def] using TauCeti.measurePreserving_infinitePi_comp_of_injective
+      (fun _ => (volume : Measure I)) injective_diagonalNoiseIndex
+  have h2 := map_global_vertex_cell_noiseMeasure (v := (Prod.swap : ℕ × Bool → Bool × ℕ))
+    (c := (id : Sym2 ℕ → Sym2 ℕ)) Prod.swap_injective injective_id
+  have h3 := (((MeasurePreserving.id (volume : Measure I)).prod hsplit).prod
+    (MeasurePreserving.id (Measure.infinitePi fun _ : Sym2 ℕ => (volume : Measure I)))).map_eq
+  refine ⟨hRm.aemeasurable, ?_, ?_⟩
+  · exact (hY.comp (((measurable_id (α := I)).prodMap hsplit.measurable).prodMap
+      (measurable_id (α := Sym2 ℕ → I)))).aemeasurable
+  rw [← hFρ, ← h1.map_eq, Measure.map_map (measurable_jointArray F hF) h1.measurable]
+  trans Measure.map Y (((volume : Measure I).prod
+    (Measure.infinitePi fun _ : ℕ × Bool => (volume : Measure I))).prod
+      (Measure.infinitePi fun _ : Sym2 ℕ => (volume : Measure I)))
+  · rw [← h2, Measure.map_map hY (by fun_prop)]
+    refine congrArg (Measure.map · _) (funext fun z => funext fun p => ?_)
+    by_cases h : p.1 = p.2 <;> simp [Y, diagonalNoiseIndex, h]
+  · rw [← h3, Measure.map_map hY (((measurable_id (α := I)).prodMap hsplit.measurable).prodMap
+      (measurable_id (α := Sym2 ℕ → I)))]
+    rfl
 
 /-- **Aldous–Hoover representation of jointly exchangeable arrays.**  Let `R` be a random array with
 values in a standard Borel space, indexed by pairs of elements of an infinite type `T`, whose law is
@@ -132,7 +185,7 @@ many indices.  Then `R` has the law of `g (w, u_l)` on the diagonal and
 independent and uniform.  The array need not be symmetric, and `f` need not be symmetric in `u_l`
 and `u_{l'}`; the noise `x_{l, l'}` is the same for `(l, l')` and `(l', l)`. -/
 theorem exists_aldousHoover_representation_jointly [IsProbabilityMeasure P]
-    [StandardBorelSpace E] [Nonempty E] {T : Type*} [Infinite T] [DecidableEq T]
+    [StandardBorelSpace E] {T : Type*} [Infinite T] [DecidableEq T]
     {R : Ω → T → T → E} (hR : ∀ l l', Measurable fun ω => R ω l l')
     (hexch : ∀ e : Equiv.Perm T, {l | e l ≠ l}.Finite →
       IdentDistrib (fun ω l l' => R ω (e l) (e l')) R P P) :
@@ -146,7 +199,7 @@ theorem exists_aldousHoover_representation_jointly [IsProbabilityMeasure P]
   let a := Infinite.natEmbedding T
   have ha : (range a).Infinite := infinite_range_of_injective a.injective
   obtain ⟨g, f, hg, hf, hid⟩ := exists_aldousHoover_representation_jointly_nat
-    (R := fun ω l l' => R ω (a l) (a l')) (by fun_prop) fun e _ => by
+    (R := fun ω l l' => R ω (a l) (a l')) (by fun_prop) fun e => by
       obtain ⟨e', he'⟩ := a.injective.exists_perm_comp_eq e
       have h := (identDistrib_diag_injective_of_finite_perm hR hexch e'.injective).comp
         (u := fun (x : T → T → E) (l l' : ℕ) => x (a l) (a l')) (by fun_prop)

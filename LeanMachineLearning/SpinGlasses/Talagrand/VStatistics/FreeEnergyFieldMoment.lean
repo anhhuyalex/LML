@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyIncrement
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTiltedProd
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
 
 /-!

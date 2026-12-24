@@ -5,13 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParameterSelection
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIndependentTerms
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFields
 
 /-!
 # The free energy of the Ising perceptron with finitely many spins
@@ -115,12 +116,6 @@ theorem perceptronFreeEnergy_eq_log_sum_exp (f : ℝ → ℝ) (x : Fin M → Fin
     perceptronFreeEnergy f x = Real.log (∑ σ : Fin N → ℤˣ,
       Real.exp (-Real.log (2 ^ N) + ∑ a, f patternField[N, σ, x a])) :=
   isingPatternFreeEnergy_eq_log_sum_exp (fun σ y => f patternField[N, σ, y]) x
-
-/-- The field of a pattern as a normalized sum. -/
-theorem inv_sqrt_mul_sum_eq_patternField {N : ℕ} (σ : Fin N → ℤˣ) (x : Fin N → ℝ) :
-    (√(N : ℝ))⁻¹ * ∑ i, x i * ((σ i : ℤ) : ℝ) = patternField[N, σ, x] := by
-  simp only [dotProduct, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- The pressure for the sum over the spins is the free energy for the uniform mean plus
 `N log 2`. -/

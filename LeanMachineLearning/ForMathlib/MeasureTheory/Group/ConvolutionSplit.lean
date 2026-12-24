@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.SquareDiv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedMoments
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import TauCeti.Analysis.Convex.Midpoint.Basic
 public import TauCeti.Analysis.SpecialFunctions.Log.MulLog

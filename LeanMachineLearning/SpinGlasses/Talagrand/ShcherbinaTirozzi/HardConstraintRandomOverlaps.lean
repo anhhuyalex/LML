@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositivePartSquare
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
 import LeanMachineLearning.ForMathlib.Probability.EmpiricalMeasureGrowth
 import LeanMachineLearning.ForMathlib.Probability.ExponentiallyLikelyRate
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintOverlapVolumeLimit

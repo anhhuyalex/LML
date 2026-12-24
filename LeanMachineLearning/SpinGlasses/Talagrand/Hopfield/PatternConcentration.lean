@@ -9,8 +9,8 @@ public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
-public import LeanMachineLearning.ForMathlib.Probability.Moments.BoundedCoordinateRows
-public import LeanMachineLearning.ForMathlib.Probability.Moments.RowGramConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.FirstPatternLaw
 
 /-!

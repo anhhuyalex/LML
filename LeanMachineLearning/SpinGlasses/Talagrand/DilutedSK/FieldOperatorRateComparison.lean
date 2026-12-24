@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedSumExpRatioTilt
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.WeightedSumExpRatioTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PoissonExtraClausesWeight
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 

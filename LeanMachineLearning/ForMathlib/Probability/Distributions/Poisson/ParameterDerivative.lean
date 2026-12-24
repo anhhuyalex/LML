@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Analysis.Calculus.SmoothSeries
 public import Mathlib.Analysis.SpecialFunctions.Exponential
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiCountable
 
 /-!
 # Differentiating a Poisson average in the means

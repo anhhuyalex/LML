@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Initialization.DeepRecursion
-public import LeanMachineLearning.ForMathlib.Probability.Moments.PiSumChebyshev
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
 
 /-!
 # Conditional Chebyshev Concentration with a Random Conditioning Covariance

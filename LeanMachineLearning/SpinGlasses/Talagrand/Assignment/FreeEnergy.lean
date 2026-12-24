@@ -11,7 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyAnn
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyTelescoping
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RatioSmallBall
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioLimitLaw
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 
 /-!
 # Free energy of the assignment problem (Talagrand, Theorem 7.1.4)

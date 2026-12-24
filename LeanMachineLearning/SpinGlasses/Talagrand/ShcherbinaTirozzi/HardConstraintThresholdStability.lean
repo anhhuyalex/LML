@@ -7,8 +7,8 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.HalfspaceVolumeLogConcave
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RandomHalfspaces
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.VolumeInBalls
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RandomHalfspaces
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.VolumeInBalls
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintBallVolume
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimum
 import Mathlib.Analysis.Real.Pi.Bounds

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshShift
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.MeanParisiFunctional
@@ -215,8 +215,7 @@ theorem inv_mul_integral_log_sum_exp_add_random_field_le
     (continuousOn_id.mul hc').sub hc
   have h0 (σ : ι → ℤˣ) : Integrable (fun h : ι → ℝ => ∑ k, h k * ((σ k : ℤ) : ℝ))
       (Measure.pi fun _ : ι => ν) :=
-    integrable_finsetSum _ fun k _ => ((measurePreserving_eval (fun _ : ι => ν)
-      k).integrable_comp_of_integrable hν).mul_const _
+    integrable_sum_comp_eval fun k => hν.mul_const _
   have h1 : Integrable (fun ω : (ι → ℝ) × Ω => Real.log (∑ σ, Real.exp (H σ ω.2 +
       ∑ k, ω.1 k * ((σ k : ℤ) : ℝ)))) ((Measure.pi fun _ : ι => ν).prod P) :=
     integrable_log_sum_exp fun σ => ((hH.eval σ).integrable.comp_snd _).add ((h0 σ).comp_fst _)
@@ -225,8 +224,7 @@ theorem inv_mul_integral_log_sum_exp_add_random_field_le
       hzm h0' hθ (μ : Measure (Set.Icc (0 : ℝ) 1))
   rw [inv_mul_le_iff₀ hn, integral_prod _ h1, ← integral_pi_sum_eval ν _ h2]
   exact integral_mono h1.integral_prod_left
-    (integrable_finsetSum _ fun k _ => (measurePreserving_eval (fun _ : ι => ν)
-      k).integrable_comp_of_integrable h2) fun h =>
+    (integrable_sum_comp_eval fun _ => h2) fun h =>
       integral_log_sum_exp_add_field_le_sum_parisiFunctionalOfLaw hξ h0' hc hc' hH hH0 hHc h μ
 
 end SpinGlasses

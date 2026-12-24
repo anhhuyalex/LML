@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinCutoff
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanAbsoluteDeviation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqrtCauchySchwarz
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanAbsoluteDeviation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityOverlapFunctional
 

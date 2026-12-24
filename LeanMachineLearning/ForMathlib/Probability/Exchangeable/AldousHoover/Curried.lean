@@ -5,16 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Weak
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Joint
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 
 /-!
 # The Aldous–Hoover representation of curried symmetric arrays
 
-`ProbabilityTheory.exists_aldousHoover_representation` is stated for arrays indexed by unordered
-pairs. An array of overlaps is instead a *curried* array `A : T → T → E`, which is only almost
-surely symmetric, with a law `Λ` invariant under `A ↦ (A (e l) (e l'))_{l, l'}`. This file bridges
-the two and records the consequence for arrays with constant diagonal, such as the arrays of
+An array of overlaps is a *curried* array `A : T → T → E`, which is only almost surely symmetric,
+with a law `Λ` invariant under `A ↦ (A (e l) (e l'))_{l, l'}`. This file derives the symmetric form
+of the Aldous–Hoover theorem (Theorem 1.5 of the book) from the theorem for jointly exchangeable
+arrays and records the consequence for arrays with constant diagonal, such as the arrays of
 normalized overlaps, the input of the Dovbysh–Sudakov theorem (§1.5).
 
 ## Main declarations
@@ -29,9 +29,9 @@ normalized overlaps, the input of the Dovbysh–Sudakov theorem (§1.5).
 
 ## Implementation notes
 
-* The cell array is `s c ω = R ω a b` for a chosen orientation `c = {a, b}` of every cell `c`.  On
-  symmetric arrays the orientation does not matter, so `s` is a.s. the original array, and the
-  diagonal action on `Sym2 T` becomes the curried diagonal action.
+* `ProbabilityTheory.exists_aldousHoover_representation_jointly` gives a function `F` which need not
+  be symmetric in the two vertex variables. For an array that is almost surely symmetric, exchanging
+  them does not change `F` almost everywhere, so they can be sorted.
 * Positive semidefiniteness of `A` is not used here.  That `f` does not depend on the cell noise
   `x_{l, l'}` for positive semidefinite arrays is the content of §1.5.
 * The theorem for arrays that are not symmetric is
@@ -58,7 +58,7 @@ finitely many indices.  Then, as an array indexed by `T × T`, `R` has the law o
 diagonal and `f (w, u_l, u_{l'}, x_{l, l'})` off it, with `f` symmetric in its middle arguments and
 `w`, `(u_l)`, `(x_c)` independent and uniform. -/
 theorem exists_aldousHoover_representation_of_curried [IsProbabilityMeasure P]
-    [StandardBorelSpace E] [Nonempty E] [Infinite T] [DecidableEq T] {R : Ω → T → T → E}
+    [StandardBorelSpace E] [Infinite T] [DecidableEq T] {R : Ω → T → T → E}
     (hR : ∀ l l', Measurable fun ω => R ω l l')
     (hsymm : ∀ᵐ ω ∂P, ∀ l l', R ω l l' = R ω l' l)
     (hexch : ∀ e : Equiv.Perm T, {l | e l ≠ l}.Finite →
@@ -71,30 +71,32 @@ theorem exists_aldousHoover_representation_of_curried [IsProbabilityMeasure P]
           else f (η.1.1, η.1.2 p.1, η.1.2 p.2, η.2 s(p.1, p.2))) P
         (((volume : Measure I).prod (Measure.infinitePi fun _ : T => (volume : Measure I))).prod
           (Measure.infinitePi fun _ : Sym2 T => (volume : Measure I))) := by
-  -- an orientation `o c` of every cell `c`
-  obtain ⟨o, ho⟩ : ∃ o : Sym2 T → T × T, ∀ c, s((o c).1, (o c).2) = c := ⟨Quot.out, Quot.out_eq⟩
-  have hs : ∀ A : T → T → E, (∀ l l', A l l' = A l' l) → ∀ a b,
-      A (o s(a, b)).1 (o s(a, b)).2 = A a b :=
-    fun A hA a b => by
-      rcases Sym2.eq_iff.1 (ho s(a, b)) with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
-      · rw [h₁, h₂]
-      · rw [h₁, h₂, hA]
-  obtain ⟨g, f, hg, hf, hfs, hid⟩ := exists_aldousHoover_representation (P := P)
-    (s := fun c ω => R ω (o c).1 (o c).2) (fun c => hR _ _) fun e he => by
-      refine (IdentDistrib.of_ae_eq (Measurable.aemeasurable (by fun_prop)) ?_).trans
-        ((hexch e he).comp (u := fun (A : T → T → E) (c : Sym2 T) => A (o c).1 (o c).2)
-          (by fun_prop))
-      filter_upwards [hsymm] with ω h
-      funext c
-      induction c using Sym2.ind with
-      | _ a b =>
-        exact (hs _ h _ _).trans
-          (hs (fun l l' => R ω (e l) (e l')) (fun _ _ => h _ _) a b).symm
-  refine ⟨g, f, hg, hf, hfs, (IdentDistrib.of_ae_eq (Measurable.aemeasurable (by fun_prop))
-    ?_).trans hid⟩
-  filter_upwards [hsymm] with ω h
-  exact funext fun p => (hs _ h p.1 p.2).symm
-
+  obtain ⟨g, F, hg, hF, hid⟩ := exists_aldousHoover_representation_jointly hR hexch
+  -- order the two vertex variables
+  have hf : Measurable fun q : I × I × I × I =>
+      F (q.1, min q.2.1 q.2.2.1, max q.2.1 q.2.2.1, q.2.2.2) := by fun_prop
+  have hswap : ∀ p : T × T, ∀ᵐ η : (I × (T → I)) × (Sym2 T → I) ∂((volume : Measure I).prod
+      (Measure.infinitePi fun _ : T => (volume : Measure I))).prod
+        (Measure.infinitePi fun _ : Sym2 T => (volume : Measure I)), p.1 ≠ p.2 →
+      F (η.1.1, η.1.2 p.1, η.1.2 p.2, η.2 s(p.1, p.2)) =
+        F (η.1.1, η.1.2 p.2, η.1.2 p.1, η.2 s(p.1, p.2)) := fun p => by
+    filter_upwards [(hid.comp (u := fun x : T × T → E => (x p, x p.swap)) (by fun_prop)).ae_mem_snd
+      (measurableSet_eq_fun measurable_fst measurable_snd) (hsymm.mono fun ω h => h p.1 p.2)]
+      with η hη h
+    simpa [h, Ne.symm h, Sym2.eq_swap (a := p.2)] using hη
+  refine ⟨g, _, hg, hf, fun w u₁ u₂ y => by simp only [min_comm, max_comm],
+    hid.trans (identDistrib_of_forall_finset (fun p => by split_ifs <;> fun_prop)
+      (fun p => by split_ifs <;> fun_prop) fun J => ?_)⟩
+  refine .of_ae_eq (Measurable.aemeasurable (measurable_pi_iff.2 fun p => by
+    split_ifs <;> fun_prop)) ?_
+  filter_upwards [(ae_all_iff (ι := J)).2 fun p => hswap p] with η hη
+  funext p
+  by_cases h : p.val.1 = p.val.2
+  · simp [h]
+  · simp only [h, ite_false]
+    rcases le_total (η.1.2 p.val.1) (η.1.2 p.val.2) with h' | h'
+    · rw [min_eq_left h', max_eq_right h']
+    · rw [min_eq_right h', max_eq_left h', hη p h]
 /-- **Aldous–Hoover representation of an exchangeable law on symmetric arrays with constant
 diagonal** (the form needed for the Dovbysh–Sudakov theorem).  Let `Λ` be a probability measure on
 `T → T → E`, for an infinite countable type `T`, concentrated on symmetric arrays with `A l l = c`,
@@ -107,7 +109,7 @@ function `g` of Theorem 1.5 is the constant `c`.
 The hypotheses hold, with `c = 1`, for every exchangeable law concentrated on positive semidefinite
 arrays with unit diagonal, such as the limits of
 `ProbabilityTheory.exists_tendsto_exchangeable_arrays`. -/
-theorem exists_aldousHoover_representation_of_diag_eq [StandardBorelSpace E] [Nonempty E]
+theorem exists_aldousHoover_representation_of_diag_eq [StandardBorelSpace E]
     [Infinite T] [Countable T] [DecidableEq T] {Λ : Measure (T → T → E)} [IsProbabilityMeasure Λ]
     {c : E} (hΛ : ∀ᵐ A ∂Λ, (∀ l l', A l l' = A l' l) ∧ ∀ l, A l l = c)
     (hexch : ∀ e : Equiv.Perm T, {l | e l ≠ l}.Finite →

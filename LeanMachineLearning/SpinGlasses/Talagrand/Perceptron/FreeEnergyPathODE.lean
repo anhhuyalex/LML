@@ -6,19 +6,19 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSteinRatio
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianSteinRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapHighMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVarianceHighMoments
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Binomial
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MomentHolder
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MomentHolder
 
 /-!
 # Log-weighted Stein identity and centered-moment ODE along `s`

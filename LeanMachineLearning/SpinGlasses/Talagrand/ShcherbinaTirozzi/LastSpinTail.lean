@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.EuclideanDrift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
@@ -227,7 +227,7 @@ theorem integral_exp_sq_shcherbinaTirozziCavity_sub_le_four {κ h r rBar t y : �
     fun x z => by rw [one_mul, ← Real.norm_eq_abs]; exact PiLp.norm_apply_le (x - z) (Fin.last N)
   have key := integral_exp_sq_sub_integral_le_four (μ₀ := volume) (C := Set.univ)
     (H := fun σ : ℝ^(N + 1) => shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ)
-    convex_univ MeasurableSet.univ (NeZero.ne _)
+    convex_univ (NeZero.ne _)
     (integrableOn_univ.2 (integrable_exp_neg_shcherbinaTirozziCavityHamiltonian hκ hq hum hu0 g g₀))
     (fun x _ z _ => shcherbinaTirozziCavityHamiltonian_midpoint_gap κ h y hq hu g g₀ x z)
     hκ

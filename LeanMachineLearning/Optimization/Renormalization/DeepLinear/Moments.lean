@@ -50,6 +50,18 @@ theorem correlatorAmplitude_def (Cw : ℝ≥0) (q : ℝ) (m : ℕ) (widths : Lis
       widthMomentFactor m n * hiddenWidthCorrection m widths := by
   simp [hiddenWidthCorrection]
 
+/-- For `m = 1` there is no finite-width correction. -/
+@[simp] theorem hiddenWidthCorrection_one (widths : List ℕ) :
+    hiddenWidthCorrection 1 widths = 1 := by
+  induction widths with
+  | nil => simp
+  | cons n widths ih => simp [ih]
+
+/-- The correction of `h` hidden layers of equal width is a power. -/
+@[simp] theorem hiddenWidthCorrection_replicate (m h n : ℕ) :
+    hiddenWidthCorrection m (List.replicate h n) = widthMomentFactor m n ^ h := by
+  simp [hiddenWidthCorrection]
+
 /-- Wick's pairing sum for the Kronecker covariance on a list of output indices. -/
 def pairingTensor {κ : Type uJ} [DecidableEq κ] {m : ℕ} (a : Fin (2 * m) → κ) : ℝ :=
   Renormalization.wick (fun r s => if a r = a s then 1 else 0) Finset.univ
@@ -663,7 +675,7 @@ Informal proof: unfold `deepLinearOutputLaw` and use `Measure.measurable_map` on
 measurable map `(θ, y) ↦ tail.eval (linear 1) θ y`: the parameter pushforward is measurable in
 the input (`Measurable.map_prodMk_right`) and `Measure.map` is measurable in the measure
 argument (`Measure.measurable_map`). -/
-private lemma measurable_deepLinearOutputLaw_kernel {k dOut : ℕ} (tail : MLPShape k dOut)
+lemma measurable_deepLinearOutputLaw_kernel {k dOut : ℕ} (tail : MLPShape k dOut)
     (Cw : ℝ≥0) :
     Measurable fun y : Fin k → ℝ => tail.deepLinearOutputLaw Cw y := by
   let μ₀ : Measure tail.Params := tail.gaussianInit (tail.deepLinearHyperparams Cw)
@@ -692,7 +704,7 @@ independent tail-parameter law.  Mapping this product through `MLPShape.eval_hid
 `activate_linear_eq_preactivation` identifies the first marginal pushforward with
 `oneLayerOutputLaw Cw x`, leaving the conditional tail law `tail.deepLinearOutputLaw Cw y`.
 -/
-private lemma deepLinearOutputLaw_hidden_eq_bind {dIn k dOut : ℕ}
+lemma deepLinearOutputLaw_hidden_eq_bind {dIn k dOut : ℕ}
     (tail : MLPShape k dOut) (Cw : ℝ≥0) (x : Fin dIn → ℝ) :
     (MLPShape.hidden tail : MLPShape dIn dOut).deepLinearOutputLaw Cw x =
       (oneLayerOutputLaw (ι := Fin dIn) (κ := Fin k) Cw x).bind
@@ -854,7 +866,7 @@ Informal proof: `tail.widths` always starts with its input width `k`.  Therefore
 `(MLPShape.hidden tail).widths = dIn :: tail.widths`, and dropping the input and final output gives
 `tail.widths.dropLast = k :: tail.widths.tail.dropLast`, i.e. `k :: tail.hiddenWidths`.
 -/
-private lemma hidden_hiddenWidths_cons {dIn k dOut : ℕ} (tail : MLPShape k dOut) :
+lemma hidden_hiddenWidths_cons {dIn k dOut : ℕ} (tail : MLPShape k dOut) :
     (MLPShape.hidden tail : MLPShape dIn dOut).hiddenWidths = k :: tail.hiddenWidths := by
   induction tail with
   | output =>
@@ -864,6 +876,14 @@ private lemma hidden_hiddenWidths_cons {dIn k dOut : ℕ} (tail : MLPShape k dOu
       · exact (widths_ne_nil tail' hnil).elim
       · rcases List.exists_cons_of_ne_nil hnil with ⟨b, l, hw⟩
         simp [MLPShape.hiddenWidths, MLPShape.widths, hw, List.dropLast_cons_cons]
+
+/-- The hidden widths of a shape with `h` equal-width hidden layers. -/
+@[simp] theorem hiddenWidths_constantHiddenShape (m n width h : ℕ) :
+    (MLPShape.constantHiddenShape m n width h).hiddenWidths = List.replicate h width := by
+  induction h generalizing m with
+  | zero => simp [MLPShape.constantHiddenShape, MLPShape.hiddenWidths, MLPShape.widths]
+  | succ h ih => rw [MLPShape.constantHiddenShape, hidden_hiddenWidths_cons, ih,
+      List.replicate_succ]
 
 /-- Absolute-value bound for the deterministic correlator amplitude: it grows at most like a
 constant times `|q|^m`. -/
@@ -1375,6 +1395,29 @@ theorem jointMoment_outputLaw_even {dIn dOut : ℕ} (S : MLPShape dIn dOut)
       pairingTensor a *
         correlatorAmplitude Cw (NeuralNetwork.normalizedEnergy x) m S.hiddenWidths :=
   (jointMoment_outputLaw_even_and_integrable S Cw hIn hWidths).1 x m a
+
+/-- Every monomial of even degree in the outputs is integrable. -/
+theorem integrable_monomial_outputLaw {dIn dOut : ℕ} (S : MLPShape dIn dOut)
+    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (m : ℕ) (a : Fin (2 * m) → Fin dOut)
+    (hIn : 0 < dIn) (hWidths : ∀ n ∈ S.hiddenWidths, 0 < n) :
+    Integrable (fun z => ∏ r, z (a r)) (S.deepLinearOutputLaw Cw x) :=
+  (jointMoment_outputLaw_even_and_integrable S Cw hIn hWidths).2 x m a
+
+/-- The pairing tensor of two indices is their Kronecker delta. -/
+theorem pairingTensor_fin_two {κ : Type uJ} [DecidableEq κ] (a : Fin 2 → κ) :
+    pairingTensor (m := 1) a = if a 0 = a 1 then 1 else 0 :=
+  Renormalization.wick_pair (fun r s : Fin 2 => if a r = a s then (1 : ℝ) else 0)
+    (fun i j => by simp only [eq_comm]) (a := 0) (b := 1) (by decide)
+
+/-- The pairing tensor of four indices is the sum over the three pairings. -/
+theorem pairingTensor_fin_four {κ : Type uJ} [DecidableEq κ] (a : Fin 4 → κ) :
+    pairingTensor (m := 2) a =
+      (if a 0 = a 1 then 1 else 0) * (if a 2 = a 3 then 1 else 0) +
+        (if a 0 = a 2 then 1 else 0) * (if a 1 = a 3 then 1 else 0) +
+          (if a 0 = a 3 then 1 else 0) * (if a 1 = a 2 then 1 else 0) :=
+  Renormalization.wick_four (fun r s : Fin 4 => if a r = a s then (1 : ℝ) else 0)
+    (fun i j => by simp only [eq_comm]) (a := 0) (b := 1) (c := 2) (d := 3)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 
 /-- The Wick pairing sum for the constant output-index map is the even Gaussian coefficient. -/
 private lemma pairingTensor_const {κ : Type uJ} [DecidableEq κ] (m : ℕ) (j : κ) :

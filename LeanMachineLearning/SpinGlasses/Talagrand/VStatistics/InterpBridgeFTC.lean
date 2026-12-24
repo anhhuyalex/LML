@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DerivUnderIntegralBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound
 
 /-!
 # Bridge for the interpolating system: the fundamental theorem of calculus (`h_ftc`)

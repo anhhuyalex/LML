@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
@@ -83,8 +83,7 @@ theorem hasDerivAt_integral_integral_log_sum_exp_isingEnergy [DecidableEq V]
     have hXi : ∀ x : V → ℤˣ, Integrable (fun ω : V → Ω => X ω x) (Measure.pi fun _ => ρ) :=
       fun x => by
       simp only [hX]
-      exact integrable_finsetSum _ fun v _ =>
-        (integrable_comp_eval (μ := fun _ : V => ρ) (i := v) hfi).mul_const _
+      exact integrable_sum_comp_eval fun v => hfi.mul_const _
     have := (hasDerivAt_integral_log_sum_exp_add_mul_random (P := Measure.pi fun _ : V => ρ)
       (X := X) (b := fun _ x => ∑ e ∈ G.edgeFinset, (e.map fun v => (x v : ℝ)).mul)
       (fun x => (hXi x).aemeasurable) (fun _ => integrable_const _)

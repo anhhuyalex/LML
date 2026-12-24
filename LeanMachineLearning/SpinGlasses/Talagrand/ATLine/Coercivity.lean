@@ -7,10 +7,10 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.EqualVariancePair
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoshStepOverlap
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianHyperbolicRatio
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogMeanExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.TwoPointHoeffding
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianCoshStepOverlap
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Hyperbolic.GaussianHyperbolicRatio
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogMeanExp
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.TwoPointHoeffding
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.TwoReplicaBound
 
 /-!

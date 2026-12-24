@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalRecurrence
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianClassRecurrence
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianClassRecurrence
 public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!

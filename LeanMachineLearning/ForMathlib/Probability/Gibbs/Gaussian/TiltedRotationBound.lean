@@ -16,7 +16,9 @@ Model-free tools averaging the Gaussian rotation derivative-and-integration-by-p
 `hasDerivAt_integral_gaussian_tilted_rotation_ibp` over an arbitrary outer probability space
 `(Ω₀, P₀)` of old disorders, and bounding the resulting replica pair averages by Hölder's
 inequality (both for interior conjugate exponents `Real.HolderConjugate p q` and for the endpoints
-`(1, ∞)` and `(∞, 1)`).
+`(1, ∞)` and `(∞, 1)`). For square integrable observables the derivative is `sin s cos s` times a
+quantity which is quadratically small in the observable and in the covariance difference
+(`exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le`).
 
 No uniform deterministic bound is imposed on the random old-system observable `f`: only
 `L¹`-integrability under the old Gibbs law is needed for differentiation under the outer integral,
@@ -114,15 +116,17 @@ theorem abs_integral_pi_tilted_prod_fst_mul_le
 
 /-- One bound for the products of the factors `ψ r` in which no factor, one factor or two factors
 are replaced by the derivative `ψ r' + ψ r u'` relative to `exp u`. -/
-private theorem exists_abs_prod_tiltedDeriv_le {R : Type*} [Fintype R] [DecidableEq R]
+private theorem abs_prod_tiltedDeriv_le {R : Type*} [Fintype R] [DecidableEq R]
     {ψ : R → ℝ → ℝ} {u : ℝ → ℝ} {M₀ M₁ : R → ℝ} {D₁ : ℝ} (hM₀ : ∀ r x, |ψ r x| ≤ M₀ r)
     (hM₁ : ∀ r x, |deriv (ψ r) x| ≤ M₁ r) (hD₁ : ∀ x, |deriv u x| ≤ D₁) :
-    ∃ P, 0 ≤ P ∧ (∀ x : R → ℝ, |∏ r, ψ r (x r)| ≤ P) ∧
+    0 ≤ ∏ r, (M₀ r + (M₁ r + M₀ r * D₁)) ∧
+      (∀ x : R → ℝ, |∏ r, ψ r (x r)| ≤ ∏ r, (M₀ r + (M₁ r + M₀ r * D₁))) ∧
       (∀ i, ∀ x : R → ℝ, |(deriv (ψ i) (x i) + ψ i (x i) * deriv u (x i)) *
-        ∏ r ∈ Finset.univ.erase i, ψ r (x r)| ≤ P) ∧
+        ∏ r ∈ Finset.univ.erase i, ψ r (x r)| ≤ ∏ r, (M₀ r + (M₁ r + M₀ r * D₁))) ∧
       ∀ i j, i ≠ j → ∀ x : R → ℝ, |(deriv (ψ i) (x i) + ψ i (x i) * deriv u (x i)) *
         (deriv (ψ j) (x j) + ψ j (x j) * deriv u (x j)) *
-        ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (x r)| ≤ P := by
+        ∏ r ∈ (Finset.univ.erase i).erase j, ψ r (x r)| ≤
+          ∏ r, (M₀ r + (M₁ r + M₀ r * D₁)) := by
   let ψ_d (r : R) (x : ℝ) : ℝ := deriv (ψ r) x + ψ r x * deriv u x
   have h0 r : 0 ≤ M₀ r := (abs_nonneg _).trans (hM₀ r 0)
   have h1 r : 0 ≤ M₁ r + M₀ r * D₁ := add_nonneg ((abs_nonneg _).trans (hM₁ r 0))
@@ -132,7 +136,7 @@ private theorem exists_abs_prod_tiltedDeriv_le {R : Type*} [Fintype R] [Decidabl
     (abs_mul_le_mul_of_abs_le (hM₀ r x) (hD₁ x)))).trans (le_add_of_nonneg_left (h0 r))
   have hprod (s : Finset R) (x : R → ℝ) : |∏ r ∈ s, ψ r (x r)| ≤ ∏ r ∈ s, M_ψ r :=
     s.abs_prod_le_prod fun r _ => (hM₀ r _).trans (le_add_of_nonneg_right (h1 r))
-  refine ⟨∏ r, M_ψ r, Finset.prod_nonneg fun r _ => add_nonneg (h0 r) (h1 r), hprod _,
+  refine ⟨Finset.prod_nonneg fun r _ => add_nonneg (h0 r) (h1 r), hprod _,
     fun i x => (abs_mul_le_mul_of_abs_le (hψ_d i _) (hprod _ x)).trans_eq
       (Finset.mul_prod_erase _ M_ψ (Finset.mem_univ i)), fun i j hij x => ?_⟩
   rw [mul_assoc, ← Finset.mul_prod_erase _ M_ψ (Finset.mem_univ i),
@@ -221,7 +225,8 @@ private theorem exists_forall_abs_rotation_average_le :
     obtain ⟨M, hM⟩ := exists_abs_le_of_finite fun p : L × L => C[Prod.fst p, Prod.snd p]
     exact ⟨|M|, abs_nonneg M, fun m m' => (hM (m, m')).trans (le_abs_self M)⟩
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  obtain ⟨P, hP, hprod, hprod_i, hprod_ij⟩ := exists_abs_prod_tiltedDeriv_le hM₀ hM₁ hD₁
+  obtain ⟨hP, hprod, hprod_i, hprod_ij⟩ := abs_prod_tiltedDeriv_le hM₀ hM₁ hD₁
+  set P := ∏ r, (M₀ r + (M₁ r + M₀ r * D₁))
   set M := M_cov * P
   have hM : 0 ≤ M := mul_nonneg hM_cov hP
   have hbase {F c m m' p} (hc : |p| ≤ P) (hC : c = C[m, m']) : |F * c * p| ≤ M * |F| :=
@@ -282,6 +287,130 @@ theorem hasDerivAt_integral_integral_gaussian_tilted_rotation_ibp
       (Real.abs_sin_le_one s) (Real.abs_cos_le_one s)) (hK ω₀ hfi s).2))
     ((hf_int.const_mul K).const_mul (1 * 1))
     (hG_deriv.mono fun _ hω s _ => hω s)).2.congr_deriv (integral_const_mul _ _)
+
+omit [MeasurableSpace Ω₀] [DecidableEq R] in
+include hπ hu hB in
+/-- One group of covariance terms: a pair of the factors `f` and `C` is bounded by the mean of the
+squares, and each square depends on the old states of `R` or of two replicas only. -/
+private theorem abs_integral_integral_rotation_pair_le {ω₀ : Ω₀}
+    (hf : Integrable (fun a => f ω₀ a ^ 2) (Measure.pi fun _ : R => μ₀ ω₀)) (s : ℝ)
+    {ι : Type*} [Fintype ι] {e : R → ι} (he : Function.Injective e) {i j : ι} (hij : i ≠ j)
+    {M : ℝ} (hM : 0 ≤ M) {J : (K_sh → ℝ) → (ι → α × (K_aux → ℝ)) → ℝ}
+    (hJ : ∀ w σ, |J w σ| ≤ M * |f ω₀ (fun r => (σ (e r)).1) * C[π (σ i).1, π (σ j).1]|) :
+    |∫ w, ∫ σ, J w σ ∂(Measure.pi fun _ : ι => ν[ω₀, s, w]) ∂γ[K_sh]| ≤
+      M * Real.exp (2 * (Fintype.card ι : ℝ) * B) *
+        (((∫ a, f ω₀ a ^ 2 ∂(Measure.pi fun _ : R => μ₀ ω₀)) +
+          ∫ a : Fin 2 → α, C[π (a 0), π (a 1)] ^ 2 ∂(Measure.pi fun _ : Fin 2 => μ₀ ω₀)) / 2) := by
+  have hp : Function.Injective (![i, j] : Fin 2 → ι) := Matrix.injective_pair_iff_ne.2 hij
+  obtain ⟨K, hK⟩ := exists_abs_le_of_finite fun p : L × L => C[Prod.fst p, Prod.snd p] ^ 2
+  have hCm : Measurable fun p : L × L => C[Prod.fst p, Prod.snd p] ^ 2 := measurable_of_finite _
+  have hπ₂ : Measurable fun a : Fin 2 → α => (π (a 0), π (a 1)) :=
+    (hπ.comp (measurable_pi_apply 0)).prodMk (hπ.comp (measurable_pi_apply 1))
+  have hC : Integrable (fun a : Fin 2 → α => C[π (a 0), π (a 1)] ^ 2)
+      (Measure.pi fun _ : Fin 2 => μ₀ ω₀) :=
+    Integrable.of_bound (hCm.comp hπ₂).aestronglyMeasurable K (ae_of_all _ fun a =>
+      hK (π (a 0), π (a 1)))
+  have h1 := (measurePreserving_pi_comp_injective (μ₀ ω₀) he).integrable_comp_of_integrable hf
+  have h2 := (measurePreserving_pi_comp_injective (μ₀ ω₀) hp).integrable_comp_of_integrable hC
+  have hsq (w : K_sh → ℝ) (σ : ι → α × (K_aux → ℝ)) : |J w σ| ≤ M *
+      |(f ω₀ (fun r => (σ (e r)).1) ^ 2 + C[π (σ i).1, π (σ j).1] ^ 2) / 2| := by
+    refine (hJ w σ).trans (mul_le_mul_of_nonneg_left (le_trans ?_ (le_abs_self _)) hM)
+    rw [abs_mul, le_div_iff₀' zero_lt_two, ← mul_assoc, ← sq_abs (f ω₀ _), ← sq_abs (C[_, _])]
+    exact two_mul_le_add_sq _ _
+  have h := abs_integral_integral_pi_tilted_prod_le_of_abs_le_mul_fst γ[K_sh] (μ₀ ω₀) γ[K_aux]
+    (V := fun w q => u (S[s, w, q])) (fun w => hu.continuous.measurable.comp
+      (measurable_rotation_field hπ X_sh Y_sh X_aux Y_aux s w)) (fun w q => hB _)
+    Function.injective_id ((h1.add h2).div_const 2) hM hsq
+  refine h.trans_eq (congrArg _ ?_)
+  rw [← integral_pi_comp_injective (μ₀ ω₀) he _ hf.aestronglyMeasurable,
+    ← integral_pi_comp_injective (μ₀ ω₀) hp _ hC.aestronglyMeasurable]
+  exact (integral_congr_ae (ae_of_all _ fun a => abs_of_nonneg
+    (div_nonneg (add_nonneg (sq_nonneg _) (sq_nonneg _)) zero_le_two))).trans
+      ((integral_div _ _).trans (congrArg (· / 2) (integral_add h1 h2)))
+
+omit [MeasurableSpace Ω₀] in
+include hπ hu hB hM₀ hM₁ hD₁ in
+/-- The four groups of covariance terms are bounded by the second moments of the old observable and
+of the difference of the covariances. -/
+private theorem abs_rotation_covariance_le {ω₀ : Ω₀}
+    (hf : Integrable (fun a => f ω₀ a ^ 2) (Measure.pi fun _ : R => μ₀ ω₀)) (s : ℝ) :
+    |covGroups[ω₀, s]| ≤ ((Fintype.card R : ℝ) + 1) ^ 2 * (1 + D₁) ^ 2 *
+      (∏ r, (M₀ r + (M₁ r + M₀ r * D₁))) * Real.exp (2 * ((Fintype.card R : ℝ) + 2) * B) *
+        (((∫ a, f ω₀ a ^ 2 ∂(Measure.pi fun _ : R => μ₀ ω₀)) +
+          ∫ a : Fin 2 → α, C[π (a 0), π (a 1)] ^ 2 ∂(Measure.pi fun _ : Fin 2 => μ₀ ω₀)) / 2) := by
+  obtain ⟨hP, hprod, hprod_i, hprod_ij⟩ := abs_prod_tiltedDeriv_le hM₀ hM₁ hD₁
+  have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
+  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
+  set P := ∏ r, (M₀ r + (M₁ r + M₀ r * D₁))
+  set n : ℝ := (Fintype.card R : ℝ)
+  have hn : 0 ≤ n := Nat.cast_nonneg _
+  have hpair := fun {ι : Type _} [Fintype ι] {e : R → ι} (he : Function.Injective e) {i j : ι}
+      (hij : i ≠ j) {M : ℝ} (hM : 0 ≤ M) {J : (K_sh → ℝ) → (ι → α × (K_aux → ℝ)) → ℝ} =>
+    abs_integral_integral_rotation_pair_le μ₀ π hπ X_sh Y_sh X_aux Y_aux hu hB hf s he hij hM
+      (J := J)
+  set I := ((∫ a, f ω₀ a ^ 2 ∂(Measure.pi fun _ : R => μ₀ ω₀)) +
+    ∫ a : Fin 2 → α, C[π (a 0), π (a 1)] ^ 2 ∂(Measure.pi fun _ : Fin 2 => μ₀ ω₀)) / 2
+  have hI : 0 ≤ I := div_nonneg (add_nonneg (integral_nonneg fun _ => sq_nonneg _)
+    (integral_nonneg fun _ => sq_nonneg _)) zero_le_two
+  have hexp {m : ℕ} {M c : ℝ} (hM : 0 ≤ M) (hm : (m : ℝ) ≤ n + 2)
+      (h : c ≤ M * Real.exp (2 * (m : ℝ) * B) * I) : c ≤ M * Real.exp (2 * (n + 2) * B) * I :=
+    h.trans (by gcongr)
+  have h0 {x p : ℝ} (hp : |p| ≤ P) : |x * p| ≤ P * |x| :=
+    (abs_mul_le_mul_of_abs_le le_rfl hp).trans_eq (mul_comm _ _)
+  have h1 {x y N z : ℝ} (hx : |x| ≤ N * z) (hy : |y| ≤ D₁) : |x * y| ≤ N * D₁ * z :=
+    (abs_mul_le_mul_of_abs_le hx hy).trans_eq (by ring)
+  have hsome := Option.some_injective R
+  refine (Finset.abs_replica_groups_le _ _ _ _ (by positivity)
+    (fun i j hij => hexp hP (by linarith) (hpair Function.injective_id hij hP fun w σ =>
+      h0 (hprod_ij i j hij fun r => S[s, w, σ r])))
+    (fun i => hexp (mul_nonneg hP hD0) (by simp [n]) (hpair hsome (Option.some_ne_none i)
+      (mul_nonneg hP hD0) fun w σ =>
+        h1 (h0 (hprod_i i fun r => S[s, w, σ (some r)])) (hD₁ _)))
+    (fun j => hexp (mul_nonneg hP hD0) (by simp [n]) (hpair hsome (Option.some_ne_none j).symm
+      (mul_nonneg hP hD0) fun w σ =>
+        h1 (h0 (hprod_i j fun r => S[s, w, σ (some r)])) (hD₁ _)))
+    (hexp (mul_nonneg (mul_nonneg hP hD0) hD0) (by simp [n]; norm_num [add_assoc])
+      (hpair ((Option.some_injective _).comp hsome) (Option.some_ne_none none)
+        (mul_nonneg (mul_nonneg hP hD0) hD0) fun w σ =>
+          h1 (h1 (h0 (hprod fun r => S[s, w, σ (some (some r))])) (hD₁ _)) (hD₁ _)))).trans ?_
+  have h2 : 0 ≤ P * Real.exp (2 * (n + 2) * B) * I := by positivity
+  have h3 : n ^ 2 + 2 * n ^ 2 * D₁ + n * (n + 1) * D₁ ^ 2 ≤ (n + 1) ^ 2 * (1 + D₁) ^ 2 := by
+    have h4 : 0 ≤ (2 * n + 1) * (1 + 2 * D₁) + (n + 1) * D₁ ^ 2 := by positivity
+    linear_combination h4
+  exact (le_of_eq (by simp only [n]; ring)).trans
+    ((mul_le_mul_of_nonneg_right h3 h2).trans_eq (by ring))
+
+omit [DecidableEq R] in
+include hπ horth_sh horth_aux hvar hu hu₂ hB hD₁ hD₂ hψd hψ₂d hM₀ hM₁ hM₂ in
+/-- **The rotation derivative is quadratically small.** Let `∏ r, ψ r (S r)` be multiplied by an
+old observable `f`. The derivative of the average in the angle is `sin s cos s * z`, where `|z|` is
+at most a constant times the mean of `𝔼 ⟨f²⟩` and `𝔼 ⟨C²⟩`, and `C` is the difference of the shared
+covariances of `Y` and `X` at two replicas. The constant depends only on the number of replicas and
+on the bounds for `u`, `u'`, `ψ r` and `(ψ r)'`. -/
+theorem exists_hasDerivAt_integral_integral_gaussian_tilted_rotation_abs_le
+    (hf_mem : ∀ᵐ ω₀ ∂P₀, MemLp (f ω₀) 2 (Measure.pi fun _ : R => μ₀ ω₀))
+    (hf_int : Integrable (fun ω₀ => ∫ a, |f ω₀ a| ∂(Measure.pi fun _ : R => μ₀ ω₀)) P₀)
+    (hf_sq : Integrable (fun ω₀ => ∫ a, f ω₀ a ^ 2 ∂(Measure.pi fun _ : R => μ₀ ω₀)) P₀)
+    (hC_sq : Integrable (fun ω₀ => ∫ a : Fin 2 → α, (Y_sh (π (a 0)) ⬝ᵥ Y_sh (π (a 1)) -
+      X_sh (π (a 0)) ⬝ᵥ X_sh (π (a 1))) ^ 2 ∂(Measure.pi fun _ : Fin 2 => μ₀ ω₀)) P₀)
+    (hGm : ∀ s, AEStronglyMeasurable (fun ω₀ => avg[ω₀, s]) P₀) (s₀ : ℝ) :
+    ∃ z, HasDerivAt (fun s => ∫ ω₀, avg[ω₀, s] ∂P₀) (Real.sin s₀ * Real.cos s₀ * z) s₀ ∧
+      |z| ≤ ((Fintype.card R : ℝ) + 1) ^ 2 * (1 + D₁) ^ 2 *
+        (∏ r, (M₀ r + (M₁ r + M₀ r * D₁))) * Real.exp (2 * ((Fintype.card R : ℝ) + 2) * B) *
+          (((∫ ω₀, ∫ a, f ω₀ a ^ 2 ∂(Measure.pi fun _ : R => μ₀ ω₀) ∂P₀) +
+            ∫ ω₀, ∫ a : Fin 2 → α, (Y_sh (π (a 0)) ⬝ᵥ Y_sh (π (a 1)) -
+              X_sh (π (a 0)) ⬝ᵥ X_sh (π (a 1))) ^ 2 ∂(Measure.pi fun _ : Fin 2 => μ₀ ω₀) ∂P₀) /
+            2) := by
+  classical
+  refine ⟨_, hasDerivAt_integral_integral_gaussian_tilted_rotation_ibp P₀ μ₀ π hπ X_sh Y_sh X_aux
+    Y_aux horth_sh horth_aux hvar hu hu₂ hB hD₁ hD₂ ψ hψd hψ₂d hM₀ hM₁ hM₂
+    (hf_mem.mono fun _ h => h.integrable one_le_two) hf_int hGm s₀, ?_⟩
+  refine (norm_integral_le_of_norm_le (((hf_sq.add hC_sq).div_const 2).const_mul _)
+    (hf_mem.mono fun ω₀ h => (Real.norm_eq_abs _).trans_le <|
+      abs_rotation_covariance_le μ₀ π hπ X_sh Y_sh X_aux Y_aux hu hB hD₁ ψ hM₀ hM₁
+        h.integrable_sq s₀)).trans_eq ?_
+  simp only [Pi.add_apply]
+  rw [integral_const_mul, integral_div, integral_add hf_sq hC_sq]
 
 end RandomOldSystem
 

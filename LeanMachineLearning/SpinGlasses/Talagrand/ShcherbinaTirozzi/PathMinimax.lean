@@ -10,7 +10,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathSu
 import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogVarianceFunctional
 import LeanMachineLearning.ForMathlib.Order.ApproximateMinimax
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothingConcavity
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingConcavity
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathEndpoints
 
 /-!

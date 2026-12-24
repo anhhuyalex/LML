@@ -558,7 +558,7 @@ $[e^{-\gamma},1]$.
 \subsection{Random weighted sums}
 
 The statements are in \texttt{ForMathlib/Probability/Moments/NegativeMoment.lean} and
-\texttt{ForMathlib/Probability/Moments/RandomWeightedSum.lean}.
+\texttt{ForMathlib/Probability/Moments/IndependentSum/RandomWeightedSum.lean}.
 Throughout, $\rho$ is a probability law on $\mathbb{R}$ (the law of one weight $a$), and for a
 finite index set $I$ the weights $(a_k)_{k\in I}$ are the coordinates of the product measure
 $\rho^{\otimes I}$. The weight-law conditions are
@@ -1014,7 +1014,7 @@ the transport cost of Definition~\ref{def:sg-tal:diluted-transport-cost} for the
 $c(x,y)=d(x,y)^2$. The statements are model-free, for any pseudo-extended-metric space, and live in
 \texttt{ForMathlib/MeasureTheory/Measure/TransportCostQuadratic.lean},
 \texttt{ForMathlib/MeasureTheory/Measure/TransportCostEmpirical.lean} and
-\texttt{ForMathlib/MeasureTheory/Integral/LintegralPowJensen.lean}.
+\texttt{ForMathlib/MeasureTheory/Integral/Moment/LintegralPowJensen.lean}.
 
 \begin{lemma}[Scaling, powers and a relaxed triangle inequality]\label{lem:sg-tal:assign-transport-basic}
   \lean{TauCeti.transportCost_const_mul, MeasureTheory.transportCost_le_mul_add,

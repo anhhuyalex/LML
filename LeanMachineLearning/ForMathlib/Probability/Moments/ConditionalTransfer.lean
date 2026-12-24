@@ -8,8 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedCond
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 
 /-!

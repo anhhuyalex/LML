@@ -10,9 +10,9 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecou
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKLatalaCompensated
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
-public import LeanMachineLearning.ForMathlib.Probability.Moments.TwoPointHoeffding
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.TwoPointHoeffding
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # The base case of Latała's argument (Talagrand, Proposition 1.4.8)

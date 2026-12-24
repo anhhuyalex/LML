@@ -6,12 +6,12 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
-public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeTotalMass
 public import TauCeti.MeasureTheory.Constructions.Pi
-import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivativeVariance
+import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexDerivativeVariance
 
 /-!
 # The Parisi recursion for a Ruelle probability cascade

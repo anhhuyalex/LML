@@ -8,9 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 
 /-!
 # A kind of central limit theorem (Talagrand, Section 1.5)

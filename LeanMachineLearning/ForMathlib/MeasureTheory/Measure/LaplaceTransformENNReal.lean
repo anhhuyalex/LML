@@ -7,28 +7,26 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
+import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
 
 /-!
 # The Laplace transform of a measure on `[0, ∞]`
 
 For `x ∈ [0, ∞]` the number `exp(-x) ∈ [0, 1]`, with `exp(-∞) = 0`, is written
-`EReal.exp (-(x : EReal))`. The map `x ↦ exp(-x)` is continuous and turns sums into products. Hence
-a probability measure on `[0, ∞]` is determined by its Laplace transform at the natural numbers,
-even if it charges the point `∞`.
+`EReal.exp (-(x : EReal))`. The map `x ↦ exp(-x)` is continuous and turns sums into products. Tau
+Ceti writes the same number as `ENNReal.expNeg x` (`ENNReal.coe_expNeg`), and proves that a finite
+measure on `[0, ∞] ^ κ`, with `κ` finite, is determined by the integrals of `∏ exp(-xᵢ) ^ nᵢ`,
+`n ∈ ℕ ^ κ`: `TauCeti.Measure.ext_of_forall_lintegral_prod_exp_neg_pow_eq`.
 
 ## Main results
 
 * `EReal.exp_neg_coe_add`, `EReal.exp_neg_coe_sum`: `exp(-(x + y)) = exp(-x) exp(-y)` on `[0, ∞]`.
 * `MeasureTheory.tendsto_lintegral_exp_neg_sum`: `E exp(-∑ X_i)` for a countable family is the limit
   for the finite partial sums.
-* `MeasureTheory.Measure.ext_of_lintegral_exp_neg_sum_nat_mul`: two probability measures on
-  `[0, ∞] ^ κ`, with `κ` finite, are equal if the integrals `∫ exp(-∑ nᵢ xᵢ)`, `n ∈ ℕ ^ κ`, are
-  equal.
-* `MeasureTheory.Measure.ext_of_lintegral_exp_neg_nat_mul`: two probability measures on `[0, ∞]`
-  with the same integrals `∫ exp(-n x)`, `n ∈ ℕ`, are equal.
+* `MeasureTheory.Measure.ext_of_lintegral_exp_neg_nat_mul`: two finite measures on `[0, ∞]` with the
+  same integrals `∫ exp(-n x)`, `n ∈ ℕ`, are equal.
 -/
 
 @[expose] public section
@@ -95,65 +93,18 @@ theorem tendsto_lintegral_exp_neg_sum {Ω ι : Type*} [MeasurableSpace Ω] [Coun
     (ae_of_all _ fun _ =>
       (EReal.continuous_exp_neg_coe.tendsto _).comp CompleteLattice.summable.hasSum)
 
-end MeasureTheory
-
-namespace MeasureTheory.Measure
-
-/-- **Uniqueness for the Laplace transform on `[0, ∞] ^ κ`**, for a finite index type `κ`. Two
-probability measures with the same integrals `∫ exp(-∑ nᵢ xᵢ)`, for all natural numbers `nᵢ`, are
-equal. The coordinates may be infinite. The proof applies the Stone-Weierstrass theorem to the
-polynomials in the functions `exp(-xᵢ)` on the compact space `[0, ∞] ^ κ`. -/
-theorem ext_of_lintegral_exp_neg_sum_nat_mul {κ : Type*} [Fintype κ]
-    {μ ν : Measure (κ → ℝ≥0∞)} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (h : ∀ n : κ → ℕ, ∫⁻ x, EReal.exp (-((∑ i, n i * x i : ℝ≥0∞) : EReal)) ∂μ =
-      ∫⁻ x, EReal.exp (-((∑ i, n i * x i : ℝ≥0∞) : EReal)) ∂ν) : μ = ν := by
-  classical
-  have hne : ∀ x : ℝ≥0∞, EReal.exp (-(x : EReal)) ≠ ∞ := fun x =>
-    ((EReal.exp_neg_coe_le_one x).trans_lt ENNReal.one_lt_top).ne
-  have hc : ∀ i, Continuous fun x : κ → ℝ≥0∞ => EReal.exp (-(x i : EReal)) := fun i =>
-    EReal.continuous_exp_neg_coe.comp (continuous_apply i)
-  let e : κ → C(κ → ℝ≥0∞, ℝ) := fun i => ⟨fun x => (EReal.exp (-(x i : EReal))).toReal,
-    ENNReal.continuousOn_toReal.comp_continuous (hc i) fun x => hne (x i)⟩
-  have hlist : ∀ (l : List κ) (x : κ → ℝ≥0∞), (l.map fun i => e i x).prod =
-      (EReal.exp (-((∑ i, (l.count i : ℝ≥0∞) * x i : ℝ≥0∞) : EReal))).toReal := fun l x => by
-    simp_rw [EReal.exp_neg_coe_sum, EReal.exp_neg_coe_nat_mul, Finset.prod_list_map_count,
-      ENNReal.toReal_prod, ENNReal.toReal_pow]
-    exact Finset.prod_subset (Finset.subset_univ _) fun i _ hi => by
-      rw [List.count_eq_zero.2 (by simpa using hi), pow_zero]
-  have hcpt : ∀ ρ : Measure (κ → ℝ≥0∞), ∀ ε : ℝ, 0 < ε →
-      ∃ K : Set (κ → ℝ≥0∞), IsCompact K ∧ (ρ Kᶜ).toReal ≤ ε := fun ρ ε hε =>
-    ⟨Set.univ, isCompact_univ, by simpa using hε.le⟩
-  let _ := TopologicalSpace.metrizableSpaceMetric (κ → ℝ≥0∞)
-  refine ext_of_integral_prod_eq_of_isTight e (fun i x => ?_) (fun x y hxy => ?_)
-    μ ν (hcpt μ) (hcpt ν) fun l => ?_
-  · change |(EReal.exp (-(x i : EReal))).toReal| ≤ 1
-    rw [abs_of_nonneg ENNReal.toReal_nonneg]
-    exact ENNReal.toReal_le_of_le_ofReal zero_le_one
-      (by simpa using EReal.exp_neg_coe_le_one (x i))
-  · obtain ⟨i, hi⟩ := Function.ne_iff.1 hxy
-    exact ⟨i, fun he => hi (EReal.exp_neg_coe_injective
-      ((ENNReal.toReal_eq_toReal_iff' (hne _) (hne _)).1 he))⟩
-  · have hm : Measurable fun x : κ → ℝ≥0∞ =>
-        EReal.exp (-((∑ i, (l.count i : ℝ≥0∞) * x i : ℝ≥0∞) : EReal)) :=
-      EReal.measurable_exp_neg_coe_comp (by fun_prop)
-    simp only [hlist]
-    rw [integral_toReal hm.aemeasurable (ae_of_all _ fun x => (hne _).lt_top),
-      integral_toReal hm.aemeasurable (ae_of_all _ fun x => (hne _).lt_top), h]
-
-/-- **Uniqueness for the Laplace transform on `[0, ∞]`.** Two probability measures on `[0, ∞]` with
+/-- **Uniqueness for the Laplace transform on `[0, ∞]`.** Two finite measures on `[0, ∞]` with
 `∫ exp(-n x) dμ = ∫ exp(-n x) dν` for every natural number `n` are equal. Both may charge the
 point `∞`, where `exp(-n x)` is `0` for `n ≥ 1`. -/
-theorem ext_of_lintegral_exp_neg_nat_mul {μ ν : Measure ℝ≥0∞} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν]
+theorem Measure.ext_of_lintegral_exp_neg_nat_mul {μ ν : Measure ℝ≥0∞} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν]
     (h : ∀ n : ℕ, ∫⁻ x, EReal.exp (-((n * x : ℝ≥0∞) : EReal)) ∂μ =
       ∫⁻ x, EReal.exp (-((n * x : ℝ≥0∞) : EReal)) ∂ν) : μ = ν := by
   have he := (MeasurableEquiv.funUnique Unit ℝ≥0∞).symm.measurable
   refine (MeasurableEquiv.funUnique Unit ℝ≥0∞).symm.map_measurableEquiv_injective
-    (ext_of_lintegral_exp_neg_sum_nat_mul fun n => ?_)
-  have hm : Measurable fun x : Unit → ℝ≥0∞ =>
-      EReal.exp (-((∑ i, n i * x i : ℝ≥0∞) : EReal)) :=
-    EReal.measurable_exp_neg_coe_comp (by fun_prop)
-  rw [lintegral_map hm he, lintegral_map hm he]
+    (TauCeti.Measure.ext_of_forall_lintegral_prod_exp_neg_pow_eq fun n => ?_)
+  rw [lintegral_map (by fun_prop) he, lintegral_map (by fun_prop) he]
+  simp only [EReal.exp_neg_coe_nat_mul] at h
   simpa using h (n ())
 
-end MeasureTheory.Measure
+end MeasureTheory

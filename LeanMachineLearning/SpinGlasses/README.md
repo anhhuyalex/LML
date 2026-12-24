@@ -60,7 +60,7 @@ The results of the book that do not mention a spin-glass model are in `ForMathli
   and the replica-symmetric fixed point `q` (existence, bounds, uniqueness, Lemma 1.9.3).
 * `DecoupledSystems/`: decoupled systems and first moments.
 * `GuerraReplicaSymmetric/`: Guerra's smart path and the replica-symmetric bound (the
-  Latala-Guerra lemma is `ForMathlib/Probability/Distributions/Gaussian/LatalaGuerra.lean`).
+  Latala-Guerra lemma is `ForMathlib/Probability/Distributions/Gaussian/Hyperbolic/LatalaGuerra.lean`).
 * `OverlapConcentration/`: Latala's overlap concentration and the Aizenman-Lebowitz-Ruelle
   formula; `FreeEnergyCLT/` holds the central limit theorem for the free energy.
 * `SpinDecorrelation/`: spin decorrelation, asymptotic product measures, random projections.
@@ -82,12 +82,12 @@ The results of the book that do not mention a spin-glass model are in `ForMathli
   `M / N → α > 1`; `ExponentialPenalty.lean` the fixed-size limit of exponential penalties, and
   `BoundedPotential.lean` finite-size energy, pressure and derivative-product bounds, and
   `RandomNormals.lean` the invariance of the feasible spins under normalizing the Gaussian normals
-  (the uniform-direction law itself is `ForMathlib/Probability/StdGaussianDirection.lean`).
+  (the uniform-direction law itself is `ForMathlib/Probability/Distributions/Gaussian/StandardVector/StdGaussianDirection.lean`).
   `GaussianFieldSplit.lean` transfers the fixed-spin laws to old and last coordinates without
   repeating Gaussian moment calculations. `GibbsAverages.lean` supplies integrability and bounds
   for disorder-dependent replica observables.
   `AuxiliaryMarginal.lean` integrates the auxiliary Gaussian coordinates of the smart path, reusing
-  `ForMathlib/MeasureTheory/Integral/ProductTiltedMarginal.lean`. `SmartPathDecoupling.lean` proves
+  `ForMathlib/MeasureTheory/Integral/Tilted/ProductTiltedMarginal.lean`. `SmartPathDecoupling.lean` proves
   both zero-endpoint factorization identities. `SmartPathFields.lean` gives the constant-variance
   prior law; `SmartPathBounds.lean` gives measurable probability Gibbs laws and bounded-average
   integrability from an upper-bounded potential, and `SmartPathEndpoints.lean` recovers the original
@@ -95,7 +95,7 @@ The results of the book that do not mention a spin-glass model are in `ForMathli
   and their Gaussian envelope. `SmartPathGibbsDerivative.lean` differentiates the fixed-disorder
   replica average, with one fresh replica. `SmartPathDisorderDerivative.lean` passes that
   derivative through the shared-disorder expectation, using the generic
-  `ForMathlib/MeasureTheory/Integral/ExpectedTilted.lean`. `SmartPathModel.lean` defines the named
+  `ForMathlib/MeasureTheory/Integral/Tilted/ExpectedTilted.lean`. `SmartPathModel.lean` defines the named
   objects with equation lemmas, `SmartPathIBP.lean` and `SmartPathAssembly.lean` prove the three-term
   expansion and the Gaussian integration-by-parts cancellation (Proposition 2.2.3), and
   `SmartPathExchangeable.lean` and `SmartPathNoAux.lean` the constraint-symmetric form and the

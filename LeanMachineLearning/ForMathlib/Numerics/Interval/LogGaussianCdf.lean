@@ -9,9 +9,9 @@ public import LeanMachineLearning.ForMathlib.Numerics.Interval.GaussianQuadratur
 public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Division
 public import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Log
 public import TauCeti.Probability.Distributions.Gaussian.MillsRatio
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SecondOrderTangentBound
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CellMoments
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.HazardLipschitz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.SecondOrderTangentBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.CellMoments
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.HazardLipschitz
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!

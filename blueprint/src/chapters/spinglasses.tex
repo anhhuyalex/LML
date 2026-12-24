@@ -484,7 +484,7 @@ $\beta\in\mathbb R$. The \emph{Gibbs measure} $G_\beta(\{a\})=e^{\beta H(a)}/Z(\
 $Z(\beta)=\sum_be^{\beta H(b)}$, is the counting measure with density proportional to $e^{\beta H}$
 (\texttt{Measure.count.tilted}). It is a probability measure if $\alpha\ne\emptyset$. We write $\langle
 g\rangle_\beta=\int g\,dG_\beta$. Formalized in \texttt{ForMathlib/Probability/Gibbs/FiniteGibbsMeasure.lean} and
-\texttt{ForMathlib/MeasureTheory/Integral/FiniteTilted.lean}.
+\texttt{ForMathlib/MeasureTheory/Integral/Tilted/FiniteTilted.lean}.
 
 \begin{lemma}[Gibbs averages as finite sums]\label{lem:sg:gibbsavg}
   \lean{MeasureTheory.mgf_count, MeasureTheory.integral_count_tilted_smul, MeasureTheory.real_count_tilted_singleton, MeasureTheory.real_count_tilted_finset, MeasureTheory.norm_integral_count_tilted_le}
@@ -672,7 +672,7 @@ Sections~\ref{sec:sg:free}--\ref{sec:sg:gibbs} apply to it. Formalized in
 
 \begin{lemma}[Gaussian linear forms and series]\label{lem:sg:gaussseries}
   \lean{ProbabilityTheory.IsGaussian.memLp_dual, ProbabilityTheory.integral_strongDual_stdGaussian,
-        ProbabilityTheory.integral_inner_mul_inner_stdGaussian, ProbabilityTheory.map_inner_stdGaussian,
+        ProbabilityTheory.integral_inner_mul_inner_stdGaussian, TauCeti.Probability.map_inner_stdGaussian,
         ProbabilityTheory.integrable_exp_inner_stdGaussian, ProbabilityTheory.integral_exp_inner_stdGaussian,
         ProbabilityTheory.integrable_cosh_inner_add_stdGaussian, ProbabilityTheory.integral_cosh_inner_add_stdGaussian,
         ProbabilityTheory.integral_dotProduct_mul_dotProduct_pi_gaussianReal,
@@ -737,6 +737,13 @@ different indices, and by (1)
 \[\|X_p\|_{L^2}=\|a_p\|_2,\qquad\mathbb E[X_p]=0,\qquad\mathbb E[X_pY_p]=a_p\cdot b_p.\]
 Now (3) is (2).
 \end{proof}
+
+\begin{remark}[Comparison with Tau Ceti: linear forms]\label{rem:sg:gaussseries-tauceti}
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:sg:gaussseries}}
+The law of $\langle a,g\rangle$ in Lemma~\ref{lem:sg:gaussseries}(1) is the theorem
+\texttt{map\_inner\_stdGaussian} of Tau Ceti, which writes the form as $\langle g,a\rangle$. The two
+statements are equal because the real inner product is symmetric.
+\end{remark}
 
 \begin{theorem}[Covariance of the pure $p$-spin Hamiltonian]\label{thm:sg:purecov}
   \lean{dotProduct_prod_prod, dotProduct_prod_prod_eq_pow, SpinGlasses.pureCoeff_dotProduct_pureCoeff,
@@ -890,8 +897,8 @@ for all odd $p\ge3$.
 Gaussian integration by parts is the main computational tool of the book. In this chapter it gives the
 derivative of every Gaussian interpolation. The section proves it for one variable, for independent
 coordinates, and for jointly Gaussian vectors. Formalized in
-\texttt{ForMathlib/Probability/Moments/GaussianStein.lean} and
-\texttt{ForMathlib/Probability/Moments/GaussianVector.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianStein.lean} and
+\texttt{ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianVector.lean}.
 
 \begin{theorem}[Stein's lemma in one variable]\label{thm:sg:stein1d}
   \lean{ProbabilityTheory.integrable_of_integrable_id_smul, ProbabilityTheory.integrable_of_integrable_id_mul, ProbabilityTheory.hasDerivAt_gaussianPDFReal_zero, TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul, TauCeti.integrable_pow_gaussianReal, ProbabilityTheory.integral_id_smul_gaussianReal_eq, ProbabilityTheory.integral_id_smul_comp_affine_gaussianReal}
@@ -1598,7 +1605,7 @@ $G$ that is not atomic.
 
 The Hamiltonian of the mixed $p$-spin model is an infinite series of Gaussian variables. This section
 shows that it is a Gaussian field, so that the results of the next sections apply to it. Formalized in
-\texttt{ForMathlib/Probability/Moments/GaussianSeriesLaw.lean} and
+\texttt{ForMathlib/Probability/Distributions/Gaussian/GaussianSeriesLaw.lean} and
 \texttt{SpinGlasses/Panchenko/Foundations/MixedPSpin.lean}.
 
 \begin{lemma}[The law of a Gaussian series]\label{lem:sg:serieslaw}
@@ -1959,9 +1966,9 @@ increments $\mathbb E[\log Z_{N+1}]-\mathbb E[\log Z_N]$.
 The logarithm of a Gaussian partition function is sub-Gaussian around its mean, with a constant that
 depends only on the largest variance of the energies and not on their number. For the mixed $p$-spin model
 this gives fluctuations of $N^{-1}\log Z_N$ of order $N^{-1/2}$. Formalized in
-\texttt{ForMathlib/Probability/Moments/GaussianLogSumExpConcentration.lean},
-\texttt{ForMathlib/Probability/Moments/GaussianLogIntegralExpConcentration.lean} and
-\texttt{ForMathlib/Probability/Moments/GaussianVector.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/LogMeanExp/GaussianLogSumExpConcentration.lean},
+\texttt{ForMathlib/Probability/Distributions/Gaussian/LogMeanExp/GaussianLogIntegralExpConcentration.lean} and
+\texttt{ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianVector.lean}.
 
 \begin{lemma}[Gaussian vectors: integrability, differentiation and exponentials]\label{lem:sg:expgrowth}
   \lean{ProbabilityTheory.integrable_comp_of_exp_growth,
@@ -2376,7 +2383,7 @@ of two Gaussian fields $z$, $y$ that are independent of it and whose covariances
 overlap. We write $\gamma_K$ for the law of a vector of independent $\mathcal N(0,1)$ variables indexed by
 a finite set $K$, and $[N]=\{1,\dots,N\}$. Formalized in
 \texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/AizenmanSimsStarr.lean} and
-\texttt{ForMathlib/Probability/Moments/GaussianGram.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/GaussianGram.lean}.
 
 \begin{lemma}[A centered Gaussian family is determined in law by its covariances]\label{lem:sg:gram}
   \lean{ProbabilityTheory.map_toLp_eq_multivariateGaussian, ProbabilityTheory.map_eq_map_multivariateGaussian,
@@ -3681,7 +3688,7 @@ everywhere. If $|f|\le C$, the squares are bounded by $C^2$, and dominated conve
   \lean{ProbabilityTheory.map_prodMk_eq_compProd_infinitePi,
         ProbabilityTheory.map_eq_bind_infinitePi_condDistrib,
         MeasureTheory.Measure.measurable_pi_family,
-        MeasureTheory.Measure.measurable_infinitePi,
+        TauCeti.MeasureTheory.measurable_infinitePi,
         MeasureTheory.Measure.map_bind,
         MeasureTheory.Measure.measurable_pi_curry,
         MeasureTheory.Measure.measurable_map_curry,
@@ -3735,6 +3742,15 @@ f\,d\kappa(X,\cdot)$ for every $i$. Apply (a) with $\kappa_i=\kappa$ and take th
 product measure under a map that acts coordinatewise is the product of the images.
 \end{proof}
 
+\begin{remark}[Comparison with Tau Ceti: measurable products]\label{rem:sg:cond-iid-tauceti}
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:sg:cond-iid}}
+Tau Ceti proves that $(\nu_i)_{i\in I}\mapsto\bigotimes_{i\in I}\nu_i$ is a measurable map on families of
+probability measures. If $\nu_i(\omega)$ depends measurably on $\omega$ for each $i$, then
+$\omega\mapsto(\nu_i(\omega))_{i\in I}$ is measurable for the product $\sigma$-algebra, and by composition
+$\omega\mapsto\bigotimes_{i\in I}\nu_i(\omega)$ is measurable. This is the form used in
+Lemma~\ref{lem:sg:cond-iid}.
+\end{remark}
+
 \subsection{Exchangeable sequences and de Finetti's theorem}\label{sec:sg:exchangeable-sequences}
 
 A family $(s_l)_{l\in T}$ is \emph{exchangeable} if $(s_{e(l)})_{l\in T}\overset d=(s_l)_{l\in T}$ for
@@ -3744,7 +3760,7 @@ Equality in distribution always means equality of the laws on the product space 
 \begin{lemma}[An exchangeable family is invariant along injections]\label{lem:sg:subseq}
   \lean{Equiv.Perm.exists_finite_compl_fixedBy_apply_eq,
         ProbabilityTheory.identDistrib_comp_of_finite_perm,
-        Function.Injective.exists_perm_finite_eqOn,
+        Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset,
         ProbabilityTheory.identDistrib_comp_of_forall_finset,
         ProbabilityTheory.identDistrib_comp_injective_of_finite_perm,
         Set.Infinite.exists_injective_range_eq_of_finite_subset,
@@ -3862,6 +3878,7 @@ Lemma~\ref{lem:sg:subseq}(b). Apply Lemma~\ref{lem:sg:exhaustion}(c).
 
 \begin{theorem}[Exchangeable sequences are coded by i.i.d.\ uniform variables]\label{thm:sg:de-finetti}
   \lean{ProbabilityTheory.exists_de_finetti_representation,
+        TauCeti.Probability.ExchangeableLaw.exists_eq_map_unitIntervalCoding,
         ProbabilityTheory.identDistrib_deFinetti_comp_injective}
   \leanok
 \pansource{Theorem~1.6, (1.82)}
@@ -3882,7 +3899,8 @@ bijections $b$ this is exchangeability.
 \begin{proof}
   \leanok
 \uses{lem:sg:cond-iid, thm:sg:cond-indep, lem:sg:subseq, lem:sg:mixture}
-In Steps 1 and 2 let $T=\mathbb N$.
+In Steps 1 and 2 let $T=\mathbb N$. In Lean these two steps come from the library Tau Ceti
+(Remark~\ref{rem:sg:aldous-hoover-tauceti}).
 
 \emph{Step 1 (the odd coordinates are a mixture).} Let $X=(s_{2m})_{m\ge0}$ and $Y_i=s_{2i+1}$. By
 Theorem~\ref{thm:sg:cond-indep} with $K$ the set of even numbers, the $Y_i$ are conditionally independent
@@ -3993,21 +4011,12 @@ Lemma~\ref{lem:sg:exhaustion}(c).
 \end{proof}
 
 \begin{theorem}[Aldous--Hoover representation of weakly exchangeable arrays]\label{thm:sg:aldous-hoover}
-  \lean{ProbabilityTheory.identDistrib_vertexData_sym2_comp_injective,
-        ProbabilityTheory.identDistrib_vertexPair,
-        ProbabilityTheory.condExp_vertexData_ae_eq_integral,
-        ProbabilityTheory.map_vertexData_eq_compProd,
-        Equiv.sym2Congr, Equiv.sym2Congr_apply, Equiv.sym2Congr_symm,
-        ProbabilityTheory.mk_mem_range_map, ProbabilityTheory.comap_vertexData_iSup,
-        ProbabilityTheory.cells_vertexData, ProbabilityTheory.ne_of_mk_eq,
-        ProbabilityTheory.map_codedCells_eq_compProd,
-        ProbabilityTheory.map_codedArray_eq_compProd,
-        ProbabilityTheory.exists_aldousHoover_representation,
+  \lean{ProbabilityTheory.exists_aldousHoover_representation,
         ProbabilityTheory.identDistrib_aldousHoover_comp_injective}
   \leanok
 \pansource{Theorem~1.5, (1.80)}
 Let $T$ be an infinite set, for example $T=\mathbb N$, and let $(s_c)_{c\in\operatorname{Sym}^2(T)}$ be a
-weakly exchangeable array on a probability space, with values in a nonempty standard Borel space $E$. Then
+weakly exchangeable array on a probability space, with values in a standard Borel space $E$. Then
 there are measurable $g:[0,1]^2\to E$ and $f:[0,1]^4\to E$ with $f(w,u,u',x)=f(w,u',u,x)$ such that
 $(s_{\{l,l'\}})_{l,l'\in T}\overset d=(\hat s_{l,l'})_{l,l'\in T}$ on $E^{T\times T}$, where
 \[
@@ -4025,6 +4034,8 @@ without the symmetry of $f$. For $T'=T$ and bijections $b$ it says that $(\hat s
   \leanok
 \uses{thm:sg:de-finetti, thm:sg:cond-indep-array, lem:sg:lemma16, lem:sg:subarray, lem:sg:subseq, lem:sg:cond-iid,
       lem:sg:cond-swap, lem:sg:coding, lem:sg:mixture, lem:sg:condexp-law}
+This is the proof of the book. Lean deduces the representation from
+Theorem~\ref{thm:sg:aldous-hoover-joint}, as described in Remark~\ref{rem:sg:aldous-hoover-tauceti}.
 Choose disjoint countably infinite sets $A,B\subseteq T$. For $T=\mathbb N$ one can take the odd and the
 even numbers. Steps 1 to 4 use only the sub-array on $A\cup B$. It is weakly exchangeable, because a
 permutation of $A\cup B$ that moves finitely many vertices extends to such a permutation of $T$.
@@ -4100,8 +4111,8 @@ conditional law $\nu$ of $s_{\{j,j'\}}$ given $(S_j,S_{j'})$ is symmetric, and o
 and need not be symmetric. For example, if $\nu$ is the uniform law on $[0,1]$ for every pair, then
 $h(S,S',x)=x$ codes $\nu$, and so does the function which is $x$ if $(S,S')$ lies in a given measurable set
 and $1-x$ otherwise. So $h$, or $f$, has to be \emph{chosen} symmetric. Step 3 of the proof of
-Theorem~\ref{thm:sg:aldous-hoover} does this by ordering the two vertex variables. Lean names:
-\texttt{condDistrib\_swap\_ae\_eq}, \texttt{map\_codedArray\_eq\_compProd}.
+Theorem~\ref{thm:sg:aldous-hoover} does this by ordering the two vertex variables, and so does the Lean proof of
+Theorem~\ref{thm:sg:aldous-hoover-curried}.
 \end{remark}
 
 \subsection{Arrays indexed by ordered pairs}\label{sec:sg:curried-arrays}
@@ -4116,7 +4127,7 @@ Section~\ref{sec:sg:asymptotic-gibbs}. The third one removes the symmetry.
   \leanok
 \pansource{Theorem~1.5 for an array that satisfies (1.78)}
 Let $T$ be an infinite set and let $(R_{l,l'})_{l,l'\in T}$ be a random array on a probability space, with
-values in a nonempty standard Borel space $E$. Suppose that almost surely $R_{l,l'}=R_{l',l}$ for all $l,l'$,
+values in a standard Borel space $E$. Suppose that almost surely $R_{l,l'}=R_{l',l}$ for all $l,l'$,
 and that $(R_{e(l),e(l')})_{l,l'}\overset d=(R_{l,l'})_{l,l'}$ for every permutation $e$ of $T$ that moves
 only finitely many indices. Then there are measurable $g$ and $f$ as in Theorem~\ref{thm:sg:aldous-hoover},
 with $f$ symmetric in its two middle arguments, such that $(R_{l,l'})_{l,l'}\overset d=(\hat
@@ -4126,6 +4137,9 @@ s_{l,l'})_{l,l'}$.
 \begin{proof}
   \leanok
 \uses{thm:sg:aldous-hoover}
+Lean proves this theorem first and Theorem~\ref{thm:sg:aldous-hoover} from it
+(Remark~\ref{rem:sg:aldous-hoover-tauceti}). Conversely it follows from
+Theorem~\ref{thm:sg:aldous-hoover}, as follows.
 Fix a linear order on $T$ and put $s_{\{a,b\}}=R_{\min(a,b),\max(a,b)}$. Almost surely $s_{\{a,b\}}=R_{a,b}$ for all $a,b$. So, for each
 $e$ in the hypothesis, $(s_{e(c)})_c$ is almost surely the image of $(R_{e(l),e(l')})_{l,l'}$ under the map
 that sends $R$ to $s$. Hence $s$ is weakly exchangeable. Apply Theorem~\ref{thm:sg:aldous-hoover} to $s$.
@@ -4136,7 +4150,7 @@ that sends $R$ to $s$. Hence $s$ is weakly exchangeable. Apply Theorem~\ref{thm:
         ProbabilityTheory.exists_aldousHoover_representation_of_diag_eq}
   \leanok
 \pansource{Theorem~1.5 for the laws in (1.74)}
-Let $T$ be a countably infinite set, $E$ a nonempty standard Borel space and $c\in E$. Let $\Lambda$ be a
+Let $T$ be a countably infinite set, $E$ a standard Borel space and $c\in E$. Let $\Lambda$ be a
 probability measure on $E^{T\times T}$ such that $A_{l,l'}=A_{l',l}$ and $A_{l,l}=c$ for all $l,l'$, for
 $\Lambda$-almost every $A$, and such that $\Lambda$ is invariant under $A\mapsto(A_{e(l),e(l')})_{l,l'}$ for
 every permutation $e$ of $T$ that moves only finitely many indices. Then there is a measurable
@@ -4160,13 +4174,15 @@ by the constant $c$ changes the array only on a null set.
 \end{proof}
 
 \begin{theorem}[Aldous--Hoover representation of jointly exchangeable arrays]\label{thm:sg:aldous-hoover-joint}
-  \lean{TauCeti.Probability.ae_injective_infinitePi,
-        ProbabilityTheory.exists_aldousHoover_representation_jointly}
+  \lean{ProbabilityTheory.exists_aldousHoover_representation_jointly,
+        TauCeti.Probability.JointlyExchangeable.exists_map_jointArray_eq}
   \leanok
-\litsource{D.~N. Hoover, \emph{Relations on probability spaces}, 1979, reference~[29] of Panchenko, which was not
-available for the theorem number; Panchenko, Theorem~1.5, (1.80), is the case of a symmetric array}
+\litsource{D.~J.~Aldous, J.~Multivariate Anal.~11 (1981); D.~N.~Hoover, \emph{Relations on probability spaces},
+1979, reference~[29] of Panchenko; O.~Kallenberg, \emph{Probabilistic Symmetries and Invariance Principles},
+Springer, 2005, Chapter~7. These are the references of the library theorem; the numbers of the theorems were
+not looked up. Panchenko, Theorem~1.5, (1.80), is the case of a symmetric array}
 Let $T$ be an infinite set and let $(R_{l,l'})_{l,l'\in T}$ be a random array on a probability space, with
-values in a nonempty standard Borel space $E$, such that $(R_{e(l),e(l')})_{l,l'}\overset
+values in a standard Borel space $E$, such that $(R_{e(l),e(l')})_{l,l'}\overset
 d=(R_{l,l'})_{l,l'}$ for every permutation $e$ of $T$ that moves only finitely many indices. The array need
 not be symmetric. Then there are measurable $g:[0,1]^2\to E$ and $f:[0,1]^4\to E$ such that
 $(R_{l,l'})_{l,l'}$ has the law of the array with the entries
@@ -4179,6 +4195,10 @@ where $w$, $(u_l)_{l\in T}$ and $(x_c)_{c\in\operatorname{Sym}^2(T)}$ are indepe
 \begin{proof}
   \leanok
 \uses{thm:sg:aldous-hoover, lem:sg:subseq, lem:sg:mixture}
+In Lean the case $T=\mathbb N$ comes from the library Tau Ceti
+(Remark~\ref{rem:sg:aldous-hoover-tauceti}). It also follows from Theorem~\ref{thm:sg:aldous-hoover}, as in
+Steps 1 to 3.
+
 \emph{Step 1 (an orientation of the pairs).} Let $T=\mathbb N$. Attach to the indices i.i.d.\ uniform labels
 $(v_l)$ which are independent of $R$. They are almost surely distinct, because the uniform law has no atoms.
 For $l\ne l'$ with $v_l<v_{l'}$ put $s_{\{l,l'\}}=(v_l,R_{l,l'},R_{l',l})$, and put
@@ -4298,19 +4318,14 @@ Lemma~\ref{lem:sg:lemma16-sep}.
 
 \begin{theorem}[Aldous--Hoover representation of separately exchangeable arrays]
   \label{thm:sg:aldous-hoover-sep}
-  \lean{ProbabilityTheory.identDistrib_vertexData_comp_inj,
-        ProbabilityTheory.identDistrib_rowColPair,
-        ProbabilityTheory.comap_rowColData,
-        ProbabilityTheory.cells_rowColData,
-        ProbabilityTheory.condExp_rowColData_ae_eq_integral,
-        ProbabilityTheory.map_rowColData_eq_compProd,
-        ProbabilityTheory.map_rowColData_eq_coded,
-        ProbabilityTheory.exists_aldousHoover_representation_separately,
+  \lean{ProbabilityTheory.exists_aldousHoover_representation_separately,
+        TauCeti.Probability.SeparatelyExchangeable.exists_map_separateArray_eq,
+        TauCeti.Probability.separatelyExchangeable_iff_exists_map_separateArray_eq,
         ProbabilityTheory.identDistrib_aldousHoover_separately_comp_injective}
   \leanok
 \pansource{Theorem~1.4, (1.77)}
 Let $T_1$ and $T_2$ be infinite sets, for example $T_1=T_2=\mathbb N$, and let $(s_{l,l'})_{l\in T_1,l'\in
-T_2}$ be a separately exchangeable array on a probability space, with values in a nonempty standard Borel
+T_2}$ be a separately exchangeable array on a probability space, with values in a standard Borel
 space $E$. Then there is a measurable $\sigma:[0,1]^4\to E$ with
 \[
   (s_{l,l'})_{l,l'}\overset d=\big(\sigma(w,u_l,v_{l'},x_{l,l'})\big)_{l,l'},
@@ -4331,7 +4346,8 @@ lem:sg:iid-split, lem:sg:subseq, lem:sg:cond-iid, lem:sg:coding, lem:sg:mixture,
 thm:sg:aldous-hoover}
 Choose disjoint countably infinite sets $A_1,B_1\subseteq T_1$ and $A_2,B_2\subseteq T_2$, and enumerate
 $A_1=\{\alpha_0,\alpha_1,\dots\}$ and $A_2=\{\beta_0,\beta_1,\dots\}$. Steps 1 to 4 use only the rows in
-$A_1\cup B_1$ and the columns in $A_2\cup B_2$. This sub-array is separately exchangeable.
+$A_1\cup B_1$ and the columns in $A_2\cup B_2$. This sub-array is separately exchangeable. In Lean Steps 1
+to 4 come from the library Tau Ceti (Remark~\ref{rem:sg:aldous-hoover-tauceti}).
 
 \emph{Step 1 (row and column arrays).} For $j,k\in\mathbb N$ put
 \[
@@ -4399,7 +4415,7 @@ and~1.6. The converses are also proved; the book states those of Theorems~1.4 an
 steps (1.95) and (1.96) are part of the proof of Theorem~\ref{thm:sg:aldous-hoover} and have no separate
 declarations.
 
-\emph{State space.} In the three representation theorems the values lie in any nonempty standard Borel space.
+\emph{State space.} In the three representation theorems the values lie in any standard Borel space.
 The book proves the results for values in $[0,1]$ and extends them to Borel spaces by a measurable
 isomorphism. Lemmas~1.5 and~1.6, (1.88) and (1.94) hold for values in any measurable space, and the first two
 for integrable functions in place of bounded ones.
@@ -4422,8 +4438,7 @@ Lemma~\ref{lem:sg:exhaustion}(c). The equality of norms (1.86) is obtained from 
 index set that fixes the predicted coordinate, as in the book. The quantile construction in the proof of
 Lemma~1.4 is replaced by a theorem of Mathlib. The book fixes an infinite set $I$ of vertices with
 infinite complement. The proofs here take two disjoint countably infinite sets of vertices in place of $I$
-and its complement, so that they work in every infinite index set. In Lean the two sets are the two parts of
-a sum type. The proof of Theorem~\ref{thm:sg:de-finetti} takes the odd and the even numbers.
+and its complement, so that they work in every infinite index set. The proof of Theorem~\ref{thm:sg:de-finetti} takes the odd and the even numbers.
 
 \emph{Theorem~1.4.} The book does not write out the proof, because it is ``very similar'' to that of
 Theorem~1.5. Two points are different. The independence of the row noise and the column noise has to be
@@ -4432,6 +4447,48 @@ not needed.
 
 \emph{Not formalized.} The second proof of Theorem~1.4 in Appendix~A.1, by limits of dense graph sequences,
 and the application of Theorem~1.4 in Section~4.1.
+\end{remark}
+
+\begin{remark}[The representation theorems and the library Tau Ceti]\label{rem:sg:aldous-hoover-tauceti}
+\pansource{Theorems~1.4, 1.5 and~1.6}
+\emph{What the library proves.} Tau Ceti proves the three representation theorems for the index set
+$\mathbb N$. For an exchangeable sequence it gives $s_l=h(\nu,u_l)$ in law, where $\nu$ is a random probability
+measure and $h$ does not depend on the law of the sequence. For a jointly exchangeable array, symmetric or not,
+it gives one measurable $F:[0,1]^4\to E$ such that
+\[
+  (R_{l,l'})_{l,l'}\overset d=\big(F(w,u_l,u_{l'},x_{\{l,l'\}})\big)_{l,l'},
+\]
+also for $l=l'$. For a separately exchangeable array it gives the function $\sigma$ of
+Theorem~\ref{thm:sg:aldous-hoover-sep}. The proofs of the library follow the same plan as the proofs above:
+some vertices are hidden, the entries between a visible vertex and the hidden ones are coded by one uniform
+variable for each visible vertex, and every other entry is coded by one more uniform variable.
+
+\emph{What is more general here.} The index sets are arbitrary infinite sets, countable or not. The
+invariance is assumed only for permutations that move finitely many indices. For $T=\mathbb N$ this is
+equivalent to the invariance under all permutations. For symmetric arrays the function $f$ is symmetric in the
+two vertex variables. The diagonal entries $g(w,u_l)$ do not use the noise $x_{\{l,l\}}$ of the diagonal
+cells. The converses hold for injections, for any sets of indices and for noise with any laws.
+
+\emph{How Lean gets the theorems from the library.} (1) A measurable function of one uniform variable has
+the law of $\nu$, so $s_l=g(w,u_l)$ in law.
+
+(2) Let $\varphi=(\varphi_1,\varphi_2):[0,1]\to[0,1]^2$ be measurable and map the uniform law to the uniform
+law on the square. Replace $u_l$ by $\varphi_1(u_l)$ and the noise $x_{\{l,l\}}$ by $\varphi_2(u_l)$. All
+these variables are again independent and uniform, so the array with the entries
+\[
+  g(w,u_l)=F\big(w,\varphi_1(u_l),\varphi_1(u_l),\varphi_2(u_l)\big),\qquad
+  f(w,u_l,u_{l'},x)=F\big(w,\varphi_1(u_l),\varphi_1(u_{l'}),x\big)
+\]
+has the same law. This is Theorem~\ref{thm:sg:aldous-hoover-joint} for $T=\mathbb N$.
+
+(3) Suppose that $R_{l,l'}=R_{l',l}$ almost surely. Then for $l\ne l'$ almost surely
+$f(w,u_l,u_{l'},x_{\{l,l'\}})=f(w,u_{l'},u_l,x_{\{l,l'\}})$. So
+$\tilde f(w,u,u',x)=f(w,\min(u,u'),\max(u,u'),x)$ gives almost surely the same array, and $\tilde f$ is
+symmetric. This is Theorem~\ref{thm:sg:aldous-hoover-curried}. The array $R_{l,l'}=s_{\{l,l'\}}$ gives
+Theorem~\ref{thm:sg:aldous-hoover}.
+
+(4) For an infinite set $T$ take a copy of $\mathbb N$ inside $T$ and use Lemma~\ref{lem:sg:subseq}(d), as
+in the last steps of the proofs above.
 \end{remark}
 
 \section{Exchangeable positive semidefinite arrays (Panchenko Section~1.5)}\label{sec:sg:dovbysh-sudakov}
@@ -5543,18 +5600,20 @@ of $B$ under $(n,x)\mapsto(n,c\circ x)$, whose law is $\mathrm{Po}(r)\otimes(c_*
 
 \begin{lemma}[Countable sums of independent Poisson variables]\label{lem:sg:poisson-sum}
   \lean{ProbabilityTheory.iIndepFun.hasLaw_sum_poissonMeasure,
-        ProbabilityTheory.ae_summable_natCast_of_hasLaw_poissonMeasure,
+        TauCeti.Probability.ae_finite_support_of_hasLaw_poissonMeasure,
         Summable.of_natCast,
         TauCeti.Probability.poissonMeasure_zero,
         ProbabilityTheory.HasLaw.ae_eq_zero_of_poisson_zero,
         MeasureTheory.tendsto_lintegral_exp_neg_sum,
+        ProbabilityTheory.iIndepFun.hasLaw_tsum_natCast_poissonMeasure,
         ProbabilityTheory.iIndepFun.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq}
   \leanok
 \pansource{Section~2.1, the end of the proof of Theorem~2.5}
 Let $Y_n\sim\mathrm{Po}(\rho_n)$, $\rho_n\in[0,\infty)$, be random variables on a probability space, where
 $n$ ranges over a countable set.
 \begin{enumerate}
-\item If $\sum_n\rho_n<\infty$, then $\sum_nY_n<\infty$ almost surely. Independence is not needed.
+\item If $\sum_n\rho_n<\infty$, then almost surely only finitely many $Y_n$ are nonzero, and so
+$\sum_nY_n<\infty$. Independence is not needed.
 \item If the $Y_n$ are independent and $\sum_n\rho_n<\infty$, then $\sum_nY_n\sim\mathrm{Po}(\sum_n\rho_n)$.
 \item If the $Y_n$ are independent and $\sum_n\rho_n=\infty$, then $\sum_nY_n=\infty$ almost surely.
 \end{enumerate}
@@ -5563,7 +5622,8 @@ $n$ ranges over a countable set.
 \begin{proof}
   \leanok
 \emph{Step 1 (convergence).} The mean of $\mathrm{Po}(\rho)$ is $\rho$, so $\mathbb E\sum_nY_n=\sum_n\rho_n$
-by Tonelli's theorem. If this is finite, then the series is almost surely finite.
+by Tonelli's theorem. If this is finite, then the series is almost surely finite. Its terms are
+nonnegative integers, so only finitely many of them are nonzero.
 
 \emph{Step 2 (Laplace transforms).} Let $T=\sum_nY_n\in[0,\infty]$ and let $e^{-\infty}=0$. For $k\in\mathbb N$
 and a finite set $F$ of indices, independence and $\mathbb E\,e^{-kY_n}=\exp(-\rho_n(1-e^{-k}))$ give
@@ -5575,7 +5635,8 @@ is continuous on $[0,\infty]$ and bounded. For $k=0$ both sides are $1$.
 $\exp(-\rho(1-e^{-k}))$, the Laplace transform of $\mathrm{Po}(\rho)$ at $k$. If $\sum_n\rho_n=\infty$, the
 limit is $0$ for $k\ge1$ and $1$ for $k=0$, which is the transform of the point mass at $\infty$. The values
 at $k=0,1,2,\dots$ determine a probability measure on $[0,\infty]$, because the polynomials in $e^{-x}$ are
-dense in the continuous functions on the compact space $[0,\infty]$ (Stone--Weierstrass).
+dense in the continuous functions on the compact space $[0,\infty]$ (Stone--Weierstrass). In Lean part (2) is
+a theorem of the library Tau Ceti, and Step 2 with $k=1$ gives $\mathbb Ee^{-T}=0$ in part (3).
 \end{proof}
 
 \begin{lemma}[Samples from laws without atoms are distinct]\label{lem:sg:poisson-distinct}
@@ -5841,9 +5902,8 @@ Lemma~\ref{lem:sg:poisson-distinct}(2).
 \end{proof}
 
 \begin{theorem}[The law of a Poisson process depends only on its mean measure]\label{thm:sg:poisson-equivalence}
-  \lean{MeasureTheory.Measure.map_eq_of_finset_eval_eq,
-        MeasureTheory.Measure.map_finset_eval_eq_of_disjoint,
-        MeasureTheory.Measure.map_eq_of_disjoint_eval_eq,
+  \lean{MeasureTheory.Measure.map_eq_iff_forall_finset_map_eval_eq,
+        MeasureTheory.Measure.map_eq_iff_forall_map_eval_eq_of_pairwise_disjoint,
         ProbabilityTheory.hasLaw_poissonCountingMeasure_disjoint,
         ProbabilityTheory.identDistrib_poissonCountingMeasure_of_intensity_eq,
         ProbabilityTheory.identDistrib_map_poissonCountingMeasure}
@@ -5881,7 +5941,8 @@ and the two vectors $(M(D_j))_j$ and $(M'(D_j))_j$ have the same law.
 \emph{Step 2 (the law of the random measure).} The $\sigma$-algebra on the space of measures is generated by
 the evaluations $m\mapsto m(D)$, so it is the preimage of the product $\sigma$-algebra on
 $[0,\infty]^{\{D\}}$ under $m\mapsto(m(D))_D$. A probability measure on this product is determined by its
-finite-dimensional marginals. By Step~1 these agree for $M$ and $M'$.
+finite-dimensional marginals. By Step~1 these agree for $M$ and $M'$. In Lean part (2) is a theorem of the
+library Tau Ceti (Remark~\ref{rem:sg:poisson-tauceti}).
 \end{proof}
 
 \begin{theorem}[The points in the cells of a partition are conditionally i.i.d.]\label{thm:sg:poisson-partition}
@@ -5946,13 +6007,16 @@ Theorem~\ref{thm:sg:poisson-partition} allows cells with $\mu(A_m)=0$.
         ProbabilityTheory.ae_summable_norm_poissonBlocks,
         ProbabilityTheory.integral_cexp_integral_poissonCountingMeasure,
         ProbabilityTheory.integral_cexp_dual_integral_poissonCountingMeasure,
-        ProbabilityTheory.lintegral_exp_neg_sum_poisson_infinitePi,
+        ProbabilityTheory.isPoissonRandomMeasure_poissonCountingMeasure,
+        TauCeti.Probability.IsPoissonRandomMeasure.laplaceFunctional_eq_expNeg,
         ProbabilityTheory.lintegral_exp_neg_lintegral_poissonCountingMeasure,
         ProbabilityTheory.ae_poissonCountingMeasure_apply_eq_top}
   \leanok
   \uses{lem:sg:poisson-campbell, thm:sg:poisson-existence, thm:sg:poisson-blocks-exist}
-\litsource{Classical (Campbell's theorem); the reference of Panchenko for Section~2.1 is J.~F.~C. Kingman,
-\emph{Poisson Processes}, 1993, which was not available for the theorem number}
+\litsource{Classical (Campbell's theorem). Compare J.~F.~C.~Kingman, \emph{Poisson Processes}, 1993, Section~3.2,
+for $\sigma$-finite mean measures; it is the reference of Panchenko for Section~2.1. G.~Last and M.~Penrose,
+\emph{Lectures on the Poisson Process}, 2018, Chapters~2--3, is the reference of the library theorem in (4).
+The numbers of the theorems were not looked up}
 Let $M$ be the counting measure of independent Poisson blocks with rates $r_n$ and sample laws $\nu_n$, and
 let $\mu=\sum_nr_n\nu_n$. So $\int f\,dM$ is the sum of $f$ over the points of the process.
 \begin{enumerate}
@@ -5995,7 +6059,9 @@ side converges to
 $\exp\int(e^{if}-1)\,d\mu$, because $|e^{if}-1|\le2\min(|f|,1)$ is $\mu$-integrable.
 
 \emph{Step 4 (the Laplace functional).} The same argument with $g=e^{-f}\in[0,1]$ applies. The partial sums
-increase to $\int f\,dM$, and $x\mapsto e^{-x}$ is continuous on $[0,\infty]$. (5) is the case
+increase to $\int f\,dM$, and $x\mapsto e^{-x}$ is continuous on $[0,\infty]$. In Lean the formula comes from
+the library Tau Ceti: it holds for every random measure whose counts on disjoint sets are independent
+Poisson variables, and $M$ has this property by Theorem~\ref{thm:sg:poisson-existence}. (5) is the case
 $\mu(A)=\infty$ of Theorem~\ref{thm:sg:poisson-existence}.
 \end{proof}
 
@@ -6004,6 +6070,7 @@ $\mu(A)=\infty$ of Theorem~\ref{thm:sg:poisson-existence}.
         ProbabilityTheory.poissonProcessLaw,
         ProbabilityTheory.isProbabilityMeasure_poissonProcessLaw,
         ProbabilityTheory.lintegral_exp_neg_lintegral_poissonProcessLaw,
+        MeasureTheory.Measure.map_eq_of_laplaceFunctional_eq,
         ProbabilityTheory.hasLaw_poissonProcessLaw_iff}
   \leanok
   \uses{thm:sg:poisson-sum-transforms, thm:sg:poisson-blocks-exist}
@@ -6026,6 +6093,7 @@ are not part of this definition.
         ProbabilityTheory.poissonProcessLaw_map,
         ProbabilityTheory.hasLaw_sum_poissonProcessLaw,
         ProbabilityTheory.hasLaw_poissonProcessLaw_of_counts,
+        ProbabilityTheory.hasLaw_poissonProcessLaw_iff_isPoissonRandomMeasure,
         ProbabilityTheory.HasLaw.lintegral_lintegral_poissonProcessLaw,
         ProbabilityTheory.HasLaw.ae_ae_poissonProcessLaw,
         ProbabilityTheory.HasLaw.ae_poissonProcessLaw_apply_lt_top,
@@ -6040,7 +6108,8 @@ Let $\mu$ be an s-finite measure on $S$.
 \item \emph{Superposition.} If $M_k\sim\mathcal P_{\mu_k}$, $k\in K$, are independent and $K$ is countable, then $\sum_kM_k\sim\mathcal P_{\sum_k\mu_k}$.
 \item \emph{Counts.} Let $M$ be a random measure on $S$ such that $M(A)\sim\mathrm{Po}(\mu(A))$ for every measurable $A$
 (with $M(A)=\infty$ almost surely if $\mu(A)=\infty$), and such that the counts of finitely many pairwise
-disjoint measurable sets are independent. Then $M\sim\mathcal P_\mu$.
+disjoint measurable sets are independent. Then $M\sim\mathcal P_\mu$. Conversely, every random measure $M$ with
+the law $\mathcal P_\mu$ has these two properties.
 \item \emph{Almost sure properties.} Let $M\sim\mathcal P_\mu$. Then $\mathbb E\int f\,dM=\int f\,d\mu$ for measurable $f\ge0$. If a property holds for $\mu$-almost every $s$, then almost surely it holds for
 $M$-almost every $s$. If $\mu(A)<\infty$, then $M(A)<\infty$ almost surely. If $A$ is measurable and $\mu(A)=\infty$, then $M(A)=\infty$ almost surely.
 \end{enumerate}
@@ -6048,11 +6117,13 @@ $M$-almost every $s$. If $\mu(A)<\infty$, then $M(A)<\infty$ almost surely. If $
 
 \begin{proof}
   \leanok
-\uses{thm:sg:poisson-equivalence, lem:sg:poisson-as-points, lem:sg:poisson-campbell}
+\uses{thm:sg:poisson-equivalence, thm:sg:poisson-existence, lem:sg:poisson-as-points, lem:sg:poisson-campbell}
 (1) is the formula for the Laplace functional of independent blocks. (2) and (3) follow from the Laplace functionals:
 \[\int f\,d(g_*M)=\int f\circ g\,dM,\qquad \mathbb E\exp\Big(-\sum_k\int f\,dM_k\Big)=\prod_k\exp\Big(-\int(1-e^{-f})\,d\mu_k\Big).\]
 (4) The hypotheses determine the joint law of the counts of disjoint sets, and by
-Theorem~\ref{thm:sg:poisson-equivalence}(2) these joint laws determine the law of $M$. (5) These properties depend only on the law of $M$. So $M$ may be taken from independent blocks, and
+Theorem~\ref{thm:sg:poisson-equivalence}(2) these joint laws determine the law of $M$. Independent blocks with
+$\sum_nr_n\nu_n=\mu$ have the two properties by Theorem~\ref{thm:sg:poisson-existence}. This gives the claim and
+its converse, because the properties depend only on the law of $M$. (5) These properties depend only on the law of $M$. So $M$ may be taken from independent blocks, and
 Lemmas~\ref{lem:sg:poisson-campbell} and~\ref{lem:sg:poisson-as-points} apply.
 \end{proof}
 
@@ -6116,6 +6187,29 @@ $S\times S$ has to be measurable only for the statements about sets.
 
 \emph{Not formalized.} A regular conditional distribution of the configuration given the whole sequence
 of counts; for one block the conditional law is Lemma~\ref{lem:sg:poisson-campbell}(2).
+\end{remark}
+
+\begin{remark}[Poisson processes in the library Tau Ceti]\label{rem:sg:poisson-tauceti}
+\pansource{Theorems~2.1--2.5}
+\emph{Two definitions.} Tau Ceti calls a measurable random measure $M$ a Poisson random measure with mean
+measure $\mu$ if the counts of finitely many disjoint measurable sets of finite mass are independent Poisson
+variables with the means $\mu(A_i)$, and $M(A)=\infty$ almost surely for every measurable $A$ with
+$\mu(A)=\infty$. Here $\mu$ is arbitrary. For s-finite $\mu$ and measurable $M$ this is equivalent to
+$M\sim\mathcal P_\mu$ (Theorem~\ref{thm:sg:poisson-law-properties}(4)).
+
+\emph{What comes from the library.} The law of a random measure is determined by the joint laws of its
+counts on disjoint sets, and by its Laplace functional. A Poisson random measure has the Laplace functional
+of Theorem~\ref{thm:sg:poisson-sum-transforms}(4), and this formula characterizes it. A sum of independent
+Poisson variables with summable means is a Poisson variable.
+
+\emph{What is more general here.} The library constructs the law of the process for $\sigma$-finite $\mu$;
+Definition~\ref{def:sg:poisson-law} needs only that $\mu$ is s-finite, for example $\mu=\infty\cdot\delta_x$,
+which is $\sum_{n\ge1}\delta_x$ and is not $\sigma$-finite. The characteristic function in
+Theorem~\ref{thm:sg:poisson-sum-transforms}(3) is proved for functions with values in a Banach space such that
+$\min(\|f\|,1)$ is integrable; the library has the exponential formula, with complex
+exponents, for bounded real functions which vanish outside a set of finite mass. Theorem~\ref{thm:sg:poisson-enumerated-marks} is about given random marks;
+the library constructs the marks by a kernel. Lemma~\ref{lem:sg:poisson-sum}(3) covers a divergent sum of the
+means.
 \end{remark}
 
 \section{Poisson--Dirichlet processes (Panchenko Section~2.2)}\label{sec:sg:pd}
@@ -9765,7 +9859,7 @@ Formalized in:
 \item \texttt{ForMathlib/Probability/Gibbs/ObservableConcentration.lean};
 \item the files \texttt{GaussianPerturbation}, \texttt{PerturbationFamily} and \texttt{Perturbed*} of
 \texttt{SpinGlasses/Panchenko/ParisiFormula/};
-\item \texttt{ForMathlib/MeasureTheory/Integral/ParameterSelection.lean};
+\item \texttt{ForMathlib/MeasureTheory/Integral/Moment/ParameterSelection.lean};
 \item \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/}, file \texttt{MomentCriterion}.
 \end{itemize}
 

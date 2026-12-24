@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.EmpiricalFieldAverages
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapConcentration
 
@@ -55,18 +55,6 @@ local notation "E[" N "; " β "; " η "; " g "; " σ "]" => (√N)⁻¹ * β * �
 /-- The overlap of two configurations. -/
 local notation "O[" N "; " σ "; " τ "]" =>
   (N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))
-
-/-- A solution `q` of the fixed point equation is positive if the law of the field is not the point
-mass at `0`. -/
-theorem fixedPoint_pos_of_not_ae_eq_zero {β q : ℝ} (hν : ¬ ∀ᵐ y ∂ν, y = 0)
-    (hfix : ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(ν.prod (gaussianReal 0 1)) = q) :
-    0 < q := by
-  rw [integral_comp_mul_add_prod_eq (f := fun x => Real.tanh x ^ 2) (by fun_prop)
-    Real.abs_tanh_sq_le_one] at hfix
-  refine (integral_sq_integral_tanh_pos hν (β * √q)).trans_le (le_of_le_of_eq ?_ hfix)
-  exact integral_mono (integrable_sq_integral_tanh _) (integrable_integral_comp_mul_add
-    (f := fun x => Real.tanh x ^ 2) (by fun_prop) Real.abs_tanh_sq_le_one _) fun y =>
-      sq_integral_le_integral_sq (integrable_tanh_sq_affine _ y)
 
 /-- **Concentration for the good samples.** Let `w² a < q` and `m > 0`. There are constants such
 that the overlap concentrates at `q`, for all `β'` near `w / √q` and for all deterministic fields

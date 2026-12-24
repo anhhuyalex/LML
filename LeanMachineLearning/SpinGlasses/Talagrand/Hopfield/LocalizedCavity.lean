@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignFieldCavity
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignFieldCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedDisorderVariance
 public import TauCeti.MeasureTheory.Integral.Pi
 

@@ -7,44 +7,28 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.Probability.Distributions.Poisson.Basic
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
-public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.NatCast
+public import TauCeti.Probability.Distributions.Poisson.CountableSum -- shake: keep
 public import TauCeti.Probability.Distributions.Poisson.Sum
 
 /-!
 # Sums of Poisson random variables
 
-Poisson variables with summable rates are almost surely summable. The law of a finite independent
-sum is `ProbabilityTheory.iIndepFun.hasLaw_sum_poissonMeasure` in Tau Ceti; the law of a countable
-sum is computed in `CountableSumLaw.lean`.
+A Poisson variable of rate zero is almost surely zero. The law of a finite independent sum is
+`ProbabilityTheory.iIndepFun.hasLaw_sum_poissonMeasure` in Tau Ceti, and if the rates are summable,
+then almost surely only finitely many variables are nonzero
+(`TauCeti.Probability.ae_finite_support_of_hasLaw_poissonMeasure`). The law of a countable sum is
+computed in `CountableSumLaw.lean`.
 -/
 
 @[expose] public section
 
-open MeasureTheory Real Filter Topology
-open scoped NNReal ENNReal Nat
+open MeasureTheory
+open scoped NNReal
 
 namespace ProbabilityTheory
 
-variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-
-/-- A countable family of Poisson variables with summable rates is almost surely summable.
-Independence is not needed for this conclusion. -/
-theorem ae_summable_natCast_of_hasLaw_poissonMeasure [Countable ι] {X : ι → Ω → ℕ}
-    {r : ι → ℝ≥0} (hLaw : ∀ i, HasLaw (X i) Po(r i) P) (hr : Summable r) :
-    ∀ᵐ ω ∂P, Summable fun i => (X i ω : ℝ) := by
-  have hcast : Measurable fun n : ℕ => (n : ℝ) := measurable_of_countable _
-  have hint : ∀ i, Integrable (fun ω => (X i ω : ℝ)) P := fun i =>
-    (hLaw i).integrable_comp (integrable_natCast_poissonMeasure (r i))
-  have hmean : ∀ i, ∫ ω, (X i ω : ℝ) ∂P = r i := fun i => by
-    calc
-      ∫ ω, (X i ω : ℝ) ∂P = ∫ n, (n : ℝ) ∂Po(r i) :=
-        (hLaw i).integral_comp hcast.aestronglyMeasurable
-      _ = r i := TauCeti.Probability.integral_natCast_poissonMeasure (r i)
-  refine (ae_summable_and_integrable_tsum_of_nonneg (fun _ _ => Nat.cast_nonneg _) hint ?_).1
-  rw [show (fun i => ∫ ω, (X i ω : ℝ) ∂P) = fun i => (r i : ℝ) by ext i; exact hmean i]
-  exact_mod_cast hr
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-- A Poisson random variable of rate zero is almost surely zero. -/
 theorem HasLaw.ae_eq_zero_of_poisson_zero {X : Ω → ℕ}

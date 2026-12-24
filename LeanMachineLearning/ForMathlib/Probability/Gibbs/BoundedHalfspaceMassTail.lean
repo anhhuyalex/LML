@@ -68,9 +68,12 @@ theorem measureReal_le_abs_log_integral_exp_dotProduct_sub_integral_le (ha : Mea
       (had t) _).trans_eq ?_) hs
     rw [EuclideanSpace.dist_eq]
     simp [dotProduct, Real.dist_eq, sq]
-  have key := measureReal_le_abs_sub_integral_le_of_quasiconvexOn (μ := κ) (a := fun _ => -B)
-    (b := fun _ => B) (w := 2 * B) (by positivity) (fun _ => by linarith)
-    (fun i => (hκB i).mono fun x hx => abs_le.1 hx) hconv.quasiconvexOn hL ht
+  have key := measureReal_le_abs_sub_integral_le_of_quasiconvexOn
+    (iIndepFun_pi (μ := κ) (X := fun _ x => x) fun _ => aemeasurable_id)
+    (fun i => (measurable_pi_apply i).aemeasurable) (a := fun _ => -B) (b := fun _ => B)
+    (w := 2 * B) (by positivity) (fun _ => by linarith)
+    (fun i => (measurePreserving_eval κ i).quasiMeasurePreserving.ae
+      ((hκB i).mono fun x hx => abs_le.1 hx)) hconv.quasiconvexOn hL ht
   rwa [Real.coe_toNNReal _ (by positivity)] at key
 
 /-- A linear form of independent centered coordinates in `[-B, B]` is sub-Gaussian. -/

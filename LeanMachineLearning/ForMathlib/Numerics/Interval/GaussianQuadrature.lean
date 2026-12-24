@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Numerics.Interval.GaussianCdf
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SecondOrderTangentBound
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.CellMoments
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.SecondOrderTangentBound
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.CellMoments
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 

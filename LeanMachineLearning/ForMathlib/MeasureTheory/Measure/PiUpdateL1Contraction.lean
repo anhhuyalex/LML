@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductDensityL1
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.ProductDensityL1
 
 /-!
 # `L¹` contraction to the marginals of a product measure

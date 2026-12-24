@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SemicircleConvergence
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
 # The semicircle law for a symmetrized Gaussian matrix
@@ -78,7 +78,7 @@ theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
         ‖∫ t,
             f t ∂(empiricalFiniteMeasure (isHermitian_of_mul_add_swap
                 (√(2 * N))⁻¹ g).eigenvalues : Measure ℝ) -
-          ∫ t, f t ∂volume.withDensity fun t => ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖
+          ∫ t, f t ∂semicircleReal 0 1‖
       ∂(Measure.pi fun _ => gaussianReal 0 1)) atTop (𝓝 0) := by
   have h := tendsto_integral_norm_integral_eigenvalues_sub_semicircle (l := atTop)
     (n := fun N : ℕ => Fin N) (ν := fun N e => gaussianReal 0 (if e.IsDiag then 2 else 1))
@@ -114,7 +114,7 @@ theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
         fun_prop)
   have hs : StronglyMeasurable fun x : Sym2 (Fin N) → ℝ =>
       ‖∫ t, f t ∂(empiricalFiniteMeasure (hW x).eigenvalues : Measure ℝ) -
-        ∫ t, f t ∂volume.withDensity fun t => ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖ :=
+        ∫ t, f t ∂semicircleReal 0 1‖ :=
     ((hf.stronglyMeasurable.integral_kernel (κ := ⟨_, hμ⟩)).sub stronglyMeasurable_const).norm
   rw [← map_symmetrize_pi_gaussianReal]
   refine (integral_map hmeas.aemeasurable hs.aestronglyMeasurable).trans ?_
@@ -133,7 +133,6 @@ theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
           hB.eigenvalues := by
     rintro A _ rfl _ _
     rfl
-  exact congrArg (fun μ : Measure ℝ => ‖∫ t, f t ∂μ - ∫ t, f t ∂volume.withDensity fun t =>
-    ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖) (hc hM _ _)
+  exact congrArg (fun μ : Measure ℝ => ‖∫ t, f t ∂μ - ∫ t, f t ∂semicircleReal 0 1‖) (hc hM _ _)
 
 end ProbabilityTheory

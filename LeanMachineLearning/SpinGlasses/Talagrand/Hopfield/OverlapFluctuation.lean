@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedMeanFluctuation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.TiltedMeanFluctuation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PressureFluctuation
 
@@ -24,9 +24,9 @@ The proof has two parts.
   because it is the difference of two pressures of that lemma
   (`integral_cgf_restricted_sub_pow_le`).
 * The rest holds for any random measure
-  (`ForMathlib/Probability/Moments/TiltedMeanFluctuation.lean`). The curvature of `φ` is the tilted
-  variance, bounded on the event by (4.129) and everywhere by `4 N M²`, which gives (4.133), and
-  Lemma 4.5.2 bounds the fluctuations of `φ'(0) = ⟨g⟩*`
+  (`ForMathlib/Probability/Moments/Tilted/TiltedMeanFluctuation.lean`). The curvature of `φ` is the
+  tilted variance, bounded on the event by (4.129) and everywhere by `4 N M²`, which gives (4.133),
+  and Lemma 4.5.2 bounds the fluctuations of `φ'(0) = ⟨g⟩*`
   (`ProbabilityTheory.integral_mean_sub_pow_le_sqrt_pow`). The moment of `g` around `E ⟨g⟩*` splits
   into the Gibbs fluctuation, which is (4.129) at `λ = 0` on the event, and the disorder fluctuation
   (`ProbabilityTheory.integral_integral_sub_pow_le_sqrt_pow`).
