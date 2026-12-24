@@ -105,6 +105,22 @@ functions (`IntegrationByParts/LocallyLipschitz`).
 * `K(q) = E[f(x) f(y)]` for Cho–Saul closed forms of `sign` and ReLU: not stated.
 * The capacity statement itself (Chapters 4, 5) is a replica computation.
 
+## Chapter 7 (Hebbian committee machines)
+
+**Done:** the sequential limit (`Optimization/StorageCapacity/HebbianCommittee`): Gaussian
+crosstalks for fixed width with a.e. continuous activation; Gaussian internal field and the margin
+probability (7.9) as the width grows, for `g ∈ L⁴` of the Gaussian. Generic parts: the shifted
+Gaussian mean to second order and the CLT with slightly shifted arguments
+(`Gaussian/LocalShiftCLT`).
+
+**Open:**
+* Joint limits with `K = O(N)` (the thesis asserts they agree): needs a Berry–Esseen bound that is
+  uniform in the number of branches.
+* The reduction from the random patterns to independent Rademacher variables is stated in the
+  blueprint, not formalized.
+* The perceptron (7.10) alone is the classical CLT and has no separate statement.
+* `L⁴` could be lowered to uniform integrability of the shifted squares; no caller needs it.
+
 ## Duplicates and generalizations (to do)
 
 Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
