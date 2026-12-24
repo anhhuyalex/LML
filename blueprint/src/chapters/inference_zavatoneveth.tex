@@ -1036,6 +1036,68 @@ and leaves a rigorous analysis open; no such condition is needed. The two cell c
 the scalar case. Not covered: the non-negativity constraints, the components of $g$ invisible to
 $q$, and the passage from linear to nonlinear stability.
 
+\begin{remark}[Sign in the sentence after (I.63): cosmetic]
+\label{rem:zv:errorEigenvalueSign}
+\textbf{Severity: cosmetic.} The thesis says that the eigenvalues (I.63) ``always have strictly
+positive real part''. Their real part is strictly negative, which is what stability means and what
+Theorem~\ref{thm:zv:dampedStability} proves. \textbf{Fix:} replace ``positive'' by ``negative''.
+\end{remark}
+
+\section{The circuit with a spike and slab prior (Appendix I.5)}
+
+\begin{theorem}[Soft thresholding gives a spike and slab law; (I.89)--(I.92)]
+\label{thm:zv:spikeAndSlab}
+\lean{map_abs_laplaceMeasure, map_max_sub_expMeasure, map_max_abs_sub_laplaceMeasure,
+  map_pi_withDensity_max_abs_sub}
+\leanok
+Let $U$ have the Laplace density $\tfrac{\lambda}{2}e^{-\lambda|u|}$, let $0<\varpi\le1$,
+$u_0=-\log\varpi/\lambda$ and $c=(|U|-u_0)_+$. Then
+$c\sim(1-\varpi)\delta_0+\varpi\operatorname{Exp}(\lambda)$. For independent coordinates and any
+likelihood $L$, the law with density proportional to $L(c(u))e^{-\lambda\|u\|_1}$ is mapped by
+$c$ to the posterior proportional to $L(c)$ times the spike and slab prior.
+\end{theorem}
+\begin{proof}
+\leanok
+$|U|$ is exponential of rate $\lambda$. It falls below $u_0$ with probability $1-\varpi$, and by
+memorylessness its excess over $u_0$ is again exponential. The posterior statement is the change
+of variables for a density that depends on $u$ through $c(u)$.
+\end{proof}
+
+This is the exact statement behind the thesis's appeal to Fang et al.: a sampler whose stationary
+density in $u$ is $\propto L(c(u))e^{-\lambda\|u\|_1}$ samples the spike and slab posterior in $c$.
+The convergence of the Langevin dynamics to that density is not formalized.
+
+\begin{theorem}[Drift of the sampler in $u$]
+\label{thm:zv:spikeDrift}
+\lean{hasDerivAt_comp_max_abs_sub_sub_mul_abs}
+\leanok
+For $u\ne0$ and $|u|\ne u_0$,
+\[\frac{d}{du}\Big(\ell\big((|u|-u_0)_+\big)-\lambda|u|\Big)
+  =\ell'(c)\,\Theta(|u|-u_0)\operatorname{sign}(u)-\lambda\operatorname{sign}(u).\]
+\end{theorem}
+\begin{proof}
+\leanok
+Chain rule on $|u|>u_0$; on $|u|<u_0$ the first term is constant.
+\end{proof}
+
+\begin{remark}[(I.93)--(I.100) miss a factor $\operatorname{sign}(u)$: serious for this extension]
+\label{rem:zv:errorSpikeDrift}
+\textbf{Severity: serious, confined to Appendix I.5.} The drift (I.93) multiplies the likelihood
+gradient by $\Theta(|u|-u_0)$ only. By Theorem~\ref{thm:zv:spikeDrift} the gradient of the log
+density also carries $\operatorname{sign}(u)$. Without it the likelihood pushes a negative $u_i$
+towards zero exactly when more of odour $i$ is needed, and the stationary law is not the claimed
+posterior. \textbf{Fix:} multiply the likelihood term in (I.93), (I.94), (I.96) and (I.100), and
+the weight (I.98), by $\operatorname{sign}(u)$. The main results of the chapter do not use this
+appendix.
+\end{remark}
+
+\begin{remark}[Missing normalisations in (I.4) and (I.89): cosmetic]
+\label{rem:zv:errorNormalisation}
+\textbf{Severity: cosmetic.} The density (I.4) lacks the factor $\lambda^{\alpha}$ for each
+coordinate, and the slab in (I.89) is $\varpi e^{-\lambda c}$ where the density is
+$\varpi\lambda e^{-\lambda c}$. Gradients of log densities are not affected.
+\end{remark}
+
 \section{Spiking networks that sample (Appendices H.2 and H.3.1)}
 
 The rates $r\in\mathbb R^{n_n}$ encode the estimate $z=\Gamma r$ of the signal $\theta$. Let
@@ -1107,8 +1169,98 @@ The derivative of $-e^{-sa}xe^{-sb}$ is the integrand. For the matrices, $a\Sigm
 \end{proof}
 
 The left side is the covariance at time $t$ of $dz=-az\,dt+\sqrt{2D}\,dW$ from $z_0=0$, for any
-$S$ and with no normality of $a$; the existence of the process is not formalized. With $S=0$,
-$D=1$ this is (H.97), and with $D=\Sigma$, $S=0$ it is (H.104).
+$S$ and with no normality of $a$; the process itself is constructed in
+Theorem~\ref{thm:zv:langevinCovariance}. With $S=0$, $D=1$ this is (H.97), and with $D=\Sigma$,
+$S=0$ it is (H.104).
+
+\begin{lemma}[Wiener integrals against a vector Brownian motion]
+\label{lem:zv:vectorWiener}
+\lean{ProbabilityTheory.IsPreBrownianReal.wienerIntegral_mem_of_isClosed,
+  TauCeti.Probability.inner_timeMeasureExtendLp_of_ae_eq,
+  TauCeti.Probability.IsPreBrownianVector.inner_wienerIntegral_of_ne,
+  TauCeti.Probability.IsPreBrownianVector.isGaussianProcess_sum_wienerIntegral,
+  TauCeti.Probability.IsPreBrownianVector.integral_sum_wienerIntegral,
+  TauCeti.Probability.IsPreBrownianVector.covariance_sum_wienerIntegral}
+\leanok
+Let $(B_k)$ be independent Brownian motions and $f_{ak}\in L^2(0,T_a]$ deterministic. The sums
+$X_a=\sum_k\int_0^{T_a}f_{ak}\,dB_k$ form a centred Gaussian family, and
+\[\operatorname{cov}(X_a,X_b)=\sum_k\int_0^{\min(T_a,T_b)}f_{ak}(s)f_{bk}(s)\,ds.\]
+This is classical; it is built here on the scalar Wiener integral of Tau Ceti.
+\end{lemma}
+\begin{proof}
+\leanok
+Every Wiener integral lies in the closed span of its Brownian motion, so all $X_a$ lie in the
+closed span of the jointly Gaussian family $(B_k(t))_{k,t}$. For $k\ne l$ the two closed spans are
+orthogonal, and for $k=l$ the integral is an isometry.
+\end{proof}
+
+\begin{theorem}[Two-time Sylvester identity]
+\label{thm:zv:twoTimeSylvester}
+\uses{thm:zv:sylvester}
+\lean{intervalIntegral_exp_sub_smul_neg_mul_mul_exp_sub_smul_neg,
+  Complex.intervalIntegral_exp_neg_mul_sub_mul_exp_neg_mul_sub,
+  Matrix.two_smul_intervalIntegral_exp_mul_mul_exp_transpose}
+\leanok
+In a real Banach algebra,
+\[\int_0^{t'}e^{-(t-s)a}(ax+xb)e^{-(t'-s)b}\,ds=e^{-(t-t')a}\big(x-e^{-t'a}xe^{-t'b}\big).\]
+In particular, if $AC+CA^\top=2D$ then
+$2\int_0^{t'}e^{-(t-s)A}De^{-(t'-s)A^\top}ds=e^{-(t-t')A}\big(C-e^{-t'A}Ce^{-t'A^\top}\big)$, and
+for complex numbers with $\lambda+\mu\ne0$,
+\[\int_0^{t'}e^{-\lambda(t-s)}e^{-\mu(t'-s)}\,ds
+  =\frac{e^{-\lambda(t-t')}-e^{-\lambda t-\mu t'}}{\lambda+\mu}.\]
+\end{theorem}
+\begin{proof}
+\leanok
+Split $e^{-(t-s)a}=e^{-(t-t')a}e^{-(t'-s)a}$, substitute $u=t'-s$ and apply
+Theorem~\ref{thm:zv:sylvester}.
+\end{proof}
+
+\begin{theorem}[The linear Langevin process and its covariance; (H.81)--(H.83)]
+\label{thm:zv:langevinCovariance}
+\uses{lem:zv:vectorWiener, thm:zv:twoTimeSylvester}
+\lean{TauCeti.Probability.IsPreBrownianVector.covariance_langevin,
+  TauCeti.Probability.IsPreBrownianVector.covariance_langevin_lyapunov,
+  TauCeti.Probability.IsPreBrownianVector.tendsto_covariance_langevin}
+\leanok
+Let $z(t)=\sqrt2\int_0^te^{-(t-s)A}B\,dW(s)$, with any real matrices $A$ and $B$; by
+Lemma~\ref{lem:zv:vectorWiener} it is a centred Gaussian process. Then
+\[\mathbb{E}\,z(t)z(t')^\top
+  =2\int_0^{\min(t,t')}e^{-(t-s)A}BB^\top e^{-(t'-s)A^\top}ds.\]
+If $AC+CA^\top=2BB^\top$ and $t'\le t$, this equals
+$e^{-(t-t')A}\big(C-e^{-t'A}Ce^{-t'A^\top}\big)$, and if moreover $e^{-tA}\to0$, then
+$\mathbb{E}\,z(t+\tau)z(t)^\top\to e^{-\tau A}C$.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:vectorWiener, thm:zv:twoTimeSylvester}
+The first formula is the covariance of Lemma~\ref{lem:zv:vectorWiener}, the second is
+Theorem~\ref{thm:zv:twoTimeSylvester}, and the third follows by letting $t\to\infty$.
+\end{proof}
+
+With $A=(D+S)\Sigma^{-1}$ and $C=\Sigma$ this covers the sampler of Appendix~H.4 for every skew
+part. Taking $A=\Sigma^{-1}$ gives (H.96) and (H.98), taking $A=I$ gives (H.103) and (H.105), and
+taking $A=I+S\Sigma^{-1}$ gives (H.110) and (H.113). The thesis defines $z$ by the integral
+(H.81). That this integral satisfies the differential equation (H.80) is not formalized, since it
+needs a stochastic Fubini theorem.
+
+\begin{remark}[(H.87)--(H.89) lose a complex conjugate: moderate]
+\label{rem:zv:errorNormalDrift}
+\textbf{Severity: moderate.} A real normal matrix $A$ that is not symmetric has non-real
+eigenvalues, and in its unitary eigenbasis $UAU^\dagger=\Lambda$ but
+$UA^\top U^\dagger=\overline{\Lambda}$, not $\Lambda$ as (H.87) states; an example is
+$A=\left(\begin{smallmatrix}1&-1\\1&1\end{smallmatrix}\right)$. Also, $BB^\top$ in (H.89) has to
+be rotated into the eigenbasis. \textbf{Fix:} for $t\ge t'$,
+\[\mathbf{G}(t,t')_{ij}=2\,(UBB^\top U^\dagger)_{ij}\,
+  \frac{e^{-\lambda_i(t-t')}-e^{-\lambda_it-\bar\lambda_jt'}}{\lambda_i+\bar\lambda_j},\]
+which is the scalar identity of Theorem~\ref{thm:zv:twoTimeSylvester} entry by entry. The only
+uses, (H.94) and (H.103), have a symmetric drift and are correct.
+\end{remark}
+
+\begin{remark}[Notation in (H.101) and (H.114): cosmetic]
+\label{rem:zv:errorKLNotation}
+\textbf{Severity: cosmetic.} (H.101) writes $\log\det$ of the number $1-e^{-2t/\sigma_i}$, and
+(H.114) writes $n$ for the dimension $n_p$. \textbf{Fix:} write $\log$ and $n_p$.
+\end{remark}
 
 \begin{theorem}[Kullback--Leibler divergence of Gaussian laws; relaxation of a linear sampler, Eqs.~(H.99), (H.114)]
 \label{thm:zv:gaussianKL}
@@ -1415,6 +1567,52 @@ Sherman--Morrison, then continuity of the resulting rational function at $\rho=1
 
 \textbf{Comparison.} The thesis states these as expansions up to $\mathcal O(1)$. Its argument
 that the rates then vanish at all later times is called heuristic there and is not formalized.
+
+\subsection{Comparisons with other work (Appendix D.6)}
+
+\begin{theorem}[Solution of the linearised recursion of Aitchison]
+\label{thm:zv:aitchison}
+\lean{NeuralNetwork.DeepLinear.eq_smul_of_aitchison_recurrence}
+\leanok
+(Appendix D.6.1, after L. Aitchison, \emph{Why bigger is not always better}, 2020.) Let $d\ge2$,
+$n_\ell\ne0$, and let $K_\ell$, in any real vector space, satisfy $K_0=0$ and the first order
+recursions (D.211)--(D.213) with right hand side $n_d\Delta$. Then for $\ell\le d-1$
+\[
+  K_\ell=n_d\,n_\ell\Big(\sum_{l<\ell}n_{l+1}^{-1}\Big)\Delta .
+\]
+The thesis obtains this from the ansatz (D.214); the statement here also gives uniqueness, and does
+not need $\Delta\ne0$.
+\end{theorem}
+\begin{proof}
+\leanok
+The differences $K_{\ell+1}-(n_{\ell+1}/n_\ell)K_\ell$ are constant in $\ell$ by the intermediate
+recursions, and the two boundary recursions fix the constant.
+\end{proof}
+
+\begin{theorem}[The Li--Sompolinsky root as $\alpha\downarrow0$]
+\label{thm:zv:liSompolinsky}
+\lean{NeuralNetwork.DeepLinear.exists_unique_pos_root_liSompolinsky,
+  NeuralNetwork.DeepLinear.tendsto_root_liSompolinsky}
+\leanok
+(Appendix D.6.2, after Q. Li and H. Sompolinsky, \emph{Statistical mechanics of deep linear neural
+networks}, 2021.) For $0<\alpha<1$, $a\ge0$ and $k\in\mathbb N$ the equation
+$1-\alpha=z-\alpha a/z^k$ has a unique positive root. As $\alpha\downarrow0$ every family of positive
+roots satisfies $z\to1$ and $z^{-k}\sum_{i<\ell}z^i\to\ell$, which is (D.225). Only this limit of
+their result is formalised; their formula (D.220) is not.
+\end{theorem}
+\begin{proof}
+\leanok
+The left side of $z-\alpha a/z^k=1-\alpha$ is increasing in $z$. Its root lies between $1-\alpha$ and
+$1-\alpha+\alpha a/(1-\alpha)^k$.
+\end{proof}
+
+\begin{remark}[Exponents of $\sigma$ in Appendix D.6.2]
+\label{rem:zv:errorSigmaExponent}
+In (D.220) and (D.227) the left side carries $\sigma^{-2(\ell+1)}$; the kernel of layer $\ell$ scales
+as $\sigma^{2\ell}$, so it should be $\sigma^{-2\ell}$. In (D.224) $\sigma^{-2L}$ should be
+$\sigma^{-2(d-1)}$, as in (D.223). Both are cosmetic: at $\sigma=1$ nothing changes, and the limit
+$z_k\to1$ and (D.225) do not depend on the constant.
+\end{remark}
 
 \section{Curvature of shallow network metrics (Appendix J)}
 \label{sec:zv:curvature}
@@ -1847,6 +2045,36 @@ whenever all widths are at least $m$. Not stated in the thesis, which uses the o
 \leanok
 One layer: Marcinkiewicz--Zygmund for the average over the $n$ independent output units. Then
 induction on the depth, adding the fluctuation of each layer to the propagated one.
+\end{proof}
+
+\begin{theorem}[Third cumulants of the kernels]
+\label{thm:zv:thirdCumulants}
+\uses{thm:zv:mixedMoments, thm:zv:kernelConcentration}
+\lean{MeasureTheory.integral_pi_sum_mul_sum_mul_sum,
+  MeasureTheory.integral_add_const_mul_add_const_mul_add_const,
+  MeasureTheory.abs_integral_mul_le_of_integral_pow_four_le,
+  MeasureTheory.abs_integral_mul_mul_sub_integral_le,
+  MeasureTheory.abs_integral_sum_mul_sum_mul_sum_le,
+  NeuralNetwork.DeepLinear.measurePreserving_layer_rows,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_layer_third,
+  NeuralNetwork.DeepLinear.exists_abs_integral_third_mixedLinearLaw_le}
+\leanok
+(Appendix D.3.1.) For each depth $\ell$ and bound $g$ on the diagonal input Gram entries there is
+$B$, independent of the widths, such that all third central mixed moments of the kernel entries of
+layer $\ell$ are at most $B/m^2$ in absolute value whenever all widths are at least $m$. This holds
+for fully connected networks and for any mixing (convolution, skip from the previous layer). The
+thesis says this can be seen by Isserlis' theorem. The fourth cumulant is $O(m^{-2})$ as well, by
+Theorem~\ref{thm:zv:kernelConcentration} and Theorem~\ref{thm:zv:mixedMoments}. Cumulants of order
+five and higher are not bounded here.
+\end{theorem}
+\begin{proof}
+\leanok
+One layer of width $n$ averages $n$ independent output units, so its third central moment is $n^{-2}$
+times that of one unit. For the induction, condition on the previous layer: the third moment about
+the unconditional mean $k$ is the third moment of the fluctuation, plus $n^{-1}$ times the Wishart
+covariance against the deviation $\Delta$ of the conditional mean from $k$, plus
+$\Delta\Delta\Delta$. The mean of $\Delta\Delta\Delta$ is the induction hypothesis; in the middle
+term every mean of a product with one centred factor is $O(1/m)$ by the second and third moments.
 \end{proof}
 
 \begin{theorem}[Large width kernel covariance at every depth]

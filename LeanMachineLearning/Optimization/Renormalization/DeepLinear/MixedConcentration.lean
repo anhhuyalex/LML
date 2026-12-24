@@ -103,23 +103,24 @@ private lemma integral_mul_sub_pow_four_le {S : Matrix (Fin 2) (Fin 2) ℝ} (hS 
     integral_add i0 i1, e0, e1, integral_const, probReal_univ, one_smul] at hb
   linarith
 
-/-- The law of the two output rows of a Gaussian layer at two points of the batch. -/
-private lemma measurePreserving_layer_pair {ι A : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ≥0)
-    (D : A → ι → ℝ) (a b : A) :
-    MeasurePreserving (fun y : A → Fin n → ℝ => fun j => WithLp.toLp 2 fun e => y (![a, b] e) j)
+/-- The output rows of a Gaussian layer at finitely many points `g` of the batch are independent
+centred Gaussian vectors, with covariance the Gram matrix of the inputs at those points. -/
+theorem measurePreserving_layer_rows {ι A κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    {n : ℕ} (Cw : ℝ≥0) (D : A → ι → ℝ) (g : κ → A) :
+    MeasurePreserving (fun y : A → Fin n → ℝ => fun j => WithLp.toLp 2 fun e => y (g e) j)
       ((layerGaussianInit (⟨0, Cw⟩) ι (Fin n)).map
         fun q e => (DenseLayer.ofParams q).preactivation (D e))
       (Measure.pi fun _ : Fin n => multivariateGaussian 0
-        fun e f => (Cw : ℝ) * normalizedGram (D ∘ ![a, b]) e f) := by
-  have hm : Measurable fun y : A → Fin n → ℝ => fun j => WithLp.toLp 2 fun e => y (![a, b] e) j :=
-    Measurable.of_eval fun j => (WithLp.measurable_toLp 2 (Fin 2 → ℝ)).comp
+        fun e f => (Cw : ℝ) * normalizedGram (D ∘ g) e f) := by
+  have hm : Measurable fun y : A → Fin n → ℝ => fun j => WithLp.toLp 2 fun e => y (g e) j :=
+    Measurable.of_eval fun j => (WithLp.measurable_toLp 2 (κ → ℝ)).comp
       (Measurable.of_eval fun e => (measurable_pi_apply j).comp (measurable_pi_apply _))
   have hp : Measurable fun (q : LayerParams ι (Fin n)) e =>
       (DenseLayer.ofParams q).preactivation (D e) :=
     Measurable.of_eval fun _ =>
       DenseLayer.measurable_preactivation.comp (measurable_id.prodMk measurable_const)
   refine ⟨hm, ?_⟩
-  have h := map_preactivation_batch_layerGaussianInit (κ := Fin n) ⟨0, Cw⟩ (D ∘ ![a, b])
+  have h := map_preactivation_batch_layerGaussianInit (κ := Fin n) ⟨0, Cw⟩ (D ∘ g)
   simp only [NNReal.coe_zero, zero_add] at h
   rw [Measure.map_map hm hp, ← h]
   rfl
@@ -186,7 +187,7 @@ theorem integral_normalizedGram_layer_pow_four_le {ι A : Type*} [Fintype ι] {n
   intro μ s
   set S : Matrix (Fin 2) (Fin 2) ℝ := fun e f => (Cw : ℝ) * normalizedGram (D ∘ ![a, b]) e f
   have hS : S.PosSemidef := (normalizedGram_posSemidef _).smul Cw.val_nonneg
-  have hT := measurePreserving_layer_pair (n := n) Cw D a b
+  have hT := measurePreserving_layer_rows (n := n) Cw D ![a, b]
   have hS01 : S 0 1 = (Cw : ℝ) * normalizedGram D a b := rfl
   have h' := integral_map (μ := μ) hT.measurable.aemeasurable
     (f := fun w => ((n : ℝ)⁻¹ * ∑ j, (w j 0 * w j 1 - S 0 1)) ^ 4) (by fun_prop)
@@ -213,7 +214,7 @@ private lemma memLp_eval_layer {ι A : Type*} [Fintype ι] {n : ℕ} (Cw : ℝ�
     ((memLp_id_gaussianReal' 8 (by simp)).comp_measurePreserving
       (measurePreserving_eval_multivariateGaussian (μ := 0) hS (i := 0))).comp_measurePreserving
         (measurePreserving_eval (fun _ : Fin n => multivariateGaussian 0 _) j)
-  exact h.comp_measurePreserving (measurePreserving_layer_pair Cw D a a)
+  exact h.comp_measurePreserving (measurePreserving_layer_rows Cw D ![a, a])
 
 /-- The fourth power of a diagonal kernel entry of one layer. -/
 theorem integral_normalizedGram_self_pow_four_layer_le {ι A : Type*} [Fintype ι] {n : ℕ}
@@ -231,7 +232,7 @@ theorem integral_normalizedGram_self_pow_four_layer_le {ι A : Type*} [Fintype �
     have hS : S.PosSemidef := (normalizedGram_posSemidef _).smul Cw.val_nonneg
     obtain ⟨i8, e8⟩ := integral_pow_eight_eval hS 0
     have hT := (measurePreserving_eval (fun _ : Fin n => multivariateGaussian 0 S) j).comp
-      (measurePreserving_layer_pair Cw D a a)
+      (measurePreserving_layer_rows Cw D ![a, a])
     refine ⟨hT.integrable_comp_of_integrable i8, ?_⟩
     have h := integral_map (μ := μ) hT.measurable.aemeasurable
       (f := fun u : EuclideanSpace ℝ (Fin 2) => u 0 ^ 8) (by fun_prop)
