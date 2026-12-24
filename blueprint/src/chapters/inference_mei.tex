@@ -380,6 +380,51 @@ by stability of the iteration.
   not formalized.
 \end{remark}
 
+\begin{theorem}[Approximate solutions of the lasso]\label{thm:mei:lasso-stability}
+  \lean{norm_le_of_lasso_objective_le}
+  \leanok
+  [after Bayati--Montanari 2012, Lemma 3.1] Let $f(b) = \tfrac12\|y - Ab\|^2 + \lambda\|b\|_1$ with
+  $\lambda > 0$, let $v$ be a subgradient of $\|\cdot\|_1$ at $x$, and let $r$ satisfy
+  $f(x + r) \le f(x)$ and $\langle \lambda v - A^\top(y - Ax), r\rangle \ge -\varepsilon\|r\|$.
+  Assume $\|Aw\| \le L\|w\|$ for all $w$, and $\|Aw\| \ge c\|w\|$ with $c > 0$ whenever $w$ is
+  supported on $\{i : |v_i| \ge 1 - \kappa\}$ and at most $k \ge 1$ further coordinates, where
+  $\kappa > 0$. If $2(L + c)\,\varepsilon \le c\,\lambda\kappa\sqrt k$, then
+  \[
+    \|r\| \le \frac{8\varepsilon}{c^2}.
+  \]
+\end{theorem}
+
+\begin{proof}
+  \leanok
+  Put $S = \{i : |v_i| \ge 1 - \kappa\}$. Then
+  \begin{align*}
+    0 &\ge f(x + r) - f(x) && \text{(assumption)}\\
+    &= \lambda \sum_i \big(|x_i + r_i| - |x_i| - v_i r_i\big) + \tfrac12 \|Ar\|^2
+      + \langle \lambda v - A^\top(y - Ax), r\rangle && \text{(expanding the square)}.
+  \end{align*}
+  Each summand is nonnegative, and it is at least $\kappa|r_i|$ for $i \notin S$, where $x_i = 0$.
+  Hence $\|Ar\|^2 \le 2\varepsilon\|r\|$ and $\lambda\kappa\|r_{S^c}\|_1 \le \varepsilon\|r\|$. Let
+  $T$ be the $k$ largest coordinates of $r$ off $S$ and $u$ the restriction of $r$ to the complement
+  of $S \cup T$. Stechkin's inequality gives $\|u\| \le \|r_{S^c}\|_1 / \sqrt k$, and $r - u$ is
+  supported on $S \cup T$, so
+  \begin{align*}
+    c\|r\| &\le c\|r - u\| + c\|u\| && \text{(triangle inequality)}\\
+    &\le \|Ar\| + (L + c)\|u\| && \text{(lower bound on } A \text{ at } r - u)\\
+    &\le \|Ar\| + \tfrac c2 \|r\| && \text{(smallness of } \varepsilon).
+  \end{align*}
+  Therefore $(c\|r\|/2)^2 \le \|Ar\|^2 \le 2\varepsilon\|r\|$.
+\end{proof}
+
+\begin{remark}[Comparison with Lemma 3.1 of Bayati--Montanari]\label{rem:mei:lasso-stability}
+  \uses{thm:mei:lasso-stability}
+  Their lemma assumes a bound $\|r\| \le c_1\sqrt N$ and concludes $\|r\| \le \sqrt N\,\xi(\varepsilon)$
+  with $\xi(\varepsilon) \to 0$, using the singular vectors of $A$. The statement above needs no a
+  priori bound and is linear in $\varepsilon$. In their normalization $\varepsilon$ and $\sqrt k$
+  both scale as $\sqrt N$, so the smallness condition does not depend on the dimension. To apply it
+  to the iterates of approximate message passing one needs the restricted lower bound for Gaussian
+  matrices and the convergence of consecutive iterates, neither of which is formalized here.
+\end{remark}
+
 \begin{remark}[Approximate message passing]\label{rem:mei:amp}
   \lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz}
   \leanok

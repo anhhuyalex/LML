@@ -78,6 +78,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     `continuousOn_of_strictAntiOn_apply_eq` (`ParametricRoot.lean`) and
     `integral_sq_softThreshold_mul_add_mul_sub`. Kept on `ℝ`: the signal, which is a coordinate
     of the unknown vector; kept Gaussian: the noise, which enters through Mills' inequality.
+21. [x] Lasso stability (`LassoStability.lean`). Kept: coordinates `EuclideanSpace ℝ ι`, because the
+    `ℓ¹` norm needs them; the codomain is any real inner product space. Reuses Tau Ceti's
+    `restrictedLpNorm_compl_le` and `exists_card_eq_and_forall_abs_le`.
 
 ## Kept specific, and why
 
@@ -100,8 +103,11 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   object is state evolution (Lecture 22), which is covered.
 * **Bayati–Montanari LASSO risk** (Lectures 1, 12, 19): state evolution of the lasso iteration
   (`tendsto_measureReal_csAmp_softThreshold`) and the fact that its fixed points solve the lasso
-  (`isLassoSolution_iff_eq_softThreshold_of_residual`) are done. Missing: the convergence of the
-  iterates to the minimizer. Possible next project; the alternative route is the
+  (`isLassoSolution_iff_eq_softThreshold_of_residual`) are done, and so is the deterministic
+  stability step (`norm_le_of_lasso_objective_le`, a sharper form of Lemma 3.1). Missing for the
+  convergence of the iterates to the minimizer: the lower bound on Gaussian matrices restricted to
+  the nearly saturated coordinates (their Lemmas 3.2–3.4) and `‖x^{t+1} − x^t‖ → 0` (two-time
+  state evolution, their Theorem 4.2). Possible next project; the alternative route is the
   CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`. The calibration of the
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done
   (`exists_softThreshold_stateEvolution_calibration`); uniqueness of `α` follows in the source from
