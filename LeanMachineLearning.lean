@@ -1487,6 +1487,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Sa
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeClassicalLimit
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeProportional
+public import LeanMachineLearning.Optimization.LinearRegression.RidgeRates
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeStateEvolution
 public import LeanMachineLearning.Optimization.NTK
 public import LeanMachineLearning.Optimization.NTK.Basic
