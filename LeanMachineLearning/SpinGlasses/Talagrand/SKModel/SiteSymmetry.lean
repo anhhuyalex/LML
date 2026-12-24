@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
 
 /-!
@@ -33,6 +34,9 @@ invariance of the field term, this is the symmetry between sites used in Proposi
 * `SpinGlasses.sk_replica_site_perm`: the disorder average of an observable of `R` replicas is
   unchanged when the sites of all replicas are relabelled by a common permutation.
 * `SpinGlasses.sk_covariance_pow_site_perm`: the same for powers of a Gibbs covariance.
+* `SpinGlasses.sk_replica_avg_site_mean`, `SpinGlasses.sk_overlap_mul_eq_last_site_of_perm`: in the
+  average of a site mean against a site-symmetric observable, the mean may be replaced by its value
+  at the last site.
 
 ## References
 
@@ -248,5 +252,65 @@ theorem sk_covariance_pow_site_perm (N k : ℕ) (β h : ℝ) (pm : Equiv.Perm (F
       ((ρ ⟨2 * w.val, by omega⟩ i : ℝ) - (ρ ⟨2 * w.val + 1, by omega⟩ i : ℝ)) *
       ((ρ ⟨2 * w.val, by omega⟩ j : ℝ) - (ρ ⟨2 * w.val + 1, by omega⟩ j : ℝ))
   exact sk_replica_site_perm N β h pm Θ
+
+section ReplicaAverage
+
+variable (N n : ℕ) (β h q : ℝ)
+  (ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ)
+  (hν : skReplicaAverage% N β h ν n)
+
+include hν in
+/-- **Symmetry between sites (Talagrand, Eq. (1.309)), for an arbitrary one-site observable.**
+If `H` is invariant under relabelling the sites, the site average of a one-site observable `ξ`
+of the spins of the `n` replicas, multiplied by `H`, has the same average as the last site. -/
+theorem sk_replica_avg_site_mean (ξ : (Fin n → ℤˣ) → ℝ) (H : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
+    (hH : ∀ (pm : Equiv.Perm (Fin (N + 1))) σ, H (fun r i => σ r (pm i)) = H σ) :
+    ν (fun σ => ((N + 1 : ℝ)⁻¹ * ∑ s : Fin (N + 1), ξ (fun r => σ r s)) * H σ) =
+      ν (fun σ => ξ (fun r => σ r (Fin.last N)) * H σ) := by
+  obtain ⟨-, hsmul, -, -⟩ := sk_replica_avg_calculus N n β h ν hν
+  have hs : ∀ s : Fin (N + 1), ν (fun σ => ξ (fun r => σ r s) * H σ) =
+      ν (fun σ => ξ (fun r => σ r (Fin.last N)) * H σ) := fun s => by
+    have key := sk_replica_site_perm (R := Fin n) N β h (Equiv.swap s (Fin.last N))
+      (fun σ : Fin n → Fin (N + 1) → ℤˣ => ξ (fun r => σ r (Fin.last N)) * H σ)
+    simp only [hH, Equiv.swap_apply_right] at key
+    rw [hν, hν]
+    exact key
+  have hsum := sk_replica_avg_finset_sum N n β h ν hν (Finset.univ : Finset (Fin (N + 1)))
+    (fun _ => (1 : ℝ)) (fun s σ => ξ (fun r => σ r s) * H σ)
+  simp only [one_mul] at hsum
+  have h1 : (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
+      ((N + 1 : ℝ)⁻¹ * ∑ s : Fin (N + 1), ξ (fun r => σ r s)) * H σ) =
+      fun σ => (N + 1 : ℝ)⁻¹ * ∑ s : Fin (N + 1), ξ (fun r => σ r s) * H σ := by
+    funext σ
+    rw [mul_assoc, Finset.sum_mul]
+  rw [h1, sk_replica_avg_smul N n β h ν hν, hsum]
+  simp only [hs, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  field_simp
+
+include hν in
+/-- **Site symmetry for a product of an overlap with a site-symmetric observable** (Eq. (1.240)
+in its general form): if `Ψ` is invariant under permutations of the sites, then
+`ν((R_{xy} - q) Ψ) = ν((ε_xε_y - q) Ψ)` where `ε` is the last spin. -/
+theorem sk_overlap_mul_eq_last_site_of_perm (x y : Fin n)
+    (Ψ : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
+    (hΨ : ∀ (pm : Equiv.Perm (Fin (N + 1))) σ, Ψ (fun r i => σ r (pm i)) = Ψ σ) :
+    ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ x i : ℝ)) ⬝ᵥ
+        fun i : Fin (N + 1) => (σ y i : ℝ)) - q) * Ψ σ) =
+      ν (fun σ => (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) * Ψ σ) := by
+  have key := sk_replica_avg_site_mean N n β h ν hν
+    (fun c : Fin n → ℤˣ => ((c x : ℤˣ) : ℝ) * ((c y : ℤˣ) : ℝ) - q) Ψ hΨ
+  have hpt : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
+      (N + 1 : ℝ)⁻¹ * ∑ s : Fin (N + 1), (((σ x s : ℤˣ) : ℝ) * ((σ y s : ℤˣ) : ℝ) - q) =
+        (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ x i : ℝ)) ⬝ᵥ
+          fun i : Fin (N + 1) => (σ y i : ℝ)) - q := fun σ => by
+    have hM : (N + 1 : ℝ) ≠ 0 := by positivity
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, dotProduct]
+    push_cast
+    field_simp
+  simpa only [hpt] using key
+
+end ReplicaAverage
 
 end SpinGlasses

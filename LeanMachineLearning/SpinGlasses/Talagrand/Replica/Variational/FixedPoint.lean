@@ -136,11 +136,11 @@ theorem skReplica_ratio_neg_beta (n : ℕ) (β h q : ℝ) :
           tanh (β * z * Real.sqrt q + h) ^ 2 ∂(gaussianReal 0 1)) /
         (∫ z : ℝ, cosh (β * z * Real.sqrt q + h) ^ n ∂(gaussianReal 0 1)) := by
   refine congrArg₂ (fun a b : ℝ => a / b) ?_ ?_
-  · simpa only [mul_neg, neg_mul] using integral_neg_gaussianReal
+  · simpa only [mul_neg, neg_mul] using integral_neg_eq_self
       (fun z : ℝ => cosh (β * z * Real.sqrt q + h) ^ n *
-        tanh (β * z * Real.sqrt q + h) ^ 2)
-  · simpa only [mul_neg, neg_mul] using integral_neg_gaussianReal
-      (fun z : ℝ => cosh (β * z * Real.sqrt q + h) ^ n)
+        tanh (β * z * Real.sqrt q + h) ^ 2) (gaussianReal 0 1)
+  · simpa only [mul_neg, neg_mul] using integral_neg_eq_self
+      (fun z : ℝ => cosh (β * z * Real.sqrt q + h) ^ n) (gaussianReal 0 1)
 
 theorem skReplica_ratio_q_zero (n : ℕ) (β h : ℝ) :
     (∫ z : ℝ, cosh (β * z * Real.sqrt 0 + h) ^ n *

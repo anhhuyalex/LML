@@ -145,7 +145,7 @@ theorem abs_fixedPointMap_sub_le (h w₁ w₂ : ℝ) :
     rw [Real.sqrt_sq_eq_abs]
     rcases abs_choice w with hw | hw
     · simp only [hw, add_comm h]
-    · rw [← integral_neg_gaussianReal]
+    · rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
       simp only [hw, neg_mul_neg, add_comm h]
   have h1 := abs_integral_comp_sqrt_mul_gaussianReal_sub_le (F := fun y => Real.tanh y ^ 2)
     Real.hasDerivAt_tanh_sq Real.hasDerivAt_tanh_sq_deriv Real.abs_tanh_sq_second_deriv_le

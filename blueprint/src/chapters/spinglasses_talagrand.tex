@@ -1957,7 +1957,7 @@ The book gives no formal statement in Section~1.5 (``we shall never need a forma
 \end{remark}
 
 \begin{lemma}[Replica computation for centered correlations]\label{lem:sg-tal:decorr-det}
-  \lean{TauCeti.sum_mul_const_of_sum_eq_one, Weights.sq_sum_mul_eq, Weights.sq_sum_mul_le_sum_mul_sq, Weights.sum_smul_sub_avg, Weights.sum_sum_mul_centered, Weights.abs_sum_mul_le, Weights.sq_sum_sum_mul_le, sum_piFinSucc_mul_prod, SpinGlasses.sum_sq_avg_tuple, SpinGlasses.sum_mul_inv_mul_sum, SpinGlasses.sum_mul_overlap_sub, SpinGlasses.centered_overlap_eq, Weights.sum_mul_mul_const, Weights.sum_mul_mul_const_left, SpinGlasses.sum_sum_sq_decoupled_le, SpinGlasses.sum_sum_sq_centered_overlap_le, SpinGlasses.abs_inv_mul_dotProduct_le_one, SpinGlasses.sum_sq_avg_centered_monomial_le}
+  \lean{TauCeti.sum_mul_const_of_sum_eq_one, Weights.sq_sum_mul_eq, Weights.sq_sum_mul_le_sum_mul_sq, Weights.sum_smul_sub_avg, Weights.sum_sum_mul_centered, Weights.abs_sum_mul_le, Weights.sq_sum_sum_mul_le, sum_piFinSucc_mul_prod, SpinGlasses.sum_sq_avg_tuple, SpinGlasses.sum_mul_inv_mul_sum, SpinGlasses.sum_mul_overlap_sub, SpinGlasses.centered_overlap_eq, Weights.sum_mul_mul_const, Weights.sum_mul_mul_const_left, SpinGlasses.sum_sum_sq_decoupled_le, SpinGlasses.sum_sum_sq_centered_overlap_le, SpinGlasses.abs_inv_mul_dotProduct_le_one, SpinGlasses.sum_mul_mul_pow_le, SpinGlasses.sum_sq_avg_centered_monomial_le}
   \leanok
 \talsource{proof of Proposition~1.4.14, Eqs.~(1.129)--(1.131)}
 Let $\alpha$ be a finite set, $N\ge1$, $\xi_1,\dots,\xi_N:\alpha\to[-1,1]$, and $w$ a probability vector on $\alpha$. Write $\langle f\rangle=\sum_a w_af(a)$, $R(a,b)=N^{-1}\sum_{i\le N}\xi_i(a)\xi_i(b)$ and $\dot\xi_i=\xi_i-\langle\xi_i\rangle$. For every $q\in[-1,1]$ and $k\ge0$,
@@ -1977,7 +1977,7 @@ Write $\langle\!\langle\cdot\rangle\!\rangle$ for the average over replicas $1,2
 \[
 N^{k+1}\langle\!\langle b\,R^k\rangle\!\rangle=N^{k+1}\langle\!\langle b\,(R^k-q^k)\rangle\!\rangle .
 \]
-\emph{Step 3 (Lipschitz bound).} For $|x|,|y|\le1$, $|x^k-y^k|\le k|x-y|$, and $|ab|\le2a^2+\frac18b^2$ (AM--GM); with $a=R-q$,
+\emph{Step 3 (Lipschitz bound).} This step holds for every probability vector and all functions $b,R$ with $\langle\!\langle b\rangle\!\rangle=0$ and $|R|\le1$ (\texttt{sum\_mul\_mul\_pow\_le}). For $|x|,|y|\le1$, $|x^k-y^k|\le k|x-y|$, and $|ab|\le2a^2+\frac18b^2$ (AM--GM); with $a=R-q$,
 \[
 N^{k+1}\big|\langle\!\langle b\,(R^k-q^k)\rangle\!\rangle\big|\le kN^{k+1}\langle\!\langle|b|\,|R-q|\rangle\!\rangle\le kN^{k+1}\Big(2\langle(R_{1,2}-q)^2\rangle+\tfrac18\langle\!\langle b^2\rangle\!\rangle\Big).
 \]
@@ -2004,6 +2004,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/SpinDecorrelation/SpinDecorrelation.
         SpinGlasses.spinDecorrConst,
         SpinGlasses.spinDecorrConst_nonneg,
         SpinGlasses.spinDecorrConst_mono,
+        SpinGlasses.sq_avg_prod_succ_sub_le,
         SpinGlasses.integral_sq_prod_sub_prod_le,
         SpinGlasses.integral_sq_prod_sub_prod_le_finset}
   \leanok
@@ -2028,7 +2029,7 @@ T(u)\le4k(k+1)^{k+1}\,\nu\big((R_{1,2}-q)^2\big).
 \[
 \Big\langle\prod_{l=0}^k\xi_{u_l}\Big\rangle-\prod_{l=0}^k\langle\xi_{u_l}\rangle=\big\langle\dot\xi_{u_0}\xi_{u_1}\cdots\xi_{u_k}\big\rangle+\langle\xi_{u_0}\rangle\Big(\Big\langle\prod_{l\ge1}\xi_{u_l}\Big\rangle-\prod_{l\ge1}\langle\xi_{u_l}\rangle\Big).
 \]
-Since $|\langle\xi_{u_0}\rangle|\le1$ and $(x+y)^2\le2x^2+2y^2$, squaring and taking $\mathbb E$ gives
+Since $|\langle\xi_{u_0}\rangle|\le1$ and $(x+y)^2\le2x^2+2y^2$ (\texttt{sq\_avg\_prod\_succ\_sub\_le}, for every probability vector), squaring and taking $\mathbb E$ gives
 \[
 \mathbb E\Big(\cdots\Big)^2\le2\cdot4k(k+1)^{k+1}\nu\big((R_{1,2}-q)^2\big)+2K(k)\,\nu\big((R_{1,2}-q)^2\big)=K(k+1)\,\nu\big((R_{1,2}-q)^2\big).
 \]
@@ -2208,11 +2209,13 @@ Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolatio
         MeasureTheory.integral_pi_fin_two_mul_fun,
         SpinGlasses.continuous_integral_comp_add_mul,
         MeasureTheory.integral_sq_sub,
+        SpinGlasses.integral_sq_sum_smoothing_le,
         SpinGlasses.integral_sq_sub_le,
+        SpinGlasses.integral_sum_sum_abs_le_sqrt,
         SpinGlasses.sk_random_projection_le}
   \leanok
 \talsource{Section~1.5, Eqs.~(1.135)--(1.139), main statement Eq.~(1.138)}
-Let $\alpha$ be finite, $x_a\in\mathbb R^N$ for $a\in\alpha$ ($N\ge1$), $w$ a probability vector on $\alpha$, $\mathbf b=\sum_aw_ax_a$ the barycenter, $0\le q\le\rho$, and $f\in C^2(\mathbb R)$ with $|f|\le M_0$, $|f'|\le M_1$, $|f''|\le M_2$. Let $\mathbf g\sim\mathcal N(0,I_N)$ and $\xi\sim\mathcal N(0,1)$ independent, and
+Let $\alpha$ be finite, $x_a\in\mathbb R^N$ for $a\in\alpha$, $w$ a probability vector on $\alpha$, $\mathbf b=\sum_aw_ax_a$ the barycenter, $0\le q\le\rho$, and $f\in C^2(\mathbb R)$ with $|f|\le M_0$, $|f'|\le M_1$, $|f''|\le M_2$. Let $\mathbf g\sim\mathcal N(0,I_N)$ and $\xi\sim\mathcal N(0,1)$ independent, and
 \[
 U=\sum_aw_af\Big(\frac{\mathbf g\cdot x_a}{\sqrt N}\Big),\qquad V=\mathbb{E}_\xi f\Big(\frac{\mathbf g\cdot\mathbf b}{\sqrt N}+\xi\sqrt{\rho-q}\Big).
 \]
@@ -2220,7 +2223,7 @@ Then (Eq.~(1.138), quantitative form)
 \[
 \mathbb{E}_{\mathbf g}(U-V)^2\le2\,(2M_1^2+M_0M_2)\Big(\sum_{a,a'}w_aw_{a'}\Big|\frac{x_a\cdot x_{a'}}N-q\Big|+\sum_aw_a\Big|\frac{\|x_a\|^2}N-\rho\Big|\Big).
 \]
-For the SK model with $\beta^2<1/4$ and $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$ (so $\rho=1$, $x_\sigma=\sigma$), the same quantities with $\mathbf g$ also averaged over the disorder satisfy
+For the SK model with $N\ge1$, $\beta^2<1/4$ and $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$ (so $\rho=1$, $x_\sigma=\sigma$), the same quantities with $\mathbf g$ also averaged over the disorder satisfy
 \[
 \mathbb{E}\,\mathbb{E}_{\mathbf g}(U-V)^2\le2\,(2M_1^2+M_0M_2)\sqrt{\frac{K_{\mathrm{ov}}}N}.
 \]
@@ -2266,8 +2269,12 @@ The deviations in the table are controlled by $S$ and $D$ because $\|\mathbf b\|
 \[
 \mathbb{E}\,\langle|R_{1,2}-q|\rangle\le\mathbb{E}\,\langle(R_{1,2}-q)^2\rangle^{1/2}\le\big(\mathbb{E}\,\langle(R_{1,2}-q)^2\rangle\big)^{1/2}\le\sqrt{K_{\mathrm{ov}}/N}
 \]
-by Theorem~\ref{thm:sg-tal:sk-correlation-decay}.
-\emph{Formalization note.} The bound is linear, not quadratic, in the overlap deviation, so the rate is $N^{-1/2}$; $f$ must be $C^2$ with $f,f',f''$ bounded. The identification of the barycenter vector with the magnetizations $(\langle\sigma_i\rangle)_i$ is used in the SK statement.
+by Theorem~\ref{thm:sg-tal:sk-correlation-decay}. The first two inequalities hold for every random probability vector and every bounded function of two configurations (\texttt{integral\_sum\_sum\_abs\_le\_sqrt}).
+\emph{Formalization note.} Steps~1--3 are one statement in Lean, \texttt{integral\_sq\_sum\_smoothing\_le}: for weights $v_p$ with $\sum_pv_p=0$, vectors $u_p\in\mathbb R^N$ and scalars $s_p$,
+\[
+\mathbb E_{\mathbf g}\Big(\sum_pv_p\,\mathbb E_\xi f(u_p\cdot\mathbf g+s_p\xi)\Big)^2\le M_1^2\sum_{p,p'}|v_pv_{p'}|\,|u_p\cdot u_{p'}-q|+M_0M_2\Big(\sum_p|v_p|\Big)\sum_p|v_p|\,\big|\|u_p\|^2+s_p^2-\rho\big| .
+\]
+It is applied to the vectors $x_a/\sqrt N$ with weights $w_a$ and $s=0$, and the vector $\mathbf b/\sqrt N$ with weight $-1$ and $s=\sqrt{\rho-q}$. The bound is linear, not quadratic, in the overlap deviation, so the rate is $N^{-1/2}$; $f$ must be $C^2$ with $f,f',f''$ bounded. The identification of the barycenter vector with the magnetizations $(\langle\sigma_i\rangle)_i$ is used in the SK statement.
 Formalized in \texttt{SpinGlasses/Talagrand/SpinDecorrelation/SKRandomProjectionCLT.lean}.
 \end{proof}
 
@@ -3087,13 +3094,13 @@ Marks of added replicas that are equal to $1$ do not change the product of the m
   \lean{integral_integral_mul_le_Lp_mul_Lq,
         integral_integral_finset_sum_le,
         SpinGlasses.sk_nested_holder_pair,
-        SpinGlasses.sk_nested_holder_sum}
+        SpinGlasses.sk_nested_replica_pair_sum_le}
   \leanok
 \talsource{H\"older step of the proof of Proposition~1.6.5}
 For conjugate exponents $p,r$, nonnegative $A,B$ and a random finite probability measure $\kappa_g$,
 $\int\!\int AB\,d\kappa_g\,d\mu\le(\int\!\int A^p)^{1/p}(\int\!\int B^r)^{1/r}$. For the SK average of
-$n+2$ replicas, $\nu(|f|\,|R_{ab}-q|)\le\nu(|f|^p)^{1/p}\nu(|R_{1,2}-q|^r)^{1/r}$ for every pair $a\ne b$, and the
-weighted sum of the $2n^2$ terms of Eq.~(1.152) is at most $2n^2$ times this bound.
+$n+2$ replicas, $\nu(|f|\,|R_{ab}-q|)\le\nu(|f|^p)^{1/p}\nu(|R_{1,2}-q|^r)^{1/r}$ for every pair $a\ne b$. If
+$\nu(|f|\,|R_{ab}-q|)\le C$ for every pair $a\ne b$, then the weighted sum of the $2n^2$ terms of Eq.~(1.152) is at most $2n^2C$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -3108,6 +3115,7 @@ of $f$ and the two replicas of the overlap are marginalized by Lemma~\ref{lem:sg
         SpinGlasses.abs_sk_cavity_angle_combination_le,
         SpinGlasses.sk_cavity_path_square_le_exp_mul_replicas,
         MeasureTheory.abs_integral_nested_gibbs_le,
+        SpinGlasses.sk_cavity_nu_sub_nu_zero_le_of_pair_le,
         SpinGlasses.sk_cavity_nu_sub_nu_zero_le,
         MeasureTheory.integral_nested_gibbs_finset_sum}
   \leanok
@@ -3124,7 +3132,8 @@ the terms of (1.152) are averages over $n+2$ replicas, to which Lemma~1.6.4 appl
 Differentiate in the angle $s$ and bound the derivative by $\sin s\cos s$ times $2\beta^2\,\nu_s(|f|W)$, where
 $W$ is the weighted sum of the overlap deviations (Lemma~\ref{lem:sg-tal:cavity-family-count} and
 Eq.~(1.152)). Lemma~1.6.4 for $n+2$ replicas replaces $\nu_s$ by the coupled endpoint, Lemma~\ref{lem:sg-tal:iterated-holder}
-bounds the endpoint average, and $|\varphi(\pi/2)-\varphi(0)|\le K/2$ for $|\varphi'|\le K\sin s\cos s$ finishes.
+bounds the endpoint average by $2n^2C$, where $C$ is any common bound of $\nu(|f|\,|R_{ab}-q|)$ for $a\ne b$, and $|\varphi(\pi/2)-\varphi(0)|\le K/2$ for $|\varphi'|\le K\sin s\cos s$ gives
+$|\nu(f)-\nu_0(f)|\le2n^2\beta^2\exp(4(n+2)^2\beta^2)\,C$ (\texttt{sk\_cavity\_nu\_sub\_nu\_zero\_le\_of\_pair\_le}).  H\"older's inequality gives the value of $C$ in the statement.
 \end{proof}
 
 \begin{lemma}[Elementary power estimates]
@@ -3132,6 +3141,8 @@ bounds the endpoint average, and $|\varphi(\pi/2)-\varphi(0)|\le K/2$ for $|\var
   \lean{add_pow_le_mul_pow_add_mul_pow,
         pow_add_sub_pow_sub_le,
         abs_add_pow_two_mul_le,
+        abs_pow_add_sub_pow_sub_div_two_le,
+        Real.abs_mul_pow_rpow_le,
         one_add_inv_four_mul_pow_le_two,
         rpow_mul_rpow_le_mul_of_le_rpow_mul,
         Real.exp_half_le_two,
@@ -3140,7 +3151,9 @@ bounds the endpoint average, and $|\varphi(\pi/2)-\varphi(0)|\le K/2$ for $|\var
 \litsource{Elementary; auxiliary for Theorem~\ref{thm:sg-tal:overlap-moments}}
 For $a,b\ge0$, $\theta>0$ and $n\ge1$, $(a+b)^n\le(1+\theta)^{n-1}a^n+(1+\theta^{-1})^{n-1}b^n$; in particular
 $(|a|+b)^{2k}\le2a^{2k}+(1+4k)^{2k-1}b^{2k}$ (both stated in any linearly ordered field). For odd $n$ and $x\ge0$, $0\le\frac12((a+x)^n-(a-x)^n)\le
-n\,x\,(|a|+x)^{n-1}$. If $Z\le c^pV$ for a conjugate pair $(p,r)$ then $Z^{1/p}V^{1/r}\le cV$. Finally $e^{1/2}\le2$.
+n\,x\,(|a|+x)^{n-1}$. If $Z\le c^pV$ for a conjugate pair $(p,r)$ then $Z^{1/p}V^{1/r}\le cV$. If $|D|\le|A|+x$, then
+$\frac12|(D+x)^{2k+1}-(D-x)^{2k+1}|\le(2k+1)x(|A|+2x)^{2k}$. If $|a|\le c$, $p\ge0$, $mp=n$ and $n$ is even, then $|ab^m|^p\le c^pb^n$.
+Finally $e^{1/2}\le2$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -3157,7 +3170,7 @@ powers; the exponents of $V$ add up to $1/p+1/r=1$.
         SpinGlasses.integral_integral_sk_replica_affine,
         Int.units_cast_mul_eq_one_or,
         Int.abs_units_cast_mul_sub_le_two,
-        SpinGlasses.sk_overlap_mul_eq_last_site,
+        SpinGlasses.sk_overlap_mul_eq_last_site_of_perm,
         SpinGlasses.sk_cavity_decoupled_odd_part,
         Int.units_cast_eq_one_or}
   \leanok
@@ -3169,7 +3182,7 @@ with $D=R^--q$ and $x=1/(N+1)$.
 \end{theorem}
 \begin{proof}
   \leanok
-The first identity is Eq.~(1.157): the average of $(\sigma^1_i\sigma^2_i-q)\varphi(R-q)$ does not depend on $i$
+The first identity is Eq.~(1.157), the case $H=\varphi(R-q)$ of Lemma~\ref{lem:sg-tal:site-mean}: the average of $(\sigma^1_i\sigma^2_i-q)\varphi(R-q)$ does not depend on $i$
 (relabel the sites) and the $N+1$ of them add up to $(N+1)(R-q)\varphi(R-q)$. For the second, $R-q=D+\varepsilon x$ with
 $\varepsilon=\varepsilon_1\varepsilon_2=\pm1$, so $\varphi(D+\varepsilon x)=S+\varepsilon T$ with $S,T$ the even and odd
 parts of $\varphi(D+\cdot x)$, and $(\varepsilon-q)(S+\varepsilon T)=\varepsilon S-qS+T-q\varepsilon T$. Lemma~1.6.2 gives
@@ -3204,6 +3217,8 @@ Theorem~\ref{thm:sg-tal:cavity-holder}, and $\beta_0$ is replaced by this explic
 \label{thm:sg-tal:overlap-moments}
   \lean{SpinGlasses.overlap_moment_step_le_pow,
         SpinGlasses.abs_inv_mul_units_dotProduct_sub_le_two,
+        SpinGlasses.abs_sk_overlap_first_sites_sub_le,
+        SpinGlasses.sk_cavity_decoupled_le_two_mul,
         SpinGlasses.sk_overlap_moment_step,
         SpinGlasses.sk_overlap_moment_le}
   \leanok
@@ -3363,6 +3378,7 @@ as the observable.
         SpinGlasses.log_sum_exp_sk_cavity_snoc,
         SpinGlasses.integral_log_partition_sk_pair_perturb,
         SpinGlasses.integral_log_partition_sk_beta_plus_eq_perturb,
+        SpinGlasses.integrable_log_integral_cosh_sk_cavity,
         SpinGlasses.integral_log_partition_sk_cavity_split,
         SpinGlasses.sk_free_energy_increment_eq}
   \leanok
@@ -3576,7 +3592,6 @@ Apply \texttt{Real.abs\_sub\_sub\_half\_le\_of\_exists\_hasDerivAt} with $C = -\
 \label{thm:sg-tal:cavity-cosh-estimate}
   \lean{SpinGlasses.abs_inv_mul_units_dotProduct_sub_le_two,
         Real.abs_sin_mul_cos_le_half,
-        SpinGlasses.abs_integral_integral_sk_cavity_signed_overlap_le_two_sq,
         SpinGlasses.exists_hasDerivAt_sk_cavity_cosh_path,
         SpinGlasses.sk_cavity_cosh_estimate}
   \leanok
@@ -3794,7 +3809,7 @@ constant is computed from the replica combinatorics.
 At $s=0$ the two-replica average of $|R-q|$ in the $(N+1)$-spin system with old couplings of
 coefficient $\beta/\sqrt{N+1}$ and independent pair block of coefficient $\beta/\sqrt{N(N+1)}$ equals the
 same average in the $(N+1)$-spin SK system at the single coefficient $\beta/\sqrt N$ (that is, at
-$\beta_+$).  The scalar $z$ plays no role.
+$\beta_+$).  The scalar $z$ plays no role, and $q$ may be any real number.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -3813,17 +3828,19 @@ Integration over $z$ is trivial because the integrand does not depend on it at $
         SpinGlasses.cosh_mul_cosh_sk_cavity_eq,
         SpinGlasses.integrable_cosh_mul_cosh_sk_cavity,
         SpinGlasses.integral_cosh_mul_cosh_sk_cavity_le,
+        SpinGlasses.integral_integral_fin_snoc_cavity_le,
         SpinGlasses.integral_sk_pair_perturb_cavity_le}
   \leanok
 \talsource{End of the proof of Eq.~(1.182): the cavity method for $-H_{N+1,\beta_+}$, $\mathrm{Av}\exp\sum_{\ell\le2}\sigma_{N+1}^\ell(\cdots)$, and $\operatorname{ch}x\ge1$}
-For $N>0$ and $q\in[0,1]$, the $(N+1)$-spin two-replica average of $|R-q|$ ($R$ the overlap of the first
+For $N>0$ and $q\in\mathbb R$, the $(N+1)$-spin two-replica average of $|R-q|$ ($R$ the overlap of the first
 $N$ spins) at coefficient $\beta/\sqrt N$, averaged over the couplings, is at most
 \[
  \cosh(2h)\,e^{2\beta^2}\;\nu,\qquad \nu=\mathbb E_{g'}\bigl\langle|R_{1,2}-q|\bigr\rangle_{\text{$N$-spin SK at }\beta},
 \]
 and more generally for an observable $f\ge0$ of the first $N$ coordinates and an arbitrary base energy
 $A$ and field $L$ on $N$ spins,
-$\langle f\rangle_{A+\varepsilon L}^{\otimes2}\le\langle f\cosh L_1\cosh L_2\rangle_A^{\otimes2}$.
+$\langle f\rangle_{A+\varepsilon L}^{\otimes2}\le\langle f\cosh L_1\cosh L_2\rangle_A^{\otimes2}$.  With the SK couplings in $A$ and $L$ this gives the first bound for every $f\ge0$ of the first $N$
+coordinates of two replicas in place of $|R-q|$ (\texttt{integral\_integral\_fin\_snoc\_cavity\_le}).
 \end{lemma}
 \begin{proof}
   \leanok
@@ -3846,7 +3863,9 @@ theorem for the Gibbs measure), and $h$ is deterministic.
 
 \begin{theorem}[The pair-perturbation estimate (Eq.~(1.182)) with explicit constants]
 \label{thm:sg-tal:pair-perturb-estimate-proved}
-  \lean{SpinGlasses.sk_pair_perturb_estimate}
+  \lean{SpinGlasses.integral_integral_log_sum_exp_trig_pi_div_two,
+        SpinGlasses.integral_integral_log_sum_exp_sk_pair_trig_zero,
+        SpinGlasses.sk_pair_perturb_estimate}
   \leanok
 \talsource{Proposition~1.6.8, Eq.~(1.182) and the bound of its last term by $K\nu(|R_{1,2}-q|)$}
 For $N>0$, $\beta,h\in\mathbb R$ and $q\in[0,1]$,
@@ -6089,7 +6108,8 @@ Fix $n$.  (a) The three families of replica pairs in Eq.~(1.152) (the pairs $\el
 \begin{theorem}[Proposition~1.8.1, Eq.~(1.215): first order]
 \label{thm:sg-tal:prop-181-first}
   \uses{lem:sg-tal:replica-holder}
-  \lean{SpinGlasses.sk_cavity_nu_sub_nu_zero_le,
+  \lean{SpinGlasses.sk_cavity_nu_sub_nu_zero_le_of_pair_le,
+        SpinGlasses.sk_cavity_nu_sub_nu_zero_le,
         SpinGlasses.sk_cavity_nu_sub_nu_zero_le_two,
         SpinGlasses.sk_cavity_nu_sub_nu_zero_le_of_abs_le}
   \leanok
@@ -6102,7 +6122,7 @@ in particular $\le2n^2\beta^2e^{4(n+2)^2\beta^2}\nu(f^2)^{1/2}\nu((R_{1,2}-q)^2)
 \end{theorem}
 \begin{proof}
   \leanok
-Integrate the bound of Lemma~\ref{lem:sg-tal:replica-holder}(d) along $[0,\pi/2]$ (fencing lemma), use $\nu_{s=0}=\nu$ and apply Lemma~\ref{lem:sg-tal:replica-holder}(b) with $\sum c_j=2n^2$; for $\tau_1=\infty$ bound $|f|\le M_f$ pointwise.
+Integrate the bound of Lemma~\ref{lem:sg-tal:replica-holder}(d) along $[0,\pi/2]$ (fencing lemma), use $\nu_{s=0}=\nu$ and $\sum c_j=2n^2$. This bounds the left side by $2n^2\beta^2e^{4(n+2)^2\beta^2}C$ if $\nu(|f|\,|R_{ab}-q|)\le C$ for all $a\ne b$. Then apply Lemma~\ref{lem:sg-tal:replica-holder}(b); for $\tau_1=\infty$ bound $|f|\le M_f$ pointwise.
 \end{proof}
 
 \begin{theorem}[Proposition~1.8.1, Eq.~(1.216): second order]
@@ -6867,18 +6887,20 @@ monotone (Section~1.8, Part~E).
   \leanok
 \talsource{Section~1.9, proof of Proposition~1.9.2 from Lemma~1.9.4, Eqs.~(1.275)--(1.278)}
 Let $a>0$, $\beta^2a>1$ (in the book $a=1-2q+\hat q=\mathbb E\,\mathrm{ch}^{-4}Y$, which is positive, and $\beta^2a>1$ is (1.266)),
-$K>0$, and for $M\ge1$ let $S_2,S_3,T,A,R_1,R_2$ be real numbers with:
-$T\ge0$ and $T=\frac4M\frac a{1-\beta^2a}+R_1$ (Eq.~(1.275)); $S_2=A+R_2$ with $A\le K/M$ (Eq.~(1.276); beyond the AT line $A=A^2+2B^2+C^2$ may be negative, only the upper bound is used);
-$|R_i|\le K(M^{-3/2}+S_3)$ (Eq.~(1.277)); $0\le S_3\le2S_2$.
+$K>0$, $V\in\mathbb R$, and for $M\ge1$ let $S_2,S_3,T\ge0$ be real numbers (depending on $M$) with $S_3\le2S_2$,
+\[
+\Bigl|T-\frac4M\frac a{1-\beta^2a}\Bigr|\le K(M^{-3/2}+S_3)\ \text{(Eq.~(1.275))},\qquad
+\Bigl|S_2-\frac VM\Bigr|\le K(M^{-3/2}+S_3)\ \text{(Eqs.~(1.276), (1.277))}.
+\]
 Then there are $\delta>0$ and $M_0$ such that for all $M\ge M_0$: $\delta S_2\le S_3$ and $S_2\ge\delta/M$; hence
 $S_3\ge\delta S_2\ge\delta^2/M$ (Eq.~(1.269)).  Here $S_2=\nu((R_{1,2}-q)^2)$, $S_3=\nu(|R_{1,2}-q|^3)$, $T$ is the
-rectangular second moment and $A=A^2+2B^2+C^2$.
+rectangular second moment and $V/M=A^2+2B^2+C^2$; beyond the AT line $V$ may be negative.
 \end{theorem}
 \begin{proof}
   \leanok
 Since $\beta^2a>1$ the leading term of $T$ equals $-c/M$ with $c=4a/(\beta^2a-1)>0$, so $T\ge0$ forces
-$R_1\ge c/M$ and therefore $K(M^{-3/2}+S_3)\ge c/M$.  For $\sqrt M\ge2K/c$ one has $KM^{-3/2}\le c/(2M)$, hence
-$S_3\ge c/(2KM)$ (Eq.~(1.278)).  Then $S_2\le K/M+K(M^{-3/2}+S_3)\le K'S_3$ with $K'=2K^2/c+2K$, and
+$K(M^{-3/2}+S_3)\ge c/M$.  For $\sqrt M\ge2K/c$ one has $KM^{-3/2}\le c/(2M)$, hence
+$S_3\ge c/(2KM)$ (Eq.~(1.278)).  Then $S_2\le |V|/M+K(M^{-3/2}+S_3)\le K'S_3$ with $K'=2K|V|/c+2K$, and
 $S_2\ge S_3/2\ge c/(4KM)$.  Take $\delta=\min(1/K',c/(4K))$.
 \end{proof}
 
@@ -6948,7 +6970,7 @@ The remaining terms ($R^-\to R$, the last-site error) are $\le3(\Delta+M^{-3/2})
 Let $q$ be a fixed point of $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$, $c_2=1-2q+\hat q$ and assume
 $\beta^2c_2\ne1$ and $\beta^2(1-4q+3\hat q)\ne1$. The second condition holds if $q>0$ (Lemma~1.9.3), so both hold beyond the line, where $\beta^2c_2>1$ (Eq.~(1.266)); they also hold if $\beta^2c_2<1$.  There is $K$, depending only on $\beta$ and $\delta=\min(|1-\beta^2c_2|,\,|1-\beta^2(1-4q+3\hat q)|)>0$, such that for every $N$, with $M=N+1$ and $\Delta=\nu(|R_{1,2}-q|^3)$:
 $\nu\bigl(((\sigma^1-\sigma^2)\cdot(\sigma^3-\sigma^4)/M)^2\bigr)=\frac4M\frac{c_2}{1-\beta^2c_2}+\mathcal R_1$,
-$\nu((R_{1,2}-q)^2)=A+\mathcal R_2$ with $A=A^2+2B^2+C^2$ of Eqs.~(1.248), (1.256), (1.262), $|A|\le K/M$,
+$\nu((R_{1,2}-q)^2)=\frac{V_0}M+\mathcal R_2$ with $V_0/M=A^2+2B^2+C^2$ of Eqs.~(1.248), (1.256), (1.262), where $V_0$ does not depend on $M$ and $|V_0|\le K$,
 and $|\mathcal R_i|\le K(M^{-3/2}+\Delta)$.  No condition $4\beta^2<1$ and no moment bound on $R_{1,2}-q$ is used.
 \end{theorem}
 \begin{proof}
@@ -7239,6 +7261,7 @@ At $\lambda=0$ the two replicas are independent, so the numerator of $m_M(0)$ is
         MeasureTheory.integrable_gibbs_mass,
         SpinGlasses.integrable_skCoupled_mass,
         SpinGlasses.sum_filter_exp_pair_div,
+        SpinGlasses.add_log_le_log_skCoupledPartition_sub,
         SpinGlasses.skCoupledFreeEnergy_gt}
   \leanok
 \talsource{Section~1.9, proof of Proposition~1.9.7 (Eqs.~(1.287)--(1.289) and the concentration step)}
@@ -7447,6 +7470,10 @@ Lemma~\ref{lem:sg-tal:fekete-multiples} now gives the limit.
 SpinGlasses.exists_tendsto_inv_mul_integral_log_skCoupledPartition,
 SpinGlasses.integral_sk_pair_field_two_copies_mul,
 SpinGlasses.sk_two_copies_covariance_defect_sub_le,
+SpinGlasses.skCoupledPartition_eq_sum_exp_pair_field,
+SpinGlasses.hasGaussianLaw_sk_pair_field_two_copies,
+SpinGlasses.integral_log_skCoupledPartition_le,
+SpinGlasses.injective_append_prod_append,
 SpinGlasses.lipschitzWith_skCoupledFreeEnergy, SpinGlasses.abs_skCoupledOverlapMean_le}
 \leanok
 \uses{thm:sg-tal:type-limit, thm:sg-tal:coupled-calculus, lem:sg-tal:pair-covariance}

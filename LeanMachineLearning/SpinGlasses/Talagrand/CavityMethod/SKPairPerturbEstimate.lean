@@ -60,72 +60,47 @@ theorem exists_hasDerivAt_sk_pair_perturb_path
                 Real.sin t * (β * (Real.sqrt 2)⁻¹ * q * ω.2) + B η a))
           ∂((Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod (gaussianReal 0 1))
           ∂P₀) + 2 * β ^ 2 / ((N : ℝ) + 1) := by
-  have _ : Nonempty (Fin (N + 1) → ℤˣ) := ⟨fun _ => 1⟩
-  set P : Measure ((FinPairs (N + 1) → ℝ) × ℝ) :=
-    (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod (gaussianReal 0 1) with hPdef
-  set X : (Fin (N + 1) → ℤˣ) → (FinPairs (N + 1) → ℝ) × ℝ → ℝ := fun a ω =>
+  let P : Measure ((FinPairs (N + 1) → ℝ) × ℝ) :=
+    (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod (gaussianReal 0 1)
+  let X : (Fin (N + 1) → ℤˣ) → (FinPairs (N + 1) → ℝ) × ℝ → ℝ := fun a ω =>
     β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ *
-      ∑ p : FinPairs (N + 1), ω.1 p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ) with hXdef
-  set Y : (Fin (N + 1) → ℤˣ) → (FinPairs (N + 1) → ℝ) × ℝ → ℝ := fun _ ω =>
-    β * (Real.sqrt 2)⁻¹ * q * ω.2 with hYdef
-  have hXm : ∀ a, Measurable (X a) := fun a => by simp only [hXdef]; fun_prop
-  have hYm : ∀ a, Measurable (Y a) := fun a => by simp only [hYdef]; fun_prop
+      ∑ p : FinPairs (N + 1), ω.1 p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)
+  let Y : (Fin (N + 1) → ℤˣ) → (FinPairs (N + 1) → ℝ) × ℝ → ℝ := fun _ ω =>
+    β * (Real.sqrt 2)⁻¹ * q * ω.2
+  let Z : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
+    ((∑ i, (a i : ℝ) * (b i : ℝ)) ^ 2 - (N + 1 : ℝ)) / ((N : ℝ) * (N + 1))
+  let R : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
+    (N : ℝ)⁻¹ * ∑ i : Fin N, (a i.castSucc : ℝ) * (b i.castSucc : ℝ)
+  let E : Ω₀ → (FinPairs (N + 1) → ℝ) × ℝ → (Fin (N + 1) → ℤˣ) → ℝ := fun η ω a =>
+    Real.cos t * X a ω + Real.sin t * Y a ω + B η a
+  have hE (a : Fin (N + 1) → ℤˣ) :
+      Measurable fun x : Ω₀ × ((FinPairs (N + 1) → ℝ) × ℝ) => E x.1 x.2 a :=
+    .add (by simp only [X, Y]; fun_prop) ((hB a).comp measurable_fst)
   have hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P := by
     convert hasGaussianLaw_sk_pair_perturb_fields N β q using 1
     ext ω (σ | σ) <;> rfl
-  have hX : ∀ a, ∫ ω, X a ω ∂P = 0 := fun a => integral_sk_pair_perturb_edge_field_eq_zero N β a
-  have hY : ∀ a, ∫ ω, Y a ω ∂P = 0 := fun a =>
-    integral_sk_pair_perturb_scalar_field_eq_zero N β q
-  have h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0 := fun a b =>
-    integral_sk_pair_perturb_edge_mul_scalar_eq_zero N β q a
-  let Zf : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
-    ((∑ i, (a i : ℝ) * (b i : ℝ)) ^ 2 - (N + 1 : ℝ)) / ((N : ℝ) * (N + 1))
-  let Rf : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
-    (N : ℝ)⁻¹ * ∑ i : Fin N, (a i.castSucc : ℝ) * (b i.castSucc : ℝ)
-  let C : ℝ := -(β ^ 2 / 2) * (1 - q ^ 2)
-  let E : ℝ → Ω₀ → (FinPairs (N + 1) → ℝ) × ℝ → (Fin (N + 1) → ℤˣ) → ℝ := fun s η ω a =>
-    Real.cos s * X a ω + Real.sin s * Y a ω + B η a
-  have hEm : ∀ s a, Measurable (fun x : Ω₀ × ((FinPairs (N + 1) → ℝ) × ℝ) => E s x.1 x.2 a) :=
-    fun s a => (((hXm a).comp measurable_snd).const_mul _ |>.add
-      (((hYm a).comp measurable_snd).const_mul _)).add ((hB a).comp measurable_fst)
-  have hbr : ∀ a b,
-      ((∫ ω', Y a ω' * Y a ω' ∂P - ∫ ω', X a ω' * X a ω' ∂P) -
-        (∫ ω', Y a ω' * Y b ω' ∂P - ∫ ω', X a ω' * X b ω' ∂P)) =
-      C + β ^ 2 / 2 * (Zf a b - q ^ 2) := fun a b => by
-    have := sk_pair_perturb_bracket_eq N hN β q a b
-    simpa only [C, Zf, neg_mul] using this
-  have hZ : ∀ a b, |Zf a b - q ^ 2| ≤ 2 * |Rf a b - q| + 4 / ((N : ℝ) + 1) := fun a b =>
-    abs_sk_pair_perturb_Z_sub_le N hN q hq a b
-  have hder := hasDerivAt_integral_conditional_log_sum_exp_trig P₀ (X := X) (Y := Y)
-    hXY hX hY h0 B hBi t
-  let V : ℝ := ∫ η, ∫ ω, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ), (Zf p.1 p.2 - q ^ 2)
-    ∂((Measure.count.tilted (E t η ω)).prod (Measure.count.tilted (E t η ω))) ∂P ∂P₀
-  let Ψ : ℝ := ∫ η, ∫ ω, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ), |Rf p.1 p.2 - q|
-    ∂((Measure.count.tilted (E t η ω)).prod (Measure.count.tilted (E t η ω))) ∂P ∂P₀
-  refine ⟨C + β ^ 2 / 2 * V, hder.congr_deriv ?_, ?_⟩
-  · have hrw : ∀ a b, Real.sin t * Real.cos t * (C + β ^ 2 / 2 * (Zf a b - q ^ 2)) =
-        (Real.sin t * Real.cos t * (β ^ 2 / 2)) * (Zf a b - q ^ 2) +
-          Real.sin t * Real.cos t * C := fun a b => by ring
-    have key := integral_nested_prod_gibbs_affine P₀ P (E t) (hEm t)
-      (fun a b => Zf a b - q ^ 2) (Real.sin t * Real.cos t * (β ^ 2 / 2))
-      (Real.sin t * Real.cos t * C)
-    simp only [hbr, hrw]
-    refine key.trans ?_
-    simp only [V]
+  have hder := hasDerivAt_integral_conditional_log_sum_exp_trig P₀ (X := X) (Y := Y) hXY
+    (integral_sk_pair_perturb_edge_field_eq_zero N β)
+    (fun _ => integral_sk_pair_perturb_scalar_field_eq_zero N β q)
+    (fun a _ => integral_sk_pair_perturb_edge_mul_scalar_eq_zero N β q a) B hBi t
+  let V : ℝ := ∫ η, ∫ ω, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ), (Z p.1 p.2 - q ^ 2)
+    ∂((Measure.count.tilted (E η ω)).prod (Measure.count.tilted (E η ω))) ∂P ∂P₀
+  refine ⟨-(β ^ 2 / 2) * (1 - q ^ 2) + β ^ 2 / 2 * V, hder.congr_deriv ?_, ?_⟩
+  · have hbr (a b : Fin (N + 1) → ℤˣ) : Real.sin t * Real.cos t *
+        ((∫ ω', Y a ω' * Y a ω' ∂P - ∫ ω', X a ω' * X a ω' ∂P) -
+          (∫ ω', Y a ω' * Y b ω' ∂P - ∫ ω', X a ω' * X b ω' ∂P)) =
+        (Real.sin t * Real.cos t * (β ^ 2 / 2)) * (Z a b - q ^ 2) +
+          Real.sin t * Real.cos t * (-(β ^ 2 / 2) * (1 - q ^ 2)) := by
+      rw [sk_pair_perturb_bracket_eq N hN β q a b]
+      ring
+    simp only [hbr]
+    refine (integral_nested_prod_gibbs_affine P₀ P E hE (fun a b => Z a b - q ^ 2) _ _).trans ?_
     ring
-  · have h1 := abs_integral_nested_prod_gibbs_le P₀ P (E t) (hEm t)
-      (G := fun a b => Zf a b - q ^ 2) (H := fun a b => 2 * |Rf a b - q| + 4 / ((N : ℝ) + 1))
-      hZ
-    have h2 := integral_nested_prod_gibbs_affine P₀ P (E t) (hEm t)
-      (fun a b => |Rf a b - q|) 2 (4 / ((N : ℝ) + 1))
-    have hV : |V| ≤ 2 * Ψ + 4 / ((N : ℝ) + 1) := h1.trans h2.le
-    change |C + β ^ 2 / 2 * V - C| ≤ β ^ 2 * Ψ + 2 * β ^ 2 / ((N : ℝ) + 1)
-    have : |C + β ^ 2 / 2 * V - C| = β ^ 2 / 2 * |V| := by
-      rw [add_sub_cancel_left, abs_mul, abs_of_nonneg (by positivity : 0 ≤ β ^ 2 / 2)]
-    rw [this]
-    calc β ^ 2 / 2 * |V| ≤ β ^ 2 / 2 * (2 * Ψ + 4 / ((N : ℝ) + 1)) :=
-          mul_le_mul_of_nonneg_left hV (by positivity)
-      _ = β ^ 2 * Ψ + 2 * β ^ 2 / ((N : ℝ) + 1) := by ring
+  · have hV := (abs_integral_nested_prod_gibbs_le P₀ P E hE
+      fun a b => abs_sk_pair_perturb_Z_sub_le N hN q hq a b).trans
+        (integral_nested_prod_gibbs_affine P₀ P E hE (fun a b => |R a b - q|) _ _).le
+    rw [add_sub_cancel_left, abs_mul, abs_of_nonneg (by positivity : 0 ≤ β ^ 2 / 2)]
+    exact (mul_le_mul_of_nonneg_left hV (by positivity)).trans_eq (by ring)
 
 /-- **Comparison of the overlap average along the pair-perturbation path (Talagrand,
 Eq. 1.182 and the bound `|ψ'| ≤ K ψ`).**  The path average of `|R_{1,2} - q|` at any angle is
@@ -193,6 +168,52 @@ theorem sk_pair_perturb_overlap_path_le
   push_cast
   linarith [mul_le_mul_of_nonneg_left (Real.sin_sq_le_one s) (sq_nonneg β)]
 
+/-- At the angle `π / 2` a trigonometric path of energies reduces to the base energy, if the second
+field is common to all configurations and centered. -/
+theorem integral_integral_log_sum_exp_trig_pi_div_two {Ω₀ Ω α : Type*} [MeasurableSpace Ω₀]
+    [MeasurableSpace Ω] [Fintype α] [Nonempty α] (P₀ : Measure Ω₀) (P : Measure Ω)
+    [IsProbabilityMeasure P] (X : α → Ω → ℝ) {Y : Ω → ℝ} (hY : Integrable Y P)
+    (hY0 : ∫ ω, Y ω ∂P = 0) (B : Ω₀ → α → ℝ) :
+    ∫ η, ∫ ω, Real.log (∑ a, Real.exp (Real.cos (Real.pi / 2) * X a ω +
+        Real.sin (Real.pi / 2) * Y ω + B η a)) ∂P ∂P₀ =
+      ∫ η, Real.log (∑ a, Real.exp (B η a)) ∂P₀ := by
+  have h (η : Ω₀) (ω : Ω) : Real.log (∑ a, Real.exp (Real.cos (Real.pi / 2) * X a ω +
+      Real.sin (Real.pi / 2) * Y ω + B η a)) = Y ω + Real.log (∑ a, Real.exp (B η a)) := by
+    simp only [Real.cos_pi_div_two, Real.sin_pi_div_two, zero_mul, one_mul, zero_add,
+      Real.exp_add]
+    rw [← Finset.mul_sum, Real.log_mul (Real.exp_pos _).ne'
+      (Finset.sum_pos (fun a _ => Real.exp_pos _) Finset.univ_nonempty).ne', Real.log_exp]
+  simp_rw [h, integral_add hY (integrable_const _), hY0]
+  simp
+
+/-- At the angle `0` the pair-perturbation path is the free energy of the unperturbed system plus
+the logarithm of the Gibbs average of the perturbation (Talagrand, Eq. (1.175)). -/
+theorem integral_integral_log_sum_exp_sk_pair_trig_zero (N : ℕ) (a b c h : ℝ) :
+    ∫ η, ∫ ω : (FinPairs (N + 1) → ℝ) × ℝ, Real.log (∑ σ : Fin (N + 1) → ℤˣ, Real.exp (Real.cos 0 *
+        (b * ∑ p : FinPairs (N + 1), ω.1 p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
+        Real.sin 0 * (c * ω.2) + (a * (∑ p : FinPairs (N + 1),
+          η p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ))))
+        ∂((Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod (gaussianReal 0 1))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) =
+      (∫ g : FinPairs (N + 1) → ℝ, Real.log (∑ σ : Fin (N + 1) → ℤˣ,
+        Real.exp (a * (∑ p : FinPairs (N + 1), g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
+          h * ∑ i, (σ i : ℝ))) ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) +
+      ∫ q : (FinPairs (N + 1) → ℝ) × (FinPairs (N + 1) → ℝ), Real.log (∫ σ : Fin (N + 1) → ℤˣ,
+          Real.exp (b * ∑ p : FinPairs (N + 1), q.2 p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ))
+          ∂Measure.count.tilted (fun σ => a * (∑ p : FinPairs (N + 1),
+            q.1 p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ)))
+        ∂((Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod
+          (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) := by
+  rw [← integral_log_partition_sk_pair_perturb N a b h,
+    integral_prod _ (integrable_log_partition_sk_pair N a b h)]
+  refine integral_congr_ae (ae_of_all _ fun η => ?_)
+  simp only [Real.cos_zero, Real.sin_zero, one_mul, zero_mul, add_zero]
+  refine (integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun u : FinPairs (N + 1) → ℝ =>
+    Real.log (∑ σ : Fin (N + 1) → ℤˣ, Real.exp (b * ∑ p : FinPairs (N + 1),
+      u p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ) + (a * (∑ p : FinPairs (N + 1),
+        η p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ))))).trans ?_
+  simp only [add_comm (b * _)]
+
 /-- **Talagrand's Eq. (1.182), with explicit constants.**  The expected log Gibbs average of the
 independent pair perturbation `exp(β (N(N+1))^{-1/2} ∑ g''_{ij} σᵢσⱼ)` in the `(N+1)`-spin system
 at coefficient `β / √(N+1)` is within `β² / N + β² cosh(2h) exp(12β²) ν` of
@@ -226,13 +247,9 @@ theorem sk_pair_perturb_estimate (N : ℕ) (hN : 0 < N) (β h q : ℝ)
                   (∑ p : FinPairs N, g' p * (ρ p.val.1 : ℝ) * (ρ p.val.2 : ℝ)) +
                   h * ∑ i, (ρ i : ℝ))))
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  have _ : Nonempty (Fin (N + 1) → ℤˣ) := ⟨fun _ => 1⟩
-  have _ : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
   set P₀ : Measure (FinPairs (N + 1) → ℝ) := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1
     with hP₀
-  set P : Measure ((FinPairs (N + 1) → ℝ) × ℝ) := P₀.prod (gaussianReal 0 1) with hPdef
-  set a₁ : ℝ := (Real.sqrt (N + 1 : ℝ))⁻¹ * β with ha₁
-  set b₁ : ℝ := β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ with hb₁
+  let P : Measure ((FinPairs (N + 1) → ℝ) × ℝ) := P₀.prod (gaussianReal 0 1)
   let B : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := fun η a =>
     (Real.sqrt (N + 1 : ℝ))⁻¹ * β *
       (∑ p : FinPairs (N + 1), η p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) + h * ∑ i, (a i : ℝ)
@@ -243,117 +260,36 @@ theorem sk_pair_perturb_estimate (N : ℕ) (hN : 0 < N) (β h q : ℝ)
     ((integrable_finsetSum _ fun p _ =>
       ((integrable_eval (μ := fun _ : FinPairs (N + 1) => gaussianReal 0 1) hid).mul_const
         _).mul_const _).const_mul _).add (integrable_const _)
-  let Fp : ℝ → ℝ := fun s => ∫ η, ∫ ω : (FinPairs (N + 1) → ℝ) × ℝ,
+  let ψ : ℝ → ℝ := fun s => (∫ η, ∫ ω : (FinPairs (N + 1) → ℝ) × ℝ,
     Real.log (∑ a : Fin (N + 1) → ℤˣ, Real.exp (Real.cos s *
       (β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ *
         ∑ p : FinPairs (N + 1), ω.1 p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-      Real.sin s * (β * (Real.sqrt 2)⁻¹ * q * ω.2) + B η a)) ∂P ∂P₀
-  let Zb : ℝ := ∫ η, Real.log (∑ a : Fin (N + 1) → ℤˣ, Real.exp (B η a)) ∂P₀
-  let ψ : ℝ → ℝ := fun s => Fp s - Zb
-  let ν : ℝ := ∫ g' : FinPairs N → ℝ,
-    ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ),
-      |(N : ℝ)⁻¹ * ∑ i : Fin N, (p.1 i : ℝ) * (p.2 i : ℝ) - q|
-      ∂((Measure.count.tilted (fun ρ => (Real.sqrt (N : ℝ))⁻¹ * β *
-          (∑ p : FinPairs N, g' p * (ρ p.val.1 : ℝ) * (ρ p.val.2 : ℝ)) +
-          h * ∑ i, (ρ i : ℝ))).prod
-        (Measure.count.tilted (fun ρ => (Real.sqrt (N : ℝ))⁻¹ * β *
-          (∑ p : FinPairs N, g' p * (ρ p.val.1 : ℝ) * (ρ p.val.2 : ℝ)) +
-          h * ∑ i, (ρ i : ℝ))))
-    ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-  have hν : 0 ≤ ν := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
-  have hK3 : 0 ≤ β ^ 2 * Real.cosh (2 * h) * Real.exp (12 * β ^ 2) := by positivity
-  have hd : ∀ s, ∃ D, HasDerivAt ψ (Real.sin s * Real.cos s * D) s ∧
-      (s ∈ Set.Icc 0 (Real.pi / 2) → |D - (-β ^ 2 / 2 * (1 - q ^ 2))| ≤
-        2 * (β ^ 2 / (N : ℝ) + (β ^ 2 * Real.cosh (2 * h) * Real.exp (12 * β ^ 2)) * ν)) := by
-    intro s
-    obtain ⟨D, hD, hDb⟩ := exists_hasDerivAt_sk_pair_perturb_path P₀ N hN β q hq B hB hBi s
-    refine ⟨D, hD.sub_const Zb, fun hs => ?_⟩
-    have h1 := sk_pair_perturb_overlap_path_le P₀ N hN β q hq B hB hs
-    have h2 := integral_sk_pair_perturb_endpoint_transport N hN β h q hq
-    have h3 := integral_sk_pair_perturb_cavity_le N hN β h q hq
-    have h4 : (2 * β ^ 2 / ((N : ℝ) + 1)) ≤ 2 * β ^ 2 / (N : ℝ) :=
-      div_le_div_of_nonneg_left (by positivity) (by exact_mod_cast hN) (by linarith)
-    have hnu : 0 ≤ (β ^ 2 * Real.cosh (2 * h) * Real.exp (12 * β ^ 2)) * ν := mul_nonneg hK3 hν
-    have e : β ^ 2 * (Real.exp (10 * β ^ 2) * (Real.cosh (2 * h) * Real.exp (2 * β ^ 2) * ν)) =
-        (β ^ 2 * Real.cosh (2 * h) * Real.exp (12 * β ^ 2)) * ν := by
-      rw [show 12 * β ^ 2 = 10 * β ^ 2 + 2 * β ^ 2 by ring, Real.exp_add]
-      ring
-    have key := h1.trans (mul_le_mul_of_nonneg_left (h2.le.trans h3) (Real.exp_nonneg _))
-    calc |D - (-β ^ 2 / 2 * (1 - q ^ 2))| = |D - (-(β ^ 2 / 2) * (1 - q ^ 2))| := by ring_nf
-      _ ≤ _ := hDb
-      _ ≤ β ^ 2 * (Real.exp (10 * β ^ 2) * (Real.cosh (2 * h) * Real.exp (2 * β ^ 2) * ν)) +
-            2 * β ^ 2 / ((N : ℝ) + 1) := by gcongr
-      _ ≤ _ := by
-        have h5 : 2 * β ^ 2 / (N : ℝ) = 2 * (β ^ 2 / (N : ℝ)) := by ring
-        rw [e]; linarith
-  have h0 : ψ 0 = ∫ qdis : (FinPairs (N + 1) → ℝ) × (FinPairs (N + 1) → ℝ),
-      Real.log (∫ σ : Fin (N + 1) → ℤˣ,
-        Real.exp (β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ *
-          ∑ p : FinPairs (N + 1), qdis.2 p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ))
-        ∂Measure.count.tilted (fun σ =>
-          (Real.sqrt (N + 1 : ℝ))⁻¹ * β *
-            (∑ p : FinPairs (N + 1), qdis.1 p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-            h * ∑ i, (σ i : ℝ)))
-      ∂(P₀.prod P₀) := by
-    have hsplit := integral_log_partition_sk_pair_perturb N a₁ b₁ h
-    have hint := integrable_log_partition_sk_pair N a₁ b₁ h
-    have harg : ∀ (η u : FinPairs (N + 1) → ℝ) (σ : Fin (N + 1) → ℤˣ) (z : ℝ),
-        Real.cos 0 * (β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ *
-          ∑ p : FinPairs (N + 1), u p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-          Real.sin 0 * (β * (Real.sqrt 2)⁻¹ * q * z) + B η σ =
-        a₁ * (∑ p : FinPairs (N + 1), η p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) +
-          h * ∑ i, (σ i : ℝ) +
-        b₁ * (∑ p : FinPairs (N + 1), u p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) :=
-      fun η u σ z => by
-        simp only [B, a₁, b₁, Real.cos_zero, Real.sin_zero]
-        ring
-    have hF0 : Fp 0 = ∫ q : (FinPairs (N + 1) → ℝ) × (FinPairs (N + 1) → ℝ),
-        Real.log (∑ σ : Fin (N + 1) → ℤˣ,
-          Real.exp (a₁ * (∑ p : FinPairs (N + 1),
-            q.1 p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ) +
-            b₁ * (∑ p : FinPairs (N + 1),
-              q.2 p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)))) ∂(P₀.prod P₀) := by
-      rw [integral_prod _ hint]
-      refine integral_congr_ae (ae_of_all _ fun η => ?_)
-      simp only [harg]
-      exact integral_prod_fun_fst_of_isProbabilityMeasure P₀ (gaussianReal 0 1)
-        (fun u => Real.log (∑ σ : Fin (N + 1) → ℤˣ,
-          Real.exp (a₁ * (∑ p : FinPairs (N + 1),
-            η p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ) +
-            b₁ * (∑ p : FinPairs (N + 1), u p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)))))
-    have hZb : Zb = ∫ g : FinPairs (N + 1) → ℝ,
-        Real.log (∑ σ : Fin (N + 1) → ℤˣ,
-          Real.exp (a₁ * (∑ p : FinPairs (N + 1),
-            g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ))) ∂P₀ := rfl
-    simp only [ψ]
-    rw [hF0, hZb]
-    linarith
-  have hpi : ψ (Real.pi / 2) = 0 := by
-    have hYi : Integrable (fun ω : (FinPairs (N + 1) → ℝ) × ℝ => β * (Real.sqrt 2)⁻¹ * q * ω.2)
-        P := (hid.comp_snd P₀).const_mul _
-    have hY0 : ∫ ω : (FinPairs (N + 1) → ℝ) × ℝ, β * (Real.sqrt 2)⁻¹ * q * ω.2 ∂P = 0 :=
-      integral_sk_pair_perturb_scalar_field_eq_zero N β q
-    have hcalc : ∀ (η : FinPairs (N + 1) → ℝ) (ω : (FinPairs (N + 1) → ℝ) × ℝ),
-        Real.log (∑ a : Fin (N + 1) → ℤˣ, Real.exp (Real.cos (Real.pi / 2) *
-          (β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ *
-            ∑ p : FinPairs (N + 1), ω.1 p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-          Real.sin (Real.pi / 2) * (β * (Real.sqrt 2)⁻¹ * q * ω.2) + B η a)) =
-        β * (Real.sqrt 2)⁻¹ * q * ω.2 + Real.log (∑ a : Fin (N + 1) → ℤˣ, Real.exp (B η a)) := by
-      intro η ω
-      simp only [Real.cos_pi_div_two, Real.sin_pi_div_two, zero_mul, one_mul, zero_add]
-      simp_rw [Real.exp_add]
-      rw [← Finset.mul_sum, Real.log_mul (Real.exp_pos _).ne', Real.log_exp]
-      exact (Finset.sum_pos (fun a _ => Real.exp_pos _) Finset.univ_nonempty).ne'
-    simp only [ψ, Fp, hcalc, Zb]
-    have : ∀ η : FinPairs (N + 1) → ℝ,
-        (∫ ω : (FinPairs (N + 1) → ℝ) × ℝ, β * (Real.sqrt 2)⁻¹ * q * ω.2 +
-          Real.log (∑ a : Fin (N + 1) → ℤˣ, Real.exp (B η a)) ∂P) =
-        Real.log (∑ a : Fin (N + 1) → ℤˣ, Real.exp (B η a)) := fun η => by
-      rw [integral_add hYi (integrable_const _), hY0]
-      simp
-    simp_rw [this]
-    simp
-  exact sk_pair_perturb_estimate_of_deriv_bound β q N _ ν (β ^ 2)
-    (β ^ 2 * Real.cosh (2 * h) * Real.exp (12 * β ^ 2)) ψ h0 hpi hd
+      Real.sin s * (β * (Real.sqrt 2)⁻¹ * q * ω.2) + B η a)) ∂P ∂P₀) -
+    ∫ η, Real.log (∑ a : Fin (N + 1) → ℤˣ, Real.exp (B η a)) ∂P₀
+  have h0 := integral_integral_log_sum_exp_sk_pair_trig_zero N ((Real.sqrt (N + 1 : ℝ))⁻¹ * β)
+    (β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹) (β * (Real.sqrt 2)⁻¹ * q) h
+  have hpi := integral_integral_log_sum_exp_trig_pi_div_two P₀ P
+    (fun (a : Fin (N + 1) → ℤˣ) ω => β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹ *
+      ∑ p : FinPairs (N + 1), ω.1 p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ))
+    ((hid.comp_snd P₀).const_mul _) (integral_sk_pair_perturb_scalar_field_eq_zero N β q) B
+  refine sk_pair_perturb_estimate_of_deriv_bound β q N _ _ (β ^ 2)
+    (β ^ 2 * Real.cosh (2 * h) * Real.exp (12 * β ^ 2)) ψ (sub_eq_iff_eq_add'.2 h0)
+    (sub_eq_zero.2 hpi) fun s => ?_
+  obtain ⟨D, hD, hDb⟩ := exists_hasDerivAt_sk_pair_perturb_path P₀ N hN β q hq B hB hBi s
+  refine ⟨D, hD.sub_const _, fun hs => ?_⟩
+  have h1 := sk_pair_perturb_overlap_path_le P₀ N hN β q hq B hB hs
+  have h2 := integral_sk_pair_perturb_cavity_le N hN β h q
+  have h3 : 2 * β ^ 2 / ((N : ℝ) + 1) ≤ 2 * (β ^ 2 / (N : ℝ)) :=
+    (div_le_div_of_nonneg_left (by positivity) (by exact_mod_cast hN) (by linarith)).trans_eq
+      (mul_div_assoc _ _ _)
+  have h4 := mul_nonneg (mul_nonneg (sq_nonneg β) (Real.exp_nonneg (10 * β ^ 2)))
+    (le_trans (integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _) h2)
+  rw [← integral_sk_pair_perturb_endpoint_transport N hN β h q] at h2
+  have h5 := mul_le_mul_of_nonneg_left (h1.trans (mul_le_mul_of_nonneg_left h2
+    (Real.exp_nonneg _))) (sq_nonneg β)
+  rw [show -β ^ 2 / 2 = -(β ^ 2 / 2) by ring, show 12 * β ^ 2 = 10 * β ^ 2 + 2 * β ^ 2 by ring,
+    Real.exp_add]
+  refine hDb.trans ((add_le_add h5 h3).trans ?_)
+  linarith
 
 end SpinGlasses

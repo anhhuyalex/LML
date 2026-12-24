@@ -143,6 +143,17 @@ theorem pow_add_sub_pow_sub_le {n : ℕ} (hn : Odd n) (a : 𝕜) {x : 𝕜} (hx 
         (pow_le_pow_left₀ (le_max_of_le_left (abs_nonneg _)) hmax _) (by positivity)))
     linarith
 
+/-- The odd-power estimate `pow_add_sub_pow_sub_le` around a point `D` with `|D| ≤ |A| + x`. -/
+theorem abs_pow_add_sub_pow_sub_div_two_le {A D x : 𝕜} (hx : 0 ≤ x) (hD : |D| ≤ |A| + x)
+    (k : ℕ) : |((D + x) ^ (2 * k + 1) - (D - x) ^ (2 * k + 1)) / 2| ≤
+      (2 * k + 1) * x * (|A| + 2 * x) ^ (2 * k) := by
+  obtain ⟨h0, h1⟩ := pow_add_sub_pow_sub_le (n := 2 * k + 1) ⟨k, rfl⟩ D hx
+  rw [abs_of_nonneg h0]
+  refine h1.trans ?_
+  push_cast
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by linarith) _)
+    (by positivity)
+
 /-- **Hölder absorption.** If `Z ≤ c^p V` for a Hölder conjugate pair `(p, r)` and `c, V, Z ≥ 0`,
 then `Z^(1/p) V^(1/r) ≤ c V`: the powers of `V` recombine to `V^(1/p + 1/r) = V`. -/
 theorem rpow_mul_rpow_le_mul_of_le_rpow_mul {p r : ℝ} (hpr : p.HolderConjugate r) {c V Z : ℝ}
@@ -338,6 +349,13 @@ theorem Real.mul_rpow_half_le {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) (p : ℝ
     norm_num
   rw [Real.mul_rpow hu hv]
   linarith [two_mul_le_add_sq (u ^ (p / 2)) (v ^ (p / 2)), e hu, e hv]
+
+/-- `|a b ^ m| ^ p ≤ c ^ p b ^ n` if `|a| ≤ c` and `m p = n` with `n` even. -/
+theorem Real.abs_mul_pow_rpow_le {a b c p : ℝ} (hac : |a| ≤ c) (hp : 0 ≤ p) {m n : ℕ}
+    (hmn : (m : ℝ) * p = n) (hn : Even n) : |a * b ^ m| ^ p ≤ c ^ p * b ^ n := by
+  rw [abs_mul, abs_pow, Real.mul_rpow (abs_nonneg _) (by positivity), ← Real.rpow_natCast |b|,
+    ← Real.rpow_mul (abs_nonneg _), hmn, Real.rpow_natCast, hn.pow_abs]
+  exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (abs_nonneg _) hac hp) (hn.pow_nonneg _)
 
 /-- `|x|^{(3 : ℝ)} = |x|^3`. -/
 theorem abs_rpow_three (x : ℝ) : |x| ^ (3 : ℝ) = |x| ^ 3 := Real.rpow_natCast |x| 3

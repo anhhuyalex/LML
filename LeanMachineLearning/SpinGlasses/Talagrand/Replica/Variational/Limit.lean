@@ -116,8 +116,8 @@ theorem integral_partition_pow_neg_beta (N n : ℕ) (β h : ℝ) :
       ∫ g : FinPairs N → ℝ, (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ)) ^ n
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
   simp_rw [skGibbsEnergy_neg_beta]
-  exact integral_neg_pi_gaussianReal (fun g : FinPairs N → ℝ =>
-    (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ)) ^ n)
+  exact integral_neg_eq_self (fun g : FinPairs N → ℝ =>
+    (∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ)) ^ n) _
 
 /-- The function `Φ_n` is even in `β`. -/
 theorem replica_phi_neg_beta (β h q : ℝ) :
@@ -127,8 +127,8 @@ theorem replica_phi_neg_beta (β h q : ℝ) :
         Real.log (∫ z : ℝ, cosh (β * z * Real.sqrt q + h) ^ n ∂(gaussianReal 0 1)) := by
   have h1 : ∫ z : ℝ, cosh (-β * z * Real.sqrt q + h) ^ n ∂(gaussianReal 0 1) =
       ∫ z : ℝ, cosh (β * z * Real.sqrt q + h) ^ n ∂(gaussianReal 0 1) := by
-    simpa only [mul_neg, neg_mul] using integral_neg_gaussianReal
-      (fun z : ℝ => cosh (β * z * Real.sqrt q + h) ^ n)
+    simpa only [mul_neg, neg_mul] using integral_neg_eq_self
+      (fun z : ℝ => cosh (β * z * Real.sqrt q + h) ^ n) (gaussianReal 0 1)
   rw [h1, neg_sq]
 
 /-- **Talagrand's Theorem 1.13.1, case `β = 0`:** the disorder plays no role. -/

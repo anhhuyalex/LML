@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiFinSucc
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.SpinGlasses.Basic
@@ -199,6 +201,33 @@ theorem sum_sum_sq_centered_overlap_le (ξ : Fin N → α → ℝ) {w : α → �
   simp_rw [centered_overlap_eq ξ hw1 q]
   exact sum_sum_sq_decoupled_le hw hw1 fun z t => (N : ℝ)⁻¹ * ∑ i, ξ i z * ξ i t - q
 
+/-- **The step from powers to second moments in Proposition 1.4.14.**  For weights `W ≥ 0` and a
+function `C` with `∑ W C = 0`, the constant `q ^ k` may be subtracted from `R ^ k` in `∑ W C R ^ k`.
+If `|R| ≤ 1` and `|q| ≤ 1` then `|R ^ k - q ^ k| ≤ k |R - q|`, and `2 |C| |R - q|` is bounded by a
+weighted sum of squares. -/
+theorem sum_mul_mul_pow_le {β : Type*} [Fintype β] {W C R : β → ℝ} (hW : ∀ b, 0 ≤ W b)
+    (hC : ∑ b, W b * C b = 0) (hR : ∀ b, |R b| ≤ 1) {q : ℝ} (hq : |q| ≤ 1) (k : ℕ) :
+    ∑ b, W b * (C b * R b ^ k) ≤
+      k * (2 * ∑ b, W b * (R b - q) ^ 2 + (∑ b, W b * C b ^ 2) / 8) := by
+  have hbd (b : β) : C b * (R b ^ k - q ^ k) ≤ k * (2 * (R b - q) ^ 2 + C b ^ 2 / 8) := by
+    calc C b * (R b ^ k - q ^ k) ≤ |C b| * (k * |R b - q|) := (le_abs_self _).trans
+          ((abs_mul _ _).trans_le (mul_le_mul_of_nonneg_left
+            (abs_pow_sub_pow_le_of_abs_le_one k (hR b) hq) (abs_nonneg _)))
+      _ = k * (|C b| * |R b - q|) := by ring
+      _ ≤ k * (2 * (R b - q) ^ 2 + C b ^ 2 / 8) := by
+          refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg k)
+          linarith [two_mul_le_add_mul_sq (a := |R b - q|) (b := |C b|)
+            (by norm_num : (0 : ℝ) < 4), sq_abs (R b - q), sq_abs (C b)]
+  calc _ = ∑ b, W b * (C b * (R b ^ k - q ^ k)) := by
+        rw [← sub_zero (∑ b, W b * (C b * R b ^ k)), ← zero_mul (q ^ k), ← hC, Finset.sum_mul,
+          ← Finset.sum_sub_distrib]
+        exact Finset.sum_congr rfl fun b _ => by ring
+    _ ≤ ∑ b, W b * (k * (2 * (R b - q) ^ 2 + C b ^ 2 / 8)) :=
+        Finset.sum_le_sum fun b _ => mul_le_mul_of_nonneg_left (hbd b) (hW b)
+    _ = _ := by
+        simp only [Finset.mul_sum, Finset.sum_div, ← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun b _ => by ring
+
 /-- **The deterministic half of Proposition 1.4.14.**  For a probability vector `w` on a finite
 configuration space with `N` observables of modulus at most one, every `|q| ≤ 1` and `k : ℕ`,
 the sum over `(k + 1)`-tuples `u` of sites of the squared centred correlation
@@ -210,90 +239,39 @@ theorem sum_sq_avg_centered_monomial_le (hN : 0 < N) (ξ : Fin N → α → ℝ)
         (∑ a, w a * ((ξ (u 0) a - ∑ b, w b * ξ (u 0) b) * ∏ l : Fin k, ξ (u l.succ) a)) ^ 2 ≤
       4 * k * N ^ (k + 1) * ∑ x, ∑ y, w x * w y *
         ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y - q) ^ 2 := by
-  have hww : ∀ x y, 0 ≤ w x * w y := fun x y => mul_nonneg (hw x) (hw y)
   have h16 := sum_sum_sq_centered_overlap_le ξ hw hw1 q
-  obtain ⟨m, hm⟩ : ∃ m : Fin N → ℝ, ∀ j, m j = ∑ b, w b * ξ j b := ⟨_, fun _ => rfl⟩
-  obtain ⟨R, hR⟩ : ∃ R : α → α → ℝ, ∀ x y, R x y = (N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y :=
+  rw [sum_sq_avg_tuple ξ w (fun j => ∑ b, w b * ξ j b) k]
+  obtain ⟨D, hD⟩ : ∃ D : Fin N → α → ℝ, ∀ j x, D j x = ξ j x - ∑ b, w b * ξ j b :=
     ⟨_, fun _ _ => rfl⟩
-  obtain ⟨C, hC⟩ : ∃ C : α → α → ℝ, ∀ x y,
-      C x y = (N : ℝ)⁻¹ * ∑ j, (ξ j x - m j) * (ξ j y - m j) := ⟨_, fun _ _ => rfl⟩
-  simp only [← hm] at h16 ⊢
-  simp only [← hR] at h16 ⊢
-  simp only [← hC] at h16
-  rw [sum_sq_avg_tuple ξ w m k]
-  have hterm : ∀ x y, (∑ j, (ξ j x - m j) * (ξ j y - m j)) * (∑ i, ξ i x * ξ i y) ^ k =
-      (N : ℝ) ^ (k + 1) * (C x y * R x y ^ k) := fun x y => by
-    rw [hC, hR, mul_pow, inv_pow, pow_succ]
-    field_simp
-  have hzero : ∑ x, ∑ y, w x * w y * C x y = 0 := by
-    have h0 : ∀ j, ∑ x, ∑ y, w x * w y * ((ξ j x - m j) * (ξ j y - m j)) = 0 := fun j => by
-      rw [hm]; exact sum_sum_mul_centered hw1 (fun a => ξ j a)
-    have hxyj : ∀ x y, w x * w y * C x y =
-        (N : ℝ)⁻¹ * ∑ j, w x * w y * ((ξ j x - m j) * (ξ j y - m j)) := fun x y => by
-      rw [hC, mul_left_comm, Finset.mul_sum]
-    have hcomm : ∑ x, ∑ y, ∑ j, w x * w y * ((ξ j x - m j) * (ξ j y - m j)) =
-        ∑ j, ∑ x, ∑ y, w x * w y * ((ξ j x - m j) * (ξ j y - m j)) :=
-      (Finset.sum_congr rfl fun x _ => Finset.sum_comm).trans Finset.sum_comm
-    have hpull : ∑ x, ∑ y, w x * w y * C x y = (N : ℝ)⁻¹ * ∑ x, ∑ y, ∑ j,
-        w x * w y * ((ξ j x - m j) * (ξ j y - m j)) := by
-      simp only [hxyj, Finset.mul_sum]
-    rw [hpull, hcomm]
-    simp [h0]
-  have hshift : ∑ x, ∑ y, w x * w y * (C x y * R x y ^ k) =
-      ∑ x, ∑ y, w x * w y * (C x y * (R x y ^ k - q ^ k)) := by
-    have : ∀ x y, w x * w y * (C x y * R x y ^ k) =
-        w x * w y * (C x y * (R x y ^ k - q ^ k)) + q ^ k * (w x * w y * C x y) := fun x y => by
-      ring
-    simp_rw [this, Finset.sum_add_distrib, ← Finset.mul_sum, hzero]
-    ring
-  have hbd : ∀ x y, C x y * (R x y ^ k - q ^ k) ≤
-      k * (2 * (R x y - q) ^ 2 + C x y ^ 2 / 8) := fun x y => by
-    have hR1 : |R x y| ≤ 1 := by
-      rw [hR]
-      exact abs_inv_mul_dotProduct_le_one (by simp) (ξ · x) (ξ · y) (hξ · x) (hξ · y)
-    have hpow := abs_pow_sub_pow_le (R x y) q k
-    have hmax : max |R x y| |q| ^ (k - 1) ≤ 1 := pow_le_one₀ (le_max_of_le_left (abs_nonneg _))
-      (max_le hR1 hq)
-    have h1 : |R x y ^ k - q ^ k| ≤ |R x y - q| * k := by
-      calc _ ≤ |R x y - q| * k * max |R x y| |q| ^ (k - 1) := hpow
-        _ ≤ |R x y - q| * k * 1 := mul_le_mul_of_nonneg_left hmax
-            (mul_nonneg (abs_nonneg _) (Nat.cast_nonneg k))
-        _ = _ := mul_one _
-    calc C x y * (R x y ^ k - q ^ k) ≤ |C x y * (R x y ^ k - q ^ k)| := le_abs_self _
-      _ = |C x y| * |R x y ^ k - q ^ k| := abs_mul _ _
-      _ ≤ |C x y| * (|R x y - q| * k) := mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
-      _ = k * (|C x y| * |R x y - q|) := by ring
-      _ ≤ k * (2 * (R x y - q) ^ 2 + C x y ^ 2 / 8) := by
-          refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg k)
-          linarith [two_mul_le_add_mul_sq (a := |R x y - q|) (b := |C x y|)
-            (by norm_num : (0 : ℝ) < 4), sq_abs (R x y - q), sq_abs (C x y)]
-  obtain ⟨A, hA⟩ : ∃ A, A = ∑ x, ∑ y, w x * w y * (R x y - q) ^ 2 := ⟨_, rfl⟩
-  obtain ⟨B, hB⟩ : ∃ B, B = ∑ x, ∑ y, w x * w y * C x y ^ 2 := ⟨_, rfl⟩
-  have hsplit : ∑ x, ∑ y, w x * w y * (C x y * (R x y ^ k - q ^ k)) ≤ k * (2 * A + B / 8) := by
-    calc _ ≤ ∑ x, ∑ y, w x * w y * (k * (2 * (R x y - q) ^ 2 + C x y ^ 2 / 8)) :=
-          Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ =>
-            mul_le_mul_of_nonneg_left (hbd x y) (hww x y)
-      _ = k * (2 * A + B / 8) := by
-          have e : ∀ x y, w x * w y * (k * (2 * (R x y - q) ^ 2 + C x y ^ 2 / 8)) =
-              k * (2 * (w x * w y * (R x y - q) ^ 2) + (w x * w y * C x y ^ 2) / 8) :=
-            fun x y => by ring
-          rw [hA, hB]
-          simp_rw [e, ← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum,
-            ← Finset.sum_div]
-  have hLHS : ∑ x, ∑ y, w x * w y * ((∑ j, (ξ j x - m j) * (ξ j y - m j)) *
-      (∑ i, ξ i x * ξ i y) ^ k) =
-      (N : ℝ) ^ (k + 1) * ∑ x, ∑ y, w x * w y * (C x y * R x y ^ k) := by
-    simp only [hterm, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => by ring
-  rw [hLHS, hshift]
-  have hNk : (0 : ℝ) ≤ (N : ℝ) ^ (k + 1) := by positivity
-  have hB16 : B ≤ 16 * A := by rw [hA, hB]; exact h16
-  rw [← hA]
-  calc (N : ℝ) ^ (k + 1) * _ ≤ (N : ℝ) ^ (k + 1) * (k * (2 * A + B / 8)) :=
-        mul_le_mul_of_nonneg_left hsplit hNk
-    _ ≤ (N : ℝ) ^ (k + 1) * (k * (2 * A + 16 * A / 8)) := by
+  simp only [← hD] at h16 ⊢
+  have hzero : ∑ x, ∑ y, w x * w y * ((N : ℝ)⁻¹ * ∑ j, D j x * D j y) = 0 := by
+    have h (x y : α) : w x * w y * ((N : ℝ)⁻¹ * ∑ j, D j x * D j y) =
+        ∑ j, (N : ℝ)⁻¹ * (w x * w y * (D j x * D j y)) := by
+      rw [mul_left_comm, Finset.mul_sum, Finset.mul_sum]
+    simp only [h]
+    rw [(Finset.sum_congr rfl fun x _ => Finset.sum_comm).trans Finset.sum_comm]
+    refine Finset.sum_eq_zero fun j _ => ?_
+    simp only [← Finset.mul_sum, hD, sum_sum_mul_centered hw1, mul_zero]
+  have hle := sum_mul_mul_pow_le (W := fun p : α × α => w p.1 * w p.2)
+    (C := fun p => (N : ℝ)⁻¹ * ∑ j, D j p.1 * D j p.2)
+    (R := fun p => (N : ℝ)⁻¹ * ∑ i, ξ i p.1 * ξ i p.2) (fun p => mul_nonneg (hw _) (hw _))
+    (by rwa [Fintype.sum_prod_type]) (fun p => abs_inv_mul_dotProduct_le_one (by simp)
+      (ξ · p.1) (ξ · p.2) (hξ · p.1) (hξ · p.2)) hq k
+  simp only [Fintype.sum_prod_type] at hle
+  calc _ = (N : ℝ) ^ (k + 1) * ∑ x, ∑ y, w x * w y * ((N : ℝ)⁻¹ * ∑ j, D j x * D j y *
+        ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y) ^ k) := by
+        simp only [Finset.mul_sum (a := (N : ℝ) ^ (k + 1))]
+        refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
+        rw [← Finset.sum_mul, mul_pow, inv_pow, pow_succ]
+        field_simp
+    _ ≤ (N : ℝ) ^ (k + 1) * (k * (2 * ∑ x, ∑ y, w x * w y *
+        ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y - q) ^ 2 + (16 * ∑ x, ∑ y, w x * w y *
+        ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y - q) ^ 2) / 8)) := by
+        simp only [← Finset.sum_mul, ← mul_assoc ((N : ℝ)⁻¹)]
         gcongr
-    _ = 4 * k * N ^ (k + 1) * A := by ring
+        refine hle.trans ?_
+        gcongr
+    _ = _ := by ring
 
 end Main
 
@@ -315,6 +293,19 @@ theorem integrable_comp_weights {E : Type*} [NormedAddCommGroup E] [Fintype α]
     (ae_of_all _ fun ω => hC _ fun a _ => ⟨hw0 ω a, ?_⟩)
   calc w ω a ≤ ∑ b, w ω b := Finset.single_le_sum (f := w ω) (fun b _ => hw0 ω b) (mem_univ a)
     _ = 1 := hw1 ω
+
+/-- Two replicas of a random finite Gibbs state: `𝔼 ⟨|e(a, b)|⟩ ≤ √(𝔼 ⟨e(a, b)²⟩)`. -/
+theorem integral_sum_sum_abs_le_sqrt [Fintype α] [IsProbabilityMeasure P] {w : Ω → α → ℝ}
+    (hw0 : ∀ ω a, 0 ≤ w ω a) (hw1 : ∀ ω, ∑ a, w ω a = 1) (hwm : ∀ a, Measurable fun ω => w ω a)
+    (e : α → α → ℝ) :
+    ∫ ω, ∑ a, ∑ b, w ω a * w ω b * |e a b| ∂P ≤
+      √(∫ ω, ∑ a, ∑ b, w ω a * w ω b * e a b ^ 2 ∂P) := by
+  have h := integrable_comp_weights (P := P) hw0 hw1 hwm
+    (Ψ := fun v : α → ℝ => (∑ a, ∑ b, v a * v b * |e a b|) ^ 2) (by fun_prop)
+  refine Real.le_sqrt_of_sq_le ((sq_integral_le_integral_sq h).trans (integral_mono h
+    (integrable_comp_weights hw0 hw1 hwm
+      (Ψ := fun v : α → ℝ => ∑ a, ∑ b, v a * v b * e a b ^ 2) (by fun_prop)) fun ω => ?_))
+  simpa only [sq_abs] using sq_sum_sum_mul_le (hw0 ω) (hw1 ω).le fun a b => |e a b|
 
 /-- **Invariance of the disorder average under a relabelling of the configurations:** if a
 measure-preserving map `φ` of the disorder turns the random weights into their relabelling
@@ -510,6 +501,35 @@ theorem spinDecorrConst_mono : Monotone spinDecorrConst :=
     have : (0 : ℝ) ≤ 8 * p * (p + 1) ^ (p + 1) := by positivity
     linarith
 
+/-- **One factor of Proposition 1.4.14.**  For a probability vector `v` and `[-1, 1]`-valued
+observables, `⟨ξ_{u₀} ⋯ ξ_{u_p}⟩ - ∏ ⟨ξ_{u_l}⟩` is the centered correlation
+`⟨(ξ_{u₀} - ⟨ξ_{u₀}⟩) ξ_{u₁} ⋯ ξ_{u_p}⟩` plus `⟨ξ_{u₀}⟩` times the same difference for
+`u₁, …, u_p`. -/
+theorem sq_avg_prod_succ_sub_le (hξ : ∀ i a, |ξ i a| ≤ 1) {v : α → ℝ} (hv0 : ∀ a, 0 ≤ v a)
+    (hv1 : ∑ a, v a = 1) {p : ℕ} (u : Fin (p + 1) → Fin N) :
+    (∑ a, v a * ∏ l, ξ (u l) a - ∏ l, ∑ a, v a * ξ (u l) a) ^ 2 ≤
+      2 * (∑ a, v a * ((ξ (u 0) a - ∑ b, v b * ξ (u 0) b) * ∏ l : Fin p, ξ (u l.succ) a)) ^ 2 +
+      2 * (∑ a, v a * ∏ l : Fin p, ξ (u l.succ) a -
+        ∏ l : Fin p, ∑ a, v a * ξ (u l.succ) a) ^ 2 := by
+  have hm := abs_sum_mul_le hv0 hv1 fun a => hξ (u 0) a
+  have hc : ∑ a, v a * ((ξ (u 0) a - ∑ b, v b * ξ (u 0) b) * ∏ l : Fin p, ξ (u l.succ) a) =
+      ∑ a, v a * (ξ (u 0) a * ∏ l : Fin p, ξ (u l.succ) a) -
+        (∑ b, v b * ξ (u 0) b) * ∑ a, v a * ∏ l : Fin p, ξ (u l.succ) a := by
+    rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun a _ => by ring
+  rw [hc]
+  simp only [Fin.prod_univ_succ]
+  generalize ∑ b, v b * ξ (u 0) b = m at hm ⊢
+  generalize ∑ a, v a * ∏ l : Fin p, ξ (u l.succ) a = S
+  generalize ∏ l : Fin p, ∑ a, v a * ξ (u l.succ) a = T
+  generalize ∑ a, v a * (ξ (u 0) a * ∏ l : Fin p, ξ (u l.succ) a) = U
+  calc (U - m * T) ^ 2 = (U - m * S + m * (S - T)) ^ 2 := by ring
+    _ ≤ 2 * ((U - m * S) ^ 2 + (m * (S - T)) ^ 2) := add_sq_le
+    _ ≤ _ := by
+        have := mul_le_of_le_one_left (sq_nonneg (S - T)) (sq_le_one_iff_abs_le_one m |>.2 hm)
+        rw [mul_pow]
+        linarith
+
 /-- **Proposition 1.4.14 for distinct sites (Talagrand).**  In a site-symmetric random Gibbs state
 with `[-1, 1]`-valued observables, for every `|q| ≤ 1` and every tuple `u` of `p` distinct sites,
 `𝔼 (⟨ξ_{u₁} ⋯ ξ_{u_p}⟩ - ⟨ξ_{u₁}⟩ ⋯ ⟨ξ_{u_p}⟩)² ≤ K(p) ν((R₁,₂ - q)²)`, where
@@ -531,71 +551,24 @@ theorem integral_sq_prod_sub_prod_le (hN : 0 < N) (hξ : ∀ i a, |ξ i a| ≤ 1
     simp only [h0]
     simp [spinDecorrConst]
   | succ p ih =>
-    obtain ⟨m, hm⟩ : ∃ m : Ω → Fin N → ℝ, ∀ ω i, m ω i = ∑ a, w ω a * ξ i a :=
-      ⟨_, fun _ _ => rfl⟩
-    obtain ⟨X, hX⟩ : ∃ X : ℝ, X = ∫ ω, ∑ x, ∑ y, w ω x * w ω y *
-        ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y - q) ^ 2 ∂P := ⟨_, rfl⟩
-    rw [← hX]
-    simp only [← hm]
-    have hm1 : ∀ ω i, |m ω i| ≤ 1 := fun ω i => by
-      rw [hm]; exact abs_sum_mul_le (hw0 ω) (hw1 ω) fun a => hξ i a
-    have hutail : Function.Injective fun l : Fin p => u l.succ := hu.comp (Fin.succ_injective p)
-    have ih' := ih hutail
-    rw [← hX] at ih'
-    simp only [← hm] at ih'
     have hstep := integral_sq_centered_le hN hξ hw0 hw1 hwm act hact hsym hq hu
-    rw [← hX] at hstep
-    simp only [← hm] at hstep
-    have hint_a : Integrable (fun ω => (∑ a, w ω a * ∏ l : Fin (p + 1), ξ (u l) a -
-        ∏ l : Fin (p + 1), m ω (u l)) ^ 2) P := by
-      simp only [hm]
-      exact integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : α → ℝ => (∑ a, v a *
-        ∏ l : Fin (p + 1), ξ (u l) a - ∏ l : Fin (p + 1), ∑ a, v a * ξ (u l) a) ^ 2)
-        (by fun_prop)
-    have hint_b : Integrable (fun ω => (∑ a, w ω a * ∏ l : Fin p, ξ (u l.succ) a -
-        ∏ l : Fin p, m ω (u l.succ)) ^ 2) P := by
-      simp only [hm]
-      exact integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : α → ℝ => (∑ a, v a *
-        ∏ l : Fin p, ξ (u l.succ) a - ∏ l : Fin p, ∑ a, v a * ξ (u l.succ) a) ^ 2)
-        (by fun_prop)
-    have hint_c : Integrable (fun ω => (∑ a, w ω a * ((ξ (u 0) a - m ω (u 0)) *
-        ∏ l : Fin p, ξ (u l.succ) a)) ^ 2) P := by
-      simp only [hm]
-      exact integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : α → ℝ => (∑ a, v a *
-        ((ξ (u 0) a - ∑ b, v b * ξ (u 0) b) * ∏ l : Fin p, ξ (u l.succ) a)) ^ 2)
-        (by fun_prop)
-    have key : ∀ S1 S2 mm Pm : ℝ, |mm| ≤ 1 →
-        (S1 - mm * Pm) ^ 2 ≤ 2 * (S1 - mm * S2) ^ 2 + 2 * (S2 - Pm) ^ 2 := fun S1 S2 mm Pm hmm => by
-      have h1 : mm ^ 2 ≤ 1 := by
-        have := abs_le.1 hmm
-        nlinarith
-      nlinarith [sq_nonneg (S1 - mm * S2 - mm * (S2 - Pm)), mul_nonneg (sub_nonneg.2 h1)
-        (sq_nonneg (S2 - Pm))]
-    have hpt : ∀ ω, (∑ a, w ω a * ∏ l : Fin (p + 1), ξ (u l) a -
-        ∏ l : Fin (p + 1), m ω (u l)) ^ 2 ≤
-        2 * (∑ a, w ω a * ((ξ (u 0) a - m ω (u 0)) * ∏ l : Fin p, ξ (u l.succ) a)) ^ 2 +
-        2 * (∑ a, w ω a * ∏ l : Fin p, ξ (u l.succ) a - ∏ l : Fin p, m ω (u l.succ)) ^ 2 :=
-      fun ω => by
-        have hc : ∑ a, w ω a * ((ξ (u 0) a - m ω (u 0)) * ∏ l : Fin p, ξ (u l.succ) a) =
-            ∑ a, w ω a * (ξ (u 0) a * ∏ l : Fin p, ξ (u l.succ) a) -
-              m ω (u 0) * ∑ a, w ω a * ∏ l : Fin p, ξ (u l.succ) a := by
-          rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-          exact Finset.sum_congr rfl fun a _ => by ring
-        rw [hc]
-        simp only [Fin.prod_univ_succ]
-        exact key _ _ _ _ (hm1 ω (u 0))
-    calc _ ≤ ∫ ω, (2 * (∑ a, w ω a * ((ξ (u 0) a - m ω (u 0)) *
-            ∏ l : Fin p, ξ (u l.succ) a)) ^ 2 +
-          2 * (∑ a, w ω a * ∏ l : Fin p, ξ (u l.succ) a - ∏ l : Fin p, m ω (u l.succ)) ^ 2) ∂P :=
-          integral_mono hint_a ((hint_c.const_mul 2).add (hint_b.const_mul 2)) hpt
-      _ = 2 * ∫ ω, (∑ a, w ω a * ((ξ (u 0) a - m ω (u 0)) * ∏ l : Fin p, ξ (u l.succ) a)) ^ 2 ∂P +
-          2 * ∫ ω, (∑ a, w ω a * ∏ l : Fin p, ξ (u l.succ) a -
-            ∏ l : Fin p, m ω (u l.succ)) ^ 2 ∂P := by
-          rw [integral_add (hint_c.const_mul 2) (hint_b.const_mul 2), integral_const_mul,
-            integral_const_mul]
-      _ ≤ 2 * (4 * p * (p + 1) ^ (p + 1) * X) + 2 * (spinDecorrConst p * X) := by
-          gcongr
-      _ = _ := by simp only [spinDecorrConst]; ring
+    have ih' := ih (u := fun l => u l.succ) (hu.comp (Fin.succ_injective p))
+    have hint_a := integrable_comp_weights (P := P) hw0 hw1 hwm (Ψ := fun v : α → ℝ =>
+      (∑ a, v a * ∏ l : Fin (p + 1), ξ (u l) a - ∏ l : Fin (p + 1), ∑ a, v a * ξ (u l) a) ^ 2)
+      (by fun_prop)
+    have hint_b := integrable_comp_weights (P := P) hw0 hw1 hwm (Ψ := fun v : α → ℝ =>
+      (∑ a, v a * ∏ l : Fin p, ξ (u l.succ) a - ∏ l : Fin p, ∑ a, v a * ξ (u l.succ) a) ^ 2)
+      (by fun_prop)
+    have hint_c := integrable_comp_weights (P := P) hw0 hw1 hwm (Ψ := fun v : α → ℝ =>
+      (∑ a, v a * ((ξ (u 0) a - ∑ b, v b * ξ (u 0) b) * ∏ l : Fin p, ξ (u l.succ) a)) ^ 2)
+      (by fun_prop)
+    refine (integral_mono hint_a ((hint_c.const_mul 2).add (hint_b.const_mul 2)) fun ω =>
+      sq_avg_prod_succ_sub_le hξ (hw0 ω) (hw1 ω) u).trans ?_
+    simp only [Pi.add_apply]
+    rw [integral_add (hint_c.const_mul 2) (hint_b.const_mul 2), integral_const_mul,
+      integral_const_mul]
+    simp only [spinDecorrConst]
+    linarith
 
 /-- **Proposition 1.4.14 for a set of sites (Talagrand).**  The same bound for the product over a
 set `S` of sites, with constant `K(|S|)`:

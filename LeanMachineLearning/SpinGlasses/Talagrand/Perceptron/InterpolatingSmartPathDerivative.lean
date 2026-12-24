@@ -30,6 +30,8 @@ open scoped BigOperators NNReal ENNReal Topology
 
 namespace SpinGlasses
 
+open scoped InterpolatingNotation
+
 universe uR
 
 /-! ### Differentiation under the integral sign -/
@@ -195,10 +197,7 @@ theorem hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
     {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) {s : ℝ} (hs : s ≤ 1) (q r : ℝ) (v : ℝ≥0)
     {u : ℝ → ℝ} (hu : Differentiable ℝ u) {B D : ℝ} (hB : ∀ x, |u x| ≤ B)
     (hD : ∀ x, |deriv u x| ≤ D) (f : (R → PerceptronSpin N) → ℝ) :
-    HasDerivAt
-      (fun t' => ∫ ω, ∫ x : R → InterpSPState N M, f (fun l => (x l).1)
-        ∂(Measure.pi fun _ : R => (interpSPBase N M).tilted (interpSPEnergy u s t' q r ω))
-        ∂interpSPDisorder N M v)
+    HasDerivAt (fun t' => interpSPAvg u M s q r v t' f)
       (∫ ω, replicaDiff ((interpSPBase N M).tilted (interpSPEnergy u s t q r ω))
         (fun x : R → InterpSPState N M => f fun l => (x l).1) (interpSPEnergyDeriv u s t q ω)
         ∂interpSPDisorder N M v) t := by
@@ -362,24 +361,29 @@ theorem interpSPEnergy_eq_add_sum {N M : ℕ} (u : ℝ → ℝ) (s t q r : ℝ) 
   rw [interpSPEnergy_def]
   ring
 
+/-- The part of the derivative of the energy that comes from the constraint `k`. -/
+local notation "X[" N ", " u ", " s ", " t ", " q ", " k "](" ω ")" =>
+  fun x => deriv u (interpSPField s t q ω x k) * (√s * ((1 / (2 * √((N + 1 : ℕ) : ℝ))) *
+    (Prod.snd (Prod.fst (Prod.fst ω)) k * (((Prod.snd (Prod.fst x) : ℤˣ) : ℤ) : ℝ) / √t -
+      Prod.snd x k 0 / √(1 - t))))
+
 /-- **Integration by parts in the coupling `a_k` of the last spin and the auxiliary variable
 `ξ_{k, 0}`.** Together the two variables keep the variance of the field of one replica fixed, so
 only the interaction of two replicas remains. -/
 theorem integrable_and_integral_replicaDiff_interpSP_constraint {N M : ℕ} {R : Type uR} [Fintype R]
     [LinearOrder R] {s t : ℝ} (hs : 0 ≤ s) (ht : t ∈ Ioo (0 : ℝ) 1) (q r : ℝ) (v : ℝ≥0) {u : ℝ → ℝ}
     {B D D₂ : ℝ} (hu : SmartPathPotential₂ u B D D₂) (f : (R → PerceptronSpin N) → ℝ) (k : Fin M) :
-    let μ (ω : InterpSPDisorder N M) := (interpSPBase N M).tilted (interpSPEnergy u s t q r ω)
-    let F (x : R → InterpSPState N M) : ℝ := f fun l => (x l).1
-    let X (ω : InterpSPDisorder N M) (x : InterpSPState N M) : ℝ :=
-      deriv u (interpSPField s t q ω x k) * (√s * ((1 / (2 * √(N + 1 : ℕ))) *
-        (ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ) / √t - x.2 k 0 / √(1 - t))))
-    Integrable (fun ω => replicaDiff (μ ω) F (X ω)) (interpSPDisorder N M v) ∧
-      ∫ ω, replicaDiff (μ ω) F (X ω) ∂interpSPDisorder N M v =
-        s / (N + 1) * ∫ ω, replicaPairAverage (μ ω) F
+    Integrable (fun ω => replicaDiff μₜ[N, M, u, s, t, q, r](ω)
+        (fun x : R → InterpSPState N M => f fun l => (x l).1) X[N, u, s, t, q, k](ω))
+        (interpSPDisorder N M v) ∧
+      ∫ ω, replicaDiff μₜ[N, M, u, s, t, q, r](ω)
+        (fun x : R → InterpSPState N M => f fun l => (x l).1) X[N, u, s, t, q, k](ω)
+        ∂interpSPDisorder N M v =
+        s / (N + 1) * ∫ ω, replicaPairAverage μₜ[N, M, u, s, t, q, r](ω)
+          (fun x : R → InterpSPState N M => f fun l => (x l).1)
           (fun a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ) *
             deriv u (interpSPField s t q ω a k) * deriv u (interpSPField s t q ω b k))
           ∂interpSPDisorder N M v := by
-  intro μ F X
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
   have hf := hu.toField (M := M)
   have h := (isStdGaussianCoord_interpSPDisorder_coupling v k)
@@ -404,18 +408,19 @@ theorem integrable_and_integral_replicaDiff_interpSP_constraint {N M : ℕ} {R :
     (interpSP_speed_mul_slope_eq N hs (sub_pos.2 ht.2))
     (fun ω x => ⟨_, interpSPField_update_coupling s t q ω x k⟩)
     (fun ω x => ⟨_, interpSPField_update_auxiliary s t q ω x k⟩)
-    (F := F) ((measurable_of_finite f).comp (by fun_prop)) (fun _ => hC _) (fun σ l τ => by
+    (F := fun x : R → InterpSPState N M => f fun l => (x l).1)
+    ((measurable_of_finite f).comp (by fun_prop)) (fun _ => hC _) (fun σ l τ => by
       refine congrArg f (funext fun l' => ?_)
       rcases eq_or_ne l' l with rfl | hl
       · simp
       · simp [Function.update_of_ne hl])
-  have hX ω : X ω = fun x => (√s * (1 / (2 * √(N + 1 : ℕ))) / √t *
-      (ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ)) - √s * (1 / (2 * √(N + 1 : ℕ))) / √(1 - t) * x.2 k 0) *
+  have hX ω : X[N, u, s, t, q, k](ω) = fun x : InterpSPState N M =>
+      (√s * (1 / (2 * √(N + 1 : ℕ))) / √t * (ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ)) -
+        √s * (1 / (2 * √(N + 1 : ℕ))) / √(1 - t) * x.2 k 0) *
         deriv u (interpSPField s t q ω x k) := by
     funext x
-    simp only [X]
     ring
-  simp only [μ, hX, funext (interpSPEnergy_eq_add_sum u s t q r _)]
+  simp only [hX, funext (interpSPEnergy_eq_add_sum u s t q r _)]
   refine ⟨h.1, h.2.trans (congrArg₂ _ (by field_simp) ?_)⟩
   simp only [mul_mul_mul_comm _ (deriv u _), mul_assoc]
 
@@ -461,29 +466,26 @@ theorem hasDerivAt_integral_interpSP_sum {N M : ℕ} {R : Type uR} [Fintype R] [
     {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) (q r : ℝ) (v : ℝ≥0)
     {u : ℝ → ℝ} {B D D₂ : ℝ} (hu : SmartPathPotential₂ u B D D₂)
     (f : (R → PerceptronSpin N) → ℝ) :
-    let μ (ω : InterpSPDisorder N M) := (interpSPBase N M).tilted (interpSPEnergy u s t q r ω)
-    let F (x : R → InterpSPState N M) : ℝ := f fun l => (x l).1
-    HasDerivAt
-      (fun t' => ∫ ω, ∫ x : R → InterpSPState N M, f (fun l => (x l).1)
-        ∂(Measure.pi fun _ : R => (interpSPBase N M).tilted (interpSPEnergy u s t' q r ω))
-        ∂interpSPDisorder N M v)
-      (s / (N + 1) * (∑ k, ∫ ω, replicaPairAverage (μ ω) F
+    HasDerivAt (fun t' => interpSPAvg u M s q r v t' f)
+      (s / (N + 1) * (∑ k, ∫ ω, replicaPairAverage μₜ[N, M, u, s, t, q, r](ω)
+          (fun x : R → InterpSPState N M => f fun l => (x l).1)
           (fun a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ) *
             deriv u (interpSPField s t q ω a k) * deriv u (interpSPField s t q ω b k))
           ∂interpSPDisorder N M v) -
-        v * ∫ ω, replicaPairAverage (μ ω) F
+        v * ∫ ω, replicaPairAverage μₜ[N, M, u, s, t, q, r](ω)
+          (fun x : R → InterpSPState N M => f fun l => (x l).1)
           (fun a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ)) ∂interpSPDisorder N M v) t := by
-  intro μ F
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  have hF : Measurable F := (measurable_of_finite f).comp (by fun_prop)
+  have hF : Measurable fun x : R → InterpSPState N M => f fun l => (x l).1 :=
+    (measurable_of_finite f).comp (by fun_prop)
   refine (hasDerivAt_integral_interpSP ht hs.2 q r v hu.differentiable hu.abs_le hu.abs_deriv_le
     f).congr_deriv ?_
   have hk (k : Fin M) := integrable_and_integral_replicaDiff_interpSP_constraint
     hs.1 ht q r v hu f k
-  dsimp only at hk
   have hy := integral_lastField_mul_replicaDiff_interpSP (v := v) hu.measurable hu.le s t q r hF
     fun _ => hC _
-  have hyi : Integrable (fun ω : InterpSPDisorder N M => ω.2.2.1 * replicaDiff (μ ω) F
+  have hyi : Integrable (fun ω : InterpSPDisorder N M => ω.2.2.1 * replicaDiff
+      μₜ[N, M, u, s, t, q, r](ω) (fun x : R → InterpSPState N M => f fun l => (x l).1)
       fun x => ((x.1.2 : ℤ) : ℝ)) (interpSPDisorder N M v) := by
     have hy1 : Integrable (fun ω : InterpSPDisorder N M => ω.2.2.1) (interpSPDisorder N M v) :=
       ((IsGaussian.integrable_id.comp_fst _).comp_snd _).comp_snd _
@@ -492,11 +494,10 @@ theorem hasDerivAt_integral_interpSP_sum {N M : ℕ} {R : Type uR} [Fintype R] [
       (measurable_interpSPEnergy hu.measurable s t q r) (h := fun _ x => ((x.1.2 : ℤ) : ℝ))
       (by fun_prop) hF).aestronglyMeasurable (ae_of_all _ fun ω => ?_)
     have := isProbabilityMeasure_tilted_interpSPEnergy hu.measurable hu.le s t q r ω
-    exact abs_replicaDiff_le _ F hF (fun _ => hC _) _ (by fun_prop)
+    exact abs_replicaDiff_le _ _ hF (fun _ => hC _) _ (by fun_prop)
       fun x => (abs_unit_intCast x.1.2).le
   have hd ω := replicaDiff_interpSPEnergyDeriv hu.toSmartPathPotential s t q r ω hF fun _ => hC _
   have h0 : √(1 - t) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 ht.2)).ne'
-  simp only [μ, F] at hd hyi hy ⊢
   simp_rw [hd]
   rw [integral_add (integrable_finsetSum _ fun k _ => (hk k).1) (hyi.const_mul _),
     integral_finsetSum _ fun k _ => (hk k).1, integral_const_mul, hy,

@@ -101,8 +101,8 @@ theorem identDistrib_isingPatternFreeEnergy_teacher {μ : Measure ℝ} [IsProbab
         ((x a).1, fun i => (((τ * τ'⁻¹) i : ℤ) : ℝ) * (x a).2 i))
       (Measure.pi fun _ : Fin M => ν.prod (Measure.pi fun _ : Fin N => μ))
       (Measure.pi fun _ : Fin M => ν.prod (Measure.pi fun _ : Fin N => μ)) :=
-    measurePreserving_pi _ _ fun _ =>
-      (MeasurePreserving.id ν).prod (measurePreserving_units_mul_pi (fun _ => μ) (τ * τ'⁻¹))
+    measurePreserving_pi _ _ fun _ => (MeasurePreserving.id ν).prod (by
+      simpa only [zsmul_eq_mul] using measurePreserving_units_zsmul_pi (fun _ => μ) (τ * τ'⁻¹))
   have h1 := h.identDistrib_comp
     (measurable_isingPatternFreeEnergy (measurable_teacherEnergy hf τ'))
   simp only [Function.comp_def, ← isingPatternFreeEnergy_teacher_mul, inv_mul_cancel_right] at h1

@@ -2994,7 +2994,7 @@ denoiser and its Onsager expansion (`AmpDenoiser.lean`), and the state evolution
     Done for `OverlapHighMoments.lean` (2026-12-22). The two Gibbs averages of its statements are now
     named: `SpinGlasses.interpFieldAvg` (`ν_s`, in `InterpolatingOverlap.lean`, with linearity, site
     symmetry and `interpFieldAvg_exp_le`) and `interpSPAvg` (`ν_{s,t}`, in
-    `InterpolatingAverages.lean`). The 626-line induction step is split into short lemmas in
+    `InterpolatingSmartPathModel.lean`). The 626-line induction step is split into short lemmas in
     `InterpolatingOverlapStep.lean`, ending in `interpFieldAvg_partialOverlap_pow_le`;
     `integral_interpolating_two_replica_site_swap` is replaced by `interpFieldAvg_site_swap`. Every
     proof in these four files is at most 50 lines. Kept specific to `±1` spins: the step uses the

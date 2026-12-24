@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
+public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.ReplicaAverage
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityReplicaPairs
@@ -138,11 +140,9 @@ theorem sk_replica_holder_dev_dev (N n : ℕ) (β h q : ℝ) {R : Type*} [Fintyp
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r) := by
   intro E dev
-  have hEg (c : Fin (N + 1) → ℤˣ) : Measurable (fun g : FinPairs (N + 1) → ℝ => E g c) := by
-    dsimp [E]
-    fun_prop
+  have hEg (c : Fin (N + 1) → ℤˣ) : Measurable fun g : FinPairs (N + 1) → ℝ => E g c :=
+    measurable_sk_energy_disorder N β h c
   clear_value E
-  have hr : 0 < r := hpr.symm.pos
   have key := sk_replica_holder N E hEg (R := R) hpr (fun τ => |f (fun s => τ (ρ s))|)
     (fun τ => dev (τ a) (τ b) * dev (τ c) (τ d)) (fun _ => abs_nonneg _)
     (fun τ => mul_nonneg (abs_nonneg _) (abs_nonneg _))
@@ -160,67 +160,39 @@ theorem sk_replica_holder_dev_dev (N n : ℕ) (β h q : ℝ) {R : Type*} [Fintyp
       ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ (2 * r)
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E g)) :=
     integral_pi_count_tilted_pair hxy (E g) fun u v => dev u v ^ (2 * r)
-  have hdet (x y : R) : Integrable (fun g : FinPairs (N + 1) → ℝ =>
-      ∫ τ : R → Fin (N + 1) → ℤˣ, dev (τ x) (τ y) ^ (2 * r)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)))
-      (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-    integrable_integral_pi_count_tilted_det
-      (g := fun (a : Fin (N + 1) → ℤˣ) (g : FinPairs (N + 1) → ℝ) => E g a)
-      (fun a => (hEg a).aemeasurable) fun τ => dev (τ x) (τ y) ^ (2 * r)
-  have hpt (u v : ℝ) (hu : 0 ≤ u) (hv : 0 ≤ v) :
-      (u * v) ^ r ≤ (u ^ (2 * r) + v ^ (2 * r)) / 2 := by
-    have h2 : ∀ w : ℝ, 0 ≤ w → w ^ (2 * r) = (w ^ r) ^ 2 := fun w hw => by
-      rw [mul_comm, Real.rpow_mul hw, Real.rpow_two]
-    rw [Real.mul_rpow hu hv, h2 u hu, h2 v hv]
-    nlinarith [sq_nonneg (u ^ r - v ^ r)]
-  have hmain : ∫ g, ∫ τ : R → Fin (N + 1) → ℤˣ, (dev (τ a) (τ b) * dev (τ c) (τ d)) ^ r
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
-      ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ (2 * r)
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-    have hin : ∀ g : FinPairs (N + 1) → ℝ,
-        ∫ τ : R → Fin (N + 1) → ℤˣ, (dev (τ a) (τ b) * dev (τ c) (τ d)) ^ r
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) ≤
-        ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ (2 * r)
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E g)) := fun g => by
-      calc _ ≤ ∫ τ : R → Fin (N + 1) → ℤˣ,
-            (dev (τ a) (τ b) ^ (2 * r) + dev (τ c) (τ d) ^ (2 * r)) / 2
-            ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) :=
-            integral_mono Integrable.of_finite Integrable.of_finite fun τ =>
-              hpt _ _ (abs_nonneg _) (abs_nonneg _)
-        _ = (∫ τ : R → Fin (N + 1) → ℤˣ, dev (τ a) (τ b) ^ (2 * r)
-              ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) +
-            ∫ τ : R → Fin (N + 1) → ℤˣ, dev (τ c) (τ d) ^ (2 * r)
-              ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))) / 2 := by
-            rw [integral_div, integral_add Integrable.of_finite Integrable.of_finite]
-        _ = _ := by rw [e2 g a b hab, e2 g c d hcd]; ring
-    calc _ ≤ ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ (2 * r)
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E g))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-          integral_mono
-            (integrable_integral_pi_count_tilted_det
-              (g := fun (a : Fin (N + 1) → ℤˣ) (g : FinPairs (N + 1) → ℝ) => E g a)
-              (fun a => (hEg a).aemeasurable) fun τ => (dev (τ a) (τ b) * dev (τ c) (τ d)) ^ r)
-            (by simp_rw [← e2 _ a b hab]; exact hdet a b) hin
-      _ = _ := rfl
-  have hnn : 0 ≤ ∫ g, ∫ τ : R → Fin (N + 1) → ℤˣ, (dev (τ a) (τ b) * dev (τ c) (τ d)) ^ r
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-    integral_nonneg fun g => integral_nonneg fun τ =>
-      Real.rpow_nonneg (mul_nonneg (abs_nonneg _) (abs_nonneg _)) _
+  have hdet (Θ : (R → Fin (N + 1) → ℤˣ) → ℝ) :=
+    integrable_integral_pi_count_tilted_det (P := Measure.pi fun _ : FinPairs (N + 1) =>
+      gaussianReal 0 1) (g := fun a g => E g a) (fun a => (hEg a).aemeasurable) Θ
+  have hnn (τ : R → Fin (N + 1) → ℤˣ) : 0 ≤ (dev (τ a) (τ b) * dev (τ c) (τ d)) ^ r :=
+    Real.rpow_nonneg (mul_nonneg (abs_nonneg _) (abs_nonneg _)) _
   simp_rw [e1]
-  exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hnn hmain (by positivity)) (by positivity)
+  refine mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (integral_nonneg fun g =>
+    integral_nonneg hnn) (integral_mono (hdet _)
+      (by simpa only [e2 _ a b hab] using hdet fun τ => dev (τ a) (τ b) ^ (2 * r)) fun g => ?_)
+    hpr.symm.one_div_nonneg) (by positivity)
+  calc _ ≤ ∫ τ : R → Fin (N + 1) → ℤˣ,
+        (dev (τ a) (τ b) ^ (2 * r) + dev (τ c) (τ d) ^ (2 * r)) / 2
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g)) :=
+        integral_mono Integrable.of_finite Integrable.of_finite fun τ => by
+          simpa using Real.mul_rpow_half_le (abs_nonneg _) (abs_nonneg _) (2 * r)
+    _ = _ := by
+        rw [integral_div, integral_add Integrable.of_finite Integrable.of_finite, e2 g a b hab,
+          e2 g c d hcd, add_self_div_two]
 
-/-- **Hölder for the three replica families.** The sum of the `2 n²` terms `|f| · |R_{ab} - q|` of
-Eq. (1.152), with weights `1`, `n` and `n (n + 1) / 2`, is bounded by `2 n²` times the Hölder
-bound of a single pair. -/
-theorem sk_nested_holder_sum (N n : ℕ) (β h : ℝ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
-    {p r : ℝ} (hpr : p.HolderConjugate r) (q : ℝ) :
+/-- **The three replica families of Eq. (1.152).**  If the averages of `|f| |R_{ab} - q|` are at
+most `C` for all pairs of distinct replicas, then the average of the sum with the weights `1`, `n`
+and `n (n + 1) / 2` is at most `2 n² C`. -/
+theorem sk_nested_replica_pair_sum_le (N n : ℕ) (β h q : ℝ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
+    {C : ℝ} :
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
       |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (y i : ℝ)) - q|
+    (∀ a b : Option (Option (Fin n)), a ≠ b →
+      ∫ g, ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
+          |f (fun s => τ (some (some s)))| * dev (τ a) (τ b)
+          ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ C) →
     ∫ g, ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
         |f (fun s => τ (some (some s)))| *
           ((∑ s : Fin n × Fin n with s.1 < s.2,
@@ -228,47 +200,18 @@ theorem sk_nested_holder_sum (N n : ℕ) (β h : ℝ) (f : (Fin n → Fin (N + 1
             (n : ℝ) * ∑ s : Fin n, dev (τ (some (some s))) (τ (some none)) +
             (n : ℝ) * ((n : ℝ) + 1) / 2 * dev (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
-    2 * (n : ℝ) ^ 2 *
-      ((∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / p) *
-      (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ r
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r)) := by
-  intro E dev
-  have hEg (c : Fin (N + 1) → ℤˣ) : Measurable (fun g : FinPairs (N + 1) → ℝ => E g c) := by
-    dsimp [E]
-    fun_prop
-  obtain ⟨ι, _, pr, cw, hpairs, hc, hcw, hsum'⟩ := exists_replica_pair_weights n
-  let G : ι → (Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ := fun j τ =>
-    |f (fun s => τ (some (some s)))| * dev (τ (pr j).1) (τ (pr j).2)
-  have hsum : ∀ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-      |f (fun s => τ (some (some s)))| *
-          ((∑ s : Fin n × Fin n with s.1 < s.2,
-              dev (τ (some (some s.1))) (τ (some (some s.2)))) +
-            (n : ℝ) * ∑ s : Fin n, dev (τ (some (some s))) (τ (some none)) +
-            (n : ℝ) * ((n : ℝ) + 1) / 2 * dev (τ (some none)) (τ none)) =
-        ∑ j : ι, cw j * G j τ := fun τ => by
-    rw [hsum' dev τ, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ => by simp only [G]; ring
-  simp_rw [hsum]
-  have key := integral_integral_finset_sum_le
+      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ 2 * (n : ℝ) ^ 2 * C := by
+  intro E dev hC
+  obtain ⟨ι, _, pr, cw, hpairs, hc, hcw, hsum⟩ := exists_replica_pair_weights n
+  simp_rw [hsum dev, Finset.mul_sum, mul_left_comm |f _|]
+  rw [← hcw]
+  exact integral_integral_finset_sum_le
     (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     (fun g => Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
-    Finset.univ cw G
-    ((∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / p) *
-      (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ r
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r))
+    Finset.univ cw (fun j τ => |f (fun s => τ (some (some s)))| * dev (τ (pr j).1) (τ (pr j).2)) C
     (fun _ _ => Integrable.of_finite)
-    (fun j => integrable_integral_pi_count_tilted_det
-      (g := fun (a : Fin (N + 1) → ℤˣ) (g : FinPairs (N + 1) → ℝ) => E g a)
-      (fun a => (hEg a).aemeasurable) (G j))
-    (fun j _ => hc j) (fun j _ => sk_nested_holder_pair N n β h f hpr q (hpairs j))
-  rw [hcw] at key
-  exact key
+    (fun j => integrable_integral_pi_count_tilted_det (g := fun a g => E g a)
+      (fun a => (measurable_sk_energy_disorder N β h a).aemeasurable) _)
+    (fun j _ => hc j) fun j _ => hC _ _ (hpairs j)
 
 end SpinGlasses

@@ -22,7 +22,7 @@ nearly the Gaussian of mean `g ⬝ b / √N` (`b` the barycenter of `μ`) and va
 `U = ∫ f (g ⬝ x / √N) dμ(x)` and `V = 𝔼_ξ f (g ⬝ b / √N + ξ √(ρ - q))` satisfy `𝔼_g (U - V)² ≃ 0`.
 
 This file proves a quantitative form for a finite Gibbs state: with weights `w` on a finite set of
-configurations `x_a ∈ ℝ^N` (`SpinGlasses.expected_sq_sub_le`),
+configurations `x_a ∈ ℝ^N` (`SpinGlasses.integral_sq_sub_le`),
 `𝔼_g (U - V)² ≤ 2 (2 M₁² + M₀ M₂) (ν |R₁,₂ - q| + ⟨|‖x‖² / N - ρ|⟩)`,
 where `M₀, M₁, M₂` bound `|f|, |f'|, |f''|`.  The proof expands the square and compares each of the
 three terms with the same reference Gaussian integral through the covariance comparison
@@ -102,237 +102,122 @@ end Block
 
 section Gibbs
 
-variable {N : ℕ} {α : Type*} [Fintype α]
+variable {N : ℕ}
 
-theorem integral_sq_sub_le (hN : 0 < N) (x : α → Fin N → ℝ) {w : α → ℝ} (hw : ∀ a, 0 ≤ w a)
-    (hw1 : ∑ a, w a = 1) {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
-    {M0 M1 M2 : ℝ} (h0 : ∀ x, |f x| ≤ M0) (h1 : ∀ x, |deriv f x| ≤ M1)
+/-- **The general form of the comparison.**  Let `u_p ∈ ℝ^N` and `s_p ∈ ℝ` be finitely many vectors
+and scalars and let `v_p` be weights with sum zero.  For independent standard Gaussian `g` and `ξ`,
+`𝔼_g (∑_p v_p 𝔼_ξ f (u_p ⬝ g + s_p ξ))²` is small if all products `u_p ⬝ u_p'` are close to `q` and
+all variances `‖u_p‖² + s_p²` are close to `ρ`.  Indeed the square expands into the double sum of
+`v_p v_p' 𝔼 f (u_p ⬝ g + s_p ξ) f (u_p' ⬝ g + s_p' ξ')`, and by `abs_integral_block_sub_le` these
+expectations are close to a number that does not depend on `p` and `p'`. -/
+theorem integral_sq_sum_smoothing_le {P : Type*} [Fintype P] {v : P → ℝ} (hv : ∑ p, v p = 0)
+    (u : P → Fin N → ℝ) (s : P → ℝ) {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) {f : ℝ → ℝ}
+    (hf : ContDiff ℝ 2 f) {M0 M1 M2 : ℝ} (h0 : ∀ x, |f x| ≤ M0) (h1 : ∀ x, |deriv f x| ≤ M1)
+    (h2 : ∀ x, |deriv (deriv f) x| ≤ M2) :
+    ∫ g, (∑ p, v p * ∫ ξ, f (u p ⬝ᵥ g + s p * ξ) ∂(gaussianReal 0 1)) ^ 2
+        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤
+      M1 ^ 2 * ∑ p, ∑ p', |v p| * |v p'| * |u p ⬝ᵥ u p' - q| +
+        M0 * M2 * ((∑ p, |v p|) * ∑ p, |v p| * |u p ⬝ᵥ u p + s p * s p - ρ|) := by
+  let W : P → (Fin N → ℝ) → ℝ := fun p g => ∫ ξ, f (u p ⬝ᵥ g + s p * ξ) ∂(gaussianReal 0 1)
+  have hWc (p : P) : Continuous (W p) :=
+    (continuous_integral_comp_add_mul hf.continuous h0 (gaussianReal 0 1) (s p)).comp
+      (f := fun g => u p ⬝ᵥ g) (by simp only [dotProduct]; fun_prop)
+  have hWb (p : P) (g : Fin N → ℝ) : |W p g| ≤ M0 := by
+    simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
+      (f := fun ξ => f (u p ⬝ᵥ g + s p * ξ)) (ae_of_all _ fun ξ => h0 _)
+  have hint (p p' : P) : Integrable (fun g => v p * v p' * (W p g * W p' g))
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
+    (Integrable.of_bound ((hWc p).mul (hWc p')).aestronglyMeasurable (M0 * M0)
+      (ae_of_all _ fun g => abs_mul_le_mul_of_abs_le (hWb p g) (hWb p' g))).const_mul _
+  obtain ⟨T, hT⟩ : ∃ T : ℝ, ∀ p p', |∫ g, W p g * W p' g
+      ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) - T| ≤ M1 ^ 2 * |u p ⬝ᵥ u p' - q| +
+      M0 * M2 / 2 * (|u p ⬝ᵥ u p + s p * s p - ρ| + |u p' ⬝ᵥ u p' + s p' * s p' - ρ|) := by
+    refine ⟨∫ ζ, f (![√q, √(ρ - q), 0] ⬝ᵥ ζ) * f (![√q, 0, √(ρ - q)] ⬝ᵥ ζ)
+      ∂(Measure.pi fun _ : Fin 3 => gaussianReal 0 1), fun p p' => le_of_eq_of_le ?_
+        ((abs_integral_block_sub_le hq hqρ (u p) (u p') ![s p, 0] ![0, s p']
+          hf h0 h1 h2).trans_eq ?_)⟩
+    · refine congrArg (fun x => |x - _|) (integral_congr_ae (ae_of_all _ fun g => ?_))
+      simp only [dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, zero_mul,
+        add_zero, zero_add]
+      exact (integral_pi_fin_two_mul_fun (gaussianReal 0 1) (fun x => f (u p ⬝ᵥ g + s p * x))
+        fun x => f (u p' ⬝ᵥ g + s p' * x)).symm
+    · simp [dotProduct, Fin.sum_univ_two]
+  have hvT : ∑ p, ∑ p', v p * v p' * T = 0 := by
+    simp only [← Finset.sum_mul, ← Finset.mul_sum, hv, mul_zero, zero_mul,
+      Finset.sum_const_zero]
+  calc _ = ∑ p, ∑ p', v p * v p' * (∫ g, W p g * W p' g
+          ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) - T) := by
+        simp only [mul_sub, Finset.sum_sub_distrib, hvT, sub_zero]
+        simp_rw [sq_sum_mul_eq]
+        rw [integral_finsetSum _ fun p _ => integrable_finsetSum _ fun p' _ => hint p p']
+        refine Finset.sum_congr rfl fun p _ => ?_
+        rw [integral_finsetSum _ fun p' _ => hint p p']
+        simp only [integral_const_mul, W]
+    _ ≤ ∑ p, ∑ p', |v p| * |v p'| * (M1 ^ 2 * |u p ⬝ᵥ u p' - q| + M0 * M2 / 2 *
+          (|u p ⬝ᵥ u p + s p * s p - ρ| + |u p' ⬝ᵥ u p' + s p' * s p' - ρ|)) := by
+        refine Finset.sum_le_sum fun p _ => Finset.sum_le_sum fun p' _ => ?_
+        rw [← abs_mul]
+        exact (le_abs_self _).trans ((abs_mul _ _).trans_le
+          (mul_le_mul_of_nonneg_left (hT p p') (abs_nonneg _)))
+    _ = _ := by
+        have e (p p' : P) (A B D : ℝ) : |v p| * |v p'| * (M1 ^ 2 * A + M0 * M2 / 2 * (B + D)) =
+            M1 ^ 2 * (|v p| * |v p'| * A) + M0 * M2 / 2 * (|v p| * B * |v p'|) +
+              M0 * M2 / 2 * (|v p| * (|v p'| * D)) := by ring
+        simp only [e, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul]
+        ring
+
+/-- **The central limit theorem of Section 1.5 for one finite Gibbs state.**  With weights `w` on
+configurations `x_a ∈ ℝ^N`, barycenter `b = ∑ w_a x_a` and `R(a, a') = x_a ⬝ x_a' / N`,
+`𝔼_g (∑ w_a f (g ⬝ x_a / √N) - 𝔼_ξ f (g ⬝ b / √N + ξ √(ρ - q)))²` is at most
+`2 (2 M₁² + M₀ M₂)` times `⟨|R₁,₂ - q|⟩ + ⟨|R₁,₁ - ρ|⟩`.  This is
+`integral_sq_sum_smoothing_le` for the vectors `x_a / √N`, without smoothing, together with
+`b / √N`, which has the weight `-1` and the smoothing `√(ρ - q)`. -/
+theorem integral_sq_sub_le {α : Type*} [Fintype α] (x : α → Fin N → ℝ) {w : α → ℝ}
+    (hw : ∀ a, 0 ≤ w a) (hw1 : ∑ a, w a = 1) {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) {f : ℝ → ℝ}
+    (hf : ContDiff ℝ 2 f) {M0 M1 M2 : ℝ} (h0 : ∀ x, |f x| ≤ M0) (h1 : ∀ x, |deriv f x| ≤ M1)
     (h2 : ∀ x, |deriv (deriv f) x| ≤ M2) :
     ∫ g, (∑ a, w a * f ((Real.sqrt N)⁻¹ * (x a ⬝ᵥ g)) -
         ∫ ξ, f ((Real.sqrt N)⁻¹ * ((∑ a, w a • x a) ⬝ᵥ g) + Real.sqrt (ρ - q) * ξ)
           ∂(gaussianReal 0 1)) ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤
       2 * (2 * M1 ^ 2 + M0 * M2) * (∑ a, ∑ a', w a * w a' *
           |(N : ℝ)⁻¹ * (x a ⬝ᵥ x a') - q| + ∑ a, w a * |(N : ℝ)⁻¹ * (x a ⬝ᵥ x a) - ρ|) := by
-  have hfc : Continuous f := hf.continuous
-  have hM0 : 0 ≤ M0 := (abs_nonneg _).trans (h0 0)
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  obtain ⟨u, hu⟩ : ∃ u : α → Fin N → ℝ, ∀ a, u a = (Real.sqrt N)⁻¹ • x a := ⟨_, fun _ => rfl⟩
-  obtain ⟨bb, hbb⟩ : ∃ bb : Fin N → ℝ, bb = ∑ a, w a • u a := ⟨_, rfl⟩
-  have hua : ∀ a g, (Real.sqrt N)⁻¹ * (x a ⬝ᵥ g) = u a ⬝ᵥ g := fun a g => by
-    simp [hu, smul_dotProduct]
-  have hb : ∀ g, (Real.sqrt N)⁻¹ * ((∑ a, w a • x a) ⬝ᵥ g) = bb ⬝ᵥ g := fun g => by
-    simp [hbb, hu, sum_dotProduct, smul_dotProduct, Finset.mul_sum, mul_left_comm]
-  have hR : ∀ a a', u a ⬝ᵥ u a' = (N : ℝ)⁻¹ * (x a ⬝ᵥ x a') := fun a a' => by
-    simp only [hu, smul_dotProduct, dotProduct_smul, smul_eq_mul]
-    rw [← mul_assoc, Real.inv_sqrt_mul_self hNpos.le]
-  simp only [hua, hb, ← hR]
-  obtain ⟨s, hs⟩ : ∃ s : ℝ, s = Real.sqrt (ρ - q) := ⟨_, rfl⟩
-  have hss : s * s = ρ - q := by rw [hs]; exact Real.mul_self_sqrt (sub_nonneg.2 hqρ)
-  rw [← hs]
-  obtain ⟨T, hT⟩ : ∃ T : ℝ, T = ∫ ζ, f (![Real.sqrt q, Real.sqrt (ρ - q), 0] ⬝ᵥ ζ) *
-      f (![Real.sqrt q, 0, Real.sqrt (ρ - q)] ⬝ᵥ ζ)
-      ∂(Measure.pi fun _ : Fin 3 => gaussianReal 0 1) := ⟨_, rfl⟩
-  obtain ⟨blk, hblk⟩ : ∃ blk : (Fin N → ℝ) → (Fin N → ℝ) → (Fin 2 → ℝ) → (Fin 2 → ℝ) → ℝ,
-      ∀ u₁ v₁ u₂ v₂, blk u₁ v₁ u₂ v₂ = ∫ g, ∫ ξ, f (u₁ ⬝ᵥ g + u₂ ⬝ᵥ ξ) * f (v₁ ⬝ᵥ g + v₂ ⬝ᵥ ξ)
-        ∂(Measure.pi fun _ : Fin 2 => gaussianReal 0 1)
-        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) := ⟨_, fun _ _ _ _ => rfl⟩
-  have hblkT : ∀ u₁ v₁ u₂ v₂, |blk u₁ v₁ u₂ v₂ - T| ≤ M1 ^ 2 * |u₁ ⬝ᵥ v₁ + u₂ ⬝ᵥ v₂ - q| +
-      M0 * M2 / 2 * (|u₁ ⬝ᵥ u₁ + u₂ ⬝ᵥ u₂ - ρ| + |v₁ ⬝ᵥ v₁ + v₂ ⬝ᵥ v₂ - ρ|) :=
-    fun u₁ v₁ u₂ v₂ => by
-      rw [hblk, hT]; exact abs_integral_block_sub_le hq hqρ u₁ v₁ u₂ v₂ hf h0 h1 h2
-  obtain ⟨Vf, hVf⟩ : ∃ Vf : ℝ → ℝ, ∀ c, Vf c = ∫ ξ, f (c + s * ξ) ∂(gaussianReal 0 1) :=
-    ⟨_, fun _ => rfl⟩
-  have hVfc : Continuous Vf := by
-    have := continuous_integral_comp_add_mul hfc h0 (gaussianReal 0 1) s
-    rwa [show Vf = fun c => ∫ ξ, f (c + s * ξ) ∂(gaussianReal 0 1) from funext hVf]
-  have hVfb : ∀ c, |Vf c| ≤ M0 := fun c => by
-    rw [hVf]
-    have := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
-      (f := fun ξ => f (c + s * ξ)) (C := M0) (ae_of_all _ fun ξ => by
-        rw [Real.norm_eq_abs]; exact h0 _)
-    simpa using this
-  simp only [← hVf]
-  have hint : ∀ φ : (Fin N → ℝ) → ℝ, Continuous φ → ∀ C : ℝ, (∀ g, |φ g| ≤ C) →
-      Integrable φ (Measure.pi fun _ : Fin N => gaussianReal 0 1) := fun φ hφ C hC =>
-    Integrable.of_bound hφ.aestronglyMeasurable C (ae_of_all _ fun g => by
-      rw [Real.norm_eq_abs]; exact hC g)
-  have hdotc : ∀ v : Fin N → ℝ, Continuous fun g : Fin N → ℝ => v ⬝ᵥ g := fun v => by
-    simp only [dotProduct]; fun_prop
-  obtain ⟨U, hU⟩ : ∃ U : (Fin N → ℝ) → ℝ, ∀ g, U g = ∑ a, w a * f (u a ⬝ᵥ g) :=
-    ⟨_, fun _ => rfl⟩
-  obtain ⟨V, hV⟩ : ∃ V : (Fin N → ℝ) → ℝ, ∀ g, V g = Vf (bb ⬝ᵥ g) := ⟨_, fun _ => rfl⟩
-  simp only [← hU, ← hV]
-  have hUc : Continuous U := by
-    rw [show U = fun g => ∑ a, w a * f (u a ⬝ᵥ g) from funext hU]
-    exact continuous_finsetSum _ fun a _ => continuous_const.mul (hfc.comp (hdotc _))
-  have hVc : Continuous V := by
-    rw [show V = fun g => Vf (bb ⬝ᵥ g) from funext hV]
-    exact hVfc.comp (hdotc _)
-  have hUb : ∀ g, |U g| ≤ M0 := fun g => by
-    rw [hU]; exact abs_sum_mul_le hw hw1 fun a => h0 _
-  have hVb : ∀ g, |V g| ≤ M0 := fun g => by rw [hV]; exact hVfb _
-  have hUV : ∀ g, |U g * V g| ≤ M0 * M0 := fun g =>
-    abs_mul_le_mul_of_abs_le (hUb g) (hVb g)
-  have hexp : ∫ g, (U g - V g) ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
-      ∫ g, U g ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) -
-        2 * ∫ g, U g * V g ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) +
-        ∫ g, V g ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) := by
-    have hi1 : Integrable (fun g => U g ^ 2) (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-      hint _ (hUc.pow 2) (M0 * M0) fun g => by
-        rw [abs_pow, sq]; exact mul_le_mul (hUb g) (hUb g) (abs_nonneg _) hM0
-    have hi2 : Integrable (fun g => U g * V g) (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-      hint _ (hUc.mul hVc) _ hUV
-    have hi3 : Integrable (fun g => V g ^ 2) (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-      hint _ (hVc.pow 2) (M0 * M0) fun g => by
-        rw [abs_pow, sq]; exact mul_le_mul (hVb g) (hVb g) (abs_nonneg _) hM0
-    exact integral_sq_sub hi1 hi3 hi2
-  rw [hexp]
-  have hdot0 : ∀ ξ : Fin 2 → ℝ, ![s, 0] ⬝ᵥ ξ = s * ξ 0 := fun ξ => by
-    simp [dotProduct, Fin.sum_univ_two]
-  have hdot1 : ∀ ξ : Fin 2 → ℝ, ![0, s] ⬝ᵥ ξ = s * ξ 1 := fun ξ => by
-    simp [dotProduct, Fin.sum_univ_two]
-  have hE1 : ∫ g, U g ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
-      ∑ a, ∑ a', w a * w a' * blk (u a) (u a') 0 0 := by
-    have hz : ∀ a a', blk (u a) (u a') 0 0 =
-        ∫ g, f (u a ⬝ᵥ g) * f (u a' ⬝ᵥ g) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
-      fun a a' => by rw [hblk]; simp
-    have hterm : ∀ a a', Integrable (fun g => w a * w a' * (f (u a ⬝ᵥ g) * f (u a' ⬝ᵥ g)))
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1) := fun a a' =>
-      hint _ (continuous_const.mul ((hfc.comp (hdotc _)).mul (hfc.comp (hdotc _))))
-        (w a * w a' * (M0 * M0)) fun g => by
-          rw [abs_mul, abs_of_nonneg (mul_nonneg (hw a) (hw a')), abs_mul]
-          exact mul_le_mul_of_nonneg_left (mul_le_mul (h0 _) (h0 _) (abs_nonneg _) hM0)
-            (mul_nonneg (hw a) (hw a'))
-    simp_rw [hU, sq_sum_mul_eq]
-    rw [integral_finsetSum _ (fun a _ => integrable_finsetSum _ fun a' _ => hterm a a')]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [integral_finsetSum _ fun a' _ => hterm a a']
-    refine Finset.sum_congr rfl fun a' _ => ?_
-    rw [integral_const_mul, hz]
-  have hE2 : ∫ g, U g * V g ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
-      ∑ a, w a * blk (u a) bb 0 ![s, 0] := by
-    have hz : ∀ a, blk (u a) bb 0 ![s, 0] =
-        ∫ g, f (u a ⬝ᵥ g) * V g ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) := fun a => by
-      rw [hblk]
-      refine integral_congr_ae (ae_of_all _ fun g => ?_)
-      simp only [zero_dotProduct, add_zero, hdot0]
-      rw [integral_const_mul, hV, hVf]
-      congr 1
-      simpa using integral_pi_fin_two_mul_fun (gaussianReal 0 1)
-        (fun x => f (bb ⬝ᵥ g + s * x)) 1
-    have hterm : ∀ a, Integrable (fun g => w a * (f (u a ⬝ᵥ g) * V g))
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1) := fun a =>
-      hint _ (continuous_const.mul ((hfc.comp (hdotc _)).mul hVc)) (w a * (M0 * M0)) fun g => by
-        rw [abs_mul, abs_of_nonneg (hw a), abs_mul]
-        exact mul_le_mul_of_nonneg_left (mul_le_mul (h0 _) (hVb g) (abs_nonneg _) hM0) (hw a)
-    simp_rw [hU, Finset.sum_mul, mul_assoc]
-    rw [integral_finsetSum _ fun a _ => hterm a]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [integral_const_mul, hz]
-  have hE3 : ∫ g, V g ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
-      blk bb bb ![s, 0] ![0, s] := by
-    rw [hblk]
-    refine integral_congr_ae (ae_of_all _ fun g => ?_)
-    simp only [hdot0, hdot1]
-    rw [integral_pi_fin_two_mul_fun (gaussianReal 0 1) (fun x => f (bb ⬝ᵥ g + s * x))
-      (fun x => f (bb ⬝ᵥ g + s * x)), sq, hV, hVf]
-  rw [hE1, hE2, hE3]
-  have hww : ∀ c : ℝ, ∑ a, ∑ a', w a * w a' * c = c := fun c => by
-    simp_rw [sum_mul_mul_const hw1, TauCeti.sum_mul_const_of_sum_eq_one hw1]
-  have hub : ∀ a, u a ⬝ᵥ bb = ∑ a', w a' * (u a ⬝ᵥ u a') := fun a => by
-    simp [hbb, dotProduct_sum, dotProduct_smul]
-  have hbb2 : bb ⬝ᵥ bb = ∑ a, ∑ a', w a * w a' * (u a ⬝ᵥ u a') := by
-    calc bb ⬝ᵥ bb = (∑ a, w a • u a) ⬝ᵥ bb := by rw [← hbb]
-      _ = ∑ a, w a * (u a ⬝ᵥ bb) := by simp [sum_dotProduct, smul_dotProduct]
-      _ = _ := by simp_rw [hub, Finset.mul_sum, mul_assoc]
-  obtain ⟨ε1, hε1⟩ : ∃ ε1 : ℝ, ε1 = ∑ a, ∑ a', w a * w a' * |u a ⬝ᵥ u a' - q| := ⟨_, rfl⟩
-  obtain ⟨ε2, hε2⟩ : ∃ ε2 : ℝ, ε2 = ∑ a, w a * |u a ⬝ᵥ u a - ρ| := ⟨_, rfl⟩
-  rw [← hε1, ← hε2]
-  have hε1nn : 0 ≤ ε1 := by
-    rw [hε1]
-    exact Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun a' _ =>
-      mul_nonneg (mul_nonneg (hw a) (hw a')) (abs_nonneg _)
-  have hε2nn : 0 ≤ ε2 := by
-    rw [hε2]; exact Finset.sum_nonneg fun a _ => mul_nonneg (hw a) (abs_nonneg _)
-  have hβ : |bb ⬝ᵥ bb - q| ≤ ε1 := by
-    have : bb ⬝ᵥ bb - q = ∑ a, ∑ a', w a * w a' * (u a ⬝ᵥ u a' - q) := by
-      rw [hbb2]; simp [mul_sub, Finset.sum_sub_distrib, hww]
-    rw [this, hε1]; exact abs_sum_sum_mul_le hw _
-  have hua_q : ∀ a, |u a ⬝ᵥ bb - q| ≤ ∑ a', w a' * |u a ⬝ᵥ u a' - q| := fun a => by
-    have : u a ⬝ᵥ bb - q = ∑ a', w a' * (u a ⬝ᵥ u a' - q) := by
-      rw [hub]; simp [mul_sub, Finset.sum_sub_distrib, TauCeti.sum_mul_const_of_sum_eq_one hw1]
-    rw [this]; exact abs_sum_mul_le_sum_mul_abs hw
-  have he00 : (![s, 0] : Fin 2 → ℝ) ⬝ᵥ ![s, 0] = s * s := by simp [dotProduct, Fin.sum_univ_two]
-  have he11 : (![0, s] : Fin 2 → ℝ) ⬝ᵥ ![0, s] = s * s := by simp [dotProduct, Fin.sum_univ_two]
-  have he01 : (![s, 0] : Fin 2 → ℝ) ⬝ᵥ ![0, s] = 0 := by simp [dotProduct, Fin.sum_univ_two]
-  have hB1 : |∑ a, ∑ a', w a * w a' * blk (u a) (u a') 0 0 - T| ≤
-      M1 ^ 2 * ε1 + M0 * M2 * ε2 := by
-    have e1 : ∑ a, ∑ a', w a * w a' * blk (u a) (u a') 0 0 - T =
-        ∑ a, ∑ a', w a * w a' * (blk (u a) (u a') 0 0 - T) := by
-      simp [mul_sub, Finset.sum_sub_distrib, hww]
-    rw [e1]
-    refine (abs_sum_sum_mul_le hw _).trans ?_
-    have hB_a : ∑ a, ∑ a', w a * w a' * |u a ⬝ᵥ u a - ρ| = ε2 := by
-      rw [hε2]; exact Finset.sum_congr rfl fun a _ => sum_mul_mul_const hw1 (w a) _
-    have hB_a' : ∑ a, ∑ a', w a * w a' * |u a' ⬝ᵥ u a' - ρ| = ε2 := by
-      rw [Finset.sum_comm, hε2]
-      exact Finset.sum_congr rfl fun a' _ => sum_mul_mul_const_left hw1 (w a') _
-    calc ∑ a, ∑ a', w a * w a' * |blk (u a) (u a') 0 0 - T| ≤ ∑ a, ∑ a', w a * w a' *
-          (M1 ^ 2 * |u a ⬝ᵥ u a' - q| + M0 * M2 / 2 * (|u a ⬝ᵥ u a - ρ| + |u a' ⬝ᵥ u a' - ρ|)) :=
-          Finset.sum_le_sum fun a _ => Finset.sum_le_sum fun a' _ =>
-            mul_le_mul_of_nonneg_left (by simpa using hblkT (u a) (u a') 0 0)
-              (mul_nonneg (hw a) (hw a'))
-      _ = M1 ^ 2 * ε1 + M0 * M2 * ε2 := by
-          have hexp : ∀ a a' : α, w a * w a' * (M1 ^ 2 * |u a ⬝ᵥ u a' - q| + M0 * M2 / 2 *
-              (|u a ⬝ᵥ u a - ρ| + |u a' ⬝ᵥ u a' - ρ|)) = M1 ^ 2 * (w a * w a' *
-              |u a ⬝ᵥ u a' - q|) + M0 * M2 / 2 * (w a * w a' * |u a ⬝ᵥ u a - ρ|) +
-              M0 * M2 / 2 * (w a * w a' * |u a' ⬝ᵥ u a' - ρ|) := fun a a' => by ring
-          simp_rw [hexp, Finset.sum_add_distrib, ← Finset.mul_sum, hB_a, hB_a', ← hε1]
-          ring
-  have hM2 : 0 ≤ M2 := (abs_nonneg _).trans (h2 0)
-  have hB2pt : ∀ a, |blk (u a) bb 0 ![s, 0] - T| ≤ M1 ^ 2 * (∑ a', w a' * |u a ⬝ᵥ u a' - q|) +
-      M0 * M2 / 2 * (|u a ⬝ᵥ u a - ρ| + ε1) := fun a => by
-    have h := hblkT (u a) bb 0 ![s, 0]
-    have e : bb ⬝ᵥ bb + ![s, 0] ⬝ᵥ ![s, 0] - ρ = bb ⬝ᵥ bb - q := by rw [he00, hss]; ring
-    simp only [zero_dotProduct, add_zero] at h
-    rw [e] at h
-    refine h.trans (add_le_add (mul_le_mul_of_nonneg_left (hua_q a) (sq_nonneg _))
-      (mul_le_mul_of_nonneg_left (add_le_add_right hβ _) (by positivity)))
-  have hB2 : |∑ a, w a * blk (u a) bb 0 ![s, 0] - T| ≤
-      M1 ^ 2 * ε1 + M0 * M2 / 2 * (ε2 + ε1) := by
-    have e2 : ∑ a, w a * blk (u a) bb 0 ![s, 0] - T =
-        ∑ a, w a * (blk (u a) bb 0 ![s, 0] - T) := by
-      simp [mul_sub, Finset.sum_sub_distrib, TauCeti.sum_mul_const_of_sum_eq_one hw1]
-    rw [e2]
-    refine (abs_sum_mul_le_sum_mul_abs hw).trans ?_
-    have hS : ∑ a, w a * (∑ a', w a' * |u a ⬝ᵥ u a' - q|) = ε1 := by
-      rw [hε1]; simp_rw [Finset.mul_sum, ← mul_assoc]
-    have hsumε : ∑ a, w a * ε1 = ε1 := TauCeti.sum_mul_const_of_sum_eq_one hw1 ε1
-    calc ∑ a, w a * |blk (u a) bb 0 ![s, 0] - T| ≤ ∑ a, w a * (M1 ^ 2 *
-          (∑ a', w a' * |u a ⬝ᵥ u a' - q|) + M0 * M2 / 2 * (|u a ⬝ᵥ u a - ρ| + ε1)) :=
-          Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (hB2pt a) (hw a)
-      _ = M1 ^ 2 * ε1 + M0 * M2 / 2 * (ε2 + ε1) := by
-          have hexp : ∀ a : α, w a * (M1 ^ 2 * (∑ a', w a' * |u a ⬝ᵥ u a' - q|) + M0 * M2 / 2 *
-              (|u a ⬝ᵥ u a - ρ| + ε1)) = M1 ^ 2 * (w a * (∑ a', w a' * |u a ⬝ᵥ u a' - q|)) +
-              M0 * M2 / 2 * (w a * |u a ⬝ᵥ u a - ρ|) + M0 * M2 / 2 * (w a * ε1) := fun a => by
-            ring
-          simp_rw [hexp, Finset.sum_add_distrib, ← Finset.mul_sum, hS, ← hε2, hsumε]
-          ring
-  have hB3 : |blk bb bb ![s, 0] ![0, s] - T| ≤ (M1 ^ 2 + M0 * M2) * ε1 := by
-    have h := hblkT bb bb ![s, 0] ![0, s]
-    rw [he01, he00, he11, hss, add_zero] at h
-    have e : bb ⬝ᵥ bb + (ρ - q) - ρ = bb ⬝ᵥ bb - q := by ring
-    rw [e] at h
-    refine h.trans ?_
-    linarith [mul_le_mul_of_nonneg_left hβ (sq_nonneg M1),
-      mul_le_mul_of_nonneg_left hβ (mul_nonneg hM0 hM2)]
-  have hM1sq : 0 ≤ M1 ^ 2 * ε2 := mul_nonneg (sq_nonneg _) hε2nn
-  have hM02 : 0 ≤ M0 * M2 := mul_nonneg hM0 hM2
-  have hlo1 := abs_le.1 hB1
-  have hlo2 := abs_le.1 hB2
-  have hlo3 := abs_le.1 hB3
-  linarith [hlo1.1, hlo1.2, hlo2.1, hlo2.2, hlo3.1, hlo3.2, hM1sq, mul_nonneg hM02 hε1nn,
-    mul_nonneg hM02 hε2nn]
+  have hM : 0 ≤ M0 * M2 := mul_nonneg ((abs_nonneg _).trans (h0 0)) ((abs_nonneg _).trans (h2 0))
+  have hR (y z : Fin N → ℝ) :
+      (√(N : ℝ))⁻¹ • y ⬝ᵥ (√(N : ℝ))⁻¹ • z = (N : ℝ)⁻¹ * (y ⬝ᵥ z) := by
+    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc,
+      Real.inv_sqrt_mul_self (Nat.cast_nonneg N)]
+  obtain ⟨b, hb⟩ : ∃ b, b = ∑ a, w a • x a := ⟨_, rfl⟩
+  have h := integral_sq_sum_smoothing_le (N := N) (P := Option α) (v := fun p => p.elim (-1) w)
+    (by simp [Fintype.sum_option, hw1]) (fun p => (√(N : ℝ))⁻¹ • p.elim b x)
+    (fun p => p.elim √(ρ - q) fun _ => 0) hq hqρ hf h0 h1 h2
+  simp only [Fintype.sum_option, Option.elim, hR, smul_dotProduct, smul_eq_mul, abs_neg, abs_one,
+    one_mul, mul_one, abs_of_nonneg (hw _), hw1, zero_mul, add_zero, integral_const, probReal_univ,
+    neg_one_mul, neg_add_eq_sub, Real.mul_self_sqrt (sub_nonneg.2 hqρ), one_add_one_eq_two,
+    dotProduct_comm b (x _)] at h
+  rw [← hb]
+  refine h.trans ?_
+  obtain ⟨ε₁, hε₁⟩ : ∃ ε₁, ε₁ = ∑ a, ∑ a', w a * w a' * |(N : ℝ)⁻¹ * (x a ⬝ᵥ x a') - q| :=
+    ⟨_, rfl⟩
+  have hxb (a : α) : |(N : ℝ)⁻¹ * (x a ⬝ᵥ b) - q| ≤
+      ∑ a', w a' * |(N : ℝ)⁻¹ * (x a ⬝ᵥ x a') - q| := by
+    refine le_of_eq_of_le (congrArg abs ?_) (abs_sum_mul_le_sum_mul_abs hw)
+    simp only [mul_sub, Finset.sum_sub_distrib, TauCeti.sum_mul_const_of_sum_eq_one hw1, hb,
+      dotProduct_sum, dotProduct_smul, smul_eq_mul, Finset.mul_sum, mul_left_comm]
+  have h₁ : ∑ a, w a * |(N : ℝ)⁻¹ * (x a ⬝ᵥ b) - q| ≤ ε₁ := by
+    simp only [hε₁, mul_assoc, ← Finset.mul_sum]
+    exact Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (hxb a) (hw a)
+  have h₂ : |(N : ℝ)⁻¹ * (b ⬝ᵥ b) - q| ≤ ε₁ := by
+    refine le_trans (le_of_eq_of_le (congrArg abs ?_) (abs_sum_mul_le_sum_mul_abs hw)) h₁
+    simp only [mul_sub, Finset.sum_sub_distrib, TauCeti.sum_mul_const_of_sum_eq_one hw1]
+    nth_rewrite 1 [hb]
+    simp only [sum_dotProduct, smul_dotProduct, smul_eq_mul, Finset.mul_sum, mul_left_comm]
+  have h₃ : 0 ≤ ∑ a, w a * |(N : ℝ)⁻¹ * (x a ⬝ᵥ x a) - ρ| :=
+    Finset.sum_nonneg fun a _ => mul_nonneg (hw a) (abs_nonneg _)
+  rw [show (N : ℝ)⁻¹ * (b ⬝ᵥ b) + (ρ - q) - ρ = (N : ℝ)⁻¹ * (b ⬝ᵥ b) - q by ring, ← hε₁]
+  rw [Finset.sum_add_distrib, ← hε₁]
+  have h₄ := mul_le_mul_of_nonneg_left (add_le_add (add_le_add h₂ h₁) h₁) (sq_nonneg M1)
+  have h₅ := mul_le_mul_of_nonneg_left h₂ hM
+  linarith [mul_nonneg (sq_nonneg M1) h₃]
 
 end Gibbs
 
@@ -362,97 +247,34 @@ theorem sk_random_projection_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
       2 * (2 * M1 ^ 2 + M0 * M2) *
         Real.sqrt (((Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ - 1) / ((1 / 4 - β ^ 2) * N)) := by
-  have hq01 : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
+  have hq01 := fixedPoint_mem_Icc hfix
   obtain ⟨E, hE⟩ : ∃ E : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ, ∀ g a, E g a =
       (Real.sqrt N)⁻¹ * β *
         (∑ p : FinPairs N, g p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
         h * ∑ i, ((a i : ℤ) : ℝ) := ⟨_, fun _ _ => rfl⟩
   simp only [← hE]
   obtain ⟨hw0, hw1, hwm, -⟩ := sk_gibbsWeight_siteSymmetric β h E hE
-  obtain ⟨xv, hxv⟩ : ∃ xv : (Fin N → ℤˣ) → Fin N → ℝ, ∀ σ, xv σ = fun i => ((σ i : ℤ) : ℝ) :=
-    ⟨_, fun _ => rfl⟩
-  have hxx : ∀ σ, (N : ℝ)⁻¹ * (xv σ ⬝ᵥ xv σ) = 1 := fun σ => by
-    have : xv σ ⬝ᵥ xv σ = N := by
-      simp only [hxv, dotProduct]
-      rw [Finset.sum_congr rfl fun i _ => (by rw [← sq]; exact Int.units_cast_sq _ :
-        ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) = 1)]
-      simp
-    rw [this, inv_mul_cancel₀ (Nat.cast_ne_zero.2 hN.ne')]
-  have hZ : ∀ g, 0 < ∑ b, Real.exp (E g b) := fun g =>
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  obtain ⟨ε, hε⟩ : ∃ ε : (FinPairs N → ℝ) → ℝ, ∀ g, ε g = ∑ a, ∑ a',
-      Real.exp (E g a) / (∑ b, Real.exp (E g b)) * (Real.exp (E g a') / ∑ b, Real.exp (E g b)) *
-        |(N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q| := ⟨_, fun _ => rfl⟩
-  have hpt : ∀ g, ∫ z : Fin N → ℝ,
-      (∫ σ : Fin N → ℤˣ, f ((Real.sqrt N)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z))
-          ∂(Measure.count.tilted (E g)) -
-        ∫ ξ, f ((Real.sqrt N)⁻¹ * ((fun i => ∫ σ : Fin N → ℤˣ, ((σ i : ℤ) : ℝ)
-            ∂(Measure.count.tilted (E g))) ⬝ᵥ z) + Real.sqrt (1 - q) * ξ)
-          ∂(gaussianReal 0 1)) ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤
-      2 * (2 * M1 ^ 2 + M0 * M2) * ε g := fun g => by
-    have h := integral_sq_sub_le hN xv (w := fun σ => Real.exp (E g σ) / ∑ b, Real.exp (E g b))
-      (hw0 g) (hw1 g) hq01.1 (ρ := 1) hq01.2 hf h0 h1 h2
-    simp only [hxx, sub_self, abs_zero, mul_zero, Finset.sum_const_zero, add_zero] at h
-    have hb : (∑ a, (Real.exp (E g a) / ∑ b, Real.exp (E g b)) • xv a) =
-        fun i => ∑ a, Real.exp (E g a) / (∑ b, Real.exp (E g b)) * ((a i : ℤ) : ℝ) := by
-      funext i
-      simp [hxv, Finset.sum_apply]
-    rw [hb] at h
-    simp only [hxv] at h
-    simp only [integral_count_tilted_smul, smul_eq_mul]
-    rw [hε]
-    simp only [hxv]
-    exact h
-  -- the weighted average `ε` of `|R - q|` and its square
-  have hεint : Integrable ε (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-    have : ε = fun g => (fun v : (Fin N → ℤˣ) → ℝ => ∑ a, ∑ a', v a * v a' *
-        |(N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q|)
-        (fun σ => Real.exp (E g σ) / ∑ b, Real.exp (E g b)) := funext hε
-    rw [this]
-    exact integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : (Fin N → ℤˣ) → ℝ =>
-      ∑ a, ∑ a', v a * v a' * |(N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q|) (by fun_prop)
-  have hεsq : Integrable (fun g => ε g ^ 2)
-      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-    have : (fun g => ε g ^ 2) = fun g => (fun v : (Fin N → ℤˣ) → ℝ => (∑ a, ∑ a', v a * v a' *
-        |(N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q|) ^ 2)
-        (fun σ => Real.exp (E g σ) / ∑ b, Real.exp (E g b)) := by
-      funext g; rw [hε]
-    rw [this]
-    exact integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : (Fin N → ℤˣ) → ℝ =>
-      (∑ a, ∑ a', v a * v a' * |(N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q|) ^ 2) (by fun_prop)
-  have hov := sk_expected_sq_overlap_le_weights hN β h q hfix hβ E hE
-  have hAint : Integrable (fun g => ∑ a, ∑ a', Real.exp (E g a) / (∑ b, Real.exp (E g b)) *
-      (Real.exp (E g a') / ∑ b, Real.exp (E g b)) * ((N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q) ^ 2)
-      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-    integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : (Fin N → ℤˣ) → ℝ => ∑ a, ∑ a',
-      v a * v a' * ((N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q) ^ 2) (by fun_prop)
-  have hεA : ∀ g, ε g ^ 2 ≤ ∑ a, ∑ a', Real.exp (E g a) / (∑ b, Real.exp (E g b)) *
-      (Real.exp (E g a') / ∑ b, Real.exp (E g b)) * ((N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q) ^ 2 :=
-    fun g => by
-    rw [hε]
-    refine (sq_sum_sum_mul_le (hw0 g) (hw1 g).le fun a a' =>
-      |(N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q|).trans_eq ?_
-    simp only [sq_abs]
-  have hεint2 : (∫ g, ε g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) ^ 2 ≤
-      ((Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ - 1) / ((1 / 4 - β ^ 2) * N) :=
-    (sq_integral_le_integral_sq hεsq).trans ((integral_mono hεsq hAint hεA).trans (by
-      simp only [hxv]; exact hov))
-  have hmain : ∫ g, ∫ z : Fin N → ℝ,
-      (∫ σ : Fin N → ℤˣ, f ((Real.sqrt N)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z))
-          ∂(Measure.count.tilted (E g)) -
-        ∫ ξ, f ((Real.sqrt N)⁻¹ * ((fun i => ∫ σ : Fin N → ℤˣ, ((σ i : ℤ) : ℝ)
-            ∂(Measure.count.tilted (E g))) ⬝ᵥ z) + Real.sqrt (1 - q) * ξ)
-          ∂(gaussianReal 0 1)) ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
-      ∫ g, 2 * (2 * M1 ^ 2 + M0 * M2) * ε g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-    integral_mono_of_nonneg (ae_of_all _ fun g => integral_nonneg fun z => sq_nonneg _)
-      (hεint.const_mul _) (ae_of_all _ hpt)
-  rw [integral_const_mul] at hmain
-  have hM0 : 0 ≤ M0 := (abs_nonneg _).trans (h0 0)
-  have hM2 : 0 ≤ M2 := (abs_nonneg _).trans (h2 0)
-  refine hmain.trans (mul_le_mul_of_nonneg_left ?_ (mul_nonneg zero_le_two
-    (add_nonneg (by positivity) (mul_nonneg hM0 hM2))))
-  exact Real.le_sqrt_of_sq_le hεint2
+  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
+  have hpt (g : FinPairs N → ℝ) := integral_sq_sub_le
+    (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) (hw0 g) (hw1 g) hq01.1 (ρ := 1) hq01.2 hf h0 h1 h2
+  simp only [dotProduct_units_cast_self, Fintype.card_fin, inv_mul_cancel₀ hN0, sub_self, abs_zero,
+    mul_zero, Finset.sum_const_zero, add_zero] at hpt
+  have hM : 0 ≤ 2 * (2 * M1 ^ 2 + M0 * M2) := by
+    have := mul_nonneg ((abs_nonneg _).trans (h0 0)) ((abs_nonneg _).trans (h2 0))
+    positivity
+  have hb (g : FinPairs N → ℝ) : (fun i => ∑ σ : Fin N → ℤˣ,
+      Real.exp (E g σ) / (∑ b, Real.exp (E g b)) * ((σ i : ℤ) : ℝ)) =
+      ∑ σ : Fin N → ℤˣ, (Real.exp (E g σ) / ∑ b, Real.exp (E g b)) • fun i => ((σ i : ℤ) : ℝ) := by
+    funext i
+    simp [Finset.sum_apply]
+  simp only [integral_count_tilted_smul, smul_eq_mul, hb]
+  refine (integral_mono_of_nonneg (ae_of_all _ fun g => integral_nonneg fun z => sq_nonneg _)
+    ((integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : (Fin N → ℤˣ) → ℝ => ∑ a, ∑ a',
+      v a * v a' * |(N : ℝ)⁻¹ * ((fun i => ((a i : ℤ) : ℝ)) ⬝ᵥ fun i => ((a' i : ℤ) : ℝ)) - q|)
+      (by fun_prop)).const_mul _) (ae_of_all _ hpt)).trans ?_
+  rw [integral_const_mul]
+  exact mul_le_mul_of_nonneg_left ((integral_sum_sum_abs_le_sqrt hw0 hw1 hwm _).trans
+    (Real.sqrt_le_sqrt (sk_expected_sq_overlap_le_weights hN β h q hfix hβ E hE))) hM
 
 end SK
 

@@ -2511,10 +2511,12 @@ The term $\mathrm I=-\frac12\nu_s((R_{1,2}-q)T)$ comes from Gaussian integration
 \end{remark}
 
 \begin{lemma}[Continuity of the interpolating pressure on the closed interval]\label{lem:sg-tal:vstat-interp-continuity}
-\lean{SpinGlasses.continuousOn_interpPressure, SpinGlasses.continuous_interpEnergy_left}
+\lean{SpinGlasses.continuousOn_interpPressure, SpinGlasses.continuousOn_log_integral_exp_interpEnergy,
+      SpinGlasses.continuous_interpEnergy_left}
 \leanok
 \talsource{Proof of Theorem~5.5.8, ``$p_{N,M,1}=p_{N,M,0}+\int_0^1\partial_sp_{N,M,s}\,ds$''}
-For a continuous field energy $V$ with $|V|\le B$, $s\mapsto p_{N,M,s}$ is continuous on $[0,1]$.
+For a continuous field energy $V$ with $|V|\le B$, $s\mapsto p_{N,M,s}$ is continuous on $[0,1]$. For fixed disorder, the logarithm of the partition function is also
+continuous in $s$ on $[0,1]$.
 \end{lemma}
 \begin{proof}
 \leanok

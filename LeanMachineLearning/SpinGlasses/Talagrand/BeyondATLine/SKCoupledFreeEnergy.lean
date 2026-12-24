@@ -281,6 +281,29 @@ theorem measureReal_abs_sub_integral_log_skCoupledPartition_ge_le (M : ℕ) (β 
   have := measureReal_abs_sub_integral_log_sum_exp_tilt_ge_le a d b hv lam hy
   simpa only [skCoupledPartition_eq hE hb] using this
 
+/-- **The entropy bound behind Proposition 1.9.7.**  If the coupling energy `λ ∑ᵢ σ¹ᵢ σ²ᵢ` is at
+least `m` on a set `T` of pairs of configurations, and the Gibbs mass of `T` for the uncoupled
+system is at least `e > 0`, then `log Z_{M,λ} - log Z_{M,0} ≥ m + log e`. -/
+theorem add_log_le_log_skCoupledPartition_sub {M : ℕ} {β h lam m e : ℝ}
+    {T : Finset ((Fin M → ℤˣ) × (Fin M → ℤˣ))}
+    (hT : ∀ y ∈ T, m ≤ lam * ∑ i, ((y.1 i : ℤ) : ℝ) * ((y.2 i : ℤ) : ℝ)) (he : 0 < e)
+    {g : FinPairs M → ℝ}
+    (hg : e ≤ (∑ y ∈ T, Real.exp (skGibbsEnergy M β h g y.1 + skGibbsEnergy M β h g y.2)) /
+      ∑ y : (Fin M → ℤˣ) × (Fin M → ℤˣ),
+        Real.exp (skGibbsEnergy M β h g y.1 + skGibbsEnergy M β h g y.2)) :
+    m + Real.log e ≤
+      Real.log (skCoupledPartition M β h lam g) - Real.log (skCoupledPartition M β h 0 g) := by
+  have hTne : T.Nonempty := Finset.nonempty_iff_ne_empty.2 fun hT0 => by
+    simp only [hT0, Finset.sum_empty, zero_div] at hg
+    linarith
+  have h1 := log_sum_exp_add_sub_ge
+    (fun y : (Fin M → ℤˣ) × (Fin M → ℤˣ) => skGibbsEnergy M β h g y.1 + skGibbsEnergy M β h g y.2)
+    (fun y => lam * ∑ i, ((y.1 i : ℤ) : ℝ) * ((y.2 i : ℤ) : ℝ)) m T hTne hT
+  simp only [skCoupledPartition_def, zero_mul, add_zero]
+  rw [Fintype.sum_prod_type, Fintype.sum_prod_type] at h1
+  rw [Fintype.sum_prod_type] at hg
+  linarith [Real.log_le_log he hg]
+
 /-- **Core of Proposition 1.9.7: a non-negligible Gibbs tail forces a lower bound on `ψ_M(λ)`.**
 Let `T` be a set of pairs of configurations on which `λ ∑ᵢ σ¹ᵢ σ²ᵢ ≥ λ M x + |λ| M δ'`, carrying
 averaged two-replica Gibbs mass at least `δ' / (2 M)`.  If `M` is so large that
@@ -299,64 +322,31 @@ theorem skCoupledFreeEnergy_gt (M : ℕ) (hM : 0 < M) (β h lam x δ' : ℝ) (h�
     (hsmall₁ : 16 * M * Real.exp (-(lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2)) * M) < δ')
     (hsmall₂ : Real.exp (-(|lam| * δ' / 8) * M) ≤ δ' / (4 * M)) :
     lam * x + 3 / 4 * |lam| * δ' < skCoupledFreeEnergy M β h lam := by
-  obtain ⟨a, d, b, hE, hb, -, hv⟩ := exists_sk_coupled_data M β h
   have hM' : (0 : ℝ) < M := Nat.cast_pos.2 hM
-  set P : Measure (FinPairs M → ℝ) := Measure.pi fun _ : FinPairs M => gaussianReal 0 1 with hP
-  set e : ℝ := δ' / (2 * M) with he
-  have he0 : 0 < e := by positivity
-  have hmass' : e ≤ ∫ g, (∑ y ∈ T, Real.exp (a y ⬝ᵥ g + d y)) /
-      (∑ y, Real.exp (a y ⬝ᵥ g + d y)) ∂P := by simpa only [hE] using hmass
-  have hTne : T.Nonempty := by
-    by_contra hne
-    rw [Finset.not_nonempty_iff_eq_empty] at hne
-    subst hne
-    simp only [Finset.sum_empty, zero_div, integral_zero] at hmass'
-    linarith
-  set s : ℝ := M * |lam| * δ' / 16 with hs
-  have hs0 : 0 < s := by positivity
-  have hexp : -s ^ 2 / (4 * (2 * β ^ 2 * M)) = -(lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2)) * M := by
-    have hs2 : s ^ 2 = M ^ 2 * lam ^ 2 * δ' ^ 2 / 256 := by
-      rw [hs, div_pow, mul_pow, mul_pow, sq_abs]
-      norm_num
-    rw [hs2]
+  have hs0 : 0 ≤ M * |lam| * δ' / 16 := by positivity
+  have hexp : -(M * |lam| * δ' / 16) ^ 2 / (4 * (2 * β ^ 2 * M)) =
+      -(lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2)) * M := by
+    rw [div_pow, mul_pow, mul_pow, sq_abs]
     field_simp
     ring
-  have hcA := measureReal_abs_sub_integral_log_skCoupledPartition_ge_le M β h lam hs0.le
-  have hcB := measureReal_abs_sub_integral_log_skCoupledPartition_ge_le M β h 0 hs0.le
+  have hcA := measureReal_abs_sub_integral_log_skCoupledPartition_ge_le M β h lam hs0
+  have hcB := measureReal_abs_sub_integral_log_skCoupledPartition_ge_le M β h 0 hs0
   rw [hexp] at hcA hcB
-  have he2 : e / 2 = δ' / (4 * M) := by
-    rw [he]
-    field_simp
-    ring
+  have he : δ' / (2 * M) / 2 = δ' / (4 * M) := by ring
   have hc : 2 * Real.exp (-(lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2)) * M) +
-      2 * Real.exp (-(lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2)) * M) < e / 2 := by
-    rw [he2, lt_div_iff₀ (by positivity)]
-    nlinarith [hsmall₁]
-  have hAB : ∀ g, e / 2 ≤ (∑ y ∈ T, Real.exp (a y ⬝ᵥ g + d y)) /
-      (∑ y, Real.exp (a y ⬝ᵥ g + d y)) → lam * M * x + |lam| * M * δ' + Real.log (e / 2) ≤
-      Real.log (skCoupledPartition M β h lam g) - Real.log (skCoupledPartition M β h 0 g) :=
-    fun g hg => by
-    have h1 := log_sum_exp_add_sub_ge (fun y => a y ⬝ᵥ g + d y) (fun y => lam * b y)
-      (lam * M * x + |lam| * M * δ') T hTne (fun y hy => by rw [hb y]; exact hT y hy)
-    have h2 : Real.log (e / 2) ≤ Real.log ((∑ y ∈ T, Real.exp (a y ⬝ᵥ g + d y)) /
-        (∑ y, Real.exp (a y ⬝ᵥ g + d y))) := Real.log_le_log (by positivity) hg
-    rw [skCoupledPartition_eq hE hb, skCoupledPartition_eq hE hb]
-    simp only [zero_mul, add_zero]
+      2 * Real.exp (-(lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2)) * M) < δ' / (2 * M) / 2 := by
+    rw [he, lt_div_iff₀ (by positivity)]
     linarith
-  have key := lt_integral_sub_of_tail (P := P)
-    (A := fun g => Real.log (skCoupledPartition M β h lam g))
-    (B := fun g => Real.log (skCoupledPartition M β h 0 g))
-    (fun g => sum_exp_div_sum_exp_mem_Icc (fun y => a y ⬝ᵥ g + d y) T) hmass' (ae_of_all _ hAB)
+  have key := lt_integral_sub_of_tail (P := Measure.pi fun _ : FinPairs M => gaussianReal 0 1)
+    (fun g => sum_exp_div_sum_exp_mem_Icc
+      (fun y : (Fin M → ℤˣ) × (Fin M → ℤˣ) =>
+        skGibbsEnergy M β h g y.1 + skGibbsEnergy M β h g y.2) T) hmass
+    (ae_of_all _ fun g hg => add_log_le_log_skCoupledPartition_sub hT (by positivity) hg)
     hcA hcB hc
-  have hlog : -(|lam| * δ' / 8) * M ≤ Real.log (e / 2) := by
-    rw [he2]
-    calc -(|lam| * δ' / 8) * M = Real.log (Real.exp (-(|lam| * δ' / 8) * M)) :=
-          (Real.log_exp _).symm
-      _ ≤ _ := Real.log_le_log (Real.exp_pos _) hsmall₂
-  simp only [skCoupledFreeEnergy_def]
-  rw [← div_eq_inv_mul, lt_div_iff₀ hM']
-  rw [hs] at key
-  nlinarith [key, hlog]
+  have hlog := (Real.le_log_iff_exp_le (by positivity)).2 hsmall₂
+  rw [he] at key
+  rw [skCoupledFreeEnergy_def, ← div_eq_inv_mul, lt_div_iff₀ hM']
+  linarith
 
 /-- The Gibbs mass of a set of pairs of configurations is integrable against the disorder. -/
 theorem integrable_skCoupled_mass (M : ℕ) (β h : ℝ)

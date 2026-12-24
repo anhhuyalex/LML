@@ -39,48 +39,46 @@ theorem continuous_interpEnergy_left (N M : ℕ) {V : (Fin M → ℝ) → ℝ} (
     fun_prop
   exact (hV.comp this).add (by fun_prop)
 
+/-- The log partition function `log ∫ exp(-H_{N,M,s})` is continuous in `s` on `[0, 1]` for each
+disorder, by dominated convergence: the integrand is bounded by `exp (B + ∑_i |z'_i| √r)`. -/
+theorem continuousOn_log_integral_exp_interpEnergy (N M : ℕ) {V : (Fin M → ℝ) → ℝ}
+    (hV : Continuous V) {B : ℝ} (hB : ∀ S, |V S| ≤ B) (q r : ℝ) (ω : InterpDisorder N M) :
+    ContinuousOn (fun s => Real.log (∫ x, Real.exp (interpEnergy N M V q r s ω x)
+      ∂interpBase N M)) (Icc 0 1) := by
+  have hE (s : ℝ) := measurable_interpEnergy N M hV.measurable q r s ω
+  have hle (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) (x : InterpState N M) :
+      interpEnergy N M V q r s ω x ≤ B + ∑ i, |ω.2 i| * √r :=
+    (le_abs_self _).trans (abs_interpEnergy_le N M hB q r hs.1 ω x)
+  have hc : ContinuousOn (fun s : ℝ => ∫ x, Real.exp (interpEnergy N M V q r s ω x)
+      ∂interpBase N M) (Icc 0 1) := by
+    refine continuousOn_of_dominated (bound := fun _ => Real.exp (B + ∑ i, |ω.2 i| * √r))
+      (fun s _ => (hE s).exp.aestronglyMeasurable) (fun s hs => ae_of_all _ fun x => ?_)
+      (integrable_const _) (ae_of_all _ fun x => (Real.continuous_exp.comp
+        (continuous_interpEnergy_left N M hV q r ω x)).continuousOn)
+    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    exact Real.exp_le_exp.2 (hle s hs x)
+  exact hc.log fun s hs => (integral_exp_pos_of_ae_le (hE s).aemeasurable
+    (ae_of_all _ (hle s hs))).ne'
+
 /-- **Continuity of the interpolating pressure on `[0, 1]`.** For a continuous field energy `V`
 bounded by `B`, `s ↦ p_{N,M,s}` is continuous on `[0, 1]`, including the endpoints, where the
-derivative formula `hasDerivAt_interpPressure_eq` is not available.  Dominated convergence twice:
-for the state integral the integrand is bounded by `exp (B + ∑_i |z'_i| √r)`, and for the
-disorder integral the log partition function is bounded by `abs_log_integral_exp_interpEnergy_le`.
+derivative formula `hasDerivAt_interpPressure_eq` is not available. The log partition function is
+continuous in `s` (`continuousOn_log_integral_exp_interpEnergy`) and bounded by
+`abs_log_integral_exp_interpEnergy_le`.
 Continuity of `V` is needed, since at `s = 1` there is no smoothing by `ξ`. -/
 theorem continuousOn_interpPressure (N M : ℕ) {V : (Fin M → ℝ) → ℝ} (hV : Continuous V) {B : ℝ}
     (hB : ∀ S, |V S| ≤ B) (q r : ℝ) :
     ContinuousOn (interpPressure N M V q r) (Icc 0 1) := by
-  have hVm : Measurable V := hV.measurable
-  change ContinuousOn (fun s => (1 / ((N : ℝ) + 1)) * ∫ ω, Real.log (∫ x, Real.exp
-    (interpEnergy N M V q r s ω x) ∂interpBase N M) ∂interpDisorderLaw N M) (Icc 0 1)
-  refine continuousOn_const.mul ?_
-  have hbd : Integrable (fun ω : InterpDisorder N M =>
-      |Real.log ((interpBase N M).real Set.univ)| + (B + ∑ i, |ω.2 i| * √r))
-      (interpDisorderLaw N M) :=
-    (integrable_const _).add ((integrable_const B).add
-      (integrable_finsetSum _ fun i _ => (integrable_abs_interpDisorder_z' N M i).mul_const _))
-  refine continuousOn_of_dominated (bound := fun ω : InterpDisorder N M =>
+  refine continuousOn_const.mul (continuousOn_of_dominated (bound := fun ω : InterpDisorder N M =>
       |Real.log ((interpBase N M).real Set.univ)| + (B + ∑ i, |ω.2 i| * √r)) (fun s _ => ?_)
-    (fun s hs => ae_of_all _ fun ω => ?_) hbd (ae_of_all _ fun ω => ?_)
+    (fun s hs => ae_of_all _ fun ω => ?_) ?_
+    (ae_of_all _ (continuousOn_log_integral_exp_interpEnergy N M hV hB q r)))
   · exact (Real.measurable_log.comp (Real.measurable_exp.comp
-      (measurable_interpEnergy_uncurry N M hVm q r s)
+      (measurable_interpEnergy_uncurry N M hV.measurable q r s)
       ).stronglyMeasurable.integral_prod_right'.measurable).aestronglyMeasurable
   · rw [Real.norm_eq_abs]
-    exact abs_log_integral_exp_interpEnergy_le N M hVm hB q r hs.1 ω
-  · have hc : ContinuousOn (fun s : ℝ => ∫ x, Real.exp (interpEnergy N M V q r s ω x)
-        ∂interpBase N M) (Icc 0 1) := by
-      refine continuousOn_of_dominated
-        (bound := fun _ => Real.exp (B + ∑ i, |ω.2 i| * √r)) (fun s _ => ?_)
-        (fun s hs => ae_of_all _ fun x => ?_) (integrable_const _) (ae_of_all _ fun x => ?_)
-      · exact (Real.measurable_exp.comp (measurable_interpEnergy N M hVm q r s ω)
-          ).aestronglyMeasurable
-      · rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-        exact Real.exp_le_exp.2 ((le_abs_self _).trans
-          (abs_interpEnergy_le N M hB q r hs.1 ω x))
-      · exact (Real.continuous_exp.comp
-          (continuous_interpEnergy_left N M hV q r ω x)).continuousOn
-    refine hc.log fun s hs => (integral_exp_pos_of_ae_le
-      (f := fun x => interpEnergy N M V q r s ω x)
-      (measurable_interpEnergy N M hVm q r s ω).aemeasurable (C := B + ∑ i, |ω.2 i| * √r)
-      (ae_of_all _ fun x => (le_abs_self _).trans
-        (abs_interpEnergy_le N M hB q r hs.1 ω x))).ne'
+    exact abs_log_integral_exp_interpEnergy_le N M hV.measurable hB q r hs.1 ω
+  · exact (integrable_const _).add ((integrable_const B).add
+      (integrable_finsetSum _ fun i _ => (integrable_abs_interpDisorder_z' N M i).mul_const _))
 
 end SpinGlasses

@@ -47,7 +47,7 @@ theorem integral_tanh_affine_eq (s h : ℝ) :
     .of_bound (by fun_prop) 1 (ae_of_all _ fun z => (Real.abs_tanh_lt_one _).le)
   have h1 : ∫ z : ℝ, Real.tanh (-s * z + h) ∂(gaussianReal 0 1) =
       ∫ z : ℝ, Real.tanh (s * z + h) ∂(gaussianReal 0 1) := by
-    rw [← integral_neg_gaussianReal]
+    rw [← integral_neg_eq_self _ (gaussianReal 0 1)]
     simp only [neg_mul_neg]
   have h2 : ∫ z : ℝ, 2 * (Real.sinh (2 * h) * (Real.cosh (2 * h) + Real.cosh (2 * s * z))⁻¹)
       ∂(gaussianReal 0 1) =

@@ -48,33 +48,9 @@ open scoped BigOperators NNReal ENNReal Topology
 
 namespace SpinGlasses
 
+open scoped InterpolatingNotation
+
 /-! ### The regrouped derivative, Eqs. (2.107) and (2.108) -/
-
-/-- The free energy per spin `A(s, ω) = (N + 1)⁻¹ log ∫ exp E_s` of the interpolating system. -/
-local notation "A[" N ", " M ", " u ", " q ", " r "](" s ", " ω ")" => ((N : ℝ) + 1)⁻¹ *
-  Real.log (∫ x, Real.exp (interpEnergy N M (fun S => ∑ k, u (S k)) q r s ω x) ∂interpBase N M)
-
-/-- The Gibbs measure of the interpolating system with the potential `u`. -/
-local notation "μ[" N ", " M ", " u ", " q ", " r "](" s ", " ω ")" =>
-  Measure.tilted (interpBase N M) (interpEnergy N M (fun S => ∑ k, u (S k)) q r s ω)
-
-/-- The overlap `R₁₂ - q` of two replicas. -/
-local notation "R[" N ", " q "](" σ ")" =>
-  ((N : ℝ) + 1)⁻¹ * ∑ i, ((Prod.fst (σ 0) i : ℤ) : ℝ) * ((Prod.fst (σ 1) i : ℤ) : ℝ) - q
-
-/-- The empirical product `(N + 1)⁻¹ ∑_k u'(S_k¹) u'(S_k²) - r` of two replicas. -/
-local notation "T[" N ", " M ", " u ", " q ", " r "](" s ", " ω ", " σ ")" =>
-  ((N : ℝ) + 1)⁻¹ * ∑ k, deriv u (interpField N M q s ω (σ 0) k) *
-    deriv u (interpField N M q s ω (σ 1) k) - r
-
-/-- The Gibbs average of the product of `R` and `T` over two independent replicas. -/
-local notation "RT[" N ", " M ", " u ", " q ", " r "](" s ", " ω ")" =>
-  ∫ σ : Fin 2 → InterpState N M, R[N, q](σ) * T[N, M, u, q, r](s, ω, σ)
-    ∂(Measure.pi fun _ : Fin 2 => μ[N, M, u, q, r](s, ω))
-
-/-- The replica-symmetric value `RS(s)` of the interpolating system. -/
-local notation "RS[" N ", " M ", " u ", " q ", " r "](" s ")" =>
-  perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q + ((1 - s) / 2) * r * (1 - q)
 
 /-- The integral of `K (c X - Y)`, split into its two terms. -/
 private lemma integral_mul_const_mul_sub {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -225,13 +201,11 @@ private lemma rpow_inv_two_mul_product_le
 private lemma measurable_empirical_product_uncurry {N M : ℕ} (u : ℝ → ℝ) (q r s : ℝ) :
     Measurable fun p : InterpDisorder N M × (Fin 2 → InterpState N M) =>
       T[N, M, u, q, r](s, p.1, p.2) := by
-  have hS (l : Fin 2) (j : Fin M) :
-      Measurable fun p : InterpDisorder N M × (Fin 2 → InterpState N M) =>
-        interpField N M q s p.1 (p.2 l) j :=
-    (measurable_interpField_uncurry N M q s j).comp (measurable_fst.prodMk
-      ((measurable_pi_apply l).comp measurable_snd))
-  exact ((Finset.measurable_sum _ fun j _ => ((measurable_deriv u).comp (hS 0 j)).mul
-      ((measurable_deriv u).comp (hS 1 j))).const_mul _).sub_const r
+  have hl (l : Fin 2) : Measurable fun p : InterpDisorder N M × (Fin 2 → InterpState N M) =>
+      (p.1, p.2 l) := by fun_prop
+  have hS (l : Fin 2) (j : Fin M) :=
+    (measurable_deriv u).comp ((measurable_interpField_uncurry N M q s j).comp (hl l))
+  exact ((Finset.measurable_fun_sum _ fun j _ => (hS 0 j).mul (hS 1 j)).const_mul _).sub_const r
 
 private lemma measurable_and_integrable_interp_pair_pow_moments
     {N M : ℕ} {u : ℝ → ℝ} {B D₁ D₂ : ℝ} (hu : SmartPathPotential₂ u B D₁ D₂)

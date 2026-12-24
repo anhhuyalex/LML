@@ -3288,7 +3288,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/RSFixedPoint.lean} and
   \lean{SpinGlasses.interp_cavity_field_dotProducts,
         SpinGlasses.abs_integral_interp_deriv_mul_sub_rhat_le_first_moment,
         SpinGlasses.abs_integral_interp_deriv_mul_sub_rhat_le_holder,
-        SpinGlasses.interpolating_replica_site_perm,
+        SpinGlasses.interpFieldAvg_comp_perm,
         SpinGlasses.integral_interpolating_overlap_mul_eq_last_site,
         SpinGlasses.integral_interpolating_overlap_sub_sq_le}
   \leanok
@@ -3350,7 +3350,7 @@ Lemma~\ref{lem:sg-tal:perceptron-new-energy-term}(3) yield~(1)
 (the case $p_1=p_2=2$ of \texttt{abs\_integral\_interp\_deriv\_mul\_sub\_rhat\_le\_holder}).
 
 \emph{Step 2 (two-parameter smart path and site symmetry for (2.80)).} Under relabelling of spin
-sites $\mathrm{Fin}(N+1)$, $\nu_s$ is invariant (\texttt{interpolating\_replica\_site\_perm}), so
+sites $\mathrm{Fin}(N+1)$, $\nu_s$ is invariant (\texttt{interpFieldAvg\_comp\_perm}), so
 \[
  \nu_s\bigl((R_{1,2}-q)^2\bigr)=\nu_s\bigl((\varepsilon_1\varepsilon_2-q)(R_{1,2}-q)\bigr)
 \]
@@ -3368,7 +3368,7 @@ applied along $t\in(0,1)$ to the $(s,t)$-smart-path old system. In
 Proposition~\ref{prop:sg-tal:perceptron-interpolating-holder}(5) the general form of Proposition~2.3.5 is applied
 at fixed $s\in[0,1]$ directly to the $M$-constraint $s$-interpolating system with one new field.
 \emph{Formalization note (site symmetry).} The site-permutation invariance of the $s$-interpolating
-Gibbs average (\texttt{interpolating\_replica\_site\_perm}) is the case $V(S)=\sum_{k<M}u(S_k)$ of the
+Gibbs average (\texttt{interpFieldAvg\_comp\_perm}) is the case $V(S)=\sum_{k<M}u(S_k)$ of the
 general site-symmetry theorem of Chapter~5 (\texttt{integral\_integral\_pi\_interp\_tilted\_comp\_perm}),
 together with the trivial case of zero sites; it needs no upper bound on $u$.
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingCavityBound.lean},
@@ -4206,7 +4206,7 @@ $M+1$ constraints, $k\ge0$, and that $V_m(k)\le(64k/L)^k$ for all $m$ (induction
 Let $n<N$ from now on and write $X=(64(k+1)/L)^{k+1}$.
 
 \emph{Step 2 (site symmetry).} Relabelling the sites swaps $n$ with the last site and leaves $\nu_s$
-invariant (\texttt{interpolating\_replica\_site\_perm}), so with $f=(\varepsilon_1\varepsilon_2-q)A_n^{2k+1}$,
+invariant (\texttt{interpFieldAvg\_comp\_perm}), so with $f=(\varepsilon_1\varepsilon_2-q)A_n^{2k+1}$,
 \[
  V_n(k+1)=\frac{N+1-n}{L}\,\nu_s(f)\le\nu_s(f)=\nu_{s,1}(f)
 \]
@@ -4601,6 +4601,7 @@ and is dismissed as easy ``as the spins decouple''; the Lean proof expands the t
         SpinGlasses.log_interpPartition_zero_eq,
         SpinGlasses.log_interpPartition_one_eq,
         SpinGlasses.sub_rs_interpolating_zero_eq,
+        SpinGlasses.abs_integral_interpolating_zero_pow_sub_le,
         SpinGlasses.centered_log_cosh_gaussianReal_moments,
         SpinGlasses.centered_log_integral_exp_cavityPath_moments}
   \leanok

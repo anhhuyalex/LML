@@ -4054,8 +4054,9 @@ For the last claim, $e^{-\beta\ell_\theta}\le e^{-\beta k(\theta)}$, so by Jense
         SpinGlasses.identDistrib_isingPatternFreeEnergy_resampled,
         SpinGlasses.card_image_overlap_le,
         SpinGlasses.log_sum_exp_mem_Icc_sup'_overlap,
+        ProbabilityTheory.measurePreserving_smul_add_sub_inner_smul,
         ProbabilityTheory.measurePreserving_smul_add_sub_smul,
-        MeasureTheory.measurePreserving_units_mul_pi,
+        MeasureTheory.measurePreserving_units_zsmul_pi,
         log_sum_exp_mem_Icc_sup'_fiber}
   \leanok
   \uses{def:pp:free-energy}
@@ -4081,7 +4082,7 @@ where $r$ runs over the values of $R$.
   \leanok
 (1) Put $s=\tau\tau'$ (coordinatewise). Replace $\sigma$ by $s\sigma$ in the sum. The free energy for $\tau$ and the vectors $x_a$ is the one for $\tau'$ and the vectors $(s_ix_{a,i})_i$, which have the same law.
 
-(2) The vector $e=N^{-1/2}\tau$ is a unit vector. If $z$ is standard Gaussian and independent of the standard Gaussian vector $x$, then $ze+x-(e\cdot x)e$ is a standard Gaussian vector, since the matrix of this linear map has orthonormal rows. Insert this vector: $e\cdot(ze+x-(e\cdot x)e)=z$, and $N^{-1/2}\sigma\cdot e=R(\sigma)$.
+(2) The vector $e=N^{-1/2}\tau$ is a unit vector. If $z$ is standard Gaussian and independent of the standard Gaussian vector $x$, then $ze+x-(e\cdot x)e$ is a standard Gaussian vector, since the component of $x$ in the direction $e$ and the projection of $x$ to $e^\perp$ are independent. Insert this vector: $e\cdot(ze+x-(e\cdot x)e)=z$, and $N^{-1/2}\sigma\cdot e=R(\sigma)$.
 
 (3) The sum over $\sigma$ is the sum over the values $r$ of the sums over $\{R=r\}$, and $R$ has at most $N+1$ values. A sum of at most $N+1$ positive terms is at least its largest term and at most $N+1$ times this term.
 \end{proof}

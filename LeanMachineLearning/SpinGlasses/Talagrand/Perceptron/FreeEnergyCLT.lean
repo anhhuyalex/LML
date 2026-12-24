@@ -61,6 +61,11 @@ open scoped BigOperators NNReal ENNReal Topology
 
 namespace SpinGlasses
 
+open scoped InterpolatingNotation
+
+/-- The standard Gaussian law on `ℝ`. -/
+local notation "γ" => gaussianReal 0 1
+
 /-! ### Section 1: Abstract linear-path CLT induction on `[0, 1]` -/
 
 /-- **One step of the linear-path CLT induction on `[0, 1]`:**
@@ -164,123 +169,82 @@ private lemma exists_linear_clt_const (B_max : ℝ) (hBmax0 : 0 ≤ B_max)
   · simp [C, u, w, Nat.twoStepInduction]
   · exact le_of_eq rfl
 
-/-! ### Section 2: Decoupled endpoint `s = 0` moment expansion and ODE remainder `O(k + 1)` -/
+/-- **Two-step induction for the linear-path CLT:** if every `ψ_m` (`ψ_0 = 1`) is continuous on
+`[0, 1]`, solves the ODE of `abs_sub_linear_clt_ref_le` with `ψ_{m-2}` on the right-hand side, and
+is close to the reference at `0`, then every `ψ_m` is close to the reference on `[0, 1]`. -/
+private lemma abs_sub_linear_clt_ref_le_of_ode
+    {ε b₀ B B_max : ℝ} (hε : 0 < ε) (hB : |B| ≤ B_max)
+    {a : ℕ → ℝ} (ha0 : a 0 = 1) (ha1 : a 1 = 0) (ha : ∀ n, a (n + 2) = (n + 1) * a n)
+    {C_rem C_dec C : ℕ → ℝ} (hrem : ∀ m, 0 ≤ C_rem m) (hC : ∀ m, 0 ≤ C m)
+    (hrec : ∀ m, 1 ≤ m →
+      C_dec m + C_rem m + (m : ℝ) * ((m : ℝ) - 1) / 2 * B_max * C (m - 2) ≤ C m)
+    {ψ : ℕ → ℝ → ℝ} (hψ0 : ∀ t, ψ 0 t = 1) (hψ : ∀ m, ContinuousOn (ψ m) (Icc 0 1))
+    (hode : ∀ m, ∀ t ∈ Ioo (0 : ℝ) 1, ∃ D,
+      HasDerivAt (ψ m) (((m : ℝ) * ((m : ℝ) - 1) / 2 * ε ^ 2 * B) * ψ (m - 2) t + D) t ∧
+      |D| ≤ C_rem m * ε ^ (m + 1))
+    (hdec : ∀ m, |ψ m 0 - ε ^ m * a m * b₀ ^ (m / 2)| ≤ C_dec m * ε ^ (m + 1))
+    (m : ℕ) : ∀ t ∈ Icc (0 : ℝ) 1,
+      |ψ m t - ε ^ m * a m * (b₀ + B * t) ^ (m / 2)| ≤ C m * ε ^ (m + 1) := by
+  have hzero (t : ℝ) : |ψ 0 t - ε ^ 0 * a 0 * (b₀ + B * t) ^ (0 / 2)| = 0 := by
+    simp [hψ0, ha0]
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+    intro t ht
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · rw [hzero]
+      exact mul_nonneg (hC 0) (by positivity)
+    have hprev : ∀ t' ∈ Icc (0 : ℝ) 1,
+        |ψ (m - 2) t' - ε ^ (m - 2) * a (m - 2) * (b₀ + B * t') ^ ((m - 2) / 2)| ≤
+          C (m - 2) * ε ^ (m - 1) := by
+      intro t' ht'
+      rcases Nat.lt_or_ge m 2 with hm2 | hm2
+      · obtain rfl : m = 1 := by omega
+        rw [show 1 - 2 = 0 by rfl, hzero]
+        exact mul_nonneg (hC 0) (by positivity)
+      · have h := ih (m - 2) (by omega) t' ht'
+        rwa [show m - 2 + 1 = m - 1 by omega] at h
+    exact (abs_sub_linear_clt_ref_le hε hB ha1 ha hm (hψ m) (hrem m) (hC (m - 2)) (hode m) hprev
+      (hdec m) ht).trans (mul_le_mul_of_nonneg_right (hrec m hm) (by positivity))
 
-/-- **Quantitative moment expansion at the decoupled endpoint `s = 0`:**
-`|𝔼[(A(0) - RS(0))^m] - (√(N + 1))⁻¹^m a(m) b₀^{m/2}| ≤ C (√(N + 1))⁻¹^{m+1}`,
-uniformly over `N, M, u, q, r` satisfying `|u| ≤ |D|`, `M ≤ N + 1`, and `r ≤ |D|²`, where
-`b₀ = Var_z(log cosh(z √r)) + α Var_z(log 𝔼_ξ exp u(θ))`. -/
-private lemma abs_integral_interpolating_zero_pow_sub_le (D : ℝ) (m : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ}, Measurable u → (∀ x, |u x| ≤ |D|) →
-        (M : ℝ) ≤ (N : ℝ) + 1 → ∀ {q r : ℝ}, r ≤ |D| ^ 2 →
-        let γ := gaussianReal 0 1
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let P_z := Measure.pi fun _ : Fin M => γ
-        let P_z' := Measure.pi fun _ : Fin (N + 1) => γ
-        let P := (P_g.prod P_z).prod P_z'
-        let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-          (Measure.pi fun _ : Fin M => γ)
-        let E_0 (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-          (∑ j : Fin M, u (Real.sqrt 0 *
-              ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - 0) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
-          ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - 0) * ω.2 i * Real.sqrt r
-        let A_0 (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-          ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_0 ω x) ∂μ_s)
-        let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
-        let RS_0 : ℝ := perceptronRSFunctional u α r q + ((1 - 0) / 2) * r * (1 - q)
-        let ψ_u (z : ℝ) : ℝ :=
-          Real.log (∫ ξ : ℝ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ)
-        let b₀ : ℝ :=
-          ((∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂γ) -
-              (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂γ) ^ 2) +
-            α * ((∫ z : ℝ, ψ_u z ^ 2 ∂γ) - (∫ z : ℝ, ψ_u z ∂γ) ^ 2)
-        |∫ ω, (A_0 ω - RS_0) ^ m ∂P -
-            ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ m * (∫ x : ℝ, x ^ m ∂γ) * b₀ ^ (m / 2)| ≤
-          C * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ (m + 1) := by
-  let γ : Measure ℝ := gaussianReal 0 1
-  let a (n : ℕ) : ℝ := ∫ x : ℝ, x ^ n ∂γ
-  have ha0 : a 0 = 1 := by simp [a, γ]
-  have ha1 : a 1 = 0 := by simp [a, γ, integral_id_gaussianReal]
-  have ha : ∀ n, a (n + 2) = (n + 1) * a n := fun n => integral_pow_add_two_gaussianReal n
-  let B₁ (j : ℕ) : ℝ := ∫ z : ℝ, (|D| * (|z| + 1)) ^ j ∂γ
-  let B₂ (j : ℕ) : ℝ := (2 * |D|) ^ j
-  have hB₁0 (j : ℕ) : 0 ≤ B₁ j := integral_nonneg fun _ => by positivity
-  have hB₂0 (j : ℕ) : 0 ≤ B₂ j := by positivity
-  obtain ⟨C, hC0, hC_two⟩ :=
-    exists_abs_integral_add_pow_avg_two_pi_sub_le_all_orders B₁ B₂ hB₁0 hB₂0 ha0 ha1 ha m
-  refine ⟨C, hC0, ?_⟩
-  intro N M u hu hB hMN q r hr_le γ' P_g P_z P_z' P μ_s E_0 A_0 α RS_0 ψ_u b₀
-  have hB_le : ∀ x, u x ≤ |D| := fun x => le_of_abs_le (hB x)
-  have hsr_le : Real.sqrt r ≤ |D| :=
-    (Real.sqrt_le_sqrt hr_le).trans_eq (Real.sqrt_sq (abs_nonneg D))
-  let L_X (z : ℝ) : ℝ := Real.log (Real.cosh (z * Real.sqrt r))
-  let c_X : ℝ := ∫ z : ℝ, L_X z ∂γ
-  let f₁ (z : ℝ) : ℝ := L_X z - c_X
-  let c_Y : ℝ := ∫ z : ℝ, ψ_u z ∂γ
-  let f₂ (z : ℝ) : ℝ := ψ_u z - c_Y
-  have hpt_V (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
-      A_0 ω - RS_0 =
-        ((N + 1 : ℕ) : ℝ)⁻¹ * (∑ i : Fin (N + 1), f₁ (ω.2 i)) +
-          ((N + 1 : ℕ) : ℝ)⁻¹ * (∑ j : Fin M, f₂ (ω.1.2 j)) := by
-    rw [Nat.cast_add, Nat.cast_one]
-    exact sub_rs_interpolating_zero_eq hu hB_le q r ω
-  obtain ⟨hLX2, hf₁_0, hf₁_int, hf₁_mom⟩ := centered_log_cosh_gaussianReal_moments hsr_le
-  obtain ⟨hψu2, hf₂_0, hf₂_int, hf₂_mom⟩ := centered_log_integral_exp_cavityPath_moments hu hB q
-  have hv₁_eq : ∫ z, f₁ z ^ 2 ∂γ = (∫ z, L_X z ^ 2 ∂γ) - c_X ^ 2 := by
-    change (∫ z, (L_X z - ∫ y, L_X y ∂γ) ^ 2 ∂γ) = (∫ z, L_X z ^ 2 ∂γ) - (∫ z, L_X z ∂γ) ^ 2
-    rw [← variance_eq_integral hLX2.aemeasurable, variance_eq_sub hLX2]
-    rfl
-  have hv₂_eq : ∫ z, f₂ z ^ 2 ∂γ = (∫ z, ψ_u z ^ 2 ∂γ) - c_Y ^ 2 := by
-    change (∫ z, (ψ_u z - ∫ y, ψ_u y ∂γ) ^ 2 ∂γ) = (∫ z, ψ_u z ^ 2 ∂γ) - (∫ z, ψ_u z ∂γ) ^ 2
-    rw [← variance_eq_integral hψu2.aemeasurable, variance_eq_sub hψu2]
-    rfl
-  -- Rewrite the expectation over `P = (P_g × P_z) × P_z'` as an integral over `P_z' × P_z`.
-  have hint_eq :
-      ∫ ω, (A_0 ω - RS_0) ^ m ∂P =
-        ∫ p : (Fin (N + 1) → ℝ) × (Fin M → ℝ),
-          (((N + 1 : ℕ) : ℝ)⁻¹ * ∑ i, f₁ (p.1 i) +
-            ((N + 1 : ℕ) : ℝ)⁻¹ * ∑ j, f₂ (p.2 j)) ^ m ∂(P_z'.prod P_z) := by
-    simp_rw [hpt_V]
-    let H (p : (Fin (N + 1) → ℝ) × (Fin M → ℝ)) : ℝ :=
-      (((N + 1 : ℕ) : ℝ)⁻¹ * ∑ i, f₁ (p.1 i) +
-        ((N + 1 : ℕ) : ℝ)⁻¹ * ∑ j, f₂ (p.2 j)) ^ m
-    have hHm : Measurable H := by
-      have hLX_m : Measurable L_X :=
-        (Real.continuous_cosh.comp (by fun_prop)).log (fun _ => (Real.cosh_pos _).ne') |>.measurable
-      have hψu_m : Measurable ψ_u :=
-        Real.measurable_log.comp (measurable_integral_exp_cavityPath hu q)
-      have hm1 : Measurable fun p : (Fin (N + 1) → ℝ) × (Fin M → ℝ) =>
-          ((N + 1 : ℕ) : ℝ)⁻¹ * ∑ i, f₁ (p.1 i) :=
-        (Finset.measurable_sum _ fun i _ =>
-          (hLX_m.sub_const c_X).comp ((measurable_pi_apply i).comp measurable_fst)).const_mul _
-      have hm2 : Measurable fun p : (Fin (N + 1) → ℝ) × (Fin M → ℝ) =>
-          ((N + 1 : ℕ) : ℝ)⁻¹ * ∑ j, f₂ (p.2 j) :=
-        (Finset.measurable_sum _ fun j _ =>
-          (hψu_m.sub_const c_Y).comp ((measurable_pi_apply j).comp measurable_snd)).const_mul _
-      exact (hm1.add hm2).pow_const m
-    have hmp : MeasurePreserving
-        (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) =>
-          (ω.2, ω.1.2))
-        P (P_z'.prod P_z) := by
-      have h1 : MeasurePreserving
-          (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) =>
-            (ω.1.2, ω.2)) P (P_z.prod P_z') :=
-        (measurePreserving_snd (μ := P_g) (ν := P_z)).prod (MeasurePreserving.id P_z')
-      exact (Measure.measurePreserving_swap (μ := P_z) (ν := P_z')).comp h1
-    exact hmp.integral_comp_of_aestronglyMeasurable hHm.aestronglyMeasurable
-  rw [hint_eq]
-  have hmain := hC_two γ γ (fun j _ => hf₁_int j) hf₁_0 (fun j _ => hf₁_mom j)
-    (fun j _ => hf₂_int j) hf₂_0 (fun j _ => hf₂_mom j) (N + 1) M
-    (Nat.succ_pos N) (by push_cast; exact hMN)
-  have hN_cast : ((N + 1 : ℕ) : ℝ) = (N : ℝ) + 1 := by push_cast; ring
-  rw [hN_cast] at hmain ⊢
-  dsimp only [P_z', P_z, γ', γ] at hmain ⊢
-  refine (le_of_eq ?_).trans hmain
-  congr 2
-  rw [hv₁_eq, hv₂_eq]
+/-! ### Section 2: The moment ODE with remainder `O((N + 1)^{-(m + 1)/2})` -/
+
+/-- A bound of order `ε ^ m` for a moment of order `m` gives a bound of order `ε ^ j` for its power
+`j / m`. -/
+private lemma rpow_div_le_mul_pow {I C ε : ℝ} {j m : ℕ} (hI : 0 ≤ I) (hC : 1 ≤ C) (hε : 0 ≤ ε)
+    (hm : 0 < m) (hj : j ≤ m) (h : I ≤ C * ε ^ m) :
+    I ^ ((j : ℝ) / (m : ℝ)) ≤ C * ε ^ j := by
+  have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
+  refine (Real.rpow_le_rpow hI h (by positivity)).trans ?_
+  rw [Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast ε m, ← Real.rpow_mul hε,
+    mul_div_cancel₀ _ hm'.ne', Real.rpow_natCast]
+  refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+  exact (Real.rpow_le_rpow_of_exponent_le hC
+    ((div_le_one hm').2 (Nat.cast_le.2 hj))).trans_eq (Real.rpow_one C)
+
+/-- The two remainder bounds (2.109), at the size `ε ^ m` of the moment of order `m`, where
+`ε ^ 2 = L⁻¹`. -/
+private lemma abs_add_le_of_remainder_bounds {X₁ X₂ I C₁ C₂ C ε L : ℝ} {m : ℕ} (hm : 0 < m)
+    (hL : 1 ≤ L) (hεL : ε ^ 2 = L⁻¹) (hε : 0 ≤ ε) (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hC : 1 ≤ C)
+    (hI0 : 0 ≤ I) (hI : I ≤ C * ε ^ m)
+    (h₁ : |X₁| ≤ C₁ / L * I ^ (((m - 1 : ℕ) : ℝ) / (m : ℝ)))
+    (h₂ : |X₂| ≤ C₂ / L ^ 2 * I ^ (((m - 2 : ℕ) : ℝ) / (m : ℝ))) :
+    |X₁ + X₂| ≤ (C₁ * C + C₂ * C) * ε ^ (m + 1) := by
+  have hε1 : ε ≤ 1 := by
+    refine (pow_le_one_iff_of_nonneg hε two_ne_zero).1 ?_
+    rw [hεL]
+    exact inv_le_one_of_one_le₀ hL
+  have b₁ : |X₁| ≤ C₁ * C * ε ^ (m + 1) := by
+    refine (h₁.trans (mul_le_mul_of_nonneg_left (rpow_div_le_mul_pow hI0 hC hε hm (Nat.sub_le m 1)
+      hI) (by positivity))).trans_eq ?_
+    rw [div_eq_mul_inv, ← hεL, show m + 1 = 2 + (m - 1) by omega, pow_add]
+    ring
+  have b₂ : |X₂| ≤ C₂ * C * ε ^ (m + 1) := by
+    refine (h₂.trans (mul_le_mul_of_nonneg_left (rpow_div_le_mul_pow hI0 hC hε hm (Nat.sub_le m 2)
+      hI) (by positivity))).trans ?_
+    rw [div_eq_mul_inv, ← inv_pow, ← hεL, ← pow_mul,
+      show C₂ * ε ^ (2 * 2) * (C * ε ^ (m - 2)) = C₂ * C * ε ^ (4 + (m - 2)) by ring]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hε hε1 (by omega)) (by positivity)
+  exact (abs_add_le _ _).trans ((add_le_add b₁ b₂).trans_eq (by ring))
 
 /-- **ODE with higher-order remainder `O((N + 1)^{-(m+1)/2})`:**
 The a priori moment bound and the two remainder bounds give
@@ -296,152 +260,48 @@ private lemma exists_hasDerivAt_interpolating_centered_moment_sub_le (D : ℝ) :
         ∀ {q r : ℝ},
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-        let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P := (P_g.prod P_z).prod P_z'
-        let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-        let E_s (s' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-          (∑ j : Fin M, u (Real.sqrt s' *
-              ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s') * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
-            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s') * ω.2 i * Real.sqrt r
-        let A (s' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-          ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s s' ω x) ∂μ_s)
-        let RS (s' : ℝ) : ℝ :=
-          perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q + ((1 - s') / 2) * r * (1 - q)
-        let V (s' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-          A s' ω - RS s'
-        let ε : ℝ := (Real.sqrt ((N : ℝ) + 1))⁻¹
         ∃ D_rem : ℝ,
-          HasDerivAt (fun s' => ∫ ω, V s' ω ^ m ∂P)
-            (((m : ℝ) * ((m : ℝ) - 1) / 2 * ε ^ 2 * (-(r * q))) *
-              (∫ ω, V s ω ^ (m - 2) ∂P) + D_rem) s ∧
-          |D_rem| ≤ C_rem * ε ^ (m + 1) := by
-  obtain ⟨K_7, _, h_7_all⟩ := abs_interpolating_overlap_product_mul_pow_sub_one_le D
-  obtain ⟨K_8, _, h_8_all⟩ := abs_interpolating_overlap_product_mul_pow_sub_two_le D
-  obtain ⟨K_ap, _, h_ap_all⟩ := integral_interpolating_centered_abs_pow_le D
-  let K : ℝ := max (max K_7 K_8) (max K_ap 1)
-  refine ⟨K, (le_max_right K_ap 1).trans (le_max_right _ _), ?_⟩
-  intro m
-  obtain ⟨C_7, hC7_0, h_7⟩ := h_7_all m
-  obtain ⟨C_8, hC8_0, h_8⟩ := h_8_all m
-  obtain ⟨C_ap, hCap_0, h_ap⟩ := h_ap_all m
-  let C_rem : ℝ := C_7 * (C_ap + 1) + C_8 * (C_ap + 1)
-  refine ⟨C_rem, by positivity, ?_⟩
-  intro N M s hs u hd hb hα q r hq hr P_g P_z P_z' P μ_s E_s A RS V ε
+          HasDerivAt (fun s' => ∫ ω, (A[N, M, u, q, r](s', ω) - RS[N, M, u, q, r](s')) ^ m
+              ∂interpDisorderLaw N M)
+            (((m : ℝ) * ((m : ℝ) - 1) / 2 * (√((N : ℝ) + 1))⁻¹ ^ 2 * (-(r * q))) *
+              (∫ ω, (A[N, M, u, q, r](s, ω) - RS[N, M, u, q, r](s)) ^ (m - 2)
+                ∂interpDisorderLaw N M) + D_rem) s ∧
+          |D_rem| ≤ C_rem * (√((N : ℝ) + 1))⁻¹ ^ (m + 1) := by
+  obtain ⟨K₁, _, h₁⟩ := abs_interpolating_overlap_product_mul_pow_sub_one_le D
+  obtain ⟨K₂, _, h₂⟩ := abs_interpolating_overlap_product_mul_pow_sub_two_le D
+  obtain ⟨K₃, hK₃, h₃⟩ := integral_interpolating_centered_abs_pow_le D
+  refine ⟨max (max K₁ K₂) K₃, le_max_of_le_right hK₃, fun m => ?_⟩
+  obtain ⟨C₁, hC₁, h₁⟩ := h₁ m
+  obtain ⟨C₂, hC₂, h₂⟩ := h₂ m
+  obtain ⟨C₃, hC₃, h₃⟩ := h₃ m
+  refine ⟨C₁ * (C₃ + 1) + C₂ * (C₃ + 1), by positivity, ?_⟩
+  intro N M s hs u hd hb hα q r hq hr
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have hs_cc : s ∈ Icc (0 : ℝ) 1 := ⟨hs.1.le, hs.2.le⟩
+  have hs' : s ∈ Icc (0 : ℝ) 1 := ⟨hs.1.le, hs.2.le⟩
   have hα0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) := by positivity
-  have hα_7 : (M : ℝ) / ((N : ℝ) + 1) * K_7 ≤ 1 :=
-    (mul_le_mul_of_nonneg_left ((le_max_left _ _).trans (le_max_left _ _)) hα0).trans hα
-  have hα_8 : (M : ℝ) / ((N : ℝ) + 1) * K_8 ≤ 1 :=
-    (mul_le_mul_of_nonneg_left ((le_max_right _ _).trans (le_max_left _ _)) hα0).trans hα
-  have hα_ap : (M : ℝ) / ((N : ℝ) + 1) * K_ap ≤ 1 :=
-    (mul_le_mul_of_nonneg_left ((le_max_left _ _).trans (le_max_right _ _)) hα0).trans hα
-  have hq_mem : q ∈ Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
-  have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hα0 (perceptronRhat_nonneg u q)
-  let S_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-      (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (j : Fin M) : ℝ :=
-    Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-      Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j)
-  let VII : ℝ :=
-    -(m : ℝ) / 2 * ∫ ω,
-      (∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-        ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-          ((((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-            deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j)) - r)
-        ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s s ω))) *
-      V s ω ^ (m - 1) ∂P
-  let VIII : ℝ :=
-    (m : ℝ) * ((m : ℝ) - 1) / (2 * ((N : ℝ) + 1)) * ∫ ω,
-      (∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-        ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-          ((((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-            deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j)) - r)
-        ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s s ω))) *
-      V s ω ^ (m - 2) ∂P
-  have hL_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hε2 : ε ^ 2 = ((N : ℝ) + 1)⁻¹ := by
-    dsimp only [ε]; rw [inv_pow, Real.sq_sqrt hL_pos.le]
-  have hε_le1 : ε ≤ 1 := by
-    dsimp only [ε]
-    exact inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by linarith [Nat.cast_nonneg (α := ℝ) N]))
-  have hode : HasDerivAt (fun s' => ∫ ω, V s' ω ^ m ∂P)
-      (VII + VIII + -(r * q / (2 * ((N : ℝ) + 1))) * (m : ℝ) * ((m : ℝ) - 1) *
-        ∫ ω, V s ω ^ (m - 2) ∂P) s :=
-    hasDerivAt_interpolating_centered_moment_pow (N := N) (M := M) hu hq_mem hr0 hs m
-  refine ⟨VII + VIII, hode.congr_deriv ?_, ?_⟩
-  · have hIX_eq :
-        -(r * q / (2 * ((N : ℝ) + 1))) * (m : ℝ) * ((m : ℝ) - 1) *
-            (∫ ω, V s ω ^ (m - 2) ∂P) =
-          ((m : ℝ) * ((m : ℝ) - 1) / 2 * ε ^ 2 * (-(r * q))) *
-            (∫ ω, V s ω ^ (m - 2) ∂P) := by
-      rw [hε2]
-      generalize (∫ ω, V s ω ^ (m - 2) ∂P) = IV2
-      field_simp
-    rw [hIX_eq, add_comm]
-  · rcases Nat.eq_zero_or_pos m with rfl | hm_pos
-    · have h0 : VII + VIII = 0 := by dsimp only [VII, VIII]; simp
-      rw [h0, abs_zero]; positivity
-    have hb7 := h_7 N M hs_cc hd hb hα_7 hq hr
-    have hb8 := h_8 N M hs_cc hd hb hα_8 hq hr
-    have hb_ap := h_ap N M hs_cc hd hb hα_ap hq hr
-    let I_V : ℝ := ∫ ω, |V s ω| ^ m ∂P
-    have hIV0 : 0 ≤ I_V := integral_nonneg fun _ => by positivity
-    have hm_pos_r : (0 : ℝ) < m := Nat.cast_pos.2 hm_pos
-    have hrp_le (r_idx : ℕ) (hr_le : r_idx ≤ m) :
-        I_V ^ ((r_idx : ℝ) / (m : ℝ)) ≤ (C_ap + 1) * ε ^ r_idx := by
-      have hCap1 : 1 ≤ C_ap + 1 := by linarith
-      have hrp_Cap : (C_ap + 1) ^ ((r_idx : ℝ) / (m : ℝ)) ≤ C_ap + 1 := by
-        have hdiv_le1 : (r_idx : ℝ) / (m : ℝ) ≤ 1 :=
-          (div_le_one hm_pos_r).2 (by exact_mod_cast hr_le)
-        calc (C_ap + 1) ^ ((r_idx : ℝ) / (m : ℝ)) ≤ (C_ap + 1) ^ (1 : ℝ) :=
-              Real.rpow_le_rpow_of_exponent_le hCap1 hdiv_le1
-          _ = C_ap + 1 := Real.rpow_one _
-      have hIV_le : I_V ≤ (C_ap + 1) * ε ^ m :=
-        hb_ap.trans (mul_le_mul_of_nonneg_right (by linarith) (by positivity))
-      calc I_V ^ ((r_idx : ℝ) / (m : ℝ))
-          ≤ ((C_ap + 1) * ε ^ m) ^ ((r_idx : ℝ) / (m : ℝ)) :=
-            Real.rpow_le_rpow hIV0 hIV_le (by positivity)
-        _ = (C_ap + 1) ^ ((r_idx : ℝ) / (m : ℝ)) * (ε ^ m) ^ ((r_idx : ℝ) / (m : ℝ)) :=
-            Real.mul_rpow (by positivity) (by positivity)
-        _ = (C_ap + 1) ^ ((r_idx : ℝ) / (m : ℝ)) * ε ^ r_idx := by
-            congr 1
-            rw [← Real.rpow_natCast ε m, ← Real.rpow_mul (by positivity)]
-            have hcancel : (m : ℝ) * ((r_idx : ℝ) / (m : ℝ)) = (r_idx : ℝ) := by field_simp
-            rw [hcancel, Real.rpow_natCast]
-        _ ≤ (C_ap + 1) * ε ^ r_idx :=
-            mul_le_mul_of_nonneg_right hrp_Cap (by positivity)
-    have h7_final : |VII| ≤ C_7 * (C_ap + 1) * ε ^ (m + 1) := by
-      have h1 := hrp_le (m - 1) (Nat.sub_le m 1)
-      have hexp7 : ((N : ℝ) + 1)⁻¹ * ε ^ (m - 1) = ε ^ (m + 1) := by
-        rw [← hε2, ← pow_add]; congr 1; omega
-      calc |VII| ≤ C_7 / ((N : ℝ) + 1) * I_V ^ (((m - 1 : ℕ) : ℝ) / (m : ℝ)) := hb7
-        _ ≤ C_7 / ((N : ℝ) + 1) * ((C_ap + 1) * ε ^ (m - 1)) :=
-            mul_le_mul_of_nonneg_left h1 (by positivity)
-        _ = C_7 * (C_ap + 1) * (((N : ℝ) + 1)⁻¹ * ε ^ (m - 1)) := by rw [div_eq_mul_inv]; ring
-        _ = C_7 * (C_ap + 1) * ε ^ (m + 1) := by rw [hexp7]
-    have h8_final : |VIII| ≤ C_8 * (C_ap + 1) * ε ^ (m + 1) := by
-      have h1 := hrp_le (m - 2) (Nat.sub_le m 2)
-      have hexp8 : (((N : ℝ) + 1) ^ 2)⁻¹ * ε ^ (m - 2) ≤ ε ^ (m + 1) := by
-        have hsq_inv : (((N : ℝ) + 1) ^ 2)⁻¹ = ε ^ 4 := by
-          rw [← inv_pow, ← hε2, ← pow_mul]
-        rw [hsq_inv, ← pow_add]
-        exact pow_le_pow_of_le_one (by positivity) hε_le1 (by omega)
-      calc |VIII| ≤ C_8 / ((N : ℝ) + 1) ^ 2 * I_V ^ (((m - 2 : ℕ) : ℝ) / (m : ℝ)) := hb8
-        _ ≤ C_8 / ((N : ℝ) + 1) ^ 2 * ((C_ap + 1) * ε ^ (m - 2)) :=
-            mul_le_mul_of_nonneg_left h1 (by positivity)
-        _ = C_8 * (C_ap + 1) * ((((N : ℝ) + 1) ^ 2)⁻¹ * ε ^ (m - 2)) := by
-            rw [div_eq_mul_inv]; ring
-        _ ≤ C_8 * (C_ap + 1) * ε ^ (m + 1) :=
-            mul_le_mul_of_nonneg_left hexp8 (by positivity)
-    calc |VII + VIII| ≤ |VII| + |VIII| := abs_add_le _ _
-      _ ≤ C_7 * (C_ap + 1) * ε ^ (m + 1) + C_8 * (C_ap + 1) * ε ^ (m + 1) :=
-          add_le_add h7_final h8_final
-      _ = C_rem * ε ^ (m + 1) := by dsimp only [C_rem]; ring
+  have hle {x : ℝ} (hx : x ≤ max (max K₁ K₂) K₃) := (mul_le_mul_of_nonneg_left hx hα0).trans hα
+  obtain ⟨hq1, hr1⟩ := mem_Icc_of_rs_equations hu hα0
+    (by simpa using hle (hK₃.trans (le_max_right _ _))) hq hr
+  have hε2 : (√((N : ℝ) + 1))⁻¹ ^ 2 = ((N : ℝ) + 1)⁻¹ := by
+    rw [inv_pow, Real.sq_sqrt (by positivity)]
+  refine ⟨-(m : ℝ) / 2 * (∫ ω, RT[N, M, u, q, r](s, ω) *
+        (A[N, M, u, q, r](s, ω) - RS[N, M, u, q, r](s)) ^ (m - 1) ∂interpDisorderLaw N M) +
+      (m : ℝ) * ((m : ℝ) - 1) / (2 * ((N : ℝ) + 1)) * ∫ ω, RT[N, M, u, q, r](s, ω) *
+        (A[N, M, u, q, r](s, ω) - RS[N, M, u, q, r](s)) ^ (m - 2) ∂interpDisorderLaw N M,
+    (hasDerivAt_interpolating_centered_moment_pow (N := N) (M := M) hu hq1 hr1.1 hs
+      m).congr_deriv ?_, ?_⟩
+  · rw [add_comm, hε2]
+    congr 2
+    field_simp
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp only [Nat.cast_zero, neg_zero, zero_div, zero_mul, add_zero, abs_zero]
+    positivity
+  exact abs_add_le_of_remainder_bounds hm (by linarith [N.cast_nonneg (α := ℝ)]) hε2 (by positivity)
+    hC₁ hC₂ (by linarith) (integral_nonneg fun _ => by positivity)
+    ((h₃ N M hs' hd hb (hle (le_max_right _ _)) hq hr).trans
+      (mul_le_mul_of_nonneg_right (by linarith) (by positivity)))
+    (h₁ N M hs' hd hb (hle ((le_max_left _ _).trans (le_max_left _ _))) hq hr)
+    (h₂ N M hs' hd hb (hle ((le_max_right _ _).trans (le_max_left _ _))) hq hr)
 
 /-! ### Section 3: Main CLT theorems along the interpolation and at `s = 1` -/
 
@@ -460,130 +320,34 @@ theorem interpolating_free_energy_clt (D : ℝ) :
         ∀ {q r : ℝ},
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let γ := gaussianReal 0 1
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let P_z := Measure.pi fun _ : Fin M => γ
-        let P_z' := Measure.pi fun _ : Fin (N + 1) => γ
-        let P := (P_g.prod P_z).prod P_z'
-        let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-          (Measure.pi fun _ : Fin M => γ)
-        let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-          (∑ j : Fin M, u (Real.sqrt s *
-              ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
-            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-        let A (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-          ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s ω x) ∂μ_s)
-        let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
-        let RS : ℝ := perceptronRSFunctional u α r q + ((1 - s) / 2) * r * (1 - q)
-        let ψ_u (z : ℝ) : ℝ :=
-          Real.log (∫ ξ : ℝ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ)
-        let b_s : ℝ :=
-          ((∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂γ) -
-              (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂γ) ^ 2) +
-            α * ((∫ z : ℝ, ψ_u z ^ 2 ∂γ) - (∫ z : ℝ, ψ_u z ∂γ) ^ 2) - r * q * s
-        |∫ ω, (A ω - RS) ^ k ∂P -
-            ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ k * (∫ x : ℝ, x ^ k ∂γ) * b_s ^ (k / 2)| ≤
-          C * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ (k + 1) := by
-  obtain ⟨K, hK_ge1, h_ode_all⟩ := exists_hasDerivAt_interpolating_centered_moment_sub_le D
-  choose! C_rem hCrem0 h_ode using h_ode_all
-  refine ⟨K, hK_ge1, ?_⟩
-  intro k
-  choose! C_dec hCdec0 h_dec using abs_integral_interpolating_zero_pow_sub_le D
-  let B_max : ℝ := |D| ^ 2
-  obtain ⟨C_seq, _, hC_nn, hC_rec⟩ :=
-    exists_linear_clt_const B_max (by positivity)
-      C_rem C_dec hCrem0 hCdec0
-  refine ⟨C_seq k, hC_nn k, ?_⟩
-  intro N M s hs u hd hb hα q r hq hr γ P_g P_z P_z' P μ_s E_s_s A_s α RS_s ψ_u b_s
+        |∫ ω, (A[N, M, u, q, r](s, ω) - RS[N, M, u, q, r](s)) ^ k ∂interpDisorderLaw N M -
+            (√((N : ℝ) + 1))⁻¹ ^ k * (∫ x : ℝ, x ^ k ∂γ) *
+              (v₀[u, (M : ℝ) / ((N : ℝ) + 1), q, r] - r * q * s) ^ (k / 2)| ≤
+          C * (√((N : ℝ) + 1))⁻¹ ^ (k + 1) := by
+  obtain ⟨K, hK, h_ode⟩ := exists_hasDerivAt_interpolating_centered_moment_sub_le D
+  choose! C_rem hrem h_ode using h_ode
+  choose! C_dec hdec h_dec using abs_integral_interpolating_zero_pow_sub_le D
+  obtain ⟨C, _, hC, hrec⟩ := exists_linear_clt_const (|D| ^ 2) (by positivity) C_rem C_dec hrem hdec
+  refine ⟨K, hK, fun k => ⟨C k, hC k, ?_⟩⟩
+  intro N M s hs u hd hb hα q r hq hr
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z', γ]; infer_instance
-  have hα0 : 0 ≤ α := by dsimp only [α]; positivity
-  have hα1 : α ≤ 1 := by
-    have h1 : α * 1 ≤ α * K := mul_le_mul_of_nonneg_left hK_ge1 hα0
-    linarith [hα]
-  have hMN : (M : ℝ) ≤ (N : ℝ) + 1 :=
-    (div_le_one (by positivity : (0 : ℝ) < (N : ℝ) + 1)).1 hα1
-  have hq_mem : q ∈ Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
-  have hrhat_mem : perceptronRhat u q ∈ Icc (0 : ℝ) (|D| ^ 2) :=
-    rhat_mem_Icc hu.abs_deriv_le_abs q
-      (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hu.le_abs q z)
-  have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hα0 hrhat_mem.1
-  have hr_le : r ≤ |D| ^ 2 := by
-    rw [hr]
-    calc α * perceptronRhat u q ≤ 1 * |D| ^ 2 :=
-          mul_le_mul hα1 hrhat_mem.2 hrhat_mem.1 zero_le_one
-      _ = |D| ^ 2 := one_mul _
-  have hB_le : |-(r * q)| ≤ B_max := by
-    rw [abs_neg, abs_mul, abs_of_nonneg hr0, abs_of_nonneg hq_mem.1]
-    calc r * q ≤ |D| ^ 2 * 1 := mul_le_mul hr_le hq_mem.2 hq_mem.1 (sq_nonneg _)
-      _ = B_max := mul_one _
-  let E_path (t : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-      (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-    (∑ j : Fin M, u (Real.sqrt t *
-        ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-      Real.sqrt (1 - t) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
-    ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 i * Real.sqrt r
-  let A_path (t : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-    ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_path t ω x) ∂μ_s)
-  let RS_path (t : ℝ) : ℝ :=
-    perceptronRSFunctional u α r q + ((1 - t) / 2) * r * (1 - q)
-  let ψ (m : ℕ) (t : ℝ) : ℝ := ∫ ω, (A_path t ω - RS_path t) ^ m ∂P
-  let b₀ : ℝ :=
-    ((∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂γ) -
-        (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂γ) ^ 2) +
-      α * ((∫ z : ℝ, ψ_u z ^ 2 ∂γ) - (∫ z : ℝ, ψ_u z ∂γ) ^ 2)
-  let ε : ℝ := (Real.sqrt ((N : ℝ) + 1))⁻¹
-  have hε_pos : 0 < ε := inv_pos.2 (Real.sqrt_pos.2 (by positivity))
-  let a (n : ℕ) : ℝ := ∫ x : ℝ, x ^ n ∂γ
-  have ha0 : a 0 = 1 := by simp [a, γ]
-  have ha1 : a 1 = 0 := by simp [a, γ, integral_id_gaussianReal]
-  have ha : ∀ n, a (n + 2) = (n + 1) * a n := fun n => integral_pow_add_two_gaussianReal n
-  have hind : ∀ m, ∀ t ∈ Icc (0 : ℝ) 1,
-      |ψ m t - ε ^ m * a m * (b₀ + (-(r * q)) * t) ^ (m / 2)| ≤
-        C_seq m * ε ^ (m + 1) := by
-    intro m
-    induction m using Nat.strong_induction_on with
-    | _ m ih =>
-      intro t ht
-      rcases Nat.eq_zero_or_pos m with rfl | hm_pos
-      · have h0 : ψ 0 t = 1 := by simp [ψ]
-        rw [h0, ha0, pow_zero, one_mul, Nat.zero_div, pow_zero, mul_one, sub_self, abs_zero]
-        exact mul_nonneg (hC_nn 0) (by positivity)
-      · have hprev : ∀ t' ∈ Icc (0 : ℝ) 1,
-            |ψ (m - 2) t' - ε ^ (m - 2) * a (m - 2) * (b₀ + (-(r * q)) * t') ^ ((m - 2) / 2)| ≤
-              C_seq (m - 2) * ε ^ (m - 1) := by
-          intro t' ht'
-          rcases Nat.lt_or_ge m 2 with hm2 | hm2
-          · obtain rfl : m = 1 := by omega
-            have h0 : ψ 0 t' = 1 := by simp [ψ]
-            rw [show 1 - 2 = 0 by rfl, h0, ha0]
-            simp only [pow_zero, Nat.zero_div, mul_one, sub_self, abs_zero]
-            exact hC_nn 0
-          · have h := ih (m - 2) (by omega) t' ht'
-            rwa [show m - 2 + 1 = m - 1 by omega] at h
-        have hode_m : ∀ t' ∈ Ioo (0 : ℝ) 1, ∃ D_rem,
-            HasDerivAt (ψ m)
-              (((m : ℝ) * ((m : ℝ) - 1) / 2 * ε ^ 2 * (-(r * q))) * ψ (m - 2) t' + D_rem) t' ∧
-            |D_rem| ≤ C_rem m * ε ^ (m + 1) := by
-          intro t' ht'
-          exact h_ode m N M ht' hd hb hα hq hr
-        have hdec_m : |ψ m 0 - ε ^ m * a m * b₀ ^ (m / 2)| ≤ C_dec m * ε ^ (m + 1) :=
-          h_dec m N M hu.measurable (fun x => (hu.abs_le x).trans (le_abs_self D))
-            hMN hr_le
-        have hψm_cont : ContinuousOn (ψ m) (Icc 0 1) :=
-          continuousOn_interpolating_centered_moment_pow (N := N) (M := M)
-            hu.differentiable.continuous hu.abs_le q r m
-        have hstep := abs_sub_linear_clt_ref_le hε_pos hB_le ha1 ha hm_pos
-          hψm_cont (hCrem0 m)
-          (hC_nn (m - 2)) hode_m hprev hdec_m ht
-        exact hstep.trans (mul_le_mul_of_nonneg_right (hC_rec m hm_pos) (by positivity))
-  have hres := hind k s hs
-  refine (le_of_eq ?_).trans hres
-  congr 2
-  have hb_eq : b_s = b₀ + -(r * q) * s := by dsimp only [b_s, b₀]; ring
-  rw [hb_eq]
+  have hα0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) := by positivity
+  have hα1 : (M : ℝ) / ((N : ℝ) + 1) ≤ 1 := (le_mul_of_one_le_right hα0 hK).trans hα
+  obtain ⟨hq1, hr1⟩ := mem_Icc_of_rs_equations hu hα0 hα1 hq hr
+  have hB : |-(r * q)| ≤ |D| ^ 2 := by
+    rw [abs_neg, abs_of_nonneg (mul_nonneg hr1.1 hq1.1)]
+    exact (mul_le_of_le_one_right hr1.1 hq1.2).trans hr1.2
+  have h := abs_sub_linear_clt_ref_le_of_ode (inv_pos.2 (Real.sqrt_pos.2 (by positivity))) hB
+    (a := fun n => ∫ x : ℝ, x ^ n ∂γ) (by simp) (by simp [integral_id_gaussianReal])
+    (fun n => integral_pow_add_two_gaussianReal n) hrem hC hrec
+    (ψ := fun m t => ∫ ω, (A[N, M, u, q, r](t, ω) - RS[N, M, u, q, r](t)) ^ m
+      ∂interpDisorderLaw N M) (fun _ => by simp)
+    (fun m => continuousOn_interpolating_centered_moment_pow (N := N) (M := M)
+      hu.differentiable.continuous hu.abs_le q r m)
+    (fun m t ht => h_ode m N M ht hd hb hα hq hr)
+    (fun m => h_dec m N M hu.measurable (fun x => (hu.abs_le x).trans (le_abs_self D))
+      ((div_le_one (by positivity)).1 hα1) hr1.2) k s hs
+  rwa [neg_mul, ← sub_eq_add_neg] at h
 
 /-- **Talagrand Theorem 2.5.3 (Central Limit Theorem for the Free Energy Moments):**
 Given `D` there is a `K ≥ 1`, and for every order `k` a `C ≥ 0` (both chosen before
@@ -611,71 +375,41 @@ theorem perceptron_free_energy_clt (D : ℝ) :
         ∀ {q r : ℝ},
         q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
         r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let γ := gaussianReal 0 1
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
-        let ψ_u (z : ℝ) : ℝ :=
-          Real.log (∫ ξ : ℝ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ)
-        let b : ℝ :=
-          ((∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂γ) -
-              (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂γ) ^ 2) +
-            α * ((∫ z : ℝ, ψ_u z ^ 2 ∂γ) - (∫ z : ℝ, ψ_u z ∂γ) ^ 2) - q * r
         |∫ g : Fin M → Fin (N + 1) → ℝ,
             (((N : ℝ) + 1)⁻¹ * Real.log (∑ τ : Fin (N + 1) → ℤˣ,
                 Real.exp (∑ j : Fin M,
                   u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)))) -
-              perceptronRSFunctional u α r q) ^ k ∂P_g -
-            ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ k * (∫ x : ℝ, x ^ k ∂γ) * b ^ (k / 2)| ≤
-          C * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ (k + 1) := by
-  obtain ⟨K, hK1, h_all⟩ := interpolating_free_energy_clt D
-  refine ⟨K, hK1, ?_⟩
-  intro k
-  obtain ⟨C, hC0, h_interp⟩ := h_all k
-  refine ⟨C, hC0, ?_⟩
-  intro N M u hd hb hα q r hq hr γ P_g α ψ_u b
+              perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q) ^ k
+            ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) -
+            (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ k * (∫ x : ℝ, x ^ k ∂gaussianReal 0 1) *
+              (((∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂gaussianReal 0 1) -
+                  (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1) ^ 2) +
+                ((M : ℝ) / ((N : ℝ) + 1)) * ((∫ z : ℝ, Real.log (∫ ξ : ℝ,
+                    Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1) ^ 2
+                    ∂gaussianReal 0 1) -
+                  (∫ z : ℝ, Real.log (∫ ξ : ℝ,
+                    Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1)
+                    ∂gaussianReal 0 1) ^ 2) - q * r) ^ (k / 2)| ≤
+          C * (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ (k + 1) := by
+  obtain ⟨K, hK, h⟩ := interpolating_free_energy_clt D
+  refine ⟨K, hK, fun k => ?_⟩
+  obtain ⟨C, hC, h⟩ := h k
+  refine ⟨C, hC, ?_⟩
+  intro N M u hd hb hα q r hq hr
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have hs1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
-  have h := h_interp N M hs1 hd hb hα hq hr
-  dsimp only at h
-  refine (le_of_eq ?_).trans h
-  congr 1
-  congr 1
-  · -- At `s = 1`, `A(1, ω)` depends only on `ω.1.1 = g` and `RS(1) = F(α, r, q)`.
-    let P_z := Measure.pi fun _ : Fin M => γ
-    let P_z' := Measure.pi fun _ : Fin (N + 1) => γ
-    let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod (Measure.pi fun _ : Fin M => γ)
-    let p_g (g : Fin M → Fin (N + 1) → ℝ) : ℝ :=
-      (((N : ℝ) + 1)⁻¹ * Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-          Real.exp (∑ j : Fin M,
-            u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)))) -
-        perceptronRSFunctional u α r q) ^ k
-    have hpt (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
-        (((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp
-            ((∑ j : Fin M, u (Real.sqrt 1 *
-                ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-              Real.sqrt (1 - 1) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
-            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - 1) * ω.2 i * Real.sqrt r) ∂μ_s) -
-          (perceptronRSFunctional u α r q + ((1 - 1) / 2) * r * (1 - q))) ^ k =
-        p_g ω.1.1 := by
-      dsimp only [p_g]
-      congr 1
-      have hRS : perceptronRSFunctional u α r q + ((1 - 1) / 2) * r * (1 - q) =
-          perceptronRSFunctional u α r q := by ring
-      rw [hRS]
-      congr 2
-      exact log_interpPartition_one_eq hu.measurable hu.le q r ω
-    symm
-    refine (integral_congr_ae (ae_of_all _ hpt)).trans ?_
-    have h1 := integral_prod_fun_fst_of_isProbabilityMeasure (μ := P_g.prod P_z) (ν := P_z')
-      (fun gz : (Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ) => p_g gz.1)
-    have h2 := integral_prod_fun_fst_of_isProbabilityMeasure (μ := P_g) (ν := P_z) p_g
-    exact h1.trans h2
-  · have hb_eq : b =
-        ((∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂γ) -
-            (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂γ) ^ 2) +
-          α * ((∫ z : ℝ, ψ_u z ^ 2 ∂γ) - (∫ z : ℝ, ψ_u z ∂γ) ^ 2) - r * q * 1 := by
-      dsimp only [b]; ring
-    rw [hb_eq]
+  have h := h N M (right_mem_Icc.2 zero_le_one) hd hb hα hq hr
+  -- At `s = 1`, `A(1, ω)` depends only on `ω.1.1 = g` and `RS(1) = F(α, r, q)`.
+  simp_rw [log_interpPartition_one_eq hu.measurable hu.le q r] at h
+  rw [interpDisorderLaw_def, integral_prod_fun_fst_of_isProbabilityMeasure _ _
+    fun gz : (Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ) => (((N : ℝ) + 1)⁻¹ *
+      Real.log (∑ τ : Fin (N + 1) → ℤˣ, Real.exp (∑ j : Fin M,
+        u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, gz.1 j i * ((τ i : ℤ) : ℝ)))) -
+      RS[N, M, u, q, r](1)) ^ k, integral_prod_fun_fst_of_isProbabilityMeasure _ _
+    fun g : Fin M → Fin (N + 1) → ℝ => (((N : ℝ) + 1)⁻¹ *
+      Real.log (∑ τ : Fin (N + 1) → ℤˣ, Real.exp (∑ j : Fin M,
+        u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)))) -
+      RS[N, M, u, q, r](1)) ^ k] at h
+  simpa only [sub_self, zero_div, zero_mul, add_zero, mul_one, mul_comm r q] using h
 
 /-- The moment bound with the printed variance when the constraint contribution is zero
 or the moment order is odd. In odd order the Gaussian reference vanishes. -/
@@ -694,27 +428,24 @@ theorem perceptron_free_energy_clt_of_constraint_var_contribution_eq_zero_or_odd
             (∫ z : ℝ, Real.log (∫ ξ : ℝ,
               Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1)
               ∂gaussianReal 0 1) ^ 2) = 0 ∨ Odd k →
-        let γ := gaussianReal 0 1
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
-        let b : ℝ :=
-          (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂γ) -
-            (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂γ) ^ 2 - q * r
         |∫ g : Fin M → Fin (N + 1) → ℝ,
             (((N : ℝ) + 1)⁻¹ * Real.log (∑ τ : Fin (N + 1) → ℤˣ,
                 Real.exp (∑ j : Fin M,
                   u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)))) -
-              perceptronRSFunctional u α r q) ^ k ∂P_g -
-            ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ k * (∫ x : ℝ, x ^ k ∂γ) * b ^ (k / 2)| ≤
-          C * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ (k + 1) := by
+              perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q) ^ k
+            ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) -
+            (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ k * (∫ x : ℝ, x ^ k ∂gaussianReal 0 1) *
+              ((∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂gaussianReal 0 1) -
+                (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1) ^ 2 -
+                q * r) ^ (k / 2)| ≤
+          C * (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ (k + 1) := by
   obtain ⟨K, hK1, h_all⟩ := perceptron_free_energy_clt D
   refine ⟨K, hK1, ?_⟩
   intro k
   obtain ⟨C, hC0, h_clt⟩ := h_all k
   refine ⟨C, hC0, ?_⟩
-  intro N M u hd hb hα q r hq hr hvar γ P_g α b
+  intro N M u hd hb hα q r hq hr hvar
   have h := h_clt N M hd hb hα hq hr
-  dsimp only at h
   rcases hvar with hvar | hk
   · rwa [hvar, add_zero] at h
   · have hz : (∫ z : ℝ, z ^ k ∂gaussianReal 0 1) = 0 :=
@@ -722,6 +453,6 @@ theorem perceptron_free_energy_clt_of_constraint_var_contribution_eq_zero_or_odd
         (a := fun n : ℕ => ∫ z : ℝ, z ^ n ∂gaussianReal 0 1)
         (by simp [integral_id_gaussianReal])
         (fun n => integral_pow_add_two_gaussianReal n) hk
-    simpa only [γ, hz, mul_zero, zero_mul, sub_zero] using h
+    simpa only [hz, mul_zero, zero_mul, sub_zero] using h
 
 end SpinGlasses

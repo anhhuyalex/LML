@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrder
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Real
@@ -28,7 +29,7 @@ Affine substitutions and exponential tilts of the real Gaussian law `gaussianRea
 * **Sign symmetry.** A centered Gaussian integral of `F (a z)` depends only on `|a|`
   (`ProbabilityTheory.integral_gaussianReal_abs_mul`), also if `F` contains an independent variable
   (`ProbabilityTheory.integral_prod_gaussianReal_abs_mul`).
-* **Reflection.** A centered Gaussian law is `IsNegInvariant`. Moved to the right, it gives more
+* **Reflection.** A centered Gaussian law, moved to the right, gives more
   mass to a set on the positive side than to its mirror image
   (`ProbabilityTheory.neg_map_add_gaussianReal_restrict_le`).
 * The standard Gaussian charges every nonempty open set (an `IsOpenPosMeasure` instance).
@@ -141,17 +142,12 @@ theorem integral_prod_gaussianReal_abs_mul {X E : Type*} [MeasurableSpace X]
   rcases abs_choice a with h | h
   · rw [h]
   rw [h]
-  have hn : MeasurePreserving (fun x : ℝ => -x) (gaussianReal 0 v) (gaussianReal 0 v) :=
-    ⟨measurable_neg, by rw [gaussianReal_map_neg, neg_zero]⟩
-  have h := ((MeasurePreserving.id ν).prod hn).integral_comp
+  have h := ((MeasurePreserving.id ν).prod
+    (Measure.measurePreserving_neg (gaussianReal 0 v))).integral_comp
     ((MeasurableEquiv.refl X).prodCongr (MeasurableEquiv.neg ℝ)).measurableEmbedding
       fun p : X × ℝ => F p.1 (a * p.2)
   rw [← h]
   simp
-
-/-- A centered Gaussian law is invariant under the reflection at the origin. -/
-instance isNegInvariant_gaussianReal_zero (v : ℝ≥0) : (gaussianReal 0 v).IsNegInvariant :=
-  ⟨by rw [Measure.neg_def]; exact gaussianReal_map_neg.trans (by rw [neg_zero])⟩
 
 /-- The mean belongs to the support of a centered Gaussian law, also for the variance `0`. -/
 theorem zero_mem_support_gaussianReal (v : ℝ≥0) : 0 ∈ (gaussianReal 0 v).support := by

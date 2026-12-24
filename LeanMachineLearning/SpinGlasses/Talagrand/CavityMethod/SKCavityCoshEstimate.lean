@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
 
 /-!
@@ -23,42 +24,6 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
-
-/-- The signed overlap term of the cavity bracket is bounded by `2 β²` for every base energy:
-both the Ising signs and the normalized overlap are bounded, and all measures involved are
-probability measures. -/
-theorem abs_integral_integral_sk_cavity_signed_overlap_le_two_sq (N : ℕ) (β h q s : ℝ)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (A : (Fin N → ℤˣ) → ℝ) :
-    let P := (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
-    let L : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun ρ ω =>
-      Real.cos s * ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +
-      Real.sin s * (β * ω.2 * Real.sqrt q) + h
-    |∫ ω, ∫ p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ),
-      (p.1.2 : ℝ) * (p.2.2 : ℝ) *
-        (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q))
-      ∂((Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω).prod
-        (Measure.count.tilted fun x => A x.1 + (x.2 : ℝ) * L x.1 ω)) ∂P| ≤ 2 * β ^ 2 := by
-  intro P L
-  have hG : ∀ p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ),
-      |(p.1.2 : ℝ) * (p.2.2 : ℝ) *
-        (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q))| ≤ 2 * β ^ 2 := by
-    intro p
-    rw [abs_mul, abs_mul, abs_mul, abs_sq]
-    have h1 := Int.abs_units_cast_le_one (R := ℝ) p.1.2
-    have h2 := Int.abs_units_cast_le_one (R := ℝ) p.2.2
-    have h3 : |(N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q| ≤ 2 :=
-      abs_inv_mul_units_dotProduct_sub_le_two (by simp) (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) _ _
-    have h4 : |((p.1.2 : ℤ) : ℝ)| * |((p.2.2 : ℤ) : ℝ)| ≤ 1 := by
-      calc _ ≤ 1 * 1 := mul_le_mul h1 h2 (abs_nonneg _) zero_le_one
-        _ = 1 := one_mul 1
-    have h5 : 0 ≤ β ^ 2 := sq_nonneg β
-    calc |((p.1.2 : ℤ) : ℝ)| * |((p.2.2 : ℤ) : ℝ)| *
-          (β ^ 2 * |(N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q|)
-        ≤ 1 * (β ^ 2 * 2) := mul_le_mul h4 (mul_le_mul_of_nonneg_left h3 h5)
-          (by positivity) zero_le_one
-      _ = 2 * β ^ 2 := by ring
-  exact abs_integral_integral_le_of_forall_le P _ _ hG
-
 
 /-- **Derivative of the cavity `cosh` interpolation (Talagrand Eqs. 1.178--1.181).**
 For any measurable family of old-system energies `A η` over a probability space `P₀`, the path
@@ -80,79 +45,41 @@ theorem exists_hasDerivAt_sk_cavity_cosh_path
             |(N : ℝ)⁻¹ * ∑ i, (p.1 i : ℝ) * (p.2 i : ℝ) - q|
             ∂((Measure.count.tilted (A η)).prod (Measure.count.tilted (A η))) ∂P₀ := by
   have _ : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
-  have hq0 : 0 ≤ q := hq.1
   let P : Measure ((Fin N → ℝ) × ℝ) :=
     (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
   let X : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun σ ω =>
     (Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (σ i : ℝ)
   let Y : (Fin N → ℤˣ) → (Fin N → ℝ) × ℝ → ℝ := fun _ ω => β * ω.2 * Real.sqrt q
-  have hXm : ∀ σ, Measurable (X σ) := fun σ => by simp only [X]; fun_prop
-  have hYm : ∀ σ, Measurable (Y σ) := fun σ => by simp only [Y]; fun_prop
-  -- the bracket integral at fixed base disorder
-  let G : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ) → ℝ := fun p =>
-    (p.1.2 : ℝ) * (p.2.2 : ℝ) *
-      (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q))
-  let J : Ω₀ → ℝ → ℝ := fun η s => ∫ ω, ∫ p, G p ∂((Measure.count.tilted fun x =>
-      A η x.1 + (x.2 : ℝ) * (Real.cos s * X x.1 ω + Real.sin s * Y x.1 ω + h)).prod
-      (Measure.count.tilted fun x =>
-      A η x.1 + (x.2 : ℝ) * (Real.cos s * X x.1 ω + Real.sin s * Y x.1 ω + h))) ∂P
+  let E : Ω₀ → (Fin N → ℝ) × ℝ → (Fin N → ℤˣ) × ℤˣ → ℝ := fun η ω x =>
+    A η x.1 + (x.2 : ℝ) * (Real.cos t * X x.1 ω + Real.sin t * Y x.1 ω + h)
+  let G : (Fin N → ℤˣ) × ℤˣ → (Fin N → ℤˣ) × ℤˣ → ℝ := fun a b => (a.2 : ℝ) * (b.2 : ℝ) *
+    (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (a.1 i : ℝ) * (b.1 i : ℝ) - q))
+  let J : Ω₀ → ℝ := fun η => ∫ ω, ∫ p, G p.1 p.2
+    ∂((Measure.count.tilted (E η ω)).prod (Measure.count.tilted (E η ω))) ∂P
+  have hE (x : (Fin N → ℤˣ) × ℤˣ) : Measurable fun w : Ω₀ × ((Fin N → ℝ) × ℝ) => E w.1 w.2 x :=
+    ((hA x.1).comp measurable_fst).add (by simp only [X, Y]; fun_prop)
+  have hJ : Integrable J P₀ := (integrable_nested_prod_gibbs P₀ P E hE G).2
   have hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P := by
     convert hasGaussianLaw_sk_cavity_N_fields N β q using 1
     ext ω (σ | σ) <;> rfl
-  have hX : ∀ σ, ∫ ω, X σ ω ∂P = 0 := fun σ => integral_sk_cavity_N_edge_field_eq_zero N β σ
-  have hY : ∀ σ, ∫ ω, Y σ ω ∂P = 0 := fun σ => integral_sk_cavity_N_scalar_field_eq_zero N β q
-  have h0 : ∀ σ τ, ∫ ω, X σ ω * Y τ ω ∂P = 0 := fun σ τ =>
-    integral_sk_cavity_N_edge_mul_scalar_eq_zero N β q σ
-  let Lf : ℝ → (Fin N → ℝ) × ℝ → (Fin N → ℤˣ) → ℝ := fun s ω a =>
-    Real.cos s * X a ω + Real.sin s * Y a ω + h
-  have hLm : ∀ s a, Measurable fun ω => Lf s ω a := fun s a =>
-    (((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _
-  -- the bracket identity at fixed base disorder
-  have key : ∀ η s, (∫ ω, ∫ p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ),
-      Real.sin s * Real.cos s *
-        ((∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.1.2 : ℝ) * Y p.1.1 ω') ∂P -
-            ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.1.2 : ℝ) * X p.1.1 ω') ∂P) -
-          (∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.2.2 : ℝ) * Y p.2.1 ω') ∂P -
-            ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.2.2 : ℝ) * X p.2.1 ω') ∂P))
-      ∂((Measure.count.tilted fun x : (Fin N → ℤˣ) × ℤˣ =>
-          Real.cos s * ((x.2 : ℝ) * X x.1 ω) + Real.sin s * ((x.2 : ℝ) * Y x.1 ω) +
-          A η x.1 + (x.2 : ℝ) * h).prod
-        (Measure.count.tilted fun x : (Fin N → ℤˣ) × ℤˣ =>
-          Real.cos s * ((x.2 : ℝ) * X x.1 ω) + Real.sin s * ((x.2 : ℝ) * Y x.1 ω) +
-          A η x.1 + (x.2 : ℝ) * h)) ∂P) =
-      Real.sin s * Real.cos s * (-β ^ 2 * (1 - q) + J η s) := by
-    intro η s
-    have hfun : ∀ ω : (Fin N → ℝ) × ℝ, (fun x : (Fin N → ℤˣ) × ℤˣ =>
-        Real.cos s * ((x.2 : ℝ) * X x.1 ω) + Real.sin s * ((x.2 : ℝ) * Y x.1 ω) +
-          A η x.1 + (x.2 : ℝ) * h) = fun x => A η x.1 +
-        (x.2 : ℝ) * (Real.cos s * X x.1 ω + Real.sin s * Y x.1 ω + h) :=
-      fun ω => funext fun x => by ring
-    simp only [hfun]
-    exact integral_integral_sk_cavity_covariance_bracket_eq N hN β h q s hq0 (A η)
-  have hJm : ∀ s, AEStronglyMeasurable (fun η => J η s) P₀ := by
-    intro s
-    have hm := measurable_integral_prod_count_tilted_units_mul
-      (W := Ω₀ × ((Fin N → ℝ) × ℝ)) (A := fun w a => A w.1 a)
-      (L := fun w a => Lf s w.2 a) (fun a => (hA a).comp measurable_fst)
-      (fun a => (hLm s a).comp measurable_snd)
-      (fun σ τ => β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (σ i : ℝ) * (τ i : ℝ) - q))
-    exact hm.aestronglyMeasurable.integral_prod_right'
-  have hJb : ∀ η s, |J η s| ≤ 2 * β ^ 2 := fun η s =>
-    abs_integral_integral_sk_cavity_signed_overlap_le_two_sq N β h q s hq (A η)
-  have hJi : ∀ s, Integrable (fun η => J η s) P₀ := fun s =>
-    Integrable.of_bound (hJm s) (2 * β ^ 2)
-      (ae_of_all _ fun η => by simpa only [Real.norm_eq_abs] using hJb η s)
-  have hder := hasDerivAt_integral_conditional_log_integral_cosh_trig P₀ (X := X) (Y := Y)
-    hXY hX hY h0 A (fun a => (hA a).aemeasurable) (fun _ => h) t
-  refine ⟨-β ^ 2 * (1 - q) + ∫ η, J η t ∂P₀, hder.congr_deriv ?_, ?_⟩
-  · have hJint := hJi t
-    calc _ = ∫ η, Real.sin t * Real.cos t * (-β ^ 2 * (1 - q) + J η t) ∂P₀ :=
-          integral_congr_ae (ae_of_all _ fun η => key η t)
-      _ = Real.sin t * Real.cos t * (-β ^ 2 * (1 - q) + ∫ η, J η t ∂P₀) := by
-          rw [integral_const_mul, integral_const_add_of_isProbabilityMeasure P₀ _ _ hJint]
+  have hder := hasDerivAt_integral_conditional_log_integral_cosh_trig P₀ (X := X) (Y := Y) hXY
+    (integral_sk_cavity_N_edge_field_eq_zero N β)
+    (fun _ => integral_sk_cavity_N_scalar_field_eq_zero N β q)
+    (fun σ _ => integral_sk_cavity_N_edge_mul_scalar_eq_zero N β q σ) A
+    (fun a => (hA a).aemeasurable) (fun _ => h) t
+  refine ⟨-β ^ 2 * (1 - q) + ∫ η, J η ∂P₀, hder.congr_deriv ?_, ?_⟩
+  · refine (integral_congr_ae (g := fun η => Real.sin t * Real.cos t *
+      (-β ^ 2 * (1 - q) + J η)) (ae_of_all _ fun η => ?_)).trans ?_
+    · have hfun (ω : (Fin N → ℝ) × ℝ) : (fun x : (Fin N → ℤˣ) × ℤˣ =>
+          Real.cos t * ((x.2 : ℝ) * X x.1 ω) + Real.sin t * ((x.2 : ℝ) * Y x.1 ω) +
+            A η x.1 + (x.2 : ℝ) * h) = E η ω := funext fun x => by
+        simp only [E]
+        ring
+      simp only [hfun]
+      exact integral_integral_sk_cavity_covariance_bracket_eq N hN β h q t hq.1 (A η)
+    · rw [integral_const_mul, integral_const_add_of_isProbabilityMeasure P₀ _ _ hJ]
   · rw [add_sub_cancel_left]
-    simpa only [J] using abs_integral_integral_sk_cavity_signed_overlap_le P₀ N β h q t hN hq A hA
-
+    exact abs_integral_integral_sk_cavity_signed_overlap_le P₀ N β h q t hN hq A hA
 
 /-- **Talagrand Eq. (1.181): the cavity `cosh` estimate.**  The expected log of the Gibbs
 average of `cosh(N^{-1/2} β ∑ gᵢ ρᵢ + h)` over the cavity couplings and the old couplings is
@@ -225,30 +152,8 @@ theorem sk_cavity_cosh_estimate (N : ℕ) (β h q : ℝ) (hN : 0 < N)
         ∂Measure.count.tilted (A w.1))
       ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
-    have hid : Integrable (id : ℝ → ℝ) (gaussianReal 0 1) :=
-      (memLp_id_gaussianReal 1).integrable le_rfl
-    have hu : ∀ ρ : Fin N → ℤˣ, Integrable (fun u : Fin N → ℝ =>
-        (Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, u i * (ρ i : ℝ) + h)
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1) := fun ρ =>
-      ((integrable_finsetSum _ fun i _ =>
-        (integrable_eval (μ := fun _ : Fin N => gaussianReal 0 1) hid).mul_const _).const_mul
-        _).add (integrable_const _)
-    have hF : Integrable (fun w : (FinPairs N → ℝ) × (Fin N → ℝ) =>
-        Real.log (∫ ρ : Fin N → ℤˣ, Real.cosh ((Real.sqrt (N : ℝ))⁻¹ * β *
-          ∑ i : Fin N, w.2 i * (ρ i : ℝ) + h) ∂Measure.count.tilted (A w.1)))
-        ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
-      refine Integrable.mono' (integrable_finsetSum (Finset.univ : Finset (Fin N → ℤˣ))
-        fun ρ _ => ((hu ρ).comp_snd (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)).abs)
-        (aemeasurable_log_integral_cosh_count_tilted (A := fun w a => A w.1 a)
-          (L := fun (w : (FinPairs N → ℝ) × (Fin N → ℝ)) ρ =>
-            (Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, w.2 i * (ρ i : ℝ) + h)
-          (fun a => ((hA a).comp measurable_fst).aemeasurable)
-          (fun a => by fun_prop)).aestronglyMeasurable (ae_of_all _ fun w => ?_)
-      rw [Real.norm_eq_abs]
-      exact abs_log_integral_cosh_count_tilted_le_sum_abs (A w.1) _
     simp only [φ, Real.cos_zero, Real.sin_zero, one_mul, zero_mul, add_zero]
-    rw [integral_prod _ hF]
+    rw [integral_prod _ (integrable_log_integral_cosh_sk_cavity N _ h hA)]
     refine integral_congr_ae (ae_of_all _ fun η => ?_)
     dsimp only
     rw [integral_fun_fst (μ := Measure.pi fun _ : Fin N => gaussianReal 0 1)

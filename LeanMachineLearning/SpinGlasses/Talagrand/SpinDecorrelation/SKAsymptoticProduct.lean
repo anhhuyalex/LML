@@ -161,63 +161,35 @@ theorem integral_sq_sum_abs_le (hN : 0 < N) (hξ : ∀ j a, ξ j a = 1 ∨ ξ j 
         ∏ i, (1 + ((η i : ℤ) : ℝ) * ∑ a, w ω a * ξ (ι i) a) / 2|) ^ 2 ∂P ≤
       4 ^ n * spinDecorrConst n * ∫ ω, ∑ x, ∑ y, w ω x * w ω y *
         ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y - q) ^ 2 ∂P := by
-  have habs : ∀ i a, |ξ i a| ≤ 1 := fun i a => by rcases hξ i a with h | h <;> simp [h]
+  have habs (i : Fin N) (a : α) : |ξ i a| ≤ 1 := by rcases hξ i a with h | h <;> simp [h]
   obtain ⟨X, hX⟩ : ∃ X : ℝ, X = ∫ ω, ∑ x, ∑ y, w ω x * w ω y *
       ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y - q) ^ 2 ∂P := ⟨_, rfl⟩
+  have hX0 : 0 ≤ X := hX ▸ integral_nonneg fun ω => Finset.sum_nonneg fun x _ =>
+    Finset.sum_nonneg fun y _ => mul_nonneg (mul_nonneg (hw0 ω x) (hw0 ω y)) (sq_nonneg _)
   rw [← hX]
-  obtain ⟨TV, hTV⟩ : ∃ TV : Ω → ℝ, ∀ ω, TV ω = (∑ η : Fin n → ℤˣ,
-      |(∑ a, w ω a * (if ∀ i, ξ (ι i) a = ((η i : ℤ) : ℝ) then 1 else 0)) -
-        ∏ i, (1 + ((η i : ℤ) : ℝ) * ∑ a, w ω a * ξ (ι i) a) / 2|) ^ 2 := ⟨_, fun _ => rfl⟩
-  obtain ⟨cc, hcc⟩ : ∃ cc : Finset (Fin n) → Ω → ℝ, ∀ I ω, cc I ω =
-      (∑ a, w ω a * ∏ i ∈ I, ξ (ι i) a - ∏ i ∈ I, ∑ a, w ω a * ξ (ι i) a) ^ 2 :=
-    ⟨_, fun _ _ => rfl⟩
-  have hTVint : Integrable TV P := by
-    have h : TV = fun ω => (fun v : α → ℝ => (∑ η : Fin n → ℤˣ,
-        |(∑ a, v a * (if ∀ i, ξ (ι i) a = ((η i : ℤ) : ℝ) then 1 else 0)) -
-          ∏ i, (1 + ((η i : ℤ) : ℝ) * ∑ a, v a * ξ (ι i) a) / 2|) ^ 2) (w ω) := funext hTV
-    rw [h]
-    exact integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : α → ℝ => (∑ η : Fin n → ℤˣ,
-        |(∑ a, v a * (if ∀ i, ξ (ι i) a = ((η i : ℤ) : ℝ) then 1 else 0)) -
-          ∏ i, (1 + ((η i : ℤ) : ℝ) * ∑ a, v a * ξ (ι i) a) / 2|) ^ 2) (by fun_prop)
-  have hccint : ∀ I, Integrable (cc I) P := fun I => by
-    have h : cc I = fun ω => (fun v : α → ℝ => (∑ a, v a * ∏ i ∈ I, ξ (ι i) a -
-        ∏ i ∈ I, ∑ a, v a * ξ (ι i) a) ^ 2) (w ω) := funext (hcc I)
-    rw [h]
-    exact integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : α → ℝ => (∑ a, v a *
-        ∏ i ∈ I, ξ (ι i) a - ∏ i ∈ I, ∑ a, v a * ξ (ι i) a) ^ 2) (by fun_prop)
-  have hccle : ∀ I : Finset (Fin n), ∫ ω, cc I ω ∂P ≤ spinDecorrConst n * X := fun I => by
+  have hint (I : Finset (Fin n)) := integrable_comp_weights (P := P) hw0 hw1 hwm
+    (Ψ := fun v : α → ℝ => (∑ a, v a * ∏ i ∈ I, ξ (ι i) a - ∏ i ∈ I, ∑ a, v a * ξ (ι i) a) ^ 2)
+    (by fun_prop)
+  have hle (I : Finset (Fin n)) : ∫ ω, (∑ a, w ω a * ∏ i ∈ I, ξ (ι i) a -
+      ∏ i ∈ I, ∑ a, w ω a * ξ (ι i) a) ^ 2 ∂P ≤ spinDecorrConst n * X := by
     have h := integral_sq_prod_sub_prod_le_finset hN habs hw0 hw1 hwm act hact hsym hq
       (I.map ⟨ι, hι⟩)
-    rw [← hX] at h
-    simp only [Finset.prod_map, Function.Embedding.coeFn_mk, Finset.card_map] at h
-    calc ∫ ω, cc I ω ∂P ≤ spinDecorrConst I.card * X := by simpa only [hcc] using h
-      _ ≤ spinDecorrConst n * X := by
-          refine mul_le_mul_of_nonneg_right (spinDecorrConst_mono ?_) ?_
-          · simpa using Finset.card_le_univ I
-          · rw [hX]
-            exact integral_nonneg fun ω => Finset.sum_nonneg fun x _ => Finset.sum_nonneg
-              fun y _ => mul_nonneg (mul_nonneg (hw0 ω x) (hw0 ω y)) (sq_nonneg _)
-  have hpt : ∀ ω, TV ω ≤ 2 ^ n * ∑ I ∈ (Finset.univ : Finset (Fin n)).powerset, cc I ω :=
-    fun ω => by
-      rw [hTV]; simp only [hcc]
-      exact sq_sum_abs_le_sum_sq hξ (w ω) ι
-  rw [show (∫ ω, (∑ η : Fin n → ℤˣ,
-      |(∑ a, w ω a * (if ∀ i, ξ (ι i) a = ((η i : ℤ) : ℝ) then 1 else 0)) -
-        ∏ i, (1 + ((η i : ℤ) : ℝ) * ∑ a, w ω a * ξ (ι i) a) / 2|) ^ 2 ∂P) = ∫ ω, TV ω ∂P from
-    integral_congr_ae (ae_of_all _ fun ω => (hTV ω).symm)]
-  calc ∫ ω, TV ω ∂P ≤ ∫ ω, 2 ^ n * ∑ I ∈ (Finset.univ : Finset (Fin n)).powerset, cc I ω ∂P :=
-        integral_mono hTVint ((integrable_finsetSum _ fun I _ => hccint I).const_mul _) hpt
-    _ = 2 ^ n * ∑ I ∈ (Finset.univ : Finset (Fin n)).powerset, ∫ ω, cc I ω ∂P := by
-        rw [integral_const_mul, integral_finsetSum _ fun I _ => hccint I]
-    _ ≤ 2 ^ n * ∑ I ∈ (Finset.univ : Finset (Fin n)).powerset, spinDecorrConst n * X := by
+    simp only [← hX, Finset.prod_map, Function.Embedding.coeFn_mk, Finset.card_map] at h
+    exact h.trans (mul_le_mul_of_nonneg_right
+      (spinDecorrConst_mono (by simpa using Finset.card_le_univ I)) hX0)
+  refine (integral_mono (integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : α → ℝ =>
+    (∑ η : Fin n → ℤˣ, |(∑ a, v a * (if ∀ i, ξ (ι i) a = ((η i : ℤ) : ℝ) then 1 else 0)) -
+      ∏ i, (1 + ((η i : ℤ) : ℝ) * ∑ a, v a * ξ (ι i) a) / 2|) ^ 2) (by fun_prop))
+    ((integrable_finsetSum _ fun I _ => hint I).const_mul _)
+    fun ω => sq_sum_abs_le_sum_sq hξ (w ω) ι).trans ?_
+  rw [integral_const_mul, integral_finsetSum _ fun I _ => hint I]
+  calc _ ≤ 2 ^ n * ∑ I ∈ (Finset.univ : Finset (Fin n)).powerset, spinDecorrConst n * X := by
         gcongr with I _
-        exact hccle I
+        exact hle I
     _ = _ := by
         rw [Finset.sum_const, nsmul_eq_mul, Finset.card_powerset, Finset.card_univ,
-          Fintype.card_fin]
-        have h4 : (4 : ℝ) ^ n = 2 ^ n * 2 ^ n := by rw [← mul_pow]; norm_num
+          Fintype.card_fin, show (4 : ℝ) = 2 * 2 by norm_num, mul_pow]
         push_cast
-        rw [h4]
         ring
 
 end Integrated

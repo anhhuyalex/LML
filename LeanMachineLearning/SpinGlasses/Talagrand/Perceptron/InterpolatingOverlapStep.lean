@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
-public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingAverages
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPath
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapMoments
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.FinSwap
@@ -562,7 +562,7 @@ theorem interpFieldAvg_partialOverlap_step (hu : Continuous u) {B : ℝ} (hB : �
       (rpow_interpSPAvg_overlap_le s q r _ t k hdt)
       (interpSPAvg_abs_le hum hBle _ t hqm _ k hdt (ih _))
   have hcont : ContinuousOn g (Icc 0 1) :=
-    continuousOn_integral_interpSP hu hB s q r _ f
+    continuousOn_interpSPAvg hu hB s q r _ f
   have hinc : |g 1 - g 0| ≤
       (1 / 4) * V n.castSucc + (1 / 4) * V 0 + (1 / (256 * ((k : ℝ) + 1))) * E := by
     have h := norm_sub_le_of_continuousOn_Icc_of_hasDerivAt_Ioo hcont hderiv

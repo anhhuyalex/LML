@@ -42,8 +42,8 @@ theorem map_neg_layerGaussianInit {ι κ : Type*} [Fintype ι] [Fintype κ] (p :
   have h := Measure.map_prod_map (Measure.pi fun _ : κ => Measure.pi fun _ : ι =>
     gaussianReal 0 (scaledWeightVariance p ι)) (Measure.pi fun _ : κ => gaussianReal 0
       p.biasVariance) (f := fun W => -W) (g := fun b => -b) measurable_neg measurable_neg
-  have h1 := Measure.pi_map_neg_eq (μ := fun _ : κ => Measure.pi fun _ : ι =>
-    gaussianReal 0 (scaledWeightVariance p ι)) fun _ => Measure.map_neg_eq_self _
+  have h1 := (measurePreserving_pi _ _ fun _ : κ => Measure.measurePreserving_neg
+    (Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))).map_eq
   have h2 := Measure.map_neg_eq_self (Measure.pi fun _ : κ => gaussianReal 0 p.biasVariance)
   exact h.symm.trans (congrArg₂ Measure.prod h1 h2)
 

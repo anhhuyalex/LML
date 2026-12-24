@@ -51,16 +51,6 @@ theorem integral_sk_cavity_coupled_endpoint (N n : ℕ) (β h : ℝ)
                 g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
             h * ∑ i : Fin (N + 1), (a i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  let F : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ := fun w =>
-    ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted
-        (fun a : Fin (N + 1) → ℤˣ =>
-          (Real.sqrt (N + 1))⁻¹ * β *
-            (∑ p : FinPairs N,
-              w.1 p * (a p.val.1.castSucc : ℝ) * (a p.val.2.castSucc : ℝ)) +
-          (Real.sqrt (N + 1))⁻¹ * β * (a (Fin.last N) : ℝ) *
-            (∑ i : Fin N, w.2 i * (a i.castSucc : ℝ)) +
-          h * ∑ i : Fin (N + 1), (a i : ℝ)))
   let E : ((FinPairs N → ℝ) × (Fin N → ℝ)) → (Fin (N + 1) → ℤˣ) → ℝ :=
     fun w a => (Real.sqrt (N + 1))⁻¹ * β *
       (∑ p : FinPairs N,
@@ -68,24 +58,15 @@ theorem integral_sk_cavity_coupled_endpoint (N n : ℕ) (β h : ℝ)
       (Real.sqrt (N + 1))⁻¹ * β * (a (Fin.last N) : ℝ) *
         (∑ i : Fin N, w.2 i * (a i.castSucc : ℝ)) +
       h * ∑ i : Fin (N + 1), (a i : ℝ)
-  have hFE : F = fun w => ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E w)) := rfl
-  have hFm : Measurable F := by
-    have hm : ∀ a : Fin (N + 1) → ℤˣ, Measurable (fun w => E w a) := by
-      intro a
-      dsimp [E]
-      fun_prop
-    rw [hFE]
-    exact measurable_integral_pi_count_tilted hm fun _ => measurable_const
+  let F : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ := fun w =>
+    ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E w))
+  have hE (a : Fin (N + 1) → ℤˣ) : Measurable fun w => E w a := by
+    dsimp [E]
+    fun_prop
   have hFi : Integrable F ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
-    let M : ℝ := ∑ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ|
-    have hb : ∀ w, |F w| ≤ M := fun w => by
-      dsimp [F]
-      exact abs_integral_pi_count_tilted_le _ (fun σ => Finset.single_le_sum
-        (fun τ hτ => abs_nonneg (f τ)) (Finset.mem_univ σ))
-    exact Integrable.of_bound hFm.aestronglyMeasurable M (ae_of_all _ fun w => by
-      simpa only [Real.norm_eq_abs] using hb w)
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+    integrable_integral_pi_count_tilted_det (g := fun a w => E w a)
+      (fun a => (hE a).aemeasurable) f
   have heq (g : FinPairs (N + 1) → ℝ) :
       F (fun p => g (⟨(p.val.1.castSucc, p.val.2.castSucc),
           Fin.castSucc_lt_castSucc_iff.mpr p.property⟩ : FinPairs (N + 1)),
