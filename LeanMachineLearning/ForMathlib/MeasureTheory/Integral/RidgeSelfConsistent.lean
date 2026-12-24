@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.RidgeEffectiveRegularization
 
 /-!
 # The self-consistent equation of ridge regression
@@ -62,60 +62,7 @@ private theorem aestronglyMeasurable_div_add (ν : ℝ) :
 /-- A finite spectrum satisfies the integrability condition of the effective dimension. -/
 theorem integrable_div_add_one [IsFiniteMeasure μ] (hμ : ∀ᵐ s ∂μ, 0 ≤ s) :
     Integrable (fun s => s / (s + 1)) μ :=
-  .of_bound (aestronglyMeasurable_div_add 1) 1
-    (hμ.mono fun _ hs => norm_div_add_le hs zero_le_one)
-
-private theorem norm_div_add_le_mul {s c : ℝ} (hs : 0 ≤ s) (hc : 0 < c) (hc1 : c ≤ 1)
-    (hcν : c ≤ ν) : ‖s / (s + ν)‖ ≤ c⁻¹ * (s / (s + 1)) := by
-  have hν : 0 < ν := hc.trans_le hcν
-  have h1 : c * (s + 1) ≤ s + ν := by nlinarith
-  rw [Real.norm_of_nonneg (div_nonneg hs (add_nonneg hs hν.le)), ← div_eq_inv_mul, div_div,
-    mul_comm (s + 1)]
-  exact div_le_div_of_nonneg_left hs (by positivity) h1
-
-/-- The integrand of the effective dimension `∫ s / (s + ν) ∂μ` is integrable. -/
-theorem integrable_div_add (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
-    (hμi : Integrable (fun s => s / (s + 1)) μ) (hν : 0 < ν) :
-    Integrable (fun s => s / (s + ν)) μ :=
-  (hμi.const_mul (min ν 1)⁻¹).mono' (aestronglyMeasurable_div_add ν)
-    (hμ.mono fun _ hs => norm_div_add_le_mul hs (lt_min hν one_pos) (min_le_right _ _)
-      (min_le_left _ _))
-
-/-- The effective dimension `∫ s / (s + ν) ∂μ` decreases with `ν`. -/
-theorem antitoneOn_integral_div_add (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
-    (hμi : Integrable (fun s => s / (s + 1)) μ) :
-    AntitoneOn (fun ν => ∫ s, s / (s + ν) ∂μ) (Ioi 0) := by
-  intro a (ha : 0 < a) b (hb : 0 < b) hab
-  refine integral_mono_ae (integrable_div_add hμ hμi hb) (integrable_div_add hμ hμi ha) ?_
-  filter_upwards [hμ] with s hs
-  exact div_le_div_of_nonneg_left hs (add_pos_of_nonneg_of_pos hs ha) (by gcongr)
-
-/-- The effective dimension is continuous in `ν > 0`. -/
-theorem continuousOn_integral_div_add (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
-    (hμi : Integrable (fun s => s / (s + 1)) μ) :
-    ContinuousOn (fun ν => ∫ s, s / (s + ν) ∂μ) (Ioi 0) := by
-  intro x (hx : 0 < x)
-  refine ContinuousAt.continuousWithinAt ?_
-  have hc : 0 < min (x / 2) 1 := lt_min (half_pos hx) one_pos
-  have hev : ∀ᶠ ν in 𝓝 x, min (x / 2) 1 ≤ ν :=
-    (eventually_ge_nhds (half_lt_self hx)).mono fun ν hν => (min_le_left _ _).trans hν
-  refine continuousAt_of_dominated (.of_forall fun ν => aestronglyMeasurable_div_add ν)
-    (hev.mono fun ν hν => hμ.mono fun s hs => norm_div_add_le_mul hs hc (min_le_right _ _) hν)
-    (hμi.const_mul _) ?_
-  filter_upwards [hμ] with s hs
-  exact continuousAt_const.div (by fun_prop) (add_pos_of_nonneg_of_pos hs hx).ne'
-
-/-- The effective dimension vanishes as `ν → ∞`. -/
-theorem tendsto_integral_div_add_atTop (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
-    (hμi : Integrable (fun s => s / (s + 1)) μ) :
-    Tendsto (fun ν => ∫ s, s / (s + ν) ∂μ) atTop (𝓝 0) := by
-  rw [← integral_zero ℝ ℝ (μ := μ)]
-  refine tendsto_integral_filter_of_dominated_convergence (fun s => 1⁻¹ * (s / (s + 1)))
-    (.of_forall fun ν => aestronglyMeasurable_div_add ν) ?_ (hμi.const_mul _) (.of_forall
-    fun s => ?_)
-  · filter_upwards [eventually_ge_atTop 1] with ν hν
-    exact hμ.mono fun s hs => norm_div_add_le_mul hs one_pos le_rfl hν
-  · exact tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_left _ s tendsto_id)
+  integrable_div_add_of_isFiniteMeasure (ξ := id) aemeasurable_id hμ one_pos
 
 /-- As `ν → 0` the effective dimension tends to the mass of the positive part of the spectrum,
 the rank. -/
@@ -147,7 +94,7 @@ theorem integral_div_add_sq_le (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     (hμi : Integrable (fun s => s / (s + 1)) μ) (hν : 0 < ν) :
     ∫ s, (s / (s + ν)) ^ 2 ∂μ ≤ ∫ s, s / (s + ν) ∂μ := by
   refine integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _)
-    (integrable_div_add hμ hμi hν) ?_
+    (integrable_div_add_of_pos (ξ := id) hμ hμi hν) ?_
   filter_upwards [hμ] with s hs
   exact pow_le_of_le_one (div_nonneg hs (add_nonneg hs hν.le))
     (div_le_one_of_le₀ (le_add_of_nonneg_right hν.le) (add_nonneg hs hν.le)) two_ne_zero
@@ -156,7 +103,7 @@ theorem integral_div_add_sq_le (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
 theorem integral_div_add_le_measureReal_Ioi [IsFiniteMeasure μ] (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     (hν : 0 < ν) : ∫ s, s / (s + ν) ∂μ ≤ μ.real (Ioi 0) := by
   rw [← integral_indicator_one measurableSet_Ioi]
-  refine integral_mono_ae (integrable_div_add hμ (integrable_div_add_one hμ) hν)
+  refine integral_mono_ae (integrable_div_add_of_pos (ξ := id) hμ (integrable_div_add_one hμ) hν)
     ((integrable_const 1).indicator measurableSet_Ioi) ?_
   filter_upwards [hμ] with s hs
   rcases hs.eq_or_lt with rfl | hs
@@ -178,36 +125,22 @@ private theorem strictMonoOn_ridge (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
 by
   intro a ha b hb hab
   have h1 := div_lt_div_of_pos_left hlam ha hab
-  have h2 := antitoneOn_integral_div_add hμ hμi ha hb hab.le
-  dsimp only at h2 ⊢
+  have h2 : ∫ s, s / (s + b) ∂μ ≤ ∫ s, s / (s + a) ∂μ :=
+    integral_div_add_le_integral_div_add (ξ := id) (ξ' := id) hμ hμi .rfl ha hab.le
+  dsimp only
   linarith
 
 /-- **The self-consistent equation of ridge regression has exactly one positive solution.** No
-moment of the spectrum is needed. -/
+moment of the spectrum is needed. It is the equation of the effective regularization
+`MeasureTheory.effectiveRegularization` for the spectrum `id` with `α` samples. -/
 theorem existsUnique_ridge_selfConsistent (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     (hμi : Integrable (fun s => s / (s + 1)) μ) (hα : 0 < α) (hlam : 0 < lam) :
     ∃! ν, 0 < ν ∧ α * ν - lam = ν * ∫ s, s / (s + ν) ∂μ := by
-  have ha : 0 < lam / α := div_pos hlam hα
-  obtain ⟨b, hb, hIb⟩ : ∃ b, max (lam / α) (2 * lam / α) ≤ b ∧ ∫ s, s / (s + b) ∂μ ≤ α / 2 :=
-    ((eventually_ge_atTop _).and
-      ((tendsto_integral_div_add_atTop hμ hμi).eventually_le_const (half_pos hα))).exists
-  have hb0 : 0 < b := ha.trans_le ((le_max_left _ _).trans hb)
-  have hFa : α - lam / (lam / α) - ∫ s, s / (s + lam / α) ∂μ ≤ 0 := by
-    rw [div_div_cancel₀ hlam.ne', sub_self, zero_sub, neg_nonpos]
-    exact integral_nonneg_of_ae (hμ.mono fun s hs => div_nonneg hs (add_nonneg hs ha.le))
-  have hFb : 0 ≤ α - lam / b - ∫ s, s / (s + b) ∂μ := by
-    have h : lam / b ≤ α / 2 := by
-      have := (div_le_iff₀ hα).1 ((le_max_right _ _).trans hb)
-      rw [div_le_iff₀ hb0]
-      linarith
-    linarith
-  have hsub : Icc (lam / α) b ⊆ Ioi 0 := fun x hx => ha.trans_le hx.1
-  have hc : ContinuousOn (fun ν => α - lam / ν - ∫ s, s / (s + ν) ∂μ) (Icc (lam / α) b) :=
-    (continuousOn_const.sub (continuousOn_const.div continuousOn_id
-      fun x hx => (hsub hx).ne')).sub ((continuousOn_integral_div_add hμ hμi).mono hsub)
-  obtain ⟨ν, hν, h0⟩ := intermediate_value_Icc ((le_max_left _ _).trans hb) hc ⟨hFa, hFb⟩
-  refine ⟨ν, ⟨hsub hν, (ridge_iff (hsub hν) _).2 h0⟩, fun y ⟨hy, he⟩ => ?_⟩
-  exact (strictMonoOn_ridge hμ hμi hlam).injOn hy (hsub hν) (((ridge_iff hy _).1 he).trans h0.symm)
+  refine (existsUnique_congr fun ν => and_congr_right fun hν => ?_).1
+    (existsUnique_integral_div_add_add_div_eq (ξ := id) hμ hμi hα hlam.le (.inl hlam))
+  rw [ridge_iff hν]
+  simp only [id_eq]
+  constructor <;> intro h <;> linarith
 
 /-- **The effective regularisation increases with the penalty.** -/
 theorem ridge_selfConsistent_lt_of_lt_penalty (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
@@ -243,7 +176,7 @@ theorem ridge_selfConsistent_le (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
     (he : α * ν - lam = ν * ∫ s, s / (s + ν) ∂μ) : ν ≤ (lam + ∫ s, s ∂μ) / α := by
   have h1 : ν * ∫ s, s / (s + ν) ∂μ ≤ ∫ s, s ∂μ := by
     rw [← integral_const_mul]
-    refine integral_mono_ae ((integrable_div_add hμ hμi hν).const_mul ν) hi ?_
+    refine integral_mono_ae ((integrable_div_add_of_pos (ξ := id) hμ hμi hν).const_mul ν) hi ?_
     filter_upwards [hμ] with s hs
     rw [← mul_div_assoc, div_le_iff₀ (add_pos_of_nonneg_of_pos hs hν), mul_comm]
     exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left hs) hs
@@ -267,9 +200,12 @@ theorem strictAntiOn_integral_div_add (hμ : ∀ᵐ s ∂μ, 0 ≤ s)
   intro a (ha : 0 < a) b (hb : 0 < b) hab
   have hle : ∀ᵐ s ∂μ, s / (s + b) ≤ s / (s + a) := hμ.mono fun s hs =>
     div_le_div_of_nonneg_left hs (add_pos_of_nonneg_of_pos hs ha) (by gcongr)
-  refine (antitoneOn_integral_div_add hμ hμi ha hb hab.le).lt_of_ne fun h => hpos ?_
-  have hae := (integral_eq_iff_of_ae_le (integrable_div_add hμ hμi hb)
-    (integrable_div_add hμ hμi ha) hle).1 h
+  have hia : ∀ c, 0 < c → Integrable (fun s => s / (s + c)) μ := fun c hc =>
+    integrable_div_add_of_pos (ξ := id) hμ hμi hc
+  have hmono : ∫ s, s / (s + b) ∂μ ≤ ∫ s, s / (s + a) ∂μ :=
+    integral_mono_ae (hia b hb) (hia a ha) hle
+  refine hmono.lt_of_ne fun h => hpos ?_
+  have hae := (integral_eq_iff_of_ae_le (hia b hb) (hia a ha) hle).1 h
   refine measure_eq_zero_iff_ae_notMem.2 (hae.mono fun s hs (h0 : 0 < s) => ?_)
   exact (div_lt_div_of_pos_left h0 (add_pos h0 ha) (by gcongr)).ne hs
 
@@ -296,11 +232,12 @@ theorem existsUnique_ridgeless [IsFiniteMeasure μ] (hμ : ∀ᵐ s ∂μ, 0 ≤
     (((tendsto_integral_div_add_nhdsGT_zero hμ).eventually_const_lt hrank).and
       self_mem_nhdsWithin).exists
   obtain ⟨b, hIb, hab⟩ : ∃ b, ∫ s, s / (s + b) ∂μ < α ∧ a ≤ b :=
-    (((tendsto_integral_div_add_atTop hμ (integrable_div_add_one hμ)).eventually_lt_const hα).and
+    (((tendsto_integral_div_add_atTop_of_integrable (ξ := id) hμ
+      (integrable_div_add_one hμ)).eventually_lt_const hα).and
       (eventually_ge_atTop a)).exists
   obtain ⟨ν, hν, h⟩ := intermediate_value_Icc' hab
-    ((continuousOn_integral_div_add hμ (integrable_div_add_one hμ)).mono
-      fun x hx => ha.trans_le hx.1) ⟨hIb.le, hIa.le⟩
+    (fun x hx => (continuousAt_integral_div_add (ξ := id) hμ (integrable_div_add_one hμ)
+      (ha.trans_le hx.1)).continuousWithinAt) ⟨hIb.le, hIa.le⟩
   have hν0 : 0 < ν := ha.trans_le hν.1
   exact ⟨ν, ⟨hν0, h⟩, fun y ⟨hy, he⟩ =>
     (strictAntiOn_integral_div_add hμ (integrable_div_add_one hμ) hpos).injOn hy hν0
