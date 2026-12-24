@@ -197,3 +197,7 @@ found.
   need no extra statement: push the law forward to `ℝ^d`. Kept: `ℝ` rather than `RCLike` and a real negative
   spectral argument (positivity of `M + lambda` gives the resolvent bound and `q_i >= 0`; no caller needs complex
   `z`); finite dimension (the bound divides by `d`).
+- G16 (done): `norm_deriv_le_of_norm_deriv_deriv_le` and mean square convergence of derivatives hold for functions
+  with values in any real normed space. My matrix resolvent derivative restated Mathlib's
+  `hasDerivAt_resolvent_const_left` and was deleted. The two integrability lemmas became
+  `integrable_comp_resolvent` (any continuous function of the resolvent). Octo found no existing Landau-type bound.

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
@@ -17,7 +17,7 @@ derivatives are uniformly bounded, then their derivatives tend to `0` in mean sq
 
 ## Main results
 
-* `abs_deriv_le_of_abs_deriv_deriv_le`: the derivative is bounded by the difference quotient plus
+* `norm_deriv_le_of_norm_deriv_deriv_le`: the derivative is bounded by the difference quotient plus
   the bound on the second derivative times the length.
 * `MeasureTheory.tendsto_integral_sq_deriv_of_tendsto_integral_sq`: the limit theorem.
 * `MeasureTheory.tendsto_integral_sq_linear_combination`: stability under linear combinations.
@@ -29,41 +29,47 @@ open MeasureTheory Filter Set Topology
 
 /-- The derivative at the left end of an interval is controlled by the difference quotient and a
 bound on the second derivative. -/
-theorem abs_deriv_le_of_abs_deriv_deriv_le {f f' f'' : ℝ → ℝ} {x η C : ℝ} (hη : 0 < η)
-    (hC : 0 ≤ C) (hf : ∀ y ∈ Icc x (x + η), HasDerivAt f (f' y) y)
+theorem norm_deriv_le_of_norm_deriv_deriv_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f f' f'' : ℝ → E} {x η C : ℝ} (hη : 0 < η)
+    (hf : ∀ y ∈ Icc x (x + η), HasDerivAt f (f' y) y)
     (hf' : ∀ y ∈ Icc x (x + η), HasDerivAt f' (f'' y) y)
-    (hbound : ∀ y ∈ Icc x (x + η), |f'' y| ≤ C) :
-    |f' x| ≤ |f (x + η) - f x| / η + C * η := by
-  have hx : x < x + η := lt_add_of_pos_right x hη
-  obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope f f' hx
-    (fun y hy => (hf y hy).continuousAt.continuousWithinAt)
-    fun y hy => hf y (Ioo_subset_Icc_self hy)
-  have hcI := Ioo_subset_Icc_self hc
-  have hdiff : |f' c - f' x| ≤ C * η := by
+    (hbound : ∀ y ∈ Icc x (x + η), ‖f'' y‖ ≤ C) :
+    ‖f' x‖ ≤ ‖f (x + η) - f x‖ / η + C * η := by
+  have hx : x ∈ Icc x (x + η) := left_mem_Icc.2 (le_add_of_nonneg_right hη.le)
+  have hx' : x + η ∈ Icc x (x + η) := right_mem_Icc.2 (le_add_of_nonneg_right hη.le)
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hbound x hx)
+  have hdiff : ∀ y ∈ Icc x (x + η), ‖f' y - f' x‖ ≤ C * η := fun y hy => by
     have h := (convex_Icc x (x + η)).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun y hy => (hf' y hy).hasDerivWithinAt) (fun y hy => by
-        rw [Real.norm_eq_abs]; exact hbound y hy) (left_mem_Icc.2 hx.le) hcI
-    rw [Real.norm_eq_abs, Real.norm_of_nonneg (sub_nonneg.2 hcI.1)] at h
-    exact h.trans (mul_le_mul_of_nonneg_left (by linarith [hcI.2]) hC)
-  have hc' : |f' c| = |f (x + η) - f x| / η := by
-    rw [hslope, add_sub_cancel_left, abs_div, abs_of_pos hη]
-  rw [← hc']
-  have h := abs_sub_abs_le_abs_sub (f' x) (f' c)
-  rw [abs_sub_comm] at h
-  linarith
+      (fun z hz => (hf' z hz).hasDerivWithinAt) hbound hx hy
+    rw [Real.norm_of_nonneg (sub_nonneg.2 hy.1)] at h
+    exact h.trans (mul_le_mul_of_nonneg_left (by linarith [hy.2]) hC)
+  have h := (convex_Icc x (x + η)).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := fun y => f y - y • f' x) (f' := fun y => f' y - f' x)
+    (fun y hy => by
+      simpa only [one_smul] using
+        ((hf y hy).fun_sub ((hasDerivAt_id' y).smul_const (f' x))).hasDerivWithinAt)
+    hdiff hx hx'
+  have e : f (x + η) - (x + η) • f' x - (f x - x • f' x) = (f (x + η) - f x) - η • f' x := by
+    rw [add_smul]
+    abel
+  rw [e, add_sub_cancel_left, Real.norm_of_nonneg hη.le] at h
+  have h2 := norm_le_norm_add_norm_sub' (η • f' x) (f (x + η) - f x)
+  rw [norm_smul, Real.norm_of_nonneg hη.le] at h2
+  rw [div_add' _ _ _ hη.ne', le_div_iff₀ hη, mul_comm]
+  exact h2.trans (add_le_add le_rfl ((norm_sub_rev _ _).trans_le h))
 
 /-- **Mean square convergence passes to derivatives** when the second derivatives are uniformly
 bounded. -/
-theorem MeasureTheory.tendsto_integral_sq_deriv_of_tendsto_integral_sq {κ : Type*} {l : Filter κ}
-    {Ω : κ → Type*} [∀ k, MeasurableSpace (Ω k)] {μ : ∀ k, Measure (Ω k)}
-    [∀ k, IsFiniteMeasure (μ k)] {f f' f'' : ∀ k, Ω k → ℝ → ℝ} {x η C M : ℝ} (hη : 0 < η)
-    (hC : 0 ≤ C) (hM : ∀ k, (μ k).real univ ≤ M)
+theorem MeasureTheory.tendsto_integral_sq_deriv_of_tendsto_integral_sq {κ E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {l : Filter κ} {Ω : κ → Type*}
+    [∀ k, MeasurableSpace (Ω k)] {μ : ∀ k, Measure (Ω k)} [∀ k, IsFiniteMeasure (μ k)]
+    {f f' f'' : ∀ k, Ω k → ℝ → E} {x η C M : ℝ} (hη : 0 < η) (hM : ∀ k, (μ k).real univ ≤ M)
     (hf : ∀ᶠ k in l, ∀ ω, ∀ y ∈ Icc x (x + η), HasDerivAt (f k ω) (f' k ω y) y)
     (hf' : ∀ᶠ k in l, ∀ ω, ∀ y ∈ Icc x (x + η), HasDerivAt (f' k ω) (f'' k ω y) y)
-    (hbound : ∀ᶠ k in l, ∀ ω, ∀ y ∈ Icc x (x + η), |f'' k ω y| ≤ C)
-    (hint : ∀ᶠ k in l, ∀ y ∈ Icc x (x + η), Integrable (fun ω => f k ω y ^ 2) (μ k))
-    (hlim : ∀ y ∈ Icc x (x + η), Tendsto (fun k => ∫ ω, f k ω y ^ 2 ∂μ k) l (𝓝 0)) :
-    Tendsto (fun k => ∫ ω, f' k ω x ^ 2 ∂μ k) l (𝓝 0) := by
+    (hbound : ∀ᶠ k in l, ∀ ω, ∀ y ∈ Icc x (x + η), ‖f'' k ω y‖ ≤ C)
+    (hint : ∀ᶠ k in l, ∀ y ∈ Icc x (x + η), Integrable (fun ω => ‖f k ω y‖ ^ 2) (μ k))
+    (hlim : ∀ y ∈ Icc x (x + η), Tendsto (fun k => ∫ ω, ‖f k ω y‖ ^ 2 ∂μ k) l (𝓝 0)) :
+    Tendsto (fun k => ∫ ω, ‖f' k ω x‖ ^ 2 ∂μ k) l (𝓝 0) := by
   refine tendsto_order.2 ⟨fun a ha => .of_forall fun k =>
     ha.trans_le (integral_nonneg fun ω => sq_nonneg _), fun ε hε => ?_⟩
   have hM0 : 0 ≤ max M 0 := le_max_right _ _
@@ -77,25 +83,27 @@ theorem MeasureTheory.tendsto_integral_sq_deriv_of_tendsto_integral_sq {κ : Typ
   have hmem : x + δ ∈ Icc x (x + η) := ⟨by linarith, by linarith⟩
   have hx : x ∈ Icc x (x + η) := left_mem_Icc.2 (by linarith)
   have hsum : Tendsto (fun k => 4 / δ ^ 2 *
-      (∫ ω, f k ω (x + δ) ^ 2 ∂μ k + ∫ ω, f k ω x ^ 2 ∂μ k)) l (𝓝 0) := by
+      (∫ ω, ‖f k ω (x + δ)‖ ^ 2 ∂μ k + ∫ ω, ‖f k ω x‖ ^ 2 ∂μ k)) l (𝓝 0) := by
     simpa using ((hlim _ hmem).add (hlim _ hx)).const_mul (4 / δ ^ 2)
   filter_upwards [hsum.eventually_lt_const (half_pos hε), hf, hf', hbound, hint]
     with k hk h1 h2 h3 h4
   have hsub : Icc x (x + δ) ⊆ Icc x (x + η) := Icc_subset_Icc_right (by linarith)
-  have hpt (ω : Ω k) : f' k ω x ^ 2 ≤
-      4 / δ ^ 2 * (f k ω (x + δ) ^ 2 + f k ω x ^ 2) + 2 * C ^ 2 * δ ^ 2 := by
-    have h := abs_deriv_le_of_abs_deriv_deriv_le hδ hC (fun y hy => h1 ω y (hsub hy))
+  have hpt (ω : Ω k) : ‖f' k ω x‖ ^ 2 ≤
+      4 / δ ^ 2 * (‖f k ω (x + δ)‖ ^ 2 + ‖f k ω x‖ ^ 2) + 2 * C ^ 2 * δ ^ 2 := by
+    have h := norm_deriv_le_of_norm_deriv_deriv_le hδ (fun y hy => h1 ω y (hsub hy))
       (fun y hy => h2 ω y (hsub hy)) fun y hy => h3 ω y (hsub hy)
-    have hsq := pow_le_pow_left₀ (abs_nonneg _) h 2
-    rw [sq_abs] at hsq
-    set u := f k ω (x + δ)
-    set v := f k ω x
-    have huv : (|u - v| / δ) ^ 2 ≤ 2 / δ ^ 2 * (u ^ 2 + v ^ 2) := by
-      rw [div_pow, sq_abs, div_mul_eq_mul_div]
-      exact div_le_div_of_nonneg_right (by nlinarith [sq_nonneg (u + v)]) (sq_nonneg _)
+    have hsq := pow_le_pow_left₀ (norm_nonneg _) h 2
+    have htri := norm_sub_le (f k ω (x + δ)) (f k ω x)
+    set u := ‖f k ω (x + δ)‖
+    set v := ‖f k ω x‖
+    set w := ‖f k ω (x + δ) - f k ω x‖
+    have huv : (w / δ) ^ 2 ≤ 2 / δ ^ 2 * (u ^ 2 + v ^ 2) := by
+      rw [div_pow, div_mul_eq_mul_div]
+      refine div_le_div_of_nonneg_right ?_ (sq_nonneg _)
+      exact (pow_le_pow_left₀ (norm_nonneg _) htri 2).trans add_sq_le
     have e : 4 / δ ^ 2 * (u ^ 2 + v ^ 2) = 2 * (2 / δ ^ 2 * (u ^ 2 + v ^ 2)) := by ring
-    nlinarith [sq_nonneg (|u - v| / δ - C * δ)]
-  have hI : Integrable (fun ω => 4 / δ ^ 2 * (f k ω (x + δ) ^ 2 + f k ω x ^ 2)) (μ k) :=
+    nlinarith [sq_nonneg (w / δ - C * δ)]
+  have hI : Integrable (fun ω => 4 / δ ^ 2 * (‖f k ω (x + δ)‖ ^ 2 + ‖f k ω x‖ ^ 2)) (μ k) :=
     ((h4 _ hmem).add (h4 _ hx)).const_mul _
   refine (integral_mono_of_nonneg (.of_forall fun ω => sq_nonneg _)
     (hI.add (integrable_const (2 * C ^ 2 * δ ^ 2))) (.of_forall hpt)).trans_lt ?_

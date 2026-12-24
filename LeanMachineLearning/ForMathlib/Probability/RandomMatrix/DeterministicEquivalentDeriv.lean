@@ -203,26 +203,6 @@ private theorem abs_second_derivative_le {lam l H H1 H2 ν1 ν2 a b1 b2 K N : �
     (hdiv e3 3))
 
 
-private theorem integrable_sq_resolvent_trace_sub {ρ : ι → Measure (d → ℝ)}
-    [∀ i, IsProbabilityMeasure (ρ i)] {l : ℝ} (hl : 0 < l) (A : Matrix d d ℝ) (b c : ℝ) :
-    Integrable (fun z => ((A * 𝐆[z, l]).trace / b - c) ^ 2) (Measure.pi ρ) := by
-  classical
-  have hres : Continuous fun z : ι → d → ℝ => 𝐆[z, l] :=
-    continuous_inv_add_smul_one (by fun_prop)
-      (fun z => posSemidef_smul_sum_vecMulVec (by positivity) z) hl
-  have hcont : Continuous fun z : ι → d → ℝ => ((A * 𝐆[z, l]).trace / b - c) ^ 2 :=
-    (((continuous_const.matrix_mul hres).matrix_trace.div_const b).sub continuous_const).pow 2
-  refine .of_bound hcont.aestronglyMeasurable
-    ((|(Fintype.card d : ℝ) * (‖A‖ * l⁻¹)| / |b| + |c|) ^ 2) (.of_forall fun z => ?_)
-  rw [norm_pow]
-  refine pow_le_pow_left₀ (norm_nonneg _) ((norm_sub_le _ _).trans (add_le_add ?_ le_rfl)) 2
-  rw [norm_div, Real.norm_eq_abs, Real.norm_eq_abs]
-  refine div_le_div_of_nonneg_right (le_trans ((abs_trace_mul_le _ _).trans
-    (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-    ((posSemidef_smul_sum_vecMulVec (by positivity) z).l2_opNorm_inv_add_smul_one_le hl)
-      (norm_nonneg _))
-    (Nat.cast_nonneg _))) (le_abs_self _)) (abs_nonneg _)
-
 
 /-- `|tr (C (M + t)⁻ᵏ)| / dim ≤ b / lam ^ k` for `lam ≤ t` and `‖C‖ ≤ b`. -/
 private theorem abs_trace_mul_inv_pow_div_le_of_le {M : Matrix d d ℝ} (hM : M.PosSemidef)
@@ -423,27 +403,20 @@ private theorem sampleCovariance_sq_mul_resolvent_sq (z : ι → d → ℝ) {l :
     sampleCovariance_mul_resolvent z hl]
   module
 
-private theorem integrable_sq_resolvent_trace_sq_sub {ρ : ι → Measure (d → ℝ)}
-    [∀ i, IsProbabilityMeasure (ρ i)] {l : ℝ} (hl : 0 < l) (A : Matrix d d ℝ) (b c e : ℝ) :
-    Integrable (fun z => ((A * 𝐆[z, l] ^ 2).trace / b - c + e) ^ 2) (Measure.pi ρ) := by
-  classical
+/-- A continuous function of the resolvent is integrable, since the resolvent stays in a ball of a
+finite-dimensional space. -/
+private theorem integrable_comp_resolvent {ρ : ι → Measure (d → ℝ)}
+    [∀ i, IsProbabilityMeasure (ρ i)] {l : ℝ} (hl : 0 < l) {Φ : Matrix d d ℝ → ℝ}
+    (hΦ : Continuous Φ) : Integrable (fun z => Φ 𝐆[z, l]) (Measure.pi ρ) := by
   have hres : Continuous fun z : ι → d → ℝ => 𝐆[z, l] :=
     continuous_inv_add_smul_one (by fun_prop)
       (fun z => posSemidef_smul_sum_vecMulVec (by positivity) z) hl
-  have hcont : Continuous fun z : ι → d → ℝ => ((A * 𝐆[z, l] ^ 2).trace / b - c + e) ^ 2 :=
-    ((((continuous_const.matrix_mul (hres.pow 2)).matrix_trace.div_const b).sub
-      continuous_const).add continuous_const).pow 2
-  refine .of_bound hcont.aestronglyMeasurable
-    ((|(Fintype.card d : ℝ) * (‖A‖ * (l⁻¹) ^ 2)| / |b| + |c| + |e|) ^ 2) (.of_forall fun z => ?_)
-  rw [norm_pow]
-  refine pow_le_pow_left₀ (norm_nonneg _) ((norm_add_le _ _).trans (add_le_add
-    ((norm_sub_le _ _).trans (add_le_add ?_ le_rfl)) le_rfl)) 2
-  rw [norm_div, Real.norm_eq_abs, Real.norm_eq_abs]
-  refine div_le_div_of_nonneg_right (le_trans ((abs_trace_mul_le _ _).trans
-    (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ((norm_pow_le' _ two_pos).trans
-    (pow_le_pow_left₀ (norm_nonneg _)
-    ((posSemidef_smul_sum_vecMulVec (by positivity) z).l2_opNorm_inv_add_smul_one_le hl) _))
-    (norm_nonneg _)) (Nat.cast_nonneg _))) (le_abs_self _)) (abs_nonneg _)
+  have : ProperSpace (Matrix d d ℝ) := FiniteDimensional.proper ℝ _
+  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : Matrix d d ℝ) l⁻¹).exists_bound_of_continuousOn
+    hΦ.continuousOn
+  exact .of_bound (hΦ.comp hres).aestronglyMeasurable C (.of_forall fun z => hC _
+    (mem_closedBall_zero_iff.2
+      ((posSemidef_smul_sum_vecMulVec (by positivity) z).l2_opNorm_inv_add_smul_one_le hl)))
 
 /-- **The deterministic equivalent of the squared resolvent** (Corollary 1 of the Loureiro notes,
 equation (C.24)), obtained by differentiating Theorem 2 in the penalty. -/
@@ -487,16 +460,12 @@ theorem tendsto_integral_sq_trace_resolvent_sq_sub {d ι : ℕ → Type*} [∀ k
       ∑ i, vecMulVec (z i) (z i)) + l • 1)⁻¹ ^ 2).trace / Fintype.card (d k) - g' k l)
     (f'' := fun k z l => 2 * (A k * (((Fintype.card (ι k) : ℝ)⁻¹ •
       ∑ i, vecMulVec (z i) (z i)) + l • 1)⁻¹ ^ 3).trace / Fintype.card (d k) - g'' k l)
-    (x := lam) (η := 1) (C := C) (M := 1) one_pos ?_ (fun k => by simp) ?_ ?_ ?_ ?_ ?_
+    (x := lam) (η := 1) (C := C) (M := 1) one_pos (fun k => by simp) ?_ ?_ ?_ ?_ ?_
   · refine key.congr' (hev.mono fun k hk => integral_congr_ae (.of_forall fun z => ?_))
-    dsimp only
+    simp only [Real.norm_eq_abs, sq_abs]
     rw [(hg k hk).2.2.1 lam hlam, ← neg_sq]
     congr 1
     ring
-  · have ha0 : 0 ≤ a := (norm_nonneg _).trans (ha 0)
-    have hs0 : 0 ≤ s := (norm_nonneg _).trans (hs 0)
-    have hK0 : 0 ≤ K := div_nonneg (by positivity) hlam.le
-    positivity
   · filter_upwards [hev] with k hk z l hl
     refine ((hasDerivAt_resolvent_trace_div (posSemidef_smul_sum_vecMulVec (by positivity) z)
       (hIcc hl) (A k)).1.fun_sub
@@ -509,13 +478,16 @@ theorem tendsto_integral_sq_trace_resolvent_sq_sub {d ι : ℕ → Type*} [∀ k
     refine (abs_sub _ _).trans (add_le_add ?_ ((hg k hk).2.2.2 l hl))
     exact abs_two_mul_trace_cube_le (posSemidef_smul_sum_vecMulVec (by positivity) z) hlam hl.1
       ((norm_nonneg _).trans (ha k)) (A k) (ha k)
-  · exact .of_forall fun k l hl => integrable_sq_resolvent_trace_sub (ρ := ρ k) (hIcc hl) (A k) _ _
+  · refine .of_forall fun k l hl => ?_
+    simp only [hf, Real.norm_eq_abs, sq_abs]
+    exact integrable_comp_resolvent (ρ := ρ k) (hIcc hl)
+      (Φ := fun G => ((A k * G).trace / _ - _) ^ 2) (by fun_prop)
   · intro l hl
     have h := tendsto_integral_sq_trace_resolvent_sub (ρ := ρ) (S := S) (A := A) (v := v)
       (ν := fun k => ν k l) h4 hmean hvar hv hs (hIcc hl) (fun k => hν k l (hIcc hl))
       (fun k => hνeq k l (hIcc hl)) ha hα hn hratio hvd
     refine h.congr fun k => integral_congr_ae (.of_forall fun z => ?_)
-    simp only [hf]
+    simp only [hf, Real.norm_eq_abs, sq_abs]
     rw [trace_sub_trace_mul_resolvent (hS k) (hν k l (hIcc hl))]
     ring
 
@@ -550,9 +522,11 @@ theorem tendsto_integral_sq_trace_cov_resolvent_sq_sub {d ι : ℕ → Type*} [�
   have h2 := tendsto_integral_sq_trace_resolvent_sq_sub h4 hmean hvar hv hS hs hlam hν hνeq ha hα
     hn hratio hvd
   refine (tendsto_integral_sq_linear_combination 1 (-lam)
-    (.of_forall fun k => integrable_sq_resolvent_trace_sub hlam (A k) _ _)
+    (.of_forall fun k => (fun b c : ℝ => integrable_comp_resolvent (ρ := ρ k) hlam
+      (Φ := fun G => ((A k * G).trace / b - c) ^ 2) (by fun_prop)) _ _)
     (.of_forall fun k => ?_) h1 h2).congr fun k => integral_congr_ae (.of_forall fun z => ?_)
-  · exact integrable_sq_resolvent_trace_sq_sub hlam (A k) _ _ _
+  · exact (fun b c e : ℝ => integrable_comp_resolvent (ρ := ρ k) hlam
+      (Φ := fun G => ((A k * G ^ 2).trace / b - c + e) ^ 2) (by fun_prop)) _ _ _
   dsimp only
   rw [sampleCovariance_mul_resolvent_sq z hlam, Matrix.mul_sub, Matrix.mul_smul, trace_sub,
     trace_smul, smul_eq_mul, mul_div_assoc,
@@ -594,9 +568,11 @@ theorem tendsto_integral_sq_trace_cov_sq_resolvent_sq_sub {d ι : ℕ → Type*}
   have h2 := tendsto_integral_sq_trace_resolvent_sq_sub h4 hmean hvar hv hS hs hlam hν hνeq ha hα
     hn hratio hvd
   refine (tendsto_integral_sq_linear_combination (-(2 * lam)) (lam ^ 2)
-    (.of_forall fun k => integrable_sq_resolvent_trace_sub hlam (A k) _ _)
+    (.of_forall fun k => (fun b c : ℝ => integrable_comp_resolvent (ρ := ρ k) hlam
+      (Φ := fun G => ((A k * G).trace / b - c) ^ 2) (by fun_prop)) _ _)
     (.of_forall fun k => ?_) h1 h2).congr fun k => integral_congr_ae (.of_forall fun z => ?_)
-  · exact integrable_sq_resolvent_trace_sq_sub hlam (A k) _ _ _
+  · exact (fun b c e : ℝ => integrable_comp_resolvent (ρ := ρ k) hlam
+      (Φ := fun G => ((A k * G ^ 2).trace / b - c + e) ^ 2) (by fun_prop)) _ _ _
   dsimp only
   rw [sampleCovariance_sq_mul_resolvent_sq z hlam, Matrix.mul_add, Matrix.mul_sub, Matrix.mul_one,
     Matrix.mul_smul, Matrix.mul_smul, trace_add, trace_sub, trace_smul, trace_smul, smul_eq_mul,

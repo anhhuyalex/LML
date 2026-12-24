@@ -7,20 +7,20 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 
 /-!
 # Derivatives of the ridge resolvent
 
-The derivative of `(M + t)⁻¹` in `t > 0` for a real positive semidefinite matrix `M`, and of the
-traces `tr (B (M + t)⁻ᵏ)`.
+The derivative in `t > 0` of the traces `tr (B (M + t)⁻ᵏ)` for a real positive semidefinite matrix
+`M`. The derivative of the resolvent itself is Mathlib's
+`hasDerivAt_resolvent_const_left`.
 
 ## Main results
 
-* `Matrix.PosSemidef.hasDerivAt_inv_add_smul_one`
 * `Matrix.PosSemidef.hasDerivAt_trace_mul_inv_pow`
 -/
 
@@ -32,28 +32,23 @@ namespace Matrix
 
 variable {d : Type*} [Fintype d] [DecidableEq d] {M : Matrix d d ℝ} {t : ℝ}
 
-/-- The derivative of the resolvent `(M + t)⁻¹` in `t` is `-(M + t)⁻²`. -/
-theorem PosSemidef.hasDerivAt_inv_add_smul_one (hM : M.PosSemidef) (ht : 0 < t) :
-    HasDerivAt (fun t : ℝ => (M + t • (1 : Matrix d d ℝ))⁻¹)
-      (-((M + t • 1)⁻¹ * (M + t • 1)⁻¹)) t := by
-  obtain ⟨u, hu⟩ := hM.isUnit_add_smul_one ht
-  have h1 : HasDerivAt (fun t : ℝ => M + t • (1 : Matrix d d ℝ)) 1 t := by
-    have h := ((hasDerivAt_id' t).smul_const (1 : Matrix d d ℝ)).const_add M
-    rwa [one_smul] at h
-  have h2 := hasFDerivAt_ringInverse (𝕜 := ℝ) u
-  rw [hu] at h2
-  have h3 := h2.comp_hasDerivAt t h1
-  have hinv : (↑u⁻¹ : Matrix d d ℝ) = (M + t • 1)⁻¹ := by
-    rw [nonsing_inv_eq_ringInverse, ← hu, Ring.inverse_unit]
-  simpa only [Function.comp_def, ← nonsing_inv_eq_ringInverse, neg_apply,
-    ContinuousLinearMap.mulLeftRight_apply, Matrix.mul_one, hinv] using h3
-
 /-- The derivative in `t` of `tr (B (M + t)⁻ᵏ)`. -/
 theorem PosSemidef.hasDerivAt_trace_mul_inv_pow (hM : M.PosSemidef) (ht : 0 < t)
     (B : Matrix d d ℝ) (k : ℕ) :
     HasDerivAt (fun t : ℝ => (B * (M + t • (1 : Matrix d d ℝ))⁻¹ ^ k).trace)
       (-k * (B * (M + t • 1)⁻¹ ^ (k + 1)).trace) t := by
-  have h := (hM.hasDerivAt_inv_add_smul_one ht).fun_pow' k
+  have he : (fun t : ℝ => (M + t • (1 : Matrix d d ℝ))⁻¹) = resolvent (-M) := by
+    funext t
+    rw [resolvent, sub_neg_eq_add, add_comm, Algebra.algebraMap_eq_smul_one,
+      nonsing_inv_eq_ringInverse]
+  have hmem : t ∈ resolventSet ℝ (-M) := by
+    rw [spectrum.mem_resolventSet_iff, sub_neg_eq_add, add_comm, Algebra.algebraMap_eq_smul_one]
+    exact (hM.posDef_add_smul_one ht).isUnit
+  have h1 : HasDerivAt (fun t : ℝ => (M + t • (1 : Matrix d d ℝ))⁻¹)
+      (-((M + t • 1)⁻¹ * (M + t • 1)⁻¹)) t := by
+    rw [← sq, show (M + t • (1 : Matrix d d ℝ))⁻¹ = resolvent (-M) t from congrFun he t, he]
+    exact hasDerivAt_resolvent_const_left hmem
+  have h := h1.fun_pow' k
   let L : Matrix d d ℝ →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
     ((traceLinearMap d ℝ ℝ).comp (LinearMap.mulLeft ℝ B))
   have h' := L.hasFDerivAt.comp_hasDerivAt t h
