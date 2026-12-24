@@ -215,3 +215,17 @@ To do:
 - `tendsto_measureReal_..._goeAction_*` repeat the long limit expression `ampMemMean σ + Gaussian` in every
   statement. A definition would be a one-expression wrapper, which the conventions forbid; a scoped notation
   shared by the AMP files would shorten all of them.
+
+## Generalisations and duplicates found after the output denoiser and ridge results (to do)
+
+- The output denoiser results are for a scalar `ω`. For `r > 1`: `exists_abs_iteratedDeriv_log_le` needs a vector
+  version (partial derivatives), and the heat-equation step needs the `ℝ^r` Gauss–Weierstrass integral. Kept: no
+  theorem consumes a matrix `V` yet.
+- `exists_lipschitzOnWith_deriv_log_integral_exp_comp_add_gaussianReal` states only the first derivative. The same
+  proof gives every order (`∂ₜ ∂ₓⁿ V = ∂ₓⁿ (∂ₓ² V + (∂ₓ V)²)`). Kept: no caller for `n ≥ 2`.
+- `ContDiffAt.hasDerivAt_fderiv_apply_snd` is stated on `ℝ × ℝ`; the proof works on `E × F` with two directions.
+  Kept: no caller.
+- `integral_inner_add_apply_add_apply_stdGaussian` contains `integral_inner_mul_inner_stdGaussian` as the case
+  `F = ℝ`. Kept: the latter is the input of the former's proof.
+- `integral_order_parameters_ridge_stdGaussian` is finite dimensional; an infinite dimensional `Ω` needs a trace
+  class hypothesis and a Gaussian with that covariance. Kept: no caller.

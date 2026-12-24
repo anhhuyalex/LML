@@ -378,12 +378,51 @@ has an additional factor $\log n$ when $\nu\to0$ polynomially (Lemma~\ref{lem:hd
 Theorem~\ref{thm:hdr:optimal-exponent}.
 \end{remark}
 
+\begin{theorem}[Order parameters of the ridge estimator]\label{thm:hdr:ridge-order-parameters}
+\lean{ProbabilityTheory.integral_inner_add_apply_add_apply_stdGaussian,
+      LeanMachineLearning.integral_order_parameters_ridge_stdGaussian}
+\leanok
+\hdrsource{Corollary 2.5.1 and (2.87), with corrected dimensions}
+Let $\Omega=S^2$ with $S$ self-adjoint on a finite dimensional space, let $R$ be self-adjoint and commute with
+$S$ (for instance $R=(\lambda I+\hat v\Omega)^{-1}$), let $c$ be a vector (in the thesis $c=\Phi\theta_\star$),
+let $\hat q\ge0$, and let $a=R(\hat m c+\sqrt{\hat q}\,S\xi)$ with a standard Gaussian vector $\xi$. Then
+\begin{align*}
+  \mathbb E\|Sa\|^2&=\hat m^2\|SRc\|^2+\hat q\,\mathrm{Tr}\{(R\Omega)^2\},\\
+  \mathbb E\langle a,c\rangle&=\hat m\langle Rc,c\rangle,\\
+  \mathbb E\langle Sa,\xi\rangle&=\sqrt{\hat q}\,\mathrm{Tr}\{R\Omega\}.
+\end{align*}
+These are the values of $q$, $m$ and $\sqrt{\hat q}\,v$ in (2.87), for the penalty $\lambda\|a\|^2/2$. They
+depend on the target only through $c$, which is the content of Corollary 2.6.1 on the side of these three
+equations.
+\end{theorem}
+\begin{proof}
+\leanok
+For linear maps $T,U$ and vectors $c,d$, expanding in an orthonormal basis gives
+$\mathbb E\langle c+T\xi,d+U\xi\rangle=\langle c,d\rangle+\mathrm{Tr}(T^\ast U)$. Commutation gives
+$SRS=R\Omega$, which is self-adjoint, and the three identities are three choices of $c,d,T,U$.
+\end{proof}
+
+\begin{remark}[Remark 2.5.1: the equivalent model]\label{rem:hdr:conditioning}
+\hdrsource{Remark 2.5.1; the conditional law is formalized in the Tau Ceti library}
+Let $(u,v)$ be centred Gaussian with covariance
+$\left(\begin{smallmatrix}\Psi&\Phi^\top\\\Phi&\Omega\end{smallmatrix}\right)$. The conditional law of $u$
+given $v$ is Gaussian with mean $\Phi^\top\Omega^{+}v$ and covariance
+$\Psi-\Phi^\top\Omega^{+}\Phi$, where $\Omega^{+}$ is the pseudoinverse; the covariance need only be
+positive semidefinite, so $\Omega$ may be singular (the thesis assumes it is positive definite). This is the
+decomposition (2.78)--(2.79). The conditional law is the theorem
+\texttt{TauCeti.Probability.condDistrib\_multivariateGaussian}. It follows (not formalized here) that
+$\langle\theta_\star,u\rangle=\langle\beta_\star,v\rangle+\xi$ with $\beta_\star=\Omega^{+}\Phi\theta_\star$
+and a centred Gaussian $\xi$, independent of $v$, of variance
+$\langle\theta_\star,(\Psi-\Phi^\top\Omega^{+}\Phi)\,\theta_\star\rangle$.
+\end{remark}
+
 \begin{remark}[Section 2.4--2.5: Gaussian equivalence and convex estimation]\label{rem:hdr:equivalence}
-\hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollaries 2.5.1, 2.6.1, Remarks 2.4.1, 2.5.1, 2.5.2}
+\hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollary 2.6.1, Remarks 2.4.1, 2.5.2}
 \emph{Not formalized.} Theorems 2.4.1, 2.5.1 and 2.5.2 are research results (Gaussian equivalence, and an
-analysis by Gordon's inequality) which the thesis states informally. Corollaries 2.5.1 and 2.6.1 are
-simplifications of the formulas of Theorem 2.5.2; those formulas as printed have inconsistent dimensions (for
-instance $\Phi\theta_\star$ and $\theta_\star$ are used in the same position), so they are not stated here.
+analysis by Gordon's inequality) which the thesis states informally. The formulas of Theorem 2.5.2 as printed
+have inconsistent dimensions (for instance $\Phi\theta_\star$ and $\theta_\star$ are used in the same
+position), so the corollaries are not derived from them. The expectations which Corollary 2.5.1 evaluates are
+computed in Theorem~\ref{thm:hdr:ridge-order-parameters}.
 \emph{Erratum:} in (2.87), $v$ is $\mathrm{Tr}\{\Omega(\lambda I+\hat v\Omega)^{-1}\}$, without the square.
 \end{remark}
 
