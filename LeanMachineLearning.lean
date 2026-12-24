@@ -178,6 +178,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Matrix.TwoPositiveNorm
 public import LeanMachineLearning.ForMathlib.Analysis.MeanInequalities
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Algebra.ExpSylvester
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.CompactSupportBound
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormPow
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowthIsBigO
@@ -1688,6 +1689,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerK
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Limits
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LogNormalLimit
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedConcentration
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCovariance
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedKernelMoments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OptimalRate

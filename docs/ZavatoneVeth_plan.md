@@ -489,3 +489,14 @@ Reuse and generalization to-dos from the port:
   derive it from that lemma and state the second moments over the parameter measure only.
 - Older entries of the deep linear files still write `.1`/`.2` and long `rw` chains; apply the
   conventions of the portkey prompt when a declaration is next touched.
+
+## (D.176) at every depth (done, `DeepLinear/MixedCovariance.lean`)
+
+`tendsto_mul_covariance_mixedLinearLaw` (limit of `r Cov(K_ab, K_cd)` by the layer recursion, any
+mixing, any filter) and `tendsto_mul_reweighted_kernel_sub_mixedLinearLaw` (first order posterior
+mean kernel for any reweighting bounded on PSD matrices and `C²` at the mean kernel). New helpers:
+`Pi.norm_pow_le_sum_norm_pow` (ForMathlib), `measurable_normalizedGram_apply` moved to
+`DeepLinear/Basic.lean` (it was private in one file and re-proved inline in another).
+Kept: finite batch in the posterior theorem (sup norm on `A → A → ℝ`), widths bounded below at all
+layers (the concentration constant is stated that way), Gaussian weights with no biases (inherited
+from `mixedLinearLaw`).

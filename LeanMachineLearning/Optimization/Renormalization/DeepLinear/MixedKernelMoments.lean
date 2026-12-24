@@ -199,10 +199,7 @@ theorem integral_normalizedGram_mixedLinearLaw (hv : ∀ c, 0 ≤ v c) (hn : ∀
     induction ℓ with
     | zero =>
       ext a b
-      have h : Measurable fun y : A → Fin (n 0) → ℝ => normalizedGram y a b :=
-        show Measurable fun y : A → Fin (n 0) → ℝ =>
-          (∑ i, y a i * y b i) / (Fintype.card (Fin (n 0)) : ℝ) from by fun_prop
-      exact integral_dirac' _ _ h.stronglyMeasurable
+      exact integral_dirac' _ _ (measurable_normalizedGram_apply a b).stronglyMeasurable
     | succ ℓ ih =>
       rw [Function.iterate_succ_apply', ← ih]
       ext a b

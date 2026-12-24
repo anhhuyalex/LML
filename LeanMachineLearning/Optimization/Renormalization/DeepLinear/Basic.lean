@@ -42,6 +42,13 @@ theorem normalizedGram_def {A ι : Type*} [Fintype ι] (x : A → ι → ℝ) :
 theorem normalizedGram_apply {A ι : Type*} [Fintype ι] (x : A → ι → ℝ) (a b : A) :
     normalizedGram x a b = (∑ i, x a i * x b i) / Fintype.card ι := rfl
 
+/-- Each entry of the normalized Gram matrix is a measurable function of the features. -/
+@[fun_prop]
+theorem measurable_normalizedGram_apply {A ι : Type*} [Fintype ι] (a b : A) :
+    Measurable fun x : A → ι → ℝ => normalizedGram x a b := by
+  simp only [normalizedGram_apply]
+  fun_prop
+
 /-- The diagonal of the normalized Gram matrix contains the mean squared coordinates. -/
 theorem normalizedGram_self {A ι : Type*} [Fintype ι] (x : A → ι → ℝ) (a : A) :
     normalizedGram x a a = (∑ i, x a i ^ 2) / Fintype.card ι := by

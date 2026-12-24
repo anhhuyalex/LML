@@ -333,11 +333,6 @@ private lemma integrable_pow_four (ℓ : ℕ) (a b : A) :
     Integrable (fun z => normalizedGram z a b ^ 4) (mixedLinearLaw Cw τ v n D ℓ) := by
   simpa using integrable_sub_pow_four Cw τ n D ℓ a b 0
 
-private lemma measurable_normalizedGram_apply {m : ℕ} (a b : A) :
-    Measurable fun y : A → Fin m → ℝ => normalizedGram y a b :=
-  show Measurable fun y : A → Fin m → ℝ => (∑ i, y a i * y b i) / (Fintype.card (Fin m) : ℝ) from
-    by fun_prop
-
 /-- The integral over the previous layer of the fourth power of its mixed kernel. -/
 private lemma integral_mix_pow_four_le (hv : ∀ c, 0 ≤ v c) (ℓ : ℕ) (a b : A) (k : A → A → ℝ)
     {S : ℝ}
