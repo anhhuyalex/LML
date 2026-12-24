@@ -524,6 +524,25 @@ Apply the reduction of the matrix valued iteration to message passing with memor
 by $\sqrt{N/n}$, where $N$ is the total number of coordinates.
 \end{proof}
 
+\begin{theorem}[State evolution for block message passing]\label{thm:hdr:block-amp-limit}
+\lean{ProbabilityTheory.tendsto_measureReal_ampMemField_block_matrix_goeAction}
+\leanok
+\uses{thm:hdr:block-amp, rem:inference-lo:amp}
+\hdrsource{Lemma 4.1.1, after Javanmard and Montanari}
+Let there be finitely many blocks whose sizes tend to infinity with proportions $c_j$, let the side information of a
+coordinate in block $j$ have law $\mu_j$, and let $r_n\to\rho$. Let every block have its own denoisers
+$f_k(j,s,\cdot)$, bounded, with bounded and Lipschitz derivative, and let the symmetric matrix valued iteration
+apply $r_n f_k(j,s,\cdot)$. Then the empirical average of a bounded test function of the first $K$ iterates, the
+block and the side information, Lipschitz in the iterates, converges in probability to its expectation under
+state evolution for the mixture $\sum_jc_j\,\delta_j\otimes\mu_j$ with the denoisers $\rho f_k$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Give each coordinate its block as additional side information, apply state evolution for matrix valued message
+passing with side information, and note that $r_nf$ tends to $\rho f$ uniformly since $f$ is bounded.
+\end{proof}
+
 \begin{remark}[Lemma 4.1.1 and Remark 4.1.1: state evolution]\label{rem:hdr:state-evolution}
 \lean{ProbabilityTheory.rectAmpStateEvolution,
       ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction,
@@ -533,8 +552,10 @@ by $\sqrt{N/n}$, where $N$ is the total number of coordinates.
 \hdrsource{Lemma 4.1.1, after Aubin et al. and Gerbelot and Berthier}
 The library proves state evolution for rectangular approximate message passing with vector valued iterates, and
 for symmetric approximate message passing with matrix valued iterates
-(Remark~\ref{rem:inference-lo:amp}). \emph{Not formalized:} the combination needed for the multi-index model,
-rectangular with matrix valued iterates and non separable denoisers. Remark 4.1.1, that the state evolution map
+(Remark~\ref{rem:inference-lo:amp}), and for block denoisers with matrix valued iterates, which contains the
+rectangular case (Theorem~\ref{thm:hdr:block-amp-limit}). \emph{Not formalized:} the application to the
+multi-index model, which needs the labels as a column of the iterates, the overlaps (4.8), unbounded denoisers
+and, for the thesis's general statement, non separable ones. Remark 4.1.1, that the state evolution map
 preserves positive semidefiniteness, is the positivity of an integral of positive semidefinite matrices.
 \end{remark}
 

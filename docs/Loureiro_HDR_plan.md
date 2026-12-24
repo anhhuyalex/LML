@@ -106,11 +106,11 @@ Existing: `tendsto_measureReal_ampMemField_matrix_goeAction` (symmetric, `q` col
 `tendsto_measureReal_ampMemField_goeAction_of_lipschitz` (Lipschitz denoisers of the whole history),
 `AMPRectangularChain.lean` (rectangular from symmetric, scalar iterates).
 
-1. **Matrix-valued rectangular iteration.** The recursion is proved (`ampMemField_block_matrix_succ`, any number
-   of blocks and any schedule). To do: the corollary of `tendsto_measureReal_ampMemField_matrix_goeAction` for
-   block denoisers. The older plan was: repeat the block embedding of `AMPRectangularChain.lean` with `q`
-   columns and denoisers depending on the row and its side information. Preferably generalise that file, with
-   the scalar case as `q = 1`, instead of copying it.
+1. **Matrix-valued rectangular iteration.** Done: the recursion (`ampMemField_block_matrix_succ`) and its limit
+   (`tendsto_measureReal_ampMemField_block_matrix_goeAction`), for any finite number of blocks with their own
+   denoisers and a converging scale. Kept: the denoisers `f` do not depend on `n` (no caller; uniform convergence
+   of bounded `f_n` would suffice), and they are bounded with Lipschitz derivative (inherited from the matrix
+   theorem; a Lipschitz version needs `tendsto_measureReal_ampMemField_goeAction_of_lipschitz`).
 2. **Teacher as a column (no new theory).** Take `q = 2 r`. The first `r` columns of the `d`-side have the
    constant denoiser `w⋆` (side information). Their derivative is zero, so no Onsager term is subtracted and the
    `n`-side columns equal `A w⋆ = z` exactly at every step. Then `g_out (g z, ω)` is a function of one row.
