@@ -1272,6 +1272,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrenc
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentReweighting
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.BoundedCoordinateRows
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.EfronSteinLindeberg

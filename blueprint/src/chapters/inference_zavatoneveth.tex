@@ -702,13 +702,36 @@ $\Phi\le0$, the matrix remainders give $|\Phi(S_0+x)-\Phi(S_0)-Lx|\le M\|x\|^2$,
 constant to $\Phi$ does not change the tilted measure.
 \end{proof}
 
+\begin{lemma}[Concentration of an empirical kernel]
+\label{lem:zv:averageMoments}
+\lean{MeasureTheory.integral_norm_average_pow_le, Matrix.integral_l2OpNorm_average_sub_pow_four_le}
+\leanok
+Let $X_1,\dots,X_n$ be independent centred vectors of a Hilbert space with
+$\mathbb E\|X_i\|^{2k}\le M$. Then $\mathbb E\|\frac1n\sum X_i\|^{2k}\le(4k)^kM/n^k$. Consequently, for
+independent random matrices $V_i$ with mean $S_0$ and $\mathbb E\|V_i-S_0\|_F^4\le M$, one has, in
+operator norm, $\mathbb E\|\frac1n\sum V_i-S_0\|^4\le64M/n^2$.
+\end{lemma}
+\begin{proof}
+\leanok
+The Marcinkiewicz--Zygmund inequality (formalized in Tau Ceti), the power mean inequality, and the
+bound of the operator norm by the Frobenius norm.
+\end{proof}
+
+\paragraph{The moment assumption for shallow networks.}
+The kernel of one hidden layer of width $n$ is $S=\frac1n\sum_iv_iv_i^\top$, where
+$v_i=(\varphi(w_i\cdot x_\mu))_\mu$ and the units are independent under the prior. Hence, whenever
+$\mathbb E\|v_iv_i^\top-S_0\|_F^4\le M$, Theorem~\ref{thm:zv:conjecture831} applies with
+$\varepsilon=8\sqrt M/n$, for any activation. Deeper networks, whose units are not independent, are
+not covered.
+
 \paragraph{Comparison with the thesis.}
 The thesis states (8.5) as a conjecture, because the formal series of its Appendix D comes with no
 bounds. Its leading term is $\operatorname{cov}(O,L\delta)$ above, with $Y^\top Y=n_dG_{yy}$ and unit
 readout variance. The statement here is an inequality at finite width: when
-$a$ and $\|\delta\|$ are of order $\mathrm{width}^{-1/2}$, the remainder is of order
-$\mathrm{width}^{-3/2}$. The moment bound on the prior kernel is assumed, not derived, and neither
-the higher order terms nor the posterior covariance are treated. The expansion of Zavatone-Veth,
+$\mathbb E\|\delta\|^4=O(\mathrm{width}^{-2})$, so $\varepsilon=O(\mathrm{width}^{-1})$, and
+$a=O(\mathrm{width}^{-1/2})$, the remainder is of order $\mathrm{width}^{-3/2}$.
+Lemma~\ref{lem:zv:averageMoments} derives the moment bound for one hidden layer; neither the higher
+order terms nor the posterior covariance are treated. The expansion of Zavatone-Veth,
 Canatar, Ruben and Pehlevan (2022) is the source of the form of the leading term; the remainder
 bound is in neither.
 

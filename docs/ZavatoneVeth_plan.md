@@ -132,7 +132,8 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 (`Matrix/RidgeResolvent`).
 
 **Open:**
-* The moment bound `E‖S - S₀‖⁴ = O(width⁻²)` for the deep linear prior: it is a hypothesis.
+* `E‖S - S₀‖⁴ = O(width⁻²)` is proved for one hidden layer with any activation
+  (`Moments/IndependentAverageFourthMoment`); deeper priors, whose units are dependent, are open.
 * Posterior covariance of two observables and the higher order terms of Appendix D.
 * The kernel formulas for deep linear networks and their temperature limits (§8.3.2 onwards).
 * Vector valued observables: apply the scalar statement to each linear functional.
@@ -177,6 +178,18 @@ activation derivative (`StandardVector/RidgeSecondMoment`). (16.9) is Tau Ceti's
 ## Duplicates and generalizations (to do)
 
 Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
+
+* `Approximation.Sampling.maureySampling` is the case `k = 1` of
+  `integral_norm_average_pow_le` with the sharp constant `1` in place of `4`: both kept.
+* `integral_norm_average_pow_le` is stated for a common bound `M` on the moments; a sum of
+  individual moments is possible but has no caller. The matrix version is fourth moment only (the
+  caller's), and could be stated for all even orders and rectangular matrices.
+* The Jensen bounds of `RidgeSelfConsistent` are for measures on `ℝ` (the file's convention
+  `ξ = id`); a spectrum on a general space follows by pushing the measure forward.
+* `integral_inner_mul_inner_mul_comp_inner_stdGaussian` could allow vector valued `f` and a general
+  Gaussian measure in place of the standard one.
+* `wassersteinEDist_two_multivariateGaussian_rpow_two_of_commute` is for centred laws; with means
+  one adds `‖m₁ - m₂‖²` (no caller).
 
 * Done: `map_dotProduct_eq_of_gram_eq` allows different numbers of Gaussians on the two sides.
 
