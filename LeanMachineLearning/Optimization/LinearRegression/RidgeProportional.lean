@@ -151,7 +151,7 @@ private theorem trace_ridge_eq_sum {d : Type*} [Fintype d] [DecidableEq d] {H : 
     exact Finset.sum_congr rfl fun i _ => congrArg _ (key _)
 
 variable {d n : ℕ → Type*} [∀ k, Fintype (d k)] [∀ k, DecidableEq (d k)] [∀ k, Fintype (n k)]
-  {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+  {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {Y : (k : ℕ) → Ω → d k × n k → ℝ} {ρ : (k : ℕ) → d k × n k → Measure ℝ}
   [∀ k q, IsProbabilityMeasure (ρ k q)]
 
