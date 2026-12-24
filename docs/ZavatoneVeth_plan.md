@@ -102,7 +102,9 @@ functions (`IntegrationByParts/LocallyLipschitz`).
 
 **Open:**
 * The Sobolev characterisation for discontinuous `f`, and divergence for `sign`.
-* `K(q) = E[f(x) f(y)]` for Cho–Saul closed forms of `sign` and ReLU: not stated.
+* Appendix C.6: the `sign` and `erf` kernels and `E erf'(Z)²` are done
+  (`Gaussian/SignCorrelation`); the ReLU kernel is `NTK.expected_relu_mul_relu_bivariate`. The
+  constants of the quadratic, hyperbolic tangent, Swish and Mish activations (numerical) are not.
 * The capacity statement itself (Chapters 4, 5) is a replica computation.
 
 ## Chapter 7 (Hebbian committee machines)

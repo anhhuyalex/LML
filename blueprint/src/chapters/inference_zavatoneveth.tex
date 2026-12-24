@@ -799,6 +799,49 @@ Both are obtained by inserting Lemma~\ref{lem:zv:spectrumInequalities} into the 
 $\kappa_0\le(\alpha_0-1)\mathbb E\tilde\sigma_0$ gives (12.30). The inequalities about the spectrum
 are formalized; the formula (12.23) is not.
 
+\section{Kernels of common activation functions (Appendix C.6)}
+
+\begin{lemma}[Arcsine law]
+\label{lem:zv:arcsineLaw}
+\lean{ProbabilityTheory.integral_sign_mul_sign_of_hasGaussianLaw}
+\leanok
+For a centred jointly Gaussian pair with positive variances,
+$\mathbb E[\operatorname{sign}X\,\operatorname{sign}Y]
+=\frac2\pi\arcsin\frac{\operatorname{cov}(X,Y)}{\sqrt{\operatorname{Var}X\operatorname{Var}Y}}$.
+\end{lemma}
+\begin{proof}
+\leanok
+Standardise and apply Sheppard's quadrant formula (Tau Ceti) to the two mixed quadrants.
+\end{proof}
+
+\begin{theorem}[The error function kernel, Williams 1998]
+\label{thm:zv:erfKernel}
+\lean{ProbabilityTheory.integral_erf_mul_erf_of_hasGaussianLaw, ProbabilityTheory.integral_sq_deriv_erf_gaussianReal}
+\leanok
+\uses{lem:zv:arcsineLaw}
+For a centred jointly Gaussian pair,
+\[
+ \mathbb E[\operatorname{erf}X\,\operatorname{erf}Y]
+ =\frac2\pi\arcsin\frac{2\operatorname{cov}(X,Y)}
+ {\sqrt{(1+2\operatorname{Var}X)(1+2\operatorname{Var}Y)}},
+\]
+and for $Z\sim\mathcal N(0,1)$, $\mathbb E\operatorname{erf}'(Z)^2=4/(\sqrt5\pi)$.
+\end{theorem}
+\begin{proof}
+\leanok
+$\operatorname{erf}x=\mathbb E\operatorname{sign}(\sqrt2x-z)$ with $z\sim\mathcal N(0,1)$; apply
+Lemma~\ref{lem:zv:arcsineLaw} to $(\sqrt2X-z_1,\sqrt2Y-z_2)$. The second identity is a Gaussian
+integral.
+\end{proof}
+
+\paragraph{(C.103)--(C.113) of the thesis.}
+With unit variances and covariance $q$, Theorem~\ref{thm:zv:erfKernel} is
+$\tilde q(q)=\frac2\pi\arcsin(2q/3)$ (C.110), so $\sigma^2=\tilde q(1)$ (C.111), and (C.112) is the
+second identity. For ReLU, (C.106) is the first order arc-cosine kernel minus the squared mean
+$1/(2\pi)$; it is already formalized as
+\texttt{NTK.expected\_relu\_mul\_relu\_bivariate\_eq\_arcCosineJ1}. The capacities (C.105), (C.113)
+are the replica-symmetric formula evaluated at these constants; the formula is not formalized.
+
 \section{Representational geometry of shallow networks (Chapter 16)}
 
 \begin{lemma}[Second moments weighted by a ridge function]
