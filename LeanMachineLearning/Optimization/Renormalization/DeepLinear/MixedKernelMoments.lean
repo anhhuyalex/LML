@@ -155,6 +155,22 @@ lemma normalizedGram_mixFeatures {m : ℕ} [Nonempty C] (hv : ∀ c, 0 ≤ v c) 
   push_cast
   field_simp
 
+/-- Conditioning on layer `ℓ`: the mean of a function of layer `ℓ + 1` is integrable over the
+features of layer `ℓ`. -/
+lemma integrable_integral_mixedLinearLaw_succ (ℓ : ℕ) {F : (A → Fin (n (ℓ + 1)) → ℝ) → ℝ}
+    (hF : Measurable F) (hFi : Integrable F (mixedLinearLaw Cw τ v n D (ℓ + 1))) :
+    Integrable (fun z => ∫ y, F y ∂(layerGaussianInit (⟨0, Cw⟩ : InitHyperparams)
+        (C × Fin (n ℓ)) (Fin (n (ℓ + 1)))).map
+          (fun q e => (DenseLayer.ofParams q).preactivation (mixFeatures τ v z e)))
+      (mixedLinearLaw Cw τ v n D ℓ) := by
+  have hm := measurable_mixedLayer (v := v) τ n ℓ
+  rw [mixedLinearLaw] at hFi
+  have h := ((integrable_map_measure hF.aestronglyMeasurable hm.aemeasurable).1
+    hFi).integral_prod_left
+  refine h.congr (.of_forall fun z => ?_)
+  exact (integral_map (hm.comp measurable_prodMk_left).aemeasurable
+    hF.aestronglyMeasurable).symm
+
 /-- Integrating a function of the next layer: first over the new weights, then over the previous
 layer. -/
 lemma integral_mixedLinearLaw_succ (ℓ : ℕ) {F : (A → Fin (n (ℓ + 1)) → ℝ) → ℝ}

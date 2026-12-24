@@ -243,7 +243,9 @@ To do (no caller yet):
 * B, C.2-C.5, C.7, F, G.1: replica computations; C.8, H.5, I.6-I.8, J.7: numerics and data.
 * C.1, D.1: Hermite polynomials, Isserlis, matrix series; in Mathlib, Tau Ceti or LML.
 * D.3.1: done exactly (`DeepLinear/KernelMoments.lean`), all widths, second moments of the output
-  kernel; mean (D.87) and cross layer covariance (D.88). To do: third cumulants.
+  kernel; mean (D.87) and cross layer covariance (D.88). Third cumulants are
+  `O(width⁻²)` at every depth and for any mixing (`DeepLinear/MixedCumulants.lean`); cumulants of
+  order five and higher are not bounded (no caller).
 * D.7.3: the zero temperature limits (D.250)-(D.253) are done (`DeepLinear/ZeroTemperature.lean`),
   from the Gaussian process formulas. The `1/n` predictor corrections (D.236)-(D.239) and their
   low temperature limits (D.241)-(D.247) are done (`DeepLinear/PredictorCorrection.lean`).
@@ -255,8 +257,12 @@ To do (no caller yet):
   on** (`variance_kernel_depthTwo_shift`): position shifts are shared between the two factors. The
   posterior corrections for convolutional networks that use it need the shared-shift formula.
   Kept: the law is over a finite input batch of coordinates `Fin (n ℓ)`, as in `MLPShape`.
-* To do: D.4-D.6 at depth above two. Only the depth independent mechanism of Chapter 8 is
-  formalized.
+* D.4 at all depths: (D.176) (`DeepLinear/MixedCovariance.lean`); the perturbative partition
+  functions D.4.1-D.4.3 are formal expansions, only their consequences are formalized.
+* D.6: done (`DeepLinear/Comparisons.lean`): the linearized Aitchison recursion and the
+  `α → 0` limit of the Li-Sompolinsky root. Their formula (D.220) itself is not formalized.
+* To do: D.5, Conjecture 1 for skip networks: `mixedLinearLaw` feeds only from the previous layer;
+  general skips need a chain whose state is the kernel history.
 * G.5, F.6: asymptotic expansions of replica formulas.
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
   acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and
@@ -557,3 +563,13 @@ To do / kept:
 `tendsto_predictor_mean_zero_ridge`, `tendsto_predictor_covariance_zero_ridge`. Invertibility of
 the train block is needed here (and only here). (D.245)-(D.247) are traces of these and are stated
 in the blueprint without separate declarations. (D.249)-(D.253) were already formalized.
+
+## Reuse and generalization notes for the third cumulants
+
+* The induction step is stated for one Gaussian layer with random inputs over any probability
+  space; the bounds on moments of mixtures and shifts are in `ForMathlib/Probability/Moments/ThirdMoment.lean`.
+* Kept: the third moment is written directly and not through `Renormalization.jointCumulant`
+  (only third order is needed, where the two agree for centred variables).
+* To do: `integral_normalizedGram_layer_third` and the second moment formula are the orders three
+  and two of one statement about `n` independent output units; a general order would give the
+  cumulants of order five and higher.

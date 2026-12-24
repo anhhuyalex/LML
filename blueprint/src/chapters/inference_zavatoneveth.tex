@@ -1568,6 +1568,52 @@ Sherman--Morrison, then continuity of the resulting rational function at $\rho=1
 \textbf{Comparison.} The thesis states these as expansions up to $\mathcal O(1)$. Its argument
 that the rates then vanish at all later times is called heuristic there and is not formalized.
 
+\subsection{Comparisons with other work (Appendix D.6)}
+
+\begin{theorem}[Solution of the linearised recursion of Aitchison]
+\label{thm:zv:aitchison}
+\lean{NeuralNetwork.DeepLinear.eq_smul_of_aitchison_recurrence}
+\leanok
+(Appendix D.6.1, after L. Aitchison, \emph{Why bigger is not always better}, 2020.) Let $d\ge2$,
+$n_\ell\ne0$, and let $K_\ell$, in any real vector space, satisfy $K_0=0$ and the first order
+recursions (D.211)--(D.213) with right hand side $n_d\Delta$. Then for $\ell\le d-1$
+\[
+  K_\ell=n_d\,n_\ell\Big(\sum_{l<\ell}n_{l+1}^{-1}\Big)\Delta .
+\]
+The thesis obtains this from the ansatz (D.214); the statement here also gives uniqueness, and does
+not need $\Delta\ne0$.
+\end{theorem}
+\begin{proof}
+\leanok
+The differences $K_{\ell+1}-(n_{\ell+1}/n_\ell)K_\ell$ are constant in $\ell$ by the intermediate
+recursions, and the two boundary recursions fix the constant.
+\end{proof}
+
+\begin{theorem}[The Li--Sompolinsky root as $\alpha\downarrow0$]
+\label{thm:zv:liSompolinsky}
+\lean{NeuralNetwork.DeepLinear.exists_unique_pos_root_liSompolinsky,
+  NeuralNetwork.DeepLinear.tendsto_root_liSompolinsky}
+\leanok
+(Appendix D.6.2, after Q. Li and H. Sompolinsky, \emph{Statistical mechanics of deep linear neural
+networks}, 2021.) For $0<\alpha<1$, $a\ge0$ and $k\in\mathbb N$ the equation
+$1-\alpha=z-\alpha a/z^k$ has a unique positive root. As $\alpha\downarrow0$ every family of positive
+roots satisfies $z\to1$ and $z^{-k}\sum_{i<\ell}z^i\to\ell$, which is (D.225). Only this limit of
+their result is formalised; their formula (D.220) is not.
+\end{theorem}
+\begin{proof}
+\leanok
+The left side of $z-\alpha a/z^k=1-\alpha$ is increasing in $z$. Its root lies between $1-\alpha$ and
+$1-\alpha+\alpha a/(1-\alpha)^k$.
+\end{proof}
+
+\begin{remark}[Exponents of $\sigma$ in Appendix D.6.2]
+\label{rem:zv:errorSigmaExponent}
+In (D.220) and (D.227) the left side carries $\sigma^{-2(\ell+1)}$; the kernel of layer $\ell$ scales
+as $\sigma^{2\ell}$, so it should be $\sigma^{-2\ell}$. In (D.224) $\sigma^{-2L}$ should be
+$\sigma^{-2(d-1)}$, as in (D.223). Both are cosmetic: at $\sigma=1$ nothing changes, and the limit
+$z_k\to1$ and (D.225) do not depend on the constant.
+\end{remark}
+
 \section{Curvature of shallow network metrics (Appendix J)}
 \label{sec:zv:curvature}
 
@@ -1999,6 +2045,36 @@ whenever all widths are at least $m$. Not stated in the thesis, which uses the o
 \leanok
 One layer: Marcinkiewicz--Zygmund for the average over the $n$ independent output units. Then
 induction on the depth, adding the fluctuation of each layer to the propagated one.
+\end{proof}
+
+\begin{theorem}[Third cumulants of the kernels]
+\label{thm:zv:thirdCumulants}
+\uses{thm:zv:mixedMoments, thm:zv:kernelConcentration}
+\lean{MeasureTheory.integral_pi_sum_mul_sum_mul_sum,
+  MeasureTheory.integral_add_const_mul_add_const_mul_add_const,
+  MeasureTheory.abs_integral_mul_le_of_integral_pow_four_le,
+  MeasureTheory.abs_integral_mul_mul_sub_integral_le,
+  MeasureTheory.abs_integral_sum_mul_sum_mul_sum_le,
+  NeuralNetwork.DeepLinear.measurePreserving_layer_rows,
+  NeuralNetwork.DeepLinear.integral_normalizedGram_layer_third,
+  NeuralNetwork.DeepLinear.exists_abs_integral_third_mixedLinearLaw_le}
+\leanok
+(Appendix D.3.1.) For each depth $\ell$ and bound $g$ on the diagonal input Gram entries there is
+$B$, independent of the widths, such that all third central mixed moments of the kernel entries of
+layer $\ell$ are at most $B/m^2$ in absolute value whenever all widths are at least $m$. This holds
+for fully connected networks and for any mixing (convolution, skip from the previous layer). The
+thesis says this can be seen by Isserlis' theorem. The fourth cumulant is $O(m^{-2})$ as well, by
+Theorem~\ref{thm:zv:kernelConcentration} and Theorem~\ref{thm:zv:mixedMoments}. Cumulants of order
+five and higher are not bounded here.
+\end{theorem}
+\begin{proof}
+\leanok
+One layer of width $n$ averages $n$ independent output units, so its third central moment is $n^{-2}$
+times that of one unit. For the induction, condition on the previous layer: the third moment about
+the unconditional mean $k$ is the third moment of the fluctuation, plus $n^{-1}$ times the Wishart
+covariance against the deviation $\Delta$ of the conditional mean from $k$, plus
+$\Delta\Delta\Delta$. The mean of $\Delta\Delta\Delta$ is the induction hypothesis; in the middle
+term every mean of a product with one centred factor is $O(1/m)$ by the second and third moments.
 \end{proof}
 
 \begin{theorem}[Large width kernel covariance at every depth]
