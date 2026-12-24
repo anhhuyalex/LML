@@ -1255,6 +1255,25 @@ Theorem~\ref{thm:zv:steinSecond} with $\varphi'$ and $\varphi''$ for the two qua
 integration by parts for the cross terms.
 \end{proof}
 
+\begin{theorem}[Price's theorem; (J.158)--(J.160)]
+\label{thm:zv:price}
+\lean{ProbabilityTheory.hasDerivAt_integral_comp_sqrt_mul_add_gaussianReal,
+  ProbabilityTheory.hasDerivAt_tangentKernelMetric_isotropic}
+\leanok
+If $f''$ has polynomial growth and $v>0$, then
+$\frac{d}{dv}\mathbb E f(\sqrt vZ+b)=\tfrac12\mathbb E f''(\sqrt vZ+b)$. Consequently, with
+$s=\lVert x\rVert^2$, $z=\sigma\sqrt sZ+b$ and
+$\omega(s)=(\sigma^2+\xi^2)\mathbb E\varphi'(z)^2+\sigma^2\xi^2\mathbb E\varphi''(z)^2(1+s)$,
+the derivative $\omega'(s)$ is given by (J.158), so that (J.157) reads
+$g=\omega I+2\bigl(\omega'-\sigma^2\xi^2\mathbb E\varphi''(z)^2\bigr)xx^\top$, which is (J.159).
+\end{theorem}
+
+\begin{proof}
+\leanok
+The chain rule applied to the derivative in the standard deviation, which is Stein's identity.
+\end{proof}
+
+
 \begin{theorem}[Burges' formula and feature bilinear kernels; (J.93) and (J.233)]
 \label{thm:zv:burges}
 \lean{half_fderiv_fderiv_diag_sub_eq_mixed, fderiv_fderiv_bilin_features}

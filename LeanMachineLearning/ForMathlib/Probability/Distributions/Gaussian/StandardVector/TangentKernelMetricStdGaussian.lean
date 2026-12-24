@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.RidgeSecondMoment
 
 /-!
@@ -17,6 +18,7 @@ combination of `⟪u, v⟫` and `⟪x, u⟫ ⟪x, v⟫`, Eqs. (J.153)–(J.157) 
 ## Main results
 
 * `ProbabilityTheory.integral_tangentKernelMetric_stdGaussian`
+* `ProbabilityTheory.hasDerivAt_tangentKernelMetric_isotropic`
 -/
 
 public section
@@ -142,6 +144,48 @@ theorem integral_tangentKernelMetric_stdGaussian (u v x : E) (σ ξ b : ℝ)
     ring
   rw [integral_add_const_mul_sum_four j1 j2 (j3 u v) (j3 v u) i4, v3, v3, s1, s2]
   simp only [A, B, C, D, hz]
+  ring
+
+/-- **The derivative of the isotropic part of the tangent kernel metric**, Eq. (J.158). Here
+`s = ‖x‖²` and the preactivation is `σ √s Z + b`; this gives Eq. (J.159). -/
+theorem hasDerivAt_tangentKernelMetric_isotropic (ξ b : ℝ) {σ s : ℝ} (hσ : σ ≠ 0) (hs : 0 < s)
+    {φ₁ φ₂ φ₃ φ₄ : ℝ → ℝ} (h1 : ∀ t, HasDerivAt φ₁ (φ₂ t) t)
+    (h2 : ∀ t, HasDerivAt φ₂ (φ₃ t) t) (h3 : ∀ t, HasDerivAt φ₃ (φ₄ t) t)
+    {C₁ C₂ C₃ C₄ : ℝ} (b1 : ∀ t, |φ₁ t| ≤ C₁) (b2 : ∀ t, |φ₂ t| ≤ C₂)
+    (b3 : ∀ t, |φ₃ t| ≤ C₃) (b4 : ∀ t, |φ₄ t| ≤ C₄) :
+    let E : (ℝ → ℝ) → ℝ → ℝ := fun f s => ∫ z, f (√(σ ^ 2 * s) * z + b) ∂gaussianReal 0 1
+    HasDerivAt (fun s => (σ ^ 2 + ξ ^ 2) * E (fun t => φ₁ t ^ 2) s
+        + σ ^ 2 * ξ ^ 2 * E (fun t => φ₂ t ^ 2) s * (1 + s))
+      (σ ^ 2 * ((σ ^ 2 + ξ ^ 2) * E (fun t => φ₂ t ^ 2 + φ₁ t * φ₃ t) s
+          + σ ^ 2 * ξ ^ 2 * E (fun t => φ₃ t ^ 2 + φ₂ t * φ₄ t) s * (1 + s))
+        + σ ^ 2 * ξ ^ 2 * E (fun t => φ₂ t ^ 2) s) s := by
+  intro E
+  have hv : 0 < σ ^ 2 * s := by positivity
+  have key : ∀ (f g k : ℝ → ℝ), (∀ t, HasDerivAt f (g t) t) → (∀ t, HasDerivAt g (k t) t) →
+      ∀ Cf Cg Ck : ℝ, (∀ t, |f t| ≤ Cf) → (∀ t, |g t| ≤ Cg) → (∀ t, |k t| ≤ Ck) →
+      HasDerivAt (E fun t => f t ^ 2) (σ ^ 2 * E (fun t => g t ^ 2 + f t * k t) s) s := by
+    intro f g k hf hg Cf Cg Ck bf bg bk
+    have hd : ∀ t, HasDerivAt (fun t => f t ^ 2) (2 * (f t * g t)) t := fun t =>
+      ((hf t).fun_pow 2).congr_deriv (by ring)
+    have hd' : ∀ t, HasDerivAt (fun t => 2 * (f t * g t)) (2 * (g t ^ 2 + f t * k t)) t :=
+      fun t => (((hf t).mul (hg t)).const_mul 2).congr_deriv (by ring)
+    have hb : ∀ t, ‖2 * (g t ^ 2 + f t * k t)‖ ≤ 2 * (Cg ^ 2 + Cf * Ck) * (1 + |t|) ^ 0 :=
+      fun t => by
+        rw [pow_zero, mul_one, norm_mul, Real.norm_two]
+        refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add ?_ ?_)) two_pos.le
+        · rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (bg t) 2
+        · rw [norm_mul]
+          exact mul_le_mul (bf t) (bk t) (norm_nonneg _) ((abs_nonneg _).trans (bf t))
+    refine ((hasDerivAt_integral_comp_sqrt_mul_add_gaussianReal hd hd' hb b hv).comp s
+      ((hasDerivAt_id s).const_mul (σ ^ 2))).congr_deriv ?_
+    rw [integral_const_mul, smul_eq_mul]
+    simp only [E]
+    ring
+  have hA := key φ₁ φ₂ φ₃ h1 h2 C₁ C₂ C₃ b1 b2 b3
+  have hB := key φ₂ φ₃ φ₄ h2 h3 C₂ C₃ C₄ b2 b3 b4
+  refine ((hA.const_mul (σ ^ 2 + ξ ^ 2)).add
+    ((hB.const_mul (σ ^ 2 * ξ ^ 2)).mul ((hasDerivAt_id s).const_add 1))).congr_deriv ?_
+  simp only [id]
   ring
 
 end ProbabilityTheory

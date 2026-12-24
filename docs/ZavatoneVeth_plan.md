@@ -208,8 +208,7 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
 * I.4-I.5: modelling variants of the circuit.
 * J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
-  J.4: (J.158)-(J.160), the chain rule rewriting of (J.157) ((J.97) is the existing
-  `hasDerivAt_integral_comp_affine_gaussianReal_of_bounded`).
+  (J.97) is the existing `hasDerivAt_integral_comp_affine_gaussianReal_of_bounded`.
 
 ## Appendix J.3: the Gaussian evaluation (J.94)-(J.96) (done)
 
@@ -230,6 +229,8 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * Thesis typo: the last term of (J.150) has `x_μ` for `x_ν`.
 * (J.153)-(J.157) are `integral_tangentKernelMetric_stdGaussian` (bias fixed, derivatives up to
   order four bounded); the thesis formula checks.
+* (J.158) is `hasDerivAt_tangentKernelMetric_isotropic`, from Price's theorem in variance form;
+  (J.159)-(J.160) restate (J.157) with it. Needs `σ ≠ 0` and `s > 0` (square root).
 * Burges' formula (J.93), used by the thesis to define every metric and proved in no section of it,
   is `half_fderiv_fderiv_diag_sub_eq_mixed`; (J.233) is `fderiv_fderiv_bilin_features`.
 
