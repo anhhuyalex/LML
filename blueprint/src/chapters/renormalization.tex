@@ -3119,6 +3119,9 @@ The directory \texttt{Optimization/Renormalization/DeepLinear} contains:
   \item[\texttt{WeightLaw.lean}] An example with weights that are not Gaussian.
   \item[\texttt{BalancedFlow.lean}, \texttt{BalancedFlowRate.lean}] Training of a network with balanced
     weights by gradient flow, and the rate of the loss.
+  \item[\texttt{BalancedFlowExistence.lean}] Existence and uniqueness of this flow.
+  \item[\texttt{PowerLawTask.lean}, \texttt{PowerLawRate.lean}] The squared loss for data with power laws, and its
+    rate.
 \end{description}
 
 Conventions of the Lean statements:
@@ -4007,7 +4010,7 @@ $W_kW_k^\top=W_{k+1}^\top W_{k+1}$ for all $k$, gradient flow on all matrices is
 We call this equation the \emph{balanced flow}.  For the squared loss it is equation (7) of
 Watanabe--Karakida--Teramae \cite{watanabe2026depth} without its error term.  The derivation from the matrices is
 not formalized yet.  The theorems below assume that $z$ is continuous on $[0,\infty)$ and solves the equation for
-$t>0$; they do not assert that a solution exists.  In Lean $L=n+1$.  Put $s(T)=\int_0^T\|z(t)\|^{L-1}\,dt$.
+$t>0$.  Theorem~\ref{thm:dln:balancedExistence} gives a solution for losses with a locally Lipschitz gradient.  In Lean $L=n+1$.  Put $s(T)=\int_0^T\|z(t)\|^{L-1}\,dt$.
 
 \begin{lemma}[Decrease of the loss]\label{lem:dln:balancedDecrease}
 \lean{NeuralNetwork.hasDerivAt_comp_balancedFlow, NeuralNetwork.antitoneOn_comp_balancedFlow,
@@ -4090,7 +4093,7 @@ NeuralNetwork.balancedFlow_norm_isTheta, NeuralNetwork.tendsto_integral_norm_pow
 NeuralNetwork.exists_integral_mul_loss_le, NeuralNetwork.exists_norm_balancedFlow_le}
 \uses{lem:dln:balancedDecrease, thm:dln:balancedEnergy, lem:dln:powerComparison}
 \litsource{No source found for this form; for the squared loss, power-law data and $p<1$ the exponent is that of
-Watanabe--Karakida--Teramae \cite{watanabe2026depth}, Theorem~F.1, see the text after the proof}
+Watanabe--Karakida--Teramae \cite{watanabe2026depth}, Theorem~F.1, see Remark~\ref{rem:dln:powerLawSource}}
 Let $f$ be convex and differentiable, and let $z$ solve the balanced flow on $[0,\infty)$.  Suppose that there are $q>0$, $a>0$
 and $b$ such that for all large $R$
 \[
@@ -4118,10 +4121,8 @@ Conversely, if the loss has this order it tends to $0$, and $f(0)>0$.
 \end{proof}
 \end{theorem}
 
-The exponent $qL/(qL+2)$ grows with $L$ and tends to $1$.  For the squared loss with eigenvalues of order $i^{-a}$, target
-coefficients of order $i^{-b}$ and $p=(a+2b-1)/a\in(0,1)$ one expects $q=2p/(1-p)$, which gives the exponent $pL/(1+p(L-1))$ of the source.
-This value of $q$ is not formalized yet.  The existence of a solution of the balanced flow, and its derivation from gradient flow
-on the matrices, are not formalized either.
+The exponent $qL/(qL+2)$ grows with $L$ and tends to $1$.  Theorem~\ref{thm:dln:powerLawRate} gives the value of $q$ for the squared
+loss and data with power laws.
 
 \begin{corollary}[One layer]\label{cor:dln:gradientFlowRate}
 \lean{ConvexOpt.ForwardGFTrajectory.loss_isTheta}
@@ -4143,6 +4144,130 @@ $\|z\|^{-(L-1)}\,ds$ diverges.  So $s(T)$ stays bounded, and Theorem~\ref{thm:dl
 loss therefore needs a condition on the start, for example that the loss at some time is smaller than $f(0)$, the loss of the
 zero predictor.  Theorem~\ref{thm:dln:balancedRate} shows that this condition is necessary and
 sufficient.  The statement on the time to reach $0$ is not formalized.
+\end{remark}
+
+\begin{theorem}[Existence and uniqueness of the balanced flow]\label{thm:dln:balancedExistence}
+\lean{NeuralNetwork.exists_balancedFlow, NeuralNetwork.balancedFlow_unique}
+\uses{lem:dln:balancedDecrease}
+\litsource{No source found; the proof is the standard continuation argument with an a priori bound}
+Let $f$ be differentiable and bounded below, and let $\nabla f$ be Lipschitz on every ball.  Then for every $z_0\in E$ the balanced
+flow has exactly one solution on $[0,\infty)$ with $z(0)=z_0$ that is continuous on $[0,\infty)$.  The solution depends
+continuously on $(z_0,t)$.
+
+\begin{proof}
+The vector field $-\|z\|^{L-1}\nabla f(\|z\|^{L-1}z)$ is Lipschitz on every ball.  Let $z$ be a solution on $[0,S]$, let
+$F(t)=f(\theta(t))$, and let $e$ be a vector with $\|e\|\le1$.  Since $y\le(1+y^2)/2$, Lemma~\ref{lem:dln:balancedDecrease} gives
+\[
+\langle e,\dot z\rangle\le\|z\|^{L-1}\|\nabla f(\theta)\|\le\tfrac12\bigl(1-F'\bigr),\qquad\text{so}\qquad
+\|z(S)-z(0)\|\le\tfrac12\bigl(S+F(0)-F(S)\bigr).
+\]
+The right side is bounded, because $f$ is bounded below.  So a solution stays in a ball on every bounded interval of times and
+can be continued.  Uniqueness follows from Gronwall's inequality.
+\end{proof}
+\end{theorem}
+
+\subsection{Data with power laws}
+
+Let $E=\ell^2$.  For eigenvalues $\mu_i\ge0$ of the input covariance and target coefficients $\beta_i$, $i\ge1$, the squared loss of the
+predictor $\theta$ is
+\[
+f(\theta)=\frac12\sum_{i\ge1}\mu_i(\beta_i-\theta_i)^2 .
+\]
+The sequence $\beta$ need not lie in $\ell^2$.  If $\mu$ is bounded and $\sum_i\mu_i\beta_i^2<\infty$, then $f$ is finite, convex and
+differentiable, and $\nabla f$ is Lipschitz (\texttt{isConvex\_squaredLoss}, \texttt{differentiable\_squaredLoss},
+\texttt{exists\_gradient\_squaredLoss\_sub\_le}).  In Lean the index starts at $0$, and $i$ is replaced by $i+1$ in the power laws.
+For real $a$, $b$ with $a>0$ put
+\[
+p=\frac{a+2b-1}{a}.
+\]
+Then $p>0$ if and only if $a+2b>1$; for exact power laws this says that $f(0)$ is finite.  Also $p<1$ if and only if $b<\frac12$; for exact
+power laws this says that $\beta\notin\ell^2$.  The two inequalities $a+2b>1$ and $b<\frac12$ together imply $a>0$.
+
+\begin{proposition}[The infimum of the loss over a ball]\label{prop:dln:powerLawBall}
+\lean{NeuralNetwork.exists_squaredLoss_le_rpow, NeuralNetwork.exists_rpow_le_squaredLoss,
+NeuralNetwork.not_eventually_rpow_le_squaredLoss, NeuralNetwork.summable_mul_sq_of_le_rpow,
+NeuralNetwork.differentiable_squaredLoss, NeuralNetwork.isConvex_squaredLoss,
+NeuralNetwork.exists_gradient_squaredLoss_sub_le}
+\litsource{No source found for this form}
+Let $f$ be the squared loss above, and let $q=\frac{2(a+2b-1)}{1-2b}=\frac{2p}{1-p}$ if $b<\frac12$.
+\begin{enumerate}
+  \item Let $0\le\mu_i\le Ki^{-a}$ and $|\beta_i|\le Di^{-b}$, with $a+2b>1$ and $b<\frac12$.  Then there is $C$ such that for all
+    large $R$ some $u$ with $\|u\|\le R$ satisfies $f(u)\le CR^{-q}$.
+  \item Let $ki^{-a}\le\mu_i\le K$ and $|\beta_i|\ge di^{-b}$, with $k,d>0$, $a\ge0$, $b<\frac12$ and $\sum_i\mu_i\beta_i^2<\infty$.
+    Then there is $c>0$ such that for all large $R$ every $\theta$ with $\|\theta\|\le R$ satisfies $f(\theta)\ge cR^{-q}$.
+  \item Let $0\le\mu_i\le Ki^{-a}$ and $|\beta_i|\le Di^{-b}$, with $a>0$ and $b\ge\frac12$, that is $p\ge1$.  Then for no real $q'$ and
+    no $c>0$ the bound $f(\theta)\ge cR^{-q'}$ holds for all large $R$ and all $\|\theta\|\le R$.
+\end{enumerate}
+
+\begin{proof}
+(1) Let $u$ agree with $\beta$ in the first $N$ coordinates and be zero in the others.  Then $\|u\|^2\le C_1N^{1-2b}$, and
+$f(u)$ is half the tail of the series after the term $N$, so $f(u)\le C_2N^{-(a+2b-1)}$.  Take for $N$ the integer part of
+$(R^2/C_1)^{1/(1-2b)}$.
+
+(2) There is $c_0>0$ with $\sum_{i\le N}\beta_i^2\ge c_0N^{1-2b}$.  Let $N$ be the smallest integer with $N\ge(4R^2/c_0)^{1/(1-2b)}$.  Since
+$(\beta_i-\theta_i)^2\ge\frac12\beta_i^2-\theta_i^2$, we get $\sum_{i\le N}(\beta_i-\theta_i)^2\ge2R^2-R^2$.  So
+$f(\theta)\ge\frac12kN^{-a}R^2$, which has the order $R^{2-2a/(1-2b)}=R^{-q}$.
+
+(3) The upper bound for $\beta$ holds also with every exponent $b'<\frac12$ instead of $b$.  When $b'$ tends to $\frac12$, the exponent
+$q$ in (1) tends to infinity.  So the infimum over the ball of radius $R$ is smaller than every power of $R$.
+\end{proof}
+\end{proposition}
+
+\begin{lemma}[Starts below the zero predictor]\label{lem:dln:singleCoordinateStart}
+\lean{NeuralNetwork.squaredLoss_single_lt}
+\litsource{No source found}
+Let $\mu$ be bounded and nonnegative, $\sum_i\mu_i\beta_i^2<\infty$ and $\mu_i>0$.  Let $e_i$ be the unit vector of the coordinate
+$i$.  Then $f(se_i)<f(0)$ if and only if $s\beta_i>0$ and $|s|<2|\beta_i|$.
+
+\begin{proof}
+$f(se_i)-f(0)=\frac12\mu_i\,s(s-2\beta_i)$.
+\end{proof}
+\end{lemma}
+
+\begin{theorem}[Rate of the loss for data with power laws]\label{thm:dln:powerLawRate}
+\lean{NeuralNetwork.balancedFlow_powerLaw_isTheta_iff, NeuralNetwork.balancedFlow_powerLaw_isLittleO,
+NeuralNetwork.exists_balancedFlow_powerLaw_isTheta}
+\uses{thm:dln:balancedRate, thm:dln:balancedExistence, prop:dln:powerLawBall, lem:dln:singleCoordinateStart}
+\litsource{The exponent is that of Watanabe--Karakida--Teramae \cite{watanabe2026depth}, Theorem~F.1, for $p<1$; no source
+found for this form, see Remark~\ref{rem:dln:powerLawSource}}
+Let $ki^{-a}\le\mu_i\le Ki^{-a}$ and $di^{-b}\le|\beta_i|\le Di^{-b}$ with $k,d>0$, $a+2b>1$ and $b<\frac12$, so $0<p<1$.  Let $z$ solve the
+balanced flow for the squared loss $f$ with $L$ weight matrices.
+\begin{enumerate}
+  \item The loss $f(\theta(t))$ has the exact order $t^{-pL/(1+p(L-1))}$ if and only if $f(\theta(t_0))<f(0)$ for some $t_0\ge0$.
+  \item If $L\ge3$ and $f(\theta(t_0))<f(0)$ for some $t_0\ge0$, then $t^{2p/(1+p)}f(\theta(t))\to0$.
+  \item Let $x\beta_i>0$ and $|x|^L<2|\beta_i|$ for some $i$.  Then the balanced flow has a solution on $[0,\infty)$ with $z(0)=xe_i$,
+    and its loss has the exact order in (1).
+\end{enumerate}
+
+\begin{proof}
+(1) Proposition~\ref{prop:dln:powerLawBall} gives the hypothesis of Theorem~\ref{thm:dln:balancedRate} with $q=2p/(1-p)$, and
+$qL/(qL+2)=pL/(1+p(L-1))$.  (2) The exponent increases strictly with $L$, and it is $2p/(1+p)$ for $L=2$.  (3) The gradient is
+Lipschitz, so Theorem~\ref{thm:dln:balancedExistence} gives a solution.  The start has $\theta(0)=|x|^{L-1}xe_i$, and
+Lemma~\ref{lem:dln:singleCoordinateStart} shows that its loss is smaller than $f(0)$.
+\end{proof}
+\end{theorem}
+
+\begin{remark}[Comparison with the source]\label{rem:dln:powerLawSource}
+\uses{thm:dln:powerLawRate}
+\litsource{Watanabe--Karakida--Teramae \cite{watanabe2026depth}, Theorem~F.1 and Corollary~F.2;
+Bordelon--Pehlevan \cite{bordelon2025deep}, equation~(21)}
+For $p<1$, Theorem~F.1 of the source has the same exponent.  The statements differ in the following points.
+\begin{itemize}
+  \item The source treats independent Gaussian weights with a small variance (Assumption~B.1), or with the standard variance for
+    $p<1$ (Corollary~F.2).  Such weights are not balanced.  Theorem~\ref{thm:dln:powerLawRate} is only for balanced weights.
+  \item The source has a finite input dimension $d$, and the rate holds with high probability on a bounded range of times that grows
+    with $d$.  Its constants do not depend on $d$.  Here the dimension is infinite and the rate holds for all large times.  The
+    constants depend on the start.
+  \item The source has exact power laws.  Here two-sided bounds are enough.
+  \item For small initialization the source counts the time from the moment when the network has left the neighbourhood of zero, and
+    estimates this moment.  Here there is no such estimate.
+  \item The source treats also $p\ge1$, with the rate $t^{-1}(\log t)^{-(L-1)/L}$ for $p=1$ and $t^{-p}$ for $p>1$.  Here $p\ge1$ is
+    excluded: by Proposition~\ref{prop:dln:powerLawBall}~(3) the hypothesis of Theorem~\ref{thm:dln:balancedRate} fails.
+\end{itemize}
+The exponent $2p/(1+p)$ in part (2) of the theorem does not depend on the depth.  Bordelon and Pehlevan
+\cite{bordelon2025deep}, equation~(21), obtain it for every depth $L\ge2$ by a self-consistency argument, in the limit of infinite width at random initialization.  By part (2) this
+is not the exponent of balanced networks with $L\ge3$, which that argument does not treat.  Part (2) does not decide the case of
+random weights, which are not balanced.
 \end{remark}
 
 \section{Dependence on the law of the weights}

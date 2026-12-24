@@ -1629,6 +1629,7 @@ public import LeanMachineLearning.Optimization.Renormalization.Cumulant
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowExistence
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
@@ -1642,6 +1643,8 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LogNor
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OptimalRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawRate
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawTask
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightLaw
 public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling

@@ -158,6 +158,8 @@ Searched on 24 December 2026: web search on depth and training-time exponents, o
 
 ## 5. Lean stages
 
+State on 24 December 2026: stages 1, 2 and 3 are written, and the existence of the balanced flow from stage 4. Open are the matrices in stage 4 and all of stages 5 and 6.
+
 | Stage | Content | Effort | Useful by itself |
 |---|---|---|---|
 | 1 | Theorem A: the balanced flow, `D >= 0`, monotone loss, the energy inequality, the counterexample of Section 3.1; the bound `s(t) (f(theta(t)) - f(u)) <= D(u, z(0))` | S | yes: a convergence theorem for every convex loss and every depth |
@@ -167,10 +169,16 @@ Searched on 24 December 2026: web search on depth and training-time exponents, o
 | 5 | Theorem D: bounds for unbalanced weights (their Lemma A.3 and Proposition A.4), the energy inequality with error | L | the decisive statement |
 | 6 | Finite dimension with Gaussian initial weights: Corollary F.2 of the second paper, from stage 5 with explicit constants, the norm bounds and the law of the initial predictor | L | the published theorem for `p < 1` |
 
+Stage 3 is written: `PowerLawTask.lean` and `PowerLawRate.lean` in the same folder. The bounds for the eigenvalues and the target coefficients are two-sided, not exact powers. The Lean theorems contain the rate with the
+exponent `pL/(1+p(L-1))`, the comparison with `2p/(1+p)` for `L >= 3`, and the existence of a flow with this rate from a start with one coordinate. For `p >= 1` (that is `b >= 1/2`) the infimum of the loss over the ball of radius `R` is smaller
+than every power of `R`. This is proved too, so Theorem B cannot be applied there.
+
+The existence and the uniqueness of the balanced flow are written: `BalancedFlowExistence.lean`. The assumptions are a loss that is bounded below and a gradient that is Lipschitz on balls. The proof uses the flow theorem in `Optimization/NTK/Foundations/ODE.lean`.
+
 Stage 2 is written: `Optimization/Renormalization/DeepLinear/BalancedFlowRate.lean`, with `ForMathlib/Analysis/Calculus/RpowDerivBound.lean` for the differential inequalities. The Lean theorem says that the exact rate holds if and only if the loss at some time is below `f(0)`.
 The upper bound of Theorem B uses both bounds for the infimum of `f` over balls, not only the upper one, and so does the lower bound of Theorem B. With only the upper bound for the infimum the weaker rate `s^(-qL/(qL+L+1))` in the time `s` is proved.
 
-Stage 1 is written: `Optimization/Renormalization/DeepLinear/BalancedFlow.lean` and `ForMathlib/Analysis/InnerProductSpace/NormPowSMul.lean`. The derivation of the balanced flow from the matrices, and the existence of a solution, belong to stage 4.
+Stage 1 is written: `Optimization/Renormalization/DeepLinear/BalancedFlow.lean` and `ForMathlib/Analysis/InnerProductSpace/NormPowSMul.lean`. The derivation of the balanced flow from the matrices belongs to stage 4 and is open.
 
 Not planned now: `p >= 1`, small initialization with the time `t_e`, stochastic gradients, the infinite-width limit itself.
 
@@ -186,7 +194,18 @@ After stage 3 one can say: the argument of the first paper fails for `L >= 3`. A
 | arXiv 2102.09769v1 | Section 5, Proposition 1 with proof | arXiv non-exclusive licence: no copy |
 
 A simulation of the case in between, random weights of order one, width 600 and an isometric first matrix, was started with `p = 0.4`. For two matrices the local exponent rises from 0.44 to 0.56 up to `t = 3000`, towards the common value 0.571.
-The runs with three and four matrices were repeated on the cluster with a longer time limit and are still running. So far the local exponent between `t` and `2t` rises to 0.606 for three matrices (`t = 256`) and to 0.643 for four matrices (`t = 128`).
-Both values are above the depth-free exponent 0.571 and below the depth law, which is 0.667 and 0.727. This agrees with the depth law, but it is one random start, one width and a short range of times, so it is a hint and not a test.
+The runs with three and four matrices were repeated on the cluster with a longer time limit and are still running. The local exponent of the loss on a time interval `[t/2, t]` is so far:
+
+| Interval | three matrices (depth law 0.667) | four matrices (depth law 0.727) |
+|---|---|---|
+| [16, 32] | 0.578 | 0.590 |
+| [32, 64] | 0.592 | 0.607 |
+| [64, 128] | 0.593 | 0.643 |
+| [128, 256] | 0.606 | 0.669 |
+| [256, 512] | 0.622 | 0.666 |
+| [512, 1024] | 0.630 | not finished |
+| [1024, 2048] | 0.631 | not finished |
+
+The later values are above the depth-free exponent 0.571 and below the depth law. The last two values for three matrices are almost equal, and the last value for four matrices is slightly smaller than the one before, so the runs do not show that the exponent reaches the depth law. The values are closer to the depth law than to the depth-free one for the last intervals. But it is one random start, one width and a short range of times, so it is a hint and not a test.
 
 The published versions were not compared with the arXiv versions.

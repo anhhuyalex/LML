@@ -456,6 +456,17 @@ In Lean the statement is for two finite measures on a complete separable real in
   So for each $w$ the images of $\mu$ and $\nu$ under $x\mapsto w^\top x$ are equal. Hence the characteristic functions of $\mu$ and $\nu$ are equal, and $\mu=\nu$.
 \end{proof}
 
+\begin{lemma}[Networks with an output bias]\label{lem:approx:output-bias}
+  \uses{def:oneHiddenLayerClass}
+  \lean{Approximation.Universal.unboundedClass_eq_shallowNetFunctions, Approximation.Universal.unboundedClass_subset_shallowNetFunctions}
+\litsource{not in the lecture notes; it compares $\mathcal F_{\sigma,d}$ with the class \texttt{shallowNetFunctions} of Tau Ceti}
+Let $\mathcal F'_{\sigma,d}$ be the class of all functions $f+c$ with $f\in\mathcal F_{\sigma,d}$ and $c\in\mathbb R$. Then $\mathcal F_{\sigma,d}\subseteq\mathcal F'_{\sigma,d}$. If $\sigma(b)\ne0$ for some $b\in\mathbb R$, the two classes are equal.
+\end{lemma}
+
+\begin{proof}
+  The inclusion is the case $c=0$. The constant $c$ is the neuron $\frac{c}{\sigma(b)}\,\sigma(0^\top x+b)$, and $\mathcal F_{\sigma,d}$ is closed under addition.
+\end{proof}
+
 \begin{corollary}[Leshno's theorem]\label{cor:leshnoUniversal}
   \uses{def:oneHiddenLayerClass, def:universalApprox}
   \lean{Approximation.Universal.leshno_isUniversal_iff_not_polynomial}
@@ -463,11 +474,19 @@ In Lean the statement is for two finite measures on a complete separable real in
 Let $d\ge1$ and let $\sigma$ be continuous. Then $\mathcal F_{\sigma,d}$ is a universal approximator if and only if $\sigma$ is not a polynomial.
 \end{corollary}
 
+\begin{proof}
+  \uses{lem:approx:output-bias}
+  Tau Ceti proves this theorem for the networks with an output bias on every nontrivial real inner product space, as \texttt{TauCeti.denseOnCompacts\_shallowNetFunctions\_iff}. Let $\mathcal F'_{\sigma,d}$ be the class of these networks on $\mathbb R^d$.
+  If $\mathcal F_{\sigma,d}$ is universal, so is the larger class $\mathcal F'_{\sigma,d}$, and $\sigma$ is not a polynomial.
+  If $\sigma$ is not a polynomial, then $\mathcal F'_{\sigma,d}$ is universal and $\sigma$ is not the zero function, so $\mathcal F_{\sigma,d}=\mathcal F'_{\sigma,d}$ by Lemma~\ref{lem:approx:output-bias}.
+\end{proof}
+
 \begin{remark}[The statements of Cybenko and Leshno]\label{rem:approx:cybenko}
   Lemma~\ref{cor:cybenkoDuality} is the step of the proof of Cybenko that concerns the activation. The other step is not formalized: by the theorems of Hahn and Banach and of Riesz, if $\mathcal F_{\sigma,d}$ is not dense in the continuous functions on a compact set $S$, there is a finite signed measure $\mu\ne0$ on $S$ for which all the integrals of the lemma vanish.
   Together the two steps give a second proof of Theorem~\ref{thm:universalSigmoidal}. The Lean proof of that theorem is the one through the cosine networks.
 
-  Corollary~\ref{cor:leshnoUniversal} is false for $d=0$. The domain is then one point, and the class of the polynomial $\sigma=1$ contains every constant, so it is universal. The Lean proof of the corollary is \texttt{sorry}.
+  Corollary~\ref{cor:leshnoUniversal} is false for $d=0$. The domain is then one point, and the class of the polynomial $\sigma=1$ contains every constant, so it is universal.
+  The Lean proof of the corollary takes the theorem from Tau Ceti. Lemma~\ref{lem:approx:output-bias} is needed because the networks of Tau Ceti have an output bias.
 \end{remark}
 
 \section{Integral representations (Infinite-width limits)}\label{sec:infiniteWidth}
@@ -544,10 +563,7 @@ The rate $\mathcal{O}(1/m)$ does not depend on the dimension $d$, in contrast to
 \end{remark}
 
 \begin{remark}[Lean status of this chapter]\label{rem:approx:lean-status}
-  The following Lean statement has a proof that contains \texttt{sorry}.
-  \begin{itemize}
-    \item \texttt{leshno\_isUniversal\_iff\_not\_polynomial} is open, see Remark~\ref{rem:approx:cybenko}.
-  \end{itemize}
+  The Lean proofs of all statements of this chapter that name a Lean declaration are complete.
 \end{remark}
 
 \begin{remark}[The measure in Barron's theorem]\label{rem:approx:barron}

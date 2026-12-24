@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlow
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowExistence
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BalancedFlowRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
@@ -20,13 +21,15 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LogNor
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OptimalRate
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawRate
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.PowerLawTask
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.WeightLaw
 
 /-!
 # Deep linear networks
 
-The files `BalancedFlow` and `BalancedFlowRate` treat training. All other files treat networks at
+The files `BalancedFlow*` and `PowerLaw*` treat training. All other files treat networks at
 Gaussian initialization. There the network is `S.eval id θ x` for a shape `S`. Every layer has its
 own weight variance and its own bias variance, and the hidden widths are arbitrary.
 
@@ -46,4 +49,6 @@ own weight variance and its own bias variance, and the hidden widths are arbitra
 * `WeightLaw`: an example with weights that are not Gaussian.
 * `BalancedFlow`: training of a network with balanced weights by gradient flow.
 * `BalancedFlowRate`: the rate at which the loss of such a network decreases.
+* `BalancedFlowExistence`: existence and uniqueness of this flow.
+* `PowerLawTask`, `PowerLawRate`: the squared loss for data with power laws, and its rate.
 -/

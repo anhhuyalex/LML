@@ -223,8 +223,9 @@ theorem integrable_barronIntegrand_of_le {f : (EuclideanSpace ℝ (Fin d)) → �
   have h1 : 0 < 1 + ‖w‖ := by positivity
   have h2 := h w
   have h0 : 0 ≤ fourierMagnitude f w := norm_nonneg _
-  rw [barronIntegrand, Real.norm_of_nonneg (by positivity),
-    show -(r - 1) = -r + 1 by ring, Real.rpow_add h1, Real.rpow_one]
+  have hpow : (1 + ‖w‖) ^ (-(r - 1)) = (1 + ‖w‖) ^ (-r) * (1 + ‖w‖) := by
+    rw [neg_sub', sub_neg_eq_add, Real.rpow_add_one h1.ne']
+  rw [barronIntegrand, Real.norm_of_nonneg (by positivity), hpow]
   calc 2 * π * ‖w‖ * fourierMagnitude f w
       ≤ 2 * π * (1 + ‖w‖) * (c * (1 + ‖w‖) ^ (-r)) := by gcongr; linarith
     _ = 2 * π * c * ((1 + ‖w‖) ^ (-r) * (1 + ‖w‖)) := by ring
@@ -425,68 +426,29 @@ private lemma barron_real_part {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) → �
         ∫ w, (Complex.exp (2 * π * Complex.I * inner ℝ w x) - 1) *
           fourierTransform f w) :
     f x - f 0 = ∫ w, barronCosineBump w (fourierPhase f w) x * barronIntegrand f w := by
-  rw [show (f x - f 0 : ℝ) =
-      (∫ (w : EuclideanSpace ℝ (Fin d)),
-        (cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) * fourierTransform f w).re by
-    rw [← h_diff_x]
-    rfl]
-  have h_integrable := barron_diff_integrable hfhat_L1 x
-  have h_int_re :
-      (∫ (w : EuclideanSpace ℝ (Fin d)),
-        (cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) * fourierTransform f w).re =
-          ∫ w, ((cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) *
-            fourierTransform f w).re := (integral_re h_integrable).symm
-  rw [h_int_re]
-  apply integral_congr_ae
-  filter_upwards [] with w
-  -- Prove pointwise equality between the real part of the integrand and the Barron representation
-  by_cases hw : ‖w‖ = 0
-  · rw [show cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1 = 0 by
-          rw [show inner ℝ w x = (0 : ℝ) by
-            rw [norm_eq_zero.mp hw, inner_zero_left],
-            Complex.ofReal_zero, mul_zero, Complex.exp_zero, sub_self],
-        zero_mul, Complex.zero_re]
-    rw [barronCosineBump, ite_eq_left hw, zero_mul]
-  · -- Step 1: Prove polar decomposition of the Fourier transform
-    have h_polar := fourierTransform_polar f w
-    -- Step 2: Simplify the real part of the integrand in the Fourier inversion formula
-    have h_LHS :
-        ((cexp (2 * ↑π * I * ↑(inner ℝ w x)) - 1) *
-          ((fourierMagnitude f w : ℂ) *
-            cexp (2 * ↑π * I * ↑(fourierPhase f w)))).re =
-          fourierMagnitude f w *
-            (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-              Real.cos (2 * π * fourierPhase f w)) := by
-      simp only [mul_re, sub_re, exp_re, re_ofNat, ofReal_re, im_ofNat, ofReal_im, mul_zero,
-        sub_zero, I_re, mul_im, zero_mul, add_zero, I_im, mul_one, sub_self, Real.exp_zero,
-        zero_add, one_mul, one_re, exp_im, sub_im, one_im]
-      rw [Real.cos_add]
-      ring
-    -- Step 3: Simplify the product of the Barron cosine bump and the Barron integrand
-    have h_RHS :
-        (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-          Real.cos (2 * π * fourierPhase f w)) / (2 * π * ‖w‖) *
-          (2 * π * ‖w‖ * fourierMagnitude f w) =
-            fourierMagnitude f w *
-              (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-                Real.cos (2 * π * fourierPhase f w)) := by
-      have h_nonzero : 2 * π * ‖w‖ ≠ 0 := by
-        refine mul_ne_zero (mul_ne_zero two_ne_zero Real.pi_ne_zero) hw
-      calc
-        _ = (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-              Real.cos (2 * π * fourierPhase f w)) / (2 * π * ‖w‖) *
-              (2 * π * ‖w‖) * fourierMagnitude f w := by
-          ring
-        _ = (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
-              Real.cos (2 * π * fourierPhase f w)) * fourierMagnitude f w := by
-          rw [div_mul_cancel₀ _ h_nonzero]
-        _ = _ := by ring
-    -- Conclude the main goal by substitution
-    rw [h_polar]
-    simp only [barronCosineBump_def, barronIntegrand_def]
-    rw [ite_eq_right hw, h_LHS, h_RHS]
+  have h_re : f x - f 0 = (∫ (w : EuclideanSpace ℝ (Fin d)),
+      (cexp (2 * π * I * inner ℝ w x) - 1) * fourierTransform f w).re := by
+    rw [← h_diff_x, ← Complex.ofReal_sub, Complex.ofReal_re]
+  rw [h_re]
+  refine (integral_re (barron_diff_integrable hfhat_L1 x)).symm.trans
+    (integral_congr_ae (.of_forall fun w => ?_))
+  -- Pointwise equality of the real part of the integrand and the Barron representation.
+  have h_polar : RCLike.re ((cexp (2 * π * I * inner ℝ w x) - 1) * fourierTransform f w) =
+      fourierMagnitude f w * (Real.cos (2 * π * inner ℝ w x + 2 * π * fourierPhase f w) -
+        Real.cos (2 * π * fourierPhase f w)) := by
+    rw [fourierTransform_polar f w]
+    simp only [RCLike.re_eq_complex_re, mul_re, sub_re, exp_re, re_ofNat, ofReal_re, im_ofNat,
+      ofReal_im, mul_zero, sub_zero, I_re, mul_im, zero_mul, add_zero, I_im, mul_one, sub_self,
+      Real.exp_zero, zero_add, one_mul, one_re, exp_im, sub_im, one_im]
+    rw [Real.cos_add]
+    ring
+  refine h_polar.trans ?_
+  dsimp only
+  rw [barronIntegrand_def, barronCosineBump_def]
+  split_ifs with hw
+  · simp [norm_eq_zero.1 hw]
+  · field_simp
 
--- Reduces an integral against a threshold activation over [0, W] to an integral over [0, c]
 private lemma setIntegral_thresholdActivation_eq_Icc {c W : ℝ}
     (hc_le : c ≤ W) (f : ℝ → ℝ) :
     (∫ b in Set.Icc (0 : ℝ) W, NeuralNetwork.threshold (c - b) * f b) =
@@ -686,65 +648,16 @@ private lemma barronCosineBump_sin_repr_neg {d : ℕ}
       NeuralNetwork.threshold (inner ℝ (-w) x - b) *
         (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) =
     barronCosineBump w θ x := by
-  have hw_pos : 0 < ‖w‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hw0)
-  set a := inner ℝ w x with ha_def
-  -- Cauchy-Schwarz: |a| ≤ ‖w‖ · ‖x‖ ≤ ‖w‖
-  have ha_bound : |a| ≤ ‖w‖ := by
-    calc
-      |a| ≤ ‖w‖ * ‖x‖ := abs_real_inner_le_norm w x
-      _ ≤ ‖w‖ * 1 := mul_le_mul_of_nonneg_left hx (norm_nonneg _)
-      _ = ‖w‖ := mul_one _
-  have ha_abs_range : -‖w‖ ≤ a ∧ a ≤ ‖w‖ := abs_le.mp ha_bound
-  have h_neg_a_nonneg : 0 ≤ -a := by linarith
-  have h_neg_a_le_norm : -a ≤ ‖w‖ := by linarith
-  have h_int1 : (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-      NeuralNetwork.threshold (a - b) * (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖)) = 0 :=
-    setIntegral_thresholdActivation_nonpos_eq_zero (by linarith) (norm_nonneg _) _
-  have h_inner_neg : inner ℝ (-w) x = -a := by rw [inner_neg_left, ha_def]
-  have h_int2 : (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-      NeuralNetwork.threshold (inner ℝ (-w) x - b) * (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) =
-      ∫ b in Set.Icc (0 : ℝ) (-a), (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖) := by
-    rw [h_inner_neg]
-    exact setIntegral_thresholdActivation_eq_Icc h_neg_a_le_norm _
-  have h_ftc : ∫ b in Set.Icc (0 : ℝ) (-a), (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖) =
-      (Real.cos (2 * π * a + 2 * π * θ) - Real.cos (2 * π * θ)) / (2 * π * ‖w‖) := by
-    have h_ftc_raw := integral_sin_bump_ftc (-a) (-(2 * π * θ)) ‖w‖ hw0 h_neg_a_nonneg
-    have h_eq_LHS :
-        (fun b => -Real.sin (2 * π * b + -(2 * π * θ)) / ‖w‖) =
-          (fun b => -Real.sin (2 * π * b - 2 * π * θ) / ‖w‖) := by
-      rfl
-    have h_eq_RHS :
-        (Real.cos (2 * π * (-a) + -(2 * π * θ)) - Real.cos (-(2 * π * θ))) /
-            (2 * π * ‖w‖) =
-          (Real.cos (2 * π * a + 2 * π * θ) - Real.cos (2 * π * θ)) /
-            (2 * π * ‖w‖) := by
-      have h1 : 2 * π * (-a) + -(2 * π * θ) = -(2 * π * a + 2 * π * θ) := by ring
-      rw [h1, Real.cos_neg, Real.cos_neg]
-    rw [← h_eq_LHS, ← h_eq_RHS]
-    exact h_ftc_raw
-  have hgoal : (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-      NeuralNetwork.threshold (inner ℝ w x - b) * (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖)) +
-      (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-        NeuralNetwork.threshold (inner ℝ (-w) x - b) * (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) =
-      barronCosineBump w θ x := by
-    calc
-      (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-          NeuralNetwork.threshold (inner ℝ w x - b) * (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖)) +
-        (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-          NeuralNetwork.threshold (inner ℝ (-w) x - b) * (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖))
-      = (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-          NeuralNetwork.threshold (a - b) * (-Real.sin (2 * π * b + 2 * π * θ) / ‖w‖)) +
-        (∫ b in Set.Icc (0 : ℝ) ‖w‖,
-          NeuralNetwork.threshold (inner ℝ (-w) x - b) *
-            (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) := by
-        dsimp [a]
-      _ = (0 : ℝ) + (∫ b in Set.Icc (0 : ℝ) (-a), (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖)) := by
-        rw [h_int1, h_int2]
-      _ = ∫ b in Set.Icc (0 : ℝ) (-a), (-Real.sin (2 * π * b - 2 * π * θ) / ‖w‖) := by simp
-      _ = (Real.cos (2 * π * a + 2 * π * θ) - Real.cos (2 * π * θ)) / (2 * π * ‖w‖) := h_ftc
-      _ = barronCosineBump w θ x := by
-        rw [barronCosineBump, ite_eq_right hw0, ha_def]
-  exact hgoal
+  -- This is the case of a nonnegative inner product for the weight `-w` and the phase `-θ`.
+  have h := barronCosineBump_sin_repr_pos (-w) (-θ) x hx (by rwa [norm_neg])
+    (by rw [inner_neg_left]; linarith)
+  have hbump : barronCosineBump (-w) (-θ) x = barronCosineBump w θ x := by
+    have h₁ : 2 * π * -inner ℝ w x + -(2 * π * θ) =
+        -(2 * π * inner ℝ w x + 2 * π * θ) := by ring
+    have h₂ : 2 * π * -θ = -(2 * π * θ) := by ring
+    simp only [barronCosineBump_def, norm_neg, inner_neg_left, h₁, h₂, Real.cos_neg]
+  simp only [hbump, norm_neg, neg_neg, mul_neg, sub_neg_eq_add, ← sub_eq_add_neg] at h
+  exact (add_comm _ _).trans h
 
 -- A cosine bump can also be represented as an integral against a threshold activation
 -- using the fundamental theorem of calculus. This representation is independent of x
@@ -1035,15 +948,27 @@ theorem fourierTransform_gaussian {σ : ℝ} (hσ : 0 < σ) (w : EuclideanSpace 
     push_cast
     congr 2
     ring
-  rw [fourierTransform_eq_fourier, hf, fourier_eq']
-  simp only [smul_comm _ (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ)]
-  rw [integral_smul, ← fourier_eq', h, hb, finrank_euclideanSpace_fin, smul_eq_mul, ← mul_assoc,
-    show ((d : ℂ) / 2) = ((d / 2 : ℝ) : ℂ) by push_cast; rfl, ← Complex.ofReal_cpow hp.le,
-    ← Complex.ofReal_mul, ← Real.rpow_add hp, show -(d : ℝ) / 2 + d / 2 = 0 by ring,
-    Real.rpow_zero, Complex.ofReal_one, one_mul, Complex.ofReal_exp]
-  congr 1
-  push_cast
-  field_simp
+  have hcoef : (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ) *
+      ((2 * π * σ ^ 2 : ℝ) : ℂ) ^ ((d : ℂ) / 2) = 1 := by
+    have hd : (d : ℂ) / 2 = ((d / 2 : ℝ) : ℂ) := by push_cast; rfl
+    have he : -(d : ℝ) / 2 + d / 2 = 0 := by ring
+    rw [hd, ← Complex.ofReal_cpow hp.le, ← Complex.ofReal_mul, ← Real.rpow_add hp]
+    simp only [he, Real.rpow_zero, Complex.ofReal_one]
+  rw [hb, finrank_euclideanSpace_fin] at h
+  calc
+    fourierTransform (gaussian σ) w = (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ) *
+        FourierTransform.fourier (fun x : EuclideanSpace ℝ (Fin d) =>
+          cexp (-((1 / (2 * σ ^ 2) : ℝ) : ℂ) * (‖x‖ : ℂ) ^ 2)) w := by
+      rw [fourierTransform_eq_fourier, hf, fourier_eq']
+      simp only [smul_comm _ (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ)]
+      rw [integral_smul, ← fourier_eq', smul_eq_mul]
+    _ = cexp (-π ^ 2 * ‖w‖ ^ 2 / ((1 / (2 * σ ^ 2) : ℝ) : ℂ)) := by
+      rw [h, ← mul_assoc, hcoef, one_mul]
+    _ = (Real.exp (-(2 * π ^ 2 * σ ^ 2 * ‖w‖ ^ 2)) : ℝ) := by
+      rw [Complex.ofReal_exp]
+      congr 1
+      push_cast
+      field_simp
 
 /-- **The Barron norm of a Gaussian** (Section 3.2 of the notes; compare Barron 1993, Section IX,
 example 4). It is at most `√(2 π d) / (2 π σ²) ^ ((d + 1) / 2)`, hence at most `√(2 π d)` if
@@ -1071,8 +996,11 @@ theorem gaussian_barronNorm_bound {σ : ℝ} (hσ : 0 < σ) :
     ring
   have hsP : √(2 * π * σ ^ 2) = √(2 * π) * σ := by
     rw [Real.sqrt_mul (by positivity), Real.sqrt_sq hσ.le]
-  rw [hB, add_div, Real.rpow_add hp, ← Real.sqrt_eq_rpow, hsP, Real.sqrt_mul (by positivity),
-    le_div_iff₀ (by positivity)]
+  have hden : (2 * π * σ ^ 2) ^ ((d + 1 : ℝ) / 2) =
+      (2 * π * σ ^ 2) ^ ((d : ℝ) / 2) * (√(2 * π) * σ) := by
+    rw [add_div, Real.rpow_add hp, ← Real.sqrt_eq_rpow, hsP]
+  have hnum : √(2 * π * d) = √(2 * π) * √d := Real.sqrt_mul (by positivity) _
+  rw [hB, hden, hnum, le_div_iff₀ (by positivity)]
   rw [Real.norm_of_nonneg (by positivity), inv_mul_eq_div, div_eq_iff (by positivity),
     smul_eq_mul] at h
   calc _ = √(2 * π) * ∫ x, ‖x‖ ∂ProbabilityTheory.stdGaussian (EuclideanSpace ℝ (Fin d)) := by
