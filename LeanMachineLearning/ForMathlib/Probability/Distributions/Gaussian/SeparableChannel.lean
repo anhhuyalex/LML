@@ -113,12 +113,6 @@ theorem separableFreeEntropy_def (ν : Measure α) (a : K → ℝ) (u : K → α
       ∫ ξ, ∫ z, separableLogZ ν a u ξ z ∂Measure.pi (fun _ : K => gaussianReal 0 1) ∂ν :=
   (rfl)
 
-theorem integral_eval_pi_gaussianReal (k : K) :
-    ∫ ω : K → ℝ, ω k ∂(Measure.pi fun _ : K => gaussianReal 0 1) = 0 := by
-  rw [integral_comp_eval (μ := fun _ : K => gaussianReal 0 1) (i := k) (f := fun x : ℝ => x)
-    (by fun_prop)]
-  simp
-
 
 theorem measurable_separable_energy {u : K → α → ℝ} (hu : ∀ k, Measurable (u k)) (a : K → ℝ)
     (ξ : α) :
@@ -267,7 +261,7 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
     (B := B + 2 * B ^ 2) measurable_const hu (fun k => (measurable_const.mul (hu k)).sub
       (((hu k).pow_const 2).div_const 2)) (fun _ => by simp)
     (fun k x => (hub k x).trans (by linarith)) hDet (Z := fun k ω => ω k)
-    IsGaussian.hasGaussianLaw_id (fun k => integral_eval_pi_gaussianReal k) (s := a) (s' := a')
+    IsGaussian.hasGaussianLaw_id (fun k => integral_pi_gaussianReal_coord k) (s := a) (s' := a')
     (c := fun k r => a k r ^ 2) (c' := fun k r => 2 * a k r * a' k r) (t := t) (δ := 1)
     (C := |C| + 2 * |A| * |C|) one_pos (fun k r _ => ha k r)
     (fun k r _ => ((ha k r).pow 2).congr_deriv (by simp))
@@ -276,7 +270,7 @@ theorem hasDerivAt_integral_separableLogZ {u : K → α → ℝ} (hu : ∀ k, Me
   simp only [separableLogZ_def, separableSignal_energy_eq]
   refine hmain.congr_deriv ?_
   have hcov : ∀ k l, ∫ ω : K → ℝ, ω k * ω l ∂Pz = if k = l then 1 else 0 :=
-    integral_eval_mul_eval_pi_gaussianReal
+    integral_pi_gaussianReal_coord_mul
   have hmul : ∀ k ω, separableMean ν (fun k => a k t) u ξ ω k *
       separableMean ν (fun k => a k t) u ξ ω k =
       separableMean ν (fun k => a k t) u ξ ω k ^ 2 := fun k ω => (sq _).symm

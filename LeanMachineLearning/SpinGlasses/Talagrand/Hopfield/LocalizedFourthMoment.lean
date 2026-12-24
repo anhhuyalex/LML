@@ -174,7 +174,7 @@ theorem integral_sub_integral_pow_four_localizedGibbs_le [Fintype ι] {x : ι �
     {F : E → ℝ} {A : ℝ} (hA : 0 ≤ A) (hlip : ∀ y ∈ B, ∀ z ∈ B, |F y - F z| ≤ A * ‖y - z‖) :
     ∫ z, (F z - ∫ y, F y ∂localizedGibbs B β a h Finset.univ x) ^ 4
         ∂localizedGibbs B β a h Finset.univ x ≤ 4 * (16 * A ^ 2 / κ) ^ 2 := by
-  have key := (integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume) hB.measurableSet hB0
+  have key := (integral_sub_integral_pow_le_tilted_of_concaveOn (μ₀ := volume) hB0
     x (fun _ => h) (LinearMap.id) (fun _ => le_rfl) 0 le_rfl le_rfl hκ hconc
     (by simpa using integrableOn_exp_localizedGibbs hB) hA hlip 2).2
   simp only [zero_mul, inner_zero_left, add_zero, sub_zero] at key

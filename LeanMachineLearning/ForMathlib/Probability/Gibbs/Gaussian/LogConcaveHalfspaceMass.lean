@@ -214,8 +214,7 @@ theorem isProbabilityMeasure_and_exp_sq_tilted_restrict {C : Set E} {U : E → �
   constructor
   · simpa only [neg_neg] using isProbabilityMeasure_tilted_restrict hC0 hV'
   · intro f hf
-    have key := integral_exp_sq_sub_integral_le_four hU.1 isOpen_interior.measurableSet hC0
-      hV'
+    have key := integral_exp_sq_sub_integral_le_four hU.1 hC0 hV'
       (fun x hx y hy => hconc.midpoint_gap_le_neg hx hy) hκ (f := f) one_pos fun x _ y _ => by
         simpa [Real.dist_eq, dist_eq_norm] using hf.dist_le_mul x y
     simpa only [neg_neg, one_pow, mul_one] using key

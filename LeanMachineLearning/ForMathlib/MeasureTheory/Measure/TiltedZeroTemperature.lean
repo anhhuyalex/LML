@@ -17,7 +17,9 @@ temperature `β` is `μ.tilted (fun x => -(β * E x))`, with density `exp (-β E
 function `Z β = ∫ exp (-β E) ∂μ`. The mean energy is `⟨E⟩ β = (∫ E exp (-β E)) / Z β`
 (`integral_tilted`), and `⟨E⟩ β = -(d/dβ) log Z β`. Minimization is recovered in the limit
 `β → ∞`: the mean energy tends to the essential infimum `e₀` of `E`
-(`tendsto_integral_tilted_neg_mul_atTop`).
+(`tendsto_integral_tilted_neg_mul_atTop`). This is a case of a general statement: the average of an
+observable `g` tends to `c` if `g` is near `c` where `E` is near `e₀`
+(`tendsto_integral_tilted_neg_mul_of_forall_ae_norm_sub_le`).
 
 Assumptions: `E ≥ e₀` almost everywhere, every sublevel set `{E < e₀ + ε}` has positive
 measure, and `Z β₀ < ∞` for some `β₀`. There is no finiteness assumption on `μ` (Lebesgue measure
@@ -103,63 +105,143 @@ theorem measureReal_mul_exp_le_integral_exp {e : X → ℝ}
   exact (setIntegral_ge_of_const_le_real hs hμs (fun x hx => Real.exp_le_exp.2 (ha x hx))
     he.integrableOn).trans (setIntegral_le_integral he (ae_of_all _ fun _ => (Real.exp_pos _).le))
 
-/-- The case `β₀ ≥ 0` of `tendsto_integral_mul_exp_neg_div_integral_exp_neg`. -/
-private theorem tendsto_ratio_of_nonneg (hd0 : ∀ᵐ x ∂μ, 0 ≤ d x) (hdm : Measurable d)
-    (hβ₀ : 0 ≤ β₀) (hint : Integrable (fun x => Real.exp (-(β₀ * d x))) μ)
-    (hpos : ∀ ε > 0, 0 < μ {x | d x < ε}) :
-    Tendsto (fun β : ℝ => (∫ x, d x * Real.exp (-(β * d x)) ∂μ) /
-      ∫ x, Real.exp (-(β * d x)) ∂μ) atTop (𝓝 0) := by
-  have hZ : ∀ β, β₀ ≤ β → Integrable (fun x => Real.exp (-(β * d x))) μ := fun β hβ =>
-    integrable_exp_neg_mul_of_le hd0 hdm.aemeasurable hint hβ
-  refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
-  · filter_upwards [eventually_ge_atTop β₀] with β hβ
-    refine lt_of_lt_of_le ha (div_nonneg (integral_nonneg_of_ae ?_)
-      (integral_nonneg fun x => (Real.exp_pos _).le))
-    filter_upwards [hd0] with x hx
-    exact mul_nonneg hx (Real.exp_pos _).le
-  · set ε : ℝ := a / 2 with hε
-    have hε0 : 0 < ε := half_pos ha
-    set S : Set X := {x | d x < ε / 2} with hS
-    have hSfin : μ S < ⊤ := measure_lt_top_sublevel hβ₀ hint (ε / 2)
-    set mS : ℝ := μ.real S with hmS
-    have hmS0 : 0 < mS := ENNReal.toReal_pos (hpos (ε / 2) (half_pos hε0)).ne' hSfin.ne
-    set K : ℝ := Real.exp ((β₀ + 1) * ε) * (∫ x, Real.exp (-(β₀ * d x)) ∂μ) / mS with hK
-    have hKt : Tendsto (fun β : ℝ => K * Real.exp (-(β * (ε / 2)))) atTop (𝓝 0) := by
-      have h1 : Tendsto (fun β : ℝ => -(β * (ε / 2))) atTop atBot :=
-        tendsto_neg_atTop_atBot.comp (tendsto_id.atTop_mul_const (half_pos hε0))
-      simpa using (Real.tendsto_exp_atBot.comp h1).const_mul K
-    filter_upwards [hKt.eventually (gt_mem_nhds hε0), eventually_ge_atTop (β₀ + 1)] with β hβK hβ
-    have hZb := hZ β (by linarith)
-    -- numerator
-    have hNle : ∫ x, d x * Real.exp (-(β * d x)) ∂μ ≤
-        ε * ∫ x, Real.exp (-(β * d x)) ∂μ +
-          Real.exp (-((β - β₀ - 1) * ε)) * ∫ x, Real.exp (-(β₀ * d x)) ∂μ := by
-      rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hZb.const_mul _)
-        (hint.const_mul _)]
-      refine integral_mono_of_nonneg ?_ ((hZb.const_mul _).add (hint.const_mul _)) ?_
-      · filter_upwards [hd0] with x hx
-        exact mul_nonneg hx (Real.exp_pos _).le
-      · exact ae_of_all _ fun x => mul_exp_neg_mul_le hε0 hβ
-    -- denominator
-    have hZlow : mS * Real.exp (-(β * (ε / 2))) ≤ ∫ x, Real.exp (-(β * d x)) ∂μ :=
-      measureReal_mul_exp_le_integral_exp hZb (measurableSet_lt hdm measurable_const) hSfin.ne
-        fun x hx => neg_le_neg (mul_le_mul_of_nonneg_left (le_of_lt hx) (by linarith))
-    have hZb0 : 0 < ∫ x, Real.exp (-(β * d x)) ∂μ :=
-      lt_of_lt_of_le (by positivity) hZlow
-    rw [div_lt_iff₀ hZb0]
-    have hexp : Real.exp (-((β - β₀ - 1) * ε)) * (∫ x, Real.exp (-(β₀ * d x)) ∂μ) ≤
-        K * Real.exp (-(β * (ε / 2))) * ∫ x, Real.exp (-(β * d x)) ∂μ := by
-      have h1 : Real.exp (-((β - β₀ - 1) * ε)) * (∫ x, Real.exp (-(β₀ * d x)) ∂μ) =
-          K * Real.exp (-(β * (ε / 2))) * (mS * Real.exp (-(β * (ε / 2)))) := by
-        have hE : Real.exp (-((β - β₀ - 1) * ε)) = Real.exp ((β₀ + 1) * ε) *
-            Real.exp (-(β * (ε / 2))) * Real.exp (-(β * (ε / 2))) := by
-          rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
-        rw [hK, hE]
-        field_simp
-      rw [h1]
-      exact mul_le_mul_of_nonneg_left hZlow (by positivity)
-    nlinarith [mul_lt_mul_of_pos_right hβK hZb0]
+variable {E : X → ℝ} {e₀ : ℝ}
 
+/-- Shifting the cost by `e₀` multiplies the Boltzmann weight by the constant `exp (-(β e₀))`. -/
+theorem integral_exp_neg_mul_eq_mul_shift (β : ℝ) :
+    ∫ x, Real.exp (-(β * E x)) ∂μ =
+      Real.exp (-(β * e₀)) * ∫ x, Real.exp (-(β * (E x - e₀))) ∂μ := by
+  rw [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun x => ?_)
+  change Real.exp (-(β * E x)) = Real.exp (-(β * e₀)) * Real.exp (-(β * (E x - e₀)))
+  rw [← Real.exp_add]; congr 1; ring
+
+/-- The partition function of the shifted cost `E - e₀` is integrable at `β₀` when that of `E`
+is. -/
+theorem integrable_exp_neg_mul_shift
+    (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ) :
+    Integrable (fun x => Real.exp (-(β₀ * (E x - e₀)))) μ := by
+  refine (hint.mul_const (Real.exp (β₀ * e₀))).congr (ae_of_all _ fun x => ?_)
+  simp only [← Real.exp_add]; congr 1; ring
+
+omit [MeasurableSpace X] in
+/-- Sublevel sets `{E < e₀ + ε}` and `{E - e₀ < ε}` coincide. -/
+theorem setOf_sub_lt_eq_setOf_lt_add (ε : ℝ) :
+    {x | E x - e₀ < ε} = {x | E x < e₀ + ε} := by
+  ext x; simp only [Set.mem_ofPred_eq]; constructor <;> intro h <;> linarith
+
+/-- The partition function of `E` is integrable at every `β ≥ β₀` when it is at `β₀` and `E ≥ e₀`
+almost everywhere. -/
+theorem integrable_exp_neg_mul_of_le_of_ae_ge (hEm : AEMeasurable E μ) (hE : ∀ᵐ x ∂μ, e₀ ≤ E x)
+    (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ) {β : ℝ} (hβ : β₀ ≤ β) :
+    Integrable (fun x => Real.exp (-(β * E x))) μ := by
+  have hd0 : ∀ᵐ x ∂μ, 0 ≤ E x - e₀ := by filter_upwards [hE] with x hx; linarith
+  refine ((integrable_exp_neg_mul_of_le hd0 (hEm.sub_const e₀)
+    (integrable_exp_neg_mul_shift (e₀ := e₀) hint) hβ).const_mul (Real.exp (-(β * e₀)))).congr
+    (ae_of_all _ fun x => ?_)
+  change Real.exp (-(β * e₀)) * Real.exp (-(β * (E x - e₀))) = Real.exp (-(β * E x))
+  rw [← Real.exp_add]; congr 1; ring
+
+/-- At low temperature, every level above the essential infimum of the energy has a weight which
+is small compared with the partition function: `exp (-β (e₀ + δ)) / ∫ exp (-β E) → 0`. -/
+theorem tendsto_exp_neg_mul_div_integral_exp_neg_mul (hEm : Measurable E)
+    (hE : ∀ᵐ x ∂μ, e₀ ≤ E x) (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ)
+    (hlow : ∀ ε > 0, 0 < μ {x | E x < e₀ + ε}) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun β : ℝ => Real.exp (-(β * (e₀ + δ))) / ∫ x, Real.exp (-(β * E x)) ∂μ)
+      atTop (𝓝 0) := by
+  have hZ {β : ℝ} (hβ : β₀ ≤ β) :=
+    integrable_exp_neg_mul_of_le_of_ae_ge hEm.aemeasurable hE hint hβ
+  have hfin : μ {x | E x < e₀ + δ / 2} ≠ ⊤ :=
+    (measure_lt_top_sublevel (le_max_right β₀ 0) (hZ (le_max_left β₀ 0)) _).ne
+  have hm : 0 < μ.real {x | E x < e₀ + δ / 2} :=
+    ENNReal.toReal_pos (hlow _ (half_pos hδ)).ne' hfin
+  have hlim : Tendsto (fun β : ℝ => (μ.real {x | E x < e₀ + δ / 2})⁻¹ *
+      Real.exp (-(β * (δ / 2)))) atTop (𝓝 0) := by
+    simpa only [mul_zero, Function.comp_def, id_eq] using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_id.atTop_mul_const (half_pos hδ))).const_mul (μ.real {x | E x < e₀ + δ / 2})⁻¹
+  refine squeeze_zero' (.of_forall fun β => by positivity) ?_ hlim
+  filter_upwards [eventually_ge_atTop (max β₀ 0)] with β hβ
+  have h := measureReal_mul_exp_le_integral_exp (hZ ((le_max_left _ _).trans hβ))
+    (measurableSet_lt hEm measurable_const) hfin fun x hx =>
+      neg_le_neg (mul_le_mul_of_nonneg_left (le_of_lt hx) ((le_max_right _ _).trans hβ))
+  refine (div_le_div_of_nonneg_left (Real.exp_pos _).le (by positivity) h).trans_eq ?_
+  rw [div_mul_eq_div_div_swap, ← Real.exp_sub, div_eq_inv_mul]
+  ring_nf
+
+/-- If `‖y‖ ≤ ε` where the energy `e` is below `a`, then at the inverse temperatures `β ≥ β₀` the
+vector `exp (-β e) • y` is small compared with `exp (-β e)` up to an error with the weight
+`exp (-β₀ e)`. -/
+private theorem norm_exp_neg_mul_smul_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {β e a ε : ℝ} {y : G} (hβ : β₀ ≤ β) (hε : 0 ≤ ε) (h : e < a → ‖y‖ ≤ ε) :
+    ‖Real.exp (-(β * e)) • y‖ ≤ ε * Real.exp (-(β * e)) +
+      Real.exp (-((β - β₀) * a)) * ‖Real.exp (-(β₀ * e)) • y‖ := by
+  simp only [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  rcases lt_or_ge e a with he | he
+  · refine (mul_le_mul_of_nonneg_left (h he) (Real.exp_pos _).le).trans ?_
+    rw [mul_comm]
+    exact le_add_of_nonneg_right (by positivity)
+  · rw [← mul_assoc, ← Real.exp_add]
+    refine le_add_of_nonneg_of_le (by positivity) (mul_le_mul_of_nonneg_right
+      (Real.exp_le_exp.2 ?_) (norm_nonneg _))
+    linarith only [mul_le_mul_of_nonneg_left he (sub_nonneg.2 hβ)]
+
+/-- **Zero-temperature limit of the average of an observable.** Let `E ≥ e₀` almost everywhere,
+such that every sublevel set `{E < e₀ + ε}` has positive measure, and suppose that `exp (-β₀ E)` and
+`exp (-β₀ E) • g` are integrable for some `β₀`. If `g` is near `c` almost everywhere where the
+energy is near `e₀`, then the average of `g` under `μ.tilted (-β E)` tends to `c` as `β → ∞`. There
+is no topology on the space, and `g` may be unbounded. -/
+theorem tendsto_integral_tilted_neg_mul_of_forall_ae_norm_sub_le {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] {g : X → G} {c : G}
+    (hEm : Measurable E) (hE : ∀ᵐ x ∂μ, e₀ ≤ E x)
+    (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ)
+    (hlow : ∀ ε > 0, 0 < μ {x | E x < e₀ + ε})
+    (hg : Integrable (fun x => Real.exp (-(β₀ * E x)) • g x) μ)
+    (hgc : ∀ ε > 0, ∃ δ > 0, ∀ᵐ x ∂μ, E x < e₀ + δ → ‖g x - c‖ ≤ ε) :
+    Tendsto (fun β : ℝ => ∫ x, g x ∂(μ.tilted fun x => -(β * E x))) atTop (𝓝 c) := by
+  have : NeZero μ := ⟨fun h => by simpa [h] using hlow 1 one_pos⟩
+  have hgi : Integrable (fun x => Real.exp (-(β₀ * E x)) • (g x - c)) μ := by
+    simp only [smul_sub]
+    exact hg.sub (hint.smul_const c)
+  have hgm : AEStronglyMeasurable (fun x => g x - c) μ := by
+    refine ((by fun_prop : AEStronglyMeasurable (fun x => Real.exp (β₀ * E x)) μ).smul
+      hgi.aestronglyMeasurable).congr (ae_of_all _ fun x => ?_)
+    simp only [Pi.smul_apply', smul_smul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_smul]
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine tendsto_order.2 ⟨fun a ha => .of_forall fun β => ha.trans_le (norm_nonneg _),
+    fun a ha => ?_⟩
+  obtain ⟨δ, hδ, h⟩ := hgc (a / 2) (half_pos ha)
+  have hlim := (tendsto_exp_neg_mul_div_integral_exp_neg_mul hEm hE hint hlow hδ).const_mul
+    (Real.exp (β₀ * (e₀ + δ)) * ∫ x, ‖Real.exp (-(β₀ * E x)) • (g x - c)‖ ∂μ)
+  rw [mul_zero] at hlim
+  filter_upwards [hlim.eventually (gt_mem_nhds (half_pos ha)), eventually_ge_atTop β₀] with β h1 hβ
+  have hZ := integrable_exp_neg_mul_of_le_of_ae_ge hEm.aemeasurable hE hint hβ
+  have hZ0 := integral_exp_pos hZ
+  have hb := (hZ.const_mul (a / 2)).add (hgi.norm.const_mul (Real.exp (-((β - β₀) * (e₀ + δ)))))
+  have hpt := h.mono fun x hx => norm_exp_neg_mul_smul_le hβ (half_pos ha).le hx
+  have hi : Integrable (fun x => Real.exp (-(β * E x)) • (g x - c)) μ :=
+    hb.mono' ((by fun_prop : AEStronglyMeasurable (fun x => Real.exp (-(β * E x))) μ).smul hgm)
+      hpt
+  have : IsProbabilityMeasure (μ.tilted fun x => -(β * E x)) := isProbabilityMeasure_tilted hZ
+  have hit := (integrable_tilted_iff hZ _).2 hi
+  have hgt : Integrable g (μ.tilted fun x => -(β * E x)) :=
+    (hit.add (integrable_const c)).congr (ae_of_all _ fun x => sub_add_cancel (g x) c)
+  have hsub : ∫ x, g x ∂(μ.tilted fun x => -(β * E x)) - c =
+      ∫ x, (g x - c) ∂(μ.tilted fun x => -(β * E x)) := by
+    rw [integral_sub hgt (integrable_const c), integral_const, probReal_univ, one_smul]
+  rw [hsub, integral_tilted]
+  simp only [div_eq_inv_mul, mul_smul, integral_smul]
+  rw [norm_smul, norm_inv, Real.norm_of_nonneg hZ0.le, inv_mul_lt_iff₀ hZ0]
+  have h2 := norm_integral_le_of_norm_le hb hpt
+  simp only [Pi.add_apply] at h2
+  rw [integral_add (hZ.const_mul _) (hgi.norm.const_mul _), integral_const_mul,
+    integral_const_mul] at h2
+  rw [mul_div_assoc', div_lt_iff₀ hZ0] at h1
+  have he : Real.exp (-((β - β₀) * (e₀ + δ))) =
+      Real.exp (β₀ * (e₀ + δ)) * Real.exp (-(β * (e₀ + δ))) := by
+    rw [← Real.exp_add]
+    ring_nf
+  rw [he] at h2
+  linarith only [h1, h2]
 /-- **The Boltzmann mean of a nonnegative cost tends to `0`.** If `d ≥ 0` a.e., `∫ exp (-β₀ d) < ∞`
 for some `β₀` and every set `{d < ε}` has positive measure, then
 `(∫ d e^{-β d}) / (∫ e^{-β d}) → 0` as `β → ∞`. -/
@@ -167,9 +249,62 @@ theorem tendsto_integral_mul_exp_neg_div_integral_exp_neg (hd0 : ∀ᵐ x ∂μ,
     (hdm : Measurable d) (hint : Integrable (fun x => Real.exp (-(β₀ * d x))) μ)
     (hpos : ∀ ε > 0, 0 < μ {x | d x < ε}) :
     Tendsto (fun β : ℝ => (∫ x, d x * Real.exp (-(β * d x)) ∂μ) /
-      ∫ x, Real.exp (-(β * d x)) ∂μ) atTop (𝓝 0) :=
-  tendsto_ratio_of_nonneg hd0 hdm (le_max_right β₀ 0)
-    (integrable_exp_neg_mul_of_le hd0 hdm.aemeasurable hint (le_max_left β₀ 0)) hpos
+      ∫ x, Real.exp (-(β * d x)) ∂μ) atTop (𝓝 0) := by
+  have hlow : ∀ ε > 0, 0 < μ {x | d x < 0 + ε} := by simpa only [zero_add] using hpos
+  have h := tendsto_integral_tilted_neg_mul_of_forall_ae_norm_sub_le (g := d) (c := 0) hdm hd0
+    (integrable_exp_neg_mul_of_le hd0 hdm.aemeasurable hint (by linarith : β₀ ≤ β₀ + 1)) hlow
+    (by simpa only [smul_eq_mul, mul_comm] using
+      integrable_mul_exp_neg_mul_of_add_one_le hd0 hdm.aemeasurable hint le_rfl)
+    fun ε hε => ⟨ε, hε, hd0.mono fun x hx h => by
+      rw [sub_zero, Real.norm_of_nonneg hx]
+      linarith only [h]⟩
+  refine h.congr fun β => ?_
+  rw [integral_tilted, ← integral_div]
+  exact integral_congr_ae (ae_of_all _ fun x => by simp only [smul_eq_mul]; ring)
+
+/-- **Zero-temperature limit of the mean energy.** Let `E` be measurable with `E ≥ e₀` almost
+everywhere, such that every sublevel set `{E < e₀ + ε}` has positive measure (so `e₀` is the
+essential infimum of `E`), and `∫ exp (-β₀ E) < ∞` for some `β₀`. Then the mean energy under the
+Boltzmann measure `μ.tilted (-β E)` tends to `e₀` as `β → ∞`. -/
+theorem tendsto_integral_tilted_neg_mul_atTop (hEm : Measurable E) (hE : ∀ᵐ x ∂μ, e₀ ≤ E x)
+    (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ)
+    (hlow : ∀ ε > 0, 0 < μ {x | E x < e₀ + ε}) :
+    Tendsto (fun β : ℝ => ∫ x, E x ∂(μ.tilted fun x => -(β * E x))) atTop (𝓝 e₀) := by
+  have hd0 : ∀ᵐ x ∂μ, 0 ≤ E x - e₀ := hE.mono fun x hx => sub_nonneg.2 hx
+  have hβ : β₀ ≤ β₀ + 1 := by linarith
+  refine tendsto_integral_tilted_neg_mul_of_forall_ae_norm_sub_le hEm hE
+    (integrable_exp_neg_mul_of_le_of_ae_ge hEm.aemeasurable hE hint hβ) hlow ?_
+    fun ε hε => ⟨ε, hε, hE.mono fun x hx h => ?_⟩
+  · -- `E exp (-β E)` is a combination of `(E - e₀) exp (-β (E - e₀))` and `exp (-β E)`
+    refine (((integrable_mul_exp_neg_mul_of_add_one_le hd0 (hEm.sub_const e₀).aemeasurable
+      (integrable_exp_neg_mul_shift hint) le_rfl).mul_const (Real.exp (-((β₀ + 1) * e₀)))).add
+      ((integrable_exp_neg_mul_of_le_of_ae_ge hEm.aemeasurable hE hint hβ).const_mul e₀)).congr
+      (ae_of_all _ fun x => ?_)
+    have h : Real.exp (-((β₀ + 1) * (E x - e₀))) * Real.exp (-((β₀ + 1) * e₀)) =
+        Real.exp (-((β₀ + 1) * E x)) := by
+      rw [← Real.exp_add]
+      ring_nf
+    simp only [Pi.add_apply, smul_eq_mul, mul_assoc, h]
+    ring
+  · rw [Real.norm_of_nonneg (sub_nonneg.2 hx)]
+    linarith only [h]
+
+/-- **Concentration at zero temperature.** Under the hypotheses of
+`tendsto_integral_tilted_neg_mul_atTop`, the Boltzmann measure `μ.tilted (-β E)` of the set
+`{E ≥ e₀ + δ}` tends to `0` as `β → ∞`, for every `δ > 0`. -/
+theorem tendsto_measureReal_tilted_neg_mul_setOf_add_le (hEm : Measurable E)
+    (hE : ∀ᵐ x ∂μ, e₀ ≤ E x)
+    (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ)
+    (hlow : ∀ ε > 0, 0 < μ {x | E x < e₀ + ε}) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun β : ℝ => (μ.tilted fun x => -(β * E x)).real {x | e₀ + δ ≤ E x}) atTop (𝓝 0) := by
+  have hm : MeasurableSet {x | e₀ + δ ≤ E x} := measurableSet_le measurable_const hEm
+  have h := tendsto_integral_tilted_neg_mul_of_forall_ae_norm_sub_le
+    (g := {x | e₀ + δ ≤ E x}.indicator (1 : X → ℝ)) (c := 0) hEm hE hint hlow
+    ((hint.indicator hm).congr (ae_of_all _ fun x => by simp [indicator_apply]))
+    fun ε hε => ⟨δ, hδ, ae_of_all _ fun x hx => by
+      rw [indicator_of_notMem (by simpa using hx), sub_zero, norm_zero]
+      exact hε.le⟩
+  simpa only [integral_indicator_one hm] using h
 
 /-- **The Boltzmann log-partition function of a nonnegative cost grows subexponentially.** If
 `d ≥ 0` a.e., `∫ exp (-β₀ d) < ∞` for some `β₀` and every set `{d < ε}` has positive measure, then
@@ -220,71 +355,6 @@ theorem tendsto_inv_mul_log_integral_exp_neg_mul_atTop_of_nonneg (hd0 : ∀ᵐ x
           mul_le_mul_of_nonneg_left hlogle (inv_nonneg.2 hβ0.le)
       _ < a := h1
 
-variable {E : X → ℝ} {e₀ : ℝ}
-
-/-- Shifting the cost by `e₀` multiplies the Boltzmann weight by the constant `exp (-(β e₀))`. -/
-theorem integral_exp_neg_mul_eq_mul_shift (β : ℝ) :
-    ∫ x, Real.exp (-(β * E x)) ∂μ =
-      Real.exp (-(β * e₀)) * ∫ x, Real.exp (-(β * (E x - e₀))) ∂μ := by
-  rw [← integral_const_mul]
-  refine integral_congr_ae (ae_of_all _ fun x => ?_)
-  change Real.exp (-(β * E x)) = Real.exp (-(β * e₀)) * Real.exp (-(β * (E x - e₀)))
-  rw [← Real.exp_add]; congr 1; ring
-
-/-- The partition function of the shifted cost `E - e₀` is integrable at `β₀` when that of `E`
-is. -/
-theorem integrable_exp_neg_mul_shift
-    (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ) :
-    Integrable (fun x => Real.exp (-(β₀ * (E x - e₀)))) μ := by
-  refine (hint.mul_const (Real.exp (β₀ * e₀))).congr (ae_of_all _ fun x => ?_)
-  simp only [← Real.exp_add]; congr 1; ring
-
-omit [MeasurableSpace X] in
-/-- Sublevel sets `{E < e₀ + ε}` and `{E - e₀ < ε}` coincide. -/
-theorem setOf_sub_lt_eq_setOf_lt_add (ε : ℝ) :
-    {x | E x - e₀ < ε} = {x | E x < e₀ + ε} := by
-  ext x; simp only [Set.mem_ofPred_eq]; constructor <;> intro h <;> linarith
-
-/-- **Zero-temperature limit of the mean energy.** Let `E` be measurable with `E ≥ e₀` almost
-everywhere, such that every sublevel set `{E < e₀ + ε}` has positive measure (so `e₀` is the
-essential infimum of `E`), and `∫ exp (-β₀ E) < ∞` for some `β₀`. Then the mean energy under the
-Boltzmann measure `μ.tilted (-β E)` tends to `e₀` as `β → ∞`. -/
-theorem tendsto_integral_tilted_neg_mul_atTop (hEm : Measurable E) (hE : ∀ᵐ x ∂μ, e₀ ≤ E x)
-    (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ)
-    (hlow : ∀ ε > 0, 0 < μ {x | E x < e₀ + ε}) :
-    Tendsto (fun β : ℝ => ∫ x, E x ∂(μ.tilted fun x => -(β * E x))) atTop (𝓝 e₀) := by
-  have : NeZero μ := ⟨fun h => by simpa [h] using hlow 1 one_pos⟩
-  set d : X → ℝ := fun x => E x - e₀ with hd
-  have hd0 : ∀ᵐ x ∂μ, 0 ≤ d x := by filter_upwards [hE] with x hx; simp only [hd]; linarith
-  have hdm : Measurable d := hEm.sub_const e₀
-  have hintd : Integrable (fun x => Real.exp (-(β₀ * d x))) μ := integrable_exp_neg_mul_shift hint
-  have hposd : ∀ ε > 0, 0 < μ {x | d x < ε} := fun ε hε => by
-    rw [hd, setOf_sub_lt_eq_setOf_lt_add]; exact hlow ε hε
-  have hlim := tendsto_integral_mul_exp_neg_div_integral_exp_neg hd0 hdm hintd hposd
-  have hlim' := (tendsto_const_nhds (x := e₀)).add hlim
-  rw [add_zero] at hlim'
-  refine hlim'.congr' ?_
-  filter_upwards [eventually_ge_atTop (max (β₀ + 1) β₀)] with β hβ
-  have hβ1 : β₀ + 1 ≤ β := le_trans (le_max_left _ _) hβ
-  have hZd := integrable_exp_neg_mul_of_le hd0 hdm.aemeasurable hintd (by linarith : β₀ ≤ β)
-  have hNd := integrable_mul_exp_neg_mul_of_add_one_le hd0 hdm.aemeasurable hintd hβ1
-  have hZdpos : 0 < ∫ x, Real.exp (-(β * d x)) ∂μ := integral_exp_pos hZd
-  have hexp : ∀ x, Real.exp (-(β * E x)) = Real.exp (-(β * e₀)) * Real.exp (-(β * d x)) :=
-    fun x => by rw [← Real.exp_add]; congr 1; simp only [hd]; ring
-  have hZ : ∫ x, Real.exp (-(β * E x)) ∂μ =
-      Real.exp (-(β * e₀)) * ∫ x, Real.exp (-(β * d x)) ∂μ := integral_exp_neg_mul_eq_mul_shift β
-  rw [integral_tilted]
-  have hnum : ∫ x, (Real.exp (-(β * E x)) / ∫ x, Real.exp (-(β * E x)) ∂μ) • E x ∂μ =
-      (Real.exp (-(β * e₀)) * ∫ x, (e₀ * Real.exp (-(β * d x)) + d x * Real.exp (-(β * d x)))
-        ∂μ) / (Real.exp (-(β * e₀)) * ∫ x, Real.exp (-(β * d x)) ∂μ) := by
-    rw [← hZ, ← integral_const_mul, ← integral_div]
-    refine integral_congr_ae (ae_of_all _ fun x => ?_)
-    simp only [smul_eq_mul, hexp, hd]
-    field_simp
-    ring
-  rw [hnum, integral_add (hZd.const_mul e₀) hNd, integral_const_mul,
-    mul_div_mul_left _ _ (Real.exp_pos _).ne', add_div, mul_div_cancel_right₀ _ hZdpos.ne']
-
 /-- **Logarithmic form of the Laplace principle** (the `β → ∞` limit of the free entropy). Under
 the hypotheses of `tendsto_integral_tilted_neg_mul_atTop`,
 `β⁻¹ log ∫ exp (-β E) → -e₀` as `β → ∞`. -/
@@ -307,59 +377,6 @@ theorem tendsto_inv_mul_log_integral_exp_neg_mul_atTop (hEm : Measurable E)
   rw [integral_exp_neg_mul_eq_mul_shift (E := E) (e₀ := e₀) β,
     Real.log_mul (Real.exp_pos _).ne' (integral_exp_pos hZd).ne', Real.log_exp]
   field_simp
-
-/-- The partition function of `E` is integrable at every `β ≥ β₀` when it is at `β₀` and `E ≥ e₀`
-almost everywhere. -/
-theorem integrable_exp_neg_mul_of_le_of_ae_ge (hEm : AEMeasurable E μ) (hE : ∀ᵐ x ∂μ, e₀ ≤ E x)
-    (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ) {β : ℝ} (hβ : β₀ ≤ β) :
-    Integrable (fun x => Real.exp (-(β * E x))) μ := by
-  have hd0 : ∀ᵐ x ∂μ, 0 ≤ E x - e₀ := by filter_upwards [hE] with x hx; linarith
-  refine ((integrable_exp_neg_mul_of_le hd0 (hEm.sub_const e₀)
-    (integrable_exp_neg_mul_shift (e₀ := e₀) hint) hβ).const_mul (Real.exp (-(β * e₀)))).congr
-    (ae_of_all _ fun x => ?_)
-  change Real.exp (-(β * e₀)) * Real.exp (-(β * (E x - e₀))) = Real.exp (-(β * E x))
-  rw [← Real.exp_add]; congr 1; ring
-
-/-- **Concentration at zero temperature.** Under the hypotheses of
-`tendsto_integral_tilted_neg_mul_atTop`, the Boltzmann measure `μ.tilted (-β E)` of the set
-`{E ≥ e₀ + δ}` tends to `0` as `β → ∞`, for every `δ > 0`. -/
-theorem tendsto_measureReal_tilted_neg_mul_setOf_add_le (hEm : Measurable E)
-    (hE : ∀ᵐ x ∂μ, e₀ ≤ E x)
-    (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ)
-    (hlow : ∀ ε > 0, 0 < μ {x | E x < e₀ + ε}) {δ : ℝ} (hδ : 0 < δ) :
-    Tendsto (fun β : ℝ => (μ.tilted fun x => -(β * E x)).real {x | e₀ + δ ≤ E x}) atTop (𝓝 0) := by
-  have hμ : NeZero μ := ⟨fun h => by simpa [h] using hlow 1 one_pos⟩
-  have h := ((tendsto_integral_tilted_neg_mul_atTop hEm hE hint hlow).sub_const e₀).div_const δ
-  rw [sub_self, zero_div] at h
-  refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ h
-  filter_upwards [eventually_ge_atTop (β₀ + 1)] with β hβ
-  have hexp := integrable_exp_neg_mul_of_le_of_ae_ge hEm.aemeasurable hE hint
-    (β := β) (by linarith)
-  have hprob : IsProbabilityMeasure (μ.tilted fun x => -(β * E x)) :=
-    isProbabilityMeasure_tilted hexp
-  have hac : ∀ᵐ x ∂(μ.tilted fun x => -(β * E x)), 0 ≤ E x - e₀ :=
-    (tilted_absolutelyContinuous μ _).ae_le (hE.mono fun x hx => sub_nonneg.2 hx)
-  have hi0 : Integrable (fun x => E x - e₀) (μ.tilted fun x => -(β * E x)) := by
-    rw [integrable_tilted_iff hexp]
-    have := integrable_mul_exp_neg_mul_of_add_one_le (μ := μ) (d := fun x => E x - e₀) (β₀ := β₀)
-      (hE.mono fun x hx => sub_nonneg.2 hx) (hEm.sub_const _).aemeasurable
-      (integrable_exp_neg_mul_shift hint) hβ
-    refine (this.mul_const (Real.exp (-(β * e₀)))).congr (ae_of_all _ fun x => ?_)
-    simp only [smul_eq_mul]
-    rw [mul_assoc, ← Real.exp_add, mul_comm]
-    congr 2; ring
-  have hm := mul_meas_ge_le_integral_of_nonneg hac hi0 δ
-  have hI : ∫ x, (E x - e₀) ∂(μ.tilted fun x => -(β * E x)) =
-      (∫ x, E x ∂(μ.tilted fun x => -(β * E x))) - e₀ := by
-    rw [integral_sub ((hi0.add (integrable_const e₀)).congr (ae_of_all _ fun x => by simp))
-      (integrable_const _)]
-    simp
-  rw [hI] at hm
-  rw [le_div_iff₀ hδ, mul_comm]
-  refine (le_of_eq ?_).trans hm
-  congr 3
-  ext x
-  exact le_sub_iff_add_le'.symm
 
 /-- A real inequality for the domination in `hasDerivAt_log_integral_exp_neg_mul`: if `x ≥ e₀`,
 `β₀ < γ < r` and `|r| ≤ R`, then

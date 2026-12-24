@@ -37,6 +37,8 @@ number of samples `n > 0` is real.
 
 ## Main results
 
+* `MeasureTheory.tendsto_ofReal_integral_div_add_nhdsGT_zero`: the degrees of freedom tend to the
+  number of nonzero eigenvalues as the regularization tends to `0`.
 * `MeasureTheory.integral_div_add_add_div_eq_iff`: a number `ν > 0` solves the equation exactly when
   it is the effective regularization.
 * `MeasureTheory.effectiveRegularization_pos_iff`,
@@ -50,6 +52,8 @@ number of samples `n > 0` is real.
   `MeasureTheory.tendsto_effectiveRegularization_nhdsGT_zero` is the ridgeless limit.
 * `MeasureTheory.div_le_effectiveRegularization`, `MeasureTheory.effectiveRegularization_le_div`,
   `MeasureTheory.mul_sub_one_le_effectiveRegularization`: bounds for a general spectrum.
+* `MeasureTheory.div_effectiveRegularization_le_sub_integral_sq`: the second degrees of freedom are
+  at most `n - lam / κ`.
 * `MeasureTheory.effectiveRegularization_count_mem_Icc`: if `ξ k` is comparable to `(k + 1) ^ (-a)`,
   `a > 1`, then `κ` is comparable to `lam / n + n ^ (-a)`. The upper bound uses only the upper bound
   on `ξ`, and the lower bound uses only a lower bound on the first `2 n` eigenvalues.
@@ -224,18 +228,41 @@ private theorem lintegral_indicator_support (hm : AEMeasurable ξ μ) :
 
 /-- The degrees of freedom are at most the measure of the support of `ξ`. -/
 theorem ofReal_integral_div_add_le (hξ : 0 ≤ᵐ[μ] ξ)
-    (hint : Integrable (fun x => ξ x / (ξ x + 1)) μ) (hν : 0 < ν) :
+    (hint : Integrable (fun x => ξ x / (ξ x + 1)) μ) (hν : 0 ≤ ν) :
     ENNReal.ofReal (∫ x, ξ x / (ξ x + ν) ∂μ) ≤ μ (Function.support ξ) := by
-  rw [ofReal_integral_eq_lintegral_ofReal (integrable_div_add_of_pos hξ hint hν)
-      (by filter_upwards [hξ] with x hx using div_nonneg hx (add_nonneg hx hν.le)),
-    ← lintegral_indicator_support (aemeasurable_of_integrable_div_add_one hξ hint)]
-  refine lintegral_mono_ae ?_
+  by_cases hi : Integrable (fun x => ξ x / (ξ x + ν)) μ
+  · rw [ofReal_integral_eq_lintegral_ofReal hi
+        (by filter_upwards [hξ] with x hx using div_nonneg hx (add_nonneg hx hν)),
+      ← lintegral_indicator_support (aemeasurable_of_integrable_div_add_one hξ hint)]
+    refine lintegral_mono_ae ?_
+    filter_upwards [hξ] with x hx
+    have hx' : 0 ≤ ξ x := hx
+    by_cases h0 : ξ x = 0
+    · simp [h0]
+    · rw [indicator_of_mem h0, Pi.one_apply, ENNReal.ofReal_le_one]
+      exact div_le_one_of_le₀ (le_add_of_nonneg_right hν) (add_nonneg hx' hν)
+  · simp [integral_undef hi]
+
+/-- The degrees of freedom are positive exactly when `ξ` does not vanish almost everywhere. -/
+theorem integral_div_add_pos_iff (hξ : 0 ≤ᵐ[μ] ξ)
+    (hint : Integrable (fun x => ξ x / (ξ x + 1)) μ) (hν : 0 < ν) :
+    0 < ∫ x, ξ x / (ξ x + ν) ∂μ ↔ 0 < μ (Function.support ξ) := by
+  rw [integral_pos_iff_support_of_nonneg_ae
+    (by filter_upwards [hξ] with x hx using div_nonneg hx (add_nonneg hx hν.le))
+    (integrable_div_add_of_pos hξ hint hν)]
+  refine iff_of_eq (congrArg (0 < ·) (measure_congr ?_))
   filter_upwards [hξ] with x hx
-  have hx' : 0 ≤ ξ x := hx
-  by_cases h0 : ξ x = 0
-  · simp [h0]
-  · rw [indicator_of_mem h0, Pi.one_apply, ENNReal.ofReal_le_one, div_le_one (by positivity)]
-    linarith
+  have hx' : ξ x + ν ≠ 0 := (add_pos_of_nonneg_of_pos hx hν).ne'
+  simp [hx']
+
+/-- The second degrees of freedom `∫ (ξ / (ξ + ν)) ^ 2 dμ` are at most the first. -/
+theorem integral_sq_div_add_le (hξ : 0 ≤ᵐ[μ] ξ) (hν : 0 ≤ ν)
+    (hint : Integrable (fun x => ξ x / (ξ x + ν)) μ) :
+    ∫ x, (ξ x / (ξ x + ν)) ^ 2 ∂μ ≤ ∫ x, ξ x / (ξ x + ν) ∂μ := by
+  refine integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _) hint ?_
+  filter_upwards [hξ] with x hx
+  exact pow_le_of_le_one (div_nonneg hx (add_nonneg hx hν))
+    (div_le_one_of_le₀ (le_add_of_nonneg_right hν) (add_nonneg hx hν)) two_ne_zero
 
 /-- As the regularization tends to zero, the degrees of freedom exceed every number below the
 measure of the support of `ξ`, which may be infinite. -/
@@ -268,6 +295,33 @@ theorem exists_lt_integral_div_add (hξ : 0 ≤ᵐ[μ] ξ)
   rw [← ofReal_integral_eq_lintegral_ofReal (integrable_div_add_of_pos hξ hint hpos)
     (by filter_upwards [hξ] with x hx using div_nonneg hx (add_nonneg hx hpos.le))] at hk
   exact ⟨_, hpos, lt_of_not_ge fun h => hk.not_ge (ENNReal.ofReal_le_ofReal h)⟩
+
+/-- **The degrees of freedom at regularization zero.** As `ν` decreases to `0`, the degrees of
+freedom tend to the measure of the support of `ξ`, which may be infinite. -/
+theorem tendsto_ofReal_integral_div_add_nhdsGT_zero (hξ : 0 ≤ᵐ[μ] ξ)
+    (hint : Integrable (fun x => ξ x / (ξ x + 1)) μ) :
+    Tendsto (fun ν => ENNReal.ofReal (∫ x, ξ x / (ξ x + ν) ∂μ)) (𝓝[>] 0)
+      (𝓝 (μ (Function.support ξ))) := by
+  refine tendsto_order.2 ⟨fun a ha => ?_, fun a ha => ?_⟩
+  · have hle : ENNReal.ofReal a.toReal = a := ENNReal.ofReal_toReal ha.ne_top
+    obtain ⟨ν₀, hν₀, hlt⟩ := exists_lt_integral_div_add hξ hint (hle.symm ▸ ha)
+    filter_upwards [Ioo_mem_nhdsGT hν₀] with ν hν
+    rw [← hle]
+    exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ENNReal.toReal_nonneg).2
+      (hlt.trans_le (integral_div_add_le_integral_div_add hξ hint (EventuallyLE.refl _ _) hν.1
+        hν.2.le))
+  · filter_upwards [self_mem_nhdsWithin] with ν hν
+    exact (ofReal_integral_div_add_le hξ hint (le_of_lt hν)).trans_lt ha
+
+/-- The case of `tendsto_ofReal_integral_div_add_nhdsGT_zero` with finitely many nonzero
+eigenvalues, as a limit of real numbers. -/
+theorem tendsto_integral_div_add_nhdsGT_zero_of_support (hξ : 0 ≤ᵐ[μ] ξ)
+    (hint : Integrable (fun x => ξ x / (ξ x + 1)) μ) (hfin : μ (Function.support ξ) ≠ ∞) :
+    Tendsto (fun ν => ∫ x, ξ x / (ξ x + ν) ∂μ) (𝓝[>] 0) (𝓝 (μ.real (Function.support ξ))) := by
+  refine ((ENNReal.tendsto_toReal hfin).comp
+    (tendsto_ofReal_integral_div_add_nhdsGT_zero hξ hint)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with ν hν
+  exact ENNReal.toReal_ofReal (integral_div_add_nonneg hξ hν)
 
 /-! ### The effective regularization -/
 
@@ -364,7 +418,7 @@ theorem effectiveRegularization_pos_iff (hξ : 0 ≤ᵐ[μ] ξ)
     refine (half_lt_self h).not_ge ((effectiveRegularization_le_iff hξ hint hn le_rfl h2).2 ?_)
     rw [zero_div, add_zero]
     exact (ENNReal.ofReal_le_ofReal_iff hn.le).1
-      ((ofReal_integral_div_add_le hξ hint h2).trans hcon.2)
+      ((ofReal_integral_div_add_le hξ hint h2.le).trans hcon.2)
   · intro h
     obtain ⟨ν, hν, hlt⟩ : ∃ ν > 0, n < ∫ x, ξ x / (ξ x + ν) ∂μ + lam / ν := by
       rcases h with h | h
@@ -478,6 +532,18 @@ theorem div_le_effectiveRegularization (hξ : 0 ≤ᵐ[μ] ξ)
   have h := (effectiveRegularization_lt_iff hξ hint hn hlam hν0).1 hν
   rw [div_le_comm₀ hn hν0]
   linarith [integral_div_add_nonneg hξ hν0]
+
+/-- **The second degrees of freedom stay below the number of samples:** at the effective
+regularization `κ`, `n - ∫ (ξ / (ξ + κ)) ^ 2 dμ ≥ lam / κ`. The left side is the denominator in the
+asymptotic bias and variance of ridge regression, so it is positive for `lam > 0`. -/
+theorem div_effectiveRegularization_le_sub_integral_sq (hξ : 0 ≤ᵐ[μ] ξ)
+    (hint : Integrable (fun x => ξ x / (ξ x + 1)) μ) (hn : 0 < n) (hlam : 0 ≤ lam)
+    (hκ : 0 < effectiveRegularization μ ξ n lam) :
+    lam / effectiveRegularization μ ξ n lam ≤
+      n - ∫ x, (ξ x / (ξ x + effectiveRegularization μ ξ n lam)) ^ 2 ∂μ := by
+  have h1 := (integral_div_add_add_div_eq_iff hξ hint hn hlam hκ).2 rfl
+  have h2 := integral_sq_div_add_le hξ hκ.le (integrable_div_add_of_pos hξ hint hκ)
+  linarith
 
 /-- **Upper bound from a few large eigenvalues and the sum of the others.** If `B` has measure less
 than `n`, then `κ ≤ (lam + ∫_{Bᶜ} ξ dμ) / (n - μ B)`. For `B = ∅` this is

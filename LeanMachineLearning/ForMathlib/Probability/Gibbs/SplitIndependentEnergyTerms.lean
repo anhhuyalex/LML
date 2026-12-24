@@ -118,10 +118,9 @@ theorem integral_log_sum_exp_sum_split_sub {ι κ₁ κ₂ : Type*} [Fintype ι]
         ∂(Measure.pi fun _ : κ₂ => ρ) ∂((Measure.pi fun _ : κ₁ => ρ).prod τ) := by
   have hE₁ (s : S) : Integrable (fun b : (κ₁ → X) × T => ∑ a, u s (b.1 a) + H b.2 s)
       ((Measure.pi fun _ : κ₁ => ρ).prod τ) :=
-    ((integrable_finsetSum _ fun a _ => integrable_comp_eval (hu s)).comp_fst τ).add
-      ((hH s).comp_snd _)
+    ((integrable_sum_comp_eval fun _ => hu s).comp_fst τ).add ((hH s).comp_snd _)
   have hE₂ (s : S) : Integrable (fun x : κ₂ → X => ∑ a, u s (x a)) (Measure.pi fun _ => ρ) :=
-    integrable_finsetSum _ fun a _ => integrable_comp_eval (hu s)
+    integrable_sum_comp_eval fun _ => hu s
   have h := (integral_log_sum_exp_add_prod_eq (E := Unit) hE₁ fun x => hE₂ x.1).2
   simp only [Fintype.sum_prod_type, Finset.univ_unique, Finset.sum_singleton] at h
   have hΘ := measurePreserving_pi_sum_split_prod φ ρ τ

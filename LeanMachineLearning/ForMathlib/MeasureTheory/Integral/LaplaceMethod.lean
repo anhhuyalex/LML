@@ -404,7 +404,7 @@ theorem tendsto_setIntegral_exp_natCast_mul_div_exp_mul_sqrt_atTop {s : Set ℝ}
 theorem tendsto_setIntegral_exp_mul_smul_div_sqrt_atTop {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] {s : Set ℝ} (hs : MeasurableSet s)
     {f : ℝ → ℝ} {g : ℝ → E} {x₀ f'' β₀ : ℝ} (hfm : Measurable f)
-    (hgm : AEStronglyMeasurable g (volume.restrict s)) (hs_nhds : s ∈ 𝓝 x₀)
+    (hs_nhds : s ∈ 𝓝 x₀)
     (hg_cont : ContinuousAt g x₀)
     (hf_quad : (fun x : ℝ => f x - f x₀ - (f'' / 2) * (x - x₀) ^ 2) =o[𝓝 x₀]
       fun x : ℝ => (x - x₀) ^ 2)
@@ -433,7 +433,7 @@ theorem tendsto_setIntegral_exp_mul_smul_div_sqrt_atTop {E : Type*} [NormedAddCo
     Measure.interior_inter_support
       ⟨mem_interior_iff_mem_nhds.2 hs_nhds, by simp [Measure.support_eq_univ]⟩
   have hratio := tendsto_integral_exp_mul_smul_div_integral_exp_mul_atTop
-    (μ := volume.restrict s) hfm hgm hf_cont hg_cont hx₀ hsep_U hint_f hint_g
+    (μ := volume.restrict s) hfm hf_cont hg_cont hx₀ hsep_U hint_f hint_g
   have hsharp := tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop hs hfm hs_nhds hf_quad
     hf'' hsep hint_f
   have hmul := hsharp.smul hratio
@@ -456,7 +456,7 @@ unweighted asymptotic gives
 `(∫ x in s, g x exp (β f x)) / (exp (β f x₀) √(2π / (β (-f'')))) → g x₀`. -/
 theorem tendsto_setIntegral_mul_exp_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : MeasurableSet s)
     {f g : ℝ → ℝ} {x₀ f'' β₀ : ℝ} (hfm : Measurable f)
-    (hgm : AEStronglyMeasurable g (volume.restrict s)) (hs_nhds : s ∈ 𝓝 x₀)
+    (hs_nhds : s ∈ 𝓝 x₀)
     (hg_cont : ContinuousAt g x₀)
     (hf_quad : (fun x : ℝ => f x - f x₀ - (f'' / 2) * (x - x₀) ^ 2) =o[𝓝 x₀]
       fun x : ℝ => (x - x₀) ^ 2)
@@ -469,7 +469,7 @@ theorem tendsto_setIntegral_mul_exp_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : M
       atTop (𝓝 (g x₀)) := by
   have hint_g' : IntegrableOn (fun x => Real.exp (β₀ * f x) • g x) s := by
     simpa only [smul_eq_mul, mul_comm] using hint_g
-  refine (tendsto_setIntegral_exp_mul_smul_div_sqrt_atTop hs hfm hgm hs_nhds hg_cont hf_quad
+  refine (tendsto_setIntegral_exp_mul_smul_div_sqrt_atTop hs hfm hs_nhds hg_cont hf_quad
     hf'' hsep_U hint_f hint_g').congr fun β => ?_
   simp only [smul_eq_mul, div_eq_inv_mul, mul_comm (g _)]
 

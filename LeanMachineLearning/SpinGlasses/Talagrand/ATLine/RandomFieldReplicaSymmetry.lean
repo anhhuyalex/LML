@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.NormSubLe
 public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.EmpiricalFieldAverages
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.SiteFieldReplicaSymmetry
@@ -293,9 +294,9 @@ private theorem abs_integral_sub_integral_le {Ω Ω' : Type*} [MeasurableSpace �
     (hφ : MeasurePreserving φ P P') {f : Ω' → ℝ} {g b : Ω → ℝ} (hf : Integrable f P')
     (hg : Integrable g P) (hb : Integrable b P) (h : ∀ ω, |f (φ ω) - g ω| ≤ b ω) :
     |∫ ω, f ω ∂P' - ∫ ω, g ω ∂P| ≤ ∫ ω, b ω ∂P := by
-  rw [← hφ.integral_comp_of_aestronglyMeasurable hf.aestronglyMeasurable,
-    ← integral_sub (f := fun ω => f (φ ω)) (hφ.integrable_comp_of_integrable hf) hg]
-  exact norm_integral_le_of_norm_le (f := fun ω => f (φ ω) - g ω) hb (.of_forall h)
+  rw [← hφ.integral_comp_of_aestronglyMeasurable hf.aestronglyMeasurable]
+  exact norm_integral_sub_integral_le_of_norm_sub_le (hφ.integrable_comp_of_integrable hf) hg hb
+    (.of_forall h)
 
 /-- The mean free energy is Lipschitz in `β²` and in the field, with the `L¹` distance. -/
 private theorem abs_random_field_free_energy_sub_le (hν : Integrable (fun y => y) ν) {h' : ℝ → ℝ}
@@ -375,19 +376,6 @@ private theorem integral_map_prod_comp_eq {h' : ℝ → ℝ} (hm : Measurable h'
   (((hm.measurePreserving ν).prod (.id _)).integral_comp_of_aestronglyMeasurable
     (g := fun p : ℝ × ℝ => f (w * p.2 + p.1)) (by fun_prop)).symm
 
-/-- The overlap is positive if the field is not zero. -/
-private theorem pos_of_fixedPoint {β q : ℝ} (hν0 : ¬ ∀ᵐ y ∂ν, y = 0)
-    (hfix : ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(ν.prod (gaussianReal 0 1)) = q) :
-    0 < q := by
-  refine (hfix ▸ integral_nonneg fun _ => sq_nonneg _ : 0 ≤ q).lt_of_ne' fun h => hν0 ?_
-  subst h
-  simp only [Real.sqrt_zero, mul_zero, zero_mul, zero_add] at hfix
-  rw [integral_fun_fst (fun y => Real.tanh y ^ 2), probReal_univ, one_smul] at hfix
-  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun y => sq_nonneg _)
-    (integrable_tanh_sq _ (by fun_prop))).1 hfix] with y hy
-  exact Real.tanh_strictMono.injective ((pow_eq_zero_iff two_ne_zero |>.1 hy).trans
-    Real.tanh_zero.symm)
-
 private theorem tendsto_abs_nhdsGT_zero : Tendsto (fun ε : ℝ => |ε|) (𝓝[>] 0) (𝓝 0) := by
   simpa using (continuous_abs.tendsto (0 : ℝ)).mono_left nhdsWithin_le_nhds
 
@@ -412,7 +400,8 @@ private theorem eventually_random_field_sub_le_of_ae_eq_zero {β D : ℝ}
     obtain ⟨h1, h2⟩ := hopen ε hε
     simp only [Measure.map_const, measure_univ, one_smul] at h0 ⊢
     refine eventually_random_field_sub_le_of_lt_one (integrable_dirac (by simp)) h0
-      (pos_of_fixedPoint (β := β' ε) h0 ?_) ?_ ?_ hD <;> rw [integral_dirac_prod] <;> assumption
+      (fixedPoint_pos_of_not_ae_eq_zero (β := β' ε) h0 ?_) ?_ ?_ hD <;>
+      rw [integral_dirac_prod] <;> assumption
 
 /-- The absolute value of every field is increased by `ε`. -/
 private theorem abs_add_mul_sign (ε y : ℝ) (hε : 0 ≤ ε) :
@@ -559,7 +548,8 @@ theorem tendsto_sk_free_energy_random_field_of_almeidaThouless_le_one {β q : �
       ∫ p : ℝ × ℝ, Real.log (Real.cosh (β * √q * p.2 + p.1)) ∂(ν.prod (gaussianReal 0 1)) +
         β ^ 2 / 4 * (1 - q) ^ 2 - F̄[N; β; ν] ≤ D := by
     rcases hq.eq_or_lt with rfl | hq
-    · have h0 : ∀ᵐ y ∂ν, y = 0 := not_not.1 fun h => (pos_of_fixedPoint h hfix).ne rfl
+    · have h0 : ∀ᵐ y ∂ν, y = 0 := not_not.1 fun h =>
+        (fixedPoint_pos_of_not_ae_eq_zero h hfix).ne rfl
       refine eventually_random_field_sub_le_of_ae_eq_zero hν h0 ?_ hD
       refine le_of_eq_of_le ?_ hAT
       simp only [Real.sqrt_zero, mul_zero, zero_mul, zero_add]

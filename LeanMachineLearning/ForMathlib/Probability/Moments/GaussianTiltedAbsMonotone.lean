@@ -48,6 +48,14 @@ namespace ProbabilityTheory
 
 variable {A B W V V' : ℝ → ℝ} {s t x x' C : ℝ}
 
+/-- An exponential times a bounded measurable function of an affine image of the variable is
+integrable for every Gaussian law. -/
+theorem integrable_exp_mul_comp_affine_gaussianReal {m : ℝ} {v : NNReal} {A : ℝ → ℝ}
+    (hA : Measurable A) {C : ℝ} (hC : ∀ y, |A y| ≤ C) (w x a : ℝ) :
+    Integrable (fun y => Real.exp (a * y) * A (x + w * y)) (gaussianReal m v) :=
+  (integrable_exp_mul_gaussianReal a).mul_bdd (hA.comp (by fun_prop)).aestronglyMeasurable
+    (.of_forall fun y => hC _)
+
 /-- **The Gaussian mean around `x` as a mean around `0`,** with an exponential density. -/
 theorem integral_comp_add_mul_gaussianReal (B : ℝ → ℝ) (hs : s ≠ 0) (x : ℝ) :
     ∫ y, B (x + s * y) ∂gaussianReal 0 1 = Real.exp (-((x / s) ^ 2 / 2)) *

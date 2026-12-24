@@ -62,7 +62,7 @@ theorem ridge_selfConsistent_le_of_le_penalty (hμ : ∀ᵐ s ∂μ, 0 ≤ s) {�
     {l l' : ℝ} (hl : 0 < l) (hll : l ≤ l') : ν l ≤ ν l' := by
   rcases hll.eq_or_lt with rfl | h
   · exact le_rfl
-  exact (ridge_selfConsistent_lt_of_lt_penalty hμ (integrable_div_add_one hμ) hl h (hν _ hl)
+  exact (ridge_selfConsistent_lt_of_lt_penalty hμ (integrable_div_add_one hμ) hl.le h (hν _ hl)
     (hν _ (hl.trans h))
     (he _ hl) (he _ (hl.trans h))).le
 

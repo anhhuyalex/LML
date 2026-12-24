@@ -286,7 +286,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_moving_of_dominated
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
       simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using
         Finset.sum_le_sum (s := Finset.univ) (fun i _ => hEb r hr ω (σ i)))
-    (integrable_finsetSum _ fun i _ => integrable_comp_eval hb)
+    (integrable_sum_comp_eval fun _ => hb)
     (fun r hr ω σ => by
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
       rw [Finset.mul_sum]

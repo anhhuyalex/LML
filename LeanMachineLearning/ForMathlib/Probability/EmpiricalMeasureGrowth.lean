@@ -145,8 +145,7 @@ theorem tendstoWithGrowth_empirical_asymptoticallyLikely (hint : Integrable w ρ
   have hi' : (0 : ℝ) < n i := Nat.cast_pos.2 hi
   have hint' : Integrable (fun x : Fin (M i) → X => |∑ k, f (x k) - M i * ∫ x, f x ∂ρ|)
       (Measure.pi fun _ => ρ) :=
-    ((integrable_finsetSum _ fun k _ => integrable_comp_eval (μ := fun _ => ρ) hfi).sub
-      (integrable_const _)).abs
+    ((integrable_sum_comp_eval fun _ => hfi).sub (integrable_const _)).abs
   have hmarkov := (mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) hint'
     (ε / 2 * n i)).trans (hC' (M i))
   have h4 : b * ε / (4 * (α + 1)) * M i ≤ b * ε / 4 * n i := by

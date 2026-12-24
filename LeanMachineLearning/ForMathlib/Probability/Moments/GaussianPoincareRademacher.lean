@@ -73,17 +73,6 @@ theorem abs_sq_slope_sub_sq_deriv_le {f : ℝ → ℝ} (hf : Differentiable ℝ 
 
 section Rademacher
 
-/-- The Bernoulli law on the units with parameter `1 / 2` is the Rademacher law, in `ℝ`. -/
-private theorem map_coe_bernoulliMeasure_half :
-    Ber((1 : ℤˣ), -1, ⟨1 / 2, by norm_num, by norm_num⟩).map (fun u : ℤˣ => ((u : ℤ) : ℝ)) =
-      rademacherMeasure := by
-  rw [map_bernoulliMeasure, rademacherMeasure_eq, bernoulliMeasure_def, add_comm]
-  congr 2
-  · ext
-    norm_num
-  · simp
-  · simp
-
 /-- **Efron--Stein for the first `m + 1` signs of an infinite sequence** (Exercise 2.1, item 4,
 on one probability space): `Var f(a S_{m+1}) ≤ (m+1)/4 𝔼 (f(a S_m + a) - f(a S_m - a))²`. -/
 theorem variance_comp_sum_rademacherMeasure_le {f : ℝ → ℝ} (hf : Measurable f) (a : ℝ) (m : ℕ) :
@@ -93,18 +82,19 @@ theorem variance_comp_sum_rademacherMeasure_le {f : ℝ → ℝ} (hf : Measurabl
         f (a * ∑ k ∈ Finset.range m, ω k - a)) ^ 2
           ∂Measure.infinitePi fun _ : ℕ => rademacherMeasure := by
   have h := variance_comp_sum_pi_bernoulli_le (p := ⟨1 / 2, by norm_num, by norm_num⟩) f a m
-  have hmap (n : ℕ) : (Measure.pi fun _ : Fin n => Ber((1 : ℤˣ), -1,
-      ⟨1 / 2, by norm_num, by norm_num⟩)).map (fun τ i => ((τ i : ℤ) : ℝ)) =
+  rw [bernoulliMeasure_one_neg_one_half] at h
+  have hmap (n : ℕ) : (Measure.pi fun _ : Fin n => uniformOn (Set.univ : Set ℤˣ)).map
+      (fun τ i => ((τ i : ℤ) : ℝ)) =
         (Measure.infinitePi fun _ : ℕ => rademacherMeasure).map fun ω (i : Fin n) => ω i := by
     rw [(Measure.measurePreserving_prefixMap rademacherMeasure n).map_eq]
     exact (measurePreserving_pi (f := fun _ (u : ℤˣ) => ((u : ℤ) : ℝ)) _ _ fun _ =>
-      ⟨measurable_of_finite _, map_coe_bernoulliMeasure_half⟩).map_eq
+      measurePreserving_coe_uniformOn_rademacherMeasure).map_eq
   have h1 := variance_map (X := fun x : Fin (m + 1) → ℝ => f (a * ∑ i, x i))
-    (μ := Measure.pi fun _ : Fin (m + 1) => Ber((1 : ℤˣ), -1, ⟨1 / 2, by norm_num, by norm_num⟩))
+    (μ := Measure.pi fun _ : Fin (m + 1) => uniformOn (Set.univ : Set ℤˣ))
     (Y := fun τ i => ((τ i : ℤ) : ℝ)) (Measurable.aemeasurable (by fun_prop))
     (measurable_of_finite _).aemeasurable
-  have h2 := integral_map (μ := Measure.pi fun _ : Fin m => Ber((1 : ℤˣ), -1,
-    ⟨1 / 2, by norm_num, by norm_num⟩)) (φ := fun τ i => ((τ i : ℤ) : ℝ))
+  have h2 := integral_map (μ := Measure.pi fun _ : Fin m => uniformOn (Set.univ : Set ℤˣ))
+    (φ := fun τ i => ((τ i : ℤ) : ℝ))
     (f := fun x : Fin m → ℝ => (f (a * ∑ i, x i + a) - f (a * ∑ i, x i - a)) ^ 2)
     (measurable_of_finite _).aemeasurable (Measurable.aestronglyMeasurable (by fun_prop))
   have hpre (n : ℕ) := (Measure.measurePreserving_prefixMap rademacherMeasure n).measurable

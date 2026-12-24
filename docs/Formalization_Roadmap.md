@@ -34,13 +34,14 @@ Ordered by value for effort, after dependencies, as of 23 December 2026. Value m
 
 The audits read the commits of 23 December (up to `f328888e`) in waves. So far they found no headline theorem that is false or that assumes something its source derives. The list with file names and line numbers is in section 3 of the M14/M12 plan and in the two reviews dated 24 December. In order:
 
-- [ ] **Merge the finished clean-up work.** Four hand-ins wait: smaller proofs for sign sums, one source for the ridge fixed-point equation, Tau Ceti’s versions of Aldous–Hoover, Poisson and semicircle results (about 1,000 lines less), and shorter proofs for the limits of tilted measures. The clean-up of the AT-line files is in its last checks.
+- [x] **Merge the finished clean-up work.** Done 24 December: smaller proofs for sign sums, one source for the ridge fixed-point equation, Tau Ceti’s versions of Aldous–Hoover, Poisson and semicircle results, shorter proofs for the limits of tilted measures, and no proof over 50 lines in the AT-line folder.
 - [x] **Delete the ten older Hopfield files (4,453 lines).** Done 24 December. They proved the replica-symmetric equations with error N^(−1/4). `ReplicaSymmetricRate.lean` and `NoiseEquationsRate.lean` prove them with error K/N under the same hypotheses, and the blueprint entry now points to these. The last commit that contains the files is `f328888e`.
 - [ ] **Repeated proofs.** Four overlap-row proofs for the SK model (about 220 lines) follow from three general lemmas. Three capacity bounds share one lemma. The criterion for a point mass follows from the first-order condition of the Parisi functional, without continuity of the terminal function.
+- [ ] **Similar proofs in the overlap files (about 790 lines less).** Four merges are written and compile: the concentration of the overlap and of the gradient in the Shcherbina–Tirozzi model, and the moments and the classification in the overlap central limit theorem. The files that import them must still be rebuilt.
 - [ ] **Weaker hypotheses.** Remove the redundant hypotheses in the deterministic equivalents of the resolvent, `t ≠ 0` in `deriv_parisiInfimum_pow_eq`, and the countability instance in the Hopfield free-energy limit.
 - [ ] **Sharper statements.** State both halves 0 ≤ φ_RS − φ_N ≤ C/N of Kusuoka–Nakajima (1.11) in one theorem. State the Lipschitz bound for the gradient in Fu–Sohn’s Proposition 7.1.
 - [ ] **One place for notation and hypotheses.** `ℝ^n` is declared again in 45 files. The three hypotheses on the Hopfield patterns are repeated 123 times in 39 files; try one structure on one file first, before step 14.
-- [ ] **Long proofs and files.** Thirteen proofs over 50 lines in new files, `let` in 26 statements, and three files over 1,000 lines. Older files have about 430 more proofs over 50 lines.
+- [ ] **Long proofs and files.** Thirteen proofs over 50 lines in new files, `let` in 26 statements, and three files over 1,000 lines. Older files have about 430 more proofs over 50 lines. The longest are in `ReplicaSymmetricIncrement.lean`: eleven proofs, up to 472 lines.
 - [ ] **`Optimization/`.** Correct the false statements in Depth and Approximation, and remove fifteen exact duplicates.
 - [ ] **Second reader** for random activations and for the theorems of the evening of 23 December.
 

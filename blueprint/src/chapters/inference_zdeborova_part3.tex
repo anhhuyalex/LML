@@ -1024,7 +1024,7 @@ Borel--Cantelli for each $\varepsilon=1/(r+1)$.
 \label{thm:inference-zk:rem-free-entropy-as}
   \lean{ProbabilityTheory.ae_tendsto_log_sum_exp_gaussian_div_log_card}
   \leanok
-  \uses{thm:inference-zk:rem-free-entropy, lem:inference-zk:borel-cantelli-tails}
+  \uses{thm:inference-zk:rem-free-entropy, lem:sg:ae-from-means}
 \zksource{Chapter 15, Section~15.2}
 Let $(\iota_n)$ be finite sets with $\sum_n|\iota_n|^{-c}<\infty$ for every $c>0$, for instance
 $|\iota_n|=2^n$, and $L_n=\log|\iota_n|$. Realize independent standard Gaussians
@@ -1034,10 +1034,11 @@ different $n$. For $t\ge0$, almost surely,
 \begin{cases}1+t^2,&t\le1,\\2t,&t\ge1.\end{cases}\]
 \end{theorem}
 \begin{proof}
-  \uses{thm:inference-zk:rem-free-entropy, lem:inference-zk:borel-cantelli-tails}
+  \uses{thm:inference-zk:rem-free-entropy, lem:sg:ae-from-means}
   \leanok
-The deviation from the mean exceeds $\varepsilon L_n$ with probability at most
-$2|\iota_n|^{-\varepsilon^2/(8(t^2+1))}$ by Gaussian concentration, and the means converge.
+The Gaussian variables $t\sqrt{2L_n}\,g_{n,i}$ have the variance $2t^2L_n$, and the means converge by
+Theorem~\ref{thm:inference-zk:rem-free-entropy}. Apply Lemma~\ref{lem:sg:ae-from-means}(2) with
+$a_n=L_n$, $C=2t^2$ and $h_n=0$.
 \end{proof}
 
 \begin{theorem}[Denoising one spike by the maximum; Exercise~15.3]

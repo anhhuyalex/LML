@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PiStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import TauCeti.Probability.Distributions.Gaussian.Pi
@@ -55,25 +56,21 @@ theorem integral_inner_mul_inner_stdGaussian (a b : E) :
   rw [innerSL_apply_apply] at h
   exact h.symm
 
-/-- The linear form `⟪a, x⟫` of a standard Gaussian vector has law `𝒩(0, ‖a‖²)`. -/
-theorem map_inner_stdGaussian (a : E) :
-    (stdGaussian E).map (fun x => inner ℝ a x) = gaussianReal 0 (‖a‖₊ ^ 2) := by
-  simpa only [real_inner_comm] using TauCeti.Probability.map_inner_stdGaussian a
-
 /-- The exponential of a linear form of a standard Gaussian vector is integrable. -/
 theorem integrable_exp_inner_stdGaussian (a : E) :
     Integrable (fun x : E => Real.exp (inner ℝ a x)) (stdGaussian E) := by
   have h := integrable_exp_mul_gaussianReal (μ := 0) (v := ‖a‖₊ ^ 2) 1
-  rw [← map_inner_stdGaussian a] at h
+  rw [← TauCeti.Probability.map_inner_stdGaussian a] at h
   have h' := (integrable_map_measure (by fun_prop) (by fun_prop)).1 h
-  simpa only [Function.comp_def, one_mul] using h'
+  simpa only [Function.comp_def, one_mul, real_inner_comm a] using h'
 
 /-- **Exponential moment of a linear form:** `𝔼 exp ⟪a, x⟫ = exp (‖a‖² / 2)`. -/
 theorem integral_exp_inner_stdGaussian (a : E) :
     ∫ x, Real.exp (inner ℝ a x) ∂(stdGaussian E) = Real.exp (‖a‖ ^ 2 / 2) := by
   have h := congr_fun (mgf_fun_id_gaussianReal (μ := 0) (v := ‖a‖₊ ^ 2)) 1
-  rw [mgf, ← map_inner_stdGaussian a, integral_map (by fun_prop) (by fun_prop)] at h
-  simpa using h
+  rw [mgf, ← TauCeti.Probability.map_inner_stdGaussian a,
+    integral_map (by fun_prop) (by fun_prop)] at h
+  simpa [real_inner_comm a] using h
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The product of two Wick exponentials is a multiple of the exponential of one linear form. -/
@@ -193,22 +190,6 @@ theorem integrable_dotProduct_mul_dotProduct_pi_gaussianReal (a b : κ → ℝ) 
     Integrable (fun g : κ → ℝ => (a ⬝ᵥ g) * (b ⬝ᵥ g))
       (Measure.pi fun _ : κ => gaussianReal 0 1) :=
   (memLp_dotProduct_pi_gaussianReal a).integrable_mul (memLp_dotProduct_pi_gaussianReal b)
-
-/-- Covariance of individual coordinates of i.i.d. standard Gaussians: `1` if `p = p'`,
-`0` otherwise. -/
-theorem integral_pi_gaussianReal_coord_mul [DecidableEq κ] (p p' : κ) :
-    ∫ g : κ → ℝ, g p * g p' ∂(Measure.pi fun _ : κ => gaussianReal 0 1) =
-      if p = p' then 1 else 0 := by
-  have := integral_dotProduct_mul_dotProduct_pi_gaussianReal (Pi.single p (1 : ℝ))
-    (Pi.single p' (1 : ℝ))
-  simpa [dotProduct_single, single_dotProduct, Pi.single_apply, eq_comm] using this
-
-/-- Individual coordinates of i.i.d. standard Gaussians are centered. -/
-theorem integral_pi_gaussianReal_coord (p : κ) :
-    ∫ g : κ → ℝ, g p ∂(Measure.pi fun _ : κ => gaussianReal 0 1) = 0 := by
-  classical
-  have := integral_dotProduct_pi_gaussianReal (Pi.single p (1 : ℝ))
-  simpa [single_dotProduct] using this
 
 end ProbabilityTheory
 

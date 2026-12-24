@@ -21,7 +21,7 @@ exponential weight, and the observable may be unbounded.
 * `MeasureTheory.tendsto_integral_pi_tilted_of_dominated`: convergence along any countably generated
   filter, for a σ-finite measure and observables with values in a normed space.
 * `MeasureTheory.continuousOn_integral_pi_tilted_of_le`: continuity in a parameter, for a finite
-  measure, energies bounded above and a bounded observable.
+  measure, energies bounded above and a bounded observable, which may depend on the parameter.
 * `MeasureTheory.continuous_integral_count_tilted`,
   `MeasureTheory.continuous_integral_pi_count_tilted`: the case of a finite state space, without
   bounds and for any topological space of parameters.
@@ -70,23 +70,23 @@ theorem tendsto_integral_pi_tilted_of_dominated [SigmaFinite μ] {T : Type*} {l 
 
 /-- **Continuity of a replica Gibbs average in a parameter.** If the energies `E t` are
 measurable, continuous in `t ∈ s` at every point and uniformly bounded above for `t ∈ s`, the
-replica average of a bounded observable `Y` under `μ.tilted (E t)` is continuous on `s`. No lower
-bound on the energies is needed. -/
+replica average under `μ.tilted (E t)` of a bounded observable `Y t`, which is also continuous in
+`t ∈ s` at every point, is continuous on `s`. No lower bound on the energies is needed. -/
 theorem continuousOn_integral_pi_tilted_of_le [IsFiniteMeasure μ] {T : Type*} [TopologicalSpace T]
     [FirstCountableTopology T] {s : Set T} {E : T → α → ℝ} (hEm : ∀ t ∈ s, AEMeasurable (E t) μ)
     (hEc : ∀ a, ContinuousOn (fun t => E t a) s) {C : ℝ} (hEb : ∀ t ∈ s, ∀ a, E t a ≤ C)
-    {Y : (ι → α) → V} (hY : AEStronglyMeasurable Y (Measure.pi fun _ : ι => μ)) {K : ℝ}
-    (hYb : ∀ σ, ‖Y σ‖ ≤ K) :
-    ContinuousOn (fun t => ∫ σ, Y σ ∂(Measure.pi fun _ : ι => μ.tilted (E t))) s := fun t ht =>
+    {Y : T → (ι → α) → V} (hY : ∀ t ∈ s, AEStronglyMeasurable (Y t) (Measure.pi fun _ : ι => μ))
+    (hYc : ∀ σ, ContinuousOn (fun t => Y t σ) s) {K : ℝ} (hYb : ∀ t ∈ s, ∀ σ, ‖Y t σ‖ ≤ K) :
+    ContinuousOn (fun t => ∫ σ, Y t σ ∂(Measure.pi fun _ : ι => μ.tilted (E t))) s := fun t ht =>
   tendsto_integral_pi_tilted_of_dominated (g := fun _ => Real.exp C)
     (h := fun _ => Real.exp (Fintype.card ι * C) * K)
     (eventually_mem_nhdsWithin.mono fun r hr => (hEm r hr).exp.aestronglyMeasurable)
-    (.of_forall fun _ => hY) (integrable_const _) (integrable_const _)
+    (eventually_mem_nhdsWithin.mono hY) (integrable_const _) (integrable_const _)
     (eventually_mem_nhdsWithin.mono fun r hr => ae_of_all _ fun a => Real.exp_le_exp.2 (hEb r hr a))
     (eventually_mem_nhdsWithin.mono fun r hr => ae_of_all _ fun σ => mul_le_mul
       (Real.exp_le_exp.2 ((Finset.sum_le_sum fun i _ => hEb r hr (σ i)).trans_eq (by simp)))
-      (hYb σ) (norm_nonneg _) (Real.exp_pos _).le)
-    (ae_of_all _ fun a => hEc a t ht) (ae_of_all _ fun _ => tendsto_const_nhds)
+      (hYb r hr σ) (norm_nonneg _) (Real.exp_pos _).le)
+    (ae_of_all _ fun a => hEc a t ht) (ae_of_all _ fun σ => hYc σ t ht)
 
 /-- **A finite Gibbs average is continuous in a parameter** when the energy and the observable are,
 since it is a finite sum. The parameter space may be any topological space. The state space may be

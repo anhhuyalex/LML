@@ -762,7 +762,7 @@ Open (to do), with reasons:
 1. Done (G7): `hasFDerivAt_sub_bilinear_of_stationary`; the one-variable spherical envelope is a
    case of it.
 2. Done (G5): `integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_of_posDef`.
-3. Done 2026-12-16: `resolventTransform_withDensity_semicircle` and the Stieltjes continuity theorem
+3. Done 2026-12-16: the resolvent transform of the semicircle law (since 2026-12-24 from Tau Ceti’s `semicircleReal`) and the Stieltjes continuity theorem
    give `tendsto_integral_norm_integral_eigenvalues_sub_semicircle`.
 4. The `n → 0` limit and the saddle point evaluation (`rem:inference-zk:replica-formal`) are not
    rigorous in the notes and are not formalized.

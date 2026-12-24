@@ -21,6 +21,9 @@ uniform point of the discrete cube `κ → ℤˣ` are an example.
 
 ## Main results
 
+* `ProbabilityTheory.measurePreserving_coe_uniformOn_rademacherMeasure`,
+  `ProbabilityTheory.bernoulliMeasure_one_neg_one_half`: the uniform law on `ℤˣ`, the law
+  `rademacherMeasure` on `ℝ` and the Bernoulli law with the parameter `1 / 2` agree.
 * `ProbabilityTheory.iIndepFun.mgf_sum_mul_of_hasLaw_rademacherMeasure`: the exponential moments.
 * `ProbabilityTheory.iIndepFun.measureReal_le_sum_mul_le_exp_of_hasLaw_rademacherMeasure`: the
   Chernoff bound.
@@ -118,6 +121,28 @@ end IndependentSigns
 
 section Cube
 
+/-- The Bernoulli law on `ℤˣ` with the parameter `1 / 2` is the uniform law. -/
+theorem bernoulliMeasure_one_neg_one_half :
+    Ber((1 : ℤˣ), -1, ⟨1 / 2, by norm_num, by norm_num⟩) = uniformOn Set.univ := by
+  rw [← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset, bernoulliMeasure_def,
+    Measure.uniformOfFinset, UnitsInt.univ, Finset.sum_pair (by decide)]
+  have h {p : unitInterval} (hp : (p : ℝ) = 1 / 2) :
+      (unitInterval.toNNReal p : ENNReal) = 2⁻¹ := by
+    rw [show unitInterval.toNNReal p = (2 : NNReal)⁻¹ from NNReal.eq (by simpa using hp)]
+    simp
+  rw [ENNReal.smul_def, ENNReal.smul_def, h rfl, h (by norm_num [unitInterval.symm])]
+  simp
+
+/-- A uniform element of `ℤˣ`, as a real number, has the Rademacher law. -/
+theorem measurePreserving_coe_uniformOn_rademacherMeasure :
+    MeasurePreserving (fun u : ℤˣ => ((u : ℤ) : ℝ)) (uniformOn Set.univ) rademacherMeasure := by
+  refine ⟨.of_discrete, ?_⟩
+  rw [← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset]
+  simp only [Measure.uniformOfFinset, Measure.map_finset_sum Measurable.of_discrete.aemeasurable,
+    Measure.map_smul _ Measurable.of_discrete.aemeasurable, Measure.map_dirac' .of_discrete]
+  ext s
+  simp [UnitsInt.univ, rademacherMeasure_eq, add_comm, ENNReal.smul_def]
+
 variable {κ : Type*} [Fintype κ]
 
 /-- The coordinates of a uniform point of the discrete cube are independent uniform signs: the
@@ -126,13 +151,8 @@ theorem measurePreserving_coe_uniformOn_pi_rademacherMeasure :
     MeasurePreserving (fun (δ : κ → ℤˣ) i => ((δ i : ℤ) : ℝ)) (uniformOn Set.univ)
       (Measure.pi fun _ : κ => rademacherMeasure) := by
   rw [uniformOn_univ_pi]
-  refine measurePreserving_pi (f := fun _ (u : ℤˣ) => ((u : ℤ) : ℝ)) _ _ fun _ =>
-    ⟨.of_discrete, ?_⟩
-  rw [← Finset.coe_univ, Finset.uniformOn_coe_finset_eq_uniformOfFinset]
-  simp only [Measure.uniformOfFinset, Measure.map_finset_sum Measurable.of_discrete.aemeasurable,
-    Measure.map_smul _ Measurable.of_discrete.aemeasurable, Measure.map_dirac' .of_discrete]
-  ext s
-  simp [UnitsInt.univ, rademacherMeasure_eq, add_comm, ENNReal.smul_def]
+  exact measurePreserving_pi (f := fun _ (u : ℤˣ) => ((u : ℤ) : ℝ)) _ _ fun _ =>
+    measurePreserving_coe_uniformOn_rademacherMeasure
 
 /-- The coordinates of a uniform point of the discrete cube are independent. -/
 theorem iIndepFun_coe_uniformOn_units :

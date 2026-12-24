@@ -259,7 +259,7 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
   have hgc : Continuous g := by
     fun_prop
   have key := hconc.integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume)
-    hB₂cl.measurableSet (volume_setOf_forall_replicaProj_mem_closedBall_ne_zero c hrpos)
+    (volume_setOf_forall_replicaProj_mem_closedBall_ne_zero c hrpos)
     (hgc.rexp.continuousOn.integrableOn_compact hB₂cpt) (by positivity) hA hlip k
   refine ⟨key.1, key.2.trans_eq ?_⟩
   congr 2

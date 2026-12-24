@@ -859,7 +859,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.A
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundLaplace
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSecondMoment
@@ -1000,6 +999,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConvexity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePathConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LowTemperature

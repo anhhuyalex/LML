@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
-public import Mathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
@@ -234,7 +234,7 @@ theorem hasDerivAt_integral_pi_tilted_moving_of_integrable {α R : Type*} [Measu
     simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using
       Finset.sum_le_sum (s := Finset.univ) (fun i _ => hEb r hr (σ i))
   have hib : Integrable (fun σ : R → α => ∑ i, b (σ i)) (Measure.pi fun _ : R => μ) :=
-    integrable_finsetSum _ fun i _ => integrable_comp_eval hb
+    integrable_sum_comp_eval fun _ => hb
   have hderb (r : ℝ) (hr : r ∈ s) (σ : R → α) : |J' r σ| ≤ ∑ i, b (σ i) :=
     (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => hdb r hr (σ i))
   have hres := hasDerivAt_integral_tilted_of_integrable_moving
@@ -573,7 +573,7 @@ theorem replicaDiff_add {α R : Type*} [MeasurableSpace α] [Fintype R] (ν : Me
         (∫ σ, (∑ i, h (σ i)) ∂(Measure.pi fun _ : R => ν)) :=
     (integral_pi_cov_sum_eq_sum_sub_fresh ν F hF hFb h hh).symm
   have hS (h : α → ℝ) (hh : Integrable h ν) : Integrable (fun σ : R → α => ∑ i, h (σ i))
-      (Measure.pi fun _ : R => ν) := integrable_finsetSum _ fun i _ => integrable_comp_eval hh
+      (Measure.pi fun _ : R => ν) := integrable_sum_comp_eval fun _ => hh
   have hFS (h : α → ℝ) (hh : Integrable h ν) :
       Integrable (fun σ : R → α => F σ * ∑ i, h (σ i)) (Measure.pi fun _ : R => ν) :=
     (hS h hh).bdd_mul hF (ae_of_all _ hFb)

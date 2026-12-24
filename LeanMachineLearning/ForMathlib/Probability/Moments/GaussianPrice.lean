@@ -101,7 +101,7 @@ private theorem integral_eval_mul_comp_mulVec [DecidableEq κ] (A : Matrix κ ι
         ((hasGaussianLaw_elim_mulVec A).eval (Sum.inl j)).memLp_two).const_mul _
     simp only [mulVec, dotProduct, Finset.mul_sum, mul_left_comm (_ : ℝ) (A k _)]
     rw [integral_finsetSum _ fun j _ => hi j]
-    simp [integral_const_mul, integral_eval_mul_eval_pi_gaussianReal]
+    simp [integral_const_mul, integral_pi_gaussianReal_coord_mul]
   have h := integral_mul_comp_eq_sum_integral_mul_of_sum (hasGaussianLaw_elim_mulVec A) (i := i)
     ((integral_comp_eval (μ := fun _ : ι => gaussianReal 0 1) (i := i) (f := id)
       aestronglyMeasurable_id).trans integral_id_gaussianReal) hG hG0

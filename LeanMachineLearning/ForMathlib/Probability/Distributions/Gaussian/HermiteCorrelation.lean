@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCholesk
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import TauCeti.Probability.Distributions.Gaussian.Hermite.Basis
 public import TauCeti.Probability.Distributions.Gaussian.Hermite.Rotation
+public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 /-!
 # Hermite expansion of correlated Gaussian expectations
@@ -172,8 +173,9 @@ theorem hasSum_integral_mul_inner_stdGaussian {E : Type*} [NormedAddCommGroup E]
       (∫ x, f ⟪a, x⟫ * g ⟪b, x⟫ ∂stdGaussian E) := by
   have hm (c : E) (hc : ‖c‖ = 1) :
       MeasurePreserving (fun x => ⟪c, x⟫) (stdGaussian E) (gaussianReal 0 1) := by
-    have hc1 : ‖c‖₊ = 1 := NNReal.eq hc
-    exact ⟨by fun_prop, by rw [map_inner_stdGaussian, hc1, one_pow]⟩
+    refine ⟨by fun_prop, ?_⟩
+    simpa only [real_inner_comm] using
+      TauCeti.Probability.map_inner_stdGaussian_of_norm_eq_one hc
   have hF : AEStronglyMeasurable (fun q : ℝ × ℝ => f q.1 * g q.2)
       ((stdGaussian E).map fun x => (⟪a, x⟫, ⟪b, x⟫)) := by
     refine (hf.aestronglyMeasurable.comp_measurePreserving ⟨measurable_fst, ?_⟩).mul

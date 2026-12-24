@@ -11,6 +11,8 @@ public import Statlib.ForMathlib.MeasureTheory.Integral.Pi
 /-!
 # Changes of variables for integrals against finite product measures
 
+* `MeasureTheory.integrable_sum_comp_eval`: a sum of integrable functions of the coordinates is
+  integrable, for coordinates with different types and laws.
 * `MeasureTheory.integral_pi_map_equiv`: integrating against the product of `ν.map ψ` is
   integrating the coordinatewise `ψ`-image against the product of `ν`. `integral_pi_map` is the
   version for measurable maps `ψ i` that are not equivalences.
@@ -33,6 +35,14 @@ comes from Statlib (`Statlib.ForMathlib.MeasureTheory.Integral.Pi`), which this 
 open MeasureTheory
 
 namespace MeasureTheory
+
+/-- A sum of integrable functions of the coordinates is integrable for the product measure. -/
+theorem integrable_sum_comp_eval {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    [∀ i, IsFiniteMeasure (μ i)]
+    {f : ∀ i, X i → E} (hf : ∀ i, Integrable (f i) (μ i)) :
+    Integrable (fun x : ∀ i, X i => ∑ i, f i (x i)) (Measure.pi μ) :=
+  integrable_finsetSum _ fun i _ => integrable_comp_eval (hf i)
 
 /-- **Integrating out an extra coordinate.** For an i.i.d. configuration on `Option ι` under a
 σ-finite measure, integrating `g (τ ∘ some) (τ none)` is integrating the inner average

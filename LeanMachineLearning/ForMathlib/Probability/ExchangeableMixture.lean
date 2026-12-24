@@ -14,7 +14,7 @@ public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.MeasureTheory.Measure.ProductKernel
+public import TauCeti.MeasureTheory.Measure.ProductKernel -- shake: keep
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -34,9 +34,9 @@ annealed law `𝔼 G^{⊗∞}`.
 
 ## Main declarations
 
-* `MeasureTheory.Measure.measurable_infinitePi`: measurability of the infinite product of a
-  measurable family of probability measures in the parameter, and the case
-  `measurable_infinitePi_const` of equal factors. Finite products are in `Measure/PiSum.lean`.
+* `MeasureTheory.Measure.measurable_infinitePi_const`: measurability in the parameter of the
+  infinite product with equal factors. For different factors see
+  `TauCeti.MeasureTheory.measurable_infinitePi`; finite products are in `Measure/PiSum.lean`.
 * `MeasureTheory.Measure.measurable_prod_const`, `MeasureTheory.Measure.bind_prod`: the product of
   a measurable family of probability measures, or of its mixture, with a fixed measure.
 * `ProbabilityTheory.exists_kernel_infinitePi`: the product of a measurable family of
@@ -79,15 +79,6 @@ namespace MeasureTheory.Measure
 
 variable {ι Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
 
-/-- The infinite product of a measurable family of probability measures is measurable in the
-parameter. -/
-theorem measurable_infinitePi {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
-    {ν : ∀ i, Ω → Measure (X i)} [∀ i ω, IsProbabilityMeasure (ν i ω)]
-    (hν : ∀ i, Measurable (ν i)) : Measurable fun ω => Measure.infinitePi fun i => ν i ω :=
-  TauCeti.MeasureTheory.measurable_infinitePi.comp
-    (f := fun ω i => (⟨ν i ω, inferInstance⟩ : ProbabilityMeasure (X i)))
-    (.of_eval fun i => (hν i).subtype_mk)
-
 /-- The finite product of a constant factor is measurable in the parameter. -/
 theorem measurable_pi_const [Fintype ι] {ν : Ω → Measure X} [∀ ω, IsProbabilityMeasure (ν ω)]
     (hν : Measurable ν) : Measurable fun ω => Measure.pi fun _ : ι => ν ω :=
@@ -119,14 +110,17 @@ theorem bind_prod {A S Y : Type*} [MeasurableSpace A]
 /-- The infinite product of a constant factor is measurable in the parameter. -/
 theorem measurable_infinitePi_const {ν : Ω → Measure X} [∀ ω, IsProbabilityMeasure (ν ω)]
     (hν : Measurable ν) : Measurable fun ω => Measure.infinitePi fun _ : ι => ν ω :=
-  measurable_infinitePi fun _ => hν
+  TauCeti.MeasureTheory.measurable_infinitePi_const.comp
+    (f := fun ω => (⟨ν ω, inferInstance⟩ : ProbabilityMeasure X)) hν.subtype_mk
 
 /-- The product over `i` of probability measures `ν i ω` that depend measurably on `ω` is a Markov
 kernel.  In particular the product of a family of Markov kernels is a Markov kernel. -/
 theorem _root_.ProbabilityTheory.exists_kernel_infinitePi {ν : ι → Ω → Measure X}
     [∀ i ω, IsProbabilityMeasure (ν i ω)] (hν : ∀ i, Measurable (ν i)) :
     ∃ K : Kernel Ω (ι → X), IsMarkovKernel K ∧ ∀ ω, K ω = Measure.infinitePi fun i => ν i ω :=
-  ⟨⟨_, measurable_infinitePi hν⟩,
+  ⟨⟨_, TauCeti.MeasureTheory.measurable_infinitePi.comp
+      (f := fun ω i => (⟨ν i ω, inferInstance⟩ : ProbabilityMeasure X))
+      (.of_eval fun i => (hν i).subtype_mk)⟩,
     ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi fun i => ν i ω))⟩,
     fun _ => rfl⟩
 

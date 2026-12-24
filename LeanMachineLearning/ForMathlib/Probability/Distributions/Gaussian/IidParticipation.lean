@@ -89,7 +89,7 @@ private theorem integral_const_mul_eval_mul_const_mul_eval {ι : Type*} [Fintype
       fun g => t ^ 2 * c * (g i * g j) := by
     funext g
     linear_combination t ^ 2 * g i * g j * mul_self_sqrt hc
-  rw [hmul, integral_const_mul, integral_eval_mul_eval_pi_gaussianReal]
+  rw [hmul, integral_const_mul, integral_pi_gaussianReal_coord_mul]
   rfl
 
 /-- The mean free entropy of the Gaussian field with covariance `x² c` times the identity is that

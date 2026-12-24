@@ -47,12 +47,6 @@ namespace SpinGlasses
 
 variable {β h h' q w : ℝ}
 
-private theorem integrable_exp_mul_mul_of_bound {A : ℝ → ℝ} (hA : Continuous A)
-    (hC : ∀ y, |A y| ≤ 1) (w x a : ℝ) :
-    Integrable (fun y => Real.exp (a * y) * A (x + w * y)) (gaussianReal 0 1) :=
-  (integrable_exp_mul_gaussianReal a).mul_bdd (c := 1) (hA.comp (by fun_prop)).aestronglyMeasurable
-    (.of_forall fun y => hC _)
-
 /-- The mean `𝔼 tanh² (w Z + h)` is strictly increasing in `|h|`. -/
 theorem integral_tanh_sq_lt_of_abs_lt (hw : w ≠ 0) (hh : |h| < |h'|) :
     ∫ z, Real.tanh (w * z + h) ^ 2 ∂gaussianReal 0 1 <
@@ -60,7 +54,7 @@ theorem integral_tanh_sq_lt_of_abs_lt (hw : w ≠ 0) (hh : |h| < |h'|) :
   simpa only [add_comm] using integral_comp_add_mul_gaussianReal_lt_of_abs_lt
     (A := fun x => Real.tanh x ^ 2) (fun x => by simp only [Real.tanh_neg, neg_sq])
     (fun x y hxy => sq_lt_sq.2 (Real.abs_tanh_lt_abs_tanh.2 hxy)) hw
-    (integrable_exp_mul_mul_of_bound (A := fun x => Real.tanh x ^ 2) (by fun_prop)
+    (integrable_exp_mul_comp_affine_gaussianReal (A := fun x => Real.tanh x ^ 2) (by fun_prop)
       Real.abs_tanh_sq_le_one w) hh
 
 /-- The magnetization `𝔼 tanh (w Z + h)` is not zero if the field `h` is not zero. -/
@@ -73,7 +67,7 @@ theorem integral_tanh_ne_zero (hh : h ≠ 0) (w : ℝ) :
     · simpa using ht h hh
     · simpa only [add_comm] using integral_comp_add_mul_gaussianReal_pos_of_odd
         (fun y => Real.tanh_neg y) ht hw hh fun a => by
-          simpa only [zero_add] using integrable_exp_mul_mul_of_bound (by fun_prop)
+          simpa only [zero_add] using integrable_exp_mul_comp_affine_gaussianReal (by fun_prop)
             (fun x => (Real.abs_tanh_lt_one x).le) w 0 a
   rcases hh.lt_or_gt with hh | hh
   · have h1 := hpos (neg_pos.2 hh)
@@ -91,8 +85,8 @@ theorem integral_one_sub_tanh_sq_sq_lt_of_abs_lt (hw : w ≠ 0) (hh : |h| < |h'|
     (fun x y hxy => neg_lt_neg (pow_lt_pow_left₀
       (sub_lt_sub_left (sq_lt_sq.2 (Real.abs_tanh_lt_abs_tanh.2 hxy)) 1)
       (sub_nonneg.2 (Real.tanh_sq_lt_one y).le) two_ne_zero)) hw
-    (integrable_exp_mul_mul_of_bound (A := fun x => -(1 - Real.tanh x ^ 2) ^ 2) (by fun_prop)
-      (fun y => by
+    (integrable_exp_mul_comp_affine_gaussianReal (A := fun x => -(1 - Real.tanh x ^ 2) ^ 2)
+      (by fun_prop) (fun y => by
       have h1 := Real.tanh_sq_lt_one y
       rw [abs_neg, abs_of_nonneg (sq_nonneg _)]
       exact pow_le_one₀ (sub_nonneg.2 h1.le) (by linarith [sq_nonneg (Real.tanh y)])) w) hh
@@ -185,7 +179,7 @@ theorem exists_forall_sq_mul_integral_one_sub_tanh_sq_sq_lt (w₀ h : ℝ) :
   have h4 : 4 * Real.exp (2 * w ^ 2 - 2 * H) ≤ 4 * Real.exp (2 * w₀ ^ 2 - 2 * H) := by gcongr
   have h5 : ∫ z, (1 - Real.tanh (w * z + H) ^ 2) ^ 2 ∂gaussianReal 0 1 ≤
       1 - ∫ z, Real.tanh (w * z + H) ^ 2 ∂gaussianReal 0 1 := by
-    rw [← integral_one_sub_tanh_sq]
+    rw [← integral_one_sub_tanh_sq_mul_add_gaussianReal]
     refine integral_mono_of_nonneg (.of_forall fun z => sq_nonneg _)
       ((integrable_const (1 : ℝ)).sub (integrable_tanh_sq_affine w H)) (.of_forall fun z => ?_)
     exact pow_le_of_le_one (sub_nonneg.2 (Real.tanh_sq_lt_one _).le)

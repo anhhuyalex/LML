@@ -58,7 +58,7 @@ theorem exists_integral_stdGaussian_sub_pow_le_of_lipschitzOn {E : Type*}
   have hint : IntegrableOn (fun x : E => Real.exp (-(‖x‖ ^ 2 / 2))) C volume :=
     integrable_exp_neg_half_sq_norm.integrableOn
   have hMau := integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume) (C := C)
-    (H := fun x => ‖x‖ ^ 2 / 2) (κ := 1 / 2) hC hCm hCvol
+    (H := fun x => ‖x‖ ^ 2 / 2) (κ := 1 / 2) hC hCvol
     hint (fun x _ y _ => midpoint_gap_half_sq_norm x y) (by norm_num) hA hlip k
   rw [← hγ'] at hMau
   have hprob' : IsProbabilityMeasure γ' :=

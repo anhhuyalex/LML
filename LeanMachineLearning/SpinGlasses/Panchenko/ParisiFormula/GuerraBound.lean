@@ -197,7 +197,7 @@ theorem integral_log_tsum_cascadeWeight_mul_sum_exp_siteField_add {ζ : ℕ → 
     (fun α => by simp only [leafLabel_def]; fun_prop)
     (fun α ℓ y => Finset.sum_nonneg fun k _ =>
       (abs_nonneg _).trans (Real.abs_le_log_two_mul_cosh _))
-    (integrable_finsetSum _ fun k _ => integrable_comp_eval (hJ k))
+    (integrable_sum_comp_eval hJ)
     fun y => integral_log_tsum_cascadeWeight_mul_exp_sum hζ0 hζ1 hmono hf b HasLaw.id
       fun k => a * y k
   simp only [sum_exp_siteField_add]

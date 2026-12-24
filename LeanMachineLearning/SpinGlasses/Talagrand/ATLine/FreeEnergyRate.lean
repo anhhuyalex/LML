@@ -91,6 +91,20 @@ theorem abs_deriv_rsFunctional_sub_sk_free_energy_le (N : ℕ) {β h q : ℝ →
   rw [abs_mul _ (R - _), abs_mul _ (t - m)]
   gcongr
 
+/-- The derivative along a line is at most the norm of the derivative times the norm of the
+direction. -/
+private theorem abs_deriv_comp_line_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : E → ℝ} {x v : E} {r M ε : ℝ} (hf : DifferentiableAt ℝ f (x + r • v))
+    (hM : ‖fderiv ℝ f (x + r • v)‖ ≤ M) (hv : ‖v‖ ≤ ε) :
+    |deriv (fun r : ℝ => f (x + r • v)) r| ≤ M * ε := by
+  have h1 : HasDerivAt (fun r : ℝ => x + r • v) v r := by
+    simpa using ((hasDerivAt_id r).smul_const v).const_add x
+  have h2 := (hf.hasFDerivAt.comp_hasDerivAt r h1).deriv
+  rw [Function.comp_def] at h2
+  rw [h2]
+  exact ((fderiv ℝ f (x + r • v)).le_opNorm _).trans
+    (mul_le_mul hM hv (norm_nonneg _) ((norm_nonneg _).trans hM))
+
 /-- **The error of the replica symmetric formula is locally Lipschitz with a constant of the order
 `1 / N`.** Use the coordinates `(w, h)` with `w = β √q`: at every point with `h ≠ 0` the numbers
 `q = 𝔼 tanh² (w Z + h)` and `β = w / √q` solve the fixed point equation, and the strict de
@@ -132,9 +146,6 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le {p₀ : ℝ
   refine ⟨(M₁ * ε * (M₂ / 2) + ε) * C, by positivity, ?_⟩
   filter_upwards [Metric.ball_mem_nhds p₀ hε] with p hp N Δ hΔ
   let γ : ℝ → ℝ × ℝ := fun r => p₀ + r • (p - p₀)
-  have hγ (r : ℝ) : HasDerivAt γ (p - p₀) r := by
-    change HasDerivAt (fun r : ℝ => p₀ + r • (p - p₀)) _ r
-    simpa using ((hasDerivAt_id r).smul_const (p - p₀)).const_add p₀
   have hγ1 : ContDiff ℝ 1 γ := by fun_prop
   have hγb {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) : γ r ∈ Metric.ball p₀ ε :=
     (convex_ball p₀ ε).add_smul_sub_mem (Metric.mem_ball_self hε) hp hr
@@ -144,29 +155,51 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le {p₀ : ℝ
     obtain ⟨h1, h2, h3, h4⟩ := hball _ (hγb hr)
     have hfix : ∫ z, Real.tanh (B (γ r) * √(Q (γ r)) * z + (γ r).2) ^ 2 ∂gaussianReal 0 1 =
       Q (γ r) := by rw [hBQ h2, ← hQ]
-    obtain ⟨ν₂, hν₂⟩ : ∃ ν₂ : ((Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ,
-      skReplicaAverage% N (B (γ r)) (γ r).2 ν₂ 2 := ⟨_, fun _ => rfl⟩
-    obtain ⟨ν₁, hν₁⟩ : ∃ ν₁ : ((Fin 1 → Fin (N + 1) → ℤˣ) → ℝ) → ℝ,
-      skReplicaAverage% N (B (γ r)) (γ r).2 ν₁ 1 := ⟨_, fun _ => rfl⟩
-    obtain ⟨h5, h6⟩ := h1 hfix N ν₂ hν₂ ν₁ hν₁
+    obtain ⟨h5, h6⟩ := h1 hfix N _ (fun _ => rfl) _ fun _ => rfl
     obtain ⟨h7, h8⟩ := abs_deriv_rsFunctional_sub_sk_free_energy_le N
       (β := fun r => B (γ r)) (h := fun r => (γ r).2) (q := fun r => Q (γ r))
       ((hB1 h2).comp r hγ1.contDiffAt) (contDiff_snd.comp hγ1).contDiffAt
-      (hQ1.comp hγ1).contDiffAt (hQ0 h2) hfix hν₂ hν₁ h5 h6 (fun s => hΔ (γ s))
+      (hQ1.comp hγ1).contDiffAt (hQ0 h2) hfix (fun _ => rfl) (fun _ => rfl) h5 h6
+      (fun s => hΔ (γ s))
     refine ⟨h7, h8.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))⟩
-    have d1 := (((hB1 h2).differentiableAt one_ne_zero).hasFDerivAt.comp_hasDerivAt r (hγ r)).deriv
-    have d2 : deriv (fun r => (γ r).2) r = (p - p₀).2 :=
-      ((ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt r (hγ r)).deriv
-    rw [Function.comp_def] at d1
-    rw [d1, d2, abs_mul, abs_div, abs_two]
-    refine add_le_add (mul_le_mul ?_ (by gcongr) (by positivity) (by positivity))
-      ((norm_snd_le _).trans hpn)
-    exact ((fderiv ℝ B (γ r)).le_opNorm _).trans
-      (mul_le_mul h3 hpn (norm_nonneg _) (by positivity))
+    have d1 := abs_deriv_comp_line_le ((hB1 h2).differentiableAt one_ne_zero) h3 hpn
+    have d2 := abs_deriv_comp_line_le (f := Prod.snd) (x := p₀) (v := p - p₀) (r := r) (M := 1)
+      differentiableAt_snd (by rw [fderiv_snd]; exact ContinuousLinearMap.norm_snd_le ℝ ℝ ℝ) hpn
+    rw [one_mul] at d2
+    rw [abs_mul, abs_div, abs_two]
+    exact add_le_add (mul_le_mul d1 (by gcongr) (by positivity) (by positivity)) d2
   have h1 := (convex_Icc (0 : ℝ) 1).norm_image_sub_le_of_norm_deriv_le
     (fun r hr => (key hr).1) (fun r hr => (key hr).2) (Set.left_mem_Icc.2 zero_le_one)
     (Set.right_mem_Icc.2 zero_le_one)
   simpa [γ, mul_div_assoc] using h1
+
+/-- **The region below the de Almeida–Thouless line is monotone in the field.** In the coordinates
+`(w, h)`, `w = β √q`, the strict condition at `h > 0` implies the condition at every `h' ≥ h`. -/
+theorem sq_mul_integral_one_sub_tanh_sq_sq_lt_of_le {w h h' : ℝ} (hh : 0 < h) (hh' : h ≤ h')
+    (hAT : w ^ 2 * ∫ z, (1 - Real.tanh (w * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 <
+      ∫ z, Real.tanh (w * z + h) ^ 2 ∂gaussianReal 0 1) :
+    w ^ 2 * ∫ z, (1 - Real.tanh (w * z + h') ^ 2) ^ 2 ∂gaussianReal 0 1 <
+      ∫ z, Real.tanh (w * z + h') ^ 2 ∂gaussianReal 0 1 := by
+  rcases hh'.eq_or_lt with rfl | h1
+  · exact hAT
+  rcases eq_or_ne w 0 with rfl | h0
+  · simpa using fixedPointMap_pos (hh.trans h1).ne' 0
+  have h2 : |h| < |h'| := by rwa [abs_of_pos hh, abs_of_pos (hh.trans h1)]
+  exact (mul_le_mul_of_nonneg_left (integral_one_sub_tanh_sq_sq_lt_of_abs_lt h0 h2).le
+    (sq_nonneg w)).trans_lt (hAT.trans (integral_tanh_sq_lt_of_abs_lt h0 h2))
+
+/-- At `β = 0` the replica symmetric formula is exact. -/
+private theorem rsFunctional_zero_sub_sk_free_energy_eq_zero (N : ℕ) (h : ℝ) :
+    rsFunctional 0 h (Real.tanh h ^ 2) - ((N + 1 : ℕ) : ℝ)⁻¹ * ∫ g : FinPairs (N + 1) → ℝ,
+      Real.log (∑ σ : Fin (N + 1) → ℤˣ, Real.exp ((√((N + 1 : ℕ) : ℝ))⁻¹ * 0 *
+        (∑ p : FinPairs (N + 1), g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          h * ∑ i, ((σ i : ℤ) : ℝ))) ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) =
+      0 := by
+  have := (sk_free_energy_sub_rs_le N.succ_pos 0 h (Real.tanh h ^ 2) (by simp)
+    (by norm_num)).trans_eq (by ring : _ = (0 : ℝ))
+  rw [abs_nonpos_iff, sub_eq_zero] at this
+  simp only [sub_eq_zero, rsFunctional_def]
+  simpa using this.symm
 
 /-- **The replica symmetric formula with the error `O(1 / N)` in the coordinates `(w, h)`,**
 `w = β √q`, locally uniformly. The local statement
@@ -211,46 +244,30 @@ theorem exists_eventually_abs_rsFunctional_sub_sk_free_energy_le {p₀ : ℝ × 
     rw [← Prod.image_mk_segment_right] at hp
     obtain ⟨h', hh', rfl⟩ := hp
     rw [segment_eq_Icc hhH] at hh'
-    refine ⟨hh.trans_le hh'.1, ?_⟩
-    rcases hh'.1.eq_or_lt with rfl | h1
-    · exact hAT
-    rcases eq_or_ne w 0 with rfl | h0
-    · simpa [hQ] using fixedPointMap_pos (hh.trans h1).ne' 0
-    have h2 : |h| < |h'| := by rwa [abs_of_pos hh, abs_of_pos (hh.trans h1)]
-    refine (mul_le_mul_of_nonneg_left (integral_one_sub_tanh_sq_sq_lt_of_abs_lt h0 h2).le
-      (sq_nonneg w)).trans_lt (hAT.trans ?_)
-    rw [hQ, hQ]
-    exact integral_tanh_sq_lt_of_abs_lt h0 h2
+    rw [hQ] at hAT ⊢
+    exact ⟨hh.trans_le hh'.1, sq_mul_integral_one_sub_tanh_sq_sq_lt_of_le hh hh'.1 hAT⟩
   -- the second segment: `w` decreases to `0`
   obtain ⟨C₂, h2⟩ := hseg (w, H) (0, H) fun p hp => by
     rw [← Prod.image_mk_segment_left] at hp
     obtain ⟨w', hw', rfl⟩ := hp
     refine ⟨hh.trans_le hhH, ?_⟩
     rw [hQ]
-    refine hH w' ?_
     have := Set.abs_sub_right_of_mem_uIcc (segment_eq_uIcc w 0 ▸ hw')
-    rwa [zero_sub, zero_sub, abs_neg, abs_neg] at this
+    exact hH w' (by rwa [zero_sub, zero_sub, abs_neg, abs_neg] at this)
   -- the formula is exact at `β = 0`
   have h3 (N : ℕ) : G N (0, H) = 0 := by
     have hQ0 : Q (0, H) = Real.tanh H ^ 2 := by simp [hQ]
-    have := (sk_free_energy_sub_rs_le N.succ_pos 0 H (Real.tanh H ^ 2) (by simp)
-      (by norm_num)).trans_eq (by ring : _ = (0 : ℝ))
-    rw [abs_nonpos_iff, sub_eq_zero] at this
-    simp only [G, hQ0, zero_div, sub_eq_zero, rsFunctional_def]
-    simpa using this.symm
+    simpa only [G, hQ0, zero_div] using rsFunctional_zero_sub_sk_free_energy_eq_zero N H
   obtain ⟨C, hC, hloc⟩ := exists_eventually_abs_rsFunctional_sub_sk_free_energy_sub_le
     (p₀ := (w, h)) hh.ne' hQ hAT
   refine ⟨C + (|C₂| + |C₁|), by positivity, hloc.mono fun p hp N Δ hΔ => ?_⟩
   obtain rfl : Δ = G N := funext hΔ
-  have h4 := hp N _ fun _ => rfl
-  have h5 := h1 N
-  have h6 := h2 N
-  rw [h3] at h6
-  have h7 : C₁ / ((N : ℝ) + 1) ≤ |C₁| / (N + 1) := by gcongr; exact le_abs_self _
-  have h8 : C₂ / ((N : ℝ) + 1) ≤ |C₂| / (N + 1) := by gcongr; exact le_abs_self _
-  rw [add_div, add_div]
-  rw [abs_le] at h4 h5 h6 ⊢
-  constructor <;> linarith [h4.1, h4.2, h5.1, h5.2, h6.1, h6.2]
+  have h4 := abs_le.1 (hp N _ fun _ => rfl)
+  have h5 := abs_le.1 (h1 N)
+  have h6 := abs_le.1 (h3 N ▸ h2 N)
+  have h7 (C : ℝ) : C / ((N : ℝ) + 1) ≤ |C| / (N + 1) := by gcongr; exact le_abs_self _
+  rw [add_div, add_div, abs_le]
+  constructor <;> linarith [h4.1, h4.2, h5.1, h5.2, h6.1, h6.2, h7 C₁, h7 C₂]
 
 /-- **The replica symmetric formula with the error `O(1 / N)`, locally uniformly.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition

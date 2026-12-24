@@ -13,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTanhAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 
@@ -376,13 +377,6 @@ theorem tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint {β q h : ℝ}
   have := tanh_fourth_sub_two_add_one_mem_Icc (β * Real.sqrt q) h
   rwa [hfix, ← integral_tanh_pow_mul_z_sqrt_eq β q h 4] at this
 
-/-- `𝔼 (1 - tanh² (w Z + h)) = 1 - 𝔼 tanh² (w Z + h)`. -/
-theorem integral_one_sub_tanh_sq (w h : ℝ) :
-    ∫ z, (1 - Real.tanh (w * z + h) ^ 2) ∂gaussianReal 0 1 =
-      1 - ∫ z, Real.tanh (w * z + h) ^ 2 ∂gaussianReal 0 1 := by
-  rw [integral_sub (integrable_const _) (integrable_tanh_sq_affine _ _)]
-  simp
-
 /-- The variance factor `𝔼 (1 - tanh² Y)²` of the de Almeida–Thouless condition in terms of the
 second and fourth moments of `tanh Y`. -/
 theorem integral_one_sub_tanh_sq_sq_eq (w h : ℝ) :
@@ -421,8 +415,8 @@ theorem one_sub_integral_tanh_sq_le (w h : ℝ) :
       refine (Real.one_sub_tanh_sq_le_four_mul_exp_neg (w * z + h)).trans_eq ?_
       rw [mul_assoc, ← Real.exp_add]
       ring_nf
-  rw [integral_one_sub_tanh_sq, integral_const_mul, integral_exp_mul_gaussianReal_zero_one,
-    mul_assoc, ← Real.exp_add] at h1
+  rw [integral_one_sub_tanh_sq_mul_add_gaussianReal, integral_const_mul,
+    integral_exp_mul_gaussianReal_zero_one, mul_assoc, ← Real.exp_add] at h1
   exact h1.trans_eq (by ring_nf)
 
 /-- The overlap `𝔼 tanh² (w Z + h)` is a `C¹` function of `(w, h)`. -/

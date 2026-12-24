@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Weak
+public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+public import Mathlib.MeasureTheory.Constructions.UnitInterval
+public import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.Separate.Representation -- shake: keep
+import TauCeti.Probability.Process.Array.AldousHoover.NoiseSplit
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -28,25 +32,16 @@ for sequences and weakly exchangeable arrays no structure is introduced: the hyp
   for arrays with any number of axes.
 * `ProbabilityTheory.condExp_prod_comp_eq_prod_condExp_of_separately_exchangeable`: the analogue of
   Eq. (1.94).
-* `ProbabilityTheory.identDistrib_vertexData_comp_inj`,
-  `ProbabilityTheory.condExp_rowColData_ae_eq_integral`,
-  `ProbabilityTheory.map_rowColData_eq_compProd`: for an array with rows `A₁ ⊕ B₁` and columns
-  `A₂ ⊕ B₂`, the row vertex arrays `S a` and the column vertex arrays `T b` are exchangeable, and
-  given them the entries on `A₁ × A₂` are independent with law `ν (S a, T b)`.
-* `ProbabilityTheory.map_rowColData_eq_coded`: the vertex arrays are driven by independent row and
-  column noise (de Finetti for the pairs `(S k, T k)`, then disjoint sub-families).
 * `ProbabilityTheory.exists_aldousHoover_representation_separately`: Theorem 1.4.
 * `ProbabilityTheory.identDistrib_aldousHoover_separately_comp_injective`: the converse
   (Eq. (1.77)).
 
 ## Implementation notes
 
-The proofs reuse the shared statements of the weakly exchangeable case: the invariance principle
-`ProbabilityTheory.condExp_comp_ae_eq_compl_of_identDistrib` and the cell decoupling
-`ProbabilityTheory.condExp_finset_prod_comp_eq_prod_condExp_of_identDistrib`. As there, the rows and
-the columns are split into two infinite sets by means of sum types, where the book takes the odd and
-the even numbers, and the local notations `κ[a]`, `S[a, ω]` and `T[b, ω]` denote the vertex maps and
-the row and column vertex arrays.
+The first two results reuse the shared statements of the weakly exchangeable case: the invariance
+principle `ProbabilityTheory.condExp_comp_ae_eq_compl_of_identDistrib` and the cell decoupling
+`ProbabilityTheory.condExp_finset_prod_comp_eq_prod_condExp_of_identDistrib`. The book uses them to
+prove Theorem 1.4. Here the theorem for arrays indexed by `ℕ` comes from Tau Ceti.
 
 ## References
 
@@ -55,7 +50,8 @@ the row and column vertex arrays.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Set Filter Function
+open MeasureTheory ProbabilityTheory Set Filter Function TauCeti.Probability
+  TauCeti.Probability.AldousHoover
 open scoped unitInterval
 
 namespace ProbabilityTheory
@@ -139,187 +135,7 @@ theorem condExp_prod_comp_eq_prod_condExp_of_separately_exchangeable [IsFiniteMe
 
 end Decoupling
 
-section VertexData
-
-variable {A₁ A₂ B₁ B₂ : Type*} {s : (A₁ ⊕ B₁) × (A₂ ⊕ B₂) → Ω → E}
-
-/-- The rows (or columns) of the vertex array of `a`: `none` is sent to `a`, and `some b` to `b`. -/
-local notation "κ[" a "]" => fun o => Option.elim o (Sum.inl a) Sum.inr
-
-/-- The row vertex array of `a`: the entries on the rows `a` and `B₁` and the columns `B₂`. -/
-local notation "S[" a ", " ω "]" => fun p : Option B₁ × B₂ => s (Prod.map κ[a] Sum.inr p) ω
-
-/-- The column vertex array of `b`: the entries on the rows `B₁` and the columns `b` and `B₂`. -/
-local notation "T[" b ", " ω "]" => fun p : B₁ × Option B₂ => s (Prod.map Sum.inr κ[b] p) ω
-
-/-- **Exchangeability of the vertex data.**  Let the rows of a separately exchangeable array be the
-elements of `A₁` and `B₁`, and the columns those of `A₂` and `B₂`.  The row vertex array of `a : A₁`
-consists of the entries on the rows `a` and `B₁` and the columns `B₂`; the column vertex array of
-`b : A₂` consists of the entries on the rows `B₁` and the columns `b` and `B₂`.  Re-indexing `A₁`
-and `A₂` by injections `ι₁` and `ι₂` re-indexes the vertex arrays and the entries on `A₁ × A₂`
-accordingly, without changing their joint law. -/
-theorem identDistrib_vertexData_comp_inj [IsFiniteMeasure P] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ (e₁ : Equiv.Perm (A₁ ⊕ B₁)) (e₂ : Equiv.Perm (A₂ ⊕ B₂)), {l | e₁ l ≠ l}.Finite →
-      {l | e₂ l ≠ l}.Finite → IdentDistrib (fun ω p => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
-    {ι₁ : A₁ → A₁} {ι₂ : A₂ → A₂} (h₁ : Injective ι₁) (h₂ : Injective ι₂) :
-    IdentDistrib
-      (fun ω => ((fun a => S[ι₁ a, ω], fun b => T[ι₂ b, ω]),
-        fun c : A₁ × A₂ => s (Sum.inl (ι₁ c.1), Sum.inl (ι₂ c.2)) ω))
-      (fun ω => ((fun a => S[a, ω], fun b => T[b, ω]),
-        fun c : A₁ × A₂ => s (Sum.inl c.1, Sum.inl c.2) ω)) P P := by
-  have h := (identDistrib_prodMap_injective_of_finite_perm hs hexch (h₁.sumMap injective_id)
-    (h₂.sumMap injective_id)).comp
-    (u := fun ξ : (A₁ ⊕ B₁) × (A₂ ⊕ B₂) → E =>
-      ((fun a (p : Option B₁ × B₂) => ξ (Prod.map κ[a] Sum.inr p),
-        fun b (p : B₁ × Option B₂) => ξ (Prod.map Sum.inr κ[b] p)),
-        fun c : A₁ × A₂ => ξ (Sum.inl c.1, Sum.inl c.2))) (by fun_prop)
-  have hκ₁ : ∀ a o, Sum.map ι₁ id (Option.elim o (Sum.inl a) Sum.inr : A₁ ⊕ B₁) = κ[ι₁ a] o :=
-    fun a o => by cases o <;> rfl
-  have hκ₂ : ∀ b o, Sum.map ι₂ id (Option.elim o (Sum.inl b) Sum.inr : A₂ ⊕ B₂) = κ[ι₂ b] o :=
-    fun b o => by cases o <;> rfl
-  simpa only [comp_def, Prod.map, hκ₁, hκ₂, Sum.map_inl, Sum.map_inr, id] using h
-
-/-- **All pairs of a row and a column behave alike.** The row vertex array of `a`, the column vertex
-array of `b` and the entry `(a, b)` have the same joint law as those of `a₀`, `b₀` and
-`(a₀, b₀)`. -/
-theorem identDistrib_rowColPair [IsFiniteMeasure P] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ (e₁ : Equiv.Perm (A₁ ⊕ B₁)) (e₂ : Equiv.Perm (A₂ ⊕ B₂)), {l | e₁ l ≠ l}.Finite →
-      {l | e₂ l ≠ l}.Finite → IdentDistrib (fun ω p => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
-    (a a₀ : A₁) (b b₀ : A₂) :
-    IdentDistrib (fun ω => ((S[a, ω], T[b, ω]), s (Sum.inl a, Sum.inl b) ω))
-      (fun ω => ((S[a₀, ω], T[b₀, ω]), s (Sum.inl a₀, Sum.inl b₀) ω)) P P := by
-  classical
-  have h := (identDistrib_vertexData_comp_inj hs hexch (Equiv.swap a₀ a).injective
-    (Equiv.swap b₀ b).injective).comp
-    (u := fun x : ((A₁ → Option B₁ × B₂ → E) × (A₂ → B₁ × Option B₂ → E)) × (A₁ × A₂ → E) =>
-      ((x.1.1 a₀, x.1.2 b₀), x.2 (a₀, b₀))) (by fun_prop)
-  simpa only [comp_def, Equiv.swap_apply_left] using h
-
-/-- The σ-algebra generated by all the vertex arrays is generated by the cells of their
-sub-arrays. -/
-theorem comap_rowColData :
-    MeasurableSpace.comap (fun ω => (fun a => S[a, ω], fun b => T[b, ω])) inferInstance =
-      ⨆ c ∈ (⋃ a, range (Prod.map κ[a] Sum.inr)) ∪ ⋃ b, range (Prod.map Sum.inr κ[b]),
-        mE.comap (s c) := by
-  refine (MeasurableSpace.comap_prodMk (fun ω a => S[a, ω]) (fun ω b => T[b, ω])).trans ?_
-  rw [iSup_union, iSup_iUnion, iSup_iUnion, MeasurableSpace.comap_pi, MeasurableSpace.comap_pi]
-  exact congrArg₂ _ (iSup_congr fun a => MeasurableSpace.comap_pi_range (Prod.map κ[a] Sum.inr) s)
-    (iSup_congr fun b => MeasurableSpace.comap_pi_range (Prod.map Sum.inr κ[b]) s)
-
-/-- **The cells revealed by the vertex arrays.**  For `a : A₁` and `b : A₂` the cell `(a, b)` is not
-revealed by any vertex array, the other cells with row `a` or in `B₁` and column `b` or in `B₂` are
-revealed by the row vertex array of `a` and the column vertex array of `b`, and a fortiori by all
-the vertex arrays. -/
-theorem cells_rowColData (a : A₁) (b : A₂) :
-    (Sum.inl a, Sum.inl b) ∉ (⋃ a, range (Prod.map κ[a] (Sum.inr : B₂ → A₂ ⊕ B₂))) ∪
-      ⋃ b, range (Prod.map (Sum.inr : B₁ → A₁ ⊕ B₁) κ[b]) ∧
-    {c | c ≠ (Sum.inl a, Sum.inl b) ∧ c.1 ∈ insert (Sum.inl a) (range Sum.inr) ∧
-        c.2 ∈ insert (Sum.inl b) (range Sum.inr)} ⊆
-      range (Prod.map κ[a] (Sum.inr : B₂ → A₂ ⊕ B₂)) ∪
-        range (Prod.map (Sum.inr : B₁ → A₁ ⊕ B₁) κ[b]) ∧
-    range (Prod.map κ[a] (Sum.inr : B₂ → A₂ ⊕ B₂)) ∪
-        range (Prod.map (Sum.inr : B₁ → A₁ ⊕ B₁) κ[b]) ⊆
-      (⋃ a, range (Prod.map κ[a] Sum.inr)) ∪ ⋃ b, range (Prod.map Sum.inr κ[b]) := by
-  refine ⟨by simp, ?_, union_subset_union (subset_iUnion (fun a => range (Prod.map κ[a] Sum.inr)) a)
-    (subset_iUnion (fun b => range (Prod.map Sum.inr κ[b])) b)⟩
-  rintro ⟨x | x, y | y⟩ ⟨hne, hx, hy⟩ <;> simp_all [Option.exists]
-
-variable [Countable A₁] [Countable A₂] [Countable B₁] [Countable B₂] [Infinite B₁] [Infinite B₂]
-
-/-- **The entry of a row and a column, given all the vertex arrays.**  The conditional law of the
-entry `(a, b)` given all the vertex arrays depends only on the row vertex array of `a` and the
-column vertex array of `b`, through the same kernel `ν` for every pair `(a, b)` (second half of the
-analogue of Eq. (1.94)). -/
-theorem condExp_rowColData_ae_eq_integral [IsFiniteMeasure P] [StandardBorelSpace E]
-    [Nonempty E] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ (e₁ : Equiv.Perm (A₁ ⊕ B₁)) (e₂ : Equiv.Perm (A₂ ⊕ B₂)), {l | e₁ l ≠ l}.Finite →
-      {l | e₂ l ≠ l}.Finite → IdentDistrib (fun ω p => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
-    {ν : Kernel ((Option B₁ × B₂ → E) × (B₁ × Option B₂ → E)) E} {a₀ : A₁} {b₀ : A₂}
-    (hν : ν = condDistrib (s (Sum.inl a₀, Sum.inl b₀)) (fun ω => (S[a₀, ω], T[b₀, ω])) P)
-    (a : A₁) (b : A₂) {g : E → ℝ} (hg : Measurable g) (hgb : ∃ C, ∀ x, |g x| ≤ C) :
-    P[fun ω => g (s (Sum.inl a, Sum.inl b) ω) |
-        MeasurableSpace.comap (fun ω => (fun a => S[a, ω], fun b => T[b, ω])) inferInstance] =ᵐ[P]
-      fun ω => ∫ y, g y ∂ν (S[a, ω], T[b, ω]) := by
-  have hint : Integrable (fun ω => g (s (Sum.inl a, Sum.inl b) ω)) P :=
-    integrable_of_measurable_bound (hg.comp (hs _)) fun _ => hgb.choose_spec _
-  obtain ⟨hn, hsub, hle⟩ := cells_rowColData (B₁ := B₁) (B₂ := B₂) a b
-  have h₁ := (infinite_range_of_injective (Sum.inr_injective (α := A₁) (β := B₁))).mono
-    (subset_insert (Sum.inl a) _)
-  have h₂ := (infinite_range_of_injective (Sum.inr_injective (α := A₂) (β := B₂))).mono
-    (subset_insert (Sum.inl b) _)
-  rw [hν]
-  refine condExp_ae_eq_integral_condDistrib_of_identDistrib (by fun_prop) (hs _).aemeasurable
-    hg.stronglyMeasurable hint ?_ (identDistrib_rowColPair hs hexch a a₀ b b₀)
-  have hσ : MeasurableSpace.comap (fun ω => (S[a, ω], T[b, ω])) inferInstance =
-      ⨆ c ∈ range (Prod.map κ[a] Sum.inr) ∪ range (Prod.map Sum.inr κ[b]), mE.comap (s c) := by
-    rw [iSup_union, ← MeasurableSpace.comap_pi_range, ← MeasurableSpace.comap_pi_range]
-    exact MeasurableSpace.comap_prodMk _ _
-  rw [hσ, comap_rowColData]
-  exact (condExp_comp_ae_eq_condExp_compl_of_separately_exchangeable hs hexch h₁ h₂
-    (mem_insert _ _) (mem_insert _ _) (hsub.trans hle) hn hg hint).trans
-    (condExp_comp_ae_eq_condExp_compl_of_separately_exchangeable hs hexch h₁ h₂
-      (mem_insert _ _) (mem_insert _ _) hsub (fun h => hn (hle h)) hg hint).symm
-
-/-- **The analogue of Eq. (1.94) for the vertex arrays.**  Given all the row vertex arrays `S a` and
-column vertex arrays `T b`, the entries on `A₁ × A₂` are independent, and the entry `(a, b)` has the
-law `ν (S a, T b)`: the joint law of `((S, T), Q)`, where `Q` is the family of these entries, is
-`P.map (S, T) ⊗ₘ K`, where `K (x, y)` is the product over the cells `(a, b)` of `ν (x a, y b)`. -/
-theorem map_rowColData_eq_compProd [IsProbabilityMeasure P] [StandardBorelSpace E] [Nonempty E]
-    (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ (e₁ : Equiv.Perm (A₁ ⊕ B₁)) (e₂ : Equiv.Perm (A₂ ⊕ B₂)), {l | e₁ l ≠ l}.Finite →
-      {l | e₂ l ≠ l}.Finite → IdentDistrib (fun ω p => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
-    {ν : Kernel ((Option B₁ × B₂ → E) × (B₁ × Option B₂ → E)) E} {a₀ : A₁} {b₀ : A₂}
-    (hν : ν = condDistrib (s (Sum.inl a₀, Sum.inl b₀)) (fun ω => (S[a₀, ω], T[b₀, ω])) P)
-    (K : Kernel ((A₁ → Option B₁ × B₂ → E) × (A₂ → B₁ × Option B₂ → E)) (A₁ × A₂ → E))
-    [IsMarkovKernel K] (hK : ∀ x, K x = Measure.infinitePi fun c => ν (x.1 c.1, x.2 c.2)) :
-    P.map (fun ω => ((fun a => S[a, ω], fun b => T[b, ω]),
-        fun c : A₁ × A₂ => s (Sum.inl c.1, Sum.inl c.2) ω)) =
-      (P.map fun ω => (fun a => S[a, ω], fun b => T[b, ω])) ⊗ₘ K := by
-  have : IsMarkovKernel ν := by rw [hν]; infer_instance
-  refine map_prodMk_eq_compProd_infinitePi
-    (fun c : A₁ × A₂ => ν.comap (fun x : (A₁ → Option B₁ × B₂ → E) × (A₂ → B₁ × Option B₂ → E) =>
-      (x.1 c.1, x.2 c.2)) (by fun_prop)) K hK (by fun_prop) (fun c => hs _)
-    (fun c g hg hgb => condExp_rowColData_ae_eq_integral hs hexch hν c.1 c.2 hg hgb)
-    (fun t f hf hfb => ?_)
-  rw [comap_rowColData]
-  exact condExp_prod_comp_eq_prod_condExp_of_separately_exchangeable hs hexch t
-    (fun c : A₁ × A₂ => (Sum.inl c.1, Sum.inl c.2))
-    (Sum.inl_injective.prodMap Sum.inl_injective).injOn
-    (fun c _ => (cells_rowColData c.1 c.2).1) (fun c _ => ⟨_, _,
-      (infinite_range_of_injective Sum.inr_injective).mono (subset_insert _ _),
-      (infinite_range_of_injective Sum.inr_injective).mono (subset_insert _ _),
-      mem_insert _ _, mem_insert _ _,
-      (cells_rowColData c.1 c.2).2.1.trans (cells_rowColData c.1 c.2).2.2⟩) f hf hfb
-
-end VertexData
-
 section Representation
-
-/-- **The law of the vertex data from de Finetti's theorem.**  Let `(S a)` and `(T b)` be families
-such that the family of pairs `(S k, T k)` is represented by `G (w, u_k)` (de Finetti) and such that
-the sub-families `(S (f a))_a`, `(T (g b))_b` have the law of `((S a)_a, (T b)_b)`, where `f` and
-`g` are injections with disjoint ranges.  Then `((S a)_a, (T b)_b)` has the law of
-`((X (w, u_a))_a, (Y (w, v_b))_b)`, where `G = (X, Y)` and `w ∼ μ` and `u_a, v_b ∼ ν` are
-independent: the row and column vertex variables are driven by independent noise, because the two
-sub-families use disjoint sets of the i.i.d. variables. The laws are arbitrary, `ν` a probability
-measure; the application uses uniform noise. -/
-theorem map_rowColData_eq_coded {F₁ F₂ A α γ : Type*} [MeasurableSpace F₁] [MeasurableSpace F₂]
-    [MeasurableSpace α] [MeasurableSpace γ] {S : A → Ω → F₁} {T : A → Ω → F₂} {μ : Measure α}
-    {ν : Measure γ} [IsProbabilityMeasure ν] {G : α × γ → F₁ × F₂} (hG : Measurable G)
-    {f g : A → A} (hf : Injective f) (hg : Injective g) (hfg : Disjoint (range f) (range g))
-    (hinj : IdentDistrib (fun ω => (fun a => S (f a) ω, fun b => T (g b) ω))
-      (fun ω => (fun a => S a ω, fun b => T b ω)) P P)
-    (hid : IdentDistrib (fun ω k => (S k ω, T k ω)) (fun (p : α × (A → γ)) k => G (p.1, p.2 k))
-      P (μ.prod (Measure.infinitePi fun _ : A => ν))) :
-    IdentDistrib (fun ω => (fun a => S a ω, fun b => T b ω))
-      (fun q : α × ((A → γ) × (A → γ)) =>
-        (fun a => (G (q.1, q.2.1 a)).1, fun b => (G (q.1, q.2.2 b)).2)) P
-      (μ.prod ((Measure.infinitePi fun _ : A => ν).prod (Measure.infinitePi fun _ : A => ν))) :=
-  (hinj.symm.trans (hid.comp (u := fun z => (fun a => (z (f a)).1, fun b => (z (g b)).2))
-    (by fun_prop))).trans (MeasurePreserving.identDistrib_comp
-      ⟨by fun_prop, Measure.map_prod_infinitePi_pair_of_disjoint μ (fun _ => ν) hf hg hfg⟩
-      (T := fun q : α × ((A → γ) × (A → γ)) =>
-        (fun a => (G (q.1, q.2.1 a)).1, fun b => (G (q.1, q.2.2 b)).2)) (by fun_prop))
 
 /-- **The converse of the Aldous–Hoover theorem for separately exchangeable arrays** [Panchenko,
 2013, Eq. (1.77)]. The array `(l, l') ↦ τ (w, u_l, v_{l'}, x_{l, l'})`, with `w ∼ μ`, `u_l ∼ ν₁`,
@@ -353,87 +169,19 @@ theorem identDistrib_aldousHoover_separately_comp_injective {α γ₁ γ₂ δ �
     (T := fun (η : (α × ((ι₁' → γ₁) × (ι₂' → γ₂))) × (ι₁' × ι₂' → δ)) (p : ι₁' × ι₂') =>
       τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p)) (by fun_prop)
 
-/-- The Aldous–Hoover representation of the sub-array on `ℕ × ℕ` of a separately exchangeable array
-with rows `ℕ ⊕ B₁` and columns `ℕ ⊕ B₂`, for countably infinite `B₁` and `B₂`;
-`exists_aldousHoover_representation_separately` is the statement for a whole array.
-
-The proof follows the book.  The pairs `(S_k, T_k)` of the row vertex array and the column vertex
-array of `k : ℕ` form an exchangeable sequence, hence are coded by de Finetti's theorem.  Along two
-disjoint sets of indices the rows and the columns use disjoint sets of the i.i.d. variables
-(`map_rowColData_eq_coded`); this is what makes the row noise `(u_a)` and the column noise `(v_b)`
-independent.  Given all the vertex arrays, the entries on `ℕ × ℕ` are conditionally independent with
-a law depending only on the two adjacent vertex arrays (`map_rowColData_eq_compProd`), and the
-kernel is coded by a uniform variable. -/
-private theorem exists_aldousHoover_representation_separately_inl [IsProbabilityMeasure P]
-    [StandardBorelSpace E] [Nonempty E] {B₁ B₂ : Type*} [Countable B₁] [Countable B₂]
-    [Infinite B₁] [Infinite B₂] {s : (ℕ ⊕ B₁) × (ℕ ⊕ B₂) → Ω → E} (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ (e₁ : Equiv.Perm (ℕ ⊕ B₁)) (e₂ : Equiv.Perm (ℕ ⊕ B₂)), {l | e₁ l ≠ l}.Finite →
-      {l | e₂ l ≠ l}.Finite →
-      IdentDistrib (fun ω p => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P) :
-    ∃ τ : I × I × I × I → E, Measurable τ ∧
-      IdentDistrib (fun ω (p : ℕ × ℕ) => s (Sum.inl p.1, Sum.inl p.2) ω)
-        (fun (η : (I × ((ℕ → I) × (ℕ → I))) × (ℕ × ℕ → I)) (p : ℕ × ℕ) =>
-          τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p)) P
-        (((volume : Measure I).prod ((Measure.infinitePi fun _ : ℕ => (volume : Measure I)).prod
-          (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))).prod
-          (Measure.infinitePi fun _ : ℕ × ℕ => (volume : Measure I))) := by
-  -- the vertex arrays, and de Finetti's theorem for the sequence of pairs
-  let S : ℕ → Ω → Option B₁ × B₂ → E := fun a ω p =>
-    s (Prod.map (fun o => Option.elim o (Sum.inl a) Sum.inr) Sum.inr p) ω
-  let T : ℕ → Ω → B₁ × Option B₂ → E := fun b ω p =>
-    s (Prod.map Sum.inr (fun o => Option.elim o (Sum.inl b) Sum.inr) p) ω
-  have hSm : ∀ a, Measurable (S a) := fun a => measurable_pi_iff.2 fun p => hs _
-  have hTm : ∀ b, Measurable (T b) := fun b => measurable_pi_iff.2 fun p => hs _
-  have hinj : ∀ {ι₁ ι₂ : ℕ → ℕ}, Injective ι₁ → Injective ι₂ →
-      IdentDistrib (fun ω => (fun a => S (ι₁ a) ω, fun b => T (ι₂ b) ω))
-        (fun ω => (fun a => S a ω, fun b => T b ω)) P P := fun h₁ h₂ =>
-    (identDistrib_vertexData_comp_inj hs hexch h₁ h₂).comp measurable_fst
-  obtain ⟨G, hG, hid⟩ := exists_de_finetti_representation (s := fun k ω => (S k ω, T k ω))
-    (fun k => (hSm k).prodMk (hTm k)) fun e _ => (hinj e.injective e.injective).comp
-      (u := fun x : (ℕ → Option B₁ × B₂ → E) × (ℕ → B₁ × Option B₂ → E) =>
-        fun k => (x.1 k, x.2 k)) (by fun_prop)
-  -- the kernel `ν` of an entry given the two adjacent vertex arrays, and its uniform coding `H`
-  obtain ⟨ν, hν⟩ : ∃ ν, ν = condDistrib (s (Sum.inl 0, Sum.inl 0)) (fun ω => (S 0 ω, T 0 ω)) P :=
-    ⟨_, rfl⟩
-  have : IsMarkovKernel ν := by rw [hν]; infer_instance
-  obtain ⟨H, hHm, hHν⟩ := Kernel.exists_measurable_map_eq_unitInterval ν
-  obtain ⟨K, _, hK⟩ := exists_kernel_infinitePi
-    (ν := fun (c : ℕ × ℕ) (x : (ℕ → Option B₁ × B₂ → E) × (ℕ → B₁ × Option B₂ → E)) =>
-      ν (x.1 c.1, x.2 c.2)) fun c => by fun_prop
-  -- the vertex arrays with independent row and column noise
-  let e := Equiv.natSumNatEquivNat
-  have hΛ := map_rowColData_eq_coded hG (e.injective.comp Sum.inl_injective)
-    (e.injective.comp Sum.inr_injective)
-    (by rw [range_comp, range_comp, disjoint_image_iff e.injective]
-        exact isCompl_range_inl_range_inr.disjoint)
-    (hinj (e.injective.comp Sum.inl_injective) (e.injective.comp Sum.inr_injective)) hid
-  -- the vertex arrays and the entries, and their coded versions, have the same law
-  let τ : I × I × I × I → E := fun p => H ((G (p.1, p.2.1)).1, (G (p.1, p.2.2.1)).2) p.2.2.2
-  have hτ : Measurable τ := by fun_prop
-  have hcoded := map_codedCells_eq_compProd (μ := (volume : Measure I).prod
-      ((Measure.infinitePi fun _ => volume).prod (Measure.infinitePi fun _ => volume)))
-    (ν := (volume : Measure I))
-    (fun q : I × ((ℕ → I) × (ℕ → I)) =>
-      (fun a => (G (q.1, q.2.1 a)).1, fun b => (G (q.1, q.2.2 b)).2)) (by fun_prop)
-    (fun (c : ℕ × ℕ) r => τ (r.1.1, r.1.2.1 c.1, r.1.2.2 c.2, r.2)) (fun c => by fun_prop) K
-    (Filter.Eventually.of_forall fun q => by rw [hK]; simp only [τ, hHν])
-  have hjoint := (map_rowColData_eq_compProd hs hexch hν K hK).trans
-    ((congrArg (· ⊗ₘ K) hΛ.map_eq).trans hcoded.symm)
-  exact ⟨τ, hτ, IdentDistrib.comp ⟨by fun_prop, by fun_prop, hjoint⟩ measurable_snd⟩
-
 /-- **Aldous–Hoover representation of separately exchangeable arrays** [Panchenko, 2013,
 Theorem 1.4, Eq. (1.77)].  A separately exchangeable array with values in a standard Borel space
 is, in law, `τ (w, u_l, v_{l'}, x_{l, l'})` for a measurable `τ`, where `w`, `(u_l)`, `(v_{l'})`,
 `(x_{l, l'})` are independent and uniform on `[0, 1]`.
 
 The rows and the columns are indexed by any two infinite types `T₁` and `T₂`; the book has
-`T₁ = T₂ = ℕ`. Choose two disjoint copies of `ℕ` inside `T₁` and two inside `T₂`, and condition on
-the entries that involve a row or a column of the second copies. The representation of the array on
-the first copies represents the whole array, because both laws are invariant under permutations
-that move given finite sets of rows and columns into these copies
-(`ProbabilityTheory.identDistrib_of_identDistrib_comp`). -/
+`T₁ = T₂ = ℕ`, and this case is Tau Ceti's theorem
+`TauCeti.Probability.separatelyExchangeable_iff_exists_map_separateArray_eq`. The representation of
+the sub-array on a copy of `ℕ` inside `T₁` and one inside `T₂` represents the whole array, because
+both laws are invariant under permutations that move given finite sets of rows and columns into
+these copies (`ProbabilityTheory.identDistrib_of_identDistrib_comp`). -/
 theorem exists_aldousHoover_representation_separately [IsProbabilityMeasure P]
-    [StandardBorelSpace E] [Nonempty E] {T₁ T₂ : Type*} [Infinite T₁] [Infinite T₂]
+    [StandardBorelSpace E] {T₁ T₂ : Type*} [Infinite T₁] [Infinite T₂]
     {s : T₁ × T₂ → Ω → E} (hs : ∀ c, Measurable (s c))
     (hexch : ∀ (e₁ : Equiv.Perm T₁) (e₂ : Equiv.Perm T₂), {l | e₁ l ≠ l}.Finite →
       {l | e₂ l ≠ l}.Finite →
@@ -446,24 +194,35 @@ theorem exists_aldousHoover_representation_separately [IsProbabilityMeasure P]
           (Measure.infinitePi fun _ : T₂ => (volume : Measure I)))).prod
           (Measure.infinitePi fun _ : T₁ × T₂ => (volume : Measure I))) := by
   classical
-  let a₁ : ℕ ⊕ ℕ ↪ T₁ := Equiv.natSumNatEquivNat.toEmbedding.trans (Infinite.natEmbedding T₁)
-  let a₂ : ℕ ⊕ ℕ ↪ T₂ := Equiv.natSumNatEquivNat.toEmbedding.trans (Infinite.natEmbedding T₂)
-  have ha₁ : Injective (a₁ ∘ Sum.inl) := a₁.injective.comp Sum.inl_injective
-  have ha₂ : Injective (a₂ ∘ Sum.inl) := a₂.injective.comp Sum.inl_injective
-  obtain ⟨τ, hτ, hid⟩ := exists_aldousHoover_representation_separately_inl
-    (s := fun p => s (a₁ p.1, a₂ p.2)) (fun _ => hs _) fun e₁ e₂ _ _ => by
+  let a₁ := Infinite.natEmbedding T₁
+  let a₂ := Infinite.natEmbedding T₂
+  -- the sub-array on two copies of `ℕ`
+  obtain ⟨τ, hτ, hτρ⟩ := (separatelyExchangeable_iff_exists_map_separateArray_eq
+    (μ := P) (X := fun p => s (a₁ p.1, a₂ p.2)) fun p => (hs _).aemeasurable).1
+    (separatelyExchangeable_iff.2 fun e₁ e₂ => by
       obtain ⟨e₁', h₁⟩ := a₁.injective.exists_perm_comp_eq e₁
       obtain ⟨e₂', h₂⟩ := a₂.injective.exists_perm_comp_eq e₂
       have h := (identDistrib_prodMap_injective_of_finite_perm hs hexch e₁'.injective
-        e₂'.injective).comp (u := fun (x : T₁ × T₂ → E) (p : (ℕ ⊕ ℕ) × (ℕ ⊕ ℕ)) =>
-          x (a₁ p.1, a₂ p.2)) (by fun_prop)
-      simpa only [comp_def, h₁, h₂] using h
+        e₂'.injective).comp (u := fun (x : T₁ × T₂ → E) (p : ℕ × ℕ) => x (a₁ p.1, a₂ p.2))
+          (by fun_prop)
+      simpa only [comp_def, h₁, h₂] using h.map_eq)
+  have hm : Measurable fun (η : (I × ((ℕ → I) × (ℕ → I))) × (ℕ × ℕ → I)) (p : ℕ × ℕ) =>
+      τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p) := by fun_prop
+  have hid : IdentDistrib (fun ω (p : ℕ × ℕ) => s (a₁ p.1, a₂ p.2) ω) _ P
+      (((volume : Measure I).prod ((Measure.infinitePi fun _ : ℕ => (volume : Measure I)).prod
+        (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))).prod
+          (Measure.infinitePi fun _ : ℕ × ℕ => (volume : Measure I))) :=
+    ⟨by fun_prop, hm.aemeasurable, by
+      rw [← map_splitSeparateNoise_noiseMeasure, Measure.map_map hm measurable_splitSeparateNoise,
+        ← hτρ]
+      exact congrArg (Measure.map · _) (funext fun u => funext fun p => by simp)⟩
   refine ⟨τ, hτ, identDistrib_of_identDistrib_comp
-    (A := fun p : ℕ × ℕ => (a₁ (Sum.inl p.1), a₂ (Sum.inl p.2))) hs (fun p => by fun_prop)
-    (hid.trans (identDistrib_aldousHoover_separately_comp_injective hτ ha₁ ha₂).symm) fun J => ?_⟩
-  obtain ⟨e₁, he₁, hJ₁⟩ := (infinite_range_of_injective ha₁).exists_perm_finite_mapsTo
+    (A := fun p : ℕ × ℕ => (a₁ p.1, a₂ p.2)) hs (fun p => by fun_prop)
+    (hid.trans (identDistrib_aldousHoover_separately_comp_injective hτ a₁.injective
+      a₂.injective).symm) fun J => ?_⟩
+  obtain ⟨e₁, he₁, hJ₁⟩ := (infinite_range_of_injective a₁.injective).exists_perm_finite_mapsTo
     (J.image Prod.fst)
-  obtain ⟨e₂, he₂, hJ₂⟩ := (infinite_range_of_injective ha₂).exists_perm_finite_mapsTo
+  obtain ⟨e₂, he₂, hJ₂⟩ := (infinite_range_of_injective a₂.injective).exists_perm_finite_mapsTo
     (J.image Prod.snd)
   refine ⟨fun p => (e₁ p.1, e₂ p.2), fun p hp => ?_, hexch e₁ e₂ he₁ he₂,
     identDistrib_aldousHoover_separately_comp_injective hτ e₁.injective e₂.injective⟩

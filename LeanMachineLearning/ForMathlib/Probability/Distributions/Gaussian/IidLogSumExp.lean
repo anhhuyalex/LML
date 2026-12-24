@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.OuterMeasure.BorelCantelli
 public import LeanMachineLearning.ForMathlib.Probability.IidLogSumExpLargeDeviations
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
@@ -235,29 +235,23 @@ theorem ae_tendsto_log_sum_exp_gaussian_div_log_card {Ω : Type*} [MeasurableSpa
   have hcard : Tendsto (fun n => Fintype.card (κ n)) atTop atTop := by
     refine tendsto_natCast_atTop_iff.1 (tendsto_atTop_mono' atTop ?_ hL)
     exact Eventually.of_forall fun n => (log_le_self (Nat.cast_nonneg _))
-  set F : ∀ n, (κ n → ℝ) → ℝ :=
-    fun n g => log (∑ i, exp (t * √(2 * log (Fintype.card (κ n))) * g i))
-  set E : ℕ → ℝ := fun n => ∫ g, F n g ∂(Measure.pi fun _ : κ n => gaussianReal 0 1)
-  have hdev : ∀ᵐ ω ∂P, Tendsto (fun n => (F n (G n ω) - E n) / log (Fintype.card (κ n)))
-      atTop (𝓝 0) := by
-    refine ae_tendsto_zero_of_summable_measureReal fun ε hε =>
-      ⟨fun n => 2 * exp (-(ε ^ 2 / (8 * (t ^ 2 + 1))) * log (Fintype.card (κ n))),
-        (hκ _ (by positivity)).mul_left 2, ?_⟩
-    filter_upwards [hL.eventually_gt_atTop 0] with n hn
-    have hmeas : MeasurableSet {g : κ n → ℝ | ε * log (Fintype.card (κ n)) ≤ |F n g - E n|} :=
-      measurableSet_le measurable_const (by fun_prop)
-    have hset : {ω | ε ≤ ‖(F n (G n ω) - E n) / log (Fintype.card (κ n))‖} =
-        G n ⁻¹' {g | ε * log (Fintype.card (κ n)) ≤ |F n g - E n|} := by
-      ext ω
-      simp only [Set.mem_ofPred_eq, Set.mem_preimage, norm_eq_abs, abs_div, abs_of_pos hn,
-        le_div_iff₀ hn]
-    rw [hset, ← map_measureReal_apply_of_aemeasurable (hG n).aemeasurable hmeas, (hG n).map_eq]
-    exact measureReal_log_sum_exp_sub_integral_le t hε hn
-  filter_upwards [hdev] with ω hω
-  have h := hω.add (tendsto_integral_log_sum_exp_gaussian_div_log_card hcard ht)
-  rw [zero_add] at h
-  refine h.congr fun n => ?_
-  rw [← add_div, sub_add_cancel]
+  have hg (n : ℕ) (a : ℝ) : HasGaussianLaw (fun ω i => a * G n ω i) P :=
+    (hG n).hasGaussianLaw.map_fun (a • ContinuousLinearMap.id ℝ (κ n → ℝ))
+  have h := ae_tendsto_log_sum_exp_div (C := 2 * t ^ 2) (h := fun _ _ => 0)
+    (Eventually.of_forall fun n => hg n (t * √(2 * log (Fintype.card (κ n)))))
+    (Eventually.of_forall fun n i => ?_) hκ
+    ((tendsto_integral_log_sum_exp_gaussian_div_log_card hcard ht).congr fun n => ?_)
+  · simpa only [add_zero] using h
+  · have hi : HasLaw (fun ω => G n ω i) (gaussianReal 0 1) P :=
+      (measurePreserving_eval (fun _ : κ n => gaussianReal 0 1) i).hasLaw.comp (hG n)
+    rw [variance_const_mul, hi.variance_eq, variance_id_gaussianReal, mul_pow,
+      sq_sqrt (by positivity)]
+    simp only [NNReal.coe_one, mul_one]
+    exact (by ring : t ^ 2 * (2 * log (Fintype.card (κ n))) = _).le
+  · simp only [add_zero]
+    exact congrArg (· / _) ((hG n).integral_comp (f := fun g : κ n → ℝ =>
+      log (∑ i, exp (t * √(2 * log (Fintype.card (κ n))) * g i)))
+      (Measurable.aestronglyMeasurable (by fun_prop))).symm
 
 omit [Nonempty ι] in
 private theorem hasSubgaussianMGF_eval_pi_gaussianReal (i : ι) :

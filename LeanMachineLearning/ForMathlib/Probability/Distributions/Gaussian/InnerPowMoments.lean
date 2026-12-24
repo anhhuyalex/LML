@@ -92,7 +92,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 `g ∼ stdGaussian E`, `⟪a, g⟫` has the law of `‖a‖ * y` with `y ∼ N(0, 1)`. -/
 theorem map_inner_stdGaussian_eq_map_mul (a : E) :
     (stdGaussian E).map (fun g => ⟪a, g⟫) = (gaussianReal 0 1).map (fun y => ‖a‖ * y) := by
-  rw [map_inner_stdGaussian, gaussianReal_map_const_mul]
+  simp_rw [real_inner_comm _ a]
+  rw [TauCeti.Probability.map_inner_stdGaussian, gaussianReal_map_const_mul]
   congr 1
   · simp
   · ext

@@ -84,15 +84,6 @@ namespace ProbabilityTheory
 
 variable {h h' w : ℝ}
 
-private theorem abs_one_sub_tanh_sq_le_one (y : ℝ) : |1 - Real.tanh y ^ 2| ≤ 1 := by
-  rw [abs_of_nonneg (sub_nonneg.2 (Real.tanh_sq_lt_one y).le)]
-  linarith [sq_nonneg (Real.tanh y)]
-
-private theorem integrable_exp_mul_comp {A : ℝ → ℝ} (hA : Continuous A) (hC : ∀ y, |A y| ≤ 1)
-    (w x a : ℝ) : Integrable (fun y => Real.exp (a * y) * A (x + w * y)) (gaussianReal 0 1) :=
-  (integrable_exp_mul_gaussianReal a).mul_bdd (c := 1) (hA.comp (by fun_prop)).aestronglyMeasurable
-    (.of_forall fun y => hC _)
-
 /-- The mean `𝔼 tanh² (h + w Z)` is nondecreasing in `|h|`. -/
 theorem integral_tanh_sq_le_of_abs_le (hh : |h| ≤ |h'|) :
     ∫ z, Real.tanh (h + w * z) ^ 2 ∂gaussianReal 0 1 ≤
@@ -101,8 +92,8 @@ theorem integral_tanh_sq_le_of_abs_le (hh : |h| ≤ |h'|) :
   · simpa using sq_le_sq.2 (Real.abs_tanh_le_abs_tanh.2 hh)
   have heven : Function.Even fun x => Real.tanh x ^ 2 := fun x => by
     simp only [Real.tanh_neg, neg_sq]
-  have hi := integrable_exp_mul_comp (A := fun x => Real.tanh x ^ 2) (by fun_prop)
-    Real.abs_tanh_sq_le_one w
+  have hi := integrable_exp_mul_comp_affine_gaussianReal (m := 0) (v := 1)
+    (A := fun x => Real.tanh x ^ 2) (by fun_prop) Real.abs_tanh_sq_le_one w
   rcases hh.lt_or_eq with h1 | h1
   · exact (integral_comp_add_mul_gaussianReal_lt_of_abs_lt (A := fun x => Real.tanh x ^ 2) heven
       (fun x y hxy => sq_lt_sq.2 (Real.abs_tanh_lt_abs_tanh.2 hxy)) hw hi h1).le
@@ -121,8 +112,8 @@ theorem integral_one_sub_tanh_sq_le (hw : w ≠ 0) (h1 : 1 ≤ (h / w ^ 2) ^ 2)
     ∫ z, (1 - Real.tanh (h + w * z) ^ 2) ∂gaussianReal 0 1 ≤
       Real.exp (-((h / w) ^ 2 / 2)) * ((h / w ^ 2) ^ 2 / 2 +
         (1 - (h / w ^ 2) ^ 2 / 2) * (√(1 + 2 * w ^ 2))⁻¹) := by
-  have hi := integrable_exp_mul_comp (A := fun x => 1 - Real.tanh x ^ 2) (by fun_prop)
-    abs_one_sub_tanh_sq_le_one w 0
+  have hi := integrable_exp_mul_comp_affine_gaussianReal (m := 0) (v := 1)
+    (A := fun x => 1 - Real.tanh x ^ 2) (by fun_prop) Real.abs_one_sub_tanh_sq_le w 0
   simp only [zero_add] at hi
   rw [integral_comp_add_mul_gaussianReal_of_even (B := fun x => 1 - Real.tanh x ^ 2)
     (fun x => by simp only [Real.tanh_neg, neg_sq]) hw h hi]

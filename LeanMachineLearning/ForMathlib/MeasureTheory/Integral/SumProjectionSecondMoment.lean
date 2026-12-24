@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 
 /-!
 # The part of a function of a sum that is not additive
@@ -44,10 +45,6 @@ public section
 open Filter Topology Set
 
 namespace MeasureTheory
-
-private theorem abs_integral_le_of_forall_abs_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsProbabilityMeasure μ] {f : α → ℝ} {C : ℝ} (h : ∀ x, |f x| ≤ C) : |∫ x, f x ∂μ| ≤ C := by
-  simpa using norm_integral_le_of_norm_le_const (μ := μ) (f := f) (C := C) (ae_of_all _ h)
 
 /-- The expansion of the second moment of `h - A - B + c` for bounded functions. -/
 private theorem integral_sq_sub_sub_add_eq {β : Type*} [MeasurableSpace β] {ν : Measure β}
@@ -97,7 +94,7 @@ theorem integral_sq_add_sq_integral_eq {α : Type*} [MeasurableSpace α] (μ : M
   have ham : Measurable a := ha ▸ hm.stronglyMeasurable.integral_prod_right'.measurable
   have haC (x : α) : |a x| ≤ C := by
     rw [ha]
-    exact abs_integral_le_of_forall_abs_le fun y => hC (x, y)
+    exact abs_integral_le_of_forall_abs_le _ fun y => hC (x, y)
   have hb {f g : α × α → ℝ} (hf : Measurable f) (hg : Measurable g) (hfC : ∀ z, |f z| ≤ C)
       (hgC : ∀ z, |g z| ≤ C) : Integrable (fun z => f z * g z) (μ.prod μ) :=
     Integrable.of_bound (hf.mul hg).aestronglyMeasurable (C * C) (ae_of_all _ fun z => by
@@ -245,7 +242,7 @@ theorem tendsto_zero_of_tendsto_second_moment_remainder {ι : Type*} {l : Filter
   have ha0 (n : ι) : a n 0 = 0 := by linarith [neg_zero (G := ℝ) ▸ haodd n 0]
   have haK (n : ι) : LipschitzWith K (a n) := LipschitzWith.of_dist_le_mul fun y z => by
     rw [Real.dist_eq, ha, ← integral_sub (hint n y) (hint n z)]
-    refine abs_integral_le_of_forall_abs_le fun y' => ?_
+    refine abs_integral_le_of_forall_abs_le _ fun y' => ?_
     rw [← Real.dist_eq, ← dist_add_right y z y']
     exact (hK n).dist_le_mul _ _
   have hsum (n : ι) : Continuous fun z : ℝ × ℝ => h n (z.1 + z.2) :=
@@ -269,7 +266,7 @@ theorem tendsto_zero_of_tendsto_second_moment_remainder {ι : Type*} {l : Filter
     linarith
   · have haD (y : ℝ) : |a n y| ≤ D := by
       rw [ha]
-      exact abs_integral_le_of_forall_abs_le fun y' => hD n (y + y')
+      exact abs_integral_le_of_forall_abs_le _ fun y' => hD n (y + y')
     refine Integrable.of_bound (((hsum n).sub ((haK n).continuous.comp continuous_fst)).sub
       ((haK n).continuous.comp continuous_snd) |>.pow 2).aestronglyMeasurable ((D + D + D) ^ 2)
         (ae_of_all _ fun z => ?_)

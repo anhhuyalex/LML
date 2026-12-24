@@ -465,8 +465,10 @@ regularisation solves
         MeasureTheory.ridge_selfConsistent_lt_of_lt_penalty,
         MeasureTheory.ridge_selfConsistent_lt_of_lt_sampleRatio,
         MeasureTheory.div_le_ridge_selfConsistent,
-        MeasureTheory.ridge_selfConsistent_le}
+        MeasureTheory.ridge_selfConsistent_le,
+        MeasureTheory.ridge_selfConsistent_iff}
   \leanok
+  \uses{thm:ridge:kappa-exists, thm:ridge:kappa-continuous}
 \losource{equation (7.17) and the discussion after (7.19)}
 For ridge regression in the proportional regime see \cite{dicker2016ridge,dobriban2018high,hastie2022surprises};
 the notes compare their equations with \cite{hastie2022surprises,bach2024highdim}.
@@ -477,6 +479,9 @@ $\alpha$, satisfies $\nu\ge\lambda/\alpha$, and if $\mu$ has a finite mean, $\nu
 \leanok
 The function $\nu\mapsto\alpha-\lambda/\nu-\mathrm{df}_1(\nu)$ increases strictly, because $\mathrm{df}_1$ does not
 increase. It is non-positive at $\lambda/\alpha$ and non-negative for large $\nu$, because $\mathrm{df}_1\to0$.
+In Lean existence, uniqueness and monotonicity are derived from Theorems~\ref{thm:ridge:kappa-exists}
+and~\ref{thm:ridge:kappa-continuous}, which allow a function $\xi\ge0$ on any measure space; here $\xi(s)=s$, and
+$\nu$ is the effective regularization $\kappa(\alpha,\lambda)$ of Definition~\ref{def:ridge:kappa}.
 \end{proof}
 
 \begin{theorem}[Equations (7.19)--(7.21): degrees of freedom]\label{thm:inference-lo:degrees-of-freedom}
@@ -485,7 +490,7 @@ increase. It is non-positive at $\lambda/\alpha$ and non-negative for large $\nu
         MeasureTheory.tendsto_integral_div_add_nhdsGT_zero,
         MeasureTheory.div_le_sub_integral_div_add_sq}
   \leanok
-  \uses{thm:inference-lo:ridge-fixed-point}
+  \uses{thm:inference-lo:ridge-fixed-point, lem:ridge:dof, prop:ridge:dof-two}
 \losource{Remark 9, equations (7.19)--(7.21)}
 $\mathrm{df}_2\le\mathrm{df}_1\le\mu(0,\infty)$, with $\mathrm{df}_1(\nu)\to\mu(0,\infty)$ as $\nu\to0^+$. At the
 solution of the self-consistent equation, $\alpha-\mathrm{df}_2(\nu)\ge\lambda/\nu$; hence the denominator of the
@@ -503,7 +508,7 @@ $\alpha-\mathrm{df}_2\ge\alpha-\mathrm{df}_1=\lambda/\nu$.
         MeasureTheory.tendsto_ridge_selfConsistent_nhdsGT_zero,
         MeasureTheory.ridge_selfConsistent_dirac_one_iff}
   \leanok
-  \uses{thm:inference-lo:ridge-fixed-point, thm:inference-lo:degrees-of-freedom}
+  \uses{thm:inference-lo:ridge-fixed-point, thm:inference-lo:degrees-of-freedom, thm:ridge:kappa-exists, thm:ridge:kappa-continuous}
 \losource{Section 7.2}
 Without penalty, $\mathrm{df}_1(\nu)=\alpha$ has exactly one solution $\nu>0$ if $\alpha<\mu(0,\infty)$ and none if
 $\alpha\ge\mu(0,\infty)$. As $\lambda\to0^+$ the solutions of the penalised equation converge to this root in the

@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogSumExpShift
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
@@ -464,9 +465,8 @@ theorem eventually_forall_abs_integral_log_sum_exp_sub_le
     · refine ⟨Submodule.convex _, fun u _ v _ a b _ _ hab => le_of_eq ?_⟩
       simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, sum_add_distrib, ← mul_sum]
       linear_combination -h j s * hab
-    · exact (integrable_const _).add (integrable_finsetSum _ fun a _ =>
-        integrable_comp_eval (μ := (fun _ : ι j => μ j)) (i := a)
-          ((hφ j s).integrable_comp_of_integrable (integrable_of_mem_measurableExpMoments hu)))
+    · exact (integrable_const _).add (integrable_sum_comp_eval fun _ =>
+        (hφ j s).integrable_comp_of_integrable (integrable_of_mem_measurableExpMoments hu))
   -- apply the approximation theorem to the mean free energy per term
   have key := eventually_forall_abs_sub_lt_of_convexOn_measurableExpMoments (μ := ν)
     (Φ := fun (j : {j // Nonempty (ι j)}) u => (Fintype.card (ι j.val) : ℝ)⁻¹ *

@@ -107,8 +107,7 @@ theorem hasDerivAt_integral_log_sum_exp_iid [MeasurableSpace S] [MeasurableSingl
       (((hw s).comp (measurable_pi_apply a)).const_mul t)).aemeasurable)
     (fun s => (Finset.measurable_fun_sum _ fun a _ =>
       (hw s).comp (measurable_pi_apply a)).aemeasurable)
-    (integrable_log_sum_exp fun s => integrable_finsetSum _ fun a _ => by
-      simpa using integrable_comp_eval (μ := fun _ : Fin (M + 1) => μ) (i := a) (hui s))
+    (integrable_log_sum_exp fun s => by simpa using integrable_sum_comp_eval fun _ => hui s)
     (fun x t _ s => .fun_sum fun a _ => by
       simpa using ((hasDerivAt_id t).mul_const (w s (x a))).const_add (u s (x a)))
     (integrable_const _) fun x t _ s => ?_
@@ -122,8 +121,7 @@ theorem convexOn_integral_log_sum_exp_iid (hu : ∀ s, Integrable (u s) μ)
     ConvexOn ℝ Set.univ fun t => ∫ x, Real.log (∑ s, Real.exp (∑ a, (u s (x a) + t * w s (x a))))
       ∂(Measure.pi fun _ : Fin M => μ) := by
   refine convexOn_integral_log_sum_exp convex_univ (fun x s => ⟨convex_univ, ?_⟩) fun t _ s =>
-    integrable_finsetSum _ fun a _ => integrable_comp_eval (μ := fun _ : Fin M => μ) (i := a)
-      ((hu s).add ((hw s).const_mul t))
+    integrable_sum_comp_eval fun _ => (hu s).add ((hw s).const_mul t)
   intro t _ t' _ a b _ _ hab
   refine le_of_eq ?_
   simp only [smul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]

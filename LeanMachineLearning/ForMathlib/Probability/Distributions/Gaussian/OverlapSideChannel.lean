@@ -231,10 +231,10 @@ private theorem integral_eval_mul_posterior (hB : 0 ≤ B) (hub : ∀ k x, |u k 
     exact mul_le_mul_of_nonneg_left (abs_separableDet_le hB hub ξ k x) (sq_nonneg _)
   have h := integral_mul_integral_tilted_linear_eq_sum (μ := ν) (D := D) (X := X)
     (Y := f) (P := Measure.pi fun _ : K => gaussianReal 0 1) (Z := fun k ω => ω k)
-    IsGaussian.hasGaussianLaw_id (fun k => integral_eval_pi_gaussianReal k) j
+    IsGaussian.hasGaussianLaw_id (fun k => integral_pi_gaussianReal_coord k) j
     hDm (fun k => (hu k).const_mul _) hf
     (B := (∑ k, |a k|) * B) (M := M) hDb hXb hfb
-  simp only [hν, integral_eval_mul_eval_pi_gaussianReal, ite_mul, one_mul, zero_mul,
+  simp only [hν, integral_pi_gaussianReal_coord_mul, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true] at h
   rw [h, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun z => ?_)

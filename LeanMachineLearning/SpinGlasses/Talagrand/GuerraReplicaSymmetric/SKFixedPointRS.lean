@@ -96,7 +96,7 @@ theorem hasDerivAt_rsFunctional_curve {β β' h h' q q' : ℝ → ℝ} {s : ℝ}
     ((hq.self_of_nhds.const_sub 1).pow 2))
   simp only [rsFunctional_def]
   refine ((h1.const_add (Real.log 2)).add h2).congr_deriv ?_
-  rw [integral_one_sub_tanh_sq]
+  rw [integral_one_sub_tanh_sq_mul_add_gaussianReal]
   have h3 : β s * √(q s) * (β' s * √(q s) + β s * (q' s / (2 * √(q s)))) =
       β s * β' s * q s + β s ^ 2 * q' s / 2 := by
     have h4 : √(q s) ≠ 0 := by positivity
