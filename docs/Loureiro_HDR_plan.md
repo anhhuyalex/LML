@@ -108,7 +108,10 @@ unlocks the most statements for the least new analysis:
 1. Dimension-count lower bound for Theorem 2.4.1. Done
    (`ForMathlib/Analysis/InnerProductSpace/OrthonormalSubspace.lean`; Bessel, no sphere).
 2. Convex Gaussian minimax theorem: done (`Gaussian/Matrix/StandardGaussianOperator.lean`; the Gordon half was
-   already there). Next for Theorems 2.5.1, 2.5.2: the min-max form of convex risk minimization, compactness of
+   already there; localization `measureReal_exists_isMinimax_le` added; no CGMT in Tau Ceti). Reuse for the next
+   steps: `TauCeti.fenchelConjugate`, `TauCeti.fenchelRockafellar_of_continuousAt`, `TauCeti.prox`,
+   `TauCeti.eq_prox_iff`, `TauCeti.lipschitzWith_prox`, `TauCeti.strongConvex_exists_forall_le`.
+   Next for Theorems 2.5.1, 2.5.2: the min-max form of convex risk minimization, compactness of
    the minimizers, and the scalar reduction of the auxiliary problem. Then 3.4.1, 3.4.2.
 3. Lemma 4.1.1 (route below), then Theorem 4.2.2 on the iterates.
 4. Corollary 3.2.1 and Lemma 3.4.1 (concentration, no new theory).

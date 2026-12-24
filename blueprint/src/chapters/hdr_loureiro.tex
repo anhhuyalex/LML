@@ -474,6 +474,28 @@ the two vectors $g$, $h$ negated, which does not change their law. For the third
 applied to $\langle u,Av\rangle-\psi(u,v)$ turns $\forall u\,\exists v$ into $\exists v\,\forall u$.
 \end{proof}
 
+\begin{theorem}[Localization of the minimizers]\label{thm:hdr:cgmt-localization}
+\lean{ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_isMinimax_le}
+\leanok
+\uses{thm:hdr:cgmt}
+\hdrsource{the way the minimax theorem is used for Theorems 2.5.1 and 2.5.2; after Thrampoulidis, Abbasi and
+Hassibi, 2018}
+In the setting of Theorem~\ref{thm:hdr:cgmt}, let $S$, $T$, $\psi$ be as in its convex part, let
+$S_{\mathrm{out}}$ be compact, and let $c\in\mathbb R$. The probability that some minimizer $u_0$ over $S$ of
+$u\mapsto\max_{v\in T}\bigl(\langle u,Av\rangle-\psi(u,v)\bigr)$ lies in $S_{\mathrm{out}}$ is at most
+\[
+  2\,\mathbb P\bigl(\exists u\in S_{\mathrm{out}}\ \forall v\in T:\ Y_{uv}\le\psi(u,v)+c\bigr)
+  +2\,\mathbb P\bigl(\exists v\in T\ \forall u\in S:\ \psi(u,v)+c\le Y_{uv}\bigr).
+\]
+The set $S_{\mathrm{out}}$ need not be convex.
+\end{theorem}
+\begin{proof}
+\leanok
+If the value at the minimizer $u_0$ is at most $c$, apply the first inequality of
+Theorem~\ref{thm:hdr:cgmt} on $S_{\mathrm{out}}$. Otherwise every $u\in S$ has a value larger than $c$, and
+apply the third.
+\end{proof}
+
 \begin{remark}[Section 2.4--2.5: Gaussian equivalence and convex estimation]\label{rem:hdr:equivalence}
 \hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollary 2.6.1, Remarks 2.4.1, 2.5.2}
 \emph{Not formalized.} Theorems 2.4.1, 2.5.1 and 2.5.2 are research results (Gaussian equivalence, and an
@@ -986,9 +1008,12 @@ $(\omega,z)\mapsto g_{\mathrm{out}}$ when the label is a smooth function of the 
 (d) Assembly of (4.4)--(4.7) and the overlaps (4.8). (e) Theorem 4.2.2 from (d) and
 Theorem~\ref{thm:hdr:threshold}. (f) Several indices.
 \item \emph{Theorems 2.5.1, 2.5.2 (Gaussian equivalence).} (a) The convex Gaussian minimax theorem:
-done (Theorem~\ref{thm:hdr:cgmt}). (b) Rewrite the risk minimization with a convex loss as a min-max over
-compact convex sets, by convex duality, and show that the minimizers stay in a compact set. (c) Analyse the
-auxiliary problem: reduce it to the scalar order parameters of Theorem 2.5.2 and show their concentration.
+done, with the localization of the minimizers (Theorems~\ref{thm:hdr:cgmt}
+and~\ref{thm:hdr:cgmt-localization}). (b) Rewrite the risk minimization with a convex loss as a min-max over
+compact convex sets, and show that the minimizers stay in a compact set; the Fenchel conjugate and the
+Fenchel--Rockafellar theorem are in the Tau Ceti library. (c) Analyse the auxiliary problem: reduce it to the
+scalar order parameters of Theorem 2.5.2 and show their concentration; the proximal operator in (2.86) and its
+contraction property are in the Tau Ceti library.
 (d) Universality from the random features to the Gaussian features.
 \item \emph{Theorem 2.4.1.} (a) The dimension count: done
 (Theorem~\ref{thm:hdr:dimension-lower-bound}). (b) Spherical harmonics of degree $k$ and their number.
