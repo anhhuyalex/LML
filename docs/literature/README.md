@@ -35,6 +35,8 @@ arXiv identifiers are in the file names.
 | Ding_Sun_2019_capacity_lower_bound_Ising_perceptron_1809.07742.pdf | Capacity lower bound |
 | Huang_2024_capacity_threshold_Ising_perceptron_2404.18902.pdf | Capacity upper bound |
 | Shmalo_2026_Ising_perceptron_capacity_numerical_conditions_2607.11010.pdf | Computer-assisted check of the numerical conditions |
+| Stojnic_2023_binary_perceptrons_capacity_fl_RDT_2312.00073.pdf | Capacity 0.8330786 from a Gaussian comparison method, with a numerical evaluation; cited in `rem:pp:certified-novelty` |
+| Stojnic_2013_discrete_perceptrons_1306.4375.pdf | The replica-symmetric prediction is an upper bound for ±1 perceptrons; cited in `rem:pp:certified-novelty` |
 | Franchini_Concetti_Bardella_2026_constructive_cavity_Ising_perceptron_2610.39141.pdf | Formal cavity derivation of the same functional |
 | Panchenko_2018_vector_spins_synchronization_1512.04441.pdf | Synchronization, used in the OpenAI upper bound |
 | Panchenko_2014_Parisi_formula_mixed_pspin_1112.4409.pdf | Template proof already formalized in LML |

@@ -54,7 +54,7 @@ there is a constant $A$ such that for all $N$ and all $M\ge\alpha N$ the probabi
 
 \emph{What is not proved.} These are upper bounds for the capacity only. No lower bound of the conjectured value is proved here.
 
-\emph{Literature.} The numbers are not the best known ones. For $\kappa=0$ the capacity is described by the lower bound of Ding and Sun (arXiv:1809.07742) and the upper bound of Huang (arXiv:2404.18902), and both depend on a numerical condition. Shmalo (arXiv:2607.11010) verifies these conditions with ball arithmetic and places the capacity between $0.833078599$ and $0.833078600$. A second preprint of Shmalo (Zenodo 24147531, version~2, November 2026) states upper bounds near $0.781075$ for $\kappa=0.05$ and near $1.557654$ for $\kappa=-0.45$. Our values agree with these and are weaker. The difference is in the route, which uses only the upper bound of the variational formula, and in the formal proof. Remark~\ref{rem:pp:certified-literature} gives more details.
+\emph{Literature.} The numbers are not the best known ones. For $\kappa=0$ the capacity is described by the lower bound of Ding and Sun (arXiv:1809.07742) and the upper bound of Huang (arXiv:2404.18902), and both depend on a numerical condition. Shmalo (arXiv:2607.11010) verifies these conditions with ball arithmetic and places the capacity between $0.833078599$ and $0.833078600$. A second preprint of Shmalo (Zenodo 24147531, version~2, November 2026) states upper bounds near $0.781075$ for $\kappa=0.05$ and near $1.557654$ for $\kappa=-0.45$. Our values agree with these and are weaker. What we did not find elsewhere is a formal proof of a capacity bound, and a proof that needs only a few one-dimensional Gaussian integrals at one explicit parameter. The variational bound itself is not new. Remark~\ref{rem:pp:certified-literature} gives more details.
 
 \subsection{The Gardner formula, and the errata}
 
@@ -1892,7 +1892,7 @@ The same proof gives $A+B\,\mathbb EK+C^2\operatorname{Var}(K)$ for any law of $
         SpinGlasses.memLp_two_log_tsum_cascade,
         SpinGlasses.memLp_two_and_variance_log_tsum_cascade_mul_le}
   \leanok
-\litsource{OpenAI 2026, proof of Lemma~5.2, with (4.16); compare Fu and Sohn 2026, arXiv:2610.00154, Lemma~6.2}
+\litsource{OpenAI 2026, proof of Lemma~5.2, with (4.16); compare Fu and Sohn 2026, hexagon:2610.00154, Lemma~6.2}
 \textbf{[Lemma~5.2, cascade part]} Let $v_\alpha$ be the normalized weights of a Ruelle cascade of depth $r$ with parameters $0<\zeta_0<\cdots<\zeta_{r-1}<1$, and let $W=\sum_\alpha\prod_{i<r}u_i(\alpha)$ be its unnormalized total mass. Then $\log W\in L^2$. Moreover, for any marked cascade satisfying the multiplicative recursion $Y_l(\theta)=(\int Y_{l+1}(\theta,\xi)^{\zeta_l}\,d\tau_l(\xi))^{1/\zeta_l}$ with $0<Y_0<\infty$, the log-weighted sum $\log\sum_\alpha v_\alpha Y_r(\eta(\alpha))$ belongs to $L^2$ and its variance is at most $4\operatorname{Var}(\log W)$, a constant depending only on $\zeta$ and $r$ and independent of the marks $Y$.
 \end{lemma}
 \begin{proof}
@@ -2117,7 +2117,7 @@ Here $\bar L_{N,L}(t,h,v)$ stands for $\bar L_{N,L}$ at the perturbation equal t
   \leanok
   \uses{thm:pp:cascade-enriched}
 \litsource{OpenAI 2026, (5.5) and Lemma~4.6; compare Panchenko, Theorem~2.11, and Fu and Sohn 2026,
-arXiv:2610.00154, Lemma~3.1}
+hexagon:2610.00154, Lemma~3.1}
 \textbf{[Section~5.1, Eq.~(5.5), general Ruelle-cascade form]} Fix a depth $r\ge0$, cascade weights $0<\zeta_0<\dots<\zeta_{r-1}<1$, probability laws $\tau_p$ on a measurable space $T$, and measurable functions $Y_l:T^l\to[0,\infty]$ ($l\le r$) satisfying the Parisi recursion
 \[
  Y_l(\theta)=\Bigl(\int_T Y_{l+1}(\theta,\xi)^{\zeta_l}\,d\tau_l(\xi)\Bigr)^{1/\zeta_l}
@@ -2221,7 +2221,7 @@ Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the
         SpinGlasses.tendsto_cascade_treeOverlap_ge}
   \leanok
   \uses{thm:pp:tilted-cascade-overlap, thm:pp:cascade-truncation-limit}
-\litsource{OpenAI 2026, (5.5); Fu and Sohn 2026, arXiv:2610.00154, (93)}
+\litsource{OpenAI 2026, (5.5); Fu and Sohn 2026, hexagon:2610.00154, (93)}
 \textbf{[Section~5.1, Eq.~(5.5)]} Fix $N\ge1$, cascade weights $0<\zeta_0<\dots<\zeta_{r-1}<1$, a measurable $f$ with $|f|\le C$, a nondecreasing field path with $h_0\ge0$, summable $b\ge0$, $|u_p|\le K$ and $t\in\mathbb R$. For the enriched model with the whole cascade (the leaves $\mathbb N^r$, the hierarchical field and the perturbation on the full tree, and $n\sim\mathrm{Po}(Nt)$ patterns), and for every $0\le k\le r$,
 \[
  \mathbb E\,\big\langle \mathbf 1\{\gamma^1\wedge\gamma^2\ge k\}\big\rangle=\begin{cases}1,&k=0,\\ 1-\zeta_{k-1},&1\le k\le r,\end{cases}
@@ -2510,7 +2510,7 @@ The proof of the lower bound (Sections~6 and~7 of the paper) restores one patter
         ProbabilityTheory.exists_continuousMap_integral_log_integral_gaussian}
   \leanok
   \uses{lem:sg:gausscont}
-\litsource{OpenAI 2026, Lemma~4.7; compare Fu and Sohn 2026, arXiv:2610.00154, Lemma~3.3}
+\litsource{OpenAI 2026, Lemma~4.7; compare Fu and Sohn 2026, hexagon:2610.00154, Lemma~3.3}
 \textbf{[Lemma~4.7]} Let $X$ be a separable metrizable space with its Borel sets and $O$ a second countable space, let $\mathrm{obs}:X\to O$ and $K:X\to\mathbb R^{\kappa\times\kappa}$ be continuous, with $\kappa$ finite. Let $G$ be a random probability measure on a measurable space $S$ (a measurable kernel from a probability space $(D,\mu)$), let $q:S\times S\to X$ be measurable, and let $g:S\times\kappa\to\mathbb R$ be a jointly measurable centered Gaussian process independent of $G$ with $\mathbb E\,g(s,i)g(s',j)=K(q(s,s'))_{ij}$. Let $\Lambda$ be the law of the array $(q(\sigma^l,\sigma^{l'}))_{l,l'}$ for an i.i.d.\ sample from $G$.
 \begin{enumerate}
 \item For a finite set $R$ of replicas and a bounded continuous $F$ of the observables $\mathrm{obs}(q(\sigma^r,\sigma^{r'}))$ and the fields $g(\sigma^r,\cdot)$, $r\in R$, there is a continuous function $\Phi$ on the probability measures on $X^{\mathbb N\times\mathbb N}$, not depending on $S,G,q,g$, with $\mathbb E\langle F\rangle=\Phi(\Lambda)$.
@@ -2938,7 +2938,7 @@ The densities $w=W/\int W$ and $w'=W'/\int W'$ have the integral one, and $\int|
   \leanok
   \uses{lem:pp:normalized-averages}
 \litsource{OpenAI 2026, (7.14) and the passage to the limit after it; compare Fu and Sohn 2026,
-arXiv:2610.00154, Lemma~3.3}
+hexagon:2610.00154, Lemma~3.3}
 \textbf{[The truncation (7.14) and the passage to the limit after it]} Let $X$ be a separable metrizable space, let $\mathcal K$ be a continuous map from $X$ to the covariance matrices on a finite set $\kappa$, and let $A:\mathbb R^\kappa\to\mathbb R$ be continuous with $A\ge c>0$. Fix $B$, a number $n$ of replicas and a bounded continuous observable $F$ of the overlaps and of the fields at $n$ replicas. There is a continuous function $\Psi$ on the space of laws of arrays in $X^{\mathbb N\times\mathbb N}$ with the following property.
 
 Let $G$ be a random probability measure on a space $S$ with a measurable kernel $q:S\times S\to X$. Let $g(s)\in\mathbb R^\kappa$, $s\in S$, be an independent centered Gaussian field with the covariance $\mathcal K(q(s,s'))$ and with $\mathbb E\,A(g(s))^2\le B$ for all $s$. Then
@@ -3129,7 +3129,7 @@ Write $E_{N,M}(\sigma)$ for the energy of the perceptron with $N$ spins and $M$ 
   \leanok
   \uses{lem:pp:normalized-averages}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:ising-rotation}; compare OpenAI
-2026, (7.11) and (7.12), and Fu and Sohn 2026, arXiv:2610.00154, Lemma~3.4}
+2026, (7.11) and (7.12), and Fu and Sohn 2026, hexagon:2610.00154, Lemma~3.4}
 Let $G$ be a probability measure on a set of states, and let $A_t(x)$, $B_t(x)$ be energies that depend on a random parameter $t$. Let $\|\cdot\|$ be the norm of $L^2(G\otimes\mathbb P)$. Suppose $\|A-B\|\le\varepsilon$, $\|e^A\|,\|e^B\|\le K$ and $\int e^{B_t}\,dG\ge\kappa>0$ almost surely. Then
 \[
  \mathbb E\log\int e^{B_t}\,dG-\mathbb E\log\int e^{A_t}\,dG\le\frac{K\varepsilon}{\kappa},
@@ -3302,7 +3302,7 @@ as a function of the parameters $y$ of the perturbation. By Theorems~\ref{thm:pp
         SpinGlasses.tendsto_measureReal_perceptronFreeEnergy_sub}
   \leanok
   \uses{prop:pp:upper-bound, thm:pp:lower-bound, thm:pp:smooth-reduction, thm:pp:finite-estimates}
-\litsource{OpenAI 2026, Theorem~2.3, for bounded Borel $f$; Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1,
+\litsource{OpenAI 2026, Theorem~2.3, for bounded Borel $f$; Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.1,
 for Lipschitz $f$}
 \textbf{[Theorem~2.3]} Let $f:\mathbb R\to\mathbb R$ be measurable with $|f(x)|\le C(1+|x|)$, for example bounded. Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
 \[
@@ -3745,7 +3745,7 @@ If $\nu$ is a point mass, or if $u_\theta$ does not depend on $\theta$, this is 
         SpinGlasses.integral_monotonePathRecursion_le_of_forall_node}
   \leanok
   \uses{def:pp:functionals, thm:pp:monotone-formula}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1, for Ising spins; for one function OpenAI 2026,
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.1, for Ising spins; for one function OpenAI 2026,
 (2.9)}
 Let
 \[
@@ -3762,7 +3762,7 @@ over all step paths $q$ with $q_k\le1$. If $u_\theta=f$ for all $\theta$, then $
         SpinGlasses.tendsto_integral_log_integral_exp_typedField_comp}
   \leanok
   \uses{def:pp:random-value, prop:pp:upper-bound}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1, for Ising spins; for one function OpenAI 2026,
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.1, for Ising spins; for one function OpenAI 2026,
 Proposition~5.1}
 Let $u$ be bounded and jointly measurable, let $\alpha\ge0$ and $M_N/N\to\alpha$. Then $\limsup_N\mathbb E\,p_N(u)\le\mathscr P_{\nu,u}(\alpha)$.
 \end{theorem}
@@ -3785,7 +3785,7 @@ The proof of Proposition~\ref{prop:pp:upper-bound} uses only three properties of
         MeasureTheory.ProbabilityMeasure.exists_tendsto_ultrafilter_of_measure_eq_one}
   \leanok
   \uses{prop:pp:restored-covariance, thm:pp:finite-gg, lem:pp:array-compactness}
-\litsource{For one function OpenAI 2026, Proposition~6.2; compare Fu and Sohn 2026, arXiv:2610.00154, Lemma~3.6}
+\litsource{For one function OpenAI 2026, Proposition~6.2; compare Fu and Sohn 2026, hexagon:2610.00154, Lemma~3.6}
 Let $\Theta$ be finite, and let every $u_t$ be twice continuously differentiable with compact support. Consider perceptrons with $N_i\to\infty$ spins and with given types $\tau_i(1),\dots,\tau_i(M_i)$, and suppose that $N_i^{-1}\#\{b\le M_i:\tau_i(b)=t\}\to\alpha_t$ for every $t$. The value $\alpha_t=0$ is allowed. Add the perturbation with $s_i\to\infty$ and $M_i/s_i^4\to0$. There are measurable sets $S_i$ of parameters whose probability tends to $1$, with the following property for all parameters that lie eventually in $S_i$. Along every ultrafilter the laws of the arrays
 \[
  R_{kl},\qquad B_{kl}=\frac1N\sum_bu'_{\tau(b)}(\sigma^k)u'_{\tau(b)}(\sigma^l),\qquad C_k=\frac1N\sum_b\big(u''_{\tau(b)}-y\,u'_{\tau(b)}\big)(\sigma^k)
@@ -3828,7 +3828,7 @@ If $\alpha_t=0$, then $B^t$ and $C^t$ are at most a constant times $N^{-1}\#\{b:
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_of_contDiff}
   \leanok
   \uses{thm:pp:family-covariance, lem:pp:type-proportions, thm:pp:spin-increment-limit, thm:pp:random-upper, lem:pp:good-parameters-mean, lem:pp:growth-ray}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1, for Ising spins; for one function OpenAI 2026,
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.1, for Ising spins; for one function OpenAI 2026,
 Proposition~7.3}
 Let $\Theta$ be finite, and let every $u_t$ be three times continuously differentiable with compact support. Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then $\liminf_N\mathbb E\,p_N(u)\ge\mathscr P_{\nu,u}(\alpha)$, and hence $\mathbb E\,p_N(u)\to\mathscr P_{\nu,u}(\alpha)$.
 \end{theorem}
@@ -3951,7 +3951,7 @@ The space $L^1$ of the Gaussian measure is separable, so there is a sequence $(\
         SpinGlasses.tendsto_integral_sq_isingPatternFreeEnergy_sub}
   \leanok
   \uses{thm:pp:random-lower, thm:pp:random-replacement, lem:pp:finite-labels, thm:pp:independent-terms}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1, for Ising spins and functions with a common
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.1, for Ising spins and functions with a common
 Lipschitz constant; for one function OpenAI 2026, Theorem~8.3}
 Let $u$ be jointly measurable and satisfy~(\ref{eq:pp:random-conditions}). Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
 \[
@@ -3977,7 +3977,7 @@ Use this three times: for bounded $u$ with Lemma~\ref{lem:pp:finite-labels} and 
   \leanok
   \uses{def:pp:random-integrable}
 \litsource{No source found; it compares the hypotheses of Theorem~\ref{thm:pp:random-limit} with those of Fu
-and Sohn 2026, arXiv:2610.00154, Theorem~1.1}
+and Sohn 2026, hexagon:2610.00154, Theorem~1.1}
 Let $u$ be jointly measurable with $|u_\theta(y)|\le k(\theta)+L(\theta)|y|$, where $k$ is integrable and $L$ is square integrable for $\nu$. Then the conditions~(\ref{eq:pp:random-conditions}) hold. This includes functions $u_\theta$ with a common Lipschitz constant and an integrable value $u_\theta(0)$.
 \end{lemma}
 \begin{proof}
@@ -4332,7 +4332,7 @@ be the set of solutions. For $C=[\tau,\infty)$ it is the part of the cube in an 
         SpinGlasses.tendsto_measureReal_exp_le_ncard_patternField_mem}
   \leanok
   \uses{thm:pp:limit, thm:pp:pattern-universality}
-\litsource{No source found for this form; compare Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, (18)}
+\litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7, (18)}
 Let $f$ be measurable with $f\ge0$ on $C$, let $\alpha\ge0$ and $a>\mathscr P_f(\alpha)+\log2$.
 \begin{enumerate}
 \item If $f$ is bounded, then there is $A>0$ such that for all $N$ and all $M\ge\alpha N$ standard Gaussian patterns satisfy
@@ -4354,7 +4354,7 @@ Every solution contributes at least $1$ to $\sum_\sigma\exp\sum_af(x_a\cdot\sigm
         SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_moments}
   \leanok
   \uses{thm:pp:solution-count, thm:pp:rs-upper}
-\litsource{No source found for this form; compare Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, (18), and
+\litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7, (18), and
 Talagrand, Volume~II, Corollary~9.6.2}
 Let $f$ be bounded and measurable with $f\ge0$ on $C$, let $\alpha,r\ge0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. If $F(\alpha,r,q)<0$, then there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$. This holds for Gaussian patterns, and for the patterns in Theorem~\ref{thm:pp:solution-count}(2) if $f$ is continuous at almost every point.
 \end{corollary}
@@ -4454,7 +4454,7 @@ Corollary~\ref{cor:pp:no-solution} reduces a bound of the capacity to one inequa
         SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments}
   \leanok
   \uses{cor:pp:no-solution}
-\litsource{No source found for this form; compare Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, (18)}
+\litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7, (18)}
 Let $C$ be a Borel set, $\alpha,r\ge0$, $q=\mathbb E\tanh^2(\sqrt rG)$ and $P(z)=\mathbb P(\sqrt qz+\sqrt{1-q}\,G\in C)$. Suppose that $\log P(G)$ is integrable and
 \[
  \mathbb E\log\big(2\cosh(\sqrt rG)\big)-\tfrac12r(1-q)+\alpha\,\mathbb E\log P(G)<0 .
@@ -4620,6 +4620,27 @@ In the last two rows $c$ is rational, namely $2105/1376$ and $26897/19328$. For 
 For $\kappa=0$ the conjectured capacity is $0.833078599\ldots$, from W. Krauth and M. M\'ezard (1989). J. Ding and N. Sun, arXiv:1809.07742, prove the matching lower bound under a numerical condition. B. Huang, arXiv:2404.18902, proves the upper bound at the conjectured value under the condition that an explicit function of two variables has its maximum at $(1,0)$. A preprint of Y. Shmalo, arXiv:2607.11010, reports a computer-assisted check of this condition. The infimum over constant paths in Lemma~\ref{lem:pp:hard-constraint} gives the same number in our numerical evaluation, without this condition, and Theorem~1.8 of the preprint of D. Fu and Y. Sohn contains a bound of this kind as an infimum over paths. The densities $0.8331$, $0.7812$ and $1.5578$ exceed the conjectured values, which are about $0.8330786$, $0.7810743$ and $1.5576524$, by less than $0.0002$. The formal proof does not use or prove the conjectured values. It gives only the upper bounds with the rounded numbers, and no lower bound. More cells give smaller rational numbers at a higher cost.
 \end{remark}
 
+\begin{remark}[What is known and what may be new]\label{rem:pp:certified-novelty}
+This remark lists the results that we found up to 24 December 2026. Several of them are preprints, and a search cannot prove that a result is new.
+
+\emph{The numbers are not new.}
+\begin{itemize}
+\item Altschuler and Tikhomirov (arXiv:2401.15092, Theorem~2) prove the upper bound $0.847$ for $\kappa=0$ without a numerical condition.
+\item Shmalo (arXiv:2607.11010, Theorem~1.1) is stronger than Theorem~\ref{thm:pp:certified-capacity} for $\kappa=0$. It gives both bounds, and it places the limit between $0.833078599$ and $0.833078600$. The numerical part is computed in ball arithmetic with the library Arb. The second preprint (Zenodo 24147531) has sharper upper bounds than ours for $\kappa=0.05$ and $\kappa=-0.45$.
+\item Stojnic (arXiv:2312.00073) obtains $0.8330786$ for $\kappa=0$ from a Gaussian comparison method, called fully lifted random duality theory. His Theorem~2 assumes the setting of that theory, with stationary parameters, and the number comes from a numerical evaluation. It is not stated as a proved upper bound. His earlier paper (arXiv:1306.4375) proves that the replica-symmetric prediction of Gardner and Derrida, which is $4/\pi$ for $\kappa=0$, is an upper bound. This is weaker than the elementary bound $1$.
+\end{itemize}
+
+\emph{The variational bound is not new.} Fu and Sohn (hexagon:2610.00154, Theorem~1.8) characterize the capacity by the sign of $\log2+\mathscr P_C(\alpha)$, where $\mathscr P_C$ is an infimum over paths. So every path with a negative value gives an upper bound of the capacity. They state that they do not evaluate the capacity numerically and do not identify an optimal constant path.
+
+\emph{What we did not find elsewhere.}
+\begin{itemize}
+\item \emph{A formal proof of a numerical capacity bound.} There is related formal work. OpenAI (2026) published Lean proofs that the variational value for the Ising perceptron is finite and that the variational formula holds for the spherical perceptron with bounded continuous potentials. According to its description, that work contains no capacity bound. Shmalo's papers use no proof assistant, as far as we can see.
+\item \emph{A short certificate.} Huang's theorem needs that a function of two variables is nonpositive on the whole plane, and most of Shmalo's computation is devoted to this condition. Here one constant path is enough, and only a few one-dimensional Gaussian integrals are bounded. The price is that the bound is not sharp, and that nothing is proved about the lower bound.
+\item \emph{The law of the patterns.} Theorem~\ref{thm:pp:certified-capacity} needs a finite third absolute moment. Shmalo's Theorem~1.1 is stated for Gaussian and for subgaussian entries. This extension uses the universality of the variational bound and not a new idea about the capacity.
+\end{itemize}
+In short, the contribution is a formally verified evaluation of a known type of variational bound. It is not a better value of the capacity.
+\end{remark}
+
 \section{The number of solutions}\label{sec:pp:low-density}
 
 This section computes the exponential rate of the number of solutions of a hard constraint, at every density, as a variational value. It then proves Gardner's formula for the number of solutions of the half-space constraints on the cube, at a small density $\alpha$. It uses the variational formula for the free energy, Theorem~\ref{thm:pp:limit}, and not the cavity method. Throughout, a configuration $\sigma$ is uniform on $\{-1,1\}^N$, and $\mathbf P_\sigma$ denotes its law. The function $f\le0$ is measurable with bounded oscillation: $|f(x)-f(y)|\le C(1+|x-y|)$. For $0\le v\le1$ let
@@ -4667,7 +4688,7 @@ By Theorem~\ref{thm:halfspace-mass}, $\mathbb P(\max(b,\mathsf G(u\ge\tau))\le x
         SpinGlasses.neg_mul_le_perceptronParisiValue_of_nonpos}
   \leanok
   \uses{lem:pp:halfspace-negative-moment, thm:pp:limit}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Proposition~8.6; compare Talagrand, Volume~II, Theorem~9.2.3}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Proposition~8.6; compare Talagrand, Volume~II, Theorem~9.2.3}
 Let $C\supseteq[\tau,\infty)$ be a Borel set, and let $\Sigma_N$ be the set of solutions for $M$ standard Gaussian patterns. Let $f\le0$ be measurable of linear growth with $f=0$ on $C$. Put $K_\tau=12288\,(2e^{2+\tau^2/2})^{1/2}$, $\theta=1/12288$ and $\varepsilon_f=\mathbb E\,(e^{f(G)}-\mathbf 1_C(G))$.
 \begin{enumerate}
 \item For all $N\ge1$ and $M$,
@@ -4702,7 +4723,7 @@ so $Z_N(\mathbf 1_C)=2^{-N}|\Sigma_N|$, and it may be zero.
   \lean{SpinGlasses.stepPathWeightRecursion, SpinGlasses.perceptronWeightParisiValue}
   \leanok
   \uses{def:pp:step-path, def:pp:functionals}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, the definition before Theorem~1.7}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, the definition before Theorem~1.7}
 For a step path $q$ with largest value $q_k<1$ let $V_w(q)$ be the value at $0$ of the recursion with the $k$ levels of $q$ that starts from $x\mapsto\log\mathbb E\,w(x+\sqrt{1-q_k}\,G)$, and
 \[
  \mathscr P_w(\alpha)=\inf_{q_k<1}\big(\alpha V_w(q)+S(q)\big)\in[-\infty,\infty].
@@ -4737,7 +4758,7 @@ Induction on the number of levels. By Fubini's theorem the integrability holds f
         SpinGlasses.perceptronWeightParisiValue_indicator_eq_zero}
   \leanok
   \uses{def:pp:weight-value, lem:pp:recursion-dominated, thm:pp:limit}
-\litsource{(2) Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, (16); no source found for the other parts in
+\litsource{(2) Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7, (16); no source found for the other parts in
 this form}
 Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ and $\alpha\ge0$.
 \begin{enumerate}
@@ -4764,7 +4785,7 @@ Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ and $\alpha\ge0$.
         ProbabilityTheory.exists_lt_one_forall_measureReal_uniformOn_le_sum_units_mul_le,
         SpinGlasses.exists_lt_one_forall_measureReal_lt_overlap_le}
   \leanok
-\litsource{Elementary; compare Fu and Sohn 2026, arXiv:2610.00154, proof of Proposition~8.6, (123)}
+\litsource{Elementary; compare Fu and Sohn 2026, hexagon:2610.00154, proof of Proposition~8.6, (123)}
 For $0\le\kappa<\log2$ there is $c\in[0,1)$ with $\mathbf P_{\sigma'}(R(\sigma,\sigma')>c)\le e^{-\kappa N}$ for all $N$ and all $\sigma\in\{-1,1\}^N$.
 \end{lemma}
 \begin{proof}
@@ -4779,7 +4800,7 @@ By Markov's inequality the probability is at most $(e^{-lc}\cosh l)^N$ for every
         SpinGlasses.integral_log_max_weight_sub_le}
   \leanok
   \uses{lem:pp:halfspace-negative-moment}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, proof of Proposition~8.6, (125)--(129)}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, proof of Proposition~8.6, (125)--(129)}
 Let $0\le c<1$, $m=(1-c)^2/3072$ and $\kappa'>\kappa\ge0$. Suppose that $\mathbf P_{\sigma'}(R(\sigma,\sigma')>c)\le e^{-\kappa'N}$ for every $\sigma$. Let $\mathbf 1_{[\tau,\infty)}\le v\le w\le1$, $\varepsilon=\mathbb E(w-v)(G)$ and $K=2e^{2+\tau^2/2}$. Then for $N\ge1$ and all $M$
 \[
  0\le\mathbb E\log\max(e^{-\kappa N},Z_N(w))-\mathbb E\log\max(e^{-\kappa N},Z_N(v))
@@ -4800,7 +4821,7 @@ If $X<\beta$, the difference is at most $\log\frac1b\le\log\frac1b\,\beta^{2m}\m
         SpinGlasses.tendsto_integral_abs_log_max_weight_sub}
   \leanok
   \uses{thm:pp:weight-value, lem:pp:large-overlaps, lem:pp:two-levels, thm:pp:limit}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7 and Proposition~8.6, for Ising spins and closed sets}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7 and Proposition~8.6, for Ising spins and closed sets}
 Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, $\alpha\ge0$, $M_N/N\to\alpha$ and $0\le\kappa<\log2$. Then
 \[
  \frac1N\log\max\big(e^{-\kappa N},Z_N(w)\big)\to\max\big(-\kappa,\mathscr P_w(\alpha)\big)\quad\text{in }L^1.
@@ -4821,7 +4842,7 @@ Let $n\to\infty$ and use Theorem~\ref{thm:pp:weight-value}(2).
         SpinGlasses.tendsto_measureReal_le_abs_log_ncard_sub}
   \leanok
   \uses{thm:pp:weight-limit}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorems~1.7 and~1.8, for closed sets}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorems~1.7 and~1.8, for closed sets}
 Let $C\supseteq[\tau,\infty)$ be a Borel set, $\alpha\ge0$ and $M_N/N\to\alpha$. With the convention $\log0=0$,
 \[
  \frac1N\log|\Sigma_N|\to\max\big(0,\log2+\mathscr P_C(\alpha)\big)\quad\text{in }L^1\text{ and in probability}.
@@ -4842,7 +4863,7 @@ The number $|\Sigma_N|$ is $0$ or at least $1$, so in both cases $\log|\Sigma_N|
         SpinGlasses.exists_threshold_patternField_mem}
   \leanok
   \uses{thm:pp:hard-count, thm:pp:weight-value, thm:pp:soft-hard}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.8, (19)--(21), for closed sets}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.8, (19)--(21), for closed sets}
 Let $C\supseteq[\tau,\infty)$ be a Borel set with $\gamma(C)<1$, where $\gamma$ is the standard Gaussian law. There is a number $\alpha_c$ with $0<\alpha_c\le\log2/(-\log\gamma(C))$ such that $\mathscr P_C>-\log2$ on $[0,\alpha_c)$ and $\mathscr P_C<-\log2$ on $(\alpha_c,\infty)$. Moreover:
 \begin{enumerate}
 \item If $M_N/N\to\alpha<\alpha_c$, then $\mathbb P(\Sigma_N\ne\emptyset)\to1$.
@@ -4901,7 +4922,7 @@ For a function $w$ let $\check w(y)=w(-y)$.
         MeasureTheory.tendsto_measureReal_notMem_Icc_exp}
   \leanok
   \uses{thm:pp:hard-count, thm:pp:soft-hard, thm:pp:weight-limit}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, for closed sets; compare Talagrand, Volume~II,
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7, for closed sets; compare Talagrand, Volume~II,
 Theorem~9.6.1; no source found for the explicit constant}
 Let $C\supseteq[\tau,\infty)$ be a Borel set, $\alpha\ge0$ and $6144(3+\tau^2/2)\alpha<\frac1{112}$. Then $\ell_C=\mathscr P_C(\alpha)$ is a real number in $[-6144(3+\tau^2/2)\alpha,0]$. For $M_N/N\to\alpha$
 \[
@@ -5655,7 +5676,7 @@ Divide every level into two levels with the variance $\delta_p^2/2$ and the same
   \leanok
   \uses{thm:pp:monotone-recursion, lem:pp:weight-lipschitz, thm:pp:partition}
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:law-convexity}; compare Fu and
-Sohn 2026, arXiv:2610.00154, (55)}
+Sohn 2026, hexagon:2610.00154, (55)}
 Let $f$ have the Lipschitz constant $K$.
 \begin{enumerate}
 \item Let $0=\tau_0\le\dots\le\tau_r$ and $0\le\zeta_0\le\dots\le\zeta_{r-1}\le1$. The recursion with the variances $\tau_{p+1}-\tau_p$ and the weights $\zeta_p$, started at $0$, has the value $\mathcal V_{f,\tau_r}(q)$ for the path $q(u)=\sum_{p<r}(\tau_{p+1}-\tau_p)\mathbf 1\{\zeta_p\le u\}$.
@@ -6161,7 +6182,7 @@ Let $\varphi$ be a convex function on a neighbourhood of a point $x$ of a real n
         SpinGlasses.differentiable_perceptronParisiValue_boundedContinuousFunction}
   \leanok
   \uses{lem:pp:recursion-mixture, lem:pp:second-difference, thm:pp:limit, thm:pp:function-approximation}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Proposition~7.1, for bounded Lipschitz directions}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Proposition~7.1, for bounded Lipschitz directions}
 Let $\alpha\ge0$.
 \begin{enumerate}
 \item The map $f\mapsto\mathscr P_f(\alpha)$ is convex and nondecreasing on the measurable functions of linear growth. If $|f_n(x)|\le C(1+|x|)$ for all $n$ and $f_n\to f$ almost everywhere, then $\mathscr P_{f_n}(\alpha)\to\mathscr P_f(\alpha)$.
@@ -6194,7 +6215,7 @@ by (1). Lemma~\ref{lem:pp:second-difference}(1) gives the claim. (4) By (2) the 
         SpinGlasses.ae_eventually_perceptronFreeEnergy_le}
   \leanok
   \uses{thm:pp:pressure-differentiable, thm:pp:finite-estimates}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1 (almost sure convergence) and Section~7.2, (102),
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.1 (almost sure convergence) and Section~7.2, (102),
 for Gaussian patterns}
 For every $N$ let $x_1,\dots,x_{M_N}$ be independent with a law $\nu_N$ on $\mathbb R^N$, all on one probability space, with any dependence between different $N$. Let $M_N/N\to\alpha$.
 \begin{enumerate}
@@ -6237,7 +6258,7 @@ cut off below at $-k$. For $k\ge\|g\|_\infty$ and $|d-g|<\frac1{n+1}$ on $[-n-1,
   \leanok
   \uses{lem:pp:second-difference}
 \litsource{Dembo and Zeitouni, \emph{Large Deviations Techniques and Applications}, Theorems~2.3.6 and~4.6.1,
-as they are cited in Fu and Sohn 2026, arXiv:2610.00154, Section~7.2; no source found for this form}
+as they are cited in Fu and Sohn 2026, hexagon:2610.00154, Section~7.2; no source found for this form}
 Let $X$ be a topological space with measurable open sets, let $V$ be a real vector space, and let $\varphi_v:X\to\mathbb R$ ($v\in V$) be linear in $v$ and induce the topology of $X$. Let $\mu_i$ be measures on $X$ and $\varepsilon_i\to0$, such that $(\mu_i)$ is exponentially tight at the speed $1/\varepsilon_i$, and let
 \[
  \varepsilon_i\log\int e^{\varphi_v/\varepsilon_i}\,d\mu_i\longrightarrow\Lambda(v)\in\mathbb R\qquad(v\in V),\qquad \Lambda(0)\le0 .
@@ -6275,7 +6296,7 @@ For finitely many functions apply the theorem in $X=\mathbb R^n$ with the linear
         SpinGlasses.coe_perceptronParisiValue_div_eq_iSup}
   \leanok
   \uses{thm:pp:pressure-differentiable, thm:pp:free-energy-almost-sure, thm:pp:gartner-ellis-test-functions, thm:pp:limit, thm:pp:pattern-universality}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.5, (13), for Ising spins and Gaussian patterns}
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.5, (13), for Ising spins and Gaussian patterns}
 Let $M_N\ge1$ and $M_N/N\to\alpha>0$. Let the patterns $x_1,\dots,x_{M_N}$ have independent entries with a law of variance $1$ and $\int e^{tx}\,d\mu(x)\le e^{ct^2/2}$ for all $t$, for example standard Gaussian entries or random signs. The patterns for different $N$ are on one probability space and may be dependent. For probability measures $\nu$ on $\mathbb R$ let
 \[
  I(\nu)=\sup_{g\in C_b(\mathbb R)}\Big(\int g\,d\nu-\frac{\mathscr P_g(\alpha)}\alpha\Big)\in[0,\infty].
@@ -6609,7 +6630,7 @@ In the proof of (8.144) in the same section, $c=\frac1N\sum_ia_i^2$ and $X=c^{-1
 \begin{lemma}[The mean of a truncated variable above a level]\label{lem:pp:truncated-tail-mean}
   \lean{MeasureTheory.setIntegral_min_le_of_tail_le}
   \leanok
-\litsource{Elementary; compare Fu and Sohn 2026, arXiv:2610.00154, (128)}
+\litsource{Elementary; compare Fu and Sohn 2026, hexagon:2610.00154, (128)}
 Let $V$ be a random variable, $C,\kappa\ge0$, $0<L\le T$ and $r>1$, and let $\mathbb P(V\ge t)\le Ct^{-r}$ for $L\le t\le T$. Then
 \[
  \mathbb E\big[\min(\kappa,V)\mathbf 1\{V\ge L\}\big]\le C\,\frac r{r-1}\,L^{1-r}+\kappa\,C\,T^{-r}.
@@ -6627,7 +6648,7 @@ On $V\ge L$ we have $\min(\kappa,V)\le\min(T,V)+\kappa\mathbf 1\{V\ge T\}$. The 
   \lean{ProbabilityTheory.integrable_log_max_integral_mul_prod,
         ProbabilityTheory.integral_log_max_sub_log_max_prod_le_sum}
   \leanok
-\litsource{No source found for this form; compare Fu and Sohn 2026, arXiv:2610.00154, proof of
+\litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, proof of
 Proposition~8.6, and Talagrand, Volume~II, Proposition~8.3.9}
 Let $\nu$ be a probability measure on $T$, let $y_1,\dots,y_M$ be independent random elements of any spaces, with any laws, and let $0<b\le1$. Let $g_a(t,y)$ and $g'_a(t,y)$ be measurable with values in $[0,1]$. Suppose that for every $a$ and every measurable $W:T\to[0,1]$
 \[
@@ -6648,7 +6669,7 @@ Replace $g_a$ by $g'_a$ for one index $a$ after the other. In each step fix the 
         ProbabilityTheory.integral_log_max_sub_log_max_le_of_tail_le}
   \leanok
   \uses{lem:pp:truncated-tail-mean}
-\litsource{No source found for this form; compare Fu and Sohn 2026, arXiv:2610.00154, proof of
+\litsource{No source found for this form; compare Fu and Sohn 2026, hexagon:2610.00154, proof of
 Proposition~8.6, (125) and (128)}
 Let $\nu$ be a probability measure on $T$ and let $u(t)$, $t\in T$, be a jointly measurable random field. Let $\mathbf 1_{[\tau,\infty)}\le w'\le w\le1$ and $w\le w'+\varepsilon$ be measurable. Let $0<b\le1$, $0<L\le A$, $r>1$ and $C\ge0$. Suppose that every probability measure $\mathsf G\le\nu/b$ satisfies
 \[
@@ -6675,7 +6696,7 @@ If $V<L$, then $\max(b,X)\ge\max(b,U)>e^{-L}$, and the left-hand side is at most
         ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_moments}
   \leanok
   \uses{lem:pp:factor-replacement, lem:pp:factor-tail, thm:pp:halfspace-lower-tail}
-\litsource{No source found for general rows; compare Fu and Sohn 2026, arXiv:2610.00154, Proposition~8.6 and
+\litsource{No source found for general rows; compare Fu and Sohn 2026, hexagon:2610.00154, Proposition~8.6 and
 Talagrand, Volume~II, Proposition~9.9.7}
 Let $\tau,\kappa\in\mathbb R$ and $\eta>0$. Let $\nu$ be a probability measure on $T$ and $e^{-\kappa n}\le b\le1$. Let $W:T\to[0,1]$, and for $j=1,\dots,M$ let $\mathbf 1_{[\tau,\infty)}\le w'_j\le w_j\le1$ and $w_j\le w'_j+\varepsilon$, all measurable. Let $u_j(t)$ be jointly measurable random fields that are independent for different $j$. In each of the following cases there are $\varepsilon>0$ and $n_0$ such that for all $n\ge n_0$ and all $M$
 \[
@@ -6725,7 +6746,7 @@ In \emph{Mean Field Models for Spin Glasses}, Volume~II, Section~8.5, Talagrand 
   \lean{SpinGlasses.exists_forall_integral_log_max_weight_sub_le_of_moments}
   \leanok
   \uses{thm:pp:factor-replacement-rows, lem:pp:large-overlaps}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Proposition~8.6, for Gaussian patterns; no source found for
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Proposition~8.6, for Gaussian patterns; no source found for
 general patterns}
 Let $\tau,m\in\mathbb R$, $0\le\kappa<\log2$ and $\eta>0$. There are $\varepsilon>0$ and $N_0$ such that the following holds for all $N\ge N_0$ and all $M$. Let the entries of the $M$ patterns be independent with mean $0$, variance $1$ and third absolute moments at most $m$. The laws of the entries may be different. If $\mathbf 1_{[\tau,\infty)}\le v\le w\le1$ and $w\le v+\varepsilon$ are measurable, then
 \[
@@ -6749,7 +6770,7 @@ So Theorem~\ref{thm:pp:factor-replacement-rows}(3) with $R=1$, $\delta=\kappa'-\
         SpinGlasses.tendsto_integral_abs_log_max_weight_sub_rademacher}
   \leanok
   \uses{thm:pp:weight-comparison-general, thm:pp:pattern-universality, thm:pp:weight-value}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7 and Proposition~8.6, for Gaussian patterns; no
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7 and Proposition~8.6, for Gaussian patterns; no
 source found for general patterns}
 Let the entries of the patterns be independent with the law $\mu$, which has mean $0$, variance $1$ and a finite third absolute moment. Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, and continuous at almost every point for the law of $G$. Let $\alpha\ge0$, $M_N/N\to\alpha$ and $0\le\kappa<\log2$. Then
 \[
@@ -6779,7 +6800,7 @@ Let $n\to\infty$ and use $\mathscr P_{f_n}(\alpha)\to\mathscr P_w(\alpha)$ from 
         SpinGlasses.tendsto_integral_abs_log_ncard_sub_of_moments}
   \leanok
   \uses{thm:pp:weight-limit-general, thm:pp:hard-count}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, for Gaussian patterns; compare Talagrand,
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.7, for Gaussian patterns; compare Talagrand,
 Volume~II, Theorem~9.9.4, for random signs and small density}
 Let the entries of the patterns be independent with the law $\mu$, which has mean $0$, variance $1$ and a finite third absolute moment. Let $C\supseteq[\tau,\infty)$ be a Borel set with $\gamma(\partial C)=0$, let $\alpha\ge0$ and $M_N/N\to\alpha$. With the convention $\log0=0$,
 \[
@@ -6801,7 +6822,7 @@ The function $\mathbf 1_C$ is continuous outside $\partial C$. So Theorem~\ref{t
         SpinGlasses.exists_threshold_patternField_mem_rademacher}
   \leanok
   \uses{thm:pp:hard-count-general, thm:pp:hard-threshold, thm:pp:pattern-universality, thm:pp:weight-reflection}
-\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.8, for Gaussian patterns; compare Nakajima and Sun,
+\litsource{Fu and Sohn 2026, hexagon:2610.00154, Theorem~1.8, for Gaussian patterns; compare Nakajima and Sun,
 arXiv:2204.03469, Theorem~1.11}
 Let $\mu$ and $C$ be as in Theorem~\ref{thm:pp:hard-count-general}, or let $C\supseteq(-\infty,\tau]$ in the place of $C\supseteq[\tau,\infty)$, and let $\gamma(C)<1$. Let $\alpha_c$ be the density where $\mathscr P_C$ crosses $-\log2$, as in Theorem~\ref{thm:pp:hard-threshold}. It does not depend on $\mu$.
 \begin{enumerate}

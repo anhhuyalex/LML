@@ -28,7 +28,7 @@ So the Almeida--Thouless line is the exact boundary of the replica-symmetric reg
 
 \emph{What is not proved.} For random fields there is no rate in (2), and the central limit theorem is proved only for constant fields (Remark~\ref{rem:at:random-field-open}). The theorem is for the Sherrington--Kirkpatrick model. It is not a statement on mixed $p$-spin models, where the corresponding condition does not characterize the region in general (Mourrat and Schertzer, arXiv:2602.04383).
 
-\emph{Literature.} Chen (arXiv:2103.04802, Theorem~1) proved the equivalence for centered Gaussian fields with a positive variance; Remark~\ref{rem:at:chen} compares the proofs. For a constant field $h>0$ the replica-symmetric formula up to the line is due to Lopatto (arXiv:2604.11921, Theorem~1.1). Kusuoka and Nakajima (arXiv:2608.23413) prove a quantitative form inside the line, and the proof here follows their method in the open region. We found no source for a general law of the field.
+\emph{Literature.} Chen (arXiv:2103.04802, Theorem~1) proved the equivalence for centered Gaussian fields with a positive variance; Remark~\ref{rem:at:chen} compares the proofs. For a constant field $h>0$ the replica-symmetric formula up to the line is due to Lopatto (arXiv:2604.11921, Theorem~1.1). Kusuoka and Nakajima (arXiv:2608.23413) prove a quantitative form inside the line, and the proof here follows their method in the open region. We found no source for a general law of the field. Remark~\ref{rem:at:novelty} says which parts of the proof are known and which part we did not find elsewhere.
 
 \section{The boundary of the region}\label{sec:at:boundary}
 
@@ -660,7 +660,34 @@ W.-K.~Chen (arXiv:2103.04802) proves for centered Gaussian fields that the trans
 \[
  \mathbb E\,T(\cosh^{-4})(h\xi+\beta\sqrt q\,z)\le\mathbb E\cosh^{-4}(h\xi+\beta\sqrt s\,z)\le\mathbb E\cosh^{-4}(h\xi+\beta\sqrt q\,z),
 \]
-where $T$ is the $\cosh$-step of length $\beta\sqrt{s-q}$ and $\xi,z$ are independent standard Gaussian variables. The first inequality is the FKG inequality. The second one holds because $h\xi+\beta\sqrt s\,z$ is a centered Gaussian variable whose variance increases with $s$. Chen notes in his Remark~1 that the second inequality can fail for a constant field. The evidence there is a numerical simulation. The proof here does not use the Parisi formula. It uses the two-replica bound and an estimate that is linear in the law of the field (Lemma~\ref{lem:at:cosh-step-linear}). No claim is made that the statement for general laws is new.
+where $T$ is the $\cosh$-step of length $\beta\sqrt{s-q}$ and $\xi,z$ are independent standard Gaussian variables. The first inequality is the FKG inequality. The second one holds because $h\xi+\beta\sqrt s\,z$ is a centered Gaussian variable whose variance increases with $s$. Chen notes in his Remark~1 that the second inequality can fail for a constant field. The evidence there is a numerical simulation. The proof here does not use the Parisi formula. It uses the two-replica bound and an estimate that is linear in the law of the field (Lemma~\ref{lem:at:cosh-step-linear}). Remark~\ref{rem:at:novelty} discusses what is known for other laws.
+\end{remark}
+
+\begin{remark}[What is known and what may be new]\label{rem:at:novelty}
+This remark compares Theorem~\ref{thm:at:iff} with the literature that we found up to 24 December 2026. Several of these papers are preprints, and a search cannot prove that a result is new.
+
+\emph{Laws of the field that were known.}
+\begin{itemize}
+\item Centered Gaussian fields with a positive variance: Chen (arXiv:2103.04802, Theorem~1).
+\item A constant field $h>0$: Lopatto (arXiv:2604.11921, Theorem~1.1), and Kusuoka and Nakajima (arXiv:2608.23413) for $\alpha<1$ with the rate $O(1/N)$. Neither paper treats random fields.
+\item A field with $|h|$ constant, for example random signs $\pm h_0$. This follows from the constant case by symmetry. If each $\sigma_i$ is multiplied by the sign of $h_i$, the law of the couplings does not change. So the mean free energy, $q$ and $\alpha$ depend only on the law of $|h|$.
+\end{itemize}
+Brennecke and Yau (arXiv:2109.07354, Section~1) write that for a random field that is not centered, replica symmetry was known only up to a bounded region of the phase diagram. Talagrand states Research Problem~13.3.5 (Volume~II) for Gaussian fields that need not be centered. The papers of Chen and Lopatto answer it if the mean or the variance is zero. Theorem~\ref{thm:at:iff} also contains the remaining case, where both are different from zero.
+
+\emph{Parts of the proof that are known.} The converse direction, for $\alpha>1$, is Toninelli's theorem, and Talagrand proves it for Gaussian fields that need not be centered. For $\alpha<1$ the scheme with two replicas, Guerra's bound and a differential inequality is that of Talagrand and of Kusuoka and Nakajima. The passage to $\alpha=1$ is a short approximation.
+
+\emph{The step that needs a new argument.} It is the first inequality of Lemma~\ref{lem:at:cosh-step-linear}. For a real number $h$ let $X=h+wG$, $q(h)=\mathbb E\tanh^2X$ and $A(h)=\mathbb E\cosh^{-4}X$. The proof has two cases.
+\begin{enumerate}
+\item \emph{Small fields, $h^2\le w^4+w^2$.} Here the proof gives $\mathbb E\,T_s(\cosh^{-4})(X)\le e^{-s^2/2}A(h)$. For $|h|\le w^2$ this is (18) in the proof of Lopatto's Proposition~5.5, and the argument is the same: two even functions that decrease in $|x|$ are compared. Lemma~2.1 of Kusuoka and Nakajima is a similar bound. So this case is known, except for a slightly larger range.
+\item \emph{Large fields.} Lopatto, and Kusuoka and Nakajima, do not need an inequality of this kind. For a constant field, $q=q(h)$ is a solution of the fixed-point equation with $w^2=\beta^2q$. If $h\ge w^2$, this gives $\beta^2(1-q)\le1$, and then a simple bound is enough (Lopatto, Propositions~5.2 and~5.3). For a random field, only the \emph{mean} of $q(h)$ is equal to $q$, and $\beta^2A(h)$ can exceed $1$ at single values of $h$ although its mean $\alpha$ is at most $1$. For example, let $\beta=2$ and let $h$ be $0$ or $4$ with probability $\frac12$ each. Then $\alpha\approx0.63$, but $\beta^2A(0)\approx1.15$ (numerical values, not formalized). So the argument cannot be applied to each value of the field. The lemma replaces it by a bound that contains $q(h)$ and $A(h)$ linearly, so that the mean over the field can be taken. The explicit estimates in the second case of its proof serve this purpose. We found no source for them.
+\end{enumerate}
+In short, the statement for general laws and the linear bound for large fields appear to be new. The general method and the bound for small fields are not.
+
+\emph{A shorter proof from the Parisi formula.} The lemma also closes the gap that Chen describes in his Remark~1. Assume the Parisi formula for the law $\nu$ of the field, and let $q>0$ and $\alpha\le1$. For the order parameter $\delta_q$ let $\varphi(s)$ be the function that Chen compares with $s$. It is enough that $\varphi(s)\ge s$ for $s\le q$ and $\varphi(s)\le s$ for $s\ge q$. We have $\varphi(q)=q$. For $s<q$, Jensen's inequality gives $\varphi'(s)\le\alpha\le1$ for every law. For $s>q$,
+\[
+ \varphi'(s)=\beta^2\,\mathbb E\,T(\cosh^{-4})(h+\beta\sqrt q\,G)\le e^{-\beta^2(s-q)/2}\,\alpha+1-e^{-\beta^2(s-q)/2}\le1,
+\]
+where $T$ is the $\cosh$-step of length $\beta\sqrt{s-q}$. The first inequality is the mean over $\nu$ of the first bound of Lemma~\ref{lem:at:cosh-step-linear} with $w^2=\beta^2q$, divided by $q$. So a reader who knows the Parisi formula can obtain the replica-symmetric formula from this one lemma. This argument is not formalized. The formal proof avoids the Parisi formula, and in the open region it gives more, namely the exponential concentration of the overlap (Theorem~\ref{thm:at:random-field-tail}).
 \end{remark}
 
 \begin{remark}[What is not proved for random fields]\label{rem:at:random-field-open}
@@ -943,7 +970,7 @@ None of these affects a theorem of the book. They are not formalized.
 \item Proposition~1.2 of Lopatto, on the curve $\alpha=1$, is not formalized.
 \item Theorem~\ref{thm:at:hanen} is not proved for $h=0$ and $1/4\le\beta^2<1$.
 \item The counterexamples of Mourrat and Schertzer for mixed $p$-spin models are not formalized (Remark~\ref{rem:at:mixed-models}).
-\item Research Problem~13.3.5 of Talagrand is answered by Theorem~\ref{thm:at:iff}. For a constant field $h>0$ the answer also follows from Theorem~1.1 of Lopatto together with the bound (13.34) of the book.
+\item Research Problem~13.3.5 of Talagrand is answered by Theorem~\ref{thm:at:iff}. For a constant field $h>0$ the answer also follows from Theorem~1.1 of Lopatto together with the bound (13.34) of the book, and for a centered Gaussian field from Theorem~1 of Chen (Remark~\ref{rem:at:novelty}).
 \end{itemize}
 \end{remark}
 
