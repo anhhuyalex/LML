@@ -33,8 +33,13 @@ gives propagation of chaos.
 
 ## References
 
-* R. L. Dobrushin, *Vlasov equations*, Funct. Anal. Appl. 13 (1979).
-* A.-S. Sznitman, *Topics in propagation of chaos*, Section I.1.
+* F. Golse, *On the dynamics of large particle systems in the mean field limit*, arXiv:1301.5494,
+  Proposition 1.3.3 and Theorems 1.4.4, 1.4.5, 1.6.3 (a Lipschitz kernel on `ℝᵈ`, `p = 1`).
+* L.-P. Chaintron and A. Diez, *Propagation of chaos: a review of models, methods and applications.
+  I*, arXiv:2203.00446, Lemma 3.19.
+* R. L. Dobrushin, *Vlasov equations*, Funct. Anal. Appl. 13 (1979), 115–123 (cited through Golse).
+* A.-S. Sznitman, *Topics in propagation of chaos*, Lecture Notes in Math. 1464 (1991) (cited
+  through Chaintron and Diez).
 -/
 
 @[expose] public section

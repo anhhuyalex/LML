@@ -40,8 +40,9 @@ is a system of interacting particles, see
 
 ## References
 
-* R. L. Dobrushin, *Vlasov equations*, Funct. Anal. Appl. 13 (1979).
-* F. Golse, *On the dynamics of large particle systems in the mean field limit*, Section 1.4.
+* F. Golse, *On the dynamics of large particle systems in the mean field limit*, arXiv:1301.5494,
+  Theorem 1.3.2 (the flow) and Theorem 1.4.3 (Dobrushin's estimate), for a kernel on `ℝᵈ`, `p = 1`.
+* R. L. Dobrushin, *Vlasov equations*, Funct. Anal. Appl. 13 (1979), 115–123 (cited through Golse).
 -/
 
 @[expose] public section

@@ -32,8 +32,9 @@ products of measures with the different means `⟨σ_i⟩`.
 
 ## References
 
-* M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, Section 1.7.
-* A.-S. Sznitman, *Topics in propagation of chaos*, Section I.2.
+* M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, Section 1.7, Theorem 1.7.1.
+* L.-P. Chaintron and A. Diez, *Propagation of chaos: a review of models, methods and applications.
+  I*, arXiv:2203.00446, Definition 3.18 and Lemma 3.19.
 -/
 
 @[expose] public section
