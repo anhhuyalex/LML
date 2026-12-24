@@ -24,6 +24,7 @@ covariance, `|𝔼 F (Y) - 𝔼 F (X)| ≤ ½ ∑_{l,k} |B_{lk} - A_{lk}| ‖∂
 
 * `ProbabilityTheory.hasDerivAt_integral_comp_trig`: the derivative along the path.
 * `ProbabilityTheory.abs_integral_comp_sub_le`: the covariance comparison.
+* `ProbabilityTheory.integral_comp_le_of_sum_covariance_mul_nonneg`: **Kahane's lemma**.
 * `ProbabilityTheory.integral_comp_le_of_covariance_le`: **Slepian's lemma** for a general `C²` test
   function `F` with `∂_k ∂_l F ≥ 0` for `l ≠ k` and exponentially bounded value, gradient and
   Hessian ([Talagrand, Prop. 1.3.3]).
@@ -116,15 +117,58 @@ theorem abs_integral_comp_sub_le
   simp only [Real.cos_zero, Real.sin_zero, Real.sin_pi_div_two, Real.cos_pi_div_two] at h
   simpa [mul_comm, div_eq_inv_mul] using h
 
+/-- **Kahane's comparison lemma** for Gaussian vectors ([Kahane, 1986]; Mei, STAT 260 lecture notes,
+Lecture 13).  Let `X`, `Y` be independent centered Gaussian vectors (jointly Gaussian with
+`𝔼 X Y = 0`; this is no restriction, as only the two laws matter) and `F` a `C²` functional whose
+value, gradient and Hessian grow at most exponentially in `‖y‖₁`.  If
+`0 ≤ ∑_{l,k} (𝔼 Y_l Y_k - 𝔼 X_l X_k) ∂_k ∂_l F(y)` for every `y`, then `𝔼 F(X) ≤ 𝔼 F(Y)`: along
+`Z_s = cos s X + sin s Y` the derivative of `s ↦ 𝔼 F(Z_s)` is `sin s cos s` times the expectation
+of this sum at `Z_s` (`hasDerivAt_integral_comp_trig`).  No relation between the variances is
+assumed.  Tau Ceti's `TauCeti.Probability.integral_le_integral_multivariateGaussian_of_sum_nonneg`
+is the case of a bounded second derivative. -/
+theorem integral_comp_le_of_sum_covariance_mul_nonneg
+    (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hX : ∀ l, ∫ ω, X l ω ∂P = 0) (hY : ∀ l, ∫ ω, Y l ω ∂P = 0)
+    (h0 : ∀ l k, ∫ ω, X l ω * Y k ω ∂P = 0) {F : (κ → ℝ) → ℝ} (hF : ContDiff ℝ 2 F)
+    (hsum : ∀ y, 0 ≤ ∑ l, ∑ k, ((∫ ω, Y l ω * Y k ω ∂P) - ∫ ω, X l ω * X k ω ∂P) *
+      fderiv ℝ (fun y => fderiv ℝ F y (Pi.single l 1)) y (Pi.single k 1))
+    {C₀ c₀ : ℝ} (hF0 : ∀ y, |F y| ≤ C₀ * Real.exp (c₀ * ∑ l, |y l|)) {D : κ → ℝ} {c₁ : ℝ}
+    (hF1 : ∀ l y, |fderiv ℝ F y (Pi.single l 1)| ≤ D l * Real.exp (c₁ * ∑ l, |y l|))
+    {D2 : κ → κ → ℝ} {c₂ : ℝ}
+    (hF2 : ∀ k l y, |fderiv ℝ (fun y => fderiv ℝ F y (Pi.single l 1)) y (Pi.single k 1)| ≤
+      D2 k l * Real.exp (c₂ * ∑ l, |y l|)) :
+    ∫ ω, F (fun l => X l ω) ∂P ≤ ∫ ω, F (fun l => Y l ω) ∂P := by
+  have hd := fun s => hasDerivAt_integral_comp_trig hXY hX hY h0 hF hF0 hF1 hF2 s
+  have h := Real.le_of_deriv_nonneg_of_sin_cos hd fun s hsin hcos => by
+    refine mul_nonneg (mul_nonneg hsin hcos) ?_
+    -- `Z_s` is a linear image of `(X, Y)`, hence Gaussian, so the Hessian terms are integrable
+    have hZ : HasGaussianLaw
+        (fun ω m => Real.cos s * X m ω + Real.sin s * Y m ω) P :=
+      hXY.map_fun (ContinuousLinearMap.pi fun m : κ =>
+        Real.cos s • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ ⊕ κ => ℝ) (Sum.inl m) +
+          Real.sin s • ContinuousLinearMap.proj (Sum.inr m))
+    have hint (l k : κ) : Integrable (fun ω =>
+        fderiv ℝ (fun y => fderiv ℝ F y (Pi.single l 1))
+          (fun m => Real.cos s * X m ω + Real.sin s * Y m ω) (Pi.single k 1)) P := by
+      have hFl : ContDiff ℝ 1 fun y => fderiv ℝ F y (Pi.single l 1) :=
+        (hF.fderiv_right le_rfl).clm_apply contDiff_const
+      exact integrable_comp_of_exp_growth hZ
+        ((hFl.continuous_fderiv one_ne_zero).clm_apply continuous_const).measurable (hF2 k l)
+    refine (integral_nonneg (μ := P) fun ω => hsum
+      fun m => Real.cos s * X m ω + Real.sin s * Y m ω).trans_eq ?_
+    rw [integral_finsetSum univ fun l _ =>
+      integrable_finsetSum univ fun k _ => (hint l k).const_mul _]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [integral_finsetSum univ fun k _ => (hint l k).const_mul _]
+    exact Finset.sum_congr rfl fun k _ => integral_const_mul _ _
+  simpa using h
+
 /-- **Slepian's lemma for a general test function** ([Talagrand, Prop. 1.3.3]).  Let `X`, `Y` be
-independent centered Gaussian vectors (jointly Gaussian with `𝔼 X Y = 0`; this is no restriction,
-as only the two laws matter) with the same variances, `𝔼 X_l² = 𝔼 Y_l²`, and
-`𝔼 X_l X_k ≤ 𝔼 Y_l Y_k` for `l ≠ k`.  If `F` is `C²` with `∂_k ∂_l F ≥ 0` for `l ≠ k` and its value,
-gradient and Hessian grow at most exponentially in `‖y‖₁`, then `𝔼 F(X) ≤ 𝔼 F(Y)`.  (With the
-book's notation `u = Y`, `v = X`.)  Indeed `s ↦ 𝔼 F (cos s X + sin s Y)` has derivative
-`sin s cos s ∑_{l,k} (𝔼 Y_l Y_k - 𝔼 X_l X_k) 𝔼 ∂_k ∂_l F (Z_s) ≥ 0` on `[0, π/2]`
-(`hasDerivAt_integral_comp_trig`): the diagonal terms vanish and the others are products of
-nonnegative factors. -/
+independent centered Gaussian vectors (jointly Gaussian with `𝔼 X Y = 0`) with the same variances,
+`𝔼 X_l² = 𝔼 Y_l²`, and `𝔼 X_l X_k ≤ 𝔼 Y_l Y_k` for `l ≠ k`.  If `F` is `C²` with
+`∂_k ∂_l F ≥ 0` for `l ≠ k` and its value, gradient and Hessian grow at most exponentially in
+`‖y‖₁`, then `𝔼 F(X) ≤ 𝔼 F(Y)`.  (With the book's notation `u = Y`, `v = X`.)  This is the case of
+`integral_comp_le_of_sum_covariance_mul_nonneg` in which every term of the sum is nonnegative. -/
 theorem integral_comp_le_of_covariance_le
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ l, ∫ ω, X l ω ∂P = 0) (hY : ∀ l, ∫ ω, Y l ω ∂P = 0)
@@ -140,15 +184,12 @@ theorem integral_comp_le_of_covariance_le
     (hF2 : ∀ k l y, |fderiv ℝ (fun y => fderiv ℝ F y (Pi.single l 1)) y (Pi.single k 1)| ≤
       D2 k l * Real.exp (c₂ * ∑ l, |y l|)) :
     ∫ ω, F (fun l => X l ω) ∂P ≤ ∫ ω, F (fun l => Y l ω) ∂P := by
-  have hd := fun s => hasDerivAt_integral_comp_trig hXY hX hY h0 hF hF0 hF1 hF2 s
-  have h := Real.le_of_deriv_nonneg_of_sin_cos hd fun s hsin hcos => by
-    refine mul_nonneg (mul_nonneg hsin hcos) (Finset.sum_nonneg fun l _ =>
-      Finset.sum_nonneg fun k _ => ?_)
-    by_cases hlk : l = k
-    · subst hlk
-      simp [hdiag]
-    · exact mul_nonneg (sub_nonneg.2 (hle l k hlk)) (integral_nonneg fun ω => hmix l k _ hlk)
-  simpa using h
+  refine integral_comp_le_of_sum_covariance_mul_nonneg hXY hX hY h0 hF (fun y => ?_) hF0 hF1 hF2
+  refine Finset.sum_nonneg fun l _ => Finset.sum_nonneg fun k _ => ?_
+  by_cases hlk : l = k
+  · subst hlk
+    simp [hdiag]
+  · exact mul_nonneg (sub_nonneg.2 (hle l k hlk)) (hmix l k y hlk)
 
 section Gram
 

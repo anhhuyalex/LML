@@ -1,0 +1,71 @@
+# Plan: STAT 260, Mean Field Asymptotics in High-Dimensional Statistics (Song Mei, Spring 2021)
+
+Source: <https://www.stat.berkeley.edu/~songmei/Teaching/STAT260_Spring2021/schedule.html>.
+Local copies (not committed, 205 MB): `docs/literature/STAT260_Mei2021/`.
+Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
+
+## Coverage by lecture
+
+"Covered" means a Lean declaration already states the result, possibly more generally.
+
+| Lecture | Content | Status |
+|---|---|---|
+| 1 | LASSO, restricted strong convexity bound | covered by Tau Ceti (`lasso_restrictedEigenvalue`) |
+| 1, 12 | Bayati–Montanari asymptotic risk | not formalized (below) |
+| 2 | derivatives of the free energy | covered |
+| 3 | Curie–Weiss free entropy | covered |
+| 4 | Bayes estimator, `Z2` synchronization | Mathlib `bayesRisk`; spiked Wigner covered |
+| 5, 6 | BBP values and overlaps, Gaussian concentration | covered |
+| 7 | convexity implies concentration of the magnetization | covered |
+| 8–11 | replica method, 1RSB | heuristic in the notes; rigorous RS limits covered |
+| 13 | Sudakov–Fernique, `E‖A‖ ≤ √m + √n` | covered by Tau Ceti |
+| 13 | Kahane's lemma | covered; new unbounded-Hessian form |
+| 14 | Gordon inequality, CGMT | covered |
+| 14 | `E σ_min ≥ √m − √n` | **gap** |
+| 15, 16 | CGMT analysis of the LASSO, double descent | ridge and ridgeless limits covered |
+| 17 | Stieltjes transform, semicircle, Hanson–Wright | covered |
+| 18 | Lindeberg principle, universality of the SK free energy | covered |
+| 18 | universality of the ground state | new: `ExpectedMaxUniversality.lean` |
+| 19 | ISTA and FISTA rates | upstream Tau Ceti; not in the pinned version |
+| 20 | belief propagation on trees | covered (`GraphicalModel/PairwiseTree.lean`) |
+| 21 | derivation of AMP from BP | heuristic in the notes |
+| 22 | AMP state evolution, Bolthausen conditioning | covered |
+| 24 | TAP theorem, random features asymptotics | research theorems, not formalized (below) |
+
+## To do: duplicates and generalizations (ahead of new source material)
+
+1. [x] Slepian's lemma (`integral_comp_le_of_covariance_le`) assumed equal variances. It is now a
+   corollary of `integral_comp_le_of_sum_covariance_mul_nonneg` (Kahane).
+2. [x] Ground state universality, stated for an arbitrary finite configuration space rather than SK.
+3. [ ] `E σ_min(G) ≥ √m − √n` from `TauCeti.Probability.gordon_integral`. Check first whether the
+   argument of `integral_l2_opNorm_toMatrix_le` can be shared.
+4. [ ] When Tau Ceti is bumped: cite `ConvexOn.fista_rate` and the proximal gradient rates for
+   Lecture 19. Do not reprove them in LML.
+5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains
+   `integral_le_integral_multivariateGaussian_of_sum_nonneg` as the bounded-Hessian case.
+
+## Kept specific, and why
+
+* `abs_integral_max_sum_mul_sub_gaussian_le` takes a finite configuration space: the sandwich
+  between `max` and log-sum-exp costs `log |S|`, which has no analogue for an infinite space
+  without a covering argument (no caller).
+* Kahane's lemma is stated on `κ → ℝ`, matching `hasDerivAt_integral_comp_trig`.
+
+## Not formalized, with reasons
+
+* **Replica method and RSB heuristics** (Lectures 8–12): the computations exchange limits and take
+  the number of replicas to zero; there is no statement to prove. The rigorous replica symmetric
+  limits in the library are linked in the blueprint.
+* **Derivation of AMP from belief propagation** (Lecture 21): a heuristic expansion. The rigorous
+  object is state evolution (Lecture 22), which is covered.
+* **Bayati–Montanari LASSO risk** (Lectures 1, 12, 19): needs the convergence of AMP iterates to the
+  LASSO minimizer on top of state evolution. Possible next project; the alternative route is the
+  CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`.
+* **Fan–Mei–Montanari TAP theorem** (Lecture 24): a Kac–Rice complexity computation. Tau Ceti has
+  only the Kac–Rice upper bound.
+* **Mei–Montanari random features asymptotics** (Lecture 24): a linear pencil analysis; the
+  ridgeless limit that is available is `tendsto_randomFeatures_ridgeless`.
+
+## Errata found
+
+* Lecture 9, solution text: states `λ < 1` where `λ > 1` is meant.
