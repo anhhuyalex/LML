@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.PiSingle
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormPow
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.SkipKernel
@@ -469,15 +470,6 @@ private lemma sum_mul_wishart_eq_mul_mul [Fintype A] {G Φ : Matrix A A ℝ}
   · exact sum_congr rfl fun c _ => sum_congr rfl fun d _ => by rw [hG d b]; ring
   · exact sum_congr rfl fun d _ => sum_congr rfl fun c _ => by rw [hG d b]; ring
 
-/-- A linear functional of the kernel, expanded in the entries. -/
-private lemma clm_eq_sum_single [Fintype A] [DecidableEq A] (L : (A → A → ℝ) →L[ℝ] ℝ)
-    (u : A → A → ℝ) : L u = ∑ c, ∑ d, u c d * L (Pi.single c (Pi.single d 1)) := by
-  have hu : u = ∑ c, ∑ d, u c d • Pi.single c (Pi.single d (1 : ℝ)) := by
-    ext a b
-    simp [Finset.sum_apply, Pi.single_apply, ite_apply]
-  conv_lhs => rw [hu]
-  simp [map_sum]
-
 /-- The kernels of all layers are centred at their means. -/
 private lemma integral_kernelHistory_sub_eq_zero [Fintype A] (hv : ∀ t l, 0 ≤ v t l)
     (hn : ∀ l, 0 < n l) (hk0 : k 0 = 1)
@@ -525,7 +517,7 @@ private lemma tendsto_mul_integral_centred_mul_clm [Fintype A] [DecidableEq A] {
         * L ((fun c d => normalizedGram (z T) c d) - fun c d => k T * G c d)
       = ∑ c, ∑ d, Φ c d * ((normalizedGram (z ℓ) a b - k ℓ * G a b)
           * (normalizedGram (z T) c d - k T * G c d)) := fun z => by
-    rw [clm_eq_sum_single L, mul_sum]
+    rw [LinearMap.apply_eq_sum_sum_single L, mul_sum]
     refine sum_congr rfl fun c _ => ?_
     rw [mul_sum]
     refine sum_congr rfl fun d _ => ?_
