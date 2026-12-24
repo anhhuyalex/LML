@@ -1058,8 +1058,28 @@ $n\le 2\min(a,b)$ survive in Mehler's expansion of $\mathbb E[U^{2a}V^{2b}]$, an
 degree $2j$ is the $j$-th term of the hypergeometric polynomial.
 \end{proof}
 
+\begin{theorem}[Taylor bound for the Gaussian likelihood; no source states it]
+\label{thm:zv:likelihoodTaylor}
+\lean{Matrix.exists_abs_gaussianLikelihood_sub_le,abs_sub_sub_mul_le_of_lipschitz_deriv}
+\leanok
+Let $c>0$, $Q$ any matrix, $h(K)=\det(K+c)^{-m/2}e^{-\frac m2\operatorname{tr}((K+c)^{-1}Q)}$ and
+$\Psi_a=(a+c)^{-1}Q(a+c)^{-1}-(a+c)^{-1}$. There is $C$ such that for all positive semidefinite
+$a,K$
+\[
+  \Bigl|h(K)-h(a)-h(a)\tfrac m2\operatorname{tr}\bigl(\Psi_a(K-a)\bigr)\Bigr|
+  \le C\max_{ij}|K_{ij}-a_{ij}|^2 .
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+On the segment from $a$ to $K$ the entries of $(K+c)^{-1}$ are at most $1/c$ and
+$\det(K+c)\ge c^N$, which bounds the second derivative uniformly.
+\end{proof}
+
 \begin{theorem}[The leading finite width correction; (J.172), one datapoint]
 \label{thm:zv:sampleMeanWeight}
+\uses{thm:zv:likelihoodTaylor}
 \lean{ProbabilityTheory.exists_abs_integral_mean_mul_comp_mean_sub_le,
   ProbabilityTheory.tendsto_mul_integral_mean_mul_comp_mean_div_sub,
   ProbabilityTheory.tendsto_mul_integral_mean_mul_gaussianLikelihood_div_sub}
@@ -1075,13 +1095,19 @@ functional $L$. Then
 and, if $h(a)\ne0$,
 $n\bigl(\mathbb E[\bar Bh(\bar A)]/\mathbb E[h(\bar A)]-b\bigr)\to
 \operatorname{Cov}(LA,B)/h(a)$. Taking $F$ a space of matrices covers several datapoints, $\bar A$
-being the empirical Gram matrix. For scalar $A\ge0$ and the Gaussian likelihood
-$h(k)=(k+c)^{-m/2}e^{-mq/(2(k+c))}$ with $c>0$, $q\ge0$, the limit is
+being the empirical Gram matrix. For the Gaussian likelihood let $A$ take positive semidefinite
+matrix values with entries in $L^4$, $Q$ any matrix, $c>0$ and
 \[
-  \frac m2\Bigl(\frac{q}{(a+c)^2}-\frac1{a+c}\Bigr)\operatorname{Cov}(A,B),
+  h(K)=\det(K+c)^{-m/2}e^{-\frac m2\operatorname{tr}((K+c)^{-1}Q)},\qquad
+  \Gamma=\mathbb EA+c,\qquad\Psi=\Gamma^{-1}Q\Gamma^{-1}-\Gamma^{-1}.
 \]
-the coefficient $\frac m2\Psi$ of (J.169) and (J.172). With
-$A=\varphi(w\cdot x_1)^2$ and $B=\varphi'(w\cdot x)^2w_\mu w_\nu$ this is the correction to
+Then
+\[
+  n\Bigl(\frac{\mathbb E[\bar Bh(\bar A)]}{\mathbb E[h(\bar A)]}-b\Bigr)\to
+  \frac m2\operatorname{Cov}\bigl(\operatorname{tr}(\Psi A),B\bigr),
+\]
+which is (J.172), with $\Gamma,\Psi$ of (J.168)--(J.169), for any number of datapoints. With
+$A=\varphi(Xw)\varphi(Xw)^\top$ and $B=\varphi'(w\cdot x)^2w_\mu w_\nu$ this is the correction to
 $\langle g_{\mu\nu}\rangle$.
 \end{theorem}
 
@@ -1100,15 +1126,15 @@ $\mathbb E(\bar A-a)^4=O(n^{-2})$.
 \leanok
 If $\det A>0$ and $n(G_n-A)\to D$, then
 $n\bigl(\sqrt{\det G_n}/\sqrt{\det A}-1\bigr)\to\tfrac12\operatorname{tr}(A^{-1}D)$. Hence, in the
-setting above with a matrix observable $B$, $\bar g=\mathbb E B$ invertible with positive
-determinant and $G_n$ its reweighted mean,
+setting above with a matrix observable $B$, $\bar g=\mathbb E B$ with positive determinant and
+$G_n$ its reweighted mean,
 \[
   n\Bigl(\frac{\sqrt{\det G_n}}{\sqrt{\det\bar g}}-1\Bigr)\to
-  \frac m4\Bigl(\frac{q}{(a+c)^2}-\frac1{a+c}\Bigr)
-  \bigl(\operatorname{tr}(\bar g^{-1}\mathbb E[AB])-d\,a\bigr).
+  \frac m4\operatorname{Cov}\bigl(\operatorname{tr}(\Psi A),\operatorname{tr}(\bar g^{-1}B)\bigr).
 \]
-With $\chi=\operatorname{tr}(\bar g^{-1}\mathbb E[AB])/a$, $m=1$ and $c\to0$ the right side is
-$\tfrac14(y^2/a-1)(\chi-d)$, the coefficient in (J.176).
+For one datapoint, with $\chi=\operatorname{tr}(\bar g^{-1}\mathbb E[AB])/\mathbb E A$, $m=1$,
+$Q=y^2$ and $c\to0$ the right side is $\tfrac14(y^2/\mathbb EA-1)(\chi-d)$, the coefficient in
+(J.176).
 \end{theorem}
 
 \begin{proof}
@@ -1117,8 +1143,8 @@ Jacobi's formula (in Tau Ceti) gives the derivative of $\sqrt{\det}$.
 \end{proof}
 
 \textbf{Comparison.} The thesis takes (J.172) from a formal perturbative expansion with error
-$O(n^{-2})$ and any number of datapoints. The statement above is for one datapoint and positive
-noise variance $c=\beta^{-1}$, so it does not cover the zero temperature formula (J.174). The
+$O(n^{-2})$. The statements above give the limit of $n$ times the correction, at positive noise
+variance $c=\beta^{-1}$, so they do not cover the zero temperature formula (J.174). The
 identification of $\mathbb E[\bar Bh(\bar A)]/\mathbb E[h(\bar A)]$ with the posterior mean
 (integration over the output weights) is not formalized, nor is (J.175), which replaces
 $\mathbb E\sqrt{\det g}$ by $\sqrt{\det\mathbb E g}$.

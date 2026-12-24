@@ -6,11 +6,11 @@ Authors: Anh Nguyen
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
+public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Moments.Variance
-public import Mathlib.Analysis.Calculus.MeanValue
-public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+public import LeanMachineLearning.ForMathlib.Analysis.Matrix.GaussianLikelihoodTaylor
 
 /-!
 # First order expansion of a reweighted sample mean
@@ -33,7 +33,7 @@ and Pehlevan (2021), where it is obtained from a formal perturbative expansion.
 public section
 
 open MeasureTheory Filter Finset
-open scoped Topology
+open scoped Topology Matrix.Norms.Elementwise
 
 namespace ProbabilityTheory
 
@@ -396,109 +396,77 @@ theorem tendsto_mul_integral_mean_mul_comp_mean_div_sub {A : Ω → F} {B : Ω �
 
 end Hilbert
 
-/-- A function whose derivative is `L`-Lipschitz on a convex set has a Taylor remainder of at
-most `L (t - a)²` there. -/
-private lemma abs_sub_sub_mul_le_of_lipschitz_deriv {h h' : ℝ → ℝ} {s : Set ℝ} (hs : Convex ℝ s)
-    (hd : ∀ k ∈ s, HasDerivAt h (h' k) k) {L : ℝ} (hL0 : 0 ≤ L)
-    (hL : ∀ x ∈ s, ∀ y ∈ s, |h' y - h' x| ≤ L * |y - x|) {a t : ℝ} (ha : a ∈ s) (ht : t ∈ s) :
-    |h t - h a - h' a * (t - a)| ≤ L * (t - a) ^ 2 := by
-  have hsub : Set.uIcc a t ⊆ s := hs.ordConnected.uIcc_subset ha ht
-  have := (convex_uIcc a t).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun k => h k - h' a * k) (f' := fun k => h' k - h' a) (C := L * |t - a|)
-    (fun k hk => (((hd k (hsub hk)).sub ((hasDerivAt_id k).const_mul (h' a))).congr_deriv
-      (by ring)).hasDerivWithinAt)
-    (fun k hk => (hL a ha k (hsub hk)).trans (mul_le_mul_of_nonneg_left
-      (Set.abs_sub_left_of_mem_uIcc hk) hL0))
-    Set.left_mem_uIcc Set.right_mem_uIcc
-  rw [Real.norm_eq_abs, Real.norm_eq_abs] at this
-  rw [show L * (t - a) ^ 2 = L * |t - a| * |t - a| by rw [mul_assoc, abs_mul_abs_self, sq]]
-  refine le_of_eq_of_le (congrArg abs ?_) this
-  ring
+private lemma measurable_gaussianLikelihood_comp {d α : Type*} [Fintype d] [DecidableEq d]
+    [TopologicalSpace α] [MeasurableSpace α] [OpensMeasurableSpace α] (m : ℕ) (Q : Matrix d d ℝ)
+    (c : ℝ) {T : α → Matrix d d ℝ} (hT : Continuous T) :
+    Measurable fun v =>
+      Real.exp (m / 2 * (-Real.log (T v + c • 1).det - ((T v + c • 1)⁻¹ * Q).trace)) := by
+  have hM : Continuous fun v => T v + c • (1 : Matrix d d ℝ) := hT.add continuous_const
+  have hdet := hM.matrix_det
+  have htr := (hM.matrix_adjugate.matrix_mul (continuous_const (y := Q))).matrix_trace
+  simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_mul, Matrix.trace_smul,
+    smul_eq_mul]
+  exact Real.measurable_exp.comp (((Real.measurable_log.comp hdet.measurable).neg.sub
+    (hdet.measurable.inv.mul htr.measurable)).const_mul _)
 
-/-- The Gaussian likelihood weight has a uniformly quadratic Taylor remainder on `[0, ∞)`. -/
-private lemma exists_abs_gaussianLikelihood_sub_le (m : ℕ) {q c : ℝ} (hq : 0 ≤ q) (hc : 0 < c) :
-    let h : ℝ → ℝ := fun k => Real.exp (m / 2 * (-Real.log (k + c) - q / (k + c)))
-    ∃ M, ∀ a ∈ Set.Ici (0 : ℝ), ∀ t ∈ Set.Ici (0 : ℝ),
-      |h t - h a - h a * (m / 2 * (q / (a + c) ^ 2 - 1 / (a + c))) * (t - a)|
-        ≤ M * (t - a) ^ 2 := by
-  intro h
-  set g : ℝ → ℝ := fun k => m / 2 * (q / (k + c) ^ 2 - 1 / (k + c)) with hg
-  set g' : ℝ → ℝ := fun k => m / 2 * (1 / (k + c) ^ 2 - 2 * q / (k + c) ^ 3) with hg'
-  have hd : ∀ k ∈ Set.Ici (0 : ℝ), HasDerivAt h (h k * g k) k := fun k hk => by
-    have hk0 : k + c ≠ 0 := (add_pos_of_nonneg_of_pos hk hc).ne'
-    have h1 := (hasDerivAt_id k).add_const c
-    refine (((h1.log hk0).neg.sub ((hasDerivAt_const k q).div h1 hk0)).const_mul
-      (m / 2 : ℝ)).exp.congr_deriv ?_
-    simp only [h, hg, id, Pi.sub_apply, Pi.neg_apply, Pi.div_apply]
-    ring
-  have hdg : ∀ k ∈ Set.Ici (0 : ℝ), HasDerivAt g (g' k) k := fun k hk => by
-    have hk0 : k + c ≠ 0 := (add_pos_of_nonneg_of_pos hk hc).ne'
-    have h1 := (hasDerivAt_id k).add_const c
-    refine ((((hasDerivAt_const k q).div (h1.fun_pow 2) (pow_ne_zero 2 hk0)).sub
-      ((hasDerivAt_const k (1 : ℝ)).div h1 hk0)).const_mul (m / 2 : ℝ)).congr_deriv ?_
-    simp only [hg', id]
-    field_simp
-    ring
-  set H := Real.exp (m / 2 * -Real.log c)
-  set G : ℝ := m / 2 * (q / c ^ 2 + 1 / c)
-  set G' : ℝ := m / 2 * (1 / c ^ 2 + 2 * q / c ^ 3)
-  have hbd : ∀ k ∈ Set.Ici (0 : ℝ), |h k| ≤ H ∧ |g k| ≤ G ∧ |g' k| ≤ G' := fun k hk => by
-    have hk0 : 0 < k + c := add_pos_of_nonneg_of_pos hk hc
-    have hck : c ≤ k + c := le_add_of_nonneg_left hk
-    refine ⟨?_, ?_, ?_⟩
-    · rw [abs_of_pos (Real.exp_pos _)]
-      refine Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left ?_ (by positivity))
-      linarith [Real.log_le_log hc hck, show 0 ≤ q / (k + c) by positivity]
-    · rw [hg, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ m / 2)]
-      refine mul_le_mul_of_nonneg_left ((abs_sub _ _).trans ?_) (by positivity)
-      rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
-      gcongr
-    · rw [hg', abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ m / 2)]
-      refine mul_le_mul_of_nonneg_left ((abs_sub _ _).trans ?_) (by positivity)
-      rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
-      gcongr
-  have hLip : ∀ x ∈ Set.Ici (0 : ℝ), ∀ y ∈ Set.Ici (0 : ℝ),
-      |h y * g y - h x * g x| ≤ (H * G * G + H * G') * |y - x| := fun x hx y hy => by
-    refine (convex_Ici (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (f := fun k => h k * g k) (f' := fun k => h k * g k * g k + h k * g' k)
-      (fun k hk => ((hd k hk).mul (hdg k hk)).hasDerivWithinAt) (fun k hk => ?_) hx hy
-    obtain ⟨b1, b2, b3⟩ := hbd k hk
-    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [norm_mul, norm_mul]
-      exact mul_le_mul (mul_le_mul b1 b2 (abs_nonneg _) (by positivity)) b2 (abs_nonneg _)
-        (by positivity)
-    · rw [norm_mul]
-      exact mul_le_mul b1 b3 (abs_nonneg _) (by positivity)
-  refine ⟨H * G * G + H * G', fun a ha t ht => ?_⟩
-  exact abs_sub_sub_mul_le_of_lipschitz_deriv (convex_Ici 0) hd (by positivity) hLip ha ht
-
-/-- **The leading finite width correction with a Gaussian likelihood**, Eq. (J.172) for one
-datapoint. The weight is `(K + c)^{-m/2} exp(-m q / (2 (K + c)))`: the likelihood of an
-`m`-dimensional observation with `q = ‖y‖² / m`, noise variance `c` and prior output variance `K`.
-The coefficient is `m Ψ / 2` with `Ψ = q / Γ² - 1 / Γ` and `Γ = E A + c`. -/
-theorem tendsto_mul_integral_mean_mul_gaussianLikelihood_div_sub {A B : Ω → ℝ}
-    (hA : MemLp A 4 ν) (hB : MemLp B 2 ν) (hA0 : ∀ᵐ x ∂ν, 0 ≤ A x) (m : ℕ) {q c : ℝ}
-    (hq : 0 ≤ q) (hc : 0 < c) :
-    let h : ℝ → ℝ := fun k => Real.exp (m / 2 * (-Real.log (k + c) - q / (k + c)))
-    let Γ := (∫ x, A x ∂ν) + c
+/-- **The leading finite width correction with a Gaussian likelihood**, Eq. (J.172) for any number
+of datapoints: with `Aₖ` positive semidefinite, `Γ = E A + c` and `Ψ = Γ⁻¹ Q Γ⁻¹ - Γ⁻¹`,
+`n (E[B̄ h(Ā)] / E[h(Ā)] - E B) → (m / 2) Cov(tr (Ψ A), B)`. -/
+theorem tendsto_mul_integral_mean_mul_gaussianLikelihood_div_sub {d : Type*} [Fintype d]
+    [DecidableEq d] {A : Ω → Matrix d d ℝ} {B : Ω → ℝ} (hA : ∀ i j, MemLp (fun x => A x i j) 4 ν)
+    (hB : MemLp B 2 ν) (hA0 : ∀ᵐ x ∂ν, (A x).PosSemidef) (m : ℕ) (Q : Matrix d d ℝ) {c : ℝ}
+    (hc : 0 < c) :
+    let h : Matrix d d ℝ → ℝ := fun K =>
+      Real.exp (m / 2 * (-Real.log (K + c • 1).det - ((K + c • 1)⁻¹ * Q).trace))
+    let a : Matrix d d ℝ := Matrix.of fun i j => ∫ x, A x i j ∂ν
+    let Ψ := (a + c • 1)⁻¹ * Q * (a + c • 1)⁻¹ - (a + c • 1)⁻¹
     Tendsto (fun n : ℕ => (n : ℝ) *
-        ((∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, B (y i)) * h ((n : ℝ)⁻¹ * ∑ i, A (y i))
+        ((∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, B (y i)) * h ((n : ℝ)⁻¹ • ∑ i, A (y i))
               ∂Measure.pi fun _ => ν)
-            / (∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
-          - ∫ x, B x ∂ν)) atTop (𝓝 (m / 2 * (q / Γ ^ 2 - 1 / Γ) * cov[A, B; ν])) := by
-  intro h Γ
-  set a := ∫ x, A x ∂ν with ha
-  have ha0 : 0 ≤ a := integral_nonneg_of_ae hA0
-  obtain ⟨M, hM⟩ := exists_abs_gaussianLikelihood_sub_le m hq hc
-  set g : ℝ := m / 2 * (q / (a + c) ^ 2 - 1 / (a + c))
-  have key := tendsto_mul_integral_mean_mul_comp_mean_div_sub hA hB (h := h) (by fun_prop)
-    (convex_Ici 0) hA0 (L := (h a * g) • ContinuousLinearMap.id ℝ ℝ) (M := M)
-    (fun t ht => by
-      simpa only [← ha, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
-        Real.norm_eq_abs, sq_abs] using hM a ha0 t ht) (Real.exp_pos _).ne'
-  simp only [smul_eq_mul, smul_apply, ContinuousLinearMap.id_apply] at key
+            / (∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ • ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
+          - ∫ x, B x ∂ν)) atTop (𝓝 (m / 2 * cov[fun x => (Ψ * A x).trace, B; ν])) := by
+  intro h a Ψ
+  -- the matrices as vectors of a Euclidean space
+  let T : EuclideanSpace ℝ (d × d) →ₗ[ℝ] Matrix d d ℝ :=
+    { toFun := fun v => Matrix.of fun i j => v (i, j)
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  set A' : Ω → EuclideanSpace ℝ (d × d) := fun x => WithLp.toLp 2 fun p => A x p.1 p.2 with hA'
+  have hA'4 : MemLp A' 4 ν := MemLp.of_eval_piLp fun p => hA p.1 p.2
+  have hTA : ∀ x, T (A' x) = A x := fun x => rfl
+  have hTa : T (∫ x, A' x ∂ν) = a := by
+    ext i j
+    exact eval_integral_piLp (fun p => (hA p.1 p.2).integrable (by norm_num)) (i, j)
+  have hmean : ∀ (n : ℕ) (y : Fin n → Ω),
+      T ((n : ℝ)⁻¹ • ∑ i, A' (y i)) = (n : ℝ)⁻¹ • ∑ i, A (y i) := fun n y => by
+    simp only [map_smul, map_sum, hTA]
+  set L : EuclideanSpace ℝ (d × d) →L[ℝ] ℝ := (h a * (m / 2)) •
+    LinearMap.toContinuousLinearMap (Matrix.traceLinearMap d ℝ ℝ ∘ₗ LinearMap.mulLeft ℝ Ψ ∘ₗ T)
+  have hL : ∀ v, L v = h a * (m / 2) * (Ψ * T v).trace := fun v => rfl
+  have hTc : Continuous T := T.continuous_of_finiteDimensional
+  have hhm : Measurable fun v => h (T v) := measurable_gaussianLikelihood_comp m Q c hTc
+  have hs : Convex ℝ {v | (T v).PosSemidef} := fun x hx y hy s t hs ht _ => by
+    simp only [Set.mem_ofPred_eq, map_add, map_smul]
+    exact (Matrix.PosSemidef.smul hx hs).add (Matrix.PosSemidef.smul hy ht)
+  have ha0 : a.PosSemidef := hTa ▸ hs.integral_mem
+    ((isClosed_setOfPred_posSemidef (n := d) (R := ℝ)).preimage hTc) hA0
+    (hA'4.integrable (by norm_num))
+  obtain ⟨M, hM⟩ := Matrix.exists_abs_gaussianLikelihood_sub_le m Q hc
+  have hrem : ∀ t ∈ {v | (T v).PosSemidef}, |h (T t) - h (T (∫ x, A' x ∂ν))
+      - L (t - ∫ x, A' x ∂ν)| ≤ |M| * ‖t - ∫ x, A' x ∂ν‖ ^ 2 := fun t ht => by
+    have hn : ‖T t - a‖ ≤ ‖t - ∫ x, A' x ∂ν‖ := by
+      rw [← hTa, ← map_sub]
+      exact (Matrix.norm_le_iff (norm_nonneg _)).2 fun i j =>
+        PiLp.norm_apply_le (t - ∫ x, A' x ∂ν) (i, j)
+    rw [hL, map_sub, hTa, mul_assoc]
+    refine (hM a (T t) ha0 ht).trans ((mul_le_mul_of_nonneg_right (le_abs_self M)
+      (sq_nonneg _)).trans ?_)
+    gcongr
+  have key := tendsto_mul_integral_mean_mul_comp_mean_div_sub hA'4 hB hhm hs hA0 hrem
+    (Real.exp_pos _).ne'
+  simp only [hmean, hL, hTA, hTa] at key
   refine key.trans_eq (congrArg 𝓝 ?_)
-  rw [covariance_const_mul_left, ← ha, mul_assoc, mul_div_cancel_left₀ _
+  rw [covariance_const_mul_left, mul_assoc, mul_div_cancel_left₀ _
     (show h a ≠ 0 from (Real.exp_pos _).ne')]
 
 end ProbabilityTheory

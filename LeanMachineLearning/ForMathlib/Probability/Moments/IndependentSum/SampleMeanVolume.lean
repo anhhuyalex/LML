@@ -19,8 +19,8 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 The expansion of `√det` along a sequence of matrices with `n (Gₙ - A) → D`, and its application to
 reweighted sample means: Eqs. (J.175)-(J.177) of J. Zavatone-Veth, *Statistical mechanics of
-Bayesian inference and learning in neural networks* (2024), for one datapoint at positive noise
-variance. The thesis's `χ` is `tr(ḡ⁻¹ E[A B]) / E A`.
+Bayesian inference and learning in neural networks* (2024), at positive noise variance and for any
+number of datapoints. For one datapoint the thesis's `χ` is `tr(ḡ⁻¹ E[A B]) / E A`.
 
 ## Main results
 
@@ -88,41 +88,53 @@ end Matrix
 
 namespace ProbabilityTheory
 
-variable {Ω d : Type*} [MeasurableSpace Ω] {ν : Measure Ω} [IsProbabilityMeasure ν] [Fintype d]
-  [DecidableEq d]
+variable {Ω d e : Type*} [MeasurableSpace Ω] {ν : Measure Ω} [IsProbabilityMeasure ν] [Fintype d]
+  [DecidableEq d] [Fintype e] [DecidableEq e]
 
-/-- **The finite width correction to the volume element**, Eqs. (J.175)-(J.177), one datapoint:
-with `Gₙ` the reweighted sample mean of the matrix observable `B`, `ḡ = E B` and `a = E A`,
-`n (√det Gₙ / √det ḡ - 1) → (m Ψ / 4) (tr (ḡ⁻¹ E[A B]) - d a)`. -/
-theorem tendsto_mul_sqrt_det_reweighted_mean_sub_one {A : Ω → ℝ} {B : d → d → Ω → ℝ}
-    (hA : MemLp A 4 ν) (hB : ∀ i j, MemLp (B i j) 2 ν) (hA0 : ∀ᵐ x ∂ν, 0 ≤ A x) (m : ℕ)
-    {q c : ℝ} (hq : 0 ≤ q) (hc : 0 < c)
+/-- **The finite width correction to the volume element**, Eqs. (J.175)-(J.177), any number of
+datapoints: with `Gₙ` the reweighted sample mean of the matrix observable `B`, `ḡ = E B`,
+`Γ = E A + c` and `Ψ = Γ⁻¹ Q Γ⁻¹ - Γ⁻¹`,
+`n (√det Gₙ / √det ḡ - 1) → (m / 4) Cov(tr (Ψ A), tr (ḡ⁻¹ B))`. -/
+theorem tendsto_mul_sqrt_det_reweighted_mean_sub_one {A : Ω → Matrix e e ℝ} {B : d → d → Ω → ℝ}
+    (hA : ∀ i j, MemLp (fun x => A x i j) 4 ν) (hB : ∀ i j, MemLp (B i j) 2 ν)
+    (hA0 : ∀ᵐ x ∂ν, (A x).PosSemidef) (m : ℕ) (Q : Matrix e e ℝ) {c : ℝ} (hc : 0 < c)
     (hdet : 0 < (Matrix.of fun i j => ∫ x, B i j x ∂ν).det) :
-    let h : ℝ → ℝ := fun k => Real.exp (m / 2 * (-Real.log (k + c) - q / (k + c)))
-    let a := ∫ x, A x ∂ν
+    let h : Matrix e e ℝ → ℝ := fun K =>
+      Real.exp (m / 2 * (-Real.log (K + c • 1).det - ((K + c • 1)⁻¹ * Q).trace))
+    let a : Matrix e e ℝ := Matrix.of fun i j => ∫ x, A x i j ∂ν
+    let Ψ := (a + c • 1)⁻¹ * Q * (a + c • 1)⁻¹ - (a + c • 1)⁻¹
     let gbar : Matrix d d ℝ := Matrix.of fun i j => ∫ x, B i j x ∂ν
     let G : ℕ → Matrix d d ℝ := fun n => Matrix.of fun i j =>
-      (∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ k, B i j (y k)) * h ((n : ℝ)⁻¹ * ∑ k, A (y k))
+      (∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ k, B i j (y k)) * h ((n : ℝ)⁻¹ • ∑ k, A (y k))
           ∂Measure.pi fun _ => ν)
-        / ∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ * ∑ k, A (y k)) ∂Measure.pi fun _ => ν
+        / ∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ • ∑ k, A (y k)) ∂Measure.pi fun _ => ν
     Tendsto (fun n : ℕ => (n : ℝ) * (√(G n).det / √gbar.det - 1)) atTop
-      (𝓝 (m / 4 * (q / (a + c) ^ 2 - 1 / (a + c))
-        * ((gbar⁻¹ * Matrix.of fun i j => ∫ x, A x * B i j x ∂ν).trace
-          - Fintype.card d * a))) := by
-  intro h a gbar G
-  set Ψ : ℝ := q / (a + c) ^ 2 - 1 / (a + c) with hΨ
-  set E : Matrix d d ℝ := Matrix.of fun i j => ∫ x, A x * B i j x ∂ν with hE
-  have hA2 : MemLp A 2 ν := hA.mono_exponent (by norm_num)
+      (𝓝 (m / 4 * cov[fun x => (Ψ * A x).trace,
+        fun x => (gbar⁻¹ * Matrix.of fun i j => B i j x).trace; ν])) := by
+  intro h a Ψ gbar G
   have hG : ∀ i j, Tendsto (fun n : ℕ => (n : ℝ) * (G n i j - gbar i j)) atTop
-      (𝓝 (((m / 2 * Ψ : ℝ) • (E - a • gbar)) i j)) := fun i j => by
-    refine (tendsto_mul_integral_mean_mul_gaussianLikelihood_div_sub hA (hB i j) hA0 m hq
-      hc).trans_eq (congrArg 𝓝 ?_)
-    rw [covariance_eq_sub hA2 (hB i j)]
-    simp [hE, hΨ, gbar, a, Pi.mul_apply]
+      (𝓝 ((Matrix.of fun i j => m / 2 * cov[fun x => (Ψ * A x).trace, B i j; ν]) i j)) :=
+    fun i j => tendsto_mul_integral_mean_mul_gaussianLikelihood_div_sub hA (hB i j) hA0 m Q hc
   refine (Matrix.tendsto_mul_sqrt_det_div_sqrt_det_sub_one hdet hG).trans_eq (congrArg 𝓝 ?_)
-  have hinv : gbar⁻¹ * gbar = 1 := Matrix.nonsing_inv_mul _ (IsUnit.mk0 _ hdet.ne')
-  rw [Matrix.mul_smul, Matrix.trace_smul, Matrix.mul_sub, Matrix.trace_sub, Matrix.mul_smul,
-    Matrix.trace_smul, hinv, Matrix.trace_one, smul_eq_mul, smul_eq_mul]
+  have hAm : MemLp (fun x => (Ψ * A x).trace) 2 ν := by
+    simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
+    exact memLp_finsetSum _ fun i _ => memLp_finsetSum _ fun k _ =>
+      ((hA k i).mono_exponent (by norm_num)).const_mul _
+  have hcov : cov[fun x => (Ψ * A x).trace,
+        fun x => (gbar⁻¹ * Matrix.of fun i j => B i j x).trace; ν]
+      = ∑ i, ∑ k, gbar⁻¹ i k * cov[fun x => (Ψ * A x).trace, B k i; ν] := by
+    have hrow : ∀ i, MemLp (fun x => ∑ k, gbar⁻¹ i k * B k i x) 2 ν := fun i =>
+      memLp_finsetSum _ fun k _ => (hB k i).const_mul _
+    simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.of_apply] at hAm ⊢
+    rw [covariance_fun_sum_right hrow hAm]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [covariance_fun_sum_right (fun k => (hB k i).const_mul _) hAm]
+    exact Finset.sum_congr rfl fun k _ => covariance_const_mul_right _
+  have htr : (gbar⁻¹ * Matrix.of fun i j => m / 2 * cov[fun x => (Ψ * A x).trace, B i j; ν]).trace
+      = m / 2 * ∑ i, ∑ k, gbar⁻¹ i k * cov[fun x => (Ψ * A x).trace, B k i; ν] := by
+    simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.of_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => by ring
+  rw [htr, hcov]
   ring
 
 end ProbabilityTheory

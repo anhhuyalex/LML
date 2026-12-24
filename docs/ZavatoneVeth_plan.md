@@ -249,15 +249,14 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 
 * The thesis expansion (J.172) is formal. Rigorous form: `SampleMeanWeight.lean`,
   `n (E[B̄ h(Ā)] / E h(Ā) - E B) → Cov(L A, B) / h(a)` with `Ā` in a separable Hilbert space and
-  `L` the derivative of `h` at `a`, so several datapoints are covered for any such `h`. For one
-  datapoint the Gaussian likelihood gives `m Ψ / 2`. No networks in the statement.
-* Kept: an inner product on `F`, since the moment bound is `integral_norm_average_pow_le`; a finite
-  dimensional normed space can be given one. `B` real: apply the theorem entrywise.
-* To do: the quadratic Taylor bound for the matrix Gaussian likelihood
-  `det(K + c)^(-m/2) exp(-m tr((K + c)⁻¹ Q)/2)` on positive semidefinite `K`; the Gaussian
-  integration over the output weights that turns the posterior mean into this ratio; (J.174) at `β = ∞`
-  (needs negative moments of `Ā`); (J.175) (concentration of `√det g`).
+  `L` the derivative of `h` at `a`; for the Gaussian likelihood and any number of datapoints it
+  is `(m / 2) Cov(tr (Ψ A), B)`. No networks in the statement. The uniform Taylor bound is
+  `ForMathlib/Analysis/Matrix/GaussianLikelihoodTaylor.lean` (`Q` arbitrary).
 * (J.161)-(J.162) are Tau Ceti's Jacobi formula; (J.176)-(J.177) are `SampleMeanVolume.lean`.
+* Kept: an inner product on `F` (the moment bound is `integral_norm_average_pow_le`); `B` real,
+  apply entrywise; `c > 0`, since the bounds grow like powers of `1 / c`.
+* To do: the Gaussian integration over the output weights that turns the posterior mean into this
+  ratio; (J.174) at `β = ∞` (needs negative moments of `Ā`); (J.175) (concentration of `√det g`).
 
 ## Appendix J.5.2: monomial magnification factor (done)
 
