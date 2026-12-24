@@ -10,11 +10,11 @@ public import Mathlib.Probability.CDF
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.StrictConcaveUniqueMaximizer
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzTranslate
 import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
-import LeanMachineLearning.ForMathlib.Topology.UniqueValueConvergence
 import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SymmetricFieldEnergy
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The magnetization of the random field Ising model at zero temperature

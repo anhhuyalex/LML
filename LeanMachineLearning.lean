@@ -1426,7 +1426,6 @@ public import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 public import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
 public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.CompactFactor
 public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.LimitInterchange
-public import LeanMachineLearning.ForMathlib.Topology.UniqueValueConvergence
 public import LeanMachineLearning.Online.Bandit.Algorithms.ETC
 public import LeanMachineLearning.Online.Bandit.Algorithms.Regret.BayesRegretTS
 public import LeanMachineLearning.Online.Bandit.Algorithms.Regret.ETC

@@ -130,7 +130,7 @@ As of commit `f328888e` (23 December 2026, 22:03 Vancouver time), the spin-glass
 - Krzakala–Zdeborová ch. 1–18, in their rigorous parts (315 of 317 statements); heuristic steps are remarked, not formalized;
 - new chapters on interacting particle systems (24 statements), ridge regression equivalents (17), and two sets of notes by Loureiro (17 and 8), all formalized.
 
-`SpinGlasses/` (1,006 files, about 310,000 lines) and `ForMathlib/` (1,425 files, about 278,000 lines) contain no sorries. The remaining 94 sorries in `LeanMachineLearning/` (2,663 files, about 679,000 lines) sit in `Optimization/`. The toolchain is Lean v4.38.0-rc2, with Tau Ceti pinned to its daily tag `main-2026-12-22`. These are text searches of the source; we did not compile it.
+`SpinGlasses/` (1,006 files, about 310,000 lines) and `ForMathlib/` (1,425 files, about 278,000 lines) contain no sorries. The remaining 94 sorries in `LeanMachineLearning/` (2,663 files, about 679,000 lines) sit in `Optimization/`. The toolchain is Lean v4.38.0-rc2, with Tau Ceti pinned to its daily tag `main-2026-12-23`. These are text searches of the source; we did not compile it.
 
 | Blueprint chapter | Content | Source | Status, 23 Dec 2026 |
 | --- | --- | --- | --- |
@@ -189,7 +189,9 @@ As of commit `f328888e` (23 December 2026, 22:03 Vancouver time), the spin-glass
 - **Write-up.** Sections on the main results in the chapters on the perceptron, the AT line and Panchenko’s book.
 - **Volume II.** The constant K in Theorem 8.4.1 must depend on ε. The mean volume is exactly P(z ≥ τ)^M, and the Gardner formula is strictly smaller than α log P(z ≥ τ) (`Gardner/SphereMeanVolume.lean`).
 - **Ridge regression.** The rates of the deterministic bias and variance under power-law spectra (step 3), and the low signal-to-noise expansion of the Gaussian channel (`LowSNR.lean`).
-- **Tau Ceti.** The bump to the daily tag `main-2026-12-23` builds without errors in a separate worktree and is not merged yet. It deletes three LML lemmas that Tau Ceti now has.
+- **Tau Ceti.** LML is pinned to the daily tag `main-2026-12-23`. Three LML lemmas that Tau Ceti now has are deleted.
+- **Folders.** `Probability/Distributions/Gaussian`, `Probability/Moments` and `MeasureTheory/Integral` in `ForMathlib/` are split into subfolders (330 files). `scripts/folder_split/moves.tsv` lists the old and new module names. A branch with its own new files merges `main` and then runs `python3 scripts/folder_split/apply_moves.py . --names-only`.
+- **`Optimization/`.** Theorem 7.6 and Lemma 7.3 of Telgarsky are proved in full, and two ridge limits have weaker hypotheses.
 - **Literature.** More than 70 papers added to `docs/literature`.
 
 **What these theorems do not cover yet:**
@@ -641,7 +643,7 @@ Check Mathlib, TauCeti and nearby Lean projects before starting any row: coverag
 
 LML depends on Tau Ceti directly, pinned to a tag. Spin-glass theorems, verification targets and the blueprint stay in LML.
 
-**Current state (23 Dec).** The pin is the daily tag `main-2026-12-22`, on Lean v4.38.0-rc2. `scripts/sync_tauceti_pins.py` keeps the toolchain and the Mathlib commit equal to Tau Ceti’s, and CI downloads its compiled files. This settles policies 1 and 2 below, and files import Tau Ceti directly rather than through one adapter folder (policy 3). After each bump, repeat the axiom check of the headline theorems. Older files with inline adaptations can stay as they are (policy 5).
+**Current state (24 Dec).** The pin is the daily tag `main-2026-12-23`, on Lean v4.38.0-rc2. `scripts/sync_tauceti_pins.py` keeps the toolchain and the Mathlib commit equal to Tau Ceti’s, and CI downloads its compiled files. This settles policies 1 and 2 below, and files import Tau Ceti directly rather than through one adapter folder (policy 3). After each bump, repeat the axiom check of the headline theorems. Older files with inline adaptations can stay as they are (policy 5).
 
 [TauCeti](https://lean-lang.org/use-cases/tau-ceti) is an open Lean 4 library downstream of Mathlib: AI agents write and review the proofs, and humans write the roadmaps. The Lean FRO and the Mathlib Initiative incubate it. Its [Reservoir page](https://reservoir.lean-lang.org/@TauCetiProject/TauCeti) sets the terms below: Apache 2.0 licence, tagged releases for downstream use, a Mathlib bump attempted every hour, and no stated guarantee that names stay stable.
 

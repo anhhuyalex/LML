@@ -1734,6 +1734,10 @@ with the pinned Tau Ceti, at revision `a7a9ff35`. These come before the items ab
       needs `AEMeasurable`), `iIndepFun.hasLaw_tsum_natCast_poissonMeasure_of_tsum_eq` (also the
       non-summable case), `Matrix.mul_mul_transpose_apply_eq_dotProduct_mulVec`,
       `im_resolventTransform_ofReal_add_mul_I`, `HasSubgaussianMGF.toHasSubexponentialMGF`.
+      Update for the tag `main-2026-12-23`: Tau Ceti has now the more general forms of
+      `IsCompact.tendsto_nhds_of_unique_preimage` and of the extension of a finite injection to a
+      permutation (`Equiv.Perm.exists_finite_compl_fixedBy_apply_eq_on_finset`), and it has
+      `Real.abs_tanh`. The three LML copies are deleted.
       `Finpartition.Pairing` keeps the unfolded property `∀ B ∈ P.parts, #B = 2`, because Tau
       Ceti's `IsPairing` is opaque outside its module (`def` bodies are not exposed) and every
       caller applies the property to a block; `Finpartition.isPairing_iff` converts.
