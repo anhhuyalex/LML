@@ -22,6 +22,7 @@ Throughout, $G,G'$ are independent standard Gaussian variables.
         ProbabilityTheory.exp_mul_logMeanExp,
         ProbabilityTheory.logMeanExp_eq_dslope}
   \leanok
+\litsource{OpenAI 2026, (2.3), for $X=U(x+\sqrt s\,G)$ and weights in $[0,1]$}
 Let $X$ be a random variable on a probability space and $t\in\mathbb R$. Write
 \[
  \Lambda_t(X)=\frac1t\log\mathbb E\,e^{tX}\quad(t\ne0),\qquad \Lambda_0(X)=\mathbb E X .
@@ -42,6 +43,7 @@ cumulant-generating function of $X$, continued by its derivative at $0$.
         ProbabilityTheory.abs_logMeanExp_sub_le}
   \leanok
   \uses{def:pp:log-mean-exp}
+\litsource{Elementary; (3) is the range bound in the proof of Corollary~3.3 of OpenAI 2026}
 Let $t\in\mathbb R$, and let $e^{tX}$ and $e^{tY}$ be integrable. If $t=0$, let $X$ and $Y$ be integrable.
 \begin{enumerate}
 \item $\Lambda_t(X+c)=\Lambda_t(X)+c$ and $\Lambda_t(c)=c$ for a constant $c$.
@@ -62,6 +64,7 @@ is the monotonicity of the mean.
   \lean{ProbabilityTheory.monotoneOn_logMeanExp, ProbabilityTheory.continuousOn_logMeanExp}
   \leanok
   \uses{def:pp:log-mean-exp}
+\litsource{Standard facts on the cumulant-generating function; used for Theorem~\ref{thm:pp:field-functional}}
 Let $I$ be the interval of all $t$ with $\mathbb E\,e^{tX}<\infty$.
 \begin{enumerate}
 \item If $X$ is integrable, then $t\mapsto\Lambda_t(X)$ is nondecreasing on $I$.
@@ -80,6 +83,7 @@ $0$ is an interior point. This proves (2).
   \lean{ProbabilityTheory.logMeanExp_logMeanExp, ProbabilityTheory.convexOn_logMeanExp}
   \leanok
   \uses{def:pp:log-mean-exp}
+\litsource{(1) Fubini's theorem; (2) the H\"older step in the proof of Theorem~3.5 of OpenAI 2026}
 \begin{enumerate}
 \item Let $X$ and $Y$ be independent and let $F(X,Y)$ have the finite moment $\mathbb E\,e^{tF(X,Y)}$ (a finite mean, if $t=0$). Then
 $\Lambda_t\big(x\mapsto\Lambda_t(F(x,Y))\big)=\Lambda_t(F(X,Y))$, where the outer operator is for the law of $X$.
@@ -99,6 +103,7 @@ finite.
         ProbabilityTheory.hasDerivAt_logMeanExp_add_mul}
   \leanok
   \uses{def:pp:log-mean-exp}
+\litsource{OpenAI 2026, (3.2), second identity, for Gaussian noise}
 \textbf{[(3.2), second identity]} Let $X_p$ be random variables that depend on a parameter $p$ in a normed space, with derivatives $X'_p$, and let
 $\|e^{tX_p}X'_p\|$ be dominated by one integrable variable for $p$ near $p_0$. Let $e^{tX_{p_0}}$ be integrable, and $X_{p_0}$ too if $t=0$.
 Then $p\mapsto\Lambda_t(X_p)$ is differentiable at $p_0$, with the derivative
@@ -124,6 +129,8 @@ notation of (3.1).
   \lean{ProbabilityTheory.lipschitzWith_logMeanExp_comp_add, norm_sub_le_mul_norm_sub_of_norm_deriv_le, ProbabilityTheory.hasDerivAt_logMeanExp_comp_add, ProbabilityTheory.abs_deriv_logMeanExp_comp_add_le, ProbabilityTheory.hasDerivAt_integral_tilted_comp_add, ProbabilityTheory.deriv_deriv_logMeanExp_comp_add, ProbabilityTheory.abs_deriv_deriv_logMeanExp_comp_add_le}
   \leanok
   \uses{lem:pp:log-mean-exp-order, thm:pp:log-mean-exp-derivative}
+\litsource{OpenAI 2026, (3.2), first identity, and the proof of Lemma~3.1, for Gaussian noise; compare Chen,
+Issa and Mourrat 2026, arXiv:2606.16636, Lemma~2.6}
 \textbf{[(3.2), first identity]} Let $\mathbb E\,e^{tU(x+Z)}<\infty$ for all $x$, and $\mathbb E|U(x+Z)|<\infty$ if $t=0$.
 \begin{enumerate}
 \item If $U$ has the Lipschitz constant $K$, then so has $W$.
@@ -151,6 +158,8 @@ variable. (4) Put $A=U'$ in (3).
         ProbabilityTheory.logMeanExp_log_cosh_gaussianReal}
   \leanok
   \uses{lem:pp:log-mean-exp-product, lem:pp:noise-derivatives}
+\litsource{Standard properties of Gaussian means; the semigroup property is the insertion of a level in OpenAI
+2026, Section~2.1}
 \begin{enumerate}
 \item (Semigroup property.) Let $c^2=a^2+b^2$, let $U$ be measurable, and let $\mathbb E\,e^{tU(x+cG)}<\infty$ (and $\mathbb E|U(x+cG)|<\infty$
 if $t=0$). Then $\Lambda_t\big(y\mapsto\Lambda_t(U(x+ay+bG'))\big)=\Lambda_t(U(x+cG))$, where $y$ has the law of $G$.
@@ -171,6 +180,7 @@ if $t=0$). Then $\Lambda_t\big(y\mapsto\Lambda_t(U(x+ay+bG'))\big)=\Lambda_t(U(x
         ProbabilityTheory.hasDerivAt_logMeanExp_sqrt_gaussianReal}
   \leanok
   \uses{thm:pp:log-mean-exp-derivative, lem:pp:noise-derivatives}
+\litsource{OpenAI 2026, (3.2) and (3.3); (1) is Gaussian integration by parts, Talagrand, Volume~I, (A.17)}
 \textbf{[(3.2)--(3.3)]}
 \begin{enumerate}
 \item Let $U,A$ be differentiable with $U',A,A'$ bounded. For the mean tilted by $e^{tU(x+\delta G)}$,
@@ -220,6 +230,7 @@ $l=r-1,\dots,0$. The weights $\zeta_l$ may be any real numbers, and the weight $
         SpinGlasses.isBigO_parisiRecursion}
   \leanok
   \uses{def:sg:parisi-functional, lem:pp:log-mean-exp-order}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:recursion}}
 The measurable functions of linear growth are a vector space. Let $f$ be one of them. Then $f(x+\delta G)$ has all exponential moments, and $x\mapsto\Lambda_t(f(x+\delta G))$ and
 $\mathcal P_{\zeta,\delta}f$ are measurable with linear growth.
 \end{lemma}
@@ -243,6 +254,8 @@ Lemma~\ref{lem:pp:log-mean-exp-order} we get $|\Lambda_t(f(x+\delta G))|\le C|x|
         SpinGlasses.parisiRecursion_of_forall_weight_eq}
   \leanok
   \uses{def:sg:parisi-functional, lem:pp:linear-growth, lem:pp:log-mean-exp-weight, lem:pp:log-mean-exp-product, thm:pp:gaussian-step}
+\litsource{OpenAI 2026, proofs of Corollary~3.3 (bounds) and Theorem~3.5 (convexity); no source found for the
+monotonicity in the weights}
 Let $f,g$ be measurable with linear growth.
 \begin{enumerate}
 \item If $f\le g$ and $\zeta_p\le\zeta'_p$ for all $p$, then $\mathcal P_{\zeta,\delta}f\le\mathcal P_{\zeta',\delta}g$.
@@ -267,6 +280,7 @@ Lemma~\ref{lem:pp:log-mean-exp-product}(2).
   \lean{SpinGlasses.parisiRecursion_eq_of_forall_sum_eq}
   \leanok
   \uses{thm:pp:recursion}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:partition}}
 Let $f$ be measurable with linear growth, let $\zeta_0<\dots<\zeta_{r-1}$ and $\zeta'_0<\dots<\zeta'_{r'-1}$. If
 \[
  \sum_{p<r}\delta_p^2\,\mathbf 1\{\zeta_p=u\}=\sum_{p<r'}(\delta'_p)^2\,\mathbf 1\{\zeta'_p=u\}\qquad\text{for all }u\in\mathbb R,
@@ -293,6 +307,7 @@ hypothesis applies to them, and the first steps agree.
         SpinGlasses.stepPathRecursion_def}
   \leanok
   \uses{def:sg:parisi-functional}
+\litsource{OpenAI 2026, (2.2) and Definition~2.1}
 \textbf{[(2.2), Definition~2.1]} The data of a \emph{step path} are a partition $0=\zeta_0<\zeta_1<\dots<\zeta_k=1$ and values
 $0=q_0\le q_1\le\dots\le q_k$. The path is the function
 \[
@@ -324,6 +339,7 @@ $k+1$ weights $\zeta_0,\dots,\zeta_k$ and the variances $\delta_p^2=q_{p+1}-q_p$
         SpinGlasses.stepPath_const_zero}
   \leanok
   \uses{def:pp:step-path}
+\litsource{Elementary; the values on the intervals are those of (2.2) in OpenAI 2026}
 The path has the value $q_{i+1}$ on $[\zeta_i,\zeta_{i+1})$. It is nondecreasing, measurable and right-continuous, with $0\le q(u)\le q_k$. Two step paths that
 are equal almost everywhere on $(0,1)$ are equal on $[0,1)$.
 \end{lemma}
@@ -337,6 +353,7 @@ the paths are equal almost everywhere, this interval contains a point where they
   \lean{SpinGlasses.stepPathRecursion_eq_of_ae_eq}
   \leanok
   \uses{thm:pp:recursion-measure, lem:pp:step-path}
+\litsource{OpenAI 2026, Section~2.1, the remark on common refinements}
 Let $f$ be measurable with linear growth. If two step paths with largest values at most $T$ are equal almost everywhere on $(0,1)$, then they have the same
 value $\mathcal V_{f,T}$.
 \end{theorem}
@@ -355,6 +372,8 @@ paths. The variance of the levels with $\zeta_p=u$ is this sum at $u$ minus its 
         SpinGlasses.abs_stepPathRecursion_le}
   \leanok
   \uses{thm:pp:recursion, lem:pp:step-path}
+\litsource{(2) OpenAI 2026, (2.6); (3) OpenAI 2026, proof of Theorem~8.3, for integrable $f$, and proof of
+Corollary~3.3}
 Let $q$ be a step path and $f:\mathbb R\to\mathbb R$.
 \begin{enumerate}
 \item $\mathcal V_{f,T}(q)$ is the recursion with the $k$ levels $p<k$, started from $x\mapsto\log\mathbb E\exp f(x+\sqrt{T-q_k}\,G)$.
@@ -381,6 +400,7 @@ by Theorem~\ref{thm:pp:recursion}(4). (4) is Theorem~\ref{thm:pp:recursion}(2).
         SpinGlasses.perceptronParisiValue}
   \leanok
   \uses{def:pp:step-path}
+\litsource{OpenAI 2026, (2.4), (2.5), (2.8), (2.9)}
 \textbf{[(2.4), (2.5), (2.8), (2.9)]}
 \begin{enumerate}
 \item The \emph{pattern functional} is $V_f(q)=\mathcal V_{f,1}(q)$, for step paths $q$ with $q_k\le1$.
@@ -402,6 +422,7 @@ $S(q)=\sup_h\big(\ell(h)+\frac12\int_0^1h(u)q(u)\,du\big)\in[-\infty,\infty]$, o
         SpinGlasses.log_integral_exp_log_cosh_sub}
   \leanok
   \uses{def:pp:functionals, thm:pp:partition, thm:pp:step-values, thm:pp:gaussian-step}
+\litsource{OpenAI 2026, (2.5) and (2.7), and the proof of Corollary~3.3 for the bound $\ell\le0$}
 Let $h$ be a step path.
 \begin{enumerate}
 \item For every $T\ge h_k$, $\ell(h)=\mathcal V_{\lambda_T,T}(h)$ with $\lambda_T(x)=\log\cosh x-T/2$. This is also the recursion (2.5) of the paper, with the $k$
@@ -428,6 +449,7 @@ Theorem~\ref{thm:pp:step-values}(2). (4) By Theorem~\ref{thm:pp:step-values}(3),
         SpinGlasses.isingEntropy_zero}
   \leanok
   \uses{def:pp:functionals, thm:pp:field-functional}
+\litsource{OpenAI 2026, Corollary~3.3}
 \textbf{[Corollary~3.3, first part]} $S(q)\ge0$ for every function $q$, and $S(0)=0$. If $q\le q'$ on $(0,1)$ and both are integrable, then $S(q)\le S(q')$.
 \end{theorem}
 \begin{proof}
@@ -447,6 +469,7 @@ nondecreasing in $q$, because $h\ge0$.
         SpinGlasses.perceptronParisiValue_le}
   \leanok
   \uses{thm:pp:step-values, thm:pp:entropy, lem:pp:integrable-recursion}
+\litsource{OpenAI 2026, (2.10) for bounded $f$; the end of the proof of Theorem~8.3 for integrable $f$}
 \textbf{[(2.10)]} Let $\alpha\ge0$ and let $f$ be measurable, with $f(G)$ and $e^{f(G)}$ integrable. This holds in particular if $f$ has linear growth. The infimum $\mathscr P_f(\alpha)$ is finite, and
 \[
  \alpha\,\mathbb E f(G)\le\mathscr P_f(\alpha)\le\alpha\log\mathbb E\,e^{f(G)} .
@@ -463,6 +486,8 @@ By Theorem~\ref{thm:pp:step-values}(3), and by Lemma~\ref{lem:pp:integrable-recu
         SpinGlasses.perceptronRSFunctional_sub_log_two_le}
   \leanok
   \uses{thm:pp:step-values, thm:pp:field-functional, def:sg-tal:perceptron-rs-functional}
+\litsource{No source found for this comparison; $F$ is the functional (2.74) of Talagrand, Volume~I, and the
+constant paths are in OpenAI 2026, (2.6) and (2.7)}
 Let $F(\alpha,r,q)$ be the replica-symmetric functional of Talagrand, with the function $u=f$. For $r,q\ge0$,
 \[
  F(\alpha,r,q)=\log2+\alpha V_f(q)+\ell(r)+\tfrac12rq ,
@@ -491,6 +516,7 @@ $\log2+\log\cosh=\log(2\cosh)$. The constant path $r$ is one of the paths in the
         SpinGlasses.parisiDerivSecondMoment_congr}
   \leanok
   \uses{def:sg:parisi-functional}
+\litsource{OpenAI 2026, (3.1)}
 \textbf{[(3.1)]} Fix $f$, weights $\zeta_0,\dots,\zeta_{r-1}$ and standard deviations $\delta_0,\dots,\delta_{r-1}$. Let $U_r=f$, and let
 $U_p(x)=\Lambda_{\zeta_p}\big(U_{p+1}(x+\delta_pG)\big)$ for $p=r-1,\dots,0$. Thus $U_p$ is the recursion over the levels $p,\dots,r-1$. One step of the
 \emph{chain} goes from $Z_p=x$ to $Z_{p+1}=x+\delta_pG$, where $G$ has the standard Gaussian law tilted by $e^{\zeta_pU_{p+1}(x+\delta_pG)}$. For the chain with
@@ -516,6 +542,7 @@ $(p-1)$-step mean that starts at $x+\delta_0G$. No stochastic process is needed.
         SpinGlasses.parisiDerivSecondMoment_add_const}
   \leanok
   \uses{def:pp:chain, lem:pp:linear-growth}
+\litsource{Elementary; the operators are those of (3.1) in OpenAI 2026}
 Let $f$ be measurable with linear growth and let $A,B$ be bounded and measurable.
 \begin{enumerate}
 \item $\mathbf E_xA(Z_p)$ is measurable in $x$, linear and nondecreasing in $A$, and $|\mathbf E_xA(Z_p)|\le\sup|A|$.
@@ -535,6 +562,7 @@ derivatives.
         SpinGlasses.deriv_parisiRecursion}
   \leanok
   \uses{def:pp:chain, lem:pp:noise-derivatives}
+\litsource{OpenAI 2026, (3.2) and the proof of Lemma~3.1}
 Let $f$ be differentiable with $|f'|\le D$.
 \begin{enumerate}
 \item $U_0$ is differentiable, $|U_0'|\le D$, and $U_0'(x)=\mathbf E_xf'(Z_r)$.
@@ -553,6 +581,7 @@ Induct on the levels with Lemma~\ref{lem:pp:noise-derivatives}(2) and (4). Each 
         SpinGlasses.parisiDerivSecondMoment_le_succ}
   \leanok
   \uses{lem:pp:chain-mean, thm:pp:recursion-derivatives}
+\litsource{OpenAI 2026, Lemma~3.1}
 \textbf{[Lemma~3.1, monotonicity in $i$]} Let $f$ be differentiable with $|f'|\le D$. Then $0\le\rho_0(x)\le\rho_1(x)\le\dots\le\rho_r(x)\le D^2$.
 \end{lemma}
 \begin{proof}
@@ -572,6 +601,7 @@ $U_p'(z)^2\le\mathbf E[U_{p+1}'(Z_{p+1})^2\mid Z_p=z]$. Take the mean over $Z_p$
         SpinGlasses.continuous_parisiDerivSecondMoment}
   \leanok
   \uses{def:pp:chain, lem:pp:noise-derivatives, lem:pp:log-mean-exp-order}
+\litsource{OpenAI 2026, Lemma~3.1}
 \textbf{[Lemma~3.1, continuity at zero variances]} Let $f$ have the Lipschitz constant $K$. Then $\mathcal P_{\zeta,\delta}f$ has the Lipschitz constant $K$, and
 $\mathcal P_{\zeta,\delta}f(x)$ is jointly continuous in $(\delta,x)$. If $A$ is bounded and continuous, then $\mathbf E_xA(Z_r)$ is jointly continuous in
 $(\delta,x)$. If $f$ is differentiable with a bounded and continuous derivative, then $\rho_p(x)$ is continuous in $\delta$. The values $\delta_p=0$ are allowed.
@@ -595,6 +625,8 @@ of $(U_p')^2$.
         SpinGlasses.parisiRecursionMean_heat_sub}
   \leanok
   \uses{thm:pp:heat, thm:pp:recursion-derivatives, lem:pp:chain-mean}
+\litsource{OpenAI 2026, proof of Lemma~3.1; compare Chen, Issa and Mourrat 2026, arXiv:2606.16636,
+Proposition~2.5}
 Let $f$ be twice differentiable with bounded $f'$ and $f''$. Put $H_p(x)=\mathbf E_x\big[(U_p''+\zeta_p(U_p')^2)(Z_p)\big]$ for $p\le r$, where $\zeta_r$ is any number.
 \begin{enumerate}
 \item Let $\delta_p(s)$ be differentiable for $s$ in an open set, with continuous derivatives. Then
@@ -628,6 +660,7 @@ For a step path $q$ with $q_k\le T$ and a function $f$, let $\rho_p(q)$ be the n
         SpinGlasses.hasDerivWithinAt_stepPathRecursion_segment}
   \leanok
   \uses{thm:pp:recursion-variation, lem:pp:continuity, lem:pp:second-moments, def:pp:step-path}
+\litsource{OpenAI 2026, Lemma~3.1, (3.4)}
 \textbf{[Lemma~3.1, (3.4)]} Let $f$ be twice differentiable with bounded $f'$ and $f''$, and let $q,q'$ be step paths with the same partition and largest values at most $T$. Put
 $q^a=q+a(q'-q)$. For every $a\in[0,1]$,
 \[
@@ -658,6 +691,7 @@ The last statement is Lemma~\ref{lem:pp:second-moments}.
         SpinGlasses.integral_congr_of_eqOn_Ico}
   \leanok
   \uses{lem:pp:step-path}
+\litsource{OpenAI 2026, Section~2.1 and the proof of Proposition~3.2}
 For two step paths there are data with one common partition that give the same two functions on $[0,1)$. Their largest values are not larger than before. If $g$
 has the value $c_i$ on $[\zeta_i,\zeta_{i+1})$ for every $i<k$, then $\int_{\zeta_j}^1g=\sum_{j\le i<k}(\zeta_{i+1}-\zeta_i)c_i$.
 \end{lemma}
@@ -674,6 +708,7 @@ $[\xi_j,\xi_{j+1})$ is in one interval of each old partition, because all old pa
         LipschitzWith.exists_contDiff_convexOn_abs_sub_le,
         MeasureTheory.LocallyIntegrable.exists_seq_contDiff_tendsto_ae}
   \leanok
+\litsource{Standard facts on mollifiers; used in the proof of Lemma~8.1 of OpenAI 2026}
 \begin{enumerate}
 \item Let $\varphi$ be continuous with compact support on a finite-dimensional space, and let $f$ have the Lipschitz constant $K$. Then $\varphi*f$ has the Lipschitz constant $K\int|\varphi|$. If $\varphi\ge0$ and $f$ is continuous and convex, then $\varphi*f$ is convex.
 \item Let $f:\mathbb R\to\mathbb R$ have the Lipschitz constant $K$, and let $\varepsilon>0$. There is a $C^\infty$ function $g$ with the Lipschitz constant $K$ and with $|g-f|\le\varepsilon$, such that $g'$ is
@@ -694,6 +729,7 @@ $g_n(x)=\varphi_n*f(x)$, and this converges to $f(x)$ at every Lebesgue point of
   \lean{ProbabilityTheory.sub_le_mul_log_integral_exp_sub_integral,
         ProbabilityTheory.tendstoUniformly_of_convexOn_of_tendsto_ae}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:function-approximation}}
 Let $\mu$ be a measure, let $V$ be a vector space of functions, and let $\Phi$ be a convex functional on $V$ with $\int g\,d\mu\le\Phi(g)\le\log\int e^g\,d\mu$ for all $g\in V$.
 \begin{enumerate}
 \item For $f,g\in V$ and $0<s\le1$,
@@ -718,6 +754,7 @@ $|\Phi(g_n)-\Phi(f)|\le s(|J|+1)$ for all large $n$, and $n$ does not depend on 
         SpinGlasses.exists_contDiff_forall_abs_stepPathRecursion_sub_lt}
   \leanok
   \uses{lem:pp:smooth-approximation, thm:pp:convex-approximation, thm:pp:recursion, thm:pp:step-values}
+\litsource{OpenAI 2026, Lemma~8.1, (8.2), for bounded $f$}
 \textbf{[Lemma~8.1 and the first part of its use in Section~8]} Let $f,g$ be measurable with linear growth, and let $T\ge0$. In (3) and (4) the step paths have any partition and largest values at most $T$.
 \begin{enumerate}
 \item For a step path $q$ the map $f\mapsto\mathcal V_{f,T}(q)$ is convex.
@@ -739,6 +776,7 @@ Lemma~\ref{lem:pp:smooth-approximation}(3) satisfy $|g_n(x)|\le C(2+|x|)\le2C(1+
         SpinGlasses.stepPathRecursion_le_of_forall_integral_le}
   \leanok
   \uses{thm:pp:path-variation, lem:pp:refinement, thm:pp:partition, thm:pp:function-approximation, lem:pp:smooth-approximation}
+\litsource{OpenAI 2026, Proposition~3.2, (3.7) and (3.9)}
 \textbf{[Proposition~3.2, (3.7), (3.9)]} Let $f$ be measurable with linear growth. Let $q$ and $q'$ be step paths, with any two partitions and with largest values at most $T$.
 \begin{enumerate}
 \item If $f$ has the Lipschitz constant $D$, then $|\mathcal V_{f,T}(q')-\mathcal V_{f,T}(q)|\le\frac12D^2\int_0^1|q'(u)-q(u)|\,du$.
@@ -778,6 +816,7 @@ $g$ has bounded derivatives. Apply (1) to $g$ for (2), with $\delta=\varepsilon/
         SpinGlasses.isingFieldFunctional_le_of_forall_integral_le}
   \leanok
   \uses{thm:pp:path-order, thm:pp:field-functional, lem:pp:chain-mean}
+\litsource{OpenAI 2026, Lemma~3.1, (3.5) and (3.6), and Proposition~3.2, (3.8)}
 \textbf{[(3.5), (3.6), (3.8)]} For a step path $h$ let $\rho_p(h)$, $p\le k$, be the numbers $\rho_p(0)$ of the recursion with the terminal function $\log\cosh$, the weights
 $\zeta_p$ and the variances $h_{p+1}-h_p$, $p<k$.
 \begin{enumerate}
@@ -805,6 +844,7 @@ function has no effect, by Lemma~\ref{lem:pp:chain-mean}(3).
         SpinGlasses.perceptronParisiValue_eq_iInf_lt_one}
   \leanok
   \uses{thm:pp:entropy, thm:pp:path-order, def:pp:functionals}
+\litsource{OpenAI 2026, Corollary~3.3, (3.11)}
 \textbf{[Corollary~3.3, (3.11)]} Let $f$ be measurable with linear growth and $\alpha\in\mathbb R$. The infimum of $\alpha V_f(q)+S(q)$ over the step paths with $q_k<1$ is equal to the infimum over
 the step paths with $q_k\le1$.
 \end{theorem}
@@ -823,6 +863,7 @@ A function $A$ on $\mathbb R$ is \emph{nondecreasing in $|x|$} if $|x|\le|y|$ im
   \lean{MeasureTheory.integral_le_integral_tilted,
         MeasureTheory.integral_tilted_le_integral_tilted}
   \leanok
+\litsource{Chebyshev's association inequality, a classical fact; used in the proof of Lemma~3.4 of OpenAI 2026}
 Let $\mu$ be a finite measure and let $\langle\cdot\rangle_F$ be the mean for the probability measure proportional to $e^F\mu$. Let $e^F,e^G$ be $\mu$-integrable and let
 $A$ be integrable for both tilted measures. If $(A(x)-A(y))\big((G-F)(x)-(G-F)(y)\big)\ge0$ for all $x,y$, then $\langle A\rangle_F\le\langle A\rangle_G$.
 \end{lemma}
@@ -839,6 +880,8 @@ $2(\langle AL\rangle_F-\langle A\rangle_F\langle L\rangle_F)\ge0$. Divide by $\l
         ProbabilityTheory.integral_tilted_mul_comp_add_mul_le_of_abs_le}
   \leanok
   \uses{lem:pp:association}
+\litsource{OpenAI 2026, Lemma~3.4; compare Panchenko 2005, \emph{A question about the Parisi functional},
+Lemma~2(d), as it is cited there}
 \textbf{[Lemma~3.4]} Let $W$ be even and let $A$ be nondecreasing in $|x|$. Suppose that $e^{ay+W(sy)}$ and $A(sy)e^{ay+W(sy)}$ are integrable for the standard Gaussian measure, for
 every $a\in\mathbb R$. Then the mean of $A(x+sG)$ tilted by $e^{W(x+sG)}$ is nondecreasing in $|x|$.
 \end{theorem}
@@ -865,6 +908,7 @@ $|by-az|\le bz-ay$. So $F_{x'}-F_x$ is nondecreasing in $|y|$, and so is $A(sy)$
         ConvexOn.sq_deriv_le_of_abs_le_of_even,
         ConvexOn.sq_deriv_le_sq_deriv_of_sub_le}
   \leanok
+\litsource{OpenAI 2026, proofs of Lemma~3.4 and Theorem~3.5}
 Let $U$ be even, convex and differentiable. Then $U$ and $(U')^2$ are nondecreasing in $|x|$. If $V$ is differentiable and $V-U$ is nondecreasing in $|x|$, then
 $(U')^2\le(V')^2$.
 \end{lemma}
@@ -880,6 +924,7 @@ $U'$ is odd and nondecreasing, so $0\le U'(x)\le U'(y)$ for $0\le x\le y$. For $
         SpinGlasses.parisiDerivSecondMoment_le_of_abs_le}
   \leanok
   \uses{thm:pp:abs-order, lem:pp:even-convex, lem:pp:log-mean-exp-product, def:pp:chain}
+\litsource{OpenAI 2026, proof of Theorem~3.5}
 Let $f$ be measurable with linear growth.
 \begin{enumerate}
 \item If $f$ is even, then $\mathcal P_{\zeta,\delta}f$ is even. If $f$ is convex and all $\zeta_p\ge0$, then $\mathcal P_{\zeta,\delta}f$ is convex.
@@ -899,6 +944,7 @@ $W=\zeta_pU_{p+1}$ for each level. (3) $U_p$ is even and convex by (1), so $(U_p
   \lean{ProbabilityTheory.logMeanExp_sub_logMeanExp_le_of_abs_le}
   \leanok
   \uses{thm:pp:abs-order, def:pp:log-mean-exp}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weight-comparison}}
 Let $t\ge0$, let $V,V'$ be measurable with linear growth, let $V'$ be even, and let $V-V'$ be nondecreasing in $|x|$. Then
 $\Lambda_t(V(x+sG))-\Lambda_t(V'(x+sG))$ is nondecreasing in $|x|$.
 \end{lemma}
@@ -914,6 +960,8 @@ $A=e^{t(V-V')}$ and $W=tV'$. For $t=0$ the difference is $\mathbb E(V-V')(x+sG)$
         SpinGlasses.parisiDerivSecondMoment_le_parisiDerivSecondMoment}
   \leanok
   \uses{lem:pp:one-step-comparison, lem:pp:recursion-even-convex, thm:pp:recursion-variation, lem:pp:continuity, lem:pp:association, lem:pp:even-convex}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:moment-order}; compare OpenAI
+2026, (3.14) and (3.15)}
 Let $g$ be even, convex and twice differentiable with bounded $g',g''$. Let $f$ be measurable with linear growth such that $f-g$ is nondecreasing in $|x|$, and let
 $0\le\zeta'_p\le\zeta_p$ for all $p$. Compare the recursion of $(f,\zeta)$, with the chain $Z$, and the recursion of $(g,\zeta')$, with the chain $Z'$, for the
 same $\delta$.
@@ -956,6 +1004,8 @@ terminal functions $U_p$ and $U'_p$.
         SpinGlasses.parisiDerivSecondMoment_le_of_first_variance}
   \leanok
   \uses{thm:pp:weight-comparison, thm:pp:gaussian-step, lem:pp:recursion-even-convex}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:moment-order}; compare OpenAI
+2026, (3.13) and (3.16)}
 Let $f$ be even, convex and twice differentiable with bounded $f',f''$, and let all weights be nonnegative.
 \begin{enumerate}
 \item Let $R$ be the recursion of $f$ with the weights $\zeta_0\le\zeta_1$ and the variances $s_0,s_1$, and let $R'$ have the variances $s_0+c,s_1-c$ with $0\le c\le s_1$. Then $R-R'$ is
@@ -977,6 +1027,8 @@ $|x|$ by Lemma~\ref{lem:pp:recursion-even-convex}(3).
         SpinGlasses.fieldDerivSecondMoment_le_of_add_const}
   \leanok
   \uses{thm:pp:variance-order, thm:pp:weight-comparison, thm:pp:field-variation}
+\litsource{(1) OpenAI 2026, (3.13) and (2) OpenAI 2026, (3.16), for $\log\cosh$; compare Chen, Issa and
+Mourrat 2026, arXiv:2606.16636, Lemmas~2.10 and~2.11}
 \begin{enumerate}
 \item \textbf{[(3.13)]} Let $f$ be even, convex and twice differentiable with bounded $f',f''$. Let two step paths with the same partition and with largest values at most $T$ differ only in
 the value $q_j\le q'_j$. Then $\rho_p(q')\le\rho_p(q)$ for $p<j$. The same holds for the numbers $\rho_p(h)$ of the field functional.
@@ -999,6 +1051,8 @@ The function $\log\cosh$ is even and convex, so the proof of Theorem~\ref{thm:pp
   \lean{two_mul_midpoint_le_of_translationSubmodular,
         hasDerivWithinAt_le_sub_of_two_mul_midpoint_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:concavity}; compare the matrix
+criterion in OpenAI 2026, (3.17), and Chen, Issa and Mourrat 2026, arXiv:2606.16636, Lemma~2.12}
 For vectors $p,q\in\mathbb R^I$ and $a\in\mathbb R$ write $\max(p-a,q)$ and $\min(p,q+a)$ for the vectors with the coordinates $\max(p_i-a,q_i)$ and
 $\min(p_i,q_i+a)$. The index set $I$ may be infinite; $\mathbb R^I$ has the product topology.
 \begin{enumerate}
@@ -1028,6 +1082,8 @@ $|p^{(n)}_i-q^{(n)}_i|\le2^{-n}M$ and with $F(p^{(n)})+F(q^{(n)})\le F(p)+F(q)$.
         SpinGlasses.isingFieldFunctional_congr}
   \leanok
   \uses{thm:pp:moment-order, thm:pp:field-variation}
+\litsource{No source found for this form; the derivative form is OpenAI 2026, (3.13), and Chen, Issa and
+Mourrat 2026, arXiv:2606.16636, Lemma~2.10}
 For two step paths with the same partition, $\ell(P)+\ell(Q)\le\ell(\max(P,Q))+\ell(\min(P,Q))$.
 \end{theorem}
 \begin{proof}
@@ -1058,6 +1114,8 @@ $\ell(R^{k+1,1})+\ell(R^{1,k+1})\le\ell(R^{k+1,k+1})+\ell(R^{1,1})$. These paths
         SpinGlasses.isingFieldFunctional_concave_segment}
   \leanok
   \uses{thm:pp:supermodular, thm:pp:translation-submodular, thm:pp:moment-order, thm:pp:field-variation, lem:pp:continuity}
+\litsource{OpenAI 2026, Theorem~3.5, (3.12); Chen, Issa and Mourrat 2026, arXiv:2606.16636, Propositions~2.2
+and~2.4; Ho 2026, arXiv:2606.15432, Theorem~1.8}
 \textbf{[Theorem~3.5, common partition]} Let $h,h'$ be step paths with the same partition. Then
 \[
  \ell(h')\le\ell(h)-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})\,\rho_{p+1}(h),
@@ -1094,6 +1152,7 @@ $(1-a)(h-h^a)+a(h'-h^a)=0$.
         SpinGlasses.fieldOverlapPath_of_mem_Ico}
   \leanok
   \uses{thm:pp:field-variation, def:pp:step-path}
+\litsource{OpenAI 2026, (3.6)}
 \textbf{[(3.6)]} For a step path $h$ let $\rho_h$ be the step path with the same partition that has the value $\rho_{i+1}(h)$ on $[\zeta_i,\zeta_{i+1})$. By
 Theorem~\ref{thm:pp:field-variation}(1) it is a step path with $0\le\rho_h\le1$.
 \end{definition}
@@ -1107,6 +1166,7 @@ Theorem~\ref{thm:pp:field-variation}(1) it is a step path with $0\le\rho_h\le1$.
         SpinGlasses.fieldOverlapPath_eq_of_ae_eq}
   \leanok
   \uses{def:pp:overlap-path, thm:pp:recursion-measure, thm:pp:log-mean-exp-derivative, thm:pp:partition}
+\litsource{OpenAI 2026, Lemma~3.1, last statement}
 \textbf{[Lemma~3.1, last statement]}
 \begin{enumerate}
 \item Let $f$ be measurable with linear growth and let $A$ be bounded and measurable. Then $\frac{d}{d\varepsilon}\mathcal P_{\zeta,\delta}(f+\varepsilon A)(x)$ is the mean
@@ -1135,6 +1195,7 @@ terminal function and $A=(U_{i+1}')^2$.
         SpinGlasses.isingEntropy_fieldOverlapPath}
   \leanok
   \uses{thm:pp:concavity, thm:pp:overlap-partition, lem:pp:refinement, def:pp:functionals}
+\litsource{OpenAI 2026, Theorem~3.5, (3.12), and the entropy identity after its proof}
 \textbf{[Theorem~3.5, (3.12), and the entropy identity after it]} Let $h,h'$ be step paths, with any two partitions.
 \begin{enumerate}
 \item $\ell(h')\le\ell(h)-\frac12\int_0^1(h'(u)-h(u))\,\rho_h(u)\,du$.
@@ -1161,6 +1222,8 @@ The paper extends $V_f$ and $\ell$ from step paths to all nondecreasing paths by
         SpinGlasses.monotoneFieldFunctional_def}
   \leanok
   \uses{def:pp:functionals}
+\litsource{No source found for this definition by an infimum; OpenAI 2026 extends the functionals by $L^1$
+continuity, Proposition~3.2}
 A \emph{monotone path with values in $[0,T]$} is a function $q$ that is nondecreasing on $(0,1)$ with $0\le q(u)\le T$ for $0<u<1$. For such $q$ and $h$ put
 \begin{align*}
  \mathcal V_{f,T}(q)&=\inf\{\mathcal V_{f,T}(p):p\text{ a step path},\ p\le q\text{ on }(0,1)\},\\
@@ -1177,6 +1240,8 @@ A \emph{monotone path with values in $[0,T]$} is a function $q$ that is nondecre
         SpinGlasses.IsMonotonePath.exists_seq_isStepPath}
   \leanok
   \uses{def:pp:monotone-path, lem:pp:step-path, lem:pp:refinement}
+\litsource{No source found for this two-sided form; compare the step approximations in the proofs of
+Proposition~3.2 and Corollary~3.3 of OpenAI 2026}
 Step paths with largest value at most $T$ are monotone paths with values in $[0,T]$. Let $q$ be a monotone path with values in $[0,T]$, and let $n\ge1$. There are step paths $p\le q\le p'$ on $(0,1)$ with
 values in $[0,T]$, for the partition into $n$ equal intervals, such that $\int_0^1(p'-p)=T/n$. Hence step paths below $q$, and step paths above $q$, converge to $q$ in $L^1(0,1)$.
 \end{lemma}
@@ -1198,6 +1263,7 @@ Put $a_0=0$, $a_i=q(i/n)$ for $0<i<n$, and $a_n=T$. These numbers are nondecreas
         SpinGlasses.abs_monotonePathRecursion_sub_le_of_forall_stepPath}
   \leanok
   \uses{lem:pp:monotone-density, thm:pp:path-order, thm:pp:step-values}
+\litsource{OpenAI 2026, Proposition~3.2 and Lemma~8.1}
 \textbf{[Proposition~3.2 and Lemma~8.1]} Let $f,g$ be measurable with linear growth. All paths have values in $[0,T]$.
 \begin{enumerate}
 \item At a step path the two definitions of $\mathcal V_{f,T}$ agree.
@@ -1233,6 +1299,7 @@ $\mathcal V_{f,T}(p'_n)\le\mathcal V_{f,T}(p_n)$. Let $n\to\infty$. Two paths th
         SpinGlasses.monotoneFieldFunctional_concave}
   \leanok
   \uses{thm:pp:monotone-recursion, thm:pp:field-functional, thm:pp:overlap-entropy}
+\litsource{OpenAI 2026, Proposition~3.2, (3.8) and (3.9), and Theorem~3.5}
 \textbf{[(3.8), Theorem~3.5]} Let $h,h'$ be bounded monotone paths, with values in $[0,T]$.
 \begin{enumerate}
 \item $\ell(h)=\mathcal V_{\lambda_T,T}(h)$ with $\lambda_T(x)=\log\cosh x-T/2$. At step paths $\ell$ has its old value, and it is the only extension that is continuous along step paths that converge in $L^1$.
@@ -1253,6 +1320,7 @@ Theorem~\ref{thm:pp:overlap-entropy}(2) and let $n\to\infty$.
         SpinGlasses.perceptronParisiValue_eq_iInf_isMonotonePath}
   \leanok
   \uses{thm:pp:monotone-recursion, thm:pp:monotone-field, thm:pp:entropy}
+\litsource{OpenAI 2026, Definition~2.2, (2.8), and Theorem~2.3, (2.9)}
 \textbf{[(2.8), (2.9)]}
 \begin{enumerate}
 \item Let $q$ be integrable and bounded on $(0,1)$. Then $S(q)$ is also the supremum of $\ell(h)+\frac12\int_0^1h(u)q(u)\,du$ over all bounded monotone paths $h$.
@@ -1279,6 +1347,7 @@ The perceptron has $N\ge1$ spins $\sigma\in\{-1,1\}^N$ and $M$ patterns $x_1,\do
         SpinGlasses.integral_comp_patternField,
         SpinGlasses.integrable_comp_patternField}
   \leanok
+\litsource{OpenAI 2026, (2.1)}
 For $f:\mathbb R\to\mathbb R$ put
 \[
  F_{N,M}(f)=\log\Big(2^{-N}\sum_{\sigma\in\{-1,1\}^N}\exp\sum_{a\le M}f\big(N^{-1/2}\sigma\cdot x_a\big)\Big).
@@ -1296,6 +1365,8 @@ The pressure in (2.1) is $p_N(f)=F_{N,M}(f)/N$. For a fixed $\sigma$ the field $
         MeasureTheory.eventually_forall_abs_integral_log_sum_exp_sub_le}
   \leanok
   \uses{thm:pp:convex-approximation}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:finite-estimates}; compare OpenAI
+2026, Lemma~4.10}
 Let $S$ be a finite nonempty set, $h:S\to\mathbb R$, and let $x_1,\dots,x_M$ be independent random points of measurable spaces. Let $g_a(s,\cdot)$ be measurable functions, and put
 $F=\log\sum_{s\in S}\exp\big(h(s)+\sum_ag_a(s,x_a)\big)$ and $Z_0=\log\sum_se^{h(s)}$.
 \begin{enumerate}
@@ -1326,6 +1397,8 @@ Theorem~\ref{thm:pp:convex-approximation}.
         SpinGlasses.abs_inv_mul_integral_poissonMeasure_isingPatternFreeEnergy_sub_le}
   \leanok
   \uses{def:pp:free-energy, thm:pp:independent-terms, lem:pp:poisson-number}
+\litsource{(1) compare OpenAI 2026, proof of Theorem~8.3; (2) OpenAI 2026, (8.4) for bounded $f$; (3) no
+source found for this form}
 Let $N\ge1$ and $M\ge0$.
 \begin{enumerate}
 \item If $f(G)$ and $e^{f(G)}$ are integrable, then $M\,\mathbb E f(G)\le\mathbb E F_{N,M}(f)\le M\log\mathbb E\,e^{f(G)}$.
@@ -1349,6 +1422,7 @@ Use Theorem~\ref{thm:pp:independent-terms}(1) and (2) with $h=-N\log2$, for whic
         SpinGlasses.exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le}
   \leanok
   \uses{thm:pp:independent-terms, def:pp:free-energy, def:pp:functionals, thm:pp:function-approximation, lem:pp:smooth-approximation, thm:pp:finite-value}
+\litsource{OpenAI 2026, Lemma~8.1 and the proof of Proposition~8.2}
 \textbf{[Lemma~8.1]} Let $f$ be measurable with linear growth, and let $\varepsilon>0$. There is one function $g\in C_c^\infty(\mathbb R)$ such that
 \begin{align*}
  |\mathbb E F_{N,M}(g)-\mathbb E F_{N,M}(f)|&\le\varepsilon M&&(N\ge1,\ M\ge0),\\
@@ -1377,6 +1451,7 @@ paths $q$ and all large $n$. Hence the numbers $\alpha V(q)+S_I(q)$ for $f_n$ an
   \leanok
   \uses{thm:pp:independent-terms, def:pp:free-energy, lem:sg:parameter-selection,
     thm:sg:gg-parameters}
+\litsource{OpenAI 2026, Lemma~6.1; compare Panchenko, Section~3.2, for the mixed $p$-spin model}
 Let $f$ be measurable with $\mathbb E\,e^{|f(G)|}<\infty$. Let $(N_i,M_i)$ be a family of sizes with $N_i\ge1$, indexed by a set with a filter, and let $s_i>0$ with $s_i\to\infty$ and
 $M_i/s_i^4\to0$. Add to the energy $\sum_af(N_i^{-1/2}\sigma\cdot x_a)$ the perturbation
 \[
@@ -1411,6 +1486,7 @@ a Gaussian field whose covariance is the overlap. This section computes the limi
         MeasureTheory.ae_tendsto_of_monotoneOn_of_tendsto_map,
         MeasureTheory.exists_monotoneOn_map_restrict_Ioo_eq}
   \leanok
+\litsource{Standard facts on the monotone coupling of laws on the line; compare OpenAI 2026, proof of Lemma~4.5}
 Let $\mu$ be a probability measure on $\mathbb R$ that is concentrated on a set $s$, and let $p,q,p_n$ be nondecreasing on $s$.
 \begin{enumerate}
 \item $\int|p-q|\,d\mu=\int_{\mathbb R}|\mu(p\le x)-\mu(q\le x)|\,dx$.
@@ -1444,6 +1520,8 @@ $s$, so one contains the other, and the measure of their difference is $|\mu(p\l
         MeasureTheory.eventually_forall_abs_integral_log_integral_exp_comp_sub_lt}
   \leanok
   \uses{thm:pp:convex-approximation}
+\litsource{(1) OpenAI 2026, proof of Theorem~8.3, (8.7) and the text after it; (2) no source found for this
+form, auxiliary for Theorem~\ref{thm:pp:fresh-pattern}}
 Let $\nu$ be a probability measure on a space $S$. Let $(g(s))_{s\in S}$ be a jointly measurable random field, and let the law $\kappa$ of $g(s)$ not depend on $s$.
 \begin{enumerate}
 \item If $f$ and $e^f$ are integrable for $\kappa$, then $\int f\,d\kappa\le\mathbb E\log\int e^{f(g(s))}\,d\nu(s)\le\log\int e^f\,d\kappa$.
@@ -1466,6 +1544,7 @@ the bounds (1).
         SpinGlasses.integral_integral_log_integral_exp_cascade}
   \leanok
   \uses{def:pp:step-path, thm:pp:partition, thm:sg:parisi-recursion-cascade}
+\litsource{OpenAI 2026, Lemma~4.6; Panchenko, Theorem~2.9}
 \textbf{[Lemma~4.6]} Let $0<\zeta_0<\dots<\zeta_{r-1}<1$ and $0=q_0\le q_1\le\dots\le q_r$. Let $q$ be the step path with the value $q_i$ on $[\zeta_{i-1},\zeta_i)$ for $0\le i\le r$, where $\zeta_{-1}=0$ and $\zeta_r=1$.
 \begin{enumerate}
 \item The law of $q(U)$, for a uniform $U$ in $(0,1)$, is $\sum_{i\le r}(\zeta_i-\zeta_{i-1})\delta_{q_i}$.
@@ -1494,6 +1573,7 @@ weights $\zeta_i$ and the variances $q_{i+1}-q_i$. The theorem of the Parisi-for
         SpinGlasses.isQuantilePath_cascade}
   \leanok
   \uses{def:pp:monotone-path, lem:pp:monotone-laws, thm:pp:cascade-path}
+\litsource{OpenAI 2026, Lemma~4.8}
 Let $\Gamma$ be the law of a random array $(R_{k,l})_{k,l\ge1}$. A \emph{quantile path} of $\Gamma$ is a monotone path $q$ with values in $[0,1]$ such that $q(U)$ has the law of $R_{1,2}$, for a uniform $U$ in $(0,1)$. Let $\Gamma$ satisfy
 the Ghirlanda--Guerra identities, with the diagonal $1$. Then $R_{1,2}\in[0,1]$ almost surely, so by Lemma~\ref{lem:pp:monotone-laws} a quantile path exists and is unique up to null sets. For the overlaps of a cascade it is the step path of
 Theorem~\ref{thm:pp:cascade-path}.
@@ -1504,6 +1584,7 @@ Theorem~\ref{thm:pp:cascade-path}.
         SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion}
   \leanok
   \uses{def:pp:quantile-path, thm:pp:cascade-path, lem:pp:field-log-partition, lem:pp:monotone-laws, thm:pp:monotone-recursion, thm:pp:function-approximation, thm:pp:smooth-reduction, thm:sg:free-energy-law-functional, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
+\litsource{OpenAI 2026, Lemma~4.8, (4.20), for bounded continuous $f$}
 \textbf{[Lemma~4.8]} Let $f$ be a measurable function of linear growth. There is a continuous function $\Phi$ on the space of the laws of infinite arrays, with the weak topology, that has two properties.
 \begin{enumerate}
 \item Let $G$ be a random probability measure on a measurable space $S$. Let $(g(s))_{s\in S}$ be a jointly measurable centered Gaussian process, independent of $G$, with the covariance $q(s,t)$ and with $q(s,s)=1$. Let $\Lambda$ be the
@@ -1537,6 +1618,7 @@ Tietze.
         ProbabilityTheory.abs_integral_log_sum_exp_succ_sub_le}
   \leanok
   \uses{thm:pp:fresh-pattern, def:pp:free-energy, thm:pp:finite-gg}
+\litsource{OpenAI 2026, Lemma~4.8, as it is used with (5.8)}
 Let $f$ be a measurable function of linear growth. Consider perceptrons with $N_i\ge1$ spins, $M_i$ patterns and the perturbation of Theorem~\ref{thm:pp:finite-gg}, with arbitrary parameters $s_i$, $y_{i,p}$. Suppose that the laws $\Lambda_i$ of the
 overlap arrays converge weakly to a law $\Gamma$ that satisfies the Ghirlanda--Guerra identities and has the diagonal $1$. Let $p$ be the quantile path of $\Gamma$. If $s_i\ge0$ and $|y_{i,p}|\le2$, then the mean increment of the free energy for one more independent pattern converges to $V_f(p)$. If $|f|\le B$, this increment is at most $B$ in absolute value for all $N_i$ and $M_i$.
 More generally, for every measurable $g$ of linear growth, $\mathbb E\log\langle e^{g(N_i^{-1/2}\sigma\cdot x)}\rangle\to V_g(p)$ for an independent pattern $x$. This holds for any random Gibbs measures on finite sets $S_i$ whose points $s$ carry Ising spins $\sigma(s)\in\{-1,1\}^{N_i}$ (for example spins with a label from a finite set), when the $\Lambda_i$ are the laws of the arrays $N_i^{-1}\sigma(s^k)\cdot\sigma(s^{k'})$.
@@ -1555,6 +1637,7 @@ Section~5 of the paper proves $\limsup_N\mathbb E\,p_N\le\mathscr P_f(\alpha)$. 
   \lean{MeasureTheory.Measure.ext_of_Iic_prod_Iic,
         MeasureTheory.map_prodMk_eq_of_monotoneOn}
   \leanok
+\litsource{OpenAI 2026, proof of Lemma~5.6; compare Mourrat 2020, arXiv:2004.01679, Proposition~5.2}
 Let $\nu$ be a probability measure on $\mathbb R^2$. Suppose that two independent points $(r,t)$ and $(r',t')$ with the law $\nu$ almost surely do not cross, that is, the event $\{r<r',\ t'<t\}$ has probability $0$. Let $p$ and $q$ be nondecreasing functions on $(0,1)$ whose laws
 under the uniform law are the two marginals of $\nu$. Then $\nu$ is the law of $(p(U),q(U))$, for one uniform $U$ in $(0,1)$. The Lean statement has two linear orders in place of $\mathbb R$ and any measure in place of the uniform law.
 \end{lemma}
@@ -1569,6 +1652,7 @@ $\nu(A\setminus B)\,\nu(B\setminus A)=0$, and $\nu(A\cap B)=\min(\nu(A),\nu(B))$
         ProbabilityTheory.GhirlandaGuerra.map_prodMk_eq_of_monotoneOn}
   \leanok
   \uses{lem:pp:monotone-coupling, def:pp:quantile-path, thm:sg:gg-law-space}
+\litsource{OpenAI 2026, Lemma~5.6; compare Panchenko 2018, arXiv:1512.04441, Theorem~4}
 \textbf{[Lemma~5.6]} Let $(R_{k,l},T_{k,l})_{k,l\ge1}$ be a random array of pairs whose law is invariant under finite permutations of the indices. Suppose that $R$ and $T$ are almost surely positive semidefinite with a bounded diagonal, and that the array of pairs satisfies the
 Ghirlanda--Guerra identities. Then two independent points with the law of $(R_{1,2},T_{1,2})$ almost surely do not cross. Hence $(R_{1,2},T_{1,2})$ has the law of $(p(U),q(U))$, where $p$ and $q$ are the quantile functions of $R_{1,2}$ and $T_{1,2}$ and $U$ is uniform in $(0,1)$. In
 particular, $\mathbb E F(R_{1,2},T_{1,2})=\int_0^1F(p(u),q(u))\,du$ for every bounded measurable $F$.
@@ -1586,6 +1670,7 @@ By the identity for two replicas, $2\,\mathcal L\big((R_{1,2},T_{1,2}),(R_{1,3},
         ProbabilityTheory.abs_perturbation_defect_le_of_second_difference}
   \leanok
   \uses{thm:pp:finite-gg}
+\litsource{OpenAI 2026, Lemma~5.5; the method is that of Mourrat 2020, arXiv:2004.01679, Section~4}
 \textbf{[Lemma~5.5]} Let $H$ be a random energy on a finite set $S$. Let $g_q$, $q$ in a countable set, be independent centered Gaussian fields on $S$ with covariances $C_q$ and $C_q(\sigma,\sigma)=1$, independent of $H$. Let $b_q\ge0$ with $\sum_qb_q<\infty$. For bounded parameters $y$ let
 $\varphi(y)$ be the free energy of $H+\sum_qb_qy_qg_q$. Fix $y$ and one index $p$ with $b_p>0$ and $y_p>0$, and let $\eta>0$. Suppose that $\mathbb E|\varphi-\mathbb E\varphi|\le v$ at the three points $y-\eta e_p$, $y$, $y+\eta e_p$, and that
 \[
@@ -1609,6 +1694,7 @@ $\mathbb E\langle\Phi\,(g_p(\sigma^k)-m)\rangle$ shows that $y_pb_p$ times the l
         SpinGlasses.isingFieldFunctional_le_sqrt_mul_add_sub}
   \leanok
   \uses{def:pp:functionals, def:pp:step-path}
+\litsource{OpenAI 2026, Lemma~5.4, (5.10)}
 \textbf{[(5.10)]} Let $h$ be a step path with the weights $0=\zeta_0<\dots<\zeta_k=1$, and let $h_1$ be its first value, on $[0,\zeta_1)$. Then
 \[
  \ell(h)\le\sqrt{h_1}\,\mathbb E|G|+\sum_{i=1}^{k-1}\frac{\log2}{\zeta_i}-\frac12\int_0^1h(u)\,du.
@@ -1629,6 +1715,7 @@ $\sqrt{h_1}\,\mathbb E|G|+\sum_{i=1}^{k-1}\big(\tfrac12\zeta_i(h_{i+1}-h_i)+\log
         MonotoneOn.concaveOn_intervalIntegral_left,
         nonneg_of_forall_concaveOn_Icc_succ}
   \leanok
+\litsource{Elementary; used at the end of the proof of Proposition~5.1 of OpenAI 2026}
 Let $p$ be nondecreasing on $(a,b)$ and integrable on $[a,b]$. Then $x\mapsto\int_a^xp$ is convex on $[a,b]$, and $x\mapsto\int_x^bp$ is concave on $[a,b]$. Let $\zeta_0\le\dots\le\zeta_k$, and let $D$ be concave on each interval $[\zeta_i,\zeta_{i+1}]$ with
 $D(\zeta_j)\ge0$ for $j\le k$. Then $D\ge0$ on $[\zeta_0,\zeta_k]$.
 \end{lemma}
@@ -1647,6 +1734,7 @@ $D(s)\ge\min(D(\zeta_{k-1}),D(\zeta_k))\ge0$.
         SpinGlasses.monotonePathRecursion_le_stepPathRecursion_of_forall_node}
   \leanok
   \uses{lem:pp:monotone-primitive, thm:pp:monotone-recursion, lem:pp:step-path}
+\litsource{OpenAI 2026, end of the proof of Proposition~5.1, (5.21)}
 \textbf{[End of the proof of Proposition~5.1]} Let $q$ be a step path with the weights $0=\zeta_0<\dots<\zeta_k=1$ and values in $[0,T]$, and let $p$ be a monotone path with values in $[0,T]$. Suppose that
 \[
  \int_{\zeta_j}^1q(u)\,du\le\int_{\zeta_j}^1p(u)\,du\qquad(0\le j\le k).
@@ -1681,6 +1769,7 @@ the step path $q$ the value is the value of its recursion. The paper argues in t
         MeasureTheory.abs_integral_poissonMeasure_log_sum_exp_add_sum_range_sub_le,
         MeasureTheory.hasDerivAt_integral_poissonMeasure_log_sum_exp_add_sum_range}
   \leanok
+\litsource{OpenAI 2026, Section~5.2 (coupling of the number of patterns)}
 Let $g$ be a $C$-Lipschitz map from a pseudometric space to a real Banach space, and let $\mu$ be a probability measure under which $x\mapsto d(x,x_0)$ is integrable. Then $g$ is integrable and $\|\int g\,d\mu-g(x_0)\|\le C\int d(x,x_0)\,d\mu$.
 
 Let $g:\mathbb N\to E$ with $\|g(n+1)-g(n)\|\le C$ for all $n$; such a $g$ is $C$-Lipschitz. Let $K_t$ be a Poisson variable with mean $t\ge0$. Then $g$ is integrable for every Poisson law, and for every $m\in\mathbb N$,
@@ -1714,6 +1803,7 @@ For the first claim, $\|g(x)\|\le\|g(x_0)\|+C\,d(x,x_0)$, and $\|\int g\,d\mu-g(
         MeasureTheory.variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le}
   \leanok
   \uses{lem:pp:poisson-number}
+\litsource{OpenAI 2026, Lemma~4.10 and the proof of Lemma~5.2}
 \textbf{[Lemma~4.10 and Lemma~5.2, Poisson and Efron--Stein parts]}
 \begin{enumerate}
 \item If $|f(x)-f(y)|\le K|h(x)-h(y)|$ for all $x,y$ and $f,h$ are measurable, then $\operatorname{eVar}(f)\le K^2\operatorname{eVar}(h)$.
@@ -1753,6 +1843,7 @@ The same proof gives $A+B\,\mathbb EK+C^2\operatorname{Var}(K)$ for any law of $
         SpinGlasses.memLp_two_log_tsum_cascade,
         SpinGlasses.memLp_two_and_variance_log_tsum_cascade_mul_le}
   \leanok
+\litsource{OpenAI 2026, proof of Lemma~5.2, with (4.16); compare Fu and Sohn 2026, arXiv:2610.00154, Lemma~6.2}
 \textbf{[Lemma~5.2, cascade part]} Let $v_\alpha$ be the normalized weights of a Ruelle cascade of depth $r$ with parameters $0<\zeta_0<\cdots<\zeta_{r-1}<1$, and let $W=\sum_\alpha\prod_{i<r}u_i(\alpha)$ be its unnormalized total mass. Then $\log W\in L^2$. Moreover, for any marked cascade satisfying the multiplicative recursion $Y_l(\theta)=(\int Y_{l+1}(\theta,\xi)^{\zeta_l}\,d\tau_l(\xi))^{1/\zeta_l}$ with $0<Y_0<\infty$, the log-weighted sum $\log\sum_\alpha v_\alpha Y_r(\eta(\alpha))$ belongs to $L^2$ and its variance is at most $4\operatorname{Var}(\log W)$, a constant depending only on $\zeta$ and $r$ and independent of the marks $Y$.
 \end{lemma}
 \begin{proof}
@@ -1767,6 +1858,7 @@ The lower tail $\mathbb P(W<s)\le s^\zeta$ and the finiteness of $\mathbb E W^{\
         SpinGlasses.integral_log_tsum_cascadeWeight_mul_siteField_sub_eq_isingFieldFunctional}
   \leanok
   \uses{thm:pp:cascade-path, thm:pp:field-functional}
+\litsource{OpenAI 2026, (5.4) and Lemma~5.3, (5.7)}
 \textbf{[Eq.~(5.4) and Lemma~5.3, (5.7)]}
 \begin{enumerate}
 \item Let $Z_a$ ($a\ge0$) be centered Gaussian fields on a finite nonempty set with covariance $C+aK$, where $C,K$ are positive semidefinite, and let $B$ be an independent random bias with $\omega_0\mapsto\mathbb E\log\sum_s\exp(Z_0(s)+B(\omega_0,s))$ integrable. Then $a\mapsto\mathbb E\log\sum_s\exp(Z_a(s)+B(s))$ has right derivative at $a=0$ equal to $\frac12\mathbb E\langle K(\sigma^1,\sigma^1)-K(\sigma^1,\sigma^2)\rangle$, where the Gibbs measure is taken at $a=0$.
@@ -1786,6 +1878,7 @@ The lower tail $\mathbb P(W<s)\le s^\zeta$ and the finiteness of $\mathbb E W^{\
         SpinGlasses.hasDerivAt_integral_poissonMeasure_isingPatternFreeEnergy}
   \leanok
   \uses{def:pp:free-energy, lem:pp:poisson-number}
+\litsource{OpenAI 2026, Section~5.2 and Lemma~5.3, (5.8)}
 \textbf{[Section~5.2]} Let $|f|\le C$, and let $x_1,x_2,\dots$ be random patterns with any joint law. One more pattern changes $F_{N,M}(f)$ by at most $C$. Let $K$ be a Poisson variable with mean $r$, independent of the patterns. Then for every $m\in\mathbb N$,
 \[
  \big|\mathbb E\,F_{N,K}(f)-\mathbb E\,F_{N,m}(f)\big|\le C\big(\sqrt r+|r-m|\big).
@@ -1805,6 +1898,7 @@ The free energy with one more pattern is $\log\sum_\sigma\exp(H(\sigma)+f(\cdot)
   \lean{ProbabilityTheory.ghirlandaGuerra_prod_of_integral_prod_pow_mul_pow,
         ProbabilityTheory.ghirlandaGuerra_prod_of_tendsto}
   \leanok
+\litsource{OpenAI 2026, end of the proof of Lemma~5.5}
 Let $\mu$ be a probability measure on arrays of pairs $(R,T)$ in $\mathbb R\times\mathbb R$ whose off-diagonal entries are almost surely bounded by $K$ in both coordinates. If the Ghirlanda--Guerra identities hold for all monomials in the off-diagonal pairs $(R_{l,l'},T_{l,l'})$ ($l\ne l'<n$) and all mixed monomials $R^{p_1}T^{p_2}$ with $p_1+p_2\ge1$, then $\mu$ satisfies the joint Ghirlanda--Guerra identities. Consequently, if a sequence of such laws converges weakly and the mixed-monomial defects tend to $0$, then the limit satisfies the joint Ghirlanda--Guerra identities.
 \end{lemma}
 \begin{proof}
@@ -1860,6 +1954,8 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.integral_spin_mul_indicator_tree_ge_eq_tail_integral}
   \leanok
   \uses{lem:pp:poisson-number, lem:pp:poisson-variance, thm:pp:enriched-ingredients, thm:pp:field-growth, thm:pp:contact-point, thm:pp:synchronization}
+\litsource{OpenAI 2026, Section~5.1 and Lemmas~5.2--5.4, (5.9), (5.12) and (5.16), here for finitely many
+leaves}
 \textbf{[Section~5.1, Lemmas~5.2--5.4 and (5.9)--(5.16)]} Fix a depth $r\ge0$, a finite nonempty set of leaves $L\subset V^r$ with positive weights $w:L\to(0,\infty)$, a nondecreasing field path $0\le h_0\le\dots\le h_r$, summable perturbation scales $b_p\ge0$ ($p\in\mathbb N^2$), bounded perturbation parameters $|u_p|\le K$, and a bounded measurable activation $|f|\le C$.
 \begin{enumerate}
 \item The shifted tree overlap $T(\gamma,\eta)=(\gamma\wedge\eta+1)/(r+1)\in(0,1]$ has unit diagonal and a finite-dimensional Gram representation on $L$, hence every mixed monomial $R(\sigma,\sigma')^{p_1}T(\gamma,\gamma')^{p_2}$ is the inner product of unit vectors on $\{-1,1\}^N\times L$.
@@ -1927,6 +2023,7 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.sum_penalty_le_of_le_cascadeComparisonFunctional}
   \leanok
   \uses{thm:pp:enriched-model, thm:pp:enriched-ingredients, thm:pp:field-growth}
+\litsource{OpenAI 2026, (5.4), (5.7)--(5.9), (5.11), (5.12) and (5.16), here for finitely many leaves}
 \textbf{[Section~5.1--5.2, Eqs.~(5.4), (5.7)--(5.9), (5.11) with finite-leaf truncation]} Fix a depth $r\ge0$, cascade weights $0<\zeta_0<\dots<\zeta_{r-1}<1$, and a finite set of leaves $L\subset\mathbb N^r$ containing $0$. For each realization $u_c$ of the cascade, let $w_L(u_c)$ be the normalized restriction of the cascade weights $v_\alpha$ to $L$, and let $\bar L_{N,L}(t,h,u)=\mathbb E_{u_c}[\mathbb E L_N(t,h,u;w_L(u_c))]$ be the cascade-averaged finite-leaf enriched mean log-partition function.
 \begin{enumerate}
 \item For the ranked $\zeta$-Poisson process, $\log u_0$ is integrable; hence $\log v_0$ and $-\log\sum_{\beta\in L} v_\beta$ are integrable under the cascade law, and $\mathbb E[-\log\sum_{\beta\in L} v_\beta]\to 0$ as $L\uparrow\mathbb N^r$.
@@ -1970,6 +2067,8 @@ Here $\bar L_{N,L}(t,h,v)$ stands for $\bar L_{N,L}$ at the perturbation equal t
         SpinGlasses.integral_tilted_cascade_overlap_ge}
   \leanok
   \uses{thm:pp:cascade-enriched}
+\litsource{OpenAI 2026, (5.5) and Lemma~4.6; compare Panchenko, Theorem~2.11, and Fu and Sohn 2026,
+arXiv:2610.00154, Lemma~3.1}
 \textbf{[Section~5.1, Eq.~(5.5), general Ruelle-cascade form]} Fix a depth $r\ge0$, cascade weights $0<\zeta_0<\dots<\zeta_{r-1}<1$, probability laws $\tau_p$ on a measurable space $T$, and measurable functions $Y_l:T^l\to[0,\infty]$ ($l\le r$) satisfying the Parisi recursion
 \[
  Y_l(\theta)=\Bigl(\int_T Y_{l+1}(\theta,\xi)^{\zeta_l}\,d\tau_l(\xi)\Bigr)^{1/\zeta_l}
@@ -2034,6 +2133,7 @@ Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the
         SpinGlasses.tendsto_integral_abs_enrichedLogPartition_sub_mean}
   \leanok
   \uses{thm:pp:cascade-enriched}
+\litsource{No source found for this form; auxiliary for Proposition~\ref{prop:pp:upper-bound}}
 \textbf{[Section~5.1--5.2, passage $L\uparrow\mathbb N^r$]} Fix $N\ge1$, a depth-$r$ cascade with $0<\zeta_0<\dots<\zeta_{r-1}<1$, measurable bounded $|f|\le C$, a nondecreasing field path $0\le h_0\le\dots\le h_r$, summable perturbation scales $b\ge0$, bounded parameters $|u_p|\le K$, and $t\ge0$. Realize the hierarchical field and the joint-monomial perturbation on the full infinite tree $\mathbb N^r$ so that restricting to any finite leaf set $L\subseteq\mathbb N^r$ preserves the Gaussian disorder laws. Then as $L\uparrow\mathbb N^r$:
 \begin{enumerate}
 \item For almost every cascade realization $u_c$, the truncated mean log-partition function $\mathbb E L_{N,L}(t,h,u;u_c)$ converges to the full-cascade mean log-partition function $\mathbb E\log\sum_{\alpha\in\mathbb N^r} v_\alpha\sum_\sigma e^{H_{\mathrm{full}}(\sigma,\alpha)}$, and the cascade-averaged mean \texttt{cascadeTruncatedMeanLogPartition} converges to its full-cascade average.
@@ -2072,6 +2172,7 @@ Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the
         SpinGlasses.tendsto_cascade_treeOverlap_ge}
   \leanok
   \uses{thm:pp:tilted-cascade-overlap, thm:pp:cascade-truncation-limit}
+\litsource{OpenAI 2026, (5.5); Fu and Sohn 2026, arXiv:2610.00154, (93)}
 \textbf{[Section~5.1, Eq.~(5.5)]} Fix $N\ge1$, cascade weights $0<\zeta_0<\dots<\zeta_{r-1}<1$, a measurable $f$ with $|f|\le C$, a nondecreasing field path with $h_0\ge0$, summable $b\ge0$, $|u_p|\le K$ and $t\in\mathbb R$. For the enriched model with the whole cascade (the leaves $\mathbb N^r$, the hierarchical field and the perturbation on the full tree, and $n\sim\mathrm{Po}(Nt)$ patterns), and for every $0\le k\le r$,
 \[
  \mathbb E\,\big\langle \mathbf 1\{\gamma^1\wedge\gamma^2\ge k\}\big\rangle=\begin{cases}1,&k=0,\\ 1-\zeta_{k-1},&1\le k\le r,\end{cases}
@@ -2106,6 +2207,7 @@ where $\gamma^1\wedge\gamma^2$ is the number of common ancestors of the leaves o
         SpinGlasses.memLp_two_and_variance_cascade_log_tsum_fullLeafEnergy_le}
   \leanok
   \uses{lem:pp:poisson-variance, lem:pp:cascade-variance, thm:pp:enriched-model, thm:pp:cascade-truncation-limit, thm:pp:full-cascade-overlap}
+\litsource{OpenAI 2026, Lemma~5.2, (5.6)}
 \textbf{[Lemma~5.2]} Fix $N\ge1$, cascade parameters $0<\zeta_0<\dots<\zeta_{r-1}<1$, a measurable $f$ with $|f|\le C$, a nondecreasing field path with $h_0\ge0$, summable $b\ge0$, $|u_p|\le K$ and $t\ge0$. Let
 \[
  L_N=\log\sum_{\alpha\in\mathbb N^r}v_\alpha\sum_{\sigma}\exp H_{\mathrm{full}}(\sigma,\alpha)
@@ -2141,6 +2243,8 @@ More precisely, for any positive summable leaf weights $v$ in place of the casca
         SpinGlasses.eventually_forall_comparisonBox_integral_abs_cascade_enrichedMeanLogPartition_sub_le}
   \leanok
   \uses{lem:pp:poisson-variance, thm:pp:enriched-model, thm:pp:cascade-enriched, thm:pp:cascade-truncation-limit, thm:pp:full-cascade-variance}
+\litsource{No source found for this form; auxiliary for Proposition~\ref{prop:pp:upper-bound}; a consequence
+of Lemma~5.2 of OpenAI 2026}
 \textbf{[Proof of Proposition~5.1, the input of Lemma~5.3]} Under the hypotheses of Theorem~\ref{thm:pp:full-cascade-variance}, let $L_{N,L}$ be the log-partition function of the model with the normalized cascade weights truncated to a finite leaf set $L\subset\mathbb N^r$ (Theorem~\ref{thm:pp:cascade-enriched}), and let $\bar L_{N,L}$ be its mean over the cascade, the pattern count, the Gaussian disorder and the patterns. Then $L_{N,L}$ is square integrable over all of this disorder, $\bar L_{N,L}$ is its joint mean, and for every $\varepsilon>0$, for all large enough finite $L$,
 \[
  \mathbb E\,|L_{N,L}-\bar L_{N,L}|\le\sqrt{N h_r+K^2\sum_p b_p^2+2C^2Nt}+2\sqrt{\operatorname{Var}(\log W)}+\varepsilon .
@@ -2171,6 +2275,7 @@ The threshold for $L$ can be taken uniform over the comparison box $[0,\alpha]\t
         SpinGlasses.eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le}
   \leanok
   \uses{thm:pp:contact-point, thm:pp:enriched-model, thm:pp:cascade-enriched, thm:pp:truncated-deviation, lem:pp:joint-gg-moments}
+\litsource{OpenAI 2026, Lemma~5.5, here in a form for a finite size}
 \textbf{[Lemma~5.5, with the cascade averaged]} (1) Let the leaf weights $w=w(\omega_c)$ of the finite-leaf model depend measurably on an independent random parameter $\omega_c$, and take all means and deviations over $\omega_c$ and the rest of the disorder jointly. Fix a coordinate $p$ with $b_p>0$ and $u_p>0$, a step $s>0$, and $|u_q|\le K$ for all $q$. If the second difference in $u_p$ with step $s$ of the joint mean of $L_N$ is at most $\kappa$, and the joint mean absolute deviation of $L_N$ at $u_p$ and $u_p\pm s$ is at most $v$, then for every function $\Phi$ of $n$ replicas with $|\Phi|\le1$ the joint Ghirlanda--Guerra defect for the mixed monomial $R^{p_1}T^{p_2}$ is at most
 \[
  \frac{\log2+\kappa+3v}{s\,u_p\,b_p^2}.
@@ -2246,6 +2351,7 @@ under $\Lambda_{N,L}(x)$, with $p=\mathrm{enum}(j)$, is at most the bound of (4)
   \leanok
   \uses{thm:pp:cascade-gg-defect, lem:pp:joint-gg-moments, thm:sg:annealed-gram,
     thm:pp:full-cascade-overlap, thm:pp:cascade-path, thm:pp:enriched-model, def:pp:quantile-path}
+\litsource{OpenAI 2026, Lemma~5.5, with (5.2), (5.5), (5.12) and (5.20)}
 \textbf{[Lemma~5.5]} (0) \textbf{[Exchangeable Gram laws]} For any $N\ge1$, any nonempty finite leaf sets and any parameters, the law of the overlap arrays $(R,T)$ of the enriched model, averaged over the cascade and the rest of the disorder, is invariant under all injective re-indexings of the replicas and is carried by the arrays of pairs whose two components are positive semidefinite with diagonal $1$. The arrays of pairs with positive semidefinite components and diagonals in compact sets form a compact set, so every weak limit of such laws along $N\to\infty$ has the same properties.
 
 (1) Let the data of the comparison functional $J_N$ (the amplitudes $b_N$, the penalty weights $\mathrm{pen}_N$ and the list $\mathrm{enum}_N$ of perturbed exponent pairs) depend on $N$, and let $s_N>0$ and $\varepsilon_N>0$. Assume that for every pair $p=(p_1,p_2)$ with $p_1+p_2>0$ and all large $N$: $p=\mathrm{enum}_N(j)$ for some $j$, $b_N(p)>0$, $\mathrm{pen}_N(p)>0$, $s_N\le\frac12$ and $2N^{-1}\sum_qb_N(q)^2\le\mathrm{pen}_N(p)(\frac12-s_N)^2$. Assume also that the bound of Theorem~\ref{thm:pp:cascade-gg-defect}(4) at $p$, with $h_r$, $t$ and $v_j$ replaced by $H$, $\alpha$ and $1$ and with $\varepsilon=\varepsilon_N$, tends to $0$. Then there are finite leaf sets $L_N$ with the following property. If $x_N$ minimizes $J_{N,L_N}$ on the box for every $N$, then every weak subsequential limit of the laws $\Lambda_{N,L_N}(x_N)$ of the overlap arrays satisfies the joint Ghirlanda--Guerra identities, and in it $T_{01}$ has the law (5.5) of the cascade: the law of $u\mapsto(i+1)/(r+1)$ on $[\zeta_{i-1},\zeta_i)$, $0\le i\le r$, for $u$ uniform on $(0,1)$, with $\zeta_{-1}=0$ and $\zeta_r=1$. By (0) it is also invariant under the permutations of finitely many replicas, and almost surely both arrays $R$ and $T$ are positive semidefinite with diagonal $1$. These are the hypotheses of Lemma~5.6 in the form used in Theorem~\ref{thm:pp:enriched-model}, except the quantile path of $R_{01}$, which is defined from the limit.
@@ -2323,6 +2429,7 @@ Once $a_N^2\le N$, the square root in the bound is at most $\sqrt N\sqrt{|H|+6+2
   \uses{thm:pp:gg-at-minimizers, thm:pp:cascade-enriched, thm:pp:enriched-model,
     thm:pp:fresh-pattern, thm:pp:pattern-increment, thm:pp:monotone-formula,
     thm:pp:finite-estimates, def:pp:quantile-path}
+\litsource{OpenAI 2026, Proposition~5.1, (5.1)}
 \textbf{[Proposition~5.1]} Let $f:\mathbb R\to\mathbb R$ be measurable with $|f|\le C$, let $\alpha\ge0$, and let $M_N$ be any sequence of natural numbers with $M_N/N\to\alpha$. Then for every $\varepsilon>0$, for all sufficiently large $N$,
 \[
  \frac1N\,\mathbb E\log\Big(2^{-N}\sum_{\sigma\in\{-1,1\}^N}\exp\sum_{j<M_N}f\Big(\frac1{\sqrt N}\sum_{i=1}^N g_{j,i}\sigma_i\Big)\Big)\le\mathscr P_f(\alpha)+\varepsilon,
@@ -2354,6 +2461,7 @@ The proof of the lower bound (Sections~6 and~7 of the paper) restores one patter
         ProbabilityTheory.exists_continuousMap_integral_log_integral_gaussian}
   \leanok
   \uses{lem:sg:gausscont}
+\litsource{OpenAI 2026, Lemma~4.7; compare Fu and Sohn 2026, arXiv:2610.00154, Lemma~3.3}
 \textbf{[Lemma~4.7]} Let $X$ be a separable metrizable space with its Borel sets and $O$ a second countable space, let $\mathrm{obs}:X\to O$ and $K:X\to\mathbb R^{\kappa\times\kappa}$ be continuous, with $\kappa$ finite. Let $G$ be a random probability measure on a measurable space $S$ (a measurable kernel from a probability space $(D,\mu)$), let $q:S\times S\to X$ be measurable, and let $g:S\times\kappa\to\mathbb R$ be a jointly measurable centered Gaussian process independent of $G$ with $\mathbb E\,g(s,i)g(s',j)=K(q(s,s'))_{ij}$. Let $\Lambda$ be the law of the array $(q(\sigma^l,\sigma^{l'}))_{l,l'}$ for an i.i.d.\ sample from $G$.
 \begin{enumerate}
 \item For a finite set $R$ of replicas and a bounded continuous $F$ of the observables $\mathrm{obs}(q(\sigma^r,\sigma^{r'}))$ and the fields $g(\sigma^r,\cdot)$, $r\in R$, there is a continuous function $\Phi$ on the probability measures on $X^{\mathbb N\times\mathbb N}$, not depending on $S,G,q,g$, with $\mathbb E\langle F\rangle=\Phi(\Lambda)$.
@@ -2374,6 +2482,7 @@ For fixed replicas $\sigma\in S^R$, the vector $(g(\sigma^r,i))_{r,i}$ is center
         exists_subseq_monotone_tendsto,
         exists_subseq_monotoneOn_tendsto}
   \leanok
+\litsource{Helly's selection theorem, a classical fact; used in the proof of Proposition~6.2 of OpenAI 2026}
 Let $d_m:[a,b]\to[c,B]$ be nondecreasing functions. Then there is a subsequence that converges at every point of $[a,b]$. The same holds for nondecreasing functions on all of $\mathbb R$ with values in $[c,B]$.
 \end{lemma}
 \begin{proof}
@@ -2394,6 +2503,7 @@ A diagonal argument gives a subsequence that converges at every rational point, 
         SpinGlasses.exists_tendsto_roundedCascade_overlapLaw}
   \leanok
   \uses{def:sg:cascade-overlap, thm:sg:gg-law-space}
+\litsource{No source found for this explicit rounding; compare OpenAI 2026, Lemmas~4.3 and~4.4}
 For a probability measure $\mu$ on $\mathbb R$ and $m\in\mathbb N$, let $\rho_m(x)=\max(0,\min(1,\lfloor(m+1)x\rfloor/(m+1)))$, put $\varepsilon=\frac1{m+2}$, and let
 \[
  \mu_m=\frac1{1+2\varepsilon}\big((\rho_m)_*\mu+\varepsilon\,\delta_0+\varepsilon\,\delta_1\big).
@@ -2425,6 +2535,7 @@ For (3), the closed embedding of overlap laws into their two-replica marginals l
         SpinGlasses.eq_of_tendsto_overlapArray_patterns_add}
   \leanok
   \uses{thm:pp:bounded-reweighting, thm:sg:gaussian-density, thm:sg:leaf-field, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
+\litsource{OpenAI 2026, proof of Proposition~6.2 (restoration preserves the overlap law)}
 Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set, and let $F$ be a bounded continuous function of the overlaps $(R_{k,k'})_{k,k'<n}$ of $n$ replicas. There is a continuous function $\Psi$ on the laws of infinite arrays, with the weak topology, such that:
 \begin{enumerate}
 \item Let $G$ be a random probability measure on a space $S$, let $q:S\times S\to\mathbb R$ be measurable, and let $g_i$, $i\in\iota$, be centred Gaussian processes on $S$, independent of $G$ and of each other, with $\mathbb E\,g_i(s)g_j(s')=\mathbf 1_{i=j}\,q(s,s')$. Let $\Lambda$ be the law of the array $(q(\sigma^l,\sigma^{l'}))$ for an i.i.d.\ sample $\sigma$ from $G$. Then
@@ -2462,6 +2573,7 @@ For the perceptron, split the independent pattern law into its first $M$ and las
         SpinGlasses.exists_continuousMap_restoredVisitMoment}
   \leanok
   \uses{thm:pp:restoration-overlap-law, thm:pp:prefix-second-moment, thm:pp:rounded-cascade, lem:pp:helly}
+\litsource{OpenAI 2026, proof of Proposition~6.2 (first and second moments of the restored marks)}
 Let $f$ be bounded and Lipschitz, let $\iota$ be a finite set and let $h$ be bounded and continuous. For every finite $s\subseteq\iota$, every bounded continuous $D:\mathbb R\to\mathbb R$ and $b\in\{0,1\}$ there is a continuous function $\Psi_{s,D,b}$ on the laws of infinite arrays such that:
 \begin{enumerate}
 \item In the setting of Theorem~\ref{thm:pp:restoration-overlap-law}(1) with two replicas $\sigma^0,\sigma^1$,
@@ -2511,6 +2623,7 @@ Round $\Gamma$ to finite cascades $\Gamma_m$ with levels $0=q_0<\dots<q_r=1$ (Th
         SpinGlasses.exists_integral_pathMark_mul_eq_prefixSecondMoment}
   \leanok
   \uses{def:sg:leaf-label, def:sg:cascade-overlap}
+\litsource{OpenAI 2026, proof of Proposition~6.2 (first and second moments of the restored marks)}
 Let $(E,\tau)$ be a probability space and $h:E^r\to\mathbb R$ measurable with $|h|\le M$. For $i\le r$ let $h_i(u)=\int h(u,v)\,d\tau^{r-i}(v)$ be the conditional mean given the first $i$ coordinates, and $m_i=\int h_i^2\,d\tau^i$. Then $0\le m_0\le m_1\le\dots\le m_r=\int h^2\,d\tau^r\le M^2$. In particular $m_i\le\int k\,d\tau^r$ for every integrable $k\ge h^2$. If the edges of the tree $\mathbb N^{\le r}$ carry i.i.d.\ labels with law $\tau$ and $\alpha,\beta$ are leaves whose paths share exactly $i$ edges, then
 \[
  \mathbb E\big[h(\text{labels on the path to }\alpha)\,h(\text{labels on the path to }\beta)\big]=m_i.
@@ -2533,6 +2646,7 @@ The two paths share the labels on their common prefix of length $i$ and have ind
         ProbabilityTheory.ae_eq_const_of_integral_sq_eq_sq,
         ProbabilityTheory.ae_eq_of_moments_and_add_eq_integral}
   \leanok
+\litsource{OpenAI 2026, proof of Proposition~6.2 (identification of the empirical observables)}
 Let $R$ be a random variable with values in a Borel space $X$ in which bounded continuous functions determine finite measures (for example a metrizable space).
 \begin{enumerate}
 \item If $B,C$ are integrable and $\mathbb E[D(R)B]=\mathbb E[D(R)C]$ for every bounded continuous $D$, then the same holds for every bounded measurable $D$.
@@ -2555,6 +2669,7 @@ In Proposition~6.2, $R=R_{12}$, $B=B_{12}$, $B_d=B_{11}$, $C=C_1$ are entries of
         SpinGlasses.integral_sum_pattern_eq_card_mul,
         SpinGlasses.integral_sum_sum_pattern_eq}
   \leanok
+\litsource{OpenAI 2026, proof of Proposition~6.2 (identification of the empirical observables)}
 \begin{enumerate}
 \item Let the disorder be $(y,q)$ with $y=(y_i)_{i\in I}$ i.i.d.\ over a finite set $I$ and $q$ independent, and let the energy of a Gibbs measure be invariant under every permutation of the coordinates of $y$. Then the expected replica average of any observable is unchanged when $y$ is replaced by $y\circ\pi$. Hence an observable of the coordinates $y_{f(k)}$, $k\in K$, has the same expected replica average for any two injective $f,g:K\to I$, and
 \[
@@ -2587,6 +2702,7 @@ With $A_a=u'(b_a(\sigma^1))u'(b_a(\sigma^2))$ these give the two identities of t
         SpinGlasses.integral_patternArray_correction_add_covariance_eq,
         SpinGlasses.integral_patternArray_correction_add_covariance_eq_of_tendsto}
   \leanok
+\litsource{OpenAI 2026, proof of Proposition~6.2, the identity before (6.14)}
 \begin{enumerate}
 \item Let $c_1,\dots,c_k$ be standard Gaussian coordinates of a disorder law $P$, let $S(\omega,a)=\sum_ic_i(\omega)w_i(a)$ with bounded $w_i$, and let the energy $E(\omega,a)$ of a Gibbs measure $\langle\cdot\rangle_\omega$ on a finite measure space move with slope $w_i(a)\,u'(S(\omega,a))$ along $c_i$, where $u'$ has a bounded derivative $u''$ and $E$ is bounded above along each coordinate line. Then
 \[
@@ -2612,6 +2728,7 @@ The paper takes $u=f\in C_c^\infty$ and the perturbation in $q$. (3) is the exac
 \begin{lemma}[Subsequential limits of the sampled arrays]\label{lem:pp:array-compactness}
   \lean{SpinGlasses.exists_tendsto_subseq_patternArray}
   \leanok
+\litsource{OpenAI 2026, Proposition~6.2, the start of the proof}
 Consider a sequence of perceptrons with $N_i$ spins and $M_i\le A N_i$ patterns, and add to the energy any random term that is independent of the patterns. Suppose that $u'$ and $u''(x)-x\,u'(x)$ are bounded. Then the laws of the arrays
 \[
  \Big(\big(R_{lm},\,B_N(\sigma^l,\sigma^m)\big)_{l,m\ge1},\ \big(C_N(\sigma^l)\big)_{l\ge1}\Big)
@@ -2631,6 +2748,7 @@ The overlaps lie in $[-1,1]$. By the bound on $M_i/N_i$, we have $|B_N|\le A\|u'
         SpinGlasses.exists_tendsto_patternArray_one_spin_not_ae_eq_const}
   \leanok
   \uses{lem:pp:array-compactness}
+\litsource{No source found; this is the counterexample for Remark~\ref{rem:pp:spins-to-infinity}}
 Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be continuous and let $u'$ be continuous, odd and not identically zero. The energy is $\sum_{a\le M}u(b_a(\sigma))+H_i(\sigma)$, where $H_i$ is any random function independent of the patterns. Then:
 \begin{enumerate}
 \item For every configuration $\sigma\in\{-1,1\}$,
@@ -2666,6 +2784,7 @@ Let $N_i=1$ for all $i$, and fix a number $M\ge1$ of patterns. Let $u$ be contin
         SpinGlasses.exists_good_parameters_forall_restored_covariance}
   \leanok
   \uses{thm:pp:finite-gg, thm:pp:restoration-overlap-law, thm:pp:restored-pair-moment, lem:pp:conditional-mean, lem:pp:pattern-exchangeability, lem:pp:pattern-ibp}
+\litsource{OpenAI 2026, Proposition~6.2, (6.13) and (6.14)}
 Let $f$ be twice continuously differentiable with compact support. Consider perceptrons with $N_i\to\infty$ spins and $M_i+2$ patterns, where $(M_i+2)/N_i\to\alpha$, and add the perturbation with the scale $s_i\to\infty$ and $M_i/s_i^4\to0$. There are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ of parameters, whose uniform probability tends to $1$, with the following property for all parameters $y_i$ that lie in $S_i$ eventually, and along every subsequence.
 
 Suppose that the laws of the sampled arrays $\big((R_{lm},B_N(\sigma^l,\sigma^m))_{l,m},(C_N(\sigma^l))_l\big)$ converge weakly, and write $(R_{lm},B_{lm})$ and $C_l$ for the entries of the limit. Suppose also that the overlap laws of the systems with $M_i$ patterns and the same perturbation converge to $\Gamma$. Let $\mu$ be the law of $R_{12}$ under $\Gamma$. Then the overlap array $(R_{lm})$ of the first limit has the law $\Gamma$, and there are a nondecreasing function $a:\mathbb R\to[0,\alpha\|f'\|_\infty^2]$ and a constant $c$ such that $\Gamma$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$ and almost surely
@@ -2713,6 +2832,8 @@ The lower bound of the paper (Section~7) adds new spins to the system and comput
   \lean{norm_third_deriv_comp_rotation_le,
         exists_forall_abs_comp_rotation_sub_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:ising-rotation}; compare the
+Taylor expansion in the proof of Lemma~7.1 of OpenAI 2026}
 Let $f\in C^3(\mathbb R)$ have compact support. There is $C\ge0$ such that for all $\theta\in[0,1]$ and all real $s,w$
 \[
  \Big|f(\cos\theta\,s+\sin\theta\,w)-f(s)-\theta\,w f'(s)-\tfrac{\theta^2}2\big(w^2f''(s)-sf'(s)\big)\Big|\le C\theta^3(1+|w|^3).
@@ -2730,6 +2851,7 @@ Put $u(t)=\cos t\,s+\sin t\,w$ and $v=u'$. Then $v'=-u$, and the third derivativ
         ProbabilityTheory.integral_sq_sum_mul_sq_sub_one_pi_gaussianReal,
         ProbabilityTheory.integrable_and_integral_exp_sum_mul_sq_add_mul_pi_gaussianReal_le}
   \leanok
+\litsource{OpenAI 2026, (7.9) and (7.10)}
 \textbf{[(7.9), (7.10)]}
 \begin{enumerate}
 \item Let $y_a$, $a\in I$, be independent variables on a finite index set with $\mathbb Ey_a=0$, $\mathbb Ey_a^2=1$ and $\mathbb Ey_a^4<\infty$. Then $\mathbb E\big(\sum_at_a(y_a^2-1)\big)^2=\sum_a(\mathbb Ey_a^4-1)t_a^2$. For standard Gaussian variables this is $2\sum_at_a^2$.
@@ -2747,6 +2869,7 @@ Put $u(t)=\cos t\,s+\sin t\,w$ and $v=u'$. Then $v'=-u$, and the third derivativ
         abs_min_sub_le_sq_div,
         MeasureTheory.abs_inv_pow_mul_integral_pi_min_sub_le}
   \leanok
+\litsource{OpenAI 2026, (7.12)}
 \textbf{[(7.12)]} Let $\rho$ be a $\sigma$-finite measure and let $W,W'\ge0$ be integrable weights with positive integrals. Let $F$ be an observable of $n$ replicas with $|F|\le A$, and write $\langle F\rangle_W=\big(\int W\,d\rho\big)^{-n}\int F(\sigma)\prod_{l\le n}W(\sigma^l)\,d\rho^{\otimes n}$. Then $|\langle F\rangle_W|\le A$ and
 \[
  |\langle F\rangle_W-\langle F\rangle_{W'}|\le 2nA\,\frac{\int|W-W'|\,d\rho}{\int W'\,d\rho}.
@@ -2765,6 +2888,8 @@ The densities $w=W/\int W$ and $w'=W'/\int W'$ have the integral one, and $\int|
   \lean{ProbabilityTheory.exists_continuousMap_integral_tilted_pi_gaussian_of_integral_sq_le}
   \leanok
   \uses{lem:pp:normalized-averages}
+\litsource{OpenAI 2026, (7.14) and the passage to the limit after it; compare Fu and Sohn 2026,
+arXiv:2610.00154, Lemma~3.3}
 \textbf{[The truncation (7.14) and the passage to the limit after it]} Let $X$ be a separable metrizable space, let $\mathcal K$ be a continuous map from $X$ to the covariance matrices on a finite set $\kappa$, and let $A:\mathbb R^\kappa\to\mathbb R$ be continuous with $A\ge c>0$. Fix $B$, a number $n$ of replicas and a bounded continuous observable $F$ of the overlaps and of the fields at $n$ replicas. There is a continuous function $\Psi$ on the space of laws of arrays in $X^{\mathbb N\times\mathbb N}$ with the following property.
 
 Let $G$ be a random probability measure on a space $S$ with a measurable kernel $q:S\times S\to X$. Let $g(s)\in\mathbb R^\kappa$, $s\in S$, be an independent centered Gaussian field with the covariance $\mathcal K(q(s,s'))$ and with $\mathbb E\,A(g(s))^2\le B$ for all $s$. Then
@@ -2788,6 +2913,7 @@ For a bounded $A$ this is the theorem on bounded reweighting. In general let $A_
         SpinGlasses.integral_cascade_tilt_gaussian_pair_eq}
   \leanok
   \uses{thm:pp:prefix-second-moment}
+\litsource{OpenAI 2026, Lemmas~4.3 and~4.6, as they are used in the proof of Proposition~7.2}
 Let $0<\zeta_0<\dots<\zeta_{r-1}<1$ and let $v$ be the weights of the Ruelle cascade with these parameters.
 \begin{enumerate}
 \item For a function $\psi$ with values in a Banach space, the average of $\psi(\alpha\wedge\beta)$ over two replicas of the cascade is $\sum_{p\le r}(\zeta_p-\zeta_{p-1})\psi(p)$, with $\zeta_{-1}=0$ and $\zeta_r=1$.
@@ -2813,6 +2939,7 @@ where the average on the right is over the cascade without the tilt. Here $m_p$ 
         SpinGlasses.integral_cascade_tilt_cosh_pair_eq_integral_fieldOverlapPath}
   \leanok
   \uses{thm:pp:cascade-pair-average, def:pp:overlap-path}
+\litsource{OpenAI 2026, proof of Proposition~7.2, (7.18)}
 \textbf{[Proof of Proposition~7.2]} Let $0=h_0\le\dots\le h_r$ and $0=q_0\le\dots\le q_r$, and let $h$ and $q$ also denote the step paths with the values $h_p$ and $q_p$ on $[\zeta_{p-1},\zeta_p)$. Let the fields $g_i$ on the cascade have the covariance $h_{\alpha\wedge\beta}$ and tilt the weights by $\prod_i\cosh g_i(\alpha)$. For two different replicas and every function $D$,
 \[
  \mathbb E\big\langle D(q_{\alpha\wedge\beta})\tanh g_i(\alpha)\tanh g_i(\beta)\big\rangle_{\text{tilted}}=\int_0^1D(q(u))\,\rho_h(u)\,du .
@@ -2827,6 +2954,8 @@ Apply Theorem~\ref{thm:pp:cascade-pair-average}(2) with $f=\log\cosh$ and $A=f'=
 \begin{lemma}[Comonotone functions]\label{lem:pp:comonotone}
   \lean{MonovaryOn.exists_monotone_comp_add_eq, MonotoneOn.exists_monotone_comp_add_eq}
   \leanok
+\litsource{Denneberg, \emph{Non-additive measure and integral}, 1994, Proposition~4.5, as it is cited in the
+Lean source; the book was not available}
 Let $X,Y:S\to\mathbb R$ be functions on a set such that $X(i)<X(j)$ implies $Y(i)\le Y(j)$. There is a nondecreasing $1$-Lipschitz function $\varphi:\mathbb R\to\mathbb R$ such that $t\mapsto t-\varphi(t)$ is nondecreasing, $X=\varphi(X+Y)$, and hence $Y=(X+Y)-\varphi(X+Y)$.
 \end{lemma}
 \begin{proof}
@@ -2841,6 +2970,8 @@ If $X(i)<X(j)$, then $0<X(j)-X(i)\le(X+Y)(j)-(X+Y)(i)$. So $X-Y$ is a $1$-Lipsch
         ProbabilityTheory.exists_isGhirlandaGuerraOverlapLaw_map_prodMk_eq}
   \leanok
   \uses{lem:pp:comonotone}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:fresh-spin}; compare Panchenko
+2018, arXiv:1512.04441, Theorem~4}
 Let $R$ be an exchangeable positive semidefinite array with the diagonal $1$ whose law satisfies the Ghirlanda--Guerra identities.
 \begin{enumerate}
 \item If $\theta$ is measurable and the array $\theta(R_{kl})$ is almost surely positive semidefinite, then $\theta(R)$ has the same properties, with the diagonal $\theta(1)$.
@@ -2860,6 +2991,8 @@ Let $R$ be an exchangeable positive semidefinite array with the diagonal $1$ who
         SpinGlasses.isingEntropy_le_of_tendsto_comp}
   \leanok
   \uses{def:pp:functionals, def:pp:monotone-path}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:fresh-spin}; compare OpenAI 2026,
+proof of Proposition~7.2}
 \begin{enumerate}
 \item If $\int_s^1q\le\int_s^1q'$ for every $s\in[0,1]$, then $S(q)\le S(q')$.
 \item Let $p$ and $\rho$ be nondecreasing and integrable with $\int D(p)\rho=\int D(p)p$ for every bounded continuous $D$. Then $\int_s^1p\le\int_s^1\rho$ for every $s$.
@@ -2878,6 +3011,7 @@ Let $R$ be an exchangeable positive semidefinite array with the diagonal $1$ who
         SpinGlasses.identDistrib_perturbedPerceptronEnergy_comp_perm,
         SpinGlasses.integral_mul_spin_mul_spin_perturbedPerceptron}
   \leanok
+\litsource{OpenAI 2026, (7.17)}
 \textbf{[(7.17)]} Let the law of the replicas $\sigma^1,\sigma^2,\dots$ be invariant under the permutations of the sites. For every bounded measurable function $D$ of the overlap array $R$ and every site $i$,
 \[
  \mathbb E\,D(R)\,\sigma^k_i\sigma^l_i=\mathbb E\,D(R)\,R_{kl}.
@@ -2908,6 +3042,7 @@ The left side does not depend on $i$, because the overlaps are invariant under t
         SpinGlasses.exists_tendsto_isingEntropy_eq_of_fresh_spin}
   \leanok
   \uses{thm:pp:square-integrable-reweighting, thm:pp:cascade-field-overlap, thm:pp:comonotone-overlaps, thm:pp:entropy-semicontinuity, thm:pp:fresh-pattern}
+\litsource{OpenAI 2026, (7.15) and Proposition~7.2, (7.16)}
 \textbf{[Evaluation of (7.15)]} Let $G_n$ be random probability measures and let $g_n$ be centered Gaussian fields, independent of $G_n$, with variances at most $v$. Let $(R,B)$ be the pair of arrays of the overlaps and of the covariances of $g_n$ on a sample of replicas from $G_n$. Assume:
 \begin{enumerate}
 \item the law of $(R,B)$ converges, and in the limit $R$ satisfies the Ghirlanda--Guerra identities with the diagonal $1$;
@@ -2944,6 +3079,8 @@ Write $E_{N,M}(\sigma)$ for the energy of the perceptron with $N$ spins and $M$ 
         MeasureTheory.abs_integral_integral_pi_tilted_sub_le_of_integral_sq_le}
   \leanok
   \uses{lem:pp:normalized-averages}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:ising-rotation}; compare OpenAI
+2026, (7.11) and (7.12), and Fu and Sohn 2026, arXiv:2610.00154, Lemma~3.4}
 Let $G$ be a probability measure on a set of states, and let $A_t(x)$, $B_t(x)$ be energies that depend on a random parameter $t$. Let $\|\cdot\|$ be the norm of $L^2(G\otimes\mathbb P)$. Suppose $\|A-B\|\le\varepsilon$, $\|e^A\|,\|e^B\|\le K$ and $\int e^{B_t}\,dG\ge\kappa>0$ almost surely. Then
 \[
  \mathbb E\log\int e^{B_t}\,dG-\mathbb E\log\int e^{A_t}\,dG\le\frac{K\varepsilon}{\kappa},
@@ -2965,6 +3102,7 @@ Since $|e^a-e^b|\le|a-b|(e^a+e^b)$, the Cauchy--Schwarz inequality gives $\mathb
         ProbabilityTheory.exists_forall_ising_spin_rotation_le}
   \leanok
   \uses{lem:pp:rotation, lem:pp:diagonal-quadratic, lem:pp:mean-square-energies}
+\litsource{OpenAI 2026, Lemma~7.1, (7.7), here for one new spin}
 Let $H$ be an energy on a finite set $S$, and let every $\sigma\in S$ carry real fields $b_a(\sigma)$, $a\in I$. Add a spin $z\in\{-1,1\}$ and independent standard Gaussian variables $t_a$, and let
 \[
  A(\sigma,z)=\sum_a\big(f(\cos\theta\,b_a(\sigma)+\sin\theta\,z\,t_a)-f(b_a(\sigma))\big),\qquad 0\le\theta\le1 .
@@ -2997,6 +3135,7 @@ By Lemma~\ref{lem:pp:rotation} and Lemma~\ref{lem:pp:diagonal-quadratic}(1), the
         SpinGlasses.exists_forall_neg_le_family_spin_increment}
   \leanok
   \uses{thm:pp:ising-rotation, thm:pp:finite-gg}
+\litsource{OpenAI 2026, Lemma~7.1, (7.7), here for one new spin}
 \textbf{[Lemma~7.1]} Let $r\ge0$. There is a constant $C$ such that for all $N\ge1$, $M\le rN$, all scales $s,s'\ge0$ of the perturbations for $N$ and for $N+1$ spins, all parameters $|y_p|\le2$ and all $|c|\le r$ the following holds. Let $b_a=N^{-1/2}g_a\cdot\sigma$ be the fields of the smaller system, let $t_a$ be independent standard Gaussian variables, and put
 \[
  g(\sigma)=\frac1{\sqrt N}\sum_{a\le M}f'(b_a)t_a,\qquad
@@ -3023,6 +3162,7 @@ The field of a pattern after one more spin is $\cos\theta\,b_a+\sin\theta\,z\,t_
         SpinGlasses.tendsto_integral_cosh_tilt_fresh_spin_sub}
   \leanok
   \uses{thm:pp:spin-exchangeability, thm:pp:spin-increment}
+\litsource{OpenAI 2026, (7.17) and (7.18)}
 \textbf{[(7.17)]} Suppose $N\to\infty$, and let the error $\varepsilon$ of Theorem~\ref{thm:pp:spin-increment} tend to $0$. Then for every bounded continuous $D$, under the law of two replicas of the smaller system with the density proportional to $\cosh g$,
 \[
  \mathbb E\big\langle D(R_{12})\tanh g(\sigma^1)\tanh g(\sigma^2)\big\rangle-\mathbb E\big\langle D(R_{12})R_{12}\big\rangle\longrightarrow0 .
@@ -3039,6 +3179,7 @@ In the system with $N+1$ spins, Theorem~\ref{thm:pp:spin-exchangeability} gives 
         SpinGlasses.exists_tendsto_isingEntropy_eq_family_spin_increment}
   \leanok
   \uses{prop:pp:restored-covariance, thm:pp:fresh-spin, thm:pp:spin-increment, thm:pp:last-spin}
+\litsource{OpenAI 2026, (7.15) and Proposition~7.2}
 \textbf{[Proposition~7.2]} Consider perturbed perceptrons with $N_i\to\infty$ spins and $M_i\le rN_i$ patterns, scales $s_i$, $s'_i$ with $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$, and parameters $|y_{i,p}|\le2$. Suppose that the laws of the sampled arrays $(R,B,C)$ converge, and that the limit has the properties in the conclusion of Proposition~\ref{prop:pp:restored-covariance}. Let $p$ be the quantile path of $R_{12}$. Then $S(p)<\infty$ and
 \[
  U_{N_i+1,M_i}-U_{N_i,M_i}-\log2\longrightarrow S(p).
@@ -3053,6 +3194,7 @@ The correction $C_1=N^{-1}\sum_a(f''-xf')(b_a)$ is bounded and converges in law 
   \lean{MeasureTheory.exists_eventually_mem_of_tendsto_measureReal_one,
         MeasureTheory.eventually_sub_le_integral_of_forall_seq}
   \leanok
+\litsource{OpenAI 2026, proof of Proposition~7.3}
 For every index $i$ let $A_i$ be an integrable function on a probability space $X_i$ with $A_i\ge m$, where $m$ does not depend on $i$, and let the indices tend to infinity along a countably generated filter. Suppose that every sequence $i_j\to\infty$ has measurable sets $S_j\subseteq X_{i_j}$ whose probability tends to $1$, such that $\limsup_jA_{i_j}(x_j)\ge P$ whenever $x_j\in S_j$ eventually. Then $\liminf_i\mathbb E A_i\ge P$.
 \end{lemma}
 \begin{proof}
@@ -3063,6 +3205,8 @@ Otherwise $\mathbb E A_{i_j}\le P-\varepsilon$ along a sequence. Since $A_i\ge m
 \begin{lemma}[Growth along a ray]\label{lem:pp:growth-ray}
   \lean{Filter.Eventually.sub_le_inv_mul_of_le_add_mul}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:lower-bound}; compare the
+telescoping in the proof of Proposition~7.3 of OpenAI 2026}
 Let $\alpha\ge0$ and let $F:\mathbb N\times\mathbb N\to\mathbb R$ satisfy $|F(n,m+1)-F(n,m)|\le B$. Suppose that
 \[
  F(n+1,m)-F(n,m)+\alpha\big(F(n,m+1)-F(n,m)\big)\ge P
@@ -3079,6 +3223,7 @@ Extend $F(n,\cdot)$ to the half-line by $F(n,\lfloor x\rfloor)$ and let $\Phi(n)
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_of_contDiff}
   \leanok
   \uses{thm:pp:monotone-formula, thm:pp:pattern-increment, prop:pp:restored-covariance, lem:pp:array-compactness, thm:pp:spin-increment-limit, lem:pp:good-parameters-mean, lem:pp:growth-ray, thm:pp:finite-estimates}
+\litsource{OpenAI 2026, Proposition~7.3}
 \textbf{[Proposition~7.3]} Let $f\in C^3(\mathbb R)$ have compact support, let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
 \[
  \liminf_{N\to\infty}\mathbb E\,p_N(f)\ge\mathscr P_f(\alpha).
@@ -3108,6 +3253,8 @@ as a function of the parameters $y$ of the perturbation. By Theorems~\ref{thm:pp
         SpinGlasses.tendsto_measureReal_perceptronFreeEnergy_sub}
   \leanok
   \uses{prop:pp:upper-bound, thm:pp:lower-bound, thm:pp:smooth-reduction, thm:pp:finite-estimates}
+\litsource{OpenAI 2026, Theorem~2.3, for bounded Borel $f$; Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1,
+for Lipschitz $f$}
 \textbf{[Theorem~2.3]} Let $f:\mathbb R\to\mathbb R$ be measurable with $|f(x)|\le C(1+|x|)$, for example bounded. Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
 \[
  \mathbb E\,p_N(f)\longrightarrow\mathscr P_f(\alpha),\qquad \mathbb E\big(p_N(f)-\mathscr P_f(\alpha)\big)^2\longrightarrow0,
@@ -3148,6 +3295,7 @@ so that $\mathscr P_f(\alpha)=\inf_p\Phi(p)$ by Theorem~\ref{thm:pp:monotone-for
         SpinGlasses.IsPathContinuous.isClosed_setOf_overlapLaw_add_isingEntropy_le}
   \leanok
   \uses{thm:pp:monotone-formula, thm:pp:entropy-semicontinuity, thm:pp:path-order, thm:pp:finite-value, def:pp:quantile-path, thm:sg:gg-law-space, thm:sg:gg-existence}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:limiting-overlaps}}
 Let $f$ be measurable with linear growth and let $\alpha\in\mathbb R$.
 \begin{enumerate}
 \item Let $p_n$ and $p$ be nondecreasing paths with values in $[0,1]$ and $p_n\to p$ almost everywhere on $(0,1)$. Then $V_f(p_n)\to V_f(p)$ and $S(p)\le\liminf S(p_n)$, so $\Phi(p)\le\liminf\Phi(p_n)$.
@@ -3176,6 +3324,7 @@ Except for the existence in (2), the proofs use only one property of the term $\
         Filter.exists_compl_density_zero_tendsto_of_le_of_cesaro,
         MeasureTheory.exists_compl_density_zero_and_measurableSet}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:overlaps-near-minimizers}}
 \begin{enumerate}
 \item Let $u$ be a real sequence with $\liminf u_n\ge0$ and $\frac1N\sum_{n<N}u_n\le c$ for all large $N$. Let $\eta>0$ and let $A$ be a set with $u_n\ge\eta$ for all large $n\in A$. Then $\#_N(A)\le\delta N$ for all large $N$, for every $\delta>c/\eta$.
 \item Let $a$ be a real sequence such that $\{n:a_n\ge\varepsilon\}$ has density zero for every $\varepsilon>0$. There is a set $J$, whose complement has density zero, with $\limsup_{n\in J}a_n\le0$. In particular, if $\liminf u_n\ge c$ and $\frac1N\sum_{n<N}u_n\to c$, then $u_n\to c$ along such a set.
@@ -3196,6 +3345,7 @@ Except for the existence in (2), the proofs use only one property of the term $\
         Filter.Tendsto.div_of_abs_sub_le}
   \leanok
   \uses{lem:pp:growth-ray, lem:pp:density-zero}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:overlaps-near-minimizers}}
 Let $F:\mathbb N\times\mathbb N\to\mathbb R$ satisfy $|F(n,m+1)-F(n,m)|\le B$, and put
 \[
  D(n,m)=F(n+1,m)-F(n,m)+\alpha\big(F(n,m+1)-F(n,m)\big).
@@ -3227,6 +3377,7 @@ For large $K$ this is less than $\delta\eta/2$, and Lemma~\ref{lem:pp:density-ze
         SpinGlasses.eventually_measureReal_le_typedIncrement_le}
   \leanok
   \uses{prop:pp:restored-covariance, lem:pp:array-compactness, thm:pp:spin-increment-limit, thm:pp:pattern-increment, thm:pp:monotone-formula, lem:pp:good-parameters-mean, thm:pp:lower-bound}
+\litsource{No source found for this form; it combines the steps of Propositions~7.2 and~7.3 of OpenAI 2026}
 Let $f\in C^3(\mathbb R)$ have compact support. Consider perceptrons with $N_i\to\infty$ spins and $M_i$ patterns, $M_i/N_i\to\alpha$, and perturbation scales $s_i,s_i'\ge0$ with $s_i\to\infty$, $M_i/s_i^4\to0$, $s_i'^2-s_i^2\to0$ and $s_i^2/N_i\to0$. Let
 \[
  A_i(y)=U_{N_i+1,M_i}-U_{N_i,M_i}-\log2+\alpha\,(U_{N_i,M_i+1}-U_{N_i,M_i}),
@@ -3258,6 +3409,7 @@ The Lean statements are for finitely many functions, as in Theorem~\ref{thm:pp:r
         SpinGlasses.eventually_ncard_measureReal_familyOverlapLaw_mem_le}
   \leanok
   \uses{thm:pp:minimizer-exists, lem:pp:tight-increments, thm:pp:good-increments, thm:pp:restoration-overlap-law, thm:pp:limit, thm:sg:gg-law-space}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:limiting-overlaps}}
 Let $f\in C^3(\mathbb R)$ have compact support and let $\alpha\ge0$. Let $|M_n-x_n|\le R_0$, where $x_n$ is a nondecreasing real sequence with $x_{n+1}-x_n\to\alpha$. Let $s_n\ge0$ with $s_n\to\infty$, $n/s_n^4\to0$ and $s_{n+1}^2-s_n^2\to0$. Let $L_n(y)$ be the overlap law of the perceptron with $n$ spins, $M_n$ patterns and the perturbation with the scale $s_n$ and the parameters $y$.
 
 Let $C$ be a closed set of laws that contains no Ghirlanda--Guerra overlap law with a quantile path $p$ such that $\Phi(p)=\mathscr P_f(\alpha)$. Then for every $\delta>0$ the set of the sizes $n$ at which $L_n(y)\in C$ has probability at least $\delta$ in $y$ has density zero.
@@ -3281,6 +3433,8 @@ Write $P=\mathscr P_f(\alpha)$ and let $A_{n,m}(y)$ be the sum of the increments
   \lean{SpinGlasses.exists_sizes_forall_limiting_overlap_isMinimizer}
   \leanok
   \uses{thm:pp:overlaps-near-minimizers, thm:pp:minimizer-exists, lem:pp:density-zero}
+\litsource{No source found for the perceptron; compare Chen and Mourrat 2023, arXiv:2311.08980, Theorem~1.4,
+for vector spin glasses}
 Let $f$, $\alpha$, $M_n$ and $s_n$ be as in Theorem~\ref{thm:pp:overlaps-near-minimizers}, for example $M_n=\lfloor\alpha n\rfloor$ and $s_n=n^{1/3}$. There are a set $J$ of sizes, whose complement has density zero, and measurable sets $S_n$ of parameters of the perturbation, whose probability tends to $1$, with the following property. Let $y_n\in S_n$ for all large $n\in J$. Then every weak limit of the overlap laws $L_n(y_n)$ as $n\to\infty$ in $J$ is a Ghirlanda--Guerra overlap law, and its quantile path $p$ satisfies
 \[
  \alpha V_f(p)+S(p)=\mathscr P_f(\alpha).
@@ -3296,6 +3450,7 @@ The set $\mathcal M$ of Theorem~\ref{thm:pp:minimizer-exists}(4) is closed and n
         SpinGlasses.exists_sizes_forall_tendsto_integral_sq_overlap_sub}
   \leanok
   \uses{thm:pp:limiting-overlaps, thm:pp:minimizer-exists, thm:pp:good-increments, thm:sg:gg-uniqueness}
+\litsource{No source found for the perceptron; a consequence of Theorem~\ref{thm:pp:limiting-overlaps}}
 In the situation of Theorem~\ref{thm:pp:limiting-overlaps}, assume that all nondecreasing paths $p:(0,1)\to[0,1]$ with $\Phi(p)=\mathscr P_f(\alpha)$ are equal to one path $p_0$ almost everywhere.
 \begin{enumerate}
 \item The overlap laws $L_n(y_n)$ converge weakly along $J$, for all $y_n\in S_n$, to the Ghirlanda--Guerra overlap law with the quantile path $p_0$.
@@ -3341,6 +3496,8 @@ The entries of the patterns need not be Gaussian. In this section $\mu$ is a pro
         ProbabilityTheory.abs_integral_log_integral_exp_comp_linear_sub_le,
         ProbabilityTheory.abs_integral_log_sum_exp_comp_linear_sub_le}
   \leanok
+\litsource{OpenAI 2026, proof of Theorem~8.5; the method is that of Chatterjee, \emph{Ann.~Probab.}~34 (2006),
+Theorem~1.1, as it is cited there}
 Let $\eta\ne0$ be a finite measure on a measurable space $A$, and let $H(x,a)$ be an energy that depends on finitely many real entries $x=(x_k)$. Suppose that $H$ is three times differentiable in every entry $x_k$, with derivatives bounded by $D_{1,k},D_{2,k},D_{3,k}$, that $a\mapsto H(x,a)$ and these derivatives are measurable, and that $H(x,\cdot)$ is bounded above for every $x$. Let the entries be independent, with laws $(\mu_k)$ or with laws $(\nu_k)$, where $\mu_k$ and $\nu_k$ have the same mean, the same second moment and finite third absolute moments. Suppose that $F(x)=\log\int e^{H(x,a)}\,d\eta(a)$ is integrable for every mixed choice of the laws. Then
 \[
  \big|\mathbb E_\mu F-\mathbb E_\nu F\big|\le\sum_k\frac{D_{3,k}+6D_{1,k}D_{2,k}+6D_{1,k}^3}{6}\big(\mathbb E_{\mu_k}|x|^3+\mathbb E_{\nu_k}|x|^3\big).
@@ -3359,6 +3516,7 @@ In the particular case, the derivative of order $j$ of $H$ in $x_{p,i}$ is $w_i(
         MeasureTheory.abs_integral_log_sum_exp_sub_le_of_integral_abs_sub_le,
         MeasureTheory.integrable_and_integral_sum_gibbsWeight_erase_mul_le}
   \leanok
+\litsource{Compare OpenAI 2026, (8.1) and (8.10); no source found for this general form}
 Let $x_a$ be independent, let $S$ be a finite set, and let $g_a(s,x_a)$ and $g_a'(s,x_a)$ be measurable energy terms. Let $h:S\to\mathbb R$ and
 \[
  F=\log\sum_se^{h(s)+\sum_ag_a(s,x_a)},\qquad F'=\log\sum_se^{h(s)+\sum_ag'_a(s,x_a)}.
@@ -3387,6 +3545,7 @@ for every probability measure $P$ on $S$ and every point $t$. Then $|F'-F|$ is a
         SpinGlasses.eventually_forall_abs_integral_comp_patternField_sub_le}
   \leanok
   \uses{thm:pp:smooth-energy-universality}
+\litsource{OpenAI 2026, proof of Theorem~8.5, (8.12), for random signs}
 \begin{enumerate}
 \item For $f\in C_c^3(\mathbb R)$ there is a constant $C$ such that, for all $N$ and $M$, every finite set of configurations and every base energy, the mean log-partition functions with $M$ patterns for the law $\mu$ and for the Gaussian law differ by at most $CM/\sqrt N$.
 \item Let $f$ be bounded and measurable, and continuous at almost every point for the law of $G$. Then $\mathbb E f(N^{-1/2}\sigma\cdot x)\to\mathbb E f(G)$ for a pattern $x$ with law $\mu^{\otimes N}$, uniformly in $\sigma\in\{-1,1\}^N$.
@@ -3407,6 +3566,7 @@ The derivatives of $f(N^{-1/2}\sigma\cdot x)$ in one entry are of order $N^{-1/2
         SpinGlasses.tendsto_integral_perceptronFreeEnergy_rademacher}
   \leanok
   \uses{thm:pp:limit, thm:pp:field-clt, thm:pp:free-energy-l1}
+\litsource{OpenAI 2026, Theorem~8.5, for random signs}
 \textbf{[Theorem~8.5]} Let $f$ be bounded and measurable, and continuous at almost every point for the law of $G$. Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
 \[
  \mathbb E\,p_N^\mu(f)\longrightarrow\mathscr P_f(\alpha),\qquad\mathbb E\big(p^\mu_N(f)-\mathscr P_f(\alpha)\big)^2\longrightarrow0,
@@ -3423,6 +3583,7 @@ Take $g\in C_c^\infty(\mathbb R)$ with $|g|\le K$ and $\mathbb E|f(G)-g(G)|\le\d
         SpinGlasses.exists_patternField_eq_int_mul,
         SpinGlasses.not_tendsto_integral_perceptronFreeEnergy_rademacher_indicator_rat}
   \leanok
+\litsource{OpenAI 2026, Remark~8.6}
 \textbf{[Remark~8.6]} Let $f=\mathbf 1_{\mathbb Q}$ and $M_N=N$, and let the entries of the patterns be independent uniform signs. Then $\mathbb E\,p_N(f)$ does not converge.
 \end{lemma}
 \begin{proof}
@@ -3458,6 +3619,7 @@ In this section $f$ is measurable, and $f(G)$ and $e^{f(G)}$ are integrable for 
         SpinGlasses.abs_stepPathRecursion_sub_le_of_abs_le}
   \leanok
   \uses{def:pp:step-path, thm:pp:gaussian-step}
+\litsource{(1)--(3) OpenAI 2026, proof of Theorem~8.3, (8.8)--(8.11); (4) OpenAI 2026, (8.2)}
 Let $q$ be a step path with values in $[0,1]$.
 \begin{enumerate}
 \item $\mathbb Ef(G)\le V_f(q)\le\log\mathbb E\,e^{f(G)}$, and $V_f(q)$ is nondecreasing in $f$.
@@ -3483,6 +3645,7 @@ The first one follows from the tangent of the exponential function, and the seco
         SpinGlasses.stepPathRecursion_le_of_forall_integral_le_of_integrable}
   \leanok
   \uses{lem:pp:integrable-recursion, lem:pp:truncation, thm:pp:path-order}
+\litsource{OpenAI 2026, Theorem~8.3, (8.6)}
 \textbf{[Theorem~8.3, (8.6)]} Let $f_{J,K}=\min(K,\max(-J,f))$.
 \begin{enumerate}
 \item $V_f=\lim_{J\to\infty}\lim_{K\to\infty}V_{f_{J,K}}$, uniformly over the step paths with values in $[0,1]$.
@@ -3502,6 +3665,7 @@ The two bounds in Lemma~\ref{lem:pp:integrable-recursion} do not depend on the p
         MeasureTheory.tendsto_integral_exp_sub_exp_min_atTop,
         MeasureTheory.Integrable.tendsto_integral_indicator_lt_atTop}
   \leanok
+\litsource{OpenAI 2026, (8.8) and (8.9)}
 \textbf{[(8.8) and (8.9)]} Let $P$ be a probability measure on a measurable space, and let $f$ be a measurable function.
 \begin{enumerate}
 \item If $f$ and $e^f$ are integrable, then $0\le\log\int e^{\max(f,-J)}dP-\log\int e^f\,dP\le\int(-J-f)^+dP$ for every real $J$.
@@ -3532,6 +3696,8 @@ If $\nu$ is a point mass, or if $u_\theta$ does not depend on $\theta$, this is 
         SpinGlasses.integral_monotonePathRecursion_le_of_forall_node}
   \leanok
   \uses{def:pp:functionals, thm:pp:monotone-formula}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1, for Ising spins; for one function OpenAI 2026,
+(2.9)}
 Let
 \[
  \mathscr P_{\nu,u}(\alpha)=\inf_q\Big(\alpha\int V_{u_\theta}(q)\,\nu(d\theta)+S(q)\Big),
@@ -3547,6 +3713,8 @@ over all step paths $q$ with $q_k\le1$. If $u_\theta=f$ for all $\theta$, then $
         SpinGlasses.tendsto_integral_log_integral_exp_typedField_comp}
   \leanok
   \uses{def:pp:random-value, prop:pp:upper-bound}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1, for Ising spins; for one function OpenAI 2026,
+Proposition~5.1}
 Let $u$ be bounded and jointly measurable, let $\alpha\ge0$ and $M_N/N\to\alpha$. Then $\limsup_N\mathbb E\,p_N(u)\le\mathscr P_{\nu,u}(\alpha)$.
 \end{theorem}
 \begin{proof}
@@ -3568,6 +3736,7 @@ The proof of Proposition~\ref{prop:pp:upper-bound} uses only three properties of
         MeasureTheory.ProbabilityMeasure.exists_tendsto_ultrafilter_of_measure_eq_one}
   \leanok
   \uses{prop:pp:restored-covariance, thm:pp:finite-gg, lem:pp:array-compactness}
+\litsource{For one function OpenAI 2026, Proposition~6.2; compare Fu and Sohn 2026, arXiv:2610.00154, Lemma~3.6}
 Let $\Theta$ be finite, and let every $u_t$ be twice continuously differentiable with compact support. Consider perceptrons with $N_i\to\infty$ spins and with given types $\tau_i(1),\dots,\tau_i(M_i)$, and suppose that $N_i^{-1}\#\{b\le M_i:\tau_i(b)=t\}\to\alpha_t$ for every $t$. The value $\alpha_t=0$ is allowed. Add the perturbation with $s_i\to\infty$ and $M_i/s_i^4\to0$. There are measurable sets $S_i$ of parameters whose probability tends to $1$, with the following property for all parameters that lie eventually in $S_i$. Along every ultrafilter the laws of the arrays
 \[
  R_{kl},\qquad B_{kl}=\frac1N\sum_bu'_{\tau(b)}(\sigma^k)u'_{\tau(b)}(\sigma^l),\qquad C_k=\frac1N\sum_b\big(u''_{\tau(b)}-y\,u'_{\tau(b)}\big)(\sigma^k)
@@ -3589,6 +3758,7 @@ If $\alpha_t=0$, then $B^t$ and $C^t$ are at most a constant times $N^{-1}\#\{b:
         Filter.Tendsto.atTop_of_tendsto_div,
         Filter.Tendsto.atTop_of_tendsto_natCast_div}
   \leanok
+\litsource{The strong law of large numbers; used for Theorem~\ref{thm:pp:random-lower}}
 \begin{enumerate}
 \item Let $\theta_1,\theta_2,\dots$ be independent with the law $\nu$ on a countable set. Almost surely $N_i^{-1}\#\{b\le M_i:\theta_b=t\}\to\alpha\,\nu(\{t\})$ for all $t$ and all sequences with $N_i\to\infty$ and $M_i/N_i\to\alpha\ge0$.
 \item Let $A_i\ge m$ be integrable functions on a probability space, with $m$ independent of $i$, and suppose that for almost every $x$ and every $\varepsilon>0$ we have $A_i(x)\ge P-\varepsilon$ eventually. Then $\liminf_i\mathbb E A_i\ge P$.
@@ -3609,6 +3779,8 @@ If $\alpha_t=0$, then $B^t$ and $C^t$ are at most a constant times $N^{-1}\#\{b:
         SpinGlasses.tendsto_integral_isingPatternFreeEnergy_of_contDiff}
   \leanok
   \uses{thm:pp:family-covariance, lem:pp:type-proportions, thm:pp:spin-increment-limit, thm:pp:random-upper, lem:pp:good-parameters-mean, lem:pp:growth-ray}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1, for Ising spins; for one function OpenAI 2026,
+Proposition~7.3}
 Let $\Theta$ be finite, and let every $u_t$ be three times continuously differentiable with compact support. Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then $\liminf_N\mathbb E\,p_N(u)\ge\mathscr P_{\nu,u}(\alpha)$, and hence $\mathbb E\,p_N(u)\to\mathscr P_{\nu,u}(\alpha)$.
 \end{theorem}
 \begin{proof}
@@ -3625,6 +3797,8 @@ This holds for almost every sequence of independent types with the law $\nu$, by
         SpinGlasses.exists_sizes_forall_tendsto_familyOverlapLaw_of_unique}
   \leanok
   \uses{thm:pp:random-lower, thm:pp:limiting-overlaps, cor:pp:unique-minimizer, thm:pp:overlaps-near-minimizers, thm:pp:good-increments, thm:pp:minimizer-exists, lem:pp:type-proportions, lem:pp:density-zero}
+\litsource{No source found for the perceptron; the case of one function is
+Theorem~\ref{thm:pp:limiting-overlaps}}
 Let $\Theta$ be finite, and let every $u_t$ be three times continuously differentiable with compact support. Let $\alpha\ge0$, and let $M_n$ and $s_n$ be as in Theorem~\ref{thm:pp:overlaps-near-minimizers}. Let $\theta_1,\theta_2,\dots$ be independent types with the law $\nu$, and let the parameters $y$ of the perturbation be independent of them. Let $L_n(\theta,y)$ be the overlap law of the perturbed perceptron with $n$ spins and $M_n$ patterns, where the pattern $b$ has the function $u_{\theta_b}$ and the types are fixed.
 \begin{enumerate}
 \item There are a set $J$ of sizes, whose complement has density zero, and measurable sets $S_n$ of pairs $(\theta,y)$, whose probability tends to $1$, with the following property. Let $(\theta^{(n)},y^{(n)})\in S_n$ for all large $n\in J$. Then every weak limit of $L_n(\theta^{(n)},y^{(n)})$ as $n\to\infty$ in $J$ is a Ghirlanda--Guerra overlap law, and its quantile path $p$ satisfies
@@ -3649,6 +3823,7 @@ The proofs of Theorems~\ref{thm:pp:good-increments}, \ref{thm:pp:overlaps-near-m
         SpinGlasses.isIntegrableActivation_const}
   \leanok
   \uses{def:pp:random-value, lem:pp:integrable-recursion}
+\litsource{For one function OpenAI 2026, (8.5); no source found for random functions}
 Let $\theta$ have the law $\nu$ and let $G$ be an independent standard Gaussian variable. The integrability conditions are
 \begin{equation}\label{eq:pp:random-conditions}
  \mathbb E|u_\theta(G)|<\infty,\qquad \mathbb E_G\,e^{u_\theta(G)}<\infty\ \text{ for almost every }\theta,\qquad \mathbb E_\theta\big|\log\mathbb E_G\,e^{u_\theta(G)}\big|<\infty .
@@ -3669,6 +3844,7 @@ For one function they say that $f(G)$ and $e^{f(G)}$ are integrable. Under these
         SpinGlasses.IsIntegrableActivation.exists_replacement_integrable_exp}
   \leanok
   \uses{def:pp:random-integrable, lem:pp:truncation, lem:pp:integrable-recursion, thm:pp:integrable-path, thm:pp:free-energy-l1}
+\litsource{For one function OpenAI 2026, (8.10) and (8.11); no source found for random functions}
 Let $u$ and $v$ satisfy~(\ref{eq:pp:random-conditions}), and let $\varphi\ge0$ be a function on $\Theta\times\mathbb R$ with $\mathbb E\,\varphi_\theta(G)<\infty$. Suppose that
 \begin{align*}
  \Big|\log\int e^{v_\theta(y)}P(dy)-\log\int e^{u_\theta(y)}P(dy)\Big|&\le\int\varphi_\theta(y)\,P(dy)&&\text{for all $\theta$ and all $P$ with finite support},\\
@@ -3704,6 +3880,7 @@ By Lemma~\ref{lem:pp:integrable-recursion}(1), $|V_{u_\theta}(q)|\le\mathbb E_G|
         SpinGlasses.exists_contDiff_abs_le_integral_abs_sub_lt}
   \leanok
   \uses{lem:pp:smooth-approximation}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:random-limit}}
 Let $|u|\le B$ and $\varepsilon>0$. There are finitely many functions $\psi_0,\dots,\psi_K\in C^3_c(\mathbb R)$ with $|\psi_j|\le B$ and a measurable map $\tau:\Theta\to\{0,\dots,K\}$ such that $\mathbb E\,|u_\theta(G)-\psi_{\tau(\theta)}(G)|\le\varepsilon$.
 \end{lemma}
 \begin{proof}
@@ -3725,6 +3902,8 @@ The space $L^1$ of the Gaussian measure is separable, so there is a sequence $(\
         SpinGlasses.tendsto_integral_sq_isingPatternFreeEnergy_sub}
   \leanok
   \uses{thm:pp:random-lower, thm:pp:random-replacement, lem:pp:finite-labels, thm:pp:independent-terms}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1, for Ising spins and functions with a common
+Lipschitz constant; for one function OpenAI 2026, Theorem~8.3}
 Let $u$ be jointly measurable and satisfy~(\ref{eq:pp:random-conditions}). Let $\alpha\ge0$ and $M_N/N\to\alpha$. Then
 \[
  \mathbb E\big|p_N(u)-\mathscr P_{\nu,u}(\alpha)\big|\longrightarrow0 .
@@ -3748,6 +3927,8 @@ Use this three times: for bounded $u$ with Lemma~\ref{lem:pp:finite-labels} and 
         SpinGlasses.tendsto_integral_abs_isingPatternFreeEnergy_sub_of_abs_le}
   \leanok
   \uses{def:pp:random-integrable}
+\litsource{No source found; it compares the hypotheses of Theorem~\ref{thm:pp:random-limit} with those of Fu
+and Sohn 2026, arXiv:2610.00154, Theorem~1.1}
 Let $u$ be jointly measurable with $|u_\theta(y)|\le k(\theta)+L(\theta)|y|$, where $k$ is integrable and $L$ is square integrable for $\nu$. Then the conditions~(\ref{eq:pp:random-conditions}) hold. This includes functions $u_\theta$ with a common Lipschitz constant and an integrable value $u_\theta(0)$.
 \end{lemma}
 \begin{proof}
@@ -3766,6 +3947,7 @@ and both bounds are integrable.
         SpinGlasses.tendsto_measureReal_perceptronFreeEnergy_sub_of_integrable}
   \leanok
   \uses{thm:pp:random-limit}
+\litsource{OpenAI 2026, Theorem~8.3}
 \textbf{[Theorem~8.3]} Let $f$ be measurable with $\mathbb E|f(G)|+\mathbb E\,e^{f(G)}<\infty$, let $\alpha\ge0$ and $M_N/N\to\alpha$. Then $\mathbb E|p_N(f)-\mathscr P_f(\alpha)|\to0$. In particular $\mathbb E\,p_N(f)\to\mathscr P_f(\alpha)$, and $p_N(f)\to\mathscr P_f(\alpha)$ in probability.
 \end{theorem}
 \begin{proof}
@@ -3782,6 +3964,7 @@ This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which d
         SpinGlasses.perceptronParisiValue_le_perceptronRSFunctional_sub_log_two}
   \leanok
   \uses{thm:pp:rs-link, thm:pp:overlap-entropy, thm:pp:finite-value}
+\litsource{No source found for this form; it follows from OpenAI 2026, (2.9) and (3.12)}
 Let $r\ge0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. Then the constant paths satisfy $S(q)=\ell(r)+\frac12rq$ and
 \[
  F(\alpha,r,q)-\log2=\alpha V_f(q)+S(q).
@@ -3798,6 +3981,8 @@ The path $\rho_h$ of the constant field path $h=r$ is constant with the value $\
         SpinGlasses.exists_unique_rs_fixed_point_and_perceptronParisiValue_eq}
   \leanok
   \uses{thm:pp:rs-upper, thm:pp:limit, thm:sg-tal:perceptron-rs-fixed-point, thm:sg-tal:perceptron-rs-convergence}
+\litsource{The limit is Talagrand, Volume~I, Theorem~2.4.2, (2.75), with (2.68); no source found for the
+optimality in the variational formula}
 For every $D$ there is a number $K\ge0$ with the following property. Let $u$ have three derivatives with $|u|,|u^{(1)}|,|u^{(2)}|,|u^{(3)}|\le D$, and let $\alpha\ge0$ with $\alpha K\le1$. Then the replica-symmetric equations $q=\mathbb E\tanh^2(\sqrt rG)$, $r=\alpha\widehat r(q)$ have exactly one solution $(q,r)$, and
 \[
  \mathscr P_u(\alpha)=F(\alpha,r,q)-\log2=\alpha V_u(q)+S(q).
@@ -3824,6 +4009,7 @@ We show that the constant path $q$ is not a minimizer if $\operatorname{AT}(\alp
         ProbabilityTheory.exists_continuous_variance_tilted_gaussianReal_eq}
   \leanok
   \uses{lem:pp:continuity}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:at-instability}}
 Let $a$ be a parameter in a first-countable space. Let $U_a$ have a common Lipschitz constant and be jointly continuous in $(a,x)$, let $g_a$ have the derivative $g_a'$, bounded uniformly in $a$ and jointly continuous, and let $\delta_a$ be bounded and continuous. Let $G$ have the standard Gaussian law tilted by $e^{tU_a(x+\delta_aG)}$. Then
 \[
  \operatorname{Var}\,g_a(x+\delta_aG)=\delta_a^2\,Q(a,x),
@@ -3848,6 +4034,7 @@ Write $g_a(x+\delta_ay)=g_a(x)+\delta_aW(a,x,y)$ with $W(a,x,y)=y\int_0^1g_a'(x+
         SpinGlasses.stepPathDerivSecondMoment_succ_sub_isLittleO}
   \leanok
   \uses{lem:pp:small-noise-variance, thm:pp:recursion-derivatives, lem:pp:continuity, lem:pp:chain-mean}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:at-instability}}
 Let $f$ be twice differentiable with bounded $f'$ and $f''$, and let $f''$ be continuous. Put $M_p(x)=\mathbf E_x\,U_p''(Z_p)^2$. Let $\delta^0$ satisfy $\delta^0_p=0$. As $\delta\to\delta^0$,
 \[
  \rho_{p+1}(x)-\rho_p(x)=\delta_p^2\,\big(M_p(x)+o(1)\big),
@@ -3872,6 +4059,7 @@ By Theorem~\ref{thm:pp:recursion-derivatives}(1), $U_p'(z)=\mathbf E[U_{p+1}'(Z_
         SpinGlasses.eventually_stepPathRecursion_le_sub_update}
   \leanok
   \uses{thm:pp:second-moment-difference, thm:pp:path-variation}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:at-instability}}
 Let $f$ be as in Theorem~\ref{thm:pp:second-moment-difference}, and let $q^0$ be a sequence of values. Let $\varepsilon>0$. The following hold for all step paths $q$ near $q^0$ with the partition $\zeta$ and $q_k\le T$.
 \begin{enumerate}
 \item Let $q^0_{j+1}=q^0_{j+2}$, let $w_1=\zeta_{j+1}-\zeta_j$, $w_2=\zeta_{j+2}-\zeta_{j+1}$, $w=w_1w_2/(w_1+w_2)$ and $d=q_{j+2}-q_{j+1}$. Let $\bar q$ be the path $q$ with both values $q_{j+1},q_{j+2}$ replaced by their mean with the weights $w_1,w_2$. Then
@@ -3910,6 +4098,7 @@ The two values of $q^a$ differ by $ad$. All $q^a$ are near $q^0$ if $q$ is, beca
         SpinGlasses.isingEntropy_two_values}
   \leanok
   \uses{thm:pp:path-second-variation, thm:pp:field-variation, thm:pp:overlap-entropy}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:at-instability}}
 For $0\le a\le b$ let $(a,b)$ be the path with the value $a$ on $[0,\frac12)$ and $b$ on $[\frac12,1)$. Let $r\ge0$, $B=\mathbb E(1-\tanh^2(\sqrt rG))^2$ and $\varepsilon>0$. For all $0\le a\le b$ near $r$, the field functional and the overlap path $(\rho_1,\rho_2)$ of the field path $(a,b)$ satisfy
 \[
  \ell(a,b)\le\ell\big(\tfrac{a+b}2\big)-\tfrac14(b-a)^2\big(\tfrac14B-\varepsilon\big),\qquad
@@ -3931,6 +4120,7 @@ By Theorem~\ref{thm:pp:field-variation}, $\ell=\mathcal V_{\lambda_T,T}$ with $\
         SpinGlasses.eventually_stepPathRecursion_const_le_of_oscillation}
   \leanok
   \uses{lem:pp:two-values, thm:pp:recursion}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:at-instability}}
 Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$.
 \begin{enumerate}
 \item For $s\ne0$ the function $x\mapsto\log\mathbb Ee^{f(x+sG)}$ is twice continuously differentiable, and its first two derivatives are bounded.
@@ -3955,6 +4145,9 @@ Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$.
         SpinGlasses.mul_integral_mul_integral_le_one_of_const_minimizer}
   \leanok
   \uses{lem:pp:two-values, lem:pp:rough-smoothing, thm:pp:rs-upper, thm:pp:rs-link, thm:pp:finite-value}
+\litsource{No source found for the perceptron; compare Talagrand, Volume~II, Theorem~13.3.1, (13.35) and
+(13.36), for the SK model; the number $\operatorname{AT}$ is (3.18) of Bolthausen, Nakajima, Sun and Xu,
+arXiv:2111.02855}
 Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$; for example, $f$ is bounded or Lipschitz. Let $r\ge0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. If $\operatorname{AT}(\alpha)>1$, then
 \[
  \mathscr P_f(\alpha)<F(\alpha,r,q)-\log2=\alpha V_f(q)+S(q).
@@ -3992,6 +4185,8 @@ For the half-space, where $e^f$ is the indicator function of $[\kappa,\infty)$, 
         Real.tanh_sq_lt_mul_tanh_sub,
         ProbabilityTheory.integral_tanh_sq_lt_sq_mul_integral}
   \leanok
+\litsource{The Gaussian Poincar\'e inequality Talagrand, Volume~I, (3.157), for $F'$; no source found for (2),
+auxiliary for Theorem~\ref{thm:pp:even-instability}}
 Let $F$ be even and twice continuously differentiable with bounded $F'$ and $F''$. Then $\mathbb EF'(sG)^2\le s^2\,\mathbb EF''(sG)^2$ for every $s$. For $r>0$ we have
 \[
  \mathbb E\tanh^2(\sqrt rG)<r\,\mathbb E\big(1-\tanh^2(\sqrt rG)\big)^2 .
@@ -4023,6 +4218,7 @@ Multiply by $t^2$.
         SpinGlasses.exists_forall_const_le_and_ne_mul_oneJumpSecondMoment}
   \leanok
   \uses{thm:pp:path-variation, lem:pp:rough-smoothing, thm:pp:rs-upper, thm:pp:rs-link}
+\litsource{No source found for this form; the equation is the second one in Talagrand, Volume~I, (2.68)}
 Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$, and let $\alpha\in\mathbb R$. Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. Suppose that $\alpha V_f(c)+S(c)\le\alpha V_f(v)+S(v)$ for all constants $v\in[0,1)$.
 \begin{enumerate}
 \item If $r>0$, then $r=\alpha\,\mathbb EF_c'(\sqrt cG)^2$.
@@ -4048,6 +4244,7 @@ The number $v$ is a continuous and strictly increasing function of $\rho$. For $
         SpinGlasses.perceptronParisiValue_lt_const_log_cosh}
   \leanok
   \uses{lem:pp:even-poincare, thm:pp:at-instability, thm:pp:second-rs-equation, lem:pp:rough-smoothing}
+\litsource{No source found for the perceptron}
 Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$, and let $\alpha\ge0$.
 \begin{enumerate}
 \item Let $f$ be even. If $r>0$, $q=\mathbb E\tanh^2(\sqrt rG)$ and $r\le\alpha\,\mathbb EF_q'(\sqrt qG)^2$, then $\operatorname{AT}(\alpha)>1$.
@@ -4086,6 +4283,7 @@ be the set of solutions. For $C=[\tau,\infty)$ it is the part of the cube in an 
         SpinGlasses.tendsto_measureReal_exp_le_ncard_patternField_mem}
   \leanok
   \uses{thm:pp:limit, thm:pp:pattern-universality}
+\litsource{No source found for this form; compare Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, (18)}
 Let $f$ be measurable with $f\ge0$ on $C$, let $\alpha\ge0$ and $a>\mathscr P_f(\alpha)+\log2$.
 \begin{enumerate}
 \item If $f$ is bounded, then there is $A>0$ such that for all $N$ and all $M\ge\alpha N$ standard Gaussian patterns satisfy
@@ -4107,6 +4305,8 @@ Every solution contributes at least $1$ to $\sum_\sigma\exp\sum_af(x_a\cdot\sigm
         SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_moments}
   \leanok
   \uses{thm:pp:solution-count, thm:pp:rs-upper}
+\litsource{No source found for this form; compare Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, (18), and
+Talagrand, Volume~II, Corollary~9.6.2}
 Let $f$ be bounded and measurable with $f\ge0$ on $C$, let $\alpha,r\ge0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. If $F(\alpha,r,q)<0$, then there is $A>0$ with $\mathbb P(\Sigma_N\ne\emptyset)\le Ae^{-N/A}$ for all $N$ and all $M\ge\alpha N$. This holds for Gaussian patterns, and for the patterns in Theorem~\ref{thm:pp:solution-count}(2) if $f$ is continuous at almost every point.
 \end{corollary}
 \begin{proof}
@@ -4123,6 +4323,7 @@ For $f=0$ on $C$ and $f=-\beta$ on the complement, the corollary is a bound for 
         ProbabilityTheory.integrable_log_integral_comp_add,
         ProbabilityTheory.integral_log_integral_comp_add_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:capacity-below-first-moment}}
 Let $0<X\le K$ be a random variable with $\log X$ integrable. Then $\mathbb E\log X\le\log\mathbb EX-\operatorname{Var}X/(2K^2)$.
 Let $g:\mathbb R\to(0,K]$ be measurable with $\log g(G)$ integrable, and let $a^2+b^2=1$. Then
 \[
@@ -4150,6 +4351,7 @@ Insert $u=X$, $m=\mathbb EX$ and take the mean. For the second statement let $X=
         SpinGlasses.exists_lt_one_forall_measureReal_exists_patternField_nonneg_le}
   \leanok
   \uses{cor:pp:no-solution, lem:pp:noisy-log-mean}
+\litsource{Talagrand, Volume~II, Corollary~9.6.2, for $C=[0,\infty)$; no source found for other sets}
 Let $C$ be a Borel set with $m=\mathbb E\,G\mathbf 1_C(G)\ne0$, and let $\gamma=\mathbb P(G\in C)$. Then $0<\gamma<1$, and there are $0\le\alpha<\log2/(-\log\gamma)$ and $A>0$ such that for all $N$ and all $M\ge\alpha N$ Gaussian patterns satisfy
 \[
  \mathbb P(\Sigma_N\ne\emptyset)\le A\,e^{-N/A}.
@@ -4180,6 +4382,8 @@ The case $C=[0,\infty)$ is Corollary~9.6.2 in the second volume of Talagrand's \
 \begin{lemma}[The field term of (9.108)]\label{lem:pp:talagrand-9108}
   \lean{Real.abs_tanh_lt_abs, SpinGlasses.integral_log_cosh_sqrt_overlap_lt}
   \leanok
+\litsource{No source found; it concerns Talagrand, Volume~II, (9.108), see
+Remark~\ref{rem:pp:talagrand-misprints}}
 Let $r>0$ and $q=\mathbb E\tanh^2(\sqrt rG)$. Then $q<r$ and $\mathbb E\log\cosh(\sqrt qG)<\mathbb E\log\cosh(\sqrt rG)$.
 \end{lemma}
 \begin{proof}
@@ -4201,6 +4405,7 @@ Corollary~\ref{cor:pp:no-solution} reduces a bound of the capacity to one inequa
         SpinGlasses.exists_forall_measureReal_exists_patternField_mem_le_of_hard_of_moments}
   \leanok
   \uses{cor:pp:no-solution}
+\litsource{No source found for this form; compare Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, (18)}
 Let $C$ be a Borel set, $\alpha,r\ge0$, $q=\mathbb E\tanh^2(\sqrt rG)$ and $P(z)=\mathbb P(\sqrt qz+\sqrt{1-q}\,G\in C)$. Suppose that $\log P(G)$ is integrable and
 \[
  \mathbb E\log\big(2\cosh(\sqrt rG)\big)-\tfrac12r(1-q)+\alpha\,\mathbb E\log P(G)<0 .
@@ -4227,6 +4432,7 @@ For a rational $r$ the number $q$ is not known exactly. The next lemma fixes $q$
         SpinGlasses.concaveOn_integral_log_two_mul_cosh_sqrt_sub,
         SpinGlasses.exists_integral_tanh_sq_eq_and_le_add_max}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:certified-capacity}}
 Let $s\in\mathbb R$ and $H(r)=\mathbb E\log(2\cosh(\sqrt rG))-\frac12r(1-s)$ for $r>0$. Let $0<r_0<r_1<r_2$ with $H(r_0)<H(r_1)$ and $H(r_2)<H(r_1)$. Then there is $r\in(r_0,r_2)$ with $s=\mathbb E\tanh^2(\sqrt rG)$ and
 \[
  H(r)\le H(r_1)+\max\Big\{\frac{H(r_1)-H(r_0)}{r_1-r_0}(r_2-r_1),\ \frac{H(r_1)-H(r_2)}{r_2-r_1}(r_1-r_0)\Big\}.
@@ -4253,6 +4459,7 @@ Gaussian integration by parts gives $H'(r)=\frac12\big(s-\mathbb E\tanh^2(\sqrt 
         Inclusion.IntervalDyadicReal.gaussianQuadrature,
         Inclusion.IntervalDyadicReal.setIntegral_mem_gaussianQuadrature}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:certified-capacity}}
 Let $\varphi$ and $\Phi$ be the density and the distribution function of $G$.
 \begin{enumerate}
 \item Let $\mu$ be a measure on $\mathbb R$, let $I$ be an interval with $\mu(I)<\infty$ and $c\in I$, and let $g$ be twice differentiable on $I$ with $k\le g''\le K$ there. Let $g$ and $(z-c)^2$ be integrable on $I$. Then
@@ -4297,6 +4504,7 @@ These formulas are evaluated with dyadic interval arithmetic on the cells $(j2^{
         Inclusion.IntervalDyadicReal.integral_log_cdf_le_of_logGaussianCDFBound}
   \leanok
   \uses{lem:pp:quadrature}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:certified-capacity}}
 \begin{enumerate}
 \item For $b\ge0$ and $T\ge0$,
 \[
@@ -4337,6 +4545,8 @@ The second derivatives of the two functions are $4b^2w(1-w)$ with $w=e^{-2bz}/(1
         SpinGlasses.exists_forall_measureReal_exists_patternField_neg_nine_div_twenty_le}
   \leanok
   \uses{lem:pp:hard-constraint, lem:pp:three-values, lem:pp:two-averages}
+\litsource{No source found for this form; compare, for $\kappa=0$, Altschuler and Tikhomirov,
+arXiv:2401.15092, Theorem~2, and Huang, arXiv:2404.18902, Theorem~1.2, which is conditional}
 Let $(\kappa,\alpha)$ be one of the pairs $(0,\,0.8331)$, $(0.05,\,0.7812)$ and $(-0.45,\,1.5578)$. Let the patterns have independent entries of a law with mean $0$, variance $1$ and a finite third absolute moment, for example Gaussian entries or random signs. Then there is $A>0$, which depends only on the law and on the pair, such that for all $N$ and all $M\ge\alpha N$
 \[
  \mathbb P\big(\text{there is }\sigma\in\{-1,1\}^N\text{ with }x_a\cdot\sigma\ge\kappa\sqrt N\text{ for all }a\le M\big)\le A\,e^{-N/A}.
@@ -4376,6 +4586,7 @@ For a constant path $c$ we write $V_f(c)$ and $S(c)$, so $V_f(c)=\mathbb E\,W_{1
         ProbabilityTheory.IsGaussianProcess.integral_max_integral_mul_rpow_neg_le}
   \leanok
   \uses{thm:halfspace-mass}
+\litsource{No source found for this form; compare Talagrand, Volume~II, Lemma~9.2.2, (9.13)}
 Let $(u_t)_{t\in T}$ be a jointly measurable centered Gaussian process with unit variances, $\nu$ a probability measure on $T$, $b>0$, $0\le c<1$ and $p=(1-c)^2/1536$.
 \begin{enumerate}
 \item Let $\mathsf G$ be a probability measure on $T$ with $\mathsf G\otimes\mathsf G\{(s,t):\mathbb E\,u_su_t>c\}\le b^{12}$. Then $\mathbb E\max(b,\mathsf G(u\ge\tau))^{-p}\le2e^{2+\tau^2/2}$.
@@ -4407,6 +4618,7 @@ By Theorem~\ref{thm:halfspace-mass}, $\mathbb P(\max(b,\mathsf G(u\ge\tau))\le x
         SpinGlasses.neg_mul_le_perceptronParisiValue_of_nonpos}
   \leanok
   \uses{lem:pp:halfspace-negative-moment, thm:pp:limit}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Proposition~8.6; compare Talagrand, Volume~II, Theorem~9.2.3}
 Let $C\supseteq[\tau,\infty)$ be a Borel set, and let $\Sigma_N$ be the set of solutions for $M$ standard Gaussian patterns. Let $f\le0$ be measurable of linear growth with $f=0$ on $C$. Put $K_\tau=12288\,(2e^{2+\tau^2/2})^{1/2}$, $\theta=1/12288$ and $\varepsilon_f=\mathbb E\,(e^{f(G)}-\mathbf 1_C(G))$.
 \begin{enumerate}
 \item For all $N\ge1$ and $M$,
@@ -4441,6 +4653,7 @@ so $Z_N(\mathbf 1_C)=2^{-N}|\Sigma_N|$, and it may be zero.
   \lean{SpinGlasses.stepPathWeightRecursion, SpinGlasses.perceptronWeightParisiValue}
   \leanok
   \uses{def:pp:step-path, def:pp:functionals}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, the definition before Theorem~1.7}
 For a step path $q$ with largest value $q_k<1$ let $V_w(q)$ be the value at $0$ of the recursion with the $k$ levels of $q$ that starts from $x\mapsto\log\mathbb E\,w(x+\sqrt{1-q_k}\,G)$, and
 \[
  \mathscr P_w(\alpha)=\inf_{q_k<1}\big(\alpha V_w(q)+S(q)\big)\in[-\infty,\infty].
@@ -4454,6 +4667,7 @@ The number $\mathbb E\,w(x+\sqrt{1-q_k}\,G)$ is positive, so the recursion start
   \lean{SpinGlasses.tendsto_parisiRecursion_of_dominated}
   \leanok
   \uses{def:pp:step-path}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weight-value}}
 Let $F_i\to F$ pointwise and $h\le F_i\le g$ for measurable functions, and let the weights be in $[0,1]$. Let $s^2$ be the sum of the variances. If $h(x+sG)$, $g(x+sG)$ and $e^{g(x+sG)}$ are integrable, then the values of the recursion at $x$ for $F_i$ converge to the value for $F$.
 \end{lemma}
 \begin{proof}
@@ -4474,6 +4688,8 @@ Induction on the number of levels. By Fubini's theorem the integrability holds f
         SpinGlasses.perceptronWeightParisiValue_indicator_eq_zero}
   \leanok
   \uses{def:pp:weight-value, lem:pp:recursion-dominated, thm:pp:limit}
+\litsource{(2) Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, (16); no source found for the other parts in
+this form}
 Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ and $\alpha\ge0$.
 \begin{enumerate}
 \item If $f$ is measurable of linear growth, then $\mathscr P_{e^f}(\alpha)=\mathscr P_f(\alpha)$.
@@ -4499,6 +4715,7 @@ Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ and $\alpha\ge0$.
         ProbabilityTheory.exists_lt_one_forall_measureReal_uniformOn_le_sum_units_mul_le,
         SpinGlasses.exists_lt_one_forall_measureReal_lt_overlap_le}
   \leanok
+\litsource{Elementary; compare Fu and Sohn 2026, arXiv:2610.00154, proof of Proposition~8.6, (123)}
 For $0\le\kappa<\log2$ there is $c\in[0,1)$ with $\mathbf P_{\sigma'}(R(\sigma,\sigma')>c)\le e^{-\kappa N}$ for all $N$ and all $\sigma\in\{-1,1\}^N$.
 \end{lemma}
 \begin{proof}
@@ -4513,6 +4730,7 @@ By Markov's inequality the probability is at most $(e^{-lc}\cosh l)^N$ for every
         SpinGlasses.integral_log_max_weight_sub_le}
   \leanok
   \uses{lem:pp:halfspace-negative-moment}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, proof of Proposition~8.6, (125)--(129)}
 Let $0\le c<1$, $m=(1-c)^2/3072$ and $\kappa'>\kappa\ge0$. Suppose that $\mathbf P_{\sigma'}(R(\sigma,\sigma')>c)\le e^{-\kappa'N}$ for every $\sigma$. Let $\mathbf 1_{[\tau,\infty)}\le v\le w\le1$, $\varepsilon=\mathbb E(w-v)(G)$ and $K=2e^{2+\tau^2/2}$. Then for $N\ge1$ and all $M$
 \[
  0\le\mathbb E\log\max(e^{-\kappa N},Z_N(w))-\mathbb E\log\max(e^{-\kappa N},Z_N(v))
@@ -4533,6 +4751,7 @@ If $X<\beta$, the difference is at most $\log\frac1b\le\log\frac1b\,\beta^{2m}\m
         SpinGlasses.tendsto_integral_abs_log_max_weight_sub}
   \leanok
   \uses{thm:pp:weight-value, lem:pp:large-overlaps, lem:pp:two-levels, thm:pp:limit}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7 and Proposition~8.6, for Ising spins and closed sets}
 Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, $\alpha\ge0$, $M_N/N\to\alpha$ and $0\le\kappa<\log2$. Then
 \[
  \frac1N\log\max\big(e^{-\kappa N},Z_N(w)\big)\to\max\big(-\kappa,\mathscr P_w(\alpha)\big)\quad\text{in }L^1.
@@ -4553,6 +4772,7 @@ Let $n\to\infty$ and use Theorem~\ref{thm:pp:weight-value}(2).
         SpinGlasses.tendsto_measureReal_le_abs_log_ncard_sub}
   \leanok
   \uses{thm:pp:weight-limit}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorems~1.7 and~1.8, for closed sets}
 Let $C\supseteq[\tau,\infty)$ be a Borel set, $\alpha\ge0$ and $M_N/N\to\alpha$. With the convention $\log0=0$,
 \[
  \frac1N\log|\Sigma_N|\to\max\big(0,\log2+\mathscr P_C(\alpha)\big)\quad\text{in }L^1\text{ and in probability}.
@@ -4573,6 +4793,7 @@ The number $|\Sigma_N|$ is $0$ or at least $1$, so in both cases $\log|\Sigma_N|
         SpinGlasses.exists_threshold_patternField_mem}
   \leanok
   \uses{thm:pp:hard-count, thm:pp:weight-value, thm:pp:soft-hard}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.8, (19)--(21), for closed sets}
 Let $C\supseteq[\tau,\infty)$ be a Borel set with $\gamma(C)<1$, where $\gamma$ is the standard Gaussian law. There is a number $\alpha_c$ with $0<\alpha_c\le\log2/(-\log\gamma(C))$ such that $\mathscr P_C>-\log2$ on $[0,\alpha_c)$ and $\mathscr P_C<-\log2$ on $(\alpha_c,\infty)$. Moreover:
 \begin{enumerate}
 \item If $M_N/N\to\alpha<\alpha_c$, then $\mathbb P(\Sigma_N\ne\emptyset)\to1$.
@@ -4600,6 +4821,7 @@ Let $\alpha_c$ be the supremum of the $\alpha\ge0$ with $\mathscr P_C(\alpha)>-\
         SpinGlasses.exists_threshold_patternField_mem_of_Iic}
   \leanok
   \uses{thm:pp:hard-count, thm:pp:hard-threshold, thm:pp:weight-limit}
+\litsource{No source found; elementary symmetry}
 For a function $w$ let $\check w(y)=w(-y)$.
 \begin{enumerate}
 \item $\mathscr P_{\check w}(\alpha)=\mathscr P_w(\alpha)$ for every $w$ and every $\alpha$. In particular $\mathscr P_{-C}=\mathscr P_C$.
@@ -4630,6 +4852,8 @@ For a function $w$ let $\check w(y)=w(-y)$.
         MeasureTheory.tendsto_measureReal_notMem_Icc_exp}
   \leanok
   \uses{thm:pp:hard-count, thm:pp:soft-hard, thm:pp:weight-limit}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, for closed sets; compare Talagrand, Volume~II,
+Theorem~9.6.1; no source found for the explicit constant}
 Let $C\supseteq[\tau,\infty)$ be a Borel set, $\alpha\ge0$ and $6144(3+\tau^2/2)\alpha<\frac1{112}$. Then $\ell_C=\mathscr P_C(\alpha)$ is a real number in $[-6144(3+\tau^2/2)\alpha,0]$. For $M_N/N\to\alpha$
 \[
  \frac1N\log\max\big(e^{-N/112},2^{-N}|\Sigma_N|\big)\to\ell_C,\qquad \frac1N\log|\Sigma_N|\to\log2+\ell_C\qquad\text{in }L^1,
@@ -4650,6 +4874,7 @@ The lower bound of $\mathscr P_C(\alpha)$ is in the proof of Theorem~\ref{thm:pp
         SpinGlasses.abs_deriv_deriv_parisiRecursion_log_integral_exp_le_of_abs_le}
   \leanok
   \uses{thm:pp:recursion-derivatives}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:low-density-minimizer}}
 Let $U$ be any function of the recursion with weights in $[0,1]$ that starts from $W_v$, with $v>0$.
 \begin{enumerate}
 \item If $f$ is concave, then $|U''|\le1/v$.
@@ -4673,6 +4898,7 @@ For the density proportional to $e^{f(x+\sqrt v\xi)}$ with respect to the law of
         SpinGlasses.mul_stepPathRecursion_const_add_variance_le}
   \leanok
   \uses{lem:pp:curvature, thm:pp:path-variation, thm:pp:weight-comparison, thm:pp:rs-upper}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:low-density-minimizer}}
 Let $q$ be a step path, $c=\int_0^1q$ and $\operatorname{Var}q=\int_0^1(q-c)^2$.
 \begin{enumerate}
 \item Let $g$ be twice differentiable with bounded $g'$ and $g''$, and let $|U''|\le L$ for all functions $U$ of the recursion of $g$ with weights in $[0,1]$. Then $V_g(q)\ge V_g(c)-\frac{L^2}4\operatorname{Var}q$. This holds for any total variance $T\ge\max q$.
@@ -4711,6 +4937,7 @@ because $V_f(\tilde c)\ge V_f(c)$, $m\operatorname{Var}\tilde q\le\operatorname{
         SpinGlasses.convexOn_toReal_isingEntropy_const_sub_sq}
   \leanok
   \uses{lem:pp:curvature, thm:pp:path-variation, thm:pp:path-and-mean, thm:pp:rs-upper}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:low-density-minimizer}}
 Let $0\le T<1$. The function $S(c)-\frac14c^2$ is convex on $[0,T]$. Let $L$ bound $|U''|$ for all functions $U$ that arise from $W_{1-T}$ by one step with the weight $1$, and let $V_f(T)\ge-E$. Then $V_f(c)+\frac14(L^2+8L^2E)c^2$ is convex on $[0,T]$.
 \end{theorem}
 \begin{proof}
@@ -4735,6 +4962,8 @@ Since $U\le0$ and $U''\ge-L$, we have $(U')^2\le-2LU$. So $\rho(b)\le-2LV_f(b)\l
         SpinGlasses.exists_const_forall_add_integral_sq_sub_le_of_abs_le}
   \leanok
   \uses{thm:pp:path-and-mean, thm:pp:constant-convexity, thm:pp:soft-hard, thm:pp:monotone-formula}
+\litsource{No source found for the variational formula; compare Bolthausen, Nakajima, Sun and Xu,
+arXiv:2111.02855, Theorem~1.2, for the value of the limit}
 Let $f$ and $\alpha\ge0$ satisfy one of the two conditions:
 \begin{enumerate}
 \item $f\le0$ is concave with bounded oscillation, $f=0$ on $[\tau,\infty)$, and $2\cdot10^9(1+\tau^2)\alpha\le1$;
@@ -4757,6 +4986,7 @@ In case (1), $L=2$ by Lemma~\ref{lem:pp:curvature}, and Theorem~\ref{thm:pp:soft
   \lean{SpinGlasses.exists_const_sizes_forall_tendsto_integral_sq_overlap_sub_of_abs_le}
   \leanok
   \uses{thm:pp:low-density-minimizer, cor:pp:unique-minimizer}
+\litsource{No source found for this form; compare Talagrand, Volume~II, (9.66)}
 Let $f\in C^3(\mathbb R)$ have compact support, $|f|\le B$ and $500e^{10B}\alpha\le1$. Let $M_n$ and $s_n$ be as in Theorem~\ref{thm:pp:limiting-overlaps}, and let $c\in[0,\frac14]$ be the constant of Theorem~\ref{thm:pp:low-density-minimizer}. There are a set $J$ of sizes, whose complement has density zero, and measurable sets $S_n$ of parameters of the perturbation, whose probability tends to $1$, such that $\mathbb E\langle(R_{12}-c)^2\rangle\to0$ along $J$ for the perturbed model, for all $y_n\in S_n$.
 \end{corollary}
 \begin{proof}
@@ -4772,6 +5002,8 @@ By Theorem~\ref{thm:pp:low-density-minimizer} every minimizer is equal to $c$ al
         SpinGlasses.exists_fixed_point_tendsto_integral_abs_log_max_ncard_halfspace_sub}
   \leanok
   \uses{thm:pp:low-density-minimizer, cor:pp:hard-small-density, thm:pp:weight-value, thm:pp:rs-upper, thm:pp:second-rs-equation}
+\litsource{Talagrand, Volume~II, Theorem~9.6.1, with (9.106) and (9.108); compare Bolthausen, Nakajima, Sun
+and Xu, arXiv:2111.02855, Theorem~1.2}
 Let $2\cdot10^9(1+\tau^2)\alpha\le1$ and $M_N/N\to\alpha\ge0$. Let $\mathcal N(v)=\mathbb P(\xi\ge v)$, let $\mathcal A=\varphi/\mathcal N$ with the standard Gaussian density $\varphi$, and
 \[
  \Phi(d)=\alpha\,\mathbb E\log\mathcal N\Big(\frac{\tau-\sqrt d\,G}{\sqrt{1-d}}\Big)+S(d)\qquad(0\le d<1).
@@ -4816,7 +5048,7 @@ which is continuous on $[0,1)$. So $V$ has the derivative $-\frac12\rho(c)$ at $
 Theorem~\ref{thm:pp:cube-gardner} is a version of Theorem~9.6.1 in the second volume of Talagrand's \emph{Mean Field Models for Spin Glasses}. The two results are different in the following points.
 \begin{enumerate}
 \item The proof in the book computes the free energy with the cavity method and with estimates for spread families of configurations (Sections 9.3--9.5). The proof here uses the variational formula. Only the argument of Section~9.2 of the book is the same: a negative moment of the mass of a half-space, for one pattern after the other.
-\item The condition on the density is $K\alpha(1+\tau^2)\le1$, where $K=2\cdot10^9$. The condition of the book is $L\alpha\exp(L\tau^2)\le1$, with a constant $L$ without a value.
+\item The condition on the density is $K\alpha(1+\tau^2)\le1$, where $K=2\cdot10^9$. The condition of the book is $L\alpha\exp(L\tau^2)\le1$, with a constant $L$ without a value. For large $|\tau|$ the condition here allows larger densities, because $K(1+\tau^2)$ grows more slowly than $L\exp(L\tau^2)$. For small $|\tau|$ a comparison needs a value of $L$. Neither theorem contains the other, because the book has better error bounds, see (3) and (4).
 \item The book has the rate $L/N$ in (9.103) and an exponential inequality in (9.107), which is useful for $t$ of the order $N^{-1/2}$. Here the convergence is in $L^1$ and in probability, without a rate.
 \item The book bounds $\mathbb E\langle(R_{1,2}-q)^2\rangle$ by $L/N$ in (9.66). This is not proved here. The uniqueness of the minimizer in Theorem~\ref{thm:pp:low-density-minimizer} is the input for a convergence of the overlap without a rate.
 \item The book obtains a solution of (9.106) from a continuous map of $[0,\frac12]$ into itself, and its uniqueness from (9.66). Here the solution comes from the minimizer. The minimizer $c$ is unique, but Theorem~\ref{thm:pp:cube-gardner} does not say that the two equations have only one solution.
@@ -4837,6 +5069,7 @@ This section gives three results on the question when a constant path attains th
         SpinGlasses.IsMonotonePath.ae_eq_zero_of_even_of_curvature}
   \leanok
   \uses{thm:pp:path-and-mean, thm:pp:monotone-formula, thm:pp:even-instability}
+\litsource{No source found for the perceptron}
 Let $f$ be twice differentiable with bounded $f'$ and $f''$, let $|U''|\le L$ for all functions $U$ of the recursion of $f$ with weights in $[0,1]$, and let $\alpha\ge0$ and $\alpha L^2\le1$.
 \begin{enumerate}
 \item There is $c\in[0,1]$ with $\mathscr P_f(\alpha)=\mathcal P(c)$.
@@ -4857,6 +5090,7 @@ Let $q$ be a step path with $\max q<1$ and the mean $c$. Theorem~\ref{thm:pp:pat
         SpinGlasses.exists_const_minimizer_log_cosh_iff}
   \leanok
   \uses{thm:pp:curvature-minimizer, thm:pp:even-instability, thm:pp:recursion-derivatives}
+\litsource{No source found for the perceptron}
 Let $\alpha\ge0$ and $\beta,b\in\mathbb R$.
 \begin{enumerate}
 \item If $\alpha\beta^4\le1$, then a constant path attains the infimum for $f(x)=\log\cosh(\beta x+b)$.
@@ -4872,6 +5106,7 @@ We have $f''\ge0$ and $f''+(f')^2=\beta^2$. One step of the recursion with a wei
   \lean{SpinGlasses.exists_sizes_forall_tendsto_integral_sq_overlap_of_even_of_curvature}
   \leanok
   \uses{thm:pp:curvature-minimizer}
+\litsource{No source found for the perceptron}
 Let $f$ be even, three times continuously differentiable and of compact support, and let $K$ satisfy $f''\ge-K$, $f''+(f')^2\le K$ and $\alpha K^2<1$. Let the numbers $M_N$ of patterns stay at a bounded distance from a nondecreasing sequence with increments that tend to $\alpha$, and add to the energy the usual perturbation with a strength $s_N$ as in the convergence theorem for the overlap. Then, along a set of sizes $N$ of density one, and for parameters of the perturbation in sets whose probability tends to one, $\mathbb E\langle R_{1,2}^2\rangle\to0$.
 \end{theorem}
 \begin{proof}
@@ -4886,6 +5121,7 @@ The bounds of $f''$ and $f''+(f')^2$ pass through the recursion, so $|U''|\le K$
         ProbabilityTheory.affine_le_logMeanExp_gaussianReal}
   \leanok
   \uses{def:pp:log-mean-exp}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weight-tangent}}
 Let $T_mA(x)=m^{-1}\log\mathbb E\,e^{mA(x+sG)}$, and $T_0A(x)=\mathbb E A(x+sG)$. Let $B$ be continuously differentiable with bounded derivative, and let $A$ be measurable with linear growth. Let $m_0\ge0$, $m>0$, let $\langle\cdot\rangle$ be the mean for the law $\nu$ with density proportional to $e^{m_0B(y+sG)}$, and let $u=\langle B'\rangle$ and $w=\langle(B')^2\rangle$. Let $S$ and $R$ be integrable for this law, and suppose that $B(y')+S(y')(x'-y')+R(y')\le A(x')$ for $y'=y+sz$ and $x'=y'+(x-y)+(m-m_0)s^2u$, for all $z$. Then
 \[
  T_{m_0}B(y)+\langle S\rangle(x-y)+\langle R\rangle+(m-m_0)s^2u\Big(\langle S\rangle-\frac u2\Big)\le T_mA(x)+\frac{m_0^2}{2m}s^2(w-u^2).
@@ -4913,6 +5149,8 @@ The entropy has the bounds $\frac12m_0^2s^2u^2\le m_0d\le\frac12m_0^2s^2w$. The 
         SpinGlasses.tangent_sub_le_parisiRecursion}
   \leanok
   \uses{lem:pp:step-tangent, thm:pp:recursion-derivatives, thm:pp:path-and-mean}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:constant-criterion}; compare the
+convexity in Auffinger and Chen 2014, arXiv:1402.5132, Theorem~2}
 Let $f$ be convex and twice differentiable with bounded $f'$ and $f''$, and let $|U''|\le L$ for the recursion of $f$ with weights in $[0,1]$. Let $U_\zeta$ be the first function of the recursion with $r$ levels of the variances $\delta_p^2$ and the weights $\zeta_p$. Let $\zeta^0_p\in[0,1]$ and $\zeta_p>0$, and let $\Phi_p(y)$ be the second moment of the derivative at the level $p$ for the weights $\zeta^0$ and the starting point $y$. Then for all $x,y$
 \[
  U_\zeta(x)\ge U_{\zeta^0}(y)+U_{\zeta^0}'(y)(x-y)+\sum_{p<r}\frac{\zeta_p-\zeta_p^0}2\delta_p^2\Phi_p(y)-\sum_{p<r}\frac{(\zeta^0_p)^2}{2\zeta_p}\delta_p^4L^2 .
@@ -4936,6 +5174,8 @@ The error in Theorem~\ref{thm:pp:weight-tangent} tends to zero if the levels are
         SpinGlasses.fieldSecondMoment_of_le}
   \leanok
   \uses{def:pp:step-path}
+\litsource{No source found for the perceptron; compare Auffinger and Chen 2013, arXiv:1303.3573,
+Proposition~3, for mixed $p$-spin models}
 Let $W_v(x)=\log\mathbb E\,e^{f(x+\sqrt v\,\xi)}$ and $0\le c\le1$. The second moment of the derivative along the recursion of the constant path $c$ is
 \[
  g_c(t)=\begin{cases}\mathbb E_z\big(\mathbb E_\xi W_{1-c}'(\sqrt t\,z+\sqrt{c-t}\,\xi)\big)^2,&0\le t<c,\\[2pt]
@@ -4961,6 +5201,7 @@ with the density proportional to $\cosh(\sqrt rz+\sqrt{t-r}\,\xi)$.
         SpinGlasses.integral_fieldSecondMoment_le}
   \leanok
   \uses{thm:pp:weight-tangent, def:pp:one-jump-second-moment, def:pp:functionals}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:constant-criterion}}
 Let $f$ be convex and twice differentiable with bounded $f'$ and $f''$.
 \begin{enumerate}
 \item The function $g_c$ is nondecreasing and Lipschitz on $[0,1]$. The function $\gamma_r$ is nondecreasing and $1$-Lipschitz on $[0,\infty)$, and $\gamma_r(r)=\mathbb E\tanh^2(\sqrt rG)$.
@@ -4992,6 +5233,8 @@ The first weight can be zero. Replace it by $\varepsilon>0$ and let $\varepsilon
         SpinGlasses.perceptronParisiValue_eq_log_integral_exp_of_forall_integral_le}
   \leanok
   \uses{lem:pp:constant-tangent, thm:pp:rs-upper}
+\litsource{No source found for the perceptron; compare Jagannath and Tobasco 2015, arXiv:1504.02731,
+Proposition~1.1 and Corollary~3.6, for mixed $p$-spin models}
 Let $f$ be convex and Lipschitz. Let $\alpha\ge0$, $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. Suppose that for every $v\in[0,1)$ there is $t\ge0$ with
 \begin{equation}\label{eq:pp:constant-criterion}
  \alpha\int_c^vg_c(s)\,ds+rc+\int_r^t\gamma_r(s)\,ds\le t\,v .
@@ -5029,6 +5272,7 @@ Case (2) is the case $c=r=0$ of (1), and $\mathcal P(0)=\alpha\log\mathbb Ee^{f(
         SpinGlasses.tendsto_stepPathRecursion_two_values_sub_div_of_oscillation}
   \leanok
   \uses{def:pp:functionals, lem:pp:constant-tangent}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:constant-criterion-necessary}}
 Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$. Let $c,v\in[0,1)$ and $0<e<1$. Let $q_e$ be the monotone path that has the value $v$ on a set of measure $e$ and the value $c$ on the rest of $[0,1)$. Then
 \[
  \lim_{e\downarrow0}\frac{V_f(q_e)-V_f(c)}e=-\frac12\int_c^vg_c(s)\,ds .
@@ -5054,6 +5298,7 @@ where $g^{(e)}(s)$ is the second moment of the derivative, at the level of the m
         SpinGlasses.exists_field_of_isingEntropy_two_values_ge_of_ge}
   \leanok
   \uses{lem:pp:mass-transfer, thm:pp:rs-upper}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:constant-criterion-necessary}}
 Let $r\ge0$, $c=\mathbb E\tanh^2(\sqrt rG)$ and $v\in[0,1)$, and let $q_e$ be the path of Lemma~\ref{lem:pp:mass-transfer}. Let $b(e)\to A$ for $e\downarrow0$, and suppose that $S(q_e)\ge S(c)+e\,b(e)$ for all small $e$. Then there is $t\ge0$ with
 \[
  A\le\frac12\Big(tv-rc-\int_r^t\gamma_r(s)\,ds\Big).
@@ -5081,6 +5326,8 @@ Take a limit point $(y,t)$ of $(y_e,z_e)$ for $e\to0$. The numbers $\rho_e(y_e,z
         SpinGlasses.perceptronParisiValue_eq_log_integral_exp_iff}
   \leanok
   \uses{lem:pp:mass-transfer, lem:pp:entropy-mass-transfer, thm:pp:constant-criterion}
+\litsource{No source found for the perceptron; compare Jagannath and Tobasco 2015, arXiv:1504.02731,
+Corollary~3.7, for mixed $p$-spin models}
 Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$.
 \begin{enumerate}
 \item Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$, and let $\alpha\in\mathbb R$. If $\mathcal P(c)\le\mathcal P(q)$ for all paths $q$ with two values in $[0,1)$, then for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion}.
@@ -5153,6 +5400,7 @@ $|f(x)-f(y)|\le C(1+|x-y|)$, which fails too. So neither direction applies to th
   \lean{SpinGlasses.eq_mul_oneJumpSecondMoment_of_forall_exists_le}
   \leanok
   \uses{thm:pp:second-rs-equation, thm:pp:constant-criterion}
+\litsource{No source found for the perceptron}
 Let $f$ be measurable with $|f(x)-f(y)|\le C(1+|x-y|)$ for all $x,y$. Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$, and let $r>0$ or $\alpha\ge0$. If for every $v\in[0,1)$ there is $t\ge0$ with \eqref{eq:pp:constant-criterion}, then $r=\alpha\,g_c(c)$.
 \end{corollary}
 \begin{proof}
@@ -5171,6 +5419,7 @@ The left side is a function of $v$ that is zero at $c$ and has the derivative $\
         SpinGlasses.exists_sizes_forall_tendsto_integral_sq_overlap_sub_iff}
   \leanok
   \uses{thm:pp:limiting-overlaps, cor:pp:unique-minimizer, thm:pp:constant-criterion-necessary, cor:pp:criterion-second-equation}
+\litsource{No source found for the perceptron}
 Let $f\in C^3(\mathbb R)$ have compact support, let $\alpha\ge0$, and let $M_n$ and $s_n$ be as in Theorem~\ref{thm:pp:limiting-overlaps}. Let $c\in\mathbb R$.
 \begin{enumerate}
 \item Let $A$ be a set of sizes that does not have density zero. Let $S_n$ be sets of parameters whose probability is at least $\varepsilon>0$ for large $n\in A$. Suppose that $\mathbb E\langle(R_{12}-c)^2\rangle\to0$ along $A$ for the perturbed model, for all $y_n\in S_n$. Then $0\le c<1$ and $\mathscr P_f(\alpha)=\alpha V_f(c)+S(c)$.
@@ -5192,6 +5441,7 @@ In (1) and (2) the minimizer need not be unique. In all parts $f$ is not convex,
   \lean{SpinGlasses.exists_forall_tfae_tendsto_integral_sq_overlap_sub}
   \leanok
   \uses{thm:pp:overlap-constant-converse, thm:pp:low-density-minimizer, cor:pp:criterion-second-equation}
+\litsource{No source found for the perceptron}
 For every $D$ there is $K\ge0$ such that the following holds. Let $f\in C^3(\mathbb R)$ have compact support, with $|f|,|f'|,|f''|,|f^{(3)}|\le D$, and let $\alpha\ge0$ with $\alpha K\le1$. Let $M_n$ and $s_n$ be as in Theorem~\ref{thm:pp:limiting-overlaps}. Let $r\ge0$ and $c=\mathbb E\tanh^2(\sqrt rG)$. The following statements are equivalent.
 \begin{enumerate}
 \item $r=\alpha g_c(c)$.
@@ -5217,6 +5467,7 @@ Theorem~\ref{thm:pp:constant-criterion} needs a convex $f$, the uniqueness of th
         SpinGlasses.perceptronParisiValue_le_div_mul_log_integral_exp_mul}
   \leanok
   \uses{def:pp:functionals, thm:pp:weight-comparison}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:almeida-thouless-counterexample}}
 Let $f$ be measurable with at most linear growth, $\alpha\ge0$ and $0<m<1$. Then
 \[
  \mathscr P_f(\alpha)\le\frac\alpha m\log\mathbb E\,e^{mf(G)}+\frac{1-m}m\log2 .
@@ -5231,6 +5482,7 @@ Let $q=0$ on $[0,m)$ and $q=1$ on $[m,1)$. The recursion has one level with the 
   \lean{eventually_lt_of_lowerSemicontinuousWithinAt,
         IsCompact.exists_first_tie}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:first-constant-tie}}
 Let $K$ be a compact set, $x_0\in K$, and let $F_t$, $t\in[a,b]$, be functions on $K$ with values in a linear order. Let $(t,x)\mapsto F_t(x)$ be lower semicontinuous, and let $t\mapsto F_t(x)$ be continuous for every $x\in K$. Suppose that $x_0$ minimizes $F_a$ and does not minimize $F_b$, and that there is one neighbourhood of $x_0$ in $K$ on which $x_0$ minimizes $F_t$ for all $t\in[a,b]$. Then there is $t\in[a,b]$ such that $x_0$ minimizes $F_t$ on $K$, and $F_t(x)=F_t(x_0)$ for some $x\ne x_0$ in $K$.
 \end{lemma}
 \begin{proof}
@@ -5243,6 +5495,7 @@ Let $U$ be the open neighbourhood, and let $t$ be the infimum of the set $B$ of 
         SpinGlasses.eventually_sub_le_stepPathRecursion_const_of_oscillation}
   \leanok
   \uses{def:pp:functionals}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:first-constant-tie}}
 Let $f$ be even and measurable with $|f(x)-f(y)|\le C(1+|x-y|)$, and let $F(x)=\log\mathbb E\,e^{f(x+G)}$. For every $\varepsilon>0$ and all small $s\ge0$, $V_f(s)\ge V_f(0)-s^2\big(\tfrac14F''(0)^2+\varepsilon\big)$.
 \end{lemma}
 \begin{proof}
@@ -5254,6 +5507,7 @@ The derivative of $s\mapsto V_f(s)$ is $-\frac12g(s)$, where $g(s)$ is the secon
   \lean{SpinGlasses.exists_density_const_zero_le_and_lt_const_of_even}
   \leanok
   \uses{lem:pp:first-tie, lem:pp:small-constant-even, thm:pp:even-instability}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:almeida-thouless-counterexample}}
 Let $f$ and $F$ be as in Lemma~\ref{lem:pp:small-constant-even}. For a constant $c$ let $\mathcal P_\alpha(c)=\alpha V_f(c)+S(c)$. Let $\alpha_0>0$ with $\alpha_0F''(0)^2<1$ and $\mathscr P_f(\alpha_0)<\mathcal P_{\alpha_0}(0)$. Then there is $\alpha\in(0,\alpha_0]$ such that $\mathcal P_\alpha(0)\le\mathcal P_\alpha(c)$ and $\mathscr P_f(\alpha)<\mathcal P_\alpha(c)$ for every $c\in[0,1]$.
 \end{theorem}
 \begin{proof}
@@ -5272,6 +5526,8 @@ The lemma gives $\alpha\in[0,\alpha_0]$ and $c\ne0$ with $\mathcal P_\alpha(c)=\
         SpinGlasses.exists_convex_almeidaThouless_le_and_lt_const}
   \leanok
   \uses{lem:pp:frozen-path, thm:pp:first-constant-tie}
+\litsource{No source found for the perceptron; compare Mourrat and Schertzer 2026, arXiv:2602.04383,
+Theorem~1, for mixed $p$-spin models}
 For every $\varepsilon>0$ there are a smooth, convex and even $f$ with a bounded derivative and $\alpha>0$ with the following properties. The pair $(c,r)=(0,0)$ solves the replica-symmetric equations, and its number $\mathrm{AT}$ is at most $\varepsilon$. The constant path $0$ is the best constant path: $\mathcal P_\alpha(0)\le\mathcal P_\alpha(c)$ for all $c\in[0,1]$. No constant path is a minimizer.
 \end{theorem}
 \begin{proof}
@@ -5302,6 +5558,8 @@ A monotone path $q$ is the quantile function of a law $\mu$ on $[0,T]$. This sec
         SpinGlasses.abs_parisiRecursion_sub_weight_le}
   \leanok
   \uses{def:pp:log-mean-exp, def:sg:parisi-functional}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weight-convexity}; compare
+Talagrand, Volume~II, Theorem~14.11.2, (14.402), for mixed $p$-spin models}
 Let $A$ have the Lipschitz constant $K$ and let $T_mA(x)=m^{-1}\log\mathbb E\,e^{mA(x+sG)}$, $T_0A(x)=\mathbb EA(x+sG)$. Then $|T_mA(x)-T_{m'}A(x)|\le\frac12K^2s^2|m-m'|$ for $m,m'\ge0$. Let $U_\zeta$ be the first function of the recursion of $f$ with $r$ levels of the variances $\delta_p^2$ and the weights $\zeta_p$. If $f$ has the Lipschitz constant $K$ and $\zeta_p,\zeta_p'\ge0$, then
 \[
  |U_\zeta(x)-U_{\zeta'}(x)|\le\frac{K^2}2\sum_{p<r}\delta_p^2\,|\zeta_p-\zeta_p'| .
@@ -5317,6 +5575,8 @@ Let first $A$ be continuously differentiable. For $m>0$ the derivative of $T_mA(
         SpinGlasses.convexOn_parisiRecursion_weight}
   \leanok
   \uses{thm:pp:weight-tangent, lem:pp:weight-lipschitz, lem:pp:constant-tangent, lem:pp:smooth-approximation}
+\litsource{Auffinger and Chen 2014, arXiv:1402.5132, Theorem~4, for $f=\log\cosh$ and the Parisi PDE; no
+source found for this form with finitely many levels}
 Let $f:\mathbb R\to\mathbb R$ be convex and Lipschitz, and fix the variances $\delta_0^2,\dots,\delta_{r-1}^2$. Then $(\zeta,x)\mapsto U_\zeta(x)$ is a convex function on $[0,\infty)^r\times\mathbb R$. The weights need not be monotone.
 \end{theorem}
 \begin{proof}
@@ -5344,6 +5604,8 @@ Divide every level into two levels with the variance $\delta_p^2/2$ and the same
         SpinGlasses.IsMonotonePath.tendsto_parisiRecursion_measureReal_Iic}
   \leanok
   \uses{thm:pp:monotone-recursion, lem:pp:weight-lipschitz, thm:pp:partition}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:law-convexity}; compare Fu and
+Sohn 2026, arXiv:2610.00154, (55)}
 Let $f$ have the Lipschitz constant $K$.
 \begin{enumerate}
 \item Let $0=\tau_0\le\dots\le\tau_r$ and $0\le\zeta_0\le\dots\le\zeta_{r-1}\le1$. The recursion with the variances $\tau_{p+1}-\tau_p$ and the weights $\zeta_p$, started at $0$, has the value $\mathcal V_{f,\tau_r}(q)$ for the path $q(u)=\sum_{p<r}(\tau_{p+1}-\tau_p)\mathbf 1\{\zeta_p\le u\}$.
@@ -5365,6 +5627,7 @@ Let $f$ have the Lipschitz constant $K$.
         SpinGlasses.IsMonotonePath.exists_monotone_comp_field}
   \leanok
   \uses{def:pp:monotone-path, thm:pp:monotone-field}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:law-convexity}}
 \begin{enumerate}
 \item Let $\mu$ be a finite measure on a linear order, and let $q$ and $h$ be nondecreasing measurable functions with $a\le h\le b$. There is a nondecreasing $H:\mathbb R\to[a,b]$ with $\mathbb E[h\mid q]=H(q)$ almost everywhere, and $\int_{x>s}H(q)\,d\mu\le\int_{x>s}h\,d\mu$ for all $s$ for which $\{x>s\}$ is measurable.
 \item Let $q$ and $h$ be bounded monotone paths, with $h\le T'$. There is a nondecreasing $H:\mathbb R\to[0,T']$ with $\int_0^1H(q)\,q=\int_0^1h\,q$ and $\ell(H(q))\ge\ell(h)$.
@@ -5386,6 +5649,8 @@ For the inequality split $\{x>s\}$ into $\{q>q(s)\}$, where the two integrals ar
         SpinGlasses.monotonePathRecursion_add_isingEntropy_le_sum_of_map_eq}
   \leanok
   \uses{thm:pp:weight-convexity, thm:pp:path-weights, lem:pp:monotone-conditional, thm:pp:monotone-field, thm:pp:monotone-formula}
+\litsource{For the recursion compare Auffinger and Chen 2014, arXiv:1402.5132, Theorems~2 and~4; no source
+found for the entropy}
 For a monotone path $q$ let $\mu_q$ be the law of $q(U)$, with $U$ uniform on $(0,1)$. Let $q,q_1,\dots,q_n$ be monotone paths with values in $[0,T]$, and let $\mu_q=\sum_ic_i\mu_{q_i}$ with $c_i\ge0$.
 \begin{enumerate}
 \item If $f$ is convex and Lipschitz, then $\mathcal V_{f,T}(q)\le\sum_ic_i\mathcal V_{f,T}(q_i)$.
@@ -5412,6 +5677,8 @@ Under the hypotheses of Theorem~\ref{thm:pp:law-convexity}(4) the functional $\m
   \lean{SpinGlasses.parisiFunctionalOfLaw_le_sum}
   \leanok
   \uses{def:sg:parisi-functional-law, thm:pp:law-convexity}
+\litsource{Auffinger and Chen 2014, arXiv:1402.5132, Theorem~2, for mixed $p$-spin models with
+$f(x)=\log\cosh(x+h)$; no source found for general $f$, $\psi$ and $\theta$}
 Let $\psi,\theta$ be real functions on $[0,1]$, let $\psi$ be nondecreasing with $\psi(0)\ge0$, let $\theta$ be continuous, and let $f$ be convex and Lipschitz. If $\mu=\sum_ic_i\nu_i$ is a convex combination of laws on $[0,1]$, then $\mathscr P^f_{\psi,\theta}(\mu)\le\sum_ic_i\mathscr P^f_{\psi,\theta}(\nu_i)$ for the functional of Definition~\ref{def:sg:parisi-functional-law}. In particular this holds for the Parisi functional, where $f(x)=\log(2\cosh x)$.
 \end{theorem}
 \begin{proof}
@@ -5433,6 +5700,7 @@ For $f(x)=\log(2\cosh x)$ we have $f''(x)=\cosh^{-2}x\ge1/\cosh(2x)$, because $\
         ProbabilityTheory.integral_cosh_tilted_gaussianReal_le,
         ProbabilityTheory.mul_inv_cosh_le_integral_tilted_gaussianReal}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:strict-weight-convexity}}
 Let $F$ be differentiable with $|F'|\le D$, and let $\nu$ be the law on $\mathbb R$ whose density with respect to the standard Gaussian law is proportional to $e^F$.
 \begin{enumerate}
 \item If $F'$ is differentiable with a bounded derivative, and $A$ is differentiable with a bounded derivative, then $\big(\int A'\,d\nu\big)^2\le\big(1-\int F''\,d\nu\big)\operatorname{Var}_\nu(A)$.
@@ -5452,6 +5720,7 @@ Let $F$ be differentiable with $|F'|\le D$, and let $\nu$ be the law on $\mathbb
         SpinGlasses.mul_sq_le_parisiDerivSecondMoment_succ_sub}
   \leanok
   \uses{lem:pp:cramer-rao, thm:pp:recursion-derivatives, thm:pp:path-and-mean}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:strict-weight-convexity}}
 Let $U$ be the first function of the recursion of $f$ with $r$ levels of the variances $\delta_p^2$ and the weights $\zeta_p\in[0,1]$. Put $T=\sum_{p<r}\delta_p^2$ and $\kappa_T=\kappa\,e^{-(k^2/2+|k|D)T}$. Let $\Phi_p(y)$ be the second moment of the derivative at the level $p$ for the starting point $y$. Then for all $x,y$ and all $p<r$
 \[
  U''(x)\ge\frac{\kappa_T}{\cosh(kx)},\qquad \Phi_{p+1}(y)-\Phi_p(y)\ge\delta_p^2\,\frac{\kappa_T^2}{\cosh^2(ky)} .
@@ -5469,6 +5738,7 @@ Let $V$ be the function of the next level, and let $\langle\cdot\rangle$ be the 
         SpinGlasses.exists_mul_le_abs_weighted_second_moments}
   \leanok
   \uses{lem:pp:step-tangent, thm:pp:weight-tangent, lem:pp:cramer-rao, lem:pp:second-moment-growth}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:strict-law-convexity}}
 Let $a,b\ge0$ with $a+b=1$, let $\zeta,\zeta'\in(0,1]^r$ and $\bar\zeta=a\zeta+b\zeta'$. Let $\Phi_p$ be the second moments of the derivative for the weights $\bar\zeta$ and the starting point $y$, let $L$ be a bound of the second derivatives in all recursions of $f$ with weights in $[0,1]$, and
 \[
  J_i=\Phi_i\sum_{i\le p<r}(\zeta_p-\zeta_p')\delta_p^2+\sum_{p<i}(\zeta_p-\zeta_p')\delta_p^2\Phi_p,\qquad
@@ -5500,6 +5770,8 @@ Let $a,b\ge0$ with $a+b=1$, let $\zeta,\zeta'\in(0,1]^r$ and $\bar\zeta=a\zeta+b
         SpinGlasses.monotonePathRecursion_lt_of_map_eq}
   \leanok
   \uses{thm:pp:strict-weight-convexity, lem:pp:second-moment-growth, thm:pp:path-weights, lem:pp:weight-lipschitz}
+\litsource{Auffinger and Chen 2014, arXiv:1402.5132, Theorem~4, for $f=\log\cosh$; no source found for general
+$f$}
 Let $q,p,p'$ be monotone paths with values in $[0,T]$, and let $\mu_q=a\mu_p+b\mu_{p'}$ with $a,b>0$. If $\mu_p\ne\mu_{p'}$, then $\mathcal V_{f,T}(q)<a\,\mathcal V_{f,T}(p)+b\,\mathcal V_{f,T}(p')$.
 \end{theorem}
 \begin{proof}
@@ -5518,6 +5790,8 @@ By Lemma~\ref{lem:pp:weight-lipschitz} the recursion changes by at most $\frac12
         SpinGlasses.exists_isMonotonePath_eq_perceptronParisiValue_and_forall_ae_eq}
   \leanok
   \uses{thm:pp:strict-law-convexity, thm:pp:law-convexity, thm:pp:monotone-formula}
+\litsource{No source found for the perceptron; compare Auffinger and Chen 2014, arXiv:1402.5132, Corollary~1,
+for mixed $p$-spin models}
 \begin{enumerate}
 \item Let $V$ be a real function of the monotone paths with values in $[0,T]$ that is continuous for the convergence almost everywhere. Suppose that $V(q)<\frac12V(p)+\frac12V(p')$ whenever $\mu_q=\frac12\mu_p+\frac12\mu_{p'}$ and $\mu_p\ne\mu_{p'}$. If $\inf_q(V(q)+S(q))$ is finite, then it is attained, and two minimizers are equal almost everywhere.
 \item Let $\alpha>0$, and let $f$ be as in this section. Then the variational formula $\mathscr P_f(\alpha)=\inf_q(\alpha\mathcal V_{f,1}(q)+S(q))$ has exactly one minimizer, up to null sets.
@@ -5580,6 +5854,7 @@ which we extend to a continuous function on $\mathbb R$. A \emph{minimizer} is a
         ProbabilityTheory.HasGaussianLaw.integral_cos_and_integral_sin,
         ProbabilityTheory.HasGaussianLaw.integral_cos_mul_cos_and_integral_sin_mul_sin}
   \leanok
+\litsource{Standard computations; used for Theorem~\ref{thm:pp:weak-concentration}}
 The law of a jointly Gaussian pair is determined by the means, the variances and the covariance. If $X,Y$ are jointly Gaussian with mean $0$, variance $1$ and covariance $r$, then
 \[
  \mathbb E\sin X\sin Y=e^{-1}\sinh r,\qquad\mathbb E\cos X\cos Y=e^{-1}\cosh r .
@@ -5596,6 +5871,7 @@ The characteristic function of a Gaussian pair is a function of these five numbe
         ProbabilityTheory.abs_integral_integral_tilted_mul_sub_le,
         ProbabilityTheory.abs_integral_tilted_mul_sub_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
 Let $\mu$ be a probability measure, and let $Y_s$ be random variables with $|Y_s|\le B$, where $s$ has a law $\rho$. Let $v=\int\operatorname{Var}_\mu(Y_s)\,\rho(ds)$ and $m=\int\mathbb E_\mu Y_s\,\rho(ds)$. For all real $t$
 \[
  \Big|\int\log\mathbb E_\mu e^{tY_s}\,\rho(ds)-tm-\frac{t^2}2v\Big|\le\frac{B^3}3|t|^3,\qquad
@@ -5615,6 +5891,7 @@ The third derivative of $t\mapsto\log\mathbb E_\mu e^{tY_s}$ is the third cumula
         SpinGlasses.iInf_isMonotonePath_eq_randomPerceptronParisiValue_of_finite}
   \leanok
   \uses{thm:pp:minimizer-exists, def:pp:random-value, thm:pp:monotone-formula}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
 Let $V$ and $\kappa$ be real functions of the monotone paths with values in $[0,T]$ that are continuous for the convergence almost everywhere. Let $P_0=\inf_p(V(p)+S(p))$ be finite. Let $s_i>0$ with $s_i\to0$, and let $W_i$ satisfy $|W_i(p)-V(p)-c_i-s_i\kappa(p)|\le r_i$ for all $p$, where $r_i/s_i\to0$. Let $P_i=\inf_p(W_i(p)+S(p))$ be finite. Then $V+S$ has a minimizer $p_0$ with the least value of $\kappa$ among all minimizers, and
 \[
  \frac{P_i-P_0-c_i}{s_i}\to\kappa(p_0).
@@ -5634,6 +5911,7 @@ The minimizers form a compact set, so $p_0$ exists. The value at $p_0$ gives $P_
         SpinGlasses.exists_isMinimizer_tendsto_randomPerceptronParisiValue_sub_div}
   \leanok
   \uses{lem:pp:averaged-cumulants, lem:pp:gaussian-trigonometric, thm:pp:minimum-perturbation, thm:pp:fresh-pattern}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
 Let $u$ be measurable with $|u|\le B$, and let $K$ be its function \eqref{eq:pp:weak-kernel}. For every monotone path $p$ with values in $[0,1]$ and every real $\varepsilon$
 \[
  \Big|\mathcal V_{\varepsilon u,1}(p)-\varepsilon\,\mathbb Eu(G)-\frac{\varepsilon^2}2\Big(\mathbb E[u(G)^2]-\int_0^1K(p(r))\,dr\Big)\Big|\le\frac{B^3}3|\varepsilon|^3 .
@@ -5660,6 +5938,7 @@ For a step path the value $\mathcal V_{\varepsilon u,1}(p)$ is the mean of $\log
         SpinGlasses.exists_hasDerivAt_integral_isingPatternFreeEnergy_weak}
   \leanok
   \uses{lem:pp:averaged-cumulants, lem:pp:gaussian-trigonometric, def:pp:free-energy}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:weak-overlap}}
 Let $N\ge1$ and $|s_\theta|\le1$. The function $t\mapsto\mathbb E F_{N,M+1}(f+\varepsilon u+t\,su)$ is convex. Its derivative at $t=0$ is $(M+1)D$ with
 \[
  \Big|D-\int s_\theta\,\mathbb Eu_\theta(G)\,\nu(d\theta)-\varepsilon\Big(\int s_\theta\,\mathbb E[u_\theta(G)^2]\,\nu(d\theta)-\mathbb E\Big\langle\int s_\theta K_\theta(R_{12})\,\nu(d\theta)\Big\rangle_\varepsilon\Big)\Big|\le B^3\varepsilon^2,
@@ -5679,6 +5958,7 @@ The $M+1$ patterns have the same law. So the derivative is $M+1$ times the mean 
         SpinGlasses.exists_isMinimizer_forall_integral_eq_of_tendsto}
   \leanok
   \uses{lem:pp:weak-recursion, lem:pp:weak-derivative, thm:pp:random-limit}
+\litsource{No source found for the perceptron}
 \begin{enumerate}
 \item Among the minimizers there is a minimizer $p_0$ with the largest value of $\int\int_0^1K_\theta(p(r))\,dr\,\nu(d\theta)$, and
 \[
@@ -5710,6 +5990,7 @@ The limit is differentiable, so the derivatives at $y=1$ converge. By Lemma~\ref
         SpinGlasses.tendsto_integral_sq_overlap_sub_weak_patterns_iff}
   \leanok
   \uses{thm:pp:weak-overlap, lem:pp:gaussian-trigonometric}
+\litsource{No source found for the perceptron}
 Let $i$ and $j$ be types of positive probability with $f_i=f_j=0$. Let $u_i=\sin$, $u_j=\cos$, and $u_\theta=0$ for the other types. Let $c\in\mathbb R$.
 \begin{enumerate}
 \item Suppose that every minimizer is equal to $c$ almost everywhere. Then $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle_\varepsilon=0$. The same is true for $u_i=a\sin$ and $u_j=b\cos$ with $a,b\ne0$.
@@ -5733,6 +6014,7 @@ By Lemma~\ref{lem:pp:gaussian-trigonometric} the functions $K_i$ and $K_j$ are $
         SpinGlasses.exists_seq_tendsto_integral_sq_overlap_sub_weak_patterns}
   \leanok
   \uses{thm:pp:weak-concentration}
+\litsource{No source found for the perceptron; a consequence of Theorem~\ref{thm:pp:weak-concentration}}
 In the situation of Theorem~\ref{thm:pp:weak-concentration}(1) there are $\varepsilon_N>0$ with $\varepsilon_N\to0$ and $\mathbb E\langle(R_{12}-c)^2\rangle_{\varepsilon_N}\to0$ for $N\to\infty$. For these strengths the weak patterns change the energy by at most $(|a|+|b|)\,\varepsilon_NM_N=o(N)$. The corollary gives no rate for $\varepsilon_N$.
 \end{corollary}
 \begin{proof}
@@ -5747,6 +6029,7 @@ For each $k$ choose $\varepsilon^{(k)}\in(0,1/k)$ such that the mean is at most 
         SpinGlasses.tendsto_integral_sq_overlap_sub_weak_patterns_iff_criterion}
   \leanok
   \uses{thm:pp:weak-concentration, thm:pp:unique-minimizer, thm:pp:constant-criterion-necessary}
+\litsource{No source found for the perceptron}
 Let $g$ be a measurable function of linear growth. Let the patterns have three types with positive probabilities $\nu_0,\nu_1,\nu_2$ and the activation functions $g$, $\varepsilon v_1\sin$ and $\varepsilon v_2\cos$. Let $M_N/N\to\beta>0$ and $\alpha=\beta\nu_0$, which is the density of the patterns with the function $g$.
 \begin{enumerate}
 \item Suppose that the minimizer for $\mathscr P_g(\alpha)$ is unique almost everywhere. Then $\lim_\varepsilon\lim_N\mathbb E\langle(R_{12}-c)^2\rangle=0$ for all $v_1,v_2\in(0,1]$ if and only if $c\in[0,1]$ and the constant path $c$ is this minimizer.
@@ -5787,6 +6070,7 @@ So the large deviations of $L_N$ follow from the limits of the free energies, if
         SpinGlasses.integral_perceptronParisiValue_le}
   \leanok
   \uses{def:pp:functionals, thm:pp:recursion, lem:pp:log-mean-exp-weight, thm:pp:limit}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:pressure-differentiable}}
 Let $\nu$ be a probability measure on a finite set $I$, let $u_i$ ($i\in I$) and $F$ be measurable functions of linear growth, and let $\log\int e^{u_i(x)}\,d\nu(i)\le F(x)$ for all $x$. Then
 \[
  \int V_{u_i}(q)\,d\nu(i)\le V_F(q)\quad\text{for every step path }q\text{ with }q_k\le1,\qquad
@@ -5804,6 +6088,7 @@ For $t>0$ and a function $X$ on $I$ let $\Lambda^\nu_t(X)=t^{-1}\log\int e^{tX}d
         ConvexOn.add_sub_two_mul_le_sum,
         ConvexOn.differentiableAt_of_forall_line}
   \leanok
+\litsource{Standard facts of convex analysis; used for Theorem~\ref{thm:pp:pressure-differentiable}}
 Let $\varphi$ be a convex function on a neighbourhood of a point $x$ of a real normed space.
 \begin{enumerate}
 \item If $\varphi$ is continuous at $x$ and $\varphi(x+v)+\varphi(x-v)-2\varphi(x)=o(\|v\|)$ as $v\to0$, then $\varphi$ is Fr\'echet differentiable at $x$.
@@ -5826,6 +6111,7 @@ Let $\varphi$ be a convex function on a neighbourhood of a point $x$ of a real n
         SpinGlasses.differentiable_perceptronParisiValue_boundedContinuousFunction}
   \leanok
   \uses{lem:pp:recursion-mixture, lem:pp:second-difference, thm:pp:limit, thm:pp:function-approximation}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Proposition~7.1, for bounded Lipschitz directions}
 Let $\alpha\ge0$.
 \begin{enumerate}
 \item The map $f\mapsto\mathscr P_f(\alpha)$ is convex and nondecreasing on the measurable functions of linear growth. If $|f_n(x)|\le C(1+|x|)$ for all $n$ and $f_n\to f$ almost everywhere, then $\mathscr P_{f_n}(\alpha)\to\mathscr P_f(\alpha)$.
@@ -5858,6 +6144,8 @@ by (1). Lemma~\ref{lem:pp:second-difference}(1) gives the claim. (4) By (2) the 
         SpinGlasses.ae_eventually_perceptronFreeEnergy_le}
   \leanok
   \uses{thm:pp:pressure-differentiable, thm:pp:finite-estimates}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.1 (almost sure convergence) and Section~7.2, (102),
+for Gaussian patterns}
 For every $N$ let $x_1,\dots,x_{M_N}$ be independent with a law $\nu_N$ on $\mathbb R^N$, all on one probability space, with any dependence between different $N$. Let $M_N/N\to\alpha$.
 \begin{enumerate}
 \item If $\mathbb E\,p_N(g)\to\mathscr P_g(\alpha)$ for every bounded continuous $g$, then almost surely $p_N(g)\to\mathscr P_g(\alpha)$ for all bounded continuous $g$. The exceptional event does not depend on $g$.
@@ -5898,6 +6186,8 @@ cut off below at $-k$. For $k\ge\|g\|_\infty$ and $|d-g|<\frac1{n+1}$ on $[-n-1,
         ProbabilityTheory.isGoodRateFunction_probabilityMeasure}
   \leanok
   \uses{lem:pp:second-difference}
+\litsource{Dembo and Zeitouni, \emph{Large Deviations Techniques and Applications}, Theorems~2.3.6 and~4.6.1,
+as they are cited in Fu and Sohn 2026, arXiv:2610.00154, Section~7.2; no source found for this form}
 Let $X$ be a topological space with measurable open sets, let $V$ be a real vector space, and let $\varphi_v:X\to\mathbb R$ ($v\in V$) be linear in $v$ and induce the topology of $X$. Let $\mu_i$ be measures on $X$ and $\varepsilon_i\to0$, such that $(\mu_i)$ is exponentially tight at the speed $1/\varepsilon_i$, and let
 \[
  \varepsilon_i\log\int e^{\varphi_v/\varepsilon_i}\,d\mu_i\longrightarrow\Lambda(v)\in\mathbb R\qquad(v\in V),\qquad \Lambda(0)\le0 .
@@ -5935,6 +6225,7 @@ For finitely many functions apply the theorem in $X=\mathbb R^n$ with the linear
         SpinGlasses.coe_perceptronParisiValue_div_eq_iSup}
   \leanok
   \uses{thm:pp:pressure-differentiable, thm:pp:free-energy-almost-sure, thm:pp:gartner-ellis-test-functions, thm:pp:limit, thm:pp:pattern-universality}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.5, (13), for Ising spins and Gaussian patterns}
 Let $M_N\ge1$ and $M_N/N\to\alpha>0$. Let the patterns $x_1,\dots,x_{M_N}$ have independent entries with a law of variance $1$ and $\int e^{tx}\,d\mu(x)\le e^{ct^2/2}$ for all $t$, for example standard Gaussian entries or random signs. The patterns for different $N$ are on one probability space and may be dependent. For probability measures $\nu$ on $\mathbb R$ let
 \[
  I(\nu)=\sup_{g\in C_b(\mathbb R)}\Big(\int g\,d\nu-\frac{\mathscr P_g(\alpha)}\alpha\Big)\in[0,\infty].
@@ -5973,6 +6264,8 @@ The proofs in Section~\ref{sec:pp:low-density} use a negative moment of the mass
         MeasureTheory.integral_abs_sub_integral_pow_three_le}
   \leanok
   \uses{thm:sg-tal:convex-efron-stein}
+\litsource{The Efron--Stein method, a classical one; no source found for this form, auxiliary for
+Lemma~\ref{lem:pp:bounded-part}}
 Let $\omega=(\omega_i)$ have finitely many independent coordinates, let $\varphi$ be measurable, and let $c=(c_i)$ be a fixed point. Suppose that the change of the coordinate $i$ to $c_i$ changes $\varphi(\omega)$ by at most $D_i(\omega_i)$. Let $S^2=\sum_i\mathbb E D_i^2$.
 \begin{enumerate}
 \item If $\varphi$ and all $D_i$ are square integrable, then $\operatorname{Var}\varphi\le S^2$.
@@ -5999,6 +6292,7 @@ Finally $\mathbb E|H|^3=\operatorname{Var}|H|^{3/2}+(\mathbb E|H|^{3/2})^2$, and
         ProbabilityTheory.integrable_exp_mul_of_integrable_mul_exp_mul,
         ProbabilityTheory.sq_div_three_mul_variance_comp_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:pp:linear-form-growth}}
 Let $Y$ be a random variable on a probability space with the law $P$, let $c\in\mathbb R$, and let $Y$ and $Ye^{cY}$ be integrable. Let $Q$ have the density $e^{cY}/\mathbb E_Pe^{cY}$. Let $g:\mathbb R\to\mathbb R$ be $1$-Lipschitz with $|g(x)-g(y)|\le2r$ for all $x,y$, and let $|c|r\le1$. Then
 \[
  c\,\big(\mathbb E_QY-\mathbb E_PY\big)\ge\frac{c^2}3\operatorname{Var}_P(g(Y)).
@@ -6019,6 +6313,7 @@ Let $c\ne0$. Write the density as $e^{c(Y-y_0)}$, which defines $y_0$. Its mean 
         ProbabilityTheory.mul_sq_le_integral_log_integral_exp_dotProduct}
   \leanok
   \uses{lem:pp:tilted-mean-variance}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:halfspace-tail-bounded}}
 Let $\mathsf G$ be a probability measure on $T$ and $a:T\to\mathbb R^n$ measurable with $|a(t)|^2\le d$. Let $g_1,\dots,g_n$ be $1$-Lipschitz with $|g_i(x)-g_i(y)|\le2r$. Let $y_1,\dots,y_n$ be independent with mean $0$ and $|y_i|\le B$, and let $\mathbb Ey_i^2\ge v\ge0$ for $i$ in a set $I$. Let $\theta\ge0$, $s>0$, $sBr\le1$ and
 \[
  e^{2s\sqrt d\,B\sqrt n}\;\mathsf G\otimes\mathsf G\Big\{(t,t'):\sum_{i\in I}\big(g_i(a_i(t))-g_i(a_i(t'))\big)^2\le\theta\Big\}\le\frac12 .
@@ -6047,6 +6342,8 @@ The sum of the variances is $\frac12\langle D\rangle$, where $D=\sum_{i\in I}(g_
 \begin{lemma}[Concentration of a quasiconvex function]\label{lem:pp:quasiconvex-concentration}
   \lean{ProbabilityTheory.measureReal_le_abs_sub_integral_le_of_quasiconvexOn}
   \leanok
+\litsource{Talagrand, \emph{Publ.~Math.~IHES} 81 (1995), as it is cited in the Lean source; the paper was not
+available}
 Let $y_1,\dots,y_n$ be independent, let each $y_i$ lie in an interval of length at most $w>0$, and let $f:\mathbb R^n\to\mathbb R$ be quasiconvex and $L$-Lipschitz for the Euclidean norm. Then for $t\ge0$
 \[
  \mathbb P\big(|f(y)-\mathbb Ef(y)|\ge t\big)\le4\exp\Big(-\frac{t^2}{256\,w^2L^2}\Big).
@@ -6065,6 +6362,8 @@ For $w=1$ this is Talagrand's inequality for the convex distance, in the form wi
         ProbabilityTheory.exists_forall_measureReal_halfspace_le_exp_of_abs_le}
   \leanok
   \uses{lem:pp:linear-form-growth, lem:pp:quasiconvex-concentration}
+\litsource{No source found for this form; compare Talagrand, Volume~II, Propositions~8.5.7 and~9.9.6, for
+random signs}
 Let $\tau,R\in\mathbb R$ and $d,B,\theta,\delta>0$. There is $K\ge1$ with the following property. Let $\mathsf G$ be a probability measure on $T$, $a:T\to\mathbb R^n$ measurable, and let $g_1,\dots,g_n$ be $1$-Lipschitz functions with $|g_i(x)-g_i(y)|\le2R/\sqrt n$. Suppose that
 \[
  \mathsf G\{|a|^2>d\}\le e^{-\delta n},\qquad
@@ -6095,6 +6394,7 @@ The mean of the last integral is at most $e^{2s^2B^2d}$ by Hoeffding's lemma. So
         ProbabilityTheory.integral_exp_neg_mul_sq_sub_le_of_le_smul_volume,
         ProbabilityTheory.exists_forall_measureReal_sum_sq_sub_le_mul_card_le}
   \leanok
+\litsource{Standard exponential bounds; used for Theorem~\ref{thm:pp:factor-replacement-product}}
 Let $\sigma_1,\dots,\sigma_n$ be independent. Their laws may be different.
 \begin{enumerate}
 \item Let $f_i$ be functions with $\mathbb Ee^{f_i(\sigma_i)}\le q$ for $i$ in a set $I$. Then $\mathbb P\big(\sum_{i\in I}f_i(\sigma_i)\ge t\big)\le e^{-t}q^{|I|}$ for every $t\in\mathbb R$.
@@ -6127,6 +6427,7 @@ Let $L=\frac{|\beta|+1}{1-\rho}$ and $p=\frac12e^{-L}$, and let $\lambda$ be so 
         ProbabilityTheory.measureReal_le_measureReal_dotProduct_lt_le}
   \leanok
   \uses{thm:pp:third-moment, lem:pp:product-balls}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:halfspace-lower-tail}}
 \begin{enumerate}
 \item Let $x$ have mean $0$, variance at least $1$ and $\mathbb E|x|^3\le m$, and let $B\ge\max(1,8m)$. Let $v$ be independent of $x$ and have the law of $x$ given $|x|\le B$, with the mean $c$. Put $x'=v$ if $|x|\le B$ and $x'=x$ otherwise. Then $x'$ has the law of $x$. Moreover $|c|\le\frac14$, $\operatorname{Var}v\ge\frac12$, and the variable $z=c\,\mathbf 1\{|x|\le B\}+x\,\mathbf 1\{|x|>B\}$ has mean $0$, $\mathbb Ez^2\le1$ and $\mathbb E|z|^3\le m+1$.
 \item Let $\rho>0$. If each of $n$ independent events has probability at most $e^{-2/\rho}$, then more than $\rho n$ of them happen with probability at most $e^{-n}$.
@@ -6150,6 +6451,7 @@ Let $L=\frac{|\beta|+1}{1-\rho}$ and $p=\frac12e^{-L}$, and let $\lambda$ be so 
         ProbabilityTheory.measureReal_le_measureReal_dotProduct_lt_le_exp}
   \leanok
   \uses{lem:pp:bounded-part}
+\litsource{Standard facts on sub-Gaussian variables; used for Theorem~\ref{thm:pp:halfspace-lower-tail}}
 We say that a random variable $x$ is sub-Gaussian with the variance proxy $V$ if $\mathbb Ee^{sx}\le e^{Vs^2/2}$ for all $s\in\mathbb R$. This implies $\mathbb Ex=0$.
 \begin{enumerate}
 \item Let $x,y$ be independent and let $F(x,y)$ be sub-Gaussian with the variance proxy $V$. Then so is $\mathbb E[F(x,y)\mid x]$.
@@ -6174,6 +6476,8 @@ We say that a random variable $x$ is sub-Gaussian with the variance proxy $V$ if
         ProbabilityTheory.exists_forall_measureReal_halfspace_le_exp_of_hasSubgaussianMGF}
   \leanok
   \uses{thm:pp:halfspace-tail-bounded, lem:pp:bounded-part, lem:pp:subgaussian-fixed-part}
+\litsource{No source found for this form; compare Talagrand, Volume~II, Propositions~8.5.7 and~9.9.6, for
+random signs, and Nakajima and Sun, arXiv:2204.03469, Theorem~1.3}
 \begin{enumerate}
 \item Let $\tau,R,m\in\mathbb R$ and $d,\theta,\delta,\rho>0$. There is $K\ge1$ with the following property. Let $\mathsf G$ be a probability measure on $T$, $a:T\to\mathbb R^n$ measurable, and let $g_1,\dots,g_n$ be $1$-Lipschitz functions with $|g_i(x)-g_i(y)|\le2R/\sqrt n$. Suppose that $\mathsf G\{|a|^2>d\}\le e^{-\delta n}$, and that for every set $I$ of at least $(1-\rho)n$ coordinates
 \[
@@ -6218,6 +6522,7 @@ for $K\ge\max(3+K_1,\,16K_1^2dV,\,2K_1)$.
         ProbabilityTheory.IsGaussianProcess.le_integral_log_integral_exp}
   \leanok
   \uses{lem:pp:halfspace-negative-moment}
+\litsource{No source found for this form; compare Talagrand, Volume~II, Lemma~9.2.2}
 Let $u(t)$, $t\in T$, be a Gaussian process with mean $0$ and variance $1$. Let $0\le c<1$, $p=(1-c)^2/1536$, $0<\beta\le1$ and $\mathsf G\otimes\mathsf G\{(t,t'):\mathbb Eu(t)u(t')>c\}\le\beta^{12}$. Let $s^2/p\le\log\frac1\beta$, and let $h:\mathbb R\to[0,s^2/p]$ be measurable with $h=s^2/p$ on $[s,\infty)$. Then
 \[
  \mathbb E\log\int e^{h(u(t))}\,d\mathsf G(t)\ge\frac{s^2}{2p}-\frac3p .
@@ -6254,6 +6559,7 @@ In the proof of (8.144) in the same section, $c=\frac1N\sum_ia_i^2$ and $X=c^{-1
 \begin{lemma}[The mean of a truncated variable above a level]\label{lem:pp:truncated-tail-mean}
   \lean{MeasureTheory.setIntegral_min_le_of_tail_le}
   \leanok
+\litsource{Elementary; compare Fu and Sohn 2026, arXiv:2610.00154, (128)}
 Let $V$ be a random variable, $C,\kappa\ge0$, $0<L\le T$ and $r>1$, and let $\mathbb P(V\ge t)\le Ct^{-r}$ for $L\le t\le T$. Then
 \[
  \mathbb E\big[\min(\kappa,V)\mathbf 1\{V\ge L\}\big]\le C\,\frac r{r-1}\,L^{1-r}+\kappa\,C\,T^{-r}.
@@ -6271,6 +6577,8 @@ On $V\ge L$ we have $\min(\kappa,V)\le\min(T,V)+\kappa\mathbf 1\{V\ge T\}$. The 
   \lean{ProbabilityTheory.integrable_log_max_integral_mul_prod,
         ProbabilityTheory.integral_log_max_sub_log_max_prod_le_sum}
   \leanok
+\litsource{No source found for this form; compare Fu and Sohn 2026, arXiv:2610.00154, proof of
+Proposition~8.6, and Talagrand, Volume~II, Proposition~8.3.9}
 Let $\nu$ be a probability measure on $T$, let $y_1,\dots,y_M$ be independent random elements of any spaces, with any laws, and let $0<b\le1$. Let $g_a(t,y)$ and $g'_a(t,y)$ be measurable with values in $[0,1]$. Suppose that for every $a$ and every measurable $W:T\to[0,1]$
 \[
  \mathbb E\Big[\log\max\Big(b,\int Wg_a(\cdot,y_a)\,d\nu\Big)-\log\max\Big(b,\int Wg'_a(\cdot,y_a)\,d\nu\Big)\Big]\le K_a .
@@ -6290,6 +6598,8 @@ Replace $g_a$ by $g'_a$ for one index $a$ after the other. In each step fix the 
         ProbabilityTheory.integral_log_max_sub_log_max_le_of_tail_le}
   \leanok
   \uses{lem:pp:truncated-tail-mean}
+\litsource{No source found for this form; compare Fu and Sohn 2026, arXiv:2610.00154, proof of
+Proposition~8.6, (125) and (128)}
 Let $\nu$ be a probability measure on $T$ and let $u(t)$, $t\in T$, be a jointly measurable random field. Let $\mathbf 1_{[\tau,\infty)}\le w'\le w\le1$ and $w\le w'+\varepsilon$ be measurable. Let $0<b\le1$, $0<L\le A$, $r>1$ and $C\ge0$. Suppose that every probability measure $\mathsf G\le\nu/b$ satisfies
 \[
  \mathbb P\big(\mathsf G\{t:u(t)\ge\tau\}\le e^{-l}\big)\le Cl^{-r}\qquad\text{for }L\le l\le A .
@@ -6315,6 +6625,8 @@ If $V<L$, then $\max(b,X)\ge\max(b,U)>e^{-L}$, and the left-hand side is at most
         ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_le_of_moments}
   \leanok
   \uses{lem:pp:factor-replacement, lem:pp:factor-tail, thm:pp:halfspace-lower-tail}
+\litsource{No source found for general rows; compare Fu and Sohn 2026, arXiv:2610.00154, Proposition~8.6 and
+Talagrand, Volume~II, Proposition~9.9.7}
 Let $\tau,\kappa\in\mathbb R$ and $\eta>0$. Let $\nu$ be a probability measure on $T$ and $e^{-\kappa n}\le b\le1$. Let $W:T\to[0,1]$, and for $j=1,\dots,M$ let $\mathbf 1_{[\tau,\infty)}\le w'_j\le w_j\le1$ and $w_j\le w'_j+\varepsilon$, all measurable. Let $u_j(t)$ be jointly measurable random fields that are independent for different $j$. In each of the following cases there are $\varepsilon>0$ and $n_0$ such that for all $n\ge n_0$ and all $M$
 \[
  \mathbb E\Big[\log\max\Big(b,\int W\prod_jw_j(u_j)\,d\nu\Big)-\log\max\Big(b,\int W\prod_jw'_j(u_j)\,d\nu\Big)\Big]\le M\eta .
@@ -6344,6 +6656,7 @@ for $K\le L\le n/K$. Choose first $L\ge K$ so large that the second term is at m
   \lean{ProbabilityTheory.exists_forall_integral_log_max_sub_log_max_prod_pi_le_of_moments}
   \leanok
   \uses{thm:pp:factor-replacement-rows, lem:pp:product-balls}
+\litsource{No source found for general rows; compare Talagrand, Volume~II, Proposition~8.3.9}
 Let $s,\eta>0$, $D\ge0$ and $C,\tau,m,\kappa\in\mathbb R$. There are $\varepsilon>0$ and $n_0$ such that the following holds for all $n\ge n_0$ and all $M$. Let $\nu$ be a product measure on $\mathbb R^n$ whose factors are probability measures with densities of at most $D$ and with $\int e^{sx^2}\le C$. Let the entries of the rows $x_1,\dots,x_M\in\mathbb R^n$ be independent with mean $0$, variance $1$ and third absolute moments at most $m$. Let $e^{-\kappa n}\le b\le1$, and let $W:\mathbb R^n\to[0,1]$, $\mathbf 1_{[\tau,\infty)}\le w'_j\le w_j\le1$ and $w_j\le w'_j+\varepsilon$ be measurable. Then the bound of Theorem~\ref{thm:pp:factor-replacement-rows} holds for $u_j(\sigma)=\sigma\cdot x_j/\sqrt n$:
 \[
  \mathbb E\Big[\log\max\Big(b,\int W\prod_jw_j(u_j)\,d\nu\Big)-\log\max\Big(b,\int W\prod_jw'_j(u_j)\,d\nu\Big)\Big]\le M\eta .
@@ -6362,6 +6675,8 @@ In \emph{Mean Field Models for Spin Glasses}, Volume~II, Section~8.5, Talagrand 
   \lean{SpinGlasses.exists_forall_integral_log_max_weight_sub_le_of_moments}
   \leanok
   \uses{thm:pp:factor-replacement-rows, lem:pp:large-overlaps}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Proposition~8.6, for Gaussian patterns; no source found for
+general patterns}
 Let $\tau,m\in\mathbb R$, $0\le\kappa<\log2$ and $\eta>0$. There are $\varepsilon>0$ and $N_0$ such that the following holds for all $N\ge N_0$ and all $M$. Let the entries of the $M$ patterns be independent with mean $0$, variance $1$ and third absolute moments at most $m$. The laws of the entries may be different. If $\mathbf 1_{[\tau,\infty)}\le v\le w\le1$ and $w\le v+\varepsilon$ are measurable, then
 \[
  \mathbb E\log\max(e^{-\kappa N},Z_N(w))-\mathbb E\log\max(e^{-\kappa N},Z_N(v))\le M\eta .
@@ -6384,6 +6699,8 @@ So Theorem~\ref{thm:pp:factor-replacement-rows}(3) with $R=1$, $\delta=\kappa'-\
         SpinGlasses.tendsto_integral_abs_log_max_weight_sub_rademacher}
   \leanok
   \uses{thm:pp:weight-comparison-general, thm:pp:pattern-universality, thm:pp:weight-value}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7 and Proposition~8.6, for Gaussian patterns; no
+source found for general patterns}
 Let the entries of the patterns be independent with the law $\mu$, which has mean $0$, variance $1$ and a finite third absolute moment. Let $\mathbf 1_{[\tau,\infty)}\le w\le1$ be measurable, and continuous at almost every point for the law of $G$. Let $\alpha\ge0$, $M_N/N\to\alpha$ and $0\le\kappa<\log2$. Then
 \[
  \frac1N\log\max\big(e^{-\kappa N},Z_N(w)\big)\to\max\big(-\kappa,\mathscr P_w(\alpha)\big)\quad\text{in }L^1,
@@ -6412,6 +6729,8 @@ Let $n\to\infty$ and use $\mathscr P_{f_n}(\alpha)\to\mathscr P_w(\alpha)$ from 
         SpinGlasses.tendsto_integral_abs_log_ncard_sub_of_moments}
   \leanok
   \uses{thm:pp:weight-limit-general, thm:pp:hard-count}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.7, for Gaussian patterns; compare Talagrand,
+Volume~II, Theorem~9.9.4, for random signs and small density}
 Let the entries of the patterns be independent with the law $\mu$, which has mean $0$, variance $1$ and a finite third absolute moment. Let $C\supseteq[\tau,\infty)$ be a Borel set with $\gamma(\partial C)=0$, let $\alpha\ge0$ and $M_N/N\to\alpha$. With the convention $\log0=0$,
 \[
  \frac1N\log|\Sigma_N|\to\max\big(0,\log2+\mathscr P_C(\alpha)\big)\quad\text{in }L^1,
@@ -6432,6 +6751,8 @@ The function $\mathbf 1_C$ is continuous outside $\partial C$. So Theorem~\ref{t
         SpinGlasses.exists_threshold_patternField_mem_rademacher}
   \leanok
   \uses{thm:pp:hard-count-general, thm:pp:hard-threshold, thm:pp:pattern-universality, thm:pp:weight-reflection}
+\litsource{Fu and Sohn 2026, arXiv:2610.00154, Theorem~1.8, for Gaussian patterns; compare Nakajima and Sun,
+arXiv:2204.03469, Theorem~1.11}
 Let $\mu$ and $C$ be as in Theorem~\ref{thm:pp:hard-count-general}, or let $C\supseteq(-\infty,\tau]$ in the place of $C\supseteq[\tau,\infty)$, and let $\gamma(C)<1$. Let $\alpha_c$ be the density where $\mathscr P_C$ crosses $-\log2$, as in Theorem~\ref{thm:pp:hard-threshold}. It does not depend on $\mu$.
 \begin{enumerate}
 \item If $M_N/N\to\alpha<\alpha_c$, then $\mathbb P(\Sigma_N\ne\emptyset)\to1$.
@@ -6451,6 +6772,7 @@ The existence of $\alpha_c$ is a statement on $\mathscr P_C$ only. (1) If $\math
         SpinGlasses.exists_perceptronWeightParisiValue_eq_zero_and_not_tendsto_rademacher}
   \leanok
   \uses{thm:pp:hard-count-general, thm:pp:hard-threshold-general, lem:pp:signs-rational, thm:pp:weight-value}
+\litsource{No source found; compare OpenAI 2026, Remark~8.6}
 Let $\tau\in\mathbb R$, let $D=\{z/\sqrt N:N\in\mathbb N,\ z\in\mathbb Z\}$, and let $C=[\tau,\infty)\cup(\mathbb R\setminus D)$. Then $\gamma(C)=1$ and $\mathscr P_C(\alpha)=0$ for every $\alpha$. Let the entries of the patterns be independent uniform signs.
 \begin{enumerate}
 \item If $\alpha>0$ and $M_N/N\to\alpha$, then $\frac1N\log|\Sigma_N|$ does not converge in $L^1$ to $\max(0,\log2+\mathscr P_C(\alpha))=\log2$.
@@ -6478,6 +6800,7 @@ Theorem~\ref{thm:pp:smooth-energy-universality} replaces the entries of the patt
         norm_sub_sub_smul_sub_smul_le_of_norm_deriv_le_mul_one_add_abs,
         MeasureTheory.exists_forall_abs_log_integral_exp_sub_quadratic_le_of_moment}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:concave-energy-universality}}
 Let $\eta\ne0$ be a measure on $A$, and let $g_t(a)$, $t\in\mathbb R$, be measurable in $a$ and three times differentiable in $t$, with measurable derivatives $|g'_t|\le G$, $|g''_t|\le G^2$ and $|g^{(3)}_t|\le G^3$ for a measurable function $G$ on $A$. Suppose that every $t$ has an integrable function that dominates $(1+G^3)e^{g_r}$ for all $r$ with $|r-t|<1$. Let $\Lambda(t)=\log\int e^{g_t}\,d\eta$, and let $\langle\cdot\rangle_t$ be the Gibbs average for $g_t$.
 \begin{enumerate}
 \item $\Lambda$ is three times differentiable. With $m_1=\langle g'\rangle$, $m_2=\langle g''+g'^2\rangle$ and $m_3=\langle g^{(3)}+3g'g''+g'^3\rangle$ at $t$, the derivatives are $m_1$, $m_2-m_1^2$ and $m_3-3m_1m_2+2m_1^3$.
@@ -6506,6 +6829,8 @@ Let $\eta\ne0$ be a measure on $A$, and let $g_t(a)$, $t\in\mathbb R$, be measur
         ProbabilityTheory.exists_integral_abs_apply_pow_three_tilted_pi_le}
   \leanok
   \uses{lem:sg-tal:st-mean-mode, thm:sg-tal:convex-gaussian-concave-tilt}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:concave-energy-universality};
+compare the bound of the fourth moment in Talagrand, Volume~II, proof of Theorem~8.5.2, (8.114)}
 Let $v>0$. There is $K\ge1$, depending only on $v$, with the following properties.
 \begin{enumerate}
 \item Let $f$ be concave and differentiable on $\mathbb R$, and let $\langle\cdot\rangle$ be the average for the measure with a density proportional to $e^f$ with respect to $\mathcal N(m,v)$. Then $\langle|x|^3\rangle\le\big(K(1+|m|+|f'(0)|)\big)^3$.
@@ -6529,6 +6854,7 @@ Let $v>0$. There is $K\ge1$, depending only on $v$, with the following propertie
         ProbabilityTheory.exists_abs_integral_log_integral_exp_concave_sub_le}
   \leanok
   \uses{thm:sg:lindeberg, lem:pp:unbounded-expansion, lem:pp:concave-coordinate-moment, lem:pp:bounded-part}
+\litsource{Talagrand, Volume~II, Theorem~8.5.2, (8.107), for random signs}
 Let $v>0$. There is $K\ge0$, depending only on $v$, such that the following holds. Let $P$ and $I$ be finite sets, let $\sigma_i$, $i\in I$, be independent with laws $\mathcal N(m_i,v)$, and denote their joint law by $\gamma$. Let $u_p$, $p\in P$, be concave functions on $\mathbb R$ with $u_p\le A$ and with three derivatives that are at most $D\ge1$ in absolute value. Let $x=(x_{p,i})$ be independent with mean $0$, $\mathbb Ex_{p,i}^2\le1$ and $\mathbb E|x_{p,i}|^3\le M$, and let $y$ be a second family with the same properties and $\mathbb Ey_{p,i}^2=\mathbb Ex_{p,i}^2$. For $l\in\mathbb R$ let
 \[
  F(x)=\log\int\exp\Big(\sum_{p\in P}u_p\Big(l\sum_{i\in I}x_{p,i}\sigma_i\Big)\Big)\,d\gamma(\sigma).
@@ -6566,6 +6892,7 @@ This section shows that $\frac1n\log Z_t$ has the same limit for all laws of the
         MeasureTheory.integral_exp_mul_le_of_tail_le}
   \leanok
   \uses{lem:pp:truncated-tail-mean, lem:sg-tal:convex-uniform-exponential-lln}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:pp:truncated-concentration}}
 \begin{enumerate}
 \item Let $\theta>0$, $c\in\mathbb R$ and $\mathbb Ee^{\theta|X-c|}\le C$. Then $\mathbb Ee^{t(X-\mathbb EX)}\le\exp(4C^2\theta^{-2}t^2)$ for $|t|\le\theta/2$.
 \item Let $y_1,\dots,y_M$ be independent, $\varphi$ a bounded measurable function of them, and $\psi_1,\dots,\psi_M$ bounded measurable functions. Suppose that for every $j$ and all values of the $y_i$, $i\ne j$, the mean of $\exp(\theta|\varphi-\psi_j|)$ over $y_j$ is at most $C$, where $\psi_j$ does not depend on $y_j$. Then $\mathbb Ee^{t(\varphi-\mathbb E\varphi)}\le\exp(4MC^2\theta^{-2}t^2)$ for $|t|\le\theta/2$. For $\alpha\in\mathbb R$ and $\eta>0$ there is $c>0$, depending on $\theta,C,\alpha,\eta$, with $\mathbb P(|\varphi-\mathbb E\varphi|\ge\eta n)\le2e^{-cn}$ if $M\le\alpha n$.
@@ -6600,6 +6927,7 @@ The last claim is the exponential Markov inequality for both signs.
         ProbabilityTheory.exists_forall_measureReal_abs_log_max_prod_pi_sub_integral_le_exp_of_hasSubgaussianMGF}
   \leanok
   \uses{lem:pp:independent-subexponential, thm:sg-tal:convex-efron-stein, thm:pp:halfspace-lower-tail, lem:pp:product-balls}
+\litsource{No source found for this form; compare Talagrand, Volume~II, Proposition~8.3.6, (8.47)}
 Let $\nu$ be a probability measure on $T$, let $y_1,\dots,y_M$ be independent, let $u_j(t)=u_j(t,y_j)$ be measurable fields, $W:T\to[0,1]$, and let $w_j:\mathbb R\to[0,1]$ be measurable with $w_j=1$ on $[\tau,\infty)$. Let $e^{-\kappa n}\le b\le1$ and
 \[
  X=\log\max\Big(b,\int W\prod_{j\le M}w_j(u_j)\,d\nu\Big).
@@ -6638,6 +6966,8 @@ Choose $L$ so large that the second term is at most $\eta n/3$. For large $n$ th
         ProbabilityTheory.exists_forall_measureReal_abs_log_max_halfspaces_sub_integral_le_exp_of_hasSubgaussianMGF}
   \leanok
   \uses{thm:pp:concave-energy-universality, thm:pp:factor-replacement-product, thm:pp:truncated-concentration, lem:sg-tal:st-smooth-cutoff}
+\litsource{No source found for this form; compare Talagrand, Volume~II, Theorems~8.5.2 and~8.5.9, for random
+signs}
 Let $m,\alpha\in\mathbb R$ and $\eta>0$, and let $M\le\alpha n$. Let the entries of $x$ and of $y$ be independent with mean $0$, variance $1$ and third absolute moments at most $m$. For functions $u_j$ let $V_u(x)=\log\int\exp\big(\sum_ju_j(\sigma\cdot x_j/\sqrt n)\big)\,d\gamma$.
 \begin{enumerate}
 \item If $-L(1+|s|)\le u_j(s)\le0$ for all $s$, then $\mathbb EV_u(x)^2\le(2LM)^2$. If the $u_j\le0$ are concave with three derivatives that are at most $D$ in absolute value, then $|\mathbb EV_u(x)-\mathbb EV_u(y)|\le\eta n$ for $n\ge n_0(m,\alpha,D,\eta)$.
@@ -6683,6 +7013,8 @@ By (1), the choice $a=An$ with large $A$, and then a small $p_0$, make the error
         ProbabilityTheory.measureReal_exp_le_le_of_abs_log_max_sub_le}
   \leanok
   \uses{thm:pp:halfspace-universality, thm:sg-tal:gardner-gaussian, thm:sg-tal:st-hard-free-energy, lem:sg-tal:st-smooth-cutoff}
+\litsource{Talagrand, Volume~II, Theorem~8.3.1, (8.38), for Gaussian rows, and Section~8.5 for random signs;
+no source found for general rows}
 Let $0<\kappa_0\le\kappa\le\kappa_1$, $M\le\alpha_0N$ with $\alpha_0<2$, $\tau\ge0$ and $\varepsilon>0$. Let $(q_0,\rho_0)$ be the critical point of the replica-symmetric functional $F$ of the hard constraint for the load $M/N$ and the threshold $\tau$, without external field, and let $v=F(q_0,\rho_0)+\frac12(1+\log(2\kappa))$. Let the entries of the rows $x_1,\dots,x_M\in\mathbb R^N$ be independent with mean $0$ and variance $1$, and let $Z$ be the probability, given the rows, that a centred Gaussian vector $\sigma$ with independent coordinates of variance $\frac1{2\kappa}$ satisfies $\sigma\cdot x_k/\sqrt N\ge\tau_k$ for all $k\le M$.
 \begin{enumerate}
 \item Let the third absolute moments of the entries be at most $m$. There is $\beta_0$ such that for every $\beta\ge\beta_0$ and all large $N$ the mean of $\frac1N\log\max(e^{-\beta N},Z)$ is at least $v-\varepsilon$ if $\tau_k\le\tau$ for all $k$, and at most $v+\varepsilon$ if $\tau_k\ge\tau$ for all $k$.
@@ -6709,6 +7041,8 @@ The vector $\sqrt{2\kappa}\,\sigma$ is standard Gaussian. So $Z=Z_t(x)$ in the n
         SpinGlasses.exists_measureReal_exp_neg_le_gardnerVolume_le_exp_of_hasSubgaussianMGF}
   \leanok
   \uses{thm:pp:general-hard-constraints, thm:sg-tal:gardner-transfer, lem:sg-tal:gardner-fewer-rows, def:sg-tal:gardner}
+\litsource{Talagrand, Volume~II, Theorem~8.4.1, (8.76), for Gaussian rows, and Section~8.5 for random signs;
+no source found for general rows}
 Let $\tau\ge0$, let $\alpha(\tau)$ be the critical density and $\mathcal G$ the Gardner formula. Let the entries of the rows $x_1,\dots,x_M\in\mathbb R^N$ be independent with mean $0$ and variance $1$; their laws may differ. Let $\mathcal V$ be the proportion of the points $u$ of the unit sphere with $u\cdot x_k\ge\tau_k$ for all $k\le M$.
 \begin{enumerate}
 \item Let $\alpha_0<\alpha(\tau)$ and $\varepsilon,p>0$, and let the third absolute moments of the entries be at most $m$. For all large $N$ and $M\le\alpha_0N$, $\mathbb P(\mathcal V<e^{N(\mathcal G(M/N,\tau)-\varepsilon)})\le p$ if $\tau_k\le\tau$ for all $k$, and $\mathbb P(\mathcal V\ge e^{N(\mathcal G(M/N,\tau)+\varepsilon)})\le p$ if $\tau_k\ge\tau$ for all $k$.
@@ -6830,8 +7164,8 @@ Proposition~7.2 of the paper is the identity $S(p)=\ell(h)+\frac12\int ph$. Theo
 \end{remark}
 
 \begin{remark}[The proof of $\ell\le0$ and of the bounds]\label{rem:pp:bounds}
-The paper proves $\ell(h)\le0$ from the first variation. Here this, and the bounds $\mathbb Ef(G)\le V_f(q)\le\log\mathbb E\,e^{f(G)}$, follow from the monotonicity of $\Lambda_t$ in $t$. The lower bound
-is not in the paper.
+The paper proves $\ell(h)\le0$ from the first variation. Here this, and the bounds $\mathbb Ef(G)\le V_f(q)\le\log\mathbb E\,e^{f(G)}$, follow from the monotonicity of $\Lambda_t$ in $t$. The paper
+proves both bounds by two applications of Jensen's inequality to the cascade integral, in the proof of its Theorem~8.3.
 \end{remark}
 
 \begin{remark}[The proof of Theorem~3.5]\label{rem:pp:concavity}

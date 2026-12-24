@@ -4,6 +4,7 @@
   \lean{SimpleGraph.independentEdgeMeasure, SimpleGraph.independentEdgeMeasure_const,
         SimpleGraph.independentEdgeMeasure_singleton}
   \leanok
+\zksource{Chapter 10, Section~10.1, the generation of the edges, and Section~10.2.1, the first factor of (10.5)}
 A family of success probabilities $p_e$ on unordered pairs defines a probability law on
 simple graphs with independent edges. The mass of a finite graph is the product of
 $p_e$ over its edges and $1-p_e$ over its missing non-diagonal pairs. For constant $p_e=p$
@@ -106,6 +107,7 @@ after normalization.
   \lean{Real.abs_prod_one_sub_sub_exp_neg_sum_le,
         Real.abs_prod_one_sub_sub_exp_neg_sum_le_of_subset}
   \leanok
+\zksource{Chapter 10, Section~10.3, quantitative form of the step from (10.14) to (10.15)--(10.16)}
 For finite $S\subseteq T$, let $p_i\in[0,1]$ for $i\in S$ and $q_i\ge 0$ for $i\in T$. Then
 \[
 \left|\prod_{i\in S}(1-p_i)-\exp\left(-\sum_{i\in T}q_i\right)\right|
@@ -789,6 +791,7 @@ formalized.
         MeasureTheory.measurableSet_ncard_mem_eq}
   \leanok
   \uses{lem:inference-zk:pi-hitting}
+\litsource{No source found for this form; compare Krzakala and Zdeborov\'a, Chapter~15, Section~15.1, (15.5) (the same second-moment bound for energy levels); auxiliary for Theorem~\ref{thm:inference-zk:complexity}}
 Let $x_i\sim\mu_i$ be independent, $C=\#\{i:x_i\in A_i\}$ and $M=\sum_i\mu_i(A_i)$. Then
 $\mathbb P(|C-M|\ge t)\le M/t^2$. Along a sequence of families, if $L\to\infty$ and
 $(\log M)/L\to\sigma>0$, then $(\log C)/L\to\sigma$ in probability. For i.i.d.\ samples the number
@@ -1007,6 +1010,7 @@ second moment (15.66) of Exercise~15.2 needs the limit law of the Gibbs weights
 \label{lem:inference-zk:borel-cantelli-tails}
   \lean{MeasureTheory.ae_tendsto_zero_of_summable_measureReal}
   \leanok
+\litsource{Standard consequence of the first Borel--Cantelli lemma; no numbered source was checked; auxiliary for Theorem~\ref{thm:inference-zk:rem-free-entropy-as}}
 Let $\mu$ be a finite measure and $X_n$ functions with values in a normed group. If for every
 $\varepsilon>0$ the measures $\mu(\|X_n\|\ge\varepsilon)$ are eventually bounded by a summable
 sequence, then $X_n\to0$ almost everywhere.
@@ -1066,6 +1070,7 @@ success half without the noise on $i_0$.
 \label{lem:inference-zk:gaussian-forms-limit}
   \lean{ProbabilityTheory.tendsto_integral_dotProduct_pi_gaussianReal}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:inference-zk:pspin-rem}}
 Let $\xi$ be a vector of i.i.d.\ standard Gaussians and $a_n(r)$, $r$ in a finite set $A$, vectors
 whose Gram matrices $(a_n(r)\cdot a_n(s))_{r,s}$ tend to a positive semidefinite $S$; the dimension
 of $\xi$ may depend on $n$. Then $(a_n(r)\cdot\xi)_{r\in A}$ converges in law to $\mathcal N(0,S)$.

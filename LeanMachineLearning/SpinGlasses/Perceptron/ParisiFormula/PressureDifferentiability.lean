@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincareRademacher
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionMixture
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
@@ -184,20 +184,26 @@ theorem log_cosh_mem_measurableLinearGrowth (hg : g ∈ measurableLinearGrowth) 
   ⟨by have := hg.1; fun_prop, .trans (isBigO_top.2 ⟨1, fun x => by
     simpa using Real.abs_log_cosh_le_abs (g x)⟩) hg.2⟩
 
+/-- The mean of a function of one uniform sign. -/
+private theorem integral_uniformOn_units_int (g : ℤˣ → ℝ) :
+    ∫ u, g u ∂uniformOn (univ : Set ℤˣ) = (g 1 + g (-1)) / 2 := by
+  rw [TauCeti.Probability.integral_uniformOn_univ, sum_units_int]
+  simp [div_eq_inv_mul]
+
 /-- **The second differences of the variational value:**
 `𝒫(f + g) + 𝒫(f - g) ≤ 2 𝒫(f + log cosh g)`. -/
 theorem perceptronParisiValue_add_add_sub_le (hf : f ∈ measurableLinearGrowth)
     (hg : g ∈ measurableLinearGrowth) (hα : 0 ≤ α) :
     perceptronParisiValue (f + g) α + perceptronParisiValue (f - g) α ≤
       2 * perceptronParisiValue (fun x => f x + Real.log (Real.cosh (g x))) α := by
-  have h := integral_perceptronParisiValue_le (ν := rademacher) (α := α)
+  have h := integral_perceptronParisiValue_le (ν := uniformOn (univ : Set ℤˣ)) (α := α)
     (u := fun (ε : ℤˣ) => f + ((ε : ℤ) : ℝ) • g) (F := fun x => f x + Real.log (Real.cosh (g x)))
     (fun ε => add_mem hf (Submodule.smul_mem _ _ hg))
     (add_mem hf (log_cosh_mem_measurableLinearGrowth hg)) (fun x => ?_) hα
-  · simp only [integral_rademacher, Units.val_one, Int.cast_one, one_smul, Units.val_neg,
+  · simp only [integral_uniformOn_units_int, Units.val_one, Int.cast_one, one_smul, Units.val_neg,
       Int.cast_neg, neg_smul, ← sub_eq_add_neg] at h
     linarith
-  · simp only [integral_rademacher, Units.val_one, Int.cast_one, one_smul, Units.val_neg,
+  · simp only [integral_uniformOn_units_int, Units.val_one, Int.cast_one, one_smul, Units.val_neg,
       Int.cast_neg, neg_smul, Pi.add_apply, Pi.neg_apply, Real.exp_add, ← mul_add, mul_div_assoc,
       ← Real.cosh_eq]
     rw [Real.log_mul (Real.exp_pos _).ne' (Real.cosh_pos _).ne', Real.log_exp]

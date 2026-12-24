@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
 import LeanMachineLearning.ForMathlib.Probability.UniformSphereArea
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintSphereLimit
 
@@ -53,21 +54,17 @@ sphere. -/
 private theorem tendsto_log_ball :
     Tendsto (fun N : ℕ => Real.log (√N ^ N * (roundSphereVolume N / (N + 1))) / N) atTop
       (𝓝 c₀) := by
-  have h := tendsto_log_volume_ball (l := atTop) (n := id)
-    (E := fun N => EuclideanSpace ℝ (Fin (N + 1))) (e := fun N => EuclideanSpace.single 0 1)
-    (fun N => finrank_euclideanSpace_fin) (fun N => by simp) tendsto_id
+  have h := tendsto_log_volume_closedBall (l := atTop) (n := id)
+    (E := fun N => EuclideanSpace ℝ (Fin (N + 1))) (fun N => finrank_euclideanSpace_fin) tendsto_id
   refine EReal.tendsto_coe.1 (h.congr' ?_)
   filter_upwards [eventually_gt_atTop 0] with N hN
   have hN' : (0 : ℝ) < √N ^ N := pow_pos (Real.sqrt_pos.2 (Nat.cast_pos.2 hN)) _
-  have hpre : (fun z : EuclideanSpace ℝ (Fin (N + 1)) => ‖z‖) ⁻¹' Icc 0 1 = closedBall 0 1 := by
-    ext z
-    simp
-  have hb : volume ((fun z : EuclideanSpace ℝ (Fin (N + 1)) => ‖z‖) ⁻¹' Icc 0 1) =
+  have hb : volume (closedBall (0 : EuclideanSpace ℝ (Fin (N + 1))) 1) =
       ENNReal.ofReal (roundSphereVolume N / (N + 1)) := by
     have h1 := finrank_mul_volume_real_ball_eq_roundSphereVolume
       (E := EuclideanSpace ℝ (Fin (N + 1)))
     rw [finrank_euclideanSpace_fin, Nat.add_sub_cancel, Nat.cast_add_one] at h1
-    rw [hpre, addHaar_closedBall_eq_addHaar_ball, ← h1, mul_div_cancel_left₀ _ (by positivity),
+    rw [addHaar_closedBall_eq_addHaar_ball, ← h1, mul_div_cancel_left₀ _ (by positivity),
       ofReal_measureReal]
   have hpos : 0 < √N ^ N * (roundSphereVolume N / (N + 1)) :=
     mul_pos hN' (div_pos (roundSphereVolume_pos N) (by positivity))

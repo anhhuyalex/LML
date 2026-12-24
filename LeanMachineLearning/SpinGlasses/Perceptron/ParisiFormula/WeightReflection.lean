@@ -133,10 +133,15 @@ theorem tendsto_integral_abs_log_ncard_sub_of_Iic (hC : MeasurableSet C) (hCτ :
     tendsto_integral_abs_log_ncard_sub hC.neg (Ici_neg_subset_neg hCτ) hα hM
 
 /-- **The threshold for the existence of solutions,** if the constraint set contains a half-line
-`(-∞, τ]` and does not have full Gaussian measure. -/
+`(-∞, τ]` and does not have full Gaussian measure. It is the density where `𝒫_C` crosses
+`-log 2`. -/
 theorem exists_threshold_patternField_mem_of_Iic (hC : MeasurableSet C) (hCτ : Iic τ ⊆ C)
     (h1 : (gaussianReal 0 1).real C ≠ 1) :
     ∃ αc ∈ Ioc 0 (Real.log 2 / -Real.log ((gaussianReal 0 1).real C)),
+      ((∀ α ∈ Ico 0 αc,
+          ((-Real.log 2 : ℝ) : EReal) < perceptronWeightParisiValue (C.indicator 1) α) ∧
+        ∀ α, αc < α →
+          perceptronWeightParisiValue (C.indicator 1) α < ((-Real.log 2 : ℝ) : EReal)) ∧
       (∀ α ∈ Ico 0 αc, ∀ M : ℕ → ℕ, Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α) →
         Tendsto (fun N : ℕ => patternLaw[M N, N].real
           {x | ∃ σ : Fin N → ℤˣ, ∀ a, patternField[N, σ, x a] ∈ C}) atTop (𝓝 1)) ∧
@@ -145,7 +150,7 @@ theorem exists_threshold_patternField_mem_of_Iic (hC : MeasurableSet C) (hCτ : 
   have e : (gaussianReal 0 1).real (-C) = (gaussianReal 0 1).real C := by
     rw [← integral_indicator_one hC.neg, ← integral_indicator_one hC]
     exact integral_neg_gaussianReal (C.indicator 1)
-  simpa only [exists_patternField_mem_neg_iff, e] using
+  simpa only [exists_patternField_mem_neg_iff, perceptronWeightParisiValue_indicator_neg, e] using
     exists_threshold_patternField_mem hC.neg (Ici_neg_subset_neg hCτ) (by rwa [e])
 
 end SpinGlasses

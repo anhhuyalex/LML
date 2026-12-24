@@ -1813,6 +1813,7 @@ common. Splitting the sum over $\texttt{Fin}\,(M+1)$ into the terms $\texttt{cas
   \lean{MeasureTheory.integral_pi_mul_exp_sum_add_eq,
         MeasureTheory.integral_pi_tilted_add_eq_div}
   \leanok
+\talsource{(2.32), for an arbitrary finite measure}
 Let $\mu$ be a finite measure, $E,V:\alpha\to\mathbb R$ with $e^E$ integrable, $\iota$ a finite replica index and $Y$ any function of the
 replicas. Then
 \[
@@ -2724,6 +2725,8 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavitySpecializ
         SpinGlasses.hasDerivAt_integral_integral_pi_cavity_rotation_ibp}
   \leanok
   \uses{thm:sg-tal:perceptron-tilted-rotation-ibp-avg,lem:sg-tal:perceptron-cavity-split}
+\talsource{Section~2.3, the derivative (2.41) and the integration by parts after it, for the average
+$\nu_{t,v}$ of (2.35)}
 Fix $t,q\in[0,1]$. Let $\mu_0(\omega_0)$ be the Gibbs law of the old system at time $t$.
 The shared Gaussian block is $w=(g_M,a_M,z)$, and each replica has a fresh auxiliary pair
 $(\xi_M,\xi)$ independent of the old state. Write $S_s=\cos s\,S_{M,t}+\sin s\,\theta$ and let
@@ -2801,6 +2804,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityRotationD
         SpinGlasses.exists_hasDerivAt_cavity_rotation_abs_le_of_ae_abs_le}
   \leanok
   \uses{thm:sg-tal:perceptron-split-cavity-rotation,thm:sg-tal:perceptron-pair-holder}
+\talsource{(2.40), before the change of variables that identifies the split average with $\nu_{t,v}$}
 Keep the hypotheses and split law of Theorem~\ref{thm:sg-tal:perceptron-split-cavity-rotation},
 with uniform bounds $|\psi_r|\le M_0$, $|\psi_r'|\le M_1$, $|\psi_r''|\le M_2$, and
 $|u'|\le D$. At fixed angle $s$ let $I$ be the split average of $|f|$ and let
@@ -2868,6 +2872,8 @@ and \texttt{ForMathlib/Probability/Gibbs/ReplicaPairBound.lean}.
   \lean{SpinGlasses.integral_pi_cavity_rotation_eq_integral_cavity_extended}
   \leanok
   \uses{thm:sg-tal:perceptron-split-cavity-rotation}
+\talsource{Section~2.3, the formula (2.35), written with the old and the new variables separated as in the
+proof of (2.40)}
 Let $G$ be jointly measurable in the split disorder and replica coordinates. Assume $u$
 is measurable and bounded above. Its split cavity average, with the old and fresh disorder
 integrated against their product law, equals the full cavity average of $G$ composed with
@@ -4133,6 +4139,8 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingCavityBound.
 \begin{lemma}[The interpolation at $s=1$]\label{lem:sg-tal:perceptron-interpolation-endpoint}
   \lean{SpinGlasses.integral_interpolating_eq_integral_perceptron}
   \leanok
+\talsource{Section~2.2, the sentence after (2.21) that $\nu_1(f)=\mathrm E\langle f\rangle$ if $f$ does not
+depend on $\xi^\ell$}
 Let $q,r\in\mathbb R$, let $u:\mathbb R\to\mathbb R$ be any function, and let $\nu_s$ be the mean Gibbs average for the $s$-interpolation with $N+1$ spins and $M$ constraints. Let $\Phi$ be a function of the
 patterns $g$ and of the spins of finitely many replicas. Then
 \[
@@ -4250,7 +4258,8 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/OverlapHighMoments.lean}.
   \lean{SpinGlasses.integral_interpolating_exp_overlap_sub_sq_le}
   \leanok
   \uses{thm:sg-tal:perceptron-overlap-high-moments}
-\talsource{Section~2.5; not stated in the book}
+\litsource{No source found for the perceptron; it follows from Talagrand, Volume~I, (2.94), and is the
+analogue of the bound (1.87) there for the SK model}
 With the hypotheses of Theorem~\ref{thm:sg-tal:perceptron-overlap-high-moments}, for every $s\in[0,1]$ and every
 $c\in[0,1/200]$,
 \[
@@ -4280,6 +4289,8 @@ three bounded random variables.
         MeasureTheory.exists_forall_integral_integral_pi_tilted_eq}
   \leanok
   \uses{lem:sg-tal:perceptron-power-difference}
+\talsource{Section~2.5, (2.101)--(2.106) and the end of the induction after (2.106); (2.102) is
+Lemma~\ref{lem:sg-tal:perceptron-power-difference}}
 \begin{enumerate}
 \item Let $Q$ be a finite measure, $b,c,d\ge0$, and let $T,X,Y$ be measurable functions with
 $|T|,|X|,|Y|\le b$ and $|X-Y|\le d$ almost everywhere. Let $k\in\mathbb N$ and $A,W\in\mathbb R$ satisfy
@@ -4738,7 +4749,8 @@ chosen after $D$ and before $N,M,u,q,r$.
         MeasureTheory.measurePreserving_pi_pi_comp_perm}
   \leanok
   \uses{thm:sg-tal:perceptron-rs-fixed-point, prop:sg-tal:spin-decorr}
-\talsource{Not printed; analogue of Section~1.14, Eqs.~(1.412)--(1.414)}
+\litsource{No source found for the perceptron; the analogue of Talagrand, Volume~I, Section~1.14, (1.412), for
+the SK model}
 There are constants $K,L\ge0$ such that for every set $S$ of sites
 \[
  \mathbb E\Bigl(\Bigl\langle\prod_{i\in S}\sigma_i\Bigr\rangle-\prod_{i\in S}\langle\sigma_i\rangle\Bigr)^2
@@ -4779,7 +4791,8 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/OverlapVariances.lean}.
         ProbabilityTheory.integral_integral_sub_integral_sq_pi_count_tilted_le}
   \leanok
   \uses{thm:sg-tal:perceptron-rs-fixed-point}
-\talsource{Not printed; analogue of Section~1.14, Eqs.~(1.412)--(1.414)}
+\litsource{No source found for the perceptron; the analogue of Talagrand, Volume~I, Section~1.14, (1.413) and
+(1.414), for the SK model}
 There are constants $K,L\ge0$ such that
 \[
  \mathbb E\bigl(\langle R_{1,2}\rangle-q\bigr)^2\le\frac{L}{N+1},\qquad
@@ -4817,7 +4830,8 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/OverlapVariances.lean}.
         ProbabilityTheory.integral_integral_sub_integral_sq_pi_count_tilted_le_of_bound}
   \leanok
   \uses{thm:sg-tal:perceptron-empirical-high-moments}
-\talsource{Not printed; analogue of Section~1.14, Eqs.~(1.412)--(1.414)}
+\litsource{No source found for this form; the analogue of Talagrand, Volume~I, Section~1.14, (1.413) and
+(1.414), for the overlap of $u'$ in (2.99)}
 Write $C=(N+1)^{-1}\sum_{k<M}u'(S^1_k)\,u'(S^2_k)$. There are constants $K,L\ge0$ such that
 \[
  \mathbb E\bigl(\langle C\rangle-r\bigr)^2\le\frac{\alpha L}{N+1},\qquad

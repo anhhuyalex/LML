@@ -9,6 +9,7 @@ import LeanMachineLearning.ForMathlib.Probability.Gibbs.ConfinedLogPartitionDeri
 import LeanMachineLearning.ForMathlib.Probability.Moments.MomentTail
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.DisorderConcentration
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 
 /-!
 # The Shcherbina--Tirozzi model: concentration of the free energy
@@ -371,7 +372,8 @@ theorem exists_measureReal_abs_shcherbinaTirozzi_freeEnergy_sub_integral_ge_le
   obtain ⟨K₃, hK₃, hmom⟩ := exists_integral_sub_integral_pow_le_of_disorder_gradient K₁ K₂ hK₁ hK₂
   set c : ℝ := min (1 / 4) (ε ^ 2 / (Real.exp 1 * (K₃ + 1))) with hc
   have hc0 : 0 < c := by positivity
-  refine ⟨max (Real.exp 1) c⁻¹, by positivity,
+  obtain ⟨K, hK, hcK⟩ := Real.exists_add_mul_mul_exp_neg_le hc0 (Real.exp_pos 1).le le_rfl
+  refine ⟨K, hK,
     fun N M κ h u hκ hκ' hh hM hN hu0 hD hud hD1 P hP => ?_⟩
   have : IsProbabilityMeasure P := by rw [hP]; infer_instance
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
@@ -395,10 +397,6 @@ theorem exists_measureReal_abs_shcherbinaTirozzi_freeEnergy_sub_integral_ge_le
     · gcongr
       linarith only
   · rw [← hc, sub_eq_add_neg, Real.exp_add]
-    refine mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (by positivity)
-    rw [neg_div, neg_le_neg_iff, div_le_iff₀ (by positivity)]
-    calc (N : ℝ) = c * N * c⁻¹ := by field_simp
-      _ ≤ c * N * max (Real.exp 1) c⁻¹ :=
-        mul_le_mul_of_nonneg_left (le_max_right _ _) (by positivity)
+    simpa only [zero_mul, add_zero, neg_div] using hcK N hN0.le
 
 end SpinGlasses

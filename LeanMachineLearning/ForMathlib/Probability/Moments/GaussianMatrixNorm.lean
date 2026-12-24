@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrix
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
@@ -22,6 +23,8 @@ For a matrix `g : κ → ι → ℝ` with i.i.d. standard Gaussian entries, the 
 
 * `ProbabilityTheory.measureReal_opNorm_gt_le_of_hasSubgaussianMGF`: the operator norm of a
   random operator between finite-dimensional inner product spaces with sub-Gaussian bilinear forms.
+* `ProbabilityTheory.hasSubgaussianMGF_inner_toEuclideanLin_gaussian`: the bilinear forms of a
+  Gaussian matrix are sub-Gaussian.
 * `ProbabilityTheory.measureReal_abs_bilinear_gaussian_ge_le`: tail of one bilinear form.
 * `ProbabilityTheory.measureReal_l2_opNorm_gaussian_gt_le`: union bound over two nets.
 * `ProbabilityTheory.exists_measureReal_l2_opNorm_gaussian_gt_le_exp`: Lemma A.9.1.
@@ -52,41 +55,24 @@ variable {Ω E F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteM
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
 /-- **Operator norm of a random operator with sub-Gaussian bilinear forms** (union bound over two
-nets): if `ω ↦ ⟪y, G ω x⟫` is sub-Gaussian with parameter `1` for all `x, y` in the unit balls,
-then `‖G‖` exceeds `t` with measure at most `2 · 5 ^ (dim E + dim F) · exp (-t² / 32)`. -/
-theorem measureReal_opNorm_gt_le_of_hasSubgaussianMGF (G : Ω → E →L[ℝ] F)
+nets): if `ω ↦ ⟪y, G ω x⟫` is sub-Gaussian with parameter `c` for all `x, y` in the unit balls,
+then `‖G‖` exceeds `t` with measure at most `2 · 5 ^ (dim E + dim F) · exp (-t² / (32 c))`. -/
+theorem measureReal_opNorm_gt_le_of_hasSubgaussianMGF (G : Ω → E →L[ℝ] F) {c : ℝ≥0}
     (hG : ∀ (x : E) (y : F), ‖x‖ ≤ 1 → ‖y‖ ≤ 1 →
-      HasSubgaussianMGF (fun ω => ⟪y, G ω x⟫) 1 P) {t : ℝ} (ht : 0 ≤ t) :
-    P.real {ω | t < ‖G ω‖} ≤ 2 * 5 ^ (finrank ℝ E + finrank ℝ F) * Real.exp (-t ^ 2 / 32) := by
-  obtain ⟨A, hA1, hAc, hAn⟩ := exists_finset_unitBall_net E
-  obtain ⟨B, hB1, hBc, hBn⟩ := exists_finset_unitBall_net F
-  have ht4 : 0 ≤ t / 4 := by positivity
-  have hsub : {ω | t < ‖G ω‖} ⊆ ⋃ p ∈ A ×ˢ B, {ω | t / 4 ≤ |⟪p.2, G ω p.1⟫|} := fun ω hω => by
-    by_contra h
-    simp only [Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop, not_exists, not_and, not_le,
-      Finset.mem_product, and_imp, Prod.forall] at h
-    refine (show t < ‖G ω‖ from hω).not_ge ?_
-    exact le_trans (ContinuousLinearMap.opNorm_le_four_mul_of_net _ (A := A) (B := B) hAn hBn
-      fun a ha b hb => (h a b ha hb).le) (by linarith)
-  have hterm : ∀ p ∈ A ×ˢ B,
-      P.real {ω | t / 4 ≤ |⟪p.2, G ω p.1⟫|} ≤ 2 * Real.exp (-t ^ 2 / 32) := fun p hp => by
-    obtain ⟨ha, hb⟩ := Finset.mem_product.1 hp
-    have h := (hG p.1 p.2 (hA1 _ ha) (hB1 _ hb)).measureReal_abs_ge_le ht4
-    rwa [NNReal.coe_one, mul_one, show -(t / 4) ^ 2 / 2 = -t ^ 2 / 32 by ring] at h
-  calc P.real {ω | t < ‖G ω‖}
-      ≤ P.real (⋃ p ∈ A ×ˢ B, {ω | t / 4 ≤ |⟪p.2, G ω p.1⟫|}) :=
-        measureReal_mono hsub (measure_ne_top P _)
-    _ ≤ ∑ p ∈ A ×ˢ B, P.real {ω | t / 4 ≤ |⟪p.2, G ω p.1⟫|} :=
-        measureReal_biUnion_finset_le _ _
-    _ ≤ ∑ _p ∈ A ×ˢ B, 2 * Real.exp (-t ^ 2 / 32) := Finset.sum_le_sum hterm
-    _ = (A.card * B.card : ℕ) * (2 * Real.exp (-t ^ 2 / 32)) := by
-        rw [Finset.sum_const, Finset.card_product, nsmul_eq_mul]
-    _ ≤ (5 ^ (finrank ℝ E + finrank ℝ F) : ℕ) * (2 * Real.exp (-t ^ 2 / 32)) := by
-        refine mul_le_mul_of_nonneg_right (Nat.cast_le.2 ?_) (by positivity)
-        rw [pow_add]
-        exact Nat.mul_le_mul hAc hBc
-    _ = 2 * 5 ^ (finrank ℝ E + finrank ℝ F) * Real.exp (-t ^ 2 / 32) := by
-        push_cast; ring
+      HasSubgaussianMGF (fun ω => ⟪y, G ω x⟫) c P) {t : ℝ} (ht : 0 ≤ t) :
+    P.real {ω | t < ‖G ω‖} ≤
+      2 * 5 ^ (finrank ℝ E + finrank ℝ F) * Real.exp (-t ^ 2 / (32 * c)) := by
+  obtain ⟨S, hSc, hS1, hS⟩ := ContinuousLinearMap.exists_finset_opNorm_le_four_mul_abs_inner E F
+  refine (measureReal_le_card_mul_of_forall_exists S
+    (t := fun p => {ω | t / 4 ≤ |⟪p.2, G ω p.1⟫|}) (c := 2 * Real.exp (-t ^ 2 / (32 * c)))
+    (fun ω (hω : t < ‖G ω‖) => ?_) fun p hp => ?_).trans ?_
+  · obtain ⟨p, hp, h⟩ := hS (G ω)
+    exact ⟨p, hp, show t / 4 ≤ _ by linarith only [h, hω]⟩
+  · have h := (hG p.1 p.2 (hS1 p hp).1 (hS1 p hp).2).measureReal_abs_ge_le
+      (by positivity : 0 ≤ t / 4)
+    rwa [show -(t / 4) ^ 2 / (2 * (c : ℝ)) = -t ^ 2 / (32 * c) by ring] at h
+  · rw [mul_comm 2 ((5 : ℝ) ^ _), mul_assoc]
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hSc) (by positivity)
 
 end Operator
 
@@ -119,6 +105,19 @@ theorem measureReal_abs_bilinear_gaussian_ge_le {y : κ → ℝ} {x : ι → ℝ
 
 variable [DecidableEq ι]
 
+/-- The bilinear forms of a standard Gaussian matrix, as an operator between Euclidean spaces, are
+sub-Gaussian with parameter `1` on the unit balls. -/
+theorem hasSubgaussianMGF_inner_toEuclideanLin_gaussian {x : EuclideanSpace ℝ ι}
+    {y : EuclideanSpace ℝ κ} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) :
+    HasSubgaussianMGF (fun g : κ → ι → ℝ =>
+        ⟪y, (Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) (Matrix.of g) x⟫) 1
+      (Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1) := by
+  refine (hasSubgaussianMGF_bilinear_gaussian (dotProduct_ofLp_self_le_one y hy)
+    (dotProduct_ofLp_self_le_one x hx)).congr (.of_forall fun g => ?_)
+  beta_reduce
+  rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
+  rfl
+
 /-- **Union bound over two nets:** the operator norm of a standard Gaussian matrix exceeds `t`
 with probability at most `2 · 5 ^ (|ι| + |κ|) · exp (-t² / 32)`. -/
 theorem measureReal_l2_opNorm_gaussian_gt_le {t : ℝ} (ht : 0 ≤ t) :
@@ -128,17 +127,11 @@ theorem measureReal_l2_opNorm_gaussian_gt_le {t : ℝ} (ht : 0 ≤ t) :
   have h := measureReal_opNorm_gt_le_of_hasSubgaussianMGF
     (P := Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1)
     (fun g => (Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) (Matrix.of g))
-    (fun a b ha hb => by
-      have e : (fun g : κ → ι → ℝ =>
-          ⟪b, (Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) (Matrix.of g) a⟫) =
-          fun g => b.ofLp ⬝ᵥ (Matrix.of g *ᵥ a.ofLp) := by
-        funext g
-        rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
-        rfl
-      rw [e]
-      exact hasSubgaussianMGF_bilinear_gaussian (dotProduct_ofLp_self_le_one b hb)
-        (dotProduct_ofLp_self_le_one a ha)) ht
-  simpa only [finrank_euclideanSpace, ← Matrix.l2_opNorm_def] using h
+    (c := 1) (fun a b ha hb => by
+      have := hasSubgaussianMGF_inner_toEuclideanLin_gaussian (κ := κ) (x := a) (y := b) ha hb
+      exact this) ht
+  simpa only [finrank_euclideanSpace, ← Matrix.l2_opNorm_def, NNReal.coe_one, mul_one]
+    using h
 
 /-- **Lemma A.9.1 of Talagrand (Eq. (A.51)), rectangular form.** For every `a ≥ 0` there is
 `L > 0`, depending only on `a`, such that a standard Gaussian matrix with `|κ| ≤ a |ι|` satisfies

@@ -481,7 +481,7 @@ the second moment of the overlap converges to the square of a positive number, t
 of the replica-symmetric free entropy. -/
 theorem exists_countable_forall_tendsto_sq_overlap_rademacher (μ : Measure (Icc (-1 : ℝ) 1))
     [IsProbabilityMeasure μ]
-    (hμ : μ.map Subtype.val = rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) :
+    (hμ : μ.map Subtype.val = TauCeti.Probability.rademacherMeasure) :
     ∃ S : Set ℝ, S.Countable ∧ ∀ lam > 1, lam ∉ S → ∃ m₀ > 0,
       Tendsto (fun N : ℕ => quenchedPosterior (Measure.pi fun _ : Fin (N + 1) => μ)
         (fun _ => √(lam / (N + 1 : ℕ)))

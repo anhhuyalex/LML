@@ -21,6 +21,11 @@ The signed case $x = u \circ v$ must be obtained by the standard
 dimension-doubling reduction, and the Lean declarations must be ordered so that
 the signed theorems occur after the reduction lemmas they cite.
 
+The source is the paper by R.~Berthier, \emph{Diagonal Linear Networks and the Lasso Regularization Path}
+(arXiv:2509.18766) \cite{berthier2025diagonal}. Its text in \texttt{docs/Lasso.md} is the version of 19~March 2026,
+and the numbers in this chapter are those of that version. Each statement begins with a bold tag
+\textbf{[Berthier, \dots]} that names the statement or equation of the paper.
+
 \section{Audit and Formalization Discipline}
 
 \begin{remark}[Lessons learned applied to this chapter]
@@ -42,8 +47,8 @@ for the future pseudoinverse.
 The corrected plan complies with \texttt{docs/lessons\_learned.md} as follows.
 Declarations are now topologically ordered by dependency, large proofs are split
 into named reusable lemmas rather than monolithic \texttt{calc} blocks, and any
-remaining \texttt{sorry} must cite its informal proof location in
-\texttt{docs/Lasso.md}.  The development also follows the LML README goal of
+remaining \texttt{sorry} had to cite its informal proof location in
+\texttt{docs/Lasso.md} (none remains).  The development also follows the LML README goal of
 building high-quality reusable machine-learning formalization infrastructure:
 the chapter exposes stable API for trajectories, LCPs, Bregman projections, and
 the signed-to-positive reduction rather than hiding those steps inside the main
@@ -51,20 +56,26 @@ theorems.
 \end{remark}
 
 \begin{remark}[Current proof status]
-The Lasso files currently provide a dependency-ordered theorem skeleton with
-substantial reusable API.  Many proof-bearing declarations remain
-\texttt{sorry}; this is intentional only where the declaration cites the paper
-section and includes an informal proof summary.  A theorem should not be counted
-as fully formalized until its \texttt{sorry} is removed.
+No Lean file of the Lasso library contains a \texttt{sorry}.  This was checked
+with a text search in \texttt{LeanMachineLearning/Optimization/Lasso}.  An earlier
+version of this remark described the files as a skeleton with many open proofs,
+which is no longer the case.
+\end{remark}
+
+\begin{remark}[Place of the augmented system in the source]\label{rem:lasso:augmented-source}
+The doubled system $(\widetilde M,\widetilde r)$ of
+Definition~\ref{def:augmentedSystem} is defined in Section~5.1.1 of the paper of
+Berthier.  Section~5.1.2 treats the reduction of the dynamics, which uses this system;
+it is the source of Proposition~\ref{prop:dlnDynamicsReduction}.
 \end{remark}
 
 \section{Basic Objects}
 
 \begin{definition}[Euclidean coordinate API]\label{def:lassoEuclideanAPI}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 1 Notations\\
   \lean{Lasso.euclideanOf, Lasso.ones, Lasso.Nonnegative, Lasso.Positive,
     Lasso.NonzeroCoordinates, Lasso.hadamard, Lasso.coordinateSquare,
     Lasso.matVec}
+\litsource{Berthier, Section~1, Notations}
 The Lasso files use \texttt{EuclideanSpace} as the canonical finite-dimensional
 real Hilbert space.
 The helper \texttt{euclideanOf} casts coordinate functions into this model.
@@ -74,8 +85,8 @@ conditions.
 \end{definition}
 
 \begin{definition}[Standing problem assumptions]\label{def:lassoProblemData}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 1 Context\\
   \lean{Lasso.IsPositiveSemidefinite, Lasso.InMatrixSpan, Lasso.ProblemData}
+\litsource{Berthier, Section~1, the assumptions on $\ell$, and (1.1)}
 Let $M \in \mathbb{R}^{d \times d}$, $r \in \mathbb{R}^d$, and
 $\lambda \in \mathbb{R}$.
 The bundled assumption \texttt{ProblemData M r lambda} means:
@@ -92,10 +103,10 @@ This corresponds to the standing assumptions in Chapters 1--4.
 \end{definition}
 
 \begin{definition}[Quadratic and lasso objectives]\label{def:lassoObjectives}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 1 Eq. 1.3\\
   \uses{def:lassoEuclideanAPI}
   \lean{Lasso.quadraticLoss, Lasso.lassoObjective,
     Lasso.positiveLassoObjective, Lasso.tiltedLoss}
+\litsource{Berthier, Section~1, the definition of $\ell$ and (1.3), and Section~4.2, the definition of $\widetilde L$ after (4.1)}
 The quadratic loss is
 \[
   \ell(x) = \frac12 \langle x, Mx\rangle - \langle r, x\rangle.
@@ -113,9 +124,9 @@ The tilted loss used in Chapter 4 is
 \end{definition}
 
 \begin{definition}[DLN objectives]\label{def:lassoDLNObjectives}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 1 Eq. 1.1 and Section 3 Eq. 3.1\\
   \uses{def:lassoObjectives}
   \lean{Lasso.dlnObjective, Lasso.posDlnObjective}
+\litsource{Berthier, (1.1) and (3.1)}
 For the signed diagonal linear network,
 \[
   L(u,v)=\ell(u\circ v)+\frac{\lambda}{2}(\|u\|^2+\|v\|^2).
@@ -127,9 +138,9 @@ For the positive/tied model,
 \end{definition}
 
 \begin{definition}[Lasso minimizer predicates]\label{def:lassoMinimizers}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 2 Eq. 2.1 and Section 3 Eq. 3.4\\
   \uses{def:lassoObjectives}
   \lean{Lasso.IsLassoMinimizer, Lasso.IsPositiveLassoMinimizer}
+\litsource{Berthier, (2.1) and (3.4)}
 The predicates \texttt{IsLassoMinimizer} and
 \texttt{IsPositiveLassoMinimizer} record selected minimizers of the signed and
 positive lasso objectives.
@@ -138,10 +149,10 @@ positive lasso objectives.
 \section{Gradient-Flow Dynamics}
 
 \begin{definition}[Gradient-flow vector fields]\label{def:lassoGradientFlows}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 1 Eq. 1.2 and Section 3 Eq. 3.2\\
   \uses{def:lassoDLNObjectives}
   \lean{Lasso.dlnVectorField, Lasso.dlnGradientFlow,
     Lasso.posDlnVectorField, Lasso.posDlnGradientFlow}
+\litsource{Berthier, (1.2), (3.2) and the initial conditions in Sections~2 and~3}
 The signed and positive DLN dynamics are expressed using the LML predicate
 \texttt{ConvexOpt.VaryingGFTrajectory}.
 The initialization scales are
@@ -157,11 +168,11 @@ in the positive case.
 \end{definition}
 
 \begin{definition}[Effective and averaged trajectories]\label{def:lassoTrajectories}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 2 and Section 3\\
   \uses{def:lassoGradientFlows}
   \lean{Lasso.effectiveParameter, Lasso.averageTrajectory,
     Lasso.integratedTrajectory, Lasso.posEffectiveParameter,
     Lasso.posAverageTrajectory, Lasso.posIntegratedTrajectory}
+\litsource{Berthier, Sections~2 and~3, the averaged trajectory, and Section~4.6, the definition of $z^\varepsilon$ before (4.12)}
 The effective parameter is $x(t)=u(t)\circ v(t)$ in the signed case and
 $x(t)=u(t)^2$ in the positive case.
 The averaged trajectory is
@@ -175,7 +186,6 @@ and the integrated trajectory is
 \end{definition}
 
 \begin{definition}[Rescaled time]\label{def:lassoRescaledTime}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 2 Eq. 2.2 and Section 3 Eq. 3.5\\
   \uses{def:lassoTrajectories}
   \lean{Lasso.rescaledTime, Lasso.timeFromRescaled,
     Lasso.posRescaledTime, Lasso.posTimeFromRescaled,
@@ -186,6 +196,7 @@ and the integrated trajectory is
     Lasso.integratedTrajectoryRescaled,
     Lasso.posIntegratedTrajectoryRescaled_eq_smul_average,
     Lasso.integratedTrajectoryRescaled_eq_smul_average}
+\litsource{Berthier, (2.2) and (3.5)}
 The signed case uses $s = 2t/\log(1/\varepsilon)$, while the positive case uses
 $s = 4t/\log(1/\varepsilon)$.
 The API includes algebraic inverse lemmas for these rescalings.
@@ -203,9 +214,9 @@ The signed version has the analogous factor $2/\log(1/\varepsilon)$.
 \end{definition}
 
 \begin{definition}[Initialization assumptions]\label{def:lassoInitializations}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 2 and Section 3\\
   \uses{def:lassoEuclideanAPI}
   \lean{Lasso.PositiveInitialization, Lasso.SignedInitialization}
+\litsource{Berthier, Section~2, Setting ($\beta_i\ne\pm\gamma_i$), and Section~3, Setting}
 The positive case assumes all coordinates of the initialization vector are
 nonzero.
 The signed case assumes $\beta_i \ne \gamma_i$ and $\beta_i \ne -\gamma_i$ for
@@ -215,10 +226,10 @@ all coordinates.
 \section{Entropy Mirror Flow}
 
 \begin{definition}[Entropy and Bregman divergence]\label{def:lassoEntropy}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.2 Eq. 4.2\\
   \uses{def:lassoEuclideanAPI}
   \lean{Lasso.entropyMirror, Lasso.entropyBregman,
     Lasso.entropyMirrorGradient}
+\litsource{Berthier, Section~4.2, the mirror map after (4.1), and (4.2)}
 The entropy mirror map is
 \[
   h(x)=\frac14\sum_i(x_i\log x_i-x_i),
@@ -232,10 +243,10 @@ Its Bregman divergence is
 \end{definition}
 
 \begin{lemma}[Effective-parameter ODE]\label{lem:posEffectiveODE}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 3 Eq. 3.3\\
   \uses{def:lassoGradientFlows, def:lassoTrajectories}
   \lean{Lasso.positiveEffectiveVectorField,
     Lasso.pos_effective_parameter_hasDerivAt}
+\litsource{Berthier, (3.3)}
 The positive effective parameter satisfies
 \[
   \dot x = -4 x \circ \nabla \ell(x) - 4\lambda x.
@@ -243,10 +254,10 @@ The positive effective parameter satisfies
 \end{lemma}
 
 \begin{lemma}[Mirror-flow equation]\label{lem:posMirrorFlow}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.2 Eq. 4.1\\
   \uses{def:lassoEntropy, lem:posEffectiveODE}
   \lean{Lasso.IsEntropyMirrorFlow, Lasso.dln_is_mirror_flow,
     Lasso.pos_dln_is_entropy_mirror_flow}
+\litsource{Berthier, Section~4.2, (4.1)}
 The positive DLN dynamics can be written as
 \[
   \frac{d}{dt}\nabla h(x^\varepsilon(t))
@@ -255,9 +266,9 @@ The positive DLN dynamics can be written as
 \end{lemma}
 
 \begin{lemma}[Tilted loss decreases]\label{lem:tiltedLossDecrease}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.3 Proof of Lemma 4.2\\
   \uses{lem:posEffectiveODE, def:lassoObjectives}
   \lean{Lasso.tiltedLoss_antitone_along_pos_flow}
+\litsource{Berthier, Lemma~4.2, first statement and its proof}
 Along the positive DLN effective trajectory,
 \[
   \frac{d}{dt}\widetilde L(x^\varepsilon(t))
@@ -267,17 +278,17 @@ Along the positive DLN effective trajectory,
 \end{lemma}
 
 \begin{lemma}[Bregman divergence is nonnegative]\label{lem:entropyBregmanNonneg}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.2\\
   \uses{def:lassoEntropy}
   \lean{Lasso.entropyBregman_nonnegative}
+\litsource{Berthier, Section~4.2, the remark after (4.2)}
 For positive coordinate vectors $x,y$, $D(x,y)\ge 0$. In Lean $x$ need only be
 nonnegative (with $0\log 0=0$); only $y$ must be positive.
 \end{lemma}
 
 \begin{lemma}[Bregman projection characterization]\label{lem:bregmanProjection}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.3 Lemma 4.4\\
   \uses{lem:posMirrorFlow, def:lassoEntropy}
   \lean{Lasso.bregman_projection_characterization}
+\litsource{Berthier, Lemma~4.4, (4.4)}
 For each time $t$, the trajectory point $x^\varepsilon(t)$ is the Bregman
 projection of the initialization onto the affine fiber
 \[
@@ -289,9 +300,9 @@ $r\in\operatorname{Span}M$; positive semidefiniteness is not used.
 \end{lemma}
 
 \begin{lemma}[Uniform bound on the image under $M$]\label{lem:posMatVecBound}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.3 Lemma 4.3\\
   \uses{lem:tiltedLossDecrease, def:lassoProblemData}
   \lean{Lasso.pos_trajectory_matVec_uniform_bound}
+\litsource{Berthier, Lemma~4.3}
 Assume $\lambda=0$ and coercivity is unavailable.
 There is a constant $C$ such that, for $0<\varepsilon\le 1$ and all $t\ge0$,
 \[
@@ -301,9 +312,9 @@ This is Lemma 4.3 of \texttt{docs/Lasso.md}.
 \end{lemma}
 
 \begin{lemma}[Bregman projection fiber norm bound]\label{lem:bregmanFiberBound}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.3 Lemma 4.5\\
   \uses{lem:bregmanProjection, lem:nonnegativeSolutionBound}
   \lean{Lasso.bregman_projection_fiber_norm_bound}
+\litsource{Berthier, Lemma~4.5, (4.5)}
 For small enough $\varepsilon$, if $y=Mu$ for some $u\ge0$ and $x$ minimizes
 \[
   D(z,\varepsilon\alpha^2)
@@ -319,10 +330,10 @@ This is Lemma 4.5 of \texttt{docs/Lasso.md}.
 \end{lemma}
 
 \begin{proposition}[Uniform trajectory bound]\label{prop:posTrajectoryBound}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.3 Proposition 4.1\\
   \uses{lem:tiltedLossDecrease, lem:posMatVecBound, lem:bregmanProjection,
     lem:bregmanFiberBound}
   \lean{Lasso.pos_trajectory_uniform_bound}
+\litsource{Berthier, Proposition~4.1}
 There are $C>0$ and $\varepsilon_0>0$ such that for
 $0<\varepsilon\le \varepsilon_0$ and all $t\ge0$,
 \[
@@ -333,10 +344,10 @@ $0<\varepsilon\le \varepsilon_0$ and all $t\ge0$,
 \section{Linear Complementarity Problems}
 
 \begin{definition}[LCP data]\label{def:lassoLCP}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.4 Eq. 4.9 and Section 4.5 Eq. 4.11\\
   \uses{def:lassoObjectives}
   \lean{Lasso.lcpQ, Lasso.parametricLcpQ, Lasso.isLCP,
     Lasso.isParametricLCP}
+\litsource{Berthier, (4.9), (4.10) and (4.11)}
 The positive lasso KKT conditions are the LCP
 \[
   v = -r+\left(\lambda+\frac1\mu\right)\mathbf{1}+Mx,
@@ -352,18 +363,18 @@ After scaling $w=\mu v$ and $z=\mu x$, the parametric LCP is
 \end{definition}
 
 \begin{proposition}[Positive lasso iff LCP]\label{prop:posLassoIffLCP}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.4 Proposition 4.8\\
   \uses{def:lassoLCP, def:lassoMinimizers}
   \lean{Lasso.pos_lasso_is_lcp}
+\litsource{Berthier, Proposition~4.8, (4.9)}
 A vector $x$ minimizes the positive lasso objective if and only if there is a
 dual vector $v$ such that $(v,x)$ solves the positive-lasso LCP.
 \end{proposition}
 
 \begin{lemma}[Small-parameter LCP solution]\label{lem:parametricSmallMu}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.5 Lemma 4.10\\
   \uses{def:lassoLCP}
   \lean{Lasso.parametric_lcp_eq_iff_of_small_mu,
     Lasso.parametric_lcp_unique_small_mu, Lasso.lcp_eq_iff_of_small_mu}
+\litsource{Berthier, Lemma~4.10}
 If
 \[
   0\le\mu<\frac{1}{\max(\|r-\lambda\mathbf 1\|_\infty,1)},
@@ -377,8 +388,8 @@ $x(\mu)=0$ and $v(\mu)=-r+(\lambda+1/\mu)\mathbf 1$.
 \end{lemma}
 
 \begin{theorem}[Conic Caratheodory]\label{thm:conicCaratheodory}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.3 Theorem 4.6\\
   \lean{Lasso.InCone, Lasso.conic_caratheodory}
+\litsource{Berthier, Theorem~4.6 (Carath\'eodory's theorem)}
 If $y$ belongs to the cone generated by a finite family of vectors, then $y$
 belongs to the cone generated by a linearly independent subfamily of cardinality
 at most the ambient dimension. In Lean this holds in any finite-dimensional real vector
@@ -387,9 +398,9 @@ space, with the bound $\operatorname{finrank}$ (file
 \end{theorem}
 
 \begin{lemma}[Nonnegative solution norm bound]\label{lem:nonnegativeSolutionBound}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.3 Lemma 4.7\\
   \uses{thm:conicCaratheodory}
   \lean{Lasso.nonnegative_minNorm_solution_norm_bound}
+\litsource{Berthier, Lemma~4.7, (4.7)}
 If $y$ is in the cone generated by a finite family, then there is a nonnegative
 minimum-norm coefficient vector representing $y$; it is unique, and its norm
 is bounded by $C\|y\|$ for a constant depending only on the family. In Lean the family
@@ -397,21 +408,21 @@ may lie in any real normed space; no finite dimension of the ambient space is ne
 \end{lemma}
 
 \begin{proposition}[LCP existence and dual uniqueness]\label{prop:lcpExistsUniqueDual}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.4 Proposition 4.9\\
   \uses{prop:posLassoIffLCP, def:lassoProblemData}
   \lean{Lasso.lcp_exists_unique_dual}
+\litsource{Berthier, Proposition~4.9}
 For positive-lasso problem data and $\mu>0$, the LCP has a solution.
 Moreover, although the primal minimizer need not be unique, the dual variable is
 unique.
 \end{proposition}
 
 \begin{definition}[Parametric dual regularity]\label{def:parametricDualRegular}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.5 Lemma 4.11\\
   \uses{def:lassoLCP}
   \lean{Lasso.coordinateDeriv,
     Lasso.LocallyAbsolutelyContinuousOnNonnegativeCompacts,
     Lasso.scaledDualPath, Lasso.pseudoInverseSeminorm,
     Lasso.IsPSDRangeInverse, Lasso.ParametricLCPDualRegular}
+\litsource{Berthier, Lemma~4.11, the conclusions}
 The regularity package records the conclusions of Lemma 4.11:
 local Lipschitz/absolute-continuity behavior of the dual path, the fact that the
 derivative of $w(\mu)/(1+\mu\lambda)$ lies in $\operatorname{Span}M$, and the
@@ -423,9 +434,9 @@ auxiliary matrix.
 \end{definition}
 
 \begin{lemma}[Parametric LCP dual regularity]\label{lem:parametricDualRegular}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.5 Lemma 4.11\\
   \uses{def:parametricDualRegular, prop:lcpExistsUniqueDual}
   \lean{Lasso.parametric_lcp_dual_regular}
+\litsource{Berthier, Lemma~4.11}
 The unique dual solution of the parametric LCP satisfies the regularity package
 of Definition~\ref{def:parametricDualRegular}.
 The Lean statement does not assume uniqueness of the dual: every selection
@@ -441,9 +452,9 @@ Formally, the derivative estimate should read
 \end{lemma}
 
 \begin{definition}[LCP with derivatives]\label{def:lcpWithDerivatives}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.1 LCP with derivatives\\
   \uses{def:lassoLCP}
   \lean{Lasso.isLCPWithDerivatives}
+\litsource{Berthier, Section~4.1, the LCP with derivatives}
 The derivative LCP is the integrated-mirror-flow analogue:
 \[
   w(s)=-sr+(1+s\lambda)\mathbf{1}+Mz(s),
@@ -456,12 +467,12 @@ The derivative LCP is the integrated-mirror-flow analogue:
 \section{The Positive-Lasso Connection}
 
 \begin{definition}[Path quantities]\label{def:positivePathQuantities}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 3.2 Eq. 3.6\\
   \uses{def:lassoTrajectories, def:lassoLCP}
   \lean{Lasso.matrixSeminormSq, Lasso.pathDelta, Lasso.scaledPrimalPath,
     Lasso.positiveZDownward, Lasso.positiveZUpward,
     Lasso.deltaVanishingTerm, Lasso.deltaFullError,
     Lasso.suboptimalityGap}
+\litsource{Berthier, (3.6), and Section~4.6, the definitions of $\Delta^\varepsilon$ and $z^\uparrow$ between (4.13) and (4.15)}
 Let $z(\mu)=\mu x(\mu)$ be a selected positive-lasso path.
 The downward-variation functional is
 \[
@@ -489,9 +500,9 @@ The error profile is
 \end{definition}
 
 \begin{lemma}[Integrated mirror equation]\label{lem:positiveIntegratedMirrorEquation}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.6 Eq. 4.13\\
   \uses{lem:posMirrorFlow, def:lassoRescaledTime}
   \lean{Lasso.positive_integrated_mirror_equation}
+\litsource{Berthier, Section~4.6, (4.13)}
 In rescaled time, the positive DLN mirror variable satisfies
 \[
   w^\varepsilon(s)
@@ -502,10 +513,10 @@ This is Eq. (4.13) of \texttt{docs/Lasso.md}.
 \end{lemma}
 
 \begin{lemma}[Delta differential inequality]\label{lem:positiveDeltaDifferential}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.6 Eq. 4.14\\
   \uses{lem:positiveIntegratedMirrorEquation, prop:posTrajectoryBound,
     def:positivePathQuantities}
   \lean{Lasso.positive_delta_differential_inequality}
+\litsource{Berthier, Section~4.6, (4.14) and the bounds after it}
 The derivative of
 \[
   \Delta^\varepsilon(s)
@@ -517,10 +528,10 @@ terms displayed in Eq. (4.14) of \texttt{docs/Lasso.md}.
 \end{lemma}
 
 \begin{lemma}[Delta estimate]\label{lem:positiveDeltaEstimate}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.6 Eq. 4.15\\
   \uses{lem:positiveDeltaDifferential, def:positivePathQuantities}
   \lean{Lasso.positive_path_delta_bound_full,
     Lasso.positive_path_delta_bound}
+\litsource{Berthier, Section~4.6, (4.15)}
 The integrated DLN path and the parametric positive-lasso path satisfy the
 estimate corresponding to Eq. (4.15):
 \[
@@ -538,9 +549,9 @@ local Lipschitz continuity of the primal path \(z\) suffice.
 \end{lemma}
 
 \begin{lemma}[Energy differential inequality]\label{lem:positiveEnergyDifferential}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.6\\
   \uses{lem:positiveDeltaEstimate, lem:parametricDualRegular}
   \lean{Lasso.positive_energy_differential_inequality}
+\litsource{Berthier, Section~4.6, the bound of the derivative of $E^\varepsilon(s)/(1+s\lambda)$ after (4.15)}
 Let
 \[
   E^\varepsilon(s)
@@ -555,9 +566,9 @@ terms used in the delta estimate.
 \end{lemma}
 
 \begin{lemma}[Energy estimate]\label{lem:positiveEnergyEstimate}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.6\\
   \uses{lem:positiveEnergyDifferential, def:positivePathQuantities}
   \lean{Lasso.positive_path_energy_bound}
+\litsource{Berthier, Section~4.6, the last step of the proof of Theorem~3.2}
 The delta estimate implies the positive-lasso objective suboptimality bound.
 There is one constant $C$ depending only on the fixed problem data and
 initialization, and it works for every $s>0$.
@@ -565,9 +576,9 @@ This is the quantitative core of Theorem~\ref{thm:posLassoConnectionApprox}.
 \end{lemma}
 
 \begin{theorem}[Approximate positive-lasso connection]\label{thm:posLassoConnectionApprox}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 3.2 Theorem 3.2\\
   \uses{lem:positiveEnergyEstimate}
   \lean{Lasso.pos_lasso_connection_approx}
+\litsource{Berthier, Theorem~3.2, with $\eta$ from (2.4)}
 For every $s>0$,
 \[
   \limsup_{\varepsilon\to 0}
@@ -582,18 +593,18 @@ $(0,+\infty)$, as in Theorem 3.2.
 \end{theorem}
 
 \begin{lemma}[Monotone paths are regular]\label{lem:monotonePositivePathRegular}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 4.7 Lemma 4.12\\
   \uses{lem:parametricDualRegular}
   \lean{Lasso.monotone_positive_path_regular}
+\litsource{Berthier, Lemma~4.12}
 Under the monotonicity assumption of Theorem 3.1, the scaled path
 $z(\mu)=\mu x(\mu)$ has the compact-interval regularity needed to apply the
 approximate theorem.
 \end{lemma}
 
 \begin{theorem}[Exact positive-lasso connection]\label{thm:posLassoConnectionMonotone}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 3.1 Theorem 3.1\\
   \uses{thm:posLassoConnectionApprox, lem:monotonePositivePathRegular}
   \lean{Lasso.pos_lasso_connection_monotone}
+\litsource{Berthier, Theorem~3.1}
 If $\mu\mapsto \mu x(\mu)$ is coordinatewise nondecreasing on $\mu>0$, then
 for all $s>0$,
 \[
@@ -606,9 +617,9 @@ for all $s>0$,
 \section{The Signed Lasso Reduction}
 
 \begin{definition}[Augmented signed-to-positive system]\label{def:augmentedSystem}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 5.1.2\\
   \lean{Lasso.augmentedMatrix, Lasso.augmentedVector,
     Lasso.augmented_problem_data}
+\litsource{Berthier, Section~5.1.1, the definition of $\widetilde M$ and $\widetilde r$}
 The signed lasso is reduced to positive lasso on the doubled index type
 $\iota\oplus\iota$ by
 \[
@@ -627,11 +638,11 @@ $\iota\oplus\iota$ by
 \end{definition}
 
 \begin{definition}[Signed split API]\label{def:signedSplitAPI}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 5.1.1\\
   \uses{def:augmentedSystem, def:lassoObjectives}
   \lean{Lasso.coordinatePositivePart, Lasso.coordinateNegativePart,
     Lasso.signedCanonicalSplit, Lasso.splitDifference,
     Lasso.SplitComplementary}
+\litsource{Berthier, Section~5.1.1, the decomposition of $x$ into positive and negative parts}
 The formal signed-to-positive reduction uses the canonical split
 \[
   x \mapsto (x_+,x_-)
@@ -646,9 +657,9 @@ The predicate \texttt{SplitComplementary} states coordinatewise
 \end{definition}
 
 \begin{proposition}[Objective reduction, inequality]\label{prop:lassoSplitObjectiveLe}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 5.1.1 Lemma 5.1\\
   \uses{def:signedSplitAPI}
   \lean{Lasso.lasso_split_objective_le}
+\litsource{Berthier, Lemma~5.1~(1), the inequality}
 If the penalty coefficient $\lambda+1/\mu$ is nonnegative, then for every
 nonnegative split \(y=(y^{\mathrm{pos}},y^{\mathrm{neg}})\),
 \[
@@ -660,9 +671,9 @@ This is Lemma 5.1(1), inequality part.
 \end{proposition}
 
 \begin{proposition}[Objective reduction, equality criterion]\label{prop:lassoSplitObjectiveEq}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 5.1.1 Lemma 5.1\\
   \uses{prop:lassoSplitObjectiveLe}
   \lean{Lasso.lasso_split_objective_eq_iff_complementary}
+\litsource{Berthier, Lemma~5.1~(1), the case of equality}
 If the lasso penalty coefficient is positive, equality in
 Proposition~\ref{prop:lassoSplitObjectiveLe} holds if and only if the split is
 coordinatewise complementary.
@@ -670,9 +681,9 @@ This is Lemma 5.1(1), equality part.
 \end{proposition}
 
 \begin{proposition}[Canonical objective equality]\label{prop:lassoObjectiveReduction}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 5.1.1\\
   \uses{def:signedSplitAPI}
   \lean{Lasso.lasso_objective_reduction}
+\litsource{Berthier, Lemma~5.1~(1), the case of equality for $y=(x_+,x_-)$}
 For each signed vector \(x\), the canonical split \(x=(x_+)-x_-\) is
 nonnegative and satisfies
 \[
@@ -683,18 +694,18 @@ nonnegative and satisfies
 \end{proposition}
 
 \begin{proposition}[Minimizer transfer]\label{prop:lassoMinimizerTransfer}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 5.1.1 Lemma 5.1\\
   \uses{prop:lassoObjectiveReduction, prop:lassoSplitObjectiveLe}
   \lean{Lasso.lasso_minimizer_to_augmented_positive_minimizer}
+\litsource{Berthier, Lemma~5.1~(2)}
 If \(x\) minimizes the signed lasso problem, then \((x_+,x_-)\) minimizes the
 augmented positive-lasso problem.
 This is Lemma 5.1(2).
 \end{proposition}
 
 \begin{proposition}[Minimum value equality]\label{prop:lassoMinimumEquality}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 5.1.1 Lemma 5.1\\
   \uses{prop:lassoMinimizerTransfer}
   \lean{Lasso.lasso_min_eq_augmented_pos_lasso_min}
+\litsource{Berthier, Lemma~5.1~(3)}
 The signed lasso minimum equals the augmented positive-lasso minimum:
 \[
   \operatorname{Lasso}_*(\mu)
@@ -705,7 +716,6 @@ This is Lemma 5.1(3).
 \end{proposition}
 
 \begin{proposition}[Dynamics reduction]\label{prop:dlnDynamicsReduction}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 5.1.2\\
   \uses{def:augmentedSystem, def:lassoGradientFlows}
   \lean{Lasso.signedToPositiveInitialization,
     Lasso.signedToPositiveWeights,
@@ -713,6 +723,7 @@ This is Lemma 5.1(3).
     Lasso.signed_average_eq_split_positive_average,
     Lasso.dln_dynamics_reduction,
     Lasso.signed_initialization_nondegenerate_iff}
+\litsource{Berthier, Section~5.1.2, up to (5.2)}
 With $p^{\mathrm{pos}}=(u+v)/2$ and $p^{\mathrm{neg}}=(u-v)/2$, the signed
 $u\circ v$ dynamics reduce to positive $p\circ p$ dynamics on the augmented
 system.
@@ -727,9 +738,9 @@ In Lean the dynamics reduction holds for any symmetric $M$ and every $\varepsilo
 \end{proposition}
 
 \begin{definition}[Signed downward variation]\label{def:signedZDownward}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 2.3 Eq. 2.3\\
   \uses{def:positivePathQuantities}
   \lean{Lasso.signedZDownward}
+\litsource{Berthier, (2.3)}
 For signed lasso, downward variation is computed separately on the positive and
 negative parts:
 \[
@@ -744,19 +755,19 @@ negative parts:
 \end{definition}
 
 \begin{theorem}[Approximate signed-lasso connection]\label{thm:lassoConnectionApprox}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 2.3 Theorem 2.2\\
   \uses{thm:posLassoConnectionApprox, prop:lassoObjectiveReduction,
     prop:dlnDynamicsReduction, def:signedZDownward}
   \lean{Lasso.lasso_connection_approx}
+\litsource{Berthier, Theorem~2.2, (2.3) and (2.4)}
 The approximate signed-lasso connection follows by applying the positive
 theorem to the augmented system.
 \end{theorem}
 
 \begin{theorem}[Exact signed-lasso connection]\label{thm:lassoConnectionMonotone}
-  \textbf{Reference in \texttt{docs/Lasso.md}:} Section 2.1 Theorem 2.1\\
   \uses{thm:posLassoConnectionMonotone, prop:lassoObjectiveReduction,
     prop:dlnDynamicsReduction}
   \lean{Lasso.lasso_connection_monotone}
+\litsource{Berthier, Theorem~2.1}
 Under the signed monotonicity hypothesis, the averaged signed DLN trajectory
 achieves the lasso minimum in the infinitesimal-initialization limit.
 Here ``coordinatewise monotone'' permits each coordinate to be either
@@ -801,6 +812,5 @@ The intended formalization order is:
     the objective and dynamics reductions are available in the file.
 \end{enumerate}
 
-All theorem statements with remaining \texttt{sorry}s in the Lean files must
-cite their informal proof location in \texttt{docs/Lasso.md}; those citations
-should be preserved until the corresponding proof is fully formalized.
+No \texttt{sorry} remains in the Lean files.  The
+citations of \texttt{docs/Lasso.md} in the files name the informal proofs.

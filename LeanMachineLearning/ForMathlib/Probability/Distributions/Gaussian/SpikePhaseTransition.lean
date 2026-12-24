@@ -51,6 +51,7 @@ scalar channel rather than through the bounded-prior matrix limit theorem. Numer
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Filter Topology Set Finset
+open TauCeti.Probability
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -548,11 +549,11 @@ end GaussianBBP
 section RademacherTransition
 
 /-- The Rademacher law on `ℝ` (`±1` with probability `1 / 2`). -/
-local notation "ℛ" => rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)
+local notation "ℛ" => rademacherMeasure
 
 /-- The Rademacher prior is supported in `[-1, 1]`. -/
 theorem ae_abs_le_one_rademacher : ∀ᵐ x ∂ℛ, |x| ≤ 1 :=
-  ae_map_rademacher_eq_or_eq_neg.mono fun x hx => by rcases hx with rfl | rfl <;> simp
+  ae_eq_one_or_eq_neg_one_rademacherMeasure.mono fun x hx => by rcases hx with rfl | rfl <;> simp
 
 /-- Explicit posterior mean for `ℛ`: `⟨x⟩ = tanh (√s * y)`. -/
 theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
@@ -562,27 +563,24 @@ theorem scalarChannelPosteriorMean_rademacher (s y : ℝ) :
   have e2 : exp (√s * (-1) * y - s * (-1) ^ 2 / 2) = exp (-(s / 2)) * exp (-(√s * y)) := by
     rw [← exp_add]; congr 1; ring
   have hZ : Z[ℛ, s, y] = exp (-(s / 2)) * cosh (√s * y) := by
-    rw [integral_map_rademacher]
+    rw [integral_rademacherMeasure]
     simp only [e1, e2, cosh_eq]; ring
   have hM : Mom[1, ℛ, s, y] = exp (-(s / 2)) * sinh (√s * y) := by
-    rw [integral_map_rademacher]
+    rw [integral_rademacherMeasure]
     simp only [e1, e2, sinh_eq]; norm_num; ring
   rw [scalarChannelPosteriorMean_eq y, hM, hZ, tanh_eq_sinh_div_cosh]
   field_simp
 
 /-- For `ℛ`, `q(0) = 0`. -/
 theorem scalarChannelOverlap_rademacher_zero : scalarChannelOverlap ℛ 0 = 0 := by
-  have h : ∫ x, x ∂(ℛ : Measure ℝ) = 0 := by
-    rw [integral_map_rademacher fun x => x]
-    norm_num
-  simp [scalarChannelOverlap_def, h]
+  simp [scalarChannelOverlap_def, integral_id_rademacherMeasure]
 
 /-- Explicit posterior variance for `ℛ`: `Var(x | y) = 1 - tanh (√s * y)²`. -/
 theorem scalarChannelPosteriorVar_rademacher {s : ℝ} (hs : 0 ≤ s) (y : ℝ) :
     postVar[ℛ, s, y] = 1 - tanh (√s * y) ^ 2 := by
   have hZ_ne := (scalarChannelZ_pos (R := 1) ae_abs_le_one_rademacher hs y).ne'
   have h2 : Mom[2, ℛ, s, y] = Z[ℛ, s, y] := by
-    rw [integral_map_rademacher, integral_map_rademacher]
+    rw [integral_rademacherMeasure, integral_rademacherMeasure]
     norm_num
   rw [scalarChannelPosteriorVar_eq (R := 1) ae_abs_le_one_rademacher hs y, h2, div_self hZ_ne,
     ← scalarChannelPosteriorMean_eq y, scalarChannelPosteriorMean_rademacher]

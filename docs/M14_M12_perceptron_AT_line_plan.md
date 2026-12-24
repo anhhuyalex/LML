@@ -1381,7 +1381,7 @@ Items from the proof of the even moments (23 December):
 - **To do.** `integral_dev_mul_dev` (`GibbsMeanTrick.lean`) is `covariance_eq_sub` with the means written as variables. Check whether its callers can use Mathlib’s lemma.
 - **To do.** Suspected duplicate from the second reading: `integral_comp_sqrt_sq_mul_prod` (`ATLine/ReplicaSymmetryBreaking.lean`) and `integral_comp_inv_mul_sqrt_sq_mul_gaussianReal` (`RSParameters.lean`), both private, say that a Gaussian mean does not depend on the sign of the coefficient. One public lemma next to `integral_comp_neg_gaussianReal` could serve both.
 - **To do.** `HasSubgaussianMGF.sum_const_mul_of_iIndepFun` (`ForMathlib/Probability/Moments/SubGaussian.lean`) is close to Tau Ceti’s `iIndepFun.hasSubgaussianMGF_dotProduct`. Its only caller is in the same file.
-- **To do.** The rate of the volume of the unit ball is proved twice: `tendsto_log_volume_ball` (`HardConstraintSphereLimit.lean`, dimension n + 1) and the private `tendsto_log_ball` (`SphereThresholdLaw.lean`, dimension n). The private `ofReal_mul_volume_ball_le` in the first file is now `ofReal_mul_volume_closedBall_le_volume_shell` in `RadialShell.lean`.
+- **Done.** The rate of the volume of the unit ball is one lemma, `MeasureTheory.tendsto_log_volume_closedBall` (`UnitBallVolumeRate.lean`), for Euclidean spaces of dimension n + k with k fixed and any filter. It follows from Stirling’s formula for the Gamma function (`Real.tendsto_log_Gamma_add_one_div_sub_log`). The two earlier proofs are deleted. The private `ofReal_mul_volume_ball_le` in `HardConstraintSphereLimit.lean` is now `ofReal_mul_volume_closedBall_le_volume_shell` in `RadialShell.lean`.
 - **Done.** The cavity estimates `sk_pair_taylor`, `sk_old_spin_compare` and `sk_row_equation` hold for arbitrary conjugate exponents. The copies for the exponents (3, 3/2) of Section 1.9 are deleted, and `sk_cov_row_bound`, `sk_cov_row_bound_three` and `sk_cov_system` follow from the general theorems. `SKCovarianceRows.lean` is 400 lines shorter.
 - **Done.** `abs_sk_weighted_row_sub_le` and `abs_sk_weighted_system_sub_le`: the row and the system for any weight φ : ℝ → ℝ.
 - **Done.** `sk_nu_overlap_class` holds for a product of any two functions of the overlaps.
@@ -1390,6 +1390,15 @@ Items from the proof of the even moments (23 December):
 - **Done.** The estimates for powers (`abs_pow_le_of_abs_sub_le`, `abs_pow_succ_sub_pow_succ_le_of_abs_sub_le`, `abs_pow_succ_le_add_indicator`) hold in any linearly ordered commutative ring.
 - **Kept.** `mul_rpow_three_halves_le`, `abs_sub_pow_three_le` and `add_pow_three_le`: their constants are better than those of the general lemmas, and they enter the explicit constants of the cubic row.
 - **Kept.** `sk_overlap_moment_le` (4β² < 1): its proof gives all exponential moments with explicit constants, also for h = 0.
+
+Items from the merge of round twelve (23 December):
+
+- **To do.** Derive the statements of `RidgeSelfConsistent.lean` from `RidgeEffectiveRegularization.lean`. The second file has a weight ξ ≥ 0 on any measure space with ξ/(ξ + 1) integrable, and allows λ = 0. The first file has a finite measure on ℝ and λ > 0. The names of the first file stay, because `MarchenkoPasturRidge.lean` and the chapter on Loureiro’s notes use them. Its lemmas with no counterpart (`integral_div_add_sq_le`, `div_le_sub_integral_div_add_sq`, `tendsto_integral_div_add_nhdsGT_zero`) should be generalized to the setting of the second file.
+- **To do.** `Real.pow_le_factorial_mul_exp` implies `Real.pow_le_natCast_pow_mul_exp` (`ExpMoment.lean`), since k! ≤ k ^ k. Keep the second only if its callers need this form.
+- **To do.** `ProbabilityTheory.integrable_sum_comp_eval` states that a sum of integrable functions of the coordinates is integrable. About twelve proofs still write this step out.
+- **To do.** Coordinate products occur twice: `QuarticCoupling.coordinateProduct` and `Renormalization.coordinateMonomial`.
+- **To do.** `map_matrixCLM_stdGaussian` should follow from `map_mulVec_multivariateGaussian`, and `normalizedGram` belongs in ForMathlib.
+- **To do.** The spike and associative-memory files use Tau Ceti’s `rademacherMeasure`. Other files still write a sign as a uniform variable on ℤˣ; use one form where a statement has to connect the two.
 
 Items from the proof of the rate 1/N (23 December):
 

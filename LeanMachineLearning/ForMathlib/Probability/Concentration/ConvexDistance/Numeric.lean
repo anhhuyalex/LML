@@ -15,8 +15,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 For `r ∈ (0, 1]` there is `λ ∈ [0, 1]` with `r ^ (-λ) * exp ((1 - λ) ^ 2 / 4) ≤ 2 - r`
 (`ConvexDistance.exists_lambda_rpow_mul_exp_le_two_sub`). This is the one-dimensional step of the
-induction in Section 6 of Talagrand, *A new look at independence* (Theorem 6.1), used for
-Lemma 4.4.5 of Talagrand's *Spin Glasses*.
+induction for Theorem 4.1.1 of Talagrand, *Concentration of measure and isoperimetric inequalities
+in product spaces* (arXiv:math/9406212). It is Lemma 4.1.3 there.
 -/
 
 @[expose] public section

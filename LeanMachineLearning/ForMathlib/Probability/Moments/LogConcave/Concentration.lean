@@ -394,7 +394,8 @@ theorem integral_exp_sq_sub_integral_le_four (hκ : 0 < κ) {f : E → ℝ}
   obtain ⟨m, hlo, hhi⟩ := ProbabilityTheory.exists_median
     ((μ₀.restrict C).tilted fun x => -H x)
     ((continuousOn_of_norm_sub_le hlip').measurable_piecewise
-      (continuousOn_const (c := (0 : ℝ))) hCm)
+      (continuousOn_const (c := (0 : ℝ))) hCm).aemeasurable
+  rw [probReal_univ] at hlo hhi
   have hae : C.piecewise f (fun _ => 0) =ᵐ[(μ₀.restrict C).tilted fun x => -H x] f :=
     (ae_mem_of_tilted_restrict (hC.nullMeasurableSet μ₀)).mono fun x hx =>
       piecewise_eq_of_mem _ _ _ hx

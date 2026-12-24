@@ -3,7 +3,7 @@
 \section{Introduction}
 
 This chapter formalizes the theory of networks near their random initialization,
-corresponding to Chapter~4 of the deep learning theory notes (Telgarsky 2021).
+corresponding to Chapter~4 of the deep learning theory notes (Telgarsky 2021) \cite{telgarsky2021notes}.
 The central idea is to compare a neural network $f(x;W)$ to its
 \emph{first-order Taylor approximation} $f_0(x;W)$ at a random initialization $W_0$.
 The approximation $f_0$ is affine in $W$ while remaining nonlinear in $x$,
@@ -28,6 +28,12 @@ and $\|x\|$ for the Euclidean norm of a vector.
 All probability statements are with respect to the standard Gaussian initialization
 (Definition~\ref{def:ntk:gaussianInit}).
 
+\medskip\noindent\textbf{Sources.}
+In the source lines of this chapter, ``Telgarsky'' is M.~Telgarsky, \emph{Deep learning theory lecture notes}, version of 27~October 2021 \cite{telgarsky2021notes};
+``Li'' is M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5~September 2026 \cite{li2026scaling}.
+The other papers are cited with their arXiv numbers.
+``No source found'' means that the statement was looked for in these texts and not found; it does not mean that the statement is new.
+
 
 \section{Shallow network setup}\label{sec:ntk:setup}
 
@@ -38,6 +44,7 @@ matrix $W \in \mathbb{R}^{m \times d}$.
 \begin{definition}[Scaled shallow network]\label{def:ntk:shallowNetwork}
   \lean{NTK.evalSingle}
   \leanok
+\litsource{Telgarsky, Section~4.1, (2)}
 Let $\sigma : \mathbb{R} \to \mathbb{R}$ be an activation function, $d, m \in \mathbb{N}$,
 and fix an outer layer $a \in \mathbb{R}^m$.
 The \emph{scaled shallow network} is the function
@@ -61,6 +68,7 @@ non-convex but tractable training problem.
 
 \begin{definition}[Gaussian random initialization]\label{def:ntk:gaussianInit}
   \leanok
+\litsource{Telgarsky, Section~4.1, the initialization $W_0$; Remark~4.1}
 The \emph{standard Gaussian initialization} is the product probability measure on
 $\mathbb{R}^{m \times d}$ under which the rows $w_1, \ldots, w_m \in \mathbb{R}^d$ are
 drawn i.i.d.\ from $\mathcal{N}(0, I_d)$.
@@ -73,6 +81,7 @@ In Lean there is no separate definition: the law is written out as
   \uses{def:ntk:shallowNetwork}
   \lean{NTK.linearization}
   \leanok
+\litsource{Telgarsky, Section~4.1, the displays for $f_0(x;W)$ and $\nabla f(x;W_0)$ after (2)}
 Let $W_0 \in \mathbb{R}^{m \times d}$ be a fixed initialization.
 The \emph{first-order Taylor linearization} of $f(\cdot\,; \cdot)$ at $W_0$ is
 \[
@@ -119,6 +128,7 @@ and requires no probabilistic argument.
 \begin{definition}[$\beta$-smooth activation]\label{def:ntk:betaSmooth}
   \lean{NTK.BetaSmooth}
   \leanok
+\litsource{Telgarsky, Section~4.2, the paragraph before Proposition~4.1}
 An activation $\sigma : \mathbb{R} \to \mathbb{R}$ is \emph{$\beta$-smooth} if $\sigma$ is
 twice differentiable everywhere and $|\sigma''(z)| \le \beta$ for all $z \in \mathbb{R}$.
 \end{definition}
@@ -127,6 +137,7 @@ twice differentiable everywhere and $|\sigma''(z)| \le \beta$ for all $z \in \ma
   \uses{def:ntk:shallowNetwork, def:ntk:linearization, def:ntk:betaSmooth}
   \lean{NTK.smoothLinearizationBound}
   \leanok
+\litsource{Telgarsky, Proposition~4.1, with $V=W_0$}
 Suppose $\sigma$ is $\beta$-smooth and $|a_j| \le 1$ for all $j \in [m]$.
 Let $W_0 \in \mathbb{R}^{m \times d}$ be a fixed initialization.
 For any $x \in \mathbb{R}^d$ with $\|x\| \le 1$ and any $W \in \mathbb{R}^{m \times d}$,
@@ -172,6 +183,7 @@ To make this precise, we first bound the probability that a single neuron's pre-
 \begin{lemma}[Gaussian pre-activation probability bound]\label{lem:ntk:probSignAmbiguous}
   \lean{NTK.prob_signAmbiguous_le_tau}
   \leanok
+\litsource{Telgarsky, proof of Lemma~4.2, the display for $\Pr[P_j=1]$}
 For $x \in \mathbb{R}^d$ with $\|x\| > 0$ and $\tau > 0$,
 \[
   \Pr_{w \sim \mathcal{N}(0, I_d)}\!\bigl[ |w^\top x| \le \tau\|x\| \bigr] \le \tau.
@@ -183,6 +195,7 @@ We then use a standard Hoeffding bound for sums of independent indicator variabl
 \begin{lemma}[Hoeffding bound for indicators]\label{lem:ntk:hoeffding}
   \lean{NTK.hoeffding_indicators_pi}
   \leanok
+\litsource{Telgarsky, proof of Lemma~4.2, the use of Hoeffding's inequality (Theorem~12.3)}
 Let $P_1, \ldots, P_m$ be independent indicator variables with $\mathbb{E}[P_j] \le p$.
 With probability at least $1-\delta$, $\sum_{j=1}^m P_j \le mp + \sqrt{\frac{m}{2}\ln\frac{1}{\delta}}$.
 \end{lemma}
@@ -193,6 +206,7 @@ Combining these gives the sign concentration lemma for the entire network:
   \uses{def:ntk:gaussianInit, lem:ntk:probSignAmbiguous, lem:ntk:hoeffding}
   \lean{NTK.reluSignConcentration}
   \leanok
+\litsource{Telgarsky, Lemma~4.2}
 Let $x \in \mathbb{R}^d$ with $\|x\| > 0$ and let $W_0 \sim \mathcal{N}(0, I_d)^{\otimes m}$.
 For any $\tau > 0$ and $\delta \in (0, 1)$, with probability at least $1 - \delta$ over $W_0$,
 \[
@@ -221,6 +235,7 @@ We also need to bound the number of neurons that move significantly from their i
 \begin{lemma}[Large perturbation bound]\label{lem:ntk:cardLargePerturb}
   \lean{NTK.card_largePerturb_bound}
   \leanok
+\litsource{Telgarsky, proof of Lemma~4.1, the bound $|S_2|\le B^2/r^2$}
 Let $W_0, W \in \mathbb{R}^{m \times d}$ and $r > 0$. The number of neurons $j$ for which $\|w_j - w_{0,j}\| \ge r$ is bounded by $\|W - W_0\|_{\mathrm{F}}^2 / r^2$.
 \end{lemma}
 
@@ -229,6 +244,7 @@ Let $S$ be the union of the set of neurons with ambiguous signs at initializatio
 \begin{lemma}[Sign preservation outside bad set]\label{lem:ntk:signPreserved}
   \lean{NTK.sign_preserved_outside_badSet, NTK.relu_error_eq_zero_outside_badSet}
   \leanok
+\litsource{Telgarsky, proof of Lemma~4.1, the case $j\notin S$}
 If $|w_{0,j}^\top x| > r\|x\|$ and $\|w_j - w_{0,j}\| < r$, then $\operatorname{sgn}(w_j^\top x) = \operatorname{sgn}(w_{0,j}^\top x)$. Consequently, the Taylor expansion of the ReLU activation is exact, and the linearization error for this neuron is exactly zero.
 \end{lemma}
 
@@ -237,6 +253,7 @@ Thus, the total linearization error sums only over the "bad" set $S$, which we c
 \begin{lemma}[Cauchy-Schwarz bound over bad set]\label{lem:ntk:csBound}
   \lean{NTK.relu_error_cs_bound}
   \leanok
+\litsource{Telgarsky, proof of Lemma~4.1, part~1, the two uses of the Cauchy--Schwarz inequality}
 For any index set $S \subseteq [m]$, the error is bounded by:
 \[
   \frac{1}{\sqrt{m}} \sum_{j \in S} \left| \sigma(w_j^\top x) - \sigma(w_{0,j}^\top x) - \sigma'(w_{0,j}^\top x)(w_j - w_{0,j})^\top x \right| \le \frac{\|W - W_0\|_{\mathrm{F}}}{\sqrt{m}} \sqrt{|S|}.
@@ -251,6 +268,7 @@ These ingredients combine into the main ReLU linearization bound.
   \lean{NTK.reluLinearizationBound}
   \lean{NTK.reluLinearizationBound_secondOrder}
   \leanok
+\litsource{Telgarsky, Lemma~4.1; the second bound is weaker, see Remark~\ref{rem:ntk:linearization-constant}}
 Let $\sigma = \sigma_{\mathrm{ReLU}}$, let $W_0 \sim \mathcal{N}(0,I_d)^{\otimes m}$,
 and fix $B \ge 0$ and $x \in \mathbb{R}^d$ with $\|x\| \le 1$.
 With probability at least $1 - \delta$ over $W_0$, uniformly over all
@@ -300,6 +318,11 @@ The second inequality is proved analogously by extending $S$ to include a third 
 $S_3 := \{j : \|v_j - w_{0,j}\| \ge r\}$ and $S_4 = S_1 \cup S_2 \cup S_3$.
 \end{proof}
 
+\begin{remark}[The constant in the second bound]\label{rem:ntk:linearization-constant}
+  Lemma~4.1 of the notes has the second bound with $2B\ln(1/\delta)^{1/4}$ in place of $3B\ln(1/\delta)^{1/4}$. The bound stated here is
+  weaker and follows from it. The source constant comes from $|S_4|\le m^{2/3}\bigl(3B^{2/3}+\sqrt{\ln(1/\delta)}\bigr)$ and $\|V-W\|_{\mathrm F}\le2B$.
+\end{remark}
+
 
 \section{The neural tangent kernel}\label{sec:ntk:kernel}
 
@@ -309,6 +332,7 @@ The empirical NTK is defined as the Gram matrix of the gradient features.
   \uses{def:ntk:linearization}
   \lean{NTK.sum_gradientMatrix_mul_eq_shallowEmpiricalNTK_of_sq_one}
   \leanok
+\litsource{Telgarsky, Section~4.3, the display for $k_m$ after Remark~4.12}
 The empirical NTK is exactly the Frobenius inner product of the network gradients:
 \[
   k_m(x, x') = \langle \nabla_W f(x; W_0),\, \nabla_W f(x'; W_0) \rangle_{\mathrm{F}}.
@@ -319,6 +343,7 @@ This factorization implies that $k_m$ is symmetric and positive semidefinite:
 \begin{lemma}[Empirical NTK is positive semidefinite]\label{lem:ntk:empiricalNTKPSD}
   \lean{NTK.shallowEmpiricalNTK_posSemidef}
   \leanok
+\litsource{Telgarsky, Section~4.3, consequence of the feature form of $k_m$ after Remark~4.12; Li, the sentence after (2.40)}
 For any finite set of points $x_1, \ldots, x_n \in \mathbb{R}^d$ and coefficients $\alpha_1, \ldots, \alpha_n \in \mathbb{R}$,
 \[
   \sum_{i=1}^n \sum_{j=1}^n \alpha_i \alpha_j k_m(x_i, x_j) \ge 0.
@@ -329,6 +354,7 @@ For any finite set of points $x_1, \ldots, x_n \in \mathbb{R}^d$ and coefficient
   \uses{def:ntk:shallowNetwork, def:ntk:gaussianInit, lem:ntk:frobInnerGradient}
   \lean{NTK.shallowEmpiricalNTK}
   \leanok
+\litsource{Telgarsky, Section~4.3, the last line of the display for $k_m$ after Remark~4.12}
 Let $W_0 \in \mathbb{R}^{m \times d}$ and $a \in \{-1,+1\}^m$.
 The \emph{empirical neural tangent kernel} at initialization $W_0$ is
 \[
@@ -341,6 +367,7 @@ where we have used $a_j^2 = 1$ and $\|x\|, \|x'\| \le 1$.
 \begin{definition}[Limiting NTK]\label{def:ntk:shallowLimitingNTK}
   \lean{NTK.shallowLimitingNTK}
   \leanok
+\litsource{Telgarsky, Section~4.3, the display for the limit $k(x,x')$}
 The \emph{limiting neural tangent kernel} for activation $\sigma$ is
 \[
   k(x, x') :=
@@ -353,6 +380,7 @@ The \emph{limiting neural tangent kernel} for activation $\sigma$ is
   \uses{def:ntk:shallowEmpiricalNTK, def:ntk:shallowLimitingNTK, def:ntk:gaussianInit}
   \lean{NTK.ntk_convergence}
   \leanok
+\litsource{Telgarsky, Section~4.3, the almost sure limit $k_m\to k$}
 For fixed $x, x' \in \mathbb{R}^d$, almost surely over
 $W_0 \sim \mathcal{N}(0, I_d)^{\otimes m}$ (in $m$),
 \[
@@ -368,6 +396,7 @@ $\sigma'(w_{0,j}^\top x)\,\sigma'(w_{0,j}^\top x')$ are i.i.d. To apply the stro
 \begin{lemma}[Integrability of the NTK summand]\label{lem:ntk:integrableSummand}
   \lean{NTK.integrable_ntkSummand}
   \leanok
+\litsource{No source found for this form; it checks the hypothesis of the strong law in Lemma~\ref{lem:ntk:ntkConverges}}
 If $\sigma'$ is measurable and bounded, the summand $w \mapsto \sigma'(w^\top x)\sigma'(w^\top x')$ is integrable with respect to the Gaussian row measure.
 \end{lemma}
 Because the ReLU derivative is bounded by 1, this integrability condition holds. 
@@ -379,6 +408,7 @@ average to the expectation $\mathbb{E}[\sigma'(w^\top x)\sigma'(w^\top x')]$.
   \uses{def:ntk:shallowLimitingNTK}
   \lean{NTK.reluNTK_closedForm}
   \leanok
+\litsource{Telgarsky, Section~4.3, the closed form before Remark~4.13}
 For $\sigma = \sigma_{\mathrm{ReLU}}$ and $x, x' \in \mathbb{R}^d$ with $\|x\| = \|x'\| = 1$,
 \[
   k(x, x') = x^\top x' \cdot \frac{\pi - \arccos(x^\top x')}{2\pi}.
@@ -405,6 +435,7 @@ Multiplying by $x^\top x'$ gives the result.
 \section{Universal approximation via the NTK RKHS}\label{sec:ntk:universal}
 
 \begin{definition}[NTK domain]\label{def:ntk:domain}
+\litsource{Telgarsky, Section~4.3, the domain $\mathcal X$ before Theorem~4.1}
 The \emph{NTK domain} is the set
 \[
   \mathcal{X} := \bigl\{x \in \mathbb{R}^d : \|x\| = 1,\; x_d = 1/\sqrt{2}\bigr\}.
@@ -417,7 +448,7 @@ To prove universality on this domain, we map the problem to a solid ball in $\ma
 \begin{lemma}[Reduced domain bijection]\label{lem:ntk:reducedDomain}
   \uses{def:ntk:domain, def:ntk:shallowLimitingNTK}
   \lean{NTK.ntkDomain_subset_sphere, NTK.isCompact_ntkDomain, NTK.reducedReluFormula_eq_shallowLimitingNTK}
-  \leanok
+\litsource{Telgarsky, proof of Theorem~4.1, the set $U$ and the function $f(z)$}
 The NTK domain $\mathcal{X}$ is a compact subset of the sphere. By dropping the $d$-th coordinate (which is fixed to $1/\sqrt{2}$), $\mathcal{X}$ is in bijection with the reduced domain $U = \{u \in \mathbb{R}^{d-1} : \|u\|^2 = 1/2\}$, a sphere. The ReLU NTK on $\mathcal{X}$ equals the dot-product kernel $\tilde{k}(u, u') = \tilde{f}(u^\top u')$ on $U$, where
 \[
   \tilde{f}(z) = \frac{z + 1/2}{2} - \frac{(z+1/2)\,\arccos(z+1/2)}{2\pi}.
@@ -426,12 +457,13 @@ The NTK domain $\mathcal{X}$ is a compact subset of the sphere. By dropping the 
 
 \begin{proof}
   \uses{def:ntk:domain, def:ntk:shallowLimitingNTK, prop:ntk:reluNTK}
-\textbf{(The Lean statements of compactness and of the kernel formula are present, but their proofs are \texttt{sorry}; this proof therefore carries no \texttt{\textbackslash leanok}.)}
+\textbf{(The Lean statements of compactness and of the kernel formula are present, but their proofs are \texttt{sorry}; the lemma therefore carries no \texttt{\textbackslash leanok}.)}
 $\mathcal X$ is closed (it is cut out by the continuous equations $\|x\|^2=1$ and $x_d=1/\sqrt2$) and bounded, hence compact. Every $x\in\mathcal X$ has the form $x=(u,1/\sqrt2)$ with $\|u\|^2=1/2$, and for $x,x'\in\mathcal X$ one has $x^\top x'=u^\top u'+\tfrac12=z+\tfrac12$ with $z=u^\top u'$. By Proposition~\ref{prop:ntk:reluNTK}, $k(x,x')=\frac{(x^\top x')(\pi-\arccos(x^\top x'))}{2\pi}=\frac{z+1/2}2-\frac{(z+1/2)\arccos(z+1/2)}{2\pi}=\tilde f(z)$.
 \end{proof}
 
 \begin{lemma}[Strictly positive Maclaurin coefficients]\label{lem:ntk:reducedKernelCoeff}
   \lean{NTK.reducedKernelCoeff_pos}
+\litsource{Telgarsky, proof of Theorem~4.1, the Maclaurin series of $f$ (``it can be checked'')}
 All Maclaurin series coefficients of $\tilde{f}(z)$ are strictly positive.
 \end{lemma}
 
@@ -444,6 +476,7 @@ Since $\pi-\arccos t=\frac\pi2+\arcsin t$, we have $\tilde f(z)=g(z+\tfrac12)$ w
   \uses{def:ntk:shallowLimitingNTK, def:ntk:domain}
   \lean{NTK.RKHSClass, NTK.zero_mem_RKHSClass, NTK.RKHSClass_smul, NTK.RKHSClass_add}
   \leanok
+\litsource{Telgarsky, Section~4.3, the class $\mathcal H$ before Theorem~4.1}
 The \emph{NTK RKHS predictor class} (associated to the ReLU limiting NTK $k$) is the set
 \[
   \mathcal{H} := \left\{
@@ -457,7 +490,7 @@ The \emph{NTK RKHS predictor class} (associated to the ReLU limiting NTK $k$) is
 \begin{theorem}[Universal approximation via the NTK RKHS]\label{thm:ntk:universal}
   \uses{def:ntk:rkhs, def:ntk:domain, prop:ntk:reluNTK}
   \lean{NTK.isUniversal}
-  \leanok
+\litsource{Telgarsky, Theorem~4.1}
 For $\sigma = \sigma_{\mathrm{ReLU}}$, the class $\mathcal{H}$ is a universal approximator
 over $\mathcal{X}$: for every continuous $g : \mathcal{X} \to \mathbb{R}$ and every
 $\epsilon > 0$, there exists $h \in \mathcal{H}$ such that
@@ -468,7 +501,7 @@ $\epsilon > 0$, there exists $h \in \mathcal{H}$ such that
 
 \begin{proof}
   \uses{def:ntk:rkhs, def:ntk:shallowLimitingNTK, prop:ntk:reluNTK, lem:ntk:reducedDomain, lem:ntk:reducedKernelCoeff}
-\textbf{(The statement is formalized; its Lean proof is \texttt{sorry}, so this proof carries no \texttt{\textbackslash leanok}.)}
+\textbf{(The statement is formalized; its Lean proof is \texttt{sorry}, so the theorem carries no \texttt{\textbackslash leanok}.)}
 Consider the bijection $\phi : \mathcal{X} \to U := \{u \in \mathbb{R}^{d-1} : \|u\|^2 = 1/2\}$
 that drops the $d$-th coordinate (Lemma~\ref{lem:ntk:reducedDomain}).
 By the kernel universality criterion \cite{steinwart2008support} (Corollary~4.57),
@@ -483,6 +516,7 @@ Finally, by combining the universal approximation of the RKHS class with the ReL
 \begin{theorem}[Network approximation near initialization]\label{thm:ntk:networkApprox}
   \uses{def:ntk:rkhs, lem:ntk:reluLinearization}
   \lean{NTK.rkhs_approx_by_network}
+\litsource{Telgarsky, the paragraph after the proof of Theorem~4.1, where the step is described and left as homework}
 For every RKHS function $h \in \mathcal{H}$, target accuracy $\epsilon > 0$, and failure probability $\delta \in (0, 1)$, there exists a large enough width $m$, a radius $B \ge 0$, and an outer layer $a \in \mathbb{R}^m$ with $|a_j| \le 1$ such that with probability at least $1-\delta$ over Gaussian initialization $W_0$, there exists an inner weight matrix $W$ with $\|W-W_0\|_{\mathrm{F}} \le B$ satisfying:
 \[
   \sup_{x \in \mathcal{X}} |f(x; W) - h(x)| \le \epsilon.
@@ -494,6 +528,18 @@ For every RKHS function $h \in \mathcal{H}$, target accuracy $\epsilon > 0$, and
 \textbf{(Not formalized. The Lean statement is a different one and is false, see Remark~\ref{rem:ntk:networkApprox-lean}.)}
 The argument combines two facts. First, by the ReLU linearization bound (Lemma~\ref{lem:ntk:reluLinearization}), with high probability the network $f(x;W)$ differs uniformly in $x$ from its linearization $f_0(x;W)$ by $O(m^{-1/6})$ on the ball $\|W-W_0\|_F\le B$. Second, for the ReLU the linearization is the pairing $f_0(x;W)=\langle\nabla_Wf(x;W_0),W\rangle_F$, which can be tuned through the choice of $W$ to reproduce a given finite kernel combination $h=\sum_i\alpha_ik(\cdot,x_i)\in\mathcal H$ up to $\epsilon$, because $\langle\nabla_Wf(x;W_0),\nabla_Wf(x_i;W_0)\rangle_F=k_m(x,x_i)\to k(x,x_i)$ (Lemma~\ref{lem:ntk:ntkConverges}). Taking $m$ large makes both errors at most $\epsilon$.
 \end{proof}
+
+\begin{remark}[Two misprints in the source]\label{rem:ntk:source-misprints}
+  \begin{itemize}
+    \item In the proof of Lemma~4.1 of the notes the first set is printed as $S_1=\{j:|w_j^\top x|\le r\|x\|\}$. It must be $S_1=\{j:|w_{0,j}^\top x|\le r\|x\|\}$, with the initial weights: the bound $|S_1|\le rm+\sqrt{m\ln(1/\delta)}$ given there uses the Gaussian distribution of $w_{0,j}$, and the later argument compares the sign of $w_j^\top x$ with the sign of $w_{0,j}^\top x$. With the trained weights the bound is false: for $W=0$, which is allowed if $B\ge\|W_0\|_F$, every $j$ belongs to the printed set.
+    \item In the proof of Theorem~4.1 the kernel is printed at the end as $\frac{x^\top x'}{\pi}-\frac{x^\top x'}{\arccos(x^\top x')}2\pi$. The correct formula is
+      \[
+        \frac{x^\top x'}2-\frac{x^\top x'\arccos(x^\top x')}{2\pi}=x^\top x'\,\frac{\pi-\arccos(x^\top x')}{2\pi},
+      \]
+      as in Proposition~\ref{prop:ntk:reluNTK}. For $x\perp x'$ both formulas give $0$; for $x^\top x'=\frac12$ the printed one gives $\frac1{2\pi}-3$, and the correct one $\frac16$.
+  \end{itemize}
+  The statements in this chapter have the corrected forms.
+\end{remark}
 
 \begin{remark}[The Lean statement is stronger and false]\label{rem:ntk:networkApprox-lean}
 The Lean statement \texttt{NTK.rkhs\_approx\_by\_network} asks for the approximation for almost every $W_0$, with one radius $B$. The failure probability $\delta$ occurs in its hypotheses only. This is false for $d\ge2$. The argument is on paper. Let $x_0\in\mathcal X$, $h=4k(\cdot,x_0)$ and $\epsilon=1$, so $h(x_0)=2$. Suppose that $m$, $a$ and $B$ are as in the statement. If $m=0$ or $a=0$, the network is zero, and the error at $x_0$ is $2$. Otherwise let $a_j\ne0$. For every $T>0$ the event that $w_j\cdot x_0>T$ and $w_i\cdot x_0<0$ for $i\ne j$ has positive probability, where $w_i$ are the rows of $W_0$. On it $|f(x_0;W_0)|\ge m^{-1/2}|a_j|T$. Since $|a_i|\le1$ and $\|x_0\|=1$, $|f(x_0;W)-f(x_0;W_0)|\le\|W-W_0\|_F\le B$. For $m^{-1/2}|a_j|T>B+3$ no admissible $W$ has an error of at most $1$ at $x_0$. The repair is to state the bound on an event of probability at least $1-\delta$, as in the theorem above.

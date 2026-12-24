@@ -1284,104 +1284,21 @@ theorem continuousOn_integral_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (
         ∂(Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
           -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 σ) ∂(law r))
       (Set.Icc 0 1) := by
-  intro t₀ ht₀
   have hum : Measurable u := hu1.continuous.measurable
   have huc : Continuous u := hu1.continuous
-  let G : ℝ → Dis → Measure (ℝ^(N + 1)) := fun t p =>
-    (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 σ
-  have hmeas_out : ∀ t, AEStronglyMeasurable
-      (fun p : Dis => ∫ σ : R → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R => G t p)) (law r) :=
-    fun t => (measurable_integral_pi_tilted
-      (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) (fun _ => hum) t)
-      (hf.comp measurable_snd)).aestronglyMeasurable
-  obtain ⟨B, hdom_out, hbound_out⟩ :=
-    exists_integrable_bound_integral_pi_shcherbinaTirozziCavity (N := N) (M := M)
-      hκ r hrr hu0 hu1 hD (f := fun _ => f) (fun _ => hfb)
-  -- Pointwise continuity in `t ∈ [0, 1]` at fixed disorder `p`
-  have hpt_cont : ∀ p : Dis, ContinuousWithinAt
-      (fun t => ∫ σ : R → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R => G t p))
-      (Set.Icc 0 1) t₀ := by
-    intro p
-    set B : ℝ := |h| * (∑ i, |p.2.2 i|) + |p.1|
-    have hE_cont : ∀ σ : ℝ^(N + 1), Continuous (fun t =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 σ) :=
-          fun σ => by
-      simp only [shcherbinaTirozziCavityHamiltonian_def]
-      fun_prop
-    set μ_R : Measure (R → ℝ^(N + 1)) := Measure.pi fun _ : R => (volume : Measure (ℝ^(N + 1)))
-    have hdom_1 : ∀ deg : ℕ, Integrable (fun x : ℝ^(N + 1) =>
-        (1 + ‖x‖) ^ deg * Real.exp (B * ‖x‖ - κ * ‖x‖ ^ 2)) (volume : Measure (ℝ^(N + 1))) :=
-      fun deg => integrable_one_add_norm_pow_mul_exp (μ := volume) hκ B deg
-    have hnum_c : ∀ {Φ : (R → ℝ^(N + 1)) → ℝ} {C_Φ : ℝ} {deg : ℕ},
-        Measurable Φ → (∀ σ, |Φ σ| ≤ C_Φ * ∏ l, (1 + ‖σ l‖) ^ deg) →
-        ContinuousWithinAt
-          (fun t => ∫ σ : R → ℝ^(N + 1), Φ σ * Real.exp (∑ l : R,
-              -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 (σ l))
-                ∂μ_R)
-          (Set.Icc 0 1) t₀ := by
-      intro Φ C_Φ deg hΦm hΦb
-      set b_R : (R → ℝ^(N + 1)) → ℝ := fun σ =>
-        |C_Φ| * ∏ l : R, ((1 + ‖σ l‖) ^ deg * Real.exp (B * ‖σ l‖ - κ * ‖σ l‖ ^ 2))
-      have hb_int : Integrable b_R μ_R :=
-        (Integrable.fintype_prod (f := fun _ : R => fun x : ℝ^(N + 1) =>
-          (1 + ‖x‖) ^ deg * Real.exp (B * ‖x‖ - κ * ‖x‖ ^ 2)) fun _ => hdom_1 deg).const_mul |C_Φ|
-      refine continuousWithinAt_of_dominated (bound := b_R)
-        (Filter.Eventually.of_forall fun t =>
-          (hΦm.mul (Finset.measurable_sum _ fun l _ =>
-            (measurable_cavity_exponent_apply (κ := κ) (h := h) (r := r) (rBar := rBar) hum t p
-              ).comp (measurable_pi_apply l)).exp).aestronglyMeasurable)
-        ?_ hb_int (ae_of_all _ fun σ => ?_)
-      · filter_upwards [self_mem_nhdsWithin] with t ht
-        exact ae_of_all _ fun σ => by
-          rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), Real.exp_sum]
-          have h1 : |Φ σ| ≤ |C_Φ| * ∏ l : R, (1 + ‖σ l‖) ^ deg :=
-            (hΦb σ).trans (mul_le_mul_of_nonneg_right (le_abs_self _)
-              (Finset.prod_nonneg fun _ _ => by positivity))
-          have h2 : ∏ l : R,
-            Real.exp (-shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u)
-              p.2.1 p.2.2 (σ l)) ≤ ∏ l : R, Real.exp (B * ‖σ l‖ - κ * ‖σ l‖ ^ 2) :=
-            Finset.prod_le_prod₀ (fun _ _ => (Real.exp_pos _).le) fun l _ =>
-              Real.exp_le_exp.2 (neg_shcherbinaTirozziCavityHamiltonian_le κ h p.1 hrr
-                ht.1 ht.2 (fun _ => hu0) p.2.1 p.2.2 (σ l))
-          refine (mul_le_mul h1 h2 (by positivity) (by positivity)).trans_eq ?_
-          dsimp only [b_R]; rw [mul_assoc, Finset.prod_mul_distrib]
-      · have hc : Continuous fun t : ℝ => Φ σ * Real.exp (∑ l : R,
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2
-              (σ l)) := by
-          have : Continuous fun t : ℝ => ∑ l : R,
-              -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2
-                (σ l) := by
-            fun_prop
-          exact continuous_const.mul (Real.continuous_exp.comp this)
-        exact hc.continuousWithinAt
-    have hc_num := hnum_c hf hfb
-    have hc_den := hnum_c (Φ := fun _ => (1 : ℝ)) (C_Φ := 1) (deg := 0)
-      measurable_const (fun _ => by simp)
-    simp only [one_mul] at hc_den
-    have hZ_pos : 0 < ∫ σ : R → ℝ^(N + 1), Real.exp (∑ l : R,
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t₀ p.1 (fun _ => u) p.2.1 p.2.2 (σ l))
-          ∂μ_R := by
-      dsimp only [μ_R]
-      rw [integral_pi_exp_sum (μ := (volume : Measure (ℝ^(N + 1))))
-        (E := fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t₀ p.1 (fun _ => u) p.2.1 p.2.2 σ)]
-      exact pow_pos (integral_exp_pos (integrable_exp_of_confining (μ := volume)
-        hκ (measurable_cavity_exponent_apply (κ := κ) (h := h) (r := r) (rBar := rBar) hum t₀
-          p).aestronglyMeasurable
-        (cavity_exponent_le (κ := κ) (h := h) hrr hu0 ht₀.1 ht₀.2 p))) _
-    have heq : (fun t => ∫ σ : R → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R => G t p)) =
-        fun t => (∫ σ : R → ℝ^(N + 1), f σ * Real.exp (∑ l : R,
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 (σ l))
-              ∂μ_R) /
-          ∫ σ : R → ℝ^(N + 1), Real.exp (∑ l : R,
-            -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 (fun _ => u) p.2.1 p.2.2 (σ l))
-              ∂μ_R := by
-      funext t; rw [pi_tilted_eq_tilted_pi, integral_tilted_eq_div]
-    rw [heq]
-    exact hc_num.div hc_den hZ_pos.ne'
-  exact continuousWithinAt_of_dominated (Filter.Eventually.of_forall hmeas_out)
-    (eventually_nhdsWithin_of_forall fun t ht => ae_of_all _ (hbound_out t ht)) hdom_out
-    (ae_of_all _ hpt_cont)
+  obtain ⟨B, hB, hle⟩ := exists_integrable_bound_integral_pi_shcherbinaTirozziCavity
+    (N := N) (M := M) hκ r hrr hu0 hu1 hD (f := fun _ => f) (fun _ => hfb)
+  refine continuousOn_of_dominated (fun t _ => (measurable_integral_pi_tilted
+    (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar) (fun _ => hum) t)
+    (hf.comp measurable_snd)).aestronglyMeasurable) (fun t ht => ae_of_all _ (hle t ht)) hB
+    (ae_of_all _ fun p => ?_)
+  refine continuousOn_integral_pi_tilted_of_confining (μ := volume) hκ (A := 0)
+    (B := |h| * (∑ i, |p.2.2 i|) + |p.1|) (Ψ := fun _ => f)
+    (fun t _ => measurable_cavity_exponent_apply (κ := κ) (h := h) (r := r) (rBar := rBar) hum t p)
+    (fun t ht σ => ?_) (fun σ => ?_) (fun _ _ => hf.aestronglyMeasurable) (fun _ _ => hfb)
+    fun _ => continuousOn_const
+  · exact cavity_exponent_le hrr hu0 ht.1 ht.2 p σ
+  · simp only [shcherbinaTirozziCavityHamiltonian_def]
+    exact Continuous.continuousOn (by fun_prop)
 
 end SpinGlasses

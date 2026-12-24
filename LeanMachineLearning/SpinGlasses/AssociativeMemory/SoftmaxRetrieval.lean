@@ -144,13 +144,6 @@ private theorem convexOn_inv_card_mul_sum_cgf (hη : ∀ t, Integrable (fun y =>
         rw [sum_add_distrib, ← mul_sum, ← mul_sum]
         ring
 
-private theorem integrable_exp_mul_rademacherMeasure (t : ℝ) :
-    Integrable (fun y => exp (t * y)) rademacherMeasure :=
-  .of_integral_ne_zero (by
-    rw [show ∫ y, exp (t * y) ∂rademacherMeasure = cosh t from
-      mgf_id_rademacherMeasure t]
-    exact (cosh_pos t).ne')
-
 /-- For a query with signs the scaled cumulant generating function is `log cosh`. -/
 private theorem tendsto_inv_card_mul_sum_cgf_rademacherMeasure {β : Type*} {l : Filter β}
     {ι : β → Type*} [∀ n, Fintype (ι n)] (hN : Tendsto (fun n => Fintype.card (ι n)) l atTop)
@@ -238,7 +231,7 @@ theorem tendsto_measureReal_softmaxWeight_le_rademacher
         ∑ μ, exp (lam * ∑ j, ξ μ j * σ n j)) ≤ 1 - exp (-(c * Fintype.card (ι n)))})
       l (𝓝 0) :=
   tendsto_measureReal_softmaxWeight_le (Λ := fun θ => log (cosh θ)) hN hκ
-    integrable_exp_mul_rademacherMeasure hθ
+    integrable_exp_mul_id_rademacherMeasure hθ
     (tendsto_inv_card_mul_sum_cgf_rademacherMeasure hN hσ θ) hm hc
 
 /-- **No retrieval of a sign pattern above the threshold.** The patterns have uniform signs, and
@@ -259,7 +252,7 @@ theorem exists_tendsto_measureReal_le_softmaxWeight_rademacher
     differentiable_cosh.log fun θ => (cosh_pos θ).ne'
   obtain ⟨c, hc, h⟩ := exists_pos_forall_mul_add_lt hα hlam hd.continuous.continuousOn (by simp) hmα
   exact ⟨c, hc, tendsto_measureReal_le_softmaxWeight hN hα hlam hκ
-    integrable_exp_mul_rademacherMeasure isOpen_univ convex_univ (Set.subset_univ _)
+    integrable_exp_mul_id_rademacherMeasure isOpen_univ convex_univ (Set.subset_univ _)
     (fun θ _ => tendsto_inv_card_mul_sum_cgf_rademacherMeasure hN hσ θ) hd.differentiableOn
     (by simp) hm h⟩
 

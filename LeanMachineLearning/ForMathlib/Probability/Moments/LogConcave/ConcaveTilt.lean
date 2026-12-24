@@ -21,6 +21,8 @@ log-concave (a centered Gaussian of variance `w` is the case `g = -‖z‖² / (
 `A`-Lipschitz function `f` of the norm of `E`:
 
 * `ConcaveOn.memLp_and_variance_tilted_le`: Brascamp--Lieb/Poincaré, `Var f ≤ A² / (2 κ)`;
+  `ConcaveOn.memLp_and_variance_tilted_restrict_le` is the version for the restriction to a convex
+  set `C`, where the hypotheses on `g` and `f` are needed on `C` only;
 * `ConcaveOn.integral_sub_integral_pow_tilted_le`: Maurey, Talagrand (3.17),
   `∫ (f - ∫ f) ^ (2 k) ≤ 4 (8 k A² / κ) ^ k`;
 * `ConcaveOn.integral_exp_sq_sub_integral_tilted_le_four`: Talagrand (3.16),
@@ -61,6 +63,34 @@ end MeasureTheory
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ₀ : Measure E} [μ₀.IsAddHaarMeasure] {g : E → ℝ} {κ : ℝ}
 
+/-- **Poincaré inequality on a convex set**: if `g + κ ‖·‖²` is concave on `C` and `f` is
+`A`-Lipschitz on `C`, then `Var f ≤ A² / (2 κ)` for the measure with density proportional to
+`exp g` on `C`. -/
+theorem ConcaveOn.memLp_and_variance_tilted_restrict_le {C : Set E} (hκ : 0 < κ)
+    (hconc : ConcaveOn ℝ C fun z => g z + κ * ‖z‖ ^ 2) {A : ℝ≥0} {f : E → ℝ}
+    (hf : LipschitzOnWith A f C) :
+    MemLp f 2 ((μ₀.restrict C).tilted g) ∧
+      Var[f; (μ₀.restrict C).tilted g] ≤ (A : ℝ) ^ 2 / (2 * κ) := by
+  by_cases h0 : (μ₀.restrict C).tilted (fun x => -(-g x)) = 0
+  · simp only [neg_neg] at h0
+    rw [h0]
+    exact ⟨by simp [MemLp], by simp only [variance_zero_measure]; positivity⟩
+  obtain ⟨hC0, hint⟩ := ne_zero_and_integrableOn_of_tilted_restrict_ne_zero h0
+  have hprob := isProbabilityMeasure_tilted_restrict hC0 hint
+  obtain ⟨F, hF, hfF⟩ := hf.extend_real
+  have heq : f =ᵐ[(μ₀.restrict C).tilted fun x => -(-g x)] F := (ae_mem_of_tilted_restrict
+    (H := fun x => -g x) (hconc.1.nullMeasurableSet μ₀)).mono fun x hx => hfF hx
+  obtain ⟨hL, hs, hv⟩ := memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_gap
+    (H := fun x => -g x) hconc.1 hint hC0 (fun x hx y hy => hconc.midpoint_gap_le_neg hx hy) hκ
+    (hF.lipschitzOnWith (s := C))
+  simp only [neg_neg] at hL hs hv hprob heq
+  refine ⟨hL.ae_eq heq.symm, (variance_congr heq).trans_le (hv.trans ?_)⟩
+  have hle := integral_mono hs (integrable_const ((A : ℝ) ^ 2)) fun x =>
+    pow_le_pow_left₀ (hF.locallyLipschitz.limsup_max_sub_div_norm_nonneg x)
+      (hF.limsup_max_sub_div_norm_le x) 2
+  rw [div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_left (by simpa using hle) (by positivity)
+
 /-- **Brascamp--Lieb (Poincaré) inequality for a strongly log-concave tilt of Haar measure.**
 If `g + κ ‖·‖²` is concave on a finite-dimensional inner product space, `κ > 0`, and `f` is
 `A`-Lipschitz, then `f` is square integrable for `μ₀.tilted g` and
@@ -69,27 +99,8 @@ theorem ConcaveOn.memLp_and_variance_tilted_le (hκ : 0 < κ)
     (hconc : ConcaveOn ℝ Set.univ fun z => g z + κ * ‖z‖ ^ 2) {A : ℝ≥0} {f : E → ℝ}
     (hf : LipschitzWith A f) :
     MemLp f 2 (μ₀.tilted g) ∧ Var[f; μ₀.tilted g] ≤ (A : ℝ) ^ 2 / (2 * κ) := by
-  rcases tilted_eq_zero_or_integrable (μ₀ := μ₀) g with h0 | hint
-  · rw [h0]
-    exact ⟨by simp [MemLp], by simp only [variance_zero_measure]; positivity⟩
-  have hint' : IntegrableOn (fun x => Real.exp (-(-g x))) Set.univ μ₀ := by simpa using hint
-  have hC0 : μ₀ Set.univ ≠ 0 := (IsOpen.measure_pos μ₀ isOpen_univ Set.univ_nonempty).ne'
-  have hG : (μ₀.restrict Set.univ).tilted (fun x => -(-g x)) = μ₀.tilted g := by simp
-  have hprob := isProbabilityMeasure_tilted_restrict (μ₀ := μ₀) (C := Set.univ) (H := fun x => -g x)
-    hC0 hint'
-  obtain ⟨hL, hs, hv⟩ := memLp_and_variance_le_integral_limsup_sq_of_lipschitzOnWith_of_midpoint_gap
-    (H := fun x => -g x) convex_univ hint' hC0
-    (fun x _ y _ => hconc.midpoint_gap_le_neg (Set.mem_univ _) (Set.mem_univ _)) hκ
-    (hf.lipschitzOnWith (s := Set.univ))
-  rw [hG] at hL hs hv hprob
-  refine ⟨hL, hv.trans ?_⟩
-  have hle : ∫ x, slope(f, x) ^ 2 ∂μ₀.tilted g ≤ (A : ℝ) ^ 2 := by
-    have := integral_mono hs (integrable_const ((A : ℝ) ^ 2)) fun x =>
-      pow_le_pow_left₀ (hf.locallyLipschitz.limsup_max_sub_div_norm_nonneg x)
-        (hf.limsup_max_sub_div_norm_le x) 2
-    simpa using this
-  rw [div_eq_inv_mul]
-  exact mul_le_mul_of_nonneg_left hle (by positivity)
+  simpa only [Measure.restrict_univ] using
+    hconc.memLp_and_variance_tilted_restrict_le (μ₀ := μ₀) hκ hf.lipschitzOnWith
 
 /-- **Maurey's moment inequality for a strongly log-concave tilt of Haar measure** (Talagrand,
 Eq. (3.17)). If `g + κ ‖·‖²` is concave, `κ > 0` and `f` is `A`-Lipschitz, then

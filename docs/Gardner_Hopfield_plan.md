@@ -49,7 +49,7 @@ Order for what is left: finish 12b, which is under way; get the second reading a
 
 - [x] **17. Gardner’s formula for negative thresholds (M).** Done 23 December: `exists_measureReal_gardnerVolume_notMem_Ico_le_of_lt_one` in `SphereThresholdLaw.lean`, for every real threshold and every density below 1 and below the critical density. A form with a law of thresholds of any sign is proved too. The proof compares the sphere with the ball, so it needs no argument about overlaps. It answers Research Problem 8.4.3 of Volume II for density below 1; the result on paper is due to Chen and El Alaoui. Open: τ < 0 and densities from 1 to the critical density.
 
-- [ ] **18. Small points from the second reading (S).** Say in `exists_threshold_patternField_mem` that α_c is where the variational value crosses zero. Add a blueprint remark that compares the cube theorem with Theorem 9.6.1: Lean allows a larger region for large thresholds, and the book has a better error bound.
+- [x] **18. Small points from the second reading (S).** Done 23 December. `exists_threshold_patternField_mem` now says that log 2 + 𝒫_C(α), the growth rate of the number of solutions, is positive below α_c and negative above α_c. The blueprint remark `rem:pp:cube-gardner-comparison` compares the cube theorem with Theorem 9.6.1: Lean allows a larger region for large thresholds, and the book has a better error bound.
 - [ ] **13. Hopfield: all densities and temperatures \[H5\] (XL).** Watch the literature; do not start.
 
 ## What LML already has

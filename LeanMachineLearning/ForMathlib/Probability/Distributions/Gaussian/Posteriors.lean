@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincareRademacher
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.MeasureTheory.Measure.PiWithDensity
@@ -48,6 +48,7 @@ of Section 7.2.1:
 noncomputable section
 
 open MeasureTheory Real
+open TauCeti.Probability
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -177,21 +178,20 @@ private theorem exp_cosh_mul_two_sigmoid_eq {N Δ S x : ℝ} (hx : x = 1 ∨ x =
     rw [← exp_add]; simp
 
 /-- **Rademacher posterior under `N` i.i.d. Gaussian observations** (Krzakala--Zdeborová,
-Eq. (7.7)): for prior `X = ±1` with probability `1/2` (`rademacher` pushed to `ℝ`) and
+Eq. (7.7)): for prior `X = ±1` with probability `1/2` (`rademacherMeasure`) and
 `y i ∼ N(x, Δ)`, the posterior probability of `x ∈ {±1}` is
 `Real.sigmoid (2 * x * (∑ i, y i) / Δ)`. -/
 theorem posterior_rademacher_gaussianObs {Δ : ℝ≥0} (hΔ : Δ ≠ 0)
     {κ : Kernel ℝ (ι → ℝ)} [IsMarkovKernel κ]
     (hκ : ∀ x, κ x = Measure.pi fun _ : ι => gaussianReal x Δ)
     {η : Kernel (ι → ℝ) ℝ} [IsMarkovKernel η]
-    (hη : ∀ y, η y = (rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)).withDensity fun x =>
+    (hη : ∀ y, η y = rademacherMeasure.withDensity fun x =>
       ENNReal.ofReal (2 * sigmoid (2 * x * (∑ i : ι, y i) / Δ))) :
-    η =ᵐ[κ ∘ₘ rademacher.map (fun u : ℤˣ => ((u : ℤ) : ℝ))]
-      κ†(rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) := by
+    η =ᵐ[κ ∘ₘ rademacherMeasure] κ†rademacherMeasure := by
   refine ae_eq_posterior_gaussianObs_of_mul_eq_mul hΔ hκ (fun y => by fun_prop) hη
     (c := fun y => ENNReal.ofReal
       (exp (-(Fintype.card ι : ℝ) / (2 * Δ)) * cosh ((∑ i : ι, y i) / Δ))) fun y => ?_
-  filter_upwards [ae_map_rademacher_eq_or_eq_neg] with x hx
+  filter_upwards [ae_eq_one_or_eq_neg_one_rademacherMeasure] with x hx
   rw [← ENNReal.ofReal_mul (by positivity), exp_cosh_mul_two_sigmoid_eq hx]
 
 /-- Completing the square for a Gaussian prior `N(m, u)` times `N` i.i.d. observations

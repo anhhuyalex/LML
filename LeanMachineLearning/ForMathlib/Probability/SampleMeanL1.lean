@@ -24,6 +24,8 @@ product measure, the two statements are equivalent.
   `ProbabilityTheory.tendsto_integral_abs_inv_mul_sum_sub` is the real case.
 * `ProbabilityTheory.exists_forall_integral_abs_sum_sub_le`: the mean absolute deviation of the sum
   is at most `η N + C`, for every `η > 0` and all `N`.
+* `ProbabilityTheory.integrable_sum_comp_eval`: a sum of integrable functions of the coordinates is
+  integrable, for coordinates with different types and laws;
 * `ProbabilityTheory.integral_inv_card_smul_sum_comp_eval`: the sample mean has mean `∫ f dμ`.
 -/
 
@@ -36,6 +38,14 @@ namespace ProbabilityTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsProbabilityMeasure μ]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+omit [NormedSpace ℝ E] in
+/-- A sum of integrable functions of the coordinates is integrable for the product measure. -/
+theorem integrable_sum_comp_eval {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)} [∀ i, IsFiniteMeasure (μ i)]
+    {f : ∀ i, X i → E} (hf : ∀ i, Integrable (f i) (μ i)) :
+    Integrable (fun x : ∀ i, X i => ∑ i, f i (x i)) (Measure.pi μ) :=
+  integrable_finsetSum _ fun i _ => integrable_comp_eval (hf i)
 
 /-- The sample mean of `f` over independent coordinates with law `μ` has the mean of `f`. -/
 theorem integral_inv_card_smul_sum_comp_eval {ι : Type*} [Fintype ι] [Nonempty ι]

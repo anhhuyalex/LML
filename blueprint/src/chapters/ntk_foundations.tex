@@ -19,12 +19,18 @@ For vectors $u,v$ we write $u\cdot v=\sum_k u_kv_k$, and $\|v\|$ for the Euclide
 For vectors $u\in\mathbb R^m$, $v\in\mathbb R^n$ the matrix $uv^\top\in\mathbb R^{m\times n}$
 has entries $u_iv_j$ (``rank-one matrix''; \texttt{Matrix.vecMulVec} in Lean).
 
+\medskip\noindent\textbf{Sources.}
+In the source lines of this chapter, ``Telgarsky'' is M.~Telgarsky, \emph{Deep learning theory lecture notes}, version of 27~October 2021 \cite{telgarsky2021notes};
+``Li'' is M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5~September 2026 \cite{li2026scaling}.
+``No source found'' means that the statement was looked for in these texts and not found; it does not mean that the statement is new.
+
 
 \section{Matrix utilities}\label{sec:ntkf:matrix}
 
 \begin{lemma}[Quadratic form of a positive semidefinite matrix]\label{lem:ntkf:psdSum}
   \lean{Matrix.PosSemidef.sum_mul_mul_nonneg}
   \leanok
+\litsource{No source found for this form; the definition of positive semidefiniteness, used for Lemma~\ref{lem:ntk:empiricalNTKPSD}}
 Let $M\in\mathbb R^{n\times n}$ be positive semidefinite. Then for all $\alpha\in\mathbb R^n$,
 \[
   \sum_{i=1}^n\sum_{j=1}^n\alpha_i\alpha_jM_{ij}\;\ge\;0 .
@@ -40,6 +46,7 @@ of positive semidefiniteness.
 \begin{lemma}[Frobenius inner products of rank-one matrices]\label{lem:ntkf:rankOneInner}
   \lean{NTK.dotProduct_self_eq_sum_sq, NTK.trace_vecMulVec_mul_transpose_vecMulVec}
   \leanok
+\litsource{Li, (2.80), the step from the rank-one gradients (2.79) to their Frobenius inner products}
 For vectors $u,p\in\mathbb R^m$ and $v,q\in\mathbb R^n$ (over any commutative semiring),
 \[
   \operatorname{Tr}\bigl((uv^\top)(pq^\top)^\top\bigr)=(u\cdot p)\,(v\cdot q).
@@ -63,6 +70,7 @@ An earlier version displayed the chain $\operatorname{Tr}\bigl((uv^\top)(pq^\top
   \lean{NTK.matrix_frobenius_norm_sq, NTK.vecMulVec_frobenius_norm_sq,
         NTK.vecMulVec_frobenius_norm, NTK.abs_dotProduct_le_vecMulVec_frobenius_norm}
   \leanok
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:ntktl:jacobianNorm}}
 For every real matrix $A$, $\|A\|_{\mathrm F}^2=\sum_{i,j}A_{ij}^2$. For real vectors $u,v$,
 \[
   \|uv^\top\|_{\mathrm F}^2=(u\cdot u)(v\cdot v),\qquad
@@ -82,6 +90,7 @@ combined with the third identity.
 \begin{lemma}[Rows of a square matrix]\label{lem:ntkf:rowBound}
   \lean{NTK.norm_row_castSucc_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:crossKernelInit}}
 Let $A\in\mathbb R^{(n+1)\times(n+1)}$ and let $i\in\{0,\dots,n\}$. The Euclidean norm of the
 first $n$ entries of row $i$ is at most $\|A\|_{\mathrm F}$, and the last entry satisfies
 $|A_{i,n}|\le\|A\|_{\mathrm F}$.
@@ -96,6 +105,7 @@ the Frobenius norm because $\|A\|_{\mathrm F}^2$ is the sum of the squared row n
 \begin{lemma}[Matrix--vector products]\label{lem:ntkf:mulVec}
   \lean{NTK.mulVec_frobenius_norm_le, NTK.real_inner_eq_dotProduct}
   \leanok
+\litsource{No source found for this form; standard, auxiliary for Theorem~\ref{thm:ntkgf:kernelLipschitz}}
 For $M\in\mathbb R^{a\times b}$ and $w\in\mathbb R^b$ (with the Euclidean norm),
 \[
   \|Mw\|\le\|M\|_{\mathrm F}\,\|w\| .
@@ -113,6 +123,7 @@ Cauchy--Schwarz. Squaring and summing over $i$ gives $\|Mw\|^2\le\|M\|_{\mathrm 
 \begin{definition}[A matrix as a continuous linear map]\label{def:ntkf:matrixCLM}
   \lean{NTK.matrixCLM, NTK.matrixCLM_apply}
   \leanok
+\litsource{No source found for this form; notation for Theorem~\ref{thm:ntkgf:minNorm}}
 For $M\in\mathbb R^{a\times b}$ the map $\operatorname{matrixCLM}(M):\mathbb R^b\to\mathbb R^a$,
 $v\mapsto Mv$ (Euclidean spaces, continuous linear). It is Mathlib's
 \texttt{Matrix.toEuclideanLin} bundled as a continuous map, since Mathlib provides the
@@ -125,6 +136,7 @@ $\operatorname{matrixCLM}(M)\,v=Mv$.
   \lean{NTK.matrixCLM_sub, NTK.norm_matrixCLM_le, NTK.inner_matrixCLM_transpose,
         NTK.matrixCLM_transpose_eq_adjoint}
   \leanok
+\litsource{No source found for this form; standard, auxiliary for Theorem~\ref{thm:ntkgf:minNorm}}
 For $M,N\in\mathbb R^{a\times b}$:
 $\operatorname{matrixCLM}(M)-\operatorname{matrixCLM}(N)=\operatorname{matrixCLM}(M-N)$;
 the operator norm satisfies $\|\operatorname{matrixCLM}(M)\|\le\|M\|_{\mathrm F}$; and
@@ -142,6 +154,7 @@ and use $u\cdot(Mv)=(M^\top u)\cdot v$.
 \begin{theorem}[Spectral gap of a positive definite matrix]\label{thm:ntkf:spectralGap}
   \lean{NTK.exists_pos_sub_smul_one_posSemidef_of_posDef}
   \leanok
+\litsource{No source found for this form; it follows from the spectral theorem, used in Li, (2.61)}
 Let $A$ be a real positive definite matrix indexed by a finite type. Then there is $c>0$ such that
 $A-c\,I$ is positive semidefinite (one may take $c$ to be the smallest eigenvalue).
 \end{theorem}
@@ -165,6 +178,7 @@ Let $\gamma=\mathcal N(0,1)$ denote the standard real Gaussian.
   \lean{NTK.integrable_sq_gaussianReal, ProbabilityTheory.integral_sq_gaussianReal_zero_one,
         NTK.integrable_pow_four_gaussianReal, NTK.memLp_sq_gaussianReal_two}
   \leanok
+\litsource{No source found for this form; standard Gaussian moments}
 Under $\gamma$ the functions $x\mapsto x^2$ and $x\mapsto x^4$ are integrable, $x\mapsto x^2$ lies
 in $L^2(\gamma)$, and $\mathbb E[X^2]=1$.
 \end{lemma}
@@ -179,6 +193,7 @@ variance $1$ with mean $0$.
   \lean{ProbabilityTheory.hasSubgaussianMGF_id_gaussianReal, NTK.prob_abs_gaussianReal_ge_le,
         ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_ge_le}
   \leanok
+\litsource{No source found for this form; the standard Chernoff bound, auxiliary for Lemma~\ref{lem:ntktl:goodEvent}}
 $X$ has a sub-Gaussian moment generating function with parameter $1$ under $\gamma$,
 i.e.\ $\mathbb E[e^{tX}]\le e^{t^2/2}$ for all $t$. Consequently, for every
 $\varepsilon\ge0$,
@@ -198,6 +213,7 @@ $\Pr[-X\ge\varepsilon]\le e^{-\varepsilon^2/2}$; the union bound gives the two-s
   \lean{NTK.measureReal_inter_ge_of_ge, NTK.measureReal_compl_inter_le,
         NTK.one_sub_le_measureReal_of_measureReal_compl_le}
   \leanok
+\litsource{No source found for this form; the union bound, auxiliary for Lemma~\ref{lem:ntktl:goodEvent}}
 Let $\mu$ be a probability measure.
 \begin{enumerate}
   \item If $A,B$ are measurable events with $\mu(A)\ge1-\delta_1$ and $\mu(B)\ge1-\delta_2$,
@@ -227,6 +243,7 @@ $\gamma_E(E)=1$.
   \lean{ProbabilityTheory.charFun_stdGaussian, ProbabilityTheory.stdGaussian_map,
         ProbabilityTheory.map_pi_eq_stdGaussian, MeasureTheory.integral_fun_norm_addHaar}
   \mathlibok
+\litsource{Mathlib, results on the standard Gaussian; no literature source was checked}
 Let $\gamma_E$ denote the standard Gaussian on a finite-dimensional real inner product space $E$.
 \begin{enumerate}
   \item Its characteristic function is $t\mapsto e^{-\|t\|^2/2}$.
@@ -241,6 +258,7 @@ Let $\gamma_E$ denote the standard Gaussian on a finite-dimensional real inner p
 \begin{lemma}[Gamma integrals and the Gaussian Fourier integral]\label{lem:ntkf:mathlibGamma}
   \lean{integral_rpow_mul_exp_neg_mul_rpow, GaussianFourier.integral_cexp_neg_mul_sq_norm_add}
   \mathlibok
+\litsource{Mathlib, results on the Gamma function and Gaussian integrals; no literature source was checked}
 For $p>0$, $q>-1$, $b>0$: $\int_0^\infty x^qe^{-bx^p}\,dx=b^{-(q+1)/p}\,p^{-1}\Gamma\bigl(\tfrac{q+1}p\bigr)$. For $\operatorname{Re}b>0$ on a real
 inner product space $V$ of dimension $k$, $\int_Ve^{-b\|v\|^2+c\langle w,v\rangle}\,dv=(\pi/b)^{k/2}e^{c^2\|w\|^2/(4b)}$.
 \end{lemma}
@@ -249,6 +267,7 @@ inner product space $V$ of dimension $k$, $\int_Ve^{-b\|v\|^2+c\langle w,v\rangl
   \uses{lem:ntkf:mathlibGaussian, lem:ntkf:mathlibGamma}
   \lean{ProbabilityTheory.stdGaussian_eq_withDensity}
   \leanok
+\litsource{No source found for this form; the standard density formula, auxiliary for Theorem~\ref{thm:ntkf:radialMoments}}
 On a real inner product space $E$ of dimension $k$, $\gamma_E$ has Lebesgue density $x\mapsto(2\pi)^{-k/2}e^{-\|x\|^2/2}$.
 \end{theorem}
 
@@ -265,6 +284,7 @@ $\int e^{i\langle t,x\rangle}(2\pi)^{-k/2}e^{-\|x\|^2/2}\,dx=e^{-\|t\|^2/2}$, a 
   \lean{ProbabilityTheory.integral_comp_norm_stdGaussian, ProbabilityTheory.integral_radial_gaussian,
         ProbabilityTheory.integral_norm_rpow_stdGaussian, ProbabilityTheory.integrable_norm_rpow_stdGaussian}
   \leanok
+\litsource{No source found for this form; auxiliary for Corollary~\ref{cor:ntkf:chiSquare}}
 Let $\dim E=k\ge1$ and $x\sim\gamma_E$. For every real $a>-k$, $\|x\|^a$ is integrable and
 \[
   \mathbb E\|x\|^a=2^{a/2}\,\frac{\Gamma\bigl(\tfrac{k+a}2\bigr)}{\Gamma\bigl(\tfrac k2\bigr)} .
@@ -289,6 +309,7 @@ strictly positive right-hand side.
         ProbabilityTheory.integral_inv_norm_sq_sq_stdGaussian,
         ProbabilityTheory.integrable_inv_norm_sq_pow_stdGaussian}
   \leanok
+\litsource{No source found for this form; the moments of the $\chi^2$ laws in Li, Lemma~3.3, (3.17)}
 Let $Y=\|x\|^2\sim\chi^2_k$. Then:
 \begin{enumerate}
   \item $\mathbb E\,Y^j=\prod_{i<j}(k+2i)$ for every $j\in\mathbb N$, and all $Y^j$ are integrable. The same formula holds for
@@ -312,6 +333,7 @@ apply the recursion twice. The coordinate form is the transport of the first par
         ProbabilityTheory.stdGaussian_submodule_eq_zero,
         ProbabilityTheory.pi_gaussianReal_submodule_eq_zero}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:dd:fullRankAS}}
 If $K\subsetneq E$ is a proper linear subspace then $\gamma_E(K)=0$. For $\iota$ a finite index type and $K\subsetneq\mathbb R^\iota$ a proper subspace, the product measure $\bigotimes_{i\in\iota}\mathcal N(0,1)$ gives $K$ measure $0$.
 \end{theorem}
 
@@ -326,6 +348,7 @@ transporting along the identification of $\bigotimes_i\mathcal N(0,1)$ with $\ga
 \begin{theorem}[Strong law for an i.i.d.\ sequence]\label{thm:ntkf:slln}
   \lean{ProbabilityTheory.ae_tendsto_mean_infinitePi}
   \leanok
+\litsource{The strong law of large numbers, used in Li, (2.4)}
 Let $\nu$ be a probability measure on $\Omega$ and $g:\Omega\to\mathbb R$ measurable and
 $\nu$-integrable. Under the infinite product measure $\nu^{\otimes\mathbb N}$, almost surely,
 \[
@@ -345,6 +368,7 @@ and $\texttt{Fin}$ indexing.
   \lean{NTK.variance_average_pi, NTK.chebyshev_average_pi,
         NTK.chebyshev_average_pi_le_second_moment}
   \leanok
+\litsource{Compare Li, (2.33), the conditional second moment; the Chebyshev inequality}
 Let $\nu$ be a probability measure, $n\ge1$, $Y\in L^2(\nu)$, and $\bar Y_n(\omega)=\frac1n\sum_{i<n}Y(\omega_i)$ on
 $(\Omega^n,\nu^{\otimes n})$. Then $\operatorname{Var}(\bar Y_n)=\operatorname{Var}_\nu(Y)/n$, and for all $c>0$,
 \[
@@ -364,6 +388,7 @@ $\operatorname{Var}_\nu(Y)\le\mathbb E_\nu[Y^2]$ the second.
   \lean{MeasureTheory.measureReal_fun_le_ge_one_sub_of_integral_le,
         MeasureTheory.measureReal_pi_average_le_ge_one_sub}
   \leanok
+\litsource{No source found for this form; Markov's inequality (Telgarsky, Theorem~12.1) as a high-probability statement}
 Let $\mu$ be a probability measure and $F\ge0$ a measurable integrable function with
 $\int F\,d\mu\le\tau\delta$ ($\tau>0$). Then $\mu\{F\le\tau\}\ge1-\delta$. Consequently, for
 a nonnegative measurable $\mu$-integrable $g$ with $\mathbb E_\mu g\le\tau\delta$ and any
@@ -387,6 +412,7 @@ $(\Omega_i,\mu_i)$ that change with the index (for example the width of a networ
   \lean{MeasureTheory.abs_integral_comp_sub_le_of_lipschitzWith,
         MeasureTheory.tendstoInDistribution_of_tendsto_measure_norm_sub}
   \leanok
+\litsource{No source found for this form; part of the proof of Theorem~\ref{thm:ntkf:slutsky}}
 Suppose $X_i\to Z$ in distribution along $l$, and $Y_i-X_i\to0$ in measure, i.e.\
 $\mu_i\{\|Y_i-X_i\|\ge\varepsilon\}\to0$ for every $\varepsilon>0$, and each $Y_i$ is a.e.\ measurable.
 Then $Y_i\to Z$ in distribution.
@@ -397,6 +423,7 @@ Then $Y_i\to Z$ in distribution.
   \lean{MeasureTheory.TendstoInDistribution.prodMk_of_tendsto_measure_norm_sub_const,
         MeasureTheory.TendstoInDistribution.sub_const}
   \leanok
+\litsource{Slutsky's theorem; no text with a numbered statement on varying spaces was checked}
 Suppose $X_i\to Z$ in distribution along $l$ and $Y_i\to c$ in measure for a deterministic
 constant $c$ (with $Y_i$ a.e.\ measurable). Then $(X_i,Y_i)\to(Z,c)$ in distribution, and $X_i-c\to Z-c$ in distribution. (For every continuous $g$ one also gets $g(X_i,Y_i)\to g(Z,c)$ in distribution, by Mathlib's continuous mapping theorem \texttt{TendstoInDistribution.continuous\_comp}.)
 \end{theorem}
@@ -418,6 +445,7 @@ An earlier version also listed the corollary ``$g(X_i,Y_i)\to g(Z,c)$ for contin
 \begin{lemma}[Uniform radius from tightness]\label{lem:ntkf:tightRadius}
   \lean{MeasureTheory.exists_forall_measure_norm_gt_le_of_isTightMeasureSet_map}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:initialWeakLimit}}
 Let $X_i:\Omega_i\to E$ be a.e.\ measurable into a normed space, and suppose the laws
 $(\mu_i)_*X_i$ all lie in a tight set $S$ of measures. For every $\varepsilon>0$ there is a single
 $R\ge0$ with $\mu_i\{\|X_i\|>R\}\le\varepsilon$ for all $i$.
@@ -433,6 +461,7 @@ are bounded, so $K\subset\{\|x\|\le R\}$ for some $R$.
   \lean{MeasureTheory.memLp_two_of_memLp_two_mul_self,
         MeasureTheory.MeasurePreserving.integral_comp_of_aestronglyMeasurable}
   \leanok
+\litsource{No source found for this form; auxiliary for the integrability statements of Chapter~\ref{chap:ntktl}}
 (i) On a finite measure space, if $f\cdot f\in L^2$ then $f\in L^2$ (the fourth moment controls
 the second). (ii) If $f$ is measure preserving from $\mu$ to $\nu$ and $g$ is a.e.\ strongly
 measurable, then $\int g(f(x))\,d\mu=\int g\,d\nu$; no measurable-embedding hypothesis is needed,
@@ -453,6 +482,7 @@ $\nu=f_*\mu$ is the integral of $g\circ f$ against $\mu$ (change of variables).
 \begin{lemma}[Exponential decay from a differential inequality]\label{lem:ntkf:gronwallDecay}
   \lean{NTK.gronwall_exponential_decay_Icc, NTK.gronwall_exponential_decay}
   \leanok
+\litsource{Gr\"onwall's inequality, as used in Telgarsky, proof of Theorem~7.6}
 Let $E$ be continuous on $[0,T]$ and differentiable on $(0,T)$ with $E'(t)\le-c\,E(t)$ there.
 Then $E(t)\le E(0)\,e^{-ct}$ for every $t\in[0,T]$. In particular, if $E$ is differentiable on all of
 $\mathbb R$ and $E'\le-cE$ everywhere, then $E(t)\le E(0)e^{-ct}$ for all $t\ge0$.
@@ -469,6 +499,7 @@ hypothesis is in force.
 \begin{lemma}[Mathlib's Gr\"onwall bound and an exponential integral]\label{lem:ntkf:gronwallBound}
   \lean{NTK.gronwallBound_le_mul_exp, NTK.integral_exp_neg_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkf:uniqueness}}
 For $K,\varepsilon\ge0$ and $x\ge0$, Mathlib's Gr\"onwall bound satisfies
 $\operatorname{gronwallBound}(\delta,K,\varepsilon,x)\le(\delta+\varepsilon x)e^{Kx}$, a bound that is
 monotone in $x$. For $c>0$ and $T\ge0$, $\int_0^Te^{-ct}\,dt\le1/c$.
@@ -486,6 +517,7 @@ because $e^{y}-1\le ye^{y}$. The exact integral is $(1-e^{-cT})/c\le1/c$.
 \begin{theorem}[Continuous induction / bootstrap]\label{thm:ntkf:bootstrap}
   \lean{NTK.le_of_forall_bootstrap}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkgf:lazyDisplacement}}
 Let $d:[0,T]\to\mathbb R$ be continuous and $C<r$ with $d(0)\le r$. Suppose that for every
 $S\in[0,T]$,
 \[
@@ -516,6 +548,7 @@ and $\chi_A=0$ on $\{\|x\|\ge2A\}$.
   \lean{NTK.abs_cutoff_sub_le, NTK.cutoff_eq_zero, NTK.cutoff_eq_one,
         NTK.norm_cutoff_smul_sub_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkf:flowWindow}}
 The cutoff $\chi_A$ is $1/A$-Lipschitz: $|\chi_A(x)-\chi_A(y)|\le\|x-y\|/A$. It equals $0$ when
 $\|x\|\ge2A$ and $1$ when $\|x\|\le A$. If a vector field $V$ satisfies $\|V\|\le M$ and is
 $K$-Lipschitz on the ball of radius $2A$, then $x\mapsto\chi_A(x)V(x)$ is
@@ -534,6 +567,7 @@ by $|\chi(x)-\chi(y)|\,\|V(x)\|\le(M/A)\|x-y\|$. If both lie outside, the differ
 \begin{lemma}[Flow of a bounded globally Lipschitz field]\label{lem:ntkf:flowLipschitz}
   \lean{NTK.exists_flow_of_lipschitzWith_of_bound}
   \leanok
+\litsource{No source found for this form; the Picard--Lindel\"of theorem, auxiliary for Theorem~\ref{thm:ntkf:flowWindow}}
 Let $E$ be a complete normed space and $V_g:E\to E$ bounded by $M$ and $K$-Lipschitz. For every
 $T,r\ge0$ there is a map $\alpha:E\times\mathbb R\to E$, continuous on
 $\overline B(0,r)\times[-T,T]$, such that $\alpha(x,0)=x$ and
@@ -552,6 +586,7 @@ follows from the Lipschitz dependence on initial data.
   \uses{thm:ntkf:bootstrap, lem:ntkf:cutoff, lem:ntkf:flowLipschitz}
   \lean{NTK.exists_flow_window}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkf:forwardFlow}}
 Let $V:E\to E$ be Lipschitz on every ball. Suppose there is $\rho$ such that every solution
 $\theta$ of $\theta'=V(\theta)$ on $[0,S]$ with $S\le T$ and $\|\theta(0)\|\le r$ satisfies
 $\|\theta(S)\|\le\rho$. Then there is a forward flow $\alpha$ on $[0,T]$, jointly continuous in
@@ -573,6 +608,7 @@ original equation. Only forward time is used.
 \begin{lemma}[Locally Lipschitz implies Lipschitz on balls]\label{lem:ntkf:lipBall}
   \lean{NTK.lipschitz_on_ball_of_locallyLipschitz}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:flowExists}}
 On a proper normed space, a locally Lipschitz map $V$ is Lipschitz on every closed ball centred at
 $0$: for each $A$ there is $K\ge0$ with $\|V(x)-V(y)\|\le K\|x-y\|$ whenever $\|x\|,\|y\|\le A$.
 \end{lemma}
@@ -586,6 +622,7 @@ argument and boundedness of $V$ on the compact ball combine the local constants 
 \begin{theorem}[Forward uniqueness]\label{thm:ntkf:uniqueness}
   \lean{NTK.forwardFlow_unique}
   \leanok
+\litsource{No source found for this form; standard, it follows from Lemma~\ref{lem:ntkf:gronwallBound}}
 Let $V$ be Lipschitz on balls, and let $f,g:\mathbb R\to E$ be continuous on $[0,\infty)$,
 differentiable for $t>0$ with $f'=V(f)$ and $g'=V(g)$ there, and $f(0)=g(0)$. Then $f=g$ on
 $[0,\infty)$.
@@ -602,6 +639,7 @@ inequality with $\delta=\varepsilon=0$ forces $f=g$.
   \uses{thm:ntkf:flowWindow, thm:ntkf:uniqueness}
   \lean{NTK.exists_forward_flow}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntktl:flowExists}}
 Let $V$ be Lipschitz on balls, and suppose that for every $T,r$ there is $\rho$ such that every
 solution on $[0,S]$, $S\le T$, starting in $\overline B(0,r)$ stays in $\overline B(0,\rho)$.
 Then there is $\Phi:E\to\mathbb R\to E$ with $\Phi(x,0)=x$, $\partial_t\Phi(x,t)=V(\Phi(x,t))$ for
@@ -623,6 +661,7 @@ time set $\Phi(x,t)=x$, which carries no meaning.
   \lean{NTK.locallyLipschitz_finset_sum, NTK.locallyLipschitz_mul_real,
         NTK.norm_euclidean_le_sum_norm, NTK.locallyLipschitz_euclidean_of_coord}
   \leanok
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:ntktl:fieldLipschitz}}
 Finite sums of locally Lipschitz maps are locally Lipschitz. The product of two locally Lipschitz
 real functions is locally Lipschitz (multiplication on $\mathbb R^2$ is $C^1$; Mathlib's
 \texttt{LocallyLipschitz.mul} only treats products in a commutative group). A map into a finite

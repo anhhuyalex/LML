@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnionBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Square
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
 
@@ -47,7 +48,8 @@ theorem measureReal_opNorm_sum_rankOne_sub_gt_le [IsProbabilityMeasure μ] {X : 
       4 * 25 ^ finrank ℝ E *
         Real.exp (-min (s ^ 2 / (2 * (J.card * (800 * (c : ℝ) ^ 2))))
           (s / (2 * (8 * (c : ℝ))))) := by
-  obtain ⟨A, hA1, hAc, hAn⟩ := exists_finset_unitBall_net E
+  obtain ⟨S, hSc, hS1, hS⟩ :=
+    ContinuousLinearMap.exists_finset_opNorm_le_eight_mul_abs_inner_of_symmetric E
   set T : Ω → E →L[ℝ] E := fun ω =>
     ∑ i ∈ J, ((innerSL ℝ (X i ω)).smulRight (X i ω) - C i) with hT
   have hQ : ∀ ω x, ⟪x, T ω x⟫ = ∑ i ∈ J, (⟪X i ω, x⟫ ^ 2 - ⟪x, C i x⟫) := fun ω x =>
@@ -63,52 +65,15 @@ theorem measureReal_opNorm_sum_rankOne_sub_gt_le [IsProbabilityMeasure μ] {X : 
     have := HasSubgaussianMGF.measureReal_abs_sum_sq_sub_integral_ge_le (Z := fun i ω => ⟪X i ω, x⟫)
       hind (fun i => hX i x hx) J s
     simpa only [hC] using this
-  have hmid : ∀ a ∈ A, ∀ b ∈ A, ‖(1 / 2 : ℝ) • (a + b)‖ ≤ 1 ∧ ‖(1 / 2 : ℝ) • (a - b)‖ ≤ 1 :=
-    fun a ha b hb => by
-      have h1 := hA1 a ha
-      have h2 := hA1 b hb
-      constructor
-      · rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
-        linarith [norm_add_le a b]
-      · rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
-        linarith [norm_sub_le a b]
-  have hsub : {ω | 8 * s < ‖T ω‖} ⊆ ⋃ p ∈ A ×ˢ A,
-      ({ω | s ≤ |∑ i ∈ J, (⟪X i ω, (1 / 2 : ℝ) • (p.1 + p.2)⟫ ^ 2 -
-          ⟪(1 / 2 : ℝ) • (p.1 + p.2), C i ((1 / 2 : ℝ) • (p.1 + p.2))⟫)|} ∪
-       {ω | s ≤ |∑ i ∈ J, (⟪X i ω, (1 / 2 : ℝ) • (p.1 - p.2)⟫ ^ 2 -
-          ⟪(1 / 2 : ℝ) • (p.1 - p.2), C i ((1 / 2 : ℝ) • (p.1 - p.2))⟫)|}) := fun ω hω => by
-    by_contra hcon
-    simp only [Set.mem_iUnion, Set.mem_union, Set.mem_ofPred_eq, exists_prop, not_exists, not_and,
-      not_or, not_le, Finset.mem_product, and_imp, Prod.forall] at hcon
-    refine (show 8 * s < ‖T ω‖ from hω).not_ge ?_
-    refine ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net (T ω) (hsymm ω)
-      (A := A) hAn fun a ha b hb => ?_
-    obtain ⟨h1, h2⟩ := hcon a b ha hb
-    rw [hQ, hQ]
-    exact ⟨h1.le, h2.le⟩
-  calc μ.real {ω | 8 * s < ‖T ω‖}
-      ≤ μ.real (⋃ p ∈ A ×ˢ A, _) := measureReal_mono hsub (measure_ne_top μ _)
-    _ ≤ ∑ p ∈ A ×ˢ A, μ.real (_ ∪ _) := measureReal_biUnion_finset_le _ _
-    _ ≤ ∑ p ∈ A ×ˢ A, (2 * (2 * Real.exp (-min (s ^ 2 / (2 * (J.card * (800 * (c : ℝ) ^ 2))))
-          (s / (2 * (8 * (c : ℝ))))))) := by
-        refine Finset.sum_le_sum fun p hp => ?_
-        obtain ⟨ha, hb⟩ := Finset.mem_product.1 hp
-        obtain ⟨h1, h2⟩ := hmid p.1 ha p.2 hb
-        exact (measureReal_union_le _ _).trans (by
-          have := hfix _ h1
-          have := hfix _ h2
-          linarith)
-    _ = (A.card * A.card : ℕ) * (2 * (2 * Real.exp (-min
-          (s ^ 2 / (2 * (J.card * (800 * (c : ℝ) ^ 2)))) (s / (2 * (8 * (c : ℝ))))))) := by
-        rw [Finset.sum_const, Finset.card_product, nsmul_eq_mul]
-    _ ≤ (25 ^ finrank ℝ E : ℕ) * (2 * (2 * Real.exp (-min
-          (s ^ 2 / (2 * (J.card * (800 * (c : ℝ) ^ 2)))) (s / (2 * (8 * (c : ℝ))))))) := by
-        refine mul_le_mul_of_nonneg_right (Nat.cast_le.2 ?_) (by positivity)
-        calc A.card * A.card ≤ 5 ^ finrank ℝ E * 5 ^ finrank ℝ E := Nat.mul_le_mul hAc hAc
-          _ = 25 ^ finrank ℝ E := by rw [← mul_pow]; norm_num
-    _ = 4 * 25 ^ finrank ℝ E * Real.exp (-min
-          (s ^ 2 / (2 * (J.card * (800 * (c : ℝ) ^ 2)))) (s / (2 * (8 * (c : ℝ))))) := by
-        push_cast; ring
+  refine (measureReal_le_card_mul_of_forall_exists S
+    (fun ω (hω : 8 * s < ‖T ω‖) => ?_) fun x hx => hfix x (hS1 x hx)).trans ?_
+  · obtain ⟨x, hx, h⟩ := hS (T ω) (hsymm ω)
+    rw [hQ] at h
+    exact ⟨x, hx, show s ≤ _ by linarith only [h, hω]⟩
+  · rw [← mul_assoc]
+    refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
+    have : (S.card : ℝ) ≤ 2 * 25 ^ finrank ℝ E := by exact_mod_cast hSc
+    linarith only [this]
 
 /-- **Union over all `j`-subsets** (A.60). Under the hypotheses of
 `measureReal_opNorm_sum_rankOne_sub_gt_le`, for a finite set `I` of rows, the probability that some
@@ -123,21 +88,11 @@ theorem measureReal_exists_card_opNorm_sum_rankOne_sub_gt_le [IsProbabilityMeasu
         8 * s < ‖∑ i ∈ J, ((innerSL ℝ (X i ω)).smulRight (X i ω) - C i)‖} ≤
       I.card.choose j * (4 * 25 ^ finrank ℝ E *
         Real.exp (-min (s ^ 2 / (2 * (j * (800 * (c : ℝ) ^ 2)))) (s / (2 * (8 * (c : ℝ)))))) := by
-  have hsub : {ω | ∃ J ⊆ I, J.card = j ∧
-        8 * s < ‖∑ i ∈ J, ((innerSL ℝ (X i ω)).smulRight (X i ω) - C i)‖} ⊆
-      ⋃ J ∈ Finset.powersetCard j I,
-        {ω | 8 * s < ‖∑ i ∈ J, ((innerSL ℝ (X i ω)).smulRight (X i ω) - C i)‖} :=
-    fun ω ⟨J, hJI, hJ, hω⟩ => Set.mem_biUnion (Finset.mem_powersetCard.2 ⟨hJI, hJ⟩) hω
-  calc _ ≤ μ.real (⋃ J ∈ Finset.powersetCard j I, _) :=
-        measureReal_mono hsub (measure_ne_top μ _)
-    _ ≤ ∑ J ∈ Finset.powersetCard j I, μ.real _ :=
-        measureReal_biUnion_finset_le _ _
-    _ ≤ ∑ J ∈ Finset.powersetCard j I, (4 * 25 ^ finrank ℝ E *
-        Real.exp (-min (s ^ 2 / (2 * (j * (800 * (c : ℝ) ^ 2)))) (s / (2 * (8 * (c : ℝ)))))) := by
-        refine Finset.sum_le_sum fun J hJ => ?_
-        have := measureReal_opNorm_sum_rankOne_sub_gt_le h_indep hX C hCsymm hC J s
-        rwa [(Finset.mem_powersetCard.1 hJ).2] at this
-    _ = _ := by
-        rw [Finset.sum_const, Finset.card_powersetCard, nsmul_eq_mul]
+  rw [← Finset.card_powersetCard]
+  refine measureReal_le_card_mul_of_forall_exists (Finset.powersetCard j I)
+    (t := fun J => {ω | 8 * s < ‖∑ i ∈ J, ((innerSL ℝ (X i ω)).smulRight (X i ω) - C i)‖})
+    (fun ω ⟨J, hJI, hJ, hω⟩ => ⟨J, Finset.mem_powersetCard.2 ⟨hJI, hJ⟩, hω⟩) fun J hJ => ?_
+  have := measureReal_opNorm_sum_rankOne_sub_gt_le h_indep hX C hCsymm hC J s
+  rwa [(Finset.mem_powersetCard.1 hJ).2] at this
 
 end ProbabilityTheory

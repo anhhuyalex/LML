@@ -42,8 +42,8 @@ theorem integrable_log_rfimPartition (hμ : Integrable id μ) (N : ℕ) :
       (Measure.pi fun _ : Fin N => μ) := by
   have hB : Integrable (fun h : Fin N → ℝ => |β| * N / 2 + |β| * ∑ i, |h i|)
       (Measure.pi fun _ : Fin N => μ) :=
-    (integrable_const _).add ((integrable_finsetSum _ fun i _ =>
-      integrable_comp_eval (μ := fun _ : Fin N => μ) (f := fun x => |x|) hμ.abs).const_mul _)
+    (integrable_const _).add
+      ((ProbabilityTheory.integrable_sum_comp_eval fun _ => hμ.abs).const_mul _)
   exact integrable_log_sum_exp_of_abs_le (E := fun (h : Fin N → ℝ) (σ : Fin N → ℤˣ) =>
     β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
     (fun σ => (by fun_prop : Continuous fun h : Fin N → ℝ => β / (2 * N) *
@@ -75,8 +75,7 @@ theorem le_inv_mul_integral_log_rfimPartition (hμ : Integrable id μ) (hβ : 0 
   rw [← integral_const_mul]
   have hlhs : Integrable (fun h : Fin N → ℝ => (N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh
       (β * (h i + m)))) (Measure.pi fun _ : Fin N => μ) :=
-    (integrable_finsetSum _ fun i _ =>
-      integrable_comp_eval (μ := fun _ : Fin N => μ) hf).const_mul _
+    (ProbabilityTheory.integrable_sum_comp_eval fun _ => hf).const_mul _
   calc -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ
       = ∫ h : Fin N → ℝ, ((N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh (β * (h i + m))) -
           β * m ^ 2 / 2) ∂(Measure.pi fun _ : Fin N => μ) := by
@@ -144,9 +143,8 @@ theorem inv_mul_integral_log_rfimPartition_le {ι : Type*} [Fintype ι]
   set T : ι → (Fin N → ℝ) → ℝ := fun j h => |(N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh
     (β * (h i + m j))) - ∫ x, Real.log (2 * Real.cosh (β * (x + m j))) ∂μ| with hT
   have hTint : ∀ j, Integrable (T j) P := fun j =>
-    (((integrable_finsetSum _ fun i _ => integrable_comp_eval (μ := fun _ : Fin N => μ)
-      (integrable_log_two_mul_cosh_mul_add hμ β (m j))).const_mul _).sub
-      (integrable_const _)).abs
+    (((ProbabilityTheory.integrable_sum_comp_eval fun _ =>
+      integrable_log_two_mul_cosh_mul_add hμ β (m j)).const_mul _).sub (integrable_const _)).abs
   have hpt : ∀ h : Fin N → ℝ, (N : ℝ)⁻¹ * Real.log (rfimPartition β h) ≤
       β * δ ^ 2 / 2 + (N : ℝ)⁻¹ * Real.log (Fintype.card ι) + S + ∑ j, T j h := fun h => by
     rw [add_assoc _ S]

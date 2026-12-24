@@ -12,7 +12,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKOverlapPo
 /-!
 # The moments of the overlap up to the de Almeida–Thouless line
 
-Let `h > 0`, let `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition.
+Let `h ≠ 0`, let `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition.
 For all solutions `(β', h', q')` of the fixed point equation near `(β, h, q)` and for every number
 `N` of spins, the mean of `(R₁₂ - q')^{2k}` is at most `C / N^k`. The proof is by induction on `k`:
 the cavity system for the powers of the overlap bounds the moment of order `2k + 2` by the moments
@@ -61,13 +61,13 @@ theorem exists_pos_eventually_almeidaThouless_le {β h q : ℝ}
   refine ⟨1 - a, sub_pos.2 ha1, ?_⟩
   simpa only [sub_sub_cancel] using (h4.tendsto (β, h, q)).eventually_le_const ha
 
-/-- **The even moments of the overlap up to the de Almeida–Thouless line.** Let `h > 0`, let
+/-- **The even moments of the overlap up to the de Almeida–Thouless line.** Let `h ≠ 0`, let
 `q = 𝔼 tanh² (β √q Z + h)`, and assume the strict de Almeida–Thouless condition. For every `k` there
 is a constant `K` such that `𝔼 ⟨(R₁₂ - q')^{2k}⟩ ≤ K / (N + 1)^k` for the SK model with `N + 1`
 spins at the parameters `(β', h')`, for every `N` and for all solutions `(β', h', q')` of the fixed
 point equation in a neighbourhood of `(β, h, q)`. -/
 theorem exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one {β h q : ℝ}
-    (hh : 0 < h) (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
+    (hh : h ≠ 0) (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
     (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) (k : ℕ) :
     ∃ K ≥ 0, ∀ᶠ x : ℝ × ℝ × ℝ in 𝓝 (β, h, q),
       ∫ z, Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2 →

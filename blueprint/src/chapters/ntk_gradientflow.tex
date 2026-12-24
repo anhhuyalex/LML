@@ -17,12 +17,19 @@ The training inputs are $x^1,\dots,x^m$ and the labels form $y\in\mathbb R^m$. V
 $\mathbb R^P$ carry the Euclidean norm, and matrices the Frobenius norm. The ODE tools of
 Chapter~\ref{chap:ntkf} (Gr\"onwall, bootstrap, existence of forward flows) are used throughout.
 
+\medskip\noindent\textbf{Sources.}
+In the source lines of this chapter, ``Li'' is M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5~September 2026 \cite{li2026scaling};
+``Lee et al.''\ is \emph{Wide Neural Networks of Any Depth Evolve as Linear Models Under Gradient Descent}, arXiv:1902.06720 \cite{lee2019wide}; numbers with S belong to its supplement.
+The chapter also refers to Jacot et al.\ (arXiv:1806.07572) \cite{jacot2018neural} and Arora et al.\ (arXiv:1904.11955) \cite{arora2019exact}.
+``No source found'' means that the statement was looked for in these texts and not found; it does not mean that the statement is new.
+
 
 \section{The dataset-level objects}\label{sec:ntkgf:setting}
 
 \begin{definition}[Training-output vector, residual, loss]\label{def:ntkgf:outputs}
   \lean{NTK.trainingResidual, NTK.mseLoss}
   \leanok
+\litsource{Li, (2.34)--(2.36)}
 For a model $f:\mathcal X\times\mathbb R^P\to\mathbb R$ and a dataset $x^1,\dots,x^m$ define
 \[
   f(\theta):=\bigl(f(x^\alpha;\theta)\bigr)_{\alpha\le m}\in\mathbb R^m,\qquad
@@ -35,6 +42,7 @@ For a model $f:\mathcal X\times\mathbb R^P\to\mathbb R$ and a dataset $x^1,\dots
   \uses{def:ntkgf:outputs}
   \lean{NTK.tangentFeature, NTK.outputJacobian, NTK.empiricalNTKMatrix}
   \leanok
+\litsource{Li, (2.39), (2.40)}
 The \emph{tangent feature} of an input $x$ is $\nabla_\theta f(x;\theta)\in\mathbb R^P$. The \emph{output
 Jacobian} $J(\theta)\in\mathbb R^{m\times P}$ has $\alpha$-th row $\nabla_\theta f(x^\alpha;\theta)^\top$. The
 \emph{empirical NTK matrix} is the Gram matrix of the tangent features,
@@ -49,6 +57,7 @@ Jacobian} $J(\theta)\in\mathbb R^{m\times P}$ has $\alpha$-th row $\nabla_\theta
   \lean{NTK.empiricalNTKMatrix_apply, NTK.empiricalNTKMatrix_posSemidef,
         NTK.empiricalNTKMatrix_quad_form, NTK.empiricalNTKMatrix_quad_form_nonneg}
   \leanok
+\litsource{Li, (2.40) and the sentence after it}
 \begin{enumerate}
   \item $K^{\alpha\beta}(\theta)=\langle\nabla f(x^\alpha;\theta),\nabla f(x^\beta;\theta)\rangle$.
   \item $K(\theta)$ is positive semidefinite, and $v^\top K(\theta)v=\|J(\theta)^\top v\|^2\ge0$ for every $v$.
@@ -68,6 +77,7 @@ That object is the cross-kernel.
 
 \begin{definition}[Train--test cross-kernel]\label{def:ntkgf:crossKernel}
   \uses{def:ntkgf:jacobian}
+\litsource{Lee et al., Section~2.1, the kernel $\hat\Theta_t(x,\mathcal X)$ after (4)}
 Fix a test input $x$ and write $g_\theta(x):=\nabla_\theta f(x;\theta)\in\mathbb R^P$ for its tangent feature (Definition~\ref{def:ntkgf:jacobian}). The \emph{cross-kernel vector} of $x$ at the parameter $\theta$ is the vector $k_\theta(x)\in\mathbb R^m$ with entries
 \[
   k_\theta(x)_\alpha\;:=\;\bigl\langle\nabla_\theta f(x;\theta),\,\nabla_\theta f(x^\alpha;\theta)\bigr\rangle ,\qquad\alpha=1,\dots,m,
@@ -84,6 +94,7 @@ In Lean there is no separate definition: the cross-kernel is always written out 
   \uses{def:ntkgf:crossKernel, lem:ntkgf:ntkPsd}
   \lean{NTK.empiricalNTKMatrix_snoc_last, NTK.outputJacobian_mulVec_tangentFeature}
   \leanok
+\litsource{No source found for this form; three ways to write $\hat\Theta_t(x,\mathcal X)$ of Lee et al., Section~2.1, after (4)}
 For a test input $x$, every $\theta$ and every training index $\alpha$:
 \begin{enumerate}
   \item (last row of an extended NTK) In the empirical NTK matrix of the extended dataset $(x^1,\dots,x^m,x)$, the entry in the last row and column $\alpha$ is $\langle\nabla f(x;\theta),\nabla f(x^\alpha;\theta)\rangle=k_\theta(x)_\alpha$, and the last diagonal entry is $\|\nabla f(x;\theta)\|^2=q_\theta(x)$.
@@ -114,6 +125,7 @@ Lemma~\ref{lem:ntkgf:predictionDerivative} below rather than stating the test-po
         NTK.hasGradientAt_mseLoss, NTK.gradient_mseLoss, NTK.gradient_mseLoss_apply_j,
         NTK.gradient_mseLoss_eq_mulVec, NTK.gdIterate_mseLoss_succ, NTK.gradient_mseLoss_norm_le}
   \leanok
+\litsource{Li, (2.37), and the display for $\nabla_\theta L$ before (2.43); no source found for the speed bound in this form}
 If every $\theta'\mapsto f(x^\alpha;\theta')$ is differentiable at $\theta$, then
 \[
   \nabla_\theta L(\theta)=\frac1m\sum_{\alpha=1}^mr^\alpha(\theta)\,\nabla_\theta f(x^\alpha;\theta)=\frac1mJ(\theta)^\top r(\theta),
@@ -135,6 +147,7 @@ the formula. The speed bound is Lemma~\ref{lem:ntkf:mulVec}: $\|J^\top r\|\le\|J
 \begin{definition}[Forward gradient-flow trajectory]\label{def:ntkgf:forwardGF}
   \lean{ConvexOpt.ForwardGFTrajectory}
   \leanok
+\litsource{Li, (2.38)}
 A curve $\theta:\mathbb R\to\mathbb R^P$ is a \emph{forward gradient flow} of a loss $L$ started at $\theta_0$ if
 $\theta(0)=\theta_0$, $\theta$ is continuous on $[0,\infty)$, and
 $\theta'(t)=-\nabla L(\theta(t))$ for every $t>0$. Only forward time is used: for an unbounded activation a
@@ -153,6 +166,7 @@ solution on $[0,\infty)$ need not extend backward.
         NTK.gradient_flow_output_vector_ode, NTK.gradient_flow_output_vector_ode_sub_y,
         NTK.gradient_flow_residual_vector_ode}
   \leanok
+\litsource{Li, Proposition~2.15, (2.41)--(2.43); compare Lee et al., (3), and Arora et al.\ (arXiv:1904.11955), Lemma~3.1}
 Let $\theta$ be differentiable at $t$ with $\theta'(t)=-\eta\,\nabla L(\theta(t))$ for a learning rate $\eta\in\mathbb R$ and suppose each output is differentiable in
 $\theta$ at $\theta(t)$. Then the training outputs are differentiable at $t$ with
 \[
@@ -188,6 +202,7 @@ For $\eta=1$ the residual differs from the output by the constant $y$, which giv
   \uses{def:ntkgf:outputs}
   \lean{NTK.generalizedEmpiricalRisk, NTK.generalizedResidual}
   \leanok
+\litsource{Li, (2.44) and the definition of $r^\alpha$ after it}
 For a pointwise loss $\ell:\mathbb R\times\mathbb R\to\mathbb R$ differentiable in its first argument, define
 $L_\ell(\theta)=\frac1m\sum_\alpha\ell(f(x^\alpha;\theta),y^\alpha)$ and the generalized residual
 $r^\alpha(\theta)=\partial_f\ell(f(x^\alpha;\theta),y^\alpha)$. Examples:
@@ -204,6 +219,7 @@ $r^\alpha(\theta)=\partial_f\ell(f(x^\alpha;\theta),y^\alpha)$. Examples:
   \uses{def:ntkgf:generalizedRisk}
   \lean{NTK.hasDerivAt_squaredLoss, NTK.hasDerivAt_logisticLoss, NTK.hasDerivAt_exponentialLoss}
   \leanok
+\litsource{Li, the sentence after (2.44), for the squared loss; no source found for the other two in this form}
 For all real $f,y$: $\frac{d}{df}\tfrac12(f-y)^2=f-y$; $\frac{d}{df}\log(1+e^{-yf})=-y\,\operatorname{sigmoid}(-yf)$;
 $\frac{d}{df}e^{-yf}=-ye^{-yf}$.
 \end{lemma}
@@ -219,6 +235,7 @@ Direct differentiation; for the logistic loss, $\frac{d}{df}\log(1+e^{-yf})=\fra
         NTK.gradient_flow_generalizedOutput_coord_deriv_eq_sum_inner,
         NTK.gradient_flow_generalizedOutput_coord_ode, NTK.gradient_flow_generalizedOutput_vector_ode}
   \leanok
+\litsource{Li, proof of Proposition~2.17, (2.47) and the last sentence; Lee et al., (3)}
 Under the differentiability hypotheses on $f$ and $\ell$, $\nabla L_\ell(\theta)=\frac1m\sum_\alpha r^\alpha(\theta)\nabla f(x^\alpha;\theta)$, and
 along the flow $\theta'=-\eta\nabla L_\ell(\theta)$ of $L_\ell$ at learning rate $\eta$ (gradient flow is $\eta=1$),
 \[
@@ -238,6 +255,7 @@ generalized residual; the gradient formula is the chain rule applied to each ter
   \lean{NTK.hasDerivAt_generalizedEmpiricalRisk_coord_sum, NTK.risk_dissipation_identity,
         NTK.risk_dissipation_nonpos, NTK.risk_dissipation_le_of_rayleighRitz}
   \leanok
+\litsource{Li, Proposition~2.17, (2.45), (2.46); the bound with $\lambda$ is a direct consequence}
 Along a gradient flow of $L_\ell$,
 \[
   \partial_tL_\ell(\theta(t))=\frac1m\,r(t)^\top\partial_tf(t)=-\frac1{m^2}\,r(t)^\top K_t\,r(t)\;\le\;0 .
@@ -259,6 +277,7 @@ $\partial_tL_\ell(\theta(t))\le-\frac{\lambda}{m^2}\|r(t)\|^2$.
         NTK.norm_sq_gradient_mseLoss, NTK.norm_deriv_sq_eq_quadratic_form_of_forwardGF,
         NTK.mseLoss_sub_eq_integral_quadratic_form, NTK.hasDerivAt_coord_of_forwardGF}
   \leanok
+\litsource{Li, (2.45), and the text before (2.55), ``the decrease in loss equals the time integral of the squared parameter velocity''}
 For every $\theta$, $\|\nabla L(\theta)\|^2=\frac1{m^2}r(\theta)^\top K(\theta)r(\theta)$ (for $L_\ell$ and in particular for the MSE loss). Along a
 forward gradient flow of the MSE loss, for $t>0$,
 \[
@@ -293,6 +312,7 @@ $\lambda\|v\|^2\le v^\top Kv$ for all $v\in\mathbb R^m$.
         NTK.residual_norm_sq_exponential_decay, NTK.residual_norm_exponential_decay,
         NTK.mse_loss_exponential_decay}
   \leanok
+\litsource{Li, Proposition~2.22, (2.60), for a fixed kernel; here the kernel may depend on time}
 Let $r:\mathbb R\to\mathbb R^m$ satisfy $\partial_tr(t)=-\frac1mK(t)r(t)$ for all $t$, where each $K(t)$ satisfies the Rayleigh--Ritz condition
 with parameter $\lambda$ (time-varying kernel), or $K(t)\equiv K_\infty$ (autonomous). Then for all $t\ge0$
 \[
@@ -317,6 +337,7 @@ with parameter $\lambda$ (time-varying kernel), or $K(t)\equiv K_\infty$ (autono
   \lean{NTK.residual_norm_sq_exponential_decay_timeVarying_Icc,
         NTK.residual_norm_exponential_decay_timeVarying_Icc}
   \leanok
+\litsource{No source found for this form; local version of Theorem~\ref{thm:ntkgf:expDecay}, compare Lee et al., (S51)}
 Let $T\ge0$, let $r$ be continuous on $[0,T]$ with $\partial_tr(t)=-\frac1mK(t)r(t)$ for $t\in(0,T)$ only, and suppose $K(s)$ satisfies the
 Rayleigh--Ritz condition with parameter $\lambda$ for all $s\in[0,T]$. Then for $t\in[0,T]$,
 $\|r(t)\|^2\le\|r(0)\|^2e^{-2\lambda t/m}$ and $\|r(t)\|\le\|r(0)\|e^{-\lambda t/m}$.
@@ -332,6 +353,7 @@ the estimate to be used inside a bootstrap, where the spectral gap is known only
 \begin{lemma}[Loss decay implies convergence]\label{lem:ntkgf:tendstoZero}
   \lean{NTK.tendsto_zero_of_le_mul_exp_neg}
   \leanok
+\litsource{Li, Proposition~2.22, the last sentence}
 If $0\le L(t)\le L_0e^{-ct}$ for $t\ge0$ and $c>0$, then $L(t)\to0$ as $t\to\infty$.
 \end{lemma}
 
@@ -353,6 +375,7 @@ In the infinite-width limit the kernel is constant, $K_t\equiv K_\infty$, and th
         NTK.matrix_exp_output_trajectory_hasDerivAt, NTK.matrix_exp_residual_decay,
         NTK.matrix_exp_loss_decay}
   \leanok
+\litsource{Li, Proposition~2.22, (2.59), (2.60); Lee et al., (9)}
 For a matrix $K_\infty\in\mathbb R^{m\times m}$ and $r_0,f_0,y\in\mathbb R^m$ define
 \[
   r(t)=\exp\!\bigl(-\tfrac tmK_\infty\bigr)r_0,\qquad f(t)=y+\exp\!\bigl(-\tfrac tmK_\infty\bigr)(f_0-y).
@@ -377,6 +400,7 @@ applied to this solution.
         NTK.inner_eigenvectorBasis_matrix_exp_mulVec, NTK.matrix_exp_mulVec_eq_sum_eigenmodes,
         NTK.norm_sq_matrix_exp_mulVec_eq_sum}
   \leanok
+\litsource{Li, proof of Proposition~2.22, (2.61)}
 If $Kv=\lambda v$ then $\exp(sK)v=e^{s\lambda}v$ (no symmetry needed). 
 
 If $K$ is symmetric, then $\langle v,\exp(sK)r\rangle=e^{s\lambda}\langle v,r\rangle$.
@@ -432,6 +456,7 @@ In the eigenbasis of $K_\infty$ each mode decays independently at the rate $\lam
 \begin{theorem}[Perturbation of a dissipative linear ODE]\label{thm:ntkgf:odePerturbation}
   \lean{NTK.norm_sub_le_of_linear_ode_perturbation}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkgf:residualFrozen}}
 Let $A,B:\mathbb R\to\mathbb R^{m\times m}$, let $r$ be continuous on $[0,T]$ with $r'=-A(t)r$ on $(0,T)$, let $s'=-B(t)s$ on $[0,T]$, and assume
 $A(t)\succeq0$ for $t\in[0,T]$ and $\|A(t)-B(t)\|\,\|s(t)\|\le a$ on $[0,T]$. Then
 \[
@@ -451,6 +476,7 @@ positive semidefiniteness of $A$ is what removes any exponential Gr\"onwall fact
   \lean{NTK.residual_sub_frozen_residual_le, NTK.residual_sub_matrix_exp_le,
         NTK.abs_inner_eigenvector_residual_sub_mode_le}
   \leanok
+\litsource{Compare Lee et al., Theorem~H.1, (S100), and its proof (S101)--(S107)}
 Let $r$ be continuous on $[0,T]$ with $\partial_tr=-\frac1mK(t)r$ on $(0,T)$, where $K(t)\succeq0$ and $K_\infty\succeq0$.
 \begin{enumerate}
   \item If $s'=-\frac1mK_\infty s$ and $\|K(t)-K_\infty\|\,\|s(t)\|\le b$ on $[0,T]$, then $\|r(t)-s(t)\|\le\|r(0)-s(0)\|+\frac1mbt$.
@@ -506,7 +532,7 @@ So $K$ is a quadratic function of $J$, and the theorem says that a bound on $J$ 
         NTK.empiricalNTKMatrix_sub_le_of_jacobian_lipschitz,
         NTK.empiricalNTKMatrix_lipschitz_of_jacobian_bound}
   \leanok
-
+\litsource{No source found for this form; compare the step from the Jacobian bound (S47) to (S52) in Lee et al., Section~G}
 For matrices $A,B\in\mathbb R^{m\times P}$, $AA^\top-BB^\top=(A-B)A^\top+B(A-B)^\top$, hence if $\|A\|,\|B\|\le M$ then
 $\|AA^\top-BB^\top\|_{\mathrm F}\le2M\|A-B\|_{\mathrm F}$. Consequently, if $\|J(\theta_1)\|,\|J(\theta_2)\|\le M$,
 \[
@@ -527,6 +553,7 @@ The algebraic decomposition is a direct expansion. Apply the triangle inequality
 \begin{theorem}[$C^{1,1}$ Taylor bound]\label{thm:ntkgf:taylor}
   \lean{NTK.norm_sub_sub_fderiv_le_of_lipschitz_fderiv, NTK.norm_trainingOutputs_sub_linearization_le}
   \leanok
+\litsource{No source found for this form; the standard Taylor bound, compare Li, (2.63), and Telgarsky, Proposition~4.1}
 Let $G:E\to F$ be Fr\'echet differentiable on the closed ball of radius $r$ about $x_0$ with derivative $G'(z)$, and suppose
 $\|G'(z)-G'(x_0)\|\le L\|z-x_0\|$ there. Then for $\|x-x_0\|\le r$,
 \[
@@ -553,6 +580,7 @@ For the training outputs take $G=f(\cdot)$ and $G'(z)v=J(z)v$, whose operator no
         NTK.rayleigh_quotient_lower_bound_of_matrix_dist,
         NTK.rayleigh_quotient_lower_bound_of_displacement}
   \leanok
+\litsource{No source found for this form; compare Li, Remark~2.23, (2.62)}
 \begin{enumerate}
   \item For matrices $A,B$ and vectors $v$, $|v^\top Av-v^\top Bv|\le\|A-B\|\,\|v\|^2$.
   \item If $K-\lambda I\succeq0$ then $\lambda\|v\|^2\le v^\top Kv$ for all $v$.
@@ -596,6 +624,7 @@ The bootstrap principle (Theorem~\ref{thm:ntkf:bootstrap}) resolves this by cont
         NTK.sum_sq_mulVec_transpose_le, NTK.norm_restrictCoords_gradient_mseLoss_le,
         NTK.norm_map_sub_le_integral_of_forwardGF}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorems~\ref{thm:ntkgf:displacementBound} and~\ref{thm:ntktl:neuronDisplacement}}
 Let $\theta$ be a forward gradient flow (Definition~\ref{def:ntkgf:forwardGF}) of a loss $L$ on $\mathbb R^P$, let $F$ be a normed space and $\mathrm{Lin}:\mathbb R^P\to F$ a continuous linear map.
 \begin{enumerate}
   \item If $\|\mathrm{Lin}(\nabla L(\theta(t)))\|_F\le B(t)$ on $[0,T]$ with $B$ interval integrable, then
@@ -627,6 +656,7 @@ The \emph{speed of the block} is how fast those parameters move, namely the norm
 \begin{lemma}[Loss monotonicity and continuity of the residual]\label{lem:ntkgf:lossMonotone}
   \lean{NTK.mseLoss_le_of_hasDerivWithinAt_neg_gradient, NTK.continuousOn_trainingResidual_comp}
   \leanok
+\litsource{Li, Proposition~2.17, (2.45), with $K_t\succeq0$}
 If $\theta$ solves $\theta'=-\nabla L(\theta)$ on $[0,S]$ (one-sided at the endpoints) with differentiable outputs, then $L(\theta(t))\le L(\theta(0))$ for $t\in[0,S]$.
 The residual along a curve is continuous on any set where the curve is continuous and every output is differentiable at the curve.
 \end{lemma}
@@ -650,6 +680,7 @@ Continuity of $t\mapsto r(\theta(t))$, hence of $\|r(\theta(t))\|$, is what allo
   \lean{NTK.displacement_le_integral_of_rayleigh, NTK.displacement_integral_bound,
         NTK.displacement_bound_of_psd}
   \leanok
+\litsource{Compare Lee et al., Theorem~G.2, (S51), second line; no source found for these constants}
 Let $\theta$ be a forward gradient flow of the MSE loss with $\|J(\theta(t))\|\le M$ for $t\in[0,T]$.
 \begin{enumerate}
   \item If the empirical NTK satisfies the Rayleigh--Ritz condition with parameter $\lambda$ (any real, e.g.\ $0$) at every $\theta(t)$, $t\in[0,T]$, then
@@ -671,6 +702,7 @@ For (3), positive semidefiniteness alone makes $\|r(t)\|$ nonincreasing, so the 
   \uses{thm:ntkgf:rayleighStability}
   \lean{NTK.rayleigh_lower_bound_on_ball}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkgf:lazyDisplacement}}
 Suppose on the closed ball $\{\|\theta-\theta_0\|\le r\}$ the Jacobian satisfies $\|J(\theta)\|\le M$ and $\|J(\theta)-J(\theta_0)\|\le L_J\|\theta-\theta_0\|$, the initial kernel satisfies
 the Rayleigh--Ritz condition with parameter $\lambda_0$, and $2ML_Jr\le\lambda_0/2$. Then every $\theta$ in the ball satisfies the Rayleigh--Ritz condition with parameter $\lambda_0/2$.
 \end{theorem}
@@ -684,6 +716,7 @@ By Theorem~\ref{thm:ntkgf:rayleighStability}(4) the parameter is at least $\lamb
   \uses{thm:ntkf:bootstrap, thm:ntkgf:rayleighBall, thm:ntkgf:displacementBound}
   \lean{NTK.lazy_training_displacement_bound}
   \leanok
+\litsource{Compare Lee et al., Theorem~G.2 and its proof in Section~G.2; here in deterministic form}
 Let $\theta$ be a forward gradient flow of the MSE loss from $\theta_0$ with differentiable outputs. Let $M,L_J\ge0$, $\lambda_0>0$, $0\le r$ and $C<r$ satisfy
 \begin{itemize}
   \item $2ML_Jr\le\lambda_0/2$,\qquad $M\|r_0\|/(\lambda_0/2)\le C$,
@@ -707,6 +740,7 @@ never leaves the ball.
   \lean{NTK.lazy_training_global_bounds_of_ball_hypotheses,
         NTK.lazy_training_kernel_freeze_bound_of_ball_hypotheses}
   \leanok
+\litsource{Compare Lee et al., Theorem~G.2, (S51), (S52); here in deterministic form}
 Under the hypotheses of Theorem~\ref{thm:ntkgf:lazyDisplacement}, for every $t\ge0$:
 (i) $\|\theta(t)-\theta_0\|\le C$;
 (ii) $K(\theta(t))$ satisfies the Rayleigh--Ritz condition with parameter $\lambda_0/2$;
@@ -728,6 +762,7 @@ Theorem~\ref{thm:ntkgf:expDecayIcc} applies on $[0,t]$ for every $t$.
   \uses{thm:ntkf:bootstrap, thm:ntkgf:displacementBound, thm:ntkgf:kernelLipschitz}
   \lean{NTK.finite_horizon_displacement_bound, NTK.finite_horizon_kernel_freeze_bound}
   \leanok
+\litsource{No source found for this form; compare Li, (2.55), (2.56), where the displacement is bounded by $tL(\theta_0)$ instead}
 Let $\theta$ be a forward gradient flow of the MSE loss from $\theta_0$, $T,M\ge0$, $0\le r$, and $C<r$ with $TM\|r_0\|/m\le C$. If $\|J(\theta)\|\le M$ on the ball of radius $r$ about $\theta_0$, then
 $\|\theta(t)-\theta_0\|\le C$ for all $t\in[0,T]$. If in addition $\|J(\theta)-J(\theta_0)\|\le L_J\|\theta-\theta_0\|$ on the ball, then $\|K(\theta(t))-K(\theta_0)\|\le(2ML_J)C$ for $t\in[0,T]$.
 \end{theorem}
@@ -770,6 +805,7 @@ $d(S)\le SM\|r_0\|/m\le C$. The kernel statement is Theorem~\ref{thm:ntkgf:kerne
   \lean{NTK.tendsto_const_div_sqrt_nat_atTop, NTK.tendsto_chebyshev_bound_atTop,
         NTK.tendsto_lazy_training_kernel_freeze, NTK.tendsto_shallowEmpiricalNTK_chebyshev_bound}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkgf:kernelFreeze}}
 For constants $c,C,\varepsilon$: $c/\sqrt n\to0$ and $C/(\varepsilon^2n)\to0$ as $n\to\infty$; consequently $L_KC/\sqrt n\to0$ and $\mathrm{ofReal}(C/(\varepsilon^2n))\to0$ in $[0,\infty]$.
 \end{lemma}
 
@@ -779,6 +815,7 @@ For constants $c,C,\varepsilon$: $c/\sqrt n\to0$ and $C/(\varepsilon^2n)\to0$ as
         NTK.empiricalNTKMatrix_trajectory_freeze_of_jacobian_bound,
         NTK.tendsto_lazy_training_kernel_freeze_matrix}
   \leanok
+\litsource{Compare Lee et al., Theorem~2.1, (17), and (S52)}
 \begin{enumerate}
   \item If $\|\theta(t)-\theta_0\|\le C/\sqrt n$ for all $t\ge0$ and the empirical NTK matrix is $L_K$-Lipschitz along the trajectory, then
         $\|K(\theta(t))-K(\theta_0)\|\le L_KC/\sqrt n$ for all $t\ge0$.
@@ -800,6 +837,7 @@ For constants $c,C,\varepsilon$: $c/\sqrt n\to0$ and $C/(\varepsilon^2n)\to0$ as
   \lean{NTK.ntk_convergence, NTK.deterministic_initialization_empiricalNTKMatrix_tendsto_ae,
         NTK.deterministic_initialization_chebyshev_bound}
   \leanok
+\litsource{Telgarsky, Section~4.3, the almost sure limit $k_m\to k$; Li, Theorem~2.20, Step~1, for the network with both layers trained}
 Let $\sigma'$ be measurable and bounded, and rows $w_0,w_1,\dots$ i.i.d.\ $\mathcal N(0,I_d)$. Almost surely the empirical kernel $k_n(x,x')$ built from the first $n$ rows (Definition~\ref{def:ntk:shallowEmpiricalNTK}) converges to the limiting NTK $k_\infty(x,x')$ (Definition~\ref{def:ntk:shallowLimitingNTK}) entrywise, and for a finite dataset the empirical Gram matrix $\bigl(k_n(x^\alpha,x^\beta)\bigr)_{\alpha\beta}$ (the matrix of Lemma~\ref{lem:ntkhelp:symmetryPsd}(2), a Gram matrix of gradients by Lemma~\ref{lem:ntkhelp:frobGradient}) converges entrywise to $\bigl(k_\infty(x^\alpha,x^\beta)\bigr)_{\alpha\beta}$.
 Quantitatively, if $k_n(x,x')\in L^2$ and $\operatorname{Var}(k_n(x,x'))\le C/n$, then for every $\varepsilon>0$
 \[
@@ -856,6 +894,7 @@ Consider the affine model $\theta\mapsto f_0+Jw$ with fixed Jacobian $J\in\mathb
   \uses{thm:ntkf:uniqueness, thm:ntkgf:matrixExp}
   \lean{NTK.hasDerivAt_affineFlowSolution, NTK.affineFlow_eq_solution}
   \leanok
+\litsource{Lee et al., (6), (8)}
 Assume the Gram matrix $JJ^\top$ is invertible. The curve
 \[
   w(t)=-J^\top(JJ^\top)^{-1}\Bigl(r_0-\exp\!\bigl(-\tfrac tmJJ^\top\bigr)r_0\Bigr)
@@ -875,6 +914,7 @@ so both sides of~\eqref{eq:ntkgf:affineFlow} agree. Uniqueness is Theorem~\ref{t
   \lean{NTK.minNorm_pythagoras, NTK.affine_minNorm_pythagoras, NTK.norm_affine_limit_le,
         NTK.eq_affine_limit_of_norm_le}
   \leanok
+\litsource{No source found for this form; standard, the minimum-norm property of the limit of Lee et al., (8), as $t\to\infty$}
 Let $A:E\to F$ be a bounded linear map between real Hilbert spaces and suppose $w_\infty=A^\dagger a$ interpolates, $Aw_\infty=b$. Then every $w'$ with $Aw'=b$ satisfies the Pythagoras identity
 $\|w'\|^2=\|w_\infty\|^2+\|w'-w_\infty\|^2$; hence $w_\infty$ is the unique minimum-norm interpolant.
 In particular, for $J$ with invertible Gram matrix and $w_\infty=-J^\top(JJ^\top)^{-1}r_0$: $Jw_\infty=-r_0$, every $w'$ with $Jw'=-r_0$ satisfies
@@ -928,6 +968,7 @@ It therefore has none of this output-invisible component. Geometrically, $w_\inf
   \uses{thm:ntkgf:affineFlow, thm:ntkgf:minNorm, thm:ntkf:spectralGap, def:ntkgf:crossKernel}
   \lean{NTK.tendsto_affineFlowSolution, NTK.inner_affine_limit}
   \leanok
+\litsource{Lee et al., (8), (10), (11), the limit $t\to\infty$}
 If $JJ^\top$ is positive definite, the affine flow converges, $w(t)\to w_\infty=-J^\top(JJ^\top)^{-1}r_0$, at the exponential rate $\lambda_{\min}(JJ^\top)/m$; the limit interpolates and has least norm. For any feature vector $g$,
 \[
   \langle g,w_\infty\rangle=-(Jg)^\top(JJ^\top)^{-1}r_0 .
@@ -1018,6 +1059,7 @@ For the two-layer network, convergence of the initial cross-kernel (Definition~\
   \lean{NTK.hasDerivAt_inner_tangentFeature_displacement, NTK.hasDerivAt_frozenPrediction,
         NTK.abs_dotProduct_le_norm_mul_norm, NTK.hasDerivAt_predictionError_abs_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkgf:predictionError}}
 Along a gradient flow, $\frac d{dt}\langle g,\theta(t)-\theta_0\rangle=-\frac1m\sum_\alpha r^\alpha\langle g,\nabla f(x^\alpha;\theta(t))\rangle$ and
 $\frac{d}{dt}\bigl[-a^\top(r_0-\exp(-\tfrac tmK_\infty)r_0)\bigr]=-\frac1mk_\infty^\top\exp(-\tfrac tmK_\infty)r_0$. Consequently $e$ is differentiable at every time $c$ at which the flow equation holds, with
 \[
@@ -1037,6 +1079,7 @@ $(J(\theta(c))g)^\top r(c)-k_\infty^\top s(c)=\bigl((J(\theta(c))-J(\theta_0))g\
   \uses{lem:ntkgf:predictionDerivative, thm:ntkgf:residualFrozen, def:ntkgf:crossKernel, lem:ntkgf:crossKernelFormulas}
   \lean{NTK.abs_inner_displacement_add_frozenPrediction_le}
   \leanok
+\litsource{Compare Lee et al., Theorem~H.1, (S100), second quantity; no source found for this form}
 Let $\theta$ be a forward gradient flow of the MSE loss from $\theta_0$ and suppose on $[0,T]$: $\|J(\theta(s))-J(\theta_0)\|\le\varepsilon_J$ and $\|K(\theta(s))-K_\infty\|\le\varepsilon_K$, and also
 $\|J(\theta_0)g-k_\infty\|\le\varepsilon_k$, i.e.\ the empirical initial cross-kernel $k_{\theta_0}(x)=J(\theta_0)g$ (Definition~\ref{def:ntkgf:crossKernel}) is within $\varepsilon_k$ of the limiting cross-kernel $k_\infty$. Then for $t\in[0,T]$,
 \[
@@ -1054,6 +1097,7 @@ $\|r(s)-\exp(-\tfrac smK_\infty)r_0\|\le\frac1m\varepsilon_K\|r_0\|s\le\frac1m\v
 \begin{lemma}[Exponentially decaying derivative gives a small tail]\label{lem:ntkgf:expTail}
   \lean{NTK.abs_sub_le_of_abs_deriv_le_exp}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkgf:predictionUniform}}
 If $e$ is continuous on $[S,\infty)$, differentiable on $(S,\infty)$ with $|e'(s)|\le B e^{-\nu s}$, $\nu>0$, then for every $t\ge S$, $|e(t)-e(S)|\le\frac B\nu e^{-\nu S}$.
 \end{lemma}
 
@@ -1066,6 +1110,7 @@ $|e(t)-e(S)|\le\int_S^t|e'|\le B\int_S^\infty e^{-\nu s}ds=\frac B\nu e^{-\nu S}
   \uses{thm:ntkgf:predictionError, lem:ntkgf:expTail, def:ntkgf:crossKernel}
   \lean{NTK.abs_inner_displacement_add_frozenPrediction_le_of_exp_decay}
   \leanok
+\litsource{Compare Lee et al., Theorem~H.1, (S100), second quantity; no source found for this form}
 Let $m>0$, let $\theta$ be a forward gradient flow of the MSE loss from $\theta_0$, and
 assume that every training output $\theta'\mapsto f(x^\alpha;\theta')$ is differentiable at
 $\theta(s)$ for every $s\ge0$ and every training index $\alpha$. Let $K_\infty\succeq0$ and

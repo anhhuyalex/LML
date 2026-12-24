@@ -55,8 +55,12 @@ Lemmas 3.3.7--3.3.9).
 * `ProbabilityTheory.hasDerivAt_integral_log_gaussianTail`,
   `ProbabilityTheory.hasDerivAt_integral_sq_gaussianPDFReal_div_measureReal_Ici_comp`:
   differentiation of the Gaussian averages of `log ℙ (ξ ≥ ·)` and `A²` at an affine argument.
-* `ContinuousOn.integral_log_gaussianTail_overlap`: continuity of that average in the threshold
-  and two overlaps.
+* `ProbabilityTheory.sq_gaussianPDFReal_div_measureReal_Ici_le`: `A v² ≤ (v₊)² + 2`.
+* `ProbabilityTheory.one_add_sq_mul_integral_mul_gaussianPDFReal_div_measureReal_Ici`: the average
+  of `v A v` at an affine argument.
+* `ContinuousOn.integral_comp_gaussianReal_overlap`,
+  `ContinuousOn.integral_log_gaussianTail_overlap`: continuity of Gaussian averages at the argument
+  `(τ - √q z) / √(ρ - q)` in the threshold and the two overlaps.
 -/
 
 @[expose] public section
@@ -305,6 +309,25 @@ theorem monotone_gaussianPDFReal_div_measureReal_Ici :
     Monotone fun v => gaussianPDFReal 0 1 v / (gaussianReal 0 1).real (Ici v) := by
   simp only [gaussianPDFReal_div_measureReal_Ici_eq_gaussianHazard]
   exact TauCeti.Probability.strictMono_gaussianHazard.monotone
+
+/-- The inverse Mills ratio is continuous. -/
+theorem continuous_gaussianPDFReal_div_measureReal_Ici :
+    Continuous fun v => gaussianPDFReal 0 1 v / (gaussianReal 0 1).real (Ici v) :=
+  continuous_iff_continuousAt.2 fun v =>
+    (hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl).1.continuousAt
+
+/-- The square of the inverse Mills ratio exceeds the square of the positive part by at most `2`. -/
+theorem sq_gaussianPDFReal_div_measureReal_Ici_le (v : ℝ) :
+    (gaussianPDFReal 0 1 v / (gaussianReal 0 1).real (Ici v)) ^ 2 ≤ max v 0 ^ 2 + 2 := by
+  have h0 := gaussianPDFReal_div_measureReal_Ici_nonneg v
+  rw [gaussianPDFReal_div_measureReal_Ici_eq_gaussianHazard] at h0 ⊢
+  have h1 := TauCeti.Probability.gaussianHazard_mul_sub_lt_one v
+  have h2 := TauCeti.Probability.lt_gaussianHazard v
+  rcases le_total v 0 with hv | hv
+  · rw [max_eq_right hv]
+    nlinarith only [h1, mul_nonneg h0 (neg_nonneg.2 hv)]
+  · rw [max_eq_left hv]
+    nlinarith only [h1, mul_nonneg (sub_nonneg.2 h2.le) (sub_nonneg.2 h2.le)]
 
 /-- The inverse Mills ratio grows at most linearly. -/
 theorem exists_gaussianPDFReal_div_measureReal_Ici_le :
@@ -568,26 +591,40 @@ theorem integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp (m σ : ℝ) :
   simp only [smul_eq_mul, NNReal.coe_one, one_mul] at h
   rw [h, integral_const_mul]
 
+/-- The average of an affine function times the inverse Mills ratio at an affine argument, in terms
+of `𝔼 A` and `𝔼 [z A]`, with integrability. -/
+theorem integral_add_mul_mul_gaussianPDFReal_div_measureReal_Ici_comp (m σ a b : ℝ) :
+    Integrable (fun z => (a + b * z) * mills (m + σ * z)) (gaussianReal 0 1) ∧
+      ∫ z, (a + b * z) * mills (m + σ * z) ∂(gaussianReal 0 1) =
+        a * (∫ z, mills (m + σ * z) ∂(gaussianReal 0 1)) +
+          b * ∫ z, z * mills (m + σ * z) ∂(gaussianReal 0 1) := by
+  obtain ⟨hi, hzi, -⟩ := integrable_gaussianPDFReal_div_measureReal_Ici_comp m σ
+  have e : (fun z => (a + b * z) * mills (m + σ * z)) =
+      fun z => a * mills (m + σ * z) + b * (z * mills (m + σ * z)) := funext fun z => by ring
+  rw [e]
+  exact ⟨(hi.const_mul a).add (hzi.const_mul b), by
+    rw [integral_add (hi.const_mul a) (hzi.const_mul b), integral_const_mul, integral_const_mul]⟩
+
 /-- The integration by parts identity solved for `J = 𝔼 [z A (m + σ z)]`:
 `(1 + σ²) J = σ (𝔼 A² - m 𝔼 A)`. -/
 theorem one_add_sq_mul_integral_id_mul_gaussianPDFReal_div_measureReal_Ici (m σ : ℝ) :
     (1 + σ ^ 2) * ∫ z, z * mills (m + σ * z) ∂(gaussianReal 0 1) =
       σ * ((∫ z, mills (m + σ * z) ^ 2 ∂(gaussianReal 0 1)) -
         m * ∫ z, mills (m + σ * z) ∂(gaussianReal 0 1)) := by
-  obtain ⟨hi, hzi, hi2⟩ := integrable_gaussianPDFReal_div_measureReal_Ici_comp m σ
-  have hWA : Integrable (fun z => (m + σ * z) * mills (m + σ * z)) (gaussianReal 0 1) := by
-    refine ((hi.const_mul m).add (hzi.const_mul σ)).congr (ae_of_all _ fun z => ?_)
-    simp only [Pi.add_apply]
-    ring
-  have hWAeq : ∫ z, (m + σ * z) * mills (m + σ * z) ∂(gaussianReal 0 1) =
-      m * (∫ z, mills (m + σ * z) ∂(gaussianReal 0 1)) +
-        σ * ∫ z, z * mills (m + σ * z) ∂(gaussianReal 0 1) := by
-    rw [← integral_const_mul, ← integral_const_mul,
-      ← integral_add (hi.const_mul _) (hzi.const_mul _)]
-    exact integral_congr_ae (ae_of_all _ fun z => by ring)
+  obtain ⟨hWA, hWAeq⟩ := integral_add_mul_mul_gaussianPDFReal_div_measureReal_Ici_comp m σ m σ
   have h := integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp m σ
-  rw [integral_sub hi2 hWA, hWAeq] at h
+  rw [integral_sub (integrable_gaussianPDFReal_div_measureReal_Ici_comp m σ).2.2 hWA, hWAeq] at h
   linear_combination h
+
+/-- The average of `v A v` at the affine argument `v = m + σ z`, in terms of `𝔼 A` and `𝔼 A²`:
+`(1 + σ²) 𝔼 [v A v] = m 𝔼 A + σ² 𝔼 A²`. -/
+theorem one_add_sq_mul_integral_mul_gaussianPDFReal_div_measureReal_Ici (m σ : ℝ) :
+    (1 + σ ^ 2) * ∫ z, (m + σ * z) * mills (m + σ * z) ∂(gaussianReal 0 1) =
+      m * (∫ z, mills (m + σ * z) ∂(gaussianReal 0 1)) +
+        σ ^ 2 * ∫ z, mills (m + σ * z) ^ 2 ∂(gaussianReal 0 1) := by
+  rw [(integral_add_mul_mul_gaussianPDFReal_div_measureReal_Ici_comp m σ m σ).2]
+  linear_combination
+    σ * one_add_sq_mul_integral_id_mul_gaussianPDFReal_div_measureReal_Ici m σ
 
 /-- The derivative `A² - v A` of the inverse Mills ratio grows at most quadratically. -/
 theorem exists_abs_deriv_gaussianPDFReal_div_measureReal_Ici_le :
@@ -717,6 +754,25 @@ end
 end ProbabilityTheory
 
 open ProbabilityTheory in
+/-- For a continuous `f` of polynomial growth, the Gaussian average of `f ((τ - √q z) / √(ρ - q))`
+is continuous in `τ`, `q` and `ρ` where `q < ρ`. -/
+theorem ContinuousOn.integral_comp_gaussianReal_overlap {X F : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {s : Set X} {τ q ρ : X → ℝ} (hτ : ContinuousOn τ s)
+    (hq : ContinuousOn q s) (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) {f : ℝ → F}
+    (hf : Continuous f) {C : ℝ} {k : ℕ} (hC : ∀ v, ‖f v‖ ≤ C * (1 + |v|) ^ k) :
+    ContinuousOn (fun x => ∫ z, f ((τ x - Real.sqrt (q x) * z) / Real.sqrt (ρ x - q x))
+      ∂(gaussianReal 0 1)) s := by
+  intro x hx
+  have hg : Real.sqrt (ρ x - q x) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 (hqρ x hx))).ne'
+  have hs : ContinuousWithinAt (fun y => Real.sqrt (ρ y - q y)) s x :=
+    ((hρ x hx).sub (hq x hx)).sqrt
+  have h := (continuous_integral_comp_add_smul_of_norm_le_pow (𝕜 := ℝ)
+    (memLp_id_gaussianReal (μ := 0) (v := 1) k) hf hC).continuousAt.comp_continuousWithinAt
+      (ContinuousWithinAt.prodMk ((hτ x hx).div hs hg) ((hq x hx).sqrt.neg.div hs hg))
+  simpa only [Function.comp_def, id_eq, smul_eq_mul, sub_eq_add_neg, add_div, div_mul_eq_mul_div,
+    neg_mul, neg_div, Pi.div_apply, Pi.neg_apply] using h
+
+open ProbabilityTheory in
 /-- The Gaussian average of `log ℙ (ξ ≥ (τ - √q z) / √(ρ - q))` is continuous in `τ`, `q` and `ρ`
 where `q < ρ`. -/
 theorem ContinuousOn.integral_log_gaussianTail_overlap {X : Type*} [TopologicalSpace X]
@@ -724,12 +780,6 @@ theorem ContinuousOn.integral_log_gaussianTail_overlap {X : Type*} [TopologicalS
     (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
     ContinuousOn (fun x => ∫ z, Real.log ((gaussianReal 0 1).real
         (Ici ((τ x - Real.sqrt (q x) * z) / Real.sqrt (ρ x - q x)))) ∂(gaussianReal 0 1)) s := by
-  intro x hx
-  have hg : Real.sqrt (ρ x - q x) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 (hqρ x hx))).ne'
-  have hs : ContinuousWithinAt (fun y => Real.sqrt (ρ y - q y)) s x :=
-    ((hρ x hx).sub (hq x hx)).sqrt
-  have h := (continuous_integral_log_measureReal_gaussianReal_Ici_affine
-    (memLp_id_gaussianReal (μ := 0) (v := 1) 2)).continuousAt.comp_continuousWithinAt
-      (ContinuousWithinAt.prodMk ((hτ x hx).div hs hg) ((hq x hx).sqrt.neg.div hs hg))
-  simpa only [Function.comp_def, id_eq, sub_eq_add_neg, add_div, div_mul_eq_mul_div, neg_mul,
-    neg_div, Pi.div_apply, Pi.neg_apply] using h
+  obtain ⟨C, -, hC⟩ := exists_abs_log_measureReal_gaussianReal_Ici_le
+  exact hτ.integral_comp_gaussianReal_overlap hq hρ hqρ (continuous_iff_continuousAt.2 fun v =>
+    (hasDerivAt_log_measureReal_gaussianReal_Ici v).continuousAt) hC

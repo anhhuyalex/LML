@@ -43,6 +43,7 @@ suffices, because one factor changes the truncated logarithm by at most `κ N`.
 public section
 
 open MeasureTheory ProbabilityTheory Filter Topology Asymptotics Set
+open TauCeti.Probability
 open scoped Matrix
 
 namespace SpinGlasses
@@ -163,8 +164,8 @@ theorem tendsto_integral_abs_log_max_weight_sub_rademacher
     Tendsto (fun N : ℕ => ∫ x, |(N : ℝ)⁻¹ * Real.log (max (Real.exp (-(κ * N))) Z[v, N, x]) -
         (max ((-κ : ℝ) : EReal) (perceptronWeightParisiValue v α)).toReal|
           ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
-            rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ))) atTop (𝓝 0) :=
-  tendsto_integral_abs_log_max_weight_sub_of_moments moments_map_rademacher.1
-    moments_map_rademacher.2.1 moments_map_rademacher.2.2 hv hvτ hv1 hc hκ0 hκ hα hM
+            rademacherMeasure)) atTop (𝓝 0) :=
+  tendsto_integral_abs_log_max_weight_sub_of_moments moments_rademacherMeasure.1
+    moments_rademacherMeasure.2.1 moments_rademacherMeasure.2.2 hv hvτ hv1 hc hκ0 hκ hα hM
 
 end SpinGlasses

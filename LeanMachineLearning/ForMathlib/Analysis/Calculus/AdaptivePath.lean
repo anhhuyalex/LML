@@ -30,6 +30,8 @@ hypothesis is `Φ θ θ ≤ Φ θ θ'`, where the second argument names the mini
   derivative is `c * r' * (ρ - q') + c * (S - r') * (R - q')` up to `η`, then for every constant
   slope `q` there is an `r`, and for every constant slope `r` there is a `q`, such that the
   difference of the end values is `c * r * (ρ - q)` up to `η + ε`.
+* `exists_abs_min_sub_le_of_product_error`: both facts for a minimum over a further parameter, from
+  the derivatives in the directions of the path.
 * `abs_sub_saddle_le`: these two facts determine the value at a saddle point.
 -/
 
@@ -129,9 +131,12 @@ def adaptivePathRegion (q₁ r₁ : ℝ) : Set (ℝ × ℝ × ℝ) :=
 
 variable {q₁ r₁ : ℝ}
 
+theorem adaptivePathRegion_def (q₁ r₁ : ℝ) : adaptivePathRegion q₁ r₁ =
+    {θ : ℝ × ℝ × ℝ | θ.1 ∈ Icc 0 1 ∧ θ.2.1 ∈ Icc 0 (θ.1 * q₁) ∧ θ.2.2 ∈ Icc 0 (θ.1 * r₁)} := rfl
+
 theorem convex_adaptivePathRegion : Convex ℝ (adaptivePathRegion q₁ r₁) := by
   rintro x ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5, h6⟩ y ⟨⟨k1, k2⟩, ⟨k3, k4⟩, k5, k6⟩ a b ha hb hab
-  simp only [adaptivePathRegion, mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst,
+  simp only [adaptivePathRegion_def, mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst,
     Prod.smul_snd, smul_eq_mul, mem_Icc]
   have m (u w : ℝ) {c : ℝ} (hc : 0 ≤ c) (h : u ≤ w) := mul_le_mul_of_nonneg_left h hc
   refine ⟨⟨by positivity, ?_⟩, ⟨by positivity, ?_⟩, by positivity, ?_⟩
@@ -143,7 +148,7 @@ theorem isCompact_adaptivePathRegion (hq₁ : 0 ≤ q₁) (hr₁ : 0 ≤ r₁) :
     IsCompact (adaptivePathRegion q₁ r₁) := by
   refine (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc) :
     IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc 0 q₁ ×ˢ Icc 0 r₁)).of_isClosed_subset ?_ ?_
-  · simp only [adaptivePathRegion, mem_Icc]
+  · simp only [adaptivePathRegion_def, mem_Icc]
     exact ((isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le (by fun_prop)
       (by fun_prop))).inter (((isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le
       (by fun_prop) (by fun_prop))).inter ((isClosed_le (by fun_prop) (by fun_prop)).inter
@@ -178,7 +183,7 @@ theorem exists_polygon_mem_adaptivePathRegion {n : ℕ} (hn : 0 < n) (v : ℝ ×
         rw [congrArg (fun p : ℝ × ℝ × ℝ => p.2.2) ih]
   refine ⟨θ, rfl, hstep, fun i hi => ?_, by rw [hsum n, inv_mul_cancel₀ hn'.ne']⟩
   induction i with
-  | zero => simp [θ, adaptivePathRegion]
+  | zero => simp [θ, adaptivePathRegion_def]
   | succ i ih =>
     obtain ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5, h6⟩ := ih (Nat.le_of_succ_le hi)
     obtain ⟨⟨k1, k2⟩, k3, k4⟩ := hv _ (ih (Nat.le_of_succ_le hi))
@@ -187,7 +192,7 @@ theorem exists_polygon_mem_adaptivePathRegion {n : ℕ} (hn : 0 < n) (v : ℝ ×
       rw [hsum (i + 1)]
       exact (inv_mul_le_one₀ hn').2 (Nat.cast_le.2 hi)
     rw [hstep] at ht ⊢
-    simp only [adaptivePathRegion, mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst,
+    simp only [adaptivePathRegion_def, mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst,
       Prod.smul_snd, smul_eq_mul, mem_Icc, mul_one, add_mul] at ht ⊢
     exact ⟨⟨by positivity, ht⟩,
       ⟨by positivity, add_le_add h4 (mul_le_mul_of_nonneg_left k2 hi0)⟩,
@@ -301,6 +306,60 @@ theorem exists_abs_sub_le_of_product_error_right
   refine ⟨_, inv_mul_sum_mem_Icc hn (x := fun i => (w i).1) fun i hi => ?_, h⟩
   obtain ⟨θ, hθ, h⟩ := hw i hi
   simpa only [h] using hR θ hθ
+
+/-- **The two sum rules for a minimum over a further parameter.** Let `F θ x` be continuous in `θ`
+in the region, with the derivative `g θ x q r` in the direction `(1, q, r)`, where `g` is jointly
+continuous. Let `m θ` be a continuous choice of minimizers. If at the minimizer the derivative is
+`c * r * (ρ - q) + c * (S - r) * (R - q)` up to `η`, with `S θ ∈ [0, r₁]` and `R θ ∈ [0, q₁]`, then
+the conclusions of `exists_abs_sub_le_of_product_error_left` and
+`exists_abs_sub_le_of_product_error_right` hold for the minimum. -/
+theorem exists_abs_min_sub_le_of_product_error {𝓜 : Type*} [TopologicalSpace 𝓜] {I : Set 𝓜}
+    {F : ℝ × ℝ × ℝ → 𝓜 → ℝ} {m : ℝ × ℝ × ℝ → 𝓜} {g : ℝ × ℝ × ℝ → 𝓜 → ℝ → ℝ → ℝ} (hq₁ : 0 ≤ q₁)
+    (hr₁ : 0 ≤ r₁) (hm : ContinuousOn m (adaptivePathRegion q₁ r₁))
+    (hmI : ∀ θ ∈ adaptivePathRegion q₁ r₁, m θ ∈ I)
+    (hmin : ∀ θ ∈ adaptivePathRegion q₁ r₁, ∀ x ∈ I, F θ (m θ) ≤ F θ x)
+    (hF : ∀ x ∈ I, ContinuousOn (fun θ => F θ x) (adaptivePathRegion q₁ r₁))
+    (hg : ContinuousOn (fun p : ((ℝ × ℝ × ℝ) × 𝓜) × ℝ × ℝ => g p.1.1 p.1.2 p.2.1 p.2.2)
+      ((adaptivePathRegion q₁ r₁ ×ˢ I) ×ˢ univ))
+    (hd : ∀ θ ∈ adaptivePathRegion q₁ r₁, ∀ x ∈ I, ∀ q ∈ Icc 0 q₁, ∀ r ∈ Icc 0 r₁, ∀ l,
+      θ + l • ((1, q, r) : ℝ × ℝ × ℝ) ∈ adaptivePathRegion q₁ r₁ → ∀ s ∈ Ioo 0 l,
+      HasDerivAt (fun y : ℝ => F (θ + y • ((1, q, r) : ℝ × ℝ × ℝ)) x)
+        (g (θ + s • ((1, q, r) : ℝ × ℝ × ℝ)) x q r) s)
+    (herr : ∀ θ ∈ adaptivePathRegion q₁ r₁, ∀ q ∈ Icc 0 q₁, ∀ r ∈ Icc 0 r₁,
+      |g θ (m θ) q r - (c * r * (ρ - q) + c * (S θ - r) * (R θ - q))| ≤ η)
+    (hS : ∀ θ ∈ adaptivePathRegion q₁ r₁, S θ ∈ Icc 0 r₁)
+    (hR : ∀ θ ∈ adaptivePathRegion q₁ r₁, R θ ∈ Icc 0 q₁) {ε : ℝ} (hε : 0 < ε) :
+    (∀ q ∈ Icc 0 q₁, ∃ r ∈ Icc 0 r₁,
+      |F (1, q, r) (m (1, q, r)) - F 0 (m 0) - c * r * (ρ - q)| ≤ η + ε) ∧
+    ∀ r ∈ Icc 0 r₁, ∃ q ∈ Icc 0 q₁,
+      |F (1, q, r) (m (1, q, r)) - F 0 (m 0) - c * r * (ρ - q)| ≤ η + ε := by
+  have hm' : ContinuousOn (fun p : (ℝ × ℝ × ℝ) × (ℝ × ℝ × ℝ) × ℝ × ℝ × ℝ => m p.2.2)
+      (adaptivePathRegion q₁ r₁ ×ˢ ({1} ×ˢ Icc 0 q₁ ×ˢ Icc 0 r₁) ×ˢ adaptivePathRegion q₁ r₁) :=
+    hm.comp (by fun_prop) fun p hp => hp.2.2
+  have hsum (ε : ℝ) (hε : 0 < ε) := exists_forall_abs_diag_polygon_sub_sum_le
+    (isCompact_adaptivePathRegion hq₁ hr₁) convex_adaptivePathRegion
+    (isCompact_singleton.prod (isCompact_Icc.prod isCompact_Icc) :
+      IsCompact (({1} : Set ℝ) ×ˢ Icc 0 q₁ ×ˢ Icc 0 r₁))
+    (Φ := fun θ θ' => F θ (m θ')) (g := fun θ v θ' => g θ (m θ') v.2.1 v.2.2)
+    (fun θ hθ θ' hθ' => hmin θ hθ _ (hmI θ' hθ'))
+    (hg.comp (f := fun p : (ℝ × ℝ × ℝ) × (ℝ × ℝ × ℝ) × ℝ × ℝ × ℝ => ((p.1, m p.2.2), p.2.1.2))
+      ((continuousOn_fst.prodMk hm').prodMk (by fun_prop))
+      fun p hp => ⟨⟨hp.1, hmI _ hp.2.2⟩, mem_univ _⟩)
+    (fun θ' hθ' => hF _ (hmI θ' hθ'))
+    (by
+      rintro θ hθ ⟨_, q, r⟩ ⟨rfl, hq, hr⟩ θ' hθ' l - hl s hs
+      exact hd θ hθ _ (hmI θ' hθ') q hq r hr l hl s hs) hε
+  have hsum' (ε : ℝ) (hε : 0 < ε) : ∃ n : ℕ, 0 < n ∧ ∀ θ v : ℕ → ℝ × ℝ × ℝ,
+      (∀ i ≤ n, θ i ∈ adaptivePathRegion q₁ r₁) → (∀ i < n, v i ∈ {1} ×ˢ Icc 0 q₁ ×ˢ Icc 0 r₁) →
+      (∀ i < n, θ (i + 1) = θ i + (n : ℝ)⁻¹ • v i) →
+      |F (θ n) (m (θ n)) - F (θ 0) (m (θ 0)) -
+        (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, g (θ i) (m (θ i)) (v i).2.1 (v i).2.2| ≤ ε := by
+    obtain ⟨n, hn, h⟩ := hsum ε hε
+    exact ⟨n, hn, h n le_rfl⟩
+  exact ⟨fun q hq => exists_abs_sub_le_of_product_error_left (φ := fun θ => F θ (m θ))
+      (d := fun θ v => g θ (m θ) v.2.1 v.2.2) hsum' herr hS hq hε,
+    fun r hr => exists_abs_sub_le_of_product_error_right (φ := fun θ => F θ (m θ))
+      (d := fun θ v => g θ (m θ) v.2.1 v.2.2) hsum' herr hR hr hε⟩
 
 end ProductError
 

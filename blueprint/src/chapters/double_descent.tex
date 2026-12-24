@@ -2,7 +2,10 @@
 
 This chapter records the mathematics formalized in
 \texttt{Optimization/LinearRegression/DoubleDescent/} on top of \texttt{Optimization/LinearRegression/HMRT.lean}, and the Gaussian and matrix tools it relies on. It follows
-Bach (2024), Hastie et al.\ (2022) and Belkin et al.\ (2019) \cite{bach2024highdim,hastie2022surprises,belkin2019reconciling}. The Lean modules and the sections that document them are:
+Bach (2024), Hastie et al.\ (2022) and Belkin et al.\ (2019) \cite{bach2024highdim,hastie2022surprises,belkin2019reconciling}.
+The model, the three regimes and the proofs are those of Chapter~3 of M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5 September 2026 \cite{li2026scaling}, cited below as Li;
+the numbers are those of that draft and can change in later versions. Li's Theorem~3.1 is the case $\Sigma=I$ of Proposition~4 of Bach \cite{bach2024highdim}. The numbers for Bach and for Hastie et al.\ are those of the arXiv versions 2303.01372 and 1903.08560.
+A tag ``quantitative version'' means that the source has only the limit, and that the explicit constants here (such as $60/(\varepsilon^4k^2)$) come from the fourth-moment bound of Theorem~\ref{thm:dd:chiTail}. The Lean modules and the sections that document them are:
 \begin{center}
 \small
 \begin{tabular}{p{0.72\textwidth}p{0.18\textwidth}}
@@ -67,6 +70,7 @@ feature covariance, noise covariance & $\Sigma$, $\Gamma$ & \texttt{Sigma} & \te
 So the generic statements of this section are written with parameter dimension $p$ and $m$ samples; the sample index type of the Lean lemmas is called \texttt{n} there, while from Section~\ref{sec:dd:features} on the Lean files use \texttt{m} for samples, \texttt{n₀} for the ambient dimension and \texttt{n} for the number of features.
 
 \begin{definition}[Linear model and linear estimator]\label{def:dd:linearModel}
+\litsource{Li, (3.1), (3.5); Hastie et al.\ (arXiv:1903.08560), (1), (2); here the noise covariance $\Gamma$ and the matrix $M$ are arbitrary}
 In the \emph{linear model} the labels are $y:=X\theta_\star+\varepsilon\in\mathbb R^m$, where $X\in\mathbb R^{m\times p}$ is the design matrix, $\theta_\star\in\mathbb R^p$ is a fixed parameter and the noise $\varepsilon\in\mathbb R^m$ is a random vector with
 $\mathbb E\varepsilon=0$ and covariance $\operatorname{Cov}\varepsilon=\Gamma$ (isotropic noise: $\Gamma=\sigma^2I_m$). The design $X$ is treated as fixed, so all randomness is in $\varepsilon$.
 An estimator $\hat\theta$ of $\theta_\star$ is \emph{linear} if there is a matrix $M\in\mathbb R^{p\times m}$, which may depend on $X$ (and on a projection $S$ in the random-feature setting) but not on $\varepsilon$, with
@@ -87,6 +91,7 @@ and a theorem below that says ``let $\hat\theta:=M(X\theta_\star+\varepsilon)$''
 \begin{definition}[Risk, bias, covariance and variance of an estimator]\label{def:dd:risk}
   \lean{LinearRegression.risk, LinearRegression.biasOfLinearEstimator, LinearRegression.covCondXOfLinearEstimator, LinearRegression.varianceOfLinearEstimator}
   \leanok
+\litsource{Hastie et al.\ (arXiv:1903.08560), Section~2.1, the bias--variance decomposition of $R_X$; Li, (3.4) and (3.6) for $\Sigma=I$}
 Let $\hat\theta$ be a random vector in $\mathbb R^p$ (the estimator, random through the noise) and $\Sigma\in\mathbb R^{p\times p}$ a
 weighting matrix (the feature covariance). Its \emph{risk}, \emph{bias} and \emph{variance} are
 \[
@@ -201,6 +206,7 @@ This design avoids the overhead of formal measure disintegration and almost-ever
         ProbabilityTheory.integral_dotProduct_mulVec_self,
         ProbabilityTheory.integral_dotProduct_mul_dotProduct}
   \leanok
+\litsource{No source found for this form; standard moment identities, used for Theorem~\ref{thm:dd:linearBV}}
 Let $x$ be a random vector in $\mathbb R^p$ with square-integrable coordinates and second-moment matrix
 $\Gamma_{jk}=\mathbb E[x_jx_k]$. For every matrix $S$ and vectors $a,b$,
 \[
@@ -223,6 +229,7 @@ The matrix identity is the case $E=\mathbb R^p$. For the bilinear form apply it 
   \lean{LinearRegression.DoubleDescent.excess_prediction_risk_eq_mahalanobis,
         LinearRegression.DoubleDescent.excess_prediction_risk_eq_param_risk_isotropic}
   \leanok
+\litsource{Li, the text after (3.4); Hastie et al.\ (arXiv:1903.08560), Section~2.1, the display for $R_X$}
 If a new feature vector $x\sim P$ has square-integrable coordinates and second-moment matrix $\Sigma$, then for every
 parameter error $v$,
 \[
@@ -241,6 +248,7 @@ Apply Lemma~\ref{lem:dd:secondMoments} with $a=b=v$.
   \lean{LinearRegression.DoubleDescent.integral_sub_mul_sub,
         LinearRegression.DoubleDescent.risk_eq_bias_add_variance}
   \leanok
+\litsource{Hastie et al.\ (arXiv:1903.08560), Section~2.1, the decomposition $R_X=B_X+V_X$; Li, (3.6)}
 For any estimator $\hat\theta$ with square-integrable coordinates on a probability space,
 $R(\hat\theta;\theta_\star)=B(\hat\theta;\theta_\star)+V(\hat\theta)$.
 \end{theorem}
@@ -258,6 +266,7 @@ By Lemma~\ref{lem:dd:secondMoments}, $R=\operatorname{Tr}\bigl((\operatorname{Co
   \lean{LinearRegression.DoubleDescent.linearEstimator_bias_variance,
         LinearRegression.DoubleDescent.linearEstimator_bias_variance_isotropic}
   \leanok
+\litsource{Li, (3.6), (3.7), extended from $\Sigma=I$ and $\Gamma=\sigma^2I$ to general $\Sigma$, $\Gamma$}
 Let $\hat\theta:=M(X\theta_\star+\varepsilon)$ be a linear estimator in the linear model of Definition~\ref{def:dd:linearModel}, with $\varepsilon$ centered, square-integrable, with covariance matrix $\Gamma$.
 Then
 \[
@@ -285,6 +294,7 @@ $\Gamma=\sigma^2I$ and use $\operatorname{Tr}(MM^\top)=\operatorname{Tr}(M^\top 
   \lean{LinearRegression.DoubleDescent.lemma1_of_linear_model,
         Matrix.mul_mul_transpose_apply_eq_dotProduct_mulVec}
   \leanok
+\litsource{Hastie et al.\ (arXiv:1903.08560), Lemma~1}
 Let $y=X\theta+\varepsilon$ with $n$ samples (the number of samples is called $n$ here, as in \texttt{HMRT.lean}, and $m$ in the rest of the chapter), $\varepsilon$ centered with $\operatorname{Cov}\varepsilon=\sigma^2I_n$, and
 $\hat\Sigma:=X^\top X/n$. Let $\hat\Sigma^+$ be a symmetric pseudo-inverse in the sense $\hat\Sigma^+\hat\Sigma\hat\Sigma^+=\hat\Sigma^+$ with
 $\hat\Sigma^+\hat\Sigma$ symmetric, and $\hat\theta:=\hat\Sigma^+X^\top y/n$. With $\Pi:=I-\hat\Sigma^+\hat\Sigma$,
@@ -312,6 +322,7 @@ ambient-space coefficient vector $S\hat\eta\in\mathbb R^{n_0}$. This vector is t
 
 \begin{definition}[Ridgeless random-feature regression]\label{def:dd:randomFeatures}
   \uses{def:dd:linearModel, def:dd:risk}
+\litsource{Li, (3.2), (3.3); compare Bach (arXiv:2303.01372), Proposition~4}
 Let $X\in\mathbb R^{m\times n_0}$, let $S\in\mathbb R^{n_0\times n}$ be any matrix (a map from $n_0$ ambient coordinates to $n$ features; it is not assumed to be a projection or to have orthonormal columns), let $y\in\mathbb R^m$ be the labels, and put $Z:=XS$.
 \begin{itemize}
   \item The \emph{feature coefficients} $\hat\eta\in\mathbb R^n$ are the minimum-norm minimizer of $\eta\mapsto\|Z\eta-y\|$: among all least-squares solutions it is the one of smallest Euclidean norm. ``Ridgeless'' means that there is no
@@ -395,6 +406,7 @@ In each regime, the matrix $M\in\mathbb R^{n_0\times m}$ is derived by first sol
   \lean{Matrix.leftInverse_mul_self,
         Matrix.leftInverse_mul_transpose}
   \leanok
+\litsource{No source found for this form; standard algebra, used in Li, (3.22) and (3.26)}
 If $Z^\top Z$ is invertible, then $A:=(Z^\top Z)^{-1}Z^\top$ satisfies $AZ=I$ and $AA^\top=(Z^\top Z)^{-1}$.
 \end{lemma}
 
@@ -408,6 +420,7 @@ $AA^\top=(Z^\top Z)^{-1}Z^\top Z(Z^\top Z)^{-1}=(Z^\top Z)^{-1}$.
   \lean{Matrix.self_mul_rightInverse,
         Matrix.rightInverse_interpolates}
   \leanok
+\litsource{Li, (3.40) and the identity $ZZ^\dagger=I_m$ after (3.41); Hastie et al.\ (arXiv:1903.08560), Section~2.2, the text after (5)}
 If $ZZ^\top$ is invertible then $ZZ^\top(ZZ^\top)^{-1}=I$; consequently, for every target $y$ the coefficients
 $\hat\eta=Z^\top(ZZ^\top)^{-1}y$ interpolate: $Z\hat\eta=y$.
 \end{lemma}
@@ -422,6 +435,7 @@ $Z\bigl(Z^\top(ZZ^\top)^{-1}\bigr)=(ZZ^\top)(ZZ^\top)^{-1}=I$; apply it to $y$.
   \lean{Matrix.rightInverse_norm_sq_decomp,
         Matrix.eq_rightInverse_of_norm_le}
   \leanok
+\litsource{No source found for this form; it proves that the estimator of Li, (3.3), (3.40), is the minimum-norm one, compare Hastie et al.\ (arXiv:1903.08560), (4)}
 Let $ZZ^\top$ be invertible, $\hat\eta:=Z^\top(ZZ^\top)^{-1}y$, and let $\eta$ satisfy $Z\eta=y$. Then
 \[
   \|\eta\|^2=\|\hat\eta\|^2+\|\eta-\hat\eta\|^2 .
@@ -444,6 +458,7 @@ identity. If $\|\eta\|\le\|\hat\eta\|$ then $\|\eta-\hat\eta\|^2\le0$.
         LinearRegression.DoubleDescent.leftInverse_isMinOn,
         LinearRegression.DoubleDescent.eq_leftInverse_of_norm_residual_le}
   \leanok
+\litsource{No source found for this form; standard least squares, compare Hastie et al.\ (arXiv:1903.08560), Section~2.2, the text after (5)}
 Let $Z^\top Z$ be invertible, $\hat\eta:=(Z^\top Z)^{-1}Z^\top y$, and $P_Z:=Z(Z^\top Z)^{-1}Z^\top$ the Gram projector.
 \begin{enumerate}
   \item For the linear model $z\mapsto z\cdot\eta$ on the rows of $Z$, the dataset loss is
@@ -470,6 +485,7 @@ injective since $Z^\top Z$ is invertible.
         LinearRegression.DoubleDescent.leftInverse_isMinNormLeastSquares,
         LinearRegression.DoubleDescent.rightInverse_isMinNormLeastSquares}
   \leanok
+\litsource{Compare Hastie et al.\ (arXiv:1903.08560), (4) and the text after it; the two full-rank cases}
 Let $L(\eta):=\|y-Z\eta\|^2$ be the least-squares loss of \texttt{LinearRegression} and call $\hat\eta$ a \emph{minimum-norm least-squares
 estimator} if it minimizes $L$ and has norm at most that of every other minimizer.
 \begin{enumerate}
@@ -539,6 +555,7 @@ This regime is $\delta<\min\{1,\gamma\}$: fewer features than both samples and a
   \uses{lem:dd:leftInverse}
   \lean{LinearRegression.DoubleDescent.trace_operator_transpose_mul_self_eq_featureBottleneck}
   \leanok
+\litsource{Li, (3.7) and (3.26), before the QR factorization is inserted}
 For $Z:=XS$ with $Z^\top Z$ invertible and the operator $M=S(Z^\top Z)^{-1}Z^\top$,
 \[
   \operatorname{Tr}(M^\top M)=\operatorname{Tr}\bigl((Z^\top Z)^{-1}S^\top S\bigr).
@@ -555,6 +572,7 @@ $\operatorname{Tr}(A^\top S^\top SA)=\operatorname{Tr}(S^\top S\,AA^\top)=\opera
   \lean{LinearRegression.DoubleDescent.trace_smul_inv_mul_self,
         LinearRegression.DoubleDescent.trace_inverseWishartMean_mul_gram}
   \leanok
+\litsource{No source found for this form; the algebraic step from Li, (3.15), to the variance in (3.30)}
 If $G\in\mathbb R^{n\times n}$ is invertible and $c\in\mathbb R$, then $\operatorname{Tr}\bigl((cG^{-1})G\bigr)=cn$. In particular, for
 $c:=(m-n-1)^{-1}$ and $G:=S^\top S$,
 \[
@@ -579,6 +597,7 @@ $\mathbb E\operatorname{Tr}(G^\top G)^{-1}=n/(m-n-1)$ is Theorem~\ref{thm:dd:inv
   \uses{thm:dd:linearBV, lem:dd:featureTrace}
   \lean{LinearRegression.DoubleDescent.featureBottleneck_variance_eq_trace}
   \leanok
+\litsource{Li, (3.7), (3.26); compare Bach (arXiv:2303.01372), (14)}
 Let $Z:=XS$ have $Z^\top Z$ invertible, $\hat\theta=S(Z^\top Z)^{-1}Z^\top y$ with $y=X\theta_\star+\varepsilon$, and
 $\varepsilon$ centered with covariance $\sigma^2I$. Then, with $\Sigma=I$,
 \[
@@ -597,6 +616,7 @@ $\operatorname{Tr}(MM^\top)=\operatorname{Tr}(M^\top M)$, which is Lemma~\ref{le
   \lean{LinearRegression.DoubleDescent.featureBottleneck_asymptotic_variance_limit,
         LinearRegression.DoubleDescent.featureBottleneck_asymptotic_bias_limit}
   \leanok
+\litsource{Li, Proposition~3.5, (3.20), the limits of the finite averages (3.30) in the form $n/(m-n-1)$; the bias expression here is the limiting ratio before (3.31)}
 Let $m_k,n_k,n_{0,k}$ be sequences with $m_k\to\infty$, $n_k/m_k\to\delta\neq1$ and $n_{0,k}/m_k\to\gamma\ne0$. Then
 \[
   \sigma^2\frac{n_k}{m_k-n_k-1}\longrightarrow\sigma^2\frac{\delta}{1-\delta},\qquad
@@ -611,6 +631,14 @@ Write $n/(m-n-1)=(n/m)\big/\bigl(1-n/m-1/m\bigr)$. The numerator tends to $\delt
 quotient tends to $\delta/(1-\delta)$ by continuity of division away from zero. The bias is a continuous function of
 $(n_0/m,n/m)$ on $\{\gamma\neq0,\delta\ne1\}$.
 \end{proof}
+
+\begin{remark}[The bias expression is not the exact mean]\label{rem:dd:bias-mean}
+  The variance expression $\sigma^2n/(m-n-1)$ in Theorem~\ref{thm:dd:featureLimits} is the exact mean over $(X,S)$, Li, (3.30).
+  The bias expression is not: it equals $\bigl(1-\tfrac n{n_0}\bigr)\tfrac{m}{m-n}\rho_\star$, while the exact mean in Li, (3.30), is
+  $\bigl(1-\tfrac n{n_0}\bigr)\tfrac{m-1}{m-n-1}\rho_\star$. For $m=4$ and $n=1$ the last factors are $\tfrac43$ and $\tfrac32$. Both have the
+  limit $\tfrac{\gamma-\delta}{\gamma(1-\delta)}\rho_\star$, so the theorem and its use are not affected; the words ``exact theoretical
+  finite-sample expectations'' in the next remark apply to the variance only.
+\end{remark}
 
 \begin{remark}[Context, scalar reduction, and downstream role of Theorem~\ref{thm:dd:featureLimits}]\label{rmk:dd:featureLimitsContext}
   \uses{thm:dd:featureLimits, lem:dd:wishartCancel, thm:dd:featureVariance}
@@ -665,6 +693,7 @@ This regime is $\gamma<1$, $\gamma\le\delta$: the ambient dimension is the bottl
 \begin{lemma}[Subspace saturation]\label{lem:dd:saturation}
   \lean{LinearRegression.DoubleDescent.range_mulVecLin_mul_eq}
   \leanok
+\litsource{Li, proof of Proposition~3.6, compare the step from (3.33) to (3.34)}
 If $SS^\top$ is invertible (equivalently $S$ has full row rank, $n_0\le n$), then $\operatorname{range}(XS)=\operatorname{range}X$.
 \end{lemma}
 
@@ -682,6 +711,7 @@ $\operatorname{range}(XS)\subseteq\operatorname{range}X$ trivially. Conversely, 
         LinearRegression.DoubleDescent.ambientBottleneck_norm_sq_decomp,
         LinearRegression.DoubleDescent.eq_ambientBottleneck_of_norm_le}
   \leanok
+\litsource{Li, proof of Proposition~3.6, (3.33), (3.34)}
 Let $X^\top X$ and $SS^\top$ be invertible, $Z:=XS$, and
 $\hat\eta=S^\top(SS^\top)^{-1}(X^\top X)^{-1}X^\top y$. Then $Z\hat\eta=X(X^\top X)^{-1}X^\top y$ is the OLS fit,
 $\hat\eta$ minimizes $\|Z\eta-y\|$, and for every other minimizer $\eta$,
@@ -700,6 +730,7 @@ interpolation constraint for $S$, and Theorem~\ref{thm:dd:minNorm} applied to $S
   \uses{thm:dd:linearBV, thm:dd:ambientOLS}
   \lean{LinearRegression.DoubleDescent.ambientBottleneck_bias_variance}
   \leanok
+\litsource{Li, (3.35), (3.36), extended from $\Sigma=I$ to general $\Sigma$}
 With $X^\top X$, $SS^\top$ invertible, $\hat\theta=S\hat\eta$ is exactly unbiased and, for any weighting $\Sigma$ and isotropic noise,
 \[
   B=0,\qquad V=R=\sigma^2\operatorname{Tr}\bigl((X^\top X)^{-1}\Sigma\bigr).
@@ -728,6 +759,7 @@ This regime is $\gamma,\delta>1$: more ambient dimensions and features than samp
   \uses{lem:dd:rightInverse}
   \lean{LinearRegression.DoubleDescent.sampleBottleneck_interpolates_training_targets}
   \leanok
+\litsource{Li, (3.3), (3.40), the identity $ZZ^\dagger=I_m$}
 If $Z:=XS$ has full row rank ($ZZ^\top$ invertible) then $\hat\theta=SZ^\top(ZZ^\top)^{-1}y$ satisfies $X\hat\theta=y$.
 \end{theorem}
 
@@ -739,6 +771,7 @@ $X\hat\theta=(XS)Z^\top(ZZ^\top)^{-1}y=Z\hat\eta=y$ by Lemma~\ref{lem:dd:rightIn
 \begin{lemma}[Variance trace reduction]\label{lem:dd:sampleTrace}
   \lean{LinearRegression.DoubleDescent.trace_operator_transpose_mul_self_eq_sampleBottleneck}
   \leanok
+\litsource{Li, (3.7) with (3.40)}
 For $M=SZ^\top(ZZ^\top)^{-1}$,
 $\operatorname{Tr}(M^\top M)=\operatorname{Tr}\bigl((ZZ^\top)^{-1}\,Z S^\top S Z^\top\,(ZZ^\top)^{-1}\bigr)$.
 \end{lemma}
@@ -753,6 +786,7 @@ identity itself.
   \uses{thm:dd:linearBV, lem:dd:sampleTrace}
   \lean{LinearRegression.DoubleDescent.sampleBottleneck_variance_eq_trace}
   \leanok
+\litsource{Li, (3.7) with (3.40)}
 For $\hat\theta=SZ^\top(ZZ^\top)^{-1}y$ and isotropic noise of variance $\sigma^2$,
 $V(\hat\theta)=\sigma^2\operatorname{Tr}\bigl((ZZ^\top)^{-1}ZS^\top SZ^\top(ZZ^\top)^{-1}\bigr)$.
 \end{theorem}
@@ -771,6 +805,7 @@ Theorem~\ref{thm:dd:linearBV} with Lemma~\ref{lem:dd:sampleTrace}.
         LinearRegression.DoubleDescent.operator_mul_design_sub_one_mulVec,
         LinearRegression.DoubleDescent.sampleBottleneck_trace_eq_add}
   \leanok
+\litsource{Li, (3.42), (3.43), (3.52)}
 Let $X\in\mathbb R^{m\times n_0}$ and $S\in\mathbb R^{n_0\times n}$ such that $XX^\top$ and $ZZ^\top$ are invertible ($Z:=XS$), and let $P:=X^\top(XX^\top)^{-1}X$ (this is $P_X=\operatorname{gramProjector} X^\top$). With $Z^\dagger:=Z^\top(ZZ^\top)^{-1}$ and $M:=SZ^\dagger$:
 \begin{enumerate}
   \item $PM=X^\top(XX^\top)^{-1}$ and $M=X^\top(XX^\top)^{-1}+(I-P)M$.
@@ -796,6 +831,7 @@ $XSZ^\dagger=ZZ^\dagger=I_m$, so $P_X M=X^\top(XX^\top)^{-1}(X S Z^\dagger)=X^\t
   \lean{Filter.Tendsto.num,
         LinearRegression.DoubleDescent.tendsto_ratio_div_sub_sub_one}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:dd:sampleLimits}, compare Li, (3.49)}
 Let $b_k/m_k\to c>1$ and $m_k\to\infty$. Then $b_k\to\infty$ and $m_k/(b_k-m_k-1)\to(c-1)^{-1}$.
 The first claim is Mathlib's and holds for any $c>0$.
 \end{lemma}
@@ -812,6 +848,7 @@ Theorem~\ref{thm:dd:featureLimits} with the roles of $n$ and $m$ exchanged.
   \lean{LinearRegression.DoubleDescent.sampleBottleneck_asymptotic_variance_limit,
         LinearRegression.DoubleDescent.sampleBottleneck_asymptotic_bias_limit}
   \leanok
+\litsource{Li, Proposition~3.8, (3.39); the variance ratios are $m/(q-m-1)$ from (3.15) with $q=n_0,n$}
 If $m_k\to\infty$, $n_{0,k}/m_k\to\gamma>1$ and $n_k/m_k\to\delta>1$, then
 \[
   \sigma^2\Bigl(\frac{m_k}{n_{0,k}-m_k-1}+\frac{m_k}{n_k-m_k-1}\Bigr)\longrightarrow\sigma^2\bigl((\gamma-1)^{-1}+(\delta-1)^{-1}\bigr).
@@ -837,6 +874,7 @@ values $\gamma=1$ or $\delta=1$ the third branch below has Mathlib's junk value 
         LinearRegression.DoubleDescent.asymptoticBiasOfLinearEstimator,
         LinearRegression.DoubleDescent.asymptoticTotalRiskOfLinearEstimator}
   \leanok
+\litsource{Li, Theorem~3.1, (3.9)--(3.14); Bach (arXiv:2303.01372), Proposition~4, for general $\Sigma$}
 For $\sigma^2,\rho_\star,\gamma,\delta\in\mathbb R$,
 \[
   \mathsf V(\gamma,\delta):=\begin{cases}
@@ -865,6 +903,7 @@ and the total risk is $\mathsf R:=\mathsf B+\mathsf V$.
         LinearRegression.DoubleDescent.asymptoticTotalRisk_of_ambient,
         LinearRegression.DoubleDescent.asymptoticTotalRisk_of_sample}
   \leanok
+\litsource{Li, Theorem~3.1, (3.9)--(3.14)}
 On the feature regime $\delta<\min\{1,\gamma\}$, the ambient regime $\gamma<1\le\ldots$ ($\gamma<1$, $\gamma\le\delta$) and the sample
 regime ($\gamma,\delta>1$) the curve $\mathsf V,\mathsf B,\mathsf R$ equals the closed forms of
 Theorems~\ref{thm:dd:featureLimits}, \ref{thm:dd:ambientBV} and~\ref{thm:dd:sampleLimits}. Explicitly, for $\gamma,\delta>1$,
@@ -886,6 +925,7 @@ Unfold the case distinction, using $\delta/(\delta-1)=1+(\delta-1)^{-1}$ for the
         LinearRegression.DoubleDescent.asymptoticTotalRisk_of_feature_of_one_lt,
         LinearRegression.DoubleDescent.kappa_pos_of_nonneg}
   \leanok
+\litsource{No source found for this form; algebra from Li, (3.9)--(3.14), for the paragraph after Theorem~3.1}
 Let $\gamma>1$ and $\kappa:=\sigma^2+(1-\gamma^{-1})\rho_\star$. For $\delta<1$,
 $\mathsf R=\kappa(1-\delta)^{-1}+(\gamma^{-1}\rho_\star-\sigma^2)$, and for $\delta>1$,
 $\mathsf R=\kappa(\delta-1)^{-1}+\text{const}$ (Lemma~\ref{lem:dd:branches}): the \emph{same} coefficient $\kappa$ multiplies
@@ -908,6 +948,7 @@ collects to the stated form. Positivity of $\kappa$ is immediate from $1-\gamma^
         LinearRegression.DoubleDescent.double_descent_second_descent_strictly_decreasing,
         LinearRegression.DoubleDescent.double_descent_infinite_width_limit}
   \leanok
+\litsource{Li, the two paragraphs after Theorem~3.1; Exercise~1 of Section~3.4}
 Let $\gamma>1$ and $\kappa:=\sigma^2+(1-\gamma^{-1})\rho_\star>0$ (this holds if $\sigma^2,\rho_\star\ge0$, not both zero). Then the
 limiting risk $\delta\mapsto\mathsf R(\gamma,\delta)$
 \begin{enumerate}
@@ -933,6 +974,7 @@ strictly decreasing, and $(\delta-1)^{-1}\to0$ as $\delta\to\infty$ gives the li
         LinearRegression.DoubleDescent.undercomplete_continuousAt_gamma,
         LinearRegression.DoubleDescent.undercomplete_continuous_transition_at_gamma}
   \leanok
+\litsource{Li, the paragraph on $\gamma<1$ after Theorem~3.1; Exercise~1 of Section~3.4}
 Let $\gamma<1$. For every $\delta\ge\gamma$ the risk is constant, $\mathsf R(\gamma,\delta)=\sigma^2\gamma/(1-\gamma)$ (no benefit from extra
 width once it reaches the ambient dimension). If $0<\gamma$, then $\delta\mapsto\mathsf R(\gamma,\delta)$ is continuous at $\delta=\gamma$, i.e.\
 $\mathsf R(\gamma,\delta)\to\sigma^2\gamma/(1-\gamma)$ as $\delta\uparrow\gamma$.
@@ -1065,6 +1107,7 @@ consequence, in \texttt{ForMathlib/Probability/StdGaussianChiSqTails.lean}.
         ProbabilityTheory.measureReal_norm_sq_sub_ge_le,
         ProbabilityTheory.measure_dev_le_of_map_norm_sq}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:dd:traceConcentration}}
 Let $\dim E=k\ge1$ and $x\sim\gamma_E$. Then $\mathbb E\bigl(\|x\|^2-k\bigr)^4=12k^2+48k$, for every $t>0$ $\mathbb P(|\|x\|^2-k|\ge t)\le(12k^2+48k)/t^4$, and for every $\varepsilon>0$,
 \[
   \mathbb P\bigl(\bigl|\|x\|^2-k\bigr|\ge\varepsilon k\bigr)\le\frac{60}{\varepsilon^4k^2}.
@@ -1098,6 +1141,7 @@ In Lean they live in \texttt{DoubleDescent/GramInverse.lean}; index types are ar
 \begin{lemma}[Orthonormal frame of a full-column-rank matrix]\label{lem:dd:orthFactor}
   \lean{LinearRegression.DoubleDescent.exists_orthonormal_factor}
   \leanok
+\litsource{Li, (3.21), the thin QR factorization (here $R$ is only invertible)}
 If $S\in\mathbb R^{n_0\times n}$ has $S^\top S$ invertible, then $S=QR$ with $Q^\top Q=I_n$ and $R$ invertible.
 \end{lemma}
 
@@ -1112,6 +1156,7 @@ $R^\top R=S^\top S$ is used downstream.
   \lean{LinearRegression.DoubleDescent.isUnit_det_gram_iff_injective,
         LinearRegression.DoubleDescent.isUnit_det_gram_submatrix_ne}
   \leanok
+\litsource{No source found for this form; standard linear algebra, auxiliary for Theorem~\ref{thm:dd:dualVector}}
 $Z^\top Z$ is invertible if and only if $Z$ has trivial kernel. If so, then the matrix $Z_{-j}$ obtained by deleting column $j$ also has
 $Z_{-j}^\top Z_{-j}$ invertible.
 \end{lemma}
@@ -1130,6 +1175,7 @@ $v$ in the kernel of $Z_{-j}$ extends by $0$ in coordinate $j$ to a vector $\til
         Matrix.gramProjector_submatrix_equiv,
         Matrix.gramProjector_orthonormal_mul}
   \leanok
+\litsource{No source found for this form; standard properties of the hat matrix, auxiliary for Theorem~\ref{thm:dd:dualVector}}
 Let $\Phi\in\mathbb R^{n\times m}$ and $P_\Phi:=\Phi(\Phi^\top\Phi)^{-1}\Phi^\top$. (1) $(I-P_\Phi)y=y-\Phi(\Phi^\top\Phi)^{-1}\Phi^\top y$, the least-squares residual. If $\Phi^\top\Phi$ is invertible then (2) $\operatorname{Tr}P_\Phi=\#\text{columns}$.
 (3) $\|(I-P_\Phi)y\|^2=\|y\|^2-y^\top P_\Phi y$; in Lean this holds for every $\Phi$, since $P_\Phi$ is an orthogonal projection even when $\Phi^\top\Phi$ is singular (then $P_\Phi=0$). (4) $P_\Phi$ is unchanged when the columns are relabelled by a bijection. (5) If $U^\top U=I$ then $P_{U\Phi}=UP_\Phi U^\top$.
 \end{lemma}
@@ -1145,6 +1191,7 @@ These are the deterministic ingredients for deleting a column (Theorem~\ref{thm:
   \uses{lem:dd:orthFactor, lem:dd:wishartCancel}
   \lean{LinearRegression.DoubleDescent.trace_inv_gram_mul_gram_of_factor}
   \leanok
+\litsource{Li, (3.22), (3.26)}
 Let $S=QR$ with $Q^\top Q=I_n$ and $R$ invertible, $G:=XQ$ and $Z:=XS$, so that $Z=GR$. If $G^\top G$ is invertible, then
 \[
   \operatorname{Tr}\bigl((Z^\top Z)^{-1}S^\top S\bigr)=\operatorname{Tr}\bigl((G^\top G)^{-1}\bigr).
@@ -1162,6 +1209,7 @@ $\operatorname{Tr}(G^\top G)^{-1}$ by cyclicity. The feature covariance $S^\top 
   \lean{LinearRegression.DoubleDescent.inv_gram_apply_self,
         LinearRegression.DoubleDescent.inv_gram_apply_ne}
   \leanok
+\litsource{Compare Li, (3.18), the Schur complement identity for the first diagonal entry}
 Let $Z^\top Z$ be invertible, $z_j$ the $j$th column of $Z$, $Z_{-j}$ the matrix without it, $P_{-j}$ its Gram projector, and
 $b_j=(Z_{-j}^\top Z_{-j})^{-1}Z_{-j}^\top z_j$ the least-squares coefficients of $z_j$ on the other columns. Then
 \[
@@ -1182,6 +1230,7 @@ coordinate $i\neq j$ (where $c_i=-b_{j,i}$) the second.
   \uses{thm:dd:dualVector}
   \lean{LinearRegression.DoubleDescent.trace_inv_gram_mul_self}
   \leanok
+\litsource{No source found for this form; it follows from Theorem~\ref{thm:dd:dualVector}}
 If $W=Z^\top Z$ is invertible, then
 \[
   \operatorname{Tr}(W^{-1}W^{-1})=\sum_jW^{-1}_{jj}{}^2\bigl(1+\|b_j\|^2\bigr).
@@ -1200,6 +1249,7 @@ $(I-P_{-j})z_j$ while $b_j$ depends on $P_{-j}z_j$; for Gaussian $Z$ these are i
   \lean{LinearRegression.DoubleDescent.operator_eq_orthonormal_frame,
         LinearRegression.DoubleDescent.bias_eq_omitted_add_fit_error}
   \leanok
+\litsource{Li, (3.23), (3.25), (3.27)}
 Let $S=QR$ with $Q^\top Q=I_n$ and $R$ invertible, $P_S:=QQ^\top$, $G:=XQ$ with $H:=G^\top G$ invertible, $Z:=XS$ and $M=S(Z^\top Z)^{-1}Z^\top$.
 Then $M=QH^{-1}G^\top$ (the triangular factor $R$ cancels), and for $\theta_\perp:=(I-P_S)\theta_\star$ and $\xi:=X\theta_\perp$,
 \[
@@ -1238,6 +1288,7 @@ with the textbook one. In every statement below the sequence index $k$ is suppre
         LinearRegression.DoubleDescent.map_gaussianMatrix_transpose,
         LinearRegression.DoubleDescent.map_gaussianMatrix_orthogonal_mul}
   \leanok
+\litsource{Li, the rotational invariance used in the proofs of Lemmas~3.3, 3.4 and~3.7}
 Let $W\in\mathbb R^{p\times q}$ be Gaussian.
 \begin{enumerate}
   \item If $AA^\top=I$ and $g$ is a Gaussian vector then $Ag$ is a Gaussian vector.
@@ -1256,6 +1307,7 @@ preserves the product measure; $UW=(W^\top U^\top)^\top$ then follows from (2) c
 \begin{lemma}[Orthogonal matrices are transitive on spheres]\label{lem:dd:householder}
   \lean{Matrix.exists_orthogonal_mulVec_eq}
   \leanok
+\litsource{Li, proof of Lemma~3.3, the reduction to $a=\|a\|e_1$}
 If $x^\top x=y^\top y$ there is $U$ with $UU^\top=U^\top U=I$ and $Ux=y$.
 \end{lemma}
 
@@ -1272,6 +1324,7 @@ $\|x\|=\|y\|$ gives $2w^\top x=\|w\|^2$.
         LinearRegression.DoubleDescent.map_dotProduct_projector_mulVec,
         LinearRegression.DoubleDescent.measure_projector_norm_sq_dev_le}
   \leanok
+\litsource{Li, proof of Lemma~3.3, the last sentence, for the law; no source found for the tail bound in this form}
 Let $g$ be a Gaussian vector and $P$ an orthogonal projection matrix ($P^\top=P=P^2$) of trace $r\ge1$. Then $\|Pg\|^2\sim\chi^2_r$, and for every $\varepsilon>0$
 \[
   \mathbb P\bigl(\bigl|\|Pg\|^2-r\bigr|\ge\varepsilon r\bigr)\le\frac{60}{\varepsilon^4r^2}.
@@ -1288,6 +1341,7 @@ in $\mathbb R^r$ by Lemma~\ref{lem:dd:invariance}(1). The tail bound is Theorem~
   \lean{LinearRegression.DoubleDescent.measurePreserving_columnSplit,
         LinearRegression.DoubleDescent.map_prod_eq_of_ae}
   \leanok
+\litsource{No source found for this form; the independence of $g_1$ and $G_2$ used in Li, proof of Lemma~3.3}
 (1) For Gaussian $W\in\mathbb R^{p\times(q+1)}$, the map $W\mapsto(\text{column }j,\ \text{the other columns})$ is measure preserving into the product of a Gaussian vector and a
 Gaussian $p\times q$ matrix; in particular column $j$ is independent of the rest. (2) Let $F:\alpha\times\beta\to\gamma$ be measurable and suppose that for $B$-a.e.\ $b$ the law of
 $a\mapsto F(a,b)$ under $A$ is a fixed measure $\lambda$. Then the law of $F$ under $A\otimes B$ is $\lambda$.
@@ -1306,6 +1360,7 @@ $(A\otimes B)(F^{-1}T)=\int A\{a:F(a,b)\in T\}\,dB(b)=\lambda(T)$.
   \lean{LinearRegression.DoubleDescent.injective_mulVec_cons,
         LinearRegression.DoubleDescent.ae_isUnit_det_gram_gaussianMatrix}
   \leanok
+\litsource{Li, stated without proof in the proofs of Propositions~3.5 and~3.6}
 For $q\le p$, almost every Gaussian $W\in\mathbb R^{p\times q}$ has $W^\top W$ invertible.
 \end{theorem}
 
@@ -1323,6 +1378,7 @@ column $0$ a.s.\ avoids the span, the kernel of the full matrix is trivial, and 
         LinearRegression.DoubleDescent.integral_inv_gram_diag_gaussianMatrix,
         LinearRegression.DoubleDescent.integral_trace_inv_gram_gaussianMatrix}
   \leanok
+\litsource{Li, Lemma~3.3, (3.17), with $a=e_j$, and Lemma~3.2, the trace of (3.15)}
 Let $W\in\mathbb R^{p\times(q+1)}$ be Gaussian with $q+1\le p$. For every $j$,
 \[
   \bigl((W^\top W)^{-1}\bigr)_{jj}\ \overset d=\ \frac1{\chi^2_{p-q}}\qquad(p-q=p-(q+1)+1).
@@ -1345,6 +1401,7 @@ $\mathbb E[1/\chi^2_\nu]=1/(\nu-2)$ (Corollary~\ref{cor:ntkf:chiSquare}) and lin
         LinearRegression.DoubleDescent.measure_trace_inv_gram_deviation_le,
         LinearRegression.DoubleDescent.tendsto_measure_trace_inv_gram_deviation}
   \leanok
+\litsource{Li, Lemma~3.2, (3.16), for the limit; no source found for the tail bound in this form}
 Let $W\in\mathbb R^{p\times m}$ be Gaussian with $1\le m\le p$, $\nu:=p-m+1$ and $0<\varepsilon<1$. Then
 \[
   \mathbb P\Bigl(\operatorname{Tr}(W^\top W)^{-1}\notin\Bigl[\tfrac m{\nu(1+\varepsilon)},\tfrac m{\nu(1-\varepsilon)}\Bigr]\Bigr)\le\frac{60\,m}{\varepsilon^4\nu^2}.
@@ -1366,6 +1423,7 @@ eventually, and $60m_k/(\varepsilon^4\nu_k^2)\to0$ since $\nu_k\to\infty$ and $m
         LinearRegression.DoubleDescent.measureReal_weighted_diag_inv_gram_deviation_le,
         LinearRegression.DoubleDescent.measure_trace_mul_inv_gram_deviation_le}
   \leanok
+\litsource{Compare Li, (3.47), the ``weighted inverse-Wishart concentration'', used there without proof}
 Let $W\in\mathbb R^{p\times(q+1)}$ be Gaussian with $q+1\le p$, and let $C\in\mathbb R^{(q+1)\times(q+1)}$ be positive semidefinite. For every $0<\varepsilon<1$, with $\nu:=p-q$:
 \[
   \mathbb P\Bigl(\operatorname{Tr}\bigl(C(W^\top W)^{-1}\bigr)\notin\Bigl[\tfrac{\operatorname{Tr} C}{\nu(1+\varepsilon)},\tfrac{\operatorname{Tr} C}{\nu(1-\varepsilon)}\Bigr]\Bigr)\le\frac{60(q+1)}{\varepsilon^4\nu^2}.
@@ -1385,6 +1443,7 @@ By orthogonal diagonalization (\texttt{Matrix.exists\_trace\_mul\_eq\_sum\_eigen
         LinearRegression.DoubleDescent.ae_dotProduct_self_ne_zero_pi_gaussianReal,
         LinearRegression.DoubleDescent.map_dotProduct_div_quadForm_inv_gram}
   \leanok
+\litsource{Li, Lemma~3.3, (3.17), for part (1); part (2) follows from it by conditioning on $z$}
 Let $W\in\mathbb R^{p\times(q+1)}$ be Gaussian with $q+1\le p$. (1) For every fixed unit vector $u$, $u^\top(W^\top W)^{-1}u\overset d=1/\chi^2_{p-q}$.
 (2) For an independent Gaussian vector $z\in\mathbb R^{q+1}$,
 \[
@@ -1404,6 +1463,7 @@ assembles the product law with no independence or polar decomposition of $z$ nee
   \lean{ProbabilityTheory.measure_dev_le_of_map_norm_sq,
         LinearRegression.DoubleDescent.measure_quadForm_inv_gram_deviation_le}
   \leanok
+\litsource{No source found for this form; quantitative version of the step from Li, (3.27), to (3.29)}
 With $W,z$ as in Theorem~\ref{thm:dd:quadFormLaw}, $\nu:=p-q$, $n:=q+1$ and $0<\eta<1$, the quadratic form $z^\top(W^\top W)^{-1}z$ lies in
 $\bigl[\tfrac{n(1-\eta)}{\nu(1+\eta)},\tfrac{n(1+\eta)}{\nu(1-\eta)}\bigr]$ except on an event of probability at most $60/(\eta^4\nu^2)+60/(\eta^4n^2)$.
 \end{theorem}
@@ -1418,6 +1478,7 @@ Both $\|z\|^2\sim\chi^2_n$ and $\|z\|^2/z^\top(W^\top W)^{-1}z\sim\chi^2_\nu$ (T
   \uses{thm:dd:quadFormLaw, thm:dd:chiTail}
   \lean{LinearRegression.DoubleDescent.measure_quadForm_inv_gram_fixed_mem_le}
   \leanok
+\litsource{No source found for this form; quantitative version of Li, (3.17), (3.58)}
 Let $W\in\mathbb R^{p\times(q+1)}$ be Gaussian with $q+1\le p$, $\nu:=p-q$, $0<\eta<1$, and let $\xi\in\mathbb R^{q+1}$ be a \emph{fixed} vector. Then
 \[
   \mathbb P\Bigl(\xi^\top(W^\top W)^{-1}\xi\notin\Bigl[\tfrac{\|\xi\|^2}{\nu(1+\eta)},\tfrac{\|\xi\|^2}{\nu(1-\eta)}\Bigr]\Bigr)\le\frac{60}{\eta^4\nu^2}.
@@ -1435,6 +1496,7 @@ $\mathbb P(|\chi^2_\nu-\nu|\ge\eta\nu)$ by $60/(\eta^4\nu^2)$, and off this even
   \lean{LinearRegression.DoubleDescent.fitError_eq_quadForm,
         LinearRegression.DoubleDescent.measure_fitError_deviation_le}
   \leanok
+\litsource{No source found for this form; quantitative version of the step from Li, (3.28), to (3.29)}
 Let $G\in\mathbb R^{m\times(q+1)}$ be Gaussian with $q+1\le m$ and $\zeta\in\mathbb R^m$ an independent Gaussian vector. With $\nu:=m-q$, $n:=q+1$ and $0<\eta<1$, the squared fit error
 $\|(G^\top G)^{-1}G^\top\zeta\|^2$ lies in $\bigl[\tfrac{n(1-\eta)}{\nu(1+\eta)},\tfrac{n(1+\eta)}{\nu(1-\eta)}\bigr]$ except on an event of probability at most
 $60/(\eta^4\nu^2)+60/(\eta^4n^2)$. It concentrates at $n/(m-n+1)$ without any second moment of the inverse Wishart matrix.
@@ -1454,6 +1516,7 @@ applies, and Fubini over $G$ finishes.
   \lean{LinearRegression.DoubleDescent.measure_resid_deviation_le,
         LinearRegression.DoubleDescent.tendsto_measure_resid_deviation}
   \leanok
+\litsource{Li, Lemma~3.4, for the limit; no source found for the tail bound in this form}
 Let $S\in\mathbb R^{n_0\times n}$ be Gaussian, $1\le n\le n_0$, $P_S$ the Gram projector of $S$, $0<\varepsilon\le\tfrac12$. For every $\theta\in\mathbb R^{n_0}$,
 \[
   \mathbb P\Bigl(\bigl|\|(I-P_S)\theta\|^2-(1-\tfrac n{n_0})\|\theta\|^2\bigr|>4\varepsilon\|\theta\|^2\Bigr)\le\frac{60}{\varepsilon^4n^2}+\frac{60}{\varepsilon^4n_0^2}.
@@ -1478,6 +1541,7 @@ Let $X\in\mathbb R^{m\times n_0}$ and $S\in\mathbb R^{n_0\times n}$ be independe
   \lean{LinearRegression.DoubleDescent.measure_trace_inv_gram_mul_gram_mem,
         LinearRegression.DoubleDescent.tendsto_measure_featureTrace_deviation}
   \leanok
+\litsource{Li, Proposition~3.5, (3.20), the variance; (3.26), (3.31)}
 Fix any $S\in\mathbb R^{n_0\times n}$ with $S^\top S$ invertible. For every measurable $B$,
 $\mathbb P_X\bigl(\operatorname{Tr}((Z^\top Z)^{-1}S^\top S)\in B\bigr)=\mathbb P_G\bigl(\operatorname{Tr}((G^\top G)^{-1})\in B\bigr)$ for $G\in\mathbb R^{m\times n}$ Gaussian. Hence if $1\le n_k\le m_k$, $m_k\to\infty$ and
 $n_k/m_k\to\delta<1$ then, for \emph{arbitrary} matrices $S_k$ with $S_k^\top S_k$ invertible,
@@ -1495,6 +1559,7 @@ Theorem~\ref{thm:dd:traceConcentration} with $(p,m)\to(m,n)$. Neither the law of
   \lean{LinearRegression.DoubleDescent.measurePreserving_mulVec_mul_orthonormal,
         LinearRegression.DoubleDescent.measure_featureBias_deviation_le}
   \leanok
+\litsource{No source found for this form; quantitative version of Li, (3.27)--(3.29)}
 Fix $S\in\mathbb R^{n_0\times n}$ with $S^\top S$ invertible and $\theta\in\mathbb R^{n_0}$, put $\theta_\perp:=(I-P_S)\theta$ and $R_{\mathrm{bias}}:=\|(MX-I)\theta\|^2$, $\nu:=m-n+1$, $0<\eta<1$.
 Then $R_{\mathrm{bias}}\in\|\theta_\perp\|^2\bigl[1+\tfrac{n(1-\eta)}{\nu(1+\eta)},\ 1+\tfrac{n(1+\eta)}{\nu(1-\eta)}\bigr]$ except on an $X$-event of probability at most $60/(\eta^4\nu^2)+60/(\eta^4n^2)$, whatever $S$ and $\theta$ are.
 \end{theorem}
@@ -1514,6 +1579,7 @@ Theorem~\ref{thm:dd:biasReduction}, $R_{\mathrm{bias}}=\|\theta_\perp\|^2\bigl(1
         LinearRegression.DoubleDescent.tendsto_feature_ratios,
         LinearRegression.DoubleDescent.tendsto_measure_featureBias_deviation}
   \leanok
+\litsource{Li, Proposition~3.5, (3.20), the bias}
 Let $1\le n_k\le\min\{m_k,n_{0,k}\}$ with $n_k\to\infty$, $n_k/m_k\to\delta<1$, $n_{0,k}/m_k\to\gamma>0$ and $\|\theta_k\|^2\to r$. For independent Gaussian $X_k,S_k$ and every $\varepsilon>0$,
 \[
   \mathbb P\Bigl(\bigl|\,\|(M_kX_k-I)\theta_k\|^2-\tfrac{\gamma-\delta}{\gamma(1-\delta)}\,r\,\bigr|\ge\varepsilon\Bigr)\longrightarrow0 .
@@ -1543,6 +1609,7 @@ The bias $\|(MX-I)\theta\|^2$ is treated in the same way at the end of this subs
 \begin{lemma}[Two bookkeeping lemmas for tail bounds]\label{lem:dd:bookkeeping}
   \lean{MeasureTheory.measure_prod_le_of_ae_section_le, exists_pos_lt_sandwich}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorems~\ref{thm:dd:featureBiasProb} and~\ref{thm:dd:sampleSandwich}}
 (1) Let $\mu$ be a probability measure, $s\subseteq\alpha\times\beta$ measurable and $c\ge0$. If $\nu\{b:(a,b)\in s\}\le c$ for $\mu$-almost every $a$, then $(\mu\otimes\nu)(s)\le c$.
 (2) Let $F,G:\mathbb R\to\mathbb R$ be continuous at $0$ with $F(0)=G(0)=L$, and $\varepsilon,\delta_0>0$. Then there is a single $t\in(0,\delta_0)$ with $L-\varepsilon<F(t)$ and $G(t)<L+\varepsilon$.
 \end{lemma}
@@ -1559,6 +1626,7 @@ The bias $\|(MX-I)\theta\|^2$ is treated in the same way at the end of this subs
         LinearRegression.DoubleDescent.measure_sampleQuad_mem_le,
         LinearRegression.DoubleDescent.measure_preimage_mul_orthonormal_le}
   \leanok
+\litsource{Li, (3.41), (3.45) for the frame; (3.47) and (3.57) for the limits; no source found for the tail bounds in this form}
 Let $X\in\mathbb R^{m\times n_0}$ be a \emph{fixed} matrix with $XX^\top$ invertible, $V\in\mathbb R^{n\times n_0}$ Gaussian, $Z:=XV^\top$, $1\le m\le n$, $\nu=n-m+1$ and $0<\eta<1$.
 \begin{enumerate}
   \item (Frame) There are $Q\in\mathbb R^{n_0\times m}$ with $Q^\top Q=I$ and a symmetric invertible $R$ with $R^{-1}R^{-1}=(XX^\top)^{-1}$ such that, for every $V$, $(ZZ^\top)^{-1}=R^{-1}\bigl((VQ)^\top(VQ)\bigr)^{-1}R^{-1}$.
@@ -1584,6 +1652,7 @@ so Theorem~\ref{thm:dd:weightedTraceConcentration} applies with $p=n$, $q+1=m$. 
         LinearRegression.DoubleDescent.variance_sandwich_arith,
         Matrix.sum_sq_mul_transpose_le_trace_sq}
   \leanok
+\litsource{No source found for this form; quantitative version of Li, (3.48)}
 Let $1\le m\le\min\{n,n_0\}$, $0<\eta<1$, $0<\varepsilon_1\le c_1$, $\varepsilon_3>0$, $\lambda:=(n_0-m)/\nu$, and let $T:=T(X,V)$ be the variance trace above. Outside an event of probability at most
 \[
   2\,\mathbb P\bigl(|\operatorname{Tr}(XX^\top)^{-1}-c_1|\ge\varepsilon_1\bigr)+\frac{120\,m}{\eta^4\nu^2}+\frac{2n_0}{\varepsilon_3^2}\Bigl(\frac{c_1+\varepsilon_1}{\nu(1-\eta)}\Bigr)^2,
@@ -1613,6 +1682,7 @@ and the arithmetic of Lemma~\ref{lem:dd:sampleDecomp}(4) with $T=T_1+T_2$ yields
         LinearRegression.DoubleDescent.tendsto_measure_design_trace_inv_deviation,
         LinearRegression.DoubleDescent.measure_preimage_transpose_le}
   \leanok
+\litsource{Li, (3.49) and (3.16)}
 (1) If $1\le m_k\le n_k$, $m_k\to\infty$, $n_{0,k}/m_k\to\gamma$ and $n_k/m_k\to\delta>1$, then for $\nu_k=n_k-m_k+1$: $\nu_k\to\infty$, $\nu_k/m_k\to\delta-1$, $m_k/\nu_k^2\to0$, $n_{0,k}/\nu_k^2\to0$ and $(n_{0,k}-m_k)/\nu_k\to(\gamma-1)/(\delta-1)$.
 (2) If $m_k\le n_{0,k}$, $m_k\to\infty$, $n_{0,k}/m_k\to\gamma>1$ and $X_k$ is an $m_k\times n_{0,k}$ Gaussian matrix, then for every $\varepsilon>0$, $\mathbb P\bigl(|\operatorname{Tr}(X_kX_k^\top)^{-1}-(\gamma-1)^{-1}|\ge\varepsilon\bigr)\to0$.
 \end{theorem}
@@ -1628,6 +1698,7 @@ $\rho/(1-\rho)=(\gamma-1)^{-1}$.
   \lean{LinearRegression.DoubleDescent.tendsto_measure_sampleVariance_deviation_transposed,
         LinearRegression.DoubleDescent.tendsto_measure_sampleVariance_deviation}
   \leanok
+\litsource{Li, Proposition~3.8, (3.39), the variance}
 Let $0<m_k\le\min\{n_k,n_{0,k}\}$ with $m_k\to\infty$, $n_{0,k}/m_k\to\gamma>1$ and $n_k/m_k\to\delta>1$; let $X_k\in\mathbb R^{m_k\times n_{0,k}}$ and $V_k\in\mathbb R^{n_k\times n_{0,k}}$ be independent Gaussian matrices, $S_k:=V_k^\top$, $Z_k:=X_kS_k$, and let $T_k$ be the variance trace of Theorem~\ref{thm:dd:sampleVariance}. Then for every $\varepsilon>0$
 \[
   \mathbb P\Bigl(\bigl|T_k-\bigl((\gamma-1)^{-1}+(\delta-1)^{-1}\bigr)\bigr|\ge\varepsilon\Bigr)\longrightarrow0 .
@@ -1649,6 +1720,7 @@ eventually lie in $(L-\varepsilon,L+\varepsilon)$. It remains to see that the fa
         LinearRegression.DoubleDescent.design_quadForm_inv_eq,
         LinearRegression.DoubleDescent.bias_sandwich_arith}
   \leanok
+\litsource{No source found for this form; quantitative version of Li, (3.59)}
 Let $X\in\mathbb R^{m\times n_0}$ and $V\in\mathbb R^{n\times n_0}$ be independent Gaussian matrices, $S:=V^\top$, $Z:=XS$, $1\le m\le\min\{n,n_0\}$, $\nu:=n-m+1$, $r:=\|\theta\|^2$, and let $R_b:=\|(MX-I)\theta\|^2$ be the bias of $\hat\theta=SZ^\dagger y$, $M=SZ^\dagger$. With $d:=\|(I-P_X)\theta\|^2$, $d_0:=(1-m/n_0)r$, $s_0:=(m/n_0)r$, $\lambda:=(n_0-m)/\nu$, outside an event of probability at most
 \[
   3\,\mathbb P\bigl(XX^\top\text{ singular}\bigr)+\mathbb P\bigl(|d-d_0|\ge\varepsilon_5\bigr)+\frac{180\,m}{\eta^4\nu^2}+\frac{180}{\eta^4\nu^2}+\frac{2n_0}{\varepsilon_6^2}\Bigl(\frac{r}{\nu(1-\eta)}\Bigr)^2+\frac{r^2}{\nu(1-\eta)\varepsilon_7^2},
@@ -1669,6 +1741,7 @@ By Lemma~\ref{lem:dd:sampleDecomp}(3), $(MX-I)\theta=(I-P)Sb-(I-P)\theta$ with $
   \lean{LinearRegression.DoubleDescent.tendsto_measure_sampleBias_deviation_transposed,
         LinearRegression.DoubleDescent.tendsto_measure_sampleBias_deviation}
   \leanok
+\litsource{Li, Proposition~3.8, (3.39), the bias}
 Let $0<m_k\le\min\{n_k,n_{0,k}\}$ with $m_k\to\infty$, $n_{0,k}/m_k\to\gamma>1$ and $n_k/m_k\to\delta>1$; let $X_k\in\mathbb R^{m_k\times n_{0,k}}$ and $V_k\in\mathbb R^{n_k\times n_{0,k}}$ be independent Gaussian matrices, $S_k:=V_k^\top$, $Z_k:=X_kS_k$, and let $\|\theta_k\|^2\to r$. Then for every $\varepsilon>0$
 \[
   \mathbb P\Bigl(\bigl|\|(M_kX_k-I)\theta_k\|^2-(1-\gamma^{-1})\frac{\delta}{\delta-1}r\bigr|\ge\varepsilon\Bigr)\longrightarrow0 .
@@ -1709,6 +1782,7 @@ always an abstract \texttt{β\_hat} satisfying a hypothesis; here the matrix $M$
   \lean{LinearRegression.DoubleDescent.minNormOperator,
         LinearRegression.DoubleDescent.conditionalRisk}
   \leanok
+\litsource{Li, (3.5), (3.6), written out in the three rank cases}
 For $X\in\mathbb R^{m\times n_0}$ and $S\in\mathbb R^{n_0\times n}$ put $Z:=XS$ and define $M:=M(X,S)\in\mathbb R^{n_0\times m}$ by the \emph{smallest of the three dimensions}:
 \[
   M:=\begin{cases}
@@ -1735,6 +1809,7 @@ the bias plus the variance of the estimator $My$ with isotropic noise.
         LinearRegression.DoubleDescent.conditionalRisk_of_sample,
         LinearRegression.DoubleDescent.conditionalRisk_of_ambient}
   \leanok
+\litsource{Li, (3.6), (3.7), (3.26), (3.34), (3.36), (3.40)}
 \begin{enumerate}
   \item (Bridge) If $\varepsilon$ has mean $0$ and covariance $\sigma^2I$, and $\hat\theta(\varepsilon)=M(X\theta+\varepsilon)$ with $M=M(X,S)$, then the risk of Definition~\ref{def:dd:risk} with $\Sigma=I$ is $\mathsf{risk}_I(\hat\theta;\theta)=\mathbb E\|\hat\theta-\theta\|^2=\mathsf{cr}(\sigma^2,\theta,X,S)$ (\texttt{risk\_eq\_conditionalRisk}, from Theorem~\ref{thm:dd:linearBV}).
   \item (Feature) If $n\le\min\{m,n_0\}$, then $\mathsf{cr}=\|(MX-I)\theta\|^2+\sigma^2\operatorname{Tr}\bigl((Z^\top Z)^{-1}S^\top S\bigr)$ with $M=S(Z^\top Z)^{-1}Z^\top$; the trace identity holds without any invertibility hypothesis, since both sides vanish for singular $Z^\top Z$.
@@ -1753,6 +1828,7 @@ so $M=(X^\top X)^{-1}X^\top$, then $MX=I$ and $\operatorname{Tr}(M^\top M)=\oper
   \lean{MeasureTheory.measure_add_smul_deviation_le,
         MeasureTheory.tendsto_measure_add_smul_deviation}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:dd:regimeRisks}}
 Let $\mu$ be a measure and $R:=A+\sigma B$ with real-valued $A,B$ (the Lean statements allow values in a seminormed module). Then for $\varepsilon>0$,
 \[
   \mu\{|R-(a_0+\sigma b_0)|\ge\varepsilon\}\le\mu\{|A-a_0|\ge\tfrac\varepsilon2\}+\mu\Bigl\{|B-b_0|\ge\tfrac\varepsilon{2(|\sigma|+1)}\Bigr\}.
@@ -1772,6 +1848,7 @@ If $|A-a_0|<\varepsilon/2$ and $|B-b_0|<\varepsilon/(2(|\sigma|+1))$, then $|R-(
         LinearRegression.DoubleDescent.tendsto_measure_featureBias_deviation,
         MeasureTheory.measure_prod_swap_le}
   \leanok
+\litsource{Li, Proposition~3.5, (3.20)}
 Let $X_k\in\mathbb R^{m_k\times n_{0,k}}$ and $S_k\in\mathbb R^{n_{0,k}\times n_k}$ be independent Gaussian matrices, $1\le n_k\le\min\{m_k,n_{0,k}\}$, $m_k\to\infty$ and $n_k/m_k\to\delta<1$. Then, with $Z_k:=X_kS_k$, $\operatorname{Tr}\bigl((Z_k^\top Z_k)^{-1}S_k^\top S_k\bigr)\to\delta/(1-\delta)$ in probability, jointly in $(X_k,S_k)$.
 If moreover $n_k\to\infty$, $n_{0,k}/m_k\to\gamma>0$ and $\|\theta_k\|^2\to\rho$, then $\|(M_kX_k-I)\theta_k\|^2\to\frac{\gamma-\delta}{\gamma(1-\delta)}\rho$ in probability, with $M_k:=S_k(Z_k^\top Z_k)^{-1}Z_k^\top$.
 \end{theorem}
@@ -1788,6 +1865,7 @@ gives the joint bound and reduces the limit to Theorem~\ref{thm:dd:traceConcentr
         LinearRegression.DoubleDescent.tendsto_measure_sampleRisk_deviation,
         LinearRegression.DoubleDescent.tendsto_measure_ambientRisk_deviation}
   \leanok
+\litsource{Li, Propositions~3.5, 3.6 and~3.8, with (3.6)}
 Let $X_k\in\mathbb R^{m_k\times n_{0,k}}$, $S_k\in\mathbb R^{n_{0,k}\times n_k}$ be independent Gaussian matrices, $\|\theta_k\|^2\to\rho$, and write $\mathsf{cr}_k:=\mathsf{cr}(\sigma^2,\theta_k,X_k,S_k)$. For every $\varepsilon>0$ the probability that $\mathsf{cr}_k$ deviates by $\varepsilon$ or more from the stated limit tends to $0$ in each of the following cases, where the inequalities between $m_k,n_k,n_{0,k}$ are only required for all large $k$.
 \begin{enumerate}
   \item (Feature) $1\le n_k\le\min\{m_k,n_{0,k}\}$, $n_k\to\infty$, $n_k/m_k\to\delta<1$, $n_{0,k}/m_k\to\gamma>0$: limit $\frac{\gamma-\delta}{\gamma(1-\delta)}\rho+\sigma^2\frac\delta{1-\delta}$.
@@ -1839,6 +1917,7 @@ No hypothesis on $\theta_k$ is needed, because the ambient estimator is unbiased
         LinearRegression.DoubleDescent.eventually_lt_of_ratio,
         LinearRegression.DoubleDescent.eventually_gt_of_ratio}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:dd:globalDoubleDescent}}
 (1) If $a_k/c_k\to\alpha$ and $b_k/c_k\to\beta\ne0$ then $a_k/b_k\to\alpha/\beta$. (2) If $a_k/c_k\to\alpha>0$ and $c_k\to\infty$ then $a_k\to\infty$. (3) If $a_k/b_k\to\alpha<1$ then $a_k<b_k$ eventually; if $\alpha>1$ then $b_k<a_k$ eventually.
 \end{lemma}
 
@@ -1851,6 +1930,7 @@ These are elementary limit arguments (multiply by $c_k$, respectively compare $a
   \uses{def:dd:curve, lem:dd:branches, thm:dd:regimeRisks, lem:dd:globalRatios}
   \lean{LinearRegression.DoubleDescent.double_descent_total_risk_convergence}
   \leanok
+\litsource{Li, Theorem~3.1 and its proof; compare Bach (arXiv:2303.01372), Proposition~4, for general $\Sigma$}
 Let $m_k\to\infty$, $n_{0,k}/m_k\to\gamma>0$, $n_k/m_k\to\delta>0$, $\|\theta_k\|^2\to\rho$, and suppose $(\gamma,\delta)$ lies in the non-singular domain
 \[
   \delta<\min\{1,\gamma\}\quad\text{or}\quad(\gamma<1\ \text{and}\ \gamma\le\delta)\quad\text{or}\quad(\gamma>1\ \text{and}\ \delta>1).
@@ -1875,6 +1955,7 @@ The excluded set is $\{\gamma\ge1,\ \delta\ge1,\ \gamma=1\vee\delta=1\}$, where 
   \uses{thm:dd:globalDoubleDescent, lem:dd:globalBranches, def:dd:risk}
   \lean{LinearRegression.DoubleDescent.double_descent_risk_convergence}
   \leanok
+\litsource{Li, Theorem~3.1 with (3.6), for any noise law with the stated two moments}
 Under the hypotheses of Theorem~\ref{thm:dd:globalDoubleDescent}, let $P_k$ be any probability laws on $\mathbb R^{m_k}$ with square-integrable coordinates, mean $0$ and covariance $\sigma^2I$, and let $\hat\theta_k(\varepsilon):=M(X_k,S_k)(X_k\theta_k+\varepsilon)$. Then for every $\varepsilon'>0$
 \[
   \mathbb P\Bigl(\bigl|\mathsf{risk}_I(P_k;\hat\theta_k;\theta_k)-\mathsf R(\gamma,\delta)\bigr|\ge\varepsilon'\Bigr)\longrightarrow0,

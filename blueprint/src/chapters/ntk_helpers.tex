@@ -5,6 +5,11 @@ The chapters on the shallow NTK (Chapter~\ref{chap:ntk}) and on two-layer traini
 \medskip\noindent\textbf{Notation.}
 Throughout, $\sigma$ is an activation and $\sigma'$ a companion function (its derivative), $a=(a_j)_{j\le m}$ are fixed outer coefficients with $|a_j|\le1$ (Definition~\ref{def:ntk:shallowNetwork}), $W_0,W\in\mathbb R^{m\times d}$ have rows $w_{0,j},w_j$, and $f(x;W)=m^{-1/2}\sum_ja_j\sigma(w_j\cdot x)$.
 
+\medskip\noindent\textbf{Sources.}
+In the source lines of this chapter, ``Telgarsky'' is M.~Telgarsky, \emph{Deep learning theory lecture notes}, version of 27~October 2021 \cite{telgarsky2021notes};
+``Li'' is M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5~September 2026 \cite{li2026scaling}.
+``No source found'' means that the statement was looked for in these texts and not found; it does not mean that the statement is new.
+
 
 \section{Dot products and input scalings}\label{sec:ntkhelp:dot}
 
@@ -15,6 +20,7 @@ The NTK results are stated for inputs rescaled by $d^{-1/2}$, so that $\|x\|\le1
         NTK.dotProduct_mul_mul, NTK.sq_dotProduct_le, NTK.dotProduct_scaled_input,
         NTK.dotProduct_scaled_input_div, NTK.dotProduct_scaled_dataset}
   \leanok
+\litsource{No source found for this form; elementary, it moves the factor $n_0^{-1/2}$ of Li, (2.4), into the input}
 Let $x,y,w\in\mathbb R^d$, $c,c_1,c_2\in\mathbb R$ and $d\ge1$.
 \begin{enumerate}
   \item $\|x\|^2=x\cdot x$ for $x$ regarded in $\mathbb R^d$ with the Euclidean norm, and $x\cdot y$ is the Euclidean inner product of the two vectors regarded as elements of $L^2$.
@@ -37,6 +43,7 @@ The last identity is the reason for the factor $\frac1d$ in the base Gram matrix
 \begin{definition}[Gradient matrix]\label{def:ntkhelp:gradientMatrix}
   \uses{def:ntk:shallowNetwork}
   \leanok
+\litsource{Telgarsky, Section~4.1, the display for $\nabla f(x;W_0)$; Section~4.3, the display for $k_m$ (with the factor $1/\sqrt m$)}
 For an input $x\in\mathbb R^d$ and initialization $W_0$, the \emph{gradient matrix} $\nabla_Wf(x;W_0)\in\mathbb R^{m\times d}$ has entries
 \[
   \bigl(\nabla_Wf(x;W_0)\bigr)_{jk}=\frac1{\sqrt m}\,a_j\,\sigma'(w_{0,j}\cdot x)\,x_k .
@@ -48,6 +55,7 @@ This is the gradient of $W\mapsto f(x;W)$ at $W_0$ when $\sigma'$ is the derivat
   \uses{def:ntkhelp:gradientMatrix}
   \lean{NTK.sum_gradientMatrix_mul_eq}
   \leanok
+\litsource{Telgarsky, Section~4.3, the display for $k_m$ after Remark~4.12, third line}
 For all inputs $x,x'$ and arbitrary outer coefficients $a_j$ (no bound on $|a_j|$ is needed),
 \[
   \bigl\langle\nabla_Wf(x;W_0),\nabla_Wf(x';W_0)\bigr\rangle_F=(x\cdot x')\cdot\frac1m\sum_{j=1}^ma_j^2\,\sigma'(w_{0,j}\cdot x)\,\sigma'(w_{0,j}\cdot x').
@@ -66,6 +74,7 @@ With $a_j^2=1$ the right side is the empirical NTK $k_m(x,x')$ of Definition~\re
   \lean{NTK.shallowEmpiricalNTK_symm, NTK.shallowEmpiricalNTK_dataset_posSemidef,
         NTK.shallowLimitingNTK_symm}
   \leanok
+\litsource{Li, the sentence after (2.40); compare Telgarsky, Section~4.3, the display for $k_m$}
 \begin{enumerate}
   \item $k_m(x,x')=k_m(x',x)$ and $k(x,x')=k(x',x)$ for the empirical and the limiting NTK.
   \item If $a_j^2=1$ for all $j$, then for every finite dataset $x^1,\dots,x^N$ the matrix $\bigl(k_m(x^\alpha,x^\beta)\bigr)_{\alpha\beta}$ is positive semidefinite.
@@ -82,6 +91,7 @@ With $a_j^2=1$ the right side is the empirical NTK $k_m(x,x')$ of Definition~\re
   \uses{def:ntk:linearization, def:ntkhelp:gradientMatrix}
   \lean{NTK.linearization_relu_eq}
   \leanok
+\litsource{Telgarsky, Remark~4.8}
 Suppose the activation has the form $\sigma(z)=z\,\sigma'(z)$ for all $z$. Then the first-order Taylor linearization of Definition~\ref{def:ntk:linearization} simplifies to
 \[
   f_0(x;W)=\frac1{\sqrt m}\sum_ja_j\,\sigma'(w_{0,j}\cdot x)\,(w_j\cdot x)=\bigl\langle\nabla_Wf(x;W_0),W\bigr\rangle_F .
@@ -104,6 +114,7 @@ The convergence of the empirical NTK to the limiting NTK (Lemma~\ref{lem:ntk:ntk
   \uses{def:ntk:gaussianInit, thm:ntkf:slln}
   \lean{NTK.measurable_dotProduct_left, NTK.measurable_ntkSummand, NTK.abs_ntkSummand_le}
   \leanok
+\litsource{Telgarsky, Section~4.3, the use of the strong law for $k_m\to k$; the integrability check is not written there}
 Let $x,x'\in\mathbb R^d$.
 \begin{enumerate}
   \item $w\mapsto w\cdot x$ is measurable, and if $\sigma'$ is measurable so is $w\mapsto\sigma'(w\cdot x)\sigma'(w\cdot x')$.
@@ -125,6 +136,7 @@ Let $x,x'\in\mathbb R^d$.
   \uses{def:ntk:gaussianInit}
   \lean{NTK.dotMap, NTK.dotCLM, NTK.map_gaussianRowMeasure_dotProduct, NTK.map_gaussianRowMeasure_dot}
   \leanok
+\litsource{Telgarsky, proof of Lemma~4.2, the rotational invariance; Li, Proposition~2.9, (2.20)}
 Let $\texttt{dotMap}\;x:w\mapsto\sum_kw_kx_k$, a linear functional on $\mathbb R^d$, and $\texttt{dotCLM}\;x$ the same functional as a continuous linear map. For $w\sim\mathcal N(0,I_d)$, the real random variable $w\cdot x$ is distributed as $\mathcal N(0,\,x\cdot x)$:
 \[
   \text{law of }(w\mapsto w\cdot x)=\mathcal N\bigl(0,\,x\cdot x\bigr).
@@ -144,6 +156,7 @@ Lemma~\ref{lem:ntk:reluLinearization} is assembled from several elementary steps
 \begin{definition}[Bad neuron sets]\label{def:ntkhelp:badSets}
   \lean{NTK.signAmbiguous, NTK.largePerturb, NTK.badSet}
   \leanok
+\litsource{Telgarsky, proof of Lemma~4.1, the sets $S_1,S_2,S$; there $S_1$ is printed with $w_j$, while Lemma~4.2 is applied to $w_{0,j}$ as here}
 For $x\in\mathbb R^d$, $\tau,r\in\mathbb R$ and $W,W_0\in\mathbb R^{m\times d}$ put
 \begin{align*}
   \texttt{signAmbiguous}(\tau,x,W_0)&=\bigl\{j\le m:\ |w_{0,j}\cdot x|\le\tau\|x\|\bigr\},\\
@@ -158,6 +171,7 @@ The first set contains the neurons whose sign at initialization is not decided w
   \uses{def:ntkhelp:badSets, def:ntk:gaussianInit}
   \lean{NTK.measurable_signAmbiguous_card}
   \leanok
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:ntk:signConcentration}}
 For fixed $r$ and $x$, the map $W_0\mapsto\bigl|\texttt{signAmbiguous}(r,x,W_0)\bigr|\in\mathbb R$ is measurable.
 \end{lemma}
 
@@ -172,6 +186,7 @@ The measurability is needed so that the probability bound of Lemma~\ref{lem:ntk:
   \uses{lem:ntkhelp:rowProjection}
   \lean{NTK.gaussianReal_Icc_bound}
   \leanok
+\litsource{Telgarsky, proof of Lemma~4.2, the display for $\Pr[P_j=1]$, with variance $v$}
 Let $v>0$ and $a\ge0$. For $Z\sim\mathcal N(0,v)$,
 \[
   \Pr\bigl[|Z|\le a\bigr]\le\frac{2a}{\sqrt{2\pi v}} .
@@ -189,6 +204,7 @@ With Lemma~\ref{lem:ntkhelp:rowProjection}, $v=\|x\|^2$ and $a=\tau\|x\|$, this 
   \uses{def:ntk:betaSmooth}
   \lean{NTK.BetaSmooth.β_nonneg, NTK.BetaSmooth.taylor_bound}
   \leanok
+\litsource{Telgarsky, proof of Proposition~4.1, first display}
 Let $\sigma$ be $\beta$-smooth (Definition~\ref{def:ntk:betaSmooth}). Then $\beta\ge0$ and for all $r,s\in\mathbb R$,
 \[
   \bigl|\sigma(r)-\sigma(s)-\sigma'(s)(r-s)\bigr|\le\frac{\beta\,(r-s)^2}{2}.
@@ -207,6 +223,7 @@ This is the pointwise estimate used in the proof of Proposition~\ref{prop:ntk:sm
   \lean{NTK.relu_linearization_error_le, NTK.relu_eval_sub_linearization_eq, NTK.sum_eq_sum_badSet,
         NTK.relu_error_sum_le}
   \leanok
+\litsource{Telgarsky, proof of Lemma~4.1, part~1}
 Let $e_j(W):=a_j\,\mathrm{relu}(w_j\cdot x)-a_j\,\mathrm{relu}'(w_{0,j}\cdot x)\,(w_j\cdot x)$ be the per-neuron linearization error of the ReLU network with outer layer $|a_j|\le1$.
 \begin{enumerate}
   \item For real $a,b$: $\bigl|\mathrm{relu}(a)-\mathrm{relu}'(b)\,a\bigr|\le|a-b|$.
@@ -231,6 +248,7 @@ Statement (3) is where Lemma~\ref{lem:ntk:signPreserved} enters: outside the bad
 \begin{lemma}[Frobenius norms]\label{lem:ntkhelp:frob}
   \lean{NTK.sqrt_sum_sq_eq_zero, NTK.frob_sub_le}
   \leanok
+\litsource{No source found for this form; the triangle inequality in Telgarsky, proof of Lemma~4.1, part~2}
 For $W\in\mathbb R^{m\times d}$, $\|W\|_F=\sqrt{\sum_{i,j}W_{ij}^2}=0$ if and only if $W=0$. If $\|V-W_0\|_F\le B$ and $\|W-W_0\|_F\le B$ with $B\ge0$, then $\|V-W\|_F\le2B$.
 \end{lemma}
 
@@ -246,6 +264,7 @@ The second statement is used for the second inequality of Lemma~\ref{lem:ntk:rel
   \lean{Real.sqrt_add_le_add_sqrt, NTK.m_pow_bound, NTK.sqrt_B_pow, NTK.sqrt_m_pow, NTK.sqrt_sqrt_m_pow,
         NTK.reluLinearization_algebraic_bound}
   \leanok
+\litsource{Telgarsky, proof of Lemma~4.1, part~1, last two lines}
 Let $m\ge1$, $B\ge0$ and $\delta\in(0,1)$, and set $L:=\ln(1/\delta)$,
 \[
   r:=\frac{B^{2/3}}{m^{1/3}},\qquad S:=mr+\sqrt{\tfrac m2L}+\Bigl(\frac Br\Bigr)^2 .
@@ -277,6 +296,7 @@ The two-layer network has parameters $\theta=(W,a)\in\mathbb R^{nd+n}$ packed in
   \uses{def:ntktl:packing}
   \lean{NTK.neuronCoords}
   \leanok
+\litsource{No source found for this form; notation for the neuronwise sum in Li, (2.55)}
 For a neuron $i\le n$, the label set $\{\text{none}\}\cup\{\text{some }j:j\le d\}$ is mapped into the packed coordinates by $\texttt{neuronCoords}\;n\;d\;i:\ \text{none}\mapsto\texttt{idxA}\;i$ (the readout weight), $\text{some }j\mapsto\texttt{idxW}\;i\;j$ (the $j$-th input weight). Restricting a parameter vector $v$ to these $d+1$ coordinates, $\texttt{restrictCoords}\,(\texttt{neuronCoords}\;n\;d\;i)\,v$, extracts the \emph{block of neuron $i$}.
 \end{definition}
 
@@ -284,6 +304,7 @@ For a neuron $i\le n$, the label set $\{\text{none}\}\cup\{\text{some }j:j\le d\
   \uses{def:ntkhelp:neuronCoords}
   \lean{NTK.norm_sq_restrictCoords_neuronCoords, NTK.norm_restrictCoords_neuronCoords_le}
   \leanok
+\litsource{No source found for this form; the neuronwise norm in Li, (2.55)}
 For every parameter vector $v\in\mathbb R^{nd+n}$ and neuron $i$,
 \[
   \bigl\|\texttt{restrictCoords}\,(\texttt{neuronCoords}\;n\;d\;i)\,v\bigr\|^2=\sum_{j\le d}v_{\texttt{idxW}\,i\,j}^2+v_{\texttt{idxA}\,i}^2\ \le\ \|v\|^2 .
@@ -300,4 +321,4 @@ The identity is the form in which the displacement of one neuron's parameters en
 
 \section{Status of the universality statements}\label{sec:ntkhelp:universal}
 
-Section~\ref{sec:ntk:universal} of Chapter~\ref{chap:ntk} derives the universality of the ReLU NTK RKHS. In Lean, the following declarations of \texttt{Shallow/Universal.lean} are \emph{stated but their proofs contain \texttt{sorry}}: \texttt{isCompact\_ntkDomain}, \texttt{reducedReluFormula\_eq\_shallowLimitingNTK}, \texttt{reducedKernelCoeff\_pos}, \texttt{isUniversal} and \texttt{rkhs\_approx\_by\_network}. The coefficient expression in \texttt{reducedKernelCoeff\_pos} is currently a closed-form \emph{placeholder} sequence, $c_0=\frac18$ and $c_n=\frac1{2\pi}\binom{2n}{n}\big/\bigl(4^n(2n+1)(n!)^2\bigr)$, which is not the Maclaurin coefficient sequence of $\tilde f$ (for instance $\tilde f(0)=\frac16\ne\frac18$); see the discussion in the proof of Lemma~\ref{lem:ntk:reducedKernelCoeff}. The blueprint nodes of Section~\ref{sec:ntk:universal} therefore carry \texttt{\textbackslash leanok} on their statements but not on their proofs.
+Section~\ref{sec:ntk:universal} of Chapter~\ref{chap:ntk} derives the universality of the ReLU NTK RKHS. In Lean, the following declarations of \texttt{Shallow/Universal.lean} are \emph{stated but their proofs contain \texttt{sorry}}: \texttt{isCompact\_ntkDomain}, \texttt{reducedReluFormula\_eq\_shallowLimitingNTK}, \texttt{reducedKernelCoeff\_pos}, \texttt{isUniversal} and \texttt{rkhs\_approx\_by\_network}. The coefficient expression in \texttt{reducedKernelCoeff\_pos} is currently a closed-form \emph{placeholder} sequence, $c_0=\frac18$ and $c_n=\frac1{2\pi}\binom{2n}{n}\big/\bigl(4^n(2n+1)(n!)^2\bigr)$, which is not the Maclaurin coefficient sequence of $\tilde f$ (for instance $\tilde f(0)=\frac16\ne\frac18$); see the discussion in the proof of Lemma~\ref{lem:ntk:reducedKernelCoeff}. The blueprint nodes of Section~\ref{sec:ntk:universal} that name these declarations therefore carry no \texttt{\textbackslash leanok}, neither on the statement nor on the proof.

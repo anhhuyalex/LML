@@ -23,7 +23,11 @@ value of `|⟪b, T a⟫|` over two such nets (Talagrand, *Spin Glasses*, Vol. I,
 * `exists_finset_unitBall_net`: the `1 / 2`-net of the unit ball (`5 ^ d` points).
 * `ContinuousLinearMap.opNorm_le_four_mul_of_net`: the operator norm bound.
 * `ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net`: for a symmetric operator, the
-  bound needs only the quadratic form at the midpoints `(a ± b) / 2` of net pairs.
+  bound needs only the quadratic form at the midpoints `(a ± b) / 2` of net pairs;
+* `ContinuousLinearMap.exists_finset_opNorm_le_four_mul_abs_inner` and
+  `ContinuousLinearMap.exists_finset_opNorm_le_eight_mul_abs_inner_of_symmetric`: one finite set of
+  test vectors, of size at most `5 ^ (dim V + dim W)` and `2 * 25 ^ dim E`, that bounds the norm
+  of every operator. This is the form needed for union bounds over random operators.
 -/
 
 @[expose] public section
@@ -193,3 +197,59 @@ theorem ContinuousLinearMap.opNorm_le_eight_mul_of_symmetric_of_net {E : Type*}
   calc _ ≤ |⟪(1 / 2 : ℝ) • (a + b), T ((1 / 2 : ℝ) • (a + b))⟫| +
         |⟪(1 / 2 : ℝ) • (a - b), T ((1 / 2 : ℝ) • (a - b))⟫| := abs_sub _ _
     _ ≤ 2 * S := by linarith
+
+/-- **Finitely many bilinear forms control the operator norm.** There are at most
+`5 ^ (dim V + dim W)` pairs of points of the unit balls such that every `T : V →L[ℝ] W` has
+`‖T‖ ≤ 4 |⟪y, T x⟫|` for one of these pairs `(x, y)`. The pairs do not depend on `T`. -/
+theorem ContinuousLinearMap.exists_finset_opNorm_le_four_mul_abs_inner (V W : Type*)
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    ∃ S : Finset (V × W), S.card ≤ 5 ^ (finrank ℝ V + finrank ℝ W) ∧
+      (∀ p ∈ S, ‖p.1‖ ≤ 1 ∧ ‖p.2‖ ≤ 1) ∧
+      ∀ T : V →L[ℝ] W, ∃ p ∈ S, ‖T‖ ≤ 4 * |⟪p.2, T p.1⟫| := by
+  obtain ⟨A, hA1, hAc, hAn⟩ := exists_finset_unitBall_net V
+  obtain ⟨B, hB1, hBc, hBn⟩ := exists_finset_unitBall_net W
+  obtain ⟨a₀, ha₀, -⟩ := hAn 0 (by simp)
+  obtain ⟨b₀, hb₀, -⟩ := hBn 0 (by simp)
+  refine ⟨A ×ˢ B, ?_, fun p hp => ⟨hA1 _ (mem_product.1 hp).1, hB1 _ (mem_product.1 hp).2⟩,
+    fun T => ?_⟩
+  · rw [card_product, pow_add]
+    exact Nat.mul_le_mul hAc hBc
+  · obtain ⟨p, hp, hpm⟩ := (A ×ˢ B).exists_max_image (fun p => |⟪p.2, T p.1⟫|)
+      ⟨(a₀, b₀), mk_mem_product ha₀ hb₀⟩
+    exact ⟨p, hp, T.opNorm_le_four_mul_of_net hAn hBn fun a ha b hb =>
+      hpm (a, b) (mk_mem_product ha hb)⟩
+
+/-- **Finitely many values of the quadratic form control the norm of a symmetric operator.** There
+are at most `2 * 25 ^ dim E` points of the unit ball such that every symmetric `T : E →L[ℝ] E` has
+`‖T‖ ≤ 8 |⟪x, T x⟫|` for one of these points `x`. The points do not depend on `T`. -/
+theorem ContinuousLinearMap.exists_finset_opNorm_le_eight_mul_abs_inner_of_symmetric (E : Type*)
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] :
+    ∃ S : Finset E, S.card ≤ 2 * 25 ^ finrank ℝ E ∧ (∀ x ∈ S, ‖x‖ ≤ 1) ∧
+      ∀ T : E →L[ℝ] E, (∀ x y : E, ⟪x, T y⟫ = ⟪T x, y⟫) → ∃ x ∈ S, ‖T‖ ≤ 8 * |⟪x, T x⟫| := by
+  classical
+  obtain ⟨A, hA1, hAc, hAn⟩ := exists_finset_unitBall_net E
+  obtain ⟨a₀, ha₀, -⟩ := hAn 0 (by simp)
+  set S := (A ×ˢ A).image (fun p => (1 / 2 : ℝ) • (p.1 + p.2)) ∪
+    (A ×ˢ A).image fun p => (1 / 2 : ℝ) • (p.1 - p.2)
+  have hadd {a b : E} (ha : a ∈ A) (hb : b ∈ A) : (1 / 2 : ℝ) • (a + b) ∈ S :=
+    mem_union_left _ (mem_image_of_mem _ (mk_mem_product ha hb))
+  have hsub {a b : E} (ha : a ∈ A) (hb : b ∈ A) : (1 / 2 : ℝ) • (a - b) ∈ S :=
+    mem_union_right _ (mem_image_of_mem (fun p => (1 / 2 : ℝ) • (p.1 - p.2)) (mk_mem_product ha hb))
+  refine ⟨S, ?_, fun x hx => ?_, fun T hT => ?_⟩
+  · have h1 : (A ×ˢ A).card ≤ 25 ^ finrank ℝ E := by
+      rw [card_product, show 25 = 5 * 5 from rfl, mul_pow]
+      exact Nat.mul_le_mul hAc hAc
+    exact (card_union_le _ _).trans (by
+      linarith [(card_image_le (s := A ×ˢ A) (f := fun p => (1 / 2 : ℝ) • (p.1 + p.2))).trans h1,
+        (card_image_le (s := A ×ˢ A) (f := fun p => (1 / 2 : ℝ) • (p.1 - p.2))).trans h1])
+  · have hhalf {y : E} (hy : ‖y‖ ≤ 1 + 1) : ‖(1 / 2 : ℝ) • y‖ ≤ 1 := by
+      rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
+      linarith
+    rcases mem_union.1 hx with h | h <;> obtain ⟨p, hp, rfl⟩ := mem_image.1 h <;>
+      obtain ⟨ha, hb⟩ := mem_product.1 hp
+    exacts [hhalf (norm_add_le_of_le (hA1 _ ha) (hA1 _ hb)),
+      hhalf (norm_sub_le_of_le (hA1 _ ha) (hA1 _ hb))]
+  · obtain ⟨x, hx, hxm⟩ := S.exists_max_image (fun x => |⟪x, T x⟫|) ⟨_, hadd ha₀ ha₀⟩
+    exact ⟨x, hx, T.opNorm_le_eight_mul_of_symmetric_of_net hT hAn fun a ha b hb =>
+      ⟨hxm _ (hadd ha hb), hxm _ (hsub ha hb)⟩⟩

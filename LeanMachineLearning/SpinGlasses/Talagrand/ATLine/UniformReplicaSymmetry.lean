@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.ForMathlib.Topology.UniformBoundOnCompact
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapMomentBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.ReplicaSymmetricParameters
-public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FieldReversal
 
 /-!
 # Uniform replica symmetry up to the de Almeida–Thouless line
@@ -33,41 +32,6 @@ open MeasureTheory ProbabilityTheory Filter Topology
 open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
-
-/-- The even moments of the overlap are bounded near a point strictly below the de
-Almeida–Thouless line, for a nonzero field of any sign. -/
-theorem exists_eventually_integral_sk_overlap_pow_le {β h q : ℝ}
-    (hh : h ≠ 0) (hfix : ∫ z, Real.tanh (β * √q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
-    (hAT : β ^ 2 * ∫ z, (1 - Real.tanh (β * √q * z + h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1) (k : ℕ) :
-    ∃ K ≥ 0, ∀ᶠ x : ℝ × ℝ × ℝ in 𝓝 (β, h, q),
-      ∫ z, Real.tanh (x.1 * √x.2.2 * z + x.2.1) ^ 2 ∂gaussianReal 0 1 = x.2.2 → ∀ N : ℕ,
-        ∫ g : FinPairs (N + 1) → ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-            ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-              fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x.2.2) ^ (2 * k)
-            ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (fun a : Fin (N + 1) → ℤˣ =>
-              (Real.sqrt (N + 1))⁻¹ * x.1 *
-                (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-              x.2.1 * ∑ i, (a i : ℝ)))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / (N + 1) ^ k := by
-  rcases hh.lt_or_gt with hneg | hpos
-  · have hfix' : ∫ z, Real.tanh (β * √q * z + -h) ^ 2 ∂gaussianReal 0 1 = q := by
-      rw [integral_tanh_pow_neg_field _ _ even_two, hfix]
-    have hAT' : β ^ 2 *
-        ∫ z, (1 - Real.tanh (β * √q * z + -h) ^ 2) ^ 2 ∂gaussianReal 0 1 < 1 := by
-      rw [integral_one_sub_tanh_sq_sq_eq] at hAT ⊢
-      rwa [integral_tanh_pow_neg_field _ _ even_two,
-        integral_tanh_pow_neg_field _ _ (by decide : Even 4)]
-    obtain ⟨K, hK, hev⟩ := exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one
-      (neg_pos.2 hneg) hfix' hAT' k
-    have hcont : Tendsto (fun x : ℝ × ℝ × ℝ => (x.1, -x.2.1, x.2.2)) (𝓝 (β, h, q))
-        (𝓝 (β, -h, q)) := (by fun_prop : Continuous _).tendsto (β, h, q)
-    refine ⟨K, hK, (hcont.eventually hev).mono fun x hx hfx N => ?_⟩
-    have h1 := hx (by rwa [integral_tanh_pow_neg_field _ _ even_two]) N _ fun Φ => rfl
-    rw [integral_integral_sk_replica_neg_field] at h1
-    simpa [dotProduct] using h1
-  · obtain ⟨K, hK, hev⟩ :=
-      exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one hpos hfix hAT k
-    exact ⟨K, hK, hev.mono fun x hx hfx N => hx hfx N _ fun Φ => rfl⟩
 
 /-- **Uniform replica symmetry on compact sets below the de Almeida–Thouless line.** A compact set
 of solutions of the fixed point equation with nonzero field that satisfy the strict de
@@ -107,9 +71,10 @@ theorem isUniformlyReplicaSymmetric_of_isCompact {Θ : Set (ℝ × ℝ × ℝ)} 
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / (N + 1) ^ r)
       (fun x _ K K' hKK hx N => (hx N).trans (by gcongr)) fun ⟨β, h, q⟩ hx => by
         obtain ⟨K, -, hev⟩ :=
-          exists_eventually_integral_sk_overlap_pow_le (hh hx) (hfix hx) (hAT hx) r
-        exact ⟨K, eventually_nhdsWithin_iff.2 (hev.mono fun ⟨β', h', q'⟩ hy hyΘ =>
-          hy (hfix hyΘ))⟩
+          exists_eventually_sk_overlap_even_moment_le_of_almeidaThouless_lt_one (hh hx) (hfix hx)
+            (hAT hx) r
+        exact ⟨K, eventually_nhdsWithin_iff.2 (hev.mono fun ⟨β', h', q'⟩ hy hyΘ N =>
+          hy (hfix hyΘ) N _ fun Φ => rfl)⟩
     exact ⟨max K 1, by positivity, fun β h q hx N => (hK _ hx N).trans (by
       gcongr
       exact le_max_left K 1)⟩

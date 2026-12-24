@@ -12,11 +12,14 @@ and the learning rates are read off from the order of $S(\kappa)$.
 
 \medskip\noindent\textbf{What is and is not formalized.}
 Formalized: the order of $S(\kappa)$, with two-sided bounds, for all real exponents for which the
-series converges (Section~\ref{sec:ridge:powerlaw}). Every numbered statement below with a Lean name
-is proved in Lean. Not formalized: the effective regularization (the solution of the fixed-point
-equation for the ridge parameter), the deterministic equivalents of the resolvent, the test-error
-formulas, and the consequence for the published rate theorem in
-Remark~\ref{rmk:ridge:rate-theorem}, for which only a proof on paper is given.
+series converges (Section~\ref{sec:ridge:powerlaw}), and the theory of the effective regularization,
+that is, of the solution of the fixed-point equation for the ridge parameter
+(Section~\ref{sec:ridge:effective}). Every numbered statement below with a Lean name is proved in
+Lean. Not formalized: the deterministic equivalents of the resolvent, the test-error formulas, the
+consequence for the published rate theorem in Remark~\ref{rmk:ridge:rate-theorem}; for the last one a
+proof on paper is given. Differences from the sources are collected in
+Section~\ref{sec:ridge:errata}. The numbers of equations and theorems refer to the arXiv versions
+2210.08571v3, 2403.08938v1 and 2405.15699v3.
 
 \section{Power-law sums}\label{sec:ridge:powerlaw}
 
@@ -29,6 +32,8 @@ changes by at most a constant factor between consecutive integers.
 \begin{proposition}[Comparison on cells]\label{prop:ridge:cells}
 \lean{summable_iff_integrableOn_Ioi_of_cell_ratio_le, integral_Ioi_le_mul_tsum_of_cell_ratio_le, tsum_le_mul_integral_Ioi_of_cell_ratio_le}
 \leanok
+\litsource{No source found; a variant of the integral test, auxiliary for
+Theorem~\ref{thm:ridge:kernel}.}
 Let $a\in\mathbb N$, $D\in\mathbb R$, and let $g$ be a measurable function that is nonnegative on
 $[a,\infty)$. Suppose that $g(x)\le D\,g(i)$ and $g(i)\le D\,g(x)$ for all integers $i\ge a$ and all
 $x\in[i,i+1)$. Then $\sum_{i\ge a}g(i)$ converges if and only if $g$ is integrable on $(a,\infty)$,
@@ -49,6 +54,8 @@ let $n\to\infty$.
 \begin{lemma}[The truncated integral]\label{lem:ridge:truncated-integral}
 \lean{Real.rpow_one_sub_le_mul_integral_rpow_neg, Real.one_le_mul_integral_rpow_neg, Real.integral_rpow_neg_le_of_lt_one, Real.integral_rpow_neg_le_of_one_lt, Real.integral_rpow_neg_one_mem_Icc}
 \leanok
+\litsource{No source found; an elementary computation, auxiliary for
+Theorem~\ref{thm:ridge:regimes}.}
 Let $a\in\mathbb R$, $X\ge1$ and $I_a(X)=\int_1^{1+X}x^{-a}\,dx$. Then
 \begin{enumerate}
   \item $X^{1-a}\le2^{|a|+1}I_a(X)$ and $1\le2^{|a|+1}I_a(X)$;
@@ -69,6 +76,9 @@ because $(1+X)^2\ge4X$.
 \lean{Real.mul_integral_le_sum_range_rpow_mul_kernel, Real.summable_rpow_mul_kernel, Real.tsum_rpow_mul_kernel_le_mul_integral}
 \leanok
 \uses{prop:ridge:cells, lem:ridge:truncated-integral}
+\litsource{No source found for this statement; it makes the Riemann-sum heuristic of
+\cite{defilippis2024dimension}, Appendix D, Eqs.\ (173)--(174), precise, and is auxiliary for
+Theorem~\ref{thm:ridge:regimes}.}
 Let $a\in\mathbb R$, $0<\varepsilon\le1$, and let $h\ge0$ be a function on $(0,\infty)$.
 \begin{enumerate}
   \item If $h\ge m$ on $(0,2]$, then for every integer $N\ge1/\varepsilon$
@@ -110,6 +120,8 @@ kernels such as $h(u)=e^{-u^\alpha}$, which appear for gradient flow in place of
 \begin{proposition}[Convergence, and $\kappa$ bounded below]\label{prop:ridge:summable}
 \lean{Real.summable_rpow_neg_div_one_add_mul_rpow_iff, Real.tsum_rpow_div_mem_Icc_mul_rpow_neg}
 \leanok
+\litsource{No source found; auxiliary for Theorem~\ref{thm:ridge:regimes}, it supplies the
+convergence condition that \cite{defilippis2024dimension}, Appendix D, does not state.}
 Let $\alpha\ge0$, $\kappa>0$ and $a,b\in\mathbb R$. The series $S(\kappa)$ converges if and only if
 $a+\alpha b>1$. In that case, with $Z=\sum_{k\ge1}k^{-(a+\alpha b)}$,
 \[
@@ -125,6 +137,8 @@ Raise this to the power $-b$, multiply by $k^{-a}$ and sum.
 \lean{Real.mul_integral_le_tsum_rpow_div, Real.tsum_rpow_div_le_mul_integral, Real.exists_tsum_rpow_div_mem_Icc_of_lt_one, Real.exists_tsum_inv_div_mem_Icc, Real.exists_tsum_rpow_div_mem_Icc_of_one_lt}
 \leanok
 \uses{thm:ridge:kernel, lem:ridge:truncated-integral, prop:ridge:summable}
+\litsource{After \cite{defilippis2024dimension}, Appendix D, Eqs.\ (173)--(175), which give the
+upper bounds for $a<1$ and $a>1$ in a sketch; no source found for the lower bounds and for $a=1$.}
 Let $\alpha>0$ and $a,b\in\mathbb R$ with $a+\alpha b>1$. There are constants $0<c\le C$, which
 depend only on $a,b,\alpha$, such that for all $0<\kappa\le1$
 \[
@@ -147,6 +161,7 @@ forces $b>0$. The exponent $b$ may be negative when $a>1$.
 \lean{Real.mul_integral_le_sum_range_rpow_div, Real.sum_range_rpow_div_mem_Icc}
 \leanok
 \uses{thm:ridge:kernel}
+\litsource{No source found; auxiliary for spectra with finitely many eigenvalues.}
 Let $\alpha>0$, $a,b\in\mathbb R$, $0<\kappa\le1$ and $N\in\mathbb N$.
 \begin{enumerate}
   \item If $\kappa N^\alpha\ge1$, then
@@ -170,6 +185,7 @@ is that of the series, because the terms are nonnegative.
 \begin{lemma}\label{lem:ridge:spectrum}
 \lean{Real.rpow_neg_div_rpow_neg_add_rpow}
 \leanok
+\litsource{The algebra behind \cite{defilippis2024dimension}, Appendix D, Eq.\ (173).}
 For $x>0$, $\nu\ge0$ and $p,\alpha,\gamma\in\mathbb R$,
 $\displaystyle\frac{x^{-p}}{(x^{-\alpha}+\nu)^\gamma}=\frac{x^{-(p-\alpha\gamma)}}{(1+\nu x^\alpha)^\gamma}$.
 \end{lemma}
@@ -185,6 +201,8 @@ $1+\log(1/\nu)$ if $p-\alpha\gamma=1$, and the order $1$ if $p-\alpha\gamma>1$.
 \lean{Real.not_isBigO_one_tsum_rpow_div_rpow_add_rpow}
 \leanok
 \uses{thm:ridge:regimes, lem:ridge:spectrum}
+\litsource{No source found; it is the counterexample to \cite{defilippis2024dimension}, Appendix D,
+Eq.\ (175).}
 Let $\alpha,\gamma>0$. Then
 $\sum_{k\ge1}k^{-(1+\alpha\gamma)}(k^{-\alpha}+\nu)^{-\gamma}$ is not $O(1)$ as $\nu\downarrow0$.
 \end{proposition}
@@ -195,7 +213,7 @@ least $c(1+\log(1/\nu))$ by Theorem~\ref{thm:ridge:regimes}.
 
 \begin{remark}[A missing logarithm in the source]\label{rmk:ridge:source-T}
 \uses{prop:ridge:critical}
-Appendix ``Derivation of the rates'' of \cite{defilippis2024dimension} uses
+Appendix D (``Derivation of the rates''), Eq.\ (175), of \cite{defilippis2024dimension} uses
 $T^s_{\delta\gamma}(\nu)=\sum_{k\ge1}k^{-s-\delta\alpha}(k^{-\alpha}+\nu)^{-\gamma}$ for
 $s\in\{0,1\}$ and $0\le\delta\le\gamma$. It treats $s+\alpha(\delta-\gamma)<1$ and
 $s+\alpha(\delta-\gamma)>1$, and then states for all parameters that
@@ -216,8 +234,10 @@ The critical case occurs in the application. With $\beta_{*,k}=k^{-(1+2\alpha r)
 \[
   \mathsf B=\frac{\nu_2^2}{1-\Upsilon}\bigl(T^1_{2r,2}(\nu_2)+\chi(\nu_2)\,T^1_{2r+1,2}(\nu_2)\bigr),
 \]
-and $T^1_{2r,2}$ is critical at $r=1$, while $T^1_{2r+1,2}$ is critical at $r=\frac12$. The theorem
-on the excess risk rates states $\mathsf B=\Theta(n^{-\gamma_{\mathsf B}})$ for all $r>0$, in the
+and $T^1_{2r,2}$ is critical at $r=1$, while $T^1_{2r+1,2}$ is critical at $r=\frac12$. The
+derivation in the paper (Appendix D) treats $s+\alpha(\delta-\gamma)<1$ and $s+\alpha(\delta-\gamma)>1$ and leaves
+out the case of equality, which is the critical case. Theorem 4.1
+of the paper states $\mathsf B=\Theta(n^{-\gamma_{\mathsf B}})$ for all $r>0$, in the
 case of zero noise. At $r=1$ this fails by a logarithm. Take $\lambda=n^{-(\ell-1)}$, $p=n^q$ with
 $0<\ell<\alpha$ and $q\ge\ell(\alpha+1)/\alpha$. Then
 $\frac\ell\alpha\wedge q\wedge1=\frac\ell\alpha$ and $\gamma_{\mathsf B}=2\ell$. The fixed-point
@@ -236,4 +256,275 @@ $\nu_2^2T^1_{22}(\nu_2)\ge\frac14$. If $\nu_2\le1$, Theorem~\ref{thm:ridge:regim
 $\nu_2^2T^1_{22}(\nu_2)\ge c\,\nu_2^2(1+\log(1/\nu_2))$, and $x\mapsto x^2(1+\log(1/x))$ increases on
 $(0,1]$. So $\mathsf B\ge c'n^{-2\ell}\log n$ for large $n$, which is not $O(n^{-2\ell})$. The
 exponent $\gamma_{\mathsf B}$ itself is not affected: the rate is correct up to a logarithm.
+
+Two points are open. The argument above is not checked in Lean. The effect of the other critical value,
+$r=\frac12$ in $T^1_{2r+1,2}$, on the stated rate has not been worked out.
 \end{remark}
+
+\begin{remark}[Limits of the results on power-law sums]\label{rmk:ridge:powerlaw-limits}
+\uses{thm:ridge:regimes}
+Theorem~\ref{thm:ridge:regimes} is stated for $\alpha>0$ and $0<\kappa\le1$, and its constants are
+not sharp. The exact limit of $\kappa^{(1-a)/\alpha}S(\kappa)$ for $a<1$, which is the integral
+$\int_0^\infty u^{-a}(1+u^\alpha)^{-b}\,du$, is not proved. The sums are for $k^{-a}$ exactly. For
+spectra that are only comparable to a power law, only the effective regularization is treated
+(Theorem~\ref{thm:ridge:kappa-powerlaw}).
+\end{remark}
+
+\section{Effective regularization}\label{sec:ridge:effective}
+
+Ridge regression with $n$ samples and ridge parameter $\lambda$ behaves like a regression with
+infinitely many samples and a larger ridge parameter $\kappa$. For feature covariance eigenvalues
+$\xi_1,\xi_2,\dots\ge0$, this $\kappa$ is the solution of
+\begin{equation}\label{eq:ridge:fixed-point}
+  \sum_k\frac{\xi_k}{\xi_k+\kappa}+\frac\lambda\kappa=n .
+\end{equation}
+It is called $\lambda_*$ in \cite{cheng2022dimension,misiakiewicz2024nonasymptotic}, after their
+different scalings of $\lambda$ are matched to \eqref{eq:ridge:fixed-point}. We replace the sum by an
+integral. Let $\mu$ be a measure on a measurable space, and let $\xi\ge0$ be a function for which
+$\xi/(\xi+1)$ is $\mu$-integrable. If $\mu$ is the counting measure, this covers every summable
+family of eigenvalues, so every positive trace-class covariance operator. If $\mu$ is finite, every
+measurable $\xi\ge0$ is allowed. These are the only assumptions of the section; $n>0$ is a real
+number and $\lambda\ge0$. Write
+\[
+  D(\nu)=\int\frac{\xi}{\xi+\nu}\,d\mu,\qquad F(\nu)=D(\nu)+\frac\lambda\nu,\qquad \nu>0 .
+\]
+
+\begin{lemma}[Degrees of freedom]\label{lem:ridge:dof}
+\lean{MeasureTheory.integrable_div_add_of_pos, MeasureTheory.integral_div_add_le_integral_div_add, MeasureTheory.integral_div_add_lt_integral_div_add, MeasureTheory.continuousAt_integral_div_add, MeasureTheory.tendsto_integral_div_add_atTop_of_integrable, MeasureTheory.ofReal_integral_div_add_le, MeasureTheory.exists_lt_integral_div_add}
+\leanok
+\litsource{No source found for the lemma as a whole; that $D$ decreases is used without proof in
+\cite{cheng2022dimension}, proof of Proposition 3.2, Appendix E. Auxiliary for
+Theorem~\ref{thm:ridge:kappa-exists}.}
+The integral $D(\nu)$ is finite for every $\nu>0$. The function $D$ is continuous and decreasing on
+$(0,\infty)$, and $D(\nu)<D(\nu')$ for $\nu'<\nu$ if $D(\nu)\ne0$. It increases with $\xi$. Moreover
+$D(\nu)\to0$ as $\nu\to\infty$, $D(\nu)\le\mu(\xi\ne0)$, and for each finite number
+$m<\mu(\xi\ne0)$ there is a $\nu>0$ with $D(\nu)>m$.
+\end{lemma}
+\begin{proof}\leanok
+Since $\xi+1\le(1+1/\nu)(\xi+\nu)$, the integrand is at most $(1+1/\nu)\,\xi/(\xi+1)$, which is
+integrable. For $\nu$ in a compact subset of $(0,\infty)$, and also for $\nu\ge1$, this gives one
+integrable majorant, so dominated convergence gives the continuity and the limit at infinity.
+The integrand increases with $\xi$ and decreases with $\nu$. If $\nu'<\nu$, the difference of the
+integrands is $\xi(\nu-\nu')/((\xi+\nu')(\xi+\nu))\ge0$, so equal integrals force $\xi=0$ almost
+everywhere, and then $D(\nu)=0$. The integrand is at most $1$ and vanishes where $\xi=0$, hence
+$D(\nu)\le\mu(\xi\ne0)$. As $\nu\downarrow0$ it increases to the indicator of $\{\xi\ne0\}$, and
+Fatou's lemma gives the last claim.
+\end{proof}
+
+\begin{definition}[Effective regularization]\label{def:ridge:kappa}
+\lean{MeasureTheory.effectiveRegularization}
+\leanok
+\litsource{\cite{cheng2022dimension}, Eq.\ (7); \cite{misiakiewicz2024nonasymptotic}, Definition 1,
+Eq.\ (13). The infimum is our formulation.}
+$\kappa=\kappa(n,\lambda)=\inf\{\nu>0:\ F(\nu)\le n\}$.
+\end{definition}
+
+\begin{theorem}[Existence and uniqueness]\label{thm:ridge:kappa-exists}
+\lean{MeasureTheory.effectiveRegularization_lt_iff, MeasureTheory.effectiveRegularization_le_iff, MeasureTheory.integral_div_add_add_div_eq_iff, MeasureTheory.effectiveRegularization_pos_iff, MeasureTheory.existsUnique_integral_div_add_add_div_eq, MeasureTheory.existsUnique_tsum_div_add_add_div_eq}
+\leanok
+\uses{lem:ridge:dof, def:ridge:kappa}
+\litsource{Asserted without proof in \cite{cheng2022dimension}, Eq.\ (7), and
+\cite{misiakiewicz2024nonasymptotic}, Definition 1, for a covariance operator.}
+Let $n>0$ and $\lambda\ge0$.
+\begin{enumerate}
+\item For $\nu>0$: $\kappa<\nu$ if and only if $F(\nu)<n$; $\kappa\le\nu$ if and only if
+$F(\nu)\le n$; and $\kappa=\nu$ if and only if $F(\nu)=n$.
+\item $\kappa>0$ if and only if $\lambda>0$ or $n<\mu(\xi\ne0)$. In this case $\kappa$ is the only
+positive solution of $F(\nu)=n$; otherwise there is none.
+\end{enumerate}
+In particular \eqref{eq:ridge:fixed-point} has exactly one positive solution if $\lambda>0$ and the
+$\xi_k\ge0$ are summable.
+\end{theorem}
+\begin{proof}\leanok
+The set in the definition is not empty, because $F\to0$ at infinity.
+
+(1) Suppose $\kappa<\nu$. Then there is a $\nu'<\nu$ with $F(\nu')\le n$. If $D(\nu)\ne0$, then
+$D(\nu)<D(\nu')$ and $F(\nu)<F(\nu')\le n$. If $D(\nu)=0$ and $\lambda>0$, then
+$F(\nu)=\lambda/\nu<\lambda/\nu'\le n$; if also $\lambda=0$, then $F(\nu)=0<n$. Conversely let
+$F(\nu)<n$. By continuity $F(\nu')<n$ for some $\nu'\in(0,\nu)$, so $\kappa\le\nu'<\nu$. For the
+second equivalence, $F(\nu)\le n$ gives $\kappa\le\nu$ by definition, and if $\kappa\le\nu$, then
+$F(t)<n$ for all $t>\nu$, and $t\downarrow\nu$ gives $F(\nu)\le n$. The third is the combination of
+the first two.
+
+(2) If $\kappa>0$ and $\lambda=0$, then $\nu=\kappa/2$ satisfies $F(\nu)>n$ by (1), so
+$n<D(\nu)\le\mu(\xi\ne0)$. Conversely, if $\lambda>0$, then $F(\lambda/(n+1))\ge n+1>n$, and if
+$n<\mu(\xi\ne0)$, then Lemma~\ref{lem:ridge:dof} gives a $\nu$ with $D(\nu)>n$. In both cases
+$\kappa\ge\nu>0$ for some $\nu$, by (1). The statement about solutions is the third
+equivalence in (1).
+\end{proof}
+
+\begin{theorem}[Monotonicity, continuity and the ridgeless limit]\label{thm:ridge:kappa-continuous}
+\lean{MeasureTheory.effectiveRegularization_mono, MeasureTheory.effectiveRegularization_strictMonoOn, MeasureTheory.monotoneOn_div_effectiveRegularization, MeasureTheory.continuousOn_effectiveRegularization, MeasureTheory.tendsto_effectiveRegularization_nhdsGT_zero}
+\leanok
+\uses{thm:ridge:kappa-exists}
+\litsource{That $\kappa$ and $\lambda/\kappa$ increase with $\lambda$ is stated without proof in
+\cite{misiakiewicz2024nonasymptotic}, Appendix A.1, after Eq.\ (65); no source found for the rest.}
+The number $\kappa(n,\lambda)$ increases with $\xi$ and with $\lambda$, strictly in $\lambda\ge0$, and
+decreases with $n$. The ratio $\lambda/\kappa(n,\lambda)$, which is read as $0$ if $\kappa=0$,
+increases with $\lambda$. The function $\kappa$ is jointly continuous on $(0,\infty)\times[0,\infty)$.
+In particular $\kappa(n,\lambda)\to\kappa(n,0)$ as $\lambda\downarrow0$.
+\end{theorem}
+\begin{proof}\leanok
+A larger $\xi$, a larger $\lambda$ or a smaller $n$ makes the set $\{F\le n\}$ smaller, which gives
+the monotonicity. Let $0\le\lambda<\lambda'$ and $\kappa'=\kappa(n,\lambda')>0$. Then
+$D(\kappa')+\lambda/\kappa'<D(\kappa')+\lambda'/\kappa'=n$, so $\kappa(n,\lambda)<\kappa'$. The ratio
+is $\lambda/\kappa=n-D(\kappa)$, and $D(\kappa)$ decreases as $\kappa$ increases with $\lambda$.
+For the continuity at $(n,\lambda)$, let $\nu>\kappa(n,\lambda)$. Then $D(\nu)+\lambda/\nu-n<0$. For
+this fixed $\nu$ the left-hand side is continuous in $(n,\lambda)$, so it stays negative in a
+neighbourhood, and there $\kappa<\nu$. If $0\le\nu<\kappa(n,\lambda)$, take
+$t\in(\nu,\kappa(n,\lambda))$; then $D(t)+\lambda/t-n>0$ in a neighbourhood, and there
+$\kappa>t>\nu$.
+\end{proof}
+
+\begin{proposition}[Bounds for a general spectrum]\label{prop:ridge:kappa-bounds}
+\lean{MeasureTheory.div_le_effectiveRegularization, MeasureTheory.effectiveRegularization_le_div, MeasureTheory.mul_sub_one_le_effectiveRegularization}
+\leanok
+\uses{thm:ridge:kappa-exists}
+\litsource{(2) and (3) generalize \cite{cheng2022dimension}, Proposition 3.2; no source found for
+(1).}
+Let $n>0$, $\lambda\ge0$, and let $B$ be a measurable set with $\mu(B)<\infty$.
+\begin{enumerate}
+\item $\kappa\ge\lambda/n$.
+\item If $\mu(B)<n$ and $\xi$ is integrable on $B^c$, then
+$\displaystyle\kappa\le\frac{\lambda+\int_{B^c}\xi\,d\mu}{n-\mu(B)}$.
+\item If $\xi\ge t\ge0$ on $B$, then $\displaystyle\kappa\ge t\Bigl(\frac{\mu(B)}n-1\Bigr)$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}\leanok
+(1) If $\nu>\kappa$, then $\lambda/\nu\le F(\nu)<n$, so $\nu>\lambda/n$.
+(2) Let $\kappa>0$. In $F(\kappa)=n$, bound the integrand by $1$ on $B$ and by $\xi/\kappa$ on $B^c$:
+$n\le\mu(B)+\kappa^{-1}\bigl(\int_{B^c}\xi+\lambda\bigr)$. The case $\kappa=0$ is clear.
+(3) Let $\nu>\kappa$. The integrand is at least $t/(t+\nu)$ on $B$, so $\mu(B)\,t/(t+\nu)\le n$,
+which is $\nu\ge t(\mu(B)/n-1)$.
+\end{proof}
+
+Let the eigenvalues be in decreasing order and let $n$ be an integer. If $B$ consists of the first
+$2n$ indices, (3) gives $\kappa\ge\xi_{2n}$, which is the lower bound of \cite{cheng2022dimension} for
+$\lambda=0$. Their upper bound for $\lambda=0$ follows from (2): if $k\le n/2$ and
+$\sum_{j\ge k}\xi_j\le\frac n2\xi_k$, then $B=\{1,\dots,k-1\}$ gives $\kappa\le\xi_k$.
+
+\begin{theorem}[Spectra comparable to a power law]\label{thm:ridge:kappa-powerlaw}
+\lean{MeasureTheory.effectiveRegularization_count_le_of_le_rpow, MeasureTheory.mul_rpow_le_effectiveRegularization_count, MeasureTheory.effectiveRegularization_count_mem_Icc}
+\leanok
+\uses{prop:ridge:kappa-bounds}
+\litsource{No source found; it follows from Proposition~\ref{prop:ridge:kappa-bounds} and is
+auxiliary for learning rates under a source and capacity condition.}
+Let $\alpha>1$, $n>0$, $\lambda\ge0$ and $\xi_k\ge0$ for $k\ge1$.
+\begin{enumerate}
+\item If $\xi_k\le Ck^{-\alpha}$ for all $k$, then
+$\displaystyle\kappa\le\frac{2\lambda}n+\frac{4^\alpha C}{\alpha-1}\,n^{-\alpha}$.
+\item If the $\xi_k$ are summable and $\xi_k\ge ck^{-\alpha}$ for the indices $k<2n+1$, with $c\ge0$,
+then $\kappa\ge c(2n+1)^{-\alpha}$. This holds for every $\alpha\ge0$.
+\item If both hypotheses hold and $n\ge1$, then
+\[
+  \frac12\Bigl(\frac\lambda n+3^{-\alpha}c\,n^{-\alpha}\Bigr)\le\kappa\le
+  \frac{2\lambda}n+\frac{4^\alpha C}{\alpha-1}\,n^{-\alpha}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}\leanok
+(1) Take $B=\{1,\dots,N\}$ with $N=\lfloor n/2\rfloor$ in
+Proposition~\ref{prop:ridge:kappa-bounds}(2). Then $n-N\ge n/2$. Since $N+1\ge n/2$, the tail of the
+series satisfies $\sum_{k>N}k^{-\alpha}\le2^\alpha(n/2)^{1-\alpha}/(\alpha-1)$. Therefore
+\[
+  \kappa\le\frac{2\lambda}n+\frac{2^\alpha C}{\alpha-1}\Bigl(\frac n2\Bigr)^{-\alpha}.
+\]
+(2) Take $B=\{1,\dots,\lceil2n\rceil\}$, which has at least $2n$ elements. Each of them is less than
+$2n+1$, so $\xi_k\ge t:=c(2n+1)^{-\alpha}$ on $B$, and
+Proposition~\ref{prop:ridge:kappa-bounds}(3) gives $\kappa\ge t$.
+(3) For $n\ge1$ we have $2n+1\le3n$. The lower bound is the mean of the bounds $\kappa\ge\lambda/n$
+and $\kappa\ge c(3n)^{-\alpha}$.
+\end{proof}
+
+\begin{remark}[Limits of the results on $\kappa$]\label{rmk:ridge:kappa-limits}
+\uses{thm:ridge:kappa-powerlaw}
+The constants $4^\alpha/(\alpha-1)$ and $3^{-\alpha}$ are not sharp, and the exact limit of
+$n^\alpha\kappa(n,0)$ for $\xi_k=k^{-\alpha}$ is not proved. Part (3) needs $n\ge1$; for smaller $n$,
+parts (1) and (2) still hold. In \cite{cheng2022dimension} there is also a statement for polynomially
+varying spectra, which gives conditions for $\lambda/\kappa$ to stay away from $0$ and $n$. It is not
+formalized.
+\end{remark}
+
+The lower bound uses only the first $2n$ eigenvalues, so the theorem applies in dimension
+$d\ge2n+1$. For this one extends the finite spectrum by zeros, which does not change $\kappa$:
+
+\begin{lemma}\label{lem:ridge:kappa-extend}
+\lean{MeasureTheory.effectiveRegularization_count_extend}
+\leanok
+\uses{def:ridge:kappa}
+\litsource{No source found; auxiliary, it applies Theorem~\ref{thm:ridge:kappa-powerlaw} in finite
+dimension.}
+A countable family $\xi$ and its extension by zero to a larger index set have the same $\kappa$.
+\end{lemma}
+\begin{proof}\leanok
+A zero eigenvalue contributes $0/(0+\nu)=0$ to $D(\nu)$ for each $\nu>0$, so $F$ is the same.
+\end{proof}
+
+\begin{lemma}\label{lem:ridge:dof-matrix}
+\lean{Matrix.IsHermitian.trace_mul_inv_add_smul_one}
+\leanok
+\litsource{No source found; a standard fact, auxiliary for reading $D(\nu)$ as the trace in
+\cite{cheng2022dimension}, Eq.\ (7).}
+Let $A$ be a Hermitian matrix with eigenvalues $\lambda_i$ and let $\nu\in\mathbb R$ with
+$\lambda_i+\nu\ne0$ for all $i$. Then
+$\operatorname{tr}\bigl(A(A+\nu)^{-1}\bigr)=\sum_i\lambda_i/(\lambda_i+\nu)$.
+\end{lemma}
+\begin{proof}\leanok
+In the functional calculus, $A(A+\nu)^{-1}$ is $f(A)$ with $f(x)=x/(x+\nu)$, and the trace of $f(A)$ is
+$\sum_if(\lambda_i)$.
+\end{proof}
+
+\section{Errata and differences from the sources}\label{sec:ridge:errata}
+
+\begin{proposition}[The hypothesis as printed is degenerate]\label{prop:ridge:a1-false}
+\lean{ProbabilityTheory.ae_inner_eq_zero_of_measureReal_abs_inner_ge_le}
+\leanok
+\litsource{No source found; it is the counterexample to \cite{misiakiewicz2024nonasymptotic},
+Assumption 1, Eq.\ (a1), as printed.}
+Let $x$ be a random vector in a real inner product space and let $C\in\mathbb R$, $c,r>0$. Suppose that
+$\mathbb P\bigl(|\langle v,x\rangle|\ge t\,\mathbb E\langle v,x\rangle^2\bigr)\le Ce^{-ct^r}$ for all
+vectors $v$ and all $t>0$. Then $\langle v,x\rangle=0$ almost surely, for every $v$.
+\end{proposition}
+\begin{proof}\leanok
+Fix $v$ and $t>0$, put $V=\mathbb E\langle v,x\rangle^2$, and apply the hypothesis to $\varepsilon v$
+with $\varepsilon>0$. It says $\mathbb P(|\langle v,x\rangle|\ge t\varepsilon V)\le Ce^{-ct^r}$. As
+$\varepsilon\downarrow0$, these events increase to a set that contains $\{\langle v,x\rangle\ne0\}$.
+Hence $\mathbb P(\langle v,x\rangle\ne0)\le Ce^{-ct^r}$, and $t\to\infty$ gives the claim.
+\end{proof}
+
+\begin{remark}[A missing square root in a concentration hypothesis]\label{rmk:ridge:a1-square}
+\uses{prop:ridge:a1-false}
+The concentration hypothesis (a1) in Assumption 1 of \cite{misiakiewicz2024nonasymptotic}, repeated in
+their Assumption 8, is
+$\mathbb P\bigl(|\langle v,x\rangle|\ge t\,v^\top\Sigma v\bigr)\le Ce^{-ct^{2/\beta}}$ for all vectors
+$v$ and all $t$, with constants $c,C,\beta>0$. The two sides scale differently in $v$, and as written
+the hypothesis forces $\langle v,x\rangle=0$ almost surely for every $v$, by
+Proposition~\ref{prop:ridge:a1-false}. The intended threshold is $t\,(v^\top\Sigma v)^{1/2}$.
+Assumption 7 of the paper states the hypothesis for $\langle v,x\rangle^2$, where the scaling is
+correct, and the proofs in its Appendix A use that version.
+\end{remark}
+
+\begin{itemize}
+\item \cite{defilippis2024dimension}, Appendix D, Eq.\ (175): the bound for
+$T^s_{\delta\gamma}(\nu)$ is false when $s+\alpha(\delta-\gamma)=1$, where a factor
+$1+\log(1/\nu)$ is missing. The counterexample is Proposition~\ref{prop:ridge:critical}; see
+Remark~\ref{rmk:ridge:source-T}, which also lists two smaller corrections.
+\item \cite{defilippis2024dimension}, Theorem 4.1: for $r=1$ and zero noise the
+stated order of the bias is wrong by a factor of at least order $\log n$ in the range of
+Remark~\ref{rmk:ridge:rate-theorem}. The exponent is correct. This is proved on paper only, and the
+case $r=\frac12$ is open.
+\item \cite{misiakiewicz2024nonasymptotic}, Assumptions 1 and 8, Eq.\ (a1): a square root is missing. The
+counterexample is Proposition~\ref{prop:ridge:a1-false}; see Remark~\ref{rmk:ridge:a1-square}.
+\item \cite{misiakiewicz2024nonasymptotic}, Definition 1: the equation is said to have a unique
+nonnegative solution for all $\lambda\ge0$. For $\lambda=0$ and $n$ at least the number of nonzero
+eigenvalues it has no positive solution (Theorem~\ref{thm:ridge:kappa-exists}(2)), and it is not
+defined at $0$. We set $\kappa=0$ in this case.
+\item Difference: \cite{cheng2022dimension,misiakiewicz2024nonasymptotic} define the effective
+regularization for the eigenvalues of a covariance operator. Section~\ref{sec:ridge:effective} allows
+every measure space, and defines $\kappa$ by an infimum, so that $\lambda=0$ is included.
+\item \cite{misiakiewicz2024nonasymptotic}, Appendix A.1, definition of the effective rank
+$r_\Sigma(n)$: the numerator is printed as $\sum_{j=k+1}^p$ without a summand. It should be $\sum_{j=k+1}^p\xi_j$.
+\item Open: the limits of the present results are listed in Remarks~\ref{rmk:ridge:powerlaw-limits}
+and~\ref{rmk:ridge:kappa-limits}. The deterministic equivalents of the resolvent and the test-error
+formulas are not formalized.
+\end{itemize}

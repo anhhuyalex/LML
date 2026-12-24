@@ -21,8 +21,11 @@ the standard Gaussian density.
 
 * `ProbabilityTheory.hasDerivAt_integral_log_gaussianTail_overlap`: the derivative is
   `-𝔼 A((τ - √q z) / √(ρ - q))² / (2 (ρ - q))`.
-* `ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap`: the mean square of the
-  inverse Mills ratio is continuous in `τ`, `q` and `ρ`, up to the point `q = 0`.
+* `ProbabilityTheory.hasDerivAt_integral_log_gaussianTail_radius`: the derivative in `ρ`, for every
+  `q < ρ`.
+* `ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap`,
+  `ContinuousOn.integral_mul_gaussianPDFReal_div_measureReal_Ici_overlap`: the means of `A v²` and
+  of `v A v` at `v = (τ - √q z) / √(ρ - q)` are continuous in `τ`, `q` and `ρ`, up to `q = 0`.
 
 ## References
 
@@ -94,6 +97,37 @@ theorem hasDerivAt_integral_log_gaussianTail_overlap (τ : ℝ) {q ρ : ℝ} (hq
   field_simp at hI ⊢
   linear_combination hI
 
+/-- **The derivative of the mean log tail in the radius:** the `ρ`-derivative of
+`𝔼 log ℙ(ξ ≥ v)` with `v = (τ - √q z) / √(ρ - q)` is `𝔼 [v A v] / (2 (ρ - q))`. -/
+theorem hasDerivAt_integral_log_gaussianTail_radius (τ : ℝ) {q ρ : ℝ} (hqρ : q < ρ) :
+    HasDerivAt (fun ρ => ∫ z, Real.log ((gaussianReal 0 1).real
+        (Ici ((τ - √q * z) / √(ρ - q)))) ∂gaussianReal 0 1)
+      ((∫ z, (τ - √q * z) / √(ρ - q) * mills((τ - √q * z) / √(ρ - q)) ∂gaussianReal 0 1) /
+        (2 * (ρ - q))) ρ := by
+  have hs := sub_pos.2 hqρ
+  have h0 := (Real.sqrt_pos.2 hs).ne'
+  have hd (a : ℝ) : ∀ᶠ x in 𝓝 ρ, HasDerivAt (fun x => a / √(x - q))
+      (-(a / √(x - q)) / (2 * (x - q))) x := by
+    filter_upwards [eventually_gt_nhds hqρ] with x hx
+    have hx := sub_pos.2 hx
+    have h1 := (Real.sqrt_pos.2 hx).ne'
+    refine ((hasDerivAt_const x a).div (((hasDerivAt_id x).sub_const q).sqrt hx.ne')
+      h1).congr_deriv ?_
+    simp only [id_eq]
+    rw [Real.sq_sqrt hx.le]
+    field_simp
+    ring
+  have h1 : ContinuousAt (fun x => √(x - q)) ρ := by fun_prop
+  have h2 : ContinuousAt (fun x => 2 * (x - q)) ρ := by fun_prop
+  have hc (a : ℝ) : ContinuousAt (fun x => -(a / √(x - q)) / (2 * (x - q))) ρ :=
+    (continuousAt_const.div h1 h0).neg.div h2 (by positivity)
+  have h := hasDerivAt_integral_log_gaussianTail (hd τ) (hd (-√q)) (hc τ) (hc (-√q))
+  have e (x z : ℝ) : (τ - √q * z) / √(x - q) = τ / √(x - q) + -√q / √(x - q) * z := by ring
+  simp only [e]
+  refine h.congr_deriv ?_
+  rw [← integral_div]
+  exact integral_congr_ae (.of_forall fun z => by ring)
+
 end ProbabilityTheory
 
 open ProbabilityTheory in
@@ -106,15 +140,25 @@ theorem ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap {X 
       (gaussianReal 0 1).real (Ici ((τ x - √(q x) * z) / √(ρ x - q x)))) ^ 2
         ∂gaussianReal 0 1) s := by
   obtain ⟨K, hK⟩ := exists_abs_sq_gaussianPDFReal_div_measureReal_Ici_le
-  intro x hx
-  have hg : √(ρ x - q x) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 (hqρ x hx))).ne'
-  have hs : ContinuousWithinAt (fun y => √(ρ y - q y)) s x := ((hρ x hx).sub (hq x hx)).sqrt
-  have h := (continuous_integral_comp_add_smul_of_norm_le_pow (𝕜 := ℝ) (k := 3)
-    (memLp_id_gaussianReal (μ := 0) (v := 1) 3)
-    (f := fun v => (gaussianPDFReal 0 1 v / (gaussianReal 0 1).real (Ici v)) ^ 2)
-    (continuous_iff_continuousAt.2 fun v =>
-      (hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl).1.continuousAt.pow 2)
-    fun v => (hK v).1).continuousAt.comp_continuousWithinAt
-      (ContinuousWithinAt.prodMk ((hτ x hx).div hs hg) ((hq x hx).sqrt.neg.div hs hg))
-  simpa only [Function.comp_def, id_eq, smul_eq_mul, sub_eq_add_neg, add_div, div_mul_eq_mul_div,
-    neg_mul, neg_div, Pi.div_apply, Pi.neg_apply] using h
+  exact hτ.integral_comp_gaussianReal_overlap hq hρ hqρ
+    (continuous_gaussianPDFReal_div_measureReal_Ici.pow 2) fun v => (hK v).1
+
+open ProbabilityTheory in
+/-- The mean of `v A v` at `v = (τ - √q z) / √(ρ - q)`, where `A` is the inverse Mills ratio, is
+continuous in `τ`, `q` and `ρ` where `q < ρ`. -/
+theorem ContinuousOn.integral_mul_gaussianPDFReal_div_measureReal_Ici_overlap {X : Type*}
+    [TopologicalSpace X] {s : Set X} {τ q ρ : X → ℝ} (hτ : ContinuousOn τ s)
+    (hq : ContinuousOn q s) (hρ : ContinuousOn ρ s) (hqρ : ∀ x ∈ s, q x < ρ x) :
+    ContinuousOn (fun x => ∫ z, (τ x - √(q x) * z) / √(ρ x - q x) *
+      (gaussianPDFReal 0 1 ((τ x - √(q x) * z) / √(ρ x - q x)) /
+        (gaussianReal 0 1).real (Ici ((τ x - √(q x) * z) / √(ρ x - q x))))
+          ∂gaussianReal 0 1) s := by
+  obtain ⟨C, hC0, hC⟩ := exists_gaussianPDFReal_div_measureReal_Ici_le
+  refine hτ.integral_comp_gaussianReal_overlap hq hρ hqρ
+    (continuous_id.mul continuous_gaussianPDFReal_div_measureReal_Ici) (C := C + 1) (k := 2)
+    fun v => ?_
+  rw [Pi.mul_apply, id_eq, norm_mul, Real.norm_eq_abs,
+    Real.norm_of_nonneg (gaussianPDFReal_div_measureReal_Ici_nonneg v)]
+  have h := mul_le_mul_of_nonneg_left (hC v) (abs_nonneg v)
+  nlinarith only [h, abs_nonneg v, mul_nonneg hC0 (abs_nonneg v), hC0, sq_nonneg |v|,
+    mul_nonneg hC0 (sq_nonneg |v|)]

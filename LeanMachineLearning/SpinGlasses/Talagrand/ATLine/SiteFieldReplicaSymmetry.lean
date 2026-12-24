@@ -381,14 +381,6 @@ theorem exists_forall_site_field_overlap_tail_le {K δ q₀ μ₀ ε : ℝ} (hδ
     refine h1.trans (Real.exp_le_exp.2 ?_)
     linarith [mul_nonneg hc.le (Nat.cast_nonneg (α := ℝ) N₀)]
   · have h1 : c * N ≤ c * N₀ := by gcongr
-    refine le_trans ?_ (Real.one_le_exp (by linarith))
-    refine (integral_mono_of_nonneg (ae_of_all _ fun _ => measureReal_nonneg)
-      (integrable_const (1 : ℝ)) (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
-    have (_ : Fin 2) := isProbabilityMeasure_tilted (μ := (Measure.count : Measure (Fin N → ℤˣ)))
-      (f := fun σ => Real.cos t * ((√N)⁻¹ * β *
-            ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-          Real.sin t * (β * √q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ)) +
-            ∑ i, η i * ((σ i : ℤ) : ℝ)) .of_finite
-    exact measureReal_le_one
+    exact (integral_real_pi_count_tilted_le_one _).trans (Real.one_le_exp (by linarith))
 
 end SpinGlasses

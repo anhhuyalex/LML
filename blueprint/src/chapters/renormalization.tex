@@ -17,6 +17,10 @@ reusable mathematical API needed by later formalizations of wide neural networks
   \item Gaussian initialization and the induced laws of activities on a finite dataset.
 \end{enumerate}
 
+The source is the book of D.~A.~Roberts and S.~Yaida, based on joint work with B.~Hanin
+\cite{roberts2022principles}, which is cited as \emph{Roberts--Yaida}.  The numbers of sections,
+equations and footnotes in the source tags are those of the version arXiv:2106.10165.
+
 Every formal declaration below ends with a ``Source in \texttt{Renormalization.md}'' paragraph.
 Section and equation identifiers such as \texttt{sec:not-Gauss} and \texttt{eq:cumu} are the literal
 labels in \texttt{docs/Renormalization.md}; subsection names are included when the source has no
@@ -183,6 +187,7 @@ of real random variables $X_i:\Omega\to\mathbb R$ indexed by $i\in\operatorname{
 \begin{definition}[Joint and block moment]
 \label{def:renorm:jointMoment}
 \lean{Renormalization.jointMoment, Renormalization.blockMoment}
+\litsource{Roberts--Yaida, (1.47), for the coordinates of $\mathbb R^N$}
 Define
 \[
   m_\mu(X) := \int_\Omega \prod_{i:\operatorname{Fin}(n)} X_i(\omega)\,d\mu(\omega)
@@ -208,6 +213,7 @@ The positions $\operatorname{Fin}(n)$ remain distinct even when two $X_i$ are de
 \uses{def:renorm:jointMoment}
 \lean{Renormalization.jointMoment_zero, Renormalization.jointMoment_one,
 Renormalization.jointMoment_perm, Renormalization.jointMoment_congr_ae}
+\litsource{Auxiliary rules for the correlators of Roberts--Yaida, (1.47); not stated there}
 Joint moments satisfy the following reusable rules:
 \begin{enumerate}
   \item the $0$-point moment is $1$ under a probability measure;
@@ -226,6 +232,7 @@ Chapter ``Pretraining'', Section \texttt{sec:not-Gauss}, especially
 \begin{definition}[Parity invariance]
 \label{def:renorm:parity}
 \lean{MeasureTheory.Measure.IsNegInvariant}
+\litsource{Roberts--Yaida, Section~1.2, the parity symmetry $z_\mu\to-z_\mu$ before (1.54)}
 A measure on a measurable additive group is parity-invariant if it is invariant under $x\mapsto-x$.
 Use Mathlib's class \texttt{Measure.IsNegInvariant}; do not introduce an LML duplicate.
 An observable $F$ is odd if $F(-x)=-F(x)$ and even if $F(-x)=F(x)$.
@@ -241,6 +248,7 @@ Chapter ``Pretraining'', Section ``Probability, Correlation and Statistics, and 
 \uses{def:renorm:parity}
 \lean{MeasureTheory.integral_eq_zero_of_odd, Renormalization.blockMoment_eq_zero_of_odd,
 Renormalization.jointMoment_eq_zero_of_odd}
+\litsource{Roberts--Yaida, Section~1.2, the statement before (1.54) that parity makes odd-point correlators vanish; general form of this statement}
 Let $\mu$ be parity-invariant, and let $F:E\to\mathbb R$ be odd.  Then
 \[
   \int F\,d\mu=0.
@@ -272,6 +280,7 @@ For a finite set $s$ and a commutative ring $R$, let $P$ range over
 \begin{definition}[Partition transform]
 \label{def:renorm:partitionTransform}
 \lean{Finpartition.partitionTransform}
+\litsource{Compare Roberts--Yaida, (1.56), the sum over subdivisions; the definition for a general set function is not in this source}
 For $f:\operatorname{Finset}(\alpha)\to R$, define
 \[
   \mathcal P(f)(s)
@@ -288,6 +297,7 @@ transform is the reusable finite-partition abstraction of that source formula.
 \begin{definition}[Cumulant transform]
 \label{def:renorm:cumulantTransform}
 \lean{Finpartition.cumulantTransform}
+\litsource{No source found for this form; inverse of the decomposition Roberts--Yaida, (1.56), of which (1.54) and (1.61) are the cases $M=4,6$}
 For nonempty $s$, define
 \[
   \mathcal K(f)(s)
@@ -309,6 +319,7 @@ source's inductive subdivision formula.
 \uses{def:renorm:partitionTransform, def:renorm:cumulantTransform}
 \lean{Finpartition.partitionTransform_cumulantTransform,
 Finpartition.cumulantTransform_partitionTransform}
+\litsource{No source found for this form; inversion of Roberts--Yaida, (1.56), which is carried out there for $M=2,4,6$ only, (1.58)--(1.61)}
 If $f(\varnothing)=1$, then for every finite $s$,
 \[
   \mathcal P(\mathcal K(f))(s)=f(s).
@@ -338,6 +349,7 @@ blocks, and keep all subsequent probability proofs independent of the combinator
 \uses{def:renorm:partitionTransform, def:renorm:cumulantTransform}
 \lean{Finpartition.partitionTransform_map, Finpartition.partitionTransform_bind,
 Finpartition.cumulantTransform_map}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:renorm:partitionInversion}}
 Both transforms commute with equivalences of finite index sets.  Partition products over
 \texttt{P.bind Q} factor into products over $P$ and over the refinements $Q(B)$.
 
@@ -356,6 +368,7 @@ must invoke them rather than enumerate dozens of terms manually.
 \label{def:renorm:jointCumulant}
 \uses{def:renorm:jointMoment, def:renorm:cumulantTransform}
 \lean{Renormalization.jointCumulant}
+\litsource{Roberts--Yaida, (1.56), defined there by induction; the explicit formula is its inversion, Theorem~\ref{thm:renorm:partitionInversion}}
 For a probability measure $\mu$, define
 \[
   \kappa_\mu(X_1,\ldots,X_n)
@@ -373,6 +386,7 @@ Chapter ``Pretraining'', Section ``Probability, Correlation and Statistics, and 
 \label{thm:renorm:momentCumulant}
 \uses{def:renorm:jointCumulant, thm:renorm:partitionInversion}
 \lean{Renormalization.jointMoment_eq_sum_partition_jointCumulant}
+\litsource{Roberts--Yaida, (1.56)}
 For every $n$,
 \[
  m_\mu(X)=\sum_{P\in\Pi(\operatorname{Fin}(n))}
@@ -391,6 +405,7 @@ decomposition \texttt{eq:cumu}.
 \uses{def:renorm:jointCumulant}
 \lean{Renormalization.jointCumulant_one, Renormalization.jointCumulant_two,
 Renormalization.jointCumulant_four_of_centered}
+\litsource{Roberts--Yaida, (1.52), (1.53), and (1.54) with (1.59)}
 Assuming the displayed products are integrable,
 \begin{align*}
  \kappa_\mu(X)&=\mathbb E_\mu[X],\\
@@ -417,6 +432,7 @@ Chapter ``Pretraining'', Section \texttt{sec:not-Gauss}, equations \texttt{eq:C1
 \lean{Renormalization.jointCumulant_perm, Renormalization.jointCumulant_add,
 Renormalization.jointCumulant_smul,
 Renormalization.jointCumulant_eq_zero_of_indepFun_split}
+\litsource{Compare Roberts--Yaida, (1.56), where the symmetry is visible, and Section~1.3, (1.79), for independence; multilinearity and the splitting property are not stated there}
 Joint cumulants are invariant under permutations and are linear in each argument when all required
 products are integrable.  If the variables split into two nonempty independent subfamilies, their
 joint cumulant is zero; in Lean this needs only almost-everywhere strong measurability of the
@@ -439,6 +455,7 @@ only supplies the moment factorization.
 \begin{definition}[Scalar cumulant]
 \label{def:renorm:scalarCumulant}
 \lean{Renormalization.cumulant}
+\litsource{No source found for this form in Roberts--Yaida; compare the generating functions (1.17) and (1.49)}
 For $X:\Omega\to\mathbb R$, define its $n$th scalar cumulant by
 \[
   \operatorname{cumulant}_\mu(X,n)
@@ -459,6 +476,7 @@ the source partition functions \texttt{eq:partition-function-single-variable-def
 \label{thm:renorm:cumulant_eq_jointCumulant}
 \uses{def:renorm:jointCumulant, def:renorm:scalarCumulant}
 \lean{Renormalization.cumulant_eq_jointCumulant}
+\litsource{No source found for this form in Roberts--Yaida, which defines cumulants by (1.56) only; compare (1.49)}
 If $0$ lies in the interior of \texttt{integrableExpSet X}~$\mu$, then
 \[
   \operatorname{cumulant}_\mu(X,n)
@@ -488,6 +506,7 @@ formula may be added later, but no core theorem should depend on it.
 \begin{definition}[Pair partition]
 \label{def:renorm:pairing}
 \lean{Finpartition.Pairing}
+\litsource{Roberts--Yaida, (1.45), the sum over all pairings}
 A pairing of a finite set $s$ is a partition $P$ of $s$ all of whose blocks have cardinality $2$.
 For $s=\operatorname{univ}:\operatorname{Finset}(\operatorname{Fin}(n))$, define the Wick sum of a
 symmetric covariance kernel $C$ by
@@ -508,6 +527,7 @@ Chapter ``Pretraining'', Section ``Gaussian Integrals'' (\texttt{sec:Gauss}), es
 \label{lem:renorm:pairingAPI}
 \uses{def:renorm:pairing}
 \lean{Finpartition.Pairing.isEmpty_of_odd_card}
+\litsource{Compare Roberts--Yaida, (1.43)--(1.45); the recurrence is not stated there, auxiliary for Theorem~\ref{thm:renorm:wick}}
 There is no pairing of an odd-cardinality set.  A pairing of a set containing a distinguished
 element is obtained uniquely by choosing its partner and pairing the remaining set.  Consequently,
 Wick sums satisfy the recurrence
@@ -533,6 +553,7 @@ ProbabilityTheory.integral_pow_add_two_gaussianReal_zero,
 TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal,
 TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal,
 ProbabilityTheory.integral_sub_pow_two_mul_gaussianReal_eq_factorial_div}
+\litsource{Roberts--Yaida, (1.13)--(1.15), with $(2m-1)!!=(2m)!/(2^mm!)$}
 For $v\in\mathbb R_{\geq0}$ and $m\in\mathbb N$,
 \begin{align*}
  \int x^{2m+1}\,d\mathcal N(0,v)(x)&=0,\\
@@ -561,6 +582,7 @@ earlier derivation from iterated derivatives of the moment generating function.
 \label{thm:renorm:wick}
 \uses{def:renorm:pairing, lem:renorm:pairingAPI}
 \lean{Renormalization.IsGaussian.integral_prod_centered_dual_eq_wick}
+\litsource{Roberts--Yaida, (1.45), stated there for the coordinates of a centered Gaussian on $\mathbb R^N$; see also (1.42)}
 Let $E$ be a finite-dimensional real Banach space with its Borel measurable space, let $\mu$ be a
 Gaussian measure on $E$, and let $L_i\in E^*$ for $i\in\operatorname{Fin}(n)$.  Put
 \[
@@ -595,6 +617,7 @@ finite exponents.
 \label{cor:renorm:multivariateWick}
 \uses{thm:renorm:wick}
 \lean{Renormalization.integral_prod_multivariateGaussian_centered_eq_wick}
+\litsource{Roberts--Yaida, (1.45), for zero mean}
 Let $S$ be a positive-semidefinite matrix and
 $Z\sim\texttt{multivariateGaussian}\ m\ S$.  Then the centered coordinate correlator is
 \[
@@ -616,6 +639,7 @@ covariances with \texttt{ProbabilityTheory.covariance\_eval\_multivariateGaussia
 \begin{corollary}[Gaussian higher cumulants vanish]
 \label{cor:renorm:gaussianCumulant}
 \uses{thm:renorm:momentCumulant, thm:renorm:wick, thm:renorm:cumulant_eq_jointCumulant}
+\litsource{Roberts--Yaida, (1.55), and the paragraph after (1.61) for higher orders}
 For centered continuous linear observables of a Gaussian measure, the joint cumulant is their
 covariance when $n=2$ and is zero when $n\neq2$.  For noncentered observables, the first cumulant is
 the mean, the second is the covariance, and every cumulant of order greater than $2$ vanishes.
@@ -641,6 +665,7 @@ against Lebesgue measure.
 \label{def:renorm:expectation}
 \lean{Renormalization.expectation, Renormalization.coordinateMonomial,
 Renormalization.homogeneousObservable}
+\litsource{Roberts--Yaida, (1.46) for the expectation and (1.48) for the expansion}
 For a measure $\mu$ and a Bochner-integrable observable $O$, write
 $\mathbb E_\mu[O]:=\int O\,d\mu$.  For finite $\iota$, an index tuple
 $a:\operatorname{Fin}(n)\to\iota$ determines the coordinate monomial
@@ -654,6 +679,7 @@ $z\mapsto\prod_r z_{a_r}$, and a coefficient tensor $c_n$ determines the homogen
 \label{thm:renorm:expectationMomentExpansion}
 \uses{def:renorm:expectation}
 \lean{Renormalization.expectation_eq_tsum_jointMoments_of_expansion}
+\litsource{Roberts--Yaida, (1.48), with the convergence hypotheses added}
 If $O(z)=\sum'_{n\geq0}H_n(z)$ pointwise, every $H_n$ is strongly measurable almost everywhere,
 and $\sum_n\int\lVert H_n\rVert\,d\mu<\infty$, then
 \[
@@ -674,6 +700,7 @@ made explicit.
 \lean{Renormalization.Action, Renormalization.Action.partitionFunction,
 Renormalization.Action.Normalizable, Renormalization.Action.measure,
 Renormalization.Action.probabilityMeasure, Renormalization.Action.expectation}
+\litsource{Roberts--Yaida, (1.62)--(1.65), where the reference measure is Lebesgue measure}
 An action is a function $S:\Omega\to\mathbb R$.  Relative to a reference measure $\mu$, set
 \[
  Z_\mu[S]=\int e^{-S(x)}\,d\mu(x),\qquad
@@ -691,6 +718,7 @@ measure avoids silently assuming that every configuration space has Lebesgue mea
 Renormalization.quadraticAction_partitionFunction,
 Renormalization.quadraticAction_measure_eq_multivariateGaussian,
 Renormalization.gaussianExpectation}
+\litsource{Roberts--Yaida, (1.66) and (1.68) for the action and the notation, (1.30) for the normalization}
 For a positive-definite covariance $K$ and Euclidean volume $dz$, define
 $S_K(z)=\frac12 z^\top K^{-1}z$.  Then $S_K$ is normalizable,
 \[
@@ -709,6 +737,7 @@ rather than mere semidefiniteness, is required for a Lebesgue density with $K^{-
 \begin{definition}[Exponential deformation and relative partition function]
 \label{def:renorm:deform}
 \lean{Renormalization.deform, Renormalization.partitionFunction}
+\litsource{Compare Roberts--Yaida, (1.65) and (1.71); here the reference measure is the Gaussian and not the Lebesgue measure}
 Define
 \begin{align*}
  \operatorname{deform}(\mu,V,\epsilon)
@@ -728,6 +757,7 @@ normalization \texttt{eq:general-prob-ac-map}, and the quartic deformation
 \label{lem:renorm:deformIntegral}
 \uses{def:renorm:deform}
 \lean{Renormalization.integral_deform}
+\litsource{Compare Roberts--Yaida, (1.65), and the first lines of (1.74) and (1.75)}
 For a Banach-valued observable $O$,
 \[
  \int O\,d\mu_{\epsilon,V}
@@ -750,6 +780,7 @@ normalization once so later proofs do not repeatedly unfold \texttt{Measure.tilt
 \begin{definition}[Observable--potential covariance]
 \label{def:renorm:covarianceWith}
 \lean{Renormalization.covarianceWith}
+\litsource{No source found for this form; it is the coefficient of first order in Roberts--Yaida, (1.74) and (1.75)}
 For a Banach-valued $O$ and real $V$, define
 \[
  \operatorname{Cov}_\mu(O,V)
@@ -771,6 +802,7 @@ calculations.
 \label{thm:renorm:linearResponse}
 \uses{def:renorm:deform, def:renorm:covarianceWith, lem:renorm:deformIntegral}
 \lean{Renormalization.hasDerivWithinAt_integral_deform_zero}
+\litsource{Compare Roberts--Yaida, (1.73)--(1.75), which are the case of the quartic potential}
 Assume $\mu$ is a probability measure, $V\geq0$ almost everywhere, and $V$, $O$, and $V\,O$ are
 integrable.  Then
 \[
@@ -803,6 +835,7 @@ before invoking the quotient rule.
 \label{thm:renorm:quadraticResponse}
 \uses{thm:renorm:linearResponse}
 \lean{Renormalization.integral_deform_sub_linear_isBigO}
+\litsource{Compare Roberts--Yaida, (1.73)--(1.75), where the remainder $O(\epsilon^2)$ is written without hypotheses}
 Under the hypotheses of Theorem~\ref{thm:renorm:linearResponse}, and additionally assuming
 $V^2$ and $V^2O$ are integrable, the remainder satisfies
 \[
@@ -853,6 +886,7 @@ enough.
 \begin{definition}[Symmetric quartic coupling]
 \label{def:renorm:quarticCoupling}
 \lean{Renormalization.QuarticCoupling, Renormalization.QuarticCoupling.potential}
+\litsource{Roberts--Yaida, (1.71) and the text after it}
 \texttt{QuarticCoupling}~$\iota$ contains the coefficient function and a proof of invariance under
 permutations.  Nonnegativity is a separate predicate on its potential, since useful contraction
 identities need symmetry but not positivity.
@@ -870,6 +904,7 @@ symmetric.
 \lean{Renormalization.QuarticCoupling.integral_potential,
 Renormalization.QuarticCoupling.integral_coord_mul_potential,
 Renormalization.QuarticCoupling.integral_fourCoords_mul_potential}
+\litsource{Roberts--Yaida, the Wick contractions in the derivation of (1.73)--(1.75)}
 The Gaussian expectations of $V_A$, $z_i z_jV_A$, and
 $z_i z_j z_k z_lV_A$ reduce to Wick sums.  Total symmetry of $A$ combines terms in the same orbit;
 the orbit multiplicities are respectively $3$, $3+12$, and the corresponding eighth-moment
@@ -889,6 +924,7 @@ never contain a manually written list of $105$ eighth-order pairings.
 \label{thm:renorm:quarticPartition}
 \uses{lem:renorm:quarticMoments, thm:renorm:quadraticResponse}
 \lean{Renormalization.QuarticCoupling.partitionFunction_isBigO}
+\litsource{Roberts--Yaida, (1.73), divided by the Gaussian normalization}
 If $V_A\geq0$, then, as $\epsilon\to0^+$,
 \[
  Z_{\gamma_K,V_A}(\epsilon)
@@ -909,6 +945,7 @@ with normalization recast relative to the Gaussian probability measure.
 \label{thm:renorm:quarticTwoPoint}
 \uses{lem:renorm:quarticMoments, thm:renorm:quadraticResponse}
 \lean{Renormalization.QuarticCoupling.twoPoint_isBigO}
+\litsource{Roberts--Yaida, (1.74)}
 If $V_A\geq0$, then
 \[
  \mathbb E_{\gamma_{K,\epsilon A}}[z_i z_j]
@@ -927,6 +964,7 @@ Chapter ``Pretraining'', subsection ``Quartic action and perturbation theory'' o
 \uses{lem:renorm:lowCumulants, lem:renorm:quarticMoments,
 thm:renorm:quarticTwoPoint, thm:renorm:quadraticResponse}
 \lean{Renormalization.QuarticCoupling.fourthCumulant_isBigO}
+\litsource{Roberts--Yaida, (1.78)}
 If $V_A\geq0$, then
 \[
  \kappa_{\gamma_{K,\epsilon A}}(z_i,z_j,z_k,z_l)
@@ -957,6 +995,7 @@ equivalent terms into the displayed contraction and cancels the $1/4!$ in $V_A$.
 \lean{Renormalization.QuarticCoupling.deformedTwoPoint,
 Renormalization.QuarticCoupling.deformedFourPoint,
 Renormalization.QuarticCoupling.fullFourPoint_isBigO}
+\litsource{Roberts--Yaida, (1.75)}
 The full deformed four-point function equals the sum of the three products of deformed two-point
 functions minus
 \[
@@ -970,6 +1009,7 @@ intermediate result \texttt{eq:full-four-point-intro}, rather than only its conn
 \label{cor:renorm:oneDimensionalSelfInteraction}
 \uses{thm:renorm:quarticTwoPoint}
 \lean{Renormalization.QuarticCoupling.oneDimensional_selfInteraction_isBigO}
+\litsource{Roberts--Yaida, (1.74), the case $N=1$}
 For $\iota=\operatorname{Fin}(1)$, the same two-point expansion holds at the unique coordinate.
 Thus the quartic interaction has a nontrivial self-interaction correction even though there are no
 distinct coordinates whose statistical dependence could be tested.
@@ -982,6 +1022,7 @@ distinct coordinates whose statistical dependence could be tested.
 \lean{Renormalization.jointMoment_coordinates_eq_zero_of_odd,
 Renormalization.jointCumulant_coordinates_eq_zero_of_odd,
 Renormalization.jointCumulant_eq_zero_of_odd}
+\litsource{Roberts--Yaida, Section~1.2, the text before (1.54) for moments and before (1.59) for cumulants}
 If a law on Euclidean space is invariant under $z\mapsto-z$, then every odd coordinate
 moment vanishes, and every odd joint cumulant vanishes as well.  In Lean no integrability or
 finite-moment hypothesis is needed (non-integrable moments are zero by convention), and the
@@ -1005,6 +1046,7 @@ Renormalization.sixPointPairingMomentSum,
 Renormalization.jointCumulant_six_eq_moments,
 Renormalization.card_pairing_fin_six,
 Renormalization.card_fourTwoPartition_fin_six}
+\litsource{Roberts--Yaida, (1.60) and (1.61)}
 For six parity-symmetric observables,
 \[
  M_6=C_6+\sum_{(4,2)}C_4C_2+\sum_{(2,2,2)}C_2C_2C_2,
@@ -1021,9 +1063,14 @@ can contribute.
 Equations \texttt{eq:six-point-moment-in-terms-of-connected} and \texttt{eq:C6}.
 \end{theorem}
 
+\begin{remark}[The Lean proof of the sixth cumulant formula]\label{rem:renorm:six-point-lean}
+  The first formula, \texttt{jointMoment\_six\_eq\_connected\_decomposition}, is proved in Lean. The second, \texttt{jointCumulant\_six\_eq\_moments}, uses three private lemmas whose proofs are \texttt{sorry}: the vanishing of odd block cumulants, the equality of block cumulants and block moments for two elements, and $\sum_{(4,2)}C_4C_2=\sum_{(4,2)}M_4M_2-3\sum_{(2,2,2)}M_2M_2M_2$. The three lemmas are correct. In the last one, $C_4$ is $M_4$ minus three products, and each pairing of six points is obtained from three partitions of type $(4,2)$.
+\end{remark}
+
 \begin{proposition}[Independent coordinates have no mixed connected correlator]
 \label{prop:renorm:independentCumulant}
 \uses{lem:renorm:cumulantStructural}
+\litsource{Compare Roberts--Yaida, Section~1.3, (1.79) and (1.80); the statement for cumulants is Lemma~\ref{lem:renorm:cumulantStructural}}
 For an independent family $(X_i)$, a joint cumulant involving variables from at least two
 independent nonempty groups is zero.  In particular, after an orthogonal diagonalization of a
 Gaussian covariance, mixed connected correlators vanish.
@@ -1044,6 +1091,7 @@ already available; it is not needed to prove Wick's theorem.
 \lean{Renormalization.multivariateGaussian_diagonal_eq_map_pi_gaussianReal,
 Renormalization.iIndepFun_coordinate_multivariateGaussian_diagonal,
 Renormalization.map_multivariateGaussian_eq_pi_of_orthogonal_diagonalization}
+\litsource{Roberts--Yaida, (1.80) and the orthogonal change of variables before it}
 For $v:\iota\to\mathbb R_{\geq0}$, mapping
 $\operatorname{multivariateGaussian}(0,\operatorname{diag}v)$ to its coordinate-function model
 gives $\bigotimes_i\operatorname{gaussianReal}(0,v_i)$, so its coordinate maps are mutually
@@ -1060,6 +1108,7 @@ Lines 807--817 and \texttt{eq:gaussian-statistical-independence-day}.
 \uses{prop:renorm:independentCumulant, thm:renorm:quarticFourPoint}
 \lean{Renormalization.not_indepAcross_of_jointCumulant_ne_zero,
 Renormalization.QuarticCoupling.eventually_not_indepAcross_of_fourPointContraction_ne_zero}
+\litsource{Compare Roberts--Yaida, Section~1.3, the paragraph after (1.80); the precise hypothesis on the contraction is not in this source}
 A nonzero joint cumulant rules out independence across any nontrivial split of its observables.
 Consequently, if a specified four-point contraction of a nonnegative quartic coupling is nonzero,
 then for all sufficiently small positive $\epsilon$ the corresponding four observables are not
@@ -1075,6 +1124,7 @@ Renormalization.EvenCoupling.Nonnegative, Renormalization.EvenAction,
 Renormalization.EvenAction.interactionPotential, Renormalization.EvenAction.potential,
 Renormalization.EvenAction.measure, Renormalization.EvenAction.truncate,
 Renormalization.EvenAction.ofQuartic}
+\litsource{Compare Roberts--Yaida, (1.81), the general even action; the weights $\epsilon^{m-1}$ are chosen here to obtain (1.83)}
 An \texttt{EvenCoupling $\iota$ $m$} is a totally symmetric tensor with $2m$ slots and potential
 \[
  V_m(z)=\frac1{(2m)!}\sum_{a:\operatorname{Fin}(2m)\to\iota}
@@ -1095,6 +1145,7 @@ the precision matrix and the Gaussian base law from silently disagreeing.
 \label{def:renorm:hierarchical}
 \lean{Renormalization.ParametricallySmall, Renormalization.NearlyGaussian,
 Renormalization.HierarchicallyNearlyGaussian, Renormalization.TruncationAccurateTo}
+\litsource{Roberts--Yaida, (1.83), with an explicit filter; compare (1.82)}
 Let $\mu_\epsilon$ be a family of probability measures and $X_i$ fixed observables.  A precise
 version of the source's hierarchy is that for every $m\geq2$ and every index tuple $i$ of length
 $2m$,
@@ -1124,6 +1175,7 @@ notion of approximation.
 Renormalization.HierarchicallyNearlyGaussian.nearlyGaussian_of_odd_eq_zero,
 Renormalization.EvenAction.nearlyGaussian,
 Renormalization.HierarchicallyNearlyGaussian.truncationAccurateTo}
+\litsource{Compare Roberts--Yaida, (1.83), which is a definition there; no source found for this theorem}
 Assume the stored precision $P$ is positive definite and every retained interaction potential
 $V_m$ is nonnegative.  Then the law of the explicitly scaled even action satisfies, for $m\geq2$,
 \[
@@ -1291,6 +1343,7 @@ uses the shared definitions directly; only \texttt{Approximation.Sigmoidal} rema
 \begin{lemma}[Taylor expansion of the exponential]
 \label{lem:renorm:expTaylor}
 \lean{NeuralNetwork.exp_eq_tsum_div_factorial}
+\litsource{Roberts--Yaida, (2.1)}
 For every $x\in\mathbb R$,
 \[
   e^x=\sum_{k=0}^{\infty}\frac{x^k}{k!}.
@@ -1308,6 +1361,7 @@ Equation~\texttt{eq:exponential-Taylor-expansion}.
 NeuralNetwork.linear, NeuralNetwork.leakyRelu, NeuralNetwork.softplus,
 NeuralNetwork.swish, NeuralNetwork.standardNormalCDF, NeuralNetwork.gaussianErf,
 NeuralNetwork.gelu, NeuralNetwork.signedThreshold, NeuralNetwork.signedThreshold_eq_sign}
+\litsource{Roberts--Yaida, (2.9)--(2.12) and (2.14)--(2.18); the alternative with values $\pm1$ is in a footnote of Section~2.2}
 Define
 \begin{align*}
  \operatorname{threshold}(z)&=\mathbf 1_{[0,\infty)}(z),&
@@ -1341,6 +1395,7 @@ displays immediately follow \texttt{eq:softplus}.
 \label{lem:renorm:activationRegularity}
 \uses{def:renorm:activations}
 \lean{NeuralNetwork.measurable_threshold, continuous_sigmoid, NeuralNetwork.continuous_relu, NeuralNetwork.measurable_relu, NeuralNetwork.continuous_linear, NeuralNetwork.measurable_linear, NeuralNetwork.continuous_leakyRelu, NeuralNetwork.measurable_leakyRelu, NeuralNetwork.continuous_softplus, NeuralNetwork.measurable_softplus, NeuralNetwork.continuous_swish, NeuralNetwork.measurable_swish, NeuralNetwork.measurable_standardNormalCDF, NeuralNetwork.measurable_gelu, Real.continuous_tanh, Continuous.measurable, Real.continuous_sin, NeuralNetwork.continuous_standardNormalCDF, NeuralNetwork.continuous_gelu, contDiff_sigmoid, NeuralNetwork.contDiff_tanh, Real.contDiff_sin, NeuralNetwork.contDiff_softplus, NeuralNetwork.contDiff_swish, NeuralNetwork.contDiff_gaussianErf, NeuralNetwork.contDiff_standardNormalCDF, NeuralNetwork.contDiff_gelu, NeuralNetwork.not_continuousAt_threshold_zero}
+\litsource{Compare Roberts--Yaida, Section~2.2, where smoothness is mentioned in the text; auxiliary for the measurability in Definition~\ref{def:renorm:outputLaw}}
 Threshold is Borel measurable and discontinuous at zero.  Logistic, ReLU, leaky ReLU, softplus,
 SWISH, and GELU are continuous.  Logistic, tanh, sine, softplus, SWISH, the error function, the
 standard normal CDF, and GELU are smooth.  Every activation used to form an induced law has a named
@@ -1362,6 +1417,7 @@ explicitly.
 \begin{definition}[Positive one-homogeneity]
 \label{def:renorm:posHomogeneous}
 \lean{NeuralNetwork.PosHomogeneous}
+\litsource{Roberts--Yaida, (2.13)}
 An activation is positively one-homogeneous when
 \[
   \forall \lambda>0,\ \forall z,\qquad \sigma(\lambda z)=\lambda\sigma(z).
@@ -1382,6 +1438,7 @@ NeuralNetwork.piecewiseLinear, NeuralNetwork.PosHomogeneous.zero,
 NeuralNetwork.posHomogeneous_piecewiseLinear, NeuralNetwork.piecewiseLinear_one,
 NeuralNetwork.posHomogeneous_linear, NeuralNetwork.posHomogeneous_relu,
 NeuralNetwork.posHomogeneous_leakyRelu}
+\litsource{Roberts--Yaida, (2.13) and (2.14), with ``by and only by''; the necessity is discussed in footnote~8 of Section~2.2}
 For $\sigma:\mathbb R\to\mathbb R$, positive one-homogeneity is equivalent to the existence of
 $a_+,a_-\in\mathbb R$ such that
 \[
@@ -1436,6 +1493,7 @@ NeuralNetwork.not_passesThroughOrigin_logistic,
 NeuralNetwork.passesThroughOrigin_relu,
 NeuralNetwork.passesThroughOrigin_tanh,
 NeuralNetwork.saturates_logistic, NeuralNetwork.saturates_tanh}
+\litsource{Roberts--Yaida, (2.10), (2.11), (2.17), (2.18) and the text of Section~2.2; the limits make the approximations in the text precise}
 The exact exponential formulas for tanh, the logistic--tanh identity, the CDF--error-function
 identity, the values at zero, and sine periodicity all hold.  For every finite input, logistic takes
 values strictly between zero and one; this supplies the source's stated $[0,1]$ range while making
@@ -1479,6 +1537,7 @@ NeuralNetwork.DenseLayer.preactivation, NeuralNetwork.DenseLayer.preactivation_a
 NeuralNetwork.DenseLayer.activate, NeuralNetwork.DenseLayer.activate_apply,
 NeuralNetwork.DenseLayer.activate_threshold_eq_one_iff,
 NeuralNetwork.DenseLayer.activate_threshold_eq_zero_iff}
+\litsource{Roberts--Yaida, (2.3) and (2.4)}
 For finite input and output index types $I$ and $J$, a dense layer has
 \[
   W:J\to I\to\mathbb R,\qquad b:J\to\mathbb R.
@@ -1513,6 +1572,7 @@ NeuralNetwork.DenseLayer.measurable_preactivation_fixed,
 NeuralNetwork.DenseLayer.measurable_activate_fixed,
 NeuralNetwork.DenseLayer.continuous_preactivation_fixed,
 NeuralNetwork.DenseLayer.continuous_activate_fixed}
+\litsource{No source found for this form; auxiliary for Definition~\ref{def:renorm:outputLaw}}
 Preactivation is jointly continuous, hence jointly measurable, in parameters and input.  Activation
 is jointly measurable when $\sigma$ is measurable and jointly continuous when $\sigma$ is
 continuous.
@@ -1530,6 +1590,7 @@ both parameter pushforwards and randomized layer kernels.
 \label{def:renorm:mlp}
 \uses{def:renorm:denseLayer}
 \lean{NeuralNetwork.MLP, NeuralNetwork.MLP.eval}
+\litsource{Roberts--Yaida, (2.5) and (2.6)}
 An MLP is a typed, nonempty composition of dense layers.  The final layer returns its
 \emph{preactivation}; every earlier layer applies $\sigma$ before passing its result onward.  Thus
 the two constructors have the mathematical behavior
@@ -1558,6 +1619,7 @@ $f(x;\theta)=z^{(L)}(x)$.
 \uses{def:renorm:mlp, lem:renorm:denseLayerRegularity}
 \lean{NeuralNetwork.MLP.eval_output, NeuralNetwork.MLP.eval_hidden,
 NeuralNetwork.MLP.measurable_eval, NeuralNetwork.MLP.continuous_eval}
+\litsource{Roberts--Yaida, (2.5) and (2.6), for the recursion; the regularity is auxiliary and not stated there}
 The two recursion equations above are simp lemmas.  If $\sigma$ is measurable (respectively
 continuous), evaluation by a fixed MLP is measurable (respectively continuous).
 
@@ -1574,6 +1636,7 @@ NeuralNetwork.MLPShape.instantiate, NeuralNetwork.MLPShape.eval,
 NeuralNetwork.MLPShape.eval_output, NeuralNetwork.MLPShape.eval_hidden,
 NeuralNetwork.MLPShape.measurable_eval, NeuralNetwork.MLPShape.continuous_eval,
 NeuralNetwork.MLPShape.paramModel}
+\litsource{Compare Roberts--Yaida, Section~2.1, the text after (2.6) on the parameters $\theta$}
 \texttt{MLPShape} stores the typed nonempty architecture without values.  Its dependent type
 \texttt{Params} is the nested product of all weight and bias arrays.  Consequently the source's
 $f(x;\theta)$ is literally \texttt{MLPShape.eval S sigma theta x}, and
@@ -1598,6 +1661,7 @@ NeuralNetwork.MLP.paramCountFromWidths,
 NeuralNetwork.MLP.paramCount_eq_paramCountFromWidths,
 NeuralNetwork.MLPShape.paramCount, NeuralNetwork.MLPShape.depth,
 NeuralNetwork.MLPShape.widths, NeuralNetwork.exampleMLP45551}
+\litsource{Roberts--Yaida, (2.7)}
 Set
 \[
   \operatorname{paramCount}(L)=|J|+|J||I|
@@ -1625,6 +1689,7 @@ arbitrary width profiles, for which the exact adjacent-width products are the co
 \uses{def:renorm:mlp}
 \lean{NeuralNetwork.Dataset, NeuralNetwork.MLP.evalBatch,
 NeuralNetwork.MLP.evalBatch_apply}
+\litsource{Roberts--Yaida, (2.2) for the data and (2.23) for the outputs}
 For a finite sample type $A$ and data $D:A\to(I\to\mathbb R)$, define
 \[
   \operatorname{evalBatch}(N,D)(a)=\operatorname{eval}(N,D(a)).
@@ -1644,6 +1709,7 @@ indexed simultaneously by neuron $i$ and sample $\alpha$.
 \uses{def:renorm:denseLayer}
 \lean{NeuralNetwork.DenseLayer.preactivation_eq_of_row_eq,
 NeuralNetwork.DenseLayer.preactivation_zero_eq}
+\litsource{Compare Roberts--Yaida, Section~2.3, the paragraph on the initialization $b_i=W_{ij}=0$}
 If two output neurons have equal weight rows and equal biases, their preactivations agree on every
 input.  In particular, all output coordinates of a zero-initialized layer agree.  This is the exact
 local algebraic content of the source's symmetry observation; the global trace collapse and
@@ -1668,6 +1734,7 @@ NeuralNetwork.Conv2DLayer.preactivation_ofOffsetTiedDense,
 NeuralNetwork.Conv2DLayer.toLocalDenseLayer,
 NeuralNetwork.Conv2DLayer.preactivation_eq_toLocalDenseLayer,
 NeuralNetwork.Conv2DLayer.paramCount}
+\litsource{Roberts--Yaida, (2.8), with weights that depend on the offset; the source writes $W_{ij}$ without offset indices}
 For channel types $I,J$, integer spatial coordinates, and a radius-$k$ window, define
 \[
  z_{o,c,d}=b_o+\sum_{i:I}\sum_{u,v}
@@ -1694,6 +1761,7 @@ local windows, shared weights, and weight tying.
 \uses{def:renorm:conv2d}
 \lean{NeuralNetwork.Conv2DLayer.shift,
 NeuralNetwork.Conv2DLayer.preactivation_shift}
+\litsource{Compare Roberts--Yaida, Section~2.1, the text after (2.8), where translational invariance is mentioned}
 Convolution commutes with every spatial shift.  This is equivariance, not invariance; the source's
 phrase ``translational invariance'' requires an invariant readout such as global pooling.
 
@@ -1716,6 +1784,7 @@ invariant readout.
 \begin{definition}[Measurable parameterized model]
 \label{def:renorm:paramModel}
 \lean{NeuralNetwork.ParamModel}
+\litsource{Compare Roberts--Yaida, Section~2.1, the family $f(x;\theta)$; measurability is added here}
 A parameterized model from $X$ to $Y$ with parameter space $\Theta$ consists of
 $F:\Theta\to X\to Y$ together with measurability of
 $(\theta,x)\mapsto F(\theta,x)$.  The structure is deliberately architecture-agnostic: dense
@@ -1740,6 +1809,7 @@ NeuralNetwork.ParamModel.outputLaw,
 NeuralNetwork.ParamModel.instIsProbabilityMeasureOutputLaw,
 NeuralNetwork.MLPShape.outputLaw_eq_map_eval,
 NeuralNetwork.MLPShape.outputLaw_gaussianInit_eq_map}
+\litsource{Roberts--Yaida, (2.24) with (2.35)}
 For finite $A$, dataset $D:A\to X$, and parameter measure $\mu$, define
 \[
   \operatorname{outputLaw}(F,D,\mu)
@@ -1758,6 +1828,7 @@ Dirac form is \texttt{eq:gigantic-beast-that-we-tame-with-Dirac}.
 \label{lem:renorm:integralOutputLaw}
 \uses{def:renorm:outputLaw}
 \lean{NeuralNetwork.ParamModel.integral_outputLaw}
+\litsource{Compare Roberts--Yaida, (2.24); the formula for observables is auxiliary}
 For a Banach-valued observable $G$ satisfying the usual strong-measurability and integrability
 hypotheses,
 \[
@@ -1779,6 +1850,7 @@ pushforward formula.
 NeuralNetwork.ParamModel.parameterOutputKernel,
 NeuralNetwork.ParamModel.parameterOutputKernel_comp_eq_outputLaw,
 NeuralNetwork.ParamModel.deterministicOutputKernel_apply}
+\litsource{Roberts--Yaida, Section~2.3, the deterministic conditional law in (2.33)--(2.35)}
 For fixed parameters $\theta$, the conditional output kernel is
 \[
   \texttt{Kernel.deterministic}\bigl(D\mapsto F(\theta,D)\bigr).
@@ -1802,6 +1874,7 @@ It formalizes the conditional deterministic factors in
 \label{lem:renorm:diracMoments}
 \lean{MeasureTheory.integral_dirac, ProbabilityTheory.variance_dirac,
 MeasureTheory.Measure.dirac_apply_of_mem}
+\litsource{Roberts--Yaida, (2.25)--(2.28)}
 For every $s\in\mathbb R$,
 \[
   \int f\,d\delta_s=f(s),\qquad
@@ -1824,6 +1897,7 @@ distributions and the Dirac delta function'', equations \texttt{eq:dirac-mean},
 \lean{NeuralNetwork.SelfAveragingAt,
 NeuralNetwork.selfAveragingAt_dirac,
 NeuralNetwork.selfAveragingAt_iff_eq_dirac}
+\litsource{Roberts--Yaida, footnote~11 and (2.28); the restriction to bounded continuous functions is added here}
 For a probability measure $\mu$ on $\mathbb R$, the identity
 $\int f\,d\mu=f(s)$ for every bounded continuous $f$ holds if and only if
 $\mu=\delta_s$.  Bounded continuous observables are integrable under every probability law and
@@ -1839,6 +1913,7 @@ attached to \texttt{eq:dirac-delta-normalization} and the defining property
 \begin{lemma}[Characteristic function of a deterministic law]
 \label{lem:renorm:charFunDirac}
 \lean{NeuralNetwork.charFun_dirac}
+\litsource{Compare Roberts--Yaida, (2.32), which is the inverse Fourier transform in formal notation}
 The characteristic function of $\delta_s$ is $t\mapsto e^{its}$.  This is the rigorous replacement
 in the initial library for the source's formal Fourier integral representation of $\delta$.
 
@@ -1856,6 +1931,7 @@ NeuralNetwork.diracProbabilityMeasure,
 NeuralNetwork.tendsto_gaussianProbabilityMeasure_zero_variance,
 NeuralNetwork.gaussianPDFReal_eq_regularizedFourierIntegral,
 NeuralNetwork.not_integrable_dirac_fourierKernel}
+\litsource{Roberts--Yaida, (2.30)--(2.32), as a statement on weak convergence}
 The laws $\mathcal N(s,K)$ converge weakly to $\delta_s$ as $K\to0$ in $\mathbb R_{\ge0}$.
 For $K>0$, the regularized Fourier integral is an ordinary Gaussian integral and equals the
 Gaussian density.  At $K=0$, the bare complex exponential has norm one and is not Lebesgue
@@ -1873,6 +1949,7 @@ the source warning that the Gaussian limit is taken only after integration again
 \begin{definition}[Layer initialization hyperparameters]
 \label{def:renorm:initHyperparams}
 \lean{NeuralNetwork.InitHyperparams, NeuralNetwork.scaledWeightVariance}
+\litsource{Roberts--Yaida, (2.19) and (2.20)}
 For a layer with input index type $I$, store nonnegative real variances
 $C_b,C_W\in\mathbb R_{\ge0}$.  The variance of every weight is $C_W/|I|$ and the variance of every
 bias is $C_b$.  The implementation leaves NNReal division total at $|I|=0$ (where it returns zero),
@@ -1900,6 +1977,7 @@ defining layer-dependent initialization hyperparameters.
 \uses{def:renorm:denseLayer, def:renorm:initHyperparams}
 \lean{NeuralNetwork.gaussianWeightLaw, NeuralNetwork.gaussianBiasLaw,
 NeuralNetwork.layerGaussianInit}
+\litsource{Roberts--Yaida, (2.21) and (2.22), with independence from (2.19) and (2.20)}
 For finite $I,J$, define the bias law by
 \[
   \bigotimes_{j:J}\mathcal N(0,C_b)
@@ -1936,6 +2014,7 @@ NeuralNetwork.integral_weight_layerGaussianInit,
 NeuralNetwork.covariance_bias_layerGaussianInit,
 NeuralNetwork.covariance_weight_layerGaussianInit,
 NeuralNetwork.covariance_weight_bias_layerGaussianInit}
+\litsource{Roberts--Yaida, (2.19) and (2.20) and the sentence after them}
 Every bias coordinate has law $\mathcal N(0,C_b)$, every weight coordinate has law
 $\mathcal N(0,C_W/|I|)$, all coordinates within each family are independent, and the bias and weight
 families are independent.  Consequently their means, variances, and off-diagonal covariances are
@@ -1955,6 +2034,7 @@ NeuralNetwork.map_weight_layerGaussianInit_eq_withDensity,
 NeuralNetwork.gaussianPDFReal_bias_eq,
 NeuralNetwork.gaussianPDFReal_weight_eq,
 NeuralNetwork.gaussianPDFReal_weight_eq_source}
+\litsource{Roberts--Yaida, (2.21) and (2.22)}
 When the relevant variance is nonzero, each marginal law is Lebesgue measure weighted by Mathlib's
 normalized \texttt{gaussianPDF}.  Expanding it gives exactly the source's bias density and the
 fan-in form
@@ -1982,6 +2062,7 @@ coordinate lemma once; do not repeat product-measure calculations for weights, b
 \label{lem:renorm:initProbability}
 \uses{def:renorm:layerGaussianInit}
 \lean{NeuralNetwork.isProbabilityMeasure_layerGaussianInit}
+\litsource{No source found for this form; auxiliary for Definition~\ref{def:renorm:layerGaussianInit}}
 The Gaussian layer initialization is a probability measure, including when either variance is
 zero.  A separate density theorem may assume $C_b>0$ and $C_W>0$.
 
@@ -2000,6 +2081,7 @@ NeuralNetwork.MLPShape.gaussianInit,
 NeuralNetwork.MLPShape.Coordinate,
 NeuralNetwork.MLPShape.coordinate,
 NeuralNetwork.MLPShape.coordinateVariance}
+\litsource{Roberts--Yaida, the density $p(\theta)$ in (2.24), with (2.21) and (2.22) for each layer}
 For a fixed shape $S$, let $h$ contain one pair $(C_b^{(\ell)},C_W^{(\ell)})$ per affine layer.
 Define the law $p_S(d\theta)$ on \texttt{S.Params} recursively by
 \[
@@ -2026,6 +2108,7 @@ lem:renorm:initProbability}
 \lean{NeuralNetwork.MLPShape.isProbabilityMeasure_gaussianInit,
 NeuralNetwork.MLPShape.map_coordinate_gaussianInit,
 NeuralNetwork.MLPShape.iIndepFun_coordinate_gaussianInit}
+\litsource{Roberts--Yaida, (2.19)--(2.22) and the sentence after (2.20)}
 The law $p_S$ is a probability measure.  Every scalar coordinate has centered Gaussian law with
 the variance prescribed for its layer and coordinate kind, and the family indexed by
 \texttt{S.Coordinate} is jointly independent.  This is stronger and more precise than merely listing
@@ -2051,6 +2134,7 @@ Define the covariance matrix
 \begin{definition}[Layer covariance]
 \label{def:renorm:layerCovariance}
 \lean{NeuralNetwork.layerCovariance}
+\litsource{Roberts--Yaida, (4.8) for the first layer and (4.70) for a deeper layer}
 Equation~\eqref{eq:renorm:layerCovariance} defines a matrix on the sample index type.  For a deeper
 layer, replace $s(a)_i$ by $\sigma(z_i(a))$; the same definition is reused.
 
@@ -2066,6 +2150,7 @@ Chapter~2; this is the reusable covariance extracted from those equations.
 \label{lem:renorm:layerCovariancePSD}
 \uses{def:renorm:layerCovariance}
 \lean{NeuralNetwork.layerCovariance_posSemidef}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:renorm:gaussianLayerLaw}}
 For nonnegative $C_b,C_W$, $K_s$ is symmetric and positive semidefinite.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
@@ -2094,6 +2179,7 @@ lem:renorm:layerCovariancePSD, lem:renorm:initCoordinates}
 NeuralNetwork.measurable_batchPreactivation,
 NeuralNetwork.batchToEuclidean,
 NeuralNetwork.map_evalBatch_layerGaussianInit}
+\litsource{Roberts--Yaida, (2.33) with (4.13), (4.14) and (4.23)}
 Push forward the Gaussian layer-parameter law through batched preactivation on $s$.  After the
 single named equivalence from raw batches to
 $J\to\texttt{EuclideanSpace }\mathbb R\ A$, the result is
@@ -2127,6 +2213,7 @@ NeuralNetwork.batchActivate, NeuralNetwork.measurable_batchActivate,
 NeuralNetwork.batchActivationKernel,
 NeuralNetwork.batchActivationKernel_apply,
 NeuralNetwork.randomLayerKernel, NeuralNetwork.randomLayerKernel_apply}
+\litsource{Roberts--Yaida, (2.34), as a Markov kernel}
 Given a parameter measure $\nu$ and a jointly measurable layer evaluator $F$, define the kernel
 \[
   x\longmapsto \nu.\operatorname{map}(\theta\mapsto F(\theta,x)).
@@ -2152,6 +2239,7 @@ NeuralNetwork.MLPEnsemble.widths,
 NeuralNetwork.MLPEnsemble.outputKernel_output,
 NeuralNetwork.MLPEnsemble.outputKernel_hidden,
 NeuralNetwork.MLPEnsemble.outputKernel_apply_eq_outputLaw}
+\litsource{Compare Roberts--Yaida, (2.33)--(2.35), and (4.67) and (4.68) for the composition of two layers}
 For independently initialized layers, the conditional law of the next preactivation given the
 current activity is \texttt{randomLayerKernel}.  Composing these kernels, with pointwise activation
 between consecutive affine layers, gives the induced law of the final MLP output.  For every input
@@ -2181,6 +2269,7 @@ NeuralNetwork.MLP.hiddenTrace, NeuralNetwork.MLP.hiddenLayerTrace,
 NeuralNetwork.MLP.evalWithLayerTrace, NeuralNetwork.MLP.hiddenLayerTrace_length,
 NeuralNetwork.MLPShape.hiddenTrace, NeuralNetwork.MLPShape.hiddenLayerTrace,
 NeuralNetwork.MLPShape.evalWithLayerTrace}
+\litsource{Roberts--Yaida, (2.5), the preactivations $z^{(\ell)}$ of all layers}
 For each hidden layer of width $k$, record the dependent pair
 \[
   \bigl(k,(z^{(\ell)},x^{(\ell)})\bigr),\qquad
@@ -2206,6 +2295,7 @@ NeuralNetwork.ParamModel.EmbedsInto,
 NeuralNetwork.ParamModel.EmbedsInto.realizes,
 NeuralNetwork.ParamModel.EmbedsInto.approximatesOn,
 NeuralNetwork.SupervisedProblem}
+\litsource{Compare Roberts--Yaida, Section~2.1, the target function and its approximation by $f(x;\theta)$; no numbered statement}
 For $F:\Theta\to X\to Y$, define its represented function class as
 $\{F(\theta,\cdot):\theta\in\Theta\}$.  A target $f:X\to Y$ is realized when it belongs to that
 class.  On a set $S\subseteq X$ in a pseudometric output space, $F$ approximates $f$ to tolerance
@@ -2229,6 +2319,7 @@ $f(\mathord\cdot;\theta)$, approximation relation, and discussion of selecting p
 NeuralNetwork.UpdateRule, NeuralNetwork.UpdateRule.trajectory,
 NeuralNetwork.UpdateRule.NonincreasingFor,
 NeuralNetwork.UpdateRule.NonincreasingFor.trajectory}
+\litsource{Compare Roberts--Yaida, Section~2.1, the text on learning algorithms; empirical risk and update rule are not defined there}
 A supervised problem stores a target and pointwise loss.  On a finite dataset $D:A\to X$, define
 the empirical risk by
 \[
@@ -2258,6 +2349,7 @@ NeuralNetwork.DenseLayer.preactivation_permuteInput,
 NeuralNetwork.MLP.permuteInput, NeuralNetwork.MLP.eval_permuteInput,
 NeuralNetwork.MLP.relabelFirstHidden,
 NeuralNetwork.MLP.eval_relabelFirstHidden}
+\litsource{Compare Roberts--Yaida, Section~2.3, the permutation symmetry of the neurons of a hidden layer; the statement on the represented function is not given there}
 Let $\pi$ permute the neurons in any hidden layer.  Permute the output rows and biases of that layer
 by $\pi$, and permute the input columns of the following subnetwork by the inverse change of
 coordinates.  The resulting MLP evaluates to exactly the same function.  Applying this local
@@ -2282,6 +2374,7 @@ NeuralNetwork.DenseLayer.preactivation_eq_collapseInputToOne,
 NeuralNetwork.MLP.HiddenLayersIdentical,
 NeuralNetwork.MLP.TraceCollapsed, NeuralNetwork.MLP.zeroLike,
 NeuralNetwork.MLP.zeroLike_traceCollapsed}
+\litsource{Compare Roberts--Yaida, Section~2.3, the paragraph on the initialization $b_i=W_{ij}=0$; the factorization is a precise form of this remark}
 If every hidden layer has identical rows and biases, every hidden representation has equal
 coordinates.  This holds in particular for \texttt{zeroLike}.  Moreover, whenever the input to a
 dense layer has equal coordinates, its preactivation is exactly that of a one-input layer whose
@@ -2300,6 +2393,7 @@ permutation-collapse discussion.
 \lean{NeuralNetwork.FixedBy, NeuralNetwork.EquivariantUpdate,
 NeuralNetwork.EquivariantUpdate.fixedBy,
 NeuralNetwork.EquivariantUpdate.trajectory_fixedBy}
+\litsource{Compare Roberts--Yaida, Section~2.3, the paragraph on the initialization $b_i=W_{ij}=0$; equivariance of the update is added here}
 For an action $g\cdot\theta$, call $T$ equivariant when
 $T(g\cdot\theta)=g\cdot T(\theta)$.  If $\theta_0$ is fixed by every $g$, every iterate
 $T^n(\theta_0)$ is fixed as well.  A concrete gradient method must separately prove that its loss
@@ -2319,6 +2413,7 @@ NeuralNetwork.Conv2DLayer.finitePreactivation,
 NeuralNetwork.Conv2DLayer.toGlobalDenseLayer,
 NeuralNetwork.Conv2DLayer.toGlobalDenseLayer_weight,
 NeuralNetwork.Conv2DLayer.toGlobalDenseLayer_weight_eq_zero_of_not_reachable}
+\litsource{Compare Roberts--Yaida, (2.8) and the text after it; the finite boundary condition is not in this source}
 A finite boundary convention is a map
 $B:P\times\mathbb Z\times\mathbb Z\to P$ resolving every offset in a finite spatial type $P$;
 periodic boundary conditions are supplied on
@@ -2336,6 +2431,7 @@ $q$, the coefficient is zero.
 \label{thm:renorm:globalConvolutionCorrect}
 \uses{def:renorm:globalConvolution}
 \lean{NeuralNetwork.Conv2DLayer.preactivation_toGlobalDenseLayer}
+\litsource{No source found for this form; follows from Definition~\ref{def:renorm:globalConvolution}}
 For every input and every output channel-position pair, preactivation by the constructed global
 dense layer equals finite convolution with boundary $B$.
 
@@ -2351,6 +2447,7 @@ surviving indicator at $q=B(p,u,v)$.  Offset collisions remain separate summands
 \lean{NeuralNetwork.Conv2DLayer.unrestrictedGlobalDenseParamCount,
 NeuralNetwork.Conv2DLayer.toGlobalDenseLayer_paramCount,
 NeuralNetwork.Conv2DLayer.paramCount_le_unrestrictedGlobalDense}
+\litsource{Compare Roberts--Yaida, Section~2.1, the text after (2.8) on weight tying; the count is not given there}
 The unrestricted global layer has
 $|J||P|\,|I||P|+|J||P|$ scalar parameters.  Convolution has
 $|J||I|(2k+1)^2+|J|$ independent parameters.  If
@@ -2369,6 +2466,7 @@ with an unrestricted dense layer.
 NeuralNetwork.IIDScalarInitialization.normalizedPreactivation,
 NeuralNetwork.IIDScalarInitialization.weightedPreactivation,
 NeuralNetwork.IIDScalarInitialization.IsNonGaussian}
+\litsource{Compare Roberts--Yaida, footnote~9 of Section~2.3}
 An i.i.d. scalar initialization consists of mutually independent, identically distributed random
 weights $X_i$ with $\mathbb E X_0=0$, $\mathbb E X_0^2=1$, and $X_0\in L^2$.  Define
 \[
@@ -2389,6 +2487,7 @@ requires a Gaussian, deterministic, or separately vanishing bias hypothesis.
 NeuralNetwork.IIDScalarInitialization.IsNonGaussian.tendstoInDistribution_normalizedPreactivation,
 NeuralNetwork.IIDScalarInitialization.same_limit_of_matching_first_two_moments,
 NeuralNetwork.IIDScalarInitialization.tendstoInDistribution_weightedPreactivation}
+\litsource{Roberts--Yaida, footnote~9 of Section~2.3, the reference to the central limit theorem; the case of general coefficients is added here}
 $Z_n$ converges in distribution to $\mathcal N(0,1)$.  Gaussianity of the individual weights is not
 a hypothesis.  Consequently two i.i.d. initializations with matching centered unit second moments
 have the same wide-width limit.  For deterministic width-dependent coefficients, variance
@@ -2407,6 +2506,7 @@ to compare Gaussian and non-Gaussian initialization.
 \lean{NeuralNetwork.IIDScalarInitialization.berryEsseen_normalizedPreactivation,
 NeuralNetwork.IIDScalarInitialization.fourthMoment_normalizedPreactivation,
 NeuralNetwork.IIDScalarInitialization.fourthMoment_difference_eq_div_width}
+\litsource{Compare Roberts--Yaida, footnote~9 of Section~2.3, the rate $1/\text{width}$; the Berry--Esseen bound is a classical theorem and is not in this source}
 If $\rho=\mathbb E|X_0|^3<\infty$, the Kolmogorov/CDF error obeys a Berry--Esseen bound
 $C\rho/\sqrt n$.  If $X_0\in L^4$, then
 \[
@@ -2417,6 +2517,16 @@ difference of their fourth input moments divided by $n$.  The first statement re
 $O(1/n)$ distributional reading; the second makes the source's heuristic rigorous for a selected
 moment under the necessary stronger assumption.
 \end{theorem}
+
+\begin{remark}[Lean status of this chapter]\label{rem:renorm:lean-status}
+  A text search shows \texttt{sorry} in two Lean files of this chapter. All statements in this list appear to be correct.
+  \begin{itemize}
+    \item \texttt{EvenAction.connectedCorrelatorHierarchy} and \texttt{EvenAction.nearlyGaussian} (Theorem~\ref{thm:renorm:connectedCorrelatorHierarchy}) are open. The first uses a private lemma, the linked cluster bound, whose proof is \texttt{sorry}.
+    \item The formula for the sixth cumulant is open, see Remark~\ref{rem:renorm:six-point-lean}.
+    \item \texttt{tendstoInDistribution\_weightedPreactivation} (Theorem~\ref{thm:renorm:initUniversality}) is open. The case of equal coefficients is proved.
+    \item \texttt{berryEsseen\_normalizedPreactivation} and \texttt{fourthMoment\_normalizedPreactivation} (Theorem~\ref{thm:renorm:initUniversalityRates}) are open.
+  \end{itemize}
+\end{remark}
 
 \subsection{Chapter~2 implementation phases and acceptance criteria}
 
@@ -2706,9 +2816,8 @@ probability imports, and the transform is tested on sets of cardinality $0,1,2,4
 The definition and theorem-statement skeleton is complete.  The module has no probability imports,
 and \texttt{Optimization/Renormalization/FinpartitionTest.lean} verifies the Bell counts
 $1,1,2,15$ in
-cardinalities $0,1,2,4$.  Phase~1 is not yet proof-complete: the structural, pairing, bind, and
-M\"obius-inversion declarations are explicitly marked with \texttt{sorry}, each accompanied by an
-informal proof and source as required by the project policy.
+cardinalities $0,1,2,4$.  At this date the structural, pairing, bind, and M\"obius-inversion
+proofs were open.  They are now complete: \texttt{Finpartition.lean} contains no \texttt{sorry}.
 
 \subsection*{Phase 2: moments and cumulants}
 Implement Definitions~\ref{def:renorm:jointMoment} and \ref{def:renorm:jointCumulant}, low-order
@@ -2720,8 +2829,8 @@ shown above and no hand-enumerated partition proof.
 The definition and theorem-statement skeleton is complete in \texttt{Basic.lean} and
 \texttt{Cumulant.lean}.  It includes block and joint moments, block and joint cumulants, the general
 moment--cumulant theorem, exact first, second, and centered fourth formulas, permutation symmetry,
-additivity, homogeneity, independent splitting, and the analytic CGF bridge.  All files elaborate;
-the deferred proofs are marked with documented \texttt{sorry}s, so Phase~2 is not proof-complete.
+additivity, homogeneity, independent splitting, and the analytic CGF bridge.  The proofs were open
+at this date and are now complete: neither file contains a \texttt{sorry}.
 
 \subsection*{Phase 3: Gaussian API}
 Prove scalar moments, the pairing recurrence, coordinate-free Wick, the multivariate-coordinate
@@ -2733,7 +2842,7 @@ The definition and theorem-statement skeleton is complete in \texttt{Gaussian.le
 canonical unordered pair weight and Wick sum and states the pairing recurrence, scalar moments,
 coordinate-free Wick theorem, multivariate-coordinate corollary, and Gaussian cumulant-vanishing
 theorems.  The sixth-moment theorem is already a one-line application of the general Wick theorem.
-The general proofs remain documented \texttt{sorry}s, so Phase~3 is not proof-complete.
+The general proofs were open at this date and are now complete.
 
 \subsection*{Phase 4: perturbation API}
 Implement the exact tilted-expectation wrapper, right derivative, and quadratic remainder.
@@ -2747,8 +2856,8 @@ defines exponential deformation, the relative partition function, an explicit
 covariance.  The exact tilted-integral wrapper is proved directly from Mathlib.  The right
 derivative and numerator, denominator, and normalized quadratic-remainder statements are present;
 each asymptotic conclusion displays \texttt{nhdsWithin 0 (Set.Ici 0)}, and probability promotion
-requires an explicit normalizability proof.  The analytic proofs remain documented
-\texttt{sorry}s, so Phase~4 is not proof-complete.
+requires an explicit normalizability proof.  The analytic proofs were open at this date and are
+now complete.
 
 \subsection*{Phase 5: quartic specialization}
 Implement symmetric couplings and prove the partition, two-point, and connected four-point
@@ -2764,8 +2873,9 @@ potential to Wick sums; the low-order statements record the $3$- and $12$-elemen
 multiplicities without hand-enumerating pairings.  The partition, two-point, and connected
 four-point response theorems all display the right-neighborhood filter.  Their hypotheses expose
 normalizability and the precise second-moment integrability obligations, with the strongest final
-theorem also stating nonnegativity explicitly.  The orbit and analytic proofs remain documented
-\texttt{sorry}s, so Phase~5 is not proof-complete.
+theorem also stating nonnegativity explicitly.  The orbit and analytic proofs were open at this
+date and are now complete.  The proofs that are still open are listed in
+Remark~\ref{rem:renorm:lean-status}.
 
 \subsection*{Phase 6: refactor and integration}
 Add the umbrella import to \texttt{LeanMachineLearning.lean}; migrate only genuinely generic NTK
@@ -2786,9 +2896,10 @@ ground-truth verification)} and \textbf{Rules 13--14 (do not trust stale or trun
 the ground truth is the actual source at and after line 958 and the actual blueprint contents, not
 the filename or an earlier partial read.
 
-Second, \texttt{Approximation/Basic.lean} states
+Second, \texttt{Approximation/Basic.lean} stated
 \texttt{thresholdActivation\_sigmoidal}, but \texttt{Sigmoidal} contains a continuity field and the
-threshold function is discontinuous at zero.  Its proof is currently hidden by \texttt{sorry}.
+threshold function is discontinuous at zero.  Its proof was \texttt{sorry}.  The file now proves
+the negation, \texttt{thresholdActivation\_not\_sigmoidal}.
 This is not tactic friction; the proposition is false.  It violates \textbf{Rule 18 (Never
 Hallucinate Mathematical Bounds / No Goal Forcing)}, because a placeholder is being used to force
 an unprovable goal, and \textbf{Rule 1}, because unfolding the two definitions or testing continuity
@@ -2927,7 +3038,7 @@ formalization.
 
 This chapter is the implementation blueprint for the chapter ``Effective Theory of Deep Linear
 Networks at Initialization'' in \texttt{docs/Renormalization.md}, beginning at line~1536 and ending
-at the end of that file.  It deliberately builds on the preceding renormalization and neural-network
+at the end of that file.  This is Chapter~3 of Roberts--Yaida \cite{roberts2022principles}.  It deliberately builds on the preceding renormalization and neural-network
 infrastructure rather than introducing another representation of an MLP, Gaussian initialization,
 joint moment, cumulant, or induced law.
 
@@ -3096,6 +3207,7 @@ explicitly stated otherwise, $I$ and every width index type are nonempty.
 \begin{definition}[Normalized Gram matrix and normalized energy]
 \label{def:dln:normalizedGram}
 \lean{NeuralNetwork.normalizedGram, NeuralNetwork.normalizedEnergy}
+\litsource{Roberts--Yaida, (3.9) for the matrix, (3.19) and (3.31) for the energy}
 For a batch $x:A\to I\to\mathbb R$, define
 \[
  \operatorname{gram}(x)_{ab}
@@ -3118,6 +3230,7 @@ Equations \texttt{eq:deep-linear-normalized-inner-product-inputs} and
 \uses{def:dln:normalizedGram}
 \lean{NeuralNetwork.normalizedGram_symm, NeuralNetwork.normalizedGram_posSemidef,
 NeuralNetwork.normalizedGram_singleton, NeuralNetwork.normalizedEnergy_nonneg}
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:dln:layerCovarianceGram}}
 The normalized Gram matrix is symmetric and positive semidefinite, its diagonal entries are
 normalized energies, and normalized energy is nonnegative.  These proofs are finite-sum algebra;
 they should not pass through \texttt{EuclideanSpace}.
@@ -3127,6 +3240,7 @@ they should not pass through \texttt{EuclideanSpace}.
 \label{lem:dln:layerCovarianceGram}
 \uses{def:dln:normalizedGram}
 \lean{NeuralNetwork.layerCovariance_eq_bias_add_weight_mul_normalizedGram}
+\litsource{Roberts--Yaida, (4.8), and (3.10) for zero bias}
 For existing \texttt{InitHyperparams} $p$,
 \[
  \operatorname{layerCovariance}(p,x)_{ab}
@@ -3140,6 +3254,7 @@ reuse Lemma~\ref{lem:dln:normalizedGramAPI}.
 \begin{definition}[Bias-free critical family]
 \label{def:dln:hyperparams}
 \lean{NeuralNetwork.DeepLinear.hyperparams}
+\litsource{Roberts--Yaida, (3.4) and the zero biases of Section~3.1}
 For $C_W:\mathbb R_{\geq0}$, define
 \[
  \operatorname{hyperparams}(C_W)
@@ -3159,6 +3274,7 @@ zero-variance Gaussian bias is a Dirac mass at zero.
 \lean{NeuralNetwork.MLPShape.deepLinearEnsemble,
 NeuralNetwork.MLPShape.deepLinearOutputLaw,
 NeuralNetwork.MLPShape.deepLinearBatchLaw}
+\litsource{Roberts--Yaida, (3.1)--(3.5)}
 Recursively specialize an existing \texttt{MLPShape} by putting
 \texttt{DeepLinear.hyperparams $C_W$} at every layer and using
 \texttt{NeuralNetwork.linear 1}.  Define the single-input and finite-batch output laws through the
@@ -3169,6 +3285,7 @@ existing \texttt{ParamModel.outputLaw}; do not define them by an informal densit
 \label{lem:dln:kernelCompatibility}
 \uses{def:dln:ensemble}
 \lean{NeuralNetwork.MLPShape.deepLinearOutputKernel_apply}
+\litsource{No source found for this form; follows from Theorem~\ref{thm:renorm:deepKernelLaw}}
 The recursively composed layer kernel of the deep-linear ensemble equals the global pushforward of
 \texttt{MLPShape.gaussianInit}.  The proof is a specialization of
 \texttt{MLPEnsemble.outputKernel\_apply\_eq\_outputLaw}; no Fubini argument is repeated here.
@@ -3184,6 +3301,7 @@ $C_W Q_I(x)$.  All higher-moment calculations should descend from this statement
 \label{def:dln:momentFactors}
 \lean{NeuralNetwork.DeepLinear.gaussianEvenCoeff,
 NeuralNetwork.DeepLinear.widthMomentFactor}
+\litsource{Roberts--Yaida, (1.15) for $d_m$ and (3.46) for $c_{2m}(n)$}
 Define
 \[
  d_m=\frac{(2m)!}{2^m m!}=(2m-1)!!,
@@ -3201,6 +3319,7 @@ $0<n$.
 NeuralNetwork.DeepLinear.widthMomentFactor_one,
 NeuralNetwork.DeepLinear.widthMomentFactor_two,
 NeuralNetwork.DeepLinear.widthMomentFactor_three}
+\litsource{Roberts--Yaida, the factors in (3.24) and (3.42)}
 For positive $n$,
 \[
  c_0(n)=c_2(n)=1,\qquad
@@ -3214,6 +3333,7 @@ These are normalization lemmas used by every low-order corollary.
 \label{thm:dln:conditionalLayerLaw}
 \uses{def:dln:normalizedGram, def:dln:hyperparams}
 \lean{NeuralNetwork.DeepLinear.map_batchPreactivation}
+\litsource{Compare Roberts--Yaida, (3.10) and (3.35) for the first layer and (3.11) for the next one}
 For deterministic $x:A\to I\to\mathbb R$, the initialized preactivation batch, grouped by output
 neuron, has law
 \[
@@ -3233,6 +3353,7 @@ contractions in \texttt{eq:deep-linear-four-point-a}.
 \label{thm:dln:gaussianEnergyMoment}
 \uses{def:dln:normalizedGram, def:dln:momentFactors}
 \lean{NeuralNetwork.DeepLinear.integral_normalizedEnergy_pow_stdGaussian}
+\litsource{Compare Roberts--Yaida, (3.46), the combinatorial factor of the recursion; this moment is not stated separately there}
 If $g_1,\ldots,g_n$ are independent standard Gaussians and $n>0$, then
 \[
  \mathbb E\left[\left(\frac1n\sum_{j=1}^n g_j^2\right)^m\right]=c_{2m}(n).
@@ -3250,6 +3371,7 @@ $c_{2(m+1)}(n)=(1+2m/n)c_{2m}(n)$; it must not enumerate set partitions for each
 \label{thm:dln:energyStep}
 \uses{thm:dln:conditionalLayerLaw, thm:dln:gaussianEnergyMoment}
 \lean{NeuralNetwork.DeepLinear.integral_normalizedEnergy_pow_randomLayerKernel}
+\litsource{Compare Roberts--Yaida, (3.45), the recursion for the correlators; the form with a conditional expectation is not stated there}
 For an input vector $x:I\to\mathbb R$ and an output width $n=|J|>0$,
 \[
  \mathbb E\!\left[Q_J(z)^m\mid x\right]
@@ -3266,6 +3388,7 @@ law and scales a standard Gaussian; all integrability facts are explicit.
 \uses{def:dln:momentFactors}
 \lean{NeuralNetwork.DeepLinear.hiddenWidthCorrection,
 NeuralNetwork.DeepLinear.correlatorAmplitude}
+\litsource{Roberts--Yaida, (3.44) and (3.47)}
 For a list $w=[n_1,\ldots,n_{L-1}]$ of hidden widths before an observed output, define
 \[
  C_m(w)=\prod_{n\in w}c_{2m}(n),\qquad
@@ -3277,6 +3400,7 @@ Here $q=Q_{n_0}(x)$ for a single deterministic input.  The empty list gives the 
 \begin{definition}[Kronecker pairing tensor]
 \label{def:dln:pairingTensor}
 \lean{NeuralNetwork.DeepLinear.pairingTensor}
+\litsource{Roberts--Yaida, (3.44), the sum over pairings of Kronecker deltas}
 For output indices $a:\operatorname{Fin}(2m)\to J$, define
 \[
  \Delta(a)=\sum_{P\text{ pairing of }\operatorname{Fin}(2m)}
@@ -3290,6 +3414,7 @@ the existing pairing API and avoids a second notion of Wick contraction.
 \label{thm:dln:oddMoments}
 \uses{def:dln:ensemble}
 \lean{NeuralNetwork.DeepLinear.jointMoment_outputLaw_odd}
+\litsource{Roberts--Yaida, Section~3.1, (3.6) for the mean and the text on odd-point correlators}
 Every odd joint moment of a bias-free deep-linear output is zero.  The proof is by the conditional
 centered-Gaussian law (or parity invariance), not by expanding all weights.
 
@@ -3301,6 +3426,7 @@ The final paragraphs of Section \texttt{sec:DLN}.
 \label{thm:dln:evenMoments}
 \uses{thm:dln:energyStep, def:dln:amplitude, def:dln:pairingTensor}
 \lean{NeuralNetwork.DeepLinear.jointMoment_outputLaw_even}
+\litsource{Roberts--Yaida, (3.44)--(3.47)}
 Let all widths in $w$ be positive.  For a fixed input of normalized energy $q$ and output indices
 $a:\operatorname{Fin}(2m)\to J$,
 \[
@@ -3325,6 +3451,7 @@ existing shape or hidden-width list and contains no explicit six-point enumerati
 \label{cor:dln:scalarMoment}
 \uses{thm:dln:evenMoments}
 \lean{NeuralNetwork.DeepLinear.integral_coordinate_pow_outputLaw_even}
+\litsource{Follows from Roberts--Yaida, (3.44) and (3.47), for equal indices; not stated separately there}
 For any output coordinate $j$,
 \[
  \mathbb E\big[(z_j^{(L)})^{2m}\big]=d_mG_{2m}(C_W,q,w).
@@ -3337,6 +3464,7 @@ The proof reduces the all-equal Kronecker pairing tensor to the number of pairin
 \uses{thm:dln:conditionalLayerLaw, def:dln:ensemble}
 \lean{NeuralNetwork.DeepLinear.covariance_batchOutputLaw,
 NeuralNetwork.DeepLinear.integral_mul_batchOutputLaw}
+\litsource{Roberts--Yaida, (3.12)--(3.15)}
 For samples $a,b:A$ and output neurons $i,j$, the depth-$L$ batch law satisfies
 \[
  \mathbb E[z_i^{(L)}(x_a)z_j^{(L)}(x_b)]
@@ -3358,6 +3486,7 @@ using Mathlib's \texttt{covariance}.
 \lean{NeuralNetwork.DeepLinear.tendsto_covariance_of_weightVariance_lt_one,
 NeuralNetwork.DeepLinear.covariance_eq_of_weightVariance_eq_one,
 NeuralNetwork.DeepLinear.tendsto_covariance_atTop_of_one_lt_weightVariance}
+\litsource{Roberts--Yaida, Section~3.2, the discussion of (3.15) in the three cases $C_W<1$, $C_W=1$, $C_W>1$}
 For $q\geq0$:
 \begin{enumerate}
   \item if $0\leq C_W<1$, then $C_W^Lq\to0$;
@@ -3371,6 +3500,7 @@ For a signed nonzero off-diagonal covariance, the corresponding absolute value t
 \label{cor:dln:firstLayerGaussian}
 \uses{thm:dln:conditionalLayerLaw}
 \lean{NeuralNetwork.DeepLinear.firstLayerOutputLaw_eq_pi_gaussianReal}
+\litsource{Roberts--Yaida, (3.34) and (3.35)}
 For a single input, the first-layer output law is the finite product
 $\bigotimes_j\mathcal N(0,C_Wq)$.  This is equality of measures, stronger than equality of all
 moments.
@@ -3385,6 +3515,7 @@ $G_2=C_W^\ell q$.
 \label{cor:dln:fourPoint}
 \uses{thm:dln:evenMoments, lem:dln:smallFactors}
 \lean{NeuralNetwork.DeepLinear.fourPointAmplitude_eq}
+\litsource{Roberts--Yaida, (3.24)--(3.26)}
 \[
  G_4=C_2(w)G_2^2
    =\left[\prod_{n\in w}\left(1+\frac2n\right)\right]G_2^2.
@@ -3397,6 +3528,7 @@ $G_4^{(\ell+1)}=C_W^2(1+2/n_\ell)G_4^{(\ell)}$.
 \label{cor:dln:connectedFour}
 \uses{cor:dln:fourPoint}
 \lean{NeuralNetwork.DeepLinear.jointCumulant_four_outputLaw}
+\litsource{Roberts--Yaida, (3.28) and (3.29)}
 The connected four-point correlator is the three-pairing Kronecker tensor multiplied by
 \[
  \big(C_2(w)-1\big)G_2^2.
@@ -3409,6 +3541,7 @@ partition lattice.
 \label{cor:dln:squareCovariance}
 \uses{cor:dln:connectedFour}
 \lean{NeuralNetwork.DeepLinear.covariance_sq_coordinates}
+\litsource{Roberts--Yaida, (3.30)}
 If $j\neq k$, then
 \[
  \operatorname{Cov}\big((z_j^{(\ell)})^2,(z_k^{(\ell)})^2\big)
@@ -3421,6 +3554,7 @@ This is the formal content of \texttt{eq:deep-linear-scale}.
 \label{thm:dln:energyVariance}
 \uses{thm:dln:energyStep, cor:dln:fourPoint}
 \lean{NeuralNetwork.DeepLinear.variance_normalizedEnergy}
+\litsource{Roberts--Yaida, (3.33), with the product of (3.25) inserted}
 If the observed layer also has width $n_\ell>0$, then
 \[
  \operatorname{Var}\big(Q_{n_\ell}(z^{(\ell)})\big)
@@ -3434,6 +3568,7 @@ from the $m=1,2$ energy moments and \texttt{variance\_eq\_sub}.
 \label{cor:dln:equalWidthVariance}
 \uses{thm:dln:energyVariance}
 \lean{NeuralNetwork.DeepLinear.variance_normalizedEnergy_equalWidth}
+\litsource{Roberts--Yaida, (3.33), for equal widths}
 For $n_1=\cdots=n_\ell=n$,
 \[
  \operatorname{Var}(Q)=\left[\left(1+\frac2n\right)^\ell-1\right]G_2^2.
@@ -3447,6 +3582,7 @@ The leading $2\ell/n$ term is proved later with a filter and fixed $\ell$.
 \label{cor:dln:sixPoint}
 \uses{thm:dln:evenMoments, lem:dln:smallFactors}
 \lean{NeuralNetwork.DeepLinear.sixPointAmplitude_eq}
+\litsource{Roberts--Yaida, (3.42) and (3.43)}
 \[
  G_6=C_3(w)G_2^3
  =\left[\prod_{n\in w}\left(1+\frac2n\right)
@@ -3460,6 +3596,7 @@ $G_6^{(\ell+1)}=C_W^3(1+6/n_\ell+8/n_\ell^2)G_6^{(\ell)}$.
 \label{cor:dln:connectedSix}
 \uses{cor:dln:fourPoint, cor:dln:sixPoint}
 \lean{NeuralNetwork.DeepLinear.sixthCumulantAmplitude_eq}
+\litsource{Roberts--Yaida, (3.57), before the double-scaling limit is taken}
 The coefficient of the sixth connected Kronecker tensor is
 \[
  \big(C_3(w)-3C_2(w)+2\big)G_2^3.
@@ -3473,6 +3610,7 @@ cumulant.
 \label{thm:dln:generalRecursion}
 \uses{thm:dln:evenMoments}
 \lean{NeuralNetwork.DeepLinear.correlatorAmplitude_append}
+\litsource{Roberts--Yaida, (3.45)}
 Appending a hidden layer of width $n$ gives
 \[
  G_{2m}^{(\ell+1)}=C_W^m c_{2m}(n)G_{2m}^{(\ell)}.
@@ -3489,6 +3627,7 @@ networks.  They are the main reusable API contribution of this chapter.
 \begin{lemma}[First-order expansion of a finite product]
 \label{lem:dln:finiteProductExpansion}
 \lean{Asymptotics.finset_prod_one_add_inv_sub}
+\litsource{No source found for this form; auxiliary for Lemma~\ref{lem:dln:fixedDepthExpansion}}
 For a finite family $a_i\in\mathbb R$,
 \[
  \prod_i\left(1+\frac{a_i}{n}\right)
@@ -3510,6 +3649,7 @@ $1+a/n$ follows from $1/n\to0$.
 \label{lem:dln:widthFactorExpansion}
 \uses{def:dln:momentFactors, lem:dln:finiteProductExpansion}
 \lean{NeuralNetwork.DeepLinear.widthMomentFactor_sub_linear_isBigO}
+\litsource{Roberts--Yaida, (3.53)}
 For fixed $m$,
 \[
  c_{2m}(n)=1+\frac{m(m-1)}n+O(n^{-2}).
@@ -3521,6 +3661,7 @@ The coefficient follows from $\sum_{s<m}2s=m(m-1)$.
 \label{lem:dln:fixedDepthExpansion}
 \uses{lem:dln:widthFactorExpansion}
 \lean{NeuralNetwork.DeepLinear.equalWidthCorrection_sub_linear_isBigO}
+\litsource{Compare Roberts--Yaida, (3.28) for $m=2$ and (3.33) for the variance; general $m$ follows from (3.53)}
 For fixed $m$ and $L\geq1$,
 \[
  c_{2m}(n)^{L-1}
@@ -3534,6 +3675,7 @@ $\operatorname{Var}(Q)=2LG_2^2/n+O(n^{-2})$.
 \label{lem:dln:expRemainders}
 \lean{NeuralNetwork.DeepLinear.exp_two_sub_linear_isBigO,
 NeuralNetwork.DeepLinear.exp_six_sub_three_exp_two_add_two_isBigO}
+\litsource{No source found for this form; auxiliary for Corollary~\ref{cor:dln:doubleScaledCumulants}}
 At $r\to0$,
 \[
  e^{2r}-1=2r+O(r^2),\qquad
@@ -3549,6 +3691,7 @@ algebra.  Do not introduce a custom Taylor theorem.
 \label{thm:dln:fixedDepthLimit}
 \uses{thm:dln:evenMoments, lem:dln:widthFactorExpansion}
 \lean{NeuralNetwork.DeepLinear.tendsto_equalWidth_correlatorAmplitude}
+\litsource{Roberts--Yaida, (3.48) and (3.49)}
 For fixed $m,L$ and fixed two-point amplitude $G_2$,
 \[
  \lim_{n\to\infty}G_{2m}^{(L)}=G_2^m.
@@ -3561,6 +3704,7 @@ itself claim convergence of measures.
 \label{thm:dln:weakGaussianLimit}
 \uses{def:dln:ensemble, thm:dln:energyStep}
 \lean{NeuralNetwork.DeepLinear.tendsto_outputLaw_fixedDepth_atTop}
+\litsource{Compare Roberts--Yaida, the sentence after (3.49), where the Gaussian limit is asserted; the convergence of laws is not proved there}
 Fix positive input and output dimensions, depth $L$, input $x$, and $C_W$.  Let every hidden width
 equal $n$.  As $n\to\infty$, the single-input output probability measure converges weakly to
 \[
@@ -3583,6 +3727,7 @@ substitute.
 \label{thm:dln:fixedWidthDivergence}
 \uses{def:dln:momentFactors, thm:dln:evenMoments}
 \lean{NeuralNetwork.DeepLinear.tendsto_correlatorAmplitude_fixedWidth_atTop}
+\litsource{Roberts--Yaida, (3.50)}
 Assume $m\geq2$, $n>0$, $q>0$, and criticality $C_W=1$.  Then
 \[
  c_{2m}(n)^{L-1}q^m\longrightarrow+\infty
@@ -3596,6 +3741,7 @@ $\mathbb R_{\geq0}\cup\{\infty\}$), not as a real-valued limit equal to infinity
 \label{cor:dln:noncommuting}
 \uses{thm:dln:fixedDepthLimit, thm:dln:fixedWidthDivergence}
 \lean{NeuralNetwork.DeepLinear.width_depth_limits_do_not_commute}
+\litsource{Roberts--Yaida, (3.51)}
 For $m\geq2$ and positive critical input energy, taking width to infinity at fixed depth gives the
 finite Gaussian amplitude, whereas taking depth to infinity at fixed width diverges.  The theorem
 records these as two real filter statements: convergence to a finite \texttt{nhds} limit and
@@ -3606,6 +3752,7 @@ divergence via \texttt{atTop}.  No unimplemented extended-real iterated-limit eq
 \label{thm:dln:doubleScaling}
 \uses{lem:dln:widthFactorExpansion}
 \lean{NeuralNetwork.DeepLinear.tendsto_equalWidthCorrection_doubleScaling}
+\litsource{Roberts--Yaida, (3.52)--(3.55)}
 Fix $m$.  Let $L:\mathbb N\to\mathbb N$ satisfy
 \[
  L(n)\to\infty,\qquad \frac{L(n)}n\to r\in\mathbb R_{\geq0}.
@@ -3635,6 +3782,7 @@ before applying \texttt{log}.
 lem:dln:expRemainders}
 \lean{NeuralNetwork.DeepLinear.tendsto_fourthCumulantAmplitude_doubleScaling,
 NeuralNetwork.DeepLinear.tendsto_sixthCumulantAmplitude_doubleScaling}
+\litsource{Roberts--Yaida, (3.56) and (3.57)}
 At criticality,
 \[
  \kappa_4^{\mathrm{amp}}\to(e^{2r}-1)q^2,
@@ -3645,6 +3793,15 @@ As $r\to0$, these are respectively $2rq^2+O(r^2)$ and
 $12r^2q^3+O(r^3)$.  This proves the claimed hierarchy at orders four and six without asserting an
 unproved all-orders cumulant theorem.
 \end{corollary}
+
+\begin{remark}[Lean status of this chapter]\label{rem:dln:lean-status}
+  The following Lean statements have a proof that is \texttt{sorry}, or that uses such a statement. No error was found in them.
+  \begin{itemize}
+    \item In \texttt{Fluctuations.lean}: \texttt{jointCumulant\_four\_outputLaw}, \texttt{covariance\_sq\_coordinates}, \texttt{variance\_normalizedEnergy} and \texttt{variance\_normalizedEnergy\_equalWidth} (Corollaries~\ref{cor:dln:connectedFour}, \ref{cor:dln:squareCovariance}, Theorem~\ref{thm:dln:energyVariance}, Corollary~\ref{cor:dln:equalWidthVariance}).
+    \item In \texttt{Asymptotics.lean}: the expansions of Lemmas~\ref{lem:dln:finiteProductExpansion}, \ref{lem:dln:widthFactorExpansion}, \ref{lem:dln:fixedDepthExpansion} and~\ref{lem:dln:expRemainders}.
+    \item In \texttt{Limits.lean}: Theorems~\ref{thm:dln:fixedDepthLimit}, \ref{thm:dln:weakGaussianLimit}, \ref{thm:dln:fixedWidthDivergence}, \ref{thm:dln:doubleScaling} and Corollary~\ref{cor:dln:doubleScaledCumulants}. Corollary~\ref{cor:dln:noncommuting} uses the first and the third of them.
+  \end{itemize}
+\end{remark}
 
 \section{Refactors and reusable API policy}
 
@@ -3792,7 +3949,8 @@ trusted basis for research formalization.
 
 This chapter is the implementation blueprint for the chapter ``RG Flow of Preactivations''
 (\texttt{ch:ngp}) of \texttt{docs/Renormalization.md}, beginning at line~2204 and ending at
-line~3394, the end of that file as currently transcribed.  (The source's own forward reference to
+line~3394, the end of that file as currently transcribed.  This is Chapter~4 of Roberts--Yaida
+\cite{roberts2022principles}.  (The source's own forward reference to
 ``the next chapter'' at line~3394 is to a signal-propagation chapter not yet present in
 \texttt{docs/Renormalization.md}; nothing here depends on it.)
 
@@ -3976,13 +4134,14 @@ cited informal proof rather than a completed proof term, exactly as licensed for
 the task instructions and by Rule~9 of \texttt{lessons\_learned.md}: the even-moment Wick formula
 \texttt{RGFlow.integral\_coordinateProduct\_eq\_wick\_stochasticMetric} (needs the kernel-conditional
 integration lemma of item~1 below); the full $S_4$-symmetry of the vertex,
-\texttt{RGFlow.fourPointVertex\_perm}; the propagation of hierarchical near-Gaussianity,
+\texttt{RGFlow.fourPointVertex\_perm}, which is false (Remark~\ref{rem:ngp:vertex-symmetry}); the propagation of hierarchical near-Gaussianity,
 \texttt{RGFlow.hierarchicallyNearlyGaussian\_of\_orderOneLayer}; the two halves of the depth
 recursion, \texttt{RGFlow.meanMetric\_eq\_gaussianExpectation\_add} and
 \texttt{RGFlow.fourPointVertex\_eq\_gaussianExpectation\_add}; the sample/neuron marginalization
 theorem \texttt{RGFlow.map\_restrict\_eq\_outputLaw\_restrict} and its corollary
 \texttt{RGFlow.fourPointVertex\_eq\_of\_mem}; and the entire lowest-priority Phase~NGP6,
-\texttt{RGFlow.nloMetric\_succ\_eq}. Two structural theorems are fully proved: the finite-depth
+\texttt{RGFlow.nloMetric\_succ\_eq}. Some of these statements are false or say nothing; see
+Remarks~\ref{rem:ngp:even-moment-lean}, \ref{rem:ngp:recursion-lean} and~\ref{rem:ngp:nlo-lean}. Two structural theorems are fully proved: the finite-depth
 induction \texttt{RGFlow.orderOneLayer\_of\_le} (an ordinary \texttt{Nat} induction reusing one
 named step hypothesis, per Rule~7/Rule~9) and the marginal/relevant-coupling monotonicity fact
 \texttt{RGFlow.vertexNormSq\_const\_of\_relevant\_of\_irrelevant} in \texttt{RGFlow/Flow.lean}.
@@ -4034,6 +4193,7 @@ activations.
 \label{def:ngp:stochasticMetric}
 \uses{def:renorm:layerCovariance}
 \lean{RGFlow.stochasticMetric, RGFlow.meanMetric, RGFlow.metricFluctuation}
+\litsource{Roberts--Yaida, (4.70), (4.72) and (4.74); for the second layer (4.36)--(4.38)}
 Define
 \[
   \widehat G^{(\ell+1)} := \texttt{NeuralNetwork.layerCovariance}\ p\ \sigma^{(\ell)},
@@ -4057,6 +4217,7 @@ Theorem~\ref{thm:renorm:gaussianLayerLaw} applies directly with no fluctuation.
 \label{lem:ngp:fluctuationMeanZero}
 \uses{def:ngp:stochasticMetric}
 \lean{RGFlow.integral_metricFluctuation_eq_zero}
+\litsource{Roberts--Yaida, (4.75); for the second layer (4.39)}
 $\mathbb E[\Delta G^{(\ell+1)}]=0$ entrywise, by linearity of the Bochner integral.
 
 \paragraph{Source in \texttt{Renormalization.md}.}
@@ -4068,6 +4229,7 @@ The sentence immediately following \texttt{eq:metric-fluctuation-general-layer}.
 \uses{def:ngp:stochasticMetric, thm:renorm:gaussianLayerLaw, thm:renorm:wick}
 \lean{RGFlow.map_batchPreactivation_eq_pi_multivariateGaussian_stochasticMetric,
 RGFlow.integral_coordinateProduct_eq_wick_stochasticMetric}
+\litsource{Roberts--Yaida, (4.69) for the conditional law and (4.71) for the moments}
 Conditionally on $z^{(\ell)}$, the law of $z^{(\ell+1)}$ is
 $\bigotimes_{j}\texttt{multivariateGaussian}(0,\widehat G^{(\ell+1)})$ — an immediate instance of
 Theorem~\ref{thm:renorm:gaussianLayerLaw} with $s=\sigma^{(\ell)}$ (a random, rather than fixed,
@@ -4082,6 +4244,12 @@ batch). Consequently, for any pairing-indexed even correlator, Wick's theorem
 \paragraph{Source in \texttt{Renormalization.md}.}
 \texttt{eq:general-layer-conditional} and \texttt{eq:general-even-moment}.
 \end{theorem}
+
+\begin{remark}[The Lean moment formula needs integrability]\label{rem:ngp:even-moment-lean}
+  The Lean theorem \texttt{RGFlow.integral\_coordinateProduct\_eq\_wick\_stochasticMetric} has an arbitrary measure $\nu$ for the previous layer and no integrability hypothesis. It is false in this generality. Take two samples, two neurons in the previous layer, $\sigma=\mathrm{id}$, $C_b=0$ and $C_W=2$, so that each weight has variance $1$. Let $\nu$ be the law of $z_1=(t,1)$, $z_2=(0,1)$, where $t$ has the Cauchy law. Then $\widehat G_{12}=t\cdot0+1\cdot1=1$, and the right side for $m=1$ and the samples $(1,2)$ is $1$.
+  On the left side the two outputs are $w_1=tg+h$ and $w_2=h$ with independent standard Gaussians $g,h$ that are independent of $t$. Since $\mathbb E|w_1w_2|\ge\mathbb E|t|\,\mathbb E|g|\,\mathbb E|h|-\mathbb E h^2=\infty$, the product is not integrable, and its Lean integral is $0$.
+  The corrected statement assumes that $\nu$ is a probability measure, that $\sigma$ is measurable, and that $(\widehat G_{\alpha\alpha})^m$ is $\nu$-integrable for each sample $\alpha$ that occurs. The Lean proof is \texttt{sorry}.
+\end{remark}
 
 \begin{proof}
 The conditional statement is Theorem~\ref{thm:renorm:gaussianLayerLaw} instantiated at $s=\sigma^{(\ell)}$; it
@@ -4104,6 +4272,7 @@ file introduces, and it should be extracted as a named lemma
 \label{def:ngp:fourPointVertex}
 \uses{def:ngp:stochasticMetric, def:renorm:jointCumulant}
 \lean{RGFlow.fourPointVertex}
+\litsource{Roberts--Yaida, (4.76); for the second layer (4.40)}
 \[
   V^{(\ell+1)}_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}
   := n_\ell\cdot\mathrm{Cov}\big[\widehat G^{(\ell+1)}_{\alpha_1\alpha_2},\,
@@ -4123,12 +4292,25 @@ Chapter~\ref{chap:renormalization}) transfers to $V^{(\ell+1)}$ for free.
 $V^{(2)}_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}$.
 \end{definition}
 
+\begin{remark}[The vertex is not symmetric under all permutations]\label{rem:ngp:vertex-symmetry}
+  The vertex is symmetric under $\alpha_1\leftrightarrow\alpha_2$, under $\alpha_3\leftrightarrow\alpha_4$ and under the exchange of the two pairs. The Lean theorem \texttt{RGFlow.fourPointVertex\_perm} asserts symmetry under all permutations of the four samples. This is false. Take one neuron, $\sigma=\mathrm{id}$, $C_b=0$, $C_W=1$, $n=1$, and two samples with $z_1,z_2$ independent $N(0,1)$. Then
+  \[
+    V_{(11)(22)}=\operatorname{Cov}(z_1^2,z_2^2)=0,\qquad V_{(12)(12)}=\operatorname{Var}(z_1z_2)=1 .
+  \]
+  Roberts--Yaida state only the smaller symmetry, after (4.44). The tensor with full symmetry is the fourth cumulant of one output neuron, which by their (4.77) is $\frac1{n_\ell}$ times
+  \[
+    V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}+V_{(\alpha_1\alpha_3)(\alpha_2\alpha_4)}+V_{(\alpha_1\alpha_4)(\alpha_2\alpha_3)} .
+  \]
+  The Lean proof is \texttt{sorry}. The definitions \texttt{QuarticCouplingOfLayer} and \texttt{EvenActionOfLayer} use the false theorem, and so does every statement about them. The corrected statement is the invariance under the three exchanges above, and the coupling must be built from the symmetrized sum.
+\end{remark}
+
 \begin{theorem}[Second-layer marginal law matches an even action to relative order $1/n_1$]
 \label{thm:ngp:fourPointVertexMatch}
 \uses{def:ngp:fourPointVertex, thm:ngp:generalEvenMoment, def:renorm:evenAction,
 thm:renorm:quarticTwoPoint, thm:renorm:quarticFourPoint}
 \lean{RGFlow.QuarticCouplingOfLayer, RGFlow.EvenActionOfLayer, RGFlow.twoPoint_ofLayer_isBigO,
 RGFlow.fourthCumulant_ofLayer_isBigO, RGFlow.fourPointVertex_perm}
+\litsource{Compare Roberts--Yaida, (4.44)--(4.52) and (4.80)--(4.83), which have another sign and other indices; see Remark~\ref{rem:ngp:match}}
 Let $A:=\texttt{EvenAction.ofQuartic}\ G^{(\ell+1)}\ (\texttt{QuarticCoupling.ofVertex}\
 V^{(\ell+1)})$, an \texttt{EvenAction} on $A$ (the sample type) with precision $G^{(\ell+1)}$ and
 quartic coupling $V^{(\ell+1)}/n_\ell$. Then, as $n_\ell\to\infty$ along any sequence realizing the
@@ -4148,6 +4330,22 @@ general-layer restatement \texttt{eq:two-point-match-general}/\texttt{eq:four-po
 which the source derives twice (\S\S ``Wick this way''/``Schwinger-Dyson this way'') from
 \texttt{eq:second-moment-from-action}/\texttt{eq:fourth-cumulant-from-action}.
 \end{theorem}
+
+\begin{remark}[The action in the matching theorem is not the one of the source]\label{rem:ngp:match}
+  Theorem~\ref{thm:ngp:fourPointVertexMatch} is false as stated. In Roberts--Yaida, (4.44) and (4.49)--(4.52), the action of the layer has the quadratic coupling $g^{\alpha\beta}$, which is the \emph{inverse} of the metric up to $O(1/n)$, and the quartic term $-\frac18\sum v^{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}zzzz$ with a \emph{minus} sign, where $v$ is $\frac1{n_\ell}V$ with the indices raised by the inverse metric. The statement above differs in the following points.
+  \begin{itemize}
+    \item \emph{Precision.} The precision of an \texttt{EvenAction} is the matrix $P$ in $\frac12z^\top Pz$, so it must be $(G^{(\ell+1)})^{-1}$. With $P=G^{(\ell+1)}$, one sample, $G=4$ and no quartic term the variance is $\frac14$ and not $4$. The Lean definition \texttt{EvenActionOfLayer} has the same error. The Lean theorems \texttt{twoPoint\_ofLayer\_isBigO} and \texttt{fourthCumulant\_ofLayer\_isBigO} use the Gaussian law with covariance $G$, which is the correct one.
+    \item \emph{Sign.} Let $\sigma=\mathrm{id}$, $C_b=0$, $C_W=1$, one sample and one output neuron, and let the previous layer have $n$ independent $N(0,1)$ neurons. Then $G=1$, $V=n\operatorname{Var}\bigl(\frac1n\sum_jz_j^2\bigr)=2$, and the fourth cumulant of the output is $3\operatorname{Var}(\widehat G)=6/n$. By Theorem~\ref{thm:renorm:quarticFourPoint} the action with the coupling $V/n$ has the fourth cumulant $-V/n+O(1/n^2)=-2/n+O(1/n^2)$.
+    \item \emph{Two-point function.} The two-point function of the layer is exactly $\delta_{i_1i_2}G^{(\ell+1)}$, by (4.73). In the same example the action has the second moment $1-\frac12\cdot\frac2n+O(1/n^2)$ by Theorem~\ref{thm:renorm:quarticTwoPoint}, so the difference is of order $1/n$ and not $1/n^2$. The source removes it by the correction of order $1/n$ in (4.49).
+    \item \emph{Powers of $n$.} The text has the coupling $V/n_\ell$ and in addition the parameter $\epsilon=1/n_\ell$. The factor $1/n_\ell$ may occur only once.
+  \end{itemize}
+  With the sign of the source the quartic part of the action is negative in this example, so $e^{-S}$ is not integrable and the action defines no probability measure. The matching in the source is an identity of formal series in $1/n$. The Lean statements assume a nonnegative potential. With the correct sign this holds only if the potential is zero, because $\sum V^{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}z_{\alpha_1}z_{\alpha_2}z_{\alpha_3}z_{\alpha_4}$ is $n_\ell$ times the variance of $z^\top G^{-1}\widehat G\,G^{-1}z$.
+  A corrected statement without an action is (4.73) together with (4.77): the two-point function is $\delta_{i_1i_2}G^{(\ell+1)}_{\alpha_1\alpha_2}$, and the connected four-point correlator is
+  \[
+    \tfrac1{n_\ell}\bigl(\delta_{i_1i_2}\delta_{i_3i_4}V_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}+\delta_{i_1i_3}\delta_{i_2i_4}V_{(\alpha_1\alpha_3)(\alpha_2\alpha_4)}+\delta_{i_1i_4}\delta_{i_2i_3}V_{(\alpha_1\alpha_4)(\alpha_2\alpha_3)}\bigr).
+  \]
+  Both equations are exact, and follow from Theorem~\ref{thm:ngp:generalEvenMoment} for $m=1,2$.
+\end{remark}
 
 \begin{proof}
 Do not re-derive \texttt{eq:second-moment-from-action}/\texttt{eq:fourth-cumulant-from-action}:
@@ -4172,6 +4370,7 @@ Remark~2 of \S\ref{sec:ngp:corrections}.
 \begin{definition}[Order-one layer statistics]
 \label{def:ngp:orderOneLayer}
 \uses{def:ngp:stochasticMetric, def:ngp:fourPointVertex}
+\litsource{Roberts--Yaida, Section~4.3, the inductive assumption after (4.84)}
 A layer $\ell$ has \emph{order-one statistics} if $G^{(\ell)}=O(1)$ and $V^{(\ell)}=O(1)$
 (as $n_{\ell-1}\to\infty$, in the sense of \texttt{ParametricallySmall} at order $0$). By
 Theorem~\ref{thm:ngp:fourPointVertexMatch}, this is exactly the hypothesis under which layer
@@ -4187,6 +4386,7 @@ The inductive assumption stated at \texttt{eq:wide-regime} and the paragraph imm
 \uses{def:ngp:orderOneLayer, thm:ngp:generalEvenMoment, thm:renorm:connectedCorrelatorHierarchy}
 \lean{RGFlow.OrderOneLayer, RGFlow.hierarchicallyNearlyGaussian_of_orderOneLayer,
 RGFlow.meanMetric_eq_gaussianExpectation_add, RGFlow.fourPointVertex_eq_gaussianExpectation_add}
+\litsource{Compare Roberts--Yaida, (4.86) and (4.90); a term of (4.90) is missing here, see Remark~\ref{rem:ngp:vertex-recursion}}
 If layer $\ell$ has order-one statistics, then layer $\ell+1$ does too, and
 \[
   G^{(\ell+1)}_{\alpha_1\alpha_2}=C_b+C_W\,
@@ -4227,10 +4427,38 @@ generalization proposed in \S\ref{sec:ngp:refactors}) exactly as
 that section's proofs do.
 \end{proof}
 
+\begin{remark}[A missing term in the vertex recursion]\label{rem:ngp:vertex-recursion}
+  The second formula of Theorem~\ref{thm:ngp:depthRecursion} is false if the widths are comparable. Roberts--Yaida, (4.90), has a second term, from pairs of different neurons:
+  \begin{align*}
+    \tfrac1{n_\ell}V^{(\ell+1)}_{(\alpha_1\alpha_2)(\alpha_3\alpha_4)}
+    ={}&\tfrac{C_W^2}{n_\ell}\bigl[\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\sigma_{\alpha_3}\sigma_{\alpha_4}\rangle-\langle\sigma_{\alpha_1}\sigma_{\alpha_2}\rangle\langle\sigma_{\alpha_3}\sigma_{\alpha_4}\rangle\bigr]\\
+    &+\tfrac{C_W^2}{4n_{\ell-1}}\sum_{\beta_1,\dots,\beta_4}V_{(\ell)}^{(\beta_1\beta_2)(\beta_3\beta_4)}
+      \langle\sigma_{\alpha_1}\sigma_{\alpha_2}(z_{\beta_1}z_{\beta_2}-G_{\beta_1\beta_2})\rangle
+      \langle\sigma_{\alpha_3}\sigma_{\alpha_4}(z_{\beta_3}z_{\beta_4}-G_{\beta_3\beta_4})\rangle
+      +O(1/n^2),
+  \end{align*}
+  where all brackets and the inverse metric that raises the indices of $V$ are those of layer $\ell$. After multiplication by $n_\ell$ the second term has the factor $n_\ell/n_{\ell-1}$, which is of order one.
+
+  For a counterexample take $\sigma=\mathrm{id}$, $C_b=0$, $C_W=1$, one sample with normalized energy $1$, and equal widths $n$. By Corollary~\ref{cor:dln:equalWidthVariance}, $V^{(\ell+1)}=n\bigl[(1+\frac2n)^\ell-1\bigr]$, so $V^{(2)}=2$ and $V^{(3)}\to4$. The formula of the theorem gives $\langle z^4\rangle-\langle z^2\rangle^2=2$ for $V^{(3)}$. The missing term is $\frac14\cdot2\cdot\langle z^2(z^2-1)\rangle^2=\frac14\cdot2\cdot4=2$, and the sum is $4$.
+  The formula of the theorem is correct if $n_\ell/n_{\ell-1}\to0$, and for $\ell=1$, where $V^{(1)}=0$.
+\end{remark}
+
+\begin{remark}[The Lean statements of the recursion]\label{rem:ngp:recursion-lean}
+  \begin{itemize}
+    \item \texttt{RGFlow.meanMetric\_eq\_gaussianExpectation\_add} and \texttt{RGFlow.fourPointVertex\_eq\_gaussianExpectation\_add} have the form ``there is a real number $e$ with $a=b+e$''. Every $a$ and $b$ satisfy this, so the statements say nothing. A correct statement needs a family of widths and a bound for $e$.
+    \item Both use \texttt{scaledWeightVariance p' A}, which is $C_W/|A|$ with the number $|A|$ of samples. The recursion has $C_W$; for two samples the Lean factor is $C_W/2$. The definition \texttt{RGFlow.kernel} has the same error.
+    \item Both also use one law $\nu$ for the metric of layer $\ell$ and for that of layer $\ell+1$.
+    \item \texttt{RGFlow.OrderOneLayer} is a condition on one fixed layer: the mean metric is positive definite and the quartic potential is nonnegative. It does not say that quantities are bounded for large width. It depends on the false theorem of Remark~\ref{rem:ngp:vertex-symmetry}.
+    \item \texttt{RGFlow.hierarchicallyNearlyGaussian\_of\_orderOneLayer} is a case of Theorem~\ref{thm:renorm:connectedCorrelatorHierarchy}. Its proof is \texttt{sorry}, and no error was found apart from the definitions used.
+    \item \texttt{RGFlow.orderOneLayer\_of\_le} assumes the induction step as a hypothesis, so it contains only the induction on $\ell$ and not Corollary~\ref{cor:ngp:everyLayerOrderOne}.
+  \end{itemize}
+\end{remark}
+
 \begin{corollary}[Order-one statistics for every finite depth]
 \label{cor:ngp:everyLayerOrderOne}
 \uses{thm:ngp:depthRecursion}
 \lean{RGFlow.orderOneLayer_of_le}
+\litsource{Roberts--Yaida, Section~4.3, (4.91) and the text after it}
 If layer $1$ has order-one statistics (true unconditionally, since $V^{(1)}=0$ and $G^{(1)}$ is the
 fixed-dataset covariance), then every layer $\ell\leq L$ does, by finite induction on $\ell$ using
 Theorem~\ref{thm:ngp:depthRecursion}.
@@ -4247,6 +4475,7 @@ The inductive proof described in the paragraph following \texttt{eq:wide-regime}
 \label{thm:ngp:marginalizationRule}
 \uses{thm:renorm:deepKernelLaw}
 \lean{RGFlow.map_restrict_eq_outputLaw_restrict}
+\litsource{Roberts--Yaida, (4.92) and (4.93)}
 Let $B\subseteq A$ and $I\subseteq\{1,\ldots,n_\ell\}$ be finite subsets. The pushforward of layer
 $\ell$'s marginal law under the coordinate-restriction map
 $z_{\mathcal N;A}\mapsto z_{I;B}$ equals the marginal law of layer $\ell$ computed with the
@@ -4261,6 +4490,10 @@ $I$-indexed model.
 \paragraph{Source in \texttt{Renormalization.md}.}
 \texttt{eq:marginalization-rule} and \texttt{eq:sum-rule-mlp}.
 \end{theorem}
+
+\begin{remark}[Lean status of the marginalization rules]\label{rem:ngp:marginalization-lean}
+  The Lean theorem \texttt{RGFlow.map\_restrict\_eq\_outputLaw\_restrict} is the rule for the conditional law, with the previous layer fixed. The statement for the marginal law follows by integration over the previous layer and is not formalized. Its proof is \texttt{sorry}, as is that of \texttt{RGFlow.fourPointVertex\_eq\_of\_mem}, which has no measurability hypothesis on $\sigma$. No error was found in the two statements.
+\end{remark}
 
 \begin{proof}
 This is the general fact that a pushforward measure's expectation of a function of finitely many
@@ -4280,6 +4513,7 @@ implementation; they are not yet checked in this library.
 \begin{corollary}[Vertex and kernel recursions need only finitely many samples]
 \label{cor:ngp:finiteSampleRecursion}
 \uses{thm:ngp:marginalizationRule, thm:ngp:depthRecursion, def:ngp:fourPointVertex}
+\litsource{Roberts--Yaida, Section~4.4, ``Marginalization over samples''}
 The right-hand sides of Theorem~\ref{thm:ngp:depthRecursion}, evaluated at a fixed finite tuple of
 samples $\alpha_1,\ldots,\alpha_4$, depend on $G^{(\ell)}$ and $V^{(\ell)}$ only through their
 restriction to $\{\alpha_1,\ldots,\alpha_4\}\times\{\alpha_1,\ldots,\alpha_4\}$ (and, for the
@@ -4305,6 +4539,7 @@ listed, and is recorded here only as a worked example to include in module docum
 \label{def:ngp:kernel}
 \uses{def:ngp:orderOneLayer}
 \lean{RGFlow.kernel}
+\litsource{Roberts--Yaida, (4.106) and (4.114)}
 The \emph{kernel} $K^{(\ell)}$ is the $n_{\ell-1}\to\infty$ leading term of $G^{(\ell)}$, i.e.\ the
 metric produced by Theorem~\ref{thm:ngp:depthRecursion} with the $O(1/n_{\ell-1})$ remainder
 dropped: $K^{(1)}:=G^{(1)}$ (exact, no remainder at the first layer), and
@@ -4318,6 +4553,7 @@ $K^{(\ell+1)}_{\alpha_1\alpha_2}:=C_b+C_W\langle\sigma_{\alpha_1}\sigma_{\alpha_
 \label{thm:ngp:nloMetricRecursion}
 \uses{def:ngp:kernel, thm:ngp:fourPointVertexMatch, thm:ngp:depthRecursion}
 \lean{RGFlow.NloMetric, RGFlow.nloMetric_succ_eq}
+\litsource{Roberts--Yaida, (4.104)--(4.115), the recursion (4.115); see Remark~\ref{rem:ngp:nlo-lean}}
 Writing $G^{(\ell)}=K^{(\ell)}+\tfrac1{n_{\ell-1}}\Sigma^{(\ell)}+O(1/n_{\ell-1}^2)$, the NLO metric
 $\Sigma^{(\ell)}$ satisfies the recursion displayed at \texttt{eq:NLO-metric-recursion}, expressing
 $\Sigma^{(\ell+1)}/n_\ell$ as an explicit bilinear expression in $\Sigma^{(\ell)}$, $V^{(\ell)}$,
@@ -4327,6 +4563,11 @@ and Gaussian brackets $\langle\cdot\rangle_{K^{(\ell)}}$.
 \texttt{eq:self-energy-decomposition} through \texttt{eq:NLO-metric-recursion}, book
 lines~3130--3211.
 \end{theorem}
+
+\begin{remark}[The Lean statement of the NLO recursion is false]\label{rem:ngp:nlo-lean}
+  In the Lean theorem \texttt{RGFlow.nloMetric\_succ\_eq} the matrices $\Sigma^{(\ell)}$ and the vertices $V^{(\ell)}$ are arbitrary, and the recursion is asserted for all of them. Take $V=0$, $\Sigma^{(\ell)}=0$ and $\Sigma^{(\ell+1)}_{\alpha\beta}=1$ for all samples. The right side is $0$ and the left side is $1$.
+  The corrected statement defines $\Sigma^{(\ell)}$ as the coefficient of $1/n_{\ell-1}$ in $G^{(\ell)}$ and has an error term for large width. Two further points in the formula must be changed to agree with Roberts--Yaida, (4.115): the brackets there contain $\sigma_{\alpha_1}\sigma_{\alpha_2}$, and not $z_{\alpha_1}z_{\alpha_2}$ as in Lean, and the prefactor of $\Sigma^{(\ell+1)}$ is $C_W\,n_\ell/n_{\ell-1}$ and not $C_W/(|A|\,n_{\ell-1})$, where $|A|$ is the number of samples. The Lean proof is \texttt{sorry}.
+\end{remark}
 
 \begin{proof}[Proof status]
 \textbf{This theorem is deferred and will initially be recorded as \texttt{sorry} with the
@@ -4355,6 +4596,7 @@ complete and compiling.
 \label{def:ngp:relevance}
 \uses{def:ngp:fourPointVertex}
 \lean{RGFlow.RelevantCoupling, RGFlow.IrrelevantCoupling}
+\litsource{Roberts--Yaida, Section~4.6, the paragraph on relevant and irrelevant couplings}
 Given a family $(V^{(\ell)})_{\ell}$ (or, more precisely, a chosen scalar summary of it, such as
 its operator norm), call the coupling \emph{relevant along the flow} if
 $\ell\mapsto\|V^{(\ell)}\|$ is eventually increasing, and \emph{irrelevant} if it is eventually
@@ -4366,6 +4608,10 @@ is needed.
 The paragraph defining relevant/irrelevant couplings, book lines 3356--3361, and the footnote
 introducing ``marginal.''
 \end{definition}
+
+\begin{remark}[The Lean definitions of relevant and irrelevant couplings]\label{rem:ngp:relevance-lean}
+  In Lean \texttt{RelevantCoupling} means that $\ell\mapsto\sum(V^{(\ell)})^2$ is monotone on all layers, and \texttt{IrrelevantCoupling} that it is antitone on all layers. The definition above asks for this only for all large $\ell$. The Lean conditions are stronger. For instance the values $1,0,1,2,3,\dots$ are eventually increasing but not monotone.
+\end{remark}
 
 \begin{remark}[Representation group flow is exactly kernel composition]
 \uses{thm:renorm:deepKernelLaw}
@@ -4411,8 +4657,8 @@ chapter's own scope.
     \texttt{QuarticCoupling}, with the permutation-invariance proof obligation reduced to
     \texttt{jointCumulant\_perm}. This directly benefits \texttt{DeepLinear/Fluctuations.lean},
     whose \texttt{jointCumulant\_four\_outputLaw} could be restated as an instance once the bridge
-    exists, though no change to \texttt{DeepLinear.lean} is proposed at this time (it is already
-    complete and proved; churn is not justified until \texttt{RGFlow} exists and the bridge is
+    exists, though no change to \texttt{DeepLinear.lean} is proposed at this time (its open proofs are
+    listed in Remark~\ref{rem:dln:lean-status}; churn is not justified until \texttt{RGFlow} exists and the bridge is
     exercised at least twice, matching the promotion criterion already stated in the
     ``Refactors and reuse in LML'' section of Chapter~\ref{chap:renormalization}).
   \item \textbf{Reuse, do not duplicate, \texttt{covarianceWith}.} Every appearance of
@@ -4428,14 +4674,13 @@ chapter's own scope.
     since the statement (``pushforward of a finite product measure under coordinate projection is
     a sub-product'') has no neural-network content.
   \item \textbf{Do not touch \texttt{DeepLinear}.} \texttt{DeepLinear}'s exact recursion
-    (\texttt{thm:dln:generalRecursion}) is the $\sigma=\mathrm{id}$, exactly-Gaussian
-    specialization of Theorem~\ref{thm:ngp:depthRecursion} (with $V^{(\ell)}\equiv0$ identically,
-    not just to leading order, since a linear map of a Gaussian is exactly Gaussian). Once
-    \texttt{RGFlow/DepthInduction.lean} exists, deriving \texttt{DeepLinear}'s recursion as a
-    corollary would be a good regression test of this chapter's general theorem, but is explicitly
-    \emph{not} required for Phases NGP0--NGP6: \texttt{DeepLinear} is fully proved today, and
-    replacing a complete proof with a corollary of a not-yet-proved general theorem would be a net
-    decrease in the number of theorems this library can actually typecheck at any given time.
+    (\texttt{thm:dln:generalRecursion}) is the case $\sigma=\mathrm{id}$, $C_b=0$ of the recursion of
+    this chapter. The vertex $V^{(\ell)}$ is zero there only for the first layer. From the second layer
+    on it is not zero, since a random linear map of a Gaussian vector is a mixture of Gaussians: for one
+    sample of energy $1$ and $C_W=1$ we have $V^{(2)}=2$, see Remark~\ref{rem:ngp:vertex-recursion}. An
+    earlier version of this item claimed $V^{(\ell)}\equiv0$. The exact recursion is therefore a test for
+    the corrected recursion with both terms, and it excludes the one of Theorem~\ref{thm:ngp:depthRecursion}.
+    Its proof should not be replaced by a corollary of a theorem that is not proved.
 \end{enumerate}
 
 \section{Implementation phases and acceptance criteria}

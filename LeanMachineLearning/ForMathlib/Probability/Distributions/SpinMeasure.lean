@@ -7,6 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.Topology.Algebra.Constructions
+public import Mathlib.Topology.Instances.Int
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
@@ -29,6 +34,9 @@ these laws.
   mean.
 * `MeasureTheory.integral_pi_spinLaw`: the product measure integrates a function as the weighted
   sum `∑_σ ∏_i (1 + x_i σ_i) / 2 * f σ`, the form of `HypercubeExpRatio`.
+* `MeasureTheory.exists_continuous_eq_spinLaw`: the spin law depends continuously on its mean.
+* `MeasureTheory.abs_integral_sub_integral_pi_spinLaw_le`: random signs compared with independent
+  signs of the same means.
 -/
 
 @[expose] public section
@@ -131,5 +139,42 @@ theorem sum_prod_one_add_mul_div_two_comp_injective {ι C : Type*} [Fintype ι] 
       ∑ σ : C → ℤˣ, (∏ c, (1 + x (β c) * ((σ c : ℤ) : ℝ)) / 2) * H σ :=
   Fintype.sum_pi_prod_mul_comp_injective (fun i (s : ℤˣ) => (1 + x i * ((s : ℤ) : ℝ)) / 2)
     (fun i => by rw [sum_units_int]; push_cast; ring) hβ H
+
+/-- The spin law depends continuously on its mean in `[-1, 1]`, for the weak topology. -/
+theorem exists_continuous_eq_spinLaw :
+    ∃ K : ℝ → ProbabilityMeasure ℤˣ, Continuous K ∧
+      ∀ x, |x| ≤ 1 → (K x : Measure ℤˣ) = spinLaw[x] := by
+  have h11 : (-1 : ℝ) ≤ 1 := by norm_num
+  have hp (x : ℝ) : |(Set.projIcc (-1) 1 h11 x : ℝ)| ≤ 1 := abs_le.2 (Set.projIcc _ _ _ x).property
+  refine ⟨fun x => ⟨spinLaw[(Set.projIcc (-1) 1 h11 x : ℝ)], isProbabilityMeasure_spinLaw (hp x)⟩,
+    ProbabilityMeasure.continuous_iff_forall_continuous_integral.2 fun f => ?_, fun x hx => ?_⟩
+  · simp only [ProbabilityMeasure.coe_mk, integral_spinLaw (hp _)]
+    fun_prop
+  · rw [ProbabilityMeasure.coe_mk, Set.projIcc_of_mem h11 (abs_le.1 hx)]
+
+/-- **Random signs compared with independent signs of the same means.** The integrals of a function
+bounded by `C` against the joint law of finitely many signs `Y j`, and against the product of the
+spin laws with the means of the `Y j`, differ by at most `C` times the total variation distance,
+written as a sum over the values. -/
+theorem abs_integral_sub_integral_pi_spinLaw_le {Ω κ : Type*} [MeasurableSpace Ω] [Fintype κ]
+    [DecidableEq κ] (μ : Measure Ω) [IsProbabilityMeasure μ] {Y : κ → Ω → ℤˣ}
+    (hY : ∀ j, Measurable (Y j)) {F : (κ → ℤˣ) → ℝ} {C : ℝ} (hF : ∀ y, |F y| ≤ C) :
+    |∫ ω, F (fun j => Y j ω) ∂μ - ∫ y, F y ∂(Measure.pi fun j =>
+        spinLaw[∫ ω, ((Y j ω : ℤ) : ℝ) ∂μ])| ≤ C * ∑ η : κ → ℤˣ, |μ.real {ω | ∀ j, Y j ω = η j} -
+        ∏ j, (1 + ((η j : ℤ) : ℝ) * ∫ ω, ((Y j ω : ℤ) : ℝ) ∂μ) / 2| := by
+  have hZ : Measurable fun ω j => Y j ω := by fun_prop
+  have hm (j : κ) : |∫ ω, ((Y j ω : ℤ) : ℝ) ∂μ| ≤ 1 :=
+    abs_integral_le_of_forall_abs_le _ fun ω => by
+      rcases Int.units_eq_one_or (Y j ω) with h | h <;> simp [h]
+  rw [← integral_map (φ := fun ω j => Y j ω) hZ.aemeasurable
+    (Measurable.of_discrete (f := F)).aestronglyMeasurable, integral_fintype .of_finite,
+    integral_pi_spinLaw hm, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun η _ => ?_)
+  have hη : (fun ω j => Y j ω) ⁻¹' {η} = {ω | ∀ j, Y j ω = η j} := by ext ω; simp [funext_iff]
+  rw [map_measureReal_apply hZ (measurableSet_singleton _), hη, smul_eq_mul, ← sub_mul, abs_mul,
+    mul_comm]
+  simp only [mul_comm (∫ ω, _ ∂μ)]
+  gcongr
+  exact hF η
 
 end MeasureTheory

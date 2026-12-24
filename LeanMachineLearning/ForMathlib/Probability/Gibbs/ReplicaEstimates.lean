@@ -16,9 +16,8 @@ Cauchy–Schwarz bounds for `replicaDiff` and `replicaPairAverage` under a proba
 when the extra observable is controlled by a function with a finite fourth moment. These are
 the estimates behind the `L²` control of a derivative along a Gibbs path.
 
-The section `Bounds` adds the uniform and first-moment versions: continuity of a replica Gibbs
-average in a parameter of the energy (`continuousOn_integral_pi_tilted_of_le`), and the bound of
-a pair average by `2 |R|²` times the kernel bound times the first moment of the observable
+The section `Bounds` adds the first-moment version: the bound of a pair average by `2 |R|²` times
+the kernel bound times the first moment of the observable
 (`abs_replicaPairAverage_le_integral_abs`, `abs_integral_replicaPairAverage_tilted_le`).
 -/
 
@@ -346,50 +345,6 @@ theorem abs_scaled_inner_sub_le_prod_one_add_norm {Γ E R : Type*}
 end OverlapMoments
 
 section Bounds
-
-variable {α ι : Type*} [MeasurableSpace α] [Fintype ι] {μ : Measure α} [IsFiniteMeasure μ]
-
-/-- **Continuity of a replica Gibbs average in a parameter.** If the energies `E t` are
-measurable, continuous in `t ∈ s` at every point and uniformly bounded above for `t ∈ s`, the
-replica average of a bounded measurable `Y` under `μ.tilted (E t)` is continuous on `s`. No lower
-bound on the energies is needed: the partition function is positive because `μ ≠ 0`. -/
-theorem continuousOn_integral_pi_tilted_of_le [NeZero μ] {T : Type*} [TopologicalSpace T]
-    [FirstCountableTopology T] {s : Set T} {E : T → α → ℝ} (hEm : ∀ t ∈ s, Measurable (E t))
-    (hEc : ∀ a, ContinuousOn (fun t => E t a) s) {C : ℝ} (hEb : ∀ t ∈ s, ∀ a, E t a ≤ C)
-    {Y : (ι → α) → ℝ} (hY : Measurable Y) {K : ℝ} (hYb : ∀ σ, |Y σ| ≤ K) :
-    ContinuousOn (fun t => ∫ σ, Y σ ∂(Measure.pi fun _ : ι => μ.tilted (E t))) s := by
-  simp_rw [integral_pi_tilted_eq_div]
-  have hcont (Z : (ι → α) → ℝ) (hZ : Measurable Z) (hZb : ∀ σ, |Z σ| ≤ |K| + 1) :
-      ContinuousOn (fun t => ∫ σ, Z σ * Real.exp (∑ i, E t (σ i))
-        ∂(Measure.pi fun _ : ι => μ)) s := by
-    refine continuousOn_of_dominated (bound := fun _ => (|K| + 1) * Real.exp (Fintype.card ι * C))
-      (fun t ht => ?_) (fun t ht => ae_of_all _ fun σ => ?_) (integrable_const _)
-      (ae_of_all _ fun σ => ?_)
-    · exact (hZ.mul (Real.measurable_exp.comp (Finset.measurable_fun_sum _ fun i _ =>
-        (hEm t ht).comp (measurable_pi_apply i)))).aestronglyMeasurable
-    · rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
-      refine mul_le_mul (hZb σ) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (by positivity)
-      refine (Finset.sum_le_sum fun i _ => hEb t ht (σ i)).trans_eq ?_
-      simp
-    · exact continuousOn_const.mul (Real.continuous_exp.comp_continuousOn
-        (continuousOn_finsetSum _ fun i _ => hEc (σ i)))
-  refine (hcont Y hY fun σ => (hYb σ).trans ((le_abs_self K).trans (le_add_of_nonneg_right
-    zero_le_one))).div ((hcont (fun _ => 1) measurable_const fun _ => by
-      simp only [abs_one]; linarith [abs_nonneg K]).congr fun t _ => by simp) fun t ht => ?_
-  refine (integral_exp_pos_of_ae_le (C := Fintype.card ι * C) ?_ (ae_of_all _ fun σ => ?_)).ne'
-  · exact (Finset.measurable_fun_sum _ fun i _ =>
-      (hEm t ht).comp (measurable_pi_apply i)).aemeasurable
-  · refine (Finset.sum_le_sum fun i _ => hEb t ht (σ i)).trans_eq ?_
-    simp
-
-/-- **Continuity of a replica Gibbs average in a parameter**, for uniformly bounded energies.
-See `continuousOn_integral_pi_tilted_of_le`, which only needs an upper bound. -/
-theorem continuousOn_integral_pi_tilted [NeZero μ] {T : Type*} [TopologicalSpace T]
-    [FirstCountableTopology T] {s : Set T} {E : T → α → ℝ} (hEm : ∀ t ∈ s, Measurable (E t))
-    (hEc : ∀ a, ContinuousOn (fun t => E t a) s) {C : ℝ} (hEb : ∀ t ∈ s, ∀ a, |E t a| ≤ C)
-    {Y : (ι → α) → ℝ} (hY : Measurable Y) {K : ℝ} (hYb : ∀ σ, |Y σ| ≤ K) :
-    ContinuousOn (fun t => ∫ σ, Y σ ∂(Measure.pi fun _ : ι => μ.tilted (E t))) s :=
-  continuousOn_integral_pi_tilted_of_le hEm hEc (fun t ht a => le_of_abs_le (hEb t ht a)) hY hYb
 
 /-- **First-moment bound for `replicaPairAverage`.** A kernel bounded by `c` gives a pair average
 bounded by `2 |R|² c` times the first absolute moment of the observable under the replica law. -/

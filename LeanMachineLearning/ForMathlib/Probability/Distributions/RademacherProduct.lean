@@ -40,6 +40,11 @@ open scoped Nat
 
 namespace TauCeti.Probability
 
+/-- Under the Rademacher law almost every number is `1` or `-1`. -/
+theorem ae_eq_one_or_eq_neg_one_rademacherMeasure :
+    ∀ᵐ x ∂rademacherMeasure, x = 1 ∨ x = -1 :=
+  ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (ε := id) Measure.map_id
+
 variable {ι : Type*} [Fintype ι]
 
 /-- The product of Rademacher laws is invariant under multiplication of the coordinates by fixed
@@ -55,8 +60,7 @@ theorem measurePreserving_mul_pi_rademacherMeasure {σ : ι → ℝ} (hσ : ∀ 
 /-- Under the product of Rademacher laws almost every point has the coordinates `1` and `-1`. -/
 theorem ae_eq_one_or_eq_neg_one_pi_rademacherMeasure :
     ∀ᵐ x ∂(Measure.pi fun _ : ι => rademacherMeasure), ∀ j, x j = 1 ∨ x j = -1 :=
-  Measure.ae_forall_pi_of_ae _
-    (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (ε := id) Measure.map_id)
+  Measure.ae_forall_pi_of_ae _ ae_eq_one_or_eq_neg_one_rademacherMeasure
 
 /-- The product of Rademacher laws is invariant under a change of the sign of one coordinate. -/
 theorem measurePreserving_update_neg_pi_rademacherMeasure [DecidableEq ι] (i : ι) :

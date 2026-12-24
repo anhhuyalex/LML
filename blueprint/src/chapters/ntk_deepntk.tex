@@ -18,12 +18,18 @@ with i.i.d.\ $\mathcal N(0,1)$ entries; $d=1$ is the two-layer network. For fixe
 \]
 (The Lean indexing: $W_{\ell+1}$ is \texttt{Wh}~$\ell$, the hidden layers are $\ell\in\{0,\dots,d-1\}$, and the source of the notes indexes hidden layers from $1$. Consequently the indices of the preactivations $h_\ell$, the sensitivities $g_\ell$ and the backward Gram matrices $G_\ell$ below are the source indices minus one, while the forward Gram matrices $\Phi_\ell$ ($\ell=0$ the input Gram matrix) carry the same index as in the source; the NTK formula reads $\sum_{\ell=0}^dG_\ell\odot\Phi_\ell$ here and $\sum_{\ell=0}^dG^{\mathrm{src}}_{\ell+1}\odot\Phi_\ell$ in the source.) The activation $\varphi$ is continuous with polynomial growth $|\varphi(x)|\le C(1+|x|^p)$, and $\varphi'$ is a companion function, also continuous with $|\varphi'(x)|\le C(1+|x|^p)$; in applications $\varphi'$ is the (weak) derivative of $\varphi$. All matrices indexed by the inputs are $m\times m$. We write $\Sigma^\ell=\texttt{layerCovarianceSeq}\;1\;0\;\varphi\;m\;\Phi_0$ for the limiting forward kernels: $\Sigma^0=\Phi_0=\frac1{n_0}XX^\top$ and $\Sigma^{\ell+1}=\mathcal C_\varphi(\Sigma^\ell)$ with $\mathcal C_\varphi(K)_{\alpha\beta}=\mathbb E_{z\sim\mathcal N(0,K)}[\varphi(z_\alpha)\varphi(z_\beta)]$ (Definition~\ref{def:ntkdeep:layerCovariance}), and $\dot\Sigma^\ell=\mathcal C_{\varphi'}(\Sigma^\ell)$.
 
+\medskip\noindent\textbf{Sources.}
+In the source lines of this chapter, ``Li'' is M.~Li, \emph{Lecture Notes on Neural Network Scaling Limits}, draft of 5~September 2026 \cite{li2026scaling}.
+The chapter also refers to Jacot et al.\ (arXiv:1806.07572) \cite{jacot2018neural}.
+``No source found'' means that the statement was looked for in these texts and not found; it does not mean that the statement is new.
+
 
 \section{The finite-width architecture}\label{sec:ntkdn:architecture}
 
 \begin{definition}[Parameters of a deep network]\label{def:ntkdn:params}
   \lean{NTK.DeepMLPParams, NTK.DeepMLPParams.ofTensor}
   \leanok
+\litsource{Li, the weights in (2.67), (2.68)}
 A parameter record $\theta=(W_0,(W_{\ell+1})_{\ell<d-1},W_d)\in\mathbb R^{n\times n_0}\times(\mathbb R^{n\times n})^{d-1}\times\mathbb R^n$ (\texttt{DeepMLPParams d n0 n}). Given an infinite weight tensor $W:\mathbb N\to\mathbb N\to\mathbb N\to\mathbb R$ and a readout $w_{\mathrm{out}}:\mathbb N\to\mathbb R$, \texttt{ofTensor} takes the top-left $n\times n_0$ block of $W_0$, the top-left $n\times n$ blocks of $W_{\ell+1}$ and the first $n$ entries of $w_{\mathrm{out}}$.
 \end{definition}
 
@@ -32,6 +38,7 @@ A parameter record $\theta=(W_0,(W_{\ell+1})_{\ell<d-1},W_d)\in\mathbb R^{n\time
   \lean{NTK.deepMLPPreactivation, NTK.deepMLPPreactivation_zero, NTK.deepMLPPreactivation_succ,
         NTK.deepMLPOutput}
   \leanok
+\litsource{Li, (2.67), (2.68)}
 For $\theta$ and inputs $X$ define $h_\ell^\alpha(\theta)\in\mathbb R^n$ and $f^\alpha(\theta)$ by the formulas of the conventions above (\texttt{deepMLPPreactivation}, \texttt{deepMLPOutput}).
 \end{definition}
 
@@ -39,6 +46,7 @@ For $\theta$ and inputs $X$ define $h_\ell^\alpha(\theta)\in\mathbb R^n$ and $f^
   \uses{def:ntkdn:forward, def:ntkdeep:deepPreactivation}
   \lean{NTK.deepMLPPreactivation_ofTensor_eq_deepPreactivation}
   \leanok
+\litsource{No source found for this form; it relates two Lean definitions of (2.67) in Li}
 For every weight tensor $W$, readout $w_{\mathrm{out}}$, width $n$ and layer $\ell<d$, the preactivation $h_\ell(\texttt{ofTensor}\;W\;w_{\mathrm{out}})$ of Definition~\ref{def:ntkdn:forward} equals the preactivation \texttt{deepPreactivation} of Definition~\ref{def:ntkdeep:deepPreactivation} computed from the same tensor.
 \end{theorem}
 
@@ -56,6 +64,7 @@ This bridge identifies the finite parameter record, on which gradients and Gram 
         NTK.backwardSensitivity_step, NTK.deepSensitivityGram, NTK.deepSensitivityGram_terminal,
         NTK.deepSensitivityGram_hidden}
   \leanok
+\litsource{Li, (2.69), (2.70), (2.73)--(2.76)}
 Fix $\theta$ and inputs $X$.
 \begin{itemize}
   \item (\emph{Forward Gram}) $\Phi_0^{(n)}=\frac1{n_0}XX^\top$ and, for $1\le\ell\le d$, $\Phi_\ell^{(n),\alpha\beta}=\frac1n\,\varphi(h_{\ell-1}^\alpha)\cdot\varphi(h_{\ell-1}^\beta)$ (\texttt{deepActivationGram}).
@@ -78,6 +87,7 @@ For parameter gradients one finds, again by the chain rule, $\nabla_{W_\ell}f^\a
   \lean{NTK.deepActivationGram_transpose, NTK.deepActivationGram_posSemidef,
         NTK.deepSensitivityGram_transpose, NTK.deepSensitivityGram_posSemidef}
   \leanok
+\litsource{No source found for this form; direct consequence of the definitions (2.70), (2.76) in Li}
 All matrices $\Phi_\ell^{(n)}$ ($0\le\ell\le d$) and $G_\ell^{(n)}$ ($0\le\ell\le d$) are symmetric and positive semidefinite. (The same holds for $\Phi'^{(n)}_\ell$ ($\ell<d$), by the same argument; this is not formalized, see the remark below.)
 \end{theorem}
 
@@ -96,6 +106,7 @@ An earlier version also formalized symmetry and positive semidefiniteness of the
   \uses{def:ntkdn:gram}
   \lean{NTK.backwardSensitivity_congr_of_eqOn}
   \leanok
+\litsource{No source found for this form; consequence of (2.74), (2.75) in Li}
 Let $\theta,\theta'$ be two parameter records and $\ell\le d-1$. If $W_d=W_d'$, $W_k=W'_k$ for all hidden $k\ge\ell+1$ and the preactivations $h_k(\theta)=h_k(\theta')$ for all $k\ge\ell$, then $g_\ell(\theta)=g_\ell(\theta')$. In particular, $g_{\ell}$ depends on $W_{\ell}$ only through the preactivation $h_\ell$.
 \end{lemma}
 
@@ -113,6 +124,7 @@ This is the mirror image of the locality of the forward pass (Lemma~\ref{lem:ntk
   \uses{def:ntkdn:gram}
   \lean{NTK.deepEmpiricalNTK}
   \leanok
+\litsource{Li, Proposition~2.25, (2.78), the right side; the left side is (2.72)}
 $\Theta^{\mathrm{emp},(d)}:=\sum_{\ell=0}^dG_\ell^{(n)}\odot\Phi_\ell^{(n)}\in\mathbb R^{m\times m}$ (\texttt{deepEmpiricalNTK}).
 \end{definition}
 
@@ -121,6 +133,7 @@ $\Theta^{\mathrm{emp},(d)}:=\sum_{\ell=0}^dG_\ell^{(n)}\odot\Phi_\ell^{(n)}\in\m
   \lean{NTK.deepEmpiricalNTK_eq_sum_hadamard, NTK.deepEmpiricalNTK_transpose,
         NTK.deepEmpiricalNTK_posSemidef, NTK.deepEmpiricalNTK_ge_nngp}
   \leanok
+\litsource{Li, Proposition~2.25, (2.77), (2.78), which is the definition here; no source found for the Loewner bound in this form}
 For every parameter record $\theta$ and inputs $X$:
 \begin{enumerate}
   \item $\Theta^{\mathrm{emp},(d)}=\sum_{\ell=0}^dG_\ell^{(n)}\odot\Phi_\ell^{(n)}$ (the definition);
@@ -141,6 +154,7 @@ The matrix $\Phi_d^{(n)}$ is the empirical covariance of the output layer, i.e.\
   \uses{thm:ntkdn:layerwise}
   \lean{NTK.deepEmpiricalNTK_twoLayer_eq_add_hadamard}
   \leanok
+\litsource{Li, (2.53); it is (2.78) with $d=1$}
 For $d=1$ and every $\theta$, $\Theta^{\mathrm{emp},(1)}=\Phi_1^{(n)}+G_0^{(n)}\odot\Phi_0^{(n)}$.
 \end{theorem}
 
@@ -157,6 +171,7 @@ The sum over $\ell\in\{0,1\}$ has two terms, with $G_1^{(n)}=\mathbf 1$.
   \lean{NTK.deepLimitingSensitivityKernel, NTK.deepLimitingSensitivityKernel_terminal,
         NTK.deepLimitingSensitivityKernel_step, NTK.deepLimitingNTK}
   \leanok
+\litsource{Li, Proposition~2.27, (2.84), (2.85)}
 Let $\Phi_0$ be a base Gram matrix. Define $\Pi^d=\mathbf 1_{m\times m}$ and, for $\ell<d$,
 \[
   \Pi^\ell=\dot\Sigma^\ell\odot\Pi^{\ell+1},\qquad\dot\Sigma^\ell_{\alpha\beta}=\mathbb E_{z\sim\mathcal N(0,\Sigma^\ell)}\bigl[\varphi'(z_\alpha)\varphi'(z_\beta)\bigr],
@@ -175,6 +190,7 @@ The definition mirrors Definition~\ref{def:ntkdn:empiricalNTK} with each empiric
         NTK.deepLimitingNTK_eq_sum_hadamard, NTK.deepLimitingNTK_transpose,
         NTK.deepLimitingNTK_posSemidef, NTK.deepLimitingNTK_ge_nngp}
   \leanok
+\litsource{No source found for this form; consequence of (2.84), (2.85) in Li}
 Suppose $\varphi,\varphi'$ are measurable, $\Phi_0\succeq0$, and for every $k,\alpha$ the functions $\varphi(z_\alpha)$ and $\varphi'(z_\alpha)$ are in $L^2\bigl(\mathcal N(0,\Sigma^k)\bigr)$. Then:
 \begin{enumerate}
   \item $\Pi^\ell$ is symmetric (the symmetry holds without any integrability hypothesis) and positive semidefinite for every $\ell$;
@@ -193,6 +209,7 @@ By Lemma~\ref{lem:ntkdeep:layerKernelPsd} and the $L^2$ hypothesis, each $\Sigma
   \uses{def:ntkdn:limitingNTK}
   \lean{NTK.deepLimitingNTK_twoLayer_eq_add_hadamard}
   \leanok
+\litsource{Li, (2.53), the limit; it is (2.85) with $d=1$}
 For $d=1$, $\Theta^{(1)}=\Sigma^1+\dot\Sigma^0\odot\Phi_0$ with $\dot\Sigma^0=\mathcal C_{\varphi'}(\Phi_0)$. This is the decomposition \texttt{limitingFullNTKMatrix}$=\mathcal C_\varphi(\Phi_0)+\mathcal C_{\varphi'}(\Phi_0)\odot\Phi_0$ of the two-layer network (Chapter~\ref{chap:ntktl}).
 \end{theorem}
 
@@ -215,6 +232,7 @@ its restriction to the first $d$ populations.
   \uses{def:ntkdn:params}
   \lean{NTK.deepParams}
   \leanok
+\litsource{No source found for this form; a probability space for the initialization in Li, (2.67), (2.68)}
 The finite-depth product is
 $(\mathrm{Fin}\;d\to\mathbb N\to\mathbb N\to\mathbb R)\times(\mathbb N\to\mathbb R)$:
 $d$ weight populations and one readout. $\gamma_d$ denotes the product of i.i.d.\ standard
@@ -229,6 +247,7 @@ $\texttt{DeepMLPParams}\;d\;n_0\;n$ by applying $\texttt{ofTensor}$ to the popul
   \lean{NTK.deepParams_prefix, NTK.tendstoInMeasure_prod_of_prefix_prod,
         NTK.tendstoInMeasure_prod_of_prefix, NTK.tendstoInMeasure_deepSpace_of_prefix}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:main}}
 \begin{enumerate}
   \item For the product-space point $q=(W,w_{\mathrm{out}})$, $\texttt{deepParams}$ of the prefix $((W_i)_{i<d},w_{\mathrm{out}})$ equals $\texttt{ofTensor}\;W\;w_{\mathrm{out}}$ (for $d>0$).
   \item Let $F_n$ be measurable scalar functions of the finite-depth product. If $F_n\to c$ in measure
@@ -250,6 +269,7 @@ $\texttt{DeepMLPParams}\;d\;n_0\;n$ by applying $\texttt{ofTensor}$ to the popul
         NTK.map_layerBlock_infinitePi, ProbabilityTheory.iIndepFun.indepFun_update, ProbabilityTheory.IndepFun.fst_prod,
         NTK.indepFun_layer_zeroLayer, NTK.measurePreserving_layerSplit}
   \leanok
+\litsource{No source found for this form; it makes precise the independence of $W_\ell$ and $\mathcal F_\ell$ after (2.25) in Li}
 For $i_0<d$ let $\mathrm{zero}_{i_0}(\omega)$ be $\omega$ with the $i_0$-th weight population
 replaced by $0$ (in Lean, \texttt{(Function.update ω.1 i₀ 0, ω.2)}). The top-left $n\times n$
 block of a population $L$ is written directly as $\bigl(L_{ji}\bigr)_{j,i<n}$. Under $\gamma_d$:
@@ -277,6 +297,7 @@ This is the interface between the concrete network and the abstract conditional 
   \uses{thm:ntkcond:featureCovariance, thm:ntkdeep:deepCovariance, lem:ntkdn:transport, thm:ntkdn:bridge, lem:ntkcond:locality}
   \lean{NTK.deepActivationGram_entry_tendstoInMeasure}
   \leanok
+\litsource{Li, Theorem~2.13, (2.31), and the text after (2.70) for the derivative kernels}
 Let $\varphi,\varphi'$ be continuous with polynomial growth, $X$ inputs, $k<d$, $\alpha,\beta\in[m]$, and $\Phi_0=\frac1{n_0}XX^\top$. Under the product Gaussian measure on $(W,w_{\mathrm{out}})$, with $\theta_n=\texttt{ofTensor}\;W\;w_{\mathrm{out}}$ at width $n$, as $n\to\infty$:
 \[
   \Phi_{k+1}^{(n),\alpha\beta}\xrightarrow{\ \mu\ }\Sigma^{k+1}_{\alpha\beta}
@@ -308,6 +329,7 @@ the feature $\varphi'$, i.e.\ it is $\int\varphi'\varphi'\,d\mathcal N(0,\Sigma^
   \uses{thm:ntkcond:featureCovariance, lem:ntkdn:transport, thm:ntkdn:bridge}
   \lean{NTK.deepSpace_featureCov_tendsto, NTK.deepSpace_activationGram_tendsto, NTK.derivGram_tendsto}
   \leanok
+\litsource{Li, Theorem~2.13, (2.31), and the text after (2.70), for a general function $\psi$}
 Under $\gamma_d$, where the readout is available, for every continuous $\psi$ of
 polynomial growth and $\ell<d$,
 \[
@@ -326,6 +348,7 @@ The forward pass ignores the readout, so the feature averages are functions of t
   \uses{thm:ntkdn:layerwise, def:ntkdn:limitingNTK, lem:ntkcond:mconvAlgebra}
   \lean{NTK.deepEmpiricalNTK_entry_tendstoInMeasure_of_layerwise}
   \leanok
+\litsource{Li, proof sketch of Proposition~2.27, the last sentence}
 Let $(\Omega,\mu)$ be any measure space and $\theta_n:\Omega\to\texttt{DeepMLPParams}\;d\;n_0\;n$ any random parameter family. Fix $(\alpha,\beta)$. Suppose that for every $k<d$,
 \[
   \Phi_{k+1}^{(n),\alpha\beta}(\theta_n)\to\Sigma^{k+1}_{\alpha\beta}\quad\text{and}\quad G_k^{(n),\alpha\beta}(\theta_n)\to\Pi^k_{\alpha\beta}\quad\text{in measure}.
@@ -352,6 +375,7 @@ The backward induction conditions on one weight matrix $V=W_{k+1}$ and treats al
         NTK.DeepMLPParams.updateWh_Wh_of_ne, NTK.DeepMLPParams.updateWh_W0,
         NTK.DeepMLPParams.updateWh_Wd}
   \leanok
+\litsource{No source found for this form; notation for the replacement of $W_\ell$ by $\widetilde W_\ell$ in Li, (2.88)}
 For a record $\theta$, a hidden index $k$ and a matrix $Y\in\mathbb R^{n\times n}$, $\theta[W_{k+1}\leftarrow Y]$ is the record with $W_{k+1}$ replaced by $Y$ and everything else unchanged.
 \end{definition}
 
@@ -361,6 +385,7 @@ For a record $\theta$, a hidden index $k$ and a matrix $Y\in\mathbb R^{n\times n
         NTK.deepMLPPreactivation_updateWh_of_le, NTK.deepMLPPreactivation_succ_mulVec,
         NTK.backwardSensitivity_updateWh_congr, NTK.backwardSensitivity_succ_mulVec}
   \leanok
+\litsource{No source found for this form; consequence of (2.67), (2.74), (2.75) in Li}
 Let $\theta,\theta'$ be records, $\ell\le d-1$ and $k+1\le d-1$.
 \begin{enumerate}
   \item (Prefix) If $W_0=W_0'$ and $W_j=W'_j$ for all $1\le j\le\ell$, then $h_\ell(\theta)=h_\ell(\theta')$. Consequently $h_\ell(\theta[W_{k+1}\leftarrow Y])=h_\ell(\theta)$ for $\ell\le k$: changing $W_{k+1}$ does not affect the forward pass up to layer $k$.
@@ -389,6 +414,7 @@ Part (4) is the structural input to the conditioning: together with Lemma~\ref{l
         NTK.measurable_diagDeriv, NTK.measurable_sensitivityGram_entry,
         NTK.measurable_derivativeGram_entry}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:decoupling}}
 Call a family of records $z\mapsto\theta(z)$ \emph{measurable} if every weight entry is a
 measurable function of $z$ (\texttt{ParamsMeasurable}). If $\theta$ is measurable and
 $\varphi,\varphi'$ are measurable then every $h_\ell^\alpha(\theta(z))_j$ and
@@ -415,6 +441,7 @@ There used to be two versions of the measurability of $(\omega,Y)\mapsto\theta(\
   \uses{def:ntkdn:updateWh, thm:ntkdn:layerSplit}
   \lean{NTK.deepParams_eq_updateWh}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:decoupling}}
 For $k<d-1$ and a point $\omega$ in the finite-depth product, with $i_0=k+1$,
 \[
   \texttt{deepParams}(\omega)=\texttt{deepParams}\bigl(\mathrm{zero}_{i_0}\omega\bigr)
@@ -436,6 +463,7 @@ This section contains the finite-dimensional identities and inequalities that ar
 
 \begin{definition}[Weighted pairings]\label{def:ntkdn:wcov}
   \leanok
+\litsource{No source found for this form; notation for the quadratic form in Li, (2.87)}
 For $f,g,a,b\in\mathbb R^n$ and $\Phi\in\mathbb R^{n\times m}$ put
 \[
   \mathrm{wsq}(f;a)=\tfrac1n\sum_jf_j^2a_j^2,\quad\mathrm{wcov}(f,g;a,b)=\tfrac1n\sum_jf_jg_ja_jb_j,\quad\mathrm{avg}_4(v)=\tfrac1n\sum_jv_j^4,\quad\mathrm{wmat}(f,g;\Phi)_{ab}=\tfrac1n\sum_jf_jg_j\Phi_{ja}\Phi_{jb}.
@@ -447,6 +475,7 @@ In Lean these are not separate definitions: each is the uniform average \texttt{
   \uses{def:ntkdn:wcov}
   \lean{NTK.wcov_sq_le, NTK.wcov_add_add, NTK.wcov_sub_sq_le}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:decoupling}}
 \begin{enumerate}
   \item $\mathrm{wcov}(f,g;a,b)^2\le\mathrm{wsq}(f;a)\,\mathrm{wsq}(g;b)$ (and $\mathrm{wsq}\ge0$, $\mathrm{avg}_4\ge0$, which are \texttt{Finset.expect\_nonneg} of squares and fourth powers).
   \item $\mathrm{wcov}(f,g;x+y,x'+y')=\mathrm{wcov}(f,g;x,x')+\mathrm{wcov}(f,g;x,y')+\mathrm{wcov}(f,g;y,x')+\mathrm{wcov}(f,g;y,y')$.
@@ -473,6 +502,7 @@ This is how the difference between the Gram entry of $g_k=\varphi'(h_k)\odot(x+y
   \uses{def:ntkdn:wcov}
   \lean{NTK.abs_mul_mul_mul_le, NTK.abs_wmat_le, NTK.wsq_mulVec_eq, NTK.avg_sq_mul_le_avg4}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:projectedVanishes}}
 \begin{enumerate}
   \item $|pqrs|\le(p^4+q^4+r^4+s^4)/4$ for real $p,q,r,s$.
   \item $\bigl|\mathrm{wmat}(f,g;\Phi)_{ab}\bigr|\le\tfrac14\bigl(\mathrm{avg}_4(f)+\mathrm{avg}_4(g)+\mathrm{avg}_4(\Phi_{\cdot a})+\mathrm{avg}_4(\Phi_{\cdot b})\bigr)$.
@@ -493,6 +523,7 @@ The role of the fourth-moment bounds is to dominate all the weighted Gram entrie
   \lean{NTK.inv_gram_eq_smul_inv_normalized, NTK.projected_part_eq,
         NTK.trace_diagonal_gramProjector, NTK.wcov_smul_transpose_mulVec}
   \leanok
+\litsource{No source found for this form; the term $WP_\varphi$ of Li, Lemma~2.26, (2.82), in normalized form}
 Let $\Phi\in\mathbb R^{n\times m}$, $\hat\Sigma:=\frac1n\Phi^\top\Phi$ invertible, $V\in\mathbb R^{n\times n}$ and $u\in\mathbb R^n$.
 \begin{enumerate}
   \item $(\Phi^\top\Phi)^{-1}=n^{-1}\hat\Sigma^{-1}$.
@@ -523,6 +554,7 @@ Part~(2) shows that the projected part $x=\Phi\hat\Sigma^{-1}\zeta$ is controlle
         NTK.tendstoInMeasure_mul_mul_zero, NTK.tendstoInMeasure_half_sum,
         NTK.tendstoInMeasure_quarter_sum}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:decoupling}}
 Let $(\Omega,\mu)$ be a measure space and all sequences be real random variables.
 \begin{enumerate}
   \item Finite sums of sequences tending to $0$ in measure tend to $0$; $|f_n|\to0$ if $f_n\to0$; $|f_n|\to|c|$ if $f_n\to c$.
@@ -542,6 +574,7 @@ All are instances of Lemmas~\ref{lem:ntkcond:mconvAlgebra} and~\ref{lem:ntkcond:
   \uses{lem:ntkdn:fourthMoment, lem:ntkdn:decouplingBounds, lem:ntkdn:projectedPart, thm:ntkcond:mconvInverse}
   \lean{NTK.tendstoInMeasure_wsq_mulVec, NTK.tendstoInMeasure_inv_nat_mul_trace}
   \leanok
+\litsource{No source found for this form; one of the estimates that Li, Remark~2.28, leaves out}
 Let $f_n,g_n:\Omega\to\mathbb R^n$, $\Phi_n:\Omega\to\mathbb R^{n\times m}$ be random and assume that $\mathrm{avg}_4(f_n)$, $\mathrm{avg}_4(g_n)$ and $\mathrm{avg}_4(\Phi_{n,\cdot a})$ ($a\le m$) each converge in measure to some constants.
 \begin{enumerate}
   \item If $w_n:\Omega\to\mathbb R^m$ satisfies $w_{n,a}\to0$ in measure for every $a$, then $\mathrm{wsq}(f_n;\Phi_nw_n)\to0$ in measure.
@@ -571,6 +604,7 @@ This hypothesis is not part of the informal statement of the theorem. It enters 
   \lean{NTK.netFeat, NTK.netGram, NTK.netDeriv, NTK.gradIndep, NTK.projPart, NTK.resPart,
         NTK.pastFeat, NTK.nextSens, NTK.ActivationData}
   \leanok
+\litsource{No source found for this form; notation for the induction of Theorem~\ref{thm:ntkdn:induction}}
 For a record $\theta$, a layer $k$ and inputs $a,b\in[m]$ put
 \begin{itemize}
   \item $\Phi_k=\texttt{netFeat}=[\varphi(h_k^a)]_{a\le m}\in\mathbb R^{n\times m}$, $\hat\Sigma_k=\texttt{netGram}=\frac1n\Phi_k^\top\Phi_k$ (so $\hat\Sigma_k=\Phi_{k+1}^{(n)}$), $f_k^a=\texttt{netDeriv}=\varphi'(h_k^a)\in\mathbb R^n$;
@@ -590,6 +624,7 @@ The quantity $\gamma_\ell(a,b)=n^{-1}\langle h_\ell^b,g_\ell^a\rangle$ measures 
   \lean{NTK.backwardSensitivity_hidden_decomp, NTK.deepSensitivityGram_hidden_eq_wcov,
         NTK.wcov_resPart_eq, NTK.resid_mean_eq, NTK.gradIndep_decomp}
   \leanok
+\litsource{Li, (2.75) and (2.87), with the splitting of Lemma~2.26}
 Let $k+1<d$, $n>0$ and suppose $\hat\Sigma_k$ is invertible. Write $u^a=g_{k+1}^a$, $P=P_{\Phi_k}$, $D^{ab}=\operatorname{diag}(f_k^a\odot f_k^b)$.
 \begin{enumerate}
   \item (Decomposition) $g_k^a=f_k^a\odot(x^a+y^a)$.
@@ -618,6 +653,7 @@ Let $k+1<d$, $n>0$ and suppose $\hat\Sigma_k$ is invertible. Write $u^a=g_{k+1}^
         NTK.netGram_inv_entry_tendsto, NTK.netGram_singular_tendsto, NTK.goodSet,
         NTK.goodSet_compl_tendsto, NTK.isUnit_det_gram_of_netGram}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:decoupling}}
 Let $k<d$ and suppose $\Sigma^{k+1}$ is positive definite. Under $\gamma_d$:
 \begin{enumerate}
   \item $\hat\Sigma_k\to\Sigma^{k+1}$ entrywise and as a matrix in measure, and $\hat\Sigma_k^{-1}\to(\Sigma^{k+1})^{-1}$ in measure.
@@ -638,6 +674,7 @@ The singular event is thus negligible without any quantitative control on the sm
   \lean{NTK.featCov_cvg, NTK.growth_sq_deriv, NTK.growth_sq_act, NTK.derivSq_cvg, NTK.actSq_cvg,
         NTK.preFour_cvg, NTK.preSq_cvg, NTK.avg4_deriv_cvg, NTK.avg4_feat_cvg, NTK.derivGram_cvg}
   \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ntkdn:residualGram}}
 Let $(\varphi,\varphi')$ carry activation data, $\ell<d$ and $a,b\in[m]$. Under $\gamma_d$
 the following sequences converge in measure to some constants:
 \begin{enumerate}
@@ -659,6 +696,7 @@ the following sequences converge in measure to some constants:
         NTK.pastFeat_zeroLayer, NTK.netGram_zeroLayer, NTK.netDeriv_zeroLayer, NTK.atProj_sq_bddByConv,
         NTK.residAbs_tendsto, NTK.gperp_sub_tendsto}
   \leanok
+\litsource{Li, proof sketch of Proposition~2.27, (2.88) and the sentence after it}
 Let $k+1<d$, assume $\Sigma^{k+1}\succ0$, and assume that for all $c,c'\in[m]$ the entries
 $G_{k+1}^{(n),cc'}$ converge in measure to some constants (convergence at layer $k+1$). Then,
 for $a,b\in[m]$, in measure under $\gamma_d$,
@@ -682,6 +720,7 @@ The tightness hypotheses of that theorem hold: $n^{-1}\|u^a\|^2=G_{k+1}^{(n),aa}
   \uses{thm:ntkdn:residualGram, lem:ntkdn:hiddenDecomp, lem:ntkdn:wcovCS, thm:ntkdn:projectedVanishes, lem:ntkdn:singular, lem:ntkdn:tightness}
   \lean{NTK.wcov_self_eq_wsq, NTK.wsq_projPart_tendsto, NTK.decoupling_tendsto}
   \leanok
+\litsource{Li, proof sketch of Proposition~2.27, (2.89)}
 Let $k+1<d$ and $\Sigma^{k+1}\succ0$. Suppose that (a) all entries $G_{k+1}^{(n),cc'}$
 converge in measure to constants, and (b) the gradient-independence quantities at layer $k+1$
 vanish: $\gamma_{k+1}(a,b)\to0$ in measure for all $a,b$. Then for all $a,b\in[m]$, in
@@ -709,6 +748,7 @@ The essential observation is that the projected part $x$, which is not independe
   \uses{lem:ntkdn:hiddenDecomp, thm:ntkcond:residualLinear, lem:ntkdn:wcovCS, thm:ntkdn:projectedVanishes, lem:ntkdn:singular, lem:ntkdn:tightness, thm:ntkdn:layerSplit, lem:ntkdn:congruence}
   \lean{NTK.linAbs, NTK.linAbs_eq, NTK.sum_sq_diagonal, NTK.linAbs_tendsto, NTK.gradIndep_step_tendsto}
   \leanok
+\litsource{No source found for this form; one of the estimates that Li, Remark~2.28, leaves out}
 Let $k+1<d$, $\Sigma^{k+1}\succ0$. Suppose (a) $G_{k+1}^{(n),cc'}$ converges in measure to constants and (b) $\gamma_{k+1}(a,b)\to0$ in measure for all $a,b$. Then for $a,c\in[m]$,
 \[
   \gamma_k(a,c)=n^{-1}\bigl\langle h_k^c,g_k^a\bigr\rangle\longrightarrow0\quad\text{in measure}.
@@ -733,6 +773,7 @@ Write $C(\ell)$ for the statement ``$G_\ell^{(n),ab}\to\Pi^\ell_{ab}$ in measure
   \lean{NTK.preactivation_deepParams_readout, NTK.netDeriv_deepParams_readout,
         NTK.gradIndep_top_tendsto, NTK.sensitivityGram_top_tendsto}
   \leanok
+\litsource{Li, proof sketch of Proposition~2.27, (2.86) and the text after it, for part~(2); no source found for part~(1)}
 Let $d\ge1$. Under $\gamma_d$, in measure and for all $a,b$:
 \begin{enumerate}
   \item $I(d-1)$: $\gamma_{d-1}(a,b)=n^{-1}\langle h_{d-1}^b,g_{d-1}^a\rangle\to0$;
@@ -752,6 +793,7 @@ The forward pass does not read the readout, so $h_{d-1}$ and $f^a=\varphi'(h_{d-
   \uses{thm:ntkdn:top, thm:ntkdn:decoupling, thm:ntkdn:gradIndepStep, def:ntkdn:limitingNTK, lem:ntkdn:tightness, lem:ntkcond:mconvAlgebra}
   \lean{NTK.deepSpace_sensitivity_induction}
   \leanok
+\litsource{Li, proof sketch of Proposition~2.27, the backward induction, for $C(k)$; no source found for $I(k)$}
 Let $d\ge1$ and let Hypothesis~\ref{hyp:ntkdn:nondeg} hold. Under $\gamma_d$, for
 every layer $k<d$ both $C(k)$ and $I(k)$ hold.
 \end{theorem}
@@ -778,6 +820,7 @@ widths live on one probability space.
   \uses{thm:ntkdn:induction, thm:ntkdn:top, thm:ntkdn:decoupling, lem:ntkdn:transport, thm:ntkdn:bridge, lem:ntkcond:polyGrowth}
   \lean{NTK.deepSensitivityGram_entry_tendstoInMeasure}
   \leanok
+\litsource{Li, Proposition~2.27, (2.83), (2.84), under the additional Remark~\ref{hyp:ntkdn:nondeg}}
 Let $\varphi,\varphi'$ be continuous with $|\varphi(x)|,|\varphi'(x)|\le C(1+|x|^p)$, let $d\ge1$, $X$ be inputs, $\Phi_0=\frac1{n_0}XX^\top$, and consider $\theta_n=\texttt{ofTensor}\;W\;w_{\mathrm{out}}$ under the product Gaussian measure on $(W,w_{\mathrm{out}})$.
 Under Hypothesis~\ref{hyp:ntkdn:nondeg}, for every $k<d$ and $a,b\in[m]$:
 $G_k^{(n),ab}\to\Pi^k_{ab}$ in measure. (The top-layer statement,
@@ -816,6 +859,7 @@ product space.
   \uses{thm:ntkdn:backwardConvergence, thm:ntkdn:forwardProductSpace, thm:ntkdn:assembly, thm:ntkdn:layerwise, def:ntkdn:limitingNTK}
   \lean{NTK.deepEmpiricalNTK_tendstoInMeasure_deepLimitingNTK}
   \leanok
+\litsource{Li, Proposition~2.27, (2.85), under the additional Remark~\ref{hyp:ntkdn:nondeg}; compare Jacot et al.\ (arXiv:1806.07572), Theorem~1, for successive width limits}
 Let $d\ge1$, $n_0,m\in\mathbb N$, $\varphi,\varphi'$ continuous with $|\varphi(x)|,|\varphi'(x)|\le C(1+|x|^p)$, $X$ inputs, $\Phi_0=\frac1{n_0}XX^\top$, and assume Hypothesis~\ref{hyp:ntkdn:nondeg} (the forward kernels $\Sigma^\ell$, $1\le\ell<d$, are positive definite). Let $\theta_n=\texttt{ofTensor}\;W\;w_{\mathrm{out}}$ with $(W,w_{\mathrm{out}})$ drawn from the product of standard Gaussian measures. Then for all $\alpha,\beta\in[m]$,
 \[
   \Theta^{\mathrm{emp},(d),\alpha\beta}(\theta_n)\xrightarrow[n\to\infty]{}\Theta^{(d),\alpha\beta}\quad\text{in probability.}
@@ -828,6 +872,14 @@ Equivalently, the matrix $\Theta^{\mathrm{emp},(d)}(\theta_n)$ converges in prob
   \leanok
 By the deterministic assembly (Theorem~\ref{thm:ntkdn:assembly}) it suffices to verify, for every $k<d$, the forward convergence $\Phi_{k+1}^{(n),\alpha\beta}\to\Sigma^{k+1}_{\alpha\beta}$, which is Theorem~\ref{thm:ntkdn:forwardProductSpace}, and the backward convergence $G_k^{(n),\alpha\beta}\to\Pi^k_{\alpha\beta}$, which is Theorem~\ref{thm:ntkdn:backwardConvergence}(3). Entrywise convergence in measure is convergence of the matrix (Lemma~\ref{lem:ntkdn:decouplingBounds}(2)).
 \end{proof}
+
+\begin{remark}[Comparison with the source]\label{rem:ntkdn:source-comparison}
+  The titles of this chapter say ``Theorem~2.27''. In the draft of Li cited in the introduction the statement is Proposition~2.27.
+  It is stated there for ``sufficiently nice $\varphi$'' and proved by a sketch; Remark~2.28 of the draft says that the sketch leaves out the estimates for the fresh Gaussian replacement and for the concentration of the quadratic forms.
+  The statement of the draft does not contain the hypothesis of Remark~\ref{hyp:ntkdn:nondeg}.
+  Jacot et al.\ (arXiv:1806.07572), Theorem~1, let the widths tend to infinity successively and assume that the activation is Lipschitz; here all widths are equal to $n$.
+  Their Proposition~2 states that the limiting neural tangent kernel, not $\Sigma^\ell$, is positive definite on the unit sphere for a non-polynomial Lipschitz activation and depth at least two, for networks with bias terms. It is related to Remark~\ref{hyp:ntkdn:nondeg} but does not prove that hypothesis.
+\end{remark}
 
 \begin{remark}[The two limiting objects and the hypothesis]\label{rmk:ntkdn:hypothesisRemark}
 \uses{thm:ntkdn:main, hyp:ntkdn:nondeg}

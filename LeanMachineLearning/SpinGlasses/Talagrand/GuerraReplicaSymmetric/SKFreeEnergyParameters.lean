@@ -19,8 +19,7 @@ For a constant field `h` the free energy is even in `h`.
 ## Main declarations
 
 * `SpinGlasses.abs_integral_log_sum_exp_sk_replicas_site_field_sub_le`: the Lipschitz bound for
-  several interacting replicas in the same disorder;
-  `SpinGlasses.abs_integral_log_sum_exp_sk_replicas_sub_le` is the case of a constant field.
+  several interacting replicas in the same disorder.
 * `SpinGlasses.abs_sk_free_energy_site_field_sub_le`:
   `|F_N(β, η) - F_N(β', η')| ≤ |β² - β'²| / 2 + N⁻¹ ∑ i, |η i - η' i|`.
 * `SpinGlasses.integral_log_sk_partition_neg_field`: the symmetry `h ↦ -h`.
@@ -87,26 +86,6 @@ theorem abs_integral_log_sum_exp_sk_replicas_site_field_sub_le {κ R : Type*} [F
           rw [← sub_mul, abs_mul]
           exact mul_le_of_le_one_right (abs_nonneg _) (Int.abs_units_cast_le_one _))
     _ = _ := by simp
-
-/-- **The free energy of `n` interacting replicas of the SK model is Lipschitz in `β²` and `h`,**
-for a constant field. This is the case `η i = h` of
-`abs_integral_log_sum_exp_sk_replicas_site_field_sub_le`. -/
-theorem abs_integral_log_sum_exp_sk_replicas_sub_le {κ R : Type*} [Fintype κ] [Nonempty κ]
-    [Fintype R] {N : ℕ} (hN : 0 < N) (β β' h h' : ℝ) (u : κ → R → Fin N → ℤˣ) (b : κ → ℝ) :
-    |∫ g : FinPairs N → ℝ, Real.log (∑ k, Real.exp (∑ r, (√N)⁻¹ * β *
-          (∑ p : FinPairs N, g p * ((u k r p.val.1 : ℤ) : ℝ) * ((u k r p.val.2 : ℤ) : ℝ)) +
-        (∑ r, h * ∑ i, ((u k r i : ℤ) : ℝ) + b k)))
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) -
-      ∫ g : FinPairs N → ℝ, Real.log (∑ k, Real.exp (∑ r, (√N)⁻¹ * β' *
-          (∑ p : FinPairs N, g p * ((u k r p.val.1 : ℤ) : ℝ) * ((u k r p.val.2 : ℤ) : ℝ)) +
-        (∑ r, h' * ∑ i, ((u k r i : ℤ) : ℝ) + b k)))
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)| ≤
-      N * (Fintype.card R ^ 2 * (|β ^ 2 - β' ^ 2| / 2) + Fintype.card R * |h - h'|) := by
-  have key := abs_integral_log_sum_exp_sk_replicas_site_field_sub_le hN β β' (fun _ => h)
-    (fun _ => h') u b
-  simp only [← Finset.mul_sum, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul] at key ⊢
-  exact key.trans_eq (by ring)
 
 /-- **The free energy of the SK model is a Lipschitz function of `β²` and of the fields,** uniformly
 in the number `N` of spins:

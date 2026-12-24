@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.TendstoInDistributionConst
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExchangeableAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
@@ -135,35 +136,6 @@ theorem integral_pi_empiricalMeasureOfFintype {J E : Type*} [Fintype J] [Decidab
   rw [h, integral_empiricalMeasureOfFintype hF]
   simp
 
-/-- **Second moment of an average.** If the squares of the variables have means at most `B` and the
-products of two different variables have means at most `δ`, then the square of the average of `N`
-variables has mean at most `B / N + δ`. -/
-theorem integral_sq_average_le {Z : κ → Ω → ℝ} {B δ : ℝ}
-    (hi : ∀ k l, Integrable (fun ω => Z k ω * Z l ω) P) (hB : ∀ k, ∫ ω, Z k ω ^ 2 ∂P ≤ B)
-    (hδ0 : 0 ≤ δ) (hδ : ∀ k l, k ≠ l → ∫ ω, Z k ω * Z l ω ∂P ≤ δ) :
-    ∫ ω, ((Fintype.card κ : ℝ)⁻¹ * ∑ k, Z k ω) ^ 2 ∂P ≤ B / Fintype.card κ + δ := by
-  classical
-  have hterm (k l : κ) : ∫ ω, Z k ω * Z l ω ∂P ≤ (if k = l then B else 0) + δ := by
-    split_ifs with h
-    · subst h; simpa only [← sq] using (hB k).trans (by linarith)
-    · simpa using hδ k l h
-  have hsq (ω : Ω) : ((Fintype.card κ : ℝ)⁻¹ * ∑ k, Z k ω) ^ 2 =
-      ((Fintype.card κ : ℝ)⁻¹) ^ 2 * ∑ k, ∑ l, Z k ω * Z l ω := by
-    rw [mul_pow, sq (∑ k, Z k ω), Finset.sum_mul_sum]
-  simp_rw [hsq]
-  rw [integral_const_mul, integral_finsetSum _ fun k _ => integrable_finsetSum _ fun l _ => hi k l]
-  simp_rw [integral_finsetSum _ fun l _ => hi _ l]
-  calc ((Fintype.card κ : ℝ)⁻¹) ^ 2 * ∑ k, ∑ l, ∫ ω, Z k ω * Z l ω ∂P
-      ≤ ((Fintype.card κ : ℝ)⁻¹) ^ 2 * ∑ k : κ, ∑ l : κ, ((if k = l then B else 0) + δ) := by
-        gcongr with k _ l _; exact hterm k l
-    _ = B / Fintype.card κ * ((Fintype.card κ : ℝ) / Fintype.card κ) +
-        δ * ((Fintype.card κ : ℝ) / Fintype.card κ) ^ 2 := by
-        simp [Finset.sum_add_distrib]; ring
-    _ ≤ B / Fintype.card κ + δ := by
-        rcases isEmpty_or_nonempty κ with h | h
-        · simpa using hδ0
-        · simp
-
 /-- **Marginals of an exchangeable system and its empirical measure.** Let `F` be a function of `m`
 points, bounded by `C`. For an exchangeable system of `N` particles, the mean of `F` at `m` distinct
 particles agrees, up to `2 C m (m - 1) / N`, with the mean of the integral of `F` against the `m`-th
@@ -196,17 +168,16 @@ theorem integral_sq_integral_empiricalMeasure_sub_le [Nonempty κ] [IsProbabilit
   have hm (k : κ) : AEMeasurable (fun ω => h (Y k ω) - c) P :=
     (hh.comp_aemeasurable (hY k)).sub_const c
   have hC0 : 0 ≤ 2 * C := by linarith [abs_nonneg c]
-  have key := integral_sq_average_le (P := P) (Z := fun k ω => h (Y k ω) - c) (B := (2 * C) ^ 2)
-    (fun k l => .of_bound ((hm k).mul (hm l)).aestronglyMeasurable (2 * C * (2 * C))
-      (ae_of_all _ fun ω => by
-        rw [norm_mul]; exact mul_le_mul (hb _) (hb _) (norm_nonneg _) hC0))
-    (fun k => (integral_mono_of_nonneg (ae_of_all _ fun ω => sq_nonneg _) (integrable_const _)
-      (ae_of_all _ fun ω => sq_le_sq' (abs_le.1 (hb _)).1 (abs_le.1 (hb _)).2)).trans_eq
-        (by simp)) hδ0 hδ
-  refine le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun ω => ?_)) key
-  dsimp only
-  rw [integral_empiricalMeasureOfFintype hh.stronglyMeasurable, smul_eq_mul]
-  simp [Finset.sum_sub_distrib, mul_sub]
+  simp_rw [integral_empiricalMeasureOfFintype hh.stronglyMeasurable, smul_eq_mul]
+  refine integral_sq_average_sub_le (T := Finset.univ) (X := fun k ω => h (Y k ω))
+    (B := fun _ => c) Finset.univ_nonempty (fun k _ l _ => ?_) (fun k _ => ?_) hδ0
+    fun k _ l _ => hδ k l
+  · refine .of_bound ((hm k).mul (hm l)).aestronglyMeasurable (2 * C * (2 * C))
+      (ae_of_all _ fun ω => ?_)
+    rw [norm_mul]
+    exact mul_le_mul (hb _) (hb _) (norm_nonneg _) hC0
+  · exact (integral_mono_of_nonneg (ae_of_all _ fun ω => sq_nonneg _) (integrable_const _)
+      (ae_of_all _ fun ω => sq_le_sq' (abs_le.1 (hb _)).1 (abs_le.1 (hb _)).2)).trans_eq (by simp)
 
 /-- The mean of a product of random variables bounded by `C` is close to the product of constants
 bounded by `C`, if every factor is close to its constant in mean. -/

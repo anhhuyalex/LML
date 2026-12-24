@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SmoothEnergyUniversality
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincareRademacher
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreeEnergyLimit
 public import TauCeti.MeasureTheory.Measure.Portmanteau
 
@@ -42,6 +42,7 @@ is continuous in `L¹` of the law of the field.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Topology Asymptotics
+open TauCeti.Probability
 open scoped ContDiff
 
 namespace SpinGlasses
@@ -294,13 +295,11 @@ theorem tendsto_measureReal_perceptronFreeEnergy_sub_of_moments
     (tendsto_integral_sq_perceptronFreeEnergy_sub_of_moments h3 h1 h2 hf hK hc hα hM) hε
 
 /-- The third moment, the mean and the variance of a random sign. -/
-theorem moments_map_rademacher :
-    Integrable (fun x => |x| ^ 3) (rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) ∧
-      ∫ x, x ∂(rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) = 0 ∧
-      ∫ x, x ^ 2 ∂(rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ)) = 1 :=
-  ⟨(integrable_map_measure (by fun_prop) (by fun_prop)).2 .of_finite,
-    (integral_map_rademacher fun x => x).trans (by norm_num),
-    (integral_map_rademacher fun x => x ^ 2).trans (by norm_num)⟩
+theorem moments_rademacherMeasure :
+    Integrable (fun x => |x| ^ 3) rademacherMeasure ∧ ∫ x, x ∂rademacherMeasure = 0 ∧
+      ∫ x, x ^ 2 ∂rademacherMeasure = 1 :=
+  ⟨integrable_rademacherMeasure _, integral_id_rademacherMeasure,
+    by simp [integral_pow_rademacherMeasure]⟩
 
 /-- **Patterns with random signs** (OpenAI, Theorem 8.5): the free energy per spin has the same
 limit as for Gaussian patterns. -/
@@ -308,10 +307,9 @@ theorem tendsto_integral_perceptronFreeEnergy_rademacher
     (hf : Measurable f) (hK : ∀ x, |f x| ≤ K) (hc : ∀ᵐ x ∂gaussianReal 0 1, ContinuousAt f x)
     (hα : 0 ≤ α) (hM : Tendsto (fun N : ℕ => (M N : ℝ) / N) atTop (𝓝 α)) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, perceptronFreeEnergy f x
-        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N =>
-          rademacher.map fun u : ℤˣ => ((u : ℤ) : ℝ))) atTop
+        ∂(Measure.pi fun _ : Fin (M N) => Measure.pi fun _ : Fin N => rademacherMeasure)) atTop
       (𝓝 (perceptronParisiValue f α)) :=
-  tendsto_integral_perceptronFreeEnergy_of_moments moments_map_rademacher.1
-    moments_map_rademacher.2.1 moments_map_rademacher.2.2 hf hK hc hα hM
+  tendsto_integral_perceptronFreeEnergy_of_moments moments_rademacherMeasure.1
+    moments_rademacherMeasure.2.1 moments_rademacherMeasure.2.2 hf hK hc hα hM
 
 end SpinGlasses

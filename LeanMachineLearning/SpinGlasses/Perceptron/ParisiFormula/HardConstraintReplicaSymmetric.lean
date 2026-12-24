@@ -121,14 +121,13 @@ private theorem exists_isMinOn_const_halfspace (α τ : ℝ) :
   have hV : ContinuousOn (fun c => 𝓛[τ, c]) (Icc 0 (1 / 4)) :=
     ContinuousOn.integral_log_gaussianTail_overlap (ρ := fun _ => 1) continuousOn_const
       continuousOn_id continuousOn_const fun x hx => hx.2.trans_lt (by norm_num)
-  refine LowerSemicontinuousOn.exists_isMinOn ⟨0, by norm_num⟩ isCompact_Icc
-    ((hV.const_mul α).lowerSemicontinuousOn.add fun c hc y hy => ?_)
-  have hS {c : ℝ} (hc : c ∈ Icc (0 : ℝ) (1 / 4)) := coe_toReal_isingEntropy_const
-    ⟨hc.1, hc.2.trans_lt (by norm_num)⟩
-  have h := (lowerSemicontinuous_isingEntropy_const.lowerSemicontinuousOn (Icc 0 (1 / 4))) c hc y
-    ((EReal.coe_lt_coe_iff.2 hy).trans_eq (hS hc))
-  filter_upwards [h, self_mem_nhdsWithin] with x hx hx'
-  exact EReal.coe_lt_coe_iff.1 (hx.trans_eq (hS hx').symm)
+  have hS {c : ℝ} (hc : c ∈ Icc (0 : ℝ) (1 / 4)) := (coe_toReal_isingEntropy_const
+    ⟨hc.1, hc.2.trans_lt (by norm_num)⟩).symm
+  exact LowerSemicontinuousOn.exists_isMinOn ⟨0, by norm_num⟩ isCompact_Icc
+    ((hV.const_mul α).lowerSemicontinuousOn.add
+      ((lowerSemicontinuous_isingEntropy_const.lowerSemicontinuousOn _).ereal_toReal
+        (fun _ hc => (hS hc).trans_ne (EReal.coe_ne_top _))
+        fun _ hc => (hS hc).trans_ne (EReal.coe_ne_bot _)))
 
 /-- The growth of the functional of a penalty at constant paths, as an inequality in `ℝ`. -/
 private theorem exists_const_forall_add_sq_sub_le_penalty (hα : 0 ≤ α)

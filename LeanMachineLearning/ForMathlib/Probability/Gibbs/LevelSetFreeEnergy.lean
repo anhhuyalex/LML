@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
@@ -28,6 +28,9 @@ every level set, with a gain `b k` on the level `k`, controls the Gibbs average 
   probability that a reward is large.
 * `ProbabilityTheory.integral_integral_tilted_comp_le_of_forall_level`: the mean Gibbs average of
   `b ∘ f`.
+* `ProbabilityTheory.integrable_real_pi_count_tilted`: the Gibbs probability of a set of replicas is
+  integrable in the disorder;
+  `ProbabilityTheory.integral_real_pi_count_tilted_le_one`: its mean is at most `1`.
 -/
 
 @[expose] public section
@@ -35,6 +38,28 @@ every level set, with a gain `b k` on the level `k`, controls the Gibbs average 
 open MeasureTheory
 
 namespace ProbabilityTheory
+
+/-- The Gibbs probability of a set of replicas of a finite system is integrable in the disorder. -/
+theorem integrable_real_pi_count_tilted {Ω α R : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] [Finite α] [Nonempty α] [Fintype R] [MeasurableSpace α]
+    [MeasurableSingletonClass α] {f : Ω → α → ℝ} (hf : ∀ a, Measurable fun ω => f ω a)
+    (s : Set (R → α)) :
+    Integrable (fun ω => (Measure.pi fun _ : R => Measure.count.tilted (f ω)).real s) μ := by
+  have key := integrable_integral_pi_count_tilted_of_bound (μ := μ) (R := R) f hf
+    (fun _ => s.indicator 1) (fun _ => measurable_const) 1 fun _ σ => by
+      by_cases h : σ ∈ s <;> simp [h]
+  simpa only [integral_indicator_one (Set.toFinite s).measurableSet] using key
+
+/-- The mean Gibbs probability of a set of replicas is at most `1`. -/
+theorem integral_real_pi_count_tilted_le_one {Ω α R : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] [Finite α] [Nonempty α] [Fintype R] [MeasurableSpace α]
+    [MeasurableSingletonClass α] {f : Ω → α → ℝ} (s : Set (R → α)) :
+    ∫ ω, (Measure.pi fun _ : R => Measure.count.tilted (f ω)).real s ∂μ ≤ 1 := by
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => measureReal_nonneg)
+    (integrable_const (1 : ℝ)) (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
+  have (_ : R) := isProbabilityMeasure_tilted (μ := (Measure.count : Measure α)) (f := f ω)
+    .of_finite
+  exact measureReal_le_one
 
 variable {Ω S κ : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [Fintype S] [Nonempty S]
   [Fintype κ] {g : S → Ω → ℝ} {v B θ : ℝ}

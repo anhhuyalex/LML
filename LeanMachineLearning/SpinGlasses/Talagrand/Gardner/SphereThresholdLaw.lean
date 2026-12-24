@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.GrowthConvergenceCompact
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.UnitBallVolumeRate
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintVolumeLimit
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimumLimit
 
@@ -132,7 +133,7 @@ local macro "sol[" n:term ", " F:term ", " G:term ", " τ:term ", " ρ:term "]" 
 
 /-- The scaled volume of the unit ball. -/
 local macro "ball[" n:term ", " F:term "]" : term =>
-  `(ENNReal.ofReal (√($n : ℝ) ^ $n) * volume ((fun z : $F => ‖z‖) ⁻¹' Icc 0 1))
+  `(ENNReal.ofReal (√($n : ℝ) ^ $n) * volume (closedBall (0 : $F) 1))
 
 section OneDimension
 
@@ -170,7 +171,7 @@ private theorem uniformSphereMeasure_mul_ball_le (n : ℕ) (G : Fin M → E) (τ
       exact add_neg_mul_abs_le_mul hδ1 hs (hu k)
   calc _ = ENNReal.ofReal (√(n : ℝ) ^ n) *
         (uniformSphereMeasure E {u : sphere (0 : E) 1 | ∀ k, τ k ≤ ⟪G k, (u : E)⟫} *
-          (ENNReal.ofReal δ * volume ((fun z : E => ‖z‖) ⁻¹' Icc 0 1))) := by ring
+          (ENNReal.ofReal δ * volume (closedBall (0 : E) 1))) := by ring
     _ ≤ _ := by
       gcongr
       refine (mul_le_mul_right (ofReal_mul_volume_closedBall_le_volume_shell hδ.le hδ1.le) _).trans
@@ -188,8 +189,8 @@ private theorem sol_le_uniformSphereMeasure_mul_ball_add (n : ℕ) (G : Fin M �
     (fun s hs => hs.2.trans_lt one_lt_two) fun u s hs hu k =>
       le_of_add_mul_abs_le_mul hδ1 hs (by simpa only [real_inner_smul_right] using hu k)
   have hball : volume ((fun z : E => ‖z‖) ⁻¹' Icc (1 - δ) 1) ≤
-      volume ((fun z : E => ‖z‖) ⁻¹' Icc 0 1) :=
-    measure_mono (preimage_mono (Icc_subset_Icc_left (sub_pos.2 hδ1).le))
+      volume (closedBall (0 : E) 1) :=
+    measure_mono fun z hz => mem_closedBall_zero_iff.2 hz.2
   rw [mul_left_comm, ← mul_add]
   gcongr
   refine le_trans ?_ (add_le_add_left (h.trans (mul_le_mul_right hball _)) _)
@@ -208,22 +209,6 @@ variable {ι : Type*} {l : Filter ι} {n M : ι → ℕ} {τ : ∀ i, Fin (M i) 
   [IsFiniteMeasure ν] {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)]
   [∀ i, InnerProductSpace ℝ (F i)] [∀ i, FiniteDimensional ℝ (F i)] [∀ i, MeasurableSpace (F i)]
   [∀ i, BorelSpace (F i)]
-
-/-- The exponential rate of the scaled volume of the unit ball is `log (2 π e) / 2`. -/
-private theorem tendsto_log_ball (hF : ∀ i, Module.finrank ℝ (F i) = n i) (hn : Tendsto n l atTop) :
-    Tendsto (fun i => ENNReal.log ball[(n i), (F i)] / (n i : EReal)) l (𝓝 (c₀ : EReal)) := by
-  have h := tendsto_log_volume_hardConstraint_ball_of_finrank_eq (l := l) (M := fun _ => 0)
-    (τ := fun _ _ => 0) (ν := 0) hF hn (by simp) integrable_zero_measure
-    (by simpa using tendstoWithGrowth_const _ _ _) 1
-  rw [thresholdLawHardInf_zero one_pos, Real.log_one, zero_div, EReal.coe_zero, zero_add] at h
-  intro s hs
-  refine (eventually_fst_exponentiallyLikely_iff (P := fun i => Measure.pi fun _ : Fin 0 =>
-    stdGaussian (F i)) hn).1 ((h.eventually_mem hs).mono fun z hz => ?_)
-  have e : {y : F z.1 | (∀ k : Fin 0, (0 : ℝ) ≤ ⟪z.2 k, y⟫) ∧ ‖y‖ ^ 2 ≤ 1} =
-      (fun y : F z.1 => ‖y‖) ⁻¹' Icc 0 1 := by
-    ext y
-    simp
-  rwa [e] at hz
 
 /-- The rate of the uniform measure times the volume of the ball. -/
 private theorem tendsto_log_uniformSphereMeasure_mul_ball (hF : ∀ i, Module.finrank ℝ (F i) = n i)
@@ -290,19 +275,16 @@ theorem tendsto_log_uniformSphereMeasure_forall_le_inner (hF : ∀ i, Module.fin
       (𝓝 (thresholdLawHardInf ν 1)) := by
   have h1 := ENNReal.tendsto_log_div_div_natCast
     (tendsto_log_uniformSphereMeasure_mul_ball hF hn hν1 hν h)
-    ((tendsto_log_ball hF hn).comp tendsto_fst_exponentiallyLikely)
+    ((tendsto_log_volume_closedBall (k := 0) hF hn).comp tendsto_fst_exponentiallyLikely)
   rw [EReal.add_sub_cancel_right] at h1
   refine h1.congr' ?_
   filter_upwards [(hn.comp tendsto_fst_exponentiallyLikely).eventually (eventually_gt_atTop 0)]
     with z hz
   have hnt : Nontrivial (F z.1) := Module.nontrivial_of_finrank_pos (R := ℝ) (hF z.1 ▸ hz)
-  have hb := volume_norm_preimage_Icc (E := F z.1) le_rfl zero_le_one
-  rw [zero_pow Module.finrank_pos.ne', one_pow, sub_zero, ENNReal.ofReal_one, one_mul] at hb
-  simp only [hb]
   rw [ENNReal.mul_div_cancel_right]
   · exact mul_ne_zero (ENNReal.ofReal_pos.2 (pow_pos (Real.sqrt_pos.2 (Nat.cast_pos.2 hz)) _)).ne'
-      (measure_ball_pos volume _ one_pos).ne'
-  · exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
+      (measure_closedBall_pos volume _ one_pos).ne'
+  · exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_closedBall_lt_top.ne
 
 end Limit
 

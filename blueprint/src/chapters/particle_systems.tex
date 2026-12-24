@@ -33,7 +33,7 @@ The integral of $F$ against $L_N^{\otimes m}$ is the average of $F(Y_{j_1},\dots
 
 \begin{theorem}[Quantitative form]\label{thm:ps:quantitative}
   \lean{ProbabilityTheory.abs_integral_prod_sub_prod_integral_le,
-        ProbabilityTheory.integral_sq_average_le,
+        MeasureTheory.integral_sq_average_sub_le,
         ProbabilityTheory.integral_sq_integral_empiricalMeasure_sub_le,
         ProbabilityTheory.abs_integral_prod_sub_prod_le}
   \leanok
@@ -104,6 +104,54 @@ Suppose that the systems are exchangeable, that their sizes tend to infinity, an
 The map $\mu\mapsto\int F\,\mathrm d\mu^{\otimes m}$ is bounded and continuous, so its mean at $L^i$ converges to its mean at $\eta$. Apply Lemma~\ref{lem:ps:tuples}.
 \end{proof}
 
+\begin{theorem}[Tightness of the empirical measures]\label{thm:ps:tight}
+  \lean{ProbabilityTheory.isTightMeasureSet_empiricalMeasure_iff,
+        ProbabilityTheory.bind_map_empiricalMeasureOfFintype,
+        MeasureTheory.isTightMeasureSet_bind_iff,
+        MeasureTheory.isTightMeasureSet_of_isTightMeasureSet_bind}
+  \leanok
+\litsource{Sznitman, \emph{Topics in propagation of chaos}, 1991, Chapter~I, Proposition~2.2~(ii) and~(2.5), (2.4)}
+Let $X$ be a Polish space. For a probability measure $Q$ on the space of probability measures on $X$, let $I(Q)=\int m\,\mathrm dQ(m)$ be its intensity. A family of measures $Q$ is tight if and only if the family of the intensities $I(Q)$ is tight. In particular, let the particles of each system be identically distributed. Then the laws of the empirical measures $L^i$ are tight if and only if the laws of the first particles are tight.
+\end{theorem}
+\begin{proof}
+  \leanok
+Suppose that the intensities are tight, and let $\varepsilon>0$. For $k\ge1$ choose a compact set $K_k$ with $I(Q)(K_k^c)\le\varepsilon2^{-k}/k$ for all $Q$ in the family. By Markov's inequality $Q\{m:m(K_k^c)\ge1/k\}\le\varepsilon2^{-k}$. So up to a $Q$-mass of $\varepsilon$, the measure $m$ lies in the set of all $m$ with $m(K_k^c)<1/k$ for every $k$. This set is tight, so its closure is compact by Prokhorov's theorem. This direction holds in every Hausdorff space.
+
+Conversely, let $\mathcal K$ be a compact set of probability measures with $Q(\mathcal K^c)\le\varepsilon/2$ for all $Q$. Since $X$ is Polish, $\mathcal K$ is tight, so there is a compact $K\subset X$ with $m(K^c)\le\varepsilon/2$ for all $m\in\mathcal K$. Then $I(Q)(K^c)\le\varepsilon$.
+
+The intensity of the law of $L^i$ is the average of the laws of the particles, which is the law of the first particle.
+\end{proof}
+
+\begin{theorem}[Maps which are continuous almost everywhere]\label{thm:ps:ae-continuous}
+  \lean{ProbabilityTheory.IsKacChaotic.comp_of_ae_continuousAt,
+        MeasureTheory.ProbabilityMeasure.continuousAt_map,
+        MeasureTheory.TendstoInDistribution.probabilityMeasure_map,
+        MeasureTheory.TendstoInDistribution.integral_probabilityMeasure,
+        ProbabilityTheory.ae_map_eq_of_isKacChaotic}
+  \leanok
+  \uses{def:ps:chaos, thm:ps:sznitman-tanaka}
+\litsource{Sznitman, \emph{Topics in propagation of chaos}, 1991, Chapter~I, Proposition~2.4, (2.6)--(2.8)}
+Let $X$ and $X'$ be separable metric spaces, let $f:X\to X'$ be measurable, and let $C_f$ be the set of its continuity points. Let the filter $l$ be countably generated.
+\begin{enumerate}
+\item If the systems $(Y_k)$ are chaotic with limit law $\nu$ and $\nu(C_f)=1$, then the systems $(f(Y_k))$ are chaotic with limit law $f_*\nu$.
+\item Let random probability measures $\mu^i$ on $X$ converge in law to a random measure $\eta$ with $\eta(C_f)=1$ almost surely. Then $f_*\mu^i$ converges in law to $f_*\eta$. If $X'=\mathbb R$ and $f$ is bounded, then $\int f\,\mathrm d\mu^i$ converges in law to $\int f\,\mathrm d\eta$.
+\item Suppose that the sizes of the systems tend to infinity, and that the empirical measures of $(Y_k)$ converge in law to $\eta$ with $\eta(C_f)=1$ almost surely. If the systems $(f(Y_k))$ are chaotic with limit law $\nu'$, then $f_*\eta=\nu'$ almost surely.
+\end{enumerate}
+In (2) and (3) one assumes that the $\sigma$-algebras of the spaces of probability measures are compatible with their weak topologies. This holds for Polish spaces.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The map $(y_1,\dots,y_m)\mapsto(f(y_1),\dots,f(y_m))$ is continuous at every point with coordinates in $C_f$. These points have full measure for $\nu^{\otimes m}$. Apply the mapping theorem for weak convergence.
+
+(2) By the mapping theorem, $m\mapsto f_*m$ is continuous at every $m$ with $m(C_f)=1$. So it is continuous at almost every value of $\eta$, and a second application of the mapping theorem gives the claim. For a real bounded function, $\int f\,\mathrm dm$ is the integral of a bounded continuous function against $f_*m$.
+
+(3) The empirical measure of $(f(Y_k))$ is the image of that of $(Y_k)$, so by (2) it converges in law to $f_*\eta$. By Theorem~\ref{thm:ps:sznitman-tanaka} it converges in law to the constant $\nu'$. Limits in law are unique.
+\end{proof}
+
+\begin{remark}[Comparison with Sznitman's statements]\label{rem:ps:sznitman-differences}
+Sznitman assumes in Proposition~2.2 that the systems are symmetric. For the tightness only the equality of the laws of the particles is needed. In (2.7) he writes the hypothesis as $I(\cdot)(C_f)=1$ for the intensity of the limit, which is the same as $\eta(C_f)=1$ almost surely, and he takes a limit point of the laws. The limit point is covered by passing to a subsequence, that is by another choice of the filter $l$. Theorem~\ref{thm:ps:ae-continuous} is stated for countably generated filters. For a continuous map, part (1) holds for every filter.
+\end{remark}
+
 \begin{remark}[Comparison with the Dovbysh--Sudakov theorem]\label{rem:ps:dovbysh-sudakov}
 Both results describe a large exchangeable family by a measure. In Theorem~\ref{thm:ps:sznitman-tanaka} the \emph{particles} are exchangeable, the measure is the law of one particle, and chaos means that this measure is not random. In the Dovbysh--Sudakov theorem (Theorem~\ref{thm:sg:dovbysh-sudakov}) the \emph{replicas} are exchangeable. One observes only their scalar products, and the measure is a law on a Hilbert space which is random in general. Its randomness is the content of the theorem: it is the asymptotic Gibbs measure. Theorem~\ref{thm:ps:random-limit} is the common form for weak limits. The limit law of the particles is a mixture of the products $\eta^{\otimes m}$, and chaos is the case of a constant $\eta$.
 \end{remark}
@@ -120,6 +168,22 @@ Let $X$ be a separable (pseudo)metric space and let the systems be exchangeable.
 \begin{proof}
   \leanok
 For weak convergence it suffices to test bounded Lipschitz functions $g$ on $X^m$, with the supremum distance. If $K$ is the Lipschitz constant of $g$, then $|\mathbb Eg(Y_{k_1},\dots,Y_{k_m})-\mathbb Eg(Z)|\le K\varepsilon+2\|g\|_\infty m\varepsilon$: the first term bounds the difference where all distances are less than $\varepsilon$, and the complement has probability at most $m\varepsilon$. By exchangeability the first mean is the same for every choice of $m$ distinct particles.
+\end{proof}
+
+\begin{theorem}[Chaos of conditionally independent particles]\label{thm:ps:conditional}
+  \lean{ProbabilityTheory.isKacChaotic_of_conditional, MeasureTheory.Measure.pi_bind}
+  \leanok
+  \uses{def:ps:chaos}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ps:sk-spins}}
+Let $X$ be second countable and pseudometrizable, let $\Theta$ be second countable, both with their Borel $\sigma$-algebras, and let $\theta\mapsto K_\theta$ be a weakly continuous family of probability measures on $X$. Let the random parameters $\theta_k=\theta_k(\omega)\in\Theta$ be chaotic with limit law $\rho$. Given $\omega$, let the particles $Y_k$ have a joint law $G_\omega$. Suppose that for every $m$ and every bounded continuous $F$ on $X^m$,
+\[
+ \mathbb E_\omega\Big|\int F(Y_{k_1},\dots,Y_{k_m})\,\mathrm dG_\omega-\int F\,\mathrm d(K_{\theta_{k_1}}\otimes\dots\otimes K_{\theta_{k_m}})\Big|\to0
+\]
+along $l$, uniformly in the choice of distinct $k_1,\dots,k_m$. Then under the averaged law $\mathbb E_\omega G_\omega$ the particles are chaotic, with limit law $\nu=\int K_\theta\,\mathrm d\rho(\theta)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The function $\Phi(\theta_1,\dots,\theta_m)=\int F\,\mathrm d(K_{\theta_1}\otimes\dots\otimes K_{\theta_m})$ is bounded, and it is continuous because finite products of probability measures are continuous for weak convergence. By hypothesis the mean of $F(Y_{k_1},\dots,Y_{k_m})$ under the averaged law differs from $\mathbb E\Phi(\theta_{k_1},\dots,\theta_{k_m})$ by a quantity which tends to $0$. Since the parameters are chaotic, the latter tends to $\int\Phi\,\mathrm d\rho^{\otimes m}$. A product of mixtures is the mixture of the products, so this limit is $\int F\,\mathrm d\nu^{\otimes m}$. Exchangeability is not used.
 \end{proof}
 
 \section{The local magnetizations of the SK model}\label{sec:ps:sk}
@@ -151,6 +215,30 @@ This is the implication from (2) to (3) in Theorem~\ref{thm:ps:sznitman-tanaka}.
 
 \begin{remark}[What the theorem says about random laws]\label{rem:ps:sk-random}
 The theorem concerns the law of the vector $(\langle\sigma_i\rangle)_i$ when the disorder is random. It is not a statement about the Gibbs measure $G_N$ for a fixed disorder. The spins are not exchangeable under $G_N$, because the disorder distinguishes the sites. For most disorders the marginal of $G_N$ on $m$ fixed spins is close to a product measure, but the factors have the means $\langle\sigma_1\rangle,\dots,\langle\sigma_m\rangle$, which differ from site to site. These means remain random as $N\to\infty$. The corollary says that their empirical distribution does not.
+\end{remark}
+
+\begin{theorem}[The spins are chaotic under the averaged Gibbs measure]\label{thm:ps:sk-spins}
+  \lean{SpinGlasses.isKacChaotic_spin, SpinGlasses.integral_abs_integral_spins_sub_le,
+        SpinGlasses.measurable_tilted_skGibbsEnergy,
+        SpinGlasses.isProbabilityMeasure_bind_skGibbsEnergy,
+        MeasureTheory.abs_integral_sub_integral_pi_spinLaw_le,
+        MeasureTheory.exists_continuous_eq_spinLaw, MeasureTheory.eq_spinLaw_integral}
+  \leanok
+  \uses{thm:ps:conditional, thm:ps:sk-chaos, thm:sg-tal:asymp-product}
+\litsource{No source found for this form; a consequence of Talagrand, \emph{Mean Field Models for Spin Glasses}, Volume~I, Theorems~1.4.15 and~1.7.1}
+Let $\beta\ge0$ with $4\beta^2<1$, let $h\in\mathbb R$ and $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ with $z$ standard Gaussian. Let $G_N$ be the Gibbs measure of the $N$-spin SK model. Under the averaged measure $\mathbb E\,G_N$ the spins $\sigma_1,\dots,\sigma_N$ are chaotic as $N\to\infty$. The limit law is the probability measure on $\{-1,1\}$ with mean $\mathbb E\tanh(\beta\sqrt q\,z+h)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $|t|\le1$ let $K_t$ be the law on $\{-1,1\}$ with mean $t$. It gives the mass $(1+\eta t)/2$ to $\eta$, so it depends continuously on $t$. Theorem~\ref{thm:sg-tal:asymp-product} holds for any $m$ distinct sites. With the Cauchy--Schwarz inequality it bounds the expected total variation distance between the law of $\sigma_{k_1},\dots,\sigma_{k_m}$ under $G_N$ and the product of the laws $K_{\langle\sigma_{k_j}\rangle}$ by a constant times $N^{-1/2}$. The constant depends on $m$ and $\beta$ only. By Theorem~\ref{thm:ps:sk-chaos} the parameters $\langle\sigma_k\rangle$ are chaotic, with limit law the law of $\tanh(\beta\sqrt q\,z+h)$. Apply Theorem~\ref{thm:ps:conditional}. The mixture of the $K_t$ over this law has the stated mean, and a law on $\{-1,1\}$ is determined by its mean.
+\end{proof}
+
+\begin{remark}[Averaged and typical disorder]\label{rem:ps:sk-quenched}
+Theorem~\ref{thm:ps:sk-spins} is a statement about the averaged measure $\mathbb E\,G_N$. For a typical fixed disorder the conclusion is different. By Theorem~\ref{thm:sg-tal:asymp-product} any $m$ spins are then almost independent under $G_N$, but the spin $\sigma_i$ has the mean $\langle\sigma_i\rangle$, which depends on the site and on the disorder. For large $N$ these means are distributed like $\tanh(\beta\sqrt q\,z+h)$. If $\beta>0$ and $q>0$ this law is not a point mass, so the joint law of $m$ spins under $G_N$ is not close to the $m$-th power of one law. In the averaged measure each site draws its own mean. These means are asymptotically independent, so averaging over them leaves the spins asymptotically independent and gives them one common law.
+\end{remark}
+
+\begin{remark}[Range of the parameters]\label{rem:ps:sk-range}
+The two theorems of this section assume $\beta\ge0$ and $4\beta^2<1$, which is the range of Theorem~\ref{thm:sg-tal:theorem-171}. Nothing is proved here for larger $\beta$. No rate is stated for the chaos of the spins, although the first step of the proof has the rate $N^{-1/2}$.
 \end{remark}
 
 \section{The mean-field limit}\label{sec:ps:mean-field}
@@ -243,6 +331,33 @@ if $K$ is Lipschitz in each variable, with $b(x,\mu)=\int K(x,y)\,\mathrm d\mu(y
 A permutation of the initial positions permutes the solution, by uniqueness. The solution at time $t$ is a continuous function of the initial positions. So the particles at time $t$ are exchangeable random variables. By Theorem~\ref{thm:ps:mean-field-limit}, $W_p(\mu^N_t,S_t\mu)\to0$ in probability. Convergence in $W_p$ implies weak convergence, so condition (3) of Theorem~\ref{thm:ps:sznitman-tanaka} holds. For a kernel, Lemma~\ref{lem:ps:law} shows that $b$ is Lipschitz in $\mu$, and the integral of the kernel against $\mu^N_t$ is the average over the particles. For independent initial positions, the empirical measures converge almost surely in $W_p$.
 \end{proof}
 
+\begin{theorem}[Drifts which depend on time]\label{thm:ps:time-dependent}
+  \lean{MeasureTheory.isKacChaotic_of_hasDerivAt_timeDependent, MeasureTheory.spaceTimeDrift,
+        MeasureTheory.lipschitzWith_spaceTimeDrift_left,
+        MeasureTheory.lipschitzWith_spaceTimeDrift_right, TauCeti.WassersteinSpace.map_empirical}
+  \leanok
+  \uses{thm:ps:propagation}
+\litsource{No source found for this form; it follows from Theorem~\ref{thm:ps:propagation} by the standard reduction to an autonomous equation}
+Let $b:\mathbb R\times E\times\mathcal P_p(E)\to E$ be Lipschitz in $(t,x)$, uniformly in $\mu$, and Lipschitz in $\mu$, uniformly in $(t,x)$. Consider systems of particles which solve $x_k'=b(t,x_k,\mu^N_t)$. Suppose that the initial positions are exchangeable, that the sizes of the systems tend to infinity, and that $W_p(\mu^N_0,\mu)\to0$ in probability. Then for every $t$ the particles at time $t$ are chaotic. The limit law is the image on $E$ of $\tilde S_t(\delta_0\otimes\mu)$, where $\tilde S$ is the mean-field flow on $\mathcal P_p(\mathbb R\times E)$ of the drift
+\[
+ \tilde b\big((\tau,x),\tilde\mu\big)=\big(1,\,b(\tau,x,\mu)\big),\qquad\mu\text{ the image of }\tilde\mu\text{ on }E.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The image of a law under a $1$-Lipschitz map is a $1$-Lipschitz function of the law, so $\tilde b$ is Lipschitz in both variables. The particles $(t,x_k(t))$ in $\mathbb R\times E$ solve the autonomous system with drift $\tilde b$. Their initial positions $(0,x_k(0))$ are exchangeable, and the distance of their empirical measure to $\delta_0\otimes\mu$ is at most $W_p(\mu^N_0,\mu)$. By Theorem~\ref{thm:ps:propagation} they are chaotic. Chaos passes to the image under the projection to $E$.
+\end{proof}
+
+\begin{remark}[Limits of the mean-field theorems]\label{rem:ps:mean-field-limits}
+The theorems of this section have four limits.
+\begin{enumerate}
+\item The drift must be globally Lipschitz in the point and in the law. The mean-field drift of a two-layer neural network, in the file \texttt{Optimization/NTK/FeatureLearning/ParticleSystem.lean}, has the form $b(x,\mu)$. It is not covered, because it contains products of the output weight with the derivative of the activation function, and an integral of an unbounded function against $\mu$. It is only locally Lipschitz.
+\item A drift which depends on time must be Lipschitz in time (Theorem~\ref{thm:ps:time-dependent}). A drift which is only continuous in $t$ needs a flow for time-dependent vector fields.
+\item Chaos is proved at each fixed time $t$. Chaos of the laws of whole paths is not proved.
+\item The statement for independent initial positions needs $p<\infty$. It fails for $p=\infty$: if $\mu=\frac12(\delta_0+\delta_1)$, then $W_\infty(\mu^N_0,\mu)=1$ unless exactly half of the points are at $0$, and the probability of this event tends to $0$. This counterexample is not formalized.
+\end{enumerate}
+\end{remark}
+
 \section{Clustering of self-attention dynamics}\label{sec:ps:clustering}
 
 B.~Geshkovski, C.~Letrouit, Y.~Polyanskiy and P.~Rigollet (arXiv:2312.10794) model the tokens of a transformer by unit vectors $x_1,\dots,x_n$ which move by
@@ -280,10 +395,15 @@ Let $f$ be a continuous linear functional of norm at most $1$ and $u_i=f(y_i)$. 
 Lemma~\ref{lem:ps:maximum} and the Hahn--Banach theorem give $\|y_i(t)-y_k(t)\|\le\delta e^{-\rho(t-s)}$. Lemma~\ref{lem:ps:maximum} with $K=0$ for the functions $u_i$ shows that an upper bound of a linear functional is preserved, so $y_i(t)$ lies in the convex hull of the points $y_j(r)$ for $s\le r\le t$. This hull lies in the ball around $y_k(r)$ of radius $\delta e^{-\rho(r-s)}$. Hence $\|y_i(t)-y_k(r)\|\le\delta e^{-\rho(r-s)}$ for $t\ge r$. So $y_i(t)$ is a Cauchy family in the hull of the initial points, which is compact, and all $y_i$ have the same limit $z$. Let $t\to\infty$ in the last inequality.
 \end{proof}
 
+\begin{remark}[Source of the consensus estimate]\label{rem:ps:consensus-source}
+The rate is that of S.~Motsch and E.~Tadmor, \emph{Heterophilious dynamics enhances consensus}, arXiv:1301.4123, Theorem~2.2. They treat row-stochastic weights with the coefficient $\eta_A=\min_{i,j}\sum_k\min(a_{ik},a_{jk})$ and trace it back to Dobrushin. They also state that the convex hull of the points decreases (Proposition~2.1). In Theorem~\ref{thm:ps:consensus} the sums $\sum_ja_{ij}$ are arbitrary, but the lower bound $\rho$ does not depend on time, whereas Theorem~2.2 there allows a coefficient whose integral over time diverges. This version with a time-dependent bound is not formalized. The proof here was written independently and uses the same comparison of the two extreme points.
+\end{remark}
+
 \begin{theorem}[Clustering in a hemisphere]\label{thm:ps:clustering}
   \lean{exists_forall_norm_sub_le_of_sphere_consensus, le_inner_of_sphere_consensus,
         hasDerivWithinAt_gnomonic, exists_forall_norm_sub_le_of_softmax_attention,
-        exp_neg_two_mul_div_card_le_softmax, exists_forall_norm_sub_le_of_selfAttention}
+        exp_neg_two_mul_div_card_le_softmax, exists_forall_norm_sub_le_of_selfAttention,
+        norm_eq_one_of_softmax_attention}
   \leanok
   \uses{thm:ps:consensus, lem:ps:maximum}
 \litsource{Geshkovski, Letrouit, Polyanskiy and Rigollet, arXiv:2312.10794, Lemma~6.4, for the dynamics (2.3)--(2.6) there}
@@ -308,6 +428,47 @@ Since $m_j\ge c$ and $m_i\le1$, the new weights are at least $c\,a_{ij}$. The in
 \emph{Step 4 (softmax).} A softmax weight of scores in $[-R,R]$ is at least $e^{-R}/(ne^R)$. Sum over $j$.
 \end{proof}
 
+\begin{theorem}[Points on a sphere: existence and uniqueness]\label{thm:ps:sphere-flow}
+  \lean{existsUnique_isIntegralCurve_sub_inner_smul,
+        norm_eq_one_of_isIntegralCurveOn_sub_inner_smul,
+        norm_eq_one_of_hasDerivWithinAt_sub_inner_smul, norm_eq_one_of_sphere_consensus,
+        ContDiff.sub_inner_smul}
+  \leanok
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:ps:clustering-initial}. The proof combines Gr\"onwall's inequality with the standard continuation theorem for ordinary differential equations}
+Let $H$ be a real inner product space, and let $V:H^n\to H^n$ be continuously differentiable. Let $F\subset H$ be a finite-dimensional subspace such that $V$ maps $F^n$ to itself. For unit vectors $x_1(0),\dots,x_n(0)\in F$ the equation
+\[
+ x_i'=V_i(x)-\langle V_i(x),x_i\rangle x_i
+\]
+has exactly one solution on $\mathbb R$, and $\|x_i(t)\|=1$ for all $i$ and $t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{The sphere is invariant.} Let $x$ solve the equation on an interval which contains $0$. The function $u=\|x_i\|^2-1$ satisfies $u'=-2\langle V_i(x),x_i\rangle u$ and $u(0)=0$. On a compact interval the coefficient is bounded, because $x$ and $V$ are continuous. Gr\"onwall's inequality in both directions of time gives $u=0$.
+
+\emph{Existence.} Replace $V$ on $F^n$ by its orthogonal projection to $F$, which does not change it there. This gives a continuously differentiable vector field on the finite-dimensional space $F^n$. By the first step, a solution on a bounded interval stays in a closed ball, which is compact. So the solution exists for all times.
+
+\emph{Uniqueness.} The vector field on $H^n$ is continuously differentiable, hence locally Lipschitz.
+\end{proof}
+
+\begin{theorem}[Clustering from initial data]\label{thm:ps:clustering-initial}
+  \lean{exists_isIntegralCurve_softmax_attention_forall_norm_sub_le,
+        exists_isIntegralCurve_selfAttention_forall_norm_sub_le,
+        existsUnique_isIntegralCurve_softmax_attention, contDiff_softmax_attention,
+        contDiff_softmax}
+  \leanok
+  \uses{thm:ps:sphere-flow, thm:ps:clustering}
+\litsource{Geshkovski, Letrouit, Polyanskiy and Rigollet, arXiv:2312.10794, Lemma~6.4, which takes the existence and uniqueness of the solution for granted; for the well-posedness of the dynamics on $\mathbb R^d$ without the projection compare Geshkovski, Letrouit, Polyanskiy and Rigollet, arXiv:2305.05465, Proposition~6.2}
+Let $x_1(0),\dots,x_n(0)$ be unit vectors of a real inner product space. Let the scores $S_{ij}(x)$ be continuously differentiable functions of the points, and let $a_{ij}$ be the softmax of $S_{ij}(x)$ over $j$. Then~\eqref{eq:ps:attention} has exactly one solution on $\mathbb R$, and its points are unit vectors at all times. Suppose in addition that $|S_{ij}|\le R$ on the unit vectors, and that $\langle w,x_i(0)\rangle\ge c>0$ for all $i$ and a unit vector $w$. Then there is a unit vector $z$ with
+\[
+ \|x_i(t)-z\|\le\frac4c\,\exp\big(-c\,e^{-2R}\,t\big)\qquad\text{for all }i\text{ and }t\ge0.
+\]
+For the scores $\beta\langle x_i,x_j\rangle$ one can take $R=|\beta|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The softmax function is smooth, so $V_i(x)=\sum_ja_{ij}(x)x_j$ is continuously differentiable. It is a linear combination of the points, so it maps $F^n$ to itself for the span $F$ of the initial points. Apply Theorems~\ref{thm:ps:sphere-flow} and~\ref{thm:ps:clustering}.
+\end{proof}
+
 \begin{remark}[Comparison with the source]\label{rem:ps:clustering-source}
-Lemma~6.4 of arXiv:2312.10794 states exponential convergence to one point for $\beta>0$ and initial points in an open hemisphere. Its proof first obtains convergence by compactness and then a rate near the limit. The proof here is different. It gives an explicit rate which holds from the initial time, for every sign of $\beta$, and it uses only a lower bound for the common weight of two points. Theorem~\ref{thm:ps:clustering} is a statement about given solutions: the existence of a solution, and the fact that it stays on the sphere, are hypotheses.
+Lemma~6.4 of arXiv:2312.10794 states exponential convergence to one point for $\beta>0$ and initial points in an open hemisphere. Its proof first obtains convergence by compactness and then a rate near the limit. The proof here is different. It gives an explicit rate which holds from the initial time, for every sign of $\beta$, and it uses only a lower bound for the common weight of two points. For softmax weights, Theorem~\ref{thm:ps:clustering-initial} also proves that the solution exists and stays on the sphere. For general weights $a_{ij}(t)$, Theorem~\ref{thm:ps:clustering} is a statement about a given solution on the sphere. The other results of the source, such as metastability and the long-time behaviour from initial points outside a hemisphere, are not formalized.
 \end{remark}
