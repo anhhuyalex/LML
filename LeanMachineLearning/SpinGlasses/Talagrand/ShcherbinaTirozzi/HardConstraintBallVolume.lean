@@ -8,7 +8,7 @@ module
 import LeanMachineLearning.ForMathlib.Analysis.Convex.MinimaxLaplaceDuality
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogConcaveSublevel
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.VolumeInBalls
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.VolumeInBalls
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintMinimax
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalConvexity
 

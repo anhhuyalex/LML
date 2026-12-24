@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 

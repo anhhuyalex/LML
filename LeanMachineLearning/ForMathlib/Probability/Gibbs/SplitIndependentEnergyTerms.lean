@@ -8,8 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSumSplit
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergySplitting
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct

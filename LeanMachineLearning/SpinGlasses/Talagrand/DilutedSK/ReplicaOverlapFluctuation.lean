@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlapVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GibbsMeanFluctuation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.GibbsMeanFluctuation
 public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!

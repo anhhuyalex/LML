@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSquareExponential
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSquareExponential
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.AnnealedWeights
 
 /-!

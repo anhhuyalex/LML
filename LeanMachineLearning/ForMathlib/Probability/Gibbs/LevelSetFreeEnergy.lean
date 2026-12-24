@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.LogSumExp
 
 /-!

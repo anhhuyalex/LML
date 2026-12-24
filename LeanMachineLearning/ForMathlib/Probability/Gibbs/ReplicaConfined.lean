@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUnique
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth

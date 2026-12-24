@@ -8,9 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.UnitVectorField
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointPositive
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinApprox
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKOldSpinCavity

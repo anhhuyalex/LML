@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 
 /-!
 # Measurability of Gibbs averages in the disorder

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardPair
-public import LeanMachineLearning.ForMathlib.Probability.Moments.AveragedCumulantExpansion
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.AveragedCumulantExpansion
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PathFunctionalSemicontinuity
 
 /-!

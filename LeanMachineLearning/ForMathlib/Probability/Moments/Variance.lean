@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Probability.Moments.Variance

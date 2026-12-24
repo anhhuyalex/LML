@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogTsum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogTsum
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.BolthausenSznitman
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeTotalMass
 

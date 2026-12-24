@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhPolynomial
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianShiftVarianceTaylor
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianShiftVarianceTaylor
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ReplicaSymmetricSolution
 
 /-!

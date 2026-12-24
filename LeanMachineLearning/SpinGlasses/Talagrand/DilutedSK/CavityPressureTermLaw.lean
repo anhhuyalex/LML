@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityAverage
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
 # The pressure term `E log ⟨Av ℰ_r⟩_X` of (6.105) for i.i.d. terms

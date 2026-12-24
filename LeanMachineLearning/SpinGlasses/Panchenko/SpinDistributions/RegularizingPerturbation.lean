@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedUnits
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedUnits
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentFieldCombination
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence

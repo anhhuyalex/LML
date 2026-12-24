@@ -183,7 +183,7 @@ Queries: expected log-sum-exp of sub-Gaussian variables; conditioned / restricte
 function over a partition of the range into bins.
 - **P3 simplifies: use `ν.restrict S`, not `cond`.** `MeasureTheory.Measure.cond_tilted` (`MeasureTheory/Measure/TiltedCond.lean`),
   `isProbabilityMeasure_tilted_restrict` and `ae_mem_of_tilted_restrict` (`Probability/Moments/LogConcave/Concentration.lean`)
-  and `isProbabilityMeasure_tilted_of_ae_le` (`MeasureTheory/Integral/BoundedTilted.lean`, any finite nonzero base
+  and `isProbabilityMeasure_tilted_of_ae_le` (`MeasureTheory/Integral/Tilted/BoundedTilted.lean`, any finite nonzero base
   measure) already say that the Gibbs measure of `ν.restrict S` is a probability measure carried by `S`. Taking the
   reference measure `ν.restrict S` (finite, not normalised) makes the factor `ν(S)` part of `Z` automatically, so the
   cancellation of step 3 is free and no `ProbabilityTheory.cond` lemma is needed. To-do: **generalise the

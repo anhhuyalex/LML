@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
 
 /-!

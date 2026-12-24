@@ -6,10 +6,10 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothingTaylor
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothingTaylor
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSFreeEnergyEnvelope
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianAverageRatio
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAverageRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ApproximateRSEquations
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapIncrement
 

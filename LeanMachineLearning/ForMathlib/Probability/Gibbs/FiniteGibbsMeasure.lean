@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
@@ -15,11 +15,11 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperboli
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
 public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.MGFAnalytic
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!

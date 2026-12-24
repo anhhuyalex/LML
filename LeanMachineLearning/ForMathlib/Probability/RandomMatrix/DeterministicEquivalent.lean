@@ -7,9 +7,9 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
-public import LeanMachineLearning.ForMathlib.Probability.Moments.QuadraticFormVariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 
 /-!
 # The deterministic equivalent of a sample covariance resolvent

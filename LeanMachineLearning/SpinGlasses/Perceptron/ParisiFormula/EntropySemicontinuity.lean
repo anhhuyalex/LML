@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
 import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ConditionalMeanTail
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ConditionalMeanTail
 import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentification
 
 /-!

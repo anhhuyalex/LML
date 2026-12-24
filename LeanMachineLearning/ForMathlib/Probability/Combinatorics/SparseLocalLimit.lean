@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
 public import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PreimageSingletonSum
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial

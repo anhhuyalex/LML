@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverageContinuity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAverageContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!

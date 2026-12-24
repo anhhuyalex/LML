@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolution
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogCoshTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
 

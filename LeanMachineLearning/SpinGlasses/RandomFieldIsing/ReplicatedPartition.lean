@@ -6,10 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshShift
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaTrick
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshShift
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ReplicaTrick
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiExp
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 

@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedGibbs
 
 /-!

@@ -7,9 +7,9 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathConfinement
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.QuenchedSumRule
 import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.PathFreeEnergyDerivative

@@ -6,11 +6,11 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedZeroTemperature
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein

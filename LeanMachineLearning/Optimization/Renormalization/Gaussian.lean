@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCentralMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianCentralMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
 public import LeanMachineLearning.Optimization.Renormalization.Cumulant
 public import LeanMachineLearning.Optimization.Renormalization.PairingWick
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate

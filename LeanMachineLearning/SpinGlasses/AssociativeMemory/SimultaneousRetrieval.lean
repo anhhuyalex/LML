@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.RademacherProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpSumUpperTail
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExpSumUpperTail
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpDominatesLinear
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic

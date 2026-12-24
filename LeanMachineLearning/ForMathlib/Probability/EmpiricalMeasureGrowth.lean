@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
-import LeanMachineLearning.ForMathlib.Probability.Moments.ExponentialLawLargeNumbers
+import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.ExponentialLawLargeNumbers
 import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.EmpiricalGrowth

@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyFieldMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FreeEnergyEndpoints
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 
 /-!

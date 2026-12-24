@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
-public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
-public import LeanMachineLearning.ForMathlib.Probability.Moments.LowerTailBoundedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.LowerTailBoundedSum
 public import TauCeti.Analysis.Convex.ContinuousFDeriv
 
 /-!

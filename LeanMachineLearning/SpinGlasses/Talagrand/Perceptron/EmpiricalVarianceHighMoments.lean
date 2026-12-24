@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapHighMoments
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RemovedTermMoment
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RemovedTermMoment
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.JointReplicaLaw
 
 /-!

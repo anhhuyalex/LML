@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentFactorReplacement
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TruncatedTailMean
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.TruncatedTailMean
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.HalfspaceMassNegativeMoment
 import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponentialIndependentVariables
 

@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalConvexity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LogWeightUpperBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.ScaledMassBound

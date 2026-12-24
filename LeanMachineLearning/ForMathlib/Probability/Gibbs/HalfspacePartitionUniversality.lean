@@ -11,10 +11,10 @@ import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductReferenceFactorReplacement
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductReferencePartitionConcentration
-import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import TauCeti.Probability.Moments.Basic
 
 /-!

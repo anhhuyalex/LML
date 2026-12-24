@@ -6,12 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.QuenchedPressureDeriv
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.QuenchedPressureDeriv
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianCoord
 public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingSystem
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 public import Mathlib.Analysis.Calculus.Deriv.Prod

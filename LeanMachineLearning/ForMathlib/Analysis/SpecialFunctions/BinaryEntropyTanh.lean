@@ -11,7 +11,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!

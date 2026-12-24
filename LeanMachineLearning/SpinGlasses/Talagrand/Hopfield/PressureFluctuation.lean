@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshPressure
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshPressure
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RestrictedPressure
 

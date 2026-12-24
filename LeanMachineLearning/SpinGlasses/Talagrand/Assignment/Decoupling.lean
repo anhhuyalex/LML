@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 

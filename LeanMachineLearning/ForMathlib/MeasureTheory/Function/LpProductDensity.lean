@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProbabilityDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductDensityL1
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.ProductDensityL1
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
 
 /-!

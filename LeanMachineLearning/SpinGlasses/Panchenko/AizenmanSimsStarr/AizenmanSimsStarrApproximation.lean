@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.OverlapNotation
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarr
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.BoundedContinuous
 
 /-!

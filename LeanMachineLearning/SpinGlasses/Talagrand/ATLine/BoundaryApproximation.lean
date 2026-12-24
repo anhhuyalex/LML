@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianTiltedAbsMonotone
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.GaussianTiltedAbsMonotone
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPointResidual
 
 /-!

@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.TendstoInDistributionConst
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExchangeableAverage
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ExchangeableAverage
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
 public import TauCeti.Analysis.Normed.Ring.ProdSubProd

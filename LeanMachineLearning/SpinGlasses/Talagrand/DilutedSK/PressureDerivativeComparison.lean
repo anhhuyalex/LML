@@ -8,8 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ClauseMagnetizationComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressure
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralBounds
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogIntegralBounds
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 
 /-!
 # Lemma 6.4.12: the derivative of the free energy against the replica-symmetric pressure term

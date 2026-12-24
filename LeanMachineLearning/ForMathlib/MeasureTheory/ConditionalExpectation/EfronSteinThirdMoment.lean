@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.FiniteProduct
 public import Mathlib.Data.Matrix.Mul
 
 /-!

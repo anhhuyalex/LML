@@ -5,10 +5,10 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverageContinuity
-import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAverageContinuity
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 
 /-!

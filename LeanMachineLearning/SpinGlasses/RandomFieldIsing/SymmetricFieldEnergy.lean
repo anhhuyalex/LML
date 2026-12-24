@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Integral.OddSymmetric
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrder
 import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
-import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 import Mathlib.Analysis.Convex.Deriv
 
 /-!

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedShift
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FiniteReplicaTiltedShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
 public import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 public import LeanMachineLearning.SpinGlasses.Basic

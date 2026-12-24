@@ -10,7 +10,7 @@ import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpSlope
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateAverageBound
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 
 /-!

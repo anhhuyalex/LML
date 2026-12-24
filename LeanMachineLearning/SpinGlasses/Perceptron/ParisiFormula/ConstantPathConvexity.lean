@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuadraticPerturbation
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.TiltedDerivativeSquare
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.TiltedDerivativeSquare
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.EntropyStrongConvexity
 

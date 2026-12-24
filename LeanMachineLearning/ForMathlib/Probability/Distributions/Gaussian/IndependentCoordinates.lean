@@ -13,7 +13,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
 
 /-!
 # Gaussian processes from independent coordinates

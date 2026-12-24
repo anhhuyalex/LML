@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TemperatureDerivative
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
 
 /-!
 # The free energy of the vector SK model and its temperature derivative

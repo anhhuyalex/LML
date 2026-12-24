@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.Optimization.NTK.Initialization.GaussianMatrixAlgebra
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.QuadraticFormVariance
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 
 /-!
 # Second Moment of Gaussian Quadratic Forms

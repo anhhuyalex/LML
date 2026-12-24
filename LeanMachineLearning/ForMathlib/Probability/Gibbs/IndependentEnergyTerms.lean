@@ -8,13 +8,13 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogSumExpShift
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogSumExpShift
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaIntegrateOut
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexFunctionalApproximation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivative.ConvexFunctionalApproximation
 
 /-!
 # The free energy of a sum of independent random energy terms

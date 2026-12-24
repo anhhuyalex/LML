@@ -484,7 +484,7 @@ $\beta\in\mathbb R$. The \emph{Gibbs measure} $G_\beta(\{a\})=e^{\beta H(a)}/Z(\
 $Z(\beta)=\sum_be^{\beta H(b)}$, is the counting measure with density proportional to $e^{\beta H}$
 (\texttt{Measure.count.tilted}). It is a probability measure if $\alpha\ne\emptyset$. We write $\langle
 g\rangle_\beta=\int g\,dG_\beta$. Formalized in \texttt{ForMathlib/Probability/Gibbs/FiniteGibbsMeasure.lean} and
-\texttt{ForMathlib/MeasureTheory/Integral/FiniteTilted.lean}.
+\texttt{ForMathlib/MeasureTheory/Integral/Tilted/FiniteTilted.lean}.
 
 \begin{lemma}[Gibbs averages as finite sums]\label{lem:sg:gibbsavg}
   \lean{MeasureTheory.mgf_count, MeasureTheory.integral_count_tilted_smul, MeasureTheory.real_count_tilted_singleton, MeasureTheory.real_count_tilted_finset, MeasureTheory.norm_integral_count_tilted_le}
@@ -897,8 +897,8 @@ for all odd $p\ge3$.
 Gaussian integration by parts is the main computational tool of the book. In this chapter it gives the
 derivative of every Gaussian interpolation. The section proves it for one variable, for independent
 coordinates, and for jointly Gaussian vectors. Formalized in
-\texttt{ForMathlib/Probability/Moments/GaussianStein.lean} and
-\texttt{ForMathlib/Probability/Moments/GaussianVector.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianStein.lean} and
+\texttt{ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianVector.lean}.
 
 \begin{theorem}[Stein's lemma in one variable]\label{thm:sg:stein1d}
   \lean{ProbabilityTheory.integrable_of_integrable_id_smul, ProbabilityTheory.integrable_of_integrable_id_mul, ProbabilityTheory.hasDerivAt_gaussianPDFReal_zero, TauCeti.Probability.integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul, TauCeti.integrable_pow_gaussianReal, ProbabilityTheory.integral_id_smul_gaussianReal_eq, ProbabilityTheory.integral_id_smul_comp_affine_gaussianReal}
@@ -1605,7 +1605,7 @@ $G$ that is not atomic.
 
 The Hamiltonian of the mixed $p$-spin model is an infinite series of Gaussian variables. This section
 shows that it is a Gaussian field, so that the results of the next sections apply to it. Formalized in
-\texttt{ForMathlib/Probability/Moments/GaussianSeriesLaw.lean} and
+\texttt{ForMathlib/Probability/Distributions/Gaussian/GaussianSeriesLaw.lean} and
 \texttt{SpinGlasses/Panchenko/Foundations/MixedPSpin.lean}.
 
 \begin{lemma}[The law of a Gaussian series]\label{lem:sg:serieslaw}
@@ -1966,9 +1966,9 @@ increments $\mathbb E[\log Z_{N+1}]-\mathbb E[\log Z_N]$.
 The logarithm of a Gaussian partition function is sub-Gaussian around its mean, with a constant that
 depends only on the largest variance of the energies and not on their number. For the mixed $p$-spin model
 this gives fluctuations of $N^{-1}\log Z_N$ of order $N^{-1/2}$. Formalized in
-\texttt{ForMathlib/Probability/Moments/GaussianLogSumExpConcentration.lean},
-\texttt{ForMathlib/Probability/Moments/GaussianLogIntegralExpConcentration.lean} and
-\texttt{ForMathlib/Probability/Moments/GaussianVector.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/LogMeanExp/GaussianLogSumExpConcentration.lean},
+\texttt{ForMathlib/Probability/Distributions/Gaussian/LogMeanExp/GaussianLogIntegralExpConcentration.lean} and
+\texttt{ForMathlib/Probability/Distributions/Gaussian/IntegrationByParts/GaussianVector.lean}.
 
 \begin{lemma}[Gaussian vectors: integrability, differentiation and exponentials]\label{lem:sg:expgrowth}
   \lean{ProbabilityTheory.integrable_comp_of_exp_growth,
@@ -2383,7 +2383,7 @@ of two Gaussian fields $z$, $y$ that are independent of it and whose covariances
 overlap. We write $\gamma_K$ for the law of a vector of independent $\mathcal N(0,1)$ variables indexed by
 a finite set $K$, and $[N]=\{1,\dots,N\}$. Formalized in
 \texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/AizenmanSimsStarr.lean} and
-\texttt{ForMathlib/Probability/Moments/GaussianGram.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/GaussianGram.lean}.
 
 \begin{lemma}[A centered Gaussian family is determined in law by its covariances]\label{lem:sg:gram}
   \lean{ProbabilityTheory.map_toLp_eq_multivariateGaussian, ProbabilityTheory.map_eq_map_multivariateGaussian,
@@ -9859,7 +9859,7 @@ Formalized in:
 \item \texttt{ForMathlib/Probability/Gibbs/ObservableConcentration.lean};
 \item the files \texttt{GaussianPerturbation}, \texttt{PerturbationFamily} and \texttt{Perturbed*} of
 \texttt{SpinGlasses/Panchenko/ParisiFormula/};
-\item \texttt{ForMathlib/MeasureTheory/Integral/ParameterSelection.lean};
+\item \texttt{ForMathlib/MeasureTheory/Integral/Moment/ParameterSelection.lean};
 \item \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/}, file \texttt{MomentCriterion}.
 \end{itemize}
 

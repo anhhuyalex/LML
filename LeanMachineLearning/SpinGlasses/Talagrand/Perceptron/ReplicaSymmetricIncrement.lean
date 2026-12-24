@@ -12,7 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRo
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageContinuity
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance

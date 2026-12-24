@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqrtCauchySchwarz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpCavityMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpExtendedEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.PairTripleKernelBound

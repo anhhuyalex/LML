@@ -8,9 +8,9 @@ module
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogProductAverageAbel
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.ExpectedLogProductAverageAbel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedFiniteCombination
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedFiniteCombination
 import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 
 /-!

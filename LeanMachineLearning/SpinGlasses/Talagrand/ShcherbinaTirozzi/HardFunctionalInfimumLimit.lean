@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseUniform
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PositivePartSquare
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.PositivePartSquare
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalConvexity
 import Mathlib.Analysis.Real.Pi.Bounds
 

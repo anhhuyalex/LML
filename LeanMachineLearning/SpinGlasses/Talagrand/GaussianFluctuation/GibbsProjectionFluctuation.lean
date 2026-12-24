@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GaussianProjectionPath
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CenteredReplica
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.CenteredReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 
 /-!

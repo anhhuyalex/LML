@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
-import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 
 /-!
 # Second-order expansions of a bounded exponential tilt

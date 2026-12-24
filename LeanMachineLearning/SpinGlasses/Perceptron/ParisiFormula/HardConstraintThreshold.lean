@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.WeightFreeEnergyLimit
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.HazardLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.HazardLipschitz
 import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
 
 /-!

@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogSmoothing
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityTails

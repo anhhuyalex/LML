@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
 
 /-!
 # The induction on the degree for the moment expansion of the free energy

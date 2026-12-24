@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
-public import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic

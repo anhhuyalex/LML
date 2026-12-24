@@ -6,10 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
-public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.RealPowers
 public import Mathlib.Analysis.Calculus.Deriv.Basic

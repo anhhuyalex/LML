@@ -10,7 +10,7 @@ In the Lean development they live in
 \texttt{Optimization/NTK/Foundations/} (files \texttt{MatrixUtil}, \texttt{Concentration},
 \texttt{IIDAverage}, \texttt{ODE}), and
 \texttt{ForMathlib/Probability/SlutskyTightness.lean} and
-\texttt{ForMathlib/Probability/StdGaussianRadial.lean} for Section~\ref{sec:ntkf:radial}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/StdGaussianRadial.lean} for Section~\ref{sec:ntkf:radial}.
 
 Conventions.
 For a real matrix $A$ we write $\|A\|_{\mathrm F}=\bigl(\sum_{i,j}A_{ij}^2\bigr)^{1/2}$ for the
@@ -235,7 +235,7 @@ for arbitrary $S$ through outer measure.
 
 This section records the moment calculus of the standard Gaussian $\gamma_E$ on a finite-dimensional real inner product space $E$ of dimension $k$
 (Mathlib's \texttt{stdGaussian}), in particular the moments of $\|x\|^2\sim\chi^2_k$ for \emph{all} real exponents, including negative ones. The Lean file is
-\texttt{ForMathlib/Probability/StdGaussianRadial.lean}. It is used by Chapter~\ref{chap:dd} (inverse Gram matrices of Gaussian matrices), but nothing in it depends on
+\texttt{ForMathlib/Probability/Distributions/Gaussian/StandardVector/StdGaussianRadial.lean}. It is used by Chapter~\ref{chap:dd} (inverse Gram matrices of Gaussian matrices), but nothing in it depends on
 that chapter, and the statements are candidates for Mathlib. The unit-ball volume that appears in polar coordinates is never computed: it cancels against the normalization
 $\gamma_E(E)=1$.
 

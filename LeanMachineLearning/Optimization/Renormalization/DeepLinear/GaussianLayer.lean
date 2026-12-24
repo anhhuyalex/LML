@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
 
@@ -87,9 +87,10 @@ theorem map_batchPreactivation
 `E (∑ᵢ gᵢ²)^m = ∏_{s<m} (n + 2 s)`, the moments of a `χ²_n` variable.
 
 This is `ProbabilityTheory.integral_sumSq_pow_pi_gaussianReal` (radial moments of the standard
-Gaussian, `ForMathlib/Probability/StdGaussianRadial.lean`), extended to an empty index type: then
-the law is the point mass at `0`, where both sides are `0 ^ m` and `∏_{s<m} 2 s`.  The coordinates
-are indexed by any finite type `ι`, with `n = Fintype.card ι`. -/
+Gaussian, `ForMathlib/Probability/Distributions/Gaussian/StandardVector/StdGaussianRadial.lean`),
+extended to an empty index type: then the law is the point mass at `0`, where both sides are `0 ^ m`
+and `∏_{s<m} 2 s`.  The coordinates are indexed by any finite type `ι`, with `n = Fintype.card ι`.
+-/
 theorem integral_sumSq_pow_stdGaussian {ι : Type*} [Fintype ι] (m : ℕ) :
     ∫ g : ι → ℝ, ((∑ i, g i ^ 2) ^ m) ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
       ∏ s ∈ Finset.range m, ((Fintype.card ι : ℝ) + 2 * s) := by
@@ -127,7 +128,7 @@ terms, if `X g = ∑ i, g i ^ 2`, then the Gaussian integration-by-parts recurre
 stated product `∏ s<m (1 + 2*s/n)`.  This is also the standard chi-square moment formula; see
 <https://en.wikipedia.org/wiki/Chi-squared_distribution#Moments>.  The Lean proof does not use the
 Stein recurrence: it is the radial integration `ProbabilityTheory.integral_sumSq_pow_stdGaussian`
-(`ForMathlib/Probability/StdGaussianRadial.lean`).
+(`ForMathlib/Probability/Distributions/Gaussian/StandardVector/StdGaussianRadial.lean`).
 -/
 theorem integral_normalizedSumSq_pow_stdGaussian {ι : Type*} [Fintype ι] (m : ℕ)
     (hι : 0 < Fintype.card ι) :

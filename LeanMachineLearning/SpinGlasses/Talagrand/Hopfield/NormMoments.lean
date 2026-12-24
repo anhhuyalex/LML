@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvNormMoment
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMoment
-public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.MaxMagnetization
 
 /-!

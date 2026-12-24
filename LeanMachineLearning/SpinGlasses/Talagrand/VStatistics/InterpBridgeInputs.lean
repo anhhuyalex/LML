@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridge
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpEndpointZero
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpSiteSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiSnoc
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiSnoc
 
 /-!
 # Bridge between the interpolating system and the smart-path overlap inequality: inputs

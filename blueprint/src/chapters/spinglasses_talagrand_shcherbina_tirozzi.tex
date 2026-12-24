@@ -1668,7 +1668,7 @@ and taking expectations over $z$ and the independent old disorder gives (3.92)--
 By Lemma~\ref{lem:sg-tal:st-smoothing}(3) and Lemma~\ref{lem:sg-tal:st-rbar-le-r}, $u_v''=W-V^2\le0$, so $u_v$ is
 concave; Jensen's inequality gives the linear lower bound.
 Formalized in \texttt{SpinGlasses/Talagrand/ShcherbinaTirozzi/AuxiliaryCavity.lean} and
-\texttt{ForMathlib/Probability/Distributions/Gaussian/LogSmoothingCurvature.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/LogSmoothingCurvature.lean}.
 \end{proof}
 
 \begin{remark}[Differences in Lemma~3.2.7 and Research Problem~3.2.13]\label{rem:sg-tal:st-problem-3213}
@@ -1892,7 +1892,7 @@ $\mathbb E\langle\mathbf 1_{\{X\ge K_0\}}\rangle\le\delta^4$ ($K_0,C_X,\delta,A\
   \leanok
 Split $F X\le K_0 F+F(X\mathbf 1_{\{X\ge K_0\}})$ and apply Cauchy--Schwarz twice, first to
 $F$ and $X\mathbf 1_{\{X\ge K_0\}}$, then to $X^2$ and $\mathbf 1_{\{X\ge K_0\}}$.
-Formalized in \texttt{ForMathlib/MeasureTheory/Integral/CauchySchwarz.lean}.
+Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Moment/CauchySchwarz.lean}.
 \end{proof}
 
 \begin{lemma}[Exponential moments and overlap tails along $\nu_{t,v}$]\label{lem:sg-tal:st-aux-tails}
@@ -4686,7 +4686,7 @@ to $y$. (2) This is dominated differentiation: the integrand has $s$-derivative
 $(m'+\sigma'z)f'(m+\sigma z)$ by the chain rule. (3) Near $t$ the functions $m,\sigma,m',\sigma'$ are bounded by a
 constant $B$, so the derivative of the integrand is bounded by a constant multiple of $(1+|z|)^{k+1}$; apply (2).
 (4) By (1), $f$ has growth of order $k+1$, which gives the integrability of $f(m(t)+\sigma(t)z)$; apply (3).
-Formalized in \texttt{ForMathlib/Probability/Moments/GaussianAffineDerivative.lean}.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Smoothing/GaussianAffineDerivative.lean}.
 \end{proof}
 
 \begin{lemma}[The inverse Mills ratio at an affine argument]\label{lem:sg-tal:st-mills-affine}

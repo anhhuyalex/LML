@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
-public import LeanMachineLearning.ForMathlib.Probability.Moments.PiSumChebyshev
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.PiSumChebyshev
 public import LeanMachineLearning.Optimization.NTK.Basic
 public import Mathlib.Probability.StrongLaw
 public import Mathlib.Probability.Independence.InfinitePi

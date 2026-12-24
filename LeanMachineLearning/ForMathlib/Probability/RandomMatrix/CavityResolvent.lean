@@ -7,8 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolvent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InvSubInv
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
-public import LeanMachineLearning.ForMathlib.Probability.Moments.QuadraticFormVariance
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 
 /-!
 # The cavity method for the resolvent (Zdeborová–Krzakala, Section 3.3)

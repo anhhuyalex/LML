@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.NoisyLogMean
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.MillsRatio
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.NoisyLogMean
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CapacityUpperBound
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 

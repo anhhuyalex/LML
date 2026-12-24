@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshPressure
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogCoshPressure
 
 /-!
 # Convergence of the perceptron free energy to the replica-symmetric solution (Theorem 2.4.2)

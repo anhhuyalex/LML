@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapSMulThreshold
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianComparison
-import LeanMachineLearning.ForMathlib.Probability.StdGaussianNormTail
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianComparison
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianNormTail
 import LeanMachineLearning.SpinGlasses.Talagrand.Gardner.ConfinementGap
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintConfinement
 

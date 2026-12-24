@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogTsum
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.LogTsum
 
 /-!
 # Weighted series of finite sums of exponentials

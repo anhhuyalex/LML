@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ProductTiltedMarginal
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinCoord
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2

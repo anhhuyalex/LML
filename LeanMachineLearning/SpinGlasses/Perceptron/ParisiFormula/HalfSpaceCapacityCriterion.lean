@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.HardConstraintCapacity
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.HazardLipschitz
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tail.HazardLipschitz
 
 /-!
 # A numerical criterion for the capacity bound of a half-space

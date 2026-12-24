@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpectedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 
 /-!

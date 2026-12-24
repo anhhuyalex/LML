@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.Basic
 public import Mathlib.Algebra.Order.Field.Pi
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.InnerProductSpace.Calculus

@@ -15,7 +15,7 @@ public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Algebra.Order.Field
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegral.JensenLog
 
 /-!
 # Regularizing the common denominator of a product of ratios

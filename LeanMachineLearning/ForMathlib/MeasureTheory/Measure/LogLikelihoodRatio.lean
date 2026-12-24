@@ -10,7 +10,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 import Statlib.ForMathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Statlib.ForMathlib.MeasureTheory.Measure.Decomposition.RNDerivProd

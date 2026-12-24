@@ -9,9 +9,9 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.PowerSeries
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeries
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeriesLaw
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeries
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianSeriesLaw
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
@@ -26,8 +26,8 @@ disorder `g : (Fin p → ι) → ℝ`, and the mixed `p`-spin Hamiltonian is the
 `H_N(σ) = ∑ₚ β_p H_{N,p}(σ)` ([Panchenko, 2013, Eq. (1.14)]) with independent disorders
 `g p : (Fin p → ι) → ℝ`.  Both are *Gaussian linear forms* of the disorder, so the covariance
 `𝔼[H_N(σ¹) H_N(σ²)] = N ξ(R(σ¹, σ²))` with `ξ(x) = ∑ₚ β_p² x^p` is the diagonal covariance of the
-Gaussian series of `ForMathlib/Probability/Moments/GaussianSeries.lean`, evaluated with
-`∑_{i : Fin p → ι} ∏ₖ σ¹(iₖ) σ²(iₖ) = (σ¹ ⬝ᵥ σ²)^p`.
+Gaussian series of `ForMathlib/Probability/Distributions/Gaussian/GaussianSeries.lean`, evaluated
+with `∑_{i : Fin p → ι} ∏ₖ σ¹(iₖ) σ²(iₖ) = (σ¹ ⬝ᵥ σ²)^p`.
 
 No definition is introduced (`purePSpinHamiltonian`, `xiCovarianceFunction`,
 `mixedPSpinHamiltonian`, `mixedPartitionFunction` and `mixedFreeEnergy` of the original sketch are

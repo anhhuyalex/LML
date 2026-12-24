@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.SecondDifference
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
-public import LeanMachineLearning.ForMathlib.Probability.Moments.FieldLogPartition
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.FieldLogPartition
 public import TauCeti.Probability.LargeDeviations.ExponentialChebyshev
 public import TauCeti.Probability.LargeDeviations.Weak
 

@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductAverageMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpMarginalDensity
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiUpdateNormalizedAverage
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiUpdateNormalizedAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization

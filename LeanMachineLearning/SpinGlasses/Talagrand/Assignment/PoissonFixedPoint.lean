@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.PoissonOperators
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.LintegralPowJensen
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.SamplingOperatorCharFun
 
 /-!

@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.TripleProduct
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExpVariance
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbationFamily
 
 /-!

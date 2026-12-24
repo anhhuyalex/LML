@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MeanLeTail
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.EmpiricalFieldAverages
 public import LeanMachineLearning.SpinGlasses.Talagrand.ATLine.OverlapConcentration
 

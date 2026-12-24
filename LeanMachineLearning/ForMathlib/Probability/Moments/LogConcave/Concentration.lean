@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Analysis.Convex.Measure
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.Probability.Median
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization

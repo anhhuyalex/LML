@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAssociation
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.ParametrizedL2
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.SplitDifference
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.TiltedAssociation
 import TauCeti.Probability.Distributions.Gaussian.Projection
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt

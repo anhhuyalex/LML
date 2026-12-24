@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSumTail
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail
 public import TauCeti.Probability.Distributions.Rademacher.Khintchine
 
 /-!
@@ -15,7 +15,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Khintchine
 The product of Rademacher laws is the law of independent uniform signs. This file has its
 invariance under changes of signs, the exponential moments of partial sums, and Chernoff's bound
 with the rate `θ x - log cosh θ`. The bounds for weighted sums are in
-`LeanMachineLearning.ForMathlib.Probability.Moments.SignSumTail`.
+`LeanMachineLearning.ForMathlib.Probability.Moments.SignSum.SignSumTail`.
 
 ## Main results
 

@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.SKOverlapCLTMultiIndex
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 import LeanMachineLearning.ForMathlib.Probability.Moments.MethodOfMoments
 
 /-!

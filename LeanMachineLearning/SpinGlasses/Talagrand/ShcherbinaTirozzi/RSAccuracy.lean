@@ -7,9 +7,9 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.PiFinMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaOverlaps
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityConcentration

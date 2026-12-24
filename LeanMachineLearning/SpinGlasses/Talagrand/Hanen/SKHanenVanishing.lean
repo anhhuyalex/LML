@@ -10,11 +10,11 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDec
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityDecoupledMonomials
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateDifference
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.CoordinateDifference
 public import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.FiniteTilted
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Union
 public import Mathlib.Data.Finset.Erase
@@ -31,7 +31,7 @@ endpoint of the cavity path:
   (`Finset.exists_disjoint_of_card_inter_biUnion_lt`, in
   `ForMathlib/Data/Finset/PairwiseDisjointPigeonhole.lean`) and the vanishing of coordinate
   differences under product measures (`MeasureTheory.integral_pi_sub_smul_eq_zero_of_invariant`,
-  in `ForMathlib/MeasureTheory/Integral/CoordinateDifference.lean`, for any coordinate spaces and
+  in `ForMathlib/MeasureTheory/Integral/Pi/CoordinateDifference.lean`, for any coordinate spaces and
   a vector-valued observable).
 * Decoupled vanishing for spin-difference products, including extra spin-pair factors.
   The derivative version is proved in `SKHanenPathVanishing.lean`.

@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LogMeanExp.GaussianLogSumExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianGram
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
@@ -32,7 +32,8 @@ the expectation is the Bochner integral.
 
 The model-free layers live in ForMathlib: the deterministic sandwich and its integrated form in
 `ForMathlib/Analysis/SpecialFunctions/LogSumExpMax.lean`, and the integrability of Gaussian
-log-partition functions in `ForMathlib/Probability/Moments/GaussianLogSumExp.lean`. This file
+log-partition functions in
+`ForMathlib/Probability/Distributions/Gaussian/LogMeanExp/GaussianLogSumExp.lean`. This file
 specializes them:
 
 * **Hypercube** `α = ι → ℤˣ`, `|α| = 2 ^ N`, after dividing by `N`:

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedMoments
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.BoundedMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.LocalizedOverlapVariance
 

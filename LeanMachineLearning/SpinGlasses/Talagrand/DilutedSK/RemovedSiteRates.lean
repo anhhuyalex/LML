@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Nat.ChooseDifference
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Tactic.Linarith

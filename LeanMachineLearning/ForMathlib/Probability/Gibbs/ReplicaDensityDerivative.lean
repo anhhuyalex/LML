@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FactorialDerivBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.DerivUnderIntegralBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.DerivUnderIntegralBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
-public import LeanMachineLearning.ForMathlib.Probability.Moments.FluctuationDissipation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted.FluctuationDissipation
 
 /-!
 # Replica averages as functions of the strength of a change of density

@@ -7,7 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogConcaveIntegralRate
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.HalfspaceVolumeLogConcave
-import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.VolumeInBalls
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.VolumeInBalls
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalInfimumLimit
 import Mathlib.Topology.Order.Compact
 import TauCeti.Topology.Instances.EReal.Affine
