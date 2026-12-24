@@ -107,16 +107,23 @@ unlocks the most statements for the least new analysis:
 
 1. Dimension-count lower bound for Theorem 2.4.1. Done
    (`ForMathlib/Analysis/InnerProductSpace/OrthonormalSubspace.lean`; Bessel, no sphere).
-2. Convex Gaussian minimax theorem (Thrampoulidis, Oymak, Hassibi, arXiv:1408.4837) from
-   `TauCeti.Probability.gordon`. First step: the comparison of `min_w max_v v·Gw + ψ` with
-   `min_w max_v ‖v‖ g·w + ‖w‖ h·v + ψ` for finite index sets; `gordon` is stated for events
-   `∀ u, ∃ t, τ ≤ x (u, t)`, so `ψ` enters as a `(u, t)`-dependent threshold: check whether `gordon` must be
-   extended to thresholds `τ u t`. Gives Theorems 2.5.1, 2.5.2, then 3.4.1, 3.4.2.
+2. Convex Gaussian minimax theorem: done (`Gaussian/Matrix/StandardGaussianOperator.lean`; the Gordon half was
+   already there). Next for Theorems 2.5.1, 2.5.2: the min-max form of convex risk minimization, compactness of
+   the minimizers, and the scalar reduction of the auxiliary problem. Then 3.4.1, 3.4.2.
 3. Lemma 4.1.1 (route below), then Theorem 4.2.2 on the iterates.
 4. Corollary 3.2.1 and Lemma 3.4.1 (concentration, no new theory).
 5. Proposition 4.3.1 (conditional linearization).
 6. Theorem 2.1.1 in the proportional regime.
 Not reachable as theorems: Conjectures 2.7.1, 3.3.1, 4.2.1.
+
+Generalisations and duplicates (to do):
+- Search LML before planning a tool from a library one level down: the CGMT half built on `TauCeti` Gordon was
+  already in LML.
+- `IsStandardGaussianOperator.measureReal_exists_forall_le_inner_le` and its sibling are stated for `ψ`
+  continuous; the minimax form only needs semicontinuity in each variable. Kept: the comparison needs joint
+  continuity.
+- `Orthonormal.card_sub_finrank_le_sum_norm_sub_sq` has a weighted form (`∑ λᵢ` minus the `dim U` largest
+  `λᵢ`) through `TauCeti` singular values; no caller yet (it would give the spectrum form of the lower bound).
 
 ## Route to Lemma 4.1.1 (state evolution for the multi-index model)
 
