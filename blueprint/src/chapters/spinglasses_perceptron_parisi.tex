@@ -4045,8 +4045,49 @@ Let $\beta\to\infty$ to see that $-E_0=L$.
 For the last claim, $e^{-\beta\ell_\theta}\le e^{-\beta k(\theta)}$, so by Jensen's inequality $-\beta\,\mathbb E_G\,\ell_\theta(G)\le\log\mathbb E_G\,e^{-\beta\ell_\theta(G)}\le-\beta k(\theta)$ for almost every $\theta$, and both bounds are integrable.
 \end{proof}
 
-\begin{remark}[Labels given by a teacher]\label{rem:pp:teacher-labels}
-In Theorem~\ref{thm:pp:min-loss} the type $\theta$ contains the label, and it is independent of the vector $x$. If the label is a function of $N^{-1/2}\tau\cdot x$ for a hidden vector $\tau$, then the theorem does not apply: the loss then depends on two fields, whose covariance is the overlap of $\sigma$ and $\tau$. This case is not formalized.
+\begin{theorem}[Labels given by a teacher: reduction to a fixed overlap]\label{thm:pp:teacher-reduction}
+  \lean{SpinGlasses.patternField_mul,
+        SpinGlasses.isingPatternFreeEnergy_teacher_mul,
+        SpinGlasses.measurable_teacherEnergy,
+        SpinGlasses.identDistrib_isingPatternFreeEnergy_teacher,
+        SpinGlasses.patternField_smul_add_sub_smul,
+        SpinGlasses.identDistrib_isingPatternFreeEnergy_resampled,
+        SpinGlasses.card_image_overlap_le,
+        SpinGlasses.log_sum_exp_mem_Icc_sup'_overlap,
+        ProbabilityTheory.measurePreserving_smul_add_sub_smul,
+        MeasureTheory.measurePreserving_units_mul_pi,
+        log_sum_exp_mem_Icc_sup'_fiber}
+  \leanok
+  \uses{def:pp:free-energy}
+\litsource{No source found for this form; it is a reduction for the problem of Fu and Sohn 2026,
+hexagon:2610.00154, Theorem~1.6, which has spherical weights}
+Let $\tau\in\{-1,1\}^N$ be a hidden vector, the teacher, and let $f:\Theta\times\mathbb R\times\mathbb R\to\mathbb R$ be measurable. The pattern $a$ consists of a type $\theta_a$ with the law $\nu$ and an independent vector $x_a\in\mathbb R^N$ with independent entries. Its energy at $\sigma\in\{-1,1\}^N$ is $f(\theta_a,N^{-1/2}\tau\cdot x_a,N^{-1/2}\sigma\cdot x_a)$. Let $F^\tau$ be the free energy of $M$ independent patterns, and $R(\sigma)=N^{-1}\sigma\cdot\tau$.
+
+(1) If the entries have a common symmetric law, then the law of $F^\tau$ does not depend on $\tau$.
+
+(2) Let the entries be standard Gaussian and $N\ne0$. Then $F^\tau$ has the same law as the free energy with the energies
+\[
+ f\Big(\theta_a,\;z_a,\;R(\sigma)\,z_a+N^{-1/2}\big(\sigma-R(\sigma)\tau\big)\cdot x_a\Big),
+\]
+where the $z_a$ are standard Gaussian variables that are independent of all $\theta_a$ and $x_a$.
+
+(3) For every energy $E$ on $\{-1,1\}^N$,
+\[
+ 0\le\log\sum_\sigma e^{E(\sigma)}-\max_r\log\sum_{\sigma:R(\sigma)=r}e^{E(\sigma)}\le\log(N+1),
+\]
+where $r$ runs over the values of $R$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Put $s=\tau\tau'$ (coordinatewise). Replace $\sigma$ by $s\sigma$ in the sum. The free energy for $\tau$ and the vectors $x_a$ is the one for $\tau'$ and the vectors $(s_ix_{a,i})_i$, which have the same law.
+
+(2) The vector $e=N^{-1/2}\tau$ is a unit vector. If $z$ is standard Gaussian and independent of the standard Gaussian vector $x$, then $ze+x-(e\cdot x)e$ is a standard Gaussian vector, since the matrix of this linear map has orthonormal rows. Insert this vector: $e\cdot(ze+x-(e\cdot x)e)=z$, and $N^{-1/2}\sigma\cdot e=R(\sigma)$.
+
+(3) The sum over $\sigma$ is the sum over the values $r$ of the sums over $\{R=r\}$, and $R$ has at most $N+1$ values. A sum of at most $N+1$ positive terms is at least its largest term and at most $N+1$ times this term.
+\end{proof}
+
+\begin{remark}[What is missing for a teacher]\label{rem:pp:teacher-labels}
+Theorem~\ref{thm:pp:min-loss} needs labels that are independent of the vector $x$. By Theorem~\ref{thm:pp:teacher-reduction} the pair $(\theta,z)$ is such a label, but only at a fixed value $r$ of the overlap with $\tau$. On $\{R(\sigma)=r\}$ the second field is $rz$ plus an independent Gaussian field, and the covariance of that field at $\sigma,\sigma'$ is $N^{-1}\sigma\cdot\sigma'-r^2$. So the missing step is the limit of the free energy of Theorem~\ref{thm:pp:random-limit} for configurations restricted to one overlap with a fixed vector. It is not formalized.
 \end{remark}
 
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}

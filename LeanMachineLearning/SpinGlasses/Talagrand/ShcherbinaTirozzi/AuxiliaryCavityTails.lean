@@ -7,7 +7,6 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSuccAbove
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.ReplicaExpMomentTail
@@ -16,6 +15,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapConcentration
 
 /-!
 # The Shcherbina--Tirozzi model: overlap tail bounds along `ν_{t,v}`
@@ -205,833 +205,6 @@ private theorem measurable_auxCavity_exponent {N M : ℕ} (κ h r rBar t v q ρ 
   exact hold.add (hum.comp (((hf_k (Fin.last M)).const_mul _).add
     (((hz.const_mul _).add (hξ.const_mul _)).const_mul _)))
 
-/-- **Eq. (3.100):** along the auxiliary cavity path `ν_{t,v}` (`t, v ∈ [0, 1]`), the exponential
-moment of the squared last spin satisfies `ν_{t,v}(exp (σ_N² / K)) ≤ K` uniformly in `N, M, t, v,
-q, ρ`, where `K` depends only on `κ₀, h₀, D` and an upper bound `R` on `r`. -/
-theorem exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le (κ₀ h₀ D R : ℝ)
-    (hκ₀ : 0 < κ₀) :
-    ∃ K : ℝ, 0 < K ∧ 16 / κ₀ ≤ K ∧
-      ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ) (D₂ : ℝ),
-      κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
-      M ≤ 10 * (N + 1) → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → Differentiable ℝ u →
-      Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D₂) →
-      let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
-          (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
-      let S_v : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
-        Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-          Real.sqrt (1 - v) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-      let F : AuxDis[N, M] → ℝ := fun w =>
-        ∫ p : ℝ^(N + 1) × ℝ, Real.exp (p.1 (Fin.last N) ^ 2 / K)
-          ∂(((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-            fun p => E_old w p.1 + u (S_v w p))
-      Integrable F auxLaw[N, M, r] ∧ ∫ w, F w ∂auxLaw[N, M, r] ≤ K := by
-  obtain ⟨K, hK0, hKκ, hK⟩ :=
-    exists_integral_exp_sq_shcherbinaTirozziCavity_last_le κ₀ h₀ D R hκ₀
-  refine ⟨K, hK0, hKκ, fun N M κ h t v q ρ rBar r u D₂ hκ hh ht0 ht1 hv0 hv1 hrr hrR hM
-    huc hu0 hu1 hu2 hD hD₂ => ?_⟩
-  intro E_old S_v F
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hq_t : 0 ≤ (1 - t) * ((r : ℝ) - rBar) :=
-    mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
-  have hum : Measurable u := hu1.continuous.measurable
-  set c : ℝ := Real.sqrt (1 - v) * Real.sqrt (ρ - q)
-  obtain ⟨huv_conc, huv0, huv_diff, huv_D, -⟩ :=
-    concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal huc hu0 hu1 hu2 hD hD₂ c
-  set u_v : ℝ → ℝ := fun y => Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1))
-  set P₁ := (gaussianReal 0 r).prod
-    ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-  -- Rewrite `F w` via the smoothed Hamiltonian (3.99)
-  have hF_eq : ∀ w : AuxDis[N, M], F w =
-      ∫ σ : ℝ^(N + 1), Real.exp (σ (Fin.last N) ^ 2 / K)
-        ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          E_old w σ + u_v (Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, σ] +
-            Real.sqrt (1 - v) * Real.sqrt q * w.2)) := fun w =>
-    integral_shcherbinaTirozziAuxCavity_eq_smoothed (y := w.1.1) (z := w.2) hκ0 hq_t hum hu0
-      w.1.2.1 w.1.2.2 (f := fun σ => Real.exp (σ (Fin.last N) ^ 2 / K))
-      ((((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).pow_const
-        2).div_const K).exp
-  -- For each `z`, apply the indexed last-spin tail bound on `M + 1` potentials
-  have hz_bd : ∀ z : ℝ, Integrable (fun d => F (d, z)) P₁ ∧ ∫ d, F (d, z) ∂P₁ ≤ K := by
-    intro z
-    set u_k : Fin (M + 1) → ℝ → ℝ :=
-      Fin.snoc (fun _ : Fin M => u) (fun x => u_v (Real.sqrt v * x +
-        Real.sqrt (1 - v) * Real.sqrt q * z))
-    have huk_conc : ∀ k, ConcaveOn ℝ Set.univ (u_k k) := by
-      refine Fin.lastCases ?_ (fun j => ?_)
-      · dsimp only [u_k]; rw [Fin.snoc_last]
-        refine ⟨convex_univ, fun x _ y _ a b ha hb hab => ?_⟩
-        have h := huv_conc.2 (Set.mem_univ (Real.sqrt v * x + Real.sqrt (1 - v) * Real.sqrt q * z))
-          (Set.mem_univ (Real.sqrt v * y + Real.sqrt (1 - v) * Real.sqrt q * z)) ha hb hab
-        simp only [smul_eq_mul] at h ⊢
-        refine h.trans_eq (congrArg u_v ?_)
-        linear_combination Real.sqrt (1 - v) * Real.sqrt q * z * hab
-      · dsimp only [u_k]; rw [Fin.snoc_castSucc]; exact huc
-    have huk_0 : ∀ k x, u_k k x ≤ 0 := by
-      refine Fin.lastCases (fun x => ?_) (fun j x => ?_)
-      · dsimp only [u_k]; rw [Fin.snoc_last]; exact huv0 _
-      · dsimp only [u_k]; rw [Fin.snoc_castSucc]; exact hu0 x
-    have huk_diff : ∀ k, Differentiable ℝ (u_k k) := by
-      refine Fin.lastCases ?_ (fun j => ?_)
-      · dsimp only [u_k]; rw [Fin.snoc_last]
-        exact huv_diff.comp ((differentiable_id.const_mul _).add_const _)
-      · dsimp only [u_k]; rw [Fin.snoc_castSucc]; exact hu1
-    have huk_D : ∀ k x, |deriv (u_k k) x| ≤ D := by
-      refine Fin.lastCases (fun x => ?_) (fun j x => ?_)
-      · dsimp only [u_k]; rw [Fin.snoc_last]
-        have hd : HasDerivAt (fun x => u_v (Real.sqrt v * x +
-            Real.sqrt (1 - v) * Real.sqrt q * z))
-            (deriv u_v (Real.sqrt v * x + Real.sqrt (1 - v) * Real.sqrt q * z) *
-              Real.sqrt v) x := by
-          have hlin : HasDerivAt (fun x => Real.sqrt v * x +
-              Real.sqrt (1 - v) * Real.sqrt q * z) (Real.sqrt v) x := by
-            simpa using ((hasDerivAt_id x).const_mul (Real.sqrt v)).add_const
-              (Real.sqrt (1 - v) * Real.sqrt q * z)
-          exact (huv_diff _).hasDerivAt.comp x hlin
-        rw [hd.deriv, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-        exact (mul_le_of_le_one_right (abs_nonneg _) (Real.sqrt_le_one.2 hv1)).trans (huv_D _)
-      · dsimp only [u_k]; rw [Fin.snoc_castSucc]; exact hD x
-    have hM1 : M + 1 ≤ 11 * (N + 1) := by omega
-    have hres := hK N (M + 1) κ h t rBar r u_k hκ hh ht0 ht1 hrr hrR hM1 huk_conc huk_0
-      huk_diff huk_D
-    have hpt_eq : (fun d => F (d, z)) = fun p =>
-        ∫ σ, Real.exp (σ (Fin.last N) ^ 2 / K)
-          ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-            -(κ * ‖σ‖ ^ 2 - (∑ k, u_k k cfield[N, t, p.2.1, k, σ]) -
-              h * (∑ i, p.2.2 i * σ i) - σ (Fin.last N) * (Real.sqrt (1 - t) * p.1) +
-              (1 - t) * ((r : ℝ) - rBar) * σ (Fin.last N) ^ 2 / 2)) := by
-      funext d
-      rw [hF_eq (d, z)]
-      congr 2; funext σ
-      dsimp only [E_old, shcherbinaTirozziCavityHamiltonian, u_k]
-      rw [Fin.sum_univ_castSucc (n := M)]
-      simp only [Fin.snoc_castSucc, Fin.snoc_last]
-      ring
-    rwa [hpt_eq]
-  have hFm : Measurable F :=
-    measurable_integral_tilted (measurable_auxCavity_exponent κ h r rBar t v q ρ hum)
-      ((((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.comp
-        measurable_fst).pow_const 2).div_const K).exp
-  have hFi : Integrable F (P₁.prod (gaussianReal 0 1)) := by
-    refine (integrable_prod_iff' hFm.aestronglyMeasurable).2
-      ⟨ae_of_all _ fun z => (hz_bd z).1, ?_⟩
-    refine Integrable.of_bound
-      (hFm.norm.stronglyMeasurable.integral_prod_left'.aestronglyMeasurable) K
-      (ae_of_all _ fun z => ?_)
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
-    refine (integral_congr_ae (ae_of_all _ fun d => ?_)).trans_le (hz_bd z).2
-    exact Real.norm_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)
-  refine ⟨hFi, ?_⟩
-  rw [integral_prod_symm _ hFi]
-  refine (integral_mono hFi.integral_prod_right (integrable_const K)
-    fun z => (hz_bd z).2).trans_eq ?_
-  rw [integral_const, probReal_univ, one_smul]
-
-/-- **Eq. (3.101) (quenched exponential squared-norm bound along `ν_{t,v}`):** for `0 ≤ q ≤ ρ ≤ Q`,
-`rBar ≤ r`, `r - rBar ≤ R_diff`, `M ≤ 10 * (N + 1)`, `κ₀ ≤ κ`, and `|h| ≤ h₀`, the quenched average
-of `exp (κ ‖σ‖² / 2)` under the smoothed Hamiltonian (3.99) is bounded by
-`exp (K₀ * ((N + 1) + √(∑_{k,i} g_{k,i}²) + ∑_i g₀_i² + y² + z²))`, with `K₀` depending only on
-`κ₀, h₀, D, Q, R_diff`. -/
-theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
-    (κ₀ h₀ D Q R_diff : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K₀ : ℝ, 0 ≤ K₀ ∧ ∀ (N M : ℕ) (κ h t v q ρ r rBar : ℝ) (u : ℝ → ℝ) (D₂ : ℝ)
-      (w : AuxDis[N, M]),
-      κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
-      rBar ≤ r → r - rBar ≤ R_diff → M ≤ 10 * (N + 1) → ConcaveOn ℝ Set.univ u →
-      (∀ x, u x ≤ 0) → Differentiable ℝ u → Differentiable ℝ (deriv u) →
-      (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D₂) → -D ≤ u 0 →
-      let E_old : ℝ^(N + 1) → ℝ := fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
-          (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
-      let u_v : ℝ → ℝ := fun y =>
-        Real.log (∫ ξ, Real.exp (u (y + Real.sqrt (1 - v) * Real.sqrt (ρ - q) * ξ))
-          ∂(gaussianReal 0 1))
-      let G_sm : Measure (ℝ^(N + 1)) := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        E_old σ + u_v (Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, σ] +
-          Real.sqrt (1 - v) * Real.sqrt q * w.2)
-      let B_star : ℝ := (N + 1 : ℝ) + Real.sqrt (∑ k : Fin (M + 1), ∑ i : Fin (N + 1),
-        w.1.2.1 k i ^ 2) + ∑ i : Fin (N + 1), w.1.2.2 i ^ 2
-      Integrable (fun σ : ℝ^(N + 1) => Real.exp (κ / 2 * ‖σ‖ ^ 2)) G_sm ∧
-        ∫ σ, Real.exp (κ / 2 * ‖σ‖ ^ 2) ∂G_sm ≤
-          Real.exp (K₀ * (B_star + w.1.1 ^ 2 + w.2 ^ 2)) := by
-  set D_sm : ℝ := |D| * (2 + Real.sqrt Q)
-  set K₀ : ℝ := 1 + 12 * D_sm + D_sm * Real.sqrt (11 / κ₀) + D_sm * max Q 0 +
-    max R_diff 0 / (4 * κ₀) + (h₀ ^ 2 + 1) / κ₀
-  have hDsm0 : 0 ≤ D_sm := by positivity
-  have hK₀_nn : 0 ≤ K₀ := by positivity
-  refine ⟨K₀, hK₀_nn, fun N M κ h t v q ρ r rBar u D₂ w hκ hh ht0 ht1 hv0 hv1 hq0 hqρ hρQ
-    hrr hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD => ?_⟩
-  intro E_old u_v G_sm B_star
-  have hQ : 0 ≤ Q := hq0.trans (hqρ.trans hρQ)
-  have hR_diff : 0 ≤ R_diff := (sub_nonneg.2 hrr).trans hrr_diff
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have hD_le : D ≤ |D| := le_abs_self D
-  have hu0_le : |u 0| ≤ |D| :=
-    abs_le.2 ⟨(neg_le_neg (le_abs_self D)).trans huD, (hu0 0).trans (abs_nonneg D)⟩
-  set c : ℝ := Real.sqrt (1 - v) * Real.sqrt (ρ - q)
-  have hc_abs : |c| ≤ Real.sqrt Q := by
-    dsimp only [c]
-    rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _)]
-    exact (mul_le_of_le_one_left (Real.sqrt_nonneg _)
-      (Real.sqrt_le_one.2 (sub_le_self 1 hv0))).trans
-      (Real.sqrt_le_sqrt ((sub_le_self ρ hq0).trans hρQ))
-  obtain ⟨huv_conc, huv0, huv_diff, -, huv_low⟩ :=
-    concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal huc hu0 hu1 hu2 hD hD₂ c
-  have huvm : Measurable u_v := huv_diff.continuous.measurable
-  have hum : Measurable u := hu1.continuous.measurable
-  have hDsm_ge : |u 0| + D * (1 + |c|) ≤ D_sm := by
-    refine (add_le_add hu0_le (mul_le_mul hD_le (add_le_add le_rfl hc_abs) (by positivity)
-      (abs_nonneg D))).trans_eq ?_
-    dsimp only [D_sm]
-    ring
-  have huv_low' : ∀ y, -D_sm * (1 + |y|) ≤ u_v y := fun y =>
-    (mul_le_mul_of_nonneg_right (neg_le_neg hDsm_ge) (by positivity)).trans
-      (by simpa only [neg_mul] using huv_low y)
-  have hu_low' : ∀ y, -D_sm * (1 + |y|) ≤ u y := fun y => by
-    have hlip : -(|u 0| + D * |y|) ≤ u y := by
-      simpa only [Real.norm_eq_abs] using
-        neg_le_of_abs_le (norm_le_norm_zero_add_of_norm_deriv_le hu1 hD y)
-    have h1 : |u 0| + D * |y| ≤ D_sm * (1 + |y|) := by
-      have h2 : |u 0| + D ≤ D_sm := by
-        linarith only [hDsm_ge, mul_nonneg hD0 (abs_nonneg c)]
-      have h3 : D * |y| ≤ D_sm * |y| :=
-        mul_le_mul_of_nonneg_right (by linarith only [h2, abs_nonneg (u 0)]) (abs_nonneg y)
-      linarith only [h2, h3, hD0]
-    linarith only [hlip, h1]
-  -- Express the smoothed exponent in `U σ - κ ‖σ‖² + ⟪a, σ⟫` form on `ℝ^(N + 1)`
-  set v_vec : Fin (M + 1) → ℝ^(N + 1) := fun k => WithLp.toLp 2 fun i =>
-    (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * w.1.2.1 k i)
-  have hv_inner : ∀ (k : Fin (M + 1)) (σ : ℝ^(N + 1)),
-      ⟪v_vec k, σ⟫ = cfield[N, t, w.1.2.1, k, σ] := by
-    intro k σ
-    have hcast : ∀ i : Fin N, (i.castSucc : Fin (N + 1)) ≠ Fin.last N :=
-      fun i => (Fin.castSucc_lt_last i).ne
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
-      Fin.sum_univ_castSucc (n := N)]
-    simp only [v_vec, hcast, reduceIte, one_mul, mul_add, Finset.mul_sum]
-    congr 1
-    · exact Finset.sum_congr rfl fun i _ => by ring
-    · ring
-  have hv_norm : ∀ k : Fin (M + 1), ‖v_vec k‖ ^ 2 ≤
-      ((N : ℝ) + 1)⁻¹ * ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2 := by
-    intro k
-    rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-    refine Finset.sum_le_sum fun i _ => ?_
-    dsimp only [v_vec]
-    rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity)]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    rw [mul_pow]
-    refine mul_le_of_le_one_left (sq_nonneg _) ?_
-    split
-    · rw [Real.sq_sqrt ht0]; exact ht1
-    · norm_num
-  set u_k : Fin (M + 1) → ℝ → ℝ :=
-    Fin.snoc (fun _ : Fin M => u) (fun x => u_v (Real.sqrt v * x +
-      Real.sqrt (1 - v) * Real.sqrt q * w.2))
-  set U : ℝ^(N + 1) → ℝ := fun σ => (∑ k : Fin (M + 1), u_k k ⟪v_vec k, σ⟫) -
-    (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2
-  set a_vec : ℝ^(N + 1) := WithLp.toLp 2 fun i =>
-    h * w.1.2.2 i + (if i = Fin.last N then Real.sqrt (1 - t) * w.1.1 else 0)
-  have huk_m : ∀ k, Measurable (u_k k) := by
-    refine Fin.lastCases ?_ (fun j => ?_)
-    · dsimp only [u_k]; rw [Fin.snoc_last]
-      exact huvm.comp ((measurable_id.const_mul _).add_const _)
-    · dsimp only [u_k]; rw [Fin.snoc_castSucc]; exact hum
-  have huk_0 : ∀ k x, u_k k x ≤ 0 := by
-    refine Fin.lastCases (fun x => ?_) (fun j x => ?_)
-    · dsimp only [u_k]; rw [Fin.snoc_last]; exact huv0 _
-    · dsimp only [u_k]; rw [Fin.snoc_castSucc]; exact hu0 _
-  have hUm : Measurable U :=
-    (Finset.measurable_sum _ fun k _ => (huk_m k).comp
-      (by fun_prop : Measurable fun σ : ℝ^(N + 1) => ⟪v_vec k, σ⟫)).sub
-      ((((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.pow_const
-        2).const_mul _).div_const 2)
-  have hq_t : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
-  have hU0 : ∀ σ, U σ ≤ 0 := fun σ =>
-    sub_nonpos.2 ((Finset.sum_nonpos fun k _ => huk_0 k _).trans
-      (div_nonneg (mul_nonneg hq_t (sq_nonneg _)) zero_le_two))
-  have hexp_eq : (fun σ : ℝ^(N + 1) =>
-      E_old σ + u_v (Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, σ] +
-        Real.sqrt (1 - v) * Real.sqrt q * w.2)) = fun σ => U σ - κ * ‖σ‖ ^ 2 + ⟪a_vec, σ⟫ := by
-    funext σ
-    have ha_in : ⟪a_vec, σ⟫ = (h * ∑ i : Fin (N + 1), w.1.2.2 i * σ i) +
-        σ (Fin.last N) * (Real.sqrt (1 - t) * w.1.1) :=
-      EuclideanSpace.inner_toLp_mul_add_ite _ _ _ _ _
-    dsimp only [E_old, shcherbinaTirozziCavityHamiltonian, U, u_k]
-    rw [ha_in, Fin.sum_univ_castSucc (n := M)]
-    simp only [Fin.snoc_castSucc, Fin.snoc_last, hv_inner]
-    ring
-  -- Bound `-𝔼_{z₀ ~ stdGaussian (ℝ^(N+1))} U (s_κ • z₀)` and `‖a_vec‖² / (2 κ)`
-  set s_κ : ℝ := (Real.sqrt (2 * κ))⁻¹
-  have hsκ0 : 0 < s_κ := inv_pos.2 (Real.sqrt_pos.2 (by positivity))
-  have hk_low : ∀ (k : Fin (M + 1)) (z₀ : ℝ^(N + 1)),
-      -(D_sm * ((1 + (if k = Fin.last M then Real.sqrt q * |w.2| else 0)) +
-        s_κ * |⟪v_vec k, z₀⟫|)) ≤ u_k k ⟪v_vec k, s_κ • z₀⟫ := by
-    intro k z₀
-    rw [real_inner_smul_right]
-    refine Fin.lastCases ?_ (fun j => ?_) k
-    · dsimp only [u_k]; simp only [Fin.snoc_last, reduceIte]
-      refine le_trans ?_ (huv_low' _)
-      rw [neg_mul]
-      refine neg_le_neg (mul_le_mul_of_nonneg_left ?_ hDsm0)
-      have h1 : |Real.sqrt v * (s_κ * ⟪v_vec (Fin.last M), z₀⟫) +
-          Real.sqrt (1 - v) * Real.sqrt q * w.2| ≤
-          s_κ * |⟪v_vec (Fin.last M), z₀⟫| + Real.sqrt q * |w.2| := by
-        refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-        · rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), abs_of_pos hsκ0]
-          exact mul_le_of_le_one_left (by positivity) (Real.sqrt_le_one.2 hv1)
-        · rw [mul_assoc, abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
-            abs_of_nonneg (Real.sqrt_nonneg _)]
-          exact mul_le_of_le_one_left (by positivity) (Real.sqrt_le_one.2 (sub_le_self 1 hv0))
-      linarith only [h1]
-    · have hne : j.castSucc ≠ Fin.last M := (Fin.castSucc_lt_last j).ne
-      dsimp only [u_k]; simp only [Fin.snoc_castSucc, hne, reduceIte, add_zero]
-      refine le_trans ?_ (hu_low' _)
-      rw [abs_mul, abs_of_pos hsκ0, neg_mul]
-  have hk_int : ∀ k : Fin (M + 1),
-      Integrable (fun z₀ : ℝ^(N + 1) => u_k k ⟪v_vec k, s_κ • z₀⟫) (stdGaussian (ℝ^(N + 1))) ∧
-      -(D_sm * ((1 + (if k = Fin.last M then Real.sqrt q * |w.2| else 0)) +
-        s_κ * ‖v_vec k‖)) ≤ ∫ z₀, u_k k ⟪v_vec k, s_κ • z₀⟫ ∂(stdGaussian (ℝ^(N + 1))) := by
-    intro k
-    have h := integrable_and_norm_integral_stdGaussian_le_of_le_abs_inner
-      (f := fun z₀ : ℝ^(N + 1) => u_k k ⟪v_vec k, s_κ • z₀⟫) (a := v_vec k)
-      (A := D_sm * (1 + (if k = Fin.last M then Real.sqrt q * |w.2| else 0)))
-      (B := D_sm * s_κ)
-      ((huk_m k).comp (by fun_prop : Measurable fun z₀ : ℝ^(N + 1) =>
-        ⟪v_vec k, s_κ • z₀⟫)).aestronglyMeasurable (mul_nonneg hDsm0 hsκ0.le) fun z₀ => by
-        rw [Real.norm_eq_abs, abs_of_nonpos (huk_0 k _), neg_le]
-        exact le_of_eq_of_le (by ring) (hk_low k z₀)
-    exact ⟨h.1, le_of_eq_of_le (by ring) (neg_le_of_abs_le h.2)⟩
-  -- Integrability and expectation of the last-spin quadratic penalty under `stdGaussian (ℝ^(N+1))`
-  have hlast_z : Integrable (fun z₀ : ℝ^(N + 1) => (s_κ • z₀) (Fin.last N) ^ 2)
-        (stdGaussian (ℝ^(N + 1))) ∧
-      ∫ z₀ : ℝ^(N + 1), (s_κ • z₀) (Fin.last N) ^ 2 ∂(stdGaussian (ℝ^(N + 1))) = s_κ ^ 2 := by
-    set e : ℝ^(N + 1) := EuclideanSpace.single (Fin.last N) 1 with he
-    have hsq : ∀ z₀ : ℝ^(N + 1),
-        (s_κ • z₀) (Fin.last N) ^ 2 = s_κ ^ 2 * (⟪e, z₀⟫ * ⟪e, z₀⟫) := fun z₀ => by
-      have h1 : ⟪e, z₀⟫ = z₀ (Fin.last N) := by simp [he, EuclideanSpace.inner_single_left]
-      change (s_κ * z₀ (Fin.last N)) ^ 2 = _
-      rw [h1]; ring
-    simp_rw [hsq]
-    have hL2 : MemLp (fun z₀ : ℝ^(N + 1) => ⟪e, z₀⟫) 2 (stdGaussian (ℝ^(N + 1))) :=
-      IsGaussian.memLp_dual (stdGaussian (ℝ^(N + 1))) (innerSL ℝ e) 2 (by norm_num)
-    refine ⟨(hL2.integrable_mul hL2).const_mul _, ?_⟩
-    rw [integral_const_mul, integral_inner_mul_inner_stdGaussian, real_inner_self_eq_norm_sq]
-    simp [he]
-  have hUi : Integrable (fun z₀ : ℝ^(N + 1) => U (s_κ • z₀)) (stdGaussian (ℝ^(N + 1))) := by
-    refine (integrable_finsetSum _ fun k _ => (hk_int k).1).sub ?_
-    exact (hlast_z.1.const_mul ((1 - t) * (r - rBar))).div_const 2
-  -- Apply `integral_exp_half_sq_norm_tilted_le_two_rpow`
-  have hkey := integral_exp_half_sq_norm_tilted_le_two_rpow hUm hU0 hκ0 a_vec hUi
-  rw [finrank_euclideanSpace_fin, ← hexp_eq] at hkey
-  refine ⟨hkey.1, hkey.2.trans ?_⟩
-  -- Bound `2^((N+1)/2)` by `exp (N + 1)`, `‖a_vec‖² / (2 κ)`, and `-𝔼 U(s_κ • z₀)`
-  have h2pow : (2 : ℝ) ^ (((N + 1 : ℕ) : ℝ) / 2) ≤ Real.exp (N + 1 : ℝ) := by
-    have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith only [Real.add_one_le_exp (1 : ℝ)]
-    refine (Real.rpow_le_rpow zero_le_two h2e (by positivity)).trans ?_
-    rw [Real.exp_one_rpow, Real.exp_le_exp]
-    push_cast
-    linarith only [Nat.cast_nonneg (α := ℝ) N]
-  have ha_sq : ‖a_vec‖ ^ 2 / (2 * κ) ≤
-      (h₀ ^ 2 / κ₀) * (∑ i : Fin (N + 1), w.1.2.2 i ^ 2) + (1 / κ₀) * w.1.1 ^ 2 := by
-    have han : ‖a_vec‖ ^ 2 ≤
-        2 * h₀ ^ 2 * (∑ i : Fin (N + 1), w.1.2.2 i ^ 2) + 2 * w.1.1 ^ 2 := by
-      rw [EuclideanSpace.real_norm_sq_eq]
-      have hpt : ∀ i : Fin (N + 1), a_vec i ^ 2 ≤
-          2 * h₀ ^ 2 * w.1.2.2 i ^ 2 +
-            (if i = Fin.last N then 2 * w.1.1 ^ 2 else 0) := fun i => by
-        dsimp only [a_vec]
-        have hh2 : (h * w.1.2.2 i) ^ 2 ≤ h₀ ^ 2 * w.1.2.2 i ^ 2 := by
-          rw [mul_pow, ← sq_abs h]
-          exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) hh 2) (sq_nonneg _)
-        split
-        · have h1t : (Real.sqrt (1 - t) * w.1.1) ^ 2 ≤ w.1.1 ^ 2 := by
-            rw [mul_pow, Real.sq_sqrt (sub_nonneg.2 ht1)]
-            exact mul_le_of_le_one_left (sq_nonneg _) (sub_le_self 1 ht0)
-          refine add_sq_le.trans ?_
-          rw [mul_add, mul_assoc 2]
-          exact add_le_add (mul_le_mul_of_nonneg_left hh2 zero_le_two)
-            (mul_le_mul_of_nonneg_left h1t zero_le_two)
-        · simp only [add_zero]
-          have hnn : 0 ≤ h₀ ^ 2 * w.1.2.2 i ^ 2 := mul_nonneg (sq_nonneg _) (sq_nonneg _)
-          linarith only [hh2, hnn]
-      refine (Finset.sum_le_sum fun i _ => hpt i).trans ?_
-      rw [Finset.sum_add_distrib, ← Finset.mul_sum]
-      simp
-    have hdiv : ‖a_vec‖ ^ 2 / (2 * κ) ≤ ‖a_vec‖ ^ 2 / (2 * κ₀) :=
-      div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by linarith only [hκ])
-    refine hdiv.trans ?_
-    calc ‖a_vec‖ ^ 2 / (2 * κ₀)
-        ≤ (2 * h₀ ^ 2 * (∑ i : Fin (N + 1), w.1.2.2 i ^ 2) + 2 * w.1.1 ^ 2) / (2 * κ₀) :=
-          div_le_div_of_nonneg_right han (by positivity)
-      _ = (h₀ ^ 2 / κ₀) * (∑ i : Fin (N + 1), w.1.2.2 i ^ 2) + (1 / κ₀) * w.1.1 ^ 2 := by
-          field_simp
-  have hU_neg : -(∫ z₀ : ℝ^(N + 1), U (s_κ • z₀) ∂(stdGaussian (ℝ^(N + 1)))) ≤
-      (12 * D_sm + R_diff / (4 * κ₀)) * ((N : ℝ) + 1) + D_sm * Real.sqrt (11 / κ₀) *
-        Real.sqrt (∑ k : Fin (M + 1), ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2) +
-      D_sm * Q * w.2 ^ 2 := by
-    dsimp only [U]
-    rw [integral_sub (integrable_finsetSum _ fun k _ => (hk_int k).1)
-      ((hlast_z.1.const_mul _).div_const 2), integral_finsetSum _ fun k _ => (hk_int k).1, neg_sub]
-    have hlast_eq : ∫ z₀ : ℝ^(N + 1), (1 - t) * (r - rBar) * (s_κ • z₀) (Fin.last N) ^ 2 / 2
-        ∂(stdGaussian (ℝ^(N + 1))) = (1 - t) * (r - rBar) / (4 * κ) := by
-      have he : (fun z₀ : ℝ^(N + 1) => (1 - t) * (r - rBar) * (s_κ • z₀) (Fin.last N) ^ 2 / 2) =
-          fun z₀ => ((1 - t) * (r - rBar) / 2) * (s_κ • z₀) (Fin.last N) ^ 2 := by
-        funext z₀; ring
-      rw [he, integral_const_mul, hlast_z.2]
-      dsimp only [s_κ]
-      rw [inv_pow, Real.sq_sqrt (by positivity)]
-      ring
-    have hlast_le : (1 - t) * (r - rBar) / (4 * κ) ≤ (R_diff / (4 * κ₀)) * ((N : ℝ) + 1) := by
-      have h1 : (1 - t) * (r - rBar) ≤ R_diff :=
-        (mul_le_of_le_one_left (sub_nonneg.2 hrr) (sub_le_self 1 ht0)).trans hrr_diff
-      have h2 : (1 - t) * (r - rBar) / (4 * κ) ≤ R_diff / (4 * κ₀) :=
-        div_le_div₀ hR_diff h1 (by positivity) (by linarith only [hκ])
-      exact h2.trans (le_mul_of_one_le_right (by positivity)
-        (le_add_of_nonneg_left (Nat.cast_nonneg N)))
-    have hsum_k : -(∑ k : Fin (M + 1),
-          ∫ z₀ : ℝ^(N + 1), u_k k ⟪v_vec k, s_κ • z₀⟫ ∂(stdGaussian (ℝ^(N + 1)))) ≤
-        D_sm * (((M : ℝ) + 1) + Real.sqrt q * |w.2| + s_κ * ∑ k : Fin (M + 1), ‖v_vec k‖) := by
-      rw [← Finset.sum_neg_distrib]
-      refine (Finset.sum_le_sum fun (k : Fin (M + 1)) _ => neg_le.2 (hk_int k).2).trans_eq ?_
-      rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const,
-        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum]
-      simp only [Finset.sum_ite_eq', Finset.mem_univ, reduceIte]
-      push_cast; ring
-    have hCS_v : s_κ * ∑ k : Fin (M + 1), ‖v_vec k‖ ≤
-        Real.sqrt (11 / κ₀) *
-          Real.sqrt (∑ k : Fin (M + 1), ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2) := by
-      obtain ⟨S_m, hSm⟩ : ∃ S_m : ℝ,
-          S_m = ∑ k : Fin (M + 1), ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2 := ⟨_, rfl⟩
-      rw [← hSm]
-      have hS0 : 0 ≤ S_m := by
-        rw [hSm]; exact Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
-      have hsq1 : (∑ k : Fin (M + 1), ‖v_vec k‖) ^ 2 ≤
-          (((M : ℝ) + 1) / ((N : ℝ) + 1)) * S_m := by
-        have hcs := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k => ‖v_vec k‖)
-        simp only [Finset.card_univ, Fintype.card_fin] at hcs
-        have hv_s : ∑ k : Fin (M + 1), ‖v_vec k‖ ^ 2 ≤ ((N : ℝ) + 1)⁻¹ * S_m := by
-          rw [hSm, Finset.mul_sum]
-          exact Finset.sum_le_sum fun k _ => hv_norm k
-        refine hcs.trans ((mul_le_mul_of_nonneg_left hv_s (by positivity)).trans_eq ?_)
-        push_cast; ring
-      have hMN : ((M : ℝ) + 1) / ((N : ℝ) + 1) ≤ 11 := by
-        rw [div_le_iff₀ (by positivity)]
-        have : M + 1 ≤ 11 * (N + 1) := by omega
-        exact_mod_cast this
-      have hsκ_le : s_κ ^ 2 ≤ (2 * κ₀)⁻¹ := by
-        dsimp only [s_κ]
-        rw [inv_pow, Real.sq_sqrt (by positivity)]
-        exact inv_anti₀ (by positivity) (by linarith only [hκ])
-      refine (Real.le_sqrt_of_sq_le ?_).trans_eq (Real.sqrt_mul (by positivity) S_m)
-      rw [mul_pow]
-      calc s_κ ^ 2 * (∑ k : Fin (M + 1), ‖v_vec k‖) ^ 2
-          ≤ (2 * κ₀)⁻¹ * (11 * S_m) :=
-            mul_le_mul hsκ_le (hsq1.trans (mul_le_mul_of_nonneg_right hMN hS0))
-              (sq_nonneg _) (by positivity)
-        _ = ((2 * κ₀)⁻¹ * 11) * S_m := by ring
-        _ ≤ (11 / κ₀) * S_m := by
-            refine mul_le_mul_of_nonneg_right ?_ hS0
-            rw [inv_mul_eq_div]
-            exact div_le_div_of_nonneg_left (by norm_num) hκ₀ (by linarith only [hκ₀])
-    have hqz : Real.sqrt q * |w.2| ≤ 1 + Q * w.2 ^ 2 := by
-      have h1 : 2 * (Real.sqrt q * |w.2|) ≤ 1 + q * w.2 ^ 2 := by
-        have hsq := sq_nonneg (Real.sqrt q * |w.2| - 1)
-        rw [sub_sq, mul_pow, Real.sq_sqrt hq0, sq_abs] at hsq
-        linarith only [hsq]
-      have h2 : q * w.2 ^ 2 ≤ Q * w.2 ^ 2 :=
-        mul_le_mul_of_nonneg_right (hqρ.trans hρQ) (sq_nonneg _)
-      have hnn : 0 ≤ Real.sqrt q * |w.2| := by positivity
-      linarith only [h1, h2, hnn]
-    have hM1_le : ((M : ℝ) + 1) + 1 ≤ 12 * ((N : ℝ) + 1) := by
-      have : M + 2 ≤ 12 * (N + 1) := by omega
-      have hcast : ((M + 2 : ℕ) : ℝ) ≤ ((12 * (N + 1) : ℕ) : ℝ) := by exact_mod_cast this
-      push_cast at hcast
-      linarith only [hcast]
-    have hD_part :
-        D_sm * (((M : ℝ) + 1) + Real.sqrt q * |w.2| + s_κ * ∑ k : Fin (M + 1), ‖v_vec k‖) ≤
-        12 * D_sm * ((N : ℝ) + 1) + D_sm * Real.sqrt (11 / κ₀) *
-          Real.sqrt (∑ k : Fin (M + 1), ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2) +
-        D_sm * Q * w.2 ^ 2 := by
-      have hcomb := mul_le_mul_of_nonneg_left
-        (add_le_add (add_le_add (le_refl ((M : ℝ) + 1)) hqz) hCS_v) hDsm0
-      have hM_mul := mul_le_mul_of_nonneg_left hM1_le hDsm0
-      linarith only [hcomb, hM_mul]
-    rw [hlast_eq, sub_eq_add_neg]
-    linarith only [hlast_le, hsum_k, hD_part]
-  -- Combine `h2pow`, `ha_sq`, and `hU_neg` into `exp (K₀ * (B_star + w.1.1 ^ 2 + w.2 ^ 2))`
-  obtain ⟨I_U, hIU⟩ : ∃ I_U : ℝ,
-      I_U = ∫ z₀ : ℝ^(N + 1), U (s_κ • z₀) ∂(stdGaussian (ℝ^(N + 1))) := ⟨_, rfl⟩
-  rw [← hIU] at hU_neg ⊢
-  obtain ⟨S_mat, hS_mat⟩ : ∃ S_mat : ℝ,
-      S_mat = Real.sqrt (∑ k : Fin (M + 1), ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2) := ⟨_, rfl⟩
-  obtain ⟨S_g0, hS_g0⟩ : ∃ S_g0 : ℝ, S_g0 = ∑ i : Fin (N + 1), w.1.2.2 i ^ 2 := ⟨_, rfl⟩
-  have hB_eq : B_star = ((N : ℝ) + 1) + S_mat + S_g0 := by
-    dsimp only [B_star]; rw [← hS_mat, ← hS_g0]
-  rw [← hS_mat] at hU_neg
-  rw [← hS_g0] at ha_sq
-  have hN_nn : 0 ≤ (N : ℝ) + 1 := by positivity
-  have hS_nn : 0 ≤ S_mat := by rw [hS_mat]; exact Real.sqrt_nonneg _
-  have hg0_nn : 0 ≤ S_g0 := by rw [hS_g0]; exact Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have hy_nn : 0 ≤ w.1.1 ^ 2 := sq_nonneg _
-  have hz_nn : 0 ≤ w.2 ^ 2 := sq_nonneg _
-  have hDκ : 0 ≤ D_sm * Real.sqrt (11 / κ₀) := mul_nonneg hDsm0 (Real.sqrt_nonneg _)
-  have hDQ : 0 ≤ D_sm * Q := mul_nonneg hDsm0 hQ
-  have hRκ : 0 ≤ R_diff / (4 * κ₀) := div_nonneg hR_diff (by positivity)
-  have hhκ : 0 ≤ (h₀ ^ 2 + 1) / κ₀ := div_nonneg (by positivity) hκ₀.le
-  have hK₀_eq : K₀ = 1 + 12 * D_sm + D_sm * Real.sqrt (11 / κ₀) + D_sm * Q +
-      R_diff / (4 * κ₀) + (h₀ ^ 2 + 1) / κ₀ := by
-    dsimp only [K₀]; rw [max_eq_left hQ, max_eq_left hR_diff]
-  have h1 : (1 + 12 * D_sm + R_diff / (4 * κ₀)) * ((N : ℝ) + 1) ≤ K₀ * ((N : ℝ) + 1) :=
-    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith only [hDκ, hDQ, hhκ]) hN_nn
-  have h2 : (D_sm * Real.sqrt (11 / κ₀)) * S_mat ≤ K₀ * S_mat :=
-    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith only [hDsm0, hDQ, hRκ, hhκ]) hS_nn
-  have h3 : (h₀ ^ 2 / κ₀) * S_g0 ≤ K₀ * S_g0 :=
-    mul_le_mul_of_nonneg_right (by
-      have : h₀ ^ 2 / κ₀ ≤ (h₀ ^ 2 + 1) / κ₀ :=
-        div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) hκ₀.le
-      rw [hK₀_eq]; linarith only [this, hDsm0, hDκ, hDQ, hRκ]) hg0_nn
-  have h4 : (1 / κ₀) * w.1.1 ^ 2 ≤ K₀ * w.1.1 ^ 2 :=
-    mul_le_mul_of_nonneg_right (by
-      have : 1 / κ₀ ≤ (h₀ ^ 2 + 1) / κ₀ :=
-        div_le_div_of_nonneg_right (le_add_of_nonneg_left (sq_nonneg h₀)) hκ₀.le
-      rw [hK₀_eq]; linarith only [this, hDsm0, hDκ, hDQ, hRκ]) hy_nn
-  have h5 : (D_sm * Q) * w.2 ^ 2 ≤ K₀ * w.2 ^ 2 :=
-    mul_le_mul_of_nonneg_right (by rw [hK₀_eq]; linarith only [hDsm0, hDκ, hRκ, hhκ]) hz_nn
-  calc (2 : ℝ) ^ (((N + 1 : ℕ) : ℝ) / 2) * Real.exp (‖a_vec‖ ^ 2 / (2 * κ) - I_U)
-      ≤ Real.exp (N + 1 : ℝ) * Real.exp (‖a_vec‖ ^ 2 / (2 * κ) + -I_U) := by
-        rw [sub_eq_add_neg]
-        exact mul_le_mul_of_nonneg_right h2pow (Real.exp_pos _).le
-    _ = Real.exp (((N : ℝ) + 1) + ‖a_vec‖ ^ 2 / (2 * κ) + -I_U) := by
-        rw [← Real.exp_add]; congr 1; ring
-    _ ≤ Real.exp (K₀ * (B_star + w.1.1 ^ 2 + w.2 ^ 2)) := by
-        rw [Real.exp_le_exp, hB_eq]
-        linarith only [ha_sq, hU_neg, h1, h2, h3, h4, h5]
-
-/-- **Eq. (3.102):** along `ν_{t,v}`, `ν_{t,v}(exp (‖σ‖² / K₁)) ≤ exp (L (N + 1))` uniformly in
-`N, M, t, v` and in `0 ≤ q ≤ ρ ≤ Q`, `rBar ≤ r ≤ R`, `r - rBar ≤ R_diff`, with positive constants
-`K₁, L` depending only on `κ₀, h₀, D, Q, R, R_diff`. -/
-theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
-    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
-    ∃ K₁ L : ℝ, 0 < K₁ ∧ 0 < L ∧ 8 / κ₀ ≤ K₁ ∧ ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0)
-      (u : ℝ → ℝ) (D₂ : ℝ),
-      κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
-      rBar ≤ r → (r : ℝ) ≤ R → (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) →
-      ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → Differentiable ℝ u →
-      Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
-      (∀ x, |deriv (deriv u) x| ≤ D₂) → -D ≤ u 0 →
-      let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
-          (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
-      let S_v : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
-        Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-          Real.sqrt (1 - v) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-      let F : AuxDis[N, M] → ℝ := fun w =>
-        ∫ p : ℝ^(N + 1) × ℝ, Real.exp (‖p.1‖ ^ 2 / K₁)
-          ∂(((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-            fun p => E_old w p.1 + u (S_v w p))
-      Integrable F auxLaw[N, M, r] ∧ ∫ w, F w ∂auxLaw[N, M, r] ≤ Real.exp (L * (N + 1)) := by
-  obtain ⟨K₀, hK₀_nn, hK₀⟩ :=
-    exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R_diff hκ₀
-  set K₁ : ℝ := 8 * (K₀ + 1) * (max R 0 + 1) / κ₀
-  set L : ℝ := 7
-  have hK₁_pos : 0 < K₁ := by positivity
-  have hL_pos : 0 < L := by norm_num
-  have hK₁_ge₀ : 8 / κ₀ ≤ K₁ := by
-    dsimp only [K₁]
-    exact div_le_div_of_nonneg_right (by nlinarith [le_max_right R 0]) hκ₀.le
-  refine ⟨K₁, L, hK₁_pos, hL_pos, hK₁_ge₀, fun N M κ h t v q ρ rBar r u D₂ hκ hh ht0 ht1 hv0 hv1
-    hq0 hqρ hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD => ?_⟩
-  intro E_old S_v F
-  have hR : 0 ≤ R := r.coe_nonneg.trans hrR
-  have hK₁_eq : K₁ = 8 * (K₀ + 1) * (R + 1) / κ₀ := by
-    dsimp only [K₁]; rw [max_eq_left hR]
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum : Measurable u := hu1.continuous.measurable
-  have hq_t : 0 ≤ (1 - t) * ((r : ℝ) - rBar) :=
-    mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
-  set u_v : ℝ → ℝ := fun y =>
-    Real.log (∫ ξ, Real.exp (u (y + Real.sqrt (1 - v) * Real.sqrt (ρ - q) * ξ))
-      ∂(gaussianReal 0 1))
-  -- Rewrite `F w` via the smoothed Hamiltonian (3.99)
-  have hF_eq : ∀ w : AuxDis[N, M], F w =
-      ∫ σ : ℝ^(N + 1), Real.exp (‖σ‖ ^ 2 / K₁)
-        ∂((volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          E_old w σ + u_v (Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, σ] +
-            Real.sqrt (1 - v) * Real.sqrt q * w.2)) := fun w =>
-    integral_shcherbinaTirozziAuxCavity_eq_smoothed (y := w.1.1) (z := w.2) hκ0 hq_t hum hu0
-      w.1.2.1 w.1.2.2 (f := fun σ => Real.exp (‖σ‖ ^ 2 / K₁))
-      (((continuous_norm (E := ℝ^(N + 1))).measurable.pow_const 2).div_const K₁).exp
-  -- Pointwise quenched bound via `integral_rpow_le_rpow_integral` with `p = 2 / (κ * K₁)`
-  set p_exp : ℝ := 2 / (κ * K₁)
-  have hp_pos : 0 < p_exp := by positivity
-  have hp_le1 : p_exp ≤ 1 := by
-    dsimp only [p_exp]
-    rw [hK₁_eq, div_le_one (by positivity)]
-    have h1 : (1 : ℝ) ≤ (K₀ + 1) * (R + 1) := by nlinarith only [hK₀_nn, hR]
-    have h3 : (8 * (K₀ + 1) * (R + 1) / κ₀) * κ ≥ 8 * (K₀ + 1) * (R + 1) := by
-      rw [div_mul_eq_mul_div, ge_iff_le, le_div_iff₀ hκ₀]
-      exact mul_le_mul_of_nonneg_left hκ (by positivity)
-    linarith only [h1, h3]
-  obtain ⟨huv_conc, huv0, huv_diff, -, -⟩ :=
-    concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal huc hu0 hu1 hu2 hD hD₂
-      (Real.sqrt (1 - v) * Real.sqrt (ρ - q))
-  have huvm : Measurable u_v := huv_diff.continuous.measurable
-  have hpt_w : ∀ w : AuxDis[N, M], F w ≤
-      Real.exp ((((N : ℝ) + 1) + Real.sqrt (∑ k : Fin (M + 1), ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2)
-          + ∑ i : Fin (N + 1), w.1.2.2 i ^ 2) / 4) *
-        Real.exp ((4 * (R + 1))⁻¹ * w.1.1 ^ 2) * Real.exp ((1 / 4 : ℝ) * w.2 ^ 2) := by
-    intro w
-    set G_sm : Measure (ℝ^(N + 1)) := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-      E_old w σ + u_v (Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, σ] +
-        Real.sqrt (1 - v) * Real.sqrt q * w.2)
-    have hG_prob : IsProbabilityMeasure G_sm := by
-      refine isProbabilityMeasure_tilted ?_
-      have hEold_i := integrable_exp_neg_shcherbinaTirozziCavityHamiltonian (κ := κ) (h := h)
-        (r := r) (rBar := rBar) (t := t) (y := w.1.1) hκ0 hq_t (fun _ => hum) (fun _ => hu0)
-        (fun j => w.1.2.1 j.castSucc) w.1.2.2
-      have hEm : Measurable fun σ : ℝ^(N + 1) =>
-          E_old w σ + u_v (Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, σ] +
-            Real.sqrt (1 - v) * Real.sqrt q * w.2) := by
-        have hold :=
-          (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t w.1.1 (fun _ => hum)
-          (fun j => w.1.2.1 j.castSucc) w.1.2.2).neg
-        have hσ : ∀ i : Fin (N + 1), Measurable fun σ : ℝ^(N + 1) => σ i := fun i =>
-          (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable
-        have hcf : Measurable fun σ : ℝ^(N + 1) => cfield[N, t, w.1.2.1, Fin.last M, σ] :=
-          (((Finset.measurable_sum _ fun i _ => (hσ i.castSucc).const_mul _).add
-            (((hσ (Fin.last N)).const_mul _).const_mul _)).const_mul _)
-        exact hold.add (huvm.comp ((hcf.const_mul _).add_const _))
-      exact hEold_i.mono' hEm.exp.aestronglyMeasurable (ae_of_all _ fun σ => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_add]
-        exact mul_le_of_le_one_right (Real.exp_pos _).le (Real.exp_le_one_iff.2 (huv0 _)))
-    obtain ⟨hq_int, hq_le⟩ := hK₀ N M κ h t v q ρ r rBar u D₂ w hκ hh ht0 ht1 hv0 hv1 hq0 hqρ hρQ
-      hrr hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD
-    have hj := (integral_rpow_le_rpow_integral (μ := G_sm) hp_pos.le hp_le1
-      (ae_of_all _ fun _ => (Real.exp_pos _).le) hq_int).2
-    have hpow_eq : ∀ σ : ℝ^(N + 1),
-        (Real.exp (κ / 2 * ‖σ‖ ^ 2)) ^ p_exp = Real.exp (‖σ‖ ^ 2 / K₁) := fun σ => by
-      rw [← Real.exp_mul]
-      congr 1; dsimp only [p_exp]; field_simp
-    simp_rw [hpow_eq] at hj
-    rw [hF_eq w]
-    set B_w : ℝ := ((N : ℝ) + 1) +
-      Real.sqrt (∑ k : Fin (M + 1), ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2) +
-      ∑ i : Fin (N + 1), w.1.2.2 i ^ 2
-    have hB_nn : 0 ≤ B_w :=
-      add_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
-    have hrpow_le : (∫ σ, Real.exp (κ / 2 * ‖σ‖ ^ 2) ∂G_sm) ^ p_exp ≤
-        Real.exp (p_exp * K₀ * (B_w + w.1.1 ^ 2 + w.2 ^ 2)) := by
-      refine (Real.rpow_le_rpow (integral_nonneg fun _ => (Real.exp_pos _).le) hq_le
-        hp_pos.le).trans_eq ?_
-      rw [← Real.exp_mul]; ring_nf
-    refine (hj.trans hrpow_le).trans ?_
-    rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
-    have hc1 : p_exp * K₀ ≤ (4 * (R + 1))⁻¹ := by
-      dsimp only [p_exp]
-      rw [hK₁_eq]
-      have hden : 0 < κ * (8 * (K₀ + 1) * (R + 1) / κ₀) := by positivity
-      rw [div_mul_eq_mul_div, div_le_iff₀ hden]
-      have hκ_div : κ / κ₀ ≥ 1 := (one_le_div hκ₀).2 hκ
-      have hprod : (4 * (R + 1))⁻¹ * (κ * (8 * (K₀ + 1) * (R + 1) / κ₀)) =
-          2 * (K₀ + 1) * (κ / κ₀) := by field_simp; ring
-      rw [hprod]
-      nlinarith only [hκ_div, hK₀_nn]
-    have hc2 : (4 * (R + 1))⁻¹ ≤ (1 / 4 : ℝ) := by
-      rw [one_div]
-      exact inv_anti₀ (by norm_num) (by linarith)
-    nlinarith only [hc1, hc2, hB_nn, sq_nonneg w.1.1, sq_nonneg w.2]
-  -- Split `√(∑_{k : Fin (M+1), i} g_{k,i}²) ≤ √(∑_{j : Fin M, i} g_{j,i}²) + √(∑_i g_{last,i}²)`
-  have hpt_w' : ∀ w : AuxDis[N, M], F w ≤
-      Real.exp ((4 * (R + 1))⁻¹ * w.1.1 ^ 2) *
-        (Real.exp ((((N : ℝ) + 1) +
-            Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), w.1.2.1 j.castSucc i ^ 2) +
-            ∑ i : Fin (N + 1), w.1.2.2 i ^ 2) / 4) *
-          Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * ∑ i : Fin (N + 1), w.1.2.1 (Fin.last M) i ^ 2)) *
-        Real.exp ((1 / 4 : ℝ) * w.2 ^ 2) := by
-    intro w
-    refine (hpt_w w).trans ?_
-    have hsplit_g : Real.sqrt (∑ k : Fin (M + 1), ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2) ≤
-        Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), w.1.2.1 j.castSucc i ^ 2) +
-          Real.sqrt (∑ i : Fin (N + 1), w.1.2.1 (Fin.last M) i ^ 2) := by
-      rw [Fin.sum_univ_castSucc (n := M)]
-      exact Real.sqrt_add_le_add_sqrt _ _
-    set S_last : ℝ := ∑ i : Fin (N + 1), w.1.2.1 (Fin.last M) i ^ 2
-    have hSl0 : 0 ≤ S_last := Finset.sum_nonneg fun _ _ => sq_nonneg _
-    have hlast_am : Real.sqrt S_last / 4 ≤ (1 / 8 : ℝ) + (1 / 8 : ℝ) * S_last := by
-      have hsq := sq_nonneg (Real.sqrt S_last - 1)
-      rw [sub_sq, Real.sq_sqrt hSl0] at hsq
-      linarith
-    have hexp_le : Real.exp ((((N : ℝ) + 1) +
-          Real.sqrt (∑ k : Fin (M + 1), ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2) +
-          ∑ i : Fin (N + 1), w.1.2.2 i ^ 2) / 4) ≤
-        Real.exp ((((N : ℝ) + 1) +
-          Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), w.1.2.1 j.castSucc i ^ 2) +
-          ∑ i : Fin (N + 1), w.1.2.2 i ^ 2) / 4) *
-          Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * S_last) := by
-      rw [← Real.exp_add, Real.exp_le_exp]
-      linarith
-    calc Real.exp ((((N : ℝ) + 1) +
-            Real.sqrt (∑ k : Fin (M + 1), ∑ i : Fin (N + 1), w.1.2.1 k i ^ 2) +
-            ∑ i : Fin (N + 1), w.1.2.2 i ^ 2) / 4) *
-          Real.exp ((4 * (R + 1))⁻¹ * w.1.1 ^ 2) * Real.exp ((1 / 4 : ℝ) * w.2 ^ 2)
-        ≤ (Real.exp ((((N : ℝ) + 1) +
-            Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), w.1.2.1 j.castSucc i ^ 2) +
-            ∑ i : Fin (N + 1), w.1.2.2 i ^ 2) / 4) *
-            Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * S_last)) *
-          Real.exp ((4 * (R + 1))⁻¹ * w.1.1 ^ 2) * Real.exp ((1 / 4 : ℝ) * w.2 ^ 2) :=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hexp_le (Real.exp_pos _).le)
-              (Real.exp_pos _).le
-      _ = _ := by ring
-  -- Integrability and bounds of the four independent disorder factors
-  have hy_int : Integrable (fun y : ℝ => Real.exp ((4 * (R + 1))⁻¹ * y ^ 2)) (gaussianReal 0 r) ∧
-      ∫ y, Real.exp ((4 * (R + 1))⁻¹ * y ^ 2) ∂(gaussianReal 0 r) ≤ 2 := by
-    refine integral_exp_mul_sq_gaussianReal_le_two ?_
-    rw [inv_mul_le_iff₀ (by positivity)]
-    linarith
-  have hz_int : Integrable (fun z : ℝ => Real.exp ((1 / 4 : ℝ) * z ^ 2)) (gaussianReal 0 1) ∧
-      ∫ z, Real.exp ((1 / 4 : ℝ) * z ^ 2) ∂(gaussianReal 0 1) ≤ 2 :=
-    integral_exp_mul_sq_gaussianReal_le_two (by norm_num)
-  set γ_row := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-  have hrow_int : Integrable (fun row : Fin (N + 1) → ℝ =>
-        Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * ∑ i : Fin (N + 1), row i ^ 2)) γ_row ∧
-      ∫ row, Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * ∑ i : Fin (N + 1), row i ^ 2) ∂γ_row ≤
-        Real.exp ((1 / 8 : ℝ) + (N + 1)) := by
-    have he : ∀ row : Fin (N + 1) → ℝ,
-        Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * ∑ i : Fin (N + 1), row i ^ 2) =
-          Real.exp (1 / 8 : ℝ) * ∏ i : Fin (N + 1), Real.exp ((1 / 8 : ℝ) * row i ^ 2) :=
-      fun row => by rw [Real.exp_add, Finset.mul_sum, Real.exp_sum]
-    simp_rw [he]
-    have h1 := integral_exp_mul_sq_gaussianReal_le_two (l := 1 / 8) (v := 1) (by norm_num)
-    refine ⟨(Integrable.fintype_prod (f := fun _ : Fin (N + 1) => fun x : ℝ =>
-      Real.exp ((1 / 8 : ℝ) * x ^ 2)) fun _ => h1.1).const_mul _, ?_⟩
-    rw [integral_const_mul, integral_fintype_prod_eq_prod
-      (fun _ : Fin (N + 1) => fun x : ℝ => Real.exp ((1 / 8 : ℝ) * x ^ 2)),
-      Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    have h2e : ∫ x, Real.exp ((1 / 8 : ℝ) * x ^ 2) ∂(gaussianReal 0 1) ≤ Real.exp 1 :=
-      h1.2.trans (by linarith [Real.add_one_le_exp (1 : ℝ)])
-    have hpow : (∫ x, Real.exp ((1 / 8 : ℝ) * x ^ 2) ∂(gaussianReal 0 1)) ^ (N + 1) ≤
-        Real.exp ((N : ℝ) + 1) := by
-      refine (pow_le_pow_left₀ (integral_nonneg fun _ => (Real.exp_pos _).le) h2e _).trans_eq ?_
-      rw [← Real.exp_natCast_mul, mul_one]; push_cast; rfl
-    refine (mul_le_mul_of_nonneg_left hpow (Real.exp_pos _).le).trans_eq ?_
-    rw [← Real.exp_add]
-  -- Combine old disorder `P_old × γ_row` with new row `γ_row` via `measurePreserving_finSuccProd`
-  set P_old := Measure.pi fun _ : Fin M => γ_row
-  have hrad := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N + 1) (M := M) hM
-  have hmid_mp : MeasurePreserving
-      (fun p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-        (((MeasurableEquiv.finSuccProd (Fin (N + 1) → ℝ) M p.1).1, p.2),
-          (MeasurableEquiv.finSuccProd (Fin (N + 1) → ℝ) M p.1).2))
-      ((Measure.pi fun _ : Fin (M + 1) => γ_row).prod γ_row) ((P_old.prod γ_row).prod γ_row) := by
-    have hg := measurePreserving_finSuccProd γ_row M
-    have m1 := measurePreserving_prodAssoc P_old γ_row γ_row
-    have m2 := (Measure.measurePreserving_swap (μ := γ_row) (ν := γ_row))
-    have m3 := (measurePreserving_prodAssoc P_old γ_row γ_row).symm
-    exact (m3.comp (((MeasurePreserving.id P_old).prod m2).comp m1)).comp
-      (hg.prod (MeasurePreserving.id γ_row))
-  set G_mid : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) → ℝ := fun p =>
-    Real.exp ((((N : ℝ) + 1) +
-        Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), p.1 j.castSucc i ^ 2) +
-        ∑ i : Fin (N + 1), p.2 i ^ 2) / 4) *
-      Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * ∑ i : Fin (N + 1), p.1 (Fin.last M) i ^ 2)
-  have hGmid_eq : G_mid = (fun q : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) ×
-        (Fin (N + 1) → ℝ) =>
-      Real.exp ((((N : ℝ) + 1) + Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), q.1.1 j i ^ 2) +
-        ∑ i : Fin (N + 1), q.1.2 i ^ 2) / 4) *
-      Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * ∑ i : Fin (N + 1), q.2 i ^ 2)) ∘
-      (fun p : (Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-        (((MeasurableEquiv.finSuccProd (Fin (N + 1) → ℝ) M p.1).1, p.2),
-          (MeasurableEquiv.finSuccProd (Fin (N + 1) → ℝ) M p.1).2)) := by
-    funext p
-    simp [G_mid, Function.comp_apply, MeasurableEquiv.finSuccProd_apply]
-  have hq_prod_i : Integrable
-      (fun q : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × (Fin (N + 1) → ℝ) =>
-        Real.exp ((((N : ℝ) + 1) + Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), q.1.1 j i ^ 2) +
-          ∑ i : Fin (N + 1), q.1.2 i ^ 2) / 4) *
-        Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * ∑ i : Fin (N + 1), q.2 i ^ 2))
-      ((P_old.prod γ_row).prod γ_row) := by
-    have hrad' : Integrable (fun d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-        Real.exp ((((N : ℝ) + 1) + Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), d.1 j i ^ 2) +
-          ∑ i : Fin (N + 1), d.2 i ^ 2) / 4)) (P_old.prod γ_row) := by
-      simpa only [Nat.cast_add, Nat.cast_one] using hrad.1
-    exact hrad'.mul_prod hrow_int.1
-  have hGmid_i : Integrable G_mid
-      ((Measure.pi fun _ : Fin (M + 1) => γ_row).prod γ_row) := by
-    rw [hGmid_eq]
-    exact (hmid_mp.integrable_comp hq_prod_i.aestronglyMeasurable).2 hq_prod_i
-  have hGmid_le : ∫ p, G_mid p ∂((Measure.pi fun _ : Fin (M + 1) => γ_row).prod γ_row) ≤
-      Real.exp (4 * ((N : ℝ) + 1)) * Real.exp ((1 / 8 : ℝ) + (N + 1)) := by
-    have hcomp_eq : ∫ p, G_mid p ∂((Measure.pi fun _ : Fin (M + 1) => γ_row).prod γ_row) =
-        ∫ q : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × (Fin (N + 1) → ℝ),
-          Real.exp ((((N : ℝ) + 1) + Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), q.1.1 j i ^ 2) +
-            ∑ i : Fin (N + 1), q.1.2 i ^ 2) / 4) *
-          Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * ∑ i : Fin (N + 1), q.2 i ^ 2)
-          ∂((P_old.prod γ_row).prod γ_row) := by
-      rw [hGmid_eq]
-      exact hmid_mp.integral_comp_of_aestronglyMeasurable hq_prod_i.aestronglyMeasurable
-    rw [hcomp_eq, integral_prod_mul
-        (fun d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-          Real.exp ((((N : ℝ) + 1) + Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), d.1 j i ^ 2) +
-            ∑ i : Fin (N + 1), d.2 i ^ 2) / 4))
-        (fun row : Fin (N + 1) → ℝ =>
-          Real.exp ((1 / 8 : ℝ) + (1 / 8 : ℝ) * ∑ i : Fin (N + 1), row i ^ 2))]
-    have hrad_le : ∫ d : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ),
-        Real.exp ((((N : ℝ) + 1) + Real.sqrt (∑ j : Fin M, ∑ i : Fin (N + 1), d.1 j i ^ 2) +
-          ∑ i : Fin (N + 1), d.2 i ^ 2) / 4) ∂(P_old.prod γ_row) ≤
-        Real.exp (4 * ((N : ℝ) + 1)) := by
-      simpa only [Nat.cast_add, Nat.cast_one] using hrad.2
-    exact mul_le_mul hrad_le hrow_int.2
-      (integral_nonneg fun _ => (Real.exp_pos _).le) (Real.exp_pos _).le
-  -- Assemble the full majorant on `auxLaw[N, M, r]`
-  set Maj : AuxDis[N, M] → ℝ := fun w =>
-    (Real.exp ((4 * (R + 1))⁻¹ * w.1.1 ^ 2) * G_mid w.1.2) * Real.exp ((1 / 4 : ℝ) * w.2 ^ 2)
-  have hMaj_i : Integrable Maj auxLaw[N, M, r] :=
-    (hy_int.1.mul_prod hGmid_i).mul_prod hz_int.1
-  have hFm : Measurable F :=
-    measurable_integral_tilted (measurable_auxCavity_exponent κ h r rBar t v q ρ hum)
-      ((((continuous_norm (E := ℝ^(N + 1))).measurable.comp measurable_fst).pow_const
-        2).div_const K₁).exp
-  have hFi : Integrable F auxLaw[N, M, r] :=
-    hMaj_i.mono' hFm.aestronglyMeasurable (ae_of_all _ fun w => by
-      rw [Real.norm_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)]
-      exact hpt_w' w)
-  refine ⟨hFi, (integral_mono hFi hMaj_i hpt_w').trans ?_⟩
-  dsimp only [Maj]
-  rw [integral_prod_mul
-    (fun d : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) =>
-      Real.exp ((4 * (R + 1))⁻¹ * d.1 ^ 2) * G_mid d.2)
-    (fun z : ℝ => Real.exp ((1 / 4 : ℝ) * z ^ 2)),
-    integral_prod_mul
-      (fun y : ℝ => Real.exp ((4 * (R + 1))⁻¹ * y ^ 2)) G_mid]
-  have hprod_le : (∫ y, Real.exp ((4 * (R + 1))⁻¹ * y ^ 2) ∂(gaussianReal 0 r)) *
-        (∫ p, G_mid p ∂((Measure.pi fun _ : Fin (M + 1) => γ_row).prod γ_row)) *
-        (∫ z, Real.exp ((1 / 4 : ℝ) * z ^ 2) ∂(gaussianReal 0 1)) ≤
-      2 * (Real.exp (4 * ((N : ℝ) + 1)) * Real.exp ((1 / 8 : ℝ) + (N + 1))) * 2 := by
-    refine mul_le_mul (mul_le_mul hy_int.2 hGmid_le
-      (integral_nonneg fun _ => mul_nonneg (Real.exp_pos _).le (Real.exp_pos _).le) zero_le_two)
-      hz_int.2 (integral_nonneg fun _ => (Real.exp_pos _).le) (by positivity)
-  refine hprod_le.trans ?_
-  have h2e : (2 : ℝ) ≤ Real.exp (3 / 4 : ℝ) := by
-    have hq := Real.quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 3 / 4)
-    linarith
-  have h4e : (4 : ℝ) ≤ Real.exp (3 / 2 : ℝ) := by
-    have : (4 : ℝ) = 2 * 2 := by norm_num
-    rw [this]
-    refine (mul_le_mul h2e h2e zero_le_two (Real.exp_pos _).le).trans_eq ?_
-    rw [← Real.exp_add]; norm_num
-  calc 2 * (Real.exp (4 * ((N : ℝ) + 1)) * Real.exp ((1 / 8 : ℝ) + (N + 1))) * 2
-      = 4 * (Real.exp (4 * ((N : ℝ) + 1)) * Real.exp ((1 / 8 : ℝ) + (N + 1))) := by ring
-    _ ≤ Real.exp (3 / 2 : ℝ) *
-          (Real.exp (4 * ((N : ℝ) + 1)) * Real.exp ((1 / 8 : ℝ) + (N + 1))) :=
-        mul_le_mul_of_nonneg_right h4e (by positivity)
-    _ ≤ Real.exp (L * (N + 1)) := by
-        rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
-        dsimp only [L]
-        linarith [Nat.cast_nonneg (α := ℝ) N]
-
 /-- The one-replica auxiliary cavity state `G_aux w` is a probability measure with finite
 exponential moment `exp (‖p.1‖² / K₁)` whenever `K₁⁻¹ < κ`, and its replica averages preserve
 measurability. -/
@@ -1076,6 +249,289 @@ theorem shcherbinaTirozziAuxCavity_state_properties {R_rep : Type*} [Fintype R_r
   refine ⟨fun w => (hbasic w).1, fun w => (hbasic w).2, fun Y hY =>
     measurable_integral_pi_tilted
       (μ := (volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)) hEm (hY.comp measurable_snd)⟩
+
+/-- **The auxiliary path as a cavity path with `M + 1` potentials** (Eq. (3.99)). For a spin
+observable of one replica, `ν_{t,v}` with the shared Gaussian value `z` is the cavity Gibbs measure
+in which the last constraint has the potential
+`x ↦ log 𝔼 exp u(√v x + √(1 - v) (√q z + √(ρ - q) ξ))`.
+All potentials are concave and nonpositive, have slope at most `D` and are bounded below. -/
+theorem exists_potentials_integral_shcherbinaTirozziAuxGibbs_eq {N M : ℕ} {u : ℝ → ℝ} {D D₂ : ℝ}
+    (huc : ConcaveOn ℝ Set.univ u) (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
+    (hu2 : Differentiable ℝ (deriv u)) (hD : ∀ x, |deriv u x| ≤ D)
+    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (q ρ z : ℝ) :
+    ∃ U : Fin (M + 1) → ℝ → ℝ, (∀ k, ConcaveOn ℝ Set.univ (U k)) ∧ (∀ k x, U k x ≤ 0) ∧
+      (∀ k, Differentiable ℝ (U k)) ∧ (∀ k x, |deriv (U k) x| ≤ D) ∧
+      (∀ k x, -((|u 0| + D * (1 + Real.sqrt (ρ - q))) *
+        (1 + if k = Fin.last M then Real.sqrt q * |z| else 0) + D * |x|) ≤ U k x) ∧
+      ∀ {κ h r rBar t : ℝ}, 0 < κ → 0 ≤ (1 - t) * (r - rBar) → ∀ (d : CavDis[N, M + 1])
+        {f : ℝ^(N + 1) → ℝ}, Measurable f →
+        ∫ p, f p.1 ∂(shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u (d, z)) =
+          ∫ σ, f σ ∂(volume.tilted fun σ =>
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 U d.2.1 d.2.2 σ) := by
+  set c : ℝ := Real.sqrt (1 - v) * Real.sqrt (ρ - q) with hc
+  set a : ℝ := Real.sqrt (1 - v) * Real.sqrt q * z with ha
+  set w : ℝ → ℝ := fun y => Real.log (∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) with hw
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
+  have hsv : Real.sqrt (1 - v) ≤ 1 := Real.sqrt_le_one.2 (sub_le_self 1 hv0)
+  obtain ⟨hwc, hw0, hwd, hwD, hwl⟩ :=
+    concaveOn_and_bounds_log_integral_exp_comp_add_gaussianReal huc hu0 hu1 hu2 hD hD₂ c
+  have hc1 : |c| ≤ Real.sqrt (ρ - q) := by
+    rw [hc, abs_of_nonneg (by positivity)]
+    exact mul_le_of_le_one_left (Real.sqrt_nonneg _) hsv
+  have ha1 : |a| ≤ Real.sqrt q * |z| := by
+    rw [ha, mul_assoc, abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
+      abs_of_nonneg (Real.sqrt_nonneg q)]
+    exact mul_le_of_le_one_left (by positivity) hsv
+  have hlin (x : ℝ) : HasDerivAt (fun x => Real.sqrt v * x + a) (Real.sqrt v) x := by
+    simpa using ((hasDerivAt_id x).const_mul (Real.sqrt v)).add_const a
+  have hU (k : Fin (M + 1)) : ConcaveOn ℝ Set.univ
+        ((Fin.snoc (fun _ => u) fun x => w (Real.sqrt v * x + a) : Fin (M + 1) → ℝ → ℝ) k) ∧
+      (∀ x, (Fin.snoc (fun _ => u) fun x => w (Real.sqrt v * x + a) : Fin (M + 1) → ℝ → ℝ) k x
+        ≤ 0) ∧
+      Differentiable ℝ
+        ((Fin.snoc (fun _ => u) fun x => w (Real.sqrt v * x + a) : Fin (M + 1) → ℝ → ℝ) k) ∧
+      (∀ x, |deriv
+        ((Fin.snoc (fun _ => u) fun x => w (Real.sqrt v * x + a) : Fin (M + 1) → ℝ → ℝ) k) x|
+        ≤ D) ∧
+      -((|u 0| + D * (1 + Real.sqrt (ρ - q))) *
+        (1 + if k = Fin.last M then Real.sqrt q * |z| else 0)) ≤
+        (Fin.snoc (fun _ => u) fun x => w (Real.sqrt v * x + a) : Fin (M + 1) → ℝ → ℝ) k 0 := by
+    refine Fin.lastCases ?_ (fun j => ?_) k
+    · simp only [Fin.snoc_last, ite_true]
+      refine ⟨⟨convex_univ, fun x _ y _ b₁ b₂ h₁ h₂ h₃ => ?_⟩, fun x => hw0 _,
+        fun x => ((hwd _).hasDerivAt.comp x (hlin x)).differentiableAt, fun x => ?_, ?_⟩
+      · refine (hwc.2 (Set.mem_univ (Real.sqrt v * x + a)) (Set.mem_univ (Real.sqrt v * y + a))
+          h₁ h₂ h₃).trans_eq (congrArg w ?_)
+        simp only [smul_eq_mul]
+        linear_combination a * h₃
+      · have h := (hwd (Real.sqrt v * x + a)).hasDerivAt.comp x (hlin x)
+        rw [show deriv (fun x => w (Real.sqrt v * x + a)) x = _ from h.deriv, abs_mul,
+          abs_of_nonneg (Real.sqrt_nonneg _)]
+        exact (mul_le_of_le_one_right (abs_nonneg _) (Real.sqrt_le_one.2 hv1)).trans (hwD _)
+      · rw [mul_zero, zero_add]
+        refine le_trans ?_ (hwl a)
+        rw [neg_mul]
+        gcongr
+    · simp only [Fin.snoc_castSucc, (Fin.castSucc_lt_last j).ne, ite_false, add_zero, mul_one]
+      refine ⟨huc, hu0, hu1, hD, neg_le_of_abs_le (le_add_of_nonneg_right (by positivity))⟩
+  refine ⟨_, fun k => (hU k).1, fun k => (hU k).2.1, fun k => (hU k).2.2.1,
+    fun k => (hU k).2.2.2.1, fun k x => ?_, fun {κ h r rBar t} hκ hq d f hf => ?_⟩
+  · obtain ⟨-, h0, h1, h2, h3⟩ := hU k
+    have h4 := norm_le_norm_zero_add_of_norm_deriv_le h1 h2 x
+    rw [Real.norm_of_nonpos (h0 x), Real.norm_of_nonpos (h0 0), Real.norm_eq_abs] at h4
+    linarith only [h3, h4]
+  · refine (integral_shcherbinaTirozziAuxCavity_eq_smoothed (y := d.1) (z := z) hκ hq
+      hu1.continuous.measurable hu0 d.2.1 d.2.2 hf).trans ?_
+    congr 2
+    funext σ
+    simp only [shcherbinaTirozziCavityHamiltonian_def, Fin.sum_univ_castSucc (n := M),
+      Fin.snoc_castSucc, Fin.snoc_last, hw, ha, hc]
+    ring
+
+/-- **Eq. (3.100):** along the auxiliary cavity path `ν_{t,v}` (`t, v ∈ [0, 1]`), the exponential
+moment of the squared last spin satisfies `ν_{t,v}(exp (σ_N² / K)) ≤ K` uniformly in `N, M, t, v,
+q, ρ`, where `K` depends only on `κ₀, h₀, D` and an upper bound `R` on `r`. -/
+theorem exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le (κ₀ h₀ D R : ℝ)
+    (hκ₀ : 0 < κ₀) :
+    ∃ K : ℝ, 0 < K ∧ 16 / κ₀ ≤ K ∧
+      ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ) (D₂ : ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → rBar ≤ r → (r : ℝ) ≤ R →
+      M ≤ 10 * (N + 1) → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → Differentiable ℝ u →
+      Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D₂) →
+      Integrable (fun w => ∫ p, Real.exp (p.1 (Fin.last N) ^ 2 / K)
+        ∂(shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)) auxLaw[N, M, r] ∧
+      ∫ w, ∫ p, Real.exp (p.1 (Fin.last N) ^ 2 / K)
+        ∂(shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) ∂auxLaw[N, M, r] ≤ K := by
+  obtain ⟨K, hK0, hKκ, hK⟩ :=
+    exists_integral_exp_sq_shcherbinaTirozziCavity_last_le κ₀ h₀ D R hκ₀
+  refine ⟨K, hK0, hKκ, fun N M κ h t v q ρ rBar r u D₂ hκ hh ht0 ht1 hv0 hv1 hrr hrR hM
+    huc hu0 hu1 hu2 hD hD₂ => ?_⟩
+  let F (w : AuxDis[N, M]) := ∫ p, Real.exp (p.1 (Fin.last N) ^ 2 / K)
+    ∂(shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
+  -- For each `z`, apply the last-spin bound with one potential per constraint.
+  have hz_bd (z : ℝ) : Integrable (fun d => F (d, z)) cavLaw[N, M + 1, r] ∧
+      ∫ d, F (d, z) ∂cavLaw[N, M + 1, r] ≤ K := by
+    obtain ⟨U, hUc, hU0, hU1, hUD, -, hU⟩ := exists_potentials_integral_shcherbinaTirozziAuxGibbs_eq
+      (N := N) (M := M) huc hu0 hu1 hu2 hD hD₂ hv0 hv1 q ρ z
+    have hF : (fun d => F (d, z)) = _ := funext fun d => hU (h := h) (hκ₀.trans_le hκ)
+      (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) d
+      (f := fun σ => Real.exp (σ (Fin.last N) ^ 2 / K)) (by fun_prop)
+    rw [hF]
+    exact hK N (M + 1) κ h t rBar r U hκ hh ht0 ht1 hrr hrR (by omega) hUc hU0 hU1 hUD
+  have hFm : Measurable F :=
+    measurable_integral_tilted
+      (measurable_auxCavity_exponent κ h r rBar t v q ρ hu1.continuous.measurable)
+      (by fun_prop : Measurable fun p : ℝ^(N + 1) × ℝ => Real.exp (p.1 (Fin.last N) ^ 2 / K))
+  have hFi : Integrable F auxLaw[N, M, r] := by
+    refine (integrable_prod_iff' hFm.aestronglyMeasurable).2
+      ⟨ae_of_all _ fun z => (hz_bd z).1, ?_⟩
+    refine Integrable.of_bound
+      (hFm.norm.stronglyMeasurable.integral_prod_left'.aestronglyMeasurable) K
+      (ae_of_all _ fun z => ?_)
+    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+    refine (integral_congr_ae (ae_of_all _ fun d => ?_)).trans_le (hz_bd z).2
+    exact Real.norm_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)
+  refine ⟨hFi, ?_⟩
+  change ∫ w, F w ∂auxLaw[N, M, r] ≤ K
+  rw [integral_prod_symm _ hFi]
+  refine (integral_mono hFi.integral_prod_right (integrable_const K)
+    fun z => (hz_bd z).2).trans_eq ?_
+  rw [integral_const, probReal_univ, one_smul]
+
+/-- **Eq. (3.101) (exponential squared-norm bound along `ν_{t,v}` at fixed disorder):** for
+`0 ≤ q ≤ ρ ≤ Q`, `rBar ≤ r`, `r - rBar ≤ R_diff`, `M ≤ 10 * (N + 1)`, `κ₀ ≤ κ`, and `|h| ≤ h₀`, the
+average of `exp (κ ‖σ‖² / 2)` is at most
+`exp (K₀ * ((N + 1) + √(∑_{k,i} g_{k,i}²) + ∑_i g₀_i² + y² + z²))`, with `K₀` depending only on
+`κ₀, h₀, D, Q, R_diff`. -/
+theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
+    (κ₀ h₀ D Q R_diff : ℝ) (hκ₀ : 0 < κ₀) :
+    ∃ K₀ : ℝ, 0 ≤ K₀ ∧ ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0) (u : ℝ → ℝ) (D₂ : ℝ)
+      (w : AuxDis[N, M]),
+      κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
+      rBar ≤ r → r - rBar ≤ R_diff → M ≤ 10 * (N + 1) → ConcaveOn ℝ Set.univ u →
+      (∀ x, u x ≤ 0) → Differentiable ℝ u → Differentiable ℝ (deriv u) →
+      (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D₂) → -D ≤ u 0 →
+      Integrable (fun p : ℝ^(N + 1) × ℝ => Real.exp (κ / 2 * ‖p.1‖ ^ 2))
+          (shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) ∧
+        ∫ p, Real.exp (κ / 2 * ‖p.1‖ ^ 2) ∂(shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) ≤
+          Real.exp (K₀ * (((N : ℝ) + 1) + Real.sqrt (∑ k, ∑ i, w.1.2.1 k i ^ 2) +
+            (∑ i, w.1.2.2 i ^ 2) + w.1.1 ^ 2 + w.2 ^ 2)) := by
+  obtain ⟨K, hK, hb⟩ := exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp_sum
+    κ₀ h₀ |D| R_diff hκ₀ (abs_nonneg D)
+  set A : ℝ := |D| * (2 + Real.sqrt Q)
+  refine ⟨K + A * (12 + |Q|), by positivity, fun N M κ h t v q ρ rBar r u D₂ w hκ hh ht0 ht1 hv0
+    hv1 hq0 hqρ hρQ hrr hR hM huc hu0 hu1 hu2 hD hD₂ huD => ?_⟩
+  have hκ0 : 0 < κ := hκ₀.trans_le hκ
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
+  obtain ⟨U, hUc, hU0, hU1, -, hUl, hU⟩ := exists_potentials_integral_shcherbinaTirozziAuxGibbs_eq
+    (N := N) (M := M) huc hu0 hu1 hu2 hD hD₂ hv0 hv1 q ρ w.2
+  have hi := (shcherbinaTirozziAuxCavity_state_properties (R_rep := Unit) (N := N) (M := M)
+    (h := h) (v := v) (q := q) (ρ := ρ) (K₁ := 2 / κ) hκ0 hrr ht0 ht1 hu1.continuous.measurable hu0
+    (by rw [inv_div]; exact half_lt_self hκ0)).2.1 w
+  simp only [div_div_eq_mul_div, mul_comm _ κ] at hi
+  refine ⟨by simpa only [div_mul_eq_mul_div] using hi, ?_⟩
+  rw [hU hκ0 (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) w.1
+    (f := fun σ => Real.exp (κ / 2 * ‖σ‖ ^ 2)) (by fun_prop)]
+  have hA : |u 0| + D * (1 + Real.sqrt (ρ - q)) ≤ A := by
+    have h1 : |u 0| ≤ D := abs_le.2 ⟨huD, (hu0 0).trans hD0⟩
+    have h2 : Real.sqrt (ρ - q) ≤ Real.sqrt Q :=
+      Real.sqrt_le_sqrt ((sub_le_self ρ hq0).trans hρQ)
+    dsimp only [A]
+    rw [abs_of_nonneg hD0]
+    linarith only [h1, mul_le_mul_of_nonneg_left h2 hD0]
+  refine (hb N (M + 1) κ h r rBar t w.1.1 U _ w.1.2.1 w.1.2.2 hκ hh ht0 ht1 hrr hR (by omega)
+    (fun k => (hU1 k).continuous.measurable) hU0
+    (by simpa only [abs_of_nonneg hD0] using hUl)).2.trans (Real.exp_le_exp.2 ?_)
+  rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul, mul_one, Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ _)]
+  have hqz : Real.sqrt q * |w.2| ≤ 1 + |Q| * w.2 ^ 2 := by
+    have h1 := sq_nonneg (Real.sqrt q * |w.2| - 1)
+    rw [sub_sq, mul_pow, Real.sq_sqrt hq0, sq_abs] at h1
+    linarith only [h1, mul_le_mul_of_nonneg_right ((hqρ.trans hρQ).trans (le_abs_self Q))
+      (sq_nonneg w.2), mul_nonneg (abs_nonneg Q) (sq_nonneg w.2)]
+  have hM' : ((M + 1 : ℕ) : ℝ) ≤ 11 * ((N : ℝ) + 1) := by exact_mod_cast (by omega : M + 1 ≤ _)
+  have hA0 : 0 ≤ A := by positivity
+  have h1 := mul_le_mul hA (add_le_add hM' hqz) (by positivity) hA0
+  have hT : 0 ≤ ∑ i, w.1.2.2 i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hpos : 0 ≤ K * w.2 ^ 2 + A * ((12 + |Q|) * (Real.sqrt (∑ k, ∑ i, w.1.2.1 k i ^ 2) +
+      (∑ i, w.1.2.2 i ^ 2) + w.1.1 ^ 2) + 12 * w.2 ^ 2 + |Q| * ((N : ℝ) + 1) + N) := by positivity
+  linarith only [h1, hpos]
+
+/-- **Eq. (3.102):** along `ν_{t,v}`, `ν_{t,v}(exp (‖σ‖² / K₁)) ≤ exp (L (N + 1))` uniformly in
+`N, M, t, v` and in `0 ≤ q ≤ ρ ≤ Q`, `rBar ≤ r ≤ R`, `r - rBar ≤ R_diff`, with positive constants
+`K₁, L` depending only on `κ₀, h₀, D, Q, R, R_diff`. -/
+theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
+    (κ₀ h₀ D Q R R_diff : ℝ) (hκ₀ : 0 < κ₀) :
+    ∃ K₁ L : ℝ, 0 < K₁ ∧ 0 < L ∧ 8 / κ₀ ≤ K₁ ∧ ∀ (N M : ℕ) (κ h t v q ρ rBar : ℝ) (r : ℝ≥0)
+      (u : ℝ → ℝ) (D₂ : ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → 0 ≤ v → v ≤ 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
+      rBar ≤ r → (r : ℝ) ≤ R → (r : ℝ) - rBar ≤ R_diff → M ≤ 10 * (N + 1) →
+      ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → Differentiable ℝ u →
+      Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
+      (∀ x, |deriv (deriv u) x| ≤ D₂) → -D ≤ u 0 →
+      Integrable (fun w => ∫ p, Real.exp (‖p.1‖ ^ 2 / K₁)
+        ∂(shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)) auxLaw[N, M, r] ∧
+      ∫ w, ∫ p, Real.exp (‖p.1‖ ^ 2 / K₁) ∂(shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
+        ∂auxLaw[N, M, r] ≤ Real.exp (L * (N + 1)) := by
+  obtain ⟨K₀, hK₀_nn, hK₀⟩ :=
+    exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R_diff hκ₀
+  set K₁ : ℝ := 8 * (K₀ + 1) * (|R| + 1) / κ₀ with hK₁
+  have hK₁_pos : 0 < K₁ := by positivity
+  have hone : 1 ≤ (K₀ + 1) * (|R| + 1) :=
+    one_le_mul_of_one_le_of_one_le (by linarith only [hK₀_nn]) (by linarith only [abs_nonneg R])
+  refine ⟨K₁, 6, hK₁_pos, by norm_num, div_le_div_of_nonneg_right (by linarith only [hone]) hκ₀.le,
+    fun N M κ h t v q ρ rBar r u D₂ hκ hh ht0 ht1 hv0 hv1 hq0 hqρ hρQ hrr hrR hR hM huc hu0 hu1 hu2
+      hD hD₂ huD => ?_⟩
+  have hκ0 : 0 < κ := hκ₀.trans_le hκ
+  have hum : Measurable u := hu1.continuous.measurable
+  let G (w : AuxDis[N, M]) := shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w
+  have hG : ∀ w, IsProbabilityMeasure (G w) := (shcherbinaTirozziAuxCavity_state_properties
+    (R_rep := Unit) (N := N) (M := M) (K₁ := 2 / κ) hκ0 hrr ht0 ht1 hum hu0
+    (by rw [inv_div]; exact half_lt_self hκ0)).1
+  -- Jensen's inequality with the exponent `s = 2 / (κ K₁) ≤ 1`.
+  set s : ℝ := 2 / (κ * K₁) with hs
+  have hκK : 8 * ((K₀ + 1) * (|R| + 1)) ≤ κ * K₁ := by
+    rw [hK₁, mul_div_assoc', le_div_iff₀ hκ₀, ← mul_assoc, mul_comm κ]
+    exact mul_le_mul_of_nonneg_left hκ (by positivity)
+  have hs1 : s ≤ 1 := (div_le_one (by positivity)).2 (by linarith only [hκK, hone])
+  have hsK : s * K₀ ≤ (4 * (|R| + 1))⁻¹ := by
+    rw [hs, div_mul_eq_mul_div, div_le_iff₀ (by positivity), inv_mul_eq_div,
+      le_div_iff₀ (by positivity)]
+    linarith only [hκK, abs_nonneg R]
+  have hs4 : (4 * (|R| + 1))⁻¹ ≤ (1 / 4 : ℝ) := by
+    rw [one_div]
+    exact inv_anti₀ four_pos (by linarith only [abs_nonneg R])
+  have hpt (w : AuxDis[N, M]) : ∫ p, Real.exp (‖p.1‖ ^ 2 / K₁) ∂(G w) ≤
+      (Real.exp ((4 * (|R| + 1))⁻¹ * w.1.1 ^ 2) *
+        Real.exp ((((N + 1 : ℕ) : ℝ) + Real.sqrt (∑ k, ∑ i, w.1.2.1 k i ^ 2) +
+          ∑ i, w.1.2.2 i ^ 2) / 4)) * Real.exp (1 / 4 * w.2 ^ 2) := by
+    obtain ⟨hi, hle⟩ := hK₀ N M κ h t v q ρ rBar r u D₂ w hκ hh ht0 ht1 hv0 hv1 hq0 hqρ hρQ hrr hR
+      hM huc hu0 hu1 hu2 hD hD₂ huD
+    have hj := (integral_rpow_le_rpow_integral (μ := G w) (by positivity) hs1
+      (ae_of_all _ fun _ => (Real.exp_pos _).le) hi).2
+    have hpow (p : ℝ^(N + 1) × ℝ) :
+        Real.exp (κ / 2 * ‖p.1‖ ^ 2) ^ s = Real.exp (‖p.1‖ ^ 2 / K₁) := by
+      rw [← Real.exp_mul, hs]
+      congr 1
+      field_simp
+    simp only [hpow] at hj
+    refine (hj.trans (Real.rpow_le_rpow (integral_nonneg fun _ => (Real.exp_pos _).le) hle
+      (by positivity))).trans ?_
+    rw [← Real.exp_mul, ← Real.exp_add, ← Real.exp_add, Real.exp_le_exp, Nat.cast_add, Nat.cast_one]
+    have hT : 0 ≤ ∑ i, w.1.2.2 i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have h1 := mul_le_mul_of_nonneg_right (hsK.trans hs4) (by positivity :
+      0 ≤ ((N : ℝ) + 1) + Real.sqrt (∑ k, ∑ i, w.1.2.1 k i ^ 2) + ∑ i, w.1.2.2 i ^ 2)
+    linarith only [h1, mul_le_mul_of_nonneg_right hsK (sq_nonneg w.1.1),
+      mul_le_mul_of_nonneg_right (hsK.trans hs4) (sq_nonneg w.2)]
+  -- The three disorder factors.
+  have hy := integral_exp_mul_sq_gaussianReal_le_two (v := r) (l := (4 * (|R| + 1))⁻¹) (by
+    rw [inv_mul_le_iff₀ (by positivity)]
+    linarith only [hrR, le_abs_self R])
+  have hz := integral_exp_mul_sq_gaussianReal_le_two (v := 1) (l := 1 / 4) (by norm_num)
+  have hrad := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N + 1) (M := M + 1)
+    (by omega)
+  have hMaj := (hy.1.mul_prod hrad.1).mul_prod hz.1
+  have hFi : Integrable (fun w => ∫ p, Real.exp (‖p.1‖ ^ 2 / K₁) ∂(G w)) auxLaw[N, M, r] :=
+    hMaj.mono' (measurable_integral_tilted (measurable_auxCavity_exponent κ h r rBar t v q ρ hum)
+      (by fun_prop : Measurable fun p : ℝ^(N + 1) × ℝ =>
+        Real.exp (‖p.1‖ ^ 2 / K₁))).aestronglyMeasurable (ae_of_all _ fun w => by
+      rw [Real.norm_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)]
+      exact hpt w)
+  refine ⟨hFi, (integral_mono hFi hMaj hpt).trans ?_⟩
+  rw [integral_prod_mul (fun d : CavDis[N, M + 1] => Real.exp ((4 * (|R| + 1))⁻¹ * d.1 ^ 2) *
+      Real.exp ((((N + 1 : ℕ) : ℝ) + Real.sqrt (∑ k, ∑ i, d.2.1 k i ^ 2) +
+        ∑ i, d.2.2 i ^ 2) / 4)) (fun z : ℝ => Real.exp (1 / 4 * z ^ 2)),
+    integral_prod_mul (fun y : ℝ => Real.exp ((4 * (|R| + 1))⁻¹ * y ^ 2))
+      (fun d : Dis[N + 1, M + 1] => Real.exp ((((N + 1 : ℕ) : ℝ) +
+        Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / 4))]
+  refine (mul_le_mul (mul_le_mul hy.2 hrad.2 (integral_nonneg fun _ => (Real.exp_pos _).le)
+    two_pos.le) hz.2 (integral_nonneg fun _ => (Real.exp_pos _).le) (by positivity)).trans ?_
+  have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith only [Real.add_one_le_exp (1 : ℝ)]
+  refine (mul_le_mul (mul_le_mul_of_nonneg_right h2e (Real.exp_pos _).le) h2e two_pos.le
+    (by positivity)).trans ?_
+  rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+  push_cast
+  linarith only [Nat.cast_nonneg (α := ℝ) N]
 
 /-- The deviation of the overlap of the images of the spins `a, b` under `T` from `ρ` or `q`. -/
 local notation "overlapDev[" N ", " T ", " q ", " ρ ", " a ", " b ", " σ "]" =>

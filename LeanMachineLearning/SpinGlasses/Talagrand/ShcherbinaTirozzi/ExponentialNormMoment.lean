@@ -104,7 +104,7 @@ theorem exists_integral_exp_mul_selfOverlap_shcherbinaTirozziGibbs_le (κ₀ h�
     exact integrable_exp_and_integral_le_of_half_sq_norm hN0 hκ₀ hκ ht (mul_nonneg hK (hB d)) hp1
       (integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le (h := h) hκ0 hu hu0 d.1 d.2).1
       (hK' N M κ h u d.1 d.2 hκ hh hM hu hu0 hD)
-  have hrad := integral_exp_shcherbinaTirozzi_radius_div_four_le hM
+  have hrad := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M) (by omega)
   have h4 := integral_rpow_le_rpow_integral (p := 8 * t * K / (κ₀ * N)) (by positivity) hp2
     (ae_of_all _ fun d : Dis[N, M] => (Real.exp_pos (B d / 4)).le) hrad.1
   have hm : Measurable fun d : Dis[N, M] => ∫ σ : ℝ^N, Real.exp (t * ((N : ℝ)⁻¹ * ‖σ‖ ^ 2))

@@ -93,7 +93,7 @@ private theorem integral_exp_cavity_radius_div_four_le {N M : ℕ} (hM : M ≤ 1
     Integrable (fun d : CavDis[N, M] => Real.exp (B_std[N, M] d / 4)) cavLaw[N, M, 1] ∧
       ∫ d : CavDis[N, M], Real.exp (B_std[N, M] d / 4) ∂cavLaw[N, M, 1] ≤
         Real.exp (5 * ((N : ℝ) + 1)) := by
-  have hB0 := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N + 1) (M := M) hM
+  have hB0 := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N + 1) (M := M) (by omega)
   have hy : Integrable (fun z : ℝ => Real.exp (z ^ 2 / 4)) (gaussianReal 0 1) := by
     have h := integrable_exp_mul_sq_gaussianReal (l := 1 / 4) (by norm_num)
     exact h.congr (ae_of_all _ fun z => congrArg Real.exp (by ring))

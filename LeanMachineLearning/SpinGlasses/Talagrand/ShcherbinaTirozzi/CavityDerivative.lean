@@ -5,8 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.NestedSqAdd
+
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.LogSmoothing
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedPair
+public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.AuxiliaryCavityGibbs
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.LastSpinTail
 
 /-!
@@ -1137,6 +1140,43 @@ theorem integrable_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (hκ : 0 < �
       (measurable_cavity_exponent (κ := κ) (h := h) (r := r) (rBar := rBar)
         (fun _ => hu1.continuous.measurable) t) hf
   exact hBi.mono' hmeas.aestronglyMeasurable (ae_of_all _ (hB t ht))
+
+/-- A polynomially bounded replica observable is integrable under the replicated cavity Gibbs
+measure for every disorder. -/
+theorem integrable_pi_shcherbinaTirozziCavity {κ h : ℝ} (hκ : 0 < κ) {r : ℝ≥0} {rBar : ℝ}
+    (hrr : rBar ≤ r) {t : ℝ} (ht : t ∈ Set.Icc 0 1) {u : ℝ → ℝ} (hu : Measurable u)
+    (hu0 : ∀ x, u x ≤ 0) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) {C : ℝ} {m : ℕ}
+    (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) (d : CavDis[N, M]) :
+    Integrable f (Measure.pi fun _ : R => cavGibbs[N, M, κ, h, r, rBar, t, u, d]) :=
+  integrable_pi_tilted_of_confining hκ
+    (measurable_cavity_exponent_apply hu t d).aestronglyMeasurable
+    (cavity_exponent_le hrr hu0 ht.1 ht.2 d) hf.aestronglyMeasurable hfb
+
+/-- The quenched average of a polynomially bounded replica observable is at most the square root of
+the quenched average of its square. -/
+theorem abs_integral_shcherbinaTirozziCavity_le_sqrt_integral_sq {κ h : ℝ} (hκ : 0 < κ)
+    (r : ℝ≥0) {rBar : ℝ} (hrr : rBar ≤ r) {t : ℝ} (ht : t ∈ Set.Icc 0 1)
+    {u : ℝ → ℝ} (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
+    {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f)
+    {C : ℝ} {m : ℕ} (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) :
+    |∫ d, ∫ σ, f σ ∂(Measure.pi fun _ : R => cavGibbs[N, M, κ, h, r, rBar, t, u, d])
+        ∂cavLaw[N, M, r]| ≤
+      Real.sqrt (∫ d, ∫ σ, f σ ^ 2
+        ∂(Measure.pi fun _ : R => cavGibbs[N, M, κ, h, r, rBar, t, u, d]) ∂cavLaw[N, M, r]) := by
+  have hum := hu1.continuous.measurable
+  have (d : CavDis[N, M]) : IsProbabilityMeasure cavGibbs[N, M, κ, h, r, rBar, t, u, d] :=
+    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ hrr ht.2 (fun _ => hum) (fun _ => hu0)
+      d.2.1 d.2.2
+  have hsq (σ : R → ℝ^(N + 1)) : |f σ ^ 2| ≤ C * C * ∏ l, (1 + ‖σ l‖) ^ (m + m) := by
+    rw [sq]
+    exact abs_mul_le_mul_prod_one_add_norm_pow (hfb σ) (hfb σ)
+  exact (integrable_and_abs_integral_integral_le_sqrt (U := fun _ => f)
+    (fun d => (memLp_two_iff_integrable_sq hf.aestronglyMeasurable).2
+      (integrable_pi_shcherbinaTirozziCavity hκ hrr ht hum hu0 (hf.pow_const 2) hsq d))
+    (integrable_integral_pi_shcherbinaTirozziCavity hκ r hrr ht hu0 hu1 hD (fun _ => hfb)
+      (hf.comp measurable_snd)).aestronglyMeasurable
+    (integrable_integral_pi_shcherbinaTirozziCavity hκ r hrr ht hu0 hu1 hD (fun _ => hsq)
+      ((hf.pow_const 2).comp measurable_snd))).2
 
 /-- Site averaging for physical Gibbs replicas with a polynomially bounded observable.
 Confinement and the bound on the first derivative of the potential give the two integrability

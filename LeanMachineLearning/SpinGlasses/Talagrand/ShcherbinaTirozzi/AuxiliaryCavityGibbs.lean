@@ -76,6 +76,16 @@ theorem shcherbinaTirozziAuxField_def (t v q ρ : ℝ) (w : AuxDis[N, M]) (p : �
       Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
         Real.sqrt (1 - v) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2) := rfl
 
+/-- At `v = 0` the field of the isolated constraint does not depend on the spin. -/
+theorem shcherbinaTirozziAuxField_zero (t q ρ : ℝ) (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :
+    shcherbinaTirozziAuxField t 0 q ρ w p = Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2 := by
+  simp [shcherbinaTirozziAuxField_def]
+
+/-- At `v = 1` the field of the isolated constraint is the field on the cavity path. -/
+theorem shcherbinaTirozziAuxField_one (t q ρ : ℝ) (w : AuxDis[N, M]) (p : ℝ^(N + 1) × ℝ) :
+    shcherbinaTirozziAuxField t 1 q ρ w p = cfield[N, t, w.1.2.1, Fin.last M, p.1] := by
+  simp [shcherbinaTirozziAuxField_def]
+
 /-- **The Gibbs measure of one replica on the auxiliary path `ν_{t,v}`**, for the disorder
 `w = ((y, (g, g₀)), z)`: the cavity Hamiltonian with the first `M` rows of `g`, and the potential
 `u (S_v)` of the isolated constraint. The reference measure is Lebesgue measure for the spin and

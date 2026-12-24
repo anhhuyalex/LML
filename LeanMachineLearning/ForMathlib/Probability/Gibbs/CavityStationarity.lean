@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Analysis.Analytic.PowerSeriesZero
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PopulationFreeEntropy
 
@@ -26,10 +28,16 @@ recursion", Section 4.3.4).
 
 ## Main results
 
+* `Real.exists_pos_forall_exp_mul_prod_cosh_add_mul_sinh`: the neighbours of an Ising spin act as
+  a field;
+* `Real.log_sum_units_exp_mul_prod_succAbove`: removing a neighbour of a site;
+* `MeasureTheory.hasSum_log_cosh_sub_integral_log_cosh_add_mul_sinh`: the power series of the link
+  kernel averaged over a law of magnetizations;
 * `MeasureTheory.ext_of_integral_log_cosh_add_mul_sinh`: the link kernel separates laws of
   magnetizations;
 * `MeasureTheory.stationary_isingPopulationFreeEntropy_iff`: stationarity is the cavity
-  recursion.
+  recursion;
+* `MeasureTheory.tendsto_isingPopulationFreeEntropy_dirac`: the fully connected limit.
 -/
 
 @[expose] public section
@@ -54,9 +62,138 @@ theorem tendsto_nat_mul_log_cosh_add_mul_sinh (β a : ℝ) :
   refine (hd.tendsto_slope_zero.comp h0).congr fun n => ?_
   simp [div_eq_mul_inv]
 
+/-- **The neighbours of an Ising spin act as a field.** In a field `h` and with neighbours of
+couplings `J i` and magnetizations `y i`, the weights of the two values `s = ±1` of the spin are
+proportional to those of a spin in the field `h + ∑ i, artanh (tanh (J i) * y i)`. -/
+theorem exists_pos_forall_exp_mul_prod_cosh_add_mul_sinh {ι : Type*} [Fintype ι] (h : ℝ)
+    (J : ι → ℝ) {y : ι → ℝ} (hy : ∀ i, |y i| ≤ 1) :
+    ∃ R, 0 < R ∧ ∀ s : ℤˣ, exp ((s : ℝ) * h) * ∏ i, (cosh (J i) + (s : ℝ) * y i * sinh (J i)) =
+      R * exp ((s : ℝ) * (h + ∑ i, artanh (tanh (J i) * y i))) := by
+  have hsgn (s : ℤˣ) : (s : ℝ) = 1 ∨ (s : ℝ) = -1 := by
+    rcases Int.units_eq_one_or s with rfl | rfl <;> simp
+  refine ⟨∏ i, exp (log (cosh (J i)) + log (1 - (tanh (J i) * y i) ^ 2) / 2),
+    prod_pos fun i _ => exp_pos _, fun s => ?_⟩
+  have hfac (i : ι) : cosh (J i) + (s : ℝ) * y i * sinh (J i) =
+      exp (log (cosh (J i)) + log (1 - (tanh (J i) * y i) ^ 2) / 2) *
+        exp ((s : ℝ) * artanh (tanh (J i) * y i)) := by
+    have hu : |tanh (J i) * y i| < 1 := by
+      rw [abs_mul]
+      exact (mul_le_of_le_one_right (abs_nonneg _) (hy i)).trans_lt (abs_tanh_lt_one _)
+    have hsu : (s : ℝ) * (tanh (J i) * y i) ∈ Ioo (-1 : ℝ) 1 := by
+      rcases hsgn s with hs | hs <;> rw [hs] <;> constructor <;> linarith [abs_lt.1 hu]
+    have hsq : ((s : ℝ) * (tanh (J i) * y i)) ^ 2 = (tanh (J i) * y i) ^ 2 := by
+      rcases hsgn s with hs | hs <;> rw [hs] <;> ring
+    have hodd : artanh ((s : ℝ) * (tanh (J i) * y i)) = (s : ℝ) * artanh (tanh (J i) * y i) := by
+      rcases hsgn s with hs | hs <;> simp [hs, artanh_neg_eq_neg_artanh]
+    rw [cosh_add_mul_sinh, ← exp_add, add_assoc, ← hsq, ← hodd,
+      ← log_one_add_eq_log_one_sub_sq_div_two_add_artanh hsu, exp_add, exp_log (cosh_pos _),
+      exp_log (by linarith [hsu.1])]
+    ring
+  simp only [hfac, prod_mul_distrib, ← exp_sum, ← mul_sum, mul_add, exp_add]
+  ring
+
+/-- **Adding a neighbour to an Ising spin** of effective field `θ` multiplies its partition
+function by that of a link between the new neighbour and a spin of magnetization `tanh θ`. -/
+theorem sum_units_exp_mul_cosh_add_mul_sinh (θ J x : ℝ) :
+    ∑ s : ℤˣ, exp ((s : ℝ) * θ) * (cosh J + (s : ℝ) * x * sinh J) =
+      (∑ s : ℤˣ, exp ((s : ℝ) * θ)) * (cosh J + x * tanh θ * sinh J) := by
+  have hc := (cosh_pos θ).ne'
+  rw [Real.sum_units_int_exp_mul, sum_units_int, tanh_eq_sinh_div_cosh]
+  simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul]
+  rw [← cosh_add_sinh θ, ← cosh_sub_sinh θ]
+  field_simp
+  ring
+
+/-- **Peeling a site**: the logarithm of the partition function of an Ising spin with `n + 1`
+neighbours is that of the spin without the neighbour `i` plus that of a link between the
+neighbour `i` and a spin of the magnetization produced by the other neighbours. -/
+theorem log_sum_units_exp_mul_prod_succAbove {n : ℕ} (h J : ℝ) {y : Fin (n + 1) → ℝ}
+    (hy : ∀ j, |y j| ≤ 1) (i : Fin (n + 1)) :
+    log (∑ s : ℤˣ, exp ((s : ℝ) * h) * ∏ j, (cosh J + (s : ℝ) * y j * sinh J)) =
+      log (∑ s : ℤˣ, exp ((s : ℝ) * h) *
+        ∏ j, (cosh J + (s : ℝ) * y (i.succAbove j) * sinh J)) +
+      log (cosh J + y i * tanh (h + ∑ j, artanh (tanh J * y (i.succAbove j))) * sinh J) := by
+  obtain ⟨R, hR0, hR⟩ := exists_pos_forall_exp_mul_prod_cosh_add_mul_sinh h (fun _ => J)
+    (y := fun j => y (i.succAbove j)) fun j => hy _
+  set θ := h + ∑ j, artanh (tanh J * y (i.succAbove j)) with hθ
+  have hlink : 0 < cosh J + y i * tanh θ * sinh J := cosh_add_mul_sinh_pos (by
+    rw [abs_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (abs_tanh_lt_one θ).le).trans (hy i)) J
+  have hZ : (0 : ℝ) < ∑ s : ℤˣ, exp ((s : ℝ) * θ) :=
+    sum_pos (fun _ _ => exp_pos _) univ_nonempty
+  have hsplit (s : ℤˣ) : exp ((s : ℝ) * h) * ∏ j, (cosh J + (s : ℝ) * y j * sinh J) =
+      R * (exp ((s : ℝ) * θ) * (cosh J + (s : ℝ) * y i * sinh J)) := by
+    rw [Fin.prod_univ_succAbove _ i, mul_left_comm, hR]
+    ring
+  simp only [hsplit, hR, ← mul_sum]
+  rw [sum_units_exp_mul_cosh_add_mul_sinh, ← mul_assoc, log_mul (mul_pos hR0 hZ).ne' hlink.ne']
+
+/-- The logarithm of the partition function of an Ising spin in a field `h`, with neighbours of
+coupling `J` and arbitrary magnetizations, is at most `log 2 + |h| + |J| n` in absolute value,
+where `n` is the number of neighbours. -/
+theorem abs_log_sum_units_exp_mul_prod_le {ι : Type*} [Fintype ι] (h J : ℝ) {y : ι → ℝ}
+    (hy : ∀ i, |y i| ≤ 1) :
+    |log (∑ s : ℤˣ, exp ((s : ℝ) * h) * ∏ i, (cosh J + (s : ℝ) * y i * sinh J))| ≤
+      log 2 + |h| + |J| * Fintype.card ι := by
+  have hsgn (s : ℤˣ) : |(s : ℝ)| = 1 := by
+    rcases Int.units_eq_one_or s with rfl | rfl <;> simp
+  have hsy (s : ℤˣ) i : |(s : ℝ) * y i| ≤ 1 := by
+    rw [abs_mul, hsgn, one_mul]
+    exact hy i
+  have hpos (s : ℤˣ) i : 0 < cosh J + (s : ℝ) * y i * sinh J := cosh_add_mul_sinh_pos (hsy s i) J
+  have hcard : Fintype.card ℤˣ = 2 := rfl
+  have hb := abs_log_sum_exp_mul_le_of_forall (u := fun s : ℤˣ => (s : ℝ) * h) (M := |h|)
+    (p := fun s => ∏ i, (cosh J + (s : ℝ) * y i * sinh J)) (b := |J| * Fintype.card ι)
+    (fun s => by rw [abs_mul, hsgn, one_mul]) (fun s => prod_pos fun i _ => hpos s i) fun s => by
+      rw [log_prod fun i _ => (hpos s i).ne', mul_comm]
+      exact Finset.abs_sum_le_card_mul_of_abs_le _ fun i => abs_log_cosh_add_mul_sinh_le (hsy s i) J
+  rwa [hcard, Nat.cast_ofNat] at hb
+
 end Real
 
 namespace MeasureTheory
+
+/-- **The power series of the link kernel**: for a law `κ` of magnetizations with moments `M n`,
+`log (cosh J) - ∫ log (cosh J + x y sinh J) ∂κ = ∑ n ≥ 1, (- x tanh J) ^ n / n * M n`. -/
+theorem hasSum_log_cosh_sub_integral_log_cosh_add_mul_sinh (J : ℝ)
+    (κ : Measure (Icc (-1 : ℝ) 1)) [IsProbabilityMeasure κ] {x : ℝ} (hx : |x| ≤ 1) :
+    HasSum (fun n : ℕ => (-(tanh J * x)) ^ (n + 1) / (n + 1) * ∫ y, (y : ℝ) ^ (n + 1) ∂κ)
+      (log (cosh J) - ∫ y, log (cosh J + x * y * sinh J) ∂κ) := by
+  have ht1 : |tanh J| < 1 := abs_tanh_lt_one J
+  have hz (y : Icc (-1 : ℝ) 1) : |-(tanh J * x * y)| ≤ |tanh J| := by
+    rw [abs_neg, abs_mul, abs_mul]
+    exact (mul_le_of_le_one_right (by positivity) (abs_le.2 y.property)).trans
+      (mul_le_of_le_one_right (abs_nonneg _) hx)
+  have hsum : HasSum (fun n : ℕ => ∫ y, (-(tanh J * x * (y : ℝ))) ^ (n + 1) / (n + 1) ∂κ)
+      (∫ y, -log (1 - -(tanh J * x * (y : ℝ))) ∂κ) := by
+    refine hasSum_integral_of_dominated_convergence (fun n _ => |tanh J| ^ (n + 1))
+      (fun n => (by fun_prop : Measurable fun y : Icc (-1 : ℝ) 1 =>
+        (-(tanh J * x * (y : ℝ))) ^ (n + 1) / (n + 1)).aestronglyMeasurable)
+      (fun n => ae_of_all _ fun y => ?_) (ae_of_all _ fun _ =>
+        (summable_nat_add_iff 1).2 (summable_geometric_of_lt_one (abs_nonneg _) ht1))
+      (integrable_const _) (ae_of_all _ fun y =>
+        hasSum_pow_div_log_of_abs_lt_one ((hz y).trans_lt ht1))
+    have h1 : (1 : ℝ) ≤ n + 1 := le_add_of_nonneg_left (Nat.cast_nonneg n)
+    rw [norm_div, norm_pow, Real.norm_eq_abs, Real.norm_of_nonneg (zero_le_one.trans h1)]
+    exact (div_le_self (by positivity) h1).trans (pow_le_pow_left₀ (abs_nonneg _) (hz y) _)
+  have hlog (y : Icc (-1 : ℝ) 1) :
+      -log (1 - -(tanh J * x * y)) = log (cosh J) - log (cosh J + x * y * sinh J) := by
+    have h1 := abs_lt.1 ((hz y).trans_lt ht1)
+    rw [cosh_add_mul_sinh, log_mul (cosh_pos J).ne' (by linarith [h1.2] : _ ≠ (0 : ℝ))]
+    ring_nf
+  have hL : Integrable (fun y : Icc (-1 : ℝ) 1 => log (cosh J + x * y * sinh J)) κ := by
+    refine .of_bound (by fun_prop : Measurable fun y : Icc (-1 : ℝ) 1 =>
+      log (cosh J + x * y * sinh J)).aestronglyMeasurable |J| (ae_of_all _ fun y => ?_)
+    refine (Real.norm_eq_abs _).trans_le (abs_log_cosh_add_mul_sinh_le ?_ J)
+    rw [abs_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (abs_le.2 y.property)).trans hx
+  simp only [hlog] at hsum
+  rw [integral_sub (integrable_const _) hL, integral_const, probReal_univ, one_smul] at hsum
+  refine hsum.congr_fun fun n => ?_
+  rw [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun y => ?_)
+  simp only [neg_mul_eq_neg_mul, mul_pow]
+  ring
 
 /-- **The link kernel separates laws of magnetizations**: for `J ≠ 0`, a law on `[-1, 1]` is
 determined by the function `x ↦ ∫ log (cosh J + x y sinh J)`. -/
@@ -68,72 +205,12 @@ theorem ext_of_integral_log_cosh_add_mul_sinh {J : ℝ} (hJ : J ≠ 0)
   have ht1 : |t| < 1 := abs_tanh_lt_one J
   have ht0 : t ≠ 0 := fun h0 => hJ (tanh_injective (by rw [← ht, h0, tanh_zero]))
   have habs : ∀ y : Icc (-1 : ℝ) 1, |(y : ℝ)| ≤ 1 := fun y => abs_le.2 y.property
-  have hint : ∀ (κ : Measure (Icc (-1 : ℝ) 1)) [IsProbabilityMeasure κ] (n : ℕ),
-      Integrable (fun y : Icc (-1 : ℝ) 1 => (y : ℝ) ^ n) κ := fun κ _ n =>
-    .of_bound (measurable_subtypeVal.pow_const n).aestronglyMeasurable 1 (ae_of_all _ fun y => by
-      rw [norm_pow, Real.norm_eq_abs]
-      exact pow_le_one₀ (abs_nonneg _) (habs y))
   set M := fun (κ : Measure (Icc (-1 : ℝ) 1)) (n : ℕ) => ∫ y, (y : ℝ) ^ n ∂κ with hM
   have hMB : ∀ (κ : Measure (Icc (-1 : ℝ) 1)) [IsProbabilityMeasure κ] (n : ℕ),
       |M κ n| ≤ 1 := fun κ _ n => by
-    change |∫ y, (y : ℝ) ^ n ∂κ| ≤ 1
-    rw [← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le_const (μ := κ) (C := 1)
-      (f := fun y : Icc (-1 : ℝ) 1 => (y : ℝ) ^ n) (ae_of_all _ fun y => ?_)).trans_eq (by simp)
-    rw [norm_pow, Real.norm_eq_abs]
+    refine abs_integral_le_of_forall_abs_le κ fun y => ?_
+    rw [abs_pow]
     exact pow_le_one₀ (abs_nonneg _) (habs y)
-  -- the power series of the link kernel
-  have hser : ∀ (κ : Measure (Icc (-1 : ℝ) 1)) [IsProbabilityMeasure κ] (x : Icc (-1 : ℝ) 1),
-      HasSum (fun n : ℕ => (-(t * x)) ^ (n + 1) / (n + 1) * M κ (n + 1))
-        (log (cosh J) - ∫ y, log (cosh J + (x : ℝ) * y * sinh J) ∂κ) := by
-    intro κ _ x
-    have hz : ∀ y : Icc (-1 : ℝ) 1, |-(t * x * y)| ≤ |t| := fun y => by
-      rw [abs_neg, abs_mul, abs_mul]
-      exact (mul_le_of_le_one_right (by positivity) (habs y)).trans
-        (mul_le_of_le_one_right (abs_nonneg _) (habs x))
-    have hlog : ∀ y : Icc (-1 : ℝ) 1,
-        log (cosh J + (x : ℝ) * y * sinh J) = log (cosh J) + log (1 - -(t * x * y)) :=
-      fun y => by
-        have h1 := abs_lt.1 ((hz y).trans_lt ht1)
-        rw [cosh_add_mul_sinh, log_mul (cosh_pos J).ne' (by rw [← ht]; nlinarith [h1.1, h1.2]),
-          ← ht, sub_neg_eq_add, mul_comm ((x : ℝ) * y), ← mul_assoc]
-    have hsum : HasSum (fun n : ℕ => ∫ y, (-(t * x * (y : ℝ))) ^ (n + 1) / (n + 1) ∂κ)
-        (∫ y, -log (1 - -(t * x * (y : ℝ))) ∂κ) := by
-      refine hasSum_integral_of_dominated_convergence (fun n _ => |t| ^ (n + 1))
-        (fun n => (by fun_prop : Measurable fun y : Icc (-1 : ℝ) 1 =>
-          (-(t * x * (y : ℝ))) ^ (n + 1) / (n + 1)).aestronglyMeasurable)
-        (fun n => ae_of_all _ fun y => ?_) (ae_of_all _ fun _ => ?_) (integrable_const _)
-        (ae_of_all _ fun y => hasSum_pow_div_log_of_abs_lt_one ((hz y).trans_lt ht1))
-      · have h1 : (1 : ℝ) ≤ n + 1 := by
-          have := (Nat.cast_nonneg n : (0 : ℝ) ≤ n)
-          linarith
-        rw [norm_div, norm_pow, Real.norm_eq_abs, Real.norm_of_nonneg (zero_le_one.trans h1)]
-        exact (div_le_self (by positivity) h1).trans
-          (pow_le_pow_left₀ (abs_nonneg _) (hz y) _)
-      · exact (summable_nat_add_iff 1).2 (summable_geometric_of_lt_one (abs_nonneg _) ht1)
-    have hL : Integrable (fun y : Icc (-1 : ℝ) 1 => log (1 - -(t * x * (y : ℝ)))) κ := by
-      refine .of_bound (by fun_prop : Measurable fun y : Icc (-1 : ℝ) 1 =>
-        log (1 - -(t * x * (y : ℝ)))).aestronglyMeasurable (|J| + |log (cosh J)|)
-        (ae_of_all _ fun y => ?_)
-      have hxy : |(x : ℝ) * y| ≤ 1 := by
-        rw [abs_mul]
-        exact (mul_le_of_le_one_right (abs_nonneg _) (habs y)).trans (habs x)
-      rw [Real.norm_eq_abs, show log (1 - -(t * x * (y : ℝ))) =
-        log (cosh J + (x : ℝ) * y * sinh J) - log (cosh J) by rw [hlog]; ring]
-      exact (abs_sub _ _).trans (add_le_add (abs_log_cosh_add_mul_sinh_le hxy J) le_rfl)
-    have hval : log (cosh J) - ∫ y, log (cosh J + (x : ℝ) * y * sinh J) ∂κ =
-        ∫ y, -log (1 - -(t * x * (y : ℝ))) ∂κ := by
-      rw [integral_neg, show (∫ y, log (cosh J + (x : ℝ) * y * sinh J) ∂κ) =
-        ∫ y : Icc (-1 : ℝ) 1, (log (cosh J) + log (1 - -(t * x * (y : ℝ)))) ∂κ from
-          integral_congr_ae (ae_of_all _ hlog), integral_add (integrable_const _) hL]
-      simp
-    rw [hval]
-    refine hsum.congr_fun fun n => ?_
-    rw [hM]
-    rw [← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun y => ?_)
-    simp only [neg_mul_eq_neg_mul, mul_pow]
-    ring
   set a : ℕ → ℝ := fun n => (-t) ^ n / n * (M μ n - M ν n) with ha
   have ha0 : a = 0 := by
     refine eq_zero_of_hasSum_mul_pow_zero (C := 2) (fun n => ?_) fun x hx => ?_
@@ -149,7 +226,8 @@ theorem ext_of_integral_log_cosh_add_mul_sinh {J : ℝ} (hJ : J ≠ 0)
       exact (mul_le_mul h1 h3 (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
     · rw [Real.norm_eq_abs] at hx
       have hxI : x ∈ Icc (-1 : ℝ) 1 := abs_le.1 hx.le
-      have hd := (hser μ ⟨x, hxI⟩).sub (hser ν ⟨x, hxI⟩)
+      have hd := (hasSum_log_cosh_sub_integral_log_cosh_add_mul_sinh J μ hx.le).sub
+        (hasSum_log_cosh_sub_integral_log_cosh_add_mul_sinh J ν hx.le)
       rw [h ⟨x, hxI⟩, sub_self] at hd
       have h0 : a 0 * x ^ 0 = 0 := by simp [ha]
       rw [← hasSum_nat_add_iff' 1, sum_range_one, h0, sub_zero]
@@ -167,12 +245,11 @@ theorem ext_of_integral_log_cosh_add_mul_sinh {J : ℝ} (hJ : J ≠ 0)
     exact sub_eq_zero.1 this
   have hemb : MeasurableEmbedding (Subtype.val : Icc (-1 : ℝ) 1 → ℝ) :=
     .subtypeVal measurableSet_Icc
-  have hmap : μ.map Subtype.val = ν.map Subtype.val := by
-    refine Measure.ext_of_integral_pow_eq (K := 1)
-      (hemb.ae_map_iff.2 <| ae_of_all _ habs) (hemb.ae_map_iff.2 <| ae_of_all _ habs)
-      fun n => ?_
-    rw [hemb.integral_map, hemb.integral_map]
-    exact hmom n
+  have hmap : μ.map Subtype.val = ν.map Subtype.val :=
+    Measure.ext_of_integral_pow_eq (K := 1) (hemb.ae_map_iff.2 <| ae_of_all _ habs)
+      (hemb.ae_map_iff.2 <| ae_of_all _ habs) fun n => by
+        rw [hemb.integral_map, hemb.integral_map]
+        exact hmom n
   rw [← hemb.comap_map μ, ← hemb.comap_map ν, hmap]
 
 variable {Ω : Type*} [MeasurableSpace Ω]
@@ -208,17 +285,6 @@ theorem stationary_isingPopulationFreeEntropy_iff {P Pe : Measure ℕ} [IsProbab
     ⟨tanh (h ω + ∑ i, artanh (tanh J * y i)), (neg_one_lt_tanh _).le, (tanh_lt_one _).le⟩
     with hfdef
   have habs : ∀ y : Icc (-1 : ℝ) 1, |(y : ℝ)| ≤ 1 := fun y => abs_le.2 y.property
-  have hsgn : ∀ s : ℤˣ, |(s : ℝ)| = 1 := fun s => by
-    rcases Int.units_eq_one_or s with rfl | rfl <;> simp
-  have hsy : ∀ (s : ℤˣ) (y : Icc (-1 : ℝ) 1), |(s : ℝ) * y| ≤ 1 := fun s y => by
-    rw [abs_mul, hsgn, one_mul]
-    exact habs y
-  have hpos : ∀ (s : ℤˣ) (y : Icc (-1 : ℝ) 1), 0 < cosh J + (s : ℝ) * y * sinh J := fun s y => by
-    have hu : |(s : ℝ) * y * tanh J| < 1 := by
-      rw [abs_mul]
-      exact (mul_le_of_le_one_left (abs_nonneg _) (hsy s y)).trans_lt (abs_tanh_lt_one J)
-    rw [cosh_add_mul_sinh]
-    exact mul_pos (cosh_pos J) (by linarith [(abs_lt.1 hu).1])
   have hF : ∀ n, Measurable (uncurry (F n)) := fun n => by
     simp only [hFdef, uncurry_def]
     fun_prop
@@ -238,157 +304,60 @@ theorem stationary_isingPopulationFreeEntropy_iff {P Pe : Measure ℕ} [IsProbab
   have hpeel : ∀ n ω (i : Fin (n + 1)) x y,
       F (n + 1) ω (i.insertNth x y) = F n ω y + K x (f n ω y) := by
     intro n ω i x y
-    set u : Fin n → ℝ := fun j => tanh J * y j with hu
-    set θ := h ω + ∑ j, artanh (u j) with hθ
-    set R := ∏ j, exp (log (cosh J) + log (1 - u j ^ 2) / 2) with hR
-    have hu1 : ∀ j, |u j| < 1 := fun j => by
-      rw [hu, abs_mul]
-      exact (mul_le_of_le_one_right (abs_nonneg _) (habs (y j))).trans_lt (abs_tanh_lt_one J)
-    have hfac : ∀ (s : ℤˣ) j, cosh J + (s : ℝ) * y j * sinh J =
-        exp (log (cosh J) + log (1 - u j ^ 2) / 2) * exp ((s : ℝ) * artanh (u j)) := by
-      intro s j
-      have hsu : (s : ℝ) * u j ∈ Ioo (-1 : ℝ) 1 := by
-        refine abs_lt.1 ?_
-        rw [abs_mul, hsgn, one_mul]
-        exact hu1 j
-      have hsq : ((s : ℝ) * u j) ^ 2 = u j ^ 2 := by
-        rw [mul_pow, ← sq_abs (s : ℝ), hsgn, one_pow, one_mul]
-      have hodd : artanh ((s : ℝ) * u j) = (s : ℝ) * artanh (u j) := by
-        rcases Int.units_eq_one_or s with rfl | rfl <;> simp [artanh_neg_eq_neg_artanh]
-      rw [cosh_add_mul_sinh, ← exp_add, add_assoc, ← hsq, ← hodd,
-        ← log_one_add_eq_log_one_sub_sq_div_two_add_artanh hsu, exp_add, exp_log (cosh_pos J),
-        exp_log (by linarith [hsu.1])]
-      simp only [hu]
-      ring
-    have hZ : ∀ s : ℤˣ, exp ((s : ℝ) * h ω) * ∏ j, (cosh J + (s : ℝ) * y j * sinh J) =
-        R * exp ((s : ℝ) * θ) := fun s => by
-      simp only [hfac, prod_mul_distrib, ← exp_sum, ← mul_sum, ← hR]
-      rw [hθ, mul_add, exp_add]
-      ring
-    have hR0 : 0 < R := prod_pos fun j _ => exp_pos _
-    have hsum : F n ω y = log (R * exp θ + R * exp (-θ)) := by
-      simp only [hFdef, hZ]
-      rw [sum_units_int]
-      simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul]
-    have hsum' : F (n + 1) ω (i.insertNth x y) =
-        log (R * exp θ * (cosh J + x * sinh J) + R * exp (-θ) * (cosh J - x * sinh J)) := by
-      have hsplit : ∀ s : ℤˣ, exp ((s : ℝ) * h ω) *
-          ∏ j, (cosh J + (s : ℝ) * (i.insertNth (α := fun _ => Icc (-1 : ℝ) 1) x y j) * sinh J) =
-          R * exp ((s : ℝ) * θ) * (cosh J + (s : ℝ) * x * sinh J) := fun s => by
-        rw [Fin.prod_univ_succAbove _ i, ← hZ]
-        simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove]
-        ring
-      simp only [hFdef, hsplit]
-      rw [sum_units_int]
-      simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
-        ← sub_eq_add_neg]
-    have hm : tanh θ = (exp θ - exp (-θ)) / (exp θ + exp (-θ)) := by
-      rw [tanh_eq_sinh_div_cosh, sinh_eq, cosh_eq]
-      field_simp
-    have hden : 0 < exp θ + exp (-θ) := by positivity
-    have hkey : R * exp θ * (cosh J + x * sinh J) + R * exp (-θ) * (cosh J - x * sinh J) =
-        (R * exp θ + R * exp (-θ)) * (cosh J + x * tanh θ * sinh J) := by
-      rw [hm]
-      field_simp
-      ring
-    have hlink : 0 < cosh J + x * tanh θ * sinh J := by
-      have hu' : |(x : ℝ) * tanh θ * tanh J| < 1 := by
-        rw [abs_mul, abs_mul]
-        exact (mul_le_of_le_one_left (abs_nonneg _)
-          ((mul_le_of_le_one_right (abs_nonneg _) (abs_tanh_lt_one θ).le).trans
-            (habs x))).trans_lt (abs_tanh_lt_one J)
-      rw [cosh_add_mul_sinh]
-      exact mul_pos (cosh_pos J) (by linarith [(abs_lt.1 hu').1])
-    rw [hsum', hkey, log_mul (by positivity) hlink.ne', hsum]
-  have hFB : ∀ n ω y, |F n ω y| ≤ (log 2 + |h ω|) + |J| * n := by
-    intro n ω y
-    set Pr := fun s : ℤˣ => ∏ i, (cosh J + (s : ℝ) * y i * sinh J) with hPr
-    have hPrb : ∀ s, exp (-(|J| * n)) ≤ Pr s ∧ Pr s ≤ exp (|J| * n) := fun s => by
-      have h1 : ∀ i, exp (-|J|) ≤ cosh J + (s : ℝ) * y i * sinh J ∧
-          cosh J + (s : ℝ) * y i * sinh J ≤ exp |J| := fun i => by
-        have h2 := abs_le.1 (abs_log_cosh_add_mul_sinh_le (hsy s (y i)) J)
-        exact ⟨(le_log_iff_exp_le (hpos s (y i))).1 h2.1,
-          (log_le_iff_le_exp (hpos s (y i))).1 h2.2⟩
-      have hpow : ∀ a : ℝ, ∏ _i : Fin n, exp a = exp (a * n) := fun a => by
-        rw [prod_const, card_univ, Fintype.card_fin, ← exp_natCast_mul, mul_comm]
-      refine ⟨?_, ?_⟩
-      · rw [← neg_mul, ← hpow]
-        exact prod_le_prod₀ (fun _ _ => (exp_pos _).le) fun i _ => (h1 i).1
-      · rw [← hpow]
-        exact prod_le_prod₀ (fun i _ => (hpos s (y i)).le) fun i _ => (h1 i).2
-    have hZ : F n ω y = log (exp (h ω) * Pr 1 + exp (-h ω) * Pr (-1)) := by
-      simp only [hFdef, hPr, sum_units_int, Units.val_one, Units.val_neg, Int.cast_one,
-        Int.cast_neg, one_mul, neg_mul]
-    have hlow : exp (-(|J| * n)) ≤ exp (h ω) * Pr 1 + exp (-h ω) * Pr (-1) := by
-      have h1 : (1 : ℝ) ≤ exp (h ω) + exp (-h ω) := by
-        have := add_one_le_exp (h ω)
-        have := add_one_le_exp (-h ω)
-        linarith
-      calc exp (-(|J| * n)) ≤ (exp (h ω) + exp (-h ω)) * exp (-(|J| * n)) :=
-            le_mul_of_one_le_left (exp_pos _).le h1
-        _ ≤ _ := by
-          rw [add_mul]
-          exact add_le_add (mul_le_mul_of_nonneg_left (hPrb 1).1 (exp_pos _).le)
-            (mul_le_mul_of_nonneg_left (hPrb (-1)).1 (exp_pos _).le)
-    have hup : exp (h ω) * Pr 1 + exp (-h ω) * Pr (-1) ≤ exp (log 2 + |h ω| + |J| * n) := by
-      rw [exp_add, exp_add, exp_log two_pos, two_mul, add_mul]
-      exact add_le_add
-        (mul_le_mul (exp_le_exp.2 (le_abs_self _)) (hPrb 1).2
-          ((exp_pos _).le.trans (hPrb 1).1) (exp_pos _).le)
-        (mul_le_mul (exp_le_exp.2 (neg_le_abs _)) (hPrb (-1)).2
-          ((exp_pos _).le.trans (hPrb (-1)).1) (exp_pos _).le)
-    have h0 := (exp_pos _).trans_le hlow
-    have h2 := (le_log_iff_exp_le h0).2 hlow
-    have h3 := (log_le_iff_le_exp h0).2 hup
-    have : 0 ≤ log 2 + |h ω| := add_nonneg (log_nonneg one_le_two) (abs_nonneg _)
-    rw [hZ]
-    exact abs_le.2 ⟨by linarith, h3⟩
-  set TQ := ((Pe.prod ρ).prod (Measure.infinitePi fun _ : ℕ => Q)).map
-    (fun p => f p.1.1 p.1.2 fun i => p.2 i) with hTQ
-  have : IsProbabilityMeasure TQ := by
-    rw [hTQ]
-    infer_instance
-  change (∀ (Q' : Measure (Icc (-1 : ℝ) 1)) [IsProbabilityMeasure Q'], HasDerivWithinAt
-    (fun ε => populationFreeEntropy P ρ F K
-      (ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q')) 0 (Icc 0 1) 0) ↔ TQ = Q
-  have hderiv : ∀ (Q' : Measure (Icc (-1 : ℝ) 1)) [IsProbabilityMeasure Q'],
-      HasDerivWithinAt (fun ε => populationFreeEntropy P ρ F K
-          (ENNReal.ofReal (1 - ε) • Q + ENNReal.ofReal ε • Q'))
-        ((∫ n, (n : ℝ) ∂P) * ((∫ x', ((∫ x, K x x' ∂Q') - ∫ x, K x x' ∂Q) ∂TQ) -
-          ∫ x', ((∫ x, K x x' ∂Q') - ∫ x, K x x' ∂Q) ∂Q)) (Icc 0 1) 0 := fun Q' _ =>
-    hasDerivWithinAt_populationFreeEntropy_excess hF hf hpeel hK hKB hsymm
-      ((integrable_const (log 2)).add hhi.abs) hFB hP Pe hPe
+    simpa only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove] using
+      log_sum_units_exp_mul_prod_succAbove (h ω) J
+        (y := fun j => (i.insertNth (α := fun _ => Icc (-1 : ℝ) 1) x y j : ℝ)) (fun j => habs _) i
+  have hFB : ∀ n ω y, |F n ω y| ≤ (log 2 + |h ω|) + |J| * n := fun n ω y => by
+    simpa only [Fintype.card_fin] using
+      abs_log_sum_units_exp_mul_prod_le (h ω) J (y := fun i => (y i : ℝ)) fun i => habs (y i)
+  have hA : Integrable (fun ω => log 2 + |h ω|) ρ := (integrable_const _).add hhi.abs
   refine ⟨fun hstat => ?_, fun hfix Q' _ => ?_⟩
-  swap
-  · simpa only [hfix, sub_self, mul_zero] using hderiv Q'
-  set k₀ : Icc (-1 : ℝ) 1 → ℝ := fun x' => ∫ x, K x x' ∂Q with hk₀
-  have hKi : ∀ (μ : Measure (Icc (-1 : ℝ) 1)) [IsProbabilityMeasure μ] x,
-      Integrable (K x) μ := fun μ _ x =>
-    .of_bound (hK.comp measurable_prodMk_left).aestronglyMeasurable |J|
-      (ae_of_all _ fun x' => (Real.norm_eq_abs _).trans_le (hKB x x'))
-  have hki : ∀ (μ : Measure (Icc (-1 : ℝ) 1)) [IsProbabilityMeasure μ], Integrable k₀ μ :=
-    fun μ _ => .of_bound
-      (hK.stronglyMeasurable.integral_prod_left' (μ := Q)).aestronglyMeasurable |J|
-      (ae_of_all _ fun x' => (norm_integral_le_of_norm_le_const (μ := Q) (C := |J|)
-        (f := fun x => K x x') (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le
-          (hKB x x'))).trans_eq (by simp))
-  have heq : ∀ x, (∫ x', K x x' ∂TQ) - ∫ x', k₀ x' ∂TQ =
-      (∫ x', K x x' ∂Q) - ∫ x', k₀ x' ∂Q := fun x => by
-    have h0 := (uniqueDiffOn_Icc zero_lt_one 0 (left_mem_Icc.2 zero_le_one)).eq_deriv _
-      (hderiv (Measure.dirac x)) (hstat (Measure.dirac x))
-    rw [mul_eq_zero, sub_eq_zero] at h0
-    have h1 := h0.resolve_left hc
-    simp only [integral_dirac] at h1
-    rwa [integral_sub (hKi _ x) (hki _), integral_sub (hKi _ x) (hki _)] at h1
-  have hzero : (⟨0, by norm_num, zero_le_one⟩ : Icc (-1 : ℝ) 1).val = 0 := rfl
-  have hconst : ∫ x', k₀ x' ∂TQ = ∫ x', k₀ x' ∂Q := by
-    have h := heq ⟨0, by norm_num, zero_le_one⟩
-    simp only [hKdef, zero_mul, add_zero, integral_const, probReal_univ, one_smul] at h
-    exact sub_right_injective h
-  refine ext_of_integral_log_cosh_add_mul_sinh hJ fun x => ?_
-  have h := heq x
-  rw [hconst] at h
-  exact sub_left_injective h
+  · refine ext_of_integral_log_cosh_add_mul_sinh hJ fun x => sub_eq_zero.1 ?_
+    -- the mean link term is the same at `x` as at `0`, where the kernel is constant
+    refine (integral_kernel_sub_eq_of_stationary hF hf hpeel hK hKB hsymm hA hFB hP hc Pe hPe
+      (fun x => hstat (Measure.dirac x)) x ⟨0, by norm_num, zero_le_one⟩).trans ?_
+    simp [hKdef]
+  · have hd := hasDerivWithinAt_populationFreeEntropy_excess (Q := Q) (Q' := Q') hF hf hpeel hK
+      hKB hsymm hA hFB hP Pe hPe
+    rwa [hfix, sub_self, mul_zero] at hd
+
+/-- **The site term of the fully connected limit**: a spin in the random field `g ω` with `N`
+neighbours of magnetization `m` and coupling `β / N` has in the limit the free entropy
+`E log (2 cosh (g + β m))` of a spin in the field `g + β m`. -/
+theorem tendsto_integral_log_sum_units_exp_mul_pow {ρ : Measure Ω} [IsProbabilityMeasure ρ]
+    {g : Ω → ℝ} (hg : Measurable g) (hgi : Integrable g ρ) (β : ℝ) {m : ℝ} (hm : |m| ≤ 1) :
+    Filter.Tendsto (fun N : ℕ => ∫ ω, log (∑ s : ℤˣ, exp ((s : ℝ) * g ω) *
+        (cosh (β / N) + (s : ℝ) * m * sinh (β / N)) ^ N) ∂ρ)
+      Filter.atTop (nhds (∫ ω, log (2 * cosh (g ω + β * m)) ∂ρ)) := by
+  have hsgn (s : ℤˣ) : |(s : ℝ)| = 1 := by
+    rcases Int.units_eq_one_or s with rfl | rfl <;> simp
+  have hsm (s : ℤˣ) : |(s : ℝ) * m| ≤ 1 := by rwa [abs_mul, hsgn, one_mul]
+  refine tendsto_integral_of_dominated_convergence (fun ω => log 2 + |g ω| + |β|)
+    (fun N => (by fun_prop : Measurable _).aestronglyMeasurable)
+    ((integrable_const _).add hgi.abs |>.add (integrable_const _))
+    (fun N => ae_of_all _ fun ω => ?_) (ae_of_all _ fun ω => ?_)
+  · have hpos (s : ℤˣ) := cosh_add_mul_sinh_pos (hsm s) (β / N)
+    have h := abs_log_sum_exp_mul_le_of_forall (u := fun s : ℤˣ => (s : ℝ) * g ω) (M := |g ω|)
+      (p := fun s => (cosh (β / N) + (s : ℝ) * m * sinh (β / N)) ^ N) (b := |β|)
+      (fun s => by rw [abs_mul, hsgn, one_mul]) (fun s => pow_pos (hpos s) _) fun s => by
+        rw [log_pow, abs_mul, Nat.abs_cast]
+        refine (mul_le_mul_of_nonneg_left (abs_log_cosh_add_mul_sinh_le (hsm s) _)
+          (Nat.cast_nonneg N)).trans ?_
+        rw [abs_div, Nat.abs_cast]
+        rcases eq_or_ne (N : ℝ) 0 with h0 | h0
+        · simp [h0]
+        · rw [mul_div_cancel₀ _ h0]
+    simpa using h
+  · have h := tendsto_finsetSum (univ : Finset ℤˣ) fun s _ =>
+      ((tendsto_nat_mul_log_cosh_add_mul_sinh β ((s : ℝ) * m)).rexp.congr fun N => by
+        rw [exp_natCast_mul, exp_log (cosh_add_mul_sinh_pos (hsm s) _)]).const_mul
+          (exp ((s : ℝ) * g ω))
+    have hlim : ∑ s : ℤˣ, exp ((s : ℝ) * g ω) * exp (β * ((s : ℝ) * m)) =
+        2 * cosh (g ω + β * m) := by
+      rw [← Real.sum_units_int_exp_mul]
+      exact sum_congr rfl fun s _ => by rw [← exp_add]; ring_nf
+    rw [hlim] at h
+    exact h.log (by positivity)
 
 /-- **The fully connected limit** of the cavity free entropy (Krzakala–Zdeborová, Section 4.3.4):
 with `N` neighbours, coupling `β / N` and all magnetizations equal to `m`, the free entropy of the
@@ -404,101 +373,14 @@ theorem tendsto_isingPopulationFreeEntropy_dirac {ρ : Measure Ω} [IsProbabilit
         (fun x x' : Icc (-1 : ℝ) 1 => log (cosh (β / N) + (x : ℝ) * x' * sinh (β / N)))
         (Measure.dirac m))
       Filter.atTop (nhds ((∫ ω, log (2 * cosh (β * h ω + β * m)) ∂ρ) - β * (m : ℝ) ^ 2 / 2)) := by
-  have hm : |(m : ℝ)| ≤ 1 := abs_le.2 m.property
-  set Z : ℕ → Ω → ℝ := fun N ω => ∑ s : ℤˣ, exp ((s : ℝ) * (β * h ω)) *
-    (cosh (β / N) + (s : ℝ) * m * sinh (β / N)) ^ N with hZ
-  have hΦ : ∀ N : ℕ, populationFreeEntropy (Measure.dirac N) ρ
-      (fun n ω (y : Fin n → Icc (-1 : ℝ) 1) => log (∑ s : ℤˣ, exp ((s : ℝ) * (β * h ω)) *
-        ∏ i, (cosh (β / N) + (s : ℝ) * y i * sinh (β / N))))
-      (fun x x' : Icc (-1 : ℝ) 1 => log (cosh (β / N) + (x : ℝ) * x' * sinh (β / N)))
-      (Measure.dirac m) =
-      (∫ ω, log (Z N ω) ∂ρ) -
-        (N : ℝ) * log (cosh (β / N) + (m : ℝ) ^ 2 * sinh (β / N)) / 2 := fun N => by
-    have hpi : (Measure.pi fun _ : Fin N => Measure.dirac m) = Measure.dirac fun _ => m := by
-      rw [← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac]
-    rw [populationFreeEntropy_def]
-    simp only [integral_dirac, hpi, prod_const, card_univ, Fintype.card_fin, hZ, sq]
-    ring
-  simp only [hΦ]
-  have hbase : ∀ (N : ℕ) (a : ℝ), |a| ≤ 1 →
-      0 < cosh (β / N) + a * sinh (β / N) ∧
-        (cosh (β / N) + a * sinh (β / N)) ^ N ≤ exp |β| := fun N a ha => by
-    have hpos : 0 < cosh (β / N) + a * sinh (β / N) := by
-      have hu : |a * tanh (β / N)| < 1 := by
-        rw [abs_mul]
-        exact (mul_le_of_le_one_left (abs_nonneg _) ha).trans_lt (abs_tanh_lt_one _)
-      rw [cosh_add_mul_sinh]
-      exact mul_pos (cosh_pos _) (by linarith [(abs_lt.1 hu).1])
-    refine ⟨hpos, ?_⟩
-    have h1 : cosh (β / N) + a * sinh (β / N) ≤ exp |β / N| :=
-      (log_le_iff_le_exp hpos).1 (abs_le.1 (abs_log_cosh_add_mul_sinh_le ha _)).2
-    refine (pow_le_pow_left₀ hpos.le h1 N).trans ?_
-    rw [← exp_natCast_mul, exp_le_exp, abs_div, Nat.abs_cast]
-    rcases eq_or_ne (N : ℝ) 0 with h0 | h0
-    · simp [h0]
-    · rw [mul_div_cancel₀ _ h0]
-  have hsm : ∀ s : ℤˣ, |(s : ℝ) * m| ≤ 1 := fun s => by
-    rcases Int.units_eq_one_or s with rfl | rfl <;> simpa using hm
-  have hsite : Filter.Tendsto (fun N => ∫ ω, log (Z N ω) ∂ρ) Filter.atTop
-      (nhds (∫ ω, log (2 * cosh (β * h ω + β * m)) ∂ρ)) := by
-    have hZm : ∀ N, Measurable fun ω => log (Z N ω) := fun N => by
-      simp only [hZ]
-      fun_prop
-    refine tendsto_integral_of_dominated_convergence (fun ω => log 2 + |β * h ω| + |β|)
-      (fun N => (hZm N).aestronglyMeasurable)
-      ((integrable_const _).add (hhi.const_mul β).abs |>.add (integrable_const _))
-      (fun N => ae_of_all _ fun ω => ?_) (ae_of_all _ fun ω => ?_)
-    · have h1 := hbase N (m : ℝ) hm
-      have h2 := hbase N (-(m : ℝ)) (by rwa [abs_neg])
-      have hZeq : Z N ω = exp (β * h ω) * (cosh (β / N) + (m : ℝ) * sinh (β / N)) ^ N +
-          exp (-(β * h ω)) * (cosh (β / N) + -(m : ℝ) * sinh (β / N)) ^ N := by
-        simp only [hZ]
-        rw [sum_units_int]
-        simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul]
-      have hZpos : 0 < Z N ω := by
-        rw [hZeq]
-        exact add_pos (mul_pos (exp_pos _) (pow_pos h1.1 _)) (mul_pos (exp_pos _) (pow_pos h2.1 _))
-      have hup : Z N ω ≤ exp (log 2 + |β * h ω| + |β|) := by
-        rw [hZeq, exp_add, exp_add, exp_log two_pos, two_mul, add_mul]
-        exact add_le_add
-          (mul_le_mul (exp_le_exp.2 (le_abs_self _)) h1.2 (pow_nonneg h1.1.le _) (exp_pos _).le)
-          (mul_le_mul (exp_le_exp.2 (neg_le_abs _)) h2.2 (pow_nonneg h2.1.le _) (exp_pos _).le)
-      have hlow : exp (-(log 2 + |β * h ω| + |β|)) ≤ Z N ω := by
-        have h3 : ∀ a : ℝ, |a| ≤ 1 → exp (-|β|) ≤ (cosh (β / N) + a * sinh (β / N)) ^ N :=
-          fun a ha => by
-            have h4 : exp (-|β / N|) ≤ cosh (β / N) + a * sinh (β / N) :=
-              (le_log_iff_exp_le (hbase N a ha).1).1
-                (abs_le.1 (abs_log_cosh_add_mul_sinh_le ha _)).1
-            refine le_trans ?_ (pow_le_pow_left₀ (exp_pos _).le h4 N)
-            rw [← exp_natCast_mul, exp_le_exp, abs_div, Nat.abs_cast, mul_neg, neg_le_neg_iff]
-            rcases eq_or_ne (N : ℝ) 0 with h0 | h0
-            · simp [h0]
-            · rw [mul_div_cancel₀ _ h0]
-        rw [hZeq]
-        refine le_trans ?_ (le_add_of_nonneg_right
-          (mul_nonneg (exp_pos _).le (pow_nonneg h2.1.le _)))
-        refine le_trans ?_ (mul_le_mul_of_nonneg_left (h3 _ hm) (exp_pos _).le)
-        rw [← exp_add, exp_le_exp]
-        have := neg_abs_le (β * h ω)
-        have := log_nonneg (one_le_two (α := ℝ))
-        linarith
-      rw [Real.norm_eq_abs]
-      exact abs_le.2 ⟨(le_log_iff_exp_le hZpos).2 hlow, (log_le_iff_le_exp hZpos).2 hup⟩
-    · have hpow : ∀ a : ℝ, |a| ≤ 1 → Filter.Tendsto
-          (fun N : ℕ => (cosh (β / N) + a * sinh (β / N)) ^ N) Filter.atTop (nhds (exp (β * a))) :=
-        fun a ha => (tendsto_nat_mul_log_cosh_add_mul_sinh β a).rexp.congr fun N => by
-          rw [exp_natCast_mul, exp_log (hbase N a ha).1]
-      have hlim : Filter.Tendsto (fun N => Z N ω) Filter.atTop
-          (nhds (2 * cosh (β * h ω + β * m))) := by
-        have h := tendsto_finsetSum (univ : Finset ℤˣ) fun s _ =>
-          (hpow _ (hsm s)).const_mul (exp ((s : ℝ) * (β * h ω)))
-        refine h.trans_eq (congrArg nhds ?_)
-        rw [sum_units_int, cosh_eq]
-        simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
-          mul_neg, ← exp_add, neg_add]
-        ring
-      exact hlim.log (by positivity)
-  exact hsite.sub (((tendsto_nat_mul_log_cosh_add_mul_sinh β _).div_const 2).trans_eq
-    (by rw [mul_comm]))
+  have hsite := tendsto_integral_log_sum_units_exp_mul_pow (ρ := ρ) (hh.const_mul β)
+    (hhi.const_mul β) β (abs_le.2 m.property)
+  refine (hsite.sub (((tendsto_nat_mul_log_cosh_add_mul_sinh β ((m : ℝ) ^ 2)).div_const
+    2))).congr fun N => ?_
+  have hpi : (Measure.pi fun _ : Fin N => Measure.dirac m) = Measure.dirac fun _ => m := by
+    rw [← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac]
+  rw [populationFreeEntropy_def]
+  simp only [integral_dirac, hpi, prod_const, card_univ, Fintype.card_fin, sq]
+  ring
 
 end MeasureTheory

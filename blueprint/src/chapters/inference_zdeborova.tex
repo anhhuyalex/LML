@@ -2981,7 +2981,8 @@ dividing $2\beta N$ by $\beta^2N^2$ gives $2/(\beta N)$.
 \end{proof}
 
 \begin{proposition}[Plugging in the mean magnetization; Exercise~2.2, item 3]\label{prop:inference-zk:plug-in-magnetization}
-  \lean{Gibbs.exp_le_one_add_mul_exp, Weights.abs_sum_mul_le, Gibbs.sum_mul_sub_mean_sq_eq,
+  \lean{MeasureTheory.abs_log_integral_exp_le_exp_mul_integral_abs,
+        Weights.abs_sum_mul_le, Gibbs.sum_mul_sub_mean_sq_eq,
         Gibbs.sum_mul_sq_sub_sq_nonneg, Gibbs.sum_mul_sq_sub_sq_le,
         Gibbs.abs_log_integral_exp_sub_le, Gibbs.abs_log_integral_exp_sub_le_sqrt_variance,
         Gibbs.abs_log_sum_mul_exp_sub_le, Gibbs.abs_log_sum_mul_exp_sub_le_sqrt,
@@ -3012,13 +3013,10 @@ equals $\langle e^{g_{h'}(\bar S)}\rangle$, and
 \end{proposition}
 \begin{proof}
   \leanok
-\emph{Step 1 (deviation form).} Put $m=\int t\,d\mu$, $D=|t-m|\le2K$ and $E=\int D\,d\mu$. Lipschitz continuity gives
-$g(t)\le g(m)+LD$, and $e^y\le1+ye^y$ gives $e^{LD}\le1+Le^{2LK}D$. Integrating and using $\log(1+u)\le u$,
-\[
-\log\int e^{g(t)}\,d\mu\le g(m)+Le^{2LK}E .
-\]
-\emph{Step 2 (Jensen).} With $c=\int g(t)\,d\mu$ and $e^y\ge1+y$ applied to $y=g(t)-c$,
-$\int e^{g(t)}\,d\mu\ge e^c$, so $\log\int e^{g(t)}\,d\mu\ge c\ge g(m)-LE$.
+\emph{Step 1 (a bounded energy).} If $|A|\le a$, then $|\log\int e^A\,d\mu|\le e^a\int|A|\,d\mu$: from above by
+$\log u\le u-1$ and $|e^y-1|\le|y|e^{|y|}$, from below by Jensen's inequality $\log\int e^A\,d\mu\ge\int A\,d\mu$.
+\emph{Step 2 (deviation form).} Put $m=\int t\,d\mu$, $D=|t-m|\le2K$ and $E=\int D\,d\mu$. The energy $A=g(t)-g(m)$ satisfies
+$|A|\le LD\le2LK$, so Step~1 gives $|\log\int e^{g(t)}\,d\mu-g(m)|\le Le^{2LK}E$.
 \emph{Step 3 (variance).} Since $\operatorname{Var}D\ge0$, $E^2\le\int D^2=\operatorname{Var}t$. This gives the first display, and the
 second is the case of the weighted counting measure $\sum_xp_x\delta_x$ (the measure with density $p$ for counting measure).
 \emph{Step 4 (the random field Ising model).} The weights are $p_\rho=e^{\frac\beta{2N}S^2+\beta\sum_i\rho_ih_i}/Z_N$, so
@@ -5599,7 +5597,9 @@ For $S=\pm1$ one has $e^{aS}=\cosh a+S\sinh a$; then use independence.
 \begin{lemma}[Product integrals along a mixture]\label{lem:inference-zk:mixture}
   \lean{MeasureTheory.isProbabilityMeasure_mixture, MeasureTheory.integral_mixture,
         MeasureTheory.integral_pi_update_eq_integral_insertNth,
-        MeasureTheory.abs_integral_pi_piecewise_sub_le, MeasureTheory.integral_pi_mixture_sub}
+        MeasureTheory.abs_integral_pi_piecewise_sub_le, MeasureTheory.integral_pi_mixture_sub,
+        MeasureTheory.tendsto_integral_pi_piecewise_mixture,
+        MeasureTheory.hasDerivWithinAt_integral_pi_mixture}
   \leanok
 \litsource{No source found for this form; auxiliary for Theorem~\ref{thm:inference-zk:population-derivative}}
 Let $Q_\varepsilon=(1-\varepsilon)Q+\varepsilon Q'$. For bounded measurable $G$ on $X^{n+1}$,
@@ -5608,17 +5608,24 @@ Let $Q_\varepsilon=(1-\varepsilon)Q+\varepsilon Q'$. For bounded measurable $G$ 
 =\varepsilon\sum_{k}\int\Big(\int G(x,y)\,(Q'-Q)(dx)\Big)\pi_k^\varepsilon(dy),
 \]
 where $x$ sits in coordinate $k$ and $\pi_k^\varepsilon$ is the product in which the coordinates before $k$ have law
-$Q_\varepsilon$ and the others law $Q$.
+$Q_\varepsilon$ and the others law $Q$. Consequently
+\[
+\frac d{d\varepsilon}\Big|_{0^+}\int G\,dQ_\varepsilon^{\otimes(n+1)}
+=\sum_k\int\Big(\int G(x,y)\,(Q'-Q)(dx)\Big)Q^{\otimes n}(dy).
+\]
 \end{lemma}
 \begin{proof}
   \leanok
-Change the law of one coordinate at a time, from $Q$ to $Q_\varepsilon$, and integrate that coordinate first.
+Change the law of one coordinate at a time, from $Q$ to $Q_\varepsilon$, and integrate that coordinate first. For the
+derivative divide by $\varepsilon$: the integral of a bounded function against $\pi_k^\varepsilon$ differs from its integral
+against $Q^{\otimes n}$ by at most a constant times $\varepsilon n$.
 \end{proof}
 
 \begin{theorem}[Derivative of the free entropy of a population]\label{thm:inference-zk:population-derivative}
   \lean{MeasureTheory.populationFreeEntropy, MeasureTheory.populationFreeEntropy_def,
         MeasureTheory.hasDerivWithinAt_populationFreeEntropy,
-        MeasureTheory.hasDerivWithinAt_populationFreeEntropy_excess}
+        MeasureTheory.hasDerivWithinAt_populationFreeEntropy_excess,
+        MeasureTheory.integral_kernel_sub_eq_of_stationary}
   \leanok
   \uses{lem:inference-zk:mixture, rem:inference-zk:excess-degree}
 \zksource{Chapter 4, Sections~4.3.2 and~4.3.4}
@@ -5638,7 +5645,8 @@ $y\sim Q^{\otimes n}$,
 \[
 \frac{d}{d\varepsilon}\Big|_{0^+}\Phi(Q_\varepsilon)=c\int\kappa\,d(TQ-Q)=c\iint K\,d(Q'-Q)\,d(TQ-Q).
 \]
-In particular every solution of the cavity recursion $TQ=Q$ is a stationary point of $\Phi$.
+In particular every solution of the cavity recursion $TQ=Q$ is a stationary point of $\Phi$. Conversely, if $c\ne0$ and
+$\Phi$ is stationary at $Q$ in every direction $Q'=\delta_x$, then $x\mapsto\int K(x,x')\,(TQ-Q)(dx')$ is constant.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5646,12 +5654,16 @@ By the peeling property the change of $F_{n+1}$ in one coordinate is $\kappa(f_n
 Lemma~\ref{lem:inference-zk:mixture} gives $\Phi_{n+1}(Q_\varepsilon)-\Phi_{n+1}(Q)=\varepsilon\sum_k\int\kappa(f_n)\,d\pi_k^\varepsilon$
 with $|\cdots|\le 2\varepsilon(n+1)\sup|K|$, and $\pi^\varepsilon_k\to Q^{\otimes n}$. Dominated convergence over $\omega$ and $n$ gives the
 derivative of the site term, $\mathbb E[n\int\kappa(f_{n-1})]=c\int\kappa\,d(TQ)$. The link term is a polynomial of degree two
-in $\varepsilon$ with derivative $2\int\kappa\,dQ$ at $0$.
+in $\varepsilon$ with derivative $2\int\kappa\,dQ$ at $0$. For $Q'=\delta_x$ the derivative is $c$ times
+$\int K(x,\cdot)\,d(TQ-Q)$ minus a number which does not depend on $x$.
 \end{proof}
 
 \begin{theorem}[For the Ising model, stationary points are the solutions of the cavity recursion]
 \label{thm:inference-zk:stationary-iff}
   \lean{Real.abs_log_cosh_add_mul_sinh_le, Real.cosh_add_mul_sinh, eq_zero_of_hasSum_mul_pow_zero,
+        Real.exists_pos_forall_exp_mul_prod_cosh_add_mul_sinh, Real.sum_units_exp_mul_cosh_add_mul_sinh,
+        Real.log_sum_units_exp_mul_prod_succAbove, Real.abs_log_sum_units_exp_mul_prod_le,
+        MeasureTheory.hasSum_log_cosh_sub_integral_log_cosh_add_mul_sinh,
         MeasureTheory.Measure.ext_of_integral_pow_eq, MeasureTheory.ext_of_integral_log_cosh_add_mul_sinh,
         MeasureTheory.stationary_isingPopulationFreeEntropy_iff}
   \leanok
@@ -5710,7 +5722,8 @@ the bias recursion by $u=\operatorname{atanh}(m\tanh J)$.
 \end{proof}
 
 \begin{theorem}[The fully connected limit]\label{thm:inference-zk:dense-limit}
-  \lean{Real.tendsto_nat_mul_log_cosh_add_mul_sinh, MeasureTheory.tendsto_isingPopulationFreeEntropy_dirac}
+  \lean{Real.tendsto_nat_mul_log_cosh_add_mul_sinh, MeasureTheory.tendsto_integral_log_sum_units_exp_mul_pow,
+        MeasureTheory.tendsto_isingPopulationFreeEntropy_dirac}
   \leanok
   \uses{thm:inference-zk:population-derivative}
 \zksource{Chapter 4, Section~4.3.4}
@@ -5795,7 +5808,8 @@ $\mathbb E[d\,f(d)]=c\,\mathbb E[f(d+1)]$.
 \end{proof}
 
 \begin{theorem}[Exercise 4.2 (1): the critical temperature at zero field]\label{thm:inference-zk:ex42-critical}
-  \lean{MeasureTheory.forall_isFixedPt_cavityMagnetization_eq_dirac_iff, Real.one_lt_mul_tanh_iff}
+  \lean{Real.abs_tanh_sum_artanh_le, Real.tendsto_iterate_tanh_mul_artanh,
+        MeasureTheory.forall_isFixedPt_cavityMagnetization_eq_dirac_iff, Real.one_lt_mul_tanh_iff}
   \leanok
   \uses{thm:inference-zk:population-dynamics}
 \zksource{Chapter 4, Exercise~4.2}

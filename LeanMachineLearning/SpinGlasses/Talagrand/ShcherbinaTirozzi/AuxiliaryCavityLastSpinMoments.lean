@@ -41,27 +41,21 @@ theorem integral_shcherbinaTirozziAuxCavity_prod_last_sq_le_of_exp_sq
     (hrr : rBar ≤ r) (hum : Measurable u) (hu0 : ∀ x, u x ≤ 0)
     (hK_last_pos : 0 < K_last) (ha_last : K_last⁻¹ < κ)
     (a : I → R_big) :
-    let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
-        (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
-    let S_v : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
-      Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-        Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-    let G_aux : AuxDis[N, M] → Measure (ℝ^(N + 1) × ℝ) := fun w =>
-      ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-        fun p => E_old w p.1 + u (S_v w p)
-    Integrable (fun w => ∫ p : ℝ^(N + 1) × ℝ, Real.exp (p.1 (Fin.last N) ^ 2 / K_last)
-      ∂(G_aux w)) auxLaw[N, M, r] →
-    (∫ w, ∫ p : ℝ^(N + 1) × ℝ, Real.exp (p.1 (Fin.last N) ^ 2 / K_last)
-      ∂(G_aux w) ∂auxLaw[N, M, r] ≤ K_last) →
-    Integrable (fun w => ∫ σ : R_big → ℝ^(N + 1) × ℝ,
-        (∏ z, (σ (a z)).1 (Fin.last N)) ^ 2
-        ∂(Measure.pi fun _ : R_big => G_aux w)) auxLaw[N, M, r] ∧
-      ∫ w, ∫ σ : R_big → ℝ^(N + 1) × ℝ,
-        (∏ z, (σ (a z)).1 (Fin.last N)) ^ 2
-        ∂(Measure.pi fun _ : R_big => G_aux w) ∂auxLaw[N, M, r] ≤
+    Integrable (fun w => ∫ p, Real.exp (p.1 (Fin.last N) ^ 2 / K_last)
+        ∂(shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w))
+      auxLaw[N, M, r] →
+    ∫ w, ∫ p, Real.exp (p.1 (Fin.last N) ^ 2 / K_last)
+        ∂(shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w)
+      ∂auxLaw[N, M, r] ≤ K_last →
+    Integrable (fun w => ∫ σ, (∏ z, (σ (a z)).1 (Fin.last N)) ^ 2
+        ∂(Measure.pi fun _ : R_big => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w))
+        auxLaw[N, M, r] ∧
+      ∫ w, ∫ σ, (∏ z, (σ (a z)).1 (Fin.last N)) ^ 2
+        ∂(Measure.pi fun _ : R_big => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w)
+        ∂auxLaw[N, M, r] ≤
           (Fintype.card I).factorial * K_last ^ (Fintype.card I + 1) := by
-  intro E_old S_v G_aux hlast_i hlast_le
+  intro hlast_i hlast_le
+  let G_aux (w : AuxDis[N, M]) := shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w
   have hκ0 : 0 < κ := (inv_pos.mpr hK_last_pos).trans ha_last
   have hstate := shcherbinaTirozziAuxCavity_state_properties (R_rep := R_big) (N := N) (M := M)
     (h := h) hκ0 hrr ht0 ht1 hum hu0 ha_last (r := r) (v := s) (q := q) (ρ := ρ)
@@ -113,28 +107,22 @@ theorem integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq
     (hrr : rBar ≤ r) (hum : Measurable u) (hu0 : ∀ x, u x ≤ 0)
     (hK_last_pos : 0 < K_last) (ha_last : K_last⁻¹ < κ)
     (i₁ i₂ i₃ i₄ : R_big) :
-    let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
-        (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
-    let S_v : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
-      Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-        Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-    let G_aux : AuxDis[N, M] → Measure (ℝ^(N + 1) × ℝ) := fun w =>
-      ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-        fun p => E_old w p.1 + u (S_v w p)
-    Integrable (fun w => ∫ p : ℝ^(N + 1) × ℝ, Real.exp (p.1 (Fin.last N) ^ 2 / K_last)
-      ∂(G_aux w)) auxLaw[N, M, r] →
-    (∫ w, ∫ p : ℝ^(N + 1) × ℝ, Real.exp (p.1 (Fin.last N) ^ 2 / K_last)
-      ∂(G_aux w) ∂auxLaw[N, M, r] ≤ K_last) →
-    Integrable (fun w => ∫ σ : R_big → ℝ^(N + 1) × ℝ,
-        ((σ i₁).1 (Fin.last N) * (σ i₂).1 (Fin.last N) *
+    Integrable (fun w => ∫ p, Real.exp (p.1 (Fin.last N) ^ 2 / K_last)
+        ∂(shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w))
+      auxLaw[N, M, r] →
+    ∫ w, ∫ p, Real.exp (p.1 (Fin.last N) ^ 2 / K_last)
+        ∂(shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w)
+      ∂auxLaw[N, M, r] ≤ K_last →
+    Integrable (fun w => ∫ σ, ((σ i₁).1 (Fin.last N) * (σ i₂).1 (Fin.last N) *
           (σ i₃).1 (Fin.last N) * (σ i₄).1 (Fin.last N)) ^ 2
-        ∂(Measure.pi fun _ : R_big => G_aux w)) auxLaw[N, M, r] ∧
-      ∫ w, ∫ σ : R_big → ℝ^(N + 1) × ℝ,
-        ((σ i₁).1 (Fin.last N) * (σ i₂).1 (Fin.last N) *
+        ∂(Measure.pi fun _ : R_big => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w))
+        auxLaw[N, M, r] ∧
+      ∫ w, ∫ σ, ((σ i₁).1 (Fin.last N) * (σ i₂).1 (Fin.last N) *
           (σ i₃).1 (Fin.last N) * (σ i₄).1 (Fin.last N)) ^ 2
-        ∂(Measure.pi fun _ : R_big => G_aux w) ∂auxLaw[N, M, r] ≤ 24 * K_last ^ 5 := by
-  intro E_old S_v G_aux hlast_i hlast_le
+        ∂(Measure.pi fun _ : R_big => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w)
+        ∂auxLaw[N, M, r] ≤
+          24 * K_last ^ 5 := by
+  intro hlast_i hlast_le
   have h := integral_shcherbinaTirozziAuxCavity_prod_last_sq_le_of_exp_sq (N := N) (M := M)
     (h := h) (s := s) (q := q) (ρ := ρ) ht0 ht1 hrr hum hu0 hK_last_pos ha_last
     ![i₁, i₂, i₃, i₄] hlast_i hlast_le
@@ -151,25 +139,21 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_prod_last_sq_le
       (r : ℝ) ≤ R → M ≤ 10 * (N + 1) → ConcaveOn ℝ univ u → (∀ x, u x ≤ 0) →
       Differentiable ℝ u → Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
       (∀ x, |deriv (deriv u) x| ≤ D₂) →
-      let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
-          (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
-      let S : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
-        Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-          Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-      let G : AuxDis[N, M] → Measure (ℝ^(N + 1) × ℝ) := fun w =>
-        ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-          fun p => E_old w p.1 + u (S w p)
-      let Y (σ : J → ℝ^(N + 1) × ℝ) := ∏ z, (σ (a z)).1 (Fin.last N)
-      (∀ w, MemLp Y 2 (Measure.pi fun _ : J => G w)) ∧
-      Integrable (fun w => ∫ σ, Y σ ^ 2 ∂(Measure.pi fun _ : J => G w)) auxLaw[N, M, r] ∧
-        (∫ w, ∫ σ, Y σ ^ 2 ∂(Measure.pi fun _ : J => G w) ∂auxLaw[N, M, r]) ≤ K := by
+      (∀ w : AuxDis[N, M], MemLp (fun σ => ∏ z, (σ (a z)).1 (Fin.last N)) 2
+        (Measure.pi fun _ : J => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w)) ∧
+      Integrable (fun w => ∫ σ, (∏ z, (σ (a z)).1 (Fin.last N)) ^ 2
+        ∂(Measure.pi fun _ : J => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w))
+        auxLaw[N, M, r] ∧
+      ∫ w, ∫ σ, (∏ z, (σ (a z)).1 (Fin.last N)) ^ 2
+        ∂(Measure.pi fun _ : J => shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w)
+        ∂auxLaw[N, M, r] ≤ K := by
   obtain ⟨L, hL, hLκ, hlast⟩ :=
     exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀
   let C : ℝ := (Fintype.card I).factorial * L ^ (Fintype.card I + 1)
   refine ⟨max 1 C, lt_max_of_lt_left one_pos, ?_⟩
   intro J _ N M κ h t s q ρ rBar r u D₂ a hκ hh ht hs hrr hrR hM hconc hu0 hu1 hu2 hDu hD₂
-    E_old S G Y
+  let G (w : AuxDis[N, M]) := shcherbinaTirozziAuxGibbs κ h r rBar t s q ρ u w
+  let Y (σ : J → ℝ^(N + 1) × ℝ) := ∏ z, (σ (a z)).1 (Fin.last N)
   have hκpos := hκ₀.trans_le hκ
   have hL_lt : L⁻¹ < κ := inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hLκ
   have hstate := shcherbinaTirozziAuxCavity_state_properties

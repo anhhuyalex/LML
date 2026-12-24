@@ -5,17 +5,21 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.CauchySchwarz
+
+public import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
-# The triangle inequality in `L²` for nested integrals
+# Second moments of nested integrals
 
 For random measures `μ ω`, a bound `‖X‖ ≤ |a| + c |b|` gives a bound of the nested second moment
-`E ∫ ‖X‖² ∂(μ ω)` by those of `a` and `b`.
+`E ∫ ‖X‖² ∂(μ ω)` by those of `a` and `b`. The nested mean is at most the square root of the nested
+second moment.
 
 ## Main declarations
 
 * `MeasureTheory.integral_integral_norm_sq_le_of_norm_le_add`.
+* `MeasureTheory.integrable_and_abs_integral_integral_le_sqrt`.
 -/
 
 @[expose] public section
@@ -54,5 +58,22 @@ theorem integral_integral_norm_sq_le_of_norm_le_add {Ω Γ E : Type*} [Measurabl
   refine ⟨hi, (integral_mono hi hdom hle).trans_eq ?_⟩
   exact (integral_add (hai.const_mul _) (hbi.const_mul _)).trans
     (by rw [integral_const_mul, integral_const_mul])
+
+/-- **Cauchy–Schwarz for a mean of means:** under probability measures, a nested mean with a finite
+nested second moment exists, and its absolute value is at most the square root of that moment. -/
+theorem integrable_and_abs_integral_integral_le_sqrt {Ω Γ : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Γ] {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure Γ}
+    [∀ ω, IsProbabilityMeasure (μ ω)] {U : Ω → Γ → ℝ} (hU : ∀ ω, MemLp (U ω) 2 (μ ω))
+    (hUm : AEStronglyMeasurable (fun ω => ∫ x, U ω x ∂(μ ω)) P)
+    (hUi : Integrable (fun ω => ∫ x, U ω x ^ 2 ∂(μ ω)) P) :
+    Integrable (fun ω => ∫ x, U ω x ∂(μ ω)) P ∧
+      |∫ ω, ∫ x, U ω x ∂(μ ω) ∂P| ≤ Real.sqrt (∫ ω, ∫ x, U ω x ^ 2 ∂(μ ω) ∂P) := by
+  have h := ProbabilityTheory.abs_integral_integral_mul_le_of_integral_sq_le
+    (V := fun _ _ => (1 : ℝ)) hU (fun _ => memLp_const _) (by simpa only [mul_one] using hUm) hUi
+    (by simpa only [one_pow, integral_const, probReal_univ, one_smul] using integrable_const _)
+    (Real.sqrt_nonneg _) zero_le_one
+    (Real.sq_sqrt (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _)).ge
+    (by simp only [one_pow, integral_const, probReal_univ, one_smul, le_refl])
+  simpa only [mul_one] using h
 
 end MeasureTheory

@@ -318,14 +318,10 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_abs_mul_prod_last_mul_overlap
       exact hρQ
     · rw [abs_of_nonneg hq]
       exact hqρ.trans hρQ
-  have hmoment' := hmoment N M κ h t v₀ q ρ rBar r u i j k l hκ hh ht hv
-    hq hqρ hρQ hrr hr hdiff hM hN hconc hu₀ hu1 hu2 hDu hD₂ huD₀
-  have hc₁ := hc i j
-  have hc₂ := hc k l
-  dsimp only at hmoment' hc₁ hc₂
-  rw [hc₁, hc₂] at hmoment'
-  have hb := (hmoment' (hcb i j) (hcb k l) (F := F) hFm hYLp hYi).2
-  clear hmoment hmoment' hphys hc hc₁ hc₂ hlast hYLp hYi
+  have hb := (hmoment N M κ h t v₀ q ρ rBar r u i j k l (if i = j then ρ else q)
+    (if k = l then ρ else q) hκ hh ht hv hq hqρ hρQ hrr hr hdiff hM hN hconc hu₀ hu1 hu2 hDu hD₂
+    huD₀ (hc i j) (hc k l) (hcb i j) (hcb k l) (F := F) hFm hYLp hYi).2
+  clear hmoment hphys hc hlast hYLp hYi
   let g (σ : R → ℝ^(N + 1) × ℝ) :=
     |F σ * C i j (fun z => (σ z).1) * C k l (fun z => (σ z).1)|
   have hgm : Measurable g :=

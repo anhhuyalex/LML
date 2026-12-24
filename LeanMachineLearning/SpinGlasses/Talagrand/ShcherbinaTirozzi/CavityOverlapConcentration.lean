@@ -75,6 +75,140 @@ theorem memLp_id_shcherbinaTirozziCavityGibbs {N M : ℕ}
       g₀).neg.aestronglyMeasurable hconf
     (f := fun σ : ℝ^(N + 1) => σ) aestronglyMeasurable_id (C := 1) (m := 1) (fun σ => by simp) 2
 
+/-- The negative cavity Hamiltonian is a ridge potential plus a quadratic and a linear term. -/
+theorem neg_shcherbinaTirozziCavityHamiltonian_eq_ridge {N M : ℕ} (κ h r rBar t y : ℝ)
+    (u : Fin M → ℝ → ℝ) (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ) (σ : ℝ^(N + 1)) :
+    -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ =
+      ((∑ k, u k ⟪(WithLp.toLp 2 fun i => (Real.sqrt (N + 1))⁻¹ *
+          ((if i = Fin.last N then Real.sqrt t else 1) * g k i) : ℝ^(N + 1)), σ⟫) -
+        (1 - t) * (r - rBar) / 2 * ⟪EuclideanSpace.single (Fin.last N) (1 : ℝ), σ⟫ ^ 2) -
+      κ * ‖σ‖ ^ 2 + ⟪(WithLp.toLp 2 fun i =>
+        h * g₀ i + if i = Fin.last N then Real.sqrt (1 - t) * y else 0 : ℝ^(N + 1)), σ⟫ := by
+  have hv (k : Fin M) : ⟪(WithLp.toLp 2 fun i => (Real.sqrt (N + 1))⁻¹ *
+      ((if i = Fin.last N then Real.sqrt t else 1) * g k i) : ℝ^(N + 1)), σ⟫ =
+      cfield[N, t, g, k, σ] := by
+    simp only [EuclideanSpace.inner_toLp_const_mul_eq, Fin.sum_univ_castSucc,
+      (Fin.castSucc_lt_last _).ne, ite_true, ite_false, one_mul, mul_assoc]
+  simp only [hv]
+  rw [shcherbinaTirozziCavityHamiltonian_def, EuclideanSpace.inner_toLp_mul_add_ite,
+    EuclideanSpace.inner_single_left, map_one, one_mul]
+  ring
+
+/-- The norms of the coefficient vectors of the cavity Hamiltonian, summed over the rows. -/
+private theorem sum_norm_cavity_row_le {N M : ℕ} {t s κ₀ : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    (hκ₀ : 0 < κ₀) (hs : s ^ 2 ≤ κ₀⁻¹) (hM : M ≤ 11 * (N + 1))
+    (g : Fin M → Fin (N + 1) → ℝ) :
+    s * ∑ k, ‖(WithLp.toLp 2 fun i => (Real.sqrt (N + 1))⁻¹ *
+        ((if i = Fin.last N then Real.sqrt t else 1) * g k i) : ℝ^(N + 1))‖ ≤
+      Real.sqrt (11 / κ₀) * Real.sqrt (∑ k, ∑ i, g k i ^ 2) := by
+  set v : Fin M → ℝ^(N + 1) := fun k => WithLp.toLp 2 fun i => (Real.sqrt (N + 1))⁻¹ *
+    ((if i = Fin.last N then Real.sqrt t else 1) * g k i) with hv
+  have hn (k : Fin M) : ‖v k‖ ^ 2 ≤ ((N : ℝ) + 1)⁻¹ * ∑ i, g k i ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    simp only [hv, mul_pow, inv_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ N + 1)]
+    refine mul_le_mul_of_nonneg_left (mul_le_of_le_one_left (sq_nonneg _) ?_) (by positivity)
+    split
+    · rwa [Real.sq_sqrt ht0]
+    · rw [one_pow]
+  have hcs := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k => ‖v k‖)
+  rw [Finset.card_univ, Fintype.card_fin] at hcs
+  have hM' : (M : ℝ) * ((N : ℝ) + 1)⁻¹ ≤ 11 := by
+    rw [mul_inv_le_iff₀ (by positivity)]
+    exact_mod_cast hM
+  have hS : 0 ≤ ∑ k, ∑ i, g k i ^ 2 :=
+    Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have h1 : (∑ k, ‖v k‖) ^ 2 ≤ 11 * ∑ k, ∑ i, g k i ^ 2 := by
+    refine (hcs.trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ => hn k)
+      (Nat.cast_nonneg M))).trans ?_
+    rw [← Finset.mul_sum, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right hM' hS
+  rw [← Real.sqrt_mul (by positivity)]
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [mul_pow, div_eq_inv_mul, mul_assoc]
+  exact mul_le_mul hs h1 (sq_nonneg _) (by positivity)
+
+/-- The norm of the linear coefficient of the cavity Hamiltonian. -/
+private theorem norm_sq_cavity_drift_le {N : ℕ} {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (h y : ℝ)
+    (g₀ : Fin (N + 1) → ℝ) :
+    ‖(WithLp.toLp 2 fun i => h * g₀ i + if i = Fin.last N then Real.sqrt (1 - t) * y else 0 :
+        ℝ^(N + 1))‖ ^ 2 ≤ 2 * (h ^ 2 * ∑ i, g₀ i ^ 2 + y ^ 2) := by
+  have h1 : (Real.sqrt (1 - t) * y) ^ 2 ≤ y ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt (sub_nonneg.2 ht1)]
+    exact mul_le_of_le_one_left (sq_nonneg y) (sub_le_self 1 ht0)
+  rw [EuclideanSpace.real_norm_sq_eq]
+  refine (Finset.sum_le_sum fun i _ => add_sq_le).trans ?_
+  rw [← Finset.mul_sum, Finset.sum_add_distrib]
+  simp only [mul_pow h, ← Finset.mul_sum, ite_pow, zero_pow two_ne_zero, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true]
+  linarith only [h1]
+
+/-- **Quenched exponential squared-norm bound along the cavity path, with one potential per
+constraint:** if `-(A k + D |x|) ≤ u k x ≤ 0`, then
+`⟨exp (κ ‖σ‖² / 2)⟩_t ≤ exp (K₁ * B_cav(y, g, g₀) + ∑ k, A k)` uniformly in `t ∈ [0, 1]`, with `K₁`
+depending only on `κ₀, h₀, D, R_diff`. -/
+theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp_sum
+    (κ₀ h₀ D R_diff : ℝ) (hκ₀ : 0 < κ₀) (hD : 0 ≤ D) :
+    ∃ K₁ : ℝ, 0 ≤ K₁ ∧ ∀ (N M : ℕ) (κ h r rBar t y : ℝ) (u : Fin M → ℝ → ℝ) (A : Fin M → ℝ)
+      (g : Fin M → Fin (N + 1) → ℝ) (g₀ : Fin (N + 1) → ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → 0 ≤ t → t ≤ 1 → rBar ≤ r → r - rBar ≤ R_diff →
+      M ≤ 11 * (N + 1) → (∀ k, Measurable (u k)) → (∀ k x, u k x ≤ 0) →
+      (∀ k x, -(A k + D * |x|) ≤ u k x) →
+      Integrable (fun σ : ℝ^(N + 1) => Real.exp (κ / 2 * ‖σ‖ ^ 2)) (volume.tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) ∧
+        ∫ σ : ℝ^(N + 1), Real.exp (κ / 2 * ‖σ‖ ^ 2) ∂(volume.tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ) ≤
+          Real.exp (K₁ * (((N : ℝ) + 1) + Real.sqrt (∑ k, ∑ i, g k i ^ 2) + (∑ i, g₀ i ^ 2) +
+            y ^ 2) + ∑ k, A k) := by
+  refine ⟨1 + D * Real.sqrt (11 / κ₀) + max R_diff 0 / (4 * κ₀) + (h₀ ^ 2 + 1) / κ₀,
+    by positivity, fun N M κ h r rBar t y u A g g₀ hκ hh ht0 ht1 hrr hR hM hu hu0 hub => ?_⟩
+  have hκ0 : 0 < κ := hκ₀.trans_le hκ
+  have hq : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
+  simp only [neg_shcherbinaTirozziCavityHamiltonian_eq_ridge]
+  obtain ⟨h1, h2⟩ := integral_exp_half_sq_norm_tilted_ridge_le hκ0 hu hu0 hD hub
+    (div_nonneg hq two_pos.le) (fun k => (WithLp.toLp 2 fun i => (Real.sqrt (N + 1))⁻¹ *
+      ((if i = Fin.last N then Real.sqrt t else 1) * g k i) : ℝ^(N + 1)))
+    (EuclideanSpace.single (Fin.last N) (1 : ℝ)) (WithLp.toLp 2 fun i =>
+      h * g₀ i + if i = Fin.last N then Real.sqrt (1 - t) * y else 0)
+  refine ⟨h1, h2.trans ?_⟩
+  have hn : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+  have h2pow : (2 : ℝ) ^ ((finrank ℝ (ℝ^(N + 1)) : ℝ) / 2) ≤ Real.exp ((N : ℝ) + 1) := by
+    rw [finrank_euclideanSpace_fin, ← Real.exp_one_rpow]
+    refine (Real.rpow_le_rpow_of_exponent_le one_le_two (?_ : _ ≤ (N : ℝ) + 1)).trans
+      (Real.rpow_le_rpow two_pos.le (by linarith only [Real.add_one_le_exp (1 : ℝ)])
+        (by positivity))
+    push_cast
+    linarith only [hn]
+  refine (mul_le_mul_of_nonneg_right h2pow (Real.exp_pos _).le).trans ?_
+  have he : ‖EuclideanSpace.single (Fin.last N) (1 : ℝ)‖ = 1 := by simp
+  rw [← Real.exp_add, Real.exp_le_exp, he, one_pow]
+  have hrow := mul_le_mul_of_nonneg_left (sum_norm_cavity_row_le ht0 ht1 hκ₀
+    (s := (Real.sqrt (2 * κ))⁻¹) (by
+      rw [inv_pow, Real.sq_sqrt (by positivity)]
+      exact inv_anti₀ hκ₀ (by linarith only [hκ, hκ0])) hM g) hD
+  set T : ℝ := ∑ i, g₀ i ^ 2
+  have hT : 0 ≤ T := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hdrift : ‖(WithLp.toLp 2 fun i => h * g₀ i +
+      if i = Fin.last N then Real.sqrt (1 - t) * y else 0 : ℝ^(N + 1))‖ ^ 2 / (2 * κ) ≤
+      (h₀ ^ 2 + 1) / κ₀ * (T + y ^ 2) := by
+    have hh2 : h ^ 2 ≤ h₀ ^ 2 := sq_le_sq' (neg_le_of_abs_le hh) (le_of_abs_le hh)
+    rw [div_mul_eq_mul_div]
+    refine (div_le_div₀ (by positivity) (norm_sq_cavity_drift_le ht0 ht1 h y g₀)
+      (by positivity) (mul_le_mul_of_nonneg_left hκ two_pos.le)).trans ?_
+    rw [mul_div_mul_left _ _ two_ne_zero]
+    refine div_le_div_of_nonneg_right ?_ hκ₀.le
+    linarith only [mul_le_mul_of_nonneg_right hh2 hT, hT, mul_nonneg (sq_nonneg h₀) (sq_nonneg y)]
+  have hlast : (1 - t) * (r - rBar) / 2 * (1 / (2 * κ)) ≤ max R_diff 0 / (4 * κ₀) := by
+    rw [div_mul_div_comm, mul_one]
+    exact div_le_div₀ (le_max_right _ _) (((mul_le_of_le_one_left (sub_nonneg.2 hrr)
+      (sub_le_self 1 ht0)).trans hR).trans (le_max_left _ _)) (by positivity)
+      (by linarith only [hκ])
+  have hpos : 0 ≤ (Real.sqrt (∑ k, ∑ i, g k i ^ 2) + T + y ^ 2) +
+      D * Real.sqrt (11 / κ₀) * ((N : ℝ) + 1 + T + y ^ 2) + max R_diff 0 / (4 * κ₀) *
+        (N + Real.sqrt (∑ k, ∑ i, g k i ^ 2) + T + y ^ 2) +
+      (h₀ ^ 2 + 1) / κ₀ * ((N : ℝ) + 1 + Real.sqrt (∑ k, ∑ i, g k i ^ 2)) := by positivity
+  linarith only [hrow, hdrift, hlast, hpos]
+
 /-- **Quenched exponential squared-norm bound along the cavity path (uniform in `t ∈ [0, 1]`):**
 `⟨exp (κ ‖σ‖² / 2)⟩_t ≤ exp (K₁ * B_cav(y, g, g₀))` with `K₁` depending only on
 `κ₀, h₀, D, R_diff`. -/
@@ -91,251 +225,21 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
           Real.exp (K₁ * (((N : ℝ) + 1) +
             Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
             (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2)) := by
-  set K₁ : ℝ := 1 + 10 * |D| + |D| * Real.sqrt (10 / κ₀) + max R_diff 0 / (4 * κ₀) +
-    (h₀ ^ 2 + 1) / κ₀ with hK₁
-  refine ⟨K₁, by positivity, fun N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM
-    hu hu0 hD => ?_⟩
-  intro G
-  have hR_diff : 0 ≤ R_diff := (sub_nonneg.2 hrr).trans hrr_diff
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hD0 : 0 ≤ D := by
-    have h1 := (hD 0).trans (hu0 0)
-    simp only [abs_zero, add_zero, mul_one] at h1
-    linarith
-  have hcast : ∀ i : Fin N, (i.castSucc : Fin (N + 1)) ≠ Fin.last N :=
-    fun i => (Fin.castSucc_lt_last i).ne
-  set v_vec : Fin M → ℝ^(N + 1) := fun k => WithLp.toLp 2 fun i =>
-    (Real.sqrt (N + 1))⁻¹ * ((if i = Fin.last N then Real.sqrt t else 1) * g k i)
-  have hv_inner : ∀ (k : Fin M) (σ : ℝ^(N + 1)),
-      ⟪v_vec k, σ⟫ = cfield[N, t, g, k, σ] := fun k σ => by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct,
-      Fin.sum_univ_castSucc (n := N)]
-    simp only [v_vec, hcast, reduceIte, one_mul, mul_add, Finset.mul_sum]
-    congr 1
-    · exact Finset.sum_congr rfl fun i _ => by ring
-    · ring
-  have hv_norm : ∀ k : Fin M, ‖v_vec k‖ ^ 2 ≤
-      ((N : ℝ) + 1)⁻¹ * ∑ i : Fin (N + 1), g k i ^ 2 := fun k => by
-    rw [EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
-    refine Finset.sum_le_sum fun i _ => ?_
-    dsimp only [v_vec]
-    rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity)]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    rw [mul_pow]
-    refine mul_le_of_le_one_left (sq_nonneg _) ?_
-    split
-    · rw [Real.sq_sqrt ht0]; exact ht1
-    · norm_num
-  set U : ℝ^(N + 1) → ℝ := fun σ =>
-    (∑ k : Fin M, u ⟪v_vec k, σ⟫) - (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2
-  set a : ℝ^(N + 1) := WithLp.toLp 2 fun i =>
-    h * g₀ i + if i = Fin.last N then Real.sqrt (1 - t) * y else 0
-  have ha_inner : ∀ σ : ℝ^(N + 1),
-      ⟪a, σ⟫ = h * (∑ i, g₀ i * σ i) + σ (Fin.last N) * (Real.sqrt (1 - t) * y) := fun σ => by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct]
-    simp only [a, mul_add, Finset.sum_add_distrib, mul_ite, mul_zero, Finset.sum_ite_eq',
-      Finset.mem_univ, reduceIte, Finset.mul_sum]
-    congr 1
-    · exact Finset.sum_congr rfl fun i _ => by ring
-  have hH_eq : (fun σ : ℝ^(N + 1) =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ) =
-      fun σ => U σ - κ * ‖σ‖ ^ 2 + ⟪a, σ⟫ := funext fun σ => by
-    simp only [shcherbinaTirozziCavityHamiltonian, U, hv_inner, ha_inner]
-    ring
-  have hUm : Measurable U :=
-    (Finset.measurable_sum _ fun k _ => hu.comp (by fun_prop)).sub
-      ((((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable.pow_const
-        2).const_mul _).div_const 2)
-  have hU0 : ∀ σ, U σ ≤ 0 := fun σ => by
-    dsimp only [U]
-    have h1 : ∑ k : Fin M, u ⟪v_vec k, σ⟫ ≤ 0 := Finset.sum_nonpos fun k _ => hu0 _
-    have h2 : 0 ≤ (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2 :=
-      div_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) (sq_nonneg _))
-        zero_le_two
-    linarith
-  set c : ℝ := (Real.sqrt (2 * κ))⁻¹
-  have hc0 : 0 < c := inv_pos.2 (Real.sqrt_pos.2 (by positivity))
-  have hcκ : c ≤ (Real.sqrt κ)⁻¹ :=
-    inv_anti₀ (Real.sqrt_pos.2 hκ0) (Real.sqrt_le_sqrt (by linarith))
-  have hk_int : ∀ k : Fin M, Integrable (fun z : ℝ^(N + 1) => u ⟪v_vec k, c • z⟫)
-      (stdGaussian (ℝ^(N + 1))) ∧
-      ‖∫ z : ℝ^(N + 1), u ⟪v_vec k, c • z⟫ ∂stdGaussian (ℝ^(N + 1))‖ ≤ D + D * c * ‖v_vec k‖ :=
-    fun k => integrable_and_norm_integral_stdGaussian_le_of_le_abs_inner
-      (hu.comp (by fun_prop : Measurable fun z : ℝ^(N + 1) =>
-        ⟪v_vec k, c • z⟫)).aestronglyMeasurable
-      (mul_nonneg hD0 hc0.le) fun z => by
-        rw [Function.comp_apply, Real.norm_eq_abs, abs_of_nonpos (hu0 _), neg_le]
-        refine le_trans (le_of_eq ?_) (hD _)
-        rw [real_inner_smul_right, abs_mul, abs_of_pos hc0]
-        ring
-  set e_last : ℝ^(N + 1) := EuclideanSpace.single (Fin.last N) (1 : ℝ)
-  have he_last_norm : ‖e_last‖ = 1 := by simp [e_last]
-  have hlast_inner : ∀ z : ℝ^(N + 1), z (Fin.last N) = ⟪e_last, z⟫ := fun z => by
-    simp [e_last, EuclideanSpace.inner_single_left]
-  have hq_int : Integrable (fun z : ℝ^(N + 1) =>
-      (1 - t) * (r - rBar) * ((c • z) (Fin.last N)) ^ 2 / 2) (stdGaussian (ℝ^(N + 1))) := by
-    have h1 : MemLp (fun z : ℝ^(N + 1) => z (Fin.last N)) 2 (stdGaussian (ℝ^(N + 1))) := by
-      have hmp : MeasurePreserving (fun z : ℝ^(N + 1) => z.ofLp)
-          (stdGaussian (ℝ^(N + 1))) (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) :=
-        ⟨WithLp.measurable_ofLp 2 _, pi_gaussianReal_eq_map_stdGaussian.symm⟩
-      exact (memLp_id_gaussianReal (μ := 0) (v := 1) 2).comp_measurePreserving
-        ((measurePreserving_eval (fun _ : Fin (N + 1) => gaussianReal 0 1) (Fin.last N)).comp hmp)
-    have hsq : Integrable (fun z : ℝ^(N + 1) => z (Fin.last N) ^ 2) (stdGaussian (ℝ^(N + 1))) :=
-      h1.integrable_sq
-    have heq : (fun z : ℝ^(N + 1) => (1 - t) * (r - rBar) * ((c • z) (Fin.last N)) ^ 2 / 2) =
-        fun z => ((1 - t) * (r - rBar) * c ^ 2 / 2) * z (Fin.last N) ^ 2 := funext fun z => by
-      change (1 - t) * (r - rBar) * (c * z (Fin.last N)) ^ 2 / 2 = _
-      ring
-    rw [heq]
-    exact hsq.const_mul _
-  have hq_eval : ∫ z : ℝ^(N + 1), (1 - t) * (r - rBar) * ((c • z) (Fin.last N)) ^ 2 / 2
-      ∂stdGaussian (ℝ^(N + 1)) = (1 - t) * (r - rBar) / (4 * κ) := by
-    have heq : (fun z : ℝ^(N + 1) => (1 - t) * (r - rBar) * ((c • z) (Fin.last N)) ^ 2 / 2) =
-        fun z => ((1 - t) * (r - rBar) * c ^ 2 / 2) * (⟪e_last, z⟫ * ⟪e_last, z⟫) :=
-      funext fun z => by
-        rw [← hlast_inner]
-        change (1 - t) * (r - rBar) * (c * z (Fin.last N)) ^ 2 / 2 = _
-        ring
-    rw [heq, integral_const_mul, integral_inner_mul_inner_stdGaussian, real_inner_self_eq_norm_sq,
-      he_last_norm, one_pow, mul_one]
-    have hc2 : c ^ 2 = (2 * κ)⁻¹ := by dsimp only [c]; rw [inv_pow, Real.sq_sqrt (by positivity)]
-    rw [hc2]; field_simp; ring
-  have hUi : Integrable (fun z : ℝ^(N + 1) => U (c • z)) (stdGaussian (ℝ^(N + 1))) :=
-    (integrable_finsetSum _ fun k _ => (hk_int k).1).sub hq_int
-  have hkey := integral_exp_half_sq_norm_tilted_le_two_rpow hUm hU0 hκ0 a hUi
-  rw [← hH_eq, finrank_euclideanSpace_fin] at hkey
-  refine ⟨hkey.1, hkey.2.trans ?_⟩
-  -- Bound each piece by `K₁ * B_cav`
-  set S : ℝ := ∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2
-  set T : ℝ := ∑ i : Fin (N + 1), g₀ i ^ 2
-  have hT0 : 0 ≤ T := Finset.sum_nonneg fun _ _ => sq_nonneg _
-  have h2pow : (2 : ℝ) ^ (((N + 1 : ℕ) : ℝ) / 2) ≤ Real.exp ((N : ℝ) + 1) := by
-    have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-    refine (Real.rpow_le_rpow zero_le_two h2e (by positivity)).trans ?_
-    rw [Real.exp_one_rpow, Real.exp_le_exp]
-    push_cast; linarith [Nat.cast_nonneg (α := ℝ) N]
-  have ha_sq : ‖a‖ ^ 2 / (2 * κ) ≤ (h₀ ^ 2 + 1) / κ₀ * (T + y ^ 2) := by
-    have hnorm_a : ‖a‖ ^ 2 ≤ 2 * (h ^ 2 * T + y ^ 2) := by
-      rw [EuclideanSpace.real_norm_sq_eq]
-      have hpt : ∀ i : Fin (N + 1), a i ^ 2 ≤
-          2 * h ^ 2 * g₀ i ^ 2 + 2 * (if i = Fin.last N then y ^ 2 else 0) := fun i => by
-        dsimp only [a]
-        split_ifs with hi
-        · have h1 : (h * g₀ i + Real.sqrt (1 - t) * y) ^ 2 ≤
-              2 * (h * g₀ i) ^ 2 + 2 * (Real.sqrt (1 - t) * y) ^ 2 := by
-            linarith [sq_nonneg (h * g₀ i - Real.sqrt (1 - t) * y)]
-          have h2 : (Real.sqrt (1 - t) * y) ^ 2 ≤ y ^ 2 := by
-            rw [mul_pow, Real.sq_sqrt (sub_nonneg.2 ht1)]
-            exact mul_le_of_le_one_left (sq_nonneg y) (by linarith)
-          linarith [show (h * g₀ i) ^ 2 = h ^ 2 * g₀ i ^ 2 by ring]
-        · rw [add_zero, mul_zero, add_zero, mul_pow]
-          linarith [sq_nonneg (h * g₀ i)]
-      calc ∑ i, a i ^ 2 ≤ ∑ i, (2 * h ^ 2 * g₀ i ^ 2 +
-              2 * (if i = Fin.last N then y ^ 2 else 0)) := Finset.sum_le_sum fun i _ => hpt i
-        _ = 2 * h ^ 2 * T + 2 * y ^ 2 := by
-            rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_ite_eq']
-            simp [T]
-        _ = 2 * (h ^ 2 * T + y ^ 2) := by ring
-    have hh2 : h ^ 2 ≤ h₀ ^ 2 := by
-      rw [← sq_abs h]; exact pow_le_pow_left₀ (abs_nonneg _) hh 2
-    have hnum : ‖a‖ ^ 2 ≤ 2 * ((h₀ ^ 2 + 1) * (T + y ^ 2)) := by
-      linarith only [hnorm_a, mul_le_mul_of_nonneg_right hh2 hT0,
-        mul_nonneg (sq_nonneg h₀) (sq_nonneg y), hT0, sq_nonneg y]
-    calc ‖a‖ ^ 2 / (2 * κ) ≤ (2 * ((h₀ ^ 2 + 1) * (T + y ^ 2))) / (2 * κ) :=
-          div_le_div_of_nonneg_right hnum (by positivity)
-      _ = (h₀ ^ 2 + 1) / κ * (T + y ^ 2) := by field_simp
-      _ ≤ (h₀ ^ 2 + 1) / κ₀ * (T + y ^ 2) :=
-          mul_le_mul_of_nonneg_right
-            (div_le_div_of_nonneg_left (by positivity) hκ₀ hκ) (by positivity)
-  have hEU : -(∫ z : ℝ^(N + 1), U (c • z) ∂stdGaussian (ℝ^(N + 1))) ≤
-      10 * D * ((N : ℝ) + 1) + D * Real.sqrt (10 / κ₀) * Real.sqrt S +
-        R_diff / (4 * κ₀) * ((N : ℝ) + 1) := by
-    have hsplit : ∫ z : ℝ^(N + 1), U (c • z) ∂stdGaussian (ℝ^(N + 1)) =
-        (∑ k : Fin M, ∫ z : ℝ^(N + 1), u ⟪v_vec k, c • z⟫ ∂stdGaussian (ℝ^(N + 1))) -
-          (1 - t) * (r - rBar) / (4 * κ) := by
-      dsimp only [U]
-      rw [integral_sub (integrable_finsetSum _ fun k _ => (hk_int k).1) hq_int,
-        integral_finsetSum _ fun k _ => (hk_int k).1, hq_eval]
-    rw [hsplit, neg_sub]
-    have hsum_v : ∑ k : Fin M, ‖v_vec k‖ ≤ Real.sqrt (M * ((N : ℝ) + 1)⁻¹ * S) := by
-      have hcs := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin M)))
-        (f := fun k => ‖v_vec k‖)
-      rw [Finset.card_univ, Fintype.card_fin] at hcs
-      have hss : ∑ k : Fin M, ‖v_vec k‖ ^ 2 ≤ ((N : ℝ) + 1)⁻¹ * S := by
-        rw [Finset.mul_sum]; exact Finset.sum_le_sum fun k _ => hv_norm k
-      exact Real.le_sqrt_of_sq_le (hcs.trans ((mul_le_mul_of_nonneg_left hss
-        (Nat.cast_nonneg M)).trans_eq (by ring)))
-    have hsum_u : -(∑ k : Fin M, ∫ z : ℝ^(N + 1), u ⟪v_vec k, c • z⟫ ∂stdGaussian (ℝ^(N + 1))) ≤
-        D * M + D * c * Real.sqrt (M * ((N : ℝ) + 1)⁻¹ * S) := by
-      rw [← Finset.sum_neg_distrib]
-      calc ∑ k : Fin M, -(∫ z : ℝ^(N + 1), u ⟪v_vec k, c • z⟫ ∂stdGaussian (ℝ^(N + 1)))
-          ≤ ∑ k : Fin M, (D + D * c * ‖v_vec k‖) :=
-            Finset.sum_le_sum fun k _ => by
-              have h := (hk_int k).2
-              rw [Real.norm_eq_abs] at h
-              exact neg_le.1 (neg_le_of_abs_le h)
-        _ = D * M + D * c * ∑ k : Fin M, ‖v_vec k‖ := by
-            rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-              nsmul_eq_mul, mul_comm (M : ℝ) D, ← Finset.mul_sum]
-        _ ≤ D * M + D * c * Real.sqrt (M * ((N : ℝ) + 1)⁻¹ * S) :=
-            add_le_add le_rfl (mul_le_mul_of_nonneg_left hsum_v (by positivity))
-    have hM' : (M : ℝ) ≤ 10 * ((N : ℝ) + 1) := by exact_mod_cast hM
-    have hMN10 : (M : ℝ) * ((N : ℝ) + 1)⁻¹ ≤ 10 := by
-      rw [mul_inv_le_iff₀ (by positivity)]; exact hM'
-    have hsqrt_le : c * Real.sqrt (M * ((N : ℝ) + 1)⁻¹ * S) ≤
-        Real.sqrt (10 / κ₀) * Real.sqrt S := by
-      rw [Real.sqrt_mul (by positivity), ← mul_assoc]
-      refine mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg S)
-      have hc2 : c ≤ Real.sqrt (1 / κ₀) :=
-        hcκ.trans (by
-          rw [one_div, Real.sqrt_inv]
-          exact inv_anti₀ (Real.sqrt_pos.2 hκ₀) (Real.sqrt_le_sqrt hκ))
-      calc c * Real.sqrt (M * ((N : ℝ) + 1)⁻¹)
-          ≤ Real.sqrt (1 / κ₀) * Real.sqrt 10 :=
-            mul_le_mul hc2 (Real.sqrt_le_sqrt hMN10) (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-        _ = Real.sqrt (10 / κ₀) := by rw [← Real.sqrt_mul (by positivity)]; congr 1; ring
-    have hq_le : (1 - t) * (r - rBar) / (4 * κ) ≤ R_diff / (4 * κ₀) * ((N : ℝ) + 1) := by
-      have h1 : (1 - t) * (r - rBar) ≤ R_diff :=
-        (mul_le_of_le_one_left (sub_nonneg.2 hrr) (by linarith)).trans hrr_diff
-      have h2 : (1 - t) * (r - rBar) / (4 * κ) ≤ R_diff / (4 * κ₀) :=
-        div_le_div₀ hR_diff h1 (by positivity) (by linarith)
-      exact h2.trans (le_mul_of_one_le_right (by positivity)
-        (by linarith [Nat.cast_nonneg (α := ℝ) N]))
-    have hDM : D * M ≤ 10 * D * ((N : ℝ) + 1) :=
-      (mul_le_mul_of_nonneg_left hM' hD0).trans_eq (by ring)
-    have hDc : D * c * Real.sqrt (M * ((N : ℝ) + 1)⁻¹ * S) ≤
-        D * Real.sqrt (10 / κ₀) * Real.sqrt S := by
-      rw [mul_assoc D, mul_assoc D]; exact mul_le_mul_of_nonneg_left hsqrt_le hD0
-    linarith only [hsum_u, hq_le, hDM, hDc]
-  calc (2 : ℝ) ^ (((N + 1 : ℕ) : ℝ) / 2) *
-        Real.exp (‖a‖ ^ 2 / (2 * κ) - ∫ z, U (c • z) ∂stdGaussian (ℝ^(N + 1)))
-      ≤ Real.exp ((N : ℝ) + 1) *
-          Real.exp (‖a‖ ^ 2 / (2 * κ) - ∫ z, U (c • z) ∂stdGaussian (ℝ^(N + 1))) :=
-        mul_le_mul_of_nonneg_right h2pow (Real.exp_pos _).le
-    _ = Real.exp (((N : ℝ) + 1) +
-        (‖a‖ ^ 2 / (2 * κ) + -(∫ z, U (c • z) ∂stdGaussian (ℝ^(N + 1))))) := by
-        rw [← Real.exp_add, sub_eq_add_neg]
-    _ ≤ Real.exp (K₁ * (((N : ℝ) + 1) + Real.sqrt S + T + y ^ 2)) := by
-        rw [Real.exp_le_exp]
-        have hDabs : |D| = D := abs_of_nonneg hD0
-        rw [hK₁, hDabs, max_eq_left hR_diff]
-        have hN1 : (0 : ℝ) ≤ (N : ℝ) + 1 := by positivity
-        have hN_term : (1 + 10 * D + R_diff / (4 * κ₀)) * ((N : ℝ) + 1) ≤
-            (1 + 10 * D + D * Real.sqrt (10 / κ₀) + R_diff / (4 * κ₀) +
-              (h₀ ^ 2 + 1) / κ₀) * ((N : ℝ) + 1) :=
-          mul_le_mul_of_nonneg_right (by linarith [show 0 ≤ D * Real.sqrt (10 / κ₀) by positivity,
-            show 0 ≤ (h₀ ^ 2 + 1) / κ₀ by positivity]) hN1
-        have hpos1 : 0 ≤ 1 + 10 * D + R_diff / (4 * κ₀) + (h₀ ^ 2 + 1) / κ₀ := by positivity
-        have hpos2 : 0 ≤ 1 + 10 * D + D * Real.sqrt (10 / κ₀) + R_diff / (4 * κ₀) := by positivity
-        have hS_term : D * Real.sqrt (10 / κ₀) * Real.sqrt S ≤
-            (1 + 10 * D + D * Real.sqrt (10 / κ₀) + R_diff / (4 * κ₀) +
-              (h₀ ^ 2 + 1) / κ₀) * Real.sqrt S :=
-          mul_le_mul_of_nonneg_right (by linarith only [hpos1]) (Real.sqrt_nonneg S)
-        have hTy_term : (h₀ ^ 2 + 1) / κ₀ * (T + y ^ 2) ≤
-            (1 + 10 * D + D * Real.sqrt (10 / κ₀) + R_diff / (4 * κ₀) +
-              (h₀ ^ 2 + 1) / κ₀) * (T + y ^ 2) :=
-          mul_le_mul_of_nonneg_right (by linarith only [hpos2]) (by positivity)
-        linarith only [ha_sq, hEU, hN_term, hS_term, hTy_term]
+  obtain ⟨K, hK, hb⟩ := exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp_sum
+    κ₀ h₀ |D| R_diff hκ₀ (abs_nonneg D)
+  refine ⟨K + 10 * |D|, by positivity, fun N M κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hR hM hu hu0
+    hD => ?_⟩
+  obtain ⟨h1, h2⟩ := hb N M κ h r rBar t y (fun _ => u) (fun _ => |D|) g g₀ hκ hh ht0 ht1 hrr hR
+    (by omega) (fun _ => hu) (fun _ => hu0) fun _ x => le_trans (by
+      linarith only [mul_le_mul_of_nonneg_right (le_abs_self D)
+        (by positivity : 0 ≤ 1 + |x|)]) (hD x)
+  refine ⟨h1, h2.trans (Real.exp_le_exp.2 ?_)⟩
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, add_mul]
+  have hM' : (M : ℝ) ≤ 10 * ((N : ℝ) + 1) := by exact_mod_cast hM
+  have hT : 0 ≤ ∑ i, g₀ i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hpos : 0 ≤ |D| * (Real.sqrt (∑ k, ∑ i, g k i ^ 2) + (∑ i, g₀ i ^ 2) + y ^ 2) := by
+    positivity
+  linarith only [mul_le_mul_of_nonneg_right hM' (abs_nonneg D), hpos]
 
 /-- **Quenched `2k`-th norm moments along the cavity path (uniform in `t ∈ [0, 1]`):**
 for `k ≤ 4 * (N + 1)`, `⟨‖σ‖^{2k}⟩_t ≤ (K₉ * B_cav(y, g, g₀))^k`, with `K₉` depending only on

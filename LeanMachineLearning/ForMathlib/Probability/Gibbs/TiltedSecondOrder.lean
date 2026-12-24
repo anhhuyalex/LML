@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 
@@ -18,6 +19,9 @@ tilted average of a bounded observable are, up to errors of order `∫ A² dμ`,
 * Jensen, `∫ A ≤ log ∫ e^A`, is `MeasureTheory.integral_le_log_integral_exp` (`CGFConvex.lean`);
 * `MeasureTheory.abs_log_integral_exp_sub_integral_le`:
   `|log ∫ e^A dμ - ∫ A dμ| ≤ (e^a / 2) ∫ A² dμ`;
+* `MeasureTheory.abs_log_integral_exp_le_exp_mul_integral_abs`: `|log ∫ e^A dμ| ≤ e^a ∫ |A| dμ`;
+* `MeasureTheory.abs_integral_tilted_sub_integral_mul_le_of_integral_eq_zero`: for `∫ g dμ = 0`
+  and `|g| ≤ b`, `|⟨g⟩_A - ⟨g A⟩| ≤ (3/2) e^{2a} b ∫ A² dμ`;
 * `MeasureTheory.abs_integral_tilted_sub_sub_covariance_le`: for `|f| ≤ B`,
   `|⟨f⟩_A - ⟨f⟩ - (⟨fA⟩ - ⟨f⟩⟨A⟩)| ≤ 3 e^{2a} B ∫ A² dμ`, where `⟨·⟩_A` is the average under
   `μ.tilted A`.
@@ -65,6 +69,19 @@ private theorem integrable_of_abs_le (hA : AEMeasurable A μ) (hAb : ∀ᵐ x �
       rw [Real.norm_eq_abs, abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _) hx 2)⟩
 
+/-- `|∫ e^A dμ - 1| ≤ e^a ∫ |A| dμ` for a probability measure and an energy with `|A| ≤ a`. -/
+theorem abs_integral_exp_sub_one_le (hA : AEMeasurable A μ) (hAb : ∀ᵐ x ∂μ, |A x| ≤ a) :
+    |(∫ x, Real.exp (A x) ∂μ) - 1| ≤ Real.exp a * ∫ x, |A x| ∂μ := by
+  obtain ⟨hAi, hEi, -⟩ := integrable_of_abs_le hA hAb
+  have h : (∫ x, Real.exp (A x) ∂μ) - 1 = ∫ x, (Real.exp (A x) - 1) ∂μ := by
+    rw [integral_sub hEi (integrable_const 1)]
+    simp
+  rw [h]
+  refine abs_integral_le_const_mul_integral μ hAi.abs (hAb.mono fun x hx => ?_)
+  refine (Real.abs_exp_sub_one_le_abs_mul_exp_abs (A x)).trans ?_
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 hx) (abs_nonneg _)
+
 /-- **Second-order expansion of the log-partition function.** For a probability measure and an
 energy with `|A| ≤ a`, `0 ≤ log ∫ e^A dμ - ∫ A dμ ≤ (e^a / 2) ∫ A² dμ`; here the two-sided form. -/
 theorem abs_log_integral_exp_sub_integral_le (hA : AEMeasurable A μ)
@@ -86,142 +103,111 @@ theorem abs_log_integral_exp_sub_integral_le (hA : AEMeasurable A μ)
   have hlog := Real.log_le_sub_one_of_pos (integral_exp_pos hEi)
   linarith
 
+/-- **First-order bound of the log-partition function**: `|log ∫ e^A dμ| ≤ e^a ∫ |A| dμ` for a
+probability measure and an energy with `|A| ≤ a`. -/
+theorem abs_log_integral_exp_le_exp_mul_integral_abs (hA : AEMeasurable A μ)
+    (hAb : ∀ᵐ x ∂μ, |A x| ≤ a) :
+    |Real.log (∫ x, Real.exp (A x) ∂μ)| ≤ Real.exp a * ∫ x, |A x| ∂μ := by
+  obtain ⟨hAi, hEi, -⟩ := integrable_of_abs_le hA hAb
+  obtain ⟨x, hx⟩ := hAb.exists
+  have ha : 1 ≤ Real.exp a := Real.one_le_exp ((abs_nonneg _).trans hx)
+  have hI : 0 ≤ ∫ x, |A x| ∂μ := integral_nonneg fun _ => abs_nonneg _
+  refine abs_le.2 ⟨?_, ?_⟩
+  · have h := integral_le_log_integral_exp hAi hEi
+    have h' := (abs_le.1 (abs_integral_le_integral_abs (μ := μ) (f := A))).1
+    nlinarith
+  · have h := Real.log_le_sub_one_of_pos (integral_exp_pos hEi)
+    have h' := (le_abs_self _).trans (abs_integral_exp_sub_one_le hA hAb)
+    linarith
+
+/-- **Second-order expansion of the tilted average of a centred observable.** For a probability
+measure `μ`, an energy with `|A| ≤ a` and an observable with `∫ g dμ = 0` and `|g| ≤ b`, the
+average of `g` under `μ.tilted A` is `∫ g A dμ`, up to `(3/2) e^{2a} b ∫ A² dμ`. Proof: with
+`Z = ∫ e^A` and `R = e^A - 1 - A`, the error is `(∫ g R + (∫ g A) (1 - Z)) / Z`; use
+`0 ≤ R ≤ (e^a/2) A²`, `|1 - Z| ≤ e^a ∫ |A|`, `Z ≥ e^{-a}` and `(∫ |A|)² ≤ ∫ A²`. -/
+theorem abs_integral_tilted_sub_integral_mul_le_of_integral_eq_zero {g : α → ℝ} {b : ℝ}
+    (hg : AEStronglyMeasurable g μ) (hgb : ∀ᵐ x ∂μ, |g x| ≤ b) (hg0 : ∫ x, g x ∂μ = 0)
+    (hA : AEMeasurable A μ) (hAb : ∀ᵐ x ∂μ, |A x| ≤ a) :
+    |∫ x, g x ∂(μ.tilted A) - ∫ x, g x * A x ∂μ| ≤
+      3 / 2 * Real.exp (2 * a) * b * ∫ x, A x ^ 2 ∂μ := by
+  obtain ⟨hAi, hEi, hA2⟩ := integrable_of_abs_le hA hAb
+  have hb : 0 ≤ b := hgb.exists.elim fun x hx => (abs_nonneg _).trans hx
+  have hgi : Integrable g μ := .of_bound hg b hgb
+  have hgA : Integrable (fun x => g x * A x) μ := hAi.bdd_mul hg hgb
+  have hgE : Integrable (fun x => g x * Real.exp (A x)) μ := hEi.bdd_mul hg hgb
+  set Z := ∫ x, Real.exp (A x) ∂μ with hZ
+  set I := ∫ x, |A x| ∂μ with hI
+  set T := ∫ x, A x ^ 2 ∂μ with hT
+  have hR : |(∫ x, g x * Real.exp (A x) ∂μ) - ∫ x, g x * A x ∂μ| ≤ Real.exp a / 2 * b * T := by
+    have h : (∫ x, g x * Real.exp (A x) ∂μ) - ∫ x, g x * A x ∂μ =
+        ∫ x, g x * (Real.exp (A x) - 1 - A x) ∂μ := by
+      have h1 : Integrable (fun x => g x * Real.exp (A x) - g x) μ := hgE.sub hgi
+      simp only [mul_sub, mul_one, integral_sub h1 hgA, integral_sub hgE hgi, hg0, sub_zero]
+    rw [h]
+    refine abs_integral_le_const_mul_integral μ hA2 ?_
+    filter_upwards [hgb, hAb] with x h1 h2
+    have h3 := Real.exp_le_one_add_add_sq_div_two_mul_exp_abs (A x)
+    have h4 : Real.exp |A x| ≤ Real.exp a := Real.exp_le_exp.2 h2
+    have h5 : 0 ≤ Real.exp (A x) - 1 - A x := by linarith [Real.add_one_le_exp (A x)]
+    rw [abs_mul, abs_of_nonneg h5]
+    calc |g x| * (Real.exp (A x) - 1 - A x) ≤ b * (A x ^ 2 / 2 * Real.exp a) := by
+          refine mul_le_mul h1 ?_ h5 hb
+          nlinarith [sq_nonneg (A x)]
+      _ = _ := by ring
+  have hC : |∫ x, g x * A x ∂μ| ≤ b * I :=
+    abs_integral_le_const_mul_integral μ hAi.abs (hgb.mono fun x hx =>
+      (abs_mul _ _).trans_le (mul_le_mul_of_nonneg_right hx (abs_nonneg _)))
+  have h1Z : |Z - 1| ≤ Real.exp a * I := abs_integral_exp_sub_one_le hA hAb
+  have hZlow : Real.exp (-a) ≤ Z := (integral_exp_mem_Icc_of_ae_abs_le hA hAb).1
+  have hZpos : 0 < Z := (Real.exp_pos _).trans_le hZlow
+  have hZinv : Z⁻¹ ≤ Real.exp a := by
+    rwa [inv_le_comm₀ hZpos (Real.exp_pos _), ← Real.exp_neg]
+  have hI2 : I ^ 2 ≤ T := sq_integral_abs_le_integral_sq hA2
+  have hexpr : ∫ x, g x ∂(μ.tilted A) - ∫ x, g x * A x ∂μ =
+      ((∫ x, g x * Real.exp (A x) ∂μ) - (∫ x, g x * A x ∂μ) -
+        (∫ x, g x * A x ∂μ) * (Z - 1)) * Z⁻¹ := by
+    rw [integral_tilted_eq_div, ← hZ]
+    field_simp
+    ring
+  rw [hexpr, abs_mul, abs_of_pos (inv_pos.2 hZpos)]
+  have hT0 : 0 ≤ T := (sq_nonneg _).trans hI2
+  have hI0 : 0 ≤ I := integral_nonneg fun _ => abs_nonneg _
+  calc _ ≤ (Real.exp a / 2 * b * T + b * I * (Real.exp a * I)) * Real.exp a := by
+        refine mul_le_mul ((abs_sub _ _).trans (add_le_add hR ?_)) hZinv (inv_pos.2 hZpos).le
+          (by positivity)
+        rw [abs_mul]
+        exact mul_le_mul hC h1Z (abs_nonneg _) (by positivity)
+    _ = (T / 2 + I ^ 2) * (b * (Real.exp a * Real.exp a)) := by ring
+    _ ≤ (T / 2 + T) * (b * (Real.exp a * Real.exp a)) := by gcongr
+    _ = _ := by rw [← Real.exp_add, ← two_mul]; ring
+
 /-- **Second-order expansion of a tilted average.** For a probability measure `μ`, an energy with
 `|A| ≤ a` and an observable with `|f| ≤ B`, the average of `f` under `μ.tilted A` is the average
-under `μ` plus the covariance of `f` and `A`, up to `3 e^{2a} B ∫ A² dμ`. Proof: with
-`Z = ∫ e^A` and `R = e^A - 1 - A`, `⟨f⟩_A - ⟨f⟩ = (Cov + ∫ (f - ⟨f⟩) R) / Z`, so the error is
-`Cov (1 - Z)/Z + ∫ (f - ⟨f⟩) R / Z`; both terms are bounded with `|Cov| ≤ 2B ∫|A|`,
-`|1 - Z| ≤ e^a ∫ |A|`, `0 ≤ R ≤ (e^a/2) A²`, `Z ≥ e^{-a}` and `(∫ |A|)² ≤ ∫ A²`. -/
+under `μ` plus the covariance of `f` and `A`, up to `3 e^{2a} B ∫ A² dμ`. This is
+`abs_integral_tilted_sub_integral_mul_le_of_integral_eq_zero` for `f - ∫ f dμ`. -/
 theorem abs_integral_tilted_sub_sub_covariance_le {f : α → ℝ} {B : ℝ}
     (hf : AEStronglyMeasurable f μ) (hfb : ∀ᵐ x ∂μ, |f x| ≤ B) (hA : AEMeasurable A μ)
     (hAb : ∀ᵐ x ∂μ, |A x| ≤ a) :
     |∫ x, f x ∂(μ.tilted A) - ∫ x, f x ∂μ -
         ((∫ x, f x * A x ∂μ) - (∫ x, f x ∂μ) * ∫ x, A x ∂μ)| ≤
       3 * Real.exp (2 * a) * B * ∫ x, A x ^ 2 ∂μ := by
-  obtain ⟨hAi, hEi, hA2⟩ := integrable_of_abs_le hA hAb
-  have hfi : Integrable f μ := Integrable.of_bound hf B (by simpa using hfb)
-  have hB : 0 ≤ B := by
-    obtain ⟨x, hx⟩ := hfb.exists
-    exact (abs_nonneg _).trans hx
-  set mf := ∫ x, f x ∂μ with hmf
-  set Z := ∫ x, Real.exp (A x) ∂μ with hZ
-  set cov := (∫ x, f x * A x ∂μ) - mf * ∫ x, A x ∂μ with hcov
-  set R : α → ℝ := fun x => Real.exp (A x) - 1 - A x with hRdef
-  have hRi : Integrable R μ := (hEi.sub (integrable_const 1)).sub hAi
-  have hfmf : ∀ᵐ x ∂μ, |f x - mf| ≤ 2 * B := by
-    have hmfB : |mf| ≤ B := by
-      rw [hmf]
-      exact (abs_integral_le_integral_abs).trans (by
-        simpa using integral_mono_ae hfi.abs (integrable_const B) hfb)
-    filter_upwards [hfb] with x hx
-    exact (abs_sub _ _).trans (by linarith)
-  have hR0 : ∀ x, 0 ≤ R x := fun x => by
-    simp only [hRdef]
-    linarith [Real.add_one_le_exp (A x)]
-  have hRle : ∀ᵐ x ∂μ, R x ≤ Real.exp a / 2 * A x ^ 2 := by
-    filter_upwards [hAb] with x hx
-    have h := Real.exp_le_one_add_add_sq_div_two_mul_exp_abs (A x)
-    have h' : Real.exp |A x| ≤ Real.exp a := Real.exp_le_exp.2 hx
-    simp only [hRdef]
-    nlinarith [sq_nonneg (A x)]
-  have hfmfi : Integrable (fun x => f x - mf) μ := hfi.sub (integrable_const mf)
-  have hfmfR : Integrable (fun x => (f x - mf) * R x) μ :=
-    Integrable.of_bound (hfmfi.aestronglyMeasurable.mul hRi.aestronglyMeasurable)
-      (2 * B * (Real.exp a / 2 * a ^ 2)) (by
-        filter_upwards [hfmf, hRle, hAb] with x h1 h2 h3
-        rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hR0 x)]
-        have h4 : A x ^ 2 ≤ a ^ 2 := by
-          rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h3 2
-        exact mul_le_mul h1 (h2.trans (by gcongr)) (hR0 x) (by positivity))
-  have hfA : Integrable (fun x => f x * A x) μ :=
-    Integrable.of_bound (hf.mul hA.aestronglyMeasurable) (B * a) (by
-      filter_upwards [hfb, hAb] with x h1 h2
-      rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_mul h1 h2 (abs_nonneg _) hB)
-  -- the key identity `∫ f e^A = mf Z + cov + ∫ (f - mf) R`
-  have hkey : ∫ x, f x * Real.exp (A x) ∂μ = mf * Z + cov + ∫ x, (f x - mf) * R x ∂μ := by
-    have hpt : ∀ x, f x * Real.exp (A x) = mf * Real.exp (A x) + (f x - mf) +
-        (f x * A x - mf * A x) + (f x - mf) * R x := fun x => by
-      simp only [hRdef]; ring
-    simp_rw [hpt]
-    have i1 : Integrable (fun x => mf * Real.exp (A x)) μ := hEi.const_mul mf
-    have i2 : Integrable (fun x => mf * Real.exp (A x) + (f x - mf)) μ := i1.add hfmfi
-    have i3 : Integrable (fun x => f x * A x - mf * A x) μ := hfA.sub (hAi.const_mul mf)
-    have i4 : Integrable (fun x => mf * Real.exp (A x) + (f x - mf) + (f x * A x - mf * A x))
-      μ := i2.add i3
-    rw [integral_add i4 hfmfR, integral_add i2 i3, integral_add i1 hfmfi,
-      integral_sub hfA (hAi.const_mul mf),
-      integral_sub hfi (integrable_const mf), integral_const_mul, integral_const_mul]
-    simp only [integral_const, probReal_univ, smul_eq_mul, one_mul, ← hmf, sub_self, add_zero,
-      hcov]
-    rfl
-  -- lower bound on `Z`
-  have hZlow : Real.exp (-a) ≤ Z := by
-    have h := integral_mono_ae (integrable_const (Real.exp (-a))) hEi (by
-      filter_upwards [hAb] with x hx
-      exact Real.exp_le_exp.2 (by linarith [neg_abs_le (A x)]))
-    simpa using h
-  have hZpos : 0 < Z := (Real.exp_pos _).trans_le hZlow
-  have hZinv : Z⁻¹ ≤ Real.exp a := by
-    rw [inv_le_comm₀ hZpos (Real.exp_pos _), ← Real.exp_neg]
-    exact hZlow
-  -- the integral of `|A|`
-  set I := ∫ x, |A x| ∂μ with hI
-  have hI2 : I ^ 2 ≤ ∫ x, A x ^ 2 ∂μ := sq_integral_abs_le_integral_sq hA2
-  have hcovb : |cov| ≤ 2 * B * I := by
-    have e : cov = ∫ x, (f x - mf) * A x ∂μ := by
-      simp_rw [sub_mul]
-      rw [integral_sub hfA (hAi.const_mul mf), integral_const_mul]
-    rw [e, hI, ← integral_const_mul]
-    have hi0 : Integrable (fun x => f x * A x - mf * A x) μ := hfA.sub (hAi.const_mul mf)
-    have hi : Integrable (fun x => (f x - mf) * A x) μ := by
-      simpa only [sub_mul] using hi0
-    refine (abs_integral_le_integral_abs).trans (integral_mono_ae hi.abs
-      (hAi.abs.const_mul _) ?_)
-    filter_upwards [hfmf] with x hx
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_right hx (abs_nonneg _)
-  have h1Z : |1 - Z| ≤ Real.exp a * I := by
-    have e : 1 - Z = -∫ x, (Real.exp (A x) - 1) ∂μ := by
-      rw [integral_sub hEi (integrable_const 1)]
-      simp [hZ]
-    rw [e, abs_neg, hI, ← integral_const_mul]
-    refine (abs_integral_le_integral_abs).trans (integral_mono_ae
-      ((hEi.sub (integrable_const 1)).abs) (hAi.abs.const_mul _) ?_)
-    filter_upwards [hAb] with x hx
-    refine (Real.abs_exp_sub_one_le_abs_mul_exp_abs (A x)).trans ?_
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 hx) (abs_nonneg _)
-  have hρ : |∫ x, (f x - mf) * R x ∂μ| ≤ B * Real.exp a * ∫ x, A x ^ 2 ∂μ := by
-    rw [← integral_const_mul]
-    refine (abs_integral_le_integral_abs).trans (integral_mono_ae hfmfR.abs
-      (hA2.const_mul _) ?_)
-    filter_upwards [hfmf, hRle] with x h1 h2
-    rw [abs_mul, abs_of_nonneg (hR0 x)]
-    calc |f x - mf| * R x ≤ (2 * B) * (Real.exp a / 2 * A x ^ 2) :=
-          mul_le_mul h1 h2 (hR0 x) (by positivity)
-      _ = B * Real.exp a * A x ^ 2 := by ring
-  -- assembly
-  have hexpr : ∫ x, f x ∂(μ.tilted A) - mf - cov =
-      cov * (1 - Z) * Z⁻¹ + (∫ x, (f x - mf) * R x ∂μ) * Z⁻¹ := by
-    rw [integral_tilted_eq_div, hkey, ← hZ]
-    generalize ∫ x, (f x - mf) * R x ∂μ = ρ
-    field_simp
-    ring
-  rw [hexpr]
-  have hea : Real.exp (2 * a) = Real.exp a * Real.exp a := by rw [← Real.exp_add]; ring_nf
-  have hZinv0 : 0 ≤ Z⁻¹ := inv_nonneg.2 hZpos.le
-  calc |cov * (1 - Z) * Z⁻¹ + (∫ x, (f x - mf) * R x ∂μ) * Z⁻¹|
-      ≤ |cov| * |1 - Z| * Z⁻¹ + |∫ x, (f x - mf) * R x ∂μ| * Z⁻¹ := by
-        refine (abs_add_le _ _).trans ?_
-        rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg hZinv0]
-    _ ≤ (2 * B * I) * (Real.exp a * I) * Real.exp a +
-          (B * Real.exp a * ∫ x, A x ^ 2 ∂μ) * Real.exp a := by
-        gcongr
-    _ = 2 * B * Real.exp (2 * a) * I ^ 2 + B * Real.exp (2 * a) * ∫ x, A x ^ 2 ∂μ := by
-        rw [hea]; ring
-    _ ≤ 2 * B * Real.exp (2 * a) * (∫ x, A x ^ 2 ∂μ) +
-          B * Real.exp (2 * a) * ∫ x, A x ^ 2 ∂μ := by gcongr
-    _ = 3 * Real.exp (2 * a) * B * ∫ x, A x ^ 2 ∂μ := by ring
+  obtain ⟨hAi, hEi, -⟩ := integrable_of_abs_le hA hAb
+  have hfi : Integrable f μ := .of_bound hf B hfb
+  have hm : |∫ x, f x ∂μ| ≤ B := by
+    simpa using norm_integral_le_of_norm_le_const (μ := μ) (f := f) hfb
+  have hfA : Integrable (fun x => f x * A x) μ := hAi.bdd_mul hf hfb
+  have hprob : IsProbabilityMeasure (μ.tilted A) := isProbabilityMeasure_tilted hEi
+  have hft : Integrable f (μ.tilted A) :=
+    .of_bound (hf.mono_ac (tilted_absolutelyContinuous μ A)) B
+      ((tilted_absolutelyContinuous μ A).ae_le hfb)
+  -- the statement for the centred observable `f - ∫ f dμ`
+  have h := abs_integral_tilted_sub_integral_mul_le_of_integral_eq_zero (b := 2 * B)
+    (g := fun x => f x - ∫ y, f y ∂μ) (hf.sub aestronglyMeasurable_const)
+    (hfb.mono fun x hx => (abs_sub _ _).trans (by linarith))
+    (by rw [integral_sub hfi (integrable_const _)]; simp) hA hAb
+  simp only [sub_mul] at h
+  rw [integral_sub hft (integrable_const _), integral_sub hfA (hAi.const_mul _),
+    integral_const_mul, integral_const, probReal_univ, one_smul] at h
+  exact h.trans_eq (by ring)
 
 end MeasureTheory

@@ -144,9 +144,9 @@ theorem exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le (κ₀ h₀ D : �
   have h3 : (k : ℝ) ≤ 4 * N := by exact_mod_cast hk
   linarith [Real.sqrt_nonneg (∑ k, ∑ i, g k i ^ 2)]
 
-/-- **Eq. (3.33):** if `M ≤ 10 N`, then `𝔼 exp (B^* / 4) ≤ exp (4 N)` over the standard Gaussian
-disorder. -/
-theorem integral_exp_shcherbinaTirozzi_radius_div_four_le (hM : M ≤ 10 * N) :
+/-- **Eq. (3.33):** if `M ≤ 11 N`, then `𝔼 exp (B^* / 4) ≤ exp (4 N)` over the standard Gaussian
+disorder. The book has `M ≤ 10 N`. -/
+theorem integral_exp_shcherbinaTirozzi_radius_div_four_le (hM : M ≤ 11 * N) :
     Integrable (fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
         Real.exp ((N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / 4))
         ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
@@ -222,7 +222,7 @@ theorem integral_exp_shcherbinaTirozzi_radius_div_four_le (hM : M ≤ 10 * N) :
   rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp, Fintype.card_fin]
   have h1 : 2 * t * N * M = M / 4 := by
     rw [ht]; field_simp; ring
-  have hMN : (M : ℝ) ≤ 10 * N := by exact_mod_cast hM
+  have hMN : (M : ℝ) ≤ 11 * N := by exact_mod_cast hM
   rw [h1]
   linarith
 
@@ -239,7 +239,7 @@ theorem integral_shcherbinaTirozzi_radius_pow_le_of_load_le (hM : M ≤ 10 * N) 
             (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ (8 * (k + 4 * N)) ^ k := by
   set P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
     (Measure.pi fun _ : Fin N => gaussianReal 0 1) with hP
-  have h333 := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M) hM
+  have h333 := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M) (by omega)
   rw [← hP] at h333
   set B : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ := fun d =>
     N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2 with hB

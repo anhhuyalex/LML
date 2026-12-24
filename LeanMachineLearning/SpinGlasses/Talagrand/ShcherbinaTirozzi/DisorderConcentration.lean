@@ -155,7 +155,7 @@ private theorem goodDisorderSet_props (hM : M ≤ 10 * N) (hN : 1 ≤ N)
       rw [Set.mem_union, not_or] at h
       refine hω ⟨le_of_lt (not_le.1 h.1), le_of_not_gt fun hlt => h.2 ⟨hlt, Set.mem_univ _⟩⟩
     have h1 : P.real S₁ ≤ Real.exp (-(2 * N)) := by
-      have h333 := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M) hM
+      have h333 := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N) (M := M) (by omega)
       rw [← hP] at h333
       have hmk := mul_meas_ge_le_integral_of_nonneg (μ := P)
         (f := fun d => Real.exp (B d / 4)) (ae_of_all _ fun _ => (Real.exp_pos _).le) h333.1

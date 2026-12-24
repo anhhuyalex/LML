@@ -701,6 +701,7 @@ the spin space is finite.
   \lean{SpinGlasses.abs_deriv_integral_integral_pi_tilted_cavityFieldEnergyBg_field_le,
         SpinGlasses.abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_field_le,
         MeasureTheory.abs_integral_fieldCrossTerm_tilted_le,
+        MeasureTheory.integral_integral_pi_tilted_abs_mul_add_le,
         MeasureTheory.abs_integral_integral_pi_tilted_le_of_pairs}
   \leanok
   \uses{lem:sg-tal:vstat-cavity-derivative-field, lem:sg-tal:vstat-cavity-derivative-bound}
@@ -1359,16 +1360,20 @@ factorize (Fubini on the product of the tilted laws); the two cavities $j=k_1,k_
 
 \begin{lemma}[Segment bound, (5.76)]\label{lem:sg-tal:vstat-segment}
 \lean{MeasureTheory.abs_integral_mul_sub_integral_mul_integral_le,
+      MeasureTheory.hasDerivAt_integral_integral_pi_tilted_add_mul,
+      MeasureTheory.integrable_and_integral_integral_pi_tilted_sq_le,
       MeasureTheory.abs_integral_integral_pi_tilted_sub_le_of_segment}
 \leanok
 \talsource{Proof of Proposition~5.5.1, (5.76)}
-Let $E_s=(1-s)E_0+sE_1$ be energies with $|E_1-E_0|\le\delta$ and envelope $A$, $\Phi$ an observable of $n$ replicas with $|\Phi|\le\varphi$. Then
-$|\nu_1(\Phi)-\nu_0(\Phi)|\le 2e^{2n\delta}\,\nu_0(\varphi^2)^{1/2}\,\nu_0(G^2)^{1/2}$ with $G=\sum_\ell(E_1-E_0)(\sigma_\ell)$.
+Let $E_s=(1-s)E_0+sE_1$ be energies with $|E_1-E_0|\le\delta$ and $|E_0|\le A$, where $e^{2nA}$ is integrable over the environment, and let $\Phi$ be an
+observable of $n$ replicas with $|\Phi|\le\varphi$ and $\varphi$ bounded. Then
+$|\nu_1(\Phi)-\nu_0(\Phi)|\le e^{2n\delta}\,\nu_0(\varphi^2)^{1/2}\,\nu_0(G^2)^{1/2}$ with $G=\sum_\ell(E_1-E_0)(\sigma_\ell)$.
 \end{lemma}
 \begin{proof}
 \leanok
-The derivative of $s\mapsto\nu_s(\Phi)$ is $\mathbb E[\langle\Phi G\rangle_s-\langle\Phi\rangle_s\langle G\rangle_s]$, bounded by $2\nu_s(\varphi^2)^{1/2}\nu_s(G^2)^{1/2}$ by
-Cauchy--Schwarz; compare $\nu_s$ with $\nu_0$ by Lemma~5.3.3 and apply the mean value theorem. (The book glosses over the product $\langle\Phi\rangle\langle G\rangle$ in the second term.)
+The derivative of $s\mapsto\nu_s(\Phi)$ is $\mathbb E[\langle\Phi G\rangle_s-\langle\Phi\rangle_s\langle G\rangle_s]$, the mean of a covariance, bounded by
+$\nu_s(\varphi^2)^{1/2}\nu_s(G^2)^{1/2}$ by Cauchy--Schwarz for the replicas and then for the environment; compare $\nu_s$ with $\nu_0$ by Lemma~5.3.3 and apply the
+mean value inequality. (The book glosses over the product $\langle\Phi\rangle\langle G\rangle$ in the second term; treating the difference as a covariance costs no constant.)
 \end{proof}
 
 \begin{lemma}[Second moment of the speed, (5.75)]\label{lem:sg-tal:vstat-speed}
@@ -2232,6 +2237,7 @@ the limiting pressure in Theorem~5.5.8 displays $\sqrt q$ in that term.
 \begin{lemma}[Comparing logarithms of partition integrals, model-free]\label{lem:sg-tal:vstat-log-fresh}
 \lean{MeasureTheory.abs_log_integral_integral_exp_sub_log_integral_exp_le,
       MeasureTheory.integral_integral_tilted_abs_le_sqrt,
+      MeasureTheory.measurable_and_abs_log_integral_integral_exp_tilted_le,
       MeasureTheory.abs_integral_integral_log_sub_le}
 \leanok
 \talsource{Proof of Proposition~5.5.6, (5.100)}
@@ -3553,6 +3559,7 @@ Exercise~5.5.9 asks to improve the rate $K/\sqrt N$ of (5.104) to $K/N$. Two lin
 \begin{lemma}[Second-order expansion of a bounded tilt, model-free]\label{lem:sg-tal:vstat-tilted-second-order}
 \lean{Real.abs_exp_sub_one_le_abs_mul_exp_abs, MeasureTheory.integral_le_log_integral_exp,
       MeasureTheory.abs_log_integral_exp_sub_integral_le,
+      MeasureTheory.abs_integral_tilted_sub_integral_mul_le_of_integral_eq_zero,
       MeasureTheory.abs_integral_tilted_sub_sub_covariance_le}
 \leanok
 \talsource{Exercise~5.5.9; used for (5.100) at rate $K/N$}

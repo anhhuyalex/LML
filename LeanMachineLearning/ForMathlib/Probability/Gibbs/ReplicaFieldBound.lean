@@ -19,6 +19,7 @@ Lemma 5.3.2, Eq. (5.37).
 
 ## Main statements
 
+* `MeasureTheory.integral_integral_pi_tilted_abs_mul_add_le`: the bound for one pair term.
 * `MeasureTheory.abs_integral_integral_pi_tilted_le_of_pairs`: the bound for a general
   pair-dominated integrand.
 * `MeasureTheory.abs_integral_fieldCrossTerm_tilted_le`: the bound for `fieldCrossTerm` when the
@@ -31,6 +32,88 @@ Lemma 5.3.2, Eq. (5.37).
 open MeasureTheory Function Finset
 
 namespace MeasureTheory
+
+/-- A bounded jointly measurable observable of the environment and of the replicas is integrable
+over the replicas, and its Gibbs average is integrable over the environment. -/
+private theorem integrable_and_integrable_integral_pi_tilted {α Ω ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace Ω] [Fintype ι] {μ : Measure α} [IsFiniteMeasure μ] {E : Ω → α → ℝ}
+    (hE : Measurable fun p : Ω × α => E p.1 p.2) {P : Measure Ω} [IsFiniteMeasure P]
+    {G : Ω → (ι → α) → ℝ} (hG : Measurable fun z : Ω × (ι → α) => G z.1 z.2) {M : ℝ}
+    (hGb : ∀ ω τ, |G ω τ| ≤ M) :
+    (∀ ω, Integrable (G ω) (Measure.pi fun _ : ι => μ.tilted (E ω))) ∧
+      Integrable (fun ω => ∫ τ, G ω τ ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) P :=
+  ⟨fun ω => integrable_of_measurable_bound (hG.comp measurable_prodMk_left) (hGb ω),
+    integrable_integral_pi_tilted hE hG hGb⟩
+
+/-- **Hölder bound for one pair of replicas.** For a bounded observable `f` of the replicas
+`e(R) ⊆ ι`, which may depend on the environment, a bounded nonnegative "distance" `d` of two
+distinct replicas `a ≠ b`, a constant `ε ≥ 0` and conjugate exponents `p`, `q`,
+`𝔼 ⟨|f| (d(τ_a, τ_b) + ε)⟩ ≤ (𝔼⟨|f|^p⟩)^{1/p} (𝔼⟨d^q⟩)^{1/q} + ε 𝔼⟨|f|⟩`. -/
+theorem integral_integral_pi_tilted_abs_mul_add_le {α Ω R ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace Ω] [Fintype R] [Fintype ι] {μ : Measure α} [IsFiniteMeasure μ]
+    {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2)
+    {P : Measure Ω} [IsFiniteMeasure P]
+    {e : R → ι} (he : Injective e) {f : Ω → (R → α) → ℝ}
+    (hf : Measurable fun z : Ω × (R → α) => f z.1 z.2) {B : ℝ} (hfb : ∀ ω σ, |f ω σ| ≤ B)
+    {d : α → α → ℝ} (hd : Measurable (uncurry d))
+    (hd0 : ∀ a b, 0 ≤ d a b) {L : ℝ} (hdL : ∀ a b, d a b ≤ L) {ε : ℝ} (hε : 0 ≤ ε)
+    {p q : ℝ} (hpq : p.HolderConjugate q) {a b : ι} (hab : a ≠ b) :
+    ∫ ω, ∫ τ, |f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε)
+        ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) ∂P ≤
+      (∫ ω, ∫ σ, |f ω σ| ^ p ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P) ^ (1 / p) *
+        (∫ ω, ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ^ q
+          ∂(Measure.pi fun _ : Fin 2 => μ.tilted (E ω)) ∂P) ^ (1 / q) +
+        ε * ∫ ω, ∫ σ, |f ω σ| ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P := by
+  have hfabs : Measurable fun z : Ω × (R → α) => |f z.1 z.2| := hf.norm
+  have hfe : Measurable fun z : Ω × (ι → α) => |f z.1 (fun r => z.2 (e r))| :=
+    hfabs.comp (by fun_prop : Measurable fun z : Ω × (ι → α) => (z.1, fun r => z.2 (e r)))
+  have hdm : Measurable fun z : Ω × (ι → α) => d (z.2 a) (z.2 b) :=
+    hd.comp (by fun_prop : Measurable fun z : Ω × (ι → α) => (z.2 a, z.2 b))
+  have hd2 : Measurable fun z : Ω × (Fin 2 → α) => d (z.2 0) (z.2 1) :=
+    hd.comp (by fun_prop : Measurable fun z : Ω × (Fin 2 → α) => (z.2 0, z.2 1))
+  -- the Hölder bound for the product with `d`
+  obtain ⟨hfp, hfpi⟩ := integrable_and_integrable_integral_pi_tilted (P := P) (μ := μ) hE
+    (G := fun ω (σ : R → α) => |f ω σ| ^ p) (hfabs.pow_const p) (M := B ^ p) fun ω σ => by
+      rw [abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
+      exact Real.rpow_le_rpow (abs_nonneg _) (hfb ω σ) hpq.pos.le
+  obtain ⟨hdq, hdqi⟩ := integrable_and_integrable_integral_pi_tilted (P := P) (μ := μ) hE
+    (G := fun _ (τ : Fin 2 → α) => d (τ 0) (τ 1) ^ q) (hd2.pow_const q) (M := L ^ q)
+    fun _ τ => by
+      rw [abs_of_nonneg (Real.rpow_nonneg (hd0 _ _) _)]
+      exact Real.rpow_le_rpow (hd0 _ _) (hdL _ _) hpq.symm.pos.le
+  have hholder := integral_integral_pair_holder_prob P (fun ω => μ.tilted (E ω)) he hab (f := f)
+    hd0 hpq (ae_of_all _ fun ω => MemLp.of_bound
+      (hf.comp measurable_prodMk_left).aestronglyMeasurable B (ae_of_all _ (hfb ω))) hfpi
+    (ae_of_all _ fun ω => MemLp.of_bound
+      (hd2.comp (measurable_prodMk_left (x := ω))).aestronglyMeasurable L
+        (ae_of_all _ fun τ => (Real.norm_of_nonneg (hd0 _ _)).trans_le (hdL _ _))) hdqi
+  -- the integrand is the sum of the product with `d` and of the product with `ε`
+  obtain ⟨h1, h1i⟩ := integrable_and_integrable_integral_pi_tilted (P := P) (μ := μ) hE
+    (G := fun ω (τ : ι → α) => |f ω (fun r => τ (e r))| * d (τ a) (τ b)) (hfe.mul hdm)
+    (M := B * L) fun ω τ => abs_mul_le_mul_of_abs_le ((abs_abs _).trans_le (hfb _ _))
+      ((abs_of_nonneg (hd0 _ _)).trans_le (hdL _ _))
+  obtain ⟨h2, h2i⟩ := integrable_and_integrable_integral_pi_tilted (P := P) (μ := μ) hE
+    (G := fun ω (τ : ι → α) => |f ω (fun r => τ (e r))|) hfe
+    (M := B) fun ω τ => (abs_abs _).trans_le (hfb _ _)
+  have hsplit (ω : Ω) : ∫ τ : ι → α, |f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε)
+        ∂(Measure.pi fun _ => μ.tilted (E ω)) =
+      (∫ τ : ι → α, |f ω (fun r => τ (e r))| * d (τ a) (τ b)
+        ∂(Measure.pi fun _ => μ.tilted (E ω))) +
+        (∫ τ : ι → α, |f ω (fun r => τ (e r))| ∂(Measure.pi fun _ => μ.tilted (E ω))) * ε := by
+    simp only [mul_add]
+    rw [integral_add (h1 ω) ((h2 ω).mul_const ε), integral_mul_const]
+  simp only [hsplit]
+  rw [integral_add h1i (h2i.mul_const ε), integral_mul_const, mul_comm _ ε]
+  refine add_le_add hholder (mul_le_mul_of_nonneg_left (integral_mono h2i
+    (integrable_and_integrable_integral_pi_tilted (μ := μ) hE hfabs (M := B) fun ω σ =>
+      (abs_abs _).trans_le (hfb _ _)).2 fun ω => ?_) hε)
+  -- the additional replicas integrate out
+  rcases eq_zero_or_isProbabilityMeasure (μ.tilted (E ω)) with h0 | _
+  · have : Nonempty ι := ⟨a⟩
+    simp only [h0, pi_const_zero_eq_zero, integral_zero_measure]
+    exact integral_nonneg fun _ => abs_nonneg _
+  · exact (integral_pi_comp_injective _ he (fun σ => |f ω σ|)
+      (hfabs.comp measurable_prodMk_left).aestronglyMeasurable).le
 
 /-- **Hölder bound for a pair-dominated double average.** Let `T ω τ` be a jointly measurable
 function of the environment and of replicas indexed by `ι`, dominated by a nonnegative
@@ -56,153 +139,31 @@ theorem abs_integral_integral_pi_tilted_le_of_pairs {α Ω R ι κ : Type*} [Mea
           (∫ ω, ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ^ q
             ∂(Measure.pi fun _ : Fin 2 => μ.tilted (E ω)) ∂P) ^ (1 / q) +
           ε * ∫ ω, ∫ σ, |f ω σ| ∂(Measure.pi fun _ : R => μ.tilted (E ω)) ∂P) := by
-  set ν : Ω → Measure α := fun ω => μ.tilted (E ω) with hν
-  obtain ⟨H, hH⟩ : ∃ H : ℝ, H =
-      (∫ ω, ∫ σ, |f ω σ| ^ p ∂(Measure.pi fun _ : R => ν ω) ∂P) ^ (1 / p) *
-        (∫ ω, ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ^ q ∂(Measure.pi fun _ : Fin 2 => ν ω) ∂P) ^ (1 / q) +
-        ε * ∫ ω, ∫ σ, |f ω σ| ∂(Measure.pi fun _ : R => ν ω) ∂P := ⟨_, rfl⟩
-  rw [← hH]
-  have hp := hpq.pos
-  have hq := hpq.symm.pos
-  -- the Hölder bound for one pair of distinct replicas
-  have hfω (ω : Ω) : Measurable (f ω) :=
-    hf.comp (f := fun σ : R → α => (ω, σ)) (measurable_const.prodMk measurable_id)
-  have hFabs : Measurable fun z : Ω × (R → α) => |f z.1 z.2| :=
-    continuous_abs.measurable.comp hf
-  have hf₁ : Integrable (fun ω => ∫ σ, |f ω σ| ∂(Measure.pi fun _ : R => ν ω)) P :=
-    integrable_integral_pi_tilted hE (G := fun ω σ => |f ω σ|) hFabs
-      fun ω σ => by rw [abs_abs]; exact hfb ω σ
-  have hfp_mem : ∀ᵐ ω ∂P, MemLp (f ω) (ENNReal.ofReal p) (Measure.pi fun _ : R => ν ω) :=
-    ae_of_all _ fun ω => by
-      exact MemLp.of_bound (hfω ω).aestronglyMeasurable B (ae_of_all _ fun σ => by
-        simpa only [Real.norm_eq_abs] using hfb ω σ)
-  have hfp_int : Integrable (fun ω => ∫ a, |f ω a| ^ p ∂(Measure.pi fun _ : R => ν ω)) P :=
-    integrable_integral_pi_tilted hE (G := fun ω a => |f ω a| ^ p) (hFabs.pow_const p)
-      fun ω a => by
-        rw [abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
-        exact Real.rpow_le_rpow (abs_nonneg _) (hfb ω a) hp.le
-  have hd2 : Measurable fun z : Ω × (Fin 2 → α) => d (z.2 0) (z.2 1) :=
-    hd.comp (f := fun z : Ω × (Fin 2 → α) => (z.2 0, z.2 1))
-      (((measurable_pi_apply 0).comp measurable_snd).prodMk
-      ((measurable_pi_apply 1).comp measurable_snd))
-  have hdq_mem : ∀ᵐ ω ∂P, MemLp (fun τ : Fin 2 → α => d (τ 0) (τ 1)) (ENNReal.ofReal q)
-      (Measure.pi fun _ : Fin 2 => ν ω) := ae_of_all _ fun ω => by
-    exact MemLp.of_bound (hd2.comp (f := fun τ : Fin 2 → α => (ω, τ))
-      (measurable_const.prodMk measurable_id)).aestronglyMeasurable L (ae_of_all _ fun τ => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (hd0 _ _)]; exact hdL _ _)
-  have hdq_int : Integrable (fun ω => ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ^ q
-      ∂(Measure.pi fun _ : Fin 2 => ν ω)) P :=
-    integrable_integral_pi_tilted hE (G := fun _ τ => d (τ 0) (τ 1) ^ q) (hd2.pow_const q)
-      fun _ τ => by
-        rw [abs_of_nonneg (Real.rpow_nonneg (hd0 _ _) _)]
-        exact Real.rpow_le_rpow (hd0 _ _) (hdL _ _) hq.le
-  have hpairm (a b : ι) : Measurable fun z : Ω × (ι → α) =>
-      |f z.1 (fun r => z.2 (e r))| * (d (z.2 a) (z.2 b) + ε) :=
-    (continuous_abs.measurable.comp (hf.comp (f := fun z : Ω × (ι → α) =>
-      (z.1, fun r => z.2 (e r))) (measurable_fst.prodMk (measurable_pi_iff.2 fun r =>
-      (measurable_pi_apply (e r)).comp measurable_snd)))).mul
-      ((hd.comp (f := fun z : Ω × (ι → α) => (z.2 a, z.2 b))
-        (((measurable_pi_apply a).comp measurable_snd).prodMk
-          ((measurable_pi_apply b).comp measurable_snd))).add measurable_const)
-  have hpairb (a b : ι) (ω : Ω) (τ : ι → α) :
-      |(|f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε))| ≤ B * (L + ε) := by
-    rw [abs_mul, abs_abs, abs_of_nonneg (add_nonneg (hd0 _ _) hε)]
-    exact mul_le_mul (hfb _ _) (add_le_add (hdL _ _) le_rfl) (add_nonneg (hd0 _ _) hε)
-      ((abs_nonneg _).trans (hfb ω fun r => τ (e r)))
-  have hpair (a b : ι) (hab : a ≠ b) : ∫ ω, ∫ τ, |f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε)
-      ∂(Measure.pi fun _ : ι => ν ω) ∂P ≤ H := by
-    have : Nonempty ι := ⟨a⟩
-    have hmd_int : Integrable (fun ω => ∫ σ : ι → α,
-        |f ω (fun r => σ (e r))| * d (σ a) (σ b) ∂(Measure.pi fun _ => ν ω)) P :=
-      integrable_integral_pi_tilted hE
-        (G := fun (ω : Ω) (σ : ι → α) => |f ω (fun r => σ (e r))| * d (σ a) (σ b))
-        ((continuous_abs.measurable.comp
-          (hf.comp (f := fun z : Ω × (ι → α) => (z.1, fun r => z.2 (e r)))
-            (measurable_fst.prodMk (measurable_pi_iff.2 fun r =>
-            (measurable_pi_apply (e r)).comp measurable_snd)))).mul
-          (hd.comp (f := fun z : Ω × (ι → α) => (z.2 a, z.2 b))
-            (((measurable_pi_apply a).comp measurable_snd).prodMk
-              ((measurable_pi_apply b).comp measurable_snd)))) (M := B * L) fun ω σ => by
-          rw [abs_mul, abs_abs, abs_of_nonneg (hd0 _ _)]
-          exact mul_le_mul (hfb _ _) (hdL _ _) (hd0 _ _)
-            ((abs_nonneg _).trans (hfb ω fun r => σ (e r)))
-    have hsplit : ∀ ω, ∫ τ : ι → α, |f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε)
-          ∂(Measure.pi fun _ => ν ω) ≤
-        (∫ τ : ι → α, |f ω (fun r => τ (e r))| * d (τ a) (τ b) ∂(Measure.pi fun _ => ν ω)) +
-          ε * ∫ σ : R → α, |f ω σ| ∂(Measure.pi fun _ => ν ω) := fun ω => by
-      rcases eq_zero_or_isProbabilityMeasure (ν ω) with h0 | _
-      · simp only [h0, pi_const_zero_eq_zero, integral_zero_measure, zero_add]
-        exact mul_nonneg hε (integral_nonneg fun _ => abs_nonneg _)
-      · have h1 : Integrable (fun τ : ι → α => |f ω (fun r => τ (e r))| * d (τ a) (τ b))
-            (Measure.pi fun _ => ν ω) :=
-          integrable_of_measurable_bound (M := B * L)
-            ((continuous_abs.measurable.comp ((hfω ω).comp (measurable_pi_iff.2 fun r =>
-              measurable_pi_apply (e r)))).mul (hd.comp (f := fun τ : ι → α => (τ a, τ b))
-              ((measurable_pi_apply a).prodMk (measurable_pi_apply b)))) fun τ => by
-            rw [abs_mul, abs_abs, abs_of_nonneg (hd0 _ _)]
-            exact mul_le_mul (hfb _ _) (hdL _ _) (hd0 _ _)
-              ((abs_nonneg _).trans (hfb ω fun r => τ (e r)))
-        have h2 : Integrable (fun τ : ι → α => |f ω (fun r => τ (e r))| * ε)
-            (Measure.pi fun _ => ν ω) :=
-          integrable_of_measurable_bound (M := B * ε)
-            ((continuous_abs.measurable.comp ((hfω ω).comp (measurable_pi_iff.2 fun r =>
-              measurable_pi_apply (e r)))).mul measurable_const) fun τ => by
-            rw [abs_mul, abs_abs, abs_of_nonneg hε]
-            exact mul_le_mul_of_nonneg_right (hfb _ _) hε
-        have hcomp : ∫ τ : ι → α, |f ω (fun r => τ (e r))| ∂(Measure.pi fun _ => ν ω) =
-            ∫ σ : R → α, |f ω σ| ∂(Measure.pi fun _ => ν ω) :=
-          integral_pi_comp_injective (ν ω) he (fun σ => |f ω σ|)
-            (continuous_abs.measurable.comp (hfω ω)).aestronglyMeasurable
-        simp_rw [mul_add]
-        rw [integral_add h1 h2, integral_mul_const, hcomp, mul_comm _ ε]
-    have hgo_ab : Integrable (fun ω => ∫ τ, |f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε)
-        ∂(Measure.pi fun _ : ι => ν ω)) P :=
-      integrable_integral_pi_tilted hE (hpairm a b) (hpairb a b)
-    have hh := integral_integral_pair_holder_prob P ν he hab (f := f) hd0 hpq hfp_mem
-      hfp_int hdq_mem hdq_int
-    rw [hH]
-    calc ∫ ω, ∫ τ, |f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε)
-            ∂(Measure.pi fun _ : ι => ν ω) ∂P
-        ≤ ∫ ω, ((∫ τ : ι → α, |f ω (fun r => τ (e r))| * d (τ a) (τ b)
-            ∂(Measure.pi fun _ => ν ω)) +
-            ε * ∫ σ : R → α, |f ω σ| ∂(Measure.pi fun _ => ν ω)) ∂P :=
-          integral_mono hgo_ab (hmd_int.add (hf₁.const_mul ε)) hsplit
-      _ = (∫ ω, ∫ τ : ι → α, |f ω (fun r => τ (e r))| * d (τ a) (τ b)
-            ∂(Measure.pi fun _ => ν ω) ∂P) +
-            ε * ∫ ω, ∫ σ : R → α, |f ω σ| ∂(Measure.pi fun _ => ν ω) ∂P := by
-          rw [integral_add hmd_int (hf₁.const_mul ε), integral_const_mul]
-      _ ≤ _ := add_le_add hh le_rfl
-  -- integrability of the dominating terms
-  have hgi (a b : ι) (ω : Ω) : Integrable (fun τ => |f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε))
-      (Measure.pi fun _ : ι => ν ω) := by
-    exact integrable_of_measurable_bound ((hpairm a b).comp (f := fun τ : ι → α => (ω, τ))
-      (measurable_const.prodMk measurable_id)) (hpairb a b ω)
-  have hgo (a b : ι) : Integrable (fun ω => ∫ τ, |f ω (fun r => τ (e r))| * (d (τ a) (τ b) + ε)
-      ∂(Measure.pi fun _ : ι => ν ω)) P :=
-    integrable_integral_pi_tilted hE (hpairm a b) (hpairb a b)
-  have hinner (ω : Ω) : (∫ τ, ∑ x ∈ s, w x *
-      (|f ω (fun r => τ (e r))| * (d (τ (i x)) (τ (j x)) + ε)) ∂(Measure.pi fun _ : ι => ν ω)) =
-      ∑ x ∈ s, w x * ∫ τ, |f ω (fun r => τ (e r))| *
-        (d (τ (i x)) (τ (j x)) + ε) ∂(Measure.pi fun _ : ι => ν ω) := by
-    rw [integral_finsetSum _ fun x _ => (hgi _ _ ω).const_mul (w x)]
+  have hG (x : κ) := integrable_and_integrable_integral_pi_tilted (P := P) (μ := μ) hE
+    (G := fun ω (τ : ι → α) => |f ω (fun r => τ (e r))| * (d (τ (i x)) (τ (j x)) + ε))
+    ((hf.comp (by fun_prop : Measurable fun z : Ω × (ι → α) =>
+      (z.1, fun r => z.2 (e r)))).norm.mul ((hd.comp (by fun_prop :
+        Measurable fun z : Ω × (ι → α) => (z.2 (i x), z.2 (j x)))).add_const ε))
+    (M := B * (L + ε)) fun ω τ => abs_mul_le_mul_of_abs_le ((abs_abs _).trans_le (hfb _ _))
+      ((abs_of_nonneg (add_nonneg (hd0 _ _) hε)).trans_le (add_le_add (hdL _ _) le_rfl))
+  have hsum (ω : Ω) : (∫ τ, ∑ x ∈ s, w x * (|f ω (fun r => τ (e r))| *
+        (d (τ (i x)) (τ (j x)) + ε)) ∂(Measure.pi fun _ : ι => μ.tilted (E ω))) =
+      ∑ x ∈ s, w x * ∫ τ, |f ω (fun r => τ (e r))| * (d (τ (i x)) (τ (j x)) + ε)
+        ∂(Measure.pi fun _ : ι => μ.tilted (E ω)) := by
+    rw [integral_finsetSum _ fun x _ => ((hG x).1 ω).const_mul (w x)]
     exact Finset.sum_congr rfl fun x _ => integral_const_mul _ _
-  have hSo : Integrable (fun ω => ∫ τ, ∑ x ∈ s, w x * (|f ω (fun r => τ (e r))| *
-      (d (τ (i x)) (τ (j x)) + ε)) ∂(Measure.pi fun _ : ι => ν ω)) P :=
-    (integrable_finsetSum s fun x _ => (hgo (i x) (j x)).const_mul (w x)).congr
-      (ae_of_all _ fun ω => (hinner ω).symm)
-  have hb : ∀ᵐ ω ∂P, ‖∫ τ, T ω τ ∂(Measure.pi fun _ : ι => ν ω)‖ ≤
-      ∫ τ, ∑ x ∈ s, w x * (|f ω (fun r => τ (e r))| * (d (τ (i x)) (τ (j x)) + ε))
-        ∂(Measure.pi fun _ : ι => ν ω) := ae_of_all _ fun ω =>
-    norm_integral_le_of_norm_le (integrable_finsetSum s fun x _ => (hgi _ _ ω).const_mul (w x))
-      (ae_of_all _ fun τ => by simpa only [Real.norm_eq_abs] using hTb ω τ)
-  have h := norm_integral_le_of_norm_le hSo hb
-  rw [Real.norm_eq_abs, integral_congr_ae (ae_of_all _ hinner),
-    integral_finsetSum _ fun x _ => (hgo (i x) (j x)).const_mul (w x)] at h
+  have h := norm_integral_le_of_norm_le
+    (integrable_finsetSum s fun x _ => (hG x).2.const_mul (w x)) (ae_of_all P fun ω =>
+      (norm_integral_le_of_norm_le (f := T ω)
+        (integrable_finsetSum s fun x _ => ((hG x).1 ω).const_mul (w x))
+          (ae_of_all _ (hTb ω))).trans_eq (hsum ω))
+  rw [integral_finsetSum _ fun x _ => (hG x).2.const_mul (w x)] at h
   refine h.trans ?_
   rw [Finset.sum_mul]
   refine Finset.sum_le_sum fun x hx => ?_
   rw [integral_const_mul]
-  exact mul_le_mul_of_nonneg_left (hpair _ _ (hij x hx)) (hw x hx)
+  exact mul_le_mul_of_nonneg_left (integral_integral_pi_tilted_abs_mul_add_le hE he hf hfb hd hd0
+    hdL hε hpq (hij x hx)) (hw x hx)
 
 /-- The bound on one product of a field factor with a kernel value, for the pair terms of
 `fieldCrossTerm` with two observed replicas. -/

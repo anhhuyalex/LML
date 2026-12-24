@@ -49,6 +49,8 @@ Integrals against `exp (-b ‖v‖² + ⟪a, v⟫)` on a finite-dimensional real
 * `inv_integral_exp_add_neg_mul_sq_norm_add_inner_le` and
   `integral_exp_half_sq_norm_tilted_le_two_rpow`: Jensen lower bound on the normalizer `Z` and
   dimension-free-scale exponential moment `⟨exp (κ ‖v‖² / 2)⟩ ≤ 2^{d/2} exp (‖a‖² / (2 κ) - 𝔼 U)`.
+* `integral_exp_half_sq_norm_tilted_ridge_le`: the exponential moment of `c ‖x‖²` for a potential
+  that is a sum of functions of linear forms, minus the square of a linear form.
 -/
 
 @[expose] public section
@@ -497,5 +499,53 @@ theorem integral_exp_half_sq_norm_tilted_le_two_rpow (hU : Measurable U) (hU0 : 
           Real.exp (‖a‖ ^ 2 / (2 * κ) -
             ∫ z : E, U ((Real.sqrt (2 * κ))⁻¹ • z) ∂stdGaussian E) := by
         rw [hpow, ← Real.exp_add, sub_eq_add_neg]
+
+/-- **The exponential moment for a ridge potential:** let `u k ≤ 0` be measurable functions of one
+real variable with `-(A k + B |x|) ≤ u k x`, and let `c ≥ 0`. For the potential
+`U x = ∑ k, u k ⟪v k, x⟫ - c ⟪e, x⟫²`, the bound of `integral_exp_half_sq_norm_tilted_le_two_rpow`
+is explicit in `A`, `B`, `c` and the norms of `v k`, `e` and `a`. -/
+theorem integral_exp_half_sq_norm_tilted_ridge_le {ι : Type*} [Fintype ι] (hκ : 0 < κ)
+    {u : ι → ℝ → ℝ} (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0) {A : ι → ℝ} {B : ℝ}
+    (hB : 0 ≤ B) (hub : ∀ k x, -(A k + B * |x|) ≤ u k x) {c : ℝ} (hc : 0 ≤ c) (v : ι → E)
+    (e a : E) :
+    Integrable (fun x : E => Real.exp (κ / 2 * ‖x‖ ^ 2)) (volume.tilted fun x =>
+        ((∑ k, u k ⟪v k, x⟫) - c * ⟪e, x⟫ ^ 2) - κ * ‖x‖ ^ 2 + ⟪a, x⟫) ∧
+      ∫ x, Real.exp (κ / 2 * ‖x‖ ^ 2) ∂(volume.tilted fun x =>
+          ((∑ k, u k ⟪v k, x⟫) - c * ⟪e, x⟫ ^ 2) - κ * ‖x‖ ^ 2 + ⟪a, x⟫) ≤
+        (2 : ℝ) ^ ((finrank ℝ E : ℝ) / 2) * Real.exp (‖a‖ ^ 2 / (2 * κ) + ((∑ k, A k) +
+          B * ((Real.sqrt (2 * κ))⁻¹ * ∑ k, ‖v k‖) + c * (‖e‖ ^ 2 / (2 * κ)))) := by
+  set s : ℝ := (Real.sqrt (2 * κ))⁻¹ with hs
+  have hs0 : 0 ≤ s := by positivity
+  have hk (k : ι) := integrable_and_norm_integral_stdGaussian_le_of_le_abs_inner
+    (f := fun z : E => u k ⟪v k, s • z⟫) (a := v k) (A := A k) (B := B * s)
+    ((hu k).comp (by fun_prop)).aestronglyMeasurable (by positivity) fun z => by
+      rw [Real.norm_of_nonpos (hu0 _ _), neg_le]
+      refine le_of_eq_of_le ?_ (hub k _)
+      rw [real_inner_smul_right, abs_mul, abs_of_nonneg hs0, mul_assoc]
+  have he2 (z : E) : ⟪e, s • z⟫ ^ 2 = (2 * κ)⁻¹ * (⟪e, z⟫ * ⟪e, z⟫) := by
+    rw [real_inner_smul_right, mul_pow, hs, inv_pow, Real.sq_sqrt (by positivity), sq ⟪e, z⟫]
+  have heL : MemLp (fun z : E => ⟪e, z⟫) 2 (stdGaussian E) :=
+    IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ e) 2 (by norm_num)
+  have hei : Integrable (fun z : E => ⟪e, s • z⟫ ^ 2) (stdGaussian E) := by
+    simp only [he2]
+    exact (heL.integrable_mul heL).const_mul _
+  have heI : ∫ z : E, ⟪e, s • z⟫ ^ 2 ∂stdGaussian E = ‖e‖ ^ 2 / (2 * κ) := by
+    simp only [he2]
+    rw [integral_const_mul, integral_inner_mul_inner_stdGaussian, real_inner_self_eq_norm_sq,
+      inv_mul_eq_div]
+  have hsi := integrable_finsetSum Finset.univ fun k _ => (hk k).1
+  obtain ⟨h1, h2⟩ := integral_exp_half_sq_norm_tilted_le_two_rpow
+    (U := fun x => (∑ k, u k ⟪v k, x⟫) - c * ⟪e, x⟫ ^ 2)
+    ((Finset.measurable_sum _ fun k _ => (hu k).comp (by fun_prop)).sub (by fun_prop))
+    (fun x => sub_nonpos.2 ((Finset.sum_nonpos fun k _ => hu0 k _).trans (by positivity))) hκ a
+    (hsi.sub (hei.const_mul c))
+  refine ⟨h1, h2.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity))⟩
+  rw [integral_sub hsi (hei.const_mul c), integral_finsetSum _ fun k _ => (hk k).1,
+    integral_const_mul, heI]
+  have h3 : -(∑ k, ∫ z : E, u k ⟪v k, s • z⟫ ∂stdGaussian E) ≤
+      (∑ k, A k) + B * (s * ∑ k, ‖v k‖) := by
+    rw [← Finset.sum_neg_distrib, ← mul_assoc, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_le_sum fun k _ => (neg_le_abs _).trans (hk k).2
+  linarith only [h3]
 
 end NonpositivePerturbation

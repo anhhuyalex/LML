@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.NestedSqAdd
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
@@ -138,63 +137,6 @@ theorem integral_shcherbinaTirozziCavity_constraint_swap {R_rep : Type*} [Fintyp
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) (e_g d.2.1) d.2.2 x)) = _
   simp_rw [hk_eq, hH]
 
-/-- A centered overlap is in every `Lⁿ` under a finite family of replicas if the spin norm has
-a quadratic exponential moment. -/
-lemma memLp_overlap_of_exp_sq_norm {R_big : Type*} [Fintype R_big] {N : ℕ}
-    {G : Measure (ℝ^(N + 1) × ℝ)} [IsProbabilityMeasure G] {K₁ m_val : ℝ} (hK₁ : 0 < K₁)
-    (hexp : Integrable (fun p : ℝ^(N + 1) × ℝ => Real.exp (‖p.1‖ ^ 2 / K₁)) G) (a b : R_big)
-    (n : ℕ) :
-    MemLp (fun σ : R_big → ℝ^(N + 1) × ℝ =>
-        |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - m_val|) n
-      (Measure.pi fun _ : R_big => G) := by
-  have hX : AEStronglyMeasurable (fun p : ℝ^(N + 1) × ℝ => p.1) G :=
-    measurable_fst.aestronglyMeasurable
-  exact (memLp_bilin_sub_pi_of_integrable_exp_sq_norm G (((N : ℝ) + 1)⁻¹ • innerSL ℝ)
-    hX hK₁ hexp hX hX (fun _ => le_rfl) (fun _ => le_rfl) m_val a b n).abs
-
-/-- Elementary polynomial growth bound for `((N + 1)⁻¹ ‖σ 0‖² - ρ)²` on `Fin 1 → ℝ^(N+1)`. -/
-private lemma selfOverlap_sub_sq_poly_bound {N : ℕ} {ρ Q : ℝ} (hρ0 : 0 ≤ ρ) (hρQ : ρ ≤ Q)
-    (σ : Fin 1 → ℝ^(N + 1)) :
-    |(((N : ℝ) + 1)⁻¹ * ‖σ 0‖ ^ 2 - ρ) ^ 2| ≤
-      (1 + Q) ^ 2 * ∏ l : Fin 1, (1 + ‖σ l‖) ^ 4 := by
-  rw [abs_of_nonneg (sq_nonneg _), Fin.prod_univ_one]
-  have hinv : ((N : ℝ) + 1)⁻¹ ≤ 1 :=
-    inv_le_one_of_one_le₀ (le_add_of_nonneg_left (Nat.cast_nonneg N))
-  have h1 : |((N : ℝ) + 1)⁻¹ * ‖σ 0‖ ^ 2 - ρ| ≤ (1 + Q) * (1 + ‖σ 0‖) ^ 2 := by
-    refine (abs_sub _ _).trans ?_
-    rw [abs_of_nonneg (by positivity), abs_of_nonneg hρ0]
-    have h2 : ((N : ℝ) + 1)⁻¹ * ‖σ 0‖ ^ 2 ≤ (1 + ‖σ 0‖) ^ 2 :=
-      (mul_le_of_le_one_left (sq_nonneg _) hinv).trans (by nlinarith [norm_nonneg (σ 0)])
-    have h3 : (1 : ℝ) ≤ (1 + ‖σ 0‖) ^ 2 := by nlinarith [norm_nonneg (σ 0)]
-    nlinarith [hρQ]
-  have hsq := pow_le_pow_left₀ (abs_nonneg _) h1 2
-  rw [sq_abs, mul_pow, ← pow_mul] at hsq
-  exact hsq
-
-/-- Elementary polynomial growth bound for `((N + 1)⁻¹ ⟪σ 0, σ 1⟫ - q)²` on `Fin 2 → ℝ^(N+1)`. -/
-private lemma overlap_sub_sq_poly_bound {N : ℕ} {q Q : ℝ} (hq0 : 0 ≤ q) (hqQ : q ≤ Q)
-    (σ : Fin 2 → ℝ^(N + 1)) :
-    |(((N : ℝ) + 1)⁻¹ * ⟪σ 0, σ 1⟫ - q) ^ 2| ≤
-      (1 + Q) ^ 2 * ∏ l : Fin 2, (1 + ‖σ l‖) ^ 2 := by
-  rw [abs_of_nonneg (sq_nonneg _), Fin.prod_univ_two]
-  have hinv : ((N : ℝ) + 1)⁻¹ ≤ 1 :=
-    inv_le_one_of_one_le₀ (le_add_of_nonneg_left (Nat.cast_nonneg N))
-  have h1 : |((N : ℝ) + 1)⁻¹ * ⟪σ 0, σ 1⟫ - q| ≤
-      (1 + Q) * ((1 + ‖σ 0‖) * (1 + ‖σ 1‖)) := by
-    refine (abs_sub _ _).trans ?_
-    rw [abs_mul, abs_of_nonneg (by positivity), abs_of_nonneg hq0]
-    have h2 : ((N : ℝ) + 1)⁻¹ * |⟪σ 0, σ 1⟫| ≤ (1 + ‖σ 0‖) * (1 + ‖σ 1‖) :=
-      (mul_le_of_le_one_left (abs_nonneg _) hinv).trans
-        ((abs_real_inner_le_norm _ _).trans (mul_le_mul (by linarith) (by linarith)
-          (norm_nonneg _) (by positivity)))
-    have h3 : (1 : ℝ) ≤ (1 + ‖σ 0‖) * (1 + ‖σ 1‖) :=
-      one_le_mul_of_one_le_of_one_le (by linarith [norm_nonneg (σ 0)])
-        (by linarith [norm_nonneg (σ 1)])
-    nlinarith [hqQ]
-  have hsq := pow_le_pow_left₀ (abs_nonneg _) h1 2
-  rw [sq_abs, mul_pow, mul_pow] at hsq
-  exact hsq
-
 /-- Under `ν_{t,v}`, the `L²` norm of `R_{a,b} - m_{ab}` is bounded by `K` times
 `√(ν_t((R_{1,1} - ρ)²)) + (N+1)⁻¹` (if `a = b`) or `√(ν_t((R_{1,2} - q)²)) + (N+1)⁻¹`
 (if `a ≠ b`), via Lemma 3.2.9 (Eq. (3.106)) and Eq. (3.104). -/
@@ -207,269 +149,71 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sq_le
       ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) → Differentiable ℝ u →
       Differentiable ℝ (deriv u) → (∀ x, |deriv u x| ≤ D) →
       (∀ x, |deriv (deriv u) x| ≤ D) → -D ≤ u 0 →
-      let P_full := ((gaussianReal 0 r).prod
-        ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
-      let E_old : AuxDis[N, M] → ℝ^(N + 1) → ℝ := fun w σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar t w.1.1 (fun _ => u)
-          (fun j => w.1.2.1 j.castSucc) w.1.2.2 σ
-      let S_v : AuxDis[N, M] → ℝ^(N + 1) × ℝ → ℝ := fun w p =>
-        Real.sqrt v * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-          Real.sqrt (1 - v) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)
-      let G_aux : AuxDis[N, M] → Measure (ℝ^(N + 1) × ℝ) := fun w =>
-        ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted
-          fun p => E_old w p.1 + u (S_v w p)
-      let G_full (d : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :
-          Measure (ℝ^(N + 1)) :=
-        (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-          -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 (fun _ => u) d.2.1 d.2.2 σ
-      Integrable (fun w => ∫ σ : R_big → ℝ^(N + 1) × ℝ,
-          (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2
-          ∂(Measure.pi fun _ : R_big => G_aux w)) auxLaw[N, M, r] ∧
-        ∫ w, ∫ σ : R_big → ℝ^(N + 1) × ℝ,
-          (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2
-          ∂(Measure.pi fun _ : R_big => G_aux w) ∂auxLaw[N, M, r] ≤
+      Integrable (fun w => ∫ σ, (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2
+          ∂(Measure.pi fun _ : R_big => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w))
+          auxLaw[N, M, r] ∧
+        ∫ w, ∫ σ, (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2
+          ∂(Measure.pi fun _ : R_big => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w)
+          ∂auxLaw[N, M, r] ≤
           K * ((if a = b then
-              ∫ d, ∫ x : ℝ^(N + 1), (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ) ^ 2 ∂(G_full d) ∂P_full
+              ∫ d, ∫ x, (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ) ^ 2
+                ∂(cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d]) ∂cavLaw[N, M + 1, r]
             else
-              ∫ d, ∫ p : Fin 2 → ℝ^(N + 1),
-                (((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫ - q) ^ 2
-                ∂(Measure.pi fun _ : Fin 2 => G_full d) ∂P_full) +
-            ((N : ℝ) + 1)⁻¹ ^ 2) := by
-  obtain ⟨K_mom, hK_mom_pos, h3104⟩ :=
-    exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments κ₀ h₀ D Q R R_diff hκ₀
-  obtain ⟨K_gr1, hK_gr1_pos, hgr1⟩ :=
-    exists_shcherbinaTirozziAuxCavity_le_add_exp (R_rep := Fin 1) κ₀ h₀ D Q R R_diff hκ₀
-  obtain ⟨K_gr2, hK_gr2_pos, hgr2⟩ :=
-    exists_shcherbinaTirozziAuxCavity_le_add_exp (R_rep := Fin 2) κ₀ h₀ D Q R R_diff hκ₀
-  obtain ⟨K₁, -, hK₁_pos, -, hK₁_ge₀, -⟩ :=
-    exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp κ₀ h₀ D Q R R_diff hκ₀
-  set K : ℝ := max K_gr1 K_gr2 * max 1 (2 * Real.sqrt K_mom)
-  have hK_pos : 0 < K := mul_pos (lt_of_lt_of_le hK_gr1_pos (le_max_left _ _))
-    (lt_of_lt_of_le zero_lt_one (le_max_left _ _))
-  refine ⟨K, hK_pos, fun N M κ h t v q ρ rBar r u {R_big} _ _ a b hκ hh ht0 ht1 hv0 hv1 hq0 hqρ
-    hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD => ?_⟩
-  intro P_full E_old S_v G_aux G_full
+              ∫ d, ∫ p, (((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫ - q) ^ 2
+                ∂(Measure.pi fun _ : Fin 2 => cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d])
+                ∂cavLaw[N, M + 1, r]) + ((N : ℝ) + 1)⁻¹ ^ 2) := by
+  obtain ⟨K, hK, hpow⟩ := exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_le
+    (R_rep := Fin 2) κ₀ h₀ D Q R R_diff Q hκ₀ (k := 1) (Or.inl rfl)
+  refine ⟨K, hK, fun N M κ h t v q ρ rBar r u {R_big} _ _ a b hκ hh ht0 ht1 hv0 hv1 hq0 hqρ hρQ
+    hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
-  have ha_inv : K₁⁻¹ < κ :=
-    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK₁_ge₀
-  have hstate := shcherbinaTirozziAuxCavity_state_properties (R_rep := R_big) (N := N) (M := M)
-    (h := h) hκ0 hrr ht0 ht1 hum hu0 ha_inv (r := r) (v := v) (q := q) (ρ := ρ)
-  have : ∀ w, IsProbabilityMeasure (G_aux w) := fun w => hstate.1 w
-  -- Integrability of `Dev²` from `Dev⁴` (via `x² ≤ 1 + x⁴`)
-  obtain ⟨-, -, h4i, h4le, -, -⟩ := h3104 (R_rep := R_big) N M κ h t v q ρ rBar r u D a b
-    hκ hh ht0 ht1 hv0 hv1 hq0 hqρ hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD
-  have h2m : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ =>
-      (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2 := by
-    have ha : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ => (σ a).1 :=
-      measurable_fst.comp (measurable_pi_apply a)
-    have hb : Measurable fun σ : R_big → ℝ^(N + 1) × ℝ => (σ b).1 :=
-      measurable_fst.comp (measurable_pi_apply b)
-    exact (((ha.inner hb).const_mul _).sub measurable_const).pow_const 2
-  have h2i : Integrable (fun w => ∫ σ : R_big → ℝ^(N + 1) × ℝ,
-      (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2
-      ∂(Measure.pi fun _ : R_big => G_aux w)) auxLaw[N, M, r] := by
-    refine ((integrable_const (1 : ℝ)).add h4i).mono' (hstate.2.2 _ h2m).aestronglyMeasurable
-      (ae_of_all _ fun w => ?_)
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _), Pi.add_apply]
-    have h4w := ((memLp_overlap_of_exp_sq_norm (G := G_aux w) hK₁_pos (hstate.2.1 w) a b 4
-      (m_val := if a = b then ρ else q)).integrable_norm_pow (by norm_num)).congr
-      (ae_of_all _ fun σ => by simp only [Real.norm_eq_abs, abs_abs]; rfl)
-    have h2w : Integrable (fun σ : R_big → ℝ^(N + 1) × ℝ =>
-        (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2)
-        (Measure.pi fun _ : R_big => G_aux w) := by
-      have h := (memLp_overlap_of_exp_sq_norm (G := G_aux w) hK₁_pos (hstate.2.1 w) a b 2
-        (m_val := if a = b then ρ else q)).integrable_sq
-      simpa only [sq_abs] using h
-    calc ∫ σ, (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q) ^ 2
-            ∂(Measure.pi fun _ : R_big => G_aux w)
-        ≤ ∫ σ, (1 + |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q| ^ 4)
-            ∂(Measure.pi fun _ : R_big => G_aux w) := by
-          refine integral_mono h2w ((integrable_const 1).add h4w) fun σ => ?_
-          set x : ℝ := |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q|
-          rw [← sq_abs]
-          nlinarith [sq_nonneg (x ^ 2 - 1)]
-      _ = 1 + ∫ σ, |((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - if a = b then ρ else q| ^ 4
-            ∂(Measure.pi fun _ : R_big => G_aux w) := by
-          rw [integral_add (integrable_const 1) h4w, integral_const, probReal_univ, one_smul]
-  refine ⟨h2i, ?_⟩
-  -- Marginalize from `R_big` to `Fin 1` (`a = b`) or `Fin 2` (`a ≠ b`), then apply Lemma 3.2.9
-  have hexp_le : Real.exp (-((N : ℝ) + 1)) ≤ 2 * ((N : ℝ) + 1)⁻¹ ^ 2 := by
-    simpa [Nat.factorial_two, div_eq_mul_inv] using
-      TauCeti.exp_neg_le_factorial_div_pow (y := (N : ℝ) + 1) (by positivity) 2
-  by_cases hab : a = b
-  · subst hab
-    simp only [↓reduceIte]
-    set f₁ : (Fin 1 → ℝ^(N + 1)) → ℝ := fun σ => (((N : ℝ) + 1)⁻¹ * ‖σ 0‖ ^ 2 - ρ) ^ 2
-    have hf₁m : Measurable f₁ := by
-      have h0 : Measurable fun σ : Fin 1 → ℝ^(N + 1) => σ 0 := measurable_pi_apply 0
-      exact (((h0.norm.pow_const 2).const_mul _).sub measurable_const).pow_const 2
-    have hf₁0 : ∀ σ, 0 ≤ f₁ σ := fun _ => sq_nonneg _
-    have hf₁b : ∀ σ, |f₁ σ| ≤ (1 + Q) ^ 2 * ∏ l : Fin 1, (1 + ‖σ l‖) ^ 4 :=
-      selfOverlap_sub_sq_poly_bound (hq0.trans hqρ) hρQ
-    -- Apply Lemma 3.2.9 to `f₁` with `A = √K_mom` (before `clear_value G_aux`)
-    have hF2_all : ∀ s ∈ Icc (0 : ℝ) 1,
-        ∫ w, ∫ σ : Fin 1 → ℝ^(N + 1) × ℝ, f₁ (fun l => (σ l).1) ^ 2
-          ∂(Measure.pi fun _ : Fin 1 =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              E_old w p.1 + u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-                Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)))
-          ∂auxLaw[N, M, r] ≤ Real.sqrt K_mom ^ 2 := by
-      intro s hs
-      rw [Real.sq_sqrt hK_mom_pos.le]
-      have h4 := (h3104 (R_rep := Fin 1) N M κ h t s q ρ rBar r u D 0 0 hκ hh ht0 ht1 hs.1 hs.2
-        hq0 hqρ hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD).2.2.2.1
-      refine le_of_eq_of_le ?_ h4
-      refine integral_congr_ae (ae_of_all _ fun w => integral_congr_ae (ae_of_all _ fun σ => ?_))
-      dsimp only [f₁]
-      rw [ite_eq_left rfl, real_inner_self_eq_norm_sq, ← pow_mul,
-        show 2 * 2 = 4 by rfl,
-        show |((N : ℝ) + 1)⁻¹ * ‖(σ 0).1‖ ^ 2 - ρ| ^ 4 =
-          (((N : ℝ) + 1)⁻¹ * ‖(σ 0).1‖ ^ 2 - ρ) ^ 4 by
-          rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, pow_mul, sq_abs]]
-    have hgr := hgr1 N M κ h t q ρ rBar r u hκ hh ht0 ht1 hq0 hqρ hρQ hrr hrR hrr_diff hM
-      huc hu0 hu1 hu2 hD hD₂ huD hf₁m hf₁0 hf₁b (Real.sqrt_nonneg _) ⟨hv0, hv1⟩ hF2_all
-    change ∫ w, ∫ σ : Fin 1 → ℝ^(N + 1) × ℝ, f₁ (fun l => (σ l).1)
-        ∂(Measure.pi fun _ : Fin 1 => G_aux w) ∂auxLaw[N, M, r] ≤
-      K_gr1 * ((∫ d, ∫ a : Fin 1 → ℝ^(N + 1), f₁ a ∂(Measure.pi fun _ : Fin 1 => G_full d)
-        ∂P_full) + Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom) at hgr
-    have hprob_full : ∀ d, IsProbabilityMeasure (G_full d) := fun d =>
-        isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum) (fun _ => hu0)
-          _ _
-    clear_value G_aux G_full
-    clear E_old S_v hstate h3104 hgr1 hgr2 hF2_all
-    -- Rewrite LHS via `integral_pi_comp_injective`
-    have hm1 : Measurable fun σ : Fin 1 → ℝ^(N + 1) × ℝ =>
-        (((N : ℝ) + 1)⁻¹ * ‖(σ 0).1‖ ^ 2 - ρ) ^ 2 :=
-      ((((measurable_fst.comp (measurable_pi_apply (0 : Fin 1))).norm.pow_const 2).const_mul
-        _).sub measurable_const).pow_const 2
-    have hinj : Function.Injective (fun _ : Fin 1 => a) := fun i j _ => Subsingleton.elim i j
-    have hlhs : (∫ w, ∫ σ : R_big → ℝ^(N + 1) × ℝ,
-          (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ a).1⟫ - ρ) ^ 2
-          ∂(Measure.pi fun _ : R_big => G_aux w) ∂auxLaw[N, M, r]) =
-        ∫ w, ∫ σ : Fin 1 → ℝ^(N + 1) × ℝ, f₁ (fun l => (σ l).1)
-          ∂(Measure.pi fun _ : Fin 1 => G_aux w) ∂auxLaw[N, M, r] := by
-      refine integral_congr_ae (ae_of_all _ fun w => ?_)
-      have hcomp := integral_pi_comp_injective (G_aux w) hinj
-        (fun σ : Fin 1 → ℝ^(N + 1) × ℝ => (((N : ℝ) + 1)⁻¹ * ‖(σ 0).1‖ ^ 2 - ρ) ^ 2)
-        hm1.aestronglyMeasurable
-      refine Eq.trans (integral_congr_ae (ae_of_all _ fun σ => ?_)) hcomp
-      dsimp only
-      rw [real_inner_self_eq_norm_sq]
-    rw [hlhs]
-    -- Simplify `Fin 1` integral at `t` back to single-replica integral
-    have h1eq : (∫ d, ∫ a : Fin 1 → ℝ^(N + 1), f₁ a ∂(Measure.pi fun _ : Fin 1 => G_full d)
-          ∂P_full) =
-        ∫ d, ∫ x : ℝ^(N + 1), (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ) ^ 2 ∂(G_full d) ∂P_full := by
-      refine integral_congr_ae (ae_of_all _ fun d => ?_)
-      have := hprob_full d
-      exact integral_pi_eval (G_full d) (0 : Fin 1)
-        (fun x : ℝ^(N + 1) => (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ) ^ 2)
-        ((((continuous_norm.measurable.pow_const 2).const_mul _).sub
-          measurable_const).pow_const 2).aestronglyMeasurable
-    rw [h1eq] at hgr
-    refine hgr.trans ?_
-    have h1 : Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom ≤
-        (2 * Real.sqrt K_mom) * ((N : ℝ) + 1)⁻¹ ^ 2 := by
-      calc Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom
-          ≤ (2 * ((N : ℝ) + 1)⁻¹ ^ 2) * Real.sqrt K_mom :=
-            mul_le_mul_of_nonneg_right hexp_le (Real.sqrt_nonneg _)
-        _ = (2 * Real.sqrt K_mom) * ((N : ℝ) + 1)⁻¹ ^ 2 := by ring
-    set I₁ := ∫ d, ∫ x : ℝ^(N + 1), (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ) ^ 2 ∂(G_full d) ∂P_full
-    have hI₁ : 0 ≤ I₁ := integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-    have h2 : I₁ + Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom ≤
-        max 1 (2 * Real.sqrt K_mom) * (I₁ + ((N : ℝ) + 1)⁻¹ ^ 2) := by
-      rw [mul_add]
-      exact add_le_add (le_mul_of_one_le_left hI₁ (le_max_left _ _))
-        (h1.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _)))
-    calc K_gr1 * (I₁ + Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom)
-        ≤ max K_gr1 K_gr2 * (max 1 (2 * Real.sqrt K_mom) * (I₁ + ((N : ℝ) + 1)⁻¹ ^ 2)) :=
-          mul_le_mul (le_max_left _ _) h2 (by positivity)
-            (le_trans hK_gr1_pos.le (le_max_left _ _))
-      _ = K * (I₁ + ((N : ℝ) + 1)⁻¹ ^ 2) := by dsimp only [K]; ring
-  · simp only [hab, ↓reduceIte]
-    set f₂ : (Fin 2 → ℝ^(N + 1)) → ℝ := fun σ => (((N : ℝ) + 1)⁻¹ * ⟪σ 0, σ 1⟫ - q) ^ 2
-    have hf₂m : Measurable f₂ := by
-      have h0 : Measurable fun σ : Fin 2 → ℝ^(N + 1) => σ 0 := measurable_pi_apply 0
-      have h1 : Measurable fun σ : Fin 2 → ℝ^(N + 1) => σ 1 := measurable_pi_apply 1
-      exact (((h0.inner h1).const_mul _).sub measurable_const).pow_const 2
-    have hf₂0 : ∀ σ, 0 ≤ f₂ σ := fun _ => sq_nonneg _
-    have hf₂b : ∀ σ, |f₂ σ| ≤ (1 + Q) ^ 2 * ∏ l : Fin 2, (1 + ‖σ l‖) ^ 2 :=
-      overlap_sub_sq_poly_bound hq0 (hqρ.trans hρQ)
-    have hF2_all : ∀ s ∈ Icc (0 : ℝ) 1,
-        ∫ w, ∫ σ : Fin 2 → ℝ^(N + 1) × ℝ, f₂ (fun l => (σ l).1) ^ 2
-          ∂(Measure.pi fun _ : Fin 2 =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              E_old w p.1 + u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-                Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)))
-          ∂auxLaw[N, M, r] ≤ Real.sqrt K_mom ^ 2 := by
-      intro s hs
-      rw [Real.sq_sqrt hK_mom_pos.le]
-      have h4 := (h3104 (R_rep := Fin 2) N M κ h t s q ρ rBar r u D (0 : Fin 2) (1 : Fin 2)
-        hκ hh ht0 ht1 hs.1 hs.2 hq0 hqρ hρQ hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂
-        huD).2.2.2.1
-      refine le_of_eq_of_le ?_ h4
-      refine integral_congr_ae (ae_of_all _ fun w => integral_congr_ae (ae_of_all _ fun σ => ?_))
-      have h01 : (0 : Fin 2) ≠ (1 : Fin 2) := by decide
-      dsimp only [f₂]
-      rw [ite_eq_right h01, ← pow_mul, show 2 * 2 = 4 by rfl,
-        show |((N : ℝ) + 1)⁻¹ * ⟪(σ 0).1, (σ 1).1⟫ - q| ^ 4 =
-          (((N : ℝ) + 1)⁻¹ * ⟪(σ 0).1, (σ 1).1⟫ - q) ^ 4 by
-          rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, pow_mul, sq_abs]]
-    have hgr := hgr2 N M κ h t q ρ rBar r u hκ hh ht0 ht1 hq0 hqρ hρQ hrr hrR hrr_diff hM
-      huc hu0 hu1 hu2 hD hD₂ huD hf₂m hf₂0 hf₂b (Real.sqrt_nonneg _) ⟨hv0, hv1⟩ hF2_all
-    change ∫ w, ∫ σ : Fin 2 → ℝ^(N + 1) × ℝ, f₂ (fun l => (σ l).1)
-        ∂(Measure.pi fun _ : Fin 2 => G_aux w) ∂auxLaw[N, M, r] ≤
-      K_gr2 * ((∫ d, ∫ a : Fin 2 → ℝ^(N + 1), f₂ a ∂(Measure.pi fun _ : Fin 2 => G_full d)
-        ∂P_full) + Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom) at hgr
-    clear_value G_aux G_full
-    clear E_old S_v hstate h3104 hgr1 hgr2 hF2_all
-    have hlhs : (∫ w, ∫ σ : R_big → ℝ^(N + 1) × ℝ,
-          (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - q) ^ 2
-          ∂(Measure.pi fun _ : R_big => G_aux w) ∂auxLaw[N, M, r]) =
-        ∫ w, ∫ σ : Fin 2 → ℝ^(N + 1) × ℝ, f₂ (fun l => (σ l).1)
-          ∂(Measure.pi fun _ : Fin 2 => G_aux w) ∂auxLaw[N, M, r] := by
-      refine integral_congr_ae (ae_of_all _ fun w => ?_)
-      set ρ_inj : Fin 2 → R_big := fun i => if i = 0 then a else b
-      have hinj : Function.Injective ρ_inj := by
-        intro i j hij
-        fin_cases i <;> fin_cases j
-        · rfl
-        · exfalso; exact hab (by simpa [ρ_inj] using hij)
-        · exfalso; exact hab (by simpa [ρ_inj] using hij.symm)
-        · rfl
-      have hm2 : Measurable fun σ : Fin 2 → ℝ^(N + 1) × ℝ =>
-          (((N : ℝ) + 1)⁻¹ * ⟪(σ 0).1, (σ 1).1⟫ - q) ^ 2 :=
-        (((((measurable_fst.comp (measurable_pi_apply (0 : Fin 2))).inner
-          (measurable_fst.comp (measurable_pi_apply (1 : Fin 2)))).const_mul _).sub
-          measurable_const).pow_const 2)
-      have hcomp := integral_pi_comp_injective (G_aux w) hinj
-        (fun σ : Fin 2 → ℝ^(N + 1) × ℝ => (((N : ℝ) + 1)⁻¹ * ⟪(σ 0).1, (σ 1).1⟫ - q) ^ 2)
-        hm2.aestronglyMeasurable
-      refine Eq.trans ?_ hcomp
-      exact integral_congr_ae (ae_of_all _ fun σ => by simp [ρ_inj])
-    rw [hlhs]
-    refine hgr.trans ?_
-    have h1 : Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom ≤
-        (2 * Real.sqrt K_mom) * ((N : ℝ) + 1)⁻¹ ^ 2 := by
-      calc Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom
-          ≤ (2 * ((N : ℝ) + 1)⁻¹ ^ 2) * Real.sqrt K_mom :=
-            mul_le_mul_of_nonneg_right hexp_le (Real.sqrt_nonneg _)
-        _ = (2 * Real.sqrt K_mom) * ((N : ℝ) + 1)⁻¹ ^ 2 := by ring
-    set I₂ := ∫ d, ∫ p : Fin 2 → ℝ^(N + 1), (((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫ - q) ^ 2
-      ∂(Measure.pi fun _ : Fin 2 => G_full d) ∂P_full
-    have hI₂ : 0 ≤ I₂ := integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-    have h2 : I₂ + Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom ≤
-        max 1 (2 * Real.sqrt K_mom) * (I₂ + ((N : ℝ) + 1)⁻¹ ^ 2) := by
-      rw [mul_add]
-      exact add_le_add (le_mul_of_one_le_left hI₂ (le_max_left _ _))
-        (h1.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _)))
-    calc K_gr2 * (I₂ + Real.exp (-((N : ℝ) + 1)) * Real.sqrt K_mom)
-        ≤ max K_gr1 K_gr2 * (max 1 (2 * Real.sqrt K_mom) * (I₂ + ((N : ℝ) + 1)⁻¹ ^ 2)) :=
-          mul_le_mul (le_max_right _ _) h2 (by positivity)
-            (le_trans hK_gr1_pos.le (le_max_left _ _))
-      _ = K * (I₂ + ((N : ℝ) + 1)⁻¹ ^ 2) := by dsimp only [K]; ring
+  have (w : AuxDis[N, M]) :
+      IsProbabilityMeasure (shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) :=
+    (shcherbinaTirozziAuxCavity_state_properties (R_rep := Unit) (K₁ := κ⁻¹ + 1) hκ0 hrr ht0 ht1 hum
+      hu0 (inv_lt_of_inv_lt₀ hκ0 (by linarith only))).1 w
+  have (d : CavDis[N, M + 1]) : IsProbabilityMeasure cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d] :=
+    isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr ht1 (fun _ => hum) (fun _ => hu0) _ _
+  -- The replicas `a, b` have the same joint law as the replicas `0, j` among two.
+  obtain ⟨j, hj⟩ : ∃ j : Fin 2, 0 = j ↔ a = b := by
+    by_cases hab : a = b
+    · exact ⟨0, by simp [hab]⟩
+    · exact ⟨1, by simp [hab]⟩
+  set c : ℝ := if a = b then ρ else q with hc
+  have hcQ : |c| ≤ Q := by
+    rw [hc]
+    split_ifs
+    · rwa [abs_of_nonneg (hq0.trans hqρ)]
+    · rw [abs_of_nonneg hq0]
+      exact hqρ.trans hρQ
+  obtain ⟨hi, hle⟩ := hpow N M κ h t v q ρ rBar r u 0 j c hκ hh ht0 ht1 ⟨hv0, hv1⟩ hq0 hqρ hρQ hrr
+    hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD hcQ
+  have haux (w : AuxDis[N, M]) : ∫ σ, (((N : ℝ) + 1)⁻¹ * ⟪(σ 0).1, (σ j).1⟫ - c) ^ (2 * 1)
+        ∂(Measure.pi fun _ : Fin 2 => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) =
+      ∫ σ, (((N : ℝ) + 1)⁻¹ * ⟪(σ a).1, (σ b).1⟫ - c) ^ 2
+        ∂(Measure.pi fun _ : R_big => shcherbinaTirozziAuxGibbs κ h r rBar t v q ρ u w) := by
+    rw [integral_pi_comp_eval_pair_eq_ite _ a b
+        (fun x y : ℝ^(N + 1) × ℝ => (((N : ℝ) + 1)⁻¹ * ⟪x.1, y.1⟫ - c) ^ 2)
+        (by fun_prop) (by fun_prop),
+      integral_pi_comp_eval_pair_eq_ite _ 0 j
+        (fun x y : ℝ^(N + 1) × ℝ => (((N : ℝ) + 1)⁻¹ * ⟪x.1, y.1⟫ - c) ^ (2 * 1))
+        (by fun_prop) (by fun_prop)]
+    simp only [hj, mul_one]
+  have hcav (d : CavDis[N, M + 1]) : ∫ σ, (((N : ℝ) + 1)⁻¹ * ⟪σ 0, σ j⟫ - c) ^ (2 * 1)
+        ∂(Measure.pi fun _ : Fin 2 => cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d]) =
+      if a = b then ∫ x, (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ) ^ 2
+          ∂(cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d])
+        else ∫ p, (((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫ - q) ^ 2
+          ∂(Measure.pi fun _ : Fin 2 => cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d]) := by
+    rw [integral_pi_comp_eval_pair_eq_ite _ 0 j
+        (fun x y : ℝ^(N + 1) => (((N : ℝ) + 1)⁻¹ * ⟪x, y⟫ - c) ^ (2 * 1))
+        (by fun_prop) (by fun_prop)]
+    simp only [hj, mul_one, real_inner_self_eq_norm_sq, hc]
+    split_ifs <;> rfl
+  simp only [haux] at hi hle
+  refine ⟨hi, hle.trans_eq ?_⟩
+  simp only [hcav, mul_one]
+  split_ifs <;> rfl
 
 /-- The constants of `exists_integral_shcherbinaTirozziAuxCavity_truncated_overlap_sq_le`. -/
 private lemma two_mul_add_le_sqrt_add_sq {p : Prop} [Decidable p] {x y z a b K₁ K₂ : ℝ}

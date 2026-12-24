@@ -499,9 +499,9 @@ Under (3.6) and (3.25), with $u\le0$ measurable,
 \langle e^{\kappa\|\sigma\|^2/2}\rangle\le e^{KB^*},\qquad
 \langle\|\sigma\|^{2k}\rangle\le(KB^*)^k\quad(k\le4N).
 \]
-Over the Gaussian disorder, if $M\le10N$,
+Over the Gaussian disorder,
 \[
-\mathbb Ee^{B^*/4}\le e^{4N},\qquad\mathbb E(B^*)^k\le(40N)^k\quad(k\le N).
+\mathbb Ee^{B^*/4}\le e^{4N}\quad(M\le11N),\qquad\mathbb E(B^*)^k\le(40N)^k\quad(M\le10N,\ k\le N).
 \]
 \end{lemma}
 \begin{proof}
@@ -1621,6 +1621,7 @@ Formalized in \texttt{CavityDerivative}.
         SpinGlasses.neg_shcherbinaTirozziCavityHamiltonian_succ,
         SpinGlasses.integral_pi_shcherbinaTirozziAuxCavity_eq_div,
         SpinGlasses.integral_pi_shcherbinaTirozziAuxCavity_one,
+        SpinGlasses.integral_pi_shcherbinaTirozziAuxCavity_one_disorder,
         SpinGlasses.integral_shcherbinaTirozziAuxCavity_zero,
         SpinGlasses.integral_shcherbinaTirozziAuxCavity_zero_deriv_mul,
         SpinGlasses.integral_shcherbinaTirozziAuxCavity_zero_deriv_two,
@@ -1640,7 +1641,7 @@ $S_v^\ell=\sqrt v\,S_{M+1,t}(\sigma^\ell)+\sqrt{1-v}\,\theta^\ell$.
 \item For $\kappa>0$, $(1-t)(r-\bar r)\ge0$ and measurable $u\le0$, the replica average $\nu_{t,v}(Y)$ of
 Eq.~(3.91) equals the disorder-and-$z$ expectation of the $R$-replica tilted average on
 $(\mathbb R^{N+1}\times\mathbb R)^R$ with exponent $-H_{M,t}(\sigma)+u(S_v(\sigma,\xi))$. At $v=1$,
-$\nu_{t,1}(f)=\nu_t(f)$ for spin observables $f$.
+$\nu_{t,1}(f)=\nu_t(f)$ for spin observables $f$, which can also depend on the disorder of $\nu_t$.
 \item (Lemma~3.2.7.) For measurable $u\le0$ and any spin observable $f:(\mathbb R^{N+1})^R\to\mathbb R$,
 at $v=0$ one has $\nu_{t,0}(f)=\mathbb E\langle f\rangle_{t,\sim}$; for $\ell_1\ne\ell_2$,
 $\alpha\,\nu_{t,0}\bigl(u'(S_0^{\ell_1})u'(S_0^{\ell_2})f\bigr)=r\,\mathbb E\langle f\rangle_{t,\sim}$; and
@@ -1919,7 +1920,8 @@ Formalized in \texttt{ForMathlib/MeasureTheory/Integral/Moment/CauchySchwarz.lea
         SpinGlasses.exists_shcherbinaTirozziAuxCavity_contracted_overlap_tails_and_moments,
         SpinGlasses.exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments}
   \leanok
-  \uses{lem:sg-tal:st-aux-cavity, thm:sg-tal:st-last-spin-tail, lem:sg-tal:st-exp-tail-moments, lem:sg-tal:st-partition}
+  \uses{lem:sg-tal:st-aux-cavity, thm:sg-tal:st-last-spin-tail, lem:sg-tal:st-exp-tail-moments, lem:sg-tal:st-partition,
+        lem:sg-tal:st-cavity-quenched}
 \talsource{Eqs.~(3.97)--(3.104)}
 Fix $\kappa_0>0$, $h_0,D,Q,R,R_{\mathrm{diff}}\ge0$. Under the standing bounds $\kappa\ge\kappa_0$,
 $|h|\le h_0$, $t,v\in[0,1]$, $0\le q\le\rho\le Q$, $\bar r\le r\le R$, $r-\bar r\le R_{\mathrm{diff}}$,
@@ -1950,7 +1952,8 @@ coordinate by $\sqrt t$, for which this is the overlap $R^t_{a,b}$ of Lemma~\ref
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{lem:sg-tal:st-aux-cavity, thm:sg-tal:st-last-spin-tail, lem:sg-tal:st-exp-tail-moments, lem:sg-tal:st-partition}
+  \uses{lem:sg-tal:st-aux-cavity, thm:sg-tal:st-last-spin-tail, lem:sg-tal:st-exp-tail-moments, lem:sg-tal:st-partition,
+        lem:sg-tal:st-cavity-quenched}
 \emph{Step 0 (two descriptions of the disorder).} The map sending (disorder with $M+1$ rows, $z$) to
 $(\text{disorder with the first }M\text{ rows},\ (g_{M+1,\cdot},z))$ preserves the Gaussian laws, which moves
 averages between the two descriptions. For $1/K<\kappa$ the auxiliary state is a probability measure with
@@ -1964,9 +1967,9 @@ $M+1$ potentials, the last being $x\mapsto u_v(\sqrt v\,x+\sqrt{1-v}\sqrt q\,z)$
 and has $|u_v'|\le D$. Applying the indexed version of Theorem~\ref{thm:sg-tal:st-last-spin-tail} at each
 fixed $z$ and integrating over $z\sim\mathcal N(0,1)$ gives~(1).
 
-\emph{Step 2 (Eqs.~(3.101)--(3.102)).} Write the smoothed exponent as $U(\sigma)-\kappa\|\sigma\|^2+\langle a,\sigma\rangle$
-with $U\le0$ and apply the dimension-free exponential moment of Lemma~\ref{lem:sg-tal:st-partition}. Bounding
-$\mathbb E[U]$ via $-D\le u(0)$ and $|u'|\le D$, and $\|a\|^2$ in terms of $g_0$ and $y$, yields~(2).
+\emph{Step 2 (Eqs.~(3.101)--(3.102)).} The cavity Gibbs measure of Step~1 has $M+1\le11(N+1)$ potentials.
+Lemma~\ref{lem:sg-tal:st-cavity-quenched}(1), in the form with one potential per constraint, yields~(2). The lower
+bounds of the potentials come from $-D\le u(0)$ and $|u'|\le D$.
 Applying Jensen's inequality with exponent $p=2/(\kappa K_1)\le1$ and integrating the independent disorder
 factors ($y$, the first $M$ rows and $g_0$, the last row, and $z$) yields~(3).
 
@@ -2032,7 +2035,9 @@ Formalized in \texttt{AuxiliaryCavityGronwall}.
 
 \begin{corollary}[Fourth-moment transfer]
 \label{cor:sg-tal:st-aux-overlap-fourth}
-  \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_four_le}
+  \lean{SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_pow_le,
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_le,
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_pow_four_le}
   \leanok
   \uses{lem:sg-tal:st-aux-gronwall, lem:sg-tal:st-aux-tails}
 \talsource{Proof of Lemma~3.2.11}
@@ -2044,6 +2049,8 @@ and $v\in[0,1]$, the auxiliary fourth moment is integrable over the disorder, an
 \nu_{t,v}((R_{a,b}-c)^4)
 \le K\bigl(\nu_t((R_{a,b}-c)^4)+(N+1)^{-4}\bigr).
 \]
+The same holds with the exponents $4$ and $-4$ replaced by $2$ and $-2$. This case is used in the proof of
+Proposition~3.2.10.
 \end{corollary}
 \begin{proof}
   \leanok
@@ -2066,7 +2073,8 @@ and has polynomial growth. Thus
 \[
 \nu_{t,v}(f)\le K_0\bigl(\nu_t(f)+\exp(-(N+1))A\bigr).
 \]
-Use $\exp(-(N+1))\le 4^4(N+1)^{-4}$ and enlarge the constant.
+Use $\exp(-(N+1))\le 4^4(N+1)^{-4}$ and enlarge the constant. For the second moment take
+$f=(R_{a,b}-c)^2$ and the bound for $k=2$.
 
 Formalized in \texttt{AuxiliaryCavityGronwall}.
 \end{proof}
@@ -2218,6 +2226,9 @@ The condition $-D\le u(0)$ is Eq.~(3.6) at the origin.
 
 \begin{lemma}[Quenched bounds along the cavity path]\label{lem:sg-tal:st-cavity-quenched}
   \lean{integral_exp_half_sq_norm_tilted_le_two_rpow,
+        integral_exp_half_sq_norm_tilted_ridge_le,
+        SpinGlasses.neg_shcherbinaTirozziCavityHamiltonian_eq_ridge,
+        SpinGlasses.exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp_sum,
         SpinGlasses.exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp,
         SpinGlasses.exists_integral_sq_norm_pow_shcherbinaTirozziCavity_le,
         ProbabilityTheory.integral_prod_inner_sub_mean_pow_le,
@@ -2273,7 +2284,9 @@ Cauchy--Schwarz in $k$ and $M\le10(N+1)$,
 -\mathbb E\,U(cz)&\le D\Bigl(M+c\sum_{k\le M}\|v_k\|\Bigr)+\frac{(1-t)(r-\bar r)}{4\kappa},\qquad
 \sum_{k\le M}\|v_k\|\le\Bigl(10\sum_{k,i}g_{k,i}^2\Bigr)^{1/2}.
 \end{align*}
-Every term on the right is at most a constant times $B_{\mathrm c}$, which gives (1).
+Every term on the right is at most a constant times $B_{\mathrm c}$, which gives (1). The same proof works for
+$M\le11(N+1)$ and one potential $u_k$ per constraint: if $u_k(x)\ge-A_k-D|x|$, the exponent is
+$K(B_{\mathrm c}+\sum_kA_k)$.
 
 \emph{Step 4 (moments).} Apply Lemma~\ref{lem:sg-tal:st-exp-moment} to $X=\kappa\|\sigma\|^2/2$ and use (1);
 the range $k\le4(N+1)\le4B_{\mathrm c}$ gives (2).
@@ -2437,7 +2450,7 @@ It is an open problem in the book and has no Lean statement.
 \end{remark}
 
 \begin{theorem}[Lemma~3.2.11, first rate]\label{thm:sg-tal:st-lemma-3211}
-  \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le, SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlap_sub_le, MeasureTheory.abs_replicaDiff_le_of_le_mul_sq, MeasureTheory.abs_replicaPairAverage_le_of_le_mul_abs, norm_sub_le_mul_norm_sub_of_norm_deriv_le}
+  \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_selfOverlap_sub_le, SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlap_sub_le, MeasureTheory.integrable_and_abs_integral_pi_comp_injective_mul_le, MeasureTheory.abs_replicaPairAverage_le_of_forall_ne, MeasureTheory.abs_replicaDiff_le_of_le_mul_sq, MeasureTheory.abs_replicaPairAverage_le_of_le_mul_abs, norm_sub_le_mul_norm_sub_of_norm_deriv_le}
   \leanok
   \uses{thm:sg-tal:st-cavity-derivative, lem:sg-tal:st-cavity-moments, thm:sg-tal:st-last-spin-tail,
         thm:sg-tal:st-cavity-overlaps}
@@ -2564,11 +2577,12 @@ values of $r,\bar r$, since the first rate holds under the stated bounds.
 \begin{theorem}[Sharp overlap rate]
 \label{thm:sg-tal:st-sharp-overlap-rate}
   \lean{SpinGlasses.exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_div_of_rsParameters,
-        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_mul_last_pair_sq_le,
+        SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_sq_prod_last_overlap_le,
+        SpinGlasses.exists_hasDerivAt_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_abs_le,
         SpinGlasses.exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_pow_four_le}
   \leanok
   \uses{thm:sg-tal:st-lemma-3211, cor:sg-tal:st-cavity-overlap-fixed-center,
-        cor:sg-tal:st-aux-overlap-fourth, cor:sg-tal:st-aux-last-product,
+        cor:sg-tal:st-aux-overlap-fourth, lem:sg-tal:st-last-product-moments,
         prop:sg-tal:st-last-spin-deriv, lem:sg-tal:st-rs-parameters}
 \talsource{Lemma~3.2.11, Eq.~(3.112)}
 
@@ -2586,7 +2600,7 @@ such that for every $t\in[0,1]$,
 \begin{proof}
   \leanok
   \uses{thm:sg-tal:st-lemma-3211, cor:sg-tal:st-cavity-overlap-fixed-center,
-        cor:sg-tal:st-aux-overlap-fourth, cor:sg-tal:st-aux-last-product,
+        cor:sg-tal:st-aux-overlap-fourth, lem:sg-tal:st-last-product-moments,
         prop:sg-tal:st-last-spin-deriv, lem:sg-tal:st-rs-parameters}
 The cavity state at $t=1$ gives the physical means. For $R=R_{a,b}$ put
 $c=\nu_1(R)$ and $f=R-c$.
@@ -2599,23 +2613,25 @@ moment bound at orders two and four gives
 The fourth-moment transfer gives $\nu_{t,v}(f^4)\le K_5/n^2$ for
 $0\le v\le1$, absorbing the error of order $n^{-4}$. The Lean fourth
 moment lemma gives integrability over the disorder and conditional
-$L^4$ membership in the same estimate. The last-spin
-product bound gives
+$L^4$ membership in the same estimate. By
+Lemma~\ref{lem:sg-tal:st-last-product-moments} and Cauchy--Schwarz, for every
+finite product $g$ of last spins,
 \[
-\nu_{t,v}((f\varepsilon_i\varepsilon_j)^2)\le K_6/n.
+\nu_{t,v}((gf\varepsilon_i\varepsilon_j)^2)\le K_6/n.
 \]
-Projection along the injection of replica labels gives the same bound
-when one extra label is unused. Taking $i=j$ covers the squared last spin.
+The mean $c$ does not depend on the number of the other replicas. Taking $i=j$
+covers the squared last spin.
 
 \emph{Step 2 (Derivative at the RS parameters).} For positive $M$,
 the cancellation estimate of Proposition~\ref{prop:sg-tal:st-last-spin-deriv}
 with the centered observable gives
 \[
-\left|\tfrac{d}{dt}\nu_t(f)\right|
+\left|\tfrac{d}{dt}\nu_t(gf)\right|
 \le K_7\sqrt{K_6/n}\left(2\sqrt{K_2/n}+n^{-1}\right)
 \le K_8/n .
 \]
-The average is continuous on $[0,1]$ and vanishes at $t=1$, so the
+This is used here for $g=1$, and in Theorem~\ref{thm:sg-tal:st-product-overlap}
+for general $g$. The average is continuous on $[0,1]$ and vanishes at $t=1$, so the
 mean value theorem gives $|\nu_t(f)|\le K_8/n$. Integrability and
 normalization give $\nu_t(f)=\nu_t(R)-c$.
 
@@ -3969,7 +3985,8 @@ and $m=q$ otherwise. Then, uniformly for $t\in[0,1]$,
         thm:sg-tal:st-cavity-overlaps}
 Put $n=N+1$ and $F=g(R-m)$.
 
-\emph{Step 1 (Derivative).} The first-order derivative estimate along the cavity
+\emph{Step 1 (Derivative).} This is Step~2 of the proof of
+Theorem~\ref{thm:sg-tal:st-sharp-overlap-rate}. The first-order derivative estimate along the cavity
 path, applied to the observable $F$, bounds $|\partial_t\nu_t(F)|$ by the product
 of two factors. The first controls the second moments of $F$ with two more last
 spins; by Cauchy--Schwarz, Lemma~\ref{lem:sg-tal:st-last-product-moments} and the
