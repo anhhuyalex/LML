@@ -59,7 +59,8 @@ theorem exists_isFixedPt_regularCavity (hJ : 0 < J) (hB : 0 < B) (ha : 0 ≤ a) 
   have h := (concaveOn_artanh_mul_tanh (tanh_nonneg_iff.2 hJ.le)
     (abs_lt.1 (abs_tanh_lt_one _)).2.le).comp_affineMap (AffineMap.lineMap B (B + a))
   have hline (y : ℝ) : AffineMap.lineMap B (B + a) y = B + a * y := by
-    rw [AffineMap.lineMap_apply_module', add_sub_cancel_left, smul_eq_mul, mul_comm, add_comm]
+    simp only [AffineMap.lineMap_apply_module', add_sub_cancel_left, smul_eq_mul]
+    ring
   refine (h.subset (fun y hy => ?_) (convex_Ici 0)).congr fun y _ => by
     simp only [Function.comp_apply, hline]
   rw [mem_preimage, hline]
@@ -199,6 +200,12 @@ theorem hasDerivAt_regularBethe (hJ : 0 < J) (hd : 1 ≤ d) {h : ℝ → ℝ}
     ring
   simp [hstat]
 
+/-- `cosh x (1 + tanh x) = exp x`, in logarithmic form. -/
+private theorem log_cosh_add_log_one_add_tanh (x : ℝ) : log (cosh x) + log (1 + tanh x) = x := by
+  have h : 1 + tanh x = exp x / cosh x := by
+    rw [tanh_eq_sinh_div_cosh, ← cosh_add_sinh, add_div, div_self (cosh_pos x).ne']
+  rw [h, log_div (exp_pos x).ne' (cosh_pos x).ne', log_exp, add_sub_cancel]
+
 /-- **The Bethe free entropy at large field**: along cavity fields `h B ≥ B`,
 `Φ(B, h B) - B → d J / 2`, the energy per vertex of the configuration with all spins up. -/
 theorem tendsto_regularBethe_sub_atTop (hJ : 0 ≤ J) (hd : 0 ≤ d) {h : ℝ → ℝ}
@@ -221,8 +228,9 @@ theorem tendsto_regularBethe_sub_atTop (hJ : 0 ≤ J) (hd : 0 ≤ d) {h : ℝ �
   have hlog : Tendsto (fun x => log (2 * cosh x) - x) atTop (𝓝 0) := by
     have heq (x : ℝ) : log (2 * cosh x) - x = log (1 + exp (-(2 * x))) := by
       have h1 : 2 * cosh x = exp x * (1 + exp (-(2 * x))) := by
-        rw [cosh_eq, mul_add, mul_one, ← exp_add, show x + -(2 * x) = -x by ring]
-        ring
+        have h : exp x * exp (-(2 * x)) = exp (-x) := by rw [← exp_add]; ring_nf
+        rw [cosh_eq]
+        linear_combination -h
       rw [h1, log_mul (exp_pos _).ne' (by positivity), log_exp, add_sub_cancel_left]
     have h2 : Tendsto (fun x : ℝ => 1 + exp (-(2 * x))) atTop (𝓝 1) := by
       simpa using (tendsto_exp_neg_atTop_nhds_zero.comp
@@ -243,9 +251,7 @@ theorem tendsto_regularBethe_sub_atTop (hJ : 0 ≤ J) (hd : 0 ≤ d) {h : ℝ �
     exact (h31.log (by linarith [hmem.1])).const_mul _
   have hlim := ((h1.sub h2).add_const (d / 2 * log (cosh J))).sub h3
   -- `cosh J (1 + tanh J) = exp J`
-  have hexp : log (cosh J) + log (1 + tanh J) = J := by
-    rw [← log_mul (cosh_pos J).ne' (by linarith [hmem.1]), mul_add, mul_one,
-      tanh_eq_sinh_div_cosh, mul_div_cancel₀ _ (cosh_pos J).ne', cosh_add_sinh, log_exp]
+  have hexp := log_cosh_add_log_one_add_tanh J
   have hval : 0 + d * J - d * log (cosh J) + d / 2 * log (cosh J) -
       d / 2 * log (1 + tanh J) = d * J / 2 := by
     linear_combination (-(d / 2)) * hexp

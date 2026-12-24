@@ -590,24 +590,6 @@ theorem abs_integral_sub_integral_le_of_forall_notMem {e : Sym2 V} (he : ¬e.IsD
   exact norm_integral_sub_integral_le_of_ae_eq_off .of_finite .of_finite (measure_lt_top _ _)
     (ae_of_all _ hAB) (ae_of_all _ fun G _ => hC G)
 
-/-- **Comparing two quenched averages** on `G(V, p)` with i.i.d. marks, through a bound on the
-integrands. -/
-theorem abs_integral_integral_sub_le {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω}
-    [IsProbabilityMeasure ρ] {V : Type*} [Finite V] (p : I)
-    {F F' H : SimpleGraph V → (V → Ω) → ℝ} (hF : ∀ G, Measurable (F G))
-    (hF' : ∀ G, Measurable (F' G)) (hH : ∀ G, Measurable (H G)) {C : ℝ}
-    (hFC : ∀ G ω, |F G ω| ≤ C) (hF'C : ∀ G ω, |F' G ω| ≤ C) (hHC : ∀ G ω, |H G ω| ≤ C)
-    [Fintype V] (h : ∀ G ω, |F G ω - F' G ω| ≤ H G ω) :
-    |(∫ G, ∫ ω, F G ω ∂(Measure.pi fun _ => ρ) ∂G(V, p)) -
-        ∫ G, ∫ ω, F' G ω ∂(Measure.pi fun _ => ρ) ∂G(V, p)| ≤
-      ∫ G, ∫ ω, H G ω ∂(Measure.pi fun _ => ρ) ∂G(V, p) := by
-  have hint : ∀ {g : (V → Ω) → ℝ}, Measurable g → (∀ ω, |g ω| ≤ C) →
-      Integrable g (Measure.pi fun _ => ρ) := fun hg hgC =>
-    .of_bound hg.aestronglyMeasurable C (.of_forall hgC)
-  exact norm_integral_sub_integral_le_of_norm_sub_le .of_finite .of_finite .of_finite
-    (.of_forall fun G => norm_integral_sub_integral_le_of_norm_sub_le (hint (hF G) (hFC G))
-      (hint (hF' G) (hF'C G)) (hint (hH G) (hHC G)) (.of_forall (h G)))
-
 end Integral
 
 end SimpleGraph

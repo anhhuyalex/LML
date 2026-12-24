@@ -385,17 +385,6 @@ lemma quad_min_implies_grad_nonneg'
     exact nonneg_of_mul_nonneg_right this ht1
   exact quad_min_implies_grad_nonneg C b h'
 
-lemma quad_min_implies_grad_nonpos'
-    (C b : ℝ) (h : ∀ t : ℝ, -1 ≤ t → t < 0 → t^2 * C + t * b ≥ 0) : b ≤ 0 := by
-  have h_nonneg : -b ≥ 0 := by
-    apply quad_min_implies_grad_nonneg' C (-b)
-    intro u hu1 hu2
-    have h_eval := h (-u) (by linarith) (by linarith)
-    have : (-u)^2 * C + (-u) * b = u^2 * C + u * (-b) := by ring
-    rw [←this]
-    exact h_eval
-  linarith
-
 lemma inner_single [DecidableEq ι] (v : EuclideanSpace ℝ ι) (i : ι) :
     inner ℝ v (euclideanOf (Pi.single i 1)) = v i := by
   dsimp [PiLp.inner_apply, euclideanOf, Equiv.symm_apply_apply]
@@ -820,39 +809,31 @@ lemma psd_matrix_norm_sq_bound {ι : Type*} [Fintype ι] (M : Matrix ι ι ℝ)
     _ ≤ ((∑ i, M i i) + 1) * inner ℝ v (matVec M v) :=
       mul_le_mul_of_nonneg_right (by linarith) (hM_psd.nonneg v)
 
-/-- Helper lemma: Scaled dual path satisfies a parametric LCP. -/
+/-- Division of a solution `(z(μ), w(μ))` of the parametric LCP by `1 + μ λ` gives a solution of the
+LCP with constant term `𝟙 - s r`, where `s = μ / (1 + μ λ)`. -/
 lemma scaled_dual_lcp_eq
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (z w : ℝ → EuclideanSpace ℝ ι)
     (hlambda_nonneg : 0 ≤ lambda)
     (hsol : ∀ μ : ℝ, 0 ≤ μ → isParametricLCP M r lambda μ (z μ) (w μ))
     (μ : ℝ) (hμ : 0 ≤ μ) :
-    let wt := scaledDualPath lambda w μ
-    let zt := (1 / (1 + μ * lambda)) • z μ
-    let s := μ / (1 + μ * lambda)
-    wt = -s • r + ones + matVec M zt ∧
-    Nonnegative wt ∧ Nonnegative zt ∧ inner ℝ wt zt = 0 := by
-  have h_scale : 0 ≤ 1 / (1 + μ * lambda) := div_nonneg (by norm_num) (by nlinarith)
-  rcases hsol μ hμ with ⟨hw_eq, hw_nonneg, hz_nonneg, h_comp⟩
-  rw [show parametricLcpQ r lambda μ = (-μ) • r + (1 + μ * lambda) • ones from by
-    ext i; simp [parametricLcpQ, ones, euclideanOf]; ring] at hw_eq
-  have h_wt_eq : scaledDualPath lambda w μ =
-      -(μ / (1 + μ * lambda)) • r + ones + matVec M ((1 / (1 + μ * lambda)) • z μ) := by
-    dsimp [scaledDualPath]
-    rw [hw_eq]
-    simp [smul_add, add_assoc, matVec_smul_eq, smul_smul, show 1 + μ * lambda ≠ 0 by nlinarith]
-    ring_nf
-  have h_wt_nonneg : Nonnegative (scaledDualPath lambda w μ) := by
-    intro i
-    dsimp [scaledDualPath]
-    exact mul_nonneg h_scale (hw_nonneg i)
-  have h_zt_nonneg : Nonnegative ((1 / (1 + μ * lambda)) • z μ) := by
-    intro i
-    exact mul_nonneg h_scale (hz_nonneg i)
-  have h_comp_scaled : inner ℝ (scaledDualPath lambda w μ) ((1 / (1 + μ * lambda)) • z μ) = 0 := by
-    dsimp [scaledDualPath]
-    simp [inner_smul_right, inner_smul_left, h_comp]
-  exact ⟨h_wt_eq, h_wt_nonneg, h_zt_nonneg, h_comp_scaled⟩
+    scaledDualPath lambda w μ =
+        -(μ / (1 + μ * lambda)) • r + ones + matVec M ((1 / (1 + μ * lambda)) • z μ) ∧
+      Nonnegative (scaledDualPath lambda w μ) ∧
+      Nonnegative ((1 / (1 + μ * lambda)) • z μ) ∧
+      inner ℝ (scaledDualPath lambda w μ) ((1 / (1 + μ * lambda)) • z μ) = 0 := by
+  obtain ⟨hw_eq, hw_nonneg, hz_nonneg, h_comp⟩ := hsol μ hμ
+  have hpos : 0 < 1 + μ * lambda := by positivity
+  have hscale : 0 ≤ 1 / (1 + μ * lambda) := by positivity
+  refine ⟨?_, fun i => mul_nonneg hscale (hw_nonneg i), fun i => mul_nonneg hscale (hz_nonneg i),
+    ?_⟩
+  · have hq : parametricLcpQ r lambda μ = (-μ) • r + (1 + μ * lambda) • ones := by
+      ext i
+      simp only [parametricLcpQ, ones, euclideanOf, WithLp.equiv_symm_apply, PiLp.add_apply,
+        PiLp.smul_apply, smul_eq_mul, mul_one, add_assoc]
+    simp only [scaledDualPath, hw_eq, hq, smul_add, smul_smul, matVec_smul_eq]
+    rw [one_div_mul_cancel hpos.ne', one_smul, one_div_mul_eq_div, neg_div]
+  · simp only [scaledDualPath, real_inner_smul_left, real_inner_smul_right, h_comp, mul_zero]
 
 /-- The difference of two solutions of the scaled dual equation. -/
 private lemma sub_eq_of_scaled_eq {M : Matrix ι ι ℝ} {r v₁ v₂ x₁ x₂ : EuclideanSpace ℝ ι}
@@ -1048,13 +1029,10 @@ theorem lcp_eq_iff_of_small_mu
     exact isLCP_zero_of_forall_pos M (lcpQ r lambda μ)
       (fun i => lcpQ_pos r lambda μ hμ.ne.symm hμ_nonneg hμN_lt_one i)
 
-/-- Helper lemma: Bound for |s(μ) - s(ν)| -/
+/-- The rescaling `μ ↦ μ / (1 + μ λ)` of `[0, ∞)` is `1`-Lipschitz. -/
 lemma scaled_dual_lcp_s_diff_bound (lambda : ℝ) (hlambda_nonneg : 0 ≤ lambda)
     {μ ν : ℝ} (hμ_nonneg : 0 ≤ μ) (hν_nonneg : 0 ≤ ν) :
-    let s := fun μ => μ / (1 + μ * lambda)
-    |s μ - s ν| ≤ |μ - ν| := by
-  intro s
-  dsimp [s]
+    |μ / (1 + μ * lambda) - ν / (1 + ν * lambda)| ≤ |μ - ν| := by
   have h_denom_ge_one : 1 ≤ (1 + μ * lambda) * (1 + ν * lambda) := by
     have h1 : 1 ≤ 1 + μ * lambda := by nlinarith
     have h2 : 1 ≤ 1 + ν * lambda := by nlinarith

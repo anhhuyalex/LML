@@ -279,17 +279,20 @@ theorem norm_replica_groups_le
     (A : R → R → E) (B C : R → E) (D : E) {a b c d : ℝ}
     (ha0 : 0 ≤ a) (hA : ∀ i j, i ≠ j → ‖A i j‖ ≤ a)
     (hB : ∀ i, ‖B i‖ ≤ b) (hC : ∀ i, ‖C i‖ ≤ c) (hD : ‖D‖ ≤ d) :
-    let n : ℝ := Fintype.card R
-    ‖(∑ i, ∑ j ∈ univ.erase i, A i j) - n • ∑ i, B i - n • ∑ i, C i +
-        (n * (n + 1)) • D‖ ≤ n ^ 2 * a + n ^ 2 * b + n ^ 2 * c + n * (n + 1) * d := by
-  intro n
-  have hinner : ∑ i : R, ∑ _j ∈ univ.erase i, a ≤ n ^ 2 * a := by
-    refine (sum_le_card_nsmul _ _ (n * a) fun i _ => ?_).trans_eq (by simp [n, sq, mul_assoc])
+    ‖(∑ i, ∑ j ∈ univ.erase i, A i j) - (Fintype.card R : ℝ) • ∑ i, B i -
+        (Fintype.card R : ℝ) • ∑ i, C i +
+        ((Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1)) • D‖ ≤
+      (Fintype.card R : ℝ) ^ 2 * a + (Fintype.card R : ℝ) ^ 2 * b +
+        (Fintype.card R : ℝ) ^ 2 * c + (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) * d := by
+  have hinner : ∑ i : R, ∑ _j ∈ univ.erase i, a ≤ (Fintype.card R : ℝ) ^ 2 * a := by
+    refine (sum_le_card_nsmul _ _ ((Fintype.card R : ℝ) * a) fun i _ => ?_).trans_eq
+      (by simp [sq, mul_assoc])
     rw [sum_const, nsmul_eq_mul]
     exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_univ _)) ha0
   refine (norm_replica_groups_le_sum (a := fun _ _ => a) (b := fun _ => b) (c := fun _ => c)
     hA hB hC hD).trans ?_
-  have hconst (x : ℝ) : ∑ _i : R, x = n * x := by rw [sum_const, card_univ, nsmul_eq_mul]
+  have hconst (x : ℝ) : ∑ _i : R, x = Fintype.card R * x := by
+    rw [sum_const, card_univ, nsmul_eq_mul]
   rw [hconst, hconst]
   linear_combination hinner
 
@@ -301,9 +304,11 @@ theorem abs_replica_groups_le
     (A : R → R → ℝ) (B C : R → ℝ) (D : ℝ) {a b c d : ℝ}
     (ha0 : 0 ≤ a) (hA : ∀ i j, i ≠ j → |A i j| ≤ a)
     (hB : ∀ i, |B i| ≤ b) (hC : ∀ i, |C i| ≤ c) (hD : |D| ≤ d) :
-    let n : ℝ := Fintype.card R
-    |(∑ i, ∑ j ∈ univ.erase i, A i j) - n * ∑ i, B i - n * ∑ i, C i +
-        n * (n + 1) * D| ≤ n ^ 2 * a + n ^ 2 * b + n ^ 2 * c + n * (n + 1) * d := by
+    |(∑ i, ∑ j ∈ univ.erase i, A i j) - (Fintype.card R : ℝ) * ∑ i, B i -
+        (Fintype.card R : ℝ) * ∑ i, C i +
+        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) * D| ≤
+      (Fintype.card R : ℝ) ^ 2 * a + (Fintype.card R : ℝ) ^ 2 * b +
+        (Fintype.card R : ℝ) ^ 2 * c + (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) * d := by
   simpa only [Real.norm_eq_abs, smul_eq_mul] using norm_replica_groups_le A B C D ha0 hA hB hC hD
 
 end Finset

@@ -23,8 +23,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 * `deriv_locally_constant_of_eventually_affine`: a function that is affine near `x` has locally
   constant derivative near `x`.
 
-These were used for the lasso path analysis (`Optimization/Lasso/Bounds/Delta.lean`), but nothing
-here depends on the lasso model.
+These were used for the lasso path analysis (`Optimization/Lasso/Bounds/`), but nothing here
+depends on the lasso model.
 -/
 
 @[expose] public section

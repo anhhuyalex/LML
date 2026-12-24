@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsAverageMeasurability
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset

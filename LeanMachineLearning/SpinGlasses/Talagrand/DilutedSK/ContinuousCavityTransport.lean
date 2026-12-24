@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesTermsDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesCountsMixture
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCavityTransport
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPiSumEdist
@@ -176,7 +176,8 @@ theorem map_fieldAt_clip_counts_eq (hθm : Measurable (Function.uncurry θ))
   have hfa := measurable_fieldAt_clip η hθm hθ (T := T)
   have hmeas : ∀ ℓ : L, Measurable fun rr : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>
       fieldAt[η, θ, q, r ℓ, rr.1, fun i => clipDensity η (rr.2 i)] := fun ℓ =>
-    hfa.comp (measurable_const.prodMk measurable_id)
+    hfa.comp (f := fun rr : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) => (r ℓ, rr))
+      (measurable_const.prodMk measurable_id)
   have h := Measure.pi_map_pi (μ := fun _ : L =>
     (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ))
     (f := fun ℓ => fun rr : (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η) =>

@@ -87,7 +87,7 @@ theorem exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_le
   have hinj {S : Type u} : Function.Injective fun i : S => (some (some i) : Option (Option S)) :=
     (Option.some_injective (Option S)).comp (Option.some_injective S)
   have hWeighted := mul_abs_iteratedDeriv_two_integral_integral_pi_tilted_prod_gaussianReal_sqrt_le
-    (volume : Measure (ℝ^(N + 1))) cavLaw[N, M, r] hκ (fun _ => by positivity)
+    volume cavLaw[N, M, r] X Y (Real.sqrt (A * (ρ - q))) hκ (fun _ => by positivity)
     (integrable_cavity_confinement_pow κ h r hrr (fun _ => u) ((abs_nonneg _).trans (hDu 0)))
     (measurable_cavity_exponent (fun _ => hu.continuous.measurable) t)
     (fun d σ =>
@@ -95,7 +95,7 @@ theorem exists_mul_abs_iteratedDeriv_two_shcherbinaTirozziAuxCavity_le
     (fun d _ hσ =>
       le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one κ h d.1 hrr ht₀ ht₁ (fun _ => hu)
       (fun _ => hDu) d.2.1 d.2.2 hσ)
-    X Y hXm hXb hOrth (Real.sqrt (A * (ρ - q))) (fun x => (hW x).1) (fun x => (hW x).2)
+    hXm hXb hOrth (fun x => (hW x).1) (fun x => (hW x).2)
     hWd hB hQb d hd hf hfb hw₀ (s := 1 - A) (B_cov := A ^ 2 * B_cov) (sub_nonneg.2 hA₁.le)
     (fun e he x => by
       rw [hW_def]

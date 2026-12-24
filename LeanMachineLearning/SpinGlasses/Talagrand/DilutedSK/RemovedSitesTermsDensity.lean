@@ -73,8 +73,8 @@ theorem exists_removedSitesDensity_eq_termsDensityField (hθm : Measurable (Func
           Fin (glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) I.val).1) →
           Equiv.Perm (Fin (q + 1))),
       Function.Injective β ∧ (∀ j ℓ, lab j = ℓ ↔ ℓ.val ∈ j.1.val.val) ∧
-      ∀ (e : Equiv.Perm (Fin (q + 1)) → T → T) (_ : ∀ ψ t s, θ (e ψ t) s = θ t (s ∘ ψ))
-        (τ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T)
+      ∀ e : Equiv.Perm (Fin (q + 1)) → T → T, (∀ ψ t s, θ (e ψ t) s = θ t (s ∘ ψ)) →
+        ∀ (τ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} × ℕ → T)
         (Y : {j // j ∉ A} → Lp ℝ 1 η) (ℓ : {j // ¬ j ∉ A}),
         removedSitesDensity (q + 1) θ η A d (fun I => (n I, fun a => τ (I, a))) Y ℓ =
           termsDensityField η θ (F := {j // lab j = ℓ})
@@ -112,7 +112,7 @@ theorem exists_removedSitesDensity_eq_termsDensityField (hθm : Measurable (Func
           (j, k)) y)) := by
     funext ρ y
     simp only [labelledSiteWeight]
-    congr 1
+    refine congrArg exp ?_
     rw [Finset.sum_subtype (univ.filter (lab · = ℓ)) (p := fun j => lab j = ℓ)
       (f := fun j => θ ((glueDisorder (q + 1) A (fun _ => d) ω₁ j.1.val).2 j.2)
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => α) (· ∉ A)).symm

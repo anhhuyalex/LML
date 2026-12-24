@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinRecursion
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricInduction
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
 
 /-!
 # The cost bound of Theorem 6.6.8, conditional on the analogue of Proposition 6.4.6

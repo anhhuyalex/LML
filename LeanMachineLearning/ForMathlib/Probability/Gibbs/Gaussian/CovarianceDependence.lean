@@ -242,7 +242,7 @@ theorem concaveOn_integral_log_sum_exp_sub_of_covariance (hC : C.PosSemidef)
     rw [hD, hD]
     refine (abs_integral_pi_count_tilted_sub_le_of_covariance (hZ s) (hZ t) (hZ0 s) (hZ0 t)
       (δ := |t ^ 2 - s ^ 2| * κ) (fun a b => ?_) h hΦ).trans_eq ?_
-    · rw [hZc, hZc, add_sub_add_left_eq_sub, ← sub_mul, abs_mul]
+    · simp only [hZc, add_sub_add_left_eq_sub, ← sub_mul, abs_mul]
       exact mul_le_mul_of_nonneg_left (hκ a b) (abs_nonneg _)
     · simp only [Fintype.card_fin]
       push_cast
@@ -495,8 +495,8 @@ theorem tendsto_mul_integral_covariance_sub_deriv {ι : Type*} {l : Filter ι} {
     have h := integral_pi_count_tilted_eq_of_covariance (X := fun a ω => H i ω a) hH
       (hasGaussianLaw_ofLp_multivariateGaussian (D i + (t ^ 2 * n i) • C i)) hH0
       (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) (fun a b => by
-        rw [integral_mul_eval_multivariateGaussian ((hD i).add ((hC i).smul (by positivity))),
-          hHc, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]) (fun _ => 0)
+        rw [integral_mul_eval_multivariateGaussian ((hD i).add ((hC i).smul (by positivity)))]
+        simp only [hHc, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]) (fun _ => 0)
       fun σ : Fin 2 → α i => C i (σ 0) (σ 0) - C i (σ 0) (σ 1)
     simp only [add_zero] at h
     simp only [Matrix.smul_apply, smul_eq_mul, ← mul_sub, integral_const_mul, h]

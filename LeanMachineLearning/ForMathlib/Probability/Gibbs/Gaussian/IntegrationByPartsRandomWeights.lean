@@ -174,8 +174,8 @@ theorem lintegral_gibbs_mul_abs_le {Ω α : Type*} [MeasurableSpace Ω] {μ : Me
     refine le_trans (le_of_eq (lintegral_congr fun ω => ?_)) h
     rw [Real.eNorm_eq_ofReal (by positivity)]
   have hsum : ∑' a, ENNReal.ofReal (G a / ∑' b, G b) ≤ 1 := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun a => div_nonneg (hG a) (tsum_nonneg hG))
-      (hGs.div_const _), tsum_div_const]
+    rw [← ENNReal.ofReal_tsum_of_nonneg (f := fun a => G a / ∑' b, G b)
+      (fun a => div_nonneg (hG a) (tsum_nonneg hG)) (hGs.div_const _), tsum_div_const]
     exact ENNReal.ofReal_le_one.2 (div_self_le_one _)
   have hone : ∀ {q C : ℝ≥0∞}, q ≤ 1 → q * C ≤ C := fun h => mul_le_of_le_one_left' h
   refine (lintegral_mono_ae ?_).trans <| (lintegral_tsum_const_mul_le _

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Cavity
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSwap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 

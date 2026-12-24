@@ -44,10 +44,9 @@ noncomputable def euclideanToPiEquiv : EuclideanSpace ℝ ι ≃L[ℝ] (ι → �
 
 omit [Fintype ι] in
 /-- Coordinate projection `x ↦ x i` is continuous on `EuclideanSpace ℝ ι`. -/
-lemma continuous_euclidean_apply [Finite ι] (i : ι) :
-    Continuous (fun x : EuclideanSpace ℝ ι => x i) := by
-  have : Fintype ι := Fintype.ofFinite ι
-  exact (continuous_apply i).comp euclideanToPiEquiv.continuous
+lemma continuous_euclidean_apply (i : ι) :
+    Continuous (fun x : EuclideanSpace ℝ ι => x i) :=
+  PiLp.continuous_apply 2 (fun _ : ι => ℝ) i
 
 /--
 Unfold an inner product against an `euclideanOf`-built vector into a coordinate sum. This is
@@ -87,15 +86,12 @@ noncomputable def hadamard (x y : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι
 noncomputable def coordinateSquare (x : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
   euclideanOf (fun i => x i * x i)
 
-set_option linter.unusedFintypeInType false in
+omit [Fintype ι] in
 /-- `coordinateSquare` is continuous. -/
 lemma continuous_coordinateSquare :
-    Continuous (coordinateSquare : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) := by
-  have h_sq : Continuous (fun (x : EuclideanSpace ℝ ι) (i : ι) => x i * x i) :=
-    continuous_pi fun i =>
-      Continuous.mul (PiLp.continuous_apply (p := 2) (β := fun _ : ι => ℝ) i)
-        (PiLp.continuous_apply (p := 2) (β := fun _ : ι => ℝ) i)
-  exact euclideanToPiEquiv.symm.continuous.comp h_sq
+    Continuous (coordinateSquare : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) :=
+  (PiLp.continuous_toLp 2 (fun _ : ι => ℝ)).comp <| continuous_pi fun i =>
+    (continuous_euclidean_apply i).mul (continuous_euclidean_apply i)
 
 omit [Fintype ι] in
 /-- `hadamard` is commutative. -/

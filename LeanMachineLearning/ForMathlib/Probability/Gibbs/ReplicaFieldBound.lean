@@ -273,6 +273,50 @@ private theorem abs_fieldCross_two_fresh_le {A D κ a c w v₁ v₀ u : ℝ} (hw
     hv₀ hu
   rwa [zero_add] at h
 
+/-- The number of ordered pairs of two different replicas. -/
+private theorem cast_card_sigma_erase (R : Type*) [Fintype R] [DecidableEq R] :
+    ((#(univ.sigma fun r : R => univ.erase r) : ℕ) : ℝ) =
+      Fintype.card R * ((Fintype.card R : ℝ) - 1) := by
+  have h (r : R) : ((#(univ.erase r) : ℕ) : ℝ) = (Fintype.card R : ℝ) - 1 := by
+    rw [Finset.card_erase_of_mem (Finset.mem_univ r), Finset.card_univ,
+      Nat.cast_pred (Fintype.card_pos_iff.2 ⟨r⟩)]
+  simp only [Finset.card_sigma, Nat.cast_sum, h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+/-- The pointwise bound on the integrand of `fieldCrossTerm`: the terms with zero, one and two
+fresh replicas, for factors `x`, `y`, `z` at most `A a`, speeds `v` at most `D` and a kernel `u`
+at most `κ c`. -/
+private theorem abs_fieldCross_sum_le {R : Type*} [Fintype R] [DecidableEq R] {A D κ a n x : ℝ}
+    {y : R → ℝ} {z : R → R → ℝ} {v : Option (Option R) → ℝ}
+    {u c : Option (Option R) → Option (Option R) → ℝ} (hn : 0 ≤ n) (hx : |x| ≤ A * a)
+    (hy : ∀ r, |y r| ≤ A * a) (hz : ∀ r r', |z r r'| ≤ A * a) (hv : ∀ i, |v i| ≤ D)
+    (hu : ∀ i j, |u i j| ≤ κ * c i j) :
+    |(∑ r, ∑ r' ∈ univ.erase r, (z r r' + y r' * v (some (some r)) + y r * v (some (some r')) +
+          x * v (some (some r)) * v (some (some r'))) * u (some (some r')) (some (some r))) +
+        (∑ r, (y r + x * v (some (some r))) * v (some none) *
+          (u (some none) (some (some r)) - n * u (some (some r)) (some none))) -
+        (n + 1) * (∑ r, (y r + x * v (some (some r))) * v none * u none (some (some r))) +
+        n * (n + 1) * (x * v (some none) * v none * u none (some none))| ≤
+      (∑ r, ∑ r' ∈ univ.erase r,
+          A * (1 + D) ^ 2 * κ * (a * c (some (some r')) (some (some r)))) +
+        ((∑ r, A * (1 + D) ^ 2 * κ * (a * c (some none) (some (some r)))) +
+          ∑ r, A * (1 + D) ^ 2 * κ * n * (a * c (some (some r)) (some none))) +
+        (∑ r, A * (1 + D) ^ 2 * κ * (n + 1) * (a * c none (some (some r)))) +
+        A * (1 + D) ^ 2 * κ * (n * (n + 1)) * (a * c none (some none)) := by
+  refine (abs_add_le _ _).trans (add_le_add ((abs_sub _ _).trans (add_le_add
+    ((abs_add_le _ _).trans (add_le_add ?_ ?_)) ?_)) ?_)
+  · exact Finset.abs_sum_le_sum_of_abs_le _ fun r _ => Finset.abs_sum_le_sum_of_abs_le _
+      fun r' _ => abs_fieldCross_pair_le (hz r r') (hy r') (hy r) hx (hv _) (hv _) (hu _ _)
+  · exact (Finset.abs_sum_le_sum_of_abs_le _ fun r _ => abs_fieldCross_fresh_sub_le hn (hy r) hx
+      (hv _) (hv _) (hu _ _) (hu _ _)).trans_eq Finset.sum_add_distrib
+  · rw [abs_mul, abs_of_nonneg (by positivity)]
+    refine (mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_of_abs_le _ fun r _ =>
+      abs_fieldCross_fresh_le (hy r) hx (hv _) (hv _) (hu _ _)) (by positivity)).trans_eq ?_
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun r _ => by ring
+  · rw [abs_mul, abs_of_nonneg (by positivity)]
+    exact (mul_le_mul_of_nonneg_left (abs_fieldCross_two_fresh_le hx (hv _) (hv _) (hu _ _))
+      (by positivity)).trans_eq (by ring)
+
 /-- **Hölder bound for the cross-replica field term.** Let the observable `F`, its field partials
 `F' r` and second partials `F'' r r'` be dominated by `A |f|` for a bounded observable `f`
 (which may depend on the environment), let the
@@ -326,50 +370,19 @@ theorem abs_integral_fieldCrossTerm_tilted_le {α Ω R : Type*} [MeasurableSpace
     · simpa [i, j, ss, s] using hx
     all_goals simp [i, j, ss, sn]
   have hsum : ∑ x ∈ s, w x = 2 * n * (2 * n + 1) * K := by
-    have hc : ((#(univ.sigma fun r : R => univ.erase r) : ℕ) : ℝ) = n * (n - 1) := by
-      have he (r : R) : ((#(univ.erase r) : ℕ) : ℝ) = n - 1 := by
-        rw [Finset.card_erase_of_mem (Finset.mem_univ r),
-          Nat.cast_sub (Finset.card_pos.2 ⟨r, Finset.mem_univ r⟩), Finset.card_univ, ← hn,
-          Nat.cast_one]
-      rw [Finset.card_sigma, Nat.cast_sum]
-      simp only [he, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← hn]
     simp only [s, w, Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr, Finset.sum_const,
-      Finset.card_univ, Fintype.card_unit, nsmul_eq_mul, hc, ← hn, Nat.cast_one]
+      Finset.card_univ, Fintype.card_unit, nsmul_eq_mul, cast_card_sigma_erase, ← hn, Nat.cast_one]
     ring
   simp only [fieldCrossTerm]
-  rw [← hn, ← hsum]
+  rw [← hsum]
   refine abs_integral_integral_pi_tilted_le_of_pairs hE (e := ss)
     ((Option.some_injective _).comp (Option.some_injective R)) hf hfb hd hd0 hdL hε hpq s hw hij
     fun ω τ => ?_
-  simp only [s, w, i, j, Finset.sum_disjSum, Finset.sum_sigma, Sum.elim_inl, Sum.elim_inr,
-    Finset.univ_unique, Finset.sum_singleton]
-  have h1 := (Finset.abs_sum_le_sum_abs _ (univ : Finset R)).trans (Finset.sum_le_sum fun r _ =>
-    (Finset.abs_sum_le_sum_abs _ (univ.erase r)).trans (Finset.sum_le_sum fun r' _ =>
-      hK ▸ abs_fieldCross_pair_le (hF'' ω r r' fun j => τ (ss j)) (hF' ω r' fun j => τ (ss j))
-        (hF' ω r fun j => τ (ss j)) (hF ω fun j => τ (ss j)) (hv₁ ω (τ (ss r)))
-        (hv₁ ω (τ (ss r'))) (hU ω (τ (ss r')) (τ (ss r)))))
-  have h2 := (Finset.abs_sum_le_sum_abs _ (univ : Finset R)).trans ((Finset.sum_le_sum fun r _ =>
-    hK ▸ abs_fieldCross_fresh_sub_le hn0 (hF' ω r fun j => τ (ss j)) (hF ω fun j => τ (ss j))
-      (hv₁ ω (τ (ss r))) (hv₁ ω (τ sn)) (hU ω (τ sn) (τ (ss r)))
-      (hU ω (τ (ss r)) (τ sn))).trans_eq Finset.sum_add_distrib)
-  have h3 : |(n + 1) * ∑ r, (F' ω r (fun j => τ (ss j)) + F ω (fun j => τ (ss j)) *
-      v₁ ω (τ (ss r))) * v₁ ω (τ none) * U ω (τ none) (τ (ss r))| ≤
-      ∑ r, K * (n + 1) * (|f ω fun j => τ (ss j)| * (d (τ none) (τ (ss r)) + ε)) := by
-    rw [abs_mul, abs_of_nonneg (by positivity)]
-    refine (mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) (by positivity)).trans ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun r _ => ?_
-    exact (mul_le_mul_of_nonneg_left (hK ▸ abs_fieldCross_fresh_le (hF' ω r fun j => τ (ss j))
-      (hF ω fun j => τ (ss j)) (hv₁ ω (τ (ss r))) (hv₁ ω (τ none))
-      (hU ω (τ none) (τ (ss r)))) (by positivity)).trans_eq (by ring)
-  have h4 : |n * (n + 1) * (F ω (fun j => τ (ss j)) * v₁ ω (τ sn) * v₁ ω (τ none) *
-      U ω (τ none) (τ sn))| ≤
-      K * (n * (n + 1)) * (|f ω fun j => τ (ss j)| * (d (τ none) (τ sn) + ε)) := by
-    rw [abs_mul, abs_of_nonneg (by positivity)]
-    exact (mul_le_mul_of_nonneg_left (hK ▸ abs_fieldCross_two_fresh_le (hF ω fun j => τ (ss j))
-      (hv₁ ω (τ sn)) (hv₁ ω (τ none)) (hU ω (τ none) (τ sn))) (by positivity)).trans_eq
-      (by ring)
-  exact ((abs_add_le _ _).trans (add_le_add ((abs_sub _ _).trans (add_le_add
-    ((abs_add_le _ _).trans (add_le_add h1 h2)) h3)) h4)).trans_eq (by ring)
+  refine (abs_fieldCross_sum_le (v := fun i => v₁ ω (τ i)) (u := fun i j => U ω (τ i) (τ j))
+    (c := fun i j => d (τ i) (τ j) + ε) (Nat.cast_nonneg _) (hF ω _) (fun r => hF' ω r _)
+    (fun r r' => hF'' ω r r' _) (fun i => hv₁ ω _) fun i j => hU ω _ _).trans_eq ?_
+  simp only [s, w, i, j, ss, sn, Finset.sum_disjSum, Finset.sum_sigma, Sum.elim_inl, Sum.elim_inr,
+    Finset.univ_unique, Finset.sum_singleton, ← hn, ← hK]
+  ring
 
 end MeasureTheory

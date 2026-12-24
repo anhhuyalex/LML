@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensityApproximation
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSiteRates
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSubtype

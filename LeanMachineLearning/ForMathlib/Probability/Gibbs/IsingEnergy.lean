@@ -26,7 +26,8 @@ the energy well defined without a symmetry hypothesis.
 * `SimpleGraph.abs_integral_tilted_isingEnergy_le`: **Ginibre's comparison** for the Ising model:
   every correlation function is bounded in absolute value by the one of a ferromagnet with larger
   fields, larger couplings and more edges.
-* `SimpleGraph.integral_tilted_isingEnergy_mul_integral_le`: Griffiths' second inequality;
+* `SimpleGraph.integral_tilted_isingEnergy_mul_integral_le`: Griffiths' second inequality, and
+  `SimpleGraph.integral_spin_mul_integral_spin_le` for two spins;
 * `SimpleGraph.integral_tilted_isingEnergy_mul_le`: in a ferromagnet, the rest of the graph acts
   on a set of spins at most like raised boundary fields.
 -/
@@ -116,6 +117,15 @@ theorem integral_tilted_isingEnergy_mul_integral_le {h : V → ℝ} {J : Sym2 V 
   · simp only [Sum.elim_inr, mem_edgeFinset]
     split_ifs with he
     exacts [hJ e he, le_rfl]
+
+/-- Griffiths' second inequality for two spins: their covariance is nonnegative. -/
+theorem integral_spin_mul_integral_spin_le {h : V → ℝ} {J : Sym2 V → ℝ} (hh : ∀ v, 0 ≤ h v)
+    (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (a b : V) :
+    (∫ x, ((x a : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J)) *
+        ∫ x, ((x b : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J) ≤
+      ∫ x, ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J) :=
+  G.integral_tilted_isingEnergy_mul_integral_le hh hJ (Pi.evalMonoidHom (fun _ => ℤˣ) a)
+    (Pi.evalMonoidHom (fun _ => ℤˣ) b)
 
 /-- With one coupling `J` on all edges, the energy is linear in `J`. -/
 theorem isingEnergy_const (h : V → ℝ) (J : ℝ) (x : V → ℤˣ) :
@@ -235,23 +245,34 @@ private theorem isingEnergy_eq_inside_add_outside [DecidableEq V] [DecidableRel 
       ∑ e ∈ G.edgeFinset with e ∈ S.sym2, J e * (e.map fun v => (x v : ℝ)).mul := by
     rw [sum_filter]
     exact sum_congr rfl fun e _ => by simp only [ite_mul, zero_mul]
-  rw [isingEnergy_apply, isingEnergy_apply, hedge, hin, hfield,
-    G.sum_edgeFinset_eq_inside_add_crossing_add_outside S]
+  simp only [isingEnergy_apply]
+  rw [hedge, hin, hfield, G.sum_edgeFinset_eq_inside_add_crossing_add_outside S]
   simp only [Sym2.map_mk, Sym2.mul_mk]
   ring
 
 /-- In a ferromagnet, whatever the spins `z` outside `S`, the fields they create are dominated by
-the plus boundary condition, so that the correlations inside `S` are too. -/
-private theorem integral_tilted_isingEnergy_boundary_le [DecidableEq V] [DecidableRel G.Adj]
+the plus boundary condition, so that the correlations inside `S` are too. The bound is stated for
+the unnormalized sums. -/
+private theorem sum_sub_mul_exp_isingEnergy_boundary_nonpos [DecidableEq V] [DecidableRel G.Adj]
     (S : Finset V) {h : V → ℝ} {J : Sym2 V → ℝ} (hh : ∀ v, 0 ≤ h v)
     (hJ : ∀ e ∈ G.edgeSet, 0 ≤ J e) (ψ : (V → ℤˣ) →* ℤˣ) (z : V → ℤˣ) :
-    ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy
+    ∑ x, (((ψ x : ℤ) : ℝ) - ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy
+        (fun i => if i ∈ S then h i + ∑ k ∈ G.neighborFinset i with k ∉ S, J s(i, k) else 0)
+        (fun e => if e ∈ S.sym2 then J e else 0))) * exp (G.isingEnergy
         (fun i => if i ∈ S then
           h i + ∑ k ∈ G.neighborFinset i with k ∉ S, J s(i, k) * (z k : ℝ) else 0)
-        (fun e => if e ∈ S.sym2 then J e else 0)) ≤
-      ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy
-        (fun i => if i ∈ S then h i + ∑ k ∈ G.neighborFinset i with k ∉ S, J s(i, k) else 0)
-        (fun e => if e ∈ S.sym2 then J e else 0)) := by
+        (fun e => if e ∈ S.sym2 then J e else 0) x) ≤ 0 := by
+  set M := ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy
+    (fun i => if i ∈ S then h i + ∑ k ∈ G.neighborFinset i with k ∉ S, J s(i, k) else 0)
+    (fun e => if e ∈ S.sym2 then J e else 0))
+  set E := G.isingEnergy (fun i => if i ∈ S then
+    h i + ∑ k ∈ G.neighborFinset i with k ∉ S, J s(i, k) * (z k : ℝ) else 0)
+    (fun e => if e ∈ S.sym2 then J e else 0)
+  suffices hle : ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted E ≤ M by
+    have h' := mul_le_mul_of_nonneg_left hle (sum_nonneg (s := univ) fun x _ => (exp_pos (E x)).le)
+    rw [mul_integral_count_tilted, sum_mul] at h'
+    simpa only [sub_mul, sum_sub_distrib, sub_nonpos, mul_comm (((ψ _ : ℤˣ) : ℤ) : ℝ),
+      mul_comm M] using h'
   refine (le_abs_self _).trans (abs_integral_tilted_isingEnergy_le le_rfl (fun i => ?_)
     (fun e he => ?_) (fun e he => ?_) ψ)
   · split_ifs with hi
@@ -265,6 +286,20 @@ private theorem integral_tilted_isingEnergy_boundary_le [DecidableEq V] [Decidab
     exacts [hJ e he, le_rfl]
   · split_ifs
     exacts [(abs_of_nonneg (hJ e he)).le, abs_zero.le]
+
+/-- An energy with fields and couplings inside `S` only does not depend on the spins outside. -/
+private theorem isingEnergy_congr_of_forall_mem (S : Finset V) {h : V → ℝ}
+    {J : Sym2 V → ℝ} (hh : ∀ i ∉ S, h i = 0) (hJ : ∀ e ∉ S.sym2, J e = 0) {x y : V → ℤˣ}
+    (hxy : ∀ i ∈ S, x i = y i) : G.isingEnergy h J x = G.isingEnergy h J y := by
+  refine congrArg₂ (· + ·) (sum_congr rfl fun i _ => ?_) (sum_congr rfl fun e _ => ?_)
+  · by_cases hi : i ∈ S
+    · rw [hxy i hi]
+    · rw [hh i hi, zero_mul, zero_mul]
+  · by_cases he : e ∈ S.sym2
+    · have : e.map (fun v => (x v : ℝ)) = e.map fun v => (y v : ℝ) :=
+        Sym2.map_congr rfl fun a ha => by rw [hxy a (mem_sym2_iff.1 he a ha)]
+      rw [this]
+    · rw [hJ e he, zero_mul, zero_mul]
 
 /-- **Boundary fields bound the influence of the rest of the graph.** In a ferromagnet, let `ψ` be
 a correlation function of the spins in `S`, and `φ ≥ 0` a function of the spins outside `S`. Then
@@ -301,27 +336,14 @@ theorem integral_tilted_isingEnergy_mul_le [DecidableEq V] [DecidableRel G.Adj] 
     have : e.map (fun v => (x v : ℝ)) = e.map fun v => (y v : ℝ) :=
       Sym2.map_congr rfl fun a ha => by rw [hxy a ((mem_filter.1 he).2 a ha)]
     rw [this]
-  have hin : ∀ (z x y : V → ℤˣ), (∀ i ∈ S, x i = y i) →
-      G.isingEnergy (hz z) JS x = G.isingEnergy (hz z) JS y := fun z x y hxy => by
-    refine congrArg₂ (· + ·) (sum_congr rfl fun i _ => ?_) (sum_congr rfl fun e _ => ?_)
-    · by_cases hi : i ∈ S
-      · rw [hxy i hi]
-      · simp [hhz, hi]
-    · by_cases he : e ∈ S.sym2
-      · have : e.map (fun v => (x v : ℝ)) = e.map fun v => (y v : ℝ) :=
-          Sym2.map_congr rfl fun a ha => by rw [hxy a (mem_sym2_iff.1 he a ha)]
-        rw [this]
-      · simp only [hJS, ite_eq_right he, zero_mul]
+  have hin (z x y : V → ℤˣ) (hxy : ∀ i ∈ S, x i = y i) :
+      G.isingEnergy (hz z) JS x = G.isingEnergy (hz z) JS y :=
+    G.isingEnergy_congr_of_forall_mem S (fun i hi => ite_eq_right hi) (fun e he => ite_eq_right he)
+      hxy
   -- the inner model is dominated by the one with plus boundary conditions
-  have hinner : ∀ z, ∑ x, (((ψ x : ℤ) : ℝ) - M) * exp (G.isingEnergy (hz z) JS x) ≤ 0 := by
-    intro z
-    have hle : ∫ x, ((ψ x : ℤ) : ℝ) ∂Measure.count.tilted (G.isingEnergy (hz z) JS) ≤ M :=
-      G.integral_tilted_isingEnergy_boundary_le S hh hJ ψ z
-    have h' := mul_le_mul_of_nonneg_left hle
-      (sum_nonneg (s := univ) fun x _ => (exp_pos (G.isingEnergy (hz z) JS x)).le)
-    rw [mul_integral_count_tilted, sum_mul] at h'
-    simpa only [sub_mul, sum_sub_distrib, sub_nonpos, mul_comm (((ψ _ : ℤˣ) : ℤ) : ℝ),
-      mul_comm M] using h'
+  have hinner (z : V → ℤˣ) :
+      ∑ x, (((ψ x : ℤ) : ℝ) - M) * exp (G.isingEnergy (hz z) JS x) ≤ 0 :=
+    G.sum_sub_mul_exp_isingEnergy_boundary_nonpos S hh hJ ψ z
   -- exchange the outer spins of two independent configurations
   have hsum : ∑ x, (((ψ x : ℤ) : ℝ) - M) * φ x * exp (G.isingEnergy h J x) ≤ 0 := by
     set F : (V → ℤˣ) → ℝ := fun x =>
@@ -337,12 +359,11 @@ theorem integral_tilted_isingEnergy_mul_le [DecidableEq V] [DecidableRel G.Adj] 
     refine sum_nonpos_of_forall_sum_piecewise_nonpos S F fun z => ?_
     simp only [h2 _ z, ← mul_sum]
     exact mul_nonpos_of_nonneg_of_nonpos (mul_nonneg (hφ0 z) (exp_pos _).le) (hinner z)
-  have hZ : 0 < ∑ x, exp (G.isingEnergy h J x) := sum_pos (fun _ _ => exp_pos _) univ_nonempty
-  refine le_of_mul_le_mul_left ?_ hZ
-  rw [mul_left_comm, mul_integral_count_tilted, mul_integral_count_tilted, ← sub_nonpos,
-    mul_sum, ← sum_sub_distrib]
-  refine le_of_eq_of_le (sum_congr rfl fun x _ => ?_) hsum
-  ring
+  refine le_of_mul_le_mul_left (sub_nonpos.1 (le_of_eq_of_le ?_ hsum))
+    (sum_pos (fun x _ => exp_pos (G.isingEnergy h J x)) univ_nonempty)
+  rw [mul_left_comm]
+  simp only [mul_integral_count_tilted, mul_sum, ← sum_sub_distrib]
+  exact sum_congr rfl fun x _ => by ring
 
 /-- **Restricting to the spins of `S`.** If the fields vanish outside `S` and only the couplings
 of the edges inside `S` are kept, the spins in `S` form the Ising model on the induced graph. -/

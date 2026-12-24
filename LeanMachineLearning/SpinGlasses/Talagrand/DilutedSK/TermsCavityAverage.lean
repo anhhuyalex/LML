@@ -8,14 +8,23 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi.Basic
 
 /-!
-# The average `⟨Av ℰ⟩_X` for an arbitrary finite set of terms
+# The average `⟨Av ℰ⟩_X` for a finite set of terms, and its expected logarithm
 
 For terms indexed by a finite type `F`, with clause parameters `Θ j : (Fin (q + 1) → ℤˣ) → ℝ` and
 cavity means `X (j, k)`, the quantity `⟨Av ℰ⟩_X = Av_ε ⟨exp ∑_j Θ_j(σ_j, ε)⟩_X` of Talagrand's
 (6.105) is the denominator of the field (6.51) divided by `2`. Its logarithm is bounded by the sum
 of the bounds of the parameters, and it does not depend on the enumeration of the terms.
+
+For i.i.d. term data `(Θ_j, X_j) ~ κ`, `Θ_j : (Fin (q + 1) → ℤˣ) → ℝ` a clause parameter and
+`X_j ∈ ℝ^q` the cavity means of its block, the expectation `h m = E log ⟨Av ℰ⟩_X` over `m` terms
+does not depend on how the terms are indexed (`integral_log_termsCavityAverage_eq_fin`), is bounded
+by `m` times the mean of `∑_x |Θ x|` (`abs_integral_log_termsCavityAverage_le`), and averaging over
+the Poisson number of terms commutes with the total count of independent Poisson counts.
 
 ## Main declarations
 
@@ -23,6 +32,8 @@ of the bounds of the parameters, and it does not depend on the enumeration of th
 * `SpinGlasses.termsCavityAverage_comp_equiv`: invariance under a re-indexing of the terms.
 * `SpinGlasses.measurable_termsCavityAverage`: measurability in the data.
 * `SpinGlasses.abs_log_termsCavityAverage_le`: `|log ⟨Av ℰ⟩_X| ≤ ∑_j S_j` for means in `[-1, 1]`.
+* `SpinGlasses.integral_log_termsCavityAverage_eq_fin`: re-indexing of i.i.d. terms.
+* `SpinGlasses.abs_integral_log_termsCavityAverage_le`: `|h m| ≤ m · E ∑_x |Θ x|`.
 
 ## References
 
@@ -31,9 +42,12 @@ of the bounds of the parameters, and it does not depend on the enumeration of th
 
 @[expose] public section
 
-open MeasureTheory Finset Real ProbabilityTheory
+open Finset MeasureTheory ProbabilityTheory Real
+open scoped NNReal
 
 namespace SpinGlasses
+
+section FixedTerms
 
 variable {q : ℕ} {F F' : Type*} [Fintype F] [Fintype F'] [DecidableEq F] [DecidableEq F']
 
@@ -136,5 +150,66 @@ theorem abs_log_termsCavityAverage_le (Θ : F → (Fin (q + 1) → ℤˣ) → �
     |Real.log (termsCavityAverage Θ X)| ≤ ∑ j, S j := by
   obtain ⟨h1, h2⟩ := exp_neg_le_termsCavityAverage_and_le Θ S hΘ hX
   exact Real.abs_log_le_of_exp_neg_le_of_le_exp h1 h2
+
+end FixedTerms
+
+section IndependentTerms
+
+variable {q : ℕ}
+
+/-- **The expectation of `log ⟨Av ℰ⟩_X` over i.i.d. terms does not depend on the indexing.** For
+i.i.d. term data of law `κ` indexed by a finite type `F`, the expectation is that of `Fin |F|`. -/
+theorem integral_log_termsCavityAverage_eq_fin {F : Type*} [Fintype F] [DecidableEq F]
+    (κ : Measure (((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ))) [IsProbabilityMeasure κ] :
+    ∫ z, Real.log (termsCavityAverage (F := F) (fun j => (z j).1) fun i => (z i.1).2 i.2)
+        ∂Measure.pi (fun _ : F => κ) =
+      ∫ z, Real.log (termsCavityAverage (F := Fin (Fintype.card F)) (fun j => (z j).1)
+        fun i => (z i.1).2 i.2) ∂Measure.pi (fun _ : Fin (Fintype.card F) => κ) := by
+  have hΦ := integral_pi_comp_equiv (μ := κ) (Fintype.equivFin F)
+    (fun z : F → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) => Real.log (termsCavityAverage
+      (F := F) (fun j => (z j).1) fun i => (z i.1).2 i.2))
+  rw [hΦ]
+  refine integral_congr_ae (ae_of_all _ fun z => ?_)
+  have h := termsCavityAverage_comp_equiv (q := q) (Fintype.equivFin F)
+    (fun j => (z j).1) (fun i => (z i.1).2 i.2)
+  exact congrArg Real.log h.symm
+
+/-- **`|E log ⟨Av ℰ⟩_X| ≤ m E ∑_x |Θ x|` for `m` i.i.d. terms.** The data have means in `[-1, 1]`
+almost surely, and `|log ⟨Av ℰ⟩_X|` is at most the sum over the terms of `∑_x |Θ_j x|`. -/
+theorem abs_integral_log_termsCavityAverage_le (m : ℕ)
+    (κ : Measure (((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ))) [IsProbabilityMeasure κ]
+    (hS : Integrable (fun z : ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) => ∑ x, |z.1 x|) κ)
+    (hκ : ∀ᵐ z ∂κ, ∀ k, |z.2 k| ≤ 1) :
+    |∫ z, Real.log (termsCavityAverage (F := Fin m) (fun j => (z j).1) fun i => (z i.1).2 i.2)
+        ∂Measure.pi (fun _ : Fin m => κ)| ≤ m * ∫ z, ∑ x, |z.1 x| ∂κ := by
+  have hev := fun j : Fin m => measurePreserving_eval (fun _ : Fin m => κ) j
+  have hae : ∀ᵐ z ∂(Measure.pi fun _ : Fin m => κ), ∀ j k, |(z j).2 k| ≤ 1 := by
+    rw [ae_all_iff]
+    intro j
+    exact (hev j).quasiMeasurePreserving.ae (p := fun w => ∀ k, |w.2 k| ≤ 1) hκ
+  have hdom : Integrable (fun z : Fin m → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) =>
+      ∑ j, ∑ x, |(z j).1 x|) (Measure.pi fun _ : Fin m => κ) :=
+    integrable_finsetSum Finset.univ fun j _ => (hev j).integrable_comp_of_integrable hS
+  have hpt : ∀ᵐ z ∂(Measure.pi fun _ : Fin m => κ), ‖Real.log (termsCavityAverage (F := Fin m)
+      (fun j => (z j).1) fun i => (z i.1).2 i.2)‖ ≤ ∑ j, ∑ x, |(z j).1 x| := by
+    filter_upwards [hae] with z hz
+    rw [Real.norm_eq_abs]
+    exact abs_log_termsCavityAverage_le (F := Fin m) (fun j => (z j).1)
+      (fun j => ∑ x, |(z j).1 x|) (fun j x => Finset.single_le_sum (f := fun x => |(z j).1 x|)
+        (fun _ _ => abs_nonneg _) (Finset.mem_univ x)) (fun i => hz i.1 i.2)
+  have h1 := norm_integral_le_of_norm_le hdom hpt
+  have h2 : ∫ z, ∑ j, ∑ x, |(z j).1 x| ∂Measure.pi (fun _ : Fin m => κ) =
+      m * ∫ z, ∑ x, |z.1 x| ∂κ := by
+    have hint : ∀ j ∈ (Finset.univ : Finset (Fin m)), Integrable (fun z : Fin m →
+        ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) => ∑ x, |(z j).1 x|)
+        (Measure.pi fun _ : Fin m => κ) := fun j _ =>
+      (hev j).integrable_comp_of_integrable hS
+    rw [integral_finsetSum _ hint]
+    simp [fun j : Fin m => integral_comp_eval (μ := fun _ : Fin m => κ) (i := j)
+      hS.aestronglyMeasurable]
+  rw [← h2]
+  exact h1
+
+end IndependentTerms
 
 end SpinGlasses

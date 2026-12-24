@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneBound
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductOfWeightedSums
 
 /-!

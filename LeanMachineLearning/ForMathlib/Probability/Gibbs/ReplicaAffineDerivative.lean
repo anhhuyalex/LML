@@ -141,41 +141,40 @@ theorem hasDerivAt_integral_pi_count_tilted_affine (Ψ₀ Ψ₁ : (R → α) →
   have hc2 : HasDerivAt (fun y => c[2, y]) (c[3, x]) x := by
     simpa [hc1] using hasDerivAt_integral_count_tilted_affine_centered_pow f₀ U 2 x
   -- one replica-derivative step: `d/dy ⟨Φ_y⟩_y = ⟨Φ_x V_x + Φ'⟩_x`
-  have key : ∀ (Φ : ℝ → (R → α) → ℝ) (Φ' : (R → α) → ℝ),
-      (∀ σ, HasDerivAt (fun y => Φ y σ) (Φ' σ) x) →
-      HasDerivAt (fun y => ∫ σ, Φ y σ ∂νR[y]) (∫ σ, Φ x σ * V[x, σ] + Φ' σ ∂νR[x]) x :=
-    fun Φ Φ' hΦ => by
+  have key : ∀ (Φ : ℝ → (R → α) → ℝ) (Φ' D : (R → α) → ℝ),
+      (∀ σ, HasDerivAt (fun y => Φ y σ) (Φ' σ) x) → (∀ σ, Φ x σ * V[x, σ] + Φ' σ = D σ) →
+      HasDerivAt (fun y => ∫ σ, Φ y σ ∂νR[y]) (∫ σ, D σ ∂νR[x]) x :=
+    fun Φ Φ' D hΦ hD => by
       have h := hasDerivAt_integral_pi_count_tilted_path_moving Φ Φ'
         (fun s a => f₀ a + s * U a) U x hΦ (hf x)
       rw [← integral_add Integrable.of_finite Integrable.of_finite] at h
-      exact h
+      exact h.congr_deriv (integral_congr_ae (ae_of_all _ hD))
   have hV : ∀ σ : R → α, HasDerivAt (fun y => V[y, σ]) (-(Fintype.card R * c[2, x])) x :=
     fun σ => by
       simpa using (hm.const_mul (Fintype.card R : ℝ)).const_sub (∑ r, U (σ r))
   have hΨ : ∀ σ, HasDerivAt (fun y => Ψ₀ σ + y * Ψ₁ σ) (Ψ₁ σ) x := fun σ => by
     simpa using ((hasDerivAt_id x).mul_const (Ψ₁ σ)).const_add (Ψ₀ σ)
-  refine ⟨key _ _ hΨ, ?_, ?_⟩
-  · have h := key (fun y σ => (Ψ₀ σ + y * Ψ₁ σ) * V[y, σ] + Ψ₁ σ)
-      (fun σ => Ψ₁ σ * V[x, σ] + (Ψ₀ σ + x * Ψ₁ σ) * -(Fintype.card R * c[2, x]))
-      (fun σ => ((hΨ σ).fun_mul (hV σ)).add_const (Ψ₁ σ))
-    convert h using 2
-    funext σ
+  refine ⟨key _ _ _ hΨ fun _ => rfl,
+    key _ _ _ (fun σ => ((hΨ σ).fun_mul (hV σ)).add_const (Ψ₁ σ)) fun σ => ?_,
+    key _ _ _ (fun σ => ((hΨ σ).fun_mul (((hV σ).fun_pow 2).fun_sub
+      (hc2.const_mul (Fintype.card R : ℝ)))).fun_add ((hV σ).const_mul (2 * Ψ₁ σ))) fun σ => ?_⟩
+  · generalize V[x, σ] = v, c[2, x] = c₂
     ring
-  · have h := key (fun y σ => (Ψ₀ σ + y * Ψ₁ σ) * (V[y, σ] ^ 2 - Fintype.card R * c[2, y]) +
-        2 * Ψ₁ σ * V[y, σ])
-      (fun σ => Ψ₁ σ * (V[x, σ] ^ 2 - Fintype.card R * c[2, x]) + (Ψ₀ σ + x * Ψ₁ σ) *
-        (2 * V[x, σ] * -(Fintype.card R * c[2, x]) - Fintype.card R * c[3, x]) +
-        2 * Ψ₁ σ * -(Fintype.card R * c[2, x]))
-      (fun σ => by
-        have h2 := (hV σ).fun_pow 2
-        have h3 := hc2.const_mul (Fintype.card R : ℝ)
-        have := ((hΨ σ).fun_mul (h2.fun_sub h3)).fun_add ((hV σ).const_mul (2 * Ψ₁ σ))
-        convert this using 1
-        simp only [Nat.cast_ofNat]
-        ring)
-    convert h using 2
-    funext σ
+  · generalize V[x, σ] = v, c[2, x] = c₂, c[3, x] = c₃
+    push_cast
     ring
+
+/-- The triangle inequality for the integrand of the third derivative of a replica average. -/
+private theorem abs_mul_cumulant_add_le {n c₂ : ℝ} (hn : 0 ≤ n) (hc₂ : 0 ≤ c₂) (p q v c₃ : ℝ) :
+    |p * (v ^ 3 - 3 * n * c₂ * v - n * c₃) + 3 * q * (v ^ 2 - n * c₂)| ≤
+      |p| * (|v| ^ 3 + 3 * n * c₂ * |v| + n * |c₃|) + 3 * |q| * (v ^ 2 + n * c₂) := by
+  have h3 : |v ^ 3 - 3 * n * c₂ * v - n * c₃| ≤ |v| ^ 3 + 3 * n * c₂ * |v| + n * |c₃| :=
+    ((abs_sub _ _).trans (add_le_add (abs_sub _ _) le_rfl)).trans_eq (by
+      simp only [abs_pow, abs_mul, abs_of_nonneg hn, abs_of_nonneg hc₂, Nat.abs_ofNat])
+  have h2 : |v ^ 2 - n * c₂| ≤ v ^ 2 + n * c₂ :=
+    (abs_sub _ _).trans_eq (by rw [abs_sq, abs_of_nonneg (mul_nonneg hn hc₂)])
+  exact (abs_add_le _ _).trans (add_le_add (abs_mul_le_mul_of_abs_le le_rfl h3)
+    (abs_mul_le_mul_of_abs_le (by rw [abs_mul, Nat.abs_ofNat]) h2))
 
 /-- **Approximate integration by parts in a sign variable for an affine tilt (Talagrand
 (4.199)–(4.200)).** With `Q(x) = ⟨Ψ₀ + x Ψ₁⟩_x` and `Q'(x) = ⟨Ψ_x V_x + Ψ₁⟩_x` as in
@@ -202,27 +201,7 @@ theorem abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le (Ψ₀ Ψ�
   rw [Real.norm_eq_abs]
   refine (abs_integral_le_integral_abs).trans (le_trans (integral_mono Integrable.of_finite
     Integrable.of_finite fun σ => ?_) (hC x hx))
-  have hR : (0 : ℝ) ≤ Fintype.card R := Nat.cast_nonneg _
-  have h0 := hc2 x
-  have e1 : |V[x, σ] ^ 3 - 3 * Fintype.card R * c[2, x] * V[x, σ] - Fintype.card R * c[3, x]| ≤
-      |V[x, σ]| ^ 3 + 3 * Fintype.card R * c[2, x] * |V[x, σ]| + Fintype.card R * |c[3, x]| := by
-    calc _ ≤ |V[x, σ] ^ 3 - 3 * Fintype.card R * c[2, x] * V[x, σ]| + |Fintype.card R * c[3, x]| :=
-          abs_sub _ _
-      _ ≤ |V[x, σ] ^ 3| + |3 * Fintype.card R * c[2, x] * V[x, σ]| +
-            |Fintype.card R * c[3, x]| := by
-          gcongr
-          exact abs_sub _ _
-      _ = _ := by
-          simp only [abs_pow, abs_mul, abs_of_nonneg hR, abs_of_nonneg h0, Nat.abs_ofNat]
-  have e2 : |V[x, σ] ^ 2 - Fintype.card R * c[2, x]| ≤ V[x, σ] ^ 2 + Fintype.card R * c[2, x] :=
-    (abs_sub _ _).trans (by rw [abs_of_nonneg (sq_nonneg _),
-      abs_of_nonneg (mul_nonneg hR h0)])
-  calc _ ≤ |(Ψ₀ σ + x * Ψ₁ σ) * (V[x, σ] ^ 3 - 3 * Fintype.card R * c[2, x] * V[x, σ] -
-          Fintype.card R * c[3, x])| + |3 * Ψ₁ σ * (V[x, σ] ^ 2 - Fintype.card R * c[2, x])| :=
-        abs_add_le _ _
-    _ ≤ _ := by
-      rw [abs_mul, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3)]
-      gcongr
+  exact abs_mul_cumulant_add_le (Nat.cast_nonneg _) (hc2 x) _ _ _ _
 
 /-- **Gaussian integration by parts for an affine tilt.** With `Q(z) = ⟨Ψ₀ + z Ψ₁⟩_z` and
 `Q'(z) = ⟨Ψ_z V_z + Ψ₁⟩_z` as in `hasDerivAt_integral_pi_count_tilted_affine`, for a standard

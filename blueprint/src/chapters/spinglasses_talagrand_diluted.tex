@@ -4054,7 +4054,7 @@ The Gibbs densities, the operator $T_\gamma$ and the cost $c$ depend on the mark
 \begin{theorem}[Talagrand Theorem~6.6.8 (6.165): the one-site densities under (6.151)]\label{thm:sg-tal:continuous-thm-6-6-8-rate}
   \lean{SpinGlasses.exists_coupling_siteDensities_le_div_of_slot_invariant,
     SpinGlasses.exists_coupling_siteDensities_le_div,
-    SpinGlasses.sixteen_mul_mul_le_mul_pow_three_mul_add_pow_three, SpinGlasses.le_two_mul_of_succ_eq_add_mul,
+    SpinGlasses.sixteen_mul_mul_le_mul_pow_three_mul_add_pow_three, Real.le_two_mul_of_succ_eq_add_mul,
     MeasurableSpace.CountablyGenerated.iSup, MeasurableSpace.CountablyGenerated.pi}
   \leanok
   \uses{thm:sg-tal:continuous-solution, thm:sg-tal:continuous-solution-law}
@@ -4212,9 +4212,9 @@ of the triangle inequalities of the coordinates.
 \end{proof}
 
 \begin{lemma}[Removing $k$ sites: counting]\label{lem:sg-tal:replica-symmetric-choose}
-  \lean{Nat.choose_le_choose_sub_add_mul_choose, SpinGlasses.mul_sub_le_mul_mul_of_choose,
+  \lean{Nat.choose_le_choose_sub_add_mul_choose, Nat.mul_sub_le_mul_mul_of_choose,
     SpinGlasses.cavity_rates_spec,
-    SpinGlasses.mul_choose_sub_choose_le}
+    Nat.mul_choose_sub_choose_le}
   \leanok
 \talsource{Section~6.4, (6.71), (6.74)--(6.76); Exercise~6.2.3}
 For natural numbers $M,q,k$, $\binom Mq\le\binom{M-k}q+k\binom{M-1}{q-1}$. Consequently, in the
@@ -4333,7 +4333,7 @@ $\gamma^2\le\gamma+\gamma^3$, and $m^3\le8k^3\gamma^3$. Add.
 \end{proof}
 
 \begin{theorem}[The induction (6.99) of Theorem~6.4.1, conditional on the cavity estimate (6.97)]\label{thm:sg-tal:replica-symmetric-induction}
-  \lean{SpinGlasses.le_of_succ_eq_add_mul, SpinGlasses.cost_le_of_poisson_recursion,
+  \lean{Real.le_of_succ_eq_add_mul, SpinGlasses.cost_le_of_poisson_recursion,
     SpinGlasses.cost_le_of_poisson_recursion_of_le_half, SpinGlasses.two_mul_le_cube_mul_div,
     SpinGlasses.two_mul_mul_add_cube_mul_div_le, SpinGlasses.mul_poisson_mean_le,
     ProbabilityTheory.norm_integral_poissonMeasure_le_of_norm_le_add_cube}
@@ -4853,7 +4853,7 @@ The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (d
   \leanok
   \uses{lem:sg-tal:replica-symmetric-choose, lem:sg-tal:replica-symmetric-rare-event}
 \talsource{Section~6.4, Proposition~6.4.6, (6.93), the computation of $\gamma'$ and (6.75)}
-(i) The clauses meeting $A$ in exactly the site $\ell$ number $\binom{N-k}{q}$, one for each $q$-set of sites outside $A$; for different $\ell$ these sets of clauses are disjoint. (ii) With $n_I\sim\mathrm{Po}(\lambda)$ independent over the clauses meeting $A$, the counts $r^\circ_\ell(n)=\sum_{I\cap A=\{\ell\}}n_I$ are independent $\mathrm{Po}(\gamma')$, $\gamma'=\lambda\binom{N-k}{q}$, and the product $T_{\gamma'}\mu^{\otimes k}$ is the law of the independent fields with $r^\circ_\ell(n)$ terms and independent arrays. (iii) The law of $w$ under the disorder of the clauses meeting $A$ and $Y\sim\mu^{\otimes}$ is the mixture over the counts $n$ of the law of $w(n,\tau,Y)$, and $\Omega$ only depends on the counts. (iv) For $1\le k\le N$, $N\ge2$: $N(\binom{N-1}{q}-\binom{N-k}{q})\le2kq\binom{N-1}{q}$, that is $\gamma-\gamma'\le2kq\gamma/N$.
+(i) The clauses meeting $A$ in exactly the site $\ell$ number $\binom{N-k}{q}$, one for each $q$-set of sites outside $A$; for different $\ell$ these sets of clauses are disjoint. (ii) With $n_I\sim\mathrm{Po}(\lambda)$ independent over the clauses meeting $A$, the counts $r^\circ_\ell(n)=\sum_{I\cap A=\{\ell\}}n_I$ are independent $\mathrm{Po}(\gamma')$, $\gamma'=\lambda\binom{N-k}{q}$, and the product $T_{\gamma'}\mu^{\otimes k}$ is the law of the independent fields with $r^\circ_\ell(n)$ terms and independent arrays. (iii) The law of $w$ under the disorder of the clauses meeting $A$ and $Y\sim\mu^{\otimes}$ is the mixture over the counts $n$ of the law of $w(n,\tau,Y)$, and $\Omega$ only depends on the counts. (iv) For $k\ge1$ and $N\ge2$, with $N-k$ read as $0$ when $k>N$: $N(\binom{N-1}{q}-\binom{N-k}{q})\le2kq\binom{N-1}{q}$, that is $\gamma-\gamma'\le2kq\gamma/N$.
 \end{lemma}
 
 \begin{proof}
@@ -5054,7 +5054,7 @@ Severity: false as printed (missing hypothesis).
     SpinGlasses.tilted_pi_dilutedEnergy_unary, SpinGlasses.dilutedCavityField_zero,
     SpinGlasses.integral_tilted_dilutedEnergy_unary, SpinGlasses.measurable_dilutedCavityField_zero,
     SpinGlasses.dilutedFieldOperator_zero, SpinGlasses.magnetizationLaw_unary,
-    SpinGlasses.replicaSymmetricCost_unary, SpinGlasses.le_of_succ_eq_add_mul,
+    SpinGlasses.replicaSymmetricCost_unary, Real.le_of_succ_eq_add_mul,
     SpinGlasses.gibbsSiteDensity_unary, SpinGlasses.siteDensityLaw_unary,
     SpinGlasses.continuousSpinCost_unary, SpinGlasses.exists_coupling_siteDensities_unary,
     MeasureTheory.Measure.map_prod_prod_comp_fst, MeasureTheory.transportCost_self_of_diag,

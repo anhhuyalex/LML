@@ -284,8 +284,8 @@ theorem integral_integral_pi_tilted_prod_gaussianReal_sqrt_eq_split
       ((hEm.comp measurable_snd.fst).add ((Real.measurable_log.comp hW).comp hSₐ))
       ((hf.comp (Measurable.of_eval fun r => measurable_fst.comp
         ((measurable_pi_apply r).comp measurable_snd))).mul
-        (Finset.measurable_prod _ fun r _ => (hG r).comp (hSₐ.comp (measurable_fst.prodMk
-          ((measurable_pi_apply r).comp measurable_snd)))))
+        (Finset.measurable_prod _ fun r _ => (hG r).comp (hSₐ.comp
+          (f := fun p : (K ⊕ Unit → ℝ) × (R → D × ℝ) => (p.1, p.2 r)) (by fun_prop))))
   trans ∫ ω, F ω ∂(Measure.pi fun _ : K ⊕ Unit => γ)
   · exact integral_congr_ae (ae_of_all _ fun ω => hsplit ω)
   rw [← hT.integral_comp_of_aestronglyMeasurable hF.aestronglyMeasurable]

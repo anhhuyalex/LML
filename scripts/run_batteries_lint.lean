@@ -3,8 +3,14 @@ import LeanMachineLearning.Optimization.Lasso.Basic
 import LeanMachineLearning.Optimization.Lasso.Dynamic
 import LeanMachineLearning.Optimization.Lasso.LCP
 import LeanMachineLearning.Optimization.Lasso.MirrorFlow
-import LeanMachineLearning.Optimization.Lasso.Bounds.Energy
+import LeanMachineLearning.Optimization.Lasso.Bounds.PathVariation
+import LeanMachineLearning.Optimization.Lasso.Bounds.ParametricPathLipschitz
+import LeanMachineLearning.Optimization.Lasso.Bounds.RescaledMirrorFlow
 import LeanMachineLearning.Optimization.Lasso.Bounds.Delta
+import LeanMachineLearning.Optimization.Lasso.Bounds.Energy
+import LeanMachineLearning.Optimization.Lasso.PositivePathRegularity
+import LeanMachineLearning.Optimization.Lasso.Bounds.IntegratedEnergy
+import LeanMachineLearning.Optimization.Lasso.SignedReduction
 import LeanMachineLearning.Optimization.Lasso.Theorems
 import Batteries.Tactic.Lint
 

@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsOverlapFluctuation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProductObservable
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsAverageMeasurability
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityGibbsAverage
 
 /-!
 # Asymptotic independence of the spins for product observables (Theorem 6.7.8, core step)

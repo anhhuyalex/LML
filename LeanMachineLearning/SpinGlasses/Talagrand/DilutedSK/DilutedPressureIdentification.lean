@@ -9,7 +9,7 @@ import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureCavityEstimate
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureUnary
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricPressureLimit
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCostBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricSolution
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 
 /-!

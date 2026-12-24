@@ -371,8 +371,8 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 
 **Eighth search (rounds 38 to 41).** Nine queries with octo-search (Mathlib and this repository).
 
-- To do: `variance_log_sum_exp_add_sum_le_of_abs_le` (`Gibbs/IndependentEnergyTerms.lean`) has one bound `C` for all energy terms. State it with a bound `C a` for each term and the result `∑ a, C a ^ 2`, like `hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral`, and derive it from that theorem if possible.
-- To do: `SimpleGraph.abs_integral_integral_sub_le` (`BinomialRandomGraph.lean`) is a case of `norm_integral_integral_sub_le_mul_of_forall_norm_sub_le`. Delete it. The private lemma of the same name in `Hopfield/ReplicaSymmetricConvergence.lean` should follow from `norm_integral_sub_le_of_norm_sub_le`.
+- Done in round 44 (`variance_log_sum_exp_add_sum_le_sum_sq`): `variance_log_sum_exp_add_sum_le_of_abs_le` (`Gibbs/IndependentEnergyTerms.lean`) has one bound `C` for all energy terms. State it with a bound `C a` for each term and the result `∑ a, C a ^ 2`, like `hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral`, and derive it from that theorem if possible.
+- First part done in round 44: `SimpleGraph.abs_integral_integral_sub_le` (`BinomialRandomGraph.lean`) is a case of `norm_integral_integral_sub_le_mul_of_forall_norm_sub_le`. Delete it. The private lemma of the same name in `Hopfield/ReplicaSymmetricConvergence.lean` should follow from `norm_integral_sub_le_of_norm_sub_le`.
 - To do: `sum_sq_integral_le` (bounded real functions) is a case of `sum_sq_norm_integral_le`. Use the general theorem and delete the special case.
 - Checked, no duplicate found: `isLittleO_rpow_rpow_atTop` (Mathlib has the statement for natural exponents only), `IsSeqCompact.eventually_forall_mem_of_forall_tendsto`, `tendsto_integral_norm_comp_sub_of_tendsto_ae`. `integral_log_sum_exp_sum_le_of_forall_integral` is already derived from the theorem for classes of configurations.
 

@@ -22,7 +22,6 @@ namespace Lasso
 
 open Filter Topology MeasureTheory
 variable {ι : Type*} [Fintype ι]
-set_option linter.unusedFintypeInType false
 
 /--
 Helper lemma for `positive_energy_differential_inequality`.
@@ -97,7 +96,7 @@ private lemma energy_deriv_bound_algebra
   nlinarith
 
 private lemma posIntegratedTrajectoryRescaled_differentiableAt
-    {ι : Type*} [Fintype ι]
+    {ι : Type*} [Finite ι]
     (ε : ℝ) (u_eps : ℝ → EuclideanSpace ℝ ι)
     (hu_cont : Continuous u_eps)
     (τ : ℝ) (hlog_pos_ne : Real.log (1 / ε) ≠ 0) :

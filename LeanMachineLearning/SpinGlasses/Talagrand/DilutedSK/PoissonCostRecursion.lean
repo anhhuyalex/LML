@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
 
 /-!
-# The induction on the number of sites behind Theorem 6.4.1
+# A recursion with Poisson averages: the induction behind Theorem 6.4.1
 
 Theorem 6.4.1 of Talagrand's book bounds the transport cost `d(N, k, γ)` between the law of
 `k` of the `N` magnetizations `⟨σ_i⟩` and `μ_γ^{⊗k}` by `2^{1-n} k + k³ A(n) / N` for every `n`.
@@ -67,13 +68,6 @@ theorem poisson_moment_combination_le {m k γ : ℝ} (hm : 0 ≤ m) (hmk : m ≤
     nlinarith
   nlinarith
 
-/-- The auxiliary sequence of (6.64) is bounded below by `A₀` and so nonnegative. -/
-theorem le_of_succ_eq_add_mul {A : ℕ → ℝ} {A₀ q : ℝ} (hq : 0 ≤ q) (hA₀ : 0 ≤ A₀)
-    (h0 : A 0 = A₀) (hA : ∀ n, A (n + 1) = A₀ + q * A n) (n : ℕ) : A₀ ≤ A n := by
-  induction n with
-  | zero => exact h0.ge
-  | succ n ih => rw [hA]; nlinarith [mul_nonneg hq (hA₀.trans ih)]
-
 /-- In the range `N ≤ 2 p k²`, where (6.97) is not available, the bound of (6.99) is trivial: its
 second term is at least `2 k`. -/
 theorem two_mul_le_cube_mul_div {p k N A₀ : ℝ} (hk : 0 ≤ k) (hN : 0 < N) (hNk : N ≤ 2 * p * k ^ 2)
@@ -127,7 +121,7 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
     c γ N k ≤ 2 * (1 / 2) ^ n * k + k ^ 3 * A n / N := by
   have hp0 : (1 : ℝ) ≤ p := by exact_mod_cast hp
   have hA00 : 0 ≤ A₀ := by linarith
-  have hAn := le_of_succ_eq_add_mul (by positivity) hA00 hA0 hA
+  have hAn := Real.le_of_succ_eq_add_mul (by positivity) hA00 hA0 hA
   have hAn0 (n : ℕ) : 0 ≤ A n := hA00.trans (hAn n)
   induction n generalizing N k γ with
   | zero =>
@@ -176,18 +170,6 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
           (by exact_mod_cast hk1) γ₀.val_nonneg (hAn0 n) hNpos hBγ
       _ = _ := by rw [hA n]; ring
 
-/-- An affine recursion with nonnegative coefficient at most `1/2` stays below twice its
-nonnegative initial value. -/
-theorem le_two_mul_of_succ_eq_add_mul {A : ℕ → ℝ} {a c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c)
-    (hc' : c ≤ 1 / 2) (hzero : A 0 = a) (hsucc : ∀ n, A (n + 1) = a + c * A n) :
-    ∀ n, A n ≤ 2 * a := by
-  intro n
-  induction n with
-  | zero => rw [hzero]; linarith
-  | succ n ih =>
-    rw [hsucc]
-    nlinarith [mul_le_mul_of_nonneg_left ih hc, mul_le_mul_of_nonneg_right hc' ha]
-
 /-- **The limit `n → ∞` in (6.66).** A number that is at most `2 (1/2)ⁿ k + k³ A n / N` for every
 `n`, where `A` follows an affine recursion with nonnegative coefficient at most `1/2` and initial
 value `a ≥ 0`, is at most `2 k³ a / N`. -/
@@ -200,7 +182,7 @@ theorem le_two_mul_cube_mul_div_of_forall_le {A : ℕ → ℝ} {a c : ℝ} (ha :
       (by norm_num)).const_mul 2).mul_const (k : ℝ)).add_const _
   refine (ge_of_tendsto' hlim fun n => (h n).trans ?_).trans_eq (by ring)
   gcongr
-  exact le_two_mul_of_succ_eq_add_mul ha hc hc' hzero hsucc n
+  exact Real.le_two_mul_of_succ_eq_add_mul ha hc hc' hzero hsucc n
 
 /-- **(6.66) and (6.67).** If moreover the ratio `40 p³ (γ₀ + γ₀³) B` of the recursion for `A` is
 at most `1/2`, then `A n ≤ 2 A₀` for every `n`, and letting `n → ∞` in

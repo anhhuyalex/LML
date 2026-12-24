@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneModel
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneBound
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 
 /-!

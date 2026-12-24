@@ -104,6 +104,19 @@ theorem integral_integral_tilted_prod_le {S₁ S₂ C K : ℝ}
     (integrable_const K) fun b => ?_).trans_eq (by simp))
   simpa only [hK'] using hK z₂ b
 
+omit [IsProbabilityMeasure ν] in
+/-- For a split energy the replica average of an observable of the second block is its average for
+the energy of the second block. -/
+private theorem integral_pi_tilted_prod_add_comp_snd [SigmaFinite ν] {I : Type*} [Fintype I]
+    {e₁ : A → ℝ} (he₁ : Measurable e₁) {S₁ : ℝ} (he₁b : ∀ a, |e₁ a| ≤ S₁) (e₂ : B → ℝ)
+    (g : (I → B) → ℝ) :
+    ∫ σ : I → A × B, g (fun i => (σ i).2)
+        ∂(Measure.pi fun _ : I => (μ.prod ν).tilted fun p => e₁ p.1 + e₂ p.2) =
+      ∫ τ, g τ ∂(Measure.pi fun _ : I => ν.tilted e₂) := by
+  have : IsProbabilityMeasure (μ.tilted e₁) := isProbabilityMeasure_tilted_of_ae_le (C := S₁)
+    he₁.aemeasurable (ae_of_all _ fun a => (le_abs_self _).trans (he₁b a))
+  simpa using integral_pi_tilted_prod_add_mul (ι := I) (μ := μ) (ν := ν) e₁ e₂ (fun _ => (1 : ℝ)) g
+
 /-- **Quenched replica averages under a bounded perturbation of a split energy.** The energy is
 `E₁ z₁ a + E₂ z₂ b + δ z₁ z₂ a b` with `|δ| ≤ S`; an observable `G z₂ (b-replicas)` bounded by
 `Aobs` that sees only the second block has a quenched `I`-replica average within
@@ -153,15 +166,8 @@ theorem abs_integral_integral_pi_tilted_prod_add_sub_le {I : Type*} [Fintype I]
       (hGm.comp (measurable_prodMk_left (x := z))) (fun σ => hGb _ _) hl
     rwa [tilted_tilted (hexp z)] at h
   -- without the perturbation the first block integrates out
-  have hfac (z : Z₁ × Z₂) :
-      ∫ σ : I → A × B, G z.2 (fun i => (σ i).2) ∂(Measure.pi fun _ : I => (μ.prod ν).tilted
-          fun p => E₁ z.1 p.1 + E₂ z.2 p.2) =
-        ∫ τ, G z.2 τ ∂(Measure.pi fun _ : I => ν.tilted (E₂ z.2)) := by
-    have : IsProbabilityMeasure (μ.tilted (E₁ z.1)) :=
-      isProbabilityMeasure_tilted_of_ae_le (C := S₁) (hE₁.comp measurable_prodMk_left).aemeasurable
-        (ae_of_all _ fun a => (le_abs_self _).trans (hE₁b _ a))
-    simpa using integral_pi_tilted_prod_add_mul (ι := I) (μ := μ) (ν := ν) (E₁ z.1) (E₂ z.2)
-      (fun _ => (1 : ℝ)) (G z.2)
+  have hfac (z : Z₁ × Z₂) := integral_pi_tilted_prod_add_comp_snd (μ := μ) (ν := ν)
+    (e₁ := E₁ z.1) (hE₁.comp measurable_prodMk_left) (hE₁b _) (E₂ z.2) (G z.2)
   have hQi := integrable_integral_pi_tilted (μ := μ.prod ν) (P := η₁.prod η₂)
     (E := fun z x => E₁ z.1 x.1 + E₂ z.2 x.2 + δ z.1 z.2 x.1 x.2)
     (G := fun z σ => G z.2 fun i => (σ i).2) (hEm.add hδ) hGm fun z σ => hGb _ _

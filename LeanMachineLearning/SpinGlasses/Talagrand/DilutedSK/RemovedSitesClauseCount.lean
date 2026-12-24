@@ -89,40 +89,18 @@ theorem card_filter_inter_eq_singleton (q : ℕ) (A : Finset ι) {ℓ : ι} (h�
 /-- **(6.75) for the rate of the clauses meeting a removed site in exactly one site.** Removing
 `k ≥ 1` of `N ≥ 2` sites lowers `C(N - 1, q)` to `C(N - k, q)`, and
 `N (C(N - 1, q) - C(N - k, q)) ≤ 2 k q C(N - 1, q)`. -/
-theorem mul_choose_pred_sub_choose_le {N q k : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) (hN : 2 ≤ N) :
+theorem mul_choose_pred_sub_choose_le {N q k : ℕ} (hk : 1 ≤ k) (hN : 2 ≤ N) :
     (N : ℝ) * (((N - 1).choose q : ℝ) - ((N - k).choose q : ℝ)) ≤
       2 * k * q * ((N - 1).choose q : ℝ) := by
   rcases q with _ | q
   · simp
-  have h1 := Nat.choose_le_choose_sub_add_mul_choose (N - 1) (q + 1) (k - 1)
-  have hsub : N - 1 - (k - 1) = N - k := by omega
-  rw [hsub] at h1
-  have h1' : ((N - 1).choose (q + 1) : ℝ) ≤ ((N - k).choose (q + 1) : ℝ) +
-      ((k - 1 : ℕ) : ℝ) * ((N - 1 - 1).choose q : ℝ) := by exact_mod_cast h1
-  have hid := Nat.add_one_mul_choose_eq (N - 1 - 1) q
-  have e1 : N - 1 - 1 + 1 = N - 1 := by omega
-  rw [e1] at hid
-  have hid' : ((N - 1 : ℕ) : ℝ) * ((N - 1 - 1).choose q : ℝ) =
-      ((N - 1).choose (q + 1) : ℝ) * ((q + 1 : ℕ) : ℝ) := by exact_mod_cast hid
-  have hmono : ((N - k).choose (q + 1) : ℝ) ≤ ((N - 1).choose (q + 1) : ℝ) := by
-    exact_mod_cast Nat.choose_le_choose _ (by omega)
-  have hN1 : ((N - 1 : ℕ) : ℝ) = N - 1 := by rw [Nat.cast_sub (by omega)]; simp
-  have hk1 : ((k - 1 : ℕ) : ℝ) = k - 1 := by rw [Nat.cast_sub hk]; simp
-  have hq1 : ((q + 1 : ℕ) : ℝ) = q + 1 := by push_cast; rfl
-  rw [hN1, hq1] at hid'
-  rw [hk1] at h1'
-  have hN1' : (0 : ℝ) ≤ N - 1 := by rw [← hN1]; exact Nat.cast_nonneg _
-  have hNr : (2 : ℝ) ≤ N := by exact_mod_cast hN
-  have hC0 : (0 : ℝ) ≤ ((N - 1).choose (q + 1) : ℝ) := Nat.cast_nonneg _
-  have key : ((N : ℝ) - 1) * (((N - 1).choose (q + 1) : ℝ) - ((N - k).choose (q + 1) : ℝ)) ≤
-      (k - 1) * (q + 1) * ((N - 1).choose (q + 1) : ℝ) := by
-    have := mul_le_mul_of_nonneg_left (sub_le_iff_le_add'.2 h1') hN1'
-    nlinarith
-  have hd : 0 ≤ ((N - 1).choose (q + 1) : ℝ) - ((N - k).choose (q + 1) : ℝ) := by linarith
-  have hq0 : (0 : ℝ) ≤ q := Nat.cast_nonneg _
+  have h := Nat.mul_sub_le_mul_mul_of_choose (p := q + 2) (k := k - 1) zero_le_one (by omega) hN
+  simp only [show N - (k - 1) - 1 = N - k by omega, show q + 2 - 1 = q + 1 by omega, one_mul,
+    Nat.cast_sub hk] at h
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
+  have hk0 : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  have hkq : (0 : ℝ) ≤ k * q := by positivity
   push_cast
-  have hk0 : (0 : ℝ) ≤ k := by linarith
-  nlinarith [mul_nonneg hd (by linarith : (0 : ℝ) ≤ N - 2), mul_nonneg hC0 hq0,
-    mul_nonneg hC0 hk0]
+  linarith
 
 end SpinGlasses

@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureCavityIdentity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityTerms
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.EnergyDecomposition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
 
 /-!

@@ -11,7 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPoissonMean
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSiteDensity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricUnary
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
 
 /-!
 # Unary clauses, continuous spins: the Gibbs densities are independent

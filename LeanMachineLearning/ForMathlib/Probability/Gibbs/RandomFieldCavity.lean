@@ -14,6 +14,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDist
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
@@ -91,8 +92,8 @@ theorem integral_abs_comp_add_sub_gaussianReal_le (v : ℝ≥0) {g w : ℝ → �
         rw [uIoc_of_le hab] at hF
         exact hF.integral_prod_right
     _ = (∫ h, w h ∂γ) * |a - b| := by
-        rw [intervalIntegral.integral_const, smul_eq_mul, mul_comm, abs_sub_comm,
-          abs_of_nonneg (sub_nonneg.2 hab)]
+        rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hab), mul_comm]
+        exact intervalIntegral.integral_const _
 
 /-- **The paramagnetic side**: if `n * 𝔼 w h < 1`, where the increments of `g` are dominated by
 the symmetric nonincreasing density `w`, then exactly one law of messages is invariant. -/
@@ -178,6 +179,27 @@ theorem map_neg_eq_of_isFixedPt_gaussianCavity (v : ℝ≥0) {g w : ℝ → ℝ}
         hg.measurable hodd, hfix]
   rw [h1, ← huniq μ ⟨⟨inferInstance, hμ⟩, hfix⟩]
 
+/-- The increments of the clip to `[-1, 1]` are at most those of the primitive of the indicator of
+`(-1, 1)`. -/
+private theorem abs_clip_sub_clip_le_integral_indicator {a b : ℝ} (hab : a ≤ b) :
+    |max (-1) (min b 1) - max (-1) (min a 1)| ≤
+      ∫ y in a..b, (Set.Ioo (-1 : ℝ) 1).indicator 1 y := by
+  have hmono : max (-1) (min a 1) ≤ max (-1) (min b 1) := max_le_max le_rfl (min_le_min hab le_rfl)
+  have hvol : ∫ y in a..b, (Set.Ioo (-1 : ℝ) 1).indicator 1 y =
+      volume.real (Set.Ioc a b ∩ Set.Ioo (-1) 1) := by
+    rw [intervalIntegral.integral_of_le hab, setIntegral_indicator measurableSet_Ioo]
+    simp
+  have hsub : Set.Ioo (max a (-1)) (min b 1) ⊆ Set.Ioc a b ∩ Set.Ioo (-1) 1 := fun y hy => by
+    rw [Set.mem_Ioo, max_lt_iff, lt_min_iff] at hy
+    exact ⟨⟨hy.1.1, hy.2.1.le⟩, hy.1.2, hy.2.2⟩
+  have hle := measureReal_mono (μ := volume) hsub
+    (measure_ne_top_of_subset inter_subset_right measure_Ioo_lt_top.ne)
+  rw [Real.volume_real_Ioo] at hle
+  rw [abs_of_nonneg (sub_nonneg.2 hmono), hvol]
+  refine le_trans ?_ hle
+  rcases le_total a (-1) with h1 | h1 <;> rcases le_total b 1 with h2 | h2 <;>
+    simp only [max_def, min_def] <;> split_ifs <;> linarith
+
 /-- **The paramagnet at zero temperature** (Krzakala–Zdeborová, Exercise 4.2 (2)): for fields of
 variance `v` with `2 n² < π v` exactly one law of messages is invariant. For `n = 3` this covers
 `v > 18 / π`. -/
@@ -199,39 +221,15 @@ theorem existsUnique_isFixedPt_zeroTemperature {v : ℝ≥0} {n : ℕ} (hv : 2 *
   · simp only [hwdef, indicator_apply, Set.mem_Ioo, ← abs_lt, Pi.one_apply]
     split_ifs with h1 h2 h2
     exacts [le_rfl, absurd (h.trans_lt h1) h2, zero_le_one, le_rfl]
-  · have hmono : max (-1) (min a 1) ≤ max (-1) (min b 1) :=
-      max_le_max le_rfl (min_le_min hab le_rfl)
-    have hvol : ∫ y in a..b, w y = volume.real (Set.Ioc a b ∩ Set.Ioo (-1) 1) := by
-      rw [intervalIntegral.integral_of_le hab, hwdef, setIntegral_indicator measurableSet_Ioo]
-      simp
-    have hsub : Set.Ioo (max a (-1)) (min b 1) ⊆ Set.Ioc a b ∩ Set.Ioo (-1) 1 := fun y hy => by
-      rw [Set.mem_Ioo, max_lt_iff, lt_min_iff] at hy
-      exact ⟨⟨hy.1.1, hy.2.1.le⟩, hy.1.2, hy.2.2⟩
-    have hle := measureReal_mono (μ := volume) hsub
-      (measure_ne_top_of_subset inter_subset_right measure_Ioo_lt_top.ne)
-    rw [Real.volume_real_Ioo] at hle
-    rw [abs_of_nonneg (sub_nonneg.2 hmono), hvol]
-    refine le_trans ?_ hle
-    rcases le_total a (-1) with h1 | h1 <;> rcases le_total b 1 with h2 | h2 <;>
-      simp only [max_def, min_def] <;> split_ifs <;> linarith
+  · exact abs_clip_sub_clip_le_integral_indicator hab
   · -- the mass of `(-1, 1)` is at most `2 / √(2 π v)`
     have hmass : ∫ h, w h ∂gaussianReal 0 v ≤ 2 * (√(2 * π * v))⁻¹ := by
-      rw [integral_gaussianReal_eq_integral_smul hv0]
-      simp only [smul_eq_mul, hwdef]
-      have hpdf : ∀ x, gaussianPDFReal 0 v x * (Set.Ioo (-1) 1).indicator 1 x =
-          (Set.Ioo (-1) 1).indicator (gaussianPDFReal 0 v) x := fun x => by
-        by_cases hx : x ∈ Set.Ioo (-1 : ℝ) 1 <;> simp [hx]
-      simp only [hpdf]
-      rw [integral_indicator measurableSet_Ioo]
-      calc ∫ x in Set.Ioo (-1) 1, gaussianPDFReal 0 v x
-          ≤ ∫ _ in Set.Ioo (-1 : ℝ) 1, (√(2 * π * v))⁻¹ := by
-            refine setIntegral_mono_on (integrable_gaussianPDFReal _ _).integrableOn
-              (integrableOn_const measure_Ioo_lt_top.ne) measurableSet_Ioo fun x _ => ?_
-            exact mul_le_of_le_one_right (by positivity) (exp_le_one_iff.2
-              (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg _)) (by positivity)))
-        _ = 2 * (√(2 * π * v))⁻¹ := by
-            rw [setIntegral_const, Real.volume_real_Ioo_of_le (by norm_num), smul_eq_mul]
-            norm_num
+      rw [hwdef, integral_indicator_one measurableSet_Ioo, mul_comm]
+      refine (ENNReal.toReal_mono ?_ (gaussianReal_le_smul_volume 0 hv0 _)).trans_eq ?_ <;>
+        rw [smul_apply, Real.volume_Ioo, ENNReal.smul_def, smul_eq_mul]
+      · exact ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top
+      · rw [ENNReal.toReal_mul, ENNReal.coe_toReal, Real.coe_toNNReal _ (by positivity)]
+        norm_num
     have hpos : (0 : ℝ) < √(2 * π * v) := by
       have : (0 : ℝ) < v := by positivity
       positivity
@@ -342,58 +340,49 @@ theorem integral_projIcc_add_ge {γ : Measure ℝ} [IsProbabilityMeasure γ]
       (g ⟨1, by norm_num⟩ - g ⟨0, by norm_num⟩) * γ.real (Ici (1 - s)) ≤
       ∫ h, g (projIcc (-1) 1 (by norm_num) (h + s)) ∂γ := by
   have h11 : (-1 : ℝ) ≤ 1 := by norm_num
-  obtain ⟨C, hC⟩ : ∃ C, ∀ x, ‖g x‖ ≤ C :=
-    ⟨‖BoundedContinuousFunction.mkOfCompact ⟨g, hg⟩‖, fun x =>
-      (BoundedContinuousFunction.mkOfCompact ⟨g, hg⟩).norm_coe_le_norm x⟩
-  have hpt : ∀ h, g ⟨-1, by norm_num⟩ + (g ⟨0, by norm_num⟩ - g ⟨-1, by norm_num⟩) *
-      (Ici (-s)).indicator 1 h + (g ⟨1, by norm_num⟩ - g ⟨0, by norm_num⟩) *
-      (Ici (1 - s)).indicator 1 h ≤ g (projIcc (-1) 1 h11 (h + s)) := fun h => by
-    have hlow : (⟨-1, by norm_num⟩ : Icc (-1 : ℝ) 1) ≤ projIcc (-1) 1 h11 (h + s) :=
-      (projIcc (-1) 1 h11 (h + s)).property.1
-    have h0' : -s ≤ h → (⟨0, by norm_num⟩ : Icc (-1 : ℝ) 1) ≤ projIcc (-1) 1 h11 (h + s) :=
-      fun hh => by
-        have : (0 : ℝ) ≤ h + s := by linarith
-        change (0 : ℝ) ≤ max (-1) (min 1 (h + s))
-        exact le_max_of_le_right (le_min zero_le_one this)
-    have h1' : 1 - s ≤ h → (⟨1, by norm_num⟩ : Icc (-1 : ℝ) 1) ≤ projIcc (-1) 1 h11 (h + s) :=
-      fun hh => by
-        have : (1 : ℝ) ≤ h + s := by linarith
-        change (1 : ℝ) ≤ max (-1) (min 1 (h + s))
-        exact le_max_of_le_right (le_min le_rfl this)
-    have hd₀0 : 0 ≤ g ⟨0, by norm_num⟩ - g ⟨-1, by norm_num⟩ :=
-      sub_nonneg.2 (hgm (show (-1 : ℝ) ≤ 0 by norm_num))
-    have hd₁0 : 0 ≤ g ⟨1, by norm_num⟩ - g ⟨0, by norm_num⟩ :=
-      sub_nonneg.2 (hgm (show (0 : ℝ) ≤ 1 by norm_num))
+  set y₀ : Icc (-1 : ℝ) 1 := ⟨-1, by norm_num⟩ with hy₀
+  set y₁ : Icc (-1 : ℝ) 1 := ⟨0, by norm_num⟩ with hy₁
+  set y₂ : Icc (-1 : ℝ) 1 := ⟨1, by norm_num⟩ with hy₂
+  have h01 : g y₀ ≤ g y₁ := hgm (Subtype.coe_le_coe.1 (by norm_num [hy₀, hy₁]))
+  have h12 : g y₁ ≤ g y₂ := hgm (Subtype.coe_le_coe.1 (by norm_num [hy₁, hy₂]))
+  -- the clamped sum is above each of the three points as soon as the sum is
+  have hP {y : Icc (-1 : ℝ) 1} {h : ℝ} (hy : (y : ℝ) ≤ h + s) :
+      g y ≤ g (projIcc (-1) 1 h11 (h + s)) := hgm (Subtype.coe_le_coe.1 (by
+    rw [coe_projIcc]
+    exact le_max_of_le_right (le_min y.property.2 hy)))
+  have hpt (h : ℝ) : g y₀ + (g y₁ - g y₀) * (Ici (-s)).indicator 1 h +
+      (g y₂ - g y₁) * (Ici (1 - s)).indicator 1 h ≤ g (projIcc (-1) 1 h11 (h + s)) := by
     simp only [indicator_apply, Set.mem_Ici, Pi.one_apply]
-    by_cases h2 : 1 - s ≤ h
-    · have h3 : -s ≤ h := by linarith
-      rw [ite_eq_left h2, ite_eq_left h3]
-      have := hgm (h1' h2)
-      linarith
-    rw [ite_eq_right h2]
-    split_ifs with h3
-    · have := hgm (h0' h3)
-      linarith
-    · have := hgm hlow
-      linarith
-  have hi : ∀ t : ℝ, Integrable ((Ici t).indicator (1 : ℝ → ℝ)) γ := fun t =>
-    (integrable_const 1).indicator measurableSet_Ici
-  have hi0 := (integrable_const (g ⟨-1, by norm_num⟩) (μ := γ)).add
-    ((hi (-s)).const_mul (g ⟨0, by norm_num⟩ - g ⟨-1, by norm_num⟩))
+    split_ifs with h1 h2 h2
+    · linarith [hP (y := y₂) (h := h) (by linarith)]
+    · linarith [hP (y := y₁) (h := h) (by linarith)]
+    · linarith
+    · linarith [hgm (show y₀ ≤ projIcc (-1) 1 h11 (h + s) from (projIcc _ _ h11 _).property.1)]
+  have hi (t c : ℝ) : Integrable (fun h => c * (Ici t).indicator (1 : ℝ → ℝ) h) γ :=
+    ((integrable_const 1).indicator measurableSet_Ici).const_mul c
+  have hi0 : Integrable (fun h => g y₀ + (g y₁ - g y₀) * (Ici (-s)).indicator (1 : ℝ → ℝ) h) γ :=
+    (integrable_const _).add (hi _ _)
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hg.continuousOn
   have hgi : Integrable (fun h => g (projIcc (-1) 1 h11 (h + s))) γ :=
     .of_bound (hg.measurable.comp (continuous_projIcc.measurable.comp
-      (by fun_prop))).aestronglyMeasurable C (ae_of_all _ fun _ => hC _)
-  have hmono := integral_mono
-    (hi0.add ((hi (1 - s)).const_mul (g ⟨1, by norm_num⟩ - g ⟨0, by norm_num⟩))) hgi hpt
-  simp only [Pi.add_apply] at hmono
-  rw [integral_add, integral_add, integral_const_mul, integral_const_mul,
-    integral_indicator_one measurableSet_Ici, integral_indicator_one measurableSet_Ici,
-    integral_const, probReal_univ, one_smul] at hmono
-  · exact hmono
-  · exact integrable_const _
-  · exact (hi _).const_mul _
-  · exact hi0
-  · exact (hi _).const_mul _
+      (by fun_prop))).aestronglyMeasurable C (ae_of_all _ fun _ => hC _ (Set.mem_univ _))
+  refine le_of_eq_of_le ?_ (integral_mono (hi0.add (hi (1 - s) (g y₂ - g y₁))) hgi hpt)
+  simp only [Pi.add_apply]
+  rw [integral_add hi0 (hi _ _), integral_add (integrable_const _) (hi _ _)]
+  simp only [integral_const_mul, integral_indicator_one measurableSet_Ici, integral_const,
+    probReal_univ, one_smul]
+
+/-- A sum over the triples of an index is a triple sum. -/
+private theorem sum_fin_three_pi {κ : Type*} [Fintype κ] (f : (Fin 3 → κ) → ℝ) :
+    ∑ q, f q = ∑ i, ∑ j, ∑ k, f ![i, j, k] := by
+  rw [← (Fin.consEquiv fun _ : Fin 3 => κ).sum_comp, Fintype.sum_prod_type]
+  refine sum_congr rfl fun i _ => ?_
+  rw [← (Fin.consEquiv fun _ : Fin 2 => κ).sum_comp, Fintype.sum_prod_type]
+  refine sum_congr rfl fun j _ => ?_
+  rw [← (Fin.consEquiv fun _ : Fin 1 => κ).sum_comp, Fintype.sum_prod_type]
+  refine sum_congr rfl fun k _ => ?_
+  rw [Fintype.sum_unique]
+  exact congrArg f (funext fun l => by fin_cases l <;> rfl)
 
 /-- **One step of the zero temperature recursion from three atoms.** Let the three messages be
 independent with the values `-1`, `0`, `1` of probabilities `1 / 20`, `1 / 10`, `17 / 20`. For
@@ -435,29 +424,81 @@ private theorem le_sum_integral_projIcc_add_gaussianReal {v : ℝ≥0} (hv0 : v 
   refine le_trans ?_ (sum_le_sum fun q _ =>
     mul_le_mul_of_nonneg_left (hfield _) (prod_nonneg fun l _ => hwt0 _))
   -- the finite computation
-  have hsum3 : ∀ f : (Fin 3 → Fin 3) → ℝ, ∑ q, f q = ∑ i, ∑ j, ∑ k, f ![i, j, k] := fun f => by
-    rw [← (Fin.consEquiv fun _ : Fin 3 => Fin 3).sum_comp, Fintype.sum_prod_type]
-    refine sum_congr rfl fun i _ => ?_
-    rw [← (Fin.consEquiv fun _ : Fin 2 => Fin 3).sum_comp, Fintype.sum_prod_type]
-    refine sum_congr rfl fun j _ => ?_
-    rw [← (Fin.consEquiv fun _ : Fin 1 => Fin 3).sum_comp, Fintype.sum_prod_type]
-    refine sum_congr rfl fun k _ => ?_
-    rw [Fintype.sum_unique]
-    exact congrArg f (funext fun l => by fin_cases l <;> rfl)
   have h1 : ∑ q : Fin 3 → Fin 3, ∏ l, wt (q l) = 1 := by
     rw [← Fintype.prod_sum fun (_ : Fin 3) i => wt i]
     norm_num [Fin.sum_univ_three, hwt]
   have hE0 : 19 / 20 ≤ ∑ q : Fin 3 → Fin 3, (∏ l, wt (q l)) * L (-∑ l, x (q l)) := by
-    rw [hsum3]
+    rw [sum_fin_three_pi]
     simp only [Fin.sum_univ_three, Fin.prod_univ_three, hwt, hx, hL]
     norm_num
   have hE1 : 17 / 20 ≤ ∑ q : Fin 3 → Fin 3, (∏ l, wt (q l)) * L (1 - ∑ l, x (q l)) := by
-    rw [hsum3]
+    rw [sum_fin_three_pi]
     simp only [Fin.sum_univ_three, Fin.prod_univ_three, hwt, hx, hL]
     norm_num
   simp only [mul_add, sum_add_distrib, ← sum_mul, h1, one_mul, mul_left_comm _ d₀,
     mul_left_comm _ d₁, ← mul_sum]
   nlinarith [mul_le_mul_of_nonneg_left hE0 hd₀0, mul_le_mul_of_nonneg_left hE1 hd₁0]
+
+/-- An invariant law on `[-1, 1]` of the zero temperature recursion is an invariant law on `ℝ`. -/
+private theorem map_val_isFixedPt_clip {γ : Measure ℝ} {n : ℕ}
+    {μ : Measure (Icc (-1 : ℝ) 1)} [IsProbabilityMeasure μ] {h11 : (-1 : ℝ) ≤ 1}
+    (hfix : (γ.prod (Measure.pi fun _ : Fin n => μ)).map
+      (fun p => projIcc (-1) 1 h11 (p.1 + ∑ i, (p.2 i : ℝ))) = μ) :
+    (γ.prod (Measure.pi fun _ : Fin n => μ.map Subtype.val)).map
+      (fun p => max (-1) (min (p.1 + ∑ i, p.2 i) 1)) = μ.map Subtype.val := by
+  have hval : Measurable (Subtype.val : Icc (-1 : ℝ) 1 → ℝ) := measurable_subtypeVal
+  have hflip : Measurable fun u : Fin n → Icc (-1 : ℝ) 1 => fun l => (u l : ℝ) := by fun_prop
+  have hP : Measurable fun p : ℝ × (Fin n → Icc (-1 : ℝ) 1) =>
+      projIcc (-1) 1 h11 (p.1 + ∑ i, (p.2 i : ℝ)) :=
+    continuous_projIcc.measurable.comp (by fun_prop)
+  have hpm : Measure.pi (fun _ : Fin n => μ.map Subtype.val) =
+      (Measure.pi fun _ : Fin n => μ).map (fun u l => (u l : ℝ)) :=
+    (Measure.pi_map_pi (f := fun _ => Subtype.val) fun _ => hval.aemeasurable).symm
+  have h1 : γ.prod (Measure.pi fun _ : Fin n => μ.map Subtype.val) =
+      (γ.prod (Measure.pi fun _ : Fin n => μ)).map (Prod.map id fun u l => (u l : ℝ)) := by
+    rw [← Measure.map_prod_map _ _ measurable_id hflip, Measure.map_id, hpm]
+  conv_rhs => rw [← hfix]
+  rw [h1, Measure.map_map (by fun_prop) (measurable_id.prodMap hflip),
+    Measure.map_map hval hP]
+  congr 1
+  funext p
+  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq, coe_projIcc]
+  rw [min_comm]
+
+/-- The mean of a continuous function of the image of a product measure in a compact space is an
+iterated integral. -/
+private theorem integral_map_prod_of_compactSpace {Ω Y K : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Y] [TopologicalSpace K] [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
+    {γ : Measure Ω} [IsProbabilityMeasure γ] {η : Measure Y} [IsProbabilityMeasure η]
+    {F : Ω → Y → K} (hF : Measurable fun p : Ω × Y => F p.1 p.2) {g : K → ℝ} (hg : Continuous g) :
+    ∫ x, g x ∂(γ.prod η).map (fun p => F p.1 p.2) = ∫ y, ∫ h, g (F h y) ∂γ ∂η := by
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hg.continuousOn
+  have hint : Integrable (fun p : Ω × Y => g (F p.1 p.2)) (γ.prod η) :=
+    .of_bound (hg.measurable.comp hF).aestronglyMeasurable C
+      (ae_of_all _ fun _ => hC _ (Set.mem_univ _))
+  rw [integral_map hF.aemeasurable hg.measurable.aestronglyMeasurable, integral_prod_symm _ hint]
+
+/-- A combination of point masses with nonnegative weights of sum `1` is a probability measure. -/
+private theorem isProbabilityMeasure_sum_smul_dirac {X : Type*} [MeasurableSpace X] {k : ℕ}
+    {wt : Fin k → ℝ} (hwt : ∀ i, 0 ≤ wt i) (h1 : ∑ i, wt i = 1) (a : Fin k → X) :
+    IsProbabilityMeasure (Measure.sum fun i => ENNReal.ofReal (wt i) • Measure.dirac (a i)) := ⟨by
+  simp only [Measure.sum_apply _ MeasurableSet.univ, smul_apply, measure_univ, smul_eq_mul,
+    mul_one, tsum_fintype]
+  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => hwt i, h1, ENNReal.ofReal_one]⟩
+
+/-- The integral over independent copies of a law with finitely many atoms is a finite sum. -/
+private theorem integral_pi_sum_smul_dirac {X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] {n k : ℕ} {wt : Fin k → ℝ} (hwt : ∀ i, 0 ≤ wt i) (a : Fin k → X)
+    (φ : (Fin n → X) → ℝ) :
+    ∫ u, φ u ∂Measure.pi (fun _ : Fin n =>
+        Measure.sum fun i => ENNReal.ofReal (wt i) • Measure.dirac (a i)) =
+      ∑ q : Fin n → Fin k, (∏ l, wt (q l)) * φ fun l => a (q l) := by
+  have : IsFiniteMeasure (Measure.sum fun i => ENNReal.ofReal (wt i) • Measure.dirac (a i)) :=
+    ⟨by simp [ENNReal.sum_lt_top]⟩
+  rw [Measure.pi_sum_smul_dirac (fun _ : Fin n => fun i => ENNReal.ofReal (wt i)) (fun _ => a),
+    integral_sum_dirac fun _ => ENNReal.prod_ne_top fun _ _ => ENNReal.ofReal_ne_top,
+    tsum_fintype]
+  simp only [ENNReal.toReal_prod, ENNReal.toReal_ofReal (hwt _), smul_eq_mul]
 
 /-- **The ferromagnet at zero temperature** (Krzakala–Zdeborová, Exercise 4.2 (2)): with `n = 3`
 children and Gaussian fields of variance `v ≤ 1 / 8`, some invariant law of the messages has
@@ -486,37 +527,23 @@ theorem exists_isFixedPt_zeroTemperature_magnetized {v : ℝ≥0} (hv0 : v ≠ 0
     fin_cases i <;> norm_num [hwt]
   set μ₀ : Measure (Icc (-1 : ℝ) 1) :=
     Measure.sum fun i => ENNReal.ofReal (wt i) • Measure.dirac (a i) with hμ₀
-  have : IsProbabilityMeasure μ₀ := ⟨by
-    simp only [hμ₀, Measure.sum_apply _ MeasurableSet.univ, smul_apply, measure_univ,
-      smul_eq_mul, mul_one, tsum_fintype]
-    rw [← ENNReal.ofReal_sum_of_nonneg fun i _ => hwt0 i, Fin.sum_univ_three]
-    norm_num [hwt]⟩
+  have : IsProbabilityMeasure μ₀ := isProbabilityMeasure_sum_smul_dirac hwt0
+    (by norm_num [hwt, Fin.sum_univ_three]) a
   have hμ₀int : ∀ φ : Icc (-1 : ℝ) 1 → ℝ, ∫ x, φ x ∂μ₀ = ∑ i, wt i * φ (a i) := fun φ => by
     rw [hμ₀, integral_sum_dirac fun _ => ENNReal.ofReal_ne_top, tsum_fintype]
     simp only [ENNReal.toReal_ofReal (hwt0 _), smul_eq_mul]
-  have hpi : ∀ φ : (Fin 3 → Icc (-1 : ℝ) 1) → ℝ,
-      ∫ u, φ u ∂Measure.pi (fun _ : Fin 3 => μ₀) =
-        ∑ q : Fin 3 → Fin 3, (∏ l, wt (q l)) * φ fun l => a (q l) := fun φ => by
-    rw [hμ₀, Measure.pi_sum_smul_dirac (fun _ : Fin 3 => fun i => ENNReal.ofReal (wt i))
-        (fun _ => a),
-      integral_sum_dirac fun _ => ENNReal.prod_ne_top fun _ _ => ENNReal.ofReal_ne_top,
-      tsum_fintype]
-    simp only [ENNReal.toReal_prod, ENNReal.toReal_ofReal (hwt0 _), smul_eq_mul]
   -- the recursion moves `μ₀` up in the stochastic order
   have h0 : ∀ g : Icc (-1 : ℝ) 1 → ℝ, Continuous g → Monotone g → ∫ x, g x ∂μ₀ ≤
       ∫ x, g x ∂(γ.prod (Measure.pi fun _ : Fin 3 => μ₀)).map (fun p => F p.1 p.2) := by
     intro g hg hgm
-    obtain ⟨C, hC⟩ : ∃ C, ∀ x, ‖g x‖ ≤ C :=
-      ⟨‖BoundedContinuousFunction.mkOfCompact ⟨g, hg⟩‖, fun x =>
-        (BoundedContinuousFunction.mkOfCompact ⟨g, hg⟩).norm_coe_le_norm x⟩
-    have hint : Integrable (fun p : ℝ × (Fin 3 → Icc (-1 : ℝ) 1) => g (F p.1 p.2))
-        (γ.prod (Measure.pi fun _ : Fin 3 => μ₀)) :=
-      .of_bound (hg.measurable.comp hFm).aestronglyMeasurable C (ae_of_all _ fun _ => hC _)
-    rw [integral_map hFm.aemeasurable hg.aestronglyMeasurable, integral_prod_symm _ hint, hpi,
-      hμ₀int]
+    rw [integral_map_prod_of_compactSpace hFm hg, hμ₀int]
+    simp only [hμ₀]
+    rw [integral_pi_sum_smul_dirac hwt0]
     refine le_of_eq_of_le ?_ (le_sum_integral_projIcc_add_gaussianReal hv0 hv g hg hgm)
-    rw [Fin.sum_univ_three]
-    change 1 / 20 * g ⟨-1, _⟩ + 1 / 10 * g ⟨0, _⟩ + 17 / 20 * g ⟨1, _⟩ = _
+    have ha' : a 0 = ⟨-1, by norm_num⟩ ∧ a 1 = ⟨0, by norm_num⟩ ∧ a 2 = ⟨1, by norm_num⟩ :=
+      ⟨rfl, rfl, rfl⟩
+    rw [Fin.sum_univ_three, ha'.1, ha'.2.1, ha'.2.2]
+    simp only [hwt, Matrix.cons_val]
     ring
   obtain ⟨μ, hμ, hfix, hge⟩ := exists_isFixedPt_map_prod_pi_of_monotone (ρ := γ) (F := F) hFm hFc
     hFmono μ₀ h0
@@ -526,19 +553,7 @@ theorem exists_isFixedPt_zeroTemperature_magnetized {v : ℝ≥0} (hv0 : v ≠ 0
     inferInstance, ?_, ?_, ?_⟩
   · rw [Measure.map_apply hval measurableSet_Icc]
     simp
-  · have hpm : Measure.pi (fun _ : Fin 3 => μ.map Subtype.val) =
-        (Measure.pi fun _ : Fin 3 => μ).map (fun u l => (u l : ℝ)) :=
-      (Measure.pi_map_pi (f := fun _ => Subtype.val) fun _ => hval.aemeasurable).symm
-    have hflip : Measurable fun u : Fin 3 → Icc (-1 : ℝ) 1 => fun l => (u l : ℝ) := by fun_prop
-    have h1 : γ.prod (Measure.pi fun _ : Fin 3 => μ.map Subtype.val) =
-        (γ.prod (Measure.pi fun _ : Fin 3 => μ)).map (Prod.map id fun u l => (u l : ℝ)) := by
-      rw [← Measure.map_prod_map _ _ measurable_id hflip, Measure.map_id, hpm]
-    conv_rhs => rw [← hfix]
-    rw [h1, Measure.map_map (by fun_prop) (measurable_id.prodMap hflip), Measure.map_map hval hFm]
-    congr 1
-    funext p
-    simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq, hF, coe_projIcc]
-    rw [min_comm]
+  · exact map_val_isFixedPt_clip hfix
   · rw [integral_map hval.aemeasurable (by fun_prop)]
     refine le_trans ?_ (hge (fun x => (x : ℝ)) continuous_subtypeVal fun _ _ h => h)
     rw [hμ₀int, Fin.sum_univ_three]

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureCavityEstimate
-import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneSites
+import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneDecoupledSites
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp

@@ -358,9 +358,8 @@ theorem abs_integral_integral_log_integral_integral_exp_sub_le :
     have hi : Integrable (fun x : Ξ × α => Real.exp (F ω x.2 z x.1)) (ν.prod (κ ω)) :=
       integrable_exp_of_ae_le hFs.aemeasurable
         (ae_of_all _ fun x => (le_abs_self _).trans (hFb _ _ _ _))
-    change |Real.log (∫ ξ, ∫ a, Real.exp (F ω a z ξ) ∂κ ω ∂ν)| ≤ B
-    rw [← integral_prod _ hi]
-    exact abs_log_integral_exp_le_of_ae_abs_le hFs.aemeasurable (ae_of_all _ fun x => hFb _ _ _ _)
+    exact (congrArg (fun y => |Real.log y|) (integral_prod _ hi).symm).trans_le
+      (abs_log_integral_exp_le_of_ae_abs_le hFs.aemeasurable (ae_of_all _ fun x => hFb _ _ _ _))
   · exact (hGm.exp.stronglyMeasurable.integral_prod_right' (ν := ν)).measurable.log
 
 include hF hFb hG hS in

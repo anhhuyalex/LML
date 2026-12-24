@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesCountsMixture
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesClauseCount
 
 /-!
@@ -38,7 +38,7 @@ variable {ι T : Type*} [Fintype ι] [LinearOrder ι] [MeasurableSpace T]
 
 /-- **The rate after the removal of `k` sites.** If `γ = lam C(N - 1, q)`, then
 `γ = lam C(N - k, q) + δ` with `δ ≥ 0` and `N δ ≤ 2 k q γ`. -/
-private theorem exists_rate_removed_sites_add_eq {N q k : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) (hN : 2 ≤ N)
+private theorem exists_rate_removed_sites_add_eq {N q k : ℕ} (hk : 1 ≤ k) (hN : 2 ≤ N)
     {lam γ : ℝ≥0} (hγ : (lam : ℝ) * (N - 1).choose q = γ) :
     ∃ δ : ℝ≥0, γ = lam * ((N - k).choose q : ℕ) + δ ∧ (N : ℝ) * δ ≤ 2 * k * q * γ := by
   have hγ' : γ = lam * ((N - 1).choose q : ℕ) := NNReal.coe_injective (by push_cast; exact hγ.symm)
@@ -46,7 +46,7 @@ private theorem exists_rate_removed_sites_add_eq {N q k : ℕ} (hk : 1 ≤ k) (h
     rw [hγ']
     exact mul_le_mul_right (Nat.cast_le.2 (Nat.choose_le_choose q (by omega))) lam
   refine ⟨γ - lam * ((N - k).choose q : ℕ), (add_tsub_cancel_of_le hle).symm, ?_⟩
-  have h := mul_le_mul_of_nonneg_left (mul_choose_pred_sub_choose_le (q := q) hk hkN hN)
+  have h := mul_le_mul_of_nonneg_left (mul_choose_pred_sub_choose_le (q := q) hk hN)
     lam.coe_nonneg
   rw [NNReal.coe_sub hle, ← hγ]
   push_cast
@@ -85,7 +85,7 @@ theorem transportCost_le_pi_of_rate_removed_sites (q : ℕ) {X : Type*} [Measura
       omega
     have hE : IsEmpty {j // ¬ j ∉ A} := ⟨fun ℓ => ℓ.property (hA0 ℓ.val)⟩
     exact (hL γ fun ℓ => (hE.false ℓ).elim).trans le_add_self
-  obtain ⟨δ, hδ, hrate⟩ := exists_rate_removed_sites_add_eq hk hA.le (by omega) hγ
+  obtain ⟨δ, hδ, hrate⟩ := exists_rate_removed_sites_add_eq hk (by omega) hγ
   set γ' : ℝ≥0 := lam * ((Fintype.card ι - A.card).choose q : ℕ)
   have h1 := hL γ' fun ℓ => by
     rw [Finset.sum_const, card_filter_inter_eq_singleton q A (not_not.1 ℓ.property), hcardI]

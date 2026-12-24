@@ -16,6 +16,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.InformationTheory.KullbackLeibler.KLFun
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -74,11 +75,11 @@ theorem hasGradientAt_quadraticLoss {M : Matrix ι ι ℝ} (hM : M.IsSymm) (r x 
   · ext d
     simp [matVecLM]
 
-set_option linter.unusedFintypeInType false
 /-- The coordinate square `u ↦ u ∘ u` has derivative `d ↦ 2 (d ∘ u)`. -/
-theorem hasFDerivAt_coordinateSquare (u : EuclideanSpace ℝ ι) :
+theorem hasFDerivAt_coordinateSquare {ι : Type*} [Finite ι] (u : EuclideanSpace ℝ ι) :
     HasFDerivAt coordinateSquare
       ((2 : ℝ) • (hadamardLM u).toContinuousLinearMap) u := by
+  have := Fintype.ofFinite ι
   refine (hasStrictFDerivAt_euclidean.2 fun i => ?_).hasFDerivAt
   have h := (PiLp.proj 2 (fun _ : ι => ℝ) i : _ →L[ℝ] ℝ).hasStrictFDerivAt (x := u)
   refine (h.mul h).congr_fderiv ?_
@@ -93,11 +94,12 @@ Informal proof reference: `docs/Lasso.md`, Section 3, Eq. (3.3).
 Coordinatewise, this is just the chain/product rule:
 `d (u_i(t)^2) / dt = 2 * u_i(t) * u_i'(t)`.
 -/
-lemma hasDerivAt_coordinateSquare
+lemma hasDerivAt_coordinateSquare {ι : Type*} [Finite ι]
     (u : ℝ → EuclideanSpace ℝ ι) (t : ℝ) (u' : EuclideanSpace ℝ ι)
     (hu : HasDerivAt u u' t) :
     HasDerivAt (fun τ => coordinateSquare (u τ))
       (euclideanOf (fun i => 2 * u t i * u' i)) t := by
+  have := Fintype.ofFinite ι
   refine ((hasFDerivAt_coordinateSquare (u t)).comp_hasDerivAt t hu).congr_deriv ?_
   ext i
   simp [hadamardLM, hadamard, euclideanOf]
@@ -303,26 +305,6 @@ lemma dln_is_mirror_flow
       field_simp [hp]
     )
   exact e.symm.hasFDerivAt.comp_hasDerivAt t h_pi
-
-/-- The quadratic form of a matrix is `o(h)` at the origin. -/
-lemma isLittleO_inner_matVec
-    (M : Matrix ι ι ℝ) :
-    (fun (h : EuclideanSpace ℝ ι) => inner ℝ h (matVec M h)) =o[nhds 0] fun h => h := by
-  apply Asymptotics.IsLittleO.of_isBigOWith
-  intro c hc
-  rw [Asymptotics.isBigOWith_iff]
-  have h_cont : Continuous (matVec M) := continuous_matVec M
-  have h_tendsto : Tendsto (fun h => ‖matVec M h‖) (nhds 0) (nhds 0) := by
-    refine tendsto_norm_zero.comp ?_
-    simpa [matVec, euclideanOf] using h_cont.tendsto 0
-  have h_eventually : ∀ᶠ h in nhds 0, ‖matVec M h‖ < c := by
-    apply (tendsto_order.1 h_tendsto).2 c hc
-  apply h_eventually.mono
-  intro h hh
-  calc ‖inner ℝ h (matVec M h)‖
-    _ ≤ ‖h‖ * ‖matVec M h‖ := norm_inner_le_norm h (matVec M h)
-    _ ≤ ‖h‖ * c := mul_le_mul_of_nonneg_left (le_of_lt hh) (norm_nonneg _)
-    _ = c * ‖h‖ := mul_comm _ _
 
 /--
 The gradient of the tilted loss function.
@@ -758,9 +740,10 @@ Fundamental theorem of calculus for the integrated positive-effective trajectory
 `d/dt ∫₀ᵗ x(v) dv = x(t)`, taken coordinatewise via
 `intervalIntegral.integral_hasDerivAt_right`.
 -/
-private lemma hasDerivAt_posIntegratedTrajectory
+lemma hasDerivAt_posIntegratedTrajectory {ι : Type*} [Finite ι]
     (u : ℝ → EuclideanSpace ℝ ι) (hcont : Continuous (posEffectiveParameter u)) (t : ℝ) :
     HasDerivAt (fun τ => posIntegratedTrajectory u τ) (posEffectiveParameter u t) t := by
+  have := Fintype.ofFinite ι
   let e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ) := euclideanToPiEquiv
   dsimp [posIntegratedTrajectory, euclideanOf]
   have h_pi : HasDerivAt (fun τ => (fun i => ∫ v in (0:ℝ)..τ, posEffectiveParameter u v i))

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDenominatorMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDenominatorBound
 
 /-!
 # Regularizing the denominator of the cavity ratio (Talagrand, Lemma 6.7.10)

@@ -209,9 +209,9 @@ theorem integral_iSup_norm_sq_hopfieldMagnetization_pow_le {κ : Type*} [Fintype
         exact integral_congr_ae (ae_of_all _ fun ω => hTX ω)
     _ ≤ (4 / N) ^ k * (2 ^ k * ((k : ℝ) ^ k + C ^ k)) := by gcongr; exact hmom.2
     _ = 8 ^ k * (((k : ℝ) / N) ^ k + (C / N) ^ k) := by
-        rw [div_pow, div_pow, div_pow, show (8 : ℝ) = 4 * 2 by norm_num, mul_pow]
-        field_simp
-        rw [mul_pow, mul_comm]
+        have h8 : (8 : ℝ) ^ k = 4 ^ k * 2 ^ k := by rw [← mul_pow]; norm_num
+        simp only [div_pow, h8]
+        ring
     _ ≤ 8 ^ k * (((k : ℝ) / N) ^ k + ((2 * N + Fintype.card κ) / N) ^ k) := by
         gcongr
 
@@ -265,8 +265,8 @@ theorem norm_sq_hopfieldMagnetization_le {κ : Type*} [Fintype ι] [Fintype κ]
   · simp [hopfieldMagnetization_def, hN]
   have hrow : ∀ i, ‖((σ i : ℤ) : ℝ) • (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) :
       EuclideanSpace ℝ κ)‖ = √(Fintype.card κ) := fun i => by
-    rw [norm_smul, ← Real.sqrt_sq (norm_nonneg (WithLp.toLp 2 _ : EuclideanSpace ℝ κ)),
-      norm_sq_sign_row, Real.norm_eq_abs, abs_unit_intCast, one_mul]
+    rw [norm_smul, Real.norm_eq_abs, abs_unit_intCast, one_mul]
+    exact (Real.sqrt_sq (norm_nonneg _)).symm.trans (congrArg Real.sqrt (norm_sq_sign_row (η i)))
   have hle : ‖hopfieldMagnetization η σ‖ ≤ √(Fintype.card κ) := by
     rw [hopfieldMagnetization_def, norm_smul, Real.norm_eq_abs,
       abs_of_nonneg (by positivity)]
@@ -276,8 +276,8 @@ theorem norm_sq_hopfieldMagnetization_le {κ : Type*} [Fintype ι] [Fintype κ]
           gcongr
           exact (norm_sum_le _ _).trans (le_of_eq (Finset.sum_congr rfl fun i _ => hrow i))
       _ = √(Fintype.card κ) := by
-          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc,
-            inv_mul_cancel₀ (by exact_mod_cast hN.ne'), one_mul]
+          rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+          exact inv_mul_cancel_left₀ (by exact_mod_cast hN.ne') _
   calc ‖hopfieldMagnetization η σ‖ ^ 2 ≤ √(Fintype.card κ) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) hle 2
     _ = Fintype.card κ := Real.sq_sqrt (by positivity)

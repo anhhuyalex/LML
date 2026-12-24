@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityLogAverageIntegral
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableFibre
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityPressureTermLaw
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityObservableTerms
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RareEventSingleSite
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiArraySums

@@ -203,12 +203,11 @@ theorem exp_add_le_inv_two_pow_mul_sum_exp_of_root (η : ι → E) {β : ℝ} (h
     have h1 : β * N * (N⁻¹ * m) = β * m := by field_simp
     have h2 : β * N * (N⁻¹ * m * N) = β * N * m := by field_simp
     have hce : Fintype.card ι • e = N • e := by rw [hNdef, Nat.cast_smul_eq_nsmul]
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, ← Finset.smul_sum, hce]
-    simp only [smul_sub, smul_smul]
-    rw [h1, h2]
-  have hn : ‖m • e‖ ^ 2 = m ^ 2 := by rw [norm_smul, he, mul_one, Real.norm_eq_abs, sq_abs]
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, ← Finset.smul_sum, hce,
+      smul_sub, smul_smul, h1, h2]
+  have hn : ‖m • e‖ ^ 2 = m ^ 2 := by simp [norm_smul, he]
   have hn1 : ‖β * N‖ = β * N := Real.norm_of_nonneg (by positivity)
-  rw [hg, hn, norm_smul (β * N), hn1, mul_pow]
+  rw [hg, hn, norm_smul (β * N), hn1]
   field_simp
 
 /-- **Proposition 4.3.3 for the Hopfield model, (4.59), with explicit constant.** Let `‖e‖ = 1`,
@@ -244,7 +243,7 @@ theorem rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root (η : ι → E) {β : �
       linarith [mul_le_mul_of_nonneg_left hrow2 hβ.le])
   rw [← inv_two_pow_mul_sum_exp_eq η hβ hN (fun _ => h)] at key
   simp only [hin, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at key
-  have hn : ‖m • e‖ ^ 2 = m ^ 2 := by rw [norm_smul, he, mul_one, Real.norm_eq_abs, sq_abs]
+  have hn : ‖m • e‖ ^ 2 = m ^ 2 := by simp [norm_smul, he]
   rw [hn] at key
   -- the error term is at most `9 d / 4`
   have hm4 : m ^ 4 ≤ 9 / 4 * a ^ 2 := by

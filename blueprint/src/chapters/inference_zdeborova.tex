@@ -6133,8 +6133,7 @@ them by boundary fields for the upper bound; the recursion from $J$ does not see
 \end{proof}
 
 \begin{theorem}[The sparse ferromagnet: factorization]\label{thm:inference-zk:factorization}
-  \lean{LipschitzWith.abs_sub_le_mul_sum_of_mem_Icc,
-        LipschitzWith.abs_sub_le_mul_sum_add_mul_sum_ite,
+  \lean{LipschitzWith.dist_le_mul_sum_dist,
         SimpleGraph.tendsto_integral_magnetization_binomialRandom,
         SimpleGraph.tendsto_integral_covariance_binomialRandom,
         SimpleGraph.integral_tilted_isingEnergy_mul_integral_le,
@@ -6157,7 +6156,9 @@ Suppose $T^l\delta_0$ and $T^l\delta_J$ converge weakly to the same law $\nu$. T
 If the ball of radius $l+1$ around $v$ is a tree, then $\tanh r^{l+1}_\emptyset(v)/\tanh J$, computed from the boundary
 values $0$ and $J$, brackets $\langle s_v\rangle$ by Theorem~\ref{thm:inference-zk:recursion-bounds}; the ball is a tree
 with high probability, and the expectations of the two bounds converge to $\int\tanh z/\tanh J$ against $T^{l+1}\delta_0$
-and $T^{l+1}\delta_J$. Take $n\to\infty$ and then $l\to\infty$. For (2), two fixed vertices are at distance more than
+and $T^{l+1}\delta_J$. So the mean distance of $\langle s_v\rangle$ from the lower bound is small for $l$ and then $n$
+large, and a Lipschitz function of $m$ magnetizations changes by at most its Lipschitz constant times the sum of these
+distances. Take $n\to\infty$ and then $l\to\infty$. For (2), two fixed vertices are at distance more than
 $l+1$ with high probability; apply the upper bound with $\varphi=1+s_k$, and Griffiths' second inequality.
 \end{proof}
 
@@ -6186,8 +6187,8 @@ transport distance.
 \zksource{Chapter 4, Section~4.3.5}
 In the setting of Theorem~\ref{thm:inference-zk:factorization}, let $m^{{\rm BP},l+1}_0$ be the belief propagation
 magnetization of the vertex $0$ after $l+1$ iterations from the free boundary
-($\tanh r^{l+1}_\emptyset(0)/\tanh J$ with boundary value $0$). For every $\varepsilon>0$ there is $L$ such that for
-every $l\ge L$ and all large $n$
+($\tanh r^{l+1}_\emptyset(0)/\tanh J$ with boundary value $0$). In Lean the vertex may depend on $n$. For every
+$\varepsilon>0$ there is $L$ such that for every $l\ge L$ and all large $n$
 \[
 \mathbb E\,\big|m^{{\rm BP},l+1}_0-\langle s_0\rangle\big|<\varepsilon .
 \]

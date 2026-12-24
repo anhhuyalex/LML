@@ -97,6 +97,25 @@ theorem integrable_and_integral_integral_pi_tilted_sq_le {Ω α R : Type*} [Meas
     integral_integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := R) (μ := μ) hE₀ hE₁ (B := A)
       (fun ω a => le_of_abs_le (hA ω a)) hδ hF2 (fun _ _ => sq_nonneg _) hM2⟩
 
+/-- **Averaged covariance bound.** If `|Φ| ≤ φ`, the mean over `ω` of the covariance of `Φ ω` and
+`G ω` under `ρ ω` is at most the product of the root mean squares of `φ` and `G`. -/
+private theorem abs_integral_integral_mul_sub_integral_mul_integral_le {Ω β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace β] {P : Measure Ω} [IsProbabilityMeasure P]
+    {ρ : Ω → Measure β} [∀ ω, IsProbabilityMeasure (ρ ω)] {Φ φ G : Ω → β → ℝ}
+    (hΦ : ∀ ω, AEStronglyMeasurable (Φ ω) (ρ ω)) (hφ : ∀ ω, MemLp (φ ω) 2 (ρ ω))
+    (hG : ∀ ω, MemLp (G ω) 2 (ρ ω)) (hΦφ : ∀ ω x, |Φ ω x| ≤ φ ω x)
+    (hφi : Integrable (fun ω => ∫ x, φ ω x ^ 2 ∂ρ ω) P)
+    (hGi : Integrable (fun ω => ∫ x, G ω x ^ 2 ∂ρ ω) P) :
+    |∫ ω, (∫ x, Φ ω x * G ω x ∂ρ ω) - (∫ x, Φ ω x ∂ρ ω) * ∫ x, G ω x ∂ρ ω ∂P| ≤
+      √(∫ ω, ∫ x, φ ω x ^ 2 ∂ρ ω ∂P) * √(∫ ω, ∫ x, G ω x ^ 2 ∂ρ ω ∂P) := by
+  have h := abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt (A := 1) (B := 0) zero_le_one le_rfl
+    hφi hGi (ae_of_all _ fun ω => integral_nonneg fun x => sq_nonneg _)
+    (ae_of_all _ fun ω => integral_nonneg fun x => sq_nonneg _) (ae_of_all _ fun ω => by
+      rw [one_mul, zero_mul, add_zero]
+      exact abs_integral_mul_sub_integral_mul_integral_le (hΦ ω) (hφ ω) (hG ω)
+        (ae_of_all _ (hΦφ ω)))
+  rwa [one_mul, zero_mul, add_zero] at h
+
 private theorem sqrt_mul_mul_sqrt_mul {e : ℝ} (he : 0 ≤ e) (x y : ℝ) :
     √(e * x) * √(e * y) = e * √x * √y := by
   rw [Real.sqrt_mul he, Real.sqrt_mul he]
@@ -167,17 +186,12 @@ theorem abs_integral_integral_pi_tilted_sub_le_of_segment {Ω α R : Type*} [Mea
   obtain ⟨hφi, hφle⟩ := hsq hφ hφC
   obtain ⟨hGi, hGle⟩ := hsq hGm hGb
   -- the covariance bound in the replicas and Cauchy-Schwarz in the environment
-  have hCS := abs_integral_le_of_ae_abs_le_sqrt_mul_sqrt (A := 1) (B := 0) zero_le_one le_rfl
-    hφi hGi (ae_of_all _ fun ω => integral_nonneg fun σ => sq_nonneg _)
-    (ae_of_all _ fun ω => integral_nonneg fun σ => sq_nonneg _) (ae_of_all _ fun ω => by
-      rw [one_mul, zero_mul, add_zero]
-      exact abs_integral_mul_sub_integral_mul_integral_le
-        (ν := Measure.pi fun _ : R => μ.tilted (Es ω)) hΦ.of_uncurry_left.aestronglyMeasurable
-        (.of_bound hφ.of_uncurry_left.aestronglyMeasurable C (ae_of_all _ (hφC ω)))
-        (.of_bound hGm.of_uncurry_left.aestronglyMeasurable _ (ae_of_all _ (hGb ω)))
-        (ae_of_all _ (hΦφ ω)))
-  rw [one_mul, zero_mul, add_zero] at hCS
-  refine hCS.trans ((mul_le_mul (Real.sqrt_le_sqrt hφle) (Real.sqrt_le_sqrt hGle)
+  refine (abs_integral_integral_mul_sub_integral_mul_integral_le
+    (ρ := fun ω => Measure.pi fun _ : R => μ.tilted (Es ω))
+    (fun ω => hΦ.of_uncurry_left.aestronglyMeasurable)
+    (fun ω => .of_bound hφ.of_uncurry_left.aestronglyMeasurable C (ae_of_all _ (hφC ω)))
+    (fun ω => .of_bound hGm.of_uncurry_left.aestronglyMeasurable _ (ae_of_all _ (hGb ω)))
+    hΦφ hφi hGi).trans ((mul_le_mul (Real.sqrt_le_sqrt hφle) (Real.sqrt_le_sqrt hGle)
     (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)).trans_eq
       (sqrt_mul_mul_sqrt_mul (Real.exp_pos _).le _ _))
 

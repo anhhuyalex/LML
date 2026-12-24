@@ -343,7 +343,8 @@ theorem sum_integral_smartPathFieldDeriv_sub_eq_replicaPairAverage {R : Type*} [
   have hX ω : Measurable (X ω) := (by fun_prop : Measurable fun x : SmartPathState N M =>
     1 / (2 * √(N + 1 : ℕ)) * (ω.1.2 k * ((x.1.2 : ℤ) : ℝ) / √t - x.2 k / √(1 - t))).mul
       ((hV.measurable_partial k).comp (measurable_pi_iff.2 fun k' =>
-        (measurable_smartPathField t k').comp measurable_prodMk_left))
+        (measurable_smartPathField t k').comp (f := fun x : SmartPathState N M => (ω, x))
+          measurable_prodMk_left))
   have hμ ω : IsProbabilityMeasure (μ ω) := isProbabilityMeasure_tilted_of_ae_le
     (μ := smartBase[ρ, M]) ((measurable_smartPathFieldEnergy hV.measurable t).comp
       measurable_prodMk_left).aemeasurable

@@ -285,7 +285,7 @@ theorem hasDerivAt_log_sum_exp_beta (N : ℕ) (g : FinPairs N → ℝ) (h : ℝ)
       ring
     have h_der := (hu σ).exp
     rw [h_eval] at h_der
-    simpa [mul_comm] using h_der
+    exact h_der.congr_deriv (mul_comm _ _)
   have hsum : HasDerivAt (fun b => ∑ σ : Fin N → ℤˣ, Real.exp ((Real.sqrt N)⁻¹ * b *
       (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + C σ))
       (∑ σ : Fin N → ℤˣ, u σ * Real.exp (β * u σ + C σ)) β :=

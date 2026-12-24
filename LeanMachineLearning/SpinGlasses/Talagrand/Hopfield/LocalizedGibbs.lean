@@ -115,8 +115,11 @@ theorem integral_localizedGibbs_eq_div [DecidableEq ι] {F : Type*} [NormedAddCo
     funext z
     rw [Pi.add_apply, ← Finset.add_sum_erase _ _ hi]
     ring
-  rw [localizedGibbs_def (s := s), hsum, ← tilted_tilted (integrableOn_exp_localizedGibbs hB),
-    ← localizedGibbs_def, integral_tilted]
+  have htilt : localizedGibbs B β a h s x = (localizedGibbs B β a h (s.erase i) x).tilted
+      fun z => Real.log (Real.cosh (β * ⟪x i, z⟫ + h)) := by
+    rw [localizedGibbs_def, localizedGibbs_def, hsum,
+      tilted_tilted (integrableOn_exp_localizedGibbs hB)]
+  rw [htilt, integral_tilted]
   simp only [Real.exp_log (Real.cosh_pos _), div_eq_inv_mul, mul_smul]
   exact integral_smul _ _
 
@@ -195,7 +198,7 @@ theorem integral_cosh_inner_add_le
     ∫ e, Real.cosh (⟪r e, u⟫ + t) ∂ν ≤ Real.exp |t| * Real.exp (‖u‖ + ‖u‖ ^ 2 / 2) := by
   have heq : ∀ e, Real.cosh (⟪r e, u⟫ + t) =
       Real.exp t / 2 * Real.exp ⟪r e, u⟫ + Real.exp (-t) / 2 * Real.exp ⟪r e, -u⟫ := fun e => by
-    rw [Real.cosh_eq, inner_neg_right, neg_add, Real.exp_add, Real.exp_add]
+    simp only [Real.cosh_eq, inner_neg_right, neg_add, Real.exp_add]
     ring
   simp only [heq]
   rw [integral_add .of_finite .of_finite, integral_const_mul, integral_const_mul]

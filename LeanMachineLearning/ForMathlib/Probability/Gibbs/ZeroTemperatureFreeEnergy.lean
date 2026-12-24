@@ -77,7 +77,7 @@ theorem monotoneOn_inv_mul_integral_log_sum_exp_sub_log_card
       (integrable_log_sum_exp fun a => (hint a).const_mul β) (integrable_const _), integral_const]
     simp
   intro β₁ (hβ₁ : 0 < β₁) β₂ (hβ₂ : 0 < β₂) hle
-  change β₁⁻¹ * _ ≤ β₂⁻¹ * _
+  beta_reduce
   rw [key β₁ hβ₁, key β₂ hβ₂]
   exact integral_mono
     (((integrable_log_sum_exp fun a => (hint a).const_mul β₁).sub (integrable_const _)).const_mul _)
@@ -102,8 +102,11 @@ theorem exists_tendsto_mul_integral_max {κ : Type*} {l : Filter κ} [l.NeBot] {
     (ε := fun β => C / β) (tendsto_const_nhds.div_atTop tendsto_id) ?_ ?_
   · filter_upwards [eventually_gt_atTop (0 : ℝ)] with β hβ k
     have h := abs_inv_mul_integral_log_sum_exp_sub_integral_max_le hβ (hint k)
-    rw [Real.dist_eq, mul_left_comm, ← mul_sub, abs_mul, abs_of_nonneg (hc k)]
-    calc _ ≤ c k * (β⁻¹ * Real.log (Fintype.card (α k))) := mul_le_mul_of_nonneg_left h (hc k)
+    calc _ = |c k * (β⁻¹ * ∫ ω, Real.log (∑ a, Real.exp (β * H k ω a)) ∂(μ k) -
+          ∫ ω, (H k ω).max ∂(μ k))| := by rw [Real.dist_eq, mul_left_comm, mul_sub]
+      _ ≤ c k * (β⁻¹ * Real.log (Fintype.card (α k))) := by
+        rw [abs_mul, abs_of_nonneg (hc k)]
+        exact mul_le_mul_of_nonneg_left h (hc k)
       _ = (c k * Real.log (Fintype.card (α k))) / β := by ring
       _ ≤ C / β := by gcongr; exact hC k
   · filter_upwards [eventually_gt_atTop (0 : ℝ)] with β hβ

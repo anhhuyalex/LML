@@ -374,7 +374,8 @@ theorem integral_abs_interpState_xi_tilted_le (N M : ℕ) {V : (Fin M → ℝ) �
     ring
   have hVm : Measurable fun x : InterpState N M => V (interpField N M q s ω x) :=
     hV.comp (measurable_pi_iff.2 fun j =>
-      (measurable_interpField_uncurry N M q s j).comp (measurable_const.prodMk measurable_id))
+      (measurable_interpField_uncurry N M q s j).comp (f := fun x : InterpState N M => (ω, x))
+        (measurable_const.prodMk measurable_id))
   have hY : Integrable (fun x : InterpState N M => |x.2 k|)
       ((interpBase N M).tilted (fun x => h₀ x.1)) := by
     rw [hν]

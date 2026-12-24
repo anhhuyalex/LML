@@ -10,7 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductDen
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityDensityMarginals
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousMarkLawCanonical
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricInduction
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PoissonCostRecursion
 
 /-!
 # Quantitative couplings for the continuous-spin diluted model
