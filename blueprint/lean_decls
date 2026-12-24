@@ -13640,3 +13640,5 @@ ProbabilityTheory.csAmp
 ProbabilityTheory.csAmpObservation
 ProbabilityTheory.csStateEvolution
 ProbabilityTheory.tendsto_measureReal_csAmp
+NeuralNetwork.DeepLinear.tendsto_predictor_mean_zero_ridge
+NeuralNetwork.DeepLinear.tendsto_predictor_covariance_zero_ridge

@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.LogDet
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
@@ -74,25 +75,22 @@ theorem hasDerivAt_inv_submatrix_apply (u : B → B → ℝ)
   rw [zero_smul, add_zero] at h
   exact h.hasDerivAt univ_mem
 
+omit [Fintype B] [Fintype p] in
+private lemma continuous_submatrix_add_smul_one (c : ℝ) :
+    Continuous fun s : B → B → ℝ => (Matrix.of s).submatrix e₁ e₁ + c • 1 := by
+  refine continuous_matrix fun i k => ?_
+  simp only [Matrix.add_apply, submatrix_apply, of_apply]
+  fun_prop
+
 omit [Fintype B] in
 /-- The resolvent of the train kernel is measurable in the kernel. -/
 theorem measurable_inv_submatrix_add_smul_one_apply [Finite B] (c : ℝ) (x y : p) :
     Measurable fun s : B → B → ℝ => ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ x y := by
-  have h : Continuous fun s : B → B → ℝ => (Matrix.of s).submatrix e₁ e₁ + c • 1 := by
-    refine continuous_matrix fun i k => ?_
-    simp only [Matrix.add_apply, submatrix_apply, of_apply]
-    fun_prop
+  have h := continuous_submatrix_add_smul_one e₁ c
   simp only [Matrix.inv_def, Matrix.smul_apply, smul_eq_mul, Ring.inverse_eq_inv']
   exact h.matrix_det.measurable.inv.mul (h.matrix_adjugate.matrix_elem x y).measurable
 
 variable [DecidableEq B]
-
-omit [DecidableEq p] [Fintype p] in
-private lemma one_submatrix_mul_mul {ι κ : Type*} (M : Matrix B B ℝ) (f : ι → B) (g : κ → B) :
-    (1 : Matrix B B ℝ).submatrix f id * M * (1 : Matrix B B ℝ).submatrix id g
-      = M.submatrix f g := by
-  ext i j
-  simp [Matrix.mul_apply, Matrix.one_apply]
 
 omit [Fintype o] [Fintype B] [DecidableEq B] in
 /-- The posterior mean is measurable in the kernel. -/
@@ -122,10 +120,7 @@ omit [Fintype B] [DecidableEq B] in
 theorem measurable_regression_likelihood [Finite B] (c n σ2 : ℝ) :
     Measurable fun s : B → B → ℝ => ((Matrix.of s).submatrix e₁ e₁ + c • 1).det ^ (-n / 2)
       * Real.exp (-(Yᵀ * ((Matrix.of s).submatrix e₁ e₁ + c • 1)⁻¹ * Y).trace / (2 * σ2)) := by
-  have h : Continuous fun s : B → B → ℝ => (Matrix.of s).submatrix e₁ e₁ + c • 1 := by
-    refine continuous_matrix fun i k => ?_
-    simp only [Matrix.add_apply, submatrix_apply, of_apply]
-    fun_prop
+  have h := continuous_submatrix_add_smul_one e₁ c
   refine (h.matrix_det.measurable.pow_const _).mul
     (Real.measurable_exp.comp (Measurable.div_const (Measurable.neg ?_) _))
   simp only [Matrix.trace, diag_apply, Matrix.mul_apply, transpose_apply]
@@ -196,9 +191,9 @@ private lemma hasDerivAt_left_residual_apply (u : B → B → ℝ)
     rw [transpose_submatrix, transpose_one]
   have hU : (Matrix.of u).submatrix e₂ e₁
       = (1 : Matrix B B ℝ).submatrix e₂ id * Matrix.of u * E₁ :=
-    (one_submatrix_mul_mul _ _ _).symm
+    by rw [submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
   have hA : (Matrix.of u).submatrix e₁ e₁ = E₁ᵀ * Matrix.of u * E₁ := by
-    rw [hE, one_submatrix_mul_mul]
+    rw [hE, submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
   simp only [P, hU, hA, sub_eq_add_neg, Matrix.add_mul, Matrix.mul_neg, Matrix.neg_mul,
     Matrix.mul_assoc]
 
@@ -223,9 +218,9 @@ private lemma hasDerivAt_right_residual_apply (u : B → B → ℝ)
     rw [transpose_submatrix, transpose_one]
   have hU : (Matrix.of u).submatrix e₁ e₂
       = E₁ᵀ * Matrix.of u * (1 : Matrix B B ℝ).submatrix id e₂ := by
-    rw [hE, one_submatrix_mul_mul]
+    rw [hE, submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
   have hA : (Matrix.of u).submatrix e₁ e₁ = E₁ᵀ * Matrix.of u * E₁ := by
-    rw [hE, one_submatrix_mul_mul]
+    rw [hE, submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
   simp only [P, hU, hA, sub_eq_add_neg, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
   simp only [Matrix.mul_add, Matrix.mul_neg, Matrix.add_apply, Matrix.neg_apply]
   exact add_comm _ _
@@ -252,9 +247,9 @@ theorem fderiv_regression_mean (ht : ((Matrix.of t).submatrix e₁ e₁ + c • 
     rw [transpose_submatrix, transpose_one]
   have hU : (Matrix.of u).submatrix e₂ e₁
       = (1 : Matrix B B ℝ).submatrix e₂ id * Matrix.of u * E₁ :=
-    (one_submatrix_mul_mul _ _ _).symm
+    by rw [submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
   have hA : (Matrix.of u).submatrix e₁ e₁ = E₁ᵀ * Matrix.of u * E₁ := by
-    rw [hE, one_submatrix_mul_mul]
+    rw [hE, submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
   refine congrFun (congrFun ?_ μ) j
   simp only [P, Γi, hU, hA, sub_eq_add_neg, Matrix.add_mul, Matrix.mul_neg, Matrix.neg_mul,
     Matrix.mul_assoc]
@@ -284,15 +279,16 @@ theorem fderiv_regression_covariance (ht : ((Matrix.of t).submatrix e₁ e₁ + 
   have hE : E₁ᵀ = (1 : Matrix B B ℝ).submatrix e₁ id := by
     rw [transpose_submatrix, transpose_one]
   have hT : (Matrix.of u).submatrix e₂ e₂ = (1 : Matrix B B ℝ).submatrix e₂ id * Matrix.of u
-      * (1 : Matrix B B ℝ).submatrix id e₂ := (one_submatrix_mul_mul _ _ _).symm
+      * (1 : Matrix B B ℝ).submatrix id e₂ := by rw [submatrix_mul_mul_submatrix, Matrix.one_mul,
+        Matrix.mul_one]
   have hU : (Matrix.of u).submatrix e₂ e₁
       = (1 : Matrix B B ℝ).submatrix e₂ id * Matrix.of u * E₁ :=
-    (one_submatrix_mul_mul _ _ _).symm
+    by rw [submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
   have hV : (Matrix.of u).submatrix e₁ e₂
       = E₁ᵀ * Matrix.of u * (1 : Matrix B B ℝ).submatrix id e₂ := by
-    rw [hE, one_submatrix_mul_mul]
+    rw [hE, submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
   have hA : (Matrix.of u).submatrix e₁ e₁ = E₁ᵀ * Matrix.of u * E₁ := by
-    rw [hE, one_submatrix_mul_mul]
+    rw [hE, submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
   change (Matrix.of u).submatrix e₂ e₂ μ ν - _ = _
   rw [← Matrix.sub_apply]
   refine congrFun (congrFun ?_ μ) ν
@@ -371,7 +367,8 @@ theorem fderiv_fderiv_regression_mean (ht : ((Matrix.of t).submatrix e₁ e₁ +
   simp only [zero_smul, add_zero, Matrix.zero_mul, zero_add, Matrix.mul_zero]
   have hA : (Matrix.of v).submatrix e₁ e₁ = E₁ᵀ * Matrix.of v * E₁ := by
     rw [show E₁ᵀ = (1 : Matrix B B ℝ).submatrix e₁ id by
-      rw [transpose_submatrix, transpose_one], one_submatrix_mul_mul]
+      rw [transpose_submatrix, transpose_one], submatrix_mul_mul_submatrix, Matrix.one_mul,
+        Matrix.mul_one]
   refine congrFun (congrFun (?_ : _ = -(E₁ * Γi * E₁ᵀ * Matrix.of v * Z)) b) j
   change E₁ * -(Γi * (Matrix.of v).submatrix e₁ e₁ * Γi) * Y = _
   simp only [Z, hA, Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc]
@@ -497,7 +494,7 @@ theorem norm_regression_mean_le (hc : 0 < c) (ht : (Matrix.of t).PosSemidef) (μ
   have hsymm : (Matrix.of t).submatrix e₂ e₁ = ((Matrix.of t).submatrix e₁ e₂)ᵀ := by
     rw [transpose_submatrix]
     congr 1
-    simpa only [conjTranspose_eq_transpose_of_trivial] using ht.isHermitian.eq.symm
+    exact ht.isHermitian.isSymm.eq.symm
   rw [hsymm]
   set R := (Matrix.of t).submatrix e₁ e₂
   have h : (Rᵀ * ((Matrix.of t).submatrix e₁ e₁ + c • 1)⁻¹ * Y) μ j

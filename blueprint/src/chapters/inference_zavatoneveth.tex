@@ -1736,7 +1736,8 @@ $\alpha+2\beta$ and $\alpha-\beta$ are multiplied by $1+2/k$ and $1-1/k$.
 principle exactly solvable and keeps the leading order (D.95). The formula above is the solution.
 Since $\frac{s-\delta}3=\sum_\ell 1/n_\ell+O(n^{-2})$ and
 $\frac{s+2\delta}3=1+O(n^{-2})$, it gives (D.95); that limit is not stated separately in Lean.
-The higher cumulants and the cross layer covariance (D.88) are not formalized.
+The higher cumulants are not formalized; the cross layer covariance (D.88) is
+Theorem~\ref{thm:zv:crossLayerKernels}.
 
 \begin{theorem}[Mean kernel and cross-layer covariance; (D.87), (D.88)]
 \label{thm:zv:crossLayerKernels}
@@ -2070,6 +2071,42 @@ The first term is Theorem~\ref{thm:zv:kernelObservableAllDepths} with $g=h_{\mu\
 Theorem~\ref{thm:zv:reweightedKernelCovariance}; contract by
 Lemma~\ref{lem:zv:wishartContraction}.
 \end{proof}
+
+\begin{theorem}[Low temperature limit of the predictor, (D.241)--(D.244)]
+\label{thm:zv:predictorLowTemperature}
+\uses{thm:zv:predictorCorrection, thm:zv:predictorCovariance}
+\lean{NeuralNetwork.DeepLinear.tendsto_predictor_mean_zero_ridge,
+NeuralNetwork.DeepLinear.tendsto_predictor_covariance_zero_ridge}
+\leanok
+Let $A$ be invertible and $c=1/(\beta\sigma^2)\to0$. The infinite width mean tends to
+$R^{\top}A^{-1}Y$ and the first order correction of the mean tends to $0$. The infinite width
+covariance plus $s$ times its first order coefficient, in
+Theorem~\ref{thm:zv:predictorCovariance}, tends to
+\[
+  H_{\mu\nu}\Big(\sigma^2\delta_{jj'}
+    +s\big((Y^{\top}A^{-1}Y)_{jj'}-\sigma^2p\,\delta_{jj'}\big)\Big),
+  \qquad H=T-R^{\top}A^{-1}R,
+\]
+with $p$ the number of train points. On the train points $R=T=A$, so the mean is $Y$ and $H=0$:
+these are (D.241) and (D.243).
+\end{theorem}
+\begin{proof}
+\leanok
+The coefficients are continuous at $c=0$, and $\operatorname{tr}(A^{-1}A)=p$.
+\end{proof}
+
+Taking the trace over test points and outputs in the covariance limit gives (D.246),
+$\tfrac12 n_d\sigma^2\operatorname{tr}H\,\big[1+s\big(\sigma^{-2}
+\operatorname{tr}(A^{-1}YY^{\top}/n_d)-p\big)\big]$, and hence the width criterion (D.247); these
+two consequences are not formalized separately.
+
+\begin{remark}[Misprints in (D.238) and (D.244): not serious]
+\label{rem:zv:errorPredictorIndices}
+\textbf{Severity: cosmetic.} In the last term of (D.238) the index $\hat\jmath$ of
+$Y^{\top}\Gamma^{-2}\hat R_\infty$ should be $j$, and in (D.244) the identity $I_{n_2}$ should be
+$I_{n_d}$, the number of outputs. No later formula is affected. \textbf{Fix:} replace the two
+indices.
+\end{remark}
 
 \begin{theorem}[(D.112) does not hold from depth two on]
 \label{thm:zv:convCounterexample}

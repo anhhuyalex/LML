@@ -5,6 +5,7 @@ Authors: Anh Nguyen
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDeriv.GaussianProcessRegression
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.WishartContraction
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.MixedCovariance
@@ -32,6 +33,8 @@ sandwiches `P u Z` of the direction `u`, so one Wishart contraction handles both
 
 * `NeuralNetwork.DeepLinear.tendsto_mul_reweighted_predictor_sub`
 * `NeuralNetwork.DeepLinear.tendsto_mul_reweighted_predictor_covariance`
+* `NeuralNetwork.DeepLinear.tendsto_predictor_mean_zero_ridge`,
+  `NeuralNetwork.DeepLinear.tendsto_predictor_covariance_zero_ridge`: (D.241)-(D.244)
 -/
 
 public section
@@ -55,14 +58,6 @@ private lemma of_single_single (a b : B) :
       simp
     · simp [hb, Ne.symm hb]
   · simp [ha, Ne.symm ha]
-
-omit [Fintype p] [DecidableEq p] in
-private lemma one_submatrix_mul_mul_one_submatrix {ι κ : Type*} (M : Matrix B B ℝ) (f : ι → B)
-    (g : κ → B) :
-    (1 : Matrix B B ℝ).submatrix f id * M * (1 : Matrix B B ℝ).submatrix id g
-      = M.submatrix f g := by
-  ext i j
-  simp [Matrix.mul_apply, Matrix.one_apply]
 
 /-- The second order expansion of an observable with derivative `P u Z` and Hessian
 `-(P v G u Z + P u G v Z)` against the Wishart covariance, together with a weight whose
@@ -115,7 +110,7 @@ private lemma conditioning_blocks (k : Matrix B B ℝ) (hk : k.PosSemidef) {c : 
       ∧ P * k * Pᵀ = k.submatrix e₂ e₂ - Rᵀ * Γi * R - c • (Rᵀ * Γi * Γi * R) := by
   intro E₁ A R Γi P
   have hks : kᵀ = k := by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using hk.isHermitian.eq
+    exact hk.isHermitian.isSymm.eq
   have hA : A.PosSemidef := hk.submatrix e₁
   have hΓ : Γiᵀ = Γi := hA.transpose_inv_add_smul_one hc
   have hΓA : Γi * A = 1 - c • Γi := by
@@ -133,9 +128,10 @@ private lemma conditioning_blocks (k : Matrix B B ℝ) (hk : k.PosSemidef) {c : 
   have hPt : Pᵀ = (1 : Matrix B B ℝ).submatrix id e₂ - E₁ * Γi * R := by
     simp only [P, hR, transpose_sub, transpose_mul, transpose_transpose, hΓ, transpose_submatrix,
       transpose_one, Matrix.mul_assoc, E₁]
-  have h11 : E₁ᵀ * k * E₁ = A := by rw [hE, one_submatrix_mul_mul_one_submatrix]
+  have h11 : E₁ᵀ * k * E₁ = A := by rw [hE, submatrix_mul_mul_submatrix, Matrix.one_mul,
+    Matrix.mul_one]
   have h12 : E₁ᵀ * k * (1 : Matrix B B ℝ).submatrix id e₂ = R := by
-    rw [hE, one_submatrix_mul_mul_one_submatrix]
+    rw [hE, submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
   have hcross : E₁ᵀ * k * Pᵀ = c • (Γi * R) := by
     rw [hPt, Matrix.mul_sub, h12, show E₁ᵀ * k * (E₁ * Γi * R) = E₁ᵀ * k * E₁ * Γi * R by
       simp only [Matrix.mul_assoc], h11, hAΓ, Matrix.sub_mul, Matrix.one_mul, Matrix.smul_mul,
@@ -146,10 +142,10 @@ private lemma conditioning_blocks (k : Matrix B B ℝ) (hk : k.PosSemidef) {c : 
       using h
   · have h22 : (1 : Matrix B B ℝ).submatrix e₂ id * k * Pᵀ
         = k.submatrix e₂ e₂ - Rᵀ * Γi * R := by
-      rw [hPt, Matrix.mul_sub, one_submatrix_mul_mul_one_submatrix,
+      rw [hPt, Matrix.mul_sub, submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one,
         show (1 : Matrix B B ℝ).submatrix e₂ id * k * (E₁ * Γi * R)
           = (1 : Matrix B B ℝ).submatrix e₂ id * k * E₁ * Γi * R by simp only [Matrix.mul_assoc],
-        one_submatrix_mul_mul_one_submatrix, hR]
+        submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one, hR]
     rw [show P * k * Pᵀ = (1 : Matrix B B ℝ).submatrix e₂ id * k * Pᵀ
         - Rᵀ * Γi * (E₁ᵀ * k * Pᵀ) by
       simp only [P, hR, Matrix.sub_mul, Matrix.mul_assoc], h22, hcross]
@@ -212,7 +208,8 @@ private lemma likelihood_fderiv (Y : Matrix p o ℝ) [Fintype o] {c σ2 : ℝ} (
   rw [(fderiv_regression_likelihood e₁ Y ht u (Fintype.card o : ℝ)).2]
   have hA : (Matrix.of u).submatrix e₁ e₁ = E₁ᵀ * Matrix.of u * E₁ := by
     rw [show E₁ᵀ = (1 : Matrix B B ℝ).submatrix e₁ id by
-      rw [transpose_submatrix, transpose_one], one_submatrix_mul_mul_one_submatrix]
+      rw [transpose_submatrix, transpose_one], submatrix_mul_mul_submatrix, Matrix.one_mul,
+        Matrix.mul_one]
   have h : ((Matrix.of u).submatrix e₁ e₁ * Q).trace = (Matrix.of u * (E₁ * Q * E₁ᵀ)).trace := by
     rw [hA, Matrix.mul_assoc, Matrix.mul_assoc, trace_mul_comm]
     simp only [Matrix.mul_assoc]
@@ -266,13 +263,14 @@ private lemma mean_limit_eq [Fintype o] (Y : Matrix p o ℝ) {c σ2 : ℝ} (hc :
   set E₁ := (1 : Matrix B B ℝ).submatrix id e₁ with hE₁
   obtain ⟨hΓ, hΓA, hPE, -, -⟩ := conditioning_blocks e₁ e₂ _ hk hc
   have hks : (Matrix.of k)ᵀ = Matrix.of k := by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using hk.isHermitian.eq
+    exact hk.isHermitian.isSymm.eq
   have hΓdet : 0 < (A + c • 1).det := ((hk.submatrix e₁).posDef_add_smul_one hc).det_pos
   have hQ : Qᵀ = Q := by
     simp only [Q, Γi, A, transpose_sub, transpose_smul, transpose_mul, transpose_transpose, hΓ,
       Matrix.mul_assoc]
   have hE : E₁ᵀ * Matrix.of k * E₁ = A := by
-    rw [hE₁, transpose_submatrix, transpose_one, one_submatrix_mul_mul_one_submatrix]
+    rw [hE₁, transpose_submatrix, transpose_one, submatrix_mul_mul_submatrix, Matrix.one_mul,
+      Matrix.mul_one]
   have hwk : w k ≠ 0 := (mul_pos (Real.rpow_pos_of_pos hΓdet _) (Real.exp_pos _)).ne'
   rw [sandwich_limit_eq k hks _ (E₁ * Γi * E₁ᵀ) (E₁ * Q * E₁ᵀ)
     (by simp only [Γi, A, transpose_mul, transpose_transpose, hΓ, Matrix.mul_assoc])
@@ -331,13 +329,14 @@ private lemma covariance_limit_eq [Fintype o] (Y : Matrix p o ℝ) {c σ2 : ℝ}
   set E₁ := (1 : Matrix B B ℝ).submatrix id e₁ with hE₁
   obtain ⟨hΓ, hΓA, hPE, hEP, hPP⟩ := conditioning_blocks e₁ e₂ _ hk hc
   have hks : (Matrix.of k)ᵀ = Matrix.of k := by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using hk.isHermitian.eq
+    exact hk.isHermitian.isSymm.eq
   have hΓdet : 0 < (A + c • 1).det := ((hk.submatrix e₁).posDef_add_smul_one hc).det_pos
   have hQ : Qᵀ = Q := by
     simp only [Q, Γi, A, transpose_sub, transpose_smul, transpose_mul, transpose_transpose, hΓ,
       Matrix.mul_assoc]
   have hE : E₁ᵀ * Matrix.of k * E₁ = A := by
-    rw [hE₁, transpose_submatrix, transpose_one, one_submatrix_mul_mul_one_submatrix]
+    rw [hE₁, transpose_submatrix, transpose_one, submatrix_mul_mul_submatrix, Matrix.one_mul,
+      Matrix.mul_one]
   have hwk : w k ≠ 0 := (mul_pos (Real.rpow_pos_of_pos hΓdet _) (Real.exp_pos _)).ne'
   set P := (1 : Matrix B B ℝ).submatrix e₂ id - (Matrix.of k).submatrix e₂ e₁ * Γi * E₁ᵀ with hP
   have hPt : (1 : Matrix B B ℝ).submatrix id e₂ - E₁ * Γi * (Matrix.of k).submatrix e₁ e₂
@@ -388,14 +387,15 @@ private lemma cross_limit_eq (Y : Matrix p o ℝ) {c : ℝ} (hc : 0 < c)
   set E₁ := (1 : Matrix B B ℝ).submatrix id e₁ with hE₁
   obtain ⟨hΓ, -, hPE, -, hPP⟩ := conditioning_blocks e₁ e₂ _ hk hc
   have hks : (Matrix.of k)ᵀ = Matrix.of k := by
-    simpa only [conjTranspose_eq_transpose_of_trivial] using hk.isHermitian.eq
+    exact hk.isHermitian.isSymm.eq
   have hΓdet : 0 < (A + c • 1).det := ((hk.submatrix e₁).posDef_add_smul_one hc).det_pos
   set P := (1 : Matrix B B ℝ).submatrix e₂ id - (Matrix.of k).submatrix e₂ e₁ * Γi * E₁ᵀ
   set Z := E₁ * Γi * Y with hZ
   have hPE' : P * Matrix.of k * E₁ = c • (Rᵀ * Γi) := hPE
   have hPP' : P * Matrix.of k * Pᵀ = H - c • (Rᵀ * Γi * Γi * R) := hPP
   have hE : E₁ᵀ * Matrix.of k * E₁ = A := by
-    rw [hE₁, transpose_submatrix, transpose_one, one_submatrix_mul_mul_one_submatrix]
+    rw [hE₁, transpose_submatrix, transpose_one, submatrix_mul_mul_submatrix, Matrix.one_mul,
+      Matrix.mul_one]
   have hPZ : P * Matrix.of k * Z = c • V := by
     rw [show P * Matrix.of k * Z = (P * Matrix.of k * E₁) * Γi * Y by
       simp only [hZ, Matrix.mul_assoc], hPE']
@@ -429,6 +429,84 @@ private lemma cross_limit_eq (Y : Matrix p o ℝ) {c : ℝ} (hc : 0 < c)
   rw [h1, h1, hsymm, hsymm', hPP', hZZ, hPZ]
   simp only [Matrix.smul_apply, smul_eq_mul]
   ring
+
+section LowTemperature
+
+omit [Fintype B] [DecidableEq B]
+
+variable {o : Type*} [Fintype o] (A : Matrix p p ℝ) (R : Matrix p q ℝ) (Y : Matrix p o ℝ)
+
+omit [Fintype o] in
+/-- The regularized resolvent tends to the inverse as the ridge vanishes. -/
+private lemma tendsto_inv_add_smul_one (hA : A.det ≠ 0) :
+    Tendsto (fun c : ℝ => (A + c • (1 : Matrix p p ℝ))⁻¹) (𝓝 0) (𝓝 A⁻¹) := by
+  have h : Tendsto (fun c : ℝ => A + c • (1 : Matrix p p ℝ)) (𝓝 0) (𝓝 A) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by rw [zero_smul, add_zero])
+  refine (continuousAt_matrix_inv A ?_).tendsto.comp h
+  simpa only [Ring.inverse_eq_inv'] using continuousAt_inv₀ hA
+
+/-- **The low temperature limit of the predictor mean**, (D.241)-(D.242). If the train block `A`
+is invertible, then as the ridge `c → 0` the infinite width mean tends to `Rᵀ A⁻¹ Y`, and the first
+order correction of `tendsto_mul_reweighted_predictor_sub` tends to zero. -/
+theorem tendsto_predictor_mean_zero_ridge (hA : A.det ≠ 0) (σ2 n : ℝ) :
+    let Γ := fun c : ℝ => (A + c • (1 : Matrix p p ℝ))⁻¹
+    let Q := fun c => σ2⁻¹ • (Γ c * Y * Yᵀ * Γ c) - n • Γ c
+    Tendsto (fun c => Rᵀ * Γ c * Y) (𝓝 0) (𝓝 (Rᵀ * A⁻¹ * Y))
+      ∧ Tendsto (fun c => -c • (Rᵀ * Γ c * (Γ c * A + (Γ c * A).trace • (1 : Matrix p p ℝ)
+          - Q c * A) * Γ c * Y)) (𝓝 0) (𝓝 0) := by
+  intro Γ Q
+  have h := (tendsto_inv_add_smul_one A hA).prodMk_nhds (tendsto_id (α := ℝ) (x := 𝓝 0))
+  -- the two expressions are polynomials `F` in the resolvent and the ridge
+  have key : ∀ {m : Type _} (F : Matrix p p ℝ × ℝ → Matrix q m ℝ), Continuous F →
+      ∀ L, F (A⁻¹, 0) = L → Tendsto (fun c => F (Γ c, c)) (𝓝 0) (𝓝 L) := fun F hF L hL =>
+    hL ▸ (hF.tendsto (A⁻¹, 0)).comp h
+  constructor
+  · exact key (fun x => Rᵀ * x.1 * Y) (by fun_prop) _ rfl
+  · refine key (fun x => -x.2 • (Rᵀ * x.1 * (x.1 * A + (x.1 * A).trace • (1 : Matrix p p ℝ)
+        - (σ2⁻¹ • (x.1 * Y * Yᵀ * x.1) - n • x.1) * A) * x.1 * Y)) (by fun_prop) _ ?_
+    rw [neg_zero, zero_smul]
+
+/-- **The low temperature limit of the predictor covariance**, (D.244). If the train block `A` is
+invertible, then as the ridge `c → 0` the covariance of
+`tendsto_mul_reweighted_predictor_covariance`, infinite width value plus `s` times the first order
+coefficient, tends to `H (σ² δ_jj' + s ((Yᵀ A⁻¹ Y)_jj' - σ² p δ_jj'))`, where
+`H = T - Rᵀ A⁻¹ R` and `p` is the number of train points. -/
+theorem tendsto_predictor_covariance_zero_ridge [DecidableEq o] (hA : A.det ≠ 0)
+    (T : Matrix q q ℝ) (σ2 n s : ℝ) (μ ν : q) (j j' : o) :
+    let Γ := fun c : ℝ => (A + c • (1 : Matrix p p ℝ))⁻¹
+    let Q := fun c => σ2⁻¹ • (Γ c * Y * Yᵀ * Γ c) - n • Γ c
+    let H := fun c => T - Rᵀ * Γ c * R
+    let Hc := fun c => H c - c • (Rᵀ * Γ c * Γ c * R)
+    let V := fun c => Rᵀ * Γ c * Γ c * Y
+    Tendsto (fun c => σ2 * (1 : Matrix o o ℝ) j j' * H c μ ν
+        + s * (σ2 * (1 : Matrix o o ℝ) j j' * (c ^ 2 • (Rᵀ * Γ c * (Q c - Γ c) * Γ c * R)
+              - (Γ c * A).trace • Hc c) μ ν
+          + (Yᵀ * Γ c * A * Γ c * Y) j j' * Hc c μ ν + c ^ 2 * (V c μ j' * V c ν j)))
+      (𝓝 0) (𝓝 ((T - Rᵀ * A⁻¹ * R) μ ν * (σ2 * (1 : Matrix o o ℝ) j j'
+        + s * ((Yᵀ * A⁻¹ * Y) j j' - σ2 * Fintype.card p * (1 : Matrix o o ℝ) j j')))) := by
+  intro Γ Q H Hc V
+  have h := (tendsto_inv_add_smul_one A hA).prodMk_nhds (tendsto_id (α := ℝ) (x := 𝓝 0))
+  obtain ⟨F, hF⟩ : ∃ F : Matrix p p ℝ × ℝ → ℝ, F = fun x =>
+    σ2 * (1 : Matrix o o ℝ) j j' * (T - Rᵀ * x.1 * R) μ ν
+      + s * (σ2 * (1 : Matrix o o ℝ) j j'
+          * (x.2 ^ 2 • (Rᵀ * x.1 * (σ2⁻¹ • (x.1 * Y * Yᵀ * x.1) - n • x.1 - x.1) * x.1 * R)
+            - (x.1 * A).trace • (T - Rᵀ * x.1 * R - x.2 • (Rᵀ * x.1 * x.1 * R))) μ ν
+        + (Yᵀ * x.1 * A * x.1 * Y) j j' * (T - Rᵀ * x.1 * R - x.2 • (Rᵀ * x.1 * x.1 * R)) μ ν
+        + x.2 ^ 2 * ((Rᵀ * x.1 * x.1 * Y) μ j' * (Rᵀ * x.1 * x.1 * Y) ν j)) := ⟨_, rfl⟩
+  have hFc : Continuous F := by
+    refine hF ▸ ?_
+    fun_prop
+  have h' : Tendsto (fun c => F (Γ c, c)) (𝓝 0) (𝓝 (F (A⁻¹, 0))) :=
+    (hFc.tendsto (A⁻¹, 0)).comp h
+  refine (h'.congr fun c => by rw [hF]).trans_eq (congrArg 𝓝 ?_)
+  have h1 : A⁻¹ * A = 1 := nonsing_inv_mul _ (isUnit_iff_ne_zero.2 hA)
+  have h2 : Yᵀ * A⁻¹ * A * A⁻¹ * Y = Yᵀ * A⁻¹ * Y := by
+    rw [Matrix.mul_assoc Yᵀ A⁻¹ A, h1, Matrix.mul_one]
+  simp only [hF, h1, h2, trace_one, zero_pow two_ne_zero, zero_smul, zero_mul, add_zero, zero_sub,
+    sub_zero, Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul]
+  ring
+
+end LowTemperature
 
 section Network
 
@@ -504,7 +582,7 @@ theorem tendsto_mul_reweighted_predictor_sub [Finite B] [Fintype o]
   have hsymm : (Matrix.of k).submatrix e₂ e₁ = Rᵀ := by
     rw [transpose_submatrix]
     congr 1
-    simpa only [conjTranspose_eq_transpose_of_trivial] using hk.isHermitian.eq.symm
+    exact hk.isHermitian.isSymm.eq.symm
   have hgk : g k = (Rᵀ * Γi * Y) μ j := by simp only [g, hsymm, Γi, A]
   have h := tendsto_mul_reweighted_observable_sub_mixedLinearLaw (C := Unit) Cw
     (fun _ a => a) (v := fun _ => (1 : ℝ)) n D (G := G) (k := fun m a b => (Cw : ℝ) ^ m * G a b)
@@ -579,7 +657,7 @@ theorem tendsto_mul_reweighted_predictor_covariance [Finite B] [Fintype o]
   have hsymm : (Matrix.of k).submatrix e₂ e₁ = Rᵀ := by
     rw [transpose_submatrix]
     congr 1
-    simpa only [conjTranspose_eq_transpose_of_trivial] using hk.isHermitian.eq.symm
+    exact hk.isHermitian.isSymm.eq.symm
   have hhk : h k = H μ ν := by simp only [h, H, hsymm, Γi, A, R]
   have hw := (fderiv_regression_likelihood (σ2 := σ2) e₁ Y hΓdet 0 (Fintype.card o : ℝ)).1
   have hwm := measurable_regression_likelihood e₁ Y c (Fintype.card o : ℝ) σ2
