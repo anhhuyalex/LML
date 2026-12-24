@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.Optimization.NTK.Shallow.Linearization
 public import LeanMachineLearning.Optimization.NTK.Shallow.Kernel
 public import LeanMachineLearning.Optimization.NTK.Shallow.DatasetNTK
+public import LeanMachineLearning.Optimization.NTK.Shallow.TransportNetwork
 public import LeanMachineLearning.Optimization.NTK.Shallow.Universal
 
 /-!
@@ -15,5 +16,5 @@ public import LeanMachineLearning.Optimization.NTK.Shallow.Universal
 
 The fixed-outer-layer theory of Chapter 4 of the deep learning theory notes (Telgarsky 2021):
 linearization bounds, the empirical and limiting NTK, the dataset Gram matrix and MSE gradient,
-and the universality of the NTK RKHS.
+the universality of the NTK RKHS, and networks near initialization that approximate it.
 -/

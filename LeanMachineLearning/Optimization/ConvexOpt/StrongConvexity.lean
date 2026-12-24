@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.Optimization.ConvexOpt.ConvexConvergence
 public import Mathlib.Analysis.ODE.Gronwall
+import LeanMachineLearning.Optimization.NTK.Foundations.ODE
 
 /-!
 # Strongly convex convergence rates (Theorems 7.5–7.7)
@@ -214,50 +215,101 @@ theorem gd_strongly_convex_convergence {f : E → ℝ} {β mu : ℝ} (hβ : 0 < 
 
 /-! ### GF strongly convex rate (Theorem 7.6) -/
 
-/-- **Theorem 7.6** (Telgarsky 2021, Theorem 7.6).
-
-For a `mu`-strongly convex `f` with minimizer `w*`, gradient flow satisfies:
-  `‖w(t) - w*‖² ≤ ‖w(0) - w*‖² · exp(-2mut)`,
-  `f(w(t)) - f(w*) ≤ (f(w(0)) - f(w*)) · exp(-2mut)`.
-
-The distance bound follows from Gronwall's inequality applied to
-`d/dt ½‖w(t) - w*‖² ≤ -mu‖w(t) - w*‖²`.
-
-The Mathlib `gronwall_bound` theorem handles this ODE comparison. -/
-theorem gf_strongly_convex_convergence {f : E → ℝ} {mu : ℝ} (hmu : 0 < mu)
-    (hf : Differentiable ℝ f) (hsc : IsStronglyConvex f mu)
+/-- **Theorem 7.6** (Telgarsky 2021), distance to the minimizer: for a `mu`-strongly convex `f`
+with critical point `w*`, gradient flow satisfies `‖w(t) - w*‖² ≤ ‖w(0) - w*‖² · exp(-2 mu t)`. -/
+theorem gf_strongly_convex_convergence {f : E → ℝ} {mu : ℝ}
+    (hsc : IsStronglyConvex f mu)
     {wstar w₀ : E} (hwstar : gradient f wstar = 0)
-    {w : ℝ → E} (hw : GFTrajectory f w₀ w) {t : ℝ} (ht : 0 ≤ t) :
+    {w : ℝ → E} (hw : ForwardGFTrajectory f w₀ w) {t : ℝ} (ht : 0 ≤ t) :
     ‖w t - wstar‖ ^ 2 ≤ ‖w₀ - wstar‖ ^ 2 * exp (-2 * mu * t) := by
-  sorry
+  have h := NTK.gronwall_exponential_decay_Icc (E := fun s => ‖w s - wstar‖ ^ 2)
+    (c := 2 * mu) ht
+    (((hw.continuousOn.sub continuousOn_const).norm.pow 2).mono Set.Icc_subset_Ici_self)
+    (fun s hs => HasDerivAt.norm_sq ((hw.ode s hs.1).sub_const wstar)) (fun s _ => by
+      have := sc_gradient_inner hsc (w s) wstar
+      rw [hwstar, sub_zero] at this
+      rw [inner_neg_right, real_inner_comm]
+      linarith) t ⟨ht, le_rfl⟩
+  rwa [hw.init, ← neg_mul] at h
 
-/-- The function value also decays exponentially under strong convexity + GF. -/
+/-- For `mu > 0`, a `mu`-strongly convex function satisfies
+`2 mu (f(w) - f(v)) ≤ ‖∇f(w)‖²` for all `w, v` (Telgarsky 2021, §7.2). -/
+theorem IsStronglyConvex.mul_sub_le_norm_gradient_sq {f : E → ℝ} {mu : ℝ} (hmu : 0 < mu)
+    (hsc : IsStronglyConvex f mu) (w v : E) :
+    2 * mu * (f w - f v) ≤ ‖gradient f w‖ ^ 2 := by
+  have h1 := hsc w v
+  have h2 := neg_le_of_abs_le (abs_real_inner_le_norm (gradient f w) (v - w))
+  nlinarith [sq_nonneg (‖gradient f w‖ - mu * ‖v - w‖)]
+
+/-- **Theorem 7.6** (Telgarsky 2021), objective value: under strong convexity,
+`f(w(t)) - f(z) ≤ (f(w(0)) - f(z)) · exp(-2 mu t)` along gradient flow. The source takes `z` to be
+the minimizer; the bound holds for every reference point. -/
 theorem gf_strongly_convex_obj_convergence {f : E → ℝ} {mu : ℝ} (hmu : 0 < mu)
     (hf : Differentiable ℝ f) (hsc : IsStronglyConvex f mu)
-    {wstar w₀ : E} (hwstar : gradient f wstar = 0)
-    {w : ℝ → E} (hw : GFTrajectory f w₀ w) {t : ℝ} (ht : 0 ≤ t) :
-    f (w t) - f wstar ≤ (f w₀ - f wstar) * exp (-2 * mu * t) := by
-  sorry
+    (z : E) {w₀ : E} {w : ℝ → E} (hw : ForwardGFTrajectory f w₀ w) {t : ℝ} (ht : 0 ≤ t) :
+    f (w t) - f z ≤ (f w₀ - f z) * exp (-2 * mu * t) := by
+  have h := NTK.gronwall_exponential_decay_Icc (E := fun s => f (w s) - f z) (c := 2 * mu) ht
+    ((hw.continuousOn_comp fun s _ => hf _).sub continuousOn_const)
+    (fun s hs => (hw.hasDerivAt_comp hs.1 (hf _)).sub_const (f z))
+    (fun s _ => by linarith [hsc.mul_sub_le_norm_gradient_sq hmu (w s) z]) t ⟨ht, le_rfl⟩
+  rwa [hw.init, ← neg_mul] at h
 
 /-! ### Combined bound with reference point (Theorem 7.7) -/
 
-/-- **Theorem 7.7** (Telgarsky 2021, Theorem 7.7).
+/-- One step of **Theorem 7.7** (Telgarsky 2021): for `η = 2/(β + mu)` the potential
+`f(w) - f(z) + mu/2 · ‖w - z‖²` contracts by the factor `(β - mu)/(β + mu)`. -/
+theorem gd_strongly_convex_ref_step {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hmu : 0 ≤ mu)
+    (hf : BetaSmooth f β) (hsc : IsStronglyConvex f mu) (w z : E) :
+    f (w - (2 / (β + mu)) • gradient f w) - f z
+      + mu / 2 * ‖w - (2 / (β + mu)) • gradient f w - z‖ ^ 2
+    ≤ (β - mu) / (β + mu) * (f w - f z + mu / 2 * ‖w - z‖ ^ 2) := by
+  have hs : 0 < β + mu := by linarith
+  set p := gradient f w with hp
+  set η := 2 / (β + mu) with hη
+  have hηs : η * (β + mu) = 2 := div_mul_cancel₀ _ hs.ne'
+  have h1 := smooth_upper_bound hβ.le hf w (w - η • p)
+  have h2 := hsc w z
+  rw [← hp] at h1 h2
+  have e1 : w - η • p - w = -(η • p) := by abel
+  have e2 : w - η • p - z = (w - z) - η • p := by abel
+  rw [e1, inner_neg_right, real_inner_smul_right, real_inner_self_eq_norm_sq, norm_neg,
+    norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at h1
+  rw [← neg_sub w z, inner_neg_right, norm_neg] at h2
+  rw [e2, norm_sub_sq_real, real_inner_smul_right, real_inner_comm, norm_smul, mul_pow,
+    Real.norm_eq_abs, sq_abs]
+  have hρ : (β - mu) / (β + mu) = 1 - η * mu := by rw [hη]; field_simp; ring
+  rw [hρ]
+  have h3 := mul_le_mul_of_nonneg_left h2 (mul_nonneg (div_pos two_pos hs).le hmu)
+  rw [← hη] at h3
+  linear_combination h1 + h3 + η * ‖p‖ ^ 2 / 2 * hηs
 
-For `β`-smooth `mu`-sc `f` with step size `η = 2/(β + mu)`, for any reference point `z`:
+/-- **Theorem 7.7** (Telgarsky 2021). For `β`-smooth `mu`-strongly convex `f` and step size
+`η = 2/(β + mu)`, for any reference point `z`:
   `f(wₜ) - f(z) + mu/2 · ‖wₜ - z‖²
   ≤ ((β - mu)/(β + mu))ᵗ · (f(w₀) - f(z) + mu/2 · ‖w₀ - z‖²)`.
-
-The condition number `κ = β/mu` controls the contraction rate `(κ-1)/(κ+1) < 1`.
-This bound does **not** require a minimizer `w*` to exist. -/
-theorem gd_strongly_convex_ref {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hmu : 0 < mu)
-    (hβmu : mu < β)
+No minimizer is needed, and `mu ≤ β` is not a hypothesis: it can only fail on the zero space. -/
+theorem gd_strongly_convex_ref {f : E → ℝ} {β mu : ℝ} (hβ : 0 < β) (hmu : 0 ≤ mu)
     (hf : BetaSmooth f β) (hsc : IsStronglyConvex f mu)
     (w₀ z : E) (t : ℕ) :
     f (gdIterate f (fun _ => 2 / (β + mu)) w₀ t) - f z
     + mu / 2 * ‖gdIterate f (fun _ => 2 / (β + mu)) w₀ t - z‖ ^ 2
     ≤ ((β - mu) / (β + mu)) ^ t *
       (f w₀ - f z + mu / 2 * ‖w₀ - z‖ ^ 2) := by
-  sorry
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · rw [Subsingleton.elim (gdIterate f (fun _ => 2 / (β + mu)) w₀ t) z, Subsingleton.elim w₀ z]
+    simp
+  obtain ⟨a, b, hab⟩ := exists_pair_ne E
+  have hle : mu ≤ β := by
+    have h1 := smooth_upper_bound hβ.le hf a b
+    have h2 := hsc a b
+    have h3 : 0 < ‖b - a‖ ^ 2 := by have := norm_pos_iff.2 (sub_ne_zero.2 hab.symm); positivity
+    nlinarith
+  induction t with
+  | zero => simp [gdIterate]
+  | succ t ih =>
+    refine (gd_strongly_convex_ref_step hβ hmu hf hsc _ z).trans ?_
+    rw [pow_succ' ((β - mu) / (β + mu)) t, mul_assoc]
+    exact mul_le_mul_of_nonneg_left ih (div_nonneg (sub_nonneg.2 hle) (by linarith))
 
 /-- The contraction ratio `(β - mu)/(β + mu)` is strictly less than 1 when `mu > 0`. -/
 lemma contraction_ratio_lt_one {β mu : ℝ} (hβ : 0 < β) (hmu : 0 < mu) :

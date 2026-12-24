@@ -107,6 +107,23 @@ theorem parisiRecursion_add_sub_le_log_parisiRecursionMean_exp (hf : Measurable 
       (parisiRecursion_add_sub_le_log_parisiRecursionMean_exp hf hO hB hC (fun p => δ (p + 1))
         (fun p hp => hζ _ (Nat.succ_lt_succ hp)) _)
 
+/-- The recursion of `f + ε A` is a convex function of `ε`, for nonnegative weights. -/
+theorem convexOn_parisiRecursion_add_mul (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (hA : Measurable A) (hC : ∀ x, |A x| ≤ C) {r : ℕ} {ζ : ℕ → ℝ} (δ : ℕ → ℝ)
+    (hζ : ∀ p < r, 0 ≤ ζ p) (x : ℝ) :
+    ConvexOn ℝ univ fun ε => parisiRecursion (fun x => f x + ε * A x) r ζ δ x := by
+  have h := (convexOn_parisiRecursion_left δ x hζ).comp_affineMap (AffineMap.lineMap f (f + A))
+  refine (h.subset (fun ε _ => ?_) convex_univ).congr fun ε _ => ?_
+  · have hfm : f ∈ measurableLinearGrowth := ⟨hf, hO⟩
+    have hAm : A ∈ measurableLinearGrowth := ⟨hA, isBigO_one_add_abs_of_forall_abs_le hC⟩
+    simpa [AffineMap.lineMap_apply] using
+      Submodule.add_mem _ (Submodule.smul_mem _ ε hAm) hfm
+  · simp only [Function.comp_apply]
+    congr 1
+    funext y
+    simp [AffineMap.lineMap_apply]
+    ring
+
 /-- **The second-order bound for the first variation in the terminal function,** for weights in
 `[0, 1]`: if `|A| ≤ C`, `0 ≤ ε` and `ε C ≤ 1`, then the recursion of `f + ε A` is between
 `U + ε M` and `U + ε M + (ε C)²`, where `U` is the recursion of `f` and `M` is the tilted mean of
@@ -121,20 +138,7 @@ theorem parisiRecursion_add_mul_sub_mem_Icc (hf : Measurable f) (hO : f =O[⊤] 
     rw [abs_mul, abs_of_nonneg hε0]; exact mul_le_mul_of_nonneg_left (hC x) hε0
   have hεm : Measurable fun x => ε * A x := by fun_prop
   constructor
-  · have hconv : ConvexOn ℝ univ fun ε => parisiRecursion (fun x => f x + ε * A x) r ζ δ x := by
-      have h := (convexOn_parisiRecursion_left δ x fun p hp => (hζ p hp).1).comp_affineMap
-        (AffineMap.lineMap f (f + A))
-      refine (h.subset (fun ε _ => ?_) convex_univ).congr fun ε _ => ?_
-      · have hfm : f ∈ measurableLinearGrowth := ⟨hf, hO⟩
-        have hAm : A ∈ measurableLinearGrowth := ⟨hA, isBigO_one_add_abs_of_forall_abs_le hC⟩
-        exact (Submodule.convex _).segment_subset hfm (Submodule.add_mem _ hfm hAm) |> fun h => by
-          simpa [AffineMap.lineMap_apply] using
-            Submodule.add_mem _ (Submodule.smul_mem _ ε hAm) hfm
-      · simp only [Function.comp_apply]
-        congr 1
-        funext y
-        simp [AffineMap.lineMap_apply]
-        ring
+  · have hconv := convexOn_parisiRecursion_add_mul hf hO hA hC δ (fun p hp => (hζ p hp).1) x
     have hd := hasDerivAt_parisiRecursion_add_mul hf hO hA hC r ζ δ 0 x
     simp only [zero_mul, add_zero] at hd
     rcases hε0.eq_or_lt with rfl | hε0
@@ -236,6 +240,36 @@ private theorem abs_deriv_parisiRecursion_sub_weight_le {D D₂ : ℝ} (hf : Dif
   refine ⟨ha x, key.trans_eq ?_⟩
   field_simp
 
+private theorem sum_range_le_and_sum_range_add_le {p r : ℕ} (hp : p ≤ r) {F : ℕ → ℝ}
+    (hF : ∀ q, 0 ≤ F q) : ∑ q ∈ Finset.range p, F q ≤ ∑ q ∈ Finset.range r, F q ∧
+      ∑ q ∈ Finset.range (r - p), F (p + q) ≤ ∑ q ∈ Finset.range r, F q := by
+  have e := Finset.sum_range_add F p (r - p)
+  rw [Nat.add_sub_cancel' hp] at e
+  have h1 := Finset.sum_nonneg fun q (_ : q ∈ Finset.range p) => hF q
+  have h2 := Finset.sum_nonneg fun q (_ : q ∈ Finset.range (r - p)) => hF (p + q)
+  constructor <;> linarith
+
+/-- If `|U'| ≤ D` and `|U''| ≤ L`, then `U + s U'²` has the Lipschitz constant `D + 2 D L` for
+`0 ≤ s ≤ 1`. -/
+private theorem lipschitzWith_add_mul_deriv_sq {U : ℝ → ℝ} {D L s : ℝ} (h1 : Differentiable ℝ U)
+    (h2 : ∀ x, |deriv U x| ≤ D) (h3 : Differentiable ℝ (deriv U))
+    (h4 : ∀ x, |deriv (deriv U) x| ≤ L) (hs : 0 ≤ s) (hs1 : s ≤ 1) :
+    LipschitzWith (D + 2 * D * L).toNNReal fun x => U x + s * deriv U x ^ 2 := by
+  have hD0 : 0 ≤ D := (abs_nonneg _).trans (h2 0)
+  refine Differentiable.lipschitzWith_of_abs_deriv_le (h1.fun_add ((h3.fun_pow 2).const_mul s))
+    fun x => ?_
+  have hd : HasDerivAt (fun x => U x + s * deriv U x ^ 2)
+      (deriv U x + s * (2 * deriv U x * deriv (deriv U) x)) x := by
+    refine ((h1 x).hasDerivAt.fun_add (((h3 x).hasDerivAt.fun_pow 2).const_mul s)).congr_deriv ?_
+    simp
+  rw [hd.deriv]
+  refine (abs_add_le _ _).trans (add_le_add (h2 x) ?_)
+  rw [abs_mul, abs_of_nonneg hs, abs_mul, abs_mul, abs_two]
+  calc _ ≤ 1 * (2 * D * L) := by
+        gcongr
+        exacts [h2 x, h4 x]
+    _ = _ := one_mul _
+
 /-- The continuity of the second moments with a parameter `s` in place of the root of the distance
 of the weights. -/
 private theorem parisiDerivSecondMoment_sub_weight_le_mul {D D₂ L : ℝ} (hf : Differentiable ℝ f)
@@ -259,15 +293,8 @@ private theorem parisiDerivSecondMoment_sub_weight_le_mul {D D₂ L : ℝ} (hf :
     have h4 : 0 ≤ ((D + 2 * D * L) ^ 2 + 2 * D * (D ^ 2 + 2 * L)) * s := by positivity
     linarith
   rw [not_or, not_lt, not_lt] at hsD
-  have hsum (F : ℕ → ℝ) (hF : ∀ q, 0 ≤ F q) :
-      ∑ q ∈ Finset.range p, F q ≤ ∑ q ∈ Finset.range r, F q ∧
-        ∑ q ∈ Finset.range (r - p), F (p + q) ≤ ∑ q ∈ Finset.range r, F q := by
-    have e := Finset.sum_range_add F p (r - p)
-    rw [Nat.add_sub_cancel' hp] at e
-    have h1 := Finset.sum_nonneg fun q (_ : q ∈ Finset.range p) => hF q
-    have h2 := Finset.sum_nonneg fun q (_ : q ∈ Finset.range (r - p)) => hF (p + q)
-    constructor <;> linarith
-  obtain ⟨hs1, hs2⟩ := hsum (fun q => δ q ^ 2 * |ζ q - ζ' q|) fun q => by positivity
+  obtain ⟨hs1, hs2⟩ := sum_range_le_and_sum_range_add_le hp
+    (F := fun q => δ q ^ 2 * |ζ q - ζ' q|) fun q => by positivity
   have hU := abs_deriv_parisiRecursion_sub_weight_le hf hD hf' hD₂ (r := r - p)
     (fun q => δ (p + q)) (fun q hq => hζ (p + q) (by omega)) (fun q hq => hζ' (p + q) (by omega))
     hs (hs2.trans h)
@@ -283,22 +310,9 @@ private theorem parisiDerivSecondMoment_sub_weight_le_mul {D D₂ L : ℝ} (hf :
   have hK : (0 : ℝ) ≤ D + 2 * D * L := by positivity
   have hDK : D.toNNReal ≤ (D + 2 * D * L).toNNReal :=
     Real.toNNReal_le_toNNReal (le_add_of_nonneg_right (by positivity))
-  have hsq {y : ℝ} (hy : |y| ≤ D) : |y ^ 2| ≤ D ^ 2 := by
-    rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) hy 2
-  have hUA : LipschitzWith (D + 2 * D * L).toNNReal fun x => U x + s * deriv U x ^ 2 := by
-    refine Differentiable.lipschitzWith_of_abs_deriv_le (h1.fun_add ((h3.fun_pow 2).const_mul s))
-      fun x => ?_
-    have hd : HasDerivAt (fun x => U x + s * deriv U x ^ 2)
-        (deriv U x + s * (2 * deriv U x * deriv (deriv U) x)) x := by
-      refine ((h1 x).hasDerivAt.fun_add (((h3 x).hasDerivAt.fun_pow 2).const_mul s)).congr_deriv ?_
-      simp
-    rw [hd.deriv]
-    refine (abs_add_le _ _).trans (add_le_add (h2 x) ?_)
-    rw [abs_mul, abs_of_pos hs, abs_mul, abs_mul, abs_two]
-    calc _ ≤ 1 * (2 * D * L) := by
-          gcongr
-          exacts [hsD.1, h2 x, hL ▸ h4 x]
-      _ = _ := one_mul _
+  have hsq {y : ℝ} (hy : |y| ≤ D) := (abs_pow y 2).trans_le (pow_le_pow_left₀ (abs_nonneg _) hy 2)
+  have hUA : LipschitzWith (D + 2 * D * L).toNNReal fun x => U x + s * deriv U x ^ 2 :=
+    lipschitzWith_add_mul_deriv_sq h1 h2 h3 (fun x => hL ▸ h4 x) hs.le hsD.1
   have key := parisiRecursionMean_sub_le_of_abs_sub_le (A := fun x => deriv U x ^ 2)
     (A' := fun x => deriv U' x ^ 2) (C := D ^ 2) (ε := s) (a := D ^ 2 / 2 * s ^ 2)
     (b := 2 * D * ((D ^ 2 + 2 * L) * s)) ((h1.lipschitzWith_of_abs_deriv_le h2).weaken hDK)

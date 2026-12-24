@@ -995,6 +995,29 @@ Let $\mu$ and $\nu$ be laws on $[0,1]$.
 By Fubini's theorem $\int_0^Tw_\nu G_\mu\,dt=\int_0^TG_\mu\,dt-\int\int_0^{\psi(x)}G_\mu\,dt\,\nu(dx)$. With the affine second term of the functional this is the inequality. Apply it also with $\mu_e=(1-e)\mu+e\nu$ in place of $\mu$ and with $\mu$ in place of $\nu$. The difference quotient lies between the numbers $\frac12\big(\int\Psi_{\mu_e}\,d\nu-\int\Psi_{\mu_e}\,d\mu\big)$ and the same number for $\mu$, and $G_{\mu_e}\to G_\mu$ uniformly by Theorem~\ref{thm:at:second-moment}(2). (2) follows from (1) with point masses $\nu$. (3) A function that is at least its mean is equal to the mean almost everywhere. The potential is continuous if $\psi$ is.
 \end{proof}
 
+\begin{theorem}[The first-order condition for a random terminal function]\label{thm:at:first-order-family}
+  \lean{MeasureTheory.forall_le_iff_forall_integral_le_of_tangent,
+        MeasureTheory.ae_eq_integral_of_forall_integral_le,
+        MeasureTheory.eq_integral_of_mem_support_of_forall_integral_le,
+        SpinGlasses.exists_measurable_eq_integral_parisiDerivSecondMomentOfWeight,
+        SpinGlasses.integrable_parisiPotential_prod,
+        SpinGlasses.continuous_integral_parisiPotential,
+        SpinGlasses.half_integral_integral_parisiPotential_sub_le,
+        SpinGlasses.tendsto_integral_parisiFunctionalOfLaw_sub_div,
+        SpinGlasses.forall_integral_parisiFunctionalOfLaw_le_iff,
+        SpinGlasses.integral_parisiPotential_eq_of_mem_support}
+  \leanok
+  \uses{thm:at:first-order, thm:at:point-mass}
+\litsource{No source found for a random terminal function; compare Jagannath and Tobasco 2015, arXiv:1504.02731, Proposition~1.1 and Corollaries~3.6 and~3.7, for one terminal function}
+Let $f_\vartheta$ be convex terminal functions with $|f_\vartheta'|\le D$ and $|f_\vartheta''|\le D_2$ that depend measurably on $\vartheta$, let $\vartheta$ have the law $\kappa$, and let $\int|f_\vartheta(0)|\,d\kappa<\infty$. Let $\Psi_\mu^\vartheta$ be the potential of $\mu$ for $f_\vartheta$, and put $\bar{\mathscr P}(\mu)=\int\mathscr P^{f_\vartheta}(\mu)\,d\kappa$ and $\bar\Psi_\mu=\int\Psi_\mu^\vartheta\,d\kappa$. Then the three statements of Theorem~\ref{thm:at:first-order} hold for $\bar{\mathscr P}$ and $\bar\Psi_\mu$. In particular $\mu$ minimizes $\bar{\mathscr P}$ if and only if $\int\bar\Psi_\mu\,d\mu\le\bar\Psi_\mu(x)$ for every $x\in[0,1]$.
+
+For independent random fields with the law $\kappa$ at the sites the terminal functions are $f_h(x)=\log(2\cosh(x+h))$. For $\mu=\delta_c$ this is Theorem~\ref{thm:at:point-mass}(2).
+\end{theorem}
+\begin{proof}
+  \leanok
+The potentials are jointly measurable in $\vartheta$ and $x$, because $G_\mu$ is a limit of finite recursions and it is continuous in the time. They are bounded by $\max|\theta|+D^2\psi(1)$. So Fubini's theorem allows the mean over $\vartheta$ of the inequality in Theorem~\ref{thm:at:first-order}(1). By this inequality for the pairs $(\mu,\mu_e)$ and $(\mu_e,\mu)$ the difference quotients are also bounded by $\max|\theta|+D^2\psi(1)$, and the limit follows by dominated convergence. The remaining steps use only the tangent and the first variation. Let $F$ be a function on laws and let $\Psi$ be integrable with $F(\nu)-F(\mu)\ge C(\int\Psi\,d\nu-\int\Psi\,d\mu)$ for all $\nu$ and a number $C>0$, and let the right side be the derivative of $F$ at $\mu$ in the direction of $\nu$ if $\nu$ is a point mass. Then $\mu$ minimizes $F$ if and only if $\Psi\ge\int\Psi\,d\mu$ at every point.
+\end{proof}
+
 \begin{theorem}[The support of a Parisi measure]\label{thm:at:support}
   \lean{SpinGlasses.hasDerivWithinAt_parisiPotential,
         SpinGlasses.le_parisiDerivSecondMomentOfWeight_of_mem_support,
@@ -1071,6 +1094,70 @@ This inequality is strict for $t=s/2$ if $G_\mu(s)>0$. Otherwise the remainder i
 By Theorem~\ref{thm:at:support}(1) $m\le G_\mu(s)$, with equality for $m<1$. For $m=1$ we have $G_\mu(s)\le1$. So $G_\mu(s)=m>0$. By convexity $\psi(x)\le xs/m$ for $x\le m$. Hence $G_\mu(\psi(x))\le\psi(x)m/s\le x$ for $x\in(0,m)$, with a strict first inequality if $\psi(x)\le s/2$. The derivative $(x-G_\mu(\psi(x)))\psi'(x)$ of $\Psi_\mu$ is therefore nonnegative on $(0,m)$, and positive close to $0$. So $\Psi_\mu(0)<\Psi_\mu(m)$, and $m$ is not a minimum point of $\Psi_\mu$. This contradicts Theorem~\ref{thm:at:first-order}.
 \end{proof}
 
+\begin{theorem}[The gap above zero]\label{thm:at:support-gap}
+  \lean{SpinGlasses.parisiDerivSecondMomentOfWeight_sub_mem_Icc_of_forall_le,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_zero_of_even,
+        SpinGlasses.le_sq_mul_of_mem_support,
+        SpinGlasses.abs_deriv_deriv_parisiRecursion_log_two_mul_cosh_le,
+        SpinGlasses.mixed_pSpin_le_of_mem_support,
+        SpinGlasses.mixed_pSpin_notMem_support_of_lt}
+  \leanok
+  \uses{thm:at:support}
+\litsource{Part~(2): Auffinger and Chen 2013, arXiv:1303.3573, Theorem~1(ii), where $\xi''(q)=1$. No source found for part~(1) in this form}
+Let $\xi(x)=\sum_pa_px^p$ with $a_p\ge0$, $a_1=0$, $\sum_pp^2a_p<\infty$ and $a_p>0$ for some $p\ge2$. Let $\mu$ be the Parisi measure without a field.
+\begin{enumerate}
+\item Every point $x$ of the support of $\mu$ satisfies $x\le\xi'(x)$.
+\item Let $\xi''(0)<1$ and $\xi''(q)\le1$ with $q\in(0,1]$. Then the support of $\mu$ has no point in $(0,q)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $f(x)=\log(2\cosh x)$. The second derivatives of all functions of the recursion are at most $1$ in absolute value, because $f''+f'^2=1$ and $f''\ge0$. So the proof of Theorem~\ref{thm:at:second-moment}(1) gives $G_\mu(t)-G_\mu(s)\le t-s$ for $s\le t$. Since $f$ is even, $G_\mu(0)=0$. Hence $G_\mu(t)\le t$, and (1) follows from $x\le G_\mu(\xi'(x))$ in Theorem~\ref{thm:at:support}(1).
+
+(2) For $p\ge3$ we have $p\le\frac12p(p-1)$. So for $x\in(0,q)$
+\[
+ \frac{\xi'(x)}x=2a_2+\sum_{p\ge3}pa_px^{p-2}\le a_2+\frac12\xi''(q)\le a_2+\frac12<1 ,
+\]
+and $x$ is not in the support by (1).
+\end{proof}
+
+\begin{lemma}[The total variance and the second moments]\label{lem:at:second-moment-smoothing}
+  \lean{SpinGlasses.parisiDerivSecondMomentOfWeight_add_const,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_eq_of_smoothing,
+        SpinGlasses.parisiDerivSecondMomentOfWeight_log_cosh_eq}
+  \leanok
+  \uses{thm:at:second-moment}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:at:perceptron-first-order}}
+Let $0<T\le T'$, and let $w:[0,T']\to[0,1]$ be nondecreasing with $w=1$ on $[T,T']$. Put $f_T(x)=\log\mathbb E\exp f(x+\sqrt{T'-T}\,G)$. On $[0,T]$ the second moments for $f$, $w$ and the total variance $T'$ are the second moments for $f_T$, $w$ and the total variance $T$. For $f=\log\cosh$ they do not depend on $T'$.
+\end{lemma}
+\begin{proof}
+  \leanok
+If $w$ is constant between the points $pT/N$, then the last level of the recursion has the weight $1$ and the variance $T'-T$, and it replaces $f$ by $f_T$. In general replace $w$ on $[0,T)$ by its values at the points $pT/N$. The distance in $L^1$ is at most $T/N$, and Theorem~\ref{thm:at:second-moment}(2) gives the limit. For $f=\log\cosh$ the function $f_T$ is $f$ plus a constant.
+\end{proof}
+
+\begin{theorem}[A first-order condition for the Ising perceptron]\label{thm:at:perceptron-first-order}
+  \lean{SpinGlasses.IsMonotonePath.integral_measureReal_Iic_mul,
+        SpinGlasses.IsMonotonePath.sub_sum_mul_integral_le_stepPathRecursion,
+        SpinGlasses.IsMonotonePath.integral_sub_sum_mul_integral_le,
+        SpinGlasses.IsMonotonePath.sub_sum_mul_integral_le_isingFieldFunctional,
+        SpinGlasses.IsStepPath.exists_fieldPath_forall_mul_le,
+        SpinGlasses.IsStepPath.le_add_isingEntropy_of_tangent,
+        SpinGlasses.le_randomPerceptronParisiValue_of_forall_exists_le,
+        SpinGlasses.randomPerceptronParisiValue_eq_of_forall_exists_le}
+  \leanok
+  \uses{lem:at:second-moment-smoothing, thm:at:first-order-family, lem:pp:constant-tangent}
+\litsource{No source found for this form; for constant paths compare Theorem~\ref{thm:pp:constant-criterion}, and compare Jagannath and Tobasco 2015, arXiv:1504.02731, Proposition~1.1, for mixed $p$-spin models}
+Let $f_\vartheta$ and $\kappa$ be as in Theorem~\ref{thm:at:first-order-family}, and let $\alpha\ge0$. For a path $q$ with values in $[0,1]$ let $V(q)$ be the mean over $\vartheta$ of the recursion for $f_\vartheta$ with the total variance $1$. Let $S(q)=\sup_h\big(\ell(h)+\frac12\int hq\big)$ be the entropy, with the field functional $\ell$. The variational value is $\inf_q(\alpha V(q)+S(q))$. Let $p$ be a path with values in $[0,1]$ and let $h$ be a bounded field path. Let $J(v)$ be the mean over $\vartheta$ of the integral over $[0,v]$ of the second moments for $f_\vartheta$ at the law of $p$, and let $\Gamma(t)$ be the integral over $[0,t]$ of the second moments for $\log\cosh$ at the law of $h$. Suppose that for every $v\in[0,1)$ there is $t\ge0$ with
+\begin{equation}\label{eq:at:perceptron-first-order}
+ \alpha\Big(J(v)-\int_0^1J(p(u))\,du\Big)+\Gamma(t)-\int_0^1\Gamma(h(u))\,du+\int_0^1hp\le t\,v .
+\end{equation}
+Then the variational value is at least $\alpha V(p)+\ell(h)+\frac12\int hp$. If also $S(p)=\ell(h)+\frac12\int hp$, then $p$ attains the infimum.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the tangent inequality and Fubini's theorem $V(q)\ge V(p)-\frac12\big(\int J(q(u))\,du-\int J(p(u))\,du\big)$, and $\ell(h')\ge\ell(h)-\frac12\big(\int\Gamma(h'(u))\,du-\int\Gamma(h(u))\,du\big)$. The function $\Gamma$ does not depend on the total variance by Lemma~\ref{lem:at:second-moment-smoothing}. Let $q$ be a step path with $\max q<1$; these paths have the same infimum. For its finitely many values $v$ take $t_v$ from the condition, and let $R$ be larger than all $t_v$. Let $H(v)$ be a maximizer of $tv-\Gamma(t)$ over $[0,R]$ that is nondecreasing in $v$. The trial field $h'=H(q)$ in $S(q)$ satisfies \eqref{eq:at:perceptron-first-order} with $t=h'(u)$ and $v=q(u)$. The mean over $u$ gives the claim.
+\end{proof}
+
 \begin{theorem}[Moments of the overlap in a pure $p$-spin model]\label{thm:sg:parisi-overlap-moments}
   \lean{SpinGlasses.monotonePathRecursion_eq_add_mul_sub,
         SpinGlasses.exists_parisiFunctionalOfLaw_scaled_eq,
@@ -1109,11 +1196,10 @@ Parts~(2) and~(3) of Theorem~\ref{thm:sg:parisi-overlap-moments} are contained i
 The following statements are not formalized.
 \begin{itemize}
 \item \emph{The second condition on the support.} Jagannath and Tobasco (Corollary~3.10) prove $\xi''(x)\,\mathbb E\,\partial_{xx}u(x,X_x)^2\le1$ on the support. Here the derivative of $G_\mu$ is only bounded (Theorem~\ref{thm:at:second-moment}(1)). It is not identified with a second moment, except for a point mass (Theorem~\ref{thm:at:second-order}).
-\item \emph{The gap above zero.} Auffinger and Chen (Theorem~1(ii)) prove that for $\xi''(0)<1$ and $h=0$ the support has no point in $(0,\hat q)$, where $\xi''(\hat q)=1$. This follows on paper from Theorem~\ref{thm:at:support}(1), if the Lipschitz constant $(D_2+D^2)^2=4$ of $G_\mu$ in Theorem~\ref{thm:at:second-moment}(1) is replaced by $1$ for $f(x)=\log(2\cosh x)$.
 \item \emph{A nonzero field.} For $h\ne0$ the point $0$ is not in the support (Jagannath and Tobasco, Lemma~3.9).
 \item \emph{Mixed models.} Theorem~\ref{thm:sg:parisi-overlap-moments} is for one power $p$. For $\xi=\sum_pa_px^p$ the map $x\mapsto\rho x$ has to be replaced by a map $T$ with $\xi_s'(T(x))=\xi'(x)$. In a pure model only the moment of order $p$ is known to converge. The convergence of the law of the overlap is not claimed.
 \item \emph{Extra summability.} The results for mixed models assume $\sum_pp^2a_p<\infty$, because the derivative of $\xi'$ at the point $1$ is used. Theorem~\ref{thm:sg:parisi-formula} needs only $\sum_ppa_p<\infty$.
-\item \emph{Several terminal functions.} Theorem~\ref{thm:at:point-mass}(2) is a criterion for a mean over a family $f_\theta$. Theorem~\ref{thm:at:first-order} is for one terminal function. So random fields and the perceptron are not covered for laws $\mu$ that are not point masses.
+\item \emph{The perceptron.} Theorem~\ref{thm:at:perceptron-first-order} is a sufficient condition for a pair of paths. That it is also necessary for a minimizer is proved only for constant paths. The activation functions have two bounded derivatives there, and only the case of constant paths is formalized for all convex Lipschitz functions (Theorem~\ref{thm:pp:constant-criterion}). Lemma~\ref{lem:at:second-moment-smoothing} is the tool for the general case if $p\le T<1$.
 \item \emph{Zero temperature.} The functional of Auffinger and Chen for the ground state energy (\emph{Parisi formula for the ground state energy in the mixed $p$-spin model}, Theorem~1) is not defined here.
 \end{itemize}
 \end{remark}

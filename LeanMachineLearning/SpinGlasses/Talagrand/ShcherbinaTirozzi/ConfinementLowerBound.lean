@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.GaussianIntegralPenalty
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintExistence
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintLowerBound
@@ -37,6 +38,9 @@ they can be integrated over random potentials.
   cone.
 * `SpinGlasses.exists_le_shcherbinaTirozzi_freeEnergy_of_load_lt_two`: the free energy at small
   confinement.
+* `SpinGlasses.le_shcherbinaTirozzi_freeEnergy_of_quadratic`: the same for loads less than one,
+  without a condition on a half-line.
+* `SpinGlasses.le_shcherbinaTirozzi_freeEnergy`: a lower bound of the free energy for every load.
 * `SpinGlasses.exists_le_selfOverlap_of_load_lt_two` and `SpinGlasses.mul_selfOverlap_le`: bounds of
   the self-overlap for fixed potentials.
 * `SpinGlasses.exists_lt_integral_selfOverlap_lt`: the self-overlap at a small and at a large
@@ -319,30 +323,120 @@ theorem exists_le_shcherbinaTirozzi_freeEnergy_of_load_lt_two {a : ℝ} (ha : a 
     (inv_nonneg.2 (N.cast_nonneg : (0 : ℝ) ≤ N))
   linarith only [h1, h3, h4]
 
-/-- **The self-overlap at a small confinement is large**, for loads less than two and fixed
-potentials: `𝔼⟨R₁₁⟩ ≥ log (1 / κ) / 2 - C - 2 β - h² / 4` with `β = N⁻¹ ∑ k, b k`, for all `κ ≤ 1`
-with `K exp (-N / K) ≤ κ`. The constants depend only on `a`. -/
-theorem exists_le_selfOverlap_of_load_lt_two {a : ℝ} (ha : a < 2) :
-    ∃ C K : ℝ, 0 ≤ C ∧ 0 < K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ) (b : Fin M → ℝ), 0 < N →
-      (M : ℝ) ≤ a * N → 0 < κ → κ ≤ 1 → K * Real.exp (-N / K) ≤ κ → (∀ k, Measurable (u k)) →
-      (∀ k x, u k x ≤ 0) → (∀ k x, -b k * (1 + |x|) ≤ u k x) →
-      (∀ k, (∀ x, 0 ≤ x → -b k ≤ u k x) ∨ ∀ x, x ≤ 0 → -b k ≤ u k x) →
-      -Real.log κ / 2 - C - 2 * avg[N, b] - h ^ 2 / 4 ≤ selfOverlap[N, M, κ, h, u] := by
-  obtain ⟨C, K, hC, hK, H⟩ := exists_le_shcherbinaTirozzi_freeEnergy_of_load_lt_two ha
-  refine ⟨C, K, hC, hK, fun N M κ h u b hN hM hκ hκ1 hκK hu hu0 hub hu1 => ?_⟩
+/-- A quadratic function below a function with linear decrease: `1 + |y| ≤ (3 + y²) / 2`. -/
+private theorem neg_quadratic_le {n c : ℝ} (hn : 0 < n) (hc : 0 ≤ c) (S : ℝ) :
+    -(c / (2 * n) * S ^ 2) - 3 / 2 * c ≤ -c * (1 + |(√n)⁻¹ * S|) := by
+  have e : c / (2 * n) * S ^ 2 = c * (|(√n)⁻¹ * S| ^ 2 / 2) := by
+    rw [sq_abs, mul_pow, inv_pow, Real.sq_sqrt hn.le]
+    field_simp
+  rw [e]
+  linarith only [mul_nonneg hc (sq_nonneg (|(√n)⁻¹ * S| - 1))]
+
+/-- **The free energy at small confinement, for loads less than one.** Let `u k x ≥ -b k (1 + |x|)`,
+without a condition on a half-line. Then `F(κ) ≥ log π / 2 - (1 - M / N) log κ / 2 - 2 β` for
+`κ ≤ 1`, with `β = N⁻¹ ∑ k, b k`. The potentials are at least `-b k (3 + x²) / 2`, and the partition
+function for these quadratic potentials is a Gaussian integral. -/
+theorem le_shcherbinaTirozzi_freeEnergy_of_quadratic (hκ : 0 < κ) (hκ1 : κ ≤ 1) (hN : 0 < N)
+    (hu : ∀ k, Measurable (u k)) (hu0 : ∀ k x, u k x ≤ 0)
+    (hub : ∀ k x, -b k * (1 + |x|) ≤ u k x) :
+    Real.log π / 2 - (1 - M / N) * Real.log κ / 2 - 2 * avg[N, b] ≤ free[N, M, κ, h, u] := by
+  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
   obtain ⟨hb0, huD⟩ := nonneg_and_neg_sum_mul_le hu0 hub
-  have h1 := H N M κ h u b hN hM hκ hu hu0 hub hu1
+  have hS (k : Fin M) := integrable_and_integral_sum_sq (N := N) k
+  have hpt (d : Dis[N, M]) : (N * Real.log π - (N - M) * Real.log κ) / 2 - 3 / 2 * ∑ k, b k -
+      ∑ k, b k / (4 * N) * ∑ i, d.1 k i ^ 2 ≤ logZ[κ, 0, u, d] := by
+    have h1 := le_log_integral_exp_neg_mul_sq_norm_sub_sum_sq hκ
+      (Matrix.of fun k i => √(b k / (2 * N)) * d.1 k i)
+    have e1 (k : Fin M) : √(b k / (2 * N)) ^ 2 = b k / (2 * N) :=
+      Real.sq_sqrt (div_nonneg (hb0 k) (by positivity))
+    simp only [Matrix.of_apply, mul_pow, e1, Fintype.card_fin, ← Finset.mul_sum, mul_assoc] at h1
+    have hZ := integrable_exp_neg_shcherbinaTirozziHamiltonian (h := 0) hκ hu hu0 d.1 d.2
+    have h2 : Real.log (∫ σ : ℝ^N, Real.exp (-(κ * ‖σ‖ ^ 2 +
+        ∑ k, b k / (2 * N) * (∑ i, d.1 k i * σ i) ^ 2))) ≤ logZ[κ, 0, u, d] + 3 / 2 * ∑ k, b k := by
+      refine log_integral_exp_le_log_integral_exp_add ?_ hZ (ae_of_all _ fun σ => ?_)
+      · refine integrable_exp_of_confining hκ (by fun_prop) (A := 0) (B := 0) fun σ => ?_
+        have := Finset.sum_nonneg fun k (_ : k ∈ Finset.univ) =>
+          mul_nonneg (div_nonneg (hb0 k) (by positivity : 0 ≤ 2 * (N : ℝ)))
+            (sq_nonneg (∑ i, d.1 k i * σ i))
+        linarith only [this]
+      · have h3 (k : Fin M) : -(b k / (2 * N) * (∑ i, d.1 k i * σ i) ^ 2) - 3 / 2 * b k ≤
+            u k ((√N)⁻¹ * ∑ i, d.1 k i * σ i) :=
+          (neg_quadratic_le hN0 (hb0 k) _).trans (hub k _)
+        have h4 := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) => h3 k
+        rw [Finset.sum_sub_distrib, Finset.sum_neg_distrib, ← Finset.mul_sum] at h4
+        simp only [shcherbinaTirozziHamiltonian]
+        linarith only [h4]
+    have h5 : ∑ k, b k / (4 * N) * ∑ i, d.1 k i ^ 2 =
+        (∑ k, b k / (2 * N) * ∑ i, d.1 k i ^ 2) / 2 := by
+      rw [Finset.sum_div]
+      exact Finset.sum_congr rfl fun k _ => by ring
+    have h6 := mul_nonneg (sub_nonneg.2 hκ1) (Nat.cast_nonneg (α := ℝ) M)
+    rw [h5]
+    linarith only [h1, h2, h6]
+  have hint := integrable_finsetSum Finset.univ fun k _ => (hS k).1.const_mul (b k / (4 * N))
+  have h1 := (integral_mono ((integrable_const _).sub hint)
+    (integrable_log_integral_exp_neg_shcherbinaTirozziHamiltonian (N := N) (h := 0) hκ hu hu0 huD)
+    hpt).trans (integral_log_shcherbinaTirozziPartition_zero_field_le (h := h) hκ hu hu0 huD)
+  simp only [Pi.sub_apply] at h1
+  rw [integral_sub (integrable_const _) hint, integral_const, probReal_univ, one_smul,
+    integral_finsetSum _ fun k _ => (hS k).1.const_mul _] at h1
+  have h2 (k : Fin M) : b k / (4 * N) * N = b k / 4 := by field_simp
+  simp only [integral_const_mul, (hS _).2, h2, ← Finset.sum_div] at h1
+  rw [le_inv_mul_iff₀ hN0]
+  refine le_trans (le_of_sub_nonneg ?_) h1
+  have h3 := Finset.sum_nonneg fun k (_ : k ∈ Finset.univ) => hb0 k
+  have e : (N : ℝ) * (Real.log π / 2 - (1 - M / N) * Real.log κ / 2 - 2 * avg[N, b]) =
+      (N * Real.log π - (N - M) * Real.log κ) / 2 - 2 * ∑ k, b k := by field_simp
+  rw [e]
+  linarith only [h3]
+
+/-- **The self-overlap at a small confinement is large**, for fixed potentials, if the load is less
+than one, or if it is less than two and every potential is bounded below on a half-line:
+`𝔼⟨R₁₁⟩ ≥ c log (1 / κ) - C - 2 β - h² / 4` with `β = N⁻¹ ∑ k, b k`, for all `κ ≤ 1` with
+`K exp (-N / K) ≤ κ`. The constants depend only on `a`. -/
+theorem exists_le_selfOverlap_of_load_lt_two {a : ℝ} (ha : a < 2) :
+    ∃ c C K : ℝ, 0 < c ∧ 0 ≤ C ∧ 0 < K ∧ ∀ (N M : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ)
+      (b : Fin M → ℝ), 0 < N → (M : ℝ) ≤ a * N → 0 < κ → κ ≤ 1 → K * Real.exp (-N / K) ≤ κ →
+      (∀ k, Measurable (u k)) → (∀ k x, u k x ≤ 0) → (∀ k x, -b k * (1 + |x|) ≤ u k x) →
+      (a < 1 ∨ ∀ k, (∀ x, 0 ≤ x → -b k ≤ u k x) ∨ ∀ x, x ≤ 0 → -b k ≤ u k x) →
+      c * -Real.log κ - C - 2 * avg[N, b] - h ^ 2 / 4 ≤ selfOverlap[N, M, κ, h, u] := by
+  obtain ⟨C, K, hC, hK, H⟩ := exists_le_shcherbinaTirozzi_freeEnergy_of_load_lt_two ha
+  obtain ⟨c, hc, hc1, hca⟩ : ∃ c : ℝ, 0 < c ∧ c ≤ 1 / 2 ∧ (a < 1 → c ≤ (1 - a) / 2) := by
+    by_cases h : a < 1
+    · exact ⟨min (1 / 2) ((1 - a) / 2), lt_min one_half_pos (by linarith only [h]),
+        min_le_left _ _, fun _ => min_le_right _ _⟩
+    · exact ⟨1 / 2, one_half_pos, le_rfl, fun h' => (h h').elim⟩
+  refine ⟨c, C, K, hc, hC, hK, fun N M κ h u b hN hM hκ hκ1 hκK hu hu0 hub hu1 => ?_⟩
+  obtain ⟨hb0, huD⟩ := nonneg_and_neg_sum_mul_le hu0 hub
+  have hl : 0 ≤ -Real.log κ := neg_nonneg.2 (Real.log_nonpos hκ.le hκ1)
+  have hF : Real.log π / 2 + c * -Real.log κ - C - 2 * avg[N, b] ≤ free[N, M, κ, h, u] := by
+    rcases hu1 with h1 | h1
+    · refine le_trans ?_ (le_shcherbinaTirozzi_freeEnergy_of_quadratic hκ hκ1 hN hu hu0 hub)
+      have h2 : (M : ℝ) / N ≤ a := (div_le_iff₀ (Nat.cast_pos.2 hN)).2 hM
+      have h3 := mul_le_mul_of_nonneg_right
+        ((hca h1).trans (by linarith only [h2] : (1 - a) / 2 ≤ (1 - M / N) / 2)) hl
+      linarith only [h3, hC]
+    · refine le_trans ?_ (H N M κ h u b hN hM hκ hu hu0 hub h1)
+      have hβ : 0 ≤ avg[N, b] := mul_nonneg (by positivity) (Finset.sum_nonneg fun k _ => hb0 k)
+      have h5 := mul_le_mul_of_nonneg_left (add_le_add_right
+        (Real.sqrt_le_one.2 ((div_le_one hκ).2 hκK)) 1) hβ
+      rw [Real.log_div Real.pi_ne_zero hκ.ne']
+      linarith only [h5, mul_le_mul_of_nonneg_right hc1 hl]
   have h2 := shcherbinaTirozzi_freeEnergy_le (h := h) one_pos hN hu hu0 huD
   have h3 := sub_mul_selfOverlap_le_freeEnergy_sub (h := h) hκ one_pos hN
     (le_ten_mul_of_le_mul ha hM) hu hu0 huD
   have h4 : 0 ≤ selfOverlap[N, M, κ, h, u] :=
     integral_nonneg fun _ => integral_nonneg fun _ => by positivity
-  have hβ : 0 ≤ avg[N, b] := mul_nonneg (by positivity) (Finset.sum_nonneg fun k _ => hb0 k)
-  have h5 := mul_le_mul_of_nonneg_left (add_le_add_right
-    (Real.sqrt_le_one.2 ((div_le_one hκ).2 hκK)) 1) hβ
-  rw [Real.log_div Real.pi_ne_zero hκ.ne'] at h1
   rw [div_one, mul_one] at h2
-  linarith only [h1, h2, h3, h5, mul_nonneg hκ.le h4]
+  linarith only [hF, h2, h3, mul_nonneg hκ.le h4]
+
+/-- **A lower bound for the free energy at every confinement and every load:**
+`F(κ) ≥ log (π / κ) / 2 - β (1 + √(1 / κ))` with `β = N⁻¹ ∑ k, b k`. -/
+theorem le_shcherbinaTirozzi_freeEnergy (hκ : 0 < κ) (hN : 0 < N) (hu : ∀ k, Measurable (u k))
+    (hu0 : ∀ k x, u k x ≤ 0) (hub : ∀ k x, -b k * (1 + |x|) ≤ u k x) :
+    Real.log (π / κ) / 2 - avg[N, b] * (1 + √(1 / κ)) ≤ free[N, M, κ, h, u] := by
+  simpa only [probReal_univ, sub_zero] using le_freeEnergy_of_forall_notMem (h := h) hκ hN hu hu0
+    hub MeasurableSet.univ (le_refl 0) fun d hd => (hd (mem_univ d)).elim
 
 /-- **An upper bound for the self-overlap at every confinement**, for fixed potentials and loads up
 to ten: `κ 𝔼⟨R₁₁⟩ / 2 ≤ log 2 / 2 + h² / (2 κ) + β (1 + √(1 / κ))` with `β = N⁻¹ ∑ k, b k`. -/
@@ -352,8 +446,7 @@ theorem mul_selfOverlap_le (hκ : 0 < κ) (hN : 0 < N) (hM : M ≤ 10 * N)
     κ / 2 * selfOverlap[N, M, κ, h, u] ≤
       Real.log 2 / 2 + h ^ 2 / (2 * κ) + avg[N, b] * (1 + √(1 / κ)) := by
   obtain ⟨hb0, huD⟩ := nonneg_and_neg_sum_mul_le hu0 hub
-  have h1 := le_freeEnergy_of_forall_notMem (h := h) hκ hN hu hu0 hub
-    MeasurableSet.univ (le_refl 0) fun d hd => (hd (mem_univ d)).elim
+  have h1 := le_shcherbinaTirozzi_freeEnergy (h := h) hκ hN hu hu0 hub
   have h2 := shcherbinaTirozzi_freeEnergy_le (h := h) (half_pos hκ) hN hu hu0 huD
   have h3 := sub_mul_selfOverlap_le_freeEnergy_sub (h := h) hκ (half_pos hκ) hN hM hu hu0 huD
   have h6 : 4 * (κ / 2) = 2 * κ := by ring
@@ -361,7 +454,6 @@ theorem mul_selfOverlap_le (hκ : 0 < κ) (hN : 0 < N) (hM : M ≤ 10 * N)
     rw [← Real.log_mul two_ne_zero (by positivity)]
     congr 1
     field_simp
-  rw [probReal_univ] at h1
   rw [h6, h7] at h2
   linarith only [h1, h2, h3]
 
@@ -444,9 +536,9 @@ private theorem integral_avg_le {a D : ℝ} (hD : 0 ≤ D) (hN : 0 < N) (hM : (M
 
 /-- **The self-overlap at a small and at a large confinement**, uniformly in `N`, for loads less
 than two and random potentials which are independent of the constraints. The potentials satisfy
-`-b k (1 + |x|) ≤ W k x ≤ 0` with `W k ≥ -b k` on `[0, ∞)` or on `(-∞, 0]`, where the constants
-`b k` are random with means at most `D`. The numbers `κ₀`, `κ₁` and `N₀` depend only on `a`, `D`,
-`h₀`, `ρ₀` and `ρ₁`. -/
+`-b k (1 + |x|) ≤ W k x ≤ 0`, where the constants `b k` are random with means at most `D`. If the
+load is not less than one, then `W k ≥ -b k` on `[0, ∞)` or on `(-∞, 0]`. The numbers `κ₀`, `κ₁`
+and `N₀` depend only on `a`, `D`, `h₀`, `ρ₀` and `ρ₁`. -/
 theorem exists_lt_integral_selfOverlap_lt.{v} {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D)
     (h₀ ρ₁ : ℝ) {ρ₀ : ℝ} (hρ₀ : 0 < ρ₀) :
     ∃ κ₀ κ₁ : ℝ, 0 < κ₀ ∧ κ₀ ≤ κ₁ ∧ ∃ N₀ : ℕ, 0 < N₀ ∧ ∀ (N M : ℕ) (h : ℝ) (Ω : Type v)
@@ -455,15 +547,15 @@ theorem exists_lt_integral_selfOverlap_lt.{v} {a : ℝ} (ha : a < 2) {D : ℝ} (
       (∀ k, Measurable fun z : Ω × ℝ => W z.1 k z.2) → (∀ ω k x, W ω k x ≤ 0) →
       (∀ k, Integrable (fun ω => b ω k) P) → (∀ k, ∫ ω, b ω k ∂P ≤ D) →
       (∀ ω k x, -b ω k * (1 + |x|) ≤ W ω k x) →
-      (∀ ω k, (∀ x, 0 ≤ x → -b ω k ≤ W ω k x) ∨ ∀ x, x ≤ 0 → -b ω k ≤ W ω k x) →
+      (a < 1 ∨ ∀ ω k, (∀ x, 0 ≤ x → -b ω k ≤ W ω k x) ∨ ∀ x, x ≤ 0 → -b ω k ≤ W ω k x) →
       ρ₁ < ∫ ω, selfOverlap[N, M, κ₀, h, W ω] ∂P ∧
         ∫ ω, selfOverlap[N, M, κ₁, h, W ω] ∂P < ρ₀ := by
-  obtain ⟨C, K, hC, hK, H⟩ := exists_le_selfOverlap_of_load_lt_two ha
+  obtain ⟨c, C, K, hc, hC, hK, H⟩ := exists_le_selfOverlap_of_load_lt_two ha
   set A : ℝ := C + 2 * (|a| * D) + h₀ ^ 2 / 4 + |ρ₁| + 1 with hA
   have hA0 : 0 < A := by positivity
-  set κ₀ := Real.exp (-(2 * A)) with hκ₀
+  set κ₀ := Real.exp (-(A / c)) with hκ₀
   have hκ₀0 : 0 < κ₀ := Real.exp_pos _
-  have hκ₀1 : κ₀ ≤ 1 := Real.exp_le_one_iff.2 (by linarith only [hA0])
+  have hκ₀1 : κ₀ ≤ 1 := Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity))
   obtain ⟨N₀, hN₀⟩ := exists_forall_mul_exp_neg_div_le hK hκ₀0
   set A' : ℝ := Real.log 2 / 2 + h₀ ^ 2 / 2 + 2 * (|a| * D) + 1 with hA'
   have hA'0 : 0 < A' := by positivity
@@ -478,13 +570,15 @@ theorem exists_lt_integral_selfOverlap_lt.{v} {a : ℝ} (ha : a < 2) {D : ℝ} (
   have hβ := (integral_avg_le hD hN1 hM hb hbD).trans
     (mul_le_mul_of_nonneg_right (le_abs_self a) hD)
   constructor
-  · have h1 := integral_mono ((integrable_const (-Real.log κ₀ / 2 - C - h ^ 2 / 4)).sub
+  · have h1 := integral_mono ((integrable_const (c * -Real.log κ₀ - C - h ^ 2 / 4)).sub
       (hbi.const_mul 2)) (integrable_selfOverlap_of_random (h := h) hκ₀0 hN1 hM' hW hW0 hb hWb)
       fun ω => (le_of_eq (by simp only [Pi.sub_apply]; ring)).trans (H N M κ₀ h (W ω) (b ω) hN1 hM
-        hκ₀0 hκ₀1 (hN₀ N ((le_max_left _ _).trans hN)) (hWm ω) (hW0 ω) (hWb ω) (hW1 ω))
+        hκ₀0 hκ₀1 (hN₀ N ((le_max_left _ _).trans hN)) (hWm ω) (hW0 ω) (hWb ω)
+        (hW1.imp_right fun h => h ω))
     simp only [Pi.sub_apply] at h1
     rw [integral_sub (integrable_const _) (hbi.const_mul 2), integral_const, probReal_univ,
-      one_smul, integral_const_mul 2, hκ₀, Real.log_exp, ← hκ₀] at h1
+      one_smul, integral_const_mul 2, hκ₀, Real.log_exp, ← hκ₀, neg_neg,
+      mul_div_cancel₀ _ hc.ne'] at h1
     linarith only [h1, hh2, hβ, hA, le_abs_self ρ₁]
   · set κ₁ := 1 + 2 * A' / ρ₀ with hκ₁
     have hκ₁0 : 0 < κ₁ := one_pos.trans_le hκ₁1
@@ -503,9 +597,7 @@ theorem exists_lt_integral_selfOverlap_lt.{v} {a : ℝ} (ha : a < 2) {D : ℝ} (
     simp only [Pi.add_apply] at h1
     rw [integral_add (integrable_const _) (hbi.const_mul 2), integral_const, probReal_univ,
       one_smul, integral_const_mul 2, integral_const_mul] at h1
-    have h8 : 2 * A' < κ₁ * ρ₀ := by
-      have h9 : 2 * A' / ρ₀ < κ₁ := lt_one_add _
-      exact (div_lt_iff₀ hρ₀).1 h9
+    have h8 : 2 * A' < κ₁ * ρ₀ := (div_lt_iff₀ hρ₀).1 (lt_one_add _ : 2 * A' / ρ₀ < κ₁)
     refine lt_of_mul_lt_mul_left ?_ hκ₁0.le
     linarith only [h1, hβ, h8, hA']
 
@@ -535,11 +627,11 @@ end RandomPotentials
 /-- **The confinement which gives a prescribed self-overlap.** Let the load be at most `a < 2`. The
 potentials are random and independent of the constraints, with `-b k (1 + |x|) ≤ W k x ≤ 0` and
 `W k ≥ -b k` on `[0, ∞)` or on `(-∞, 0]`; for monotone potentials the last condition follows from
-the first. The constants `b k` are random with means at most `D`. Then there are `0 < κ₀ ≤ κ₁` such
-that for all large `N` every `ρ ∈ [ρ₀, ρ₁]` is the mean self-overlap at some `κ ∈ [κ₀, κ₁]`, and
-this `κ` minimizes the mean free energy plus `κ ρ` over `(0, ∞)`. The bounds
-`κ₀, κ₁` and the threshold for `N` do not depend on `N`, `M`, `h` or the potentials. Fixed
-potentials are the case of a one-point space. -/
+the first, and for `a < 1` it is not needed. The constants `b k` are random with means at most `D`.
+Then there are `0 < κ₀ ≤ κ₁` such that for all large `N` every `ρ ∈ [ρ₀, ρ₁]` is the mean
+self-overlap at some `κ ∈ [κ₀, κ₁]`, and this `κ` minimizes the mean free energy plus `κ ρ` over
+`(0, ∞)`. The bounds `κ₀, κ₁` and the threshold for `N` do not depend on `N`, `M`, `h` or the
+potentials. Fixed potentials are the case of a one-point space. -/
 theorem exists_confinement_integral_selfOverlap_eq.{v} {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D)
     (h₀ ρ₁ : ℝ) {ρ₀ : ℝ} (hρ₀ : 0 < ρ₀) :
     ∃ κ₀ κ₁ : ℝ, 0 < κ₀ ∧ κ₀ ≤ κ₁ ∧ ∃ N₀ : ℕ, 0 < N₀ ∧ ∀ (N M : ℕ) (h : ℝ) (Ω : Type v)
@@ -548,7 +640,7 @@ theorem exists_confinement_integral_selfOverlap_eq.{v} {a : ℝ} (ha : a < 2) {D
       (∀ k, Measurable fun z : Ω × ℝ => W z.1 k z.2) → (∀ ω k x, W ω k x ≤ 0) →
       (∀ k, Integrable (fun ω => b ω k) P) → (∀ k, ∫ ω, b ω k ∂P ≤ D) →
       (∀ ω k x, -b ω k * (1 + |x|) ≤ W ω k x) →
-      (∀ ω k, (∀ x, 0 ≤ x → -b ω k ≤ W ω k x) ∨ ∀ x, x ≤ 0 → -b ω k ≤ W ω k x) →
+      (a < 1 ∨ ∀ ω k, (∀ x, 0 ≤ x → -b ω k ≤ W ω k x) ∨ ∀ x, x ≤ 0 → -b ω k ≤ W ω k x) →
       ∀ ρ ∈ Icc ρ₀ ρ₁, ∃ κ ∈ Icc κ₀ κ₁, ∫ ω, selfOverlap[N, M, κ, h, W ω] ∂P = ρ ∧
         ∀ κ', 0 < κ' → (∫ ω, free[N, M, κ, h, W ω] ∂P) + κ * ρ ≤
           (∫ ω, free[N, M, κ', h, W ω] ∂P) + κ' * ρ := by

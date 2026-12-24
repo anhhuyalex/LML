@@ -119,7 +119,7 @@ energy per site converges to the replica-symmetric value (10.174) at the solutio
 replica-symmetric equations. The case `h = 0` is included. -/
 theorem exists_const_tendsto_hopfield_freeEnergy :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {β h m : ℝ}, 1 < β → 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
-      ∀ {α : ℝ}, 0 ≤ α → α ≤ m ^ 4 / (L * β) → ∀ {μ q r : ℝ}, IsHopfieldRSSolution α β h m μ q r →
+      ∀ {α : ℝ}, 0 ≤ α → α ≤ m ^ 4 / (L * β) → ∀ {μ q r : ℝ}, IsHopfieldRSSolution α β β h m μ q r →
       ∀ {I : Type*} {l : Filter I} [l.IsCountablyGenerated] {Ω : I → Type w} {ι : I → Type u}
       {κ : I → Type v} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
       [∀ i, IsProbabilityMeasure (P i)] [∀ i, Fintype (ι i)] [∀ i, DecidableEq (ι i)]
@@ -133,7 +133,7 @@ theorem exists_const_tendsto_hopfield_freeEnergy :
       Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * ∫ ω, Real.log
         (∑ σ : ι i → ℤˣ, Real.exp
           (-hopfieldHamiltonian β (fun _ => h) (fun j k => ζ i (j, k) ω) σ)) ∂P i) l
-        (𝓝 (hopfieldRSFreeEnergy α β h μ q r)) := by
+        (𝓝 (hopfieldRSFreeEnergy α β β h μ q r)) := by
   classical
   obtain ⟨L₁, hL₁, H₁⟩ := exists_const_tendsto_overlap_replicaSymmetric.{u, v, w}
   obtain ⟨L₂, hL₂, H₂⟩ := exists_const_hopfieldRS_field_curve
@@ -157,7 +157,7 @@ theorem exists_const_tendsto_hopfield_freeEnergy :
     (F' := fun i h => ∫ ω, ∫ σ, hopfieldMagnetization (fun j k => ζ i (j, k) ω) σ (k₀ i)
       ∂(Measure.count.tilted fun σ : ι i → ℤˣ =>
         -hopfieldHamiltonian β (fun _ => h) (fun j k => ζ i (j, k) ω) σ) ∂P i)
-    (f := fun h => hopfieldRSFreeEnergy α β h (x h).1 (x h).2.1 (x h).2.2)
+    (f := fun h => hopfieldRSFreeEnergy α β β h (x h).1 (x h).2.1 (x h).2.2)
     (C := 1) (Eventually.of_forall fun i t _ => ?_) hder hcont
     (Eventually.of_forall fun i t _ => ?_) (fun t ht => ?_) fun ε hε => ?_
   · exact hasDerivAt_hopfield_freeEnergy (k₀ i) (hpiv i)

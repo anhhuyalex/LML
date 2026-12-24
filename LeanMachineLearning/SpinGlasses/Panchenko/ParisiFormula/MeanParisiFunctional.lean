@@ -35,7 +35,7 @@ variable {Θ : Type*} [MeasurableSpace Θ] {ν : Measure Θ} {f : Θ → ℝ →
 
 /-- The value at a monotone path is at most `|g 0|` plus a constant that depends only on the
 Lipschitz constant and on the total variance. -/
-private theorem exists_forall_abs_monotonePathRecursion_le (K : ℝ≥0) (T : ℝ) :
+theorem exists_forall_abs_monotonePathRecursion_le (K : ℝ≥0) (T : ℝ) :
     ∃ B : ℝ, ∀ {g : ℝ → ℝ}, LipschitzWith K g → ∀ {p : ℝ → ℝ}, IsMonotonePath T p →
       |monotonePathRecursion g T p| ≤ |g 0| + B := by
   set u : ℝ → ℝ := fun y => K * |y| with hu

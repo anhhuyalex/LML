@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.ConvexOpt.StationaryPoints
+import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Smooth+convex convergence rates (Theorems 7.3 and 7.4)
@@ -129,7 +130,22 @@ theorem gd_convex_convergence {f : E → ℝ} {β : ℝ} (hβ : 0 < β)
     (hf : BetaSmooth f β) (hcvx : IsConvex f) (w₀ z : E) {t : ℕ} (ht : 0 < t) :
     f (gdIterate f (fun _ => β⁻¹) w₀ t) - f z ≤
     β / (2 * t) * (‖w₀ - z‖ ^ 2 - ‖gdIterate f (fun _ => β⁻¹) w₀ t - z‖ ^ 2) := by
-  sorry
+  have ht' : (0 : ℝ) < t := Nat.cast_pos.2 ht
+  set x := gdIterate f (fun _ => β⁻¹) w₀
+  have hanti : Antitone fun i => f (x i) := antitone_nat_of_succ_le (gd_monotone hβ hf w₀)
+  have hstep : ∀ i, 2 / β * (f (x (i + 1)) - f z) ≤ ‖x i - z‖ ^ 2 - ‖x (i + 1) - z‖ ^ 2 :=
+    fun i => by
+      have h : ‖x (i + 1) - z‖ ^ 2 ≤ ‖x i - z‖ ^ 2 + 2 / β * (f z - f (x (i + 1))) :=
+        gd_convex_potential_step hβ hf hcvx (x i) z
+      linarith
+  have hsum : ∑ i ∈ Finset.range t, 2 / β * (f (x t) - f z) ≤ ‖x 0 - z‖ ^ 2 - ‖x t - z‖ ^ 2 := by
+    rw [← Finset.sum_range_sub' (fun i => ‖x i - z‖ ^ 2)]
+    refine Finset.sum_le_sum fun i hi => le_trans ?_ (hstep i)
+    exact mul_le_mul_of_nonneg_left (sub_le_sub_right (hanti (Finset.mem_range.1 hi)) _)
+      (by positivity)
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hsum
+  calc f (x t) - f z = β / (2 * t) * (t * (2 / β * (f (x t) - f z))) := by field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left hsum (by positivity)
 
 /-- The final iterate bound: `f(wₜ) - f(z) ≤ β‖w₀ - z‖² / (2t)`. -/
 theorem gd_convex_convergence_simplified {f : E → ℝ} {β : ℝ} (hβ : 0 < β)
@@ -164,14 +180,34 @@ The GF bound is sharper than GD by a factor of `β` (no smoothness constant need
 which corresponds to the "arc length units" observation: GD with step `1/β` takes
 `t/β` units of arc length, while GF takes `t`. -/
 theorem gf_convex_convergence {f : E → ℝ} {w₀ : E} {w : ℝ → E}
-    (hf : Differentiable ℝ f) (hcvx : IsConvex f) (hw : GFTrajectory f w₀ w)
+    (hf : Differentiable ℝ f) (hcvx : IsConvex f) (hw : ForwardGFTrajectory f w₀ w)
     (z : E) {t : ℝ} (ht : 0 < t) :
     t * f (w t) + (1 / 2) * ‖w t - z‖ ^ 2 ≤ t * f z + (1 / 2) * ‖w 0 - z‖ ^ 2 := by
-  sorry
+  have hd : ∀ s ∈ interior (Set.Icc 0 t), HasDerivAt
+      (fun s => s * f (w s) + (1 / 2) * ‖w s - z‖ ^ 2)
+      (1 * f (w s) + s * -‖gradient f (w s)‖ ^ 2 +
+        (1 / 2) * (2 * inner ℝ (w s - z) (-gradient f (w s)))) s := fun s hs => by
+    rw [interior_Icc] at hs
+    exact ((hasDerivAt_id s).fun_mul (hw.hasDerivAt_comp hs.1 (hf _))).add
+      ((HasDerivAt.norm_sq ((hw.ode s hs.1).sub_const z)).const_mul _)
+  have h := (convex_Icc 0 t).image_sub_le_mul_sub_of_deriv_le
+    (f := fun s => s * f (w s) + (1 / 2) * ‖w s - z‖ ^ 2)
+    ((continuousOn_id.mul (hw.continuousOn_comp fun s _ => hf _)).add (continuousOn_const.mul
+      (((hw.continuousOn.mono Set.Icc_subset_Ici_self).sub continuousOn_const).norm.pow 2)))
+    (fun s hs => (hd s hs).differentiableAt.differentiableWithinAt) (C := f z)
+    (fun s hs => by
+      rw [(hd s hs).deriv, inner_neg_right, real_inner_comm]
+      have hs0 : 0 ≤ s * ‖gradient f (w s)‖ ^ 2 :=
+        mul_nonneg (interior_subset hs).1 (sq_nonneg _)
+      have hc := hcvx (w s) z
+      rw [← neg_sub, inner_neg_right] at hc
+      linarith)
+    0 ⟨le_rfl, ht.le⟩ t ⟨ht.le, le_rfl⟩ ht.le
+  linarith
 
 /-- Simplified form: `f(w(t)) - f(z) ≤ ‖w(0) - z‖² / (2t)`. -/
 theorem gf_convex_convergence_simplified {f : E → ℝ} {w₀ : E} {w : ℝ → E}
-    (hf : Differentiable ℝ f) (hcvx : IsConvex f) (hw : GFTrajectory f w₀ w)
+    (hf : Differentiable ℝ f) (hcvx : IsConvex f) (hw : ForwardGFTrajectory f w₀ w)
     (z : E) {t : ℝ} (ht : 0 < t) :
     f (w t) - f z ≤ ‖w 0 - z‖ ^ 2 / (2 * t) := by
   have h := gf_convex_convergence hf hcvx hw z ht

@@ -92,7 +92,6 @@ theorem exists_forall_intervalIntegral_sq_sideOverlap_le (B V : ℝ) {s η : ℝ
     (rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast hN) (by norm_num))
   have h := intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le (ν := ν) (b := b) hw hv hB
     hwb hvb hs hδ hδs fun t ht => hV t ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  simp only [sideOverlap_def, Finset.sum_map, Function.Embedding.inr_apply, Sum.elim_inr] at h
   exact h.trans ((div_le_iff₀ (by positivity)).1 h1)
 
 section Interval

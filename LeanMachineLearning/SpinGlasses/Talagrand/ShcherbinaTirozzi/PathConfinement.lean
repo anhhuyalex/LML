@@ -127,7 +127,6 @@ private theorem integral_path_selfOverlap_eq {κ h ρ : ℝ} {θ : ℝ × ℝ ×
 private theorem path_potential_bounds {ρ D t Q : ℝ} (hD : 0 ≤ D) (hQ : Q ≤ ρ) (hw : t * ρ - Q ≤ ρ)
     (ht : 0 ≤ t) {l : NNReal} {u : Fin M → ℝ → ℝ} (hu : ∀ k, LipschitzWith l (u k))
     (hu0 : ∀ k y, u k y ≤ 0) (huD : ∀ k y, -D * (1 + |y|) ≤ u k y)
-    (hu1 : ∀ k, (∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y)
     {W : (Fin M → ℝ) → Fin M → ℝ → ℝ}
     (hW : ∀ v k x, W v k x = Real.log (∫ ξ, Real.exp (u k (√(1 - t) * x + √Q * v k +
       √(t * ρ - Q) * ξ)) ∂gaussianReal 0 1)) {b : (Fin M → ℝ) → Fin M → ℝ}
@@ -136,7 +135,8 @@ private theorem path_potential_bounds {ρ D t Q : ℝ} (hD : 0 ≤ D) (hQ : Q �
       (∀ k, Integrable (fun v => b v k) (Measure.pi fun _ : Fin M => gaussianReal 0 1)) ∧
       (∀ k, ∫ v, b v k ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) ≤ D * (1 + 2 * √ρ)) ∧
       (∀ v k x, -b v k * (1 + |x|) ≤ W v k x) ∧
-      ∀ v k, (∀ x, 0 ≤ x → -b v k ≤ W v k x) ∨ ∀ x, x ≤ 0 → -b v k ≤ W v k x := by
+      ∀ v k, ((∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y) →
+        (∀ x, 0 ≤ x → -b v k ≤ W v k x) ∨ ∀ x, x ≤ 0 → -b v k ≤ W v k x := by
   have hs (v k) := neg_mul_le_log_integral_exp_comp_shift (hu k) (huD k) (Real.sqrt_nonneg (1 - t))
     (Real.sqrt_le_one.2 (by linarith only [ht])) hD (hb v k)
   simp only [← hW] at hs
@@ -148,7 +148,7 @@ private theorem path_potential_bounds {ρ D t Q : ℝ} (hD : 0 ≤ D) (hQ : Q �
     simp only [hb, abs_mul]
     exact (((integrable_const 1).add ((hv k).const_mul _)).add (integrable_const _)).const_mul D
   refine ⟨fun k => ?_, fun v k x => ?_, hbi, fun k => ?_, fun v k => (hs v k).1,
-    fun v k => (hs v k).2 (hu1 k)⟩
+    fun v k => (hs v k).2⟩
   · simp only [hW]
     exact ((continuous_smoothedPotential (hu k)).1.comp (by fun_prop :
       Continuous fun z : (Fin M → ℝ) × ℝ =>
@@ -185,10 +185,7 @@ private theorem exists_confinement_of_mean_bounds {κ₀ κ₁ ρ C : ℝ} {K : 
     (hc₀ : ∀ θ ∈ K, ρ ≤ ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ κ₀ ω) ∂pathLaw[N, M])
     (hc₁ : ∀ θ ∈ K, ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ κ₁ ω) ∂pathLaw[N, M] ≤ ρ) :
     ∃ κ : ℝ × ℝ × ℝ → ℝ, ContinuousOn κ K ∧ ∀ θ ∈ K, κ θ ∈ Icc κ₀ κ₁ ∧
-      ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ (κ θ) ω) ∂pathLaw[N, M] = ρ ∧
-      ∀ κ' ∈ Icc κ₀ κ₁,
-        (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ (κ θ) ω σ)) ∂pathLaw[N, M]) + κ θ * ρ ≤
-          (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ' ω σ)) ∂pathLaw[N, M]) + κ' * ρ := by
+      ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ (κ θ) ω) ∂pathLaw[N, M] = ρ := by
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   have hc0 (ω σ) : ContinuousOn (fun θ : ℝ × ℝ × ℝ => e θ 0 ω σ) K := by
@@ -204,21 +201,52 @@ private theorem exists_confinement_of_mean_bounds {κ₀ κ₁ ρ C : ℝ} {K : 
     (fun θ hθ κ hκ ω σ hσ => (hl (θ, κ) ⟨hθ, hκ⟩ ω σ hσ).trans_eq (he0 θ κ ω σ)) hc0
     (fun θ hθ => by simpa only [← he0] using hc₀ θ hθ)
     fun θ hθ => by simpa only [← he0] using hc₁ θ hθ
-  refine ⟨κ, hκc, fun θ hθ => ⟨(hκm θ hθ).1, ?_, fun κ' hκ' => ?_⟩⟩
-  · have h1 := (hκm θ hθ).2.1
-    simp only [← he0] at h1
-    simp only [integral_const_mul]
-    exact (inv_mul_eq_iff_eq_mul₀ hN0.ne').2 h1
-  · have h1 := mul_le_mul_of_nonneg_left ((hκm θ hθ).2.2 κ' hκ') (inv_pos.2 hN0).le
-    have h2 (x : ℝ) : (N : ℝ)⁻¹ * (x * (N * ρ)) = x * ρ := by field_simp
-    simpa only [← he0, mul_add, h2] using h1
+  refine ⟨κ, hκc, fun θ hθ => ⟨(hκm θ hθ).1, ?_⟩⟩
+  have h1 := (hκm θ hθ).2.1
+  simp only [← he0] at h1
+  simp only [integral_const_mul]
+  exact (inv_mul_eq_iff_eq_mul₀ hN0.ne').2 h1
+
+/-- **A confinement with the self-overlap `ρ` minimizes the free energy plus `κ ρ`** over all
+`κ > 0`, at every point of the path. This is the convexity in `κ`. -/
+theorem path_freeEnergy_add_mul_le_of_selfOverlap_eq (hN : 0 < N) {h ρ r₁ D κ κ' : ℝ} (hρ : 0 ≤ ρ)
+    (hr₁ : 0 ≤ r₁) (hD : 0 ≤ D) {l : NNReal} {u : Fin M → ℝ → ℝ} (hu : ∀ k, LipschitzWith l (u k))
+    (hu0 : ∀ k y, u k y ≤ 0) (huD : ∀ k y, -D * (1 + |y|) ≤ u k y)
+    {Y : ℝ × ℝ × ℝ → PathDis[N, M] → ℝ^N → Fin M → ℝ}
+    (hY : ∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k)
+    {e : ℝ × ℝ × ℝ → ℝ → PathDis[N, M] → ℝ^N → ℝ}
+    (he : ∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
+      √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
+        κ * ‖σ‖ ^ 2) {θ : ℝ × ℝ × ℝ} (hθ : θ ∈ adaptivePathRegion ρ r₁) (hκ : 0 < κ) (hκ' : 0 < κ')
+    (hm : ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ κ ω) ∂pathLaw[N, M] = ρ) :
+    (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ ω σ)) ∂pathLaw[N, M]) + κ * ρ ≤
+      (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ' ω σ)) ∂pathLaw[N, M]) + κ' * ρ := by
+  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  obtain ⟨C, S, hC, hS1, hSm, hem, hc, hl, -⟩ := exists_confining_path (κ₀ := min κ κ')
+    (κ₁ := max κ κ') hN (lt_min hκ hκ') hρ hr₁ hD hu hu0 huD hY he
+  have he0 (κ ω σ) : e θ κ ω σ = e θ 0 ω σ - κ * ‖σ‖ ^ 2 := by simp only [he]; ring
+  have key := (confined_second_moment_facts (μ := (volume : Measure (ℝ^N))) (P := pathLaw[N, M])
+    (s := Icc (min κ κ') (max κ κ')) (lt_min hκ hκ') hC hS1 (by simpa only [pow_one] using hSm 1)
+    (hSm 2) (e₀ := e θ 0) (hem θ 0)
+    (fun κ hκ ω σ => (he0 κ ω σ).symm.trans_le (hc (θ, κ) ⟨hθ, hκ⟩ ω σ))
+    (fun κ hκ ω σ hσ => (hl (θ, κ) ⟨hθ, hκ⟩ ω σ hσ).trans_eq (he0 κ ω σ))).2 κ
+    ⟨min_le_left _ _, le_max_left _ _⟩ κ' ⟨min_le_right _ _, le_max_right _ _⟩
+  simp only [← he0] at key
+  simp only [integral_const_mul] at hm
+  rw [(inv_mul_eq_iff_eq_mul₀ hN0.ne').1 hm] at key
+  have h1 := mul_le_mul_of_nonneg_left key (inv_pos.2 hN0).le
+  have h2 : (N : ℝ)⁻¹ * ((κ - κ') * (N * ρ)) = (κ - κ') * ρ := by field_simp
+  rw [h2] at h1
+  linarith only [h1]
 
 /-- **The confinement on the whole path.** Let the load be at most `a < 2`, and let the potentials
-be Lipschitz with `-D (1 + |y|) ≤ u k y ≤ 0` and `u k ≥ -D` on a half-line. Then there are
+be Lipschitz with `-D (1 + |y|) ≤ u k y ≤ 0`. If `a` is not less than one, let `u k ≥ -D` on a
+half-line. Then there are
 `0 < κ₀ ≤ κ₁`, which depend only on `a`, `D`, `h₀`, `r₁`, `ρ₀` and `ρ₁`, such that for all large
 `N`, all `ρ ∈ [ρ₀, ρ₁]` and all points `θ = (t, Q, r)` with `0 ≤ t ≤ 1`, `0 ≤ Q ≤ t ρ` and
 `0 ≤ r ≤ t r₁` the mean self-overlap is `ρ` at some `κ θ ∈ [κ₀, κ₁]`. The function `κ` is
-continuous, and `κ θ` minimizes the mean free energy plus `κ ρ` over `[κ₀, κ₁]`. -/
+continuous, and `κ θ` minimizes the mean free energy plus `κ ρ` over all `κ > 0`. -/
 theorem exists_path_confinement {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D) (h₀ ρ₁ : ℝ) {r₁ ρ₀ : ℝ}
     (hr₁ : 0 ≤ r₁) (hρ₀ : 0 < ρ₀) :
     ∃ κ₀ κ₁ : ℝ, 0 < κ₀ ∧ κ₀ ≤ κ₁ ∧ ∃ N₀ : ℕ, 0 < N₀ ∧ ∀ (N M : ℕ) (h ρ : ℝ) (l : NNReal)
@@ -226,7 +254,7 @@ theorem exists_path_confinement {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D) 
       (e : ℝ × ℝ × ℝ → ℝ → PathDis[N, M] → ℝ^N → ℝ),
       N₀ ≤ N → (M : ℝ) ≤ a * N → |h| ≤ h₀ → ρ ∈ Icc ρ₀ ρ₁ → (∀ k, LipschitzWith l (u k)) →
       (∀ k y, u k y ≤ 0) → (∀ k y, -D * (1 + |y|) ≤ u k y) →
-      (∀ k, (∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y) →
+      (a < 1 ∨ ∀ k, (∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y) →
       (∀ θ ω σ k, Y θ ω σ k = (√N)⁻¹ * √(1 - θ.1) * ∑ i, ω.1 k i * σ i + √θ.2.1 * ω.2.1 k) →
       (∀ θ κ ω σ, e θ κ ω σ = (∑ k, Real.log (∫ ξ, Real.exp (u k (Y θ ω σ k +
         √(θ.1 * ρ - θ.2.1) * ξ)) ∂gaussianReal 0 1)) + √(h ^ 2 + θ.2.2) * ∑ i, ω.2.2 i * σ i -
@@ -234,7 +262,7 @@ theorem exists_path_confinement {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D) 
       ∃ κ : ℝ × ℝ × ℝ → ℝ, ContinuousOn κ (adaptivePathRegion ρ r₁) ∧
         ∀ θ ∈ adaptivePathRegion ρ r₁, κ θ ∈ Icc κ₀ κ₁ ∧
           ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ (κ θ) ω) ∂pathLaw[N, M] = ρ ∧
-          ∀ κ' ∈ Icc κ₀ κ₁,
+          ∀ κ', 0 < κ' →
             (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ (κ θ) ω σ)) ∂pathLaw[N, M]) + κ θ * ρ ≤
             (N : ℝ)⁻¹ * (∫ ω, Real.log (∫ σ, Real.exp (e θ κ' ω σ)) ∂pathLaw[N, M]) + κ' * ρ := by
   obtain ⟨κ₀, κ₁, hκ₀, hκ, N₀, hN₀, H⟩ := exists_lt_integral_selfOverlap_lt.{0} ha
@@ -261,20 +289,24 @@ theorem exists_path_confinement {a : ℝ} (ha : a < 2) {D : ℝ} (hD : 0 ≤ D) 
     have h4 := mul_le_of_le_one_left hρ0 h1.2
     have h5 : h ^ 2 ≤ h₀ ^ 2 := sq_le_sq' (abs_le.1 hh).1 (abs_le.1 hh).2
     obtain ⟨p1, p2, p3, p4, p5, p6⟩ := path_potential_bounds (t := θ.1) (Q := θ.2.1) hD
-      (h2.2.trans h4) (by linarith only [h4, h2.1]) h1.1 hu hu0 huD hu1 (fun _ _ _ => rfl)
-      fun _ _ => rfl
+      (h2.2.trans h4) (by linarith only [h4, h2.1]) h1.1 hu hu0 huD
+      (fun _ _ _ => rfl) fun _ _ => rfl
     exact H N M (√(h ^ 2 + θ.2.2)) (Fin M → ℝ) (Measure.pi fun _ => gaussianReal 0 1) _ _ hN hM
       (by
         rw [abs_of_nonneg (Real.sqrt_nonneg _)]
         exact Real.sqrt_le_sqrt (add_le_add h5 (h3.2.trans (mul_le_of_le_one_left hr₁ h1.2))))
       p1 p2 p3 (fun k => (p4 k).trans (mul_le_mul_of_nonneg_left (by
-        linarith only [Real.sqrt_le_sqrt hρ.2]) hD)) p5 p6
+        linarith only [Real.sqrt_le_sqrt hρ.2]) hD)) p5 (hu1.imp_right fun h v k => p6 v k (h k))
   have hc₀ (θ) (hθ : θ ∈ adaptivePathRegion ρ r₁) :=
     (hend θ hθ κ₀ ⟨le_rfl, hκ⟩).symm ▸ (hends θ hθ).1
   have hc₁ (θ) (hθ : θ ∈ adaptivePathRegion ρ r₁) :=
     (hend θ hθ κ₁ ⟨hκ, le_rfl⟩).symm ▸ (hends θ hθ).2
-  exact exists_confinement_of_mean_bounds hN1 hκ₀ hκ hC hS1 (by simpa only [pow_one] using hSm 1)
-    (hSm 2) hem hc hl hcont (fun θ κ ω σ => by simp only [he]; ring)
-    (fun θ hθ => hρ.2.trans (hc₀ θ hθ).le) fun θ hθ => (hc₁ θ hθ).le.trans hρ.1
+  obtain ⟨κ, hκc, hκm⟩ := exists_confinement_of_mean_bounds hN1 hκ₀ hκ hC hS1
+    (by simpa only [pow_one] using hSm 1) (hSm 2) hem hc hl hcont
+    (fun θ κ ω σ => by simp only [he]; ring) (fun θ hθ => hρ.2.trans (hc₀ θ hθ).le)
+    fun θ hθ => (hc₁ θ hθ).le.trans hρ.1
+  exact ⟨κ, hκc, fun θ hθ => ⟨(hκm θ hθ).1, (hκm θ hθ).2, fun κ' hκ' =>
+    path_freeEnergy_add_mul_le_of_selfOverlap_eq hN1 hρ0 hr₁ hD hu hu0 huD hY he hθ
+      (hκ₀.trans_le (hκm θ hθ).1.1) hκ' (hκm θ hθ).2⟩⟩
 
 end SpinGlasses

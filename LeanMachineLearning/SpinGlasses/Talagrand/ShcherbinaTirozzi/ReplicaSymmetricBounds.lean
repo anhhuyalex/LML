@@ -23,7 +23,9 @@ one has `r = r̄ = 0` and `(ρ - q)⁻¹ = 2 κ`.
 
 ## Main declarations
 
-* `SpinGlasses.exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations`.
+* `SpinGlasses.exists_bound_of_replicaSymmetric_equations`: the common argument for a potential and
+  for a hard constraint.
+* `SpinGlasses.exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations`: Proposition 3.3.3.
 -/
 
 @[expose] public section
@@ -32,11 +34,11 @@ open MeasureTheory ProbabilityTheory Set
 
 namespace SpinGlasses
 
-/-- The estimate behind (3.146): let `V ≥ 0` be bounded with `V' = W - V²`, where `W` is bounded
-and measurable, and let `r = α 𝔼 V (√q z)²`, `r̄ = α 𝔼 W (√q z)`. If `r s² ≤ q` then
-`r - r̄ ≤ √(α / 2) / s`. -/
-theorem sub_le_sqrt_div_two_mul_inv {V W : ℝ → ℝ} {D B α q s r rBar : ℝ}
-    (hV0 : ∀ y, 0 ≤ V y) (hVD : ∀ y, |V y| ≤ D) (hWm : Measurable W) (hWB : ∀ y, |W y| ≤ B)
+/-- The estimate behind (3.146): let `V ≥ 0` and `V' = W - V²`, and let `r = α 𝔼 V (√q z)²` and
+`r̄ = α 𝔼 W (√q z)` be finite. If `r s² ≤ q` then `r - r̄ ≤ √(α / 2) / s`. -/
+theorem sub_le_sqrt_div_two_mul_inv {V W : ℝ → ℝ} {α q s r rBar : ℝ} (hV0 : ∀ y, 0 ≤ V y)
+    (hV2 : MemLp (fun z => V (Real.sqrt q * z)) 2 (gaussianReal 0 1))
+    (hWi : Integrable (fun z => W (Real.sqrt q * z)) (gaussianReal 0 1))
     (hVd : ∀ y, HasDerivAt V (W y - V y ^ 2) y) (hα : 0 ≤ α) (hq : 0 ≤ q) (hs : 0 < s)
     (hr : r = α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1))
     (hrBar : rBar = α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1))
@@ -52,55 +54,37 @@ theorem sub_le_sqrt_div_two_mul_inv {V W : ℝ → ℝ} {D B α q s r rBar : ℝ
       simp only [Real.sqrt_zero, zero_mul, integral_const, probReal_univ, one_smul] at hr
       exact (pow_eq_zero_iff two_ne_zero).1 ((mul_eq_zero.1 hr.symm).resolve_left hαpos.ne')
     have hW0 : W 0 = 0 := by
-      have hle : ∀ y, V 0 ≤ V y := fun y => hV00.trans_le (hV0 y)
-      have hmin : IsLocalMin V 0 := Filter.Eventually.of_forall hle
+      have hmin : IsLocalMin V 0 := Filter.Eventually.of_forall fun y => hV00.trans_le (hV0 y)
       simpa [hV00] using hmin.hasDerivAt_eq_zero (hVd 0)
-    have hrB0 : rBar = 0 := by simp [hrBar, hW0]
-    rw [hr00, hrB0, sub_zero]
+    rw [hr00, show rBar = 0 by simp [hrBar, hW0], sub_zero]
     positivity
   -- `q > 0`: integrate by parts in `z`
-  set γ := gaussianReal 0 1 with hγ
   have hsq0 : 0 < Real.sqrt q := Real.sqrt_pos.2 hqpos
-  have hVm : Measurable V :=
-    (continuous_iff_continuousAt.2 fun y => (hVd y).continuousAt).measurable
-  have hshift : Measurable fun z : ℝ => Real.sqrt q * z := by fun_prop
-  set U : ℝ → ℝ := fun z => V (Real.sqrt q * z) with hU
-  have hUm : Measurable U := hVm.comp hshift
-  have hUd : ∀ z, HasDerivAt U
-      (Real.sqrt q * (W (Real.sqrt q * z) - U z ^ 2)) z := fun z => by
-    have h1 : HasDerivAt (fun z => Real.sqrt q * z) (Real.sqrt q) z := by
-      simpa using (hasDerivAt_id z).const_mul (Real.sqrt q)
-    exact ((hVd (Real.sqrt q * z)).comp z h1).congr_deriv (mul_comm _ _)
-  have hUb : ∀ z, ‖U z‖ ≤ D := fun z => (Real.norm_eq_abs _).trans_le (hVD _)
-  have hUL : MemLp U 2 γ := MemLp.of_bound hUm.aestronglyMeasurable D (ae_of_all _ hUb)
-  have hL2 : MemLp (id : ℝ → ℝ) 2 γ := memLp_id_gaussianReal' 2 (by simp)
-  have hzU : Integrable (fun z => z * U z) γ := hL2.integrable_mul hUL
-  have hWi : Integrable (fun z => W (Real.sqrt q * z)) γ :=
-    Integrable.of_bound (hWm.comp hshift).aestronglyMeasurable B
-      (ae_of_all _ fun z => (Real.norm_eq_abs _).trans_le (hWB _))
-  have hU2i : Integrable (fun z => U z ^ 2) γ := hUL.integrable_sq
-  have hstein : ∫ z, z * U z ∂γ =
-      Real.sqrt q * ∫ z, (W (Real.sqrt q * z) - U z ^ 2) ∂γ := by
-    have hdi : Integrable (fun z => W (Real.sqrt q * z) - U z ^ 2) γ := hWi.sub hU2i
-    simpa only [smul_eq_mul, NNReal.coe_one, one_mul, integral_const_mul] using
-      integral_id_smul_gaussianReal_eq 1 hUd hzU (hdi.const_mul _)
-  set I := ∫ z, U z ^ 2 ∂γ with hI
-  have hrI : r = α * I := hr
-  have hdiff : r - rBar = α / Real.sqrt q * -(∫ z, z * U z ∂γ) := by
-    rw [hstein, integral_sub hWi hU2i, hrI, hrBar]
+  have hUd (z : ℝ) : HasDerivAt (fun z => V (Real.sqrt q * z))
+      (Real.sqrt q * (W (Real.sqrt q * z) - V (Real.sqrt q * z) ^ 2)) z :=
+    ((hVd (Real.sqrt q * z)).comp z ((hasDerivAt_id z).const_mul (Real.sqrt q))).congr_deriv
+      (by rw [mul_one, mul_comm])
+  have hL2 : MemLp (id : ℝ → ℝ) 2 (gaussianReal 0 1) := memLp_id_gaussianReal' 2 (by simp)
+  have hstein := integral_id_smul_gaussianReal_eq 1 hUd (hL2.integrable_mul hV2)
+    ((hWi.sub hV2.integrable_sq).const_mul _)
+  simp only [smul_eq_mul, NNReal.coe_one, one_mul, integral_const_mul] at hstein
+  rw [integral_sub hWi hV2.integrable_sq] at hstein
+  have hneg := neg_integral_id_mul_le_sqrt hL2 hV2 (ae_of_all _ fun z => hV0 _)
+  rw [integral_min_zero_sq_gaussianReal, one_div_mul_eq_div, hstein] at hneg
+  have hdiff : r - rBar = α / Real.sqrt q *
+      -(Real.sqrt q * (∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1) -
+        ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1))) := by
+    rw [hr, hrBar]
     field_simp
     ring
-  have hneg : -(∫ z, z * U z ∂γ) ≤ Real.sqrt (I / 2) := by
-    refine (neg_integral_id_mul_le_sqrt hL2 hUL (ae_of_all _ fun z => hV0 _)).trans_eq ?_
-    rw [integral_min_zero_sq_gaussianReal, one_div_mul_eq_div]
-  refine hdiff.trans_le ((mul_le_mul_of_nonneg_left hneg
-    (div_nonneg hα hsq0.le)).trans ?_)
+  refine hdiff.trans_le ((mul_le_mul_of_nonneg_left hneg (div_nonneg hα hsq0.le)).trans ?_)
   refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, mul_pow, div_pow, Real.sq_sqrt hq, Real.sq_sqrt (by positivity),
-    Real.sq_sqrt (by positivity), inv_pow,
-    show α ^ 2 / q * (I / 2) = α / 2 * (α * I / q) by ring]
+  rw [mul_pow, mul_pow, div_pow, Real.sq_sqrt hq, Real.sq_sqrt (div_nonneg
+    (integral_nonneg fun _ => sq_nonneg _) zero_le_two), Real.sq_sqrt (by positivity), inv_pow,
+    div_mul_div_comm, mul_comm q, ← div_mul_div_comm, sq α, mul_div_right_comm, mul_assoc,
+    ← mul_div_assoc, ← hr]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  rw [div_le_iff₀ hqpos, inv_mul_eq_div, le_div_iff₀ (pow_pos hs 2), ← hrI]
+  rw [div_le_iff₀ hqpos, inv_mul_eq_div, le_div_iff₀ (pow_pos hs 2)]
   exact hrq
 
 /-- The estimate behind (3.147): if `(c V y)² ≤ (max ((τ - y) / c) 0)² + L`,
@@ -226,6 +210,46 @@ theorem q_le_of_replicaSymmetric_equation {V : ℝ → ℝ}
     exact hfin
   exact (h1.trans (le_max_right _ _)).not_gt hcon
 
+/-- **The a priori bounds behind Proposition 3.3.3.** Let `s > 0` solve `q = (r + h²) s²` and
+`s⁻¹ = 2 κ + r - r̄` with `r = α 𝔼 V (√q z)²` and `r̄ ≤ r`. If `V` satisfies the estimate of
+Lemma 3.3.8 at the scale `√s` and `r - r̄ ≤ √(α / 2) / s`, then `q`, `q + s` and, for `κ ≤ κ₁`, also
+`s⁻¹` are bounded by a constant that depends only on `κ₀, κ₁, α₀ < 2, h₀, τ`. This covers the
+equations for a potential and for a hard constraint. -/
+theorem exists_bound_of_replicaSymmetric_equations (κ₀ κ₁ α₀ h₀ τ : ℝ) (hκ₀ : 0 < κ₀)
+    (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) :
+    ∃ C : ℝ, ∀ (α κ h q s r rBar : ℝ) (V : ℝ → ℝ), 0 ≤ α → α ≤ α₀ → κ₀ ≤ κ → |h| ≤ h₀ →
+      0 < s → q = (r + h ^ 2) * s ^ 2 → s⁻¹ = 2 * κ + r - rBar → rBar ≤ r →
+      r = α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1) →
+      (∀ y, (Real.sqrt s * V y) ^ 2 ≤ max ((τ - y) / Real.sqrt s) 0 ^ 2 + 2) →
+      r - rBar ≤ Real.sqrt (α / 2) * s⁻¹ →
+      q ≤ C ∧ q + s ≤ C ∧ (κ ≤ κ₁ → s⁻¹ ≤ C) := by
+  -- a slope strictly between `1/2` and `1/α₁`, and the corresponding threshold of Lemma 3.3.9
+  set α₁ : ℝ := max α₀ 1
+  have hα₁2 : α₁ < 2 := max_lt hα₀ one_lt_two
+  have hα₁0 : 0 < α₁ := one_pos.trans_le (le_max_right _ _)
+  obtain ⟨a, δ, ha0, haα, hδ0, hδ⟩ := exists_slope_lt_inv_and_threshold hα₁0 hα₁2
+  set Q : ℝ := max ((τ / δ) ^ 2 + 1)
+    ((h₀ ^ 2 / (2 * κ₀) ^ 2 + α₁ * 2 / (2 * κ₀)) / (1 - a * α₁))
+  refine ⟨max (Q + (2 * κ₀)⁻¹) (2 * κ₁ / (1 - Real.sqrt (α₁ / 2))),
+    fun α κ h q s r rBar V hα0 hα hκ hh hs hqs hs_inv hrr hr hV hdiff => ?_⟩
+  have hαα₁ : α ≤ α₁ := hα.trans (le_max_left _ _)
+  have hr0 : 0 ≤ r := hr ▸ mul_nonneg hα0 (integral_nonneg fun _ => sq_nonneg _)
+  have hsκ : s ≤ (2 * κ₀)⁻¹ := by
+    rw [← inv_inv s, hs_inv]
+    exact inv_anti₀ (by positivity) (by linarith only [hκ, hrr])
+  have hqQ : q ≤ Q := q_le_of_replicaSymmetric_equation hα0 hαα₁ hα₁0 ha0.le haα hδ0 hδ hτ
+    zero_le_two (Real.sqrt_pos.2 hs) (Real.sq_sqrt hs.le) hs hsκ hh
+    (hqs ▸ mul_nonneg (add_nonneg hr0 (sq_nonneg _)) (sq_nonneg _)) hqs hV hr
+  refine ⟨hqQ.trans ((le_add_of_nonneg_right (by positivity)).trans (le_max_left _ _)),
+    (add_le_add hqQ hsκ).trans (le_max_left _ _), fun hκ1 => le_trans ?_ (le_max_right _ _)⟩
+  have hsq2 : Real.sqrt (α₁ / 2) < 1 := by
+    rw [Real.sqrt_lt' one_pos, one_pow]
+    linarith only [hα₁2]
+  have h1 : Real.sqrt (α / 2) * s⁻¹ ≤ Real.sqrt (α₁ / 2) * s⁻¹ :=
+    mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt (by linarith only [hαα₁])) (inv_nonneg.2 hs.le)
+  rw [le_div_iff₀ (sub_pos.2 hsq2), mul_sub, mul_one, mul_comm s⁻¹]
+  linarith only [h1, hdiff, hs_inv, hκ1]
+
 /-- **Proposition 3.3.3:** every solution of the replica-symmetric equations satisfies
 `0 ≤ q < ρ`, `q ≤ C` and `ρ ≤ C`, and `(ρ - q)⁻¹ ≤ C` under the necessary upper bound
 `κ ≤ κ₁`,
@@ -242,19 +266,20 @@ theorem exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations (κ₀ κ�
       ρ = (2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 →
       q = (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 →
       0 ≤ q ∧ q < ρ ∧ q ≤ C ∧ ρ ≤ C ∧ (κ ≤ κ₁ → (ρ - q)⁻¹ ≤ C) := by
-  obtain ⟨L, hL0, h338⟩ := exists_sq_mul_integral_deriv_mul_exp_div_le
-  -- a slope strictly between `1/2` and `1/α₁`, and the corresponding threshold of Lemma 3.3.9
-  set α₁ : ℝ := max α₀ 1 with hα₁
-  have hα₁2 : α₁ < 2 := max_lt hα₀ one_lt_two
-  have hα₁0 : 0 < α₁ := one_pos.trans_le (le_max_right _ _)
-  obtain ⟨a, δ, ha0, haα, hδ0, hδ⟩ := exists_slope_lt_inv_and_threshold hα₁0 hα₁2
-  set Q : ℝ := max ((τ / δ) ^ 2 + 1)
-    ((h₀ ^ 2 / (2 * κ₀) ^ 2 + α₁ * L / (2 * κ₀)) / (1 - a * α₁)) with hQ
-  set C₁ : ℝ := 2 * κ₁ / (1 - Real.sqrt (α₁ / 2)) with hC₁
-  refine ⟨max (Q + (2 * κ₀)⁻¹) C₁, fun α κ h q ρ r rBar u D D₂ hα0 hα hκ hh huc
-    huτ hu1 hu2 hD hD₂ => ?_⟩
-  have hu0 : ∀ x, u x ≤ 0 := huc.le_of_forall_ge_eq huτ
-  intro hr hrBar hρ hqe
+  obtain ⟨C, hC⟩ := exists_bound_of_replicaSymmetric_equations κ₀ κ₁ α₀ h₀ τ hκ₀ hα₀ hτ
+  refine ⟨C, fun α κ h q ρ r rBar u D D₂ hα0 hα hκ hh huc huτ hu1 hu2 hD hD₂ hr hrBar hρ hqe => ?_⟩
+  -- `r̄ ≤ r`, so the denominator is at least `2 κ`; the equations then give `0 ≤ q < ρ`
+  have hrr : rBar ≤ r := by
+    rw [hr, hrBar]
+    exact mul_le_mul_of_nonneg_left (integral_deriv_two_add_sq_div_le_integral_sq_div
+      (μ := gaussianReal 0 1) huc hu1 hu2 hD hD₂ (a := fun z => Real.sqrt q * z)
+      (by fun_prop) (Real.sqrt (ρ - q))) hα0
+  have hr0 : 0 ≤ r := hr ▸ mul_nonneg hα0 (integral_nonneg fun _ => sq_nonneg _)
+  have hq : 0 ≤ q := hqe ▸ div_nonneg (add_nonneg hr0 (sq_nonneg h)) (sq_nonneg _)
+  have hgap : ρ - q = (2 * κ + r - rBar)⁻¹ := by linarith only [hρ, hqe]
+  have hs : 0 < ρ - q := hgap ▸ inv_pos.2 (by linarith only [hκ₀, hκ, hrr])
+  have hqs : q = (r + h ^ 2) * (ρ - q) ^ 2 := by rwa [hgap, inv_pow, ← div_eq_mul_inv]
+  -- the smoothing of `u`, with `V = (log Z)'` and `V' = W - V²`
   let Z : ℝ → ℝ := fun y =>
     ∫ ξ, Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)
   let V : ℝ → ℝ := fun y => (∫ ξ, deriv u (y + Real.sqrt (ρ - q) * ξ) *
@@ -264,77 +289,25 @@ theorem exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations (κ₀ κ�
     Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
   replace hr : r = α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1) := hr
   replace hrBar : rBar = α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1) := hrBar
-  have hαα₁ : α ≤ α₁ := hα.trans (le_max_left _ _)
-  -- `r̄ ≤ r`, so the denominator is at least `2 κ`; the equations then give `0 ≤ q < ρ`
-  have hrr : rBar ≤ r := by
-    rw [hr, hrBar]
-    exact mul_le_mul_of_nonneg_left (integral_deriv_two_add_sq_div_le_integral_sq_div
-      (μ := gaussianReal 0 1) huc hu1 hu2 hD hD₂ (a := fun z => Real.sqrt q * z)
-      (by fun_prop) (Real.sqrt (ρ - q))) hα0
-  have hr0 : 0 ≤ r := by
-    rw [hr]
-    exact mul_nonneg hα0 (integral_nonneg fun _ => sq_nonneg _)
-  set d : ℝ := 2 * κ + r - rBar with hd
-  have hd2 : 2 * κ ≤ d := by rw [hd]; linarith
-  have hq : 0 ≤ q := by
-    rw [hqe]
-    exact div_nonneg (add_nonneg hr0 (sq_nonneg h)) (sq_nonneg d)
-  have hgap : ρ - q = d⁻¹ := by linarith
-  have hqρ : q < ρ := sub_pos.1 (hgap ▸ inv_pos.2 (lt_of_lt_of_le (by linarith) hd2))
-  set s : ℝ := ρ - q with hs
-  have hs0 : 0 < s := sub_pos.2 hqρ
-  set c : ℝ := Real.sqrt s with hc
-  have hc0 : 0 < c := Real.sqrt_pos.2 hs0
-  have hc2 : c ^ 2 = s := Real.sq_sqrt hs0.le
-  -- the smoothing of `u`, with `V = (log Z)'` and `V' = W - V²`
   have hum : Measurable u := hu1.continuous.measurable
-  have hu'0 : ∀ x, 0 ≤ deriv u x := huc.deriv_nonneg_of_forall_ge_eq huτ
-  have hVd : ∀ y, HasDerivAt V (W y - V y ^ 2) y := fun y =>
-    (hasDerivAt_log_integral_exp_comp_add_gaussianReal hu1 hu2 hu0 hD hD₂ c y).2.2
-  have hV0 : ∀ y, 0 ≤ V y := fun y => div_nonneg
-    (integral_nonneg fun ξ => mul_nonneg (hu'0 _) (Real.exp_pos _).le)
-    (integral_nonneg fun _ => (Real.exp_pos _).le)
-  have hVD : ∀ y, |V y| ≤ D := fun y => abs_integral_mul_exp_comp_add_div_le hD
-  have hWB : ∀ y, |W y| ≤ D₂ + D ^ 2 := fun y =>
-    abs_integral_mul_exp_comp_add_div_le
-      (f := fun x => deriv (deriv u) x + deriv u x ^ 2)
-      (abs_deriv_deriv_add_sq_deriv_le hD hD₂)
-  have hWm : Measurable W := measurable_integral_mul_exp_comp_add_div hum
-    (f := fun x => deriv (deriv u) x + deriv u x ^ 2)
-    ((measurable_deriv (deriv u)).add ((measurable_deriv u).pow_const 2)) measurable_id c
-  have hrV : r = α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1) := hr
-  have hrW : rBar = α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1) := hrBar
-  have hsd : s = d⁻¹ := hgap
-  have hs_inv : s⁻¹ = d := by rw [hsd, inv_inv]
-  have hsκ : s ≤ (2 * κ₀)⁻¹ := by
-    rw [hsd]
-    exact inv_anti₀ (by positivity) ((by linarith : 2 * κ₀ ≤ 2 * κ).trans hd2)
-  have hqs : q = (r + h ^ 2) * s ^ 2 := by
-    rw [hsd, inv_pow, ← div_eq_mul_inv]; exact hqe
-  have hrq : r * s ^ 2 ≤ q := by
-    rw [hqs]
-    exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (sq_nonneg h)) (sq_nonneg s)
-  -- first bound: `(ρ - q)⁻¹`
-  have hfirst : κ ≤ κ₁ → s⁻¹ ≤ C₁ := fun hκ1 => by
-    have hsq2 : Real.sqrt (α₁ / 2) < 1 := by
-      rw [Real.sqrt_lt' one_pos, one_pow]; linarith
-    have hdiff := sub_le_sqrt_div_two_mul_inv hV0 hVD hWm hWB hVd hα0 hq hs0 hrV hrW hrq
-    have h1 : Real.sqrt (α / 2) * s⁻¹ ≤ Real.sqrt (α₁ / 2) * s⁻¹ :=
-      mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt (by linarith)) (inv_nonneg.2 hs0.le)
-    rw [hC₁, le_div_iff₀ (sub_pos.2 hsq2), mul_sub, mul_one, mul_comm s⁻¹]
-    linarith
-  -- second bound: `q`
-  have hqQ : q ≤ Q := by
-    have humono : Monotone u := monotone_of_deriv_nonneg hu1 hu'0
-    refine q_le_of_replicaSymmetric_equation hα0 hαα₁ hα₁0 ha0.le haα hδ0 hδ hτ hL0 hc0 hc2
-      hs0 hsκ hh hq hqs (fun y => ?_) hrV
-    have := h338 u hu1 humono hu0 τ huτ D hD c hc0 y
-    rwa [mul_div_assoc] at this
-  have hρq : ρ = q + s := by rw [hs]; ring
-  refine ⟨hq, hqρ,
-    hqQ.trans ((le_add_of_nonneg_right (by positivity)).trans (le_max_left _ _)), ?_,
-    fun hκ1 => (hfirst hκ1).trans (le_max_right _ _)⟩
-  rw [hρq]
-  exact (add_le_add hqQ hsκ).trans (le_max_left _ _)
+  have hu'0 := huc.deriv_nonneg_of_forall_ge_eq huτ
+  have hdiff := sub_le_sqrt_div_two_mul_inv (V := V) (W := W)
+    (fun y => div_nonneg (integral_nonneg fun ξ => mul_nonneg (hu'0 _) (Real.exp_pos _).le)
+      (integral_nonneg fun _ => (Real.exp_pos _).le))
+    (memLp_integral_mul_exp_comp_add_div_of_abs_le hum (measurable_deriv u) (by fun_prop)
+      (Real.sqrt (ρ - q)) hD 2)
+    ((memLp_integral_mul_exp_comp_add_div_of_abs_le hum ((measurable_deriv (deriv u)).add
+      ((measurable_deriv u).pow_const 2)) (by fun_prop) (Real.sqrt (ρ - q))
+        (abs_deriv_deriv_add_sq_deriv_le hD hD₂) 1).integrable le_rfl)
+    (fun y => (hasDerivAt_log_integral_exp_comp_add_gaussianReal hu1 hu2
+      (huc.le_of_forall_ge_eq huτ) hD hD₂ _ y).2.2) hα0 hq hs hr hrBar
+    ((mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (sq_nonneg h)) (sq_nonneg _)).trans_eq
+      hqs.symm)
+  obtain ⟨h1, h2, h3⟩ := hC α κ h q (ρ - q) r rBar V hα0 hα hκ hh hs hqs (by rw [hgap, inv_inv]) hrr
+    hr (fun y => by
+      rw [← mul_div_assoc]
+      exact sq_mul_integral_deriv_mul_exp_div_le hu1 (huc.monotone_of_forall_ge_eq huτ) huτ hD
+        (Real.sqrt_pos.2 hs) y) hdiff
+  exact ⟨hq, sub_pos.1 hs, h1, by rwa [add_sub_cancel] at h2, h3⟩
 
 end SpinGlasses

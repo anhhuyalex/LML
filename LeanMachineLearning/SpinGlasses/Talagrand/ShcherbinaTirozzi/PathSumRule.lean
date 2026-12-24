@@ -37,7 +37,7 @@ path.
 
 * `SpinGlasses.exists_integral_averaged_path_overlaps_sub_sq_le`: the concentration of the overlaps
   for the Gibbs measure on the spins alone.
-* `SpinGlasses.exists_path_sum_rule`: the two sum rules.
+* `SpinGlasses.exists_path_sum_rule`: the sum rules.
 -/
 
 @[expose] public section
@@ -441,8 +441,12 @@ private theorem path_sum_rule_of_confinement {κ₀ κ₁ c δ ε : ℝ} {κ : �
           pathLaw[N, M] ∧
         ∫ ω, ∫ z, ((N : ℝ)⁻¹ * ⟪z.1, z.2⟫ - q) ^ 2 ∂(G ω).prod (G ω) ∂pathLaw[N, M] ≤ δ))
     (hε : 0 < ε) :
-    (∀ q ∈ Icc 0 ρ, ∃ r ∈ Icc 0 r₁, |F (1, q, r) (κ (1, q, r)) - F 0 (κ 0) -
-        1 / 2 * r * (ρ - q)| ≤ 2 * (D ^ 2 + (D + D ^ 2)) * √δ + ε) ∧
+    (∀ ψ : ℝ → ℝ, (∀ r ∈ Icc 0 r₁, ψ r ∈ Icc 0 ρ) → ∃ n : ℕ, 0 < n ∧ ∃ r : ℕ → ℝ,
+        (∀ i < n, r i ∈ Icc 0 r₁) ∧ ∀ θ : ℝ × ℝ × ℝ,
+        θ = (1, (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, ψ (r i),
+          (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, r i) →
+        |F θ (κ θ) - F 0 (κ 0) - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, 1 / 2 * r i * (ρ - ψ (r i))| ≤
+          2 * (D ^ 2 + (D + D ^ 2)) * √δ + ε) ∧
       ∀ r ∈ Icc 0 r₁, ∃ q ∈ Icc 0 ρ, |F (1, q, r) (κ (1, q, r)) - F 0 (κ 0) -
         1 / 2 * r * (ρ - q)| ≤ 2 * (D ^ 2 + (D + D ^ 2)) * √δ + ε := by
   obtain ⟨C, S, hC, hS1, hSm, hem, hco, hl, hcont⟩ := exists_confining_path (κ₁ := κ₁) hN hκ₀ hρ hr₁
@@ -494,16 +498,20 @@ private theorem path_sum_rule_of_confinement {κ₀ κ₁ c δ ε : ℝ} {κ : �
 
 end FixedSize
 
-/-- **The two sum rules on the interpolation path, for loads less than two.** The potentials are
-concave and nonpositive, with `-D (1 + |y|) ≤ u k y`, they are at least `-D` on a half-line, and
-they have two continuous derivatives bounded by `D`. The load is at most `a < 2`, and `a D² ≤ r₁`.
+/-- **The sum rules on the interpolation path, for loads less than two.** The potentials are concave
+and nonpositive, with `-D (1 + |y|) ≤ u k y`, and they have two continuous derivatives bounded by
+`D`. The load is at most `a < 2`, and `a D² ≤ r₁`. If `a` is not less than one, the potentials are
+at least `-D` on a half-line.
 Let `F θ κ` be the mean free energy at the point `θ = (t, Q, r)` of the path with the confinement
 `κ`, plus `κ ρ`. There are `0 < κ₀ ≤ κ₁` and `K` that depend only on `a`, `D`, `h₀`, `r₁`, `ρ₀` and
 `ρ₁`, and a continuous function `κ` on the path with values in `[κ₀, κ₁]`, such that for `N ≥ N₀`
 
-* the mean self-overlap at `(θ, κ θ)` is `ρ`, and `κ θ` minimizes `F θ` on `[κ₀, κ₁]`;
-* for every `q ∈ [0, ρ]` there is an `r ∈ [0, r₁]`, and for every `r ∈ [0, r₁]` there is a
-  `q ∈ [0, ρ]`, with `|F (1, q, r) (κ (1, q, r)) - F 0 (κ 0) - r (ρ - q) / 2| ≤ K / √N`.
+* the mean self-overlap at `(θ, κ θ)` is `ρ`, and `κ θ` minimizes `F θ` over all `κ > 0`;
+* for every function `ψ` from `[0, r₁]` to `[0, ρ]` there are `r i ∈ [0, r₁]`, `i < n`, such that at
+  `θ = (1, mean of ψ (r i), mean of r i)` the difference `F θ (κ θ) - F 0 (κ 0)` is the mean of
+  `r i (ρ - ψ (r i)) / 2`, up to `K / √N`; for a constant `ψ = q` this is `r (ρ - q) / 2`;
+* for every `r ∈ [0, r₁]` there is a `q ∈ [0, ρ]` with
+  `|F (1, q, r) (κ (1, q, r)) - F 0 (κ 0) - r (ρ - q) / 2| ≤ K / √N`.
 
 At `θ = 0` the energy is the one of the model, and at `θ = (1, q, r)` the spins and the constraints
 are independent. The constants do not depend on the modulus of continuity of `u''`. -/
@@ -515,7 +523,7 @@ theorem exists_path_sum_rule {a : ℝ} (ha : a < 2) {D : ℝ} (hD0 : 0 ≤ D) (h
       N₀ ≤ N → (M : ℝ) ≤ a * N → |h| ≤ h₀ → ρ ∈ Icc ρ₀ ρ₁ →
       (∀ k, ConcaveOn ℝ Set.univ (u k)) → (∀ k y, u k y ≤ 0) →
       (∀ k y, -D * (1 + |y|) ≤ u k y) →
-      (∀ k, (∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y) →
+      (a < 1 ∨ ∀ k, (∀ y, 0 ≤ y → -D ≤ u k y) ∨ ∀ y, y ≤ 0 → -D ≤ u k y) →
       (∀ k, Differentiable ℝ (u k)) → (∀ k, Differentiable ℝ (deriv (u k))) →
       (∀ k, Continuous (deriv (deriv (u k)))) → (∀ k y, |deriv (u k) y| ≤ D) →
       (∀ k y, |deriv (deriv (u k)) y| ≤ D) →
@@ -528,9 +536,13 @@ theorem exists_path_sum_rule {a : ℝ} (ha : a < 2) {D : ℝ} (hD0 : 0 ≤ D) (h
       ∃ κ : ℝ × ℝ × ℝ → ℝ, ContinuousOn κ (adaptivePathRegion ρ r₁) ∧
         (∀ θ ∈ adaptivePathRegion ρ r₁, κ θ ∈ Icc κ₀ κ₁ ∧
           ∫ ω, ∫ σ, (N : ℝ)⁻¹ * ‖σ‖ ^ 2 ∂volume.tilted (e θ (κ θ) ω) ∂pathLaw[N, M] = ρ ∧
-          ∀ κ' ∈ Icc κ₀ κ₁, F θ (κ θ) ≤ F θ κ') ∧
-        (∀ q ∈ Icc 0 ρ, ∃ r ∈ Icc 0 r₁, |F (1, q, r) (κ (1, q, r)) - F 0 (κ 0) -
-          1 / 2 * r * (ρ - q)| ≤ K / √N) ∧
+          ∀ κ', 0 < κ' → F θ (κ θ) ≤ F θ κ') ∧
+        (∀ ψ : ℝ → ℝ, (∀ r ∈ Icc 0 r₁, ψ r ∈ Icc 0 ρ) → ∃ n : ℕ, 0 < n ∧ ∃ r : ℕ → ℝ,
+          (∀ i < n, r i ∈ Icc 0 r₁) ∧ ∀ θ : ℝ × ℝ × ℝ,
+          θ = (1, (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, ψ (r i),
+            (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, r i) →
+          |F θ (κ θ) - F 0 (κ 0) -
+            (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, 1 / 2 * r i * (ρ - ψ (r i))| ≤ K / √N) ∧
         ∀ r ∈ Icc 0 r₁, ∃ q ∈ Icc 0 ρ, |F (1, q, r) (κ (1, q, r)) - F 0 (κ 0) -
           1 / 2 * r * (ρ - q)| ≤ K / √N := by
   obtain ⟨κ₀, κ₁, hκ₀, hκ, N₀, hN₀, H⟩ := exists_path_confinement ha hD0 h₀ ρ₁ hr₁ hρ₀
@@ -552,7 +564,8 @@ theorem exists_path_sum_rule {a : ℝ} (ha : a < 2) {D : ℝ} (hD0 : 0 ≤ D) (h
     ring
   rw [← e1]
   exact ⟨κ, hκc, hκm, path_sum_rule_of_confinement hN1 ha.le hM hκ₀ (hρ₀.le.trans hρ.1) hr₁ har hD0
-    hu hu' hu'' hu0 huD hD hD₂ hY he hF hκc hκm
+    hu hu' hu'' hu0 huD hD hD₂ hY he hF hκc (fun θ hθ => ⟨(hκm θ hθ).1, (hκm θ hθ).2.1,
+      fun κ' hκ' => (hκm θ hθ).2.2 κ' (hκ₀.trans_le hκ'.1)⟩)
     (fun θ hθ G R q hG hR hq => L N M (κ θ) h ρ θ u G R q
       (hκm θ hθ).1.1 (hκm θ hθ).1.2 hh (hρ₀.le.trans hρ.1) hρ.2 hθ hM10 hN1 huc hu0 huD hu hD
       (fun k x y => by

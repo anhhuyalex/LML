@@ -335,7 +335,8 @@ theorem two_mul_parisiDerivSecondMomentOfWeight_half_lt
       parisiDerivSecondMoment f N (fun p => w (p * (T / N))) (fun _ => √(T / N))
         ⌊s / (T / N)⌋₊ 0 := by
     rw [← h2]
-    exact sub_nonneg.1 (parisiDerivSecondMoment_sub_mem_Icc hf hD hf' hD₂ (hq N) (hqN N)
+    exact sub_nonneg.1 (parisiDerivSecondMoment_sub_mem_Icc hf hD hf' hD₂
+      (abs_deriv_deriv_parisiRecursion_le_add_sq hf hD hf' hD₂) (hq N) (hqN N)
       (fun j hj => hw01' hj) _ 0).1
   have hneg : (gaussianReal 0 1).map (fun y => -y) = gaussianReal 0 1 := by
     rw [gaussianReal_map_neg, neg_zero]

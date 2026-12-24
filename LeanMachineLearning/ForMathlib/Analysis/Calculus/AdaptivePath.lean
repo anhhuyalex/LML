@@ -26,13 +26,17 @@ hypothesis is `Φ θ θ ≤ Φ θ θ'`, where the second argument names the mini
 * `exists_forall_abs_diag_sub_sub_le`: an expansion of `θ ↦ Φ θ θ` to first order, uniform in the
   point and in the direction.
 * `exists_forall_abs_diag_polygon_sub_sum_le`: the sum rule along polygons.
-* `exists_abs_sub_le_of_product_error_left`, `exists_abs_sub_le_of_product_error_right`: if the
-  derivative is `c * r' * (ρ - q') + c * (S - r') * (R - q')` up to `η`, then for every constant
+* `exists_abs_sub_sum_le_of_product_error`: if the derivative is
+  `c * r' * (ρ - q') + c * (S - r') * (R - q')` up to `η`, then the difference of the end values is
+  the mean of `c * r' * (ρ - q')` up to `η + ε`, for every rule `q' = ψ r'`.
+* `exists_abs_sub_le_of_sum_rule`, `exists_abs_sub_le_of_product_error_right`: for every constant
   slope `q` there is an `r`, and for every constant slope `r` there is a `q`, such that the
-  difference of the end values is `c * r * (ρ - q)` up to `η + ε`.
-* `exists_abs_min_sub_le_of_product_error`: both facts for a minimum over a further parameter, from
-  the derivatives in the directions of the path.
-* `abs_sub_saddle_le`: these two facts determine the value at a saddle point.
+  difference of the end values is `c * r * (ρ - q)`.
+* `exists_forall_add_sub_le_of_sum_rule`: with a rule `ψ` that almost maximizes a concave function
+  of `q`, the value at the origin is at least a maximum over `q`, for some `r`.
+* `exists_abs_min_sub_le_of_product_error`: the sum rules for a minimum over a further parameter,
+  from the derivatives in the directions of the path.
+* `abs_sub_saddle_le`: the two rules with constant slopes determine the value at a saddle point.
 -/
 
 @[expose] public section
@@ -234,6 +238,7 @@ private theorem exists_abs_sub_sum_le_of_rule
   have h4 := abs_le.1 h2
   exact abs_le.2 ⟨by linarith [h3.1, h4.1], by linarith [h3.2, h4.2]⟩
 
+/-- A mean of numbers in `[0, b]` is in `[0, b]`. -/
 private theorem inv_mul_sum_mem_Icc {n : ℕ} (hn : 0 < n) {x : ℕ → ℝ} {b : ℝ}
     (hx : ∀ i < n, x i ∈ Icc 0 b) : (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, x i ∈ Icc 0 b := by
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
@@ -242,42 +247,57 @@ private theorem inv_mul_sum_mem_Icc {n : ℕ} (hn : 0 < n) {x : ℕ → ℝ} {b 
   refine (Finset.sum_le_card_nsmul _ _ b fun i hi => (hx i (Finset.mem_range.1 hi)).2).trans_eq ?_
   rw [Finset.card_range, nsmul_eq_mul]
 
-/-- **Sum rule with a constant slope `q`.** Let `d θ (1, q', r')` be the directional derivative of
-the free energy `φ`, so that `hsum` holds for the polygons in the region, for instance by
-`exists_forall_abs_diag_polygon_sub_sum_le`. Suppose that it equals
-`c * r' * (ρ - q') + c * (S - r') * (R - q')` up to `η`, where `S θ ∈ [0, r₁]`. Then for every
-`q ∈ [0, q₁]` there is an `r ∈ [0, r₁]` with `φ (1, q, r) - φ 0 = c * r * (ρ - q)` up to `η + ε`.
-The path has the slopes `q' = q` and `r' = S`. -/
-theorem exists_abs_sub_le_of_product_error_left
+/-- **Sum rule with a slope `q` that depends on the slope `r`.** Let `d θ (1, q', r')` be the
+directional derivative of the free energy `φ`, so that `hsum` holds for the polygons in the region,
+for instance by `exists_forall_abs_diag_polygon_sub_sum_le`. Suppose that it equals
+`c * r' * (ρ - q') + c * (S - r') * (R - q')` up to `η`, where `S θ ∈ [0, r₁]`. Let `ψ` be any
+function from `[0, r₁]` to `[0, q₁]`. Then there are finitely many slopes `r i ∈ [0, r₁]` such that
+`φ (1, mean of ψ (r i), mean of r i) - φ 0` is the mean of `c * r i * (ρ - ψ (r i))`, up to `η + ε`.
+The path has the slopes `q' = ψ S` and `r' = S`. -/
+theorem exists_abs_sub_sum_le_of_product_error
     (hsum : ∀ ε > 0, ∃ n : ℕ, 0 < n ∧ ∀ θ v : ℕ → ℝ × ℝ × ℝ,
       (∀ i ≤ n, θ i ∈ adaptivePathRegion q₁ r₁) → (∀ i < n, v i ∈ {1} ×ˢ Icc 0 q₁ ×ˢ Icc 0 r₁) →
       (∀ i < n, θ (i + 1) = θ i + (n : ℝ)⁻¹ • v i) →
       |φ (θ n) - φ (θ 0) - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, d (θ i) (v i)| ≤ ε)
     (herr : ∀ θ ∈ adaptivePathRegion q₁ r₁, ∀ q ∈ Icc 0 q₁, ∀ r ∈ Icc 0 r₁,
       |d θ (1, q, r) - (c * r * (ρ - q) + c * (S θ - r) * (R θ - q))| ≤ η)
-    (hS : ∀ θ ∈ adaptivePathRegion q₁ r₁, S θ ∈ Icc 0 r₁) {q : ℝ} (hq : q ∈ Icc 0 q₁) {ε : ℝ}
-    (hε : 0 < ε) : ∃ r ∈ Icc 0 r₁, |φ (1, q, r) - φ 0 - c * r * (ρ - q)| ≤ η + ε := by
+    (hS : ∀ θ ∈ adaptivePathRegion q₁ r₁, S θ ∈ Icc 0 r₁) {ψ : ℝ → ℝ}
+    (hψ : ∀ r ∈ Icc 0 r₁, ψ r ∈ Icc 0 q₁) {ε : ℝ} (hε : 0 < ε) :
+    ∃ n : ℕ, 0 < n ∧ ∃ r : ℕ → ℝ, (∀ i < n, r i ∈ Icc 0 r₁) ∧
+      |φ (1, (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, ψ (r i), (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, r i) -
+        φ 0 - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, c * r i * (ρ - ψ (r i))| ≤ η + ε := by
   obtain ⟨n, hn, w, hw, h⟩ := exists_abs_sub_sum_le_of_rule hsum herr
-    (fun θ => (q, S θ)) (fun θ hθ => ⟨hq, hS θ hθ⟩) (fun θ => by simp) hε
-  have hn' : (n : ℝ) ≠ 0 := (Nat.cast_pos.2 hn).ne'
-  have hw1 (i) (hi : i ∈ Finset.range n) : (w i).1 = q := by
-    obtain ⟨θ, -, h⟩ := hw i (Finset.mem_range.1 hi)
+    (fun θ => (ψ (S θ), S θ)) (fun θ hθ => ⟨hψ _ (hS θ hθ), hS θ hθ⟩) (fun θ => by simp) hε
+  have hw1 (i) (hi : i < n) : (w i).1 = ψ (w i).2 ∧ (w i).2 ∈ Icc 0 r₁ := by
+    obtain ⟨θ, hθ, h⟩ := hw i hi
     rw [h]
-  have h1 : (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (w i).1 = q := by
-    rw [Finset.sum_congr rfl hw1, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-      inv_mul_cancel_left₀ hn']
-  have h2 : (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, c * (w i).2 * (ρ - (w i).1) =
-      c * ((n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, (w i).2) * (ρ - q) := by
-    rw [Finset.sum_congr rfl fun i hi => congrArg (fun x => c * (w i).2 * (ρ - x)) (hw1 i hi),
-      ← Finset.sum_mul, ← Finset.mul_sum]
-    ring
-  rw [h1, h2] at h
-  refine ⟨_, inv_mul_sum_mem_Icc hn (x := fun i => (w i).2) fun i hi => ?_, h⟩
-  obtain ⟨θ, hθ, h⟩ := hw i hi
-  simpa only [h] using hS θ hθ
+    exact ⟨rfl, hS θ hθ⟩
+  refine ⟨n, hn, fun i => (w i).2, fun i hi => (hw1 i hi).2, ?_⟩
+  rwa [Finset.sum_congr rfl fun i hi => (hw1 i (Finset.mem_range.1 hi)).1,
+    Finset.sum_congr rfl fun i hi => congrArg (fun x => c * (w i).2 * (ρ - x))
+      (hw1 i (Finset.mem_range.1 hi)).1] at h
+
+/-- **Sum rule with a constant slope `q`.** This is the case of a constant function `ψ` in
+`exists_abs_sub_sum_le_of_product_error`. For every `q ∈ [0, q₁]` there is an `r ∈ [0, r₁]` with
+`φ (1, q, r) - φ 0 = c * r * (ρ - q)` up to `η`. -/
+theorem exists_abs_sub_le_of_sum_rule {φ₀ : ℝ}
+    (H : ∀ ψ : ℝ → ℝ, (∀ r ∈ Icc 0 r₁, ψ r ∈ Icc 0 q₁) → ∃ n : ℕ, 0 < n ∧ ∃ r : ℕ → ℝ,
+      (∀ i < n, r i ∈ Icc 0 r₁) ∧ ∀ θ : ℝ × ℝ × ℝ,
+      θ = (1, (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, ψ (r i), (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, r i) →
+      |φ θ - φ₀ - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, c * r i * (ρ - ψ (r i))| ≤ η)
+    {q : ℝ} (hq : q ∈ Icc 0 q₁) :
+    ∃ r ∈ Icc 0 r₁, |φ (1, q, r) - φ₀ - c * r * (ρ - q)| ≤ η := by
+  obtain ⟨n, hn, r, hr, h⟩ := H (fun _ => q) fun _ _ => hq
+  have hn' : (n : ℝ) ≠ 0 := (Nat.cast_pos.2 hn).ne'
+  replace h := h _ rfl
+  rw [← Finset.sum_mul, ← Finset.mul_sum, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+    inv_mul_cancel_left₀ hn'] at h
+  refine ⟨_, inv_mul_sum_mem_Icc hn hr, ?_⟩
+  convert h using 2
+  ring
 
 /-- **Sum rule with a constant slope `r`.** The companion of
-`exists_abs_sub_le_of_product_error_left` for the slopes `q' = R` and `r' = r`, where
+`exists_abs_sub_sum_le_of_product_error` for the slopes `q' = R` and `r' = r`, where
 `R θ ∈ [0, q₁]`. -/
 theorem exists_abs_sub_le_of_product_error_right
     (hsum : ∀ ε > 0, ∃ n : ℕ, 0 < n ∧ ∀ θ v : ℕ → ℝ × ℝ × ℝ,
@@ -307,11 +327,11 @@ theorem exists_abs_sub_le_of_product_error_right
   obtain ⟨θ, hθ, h⟩ := hw i hi
   simpa only [h] using hR θ hθ
 
-/-- **The two sum rules for a minimum over a further parameter.** Let `F θ x` be continuous in `θ`
+/-- **The sum rules for a minimum over a further parameter.** Let `F θ x` be continuous in `θ`
 in the region, with the derivative `g θ x q r` in the direction `(1, q, r)`, where `g` is jointly
 continuous. Let `m θ` be a continuous choice of minimizers. If at the minimizer the derivative is
 `c * r * (ρ - q) + c * (S - r) * (R - q)` up to `η`, with `S θ ∈ [0, r₁]` and `R θ ∈ [0, q₁]`, then
-the conclusions of `exists_abs_sub_le_of_product_error_left` and
+the conclusions of `exists_abs_sub_sum_le_of_product_error` and
 `exists_abs_sub_le_of_product_error_right` hold for the minimum. -/
 theorem exists_abs_min_sub_le_of_product_error {𝓜 : Type*} [TopologicalSpace 𝓜] {I : Set 𝓜}
     {F : ℝ × ℝ × ℝ → 𝓜 → ℝ} {m : ℝ × ℝ × ℝ → 𝓜} {g : ℝ × ℝ × ℝ → 𝓜 → ℝ → ℝ → ℝ} (hq₁ : 0 ≤ q₁)
@@ -329,8 +349,11 @@ theorem exists_abs_min_sub_le_of_product_error {𝓜 : Type*} [TopologicalSpace 
       |g θ (m θ) q r - (c * r * (ρ - q) + c * (S θ - r) * (R θ - q))| ≤ η)
     (hS : ∀ θ ∈ adaptivePathRegion q₁ r₁, S θ ∈ Icc 0 r₁)
     (hR : ∀ θ ∈ adaptivePathRegion q₁ r₁, R θ ∈ Icc 0 q₁) {ε : ℝ} (hε : 0 < ε) :
-    (∀ q ∈ Icc 0 q₁, ∃ r ∈ Icc 0 r₁,
-      |F (1, q, r) (m (1, q, r)) - F 0 (m 0) - c * r * (ρ - q)| ≤ η + ε) ∧
+    (∀ ψ : ℝ → ℝ, (∀ r ∈ Icc 0 r₁, ψ r ∈ Icc 0 q₁) → ∃ n : ℕ, 0 < n ∧ ∃ r : ℕ → ℝ,
+      (∀ i < n, r i ∈ Icc 0 r₁) ∧ ∀ θ : ℝ × ℝ × ℝ,
+      θ = (1, (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, ψ (r i), (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, r i) →
+      |F θ (m θ) - F 0 (m 0) -
+        (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, c * r i * (ρ - ψ (r i))| ≤ η + ε) ∧
     ∀ r ∈ Icc 0 r₁, ∃ q ∈ Icc 0 q₁,
       |F (1, q, r) (m (1, q, r)) - F 0 (m 0) - c * r * (ρ - q)| ≤ η + ε := by
   have hm' : ContinuousOn (fun p : (ℝ × ℝ × ℝ) × (ℝ × ℝ × ℝ) × ℝ × ℝ × ℝ => m p.2.2)
@@ -356,12 +379,58 @@ theorem exists_abs_min_sub_le_of_product_error {𝓜 : Type*} [TopologicalSpace 
         (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, g (θ i) (m (θ i)) (v i).2.1 (v i).2.2| ≤ ε := by
     obtain ⟨n, hn, h⟩ := hsum ε hε
     exact ⟨n, hn, h n le_rfl⟩
-  exact ⟨fun q hq => exists_abs_sub_le_of_product_error_left (φ := fun θ => F θ (m θ))
-      (d := fun θ v => g θ (m θ) v.2.1 v.2.2) hsum' herr hS hq hε,
+  exact ⟨fun ψ hψ => by
+      obtain ⟨n, hn, r, hr, h⟩ := exists_abs_sub_sum_le_of_product_error (φ := fun θ => F θ (m θ))
+        (d := fun θ v => g θ (m θ) v.2.1 v.2.2) hsum' herr hS hψ hε
+      exact ⟨n, hn, r, hr, fun θ hθ => hθ ▸ h⟩,
     fun r hr => exists_abs_sub_le_of_product_error_right (φ := fun θ => F θ (m θ))
       (d := fun θ v => g θ (m θ) v.2.1 v.2.2) hsum' herr hR hr hε⟩
 
 end ProductError
+
+/-- **From the sum rule to a minimum over `r` of a maximum over `q`.** Suppose that the value at the
+end of the path is at least `G r + P q`, with a function `P ≤ 0` that is concave on `[0, q₁)`. Take
+the rule `q' = ψ r'`, where `ψ r` maximizes `P q + c r q` up to `ε`. By Jensen's inequality there is
+an `r ∈ [0, r₁]` such that `G r + P q - c r (ρ - q)` is at most the value `φ₀` at the origin, up to
+`η + ε`, for all `q ∈ [0, q₁)` at the same time. -/
+theorem exists_forall_add_sub_le_of_sum_rule {q₁ r₁ c ρ η φ₀ : ℝ} {φ : ℝ × ℝ × ℝ → ℝ}
+    {P G : ℝ → ℝ} (hq₁ : 0 < q₁) (hP : ConcaveOn ℝ (Ico 0 q₁) P) (hP0 : ∀ q ∈ Ico 0 q₁, P q ≤ 0)
+    (hφ : ∀ q ∈ Ico 0 q₁, ∀ r ∈ Icc 0 r₁, G r + P q ≤ φ (1, q, r))
+    (H : ∀ ψ : ℝ → ℝ, (∀ r ∈ Icc 0 r₁, ψ r ∈ Icc 0 q₁) → ∃ n : ℕ, 0 < n ∧ ∃ r : ℕ → ℝ,
+      (∀ i < n, r i ∈ Icc 0 r₁) ∧ ∀ θ : ℝ × ℝ × ℝ,
+      θ = (1, (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, ψ (r i), (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, r i) →
+      φ θ - φ₀ - (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, c * r i * (ρ - ψ (r i)) ≤ η)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ r ∈ Icc 0 r₁, ∀ q ∈ Ico 0 q₁, G r + P q - c * r * (ρ - q) ≤ φ₀ + η + ε := by
+  -- the almost maximizer
+  have hmax (r : ℝ) : ∃ q ∈ Ico 0 q₁, ∀ q' ∈ Ico 0 q₁, P q' + c * r * q' ≤ P q + c * r * q + ε := by
+    have hne : ((fun q => P q + c * r * q) '' Ico 0 q₁).Nonempty := ⟨_, 0, ⟨le_rfl, hq₁⟩, rfl⟩
+    have hb : BddAbove ((fun q => P q + c * r * q) '' Ico 0 q₁) := by
+      refine ⟨|c * r| * q₁, ?_⟩
+      rintro _ ⟨q, hq, rfl⟩
+      have h1 := mul_le_mul_of_nonneg_right (le_abs_self (c * r)) hq.1
+      have h2 := mul_le_mul_of_nonneg_left hq.2.le (abs_nonneg (c * r))
+      dsimp only
+      linarith [hP0 q hq]
+    obtain ⟨_, ⟨q, hq, rfl⟩, h⟩ := exists_lt_of_lt_csSup hne (sub_lt_self _ hε)
+    exact ⟨q, hq, fun q' hq' => by linarith [le_csSup hb ⟨q', hq', rfl⟩]⟩
+  choose ψ hψ hψm using hmax
+  obtain ⟨n, hn, r, hr, h⟩ := H ψ fun r _ => Ico_subset_Icc_self (hψ r)
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hw : ∑ _i ∈ Finset.range n, (n : ℝ)⁻¹ = 1 := by
+    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_inv_cancel₀ hn'.ne']
+  have hQ := (convex_Ico 0 q₁).sum_mem (fun _ _ => (inv_pos.2 hn').le) hw fun i _ => hψ (r i)
+  have hJ := hP.le_map_sum (fun _ _ => (inv_pos.2 hn').le) hw fun i _ => hψ (r i)
+  simp only [smul_eq_mul, ← Finset.mul_sum] at hQ hJ
+  refine ⟨_, inv_mul_sum_mem_Icc hn hr, fun q hq => ?_⟩
+  have h1 := (add_le_add_right hJ _).trans (hφ _ hQ _ (inv_mul_sum_mem_Icc hn hr))
+  have h2 := mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i (_ : i ∈ Finset.range n) =>
+    hψm (r i) q hq) (inv_pos.2 hn').le
+  have h3 := h _ rfl
+  have e1 (x : ℝ) : (n : ℝ)⁻¹ * (n * x) = x := inv_mul_cancel_left₀ hn'.ne' x
+  simp only [mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
+    Finset.card_range, nsmul_eq_mul, mul_add, e1, ← Finset.sum_mul, ← Finset.mul_sum] at h2 h3 ⊢
+  linarith
 
 /-- **From the two sum rules to the value at a saddle point.** Suppose that for every `x ∈ A` there
 is a `y ∈ B` with `|F - Ψ x y| ≤ η`, and for every `y ∈ B` there is an `x ∈ A` with

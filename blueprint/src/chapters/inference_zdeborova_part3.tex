@@ -1228,19 +1228,22 @@ no such $k$, then $r_m\le a(x_m)$, and $k=m$ serves both sides.
   \lean{abs_sub_inv_mul_sum_le_add, IsAdaptiveInterpolation, adaptiveCoordinate,
         IsAdaptiveInterpolation.exists_start_forall_abs_sub_le,
         IsAdaptiveInterpolation.abs_sub_iSup_iInf_le_of_forall,
-        tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation}
+        tendsto_sub_iSup_iInf_of_isAdaptiveInterpolation,
+        adaptiveRegion, convex_adaptiveRegion, isCompact_adaptiveRegion}
   \leanok
   \uses{lem:inference-zk:expanding-map, lem:inference-zk:monotone-family}
 \litsource{No source found for this model-free form. Compare Barbier--Macris 2017, arXiv:1705.02780,
 Eq.~(36) and Propositions~1 and~2, and Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395,
 Propositions~5, 7 and~8, for specific models}
-For each index $i$ of a filter let $\varphi_i(t,a,b)$, $t\in[0,1]$, $a,b>0$, have continuous directional derivatives
-$g_i(\theta,v)$, and let $q_i(\theta)\in[0,X]$ be measurable and nondecreasing in $a$ and in $b$. Assume:
+For $s>0$ let $D_s$ be the set of all $(t,a,b)$ with $t\in[0,1]$, $a\in[s,2s+tX]$ and $b\in[s,2s+tR]$. These are the points
+that a path with slopes in $[0,X]\times[0,R]$ can reach from a starting point in $[s,2s]^2$. For each $s$ and each index $i$ of a filter let
+$\varphi_{s,i}$ be continuous on $D_s$ with continuous directional derivatives $g_{s,i}(\theta,v)$, $v\in\{1\}\times[0,X]\times[0,R]$, and
+let $q_{s,i}(\theta)\in[0,X]$ be measurable and, on $D_s$, nondecreasing in $a$ and in $b$. Assume:
 \begin{enumerate}
-\item $|g_i(\theta,(1,q_i(\theta),r))-c_i\,r\,q_i(\theta)|\le e_i(\theta)$ for $r\in[0,R]$, with $c_i\ge0$;
-\item for all $0<s\le T$ the integral of $e_i(t,\cdot)$ over $[s,T]^2$ tends to zero, uniformly in $t$;
-\item for starting points $(a_0,b_0)\in[s,2s]^2$ with $s$ small, $\varphi_i(0,a_0,b_0)$ is close to $F_i$ and
-  $\varphi_i(1,a_0+x,b_0+r)$ is close to $A_i(x)+B_i(r)$, uniformly in large $i$, $x$ and $r$;
+\item $|g_{s,i}(\theta,(1,q_{s,i}(\theta),r))-c_i\,r\,q_{s,i}(\theta)|\le e_{s,i}(\theta)$ for $\theta\in D_s$ and $r\in[0,R]$, with $c_i\ge0$;
+\item for each $s$ the integral of $e_{s,i}(t,\cdot)$ over the pairs $(a,b)$ with $(t,a,b)\in D_s$ tends to zero in $i$, uniformly in $t$;
+\item for starting points $(a_0,b_0)\in[s,2s]^2$ with $s$ small, $\varphi_{s,i}(0,a_0,b_0)$ is close to $F_i$ and
+  $\varphi_{s,i}(1,a_0+x,b_0+r)$ is close to $A_i(x)+B_i(r)$, uniformly in large $i$, $x$ and $r$;
 \item $A_i$ is convex with supporting slopes in $[0,c_iR]$, and the $B_i$ have a common Lipschitz constant.
 \end{enumerate}
 Then
@@ -1251,12 +1254,12 @@ Then
 \begin{proof}
   \leanok
   \uses{lem:inference-zk:expanding-map, lem:inference-zk:monotone-family}
-Fix $r$ and a step $1/n$, and let the path have the slopes $a'=q_i$ and $b'=r$, constant on each step. Since $q_i$ is
+Fix $r$ and a step $1/n$, and let the path have the slopes $a'=q_{s,i}$ and $b'=r$, constant on each step. Since $q_{s,i}$ is
 nondecreasing in $a$, the coordinate $a$ after $k$ steps is an expanding function of $a_0$. By
 Lemma~\ref{lem:inference-zk:expanding-map} the mean over $(a_0,b_0)\in[s,2s]^2$ of the errors along the path is at most the
-integral of $e_i$ divided by $s^2$. So one starting point is good for all slopes $r$ of a finite grid. The sum rule for this
+integral of $e_{s,i}$ divided by $s^2$. So one starting point is good for all slopes $r$ of a finite grid. The sum rule for this
 starting point gives $F_i\approx A_i(x(r))+B_i(r)-c_i\,r\,x(r)$, where $x(r)\in[0,X]$ is the mean slope. This is the lower
-bound on $F_i$ for every $r$. The mean slope is nondecreasing in $r$, because $q_i$ is nondecreasing in $a$ and $b$, and
+bound on $F_i$ for every $r$. The mean slope is nondecreasing in $r$, because $q_{s,i}$ is nondecreasing in $a$ and $b$, and
 Lemma~\ref{lem:inference-zk:monotone-family} gives the upper bound.
 \end{proof}
 
@@ -1360,24 +1363,128 @@ $\lambda$, as in Theorem~\ref{thm:inference-zk:spike-overlap-limit}, would give 
 
 \begin{remark}[Adaptive interpolation: what the theorem needs]\label{rem:inference-zk:adaptive-scope}
   \uses{thm:inference-zk:adaptive-interpolation}
-Theorem~\ref{thm:inference-zk:adaptive-interpolation} asks that $q$ be nondecreasing in $a$ and $b$, and that $\varphi$ be
-defined for all $a,b>0$. The theorem gives no rate of convergence. Its order of limits is: first the grid of slopes, then
+Theorem~\ref{thm:inference-zk:adaptive-interpolation} asks that $q$ be nondecreasing in $a$ and $b$. All hypotheses are
+only needed on the set $D_s$ of the points that the paths can reach, and the model may depend on $s$. This is what a model needs in
+which $a$ is a part of a variance of size $\rho t+O(s)$. The theorem gives no rate of convergence. Its order of limits is: first the grid of slopes, then
 the size $s$ of the starting square, then the size of the system. The path in the source has two adaptive slopes for the upper
 bound; here the monotonicity of the mean slope in $r$ takes the place of the second one.
 \end{remark}
 
+\subsection{Towards generalized linear models}
+
+\begin{lemma}[A sum of a known and a hidden variable]\label{lem:inference-zk:convolution-split}
+  \lean{MeasureTheory.splitIntegral, MeasureTheory.splitIntegral_conv_le,
+        MeasureTheory.monotoneOn_splitIntegral, MeasureTheory.monotoneOn_integral_sq_div}
+  \leanok
+\litsource{Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395, Proposition~6, for
+the overlap of a generalized linear model; there the two partial derivatives are computed. No source found for this general form}
+Let $V\sim\kappa$, $U\sim\delta$ and $W\sim\rho$ be independent, let $F$ be measurable with values in a compact set $K$, and let $J$ be convex and
+continuous on $K$. Then
+\[
+ \mathbb E\,J\bigl(\mathbb E[F(V+U+W)\mid V]\bigr)\le\mathbb E\,J\bigl(\mathbb E[F(V+U+W)\mid V,U]\bigr).
+\]
+Let $(\gamma_t)_{t\ge0}$ be probability measures with $\gamma_s*\gamma_t=\gamma_{s+t}$, and let $V\sim\gamma_q$ and $W\sim\gamma_{c-q}$ be independent.
+If $u$ is bounded and $z\in[m,M]$ with $m>0$, then
+\[
+ q\mapsto\mathbb E\Bigl[\frac{\mathbb E[u(V+W)\mid V]^2}{\mathbb E[z(V+W)\mid V]}\Bigr]
+\]
+is nondecreasing on $[0,c]$. For the likelihood $z$ of an observation and $u=xz$ this is the contribution of the observation to the
+overlap.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first claim is Jensen's inequality in $U$. The second is the case $J(u,z)=u^2/z$, which is convex for $z>0$.
+\end{proof}
+
+\begin{lemma}[Subadditivity of the entropy and the known part]\label{lem:inference-zk:entropy-split}
+  \lean{MeasureTheory.integral_mul_log_add_integral_mul_log_le, MeasureTheory.splitIntegral_mul_log_add_le,
+        MeasureTheory.convexOn_splitIntegral_mul_log, MeasureTheory.splitIntegral_mul_log_conv_sub_le}
+  \leanok
+  \uses{lem:inference-zk:convolution-split}
+\litsource{No source found for this form; auxiliary for Theorem~\ref{thm:inference-zk:output-free-entropy}}
+Let $\eta(x)=x\log x$ and let $F$ take values in $[m,M]$ with $m>0$. For independent $X$ and $Y$,
+\[
+ \mathbb E\,\eta(\mathbb E[F\mid X])+\mathbb E\,\eta(\mathbb E[F\mid Y])\le\mathbb E\,\eta(F)+\eta(\mathbb E F),\qquad F=F(X,Y).
+\]
+Hence, for a convolution semigroup as in Lemma~\ref{lem:inference-zk:convolution-split}, the function
+$q\mapsto\mathbb E\,\eta(\mathbb E[F(V+W)\mid V])$ is convex on $[0,c]$. If $F$ is $L$-Lipschitz and a part $U$ moves from $W$ to $V$, then this value
+increases by at most $\frac{L^2}m\mathbb E|U|^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The inequality is Gibbs' inequality for the density $F$ and the product of its marginals. Apply it, for fixed $V$, to two independent parts of $W$
+of equal size: the function is midpoint convex. It is also monotone, hence convex. The last bound is $x\log x-y\log y-(x-y)(1+\log y)\le(x-y)^2/y$.
+\end{proof}
+
+\begin{theorem}[The free entropy of the output channel]\label{thm:inference-zk:output-free-entropy}
+  \lean{ProbabilityTheory.outputFreeEntropy, ProbabilityTheory.convexOn_outputFreeEntropy,
+        ProbabilityTheory.monotoneOn_outputFreeEntropy, ProbabilityTheory.outputFreeEntropy_sub_le,
+        ProbabilityTheory.nonlinearKernel, ProbabilityTheory.exists_outputFreeEntropy_nonlinearKernel_bounds,
+        ConvexOn.exists_supporting_slope_mem_Icc}
+  \leanok
+  \uses{lem:inference-zk:entropy-split}
+\litsource{Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395, Propositions~18 and~19.
+Proposition~19 assumes only a finite second moment of $\varphi(\sqrt\rho Z,A)$ in place of the bound on $\varphi$, and does not give a Lipschitz
+constant. Proposition~18 assumes in addition that $\varphi$ is $C^2$ with bounded derivatives}
+Let $Y=\varphi(V+W,A)+Z$ with independent $V\sim N(0,q)$, $W\sim N(0,c-q)$, $A$ and $Z\sim N(0,1)$, where $V$ is known, and let $\Psi(q)$ be the
+expectation of the logarithm of the density of $Y$ given $V$ with respect to $N(0,1)$. If $\varphi$ is bounded and measurable, and Lipschitz in the first argument, uniformly in $A$, then $\Psi$
+is convex, nondecreasing and Lipschitz on $[0,c]$, with a constant that does not depend on $c$. So $\Psi$ has a supporting line with slope in
+$[0,K]$ at every point of $[0,c]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For each $y$ apply Lemmas~\ref{lem:inference-zk:convolution-split} and~\ref{lem:inference-zk:entropy-split} to the density at $y$, and integrate over
+$y$. The Lipschitz constant and the lower bound of the density at $y$ are exponential functions of $|y|$, so the integral of $L_y^2/m_y$ is
+finite. A supporting line at an end point is a limit of chords.
+\end{proof}
+
+\begin{theorem}[Overlap concentration with quenched disorder]\label{thm:inference-zk:random-feature-overlap}
+  \lean{ProbabilityTheory.intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_mean_le,
+        ProbabilityTheory.intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le,
+        ProbabilityTheory.intervalIntegral_variance_quenchedPosterior_sideOverlap_le,
+        ProbabilityTheory.hasDerivAt_separableFreeEntropy_sumElim_sqrt,
+        ProbabilityTheory.convexOn_separableFreeEntropy_sumElim_sqrt,
+        ProbabilityTheory.measurable_quenchedPosterior_param,
+        ProbabilityTheory.quenchedPosterior_sub_sq_eq_add,
+        ProbabilityTheory.intervalIntegral_integral_le_integral_sub}
+  \leanok
+  \uses{thm:inference-zk:side-channel-concentration, thm:inference-zk:convex-derivative-variance,
+        thm:inference-zk:separable-mmse}
+\litsource{Compare Barbier--Krzakala--Macris--Miolane--Zdeborov\'a 2017, arXiv:1708.03395, Propositions~4 and~29,
+for generalized linear models and with a rate. No source found for this form with general features}
+Observe $b_kw_k(\omega,x^\star)+z_k$, $b_k\ge0$, and $\sqrt t\,v_j(x^\star)+z'_j$, $j\le N$, where the disorder $\omega$ is known and independent of
+$(x^\star,z,z')$, and all features are bounded by $B$. Suppose that the variance of $\log Z_t$, over $\omega$, $x^\star$, $z$ and $z'$, is at most $V$ for
+$t\in[s-\delta,2s+\delta]$, $0<\delta\le s/2$. Let $Q=\sum_jv_j(x)v_j(x^\star)$, let $\mathbb E$ include the mean over $\omega$, and $C=3B^2+2B/\sqrt{s/2}$. Then
+\[
+\int_s^{2s}\mathbb E\bigl\langle(Q-\mathbb E\langle Q\rangle)^2\bigr\rangle dt\le
+4\Bigl(NC+8\delta N^2C^2+\frac{36(2V+5B^2sN)s}{\delta^2}+\frac{B^2N}2\Bigr)+4\delta N^2B^4+\frac{72Vs}{\delta^2}.
+\]
+For $V=O(N)$ and $\delta=N^{-1/3}$ this is $o(N^2)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The left side is the mean of the conditional variance of $Q$ given $\omega$ plus the variance of $\mathbb E[\langle Q\rangle\mid\omega]$. For the first part, the proof
+of Theorem~\ref{thm:inference-zk:side-channel-concentration} works on the product space with $\omega$. For the second part,
+$\frac12\mathbb E[\langle Q\rangle\mid\omega]$ is the derivative in $t$ of the conditional free entropy given $\omega$. This is a convex function of $t$ with variance at
+most $V$, so Theorem~\ref{thm:inference-zk:convex-derivative-variance} applies.
+\end{proof}
+
 \begin{remark}[Generalized linear models: open]\label{rem:inference-zk:glm-open}
-  \uses{thm:inference-zk:adaptive-interpolation}
-The replica formula for generalized linear models of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
-\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, is not formalized, and no Lean statement of it exists here. For
-Theorem~\ref{thm:inference-zk:adaptive-interpolation} to apply, five steps are missing.
+  \uses{thm:inference-zk:adaptive-interpolation, lem:inference-zk:convolution-split,
+        thm:inference-zk:output-free-entropy, thm:inference-zk:random-feature-overlap}
+\emph{Open.} The replica formula for generalized linear models of J.~Barbier, F.~Krzakala, N.~Macris, L.~Miolane and L.~Zdeborov\'a,
+\href{https://arxiv.org/abs/1708.03395}{arXiv:1708.03395}, Theorem~1, is not formalized, and no Lean statement of it exists here. The general
+statements above prepare the proof: the restricted set $D_s$, the monotonicity in the known variance for one observation, the convexity of the output free entropy,
+and the concentration with a random design. These steps are missing.
 \begin{enumerate}
-\item The hidden Gaussian part of the output has the variance $\rho t+2s-a$. This must be nonnegative, so the theorem has to
-  allow a convex region of $(t,a,b)$ instead of all $a>0$.
-\item The overlap has to be nondecreasing in $a$, when variance moves from the hidden to the known Gaussian part.
-\item The derivative of the free entropy has an additional term, with $\|X\|^2/n-\rho$ and the fluctuation of the free
-  entropy, which has to tend to zero.
-\item The free entropy has to concentrate also with respect to the Gaussian design.
-\item The free entropy of the output channel has to be convex in $q$ with a bounded derivative.
+\item The definition of the interpolating model, and the application of Lemma~\ref{lem:inference-zk:convolution-split} to its overlap. The model
+  has one Gaussian vector and many observations, so this is the lemma for a product of Gaussian laws.
+\item The derivative of the free entropy along the path (Proposition~3 of the source). It has an additional term, with $\|X\|^2/n-\rho$ and the
+  fluctuation of the free entropy, which has to tend to zero.
+\item The bound $\operatorname{Var}\log Z=O(n)$ for the Gaussian design (Appendix~E.1 of the source).
+\item The limits of the free entropy at $t=0$ and $t=1$.
 \end{enumerate}
+\emph{Extra hypotheses.} With these steps the method gives the formula for a bounded prior, a Gaussian design and a bounded $\varphi$, as
+in Section~4 of the source. Its Theorem~1 assumes less. The relaxation (Appendix~C of the source) is open too. The formula here has the
+form $\sup_r\inf_q$; the source also has $\sup_q\inf_r$, by its Corollary~8.
 \end{remark}

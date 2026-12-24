@@ -15,6 +15,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctiona
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctionalThresholdLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapNotation
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
 
 /-!
 # The volume of the solutions of hard constraints in balls
@@ -320,8 +321,7 @@ private theorem exists_hardConstraint_minimax_grid {κ₀ κ₂ a L e : ℝ} (h�
     simp only [mem_iUnion, Finset.mem_range, mem_ofPred_eq, not_exists, not_not] at hcon
     exact hg fun i hi => ⟨(hcon i hi).1.trans_eq' (by ring_nf),
       (hcon i hi).2.le.trans_eq (by ring_nf)⟩
-  · rw [← mul_one (Measure.real _ _), ← probReal_univ (μ := Measure.pi fun _ : Fin N =>
-      gaussianReal 0 1), ← measureReal_prod_prod, prod_univ]
+  · rw [← measureReal_prod_preimage_fst _ (Measure.pi fun _ : Fin N => gaussianReal 0 1)]
     rfl
 
 /-- Without confinement and field, the functional at `q = 0` is at most `log ρ / 2`. -/

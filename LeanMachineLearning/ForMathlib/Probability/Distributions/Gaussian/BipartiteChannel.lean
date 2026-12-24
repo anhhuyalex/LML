@@ -406,9 +406,10 @@ private theorem bipartiteAverage_meanOverlap_eq [StandardBorelSpace α] [Nonempt
 theorem isAdaptiveInterpolation_bipartite [StandardBorelSpace α] [Nonempty α] [Nonempty ι₂]
     (hv₁ : ∀ j, Measurable (v₁ j)) (hv₂ : ∀ i, Measurable (v₂ i)) (hB : 1 ≤ B)
     (hb₁ : ∀ j x, |v₁ j x| ≤ B) (hb₂ : ∀ i x, |v₂ i x| ≤ B) (hlam : 0 ≤ lam) {X : ℝ}
-    (hX0 : 0 ≤ X) (hX : ∀ j, ∫ x, v₁ j x ^ 2 ∂ν ≤ X) (R : ℝ) :
+    (hX0 : 0 ≤ X) (hX : ∀ j, ∫ x, v₁ j x ^ 2 ∂ν ≤ X) (R : ℝ) {s : ℝ}
+    (hs : 0 < s) :
     IsAdaptiveInterpolation (bipartiteFreeEntropy ν v₁ v₂ lam) (bipartiteDeriv ν v₁ v₂ lam)
-      (fun θ => bipartiteAverage ν v₁ v₂ lam θ (meanOverlap v₁)) X R := by
+      (fun θ => bipartiteAverage ν v₁ v₂ lam θ (meanOverlap v₁)) X R s := by
   have hu := measurable_bipartiteFeature hv₁ hv₂
   have hub := abs_bipartiteFeature_le hB hb₁ hb₂
   have hc {f : α → α → ℝ} (hf : Measurable (Function.uncurry f)) {M : ℝ}
@@ -421,8 +422,9 @@ theorem isAdaptiveInterpolation_bipartite [StandardBorelSpace α] [Nonempty α] 
       rw [abs_mul]
       exact mul_le_mul (abs_meanOverlap_le hb₂ ξ x) (abs_meanOverlap_le hb₁ ξ x)
         (abs_nonneg _) (sq_nonneg B)
-  refine ⟨?_, ?_, fun θ hθ v _ => hasDerivAt_bipartiteFreeEntropy hv₁ hv₂ hB hb₁ hb₂ hlam hθ.1.2
-    hθ.2.1 hθ.2.2 v, hcQ.measurable, fun θ _ => ?_, fun t ht a ha b hb a' ha' b' hb' => ?_⟩
+  refine ⟨?_, ?_, fun θ hθ ht v _ => hasDerivAt_bipartiteFreeEntropy hv₁ hv₂ hB hb₁ hb₂ hlam ht.2
+    (hs.trans_le hθ.2.1.1) (hs.trans_le hθ.2.2.1) v, hcQ.measurable, fun θ _ => ?_,
+    fun t a b a' b' _ _ ha' hb' => ?_⟩
   · simp only [funext (bipartiteFreeEntropy_def ν v₁ v₂ lam)]
     exact (((continuous_separableFreeEntropy hu hub).comp
       continuous_sqrt_bipartiteRatio).div_const _).continuousOn

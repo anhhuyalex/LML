@@ -26,7 +26,6 @@ adaptive slopes.
 
 * `exists_forall_le_add_of_monotone_family`: a slope `r k` of the grid with
   `F ≤ A y - r k * y + b k + η + β` for all `y`.
-* `abs_sub_iSup_iInf_le`: from the two bounds to the distance from `⨆ r, ⨅ x, Ψ r x`.
 * `abs_iSup_sub_iSup_le`, `abs_iSup_iInf_sub_iSup_iInf_le`: suprema and sup-inf values are
   `1`-Lipschitz in the uniform distance.
 -/
@@ -71,22 +70,6 @@ theorem exists_forall_le_add_of_monotone_family {S : Set ℝ} (hS : ∀ y ∈ S,
     rcases le_total (x m) y with hxy | hxy
     · linarith [hright m le_rfl (hall m le_rfl) y hy hxy]
     · linarith [hleft m le_rfl hm y hy hxy]
-
-/-- **From two bounds to the sup-inf value.** If for every `r` some `x` has `Ψ r x ≤ F + ε`, and
-for some `r` all `x` have `F ≤ Ψ r x + ε`, then `F` differs from `⨆ r, ⨅ x, Ψ r x` by at most
-`ε`. -/
-theorem abs_sub_iSup_iInf_le {α β : Type*} {Ψ : α → β → ℝ}
-    (hΨ : ∀ r, BddBelow (range (Ψ r))) {F ε : ℝ} (hlow : ∀ r, ∃ x, Ψ r x ≤ F + ε)
-    (hup : ∃ r, ∀ x, F ≤ Ψ r x + ε) : |F - ⨆ r, ⨅ x, Ψ r x| ≤ ε := by
-  have h (r : α) : ⨅ x, Ψ r x ≤ F + ε := by
-    obtain ⟨x, hx⟩ := hlow r
-    exact (ciInf_le (hΨ r) x).trans hx
-  obtain ⟨r, hr⟩ := hup
-  have : Nonempty α := ⟨r⟩
-  have : Nonempty β := ⟨(hlow r).choose⟩
-  have h1 : F - ε ≤ ⨅ x, Ψ r x := le_ciInf fun x => by linarith [hr x]
-  have h2 := le_ciSup (f := fun r => ⨅ x, Ψ r x) ⟨F + ε, forall_mem_range.2 h⟩ r
-  exact abs_le.2 ⟨by linarith [ciSup_le h], by linarith [h1.trans h2]⟩
 
 /-- Two families of reals that differ by at most `ε` have suprema that differ by at most `ε`. No
 bound is assumed: the suprema of unbounded families are both `0`. -/

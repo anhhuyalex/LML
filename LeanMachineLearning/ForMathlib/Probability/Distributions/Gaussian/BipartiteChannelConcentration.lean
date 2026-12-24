@@ -79,6 +79,21 @@ private theorem card_mul_add_mul_le {m n lam t a T D : ℝ} (hlam : 0 ≤ lam) (
   refine (le_of_eq ?_).trans (h.trans_eq (by ring))
   field_simp
 
+/-- One term of the effect of a change of the signal on the energy. -/
+private theorem abs_bipartite_term_le {f : ι₁ ⊕ ι₂ → S → ℝ} {B : ℝ} (hB : 1 ≤ B)
+    (hfb : ∀ k x, |f k x| ≤ B) {lam : ℝ} {θ : ℝ × ℝ × ℝ} (k)
+    (hr : 0 ≤ bipartiteRatio ι₁ ι₂ lam θ k) (ξ ξ' x : ι₁ ⊕ ι₂ → S) :
+    |√(bipartiteRatio ι₁ ι₂ lam θ k) ^ 2 *
+        (bipartiteFeature (fun j x => f (.inl j) (x (.inl j))) (fun i x => f (.inr i) (x (.inr i)))
+          k ξ - bipartiteFeature (fun j x => f (.inl j) (x (.inl j)))
+            (fun i x => f (.inr i) (x (.inr i))) k ξ') *
+        bipartiteFeature (fun j x => f (.inl j) (x (.inl j))) (fun i x => f (.inr i) (x (.inr i)))
+          k x| ≤ bipartiteRatio ι₁ ι₂ lam θ k * (2 * B ^ 4) := by
+  have hub := abs_bipartiteFeature_le hB (v₁ := fun j (x : ι₁ ⊕ ι₂ → S) => f (.inl j) (x (.inl j)))
+    (v₂ := fun i (x : ι₁ ⊕ ι₂ → S) => f (.inr i) (x (.inr i))) (fun j x => hfb _ _)
+    fun i x => hfb _ _
+  exact abs_sq_sqrt_mul_sub_mul_le hr (hub k _) (hub k _) (hub k _)
+
 /-- The effect of one coordinate of the signal on the energy. -/
 private theorem abs_sum_bipartite_update_le [DecidableEq ι₁] [DecidableEq ι₂] [Nonempty ι₂]
     {f : ι₁ ⊕ ι₂ → S → ℝ} {B : ℝ} (hB : 1 ≤ B) (hfb : ∀ k x, |f k x| ≤ B) {lam T M : ℝ}
@@ -94,15 +109,10 @@ private theorem abs_sum_bipartite_update_le [DecidableEq ι₁] [DecidableEq ι�
         (fun _ => lam * (Fintype.card ι₁ / Fintype.card ι₂) * (1 + T) * (2 * B ^ 4)) c := by
   have hn : (0 : ℝ) < Fintype.card ι₂ := Nat.cast_pos.2 Fintype.card_pos
   have hr := bipartiteRatio_nonneg (ι₁ := ι₁) (ι₂ := ι₂) hlam ht.2 ha.1 hb.1
-  have hub := abs_bipartiteFeature_le hB (v₁ := fun j (x : ι₁ ⊕ ι₂ → S) => f (.inl j) (x (.inl j)))
-    (v₂ := fun i (x : ι₁ ⊕ ι₂ → S) => f (.inr i) (x (.inr i))) (fun j x => hfb _ _)
-    fun i x => hfb _ _
+  have hk (k) := abs_bipartite_term_le hB hfb k (hr k) ξ (Function.update ξ c y) x
   set u := bipartiteFeature (fun j (x : ι₁ ⊕ ι₂ → S) => f (.inl j) (x (.inl j)))
     (fun i x => f (.inr i) (x (.inr i))) with hu
   have hB4 : (0 : ℝ) ≤ 2 * B ^ 4 := by positivity
-  have hk (k) : |√(bipartiteRatio ι₁ ι₂ lam θ k) ^ 2 * (u k ξ - u k (Function.update ξ c y)) *
-      u k x| ≤ bipartiteRatio ι₁ ι₂ lam θ k * (2 * B ^ 4) :=
-    abs_sq_sqrt_mul_sub_mul_le (hr k) (hub k _) (hub k _) (hub k _)
   have h1 : lam * (1 - θ.1) ≤ lam := mul_le_of_le_one_right hlam (sub_le_self _ ht.1)
   rcases c with j₀ | i₀
   · have h (k) : |√(bipartiteRatio ι₁ ι₂ lam θ k) ^ 2 * (u k ξ -

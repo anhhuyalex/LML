@@ -329,8 +329,8 @@ private theorem integrable_comp_prod_field [IsFiniteMeasure γ] {Z : 𝓧 → κ
       (fun k _ => sq_nonneg _) (Finset.mem_univ k)).trans (hZR ω)))
   have hc : IsCompact (univ.pi fun _ : κ => Icc (-|R|) |R|) :=
     isCompact_univ_pi fun _ => isCompact_Icc
-  exact integrable_comp_of_ae_mem_isCompact (Z := fun p : 𝓧 × 𝓧 => (Z p.1, Z p.2))
-    (hc.prod hc) (hZ.comp_fst.prodMk hZ.comp_snd)
+  exact integrable_comp_of_ae_mem_isCompact (X := fun p : 𝓧 × 𝓧 => (Z p.1, Z p.2))
+    (hc.prod hc) (hZ.comp_fst.prodMk hZ.comp_snd).aestronglyMeasurable
     (.of_forall fun p => ⟨hb p.1, hb p.2⟩) hf
 
 /-- The overlap of a replica with the mean, and the squared length of the mean, are as close to a

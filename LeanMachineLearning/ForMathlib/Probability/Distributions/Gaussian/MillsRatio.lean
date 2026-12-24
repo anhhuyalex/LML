@@ -13,7 +13,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
 public import TauCeti.Probability.Distributions.Gaussian.MillsRatio
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedTailMean
 
 /-!
 # Tail of the standard Gaussian, the inverse Mills ratio and truncated moments
@@ -41,7 +43,9 @@ Lemmas 3.3.7--3.3.9).
 * `ProbabilityTheory.integral_min_zero_sq_gaussianReal`: Eq. (3.143). The general-measure parts
   of Lemma 3.3.9 are in `ForMathlib/Probability/Moments/NegativePart.lean`; the bounds from the
   maximal density are in `Gaussian/DensityBounds.lean`.
-* `ProbabilityTheory.exists_sq_integral_id_mul_exp_div_le`: Lemma 3.3.8.
+* `ProbabilityTheory.integral_id_mul_div_integral_le_gaussianPDFReal_div`: the Gaussian mean for a
+  weight that is one on `[Y, ∞)` is at most the inverse Mills ratio at `Y`.
+* `ProbabilityTheory.sq_integral_id_mul_exp_div_le`: Lemma 3.3.8, with the constant `2`.
 * `ProbabilityTheory.integrable_gaussianPDFReal_div_measureReal_Ici_comp`,
   `ProbabilityTheory.integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp`,
   `ProbabilityTheory.one_add_sq_mul_integral_id_mul_gaussianPDFReal_div_measureReal_Ici`:
@@ -386,116 +390,48 @@ theorem integral_min_zero_sq_gaussianReal :
   rw [integral_min_zero_sq_of_map_neg_eq (memLp_id_gaussianReal' 2 (by simp)) hsym,
     integral_sq_gaussianReal_zero_one]
 
-/-- **Lemma 3.3.8:** there is a universal `L` such that for every nondecreasing `v ≤ 0` which
-vanishes on `[Y, ∞)`, `(𝔼 [ξ e^{v ξ}] / 𝔼 e^{v ξ})² ≤ (max Y 0)² + L` for a standard Gaussian
-`ξ`. -/
-theorem exists_sq_integral_id_mul_exp_div_le :
-    ∃ L : ℝ, 0 ≤ L ∧ ∀ (v : ℝ → ℝ) (Y : ℝ), Monotone v → (∀ x, v x ≤ 0) →
-      (∀ x, Y ≤ x → v x = 0) →
-      ((∫ ξ, ξ * Real.exp (v ξ) ∂(gaussianReal 0 1)) /
-        ∫ ξ, Real.exp (v ξ) ∂(gaussianReal 0 1)) ^ 2 ≤ max Y 0 ^ 2 + L := by
-  set p1 := (gaussianReal 0 1).real (Ici (1 : ℝ)) with hp1
-  have hp10 : 0 < p1 := measureReal_gaussianReal_Ici_pos 1
-  refine ⟨max 3 (p1⁻¹ ^ 2), le_trans (by norm_num) (le_max_left _ _),
-    fun v Y hv hv0 hvY => ?_⟩
-  set γ := gaussianReal 0 1 with hγ
-  have hvm : Measurable fun x => Real.exp (v x) := Real.measurable_exp.comp hv.measurable
-  have hexp1 : ∀ x, Real.exp (v x) ≤ 1 := fun x => Real.exp_le_one_iff.2 (hv0 x)
-  have h0 : Integrable (fun x => Real.exp (v x)) γ :=
-    Integrable.of_bound hvm.aestronglyMeasurable 1 (ae_of_all _ fun x => by
-      rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hexp1 x)
-  have hid : Integrable (fun x : ℝ => x) γ := (memLp_id_gaussianReal 1).integrable le_rfl
-  have h1 : Integrable (fun x => x * Real.exp (v x)) γ := by
-    refine hid.abs.mono' (measurable_id.mul hvm).aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
-    exact mul_le_of_le_one_right (abs_nonneg _) (hexp1 x)
-  set N := ∫ ξ, ξ * Real.exp (v ξ) ∂γ with hN
-  set Z := ∫ ξ, Real.exp (v ξ) ∂γ with hZ
-  have hZ0 : 0 < Z := integral_exp_pos h0
-  have hN0 : 0 ≤ N := by
-    have hpt : ∀ x, 0 ≤ x * (Real.exp (v x) - Real.exp (v 0)) := fun x => by
-      rcases le_total 0 x with h | h
-      · exact mul_nonneg h (sub_nonneg.2 (Real.exp_le_exp.2 (hv h)))
-      · exact mul_nonneg_of_nonpos_of_nonpos h
-          (sub_nonpos.2 (Real.exp_le_exp.2 (hv h)))
-    have e : (fun x => x * (Real.exp (v x) - Real.exp (v 0))) =
-        fun x => x * Real.exp (v x) - Real.exp (v 0) * x := by
-      funext x; ring
-    have h : 0 ≤ ∫ x, x * (Real.exp (v x) - Real.exp (v 0)) ∂γ := integral_nonneg hpt
-    rw [e, integral_sub h1 (hid.const_mul _), integral_const_mul] at h
-    have h2 : ∫ x, x ∂γ = 0 := integral_id_gaussianReal
-    rw [h2, mul_zero, sub_zero] at h
-    exact h
-  have htail : ∀ a : ℝ, Y ≤ a → ∫ x in Ici a, Real.exp (v x) ∂γ = γ.real (Ici a) := fun a ha => by
-    rw [setIntegral_congr_fun (g := fun _ => (1 : ℝ)) measurableSet_Ici fun x hx => by
-      rw [hvY x (ha.trans hx), Real.exp_zero], setIntegral_const, smul_eq_mul, mul_one]
-  rcases le_total 1 Y with hY | hY
-  · have hY0 : 0 < Y := one_pos.trans_le hY
-    set U := ∫ x in Iio Y, Real.exp (v x) ∂γ with hU
-    have hZs : Z = U + γ.real (Ici Y) := by
-      rw [hZ, ← integral_add_compl measurableSet_Iio h0, compl_Iio, htail Y le_rfl]
-    have hNs : N ≤ Y * U + gaussianPDFReal 0 1 Y := by
-      have hA : ∫ x in Iio Y, x * Real.exp (v x) ∂γ ≤ Y * U := by
-        rw [hU, ← integral_const_mul]
-        exact setIntegral_mono_on h1.integrableOn (h0.const_mul Y).integrableOn
-          measurableSet_Iio fun x hx =>
-            mul_le_mul_of_nonneg_right (le_of_lt hx) (Real.exp_pos _).le
-      have hB : ∫ x in Ici Y, x * Real.exp (v x) ∂γ = gaussianPDFReal 0 1 Y := by
-        rw [setIntegral_congr_fun (g := fun x => x) measurableSet_Ici fun x hx => by
-              rw [hvY x hx, Real.exp_zero, mul_one], setIntegral_Ici_gaussianReal,
-          integral_Ioi_id_mul_gaussianPDFReal]
-      have hsplit := integral_add_compl (measurableSet_Iio (a := Y)) h1
-      rw [compl_Iio] at hsplit
-      rw [hN, ← hsplit]
-      exact add_le_add hA hB.le
-    have hU0 : 0 ≤ U := integral_nonneg fun _ => (Real.exp_pos _).le
-    have hmills : gaussianPDFReal 0 1 Y ≤ (Y + 1 / Y) * γ.real (Ici Y) := by
-      have h := mul_gaussianPDFReal_le_one_add_sq_mul Y
-      rw [← hγ] at h
-      have e : (Y + 1 / Y) * γ.real (Ici Y) = (1 + Y ^ 2) * γ.real (Ici Y) / Y := by
-        field_simp; ring
-      rw [e, le_div_iff₀ hY0, mul_comm]
-      exact h
-    have hratio : N / Z ≤ Y + 1 / Y := by
-      rw [div_le_iff₀ hZ0, hZs, mul_add]
-      refine hNs.trans (add_le_add ?_ hmills)
-      exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (by positivity)) hU0
-    have hsq := pow_le_pow_left₀ (div_nonneg hN0 hZ0.le) hratio 2
-    refine hsq.trans ?_
-    rw [max_eq_left hY0.le]
-    have h2 : (Y + 1 / Y) ^ 2 = Y ^ 2 + 2 + (1 / Y) ^ 2 := by
-      field_simp; ring
-    have h3 : (1 / Y) ^ 2 ≤ 1 := by
-      refine pow_le_one₀ (by positivity) ?_
-      rw [div_le_one hY0]; exact hY
-    have h4 : (3 : ℝ) ≤ max 3 (p1⁻¹ ^ 2) := le_max_left _ _
-    linarith
-  · have hNle : N ≤ 1 := by
-      have h2 : N ≤ ∫ x, |x| ∂γ :=
-        integral_mono h1 hid.abs fun x => (le_abs_self _).trans (by
-          rw [abs_mul, abs_of_pos (Real.exp_pos _)]
-          exact mul_le_of_le_one_right (abs_nonneg _) (hexp1 x))
-      have h3 : (∫ x, |x| ∂γ) ^ 2 ≤ 1 := by
-        have habs : MemLp (fun x : ℝ => |x|) 2 γ := by
-          have h : MemLp (id : ℝ → ℝ) 2 γ := memLp_id_gaussianReal' 2 (by simp)
-          exact h.norm.ae_eq (ae_of_all _ fun x => Real.norm_eq_abs x)
-        have hv' := sq_norm_integral_le_integral_sq_norm habs
-        simp only [Real.norm_eq_abs, sq_abs] at hv'
-        have h4 : ∫ x, x ^ 2 ∂γ = 1 := integral_sq_gaussianReal_zero_one
-        linarith
-      have h5 : ∫ x, |x| ∂γ ≤ 1 := by
-        nlinarith
-      exact h2.trans h5
-    have hZge : p1 ≤ Z := by
-      rw [hp1, ← htail 1 hY]
-      exact setIntegral_le_integral h0 (ae_of_all _ fun _ => (Real.exp_pos _).le)
-    have hratio : N / Z ≤ p1⁻¹ := by
-      rw [div_le_iff₀ hZ0]
-      refine hNle.trans ?_
-      rw [inv_mul_eq_div, le_div_iff₀ hp10, one_mul]
-      exact hZge
-    have hsq := pow_le_pow_left₀ (div_nonneg hN0 hZ0.le) hratio 2
-    exact hsq.trans ((le_max_right _ _).trans (le_add_of_nonneg_left (sq_nonneg _)))
+/-- **A weight below `Y` lowers the Gaussian mean.** If a weight `w ≥ 0` is one on `[Y, ∞)`, then
+its Gaussian mean `𝔼 [ξ w(ξ)] / 𝔼 w(ξ)` is at most the inverse Mills ratio at `Y`, which is the mean
+of `ξ` conditioned on `ξ ≥ Y`. -/
+theorem integral_id_mul_div_integral_le_gaussianPDFReal_div {w : ℝ → ℝ} {Y : ℝ} (hw : 0 ≤ w)
+    (hwY : ∀ x, Y ≤ x → w x = 1) (hi : Integrable w (gaussianReal 0 1))
+    (hxi : Integrable (fun x => x * w x) (gaussianReal 0 1)) :
+    (∫ x, x * w x ∂gaussianReal 0 1) / ∫ x, w x ∂gaussianReal 0 1 ≤
+      gaussianPDFReal 0 1 Y / (gaussianReal 0 1).real (Ici Y) := by
+  have hT := measureReal_gaussianReal_Ici_pos Y
+  have hZ : 0 < ∫ x, w x ∂gaussianReal 0 1 := by
+    have h := setIntegral_le_integral (s := Ici Y) hi (ae_of_all _ hw)
+    rw [setIntegral_congr_fun (g := fun _ => (1 : ℝ)) measurableSet_Ici hwY, setIntegral_const,
+      smul_eq_mul, mul_one] at h
+    exact hT.trans_le h
+  rw [div_le_div_iff₀ hZ hT, ← setIntegral_Ici_id_gaussianReal]
+  exact integral_id_mul_mul_measureReal_Ici_le hw hwY hi hxi
+
+/-- **Lemma 3.3.8:** for every nondecreasing `v` which vanishes on `[Y, ∞)`,
+`(𝔼 [ξ e^{v ξ}] / 𝔼 e^{v ξ})² ≤ (max Y 0)² + 2` for a standard Gaussian `ξ`. -/
+theorem sq_integral_id_mul_exp_div_le {v : ℝ → ℝ} {Y : ℝ} (hv : Monotone v)
+    (hvY : ∀ x, Y ≤ x → v x = 0) :
+    ((∫ ξ, ξ * Real.exp (v ξ) ∂(gaussianReal 0 1)) /
+      ∫ ξ, Real.exp (v ξ) ∂(gaussianReal 0 1)) ^ 2 ≤ max Y 0 ^ 2 + 2 := by
+  have hexp (x : ℝ) : ‖Real.exp (v x)‖ ≤ 1 := by
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
+    exact (hv (le_max_left x Y)).trans_eq (hvY _ (le_max_right x Y))
+  have hm : Measurable fun x => Real.exp (v x) := Real.measurable_exp.comp hv.measurable
+  have hi : Integrable (fun x => Real.exp (v x)) (gaussianReal 0 1) :=
+    .of_bound hm.aestronglyMeasurable 1 (ae_of_all _ hexp)
+  have hid : Integrable (fun x : ℝ => x) (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal 1).integrable le_rfl
+  have hxi : Integrable (fun x => x * Real.exp (v x)) (gaussianReal 0 1) :=
+    hid.mul_bdd hm.aestronglyMeasurable (ae_of_all _ hexp)
+  have hN : 0 ≤ ∫ x, x * Real.exp (v x) ∂gaussianReal 0 1 := by
+    simpa only [integral_id_gaussianReal, zero_mul] using
+      integral_comp_mul_integral_comp_le (μ := gaussianReal 0 1) (X := fun x : ℝ => x)
+        (f := fun x => x) (g := fun x => Real.exp (v x)) monotone_id
+        (fun _ _ h => Real.exp_le_exp.2 (hv h)) hid hi hxi
+  exact (pow_le_pow_left₀ (div_nonneg hN (integral_nonneg fun _ => (Real.exp_pos _).le))
+    (integral_id_mul_div_integral_le_gaussianPDFReal_div (fun _ => (Real.exp_pos _).le)
+      (fun x hx => by rw [hvY x hx, Real.exp_zero]) hi hxi) 2).trans
+        (sq_gaussianPDFReal_div_measureReal_Ici_le Y)
 
 section AffineArgument
 
@@ -544,50 +480,14 @@ theorem integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp (m σ : ℝ) :
     ∫ z, z * mills (m + σ * z) ∂(gaussianReal 0 1) =
       σ * ∫ z, (mills (m + σ * z) ^ 2 - (m + σ * z) * mills (m + σ * z))
         ∂(gaussianReal 0 1) := by
-  obtain ⟨C, hC0, hC⟩ := exists_gaussianPDFReal_div_measureReal_Ici_le
-  have hd := fun v => (hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl).1
-  have hAm : Measurable fun v : ℝ => mills v :=
-    monotone_gaussianPDFReal_div_measureReal_Ici.measurable
-  set B : ℝ := C + |m| + |σ| + 1 with hB
-  have hW : ∀ z : ℝ, |m + σ * z| ≤ (|m| + |σ|) * (1 + |z|) := fun z => by
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul]
-    nlinarith [mul_nonneg (abs_nonneg m) (abs_nonneg z), abs_nonneg σ]
-  have hAb : ∀ z : ℝ, |mills (m + σ * z)| ≤ B * (1 + |z|) := fun z => by
-    rw [abs_of_nonneg (gaussianPDFReal_div_measureReal_Ici_nonneg _)]
-    refine (hC _).trans ?_
-    have h1 := hW z
-    have h2 := abs_nonneg z
-    rw [hB]
-    nlinarith [mul_nonneg hC0 h2]
-  have hWm : Measurable fun z : ℝ => m + σ * z := by fun_prop
-  have hdiff : ∀ z, HasDerivAt (fun z => mills (m + σ * z))
-      (σ * (mills (m + σ * z) ^ 2 - (m + σ * z) * mills (m + σ * z))) z := fun z => by
-    have h1 : HasDerivAt (fun z => m + σ * z) σ z := by
-      simpa using ((hasDerivAt_id z).const_mul σ).const_add m
-    exact ((hd _).comp z h1).congr_deriv (mul_comm _ _)
-  have h1 : Integrable (fun z => z * mills (m + σ * z)) (gaussianReal 0 1) := by
-    refine integrable_gaussianReal_of_norm_le_pow (measurable_id.mul
-      (hAm.comp hWm)).aestronglyMeasurable (C := B) (k := 2) (ae_of_all _ fun z => ?_)
-    rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, sq,
-      show B * ((1 + |z|) * (1 + |z|)) = (1 + |z|) * (B * (1 + |z|)) by ring]
-    exact mul_le_mul (le_add_of_nonneg_left zero_le_one) (hAb z) (abs_nonneg _) (by positivity)
-  have h2 : Integrable (fun z => σ * (mills (m + σ * z) ^ 2 -
-      (m + σ * z) * mills (m + σ * z))) (gaussianReal 0 1) := by
-    refine (integrable_gaussianReal_of_norm_le_pow (((hAm.comp hWm).pow_const 2).sub
-      (hWm.mul (hAm.comp hWm))).aestronglyMeasurable (C := B ^ 2 + (|m| + |σ|) * B) (k := 2)
-      (ae_of_all _ fun z => ?_)).const_mul σ
-    simp only [Function.comp_apply, Pi.sub_apply, Pi.mul_apply]
-    rw [Real.norm_eq_abs]
-    refine (abs_sub _ _).trans ?_
-    rw [abs_pow, abs_mul, add_mul]
-    refine add_le_add ?_ ?_
-    · rw [← mul_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hAb z) 2
-    · rw [show (|m| + |σ|) * B * (1 + |z|) ^ 2 =
-        ((|m| + |σ|) * (1 + |z|)) * (B * (1 + |z|)) by ring]
-      exact mul_le_mul (hW z) (hAb z) (abs_nonneg _) (by positivity)
-  have h := integral_id_smul_gaussianReal_eq 1 hdiff h1 h2
+  obtain ⟨h1, hz, h2⟩ := integrable_gaussianPDFReal_div_measureReal_Ici_comp m σ
+  have hdiff (z : ℝ) : HasDerivAt (fun z => mills (m + σ * z))
+      (σ * (mills (m + σ * z) ^ 2 - (m + σ * z) * mills (m + σ * z))) z :=
+    ((hasDerivAt_gaussianPDFReal_div_measureReal_Ici _ _ fun _ => rfl).1.comp z
+      (((hasDerivAt_id z).const_mul σ).const_add m)).congr_deriv (by rw [id_eq]; ring)
+  have h := integral_id_smul_gaussianReal_eq 1 hdiff hz ((h2.sub ((h1.const_mul m).add
+    (hz.const_mul σ))).const_mul σ |>.congr (.of_forall fun z => by
+      simp only [Pi.sub_apply, Pi.add_apply]; ring))
   simp only [smul_eq_mul, NNReal.coe_one, one_mul] at h
   rw [h, integral_const_mul]
 

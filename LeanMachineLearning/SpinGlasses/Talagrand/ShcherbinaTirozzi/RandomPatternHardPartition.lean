@@ -19,6 +19,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardFunctiona
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintLowerBound
 public import Mathlib.Probability.Moments.SubGaussian
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdRealSection
 
 /-!
 # Hard constraints with random patterns that are not Gaussian
@@ -287,10 +288,7 @@ private theorem exists_forall_le_integral_log_max_hardPartition {κ₀ κ₁ α�
     simp only [zero_mul, Real.exp_zero, integral_const, measureReal_restrict_apply_univ,
       smul_eq_mul, mul_one, measureReal_map_setOf_forall_le_eq hκ0, mul_add, mul_inv_cancel_left₀
         (hs₀.trans_le hss).ne']
-    have e (S : Set (Fin M → Fin N → ℝ)) : law[N, M].real (Prod.fst ⁻¹' S) =
-        (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).real S := by
-      rw [← prod_univ, measureReal_prod_prod, probReal_univ, mul_one]
-    rw [← e]
+    rw [← measureReal_prod_preimage_fst _ (Measure.pi fun _ : Fin N => gaussianReal 0 1)]
     simp only [Fintype.card_fin, preimage_ofPred_eq]
 
 /-- **The hard constraints with random patterns, in mean.** Let the entries of the patterns `x k` be

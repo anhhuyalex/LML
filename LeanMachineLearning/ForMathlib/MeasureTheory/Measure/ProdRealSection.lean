@@ -16,7 +16,13 @@ over a set `E`, have probability at most `c`, then `S` has probability at most `
 are for real-valued measures. The bound without `E` for measures in `ℝ≥0∞` is
 `MeasureTheory.measure_prod_le_of_ae_section_le`.
 
+For the preimage of a set of one factor all sections are equal or empty and full, and the measure of
+the preimage is the measure of the set. This holds for sets that are not measurable.
+
 ## Main results
+
+* `MeasureTheory.measureReal_prod_preimage_fst`, `MeasureTheory.measureReal_prod_preimage_snd`: the
+  measure of `Prod.fst ⁻¹' s` and `Prod.snd ⁻¹' s` for arbitrary sets `s`.
 
 * `MeasureTheory.measureReal_prod_le_add`: the bound with an exceptional set.
 * `MeasureTheory.measureReal_prod_le_of_forall_measureReal_le`: the bound without it.
@@ -33,6 +39,21 @@ public section
 open Set
 
 namespace MeasureTheory
+
+/-- For a probability measure `ν` and any set `s`, measurable or not, the product measure of
+`Prod.fst ⁻¹' s` is the measure of `s`. For null measurable sets see
+`MeasureTheory.measurePreserving_fst`. -/
+theorem measureReal_prod_preimage_fst {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (μ : Measure X) (ν : Measure Y) [IsProbabilityMeasure ν] (s : Set X) :
+    (μ.prod ν).real (Prod.fst ⁻¹' s) = μ.real s := by
+  rw [← prod_univ, measureReal_prod_prod, probReal_univ, mul_one]
+
+/-- For a probability measure `μ` and any set `s`, measurable or not, the product measure of
+`Prod.snd ⁻¹' s` is the measure of `s`. -/
+theorem measureReal_prod_preimage_snd {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (μ : Measure X) [IsProbabilityMeasure μ] (ν : Measure Y) [SFinite ν] (s : Set Y) :
+    (μ.prod ν).real (Prod.snd ⁻¹' s) = ν.real s := by
+  rw [← univ_prod, measureReal_prod_prod, probReal_univ, one_mul]
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X}
   [IsProbabilityMeasure μ] {ν : Measure Y} [IsProbabilityMeasure ν] {S : Set (X × Y)} {c : ℝ}

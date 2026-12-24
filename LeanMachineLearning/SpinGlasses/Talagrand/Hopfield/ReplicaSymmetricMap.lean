@@ -14,17 +14,19 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixed
 The replica-symmetric equations of the Hopfield model at load `α`, inverse temperature `β` and
 field `h` are (Talagrand, *Mean Field Models for Spin Glasses*, Volume II, (10.3)-(10.5))
 `q = 𝔼 tanh² (β (z √r + μ) + h)`, `μ = 𝔼 tanh (β (z √r + μ) + h)` and
-`r = α q / (1 - β (1 - q))²`. In the coordinates `μ` and `t = β √r`, the standard deviation of the
-random field, they say that `(μ, t)` is a fixed point of the map `hopfieldRSMap α β h`. The
-coordinate `t` replaces `r` because the map is smooth in `t` up to `t = 0`, so a load `α = 0` needs
-no separate treatment, and because the map contracts in the maximum distance of `ℝ × ℝ`.
+`r = α q / (1 - β (1 - q))²`. Here the patterns other than the first one have a coupling `b ≤ β` of
+their own: `Y = b √r z + β μ + h` and `r = α q / (1 - b (1 - q))²`. The Hopfield model is the case
+`b = β`. In the coordinates `μ` and `t = b √r`, the standard deviation of the random field, the
+equations say that `(μ, t)` is a fixed point of the map `hopfieldRSMap α β b h`. The coordinate `t`
+replaces `r` because the map is smooth in `t` up to `t = 0`, so a load `α = 0` or a coupling `b = 0`
+needs no separate treatment, and because the map contracts in the maximum distance of `ℝ × ℝ`.
 
 ## Main results
 
 * `SpinGlasses.hopfieldRSMap`: the map.
 * `SpinGlasses.exists_const_hopfieldRSMap_contraction`: if `m = tanh (β m + h) > 0`, then in the
   admissible region (10.1) of Volume II the map sends a rectangle around `(m, 0)` into itself and
-  contracts there with ratio `1 - m² / 4`.
+  contracts there with ratio `1 - m² / 4`, for every coupling `b ∈ [0, β]`.
 
 ## References
 
@@ -38,20 +40,20 @@ open MeasureTheory ProbabilityTheory Set
 namespace SpinGlasses
 
 /-- The map of the replica-symmetric equations of the Hopfield model at load `α`, inverse
-temperature `β` and field `h`, in the coordinates `p = (μ, t)` with `t = β √r`: with
-`Q = 𝔼 tanh² (t z + β μ + h)`, its value is `(𝔼 tanh (t z + β μ + h), β √(α Q) / (1 - β (1 - Q)))`.
--/
-noncomputable def hopfieldRSMap (α β h : ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
+temperature `β`, coupling `b` of the patterns other than the first one, and field `h`, in the
+coordinates `p = (μ, t)` with `t = b √r`: with `Q = 𝔼 tanh² (t z + β μ + h)`, its value is
+`(𝔼 tanh (t z + β μ + h), b √(α Q) / (1 - b (1 - Q)))`. The Hopfield model has `b = β`. -/
+noncomputable def hopfieldRSMap (α β b h : ℝ) (p : ℝ × ℝ) : ℝ × ℝ :=
   (∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ∂gaussianReal 0 1,
-    β * √(α * ∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ^ 2 ∂gaussianReal 0 1) /
-      (1 - β * (1 - ∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ^ 2 ∂gaussianReal 0 1)))
+    b * √(α * ∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ^ 2 ∂gaussianReal 0 1) /
+      (1 - b * (1 - ∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ^ 2 ∂gaussianReal 0 1)))
 
 /-- The defining formula of `hopfieldRSMap`. -/
-theorem hopfieldRSMap_def (α β h : ℝ) (p : ℝ × ℝ) :
-    hopfieldRSMap α β h p =
+theorem hopfieldRSMap_def (α β b h : ℝ) (p : ℝ × ℝ) :
+    hopfieldRSMap α β b h p =
       (∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ∂gaussianReal 0 1,
-        β * √(α * ∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ^ 2 ∂gaussianReal 0 1) /
-          (1 - β * (1 - ∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ^ 2 ∂gaussianReal 0 1))) :=
+        b * √(α * ∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ^ 2 ∂gaussianReal 0 1) /
+          (1 - b * (1 - ∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ^ 2 ∂gaussianReal 0 1))) :=
   (rfl)
 
 /-- Lipschitz estimate for `Q ↦ √Q / (1 - β (1 - Q))` on `[s₀², s₁²]`, where the denominator is at
@@ -92,13 +94,54 @@ theorem abs_sqrt_div_sub_sqrt_div_le {β s₀ s₁ D₀ Q Q' : ℝ} (hβ : 0 ≤
   refine (add_le_add e1 e2).trans_eq ?_
   field_simp
 
+/-- For `0 ≤ b ≤ β`, the standard deviation `b √(α Q) / (1 - b (1 - Q))` is Lipschitz in the
+overlap `Q ∈ [s₀², s₁²]`, with a constant that does not depend on `b`. -/
+theorem abs_mul_sqrt_mul_div_sub_le {α β b s₀ s₁ D₀ Q Q' : ℝ} (hα : 0 ≤ α) (hb0 : 0 ≤ b)
+    (hb : b ≤ β) (hs₀ : 0 < s₀) (hs₁ : 0 ≤ s₁) (hD₀ : 0 < D₀) (hQ : s₀ ^ 2 ≤ Q)
+    (hQ' : s₀ ^ 2 ≤ Q') (hQ₁ : Q' ≤ s₁ ^ 2) (hD : D₀ ≤ 1 - b * (1 - Q))
+    (hD' : D₀ ≤ 1 - b * (1 - Q')) :
+    |b * √(α * Q) / (1 - b * (1 - Q)) - b * √(α * Q') / (1 - b * (1 - Q'))| ≤
+      β * √α * (1 / (2 * s₀ * D₀) + s₁ * β / D₀ ^ 2) * |Q - Q'| := by
+  have hβ : 0 ≤ β := hb0.trans hb
+  have h1 := abs_sqrt_div_sub_sqrt_div_le hb0 hs₀ hs₁ hD₀ hQ hQ' hQ₁ hD hD'
+  calc _ = b * √α * |√Q / (1 - b * (1 - Q)) - √Q' / (1 - b * (1 - Q'))| := by
+        rw [Real.sqrt_mul hα, Real.sqrt_mul hα]
+        conv_rhs => rw [← abs_of_nonneg (by positivity : 0 ≤ b * √α), ← abs_mul]
+        congr 1
+        ring
+    _ ≤ b * √α * ((1 / (2 * s₀ * D₀) + s₁ * b / D₀ ^ 2) * |Q - Q'|) := by gcongr
+    _ ≤ β * √α * ((1 / (2 * s₀ * D₀) + s₁ * β / D₀ ^ 2) * |Q - Q'|) := by gcongr
+    _ = _ := by ring
+
+/-- For `0 ≤ b ≤ β`, the denominator `1 - b x` is positive if `1 - β x` is, and
+`b y / (1 - b x)` increases with `b` for `y ≥ 0`. -/
+private theorem one_sub_mul_pos_and_mul_div_le {b β x y : ℝ} (hb0 : 0 ≤ b) (hb : b ≤ β)
+    (hD : 0 < 1 - β * x) (hy : 0 ≤ y) :
+    0 < 1 - b * x ∧ b * y / (1 - b * x) ≤ β * y / (1 - β * x) := by
+  have h1 : 0 < 1 - b * x := by
+    rcases le_total 0 x with hx | hx
+    · linarith [mul_le_mul_of_nonneg_right hb hx]
+    · linarith [mul_nonpos_of_nonneg_of_nonpos hb0 hx]
+  refine ⟨h1, (div_le_div_iff₀ h1 hD).2 ?_⟩
+  linarith only [mul_le_mul_of_nonneg_right hb hy]
+
+/-- An upper bound `K₀` of `𝔼 cosh⁻²` with `β K₀ ≤ 1 - D₀` gives a lower bound of the denominator
+`1 - b (1 - 𝔼 tanh²)` for `0 ≤ b ≤ β`. -/
+private theorem nonneg_and_le_one_sub_mul {b β K₀ D₀ a t : ℝ} (hb0 : 0 ≤ b) (hb : b ≤ β)
+    (hβK : β * K₀ ≤ 1 - D₀) (h : ∫ z, (1 - Real.tanh (t * z + a) ^ 2) ∂gaussianReal 0 1 ≤ K₀) :
+    0 ≤ K₀ ∧ D₀ ≤ 1 - b * (1 - ∫ z, Real.tanh (t * z + a) ^ 2 ∂gaussianReal 0 1) := by
+  have h1 : 0 ≤ K₀ := (integral_nonneg fun z => sub_nonneg.2
+    (abs_le.1 (Real.abs_tanh_sq_le_one _)).2).trans h
+  rw [integral_one_sub_tanh_sq_mul_add_gaussianReal] at h
+  exact ⟨h1, by linarith [mul_le_mul_of_nonneg_left h hb0, mul_le_mul_of_nonneg_right hb h1]⟩
+
 /-- **Contraction of `hopfieldRSMap` from bounds of the Gaussian averages.** On the rectangle
 `μ ∈ [μ₀, μ₁]`, `t ∈ [0, τ]`, suppose `𝔼 cosh⁻² ≤ K₀`, `𝔼 |tanh| cosh⁻² ≤ K₁` and
 `|𝔼 (tanh²)''| ≤ K₂`, with `β K₀ ≤ 1 - D₀` and `s₀² ≤ 𝔼 tanh² ≤ s₁²`. If the two rows of the
 matrix of Lipschitz constants have sum at most `ρ`, then the map contracts distances by `ρ`. -/
-private theorem dist_hopfieldRSMap_le {α β h μ₀ μ₁ τ K₀ K₁ K₂ s₀ s₁ D₀ ρ : ℝ} (hα : 0 ≤ α)
-    (hβ : 0 ≤ β) (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂) (hs₀ : 0 < s₀) (hs₁ : 0 ≤ s₁) (hD₀ : 0 < D₀)
-    (hβK : β * K₀ ≤ 1 - D₀)
+private theorem dist_hopfieldRSMap_le {α β b h μ₀ μ₁ τ K₀ K₁ K₂ s₀ s₁ D₀ ρ : ℝ} (hα : 0 ≤ α)
+    (hb0 : 0 ≤ b) (hb : b ≤ β) (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂) (hs₀ : 0 < s₀) (hs₁ : 0 ≤ s₁)
+    (hD₀ : 0 < D₀) (hβK : β * K₀ ≤ 1 - D₀)
     (h₀ : ∀ a ∈ Icc (β * μ₀ + h) (β * μ₁ + h), ∀ t ∈ Icc 0 τ,
       ∫ z, (1 - Real.tanh (t * z + a) ^ 2) ∂gaussianReal 0 1 ≤ K₀)
     (h₁ : ∀ a ∈ Icc (β * μ₀ + h) (β * μ₁ + h), ∀ t ∈ Icc 0 τ,
@@ -112,7 +155,8 @@ private theorem dist_hopfieldRSMap_le {α β h μ₀ μ₁ τ K₀ K₁ K₂ s�
     (hρ₁ : β * K₀ + 2 * τ * K₁ ≤ ρ)
     (hρ₂ : β * √α * (1 / (2 * s₀ * D₀) + s₁ * β / D₀ ^ 2) * (2 * β * K₁ + τ * K₂) ≤ ρ)
     {p p' : ℝ × ℝ} (hp : p ∈ Icc (μ₀, 0) (μ₁, τ)) (hp' : p' ∈ Icc (μ₀, 0) (μ₁, τ)) :
-    dist (hopfieldRSMap α β h p') (hopfieldRSMap α β h p) ≤ ρ * dist p' p := by
+    dist (hopfieldRSMap α β b h p') (hopfieldRSMap α β b h p) ≤ ρ * dist p' p := by
+  have hβ : 0 ≤ β := hb0.trans hb
   obtain ⟨μ, t⟩ := p
   obtain ⟨μ', t'⟩ := p'
   have hbox {x y : ℝ} (hx : (x, y) ∈ Icc (μ₀, 0) (μ₁, τ)) :
@@ -129,18 +173,11 @@ private theorem dist_hopfieldRSMap_le {α β h μ₀ μ₁ τ K₀ K₁ K₂ s�
   have hda : |β * μ' + h - (β * μ + h)| ≤ β * d := by
     rw [show β * μ' + h - (β * μ + h) = β * (μ' - μ) by ring, abs_mul, abs_of_nonneg hβ]
     exact mul_le_mul_of_nonneg_left hdμ hβ
-  have hK₀ : 0 ≤ K₀ := (integral_nonneg fun z => sub_nonneg.2
-    (abs_le.1 (Real.abs_tanh_sq_le_one _)).2).trans (h₀ _ ha _ ht)
+  obtain ⟨hK₀, hD₁⟩ := nonneg_and_le_one_sub_mul hb0 hb hβK (h₀ _ ha _ ht)
+  obtain ⟨-, hD₂⟩ := nonneg_and_le_one_sub_mul hb0 hb hβK (h₀ _ ha' _ ht')
   have e1 := abs_integral_tanh_mul_add_gaussianReal_sub_le h₀ h₁ ha ha' ht ht'
   have e2 := abs_integral_tanh_sq_mul_add_gaussianReal_sub_le h₁ h₂ ha ha' ht ht'
-  have hDle {x y : ℝ} (hx : (x, y) ∈ Icc (μ₀, 0) (μ₁, τ)) :
-      D₀ ≤ 1 - β * (1 - ∫ z, Real.tanh (y * z + (β * x + h)) ^ 2 ∂gaussianReal 0 1) := by
-    have := h₀ _ (hbox hx).1 _ (hbox hx).2
-    rw [integral_one_sub_tanh_sq_mul_add_gaussianReal] at this
-    linarith [mul_le_mul_of_nonneg_left this hβ]
   obtain ⟨hQ₁, hQ₂⟩ := And.intro (hQ _ ha _ ht) (hQ _ ha' _ ht')
-  have hD₁ := hDle hp
-  have hD₂ := hDle hp'
   refine max_le ?_ ?_
   · simp only [hopfieldRSMap_def, Real.dist_eq]
     calc _ ≤ K₀ * (β * d) + 2 * τ * K₁ * d := e1.trans (by gcongr)
@@ -149,53 +186,59 @@ private theorem dist_hopfieldRSMap_le {α β h μ₀ μ₁ τ K₀ K₁ K₂ s�
   · simp only [hopfieldRSMap_def, Real.dist_eq]
     set Q := ∫ z, Real.tanh (t * z + (β * μ + h)) ^ 2 ∂gaussianReal 0 1
     set Q' := ∫ z, Real.tanh (t' * z + (β * μ' + h)) ^ 2 ∂gaussianReal 0 1
-    have e3 := abs_sqrt_div_sub_sqrt_div_le hβ hs₀ hs₁ hD₀ hQ₂.1 hQ₁.1 hQ₁.2 hD₂ hD₁
-    have hC : 0 ≤ β * √α * (1 / (2 * s₀ * D₀) + s₁ * β / D₀ ^ 2) := by positivity
-    calc _ = β * √α * |√Q' / (1 - β * (1 - Q')) - √Q / (1 - β * (1 - Q))| := by
-          rw [Real.sqrt_mul hα, Real.sqrt_mul hα]
-          conv_rhs => rw [← abs_of_nonneg (by positivity : 0 ≤ β * √α), ← abs_mul]
-          congr 1
-          ring
-      _ ≤ β * √α * ((1 / (2 * s₀ * D₀) + s₁ * β / D₀ ^ 2) * |Q' - Q|) := by gcongr
-      _ = β * √α * (1 / (2 * s₀ * D₀) + s₁ * β / D₀ ^ 2) * |Q' - Q| := by ring
+    calc _ ≤ β * √α * (1 / (2 * s₀ * D₀) + s₁ * β / D₀ ^ 2) * |Q' - Q| :=
+          abs_mul_sqrt_mul_div_sub_le hα hb0 hb hs₀ hs₁ hD₀ hQ₂.1 hQ₁.1 hQ₁.2 hD₂ hD₁
       _ ≤ β * √α * (1 / (2 * s₀ * D₀) + s₁ * β / D₀ ^ 2) *
-          (2 * K₁ * (β * d) + τ * K₂ * d) :=
-          mul_le_mul_of_nonneg_left (e2.trans (by gcongr)) hC
+          (2 * K₁ * (β * d) + τ * K₂ * d) := by
+          have h3 : |Q' - Q| ≤ 2 * K₁ * (β * d) + τ * K₂ * d := e2.trans (by gcongr)
+          gcongr
       _ = β * √α * (1 / (2 * s₀ * D₀) + s₁ * β / D₀ ^ 2) * (2 * β * K₁ + τ * K₂) * d := by ring
       _ ≤ ρ * d := mul_le_mul_of_nonneg_right hρ₂ hd0
 
 /-- **The rectangle on which the replica-symmetric map contracts.** For the root `m = tanh (β m +
-h)`, the map `hopfieldRSMap α β h` sends the rectangle `|μ - m| ≤ m / 40`, `0 ≤ t ≤ τ` into its part
-`|μ - m| < m / 40`, `0 ≤ t < τ`, and contracts there with ratio `1 - m² / 4`. The last two fields
-connect the rectangle with the neighbourhood (10.6) of Talagrand's Volume II: the overlap `Q` of
-every point of the rectangle satisfies `|Q - m²| ≤ m² / (2 β²)`, and every overlap `q` in this range
-has a positive denominator `1 - β (1 - q)` and gives a standard deviation at most `τ`. -/
-structure IsHopfieldRSContraction (α β h m τ : ℝ) : Prop where
+h)` and a coupling `b ∈ [0, β]`, the map `hopfieldRSMap α β b h` sends the rectangle
+`|μ - m| ≤ m / 40`, `0 ≤ t ≤ τ` into its part `|μ - m| < m / 40`, `0 ≤ t < τ`, and contracts there
+with ratio `1 - m² / 4`. The last two fields connect the rectangle with the neighbourhood (10.6) of
+Talagrand's Volume II: the overlap `Q` of every point of the rectangle satisfies
+`|Q - m²| ≤ m² / (2 β²)`, and every overlap `q` in this range has a positive denominator
+`1 - β (1 - q)` and gives a standard deviation at most `τ`. -/
+structure IsHopfieldRSContraction (α β b h m τ : ℝ) : Prop where
+  /-- The coupling of the patterns other than the first one is at most `β`. -/
+  coupling_mem : b ∈ Icc 0 β
   /-- The image of the rectangle stays away from the sides `|μ - m| = m / 40` and `t = τ`. -/
-  image_lt : ∀ p ∈ Icc (m - m / 40, 0) (m + m / 40, τ), |(hopfieldRSMap α β h p).1 - m| < m / 40 ∧
-    0 ≤ (hopfieldRSMap α β h p).2 ∧ (hopfieldRSMap α β h p).2 < τ
+  image_lt : ∀ p ∈ Icc (m - m / 40, 0) (m + m / 40, τ),
+    |(hopfieldRSMap α β b h p).1 - m| < m / 40 ∧
+      0 ≤ (hopfieldRSMap α β b h p).2 ∧ (hopfieldRSMap α β b h p).2 < τ
   /-- The map contracts on the rectangle. -/
   dist_le : ∀ p ∈ Icc (m - m / 40, 0) (m + m / 40, τ), ∀ p' ∈ Icc (m - m / 40, 0) (m + m / 40, τ),
-    dist (hopfieldRSMap α β h p) (hopfieldRSMap α β h p') ≤ (1 - m ^ 2 / 4) * dist p p'
+    dist (hopfieldRSMap α β b h p) (hopfieldRSMap α β b h p') ≤ (1 - m ^ 2 / 4) * dist p p'
   /-- The overlap of a point of the rectangle is close to `m²`. -/
   abs_overlap_sub_le : ∀ p ∈ Icc (m - m / 40, 0) (m + m / 40, τ),
     |∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ^ 2 ∂gaussianReal 0 1 - m ^ 2| ≤
       m ^ 2 / (2 * β ^ 2)
   /-- An overlap close to `m²` gives an admissible standard deviation. -/
   sqrt_div_lt : ∀ q, |q - m ^ 2| ≤ m ^ 2 / (2 * β ^ 2) →
-    0 < 1 - β * (1 - q) ∧ β * √(α * q) / (1 - β * (1 - q)) < τ
+    0 < 1 - β * (1 - q) ∧ b * √(α * q) / (1 - b * (1 - q)) < τ
+
+/-- The denominator `1 - b (1 - q)` is positive for an overlap `q` close to `m²`. -/
+theorem IsHopfieldRSContraction.one_sub_mul_pos {α β b h m τ q : ℝ}
+    (hC : IsHopfieldRSContraction α β b h m τ) (hq : |q - m ^ 2| ≤ m ^ 2 / (2 * β ^ 2)) :
+    0 < 1 - b * (1 - q) :=
+  (one_sub_mul_pos_and_mul_div_le hC.coupling_mem.1 hC.coupling_mem.2 (hC.sqrt_div_lt q hq).1
+    zero_le_one).1
 
 /-- The rectangle is invariant. -/
-theorem IsHopfieldRSContraction.mapsTo {α β h m τ : ℝ} (hC : IsHopfieldRSContraction α β h m τ) :
-    MapsTo (hopfieldRSMap α β h) (Icc (m - m / 40, 0) (m + m / 40, τ))
+theorem IsHopfieldRSContraction.mapsTo {α β b h m τ : ℝ}
+    (hC : IsHopfieldRSContraction α β b h m τ) :
+    MapsTo (hopfieldRSMap α β b h) (Icc (m - m / 40, 0) (m + m / 40, τ))
       (Icc (m - m / 40, 0) (m + m / 40, τ)) := fun p hp => by
   obtain ⟨h1, h2, h3⟩ := hC.image_lt p hp
   exact ⟨⟨by linarith [(abs_lt.1 h1).1], h2⟩, by linarith [(abs_lt.1 h1).2], h3.le⟩
 
 /-- `IsHopfieldRSContraction` from bounds of the Gaussian averages on the rectangle and from
 inequalities between the constants. -/
-private theorem isHopfieldRSContraction_of_bounds {α β h m τ K₀ K₁ K₂ s₀ s₁ D₀ : ℝ} (hα : 0 ≤ α)
-    (hβ : 0 ≤ β) (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) (hτ : 0 ≤ τ) (hK₁ : 0 ≤ K₁)
+private theorem isHopfieldRSContraction_of_bounds {α β b h m τ K₀ K₁ K₂ s₀ s₁ D₀ : ℝ} (hα : 0 ≤ α)
+    (hb : b ∈ Icc 0 β) (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) (hτ : 0 ≤ τ) (hK₁ : 0 ≤ K₁)
     (hK₂ : 0 ≤ K₂) (hs₀ : 0 < s₀) (hs₁ : 0 ≤ s₁) (hD₀ : 0 < D₀) (hβK : β * K₀ ≤ 1 - D₀)
     (h₀ : ∀ a ∈ Icc (β * (m - m / 40) + h) (β * (m + m / 40) + h), ∀ t ∈ Icc 0 τ,
       ∫ z, (1 - Real.tanh (t * z + a) ^ 2) ∂gaussianReal 0 1 ≤ K₀)
@@ -213,7 +256,8 @@ private theorem isHopfieldRSContraction_of_bounds {α β h m τ K₀ K₁ K₂ s
     (hself : β * K₀ * (m / 40) + 2 * τ * K₁ * τ < m / 40)
     (hsqrt : ∀ q, |q - m ^ 2| ≤ m ^ 2 / (2 * β ^ 2) →
       0 < 1 - β * (1 - q) ∧ β * √(α * q) / (1 - β * (1 - q)) < τ) :
-    IsHopfieldRSContraction α β h m τ := by
+    IsHopfieldRSContraction α β b h m τ := by
+  have hβ : 0 ≤ β := hb.1.trans hb.2
   have hbox {p : ℝ × ℝ} (hp : p ∈ Icc (m - m / 40, 0) (m + m / 40, τ)) :
       β * p.1 + h ∈ Icc (β * (m - m / 40) + h) (β * (m + m / 40) + h) ∧ p.2 ∈ Icc 0 τ :=
     ⟨⟨by linarith [mul_le_mul_of_nonneg_left hp.1.1 hβ],
@@ -223,7 +267,12 @@ private theorem isHopfieldRSContraction_of_bounds {α β h m τ K₀ K₁ K₂ s
   have hov : ∀ p ∈ Icc (m - m / 40, 0) (m + m / 40, τ),
       |∫ z, Real.tanh (p.2 * z + (β * p.1 + h)) ^ 2 ∂gaussianReal 0 1 - m ^ 2| ≤
         m ^ 2 / (2 * β ^ 2) := fun p hp => (hQ _ (hbox hp).1 _ (hbox hp).2).1
-  refine ⟨fun p hp => ?_, fun p hp p' hp' => ?_, hov, hsqrt⟩
+  have hsqrt' (q : ℝ) (hq : |q - m ^ 2| ≤ m ^ 2 / (2 * β ^ 2)) :
+      0 < 1 - b * (1 - q) ∧ b * √(α * q) / (1 - b * (1 - q)) < τ :=
+    (one_sub_mul_pos_and_mul_div_le hb.1 hb.2 (hsqrt q hq).1 (Real.sqrt_nonneg _)).imp_right
+      fun h1 => h1.trans_lt (hsqrt q hq).2
+  refine ⟨hb, fun p hp => ?_, fun p hp p' hp' => ?_, hov,
+    fun q hq => ⟨(hsqrt q hq).1, (hsqrt' q hq).2⟩⟩
   · have hμ : |p.1 - m| ≤ m / 40 := abs_le.2 ⟨by linarith [hp.1.1], by linarith [hp.2.1]⟩
     have hK₀ : 0 ≤ K₀ := (integral_nonneg fun z => sub_nonneg.2
       (abs_le.1 (Real.abs_tanh_sq_le_one _)).2).trans (h₀ _ (hbox hp).1 _ (hbox hp).2)
@@ -238,10 +287,11 @@ private theorem isHopfieldRSContraction_of_bounds {α β h m τ K₀ K₁ K₂ s
       calc K₀ * (β * |p.1 - m|) + 2 * τ * K₁ * p.2 ≤ K₀ * (β * (m / 40)) + 2 * τ * K₁ * τ := by
             gcongr; exact hp.2.2
         _ = _ := by ring
-    obtain ⟨hD, hle⟩ := hsqrt _ (hov p hp)
+    obtain ⟨hD, hle⟩ := hsqrt' _ (hov p hp)
+    have hb0 := hb.1
     rw [hopfieldRSMap_def]
     exact ⟨e2, by positivity, hle⟩
-  · exact dist_hopfieldRSMap_le hα hβ hK₁ hK₂ hs₀ hs₁ hD₀ hβK h₀ h₁ h₂
+  · exact dist_hopfieldRSMap_le hα hb.1 hb.2 hK₁ hK₂ hs₀ hs₁ hD₀ hβK h₀ h₁ h₂
       (fun a ha t ht => (hQ a ha t ht).2) hρ₁ hρ₂ hp' hp
 
 /-- At moderate temperature the overlap is within `0.105 m²` of `m²` on the rectangle. -/
@@ -313,9 +363,9 @@ private theorem sqrt_div_le_of_le_two {α β m q : ℝ} (hα : 0 ≤ α) (hβ : 
 
 /-- **The contraction at moderate temperature**, `1 < β ≤ 2` and `α ≤ m⁴ / 10⁶`, with
 `τ = m / 25`. -/
-theorem isHopfieldRSContraction_of_le_two {α β h m : ℝ} (hα : 0 ≤ α) (hβ : 1 < β)
-    (hβ₂ : β ≤ 2) (hh : 0 ≤ h) (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m)
-    (hload : α ≤ m ^ 4 / 10 ^ 6) : IsHopfieldRSContraction α β h m (m / 25) := by
+theorem isHopfieldRSContraction_of_le_two {α β b h m : ℝ} (hb : b ∈ Icc 0 β) (hα : 0 ≤ α)
+    (hβ : 1 < β) (hβ₂ : β ≤ 2) (hh : 0 ≤ h) (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m)
+    (hload : α ≤ m ^ 4 / 10 ^ 6) : IsHopfieldRSContraction α β b h m (m / 25) := by
   have hβ0 : 0 < β := by linarith
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hm2 : 0 < m ^ 2 := by positivity
@@ -326,7 +376,7 @@ theorem isHopfieldRSContraction_of_le_two {α β h m : ℝ} (hα : 0 ≤ α) (h�
   have hβK : β * (1 - m ^ 2 + 21 / 200 * m ^ 2) ≤ 1 - 9 / 20 * m ^ 2 := by linarith
   refine isHopfieldRSContraction_of_bounds (K₀ := 1 - m ^ 2 + 21 / 200 * m ^ 2)
     (K₁ := 11 / 10 * m) (K₂ := 2) (s₀ := 47 / 50 * m) (s₁ := 53 / 50 * m)
-    (D₀ := 9 / 20 * m ^ 2) hα hβ0.le hm hroot (by positivity) (by positivity) zero_le_two
+    (D₀ := 9 / 20 * m ^ 2) hα hb hm hroot (by positivity) (by positivity) zero_le_two
     (by positivity) (by positivity) (by positivity) hβK (fun a ha t ht => ?_)
     (fun a ha t ht => ?_) (fun a _ t _ => abs_integral_tanh_sq_second_deriv_gaussianReal_le_two t a)
     (fun a ha t ht => ?_) (by linarith)
@@ -533,9 +583,10 @@ private theorem rows_le_of_two_le {α β m τ w : ℝ} (hβ : 2 ≤ β) (hm : 9 
 
 /-- **The contraction at low temperature**, `β ≥ 2` and `α ≤ 1 / (10⁶ log β)`, with
 `τ = β / √(32000 log β)`. -/
-theorem isHopfieldRSContraction_of_two_le {α β h m : ℝ} (hα : 0 ≤ α) (hβ : 2 ≤ β) (hh : 0 ≤ h)
-    (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) (hload : α ≤ 1 / (10 ^ 6 * Real.log β)) :
-    IsHopfieldRSContraction α β h m (β / √(32000 * Real.log β)) := by
+theorem isHopfieldRSContraction_of_two_le {α β b h m : ℝ} (hb : b ∈ Icc 0 β) (hα : 0 ≤ α)
+    (hβ : 2 ≤ β) (hh : 0 ≤ h) (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m)
+    (hload : α ≤ 1 / (10 ^ 6 * Real.log β)) :
+    IsHopfieldRSContraction α β b h m (β / √(32000 * Real.log β)) := by
   have hβ0 : 0 < β := by linarith
   have hm9 := nine_tenths_le_of_root hβ hh hm hroot
   have hm1 : m ≤ 1 := hroot ▸ (Real.tanh_lt_one _).le
@@ -578,7 +629,7 @@ theorem isHopfieldRSContraction_of_two_le {α β h m : ℝ} (hα : 0 ≤ α) (h�
     have := h₀ (β * m + h) ⟨by linarith, by linarith⟩ 0 ⟨le_rfl, hτ⟩
     simp only [zero_mul, zero_add, hroot, integral_const, probReal_univ, one_smul] at this
     exact (mul_le_mul_of_nonneg_left this hβ0.le).trans hw
-  exact isHopfieldRSContraction_of_bounds (D₀ := 18 / 25) hα hβ0.le hm hroot hτ hw0
+  exact isHopfieldRSContraction_of_bounds (D₀ := 18 / 25) hα hb hm hroot hτ hw0
     (by positivity) (by norm_num) zero_le_one (by norm_num) (by linarith) h₀ h₁ h₂
     (fun a ha t ht => overlap_bounds_of_two_le hβ hm9 hm1 hroot hτ hτβ hw hw₄ hw0 h₀ h₁ h₂ ha ht)
     hρ₁ hρ₂ hself fun q hq => sqrt_div_le_of_two_le hα hβ
@@ -588,13 +639,14 @@ theorem isHopfieldRSContraction_of_two_le {α β h m : ℝ} (hα : 0 ≤ α) (h�
 constant `Λ` and a height `τ β m`, continuous in `m`, such that for `β > 1`, `h ≥ 0` and
 `m = tanh (β m + h) > 0` we have `√(β / Λ) m ≤ τ β m ≤ β`, and the rectangle `|μ - m| ≤ m / 40`,
 `0 ≤ t ≤ τ β m` has the properties of `IsHopfieldRSContraction` for all loads `α` in the region
-(10.1) of Talagrand's Volume II: `α ≤ m⁴ / Λ` if `β ≤ 2`, and `α ≤ 1 / (Λ log β)` if `β ≥ 2`. -/
+(10.1) of Talagrand's Volume II, `α ≤ m⁴ / Λ` if `β ≤ 2` and `α ≤ 1 / (Λ log β)` if `β ≥ 2`, and
+for all couplings `b ∈ [0, β]` of the patterns other than the first one. -/
 theorem exists_const_hopfieldRSMap_contraction :
     ∃ Λ : ℝ, 1 ≤ Λ ∧ ∃ τ : ℝ → ℝ → ℝ, (∀ β, Continuous (τ β)) ∧
       ∀ β h m : ℝ, 1 < β → 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
         √(β / Λ) * m ≤ τ β m ∧ τ β m ≤ β ∧ ∀ α : ℝ, 0 ≤ α →
           (β ≤ 2 ∧ α ≤ m ^ 4 / Λ ∨ 2 ≤ β ∧ α ≤ 1 / (Λ * Real.log β)) →
-            IsHopfieldRSContraction α β h m (τ β m) := by
+            ∀ b ∈ Icc 0 β, IsHopfieldRSContraction α β b h m (τ β m) := by
   refine ⟨10 ^ 6, by norm_num,
     fun β m => if β < 2 then m / 25 else β / √(32000 * Real.log β), fun β => ?_,
     fun β h m hβ hh hm hroot => ?_⟩
@@ -604,17 +656,17 @@ theorem exists_const_hopfieldRSMap_contraction :
   have hlog : 0 < Real.log β := Real.log_pos hβ
   rcases lt_or_ge β 2 with hβ₂ | hβ₂
   · simp only [hβ₂, ite_true]
-    refine ⟨?_, by linarith, fun α hα hadm => ?_⟩
+    refine ⟨?_, by linarith, fun α hα hadm b hb => ?_⟩
     · have : √(β / 10 ^ 6) ≤ 1 / 25 := Real.sqrt_le_iff.2 ⟨by norm_num, by linarith⟩
       linarith [mul_le_mul_of_nonneg_right this hm.le]
     · rcases hadm with h1 | h1
-      · exact isHopfieldRSContraction_of_le_two hα hβ h1.1 hh hm hroot h1.2
+      · exact isHopfieldRSContraction_of_le_two hb hα hβ h1.1 hh hm hroot h1.2
       · exact absurd h1.1 hβ₂.not_ge
   · simp only [hβ₂.not_gt, ite_false]
     have hlog2 : 0.6931 ≤ Real.log β :=
       (by linarith [Real.log_two_gt_d9] : (0.6931 : ℝ) ≤ Real.log 2).trans
         (Real.log_le_log two_pos hβ₂)
-    refine ⟨?_, ?_, fun α hα hadm => ?_⟩
+    refine ⟨?_, ?_, fun α hα hadm b hb => ?_⟩
     · have h1 : √(β / 10 ^ 6) ≤ β / √(32000 * Real.log β) := by
         refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
         rw [div_pow, Real.sq_sqrt (by positivity),
@@ -623,7 +675,7 @@ theorem exists_const_hopfieldRSMap_contraction :
         linarith [sq_nonneg β]
       exact (mul_le_of_le_one_right (Real.sqrt_nonneg _) hm1).trans h1
     · exact div_le_self hβ0.le (Real.one_le_sqrt.2 (by linarith))
-    · refine isHopfieldRSContraction_of_two_le hα hβ₂ hh hm hroot ?_
+    · refine isHopfieldRSContraction_of_two_le hb hα hβ₂ hh hm hroot ?_
       rcases hadm with h1 | h1
       · obtain rfl : β = 2 := le_antisymm h1.1 hβ₂
         refine h1.2.trans ?_

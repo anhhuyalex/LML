@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintBoundary
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.ReplicaSymmetricBounds
+import LeanMachineLearning.ForMathlib.Topology.SequentialLimitsOnCompact
 
 /-!
 # The Shcherbina--Tirozzi model: soft-to-hard stability of RS solutions (Corollary 3.3.4)
@@ -33,6 +34,8 @@ expressions `c⁻¹ mills((τ - y) / c)` and `c⁻² ((τ - y)/c) mills((τ - y)
   `shcherbinaTirozziHardFunctional α κ h τ`.
 * `SpinGlasses.exists_bound_of_shcherbinaTirozziHardFunctional_critical`: uniform a priori bounds
   `q₀, ρ₀, (ρ₀ - q₀)⁻¹ ≤ C` for hard RS critical points.
+* `SpinGlasses.isCompact_setOf_shcherbinaTirozziHardFunctional_critical`: the hard critical points
+  over a compact set of parameters form a compact set.
 * `SpinGlasses.exists_soft_rs_close_to_hard`: Talagrand, Corollary 3.3.4.
 -/
 
@@ -213,18 +216,16 @@ private theorem exists_integrable_bound_soft_ratios {u : ℕ → ℝ → ℝ} {D
       |(∫ ξ, (deriv (deriv (u n)) (σ n * z + c n * ξ) + deriv (u n) (σ n * z + c n * ξ) ^ 2) *
         Real.exp (u n (σ n * z + c n * ξ)) ∂(gaussianReal 0 1)) /
           ∫ ξ, Real.exp (u n (σ n * z + c n * ξ)) ∂(gaussianReal 0 1)| ≤ B z := by
-  obtain ⟨L, hL0, hL⟩ := exists_sq_mul_integral_deriv_mul_exp_div_le
-  refine ⟨fun z => c₁⁻¹ ^ 2 * ((c₁⁻¹ * (|τ| + s * |z|)) ^ 2 + L) + c₁⁻¹ ^ 2, ?_,
+  refine ⟨fun z => c₁⁻¹ ^ 2 * ((c₁⁻¹ * (|τ| + s * |z|)) ^ 2 + 2) + c₁⁻¹ ^ 2, ?_,
     fun n hcn hσ0 hσ z => ?_⟩
   · have h : MemLp (fun z : ℝ => c₁⁻¹ * (|τ| + s * |z|)) 2 (gaussianReal 0 1) :=
       ((memLp_const |τ|).add ((memLp_id_gaussianReal 2).abs.const_mul s)).const_mul c₁⁻¹
-    exact ((h.integrable_sq.add (integrable_const L)).const_mul _).add (integrable_const _)
+    exact ((h.integrable_sq.add (integrable_const 2)).const_mul _).add (integrable_const _)
   have hcn0 := hc₁.trans_le hcn
   have hinv := inv_anti₀ hc₁ hcn
   have hinv2 := pow_le_pow_left₀ (inv_pos.2 hcn0).le hinv 2
-  have hV := hL (u n) (hu1 n)
-    (monotone_of_deriv_nonneg (hu1 n) ((huc n).deriv_nonneg_of_forall_ge_eq (huτ n))) (hu0 n) τ
-    (huτ n) (D n) (hD n) (c n) hcn0 (σ n * z)
+  have hV := sq_mul_integral_deriv_mul_exp_div_le (hu1 n)
+    ((huc n).monotone_of_forall_ge_eq (huτ n)) (huτ n) (hD n) hcn0 (σ n * z)
   have hW := abs_W_le_sq_V_add_inv_sq (huc n) (hu0 n) (hu1 n) (hu2 n) (hD n) (hD₂ n) hcn0 (σ n * z)
   dsimp only at hW
   set V := (∫ ξ, deriv (u n) (σ n * z + c n * ξ) * Real.exp (u n (σ n * z + c n * ξ))
@@ -238,7 +239,7 @@ private theorem exists_integrable_bound_soft_ratios {u : ℕ → ℝ → ℝ} {D
     rw [div_eq_inv_mul]
     exact (mul_le_mul_of_nonneg_left h1 (inv_pos.2 hcn0).le).trans
       (mul_le_mul_of_nonneg_right hinv (by positivity))
-  have hV' : V ^ 2 ≤ c₁⁻¹ ^ 2 * ((c₁⁻¹ * (|τ| + s * |z|)) ^ 2 + L) := by
+  have hV' : V ^ 2 ≤ c₁⁻¹ ^ 2 * ((c₁⁻¹ * (|τ| + s * |z|)) ^ 2 + 2) := by
     rw [mul_div_assoc, mul_pow] at hV
     calc V ^ 2 = (c n)⁻¹ ^ 2 * (c n ^ 2 * V ^ 2) := by field_simp
       _ ≤ _ := mul_le_mul hinv2 (hV.trans (add_le_add
@@ -363,64 +364,6 @@ private theorem integral_mul_mills_le_integral_sq (τ q s : ℝ) :
     (integrable_gaussianPDFReal_div_measureReal_Ici_comp _ _).2.2 fun z =>
       sub_nonneg.1 (hasDerivAt_gaussianPDFReal_div_measureReal_Ici _ _ fun _ => rfl).2
 
-/-- **The bound on `r - r̄`:** if `q = (r + h²) s²`, where `r = α 𝔼 A(v)² / s` and
-`v = (τ - √q z) / √s`, then `r - r̄ ≤ √(α / 2) s⁻¹` for `r̄ = α 𝔼 [v A(v)] / s`. -/
-private theorem sub_le_sqrt_mul_inv_of_overlap_eq {α h τ q s : ℝ} (hα : 0 ≤ α) (hq : 0 ≤ q)
-    (hs : 0 < s) (he : q / s ^ 2 = α * (∫ z, mills ((τ - Real.sqrt q * z) / Real.sqrt s) ^ 2
-      ∂(gaussianReal 0 1)) / s + h ^ 2) :
-    α * (∫ z, mills ((τ - Real.sqrt q * z) / Real.sqrt s) ^ 2 ∂(gaussianReal 0 1)) / s -
-        α * (∫ z, (τ - Real.sqrt q * z) / Real.sqrt s *
-          mills ((τ - Real.sqrt q * z) / Real.sqrt s) ∂(gaussianReal 0 1)) / s ≤
-      Real.sqrt (α / 2) * s⁻¹ := by
-  have hc := (Real.sqrt_pos.2 hs).ne'
-  have e (z : ℝ) : (τ - Real.sqrt q * z) / Real.sqrt s =
-      τ / Real.sqrt s + -Real.sqrt q / Real.sqrt s * z := by ring
-  have hσ2 : (-Real.sqrt q / Real.sqrt s) ^ 2 = q / s := by
-    rw [div_pow, neg_sq, Real.sq_sqrt hq, Real.sq_sqrt hs.le]
-  simp only [e] at he ⊢
-  set m := τ / Real.sqrt s
-  set σ := -Real.sqrt q / Real.sqrt s
-  have hσ : σ ≤ 0 := div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (Real.sqrt_nonneg _))
-    (Real.sqrt_nonneg _)
-  have hi2 := (integrable_gaussianPDFReal_div_measureReal_Ici_comp m σ).2.2
-  have hWA := (integral_add_mul_mul_gaussianPDFReal_div_measureReal_Ici_comp m σ m σ).1
-  have hJ := integral_id_mul_gaussianPDFReal_div_measureReal_Ici_comp m σ
-  rw [integral_sub hi2 hWA] at hJ
-  have hle : ∫ z, (m + σ * z) * mills (m + σ * z) ∂(gaussianReal 0 1) ≤
-      ∫ z, mills (m + σ * z) ^ 2 ∂(gaussianReal 0 1) := integral_mono hWA hi2 fun z =>
-    sub_nonneg.1 (hasDerivAt_gaussianPDFReal_div_measureReal_Ici (m + σ * z) _ fun _ => rfl).2
-  have hCS := neg_integral_id_mul_le_sqrt (memLp_id_gaussianReal' 2 (by simp))
-    ((memLp_two_iff_integrable_sq (continuous_gaussianPDFReal_div_measureReal_Ici.comp
-      (by fun_prop : Continuous fun z => m + σ * z)).aestronglyMeasurable).2 hi2)
-    (ae_of_all _ fun z => gaussianPDFReal_div_measureReal_Ici_nonneg _)
-  rw [integral_min_zero_sq_gaussianReal, Function.comp_def] at hCS
-  have hpos : 0 < ∫ z, mills (m + σ * z) ^ 2 ∂(gaussianReal 0 1) := by
-    have h0 (z : ℝ) : 0 < mills (m + σ * z) ^ 2 := pow_pos (div_pos
-      (gaussianPDFReal_pos _ _ _ one_ne_zero) (measureReal_gaussianReal_Ici_pos _)) 2
-    rw [integral_pos_iff_support_of_nonneg (fun z => (h0 z).le) hi2]
-    exact measure_pos_of_superset (s := univ) (fun z _ => (h0 z).ne') (by simp)
-  rw [hJ] at hCS
-  generalize ∫ z, mills (m + σ * z) ^ 2 ∂(gaussianReal 0 1) = I at *
-  generalize ∫ z, (m + σ * z) * mills (m + σ * z) ∂(gaussianReal 0 1) = J at *
-  rw [← sub_div, ← mul_sub, div_eq_mul_inv]
-  refine mul_le_mul_of_nonneg_right (Real.le_sqrt_of_sq_le ?_) (inv_pos.2 hs).le
-  -- `σ² (I - J)² ≤ I / 2` and `σ² ≥ α I`
-  have h1 : σ ^ 2 * (I - J) ^ 2 ≤ 1 / 2 * I := by
-    rw [← mul_pow, ← neg_sq, ← Real.sq_sqrt (by positivity : 0 ≤ 1 / 2 * I)]
-    exact pow_le_pow_left₀ (neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg hσ (sub_nonneg.2 hle)))
-      hCS 2
-  have h2 : α * I ≤ σ ^ 2 := by
-    rw [hσ2]
-    have h3 : q / s = (α * I / s + h ^ 2) * s := by rw [← he]; field_simp
-    rw [h3, add_mul, div_mul_cancel₀ _ hs.ne']
-    exact le_add_of_nonneg_right (by positivity)
-  have h4 : α * (I - J) ^ 2 ≤ 1 / 2 := by
-    refine le_of_mul_le_mul_right ?_ hpos
-    calc _ = α * I * (I - J) ^ 2 := by ring
-      _ ≤ _ := (mul_le_mul_of_nonneg_right h2 (sq_nonneg _)).trans h1
-  rw [mul_pow, sq α, mul_assoc]
-  exact (mul_le_mul_of_nonneg_left h4 hα).trans_eq (by ring)
-
 /-- **Uniform a priori bounds for hard RS critical points:** for `0 < κ₀`, `α₀ < 2`, `τ ≥ 0`,
 there is `C` (depending only on `κ₀, κ₁, α₀, h₀, τ`) such that every hard critical point
 `0 ≤ q₀ < ρ₀` of `shcherbinaTirozziHardFunctional α κ h τ` with `0 ≤ α ≤ α₀`, `κ₀ ≤ κ ≤ κ₁`,
@@ -432,48 +375,53 @@ theorem exists_bound_of_shcherbinaTirozziHardFunctional_critical (κ₀ κ₁ α
       HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ₀) 0 (Ici 0) q₀ →
       HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ →
       q₀ ≤ C ∧ ρ₀ ≤ C ∧ (ρ₀ - q₀)⁻¹ ≤ C := by
-  set α₁ : ℝ := max α₀ 1
-  have hα₁2 : α₁ < 2 := max_lt hα₀ one_lt_two
-  have hα₁0 : 0 < α₁ := one_pos.trans_le (le_max_right _ _)
-  obtain ⟨a, δ, ha0, haα, hδ0, hδ⟩ := exists_slope_lt_inv_and_threshold hα₁0 hα₁2
-  set Q : ℝ := max ((τ / δ) ^ 2 + 1)
-    ((h₀ ^ 2 / (2 * κ₀) ^ 2 + α₁ * 2 / (2 * κ₀)) / (1 - a * α₁))
-  set C₁ : ℝ := 2 * κ₁ / (1 - Real.sqrt (α₁ / 2))
-  refine ⟨max (Q + (2 * κ₀)⁻¹) C₁, fun α κ h q₀ ρ₀ hα0 hα hκ hκ1 hh hq₀ hqρ₀ hcq hcρ => ?_⟩
-  have hαα₁ : α ≤ α₁ := hα.trans (le_max_left _ _)
-  set s : ℝ := ρ₀ - q₀
-  have hs0 : 0 < s := sub_pos.2 hqρ₀
-  obtain ⟨hqs, hs_inv⟩ := (shcherbinaTirozziHardFunctional_critical_iff hq₀ hqρ₀).1 ⟨hcq, hcρ⟩
-  have hdiff_le := sub_le_sqrt_mul_inv_of_overlap_eq hα0 hq₀ hs0 hqs
-  have hrr : α * (∫ z, (τ - Real.sqrt q₀ * z) / Real.sqrt s *
-      mills ((τ - Real.sqrt q₀ * z) / Real.sqrt s) ∂(gaussianReal 0 1)) / s ≤
-        α * (∫ z, mills ((τ - Real.sqrt q₀ * z) / Real.sqrt s) ^ 2 ∂(gaussianReal 0 1)) / s :=
-    div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
-      (integral_mul_mills_le_integral_sq τ q₀ s) hα0) hs0.le
-  set r := α * (∫ z, mills ((τ - Real.sqrt q₀ * z) / Real.sqrt s) ^ 2 ∂(gaussianReal 0 1)) / s
-  have hsκ : s ≤ (2 * κ₀)⁻¹ := by
-    rw [← inv_inv s, hs_inv]
-    exact inv_anti₀ (by positivity) (by linarith)
-  have hqQ : q₀ ≤ Q := by
-    refine q_le_of_replicaSymmetric_equation (r := r)
-      (V := fun y => (Real.sqrt s)⁻¹ * mills ((τ - y) / Real.sqrt s)) hα0 hαα₁ hα₁0 ha0.le haα hδ0
-      hδ hτ zero_le_two (Real.sqrt_pos.2 hs0) (Real.sq_sqrt hs0.le) hs0 hsκ hh hq₀
-      ((div_eq_iff (pow_ne_zero 2 hs0.ne')).1 hqs) (fun y => ?_) ?_
-    · rw [mul_inv_cancel_left₀ (Real.sqrt_pos.2 hs0).ne']
-      exact sq_gaussianPDFReal_div_measureReal_Ici_le _
-    · simp only [mul_pow, inv_pow, Real.sq_sqrt hs0.le, integral_const_mul, r]
-      ring
-  have hs_inv_le : s⁻¹ ≤ C₁ := by
-    have hsq2 : Real.sqrt (α₁ / 2) < 1 := by
-      rw [Real.sqrt_lt' one_pos, one_pow]; linarith
-    have h1 : Real.sqrt (α / 2) * s⁻¹ ≤ Real.sqrt (α₁ / 2) * s⁻¹ :=
-      mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt (by linarith)) (inv_nonneg.2 hs0.le)
-    rw [le_div_iff₀ (sub_pos.2 hsq2), mul_sub, mul_one, mul_comm s⁻¹]
-    linarith
-  have hρq : ρ₀ = q₀ + s := by dsimp only [s]; ring
-  exact ⟨hqQ.trans ((le_add_of_nonneg_right (by positivity)).trans (le_max_left _ _)),
-    hρq ▸ (add_le_add hqQ hsκ).trans (le_max_left _ _),
-    hs_inv_le.trans (le_max_right _ _)⟩
+  obtain ⟨C, hC⟩ := exists_bound_of_replicaSymmetric_equations κ₀ κ₁ α₀ h₀ τ hκ₀ hα₀ hτ
+  refine ⟨C, fun α κ h q ρ hα0 hα hκ hκ1 hh hq hqρ hcq hcρ => ?_⟩
+  have hs : 0 < ρ - q := sub_pos.2 hqρ
+  obtain ⟨hqs, hs_inv⟩ := (shcherbinaTirozziHardFunctional_critical_iff hq hqρ).1 ⟨hcq, hcρ⟩
+  rw [div_eq_iff (pow_ne_zero 2 hs.ne')] at hqs
+  have hrr := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
+    (integral_mul_mills_le_integral_sq τ q (ρ - q)) hα0) hs.le
+  set s := ρ - q
+  generalize hr : α * (∫ z, mills ((τ - Real.sqrt q * z) / Real.sqrt s) ^ 2
+    ∂(gaussianReal 0 1)) / s = r at hqs hs_inv hrr
+  generalize hrBar : α * (∫ z, (τ - Real.sqrt q * z) / Real.sqrt s *
+    mills ((τ - Real.sqrt q * z) / Real.sqrt s) ∂(gaussianReal 0 1)) / s = rBar at hs_inv hrr
+  have hs2 : ((Real.sqrt s)⁻¹) ^ 2 = s⁻¹ := by rw [inv_pow, Real.sq_sqrt hs.le]
+  have e (z : ℝ) : (τ - Real.sqrt q * z) / Real.sqrt s =
+      τ / Real.sqrt s + -Real.sqrt q / Real.sqrt s * z := by ring
+  -- `V' = W - V²` for `V y = A(v) / √s` and `W y = v A(v) / s` with `v = (τ - y) / √s`
+  let V : ℝ → ℝ := fun y => (Real.sqrt s)⁻¹ * mills ((τ - y) / Real.sqrt s)
+  let W : ℝ → ℝ := fun y => s⁻¹ * ((τ - y) / Real.sqrt s * mills ((τ - y) / Real.sqrt s))
+  replace hr : r = α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1) := by
+    simp only [← hr, V, mul_pow, hs2, integral_const_mul]
+    ring
+  replace hrBar : rBar = α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1) := by
+    simp only [← hrBar, W, integral_const_mul]
+    ring
+  have hVd (y : ℝ) : HasDerivAt V (W y - V y ^ 2) y := by
+    refine (((hasDerivAt_gaussianPDFReal_div_measureReal_Ici _ _ fun _ => rfl).1.comp y
+      (((hasDerivAt_id y).const_sub τ).div_const _)).const_mul _).congr_deriv ?_
+    simp only [V, W, mul_pow, id_eq, ← hs2]
+    ring
+  have hV2 : MemLp (fun z => V (Real.sqrt q * z)) 2 (gaussianReal 0 1) := by
+    refine ((memLp_two_iff_integrable_sq (continuous_gaussianPDFReal_div_measureReal_Ici.comp
+      (by fun_prop : Continuous fun z => (τ - Real.sqrt q * z) /
+        Real.sqrt s)).aestronglyMeasurable).2 ?_).const_mul _
+    simpa only [Function.comp_apply, e] using
+      (integrable_gaussianPDFReal_div_measureReal_Ici_comp _ _).2.2
+  have hWi : Integrable (fun z => W (Real.sqrt q * z)) (gaussianReal 0 1) := by
+    simpa only [W, e] using
+      (integral_add_mul_mul_gaussianPDFReal_div_measureReal_Ici_comp _ _ _ _).1.const_mul s⁻¹
+  have hdiff := sub_le_sqrt_div_two_mul_inv (V := V) (W := W)
+    (fun y => mul_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))
+    (gaussianPDFReal_div_measureReal_Ici_nonneg _)) hV2 hWi hVd hα0 hq hs hr hrBar
+    ((mul_le_mul_of_nonneg_right (le_add_of_nonneg_right (sq_nonneg h)) (sq_nonneg _)).trans_eq
+      hqs.symm)
+  obtain ⟨h1, h2, h3⟩ := hC α κ h q s r rBar V hα0 hα hκ hh hs hqs hs_inv hrr hr (fun y => by
+    rw [mul_inv_cancel_left₀ (Real.sqrt_pos.2 hs).ne']
+    exact sq_gaussianPDFReal_div_measureReal_Ici_le _) hdiff
+  exact ⟨h1, by rwa [add_sub_cancel] at h2, h3 hκ1⟩
 
 /-- **Closedness of the hard RS critical set:** along a converging sequence
 `(α_n, κ_n, h_n, q_n, ρ_n) → (α₀, κ₀, h₀, q₀, ρ₀)` with `0 ≤ q₀ < ρ₀`, if each `(q_n, ρ_n)` is a
@@ -508,6 +456,47 @@ theorem isCritical_shcherbinaTirozziHardFunctional_of_tendsto_hard
       (hI.add (hh_lim.pow 2)), tendsto_nhds_unique ((hgap.inv₀ hs₀).congr fun n => (h n).2)
         (((hκ_lim.const_mul 2).add hI).sub hJ)⟩
 
+/-- The pairs `0 ≤ q < ρ` with `q, ρ, (ρ - q)⁻¹ ≤ C` lie in a compact set of pairs `0 ≤ q < ρ`. -/
+theorem exists_isCompact_forall_mem_of_inv_sub_le (C : ℝ) :
+    ∃ T : Set (ℝ × ℝ), IsCompact T ∧ (∀ p ∈ T, 0 ≤ p.1 ∧ p.1 < p.2) ∧
+      ∀ q ρ : ℝ, 0 ≤ q → q < ρ → q ≤ C → ρ ≤ C → (ρ - q)⁻¹ ≤ C → (q, ρ) ∈ T := by
+  refine ⟨(Icc 0 C ×ˢ Icc 0 C) ∩ {p | 1 ≤ C * (p.2 - p.1)},
+    (isCompact_Icc.prod isCompact_Icc).inter_right
+      (isClosed_le continuous_const (by fun_prop)), fun p hp => ⟨hp.1.1.1, ?_⟩,
+    fun q ρ hq hqρ hqC hρC hC => ⟨⟨⟨hq, hqC⟩, hq.trans hqρ.le, hρC⟩, ?_⟩⟩
+  · exact sub_pos.1 (pos_of_mul_pos_right (one_pos.trans_le hp.2) (hp.1.1.1.trans hp.1.1.2))
+  · exact (inv_le_iff_one_le_mul₀ (sub_pos.2 hqρ)).1 hC
+
+/-- **The hard critical points over a compact set of parameters form a compact set.** The parameters
+`(α, κ, h)` range over `[0, α₀] × [κ₀, κ₁] × [-h₀, h₀]` with `α₀ < 2` and `κ₀ > 0`, and the points
+are the pairs `0 ≤ q < ρ` at which `shcherbinaTirozziHardFunctional α κ h τ` is critical. -/
+theorem isCompact_setOf_shcherbinaTirozziHardFunctional_critical (κ₀ κ₁ α₀ h₀ τ : ℝ)
+    (hκ₀ : 0 < κ₀) (hα₀ : α₀ < 2) (hτ : 0 ≤ τ) :
+    IsCompact {p : (ℝ × ℝ × ℝ) × (ℝ × ℝ) | p.1 ∈ Icc 0 α₀ ×ˢ (Icc κ₀ κ₁ ×ˢ Icc (-h₀) h₀) ∧
+      (0 ≤ p.2.1 ∧ p.2.1 < p.2.2) ∧
+      HasDerivWithinAt (fun q => shcherbinaTirozziHardFunctional p.1.1 p.1.2.1 p.1.2.2 τ q p.2.2)
+        0 (Ici 0) p.2.1 ∧
+      HasDerivAt (fun ρ => shcherbinaTirozziHardFunctional p.1.1 p.1.2.1 p.1.2.2 τ p.2.1 ρ)
+        0 p.2.2} := by
+  obtain ⟨C, hC⟩ := exists_bound_of_shcherbinaTirozziHardFunctional_critical κ₀ κ₁ α₀ h₀ τ
+    hκ₀ hα₀ hτ
+  obtain ⟨T, hT, hTlt, hmem⟩ := exists_isCompact_forall_mem_of_inv_sub_le C
+  have hbox : IsCompact ((Icc 0 α₀ ×ˢ (Icc κ₀ κ₁ ×ˢ Icc (-h₀) h₀)) ×ˢ T) :=
+    (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)).prod hT
+  refine hbox.of_isClosed_subset (IsSeqClosed.isClosed fun x p hx hlim => ?_) ?_
+  · have hp := hbox.isClosed.isSeqClosed (fun n => ⟨(hx n).1, ?_⟩) hlim
+    · exact ⟨hp.1, hTlt _ hp.2, isCritical_shcherbinaTirozziHardFunctional_of_tendsto_hard
+        (hTlt _ hp.2).1 (hTlt _ hp.2).2 (fun n => (hx n).2.1.1) (fun n => (hx n).2.1.2)
+        hlim.fst_nhds.fst_nhds hlim.fst_nhds.snd_nhds.fst_nhds hlim.fst_nhds.snd_nhds.snd_nhds
+        hlim.snd_nhds.fst_nhds hlim.snd_nhds.snd_nhds (fun n => (hx n).2.2.1)
+        fun n => (hx n).2.2.2⟩
+    · obtain ⟨⟨⟨a0, a1⟩, ⟨k0, k1⟩, hh⟩, ⟨h0, h1⟩, h2, h3⟩ := hx n
+      obtain ⟨b1, b2, b3⟩ := hC _ _ _ _ _ a0 a1 k0 k1 (abs_le.2 hh) h0 h1 h2 h3
+      exact hmem _ _ h0 h1 b1 b2 b3
+  · rintro p ⟨⟨⟨a0, a1⟩, ⟨k0, k1⟩, hh⟩, ⟨h0, h1⟩, h2, h3⟩
+    obtain ⟨b1, b2, b3⟩ := hC _ _ _ _ _ a0 a1 k0 k1 (abs_le.2 hh) h0 h1 h2 h3
+    exact ⟨⟨⟨a0, a1⟩, ⟨k0, k1⟩, hh⟩, hmem _ _ h0 h1 b1 b2 b3⟩
+
 /-- **Talagrand, Corollary 3.3.4:** given `0 < κ₀ ≤ κ₁`, `α₀ < 2`, `h₀ ≥ 0`, `τ ≥ 0` and `ε > 0`,
 there exists `ε' > 0` such that whenever `u ≤ 0` is smooth and concave, vanishes on `[τ, ∞)` and
 satisfies `exp (u (τ - ε')) ≤ ε'`, whenever `0 ≤ α ≤ α₀`, `κ₀ ≤ κ ≤ κ₁`, `|h| ≤ h₀`, and
@@ -529,126 +518,48 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
       HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ₀) 0 (Ici 0) q₀ →
       HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ →
       |q - q₀| ≤ ε ∧ |ρ - ρ₀| ≤ ε := by
-  by_contra hcon
-  push Not at hcon
-  -- Choose a sequence of counterexamples with `ε_n = 1 / (n + 1)`
-  have hseq : ∀ n : ℕ, ∃ (α κ h q ρ r rBar q₀ ρ₀ : ℝ) (u : ℝ → ℝ) (D D₂ : ℝ),
-      0 ≤ α ∧ α ≤ α₀ ∧ κ₀ ≤ κ ∧ κ ≤ κ₁ ∧ |h| ≤ h₀ ∧
-      ConcaveOn ℝ univ u ∧ (∀ x, τ ≤ x → u x = 0) ∧
-      Differentiable ℝ u ∧ Differentiable ℝ (deriv u) ∧
-      (∀ x, |deriv u x| ≤ D) ∧ (∀ x, |deriv (deriv u) x| ≤ D₂) ∧
-      Real.exp (u (τ - ((n : ℝ) + 1)⁻¹)) ≤ ((n : ℝ) + 1)⁻¹ ∧
-      r = shcherbinaTirozziR u α q (Real.sqrt (ρ - q)) ∧
-      rBar = shcherbinaTirozziRBar u α q (Real.sqrt (ρ - q)) ∧
-      ρ = (2 * κ + r - rBar)⁻¹ + (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 ∧
-      q = (r + h ^ 2) / (2 * κ + r - rBar) ^ 2 ∧
-      0 ≤ q₀ ∧ q₀ < ρ₀ ∧
-      HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ₀) 0 (Ici 0) q₀ ∧
-      HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q₀ ρ') 0 ρ₀ ∧
-      (ε < |q - q₀| ∨ ε < |ρ - ρ₀|) := fun n => by
-    obtain ⟨α, κ, h, q, ρ, r, rBar, q₀, ρ₀, u, D, D₂, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10,
-      h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, hbad⟩ :=
-      hcon ((n : ℝ) + 1)⁻¹ (by positivity)
-    exact ⟨α, κ, h, q, ρ, r, rBar, q₀, ρ₀, u, D, D₂, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10,
-      h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, by
-        by_contra hok; push Not at hok; linarith [hbad hok.1]⟩
-  choose α κ h q ρ r rBar q₀ ρ₀ u D D₂ hα0 hα1 hκ0 hκ1 hh huc huτ hu1 hu2 hD hD₂
-    huε hr_eq hrBar_eq hρ_eq hq_eq hq₀0 hq₀ρ₀ hcq₀ hcρ₀ hbad using hseq
-  have hu0 : ∀ n x, u n x ≤ 0 := fun n x => (huc n).le_of_forall_ge_eq (huτ n) x
-  -- Apply Proposition 3.3.3 to get uniform bounds on `(q n, ρ n, (ρ n - q n)⁻¹)`
   obtain ⟨C, hC⟩ := exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations κ₀ κ₁ α₀ h₀ τ
     hκ₀ hα₀ hτ
-  have hbd : ∀ n, 0 ≤ q n ∧ q n < ρ n ∧ q n ≤ C ∧ ρ n ≤ C ∧ (ρ n - q n)⁻¹ ≤ C := fun n => by
-    obtain ⟨a, b, c, d, e⟩ := hC (α n) (κ n) (h n) (q n) (ρ n) (r n) (rBar n) (u n) (D n) (D₂ n)
-      (hα0 n) (hα1 n) (hκ0 n) (hh n) (huc n) (huτ n) (hu1 n) (hu2 n) (hD n) (hD₂ n)
-      (hr_eq n) (hrBar_eq n) (hρ_eq n) (hq_eq n)
-    exact ⟨a, b, c, d, e (hκ1 n)⟩
-  -- Uniform bounds for the hard critical points `(q₀ n, ρ₀ n)`
-  obtain ⟨C₀, hC₀⟩ := exists_bound_of_shcherbinaTirozziHardFunctional_critical κ₀ κ₁ α₀ h₀ τ
-    hκ₀ hα₀ hτ
-  have hbd₀ : ∀ n, q₀ n ≤ C₀ ∧ ρ₀ n ≤ C₀ ∧ (ρ₀ n - q₀ n)⁻¹ ≤ C₀ := fun n =>
-    hC₀ (α n) (κ n) (h n) (q₀ n) (ρ₀ n) (hα0 n) (hα1 n) (hκ0 n) (hκ1 n) (hh n) (hq₀0 n) (hq₀ρ₀ n)
-      (hcq₀ n) (hcρ₀ n)
-  -- Extract a converging subsequence in the compact 7-tuple box
-  set K_box : Set ((ℝ × ℝ × ℝ) × ((ℝ × ℝ) × (ℝ × ℝ))) :=
-    (Icc 0 α₀ ×ˢ (Icc κ₀ κ₁ ×ˢ Icc (-h₀) h₀)) ×ˢ
-      ((Icc 0 C ×ˢ Icc 0 C) ×ˢ (Icc 0 C₀ ×ˢ Icc 0 C₀))
-  have hK_comp : IsCompact K_box :=
-    (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)).prod
-      ((isCompact_Icc.prod isCompact_Icc).prod (isCompact_Icc.prod isCompact_Icc))
-  have hmem : ∀ n, ((α n, κ n, h n), ((q n, ρ n), (q₀ n, ρ₀ n))) ∈ K_box := fun n =>
-    ⟨⟨⟨hα0 n, hα1 n⟩, ⟨hκ0 n, hκ1 n⟩, abs_le.1 (hh n)⟩,
-      ⟨⟨⟨(hbd n).1, (hbd n).2.2.1⟩, ⟨(hbd n).1.trans (hbd n).2.1.le, (hbd n).2.2.2.1⟩⟩,
-        ⟨⟨hq₀0 n, (hbd₀ n).1⟩, ⟨(hq₀0 n).trans (hq₀ρ₀ n).le, (hbd₀ n).2.1⟩⟩⟩⟩
-  obtain ⟨⟨⟨α_lim, κ_lim, h_lim⟩, ⟨⟨q_lim, ρ_lim⟩, ⟨q₀_lim, ρ₀_lim⟩⟩⟩, hlim_mem, φ, hφ_mono,
-      hφ_lim⟩ := hK_comp.tendsto_subseq hmem
-  have hα_l : Tendsto (α ∘ φ) atTop (𝓝 α_lim) :=
-    (continuous_fst.comp continuous_fst |>.tendsto _).comp hφ_lim
-  have hκ_l : Tendsto (κ ∘ φ) atTop (𝓝 κ_lim) :=
-    (continuous_fst.comp (continuous_snd.comp continuous_fst) |>.tendsto _).comp hφ_lim
-  have hh_l : Tendsto (h ∘ φ) atTop (𝓝 h_lim) :=
-    (continuous_snd.comp (continuous_snd.comp continuous_fst) |>.tendsto _).comp hφ_lim
-  have hq_l : Tendsto (q ∘ φ) atTop (𝓝 q_lim) :=
-    (continuous_fst.comp (continuous_fst.comp continuous_snd) |>.tendsto _).comp hφ_lim
-  have hρ_l : Tendsto (ρ ∘ φ) atTop (𝓝 ρ_lim) :=
-    (continuous_snd.comp (continuous_fst.comp continuous_snd) |>.tendsto _).comp hφ_lim
-  have hq₀_l : Tendsto (q₀ ∘ φ) atTop (𝓝 q₀_lim) :=
-    (continuous_fst.comp (continuous_snd.comp continuous_snd) |>.tendsto _).comp hφ_lim
-  have hρ₀_l : Tendsto (ρ₀ ∘ φ) atTop (𝓝 ρ₀_lim) :=
-    (continuous_snd.comp (continuous_snd.comp continuous_snd) |>.tendsto _).comp hφ_lim
-  -- Strict gaps `q_lim < ρ_lim` and `q₀_lim < ρ₀_lim`
-  have hC_pos : 0 < C := lt_of_lt_of_le (inv_pos.2 (sub_pos.2 (hbd 0).2.1)) (hbd 0).2.2.2.2
-  have hgap_lim : C⁻¹ ≤ ρ_lim - q_lim := by
-    refine ge_of_tendsto (hρ_l.sub hq_l) (Eventually.of_forall fun k => ?_)
-    change C⁻¹ ≤ ρ (φ k) - q (φ k)
-    have h1 := (hbd (φ k)).2.2.2.2
-    have h2 : 0 < ρ (φ k) - q (φ k) := sub_pos.2 (hbd (φ k)).2.1
-    rw [← inv_inv (ρ (φ k) - q (φ k))]
-    exact inv_anti₀ (inv_pos.2 h2) h1
-  have hqρ_lim : q_lim < ρ_lim := by linarith [inv_pos.2 hC_pos]
-  have hC₀_pos : 0 < C₀ := lt_of_lt_of_le (inv_pos.2 (sub_pos.2 (hq₀ρ₀ 0))) (hbd₀ 0).2.2
-  have hgap₀_lim : C₀⁻¹ ≤ ρ₀_lim - q₀_lim := by
-    refine ge_of_tendsto (hρ₀_l.sub hq₀_l) (Eventually.of_forall fun k => ?_)
-    change C₀⁻¹ ≤ ρ₀ (φ k) - q₀ (φ k)
-    have h1 := (hbd₀ (φ k)).2.2
-    have h2 : 0 < ρ₀ (φ k) - q₀ (φ k) := sub_pos.2 (hq₀ρ₀ (φ k))
-    rw [← inv_inv (ρ₀ (φ k) - q₀ (φ k))]
-    exact inv_anti₀ (inv_pos.2 h2) h1
-  have hqρ₀_lim : q₀_lim < ρ₀_lim := by linarith [inv_pos.2 hC₀_pos]
-  have hε_l : Tendsto (fun k => ((φ k : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun n : ℕ => ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
-      tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-    exact h1.comp hφ_mono.tendsto_atTop
-  -- Both `(q_lim, ρ_lim)` and `(q₀_lim, ρ₀_lim)` are hard critical points at
-  -- `(α_lim, κ_lim, h_lim)`
-  have hα_lim0 : 0 ≤ α_lim := hlim_mem.1.1.1
-  have hq_lim0 : 0 ≤ q_lim := hlim_mem.2.1.1.1
-  have hq₀_lim0 : 0 ≤ q₀_lim := hlim_mem.2.2.1.1
-  obtain ⟨hcq_lim, hcρ_lim⟩ := isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft
-    hqρ_lim
-    (fun k => hα0 (φ k)) (fun k => huc (φ k)) (fun k => hu0 (φ k)) (fun k => huτ (φ k))
-    (fun k => hu1 (φ k)) (fun k => hu2 (φ k)) (fun k => hD (φ k)) (fun k => hD₂ (φ k))
-    (fun k => huε (φ k)) hε_l hα_l hκ_l hh_l hq_l hρ_l
-    (fun k => hr_eq (φ k)) (fun k => hrBar_eq (φ k))
-    (fun k => hρ_eq (φ k)) (fun k => hq_eq (φ k))
-  obtain ⟨hcq₀_lim, hcρ₀_lim⟩ := isCritical_shcherbinaTirozziHardFunctional_of_tendsto_hard
-    hq₀_lim0 hqρ₀_lim (fun k => hq₀0 (φ k)) (fun k => hq₀ρ₀ (φ k))
-    hα_l hκ_l hh_l hq₀_l hρ₀_l (fun k => hcq₀ (φ k)) (fun k => hcρ₀ (φ k))
-  -- By uniqueness (Theorem 3.3.1), `q_lim = q₀_lim` and `ρ_lim = ρ₀_lim`
-  obtain ⟨hq_eq_lim, hρ_eq_lim⟩ := eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero
-    κ_lim h_lim hα_lim0 hτ hq_lim0 hqρ_lim hq₀_lim0 hqρ₀_lim
-    hcq_lim hcρ_lim hcq₀_lim hcρ₀_lim
-  -- Contradiction with `ε < |q (φ k) - q₀ (φ k)| ∨ ε < |ρ (φ k) - ρ₀ (φ k)|`
-  have hq_diff : Tendsto (fun k => |q (φ k) - q₀ (φ k)|) atTop (𝓝 0) := by
-    have h := (hq_l.sub hq₀_l).abs
-    rwa [hq_eq_lim, sub_self, abs_zero] at h
-  have hρ_diff : Tendsto (fun k => |ρ (φ k) - ρ₀ (φ k)|) atTop (𝓝 0) := by
-    have h := (hρ_l.sub hρ₀_l).abs
-    rwa [hρ_eq_lim, sub_self, abs_zero] at h
-  have hev : ∀ᶠ k in atTop, |q (φ k) - q₀ (φ k)| < ε ∧ |ρ (φ k) - ρ₀ (φ k)| < ε :=
-    (hq_diff.eventually (Iio_mem_nhds hε)).and (hρ_diff.eventually (Iio_mem_nhds hε))
-  obtain ⟨k, hk1, hk2⟩ := hev.exists
-  rcases hbad (φ k) with hb | hb <;> linarith
+  obtain ⟨T, hT, hTlt, hmem⟩ := exists_isCompact_forall_mem_of_inv_sub_le C
+  have hS := isCompact_setOf_shcherbinaTirozziHardFunctional_critical κ₀ κ₁ α₀ h₀ τ hκ₀ hα₀ hτ
+  set S := {p : (ℝ × ℝ × ℝ) × (ℝ × ℝ) | _}
+  -- `P ε' ((x, (q₀, ρ₀)), (q, ρ))`: a hard critical point and a soft solution for some `u`
+  let P : ℝ → ((ℝ × ℝ × ℝ) × (ℝ × ℝ)) × (ℝ × ℝ) → Prop := fun ε' p => p.1 ∈ S ∧
+    ∃ (r rBar : ℝ) (u : ℝ → ℝ) (D D₂ : ℝ), ConcaveOn ℝ univ u ∧ (∀ x, τ ≤ x → u x = 0) ∧
+      Differentiable ℝ u ∧ Differentiable ℝ (deriv u) ∧
+      (∀ x, |deriv u x| ≤ D) ∧ (∀ x, |deriv (deriv u) x| ≤ D₂) ∧ Real.exp (u (τ - ε')) ≤ ε' ∧
+      r = shcherbinaTirozziR u p.1.1.1 p.2.1 (Real.sqrt (p.2.2 - p.2.1)) ∧
+      rBar = shcherbinaTirozziRBar u p.1.1.1 p.2.1 (Real.sqrt (p.2.2 - p.2.1)) ∧
+      p.2.2 = (2 * p.1.1.2.1 + r - rBar)⁻¹ +
+        (r + p.1.1.2.2 ^ 2) / (2 * p.1.1.2.1 + r - rBar) ^ 2 ∧
+      p.2.1 = (r + p.1.1.2.2 ^ 2) / (2 * p.1.1.2.1 + r - rBar) ^ 2
+  have key := (hS.prod hT).eventually_forall_mem_of_tendsto (P := P) (l := 𝓝[>] (0 : ℝ))
+    (U := {p | dist p.2 p.1.2 < ε}) (isOpen_lt (by fun_prop) continuous_const) (.of_forall ?_) ?_
+  · obtain ⟨ε', hP, hε'⟩ := (key.and self_mem_nhdsWithin).exists
+    refine ⟨ε', hε', fun α κ h q ρ r rBar q₀ ρ₀ u D D₂ hα0 hα1 hκ0 hκ1 hh huc huτ hu1 hu2 hD hD₂
+      huε hr hrBar hρ hq hq₀ hqρ₀ hcq hcρ => ?_⟩
+    have h1 : dist (q, ρ) (q₀, ρ₀) < ε := hP (((α, κ, h), (q₀, ρ₀)), (q, ρ))
+      ⟨⟨⟨⟨hα0, hα1⟩, ⟨hκ0, hκ1⟩, abs_le.1 hh⟩, ⟨hq₀, hqρ₀⟩, hcq, hcρ⟩, r, rBar, u, D, D₂, huc, huτ,
+        hu1, hu2, hD, hD₂, huε, hr, hrBar, hρ, hq⟩
+    simpa only [Prod.dist_eq, Real.dist_eq, max_le_iff] using h1.le
+  · rintro ε' p ⟨hp, r, rBar, u, D, D₂, huc, huτ, hu1, hu2, hD, hD₂, -, hr, hrBar, hρ, hq⟩
+    obtain ⟨h1, h2, h3, h4, h5⟩ := hC _ _ _ _ _ r rBar u D D₂ hp.1.1.1 hp.1.1.2 hp.1.2.1.1
+      (abs_le.2 hp.1.2.2) huc huτ hu1 hu2 hD hD₂ hr hrBar hρ hq
+    exact ⟨hp, hmem _ _ h1 h2 h3 h4 (h5 hp.1.2.1.2)⟩
+  -- the limits of the soft solutions are hard critical points, which are unique
+  · intro e x a ha he hP hx
+    choose hxS r rBar u D D₂ huc huτ hu1 hu2 hD hD₂ huε hr hrBar hρ hq using hP
+    have hx' := hx.fst_nhds.fst_nhds
+    obtain ⟨h1, h2⟩ := isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft
+      (hTlt _ ha.2).2 (fun n => (hxS n).1.1.1) huc (fun n => (huc n).le_of_forall_ge_eq (huτ n))
+      huτ hu1 hu2 hD hD₂ huε (he.mono_right nhdsWithin_le_nhds) hx'.fst_nhds
+      hx'.snd_nhds.fst_nhds hx'.snd_nhds.snd_nhds hx.snd_nhds.fst_nhds hx.snd_nhds.snd_nhds
+      hr hrBar hρ hq
+    obtain ⟨h5, h6⟩ := eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero _ _
+      ha.1.1.1.1 hτ (hTlt _ ha.2).1 (hTlt _ ha.2).2 ha.1.2.1.1 ha.1.2.1.2 h1 h2 ha.1.2.2.1
+      ha.1.2.2.2
+    change dist a.2 a.1.2 < ε
+    rwa [Prod.ext h5 h6, dist_self]
 
 /-- The pair in the zero-load evaluation satisfies the critical equations. -/
 theorem shcherbinaTirozziHardFunctional_critical_zero_load {κ : ℝ} (hκ : 0 < κ) (h τ : ℝ) :

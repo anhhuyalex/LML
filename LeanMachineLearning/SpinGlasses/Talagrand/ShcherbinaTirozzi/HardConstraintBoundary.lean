@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.RSFreeEnergyEnvelope
-public import Mathlib.Analysis.Calculus.FDeriv.Extend
 
 /-!
 # The Shcherbina--Tirozzi model: the boundary `q = 0` of the replica-symmetric equations
@@ -60,30 +59,16 @@ theorem hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap (α κ h τ : �
     HasDerivWithinAt (fun r => shcherbinaTirozziHardFunctional α κ h τ r ρ)
       ((q / (ρ - q) ^ 2 - α * (∫ z, mills ((τ - Real.sqrt q * z) / Real.sqrt (ρ - q)) ^ 2
         ∂(gaussianReal 0 1)) / (ρ - q) - h ^ 2) / 2) (Ici 0) q := by
-  have hd (r : ℝ) (hr : r ∈ Ioo 0 ρ) :=
-    hasDerivAt_shcherbinaTirozziHardFunctional_overlap α κ h τ hr.1 hr.2
-  have e (r z : ℝ) : τ / Real.sqrt (ρ - r) + -Real.sqrt r / Real.sqrt (ρ - r) * z =
-      (τ - Real.sqrt r * z) / Real.sqrt (ρ - r) := by ring
-  simp only [e] at hd
-  rcases hq.eq_or_lt with rfl | hq0
-  · have hc : ContinuousOn (fun r => shcherbinaTirozziHardFunctional α κ h τ r ρ) (Iio ρ) :=
-      ContinuousOn.shcherbinaTirozziHardFunctional continuousOn_const continuousOn_const
-        continuousOn_const continuousOn_const continuousOn_id continuousOn_const fun _ hr => hr
-    have hI := ContinuousOn.integral_sq_gaussianPDFReal_div_measureReal_Ici_overlap (s := Iio ρ)
-      (τ := fun _ => τ) (ρ := fun _ => ρ) continuousOn_const continuousOn_id continuousOn_const
-      fun _ hr => hr
-    have hne : ∀ r ∈ Iio ρ, ρ - r ≠ 0 := fun r hr => (sub_pos.2 hr).ne'
-    have hgap : ContinuousOn (fun r : ℝ => ρ - r) (Iio ρ) := by fun_prop
-    have hlim := (((continuousOn_id.div (hgap.pow 2) fun r hr => pow_ne_zero 2 (hne r hr)).sub
-      (((continuousOn_const (c := α)).mul hI).div hgap hne)).sub
-        (continuousOn_const (c := h ^ 2))).div_const 2
-        |>.continuousAt (isOpen_Iio.mem_nhds hqρ)
-        |>.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-    exact hasDerivWithinAt_Ici_of_tendsto_deriv
-      (fun r hr => (hd r hr).differentiableAt.differentiableWithinAt)
-      ((hc 0 hqρ).mono fun _ hr => hr.2) (Ioo_mem_nhdsGT hqρ)
-      (hlim.congr' (eventually_of_mem (Ioo_mem_nhdsGT hqρ) fun r hr => (hd r hr).deriv.symm))
-  · exact (hd q ⟨hq0, hqρ⟩).hasDerivWithinAt
+  have h0 : ρ - q ≠ 0 := (sub_pos.2 hqρ).ne'
+  have hs : HasDerivWithinAt (fun r => ρ - r) (-1) (Ici 0) q :=
+    ((hasDerivAt_id q).const_sub ρ).hasDerivWithinAt
+  have h := ((((hasDerivWithinAt_integral_log_gaussianTail_overlap τ hq hqρ).const_mul α).add
+    ((hasDerivWithinAt_id q (Ici 0)).div (hs.const_mul 2) (mul_ne_zero two_ne_zero h0))).add
+      ((hs.log h0).div_const 2)).sub_const (κ * ρ) |>.add ((hs.const_mul (h ^ 2)).div_const 2)
+  refine h.congr_deriv ?_
+  simp only [id_eq]
+  field_simp
+  ring
 
 /-- **The right derivative of the hard replica-symmetric functional in `q` at the boundary
 `q = 0`.** -/

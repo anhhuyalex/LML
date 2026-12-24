@@ -220,6 +220,44 @@ section ParameterSigns
 variable {Ω ι κ : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   [Fintype ι] [Fintype κ]
 
+omit [Fintype κ] in
+/-- **Signs of the overlap parameters, for any random probability measure on the spins.** Let `G`
+be a function of the pattern array with probability measures on the spins as values. With `ν` the
+average over the disorder and over independent replicas under `G`, the numbers
+`r = ν(∑_{k ∈ s} m_k(σ¹) m_k(σ²))`, `ρ = ν(∑_{k ∈ s} m_k(σ)²)` and `q = ν(N⁻¹ ∑_i σ¹_i σ²_i)`
+satisfy `0 ≤ r ≤ ρ ≤ |s|` and `|q| ≤ 1`. Only measurability of the free entries is used. -/
+theorem integral_integral_overlap_parameters_le [Finite κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
+    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1) (hm : ∀ q : {p : ι × κ // p.2 ≠ k₀}, AEMeasurable (ζ q.val) P)
+    (G : (ι × κ → ℤˣ) → Measure (ι → ℤˣ)) [∀ a, IsProbabilityMeasure (G a)] (s : Finset κ) :
+    0 ≤ ∫ ω, ∫ x, ∑ k ∈ s, hopfieldMagnetization (fun i l => ζ (i, l) ω) x.1 k *
+        hopfieldMagnetization (fun i l => ζ (i, l) ω) x.2 k
+        ∂(G fun p => ζ p ω).prod (G fun p => ζ p ω) ∂P ∧
+      ∫ ω, ∫ x, ∑ k ∈ s, hopfieldMagnetization (fun i l => ζ (i, l) ω) x.1 k *
+        hopfieldMagnetization (fun i l => ζ (i, l) ω) x.2 k
+        ∂(G fun p => ζ p ω).prod (G fun p => ζ p ω) ∂P ≤
+        ∫ ω, ∫ σ, ∑ k ∈ s, hopfieldMagnetization (fun i l => ζ (i, l) ω) σ k ^ 2
+          ∂(G fun p => ζ p ω) ∂P ∧
+      ∫ ω, ∫ σ, ∑ k ∈ s, hopfieldMagnetization (fun i l => ζ (i, l) ω) σ k ^ 2
+          ∂(G fun p => ζ p ω) ∂P ≤ s.card ∧
+      |∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
+        ∂(G fun p => ζ p ω).prod (G fun p => ζ p ω) ∂P| ≤ 1 := by
+  have := Fintype.ofFinite κ
+  have hb := fun ω => integral_prod_sum_mul_nonneg_and_le (G fun p => ζ p ω) s
+    fun k σ => hopfieldMagnetization (fun l k => ζ (l, k) ω) σ k
+  refine ⟨integral_nonneg fun ω => (hb ω).1, integral_mono
+    (integrable_comp_pivot_array k₀ hpiv hm fun a => ∫ x, ∑ k ∈ s,
+      hopfieldMagnetization (fun l k => a (l, k)) x.1 k *
+        hopfieldMagnetization (fun l k => a (l, k)) x.2 k ∂(G a).prod (G a))
+    (integrable_comp_pivot_array k₀ hpiv hm fun a => ∫ σ, ∑ k ∈ s,
+      hopfieldMagnetization (fun l k => a (l, k)) σ k ^ 2 ∂G a) fun ω => (hb ω).2,
+    (le_abs_self _).trans (abs_integral_le_of_forall_abs_le _ fun ω =>
+      abs_integral_le_of_forall_abs_le _ fun σ => ?_),
+    abs_integral_le_of_forall_abs_le _ fun ω => abs_integral_le_of_forall_abs_le _ fun x =>
+      abs_inv_mul_units_dotProduct_le_one le_rfl x.1 x.2⟩
+  rw [abs_of_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+  refine (Finset.sum_le_card_nsmul _ _ 1 fun k _ => ?_).trans_eq (by simp)
+  exact (sq_le_one_iff_abs_le_one _).2 (abs_hopfieldMagnetization_apply_le_one _ σ k)
+
 /-- **Signs of the parameters of Section 4.6.** With `ν` the disorder average of the Gibbs
 average, the parameters `r = ν(∑_{k ∈ s} m_k(σ¹) m_k(σ²))`, `ρ = ν(∑_{k ∈ s} m_k(σ)²)` and
 `q = ν(N⁻¹ ∑_i σ¹_i σ²_i)` satisfy `0 ≤ r ≤ ρ` and `|q| ≤ 1`. Talagrand uses `0 ≤ r ≤ ρ`
@@ -239,28 +277,12 @@ theorem hopfieldGibbs_overlap_parameters_le (k₀ : κ) {ζ : ι × κ → Ω �
         ∫ ω, ∫ σ, ∑ k ∈ s, hopfieldMagnetization (fun i l => ζ (i, l) ω) σ k ^ 2
           ∂hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] ∂P ∧
       |hopfieldMeanOverlap[P, β, fun _ => h, ζ; (Fintype.card ι : ℝ)]| ≤ 1 := by
-  have hb := fun ω => integral_prod_sum_mul_nonneg_and_le
-    hopfieldGibbs[β, fun _ => h, fun i l => ζ (i, l) ω] s
-    fun k σ => hopfieldMagnetization (fun l k => ζ (l, k) ω) σ k
-  refine ⟨integral_nonneg fun ω => (hb ω).1, integral_mono
-    (integrable_comp_pivot_array k₀ hpiv hm fun a => ∫ x, ∑ k ∈ s,
-      hopfieldMagnetization (fun l k => a (l, k)) x.1 k *
-        hopfieldMagnetization (fun l k => a (l, k)) x.2 k ∂(((Measure.count.tilted fun σ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun l k => a (l, k)) σ)).prod
-          (Measure.count.tilted fun σ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun l k => a (l, k)) σ)))
-    (integrable_comp_pivot_array k₀ hpiv hm fun a => ∫ σ, ∑ k ∈ s,
-      hopfieldMagnetization (fun l k => a (l, k)) σ k ^ 2 ∂(Measure.count.tilted fun σ =>
-          -hopfieldHamiltonian β (fun _ => h) (fun l k => a (l, k)) σ))
-    fun ω => (hb ω).2, ?_⟩
-  have hpt : ∀ x : (ι → ℤˣ) × (ι → ℤˣ),
-      |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)| ≤ 1 := fun x =>
-    abs_inv_mul_units_dotProduct_le_one le_rfl x.1 x.2
-  refine (abs_integral_le_integral_abs).trans ?_
-  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const 1)
-    (ae_of_all _ fun ω => (abs_integral_le_integral_abs).trans ?_)).trans (by simp)
-  exact (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const 1)
-    (ae_of_all _ hpt)).trans (by simp)
+  have hprob (a : ι × κ → ℤˣ) :
+      IsProbabilityMeasure hopfieldGibbs[β, fun _ => h, fun i l => a (i, l)] :=
+    isProbabilityMeasure_tilted .of_finite
+  obtain ⟨h1, h2, -, h3⟩ := integral_integral_overlap_parameters_le k₀ hpiv hm
+    (fun a => hopfieldGibbs[β, fun _ => h, fun i l => a (i, l)]) s
+  exact ⟨h1, h2, h3⟩
 
 /-- The mean magnetization along one pattern is at most one in absolute value. -/
 theorem abs_hopfieldMeanMagnetization_le_one (ζ : ι × κ → Ω → ℤˣ) (β : ℝ) (h : ι → ℝ) (k : κ) :

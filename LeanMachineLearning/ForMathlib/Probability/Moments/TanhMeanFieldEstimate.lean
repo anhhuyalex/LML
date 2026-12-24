@@ -75,10 +75,10 @@ theorem abs_integral_sinh_div_integral_cosh_sub_tanh_le {Ω : Type*} [Measurable
   have hbd : ∀ x : ℝ, |x| ≤ R → |β * x + h| ≤ M := fun x hx =>
     (abs_add_le _ _).trans (add_le_add (by rw [abs_mul]; gcongr) le_rfl)
   have hm1 : |m| ≤ R := by
-    have := norm_integral_le_of_norm_le_const (μ := ν) (f := X) (C := R) (by simpa using hb)
-    simpa using this
+    simpa using norm_integral_le_of_norm_le_const (μ := ν) (f := X) (C := R) (by simpa using hb)
   have hint {f : ℝ → ℝ} (hf : Continuous f) : Integrable (fun ω => f (β * X ω + h)) ν :=
-    integrable_comp_of_continuous_of_ae_norm_le (f := fun x => f (β * x + h)) (by fun_prop) hXm hb
+    integrable_comp_of_ae_mem_isCompact (f := fun x => f (β * x + h)) isCompact_Icc hXm
+      (hb.mono fun _ => abs_le.1) (by fun_prop)
   have hsinh := hint Real.continuous_sinh
   have hcosh := hint Real.continuous_cosh
   have hdev : ∫ ω, |X ω - m| ∂ν ≤ √(Var[X; ν]) :=
@@ -149,7 +149,7 @@ theorem abs_integral_sinh_div_integral_cosh_sub_tanh_integral_le [IsProbabilityM
   set a := ∫ ω, Y ω ∂ν with ha
   have hD : AEStronglyMeasurable (fun ω => Y ω - a) ν := hY.sub aestronglyMeasurable_const
   have hint {f : ℝ → ℝ} (hf : Continuous f) : Integrable (fun ω => f (Y ω - a)) ν :=
-    integrable_comp_of_continuous_of_ae_norm_le hf hD hb
+    integrable_comp_of_ae_mem_isCompact isCompact_Icc hD (hb.mono fun _ => abs_le.1) hf
   have hYint {f : ℝ → ℝ} (hf : Continuous f) : Integrable (fun ω => f (Y ω)) ν := by
     simpa using hint (hf.comp (continuous_add_const a))
   have hmean : ∫ ω, (Y ω - a) ∂ν = 0 := by

@@ -7,6 +7,7 @@ module
 
 import LeanMachineLearning.ForMathlib.Analysis.Convex.HalfLine
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExponentialRate
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogVarianceFunctional
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.FreeEnergyConcentration
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintLowerBound
 import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.HardConstraintUpperBound
@@ -54,52 +55,6 @@ open scoped Real ENNReal
 namespace SpinGlasses
 
 open scoped ConstraintOverlaps
-
-/-- **Radii at which the functional without the constraints is bounded below for all overlaps** lie
-in a compact subset of `(0, ∞)`. -/
-theorem exists_forall_mem_Icc_of_neg_le {κ₀ : ℝ} (hκ₀ : 0 < κ₀) (h₀ C : ℝ) :
-    ∃ c₁ Q₁ : ℝ, 0 < c₁ ∧ c₁ ≤ Q₁ ∧ ∀ κ h ρ : ℝ, κ₀ ≤ κ → |h| ≤ h₀ → 0 < ρ →
-      (∀ q, 0 ≤ q → q < ρ →
-        -C ≤ q / (2 * (ρ - q)) + Real.log (ρ - q) / 2 - κ * ρ + h ^ 2 * (ρ - q) / 2) →
-      ρ ∈ Icc c₁ Q₁ := by
-  set θ : ℝ := min (1 / 2) (κ₀ / (1 + h₀ ^ 2)) with hθ
-  have hθ0 : 0 < θ := lt_min (by norm_num) (by positivity)
-  have hθ1 : θ ≤ 1 / 2 := min_le_left _ _
-  have hθκ : h₀ ^ 2 * θ ≤ κ₀ := by
-    have h1 := (le_div_iff₀ (by positivity)).1 (min_le_right (1 / 2) (κ₀ / (1 + h₀ ^ 2)))
-    rw [← hθ] at h1
-    linarith only [h1, hθ0]
-  set Q₁ : ℝ := max 1 (4 / κ₀ * (C + 1 / (2 * θ) + Real.log (2 / κ₀) / 2)) with hQ₁
-  have hQ0 : 0 < Q₁ := one_pos.trans_le (le_max_left _ _)
-  refine ⟨min (Real.exp (-2 * C - h₀ ^ 2 * Q₁)) Q₁, Q₁, by positivity, min_le_right _ _,
-    fun κ h ρ hκ hh hρ H => ?_⟩
-  have hsq : h ^ 2 ≤ h₀ ^ 2 := sq_le_sq' (by linarith only [neg_abs_le h, hh])
-    ((le_abs_self h).trans hh)
-  have hκρ : κ₀ * ρ ≤ κ * ρ := mul_le_mul_of_nonneg_right hκ hρ.le
-  have hup : ρ ≤ Q₁ := by
-    have h1 := H ((1 - θ) * ρ) (mul_nonneg (by linarith only [hθ1]) hρ.le)
-      (mul_lt_of_lt_one_left hρ (by linarith only [hθ0]))
-    rw [show ρ - (1 - θ) * ρ = θ * ρ by ring, Real.log_mul hθ0.ne' hρ.ne'] at h1
-    have h2 : (1 - θ) * ρ / (2 * (θ * ρ)) ≤ 1 / (2 * θ) := by
-      rw [div_le_div_iff₀ (by positivity) (by positivity)]
-      linarith only [mul_nonneg (mul_nonneg hθ0.le hθ0.le) hρ.le]
-    have h3 : Real.log θ ≤ 0 := Real.log_nonpos hθ0.le (by linarith only [hθ1])
-    have h4 : h ^ 2 * (θ * ρ) ≤ κ₀ * ρ := by
-      rw [← mul_assoc]
-      exact mul_le_mul_of_nonneg_right ((mul_le_mul_of_nonneg_right hsq hθ0.le).trans hθκ) hρ.le
-    have h5 := Real.log_le_sub_one_of_pos (by positivity : 0 < κ₀ / 2 * ρ)
-    rw [Real.log_mul (by positivity) hρ.ne', ← inv_div, Real.log_inv] at h5
-    refine le_trans ?_ (le_max_right _ _)
-    rw [div_mul_eq_mul_div, le_div_iff₀ hκ₀]
-    rw [inv_div] at h5
-    linarith only [h1, h2, h3, h4, h5, hκρ]
-  refine ⟨(min_le_left _ _).trans ?_, hup⟩
-  have h1 := H 0 le_rfl hρ
-  rw [sub_zero, zero_div] at h1
-  rw [← Real.le_log_iff_exp_le hρ]
-  have h2 := mul_le_mul hsq hup hρ.le (sq_nonneg h₀)
-  have h3 : 0 ≤ κ₀ * ρ := by positivity
-  linarith only [h1, h2, h3, hκρ]
 
 /-- **A lower bound for the gap `ρ - q` at the near minimizers.** Let the load be at most `a < 1`
 and let the radius lie in `[c₁, Q₁]`, `c₁ > 0`. There is `v₀ > 0`, which depends only on
@@ -338,16 +293,15 @@ theorem exists_hardConstraint_minimax {κ₀ κ₁ h₀ a L ε : ℝ} (hκ₀ : 
   obtain ⟨D, hD⟩ := hpen (min δ₁ δ₂) (lt_min hδ₁ hδ₂) (min_le_left _ _)
   obtain ⟨K, hK, hprob⟩ := hprob D
   obtain ⟨K₀, Q, N₁, hK₀, hQ, hN₁, hsoft⟩ := exists_free_energy_minimax_bounds κ₀ κ₁ h₀ D a hκ₀ ha
-  obtain ⟨N₂, hN₂⟩ := exists_nat_ge ((K₀ / η) ^ 2)
+  obtain ⟨N₂, hN₂⟩ := Filter.eventually_atTop.1 (((Real.tendsto_sqrt_atTop.comp
+    tendsto_natCast_atTop_atTop).const_div_atTop K₀).eventually_le_const hη)
   refine ⟨c₁, Q₁, K, max N₁ N₂, hc₁, hcQ, hK,
     fun N M κ h τ ν hN hκ hκ' hh hM hτ hν => ?_⟩
   have hNp : 0 < N := hN₁.trans_le ((le_max_left _ _).trans hN)
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hNp
   choose u hu hum hut hsteep hge using fun k => hD (τ k) (hτ k)
   obtain ⟨hfin, hνa, hνi, hνT⟩ := isFiniteMeasure_and_bounds_inv_smul_sum_dirac hNp hM hτ hν
-  have hK₀η : K₀ / √N ≤ η := by
-    rw [div_le_iff₀ (Real.sqrt_pos.2 hN0), ← div_le_iff₀' hη]
-    exact Real.le_sqrt_of_sq_le (hN₂.trans (by exact_mod_cast (le_max_right _ _).trans hN))
+  have hK₀η : K₀ / √N ≤ η := hN₂ N ((le_max_right _ _).trans hN)
   obtain ⟨⟨ρ, hρ, -, hU⟩, hL⟩ := hsoft N M κ h u ((le_max_left _ _).trans hN) hκ hκ' hh hM hu _ rfl
   set F := (N : ℝ)⁻¹ * ∫ d : Dis[N, M], Real.log (∫ σ, Real.exp
       (-shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)) ∂law[N, M] -

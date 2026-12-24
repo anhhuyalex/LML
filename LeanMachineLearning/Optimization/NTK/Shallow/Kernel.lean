@@ -210,17 +210,6 @@ theorem shallowEmpiricalNTK_dataset_posSemidef
   rw [h_eq]
   exact mul_transpose_posSemidef _
 
-/-- The empirical NTK is positive semidefinite: for any finite set of points
-and coefficients `(αᵢ, xᵢ)`, `∑ᵢⱼ αᵢαⱼ kₘ(xᵢ, xⱼ) ≥ 0`.
-This follows from being the Gram matrix of the gradient features. -/
-lemma shallowEmpiricalNTK_posSemidef
-    (σ' : ℝ → ℝ) (W₀ : Fin m → Fin d → ℝ)
-    {n : ℕ} (α : Fin n → ℝ) (pts : Fin n → Fin d → ℝ) :
-    0 ≤ ∑ i : Fin n, ∑ j : Fin n,
-      α i * α j * shallowEmpiricalNTK σ' W₀ (pts i) (pts j) :=
-  (shallowEmpiricalNTK_dataset_posSemidef σ' (fun _ => 1) W₀ pts
-    (fun _ => one_pow 2)).sum_mul_mul_nonneg α
-
 /-! ### Limiting NTK (Definition 4.6) -/
 
 /-- **Definition 4.6** (Limiting neural tangent kernel).

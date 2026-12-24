@@ -107,32 +107,24 @@ theorem exists_shcherbinaTirozziHardFunctional_critical {α κ h τ : ℝ} (hα0
   -- Uniform bounds independent of `n` from Proposition 3.3.3
   obtain ⟨C, hC⟩ := exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations
     κ κ α |h| τ hκ hα2 hτ
-  have hbd : ∀ n, q n ≤ C ∧ ρ n ≤ C ∧ (ρ n - q n)⁻¹ ≤ C := fun n => by
+  obtain ⟨T, hT, hTlt, hTmem⟩ := exists_isCompact_forall_mem_of_inv_sub_le C
+  have hmem : ∀ n, (q n, ρ n) ∈ T := fun n => by
     obtain ⟨_, _, hqC, hρC, hgapC⟩ := hC α κ h (q n) (ρ n) (r n) (rBar n) (u n)
       (D₀ n * (1 + |τ|)) (D₀ n * (1 + |τ|)) hα0 le_rfl le_rfl le_rfl (huc n)
       (huτ n) (hu1 n) (hu2 n) (hD1 n) (hD2 n) rfl rfl (hρ_eq n) (hq_eq n)
-    exact ⟨hqC, hρC, hgapC le_rfl⟩
-  -- Extract a converging subsequence of `(q n, ρ n)` in `[0, C] × [0, C]`
-  have hK_comp : IsCompact (Icc (0 : ℝ) C ×ˢ Icc (0 : ℝ) C) := isCompact_Icc.prod isCompact_Icc
-  have hmem : ∀ n, (q n, ρ n) ∈ Icc (0 : ℝ) C ×ˢ Icc (0 : ℝ) C := fun n =>
-    ⟨⟨hq0 n, (hbd n).1⟩, ⟨(hq0 n).trans (hqρ n).le, (hbd n).2.1⟩⟩
-  obtain ⟨⟨q₀, ρ₀⟩, hlim_mem, φ, hφ_mono, hφ_lim⟩ := hK_comp.tendsto_subseq hmem
-  have hq_l : Tendsto (q ∘ φ) atTop (𝓝 q₀) := (continuous_fst.tendsto _).comp hφ_lim
-  have hρ_l : Tendsto (ρ ∘ φ) atTop (𝓝 ρ₀) := (continuous_snd.tendsto _).comp hφ_lim
-  have hC_pos : 0 < C := lt_of_lt_of_le (inv_pos.2 (sub_pos.2 (hqρ 0))) (hbd 0).2.2
-  have hgap : C⁻¹ ≤ ρ₀ - q₀ :=
-    ge_of_tendsto' (hρ_l.sub hq_l) fun k =>
-      inv_le_of_inv_le₀ (sub_pos.2 (hqρ (φ k))) (hbd (φ k)).2.2
-  have hqρ₀ : q₀ < ρ₀ := by linarith [inv_pos.2 hC_pos]
+    exact hTmem _ _ (hq0 n) (hqρ n) hqC hρC (hgapC le_rfl)
+  -- Extract a converging subsequence of `(q n, ρ n)`
+  obtain ⟨p, hp, φ, hφ_mono, hφ_lim⟩ := hT.tendsto_subseq hmem
   have hε_l : Tendsto (fun k => ((φ k : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
     simpa only [one_div, Function.comp_def] using
       (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp hφ_mono.tendsto_atTop
   obtain ⟨hcq, hcρ⟩ := isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft
-    hqρ₀ (fun _ => hα0) (fun k => huc (φ k)) (fun k => hu0 (φ k)) (fun k => huτ (φ k))
+    (hTlt p hp).2 (fun _ => hα0) (fun k => huc (φ k)) (fun k => hu0 (φ k)) (fun k => huτ (φ k))
     (fun k => hu1 (φ k)) (fun k => hu2 (φ k)) (fun k => hD1 (φ k)) (fun k => hD2 (φ k))
-    (fun k => huε (φ k)) hε_l tendsto_const_nhds tendsto_const_nhds tendsto_const_nhds hq_l hρ_l
+    (fun k => huε (φ k)) hε_l tendsto_const_nhds tendsto_const_nhds tendsto_const_nhds
+    hφ_lim.fst_nhds hφ_lim.snd_nhds
     (fun _ => rfl) (fun _ => rfl) (fun k => hρ_eq (φ k)) (fun k => hq_eq (φ k))
-  exact ⟨q₀, ρ₀, hlim_mem.1.1, hqρ₀, hcq, hcρ⟩
+  exact ⟨p.1, p.2, (hTlt p hp).1, (hTlt p hp).2, hcq, hcρ⟩
 
 /-- **Talagrand, Theorem 3.3.1 (full existence and uniqueness):** for `0 ≤ α < 2`, `κ > 0`,
 `τ ≥ 0`, and `h : ℝ`, there exists a unique `(q₀, ρ₀)` with `0 ≤ q₀ < ρ₀` at which
@@ -196,52 +188,20 @@ theorem uniform_close_shcherbinaTirozziHardFunctional_critical
       HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α₂ κ₂' h₂ τ q' ρ₂) 0 (Ici 0) q₂ →
       HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α₂ κ₂' h₂ τ q₂ ρ') 0 ρ₂ →
       |q₁ - q₂| ≤ ε ∧ |ρ₁ - ρ₂| ≤ ε := by
-  obtain ⟨C₀, hC₀⟩ := exists_bound_of_shcherbinaTirozziHardFunctional_critical
-    κ₀ κ₁ α₀ h₀ τ hκ₀ hα₀ hτ
-  set C := max C₀ 1
-  have hC : 0 < C := one_pos.trans_le (le_max_right _ _)
-  let box : Set ((ℝ × ℝ × ℝ) × (ℝ × ℝ)) :=
-    (Icc 0 α₀ ×ˢ (Icc κ₀ κ₁ ×ˢ Icc (-h₀) h₀)) ×ˢ (Icc 0 C ×ˢ Icc 0 C)
-  let S : Set ((ℝ × ℝ × ℝ) × (ℝ × ℝ)) := {p | p ∈ box ∧ C⁻¹ ≤ p.2.2 - p.2.1 ∧
-    HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional p.1.1 p.1.2.1 p.1.2.2 τ q' p.2.2)
-      0 (Ici 0) p.2.1 ∧
-    HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional p.1.1 p.1.2.1 p.1.2.2 τ p.2.1 ρ')
-      0 p.2.2}
-  have hbox : IsCompact box :=
-    (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)).prod
-      (isCompact_Icc.prod isCompact_Icc)
-  have hgap_lt : ∀ p ∈ S, p.2.1 < p.2.2 := fun p hp => by
-    linarith [hp.2.1, inv_pos.2 hC]
-  have hS : IsCompact S := by
-    refine hbox.of_isClosed_subset (IsSeqClosed.isClosed fun x p hx hlim => ?_) fun _ hp => hp.1
-    have hp : p ∈ box := hbox.isClosed.isSeqClosed (fun n => (hx n).1) hlim
-    have hgap : C⁻¹ ≤ p.2.2 - p.2.1 :=
-      ge_of_tendsto' (hlim.snd_nhds.snd_nhds.sub hlim.snd_nhds.fst_nhds) fun n => (hx n).2.1
-    obtain ⟨hq, hρ⟩ := isCritical_shcherbinaTirozziHardFunctional_of_tendsto_hard
-      hp.2.1.1 (by linarith [inv_pos.2 hC]) (fun n => (hx n).1.2.1.1)
-      (fun n => hgap_lt _ (hx n)) hlim.fst_nhds.fst_nhds hlim.fst_nhds.snd_nhds.fst_nhds
-      hlim.fst_nhds.snd_nhds.snd_nhds hlim.snd_nhds.fst_nhds hlim.snd_nhds.snd_nhds
-      (fun n => (hx n).2.2.1) (fun n => (hx n).2.2.2)
-    exact ⟨hp, hgap, hq, hρ⟩
-  have huniq : ∀ a ∈ S, ∀ b ∈ S, a.1 = b.1 → a.2 = b.2 := by
-    rintro ⟨x, a⟩ ha ⟨y, b⟩ hb (rfl : x = y)
-    obtain ⟨hq, hρ⟩ := eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero
-      x.2.1 x.2.2 ha.1.1.1.1 hτ ha.1.2.1.1 (hgap_lt _ ha) hb.1.2.1.1 (hgap_lt _ hb)
-      ha.2.2.1 ha.2.2.2 hb.2.2.1 hb.2.2.2
-    exact Prod.ext hq hρ
-  obtain ⟨δ, hδ, huc⟩ := hS.exists_forall_dist_snd_le_of_dist_fst_le huniq hε
+  obtain ⟨δ, hδ, huc⟩ := (isCompact_setOf_shcherbinaTirozziHardFunctional_critical κ₀ κ₁ α₀ h₀ τ
+    hκ₀ hα₀ hτ).exists_forall_dist_snd_le_of_dist_fst_le (fun a ha b hb hab => by
+      obtain ⟨x, a⟩ := a
+      obtain ⟨y, b⟩ := b
+      obtain rfl : x = y := hab
+      obtain ⟨hq, hρ⟩ := eq_of_hasDerivWithinAt_shcherbinaTirozziHardFunctional_zero
+        x.2.1 x.2.2 ha.1.1.1 hτ ha.2.1.1 ha.2.1.2 hb.2.1.1 hb.2.1.2
+        ha.2.2.1 ha.2.2.2 hb.2.2.1 hb.2.2.2
+      exact Prod.ext hq hρ) hε
   refine ⟨δ, hδ, fun α₁ α₂ κ₁' κ₂' h₁ h₂ q₁ ρ₁ q₂ ρ₂ ha10 ha11 ha20 ha21 hk10 hk11 hk20 hk21
     hh1 hh2 hdα hdκ hdh hq1 hqρ1 hcq1 hcρ1 hq2 hqρ2 hcq2 hcρ2 => ?_⟩
-  have mem : ∀ α κ h q ρ : ℝ, 0 ≤ α → α ≤ α₀ → κ₀ ≤ κ → κ ≤ κ₁ → |h| ≤ h₀ → 0 ≤ q → q < ρ →
-      HasDerivWithinAt (fun q' => shcherbinaTirozziHardFunctional α κ h τ q' ρ) 0 (Ici 0) q →
-      HasDerivAt (fun ρ' => shcherbinaTirozziHardFunctional α κ h τ q ρ') 0 ρ →
-      ((α, κ, h), (q, ρ)) ∈ S := fun α κ h q ρ a0 a1 k0 k1 hh q0 qρ cq cρ => by
-    obtain ⟨hqC, hρC, hgC⟩ := hC₀ α κ h q ρ a0 a1 k0 k1 hh q0 qρ cq cρ
-    refine ⟨⟨⟨⟨a0, a1⟩, ⟨k0, k1⟩, abs_le.1 hh⟩, ⟨q0, hqC.trans (le_max_left _ _)⟩,
-      q0.trans qρ.le, hρC.trans (le_max_left _ _)⟩, ?_, cq, cρ⟩
-    exact inv_le_of_inv_le₀ (sub_pos.2 qρ) (hgC.trans (le_max_left _ _))
-  have h := huc _ (mem α₁ κ₁' h₁ q₁ ρ₁ ha10 ha11 hk10 hk11 hh1 hq1 hqρ1 hcq1 hcρ1)
-    _ (mem α₂ κ₂' h₂ q₂ ρ₂ ha20 ha21 hk20 hk21 hh2 hq2 hqρ2 hcq2 hcρ2)
+  have h := huc ((α₁, κ₁', h₁), (q₁, ρ₁))
+    ⟨⟨⟨ha10, ha11⟩, ⟨hk10, hk11⟩, abs_le.1 hh1⟩, ⟨hq1, hqρ1⟩, hcq1, hcρ1⟩ ((α₂, κ₂', h₂), (q₂, ρ₂))
+    ⟨⟨⟨ha20, ha21⟩, ⟨hk20, hk21⟩, abs_le.1 hh2⟩, ⟨hq2, hqρ2⟩, hcq2, hcρ2⟩
     (by simp only [Prod.dist_eq, Real.dist_eq]; exact max_le hdα (max_le hdκ hdh))
   simpa only [Prod.dist_eq, Real.dist_eq, max_le_iff] using h
 

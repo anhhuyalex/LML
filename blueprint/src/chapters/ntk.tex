@@ -341,13 +341,14 @@ This factorization implies that $k_m$ is symmetric and positive semidefinite:
 \end{lemma}
 
 \begin{lemma}[Empirical NTK is positive semidefinite]\label{lem:ntk:empiricalNTKPSD}
-  \lean{NTK.shallowEmpiricalNTK_posSemidef}
+  \lean{NTK.shallowEmpiricalNTK_dataset_posSemidef}
   \leanok
 \litsource{Telgarsky, Section~4.3, consequence of the feature form of $k_m$ after Remark~4.12; Li, the sentence after (2.40)}
 For any finite set of points $x_1, \ldots, x_n \in \mathbb{R}^d$ and coefficients $\alpha_1, \ldots, \alpha_n \in \mathbb{R}$,
 \[
   \sum_{i=1}^n \sum_{j=1}^n \alpha_i \alpha_j k_m(x_i, x_j) \ge 0.
 \]
+The Lean statement says that the matrix $(k_m(x_i,x_j))_{i,j}$ is positive semidefinite; the sum is its quadratic form.
 \end{lemma}
 
 \begin{definition}[Empirical NTK]\label{def:ntk:shallowEmpiricalNTK}
@@ -448,28 +449,31 @@ To prove universality on this domain, we map the problem to a solid ball in $\ma
 \begin{lemma}[Reduced domain bijection]\label{lem:ntk:reducedDomain}
   \uses{def:ntk:domain, def:ntk:shallowLimitingNTK}
   \lean{NTK.ntkDomain_subset_sphere, NTK.isCompact_ntkDomain, NTK.reducedReluFormula_eq_shallowLimitingNTK}
+  \leanok
 \litsource{Telgarsky, proof of Theorem~4.1, the set $U$ and the function $f(z)$}
-The NTK domain $\mathcal{X}$ is a compact subset of the sphere. By dropping the $d$-th coordinate (which is fixed to $1/\sqrt{2}$), $\mathcal{X}$ is in bijection with the reduced domain $U = \{u \in \mathbb{R}^{d-1} : \|u\|^2 = 1/2\}$, a sphere. The ReLU NTK on $\mathcal{X}$ equals the dot-product kernel $\tilde{k}(u, u') = \tilde{f}(u^\top u')$ on $U$, where
+The NTK domain $\mathcal{X}$ is a compact subset of the sphere. For $x,x'\in\mathcal X$ let $u,u'\in\mathbb R^{d-1}$ be the vectors without the $d$-th coordinate, which is fixed to $1/\sqrt2$. The ReLU NTK satisfies $k(x,x')=\tilde f(u^\top u')$, where
 \[
   \tilde{f}(z) = \frac{z + 1/2}{2} - \frac{(z+1/2)\,\arccos(z+1/2)}{2\pi}.
 \]
+The map $x\mapsto u$ is a bijection from $\mathcal X$ to the sphere $U=\{u\in\mathbb R^{d-1}:\|u\|^2=1/2\}$; this elementary fact is not a separate Lean statement.
 \end{lemma}
 
 \begin{proof}
   \uses{def:ntk:domain, def:ntk:shallowLimitingNTK, prop:ntk:reluNTK}
-\textbf{(The Lean statements of compactness and of the kernel formula are present, but their proofs are \texttt{sorry}; the lemma therefore carries no \texttt{\textbackslash leanok}.)}
+  \leanok
 $\mathcal X$ is closed (it is cut out by the continuous equations $\|x\|^2=1$ and $x_d=1/\sqrt2$) and bounded, hence compact. Every $x\in\mathcal X$ has the form $x=(u,1/\sqrt2)$ with $\|u\|^2=1/2$, and for $x,x'\in\mathcal X$ one has $x^\top x'=u^\top u'+\tfrac12=z+\tfrac12$ with $z=u^\top u'$. By Proposition~\ref{prop:ntk:reluNTK}, $k(x,x')=\frac{(x^\top x')(\pi-\arccos(x^\top x'))}{2\pi}=\frac{z+1/2}2-\frac{(z+1/2)\arccos(z+1/2)}{2\pi}=\tilde f(z)$.
 \end{proof}
 
 \begin{lemma}[Strictly positive Maclaurin coefficients]\label{lem:ntk:reducedKernelCoeff}
   \lean{NTK.reducedKernelCoeff_pos}
+  \leanok
 \litsource{Telgarsky, proof of Theorem~4.1, the Maclaurin series of $f$ (``it can be checked'')}
-All Maclaurin series coefficients of $\tilde{f}(z)$ are strictly positive.
+All Maclaurin series coefficients of $\tilde{f}(z)$ are strictly positive, that is, $\tilde f^{(n)}(0)/n!>0$ for every $n\ge0$.
 \end{lemma}
 
 \begin{proof}
-\textbf{(Not formalized for the true coefficients: the current Lean statement uses a closed-form placeholder, $c_0=\frac18$ and $c_n=\frac1{2\pi}\binom{2n}{n}\big/\bigl(4^n(2n+1)(n!)^2\bigr)$ for $n\ge1$, which does not equal the Maclaurin coefficient of $\tilde f$; for instance $\tilde f(0)=\frac14-\frac12\cdot\frac{\pi/3}{2\pi}=\frac16\ne\frac18$. Its positivity lemma is moreover \texttt{sorry}. This proof carries no \texttt{\textbackslash leanok}.)}
-Since $\pi-\arccos t=\frac\pi2+\arcsin t$, we have $\tilde f(z)=g(z+\tfrac12)$ with $g(t)=\frac t4+\frac{t\arcsin t}{2\pi}$. The function $\arcsin$ has a Maclaurin series with nonnegative coefficients and is analytic on $|t|<1$, so $\arcsin^{(k)}(t)>0$ for all $k\ge0$ and $t\in(0,1)$. By the Leibniz rule, $(t\arcsin t)^{(n)}=t\arcsin^{(n)}(t)+n\arcsin^{(n-1)}(t)>0$ for $n\ge1$ and $t\in(0,1)$; hence $g^{(n)}(\tfrac12)>0$ for every $n\ge0$. The Maclaurin coefficients of $\tilde f$ at $z=0$ are $g^{(n)}(\tfrac12)/n!>0$.
+  \leanok
+Since $\pi-\arccos t=\frac\pi2+\arcsin t$, we have $\tilde f(z)=g(z+\tfrac12)$ with $g(t)=\frac t4+\frac{t\arcsin t}{2\pi}$. The function $\arcsin$ has a Maclaurin series with nonnegative coefficients and is analytic on $|t|<1$, so $\arcsin^{(k)}(t)>0$ for all $k\ge0$ and $t\in(0,1)$. By the Leibniz rule, $(t\arcsin t)^{(n)}=t\arcsin^{(n)}(t)+n\arcsin^{(n-1)}(t)>0$ for $n\ge1$ and $t\in(0,1)$; hence $g^{(n)}(\tfrac12)>0$ for every $n\ge0$. (In Lean the two facts on derivatives are \texttt{Real.iteratedDeriv\_arcsin\_pos} and \texttt{Real.iteratedDeriv\_mul\_arcsin\_pos}.) The Maclaurin coefficients of $\tilde f$ at $z=0$ are $g^{(n)}(\tfrac12)/n!>0$.
 \end{proof}
 
 \begin{definition}[NTK RKHS predictor class]\label{def:ntk:rkhs}
@@ -511,22 +515,33 @@ Because all Maclaurin coefficients of $\tilde{f}$ are strictly positive (Lemma~\
 approximator over $\mathcal{X}$.
 \end{proof}
 
-Finally, by combining the universal approximation of the RKHS class with the ReLU linearization bound, we show that wide neural networks themselves can approximate any continuous function on the NTK domain near initialization.
+Finally, we show that wide networks near their initialization approximate every function of $\mathcal H$. Together with Theorem~\ref{thm:ntk:universal} this gives the approximation of every continuous function on the NTK domain.
 
 \begin{theorem}[Network approximation near initialization]\label{thm:ntk:networkApprox}
-  \uses{def:ntk:rkhs, lem:ntk:reluLinearization}
-  \lean{NTK.rkhs_approx_by_network}
+  \uses{def:ntk:rkhs, def:ntk:shallowLimitingNTK, def:ntk:shallowNetwork, def:ntk:gaussianInit}
+  \lean{NTK.rkhs_approx_by_network, NTK.eventually_exists_network_near_init_sum_ntk, NTK.eventually_exists_network_near_init}
+  \leanok
 \litsource{Telgarsky, the paragraph after the proof of Theorem~4.1, where the step is described and left as homework}
-For every RKHS function $h \in \mathcal{H}$, target accuracy $\epsilon > 0$, and failure probability $\delta \in (0, 1)$, there exists a large enough width $m$, a radius $B \ge 0$, and an outer layer $a \in \mathbb{R}^m$ with $|a_j| \le 1$ such that with probability at least $1-\delta$ over Gaussian initialization $W_0$, there exists an inner weight matrix $W$ with $\|W-W_0\|_{\mathrm{F}} \le B$ satisfying:
+For every $h \in \mathcal{H}$, $\epsilon > 0$ and $\delta > 0$ there is a radius $B \ge 0$ such that for all sufficiently large widths $m$ there is an outer layer $a \in \mathbb{R}^m$ with $|a_j| \le 1$ and the following property. With probability at least $1-\delta$ over the Gaussian initialization $W_0$ there is an inner weight matrix $W$ with $\|W-W_0\|_{\mathrm{F}} \le B$ and
 \[
   \sup_{x \in \mathcal{X}} |f(x; W) - h(x)| \le \epsilon.
 \]
+The radius $B$ does not depend on $m$. The same holds for $h=\sum_k\alpha_kk(\cdot,x_k)$ with arbitrary points $x_k\in\mathbb R^d$ and with the supremum over the whole unit sphere (\texttt{NTK.eventually\_exists\_network\_near\_init\_sum\_ntk}).
 \end{theorem}
 
 \begin{proof}
-  \uses{def:ntk:rkhs, lem:ntk:reluLinearization}
-\textbf{(Not formalized. The Lean statement is a different one and is false, see Remark~\ref{rem:ntk:networkApprox-lean}.)}
-The argument combines two facts. First, by the ReLU linearization bound (Lemma~\ref{lem:ntk:reluLinearization}), with high probability the network $f(x;W)$ differs uniformly in $x$ from its linearization $f_0(x;W)$ by $O(m^{-1/6})$ on the ball $\|W-W_0\|_F\le B$. Second, for the ReLU the linearization is the pairing $f_0(x;W)=\langle\nabla_Wf(x;W_0),W\rangle_F$, which can be tuned through the choice of $W$ to reproduce a given finite kernel combination $h=\sum_i\alpha_ik(\cdot,x_i)\in\mathcal H$ up to $\epsilon$, because $\langle\nabla_Wf(x;W_0),\nabla_Wf(x_i;W_0)\rangle_F=k_m(x,x_i)\to k(x,x_i)$ (Lemma~\ref{lem:ntk:ntkConverges}). Taking $m$ large makes both errors at most $\epsilon$.
+  \uses{def:ntk:rkhs, def:ntk:shallowLimitingNTK}
+  \leanok
+Let $h=\sum_k\alpha_kk(\cdot,x_k)$ and $v(w)=\sum_k\alpha_k\mathbf 1[w^\top x_k\ge0]\,x_k$. Then $h(x)=\mathbb E_w\bigl[\mathbf 1[w^\top x\ge0]\,v(w)^\top x\bigr]$ and $\|v\|\le V:=\sum_k|\alpha_k|\|x_k\|$. Take $a_j=\kappa s_j$ with signs $s_j$ and a small constant $\kappa\in(0,1]$, and
+\[
+  w_j=w_{0,j}+\frac{v(w_{0,j})}{\kappa s_j\sqrt m}.
+\]
+Then $\|W-W_0\|_{\mathrm F}\le V/\kappa$, which does not depend on $m$.
+\begin{enumerate}
+  \item The network at initialization is $\kappa m^{-1/2}\sum_js_j\sigma(w_{0,j}^\top x)$. For random signs, the contraction inequality bounds the expectation of its supremum over the unit ball by a constant times $\kappa$, so some choice of the signs has this bound. By Markov's inequality the supremum is small with high probability if $\kappa$ is small.
+  \item For $\|x\|\le1$, $f(x;W)-f(x;W_0)$ differs from $\frac1m\sum_j\mathbf 1[w_{0,j}^\top x\ge0]\,v(w_{0,j})^\top x$ by at most $V$ times the fraction of the $j$ with $|w_{0,j}^\top x|\le V/(\kappa\sqrt m)$, because $\sigma$ is linear on each side of $0$.
+  \item At the points of a finite $\eta$-net of the sphere, the average in (2) is close to its expectation, and the fractions of the $j$ with $|w_{0,j}^\top y|\le\eta(1+\|w_{0,j}\|)$ are close to their probabilities, by Chebyshev's inequality. Let $y$ be a net point with $\|x-y\|\le\eta$, and let $m$ be so large that $V/(\kappa\sqrt m)\le\eta$. The average changes between $x$ and $y$ by at most $V\eta$ plus $V$ times the fraction at $y$, its expectation by at most $V\eta$ plus $V$ times the probability at $y$, and the fraction in (2) is at most the fraction at $y$. The probability of $|w^\top y|\le\eta(1+\|w\|)$ tends to $0$ with $\eta$, uniformly in the unit vector $y$.
+\end{enumerate}
 \end{proof}
 
 \begin{remark}[Two misprints in the source]\label{rem:ntk:source-misprints}
@@ -541,6 +556,6 @@ The argument combines two facts. First, by the ReLU linearization bound (Lemma~\
   The statements in this chapter have the corrected forms.
 \end{remark}
 
-\begin{remark}[The Lean statement is stronger and false]\label{rem:ntk:networkApprox-lean}
-The Lean statement \texttt{NTK.rkhs\_approx\_by\_network} asks for the approximation for almost every $W_0$, with one radius $B$. The failure probability $\delta$ occurs in its hypotheses only. This is false for $d\ge2$. The argument is on paper. Let $x_0\in\mathcal X$, $h=4k(\cdot,x_0)$ and $\epsilon=1$, so $h(x_0)=2$. Suppose that $m$, $a$ and $B$ are as in the statement. If $m=0$ or $a=0$, the network is zero, and the error at $x_0$ is $2$. Otherwise let $a_j\ne0$. For every $T>0$ the event that $w_j\cdot x_0>T$ and $w_i\cdot x_0<0$ for $i\ne j$ has positive probability, where $w_i$ are the rows of $W_0$. On it $|f(x_0;W_0)|\ge m^{-1/2}|a_j|T$. Since $|a_i|\le1$ and $\|x_0\|=1$, $|f(x_0;W)-f(x_0;W_0)|\le\|W-W_0\|_F\le B$. For $m^{-1/2}|a_j|T>B+3$ no admissible $W$ has an error of at most $1$ at $x_0$. The repair is to state the bound on an event of probability at least $1-\delta$, as in the theorem above.
+\begin{remark}[The probability $1-\delta$ cannot be replaced by almost every $W_0$]\label{rem:ntk:networkApprox-lean}
+An earlier Lean version of Theorem~\ref{thm:ntk:networkApprox} asked for the approximation for almost every $W_0$, with one radius $B$. This is false for $d\ge2$. Let $x_0\in\mathcal X$, $h=4k(\cdot,x_0)$ and $\epsilon=1$, so $h(x_0)=2$, and fix $m$, $B$ and $a$ with $|a_i|\le1$. If $m=0$ or $a=0$, the network is zero, and the error at $x_0$ is $2$. Otherwise let $a_j\ne0$. For every $T>0$ the event that $w_{0,j}^\top x_0>T$ and $w_{0,i}^\top x_0<0$ for $i\ne j$ has positive probability. On it $|f(x_0;W_0)|\ge m^{-1/2}|a_j|T$. Since $|a_i|\le1$ and $\|x_0\|=1$, $|f(x_0;W)-f(x_0;W_0)|\le\|W-W_0\|_{\mathrm F}\le B$. For $m^{-1/2}|a_j|T>B+3$ no admissible $W$ has an error of at most $1$ at $x_0$.
 \end{remark}

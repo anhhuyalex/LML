@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRati
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GaussianAverageRatio
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
+public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedVariance
 
 /-!
 # The Gaussian log-Laplace smoothing of a potential
@@ -30,7 +31,7 @@ nondecreasing, and its second derivative is nonpositive when `u` is concave (Tal
 * `ProbabilityTheory.integral_id_mul_exp_comp_add_gaussianReal`,
   `ProbabilityTheory.integral_sq_sub_one_mul_exp_comp_add_gaussianReal`: first- and second-order
   Gaussian integration by parts against `exp ∘ u` at `y + c ξ`.
-* `ProbabilityTheory.exists_sq_integral_id_mul_exp_comp_div_le`: Lemma 3.3.8 for the
+* `ProbabilityTheory.sq_integral_id_mul_exp_comp_div_le`: Lemma 3.3.8 for the
   smoothing, without derivatives of `u`.
 * `ProbabilityTheory.hasDerivAt_log_integral_exp_comp_add_gaussianReal`: the first two
   derivatives of the smoothing.
@@ -44,8 +45,8 @@ nondecreasing, and its second derivative is nonpositive when `u` is concave (Tal
   `ProbabilityTheory.abs_integral_mul_exp_comp_add_div_le`: measurability and bounds for the
   ratios `A / Z`, `K / Z`; `ProbabilityTheory.norm_inv_smul_integral_exp_smul_comp_add_le` is the
   bound for observables valued in a normed space.
-* `ProbabilityTheory.exists_sq_mul_integral_deriv_mul_exp_div_le`: Lemma 3.3.8 for the smoothing,
-  `(c A / Z)² ≤ (max ((τ - y) / c) 0)² + L`.
+* `ProbabilityTheory.sq_mul_integral_deriv_mul_exp_div_le`: Lemma 3.3.8 for the smoothing,
+  `(c A / Z)² ≤ (max ((τ - y) / c) 0)² + 2`.
 -/
 
 @[expose] public section
@@ -387,29 +388,24 @@ theorem integral_deriv_two_add_sq_mul_exp_div_le_sq {u : ℝ → ℝ} (hu : Conc
     rw [mul_div_cancel_right₀ _ (Real.exp_pos _).ne',
       mul_div_cancel_right₀ _ (Real.exp_pos _).ne']
     linarith
-  have haff : ∀ x : ℝ, HasDerivAt (fun x => a + c * x) c x := fun x => by
-    simpa using ((hasDerivAt_id x).const_mul c).const_add a
   set v : ℝ → ℝ := fun x => u (a + c * x) with hv
-  have hvd : Differentiable ℝ v := fun x => ((hu1 _).hasDerivAt.comp x (haff x)).differentiableAt
+  have hvd : Differentiable ℝ v := hu1.comp (by fun_prop)
   have hvc : ConcaveOn ℝ univ v := by
-    refine ⟨convex_univ, fun x _ y _ s t hs ht hst => ?_⟩
-    have h := hu.2 (mem_univ (a + c * x)) (mem_univ (a + c * y)) hs ht hst
-    have e : a + c * (s • x + t • y) = s • (a + c * x) + t • (a + c * y) := by
-      simp only [smul_eq_mul]
-      linear_combination (-a) * hst
-    simp only [hv, e]
-    exact h
+    simpa only [AffineMap.lineMap_apply, vsub_eq_sub, add_sub_cancel_left, smul_eq_mul, vadd_eq_add,
+      Function.comp_def, preimage_univ, add_comm, mul_comm] using
+      hu.comp_affineMap (AffineMap.lineMap a (a + c) : ℝ →ᵃ[ℝ] ℝ)
   have hint : ∀ {g : ℝ → ℝ}, Measurable g → ∀ {C : ℝ} {k : ℕ}, (∀ ξ, |g ξ| ≤ C * |ξ| ^ k) →
       Integrable (fun x => g x * Real.exp (v x)) (gaussianReal 0 1) := fun hg _ _ hgb =>
     integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le hu1 hD hg hgb a c
   have h0 : Integrable (fun x => Real.exp (v x)) (gaussianReal 0 1) := by
     simpa only [one_mul] using hint (g := fun _ => 1) measurable_const (C := 1) (k := 0)
       (fun _ => by simp)
-  have h1 : Integrable (fun x => x * Real.exp (v x)) (gaussianReal 0 1) :=
-    hint measurable_id (C := 1) (k := 1) fun _ => by simp
   have h2 : Integrable (fun x => x ^ 2 * Real.exp (v x)) (gaussianReal 0 1) :=
     hint (measurable_id.pow_const 2) (C := 1) (k := 2) fun _ => by simp
-  obtain ⟨x₀, -, -, hle⟩ := exists_integral_sub_sq_mul_exp_le_gaussianReal hvd hvc
+  -- the standard Gaussian tilted by the concave function `v` has variance at most `1`
+  have hvar := variance_id_tilted_gaussianReal_le_one hvd hvc
+  rw [variance_tilted_eq aestronglyMeasurable_id h0 h2] at hvar
+  simp only [id_eq] at hvar
   -- the two Gaussian integrations by parts
   have hIBP1 : ∫ x, x * Real.exp (v x) ∂(gaussianReal 0 1) =
       c * ∫ x, deriv u (a + c * x) * Real.exp (v x) ∂(gaussianReal 0 1) :=
@@ -418,37 +414,17 @@ theorem integral_deriv_two_add_sq_mul_exp_div_le_sq {u : ℝ → ℝ} (hu : Conc
       (∫ x, Real.exp (v x) ∂(gaussianReal 0 1)) +
         c ^ 2 * ∫ x, (deriv (deriv u) (a + c * x) + deriv u (a + c * x) ^ 2) * Real.exp (v x)
           ∂(gaussianReal 0 1) := by
-    have e : ∫ x, x ^ 2 * Real.exp (v x) ∂(gaussianReal 0 1) =
-        (∫ x, Real.exp (v x) ∂(gaussianReal 0 1)) +
-          ∫ x, (x ^ 2 - 1) * Real.exp (u (a + c * x)) ∂(gaussianReal 0 1) := by
-      rw [← integral_add h0 ((h2.sub h0).congr (ae_of_all _ fun x => by
-        simp only [Pi.sub_apply, hv]
-        ring))]
-      exact integral_congr_ae (ae_of_all _ fun x => by simp only [hv]; ring)
-    rw [e, integral_sq_sub_one_mul_exp_comp_add_gaussianReal hu1 hu2 hD hD₂ a c]
+    have h := integral_sq_sub_one_mul_exp_comp_add_gaussianReal hu1 hu2 hD hD₂ a c
+    simp only [sub_mul, one_mul] at h
+    rw [integral_sub h2 h0] at h
+    linarith only [h]
   set Z := ∫ x, Real.exp (v x) ∂(gaussianReal 0 1) with hZ
   set K1 := ∫ x, deriv u (a + c * x) * Real.exp (v x) ∂(gaussianReal 0 1) with hK1d
   set K2 := ∫ x, (deriv (deriv u) (a + c * x) + deriv u (a + c * x) ^ 2) * Real.exp (v x)
     ∂(gaussianReal 0 1) with hK2d
   have hZ0 : 0 < Z := integral_exp_pos h0
-  have hexpand : ∫ x, (x - x₀) ^ 2 * Real.exp (v x) ∂(gaussianReal 0 1) =
-      (Z + c ^ 2 * K2) - 2 * x₀ * (c * K1) + x₀ ^ 2 * Z := by
-    have e : (fun x => (x - x₀) ^ 2 * Real.exp (v x)) = fun x =>
-        x ^ 2 * Real.exp (v x) - 2 * x₀ * (x * Real.exp (v x)) + x₀ ^ 2 * Real.exp (v x) := by
-      funext x; ring
-    have hi : Integrable (fun x => x ^ 2 * Real.exp (v x) -
-        2 * x₀ * (x * Real.exp (v x))) (gaussianReal 0 1) := h2.sub (h1.const_mul _)
-    rw [e, integral_add hi (h0.const_mul _), integral_sub h2 (h1.const_mul _),
-      integral_const_mul, integral_const_mul, hIBP2, hIBP1]
-  have hkey : c ^ 2 * (K2 * Z - K1 ^ 2) ≤ 0 := by
-    rw [hexpand] at hle
-    nlinarith [sq_nonneg (x₀ * Z - c * K1), hZ0]
-  have h3 : K2 * Z ≤ K1 ^ 2 := by
-    have hc2 : 0 < c ^ 2 := by positivity
-    have := nonpos_of_mul_nonpos_right hkey hc2
-    linarith
-  rw [div_pow, div_le_div_iff₀ hZ0 (pow_pos hZ0 2)]
-  nlinarith [mul_le_mul_of_nonneg_right h3 hZ0.le]
+  rw [hIBP2, hIBP1, add_div, div_self hZ0.ne', mul_div_assoc, mul_div_assoc, mul_pow] at hvar
+  exact le_of_mul_le_mul_left (by linarith only [hvar]) (by positivity : 0 < c ^ 2)
 
 /-- **The averaged form of `r̄ ≤ r`** (Talagrand, Lemma 3.2.3): for concave `u` with bounded
 first two derivatives and any measurable shift `a` on a finite measure space,
@@ -473,35 +449,29 @@ theorem integral_deriv_two_add_sq_div_le_integral_sq_div {Ω : Type*} [Measurabl
   exact integral_mono (hKm.integrable le_rfl) hAm.integrable_sq fun ω =>
     integral_deriv_two_add_sq_mul_exp_div_le_sq hu hu1 hu2 hD hD₂ (a ω) c
 
-/-- **Talagrand, Lemma 3.3.8, Eq. (3.138):** there is a universal `L` with
-`(𝔼 [ξ e^{u}] / 𝔼 e^{u})² ≤ (max ((τ - y) / c) 0)² + L` at `y + c ξ`, for every nondecreasing
-`u ≤ 0` vanishing on `[τ, ∞)`. No derivative of `u` is involved; a concave `u` with these two
-properties is nondecreasing (`ConcaveOn.monotone_of_forall_ge_eq`). -/
-theorem exists_sq_integral_id_mul_exp_comp_div_le :
-    ∃ L : ℝ, 0 ≤ L ∧ ∀ u : ℝ → ℝ, Monotone u → (∀ x, u x ≤ 0) →
-      ∀ τ : ℝ, (∀ x, τ ≤ x → u x = 0) → ∀ c : ℝ, 0 < c → ∀ y : ℝ,
-        ((∫ ξ, ξ * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
-            ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) ^ 2 ≤
-          max ((τ - y) / c) 0 ^ 2 + L := by
-  obtain ⟨L, hL0, hL⟩ := exists_sq_integral_id_mul_exp_div_le
-  refine ⟨L, hL0, fun u hmono hu0 τ hτ c hc y => ?_⟩
-  exact hL (fun ξ => u (y + c * ξ)) ((τ - y) / c)
+/-- **Talagrand, Lemma 3.3.8, Eq. (3.138):** `(𝔼 [ξ e^{u}] / 𝔼 e^{u})² ≤ (max ((τ - y) / c) 0)² + 2`
+at `y + c ξ`, for every nondecreasing `u` vanishing on `[τ, ∞)`. No derivative of `u` is involved;
+a concave `u` that vanishes on `[τ, ∞)` is nondecreasing (`ConcaveOn.monotone_of_forall_ge_eq`). -/
+theorem sq_integral_id_mul_exp_comp_div_le {u : ℝ → ℝ} (hmono : Monotone u) {τ : ℝ}
+    (hτ : ∀ x, τ ≤ x → u x = 0) {c : ℝ} (hc : 0 < c) (y : ℝ) :
+    ((∫ ξ, ξ * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
+        ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) ^ 2 ≤
+      max ((τ - y) / c) 0 ^ 2 + 2 :=
+  sq_integral_id_mul_exp_div_le (v := fun ξ => u (y + c * ξ))
     (fun x x' hx => hmono (add_le_add le_rfl (mul_le_mul_of_nonneg_left hx hc.le)))
-    (fun ξ => hu0 _) (fun ξ hξ => hτ _ (by rw [div_le_iff₀ hc] at hξ; linarith))
+    fun ξ hξ => hτ _ (by rw [div_le_iff₀ hc] at hξ; linarith)
 
-/-- **Lemma 3.3.8 for the smoothing:** there is a universal `L` with
-`(c A y / Z y)² ≤ (max ((τ - y) / c) 0)² + L` for every nondecreasing `u ≤ 0` vanishing on
-`[τ, ∞)`, where `Z = 𝔼 e^{u}` and `A = 𝔼 u' e^{u}` at `y + c ξ`. -/
-theorem exists_sq_mul_integral_deriv_mul_exp_div_le :
-    ∃ L : ℝ, 0 ≤ L ∧ ∀ u : ℝ → ℝ, Differentiable ℝ u → Monotone u → (∀ x, u x ≤ 0) →
-      ∀ τ : ℝ, (∀ x, τ ≤ x → u x = 0) → ∀ D : ℝ, (∀ x, |deriv u x| ≤ D) → ∀ c : ℝ, 0 < c →
-      ∀ y : ℝ,
-        (c * (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
-            ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) ^ 2 ≤
-          max ((τ - y) / c) 0 ^ 2 + L := by
-  obtain ⟨L, hL0, hL⟩ := exists_sq_integral_id_mul_exp_comp_div_le
-  refine ⟨L, hL0, fun u hu hmono hu0 τ hτ D hD c hc y => ?_⟩
-  simpa only [integral_id_mul_exp_comp_add_gaussianReal hu hD y c] using hL u hmono hu0 τ hτ c hc y
+/-- **Lemma 3.3.8 for the smoothing:** `(c A y / Z y)² ≤ (max ((τ - y) / c) 0)² + 2` for every
+nondecreasing `u` vanishing on `[τ, ∞)` with a bounded derivative, where `Z = 𝔼 e^{u}` and
+`A = 𝔼 u' e^{u}` at `y + c ξ`. -/
+theorem sq_mul_integral_deriv_mul_exp_div_le {u : ℝ → ℝ} (hu : Differentiable ℝ u)
+    (hmono : Monotone u) {τ : ℝ} (hτ : ∀ x, τ ≤ x → u x = 0) {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
+    {c : ℝ} (hc : 0 < c) (y : ℝ) :
+    (c * (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) /
+        ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) ^ 2 ≤
+      max ((τ - y) / c) 0 ^ 2 + 2 := by
+  simpa only [integral_id_mul_exp_comp_add_gaussianReal hu hD y c] using
+    sq_integral_id_mul_exp_comp_div_le hmono hτ hc y
 
 /-- The log of the smoothed Boltzmann weight of a nonpositive potential is nonpositive.
 Bounds on the first two derivatives of the original potential control its first two derivatives.

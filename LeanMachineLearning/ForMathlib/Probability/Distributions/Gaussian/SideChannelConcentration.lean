@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilte
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMomentBound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.OverlapSideChannel
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ConvexDerivativeVariance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -29,7 +30,9 @@ concentration of `L` into that of `Q`.
 
 ## Main results
 
-* `ProbabilityTheory.intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le`.
+* `ProbabilityTheory.intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le`: the base
+  observations may have random features, which are known to the observer.
+* `ProbabilityTheory.intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le`: fixed features.
 
 ## References
 
@@ -491,31 +494,6 @@ private theorem memLp_convexLogZDeriv (hw : ∀ k, Measurable (w k)) (hv : ∀ j
   rw [Pi.sub_apply, convexLogZDeriv]
   ring
 
-private theorem measurable_sideLogZ (hw : ∀ k, Measurable (w k)) (hv : ∀ j, Measurable (v j))
-    (t : ℝ) : Measurable fun p : α × (K ⊕ ι → ℝ) =>
-      Real.log (∫ x, Real.exp (sideEnergy b w v t p x) ∂ν) := by
-  simp_rw [← separableLogZ_eq]
-  refine measurable_separableLogZ (fun k => ?_) _
-  rcases k with k | j
-  exacts [hw k, hv j]
-
-private theorem memLp_sideLogZ (hw : ∀ k, Measurable (w k)) (hv : ∀ j, Measurable (v j))
-    (hwb : ∀ k x, |w k x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (t : ℝ) :
-    MemLp (fun p : α × (K ⊕ ι → ℝ) => Real.log (∫ x, Real.exp (sideEnergy b w v t p x) ∂ν)) 2
-      (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)) := by
-  simp_rw [← separableLogZ_eq]
-  refine memLp_separableLogZ ν (fun k => ?_) (B := B) (fun k x => ?_) _
-  · rcases k with k | j
-    exacts [hw k, hv j]
-  · rcases k with k | j
-    exacts [hwb k x, hvb j x]
-
-private theorem memLp_convexLogZ (hw : ∀ k, Measurable (w k)) (hv : ∀ j, Measurable (v j))
-    (hwb : ∀ k x, |w k x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) (t : ℝ) :
-    MemLp (convexLogZ ν b w v B t) 2 (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)) :=
-  (memLp_sideLogZ (ν := ν) (b := b) hw hv hwb hvb t).sub
-    ((memLp_sideNoise (ν := ν)).const_mul (B * √t))
-
 /-! ### The size of the side noise -/
 
 omit [MeasurableSpace α] [Fintype K] in
@@ -545,127 +523,204 @@ private theorem variance_sideNoise_le :
   refine (variance_sum_abs_eval_pi_gaussianReal_le _).trans_eq ?_
   rw [Finset.card_map, Finset.card_univ]
 
-/-! ### The estimates averaged over the signal-to-noise ratio -/
+/-! ### Random features
 
-private theorem intervalIntegrable_integral_sideVar (hw : ∀ k, Measurable (w k))
-    (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hvb : ∀ j x, |v j x| ≤ B) {s : ℝ} (hs : 0 < s) :
-    IntervalIntegrable (fun t => ∫ p, sideVar ν b w v t p
-      ∂(ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) volume s (2 * s) := by
-  set P := ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1) with hP
-  refine intervalIntegrable_of_measurable_of_abs_le
-    (measurable_sideVar_joint hw hv).stronglyMeasurable.integral_prod_right'.measurable
-    (by linarith : s ≤ 2 * s)
-    (M := ∫ p, driftBound B s p ^ 2 ∂P) fun t ht => ?_
-  rw [← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le (memLp_driftBound (ν := ν) B s).integrable_sq
-    (ae_of_all _ fun p => ?_)
-  have h := sideVar_nonneg_and_le (ν := ν) (b := b) hw hv hB hvb t p
-  rw [Real.norm_eq_abs, abs_of_nonneg h.1]
-  have h0 : 0 ≤ driftBound B t p := Finset.sum_nonneg fun j _ => by positivity
-  exact h.2.trans (pow_le_pow_left₀ h0 (driftBound_le_of_le hB hs ht.1.le p) 2)
+The features `w k` now depend on a further random variable `ω` of law `P₀`, the quenched disorder.
+The estimates are averaged over `ω`, the signal and the noise. -/
 
-private theorem intervalIntegrable_integral_sq_sub (hw : ∀ k, Measurable (w k))
-    (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hvb : ∀ j x, |v j x| ≤ B) {s : ℝ} (hs : 0 < s) :
-    let P := ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)
-    IntervalIntegrable (fun t => ∫ p, (convexLogZDeriv ν b w v B t p -
-      ∫ q, convexLogZDeriv ν b w v B t q ∂P) ^ 2 ∂P) volume s (2 * s) := by
-  intro P
-  have hg : Measurable fun q : ℝ × (α × (K ⊕ ι → ℝ)) => convexLogZDeriv ν b w v B q.1 q.2 := by
-    have hZ : Measurable (sideNoise (α := α) (K := K) (ι := ι)) :=
-      Finset.measurable_sum _ fun j _ =>
-        continuous_abs.measurable.comp ((measurable_pi_apply _).comp measurable_snd)
-    exact (measurable_sideMean_joint hw hv).sub (((hZ.comp measurable_snd).const_mul B).div
-      (measurable_fst.sqrt.const_mul 2))
-  have hG : Measurable fun t => ∫ q, convexLogZDeriv ν b w v B t q ∂P :=
-    hg.stronglyMeasurable.integral_prod_right'.measurable
-  set Z := fun p : α × (K ⊕ ι → ℝ) => driftBound B s p + B / (2 * √s) * sideNoise p with hZ
-  have hZ2 : MemLp Z 2 P :=
-    (memLp_driftBound (ν := ν) B s).add ((memLp_sideNoise (ν := ν)).const_mul _)
-  refine intervalIntegrable_of_measurable_of_abs_le ((hg.sub (hG.comp measurable_fst)).pow_const
-    2).stronglyMeasurable.integral_prod_right'.measurable
-    (by linarith : s ≤ 2 * s) (M := ∫ p, Z p ^ 2 ∂P)
-    fun t ht => ?_
-  have hgt := memLp_convexLogZDeriv (ν := ν) (b := b) (B := B) hw hv hB hvb t
-  simp only [Pi.sub_apply, Function.comp_apply]
-  rw [abs_of_nonneg (integral_nonneg fun _ => sq_nonneg _),
-    ← variance_eq_integral hgt.aestronglyMeasurable.aemeasurable]
-  refine (variance_le_expectation_sq hgt.aestronglyMeasurable).trans
-    (integral_mono hgt.integrable_sq hZ2.integrable_sq fun p => ?_)
+section Disorder
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P₀ : Measure Ω} [IsProbabilityMeasure P₀]
+  {W : K → Ω → α → ℝ}
+
+private theorem measurable_sideEnergy_disorder (hW : ∀ k, Measurable (Function.uncurry (W k)))
+    (hv : ∀ j, Measurable (v j)) :
+    Measurable fun q : (ℝ × Ω × α × (K ⊕ ι → ℝ)) × α =>
+      sideEnergy b (fun k => W k q.1.2.1) v q.1.1 q.1.2.2 q.2 := by
+  have h := measurable_sideEnergy_joint (α := Ω × α) (b := b)
+    (w := fun k => Function.uncurry (W k)) (v := fun j y => v j y.2) hW
+    fun j => (hv j).comp measurable_snd
+  have hm : Measurable fun q : (ℝ × Ω × α × (K ⊕ ι → ℝ)) × α =>
+      ((q.1.1, ((q.1.2.1, q.1.2.2.1), q.1.2.2.2)), (q.1.2.1, q.2)) := by fun_prop
+  simpa only [Function.comp_def, sideEnergy, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+    Function.uncurry_apply_pair] using h.comp hm
+
+omit [Fintype K] in
+private theorem measurable_sideDrift_disorder (hv : ∀ j, Measurable (v j)) :
+    Measurable fun q : (ℝ × Ω × α × (K ⊕ ι → ℝ)) × α => sideDrift v q.1.1 q.1.2.2 q.2 := by
+  have hm : Measurable fun q : (ℝ × Ω × α × (K ⊕ ι → ℝ)) × α =>
+      ((q.1.1, q.1.2.2), q.2) := by fun_prop
+  exact (measurable_sideDrift_joint (K := K) hv).comp hm
+
+omit [IsProbabilityMeasure ν] in
+private theorem measurable_sideMean_disorder (hW : ∀ k, Measurable (Function.uncurry (W k)))
+    (hv : ∀ j, Measurable (v j)) :
+    Measurable fun q : ℝ × Ω × α × (K ⊕ ι → ℝ) =>
+      sideMean ν b (fun k => W k q.2.1) v q.1 q.2.2 :=
+  measurable_integral_tilted_dep (measurable_sideEnergy_disorder hW hv)
+    (measurable_sideDrift_disorder hv)
+
+omit [IsProbabilityMeasure ν] in
+private theorem measurable_sideVar_disorder (hW : ∀ k, Measurable (Function.uncurry (W k)))
+    (hv : ∀ j, Measurable (v j)) :
+    Measurable fun q : ℝ × Ω × α × (K ⊕ ι → ℝ) =>
+      sideVar ν b (fun k => W k q.2.1) v q.1 q.2.2 :=
+  (measurable_integral_tilted_dep (measurable_sideEnergy_disorder hW hv)
+    ((measurable_sideDrift_disorder hv).mul (measurable_sideDrift_disorder hv))).sub
+    ((measurable_sideMean_disorder hW hv).mul (measurable_sideMean_disorder hW hv))
+
+omit [IsProbabilityMeasure ν] in
+private theorem measurable_convexLogZDeriv_disorder
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) :
+    Measurable fun q : ℝ × Ω × α × (K ⊕ ι → ℝ) =>
+      convexLogZDeriv ν b (fun k => W k q.2.1) v B q.1 q.2.2 := by
+  have hZ : Measurable fun q : ℝ × Ω × α × (K ⊕ ι → ℝ) => sideNoise q.2.2 :=
+    Finset.measurable_sum _ fun j _ => continuous_abs.measurable.comp (by fun_prop)
+  exact (measurable_sideMean_disorder hW hv).sub ((hZ.const_mul B).div
+    (measurable_fst.sqrt.const_mul 2))
+
+/-- A bound of the derivative of the convex function, uniform in `t ≥ s` and in the features. -/
+private theorem abs_convexLogZDeriv_le (hw : ∀ k, Measurable (w k))
+    (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hvb : ∀ j x, |v j x| ≤ B) {s t : ℝ} (hs : 0 < s)
+    (hst : s ≤ t) (p : α × (K ⊕ ι → ℝ)) :
+    |convexLogZDeriv ν b w v B t p| ≤ driftBound B s p + B / (2 * √s) * sideNoise p := by
   have h1 : |sideMean ν b w v t p| ≤ driftBound B s p :=
     (abs_integral_sideTilt_le hw hv t p (abs_sideDrift_le hB hvb t p)).trans
-      (driftBound_le_of_le hB hs ht.1.le p)
+      (driftBound_le_of_le hB hs hst p)
   have hn : 0 ≤ sideNoise p := Finset.sum_nonneg fun _ _ => abs_nonneg _
   have h2 : |B * sideNoise p / (2 * √t)| ≤ B / (2 * √s) * sideNoise p := by
     have hsr := Real.sqrt_pos.2 hs
     rw [abs_of_nonneg (div_nonneg (mul_nonneg hB hn) (by positivity)), div_mul_eq_mul_div]
     exact div_le_div_of_nonneg_left (mul_nonneg hB hn) (by positivity)
-      (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ht.1.le) zero_le_two)
-  refine sq_le_sq' ?_ ?_
-  all_goals
-    have h := (abs_le.1 ((abs_sub _ _).trans (add_le_add h1 h2) :
-      |convexLogZDeriv ν b w v B t p| ≤ Z p))
-  exacts [h.1, h.2]
+      (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hst) zero_le_two)
+  exact (abs_sub _ _).trans (add_le_add h1 h2)
 
-/-- **Thermal fluctuations.** The posterior variance of the drift, averaged over `[s, 2 s]` and over
-the signal and the noise, is at most the increment of the derivative of the mean. -/
-private theorem intervalIntegral_integral_sideVar_le (hw : ∀ k, Measurable (w k))
-    (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hwb : ∀ k x, |w k x| ≤ B)
+private theorem memLp_convexLogZDeriv_bound (s : ℝ) :
+    MemLp (fun q : Ω × α × (K ⊕ ι → ℝ) =>
+      driftBound B s q.2 + B / (2 * √s) * sideNoise q.2) 2
+      (P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) :=
+  ((memLp_driftBound (ν := ν) B s).add ((memLp_sideNoise (ν := ν)).const_mul _)).comp_snd P₀
+
+private theorem memLp_convexLogZDeriv_disorder (hW : ∀ k, Measurable (Function.uncurry (W k)))
+    (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hvb : ∀ j x, |v j x| ≤ B) {t : ℝ} (ht : 0 < t) :
+    MemLp (fun q : Ω × α × (K ⊕ ι → ℝ) => convexLogZDeriv ν b (fun k => W k q.1) v B t q.2) 2
+      (P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) := by
+  refine (memLp_convexLogZDeriv_bound (B := B) t).of_le
+    ((measurable_convexLogZDeriv_disorder hW hv).comp measurable_prodMk_left).aestronglyMeasurable
+    (ae_of_all _ fun q => ?_)
+  rw [Real.norm_eq_abs, Real.norm_eq_abs]
+  exact (abs_convexLogZDeriv_le (fun k => (hW k).of_uncurry_left) hv hB hvb ht le_rfl q.2).trans
+    (le_abs_self _)
+
+private theorem memLp_sideLogZ_disorder (hW : ∀ k, Measurable (Function.uncurry (W k)))
+    (hv : ∀ j, Measurable (v j)) (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B)
+    (t : ℝ) :
+    MemLp (fun q : Ω × α × (K ⊕ ι → ℝ) =>
+        Real.log (∫ x, Real.exp (sideEnergy b (fun k => W k q.1) v t q.2 x) ∂ν)) 2
+      (P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) := by
+  have hm : Measurable fun q : (Ω × α × (K ⊕ ι → ℝ)) × α =>
+      sideEnergy b (fun k => W k q.1.1) v t q.1.2 q.2 :=
+    (measurable_sideEnergy_disorder hW hv).comp
+      ((measurable_const.prodMk measurable_fst).prodMk measurable_snd)
+  set A := (∑ k, |b k|) + √t
+  have hD : MemLp (fun q : Ω × α × (K ⊕ ι → ℝ) =>
+      ∑ k, ((A * B + |q.2.2 k|) * (A * B) + (A * B) ^ 2 / 2)) 2
+      (P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) := by
+    refine MemLp.comp_snd (f := fun p : α × (K ⊕ ι → ℝ) =>
+      ∑ k, ((A * B + |p.2 k|) * (A * B) + (A * B) ^ 2 / 2)) (memLp_finsetSum _ fun k _ => ?_) P₀
+    exact (((memLp_const (A * B)).add (memLp_noise (ν := ν) k)).mul_const (A * B)).add
+      (memLp_const _)
+  refine hD.of_le (hm.exp.stronglyMeasurable.integral_prod_right'.measurable.log
+    ).aestronglyMeasurable (ae_of_all _ fun q => ?_)
+  rw [Real.norm_eq_abs, Real.norm_eq_abs]
+  exact (abs_log_integral_exp_le_of_ae_abs_le (hm.comp measurable_prodMk_left).aemeasurable
+    (ae_of_all _ fun x => abs_sideEnergy_le (fun k => hWb k q.1) hvb le_rfl q.2 x)).trans
+    (le_abs_self _)
+
+/-- The log-partition function of a channel with random bounded features and a side channel is
+square integrable over the features, the signal and the noise. -/
+theorem memLp_separableLogZ_sumElim_sqrt (hW : ∀ k, Measurable (Function.uncurry (W k)))
+    (hv : ∀ j, Measurable (v j)) (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B)
+    (t : ℝ) :
+    MemLp (fun q : Ω × α × (K ⊕ ι → ℝ) =>
+        separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k q.1) v) q.2.1 q.2.2) 2
+      (P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) := by
+  simpa only [separableLogZ_eq] using memLp_sideLogZ_disorder (b := b) hW hv hWb hvb t
+
+private theorem memLp_convexLogZ_disorder (hW : ∀ k, Measurable (Function.uncurry (W k)))
+    (hv : ∀ j, Measurable (v j)) (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B)
+    (t : ℝ) :
+    MemLp (fun q : Ω × α × (K ⊕ ι → ℝ) => convexLogZ ν b (fun k => W k q.1) v B t q.2) 2
+      (P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) :=
+  (memLp_sideLogZ_disorder hW hv hWb hvb t).sub
+    (((memLp_sideNoise (ν := ν)).const_mul (B * √t)).comp_snd P₀)
+
+private theorem intervalIntegrable_integral_sideVar
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
     (hvb : ∀ j x, |v j x| ≤ B) {s : ℝ} (hs : 0 < s) :
-    ∫ t in s..2 * s, (∫ p, sideVar ν b w v t p
-        ∂(ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) ≤
-      (∫ p, convexLogZDeriv ν b w v B (2 * s) p
-        ∂(ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) -
-      ∫ p, convexLogZDeriv ν b w v B s p
-        ∂(ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)) := by
-  set P := ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1) with hP
-  have h12 : s ≤ 2 * s := by linarith
-  have hint : Integrable (Function.uncurry fun t p => sideVar ν b w v t p)
-      ((volume.restrict (Ioc s (2 * s))).prod P) := by
-    refine ((memLp_driftBound (ν := ν) B s).integrable_sq.comp_snd _).mono'
-      (measurable_sideVar_joint hw hv).aestronglyMeasurable ?_
-    have h : ∀ᵐ q ∂(volume.restrict (Ioc s (2 * s))).prod P, q.1 ∈ Ioc s (2 * s) :=
-      Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)
-    filter_upwards [h] with q hq
-    have h' := sideVar_nonneg_and_le (ν := ν) (b := b) hw hv hB hvb q.1 q.2
-    rw [Function.uncurry_apply_pair, Real.norm_eq_abs, abs_of_nonneg h'.1]
-    have h0 : 0 ≤ driftBound B q.1 q.2 := Finset.sum_nonneg fun j _ => by positivity
-    exact h'.2.trans (pow_le_pow_left₀ h0 (driftBound_le_of_le hB hs hq.1.le q.2) 2)
-  have hg' (t : ℝ) : Integrable (convexLogZDeriv ν b w v B t) P :=
-    (memLp_convexLogZDeriv (ν := ν) (b := b) hw hv hB hvb t).integrable one_le_two
-  rw [intervalIntegral.integral_of_le h12, integral_integral_swap hint, ← integral_sub (hg' _)
-    (hg' _)]
-  refine integral_mono_of_nonneg (ae_of_all _ fun p => integral_nonneg fun t =>
-    (sideVar_nonneg_and_le hw hv hB hvb t p).1) ((hg' _).sub (hg' _)) ?_
-  filter_upwards [hint.prod_left_ae] with p hp
-  have hpos {t : ℝ} (ht : t ∈ Icc s (2 * s)) : 0 < t := hs.trans_le ht.1
-  choose g'' h1 h2 using fun (t : ℝ) (ht : 0 < t) =>
-    exists_hasDerivAt_convexLogZDeriv (ν := ν) (b := b) hw hv hB hwb hvb ht p
-  rw [← intervalIntegral.integral_of_le h12]
-  refine intervalIntegral.integral_le_sub_of_hasDeriv_right_of_le
-    (g := fun t => convexLogZDeriv ν b w v B t p)
-    (g' := fun t => if ht : 0 < t then g'' t ht else 0) h12
-    (fun t ht => (h1 t (hpos ht)).continuousAt.continuousWithinAt) (fun t ht => ?_)
-    ((integrableOn_Icc_iff_integrableOn_Ioc).2 hp) fun t ht => ?_
-  · have h0 := hpos (Ioo_subset_Icc_self ht)
-    simp only [dite_eq_left h0]
-    exact (h1 t h0).hasDerivWithinAt
-  · have h0 := hpos (Ioo_subset_Icc_self ht)
-    simp only [dite_eq_left h0]
-    exact h2 t h0
+    IntervalIntegrable (fun t => ∫ q : Ω × α × (K ⊕ ι → ℝ),
+      sideVar ν b (fun k => W k q.1) v t q.2
+      ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)))) volume s (2 * s) := by
+  refine intervalIntegrable_of_measurable_of_abs_le
+    (measurable_sideVar_disorder hW hv).stronglyMeasurable.integral_prod_right'.measurable
+    (by linarith : s ≤ 2 * s) (M := ∫ q : Ω × α × (K ⊕ ι → ℝ), driftBound B s q.2 ^ 2
+      ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)))) fun t ht => ?_
+  rw [← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le ((memLp_driftBound (ν := ν) B s).comp_snd P₀).integrable_sq
+    (ae_of_all _ fun q => ?_)
+  have h := sideVar_nonneg_and_le (ν := ν) (b := b) (fun k => (hW k).of_uncurry_left (x := q.1))
+    hv hB hvb t q.2
+  rw [Real.norm_eq_abs, abs_of_nonneg h.1]
+  have h0 : 0 ≤ driftBound B t q.2 := Finset.sum_nonneg fun j _ => by positivity
+  exact h.2.trans (pow_le_pow_left₀ h0 (driftBound_le_of_le hB hs ht.1.le q.2) 2)
 
-private theorem variance_convexLogZ_le (hw : ∀ k, Measurable (w k))
-    (hv : ∀ j, Measurable (v j)) (hwb : ∀ k x, |w k x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B)
+private theorem intervalIntegrable_variance_convexLogZDeriv
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
+    (hvb : ∀ j x, |v j x| ≤ B) {s : ℝ} (hs : 0 < s) :
+    IntervalIntegrable (fun t => Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
+        convexLogZDeriv ν b (fun k => W k q.1) v B t q.2;
+      P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))]) volume s (2 * s) := by
+  set P := P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)) with hP
+  have hg := measurable_convexLogZDeriv_disorder (ν := ν) (b := b) (B := B) hW hv
+  have hG := hg.stronglyMeasurable.integral_prod_right' (ν := P) |>.measurable
+  have hm : Measurable fun t => ∫ q : Ω × α × (K ⊕ ι → ℝ),
+      (convexLogZDeriv ν b (fun k => W k q.1) v B t q.2 -
+        ∫ q' : Ω × α × (K ⊕ ι → ℝ), convexLogZDeriv ν b (fun k => W k q'.1) v B t q'.2 ∂P) ^ 2
+          ∂P :=
+    ((hg.sub (hG.comp measurable_fst)).pow_const
+      2).stronglyMeasurable.integral_prod_right'.measurable
+  have hvar (t : ℝ) := variance_eq_integral (μ := P)
+    (hg.comp (measurable_prodMk_left (x := t))).aemeasurable
+  simp only [Function.comp_def] at hvar
+  refine intervalIntegrable_of_measurable_of_abs_le (by rwa [funext hvar])
+    (by linarith : s ≤ 2 * s) (M := ∫ q : Ω × α × (K ⊕ ι → ℝ),
+      (driftBound B s q.2 + B / (2 * √s) * sideNoise q.2) ^ 2 ∂P) fun t ht => ?_
+  have hgt := memLp_convexLogZDeriv_disorder (P₀ := P₀) (ν := ν) (b := b) hW hv hB hvb
+    (hs.trans ht.1)
+  rw [abs_of_nonneg (variance_nonneg _ _)]
+  refine (variance_le_expectation_sq hgt.aestronglyMeasurable).trans
+    (integral_mono hgt.integrable_sq (memLp_convexLogZDeriv_bound s).integrable_sq fun q => ?_)
+  exact sq_le_sq.2 ((abs_convexLogZDeriv_le (fun k => (hW k).of_uncurry_left) hv hB hvb hs ht.1.le
+    q.2).trans (le_abs_self _))
+
+private theorem variance_convexLogZ_le (hW : ∀ k, Measurable (Function.uncurry (W k)))
+    (hv : ∀ j, Measurable (v j)) (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B)
     {t T V : ℝ} (ht : 0 ≤ t) (htT : t ≤ T)
-    (hV : Var[fun p => Real.log (∫ x, Real.exp (sideEnergy b w v t p x) ∂ν);
-      ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)] ≤ V) :
-    Var[convexLogZ ν b w v B t; ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)] ≤
+    (hV : Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
+        Real.log (∫ x, Real.exp (sideEnergy b (fun k => W k q.1) v t q.2 x) ∂ν);
+      P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] ≤ V) :
+    Var[fun q : Ω × α × (K ⊕ ι → ℝ) => convexLogZ ν b (fun k => W k q.1) v B t q.2;
+        P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] ≤
       2 * V + 2 * (B ^ 2 * T * Fintype.card ι) := by
-  refine (variance_fun_sub_le_two_mul (memLp_sideLogZ (ν := ν) (b := b) hw hv hwb hvb t)
-    ((memLp_sideNoise (ν := ν)).const_mul (B * √t))).trans ?_
-  rw [variance_const_mul, mul_pow, Real.sq_sqrt ht]
+  refine (variance_fun_sub_le_two_mul (memLp_sideLogZ_disorder (ν := ν) (b := b) hW hv hWb hvb t)
+    (((memLp_sideNoise (ν := ν)).const_mul (B * √t)).comp_snd P₀)).trans ?_
+  rw [variance_const_mul, mul_pow, Real.sq_sqrt ht, (measurePreserving_snd (μ := P₀)
+    ).variance_fun_comp (memLp_sideNoise (ν := ν)).aestronglyMeasurable.aemeasurable]
   have h := variance_sideNoise_le (α := α) (K := K) (ι := ι) (ν := ν)
   have hT : 0 ≤ T := ht.trans htT
   gcongr
+
+end Disorder
 
 /-- The derivative of the mean of `convexLogZ` is `O(card ι)`. -/
 private theorem abs_integral_convexLogZDeriv_le (hw : ∀ k, Measurable (w k))
@@ -834,68 +889,232 @@ private theorem quenchedPosterior_sq_sideOverlap_le [StandardBorelSpace α] [Non
   exact div_le_div_of_nonneg_left (by positivity) (by positivity)
     (mul_le_mul_of_nonneg_left hst zero_le_two)
 
+section Disorder
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P₀ : Measure Ω} [IsProbabilityMeasure P₀]
+  {W : K → Ω → α → ℝ}
+
+/-- `quenchedPosterior_sq_sideOverlap_le` averaged over random features. -/
+private theorem integral_quenchedPosterior_sq_sideOverlap_le [StandardBorelSpace α] [Nonempty α]
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
+    (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) {s t : ℝ} (hs : 0 < s)
+    (hst : s ≤ t) :
+    ∫ ω, quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k ω) v)
+        (fun p x => ((∑ j, v j p.1 * v j x) - quenchedPosterior ν (Sum.elim b fun _ => √t)
+          (Sum.elim (fun k => W k ω) v) fun p x => ∑ j, v j p.1 * v j x) ^ 2) ∂P₀ ≤
+      4 * ((∫ q : Ω × α × (K ⊕ ι → ℝ), sideVar ν b (fun k => W k q.1) v t q.2
+          ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)))) +
+        2 * Var[fun q : Ω × α × (K ⊕ ι → ℝ) => convexLogZDeriv ν b (fun k => W k q.1) v B t q.2;
+          P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] +
+        B ^ 2 * Fintype.card ι / (2 * s)) := by
+  set P := ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1) with hP
+  have ht : 0 < t := hs.trans_le hst
+  have hw (ω : Ω) (k : K) : Measurable (W k ω) := (hW k).of_uncurry_left
+  have hg := memLp_convexLogZDeriv_disorder (P₀ := P₀) (ν := ν) (b := b) hW hv hB hvb ht
+  have hT : Integrable (fun q : Ω × α × (K ⊕ ι → ℝ) => sideVar ν b (fun k => W k q.1) v t q.2)
+      (P₀.prod P) := by
+    refine ((memLp_driftBound (ν := ν) B t).comp_snd P₀).integrable_sq.mono'
+      ((measurable_sideVar_disorder hW hv).comp measurable_prodMk_left).aestronglyMeasurable
+      (ae_of_all _ fun q => ?_)
+    have h := sideVar_nonneg_and_le (ν := ν) (b := b) (hw q.1) hv hB hvb t q.2
+    rw [Real.norm_eq_abs, abs_of_nonneg h.1]
+    exact h.2
+  obtain ⟨hsec, hmean⟩ := ae_memLp_two_and_memLp_two_integral_prod_right hg
+  have hVi : Integrable (fun ω => Var[fun p =>
+      convexLogZDeriv ν b (fun k => W k ω) v B t p; P]) P₀ :=
+    (hg.integrable_sq.integral_prod_left.sub hmean.integrable_sq).congr
+      (hsec.mono fun ω hω => (variance_eq_sub hω).symm)
+  have hVle : ∫ ω, Var[fun p => convexLogZDeriv ν b (fun k => W k ω) v B t p; P] ∂P₀ ≤
+      Var[fun q : Ω × α × (K ⊕ ι → ℝ) => convexLogZDeriv ν b (fun k => W k q.1) v B t q.2;
+        P₀.prod P] := by
+    rw [variance_prod_eq hg]
+    exact le_add_of_nonneg_right (variance_nonneg _ _)
+  have hTV : Integrable (fun ω => (∫ p, sideVar ν b (fun k => W k ω) v t p ∂P) +
+      2 * Var[fun p => convexLogZDeriv ν b (fun k => W k ω) v B t p; P]) P₀ :=
+    hT.integral_prod_left.add (hVi.const_mul 2)
+  refine (integral_mono_of_nonneg (g := fun ω => 4 * ((∫ p, sideVar ν b (fun k => W k ω) v t p
+      ∂P) + 2 * Var[fun p => convexLogZDeriv ν b (fun k => W k ω) v B t p; P] +
+      B ^ 2 * Fintype.card ι / (2 * s))) (ae_of_all _ fun ω => ?_)
+    ((hTV.add (integrable_const _)).const_mul 4) (ae_of_all _ fun ω => ?_)).trans ?_
+  · dsimp only [Pi.zero_apply]
+    rw [quenchedPosterior_def]
+    exact integral_nonneg fun p => integral_nonneg fun x => sq_nonneg _
+  · have h := quenchedPosterior_sq_sideOverlap_le (ν := ν) (b := b) (hw ω) hv hB
+      (fun k => hWb k ω) hvb hs hst
+    simp only [sideOverlap_def, Finset.sum_map, Function.Embedding.inr_apply, Sum.elim_inr] at h
+    dsimp only
+    rwa [variance_eq_integral (memLp_convexLogZDeriv (hw ω) hv hB hvb
+      t).aestronglyMeasurable.aemeasurable]
+  · rw [integral_const_mul, integral_add hTV (integrable_const _), integral_const, probReal_univ,
+      one_smul, integral_add hT.integral_prod_left (hVi.const_mul 2), integral_const_mul,
+      ← integral_prod _ hT]
+    gcongr
+
+/-- The mean of the derivative of the convex function is nondecreasing for `t > 0`, with increments
+of order `card ι`. -/
+private theorem integral_convexLogZDeriv_sub_mem_Icc
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
+    (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) {r x y : ℝ} (hr : 0 < r)
+    (hrx : r ≤ x) (hxy : x ≤ y) :
+    (∫ q : Ω × α × (K ⊕ ι → ℝ), convexLogZDeriv ν b (fun k => W k q.1) v B y q.2
+        ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)))) -
+      ∫ q : Ω × α × (K ⊕ ι → ℝ), convexLogZDeriv ν b (fun k => W k q.1) v B x q.2
+        ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) ∈
+      Icc 0 (Fintype.card ι * (3 * B ^ 2 + 2 * B / √r)) := by
+  have hw (ω : Ω) (k : K) : Measurable (W k ω) := (hW k).of_uncurry_left
+  have hx := hr.trans_le hrx
+  have hi {t : ℝ} (ht : 0 < t) := (memLp_convexLogZDeriv_disorder (P₀ := P₀) (ν := ν) (b := b)
+    hW hv hB hvb ht).integrable one_le_two
+  refine ⟨sub_nonneg.2 (integral_mono (hi hx) (hi (hx.trans_le hxy)) fun q => ?_), ?_⟩
+  · have hder (t : ℝ) (ht : 0 < t) := hasDerivAt_convexLogZ (ν := ν) (b := b) (hw q.1) hv hB
+      (fun k => hWb k q.1) hvb ht q.2
+    have h := (convexOn_convexLogZ (ν := ν) (b := b) (hw q.1) hv hB (fun k => hWb k q.1) hvb
+      q.2).monotoneOn_deriv (fun t ht => (hder t ht).differentiableAt) (mem_Ioi.2 hx)
+      (mem_Ioi.2 (hx.trans_le hxy)) hxy
+    rwa [(hder x hx).deriv, (hder y (hx.trans_le hxy)).deriv] at h
+  · have hbd {t : ℝ} (ht : r ≤ t) : |∫ q : Ω × α × (K ⊕ ι → ℝ),
+        convexLogZDeriv ν b (fun k => W k q.1) v B t q.2
+          ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)))| ≤
+        Fintype.card ι * (3 * B ^ 2 / 2 + B / √r) := by
+      rw [← Real.norm_eq_abs, integral_prod _ (hi (hr.trans_le ht))]
+      exact (norm_integral_le_of_norm_le_const (ae_of_all _ fun ω =>
+        abs_integral_convexLogZDeriv_le (hw ω) hv hB hvb hr ht)).trans_eq
+          (by rw [probReal_univ, mul_one])
+    have h1 := (abs_le.1 (hbd hrx)).1
+    have h2 := (abs_le.1 (hbd (hrx.trans hxy))).2
+    have e : Fintype.card ι * (3 * B ^ 2 + 2 * B / √r) = Fintype.card ι *
+        (3 * B ^ 2 / 2 + B / √r) + Fintype.card ι * (3 * B ^ 2 / 2 + B / √r) := by ring
+    linarith only [h1, h2, e]
+
+/-- **Thermal fluctuations.** The posterior variance of the drift, averaged over `[s, 2 s]`, the
+features, the signal and the noise, is at most the increment of the derivative of the mean. -/
+private theorem intervalIntegral_integral_sideVar_le
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
+    (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) {s : ℝ} (hs : 0 < s) :
+    ∫ t in s..2 * s, (∫ q : Ω × α × (K ⊕ ι → ℝ), sideVar ν b (fun k => W k q.1) v t q.2
+        ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)))) ≤
+      (∫ q : Ω × α × (K ⊕ ι → ℝ), convexLogZDeriv ν b (fun k => W k q.1) v B (2 * s) q.2
+        ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)))) -
+      ∫ q : Ω × α × (K ⊕ ι → ℝ), convexLogZDeriv ν b (fun k => W k q.1) v B s q.2
+        ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) := by
+  have hw (ω : Ω) (k : K) : Measurable (W k ω) := (hW k).of_uncurry_left
+  have hi {t : ℝ} (ht : 0 < t) := (memLp_convexLogZDeriv_disorder (P₀ := P₀) (ν := ν) (b := b)
+    hW hv hB hvb ht).integrable one_le_two
+  refine intervalIntegral_integral_le_integral_sub
+    (g' := fun t (q : Ω × α × (K ⊕ ι → ℝ)) => convexLogZDeriv ν b (fun k => W k q.1) v B t q.2)
+    (T := fun t q => sideVar ν b (fun k => W k q.1) v t q.2)
+    (D := fun q => driftBound B s q.2 ^ 2) (by linarith) (measurable_sideVar_disorder hW hv)
+    (fun t _ q => (sideVar_nonneg_and_le (hw q.1) hv hB hvb t q.2).1) (fun t ht q => ?_)
+    ((memLp_driftBound (ν := ν) B s).comp_snd P₀).integrable_sq (hi hs) (hi (by linarith))
+    fun q t ht => exists_hasDerivAt_convexLogZDeriv (hw q.1) hv hB (fun k => hWb k q.1) hvb
+      (hs.trans_le ht.1) q.2
+  have h0 : 0 ≤ driftBound B t q.2 := Finset.sum_nonneg fun j _ => by positivity
+  exact (sideVar_nonneg_and_le (hw q.1) hv hB hvb t q.2).2.trans
+    (pow_le_pow_left₀ h0 (driftBound_le_of_le hB hs ht.1 q.2) 2)
+
 /-- Assembly of the thermal and disorder estimates. -/
 private theorem intervalIntegral_le_of_split [StandardBorelSpace α] [Nonempty α]
-    (hw : ∀ k, Measurable (w k))
-    (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hwb : ∀ k x, |w k x| ≤ B)
-    (hvb : ∀ j x, |v j x| ≤ B) {s δ M X Vg : ℝ}
+    (hW : ∀ k, Measurable (Function.uncurry (W k))) (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B)
+    (hWb : ∀ k ω x, |W k ω x| ≤ B) (hvb : ∀ j x, |v j x| ≤ B) {s δ M X Vg : ℝ}
     (hs : 0 < s) (hδ : 0 < δ) (hM0 : 0 ≤ M) (hMX : M ≤ X)
-    (hT : ∫ t in s..2 * s, (∫ p, sideVar ν b w v t p
-        ∂(ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) ≤ M)
-    (hW : ∫ t in s..2 * s, (∫ p, (convexLogZDeriv ν b w v B t p -
-          ∫ q, convexLogZDeriv ν b w v B t q
-            ∂(ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) ^ 2
-        ∂(ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))) ≤
+    (hT : ∫ t in s..2 * s, (∫ q : Ω × α × (K ⊕ ι → ℝ), sideVar ν b (fun k => W k q.1) v t q.2
+        ∂(P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)))) ≤ M)
+    (hD : ∫ t in s..2 * s, Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
+        convexLogZDeriv ν b (fun k => W k q.1) v B t q.2;
+        P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] ≤
       4 * δ * M ^ 2 + 18 * Vg * s / δ ^ 2) :
-    let J : Finset (K ⊕ ι) := Finset.univ.map Function.Embedding.inr
-    let Q := fun (p : α × (K ⊕ ι → ℝ)) x => sideOverlap J (Sum.elim w v) p.1 x
-    ∫ t in s..2 * s, quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim w v)
-        (fun p x => (Q p x - quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim w v) Q) ^ 2) ≤
+    ∫ t in s..2 * s, ∫ ω, quenchedPosterior ν (Sum.elim b fun _ => √t)
+        (Sum.elim (fun k => W k ω) v) (fun p x => ((∑ j, v j p.1 * v j x) -
+          quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k ω) v)
+            fun p x => ∑ j, v j p.1 * v j x) ^ 2) ∂P₀ ≤
       4 * (X + 8 * δ * X ^ 2 + 36 * Vg * s / δ ^ 2 + B ^ 2 * Fintype.card ι / 2) := by
-  intro J Q
-  set P := ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1) with hP
-  set T : ℝ → ℝ := fun t => ∫ p, sideVar ν b w v t p ∂P with hTdef
-  set W : ℝ → ℝ := fun t => ∫ p, (convexLogZDeriv ν b w v B t p -
-    ∫ q, convexLogZDeriv ν b w v B t q ∂P) ^ 2 ∂P with hWdef
   set c := B ^ 2 * Fintype.card ι / (2 * s) with hc
   have h12 : s ≤ 2 * s := by linarith
-  have hTi : IntervalIntegrable T volume s (2 * s) :=
-    intervalIntegrable_integral_sideVar hw hv hB hvb hs
-  have hWi : IntervalIntegrable W volume s (2 * s) :=
-    intervalIntegrable_integral_sq_sub hw hv hB hvb hs
-  have hi : IntervalIntegrable (fun t => 4 * (T t + 2 * W t + c)) volume s (2 * s) :=
-    ((hTi.add (hWi.const_mul 2)).add intervalIntegrable_const).const_mul 4
+  have hTi := intervalIntegrable_integral_sideVar (P₀ := P₀) (ν := ν) (b := b) hW hv hB hvb hs
+  have hDi := intervalIntegrable_variance_convexLogZDeriv (P₀ := P₀) (ν := ν) (b := b) hW hv hB
+    hvb hs
+  have hi := ((hTi.add (hDi.const_mul 2)).add (intervalIntegrable_const (c := c))).const_mul 4
   have hpt (t : ℝ) (ht : t ∈ Ioc s (2 * s)) :=
-    quenchedPosterior_sq_sideOverlap_le (ν := ν) (b := b) hw hv hB hwb hvb hs ht.1.le
+    integral_quenchedPosterior_sq_sideOverlap_le (P₀ := P₀) (ν := ν) (b := b) hW hv hB hWb hvb hs
+      ht.1.le
   rw [intervalIntegral.integral_of_le h12]
-  have hnn : 0 ≤ᵐ[volume.restrict (Ioc s (2 * s))] fun t =>
-      quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim w v) (fun p x => (Q p x -
-        quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim w v) Q) ^ 2) :=
-    ae_of_all _ fun t => by
-      dsimp only [Pi.zero_apply]
-      rw [quenchedPosterior_def]
-      exact integral_nonneg fun p => integral_nonneg fun x => sq_nonneg _
-  refine (integral_mono_of_nonneg hnn ((intervalIntegrable_iff_integrableOn_Ioc_of_le h12).1 hi)
+  refine (integral_mono_of_nonneg (ae_of_all _ fun t => ?_)
+    ((intervalIntegrable_iff_integrableOn_Ioc_of_le h12).1 hi)
     ((ae_restrict_mem measurableSet_Ioc).mono hpt)).trans ?_
+  · refine integral_nonneg fun ω => ?_
+    dsimp only [Pi.zero_apply]
+    rw [quenchedPosterior_def]
+    exact integral_nonneg fun p => integral_nonneg fun x => sq_nonneg _
   rw [← intervalIntegral.integral_of_le h12, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_add (hTi.add (hWi.const_mul 2)) intervalIntegrable_const,
-    intervalIntegral.integral_add hTi (hWi.const_mul 2), intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_add (hTi.add (hDi.const_mul 2)) intervalIntegrable_const,
+    intervalIntegral.integral_add hTi (hDi.const_mul 2), intervalIntegral.integral_const_mul,
     intervalIntegral.integral_const, smul_eq_mul]
   have e : (2 * s - s) * c = B ^ 2 * Fintype.card ι / 2 := by
     rw [hc]; field_simp; ring
   have hsqM : M ^ 2 ≤ X ^ 2 := pow_le_pow_left₀ hM0 hMX 2
   have h8 := mul_le_mul_of_nonneg_left hsqM (show 0 ≤ 8 * δ by positivity)
   have e2 : 36 * Vg * s / δ ^ 2 = 2 * (18 * Vg * s / δ ^ 2) := by ring
-  change (∫ t in s..2 * s, T t) ≤ M at hT
-  change (∫ t in s..2 * s, W t) ≤ _ at hW
   rw [e]
-  linarith only [hT, hW, hMX, h8, e2]
+  linarith only [hT, hD, hMX, h8, e2]
 
-/-- **Overlap concentration from a Gaussian side channel.** If the log-partition function of the
-perturbed channel has variance at most `V` for `t ∈ [s - δ, 2 s + δ]`, then the variance of the
-overlap `∑_j v_j(ξ) v_j(x)`, averaged over `t ∈ [s, 2 s]`, is at most
+/-- **Overlap concentration from a Gaussian side channel, for random features.** The features
+`W k ω` of the base observations depend on a random variable `ω` of law `P₀`, which is known to the
+observer. If the log-partition function of the perturbed channel has variance at most `V` for
+`t ∈ [s - δ, 2 s + δ]`, over `ω`, the signal and the noise, then the conditional variance of the
+overlap `∑_j v_j(ξ) v_j(x)` given `ω`, averaged over `ω` and `t ∈ [s, 2 s]`, is at most
 `4 (N C + 8 δ (N C)² + 36 (2 V + 5 B² s N) s / δ² + B² N / 2)`, where `N = card ι` and
 `C = 3 B² + 2 B / √(s / 2)`. With `V = O(N)` and `δ = N^{-1/3}` this is `o(N²)`. -/
+theorem intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le [StandardBorelSpace α]
+    [Nonempty α] (hW : ∀ k, Measurable (Function.uncurry (W k)))
+    (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hWb : ∀ k ω x, |W k ω x| ≤ B)
+    (hvb : ∀ j x, |v j x| ≤ B) {s δ V : ℝ} (hs : 0 < s) (hδ : 0 < δ) (hδs : δ ≤ s / 2)
+    (hV : ∀ t ∈ Icc (s - δ) (2 * s + δ), Var[fun q : Ω × α × (K ⊕ ι → ℝ) =>
+        separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k q.1) v) q.2.1 q.2.2;
+        P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1))] ≤ V) :
+    ∫ t in s..2 * s, ∫ ω, quenchedPosterior ν (Sum.elim b fun _ => √t)
+        (Sum.elim (fun k => W k ω) v) (fun p x => ((∑ j, v j p.1 * v j x) -
+          quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim (fun k => W k ω) v)
+            fun p x => ∑ j, v j p.1 * v j x) ^ 2) ∂P₀ ≤
+      4 * (Fintype.card ι * (3 * B ^ 2 + 2 * B / √(s / 2)) +
+        8 * δ * (Fintype.card ι * (3 * B ^ 2 + 2 * B / √(s / 2))) ^ 2 +
+        36 * (2 * V + 5 * B ^ 2 * s * Fintype.card ι) * s / δ ^ 2 +
+        B ^ 2 * Fintype.card ι / 2) := by
+  set P := P₀.prod (ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)) with hP
+  have hw (ω : Ω) (k : K) : Measurable (W k ω) := (hW k).of_uncurry_left
+  have hLp {t : ℝ} (ht : 0 < t) := memLp_convexLogZDeriv_disorder (P₀ := P₀) (ν := ν) (b := b)
+    hW hv hB hvb ht
+  have hVt (t : ℝ) (ht : t ∈ Icc (s - δ) (2 * s + δ)) :
+      Var[fun q : Ω × α × (K ⊕ ι → ℝ) => convexLogZ ν b (fun k => W k q.1) v B t q.2; P] ≤
+        2 * V + 5 * B ^ 2 * s * Fintype.card ι := by
+    have h := hV t ht
+    simp only [separableLogZ_eq] at h
+    refine (variance_convexLogZ_le hW hv hWb hvb (by linarith [ht.1]) (T := 5 * s / 2)
+      (by linarith [ht.2]) h).trans (le_of_eq ?_)
+    ring
+  have hDint := intervalIntegral_integral_sq_deriv_sub_le (μ := P)
+    (g := fun t q => convexLogZ ν b (fun k => W k q.1) v B t q.2)
+    (g' := fun t q => convexLogZDeriv ν b (fun k => W k q.1) v B t q.2)
+    (fun q => convexOn_convexLogZ (hw q.1) hv hB (fun k => hWb k q.1) hvb q.2)
+    (fun q t ht => hasDerivAt_convexLogZ (hw q.1) hv hB (fun k => hWb k q.1) hvb ht q.2)
+    (fun t _ => memLp_convexLogZ_disorder hW hv hWb hvb t)
+    (fun t ht => (hLp ht).integrable one_le_two) hδ (by linarith) hVt
+  have hG {x y : ℝ} (hx : s / 2 ≤ x) (hxy : x ≤ y) := integral_convexLogZDeriv_sub_mem_Icc
+    (P₀ := P₀) (ν := ν) (b := b) hW hv hB hWb hvb (half_pos hs) hx hxy
+  have hM := hG (x := s - δ) (y := 2 * s + δ) (by linarith) (by linarith)
+  refine intervalIntegral_le_of_split hW hv hB hWb hvb hs hδ hM.1 hM.2 ?_ ?_
+  · have h1 := (hG (x := s - δ) (y := s) (by linarith) (by linarith)).1
+    have h2 := (hG (x := 2 * s) (y := 2 * s + δ) (by linarith) (by linarith)).1
+    linarith only [intervalIntegral_integral_sideVar_le (P₀ := P₀) (ν := ν) (b := b) hW hv hB hWb
+      hvb hs, h1, h2]
+  · refine (intervalIntegral.integral_congr fun t ht => ?_).trans_le hDint
+    rw [uIcc_of_le (by linarith)] at ht
+    exact variance_eq_integral (hLp (hs.trans_le ht.1)).aestronglyMeasurable.aemeasurable
+
+end Disorder
+
+/-- **Overlap concentration from a Gaussian side channel**, without disorder: the case of
+`intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le` in which the features of the
+base observations are deterministic. -/
 theorem intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le [StandardBorelSpace α]
     [Nonempty α] (hw : ∀ k, Measurable (w k))
     (hv : ∀ j, Measurable (v j)) (hB : 0 ≤ B) (hwb : ∀ k x, |w k x| ≤ B)
@@ -903,61 +1122,21 @@ theorem intervalIntegral_quenchedPosterior_sq_sideOverlap_sub_le [StandardBorelS
     (hV : ∀ t ∈ Icc (s - δ) (2 * s + δ),
       Var[fun p => separableLogZ ν (Sum.elim b fun _ => √t) (Sum.elim w v) p.1 p.2;
         ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1)] ≤ V) :
-    let J : Finset (K ⊕ ι) := Finset.univ.map Function.Embedding.inr
-    let Q := fun (p : α × (K ⊕ ι → ℝ)) x => sideOverlap J (Sum.elim w v) p.1 x
-    let C := 3 * B ^ 2 + 2 * B / √(s / 2)
-    let N : ℝ := Fintype.card ι
     ∫ t in s..2 * s, quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim w v)
-        (fun p x => (Q p x - quenchedPosterior ν (Sum.elim b fun _ => √t) (Sum.elim w v) Q) ^ 2) ≤
-      4 * (N * C + 8 * δ * (N * C) ^ 2 + 36 * (2 * V + 5 * B ^ 2 * s * N) * s / δ ^ 2 +
-        B ^ 2 * N / 2) := by
-  intro J Q C N
-  set P := ν.prod (Measure.pi fun _ : K ⊕ ι => gaussianReal 0 1) with hP
-  set G' : ℝ → ℝ := fun t => ∫ p, convexLogZDeriv ν b w v B t p ∂P with hG'
-  set T : ℝ → ℝ := fun t => ∫ p, sideVar ν b w v t p ∂P with hTdef
-  set W : ℝ → ℝ := fun t => ∫ p, (convexLogZDeriv ν b w v B t p - G' t) ^ 2 ∂P with hWdef
-  set Vg := 2 * V + 5 * B ^ 2 * s * N with hVg
-  have h12 : s ≤ 2 * s := by linarith
-  have hδs' : δ < s := by linarith
-  have hVt (t : ℝ) (ht : t ∈ Icc (s - δ) (2 * s + δ)) :
-      Var[convexLogZ ν b w v B t; P] ≤ Vg := by
-    have ht0 : 0 ≤ t := by linarith [ht.1]
-    have h := hV t ht
-    simp only [separableLogZ_eq] at h
-    refine (variance_convexLogZ_le hw hv hwb hvb ht0 (T := 5 * s / 2)
-      (by linarith [ht.2]) h).trans (le_of_eq ?_)
-    simp only [hVg, N]
-    ring
-  have hWint := intervalIntegral_integral_sq_deriv_sub_le (μ := P)
-    (g := convexLogZ ν b w v B) (g' := convexLogZDeriv ν b w v B)
-    (fun p => convexOn_convexLogZ hw hv hB hwb hvb p)
-    (fun p t ht => hasDerivAt_convexLogZ hw hv hB hwb hvb ht p)
-    (fun t _ => memLp_convexLogZ hw hv hwb hvb t)
-    (fun t _ => (memLp_convexLogZDeriv hw hv hB hvb t).integrable one_le_two) hδ hδs' hVt
-  have hTint := intervalIntegral_integral_sideVar_le (ν := ν) (b := b) hw hv hB hwb hvb hs
-  have hbd (r t : ℝ) (hr : s / 2 ≤ r) (ht : r ≤ t) : |G' t| ≤ N * (C / 2) := by
-    refine (abs_integral_convexLogZDeriv_le hw hv hB hvb (by linarith : 0 < s / 2)
-      (hr.trans ht)).trans (le_of_eq ?_)
-    simp only [C, N]
-    ring
-  have hmono {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) : G' x ≤ G' y := by
-    refine integral_mono ((memLp_convexLogZDeriv hw hv hB hvb x).integrable one_le_two)
-      ((memLp_convexLogZDeriv hw hv hB hvb y).integrable one_le_two) fun p => ?_
-    have h := (convexOn_convexLogZ (ν := ν) (b := b) hw hv hB hwb hvb p).monotoneOn_deriv
-      (fun r hr => (hasDerivAt_convexLogZ hw hv hB hwb hvb hr p).differentiableAt)
-      (mem_Ioi.2 hx) (mem_Ioi.2 (hx.trans_le hxy)) hxy
-    rwa [(hasDerivAt_convexLogZ hw hv hB hwb hvb hx p).deriv,
-      (hasDerivAt_convexLogZ hw hv hB hwb hvb (hx.trans_le hxy) p).deriv] at h
-  set M := G' (2 * s + δ) - G' (s - δ) with hM
-  have hM0 : 0 ≤ M := sub_nonneg.2 (hmono (by linarith) (by linarith))
-  have hMC : M ≤ N * C := by
-    have h1 := (abs_le.1 (hbd (s - δ) (s - δ) (by linarith) le_rfl)).1
-    have h2 := (abs_le.1 (hbd (s / 2) (2 * s + δ) le_rfl (by linarith))).2
-    have e : N * C = N * (C / 2) + N * (C / 2) := by ring
-    linarith only [h1, h2, e, hM]
-  have hTM : ∫ t in s..2 * s, T t ≤ M :=
-    hTint.trans (sub_le_sub (hmono (by linarith) (by linarith)) (hmono (by linarith)
-      (by linarith)))
-  exact intervalIntegral_le_of_split hw hv hB hwb hvb hs hδ hM0 hMC hTM hWint
+        (fun p x => ((∑ j, v j p.1 * v j x) - quenchedPosterior ν (Sum.elim b fun _ => √t)
+          (Sum.elim w v) fun p x => ∑ j, v j p.1 * v j x) ^ 2) ≤
+      4 * (Fintype.card ι * (3 * B ^ 2 + 2 * B / √(s / 2)) +
+        8 * δ * (Fintype.card ι * (3 * B ^ 2 + 2 * B / √(s / 2))) ^ 2 +
+        36 * (2 * V + 5 * B ^ 2 * s * Fintype.card ι) * s / δ ^ 2 +
+        B ^ 2 * Fintype.card ι / 2) := by
+  have hu (k : K ⊕ ι) : Measurable (Sum.elim w v k) := by
+    rcases k with k | j
+    exacts [hw k, hv j]
+  have h := intervalIntegral_integral_quenchedPosterior_sq_sideOverlap_sub_le (ν := ν) (b := b)
+    (P₀ := Measure.dirac ()) (W := fun k _ => w k) (fun k => (hw k).comp measurable_snd) hv hB
+    (fun k _ => hwb k) hvb hs hδ hδs fun t ht => by
+      rw [measurePreserving_snd.variance_fun_comp (measurable_separableLogZ hu _).aemeasurable]
+      exact hV t ht
+  simpa only [integral_dirac] using h
 
 end ProbabilityTheory

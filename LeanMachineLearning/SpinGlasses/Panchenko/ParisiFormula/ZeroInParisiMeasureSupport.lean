@@ -114,6 +114,13 @@ private theorem lt_of_hasDerivAt_nonneg {F F' : ℝ → ℝ} {m x : ℝ} (hF : C
       (hmono ⟨le_rfl, hm0⟩ ⟨hy.1.le, hy.2.le⟩ hy.1.le)
   rw [← (hd x hx).deriv, hconst.deriv_eq, deriv_const]
 
+private theorem exists_mem_Ioo_le_half {F : ℝ → ℝ} {m : ℝ} (hF : ContinuousWithinAt F (Icc 0 m) 0)
+    (h0 : F 0 = 0) (hm : 0 < m) (hFm : 0 < F m) : ∃ x ∈ Ioo 0 m, F x ≤ F m / 2 := by
+  have h := hF.tendsto.mono_left (nhdsWithin_mono 0 Ioo_subset_Icc_self)
+  rw [h0, nhdsWithin_Ioo_eq_nhdsGT hm] at h
+  obtain ⟨x, h1, h2⟩ := ((h.eventually_lt_const (half_pos hFm)).and (Ioo_mem_nhdsGT hm)).exists
+  exact ⟨x, h2, h1.le⟩
+
 /-- **Without a field, `0` belongs to the support of every minimizer of the Parisi functional.** The
 terminal function `f` is even and convex with `|f'| ≤ 1`, for instance `log (2 cosh x)`. The
 function `Cz` is convex on `[0, 1]` with `Cz 0 = 0` and with a derivative `c` that is positive on
@@ -162,12 +169,8 @@ theorem zero_mem_support_of_forall_parisiFunctionalOfLaw_le (hf : Differentiable
   have h1 {x : ℝ} (hx : x ∈ Ioo 0 (m : ℝ)) : x ∈ Ioo (0 : ℝ) 1 :=
     ⟨hx.1, hx.2.trans_le m.property.2⟩
   have hcx {x : ℝ} (hx : x ∈ Ioo 0 (m : ℝ)) : 0 < c x := hc x (Ioo_subset_Ioc_self (h1 hx))
-  obtain ⟨x, hx, hxs⟩ : ∃ x ∈ Ioo 0 (m : ℝ), Cz x ≤ Cz m / 2 := by
-    have h := (hzc 0 h01).tendsto.mono_left (nhdsWithin_mono 0 (Ioo_subset_Icc_self.trans
-      (Icc_subset_Icc_right m.property.2) : Ioo 0 (m : ℝ) ⊆ Icc 0 1))
-    rw [hz0, nhdsWithin_Ioo_eq_nhdsGT hm0] at h
-    obtain ⟨x, h1, h2⟩ := ((h.eventually_lt_const (half_pos hs)).and (Ioo_mem_nhdsGT hm0)).exists
-    exact ⟨x, h2, h1.le⟩
+  obtain ⟨x, hx, hxs⟩ : ∃ x ∈ Ioo 0 (m : ℝ), Cz x ≤ Cz m / 2 :=
+    exists_mem_Ioo_le_half ((hzc 0 h01).mono (Icc_subset_Icc_right m.property.2)) hz0 hm0 hs
   refine absurd ((forall_parisiFunctionalOfLaw_le_iff hzm hz0.ge hf hD hf' hD₂ hfc hyc μ).1 hμ 0
     h01) (not_le.2 ?_)
   rw [← parisiPotential_eq_of_mem_support hzm hz0.ge hf hD hf' hD₂ hfc hyc hzc hμ hm.1]
