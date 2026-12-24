@@ -244,6 +244,47 @@ passing without a spike, with denoisers $(w,u)\mapsto u-w$ on the measurements a
 $(x_0,v)\mapsto\eta_t(x_0-v)-x_0$ on the signal, started at $v^0=x_0$ with denoiser $-x_0$.
 \end{proof}
 
+\begin{theorem}[State evolution at several times]\label{thm:mei:cs-amp-joint}
+  \lean{ProbabilityTheory.csAmpError,
+        ProbabilityTheory.csStateCovariance,
+        ProbabilityTheory.csStateCovariance_succ_succ,
+        ProbabilityTheory.csStateCovariance_self,
+        ProbabilityTheory.rectAmpField_cs,
+        ProbabilityTheory.rectAmpStateEvolution_cs,
+        ProbabilityTheory.tendsto_measureReal_csAmp_joint,
+        ProbabilityTheory.tendsto_measureReal_csAmp_increment}
+  \uses{thm:mei:cs-amp}
+  \leanok
+\textbf{[Bayati--Montanari (LASSO risk), Theorem 4.2 and equations (4.13)--(4.14)].} In the setting
+of Theorem~\ref{thm:mei:cs-amp}, define $R_{s,t}$ with $R_{0,t}=R_{t,0}=0$ and
+\[R_{s+1,t+1}=\mathbb EW^2+\alpha\,\mathbb E\big[e_s(X,Z_s)\,e_t(X,Z_t)\big],\qquad
+e_0(x,z)=-x,\quad e_{t+1}(x,z)=\eta_t(x+z)-x,\]
+where $(Z_s,Z_t)$ is a centred Gaussian pair, independent of $X$, with variances
+$\tau_{s-1}^2,\tau_{t-1}^2$ (zero at time $0$) and covariance $R_{s,t}$. Then
+$R_{t+1,t+1}=\tau_t^2$, and for finitely many times $k_a$ and a pseudo-Lipschitz $\psi$,
+\[\frac1d\sum_j\psi\Big(\big((A^Tz^{k_a}+x^{k_a})_j\big)_a,x_{0j}\Big)\to
+\mathbb E\,\psi\big((X+Z_a)_a,X\big)\]
+in probability, where $Z$ is centred Gaussian with covariances $R_{k_a+1,k_b+1}$. In particular
+$\frac1d\|x^{s+1}-x^{t+1}\|^2\to\mathbb E\big(\eta_s(X+Z_s)-\eta_t(X+Z_t)\big)^2$.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp}
+In the chain of rectangular message passing of Theorem~\ref{thm:mei:cs-amp}, the covariance of the
+chain at the times $2s$ and $2t$ is $R_{s,t}$, by induction: the step from the even to the odd times
+gives $\alpha\,\mathbb E\,e_se_t$, and the step from the odd to the even times adds $\mathbb EW^2$.
+The joint state evolution of the chain then gives the limit. The increment is the case of two times
+with $\psi$ the square of a Lipschitz function.
+\end{proof}
+
+\begin{remark}[Comparison with Bayati--Montanari, Theorem 4.2]\label{rem:mei:cs-amp-joint}
+  \uses{thm:mei:cs-amp-joint}
+\leanok
+The source states two times and almost sure convergence, and allows soft thresholding. Here the
+times are any finite family, the convergence is in probability, the denoisers have bounded
+Lipschitz derivatives, and the signal and the noise are bounded. The source's $R_{s,t}$ is
+$R_{s+1,t+1}$ above, so that the index $0$ is the starting point $x^0=0$.
+\end{remark}
+
 \begin{lemma}[Stability of the iteration]\label{lem:mei:cs-amp-stability}
   \lean{ProbabilityTheory.exists_forall_norm_csAmp_le,
         ProbabilityTheory.norm_csAmp_succ_sub_le,

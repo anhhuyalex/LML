@@ -96,6 +96,13 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     saturated coordinates and Stechkin's bound: group and nuclear norm versions would share it.
 27. [ ] `SoftThresholdCalibration.lean` repeats dominated convergence with a locally bounded
     dominating function; a parameter continuity lemma with `∀ᶠ` bounds would shorten it.
+28. [ ] `tendsto_measureReal_csAmp_joint` keeps bounded signal and noise (the change of variables
+    uses a common bound for the side information of `rectAmpField`) and smooth denoisers. Extend it
+    to Lipschitz denoisers by the approximation used for one time
+    (`tendsto_measureReal_csAmp_of_approximation`).
+29. [ ] The local notations `𝐜`, `𝐟`, `𝐟'`, `𝐠` of `AMPCompressedSensingChain.lean` are written out
+    in `AMPCompressedSensing.lean`. State the chain lemmas through hypotheses on the denoisers so
+    that neither form is needed.
 
 ## Kept specific, and why
 
@@ -123,7 +130,10 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   convergence of the iterates to the minimizer: the lower bound on Gaussian matrices restricted to
   the nearly saturated coordinates (their Lemmas 3.2–3.4) and `‖x^{t+1} − x^t‖ → 0`. For the
   latter the deterministic contraction is done (`softThreshold_stateEvolution_increment_contraction`);
-  the two-time state evolution of the iterates and the case of non-stationary variances are not. Possible next project; the alternative route is the
+  the state evolution of the iterates at several times is done for smooth denoisers
+  (`tendsto_measureReal_csAmp_joint`, `tendsto_measureReal_csAmp_increment`; Bayati–Montanari
+  Theorem 4.2), but not for the soft threshold, and the non-stationary variances are not. Possible
+  next project; the alternative route is the
   CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`. The calibration of the
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done
   (`exists_softThreshold_stateEvolution_calibration`); uniqueness of `α` follows in the source from
