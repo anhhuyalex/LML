@@ -176,7 +176,10 @@ To do: move the model-independent measurability lemmas of `NTK/Foundations/Matri
 (`Gaussian/WassersteinCommute`, over Tau Ceti's Bures formula).
 
 **Open:**
-* The laws of the linear stochastic differential equations (14.13) at time `t`.
+* Done: the law at time `t` of the linear sampler (14.13) and invariance of its Gaussian target
+  (`BrownianMotion/LinearLangevinLaw`, `hasLaw_langevin`, `conv_map_affine_langevin`, over Tau
+  Ceti's Gaussian affine image and convolution). Tau Ceti's `invariant_ouKernel` is the case
+  `A = C = 1`; a transition kernel for general `A` would subsume both (no caller yet).
 * Semigroup invariance under the "complete recipe" (14.12). The generator identity is done
   (`Integral/CompleteRecipe`, over Tau Ceti's weighted divergence theorem). As printed, (14.12) has
   the wrong sign on the correction `Φ` for state dependent matrices.
