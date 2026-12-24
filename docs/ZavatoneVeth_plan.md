@@ -152,6 +152,16 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 * Done: the spectrum inequalities behind Lemmas 12.4.1 and 12.4.2 (`RidgeSelfConsistent`). The
   formula (12.23) they are inserted into is not formalized.
 
+## Chapters 14-15 (sampling in spiking networks)
+
+**Done:** `W₂² = tr (√S - √T)²` for commuting covariances, giving (14.14) and (14.15)
+(`Gaussian/WassersteinCommute`, over Tau Ceti's Bures formula).
+
+**Open:**
+* The laws of the linear stochastic differential equations (14.13) at time `t`.
+* The invariance of the target under the "complete recipe" (14.12).
+* Chapter 15: the sampler for Poisson compressed sensing.
+
 ## Chapter 16 (representational geometry)
 
 **Done:** the second moment identity behind the infinite width metric (16.13), for any measurable

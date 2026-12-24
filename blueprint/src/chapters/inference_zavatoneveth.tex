@@ -815,3 +815,28 @@ The expansion of $\det g$ as a sum over $d$-tuples of hidden units of squared we
 Cauchy--Binet formula for $W^\top DW$, already in Tau Ceti as
 \texttt{Matrix.factorial\_mul\_det\_mul\_diagonal\_mul\_conjTranspose}.
 
+\section{Sampling geometry (Chapter 14)}
+
+\begin{lemma}[Wasserstein distance of Gaussians with commuting covariances]
+\label{lem:zv:wassersteinCommute}
+\lean{TauCeti.wassersteinEDist_two_multivariateGaussian_rpow_two_of_commute}
+\leanok
+For commuting $S\succ0$ and $T\succeq0$,
+$W_2^2\bigl(\mathcal N(0,S),\mathcal N(0,T)\bigr)=\operatorname{tr}\bigl[(S^{1/2}-T^{1/2})^2\bigr]$.
+\end{lemma}
+\begin{proof}
+\leanok
+In the Bures formula (formalized in Tau Ceti) the square root of $S^{1/2}TS^{1/2}$ is
+$S^{1/2}T^{1/2}$.
+\end{proof}
+
+\paragraph{The convergence rates (14.14) and (14.15).}
+The naive Langevin sampler started at $0$ has at time $t$ the law
+$\mathcal N(0,\Sigma(1-e^{-2t\Sigma^{-1}}))$, and the natural one
+$\mathcal N(0,(1-e^{-2t})\Sigma)$. Both covariances commute with $\Sigma$, so
+Lemma~\ref{lem:zv:wassersteinCommute} gives, in the eigenvalues $\sigma_i$ of $\Sigma$,
+$\sum_i\sigma_i\bigl(1-(1-e^{-2t/\sigma_i})^{1/2}\bigr)^2$ and
+$\bigl(1-(1-e^{-2t})^{1/2}\bigr)^2\sum_i\sigma_i$. The displays (14.14) and (14.15) are the square
+roots. The two laws at time $t$ are the standard solutions of the linear stochastic differential
+equations and are not formalized here.
+
