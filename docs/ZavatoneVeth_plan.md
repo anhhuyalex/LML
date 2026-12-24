@@ -229,8 +229,11 @@ To do:
 * To do: the unrolled convolutional covariance; D.4-D.9 perturbative partition functions and the
   predictor. Only the depth independent mechanism of Chapter 8 is formalized.
 * G.5, F.6: asymptotic expansions of replica formulas.
-* H.2: the exact spike acceptance ratio and continuous time limit; H.3-H.4: the circuit encoding of
-  a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
+* H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
+  acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and
+  (H.74) are substitutions into the membrane dynamics plus the modelling step `θ ← Γr`. Not
+  formalized: the stochastic differential equations as processes (H.3.2-H.3.4, H.4).
+  Kept: `ℝ` valued matrices and vectors, since the model is stated coordinatewise.
 * H.2.5 (first spike as `ρ ↑ 1`) is `EquicorrelationLimit.lean`; the later time steps are
   heuristic in the thesis. Kept: `Ψ` with unit variance and a `ρ` independent `Γ`.
 * I.4-I.5: modelling variants of the circuit.

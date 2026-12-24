@@ -1007,6 +1007,61 @@ and leaves a rigorous analysis open; no such condition is needed. The two cell c
 the scalar case. Not covered: the non-negativity constraints, the components of $g$ invisible to
 $q$, and the passage from linear to nonlinear stability.
 
+\section{Spiking networks that sample (Appendices H.2 and H.3.1)}
+
+The rates $r\in\mathbb R^{n_n}$ encode the estimate $z=\Gamma r$ of the signal $\theta$. Let
+$E(r)=\tfrac12(\Gamma r-\theta)^\top P(\Gamma r-\theta)+\alpha\sum_ir_i+\tfrac\lambda2\|r\|^2$ with
+$P=P^\top$, $V(r)=\Gamma^\top P(\theta-\Gamma r)-\alpha-\lambda r$ and
+$T_j=\tfrac12((\Gamma^\top P\Gamma)_{jj}+\lambda)$. These are the efficient balanced networks of
+Boerlin, Machens and Den\`eve (2013) and Savin and Den\`eve (2014).
+
+\begin{theorem}[Spike increment and acceptance; (H.5)--(H.12), (H.29)--(H.32), (H.59)--(H.64)]
+\label{thm:zv:spikeAcceptance}
+\lean{SpikingNetwork.energy_add_single_sub, SpikingNetwork.metropolisHastingsAcceptance_add_single}
+\leanok
+$E(r+e_j)-E(r)=T_j-V_j(r)$. For the target density $e^{-E}$ and a proposal density symmetric
+between $r$ and $r+e_j$, the Metropolis--Hastings acceptance probability is
+$\min\{1,e^{V_j(r)-T_j}\}$.
+\end{theorem}
+\begin{proof}
+\leanok
+Expand the quadratic form, using $P=P^\top$. The acceptance probability is that of Tau Ceti.
+\end{proof}
+
+With $P=1$ the loss (H.58) is $2E$, so the greedy rule (H.59) fires neuron $j$ exactly when
+$V_j>T_j$. With $P=\Psi^{-1}$ this is (H.12), and with $\lambda>0$ it is (H.31)--(H.33).
+
+\begin{theorem}[Membrane dynamics; (H.37), (H.66)--(H.69)]
+\label{thm:zv:membraneDynamics}
+\lean{SpikingNetwork.hasDerivAt_voltage}
+\leanok
+If $\dot r=-r/\tau+o$ and $V=A(\theta-\Gamma r)-\alpha-\lambda r$, then
+\[\dot V=-V/\tau-\alpha/\tau-(A\Gamma+\lambda)o+A(\dot\theta+\theta/\tau).\]
+\end{theorem}
+\begin{proof}
+\leanok
+Differentiate and substitute.
+\end{proof}
+
+\begin{theorem}[The limits of H.2.4 and H.2.6]
+\label{thm:zv:spikeLimits}
+\lean{SpikingNetwork.tendsto_one_sub_div_pow, SpikingNetwork.tendsto_min_one_exp_div_nhdsGT,
+SpikingNetwork.tendsto_min_one_exp_div_atTop}
+\leanok
+If $\Delta\to0$, $\Delta\ne0$, and $k\Delta\to u$, then $(1-\Delta/\tau)^k\to e^{-u/\tau}$. As
+$\psi\downarrow0$, $\min\{1,e^{x/\psi}\}\to 1_{x\ge0}$; as $\psi\to\infty$ it tends to $1$.
+\end{theorem}
+\begin{proof}
+\leanok
+$k\log(1-\Delta/\tau)=(k\Delta)\cdot\log(1-\Delta/\tau)/\Delta$; the rest is monotonicity and
+continuity of the exponential.
+\end{proof}
+
+The first limit is a rigorous form of the passage (H.34)--(H.35): a spike emitted a time $u$ ago
+contributes $(1-\Delta/\tau)^k$ to the discrete rate. The formula (H.36)--(H.37) with Dirac spike
+trains is covered between spikes by Theorem~\ref{thm:zv:membraneDynamics} with $o=0$, and at a
+spike by the jump $V(r+e_j)=V(r)-(A\Gamma+\lambda)e_j$, which is (H.13).
+
 \section{Monomial networks (Appendix J.5.2)}
 
 \begin{theorem}[The magnification factor; (J.193)--(J.197)]

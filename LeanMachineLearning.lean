@@ -1677,6 +1677,7 @@ public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Metric
 public import LeanMachineLearning.Optimization.Renormalization.RGFlow.Subleading
 public import LeanMachineLearning.Optimization.Renormalization.SixPointCounting
 public import LeanMachineLearning.Optimization.Renormalization.Symmetry
+public import LeanMachineLearning.Optimization.SpikingNetwork
 public import LeanMachineLearning.Optimization.StorageCapacity.HebbianCommittee
 public import LeanMachineLearning.SequentialLearning.ActionIndicator
 public import LeanMachineLearning.SequentialLearning.Algorithm
