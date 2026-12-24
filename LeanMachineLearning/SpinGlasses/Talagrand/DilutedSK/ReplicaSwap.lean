@@ -150,13 +150,9 @@ theorem piecewise_swap_filter_sub_update {E : Type*} [AddCommGroup E] {J : Finse
       -(F ({x ∈ J | x < j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ) -
         F ({x ∈ J | x ≤ j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ)) := by
   have hnot : j ∉ {x ∈ J | x < j} := by simp
-  have hins : {x ∈ J | x ≤ j} = insert j {x ∈ J | x < j} := by
-    ext x; simp only [mem_filter, mem_insert]
-    constructor
-    · rintro ⟨hx, hxj⟩; exact hxj.eq_or_lt.imp id fun h => ⟨hx, h⟩
-    · rintro (rfl | ⟨hx, hxj⟩); exacts [⟨hj, le_rfl⟩, ⟨hx, hxj.le⟩]
-  rw [hins, piecewise_swap_insert hnot, piecewise_swap_insert hnot, piecewise_swap_update hnot,
-    Function.update_idem, Function.update_self]
+  rw [Finset.filter_le_eq_insert_filter_lt_of_mem hj, piecewise_swap_insert hnot,
+    piecewise_swap_insert hnot, piecewise_swap_update hnot, Function.update_idem,
+    Function.update_self]
   have hfix : Function.update ({x ∈ J | x < j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ) j
       ((ρ j ∘ Equiv.swap a b) ∘ Equiv.swap a b) =
         {x ∈ J | x < j}.piecewise (fun i => ρ i ∘ Equiv.swap a b) ρ := by

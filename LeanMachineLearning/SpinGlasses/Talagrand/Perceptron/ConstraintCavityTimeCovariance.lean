@@ -244,12 +244,6 @@ variable {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
 local notation "ν[" ρ ", " M ", " V ", " t ", " ω "]" =>
   Measure.tilted (smartBase[ρ, M]) (smartPathFieldEnergy V t ω)
 
-/-- The energy of the last spin in its random field is bounded. -/
-private theorem spin_mul_field_le (t : ℝ) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
-    ((x.1.2 : ℤ) : ℝ) * √(1 - t) * ω.2 ≤ |√(1 - t) * ω.2| := by
-  rw [mul_assoc]
-  exact (le_abs_self _).trans (by rw [abs_mul, abs_unit_intCast, one_mul])
-
 /-- **One step of Gaussian integration by parts in `a_k` and `ξ_k` together (Exercise 2.3.3).**
 Let `S'` be the time derivative of the `k`-th field of the replica `ℓ`, and let the bounded
 observable `F` depend neither on `a_k` nor on the variable `ξ_k` of the replica `ℓ`. The variance of
@@ -278,7 +272,7 @@ theorem integrable_and_integral_smartPathFieldDeriv_mul_partial {J : Type*} [Fin
     (hV.measurable_partial k) (hV.measurable_partial₂ k) hV.le (hV.abs_partial_le k)
     (hV.abs_partial₂_le k) (e := fun ω x => ((x.1.2 : ℤ) : ℝ) * √(1 - t) * ω.2)
     (Y := smartPathField t) (by fun_prop) (measurable_pi_iff.2 (measurable_smartPathField t))
-    (fun ω => ⟨|√(1 - t) * ω.2|, spin_mul_field_le t ω⟩)
+    (fun ω => ⟨|√(1 - t) * ω.2|, lastSpin_mul_lastField_le t ω⟩)
     (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop) (fun x => by rw [← sq, Int.units_cast_sq])
     hF hFb ℓ (integrable_coupling_smartPathDisorder v k) (smartPathDisorderUpdate_self · k)
     (isStdGaussianCoord_smartPathBase_auxiliary (ρ := ρ) k) (integrable_auxiliary_smartPathBase k)
@@ -315,7 +309,8 @@ theorem integral_replicaDiff_smartPathFieldDeriv_mul_partial {R : Type*} [Fintyp
     hV.measurable (hV.measurable_partial k) (hV.measurable_partial₂ k) hV.le (hV.abs_partial_le k)
     (hV.abs_partial₂_le k) (e := fun ω x => ((x.1.2 : ℤ) : ℝ) * √(1 - t) * ω.2)
     (Y := smartPathField t) (by fun_prop) (measurable_pi_iff.2 (measurable_smartPathField t))
-    (fun ω => ⟨|√(1 - t) * ω.2|, spin_mul_field_le t ω⟩) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
+    (fun ω => ⟨|√(1 - t) * ω.2|, lastSpin_mul_lastField_le t ω⟩)
+    (fun _ _ _ => rfl) (fun _ _ _ => rfl)
     (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop) (fun x => by rw [← sq, Int.units_cast_sq])
     (smartPath_sqrt_scaling_prefactor_eq (N := N) ht.1)
     (smartPath_sqrt_scaling_prefactor_eq (sub_pos.2 ht.2))
@@ -354,7 +349,7 @@ theorem sum_integral_smartPathFieldDeriv_sub_eq_replicaPairAverage {R : Type*} [
   have hμ ω : IsProbabilityMeasure (μ ω) := isProbabilityMeasure_tilted_of_ae_le
     (μ := smartBase[ρ, M]) ((measurable_smartPathFieldEnergy hV.measurable t).comp
       measurable_prodMk_left).aemeasurable
-    (ae_of_all _ fun x => add_le_add (spin_mul_field_le t ω x) (hV.le _))
+    (ae_of_all _ fun x => add_le_add (lastSpin_mul_lastField_le t ω x) (hV.le _))
   have hlift (ℓ : R) ω : ∫ σ : R → SmartPathState N M, F σ * X ω (σ ℓ) ∂(Measure.pi fun _ => μ ω) =
       ∫ σ : Option R → SmartPathState N M, F (fun r => σ (some r)) * X ω (σ (some ℓ))
         ∂(Measure.pi fun _ => μ ω) :=

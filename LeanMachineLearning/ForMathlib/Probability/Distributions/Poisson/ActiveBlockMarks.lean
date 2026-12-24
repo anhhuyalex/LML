@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.EqOffSet
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
@@ -20,7 +21,10 @@ i.i.d. of law `ν`, whatever the selection
 count number `∑_m n_m ~ Po(|M| λ)` off the event that some count is at least two; so an average
 over the selected marks of the active blocks differs from the average over a Poisson number of
 i.i.d. marks by at most the probability of the selection being wrong
-(`abs_integral_ite_sub_integral_poissonMeasure_le`).
+(`abs_integral_ite_sub_integral_poissonMeasure_le`). Hence a bounded function of the family which
+is, on a good event, a function of the first marks of the active blocks has almost the mean of
+that function over a Poisson number of i.i.d. marks
+(`abs_integral_sub_integral_poissonMeasure_marks_le`).
 
 This is the law of the cloud of Talagrand's cavity method in Section 6.7 (the clauses through the
 new spin, their number `r'` and their marks `θ_j`), in the per-clause model of Exercise 6.2.3.
@@ -125,5 +129,78 @@ theorem abs_integral_ite_sub_integral_poissonMeasure_le (lam : ℝ≥0) (G : Set
       rw [norm_neg, Real.norm_eq_abs]
       exact hC _
   rwa [Real.norm_eq_abs] at this
+
+/-- **A function of the marks of the active blocks against a Poisson number of i.i.d. marks.** Let
+`F` be a function, bounded by `C`, of the i.i.d. family of Poisson counts and marks. If on a set
+`G` of count vectors with values in `{0, 1}` it is the function `h r` of the first marks of the `r`
+blocks with a nonzero count, then its mean differs from the mean of `h r (u₁, …, u_r)` over
+`r ~ Po(|M| λ)` and i.i.d. marks `u ~ ν^r` by at most `2 C` times the probability that the counts
+are not in `G`. -/
+theorem abs_integral_sub_integral_poissonMeasure_marks_le (lam : ℝ≥0) (ν : Measure T)
+    [IsProbabilityMeasure ν] (G : Set (M → ℕ)) (hG : ∀ n ∈ G, ∀ m, n m ≤ 1)
+    {h : ∀ r, (Fin r → T) → ℝ} (hh : ∀ r, Measurable (h r)) {C : ℝ} (hC : ∀ r u, |h r u| ≤ C)
+    {F : (M → ℕ × (ℕ → T)) → ℝ}
+    (hF : Integrable F (Measure.pi fun _ : M =>
+      (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)))
+    (hFC : ∀ ω, |F ω| ≤ C)
+    (hFG : ∀ ω, (fun m => (ω m).1) ∈ G → F ω = h (Fintype.card {m // (ω m).1 ≠ 0})
+      fun j => (ω ((Fintype.equivFin {m // (ω m).1 ≠ 0}).symm j).val).2 0) :
+    |∫ ω, F ω ∂(Measure.pi fun _ : M =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) -
+        ∫ r, ∫ u, h r u ∂Measure.pi (fun _ : Fin r => ν)
+          ∂poissonMeasure (Fintype.card M * lam)| ≤
+      2 * C * (Measure.pi fun _ : M =>
+        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).real
+          {ω | (fun m => (ω m).1) ∉ G} := by
+  classical
+  set P := Measure.pi fun _ : M => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)
+    with hP
+  -- the selected blocks, and the function of their marks cut off outside `G`
+  set k : (M → ℕ) → ℕ := fun n => Fintype.card {m // n m ≠ 0}
+  set ϕ : ∀ n, Fin (k n) → M := fun n j => ((Fintype.equivFin {m // n m ≠ 0}).symm j).val
+  have hϕ (n) : Function.Injective (ϕ n) :=
+    Subtype.val_injective.comp (Fintype.equivFin {m // n m ≠ 0}).symm.injective
+  set H : ∀ n : M → ℕ, (Fin (k n) → T) → ℝ := fun n u => if n ∈ G then h (k n) u else 0 with hH
+  have hHm (n) : Measurable (H n) := by
+    by_cases hn : n ∈ G <;> simp only [hH, hn, ↓reduceIte, measurable_const, hh]
+  have hHC (n u) : |H n u| ≤ C := by
+    by_cases hn : n ∈ G <;>
+      simp only [hH, hn, ↓reduceIte, abs_zero, (abs_nonneg _).trans (hC 0 Fin.elim0), hC]
+  have hcnt : Measurable fun ω : M → ℕ × (ℕ → T) => fun m => (ω m).1 := by fun_prop
+  have hlaw : P.map (fun ω : M → ℕ × (ℕ → T) => fun m => (ω m).1) =
+      Measure.pi fun _ : M => poissonMeasure lam := by
+    rw [hP, Measure.pi_map_pi (fun _ => measurable_fst.aemeasurable)]
+    simp
+  have hPG : (Measure.pi fun _ : M => poissonMeasure lam).real Gᶜ =
+      P.real {ω | (fun m => (ω m).1) ∉ G} := by
+    rw [← hlaw, map_measureReal_apply hcnt (Set.to_countable _).measurableSet]
+    rfl
+  have h1 := norm_integral_sub_integral_le_of_ae_eq_off hF (Integrable.of_bound
+    (measurable_comp_firstMarks k ϕ H hHm).aestronglyMeasurable C (ae_of_all _ fun ω => hHC _ _))
+    (s := {ω | (fun m => (ω m).1) ∉ G}) (measure_lt_top _ _) (C := C)
+    (ae_of_all _ fun ω hω => by
+      have hω' : (fun m => (ω m).1) ∈ G := not_not.1 hω
+      rw [hFG ω hω']
+      simp only [hH, hω', ↓reduceIte]
+      rfl)
+    (ae_of_all _ fun ω hω => by
+      have hω' : (fun m => (ω m).1) ∉ G := hω
+      simpa only [hH, hω', ↓reduceIte, sub_zero, Real.norm_eq_abs] using hFC ω)
+  have h2 := abs_integral_ite_sub_integral_poissonMeasure_le lam G k (fun n hn => by
+      simp only [k, Fintype.card_subtype, Finset.card_filter]
+      refine Finset.sum_congr rfl fun m _ => ?_
+      have := hG n hn m
+      split_ifs <;> omega)
+    (h := fun r => ∫ u, h r u ∂Measure.pi (fun _ : Fin r => ν)) (C := C) fun r => by
+      simpa using norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin r => ν)
+        (ae_of_all _ fun u => (Real.norm_eq_abs _).le.trans (hC r u))
+  rw [integral_comp_firstMarks_eq_integral_integral (poissonMeasure lam) ν k ϕ hϕ H hHm hHC,
+    Real.norm_eq_abs] at h1
+  rw [hPG] at h2
+  have h3 (n) : ∫ u, H n u ∂Measure.pi (fun _ : Fin (k n) => ν) = G.indicator (fun n =>
+      ∫ u, h (k n) u ∂Measure.pi (fun _ : Fin (k n) => ν)) n := by
+    by_cases hn : n ∈ G <;> simp [hH, hn]
+  simp only [h3] at h1
+  linarith [abs_sub_le _ _ _ |>.trans (add_le_add h1 h2)]
 
 end ProbabilityTheory

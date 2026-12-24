@@ -438,22 +438,6 @@ theorem integral_apply_snd_smul_pi_prod_eq {E J A K : Type*} [NormedAddCommGroup
   exact h.congr_of_eventuallyEq (Eventually.of_forall fun τ => by
     exact congrArg Φ (hupd r a ξ (update ξ k τ)))
 
-/-- **Stein in one Gaussian coordinate of one replica.** For independent replicas drawn from
-`μ ⊗ (standard Gaussians)^K`, with `μ` σ-finite, `𝔼[(σ i).2 k · Φ(σ)] = 𝔼[Φ'(σ)]`. -/
-theorem integral_apply_snd_mul_pi_prod_stdGaussian_eq {J A K : Type*} [MeasurableSpace A]
-    [Fintype J] [DecidableEq J] [Fintype K] [DecidableEq K] (μ : Measure A) [SigmaFinite μ]
-    (i : J) (k : K) {Φ Φ' : (J → A × (K → ℝ)) → ℝ}
-    (hΦ : ∀ σ s ξ, HasDerivAt (fun τ => Φ (update σ i (s, update ξ k τ)))
-      (Φ' (update σ i (s, ξ))) (ξ k))
-    (h1 : Integrable (fun σ => (σ i).2 k * Φ σ)
-      (Measure.pi fun _ : J => μ.prod (Measure.pi fun _ : K => gaussianReal 0 1)))
-    (h2 : Integrable Φ'
-      (Measure.pi fun _ : J => μ.prod (Measure.pi fun _ : K => gaussianReal 0 1))) :
-    ∫ σ, (σ i).2 k * Φ σ ∂(Measure.pi fun _ : J => μ.prod (Measure.pi fun _ : K =>
-        gaussianReal 0 1)) =
-      ∫ σ, Φ' σ ∂(Measure.pi fun _ : J => μ.prod (Measure.pi fun _ : K => gaussianReal 0 1)) := by
-  simpa using integral_apply_snd_smul_pi_prod_eq μ (fun _ => 1) i k hΦ h1 h2
-
 end Pi
 
 

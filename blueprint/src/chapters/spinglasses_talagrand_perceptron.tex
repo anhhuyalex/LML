@@ -1645,18 +1645,18 @@ $\alpha=(M+1)/(N+1)$; the book's $M$ of Section~2.3 is Lean's $M+1$.)
 \emph{Formalization note (ranges of $t$).} The Lean statement of the proposition assumes $0<t<1$, as the book does, but its two
 integration-by-parts ingredients need only one side of the interval: the last-field identity and the auxiliary-coordinate
 formula need $t<1$ (the factors $1/\sqrt{1-t}$), and the quenched-coupling identity needs $0<t$ (the factor $1/\sqrt t$)
-(\texttt{integral\_replicaDiff\_smartPathEnergyDerivY}, \texttt{replicaDiff\_smartPathEnergyDerivXi},
+(\texttt{integral\_replicaDiff\_smartPathEnergyDerivY}, \texttt{replicaDiff\_smartPathFieldEnergyDerivXi},
 \texttt{integral\_replicaDiff\_smartPathEnergyDerivA\_disorder}).
 
 \emph{Formalization note (status and hypothesis audit).} \emph{The sum form is proved in Lean} as
 \texttt{SpinGlasses.hasDerivAt\_integral\_integral\_pi\_perceptron\_smart\_path\_ibp}: for $0<t<1$, a potential with
 $|u|\le B$, $|u'|\le D$, $|u''|\le D_2$, any finite law of the old couplings, any variance $r\ge0$ of the last field and any
 spin-only $f$, the derivative of the quenched replica average is $\frac1L\sum_{k<M}\mathbb E\langle f\operatorname{pd}(U_k)\rangle_t
--r\,\mathbb E\langle f\operatorname{pd}(\varepsilon_\sigma\varepsilon_\tau)\rangle_t$. The three terms of (2.28) are integrated by parts
-at fixed disorder (\texttt{integral\_replicaDiff\_smartPathEnergyDerivY}, \texttt{integral\_mul\_replicaDiff\_update},
-\texttt{replicaDiff\_smartPathEnergyDerivXi}) and averaged over the disorder by Fubini
-(\texttt{integral\_replicaDiff\_smartPathEnergyDerivA\_disorder}, \texttt{integral\_replicaDiff\_smartPathEnergyDerivXi\_disorder},
-\texttt{integral\_replicaDiff\_smartPathEnergyDerivY\_disorder}); the diagonal parts of $E'_a$ and $E'_\xi$ cancel exactly.
+-r\,\mathbb E\langle f\operatorname{pd}(\varepsilon_\sigma\varepsilon_\tau)\rangle_t$. The terms $E'_y$ and $E'_\xi$ of (2.28) are integrated by parts
+at fixed disorder (\texttt{integral\_replicaDiff\_smartPathEnergyDerivY}, \texttt{replicaDiff\_smartPathFieldEnergyDerivXi}), and the
+term $E'_a$ under the law of the disorder (\texttt{integral\_coupling\_mul\_replicaDiff}). The averages over the disorder are
+\texttt{integral\_replicaDiff\_smartPathEnergyDerivA\_disorder}, \texttt{integral\_replicaDiff\_smartPathFieldEnergyDerivXi\_disorder} and
+\texttt{integral\_replicaDiff\_smartPathEnergyDerivY\_disorder}; the diagonal parts of $E'_a$ and $E'_\xi$ cancel exactly.
 \emph{Step 6 is proved as well}: if the law of the old rows is invariant under swapping any constraint with a fixed one
 (\texttt{hasDerivAt\_integral\_integral\_pi\_perceptron\_smart\_path\_exchangeable}), the sum is $M$ times the term of that constraint, so
 $\mathrm I=\alpha\,\mathbb E\langle f\operatorname{pd}(U_{M})\rangle_t$ with $\alpha=M/(N+1)$. The swap acts on the disorder (rows and couplings)

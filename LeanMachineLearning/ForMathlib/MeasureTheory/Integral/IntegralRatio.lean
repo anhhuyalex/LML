@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -20,6 +21,10 @@ Elementary bounds used for ratios of Gibbs integrals `⟨f'⟩ / ⟨f⟩`, state
 * `MeasureTheory.norm_inv_integral_smul_integral_smul_le`: the average of `f` with a weight `w ≥ 0`
   is bounded by any bound of `‖f‖`;
   `MeasureTheory.abs_integral_mul_div_integral_le` is its real form.
+* `MeasureTheory.norm_inv_integral_smul_integral_sub_le`: the distance of two ratios of integrals
+  is at most the two ratios of the differences of the numerators and of the denominators.
+* `MeasureTheory.integral_norm_smul_integral_smul_sum_le`: the mean norm of a scalar multiple of an
+  integral is subadditive in the integrand.
 -/
 
 @[expose] public section
@@ -71,5 +76,39 @@ theorem abs_integral_mul_div_integral_le {w f : α → ℝ} (hw : 0 ≤ᵐ[μ] w
     (hf : ∀ᵐ x ∂μ, |f x| ≤ C) : |(∫ x, f x * w x ∂μ) / ∫ x, w x ∂μ| ≤ C := by
   simpa only [smul_eq_mul, Real.norm_eq_abs, mul_comm (w _), inv_mul_eq_div] using
     norm_inv_integral_smul_integral_smul_le (f := f) hw hC hf
+
+/-- **Comparison of two ratios of integrals.** For integrable `f, g ≥ 0`, `‖g'‖ ≤ g` and `g ≤ Q f`,
+the ratios `∫ f' / ∫ f` and `∫ g' / ∫ g` are at distance at most
+`‖∫ (f' - g')‖ / ∫ f + |∫ (f - g)| / ∫ f`. -/
+theorem norm_inv_integral_smul_integral_sub_le {f g : α → ℝ} {f' g' : α → E} {Q : ℝ}
+    (hf : Integrable f μ) (hg : Integrable g μ) (hf' : Integrable f' μ) (hg' : Integrable g' μ)
+    (hf0 : 0 ≤ᵐ[μ] f) (hg'g : ∀ᵐ x ∂μ, ‖g' x‖ ≤ g x) (hgf : ∀ᵐ x ∂μ, g x ≤ Q * f x) :
+    ‖(∫ x, f x ∂μ)⁻¹ • ∫ x, f' x ∂μ - (∫ x, g x ∂μ)⁻¹ • ∫ x, g' x ∂μ‖ ≤
+      ‖(∫ x, f x ∂μ)⁻¹ • ∫ x, (f' x - g' x) ∂μ‖ + ‖(∫ x, f x ∂μ)⁻¹ • ∫ x, (f x - g x) ∂μ‖ := by
+  have hv : ‖∫ x, g' x ∂μ‖ ≤ ∫ x, g x ∂μ := norm_integral_le_of_norm_le hg hg'g
+  have h0 : ∫ x, f x ∂μ = 0 → ∫ x, g x ∂μ = 0 := fun h => by
+    refine le_antisymm ?_ ((norm_nonneg _).trans hv)
+    simpa [integral_const_mul, h] using integral_mono_ae hg (hf.const_mul Q) hgf
+  rw [norm_sub_rev, integral_sub hf' hg', integral_sub hf hg]
+  refine (norm_inv_smul_sub_inv_smul_le_norm_add_abs (integral_nonneg_of_ae hf0) hv h0).trans_eq ?_
+  rw [smul_eq_mul, Real.norm_eq_abs, div_eq_inv_mul]
+
+/-- **The mean norm of a scaled integral is subadditive in the integrand.** For a random scalar `a`
+and a random weight `w`, the mean of `‖a ∫ w c ∑_v G v‖` is at most `|c|` times the sum of the means
+of `‖a ∫ w G v‖`. -/
+theorem integral_norm_smul_integral_smul_sum_le {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    (s : Finset ι) (c : ℝ) (a : Ω → ℝ) (w : Ω → α → ℝ) {G : ι → α → E}
+    (hG : ∀ i ∈ s, ∀ ω, Integrable (fun x => w ω x • G i x) μ)
+    (hi : ∀ i ∈ s, Integrable (fun ω => ‖a ω • ∫ x, w ω x • G i x ∂μ‖) P) :
+    ∫ ω, ‖a ω • ∫ x, w ω x • c • ∑ i ∈ s, G i x ∂μ‖ ∂P ≤
+      |c| * ∑ i ∈ s, ∫ ω, ‖a ω • ∫ x, w ω x • G i x ∂μ‖ ∂P := by
+  rw [← integral_finsetSum _ hi, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun _ => norm_nonneg _)
+    ((integrable_finsetSum _ hi).const_mul _) (.of_forall fun ω => ?_)
+  have h : ∫ x, w ω x • c • ∑ i ∈ s, G i x ∂μ = c • ∑ i ∈ s, ∫ x, w ω x • G i x ∂μ := by
+    rw [← integral_finsetSum _ fun i hi => hG i hi ω, ← integral_smul]
+    exact integral_congr_ae (.of_forall fun x => by simp only [Finset.smul_sum, smul_comm c])
+  simp only [h, smul_comm (a ω) c, norm_smul c, Real.norm_eq_abs c, Finset.smul_sum (r := a ω)]
+  exact mul_le_mul_of_nonneg_left (norm_sum_le _ _) (abs_nonneg c)
 
 end MeasureTheory

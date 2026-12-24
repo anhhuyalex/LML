@@ -19,13 +19,15 @@ Integrability of `Y ^ m` and `X * Y ^ m` from `L^p` membership, and Hölder-type
 * `MeasureTheory.MemLp.integrable_mul_pow`: `X ∈ L²`, `Y ∈ L^{2m}` give `X * Y ^ m ∈ L¹`.
 * `MeasureTheory.abs_integral_mul_pow_le_rpow_inv_mul_rpow_div`: for `m < k`,
   `|𝔼 Q V^m| ≤ (𝔼 |Q|^k)^{1/k} (𝔼 |V|^k)^{m/k}`.
+* `MeasureTheory.abs_integral_mul_pow_le_rpow_mul_rpow`:
+  `|𝔼 f g|^k ≤ (𝔼 f^{2k})^{1/2} (𝔼 g^{2k})^{1/2}`.
 * `MeasureTheory.rpow_inv_integral_abs_integral_mul_pow_le`: for random probability measures
   `ν ω`, `(𝔼 |∫ A B dν|^k)^{1/k} ≤ (𝔼 ∫ A^{2k} dν)^{1/(2k)} (𝔼 ∫ B^{2k} dν)^{1/(2k)}`.
 * `MeasureTheory.abs_integral_integral_mul_mul_pow_le`: the two bounds together, for bounded `A`
   and `B`.
 
 These are the Hölder steps of Talagrand, *Spin Glasses* Vol. I, proof of Theorem 2.5.3,
-Eq. (2.109).  The first two bounds need only the moments that appear on the right-hand sides, not
+Eq. (2.109). The first two bounds need only the moments that appear on the right-hand sides, not
 boundedness.
 -/
 
@@ -67,99 +69,56 @@ theorem abs_integral_mul_pow_le_rpow_inv_mul_rpow_div [IsProbabilityMeasure P] {
     |∫ ω, Q ω * V ω ^ m ∂P| ≤
       (∫ ω, |Q ω| ^ k ∂P) ^ (1 / (k : ℝ)) *
         (∫ ω, |V ω| ^ k ∂P) ^ ((m : ℝ) / (k : ℝ)) := by
-  have hk1 : 1 ≤ k := by omega
-  have hk_pos : (0 : ℝ) < k := Nat.cast_pos.2 hk1
-  have hQmem : MemLp Q k P := by
-    refine (integrable_norm_rpow_iff hQ_m (by simp; omega) (by simp)).mp ?_
-    simpa only [ENNReal.toReal_natCast, Real.rpow_natCast, Real.norm_eq_abs] using hQk
-  rcases Nat.eq_zero_or_pos m with rfl | hm_pos
-  · simp only [pow_zero, mul_one, Nat.cast_zero, zero_div, Real.rpow_zero, mul_one]
-    have hQ1_int : Integrable (fun ω => |Q ω|) P :=
-      (hQmem.integrable (by exact_mod_cast hk1)).abs
-    have hjen : (∫ ω, |Q ω| ∂P) ^ k ≤ ∫ ω, |Q ω| ^ k ∂P :=
-      (convexOn_pow k).map_integral_le (continuous_pow k).continuousOn isClosed_Ici
-        (ae_of_all _ fun ω => (abs_nonneg (Q ω) : |Q ω| ∈ Ici (0 : ℝ))) hQ1_int hQk
-    have hI0 : 0 ≤ ∫ ω, |Q ω| ∂P := integral_nonneg fun _ => abs_nonneg _
-    calc |∫ ω, Q ω ∂P| ≤ ∫ ω, |Q ω| ∂P := abs_integral_le_integral_abs
-      _ = ((∫ ω, |Q ω| ∂P) ^ k) ^ (1 / (k : ℝ)) := by
-          rw [← Real.rpow_natCast, ← Real.rpow_mul hI0, mul_one_div_cancel hk_pos.ne',
-            Real.rpow_one]
-      _ ≤ (∫ ω, |Q ω| ^ k ∂P) ^ (1 / (k : ℝ)) :=
-          Real.rpow_le_rpow (pow_nonneg hI0 k) hjen (by positivity)
-  · let r : ℕ := k - m
-    have hr1 : 1 ≤ r := by omega
-    have hr_pos : (0 : ℝ) < r := Nat.cast_pos.2 hr1
-    have hm_pos_r : (0 : ℝ) < m := Nat.cast_pos.2 hm_pos
-    have hr_eq : (r : ℝ) = (k : ℝ) - (m : ℝ) := Nat.cast_sub hmk.le
-    let p : ℝ := (k : ℝ) / (r : ℝ)
-    let q_exp : ℝ := (k : ℝ) / (m : ℝ)
-    have hp1 : 1 < p := (one_lt_div hr_pos).2 (by rw [hr_eq]; linarith)
-    have hpq : p.HolderConjugate q_exp := by
-      rw [Real.holderConjugate_iff]
-      refine ⟨hp1, ?_⟩
-      dsimp only [p, q_exp]
-      rw [inv_div, inv_div, hr_eq]
-      field_simp; ring
-    have hLQ : MemLp Q (ENNReal.ofReal p) P := by
-      refine hQmem.mono_exponent ?_
-      rw [← ENNReal.ofReal_natCast]
-      refine ENNReal.ofReal_le_ofReal ?_
-      dsimp only [p]
-      rw [div_le_iff₀ hr_pos]
-      nlinarith [(by exact_mod_cast hr1 : (1 : ℝ) ≤ r)]
-    have hLVm : MemLp (fun ω => |V ω| ^ m) (ENNReal.ofReal q_exp) P := by
-      have hm_vm : AEStronglyMeasurable (fun ω => |V ω| ^ m) P := hV_m.norm.pow m
-      refine (integrable_norm_rpow_iff hm_vm (by positivity) ENNReal.ofReal_ne_top).mp ?_
-      rw [ENNReal.toReal_ofReal hpq.symm.pos.le]
-      refine hVk.congr (ae_of_all _ fun ω => ?_)
-      dsimp only
-      rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_natCast (|V ω|) m,
-        ← Real.rpow_mul (abs_nonneg _)]
-      have hmq : (m : ℝ) * q_exp = (k : ℝ) := by dsimp only [q_exp]; field_simp
-      rw [hmq, Real.rpow_natCast]
-    have hhold := integral_mul_norm_le_Lp_mul_Lq hpq hLQ hLVm
-    have h1 : |∫ ω, Q ω * V ω ^ m ∂P| ≤
-        (∫ ω, |Q ω| ^ p ∂P) ^ (1 / p) * (∫ ω, |V ω| ^ k ∂P) ^ ((m : ℝ) / (k : ℝ)) := by
-      refine abs_integral_le_integral_abs.trans ?_
-      have heq : (fun ω => |Q ω * V ω ^ m|) = fun ω => ‖Q ω‖ * ‖|V ω| ^ m‖ :=
-        funext fun ω => by
-          rw [abs_mul, abs_pow, Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
-      rw [heq]
-      refine hhold.trans_eq ?_
-      have heqQ : (fun ω => ‖Q ω‖ ^ p) = fun ω => |Q ω| ^ p :=
-        funext fun _ => by rw [Real.norm_eq_abs]
-      have heqV : (fun ω => ‖|V ω| ^ m‖ ^ q_exp) = fun ω => |V ω| ^ k :=
-        funext fun ω => by
-          rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_natCast (|V ω|) m,
-            ← Real.rpow_mul (abs_nonneg _)]
-          have hmq : (m : ℝ) * q_exp = (k : ℝ) := by dsimp only [q_exp]; field_simp
-          rw [hmq, Real.rpow_natCast]
-      have h1q : 1 / q_exp = (m : ℝ) / (k : ℝ) := by dsimp only [q_exp]; field_simp
-      simp_rw [heqQ, heqV, h1q]
-    refine h1.trans (mul_le_mul_of_nonneg_right ?_
-      (Real.rpow_nonneg (integral_nonneg fun _ => by positivity) _))
-    have hQp_int : Integrable (fun ω => |Q ω| ^ p) P := by
-      have h := hLQ.integrable_norm_rpow (by positivity) ENNReal.ofReal_ne_top
-      rw [ENNReal.toReal_ofReal hpq.pos.le] at h
-      simpa only [Real.norm_eq_abs] using h
-    have hpr_eq (ω : Ω) : (|Q ω| ^ p) ^ r = |Q ω| ^ k := by
-      rw [← Real.rpow_natCast (|Q ω| ^ p) r, ← Real.rpow_mul (abs_nonneg _)]
-      have hpr : p * (r : ℝ) = (k : ℝ) := by dsimp only [p]; field_simp
-      rw [hpr, Real.rpow_natCast]
-    have hjen : (∫ ω, |Q ω| ^ p ∂P) ^ r ≤ ∫ ω, |Q ω| ^ k ∂P := by
-      have hmap := (convexOn_pow r).map_integral_le (continuous_pow r).continuousOn isClosed_Ici
-        (ae_of_all _ fun _ => Real.rpow_nonneg (abs_nonneg _) _) hQp_int
-        (hQk.congr (ae_of_all _ fun ω => by
-          dsimp only [Function.comp_apply]; exact (hpr_eq ω).symm))
-      exact hmap.trans_eq (integral_congr_ae (ae_of_all _ fun ω => hpr_eq ω))
-    have hIQp0 : 0 ≤ ∫ ω, |Q ω| ^ p ∂P :=
-      integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
-    calc (∫ ω, |Q ω| ^ p ∂P) ^ (1 / p)
-        = ((∫ ω, |Q ω| ^ p ∂P) ^ r) ^ (1 / (k : ℝ)) := by
-          rw [← Real.rpow_natCast _ r, ← Real.rpow_mul hIQp0]
-          congr 1; dsimp only [p]; field_simp
-      _ ≤ (∫ ω, |Q ω| ^ k ∂P) ^ (1 / (k : ℝ)) :=
-          Real.rpow_le_rpow (pow_nonneg hIQp0 r) hjen (by positivity)
+  have hk : (0 : ℝ) < k := Nat.cast_pos.2 (by omega)
+  have hmk' : (m : ℝ) + 1 ≤ k := by exact_mod_cast hmk
+  -- Hölder with the weights `1/k`, `m/k` and `(k - m - 1)/k` for `|Q|^k`, `|V|^k` and `1`
+  have h := ENNReal.lintegral_mul_prod_norm_pow_le (μ := P) Finset.univ
+    (g := fun ω => ‖Q ω‖ₑ ^ k) (f := ![fun ω => ‖V ω‖ₑ ^ k, fun _ => 1])
+    (p := ![(m : ℝ) / k, (k - m - 1) / k]) (hQ_m.eNorm.pow_const k)
+    (by simpa [Fin.forall_fin_two] using hV_m.eNorm.pow_const k) (1 / k)
+    (by simp; field_simp; ring) (by positivity)
+    (by simpa [Fin.forall_fin_two] using
+      ⟨by positivity, div_nonneg (by linarith) hk.le⟩)
+  have hroot (x : ℝ≥0∞) (j : ℕ) : (x ^ k) ^ ((j : ℝ) / k) = x ^ j := by
+    rw [← ENNReal.rpow_natCast x k, ← ENNReal.rpow_mul, mul_div_cancel₀ _ hk.ne',
+      ENNReal.rpow_natCast]
+  have hroot1 (x : ℝ≥0∞) : (x ^ k) ^ (1 / (k : ℝ)) = x := by simpa using hroot x 1
+  have hof {f : Ω → ℝ} (hf : Integrable (fun ω => |f ω| ^ k) P) :
+      ∫⁻ ω, ‖f ω‖ₑ ^ k ∂P = ENNReal.ofReal (∫ ω, |f ω| ^ k ∂P) := by
+    rw [ofReal_integral_eq_lintegral_ofReal hf (ae_of_all _ fun ω => by positivity)]
+    simp only [ENNReal.ofReal_pow (abs_nonneg _), ← Real.eNorm_eq_ofReal_abs]
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, ENNReal.one_rpow,
+    mul_one, hroot, hroot1, lintegral_one, measure_univ, hof hQk, hof hVk] at h
+  have hQ0 : 0 ≤ ∫ ω, |Q ω| ^ k ∂P := integral_nonneg fun _ => by positivity
+  have hV0 : 0 ≤ ∫ ω, |V ω| ^ k ∂P := integral_nonneg fun _ => by positivity
+  rw [ENNReal.ofReal_rpow_of_nonneg hQ0 (by positivity),
+    ENNReal.ofReal_rpow_of_nonneg hV0 (by positivity), ← ENNReal.ofReal_mul (by positivity)] at h
+  refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 ((Eq.trans_le ?_
+    (eNorm_integral_le_lintegral_eNorm (μ := P) fun ω => Q ω * V ω ^ m)).trans (Eq.trans_le ?_ h))
+  · exact (Real.eNorm_eq_ofReal_abs _).symm
+  · simp only [eNorm_mul, eNorm_pow]
+
+/-- **Hölder for a product, `k`-th power.** For a probability measure and `f, g ∈ L^{2k}`,
+`|∫ f g|^k ≤ (∫ f^{2k})^{1/2} (∫ g^{2k})^{1/2}`. -/
+theorem abs_integral_mul_pow_le_rpow_mul_rpow {Z : Type*} [MeasurableSpace Z] {ν : Measure Z}
+    [IsProbabilityMeasure ν] {f g : Z → ℝ} {k : ℕ} (hk : 1 ≤ k) (hf : MemLp f (2 * k : ℕ) ν)
+    (hg : MemLp g (2 * k : ℕ) ν) :
+    |∫ z, f z * g z ∂ν| ^ k ≤
+      (∫ z, f z ^ (2 * k) ∂ν) ^ (1 / (2 : ℝ)) * (∫ z, g z ^ (2 * k) ∂ν) ^ (1 / (2 : ℝ)) := by
+  have habs (x : ℝ) : |x| ^ (2 * k) = x ^ (2 * k) := (even_two_mul k).pow_abs x
+  have h := abs_integral_mul_pow_le_rpow_inv_mul_rpow_div (m := 1) (k := 2 * k)
+    hf.aestronglyMeasurable hg.aestronglyMeasurable (by omega) hf.integrable_norm_pow'
+    hg.integrable_norm_pow'
+  simp only [pow_one, habs, Nat.cast_one] at h
+  have h0 (f : Z → ℝ) : 0 ≤ ∫ z, f z ^ (2 * k) ∂ν :=
+    integral_nonneg fun _ => (even_two_mul k).pow_nonneg _
+  have hk0 : (k : ℝ) ≠ 0 := by positivity
+  have hroot {x : ℝ} (hx : 0 ≤ x) : (x ^ (1 / ((2 * k : ℕ) : ℝ))) ^ k = x ^ (1 / (2 : ℝ)) := by
+    rw [← Real.rpow_mul_natCast hx]
+    congr 1
+    push_cast
+    field_simp
+  simpa only [mul_pow, hroot (h0 _)] using pow_le_pow_left₀ (abs_nonneg _) h k
 
 /-- **Cauchy–Schwarz and Jensen for a random average.** For probability measures `ν ω` and
 `A ω, B ω ∈ L^{2k}(ν ω)` with integrable inner moments,
@@ -174,33 +133,7 @@ theorem rpow_inv_integral_abs_integral_mul_pow_le {Z : Type*} [MeasurableSpace Z
     (∫ ω, |∫ z, A ω z * B ω z ∂ν ω| ^ k ∂P) ^ (1 / (k : ℝ)) ≤
       (∫ ω, ∫ z, A ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 * (k : ℝ))) *
         (∫ ω, ∫ z, B ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 * (k : ℝ))) := by
-  have h2k : ((2 * k : ℕ) : ℝ≥0∞) = 2 * (k : ℝ≥0∞) := by push_cast; ring
-  -- `|f|^k ∈ L²` for `f ∈ L^{2k}`
-  have hLp {ω : Ω} {f : Z → ℝ} (hf : MemLp f (2 * k : ℕ) (ν ω)) :
-      MemLp (fun z => |f z| ^ k) (ENNReal.ofReal 2) (ν ω) := by
-    have hf' : MemLp f (2 * (k : ℝ≥0∞)) (ν ω) := h2k ▸ hf
-    have hpow := hf'.norm_rpow_div (q := (k : ℕ)) (Or.inr (by simp; omega)) (by simp)
-    rw [ENNReal.mul_div_cancel_right (by simp; omega) (by simp)] at hpow
-    simpa only [Real.norm_eq_abs, ENNReal.toReal_natCast, Real.rpow_natCast,
-      ENNReal.ofReal_ofNat] using hpow
-  have hpt_ω (ω : Ω) :
-      |∫ z, A ω z * B ω z ∂ν ω| ^ k ≤
-        (∫ z, A ω z ^ (2 * k) ∂ν ω) ^ (1 / (2 : ℝ)) *
-          (∫ z, B ω z ^ (2 * k) ∂ν ω) ^ (1 / (2 : ℝ)) := by
-    have hAB : MemLp (fun z => A ω z * B ω z) (k : ℕ) (ν ω) := by
-      have := ENNReal.holderTriple_two_mul (k : ℝ≥0∞)
-      exact (h2k ▸ hA ω).fun_mul (h2k ▸ hB ω)
-    have hJ : |∫ z, A ω z * B ω z ∂ν ω| ^ k ≤ ∫ z, |A ω z| ^ k * |B ω z| ^ k ∂ν ω := by
-      simpa only [Real.norm_eq_abs, ENNReal.toReal_natCast, Real.rpow_natCast, abs_mul, mul_pow]
-        using norm_integral_rpow_le_integral_norm_rpow (p := (k : ℕ))
-          (by exact_mod_cast hk) (by simp) hAB
-    have hCS := integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two (hLp (hA ω))
-      (hLp (hB ω))
-    have habs (x : ℝ) : ‖|x| ^ k‖ = |x| ^ k := Real.norm_of_nonneg (by positivity)
-    have hpow (x : ℝ) : (|x| ^ k) ^ (2 : ℝ) = x ^ (2 * k) := by
-      rw [Real.rpow_two, ← pow_mul, Nat.mul_comm k 2, pow_mul, sq_abs, ← pow_mul]
-    simp_rw [habs, hpow] at hCS
-    exact hJ.trans hCS
+  have hpt_ω ω := abs_integral_mul_pow_le_rpow_mul_rpow hk (hA ω) (hB ω)
   have hA2k_0 (ω : Ω) : 0 ≤ ∫ z, A ω z ^ (2 * k) ∂ν ω :=
     integral_nonneg fun _ => Even.pow_nonneg ⟨k, by ring⟩ _
   have hB2k_0 (ω : Ω) : 0 ≤ ∫ z, B ω z ^ (2 * k) ∂ν ω :=

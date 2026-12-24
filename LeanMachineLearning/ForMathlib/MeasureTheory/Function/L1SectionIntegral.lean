@@ -22,6 +22,9 @@ Bochner integral dominates `∫ |∫ f' a b dμ(a)| dν(b)` (duality with the si
 
 * `MeasureTheory.stronglyMeasurable_toL1_section`: the class of a measurable family of integrable
   sections is a strongly measurable map into `L¹(ν)` when `L¹(ν)` is separable.
+* `MeasureTheory.integral_abs_sub_integral_le_norm_sub_integral_toL1`: the bound for a difference
+  of two averages; `MeasureTheory.integral_abs_sub_integral_comp_le_norm_sub_integral_toL1`: the
+  same with the second average along a map.
 * `MeasureTheory.integral_abs_integral_le_norm_integral_toL1`: `∫ |∫ F a b dμ| dν ≤ ‖∫ [F a] dμ‖`.
 * `MeasureTheory.integral_abs_inv_mul_integral_le_norm_inv_smul_integral_toL1`: the same with a
   bounded weight and a scalar factor, in the form used for Gibbs ratios.
@@ -143,6 +146,25 @@ theorem integral_abs_integral_le_norm_integral_toL1 [SFinite μ] [SFinite ν] {F
   have h := integral_abs_sub_integral_le_norm_sub_integral_toL1 (μ₂ := 0) hFm hF
     (by simp) hFa hG (aestronglyMeasurable_zero_measure _) 1 0
   simpa using h
+
+/-- **Duality bound for a difference of two averages, the second along a map.** The form of
+`integral_abs_sub_integral_le_norm_sub_integral_toL1` for a bounded function `F` and finite
+measures, in which the second average is that of `F ∘ g` for a measurable map `g`. -/
+theorem integral_abs_sub_integral_comp_le_norm_sub_integral_toL1 {Z : Type*} [MeasurableSpace Z]
+    [IsFiniteMeasure μ] {κ : Measure Z} [IsFiniteMeasure κ] [IsFiniteMeasure ν] {g : Z → α}
+    (hg : Measurable g) {F : α → β → ℝ} (hFm : Measurable (Function.uncurry F)) {C : ℝ}
+    (hFC : ∀ a b, |F a b| ≤ C) (hFa : ∀ a, Integrable (F a) ν)
+    (hG : StronglyMeasurable fun a => (hFa a).toL1 (F a)) (c₁ c₂ : ℝ) :
+    ∫ b, |c₁ * ∫ a, F a b ∂μ - c₂ * ∫ z, F (g z) b ∂κ| ∂ν ≤
+      ‖c₁ • ∫ a, (hFa a).toL1 (F a) ∂μ - c₂ • ∫ z, (hFa (g z)).toL1 (F (g z)) ∂κ‖ := by
+  have hi (ρ : Measure α) [IsFiniteMeasure ρ] : Integrable (Function.uncurry F) (ρ.prod ν) :=
+    Integrable.of_bound hFm.aestronglyMeasurable C
+      (ae_of_all _ fun z => (Real.norm_eq_abs _).trans_le (hFC z.1 z.2))
+  have h := integral_abs_sub_integral_le_norm_sub_integral_toL1 (μ₂ := κ.map g) hFm (hi μ) (hi _)
+    hFa hG.aestronglyMeasurable hG.aestronglyMeasurable c₁ c₂
+  rw [integral_map hg.aemeasurable hG.aestronglyMeasurable] at h
+  simpa only [fun b => integral_map (φ := g) (f := fun a => F a b) (μ := κ) hg.aemeasurable
+    (hFm.comp measurable_prodMk_right).aestronglyMeasurable] using h
 
 /-- **The `L¹` class of a measurable family of integrable sections is strongly measurable** in the
 parameter, when `L¹(ν)` is separable (for instance when `ν` is countably generated). -/

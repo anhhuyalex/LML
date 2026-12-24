@@ -339,6 +339,16 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 - **Chain rule in one coordinate.** `hasDerivAt_comp_field_update_ξ` and `hasDerivAt_comp_field_update_z` (`FreeEnergyDerivativeQ.lean`) are special cases of `hasDerivAt_affineField_update` (`InterpMarginal.lean`). One lemma is enough.
 - **Hölder's inequality for a pair of replicas.** The version for finite state spaces was a special case of `integral_integral_pair_holder_prob` (`ReplicaPairBound.lean`, any state space). It is deleted in round 25.
 
+**Fourth search (rounds 24 and 25).**
+
+- Done: `integral_apply_snd_mul_pi_prod_stdGaussian_eq` had no user and was a special case of `integral_apply_snd_smul_pi_prod_eq`; it is deleted.
+- To do: `abs_log_integral_exp_le_integral_abs` (exponent at most 0) and `abs_log_integral_exp_le_exp_mul_integral_abs` (exponent bounded in absolute value) should follow from one bound for an exponent at most `a` almost everywhere, with constant `exp (max a 0)`.
+- To do: gather the scalar bounds on `exp t - 1` (`abs_exp_sub_one_le_abs_mul_exp_abs`, `Real.abs_exp_sub_one_le_abs_add_sq_mul_exp`, `abs_exp_sub_one_sub_le_sq_mul_exp_abs`) in one file under `ForMathlib/Analysis/SpecialFunctions`. Compare them with Tau Ceti's `norm_exp_sub_one_le` and its second-order version in `Analysis/Normed/Algebra/Exponential.lean`.
+- To do: state `measurePreserving_smul_add_sub_smul` for `stdGaussian E` on a finite-dimensional inner product space, and compare it with `stdGaussian_eq_map_prod_orthogonal`.
+- To do: state `measurePreserving_units_mul_pi` for measures invariant under negation on a measurable group.
+- To check: the derivative theorems for replica averages should all be derived from `hasDerivAt_integral_pi_tilted_moving_of_integrable`.
+- Keep: `tendsto_integral_of_tendsto_integral_norm_sub` differs from Mathlib's `tendsto_integral_of_L1`, because the probability space varies.
+
 ## Risks
 
 | Risk | Stage | What to do |

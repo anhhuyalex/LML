@@ -36,7 +36,7 @@ in the spins. The rare event of (6.210)-(6.212) has probability `O(1/N)` (`measu
   `SpinGlasses.continuous_integral_mul_exp_cloud`
 * `SpinGlasses.measurable_coupledAt_param`, `SpinGlasses.measurable_decoupledAt_param`,
   `SpinGlasses.measurable_integral_cavityLaw`
-* `SpinGlasses.measure_cloud_bad_le`
+* `SpinGlasses.measure_cloud_bad_le`, `SpinGlasses.measureReal_cloud_bad_le`
 
 ## References
 
@@ -475,6 +475,24 @@ theorem measure_cloud_bad_le (ν : Measure T) [IsProbabilityMeasure ν] (q : ℕ
         simp only [Nat.add_sub_cancel, one_pow, one_mul]
         push_cast
         ring
+
+/-- **The rare event of the cloud, in real numbers**: its probability is at most
+`(2 q γ₀ + γ₀² + q² γ₀²) / (N - 1)` for any upper bound `γ₀` of the mean number of terms through
+the site `a`. -/
+theorem measureReal_cloud_bad_le (ν : Measure T) [IsProbabilityMeasure ν] (q : ℕ) (lam : ℝ≥0)
+    (a b : ι) (hab : b ≠ a) (hq : 1 ≤ q) (hqN : q + 1 < Fintype.card ι) {γ₀ : ℝ≥0}
+    (hγ : lam * ((Fintype.card ι - 1).choose q : ℝ≥0) ≤ γ₀) :
+    (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} =>
+        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).real
+        {ω₁ | ¬ ((∀ I, (ω₁ I).1 ≤ 1) ∧ (∀ I I', I ≠ I' → (ω₁ I).1 ≠ 0 → (ω₁ I').1 ≠ 0 →
+          Disjoint (I.val.val \ {a}) (I'.val.val \ {a})) ∧ ∀ I, (ω₁ I).1 ≠ 0 → b ∉ I.val.val)} ≤
+      ((2 * q : ℕ) * γ₀ + γ₀ ^ 2 + (q ^ 2 : ℕ) * γ₀ ^ 2 : ℝ≥0) / (Fintype.card ι - 1 : ℕ) := by
+  have hγ' : (lam : ℝ≥0∞) * ((Fintype.card ι - 1).choose q : ℝ≥0∞) ≤ γ₀ := by exact_mod_cast hγ
+  have h := (measure_cloud_bad_le ν q lam a b hab hq hqN).trans (show _ ≤
+    (((2 * q : ℕ) * γ₀ + γ₀ ^ 2 + (q ^ 2 : ℕ) * γ₀ ^ 2 : ℝ≥0) : ℝ≥0∞) by push_cast; gcongr)
+  have h' := ENNReal.toReal_mono ENNReal.coe_ne_top h
+  rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.coe_toReal] at h'
+  rwa [Measure.real, le_div_iff₀ (Nat.cast_pos.2 (by omega)), mul_comm]
 
 end RareEvent
 

@@ -1110,7 +1110,8 @@ in a product is measurable in the remaining variable.
   \lean{SpinGlasses.card_filter_subset_clause, SpinGlasses.card_filter_subset_clause_le,
     SpinGlasses.card_clause_not_disjoint_singleton_le,
     SpinGlasses.card_mul_card_filter_pair_subset_clause_le,
-    SpinGlasses.measure_exists_clause_ne_zero_not_disjoint_le}
+    SpinGlasses.measure_exists_clause_ne_zero_not_disjoint_le,
+    SpinGlasses.measureReal_exists_clause_ne_zero_not_disjoint_le}
   \leanok
   \uses{lem:sg-tal:diluted-compound-poisson}
 \talsource{Section~6.2, (6.25)}
@@ -1262,7 +1263,13 @@ $e^{cS}\le e^{|c|}+Se^{cS}$, and $e^x\le1+xe^x$ for all real $x$.
   \label{lem:sg-tal:diluted-off-rare-event}
   \lean{SpinGlasses.integral_abs_cavity_ratio_le_of_propertyC,
     SpinGlasses.integral_abs_cavity_ratio_le_indicator_add,
-    SpinGlasses.sum_sum_filter_mem_clause_eq, SpinGlasses.card_filter_exists_mem_clause_le}
+    SpinGlasses.sum_sum_filter_mem_clause_eq, SpinGlasses.card_filter_exists_mem_clause_le,
+    SpinGlasses.DilutedBanachPropertyC.integral_norm_gibbs_ratio_le_of_piecewise_swap,
+    SpinGlasses.sum_mul_sum_filter_mem_clause_le,
+    SpinGlasses.subset_map_filter_exists_mem_clause,
+    SpinGlasses.integral_smul_exp_dilutedEnergy_glue_mem_Icc,
+    MeasureTheory.integral_norm_smul_integral_smul_sum_le,
+    Finset.filter_le_eq_insert_filter_lt_of_mem}
   \leanok
   \uses{def:sg-tal:diluted-property-c, lem:sg-tal:diluted-lemma-6-2-4,
     lem:sg-tal:diluted-decomposition, lem:sg-tal:diluted-lemma-6-2-5,
@@ -1296,7 +1303,9 @@ $p-1$ further sites. On the rare event use (6.23).
 \begin{proposition}[Talagrand Proposition~6.2.6]\label{prop:sg-tal:diluted-prop-6-2-6}
   \lean{SpinGlasses.integral_abs_gibbs_ratio_le_of_propertyC,
     ProbabilityTheory.lintegral_ofReal_affine_mul_prod_mul_sum_pi_poisson_infinitePi,
-    TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal}
+    TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal,
+    SpinGlasses.affine_mul_mul_exp_mul_le,
+    MeasureTheory.integral_le_mul_measureReal_add_of_le_indicator_add}
   \leanok
   \uses{lem:sg-tal:diluted-off-rare-event, lem:sg-tal:diluted-cavity-form,
     lem:sg-tal:diluted-rare-event, lem:sg-tal:diluted-compound-poisson,
@@ -1548,15 +1557,20 @@ for $y<0$, $1-e^y\le-y\le c\le e^c-1$). (2) $\big|\int s(A-A')\big|\le\int|A-A'|
 \begin{lemma}[One step of the chain (6.45)]\label{lem:sg-tal:diluted-one-site-step}
   \lean{SpinGlasses.DilutedPropertyC.integral_abs_replica_ratio_sub_le,
     SpinGlasses.DilutedBanachPropertyC.integral_norm_replica_ratio_sub_le,
-    norm_inv_smul_sub_inv_smul_le_norm_add_abs}
+    norm_inv_smul_sub_inv_smul_le_norm_add_abs,
+    SpinGlasses.ite_mem_update_swap_eq,
+    SpinGlasses.measurable_ite_mem_apply,
+    SpinGlasses.DilutedBanachPropertyC.integral_norm_ratio_sub_insert_le,
+    SpinGlasses.integrable_exp_sum_dilutedEnergy_smul,
+    MeasureTheory.norm_inv_integral_smul_integral_sub_le}
   \leanok
   \uses{def:sg-tal:diluted-property-c, lem:sg-tal:diluted-ratio-comparison,
     lem:sg-tal:diluted-crude-bound, prop:sg-tal:banach-property-c}
 \talsource{Section~6.2, proof of Proposition~6.2.7, (6.44)--(6.46)}
 Let $\iota$ be a finite linearly ordered set of $N$ sites with Property $C(N,\gamma_0,B,B^*)$ and
 $a_0\in\iota$ a base replica (replicas are indexed by $\iota$). Let $f\ge0$ be bounded measurable and
-$f'$ measurable with $|f'|\le f$, both depending only on the sites of $K$; let $S\subseteq K$,
-$i\in K\setminus S$, and put $g_S(\sigma)_j=\sigma_j^{\,j}$ if $j\in S$ and $\sigma_j^{\,a_0}$
+$f'$ measurable with $|f'|\le f$, both depending only on the sites of $K$; let $S\subseteq\iota$,
+$i\in\iota\setminus S$ (the book has $S\subseteq K$ and $i\in K$, which is not needed), and put $g_S(\sigma)_j=\sigma_j^{\,j}$ if $j\in S$ and $\sigma_j^{\,a_0}$
 otherwise. Suppose $|f'(\rho)-f'(\rho')|\le Qf(\rho)$ and $|f(\rho)-f(\rho')|\le Qf(\rho)$ whenever
 $\rho,\rho'$ differ only at $i$ ($Q\ge0$). Then, with the unnormalized replica integrals
 $\langle\cdot\rangle$ of Property $C$,
@@ -1585,7 +1599,7 @@ of these functions of the disorder is the one of Lemma~\ref{lem:sg-tal:diluted-c
 
 The Lean statement is proved for $f'$ valued in a real normed space $E$, with $\|\cdot\|$ in place of $|\cdot|$
 (\texttt{DilutedBanachPropertyC.integral\_norm\_replica\_ratio\_sub\_le}); Step~1 uses the vector form
-$\|c^{-1}v-a^{-1}u\|\le\|a^{-1}(u-v)\|+|(a-c)/a|$ for $\|v\|\le c$ (\texttt{norm\_inv\_smul\_sub\_inv\_smul\_le}), and
+$\|c^{-1}v-a^{-1}u\|\le\|a^{-1}(u-v)\|+|(a-c)/a|$ for $\|v\|\le c$ (\texttt{norm\_inv\_smul\_sub\_inv\_smul\_le\_norm\_add\_abs}), and
 Property $C$ is used for $E$ (the function $h$) and for $\mathbb R$ (the function $h'$) with the same constants;
 the displayed real statement is the case $E=\mathbb R$. This is the first step of the proof of
 Lemma~\ref{lem:sg-tal:continuous-lemma-6-6-6}.
@@ -1593,7 +1607,9 @@ Lemma~\ref{lem:sg-tal:continuous-lemma-6-6-6}.
 \begin{lemma}[The chain (6.44)]\label{lem:sg-tal:diluted-site-chain}
   \lean{SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le,
     SpinGlasses.DilutedBanachPropertyC.integral_norm_gibbs_ratio_sub_diag_le,
-    Finset.sum_filter_lt_sub_filter_le}
+    Finset.sum_filter_lt_sub_filter_le,
+    Finset.filter_le_eq_insert_filter_lt_of_mem,
+    SpinGlasses.integrable_norm_gibbs_ratio_sub}
   \leanok
   \uses{lem:sg-tal:diluted-one-site-step, lem:sg-tal:diluted-replica-gibbs-ratio}
 \talsource{Section~6.2, proof of Proposition~6.2.7, (6.44)}
@@ -1627,7 +1643,9 @@ function of the disorder) and use Lemma~\ref{lem:sg-tal:diluted-one-site-step} f
   \lean{SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum,
     SpinGlasses.DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_card_eq,
     SpinGlasses.exists_integral_abs_gibbs_ratio_sub_diag_le,
-    SpinGlasses.exists_integral_abs_gibbs_ratio_sub_diag_le_units}
+    SpinGlasses.exists_integral_abs_gibbs_ratio_sub_diag_le_units,
+    SpinGlasses.DilutedBanachPropertyC.integral_norm_gibbs_ratio_sub_diag_le_of_exp_sum,
+    SpinGlasses.integrable_exp_sum_of_abs_le}
   \leanok
   \uses{lem:sg-tal:diluted-site-chain, lem:sg-tal:diluted-relative-weight,
     thm:sg-tal:diluted-thm-6-2-2}
@@ -3484,7 +3502,9 @@ arbitrary probability measure (normalization, nonnegativity and the diameter bou
     MeasureTheory.inv_smul_integral_pi_tilted_eq_inv_smul_integral_pi_pi,
     SpinGlasses.abs_exp_sum_sub_exp_sum_le, SpinGlasses.sum_biUnion_sum_ite_eq,
     SpinGlasses.sum_ite_mem_eq_of_mem,
-    MeasureTheory.integral_abs_sub_integral_le_norm_sub_integral_toL1}
+    MeasureTheory.integral_abs_sub_integral_le_norm_sub_integral_toL1,
+    MeasureTheory.integral_abs_sub_integral_comp_le_norm_sub_integral_toL1,
+    SpinGlasses.DilutedBanachPropertyC.integral_norm_gibbs_ratio_sub_diag_le_of_exp_sum}
   \leanok
   \uses{lem:sg-tal:diluted-one-site-step, lem:sg-tal:diluted-site-chain, prop:sg-tal:banach-property-c,
     lem:sg-tal:l1-section-integral, prop:sg-tal:diluted-prop-6-2-7}
@@ -6260,7 +6280,7 @@ then $W(\mu_N,T(\mu_N))\to0$ for the transport cost of the $L^1(\eta)$ distance.
     SpinGlasses.exists_integral_integral_exp_abs_le,
     SpinGlasses.abs_coupledAverage_sub_coupledAverage_le,
     SpinGlasses.abs_decoupledAverage_sub_decoupledAverage_le,
-    SpinGlasses.exists_mul_exp_neg_le,
+    exists_mul_exp_neg_le,
     SpinGlasses.exists_abs_coupledAverage_sub_decoupledAverage_le,
     MeasureTheory.abs_integral_apply_integral_sub_le,
     MeasureTheory.abs_integral_apply_integral_sub_le_of_tail,
@@ -6269,7 +6289,9 @@ then $W(\mu_N,T(\mu_N))\to0$ for the transport cost of the $L^1(\eta)$ distance.
     MvPolynomial.exists_eval_comp_linear, ContinuousMap.exists_mvPolynomial_abs_sub_lt,
     ContinuousMap.exists_sum_prod_contDiff_hasCompactSupport_abs_sub_le,
     ContinuousMap.abs_sub_prod_cutoff_mul_eval_le, abs_sub_mul_prod_cutoff_le,
-    exists_abs_le_of_contDiff_hasCompactSupport}
+    exists_abs_le_of_contDiff_hasCompactSupport,
+    SpinGlasses.exists_abs_coupledAverage_sub_decoupledAverage_sum_prod_le,
+    ContinuousMap.exists_sum_prod_contDiff_abs_sub_le_add_exp}
   \leanok
   \uses{thm:sg-tal:convex-spin-independence-core}
 \talsource{Section~6.7, proof of Theorem~6.7.8, source lines 15463--15540}
@@ -6448,7 +6470,11 @@ By the cavity formula for the glued disorder (\texttt{integral\_dilutedGibbs\_gl
     ProbabilityTheory.measurable_comp_firstMarks,
     ProbabilityTheory.integral_comp_firstMarks_eq_integral_integral,
     ProbabilityTheory.abs_integral_ite_sub_integral_poissonMeasure_le,
-    SpinGlasses.MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le}
+    SpinGlasses.MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le,
+    SpinGlasses.abs_integral_mul_exp_cavityLaw_glue_le,
+    SpinGlasses.MarkLawSymmetric.integral_cavity_eq_coupledAt_cloud,
+    SpinGlasses.measureReal_cloud_bad_le,
+    ProbabilityTheory.abs_integral_sub_integral_poissonMeasure_marks_le}
   \leanok
   \uses{lem:sg-tal:convex-cavity-ratio-exchange, thm:sg-tal:convex-spin-independence-symmetric}
 \talsource{Section~6.7, proof of Lemma~6.7.11, (6.210)--(6.214), source lines 15687--15720}
@@ -6472,7 +6498,10 @@ where $\Omega$ is the event that some clause through $a$ carries two terms, or t
   \lean{ProbabilityTheory.tendsto_integral_nat_of_tight,
     ProbabilityTheory.tendsto_integral_poissonMeasure_integral_of_tendsto,
     SpinGlasses.MarkLawSymmetric.tendsto_integral_coupledAt_cloud_sub_decoupledAt,
-    SpinGlasses.MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud}
+    SpinGlasses.MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud,
+    SpinGlasses.exists_injective_of_nonempty_embedding,
+    ProbabilityTheory.integral_integral_sub_nat,
+    Continuous.exists_abs_le_of_forall_abs_le}
   \leanok
   \uses{lem:sg-tal:convex-cavity-cloud, thm:sg-tal:convex-spin-independence-symmetric}
 \talsource{Section~6.7, proof of Lemma~6.7.11, (6.215)--(6.216), source lines 15720--15735}

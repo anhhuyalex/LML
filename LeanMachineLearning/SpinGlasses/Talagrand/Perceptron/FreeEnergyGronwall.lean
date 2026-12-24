@@ -514,17 +514,11 @@ private theorem integral_interpolating_centered_even_pow_le (D : ℝ) :
     calc α * perceptronRhat u q ≤ 1 * |D| ^ 2 :=
           mul_le_mul hα1 hrhat_mem.2 hrhat_mem.1 zero_le_one
       _ = |D| ^ 2 := one_mul _
-  let E_path (t : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-      (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-    (∑ j : Fin M, u (Real.sqrt t *
-        ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-      Real.sqrt (1 - t) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
-    ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 i * Real.sqrt r
-  let A_path (t : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-    ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_path t ω x) ∂μ_s)
+  let A_path (t : ℝ) (ω : InterpDisorder N M) : ℝ := ((N : ℝ) + 1)⁻¹ *
+    Real.log (∫ x, Real.exp (interpEnergy N M (fun S => ∑ k, u (S k)) q r t ω x) ∂interpBase N M)
   let RS_path (t : ℝ) : ℝ :=
     perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q + ((1 - t) / 2) * r * (1 - q)
-  let ψ (t : ℝ) : ℝ := ∫ ω, (A_path t ω - RS_path t) ^ k ∂P
+  let ψ (t : ℝ) : ℝ := ∫ ω, (A_path t ω - RS_path t) ^ k ∂interpDisorderLaw N M
   have hψ_cont : ContinuousOn ψ (Icc 0 1) :=
     continuousOn_interpolating_centered_moment_pow (N := N) (M := M)
       hu.differentiable.continuous hu.abs_le q r k
@@ -540,24 +534,22 @@ private theorem integral_interpolating_centered_even_pow_le (D : ℝ) :
     have ht_cc : t ∈ Icc (0 : ℝ) 1 := ⟨ht.1.le, ht.2.le⟩
     have hd_ode := hasDerivAt_interpolating_centered_moment_pow (N := N) (M := M)
       hu hq_mem hr0 ht k
-    dsimp only at hd_ode
     refine ⟨_, hd_ode, ?_⟩
     have hb7 := (le_abs_self _).trans (h_VII N M ht_cc hd hb hα_VII hq hr)
     have hb8 := (le_abs_self _).trans (h_VIII N M ht_cc hd hb hα_VIII hq hr)
-    dsimp only at hb7 hb8
-    have habs_eq : (∫ ω, |A_path t ω - RS_path t| ^ k ∂P) = ψ t :=
+    have habs_eq : (∫ ω, |A_path t ω - RS_path t| ^ k ∂interpDisorderLaw N M) = ψ t :=
       integral_congr_ae (ae_of_all _ fun ω => by dsimp only; rw [hk_even.pow_abs])
     rw [habs_eq] at hb7 hb8
     have hIX_nonpos :
         -(r * q / (2 * ((N : ℝ) + 1))) * (k : ℝ) * ((k : ℝ) - 1) *
-          ∫ ω, (A_path t ω - RS_path t) ^ (k - 2) ∂P ≤ 0 := by
+          ∫ ω, (A_path t ω - RS_path t) ^ (k - 2) ∂interpDisorderLaw N M ≤ 0 := by
       have hk_ge1 : (1 : ℝ) ≤ k := by dsimp only [k]; push_cast; linarith
-      have hInt0 : 0 ≤ ∫ ω, (A_path t ω - RS_path t) ^ (k - 2) ∂P := by
+      have hInt0 : 0 ≤ ∫ ω, (A_path t ω - RS_path t) ^ (k - 2) ∂interpDisorderLaw N M := by
         have hk2_eq : k - 2 = 2 * p := by dsimp only [k]; omega
         rw [hk2_eq]
         exact integral_nonneg fun _ => Even.pow_nonneg ⟨p, by ring⟩ _
       have hpos_prod : 0 ≤ (r * q / (2 * ((N : ℝ) + 1))) * (k : ℝ) * ((k : ℝ) - 1) *
-          ∫ ω, (A_path t ω - RS_path t) ^ (k - 2) ∂P := by
+          ∫ ω, (A_path t ω - RS_path t) ^ (k - 2) ∂interpDisorderLaw N M := by
         have hq0 := hq_mem.1
         positivity
       linarith

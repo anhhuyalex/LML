@@ -17,6 +17,9 @@ A continuous function vanishing outside a box is uniformly approximated on the w
 finite sums of products of smooth compactly supported functions of the single coordinates
 (`ContinuousMap.exists_sum_prod_contDiff_hasCompactSupport_abs_sub_le`): Weierstrass on a larger
 box, then multiplication of the monomials by a smooth cut-off in each coordinate.
+A bounded continuous function is approximated in the same way up to an additional error
+`m ∑_s exp |x_s|`, with `m > 0` as small as we like
+(`ContinuousMap.exists_sum_prod_contDiff_abs_sub_le_add_exp`).
 -/
 
 @[expose] public section
@@ -24,9 +27,9 @@ box, then multiplication of the monomials by a smooth cut-off in each coordinate
 open MvPolynomial
 open scoped ContDiff
 
-namespace ContinuousMap
-
 universe u
+
+namespace ContinuousMap
 
 variable {S : Type u} [Fintype S]
 
@@ -184,5 +187,51 @@ theorem abs_sub_mul_prod_cutoff_le {U : (S → ℝ) → ℝ} {C : ℝ} (hC : 0 �
       _ ≤ C * ∑ s, Real.exp (|x s| - (|R| + 1)) :=
           mul_le_mul_of_nonneg_left (Finset.single_le_sum (f := fun s => Real.exp (|x s| -
             (|R| + 1))) (fun s _ => (Real.exp_pos _).le) (Finset.mem_univ s)) hC
+
+/-- For `C ≥ 0` and `m > 0` there is `R ≥ 0` with `C exp (-(R + 1)) ≤ m`. -/
+theorem exists_mul_exp_neg_le {C m : ℝ} (hC : 0 ≤ C) (hm : 0 < m) :
+    ∃ R : ℝ, 0 ≤ R ∧ C * Real.exp (-(R + 1)) ≤ m := by
+  refine ⟨C / m, by positivity, ?_⟩
+  rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _), ← div_le_iff₀' hm]
+  linarith [Real.add_one_le_exp (C / m + 1)]
+
+/-- **Approximation of bounded continuous functions by sums of products.** Finitely many continuous
+functions on `S → ℝ` bounded by `C` are, for all `η, m > 0`, simultaneously within
+`η + m ∑_s exp |x_s|` of finite sums `∑_a c_{j a} ∏_s g_{a,s} (x_s)` bounded by `C + η`, with the
+same functions `g_{a,s}`, each smooth with compact support. -/
+theorem _root_.ContinuousMap.exists_sum_prod_contDiff_abs_sub_le_add_exp {S : Type u} [Fintype S]
+    {J : Type*} [Finite J] {U : J → (S → ℝ) → ℝ} (hU : ∀ j, Continuous (U j)) {C : ℝ} (hC : 0 ≤ C)
+    (hUb : ∀ j x, |U j x| ≤ C) {η m : ℝ} (hη : 0 < η) (hm : 0 < m) :
+    ∃ (A : Type u) (_ : Fintype A) (c : J → A → ℝ) (g : A → S → ℝ → ℝ),
+      (∀ a s, ContDiff ℝ ∞ (g a s)) ∧ (∀ a s, HasCompactSupport (g a s)) ∧
+        (∀ j (x : S → ℝ), |∑ a, c j a * ∏ s, g a s (x s)| ≤ C + η) ∧
+        ∀ j (x : S → ℝ), |U j x - ∑ a, c j a * ∏ s, g a s (x s)| ≤
+          η + m * ∑ s, Real.exp |x s| := by
+  obtain ⟨R, hR0, hR⟩ := exists_mul_exp_neg_le hC hm
+  have hcut (j) : Continuous fun x : S → ℝ => U j x * ∏ s, cutoff R (x s) :=
+    (hU j).mul (continuous_finsetProd _ fun s _ =>
+      (cutoff R).continuous.comp (continuous_apply s))
+  have hvan (j) (x : S → ℝ) (h : ∃ s, |R| + 2 ≤ |x s|) : U j x * ∏ s, cutoff R (x s) = 0 := by
+    obtain ⟨s, hs⟩ := h
+    have : cutoff R (x s) = 0 :=
+      (cutoff R).zero_of_le_dist (by simpa [Real.dist_eq, cutoff_rOut] using hs)
+    rw [Finset.prod_eq_zero (Finset.mem_univ s) this, mul_zero]
+  have hcutb (j) (x : S → ℝ) : |U j x * ∏ s, cutoff R (x s)| ≤ C := by
+    rw [abs_mul, abs_of_nonneg (Finset.prod_nonneg fun s _ => (cutoff R).nonneg)]
+    exact (mul_le_of_le_one_right (abs_nonneg _) (Finset.prod_le_one₀
+      (fun s _ => (cutoff R).nonneg) fun s _ => (cutoff R).le_one)).trans (hUb j x)
+  obtain ⟨A, hA, c, g, hg, hgc, happ⟩ :=
+    exists_sum_prod_contDiff_hasCompactSupport_abs_sub_le hcut hvan hη
+  refine ⟨A, hA, c, g, hg, hgc, fun j x => ?_, fun j x => ?_⟩
+  · linarith [abs_sub_abs_le_abs_sub (∑ a, c j a * ∏ s, g a s (x s))
+      (U j x * ∏ s, cutoff R (x s)), abs_sub_comm (∑ a, c j a * ∏ s, g a s (x s))
+      (U j x * ∏ s, cutoff R (x s)), happ j x, hcutb j x]
+  · have h1 := abs_sub_mul_prod_cutoff_le hC (hUb j) R x
+    have h2 : C * ∑ s, Real.exp (|x s| - (|R| + 1)) ≤ m * ∑ s, Real.exp |x s| := by
+      simp only [abs_of_nonneg hR0, sub_eq_add_neg, Real.exp_add, ← Finset.sum_mul]
+      rw [mul_left_comm, mul_comm m]
+      exact mul_le_mul_of_nonneg_left hR (Finset.sum_nonneg fun s _ => (Real.exp_pos _).le)
+    linarith [abs_sub_le (U j x) (U j x * ∏ s, cutoff R (x s)) (∑ a, c j a * ∏ s, g a s (x s)),
+      happ j x]
 
 end Truncation

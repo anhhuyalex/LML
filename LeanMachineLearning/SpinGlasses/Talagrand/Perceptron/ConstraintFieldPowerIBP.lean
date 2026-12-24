@@ -29,42 +29,28 @@ namespace SpinGlasses
 
 /-! ### The integration by parts for one constraint -/
 
+/-- The free energy per spin `A(s, ω) = (N + 1)⁻¹ log ∫ exp E_s` of the interpolating system. -/
+local notation "A[" N ", " M ", " u ", " q ", " r "](" s ", " ω ")" => ((N : ℝ) + 1)⁻¹ *
+  Real.log (∫ x, Real.exp (interpEnergy N M (fun S => ∑ k, u (S k)) q r s ω x) ∂interpBase N M)
+
+/-- The Gibbs measure of the interpolating system with the potential `u`. -/
+local notation "μ[" N ", " M ", " u ", " q ", " r "](" s ", " ω ")" =>
+  Measure.tilted (interpBase N M) (interpEnergy N M (fun S => ∑ k, u (S k)) q r s ω)
+
 /-- **Integration by parts in the Gaussians of one constraint `k`:** the term of the constraint in
 the derivative of the centered power is an average of `(R₁₂ - q) u'(S_k¹) u'(S_k²)`. -/
 theorem integral_interpolating_field_deriv_ibp_pow
     {N M : ℕ} {u : ℝ → ℝ} {B D₁ D₂ : ℝ} (hu : SmartPathPotential₂ u B D₁ D₂)
     {q : ℝ} (hq : q ∈ Icc (0 : ℝ) 1) (r a : ℝ) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1)
     (m : ℕ) (k : Fin M) :
-    let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-    let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let P := (P_g.prod P_z).prod P_z'
-    let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    let S_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k' : Fin M) : ℝ :=
-      Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k' i * ((x.1 i : ℤ) : ℝ)) +
-        Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k' + Real.sqrt (1 - q) * x.2 k')
-    let S'_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k' : Fin M) : ℝ :=
-      (1 / (2 * Real.sqrt s)) *
-          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k' i * ((x.1 i : ℤ) : ℝ)) -
-        (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * ω.1.2 k' + Real.sqrt (1 - q) * x.2 k')
-    let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-      (∑ k' : Fin M, u (S_fn ω x k')) +
-        ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-    let A (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-      ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s ω x) ∂μ_s)
-    ∫ ω, (∫ x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-        S'_fn ω x k * deriv u (S_fn ω x k) ∂(μ_s.tilted (E_s ω))) * (A ω - a) ^ m ∂P =
-      (1 / 2) * ∫ ω,
-        (∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-          ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-            deriv u (S_fn ω (σ 0) k) * deriv u (S_fn ω (σ 1) k)
-          ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) *
-        ((m : ℝ) * ((N : ℝ) + 1)⁻¹ * (A ω - a) ^ (m - 1) - (A ω - a) ^ m) ∂P := by
-  intro P_g P_z P_z' P μ_s S_fn S'_fn E_s A
+    ∫ ω, (∫ x, interpFieldDeriv N M q s ω x k * deriv u (interpField N M q s ω x k)
+          ∂μ[N, M, u, q, r](s, ω)) * (A[N, M, u, q, r](s, ω) - a) ^ m ∂interpDisorderLaw N M =
+      (1 / 2) * ∫ ω, (∫ σ : Fin 2 → InterpState N M,
+          (((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ) - q) *
+            deriv u (interpField N M q s ω (σ 0) k) * deriv u (interpField N M q s ω (σ 1) k)
+          ∂(Measure.pi fun _ : Fin 2 => μ[N, M, u, q, r](s, ω))) *
+        ((m : ℝ) * ((N : ℝ) + 1)⁻¹ * (A[N, M, u, q, r](s, ω) - a) ^ (m - 1) -
+          (A[N, M, u, q, r](s, ω) - a) ^ m) ∂interpDisorderLaw N M := by
   have hd := hasDerivAt_inv_mul_sub_pow ((N : ℝ) + 1) a m
   have hint {X : InterpDisorder N M → ℝ} (hX : MemLp X 2 (interpDisorderLaw N M)) (p : ℕ) :=
     integrable_mul_interp_log_partition_pow hu.measurable hu.abs_le q r a hs.1.le hX p
@@ -75,7 +61,7 @@ theorem integral_interpolating_field_deriv_ibp_pow
     (by simpa only [one_mul] using hint (memLp_const 1) m)
     (by simpa only [(hd _).deriv] using
       hint (memLp_const ((m : ℝ) * ((N : ℝ) + 1)⁻¹)) (m - 1))).2
-  simp only [(hd _).deriv, interpFieldDeriv_def, S'_fn, S_fn, div_eq_inv_mul, mul_one] at h ⊢
+  simp only [(hd _).deriv, div_eq_inv_mul, mul_one] at h ⊢
   exact h
 
 end SpinGlasses

@@ -47,60 +47,41 @@ theorem memLp_abs_snd_interpDisorder (N M : ℕ) (i : Fin (N + 1)) (p : ℝ≥0)
     MemLp (fun ω : InterpDisorder N M => |ω.2 i|) p (interpDisorderLaw N M) :=
   ((memLp_coord_pi_gaussianReal i p).comp_snd _).norm
 
+/-- The free energy per spin `A(s, ω) = (N + 1)⁻¹ log ∫ exp E_s` of the interpolating system. -/
+local notation "A[" N ", " M ", " u ", " q ", " r "](" s ", " ω ")" => ((N : ℝ) + 1)⁻¹ *
+  Real.log (∫ x, Real.exp (interpEnergy N M (fun S => ∑ k, u (S k)) q r s ω x) ∂interpBase N M)
+
 /-- The centered free energy per spin has moments of all orders, and so do its upper bound (the same
 for all `s`) and the upper bound of its derivative in `s` on `[δ, 1 - δ]`. -/
 theorem memLp_interp_log_partition_and_deriv
     {N M : ℕ} {u : ℝ → ℝ} (hu : Measurable u) {B D₁ : ℝ} (hB : ∀ x, |u x| ≤ B)
     (q r a δ : ℝ) {s : ℝ} (hs0 : 0 ≤ s) (p : ℝ≥0) :
-    let P := (((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
-      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-    let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-      (∑ k : Fin M, u (Real.sqrt s *
-          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)) +
-        Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k))) +
-        ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-    let b_ω (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-      |D₁| * (1 / (2 * Real.sqrt δ)) *
-        (∑ k : Fin M, ((Real.sqrt (N + 1 : ℕ))⁻¹ * (∑ i : Fin (N + 1), |ω.1.1 k i|) +
-          Real.sqrt q * |ω.1.2 k|)) +
-        (1 / (2 * Real.sqrt δ)) * ∑ i : Fin (N + 1), |ω.2 i| * Real.sqrt r
-    let dom_A (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-      ((N : ℝ) + 1)⁻¹ *
-        (((N : ℝ) + 1) * Real.log 2 + M * B + ∑ i : Fin (N + 1), |ω.2 i| * Real.sqrt r) + |a|
-    MemLp b_ω p P ∧ MemLp dom_A p P ∧
-      MemLp (fun ω => ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s ω x) ∂μ_s) - a) p P := by
-  intro P μ_s E_s b_ω dom_A
-  have hsum_z' : MemLp (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) =>
-      ∑ i : Fin (N + 1), |ω.2 i| * Real.sqrt r) p P :=
+    MemLp (interpDerivDisorderBound N M D₁ δ q r) p (interpDisorderLaw N M) ∧
+      MemLp (fun ω => ((N : ℝ) + 1)⁻¹ * (((N : ℝ) + 1) * Real.log 2 + M * B +
+        ∑ i, |ω.2 i| * √r) + |a|) p (interpDisorderLaw N M) ∧
+      MemLp (fun ω => A[N, M, u, q, r](s, ω) - a) p (interpDisorderLaw N M) := by
+  have hsum : MemLp (fun ω : InterpDisorder N M => ∑ i, |ω.2 i| * √r) p (interpDisorderLaw N M) :=
     memLp_finsetSum Finset.univ fun i _ =>
-      (memLp_abs_snd_interpDisorder N M i p).mul_const (Real.sqrt r)
-  have hbω_mem : MemLp b_ω p P := by
-    have h1 : MemLp (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) =>
-        ∑ k : Fin M, ((Real.sqrt (N + 1 : ℕ))⁻¹ * (∑ i : Fin (N + 1), |ω.1.1 k i|) +
-          Real.sqrt q * |ω.1.2 k|)) p P :=
-      memLp_finsetSum Finset.univ fun k _ =>
-        ((memLp_finsetSum Finset.univ fun i _ =>
-          (memLp_interpQuenchedCoord N M k (.inl i) p).norm).const_mul _).add
-        ((memLp_interpQuenchedCoord N M k (.inr ()) p).norm.const_mul _)
-    exact (h1.const_mul _).add (hsum_z'.const_mul _)
-  have hdomA_mem : MemLp dom_A p P :=
-    (((memLp_const (((N : ℝ) + 1) * Real.log 2 + M * B)).add hsum_z').const_mul _).add
+      (memLp_abs_snd_interpDisorder N M i p).mul_const √r
+  have hquenched : MemLp (fun ω : InterpDisorder N M =>
+      ∑ k : Fin M, ((√(N + 1 : ℕ))⁻¹ * (∑ i, |ω.1.1 k i|) + √q * |ω.1.2 k|)) p
+      (interpDisorderLaw N M) :=
+    memLp_finsetSum Finset.univ fun k _ =>
+      ((memLp_finsetSum Finset.univ fun i _ =>
+        (memLp_interpQuenchedCoord N M k (.inl i) p).norm).const_mul _).add
+      ((memLp_interpQuenchedCoord N M k (.inr ()) p).norm.const_mul _)
+  have hdom : MemLp (fun ω : InterpDisorder N M => ((N : ℝ) + 1)⁻¹ * (((N : ℝ) + 1) * Real.log 2 +
+      M * B + ∑ i, |ω.2 i| * √r) + |a|) p (interpDisorderLaw N M) :=
+    (((memLp_const (((N : ℝ) + 1) * Real.log 2 + M * B)).add hsum).const_mul _).add
       (memLp_const |a|)
   obtain ⟨hm_log, hbd_log⟩ := measurable_and_abs_log_interpPartition_le (N := N) (M := M)
     hu hB q r hs0
-  have hA_mem : MemLp
-      (fun ω => ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s ω x) ∂μ_s) - a) p P := by
-    refine MemLp.mono' hdomA_mem
-      (((hm_log.const_mul _).sub_const a).aestronglyMeasurable) (ae_of_all _ fun ω => ?_)
-    rw [Real.norm_eq_abs]
-    refine (abs_sub _ _).trans (add_le_add ?_ le_rfl)
-    rw [abs_mul, abs_of_pos (inv_pos.2 (by positivity : (0 : ℝ) < (N : ℝ) + 1))]
-    exact mul_le_mul_of_nonneg_left (hbd_log ω) (by positivity)
-  exact ⟨hbω_mem, hdomA_mem, hA_mem⟩
+  refine ⟨(hquenched.const_mul _).add (hsum.const_mul _), hdom, hdom.mono'
+    ((hm_log.const_mul _).sub_const a).aestronglyMeasurable (ae_of_all _ fun ω => ?_)⟩
+  rw [Real.norm_eq_abs]
+  refine (abs_sub _ _).trans (add_le_add ?_ le_rfl)
+  rw [abs_mul, abs_of_pos (inv_pos.2 (by positivity : (0 : ℝ) < (N : ℝ) + 1))]
+  exact mul_le_mul_of_nonneg_left (hbd_log ω) (by positivity)
 
 /-- The product of a square integrable function of the disorder and a power of the centered free
 energy per spin is integrable. -/
@@ -119,37 +100,19 @@ theorem hasDerivAt_interpolating_fixed_center_pow_raw
     {N M : ℕ} {u : ℝ → ℝ} (hu : Differentiable ℝ u)
     {B D₁ : ℝ} (hB : ∀ x, |u x| ≤ B) (hD₁ : ∀ x, |deriv u x| ≤ D₁)
     (q r a : ℝ) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) (m : ℕ) :
-    let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-    let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let P := (P_g.prod P_z).prod P_z'
-    let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    let S_fn (s' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k : Fin M) : ℝ :=
-      Real.sqrt s' * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)) +
-        Real.sqrt (1 - s') * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k)
-    let S'_fn (s' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k : Fin M) : ℝ :=
-      (1 / (2 * Real.sqrt s')) *
-          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)) -
-        (1 / (2 * Real.sqrt (1 - s'))) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k)
-    let E_s (s' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-      (∑ k : Fin M, u (S_fn s' ω x k)) +
-        ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s') * ω.2 i * Real.sqrt r
-    let A (s' : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-      ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s s' ω x) ∂μ_s)
-    HasDerivAt (fun s' => ∫ ω, (A s' ω - a) ^ m ∂P)
+    HasDerivAt (fun s' => ∫ ω, (A[N, M, u, q, r](s', ω) - a) ^ m ∂interpDisorderLaw N M)
       ((m : ℝ) * ((N : ℝ) + 1)⁻¹ * ∫ ω,
-        (∫ x, ((∑ k : Fin M, S'_fn s ω x k * deriv u (S_fn s ω x k)) -
-          (1 / (2 * Real.sqrt (1 - s))) *
-            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * ω.2 i * Real.sqrt r)
-          ∂(μ_s.tilted (E_s s ω))) * (A s ω - a) ^ (m - 1) ∂P) s := by
-  intro P_g P_z P_z' P μ_s S_fn S'_fn E_s A
+        (∫ x, interpEnergyDeriv N M (fun k S => deriv u (S k)) q r s ω x
+          ∂((interpBase N M).tilted (interpEnergy N M (fun S => ∑ k, u (S k)) q r s ω))) *
+          (A[N, M, u, q, r](s, ω) - a) ^ (m - 1) ∂interpDisorderLaw N M) s := by
   obtain ⟨δ, hδ, hδ_bd⟩ := exists_Ioo_nhds_bound hs
-  obtain ⟨hF'_m, hpt_δ⟩ := hasDerivAt_and_abs_le_log_interpPartition (N := N) (M := M)
-    hu hB hD₁ q r hδ
+  have hV := hasFDerivAt_sum_comp_apply (M := M) hu
+  have hVm : Measurable fun S : Fin M → ℝ => ∑ k, u (S k) :=
+    Finset.measurable_sum _ fun k _ => hu.continuous.measurable.comp (measurable_pi_apply k)
+  have hV'm (k : Fin M) : Measurable fun S : Fin M → ℝ => deriv u (S k) :=
+    (measurable_deriv u).comp (measurable_pi_apply k)
+  have hVb := abs_sum_comp_apply_le (M := M) hB
+  have hV'b (k : Fin M) (S : Fin M → ℝ) : |deriv u (S k)| ≤ D₁ := hD₁ (S k)
   obtain ⟨hb, -, -⟩ := memLp_interp_log_partition_and_deriv (N := N) (M := M)
     hu.continuous.measurable hB (D₁ := D₁) q r a δ hs.1.le 2
   obtain ⟨-, hdom, -⟩ := memLp_interp_log_partition_and_deriv (N := N) (M := M)
@@ -158,23 +121,27 @@ theorem hasDerivAt_interpolating_fixed_center_pow_raw
     hu.continuous.measurable hB q r ht
   have ht0 (t : ℝ) (ht : t ∈ Ioo (s - δ) (s + δ)) : 0 ≤ t := hδ.le.trans (hδ_bd t ht).1
   have hN : |((N : ℝ) + 1)⁻¹| = ((N : ℝ) + 1)⁻¹ := abs_of_nonneg (by positivity)
-  have h := hasDerivAt_integral_pow_of_dominated (P := P) (m := m) (f := fun t ω => A t ω - a)
+  have h := hasDerivAt_integral_pow_of_dominated (P := interpDisorderLaw N M) (m := m)
+    (f := fun t ω => A[N, M, u, q, r](t, ω) - a)
     (f' := fun t ω => ((N : ℝ) + 1)⁻¹ * ∫ x,
-      ((∑ k : Fin M, S'_fn t ω x k * deriv u (S_fn t ω x k)) -
-        (1 / (2 * Real.sqrt (1 - t))) * ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * ω.2 i * Real.sqrt r)
-        ∂(μ_s.tilted (E_s t ω)))
+      interpEnergyDeriv N M (fun k S => deriv u (S k)) q r t ω x
+      ∂((interpBase N M).tilted (interpEnergy N M (fun S => ∑ k, u (S k)) q r t ω)))
     (Ioo_mem_nhds (by linarith) (by linarith : s < s + δ))
     (fun t ht => (((hlog t (ht0 t ht)).1.const_mul _).sub_const a).aestronglyMeasurable)
-    ((hF'_m s).const_mul _).aestronglyMeasurable
+    ((measurable_integral_tilted_dep (measurable_interpEnergy_uncurry N M hVm q r s)
+      (measurable_interpEnergyDeriv_uncurry N M hV'm q r s)).const_mul _).aestronglyMeasurable
     ((hb.add (memLp_const _)).const_mul ((N : ℝ) + 1)⁻¹) hdom
     (ae_of_all _ fun ω t ht => (abs_sub _ _).trans (add_le_add (by
       rw [abs_mul, hN]
       exact mul_le_mul_of_nonneg_left ((hlog t (ht0 t ht)).2 ω) (by positivity)) le_rfl))
     (ae_of_all _ fun ω t ht => by
       rw [abs_mul, hN]
-      exact mul_le_mul_of_nonneg_left (hpt_δ ω (hδ_bd t ht).1 (hδ_bd t ht).2).2 (by positivity))
+      exact mul_le_mul_of_nonneg_left
+        (abs_integral_interpEnergyDeriv_tilted_le N M hVm hV'm hVb hV'b
+        q r hδ (hδ_bd t ht).1 (hδ_bd t ht).2 ω) (by positivity))
     (ae_of_all _ fun ω t ht =>
-      ((hpt_δ ω (hδ_bd t ht).1 (hδ_bd t ht).2).1.const_mul _).sub_const a)
+      ((hasDerivAt_log_integral_exp_interpEnergy N M hV hVb hV'b q r
+        ⟨hδ.trans_le (hδ_bd t ht).1, by linarith [(hδ_bd t ht).2]⟩ ω).const_mul _).sub_const a)
   simpa only [mul_assoc, integral_const_mul] using h
 
 end SpinGlasses

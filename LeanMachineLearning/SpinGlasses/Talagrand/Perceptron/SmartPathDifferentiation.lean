@@ -237,49 +237,6 @@ theorem smartPathField_disorderUpdate_eq {N M : ℕ} (t : ℝ) (ω : SmartPathDi
   · rw [Function.update_self, smartPathField_update_self]
   · rw [Function.update_of_ne h, smartPathField_update_of_ne t ω h]
 
-/-- The energy is differentiable in `a_k`, with derivative `√(t/(N+1)) ε ∂_kV(S)`. -/
-theorem hasDerivAt_smartPathFieldEnergy_update {N M : ℕ} {V : (Fin M → ℝ) → ℝ}
-    {V' : Fin M → (Fin M → ℝ) → ℝ}
-    (hV : ∀ S k r, HasDerivAt (fun r => V (Function.update S k r))
-      (V' k (Function.update S k r)) r)
-    (t : ℝ) (ω : SmartPathDisorder N M) (k : Fin M) (x : SmartPathState N M) (z : ℝ) :
-    HasDerivAt (fun r => smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r) x)
-      (Real.sqrt (t / (N + 1)) *
-        (((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k z) x))) z := by
-  have hfun : (fun r => smartPathFieldEnergy V t (smartPathDisorderUpdate ω k r) x) = fun r =>
-      ((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 + V (Function.update (smartPathField t ω x) k
-        (smartPathField t (smartPathDisorderUpdate ω k 0) x k +
-          Real.sqrt (t / (N + 1)) * ((x.1.2 : ℤ) : ℝ) * r)) := funext fun r => by
-    rw [smartPathFieldEnergy_eq, ← smartPathField_disorderUpdate_eq]
-    rfl
-  rw [hfun, smartPathField_disorderUpdate_eq t ω k z x]
-  exact ((hasDerivAt_comp_update_const_add_mul (fun S r => hV S k r) _ _ _ z).const_add
-    _).congr_deriv (by ring)
-
-/-- The observable `ε ∂_kV(S)` moves with `a_k` with derivative `√(t/(N+1)) ∂_k∂_kV(S)`. -/
-theorem hasDerivAt_lastSpin_mul_partial_update {N M : ℕ} {V'k V''k : (Fin M → ℝ) → ℝ} {k : Fin M}
-    (hV' : ∀ S r, HasDerivAt (fun r => V'k (Function.update S k r))
-      (V''k (Function.update S k r)) r)
-    (t : ℝ) (ω : SmartPathDisorder N M) (x : SmartPathState N M) (z : ℝ) :
-    HasDerivAt (fun r => ((x.1.2 : ℤ) : ℝ) *
-        V'k (smartPathField t (smartPathDisorderUpdate ω k r) x))
-      (Real.sqrt (t / (N + 1)) *
-        V''k (smartPathField t (smartPathDisorderUpdate ω k z) x)) z := by
-  have hfun : (fun r => ((x.1.2 : ℤ) : ℝ) *
-      V'k (smartPathField t (smartPathDisorderUpdate ω k r) x)) = fun r => ((x.1.2 : ℤ) : ℝ) *
-      V'k (Function.update (smartPathField t ω x) k
-        (smartPathField t (smartPathDisorderUpdate ω k 0) x k +
-          Real.sqrt (t / (N + 1)) * ((x.1.2 : ℤ) : ℝ) * r)) := funext fun r => by
-    rw [smartPathField_disorderUpdate_eq t ω k r x]
-  rw [hfun, smartPathField_disorderUpdate_eq t ω k z x]
-  refine ((hasDerivAt_comp_update_const_add_mul hV' _ _ _ z).const_mul
-    (((x.1.2 : ℤ) : ℝ))).congr_deriv ?_
-  have h2 : ((x.1.2 : ℤ) : ℝ) * ((x.1.2 : ℤ) : ℝ) = 1 := by
-    rw [← sq]; exact Int.units_cast_sq _
-  linear_combination (Real.sqrt (t / (N + 1)) * V''k (Function.update (smartPathField t ω x) k
-    (smartPathField t (smartPathDisorderUpdate ω k 0) x k +
-      Real.sqrt (t / (N + 1)) * ((x.1.2 : ℤ) : ℝ) * z))) * h2
-
 /-- Along the auxiliary coordinate `ξ_k`, the `k`-th field is affine with slope
 `√((1-t)/(N+1))`. -/
 theorem smartPathField_xi_self {N M : ℕ} (t : ℝ) (ω : SmartPathDisorder N M) (k : Fin M)

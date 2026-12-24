@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairStein
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathIBP
 
 /-!
@@ -16,10 +17,10 @@ of (2.28) at fixed disorder. This module averages over the quenched disorder
 `V : ℝ^M → ℝ` with partials `V' k = ∂_k V` and `V'' k = ∂_k ∂_k V`
 (`SmartPathFieldPotential`).
 
-* `isStdGaussianCoord_smartPathDisorder_coupling`, `isStdGaussianCoord_smartPathBase_auxiliary`:
-  the quenched coupling `a_k` and the auxiliary variable `ξ_k` are standard Gaussian coordinates;
-* `integral_coupling_mul_smartPathDisorder`: Stein in one quenched coupling `a_k`, for the disorder
-  law (any finite `Pold`, any variance `v`);
+* `isStdGaussianCoord_smartPathDisorder_coupling`: the quenched coupling `a_k` is a standard
+  Gaussian coordinate of the disorder law (any finite `Pold`, any variance `v`);
+* `integral_coupling_mul_replicaDiff`: the integration by parts in `a_k`, from the general
+  `ProbabilityTheory.IsStdGaussianCoord.integral_mul_replicaDiff_tilted_update_of_mul_self_eq_one`;
 * `replicaDiff_smartPathFieldEnergyDerivA`: linearity of the `E'_a` term over the constraints;
 * `hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp`: the derivative of the quenched
   replica average, `(1/(N+1)) ∑_k 𝔼⟨f pd(U_k)⟩ − v 𝔼⟨f pd(ε ε')⟩` with
@@ -116,33 +117,6 @@ theorem isStdGaussianCoord_smartPathDisorder_coupling {N M : ℕ} {Pold : Measur
   rw [smartPathDisorder_eq]
   exact (((IsStdGaussianCoord.pi (μ := fun _ : Fin M => gaussianReal 0 1) (j := k)
     isStdGaussianCoord_gaussianReal).prod_right (P := Pold)).prod_left (Q := gaussianReal 0 v) :)
-
-/-- The auxiliary variable `ξ_k` is a standard Gaussian coordinate of the base law. -/
-theorem isStdGaussianCoord_smartPathBase_auxiliary {N M : ℕ} {ρ : Measure (PerceptronSpin N)}
-    (k : Fin M) : IsStdGaussianCoord (smartBase[ρ, M]) (fun x => x.2 k)
-      fun x τ => (x.1, update x.2 k τ) :=
-  ((IsStdGaussianCoord.pi (μ := fun _ : Fin M => gaussianReal 0 1) (j := k)
-    isStdGaussianCoord_gaussianReal).prod_right (P := ρ) :)
-
-/-- The auxiliary variable `ξ_k` is integrable under the base law. -/
-theorem integrable_auxiliary_smartPathBase {N M : ℕ} {ρ : Measure (PerceptronSpin N)}
-    [IsFiniteMeasure ρ] (k : Fin M) :
-    Integrable (fun x : SmartPathState N M => x.2 k) (smartBase[ρ, M]) :=
-  (integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
-    IsGaussian.integrable_id).comp_snd ρ
-
-/-- **Stein in one quenched coupling, averaged over the disorder.** For `Φ` and `Φ'` with
-`ω ↦ a_k Φ(ω)` and `Φ'` integrable, where `Φ'` is the partial derivative of `Φ` in the coordinate
-`a_k` (pointwise, along `update`), `𝔼[a_k Φ(ω)] = 𝔼[Φ'(ω)]` for `ω ∼ smartPathDisorder Pold v`
-(any finite `Pold`, any variance `v` of the last field). -/
-theorem integral_coupling_mul_smartPathDisorder {N M : ℕ} {Pold : Measure (Fin M → Fin N → ℝ)}
-    [IsFiniteMeasure Pold] (v : ℝ≥0) (k : Fin M) {Φ Φ' : SmartPathDisorder N M → ℝ}
-    (hI1 : Integrable (fun ω : SmartPathDisorder N M => ω.1.2 k * Φ ω) (smartPathDisorder Pold v))
-    (hI2 : Integrable Φ' (smartPathDisorder Pold v))
-    (hder : ∀ (g : Fin M → Fin N → ℝ) (a : Fin M → ℝ) (y : ℝ),
-      HasDerivAt (fun τ => Φ ((g, update a k τ), y)) (Φ' ((g, a), y)) (a k)) :
-    ∫ ω, ω.1.2 k * Φ ω ∂(smartPathDisorder Pold v) = ∫ ω, Φ' ω ∂(smartPathDisorder Pold v) :=
-  isStdGaussianCoord_smartPathDisorder_coupling v k Φ Φ' hI1 hI2 fun ω => hder ω.1.1 ω.1.2 ω.2
 
 /-- Updating the `k`-th coupling by its own value does nothing. -/
 theorem smartPathDisorderUpdate_self {N M : ℕ} (ω : SmartPathDisorder N M) (k : Fin M) :
@@ -253,17 +227,23 @@ theorem integral_coupling_mul_replicaDiff {N M : ℕ}
         ∂(smartPathDisorder Pold v) =
       Real.sqrt (t / (N + 1)) *
         ∫ ω, smartPathConstraintTerm μ V V' V'' t k F ω ∂(smartPathDisorder Pold v) := by
-  rw [← integral_const_mul]
-  refine integral_coupling_mul_smartPathDisorder v k
-    (integrable_coupling_mul_replicaDiff hu.measurable hu.le hu.measurable_partial
-      hu.abs_partial_le v k F hF hFb)
-    (((integrable_replicaDiff_partial₂_add_sq hu F hF hFb k _).add
-      ((integrable_replicaPairAverage_smartPathFieldKernel hu.measurable
-        hu.measurable_partial hu.abs_partial_le F hF hFb k _).const_mul 2)).const_mul _)
-    fun g a y => ?_
-  have h := hasDerivAt_replicaDiff_update (μ := μ) (t := t) hu ((g, a), y) k F hF hFb (a k)
-  rw [smartPathDisorderUpdate_self] at h
-  exact h.congr_deriv (by simp only [smartPathConstraintTerm_eq]; ring)
+  have h := (isStdGaussianCoord_smartPathDisorder_coupling (Pold := Pold) v k)
+    |>.integral_mul_replicaDiff_tilted_update_of_mul_self_eq_one (μ := μ)
+      (integrable_coupling_smartPathDisorder v k) (smartPathDisorderUpdate_self · k)
+      (hu.hasDerivAt_comp_update · k) (hu.hasDerivAt_partial_comp_update · k) hu.measurable
+      (hu.measurable_partial k) (hu.measurable_partial₂ k) hu.le (hu.abs_partial_le k)
+      (hu.abs_partial₂_le k) (e := fun ω x => ((x.1.2 : ℤ) : ℝ) * √(1 - t) * ω.2)
+      (Y := smartPathField t) (by fun_prop) (measurable_smartPathField_vec t)
+      (fun ω => ⟨_, lastSpin_mul_lastField_le t ω⟩)
+      (fun _ _ _ => rfl) (ε := fun x => ((x.1.2 : ℤ) : ℝ)) (by fun_prop)
+      (fun x => by rw [← sq, Int.units_cast_sq]) (ρ := √(t / (N + 1)))
+      (fun ω x => ⟨_, fun τ => by rw [smartPathField_disorderUpdate_eq]⟩) hF hFb
+  simp only [smartPathConstraintTerm_eq]
+  rw [integral_add (integrable_replicaDiff_partial₂_add_sq hu F hF hFb k _)
+    ((integrable_replicaPairAverage_smartPathFieldKernel hu.measurable hu.measurable_partial
+      hu.abs_partial_le F hF hFb k _).const_mul 2), integral_const_mul]
+  simp only [sq, funext₂ (smartPathFieldKernel_eq_mul V' t _ k)]
+  exact h
 
 /-- The last-field term is `-y / (2 √(1 - t))` times the replica difference of the last spin. -/
 theorem replicaDiff_smartPathEnergyDerivY_eq {N M : ℕ}
@@ -400,7 +380,7 @@ theorem integral_replicaDiff_smartPathFieldEnergy_derivY_disorder {N M : ℕ}
 /-- **The `E'_ξ` term, averaged over the disorder** (spin-only observable): minus
 `1/(2(N+1))` times the sum over constraints of the expected replica difference of the diagonal. -/
 theorem integral_replicaDiff_smartPathFieldEnergyDerivXi_disorder {N M : ℕ}
-    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {R : Type*}
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] {R : Type*}
     [Fintype R] {t : ℝ} (ht : t < 1) {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ}
     {B D D₂ : ℝ} (hu : SmartPathFieldPotential V V' V'' B D D₂) (v : ℝ≥0)
     {Pold : Measure (Fin M → Fin N → ℝ)} [IsFiniteMeasure Pold]
