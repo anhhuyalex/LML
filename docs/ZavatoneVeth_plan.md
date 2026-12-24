@@ -191,7 +191,9 @@ The second coefficient is identified with `2Ω' e^Ω` by the derivative of a Gau
 variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 
 **Open:**
-* The differentiation of the kernel under the expectation that gives `g = E[φ'² w wᵀ]`.
+* Done: `g = E[φ'² w wᵀ]` by differentiating under the expectation
+  (`ForMathlib/MeasureTheory/Integral/FeatureKernelDeriv.lean`), for activations with bounded
+  derivative; the ReLU (needs an atomless preactivation) is open.
 * Ricci curvature (16.10), (16.15): no curvature of a pulled back metric is set up.
 
 ## Appendices not covered
@@ -205,9 +207,15 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * H.2: the exact spike acceptance ratio and continuous time limit; H.3-H.4: the circuit encoding of
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
 * I.4-I.5: modelling variants of the circuit.
-* J.2, J.4, J.6: the finite width volume element and Ricci formulas, the NTK comparison and the
-  conformal kernel updates (the finite width Riemann tensor is covered by the Hessian metric
-  theorem).
+* J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
+  J.4: the NTK metric (the features of the gradient term involve `v` and `(x, 1)`; an instance of
+  `fderiv_fderiv_integral_mul` that needs `φ'` differentiable), J.6.3: spectral construction.
+
+## Appendix J.2.2, J.6.1, J.6.2: finite width volume and kernel metrics (done)
+
+* (J.41) is Tau Ceti's `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`.
+* `ForMathlib/Analysis/Calculus/KernelMetric.lean`: (J.204) and (J.217), uses Tau Ceti's
+  `HasFDerivAt.smul_of_eq_zero_right`.
 
 ## Appendix J.5.2: monomial magnification factor (done)
 
@@ -229,6 +237,18 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * Not done: the monotonicity discussion (J.138)-(J.140) of `R` in `|x|`.
 
 ## Duplicates and generalizations (to do)
+
+Pass over the Appendix J files.
+
+* Done: the kernel differentiation theorem is stated for arbitrary square integrable features on a
+  normed space (no finite measure, hypotheses almost everywhere); the neuron case is derived from it.
+* `FeatureKernelDeriv`: Hilbert space valued features (inner product kernel) have no caller.
+* `MonomialMagnification`: `(j + 1/2)ₙ` in double factorials is a private helper; Tau Ceti has the
+  product form `two_pow_mul_ascPochhammer_eval_div_two` only. Real degree `q` gives non
+  terminating series: kept.
+* `RadialHessianCurvature`: `EuclideanSpace ℝ (Fin n)` because of `coordinateScalarCurvature`; a
+  general inner product space version needs Tau Ceti's definition generalized first.
+* `KernelMetric`, `SingleSignChange`: already on normed spaces and ordered rings.
 
 Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
 
