@@ -33,7 +33,13 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
   past in `AMPLinear.lean`). The joint limit is done: both chains are read off one iteration whose denoisers read
   the iterate one step back (`rectAmpDelay`), see `tendsto_measureReal_rectAmpField_{fst,snd}_joint`.
   A1 is done for symmetric matrices (`AMPLipschitz.lean`,
-  `tendsto_measureReal_ampMemField_goeAction_of_lipschitz`). Open: the rectangular form for Lipschitz denoisers.
+  `tendsto_measureReal_ampMemField_goeAction_of_lipschitz`). Open: the rectangular form for Lipschitz denoisers. Kept open because no source text and no
+theorem of the library calls it. The route: (i) state evolution for Lipschitz denoisers multiplied
+by factors `s_n → 1` (the reduction uses `√((n+m)/n)`), from the fixed-denoiser theorem and
+`norm_ampMemField_sub_le`; (ii) in `AMPRectangular.lean`, apply it to the clamped signal and replace
+the boundedness of `IsAmpDenoiser` by linear growth in the integrability arguments. The
+identification lemmas of `AMPRecursion.lean` now assume positive semidefinite covariances instead of
+bounded denoisers, so they already apply to Lipschitz denoisers.
 - **L1 (done, `RidgeSelfConsistent.lean`, for any finite measure on `[0, inf)`). Ridge self-consistent equation (7.14-7.27, C.9-C.11, E.22-E.37).** For a finite family of eigenvalues
   `s_i >= 0`: the degrees of freedom `sum (s_i/(s_i+nu))^a`, existence and uniqueness of `nu` with
   `alpha nu - lambda = nu/p * sum s_i/(s_i+nu)`, monotonicity, the ridgeless limit, the explicit isotropic solution.

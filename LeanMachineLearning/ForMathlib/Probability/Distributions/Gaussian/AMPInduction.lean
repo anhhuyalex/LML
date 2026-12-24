@@ -574,7 +574,7 @@ private theorem tendsto_coeff_dotProduct (ht : IsAmpTypical P ν lam R f f' B)
         (Matrix.of fun a b : Fin k => ampMemCov ν P.σ lam f a b)) =
       ampMemCov ν P.σ lam f a k := by
     simp only [one_mul]
-    exact (ampMemCov_eq_integral_castLE hσ hfm hB hak le_rfl).symm
+    exact (ampMemCov_eq_integral_castLE hσ hfm (posSemidef_ampMemCov hσ hfm hB _) hak le_rfl).symm
   rw [hE] at h
   have hbound (b : ℕ) (g : ∀ n, ι n → ℝ) (hg : ∀ n i, |g n i| ≤ B b) :
       ∀ᶠ n in atTop, (Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, g n i ^ 2 ≤ (B b : ℝ) ^ 2 :=

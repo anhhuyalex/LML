@@ -599,7 +599,10 @@ theorem tendsto_measureReal_ampDelayField_goeAction_joint (d : ∀ k : ℕ, Fin 
   have h := tendsto_measureReal_ampMemField_goeAction (ν := ν) (b := b) (c := c) hσ hR hcard hc hm
     (ψ := Φ) hΦm (fun _ => hψC _) hΦL hε
   have hE := integral_prod_ampMemCov_ampAt (p := d) (ν := ν̄) (lam := lam) (g := f) (n := K)
-    hσ hfm hB (fun a => ⟨τ a, hτ a⟩) hψm
+    hσ hfm (posSemidef_ampMemCov hσ (fun k =>
+      measurable_of_tendsto_metrizable (fun n => hm.measurable n k)
+        (tendsto_pi_nhds.2 fun p => (hm.denoiser_tendsto k).tendsto_at p))
+      (B := B) fun _ _ _ => hB _ _ _) (fun a => ⟨τ a, hτ a⟩) hψm
   refine h.congr fun n => congrArg _ (Set.ext fun p => ?_)
   rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, ← hE]
   refine iff_of_eq (congrArg (fun y => ε ≤ |(Fintype.card (ι n) : ℝ)⁻¹ * y - _|)
