@@ -1299,6 +1299,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.QuadraticFormVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RandomWeightedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.RowGramConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SampleMeanWeight
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.UniformTruncatedSumLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail

@@ -240,6 +240,15 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * `ForMathlib/Analysis/Calculus/KernelMetric.lean`: (J.204) and (J.217), uses Tau Ceti's
   `HasFDerivAt.smul_of_eq_zero_right`.
 
+## Appendix J.5.1: finite width correction (one datapoint, done)
+
+* The thesis expansion (J.172) is formal. Rigorous form: `SampleMeanWeight.lean`,
+  `n (E[B̄ h(Ā)] / E h(Ā) - E B) → h'(a)/h(a) Cov(A, B)`, with the Gaussian likelihood giving
+  `m Ψ / 2`. No networks in the statement.
+* To do: several datapoints (`Ā` vector valued, `h` of a Gram matrix); the Gaussian integration
+  over the output weights that turns the posterior mean into this ratio; (J.174) at `β = ∞`
+  (needs negative moments of `Ā`); (J.161)-(J.162), (J.175)-(J.177) (derivative of `√det`).
+
 ## Appendix J.5.2: monomial magnification factor (done)
 
 * `Optimization/Renormalization/MonomialMagnification.lean`: `χ` strictly increasing on `[0, 1]`,

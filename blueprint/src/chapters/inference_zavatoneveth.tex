@@ -1058,6 +1058,44 @@ $n\le 2\min(a,b)$ survive in Mehler's expansion of $\mathbb E[U^{2a}V^{2b}]$, an
 degree $2j$ is the $j$-th term of the hypergeometric polynomial.
 \end{proof}
 
+\begin{theorem}[The leading finite width correction; (J.172), one datapoint]
+\label{thm:zv:sampleMeanWeight}
+\lean{ProbabilityTheory.exists_abs_integral_mean_mul_comp_mean_sub_le,
+  ProbabilityTheory.tendsto_mul_integral_mean_mul_comp_mean_div_sub,
+  ProbabilityTheory.tendsto_mul_integral_mean_mul_gaussianLikelihood_div_sub}
+\leanok
+Let $(A_i,B_i)$ be i.i.d.\ with $A\in L^4$, $B\in L^2$, means $(a,b)$, and write $\bar A,\bar B$ for
+the averages over $n$ of them. Let $A$ take values in a convex set on which
+$|h(t)-h(a)-h'(a)(t-a)|\le M(t-a)^2$. Then
+\[
+  \mathbb E[\bar B\,h(\bar A)]-b\,\mathbb E[h(\bar A)]=\frac{h'(a)}{n}\operatorname{Cov}(A,B)
+  +O(n^{-3/2}),
+\]
+and, if $h(a)\ne0$,
+$n\bigl(\mathbb E[\bar Bh(\bar A)]/\mathbb E[h(\bar A)]-b\bigr)\to
+\frac{h'(a)}{h(a)}\operatorname{Cov}(A,B)$. For $A\ge0$ and the Gaussian likelihood
+$h(k)=(k+c)^{-m/2}e^{-mq/(2(k+c))}$ with $c>0$, $q\ge0$, the limit is
+\[
+  \frac m2\Bigl(\frac{q}{(a+c)^2}-\frac1{a+c}\Bigr)\operatorname{Cov}(A,B),
+\]
+the coefficient $\frac m2\Psi$ of (J.169) and (J.172). With
+$A=\varphi(w\cdot x_1)^2$ and $B=\varphi'(w\cdot x)^2w_\mu w_\nu$ this is the correction to
+$\langle g_{\mu\nu}\rangle$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+$\mathbb E[\bar B-b]=0$, so only $h(\bar A)-h(a)$ contributes. Its linear part gives the
+covariance, divided by $n$ by independence; the remainder is bounded by Cauchy--Schwarz with
+$\mathbb E(\bar A-a)^4=O(n^{-2})$.
+\end{proof}
+
+\textbf{Comparison.} The thesis takes (J.172) from a formal perturbative expansion with error
+$O(n^{-2})$ and any number of datapoints. The statement above is for one datapoint and positive
+noise variance $c=\beta^{-1}$, so it does not cover the zero temperature formula (J.174). The
+identification of $\mathbb E[\bar Bh(\bar A)]/\mathbb E[h(\bar A)]$ with the posterior mean
+(integration over the output weights) is not formalized.
+
 \section{Curvature of shallow network metrics (Appendix J)}
 \label{sec:zv:curvature}
 
