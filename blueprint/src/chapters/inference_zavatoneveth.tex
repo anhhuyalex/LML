@@ -776,3 +776,42 @@ Both are obtained by inserting Lemma~\ref{lem:zv:spectrumInequalities} into the 
 $\kappa_0\le(\alpha_0-1)\mathbb E\tilde\sigma_0$ gives (12.30). The inequalities about the spectrum
 are formalized; the formula (12.23) is not.
 
+\section{Representational geometry of shallow networks (Chapter 16)}
+
+\begin{lemma}[Second moments weighted by a ridge function]
+\label{lem:zv:ridgeSecondMoment}
+\lean{ProbabilityTheory.integral_inner_mul_inner_mul_comp_inner_stdGaussian}
+\leanok
+Let $g$ be a standard Gaussian vector, $Z=\langle x,g\rangle$, and $f$ measurable with $f(Z)$ and
+$Z^2f(Z)$ integrable. Then
+\[
+ \mathbb E\bigl[\langle a,g\rangle\langle c,g\rangle f(Z)\bigr]
+ =\langle a,c\rangle\,\mathbb Ef(Z)
+ +\frac{\langle a,x\rangle\langle c,x\rangle}{\|x\|^4}\,\mathbb E\bigl[(Z^2-\|x\|^2)f(Z)\bigr].
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+Split $a$ into its part along $x$ and an orthogonal part, whose linear form is independent of $Z$;
+then polarise.
+\end{proof}
+
+\paragraph{The metric of an infinitely wide shallow network, (16.13).}
+For $w\sim\mathcal N(0,\sigma^2I_d)$ and $b\sim\mathcal N(0,\zeta^2)$ the induced metric is
+$g_{\mu\nu}=\mathbb E[\varphi'(w\cdot x+b)^2w_\mu w_\nu]$. Apply
+Lemma~\ref{lem:zv:ridgeSecondMoment} in $\mathbb R^{d+1}$ to the vector $(\sigma x,\zeta)$, with
+$s^2=\sigma^2\|x\|^2+\zeta^2$ and $Z\sim\mathcal N(0,s^2)$:
+\[
+ g_{\mu\nu}=\sigma^2\,\mathbb E\varphi'(Z)^2\,\delta_{\mu\nu}
+ +\frac{\sigma^4x_\mu x_\nu}{s^4}\,\mathbb E\bigl[(Z^2-s^2)\varphi'(Z)^2\bigr].
+\]
+The first coefficient is $e^{\Omega}$ and the second is $2\Omega'e^{\Omega}$, by the derivative of a
+Gaussian expectation in its variance. The formula needs no derivative of $\varphi'$, so it covers the
+ReLU activation, whereas the thesis assumes $\varphi\in C^3$. The determinant (16.14) is then the
+matrix determinant lemma. The Ricci scalar (16.15) is not treated.
+
+\paragraph{The volume element at finite width, (16.9).}
+The expansion of $\det g$ as a sum over $d$-tuples of hidden units of squared weight minors is the
+Cauchy--Binet formula for $W^\top DW$, already in Tau Ceti as
+\texttt{Matrix.factorial\_mul\_det\_mul\_diagonal\_mul\_conjTranspose}.
+

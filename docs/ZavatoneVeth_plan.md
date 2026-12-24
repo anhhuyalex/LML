@@ -152,6 +152,18 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 * Done: the spectrum inequalities behind Lemmas 12.4.1 and 12.4.2 (`RidgeSelfConsistent`). The
   formula (12.23) they are inserted into is not formalized.
 
+## Chapter 16 (representational geometry)
+
+**Done:** the second moment identity behind the infinite width metric (16.13), for any measurable
+activation derivative (`StandardVector/RidgeSecondMoment`). (16.9) is Tau Ceti's
+`Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`; (16.14) is the matrix determinant lemma.
+
+**Open:**
+* The identification of the second coefficient with `2Ω' e^Ω` (derivative of a Gaussian expectation
+  in the variance) is stated in the blueprint, not formalized here.
+* The differentiation of the kernel under the expectation that gives `g = E[φ'² w wᵀ]`.
+* Ricci curvature (16.10), (16.15): no curvature of a pulled back metric is set up.
+
 ## Duplicates and generalizations (to do)
 
 Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
