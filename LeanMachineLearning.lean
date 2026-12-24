@@ -1592,6 +1592,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctu
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Limits
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import LeanMachineLearning.Optimization.Renormalization.Expectation
 public import LeanMachineLearning.Optimization.Renormalization.FiniteConvolution

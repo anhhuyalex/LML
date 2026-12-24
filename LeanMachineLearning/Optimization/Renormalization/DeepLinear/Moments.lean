@@ -663,7 +663,7 @@ Informal proof: unfold `deepLinearOutputLaw` and use `Measure.measurable_map` on
 measurable map `(θ, y) ↦ tail.eval (linear 1) θ y`: the parameter pushforward is measurable in
 the input (`Measurable.map_prodMk_right`) and `Measure.map` is measurable in the measure
 argument (`Measure.measurable_map`). -/
-private lemma measurable_deepLinearOutputLaw_kernel {k dOut : ℕ} (tail : MLPShape k dOut)
+lemma measurable_deepLinearOutputLaw_kernel {k dOut : ℕ} (tail : MLPShape k dOut)
     (Cw : ℝ≥0) :
     Measurable fun y : Fin k → ℝ => tail.deepLinearOutputLaw Cw y := by
   let μ₀ : Measure tail.Params := tail.gaussianInit (tail.deepLinearHyperparams Cw)
@@ -692,7 +692,7 @@ independent tail-parameter law.  Mapping this product through `MLPShape.eval_hid
 `activate_linear_eq_preactivation` identifies the first marginal pushforward with
 `oneLayerOutputLaw Cw x`, leaving the conditional tail law `tail.deepLinearOutputLaw Cw y`.
 -/
-private lemma deepLinearOutputLaw_hidden_eq_bind {dIn k dOut : ℕ}
+lemma deepLinearOutputLaw_hidden_eq_bind {dIn k dOut : ℕ}
     (tail : MLPShape k dOut) (Cw : ℝ≥0) (x : Fin dIn → ℝ) :
     (MLPShape.hidden tail : MLPShape dIn dOut).deepLinearOutputLaw Cw x =
       (oneLayerOutputLaw (ι := Fin dIn) (κ := Fin k) Cw x).bind

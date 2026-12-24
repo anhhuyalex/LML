@@ -1,0 +1,62 @@
+# Formalization plan: J. Zavatone-Veth, *Statistical mechanics of Bayesian inference and learning in neural networks* (Harvard, 2024)
+
+Source: `docs/SpinGlasses_ZavatoneVeth_source_text.md`.
+
+## Rules for this plan
+
+* Where the thesis argues heuristically (replica method, Edgeworth series, conjectures), find the
+  strongest rigorous statement available from other sources, Tau Ceti and LML, with as few
+  hypotheses as possible, and say in the blueprint what differs from the thesis.
+* Search Octo and LeanExplore (for Tau Ceti, which Octo does not index) before writing a lemma.
+
+## Work packages
+
+| Package | Thesis part | Targets |
+|---|---|---|
+| P1 | Ch. 2, App. A: exact priors | scale-mixture representation of the deep linear prior; moments (2.17); characteristic function (2.10); ReLU mixture (2.16), (2.18); large-width limit (§2.4.3); tail parameter (2.19) |
+| P2 | Ch. 16, App. J: volume elements | Cauchy–Binet form of the finite-width volume element; infinite-width metric determinant |
+| P3 | Ch. 7: Hebbian committee | error probability |
+| P4 | Ch. 14, 15: sampling | Langevin / Ornstein–Uhlenbeck sampling in a chosen geometry; fixed-point stability |
+| P5 | Ch. 10–13: linear Bayesian networks | scale mixtures; ridgeless learning curves; Lemma 12.2.1 |
+| P6 | Ch. 4–6: Gardner capacity | the rigorous pieces (Hermite expansion of the kernel and its derivative) |
+
+Chapters 3, 8, 9 are to be surveyed when reached.
+
+## P1 design
+
+`MLPShape.deepLinearOutputLaw` equals the law of
+`√(C_W^(d) · (‖x‖²/dIn) · ∏_ℓ ‖g_ℓ‖²/n_ℓ) · g` with independent standard Gaussian vectors
+`g_ℓ ∈ ℝ^{n_ℓ}`, `g ∈ ℝ^{dOut}`, where `d` is the number of layers. No positivity assumption on
+widths. Induction on `MLPShape`.
+
+The existing `Optimization/Renormalization/DeepLinear/` files hold 15 `sorry`s
+(`Asymptotics` 5, `Fluctuations` 4, `Limits` 6). `Limits.tendsto_outputLaw_fixedDepth_atTop` is
+the large-width limit of §2.4.3 and should follow from the representation.
+
+## Duplicates and generalizations (to do)
+
+Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
+
+* `gaussianReal_scaling` (`DeepLinear/GaussianLayer`) has the same statement as
+  `gaussianReal_zero_eq_map_sqrt_mul` (`ForMathlib/.../Gaussian/ChangeOfVariables`): delete one.
+
+Found with LeanExplore, statements checked in Tau Ceti `ab545a05` (the pin after the merge):
+
+* `TauCeti.Probability.gaussianReal_zero_one_map_const_mul` covers the two lemmas above.
+* `TauCeti.Probability.pi_gaussianReal_zero_eq_map_smul` is the product form; compare
+  `map_toLp_pi_gaussianReal` (`ForMathlib/.../Gaussian/PiStdGaussian`), which is its `toLp` version
+  and should be derived from it or replaced.
+* `TauCeti.Probability.hasLaw_mulVec_pi_gaussianReal` (Gaussian matrix applied to a vector): check
+  `map_toLp_dotProduct_pi_pi_gaussianReal` and `oneLayerOutputLaw_eq_pi_gaussianReal` against it.
+* `TauCeti.Probability.stdGaussian_map_norm_sq` (`‖g‖²` is chi-squared), with
+  `mgf_chiSquaredMeasure`: use for the Laplace transform and moments in P1; check the two
+  `integral_sumSq_pow_*` variants (`DeepLinear/GaussianLayer`, `ForMathlib/Probability/StdGaussianRadial`)
+  against the chi-squared moments.
+* For later packages: `hasSum_gaussianHermite_expansion` (P6), `det_mul_transpose_eq_sum_plucker_mul`
+  and `Matrix.det_mul_eq_sum_prod_mul_det_submatrix` (P2), `invariant_ouKernel` and
+  `isReversible_ouKernel` (P4).
+
+Other:
+
+* `deepLinearOutputLaw_hidden_eq_bind` is private in `DeepLinear/Moments` and is needed by P1.
+* `iidGaussianProbabilityMeasure` (`DeepLinear/Limits`) against `Measure.pi` of `gaussianReal`.
