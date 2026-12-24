@@ -2709,7 +2709,7 @@ Let $\rho$ be a finite nonzero measure on the spin space $\{\pm1\}^N\times\{\pm1
 write $\rho\otimes\gamma^{\otimes M}$ for the smart-path base law with spin law $\rho$; the counting measure is the case of Chapter~\ref{chap:sg-talagrand-perceptron}.
 (a) $\rho\otimes\gamma^{\otimes M}=\rho(\Omega)\cdot(\bar\rho\otimes\gamma^{\otimes M})$ with $\bar\rho=\rho/\rho(\Omega)$; hence the Gibbs measure
 for every energy does not depend on the scale of $\rho$. (b) For $b\in\mathbb R^{N+1}$ let $\rho_b$ be the counting measure with density
-$\exp(\sum_i\sigma_ib_i)$ (the last spin is the $(N+1)$-st). It is finite and nonzero, and for every measurable energy $E$ on the smart-path state,
+$\exp(\sum_i\sigma_ib_i)$ (the last spin is the $(N+1)$-st). It is finite and nonzero, and for every energy $E$ on the smart-path state,
 tilting $\rho_b\otimes\gamma^{\otimes M}$ by $E$ is tilting $\mathrm{count}\otimes\gamma^{\otimes M}$ by $\sum_i\sigma_ib_i+E$. (c) Under the identification
 of the pair (old spins, last spin) with $\{\pm1\}^{N+1}$ by appending the last spin, $\rho_b$ is the counting measure on $\{\pm1\}^{N+1}$ with density $e^{\sum_{i\le N+1}\sigma_ib_i}$.
 \end{lemma}
@@ -2805,7 +2805,7 @@ and the pointwise inequality is preserved by integration.
 \leanok
 \uses{thm:sg-tal:vstat-interp-gronwall, lem:sg-tal:vstat-effective-field-energy, lem:sg-tal:vstat-spin-law}
 \talsource{(5.86)--(5.87): $\nu_{1}=\nu$ for the interpolating system (compare Corollary~5.2.3, where $\nu_1=\nu$)}
-(a) Let $V$ be measurable, $b\in\mathbb R^{N+1}$, $g\in\mathbb R^{M\times(N+1)}$ and $y\in\mathbb R$. For every function $F$ of the spins of $R$ replicas, the smart-path replica average at $t=1$ with the external spin law $\rho_b$ and energy $\varepsilon\sqrt{1-t}\,y+V(S_{\cdot,1})$
+(a) Let $V:\mathbb R^M\to\mathbb R$ be any function, $b\in\mathbb R^{N+1}$, $g\in\mathbb R^{M\times(N+1)}$ and $y\in\mathbb R$. For every function $F$ of the spins of $R$ replicas, the smart-path replica average at $t=1$ with the external spin law $\rho_b$ and energy $\varepsilon\sqrt{1-t}\,y+V(S_{\cdot,1})$
 of $F(\text{old spins, last spin})$ equals the replica average of $F(\sigma)$ for the Gibbs law on $\{\pm1\}^{N+1}$ with energy $\sum_i\sigma_ib_i+V\big((N+1)^{-1/2}\sum_ig_{k,i}\sigma_i\big)$. (b) The same after averaging over the old couplings, the last column of $g$ and $y\sim\mathcal N(0,v)$ for every $v\ge0$.
 (c) Let $V$ be measurable and bounded above, $q,r,s\in\mathbb R$ and $v\ge0$. Then the average of the $t=1$ smart-path replica averages for the energy $V^{s,q,z}_{\mathrm{eff}}$ and the external spin law $\rho_b$, $b_i=\sqrt{1-s}\,z'_i\sqrt r$, over $(z,z')$ standard Gaussian and the smart-path disorder, equals
 the average over $\omega=((g,z),z')$ of the spin-only replica average of the interpolating Gibbs law of Definition~\ref{def:sg-tal:vstat-interp-system}: $\nu_{1,s}(F)=\nu_s(F)$.

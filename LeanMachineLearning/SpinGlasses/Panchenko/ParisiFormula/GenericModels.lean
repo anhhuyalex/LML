@@ -57,6 +57,15 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
+/-- If `∑ₚ |a N p - c p| → 0` and `c p ≠ 0`, then `a N p / c p → 1`. -/
+theorem tendsto_div_of_tendsto_tsum_abs_sub {c : ℕ → ℝ} {a : ℕ → ℕ → ℝ}
+    (hs : ∀ N, Summable fun q => |a N q - c q|)
+    (hlim : Tendsto (fun N => ∑' p, |a N p - c p|) atTop (𝓝 0)) {p : ℕ} (hcp : c p ≠ 0) :
+    Tendsto (fun N => a N p / c p) atTop (𝓝 1) := by
+  have h : Tendsto (fun N => a N p) atTop (𝓝 (c p)) :=
+    tendsto_apply_of_tendsto_tsum_norm_sub (f := a) (g := c) hs hlim p
+  simpa [hcp] using h.div_const (c p)
+
 /-- Let `∑ₚ |a N p - c p| → 0` and `c p > 0`. Then, for large `N`, the terms of order `q ≠ p` of the
 power series with the coefficients `N a N q` have a sum of at most
 `2 (∑ |c q| + 1) N (a N p / c p)` on `[-1, 1]`. -/
@@ -67,10 +76,7 @@ theorem eventually_natCast_mul_tsum_update_zero_le {c : ℕ → ℝ} {a : ℕ �
       N * ∑' q, Function.update (a N) p 0 q * x ^ q ≤
         2 * (∑' q, |c q| + 1) * (N * (a N p / c p)) := by
   have hs : ∀ N, Summable fun q => |a N q - c q| := fun N => ((ha N).sub hcs).abs
-  have h1 : Tendsto (fun N => a N p / c p) atTop (𝓝 1) := by
-    have h : Tendsto (fun N => a N p) atTop (𝓝 (c p)) :=
-      tendsto_apply_of_tendsto_tsum_norm_sub (f := a) (g := c) hs hlim p
-    simpa [hcp.ne'] using h.div_const (c p)
+  have h1 := tendsto_div_of_tendsto_tsum_abs_sub hs hlim hcp.ne'
   filter_upwards [h1.eventually_const_lt (u := 1 / 2) (by norm_num),
     hlim.eventually_le_const one_pos] with N h1 h2 x hx
   have h3 : ∑' q, |a N q| ≤ ∑' q, |c q| + 1 :=
@@ -148,6 +154,39 @@ variable (hcN0 : ∀ N p, 0 ≤ cN N p)
 
 include hcN0
 
+omit hcN0 in
+/-- The Parisi formula for the models in which the coefficient of order `p` is multiplied by
+`x² / c p`, normalized by `N cN N p / c p`. -/
+private lemma tendsto_integral_log_sum_exp_update_sq_div {p : ℕ} (hp : p ≠ 0) (hcp : c p ≠ 0)
+    (x : ℝ) {K : ∀ N : ℕ, Matrix (Fin N → ℤˣ) (Fin N → ℤˣ) ℝ}
+    (hK : ∀ᶠ N in atTop, (K N).PosSemidef) (hKc : ∀ᶠ N in atTop, ∀ σ τ, K N σ τ =
+      N * ∑' q, Function.update (cN N) p (x ^ 2 * (cN N p / c p)) q * overlap[N, σ, τ] ^ q) :
+    Tendsto (fun N : ℕ => (∫ ω, Real.log (∑ σ, Real.exp (ω σ)) ∂multivariateGaussian 0 (K N)) /
+      (N * (cN N p / c p))) atTop (𝓝 parisiInfimum[Function.update c p (x ^ 2)]) := by
+  have hs : ∀ N, Summable fun q => |cN N q - c q| := fun N =>
+    ((hcN N).sub (summable_of_summable_natCast_mul hc0 hc)).abs
+  have hcNp := tendsto_div_of_tendsto_tsum_abs_sub hs hlim hcp
+  have key := tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tendsto
+    (c := Function.update c p (x ^ 2))
+    (cN := fun N => Function.update (cN N) p (x ^ 2 * (cN N p / c p)))
+    ((Function.forall_update_iff c fun _ y => 0 ≤ y).2 ⟨sq_nonneg x, fun q _ => hc0 q⟩)
+    (by rw [Function.update_of_ne hp.symm, hc00])
+    (by
+      simp only [Function.apply_update (fun (q : ℕ) y => (q : ℝ) * y) c p]
+      exact hc.update p _) (fun N => (hcN N).update p _)
+    (tendsto_tsum_norm_update_sub_update (f := cN) (g := c) hs hlim
+      (by simpa using hcNp.const_mul (x ^ 2)) p)
+    (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ)
+    (.of_forall fun N => hasGaussianLaw_ofLp_multivariateGaussian (K N))
+    (.of_forall fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    ((hK.and hKc).mono fun N hN σ τ =>
+      (integral_mul_eval_multivariateGaussian hN.1 σ τ).trans (hN.2 σ τ))
+  have h := key.mul (hcNp.inv₀ one_ne_zero)
+  rw [inv_one, mul_one] at h
+  refine h.congr fun N => ?_
+  simp only [div_eq_mul_inv, mul_inv]
+  ring
+
 /-- **The moments of the overlap and the Ghirlanda–Guerra identities without a perturbation**
 (Panchenko, Corollaries 3.1 and 3.2, and Lemma 3.6). Let `H N` be centered Gaussian Hamiltonians on
 `{-1, 1}^N` with the covariances `N ∑ₚ cN N p R^p`, where `∑ₚ |cN N p - c p| → 0`. Let `p ≥ 1` with
@@ -178,10 +217,7 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
   have ht : 0 < √(c p) := Real.sqrt_pos.2 hcp0
   have hcs : Summable c := summable_of_summable_natCast_mul hc0 hc
   have hs : ∀ N, Summable fun q => |cN N q - c q| := fun N => ((hcN N).sub hcs).abs
-  have hcNp : Tendsto (fun N => cN N p / c p) atTop (𝓝 1) := by
-    have h : Tendsto (fun N => cN N p) atTop (𝓝 (c p)) :=
-      tendsto_apply_of_tendsto_tsum_norm_sub (f := cN) (g := c) hs hlim p
-    simpa [hcp] using h.div_const (c p)
+  have hcNp := tendsto_div_of_tendsto_tsum_abs_sub hs hlim hcp
   let n : ℕ → ℝ := fun N => N * (cN N p / c p)
   have hn : Tendsto n atTop atTop := tendsto_natCast_atTop_atTop.atTop_mul_pos one_pos hcNp
   -- the other terms of the energy, and the kernel of the term of order `p`
@@ -205,31 +241,9 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
       rw [← tsum_update_zero_mul_pow_add
         (summable_mul_pow_of_mem_Icc (hcN N).abs (overlap_mem_Icc σ τ) id), mul_add]
       exact congrArg _ (by simp only [n, C, Matrix.of_apply]; ring)
-  have hPx : ∀ x : ℝ, Tendsto (fun N => (∫ ω, Real.log (∑ σ, Real.exp (ω σ))
-      ∂multivariateGaussian 0 (D N + (x ^ 2 * n N) • C N)) / n N) atTop
-        (𝓝 parisiInfimum[Function.update c p (x ^ 2)]) := fun x => by
-    have hpsd : ∀ᶠ N in atTop, (D N + (x ^ 2 * n N) • C N).PosSemidef :=
-      (hn.eventually_ge_atTop 0).mono fun N hN => (hD N).add ((hC N).smul (by positivity))
-    have key := tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tendsto
-      (c := Function.update c p (x ^ 2))
-      (cN := fun N => Function.update (cN N) p (x ^ 2 * (cN N p / c p)))
-      ((Function.forall_update_iff c fun _ y => 0 ≤ y).2 ⟨sq_nonneg x, fun q _ => hc0 q⟩)
-      (by rw [Function.update_of_ne hp.symm, hc00])
-      (by
-        simp only [Function.apply_update (fun (q : ℕ) y => (q : ℝ) * y) c p]
-        exact hc.update p _) (fun N => (hcN N).update p _)
-      (tendsto_tsum_norm_update_sub_update (f := cN) (g := c) hs hlim
-        (by simpa using hcNp.const_mul (x ^ 2)) p)
-      (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ)
-      (.of_forall fun N => hasGaussianLaw_ofLp_multivariateGaussian (D N + (x ^ 2 * n N) • C N))
-      (.of_forall fun N => TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
-      (hpsd.mono fun N hN σ τ =>
-        (integral_mul_eval_multivariateGaussian hN σ τ).trans (hcov x N σ τ))
-    have h := key.mul (hcNp.inv₀ one_ne_zero)
-    rw [inv_one, mul_one] at h
-    refine h.congr fun N => ?_
-    simp only [n, div_eq_mul_inv, mul_inv]
-    ring
+  have hPx := fun x : ℝ => tendsto_integral_log_sum_exp_update_sq_div hc0 hc00 hc hcN hlim hp hcp x
+    (K := fun N => D N + (x ^ 2 * n N) • C N) ((hn.eventually_ge_atTop 0).mono fun N hN =>
+      (hD N).add ((hC N).smul (by positivity))) (.of_forall (hcov x))
   have hκ : ∀ᶠ N in atTop, ∀ σ, D N σ σ ≤ 2 * (∑' q, |c q| + 1) * n N :=
     (eventually_natCast_mul_tsum_update_zero_le hcs hcN hlim hcp0).mono fun N h σ =>
       h _ (overlap_mem_Icc σ σ)
@@ -357,12 +371,10 @@ theorem hasGaussianLaw_add_mul_sqrt_mul {c : ℕ → ℝ} (hc : Summable c) {p N
       (∀ σ, ∫ ω, (X ω.1 σ + x * (√N * g ω.2 σ)) ∂P₀.prod P = 0) ∧
       ∀ σ τ, ∫ ω, (X ω.1 σ + x * (√N * g ω.2 σ)) * (X ω.1 τ + x * (√N * g ω.2 τ)) ∂P₀.prod P =
         N * ∑' q, Function.update c p (x ^ 2) q * overlap[N, σ, τ] ^ q := by
-  obtain ⟨h1, h2, h3⟩ := hX.add_prod_of_centered ((hg.mul fun _ => √(N : ℝ)).mul fun _ => x) hX0
-    (fun σ => by simp only [integral_const_mul, hg0, mul_zero]) (κ := Fin N → ℤˣ) id id
+  obtain ⟨h1, h2, h3⟩ := HasGaussianLaw.add_mul_sqrt_mul_prod (X := fun σ ω => X ω σ)
+    (g := fun σ ω => g ω σ) hX hg hX0 hg0 x N.cast_nonneg
   refine ⟨h1, h2, fun σ τ => (h3 σ τ).trans ?_⟩
-  have e : ∀ ω, x * (√N * g ω σ) * (x * (√N * g ω τ)) = x ^ 2 * N * (g ω σ * g ω τ) := fun ω => by
-    linear_combination (x ^ 2 * g ω σ * g ω τ) * Real.mul_self_sqrt N.cast_nonneg
-  simp only [id, e, integral_const_mul, hgc, hXc]
+  rw [hgc, hXc]
   have h := tsum_update_zero_mul_pow_add
     (summable_mul_pow_of_mem_Icc hc.abs (overlap_mem_Icc σ τ) id) p (x ^ 2)
   rw [← h]

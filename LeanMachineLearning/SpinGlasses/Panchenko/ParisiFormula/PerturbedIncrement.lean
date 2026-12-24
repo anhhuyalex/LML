@@ -178,6 +178,22 @@ theorem integrable_and_integral_perturbed_free_energy_le {N : ℕ} (hN : 0 < N) 
   rw [(hasSum_sq_mul_half_pow_succ s).tsum_eq] at h2
   exact ⟨h1, h2.2.trans (by linarith [sq_nonneg s])⟩
 
+/-- If the squares of the weights `s N` have increments that converge to `0`, then the weight of the
+perturbation hardly matters for one more spin: this is the error of the comparison. -/
+private lemma tendsto_abs_sq_sub_sq_mul_add_sq_mul_div {s : ℕ → ℝ}
+    (hs : Tendsto (fun N => s (N + 1) ^ 2 - s N ^ 2) atTop (𝓝 0)) (L : ℝ) :
+    Tendsto (fun N : ℕ => |s (N + 1) ^ 2 - s N ^ 2| * L +
+      s N ^ 2 * (L * (2 / ((N : ℝ) + 1)))) atTop (𝓝 0) := by
+  have h1 : Tendsto (fun N : ℕ => s N ^ 2 / ((N : ℝ) + 1)) atTop (𝓝 0) := by
+    refine squeeze_zero' (.of_forall fun N => by positivity) ?_
+      (Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2) hs)
+    filter_upwards [eventually_gt_atTop 0] with N hN
+    gcongr
+    linarith
+  have h2 := ((abs_zero (α := ℝ) ▸ hs.abs).mul_const L).add (h1.const_mul (2 * L))
+  simp only [zero_mul, mul_zero, add_zero] at h2
+  exact h2.congr fun N => by ring
+
 /-- **The Aizenman–Sims–Starr representation of a perturbed mixed model** (Panchenko, Theorem 3.6).
 Let `ξ` be differentiable on `[-1, 1]` with a continuous derivative `ξ'`. For every `N` let `H N` be
 a centered Gaussian Hamiltonian on `{-1, 1}^N` with the covariance `N ξ(R)`, let `H' N` be one with
@@ -222,17 +238,7 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
     tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
   obtain ⟨d, hd, hδ⟩ := Metric.uniformContinuousOn_iff.1
     (isCompact_Icc.uniformContinuousOn_of_continuous hξ') (ε / 4) (by positivity)
-  have hη : Tendsto (fun N : ℕ => |s (N + 1) ^ 2 - s N ^ 2| * L +
-      s N ^ 2 * (L * (2 / ((N : ℝ) + 1)))) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun N : ℕ => s N ^ 2 / ((N : ℝ) + 1)) atTop (𝓝 0) := by
-      refine squeeze_zero' (.of_forall fun N => by positivity) ?_
-        (Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2) hs)
-      filter_upwards [eventually_gt_atTop 0] with N hN
-      gcongr
-      linarith
-    have h2 := ((abs_zero (α := ℝ) ▸ hs.abs).mul_const L).add (h1.const_mul (2 * L))
-    simp only [zero_mul, mul_zero, add_zero] at h2
-    exact h2.congr fun N => by ring
+  have hη := tendsto_abs_sq_sub_sq_mul_add_sq_mul_div hs L
   filter_upwards [hN1.eventually_lt_const hd, hη.eventually_le_const (half_pos hε),
     eventually_gt_atTop 0] with N hNd hNη hN y hy
   have hy2 : ∀ q, |y q| ≤ 2 := fun q => abs_le.2 ⟨by linarith [(hy q).1], (hy q).2⟩

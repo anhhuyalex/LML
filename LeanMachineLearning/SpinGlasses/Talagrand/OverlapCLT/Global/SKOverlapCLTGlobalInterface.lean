@@ -5,8 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalCounting
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalTermI
+public import Mathlib.Data.Fintype.Sum
 
 /-!
 # Bookkeeping of the block structure for the global recurrence
@@ -20,12 +19,19 @@ of `SKOverlapCLTGlobalClassify.lean` to the counting of `SKOverlapCLTGlobalCount
 
 @[expose] public section
 
-open Finset
-open scoped BigOperators
 
 namespace SpinGlasses
 
 variable {V R : Type*} (e : V ⊕ V ≃ R) (p : V)
+
+omit e p in
+/-- The two halves of an injective map on `V ⊕ V`, restricted to the elements of `V` with a property
+`P`, have disjoint ranges and are injective. -/
+theorem injective_sumElim_subtype {g : V ⊕ V → R} (hg : Function.Injective g) (P : V → Prop) :
+    Function.Injective (Sum.elim (fun u : {u // P u} => g (.inl u.val))
+      fun u : {u // P u} => g (.inr u.val)) :=
+  Sum.elim_injective.2 ⟨hg.comp (Sum.inl_injective.comp Subtype.val_injective),
+    hg.comp (Sum.inr_injective.comp Subtype.val_injective), fun _ _ => hg.ne Sum.inl_ne_inr⟩
 
 /-- A replica lies in a remaining block iff it is not in the leading block. -/
 theorem exists_block_iff (r : R) :

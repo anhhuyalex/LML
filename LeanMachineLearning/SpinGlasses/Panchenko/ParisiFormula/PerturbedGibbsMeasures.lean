@@ -50,6 +50,23 @@ variable {ι : Type*} {l : Filter ι} {α : ι → Type*} [∀ i, Fintype (α i)
   {c : ∀ i, α i → ∀ p, ρ i p → ℝ} {b : ι → ℕ → ℝ} {H : ∀ i, Ω₀ i → α i → ℝ}
   {K : ∀ i, α i → α i → ℝ} {v : ι → ℝ}
 
+omit [∀ i, Fintype (α i)] [∀ i, Nonempty (α i)] [∀ i, MeasurableSpace (α i)]
+  [∀ i, MeasurableSingletonClass (α i)] in
+/-- Let `b i → ∞` and `√(v i) / b i → 0`. If the mean of `|D i|` is at most `15 (1 + √(v i)) / b i`
+as soon as `1 + √(v i) ≤ b i`, then it converges to `0`. -/
+private lemma tendsto_integral_abs_of_le_mul_div {Y : Type*} [MeasurableSpace Y] {ν : Measure Y}
+    {D : ι → Y → ℝ} {b : ι → ℝ} (hb : Tendsto b l atTop)
+    (hvb : Tendsto (fun i => √(v i) / b i) l (𝓝 0))
+    (h : ∀ᶠ i in l, 1 + √(v i) ≤ b i → ∫ y, |D i y| ∂ν ≤ 15 * (1 + √(v i)) / b i) :
+    Tendsto (fun i => ∫ y, |D i y| ∂ν) l (𝓝 0) := by
+  have hlim : Tendsto (fun i => (1 + √(v i)) / b i) l (𝓝 0) := by
+    simpa only [add_div, add_zero] using
+      ((tendsto_const_nhds (x := (1 : ℝ))).div_atTop hb).add hvb
+  refine squeeze_zero' (.of_forall fun i => integral_nonneg fun _ => abs_nonneg _) ?_
+    (by simpa only [mul_div_assoc, mul_zero] using hlim.const_mul 15)
+  filter_upwards [hlim.eventually_le_const one_pos, hb.eventually_gt_atTop 0, h] with i hi hbi h
+  exact (h ((div_le_one hbi).1 hi)).trans_eq (mul_div_assoc _ _ _)
+
 /-- Common defect family, measurability, integrability, mean convergence, and Ghirlanda–Guerra
 implication for perturbed Gibbs measures. -/
 private theorem perturbation_defect_ghirlandaGuerra
@@ -77,9 +94,8 @@ private theorem perturbation_defect_ghirlandaGuerra
           (∀ i, (Λ i).toMeasure = (((P₀ i).prod gaussianField[ρ i]).bind fun ω =>
             Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
           GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
-  have hGp : ∀ i y ω, IsProbabilityMeasure (G i y ω) := fun i y ω => by
-    rw [hG]
-    exact isProbabilityMeasure_tilted .of_finite
+  have hGp : ∀ i y ω, IsProbabilityMeasure (G i y ω) := fun i y ω =>
+    hG i y ω ▸ isProbabilityMeasure_tilted .of_finite
   have hc1 : ∀ i a p, c i a p ⬝ᵥ c i a p = 1 := fun i a p => by rw [hc, hK, one_pow]
   have hKle : ∀ i a a', |K i a a'| ≤ 1 := fun i =>
     Matrix.abs_le_one_of_dotProduct_eq (c := fun a => c i a 0) (fun a a' => by simp [hc]) (hK i)
@@ -104,16 +120,10 @@ private theorem perturbation_defect_ghirlandaGuerra
         (measurable_integral_gibbs_perturbation hHa (hG i) _))
   have hDi : ∀ j i, Integrable (D j i) uniformParameters[ℕ] := fun j i =>
     integrable_perturbation_defect (fun a => (hH i a).aemeasurable) (hG i) _ _ _ _
-  have hlim : ∀ j, Tendsto (fun i => ∫ y, |D j i y| ∂uniformParameters[ℕ]) l (𝓝 0) := fun j => by
-    have hlim' : Tendsto (fun i => (1 + √(v i)) / b i j.2.2.2) l (𝓝 0) := by
-      simpa only [add_div, add_zero] using ((tendsto_const_nhds (x := (1 : ℝ))).div_atTop
-        (hbt j.2.2.2)).add (hvb j.2.2.2)
-    refine squeeze_zero' (.of_forall fun i => integral_nonneg fun _ => abs_nonneg _) ?_
-      (by simpa only [mul_div_assoc, mul_zero] using hlim'.const_mul 15)
-    filter_upwards [hlim'.eventually_le_const one_pos] with i hi
-    exact (integral_abs_perturbation_defect_le (hH i) (hZ i) (hb i) (hb0 i) (hc1 i) (hG i) (hφ i)
-      (hv i) ((div_le_one (hb0 i _)).1 hi) j.2.1 (hΦ j i) fun _ => rfl).trans_eq
-        (mul_div_assoc _ _ _)
+  have hlim : ∀ j, Tendsto (fun i => ∫ y, |D j i y| ∂uniformParameters[ℕ]) l (𝓝 0) := fun j =>
+    tendsto_integral_abs_of_le_mul_div (hbt j.2.2.2) (hvb j.2.2.2) (.of_forall fun i hi =>
+      integral_abs_perturbation_defect_le (hH i) (hZ i) (hb i) (hb0 i) (hc1 i) (hG i) (hφ i)
+        (hv i) hi j.2.1 (hΦ j i) fun _ => rfl)
   refine ⟨J, inferInstance, D, hDm, hDi, hlim, fun x hDx {l' _ Λ Λ'} hl hΛ' hΛ => ?_⟩
   have hGm : ∀ i y, Measurable (G i y) := fun i y => by
     simp only [funext (hG i y)]
@@ -124,9 +134,7 @@ private theorem perturbation_defect_ghirlandaGuerra
   · rw [hΛ]
     exact (ae_map_iff (measurable_array_of_uncurry (measurable_of_finite _)).aemeasurable
       (measurableSet_le (by fun_prop) measurable_const)).2 (ae_of_all _ fun σ => hKle i _ _)
-  · have h := ((hDx ⟨n, j, m, p - 1⟩).mono_left hl).neg
-    rw [neg_zero] at h
-    refine h.congr fun i => ?_
+  · refine (neg_zero (G := ℝ) ▸ ((hDx ⟨n, j, m, p - 1⟩).mono_left hl).neg).congr fun i => ?_
     have e := integral_pi_ghirlandaGuerra_defect_eq (hGm i (x i))
       (measurable_of_finite (uncurry (K i))) (hΛ i) j
       (f := fun R => ∏ q, R q ^ m q) (ψ := fun r => r ^ p) (by fun_prop) (by fun_prop) (C := 1)

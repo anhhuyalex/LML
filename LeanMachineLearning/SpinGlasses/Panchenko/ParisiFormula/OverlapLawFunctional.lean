@@ -25,6 +25,8 @@ functional to all laws on `[0, 1]`.
 
 ## Main declarations
 
+* `SpinGlasses.exists_continuousMap_eq_integral_log_cosh_sub_log_exp`: the difference of the free
+  energies is a continuous functional of the law of the overlaps.
 * `SpinGlasses.exists_continuousMap_eq_parisiFunctional`: the functional `Φ`.
 * `SpinGlasses.exists_tendsto_cascade_overlapLaw`: every law of overlap arrays with the
   Ghirlanda–Guerra identities is a limit of the laws of cascades.
@@ -89,6 +91,57 @@ theorem integral_cascade_log_two_cosh_sub_log_exp_eq_parisiFunctional
     parisiFunctional]
   simp only [one_mul]
 
+/-- **The Aizenman–Sims–Starr functional is a continuous functional of the law of the overlaps.**
+Let `Cz` and `Cy` be continuous on `[-1, 1]`. For random measures `G` on spaces with a kernel `q`,
+`q s s = 1`, and for Gaussian processes `z`, `y` with the covariances `Cz (q s t)`, `Cy (q s t)`,
+the mean of `log ∫ 2 cosh z dG - log ∫ exp y dG` depends only on the law of the array
+`q (σ l) (σ l')` of a sample from `G`, and it is a continuous function of this law. -/
+theorem exists_continuousMap_eq_integral_log_cosh_sub_log_exp {Cz Cy : ℝ → ℝ}
+    (hCz : ContinuousOn Cz (Icc (-1) 1)) (hCy : ContinuousOn Cy (Icc (-1) 1)) :
+    ∃ Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ),
+      ∀ (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
+      (∀ s t, q s t ∈ Icc (-1 : ℝ) 1) → (∀ s, q s s = 1) →
+      ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+        (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
+      ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (z : S → Ω → ℝ)
+        (Ω' : Type) [MeasurableSpace Ω'] (P' : Measure Ω') (y : S → Ω' → ℝ),
+      Measurable (uncurry z) → IsGaussianProcess z P → (∀ s, ∫ ω, z s ω ∂P = 0) →
+      (∀ s t, ∫ ω, z s ω * z t ω ∂P = Cz (q s t)) →
+      Measurable (uncurry y) → IsGaussianProcess y P' → (∀ s, ∫ ω, y s ω ∂P' = 0) →
+      (∀ s t, ∫ ω, y s ω * y t ω ∂P' = Cy (q s t)) →
+      ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+        (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+          (fun σ l l' => q (σ l) (σ l')) →
+        Φ Λ = ∫ a, ((∫ ω, Real.log (∫ s, 2 * Real.cosh (z s ω) ∂G a) ∂P) -
+          ∫ ω, Real.log (∫ s, Real.exp (y s ω) ∂G a) ∂P') ∂μ := by
+  have hI : (-1 : ℝ) ≤ 1 := by norm_num
+  obtain ⟨Φ₁, h₁⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
+    (hCz.domRestrict.comp (continuous_projIcc (h := hI))) (Cz 1).toNNReal
+    (φ := fun x => 2 * Real.cosh x) (by fun_prop) (fun x => by positivity)
+    Real.two_cosh_le_exp_abs_mul Real.inv_two_cosh_le_exp_abs_mul
+  obtain ⟨Φ₂, h₂⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
+    (hCy.domRestrict.comp (continuous_projIcc (h := hI))) (Cy 1).toNNReal
+    Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
+  refine ⟨Φ₁ - Φ₂, fun (S : Type) [MeasurableSpace S] (q : S → S → ℝ) (hqm : Measurable (uncurry q))
+      (hq : ∀ s t, q s t ∈ Icc (-1 : ℝ) 1) (hq1 : ∀ s, q s s = 1)
+      (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G)
+      (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (z : S → Ω → ℝ)
+      (Ω' : Type) [MeasurableSpace Ω'] (P' : Measure Ω') (y : S → Ω' → ℝ)
+      (hzm : Measurable (uncurry z)) (hz : IsGaussianProcess z P) (hz0 : ∀ s, ∫ ω, z s ω ∂P = 0)
+      (hzc : ∀ s t, ∫ ω, z s ω * z t ω ∂P = Cz (q s t))
+      (hym : Measurable (uncurry y)) (hy : IsGaussianProcess y P') (hy0 : ∀ s, ∫ ω, y s ω ∂P' = 0)
+      (hyc : ∀ s t, ∫ ω, y s ω * y t ω ∂P' = Cy (q s t)) (Λ : ProbabilityMeasure (ℕ → ℕ → ℝ))
+      (hΛ : (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+        (fun σ l l' => q (σ l) (σ l'))) => by
+    obtain ⟨hi₁, he₁⟩ := h₁ S q hqm A μ G hG Ω P z hzm hz hz0
+      (fun s => by simp_rw [sq, hzc, hq1]; exact Real.le_coe_toNNReal _)
+      fun s t => by simp [hzc, projIcc_of_mem hI (hq s t)]
+    obtain ⟨hi₂, he₂⟩ := h₂ S q hqm A μ G hG Ω' P' y hym hy hy0
+      (fun s => by simp_rw [sq, hyc, hq1]; exact Real.le_coe_toNNReal _)
+      fun s t => by simp [hyc, projIcc_of_mem hI (hq s t)]
+    exact (congrArg₂ (· - ·) (he₁ Λ hΛ) (he₂ Λ hΛ)).trans (integral_sub hi₁ hi₂).symm⟩
+
 /-- **The pair of free energies in the Aizenman–Sims–Starr representation and the Parisi functional
 are the same functional of the overlap array.** Let `Cz` and `Cy` be continuous on `[-1, 1]` and
 nondecreasing and nonnegative on `[0, 1]`, with `Cy 0 = 0`. There is a continuous function `Φ` on
@@ -130,34 +183,8 @@ theorem exists_continuousMap_eq_parisiFunctional {Cz Cy : ℝ → ℝ}
             Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
               ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
                 Measure.dirac (q p)) → Φ Γ = parisiFunctional Cz Cy r ζ q := by
-  have hI : (-1 : ℝ) ≤ 1 := by norm_num
-  obtain ⟨Φ₁, h₁⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
-    (hCz.domRestrict.comp (continuous_projIcc (h := hI))) (Cz 1).toNNReal
-    (φ := fun x => 2 * Real.cosh x) (by fun_prop) (fun x => by positivity)
-    Real.two_cosh_le_exp_abs_mul Real.inv_two_cosh_le_exp_abs_mul
-  obtain ⟨Φ₂, h₂⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
-    (hCy.domRestrict.comp (continuous_projIcc (h := hI))) (Cy 1).toNNReal
-    Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
-  have hΦ := fun (S : Type) [MeasurableSpace S] (q : S → S → ℝ) (hqm : Measurable (uncurry q))
-      (hq : ∀ s t, q s t ∈ Icc (-1 : ℝ) 1) (hq1 : ∀ s, q s s = 1)
-      (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
-      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G)
-      (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (z : S → Ω → ℝ)
-      (Ω' : Type) [MeasurableSpace Ω'] (P' : Measure Ω') (y : S → Ω' → ℝ)
-      (hzm : Measurable (uncurry z)) (hz : IsGaussianProcess z P) (hz0 : ∀ s, ∫ ω, z s ω ∂P = 0)
-      (hzc : ∀ s t, ∫ ω, z s ω * z t ω ∂P = Cz (q s t))
-      (hym : Measurable (uncurry y)) (hy : IsGaussianProcess y P') (hy0 : ∀ s, ∫ ω, y s ω ∂P' = 0)
-      (hyc : ∀ s t, ∫ ω, y s ω * y t ω ∂P' = Cy (q s t)) (Λ : ProbabilityMeasure (ℕ → ℕ → ℝ))
-      (hΛ : (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
-        (fun σ l l' => q (σ l) (σ l'))) => by
-    obtain ⟨hi₁, he₁⟩ := h₁ S q hqm A μ G hG Ω P z hzm hz hz0
-      (fun s => by simp_rw [sq, hzc, hq1]; exact Real.le_coe_toNNReal _)
-      fun s t => by simp [hzc, projIcc_of_mem hI (hq s t)]
-    obtain ⟨hi₂, he₂⟩ := h₂ S q hqm A μ G hG Ω' P' y hym hy hy0
-      (fun s => by simp_rw [sq, hyc, hq1]; exact Real.le_coe_toNNReal _)
-      fun s t => by simp [hyc, projIcc_of_mem hI (hq s t)]
-    exact (congrArg₂ (· - ·) (he₁ Λ hΛ) (he₂ Λ hΛ)).trans (integral_sub hi₁ hi₂).symm
-  refine ⟨Φ₁ - Φ₂, hΦ, fun {r ζ q} hζ0 hζ1 hmono hq hq0 hqr Γ hΓ h01 => ?_⟩
+  obtain ⟨Φ, hΦ⟩ := exists_continuousMap_eq_integral_log_cosh_sub_log_exp hCz hCy
+  refine ⟨Φ, hΦ, fun {r ζ q} hζ0 hζ1 hmono hq hq0 hqr Γ hΓ h01 => ?_⟩
   obtain ⟨G, hGp, hG, hΓe⟩ := exists_kernel_cascade_of_map_apply_zero_one_eq hζ0 hζ1
     hmono hq hq0 (by simpa only [hqr] using hΓ) h01
   have hqm : ∀ m ≤ r, q m ∈ Icc (0 : ℝ) 1 := fun m hm =>

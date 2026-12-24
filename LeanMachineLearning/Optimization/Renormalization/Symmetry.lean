@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.ParameterizedMLP
-public import LeanMachineLearning.Optimization.Renormalization.Learning
+public import Mathlib.Dynamics.FixedPoints.Basic
 
 /-!
 # Neuron-permutation symmetry and zero-initialization collapse
@@ -30,15 +30,6 @@ open scoped BigOperators
 
 namespace NeuralNetwork
 
-universe u
-
-/-- A coordinate vector is collapsed when every pair of coordinates agrees. -/
-def AllCoordinatesEqual {ι : Type u} (x : ι → ℝ) : Prop := ∀ i j, x i = x j
-
-/-- Relabel coordinates by an equivalence. -/
-def permuteCoordinates {ι κ : Type*} (e : ι ≃ κ) (x : ι → ℝ) : κ → ℝ :=
-  fun j => x (e.symm j)
-
 namespace DenseLayer
 
 variable {ι κ κ' : Type*}
@@ -55,9 +46,7 @@ def permuteInput (e : ι ≃ κ) (L : DenseLayer ι κ') : DenseLayer κ κ' whe
 
 @[simp] theorem preactivation_permuteOutput [Fintype ι] (e : κ ≃ κ')
     (L : DenseLayer ι κ) (x : ι → ℝ) :
-    (L.permuteOutput e).preactivation x = permuteCoordinates e (L.preactivation x) := by
-  funext j
-  rfl
+    (L.permuteOutput e).preactivation x = L.preactivation x ∘ e.symm := rfl
 
 /-- Inversely relabeling the inputs of a dense layer cancels a coordinate relabeling.
 
@@ -68,9 +57,9 @@ identity for a finite sum; see Mathlib's `Equiv.sum_comp` documentation at
 -/
 theorem preactivation_permuteInput [Fintype ι] [Fintype κ] (e : ι ≃ κ)
     (L : DenseLayer ι κ') (x : ι → ℝ) :
-    (L.permuteInput e).preactivation (permuteCoordinates e x) = L.preactivation x := by
+    (L.permuteInput e).preactivation (x ∘ e.symm) = L.preactivation x := by
   funext j
-  simp only [preactivation_apply, permuteInput, permuteCoordinates]
+  simp only [preactivation_apply, permuteInput, Function.comp_apply]
   congr 1
   exact Equiv.sum_comp e.symm (fun i => L.weight j i * x i)
 
@@ -79,14 +68,13 @@ def IdenticalNeurons (L : DenseLayer ι κ) : Prop :=
   ∀ j j', L.weight j = L.weight j' ∧ L.bias j = L.bias j'
 
 theorem IdenticalNeurons.preactivation [Fintype ι] {L : DenseLayer ι κ}
-    (hL : L.IdenticalNeurons) (x : ι → ℝ) : AllCoordinatesEqual (L.preactivation x) := by
-  intro j j'
-  exact L.preactivation_eq_of_row_eq (hL j j').1 (hL j j').2 x
+    (hL : L.IdenticalNeurons) (x : ι → ℝ) (j j' : κ) :
+    L.preactivation x j = L.preactivation x j' :=
+  L.preactivation_eq_of_row_eq (hL j j').1 (hL j j').2 x
 
 theorem IdenticalNeurons.activate [Fintype ι] {L : DenseLayer ι κ}
-    (hL : L.IdenticalNeurons) (σ : ℝ → ℝ) (x : ι → ℝ) :
-    AllCoordinatesEqual (L.activate σ x) := by
-  intro j j'
+    (hL : L.IdenticalNeurons) (σ : ℝ → ℝ) (x : ι → ℝ) (j j' : κ) :
+    L.activate σ x j = L.activate σ x j' := by
   simp only [activate_apply]
   rw [hL.preactivation x j j']
 
@@ -99,7 +87,7 @@ def collapseInputToOne [Fintype ι] (L : DenseLayer ι κ) : DenseLayer (Fin 1) 
 Thus a collapsed width supplies no independent hidden features; its only remaining effect is the
 sum of the outgoing weights. -/
 theorem preactivation_eq_collapseInputToOne [Fintype ι] [Nonempty ι]
-    (L : DenseLayer ι κ) (x : ι → ℝ) (hx : AllCoordinatesEqual x) :
+    (L : DenseLayer ι κ) (x : ι → ℝ) (hx : ∀ i j, x i = x j) :
     L.preactivation x =
       (L.collapseInputToOne).preactivation
         (fun _ : Fin 1 => x (Classical.choice inferInstance)) := by
@@ -130,7 +118,7 @@ def permuteInput {σ : ℝ → ℝ} {m m' n : ℕ} (e : Fin m ≃ Fin m') :
 
 theorem eval_permuteInput {σ : ℝ → ℝ} {m m' n : ℕ} (e : Fin m ≃ Fin m')
     (N : MLP σ m n) (x : Fin m → ℝ) :
-    (N.permuteInput e).eval (permuteCoordinates e x) = N.eval x := by
+    (N.permuteInput e).eval (x ∘ e.symm) = N.eval x := by
   cases N with
   | output L => exact L.preactivation_permuteInput e x
   | hidden L N =>
@@ -140,33 +128,25 @@ theorem eval_permuteInput {σ : ℝ → ℝ} {m m' n : ℕ} (e : Fin m ≃ Fin m
       simp only [DenseLayer.activate_apply]
       rw [L.preactivation_permuteInput e x]
 
-/-- Relabel one hidden layer and inversely relabel the input of its tail. -/
-def relabelFirstHidden {σ : ℝ → ℝ} {m k n : ℕ} (e : Equiv.Perm (Fin k))
-    (L : DenseLayer (Fin m) (Fin k)) (N : MLP σ k n) : MLP σ m n :=
-  .hidden (L.permuteOutput e) (N.permuteInput e)
-
-/-- A neuron permutation is a parameter relabeling, not a change of represented function. -/
-theorem eval_relabelFirstHidden {σ : ℝ → ℝ} {m k n : ℕ} (e : Equiv.Perm (Fin k))
+/-- Relabeling the neurons of the first hidden layer and inversely relabeling the input of the
+remaining layers does not change the represented function. -/
+theorem eval_hidden_permuteOutput_permuteInput {σ : ℝ → ℝ} {m k n : ℕ} (e : Equiv.Perm (Fin k))
     (L : DenseLayer (Fin m) (Fin k)) (N : MLP σ k n) (x : Fin m → ℝ) :
-    (relabelFirstHidden e L N).eval x = (MLP.hidden L N).eval x := by
-  simp only [relabelFirstHidden, eval_hidden, DenseLayer.preactivation_permuteOutput,
-    DenseLayer.activate, Function.comp_def]
-  exact N.eval_permuteInput e (L.activate σ x)
+    (MLP.hidden (L.permuteOutput e) (N.permuteInput e)).eval x = (MLP.hidden L N).eval x :=
+  N.eval_permuteInput e (L.activate σ x)
 
 /-- Every hidden affine layer has identical output neurons. -/
 def HiddenLayersIdentical {σ : ℝ → ℝ} {m n : ℕ} : MLP σ m n → Prop
   | .output _ => True
   | .hidden L N => L.IdenticalNeurons ∧ N.HiddenLayersIdentical
 
-/-- Every width-tagged state in a trace is collapsed. -/
-def TraceCollapsed (trace : List (Σ k : ℕ, Fin k → ℝ)) : Prop :=
-  ∀ state ∈ trace, AllCoordinatesEqual state.2
-
-theorem HiddenLayersIdentical.traceCollapsed {σ : ℝ → ℝ} {m n : ℕ}
+/-- If every hidden layer has identical neurons, then all coordinates of every hidden
+representation agree. -/
+theorem HiddenLayersIdentical.hiddenTrace_apply_eq {σ : ℝ → ℝ} {m n : ℕ}
     {N : MLP σ m n} (hN : N.HiddenLayersIdentical) (x : Fin m → ℝ) :
-    TraceCollapsed (N.hiddenTrace x) := by
+    ∀ state ∈ N.hiddenTrace x, ∀ i j, state.2 i = state.2 j := by
   induction N with
-  | output L => simp [hiddenTrace, TraceCollapsed]
+  | output L => simp [hiddenTrace]
   | hidden L N ih =>
       intro state hstate
       simp only [hiddenTrace, List.mem_cons] at hstate
@@ -188,39 +168,25 @@ theorem hiddenLayersIdentical_zeroLike {σ : ℝ → ℝ} {m n : ℕ} (N : MLP �
       exact ⟨DenseLayer.identicalNeurons_zero, ih⟩
 
 /-- Zero initialization makes every hidden representation constant across its neuron axis. -/
-theorem zeroLike_traceCollapsed {σ : ℝ → ℝ} {m n : ℕ}
-    (N : MLP σ m n) (x : Fin m → ℝ) : TraceCollapsed (N.zeroLike.hiddenTrace x) :=
-  (hiddenLayersIdentical_zeroLike N).traceCollapsed x
+theorem hiddenTrace_zeroLike_apply_eq {σ : ℝ → ℝ} {m n : ℕ} (N : MLP σ m n) (x : Fin m → ℝ) :
+    ∀ state ∈ N.zeroLike.hiddenTrace x, ∀ i j, state.2 i = state.2 j :=
+  (hiddenLayersIdentical_zeroLike N).hiddenTrace_apply_eq x
 
 end MLP
 
-/-- Parameters fixed by every transformation in a family. -/
-def FixedBy {G Θ : Type*} (act : G → Θ → Θ) (θ : Θ) : Prop :=
-  ∀ g, act g θ = θ
-
-/-- An update commutes with a family of symmetry transformations. -/
-def EquivariantUpdate {G Θ : Type*} (act : G → Θ → Θ) (step : UpdateRule Θ) : Prop :=
-  ∀ g θ, step (act g θ) = act g (step θ)
-
-/-- An equivariant update preserves the fixed-point locus of the symmetry. -/
-theorem EquivariantUpdate.fixedBy {G Θ : Type*} {act : G → Θ → Θ}
-    {step : UpdateRule Θ} (hstep : EquivariantUpdate act step) {θ : Θ}
-    (hθ : FixedBy act θ) : FixedBy act (step θ) := by
-  intro g
-  rw [← hstep, hθ]
-
-/-- Every iterate of an equivariant update preserves symmetric initialization.
+/-- Every iterate of an equivariant update preserves symmetric initialization: if the update `step`
+commutes with every transformation `act g` and each `act g` fixes `θ`, then each `act g` fixes
+`step^[n] θ`.
 
 This is the formal optimizer-independent content of zero-initialization collapse: if zero/identical
 parameters are fixed by all neuron permutations and the learning update is equivariant, every
 training iterate remains in that fixed-point locus.  Concluding equality of particular weight rows
 then uses the concrete permutation action; concluding poor task loss needs an additional problem. -/
-theorem EquivariantUpdate.trajectory_fixedBy {G Θ : Type*} {act : G → Θ → Θ}
-    {step : UpdateRule Θ} (hstep : EquivariantUpdate act step) {θ : Θ}
-    (hθ : FixedBy act θ) (n : ℕ) : FixedBy act (step.trajectory θ n) := by
-  induction n with
-  | zero => exact hθ
-  | succ n ih => exact hstep.fixedBy ih
+theorem isFixedPt_iterate_of_commute {G Θ : Type*} {act : G → Θ → Θ} {step : Θ → Θ}
+    (hstep : ∀ g, Function.Commute step (act g)) {θ : Θ}
+    (hθ : ∀ g, Function.IsFixedPt (act g) θ) (n : ℕ) (g : G) :
+    Function.IsFixedPt (act g) (step^[n] θ) :=
+  (hθ g).map ((hstep g).iterate_left n)
 
 end NeuralNetwork
 

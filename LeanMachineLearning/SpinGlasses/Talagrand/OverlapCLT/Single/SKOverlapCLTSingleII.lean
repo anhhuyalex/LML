@@ -52,386 +52,146 @@ theorem sk_inc_prod_full_trunc_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsU
         ∏ b, ∑ i, c b i * ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
           (σ (A b i) v.castSucc : ℝ) * (σ (Bb b i) v.castSucc : ℝ) - q))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card B + 2 : ℕ) : ℝ) / 2) := by
-  let c' : Option B → Bool × Bool → ℝ := fun j i =>
-    Option.elim j ((if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1)) (fun b => c b i)
-  obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_sub_truncated_le hΘ
-    (κ := Option B) (ι := fun _ => Bool × Bool) c' 1
+  obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_full_sub_truncated_uniform hΘ
+    (κ := Option B) (ι := fun _ => Bool × Bool)
+    (fun j i => j.elim ((if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1)) (c · i))
   refine ⟨C, hC0, fun β h q hx N n A Bb X Y hAB hXY ν hν => ?_⟩
-  let a' : Option B → Bool × Bool → Fin n := fun j i => Option.elim j (X i.1) (fun b => A b i)
-  let b' : Option B → Bool × Bool → Fin n := fun j i => Option.elim j (Y i.2) (fun b => Bb b i)
-  have hab' : ∀ j i, a' j i ≠ b' j i := fun j i => by
-    cases j with
-    | none => exact hXY _ _
-    | some b => exact hAB b i
-  let Uf : Option B → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun j σ => ∑ i, c' j i *
-    ((N + 1 : ℝ)⁻¹ * ((fun v : Fin (N + 1) => (σ (a' j i) v : ℝ)) ⬝ᵥ
-      fun v : Fin (N + 1) => (σ (b' j i) v : ℝ)) - q)
-  let Um : Option B → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun j σ => ∑ i, c' j i *
-    ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (σ (a' j i) v.castSucc : ℝ)) ⬝ᵥ
-      fun v : Fin N => (σ (b' j i) v.castSucc : ℝ)) - q)
-  let e : Option B → (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun j σ => ∑ i, c' j i *
-    ((σ (a' j i) (Fin.last N) : ℝ) * (σ (b' j i) (Fin.last N) : ℝ))
-  have hmain := hC β h q hx N n a' b' hab' ν hν Uf Um e (fun _ _ => rfl) (fun _ _ => rfl)
-    (fun _ _ => rfl) (fun _ => 1) (fun _ => by simp)
-  obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N n β h ν hν
-  let Λ : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ := ⟨⟨ν, hadd⟩, hsmul⟩
-  have hfull : (fun σ : Fin n → Fin (N + 1) → ℤˣ => ∏ j, Uf j σ) =
-      fun σ => (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1), (σ (X i.1) v : ℝ) * (σ (Y i.2) v : ℝ) - q)) *
-        ∏ b, ∑ i, c b i * ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-          (σ (A b i) v : ℝ) * (σ (Bb b i) v : ℝ) - q) := funext fun σ => by
-    rw [Fintype.prod_option]
-    rfl
-  have htrunc : (fun σ : Fin n → Fin (N + 1) → ℤˣ => ∏ j, Um j σ) =
-      fun σ => (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (X i.1) v.castSucc : ℝ) * (σ (Y i.2) v.castSucc : ℝ) -
-            q)) *
-        ∏ b, ∑ i, c b i * ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-          (σ (A b i) v.castSucc : ℝ) * (σ (Bb b i) v.castSucc : ℝ) - q) := funext fun σ => by
-    rw [Fintype.prod_option]
-    rfl
-  rw [← hfull, ← htrunc]
-  change |Λ (fun σ => ∏ j, Uf j σ) - Λ (fun σ => ∏ j, Um j σ)| ≤ _
-  rw [← map_sub]
-  refine (Λ.abs_apply_le_apply_abs hmono _).trans ?_
-  simpa only [one_mul, Pi.sub_apply, Fintype.card_option, Λ, LinearMap.coe_mk,
-    AddHom.coe_mk] using hmain
-
-/-- **Summing the per-replica statements of (1.319).** If `Y ℓ` is within `e` of `X ℓ`, `X ℓ` is
-within `e` of `0` off the matched set `M` and within `e` of `c * D` on `M`, then the sum of `Y`
-over `L ⊇ M` is within `2 |L| e` of `|M| c D`. -/
-theorem sum_sub_card_mul_le {ι : Type*} (L M : Finset ι) (hML : M ⊆ L)
-    (Y X : ι → ℝ) (c D e : ℝ) (hYX : ∀ ℓ ∈ L, |Y ℓ - X ℓ| ≤ e)
-    (hun : ∀ ℓ ∈ L, ℓ ∉ M → |X ℓ| ≤ e) (hma : ∀ ℓ ∈ M, |X ℓ - c * D| ≤ e) :
-    |∑ ℓ ∈ L, Y ℓ - (M.card : ℝ) * (c * D)| ≤ 2 * L.card * e := by
-  classical
-  have h1 : ∑ ℓ ∈ L, Y ℓ - (M.card : ℝ) * (c * D) =
-      ∑ ℓ ∈ L, (Y ℓ - X ℓ) + (∑ ℓ ∈ L \ M, X ℓ + ∑ ℓ ∈ M, (X ℓ - c * D)) := by
-    have hsplit : ∑ ℓ ∈ L, X ℓ = ∑ ℓ ∈ L \ M, X ℓ + ∑ ℓ ∈ M, X ℓ :=
-      (Finset.sum_sdiff hML).symm
-    rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, hsplit]
-    ring
-  rw [h1]
-  have hcard : ((L \ M).card : ℝ) + (M.card : ℝ) = (L.card : ℝ) := by
-    exact_mod_cast Finset.card_sdiff_add_card_eq_card hML
-  calc _ ≤ |∑ ℓ ∈ L, (Y ℓ - X ℓ)| + (|∑ ℓ ∈ L \ M, X ℓ| + |∑ ℓ ∈ M, (X ℓ - c * D)|) :=
-        (abs_add_le _ _).trans (add_le_add_right (abs_add_le _ _) _)
-    _ ≤ (L.card * e) + (((L \ M).card : ℝ) * e + (M.card : ℝ) * e) := by
-        refine add_le_add ?_ (add_le_add ?_ ?_)
-        · exact (Finset.abs_sum_le_sum_abs _ _).trans
-            ((Finset.sum_le_sum hYX).trans_eq (by simp))
-        · exact (Finset.abs_sum_le_sum_abs _ _).trans
-            ((Finset.sum_le_sum fun ℓ hℓ => hun ℓ (Finset.mem_sdiff.mp hℓ).1
-              (Finset.mem_sdiff.mp hℓ).2).trans_eq (by simp))
-        · exact (Finset.abs_sum_le_sum_abs _ _).trans
-            ((Finset.sum_le_sum hma).trans_eq (by simp))
-    _ = 2 * L.card * e := by
-        rw [← add_mul, hcard]
-        ring
-
-/-- **Unmatched replicas contribute `O(k+1)` to the term II.** The full increment against the
-full product of the other fresh factors, for a replica `ℓ` that is not the last fresh replica of
-a single factor with the label of the leading one. -/
-theorem sk_single_Xfull_unmatched_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J : Type*} [Fintype J] [DecidableEq J]
-    (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
-    (a b : J → R) (n : ℕ) (e : Option (R ⊕ (J ⊕ J)) ≃ Fin n) (ℓ : R ⊕ (J ⊕ J))
-    (hℓ1 : ℓ ≠ .inl (a p)) (hℓ2 : ℓ ≠ .inr (.inl p))
-    (hun : ∀ u, u ≠ p → L u = true → a u = a p → ℓ ≠ .inr (.inr u)) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
-    |∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
-        (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-            (σ (e (if i.1 then some (.inl (a p)) else some (.inr (.inl p)))) v : ℝ) *
-            (σ (e (if i.2 then some ℓ else none)) v : ℝ) - q)) *
-        ∏ j ∈ Finset.univ.erase p, U j (fun r => σ (e (some r)))
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  let base : Finset J := Finset.univ.erase p
-  let cc : J → Bool × Bool → ℝ := fun j i =>
-    (if L j then if i.1 then 1 else -1 else if i.1 then 1 else 0) *
-    (if S j then if i.2 then 1 else -1 else if i.2 then 1 else 0)
-  let Aq : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
-    if L j && i.1 then .inl (a j) else .inr (.inl j)
-  let Bq : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
-    if S j && i.2 then .inl (b j) else .inr (.inr j)
-  let Xs : Bool → Option (R ⊕ (J ⊕ J)) := fun t =>
-    if t then some (.inl (a p)) else some (.inr (.inl p))
-  let Ys : Bool → Option (R ⊕ (J ⊕ J)) := fun t => if t then some ℓ else none
-  have hBq : ∀ j i, Bq j i = .inr (.inr j) := fun j i => by simp [Bq, hnp j]
-  have hAB : ∀ (j : ↥base) i, e (some (Aq j i)) ≠ e (some (Bq j i)) := fun j i =>
-    e.injective.ne (fun h => flagged_pair_ne (a j.val) (b j.val) j.val (L j.val) (S j.val)
-      (fun _ hs => by simp [hnp j.val] at hs) i (Option.some_injective _ h))
-  have hXY : ∀ i₁ i₂, e (Xs i₁) ≠ e (Ys i₂) := fun i₁ i₂ => by
-    refine e.injective.ne ?_
-    cases i₁ <;> cases i₂ <;> simp [Xs, Ys, hℓ1.symm, hℓ2.symm]
-  have hrest : ∀ (j j' : ↥base) i i', j ≠ j' → cc j i ≠ 0 → cc j' i' ≠ 0 →
-      (min (e (some (Aq j i))) (e (some (Bq j i))), max (e (some (Aq j i))) (e (some (Bq j i)))) ≠
-        (min (e (some (Aq j' i'))) (e (some (Bq j' i'))),
-          max (e (some (Aq j' i'))) (e (some (Bq j' i')))) := by
-    intro j j' i i' hjj' _ _ heq
-    rw [minmax_pair_eq_iff] at heq
-    rcases heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have := Option.some_injective _ (e.injective h2)
-      rw [hBq, hBq] at this
-      exact hjj' (Subtype.ext (Sum.inr_injective (Sum.inr_injective this)))
-    · have := Option.some_injective _ (e.injective h1)
-      rw [hBq] at this
-      revert this
-      simp only [Aq]
-      split_ifs <;> simp
-  have hinc : ∀ i₁ i₂ (j : ↥base) i, cc j i ≠ 0 →
-      (min (e (Xs i₁)) (e (Ys i₂)), max (e (Xs i₁)) (e (Ys i₂))) ≠
-        (min (e (some (Aq j i))) (e (some (Bq j i))),
-          max (e (some (Aq j i))) (e (some (Bq j i)))) := by
-    intro i₁ i₂ j i _ heq
-    rw [minmax_pair_eq_iff] at heq
-    have hjp : j.val ≠ p := Finset.ne_of_mem_erase j.property
-    rcases heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have hx : Xs i₁ = some (Aq j i) := e.injective h1
-      have hy : Ys i₂ = some (Bq j i) := e.injective h2
-      rw [hBq] at hy
-      cases i₂
-      · simp [Ys] at hy
-      · have hl : ℓ = .inr (.inr j.val) := by simpa [Ys] using hy
-        cases i₁
-        · simp only [Xs, Bool.false_eq_true, ite_false] at hx
-          have := Option.some_injective _ hx
-          by_cases hc : (L j.val && i.1) = true
-          · simp only [Aq, hc, ite_true] at this
-            exact Sum.inr_ne_inl this
-          · simp only [Aq, hc] at this
-            exact hjp (Sum.inl_injective (Sum.inr_injective this)).symm
-        · simp only [Xs, ite_true] at hx
-          have := Option.some_injective _ hx
-          by_cases hc : (L j.val && i.1) = true
-          · simp only [Aq, hc, ite_true] at this
-            have hc' : L j.val = true := by simpa using (Bool.and_eq_true_iff.mp hc).1
-            exact hun j.val hjp hc' (Sum.inl_injective this).symm hl
-          · simp only [Aq, hc] at this
-            exact Sum.inl_ne_inr this
-    · have hx : Xs i₁ = some (Bq j i) := e.injective h1
-      rw [hBq] at hx
-      cases i₁ <;> simp [Xs] at hx
-  obtain ⟨C, hC0, hC⟩ := sk_live_inc_unmatched_uniform hΘ (R := Fin n) (B := ↥base)
-    (fun (j : ↥base) i => cc j i) (fun (j : ↥base) i => e (some (Aq j i)))
-    (fun (j : ↥base) i => e (some (Bq j i))) (fun i₁ => e (Xs i₁)) (fun i₂ => e (Ys i₂))
-    hAB hXY hrest hinc
-  refine ⟨C, hC0, fun β h q hx N => ?_⟩
-  intro Esk U
-  have hU : ∀ (j : J) (σ : Fin n → Fin (N + 1) → ℤˣ),
-      U j (fun r => σ (e (some r))) = ∑ i : Bool × Bool, cc j i * ((N + 1 : ℝ)⁻¹ *
-        ∑ v : Fin (N + 1), (σ (e (some (Aq j i))) v : ℝ) * (σ (e (some (Bq j i))) v : ℝ) - q) :=
-    fun j σ => by
-    symm
-    simpa only [dotProduct] using Finset.sum_centered_pairs_eq_fresh_overlap
-      (fun (s : Fin (N + 1) → ℤˣ) (v : Fin (N + 1)) => (s v : ℝ)) (fun r => σ (e (some r)))
-      (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
-  have hprod : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ Finset.univ.erase p, U j (fun r => σ (e (some r))) =
-      ∏ j : ↥base, ∑ i : Bool × Bool, cc j i * ((N + 1 : ℝ)⁻¹ *
-        ∑ v : Fin (N + 1), (σ (e (some (Aq j i))) v : ℝ) * (σ (e (some (Bq j i))) v : ℝ) - q) :=
-    fun σ => by
-    rw [← Finset.prod_coe_sort base]
-    exact Finset.prod_congr rfl fun j _ => hU j σ
-  have h1 := hC β h q hx N
-  have hcard : Fintype.card ↥base + 2 = Fintype.card J + 1 := by
-    have hpos : 0 < Fintype.card J := Fintype.card_pos_iff.mpr ⟨p⟩
-    simp only [Fintype.card_coe, base, Finset.card_erase_of_mem (Finset.mem_univ p),
-      Finset.card_univ]
-    omega
-  rw [hcard] at h1
-  simp_rw [hprod]
+  have h1 := hC β h q hx N (Fin n) (fun j i => j.elim (X i.1) (A · i))
+    (fun j i => j.elim (Y i.2) (Bb · i)) (by rintro (_ | b) i; exacts [hXY _ _, hAB b i])
+    _ rfl _ _ (fun _ _ => rfl) (fun _ _ => rfl)
+  simp only [Fintype.prod_option, Option.elim, Fintype.card_option] at h1
+  rw [hν, hν]
   exact h1
 
-/-- **A matched replica contributes `A²/(N+1)` times the product of the remaining factors.**
-Here `ℓ = inr (inr u)` is the last fresh replica of a single factor `u` with the label of the
-leading single factor `p`. The full increment against the full product equals
-`α/(1-β²α)/(N+1)` times the product over the factors other than `p` and `u`, up to `O(k+1)`. -/
-theorem sk_single_Xfull_matched_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J : Type*} [Fintype J] [DecidableEq J]
+/-- **Summing the per-replica statements of (1.319).** Suppose that `Y ℓ` is within `e` of `c` times
+the sum of `D u` over the `u ∈ M` with `f u = ℓ`, that `f` maps `M` into `L`, and that each `D u` is
+within `δ` of `D'`. Then the sum of `Y` over `L` is within `|L| e + |M| |c| δ` of `|M| c D'`. -/
+theorem abs_sum_sub_card_mul_le_of_fiberwise {ι κ : Type*} [DecidableEq ι] {L : Finset ι}
+    {M : Finset κ} {f : κ → ι} (hf : ∀ u ∈ M, f u ∈ L) {Y : ι → ℝ} {D : κ → ℝ} {c D' e δ : ℝ}
+    (hY : ∀ ℓ ∈ L, |Y ℓ - c * ∑ u ∈ M with f u = ℓ, D u| ≤ e) (hD : ∀ u ∈ M, |D u - D'| ≤ δ) :
+    |∑ ℓ ∈ L, Y ℓ - M.card * (c * D')| ≤ L.card * e + M.card * (|c| * δ) := by
+  have h1 : ∑ ℓ ∈ L, Y ℓ - M.card * (c * D') =
+      ∑ ℓ ∈ L, (Y ℓ - c * ∑ u ∈ M with f u = ℓ, D u) + ∑ u ∈ M, c * (D u - D') := by
+    rw [sum_sub_distrib, ← mul_sum, sum_fiberwise_of_maps_to hf, ← mul_sum, sum_sub_distrib,
+      sum_const, nsmul_eq_mul]
+    ring
+  rw [h1, ← nsmul_eq_mul, ← nsmul_eq_mul]
+  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+  · exact (abs_sum_le_sum_abs _ _).trans (sum_le_card_nsmul _ _ _ hY)
+  · refine (abs_sum_le_sum_abs _ _).trans (sum_le_card_nsmul _ _ _ fun u hu => ?_)
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (hD u hu) (abs_nonneg c)
+
+/-- **An increment against the other factors: which replicas contribute.** Let `p` be a leading
+single factor and all factors single or global. For a replica `ℓ` other than the two replicas of
+`p`, the average of the increment
+`(R(a p, ℓ) - R(p₁, ℓ)) - (R(a p, *) - R(p₁, *))` times `∏_{j ≠ p} U j` equals `α/(1-β²α)/(N+1)`
+times the average of `∏_{j ≠ p, u} U j`, summed over the single factors `u ≠ p` with the label of
+`p` whose last fresh replica is `ℓ`, up to `O(k+1)`. There is at most one such `u`. The replicas are
+embedded by `e` in an arbitrary finite index type `T`; the increment uses `e none` for `*`. -/
+theorem sk_single_inc_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
+    {R J T : Type*} [DecidableEq R] [Fintype J] [DecidableEq J] [Fintype T]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
-    (a b : J → R) (n : ℕ) (e : Option (R ⊕ (J ⊕ J)) ≃ Fin n) (u : J)
-    (hup : u ≠ p) (hLu : L u = true) (hau : a u = a p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
-    let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
-      ∂gaussianReal 0 1) - 2 * q + 1
-    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
-        (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-            (σ (e (if i.1 then some (.inl (a p)) else some (.inr (.inl p)))) v : ℝ) *
-            (σ (e (if i.2 then some (.inr (.inr u)) else none)) v : ℝ) - q)) *
-        ∏ j ∈ Finset.univ.erase p, U j (fun r => σ (e (some r)))
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      α / (1 - β ^ 2 * α) / (N + 1 : ℝ) *
-      (∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
-        ∏ j ∈ (Finset.univ.erase p).erase u, U j (fun r => σ (e (some r)))
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  let base : Finset J := Finset.univ.erase p
-  let base' : Finset J := base.erase u
-  have hubase : u ∈ base := Finset.mem_erase.mpr ⟨hup, Finset.mem_univ u⟩
-  let cc : J → Bool × Bool → ℝ := fun j i =>
+    (a b : J → R) {e : Option (R ⊕ (J ⊕ J)) → T} (he : Function.Injective e) (ℓ : R ⊕ (J ⊕ J))
+    (hℓ1 : ℓ ≠ .inl (a p)) (hℓ2 : ℓ ≠ .inr (.inl p)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ)
+      (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ) (α : ℝ)
+      (U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ), E = skEnergy% N β h →
+      α = (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1 →
+      U = skReplicaOverlapStat% (N + 1) N q L S a b →
+      |(∫ g, ∫ σ : T → Fin (N + 1) → ℤˣ,
+          (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
+            ((N + 1 : ℝ)⁻¹ * ∑ v,
+              (σ (e (if i.1 then some (.inl (a p)) else some (.inr (.inl p)))) v : ℝ) *
+              (σ (e (if i.2 then some ℓ else none)) v : ℝ) - q)) *
+          ∏ j ∈ univ.erase p, U j (fun r => σ (e (some r)))
+          ∂(Measure.pi fun _ : T => Measure.count.tilted (E g))
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
+        α / (1 - β ^ 2 * α) / (N + 1 : ℝ) *
+          ∑ u ∈ univ.erase p with (L u = true ∧ a u = a p) ∧ .inr (.inr u) = ℓ,
+            ∫ g, ∫ σ : T → Fin (N + 1) → ℤˣ,
+              ∏ j ∈ (univ.erase p).erase u, U j (fun r => σ (e (some r)))
+              ∂(Measure.pi fun _ : T => Measure.count.tilted (E g))
+              ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
+        C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
+  let _ : LinearOrder T := LinearOrder.lift' (Fintype.equivFin T) (Equiv.injective _)
+  let c : J → Bool × Bool → ℝ := fun j i =>
     (if L j then if i.1 then 1 else -1 else if i.1 then 1 else 0) *
     (if S j then if i.2 then 1 else -1 else if i.2 then 1 else 0)
-  let Aq : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
+  let A : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
     if L j && i.1 then .inl (a j) else .inr (.inl j)
-  let Bq : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
+  let B : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
     if S j && i.2 then .inl (b j) else .inr (.inr j)
-  let Xs : Bool → Option (R ⊕ (J ⊕ J)) := fun t =>
-    if t then some (.inl (a p)) else some (.inr (.inl p))
-  let Ys : Bool → Option (R ⊕ (J ⊕ J)) := fun t => if t then some (.inr (.inr u)) else none
-  have hBq : ∀ j i, Bq j i = .inr (.inr j) := fun j i => by simp [Bq, hnp j]
-  have hABj : ∀ (j : J) i, e (some (Aq j i)) ≠ e (some (Bq j i)) := fun j i =>
-    e.injective.ne (fun h => flagged_pair_ne (a j) (b j) j (L j) (S j)
-      (fun _ hs => by simp [hnp j] at hs) i (Option.some_injective _ h))
-  have hXY : ∀ i₁ i₂, e (Xs i₁) ≠ e (Ys i₂) := fun i₁ i₂ => by
-    refine e.injective.ne ?_
-    cases i₁ <;> cases i₂ <;> simp [Xs, Ys]
-  have hrestj : ∀ (j j' : J) i i', j ≠ j' →
-      (min (e (some (Aq j i))) (e (some (Bq j i))), max (e (some (Aq j i))) (e (some (Bq j i)))) ≠
-        (min (e (some (Aq j' i'))) (e (some (Bq j' i'))),
-          max (e (some (Aq j' i'))) (e (some (Bq j' i')))) := by
-    intro j j' i i' hjj' heq
-    rw [minmax_pair_eq_iff] at heq
-    rcases heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have := Option.some_injective _ (e.injective h2)
-      rw [hBq, hBq] at this
-      exact hjj' (Sum.inr_injective (Sum.inr_injective this))
-    · have := Option.some_injective _ (e.injective h1)
-      rw [hBq] at this
-      revert this
-      simp only [Aq]
-      split_ifs <;> simp
-  have hincj : ∀ i₁ i₂ (j : J), j ≠ p → j ≠ u → ∀ i,
-      (min (e (Xs i₁)) (e (Ys i₂)), max (e (Xs i₁)) (e (Ys i₂))) ≠
-        (min (e (some (Aq j i))) (e (some (Bq j i))),
-          max (e (some (Aq j i))) (e (some (Bq j i)))) := by
-    intro i₁ i₂ j hjp hju i heq
-    rw [minmax_pair_eq_iff] at heq
-    rcases heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have hy : Ys i₂ = some (Bq j i) := e.injective h2
-      rw [hBq] at hy
-      cases i₂
-      · simp [Ys] at hy
-      · simp only [Ys, ite_true] at hy
-        exact hju (Sum.inr_injective (Sum.inr_injective (Option.some_injective _ hy))).symm
-    · have hx : Xs i₁ = some (Bq j i) := e.injective h1
-      rw [hBq] at hx
-      cases i₁ <;> simp [Xs] at hx
-  have hcc1 : cc u (true, true) = 1 := by simp [cc, hLu, hnp u]
-  have hX : e (Xs true) = e (some (Aq u (true, true))) := by
-    simp [Xs, Aq, hLu, hau]
-  have hY : e (Ys true) = e (some (Bq u (true, true))) := by
-    simp [Ys, hBq]
-  have hinc_u : ∀ i₁ i₂ i, (i₁, i₂) ≠ (true, true) → cc u i ≠ 0 →
-      (min (e (Xs i₁)) (e (Ys i₂)), max (e (Xs i₁)) (e (Ys i₂))) ≠
-        (min (e (some (Aq u i))) (e (some (Bq u i))),
-          max (e (some (Aq u i))) (e (some (Bq u i)))) := by
-    intro i₁ i₂ i hne _ heq
-    rw [minmax_pair_eq_iff] at heq
-    rcases heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have hx : Xs i₁ = some (Aq u i) := e.injective h1
-      have hy : Ys i₂ = some (Bq u i) := e.injective h2
-      cases i₂
-      · simp [Ys, hBq] at hy
-      · cases i₁
-        · simp only [Xs, Bool.false_eq_true, ite_false] at hx
-          have := Option.some_injective _ hx
-          by_cases hc : (L u && i.1) = true
-          · simp only [Aq, hc, ite_true] at this
-            exact Sum.inr_ne_inl this
-          · simp only [Aq, hc] at this
-            exact hup (Sum.inl_injective (Sum.inr_injective this)).symm
-        · exact hne rfl
-    · have hx : Xs i₁ = some (Bq u i) := e.injective h1
-      rw [hBq] at hx
-      cases i₁ <;> simp [Xs] at hx
-  have hT1_u : ∀ i, i ≠ (true, true) → cc u i ≠ 0 →
-      (min (e (Xs true)) (e (Ys true)), max (e (Xs true)) (e (Ys true))) ≠
-        (min (e (some (Aq u i))) (e (some (Bq u i))),
-          max (e (some (Aq u i))) (e (some (Bq u i)))) := by
-    intro i hne hci heq
-    rw [minmax_pair_eq_iff] at heq
-    rcases heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have hx : Xs true = some (Aq u i) := e.injective h1
-      simp only [Xs, ite_true] at hx
-      have := Option.some_injective _ hx
-      rcases i with ⟨i1, i2⟩
-      by_cases hc : (L u && i1) = true
-      · have hi1 : i1 = true := (Bool.and_eq_true_iff.mp hc).2
-        subst hi1
-        have hi2 : i2 = false := by
-          by_contra hi2
-          exact hne (by rw [show i2 = true from by simpa using hi2])
-        subst hi2
-        simp [cc, hnp u] at hci
-      · simp only [Aq, hc] at this
-        exact Sum.inl_ne_inr this
-    · have hx : Xs true = some (Bq u i) := e.injective h1
-      rw [hBq] at hx
-      simp [Xs] at hx
-  obtain ⟨C, hC0, hC⟩ := sk_live_inc_matched_uniform hΘ (R := Fin n) (B := ↥base')
-    (fun (j : ↥base') i => cc j i) (fun (j : ↥base') i => e (some (Aq j i)))
-    (fun (j : ↥base') i => e (some (Bq j i))) (fun i₁ => e (Xs i₁)) (fun i₂ => e (Ys i₂))
-    (cc u) (fun i => e (some (Aq u i))) (fun i => e (some (Bq u i)))
-    (fun j i => hABj j i) hXY (fun i => hABj u i) hcc1 hX hY
-    (fun j j' i i' hjj' _ _ => hrestj j j' i i' (fun h => hjj' (Subtype.ext h)))
-    (fun i₁ i₂ j i _ => hincj i₁ i₂ j (Finset.ne_of_mem_erase (Finset.mem_erase.mp j.property).2)
-      (Finset.ne_of_mem_erase j.property) i)
-    (fun i j i' _ _ => hrestj u j i i' (Finset.ne_of_mem_erase j.property).symm)
-    hinc_u hT1_u
-  refine ⟨C, hC0, fun β h q hx N => ?_⟩
-  intro Esk U α
-  have hU : ∀ (j : J) (σ : Fin n → Fin (N + 1) → ℤˣ),
-      U j (fun r => σ (e (some r))) = ∑ i : Bool × Bool, cc j i * ((N + 1 : ℝ)⁻¹ *
-        ∑ v : Fin (N + 1), (σ (e (some (Aq j i))) v : ℝ) * (σ (e (some (Bq j i))) v : ℝ) - q) :=
-    fun j σ => by
-    symm
-    simpa only [dotProduct] using Finset.sum_centered_pairs_eq_fresh_overlap
-      (fun (s : Fin (N + 1) → ℤˣ) (v : Fin (N + 1)) => (s v : ℝ)) (fun r => σ (e (some r)))
-      (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
-  have hprod' : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ (Finset.univ.erase p).erase u, U j (fun r => σ (e (some r))) =
-      ∏ j : ↥base', ∑ i : Bool × Bool, cc j i * ((N + 1 : ℝ)⁻¹ *
-        ∑ v : Fin (N + 1), (σ (e (some (Aq j i))) v : ℝ) * (σ (e (some (Bq j i))) v : ℝ) - q) :=
-    fun σ => by
-    rw [← Finset.prod_coe_sort base']
-    exact Finset.prod_congr rfl fun j _ => hU j σ
-  have hprod : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ Finset.univ.erase p, U j (fun r => σ (e (some r))) =
-      (∑ i : Bool × Bool, cc u i * ((N + 1 : ℝ)⁻¹ *
-        ∑ v : Fin (N + 1), (σ (e (some (Aq u i))) v : ℝ) * (σ (e (some (Bq u i))) v : ℝ) - q)) *
-      ∏ j ∈ (Finset.univ.erase p).erase u, U j (fun r => σ (e (some r))) := fun σ => by
-    rw [← hU u σ, mul_comm]
-    exact (Finset.prod_erase_mul base (fun j => U j (fun r => σ (e (some r)))) hubase).symm
-  have h1 := hC β h q hx N
-  have hcard : Fintype.card ↥base' + 3 = Fintype.card J + 1 := by
-    have hpos : 0 < Fintype.card J := Fintype.card_pos_iff.mpr ⟨p⟩
-    have h2 : Fintype.card ↥base' = Fintype.card J - 2 := by
-      simp only [Fintype.card_coe, base', base,
-        Finset.card_erase_of_mem hubase, Finset.card_erase_of_mem (Finset.mem_univ p),
-        Finset.card_univ]
-      omega
-    have h3 : 2 ≤ Fintype.card J := by
-      have := Finset.card_le_card (show ({p, u} : Finset J) ⊆ Finset.univ from Finset.subset_univ _)
-      rw [Finset.card_pair (Ne.symm hup)] at this
-      simpa using this
-    omega
-  rw [hcard] at h1
-  simp_rw [hprod, hprod']
-  convert h1 using 3
-  refine integral_congr_ae (ae_of_all _ fun g => integral_congr_ae (ae_of_all _ fun σ => ?_))
-  exact (mul_assoc _ _ _).symm
+  obtain ⟨C, hC0, hC⟩ := sk_live_inc_mul_prod_uniform hΘ (K := ↥(univ.erase p))
+    (fun k => c k) (fun k i => e (some (A k i))) (fun k i => e (some (B k i)))
+    (fun t => e (if t then some (.inl (a p)) else some (.inr (.inl p))))
+    (fun t => e (if t then some ℓ else none))
+    (fun k i => he.ne ((Option.some_injective _).ne
+      (flagged_pair_ne (a k) (b k) k.1 (L k) (S k) (fun _ hs => by simp [hnp] at hs) i)))
+    (fun i₁ i₂ => he.ne (by cases i₁ <;> cases i₂ <;> simp [hℓ1.symm, hℓ2.symm]))
+    (fun k => if (L k = true ∧ a k = a p) ∧ .inr (.inr k.1) = ℓ then 1 else 0) (fun k => by
+      have hk := ne_of_mem_erase k.2
+      cases hL : L k <;> simp [he.eq_iff, Fintype.sum_prod_type, A, B, c, hnp, hL, hk,
+        eq_comm (b := ℓ), and_comm])
+  refine ⟨C, hC0, fun β h q hx N E α U hE hα hU => ?_⟩
+  have hU' : ∀ (j : J) (σ : T → Fin (N + 1) → ℤˣ), ∑ i, c j i * ((N + 1 : ℝ)⁻¹ *
+      ∑ v, (σ (e (some (A j i))) v : ℝ) * (σ (e (some (B j i))) v : ℝ) - q) =
+      U j fun r => σ (e (some r)) := fun j σ => by
+    rw [hU]
+    exact sum_centered_pairs_eq_fresh_overlap (fun (s : Fin (N + 1) → ℤˣ) v => (s v : ℝ))
+      (fun r => σ (e (some r))) (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
+  have h1 := hC β h q hx N E α hE hα
+  have hcard : Fintype.card ↥(univ.erase p) + 2 = Fintype.card J + 1 := by
+    rw [Fintype.card_coe, ← card_univ, ← card_erase_add_one (mem_univ p)]
+  simp only [hU', hcard, fun σ : T → Fin (N + 1) → ℤˣ =>
+      prod_coe_sort (univ.erase p) fun j => U j fun r => σ (e (some r)),
+    fun (k : ↥(univ.erase p)) (σ : T → Fin (N + 1) → ℤˣ) =>
+      prod_univ_erase_coe (univ.erase p) k fun j => U j fun r => σ (e (some r))] at h1
+  rw [sum_filter]
+  refine le_trans (le_of_eq ?_) h1
+  congr 3
+  exact (sum_coe_sort (univ.erase p) _).symm.trans (sum_congr rfl fun k _ => (boole_mul _ _).symm)
+
+/-- **A double difference of overlap averages as one average.** Let `J x y` be the average of
+`F · O(σ x, σ y)` over the replicas `Option P`, where `F` uses the replicas `some r` only. The
+double difference of `J` over two pairs of labels in `P` is the average of the signed sum of the
+four values of `O`, times `F`, over replicas indexed by `Fin n`, for any enumeration `e` of `P`. -/
+theorem sk_double_difference_eq_replica_average (N : ℕ) (β h : ℝ) {P : Type*} [Fintype P] {n : ℕ}
+    (e : P ≃ Fin n) (F : (P → Fin (N + 1) → ℤˣ) → ℝ)
+    (O : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) (X Y : Bool → P)
+    (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ) (hE : E = skEnergy% N β h)
+    (J : Option P → Option P → ℝ)
+    (hJ : ∀ x y, J x y = ∫ g, ∫ σ, F (fun r => σ (some r)) * O (σ x) (σ y)
+      ∂(Measure.pi fun _ : Option P => Measure.count.tilted (E g))
+      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) :
+    J (some (X true)) (some (Y true)) - J (some (X false)) (some (Y true)) -
+        (J (some (X true)) (some (Y false)) - J (some (X false)) (some (Y false))) =
+      ∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
+        (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
+          O (σ (e (X i.1))) (σ (e (Y i.2)))) * F (fun r => σ (e r))
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
+  subst hE
+  let ν : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun Φ =>
+    ∫ g, ∫ σ, Φ σ ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
+      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+  have hJ' : ∀ x y : P, J (some x) (some y) =
+      ν fun σ => F (fun r => σ (e r)) * O (σ (e x)) (σ (e y)) := fun x y => by
+    rw [hJ]
+    refine integral_congr_ae (ae_of_all _ fun g => ?_)
+    exact (integral_pi_comp_injective _ (Option.some_injective _)
+      (fun ρ : P → Fin (N + 1) → ℤˣ => F ρ * O (ρ x) (ρ y))
+      (measurable_of_finite _).aestronglyMeasurable).trans (integral_pi_comp_equiv e _)
+  obtain ⟨hadd, hsmul, -, -⟩ := sk_replica_avg_calculus N n β h ν fun _ => rfl
+  let Λ : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ := ⟨⟨ν, hadd⟩, hsmul⟩
+  rw [hJ', hJ', hJ', hJ']
+  change Λ _ - Λ _ - (Λ _ - Λ _) = Λ _
+  rw [← map_sub, ← map_sub, ← map_sub]
+  congr 1
+  funext σ
+  simp only [Pi.sub_apply, Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true,
+    ite_false]
+  ring
 
 /-- **The truncated term II summand is the full one, up to `O(k+1)`.** For a replica `ℓ` other
 than the leading label and its fresh partner, the fresh-language increment of the feedback
@@ -468,129 +228,48 @@ theorem sk_single_Y_conv_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniform
         ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  let base : Finset J := Finset.univ.erase p
-  let cc : J → Bool × Bool → ℝ := fun j i =>
+  let c : J → Bool × Bool → ℝ := fun j i =>
     (if L j then if i.1 then 1 else -1 else if i.1 then 1 else 0) *
     (if S j then if i.2 then 1 else -1 else if i.2 then 1 else 0)
-  let Aq : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
+  let A : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
     if L j && i.1 then .inl (a j) else .inr (.inl j)
-  let Bq : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
+  let B : J → Bool × Bool → R ⊕ (J ⊕ J) := fun j i =>
     if S j && i.2 then .inl (b j) else .inr (.inr j)
-  let Xs : Bool → Option (R ⊕ (J ⊕ J)) := fun t =>
+  let X : Bool → Option (R ⊕ (J ⊕ J)) := fun t =>
     if t then some (.inl (a p)) else some (.inr (.inl p))
-  let Ys : Bool → Option (R ⊕ (J ⊕ J)) := fun t => if t then some ℓ else none
-  have hABj : ∀ (j : ↥base) i, e (some (Aq j i)) ≠ e (some (Bq j i)) := fun j i =>
-    e.injective.ne (fun h => flagged_pair_ne (a j.val) (b j.val) j.val (L j.val) (S j.val)
-      (fun _ hs => by simp [hnp j.val] at hs) i (Option.some_injective _ h))
-  have hXY : ∀ i₁ i₂, e (Xs i₁) ≠ e (Ys i₂) := fun i₁ i₂ => by
-    refine e.injective.ne ?_
-    cases i₁ <;> cases i₂ <;> simp [Xs, Ys, hℓ1.symm, hℓ2.symm]
-  obtain ⟨C, hC0, hC⟩ := sk_inc_prod_full_trunc_uniform hΘ (B := ↥base)
-    (fun (j : ↥base) i => cc j i)
+  let Y : Bool → Option (R ⊕ (J ⊕ J)) := fun t => if t then some ℓ else none
+  obtain ⟨C, hC0, hC⟩ := sk_inc_prod_full_trunc_uniform hΘ fun k : ↥(univ.erase p) => c k
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro Esk U V ν₂ Jf
-  let νf : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun Φ =>
-    ∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have hJ : ∀ x' y' : Option (R ⊕ (J ⊕ J)), Jf (some x') (some y') =
-      νf (fun σ => (∏ j ∈ base, V j (fun r v => σ (e (some r)) v.castSucc)) *
-        ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (σ (e x') v.castSucc : ℝ)) ⬝ᵥ
-          fun v : Fin N => (σ (e y') v.castSucc : ℝ)) - q)) := fun x' y' => by
-    dsimp only [Jf, ν₂, νf]
-    apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    rw [integral_pi_comp_injective _ (Option.some_injective _)
-      (fun ρ : Option (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ =>
-        (∏ j ∈ base, V j (fun r v => ρ (some r) v.castSucc)) *
-        ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ x' v.castSucc : ℝ)) ⬝ᵥ
-          fun v : Fin N => (ρ y' v.castSucc : ℝ)) - q))
-      (measurable_of_finite _).aestronglyMeasurable]
-    exact integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g)) e _
-  obtain ⟨hadd, hsmul, -, -⟩ := sk_replica_avg_calculus N n β h νf (fun Φ => rfl)
-  let Λ : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ := ⟨⟨νf, hadd⟩, hsmul⟩
-  have hY : (Jf (some (some (.inl (a p)))) (some (some ℓ)) -
-        Jf (some (some (.inr (.inl p)))) (some (some ℓ)) -
-        (Jf (some (some (.inl (a p)))) (some none) -
-          Jf (some (some (.inr (.inl p)))) (some none))) =
-      νf (fun σ => (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (e (Xs i.1)) v.castSucc : ℝ) *
-            (σ (e (Ys i.2)) v.castSucc : ℝ) - q)) *
-        ∏ j ∈ base, V j (fun r v => σ (e (some r)) v.castSucc)) := by
-    rw [hJ, hJ, hJ, hJ]
-    change Λ _ - Λ _ - (Λ _ - Λ _) = Λ _
-    rw [← map_sub, ← map_sub, ← map_sub]
-    congr 1
-    funext σ
-    simp only [Pi.sub_apply, Fintype.sum_prod_type, Fintype.sum_bool, Xs, Ys, dotProduct,
-      ite_true, Bool.false_eq_true, ite_false]
-    ring
-  have hU : ∀ (j : J) (σ : Fin n → Fin (N + 1) → ℤˣ),
-      U j (fun r => σ (e (some r))) = ∑ i : Bool × Bool, cc j i * ((N + 1 : ℝ)⁻¹ *
-        ∑ v : Fin (N + 1), (σ (e (some (Aq j i))) v : ℝ) * (σ (e (some (Bq j i))) v : ℝ) - q) :=
-    fun j σ => by
-    symm
-    simpa only [dotProduct] using Finset.sum_centered_pairs_eq_fresh_overlap
-      (fun (s : Fin (N + 1) → ℤˣ) (v : Fin (N + 1)) => (s v : ℝ)) (fun r => σ (e (some r)))
-      (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
-  have hV : ∀ (j : J) (σ : Fin n → Fin (N + 1) → ℤˣ),
-      V j (fun r v => σ (e (some r)) v.castSucc) = ∑ i : Bool × Bool, cc j i *
-        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (e (some (Aq j i))) v.castSucc : ℝ) *
-          (σ (e (some (Bq j i))) v.castSucc : ℝ) - q) :=
-    fun j σ => by
-    symm
-    simpa only [dotProduct] using Finset.sum_centered_pairs_eq_fresh_overlap
-      (fun (s : Fin N → ℤˣ) (v : Fin N) => (s v : ℝ))
-      (fun r v => σ (e (some r)) v.castSucc)
-      (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
-  have hmain := hC β h q hx N n (fun (j : ↥base) i => e (some (Aq j i)))
-    (fun (j : ↥base) i => e (some (Bq j i))) (fun i₁ => e (Xs i₁)) (fun i₂ => e (Ys i₂))
-    hABj hXY νf (fun Φ => rfl)
-  have hcard : Fintype.card ↥base + 2 = Fintype.card J + 1 := by
-    have hpos : 0 < Fintype.card J := Fintype.card_pos_iff.mpr ⟨p⟩
-    simp only [Fintype.card_coe, base, Finset.card_erase_of_mem (Finset.mem_univ p),
-      Finset.card_univ]
-    omega
-  rw [hcard] at hmain
-  have hfu : (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
-      (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-          (σ (e (Xs i.1)) v : ℝ) * (σ (e (Ys i.2)) v : ℝ) - q)) *
-      ∏ j ∈ base, U j (fun r => σ (e (some r)))) =
-      fun σ => (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-            (σ (e (Xs i.1)) v : ℝ) * (σ (e (Ys i.2)) v : ℝ) - q)) *
-        ∏ j : ↥base, ∑ i : Bool × Bool, cc j i * ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-          (σ (e (some (Aq j i))) v : ℝ) * (σ (e (some (Bq j i))) v : ℝ) - q) := funext fun σ => by
-    rw [← Finset.prod_coe_sort base]
-    exact congrArg _ (Finset.prod_congr rfl fun j _ => hU j σ)
-  have hft : (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
-      (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-        ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (e (Xs i.1)) v.castSucc : ℝ) *
-          (σ (e (Ys i.2)) v.castSucc : ℝ) - q)) *
-      ∏ j ∈ base, V j (fun r v => σ (e (some r)) v.castSucc)) =
-      fun σ => (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (e (Xs i.1)) v.castSucc : ℝ) *
-            (σ (e (Ys i.2)) v.castSucc : ℝ) - q)) *
-        ∏ j : ↥base, ∑ i : Bool × Bool, cc j i * ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N,
-          (σ (e (some (Aq j i))) v.castSucc : ℝ) *
-            (σ (e (some (Bq j i))) v.castSucc : ℝ) - q) := funext fun σ => by
-    rw [← Finset.prod_coe_sort base]
-    exact congrArg _ (Finset.prod_congr rfl fun j _ => hV j σ)
-  have hmain' : |νf (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
-        (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (σ (e (Xs i.1)) v.castSucc : ℝ) *
-            (σ (e (Ys i.2)) v.castSucc : ℝ) - q)) *
-        ∏ j ∈ base, V j (fun r v => σ (e (some r)) v.castSucc)) -
-      νf (fun σ : Fin n → Fin (N + 1) → ℤˣ =>
-        (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-            (σ (e (Xs i.1)) v : ℝ) * (σ (e (Ys i.2)) v : ℝ) - q)) *
-        ∏ j ∈ base, U j (fun r => σ (e (some r))))| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-    rw [hfu, hft, abs_sub_comm]
-    exact hmain
-  rw [hY]
-  exact hmain'
+  have hU : ∀ (j : J) (σ : Fin n → Fin (N + 1) → ℤˣ), ∑ i, c j i * ((N + 1 : ℝ)⁻¹ *
+      ∑ v, (σ (e (some (A j i))) v : ℝ) * (σ (e (some (B j i))) v : ℝ) - q) =
+      U j fun r => σ (e (some r)) := fun j σ =>
+    sum_centered_pairs_eq_fresh_overlap (fun (s : Fin (N + 1) → ℤˣ) v => (s v : ℝ))
+      (fun r => σ (e (some r))) (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
+  have hV : ∀ (j : J) (σ : Fin n → Fin (N + 1) → ℤˣ), ∑ i, c j i * ((N + 1 : ℝ)⁻¹ *
+      ∑ v : Fin N, (σ (e (some (A j i))) v.castSucc : ℝ) *
+        (σ (e (some (B j i))) v.castSucc : ℝ) - q) =
+      V j fun r v => σ (e (some r)) v.castSucc := fun j σ =>
+    sum_centered_pairs_eq_fresh_overlap (fun (s : Fin N → ℤˣ) v => (s v : ℝ))
+      (fun r v => σ (e (some r)) v.castSucc) (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
+  have h1 := hC β h q hx N n (fun k i => e (some (A k i))) (fun k i => e (some (B k i)))
+    (fun t => e (X t)) (fun t => e (Y t))
+    (fun k i => e.injective.ne ((Option.some_injective _).ne
+      (flagged_pair_ne (a k) (b k) k.1 (L k) (S k) (fun _ hs => by simp [hnp] at hs) i)))
+    (fun i₁ i₂ => e.injective.ne (by
+      cases i₁ <;> cases i₂ <;> simp [X, Y, hℓ1.symm, hℓ2.symm])) _ fun _ => rfl
+  have hcard : Fintype.card ↥(univ.erase p) + 2 = Fintype.card J + 1 := by
+    rw [Fintype.card_coe, ← card_univ, ← card_erase_add_one (mem_univ p)]
+  simp only [hU, hV, hcard, fun σ : Fin n → Fin (N + 1) → ℤˣ =>
+      prod_coe_sort (univ.erase p) fun j => U j fun r => σ (e (some r)),
+    fun σ : Fin n → Fin (N + 1) → ℤˣ =>
+      prod_coe_sort (univ.erase p) fun j => V j fun r v => σ (e (some r)) v.castSucc] at h1
+  rw [abs_sub_comm] at h1
+  refine (congrArg (fun x => |x - _|) ?_).trans_le h1
+  exact sk_double_difference_eq_replica_average N β h e
+    (fun ρ => ∏ j ∈ univ.erase p, V j fun r v => ρ (some r) v.castSucc)
+    (fun s t => (N + 1 : ℝ)⁻¹ * ∑ v : Fin N, (s v.castSucc : ℝ) * (t v.castSucc : ℝ) - q)
+    X Y Esk rfl Jf fun _ _ => rfl
 
 /-- **Replica symmetry between two equal fresh factors.** The full products over all factors but
 `u` and over all factors but `w` have the same average when `u` and `w` have the same flags and
@@ -614,102 +293,8 @@ theorem sk_fresh_prod_erase_symm (N : ℕ) (β h q : ℝ)
     (fun (s : Fin (N + 1) → ℤˣ) (v : Fin (N + 1)) => (s v : ℝ)) (N + 1 : ℝ)⁻¹ q a b L S s hu hw
     hL hS ha hb
 
-/-- **Full versus truncated product over a set of fresh factors.** The average of the full
-product of fresh kernels differs from that of the truncated product by `O(k+1)`, uniformly in
-the temperature range. -/
-theorem sk_fresh_prod_full_trunc_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J : Type*} [Fintype R] [Fintype J]
-    (L S : J → Bool) (a b : J → R) (hab : ∀ j, L j = true → S j = true → a j ≠ b j)
-    (s : Finset J) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
-    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
-    |(∫ g, ∫ σ : (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ, ∏ j ∈ s, U j σ
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      ∫ g, ∫ σ : (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ, ∏ j ∈ s, V j (fun r v => σ r v.castSucc)
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
-      C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  let Q := R ⊕ (J ⊕ J)
-  let e : Q ≃ Fin (Fintype.card Q) := Fintype.equivFin Q
-  let c : J → Bool × Bool → ℝ := fun j i =>
-    (if L j then if i.1 then 1 else -1 else if i.1 then 1 else 0) *
-    (if S j then if i.2 then 1 else -1 else if i.2 then 1 else 0)
-  let A : J → Bool × Bool → Q := fun j i =>
-    if L j && i.1 then .inl (a j) else .inr (.inl j)
-  let B : J → Bool × Bool → Q := fun j i =>
-    if S j && i.2 then .inl (b j) else .inr (.inr j)
-  obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_sub_truncated_le hΘ (fun (j : s) => c j) 1
-  refine ⟨C, hC0, fun β h q hx N => ?_⟩
-  intro Esk U V
-  let νf : ((Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun H =>
-    ∫ g, ∫ σ, H σ
-      ∂(Measure.pi fun _ : Fin (Fintype.card Q) => Measure.count.tilted (Esk g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have havg : ∀ H : (Q → Fin (N + 1) → ℤˣ) → ℝ,
-      (∫ g, ∫ σ : Q → Fin (N + 1) → ℤˣ, H σ
-        ∂(Measure.pi fun _ : Q => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) =
-      νf (fun σ => H (fun r => σ (e r))) := fun H => by
-    apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g)) e H
-  obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N (Fintype.card Q) β h νf
-    (fun _ => rfl)
-  let Λ : ((Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ := ⟨⟨νf, hadd⟩, hsmul⟩
-  have hU : ∀ (j : J) (σ : Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ),
-      U j (fun r => σ (e r)) = ∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
-        ((fun v => (σ (e (A j i)) v : ℝ)) ⬝ᵥ fun v => (σ (e (B j i)) v : ℝ)) - q) :=
-    fun j σ => by
-    symm
-    simpa only [dotProduct] using Finset.sum_centered_pairs_eq_fresh_overlap
-      (fun (s : Fin (N + 1) → ℤˣ) (v : Fin (N + 1)) => (s v : ℝ)) (fun r => σ (e r))
-      (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
-  have hV : ∀ (j : J) (σ : Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ),
-      V j (fun r v => σ (e r) v.castSucc) = ∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
-        ((fun v : Fin N => (σ (e (A j i)) v.castSucc : ℝ)) ⬝ᵥ
-          fun v : Fin N => (σ (e (B j i)) v.castSucc : ℝ)) - q) :=
-    fun j σ => by
-    symm
-    simpa only [dotProduct] using Finset.sum_centered_pairs_eq_fresh_overlap
-      (fun (s : Fin N → ℤˣ) (v : Fin N) => (s v : ℝ))
-      (fun r v => σ (e r) v.castSucc) (a j) (b j) j (L j) (S j) (N + 1 : ℝ)⁻¹ q
-  have hAB : ∀ (j : s) (i : Bool × Bool), e (A j i) ≠ e (B j i) := fun j i =>
-    e.injective.ne (flagged_pair_ne (a j.val) (b j.val) j.val (L j.val) (S j.val) (hab j.val) i)
-  have hmain := hC β h q hx N (Fintype.card Q) (fun (j : s) i => e (A j i))
-    (fun (j : s) i => e (B j i)) hAB νf (fun _ => rfl)
-    (fun (j : s) σ => ∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
-      ((fun v => (σ (e (A j i)) v : ℝ)) ⬝ᵥ fun v => (σ (e (B j i)) v : ℝ)) - q))
-    (fun (j : s) σ => ∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
-      ((fun v : Fin N => (σ (e (A j i)) v.castSucc : ℝ)) ⬝ᵥ
-        fun v : Fin N => (σ (e (B j i)) v.castSucc : ℝ)) - q))
-    (fun (j : s) σ => ∑ i : Bool × Bool, c j i * ((σ (e (A j i)) (Fin.last N) : ℝ) *
-      (σ (e (B j i)) (Fin.last N) : ℝ)))
-    (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => 1) (fun _ => by simp)
-  rw [havg, havg]
-  change |Λ (fun σ => ∏ j ∈ s, U j (fun r => σ (e r))) -
-    Λ (fun σ => ∏ j ∈ s, V j (fun r v => σ (e r) v.castSucc))| ≤ _
-  rw [← map_sub]
-  refine (Λ.abs_apply_le_apply_abs hmono _).trans ?_
-  have hfu : (fun σ : Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ => ∏ j ∈ s, U j (fun r => σ (e r))) =
-      fun σ => ∏ j : s, ∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
-        ((fun v => (σ (e (A j i)) v : ℝ)) ⬝ᵥ fun v => (σ (e (B j i)) v : ℝ)) - q) :=
-    funext fun σ => by
-    rw [← Finset.prod_coe_sort s]
-    exact Finset.prod_congr rfl fun j _ => hU j σ
-  have hfv : (fun σ : Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ =>
-      ∏ j ∈ s, V j (fun r v => σ (e r) v.castSucc)) =
-      fun σ => ∏ j : s, ∑ i : Bool × Bool, c j i * ((N + 1 : ℝ)⁻¹ *
-        ((fun v : Fin N => (σ (e (A j i)) v.castSucc : ℝ)) ⬝ᵥ
-          fun v : Fin N => (σ (e (B j i)) v.castSucc : ℝ)) - q) :=
-    funext fun σ => by
-    rw [← Finset.prod_coe_sort s]
-    exact Finset.prod_congr rfl fun j _ => hV j σ
-  rw [hfu, hfv]
-  simpa only [one_mul, Pi.sub_apply, Fintype.card_coe, Λ, LinearMap.coe_mk, AddHom.coe_mk]
-    using hmain
+/-- **The truncated summands of the term II are the full ones up to `O(k+1)`**, with one constant
+for all replicas `ℓ` other than the leading label and its fresh partner. -/
 theorem sk_single_Y_conv_all_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [Fintype J] [DecidableEq J]
     (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
@@ -753,106 +338,13 @@ theorem sk_single_Y_conv_all_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUni
   have := Finset.single_le_sum (f := C) (fun ℓ _ => (hC0 ℓ).le) (Finset.mem_univ ⟨ℓ, h1, h2⟩)
   linarith
 
-/-- Unmatched replicas, uniformly over `ℓ`. -/
-theorem sk_single_Xfull_unmatched_all_uniform
-    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J : Type*} [Finite R] [Fintype J] [DecidableEq J]
-    (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
-    (a b : J → R) (n : ℕ) (e : Option (R ⊕ (J ⊕ J)) ≃ Fin n) :
-    ∃ E : ℝ, 0 < E ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
-    ∀ ℓ : R ⊕ (J ⊕ J), ℓ ≠ .inl (a p) → ℓ ≠ .inr (.inl p) →
-    (∀ u, u ≠ p → L u = true → a u = a p → ℓ ≠ .inr (.inr u)) →
-    |∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
-        (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-            (σ (e (if i.1 then some (.inl (a p)) else some (.inr (.inl p)))) v : ℝ) *
-            (σ (e (if i.2 then some ℓ else none)) v : ℝ) - q)) *
-        ∏ j ∈ Finset.univ.erase p, U j (fun r => σ (e (some r)))
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
-      E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  classical
-  have := Fintype.ofFinite R
-  choose C hC0 hC using fun ℓ : {ℓ : R ⊕ (J ⊕ J) // ℓ ≠ .inl (a p) ∧ ℓ ≠ .inr (.inl p) ∧
-      ∀ u, u ≠ p → L u = true → a u = a p → ℓ ≠ .inr (.inr u)} =>
-    sk_single_Xfull_unmatched_uniform hΘ L S hnp p a b n e ℓ.val ℓ.property.1 ℓ.property.2.1
-        ℓ.property.2.2
-  refine ⟨∑ ℓ, C ℓ + 1, by
-    have := Finset.sum_nonneg (fun ℓ (_ : ℓ ∈ (Finset.univ : Finset _)) => (hC0 ℓ).le)
-    linarith, fun β h q hx N => ?_⟩
-  intro Esk U ℓ h1 h2 h3
-  refine le_trans (hC ⟨ℓ, h1, h2, h3⟩ β h q hx N) ?_
-  refine div_le_div_of_nonneg_right ?_ (by positivity)
-  have := Finset.single_le_sum (f := C) (fun ℓ _ => (hC0 ℓ).le) (Finset.mem_univ ⟨ℓ, h1, h2, h3⟩)
-  linarith
-
-/-- Matched replicas, uniformly over `u`. -/
-theorem sk_single_Xfull_matched_all_uniform
-    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J : Type*} [Fintype J] [DecidableEq J]
-    (L S : J → Bool) (hnp : ∀ j, S j = false) (p : J)
-    (a b : J → R) (n : ℕ) (e : Option (R ⊕ (J ⊕ J)) ≃ Fin n) :
-    ∃ E : ℝ, 0 < E ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
-    let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
-      ∂gaussianReal 0 1) - 2 * q + 1
-    ∀ u : J, u ≠ p → L u = true → a u = a p →
-    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
-        (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-          ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-            (σ (e (if i.1 then some (.inl (a p)) else some (.inr (.inl p)))) v : ℝ) *
-            (σ (e (if i.2 then some (.inr (.inr u)) else none)) v : ℝ) - q)) *
-        ∏ j ∈ Finset.univ.erase p, U j (fun r => σ (e (some r)))
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      α / (1 - β ^ 2 * α) / (N + 1 : ℝ) *
-      (∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ,
-        ∏ j ∈ (Finset.univ.erase p).erase u, U j (fun r => σ (e (some r)))
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
-      E / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  classical
-  choose C hC0 hC using fun u : {u : J // u ≠ p ∧ L u = true ∧ a u = a p} =>
-    sk_single_Xfull_matched_uniform hΘ L S hnp p a b n e u.val u.property.1 u.property.2.1
-        u.property.2.2
-  refine ⟨∑ u, C u + 1, by
-    have := Finset.sum_nonneg (fun u (_ : u ∈ (Finset.univ : Finset _)) => (hC0 u).le)
-    linarith, fun β h q hx N => ?_⟩
-  intro Esk U α u h1 h2 h3
-  refine le_trans (hC ⟨u, h1, h2, h3⟩ β h q hx N) ?_
-  refine div_le_div_of_nonneg_right ?_ (by positivity)
-  have := Finset.single_le_sum (f := C) (fun u _ => (hC0 u).le) (Finset.mem_univ ⟨u, h1, h2, h3⟩)
-  linarith
-
-/-- **Assembling the term II with a signed coefficient.** Per-replica approximations,
-the matched value `c D` and the replacement of `D` by `D'` give the value
-`|M| c D'` of the sum, with an explicit error bounded in terms of `|c|`. -/
-theorem sum_sub_card_mul_le_signed {ι : Type*} (L M : Finset ι) (hML : M ⊆ L)
-    (Y X : ι → ℝ) (c D D' e δ : ℝ) (hYX : ∀ ℓ ∈ L, |Y ℓ - X ℓ| ≤ e)
-    (hun : ∀ ℓ ∈ L, ℓ ∉ M → |X ℓ| ≤ e) (hma : ∀ ℓ ∈ M, |X ℓ - c * D| ≤ e)
-    (hD : |D - D'| ≤ δ) :
-    |∑ ℓ ∈ L, Y ℓ - (M.card : ℝ) * (c * D')| ≤ 2 * L.card * e + M.card * (|c| * δ) := by
-  have h1 := sum_sub_card_mul_le L M hML Y X c D e hYX hun hma
-  have h2 : |(M.card : ℝ) * (c * D) - (M.card : ℝ) * (c * D')| ≤ M.card * (|c| * δ) := by
-    rw [← mul_sub, ← mul_sub, abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
-    exact mul_le_mul_of_nonneg_left
-      (mul_le_mul_of_nonneg_left hD (abs_nonneg c)) (Nat.cast_nonneg _)
-  calc _ = |(∑ ℓ ∈ L, Y ℓ - (M.card : ℝ) * (c * D)) +
-        ((M.card : ℝ) * (c * D) - (M.card : ℝ) * (c * D'))| := congrArg abs (by ring)
-    _ ≤ _ := (abs_add_le _ _).trans (add_le_add h1 h2)
-
 /-- Combining the two error terms of the hard step (1.319) over the common denominator `Dd`:
-`2 l (E / Dd) + m (c (C₁ / κ)) ≤ (2 l E + A m C₁ + 1) / Dd` when `c ≤ A / N'` and
+`l (E / Dd) + m (c (C₁ / κ)) ≤ (l E + A m C₁ + 1) / Dd` when `c ≤ A / N'` and
 `Dd = N' κ` (needed only when `m ≠ 0`). -/
-theorem two_mul_mul_div_add_mul_mul_div_le {A : ℝ} (l m E C1 c N' Dd κ : ℝ) (hm : 0 ≤ m)
+theorem mul_div_add_mul_mul_div_le {A : ℝ} (l m E C1 c N' Dd κ : ℝ) (hm : 0 ≤ m)
     (hC1 : 0 ≤ C1) (hDd : 0 < Dd) (hκ : 0 < κ) (hN : 0 < N')
     (hDdκ : m ≠ 0 → Dd = N' * κ) (hc : c ≤ A / N') :
-    2 * l * (E / Dd) + m * (c * (C1 / κ)) ≤ (2 * l * E + A * m * C1 + 1) / Dd := by
+    l * (E / Dd) + m * (c * (C1 / κ)) ≤ (l * E + A * m * C1 + 1) / Dd := by
   by_cases hm0 : m = 0
   · subst hm0
     rw [zero_mul, add_zero, ← mul_div_assoc]
@@ -864,7 +356,7 @@ theorem two_mul_mul_div_add_mul_mul_div_le {A : ℝ} (l m E C1 c N' Dd κ : ℝ)
         _ = _ := by
           rw [hDdκ hm0]
           field_simp
-    calc 2 * l * (E / Dd) + _ ≤ 2 * l * (E / Dd) + A * m * C1 / Dd := add_le_add le_rfl h2
+    calc l * (E / Dd) + _ ≤ l * (E / Dd) + A * m * C1 / Dd := add_le_add le_rfl h2
       _ ≤ _ := by
         rw [← mul_div_assoc, ← add_div]
         exact div_le_div_of_nonneg_right (by linarith) hDd.le
@@ -909,160 +401,54 @@ theorem sk_cavity_single_II_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : I
         ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, V j (fun r v => σ r v.castSucc))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   let Q := R ⊕ (J ⊕ J)
-  let n := Fintype.card (Option Q)
-  let e : Option Q ≃ Fin n := Fintype.equivFin (Option Q)
-  let Lset : Finset Q := Finset.univ.filter (fun l : Q =>
-    l ≠ .inl (a p) ∧ l ≠ .inr (.inl p) ∧ l ≠ .inr (.inr p))
-  let cls0 : Finset J := (Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p
-  let M : Finset Q := cls0.image (fun u => (.inr (.inr u) : Q))
-  have hmem : ∀ u : J, u ∈ cls0 ↔ u ≠ p ∧ L u = true ∧ a u = a p := fun u => by
-    simp only [cls0, Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and, hnp u,
-      and_comm]
-  have hMsub : M ⊆ Lset := by
-    intro l hl
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hl
-    have hup := ((hmem u).mp hu).1
-    simp only [Lset, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨Sum.inr_ne_inl, fun h => Sum.inr_ne_inl (Sum.inr_injective h),
-      fun h => hup (Sum.inr_injective (Sum.inr_injective h))⟩
-  have hMcard : M.card = cls0.card :=
-    Finset.card_image_of_injective _ (fun u v h => Sum.inr_injective (Sum.inr_injective h))
-  have hLs : ∀ l ∈ Lset, l ≠ .inl (a p) ∧ l ≠ .inr (.inl p) := fun l hl => by
-    simp only [Lset, Finset.mem_filter, Finset.mem_univ, true_and] at hl
-    exact ⟨hl.1, hl.2.1⟩
-  have hun : ∀ l ∈ Lset \ M, ∀ u, u ≠ p → L u = true → a u = a p → l ≠ .inr (.inr u) := by
-    intro l hl u hup hLu hau hlu
-    refine (Finset.mem_sdiff.mp hl).2 (Finset.mem_image.mpr ⟨u, (hmem u).mpr ⟨hup, hLu, hau⟩, ?_⟩)
-    rw [hlu]
-  obtain ⟨Ea, hEa0, hEa⟩ := sk_single_Y_conv_all_uniform hΘ L S hnp p a b n e
-  obtain ⟨Eb, hEb0, hEb⟩ := sk_single_Xfull_unmatched_all_uniform hΘ L S hnp p a b n e
-  obtain ⟨Ec, hEc0, hEc⟩ := sk_single_Xfull_matched_all_uniform hΘ L S hnp p a b n e
+  let e : Option Q ≃ Fin (Fintype.card (Option Q)) := Fintype.equivFin (Option Q)
+  let Lset : Finset Q := univ.filter fun l => l ≠ .inl (a p) ∧ l ≠ .inr (.inl p) ∧ l ≠ .inr (.inr p)
+  let M : Finset J := {u ∈ univ.erase p | L u = true ∧ a u = a p}
+  have hM : M = (univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p).erase p := by
+    simp only [M, hnp, true_and, filter_erase]
+  obtain ⟨Ea, hEa0, hEa⟩ := sk_single_Y_conv_all_uniform hΘ L S hnp p a b _ e
+  choose Eb hEb0 hEb using fun l : {l : Q // l ≠ .inl (a p) ∧ l ≠ .inr (.inl p)} =>
+    sk_single_inc_mul_prod_uniform hΘ L S hnp p a b e.injective l.1 l.2.1 l.2.2
   obtain ⟨C1, hC10, hC1⟩ := sk_fresh_prod_full_trunc_uniform hΘ L S a b
-    (fun j _ hs => by simp [hnp j] at hs) ((Finset.univ.erase p).erase u₀)
+    (fun j _ hs => by simp [hnp j] at hs) ((univ.erase p).erase u₀)
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
-  have hCpos : 0 < 2 * (Lset.card : ℝ) * (Ea + Eb + Ec) + A₀ * (M.card : ℝ) * C1 + 1 :=
-    add_pos_of_nonneg_of_pos
-      (add_nonneg (mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (by linarith))
-        (mul_nonneg (mul_nonneg hA₀0.le (Nat.cast_nonneg _)) hC10.le)) one_pos
-  refine ⟨_, hCpos, fun β h q hx N => ?_⟩
-  have hfix := hΘ.fixedPoint hx
+  have hE0 : 0 ≤ ∑ l, Eb l := sum_nonneg fun l _ => (hEb0 l).le
+  refine ⟨Lset.card * (Ea + ∑ l, Eb l) + A₀ * M.card * C1 + 1, by positivity,
+    fun β h q hx N => ?_⟩
   intro Esk V ν ν₂ Jf II cls α
-  let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
-  let νf : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun Φ =>
-    ∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, Φ σ
-      ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have hνQ : ∀ G : ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ,
-      νf (fun σ => G (fun r => σ (e (some r)))) =
-      ∫ g, ∫ σ : (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ, G σ
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := fun G => by
-    apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    rw [← integral_pi_comp_equiv (μ := Measure.count.tilted (Esk g))
-        e (fun ρ => G (fun r => ρ (some r)))]
-    exact integral_pi_comp_injective _ (Option.some_injective _) G
-      (measurable_of_finite _).aestronglyMeasurable
-  let Dd : ℝ := ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2)
-  have hDd : 0 < Dd := by positivity
-  have hα01 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
-  have hα : 0 ≤ α ∧ α ≤ 1 := hα01
-  have hden : A₀⁻¹ ≤ 1 - β ^ 2 * α := (hbd hx).2
-  have hc2 := div_one_sub_sq_mul_div_bounds (N := N) hA₀0 hα hden
-  let Yf : Q → ℝ := fun l =>
-    (Jf (some (some (.inl (a p)))) (some (some l)) -
-      Jf (some (some (.inr (.inl p)))) (some (some l)) -
-      (Jf (some (some (.inl (a p)))) (some none) - Jf (some (some (.inr (.inl p)))) (some none)))
-  let Xf : Q → ℝ := fun l => νf (fun σ =>
-    (∑ i : Bool × Bool, (if i.1 then (1 : ℝ) else -1) * (if i.2 then 1 else -1) *
-      ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
-        (σ (e (if i.1 then some (.inl (a p)) else some (.inr (.inl p)))) v : ℝ) *
-        (σ (e (if i.2 then some l else none)) v : ℝ) - q)) *
-    ∏ j ∈ Finset.univ.erase p, U j (fun r => σ (e (some r))))
-  have hYX : ∀ l ∈ Lset, |Yf l - Xf l| ≤ Ea / Dd := fun l hl =>
-    hEa β h q hx N l (hLs l hl).1 (hLs l hl).2
-  have hunX : ∀ l ∈ Lset, l ∉ M → |Xf l| ≤ Eb / Dd := fun l hl hlM =>
-    hEb β h q hx N l (hLs l hl).1 (hLs l hl).2
-      (hun l (Finset.mem_sdiff.mpr ⟨hl, hlM⟩))
-  let Dfull : ℝ := νf (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀,
-    U j (fun r => σ (e (some r))))
-  have hmaX : ∀ l ∈ M, |Xf l - α / (1 - β ^ 2 * α) / (N + 1 : ℝ) * Dfull| ≤ Ec / Dd := by
-    intro l hl
-    obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hl
-    obtain ⟨hup, hLu, hau⟩ := (hmem u).mp hu
-    have hu₀ : u₀ ∈ cls0 := href ⟨u, hu⟩
-    obtain ⟨hu₀p, hLu₀, hau₀⟩ := (hmem u₀).mp hu₀
-    have hsym := sk_fresh_prod_erase_symm N β h q L S a b (Finset.univ.erase p)
-      (u := u) (w := u₀) (Finset.mem_erase.mpr ⟨hup, Finset.mem_univ u⟩)
-      (Finset.mem_erase.mpr ⟨hu₀p, Finset.mem_univ u₀⟩) (by rw [hLu, hLu₀])
-      (by rw [hnp u, hnp u₀]) (fun _ => by rw [hau, hau₀]) (fun hs => by simp [hnp u] at hs)
-    have hD : νf (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u, U j (fun r => σ (e (some r)))) =
-        Dfull := by
-      rw [hνQ (fun ρ => ∏ j ∈ (Finset.univ.erase p).erase u, U j ρ)]
-      exact hsym.trans (hνQ (fun ρ => ∏ j ∈ (Finset.univ.erase p).erase u₀, U j ρ)).symm
-    have := hEc β h q hx N u hup hLu hau
-    rw [← hD]
-    exact this
-  have hDD : |Dfull - ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀,
-        V j (fun r v => σ r v.castSucc))| ≤
-      C1 / ((N : ℝ) + 1) ^
-        ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2) := by
-    have e1 : Dfull = ∫ g, ∫ σ : (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ,
-        ∏ j ∈ (Finset.univ.erase p).erase u₀, U j σ
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
-      hνQ (fun ρ => ∏ j ∈ (Finset.univ.erase p).erase u₀, U j ρ)
-    rw [e1]
-    exact hC1 β h q hx N
-  have hpcls : p ∈ (Finset.univ.filter fun u => L u = true ∧ S u = false ∧ a u = a p) := by
-    simp [hLp, hnp p]
-  have hclscard : ((cls.card - 1 : ℕ) : ℝ) = (M.card : ℝ) := by
-    rw [hMcard]
-    have : cls0.card = cls.card - 1 := Finset.card_erase_of_mem hpcls
-    rw [this]
-  have hsum := sum_sub_card_mul_le_signed Lset M hMsub Yf Xf (α / (1 - β ^ 2 * α) / (N + 1 : ℝ))
-    Dfull (ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, V j (fun r v => σ r v.castSucc)))
-    ((Ea + Eb + Ec) / Dd)
-    (C1 / ((N : ℝ) + 1) ^ ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2))
-    (fun l hl => (hYX l hl).trans (div_le_div_of_nonneg_right (by linarith) hDd.le))
-    (fun l hl hlM => (hunX l hl hlM).trans (div_le_div_of_nonneg_right (by linarith) hDd.le))
-    (fun l hl => (hmaX l hl).trans (div_le_div_of_nonneg_right (by linarith) hDd.le)) hDD
-  rw [abs_of_nonneg hc2.1] at hsum
-  rw [hclscard]
-  have hII : II = ∑ l ∈ Lset, Yf l := rfl
-  rw [hII]
-  have hDdκ : (M.card : ℝ) ≠ 0 → Dd = ((N : ℝ) + 1) * ((N : ℝ) + 1) ^
-      ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2) := by
-    intro hM0
-    have hpos : 0 < M.card := Nat.pos_of_ne_zero (fun h0 => hM0 (by rw [h0, Nat.cast_zero]))
-    have hne : cls0.Nonempty := Finset.card_pos.mp (by rw [← hMcard]; exact hpos)
-    have hu₀ := href hne
-    have hu₀p : u₀ ≠ p := ((hmem u₀).mp hu₀).1
-    have hcardd : (((Finset.univ : Finset J).erase p).erase u₀).card + 3 = Fintype.card J + 1 := by
-      have hmem0 : u₀ ∈ (Finset.univ : Finset J).erase p :=
-        Finset.mem_erase.mpr ⟨hu₀p, Finset.mem_univ u₀⟩
-      rw [Finset.card_erase_of_mem hmem0, Finset.card_erase_of_mem (Finset.mem_univ p),
-        Finset.card_univ]
-      have h2 : 2 ≤ Fintype.card J := by
-        have := Finset.card_le_card (show ({p, u₀} : Finset J) ⊆ Finset.univ from
-          Finset.subset_univ _)
-        rw [Finset.card_pair (Ne.symm hu₀p)] at this
-        simpa using this
-      omega
-    have hexp : ((Fintype.card J + 1 : ℕ) : ℝ) / 2 =
-        1 + ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2) := by
-      rw [← hcardd]; push_cast; ring
-    change ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) = _
-    rw [hexp, Real.rpow_add (by positivity), Real.rpow_one]
-  have hrhs := two_mul_mul_div_add_mul_mul_div_le (Lset.card : ℝ) (M.card : ℝ) (Ea + Eb + Ec) C1
-    (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) ((N : ℝ) + 1) Dd
-    (((N : ℝ) + 1) ^ ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2))
-    (Nat.cast_nonneg _) hC10.le hDd (by positivity) (by positivity) hDdκ hc2.2
-  calc |∑ l ∈ Lset, Yf l - (M.card : ℝ) * (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) *
-        ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, V j (fun r v => σ r v.castSucc))|
-      = |∑ l ∈ Lset, Yf l - (M.card : ℝ) * (α / (1 - β ^ 2 * α) / (N + 1 : ℝ) *
-        ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, V j (fun r v => σ r v.castSucc)))| :=
-        congrArg abs (by ring)
-    _ ≤ _ := hsum.trans hrhs
+  let U : J → (Q → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
+  have hc := div_one_sub_sq_mul_div_bounds (N := N) hA₀0
+    (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint (hΘ.fixedPoint hx)) (hbd hx).2
+  have hmem : ∀ u ∈ M, u ≠ p ∧ L u = true ∧ a u = a p := fun u hu => by simpa [M] using hu
+  have hsum := abs_sum_sub_card_mul_le_of_fiberwise (L := Lset) (M := M)
+    (f := fun u => (.inr (.inr u) : Q)) (fun u hu => mem_filter.2 ⟨mem_univ _, Sum.inr_ne_inl,
+      fun h => Sum.inr_ne_inl (Sum.inr.inj h),
+      fun h => (hmem u hu).1 (Sum.inr.inj (Sum.inr.inj h))⟩)
+    (D := fun u => ν fun σ => ∏ j ∈ (univ.erase p).erase u, U j σ)
+    (c := α / (1 - β ^ 2 * α) / (N + 1 : ℝ))
+    (fun l hl => by
+      obtain ⟨h1, h2, -⟩ := (mem_filter.1 hl).2
+      refine (abs_sub_le _ _ _).trans ((add_le_add (hEa β h q hx N l h1 h2)
+        ((?_ : _ ≤ _).trans (div_le_div_of_nonneg_right (single_le_sum (fun l _ => (hEb0 l).le)
+          (mem_univ ⟨l, h1, h2⟩)) (by positivity)))).trans_eq (add_div _ _ _).symm)
+      convert hEb ⟨l, h1, h2⟩ β h q hx N Esk α U rfl rfl rfl using 5
+      rw [filter_filter]
+      refine integral_congr_ae (ae_of_all _ fun g => ?_)
+      exact (integral_pi_comp_injective _ (e.injective.comp (Option.some_injective _)) _
+        (measurable_of_finite _).aestronglyMeasurable).symm)
+    (fun u hu => by
+      have hu₀ := hmem u₀ (hM ▸ href ⟨u, hM ▸ hu⟩)
+      obtain ⟨hup, hLu, hau⟩ := hmem u hu
+      refine (congrArg (fun x => |x - _|) ?_).trans_le (hC1 β h q hx N)
+      exact sk_fresh_prod_erase_symm N β h q L S a b _ (mem_erase.2 ⟨hup, mem_univ u⟩)
+        (mem_erase.2 ⟨hu₀.1, mem_univ u₀⟩) (hLu.trans hu₀.2.1.symm) (by rw [hnp, hnp])
+        (fun _ => hau.trans hu₀.2.2.symm) (fun hs => by simp [hnp u] at hs))
+  rw [abs_of_nonneg hc.1] at hsum
+  rw [show cls.card - 1 = M.card by rw [hM, card_erase_of_mem (by simp [hLp, hnp])], mul_assoc]
+  exact hsum.trans <| mul_div_add_mul_mul_div_le _ _ _ C1 _ ((N : ℝ) + 1) _ _ (Nat.cast_nonneg _)
+    hC10.le (by positivity) (by positivity) (by positivity) (fun hm => by
+      obtain ⟨u, hu⟩ := card_ne_zero.1 (Nat.cast_ne_zero.1 hm)
+      exact rpow_card_erase_erase p u₀ (hmem u₀ (hM ▸ href ⟨u, hM ▸ hu⟩)).1 N) hc.2
 
 end SpinGlasses

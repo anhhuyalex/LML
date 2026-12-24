@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.RangeBlocks
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpTangent
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.RecursionBlocks
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.SecondMomentContinuity
@@ -86,19 +87,6 @@ theorem parisiDerivSecondMoment_sub_mem_Icc (hf : Differentiable ℝ f) (hD : �
     rw [Finset.sum_Ico_succ_top hpq, mul_add]
     exact ⟨by linarith [h.1], by linarith [h.2]⟩
 
-/-- A sum over blocks of `M` levels. -/
-private theorem sum_range_mul_div {M : ℕ} (hM : M ≠ 0) (g : ℕ → ℝ) (N : ℕ) :
-    ∑ q ∈ Finset.range (M * N), g (q / M) = M * ∑ p ∈ Finset.range N, g p := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    have h : ∑ i ∈ Finset.range M, g ((M * N + i) / M) = ∑ _i ∈ Finset.range M, g N :=
-      Finset.sum_congr rfl fun i hi => by
-        rw [Nat.mul_add_div (Nat.pos_of_ne_zero hM), Nat.div_eq_of_lt (Finset.mem_range.1 hi),
-          add_zero]
-    rw [mul_add_one, Finset.sum_range_add, ih, Finset.sum_range_succ, mul_add, h]
-    simp
-
 section Grid
 
 variable {N M : ℕ}
@@ -148,8 +136,9 @@ private theorem sum_mul_abs_weight_div_sub_le (hT : 0 ≤ T) (hw : MonotoneOn w 
         gcongr
         exact hw h1 h2 h4
     _ = T / N * ∑ p ∈ Finset.range N, (w ((p + 1 : ℕ) * (T / N)) - w (p * (T / N))) := by
-        rw [← Finset.mul_sum, sum_range_mul_div hM
-          (fun p => w ((p + 1 : ℕ) * (T / N)) - w (p * (T / N))), ← mul_assoc, mul_comm (T / _), hd]
+        rw [← Finset.mul_sum, Finset.sum_range_mul_div (Nat.pos_of_ne_zero hM)
+          (fun p => w ((p + 1 : ℕ) * (T / N)) - w (p * (T / N))), nsmul_eq_mul, ← mul_assoc,
+          mul_comm (T / _), hd]
     _ ≤ T / N * 1 := by
         gcongr
         rw [Finset.sum_range_sub fun p : ℕ => w (p * (T / N))]

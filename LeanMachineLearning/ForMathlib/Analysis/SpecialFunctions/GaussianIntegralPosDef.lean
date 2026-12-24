@@ -25,6 +25,7 @@ The proof substitutes `z ↦ √A z` (Jacobian `det √A = √(det A)`), reducin
 isotropic Gaussian computed by `GaussianFourier`.
 
 * `integral_exp_neg_half_dotProduct_mulVec_of_posDef`: the formula.
+* `integrable_exp_neg_half_dotProduct_mulVec_of_posDef`: the integrand is integrable.
 * `integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_of_posDef`: the same with a linear term
   `bᵀ z`, which multiplies the value by `exp (½ bᵀ A⁻¹ b)`.
 * `integral_comp_toEuclideanCLM`: a matrix substitution rescales by the inverse absolute
@@ -243,6 +244,16 @@ theorem integral_exp_neg_half_dotProduct_mulVec_of_posDef {ι : Type*} [Fintype 
           rw [hiso]
           simp
     _ = Real.sqrt ((2 * Real.pi) ^ Fintype.card ι / A.det) := (gaussianConstant A hA).symm
+
+/-- The exponential of a negative definite quadratic form is integrable for the Lebesgue measure. -/
+theorem integrable_exp_neg_half_dotProduct_mulVec_of_posDef {ι : Type*} [Fintype ι]
+    (A : Matrix ι ι ℝ) (hA : A.PosDef) :
+    Integrable fun z : EuclideanSpace ℝ ι => Real.exp (-((1 / 2 : ℝ) * (z ⬝ᵥ A *ᵥ z))) := by
+  classical
+  refine not_imp_comm.1 integral_undef ?_
+  rw [integral_exp_neg_half_dotProduct_mulVec_of_posDef A hA]
+  have := hA.det_pos
+  positivity
 
 /-- **The Gaussian integral with a linear term**:
 `∫ exp (-½ zᵀ A z + bᵀ z) dz = √((2π)^n / det A) exp (½ bᵀ A⁻¹ b)`, by completing the square. -/

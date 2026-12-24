@@ -41,6 +41,27 @@ theorem integral_norm_sub_integral_prod_le {S Ω E : Type*} [MeasurableSpace S] 
   exact integral_mono (hf.sub (integrable_const c)).norm (h1.norm.add (h2.norm.comp_fst ν))
     fun x => norm_sub_le_norm_sub_add_norm_sub _ _ _
 
+/-- **Integrability on a product space from the mean absolute deviations of the sections.** If the
+sections of `f` are integrable, and their integrals and a bound of their mean absolute deviations
+are integrable functions of the first variable, then `f` is integrable. -/
+theorem integrable_prod_of_integral_norm_sub_integral_le {S Ω E : Type*} [MeasurableSpace S]
+    [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure S} {ν : Measure Ω}
+    [IsProbabilityMeasure ν] {f : S × Ω → E} (hf : AEStronglyMeasurable f (μ.prod ν))
+    (hfi : ∀ᵐ s ∂μ, Integrable (fun ω => f (s, ω)) ν) {g : S → ℝ} (hg : Integrable g μ)
+    (hfg : ∀ᵐ s ∂μ, ∫ ω, ‖f (s, ω) - ∫ ω', f (s, ω') ∂ν‖ ∂ν ≤ g s)
+    (hm : Integrable (fun s => ∫ ω, f (s, ω) ∂ν) μ) : Integrable f (μ.prod ν) := by
+  refine (integrable_prod_iff hf).2
+    ⟨hfi, (hg.add hm.norm).mono' hf.norm.integral_prod_right' ?_⟩
+  filter_upwards [hfi, hfg] with s hs hsg
+  have h : Integrable (fun ω => ‖f (s, ω) - ∫ ω', f (s, ω') ∂ν‖) ν :=
+    (hs.sub (integrable_const _)).norm
+  rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+  refine (integral_mono hs.norm (h.add (integrable_const _)) fun ω =>
+    norm_le_norm_sub_add _ (∫ ω', f (s, ω') ∂ν)).trans ?_
+  simp only [Pi.add_apply]
+  rw [integral_add h (integrable_const _)]
+  simpa using hsg
+
 /-- If a function has the integral zero, then its integral over a set is at most half of its norm in
 `L¹`: the integrals over the set and over the complement have the same norm. -/
 theorem two_mul_norm_setIntegral_le {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α}

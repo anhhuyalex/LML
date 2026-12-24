@@ -196,10 +196,8 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
   have hx3 : ∀ q, |x q| ≤ 3 := fun q => abs_le.2 ⟨by linarith [(hx q).1], (hx q).2⟩
   have hid := fun t => identDistrib_perturbation_update (P₀ := P₀) hH hb (fun p => (hb0 p).le) hc
     hx3 p t
-  have hx0 : ∀ q, |update x p 0 q| ≤ 3 := fun q => by
-    rcases eq_or_ne q p with rfl | hq
-    · simp
-    · simpa [hq] using hx3 q
+  have hx0 : ∀ q, |update x p 0 q| ≤ 3 :=
+    (forall_update_iff x fun _ y => |y| ≤ 3).2 ⟨by simp, fun q _ => hx3 q⟩
   have hser : ∀ a, Integrable (fun ω : Ω₀ × ∀ p, ρ p → ℝ =>
       ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField[ρ]) := fun a =>
     (integrable_tsum_dotProduct
@@ -224,20 +222,10 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
       ∫ ω, φ (update x p t) ω ∂(P₀.prod gaussianField[ρ])|) (by fun_prop)).integral_eq
     simp only [comp_def, ← hφ] at h1 h2
     rw [h1, h2]
-    refine hv _ fun q => ?_
-    rcases eq_or_ne q p with rfl | hq
-    · simpa using ht
-    · simpa [hq] using hx q
+    exact hv _ ((forall_update_iff x fun _ y => y ∈ Set.Icc 0 3).2 ⟨ht, fun q _ => hx q⟩)
   have hXm : ∀ a, AEMeasurable (fun ω : Ω₀ × ∀ p, ρ p → ℝ =>
       H ω.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField[ρ]) :=
     fun a => (hH' a).add (hser a).aemeasurable
-  have hg : HasGaussianLaw (fun ω a => c a p ⬝ᵥ ω) (Measure.pi fun _ : ρ p => gaussianReal 0 1) :=
-    hasGaussianLaw_dotProduct_family fun a => c a p
-  have hg0 : ∀ a, ∫ ω, c a p ⬝ᵥ ω ∂(Measure.pi fun _ : ρ p => gaussianReal 0 1) = 0 :=
-    fun a => integral_dotProduct_pi_gaussianReal (c a p)
-  have hgC : ∀ a a', c a p ⬝ᵥ c a' p = ∫ ω, (c a p ⬝ᵥ ω) * (c a' p ⬝ᵥ ω)
-      ∂(Measure.pi fun _ : ρ p => gaussianReal 0 1) :=
-    fun a a' => (integral_dotProduct_mul_dotProduct_pi_gaussianReal (c a p) (c a' p)).symm
   exact intervalIntegral_abs_gibbs_replica_defect_le
     (P₀ := P₀.prod gaussianField[ρ]) (P := Measure.pi fun _ : ρ p => gaussianReal 0 1)
     (X := fun ω a => H ω.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.2 q)
@@ -248,7 +236,10 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
     (G := fun t ω => Measure.count.tilted fun a =>
       (H ω.1.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.1.2 q) +
         t * (b p * (c a p ⬝ᵥ ω.2)))
-    hXm hXZ hg hg0 hgC (fun a => hc a p) hvp (fun _ _ => rfl) hconc
+    hXm hXZ (hasGaussianLaw_dotProduct_family fun a => c a p)
+    (fun a => integral_dotProduct_pi_gaussianReal (c a p)) (fun a a' =>
+      (integral_dotProduct_mul_dotProduct_pi_gaussianReal (c a p) (c a' p)).symm)
+      (fun a => hc a p) hvp (fun _ _ => rfl) hconc
     (fun _ _ => rfl) r₀ hΦ
 
 omit [IsProbabilityMeasure P₀] in

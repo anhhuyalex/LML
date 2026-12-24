@@ -194,6 +194,17 @@ theorem eventually_abs_perturbedMean_mixed_sub_cavityMean_le {x : ℕ → ℕ �
   · exact sq_le_sq' (by nlinarith [abs_le.1 (hx M q), pow_pos (one_half_pos (α := ℝ)) (q + 1)])
       (by nlinarith [abs_le.1 (hx M q), pow_pos (one_half_pos (α := ℝ)) (q + 1)])
 
+/-- A sequence with increments that converge to `0` is small compared to every sequence `b` with
+`N / b N → 0`. -/
+private lemma tendsto_div_of_tendsto_sub_of_tendsto_natCast_div {f b : ℕ → ℝ}
+    (hf : Tendsto (fun N => f (N + 1) - f N) atTop (𝓝 0))
+    (hb : Tendsto (fun N : ℕ => (N : ℝ) / b N) atTop (𝓝 0)) :
+    Tendsto (fun N => f N / b N) atTop (𝓝 0) := by
+  have h := (Tendsto.div_natCast_of_tendsto_sub hf).mul hb
+  rw [zero_mul] at h
+  refine h.congr' ((eventually_ne_atTop 0).mono fun N hN => ?_)
+  rw [mul_comm, div_mul_div_cancel₀' (Nat.cast_ne_zero.2 hN)]
+
 include ha ha0 hs hs0 hss hcT hc hH hH0 hHc hξ' hθ in
 /-- **The limits of the spin distributions are described by cascades** (Panchenko, Section 4.4,
 Eq. (4.37)). Consider a mixed `p`-spin model with `ξ(x) = ∑ₚ a p x^p`, `∑ p² a p < ∞`, with the
@@ -241,11 +252,7 @@ theorem exists_parameters_forall_tendsto_cascadeSpinMean (hst : Tendsto s atTop 
   obtain ⟨b₀, hb₀⟩ := isCompact_Icc.exists_bound_of_continuousOn hθc
   have hNs' : Tendsto (fun N : ℕ => (N : ℝ) / s N ^ 4) atTop (𝓝 0) :=
     squeeze_zero (fun N => by positivity) (fun N => by gcongr; linarith) hNs
-  have hcs : Tendsto (fun N => (c N : ℝ) / s N ^ 4) atTop (𝓝 0) := by
-    have h := (Tendsto.div_natCast_of_tendsto_sub (u := fun N => (c N : ℝ)) hc).mul hNs'
-    rw [zero_mul] at h
-    refine h.congr' ((eventually_ne_atTop 0).mono fun N hN => ?_)
-    rw [mul_comm, div_mul_div_cancel₀' (Nat.cast_ne_zero.2 hN)]
+  have hcs := tendsto_div_of_tendsto_sub_of_tendsto_natCast_div (f := fun N => (c N : ℝ)) hc hNs'
   have hVs : Tendsto (fun N : ℕ => (N * ∑' p, a p) / s N ^ 4) atTop (𝓝 0) := by
     simpa only [zero_mul, div_mul_eq_mul_div] using hNs'.mul_const (∑' p, a p)
   obtain ⟨x, hx, hGG⟩ := exists_parameters_forall_ghirlandaGuerra_overlapLaw_ising
@@ -286,12 +293,6 @@ theorem exists_parameters_forall_tendsto_cascadeSpinMean (hst : Tendsto s atTop 
       (hpsd (φ k)).1 (hpsd (φ k)).2 (fun _ _ => rfl) _ ((P (φ k)).prod tensorField[φ k])
       (energy[H, s, x; φ k]) (hEm _ hk0) (c (φ k)) (Λ k) hk
     rw [comp_apply, Real.dist_eq, e] at h2
-    linarith [abs_sub_le (perturbedMean[(P (φ k)).prod tensorField[φ k], energy[H, s, x; φ k],
-      overlapCov[φ k, ξ'], overlapCov[φ k, θ]; c (φ k);
-        fun σ : Fin m → Fin (φ k) → ℤˣ => Ψ fun l j => σ l (i j)])
-      (cavityMean[(P (φ k)).prod tensorField[φ k], energy[H, s, x; φ k], overlapCov[φ k, ξ'],
-        overlapCov[φ k, θ]; n, c (φ k);
-          fun σ : Fin m → (Fin (φ k) → ℤˣ) × (Fin n → ℤˣ) => Ψ fun r => (σ r).2])
-      (Φ m n Ψ Λ'), h1 i, h2.le]
+    exact (abs_sub_le _ _ _).trans ((add_le_add (h1 i) h2.le).trans_eq (add_halves ε))
 
 end SpinGlasses

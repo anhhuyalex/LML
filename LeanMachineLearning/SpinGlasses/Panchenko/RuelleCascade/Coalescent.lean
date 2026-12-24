@@ -113,6 +113,34 @@ theorem hasLaw_cascade_level (hu : HasLaw u cascadeLaw(ζ) P) (s : ℕ) :
 
 /-! ### The sizes of the weights do not determine the parents -/
 
+/-- Given the points at the levels other than `s`, almost surely the powers `(w α) ^ ζ s` of the
+weights of the vertices `α` of level `s` are positive and summable. -/
+private lemma ae_parent_weight_rpow_pos_and_tsum_lt_top {s : ℕ} (hζ0 : ∀ p < s + 1, 0 < ζ p)
+    (hζ1 : ∀ p < s + 1, ζ p < 1) (hmono : StrictMonoOn ζ (Iio (s + 1)))
+    (hu : HasLaw u cascadeLaw(ζ) P) :
+    ∀ᵐ d ∂Measure.infinitePi fun v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} =>
+        rankedZetaPoissonLaw (ζ v.val.1),
+      (∀ α : Fin s → ℕ, (∏ i : Fin s, d ⟨⟨i, Fin.take i i.isLt.le α⟩, i.isLt.ne⟩ (α i)) ^ ζ s ≠ 0) ∧
+        ∑' α : Fin s → ℕ,
+          (∏ i : Fin s, d ⟨⟨i, Fin.take i i.isLt.le α⟩, i.isLt.ne⟩ (α i)) ^ ζ s < ∞ := by
+  let w : ({v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} → ℕ → ℝ≥0∞) → (Fin s → ℕ) → ℝ≥0∞ := fun d α =>
+    ∏ i : Fin s, d ⟨⟨i, Fin.take i i.isLt.le α⟩, i.isLt.ne⟩ (α i)
+  have hwm : Measurable w := by fun_prop
+  have hD := (hasLaw_fst_prod _ _).comp (hasLaw_cascade_level hu s)
+  rw [← hD.map_eq]
+  refine (ae_map_iff (p := fun d => (∀ α, w d α ^ ζ s ≠ 0) ∧ ∑' α, w d α ^ ζ s < ∞)
+     hD.aemeasurable ?_).2 (ae_cascade_rpow_pos_and_tsum_lt_top
+    (fun p hp => hζ0 p (hp.trans s.lt_succ_self)) (fun p hp => hζ1 p (hp.trans s.lt_succ_self))
+    (hmono.mono (Iio_subset_Iio s.le_succ))
+    (fun p hp => hmono (hp.trans s.lt_succ_self) s.lt_succ_self hp) hu)
+  have h1 : MeasurableSet {d | ∀ α, w d α ^ ζ s ≠ 0} := by
+    rw [ofPred_forall]
+    exact .iInter fun α => (by fun_prop : Measurable fun d => w d α ^ ζ s)
+      (measurableSet_singleton 0).compl
+  have h2 : MeasurableSet {d | ∑' α, w d α ^ ζ s < ∞} :=
+    measurableSet_lt (by fun_prop) measurable_const
+  exact h1.inter h2
+
 /-- **One step of the coalescent in a Ruelle cascade** (Panchenko, Theorem 2.12). Let `G` be the
 random measure on the leaves `Fin (s + 1) → ℕ` with the normalized weights of a cascade, and let
 `G'` be the random measure on the parents `Fin s → ℕ` of the leaves with the normalized weights
@@ -140,25 +168,13 @@ theorem exists_equiv_hasLaw_cascade_parents {s : ℕ} (hζ0 : ∀ p < s + 1, 0 <
   let D : Ω → {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} → ℕ → ℝ≥0∞ := fun ω v => u ω v
   let w : ({v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} → ℕ → ℝ≥0∞) → (Fin s → ℕ) → ℝ≥0∞ := fun d α =>
     ∏ i : Fin s, d ⟨⟨i, Fin.take i i.isLt.le α⟩, i.isLt.ne⟩ (α i)
-  have hwm : Measurable w := by fun_prop
   have hDU := hasLaw_cascade_level hu s
   set ν := Measure.infinitePi fun v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} =>
     rankedZetaPoissonLaw (ζ v.val.1) with hν
   have hD : HasLaw D ν P := (hasLaw_fst_prod _ _).comp hDU
   -- the weights of the parents are positive and their powers are summable
-  have hfin : ∀ᵐ d ∂ν, (∀ α, w d α ^ ζ s ≠ 0) ∧ ∑' α, w d α ^ ζ s < ∞ := by
-    rw [← hD.map_eq]
-    refine (ae_map_iff hD.aemeasurable ?_).2 (ae_cascade_rpow_pos_and_tsum_lt_top
-      (fun p hp => hζ0 p (hp.trans s.lt_succ_self)) (fun p hp => hζ1 p (hp.trans s.lt_succ_self))
-      (hmono.mono (Iio_subset_Iio s.le_succ))
-      (fun p hp => hmono (hp.trans s.lt_succ_self) s.lt_succ_self hp) hu)
-    have h1 : MeasurableSet {d | ∀ α, w d α ^ ζ s ≠ 0} := by
-      rw [ofPred_forall]
-      exact .iInter fun α => (by fun_prop : Measurable fun d => w d α ^ ζ s)
-        (measurableSet_singleton 0).compl
-    have h2 : MeasurableSet {d | ∑' α, w d α ^ ζ s < ∞} :=
-      measurableSet_lt (by fun_prop) measurable_const
-    exact h1.inter h2
+  have hfin : ∀ᵐ d ∂ν, (∀ α, w d α ^ ζ s ≠ 0) ∧ ∑' α, w d α ^ ζ s < ∞ :=
+    ae_parent_weight_rpow_pos_and_tsum_lt_top hζ0 hζ1 hmono hu
   -- the kernel that chooses the parents
   obtain ⟨Λ, _, hΛ⟩ := exists_isMarkovKernel_apply_singleton_eq_div_tsum (P := ν)
     (w := fun (α : Fin s → ℕ) d => w d α ^ ζ s) (fun α => by fun_prop)
@@ -171,7 +187,8 @@ theorem exists_equiv_hasLaw_cascade_parents {s : ℕ} (hζ0 : ∀ p < s + 1, 0 <
     filter_upwards [ae_of_ae_map hD.aemeasurable (hD.map_eq.symm ▸ hΛ), hG'] with ω h1 h2
     have : Λ (D ω) = G' ω := Measure.ext_of_singleton fun α => (h1 α).trans (h2 α).symm
     rw [hK, this]
-  obtain ⟨e, he, -, hlaw⟩ := exists_equiv_hasLaw_poissonDirichlet_family hs0 hs1 hDU hwm
+  obtain ⟨e, he, -, hlaw⟩ := exists_equiv_hasLaw_poissonDirichlet_family hs0 hs1 hDU
+    (by fun_prop : Measurable w)
     (hfin.mono fun d hd α => pos_iff_ne_zero.2 fun h => hd.1 α (by
       rw [h, ENNReal.zero_rpow_of_pos hs0])) (hfin.mono fun d hd => hd.2.ne) hΛ hK
   have : IsProbabilityMeasure (P.bind fun ω => (Measure.infinitePi fun _ : ℕ => G' ω).map
@@ -193,10 +210,8 @@ theorem exists_equiv_hasLaw_cascade_parents {s : ℕ} (hζ0 : ∀ p < s + 1, 0 <
   refine ⟨fun ω => (e ω).trans E, fun l α => ?_, ?_, hfinal⟩
   · have : {ω | (e ω).trans E l = α} = {ω | e ω l = E.symm α} :=
       ext fun ω => E.eq_symm_apply.symm
-    rw [this]
-    exact he l _
-  · have hv := (hasLaw_fst_prod _ _).comp hfinal
-    exact (hv.ae_poissonDirichletLaw hs0 hs1).mono fun ω h => h.1
+    exact this ▸ he l _
+  · exact (((hasLaw_fst_prod _ _).comp hfinal).ae_poissonDirichletLaw hs0 hs1).mono fun ω h => h.1
 
 /-- The random measure on the parents of the leaves has a measurable version with values in the
 probability measures. -/

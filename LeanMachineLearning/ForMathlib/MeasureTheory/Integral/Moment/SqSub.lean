@@ -216,19 +216,6 @@ theorem integral_norm_add_add_sq_le {Ω E : Type*} [MeasurableSpace Ω] {μ : Me
         rw [integral_add hab (hc.const_mul 3), integral_add (ha.const_mul 3) (hb.const_mul 3),
           integral_const_mul, integral_const_mul, integral_const_mul]
 
-/-- **Three-term triangle inequality in `L²`:**
-`∫ (a + b + c)² ≤ 3 ∫ a² + 3 ∫ b² + 3 ∫ c²` for square-integrable real `a, b, c` (real form of
-`integral_norm_add_add_sq_le`). -/
-theorem integral_sq_add_add_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    {a b c : Ω → ℝ} (ha : Integrable (fun ω => a ω ^ 2) μ) (hb : Integrable (fun ω => b ω ^ 2) μ)
-    (hc : Integrable (fun ω => c ω ^ 2) μ) :
-    ∫ ω, (a ω + b ω + c ω) ^ 2 ∂μ ≤
-      3 * ∫ ω, a ω ^ 2 ∂μ + 3 * ∫ ω, b ω ^ 2 ∂μ + 3 * ∫ ω, c ω ^ 2 ∂μ := by
-  simpa only [Real.norm_eq_abs, sq_abs] using integral_norm_add_add_sq_le (μ := μ)
-    (a := a) (b := b) (c := c) (by simpa only [Real.norm_eq_abs, sq_abs] using ha)
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hb)
-    (by simpa only [Real.norm_eq_abs, sq_abs] using hc)
-
 /-- **Three-term triangle inequality in `L^{2k}`**, vector-valued: if `‖Δ‖ ≤ a + b + c` almost
 everywhere and `a^{2k}, b^{2k}, c^{2k}` are integrable then
 `∫ ‖Δ‖^{2k} ≤ 2^{2k-1} ∫ a^{2k} + 2^{2k-1} (2^{2k-1} ∫ b^{2k} + 2^{2k-1} ∫ c^{2k})`. -/

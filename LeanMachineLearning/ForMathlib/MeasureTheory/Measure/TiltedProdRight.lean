@@ -25,8 +25,7 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {ν : Measure
 
 /-- A tilt of the second factor of a product can be moved into the tilt of the product. -/
 theorem Measure.prod_tilted_right_tilted (μ : Measure α) [SFinite ν] [NeZero ν] {f : β → ℝ}
-    (hf : Measurable f) (hfi : Integrable (fun y => Real.exp (f y)) ν) {g : α × β → ℝ}
-    (hg : Measurable g) :
+    (hf : Measurable f) (hfi : Integrable (fun y => Real.exp (f y)) ν) {g : α × β → ℝ} :
     (μ.prod (ν.tilted f)).tilted g = (μ.prod ν).tilted fun p => f p.2 + g p := by
   set Z := ∫ y, Real.exp (f y) ∂ν
   have hZ : 0 < Z := integral_exp_pos hfi
@@ -38,7 +37,7 @@ theorem Measure.prod_tilted_right_tilted (μ : Measure α) [SFinite ν] [NeZero 
     (Real.measurable_exp.comp h2).ennreal_ofReal
   rw [h1, prod_withDensity_right h3,
     Measure.tilted_withDensity_exp _ (h := fun p : α × β => f p.2 - Real.log Z)
-      (h2.comp measurable_snd) hg,
+      (h2.comp measurable_snd),
     ← Measure.tilted_add_const (μ.prod ν) (fun p => f p.2 + g p) (-Real.log Z)]
   congr 1
   funext p

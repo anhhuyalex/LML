@@ -228,21 +228,8 @@ theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le
       (aemeasurable_add_regularizing hH.aemeasurable A B c)).aestronglyMeasurable
   have hd : ∀ p, ∫ ω, |φ (p, ω) - m p| ∂Q ≤ √(s p) := fun p => by
     simpa only [m, hφ] using (h1 p).2
-  have hi : Integrable φ (ρ.prod Q) := by
-    refine (integrable_prod_iff hm).2
-      ⟨ae_of_all _ fun p => by simpa only [hφ] using (h1 p).1, ?_⟩
-    refine (hsq.add h2.1.abs).mono'
-      hm.norm.integral_prod_right' (ae_of_all _ fun p => ?_)
-    have hp : Integrable (fun ω => φ (p, ω)) Q := by simpa only [hφ] using (h1 p).1
-    have hp' : Integrable (fun ω => |φ (p, ω) - m p|) Q := (hp.sub (integrable_const _)).abs
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
-    calc ∫ ω, ‖φ (p, ω)‖ ∂Q ≤ ∫ ω, (|φ (p, ω) - m p| + |m p|) ∂Q :=
-          integral_mono hp.norm (hp'.add (integrable_const _))
-            fun ω => by simpa using abs_add_le (φ (p, ω) - m p) (m p)
-      _ = ∫ ω, |φ (p, ω) - m p| ∂Q + |m p| := by
-          rw [integral_add hp' (integrable_const _)]
-          simp
-      _ ≤ √(s p) + |m p| := by gcongr; exact hd p
+  have hi : Integrable φ (ρ.prod Q) := integrable_prod_of_integral_norm_sub_integral_le hm
+    (ae_of_all _ fun p => by simpa only [hφ] using (h1 p).1) hsq (ae_of_all _ hd) h2.1
   refine ⟨hi, (integral_norm_sub_integral_prod_le hi _).trans (add_le_add ?_ ?_)⟩
   · rw [← hsm]
     exact (integral_mono_of_nonneg (ae_of_all _ fun p => integral_nonneg fun _ => abs_nonneg _) hsq

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SaddleEnvelope
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import Mathlib.Analysis.Calculus.Darboux
 public import Mathlib.Analysis.Convex.Deriv
@@ -178,14 +179,8 @@ theorem continuousWithinAt_shcherbinaTirozziHardFunctional_critical {A : Set ℝ
     have hρa : 0 < ρ a := (hq_pos a ha).trans (hqρ a ha)
     -- `G a (x α₀, ·)` is concave
     have hconc : ConcaveOn ℝ (Ioi 0) fun v => G a (x α₀) v := by
-      have hd' := fun v (hv : 0 < v) =>
-        hasDerivAt_shcherbinaTirozziHardFunctional_self a κ h τ hx0.le hv
-      refine AntitoneOn.concaveOn_of_deriv (convex_Ioi 0)
-        (fun v hv => (hd' v hv).continuousAt.continuousWithinAt)
-        (fun v hv => (hd' v (interior_subset hv)).differentiableAt.differentiableWithinAt) ?_
-      rw [interior_Ioi]
-      intro v hv w hw hvw
-      rw [(hd' v hv).deriv, (hd' w hw).deriv]
+      refine AntitoneOn.concaveOn_of_hasDerivAt (convex_Ioi 0) isOpen_Ioi (fun v hv =>
+        hasDerivAt_shcherbinaTirozziHardFunctional_self a κ h τ hx0.le hv) fun v hv w hw hvw => ?_
       exact div_le_div_of_nonneg_right
         ((strictAntiOn_shcherbinaTirozziHardFunctional_self_deriv (x := x α₀) κ h ha0 hτ
           ).antitoneOn hv hw hvw) zero_le_two

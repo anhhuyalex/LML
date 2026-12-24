@@ -138,6 +138,14 @@ theorem pairingSum_def [CommSemiring R] (f : Finset α → R) (s : Finset α) :
     pairingSum f s =
       ∑ P : Pairing s, P.val.blockProduct f := rfl
 
+/-- The pairing sum as a sum over the partitions all of whose blocks have two elements. -/
+theorem pairingSum_eq_sum_filter [CommSemiring R] (f : Finset α → R) (s : Finset α) :
+    pairingSum f s =
+      ∑ P : Finpartition s with ∀ B ∈ P.parts, B.card = 2, P.blockProduct f := by
+  refine (Finset.sum_nbij Subtype.val (fun P _ => by simpa using P.property)
+    Subtype.val_injective.injOn (fun P hP => ?_) fun _ _ => rfl)
+  exact ⟨⟨P, by simpa using hP⟩, Finset.mem_coe.2 (Finset.mem_univ _), rfl⟩
+
 /-- A finite set of odd cardinality has no pairing. -/
 theorem Pairing.isEmpty_of_odd_card {s : Finset α} (hs : Odd s.card) : IsEmpty (Pairing s) :=
   ⟨fun P => (Nat.not_even_iff_odd.2 hs) (Finpartition.isPairing_iff.2 P.property).even_card⟩

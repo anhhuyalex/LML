@@ -23,8 +23,8 @@ The signed three-family sum of Eq. (1.152) weighs the pairs of replicas `ℓ < �
 * the sum over the pairs `{r, pt r}` of an involution on the replicas outside `{x, y}` is
   `(n - 2)/2 · b(0)`.
 
-For `b(c) = β² b_unscaled(c)` these are the three coefficients of the end of the proof of
-Theorem 1.10.1.
+For `b(c) = β² b_unscaled(c)` these are, combined in `sk_count_feedback`, the coefficients of the
+end of the proof of Theorem 1.10.1.
 -/
 
 @[expose] public section
@@ -297,5 +297,45 @@ theorem sk_count_blocks {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → ℝ
   simp only [hpt0, hdg, hblk1, hblk0, mul_zero, add_zero, Finset.sum_const_zero, sub_zero,
     ← Finset.mul_sum, hcol, hrow] at hX ⊢
   linarith [hX]
+
+/-- **The feedback coefficients of Eq. (1.328).** Let `n = 2 k` replicas consist of the leading pair
+`{x, y}` and `k - 1` pairs `{r, pt r}`. Let `t` be the indicator of the replicas outside `{x, y}`
+and `s` the indicator of the pairs `{r, pt r}`, both zero on the two extra replicas. For
+`b(c) = β² b_unscaled(c)`, the signed sum of `b(c) (X + ((t + t') B + s A) Y)` is
+`β² (1 - 4 q + 3 q̂) X + (k - 1) (β² (q̂ - q²) A + 2 β² (2 q + q² - 3 q̂) B) Y`. -/
+theorem sk_count_feedback {n k : ℕ} (hn : n = 2 * k) (hk : 0 < k) {x y : Fin n} (hxy : x ≠ y)
+    (β q qhat : ℝ) (pt : Fin n → Fin n)
+    (hpt : ∀ r, r ≠ x → r ≠ y → pt r ≠ r ∧ pt r ≠ x ∧ pt r ≠ y ∧ pt (pt r) = r)
+    (t : Option (Option (Fin n)) → ℝ)
+    (ht : ∀ r, t (some (some r)) = 1 - (if r = x ∨ r = y then 1 else 0))
+    (ht1 : t (some none) = 0) (ht0 : t none = 0)
+    (s : Option (Option (Fin n)) → Option (Option (Fin n)) → ℝ)
+    (hs : ∀ r r', s (some (some r)) (some (some r')) = if r ≠ x ∧ r ≠ y ∧ r' = pt r then 1 else 0)
+    (hs1 : ∀ r, s (some (some r)) (some none) = 0) (hs0 : s (some none) none = 0)
+    (X Y A B : ℝ) :
+    ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
+      (skCavityBCoef β q qhat (skCavityReplicaPairCoincidences x y j) *
+        (X + ((t (skCavityReplicaPairMap j).1 + t (skCavityReplicaPairMap j).2) * B +
+          s (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 * A) * Y)) =
+      β ^ 2 * (1 - 4 * q + 3 * qhat) * X + ((k - 1 : ℕ) : ℝ) * (β ^ 2 * (qhat - q ^ 2) * A +
+        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qhat) * B) * Y := by
+  let b : ℕ → ℝ := skCavityBCoef β q qhat
+  calc
+    _ = X * (∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
+          (b (skCavityReplicaPairCoincidences x y j) * 1)) +
+        B * Y * (∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
+          (b (skCavityReplicaPairCoincidences x y j) *
+            (t (skCavityReplicaPairMap j).1 + t (skCavityReplicaPairMap j).2))) +
+        A * Y * ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
+          (b (skCavityReplicaPairCoincidences x y j) *
+            s (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2) := by
+      simp only [mul_sum, ← sum_add_distrib]
+      exact sum_congr rfl fun j _ => by ring
+    _ = _ := by
+      rw [sk_count_plain hxy, sk_count_touched hxy b t ht ht1 ht0,
+        sk_count_blocks hxy b pt hpt s hs hs1 hs0, hn, Nat.cast_sub hk]
+      simp only [b, skCavityBCoef_def, skCavityBUnscaled_def]
+      norm_num
+      ring
 
 end SpinGlasses

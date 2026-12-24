@@ -563,22 +563,11 @@ theorem exists_forall_abs_integral_pi_tilted_prod_gaussianReal_sqrt_le {ι : Typ
   refine ⟨fun w => A_m ^ Fintype.card ι * W₀ w ^ (m * Fintype.card ι),
     fun w => by dsimp only [W₀]; positivity, fun n => ?_,
     fun {v} hv0 hv1 {G} hGm {C_G} hCG0 hGb => ⟨?_, fun ω w => ?_⟩⟩
-  · -- both factors are powers of `1 + ∑ |w k|` up to a constant
-    refine ((integrable_const_add_mul_sum_abs_pow_pi_gaussianReal 1 1
-      (n + m * Fintype.card ι)).const_mul (A_m ^ Fintype.card ι *
-        (1 + |u 0| + |D₁| * (s_A + |c_ξ|) + 1 / 2) ^ (m * Fintype.card ι))).mono'
-      (by fun_prop) (ae_of_all _ fun w => ?_)
-    have hs : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-    have hW₀ : W₀ w ≤ (1 + |u 0| + |D₁| * (s_A + |c_ξ|) + 1 / 2) * (1 + ∑ k, |w k|) := by
-      have h1 : 0 ≤ (1 + |u 0| + |D₁| * |c_ξ| + 1 / 2) * ∑ k, |w k| := by positivity
-      have h2 : 0 ≤ |D₁| * s_A := by positivity
-      dsimp only [W₀]
-      linarith only [h1, h2]
-    have h0 : 0 ≤ W₀ w := by dsimp only [W₀]; positivity
-    rw [Real.norm_of_nonneg (by positivity), one_mul, pow_add]
-    refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ h0 hW₀ _) (by positivity)) (by positivity)).trans_eq ?_
-    rw [mul_pow]
+  · -- both factors are powers of affine functions of `∑ |w k|`
+    refine ((integrable_const_add_mul_sum_abs_pow_mul_pow_pi_gaussianReal 1 1
+      (1 + |u 0| + |D₁| * |c_ξ| + 1 / 2) (|D₁| * s_A) n (m * Fintype.card ι)).const_mul
+        (A_m ^ Fintype.card ι)).congr (ae_of_all _ fun w => ?_)
+    dsimp only [W₀]
     ring
   · simp only [tilted_prod_gaussianReal_zero_one]
     exact measurable_integral_pi_tilted (μ := μ.prod (volume : Measure ℝ))

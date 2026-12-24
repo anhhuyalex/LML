@@ -8,7 +8,6 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMixture
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OneJumpSecondMoment
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctionalOfLaw
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.ConstantPathTangent
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MassTransfer
 
 /-!
@@ -22,8 +21,9 @@ moment of the derivative along the recursion of the constant path.
 
 If the mass `e` is moved from `c` to `v`, then the derivative of the functional at `e = 0` is
 `(Cy v - Cy c - ∫ g over [Cz c, Cz v]) / 2`. For a convex terminal function, the functional is at
-least its value at the point mass plus the mean of these derivatives over `v`. The consequences for
-minimizers are in `ReplicaSymmetricOrderParameter.lean`.
+least its value at the point mass plus the mean of these derivatives over `v`. This is a case of the
+tangent at an arbitrary law, `half_integral_parisiPotential_sub_le`. The consequences for minimizers
+are in `ReplicaSymmetricOrderParameter.lean`.
 
 ## Main results
 
@@ -31,7 +31,6 @@ minimizers are in `ReplicaSymmetricOrderParameter.lean`.
   values at laws with one and two atoms.
 * `SpinGlasses.tendsto_parisiFunctionalOfLaw_mix_sub_div`: the derivative in the mass at `v`.
 * `SpinGlasses.abs_parisiFunctionalOfLaw_mix_sub_le`: a bound of the difference quotients.
-* `SpinGlasses.IsStepPath.parisiFunctionalOfLaw_dirac_add_le`: the tangent.
 
 ## References
 
@@ -46,7 +45,7 @@ open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
 
 namespace SpinGlasses
 
-variable {f Cz Cy : ℝ → ℝ} {D D₂ x : ℝ} {k : ℕ} {ζ q : ℕ → ℝ}
+variable {f Cz Cy : ℝ → ℝ} {D D₂ x : ℝ}
 
 /-! ### Laws with one and two atoms -/
 
@@ -173,36 +172,5 @@ theorem abs_parisiFunctionalOfLaw_mix_sub_le (hf : Differentiable ℝ f)
       (by rw [abs_sub_comm])) rfl ?_
     rw [add_comm (ENNReal.ofReal (1 - e) • _), h2, hd]
     linear_combination h3
-
-/-! ### The tangent -/
-
-/-- **The tangent of the functional at a point mass:** for a convex terminal function, the value at
-the law of a step path `q` is at least the value at the point mass at `c` plus the mean of the first
-variations in the directions of the values of `q`. -/
-theorem IsStepPath.parisiFunctionalOfLaw_dirac_add_le (hq : IsStepPath k ζ q) (hq1 : q k ≤ 1)
-    (hf : Differentiable ℝ f) (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hconv : ConvexOn ℝ univ f)
-    (hzm : MonotoneOn Cz (Icc 0 1)) (hz0 : 0 ≤ Cz 0) (hCy : ContinuousOn Cy (Icc 0 1))
-    (c : Icc (0 : ℝ) 1) {μ : Measure (Icc (0 : ℝ) 1)} [IsProbabilityMeasure μ]
-    (hμ : μ.map (↑) = (volume.restrict (Ioo (0 : ℝ) 1)).map (stepPath k ζ q)) :
-    parisiFunctionalOfLaw f Cz Cy (Measure.dirac c) +
-        ∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * ((Cy (q (p + 1)) - Cy c -
-          ∫ s in Cz c..Cz (q (p + 1)), oneJumpSecondMoment f (Cz 1) (Cz c) s) / 2) ≤
-      parisiFunctionalOfLaw f Cz Cy μ := by
-  have hm := hf.continuous.measurable
-  have hO := (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
-  have h1 := (hq.comp_monotoneOn (hzm.mono (Icc_subset_Icc_right hq1)) hz0
-    ).stepPathRecursion_const_sub_le hf hD hf' hD₂ hconv (T := Cz 1) (c := Cz c) (by
-      rw [ite_eq_right (Nat.one_le_iff_ne_zero.1 hq.one_le)]
-      exact hzm ⟨hq.value_nonneg le_rfl, hq1⟩ (right_mem_Icc.2 zero_le_one) hq1)
-    ⟨hz0.trans (hzm (left_mem_Icc.2 zero_le_one) c.property c.property.1),
-      hzm c.property (right_mem_Icc.2 zero_le_one) c.property.2⟩
-  simp only [Nat.succ_ne_zero, ite_false] at h1
-  have h2 := congrArg (· * Cy c) hq.sum_weight_sub
-  simp only [Finset.sum_mul, one_mul] at h2
-  rw [parisiFunctionalOfLaw_dirac hm hO hzm hz0 hCy,
-    hq.parisiFunctionalOfLaw_eq hm hO hzm hz0 hCy hq1 (hμ.trans hq.map_stepPath)]
-  simp only [mul_div_assoc', ← Finset.sum_div, mul_sub, Finset.sum_sub_distrib, h2]
-  linarith
 
 end SpinGlasses

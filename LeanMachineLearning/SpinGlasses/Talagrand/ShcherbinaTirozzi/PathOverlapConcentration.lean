@@ -627,7 +627,7 @@ measure for Lebesgue measure, in the coordinates of a measure-preserving map. -/
 private theorem measurePreserving_tilted_prod_gaussian {α X : Type*} [MeasurableSpace α]
     [MeasurableSpace X] {μ : Measure α} {ν : Measure X}
     (Ψ : X ≃ᵐ α × (Fin M → ℝ)) (hΨ : MeasurePreserving Ψ ν (μ.prod volume))
-    {f : α × (Fin M → ℝ) → ℝ} (hf : Measurable f) {e : X → ℝ}
+    {f : α × (Fin M → ℝ) → ℝ} {e : X → ℝ}
     (he : ∀ x, e x = f (Ψ x) - 1 / 2 * ∑ k, (Ψ x).2 k ^ 2) :
     MeasurePreserving Ψ (ν.tilted e)
       ((μ.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted f) := by
@@ -637,7 +637,7 @@ private theorem measurePreserving_tilted_prod_gaussian {α X : Type*} [Measurabl
     by_contra h
     rw [tilted_of_not_integrable h] at h1
     exact IsProbabilityMeasure.ne_zero (Measure.pi fun _ : Fin M => gaussianReal 0 1) h1
-  rw [map_tilted_measurableEquiv Ψ hΨ, h1, Measure.prod_tilted_right_tilted μ (by fun_prop) hi hf]
+  rw [map_tilted_measurableEquiv Ψ hΨ, h1, Measure.prod_tilted_right_tilted μ (by fun_prop) hi]
   congr 1
   funext p
   simp only [Function.comp_apply, he, MeasurableEquiv.apply_symm_apply, NNReal.coe_one]
@@ -660,7 +660,7 @@ private theorem measurePreserving_path_gibbs {κ h p β γ : ℝ} {u : Fin M →
           (∑ k, u k ((√N)⁻¹ * p * ∑ i, d.1 k i * x.1 i + γ * x.2 k + β * d.2.1 k)) +
             h * ∑ i, d.2.2 i * x.1 i - κ * ‖x.1‖ ^ 2) := by
   have x1 (k : Fin M) := (hud k).continuous
-  refine measurePreserving_tilted_prod_gaussian Ψ hΨ (by fun_prop) fun x => ?_
+  refine measurePreserving_tilted_prod_gaussian Ψ hΨ fun x => ?_
   simp only [hΨA, hΨW, smul_apply, PiLp.smul_apply, smul_eq_mul]
   rw [EuclideanSpace.real_norm_sq_eq (W x)]
   ring

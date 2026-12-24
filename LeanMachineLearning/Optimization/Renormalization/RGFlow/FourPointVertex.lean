@@ -101,15 +101,6 @@ def QuarticCouplingOfLayer (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : Init
     simp only [Function.comp_apply] at h ⊢
     rw [h]
 
-/-- **The `EvenAction` of half-degree two attached to a layer.**
-
-Its precision matrix is the mean metric `G^{(ℓ+1)}` and its quartic coupling is
-`fourPointVertex / n_ℓ`, exactly the pair `(g_{(ℓ+1)}, v_{(ℓ+1)})` identified in
-`eq:second-layer-quadratic-coupling`/`eq:second-layer-quartic-coupling`. -/
-def EvenActionOfLayer (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams) (σ : ℝ → ℝ) :
-    EvenAction A :=
-  EvenAction.ofQuartic (meanMetric ν p σ) (QuarticCouplingOfLayer ν n p σ)
-
 /-- **Second-layer marginal law matches an even action to relative order `1/n_ℓ`: two-point part.**
 
 Provided the mean metric is positive semidefinite, the packaged quartic coupling is nonnegative

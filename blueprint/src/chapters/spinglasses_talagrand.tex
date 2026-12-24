@@ -8162,7 +8162,8 @@ $m^{-(|\kappa|+d)/2}$. Sum finitely many constants before choosing $N$.
 \begin{theorem}[Last-site expansion of a product of overlap factors]
 \label{thm:sg-tal:last-site-step}
 \lean{SpinGlasses.sk_overlap_step_identity, SpinGlasses.sk_nu_sq_le,
-      SpinGlasses.sk_overlap_step_remainder_le, SpinGlasses.sk_overlap_step_expansion}
+      SpinGlasses.sk_overlap_step_remainder_le, SpinGlasses.sk_overlap_step_expansion,
+      SpinGlasses.sk_fresh_prod_step_expansion_uniform}
 \leanok
 \uses{lem:sg-tal:site-mean, lem:sg-tal:correction-absolute-moments}
 \talsource{Eqs.~(1.309)--(1.311) and the bound $\nu(|W|)=O(k+1)$ after them}
@@ -8190,13 +8191,14 @@ As described. In the source, with $k=k'+1$ factors in total, this is the error $
 Eq.~(1.310); the leading factor of the source product has been separated as $\xi$. The
 choice $\xi_s=e_{0,s}-q\sum_x c_{0x}$ identifies the leading factor
 $U_0$ with $m^{-1}\sum_s\xi_s$. For the pair and single factor classes the coefficient
-sum is zero, so $\xi_s=e_{0,s}$; for a global factor, $\xi_s=e_{0,s}-q$.
+sum is zero, so $\xi_s=e_{0,s}$; for a global factor, $\xi_s=e_{0,s}-q$. The form with a selected pair or
+single factor among the fresh-replica factors is \texttt{sk\_fresh\_prod\_step\_expansion\_uniform}.
 \end{proof}
 
 \begin{lemma}[Replacing truncated products by full products]
 \label{lem:sg-tal:product-truncation-comparison}
 \lean{Finset.prod_add_sub_prod_eq_sum_nonempty,
-SpinGlasses.sk_overlap_prod_sub_truncated_le}
+SpinGlasses.sk_overlap_prod_sub_truncated_le, SpinGlasses.sk_overlap_prod_full_sub_truncated_uniform}
 \leanok
 \uses{lem:sg-tal:correction-absolute-moments}
 \talsource{Replacement of $U^-(v)$ by $U(v)$ immediately before Eq.~(1.313)}
@@ -8209,6 +8211,8 @@ such that for $k$ factors and $|W|\le M$,
 \]
 This holds uniformly for $(\beta,h,q)\in\Theta$. The factors are finite linear combinations of centered
 overlaps with distinct labels within each overlap, and $W$ may depend on every spin.
+In particular $|\nu(\prod_jU_j)-\nu(\prod_jU_j^-)|\le C(N+1)^{-(k+1)/2}$, for replicas indexed by any
+finite set.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -8720,7 +8724,7 @@ is introduced. This reorganizes the proof library without changing a source form
 
 \begin{theorem}[Expansion of products of T-sums with live replicas]
 \label{thm:sg-tal:live-T-expansion}
-\lean{SpinGlasses.sk_live_T_family_meas_bound, SpinGlasses.sk_live_T_expansion_exact, SpinGlasses.sk_live_T_expansion_uniform, SpinGlasses.sk_live_T_drop_pair_terms_uniform, SpinGlasses.sk_live_T_square_factor_uniform}
+\lean{SpinGlasses.sk_live_T_family_meas_bound, SpinGlasses.sk_live_T_expansion_exact, SpinGlasses.sk_live_T_expansion_uniform, SpinGlasses.sk_live_T_drop_pair_terms_uniform}
 \leanok
 \uses{thm:sg-tal:prop-1104, lem:sg-tal:finite-tilted-calculus}
 \talsource{Proposition~1.10.5, Eqs.~(1.324) and the discussion after it}
@@ -8729,56 +8733,83 @@ $T$-basis variable with flags $l,s\in\{0,1\}$ and live replica labels $x,y$ (pai
 are set, single if one, global if none). For coefficients $\gamma_{k,m}$ the exact identity
 $\nu(\prod_k\sum_m\gamma_{k,m}T_{k,m})=\sum_{f:K\to M}\prod_k\gamma_{k,f(k)}\,\nu(\prod_kT_{k,f(k)})$
 holds, and each monomial is within $C(N+1)^{-(|K|+1)/2}$ of its Gaussian reference
-(Proposition~1.10.4), with $C$ chosen before $\beta,h,q,N$. Consequently:
-(i) if the pair labels of different factors are pairwise distinct, all pair terms may be
-dropped at the cost of $O(k+1)$; (ii) if moreover a square $T(1,1;u,v)^2$ multiplies the product
-and no other pair label equals $\{u,v\}$, then the product equals $\frac{A^2}{N+1}$ times
-the product with the pair terms dropped, up to $O(k+1)$, where $A^2=\alpha/(1-\beta^2\alpha)$.
+(Proposition~1.10.4), with $C$ chosen before $\beta,h,q,N$. Consequently,
+if the pair labels of different factors are pairwise distinct, all pair terms may be
+dropped at the cost of $O(k+1)$.
 \end{theorem}
 \begin{proof}
 \leanok
 Expand the product by distributivity; the interchange of the disorder integral with the finite
 sum uses the boundedness and measurability in the disorder of the $T$-factors. Apply
 Proposition~\ref{thm:sg-tal:prop-1104} to each monomial. A monomial with a pair factor whose label is
-unique has a class of size one, whose Gaussian moment vanishes; a monomial whose only repeated
-label is $\{u,v\}$, occurring twice, has the second Gaussian moment $A^2/(N+1)$.
+unique has a class of size one, whose Gaussian moment vanishes.
+\end{proof}
+
+\begin{theorem}[Contraction of a pair-only factor with a product of $T$-sums]
+\label{thm:sg-tal:pair-contraction}
+\lean{SpinGlasses.sk_live_T_pair_only_mul_prod_uniform, SpinGlasses.sk_T_pair_contraction_uniform, SpinGlasses.sk_T_pair_recurrence_unordered_uniform, SpinGlasses.sk_T_pair_recurrence_div_uniform}
+\leanok
+\uses{thm:sg-tal:pair-factor-recurrence, lem:sg-tal:uniformly-rs}
+\talsource{Section~1.10, Eq.~(1.313), read as a contraction rule for sums of $T$-variables}
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). Let
+$P=\sum_m\gamma^0_mT(1,1;u_m,v_m)$ with $u_m\ne v_m$, and let
+$S_k=\sum_m\gamma_{k,m}T(l_{k,m},s_{k,m};x_{k,m},y_{k,m})$, $k\in K$, be finitely many sums of
+$T$-basis variables on live replicas, with $x_{k,m}\ne y_{k,m}$ in every pair term. There is $C>0$,
+chosen before $\beta,h,q,N$, such that for $(\beta,h,q)\in\Theta$ and all $N$,
+\[
+ \Big|\nu\Big(P\prod_{k\in K}S_k\Big)-\frac{A^2}{N+1}\sum_{k\in K}w_k\,\nu\Big(\prod_{i\ne k}S_i\Big)\Big|
+ \le\frac{C}{(N+1)^{(|K|+2)/2}},\qquad
+ w_k=\sum_{m_0}\ \sum_{m:\,l_{k,m}=s_{k,m}=1,\ \{x_{k,m},y_{k,m}\}=\{u_{m_0},v_{m_0}\}}\gamma^0_{m_0}\gamma_{k,m},
+\]
+where $A^2=(1-2q+\hat q)/(1-\beta^2(1-2q+\hat q))$. The pair labels are unordered, and they may
+repeat, within a factor and across factors. In particular, if no pair term of a $S_k$ has the label
+$\{u,v\}$, then $\nu\big(T(1,1;u,v)^2\prod_kS_k\big)=\frac{A^2}{N+1}\nu\big(\prod_kS_k\big)
++O((N+1)^{-(|K|+3)/2})$: take $P=T(1,1;u,v)$ and add the factor $T(1,1;u,v)$ to the product.
+\end{theorem}
+\begin{proof}
+\leanok
+A pair variable does not change when its two labels are exchanged. So the recurrence (1.313), divided
+by $1-\beta^2(1-2q+\hat q)$, holds for unordered labels. Apply it with the leading factor $T(1,1;u,v)$
+to a product of $T$-variables. The multiplicity of the class of $\{u,v\}$ counts the factors with
+this label, and all these factors contribute the same moment. This is the claim for monomials.
+In general, expand $P$ and every $S_k$ into monomials and exchange the finite sums.
 \end{proof}
 
 \begin{theorem}[The increment against products of overlap polynomials]
 \label{thm:sg-tal:increment-products}
-\lean{SpinGlasses.sk_live_inc_unmatched_uniform, SpinGlasses.sk_live_inc_matched_uniform, SpinGlasses.sk_live_sp_two_special_uniform, SpinGlasses.sk_live_sp_pair_only_uniform, SpinGlasses.sk_live_sp_drop_pair_uniform, SpinGlasses.sk_live_sp_square_uniform, SpinGlasses.sum_flag_T_factor_eq_overlap, SpinGlasses.sum_sign_overlap_eq_pair_T}
+\lean{SpinGlasses.sk_live_inc_mul_prod_uniform, SpinGlasses.sum_flag_T_factor_eq_overlap, SpinGlasses.sum_sign_overlap_eq_pair_T}
 \leanok
-\uses{thm:sg-tal:live-T-expansion}
+\uses{thm:sg-tal:pair-contraction, thm:sg-tal:live-T-expansion}
 \talsource{Proposition~1.10.5, the proof of (1.319): which terms of the expansion of $\prod U(v)$ can be matched}
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and let $\mathrm{Inc}=\sum_{i_1,i_2}s_{i_1}s_{i_2}(R_{X_{i_1},Y_{i_2}}-q)$ be an increment
-(signs $s_{\pm}=\pm1$) and $U_b=\sum_ic_{b,i}(R_{A_{b,i},B_{b,i}}-q)$ finitely many overlap polynomials
-on live replicas, with $A_{b,i}\ne B_{b,i}$ and $X_{i_1}\ne Y_{i_2}$. (i) If the unordered pair labels of
-the increment, and those of the factors with nonzero coefficient, are pairwise different across
-different factors, then $|\nu(\mathrm{Inc}\prod_bU_b)|\le C(N+1)^{-(|B|+2)/2}$. (ii) If a further
-factor $U_u=\sum_ic^u_i(R_{A^u_i,B^u_i}-q)$ shares exactly one pair label with $\mathrm{Inc}$ (that of
-the term $i=(1,1)$, where $c^u_{(1,1)}=1$ and the labels agree) and all other pair labels are distinct,
-then
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and let
+$\mathrm{Inc}=\sum_{i_1,i_2}s_{i_1}s_{i_2}(R_{X_{i_1},Y_{i_2}}-q)$ be an increment
+(signs $s_{\pm}=\pm1$) and $U_b=\sum_ic_{b,i}(R_{A_{b,i},B_{b,i}}-q)$, $b\in B$, finitely many overlap
+polynomials on live replicas, with $A_{b,i}\ne B_{b,i}$ and $X_{i_1}\ne Y_{i_2}$. Then
 \[
- \nu\Big(\mathrm{Inc}\,U_u\prod_bU_b\Big)=\frac{A^2}{N+1}\,\nu\Big(\prod_bU_b\Big)+O\big((N+1)^{-(|B|+3)/2}\big),
+ \nu\Big(\mathrm{Inc}\prod_bU_b\Big)=\frac{A^2}{N+1}\sum_bw_b\,\nu\Big(\prod_{b'\ne b}U_{b'}\Big)
+ +O\big((N+1)^{-(|B|+2)/2}\big),
  \quad A^2=\frac{1-2q+\hat q}{1-\beta^2(1-2q+\hat q)},
 \]
-with $C$ chosen before $\beta,h,q,N$ (here $\nu$ is the average over live replicas, with the
-Gibbs mean $b$ of the sampled disorder).
+where $w_b$ is the sum of $s_{i_1}s_{i_2}c_{b,i}$ over all $i_1,i_2,i$ with
+$\{A_{b,i},B_{b,i}\}=\{X_{i_1},Y_{i_2}\}$, and the constant is chosen before $\beta,h,q,N$ (here $\nu$ is the
+average over live replicas). In particular: (i) if no pair label of a term of some $U_b$ with nonzero
+coefficient is a pair label of $\mathrm{Inc}$, the average is $O((N+1)^{-(|B|+2)/2})$. (ii) If a further
+factor $U_u=\sum_ic^u_i(R_{A^u_i,B^u_i}-q)$ shares exactly one pair label with $\mathrm{Inc}$ (that of
+the term $i=(1,1)$, where $c^u_{(1,1)}=1$ and the labels agree) and the $U_b$ share none, then
+$\nu(\mathrm{Inc}\,U_u\prod_bU_b)=\frac{A^2}{N+1}\nu(\prod_bU_b)+O((N+1)^{-(|B|+3)/2})$. In (i) and
+(ii) the labels of different factors $U_b$ may coincide.
 \end{theorem}
 \begin{proof}
 \leanok
-By (1.246), $R_{xy}-q=\sum_{l,s}T(l,s;x,y)$ pointwise, and the increment equals its pair form (all single and global
-terms cancel because the signs sum to zero). Expand by Theorem~\ref{thm:sg-tal:live-T-expansion}. In (i)
-the increment is a pair-only factor with a unique label, hence each monomial has an odd class. In (ii)
-write $\mathrm{Inc}=T_1+\mathrm{Inc}'$, $U_u=T_1+Q_u$ with $T_1=T(1,1;X_{(1,1)},Y_{(1,1)})$;
-then $\mathrm{Inc}\,U_u=T_1^2+\mathrm{Inc}'U_u+T_1Q_u$, the last two are $O(k+1)$ by (i)-type counting
-and $T_1^2$ is handled by the squared-factor part of Theorem~\ref{thm:sg-tal:live-T-expansion}, followed by
-dropping the pair terms of the remaining factors.
+By (1.246), $R_{xy}-q=\sum_{l,s}T(l,s;x,y)$ pointwise, and the increment equals its pair form (all
+single and global terms cancel because the signs sum to zero). So $\mathrm{Inc}$ is a pair-only
+factor, and Theorem~\ref{thm:sg-tal:pair-contraction} gives the formula. In (i) all $w_b$ vanish. In
+(ii) only the factor $U_u$ has a nonzero coefficient, which is $1$.
 \end{proof}
 
 \begin{theorem}[The hard step (1.319): evaluation of the term II]
 \label{thm:sg-tal:single-II}
-\lean{SpinGlasses.sk_cavity_single_II_eval_uniform, SpinGlasses.sk_single_Y_conv_all_uniform, SpinGlasses.sk_single_Xfull_unmatched_all_uniform, SpinGlasses.sk_single_Xfull_matched_all_uniform, SpinGlasses.sk_inc_prod_full_trunc_uniform, SpinGlasses.sk_fresh_prod_full_trunc_uniform, SpinGlasses.sk_fresh_prod_erase_symm}
+\lean{SpinGlasses.sk_cavity_single_II_eval_uniform, SpinGlasses.sk_single_Y_conv_all_uniform, SpinGlasses.sk_double_difference_eq_replica_average, SpinGlasses.sk_single_inc_mul_prod_uniform, SpinGlasses.sk_inc_prod_full_trunc_uniform, SpinGlasses.sk_fresh_prod_full_trunc_uniform, SpinGlasses.sk_fresh_prod_erase_symm}
 \leanok
 \uses{thm:sg-tal:increment-products, thm:sg-tal:single-feedback, thm:sg-tal:single-recurrence}
 \talsource{Proposition~1.10.5, Eq.~(1.319)}
@@ -8794,10 +8825,10 @@ chosen before $\beta,h,q,N$, with
 \begin{proof}
 \leanok
 Each summand is converted from the truncated increment and product to the full ones, up to $O(k+1)$,
-by adding the increment as one more factor of the truncated-to-full comparison. A replica $\ell$ that is
-not the last fresh replica of a single factor with the label of $p$ contributes $O(k+1)$, and each
-$\ell=$ last fresh replica of such a factor $u$ contributes $\frac{A^2}{N+1}\nu(\prod_{j\ne p,u}U_j)$
-(Theorem~\ref{thm:sg-tal:increment-products}). The $|\mathrm{cls}|-1$ matched products are equal
+by adding the increment as one more factor of the truncated-to-full comparison. By
+Theorem~\ref{thm:sg-tal:increment-products}, the summand of $\ell$ is then $\frac{A^2}{N+1}$ times the sum of
+$\nu(\prod_{j\ne p,u}U_j)$ over the single factors $u\ne p$ with the label of $p$ whose last fresh
+replica is $\ell$. There is at most one such $u$, and every $u$ occurs for exactly one $\ell$. The $|\mathrm{cls}|-1$ matched products are equal
 by replica symmetry, and are compared with the truncated product once more.
 \end{proof}
 
@@ -8878,7 +8909,7 @@ Proposition~1.10.4 to one squared pair, or to one pair with an odd class size.
 
 \begin{theorem}[The overlap against a product of blocks]
 \label{thm:sg-tal:blocks-classification}
-\lean{SpinGlasses.sk_overlap_blocks_uniform, SpinGlasses.sk_overlap_blocks_untouched_exact, SpinGlasses.sk_overlap_blocks_one_touched_uniform, SpinGlasses.sk_overlap_blocks_same_uniform, SpinGlasses.sk_overlap_blocks_two_touched_uniform}
+\lean{SpinGlasses.sk_overlap_blocks_uniform, SpinGlasses.sk_truncated_overlap_blocks_uniform, SpinGlasses.sk_overlap_blocks_untouched_exact, SpinGlasses.sk_overlap_blocks_one_touched_uniform, SpinGlasses.sk_overlap_blocks_same_uniform, SpinGlasses.sk_overlap_blocks_two_touched_uniform}
 \leanok
 \uses{thm:sg-tal:replica-integrate-out, thm:sg-tal:global-moments}
 \talsource{Section~1.10, the computation of $\nu((R_{\ell\ell'}-q)f)$ after Eq.~(1.328)}
@@ -8888,6 +8919,8 @@ otherwise. Then there is $C>0$, chosen before $\beta,h,q,N$, with
 \[
  \Big|\nu\Big((R_{xy}-q)\prod_{u\in U}(R_{c_ud_u}-q)\Big)-\nu(T^{m+1})-\frac{tB^2+eA^2}{N+1}\,\nu(T^{m-1})\Big|\le\frac{C}{(N+1)^{(m+2)/2}}.
 \]
+The same estimate holds when all overlaps on the left are replaced by
+$R^-_{xy}=\frac1{N+1}\sum_{i\le N}\sigma^x_i\sigma^y_i$, the sum over the first $N$ sites only.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -8896,11 +8929,13 @@ blocks not meeting $\{x,y\}$ become $T$, a partner of $x$ becomes the mean, so t
 $T_x$, $T_y$, $T_{xy}$ in which all mixed terms with a replica entering once vanish exactly.
 The surviving monomials are $T^{m+1}$, $T_x^2T^{m-1}$, $T_y^2T^{m-1}$, $T_{xy}^2T^{m-1}$ and
 $T_{xy}T_xT_yT^{m-2}$, evaluated by Theorem~\ref{thm:sg-tal:global-moments}.
+The products with $R^-$ and with $R$ have the same average up to $C(N+1)^{-(m+2)/2}$, because each of
+the $m+1$ factors changes by at most $1/(N+1)$.
 \end{proof}
 
 \begin{theorem}[The coefficients of Eq.~(1.328)]
 \label{thm:sg-tal:global-counting}
-\lean{SpinGlasses.sk_count_plain, SpinGlasses.sk_count_touched, SpinGlasses.sk_count_blocks,
+\lean{SpinGlasses.sk_count_plain, SpinGlasses.sk_count_touched, SpinGlasses.sk_count_blocks, SpinGlasses.sk_count_feedback,
 SpinGlasses.blockPartner_involutive, SpinGlasses.blockPartner_ne_self}
 \leanok
 \talsource{Section~1.10, the end of the proof of Theorem~1.10.1}
@@ -8909,12 +8944,18 @@ outside $\{x,y\}$, and $b:\mathbb N\to\mathbb R$. Let $W_j$ be the weights $1,-n
 families of pairs in Eq.~(1.152) and $c_j$ the number of coincidences of the pair $j$ with $\{x,y\}$.
 Then $\sum_jW_jb(c_j)=b(2)-4b(1)+3b(0)$; the same sum weighted by the number of members of the pair
 outside $\{x,y\}$ equals $(n-2)(2b(1)-3b(0))$; and weighted by the indicator of $\{r,\mathrm{pt}\,r\}$
-equals $\tfrac{n-2}2\,b(0)$.
+equals $\tfrac{n-2}2\,b(0)$. Let $t_j$ and $s_j$ be these two weights. If $n=2k$ with $k\ge1$ and
+$b(2)=\beta^2(1-q^2)$, $b(1)=\beta^2(q-q^2)$, $b(0)=\beta^2(\hat q-q^2)$, then for all real $X,Y,A,B$,
+\[
+ \sum_jW_jb(c_j)\big(X+(t_jB+s_jA)Y\big)=\beta^2(1-4q+3\hat q)X
+ +(k-1)\big(\beta^2(\hat q-q^2)A+2\beta^2(2q+q^2-3\hat q)B\big)Y .
+\]
 \end{theorem}
 \begin{proof}
 \leanok
 Write $b(c)=b_0+(b_1-b_0)(u_r+u_s)+(b_2-2b_1+b_0)u_ru_s$ with $u$ the indicator of $\{x,y\}$ for a
-pair of distinct replicas, sum the off-diagonal double sum, and use $\sum u=2$, $u^2=u$.
+pair of distinct replicas, sum the off-diagonal double sum, and use $\sum u=2$, $u^2=u$. The last
+formula is the linear combination of the three sums.
 \end{proof}
 
 \begin{theorem}[The recurrence for $\mathbb E\,T^k$, Eqs.~(1.325)--(1.328)]

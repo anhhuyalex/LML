@@ -36,6 +36,18 @@ namespace ProbabilityTheory
 
 universe u w z
 
+private lemma norm_min_negPart_one_le (x : ℝ) : ‖min x⁻ 1‖ ≤ 1 := by
+  rw [Real.norm_eq_abs, abs_of_nonneg (le_min (negPart_nonneg _) zero_le_one)]
+  exact min_le_right _ _
+
+/-- The mean of the negative part of an entry, truncated at `1`, is a continuous function of the law
+of an array. -/
+private lemma exists_continuousMap_eq_neg_integral_min_negPart :
+    ∃ Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ), ∀ Λ, Φ Λ = -∫ R, min (R 0 1)⁻ 1 ∂Λ.toMeasure :=
+  ⟨⟨_, (ProbabilityMeasure.continuous_integral (BoundedContinuousFunction.ofNormedAddCommGroup
+    (fun R : ℕ → ℕ → ℝ => min (R 0 1)⁻ 1) (by fun_prop) 1 fun _ =>
+      norm_min_negPart_one_le _)).neg⟩, fun _ => rfl⟩
+
 /-- **Talagrand's positivity principle for deterministic Hamiltonians.**  See
 `exists_forall_integral_negPart_overlap_le` for the meaning of the terms, and for random
 Hamiltonians. If the statement were false, there would be Hamiltonians with `s → ∞` for which the
@@ -55,9 +67,8 @@ theorem exists_forall_integral_negPart_overlap_le_of_deterministic {δ : ℝ} (h
   have := fun n => Fintype.ofFinite (α n)
   have hP : ∀ n (F : (∀ p, ρ n p → ℝ) → ℝ), ∫ ω : PUnit.{1} × ∀ p, ρ n p → ℝ, F ω.2
       ∂((Measure.dirac PUnit.unit).prod gaussianField[ρ n]) = ∫ ω, F ω ∂gaussianField[ρ n] :=
-    fun n F => by
-      rw [integral_fun_snd (μ := Measure.dirac PUnit.unit) (ν := gaussianField[ρ n]) F]
-      simp
+    fun n F => (integral_fun_snd (μ := Measure.dirac PUnit.unit) (ν := gaussianField[ρ n]) F).trans
+      (by simp)
   let P := fun n => (Measure.dirac PUnit.unit.{1}).prod gaussianField[ρ n]
   let G : ∀ n, (ℕ → ℝ) → (PUnit.{1} × ∀ p, ρ n p → ℝ) → Measure (α n) := fun n y ω =>
     Measure.count.tilted fun a =>
@@ -71,14 +82,7 @@ theorem exists_forall_integral_negPart_overlap_le_of_deterministic {δ : ℝ} (h
     rw [negPart_def]
     exact sup_le (neg_le.1 (abs_le.1 (Matrix.abs_le_one_of_dotProduct_eq (c := fun a => c n a 0)
       (fun a a' => by simp [hc]) (hK n) a a')).1) zero_le_one)
-  -- the mean of the negative part of an entry of the array, as a continuous function of the law
-  let f : BoundedContinuousFunction (ℕ → ℕ → ℝ) ℝ := .ofNormedAddCommGroup
-    (fun R => min (R 0 1)⁻ 1) (by fun_prop) 1 fun R => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (le_min (negPart_nonneg _) zero_le_one)]
-      exact min_le_right _ _
-  let Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ) :=
-    ⟨fun Λ => -∫ R, f R ∂Λ,
-      (ProbabilityMeasure.continuous_integral f).neg⟩
+  obtain ⟨Φ, hΦ⟩ := exists_continuousMap_eq_neg_integral_min_negPart
   let F : ∀ n, (ℕ → ℝ) → ℝ := fun n y =>
     ∫ ω, ∫ σ, (K n (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 => G n y ω) ∂P n
   have key := eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw
@@ -90,20 +94,18 @@ theorem exists_forall_integral_negPart_overlap_le_of_deterministic {δ : ℝ} (h
     (fun _ _ => measurable_const) (fun _ _ => by simp) h
     (tendsto_atTop_mono (fun n => (by linarith [hs n] : (n : ℝ) ≤ s n))
       tendsto_natCast_atTop_atTop) (by simp) hc (.of_forall hK) (G := G) (fun _ _ _ => rfl)
-    (fun Γ hΓ => neg_nonneg.2 (integral_nonpos_of_ae
-      (hΓ.ae_apply_zero_one_mem_Icc.mono fun R hR => by simp [f, negPart_eq_zero.2 hR.1])))
+    (fun Γ hΓ => hΦ Γ ▸ neg_nonneg.2 (integral_nonpos_of_ae
+      (hΓ.ae_apply_zero_one_mem_Icc.mono fun R hR => by simp [negPart_eq_zero.2 hR.1])))
     (.of_forall fun n => ((memLp_top_integral_gibbs_perturbation
       (b := fun q => s n * (1 / 2) ^ (q + 1)) (P₀ := Measure.dirac PUnit.unit.{1})
       (H := fun _ a => 0 + h n a) (fun _ => aemeasurable_const) (fun _ _ => rfl) _ _).integrable
         le_top).neg)
     (fun ε hε => .of_forall fun n y _ Λ hΛ => by
-      have e : ∫ R, f R ∂Λ.toMeasure = F n y :=
+      have e : ∫ R, min (R 0 1)⁻ 1 ∂Λ.toMeasure = F n y :=
         (integral_map_bind_infinitePi (hGm n y) (measurable_of_finite _) hΛ (m := 2)
           (g := fun R => min (R 0 1)⁻ 1) (Measurable.stronglyMeasurable (by fun_prop)) (C := 1)
-          fun σ => by
-            rw [Real.norm_eq_abs, abs_of_nonneg (le_min (negPart_nonneg _) zero_le_one)]
-            exact min_le_right _ _).trans (by simp only [hneg]; rfl)
-      exact (sub_le_self _ hε.le).trans_eq (congrArg Neg.neg e)) hδ
+          fun σ => norm_min_negPart_one_le _).trans (by simp only [hneg]; rfl)
+      exact (sub_le_self _ hε.le).trans_eq ((hΦ Λ).trans (congrArg Neg.neg e))) hδ
   obtain ⟨n, hn⟩ := key.exists
   rw [integral_neg, zero_sub, neg_le_neg_iff] at hn
   refine (hlt n).not_ge (hn.trans_eq' (integral_congr_ae (ae_of_all _ fun y => ?_)))

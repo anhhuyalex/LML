@@ -235,6 +235,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODE
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MultinomialEntropy
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.OneAddPow
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.OneAddRpowRate
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.PowTangent
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosBracket
@@ -681,6 +682,7 @@ public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Basic
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.FinSwap
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Nat
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
+public import LeanMachineLearning.ForMathlib.Order.Iterate
 public import LeanMachineLearning.ForMathlib.Order.MonotoneExtension
 public import LeanMachineLearning.ForMathlib.Order.MonotoneMaximizer
 public import LeanMachineLearning.ForMathlib.Order.MonotoneOnNat
@@ -715,6 +717,7 @@ public import LeanMachineLearning.ForMathlib.Probability.ConditionalMeanIdentifi
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Binomial
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.ChiSquaredMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformCharFun
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AlmostSureLimit
@@ -843,6 +846,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.GaussianTrigonometric
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.HermiteCorrelation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.MomentPairing
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MultivariateGaussianTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.RotationIncrement
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageFDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.AffineAverageLipschitz
@@ -1280,6 +1284,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.SymmetricTruncatedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.UniformTruncatedSumLowerTail
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IntegrableExpOfTail
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LaplaceTransformVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LipschitzConcentrationOverlap
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
@@ -1595,10 +1600,16 @@ public import LeanMachineLearning.Optimization.Renormalization.Cumulant
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.DepthLimits
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctuations
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianApproximation
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Limits
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OptimalRate
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 public import LeanMachineLearning.Optimization.Renormalization.EvenCoupling
 public import LeanMachineLearning.Optimization.Renormalization.Expectation
 public import LeanMachineLearning.Optimization.Renormalization.FiniteConvolution

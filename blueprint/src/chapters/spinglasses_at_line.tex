@@ -819,13 +819,12 @@ Fix the numbers $h_i$ and a discrete order parameter. Interpolate between $H$ an
         SpinGlasses.parisiFunctionalOfLaw_two_values,
         SpinGlasses.tendsto_parisiFunctionalOfLaw_mix_sub_div,
         SpinGlasses.abs_parisiFunctionalOfLaw_mix_sub_le,
-        SpinGlasses.IsStepPath.parisiFunctionalOfLaw_dirac_add_le,
         SpinGlasses.exists_forall_abs_parisiFunctionalOfLaw_le,
         SpinGlasses.integrable_parisiFunctionalOfLaw_left,
         SpinGlasses.continuous_integral_parisiFunctionalOfLaw,
         SpinGlasses.tendsto_integral_parisiFunctionalOfLaw_mix_sub_div}
   \leanok
-  \uses{def:sg:parisi-functional-law, thm:sg:parisi-extension, lem:pp:constant-tangent, lem:pp:mass-transfer}
+  \uses{def:sg:parisi-functional-law, thm:sg:parisi-extension, lem:pp:mass-transfer}
 \litsource{Jagannath and Tobasco, arXiv:1504.02731, Lemma~3.2 with Example~3.4, for every law $\mu$ and $f(x)=\log\cosh x$. For general $f_\theta$ and a random $\theta$ no source was found. Compare Talagrand, Volume~II, (13.39) and (13.41)}
 Let $f_\theta$ be terminal functions with $|f_\theta'|\le D$ and $|f_\theta''|\le D_2$ that depend measurably on $\theta$, let $\theta$ have the law $\nu$, and let $\int|f_\theta(0)|\,d\nu<\infty$. Let $\xi'$ be nondecreasing on $[0,1]$ with $\xi'(0)\ge0$ and let $\eta$ be continuous. For $c\in[0,1]$ let $g_\theta(t)$ be the second moment of the derivative at the time $t$ along the recursion of the constant path $\xi'(c)$.
 For $v\in[0,1]$ the derivative of $e\mapsto\int\mathscr P^{f_\theta}((1-e)\delta_c+e\delta_v)\,d\nu$ at $e=0$ from the right is

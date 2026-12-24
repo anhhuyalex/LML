@@ -24,6 +24,8 @@ difference of the free energy, up to the fluctuations of the free energy and `lo
 
 ## Main declarations
 
+* `ProbabilityTheory.HasGaussianLaw.add_mul_sqrt_mul_prod`: the field `X + x √n g`, for independent
+  centered Gaussian fields `X` and `g`.
 * `ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted`: Theorem 3.8 for a general
   energy.
 * `ProbabilityTheory.tendsto_div_sqrt_integral_integral_abs_sub_gaussian`: Theorem 3.8 for a
@@ -40,6 +42,27 @@ difference of the free energy, up to the fluctuations of the free energy and `lo
 open Filter Topology MeasureTheory Finset
 
 namespace ProbabilityTheory
+
+/-- **A centered Gaussian field plus a scaled independent centered Gaussian field.** For `n ≥ 0`
+the field `X + x √n g` is a centered Gaussian field, and its covariance is the covariance of `X`
+plus `x² n` times the covariance of `g`. -/
+theorem HasGaussianLaw.add_mul_sqrt_mul_prod {Ω₁ Ω₂ α : Type*} {m₁ : MeasurableSpace Ω₁}
+    {m₂ : MeasurableSpace Ω₂} {μ : Measure Ω₁} {ν : Measure Ω₂} [Finite α] {X : α → Ω₁ → ℝ}
+    {g : α → Ω₂ → ℝ} (hX : HasGaussianLaw (fun ω a => X a ω) μ)
+    (hg : HasGaussianLaw (fun ω a => g a ω) ν) (hX0 : ∀ a, ∫ ω, X a ω ∂μ = 0)
+    (hg0 : ∀ a, ∫ ω, g a ω ∂ν = 0) (x : ℝ) {n : ℝ} (hn : 0 ≤ n) :
+    HasGaussianLaw (fun (ω : Ω₁ × Ω₂) a => X a ω.1 + x * (√n * g a ω.2)) (μ.prod ν) ∧
+    (∀ a, ∫ ω : Ω₁ × Ω₂, (X a ω.1 + x * (√n * g a ω.2)) ∂μ.prod ν = 0) ∧
+    ∀ a b, ∫ ω : Ω₁ × Ω₂, (X a ω.1 + x * (√n * g a ω.2)) * (X b ω.1 + x * (√n * g b ω.2))
+        ∂μ.prod ν =
+      ∫ ω, X a ω * X b ω ∂μ + x ^ 2 * n * ∫ ω, g a ω * g b ω ∂ν := by
+  obtain ⟨h1, h2, h3⟩ := hX.add_prod_of_centered ((hg.mul fun _ => √n).mul fun _ => x) hX0
+    (fun a => by simp only [integral_const_mul, hg0, mul_zero]) (κ := α) id id
+  refine ⟨h1, h2, fun a b => (h3 a b).trans ?_⟩
+  rw [← integral_const_mul]
+  refine congrArg _ (integral_congr_ae (ae_of_all _ fun ω => ?_))
+  simp only [id]
+  linear_combination (x ^ 2 * g a ω * g b ω) * Real.mul_self_sqrt hn
 
 section
 
@@ -165,6 +188,29 @@ variable {ι : Type*} {l : Filter ι} {α : ι → Type*} [∀ i, Fintype (α i)
   {D C : ∀ i, Matrix (α i) (α i) ℝ} {n : ι → ℝ} {κ t : ℝ} {p : ℝ → ℝ}
   {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)} {H : ∀ i, Ω i → α i → ℝ}
 
+/-- The mean free energy of the centered Gaussian field with the covariance `D + x² n C` is the mean
+free energy of `X + x √n g`, where `X` and `g` are independent and have the covariances `D` and
+`C`. -/
+private lemma integral_log_sum_exp_multivariateGaussian_add_smul {α : Type*} [Fintype α]
+    [DecidableEq α] [Nonempty α] {D C : Matrix α α ℝ} (hD : D.PosSemidef) (hC : C.PosSemidef)
+    (x : ℝ) {n : ℝ} (hn : 0 ≤ n) :
+    ∫ ω, Real.log (∑ a, Real.exp (ω a)) ∂multivariateGaussian 0 (D + (x ^ 2 * n) • C) =
+      ∫ ω, Real.log (∑ a, Real.exp (ω.1 a + x * (√n * ω.2 a)))
+        ∂(multivariateGaussian 0 D).prod (multivariateGaussian 0 C) := by
+  obtain ⟨h1, h2, h3⟩ := (hasGaussianLaw_ofLp_multivariateGaussian D).add_mul_sqrt_mul_prod
+    (hasGaussianLaw_ofLp_multivariateGaussian C)
+    (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+    (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) x hn
+  have h := abs_integral_log_sum_exp_sub_le_of_covariance (δ := 0)
+    (X := fun a (ω : EuclideanSpace ℝ α) => ω a)
+    (hasGaussianLaw_ofLp_multivariateGaussian (D + (x ^ 2 * n) • C)) h1
+    (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) h2 (fun a b => by
+      rw [h3, integral_mul_eval_multivariateGaussian (hD.add (hC.smul (by positivity))),
+        integral_mul_eval_multivariateGaussian hD, integral_mul_eval_multivariateGaussian hC,
+        Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, sub_self, abs_zero]) fun _ => 0
+  simp only [add_zero] at h
+  exact (sub_eq_zero.1 (abs_nonpos_iff.1 h)).symm
+
 /-- **The Ghirlanda–Guerra identities at a point of differentiability of the limiting free energy**
 (Panchenko, Corollary 3.2). Consider centered Gaussian fields on finite sets with the covariances
 `D i + x² n i C i`, where `C i` has the diagonal `1`, the diagonal of `D i` is at most `κ n i`, and
@@ -192,29 +238,6 @@ theorem tendsto_gibbs_replica_defect_of_differentiableAt (hD : ∀ i, (D i).PosS
   have hG : ∀ i (S : Matrix (α i) (α i) ℝ), HasGaussianLaw
       (fun (x : EuclideanSpace ℝ (α i)) a => x a) (multivariateGaussian 0 S) := fun i =>
     hasGaussianLaw_ofLp_multivariateGaussian
-  -- the field with the covariance `D i + x² n i C i` as a sum of independent fields
-  have hsum : ∀ x, ∀ i, 0 < n i →
-      HasGaussianLaw (fun (ω : EuclideanSpace ℝ (α i) × EuclideanSpace ℝ (α i)) a =>
-        ω.1 a + x * (√(n i) * ω.2 a))
-          ((multivariateGaussian 0 (D i)).prod (multivariateGaussian 0 (C i))) ∧
-      (∀ a, ∫ ω, (ω.1 a + x * (√(n i) * ω.2 a))
-        ∂(multivariateGaussian 0 (D i)).prod (multivariateGaussian 0 (C i)) = 0) ∧
-      ∀ a b, ∫ ω, (ω.1 a + x * (√(n i) * ω.2 a)) * (ω.1 b + x * (√(n i) * ω.2 b))
-        ∂(multivariateGaussian 0 (D i)).prod (multivariateGaussian 0 (C i)) =
-          D i a b + x ^ 2 * n i * C i a b := fun x i hi => by
-    obtain ⟨h1, h2, h3⟩ := (hG i (D i)).add_prod_of_centered (((hG i (C i)).mul fun _ =>
-      √(n i)).mul fun _ => x) (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
-        (fun a => by
-        simp only [integral_const_mul, TauCeti.Probability.integral_eval_multivariateGaussian,
-          PiLp.zero_apply, mul_zero])
-          (κ := α i) id id
-    refine ⟨h1, h2, fun a b => (h3 a b).trans ?_⟩
-    simp only [id]
-    rw [integral_mul_eval_multivariateGaussian (hD i),
-      ← integral_mul_eval_multivariateGaussian (hC i), ← integral_const_mul]
-    congr 1
-    refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    linear_combination (x ^ 2 * ω a * ω b) * Real.mul_self_sqrt hi.le
   have key := tendsto_div_sqrt_integral_integral_abs_sub_gaussian (l := l) (n := n) (κ := κ)
     (P₀ := fun i => multivariateGaussian 0 (D i)) (P := fun i => multivariateGaussian 0 (C i))
     (X := fun i ω a => ω a) (g := fun i a ω => ω a) (p := p) (t := t) (.of_forall fun i => hG i _)
@@ -231,7 +254,11 @@ theorem tendsto_gibbs_replica_defect_of_differentiableAt (hD : ∀ i, (D i).PosS
     rw [zero_div] at hlim
     refine squeeze_zero' (.of_forall fun i => abs_nonneg _) ?_ hlim
     filter_upwards [hn.eventually_gt_atTop 0, hC1, hH, hH0, hHc] with i hi hC1 hH hH0 hHc
-    obtain ⟨h1, h2, h3⟩ := hsum t i hi
+    obtain ⟨h1, h2, h3⟩ := (hG i (D i)).add_mul_sqrt_mul_prod (hG i (C i))
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _)
+      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) t hi.le
+    simp only [integral_mul_eval_multivariateGaussian (hD i),
+      integral_mul_eval_multivariateGaussian (hC i)] at h3
     have hs := Real.sqrt_pos.2 hi
     have hdef := abs_gibbs_replica_defect_le (P₀ := multivariateGaussian 0 (D i))
       (P := multivariateGaussian 0 (C i)) (X := fun ω a => ω a) (g := fun a ω => ω a) (C := C i)
@@ -253,14 +280,6 @@ theorem tendsto_gibbs_replica_defect_of_differentiableAt (hD : ∀ i, (D i).PosS
     exact hdef
   · refine (hp x).congr' ?_
     filter_upwards [hn.eventually_gt_atTop 0] with i hi
-    obtain ⟨h1, h2, h3⟩ := hsum x i hi
-    have hpsd : (D i + (x ^ 2 * n i) • C i).PosSemidef := (hD i).add ((hC i).smul (by positivity))
-    have h := abs_integral_log_sum_exp_sub_le_of_covariance (δ := 0)
-      (X := fun a (ω : EuclideanSpace ℝ (α i)) => ω a) (hG i (D i + (x ^ 2 * n i) • C i)) h1
-      (TauCeti.Probability.integral_eval_multivariateGaussian 0 _) h2 (fun a b => by
-        rw [h3, integral_mul_eval_multivariateGaussian hpsd, Matrix.add_apply, Matrix.smul_apply,
-          smul_eq_mul, sub_self, abs_zero]) fun _ => 0
-    simp only [add_zero] at h
-    rw [sub_eq_zero.1 (abs_nonpos_iff.1 h)]
+    rw [integral_log_sum_exp_multivariateGaussian_add_smul (hD i) (hC i) x hi.le]
 
 end SpinGlasses

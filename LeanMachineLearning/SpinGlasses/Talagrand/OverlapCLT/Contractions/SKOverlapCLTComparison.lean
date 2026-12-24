@@ -86,4 +86,50 @@ theorem sk_overlap_prod_sub_truncated_le
       sk_replica_avg_finset_sum N n β h ν hν _ _ _
     _ ≤ _ := hC β h q hx N n a b hab ν hν Um e hUm he W hW
 
+/-- **Full and truncated products of overlap polynomials have the same average up to `O(k+1)`.**
+Let `Uf j` be a combination of the centred overlaps `R(a j i, b j i) - q` over all `N + 1` sites and
+`Um j` the same combination over the first `N` sites. The averages of the two products over the
+replicas indexed by any finite type `Q` differ by at most `C/(N+1)^((k+1)/2)`, where `k` is the
+number of factors and `C` depends on the coefficients only. -/
+theorem sk_overlap_prod_full_sub_truncated_uniform
+    {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) {κ : Type*} [Fintype κ]
+    {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+      ∀ (N : ℕ) (Q : Type*) [Fintype Q] (a b : ∀ j, ι j → Q),
+      (∀ j i, a j i ≠ b j i) →
+      ∀ (E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ), E = skEnergy% N β h →
+      ∀ (Uf Um : κ → (Q → Fin (N + 1) → ℤˣ) → ℝ),
+      (∀ j σ, Uf j σ = ∑ i, c j i * ((N + 1 : ℝ)⁻¹ *
+        ∑ v, (σ (a j i) v : ℝ) * (σ (b j i) v : ℝ) - q)) →
+      (∀ j σ, Um j σ = ∑ i, c j i * ((N + 1 : ℝ)⁻¹ *
+        ∑ v : Fin N, (σ (a j i) v.castSucc : ℝ) * (σ (b j i) v.castSucc : ℝ) - q)) →
+      |(∫ g, ∫ σ, ∏ j, Uf j σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E g))
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
+        ∫ g, ∫ σ, ∏ j, Um j σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E g))
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
+        C / ((N : ℝ) + 1) ^ (((Fintype.card κ + 1 : ℕ) : ℝ) / 2) := by
+  obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_sub_truncated_le hΘ c 1
+  refine ⟨C, hC0, fun β h q hx N Q _ a b hab E hE Uf Um hUf hUm => ?_⟩
+  subst hE
+  let e : Q ≃ Fin (Fintype.card Q) := Fintype.equivFin Q
+  let ν : ((Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun H =>
+    ∫ g, ∫ σ, H σ ∂(Measure.pi fun _ => Measure.count.tilted ((skEnergy% N β h) g))
+      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+  have hν : ∀ H : (Q → Fin (N + 1) → ℤˣ) → ℝ,
+      (∫ g, ∫ σ, H σ ∂(Measure.pi fun _ : Q => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) =
+      ν fun σ => H fun r => σ (e r) := fun H =>
+    integral_congr_ae (ae_of_all _ fun g => integral_pi_comp_equiv e H)
+  obtain ⟨hadd, hsmul, hmono, -⟩ := sk_replica_avg_calculus N _ β h ν fun _ => rfl
+  let Λ : ((Fin (Fintype.card Q) → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ := ⟨⟨ν, hadd⟩, hsmul⟩
+  have hmain := hC β h q hx N _ (fun j i => e (a j i)) (fun j i => e (b j i))
+    (fun j i => e.injective.ne (hab j i)) ν (fun _ => rfl) (fun j σ => Uf j fun r => σ (e r))
+    (fun j σ => Um j fun r => σ (e r)) _ (fun j σ => hUf j _) (fun j σ => hUm j _)
+    (fun _ _ => rfl) (fun _ => 1) (fun _ => by simp)
+  rw [hν, hν]
+  change |Λ _ - Λ _| ≤ _
+  rw [← map_sub]
+  refine (Λ.abs_apply_le_apply_abs hmono _).trans ?_
+  simpa only [one_mul, Pi.sub_apply, Λ, LinearMap.coe_mk, AddHom.coe_mk] using hmain
+
 end SpinGlasses

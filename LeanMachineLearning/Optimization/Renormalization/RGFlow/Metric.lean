@@ -64,30 +64,16 @@ Source: `eq:mean-metric-any-layer`. -/
 def meanMetric (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) (σ : ℝ → ℝ) : Matrix A A ℝ :=
   fun a a' => ∫ z, stochasticMetric p σ z a a' ∂ν
 
-/-- The metric fluctuation `ΔG^{(ℓ+1)}` at one realization `z`: the stochastic metric minus its
-mean.
-
-Source: `eq:metric-fluctuation-general-layer`. -/
-def metricFluctuation (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) (σ : ℝ → ℝ)
-    (z : A → ι → ℝ) : Matrix A A ℝ :=
-  stochasticMetric p σ z - meanMetric ν p σ
-
 omit [Fintype A] [DecidableEq A] in
-@[simp] theorem metricFluctuation_apply (ν : Measure (A → ι → ℝ)) (p : InitHyperparams)
-    (σ : ℝ → ℝ) (z : A → ι → ℝ) (a a' : A) :
-    metricFluctuation ν p σ z a a' = stochasticMetric p σ z a a' - meanMetric ν p σ a a' := rfl
-
-omit [Fintype A] [DecidableEq A] in
-/-- The metric fluctuation is centered: its `ν`-expectation vanishes entrywise.
+/-- The metric fluctuation `ΔG^{(ℓ+1)}`, the stochastic metric minus its mean
+(`eq:metric-fluctuation-general-layer`), is centered: its `ν`-expectation vanishes entrywise.
 
 Source: the sentence immediately following `eq:metric-fluctuation-general-layer`. -/
 theorem integral_metricFluctuation_eq_zero (ν : Measure (A → ι → ℝ)) [IsProbabilityMeasure ν]
-    (p : InitHyperparams) (σ : ℝ → ℝ) (a a' : A)
-    (hint : Integrable (fun z => stochasticMetric p σ z a a') ν) :
-    ∫ z, metricFluctuation ν p σ z a a' ∂ν = 0 := by
-  simp only [metricFluctuation_apply]
-  rw [integral_sub hint (integrable_const _), integral_const]
-  simp [meanMetric]
+    (p : InitHyperparams) (σ : ℝ → ℝ) (a a' : A) :
+    ∫ z, (stochasticMetric p σ z a a' - meanMetric ν p σ a a') ∂ν = 0 := by
+  simpa only [average_eq_integral, meanMetric] using
+    integral_sub_average ν fun z => stochasticMetric p σ z a a'
 
 /-- **Conditional law of an arbitrary layer given the previous one.**
 

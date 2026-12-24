@@ -15,8 +15,11 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.TangentGap
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ShiftedGaussian
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProdRight
 
 /-!
 # Marginals and variances of log-concave densities
@@ -130,66 +133,21 @@ theorem mul_integral_sub_sq_mul_exp_le {c x₀ : ℝ} (hc : 0 < c) {w w' : ℝ �
         c * ∫ x, (x - x₀) ^ 2 * Real.exp (w x) ≤ ∫ x, Real.exp (w x) := by
   have hwc : Continuous w := continuous_iff_continuousAt.2 fun x => (hw x).continuousAt
   -- Gaussian decay
-  have hdecay : ∀ x, w x ≤ w x₀ - c / 2 * (x - x₀) ^ 2 := by
-    set φ : ℝ → ℝ := fun x => w x + c / 2 * (x - x₀) ^ 2 with hφ
-    have hφd : ∀ x, HasDerivAt φ (w' x + c * (x - x₀)) x := fun x => by
-      have h1 : HasDerivAt (fun x => c / 2 * (x - x₀) ^ 2) (c * (x - x₀)) x := by
-        have := (((hasDerivAt_id x).sub_const x₀).pow 2).const_mul (c / 2)
-        refine this.congr_deriv ?_
-        simp only [id_eq]
-        ring
-      exact (hw x).add h1
-    have hφc : Continuous φ := continuous_iff_continuousAt.2 fun x => (hφd x).continuousAt
-    have hsign : ∀ x, (w' x + c * (x - x₀)) * (x - x₀) ≤ 0 := fun x => by
-      have := h x
-      nlinarith
-    intro x
-    suffices φ x ≤ φ x₀ by
-      simp only [hφ, sub_self] at this
-      linarith
-    rcases le_total x₀ x with hx | hx
-    · refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici x₀) hφc.continuousOn
-        (fun y _ => (hφd y).hasDerivWithinAt) (fun y hy => ?_) self_mem_Ici hx hx
-      rw [interior_Ici] at hy
-      have hy' : 0 < y - x₀ := sub_pos.2 hy
-      exact nonpos_of_mul_nonpos_left (hsign y) hy'
-    · refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iic x₀) hφc.continuousOn
-        (fun y _ => (hφd y).hasDerivWithinAt) (fun y hy => ?_) hx self_mem_Iic hx
-      rw [interior_Iic] at hy
-      have hy' : y - x₀ < 0 := sub_neg.2 hy
-      have := hsign y
-      nlinarith
-  have hgauss : ∀ b : ℝ, 0 < b → Integrable fun x : ℝ => Real.exp (-b * (x - x₀) ^ 2) :=
-    fun b hb => (integrable_exp_neg_mul_sq hb).comp_sub_right x₀
-  have hexp : Integrable fun x => Real.exp (w x) := by
-    refine Integrable.mono' ((hgauss (c / 2) (half_pos hc)).const_mul (Real.exp (w x₀)))
-      (Real.continuous_exp.comp hwc).aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add, Real.exp_le_exp]
-    linarith [hdecay x]
-  have hsq : Integrable fun x => (x - x₀) ^ 2 * Real.exp (w x) := by
-    refine Integrable.mono' ((hgauss (c / 4) (by positivity)).const_mul
-      (Real.exp (w x₀) * (4 / c)))
-      (((continuous_id.sub continuous_const).pow 2).mul
-        (Real.continuous_exp.comp hwc)).aestronglyMeasurable (ae_of_all _ fun x => ?_)
-    rw [Real.norm_of_nonneg (mul_nonneg (sq_nonneg _) (Real.exp_pos _).le)]
-    have h1 : (x - x₀) ^ 2 ≤ 4 / c * Real.exp (c / 4 * (x - x₀) ^ 2) := by
-      have := Real.add_one_le_exp (c / 4 * (x - x₀) ^ 2)
-      rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-      nlinarith
-    have h2 : Real.exp (w x) ≤ Real.exp (w x₀) * Real.exp (-(c / 2) * (x - x₀) ^ 2) := by
-      rw [← Real.exp_add, Real.exp_le_exp]
-      linarith [hdecay x]
-    refine (mul_le_mul h1 h2 (Real.exp_pos _).le (by positivity)).trans_eq ?_
-    rw [show Real.exp (-(c / 4) * (x - x₀) ^ 2) = Real.exp (c / 4 * (x - x₀) ^ 2) *
-      Real.exp (-(c / 2) * (x - x₀) ^ 2) by rw [← Real.exp_add]; congr 1; ring]
-    ring
+  have hdecay : ∀ x, w x ≤ w x₀ - c / 2 * (x - x₀) ^ 2 := fun x => by
+    have h1 := apply_le_apply_of_forall_deriv_mul_sub_nonpos (x₀ := x₀)
+      (f := fun x => w x + c / 2 * (x - x₀) ^ 2) (f' := fun x => w' x + c * (x - x₀)) (fun x =>
+        (hw x).add <| ((((hasDerivAt_id x).sub_const x₀).pow 2).const_mul (c / 2)).congr_deriv (by
+          simp only [id_eq]; ring)) (fun x => by linear_combination h x) x
+    simp only [sub_self] at h1
+    linarith
+  have hmom := integrable_sub_pow_mul_exp_of_le_sub_mul_sq hwc.measurable.aemeasurable
+    (half_pos hc) hdecay
+  have hexp : Integrable fun x => Real.exp (w x) := by simpa using hmom 0
+  have hsq := hmom 2
   refine ⟨hexp, hsq, ?_⟩
   -- the primitive of the defect, minus the boundary term, is monotone
   set f : ℝ → ℝ := fun x => Real.exp (w x) - c * ((x - x₀) ^ 2 * Real.exp (w x)) with hf
-  have hfc : Continuous f := by
-    have := Real.continuous_exp.comp hwc
-    exact this.sub ((((continuous_id.sub continuous_const).pow 2).mul this).const_mul c)
-  have hfi : Integrable f := hexp.sub (hsq.const_mul c)
+  have hfc : Continuous f := by fun_prop
   set Φ : ℝ → ℝ := fun x => (∫ t in x₀..x, f t) - (x - x₀) * Real.exp (w x) with hΦ
   have hΦd : ∀ x, HasDerivAt Φ ((-w' x * (x - x₀) - c * (x - x₀) ^ 2) * Real.exp (w x)) x :=
     fun x => by
@@ -214,7 +172,8 @@ theorem mul_integral_sub_sq_mul_exp_le {c x₀ : ℝ} (hc : 0 < c) {w w' : ℝ �
       (hfc.intervalIntegrable x₀ b), intervalIntegral.integral_symm x₀ a]
     linarith
   have hlim : Tendsto (fun R : ℝ => ∫ t in (-R)..R, f t) atTop (𝓝 (∫ t, f t)) :=
-    intervalIntegral_tendsto_integral hfi tendsto_neg_atTop_atBot tendsto_id
+    intervalIntegral_tendsto_integral (hexp.sub (hsq.const_mul c)) tendsto_neg_atTop_atBot
+      tendsto_id
   have h0 : 0 ≤ ∫ t, f t := by
     refine ge_of_tendsto hlim ?_
     filter_upwards [eventually_ge_atTop (|x₀|)] with R hR
@@ -241,12 +200,8 @@ theorem exists_integral_sub_sq_mul_exp_concave_sub_mul_sq_le {v v' : ℝ → ℝ
     simp only [id_eq]
     push_cast
     ring
-  have hanti : Antitone v' := fun x y hxy => by
-    have h := hv.antitoneOn_deriv (fun z _ => (hvd z).differentiableAt) (mem_univ x)
-      (mem_univ y) hxy
-    rwa [(hvd x).deriv, (hvd y).deriv] at h
-  have htan (x : ℝ) : v x ≤ v 0 + v' 0 * x := by
-    simpa using hv.le_add_mul_sub_of_hasDerivAt (mem_univ 0) (hvd 0) (mem_univ x)
+  have htan (x y : ℝ) : v y ≤ v x + v' x * (y - x) :=
+    hv.le_add_mul_sub_of_hasDerivAt (mem_univ x) (hvd x) (mem_univ y)
   have hfar : ∀ x, |v' 0 + d| / κ ≤ |x| → w x ≤ w 0 := fun x hx => by
     have h1 : |v' 0 + d| ≤ κ * |x| := by
       rw [div_le_iff₀ hκ] at hx
@@ -255,7 +210,8 @@ theorem exists_integral_sub_sq_mul_exp_concave_sub_mul_sq_le {v v' : ℝ → ℝ
       calc (v' 0 + d) * x ≤ |v' 0 + d| * |x| := (le_abs_self _).trans_eq (abs_mul _ _)
         _ ≤ κ * |x| * |x| := mul_le_mul_of_nonneg_right h1 (abs_nonneg _)
         _ = κ * x ^ 2 := by rw [mul_assoc, ← sq, sq_abs]
-    have h3 := htan x
+    have h3 := htan 0 x
+    rw [sub_zero] at h3
     simp only [hw]
     linarith
   obtain ⟨x₀, hx₀⟩ : ∃ x₀, ∀ y, w y ≤ w x₀ := by
@@ -265,15 +221,7 @@ theorem exists_integral_sub_sq_mul_exp_concave_sub_mul_sq_le {v v' : ℝ → ℝ
   have hmax : IsLocalMax w x₀ := Filter.Eventually.of_forall hx₀
   have hcrit : v' x₀ - 2 * κ * x₀ + d = 0 := hmax.hasDerivAt_eq_zero (hwd x₀)
   have hkey : ∀ x, 2 * κ * (x - x₀) ^ 2 ≤ -(v' x - 2 * κ * x + d) * (x - x₀) := fun x => by
-    have h1 : (v' x - v' x₀) * (x - x₀) ≤ 0 := by
-      rcases le_total x x₀ with h | h
-      · exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 (hanti h)) (sub_nonpos.2 h)
-      · exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (hanti h)) (sub_nonneg.2 h)
-    have e : -(v' x - 2 * κ * x + d) * (x - x₀) =
-        2 * κ * (x - x₀) ^ 2 - (v' x - v' x₀) * (x - x₀) := by
-      rw [show v' x₀ = 2 * κ * x₀ - d by linarith]
-      ring
-    linarith
+    linear_combination htan x x₀ + htan x₀ x + (x - x₀) * hcrit
   have h2κ : 0 < 2 * κ := by linarith
   -- the inequality at the origin locates the mode
   have hx0 : |x₀| ≤ |v' 0 + d| / (2 * κ) := by
@@ -354,63 +302,36 @@ theorem hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed {A ι : Type*} [Mea
   have hV : AEMeasurable V μ := by
     simpa only [Real.log_exp] using hVi.aemeasurable.log
   have hum : ∀ k, Measurable (u k) := fun k => (hu k).continuous.measurable
-  have hD0 : 0 ≤ |D| := abs_nonneg D
-  have hD' : ∀ k x, |deriv (u k) x| ≤ |D| := fun k x => (hD k x).trans (le_abs_self D)
-  set E : ℝ → A → ℝ := fun x ρ => (∑ k, u k (a k ρ + c k * x)) + V ρ with hE
-  set E' : ℝ → A → ℝ := fun x ρ => ∑ k, c k * deriv (u k) (a k ρ + c k * x) with hE'
-  have hEm : ∀ x, AEMeasurable (E x) μ := fun x =>
+  have hum' : ∀ k x, Measurable fun ρ => deriv (u k) (a k ρ + c k * x) := fun k x =>
+    (measurable_deriv (u k)).comp ((ha k).add_const _)
+  have hEm : ∀ x, AEMeasurable (fun ρ => (∑ k, u k (a k ρ + c k * x)) + V ρ) μ := fun x =>
     (Finset.measurable_sum _ fun k _ => (hum k).comp ((ha k).add_const _)).aemeasurable.add hV
-  have hE'm : ∀ x, Measurable (E' x) := fun x =>
-    Finset.measurable_sum _ fun k _ =>
-      ((measurable_deriv (u k)).comp ((ha k).add_const _)).const_mul _
-  have hle : ∀ x ρ, Real.exp (E x ρ) ≤ Real.exp (V ρ) := fun x ρ =>
+  have hle : ∀ x ρ, Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ) ≤ Real.exp (V ρ) := fun x ρ =>
     Real.exp_le_exp.2 (add_le_of_nonpos_left (Finset.sum_nonpos fun k _ => hu0 k _))
-  have hEi : ∀ x, Integrable (fun ρ => Real.exp (E x ρ)) μ := fun x =>
+  have hEi : Integrable (fun ρ => Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ)) μ :=
     hVi.mono' (hEm x).exp.aestronglyMeasurable (ae_of_all _ fun ρ => by
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hle x ρ)
-  have hbd : ∀ x ρ, |E' x ρ| ≤ ∑ k, |c k| * |D| := fun x ρ =>
+  have hbd : ∀ x ρ, |∑ k, c k * deriv (u k) (a k ρ + c k * x)| ≤ ∑ k, |c k| * D := fun x ρ =>
     (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => by
       rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left (hD' k _) (abs_nonneg _))
-  have hder : HasDerivAt (fun x => ∫ ρ, Real.exp (E x ρ) ∂μ)
-      (∫ ρ, Real.exp (E x ρ) * E' x ρ ∂μ) x := by
-    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := μ)
-      (F := fun x ρ => Real.exp (E x ρ)) (F' := fun x ρ => Real.exp (E x ρ) * E' x ρ)
-      (bound := fun ρ => (∑ k, |c k| * |D|) * Real.exp (V ρ)) Filter.univ_mem
-      (Filter.Eventually.of_forall fun x => (hEm x).exp.aestronglyMeasurable) (hEi x)
-      ((hEm x).exp.mul (hE'm x).aemeasurable).aestronglyMeasurable (ae_of_all _ fun ρ y _ => ?_)
-      (hVi.const_mul _) (ae_of_all _ fun ρ y _ => ?_)).2
-    · rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs, mul_comm]
-      exact mul_le_mul (hbd y ρ) (hle y ρ) (Real.exp_pos _).le
-        (Finset.sum_nonneg fun _ _ => mul_nonneg (abs_nonneg _) hD0)
-    · have h : HasDerivAt (fun y => E y ρ) (E' y ρ) y := by
-        have h1 : ∀ k ∈ Finset.univ, HasDerivAt (fun y => u k (a k ρ + c k * y))
-            (c k * deriv (u k) (a k ρ + c k * y)) y := fun k _ => by
-          have h2 : HasDerivAt (fun y => a k ρ + c k * y) (c k) y := by
-            simpa using ((hasDerivAt_id y).const_mul (c k)).const_add (a k ρ)
-          exact ((hu k _).hasDerivAt.comp y h2).congr_deriv (mul_comm _ _)
-        exact (HasDerivAt.fun_sum h1).add_const (V ρ)
-      exact h.exp
-  have hZ : 0 < ∫ ρ, Real.exp (E x ρ) ∂μ := integral_exp_pos (hEi x)
-  refine (hder.log hZ.ne').congr_deriv ?_
-  have hint : ∀ k, Integrable (fun ρ => Real.exp (E x ρ) * (c k * deriv (u k) (a k ρ + c k * x)))
-      μ := fun k => by
-    refine ((hEi x).mul_const (|c k| * |D|)).mono' ((hEm x).exp.mul
-      (((measurable_deriv (u k)).comp ((ha k).add_const _)).const_mul _).aemeasurable
-      ).aestronglyMeasurable (ae_of_all _ fun ρ => ?_)
-    rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs, abs_mul]
-    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hD' k _) (abs_nonneg _))
-      (Real.exp_pos _).le
-  have e : ∫ ρ, Real.exp (E x ρ) * E' x ρ ∂μ =
-      ∑ k, ∫ ρ, Real.exp (E x ρ) * (c k * deriv (u k) (a k ρ + c k * x)) ∂μ := by
-    rw [← integral_finsetSum _ fun k _ => hint k]
-    exact integral_congr_ae (ae_of_all _ fun ρ => by
-      simp only [hE', Finset.mul_sum])
-  rw [e, Finset.sum_div]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [integral_tilted_eq_div, ← mul_div_assoc, ← integral_const_mul]
-  congr 1
-  exact integral_congr_ae (ae_of_all _ fun ρ => by ring)
+      exact mul_le_mul_of_nonneg_left (hD k _) (abs_nonneg _))
+  have hd : ∀ ρ y, HasDerivAt (fun y => (∑ k, u k (a k ρ + c k * y)) + V ρ)
+      (∑ k, c k * deriv (u k) (a k ρ + c k * y)) y := fun ρ y => by
+    refine (HasDerivAt.fun_sum fun k _ => ?_).add_const (V ρ)
+    have h : HasDerivAt (fun y => a k ρ + c k * y) (c k) y := by
+      simpa using ((hasDerivAt_id y).const_mul (c k)).const_add (a k ρ)
+    exact ((hu k _).hasDerivAt.comp y h).congr_deriv (mul_comm _ _)
+  refine (hasDerivAt_log_integral_exp_of_dominated univ_mem
+    (.of_forall fun x => (hEm x).exp.aestronglyMeasurable) hEi
+    ((Finset.measurable_sum _ fun k _ => (hum' k x).const_mul (c k)).aemeasurable.mul
+      (hEm x).exp).aestronglyMeasurable (hVi.const_mul (∑ k, |c k| * D))
+    (ae_of_all _ fun ρ y _ => ?_) (ae_of_all _ fun ρ y _ => hd ρ y)).congr_deriv ?_
+  · rw [abs_mul, Real.abs_exp]
+    exact mul_le_mul (hbd y ρ) (hle y ρ) (Real.exp_pos _).le ((abs_nonneg _).trans (hbd y ρ))
+  · have := isProbabilityMeasure_tilted hEi
+    rw [integral_finsetSum _ fun k _ => Integrable.const_mul
+      (.of_bound (hum' k x).aestronglyMeasurable D (ae_of_all _ fun ρ => hD k _)) _]
+    simp only [integral_const_mul]
 
 /-- Differentiation of the logarithm of a partition function: if `u ≤ 0` is differentiable with
 `|u'| ≤ D` and `exp V` is integrable and nonzero, then
@@ -550,53 +471,10 @@ theorem tilted_prod_gaussianReal_zero_one {α : Type*} [MeasurableSpace α]
   have hg : gaussianReal 0 1 = (volume : Measure ℝ).tilted (fun x => -(x ^ 2 / 2)) := by
     have h1 := volume_tilted_mul_sub_mul_sq_eq_gaussianReal (a := 1) one_pos 0
     simpa using h1.symm
-  set c : ℝ := Real.sqrt (2 * Real.pi) with hc
-  have hc0 : 0 < c := Real.sqrt_pos.2 (by positivity)
-  have hZ0 : ∫ x : ℝ, Real.exp (-(x ^ 2 / 2)) ∂volume = c := by
-    have hpdf : ∀ x : ℝ, gaussianPDFReal 0 1 x = c⁻¹ * Real.exp (-(x ^ 2 / 2)) := fun x => by
-      simp [gaussianPDFReal, hc, neg_div]
-    have h := integral_gaussianPDFReal_eq_one 0 one_ne_zero
-    simp only [hpdf] at h
-    rw [integral_const_mul] at h
-    exact (eq_of_inv_mul_eq_one h).symm
-  have hmeas : Measurable (fun x : ℝ => ENNReal.ofReal (Real.exp (-(x ^ 2 / 2)) / c)) := by fun_prop
-  have hmeas2 : Measurable (fun p : α × ℝ => ENNReal.ofReal (Real.exp (-(p.2 ^ 2 / 2)) / c)) :=
-    hmeas.comp measurable_snd
-  have hprod : μ.prod (gaussianReal 0 1) =
-      (μ.prod (volume : Measure ℝ)).withDensity
-        (fun p : α × ℝ => ENNReal.ofReal (Real.exp (-(p.2 ^ 2 / 2)) / c)) := by
-    rw [hg, Measure.tilted, hZ0]
-    exact prod_withDensity_right hmeas
-  have hZ : ∫ p : α × ℝ, Real.exp (W p) ∂(μ.prod (gaussianReal 0 1)) =
-      (∫ p : α × ℝ, Real.exp (W p - p.2 ^ 2 / 2) ∂(μ.prod (volume : Measure ℝ))) / c := by
-    rw [hprod, integral_withDensity_eq_integral_toReal_smul hmeas2
-      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
-    simp only [ENNReal.toReal_ofReal (div_nonneg (Real.exp_pos _).le hc0.le), smul_eq_mul]
-    have heq : (fun p : α × ℝ => Real.exp (-(p.2 ^ 2 / 2)) / c * Real.exp (W p)) =
-        fun p => c⁻¹ * Real.exp (W p - p.2 ^ 2 / 2) := by
-      funext p
-      rw [sub_eq_add_neg, Real.exp_add]
-      ring
-    rw [heq, integral_const_mul, div_eq_inv_mul]
-  have hW_ae : AEMeasurable (fun x : α × ℝ => ENNReal.ofReal
-      (Real.exp (W x) / ((∫ p : α × ℝ, Real.exp (W p - p.2 ^ 2 / 2) ∂(μ.prod volume)) / c)))
-      (μ.prod volume) := by
-    by_cases hWi : Integrable (fun p : α × ℝ => Real.exp (W p - p.2 ^ 2 / 2)) (μ.prod volume)
-    · have hexpW : AEMeasurable (fun p : α × ℝ => Real.exp (W p)) (μ.prod volume) := by
-        have h1 : (fun p : α × ℝ => Real.exp (W p)) =
-            fun p => Real.exp (W p - p.2 ^ 2 / 2) * Real.exp (p.2 ^ 2 / 2) := by
-          funext p; rw [← Real.exp_add]; ring_nf
-        rw [h1]
-        exact hWi.aemeasurable.mul (by fun_prop)
-      exact (hexpW.div_const _).ennreal_ofReal
-    · simp only [integral_undef hWi, zero_div, div_zero, ENNReal.ofReal_zero]
-      exact aemeasurable_const
-  rw [Measure.tilted, Measure.tilted, hZ, hprod, ← withDensity_mul₀ hmeas2.aemeasurable hW_ae]
-  refine withDensity_congr_ae (ae_of_all _ fun p => ?_)
-  rw [Pi.mul_apply, ← ENNReal.ofReal_mul (div_nonneg (Real.exp_pos _).le hc0.le)]
-  congr 1
-  rw [sub_eq_add_neg, Real.exp_add]
-  have := hc0.ne'
-  field_simp
+  have hi : Integrable fun x : ℝ => Real.exp (-(x ^ 2 / 2)) := by
+    simpa only [neg_mul, one_div, inv_mul_eq_div] using
+      integrable_exp_neg_mul_sq (one_half_pos (α := ℝ))
+  rw [hg, Measure.prod_tilted_right_tilted μ (by fun_prop) hi]
+  simp only [neg_add_eq_sub]
 
 end ProbabilityTheory

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Smoothing.GaussianAffineDerivative
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
+import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.AffineTiltedBounds
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Parametric.FiniteMeasureExpContinuity
 import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
@@ -15,6 +16,14 @@ import LeanMachineLearning.ForMathlib.Algebra.BigOperators.WeightedProduct
 
 /-!
 # Relative derivative bounds for Gaussian smoothing
+
+## Main statements
+
+* `ProbabilityTheory.norm_integral_smul_comp_add_mul_gaussianReal_le_of_lipschitzWith`: the
+  Gaussian average of a polynomial weight times a function dominated by `exp u` is at most a
+  constant times the average of `exp u`.
+* `ProbabilityTheory.exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_le`: the
+  derivatives of the smoothed Boltzmann weight, relative to the weight, through two further orders.
 -/
 
 @[expose] public section
@@ -87,6 +96,47 @@ theorem integral_iteratedDeriv_exp_div_mul_exp {μ : Measure ℝ} [IsFiniteMeasu
   exact congrArg (· / _) (congrFun (iteratedDeriv_integral_comp_add_mul_of_norm_le (μ := μ) c
     (fun i hi => hdf i (hi.trans_le hj)) fun i hi => hnorm i (hi.trans hj)) x).symm
 
+/-- **Averages of polynomial weights times a function dominated by a Boltzmann weight.** If `u` has
+the Lipschitz constant `L` and `‖f‖ ≤ C exp u`, then for a Gaussian variable `z`, every weight
+`|p z| ≤ (1 + |z|) ^ k` and every scale `|c| ≤ S`, the norm of `𝔼 p(z) f(s + c z)` is at most a
+constant times `𝔼 exp u(s + c z)`. The constant does not depend on `u`, `f`, `p`, `c` and `s`. -/
+theorem norm_integral_smul_comp_add_mul_gaussianReal_le_of_lipschitzWith
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {m : ℝ} {v L S : ℝ≥0} {u : ℝ → ℝ}
+    (hu : LipschitzWith L u) {f : ℝ → F} (hf : StronglyMeasurable f) {C : ℝ}
+    (hfC : ∀ x, ‖f x‖ ≤ C * Real.exp (u x)) {p : ℝ → ℝ} (hp : Measurable p) {k : ℕ}
+    (hpk : ∀ z, |p z| ≤ (1 + |z|) ^ k) {c : ℝ} (hc : |c| ≤ S) (s : ℝ) :
+    ‖∫ z, p z • f (s + c * z) ∂gaussianReal m v‖ ≤
+      C * (∫ z, (1 + |z|) ^ k * Real.exp (L * S * |z|) ∂gaussianReal m v) /
+        (∫ z, Real.exp (-(L * S * |z|)) ∂gaussianReal m v) *
+          ∫ z, Real.exp (u (s + c * z)) ∂gaussianReal m v := by
+  have hum := hu.continuous.measurable
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hfC 0)) (Real.exp_pos _)
+  have hE : Integrable (fun z => Real.exp (L * S * |z|)) (gaussianReal m v) :=
+    integrable_exp_mul_abs_gaussianReal _
+  have hEk : Integrable (fun z => (1 + |z|) ^ k * Real.exp (L * S * |z|)) (gaussianReal m v) :=
+    (integrable_exp_mul_abs_smul_gaussianReal_of_norm_le_pow (g := fun z => (1 + |z|) ^ k)
+      (by fun_prop) (C := 1) (k := k) (ae_of_all _ fun z => by
+        rw [Real.norm_of_nonneg (by positivity), one_mul]) _).congr
+      (ae_of_all _ fun z => mul_comm _ _)
+  have hle (z : ℝ) : |p z| * Real.exp (L * S * |z|) ≤ (1 + |z|) ^ k * Real.exp (L * S * |z|) :=
+    mul_le_mul_of_nonneg_right (hpk z) (Real.exp_pos _).le
+  have hEp : Integrable (fun z => |p z| * Real.exp (L * S * |z|)) (gaussianReal m v) :=
+    hEk.mono' (Measurable.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun z => by
+      rw [Real.norm_of_nonneg (by positivity)]
+      exact hle z)
+  have hW : 0 < ∫ z, Real.exp (u (s + c * z)) ∂gaussianReal m v := by
+    refine integral_exp_pos ((hE.const_mul (Real.exp (u s))).mono'
+      (Measurable.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun z => ?_))
+    have h := hu.dist_le_mul (s + c * z) s
+    rw [Real.dist_eq, Real.dist_eq, add_sub_cancel_left, abs_mul] at h
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_add, Real.exp_le_exp]
+    linarith [le_abs_self (u (s + c * z) - u s), mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_right hc (abs_nonneg z)) L.coe_nonneg]
+  exact ((div_le_iff₀ hW).1 (norm_integral_smul_comp_add_smul_div_exp_le_of_lipschitzWith
+    aemeasurable_id hu hf hfC hp.aestronglyMeasurable hE hEp s hc)).trans
+      (mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
+        (integral_mono hEp hEk hle) hC) (integral_nonneg fun _ => (Real.exp_pos _).le)) hW.le)
+
 /-- On a bounded range of thermal scales, derivatives of the smoothed Boltzmann
 weight are bounded relative to the weight. Each of the two orders gained from the
 Gaussian density costs one inverse power of the scale. -/
@@ -101,95 +151,50 @@ theorem exists_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal_le
         (c ≠ 0 → |c| * |iteratedDeriv (n + 1) W[u, c] s| ≤ K * W[u, c, s] ∧
                   c ^ 2 * |iteratedDeriv (n + 2) W[u, c] s| ≤ K * W[u, c, s]) := by
   obtain ⟨C, hC, hAll⟩ := exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le n D
-  have hC₀ : 0 ≤ C := zero_le_one.trans hC
-  let γ := gaussianReal 0 1
-  let B (z : ℝ) := (L : ℝ) * S * |z|
-  let P (z : ℝ) := (1 + |z|) ^ 2
-  let Z := ∫ z, Real.exp (-B z) ∂γ
-  have hEi : Integrable (fun z => Real.exp (B z)) γ :=
-    integrable_exp_mul_abs_gaussianReal _
-  have hPi : Integrable (fun z => P z * Real.exp (B z)) γ := by
-    have hP : AEStronglyMeasurable P γ := by dsimp only [P]; fun_prop
-    refine (integrable_exp_mul_abs_smul_gaussianReal_of_norm_le_pow hP (C := 1) (k := 2)
-      (ae_of_all _ fun z => by rw [Real.norm_of_nonneg (by positivity), one_mul])
-      ((L : ℝ) * S)).congr (ae_of_all _ fun z => ?_)
-    simp only [B, smul_eq_mul, mul_comm (Real.exp _)]
-  let K := max 1 (C * (∫ z, P z * Real.exp (B z) ∂γ) / Z)
-  refine ⟨K, le_max_left _ _, fun u hu ⟨U, huU⟩ hd hD c hc => ?_⟩
-  let f := Real.exp ∘ u
+  let K := max 1 (C * (∫ z, (1 + |z|) ^ 2 * Real.exp (L * S * |z|) ∂gaussianReal 0 1) /
+    ∫ z, Real.exp (-(L * S * |z|)) ∂gaussianReal 0 1)
+  refine ⟨K, le_max_left _ _, fun u hu ⟨U, huU⟩ hd hD c hc s => ?_⟩
   obtain ⟨hdf, hb⟩ := hAll u hd hD
-  have hnorm (j : ℕ) (hj : j ≤ n) (x : ℝ) : ‖iteratedDeriv j f x‖ ≤ C * Real.exp U := by
-    rw [Real.norm_eq_abs]
-    exact (hb j hj x).trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (huU x)) hC₀)
-  have hm (j : ℕ) : Measurable (iteratedDeriv j f) :=
+  have hnorm (j : ℕ) (hj : j ≤ n) (x : ℝ) :
+      ‖iteratedDeriv j (Real.exp ∘ u) x‖ ≤ C * Real.exp U :=
+    (hb j hj x).trans
+      (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (huU x)) (zero_le_one.trans hC))
+  have hm (j : ℕ) : Measurable (iteratedDeriv j (Real.exp ∘ u)) :=
     (Real.measurable_exp.comp hu.continuous.measurable).iteratedDeriv j
-  intro s
-  set W : ℝ → ℝ := W[u, c]
-  have hZ : 0 < W s :=
+  have hZ : 0 < W[u, c, s] :=
     integral_exp_pos_of_ae_le (hu.continuous.measurable.comp (by fun_prop)).aemeasurable
-      (ae_of_all γ fun z => huU _)
-  have hratio (p : ℝ → ℝ) (hpm : Measurable p) (hp : ∀ z, |p z| ≤ P z)
-      (j : ℕ) (hj : j ≤ n) :
-      |∫ z, p z * iteratedDeriv j f (s + c * z) ∂γ| ≤ K * W s := by
-    have hpi : Integrable (fun z => |p z| * Real.exp (B z)) γ := by
-      have hBm : Measurable (fun z => Real.exp (B z)) := by dsimp only [B]; fun_prop
-      refine hPi.mono' ((continuous_abs.measurable.comp hpm).mul hBm).aestronglyMeasurable ?_
-      exact ae_of_all _ fun z => by
-        rw [Real.norm_of_nonneg (by positivity)]
-        exact mul_le_mul_of_nonneg_right (hp z) (Real.exp_pos _).le
-    have hle := norm_integral_smul_comp_add_smul_div_exp_le_of_lipschitzWith aemeasurable_id hu
-      (hm j).stronglyMeasurable (fun x => by rw [Real.norm_eq_abs]; exact hb j hj x)
-      hpm.aestronglyMeasurable hEi hpi s hc
-    change ‖∫ z, p z • iteratedDeriv j f (s + c * z) ∂γ‖ / W s ≤
-      C * (∫ z, |p z| * Real.exp (B z) ∂γ) / Z at hle
-    rw [div_le_iff₀ hZ] at hle
-    replace hle : |∫ z, p z * iteratedDeriv j f (s + c * z) ∂γ| ≤
-        (C * (∫ z, |p z| * Real.exp (B z) ∂γ) / Z) * W s := by
-      simpa only [Real.norm_eq_abs, smul_eq_mul] using hle
-    refine hle.trans (mul_le_mul_of_nonneg_right ?_ hZ.le)
-    refine (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
-      (integral_mono hpi hPi fun z => mul_le_mul_of_nonneg_right (hp z) (Real.exp_pos _).le)
-      hC₀) (integral_nonneg fun z => (Real.exp_pos _).le)).trans (le_max_right _ _)
-  have hP₁ (z : ℝ) : 1 ≤ P z := by
-    dsimp only [P]
-    nlinarith [abs_nonneg z, sq_nonneg |z|]
-  have hP₂ (z : ℝ) : |z| ≤ P z := by
-    dsimp only [P]
-    nlinarith [abs_nonneg z, sq_nonneg |z|]
-  have hP₃ (z : ℝ) : |z ^ 2 - 1| ≤ P z := by
-    rw [← sq_abs z]
-    refine (abs_sub _ _).trans ?_
-    rw [abs_of_nonneg (sq_nonneg _), abs_one]
-    dsimp only [P]
-    nlinarith [abs_nonneg z]
+      (ae_of_all _ fun z => huU _)
+  have hratio {p : ℝ → ℝ} (hpm : Measurable p) (hp : ∀ z, |p z| ≤ (1 + |z|) ^ 2)
+      {j : ℕ} (hj : j ≤ n) :
+      |∫ z, p z * iteratedDeriv j (Real.exp ∘ u) (s + c * z) ∂gaussianReal 0 1| ≤
+        K * W[u, c, s] :=
+    (norm_integral_smul_comp_add_mul_gaussianReal_le_of_lipschitzWith hu
+      (hm j).stronglyMeasurable (hb j hj) hpm hp hc s).trans
+        (mul_le_mul_of_nonneg_right (le_max_right _ _) hZ.le)
   refine ⟨hZ, fun j hj => ?_, fun hc₀ => ?_⟩
-  · change |iteratedDeriv j (fun s => ∫ z, f (s + c * z) ∂γ) s| ≤ K * W s
-    rw [iteratedDeriv_integral_comp_add_mul_of_norm_le (μ := γ) (f := f) c
-      (fun i hi => hdf i (hi.trans_le hj)) (fun i hi => hnorm i (hi.trans hj))]
-    simpa only [one_mul] using hratio (fun _ => 1) measurable_const
-      (fun z => by rw [abs_one]; exact hP₁ z) j hj
-  · obtain ⟨h1, h2⟩ := iteratedDeriv_succ_succ_integral_comp_add_mul_gaussianReal hdf
+  · rw [show iteratedDeriv j W[u, c] = _ from
+      iteratedDeriv_integral_comp_add_mul_of_norm_le (f := Real.exp ∘ u) c
+        (fun i hi => hdf i (hi.trans_le hj)) (fun i hi => hnorm i (hi.trans hj))]
+    simpa only [one_mul] using hratio (p := fun _ => 1) measurable_const
+      (fun z => by nlinarith [abs_nonneg z, abs_one (α := ℝ)]) hj
+  · have he {a : ℝ} (ha : a ≠ 0) (q g : ℝ → ℝ) :
+        |a| * |∫ z, (q z / a) • g z ∂gaussianReal 0 1| = |∫ z, q z * g z ∂gaussianReal 0 1| := by
+      rw [← abs_mul, ← integral_const_mul]
+      refine congrArg _ (integral_congr_ae (ae_of_all _ fun z => ?_))
+      simp only [smul_eq_mul]
+      field_simp
+    obtain ⟨h1, h2⟩ := iteratedDeriv_succ_succ_integral_comp_add_mul_gaussianReal hdf
       (hm n).aestronglyMeasurable hnorm hc₀
-    change iteratedDeriv (n + 1) W = _ at h1
-    change iteratedDeriv (n + 2) W = _ at h2
-    constructor
-    · simp only [h1]
-      have he : (∫ z, (z / c) • iteratedDeriv n f (s + c * z) ∂γ) =
-          c⁻¹ * ∫ z, z * iteratedDeriv n f (s + c * z) ∂γ := by
-        rw [← integral_const_mul]
-        exact integral_congr_ae (ae_of_all _ fun z => by
-          simp only [smul_eq_mul, div_eq_mul_inv]; ring)
-      rw [he, abs_mul, abs_inv, ← mul_assoc, mul_inv_cancel₀ (abs_ne_zero.2 hc₀), one_mul]
-      exact hratio id measurable_id hP₂ n le_rfl
-    · simp only [h2]
-      have he : (∫ z, ((z ^ 2 - 1) / c ^ 2) • iteratedDeriv n f (s + c * z) ∂γ) =
-          (c ^ 2)⁻¹ * ∫ z, (z ^ 2 - 1) * iteratedDeriv n f (s + c * z) ∂γ := by
-        rw [← integral_const_mul]
-        exact integral_congr_ae (ae_of_all _ fun z => by
-          simp only [smul_eq_mul, div_eq_mul_inv]; ring)
-      rw [he, abs_mul, abs_of_nonneg (inv_nonneg.2 (sq_nonneg _)), ← mul_assoc,
-        mul_inv_cancel₀ (pow_ne_zero _ hc₀), one_mul]
-      exact hratio (fun z => z ^ 2 - 1) (by fun_prop) hP₃ n le_rfl
+    rw [show iteratedDeriv (n + 1) W[u, c] = _ from h1,
+      show iteratedDeriv (n + 2) W[u, c] = _ from h2]
+    have he2 := he (pow_ne_zero 2 hc₀) (fun z => z ^ 2 - 1)
+    simp only [abs_of_nonneg (sq_nonneg c)] at he2
+    refine ⟨(he hc₀ id _).trans_le (hratio measurable_id (fun z => ?_) le_rfl),
+      (he2 _).trans_le (hratio (by fun_prop) (fun z => ?_) le_rfl)⟩
+    · rw [id]
+      nlinarith [abs_nonneg z]
+    · rw [abs_le, ← sq_abs z]
+      constructor <;> nlinarith [abs_nonneg z]
 
 /-- For heat variance w times δ with δ bounded away from zero, the weight w bounds
 products of normalized smoothed derivatives even if one factor has two extra derivatives. -/
@@ -213,13 +218,9 @@ theorem exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
   have hA : 1 ≤ A := le_max_left _ _
   have hK₁ : 1 ≤ K := one_le_mul_of_one_le_of_one_le hK₀ hA
   refine ⟨K, hK₁, fun u hU hd hD δ hδ w hw => ?_⟩
-  have hu : LipschitzWith D.toNNReal u := by
-    have hD₀ : 0 ≤ D := (abs_nonneg _).trans (hD 1 le_rfl hn 0)
-    have hdiff : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hd 0 hn
-    refine lipschitzWith_of_nnNorm_deriv_le hdiff fun x => ?_
-    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal D hD₀, Real.norm_eq_abs,
-      ← iteratedDeriv_one]
-    exact hD 1 le_rfl hn x
+  have hu : LipschitzWith D.toNNReal u :=
+    Differentiable.lipschitzWith_of_abs_deriv_le (by simpa only [iteratedDeriv_zero] using hd 0 hn)
+      (by simpa only [iteratedDeriv_one] using hD 1 le_rfl hn)
   intro I s d x hsum
   set c := Real.sqrt (w * δ)
   set W : ℝ → ℝ := W[u, c]
@@ -244,34 +245,21 @@ theorem exists_mul_prod_abs_iteratedDeriv_integral_exp_comp_add_mul_gaussianReal
       (Finset.single_le_sum (f := d) (fun _ _ => Nat.zero_le _) hi).trans hsum
     obtain ⟨h₁, h₂⟩ := (hK u hu hU hd hD c hscale (x i)).2.2 hcpos.ne'
     rw [abs_of_pos hcpos] at h₁
-    have hA₁ : c / δ ≤ A := by
-      have hc' : c ≤ (S : ℝ) + 1 := hc.trans (by linarith)
-      exact (div_le_div_of_nonneg_right hc' hδpos.le).trans
-        ((div_le_div_of_nonneg_left (by positivity : 0 ≤ (S : ℝ) + 1) hδ₀ hδ.1).trans
-          (le_max_right _ _))
-    have hA₂ : δ⁻¹ ≤ A := by
-      refine (inv_le_inv₀ hδpos hδ₀).2 hδ.1 |>.trans ?_
-      rw [← one_div]
-      exact (div_le_div_of_nonneg_right (le_add_of_nonneg_left (NNReal.coe_nonneg S)) hδ₀.le).trans
-        (le_max_right _ _)
     rw [abs_div, abs_of_pos (hW (x i))]
-    rcases (show d i = n + 1 ∨ d i = n + 2 by omega) with hj | hj
-    · rw [hj]
-      calc
-        w * (|iteratedDeriv (n + 1) W (x i)| / W (x i)) =
-            (c * |iteratedDeriv (n + 1) W (x i)| / W (x i)) * (c / δ) := by
-          field_simp [(hW (x i)).ne', hδpos.ne']
-          linear_combination -|iteratedDeriv (n + 1) W (x i)| * hc_sq
-        _ ≤ K₀ * A := mul_le_mul ((div_le_iff₀ (hW (x i))).2 h₁) hA₁
-          (by positivity) (zero_le_one.trans hK₀)
-    · rw [hj]
-      calc
-        w * (|iteratedDeriv (n + 2) W (x i)| / W (x i)) =
-            (c ^ 2 * |iteratedDeriv (n + 2) W (x i)| / W (x i)) * δ⁻¹ := by
-          field_simp [(hW (x i)).ne', hδpos.ne']
-          linear_combination -|iteratedDeriv (n + 2) W (x i)| * hc_sq
-        _ ≤ K₀ * A := mul_le_mul ((div_le_iff₀ (hW (x i))).2 h₂) hA₂
-          (by positivity) (zero_le_one.trans hK₀)
+    -- `w` is the scale factor of the derivative times a factor of at most `A`
+    have key {a e r : ℝ} (hwe : w = e * r) (hr0 : 0 ≤ r) (hr : r ≤ (S + 1) / δ₀)
+        (h : e * |a| ≤ K₀ * W (x i)) : w * (|a| / W (x i)) ≤ K₀ * A :=
+      calc w * (|a| / W (x i)) = e * |a| / W (x i) * r := by rw [hwe]; ring
+        _ ≤ K₀ * A := mul_le_mul ((div_le_iff₀ (hW (x i))).2 h) (hr.trans (le_max_right _ _)) hr0
+          (zero_le_one.trans hK₀)
+    have hS : (0 : ℝ) ≤ S := S.coe_nonneg
+    rcases (show d i = n + 1 ∨ d i = n + 2 by omega) with hj | hj <;> rw [hj]
+    · refine key (r := c / δ) ?_ (by positivity)
+        (div_le_div₀ (by positivity) (hc.trans (by linarith)) hδ₀ hδ.1) h₁
+      rw [← mul_div_assoc, ← sq, hc_sq, mul_div_cancel_right₀ _ hδpos.ne']
+    · refine key (r := 1 / δ) ?_ (by positivity)
+        (div_le_div₀ (by positivity) (by linarith) hδ₀ hδ.1) h₂
+      rw [hc_sq, mul_one_div, mul_div_cancel_right₀ _ hδpos.ne']
 
 /-- At a fixed nonzero scale, the smoothed Boltzmann weight is positive, differentiable through
 order `n + 2`, and has bounded ratios of each derivative to the weight. The constant can depend

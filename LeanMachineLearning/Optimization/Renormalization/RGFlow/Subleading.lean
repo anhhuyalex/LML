@@ -46,31 +46,23 @@ def kernel (K0 : Matrix A A ℝ) (p : ℕ → InitHyperparams) (σ : ℝ → ℝ
   | ℓ + 1 => fun a₁ a₂ =>
       (p (ℓ + 1)).biasVariance +
         scaledWeightVariance (p (ℓ + 1)) A *
-          gaussianExpectation (kernel K0 p σ ℓ) (fun z => σ (z.ofLp a₁) * σ (z.ofLp a₂))
+          ∫ z, σ (z.ofLp a₁) * σ (z.ofLp a₂) ∂multivariateGaussian 0 (kernel K0 p σ ℓ)
 
-omit [DecidableEq A] in
 @[simp] theorem kernel_zero (K0 : Matrix A A ℝ) (p : ℕ → InitHyperparams) (σ : ℝ → ℝ) :
     kernel K0 p σ 0 = K0 := rfl
 
-omit [DecidableEq A] in
 theorem kernel_succ (K0 : Matrix A A ℝ) (p : ℕ → InitHyperparams) (σ : ℝ → ℝ) (ℓ : ℕ) (a₁ a₂ : A) :
     kernel K0 p σ (ℓ + 1) a₁ a₂ =
       (p (ℓ + 1)).biasVariance +
         scaledWeightVariance (p (ℓ + 1)) A *
-          gaussianExpectation (kernel K0 p σ ℓ) (fun z => σ (z.ofLp a₁) * σ (z.ofLp a₂)) := rfl
-
-/-- **The NLO metric.** A layer-`ℓ` correction matrix `Σ ℓ` such that the mean metric equals the
-kernel plus `Σ ℓ / n_{ℓ-1}` up to `O(1/n_{ℓ-1}²)`; recorded here as an unconstrained sequence of
-matrices, since pinning down its value is exactly the content of `nloMetric_succ_eq` below.
-
-Source: `eq:self-energy-decomposition`. -/
-def NloMetric (A : Type uA) : Type uA := ℕ → Matrix A A ℝ
+          ∫ z, σ (z.ofLp a₁) * σ (z.ofLp a₂) ∂multivariateGaussian 0 (kernel K0 p σ ℓ) := rfl
 
 /-- **NLO metric recursion.**
 
-Writing `G^{(ℓ)} = K^{(ℓ)} + Σ^{(ℓ)}/n_{ℓ-1} + O(1/n_{ℓ-1}²)`, the NLO metric `Σ^{(ℓ)}` satisfies
-the recursion displayed at `eq:NLO-metric-recursion`, an explicit bilinear expression in
-`Σ^{(ℓ)}`, the four-point vertex `V^{(ℓ)}`, and Gaussian brackets under the kernel `K^{(ℓ)}`.
+Writing `G^{(ℓ)} = K^{(ℓ)} + Σ^{(ℓ)}/n_{ℓ-1} + O(1/n_{ℓ-1}²)` (`eq:self-energy-decomposition`),
+the NLO metric `Σ^{(ℓ)}` satisfies the recursion displayed at `eq:NLO-metric-recursion`, an
+explicit bilinear expression in `Σ^{(ℓ)}`, the four-point vertex `V^{(ℓ)}`, and Gaussian brackets
+under the kernel `K^{(ℓ)}`.
 
 **This theorem is deferred and recorded with `sorry`.** Informal proof: substitute the
 `1/n_{ℓ-1}`-expansions `eq:self-energy-decomposition`/`eq:vertex-decomposition` into the exact
@@ -83,7 +75,7 @@ leading two-activation Gaussian bracket via a first-order tilted-measure expansi
 `1/n_{ℓ-1}`. Source: Yaida, "Non-Gaussian processes and neural networks at finite widths"
 <https://arxiv.org/abs/1910.00019>, and book lines 3147-3211 for the full manual computation. -/
 theorem nloMetric_succ_eq
-    (K0 : Matrix A A ℝ) (p : ℕ → InitHyperparams) (σ : ℝ → ℝ) (nlo : NloMetric A)
+    (K0 : Matrix A A ℝ) (p : ℕ → InitHyperparams) (σ : ℝ → ℝ) (nlo : ℕ → Matrix A A ℝ)
     (V : ℕ → A → A → A → A → ℝ) (nPrev : ℕ) (ℓ : ℕ) (a₁ a₂ : A) :
     nlo (ℓ + 1) a₁ a₂ =
       scaledWeightVariance (p (ℓ + 1)) A / (nPrev : ℝ) *

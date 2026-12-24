@@ -545,7 +545,7 @@ private theorem integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost {γ s : ℝ
     {S : Finset ι} {T : Finset κ}
     (hs : s + 2 ≤ ((#T - 2) - (#S - 1) : ℕ)) (hγs : 24 * γ ≤ s)
     {j₁ j₂ : κ} (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T) (hj : j₁ ≠ j₂)
-    {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1) :
+    {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) :
     let P := weightMatrixLaw[ι, κ, γ]
     let Q := Measure.pi fun _ : ι => weightLaw[γ]
     let T₂ := (T.erase j₁).erase j₂
@@ -566,7 +566,8 @@ private theorem integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost {γ s : ℝ
     (hpos.mono fun a ha k _ => ⟨rowRatio_nonneg ha _ _ k, rowRatio_nonneg ha _ _ k⟩)
     (fun k hk => integral_sq_rowRatio_sub_erase_erase_le_uniformCost hγ hs hγs hj₁ hj₂ hj hk)
     fun k hk => integrable_sq_sub_rowRatio_uniformCost hγ0.le hk hk hST hST₂
-  refine (integral_sq_average_sub_average_le hF (w T) (w T₂) hfK hf01
+  refine (integral_sq_average_sub_average_le F
+    (fun _ => hF.of_uncurry_left.aestronglyMeasurable) (w T) (w T₂) hfK
     (hpos.mono fun a ha => integrable_sq_inv_one_add_sub hγ0.le
       (fun k _ => rowRatio_nonneg ha _ _ k) fun k _ => rowRatio_nonneg ha _ _ k) h.1 h.2).trans_eq
     ?_
@@ -618,7 +619,7 @@ theorem abs_integral_mul_sub_bar_u_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
     (measurable_colRatio S T j₁) (measurable_colRatio S T j₂) hfK hf01 hzero
     (integrable_sq_colRatio_sub_inv_one_add hγ0.le S T T₂ j₁)
     (integrable_sq_colRatio_sub_inv_one_add hγ0.le S T T₂ j₂) (hU₁.trans hle) (hU₂.trans hle)
-    (integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost hγ hs hγs hj₁ hj₂ hj hfK hf01)
+    (integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost hγ hs hγs hj₁ hj₂ hj hfK)
 
 /-- **Quantitative Corollary 7.5.5 for column ratios `u`.**
 For `γ ≥ 1`, `s + 2 ≤ |T| - 2 - (|S| - 1)`, `24 γ ≤ s`, `2 ≤ |T|`, and any
@@ -766,7 +767,7 @@ private theorem integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost {γ s : ℝ
     {S : Finset ι} {T : Finset κ}
     (hs : s + 2 ≤ (T.card - S.card : ℕ)) (hγs : 24 * γ ≤ s)
     {i₁ i₂ : ι} (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hi : i₁ ≠ i₂)
-    {g : ℝ → ℝ} {K : NNReal} (hgK : LipschitzWith K g) (hg01 : ∀ x, 0 ≤ g x ∧ g x ≤ 1) :
+    {g : ℝ → ℝ} {K : NNReal} (hgK : LipschitzWith K g) :
     let P := weightMatrixLaw[ι, κ, γ]
     let Q := Measure.pi fun _ : κ => weightLaw[γ]
     let S₂ := (S.erase i₁).erase i₂
@@ -790,8 +791,9 @@ private theorem integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost {γ s : ℝ
     (H := fun a r => (F (u S a) r - F (u S₂ a) r) ^ 2)
     (Measurable.aestronglyMeasurable (by fun_prop)) (fun _ _ => sq_nonneg _) (integrable_const _)
     (hpt.mono fun _ h => h.2)
-  exact integral_sq_average_sub_average_le hF (u S) (u S₂) hgK hg01 (hpt.mono fun _ h => h.1) hint
-    (by simpa using hle)
+  exact integral_sq_average_sub_average_le F
+    (fun _ => hF.of_uncurry_left.aestronglyMeasurable) (u S) (u S₂) hgK
+    (hpt.mono fun _ h => h.1) hint (by simpa using hle)
 
 /-- **L² approximation of a row ratio by its two-row-decoupled version.** Let `i₁ ≠ i₂` be rows in
 `S`. Almost surely the ratio `w_{S-i₂,T}(i₁)` is equal to
@@ -872,7 +874,7 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
     (measurable_pi_iff.2 (measurable_colRatio S₂ T)) (measurable_pi_apply i₁)
     (measurable_pi_apply i₂) (measurable_rowRatio S T i₁) (measurable_rowRatio S T i₂) hgK hg01
     hzero hint₁ hint₂ (hW₁.trans hle) (hW₂.trans hle)
-    (integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost hγ hs hγs hi₁ hi₂ hi hgK hg01)
+    (integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost hγ hs hγs hi₁ hi₂ hi hgK)
 
 /-- **Quantitative row-ratio analogue of Corollary 7.5.5 (truncated at `b`).**
 For `γ ≥ 1`, `2 ≤ |S|`, `s + 2 ≤ |T| - |S|`, `24 γ ≤ s`, `b : ℝ`, and any `K`-Lipschitz

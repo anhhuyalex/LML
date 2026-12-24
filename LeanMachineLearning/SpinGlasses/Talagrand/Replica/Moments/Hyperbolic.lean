@@ -68,29 +68,17 @@ theorem skReplica_ratio_le_one (n : ℕ) (β h q : ℝ) :
 lemma cosh_pow_le_exp_bound (n : ℕ) (β h z q : ℝ) (hq1 : q ≤ 1) :
     cosh (β * z * Real.sqrt q + h) ^ n ≤
       Real.exp (n * |h|) * (Real.exp (n * |β| * z) + Real.exp (-(n * |β|) * z)) := by
-  have hsq : Real.sqrt q ≤ 1 := by
-    rw [← Real.sqrt_one]
-    exact Real.sqrt_le_sqrt hq1
-  have hx : |β * z * Real.sqrt q + h| ≤ |β| * |z| + |h| := by
-    calc |β * z * Real.sqrt q + h|
-      _ ≤ |β * z * Real.sqrt q| + |h| := abs_add_le _ _
-      _ = |β| * |z| * Real.sqrt q + |h| := by
-        rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg q)]
-      _ ≤ |β| * |z| * 1 + |h| := by gcongr
-      _ = |β| * |z| + |h| := by rw [mul_one]
-  have hch : cosh (β * z * Real.sqrt q + h) ≤ Real.exp (|β| * |z| + |h|) :=
-    (Real.cosh_le_exp_abs _).trans (Real.exp_le_exp.2 hx)
-  have hexp : Real.exp (n * |β| * |z|) ≤ Real.exp (n * |β| * z) + Real.exp (-(n * |β|) * z) := by
-    have := Real.exp_add_mul_abs_le_add 0 (n * |β|) z
-    rwa [zero_add, zero_add, zero_sub, ← neg_mul] at this
-  calc cosh (β * z * Real.sqrt q + h) ^ n
-    _ ≤ (Real.exp (|β| * |z| + |h|)) ^ n := pow_le_pow_left₀ (Real.cosh_pos _).le hch n
-    _ = Real.exp (n * (|β| * |z| + |h|)) := by rw [← Real.exp_natCast_mul]
-    _ = Real.exp (n * |h|) * Real.exp (n * |β| * |z|) := by
-      rw [show (n : ℝ) * (|β| * |z| + |h|) = (n : ℝ) * |h| + n * |β| * |z| by ring,
-        Real.exp_add]
-    _ ≤ Real.exp (n * |h|) * (Real.exp (n * |β| * z) + Real.exp (-(n * |β|) * z)) :=
-      mul_le_mul_of_nonneg_left hexp (Real.exp_pos _).le
+  have hle : |n * (β * z * √q)| ≤ |n * |β| * z| := by
+    simp only [abs_mul, abs_abs, Nat.abs_cast, abs_of_nonneg (sqrt_nonneg q), ← mul_assoc]
+    exact mul_le_of_le_one_right (by positivity) (sqrt_le_one.2 hq1)
+  calc _ ≤ cosh (n * (β * z * √q) + n * h) := by
+        rw [← mul_add]; exact cosh_pow_le_cosh_nat_mul n _
+    _ ≤ exp |n * h| * cosh (n * (β * z * √q)) := cosh_add_le_exp_abs_mul_cosh _ _
+    _ ≤ exp (n * |h|) * (2 * cosh (n * |β| * z)) := by
+        rw [abs_mul, Nat.abs_cast]
+        gcongr
+        linarith [cosh_le_cosh.2 hle, cosh_pos (n * |β| * z)]
+    _ = _ := by rw [cosh_eq, neg_mul]; ring
 
 /-- The `q`-independent dominating function of `cosh_pow_le_exp_bound` is Gaussian integrable. -/
 lemma integrable_cosh_pow_bound (n : ℕ) (β h : ℝ) :

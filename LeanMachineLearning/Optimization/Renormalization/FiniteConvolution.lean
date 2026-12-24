@@ -6,16 +6,18 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Renormalization.Convolution
-public import Mathlib.Data.ZMod.Basic
 
 /-!
 # A finite convolution as one sparse, weight-tied dense layer
 
 The local-patch theorem in `Convolution` does not by itself construct the single global matrix often
-used to describe convolution.  Here a `FiniteBoundary` fixes the finite spatial domain and boundary
-convention, after which `toGlobalDenseLayer` constructs that matrix.  Several window offsets may
-hit the same input position (for example on a very small periodic grid), so the corresponding
-kernel coefficients are summed rather than silently overwritten.
+used to describe convolution.  Here a map `B : P → ℤ → ℤ → P` fixes the finite spatial domain `P`
+and the boundary convention: `B p dc dd` is the input position sampled at offset `(dc, dd)` from the
+output position `p`.  Periodic boundary conditions on a finite two-dimensional torus are the map
+`fun p dc dd => (p.1 + dc, p.2 + dd)` on `ZMod rows × ZMod cols`.  Given such a map,
+`toGlobalDenseLayer` constructs that matrix.  Several window offsets may hit the same input
+position (for example on a very small periodic grid), so the corresponding kernel coefficients are
+summed rather than silently overwritten.
 -/
 
 @[expose] public section
@@ -28,66 +30,52 @@ namespace NeuralNetwork
 
 universe uP uι uκ
 
-/-- Boundary convention on a finite spatial domain.  `shift p dc dd` is the input position sampled
-at offset `(dc, dd)` from output position `p`. -/
-structure FiniteBoundary (P : Type uP) where
-  /-- Resolve an integer spatial offset inside the finite domain. -/
-  shift : P → ℤ → ℤ → P
-
-namespace FiniteBoundary
-
-/-- Periodic boundary conditions on a finite two-dimensional torus. -/
-def periodic (rows cols : ℕ) :
-    FiniteBoundary (ZMod rows × ZMod cols) where
-  shift p dc dd := (p.1 + dc, p.2 + dd)
-
-end FiniteBoundary
-
 namespace Conv2DLayer
 
 variable {P : Type uP} {ι : Type uι} {κ : Type uκ}
 
-/-- Convolutional preactivation on a finite spatial domain with an explicit boundary convention. -/
-def finitePreactivation [Fintype ι] (L : Conv2DLayer ι κ) (B : FiniteBoundary P)
+/-- Convolutional preactivation on a finite spatial domain with an explicit boundary convention:
+`B p dc dd` is the input position sampled at offset `(dc, dd)` from the output position `p`. -/
+def finitePreactivation [Fintype ι] (L : Conv2DLayer ι κ) (B : P → ℤ → ℤ → P)
     (k : ℕ) (x : ι × P → ℝ) : κ × P → ℝ :=
   fun op => L.bias op.1 +
-    ∑ i, ∑ dc : WindowIndex k, ∑ dd : WindowIndex k,
-      L.weight op.1 i dc dd * x (i, B.shift op.2 dc dd)
+    ∑ i, ∑ dc : window k, ∑ dd : window k,
+      L.weight op.1 i dc dd * x (i, B op.2 dc dd)
 
 @[simp] theorem finitePreactivation_apply [Fintype ι] (L : Conv2DLayer ι κ)
-    (B : FiniteBoundary P) (k : ℕ) (x : ι × P → ℝ) (o : κ) (p : P) :
+    (B : P → ℤ → ℤ → P) (k : ℕ) (x : ι × P → ℝ) (o : κ) (p : P) :
     L.finitePreactivation B k x (o, p) = L.bias o +
-      ∑ i, ∑ dc : WindowIndex k, ∑ dd : WindowIndex k,
-        L.weight o i dc dd * x (i, B.shift p dc dd) := rfl
+      ∑ i, ∑ dc : window k, ∑ dd : window k,
+        L.weight o i dc dd * x (i, B p dc dd) := rfl
 
 /-- The global sparse dense layer implementing a finite convolution.  Its output coordinates are
 channel-position pairs, as are its input coordinates.  The matrix coefficient is zero when no
 window offset connects the two positions, and it sums coefficients if the boundary convention
 identifies several offsets. -/
 def toGlobalDenseLayer [DecidableEq P] (L : Conv2DLayer ι κ)
-    (B : FiniteBoundary P) (k : ℕ) : DenseLayer (ι × P) (κ × P) where
+    (B : P → ℤ → ℤ → P) (k : ℕ) : DenseLayer (ι × P) (κ × P) where
   weight op iq :=
-    ∑ r : WindowIndex k × WindowIndex k,
-      if B.shift op.2 r.1 r.2 = iq.2 then L.weight op.1 iq.1 r.1 r.2 else 0
+    ∑ r : window k × window k,
+      if B op.2 r.1 r.2 = iq.2 then L.weight op.1 iq.1 r.1 r.2 else 0
   bias op := L.bias op.1
 
 @[simp] theorem toGlobalDenseLayer_bias [DecidableEq P]
-    (L : Conv2DLayer ι κ) (B : FiniteBoundary P) (k : ℕ) (o : κ) (p : P) :
+    (L : Conv2DLayer ι κ) (B : P → ℤ → ℤ → P) (k : ℕ) (o : κ) (p : P) :
     (L.toGlobalDenseLayer B k).bias (o, p) = L.bias o := rfl
 
 @[simp] theorem toGlobalDenseLayer_weight [DecidableEq P]
-    (L : Conv2DLayer ι κ) (B : FiniteBoundary P) (k : ℕ)
+    (L : Conv2DLayer ι κ) (B : P → ℤ → ℤ → P) (k : ℕ)
     (o : κ) (p : P) (i : ι) (q : P) :
     (L.toGlobalDenseLayer B k).weight (o, p) (i, q) =
-      ∑ r : WindowIndex k × WindowIndex k,
-        if B.shift p r.1 r.2 = q then L.weight o i r.1 r.2 else 0 := rfl
+      ∑ r : window k × window k,
+        if B p r.1 r.2 = q then L.weight o i r.1 r.2 else 0 := rfl
 
 /-- Entries outside the receptive field are structurally zero. -/
 theorem toGlobalDenseLayer_weight_eq_zero_of_not_reachable
     [DecidableEq P]
-    (L : Conv2DLayer ι κ) (B : FiniteBoundary P) (k : ℕ)
+    (L : Conv2DLayer ι κ) (B : P → ℤ → ℤ → P) (k : ℕ)
     (o : κ) (p : P) (i : ι) (q : P)
-    (h : ∀ dc : WindowIndex k, ∀ dd : WindowIndex k, B.shift p dc dd ≠ q) :
+    (h : ∀ dc : window k, ∀ dd : window k, B p dc dd ≠ q) :
     (L.toGlobalDenseLayer B k).weight (o, p) (i, q) = 0 := by
   simp [toGlobalDenseLayer, h]
 
@@ -95,13 +83,13 @@ theorem toGlobalDenseLayer_weight_eq_zero_of_not_reachable
 
 Informal proof: expand the dense matrix-vector product, split the sum over input channel-position
 pairs, and interchange it with the finite sum over window offsets.  For a fixed offset, exactly the
-term `q = B.shift p dc dd` survives the indicator sum over positions.  This remains valid when
+term `q = B p dc dd` survives the indicator sum over positions.  This remains valid when
 different offsets collide because the construction sums their coefficients.  This is the standard
 sparse doubly-block Toeplitz representation of discrete convolution; see
 <https://en.wikipedia.org/wiki/Toeplitz_matrix#Discrete_convolution>.
 -/
 theorem preactivation_toGlobalDenseLayer [Fintype ι] [Fintype P] [DecidableEq P]
-    (L : Conv2DLayer ι κ) (B : FiniteBoundary P) (k : ℕ) (x : ι × P → ℝ) :
+    (L : Conv2DLayer ι κ) (B : P → ℤ → ℤ → P) (k : ℕ) (x : ι × P → ℝ) :
     (L.toGlobalDenseLayer B k).preactivation x = L.finitePreactivation B k x := by
   funext op
   rcases op with ⟨o, p⟩
@@ -114,8 +102,8 @@ theorem preactivation_toGlobalDenseLayer [Fintype ι] [Fintype P] [DecidableEq P
   simp_rw [toGlobalDenseLayer_weight, Finset.sum_mul]
   rw [Finset.sum_comm]
   rw [← Fintype.sum_prod_type
-    (fun r : WindowIndex k × WindowIndex k =>
-      L.weight o i r.1 r.2 * x (i, B.shift p r.1 r.2))]
+    (fun r : window k × window k =>
+      L.weight o i r.1 r.2 * x (i, B p r.1 r.2))]
   apply Finset.sum_congr rfl
   intro r _
   rcases r with ⟨dc, dd⟩; simp

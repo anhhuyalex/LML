@@ -63,24 +63,6 @@ theorem add_mul_add_mul_le_div_of_bounds {A : ℝ} (ε1 ε2 ε3 C1 C2 C3 t m c N
         add_le_add (add_le_add h1 e2) e3
     _ = _ := by ring
 
-/-- Removing two distinct elements of a finite type lowers the exponent of `(N+1)` by one. -/
-theorem rpow_card_erase_erase {J : Type*} [Fintype J] [DecidableEq J] (p u₀ : J) (hu₀p : u₀ ≠ p)
-    (N : ℕ) : ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) =
-      ((N : ℝ) + 1) * ((N : ℝ) + 1) ^
-        ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2) := by
-  have hmem0 : u₀ ∈ (Finset.univ : Finset J).erase p :=
-    Finset.mem_erase.mpr ⟨hu₀p, Finset.mem_univ u₀⟩
-  have hcardd : (((Finset.univ : Finset J).erase p).erase u₀).card + 3 =
-      Fintype.card J + 1 := by
-    have h1 := Finset.card_erase_add_one (Finset.mem_univ p)
-    have h2 := Finset.card_erase_add_one hmem0
-    simp only [Finset.card_univ] at h1
-    omega
-  have hexp : ((Fintype.card J + 1 : ℕ) : ℝ) / 2 =
-      1 + (((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2 := by
-    rw [← hcardd]; push_cast; ring
-  rw [hexp, Real.rpow_add (by positivity), Real.rpow_one]
-
 /-- **Eq. (1.320) for the fresh-factor products.** The recurrence of the leading single factor
 with the term II evaluated: the leading product is the multiplicity `|cls| - 1` times
 `(q - q̂)(1 + β² A²)/(N+1)` times the product with two members of the class deleted, up to

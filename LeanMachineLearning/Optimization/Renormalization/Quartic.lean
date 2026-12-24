@@ -68,11 +68,11 @@ def fourPointContraction (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
 
 Informal proof: `continuous_potential` supplies measurability, and nonnegativity gives the
 pointwise bound `exp (-ε V_A) ≤ 1` for `ε ≥ 0`.  Apply
-`Renormalization.normalizable_of_nonnegative` to the Gaussian probability measure. -/
+`Renormalization.integrable_exp_neg_mul_of_nonneg` to the Gaussian probability measure. -/
 theorem normalizable {m : ℕ} (A : EvenCoupling ι m) {K : Matrix ι ι ℝ}
     (hA : ∀ z, 0 ≤ A.potential z) {ε : ℝ} (hε : 0 ≤ ε) :
-    Normalizable (multivariateGaussian 0 K) A.potential ε :=
-  normalizable_of_nonnegative A.continuous_potential.aestronglyMeasurable hA hε
+    Integrable (fun z ↦ Real.exp (-ε * A.potential z)) (multivariateGaussian 0 K) :=
+  integrable_exp_neg_mul_of_nonneg A.continuous_potential.aestronglyMeasurable hA hε
 
 /-- Every coordinate remains centered under an even deformation of a centered Gaussian. -/
 theorem integral_coordinate_deform_eq_zero {m : ℕ} (A : EvenCoupling ι m)
@@ -81,7 +81,7 @@ theorem integral_coordinate_deform_eq_zero {m : ℕ} (A : EvenCoupling ι m)
   rw [integral_deform]
   let F : EuclideanSpace ℝ ι → ℝ := fun z ↦
     (Real.exp (-ε * A.potential z) /
-      partitionFunction (multivariateGaussian 0 K) A.potential ε) * z i
+      mgf A.potential (multivariateGaussian 0 K) (-ε)) * z i
   have hodd : Function.Odd F := by
     intro z
     simp [F, A.potential_neg]
@@ -1513,7 +1513,7 @@ theorem partitionFunction_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
     (hK : K.PosSemidef) (hA : ∀ z, 0 ≤ A.potential z)
     (hV2 : Integrable (fun z ↦ A.potential z ^ 2) (multivariateGaussian 0 K)) :
     Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
-      (fun ε ↦ partitionFunction (multivariateGaussian 0 K) A.potential ε -
+      (fun ε ↦ mgf A.potential (multivariateGaussian 0 K) (-ε) -
         (1 - (ε / 8) * A.quarticContraction K))
       (fun ε : ℝ ↦ ε ^ 2) := by
   have hVnonneg : 0 ≤ A.potential := by
@@ -1522,7 +1522,7 @@ theorem partitionFunction_isBigO (A : EvenCoupling ι 2) (K : Matrix ι ι ℝ)
   -- The generic quadratic remainder of the partition function, with the linear term rewritten
   -- by `integral_potential`.
   have hbase : Asymptotics.IsBigO (nhdsWithin 0 (Set.Ici 0))
-      (fun ε ↦ partitionFunction (multivariateGaussian 0 K) A.potential ε - 1 +
+      (fun ε ↦ mgf A.potential (multivariateGaussian 0 K) (-ε) - 1 +
         ε * ∫ z, A.potential z ∂multivariateGaussian 0 K)
       (fun ε : ℝ ↦ ε ^ 2) :=
     partitionFunction_sub_linear_isBigO (μ := multivariateGaussian 0 K)

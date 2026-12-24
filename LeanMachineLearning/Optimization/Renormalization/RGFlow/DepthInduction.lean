@@ -52,11 +52,17 @@ def OrderOneLayer (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperpara
 
 /-- An order-one layer's marginal law is hierarchically nearly Gaussian at cutoff `2`, i.e. its
 connected correlators above degree two obey the linked-cluster scaling of
-`Renormalization.EvenAction.connectedCorrelatorHierarchy`. -/
+`Renormalization.EvenAction.connectedCorrelatorHierarchy`.
+
+The even action attached to the layer has the mean metric `G^{(ℓ+1)}` as precision matrix and
+`fourPointVertex / n_ℓ` as quartic coupling, the pair identified in
+`eq:second-layer-quadratic-coupling` and `eq:second-layer-quartic-coupling`. -/
 theorem hierarchicallyNearlyGaussian_of_orderOneLayer
     (ν : Measure (A → ι → ℝ)) (n : ℕ) (p : InitHyperparams) (σ : ℝ → ℝ)
     (h : OrderOneLayer ν n p σ) :
-    HierarchicallyNearlyGaussian (EvenActionOfLayer ν n p σ).measure (fun a z => z.ofLp a)
+    HierarchicallyNearlyGaussian
+      (EvenAction.ofQuartic (meanMetric ν p σ) (QuarticCouplingOfLayer ν n p σ)).measure
+      (fun a z => z.ofLp a)
       (nhdsWithin 0 (Set.Ici 0)) := by
   sorry
 
@@ -78,26 +84,26 @@ remainder bookkeeping is deferred together with the asymptotic-family gap noted 
 docstring.
 
 Source: `eq:G-recursion-tree`, `eq:V-recursion-tree`. -/
-theorem meanMetric_eq_gaussianExpectation_add
+theorem meanMetric_eq_gaussianExpectation_add [DecidableEq A]
     (ν : Measure (A → ι → ℝ)) (n : ℕ) (p p' : InitHyperparams) (σ : ℝ → ℝ)
     (h : OrderOneLayer ν n p σ) (a₁ a₂ : A) :
     ∃ err : ℝ, meanMetric ν p' σ a₁ a₂ =
       p'.biasVariance +
         scaledWeightVariance p' A *
-          gaussianExpectation (meanMetric ν p σ)
-            (fun z => σ (z.ofLp a₁) * σ (z.ofLp a₂)) + err := by
+          (∫ z, σ (z.ofLp a₁) * σ (z.ofLp a₂) ∂multivariateGaussian 0 (meanMetric ν p σ)) +
+            err := by
   sorry
 
 /-- The four-point-vertex half of the recursion; see `meanMetric_eq_gaussianExpectation_add`. -/
-theorem fourPointVertex_eq_gaussianExpectation_add
+theorem fourPointVertex_eq_gaussianExpectation_add [DecidableEq A]
     (ν : Measure (A → ι → ℝ)) (n n' : ℕ) (p p' : InitHyperparams) (σ : ℝ → ℝ)
     (h : OrderOneLayer ν n p σ) (a₁ a₂ a₃ a₄ : A) :
     ∃ err : ℝ, fourPointVertex ν n' p' σ a₁ a₂ a₃ a₄ =
       (scaledWeightVariance p' A : ℝ) ^ 2 *
-        (gaussianExpectation (meanMetric ν p σ)
-            (fun z => σ (z.ofLp a₁) * σ (z.ofLp a₂) * σ (z.ofLp a₃) * σ (z.ofLp a₄)) -
-          gaussianExpectation (meanMetric ν p σ) (fun z => σ (z.ofLp a₁) * σ (z.ofLp a₂)) *
-            gaussianExpectation (meanMetric ν p σ) (fun z => σ (z.ofLp a₃) * σ (z.ofLp a₄))) +
+        ((∫ z, σ (z.ofLp a₁) * σ (z.ofLp a₂) * σ (z.ofLp a₃) * σ (z.ofLp a₄)
+            ∂multivariateGaussian 0 (meanMetric ν p σ)) -
+          (∫ z, σ (z.ofLp a₁) * σ (z.ofLp a₂) ∂multivariateGaussian 0 (meanMetric ν p σ)) *
+            ∫ z, σ (z.ofLp a₃) * σ (z.ofLp a₄) ∂multivariateGaussian 0 (meanMetric ν p σ)) +
         err := by
   sorry
 

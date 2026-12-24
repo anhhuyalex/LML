@@ -418,4 +418,31 @@ theorem abs_integral_nested_gibbs_le {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] 
     (fun _ _ => Integrable.of_finite) (integrable_integral_nested_gibbs_inner P E hE H)
     (integrable_integral_integral_nested_gibbs P₀ P E hE H)
 
+/-- **Linearity of the averaged replica average for observables that depend on the disorder through
+a bounded parameter.** Let `m ω` be a measurable function of the disorder with values in a compact
+set (a vector of Gibbs means, for example), and let each `P i · σ` be continuous. Then finite linear
+combinations of the observables `P i (m ω) σ` can be averaged termwise. -/
+theorem integral_integral_pi_count_tilted_sum_mul_comp {Ω α R ι E : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] [Finite α] [Nonempty α] [Fintype R]
+    [MeasurableSpace α] [MeasurableSingletonClass α]
+    [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    (f : Ω → α → ℝ) (hf : ∀ a, Measurable fun ω => f ω a) {m : Ω → E} (hm : Measurable m)
+    {K : Set E} (hK : IsCompact K) (hmK : ∀ ω, m ω ∈ K) (t : Finset ι) (w : ι → ℝ)
+    (P : ι → E → (R → α) → ℝ) (hP : ∀ i σ, Continuous fun x => P i x σ) :
+    ∫ ω, ∫ σ, ∑ i ∈ t, w i * P i (m ω) σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f ω)) ∂μ =
+      ∑ i ∈ t, w i * ∫ ω, ∫ σ, P i (m ω) σ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted (f ω)) ∂μ := by
+  have hint (i : ι) : Integrable (fun ω => ∫ σ, P i (m ω) σ
+      ∂(Measure.pi fun _ : R => Measure.count.tilted (f ω))) μ := by
+    choose B hB using fun σ => hK.exists_bound_of_continuousOn (hP i σ).continuousOn
+    obtain ⟨M, hM⟩ := Finite.exists_le B
+    exact integrable_integral_pi_count_tilted_of_bound f hf (fun ω => P i (m ω))
+      (fun σ => (hP i σ).measurable.comp hm) M fun ω σ => (hB σ _ (hmK ω)).trans (hM σ)
+  have hinner (ω : Ω) := integral_finsetSum (μ := Measure.pi fun _ : R =>
+    Measure.count.tilted (f ω)) t (f := fun i σ => w i * P i (m ω) σ) fun _ _ =>
+      Integrable.of_finite
+  simp_rw [hinner, integral_const_mul]
+  rw [integral_finsetSum _ fun i _ => (hint i).const_mul _]
+  simp_rw [integral_const_mul]
+
 end MeasureTheory

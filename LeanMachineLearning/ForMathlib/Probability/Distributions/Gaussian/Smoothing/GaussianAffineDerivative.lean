@@ -338,6 +338,24 @@ private theorem integrable_one_add_abs_pow_mul_exp_neg_mul_sq
   rw [one_pow]
   ring
 
+/-- A kernel with a Gaussian envelope keeps such an envelope, with half the exponent, after a
+translation by at most one. -/
+private theorem abs_comp_sub_le_of_decay {q : ℝ → ℝ} {b C : ℝ} (hb : 0 < b) {k : ℕ}
+    (hq : ∀ x, |q x| ≤ C * ((1 + |x|) ^ k * Real.exp (-b * x ^ 2))) {s y : ℝ} (hy : |y - s| ≤ 1)
+    (x : ℝ) : |q (x - y)| ≤ C * (2 : ℝ) ^ k * Real.exp b *
+      ((1 + |x - s|) ^ k * Real.exp (-(b / 2) * (x - s) ^ 2)) := by
+  have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hq 0)
+  have hpoly : (1 + |x - y|) ^ k ≤ (2 : ℝ) ^ k * (1 + |x - s|) ^ k := by
+    rw [← mul_pow]
+    refine pow_le_pow_left₀ (by positivity) ?_ _
+    linarith [abs_nonneg (x - s), abs_sub_le x s y, (abs_sub_comm s y).trans_le hy]
+  have hexp : Real.exp (-b * (x - y) ^ 2) ≤ Real.exp b * Real.exp (-(b / 2) * (x - s) ^ 2) := by
+    rw [← Real.exp_add, Real.exp_le_exp]
+    nlinarith [mul_nonneg hb.le (sq_nonneg (x - y - (y - s))),
+      mul_le_mul_of_nonneg_left (sq_le_one_iff_abs_le_one (y - s) |>.2 hy) hb.le]
+  refine (hq _).trans ((mul_le_mul_of_nonneg_left
+    (mul_le_mul hpoly hexp (Real.exp_pos _).le (by positivity)) hC).trans_eq (by ring))
+
 /-- Differentiate a translated kernel against a bounded observable. The derivative
 of the kernel has an integrable Gaussian envelope even after a bounded translation. -/
 private theorem hasDerivAt_integral_comp_sub_smul_of_decay
@@ -350,8 +368,6 @@ private theorem hasDerivAt_integral_comp_sub_smul_of_decay
     (s : ℝ) :
     HasDerivAt (fun y => ∫ x, p (x - y) • g x)
       (∫ x, (-p' (x - s)) • g x) s := by
-  obtain ⟨x, hx⟩ := hB.exists
-  have hB0 := (norm_nonneg (g x)).trans hx
   have hC : 0 ≤ C := by simpa using (abs_nonneg _).trans (hdecay 0)
   let L := C * (2 : ℝ) ^ k * Real.exp b * B
   let D (x : ℝ) := L * ((1 + |x - s|) ^ k * Real.exp (-(b / 2) * (x - s) ^ 2))
@@ -374,31 +390,11 @@ private theorem hasDerivAt_integral_comp_sub_smul_of_decay
     (bound := D) (F := fun y x => p (x - y) • g x) (F' := fun y x => (-p' (x - y)) • g x)
     (Metric.ball_mem_nhds s zero_lt_one) (Eventually.of_forall hsm) hF hdsm ?_ hD ?_).2
   · filter_upwards [hB] with x hx y hy
-    have hy' : |y - s| ≤ 1 := by
-      have h := (Metric.mem_ball.mp hy).le
-      rwa [Real.dist_eq] at h
-    have hs' : |s - y| ≤ 1 := (abs_sub_comm s y).trans_le hy'
-    have habs := (abs_sub_le x s y).trans (add_le_add le_rfl hs')
-    have hpoly : (1 + |x - y|) ^ k ≤ (2 : ℝ) ^ k * (1 + |x - s|) ^ k := by
-      rw [← mul_pow]
-      exact pow_le_pow_left₀ (by positivity) (by linarith [abs_nonneg (x - s)]) _
-    have hsq : (x - s) ^ 2 / 2 - 1 ≤ (x - y) ^ 2 := by
-      have hys : (y - s) ^ 2 ≤ 1 := by
-        rw [← sq_abs]
-        exact (pow_le_pow_left₀ (abs_nonneg _) hy' 2).trans_eq (by norm_num)
-      nlinarith [sq_nonneg ((x - y) - (y - s))]
-    have hexp : Real.exp (-b * (x - y) ^ 2) ≤
-        Real.exp b * Real.exp (-(b / 2) * (x - s) ^ 2) := by
-      rw [← Real.exp_add, Real.exp_le_exp]
-      linear_combination b * hsq
     rw [norm_smul, Real.norm_eq_abs, abs_neg]
-    refine (mul_le_mul (hdecay _) hx (norm_nonneg (g x)) (by positivity)).trans ?_
-    calc
-      _ ≤ (C * (((2 : ℝ) ^ k * (1 + |x - s|) ^ k) *
-          (Real.exp b * Real.exp (-(b / 2) * (x - s) ^ 2)))) * B :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-          (mul_le_mul hpoly hexp (Real.exp_pos _).le (by positivity)) hC) hB0
-      _ = _ := by dsimp only [D, L]; ring
+    refine (mul_le_mul (abs_comp_sub_le_of_decay hb hdecay (Metric.mem_ball.1 hy).le x) hx
+      (norm_nonneg (g x)) (by positivity)).trans_eq ?_
+    simp only [D, L]
+    ring
   · exact ae_of_all _ fun x y _ => by
       have harg : HasDerivAt (fun y : ℝ => x - y) (-1) y := (hasDerivAt_id y).const_sub x
       simpa only [Function.comp_def, mul_neg, mul_one] using

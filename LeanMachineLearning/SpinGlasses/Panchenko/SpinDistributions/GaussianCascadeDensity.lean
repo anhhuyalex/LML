@@ -69,6 +69,38 @@ local notation "moment(" A ", " p ", " x ")" =>
     (fun z => parisiRecursionMean f A (r - p) (fun q => ζ (p + q)) (fun q => δ (p + q)) z ^ 2)
     p ζ δ x
 
+/-- The function of the Parisi recursion at the level `p`, for the root term `x` and the labels `θ`
+on the path from the root to this level. -/
+local notation "node(" p ", " x ", " θ ")" =>
+  parisiRecursion f (r - p) (fun q => ζ (p + q)) (fun q => δ (p + q)) (x + ∑ i : Fin p, δ i * θ i)
+
+include hf in
+private lemma measurable_exp_node (p : ℕ) : Measurable
+    fun q : ℝ × (Fin p → ℝ) => ENNReal.ofReal (Real.exp node(p, q.1, q.2)) := by
+  have := (lipschitzWith_parisiRecursion hf (r - p) (fun q => ζ (p + q))
+    fun q => δ (p + q)).continuous.measurable
+  exact ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp (this.comp (by fun_prop)))
+
+include hf in
+private lemma integrable_exp_mul_node_snoc (p : ℕ) (x : ℝ) (θ : Fin p → ℝ) :
+    Integrable (fun ξ => Real.exp (ζ p * node(p + 1, x, (Fin.snoc θ ξ : Fin (p + 1) → ℝ))))
+      (gaussianReal 0 1) := by
+  have := (lipschitzWith_parisiRecursion hf (r - (p + 1)) (fun q => ζ (p + 1 + q))
+    fun q => δ (p + 1 + q)).integrable_exp_mul_gaussianReal (m := 0) (v := 1) (ζ p)
+      (x + ∑ i : Fin p, δ i * θ i) (δ p)
+  simpa only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc,
+    Fin.val_last, add_assoc] using this
+
+include hζ0 hf in
+/-- The step of the Parisi recursion from the level `p + 1` to the level `p`, for the weights
+`exp X`: the mean of the weight to the power `ζ p` is the weight of the parent to this power. -/
+private lemma lintegral_exp_node_snoc_rpow {p : ℕ} (hp : p < r) (x : ℝ) (θ : Fin p → ℝ) :
+    ∫⁻ t, ENNReal.ofReal (Real.exp node(p + 1, x, (Fin.snoc θ t : Fin (p + 1) → ℝ))) ^ ζ p
+      ∂gaussianReal 0 1 = ENNReal.ofReal (Real.exp node(p, x, θ)) ^ ζ p := by
+  rw [ofReal_exp_eq_lintegral_rpow (integrable_exp_mul_node_snoc hf δ p x θ)
+    ((parisiRecursion_path f ζ δ x hp θ).trans (logMeanExp_of_ne_zero (hζ0 p hp).ne' _ _)),
+    ENNReal.rpow_inv_rpow (hζ0 p hp).ne']
+
 include hζ0 hζ1 hf
 
 /-- **The new marks for a Gaussian field with fixed root terms.** There is one measurable function
@@ -95,30 +127,14 @@ theorem exists_measurable_integral_densityWeight_gaussian :
             (fun k i => g' (x i) fun p => leafLabel z.2 (σ k) p i)
             ∂cascadeLaw(ζ).prod labelLaw(fun _ => Measure.pi fun _ : ι =>
               (volume : Measure unitInterval)) := by
-  -- the functions of the Parisi recursion at the levels of the tree
-  let X : (p : ℕ) → ℝ → (Fin p → ℝ) → ℝ := fun p x θ =>
-    parisiRecursion f (r - p) (fun q => ζ (p + q)) (fun q => δ (p + q)) (x + ∑ i : Fin p, δ i * θ i)
-  let Y : (p : ℕ) → ℝ → (Fin p → ℝ) → ℝ≥0∞ := fun p x θ => ENNReal.ofReal (Real.exp (X p x θ))
-  have hlip : ∀ p, LipschitzWith L (parisiRecursion f (r - p) (fun q => ζ (p + q))
-      fun q => δ (p + q)) := fun p => lipschitzWith_parisiRecursion hf _ _ _
-  have hY : ∀ p, Measurable (uncurry (Y p)) := fun p => by
-    have := (hlip p).continuous.measurable
-    have h : Measurable fun q : ℝ × (Fin p → ℝ) => q.1 + ∑ i : Fin p, δ i * q.2 i := by fun_prop
-    exact ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp (this.comp h))
-  have hint (p : ℕ) (x : ℝ) (θ : Fin p → ℝ) :
-      Integrable (fun ξ => Real.exp (ζ p * X (p + 1) x (Fin.snoc θ ξ))) (gaussianReal 0 1) := by
-    have := (hlip (p + 1)).integrable_exp_mul_gaussianReal (m := 0) (v := 1) (ζ p)
-      (x + ∑ i : Fin p, δ i * θ i) (δ p)
-    simpa only [X, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc,
-      Fin.val_last, add_assoc] using this
-  have hrec : ∀ p < r, ∀ x (θ : Fin p → ℝ),
-      ∫⁻ t, Y (p + 1) x (Fin.snoc θ t) ^ ζ p ∂gaussianReal 0 1 = Y p x θ ^ ζ p := fun p hp x θ => by
-    have h := ofReal_exp_eq_lintegral_rpow (hint p x θ) ((parisiRecursion_path f ζ δ x hp θ).trans
-      (logMeanExp_of_ne_zero (hζ0 p hp).ne' _ _))
-    rw [show Y p x θ = _ from h, ENNReal.rpow_inv_rpow (hζ0 p hp).ne']
+  -- the weights of the Parisi recursion at the levels of the tree
+  let Y : (p : ℕ) → ℝ → (Fin p → ℝ) → ℝ≥0∞ := fun p x θ =>
+    ENNReal.ofReal (Real.exp node(p, x, θ))
+  have hY : ∀ p, Measurable (uncurry (Y p)) := measurable_exp_node hf δ
   obtain ⟨F', hF', hτ⟩ := exists_measurable_transition_density r (τ := fun _ => gaussianReal 0 1)
     hζ0 (F := fun _ _ _ t => t) (fun p => measurable_snd.snd) hY
-    (fun p _ x θ => by simp [Y, Real.exp_pos]) (fun p _ x θ => ENNReal.ofReal_ne_top) hrec
+    (fun p _ x θ => by simp [Y, Real.exp_pos]) (fun p _ x θ => ENNReal.ofReal_ne_top)
+    fun p hp => lintegral_exp_node_snoc_rpow hζ0 hf δ hp
   obtain ⟨Θ, hΘ, hΘs, hΘ'⟩ := exists_measurable_pathMark_eq.{0, 0, 0, 0} hF'
   refine ⟨fun x θ => x + ∑ p : Fin r, δ p * Θ r x θ p, ?_, fun {A} hA {C} hC x p => ?_,
     fun {K ι} _ _ x H hH C hC => ?_⟩
@@ -130,13 +146,10 @@ theorem exists_measurable_integral_densityWeight_gaussian :
       (Θ := fun p => Θ p x) (fun p => (hF' p).comp measurable_prodMk_left)
       (fun p => (hΘ p).comp measurable_prodMk_left) (fun p θ t => hΘs p x θ t) x
       (fun p hp θ => ?_) hA hC p
-    have h := withDensity_ofReal_exp_div_rpow_eq_tilted (hζ0 p hp) (hint p x θ)
-      (parisiRecursion_path f ζ δ x hp θ)
-    rw [← hτ p hp x θ, Measure.map_id', h]
-    simp only [X, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc,
+    rw [← hτ p hp x θ, Measure.map_id', withDensity_ofReal_exp_div_rpow_eq_tilted (hζ0 p hp)
+      (integrable_exp_mul_node_snoc hf δ p x θ) (parisiRecursion_path f ζ δ x hp θ)]
+    simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc,
       Fin.val_last, add_assoc]
-  have hs : Measurable fun (y : K → ι → Fin r → ℝ) k i => x i + ∑ p : Fin r, δ p * y k i p := by
-    fun_prop
   have key := (integral_cascade_densityWeight_pi r (P := cascadeLaw(ζ).prod labelLaw(fun _ =>
       Measure.pi fun _ : ι => gaussianReal 0 1)) hζ0 hζ1 (F := fun _ _ _ t => t)
     (F' := fun i p => F' p (x i)) (fun _ _ => measurable_snd)
@@ -145,7 +158,8 @@ theorem exists_measurable_integral_densityWeight_gaussian :
     (fun i p _ θ => by simp [Y, Real.exp_pos]) (fun i p _ θ => ENNReal.ofReal_ne_top)
     (fun i p hp θ => hτ p hp (x i) θ) HasLaw.id
     (H := fun Q y => H Q fun k i => x i + ∑ p : Fin r, δ p * y k i p)
-    (fun Q => (hH Q).comp hs) (C := ENNReal.ofReal C) ENNReal.ofReal_ne_top fun α => ?_).2.2
+    (fun Q => (hH Q).comp (by fun_prop)) (C := ENNReal.ofReal C) ENNReal.ofReal_ne_top
+      fun α => ?_).2.2
   · have e1 (v : (Σ p : ℕ, Fin p → ℕ) → ℕ → ι → ℝ) (α : Fin r → ℕ) (i : ι) :
         pathMark((fun _ _ t => t), fun v' n => v v' n i) α = fun p => leafLabel v α p i :=
       pathLabel_eq_leafLabel _ (fun _ (d : ℕ → ℝ) n => d n) r α
@@ -154,7 +168,7 @@ theorem exists_measurable_integral_densityWeight_gaussian :
           Θ r (x i) fun p => leafLabel v α p i := hΘ' r (x i) _ α
     have e3 (y : ι → Fin r → ℝ) : ∏ i, Y r (x i) (y i) = ENNReal.ofReal (Real.exp
         (∑ i, f (x i + ∑ p : Fin r, δ p * y i p))) := by
-      simp only [Y, X, Nat.sub_self, parisiRecursion_zero, Real.exp_sum]
+      simp only [Y, Nat.sub_self, parisiRecursion_zero, Real.exp_sum]
       exact (ENNReal.ofReal_prod_of_nonneg fun i _ => (Real.exp_pos _).le).symm
     simp only [e1, e2, e3] at key
     exact key

@@ -105,8 +105,7 @@ instance neZero_extSpin {N : ℕ} (b : Fin (N + 1) → ℝ) : NeZero (extSpin[N,
 
 /-- **The external field is a spin energy.** Tilting the base law with the external spin law by
 `E` is tilting the base law with the counting spin law by `E + ∑_i σ_i b_i`. -/
-theorem tilted_smartBase_extSpin {N M : ℕ} (b : Fin (N + 1) → ℝ) {E : SmartPathState N M → ℝ}
-    (hE : Measurable E) :
+theorem tilted_smartBase_extSpin {N M : ℕ} (b : Fin (N + 1) → ℝ) {E : SmartPathState N M → ℝ} :
     (smartBase[extSpin[N, b], M]).tilted E =
       ((Measure.count : Measure (PerceptronSpin N)).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
@@ -120,7 +119,7 @@ theorem tilted_smartBase_extSpin {N M : ℕ} (b : Fin (N + 1) → ℝ) {E : Smar
       (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (Prod.fst σ) (Prod.snd σ) i : ℤˣ) : ℤ) : ℝ) *
         b i)).comp measurable_fst
   rw [prod_withDensity_left (measurable_of_countable _)]
-  exact Measure.tilted_withDensity_exp _ hh hE
+  exact Measure.tilted_withDensity_exp _ hh
 
 /-- **The effective energy of the interpolating system is a field energy**, with the explicit
 partials `effectiveFieldPartial` and `effectiveFieldPartial₂` and the constants

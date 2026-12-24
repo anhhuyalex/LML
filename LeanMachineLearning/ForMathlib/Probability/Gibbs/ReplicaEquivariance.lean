@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 * `map_tilted_measurableEquiv`: the pushforward of `μ.tilted e` under a `μ`-preserving measurable
   equivalence `ψ` is `μ.tilted (e ∘ ψ.symm)`;
+* `isNegInvariant_tilted`: a tilt by an even function preserves negation invariance;
 * `replicaDiff_map_equiv`, `replicaPairAverage_map_equiv`: the replica difference and the
   two-fresh-replica average against `ν.map ψ` are those against `ν` of the observable (and kernel)
   precomposed with `ψ`.
@@ -54,6 +55,14 @@ theorem map_tilted_measurableEquiv {α β : Type*} [MeasurableSpace α] [Measura
     (μ.tilted e).map ψ = ν.tilted (e ∘ ψ.symm) :=
   map_tilted_of_map_eq_smul ψ one_ne_zero ENNReal.one_ne_top
     (by simpa only [one_smul] using hψ.map_eq) e
+
+/-- A tilt of a negation-invariant measure by an even function is negation-invariant. Neither
+measurability nor integrability is needed. -/
+theorem isNegInvariant_tilted {E : Type*} [MeasurableSpace E] [InvolutiveNeg E] [MeasurableNeg E]
+    (μ : Measure E) [μ.IsNegInvariant] {f : E → ℝ} (hf : Function.Even f) :
+    (μ.tilted f).IsNegInvariant :=
+  ⟨(map_tilted_measurableEquiv (MeasurableEquiv.neg E) (Measure.measurePreserving_neg μ)).trans
+    (congrArg μ.tilted (funext hf))⟩
 
 /-- Changing variables by a nonzero scalar in a tilted Haar measure absorbs the Jacobian
 in the normalizer. -/

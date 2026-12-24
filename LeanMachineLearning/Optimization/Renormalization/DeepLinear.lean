@@ -5,16 +5,34 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
-public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctuations
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Asymptotics
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BatchCovariance
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.DepthLimits
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctuations
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianApproximation
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Limits
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OptimalRate
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ScaleMixture
 
 /-!
 # Deep linear networks at Gaussian initialization
 
-Exact finite-width moment, cumulant, fluctuation, and asymptotic statements for LML's shape-safe
-deep linear network model.
+The network is `S.eval id θ x` for a shape `S`. Every layer has its own weight variance and its own
+bias variance, and the hidden widths are arbitrary.
+
+* `Basic`: the normalized Gram matrix of a batch, hidden widths and layerwise hyperparameters.
+* `GaussianLayer`: the law of the outputs of one layer.
+* `ScaleMixture`: the law of the output on one input as a Gaussian law with a random variance.
+* `Moments`, `Fluctuations`: moments, cumulants and the mean square of the output.
+* `OutputSymmetry`: the law depends on the inputs only through their normalized Gram matrix.
+* `BatchCovariance`: the covariance of the outputs on several inputs.
+* `GaussianApproximation`: the distance of the characteristic function from the Gaussian one.
+* `OptimalRate`: the order `1 / n` of this distance is optimal.
+* `Limits`: weak limits when the widths grow.
+* `Asymptotics`, `DepthLimits`: expansions in the width, and limits when the depth grows, alone or
+  together with the width.
 -/

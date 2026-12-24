@@ -5,258 +5,349 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.Optimization.Renormalization.Cumulant
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.OutputSymmetry
 
 /-!
-# Connected correlators and energy fluctuations
+# Fluctuations of the output of a deep linear network
 
-Low-order results are stated as consequences of the general amplitude API.  This keeps the
-probability proofs independent of an enumeration of the three or fifteen Wick pairings.
+The output on one input is `√V • g` with a random variance `V`. The connected correlations of the
+output are therefore cumulants of `V`: the joint fourth cumulant is the pairing tensor times the
+variance of `V`, which is also the covariance of the squares of two different output coordinates.
+All these statements hold with biases. Without biases the values are explicit.
+
+## Main results
+
+* `NeuralNetwork.MLPShape.jointCumulant_four_eval_linear`: the fourth cumulant.
+* `NeuralNetwork.MLPShape.covariance_sq_eval_linear`: the covariance of two squared coordinates.
+* `NeuralNetwork.variance_layerVariance`: the variance of `V` without biases.
+* `NeuralNetwork.thirdCumulant_layerVariance`: the third cumulant of `V` without biases.
+* `NeuralNetwork.MLPShape.integral_meanSq_eval_linear_pow`: the moments of the mean square.
+* `NeuralNetwork.MLPShape.integral_meanSq_eval_linear_rpow`: its real moments without biases.
 -/
 
 @[expose] public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
-open scoped BigOperators NNReal
+open MeasureTheory ProbabilityTheory TauCeti.Probability
+open scoped NNReal
 
-namespace NeuralNetwork.DeepLinear
+namespace NeuralNetwork
 
-/-- The two-point amplitude at the observed output layer. -/
-def twoPointAmplitude (Cw : ℝ≥0) (q : ℝ) (widths : List ℕ) : ℝ :=
-  (Cw : ℝ) ^ (widths.length + 1) * q
+section LayerVariance
 
-/-- The defining formula of `twoPointAmplitude`, for rewriting. -/
-theorem twoPointAmplitude_def (Cw : ℝ≥0) (q : ℝ) (widths : List ℕ) :
-    twoPointAmplitude Cw q widths =
-      (Cw : ℝ) ^ (widths.length + 1) * q := rfl
+variable (w : ℕ → ℕ) (p : ℕ → InitHyperparams) (q : ℝ) (l : ℕ)
 
-/-- The fourth correlator amplitude is the squared two-point amplitude times the width
-correction.
+theorem memLp_two_layerVariance : MemLp (fun r => layerVariance p q r l) 2 (layerFactorLaw w) :=
+  (memLp_two_iff_integrable_sq (Measurable.aestronglyMeasurable (by fun_prop))).2
+    (integrable_layerVariance_pow w p q l 2)
 
-Informal proof: unfold `correlatorAmplitude` at `m=2`; no probabilistic argument remains.  Then
-use `widthMomentFactor_two` in every list factor.  Source: `docs/Renormalization.md`, equation
-`eq:deep-linear-four-point-solution`.
--/
-theorem fourPointAmplitude_eq (Cw : ℝ≥0) (q : ℝ) (widths : List ℕ) :
-    correlatorAmplitude Cw q 2 widths =
-      hiddenWidthCorrection 2 widths * twoPointAmplitude Cw q widths ^ 2 := by
-  simp only [correlatorAmplitude_def, twoPointAmplitude_def]
+/-- **The variance of the random variance `V` without biases** is
+`(∏ i < l, (1 + 2 / n i) - 1) K ^ 2`, where `K` is the mean of `V`. -/
+theorem variance_layerVariance (hp : ∀ i ≤ l, (p i).biasVariance = 0) (hw : ∀ i < l, 0 < w i) :
+    Var[fun r => layerVariance p q r l; layerFactorLaw w] =
+      (∏ i ∈ Finset.range l, (1 + 2 / (w i : ℝ)) - 1) *
+        ((∏ i ∈ Finset.range (l + 1), ((p i).weightVariance : ℝ)) * q) ^ 2 := by
+  have h1 := integral_layerVariance_pow w p q l 1 hp hw
+  have h2 := integral_layerVariance_pow w p q l 2 hp hw
+  simp only [pow_one, widthMomentFactor_one, Finset.prod_const_one, mul_one] at h1
+  simp only [widthMomentFactor_two] at h2
+  rw [variance_eq_sub (memLp_two_layerVariance w p q l), h1]
+  simp only [Pi.pow_apply, h2]
   ring
 
-/-- Second moments of the outputs: distinct coordinates are uncorrelated, and each coordinate has
-the two-point amplitude as its second moment. -/
-theorem integral_mul_outputLaw {dIn dOut : ℕ} (S : MLPShape dIn dOut)
-    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (i j : Fin dOut)
-    (hIn : 0 < dIn) (hWidths : ∀ n ∈ S.hiddenWidths, 0 < n) :
-    ∫ z, z i * z j ∂S.deepLinearOutputLaw Cw x =
-      (if i = j then 1 else 0) *
-        twoPointAmplitude Cw (NeuralNetwork.normalizedEnergy x) S.hiddenWidths := by
-  have h : ∫ z, (∏ r : Fin 2, z (![i, j] r)) ∂S.deepLinearOutputLaw Cw x = _ :=
-    jointMoment_outputLaw_even S Cw x 1 ![i, j] hIn hWidths
-  rw [pairingTensor_fin_two, correlatorAmplitude_def,
-    hiddenWidthCorrection_one, pow_one, mul_one] at h
-  simpa [Fin.prod_univ_two, twoPointAmplitude_def] using h
+/-- The third cumulant of the random variance `V` without biases. -/
+theorem thirdCumulant_layerVariance (hp : ∀ i ≤ l, (p i).biasVariance = 0)
+    (hw : ∀ i < l, 0 < w i) :
+    ∫ r, layerVariance p q r l ^ 3 ∂layerFactorLaw w -
+        3 * (∫ r, layerVariance p q r l ^ 2 ∂layerFactorLaw w) *
+          ∫ r, layerVariance p q r l ∂layerFactorLaw w +
+        2 * (∫ r, layerVariance p q r l ∂layerFactorLaw w) ^ 3 =
+      (∏ i ∈ Finset.range l, ((1 + 2 / (w i : ℝ)) * (1 + 4 / (w i : ℝ))) -
+        3 * ∏ i ∈ Finset.range l, (1 + 2 / (w i : ℝ)) + 2) *
+        ((∏ i ∈ Finset.range (l + 1), ((p i).weightVariance : ℝ)) * q) ^ 3 := by
+  have h1 := integral_layerVariance_pow w p q l 1 hp hw
+  simp only [pow_one, widthMomentFactor_one, Finset.prod_const_one, mul_one] at h1
+  rw [h1, integral_layerVariance_pow w p q l 2 hp hw, integral_layerVariance_pow w p q l 3 hp hw]
+  simp only [widthMomentFactor_two, widthMomentFactor_three]
+  ring
 
-/-- Fourth moments of the outputs. -/
-theorem integral_mul_mul_mul_outputLaw {dIn dOut : ℕ} (S : MLPShape dIn dOut)
-    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (a : Fin 4 → Fin dOut)
-    (hIn : 0 < dIn) (hWidths : ∀ n ∈ S.hiddenWidths, 0 < n) :
-    ∫ z, z (a 0) * z (a 1) * z (a 2) * z (a 3) ∂S.deepLinearOutputLaw Cw x =
-      pairingTensor (m := 2) a * (hiddenWidthCorrection 2 S.hiddenWidths *
-        twoPointAmplitude Cw (NeuralNetwork.normalizedEnergy x) S.hiddenWidths ^ 2) := by
-  rw [← fourPointAmplitude_eq, ← jointMoment_outputLaw_even S Cw x 2 a hIn hWidths]
-  exact integral_congr_ae (ae_of_all _ fun z => (Fin.prod_univ_four fun r => z (a r)).symm)
+/-- Real moments of the random variance `V` without biases. -/
+theorem integral_layerVariance_rpow (hp : ∀ i ≤ l, (p i).biasVariance = 0) (hq : 0 ≤ q) (s : ℝ)
+    (hw : ∀ i < l, 0 < w i) (hs : ∀ i < l, -((w i : ℝ) / 2) < s) :
+    ∫ r, layerVariance p q r l ^ s ∂layerFactorLaw w =
+      ((∏ i ∈ Finset.range (l + 1), ((p i).weightVariance : ℝ)) * q) ^ s *
+        ∏ i ∈ Finset.range l,
+          ((2 / (w i : ℝ)) ^ s * Real.Gamma (w i / 2 + s) / Real.Gamma (w i / 2)) := by
+  rw [← integral_prod_rpow_layerFactorLaw w s l hw hs, ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_nonneg_layerFactorLaw w] with r hr
+  rw [layerVariance_eq_prod _ _ l hp, Real.mul_rpow (by positivity)
+    (Finset.prod_nonneg fun i _ => hr i), Real.finsetProd_rpow _ _ fun i _ => hr i]
 
-/-- Exact connected four-point output tensor.
+end LayerVariance
 
-Informal proof: apply `Renormalization.jointCumulant_four_of_centered`, substitute the exact
-second and fourth moment formulas, and factor the common three-pairing Kronecker tensor.  This
-leaves `C₂(widths)-1`.  Source: `docs/Renormalization.md`, equations
-`eq:deep-linear-four-point-connected` and `eq:deep-linear-four-point-solution`.
--/
-theorem jointCumulant_four_outputLaw {dIn dOut : ℕ} (S : MLPShape dIn dOut)
-    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (a : Fin 4 → Fin dOut)
-    (hIn : 0 < dIn) (hWidths : ∀ n ∈ S.hiddenWidths, 0 < n) :
-    Renormalization.jointCumulant (S.deepLinearOutputLaw Cw x) (fun r z => z (a r)) =
-      pairingTensor (m := 2) a * (hiddenWidthCorrection 2 S.hiddenWidths - 1) *
-        twoPointAmplitude Cw (NeuralNetwork.normalizedEnergy x) S.hiddenWidths ^ 2 := by
-  have hcenter (i : Fin 4) : ∫ z, z (a i) ∂S.deepLinearOutputLaw Cw x = 0 := by
-    simpa using jointMoment_outputLaw_odd S Cw x 0 fun _ => a i
+section MeanSquare
+
+variable {κ : Type*} [Fintype κ]
+
+/-- The mean square of independent standard Gaussian variables is integrated by the law
+`χ²_n / n`. -/
+theorem integral_meanSq_pi_gaussianReal {F : ℝ → ℝ} (hF : Measurable F) :
+    ∫ g, F ((∑ j, g j ^ 2) / Fintype.card κ) ∂Measure.pi (fun _ : κ => gaussianReal 0 1) =
+      ∫ y, F (y / Fintype.card κ) ∂chiSquaredMeasure (Fintype.card κ) := by
+  have h := map_sum_sq_div_card_pi_gaussianReal (ι := κ) 1
+  simp only [NNReal.coe_one, one_mul] at h
+  rw [← integral_map (φ := fun g : κ → ℝ => (∑ j, g j ^ 2 : ℝ) / Fintype.card κ)
+    (Measurable.aemeasurable (by fun_prop)) hF.aestronglyMeasurable, h,
+    integral_map (by fun_prop) hF.aestronglyMeasurable]
+
+theorem integrable_meanSq_pow_pi_gaussianReal (k : ℕ) :
+    Integrable (fun g : κ → ℝ => ((∑ j, g j ^ 2) / (Fintype.card κ : ℝ)) ^ k)
+      (Measure.pi fun _ : κ => gaussianReal 0 1) := by
+  have h := map_sum_sq_div_card_pi_gaussianReal (ι := κ) 1
+  simp only [NNReal.coe_one, one_mul] at h
+  refine (integrable_map_measure (f := fun g : κ → ℝ => (∑ j, g j ^ 2 : ℝ) / Fintype.card κ)
+    (g := fun y : ℝ => y ^ k) (by fun_prop) (Measurable.aemeasurable (by fun_prop))).1 ?_
+  rw [h]
+  exact (integrable_map_measure (by fun_prop) (by fun_prop)).2
+    (integrable_div_pow_chiSquaredMeasure (Nat.cast_nonneg _) k)
+
+end MeanSquare
+
+namespace MLPShape
+
+variable {m n : ℕ} (S : MLPShape m n) (p : ℕ → InitHyperparams) (x : Fin m → ℝ)
+
+/-- Every joint moment of odd order of the output vanishes. -/
+theorem integral_prod_eval_linear_odd {k : ℕ} (hk : Odd k) (a : Fin k → Fin n) :
+    ∫ θ, ∏ r, S.eval id θ x (a r) ∂S.gaussianInit (S.layerwiseHyperparams p) = 0 :=
+  S.integral_eval_linear_eq_zero_of_odd p (fun _ : Unit => x) (F := fun z => ∏ r, z () (a r))
+    (Continuous.stronglyMeasurable (by fun_prop)) fun z => by
+      simp [Finset.prod_neg, hk.neg_one_pow]
+
+section Bias
+
+variable (w : ℕ → ℕ) (hw : ∀ (l : ℕ) (hl : l < S.hiddenWidths.length), S.hiddenWidths[l] = w l)
+
+include hw
+
+/-- Second moments of the output. -/
+theorem integral_mul_eval_linear (i j : Fin n) :
+    ∫ θ, S.eval id θ x i * S.eval id θ x j
+        ∂S.gaussianInit (S.layerwiseHyperparams p) =
+      (if i = j then 1 else 0) * ∫ r, layerVariance p ((∑ i, x i ^ 2) / m) r S.hiddenWidths.length
+        ∂layerFactorLaw w := by
+  have h := S.integral_prod_eval_linear_even p x w hw (k := 1) ![i, j]
+  rw [pairingTensor_fin_two] at h
+  simpa [Fin.prod_univ_two] using h
+
+/-- Fourth moments of the output. -/
+theorem integral_mul_mul_mul_eval_linear (a : Fin 4 → Fin n) :
+    ∫ θ, S.eval id θ x (a 0) * S.eval id θ x (a 1) * S.eval id θ x (a 2) *
+        S.eval id θ x (a 3) ∂S.gaussianInit (S.layerwiseHyperparams p) =
+      pairingTensor (m := 2) a * ∫ r, layerVariance p ((∑ i, x i ^ 2) / m) r
+        S.hiddenWidths.length ^ 2 ∂layerFactorLaw w := by
+  have h := S.integral_prod_eval_linear_even p x w hw (k := 2) a
+  rw [← h]
+  exact integral_congr_ae (ae_of_all _ fun θ =>
+    (Fin.prod_univ_four fun r => S.eval id θ x (a r)).symm)
+
+/-- **The joint fourth cumulant of the output** is the pairing tensor times the variance of the
+random variance `V`. -/
+theorem jointCumulant_four_eval_linear (a : Fin 4 → Fin n) :
+    Renormalization.jointCumulant (S.gaussianInit (S.layerwiseHyperparams p))
+        (fun r θ => S.eval id θ x (a r)) =
+      pairingTensor (m := 2) a * Var[fun r => layerVariance p ((∑ i, x i ^ 2) / m) r
+        S.hiddenWidths.length; layerFactorLaw w] := by
+  have hcenter (i : Fin 4) :
+      ∫ θ, S.eval id θ x (a i) ∂S.gaussianInit (S.layerwiseHyperparams p) = 0 := by
+    simpa using S.integral_prod_eval_linear_odd p x odd_one fun _ => a i
   rw [Renormalization.jointCumulant_four_of_centered _ hcenter,
-    integral_mul_mul_mul_outputLaw S Cw x a hIn hWidths]
-  simp only [integral_mul_outputLaw S Cw x _ _ hIn hWidths]
+    S.integral_mul_mul_mul_eval_linear p x w hw a,
+    variance_eq_sub (memLp_two_layerVariance w p _ _)]
+  simp only [S.integral_mul_eval_linear p x w hw, Pi.pow_apply]
   rw [pairingTensor_fin_four]
   ring
 
-/-- Distinct output neurons have correlated squares at finite hidden width.
+/-- **The squares of two different output coordinates are correlated**, and their covariance is the
+variance of the random variance `V`. -/
+theorem covariance_sq_eval_linear {j k : Fin n} (hjk : j ≠ k) :
+    cov[fun θ => S.eval id θ x j ^ 2, fun θ => S.eval id θ x k ^ 2;
+        S.gaussianInit (S.layerwiseHyperparams p)] =
+      Var[fun r => layerVariance p ((∑ i, x i ^ 2) / m) r S.hiddenWidths.length;
+        layerFactorLaw w] := by
+  have hmeas (i : Fin n) : Measurable fun θ => S.eval id θ x i :=
+    (measurable_pi_apply i).comp
+      ((S.measurable_eval measurable_id).comp (measurable_id.prodMk measurable_const))
+  have hsq (i : Fin n) : MemLp (fun θ => S.eval id θ x i ^ 2) 2
+      (S.gaussianInit (S.layerwiseHyperparams p)) := by
+    refine (memLp_two_iff_integrable_sq ((hmeas i).pow_const 2).aestronglyMeasurable).2 ?_
+    refine (S.integrable_prod_eval_linear p x fun _ : Fin 4 => i).congr (ae_of_all _ fun θ => ?_)
+    simp [← pow_mul]
+  have h4 := S.integral_mul_mul_mul_eval_linear p x w hw ![j, j, k, k]
+  have h2 (i : Fin n) := S.integral_mul_eval_linear p x w hw i i
+  simp only [pairingTensor_fin_four, Matrix.cons_val, hjk] at h4
+  rw [covariance_eq_sub (hsq j) (hsq k), variance_eq_sub (memLp_two_layerVariance w p _ _)]
+  simp only [ite_true, ite_false, mul_one, mul_zero, add_zero, one_mul,
+    Pi.mul_apply, Pi.pow_apply, sq, mul_assoc] at h4 h2 ⊢
+  rw [h4, h2, h2]
 
-Informal proof: expand covariance as `E[z_j²z_k²]-E[z_j²]E[z_k²]`.  For `j≠k`, exactly one of the
-three fourth-order Kronecker pairings survives, while each second moment is the two-point
-amplitude.  Source: `docs/Renormalization.md`, equation `eq:deep-linear-scale`.
--/
-theorem covariance_sq_coordinates {dIn dOut : ℕ} (S : MLPShape dIn dOut)
-    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (j k : Fin dOut) (hjk : j ≠ k)
-    (hIn : 0 < dIn) (hWidths : ∀ n ∈ S.hiddenWidths, 0 < n) :
-    covariance (fun z => z j ^ 2) (fun z => z k ^ 2) (S.deepLinearOutputLaw Cw x) =
-      (hiddenWidthCorrection 2 S.hiddenWidths - 1) *
-        twoPointAmplitude Cw (NeuralNetwork.normalizedEnergy x) S.hiddenWidths ^ 2 := by
-  have hsq (i : Fin dOut) : MemLp (fun z : Fin dOut → ℝ => z i ^ 2) 2
-      (S.deepLinearOutputLaw Cw x) := by
-    refine (memLp_two_iff_integrable_sq ((continuous_apply i).pow 2).aestronglyMeasurable).2 ?_
-    refine (integrable_monomial_outputLaw S Cw x 2 (fun _ => i) hIn hWidths).congr ?_
-    exact ae_of_all _ fun z => by simp [← pow_mul]
-  have : IsProbabilityMeasure (S.deepLinearOutputLaw Cw x) :=
-    (S.deepLinearOutputProbabilityMeasure Cw x).property
-  have h4 := integral_mul_mul_mul_outputLaw S Cw x ![j, j, k, k] hIn hWidths
-  rw [pairingTensor_fin_four] at h4
-  have h2 (i : Fin dOut) := integral_mul_outputLaw S Cw x i i hIn hWidths
-  rw [covariance_eq_sub (hsq j) (hsq k)]
-  simp [hjk, mul_assoc] at h4 h2
-  simp only [Pi.mul_apply, sq, mul_assoc, h4, h2]
+/-- A function of the mean square of the output is integrated by the variance `V` and an
+independent variable with law `χ²_n / n`. -/
+theorem integral_meanSq_eval_linear {F : ℝ → ℝ} (hF : Measurable F) :
+    ∫ θ, F ((∑ j, S.eval id θ x j ^ 2) / (n : ℝ))
+        ∂S.gaussianInit (S.layerwiseHyperparams p) =
+      ∫ z, F (layerVariance p ((∑ i, x i ^ 2) / m) z.1 S.hiddenWidths.length *
+          ((∑ j, z.2 j ^ 2) / (n : ℝ)))
+        ∂(layerFactorLaw w).prod (Measure.pi fun _ : Fin n => gaussianReal 0 1) := by
+  have heval : Measurable fun θ => S.eval id θ x :=
+    (S.measurable_eval measurable_id).comp (measurable_id.prodMk measurable_const)
+  have hm : Measurable fun z : Fin n → ℝ => F ((∑ j, z j ^ 2) / (n : ℝ)) := hF.comp (by fun_prop)
+  rw [← integral_map (f := fun z : Fin n → ℝ => F ((∑ j, z j ^ 2) / (n : ℝ))) heval.aemeasurable
+    hm.aestronglyMeasurable, S.map_eval_linear_gaussianInit p x w hw,
+    integral_map (by fun_prop) hm.aestronglyMeasurable]
+  refine integral_congr_ae ?_
+  have h := Measure.quasiMeasurePreserving_fst (μ := layerFactorLaw w)
+    (ν := Measure.pi fun _ : Fin n => gaussianReal 0 1)
+  filter_upwards [h.ae (ae_nonneg_layerVariance w p (q := (∑ i, x i ^ 2) / m) (by positivity)
+    S.hiddenWidths.length)] with z hz
+  simp only [mul_pow, Real.sq_sqrt hz, ← Finset.mul_sum, mul_div_assoc]
+
+/-- **The moments of the mean square of the output.** -/
+theorem integral_meanSq_eval_linear_pow (hn : 0 < n) (k : ℕ) :
+    ∫ θ, ((∑ j, S.eval id θ x j ^ 2) / (n : ℝ)) ^ k
+        ∂S.gaussianInit (S.layerwiseHyperparams p) =
+      (∫ r, layerVariance p ((∑ i, x i ^ 2) / m) r S.hiddenWidths.length ^ k ∂layerFactorLaw w) *
+        widthMomentFactor k n := by
+  rw [S.integral_meanSq_eval_linear p x w hw (F := fun y => y ^ k) (by fun_prop)]
+  simp only [mul_pow]
+  refine (integral_prod_mul (fun r => layerVariance p ((∑ i, x i ^ 2) / m) r
+    S.hiddenWidths.length ^ k) fun g : Fin n → ℝ => ((∑ j, g j ^ 2) / (n : ℝ)) ^ k).trans ?_
+  have h := integral_meanSq_pi_gaussianReal (κ := Fin n) (F := fun y => y ^ k) (by fun_prop)
+  simp only [Fintype.card_fin] at h
+  rw [h, integral_div_pow_chiSquaredMeasure (Nat.cast_pos.2 hn), widthMomentFactor_def]
+
+/-- Real moments of the mean square of the output, for every order `s > -n / 2`. -/
+theorem integral_meanSq_eval_linear_rpow (hn : 0 < n) {s : ℝ} (hs : -((n : ℝ) / 2) < s) :
+    ∫ θ, ((∑ j, S.eval id θ x j ^ 2) / (n : ℝ)) ^ s
+        ∂S.gaussianInit (S.layerwiseHyperparams p) =
+      (∫ r, layerVariance p ((∑ i, x i ^ 2) / m) r S.hiddenWidths.length ^ s ∂layerFactorLaw w) *
+        ((2 / (n : ℝ)) ^ s * Real.Gamma (n / 2 + s) / Real.Gamma (n / 2)) := by
+  rw [S.integral_meanSq_eval_linear p x w hw (F := fun y => y ^ s) (by fun_prop)]
+  have h1 := integral_prod_mul (μ := layerFactorLaw w)
+    (ν := Measure.pi fun _ : Fin n => gaussianReal 0 1) (fun r => layerVariance p
+      ((∑ i, x i ^ 2) / m) r S.hiddenWidths.length ^ s) fun g : Fin n → ℝ =>
+        ((∑ j, g j ^ 2) / (n : ℝ)) ^ s
+  have h2 := integral_meanSq_pi_gaussianReal (κ := Fin n) (F := fun y => y ^ s) (by fun_prop)
+  simp only [Fintype.card_fin] at h2
+  rw [← integral_div_rpow_chiSquaredMeasure (Nat.cast_pos.2 hn) hs, ← h2, ← h1]
+  refine integral_congr_ae ?_
+  have h := Measure.quasiMeasurePreserving_fst (μ := layerFactorLaw w)
+    (ν := Measure.pi fun _ : Fin n => gaussianReal 0 1)
+  filter_upwards [h.ae (ae_nonneg_layerVariance w p (q := (∑ i, x i ^ 2) / m) (by positivity)
+    S.hiddenWidths.length)] with z hz
+  exact Real.mul_rpow hz (by positivity)
+
+omit hw in
+/-- All moments of the mean square of the output are finite. -/
+theorem integrable_meanSq_eval_linear_pow (k : ℕ) :
+    Integrable (fun θ => ((∑ j, S.eval id θ x j ^ 2) / (n : ℝ)) ^ k)
+      (S.gaussianInit (S.layerwiseHyperparams p)) := by
+  have hmap := S.map_eval_linear_gaussianInit p x (fun l => S.hiddenWidths.getD l 0)
+    fun l hl => (List.getD_eq_getElem _ _ hl).symm
+  have heval : Measurable fun θ => S.eval id θ x :=
+    (S.measurable_eval measurable_id).comp (measurable_id.prodMk measurable_const)
+  refine (integrable_map_measure (g := fun z : Fin n → ℝ => ((∑ j, z j ^ 2) / (n : ℝ)) ^ k)
+    (Continuous.aestronglyMeasurable (by fun_prop)) heval.aemeasurable).1 ?_
+  rw [hmap, integrable_map_measure (Continuous.aestronglyMeasurable (by fun_prop)) (by fun_prop)]
+  have h1 := integrable_meanSq_pow_pi_gaussianReal (κ := Fin n) k
+  simp only [Fintype.card_fin] at h1
+  refine ((integrable_layerVariance_pow (fun l => S.hiddenWidths.getD l 0) p
+    ((∑ i, x i ^ 2) / m) S.hiddenWidths.length k).mul_prod h1).congr ?_
+  have h := Measure.quasiMeasurePreserving_fst
+    (μ := layerFactorLaw fun l => S.hiddenWidths.getD l 0)
+    (ν := Measure.pi fun _ : Fin n => gaussianReal 0 1)
+  filter_upwards [h.ae (ae_nonneg_layerVariance (fun l => S.hiddenWidths.getD l 0) p
+    (q := (∑ i, x i ^ 2) / m) (by positivity) S.hiddenWidths.length)] with z hz
+  simp only [Function.comp_apply, mul_pow, Real.sq_sqrt hz, ← Finset.mul_sum, mul_div_assoc]
+
+end Bias
+
+section NoBias
+
+variable (hp : ∀ l < S.depth, (p l).biasVariance = 0) (hS : ∀ n ∈ S.hiddenWidths, 0 < n)
+
+include hp hS
+
+/-- The variance of the random variance `V` of the output layer in terms of the hidden widths. -/
+theorem variance_layerVariance_hiddenWidths (q : ℝ) :
+    Var[fun r => layerVariance p q r S.hiddenWidths.length;
+        layerFactorLaw fun l => S.hiddenWidths.getD l 0] =
+      ((S.hiddenWidths.map fun n : ℕ => 1 + 2 / (n : ℝ)).prod - 1) *
+        ((∏ l ∈ Finset.range S.depth, ((p l).weightVariance : ℝ)) * q) ^ 2 := by
+  have hd := S.depth_eq_length_hiddenWidths_add_one
+  rw [variance_layerVariance _ _ _ _ (fun i hi => hp i (by omega)) fun i hi => by
+    rw [List.getD_eq_getElem _ _ hi]
+    exact hS _ (List.getElem_mem hi), prod_range_hiddenWidths S fun n => 1 + 2 / (n : ℝ), hd]
+
+/-- **The joint fourth cumulant of the output without biases.** -/
+theorem jointCumulant_four_eval_linear_of_biasVariance_eq_zero (a : Fin 4 → Fin n) :
+    Renormalization.jointCumulant (S.gaussianInit (S.layerwiseHyperparams p))
+        (fun r θ => S.eval id θ x (a r)) =
+      pairingTensor (m := 2) a * (((S.hiddenWidths.map fun n : ℕ => 1 + 2 / (n : ℝ)).prod - 1) *
+        ((∏ l ∈ Finset.range S.depth, ((p l).weightVariance : ℝ)) *
+          ((∑ i, x i ^ 2) / m)) ^ 2) := by
+  rw [S.jointCumulant_four_eval_linear p x _ fun l hl => (List.getD_eq_getElem _ _ hl).symm,
+    S.variance_layerVariance_hiddenWidths p hp hS]
+
+/-- The covariance of the squares of two different output coordinates without biases. -/
+theorem covariance_sq_eval_linear_of_biasVariance_eq_zero {j k : Fin n} (hjk : j ≠ k) :
+    cov[fun θ => S.eval id θ x j ^ 2, fun θ => S.eval id θ x k ^ 2;
+        S.gaussianInit (S.layerwiseHyperparams p)] =
+      ((S.hiddenWidths.map fun n : ℕ => 1 + 2 / (n : ℝ)).prod - 1) *
+        ((∏ l ∈ Finset.range S.depth, ((p l).weightVariance : ℝ)) * ((∑ i, x i ^ 2) / m)) ^ 2 := by
+  rw [S.covariance_sq_eval_linear p x _ (fun l hl => (List.getD_eq_getElem _ _ hl).symm) hjk,
+    S.variance_layerVariance_hiddenWidths p hp hS]
+
+/-- The moments of the mean square of the output without biases. -/
+theorem integral_meanSq_eval_linear_pow_of_biasVariance_eq_zero (hn : 0 < n) (k : ℕ) :
+    ∫ θ, ((∑ j, S.eval id θ x j ^ 2) / (n : ℝ)) ^ k
+        ∂S.gaussianInit (S.layerwiseHyperparams p) =
+      ((∏ l ∈ Finset.range S.depth, ((p l).weightVariance : ℝ)) * ((∑ i, x i ^ 2) / m)) ^ k *
+        (S.hiddenWidths.map (widthMomentFactor k)).prod * widthMomentFactor k n := by
+  have hd := S.depth_eq_length_hiddenWidths_add_one
+  rw [S.integral_meanSq_eval_linear_pow p x _ (fun l hl => (List.getD_eq_getElem _ _ hl).symm) hn,
+    integral_layerVariance_pow _ _ _ _ _ (fun i hi => hp i (by omega)) fun i hi => by
+      rw [List.getD_eq_getElem _ _ hi]
+      exact hS _ (List.getElem_mem hi), prod_range_hiddenWidths S (widthMomentFactor k), hd]
+
+/-- **The variance of the mean square of the output without biases.** The output width gives one
+more factor than the hidden widths. -/
+theorem variance_meanSq_eval_linear (hn : 0 < n) :
+    Var[fun θ => (∑ j, S.eval id θ x j ^ 2) / (n : ℝ);
+        S.gaussianInit (S.layerwiseHyperparams p)] =
+      ((S.hiddenWidths.map fun n : ℕ => 1 + 2 / (n : ℝ)).prod * (1 + 2 / (n : ℝ)) - 1) *
+        ((∏ l ∈ Finset.range S.depth, ((p l).weightVariance : ℝ)) * ((∑ i, x i ^ 2) / m)) ^ 2 := by
+  have h1 := S.integral_meanSq_eval_linear_pow_of_biasVariance_eq_zero p x hp hS hn 1
+  have h2 := S.integral_meanSq_eval_linear_pow_of_biasVariance_eq_zero p x hp hS hn 2
+  have hw1 : (S.hiddenWidths.map (widthMomentFactor 1)).prod = 1 := by
+    simp [funext widthMomentFactor_one]
+  simp only [pow_one, hw1, widthMomentFactor_one, mul_one] at h1
+  have heval : Measurable fun θ => S.eval id θ x :=
+    (S.measurable_eval measurable_id).comp (measurable_id.prodMk measurable_const)
+  rw [variance_eq_sub ((memLp_two_iff_integrable_sq (Measurable.aestronglyMeasurable
+    (by fun_prop))).2 (S.integrable_meanSq_eval_linear_pow p x 2)), h1]
+  simp only [Pi.pow_apply, h2, funext widthMomentFactor_two]
   ring
 
-/-- Every power of the normalized output energy is integrable, and its integral is known exactly.
+end NoBias
 
-Proof: induction over the shape. The last layer is
-`integral_normalizedEnergy_pow_randomLayerKernel`; a further first layer replaces the energy of
-the input by the energy of the first hidden layer, whose powers are integrated by the same
-theorem. -/
-theorem integrable_and_integral_normalizedEnergy_pow {dIn dOut : ℕ} (S : MLPShape dIn dOut)
-    (Cw : ℝ≥0) (m : ℕ) (hOut : 0 < dOut) (hWidths : ∀ n ∈ S.hiddenWidths, 0 < n)
-    (x : Fin dIn → ℝ) :
-    Integrable (fun z => NeuralNetwork.normalizedEnergy z ^ m) (S.deepLinearOutputLaw Cw x) ∧
-      ∫ z, NeuralNetwork.normalizedEnergy z ^ m ∂S.deepLinearOutputLaw Cw x =
-        correlatorAmplitude Cw (NeuralNetwork.normalizedEnergy x) m S.hiddenWidths *
-          widthMomentFactor m dOut := by
-  induction S with
-  | output =>
-    refine ⟨integrable_normalizedEnergy_pow_oneLayerOutputLaw Cw x m (by simpa using hOut), ?_⟩
-    refine (integral_normalizedEnergy_pow_randomLayerKernel Cw x m (by simpa using hOut)).trans ?_
-    simp [correlatorAmplitude_def, MLPShape.hiddenWidths, MLPShape.widths]
-  | @hidden dIn dOut k tail ih =>
-    rw [hidden_hiddenWidths_cons] at hWidths ⊢
-    have hk : 0 < Fintype.card (Fin k) := by simpa using hWidths k (by simp)
-    have ih := ih hOut fun n hn => hWidths n (List.mem_cons_of_mem k hn)
-    have hmeas : Measurable fun z : Fin dOut → ℝ => NeuralNetwork.normalizedEnergy z ^ m := by
-      fun_prop
-    have hamp (y : Fin k → ℝ) :
-        correlatorAmplitude Cw (NeuralNetwork.normalizedEnergy y) m tail.hiddenWidths *
-            widthMomentFactor m dOut =
-          ((Cw : ℝ) ^ (tail.hiddenWidths.length + 1)) ^ m *
-            hiddenWidthCorrection m tail.hiddenWidths * widthMomentFactor m dOut *
-              NeuralNetwork.normalizedEnergy y ^ m := by
-      rw [correlatorAmplitude_def]
-      ring
-    have hint : Integrable (fun z => NeuralNetwork.normalizedEnergy z ^ m)
-        ((MLPShape.hidden tail : MLPShape dIn dOut).deepLinearOutputLaw Cw x) := by
-      rw [deepLinearOutputLaw_hidden_eq_bind]
-      refine (Measure.integrable_comp_iff (κ := ⟨_, measurable_deepLinearOutputLaw_kernel tail Cw⟩)
-        hmeas.aestronglyMeasurable).2 ⟨ae_of_all _ fun y => (ih y).1, ?_⟩
-      have hnorm (z : Fin dOut → ℝ) : ‖NeuralNetwork.normalizedEnergy z ^ m‖ =
-          NeuralNetwork.normalizedEnergy z ^ m :=
-        Real.norm_of_nonneg (pow_nonneg (NeuralNetwork.normalizedEnergy_nonneg z) m)
-      simp only [hnorm, Kernel.coe_mk, (ih _).2, hamp]
-      exact (integrable_normalizedEnergy_pow_oneLayerOutputLaw Cw x m hk).const_mul _
-    refine ⟨hint, ?_⟩
-    rw [deepLinearOutputLaw_hidden_eq_bind] at hint ⊢
-    refine (Measure.integral_comp
-      (κ := ⟨_, measurable_deepLinearOutputLaw_kernel tail Cw⟩) hint).trans ?_
-    simp only [Kernel.coe_mk, (ih _).2, hamp]
-    rw [integral_const_mul, integral_normalizedEnergy_pow_randomLayerKernel Cw x m hk,
-      correlatorAmplitude_def, hiddenWidthCorrection_cons, List.length_cons, Fintype.card_fin]
-    ring
+end MLPShape
 
-/-- Exact variance of normalized output energy.
-
-Informal proof: use `variance_eq_sub` and the scalar energy moments for orders one and two.  The
-order-two correction includes the observed width, hence `widthMomentFactor 2 dOut` multiplies the
-hidden correction.  Source: `docs/Renormalization.md`, Section `sec:fluctuations_DLN`.
--/
-theorem variance_normalizedEnergy {dIn dOut : ℕ} (S : MLPShape dIn dOut)
-    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (hOut : 0 < dOut)
-    (hWidths : ∀ n ∈ S.hiddenWidths, 0 < n) :
-    variance NeuralNetwork.normalizedEnergy (S.deepLinearOutputLaw Cw x) =
-      (hiddenWidthCorrection 2 S.hiddenWidths * widthMomentFactor 2 dOut - 1) *
-        twoPointAmplitude Cw (NeuralNetwork.normalizedEnergy x) S.hiddenWidths ^ 2 := by
-  have : IsProbabilityMeasure (S.deepLinearOutputLaw Cw x) :=
-    (S.deepLinearOutputProbabilityMeasure Cw x).property
-  have h1 := (integrable_and_integral_normalizedEnergy_pow S Cw 1 hOut hWidths x).2
-  have h2 := integrable_and_integral_normalizedEnergy_pow S Cw 2 hOut hWidths x
-  simp only [pow_one, widthMomentFactor_one, mul_one] at h1
-  rw [variance_eq_sub ((memLp_two_iff_integrable_sq (by fun_prop)).2 h2.1), h1]
-  simp only [Pi.pow_apply, h2.2, fourPointAmplitude_eq]
-  rw [correlatorAmplitude_def, hiddenWidthCorrection_one, twoPointAmplitude_def]
-  ring
-
-/-- Equal-width specialization of the exact normalized-energy variance.
-
-Informal proof: every factor `widthMomentFactor 2 n` is `1+2/n`; multiplying the hidden factors
-and the observed-width factor gives the power `L`.  This is finite-product algebra after
-`variance_normalizedEnergy`.  Source: `docs/Renormalization.md`, final formula of Section
-`sec:fluctuations_DLN`.
--/
-theorem variance_normalizedEnergy_equalWidth (dIn width hiddenDepth : ℕ)
-    (Cw : ℝ≥0) (x : Fin dIn → ℝ) (hWidth : 0 < width) :
-    variance NeuralNetwork.normalizedEnergy
-        ((MLPShape.constantHiddenShape dIn width width hiddenDepth).deepLinearOutputLaw Cw x) =
-      ((1 + 2 / (width : ℝ)) ^ (hiddenDepth + 1) - 1) *
-        ((Cw : ℝ) ^ (hiddenDepth + 1) * NeuralNetwork.normalizedEnergy x) ^ 2 := by
-  have hW : (MLPShape.constantHiddenShape dIn width width hiddenDepth).hiddenWidths =
-      List.replicate hiddenDepth width :=
-    hiddenWidths_constantHiddenShape dIn width width hiddenDepth
-  rw [variance_normalizedEnergy _ Cw x hWidth fun n hn => by
-    rw [hW] at hn
-    rwa [List.eq_of_mem_replicate hn], hW, twoPointAmplitude_def, List.length_replicate,
-    hiddenWidthCorrection_replicate, widthMomentFactor_two, ← pow_succ]
-
-/-- Exact sixth correlator amplitude.
-
-Informal proof: unfold the general amplitude at `m=3` and apply
-`widthMomentFactor_three` in each hidden width.  Source: `docs/Renormalization.md`, equation
-`eq:deep-linear-six-point-solution`.
--/
-theorem sixPointAmplitude_eq (Cw : ℝ≥0) (q : ℝ) (widths : List ℕ) :
-    correlatorAmplitude Cw q 3 widths =
-      hiddenWidthCorrection 3 widths * twoPointAmplitude Cw q widths ^ 3 := by
-  simp only [correlatorAmplitude_def, twoPointAmplitude_def]
-  ring
-
-/-- Coefficient of the connected sixth-order Kronecker tensor.
-
-Informal proof: the moment-cumulant relation at order six has one sixth moment, fifteen products
-of a fourth and a second moment, and thirty products of three second moments.  After factoring the
-fifteen-pairing tensor, the amplitude is `C₃-3C₂+2`.  Source:
-`docs/Renormalization.md`, Section `sec:solution_DLN`, and the general
-moment-cumulant relation at <https://en.wikipedia.org/wiki/Cumulant#Joint_cumulants>.
--/
-theorem sixthCumulantAmplitude_eq (Cw : ℝ≥0) (q : ℝ) (widths : List ℕ) :
-    correlatorAmplitude Cw q 3 widths
-        - 3 * hiddenWidthCorrection 2 widths * twoPointAmplitude Cw q widths ^ 3
-        + 2 * twoPointAmplitude Cw q widths ^ 3 =
-      (hiddenWidthCorrection 3 widths - 3 * hiddenWidthCorrection 2 widths + 2) *
-        twoPointAmplitude Cw q widths ^ 3 := by
-  rw [sixPointAmplitude_eq]
-  ring
-
-/-- Appending one hidden width gives the public general correlator recurrence.
-
-Informal proof: unfold the list product, use `List.prod_append`, and split the power of `Cw` at
-the new list length.  Source: `docs/Renormalization.md`, equation
-`eq:deep-linear-recursion-relation-2m`.
--/
-theorem correlatorAmplitude_append (Cw : ℝ≥0) (q : ℝ) (m n : ℕ)
-    (widths : List ℕ) :
-    correlatorAmplitude Cw q m (widths ++ [n]) =
-      (Cw : ℝ) ^ m * widthMomentFactor m n * correlatorAmplitude Cw q m widths := by
-  simp only [correlatorAmplitude, hiddenWidthCorrection, List.map_append, List.map_cons,
-    List.map_nil, List.prod_append, List.prod_cons, List.prod_nil, List.length_append,
-    List.length_singleton, mul_one]
-  rw [show widths.length + 1 + 1 = 1 + (widths.length + 1) by omega, pow_add, mul_pow]
-  ring
-
-end NeuralNetwork.DeepLinear
+end NeuralNetwork
 
 end
 
