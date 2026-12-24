@@ -1028,6 +1028,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreeEnergyParamet
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldSecondOrder
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CavityRotation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergySplitting
@@ -1082,6 +1083,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConve
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionSqrtPath
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionVariancePathConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LowTemperature
@@ -1473,6 +1475,7 @@ public import LeanMachineLearning.Optimization.Approximation.Basic
 public import LeanMachineLearning.Optimization.Approximation.InfiniteWidth
 public import LeanMachineLearning.Optimization.Approximation.Multivariate
 public import LeanMachineLearning.Optimization.Approximation.Sampling
+public import LeanMachineLearning.Optimization.Approximation.Sigmoidal
 public import LeanMachineLearning.Optimization.Approximation.Univariate
 public import LeanMachineLearning.Optimization.Approximation.Universal
 public import LeanMachineLearning.Optimization.ConvexOpt
@@ -1485,6 +1488,7 @@ public import LeanMachineLearning.Optimization.Depth
 public import LeanMachineLearning.Optimization.Depth.AffinePieces
 public import LeanMachineLearning.Optimization.Depth.Basic
 public import LeanMachineLearning.Optimization.Depth.Products
+public import LeanMachineLearning.Optimization.Depth.ReLUCalculus
 public import LeanMachineLearning.Optimization.Depth.Separation
 public import LeanMachineLearning.Optimization.Depth.Sobolev
 public import LeanMachineLearning.Optimization.Depth.SquareApprox
@@ -2319,8 +2323,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTTermI
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTTermIMultiplicity
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.GibbsMoments.SKCenteredOverlapGibbsMoments
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.GibbsMoments.SKOverlapCLTGibbsEnumerated
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.GibbsMoments.SKOverlapCLTGibbsMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.GibbsMoments.SKOverlapCLTGibbsPolynomials
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.GibbsMoments.SKOverlapCLTLiveMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalClassify

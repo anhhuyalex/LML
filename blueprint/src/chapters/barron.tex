@@ -27,7 +27,7 @@ which develops two influential ideas.
 \paragraph{Relation to the broader LML project.}
 The Lean formalizations developed in this chapter extend the
 \texttt{Approximation} module of \texttt{LeanMachineLearning.Optimization}.
-The four new files are:
+The files are:
 
 \begin{itemize}
   \item \texttt{InfiniteWidth.lean} — Definition~\ref{def:infiniteWidthNetwork} and
@@ -42,8 +42,8 @@ The four new files are:
 \paragraph{Sources.}
 The notes are M.~Telgarsky, \emph{Deep learning theory lecture notes}, version 2021-10-27 v0.0-e7150f2d
 \cite{telgarsky2021notes}, cited below as Telgarsky. Each statement begins with a bold tag that names the statement of
-the notes. The notes attribute Theorem~\ref{thm:barronRepresentation} to \cite{barron1993universal}; the text of that
-paper was not checked.
+the notes. The notes attribute Theorem~\ref{thm:barronRepresentation} to \cite{barron1993universal}. From that paper
+Sections~I, III and~IX and inequality~(6) were compared with this chapter; its proofs were not checked.
 
 \paragraph{Notation.}
 Throughout this chapter, $d \in \mathbb{N}$ is the input dimension,
@@ -139,18 +139,27 @@ $\widehat{\nabla f}(w) = 2\pi i\, w\, \widehat{f}(w)$.
 \begin{definition}[Barron class]\label{def:barronClass}
   \lean{Approximation.BarronNorm.BarronClass}
   \uses{def:barronNorm}
-\litsource{Telgarsky, Definition~3.1}
+\litsource{Telgarsky, Definition~3.1, with the hypothesis $f\in L^1$ of Theorem~3.1; compare Barron 1993, the class $\Gamma_C$ after~(3)}
 The \emph{Barron class with norm $C$} is
 \[
   \mathcal{F}_C \;:=\; \bigl\{f : \mathbb{R}^d \to \mathbb{R}
-    \;\big|\; \widehat{f} \in L^1,\; \|f\|_{\mathrm{Barron}} \le C\bigr\}.
+    \;\big|\; f \in L^1,\; \|f\|_{\mathrm{Barron}} \le C\bigr\}.
 \]
+The inequality $\|f\|_{\mathrm{Barron}}\le C$ includes that $w\mapsto\|w\|\,|\widehat f(w)|$ is integrable. In Lean this is
+a separate condition, because the Lean integral of a function that is not integrable is $0$.
 \end{definition}
 
-\begin{remark}[The Lean definition of the Barron class]\label{rem:barron:class-lean}
-  The Lean set \texttt{BarronClass} requires that $2\pi\|w\|\,|\widehat f(w)|$ is integrable with integral at most $C$. It does not require $f\in L^1$ or $\widehat f\in L^1$. The Lean Fourier transform of a function that is not integrable is $0$, so every such function, for instance $f(x)=\|x\|^2$ for $d\ge1$, belongs to the Lean class for every $C\ge0$, with norm $0$.
-  The statements that use the class must therefore assume integrability separately. Corollary~\ref{cor:barronSamplingBound} does this in Lean: it assumes that $f$ is continuous and that $f$ and $\widehat f$ are integrable.
-\end{remark}
+\begin{lemma}[The Fourier transform is integrable]\label{lem:barron:fourier-integrable}
+  \lean{Approximation.BarronNorm.integrable_fourierTransform_of_barronIntegrand}
+  \uses{def:barronNorm}
+\litsource{not stated in Telgarsky; it shows that the hypothesis $\widehat f\in L^1$ of Theorem~3.1 follows from the others}
+If $f\in L^1$ and $\|f\|_{\mathrm{Barron}}<\infty$, then $\widehat f\in L^1$.
+\end{lemma}
+
+\begin{proof}
+Since $f\in L^1$, the function $\widehat f$ is continuous, hence integrable on the unit ball. Outside the unit ball
+$|\widehat f(w)|\le\|w\|\,|\widehat f(w)|$, and the right side is integrable.
+\end{proof}
 
 \begin{remark}\label{rem:barronNormDimensionFree}
   For functions in $\mathcal{F}_C$, Barron's theorem (below) shows that the number of
@@ -163,55 +172,71 @@ The \emph{Barron class with norm $C$} is
 \subsection{Examples of finite Barron norm}
 
 \begin{proposition}[Gaussian Barron norm]\label{prop:gaussianBarronNorm}
-  \lean{Approximation.BarronNorm.gaussian_barronNorm_bound}
+  \lean{Approximation.BarronNorm.gaussian_barronNorm_bound, Approximation.BarronNorm.fourierTransform_gaussian}
   \uses{def:barronNorm}
-\litsource{Telgarsky, Section~3.2, the first example after Theorem~3.1; the constants differ, see Remark~\ref{rem:barron:gaussian-constants}}
-Let $f(x) = (2\pi\sigma^2)^{d/2}\exp(-\|x\|^2/(2\sigma^2))$ be the unnormalized Gaussian
-with variance $\sigma^2$.  If $2\pi\sigma^2 \ge 1$, then
+\litsource{Telgarsky, Section~3.2, the first example after Theorem~3.1, with a corrected prefactor, see Remark~\ref{rem:barron:gaussian-constants}; Barron 1993, Section~IX, example~4, for $\sigma=1$}
+Let $\sigma>0$ and let $f(x) = (2\pi\sigma^2)^{-d/2}\exp(-\|x\|^2/(2\sigma^2))$ be the density of the centred Gaussian
+with covariance $\sigma^2I$. Then $\widehat f(w)=\exp(-2\pi^2\sigma^2\|w\|^2)$ and
 \[
   \|f\|_{\mathrm{Barron}}
-  \;\le\; \frac{\sqrt{d}}{\sqrt{2\pi}\,(2\pi\sigma^2)^{(d+1)/2}}.
+  \;\le\; \frac{\sqrt{2\pi d}}{(2\pi\sigma^2)^{(d+1)/2}}.
 \]
-In particular, $\|f\|_{\mathrm{Barron}} = O(\sqrt{d})$ when $\sigma^2 = \Theta(1/(2\pi))$.
+In particular $\|f\|_{\mathrm{Barron}}\le\sqrt{2\pi d}$ if $2\pi\sigma^2\ge1$.
 \end{proposition}
 
 \begin{proof}
-  \uses{def:barronNorm}
-The Fourier transform of the Gaussian is
-$\widehat{f}(w) = \exp(-2\pi^2 \sigma^2 \|w\|^2)$,
-which is an unnormalized Gaussian with variance $(4\pi^2 \sigma^2)^{-1}$.
-Applying Hölder's inequality to $\int \|w\| |\widehat{f}(w)| dw$ against the normalizing
-constant of $\widehat{f}$ gives the stated bound; see Barron~(1993), Section~IX.9.
+The formula for $\widehat f$ is the Fourier transform of a Gaussian. The function $\widehat f$ is
+$(2\pi\sigma^2)^{-d/2}$ times the density of $Z/(2\pi\sigma)$, where $Z$ is a standard Gaussian vector in $\mathbb R^d$.
+Since $\mathbb E\|Z\|\le(\mathbb E\|Z\|^2)^{1/2}=\sqrt d$,
+\[
+  2\pi\int\|w\|\,|\widehat f(w)|\,dw
+  =\frac{2\pi}{(2\pi\sigma^2)^{d/2}}\cdot\frac{\mathbb E\|Z\|}{2\pi\sigma}
+  \le\frac{\sqrt d}{\sigma\,(2\pi\sigma^2)^{d/2}}
+  =\frac{\sqrt{2\pi d}}{(2\pi\sigma^2)^{(d+1)/2}} . \qedhere
+\]
 \end{proof}
 
-\begin{remark}[Four Lean examples with an empty hypothesis are false]\label{rem:barron:examples-lean}
-  The file \texttt{BarronNorm.lean} contains four statements that are not in the text above. They refer to examples of Barron (1993), Section~IX, and each asserts that $w\mapsto2\pi\|w\|\,|\widehat f(w)|$ is integrable. In each one the hypothesis that should restrict $f$ is written as \texttt{True}. Their Lean proofs are \texttt{sorry}, and all four are false.
+\begin{remark}[The prefactor in the Gaussian example]\label{rem:barron:gaussian-constants}
+The notes state the example for $f(x)=(2\pi\sigma^2)^{d/2}\exp(-\|x\|^2/(2\sigma^2))$, with the same $\widehat f$. The
+exponent $+d/2$ is a misprint for $-d/2$: with the exponent $+d/2$ we have
+$\widehat f(0)=\int f(x)\,dx=(2\pi\sigma^2)^d$, and not $1$, for instance $\widehat f(0)=2$ for $d=1$ and $2\pi\sigma^2=2$.
 
-  Let $d=1$ and $f=\mathbf 1_{[-1,1]}$. Then $\widehat f(w)=\int_{-1}^1e^{-2\pi iwx}\,dx=\frac{\sin(2\pi w)}{\pi w}$, so
-  \[
-    2\pi|w|\,|\widehat f(w)|=2|\sin(2\pi w)|,
-  \]
-  which is not integrable over $\mathbb R$. This function satisfies the hypotheses of each statement:
-  \begin{itemize}
-    \item \texttt{radial\_barron\_integrable}, for $f(x)=g(\|x\|)$: take $g=\mathbf 1_{[0,1]}$.
-    \item \texttt{polynomial\_comp\_barron\_integrable}, for $f(x)=g(P(x))$: take $P(x)=x$ and $g=\mathbf 1_{[-1,1]}$.
-    \item \texttt{analytic\_barron\_integrable} and \texttt{bounded\_derivs\_barron\_integrable}: there is no other condition on $f$.
-  \end{itemize}
-  A sufficient hypothesis for all four conclusions is that $f$ is a Schwartz function, since $\widehat f$ is then a Schwartz function; a weaker one is that $f$ is integrable and $|\widehat f(w)|\le c\,(1+\|w\|)^{-(d+2)}$ for a constant $c$. The hypotheses of Barron (1993) were not checked, because the text of the paper was not available.
+The notes bound $\int\|w\|\,|\widehat f(w)|\,dw$ by $\sqrt d/(\sqrt{2\pi}\,(2\pi\sigma^2)^{(d+1)/2})$. This is correct for the
+corrected $f$. The Barron norm is $2\pi$ times this integral, which gives the constant of
+Proposition~\ref{prop:gaussianBarronNorm}. The bound of the notes does not hold for the Barron norm itself: for $d=1$
+and $2\pi\sigma^2=1$ we have $f(x)=e^{-\pi x^2}=\widehat f(x)$ and
+$\|f\|_{\mathrm{Barron}}=2\pi\int|w|e^{-\pi w^2}\,dw=2>1/\sqrt{2\pi}$.
 \end{remark}
 
-\begin{remark}[Constants in the Gaussian example]\label{rem:barron:gaussian-constants}
-The bound of Proposition~\ref{prop:gaussianBarronNorm} is false as stated. For $d=1$ and $2\pi\sigma^2=1$ we have
-$f(x)=e^{-\pi x^2}=\widehat f(x)$ and
-$\|f\|_{\mathrm{Barron}}=2\pi\int|w|e^{-\pi w^2}\,dw=2$, but the right side is $1/\sqrt{2\pi}<1$.
-There are two slips. First, the right side bounds $\int\|w\|\,|\widehat f(w)|\,dw$, as in the notes, and not the Barron
-norm, which is $2\pi$ times this integral. Second, the function with
-$\widehat f(w)=\exp(-2\pi^2\sigma^2\|w\|^2)$ is $(2\pi\sigma^2)^{-d/2}\exp(-\|x\|^2/(2\sigma^2))$; the exponent $+d/2$ of
-the prefactor is a misprint in the notes. For this function the computation of the notes gives
-\[
-  \|f\|_{\mathrm{Barron}}\;\le\;\frac{\sqrt{2\pi}\,\sqrt d}{(2\pi\sigma^2)^{(d+1)/2}},
-\]
-which is at most $\sqrt{2\pi d}$ if $2\pi\sigma^2\ge1$. The Lean statement \texttt{gaussian\_barronNorm\_bound} has both slips, and is therefore false. Its proof is \texttt{sorry}.
+\begin{lemma}[Decay of the Fourier transform]\label{lem:barron:decay}
+  \lean{Approximation.BarronNorm.integrable_barronIntegrand_of_le}
+  \uses{def:barronNorm}
+\litsource{not stated in Telgarsky or in Barron 1993; it is a sufficient condition for the finiteness of Barron's constant~(3)}
+Let $f\in L^1$, and suppose that there are $c\in\mathbb R$ and $r>d+1$ with
+$|\widehat f(w)|\le c\,(1+\|w\|)^{-r}$ for all $w\in\mathbb R^d$. Then $\|f\|_{\mathrm{Barron}}<\infty$.
+\end{lemma}
+
+\begin{proof}
+We have $2\pi\|w\|\,|\widehat f(w)|\le2\pi c\,(1+\|w\|)^{-(r-1)}$, and the right side is integrable over $\mathbb R^d$
+because $r-1>d$. The left side is continuous, hence measurable.
+\end{proof}
+
+\begin{remark}[The examples in Section IX of Barron]\label{rem:barron:examples-lean}
+The notes refer to further examples of Barron (1993), Section~IX. They are not formalized. In the notation of the paper
+$\Gamma$ is the set of functions with $C_f<\infty$, and $\Gamma(a,c)$ is the set of functions with
+$\int|\widetilde f|\le a$ and $\int\|\omega\|\,|\widetilde f(\omega)|\,d\omega\le c$.
+\begin{itemize}
+  \item Example~9 gives, for a radial function with $\widetilde f(\omega)=\widetilde g(\|\omega\|)$, the formula
+    $C_f=S_d\int_0^\infty r^d\,|\widetilde g(r)|\,dr$, where $S_d$ is the area of the unit sphere. It does not say that
+    $C_f$ is finite for every radial function, and it notes that $C_f$ is typically exponentially large in $d$.
+  \item Examples~12 and~13 concern $h\circ g$ for $g\in\Gamma(a,c)$, where $h$ is a polynomial in one variable, or a power
+    series with radius of convergence greater than $a$. Then $h\circ g\in\Gamma$.
+  \item Example~15: if the partial derivatives of $f$ of all orders up to $s=\lfloor d/2\rfloor+2$ are square integrable,
+    then $f\in\Gamma$. If those of order $s$ are only continuous, then on every bounded set $f$ agrees with an element
+    of $\Gamma$.
+\end{itemize}
+Integrability of $f$ alone is not sufficient. For $d=1$ and $f=\mathbf 1_{[-1,1]}$ we have
+$\widehat f(w)=\sin(2\pi w)/(\pi w)$, so $2\pi|w|\,|\widehat f(w)|=2|\sin(2\pi w)|$ is not integrable.
 \end{remark}
 
 \subsection{Barron's representation theorem}
@@ -223,8 +248,8 @@ exact infinite-width representation.
   \lean{Approximation.BarronNorm.barronTheorem}
   \uses{def:barronNorm, def:infiniteWidthNetwork, def:thresholdActivation}
 \litsource{Telgarsky, Theorem~3.1, based on Barron 1993}
-Suppose $f : \mathbb{R}^d \to \mathbb{R}$ satisfies $f \in L^1$, $\widehat{f} \in L^1$,
-and $\|f\|_{\mathrm{Barron}} < \infty$.
+Suppose $f : \mathbb{R}^d \to \mathbb{R}$ is continuous with $f \in L^1$
+and $\|f\|_{\mathrm{Barron}} < \infty$. Then $\widehat f\in L^1$ by Lemma~\ref{lem:barron:fourier-integrable}.
 Write $\widehat{f}(w) = |\widehat{f}(w)| \exp(2\pi i\,\theta(w))$.
 Then for all $\|x\| \le 1$,
 \begin{align*}
@@ -244,7 +269,7 @@ corresponding signed measure $\mu$ satisfies $|\mu|(\mathbb{R}^{d+1}) \le 2\|f\|
 \end{theorem}
 
 \begin{proof}
-  \uses{def:barronNorm}
+  \uses{lem:barron:fourier-integrable}
 The first equality follows from the Fourier inversion formula and the polar decomposition
 of $\widehat{f}$, using the identity
 \[
@@ -358,8 +383,8 @@ main quantitative approximation result.
 \begin{corollary}[Barron sampling bound]\label{cor:barronSamplingBound}
   \lean{Approximation.Sampling.barronSamplingBound}
   \uses{thm:barronRepresentation, lem:maureySignedMeasure, def:barronClass}
-\litsource{Telgarsky, Example~3.1, item~2; compare Barron 1993}
-Let $f \in \mathcal{F}_C$ and let $P$ be a probability measure supported on
+\litsource{Telgarsky, Example~3.1, item~2; compare Barron 1993, Proposition~1}
+Let $C>0$, let $f \in \mathcal{F}_C$ be continuous and let $P$ be a probability measure supported on
 $\{x : \|x\| \le 1\}$.
 Then for any $k \ge 1$ there exist weights $w_1, \ldots, w_k \in \mathbb{R}^d$,
 biases $b_1, \ldots, b_k \in \mathbb{R}$, and signs $s_1, \ldots, s_k \in \{+1,-1\}$
@@ -392,7 +417,7 @@ Applying Lemma~\ref{lem:maureySignedMeasure} with these parameters gives the bou
   \begin{itemize}
     \item The Lean proof of the representation, \texttt{barronTheorem} (Theorem~\ref{thm:barronRepresentation}), contains several \texttt{sorry}s: the finiteness of the two measures and steps in the computation of the integral. No error was found in the statement.
     \item \texttt{barronSamplingBound} (Corollary~\ref{cor:barronSamplingBound}) uses \texttt{barronTheorem}, so its proof is not complete either. In its conclusion the numbers called \texttt{signs} are arbitrary real numbers, and not $\pm1$ as in the text; the Lean statement is weaker in this point.
-    \item \texttt{gaussian\_barronNorm\_bound} and the four statements of Remark~\ref{rem:barron:examples-lean} are false, see Remark~\ref{rem:barron:gaussian-constants} for the first.
+    \item The Lean proofs of the other statements of this chapter are complete.
   \end{itemize}
 \end{remark}
 
@@ -422,3 +447,12 @@ network $f_0$ that arises in the Taylor expansion near initialization.
 Formalizing this connection would require extending the NTK formalism to the LML library;
 we leave this as future work.
 \end{remark}
+
+\section{Errata of the source}\label{sec:barron:errata}
+
+The following error was found in Chapter~3 of the notes.
+
+\begin{itemize}
+  \item Section~3.2, the Gaussian example after Theorem~3.1: the prefactor of $f$ must be $(2\pi\sigma^2)^{-d/2}$ and not
+    $(2\pi\sigma^2)^{d/2}$; see Remark~\ref{rem:barron:gaussian-constants}.
+\end{itemize}

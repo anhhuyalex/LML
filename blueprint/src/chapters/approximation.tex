@@ -379,55 +379,99 @@ $\mathcal{F}_{\exp,d}$ is a universal approximator over compact sets.
   Analogous to the cosine case: closure under products follows from Lemma~\ref{lem:expClosedMult} and separation properties from Lemma~\ref{lem:expSeparatesPoints}.
 \end{proof}
 
+\begin{lemma}[A sigmoidal function approximates on an interval]\label{lem:approx:sigmoidal-interval}
+  \uses{def:sigmoidalActivation}
+  \lean{Approximation.Sigmoidal.exists_sum_sub_le}
+\litsource{Telgarsky, Theorem~2.3, the last step of the proof sketch; the details are left there as homework}
+Let $\sigma$ be sigmoidal, let $a<b$, let $g:[a,b]\to\mathbb R$ be continuous and let $\epsilon>0$. There are $n\in\mathbb N$ and real numbers $c_0,\dots,c_n$, $t_1,\dots,t_n$ and $K$ such that
+\[
+  \Bigl|c_0\,\sigma(K)+\sum_{i=1}^{n}c_i\,\sigma\bigl(K(x-t_i)\bigr)-g(x)\Bigr|\le\epsilon
+  \qquad\text{for all }x\in[a,b] .
+\]
+\end{lemma}
+
+\begin{proof}
+  The function $\sigma$ is continuous and has finite limits, so $|\sigma|\le M$ for some $M$. Let $\eta=\epsilon/(2M+5)$.
+  Divide $[a,b]$ into $n$ intervals of equal length $h$ by the points $t_1=a,t_2,\dots,t_{n+1}=b$, with $n$ so large that $g$ changes by at most $\eta$ on each interval.
+  Let $c_0=g(a)$ and $c_i=g(t_{i+1})-g(t_i)$, so $|c_i|\le\eta$.
+  Choose $K$ so large that $|c_0|\,|\sigma(K)-1|\le\eta$, and that $\sigma(Ky)$ differs by at most $1/n$ from $1$ for $y\ge h$ and from $0$ for $y\le-h$.
+
+  Let $x\in[t_j,t_{j+1}]$. If every $\sigma(K(x-t_i))$ is replaced by $1$ for $i<j$ and by $0$ for $i\ge j$, the sum telescopes to $g(t_j)-g(a)$.
+  The replacement costs at most $\eta/n$ for every $i\notin\{j,j+1\}$ and at most $\eta(M+1)$ for each of the two remaining indices, together at most $\eta(2M+3)$.
+  The term with $c_0$ costs $\eta$, and $|g(t_j)-g(x)|\le\eta$. The total is $\eta(2M+5)=\epsilon$.
+\end{proof}
+
+\begin{lemma}[Change of the activation]\label{lem:approx:change-activation}
+  \uses{def:oneHiddenLayerClass, def:universalApprox}
+  \lean{Approximation.Universal.isUniversal_of_forall_neuron}
+\litsource{Telgarsky, Theorem~2.3, the proof sketch, where it is used for $\tau=\cos$}
+Let $\sigma,\tau:\mathbb R\to\mathbb R$. Suppose that $\mathcal F_{\tau,d}$ is a universal approximator, and that on every compact set each function $x\mapsto\tau(w^\top x+b)$ is a uniform limit of elements of $\mathcal F_{\sigma,d}$. Then $\mathcal F_{\sigma,d}$ is a universal approximator.
+\end{lemma}
+
+\begin{proof}
+  Let $g$ be continuous on a compact set $S$ and let $\epsilon>0$. Choose $h=\sum_{i=1}^ma_i\,\tau(w_i^\top x+b_i)$ with $|h-g|\le\epsilon/2$ on $S$, and let $C=\sum_i|a_i|$.
+  Replace every neuron of $h$ by an element of $\mathcal F_{\sigma,d}$ which differs from it by at most $\epsilon/(2(C+1))$ on $S$. This changes $h$ by at most $\epsilon/2$, and $\mathcal F_{\sigma,d}$ is a vector space.
+\end{proof}
+
 \begin{theorem}[Universal approximation for sigmoidal activations]\label{thm:universalSigmoidal}
-  \uses{def:sigmoidalActivation, def:universalApprox, lem:cosUniversal}
+  \uses{def:sigmoidalActivation, def:universalApprox}
   \lean{Approximation.Universal.sigmoidal_isUniversal}
-\litsource{Telgarsky, Theorem~2.3; Hornik, Stinchcombe and White 1989}
+\litsource{Telgarsky, Theorem~2.3; attributed there to Hornik, Stinchcombe and White 1989}
 Let $\sigma$ be a sigmoidal activation.
 Then $\mathcal{F}_{\sigma,d}$ is a universal approximator over compact sets.
 \end{theorem}
 
 \begin{proof}
-  \uses{lem:cosUniversal}
-  Let $\epsilon > 0$ and continuous $g : S \to \mathbb{R}$ be given on a compact $S$.
-  By Lemma~\ref{lem:cosUniversal}, find $h \in \mathcal{F}_{\cos,d}$ with $\|h - g\|_\infty \le \epsilon/2$.
-  It suffices to approximate each $\cos(w^\top x + b)$ to accuracy $\epsilon/(2m)$ using elements of $\mathcal{F}_{\sigma,1}$ composed with the linear map $x \mapsto w^\top x + b$.
-  Since $\sigma$ is sigmoidal, the difference $\sigma(cz) - \sigma(cz - c)$ converges uniformly on compact sets to $\mathbf{1}[z \ge 0]$ as $c \to \infty$, and one can uniformly approximate $\cos$ on any compact interval by a finite linear combination of such terms.
-  Combining gives $f \in \mathcal{F}_{\sigma,d}$ with $\|f - g\|_\infty \le \epsilon$.
+  \uses{lem:cosUniversal, lem:approx:sigmoidal-interval, lem:approx:change-activation}
+  By Lemma~\ref{lem:cosUniversal} and Lemma~\ref{lem:approx:change-activation} it suffices to approximate $\cos(w^\top x+b)$ uniformly on a compact set $S$.
+  The numbers $w^\top x+b$ with $x\in S$ lie in a compact interval. On this interval Lemma~\ref{lem:approx:sigmoidal-interval} approximates $\cos$ by a combination of functions $z\mapsto\sigma(K(z-t))$ and the constant $\sigma(K)$.
+  With $z=w^\top x+b$ the first are neurons with the weight $Kw$ and the bias $K(b-t)$, and the constant is the neuron with the weight $0$ and the bias $K$.
 \end{proof}
 
 \begin{corollary}[ReLU universal approximation]\label{cor:reluUniversal}
-  \uses{def:reluActivation, def:universalApprox, thm:universalSigmoidal}
-  \lean{Approximation.Universal.relu_isUniversal}
+  \uses{def:reluActivation, def:universalApprox}
+  \lean{Approximation.Universal.relu_isUniversal, Approximation.Universal.sigmoidal_relu_sub_relu}
 \litsource{Telgarsky, Remark~2.6, first item}
-$\mathcal{F}_{\sigma_\mathrm{ReLU},d}$ is a universal approximator over compact sets.
-In particular, the function $z \mapsto \sigma_\mathrm{ReLU}(z) - \sigma_\mathrm{ReLU}(z-1)$ is sigmoidal-like after reparametrization.
+The function $z\mapsto\sigma_\mathrm{ReLU}(z)-\sigma_\mathrm{ReLU}(z-1)$ is sigmoidal, and $\mathcal{F}_{\sigma_\mathrm{ReLU},d}$ is a universal approximator over compact sets.
 \end{corollary}
 
 \begin{proof}
-  \uses{thm:universalSigmoidal}
-  The function $\sigma(z) := \sigma_\mathrm{ReLU}(z) - \sigma_\mathrm{ReLU}(z-1)$ satisfies the sigmoidal limits after scaling: $\sigma_\mathrm{ReLU}(cz) - \sigma_\mathrm{ReLU}(cz - c)$ converges to $\mathbf{1}[z \ge 0]$.
-  Split each node and apply Theorem~\ref{thm:universalSigmoidal}.
+  \uses{thm:universalSigmoidal, lem:approx:change-activation}
+  The function $\tau(z)=\sigma_\mathrm{ReLU}(z)-\sigma_\mathrm{ReLU}(z-1)$ is continuous, equal to $0$ for $z\le0$ and equal to $1$ for $z\ge1$. So it is sigmoidal, and $\mathcal F_{\tau,d}$ is universal by Theorem~\ref{thm:universalSigmoidal}.
+  Each neuron $\tau(w^\top x+b)$ is the difference of the two ReLU neurons with the weight $w$ and the biases $b$ and $b-1$, so Lemma~\ref{lem:approx:change-activation} applies.
 \end{proof}
 
-\begin{corollary}[Cybenko duality]\label{cor:cybenkoDuality}
+\begin{lemma}[Uniqueness of measures for sigmoidal functions]\label{cor:cybenkoDuality}
   \uses{def:sigmoidalActivation}
-  \lean{Approximation.Universal.cybenko_duality}
-\litsource{Compare Cybenko 1989, as described in Telgarsky, Remark~2.7, first item; the text of Cybenko was not checked; see Remark~\ref{rem:approx:cybenko}}
-A continuous activation function $\sigma$ is universal if and only if the only signed Radon measure $\mu$ satisfying $\int \sigma(w^\top x + b) d\mu(x) = 0$ for all $w,b$ is the zero measure.
-\end{corollary}
+  \lean{Approximation.Sigmoidal.measure_ext}
+\litsource{Telgarsky, Remark~2.7, first item, attributed there to Cybenko 1989; the text of Cybenko was not checked}
+Let $\sigma$ be sigmoidal and let $\mu$ be a finite signed Borel measure on $\mathbb R^d$. If
+\[
+  \int\sigma(w^\top x+b)\,d\mu(x)=0\qquad\text{for all }w\in\mathbb R^d,\ b\in\mathbb R ,
+\]
+then $\mu=0$.
+In Lean the statement is for two finite measures on a complete separable real inner product space: if all these integrals agree, the measures are equal. The version above is the case of the positive and the negative part of $\mu$.
+\end{lemma}
+
+\begin{proof}
+  Let $\mu$ and $\nu$ be finite measures with equal integrals, and let $w\in\mathbb R^d$ and $c\in\mathbb R$.
+  As $n\to\infty$, the bounded functions $\sigma(n^2(w^\top x-c)+n)$ converge to $1$ where $w^\top x\ge c$ and to $0$ where $w^\top x<c$.
+  By dominated convergence $\mu$ and $\nu$ agree on the half-space $\{w^\top x\ge c\}$.
+  So for each $w$ the images of $\mu$ and $\nu$ under $x\mapsto w^\top x$ are equal. Hence the characteristic functions of $\mu$ and $\nu$ are equal, and $\mu=\nu$.
+\end{proof}
 
 \begin{corollary}[Leshno's theorem]\label{cor:leshnoUniversal}
+  \uses{def:oneHiddenLayerClass, def:universalApprox}
   \lean{Approximation.Universal.leshno_isUniversal_iff_not_polynomial}
 \litsource{Leshno, Lin, Pinkus and Schocken 1993, as quoted in Telgarsky, Remark~2.6, third item, and Remark~2.7; the text of the paper was not checked; see Remark~\ref{rem:approx:cybenko}}
-A continuous activation function $\sigma$ is universal if and only if $\sigma$ is not a polynomial.
+Let $d\ge1$ and let $\sigma$ be continuous. Then $\mathcal F_{\sigma,d}$ is a universal approximator if and only if $\sigma$ is not a polynomial.
 \end{corollary}
 
 \begin{remark}[The statements of Cybenko and Leshno]\label{rem:approx:cybenko}
-  In Corollary~\ref{cor:cybenkoDuality} the measures $\mu$ are finite signed measures on a fixed compact set, and universality refers to that set.
-  The Lean declaration \texttt{cybenko\_duality} does not contain the duality criterion. Its statement is that $\mathcal F_{\sigma,d}$ is universal for every sigmoidal $\sigma$, which is Theorem~\ref{thm:universalSigmoidal}.
-  Corollary~\ref{cor:leshnoUniversal} needs $d\ge1$. For $d=0$ the domain is one point, and the nonzero polynomial $\sigma=1$ is universal. The Lean statement \texttt{leshno\_isUniversal\_iff\_not\_polynomial} has no hypothesis on $d$, so it is false. In detail, for $d=0$ and $\sigma=1$ the class contains every constant $a\cdot\sigma(0+b)=a$, and every function on a point is constant; so the class is universal, although $\sigma$ is a polynomial.
-  The corrected statement has the hypothesis $d\ge1$. The Lean proof is \texttt{sorry}.
+  Lemma~\ref{cor:cybenkoDuality} is the step of the proof of Cybenko that concerns the activation. The other step is not formalized: by the theorems of Hahn and Banach and of Riesz, if $\mathcal F_{\sigma,d}$ is not dense in the continuous functions on a compact set $S$, there is a finite signed measure $\mu\ne0$ on $S$ for which all the integrals of the lemma vanish.
+  Together the two steps give a second proof of Theorem~\ref{thm:universalSigmoidal}. The Lean proof of that theorem is the one through the cosine networks.
+
+  Corollary~\ref{cor:leshnoUniversal} is false for $d=0$. The domain is then one point, and the class of the polynomial $\sigma=1$ contains every constant, so it is universal. The Lean proof of the corollary is \texttt{sorry}.
 \end{remark}
 
 \section{Integral representations (Infinite-width limits)}\label{sec:infiniteWidth}
@@ -472,35 +516,36 @@ If a function $f$ lies in the convex hull of a symmetric dictionary $\mathcal{D}
 
 \begin{definition}[Barron class]\label{def:approx:barronClass}
   \lean{Approximation.BarronNorm.BarronClass}
-\litsource{Telgarsky, Definition~3.1, up to the factor $2\pi$; Barron 1993}
-A function $f : \mathbb{R}^d \to \mathbb{R}$ belongs to the Barron class with constant $C$ if its Fourier transform $\hat{f}$ satisfies
+\litsource{Telgarsky, Definition~3.1; Barron 1993, condition~(3) and the class $\Gamma_C$}
+An integrable function $f : \mathbb{R}^d \to \mathbb{R}$ belongs to the Barron class with constant $C$ if its Fourier transform $\hat{f}(w)=\int e^{-2\pi i\,w^\top x}f(x)\,dx$ satisfies
 \[
-  \int_{\mathbb{R}^d} \|w\| |\hat{f}(w)| \, dw \le C
+  2\pi\int_{\mathbb{R}^d} \|w\|\, |\hat{f}(w)| \, dw \le C
   \: .
 \]
 \end{definition}
 
 \begin{theorem}[Barron's theorem]\label{thm:barronTheorem}
-  \uses{def:approx:barronClass, thm:maureySampling}
-  \lean{Approximation.BarronNorm.barronTheorem}
-\litsource{Barron 1993; the text and the number of the statement were not checked; compare Telgarsky, Example~3.1, item~2; see Remark~\ref{rem:approx:barron}}
-Let $f$ be a function in the Barron class with constant $C$. For any $m \ge 1$ and any compact domain $U$ contained in the ball of radius $r$, there exists a single-hidden-layer network $f_m \in \mathcal{F}_{\sigma, d, m}$ such that
+  \uses{def:approx:barronClass, def:oneHiddenLayerClass}
+  \lean{Approximation.Sampling.barronSamplingBound}
+\litsource{Barron 1993, Proposition~1; compare Telgarsky, Example~3.1, item~2; the Lean statement is a special case, see Remark~\ref{rem:approx:barron}}
+Let $f$ be a continuous function in the Barron class with constant $C$. Let $\sigma$ be bounded and measurable with the limits $0$ at $-\infty$ and $1$ at $+\infty$. Let $r>0$ and let $P$ be a probability measure on the ball $\{\|x\|\le r\}$.
+For any $m \ge 1$ there exists a single-hidden-layer network $f_m \in \mathcal{F}_{\sigma, d, m}$ such that
 \[
-  \int_U (f(x) - f_m(x))^2 \, dx \le \frac{(2rC)^2}{m}
+  \int \bigl(f(x)-f(0) - f_m(x)\bigr)^2 \, dP(x) \le \frac{(2rC)^2}{m}
   \: .
 \]
-Importantly, this rate $\mathcal{O}(1/m)$ is independent of the dimension $d$, overcoming the curse of dimensionality present in Theorem~\ref{thm:multivariateFolklore}.
+The rate $\mathcal{O}(1/m)$ does not depend on the dimension $d$, in contrast to Theorem~\ref{thm:multivariateFolklore}. The dimension can enter through the constant $C$.
 \end{theorem}
 
-\begin{remark}[Two normalisations of the Barron class]\label{rem:approx:barron-class}
-  Definition~\ref{def:approx:barronClass} has the integral $\int\|w\|\,|\widehat f(w)|\,dw$ without the factor $2\pi$. The Lean definition and Definition~\ref{def:barronClass} of Chapter~\ref{chap:barron} use $2\pi\int\|w\|\,|\widehat f(w)|\,dw$. So the constant $C$ of this section corresponds to the constant $2\pi C$ there.
+\begin{remark}[Two normalisations of the Fourier transform]\label{rem:approx:barron-class}
+  Barron writes $f(x)=\int e^{i\omega^\top x}\tilde f(\omega)\,d\omega$ and $C_f=\int\|\omega\|\,|\tilde f(\omega)|\,d\omega$. The substitution $\omega=2\pi w$ gives \[C_f=2\pi\int\|w\|\,|\hat f(w)|\,dw ,\] which is the constant of Definition~\ref{def:approx:barronClass} and of Definition~\ref{def:barronClass}.
+  Barron asks only for a representation of $f$ of this form, and not for $f\in L^1$, so every continuous function of the class defined above belongs to his class $\Gamma_C$, and his class is larger.
 \end{remark}
 
 \begin{remark}[Lean status of this chapter]\label{rem:approx:lean-status}
   The following Lean statements have a proof that contains \texttt{sorry}, or that uses such a statement.
   \begin{itemize}
-    \item \texttt{leshno\_isUniversal\_iff\_not\_polynomial} is false for $d=0$, see Remark~\ref{rem:approx:cybenko}.
-    \item \texttt{sigmoidal\_isUniversal}, \texttt{relu\_isUniversal} and \texttt{cybenko\_duality} are open. No error was found in the statements, but the third repeats the first.
+    \item \texttt{leshno\_isUniversal\_iff\_not\_polynomial} is open, see Remark~\ref{rem:approx:cybenko}.
     \item \texttt{folkloreBound}, together with the two lemmas \texttt{rectIndicatorNet\_mem\_FunctionClass} and \texttt{sum\_rectIndicatorNet\_mem\_FunctionClass}, is open. It gives no bound for the widths, see Remark~\ref{rem:approx:widths}.
     \item \texttt{univariateSamplingBound} is open.
     \item \texttt{barronTheorem} is open, and \texttt{barronSamplingBound} uses it, see Remark~\ref{rem:barron:lean-status}.
@@ -508,9 +553,9 @@ Importantly, this rate $\mathcal{O}(1/m)$ is independent of the dimension $d$, o
 \end{remark}
 
 \begin{remark}[The measure in Barron's theorem]\label{rem:approx:barron}
-  Theorem~\ref{thm:barronTheorem} needs a probability measure $P$ on $U$ in place of $\mathrm dx$, as in Telgarsky, Example~3.1, item~2, where $r=1$, the units are thresholds and the function approximated is $f-f(0)$.
-  For the Lebesgue measure the inequality is false. Let $d=3$, $m=1$, $f_s(x)=e^{-\|x\|^2/s^2}$, and let $U$ be the ball of radius $r=s$.
-  By scaling, the constant of $f_s$ is $C_1/s$, where $C_1$ is the constant of $f_1$, so the right side $(2rC)^2$ does not depend on $s$. The left side is $s^3$ times the squared distance in $L^2$ of the unit ball between $f_1$ and a function of the form $a\,\sigma(w^\top x+b)$.
-  This distance is bounded below by a positive number, because every $L^2$ limit of functions of one linear form is a function of one linear form, and $f_1$ is not. So the inequality fails for large $s$.
-  The Lean declaration named in the theorem is the integral representation of Theorem~\ref{thm:barronRepresentation}, and not this bound. The bound for finite width is Corollary~\ref{cor:barronSamplingBound}.
+  The Lean statement is Corollary~\ref{cor:barronSamplingBound}, which is the case $r=1$ of Theorem~\ref{thm:barronTheorem} with threshold units. Other radii and other sigmoidal functions are not formalized.
+
+  For a measure $\mu$ with $\mu(\{\|x\|\le r\})<\infty$ in place of $P$ the right side has the factor $\mu(\{\|x\|\le r\})$ (Barron 1993, inequality~(6)). For the Lebesgue measure this factor cannot be omitted. Let $d=3$, $m=1$, $f_s(x)=e^{-\|x\|^2/s^2}$ and $r=s$.
+  By scaling, the constant of $f_s$ is $C_1/s$, where $C_1$ is the constant of $f_1$, so $(2rC)^2$ does not depend on $s$. The left side is $s^3$ times the squared distance in $L^2$ of the unit ball between $f_1-1$ and a function of the form $a\,\sigma(w^\top x+b)$.
+  This distance is bounded below by a positive number, because every $L^2$ limit of functions of one linear form is a function of one linear form, and $f_1-1$ is not. So the inequality without the factor fails for large $s$.
 \end{remark}

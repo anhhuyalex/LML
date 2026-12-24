@@ -2388,13 +2388,22 @@ Severity: misprints.
 
 \begin{theorem}[Derivative of the interpolating pressure along $s$, general field energy]\label{thm:sg-tal:vstat-interp-derivative}
 \lean{SpinGlasses.hasDerivAt_interpPressure_eq, SpinGlasses.integral_interp_external_field_ibp,
+      SpinGlasses.integrable_and_integral_interp_external_field_mul_comp_log_ibp,
+      SpinGlasses.integral_interp_external_coord_mul_comp_log_ibp,
+      ProbabilityTheory.IsStdGaussianCoord.integral_mul_integral_tilted_mul_comp_log,
       SpinGlasses.integral_interp_external_field_ibp_coord,
         ProbabilityTheory.IsGaussian.hasGaussianLaw_id}
 \leanok
 \talsource{Proof of Theorem~5.5.8, derivative of (5.86)--(5.87) in $s$}
 Let $V:\mathbb R^M\to\mathbb R$ be differentiable with $|V|\le B$ and $|\partial_kV|\le D$. For $0<s<1$ the interpolating pressure $s\mapsto p_s$ is differentiable, with derivative the disorder average of the Gibbs average of
 $\sum_k\partial_kV(S_{\cdot,s})\,S'_{k,s}-(2\sqrt{1-s})^{-1}\sum_i\sigma_i z'_i\sqrt r$, where $S_{k,s}=\sqrt sS_k+\sqrt{1-s}\theta_k$ and $S'_{k,s}=(2\sqrt s)^{-1}S_k-(2\sqrt{1-s})^{-1}\theta_k$. The external-field part is
-$\frac1{N+1}\mathbb E\langle(2\sqrt{1-s})^{-1}\sum_i\sigma_iz'_i\sqrt r\rangle=\frac r2\bigl(1-\mathbb E\langle R_{1,2}\rangle\bigr)$ for $r\ge0$.
+$\frac1{N+1}\mathbb E\langle(2\sqrt{1-s})^{-1}\sum_i\sigma_iz'_i\sqrt r\rangle=\frac r2\bigl(1-\mathbb E\langle R_{1,2}\rangle\bigr)$ for $r\ge0$; here $V$ is only measurable with $V\le B$. More generally, for a
+differentiable $g$ and the partition function $Z_s$,
+\[
+ \frac1{N+1}\mathbb E\Big[\Big\langle(2\sqrt{1-s})^{-1}\sum_i\sigma_iz'_i\sqrt r\Big\rangle g(\log Z_s)\Big]
+ =\frac r2\,\mathbb E\big[g(\log Z_s)+\langle R_{1,2}\rangle(g'-g)(\log Z_s)\big],
+\]
+if $g(\log Z_s)$, $g'(\log Z_s)$ and all products $z'_i\,g(\log Z_s)$ are integrable.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -2404,6 +2413,9 @@ Gaussians are jointly Gaussian: \texttt{ProbabilityTheory.hasGaussianLaw\_pi\_co
 
 \begin{theorem}[The derivative of the interpolating pressure, regrouped; (5.105)]\label{thm:sg-tal:vstat-interp-derivative-regrouped}
 \lean{SpinGlasses.hasDerivAt_interpPressure, SpinGlasses.hasDerivAt_interpPressure_of_field,
+      SpinGlasses.integral_interpEnergyDeriv_mul_comp_log_ibp,
+      SpinGlasses.integrable_integral_interp_regrouped_pair_mul,
+      SpinGlasses.integrable_integral_interp_pair_mul,
       SpinGlasses.interpPairProduct_eq, SpinGlasses.integrable_integral_interp_pair_of_bound}
 \leanok
 \uses{thm:sg-tal:vstat-interp-derivative, thm:sg-tal:vstat-interp-field-ibp}
@@ -2418,6 +2430,14 @@ where
  T=c^3\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}
  w(S^1_{k_1,s},S^1_{k_2,s})\,w(S^2_{k_1,s},S^2_{k_3,s}).
 \]
+For a general field energy $V$ with $|V|\le B$ and bounded first and second partials, let
+$T=\frac1{N+1}\sum_k\partial_kV(S^1_{\cdot,s})\,\partial_kV(S^2_{\cdot,s})$, let $Z_s$ be the partition function, and let $g$ be differentiable such that
+$g(\log Z_s)$, $g'(\log Z_s)$ and the products of $g(\log Z_s)$ with the Gaussians of the disorder are integrable. Then the energy $E_s$ satisfies
+\[
+ \frac1{N+1}\mathbb E\big[\langle\partial_sE_s\rangle_s\,g(\log Z_s)\big]
+ =\tfrac12\,\mathbb E\big[\langle(R_{1,2}-q)(T-r)\rangle_s\,(g'-g)(\log Z_s)\big]-\frac{rq}2\,\mathbb E\,g'(\log Z_s)-\frac{r(1-q)}2\,\mathbb E\,g(\log Z_s).
+\]
+The derivative of the pressure is the case $g=1$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -2591,6 +2611,10 @@ book's average for spin-only observables by integrating $\xi$ out (Theorem~\ref{
       SpinGlasses.integrable_interpBase_xi,
       SpinGlasses.integrable_and_integral_interp_fieldDeriv_ibp,
       SpinGlasses.integral_interp_fieldDeriv_ibp, SpinGlasses.integrable_integral_interp_fieldDeriv,
+      SpinGlasses.integrable_and_integral_interp_fieldDeriv_mul_comp_log_ibp,
+      SpinGlasses.hasDerivAt_comp_interpField_quenchedUpdate,
+      SpinGlasses.hasDerivAt_comp_interpField_update_xi,
+      ProbabilityTheory.integral_integral_coord_sum_tilted_mul_comp_log_eq,
       SpinGlasses.integrable_interpFieldDeriv_mul_tilted, SpinGlasses.integral_interp_fieldSum_eq_sum,
       SpinGlasses.integrable_integral_interp_fieldSum, SpinGlasses.measurable_overlapPair,
       SpinGlasses.abs_overlapPair_le, SpinGlasses.integrable_overlapPair,
@@ -2614,6 +2638,12 @@ and, summing over $k$,
 \[
  \nu_s\Big(\sum_k\partial_kV(S_{\cdot,s})S'_{k,s}\Big)=-\tfrac12\,\nu_s\Big((R_{1,2}-q)\sum_k\partial_kV(S^1_{\cdot,s})\,\partial_kV(S^2_{\cdot,s})\Big).
 \]
+The first identity is the case $g=1$ of a formula with a function of the partition function $Z_s$. Let $g$ be differentiable, and let
+$g(\log Z_s)$, $g'(\log Z_s)$, $g_{k,i}\,g(\log Z_s)$ and $z_k\,g(\log Z_s)$ be integrable. Then, with the Gibbs average $\langle\cdot\rangle_s$,
+\[
+ \mathbb E\big[\langle S'_{k,s}\,\partial_kV(S_{\cdot,s})\rangle_s\,g(\log Z_s)\big]=\tfrac12\,\mathbb E\big[\langle(R_{1,2}-q)\,\partial_kV(S^1_{\cdot,s})\,\partial_kV(S^2_{\cdot,s})\rangle_s\,(g'-g)(\log Z_s)\big].
+\]
+The powers $g(t)=(t/(N+1)-a)^m$ give the integration by parts in the proof of (2.107)--(2.108).
 \end{theorem}
 \begin{proof}
 \leanok
@@ -2625,7 +2655,7 @@ coordinates, with coefficients $(2\sqrt s)^{-1}(N+1)^{-1/2}\sigma_i$, $-(2\sqrt{
 $-(2\sqrt{1-s})^{-1}\sqrt{1-q}$ (\texttt{interpFieldSlope}, \texttt{interpSpeedCoef}). Each of these coordinates is an
 integrable standard Gaussian coordinate. \emph{Step 2 (one Stein lemma per coordinate).} Apply the first-moment Gaussian
 integration by parts for a Gibbs average along coordinate lines
-(\texttt{integral\_integral\_coord\_sum\_tilted\_eq}, the machinery of Lemma~\ref{lem:sg-tal:vstat-field-ibp}) to the energy
+(\texttt{integral\_integral\_coord\_sum\_tilted\_mul\_comp\_log\_eq}, the machinery of Lemma~\ref{lem:sg-tal:vstat-field-ibp}) to the energy
 $E=-H_s$, with $v_1=\partial_kV$ and $v_2=\partial_k\partial_kV$ evaluated at the field vector. Its hypotheses are checked
 from the bundle: along every line $V(S)$ and $\partial_kV(S)$ have the derivatives $\partial_kV\cdot$slope and
 $\partial_k\partial_kV\cdot$slope (the second partial $V''_k$ is what lets one differentiate the speed $\partial_kV(S)$ along a

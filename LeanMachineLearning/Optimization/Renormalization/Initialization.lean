@@ -40,48 +40,21 @@ structure InitHyperparams where
 def scaledWeightVariance (p : InitHyperparams) (ι : Type u) [Fintype ι] : ℝ≥0 :=
   p.weightVariance / (Fintype.card ι : ℝ≥0)
 
-/-- Independent centered Gaussian weight coordinates. -/
-def gaussianWeightLaw (p : InitHyperparams) (ι : Type u) (κ : Type v)
-    [Fintype ι] [Fintype κ] : Measure (κ → ι → ℝ) :=
-  Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι)
-
-/-- The defining formula of `gaussianWeightLaw`, for rewriting. -/
-theorem gaussianWeightLaw_def (p : InitHyperparams) (ι : Type u) (κ : Type v) [Fintype ι]
-    [Fintype κ] :
-    gaussianWeightLaw p ι κ =
-      Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι) :=
-        rfl
-
-/-- Independent centered Gaussian bias coordinates. -/
-def gaussianBiasLaw (p : InitHyperparams) (κ : Type v) [Fintype κ] : Measure (κ → ℝ) :=
-  Measure.pi fun _ : κ => gaussianReal 0 p.biasVariance
-
-/-- The defining formula of `gaussianBiasLaw`, for rewriting. -/
-theorem gaussianBiasLaw_def (p : InitHyperparams) (κ : Type v) [Fintype κ] :
-    gaussianBiasLaw p κ =
-      Measure.pi fun _ : κ => gaussianReal 0 p.biasVariance := rfl
-
-instance instIsProbabilityMeasureGaussianWeightLaw (p : InitHyperparams)
-    (ι : Type u) (κ : Type v) [Fintype ι] [Fintype κ] :
-    IsProbabilityMeasure (gaussianWeightLaw p ι κ) := by
-  simp only [gaussianWeightLaw_def]
-  infer_instance
-
-instance instIsProbabilityMeasureGaussianBiasLaw (p : InitHyperparams)
-    (κ : Type v) [Fintype κ] : IsProbabilityMeasure (gaussianBiasLaw p κ) := by
-  simp only [gaussianBiasLaw_def]
-  infer_instance
-
-/-- Product law of all weight and bias coordinates of a dense layer. -/
+/-- The law of the parameters of a dense layer at initialization: the weights are independent
+centered Gaussian variables of variance `scaledWeightVariance p ι`, and the biases are independent
+of them and of each other, centered Gaussian of variance `p.biasVariance`. -/
 def layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] : Measure (LayerParams ι κ) :=
-  (gaussianWeightLaw p ι κ).prod (gaussianBiasLaw p κ)
+  (Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι)).prod
+    (Measure.pi fun _ : κ => gaussianReal 0 p.biasVariance)
 
 /-- The defining formula of `layerGaussianInit`, for rewriting. -/
 theorem layerGaussianInit_def (p : InitHyperparams) (ι : Type u) (κ : Type v) [Fintype ι]
     [Fintype κ] :
     layerGaussianInit p ι κ =
-      (gaussianWeightLaw p ι κ).prod (gaussianBiasLaw p κ) := rfl
+      (Measure.pi fun _ : κ => Measure.pi fun _ : ι =>
+        gaussianReal 0 (scaledWeightVariance p ι)).prod
+          (Measure.pi fun _ : κ => gaussianReal 0 p.biasVariance) := rfl
 
 /-- A single index type for every scalar parameter of a dense layer.  Weight coordinates are on
 the left and bias coordinates are on the right. -/
@@ -97,7 +70,7 @@ def layerCoordinate {ι : Type u} {κ : Type v}
 instance instIsProbabilityMeasureLayerGaussianInit (p : InitHyperparams)
     (ι : Type u) (κ : Type v) [Fintype ι] [Fintype κ] :
     IsProbabilityMeasure (layerGaussianInit p ι κ) := by
-  simp only [layerGaussianInit_def, gaussianWeightLaw_def, gaussianBiasLaw_def]
+  simp only [layerGaussianInit_def]
   infer_instance
 
 /-- Named theorem form of the probability-measure instance. -/
@@ -129,7 +102,7 @@ theorem map_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Typ
   classical
   rw [show (fun q : LayerParams ι κ => q.2 j) = Function.eval j ∘ Prod.snd from rfl,
     ← Measure.map_map (measurable_pi_apply j) measurable_snd]
-  simp only [layerGaussianInit, Measure.map_snd_prod, measure_univ, one_smul, gaussianBiasLaw]
+  simp only [layerGaussianInit, Measure.map_snd_prod, measure_univ, one_smul]
   rw [Measure.pi_map_eval]
   simp
 
@@ -149,8 +122,7 @@ theorem map_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : T
       ((measurable_pi_apply j).comp measurable_fst)]
   rw [show (fun q : LayerParams ι κ => q.1 j) = Function.eval j ∘ Prod.fst from rfl,
     ← Measure.map_map (measurable_pi_apply j) measurable_fst]
-  simp only [layerGaussianInit, Measure.map_fst_prod, measure_univ, one_smul,
-    gaussianWeightLaw]
+  simp only [layerGaussianInit, Measure.map_fst_prod, measure_univ, one_smul]
   rw [Measure.pi_map_eval]
   simp only [measure_univ, Finset.prod_const_one, one_smul]
   rw [Measure.pi_map_eval]
@@ -227,7 +199,7 @@ theorem gaussianPDFReal_weight_eq_source (p : InitHyperparams) (ι : Type u)
 
 /-- Bias coordinates are mutually independent.
 
-Informal proof: `iIndepFun_pi` gives independence of evaluations under `gaussianBiasLaw`; composing
+Informal proof: `iIndepFun_pi` gives independence of evaluations under the bias law; composing
 with the second projection preserves it under the independent outer product.  See Mathlib's
 `ProbabilityTheory.iIndepFun_pi`:
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Independence/Basic.html>. -/
@@ -237,12 +209,13 @@ theorem iIndepFun_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ
   let X : κ → (κ → ℝ) → ℝ := fun j b => b j
   let f : LayerParams ι κ → κ → ℝ := Prod.snd
   have hf : AEMeasurable f (layerGaussianInit p ι κ) := measurable_snd.aemeasurable
-  have hmap : Measure.map f (layerGaussianInit p ι κ) = gaussianBiasLaw p κ := by
+  have hmap : Measure.map f (layerGaussianInit p ι κ) =
+      Measure.pi fun _ : κ => gaussianReal 0 p.biasVariance := by
     simp [f, layerGaussianInit]
   have hX : ∀ j, AEMeasurable (X j) (Measure.map f (layerGaussianInit p ι κ)) :=
     fun j => (measurable_pi_apply j).aemeasurable
   have hBias : iIndepFun X (Measure.map f (layerGaussianInit p ι κ)) := by
-    simpa [hmap, X, gaussianBiasLaw] using
+    simpa [hmap, X] using
       (iIndepFun_pi (mΩ := fun _ : κ => inferInstance) (mX := fun _ : κ => aemeasurable_id))
   have hPullback : iIndepFun (fun j => X j ∘ f) (layerGaussianInit p ι κ) :=
     (ProbabilityTheory.iIndepFun_map_iff hf hX).mp hBias
@@ -258,36 +231,35 @@ theorem iIndepFun_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) (
     [Fintype ι] [Fintype κ] :
     iIndepFun (fun ji : κ × ι => fun q : LayerParams ι κ => q.1 ji.1 ji.2)
       (layerGaussianInit p ι κ) := by
-  -- 1. The flattened product measure, transported to `gaussianWeightLaw` by currying.
+  -- 1. The flattened product measure, transported to the weight law by currying.
   let G : Measure ℝ := gaussianReal 0 (scaledWeightVariance p ι)
+  let W : Measure (κ → ι → ℝ) := Measure.pi fun _ : κ => Measure.pi fun _ : ι => G
   set μ₀ : Measure (κ × ι → ℝ) := Measure.pi fun _ : κ × ι => G with hμ₀
   have hFlat : iIndepFun (fun ji (w : κ × ι → ℝ) => w ji) μ₀ :=
     iIndepFun_pi (mΩ := fun _ : κ × ι => inferInstance)
       (mX := fun _ : κ × ι => aemeasurable_id)
-  have hCurry : μ₀.map (MeasurableEquiv.curry κ ι ℝ) = gaussianWeightLaw p ι κ := by
-    simp only [hμ₀, gaussianWeightLaw_def]
+  have hCurry : μ₀.map (MeasurableEquiv.curry κ ι ℝ) = W := by
+    simp only [hμ₀]
     rw [← Measure.infinitePi_eq_pi (μ := fun _ : κ × ι => G),
       Measure.infinitePi_map_curry (μ := fun (_ : κ) (_ : ι) => G)]
-    simp [G, Measure.infinitePi_eq_pi]
+    simp [W, Measure.infinitePi_eq_pi]
   let e : (κ × ι → ℝ) ≃ᵐ (κ → ι → ℝ) := MeasurableEquiv.curry κ ι ℝ
-  have hCurrySymm : (gaussianWeightLaw p ι κ).map e.symm = μ₀ := by
+  have hCurrySymm : W.map e.symm = μ₀ := by
     rw [← hCurry, MeasurableEquiv.map_symm_map e]
   have hX₀ : ∀ ji, AEMeasurable (fun w : κ × ι → ℝ => w ji)
-      ((gaussianWeightLaw p ι κ).map e.symm) := by
+      (W.map e.symm) := by
     intro ji
     simpa [hCurrySymm] using (measurable_pi_apply ji).aemeasurable
-  have hPull : iIndepFun (fun ji => (fun w : κ × ι → ℝ => w ji) ∘ e.symm)
-      (gaussianWeightLaw p ι κ) :=
-    (ProbabilityTheory.iIndepFun_map_iff (μ := gaussianWeightLaw p ι κ) (f := e.symm)
+  have hPull : iIndepFun (fun ji => (fun w : κ × ι → ℝ => w ji) ∘ e.symm) W :=
+    (ProbabilityTheory.iIndepFun_map_iff (μ := W) (f := e.symm)
       e.symm.measurable.aemeasurable hX₀).mp (by simpa [hCurrySymm] using hFlat)
-  have hW : iIndepFun (fun ji : κ × ι => fun w : κ → ι → ℝ => w ji.1 ji.2)
-      (gaussianWeightLaw p ι κ) := by
+  have hW : iIndepFun (fun ji : κ × ι => fun w : κ → ι → ℝ => w ji.1 ji.2) W := by
     simpa [e, MeasurableEquiv.coe_curry_symm, Function.comp_def, Function.uncurry] using hPull
   -- 2. Pull back through `Prod.fst` from the outer product law.
   let f : LayerParams ι κ → κ → ι → ℝ := Prod.fst
   have hf : AEMeasurable f (layerGaussianInit p ι κ) := measurable_fst.aemeasurable
-  have hmap : Measure.map f (layerGaussianInit p ι κ) = gaussianWeightLaw p ι κ := by
-    simp [f, layerGaussianInit]
+  have hmap : Measure.map f (layerGaussianInit p ι κ) = W := by
+    simp [f, layerGaussianInit, W, G]
   let X : κ × ι → (κ → ι → ℝ) → ℝ := fun ji w => w ji.1 ji.2
   have hX : ∀ ji, AEMeasurable (X ji) (Measure.map f (layerGaussianInit p ι κ)) := by
     intro ji
@@ -299,15 +271,18 @@ theorem iIndepFun_weight_layerGaussianInit (p : InitHyperparams) (ι : Type u) (
 
 /-- The complete weight vector is independent of the complete bias vector.
 
-Informal proof: these are the two coordinate projections of the product measure
-`gaussianWeightLaw.prod gaussianBiasLaw`; independence of product projections is the defining
+Informal proof: these are the two coordinate projections of the product of the weight law and
+the bias law; independence of product projections is the defining
 product-measure theorem.  See
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Independence/Basic.html>. -/
 theorem indepFun_weight_bias_layerGaussianInit (p : InitHyperparams) (ι : Type u) (κ : Type v)
     [Fintype ι] [Fintype κ] :
     IndepFun (fun q : LayerParams ι κ => q.1) (fun q => q.2) (layerGaussianInit p ι κ) := by
   simpa [layerGaussianInit] using
-    (ProbabilityTheory.indepFun_prod (μ := gaussianWeightLaw p ι κ) (ν := gaussianBiasLaw p κ)
+    (ProbabilityTheory.indepFun_prod
+      (μ := Measure.pi fun _ : κ => Measure.pi fun _ : ι =>
+        gaussianReal 0 (scaledWeightVariance p ι))
+      (ν := Measure.pi fun _ : κ => gaussianReal 0 p.biasVariance)
       (X := id) (Y := id) measurable_id measurable_id)
 
 -- Measurability of one flattened coordinate evaluation: `layerCoordinate` is a case split

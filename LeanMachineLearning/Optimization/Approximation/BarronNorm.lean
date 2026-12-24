@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Approximation.InfiniteWidth
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -13,6 +14,10 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import TauCeti.Probability.Distributions.Chi.Gaussian
 
 /-!
 # Barron norm and the Fourier representation theorem
@@ -40,14 +45,20 @@ The Barron norm uses the convention from Telgarsky (2021), which follows Barron 
 
 * `fourierGradNorm f w` : the integrand `‖∇̂f(w)‖ = 2π‖w‖·|f̂(w)|`.
 * `barronNorm f` : Definition 3.1 — `∫ ‖∇̂f(w)‖ dw`.
-* `BarronClass C` : the class of functions with Barron norm ≤ C.
+* `BarronClass C d` : the integrable functions with an integrable Barron integrand and Barron
+  norm ≤ C.
 * `barronPolarDecomp f` : the polar-decomposition representation of f̂.
 
 ## Main results
 
 * `barronTheorem` : Theorem 3.1 — functions with finite Barron norm have an exact
   infinite-width threshold representation; the measure has mass ≤ 2·‖f‖_Barron.
-* `gaussian_barronNorm_bound` : Barron norm of a Gaussian is O(√d) when σ² ≥ 1/(2π).
+* `integrable_fourierTransform_of_barronIntegrand` : f̂ is integrable if f and its Barron integrand
+  are.
+* `integrable_barronIntegrand_of_le` : a bound of f̂ by a power of `1 + ‖w‖` gives a finite Barron
+  norm.
+* `gaussian_barronNorm_bound` : the Barron norm of the density of the centred Gaussian with
+  covariance `σ² I` is at most `√(2πd) / (2πσ²)^((d+1)/2)`.
 
 -/
 
@@ -88,6 +99,24 @@ noncomputable def fourierPhase
 theorem fourierPhase_def (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
     fourierPhase f w =
       Complex.arg (fourierTransform f w) / (2 * π) := rfl
+
+/-- `fourierTransform` is Mathlib's Fourier transform of the complex-valued function. -/
+lemma fourierTransform_eq_fourier (f : (EuclideanSpace ℝ (Fin d)) → ℝ) :
+    fourierTransform f = FourierTransform.fourier (fun x => (f x : ℂ)) := by
+  ext w
+  rw [fourierTransform, fourier_eq']
+  congr 1 with x
+  rw [smul_eq_mul, real_inner_comm]
+  congr 2
+  push_cast
+  ring
+
+/-- The Fourier transform of an integrable function is continuous. -/
+lemma continuous_fourierTransform {f : (EuclideanSpace ℝ (Fin d)) → ℝ} (hf : Integrable f) :
+    Continuous (fourierTransform f) := by
+  rw [fourierTransform_eq_fourier]
+  exact VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+    continuous_inner hf.ofReal
 
 lemma fourierTransform_neg_eq_conj
     (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (w : EuclideanSpace ℝ (Fin d)) :
@@ -159,9 +188,45 @@ The corresponding *Barron class with norm C* is
 noncomputable def barronNorm (f : (EuclideanSpace ℝ (Fin d)) → ℝ) : ℝ :=
   ∫ w : EuclideanSpace ℝ (Fin d), barronIntegrand f w
 
-/-- The Barron class: functions with Barron norm at most C. -/
+/-- The Barron class: integrable functions with an integrable Barron integrand and Barron norm at
+most `C`. The Fourier transform of such a function is integrable
+(`integrable_fourierTransform_of_barronIntegrand`), so this is not a further condition. -/
 def BarronClass (C : ℝ) (d : ℕ) : Set ((EuclideanSpace ℝ (Fin d)) → ℝ) :=
-  {f | ∃ _ : Integrable (barronIntegrand f) volume, barronNorm f ≤ C}
+  {f | Integrable f ∧ Integrable (barronIntegrand f) ∧ barronNorm f ≤ C}
+
+/-- If `f` and its Barron integrand `2 π ‖w‖ |f̂(w)|` are integrable, then `f̂` is integrable. It is
+continuous, hence integrable on the unit ball, and outside it `|f̂(w)| ≤ ‖w‖ |f̂(w)|`. -/
+theorem integrable_fourierTransform_of_barronIntegrand {f : (EuclideanSpace ℝ (Fin d)) → ℝ}
+    (hf : Integrable f) (h : Integrable (barronIntegrand f)) : Integrable (fourierTransform f) := by
+  have hc := continuous_fourierTransform hf
+  rw [← integrableOn_univ, ← Set.union_compl_self (Metric.closedBall 0 1), integrableOn_union]
+  refine ⟨hc.continuousOn.integrableOn_compact (isCompact_closedBall 0 1), ?_⟩
+  refine h.integrableOn.mono' hc.aestronglyMeasurable
+    ((ae_restrict_iff' Metric.isClosed_closedBall.measurableSet.compl).2
+      (.of_forall fun w hw => ?_))
+  have hw : 1 < ‖w‖ := by simpa using hw
+  rw [barronIntegrand, fourierMagnitude]
+  refine le_mul_of_one_le_left (norm_nonneg _) ?_
+  nlinarith [Real.pi_gt_three]
+
+/-- A sufficient condition for a finite Barron norm: `|f̂(w)| ≤ c (1 + ‖w‖) ^ (-r)` for some
+`r > d + 1`. For `r = d + 1` and `d ≥ 1` the resulting bound of the integrand is not integrable. -/
+theorem integrable_barronIntegrand_of_le {f : (EuclideanSpace ℝ (Fin d)) → ℝ} (hf : Integrable f)
+    {c r : ℝ} (hr : d + 1 < r) (h : ∀ w, fourierMagnitude f w ≤ c * (1 + ‖w‖) ^ (-r)) :
+    Integrable (barronIntegrand f) := by
+  have hc : Continuous (barronIntegrand f) :=
+    (continuous_const.mul continuous_norm).mul (continuous_fourierTransform hf).norm
+  have hi : Integrable fun w : EuclideanSpace ℝ (Fin d) => (1 + ‖w‖) ^ (-(r - 1)) :=
+    integrable_one_add_norm (by simp; linarith)
+  refine (hi.const_mul (2 * π * c)).mono' hc.aestronglyMeasurable (.of_forall fun w => ?_)
+  have h1 : 0 < 1 + ‖w‖ := by positivity
+  have h2 := h w
+  have h0 : 0 ≤ fourierMagnitude f w := norm_nonneg _
+  rw [barronIntegrand, Real.norm_of_nonneg (by positivity),
+    show -(r - 1) = -r + 1 by ring, Real.rpow_add h1, Real.rpow_one]
+  calc 2 * π * ‖w‖ * fourierMagnitude f w
+      ≤ 2 * π * (1 + ‖w‖) * (c * (1 + ‖w‖) ^ (-r)) := by gcongr; linarith
+    _ = 2 * π * c * ((1 + ‖w‖) ^ (-r) * (1 + ‖w‖)) := by ring
 
 /-- Barron norm is nonneg. -/
 lemma barronNorm_nonneg (f : (EuclideanSpace ℝ (Fin d)) → ℝ) : 0 ≤ barronNorm f := by
@@ -226,17 +291,7 @@ private lemma barron_fourier_inv {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) →
   intro x
   have h_lift_cont : Continuous (fun x => (f x : ℂ)) := continuous_ofReal.comp hf_cont
   have h_lift_L1 : Integrable (fun x => (f x : ℂ)) volume := Integrable.ofReal hf_L1
-  have hf_eq : fourierTransform f = FourierTransform.fourier (fun x => (f x : ℂ)) := by
-    ext w
-    rw [fourierTransform, fourier_eq']
-    apply congr_arg
-    ext x
-    simp only [smul_eq_mul]
-    rw [real_inner_comm]
-    -- Rearrange to match exponent
-    congr 1
-    push_cast
-    ring_nf
+  have hf_eq := fourierTransform_eq_fourier f
   have hfhat_L1' : Integrable (FourierTransform.fourier (fun x => (f x : ℂ))) volume := by
     rw [← hf_eq]
     exact hfhat_L1
@@ -877,7 +932,6 @@ theorem barronTheorem
     {f : (EuclideanSpace ℝ (Fin d)) → ℝ}
     (hf_cont : Continuous f)
     (hf_L1 : Integrable f volume)
-    (hfhat_L1 : Integrable (fourierTransform f) volume)
     (hbarron : Integrable (barronIntegrand f) volume) :
     ∃ (net : Approximation.InfiniteWidth.InfiniteWidthNetwork NeuralNetwork.threshold (d + 1)),
       Approximation.InfiniteWidth.InfiniteWidthNetwork.mass NeuralNetwork.threshold net ≤
@@ -890,6 +944,7 @@ theorem barronTheorem
                 ((EuclideanSpace.equiv (Fin d) ℝ).symm
                   (fun (j : Fin d) => wb j.castSucc))
                 x - wb (Fin.last d))) := by
+  have hfhat_L1 := integrable_fourierTransform_of_barronIntegrand hf_L1 hbarron
   -- Step 1: express f(x) - f(0) as an integral over the difference of exponentials.
   have h_diff : ∀ x,
       (f x : ℂ) - (f 0 : ℂ) =
@@ -984,42 +1039,74 @@ theorem barronTheorem
 
 /-! ### Barron norm examples -/
 
-/-- The Barron norm of a Gaussian is O(√d) when σ² ≥ 1/(2π).
-(Section 3.2, Telgarsky 2021, following Barron 1993, Sec. IX.9.)
-
-For f(x) = (2πσ²)^{d/2} exp(-‖x‖²/(2σ²)), we have
-`‖f‖_Barron = 2π ∫ ‖w‖ |f̂(w)| dw ≤ C · √d`
-where C depends only on σ, and the Barron norm is polynomial (not exponential) in d
-when 2πσ² ≥ 1. -/
+/-- The Gaussian `(2 π σ²) ^ (-d/2) exp (-‖x‖² / (2 σ²))`, whose Fourier transform is
+`exp (-2 π² σ² ‖w‖²)`. The notes have the exponent `d/2` in the first factor, which is a
+misprint. -/
 noncomputable def gaussian (σ : ℝ) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
-  (2 * π * σ ^ 2) ^ ((d : ℝ) / 2) * Real.exp (- ‖x‖ ^ 2 / (2 * σ ^ 2))
+  (2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) * Real.exp (-‖x‖ ^ 2 / (2 * σ ^ 2))
 
-theorem gaussian_barronNorm_bound
-    {σ : ℝ} (hσ : 0 < σ) (hσ2 : 2 * π * σ ^ 2 ≥ 1) :
+/-- The Fourier transform of the Gaussian (Section 3.2 of the notes). -/
+theorem fourierTransform_gaussian {σ : ℝ} (hσ : 0 < σ) (w : EuclideanSpace ℝ (Fin d)) :
+    fourierTransform (gaussian σ) w = (Real.exp (-(2 * π ^ 2 * σ ^ 2 * ‖w‖ ^ 2)) : ℝ) := by
+  have h := fourier_gaussian_innerProductSpace (b := ((1 / (2 * σ ^ 2) : ℝ) : ℂ))
+    (by rw [Complex.ofReal_re]; positivity) w
+  have hp : 0 < 2 * π * σ ^ 2 := by positivity
+  have hb : (π : ℂ) / ((1 / (2 * σ ^ 2) : ℝ) : ℂ) = ((2 * π * σ ^ 2 : ℝ) : ℂ) := by
+    push_cast
+    field_simp
+  have hf : (fun x => (gaussian σ x : ℂ)) = fun x : EuclideanSpace ℝ (Fin d) =>
+      (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ) •
+        cexp (-((1 / (2 * σ ^ 2) : ℝ) : ℂ) * (‖x‖ : ℂ) ^ 2) := by
+    funext x
+    rw [gaussian, smul_eq_mul]
+    push_cast
+    congr 2
+    ring
+  rw [fourierTransform_eq_fourier, hf, fourier_eq']
+  simp only [smul_comm _ (((2 * π * σ ^ 2) ^ (-(d : ℝ) / 2) : ℝ) : ℂ)]
+  rw [integral_smul, ← fourier_eq', h, hb, finrank_euclideanSpace_fin, smul_eq_mul, ← mul_assoc,
+    show ((d : ℂ) / 2) = ((d / 2 : ℝ) : ℂ) by push_cast; rfl, ← Complex.ofReal_cpow hp.le,
+    ← Complex.ofReal_mul, ← Real.rpow_add hp, show -(d : ℝ) / 2 + d / 2 = 0 by ring,
+    Real.rpow_zero, Complex.ofReal_one, one_mul, Complex.ofReal_exp]
+  congr 1
+  push_cast
+  field_simp
+
+/-- **The Barron norm of a Gaussian** (Section 3.2 of the notes; compare Barron 1993, Section IX,
+example 4). It is at most `√(2 π d) / (2 π σ²) ^ ((d + 1) / 2)`, hence at most `√(2 π d)` if
+`2 π σ² ≥ 1`. The bound in the notes is for `∫ ‖w‖ |f̂(w)| dw`, without the factor `2 π`. -/
+theorem gaussian_barronNorm_bound {σ : ℝ} (hσ : 0 < σ) :
     barronNorm (gaussian σ (d := d)) ≤
-      Real.sqrt d / (Real.sqrt (2 * π) * (2 * π * σ ^ 2) ^ ((d + 1 : ℝ) / 2)) := by
-  sorry
-
-/-- A radial function f(x) = g(‖x‖) can have exponential Barron norm in dimension,
-but under suitable decay conditions on g, its Barron integrand is integrable.
-(Barron 1993, Sec. IX.9) -/
-theorem radial_barron_integrable (g : ℝ → ℝ) (f : (EuclideanSpace ℝ (Fin d)) → ℝ)
-    (hf : ∀ x, f x = g ‖x‖) (h_decay : True) :
-    Integrable (barronIntegrand f) volume := by sorry
-
-/-- Functions that are compositions of suitable scalar functions with polynomials
-have finite Barron norm. (Barron 1993, Sec. IX.12) -/
-theorem polynomial_comp_barron_integrable (P : (EuclideanSpace ℝ (Fin d)) → ℝ) (g : ℝ → ℝ)
-    (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (hf : ∀ x, f x = g (P x)) (hP : True) (hg : True) :
-    Integrable (barronIntegrand f) volume := by sorry
-
-/-- Analytic functions on suitable domains have finite Barron norm. (Barron 1993, Sec. IX.13) -/
-theorem analytic_barron_integrable (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (hf_analytic : True) :
-    Integrable (barronIntegrand f) volume := by sorry
-
-/-- Functions with O(d) bounded derivatives have finite Barron norm. (Barron 1993, Sec. IX.15) -/
-theorem bounded_derivs_barron_integrable (f : (EuclideanSpace ℝ (Fin d)) → ℝ) (hf_derivs : True) :
-    Integrable (barronIntegrand f) volume := by sorry
+      √(2 * π * d) / (2 * π * σ ^ 2) ^ ((d + 1 : ℝ) / 2) := by
+  have hs : 0 < 4 * π ^ 2 * σ ^ 2 := by positivity
+  have hsq : √(4 * π ^ 2 * σ ^ 2) = 2 * π * σ := by
+    rw [show 4 * π ^ 2 * σ ^ 2 = (2 * π * σ) ^ 2 by ring, Real.sqrt_sq (by positivity)]
+  have h := ProbabilityTheory.integral_map_inv_sqrt_smul_stdGaussian_eq_smul
+    (E := EuclideanSpace ℝ (Fin d)) hs fun w => ‖w‖
+  have hp : 0 < 2 * π * σ ^ 2 := by positivity
+  rw [integral_map (by fun_prop) (by fun_prop), hsq, finrank_euclideanSpace_fin,
+    show 4 * π ^ 2 * σ ^ 2 / (2 * π) = 2 * π * σ ^ 2 by field_simp; ring] at h
+  simp only [norm_smul, integral_const_mul] at h
+  have h2 := TauCeti.Probability.integral_norm_stdGaussian_le (EuclideanSpace ℝ (Fin d))
+  have hB : barronNorm (gaussian σ (d := d)) =
+      2 * π * ∫ z : EuclideanSpace ℝ (Fin d), rexp (-(4 * π ^ 2 * σ ^ 2 * ‖z‖ ^ 2 / 2)) • ‖z‖ := by
+    rw [barronNorm, ← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun w => ?_)
+    simp only [barronIntegrand, fourierMagnitude, fourierTransform_gaussian hσ, Complex.norm_real,
+      Real.norm_eq_abs, Real.abs_exp, smul_eq_mul]
+    rw [show 4 * π ^ 2 * σ ^ 2 * ‖w‖ ^ 2 / 2 = 2 * π ^ 2 * σ ^ 2 * ‖w‖ ^ 2 by ring]
+    ring
+  have hsP : √(2 * π * σ ^ 2) = √(2 * π) * σ := by
+    rw [Real.sqrt_mul (by positivity), Real.sqrt_sq hσ.le]
+  rw [hB, add_div, Real.rpow_add hp, ← Real.sqrt_eq_rpow, hsP, Real.sqrt_mul (by positivity),
+    le_div_iff₀ (by positivity)]
+  rw [Real.norm_of_nonneg (by positivity), inv_mul_eq_div, div_eq_iff (by positivity),
+    smul_eq_mul] at h
+  calc _ = √(2 * π) * ∫ x, ‖x‖ ∂ProbabilityTheory.stdGaussian (EuclideanSpace ℝ (Fin d)) := by
+        rw [h]; ring
+    _ ≤ √(2 * π) * √d := by
+        rw [finrank_euclideanSpace_fin] at h2
+        exact mul_le_mul_of_nonneg_left h2 (Real.sqrt_nonneg _)
 
 end Approximation.BarronNorm
 

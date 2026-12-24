@@ -101,9 +101,7 @@ theorem sk_centered_overlap_gibbs_moments_uniform
     cases m with
     | none => intro _; exact hxy j
     | some c => cases c <;> simp [S]
-  obtain ⟨C, hCpos, hCs⟩ := @sk_T_lincomb_gibbs_moments_uniform Θ hΘ R
-    inferInstance inferInstance ⟨r⟩ K inferInstance (Option Bool) inferInstance
-    S a b (fun _ _ => 1) ho
+  obtain ⟨C, hCpos, hCs⟩ := sk_T_lincomb_gibbs_moments_uniform hΘ S a b (fun _ _ => 1) ho
   refine ⟨C, hCpos, fun β h q hx N => ?_⟩
   intro E qbar W qh α A2 B2 G P
   let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
@@ -120,32 +118,14 @@ theorem sk_centered_overlap_gibbs_moments_uniform
         else Real.sqrt B2 * z (.inr (a j m))
     ∂(Measure.pi fun _ : (R × R) ⊕ R => gaussianReal 0 1)
   have hs : MemLp V 2 P ∧ |(∫ g, V g ∂P) - G₀| ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
-      (∫ g, (V g - G₀) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) := by
+      (∫ g, (V g - G₀) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) ∧
+      (∫ g, (V g - ∫ g', V g' ∂P) ^ 2 ∂P) ≤ C / Real.sqrt ((N : ℝ) + 1) := by
     simpa only [one_mul] using hCs β h q hx N
-  have hW : W = V := by
-    funext g
-    dsimp only [W, V]
-    congr 1
-    apply integral_congr_ae
-    filter_upwards [] with ρ
-    apply prod_congr rfl
-    intro j _
-    have he := integral_pi_overlap_centered_decomp (Measure.count.tilted (E g))
-      (fun (σ : Fin (N + 1) → ℤˣ) i => (σ i : ℝ)) (bmean g) (fun _ => rfl)
-      (N + 1 : ℝ)⁻¹ hrs (x j) (y j) ρ
-    rw [hsum]
-    exact he
-  have hG : G₀ = G := by
-    apply integral_congr_ae
-    filter_upwards [] with z
-    apply prod_congr rfl
-    intro j _
-    rw [hsum]
-    rfl
-  rw [← hW, hG] at hs
-  have hv : variance W P ≤ C / Real.sqrt ((N : ℝ) + 1) :=
-    (variance_le_integral_sub_const_sq hs.1.aestronglyMeasurable G).trans hs.2.2
-  refine ⟨hs.1, hs.2.1, hs.2.2, ?_⟩
-  simpa only [variance_eq_integral hs.1.aemeasurable] using hv
+  have hW : W = V := funext fun g => congrArg (_ * ·) <| integral_congr_ae <| ae_of_all _
+    fun ρ => prod_congr rfl fun j _ => (integral_pi_overlap_centered_decomp
+      (Measure.count.tilted (E g)) (fun (σ : Fin (N + 1) → ℤˣ) i => (σ i : ℝ)) (bmean g)
+      (fun _ => rfl) (N + 1 : ℝ)⁻¹ hrs (x j) (y j) ρ).trans (hsum fun m => T j m g ρ).symm
+  have hG : G₀ = G := integral_congr_ae <| ae_of_all _ fun z => prod_congr rfl fun j _ => hsum _
+  rwa [← hW, hG] at hs
 
 end SpinGlasses

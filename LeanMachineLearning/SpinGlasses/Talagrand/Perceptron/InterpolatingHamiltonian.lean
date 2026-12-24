@@ -633,7 +633,7 @@ theorem integral_interpolating_external_field_ibp
   intro P_g P_z P_z' P μ_s E_s
   have h := integral_interp_external_field_ibp N M (V := fun S : Fin M → ℝ => ∑ k, u (S k))
     (Finset.measurable_sum _ fun k _ => hu.comp (measurable_pi_apply k))
-    (abs_sum_comp_apply_le hB) q hr0 hs1
+    (fun S => le_of_abs_le (abs_sum_comp_apply_le hB S)) q hr0 hs1
   simp only [div_eq_inv_mul, mul_one] at h ⊢
   exact h
 

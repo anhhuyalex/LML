@@ -14,7 +14,7 @@ This file formalizes the "relevant"/"irrelevant" coupling vocabulary of
 `docs/Renormalization.md`'s `sec:marginalization-group-flow` (book lines 3356-3361). As the
 blueprint's Remark "Representation group flow is exactly kernel composition" explains, the
 "RG flow" slogan itself needs no new probability-theory declaration: it is exactly
-`NeuralNetwork.MLPEnsemble.outputKernel`'s sequential kernel composition, already proved in
+`NeuralNetwork.MLPShape.outputKernel`'s sequential kernel composition, already proved in
 Chapter "Renormalization foundations and neural-network ensembles". This file adds only the two
 ordinary monotonicity predicates the source's vocabulary names.
 
@@ -78,7 +78,7 @@ theorem vertexNormSq_const_of_relevant_of_irrelevant (V : ℕ → A → A → A 
 
 The source's Equations `eq:full-distribution-factorization` and `eq:full-action-decomposition`
 describe the joint law of all layers as a Markov chain and its marginals as sequential
-integration — precisely what `NeuralNetwork.MLPEnsemble.outputKernel` already computes by `Kernel`
+integration — precisely what `NeuralNetwork.MLPShape.outputKernel` already computes by `Kernel`
 composition (Theorem `thm:renorm:deepKernelLaw` in Chapter "Renormalization foundations and
 neural-network ensembles"). No further Lean declaration is added for those two equations, nor for
 the physics-history footnote or field-theory analogy (book lines 3280-3348), which are

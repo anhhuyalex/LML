@@ -67,88 +67,41 @@ theorem sk_T_multiindex_gaussian_moment_uniform
   let S : J → Bool := fun j => Sum.elim (fun _ => true) (fun _ => false) j.1
   let a : J → R := fun j => Sum.elim Prod.fst (Sum.elim id (fun _ => r₀)) j.1
   let b : J → R := fun j => Sum.elim Prod.snd (fun _ => r₀) j.1
-  have hnorm : ∀ j, ¬(L j = true ∧ S j = true) → S j = false := by
-    rintro ⟨p | r | u, n⟩ <;> simp [L, S]
   have ho : ∀ j, L j = true → S j = true → a j < b j := by
     rintro ⟨p | r | u, n⟩
-    · intro _ _
-      exact hord p (Nat.zero_lt_of_lt n.isLt)
-    · simp [S]
-    · simp [S]
-  have hcount (P : K → Prop) [DecidablePred P] :
-      ((univ : Finset J).filter fun j => P j.1).card =
-        ∑ κ, if P κ then m κ else 0 := by
-    rw [← Finset.univ_sigma_univ, Finset.filter_sigma, Finset.card_sigma]
-    apply Finset.sum_congr rfl
-    intro κ _
-    by_cases hκ : P κ <;> simp [hκ]
-  have hcP (p : R × R) :
-      ((univ : Finset J).filter fun j =>
-        (L j = true ∧ S j = true) ∧ (a j, b j) = p).card = kP p := by
-    have hf : ((univ : Finset J).filter fun j =>
-        (L j = true ∧ S j = true) ∧ (a j, b j) = p) =
-        univ.filter (fun j => j.1 = Sum.inl p) := by
-      apply Finset.filter_congr
-      rintro ⟨p' | r | u, n⟩ _ <;> simp [L, S, a, b]
-    rw [hf, hcount (fun κ => κ = Sum.inl p)]
-    simp [K, m]
-  have hcS (r : R) :
-      ((univ : Finset J).filter fun j =>
-        (L j = true ∧ S j = false) ∧ a j = r).card = kS r := by
-    have hf : ((univ : Finset J).filter fun j =>
-        (L j = true ∧ S j = false) ∧ a j = r) =
-        univ.filter (fun j => j.1 = Sum.inr (Sum.inl r)) := by
-      apply Finset.filter_congr
-      rintro ⟨p | r' | u, n⟩ _ <;> simp [L, S, a]
-    rw [hf, hcount (fun κ => κ = Sum.inr (Sum.inl r))]
-    simp [K, m]
-  have hcG : ((univ : Finset J).filter fun j => L j = false ∧ S j = false).card = kG := by
-    have hf : ((univ : Finset J).filter fun j => L j = false ∧ S j = false) =
-        univ.filter (fun j => j.1 = Sum.inr (Sum.inr ())) := by
-      apply Finset.filter_congr
-      rintro ⟨p | r | u, n⟩ _ <;> simp [L, S]
-    rw [hf, hcount (fun κ => κ = Sum.inr (Sum.inr ()))]
-    simp [K, m]
+    · exact fun _ _ => hord p (Nat.zero_lt_of_lt n.isLt)
+    all_goals simp [S]
+  have hcount (κ : K) (P : J → Prop) [DecidablePred P] (hP : ∀ j, P j ↔ j.1 = κ) :
+      (univ.filter P).card = m κ := by
+    rw [filter_congr fun j _ => hP j, ← univ_sigma_univ, filter_sigma, card_sigma,
+      sum_eq_single κ (fun κ' _ h => by simp [h]) (by simp)]
+    simp
+  have hcP (p : R × R) := hcount (.inl p)
+    (fun j => (L j = true ∧ S j = true) ∧ (a j, b j) = p)
+    (by rintro ⟨_ | _ | _, _⟩ <;> simp [K, L, S, a, b])
+  have hcS (r : R) := hcount (.inr (.inl r))
+    (fun j => (L j = true ∧ S j = false) ∧ a j = r) (by rintro ⟨_ | _ | _, _⟩ <;> simp [K, L, S, a])
+  have hcG := hcount (.inr (.inr ()))
+    (fun j => L j = false ∧ S j = false) (by rintro ⟨_ | _ | _, _⟩ <;> simp [K, L, S])
   have hcard : (univ : Finset J).card = (∑ p, kP p) + (∑ r, kS r) + kG := by
     simp [J, K, m, Fintype.card_sigma, Fintype.sum_sum_type, add_assoc]
-  obtain ⟨C, hC0, hC⟩ := sk_T_mixed_gaussian_moment_covariance_uniform
-    hΘ L S hnorm a b ho univ
+  obtain ⟨C, hC0, hC⟩ := sk_T_mixed_gaussian_moment_covariance_uniform hΘ L S a b univ
+    (by rintro ⟨_ | _ | _, _⟩ <;> simp [L, S]) fun j _ => ho j
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E bmean TP TS TG νT qh α D A2 B2 C2
   have h := hC β h q hx N
   simp_rw [hcP, hcS, hcG] at h
   rw [hcard] at h
-  have hprod (g : FinPairs (N + 1) → ℝ) (ρ : R → Fin (N + 1) → ℤˣ) :
-      (∏ j : J, (((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-        (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-          (if L j || S j then 0 else q))) =
-        (∏ p, TP p g ρ ^ kP p) * (∏ r, TS r g ρ ^ kS r) * TG g ^ kG := by
-    let F : K → ℝ := Sum.elim (fun p => TP p g ρ)
-      (Sum.elim (fun r => TS r g ρ) (fun _ => TG g))
-    have hpow : (∏ j : J, F j.1) = ∏ κ, F κ ^ m κ := by
-      rw [Fintype.prod_sigma]
-      simp
-    have hobs (j : J) :
-        (((N + 1 : ℝ)⁻¹ * ∑ i,
-          (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-          (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-            (if L j || S j then 0 else q)) = F j.1 := by
-      rcases j with ⟨p | r | u, n⟩ <;> simp [F, L, S, a, b, TP, TS, TG]
-    simp_rw [hobs]
-    rw [hpow, Fintype.prod_sum_type, Fintype.prod_sum_type]
+  refine (congrArg (|· - _|) (integral_congr_ae (ae_of_all _ fun g =>
+    integral_congr_ae (ae_of_all _ fun ρ => ?_)))).trans_le h
+  let F : K → ℝ := Sum.elim (fun p => TP p g ρ) (Sum.elim (fun r => TS r g ρ) fun _ => TG g)
+  have hF : (∏ j : J, F j.1) = (∏ p, TP p g ρ ^ kP p) * (∏ r, TS r g ρ ^ kS r) * TG g ^ kG := by
+    rw [Fintype.prod_sigma]
+    simp only [prod_const, card_univ, Fintype.card_fin]
+    rw [Fintype.prod_sum_type, Fintype.prod_sum_type]
     simp [F, m, mul_assoc]
-  have hν : (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      ∏ j : J, (((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-        (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-          (if L j || S j then 0 else q))
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) = νT := by
-    simp_rw [hprod]
-    rfl
-  rw [hν] at h
-  exact h
+  refine hF.symm.trans (prod_congr rfl fun j _ => ?_)
+  rcases j with ⟨p | r | u, n⟩ <;> simp [F, L, S, a, b, TP, TS, TG, bmean, E]
 
 /-- **Talagrand (1.291).** Normalized mixed moments have error at most `C / sqrt (N+1)`;
 the Gaussian reference variances here are independent of system size. -/

@@ -340,7 +340,6 @@ theorem sk_hanen_full_subset_term {Θ : Set (ℝ × ℝ × ℝ)}
             (fun r i => σ r i.castSucc)) B :=
       hQ (fun a b => skCavityRectTrunc N n p q (fun j => (x j, y j)) a b
         (fun r i => σ r i.castSucc))
-        (fun a b => skCavityRectTrunc_comm N n p q _ a b _)
     rw [F1, F3]
     change _ * (∏ v ∈ Λ, _) * _ = _
     rw [F2]

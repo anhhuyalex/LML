@@ -29,8 +29,9 @@ namespace SpinGlasses
 theorem sk_T_mixed_gaussian_moment_covariance_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [LinearOrder R]
-    (L S : J → Bool) (hnorm : ∀ j, ¬(L j = true ∧ S j = true) → S j = false)
-    (a b : J → R) (hord : ∀ j, L j = true → S j = true → a j < b j) (s : Finset J) :
+    (L S : J → Bool) (a b : J → R) (s : Finset J)
+    (hnorm : ∀ j ∈ s, ¬(L j = true ∧ S j = true) → S j = false)
+    (hord : ∀ j ∈ s, L j = true → S j = true → a j < b j) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
@@ -60,7 +61,7 @@ theorem sk_T_mixed_gaussian_moment_covariance_uniform
         ∫ x : ℝ, (Real.sqrt C2 * x) ^
           (s.filter fun j => L j = false ∧ S j = false).card ∂gaussianReal 0 1| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_T_mixed_gaussian_moment_uniform hΘ L S hnorm a b hord s
+  obtain ⟨C, hC0, hC⟩ := sk_T_mixed_gaussian_moment_uniform hΘ L S a b s hnorm hord
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E bmean T νT qh α D A2 B2 C2
   have hαeq : 1 - 2 * q + qh = α := by dsimp only [α]; ring

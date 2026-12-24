@@ -36,94 +36,44 @@ theorem card_filter_eq_sum_class {J ι : Type*} [Fintype ι] [DecidableEq ι] (s
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Finset.filter_filter]
 
-/-- **Proposition 1.10.5 for a family whose selected factors have `S = false`.** The hypothesis
-`S = false` is only needed on the selected factors. -/
-theorem sk_T_single_gaussian_moment_on {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J : Type*} [Fintype R] [DecidableEq R]
-    (L S : J → Bool) (a b : J → R) (s : Finset J) (hs : ∀ j ∈ s, S j = false) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let T : J → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
-      fun j g ρ => ((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-        (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-          (if L j || S j then 0 else q)
-    let νT : Finset J → ℝ := fun s => ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ s, T j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
-    |νT s - (∏ k : R, ∫ x : ℝ,
-        (Real.sqrt ((q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) /
-          (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ)) * x) ^
-          (s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card ∂gaussianReal 0 1) *
-      νT (s.filter fun j => ¬(L j = true ∧ S j = false))| ≤
-      C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_T_single_gaussian_moment_uniform hΘ (R := R) (J := J) L
-    (fun _ => false) (fun _ => rfl) a b s
-  refine ⟨C, hC0, fun β h q hx N => ?_⟩
-  intro E bmean T νT qh α
-  have h1 := hC β h q hx N
-  let T' : J → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
-    fun j g ρ => ((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-        (if (false : Bool) then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-          (if L j || (false : Bool) then 0 else q)
-  let νT' : Finset J → ℝ := fun t => ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ t, T' j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have hνT : ∀ t : Finset J, t ⊆ s → νT t = νT' t := fun t ht => by
-    refine integral_congr_ae (Filter.Eventually.of_forall fun g => ?_)
-    refine integral_congr_ae (Filter.Eventually.of_forall fun ρ => ?_)
-    exact Finset.prod_congr rfl fun j hj => by simp only [T, T', hs j (ht hj)]
-  have hsub : (s.filter fun j => ¬(L j = true ∧ S j = false)) ⊆ s := Finset.filter_subset _ _
-  have hfilt1 : ∀ k, (s.filter fun j => (L j = true ∧ (false : Bool) = false) ∧ a j = k) =
-      s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k := fun k =>
-    Finset.filter_congr fun j hj => by simp [hs j hj]
-  have hfilt2 : (s.filter fun j => ¬(L j = true ∧ (false : Bool) = false)) =
-      s.filter fun j => ¬(L j = true ∧ S j = false) :=
-    Finset.filter_congr fun j hj => by simp [hs j hj]
-  have h1' : |νT' s - (∏ k : R, ∫ x : ℝ,
-        (Real.sqrt ((q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) /
-          (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ)) * x) ^
-          (s.filter fun j => (L j = true ∧ (false : Bool) = false) ∧ a j = k).card
-          ∂gaussianReal 0 1) *
-      νT' (s.filter fun j => ¬(L j = true ∧ (false : Bool) = false))| ≤
-      C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := h1
-  have hprod : (∏ k : R, ∫ x : ℝ,
-        (Real.sqrt ((q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) /
-          (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ)) * x) ^
-          (s.filter fun j => (L j = true ∧ (false : Bool) = false) ∧ a j = k).card
-          ∂gaussianReal 0 1) = ∏ k : R, ∫ x : ℝ,
-        (Real.sqrt ((q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) /
-          (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) / (N + 1 : ℝ)) * x) ^
-          (s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card ∂gaussianReal 0 1 :=
-    Finset.prod_congr rfl fun k _ => by rw [hfilt1 k]
-  rw [hprod, hfilt2, ← hνT s le_rfl, ← hνT _ hsub] at h1'
-  exact h1'
-
 /-- Removing the factors with two centred replicas does not change a class of factors with one
 centred replica. -/
-theorem filter_filter_not_and_eq_filter {J : Type*} (L S : J → Bool) (s : Finset J)
-    {Q : J → Prop} [DecidablePred Q] (hQ : ∀ j, Q j → S j = false) :
-    ((s.filter fun j => ¬(L j = true ∧ S j = true)).filter Q) = s.filter Q := by
+theorem filter_filter_not_and_eq_filter {J R : Type*} [DecidableEq R] (L S : J → Bool) (a : J → R)
+    (s : Finset J) (k : R) :
+    ((s.filter fun j => ¬(L j = true ∧ S j = true)).filter
+      fun j => (L j = true ∧ S j = false) ∧ a j = k) =
+      s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k := by
   rw [Finset.filter_filter]
-  refine Finset.filter_congr fun j _ => and_iff_right_of_imp fun hj h => ?_
-  simp [hQ j hj] at h
+  exact Finset.filter_congr fun j _ => and_iff_right_of_imp fun hj h => by simp [hj.1.2] at h
 
 /-- The factors without a centred replica are those left after removing the factors with one and
 with two centred replicas. -/
 theorem filter_not_filter_not_and_eq_filter {J : Type*} (L S : J → Bool)
-    (hnorm : ∀ j, ¬(L j = true ∧ S j = true) → S j = false) (s : Finset J) :
+    (s : Finset J) (hnorm : ∀ j ∈ s, ¬(L j = true ∧ S j = true) → S j = false) :
     ((s.filter fun j => ¬(L j = true ∧ S j = true)).filter
       fun j => ¬(L j = true ∧ S j = false)) = s.filter fun j => L j = false ∧ S j = false := by
   rw [Finset.filter_filter]
-  refine Finset.filter_congr fun j _ => ?_
-  have hj := hnorm j
+  refine Finset.filter_congr fun j hj => ?_
+  have hj := hnorm j hj
   cases hL : L j <;> cases hS : S j <;> simp [hL, hS] at hj ⊢
+
+/-- The factors other than the pairs are the single factors, sorted by the label of the centred
+replica, and the global factors. -/
+theorem card_filter_not_and_eq_sum_class_add {J R : Type*} [Fintype R] [DecidableEq R]
+    (L S : J → Bool) (a : J → R) (s : Finset J)
+    (hnorm : ∀ j ∈ s, ¬(L j = true ∧ S j = true) → S j = false) :
+    (s.filter fun j => ¬(L j = true ∧ S j = true)).card =
+      (∑ k, (s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card) +
+        (s.filter fun j => L j = false ∧ S j = false).card := by
+  rw [← card_filter_add_card_filter_not fun j => L j = true ∧ S j = false,
+    filter_not_filter_not_and_eq_filter L S s hnorm, card_filter_eq_sum_class _ _ a]
+  simp only [filter_filter_not_and_eq_filter L S a s]
+
+/-- The mean of a product of factors with the same constant value. -/
+theorem integral_prod_eq_pow_card {Ω J 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {s : Finset J} {f : J → Ω → 𝕜} {c : 𝕜}
+    (h : ∀ j ∈ s, ∀ ω, f j ω = c) : ∫ ω, ∏ j ∈ s, f j ω ∂μ = c ^ s.card := by
+  simp [prod_eq_pow_card fun j hj => h j hj _]
 
 /-- **Theorem 1.10.1 (Eq. (1.290)), enumerated form.** The moment `νT s` of a finite family of
 pair, single and global factors is the product of the Gaussian moments of the three classes, up
@@ -131,8 +81,9 @@ to `O(card s + 1)`. The single factors are normalized as `(L,S) = (true,false)`.
 theorem sk_T_mixed_gaussian_moment_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [LinearOrder R]
-    (L S : J → Bool) (hnorm : ∀ j, ¬(L j = true ∧ S j = true) → S j = false)
-    (a b : J → R) (hord : ∀ j, L j = true → S j = true → a j < b j) (s : Finset J) :
+    (L S : J → Bool) (a b : J → R) (s : Finset J)
+    (hnorm : ∀ j ∈ s, ¬(L j = true ∧ S j = true) → S j = false)
+    (hord : ∀ j ∈ s, L j = true → S j = true → a j < b j) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
@@ -165,92 +116,40 @@ theorem sk_T_mixed_gaussian_moment_uniform
   have hA₀0 : 0 < A₀ := one_pos.trans_le hA₀
   let sn : Finset J := s.filter fun j => ¬(L j = true ∧ S j = true)
   let sg : Finset J := s.filter fun j => L j = false ∧ S j = false
-  have hsn : ∀ j ∈ sn, S j = false := fun j hj => hnorm j (Finset.mem_filter.mp hj).2
-  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_pair_gaussian_moment_uniform hΘ L S a b hord s
-  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_gaussian_moment_on hΘ L S a b sn hsn
-  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_global_gaussian_moment_uniform hΘ sg.card
   let cP : R × R → ℕ := fun κ =>
     (s.filter fun j => (L j = true ∧ S j = true) ∧ (a j, b j) = κ).card
   let cS : R → ℕ := fun k => (s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card
+  obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_pair_gaussian_moment_uniform hΘ L S a b s hord
+  obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_gaussian_moment_uniform hΘ L S a b sn fun j hj =>
+    hnorm j (mem_filter.1 hj).1 (mem_filter.1 hj).2
+  obtain ⟨C₃, hC₃0, hC₃⟩ := sk_T_global_gaussian_moment_uniform hΘ sg.card
+  have hc₁ : s.card = (∑ κ, cP κ) + sn.card :=
+    (card_filter_add_card_filter_not fun j => L j = true ∧ S j = true).symm.trans
+      (congrArg (· + _) (card_filter_eq_sum_class s _ fun j => (a j, b j)))
+  have hc₂ : sn.card = (∑ k, cS k) + sg.card :=
+    card_filter_not_and_eq_sum_class_add L S a s hnorm
+  have hcS (k : R) : (sn.filter _) = _ := filter_filter_not_and_eq_filter L S a s k
+  have hsg : (sn.filter _) = sg := filter_not_filter_not_and_eq_filter L S s hnorm
   let MP : ℝ := (∏ κ, ((cP κ)! : ℝ)) * Real.sqrt (A₀ ^ 2) ^ (∑ κ, cP κ)
   let MS : ℝ := (∏ k, ((cS k)! : ℝ)) * Real.sqrt (A₀ ^ 2) ^ (∑ k, cS k)
-  refine ⟨C₁ + MP * C₂ + MP * MS * C₃ + 1, by positivity, fun β h q hx N => ?_⟩
+  refine ⟨C₁ + MP * C₂ + MP * MS * C₃, by positivity, fun β h q hx N => ?_⟩
   have hfix := hΘ.fixedPoint hx
   intro E bmean T νT qh α D B2 E0
-  obtain ⟨hdq, hD, hB0, hB2⟩ :=
-    sk_single_variance_coefficient_bounds hA₀0 hfix (hbd hx).2
-  have hα : 0 ≤ α ∧ α ≤ 1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
-  obtain ⟨hA0, hA1⟩ := div_mem_Icc_of_inv_le hA₀0 (hbd hx).2 hα
-  have hA12 : α / (1 - β ^ 2 * α) ≤ A₀ ^ 2 := hA1.trans (le_self_pow₀ hA₀ two_ne_zero)
-  let GP : ℝ := ∏ κ : R × R, ∫ x : ℝ,
-    (Real.sqrt (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) * x) ^ (cP κ) ∂gaussianReal 0 1
-  let GS : ℝ := ∏ k : R, ∫ x : ℝ, (Real.sqrt (B2 / (N + 1 : ℝ)) * x) ^ (cS k) ∂gaussianReal 0 1
-  let GG : ℝ := ∫ x : ℝ, (Real.sqrt (E0 / D / (N + 1 : ℝ)) * x) ^ sg.card ∂gaussianReal 0 1
-  have e1 : |νT s - GP * νT sn| ≤
-      C₁ / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := hC₁ β h q hx N
-  have hcS (k : R) : (sn.filter fun j => (L j = true ∧ S j = false) ∧ a j = k) =
-      s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k :=
-    filter_filter_not_and_eq_filter L S s fun _ hj => hj.1.2
-  have hsgeq : (sn.filter fun j => ¬(L j = true ∧ S j = false)) = sg :=
-    filter_not_filter_not_and_eq_filter L S hnorm s
-  have e2 : |νT sn - GS * νT sg| ≤
-      C₂ / ((N : ℝ) + 1) ^ (((sn.card + 1 : ℕ) : ℝ) / 2) := by
-    have := hC₂ β h q hx N
-    rw [hsgeq] at this
-    have hGS : (∏ k : R, ∫ x : ℝ, (Real.sqrt (B2 / (N + 1 : ℝ)) * x) ^
-        (sn.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card ∂gaussianReal 0 1) = GS :=
-      Finset.prod_congr rfl fun k _ => by rw [hcS k]
-    have this' : |νT sn - (∏ k : R, ∫ x : ℝ, (Real.sqrt (B2 / (N + 1 : ℝ)) * x) ^
-        (sn.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card ∂gaussianReal 0 1) *
-        νT sg| ≤ C₂ / ((N : ℝ) + 1) ^ (((sn.card + 1 : ℕ) : ℝ) / 2) := this
-    rw [hGS] at this'
-    exact this'
+  obtain ⟨-, -, hB0, hB2⟩ := sk_single_variance_coefficient_bounds hA₀0 hfix (hbd hx).2
+  obtain ⟨hA0, hA1⟩ := div_mem_Icc_of_inv_le hA₀0 (hbd hx).2
+    (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix)
+  have e₂ := hC₂ β h q hx N
+  simp only [hsg, hcS] at e₂
   have hZ : νT sg = ∫ g, (((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i) - q) ^ sg.card
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-    refine integral_congr_ae (Filter.Eventually.of_forall fun g => ?_)
-    have hT : ∀ j ∈ sg, ∀ ρ : R → Fin (N + 1) → ℤˣ,
-        T j g ρ = ((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i) - q := fun j hj ρ => by
-      have hj' := (Finset.mem_filter.mp hj).2
-      simp [T, hj'.1, hj'.2]
-    have : ∀ ρ : R → Fin (N + 1) → ℤˣ, ∏ j ∈ sg, T j g ρ =
-        (((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i) - q) ^ sg.card := fun ρ => by
-      rw [Finset.prod_congr rfl (fun j hj => hT j hj ρ), Finset.prod_const]
-    simp only [this, integral_const, probReal_univ, smul_eq_mul, one_mul]
-  have e3 : |νT sg - GG| ≤ C₃ / ((N : ℝ) + 1) ^ (((sg.card + 1 : ℕ) : ℝ) / 2) := by
-    rw [hZ]
-    exact hC₃ β h q hx N
-  -- cardinalities
-  have hp : (∑ κ, cP κ) = (s.filter fun j => L j = true ∧ S j = true).card :=
-    (card_filter_eq_sum_class s (fun j => L j = true ∧ S j = true) (fun j => (a j, b j))).symm
-  have hr : (∑ k, cS k) = (s.filter fun j => L j = true ∧ S j = false).card :=
-    (card_filter_eq_sum_class s (fun j => L j = true ∧ S j = false) a).symm
-  have hsn1 : (sn.filter fun j => L j = true ∧ S j = false) =
-      s.filter fun j => L j = true ∧ S j = false :=
-    filter_filter_not_and_eq_filter L S s fun _ hj => hj.2
-  have hc1 : s.card = (∑ κ, cP κ) + sn.card := by
-    rw [hp]
-    exact (Finset.card_filter_add_card_filter_not (s := s) (fun j => L j = true ∧ S j = true)).symm
-  have hc2 : sn.card = (∑ k, cS k) + sg.card := by
-    rw [hr, ← hsgeq, ← hsn1]
-    exact (Finset.card_filter_add_card_filter_not (s := sn)
-      (fun j => L j = true ∧ S j = false)).symm
-  -- magnitudes
-  have hx : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hGP : |GP| ≤ MP / ((N : ℝ) + 1) ^ (((∑ κ, cP κ : ℕ) : ℝ) / 2) :=
-    abs_prod_integral_pow_scaled_gaussianReal_le_div_rpow cP hx hA0 hA12
-  have hGS : |GS| ≤ MS / ((N : ℝ) + 1) ^ (((∑ k, cS k : ℕ) : ℝ) / 2) :=
-    abs_prod_integral_pow_scaled_gaussianReal_le_div_rpow cS hx hB0 hB2
-  have hε2 : ((∑ κ, cP κ : ℕ) : ℝ) / 2 + ((sn.card + 1 : ℕ) : ℝ) / 2 =
-      ((s.card + 1 : ℕ) : ℝ) / 2 := by
-    rw [hc1]
-    push_cast
-    ring
-  have hε3 : ((∑ κ, cP κ : ℕ) : ℝ) / 2 + ((∑ k, cS k : ℕ) : ℝ) / 2 +
-      ((sg.card + 1 : ℕ) : ℝ) / 2 = ((s.card + 1 : ℕ) : ℝ) / 2 := by
-    rw [hc1, hc2]
-    push_cast
-    ring
-  refine (Real.abs_sub_mul_mul_le_div_rpow hx hC₂0.le hC₃0.le e1 e2 e3 hGP hGS hε2 hε3).trans ?_
-  exact div_le_div_of_nonneg_right (by linarith) (by positivity)
+      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
+    integral_congr_ae (ae_of_all _ fun g => integral_prod_eq_pow_card fun j hj ρ => by
+      simp [T, (mem_filter.1 hj).2])
+  have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
+  exact Real.abs_sub_mul_mul_le_div_rpow hN hC₂0.le hC₃0.le (hC₁ β h q hx N) e₂
+    ((congrArg (|· - _|) hZ).trans_le (hC₃ β h q hx N))
+    (abs_prod_integral_pow_scaled_gaussianReal_le_div_rpow cP hN hA0
+      (hA1.trans (le_self_pow₀ hA₀ two_ne_zero)))
+    (abs_prod_integral_pow_scaled_gaussianReal_le_div_rpow cS hN hB0 hB2)
+    (by rw [hc₁]; push_cast; ring) (by rw [hc₁, hc₂]; push_cast; ring)
 
 end SpinGlasses

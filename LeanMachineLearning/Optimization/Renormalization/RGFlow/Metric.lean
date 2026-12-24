@@ -88,9 +88,8 @@ formula.
 Source: `eq:general-layer-conditional`. -/
 theorem map_batchPreactivation_eq_pi_multivariateGaussian_stochasticMetric
     {κ : Type*} [Fintype κ] (p : InitHyperparams) (σ : ℝ → ℝ) (z : A → ι → ℝ) :
-    Measure.map (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q
-        (fun a i => σ (z a i))) j)
-        (layerGaussianInit p ι κ) =
+    (layerGaussianInit p ι κ).map (fun q j => WithLp.toLp 2 fun a =>
+        batchPreactivation q (fun a i => σ (z a i)) a j) =
       Measure.pi (fun _ : κ => multivariateGaussian 0 (stochasticMetric p σ z)) :=
   map_evalBatch_layerGaussianInit p (fun a i => σ (z a i))
 
@@ -101,18 +100,16 @@ law `ν`. This is the rigorous meaning of `eq:marginal-integrated-out-ell-layer`
 `p(z^{(ℓ+1)} | 𝒟) = ∫ dz^{(ℓ)} p(z^{(ℓ+1)} | z^{(ℓ)}) p(z^{(ℓ)} | 𝒟)`. -/
 def nextLayerLaw (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) (σ : ℝ → ℝ)
     (κ : Type*) [Fintype κ] : Measure (κ → EuclideanSpace ℝ A) :=
-  ν.bind fun z => Measure.map
-    (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q
-      (fun a i => σ (z a i))) j) (layerGaussianInit p ι κ)
+  ν.bind fun z => (layerGaussianInit p ι κ).map fun q j => WithLp.toLp 2 fun a =>
+    batchPreactivation q (fun a i => σ (z a i)) a j
 
 omit [Fintype A] [DecidableEq A] in
 /-- The defining formula of `nextLayerLaw`, for rewriting. -/
 theorem nextLayerLaw_def (ν : Measure (A → ι → ℝ)) (p : InitHyperparams) (σ : ℝ → ℝ) (κ : Type*)
     [Fintype κ] :
     nextLayerLaw ν p σ κ =
-      ν.bind fun z => Measure.map
-      (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q
-        (fun a i => σ (z a i))) j) (layerGaussianInit p ι κ) := rfl
+      ν.bind fun z => (layerGaussianInit p ι κ).map fun q j => WithLp.toLp 2 fun a =>
+        batchPreactivation q (fun a i => σ (z a i)) a j := rfl
 
 /-- The next-layer law is exactly the `ν`-mixture of the conditional Gaussian laws: a direct
 consequence of `map_batchPreactivation_eq_pi_multivariateGaussian_stochasticMetric`, with no

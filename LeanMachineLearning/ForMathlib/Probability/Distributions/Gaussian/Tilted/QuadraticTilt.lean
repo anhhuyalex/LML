@@ -28,6 +28,8 @@ Integrals against `exp (-b ‖v‖² + ⟪a, v⟫)` on a finite-dimensional real
   `C exp (-s ‖T z - c‖²)` with an invertible linear map `T`.
 * `integrable_one_add_norm_pow_mul_exp`: polynomials are integrable against a confining weight,
   on any finite-dimensional real normed space.
+* `integrable_norm_sub_pow_mul_exp_of_le_sub_mul_sq`: a density with Gaussian decay around a point
+  has moments of every order.
 * `integral_mul_exp_neg_mul_sq_norm`, `integral_smul_exp_neg_mul_sq_norm`: the weight
   `exp (-b ‖v‖²)` is a rescaled standard Gaussian (the latter for integrands in any normed space).
 * `ProbabilityTheory.map_inv_sqrt_smul_stdGaussian_eq_tilted_volume`,
@@ -80,6 +82,22 @@ theorem integrable_one_add_norm_pow_mul_exp {F : Type*} [NormedAddCommGroup F] [
     field_simp
     ring
   linarith
+
+/-- **Moments of a density with Gaussian decay.** If `w x ≤ A - b ‖x - a‖²` with `b > 0`, then
+`‖x - a‖ⁿ exp (w x)` is integrable for every `n`, for a Haar measure on a finite-dimensional real
+normed space. -/
+theorem integrable_norm_sub_pow_mul_exp_of_le_sub_mul_sq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {μ : Measure F}
+    [μ.IsAddHaarMeasure] {w : F → ℝ} (hw : AEMeasurable w μ) {a : F} {A b : ℝ} (hb : 0 < b)
+    (h : ∀ᵐ x ∂μ, w x ≤ A - b * ‖x - a‖ ^ 2) (n : ℕ) :
+    Integrable (fun x => ‖x - a‖ ^ n * Real.exp (w x)) μ := by
+  refine (((integrable_one_add_norm_pow_mul_exp (μ := μ) hb 0 n).comp_sub_right a).const_mul
+    (Real.exp A)).mono' ((by fun_prop : Measurable fun x : F => ‖x - a‖ ^ n).aemeasurable.mul
+      hw.exp).aestronglyMeasurable (h.mono fun x hx => ?_)
+  rw [Real.norm_of_nonneg (by positivity), mul_left_comm, ← Real.exp_add]
+  gcongr
+  · linarith
+  · linarith
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]

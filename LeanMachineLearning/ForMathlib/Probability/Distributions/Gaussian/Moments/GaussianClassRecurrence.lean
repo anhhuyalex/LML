@@ -81,20 +81,20 @@ select the factors that carry a class `label`. Suppose that for every selected `
 Then, for every finite factor set `s`, `F s` is within `K / (N+1)^((card s + 1) / 2)` of the
 product over classes `k` of `(∫ x ^ (class size) dγ) (c / (N+1)) ^ (class size / 2)` times `F` of
 the unselected factors. The constant `K` precedes the parameter and `N`. The moments take values
-in any real normed space. -/
+in any real normed space. The recurrence is only needed on the subsets of the given set `s`. -/
 theorem exists_gaussian_class_moment_error_of_abs_smul
     {J ι Θ E : Type*} [DecidableEq J] [DecidableEq ι] [Fintype ι] [NormedAddCommGroup E]
     [NormedSpace ℝ E] (P : J → Prop) [DecidablePred P]
     (label : J → ι) (valid : Θ → Prop) (F : Θ → ℕ → Finset J → E) (c : Θ → ℝ) (B : ℝ)
     (hc : ∀ θ, valid θ → |c θ| ≤ B)
-    (hF : ∀ (s : Finset J) (p u : J), p ∈ s → P p → u ∈ s →
-      (((s.filter fun j => P j ∧ label j = label p).erase p).Nonempty →
-        u ∈ (s.filter fun j => P j ∧ label j = label p).erase p) →
+    (s : Finset J) (hF : ∀ s' ⊆ s, ∀ p u : J, p ∈ s' → P p → u ∈ s' →
+      (((s'.filter fun j => P j ∧ label j = label p).erase p).Nonempty →
+        u ∈ (s'.filter fun j => P j ∧ label j = label p).erase p) →
       ∃ K : ℝ, 0 ≤ K ∧ ∀ θ, valid θ → ∀ N : ℕ,
-        ‖F θ N s - ((((s.filter fun j => P j ∧ label j = label p).card - 1 : ℕ) : ℝ) *
-          c θ / (N + 1 : ℝ)) • F θ N ((s.erase p).erase u)‖ ≤
-          K / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :
-    ∀ s : Finset J, ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N : ℕ,
+        ‖F θ N s' - ((((s'.filter fun j => P j ∧ label j = label p).card - 1 : ℕ) : ℝ) *
+          c θ / (N + 1 : ℝ)) • F θ N ((s'.erase p).erase u)‖ ≤
+          K / (N + 1 : ℝ) ^ (((s'.card + 1 : ℕ) : ℝ) / 2)) :
+    ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N : ℕ,
       ‖F θ N s - (∏ k : ι, (∫ x : ℝ, x ^ (s.filter fun j => P j ∧ label j = k).card
           ∂(gaussianReal 0 1)) *
             (c θ / (N + 1 : ℝ)) ^ ((s.filter fun j => P j ∧ label j = k).card / 2)) •
@@ -112,11 +112,9 @@ theorem exists_gaussian_class_moment_error_of_abs_smul
     · exact (Finset.mem_filter.mp (Finset.mem_erase.mp (hu₀ s p hne)).2).1
     · simp only [u₀, dite_eq_right hne]
       exact hp
-  intro s
-  obtain ⟨K, hK0, hK⟩ := exists_finset_gaussian_class_moment_error_smul P label valid F c B hc u₀
-    (fun s p _ _ => hu₀ s p)
-    (fun s p hp hP => hF s p (u₀ s p) hp hP (hmem s p hp) (hu₀ s p)) s
-  exact ⟨K, hK0, hK⟩
+  exact exists_finset_gaussian_class_moment_error_normalized_smul P label valid F c B hc
+    (fun _ N => N + 1) (fun _ _ N => by positivity) u₀ s (fun s _ p _ _ => hu₀ s p)
+    fun s hs p hp hP => hF s hs p (u₀ s p) hp hP (hmem s p hp) (hu₀ s p)
 
 /-- **Gaussian reference for a two-factor recurrence,** for a nonnegative coefficient: the
 reference is the product over classes of the Gaussian moments `∫ (√(c/(N+1)) x)^(class size) dγ`
@@ -127,21 +125,20 @@ theorem exists_gaussian_class_moment_error_smul
     [NormedSpace ℝ E] (P : J → Prop) [DecidablePred P]
     (label : J → ι) (valid : Θ → Prop) (F : Θ → ℕ → Finset J → E) (c : Θ → ℝ) (B : ℝ)
     (hc0 : ∀ θ, valid θ → 0 ≤ c θ) (hc : ∀ θ, valid θ → |c θ| ≤ B)
-    (hF : ∀ (s : Finset J) (p u : J), p ∈ s → P p → u ∈ s →
-      (((s.filter fun j => P j ∧ label j = label p).erase p).Nonempty →
-        u ∈ (s.filter fun j => P j ∧ label j = label p).erase p) →
+    (s : Finset J) (hF : ∀ s' ⊆ s, ∀ p u : J, p ∈ s' → P p → u ∈ s' →
+      (((s'.filter fun j => P j ∧ label j = label p).erase p).Nonempty →
+        u ∈ (s'.filter fun j => P j ∧ label j = label p).erase p) →
       ∃ K : ℝ, 0 ≤ K ∧ ∀ θ, valid θ → ∀ N : ℕ,
-        ‖F θ N s - ((((s.filter fun j => P j ∧ label j = label p).card - 1 : ℕ) : ℝ) *
-          c θ / (N + 1 : ℝ)) • F θ N ((s.erase p).erase u)‖ ≤
-          K / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :
-    ∀ s : Finset J, ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N : ℕ,
+        ‖F θ N s' - ((((s'.filter fun j => P j ∧ label j = label p).card - 1 : ℕ) : ℝ) *
+          c θ / (N + 1 : ℝ)) • F θ N ((s'.erase p).erase u)‖ ≤
+          K / (N + 1 : ℝ) ^ (((s'.card + 1 : ℕ) : ℝ) / 2)) :
+    ∃ K : ℝ, 0 < K ∧ ∀ θ, valid θ → ∀ N : ℕ,
       ‖F θ N s - (∏ k : ι, ∫ x : ℝ,
           (Real.sqrt (c θ / (N + 1 : ℝ)) * x) ^
             (s.filter fun j => P j ∧ label j = k).card ∂(gaussianReal 0 1)) •
         F θ N (s.filter fun j => ¬P j)‖ ≤
         K / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  intro s
-  obtain ⟨K, hK0, hK⟩ := exists_gaussian_class_moment_error_of_abs_smul P label valid F c B hc hF s
+  obtain ⟨K, hK0, hK⟩ := exists_gaussian_class_moment_error_of_abs_smul P label valid F c B hc s hF
   refine ⟨K, hK0, fun θ hθ N => ?_⟩
   have hv : 0 ≤ c θ / (N + 1 : ℝ) := div_nonneg (hc0 θ hθ) (by positivity)
   simp_rw [integral_pow_sqrt_mul_gaussianReal hv]
@@ -164,7 +161,7 @@ theorem exists_gaussian_moment_error_smul_of_recurrence
         ν θ N 0‖ ≤ K / (N + 1 : ℝ) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨K, hK0, hK⟩ := exists_gaussian_class_moment_error_smul (J := ℕ) (ι := Unit)
     (fun _ => True) (fun _ => ()) valid (fun θ N s => ν θ N s.card) c B hc0 hc
-    (fun s p u hp _ _ hu => by
+    (Finset.range k) (fun s _ p u hp _ _ hu => by
       obtain ⟨K, hK0, hK⟩ := hν s.card (Finset.card_pos.2 ⟨p, hp⟩)
       refine ⟨K, hK0, fun θ hθ N => ?_⟩
       simp only [true_and, Finset.filter_true] at hu ⊢
@@ -175,7 +172,7 @@ theorem exists_gaussian_moment_error_smul_of_recurrence
           have := Finset.card_pos.2 ⟨p, hp⟩
           omega)
         rw [Finset.card_erase_of_mem (hu hne), hs, Nat.sub_sub]
-        exact hK θ hθ N) (Finset.range k)
+        exact hK θ hθ N)
   refine ⟨K, hK0, fun θ hθ N => ?_⟩
   simpa using hK θ hθ N
 

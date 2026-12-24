@@ -87,8 +87,8 @@ on `Θ` and in `N`. The Gaussian moments vanish for odd class sizes and satisfy
 `a(k) = (k - 1) a(k - 2)`; this is the content of the book's `a(k) A^k`. -/
 theorem sk_T_pair_gaussian_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [LinearOrder R]
-    (L S : J → Bool) (a b : J → R) (hord : ∀ j, L j = true → S j = true → a j < b j)
-    (s : Finset J) :
+    (L S : J → Bool) (a b : J → R) (s : Finset J)
+    (hord : ∀ j ∈ s, L j = true → S j = true → a j < b j) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (β, h, q) ∈ Θ → ∀ N : ℕ,
     let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
@@ -134,16 +134,16 @@ theorem sk_T_pair_gaussian_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : 
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
   obtain ⟨K, hK, hK'⟩ := exists_gaussian_class_moment_error_smul (J := J) (ι := R × R) P
     (fun j => (a j, b j)) (· ∈ Θ) F (fun θ => αf θ / (1 - θ.1 ^ 2 * αf θ)) A₀
-    (fun θ hθ => (hq θ hθ).1) (fun θ hθ => (abs_of_nonneg (hq θ hθ).1).trans_le (hq θ hθ).2)
-    (fun s p u hps hP hus href => by
+    (fun θ hθ => (hq θ hθ).1) (fun θ hθ => (abs_of_nonneg (hq θ hθ).1).trans_le (hq θ hθ).2) s
+    (fun s hs p u hps hP hus href => by
       rw [hcls] at href ⊢
       obtain ⟨C₀, hC₀, hC⟩ := sk_T_pair_recurrence_div_uniform hΘ s L S p hps hP.1 hP.2
-        a b (fun j _ => hord j) u hus href
+        a b (fun j hj => hord j (hs hj)) u hus href
       refine ⟨C₀, hC₀.le, ?_⟩
       rintro ⟨β, h, q⟩ hθ N
       refine (congrArg abs ?_).trans_le
         (hC β h q hθ N _ _ (F (β, h, q) N) (αf (β, h, q)) rfl (fun _ _ => rfl) (fun _ => rfl) rfl)
-      rw [smul_eq_mul]; ring) s
+      rw [smul_eq_mul]; ring)
   exact ⟨K, hK, fun β h q hx N => hK' (β, h, q) hx N⟩
 
 /-- **A T-moment with an odd pair class is of lower order.** If some ordered pair label occurs an
@@ -152,8 +152,8 @@ Proposition 1.10.4 vanishes, because odd Gaussian moments are zero. -/
 theorem sk_T_pair_odd_class_moment_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     {R J : Type*} [Fintype R] [LinearOrder R]
-    (L S : J → Bool) (a b : J → R) (hord : ∀ j, L j = true → S j = true → a j < b j)
-    (s : Finset J) (k : R × R)
+    (L S : J → Bool) (a b : J → R) (s : Finset J)
+    (hord : ∀ j ∈ s, L j = true → S j = true → a j < b j) (k : R × R)
     (hodd : Odd (s.filter fun j => (L j = true ∧ S j = true) ∧ (a j, b j) = k).card) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (β, h, q) ∈ Θ → ∀ N : ℕ,
@@ -169,7 +169,7 @@ theorem sk_T_pair_odd_class_moment_uniform
       ∏ j ∈ s, T j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     |νT s| ≤ C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_T_pair_gaussian_moment_uniform hΘ L S a b hord s
+  obtain ⟨C, hC0, hC⟩ := sk_T_pair_gaussian_moment_uniform hΘ L S a b s hord
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E bmean T νT
   have h1 := hC β h q hx N

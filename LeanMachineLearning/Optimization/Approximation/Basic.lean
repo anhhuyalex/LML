@@ -194,6 +194,23 @@ lemma UnboundedClass.smul_mem {σ : ℝ → ℝ} {d : ℕ} (r : ℝ)
   obtain ⟨m, net, rfl⟩ := hf
   exact ⟨m, net.smul r, by funext x; rw [Network.eval_smul]⟩
 
+/-- F_{σ,d} is closed under finite sums. -/
+lemma UnboundedClass.sum_mem {σ : ℝ → ℝ} {d : ℕ} {ι : Type*} (s : Finset ι)
+    {f : ι → EuclideanSpace ℝ (Fin d) → ℝ} (hf : ∀ i ∈ s, f i ∈ UnboundedClass σ d) :
+    (fun x => ∑ i ∈ s, f i x) ∈ UnboundedClass σ d := by
+  induction s using Finset.cons_induction with
+  | empty => exact UnboundedClass.zero_mem
+  | cons i s hi ih =>
+    simp only [Finset.sum_cons]
+    exact UnboundedClass.add_mem (hf i (s.mem_cons_self i))
+      (ih fun j hj => hf j (Finset.mem_cons_of_mem hj))
+
+/-- A single neuron belongs to F_{σ,d}. -/
+lemma UnboundedClass.neuron_mem (σ : ℝ → ℝ) {d : ℕ} (w : EuclideanSpace ℝ (Fin d)) (b : ℝ) :
+    (fun x => σ (affineMap w b x)) ∈ UnboundedClass σ d := by
+  rw [mem_UnboundedClass_iff]
+  exact ⟨1, ⟨fun _ => w, fun _ => b, fun _ => 1⟩, by ext x; simp [Network.eval_def]⟩
+
 /-- F_{σ,d} is closed under negation. -/
 lemma UnboundedClass.neg_mem {σ : ℝ → ℝ} {d : ℕ} {f : (EuclideanSpace ℝ (Fin d)) → ℝ}
     (hf : f ∈ UnboundedClass σ d) :

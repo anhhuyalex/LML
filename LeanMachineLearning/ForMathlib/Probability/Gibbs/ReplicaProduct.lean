@@ -1129,30 +1129,6 @@ theorem integral_sum_sub_mul_sum_add_mul {β I I' : Type*} [MeasurableSpace β] 
   rw [integral_add hs (hh.const_mul b), integral_sub hf' hg', integral_const_mul,
     integral_const_mul, integral_finsetSum s hf, integral_finsetSum t hg]
 
-/-- Integral of a four-term sum of integrable functions valued in a real normed space. -/
-theorem integral_add_four {β : Type*} [MeasurableSpace β] {m : Measure β}
-    {g₁ g₂ g₃ g₄ : β → V} (h₁ : Integrable g₁ m) (h₂ : Integrable g₂ m) (h₃ : Integrable g₃ m)
-    (h₄ : Integrable g₄ m) :
-    ∫ x, (g₁ x + g₂ x + g₃ x + g₄ x) ∂m =
-      (∫ x, g₁ x ∂m) + (∫ x, g₂ x ∂m) + (∫ x, g₃ x ∂m) + ∫ x, g₄ x ∂m := by
-  rw [integral_add (f := fun x => g₁ x + g₂ x + g₃ x) (g := g₄) ((h₁.add h₂).add h₃) h₄,
-    integral_add (f := fun x => g₁ x + g₂ x) (g := g₃) (h₁.add h₂) h₃,
-    integral_add (f := g₁) (g := g₂) h₁ h₂]
-
-/-- The integral of a sum of four functions, when the last three integrals are known up to the
-errors `ε₁`, `ε₂` and `ε₃`. -/
-theorem norm_integral_sub_add_le_of_eq_add_four {β : Type*} [MeasurableSpace β] {m : Measure β}
-    {F g₀ g₁ g₂ g₃ : β → V} (h₀ : Integrable g₀ m) (h₁ : Integrable g₁ m) (h₂ : Integrable g₂ m)
-    (h₃ : Integrable g₃ m) (hF : ∀ x, F x = g₀ x + g₁ x + g₂ x + g₃ x) {a a₁ a₂ a₃ : V}
-    (ha : a = a₁ + a₂ + a₃) {ε₁ ε₂ ε₃ : ℝ} (h₁' : ‖∫ x, g₁ x ∂m - a₁‖ ≤ ε₁)
-    (h₂' : ‖∫ x, g₂ x ∂m - a₂‖ ≤ ε₂) (h₃' : ‖∫ x, g₃ x ∂m - a₃‖ ≤ ε₃) :
-    ‖∫ x, F x ∂m - (∫ x, g₀ x ∂m + a)‖ ≤ ε₁ + ε₂ + ε₃ := by
-  have e : ∫ x, F x ∂m - (∫ x, g₀ x ∂m + a) = (∫ x, g₁ x ∂m - a₁) + (∫ x, g₂ x ∂m - a₂) +
-      (∫ x, g₃ x ∂m - a₃) := by
-    rw [integral_congr_ae (ae_of_all _ hF), integral_add_four h₀ h₁ h₂ h₃, ha]
-    abel
-  exact e ▸ norm_add₃_le.trans (add_le_add_three h₁' h₂' h₃')
-
 section Exchangeability
 
 variable {J : Type*} [Fintype J] (ν : Measure α) [IsZeroOrProbabilityMeasure ν]

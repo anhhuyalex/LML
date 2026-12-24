@@ -2753,11 +2753,11 @@ With $A_a=u'(b_a(\sigma^1))u'(b_a(\sigma^2))$ these give the two identities of t
   \leanok
 \litsource{OpenAI 2026, proof of Proposition~6.2, the identity before (6.14)}
 \begin{enumerate}
-\item Let $c_1,\dots,c_k$ be standard Gaussian coordinates of a disorder law $P$, let $S(\omega,a)=\sum_ic_i(\omega)w_i(a)$ with bounded $w_i$, and let the energy $E(\omega,a)$ of a Gibbs measure $\langle\cdot\rangle_\omega$ on a finite measure space move with slope $w_i(a)\,u'(S(\omega,a))$ along $c_i$, where $u'$ has a bounded derivative $u''$ and $E$ is bounded above along each coordinate line. Then
+\item Let $c_1,\dots,c_k$ be standard Gaussian coordinates of a disorder law $P$, let $S(\omega,a)=\sum_ic_i(\omega)w_i(a)$ with bounded $w_i$, and let the energy $E(\omega,a)$ of a Gibbs measure $\langle\cdot\rangle_\omega$ on a measure space move with slope $w_i(a)\,u'(S(\omega,a))$ along $c_i$, where $u'$ is bounded and has a bounded derivative $u''$, and the partition function is finite. Then
 \[
  \mathbb E\langle S\,u'(S)\rangle=\mathbb E\Big[\Big\langle\textstyle\sum_iw_i^2\,\big(u''(S)+u'(S)^2\big)\Big\rangle-\sum_i\langle w_i\,u'(S)\rangle^2\Big].
 \]
-\item For the perceptron, let $x_1,\dots,x_M\in\mathbb R^N$ be independent standard Gaussian patterns, $b_k(\sigma)=N^{-1/2}\sigma\cdot x_k$, and let the energy of $\sigma\in\{\pm1\}^N$ be $\sum_{k\le M}u(b_k(\sigma))+H(q,\sigma)$ with $q$ independent of the patterns. If $u$ is bounded above and $u',u''$ are bounded, then for every pattern $k$
+\item For the perceptron, let $x_1,\dots,x_M\in\mathbb R^N$ be independent standard Gaussian patterns, $b_k(\sigma)=N^{-1/2}\sigma\cdot x_k$, and let the energy of $\sigma\in\{\pm1\}^N$ be $\sum_{k\le M}u(b_k(\sigma))+H(q,\sigma)$ with $q$ independent of the patterns. If $u',u''$ are bounded, then for every pattern $k$
 \[
  \mathbb E\langle b_k\,u'(b_k)\rangle=\mathbb E\langle u''(b_k)+u'(b_k)^2\rangle-\mathbb E\big\langle R_{12}\,u'(b_k(\sigma^1))\,u'(b_k(\sigma^2))\big\rangle .
 \]

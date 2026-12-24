@@ -226,17 +226,12 @@ theorem pairingSum_map {α β : Type*} [DecidableEq α] [DecidableEq β]
     (fun Q : Finpartition.Pairing (s.map e.toEmbedding) ↦ Q.val.blockProduct f)).symm.trans
     (Finset.sum_congr rfl (fun P _hP ↦ Finpartition.blockProduct_mapEquiv e P.val f)))
 
-/-- The weight of a pair is natural under relabelling of its two positions. -/
+/-- The weight of the image of a block under an injective relabelling is the weight of the block for
+the pulled-back kernel. -/
 theorem pairWeight_map {α β : Type*} [DecidableEq α] [DecidableEq β]
-    (e : α ≃ β) (C : β → β → ℝ) (B : Finset α) :
-    pairWeight C (B.map e.toEmbedding) =
-      pairWeight (fun a b : α ↦ C (e a) (e b)) B := by
-  simp only [pairWeight_def]
-  congr 1
-  rw [Finset.sum_map]
-  exact Finset.sum_congr rfl (fun a _ha ↦ by
-    rw [← Finset.map_erase e.toEmbedding B a, Finset.sum_map]
-    simp [Equiv.toEmbedding_apply])
+    (e : α ↪ β) (C : β → β → ℝ) (B : Finset α) :
+    pairWeight C (B.map e) = pairWeight (fun a b : α ↦ C (e a) (e b)) B := by
+  simp only [pairWeight_def, Finset.sum_map, ← Finset.map_erase]
 
 /-- Transport a Wick sum and its covariance kernel along an equivalence. -/
 theorem wick_map {α β : Type*} [DecidableEq α] [DecidableEq β]
@@ -250,7 +245,7 @@ theorem wick_map {α β : Type*} [DecidableEq α] [DecidableEq β]
   simp only [Finpartition.blockProduct]
   apply Finset.prod_congr rfl
   intro B hB
-  exact (pairWeight_map e C B).symm
+  exact (pairWeight_map e.toEmbedding C B).symm
 
 /-- Wick sums over finite universal sets are invariant under an equivalence of positions. -/
 theorem wick_univ_equiv {α β : Type*} [Fintype α] [DecidableEq α]

@@ -1811,8 +1811,6 @@ theorem barronSamplingBound
     {C : ℝ} (hC : 0 < C)
     (hf_cont : Continuous f)
     (hf : f ∈ BarronNorm.BarronClass C d)
-    (hf_L1 : Integrable f volume)
-    (hfhat_L1 : Integrable (BarronNorm.fourierTransform f) volume)
     {Ω_x : Type*} {mΩ_x : MeasurableSpace Ω_x}
     (P : Measure Ω_x) [IsProbabilityMeasure P]
     (x_embed : Ω_x → EuclideanSpace ℝ (Fin d))
@@ -1824,7 +1822,7 @@ theorem barronSamplingBound
       (∫ ω, (f (x_embed ω) - (f 0 + (2 * C / k) * ∑ i, signs i *
         NeuralNetwork.threshold (inner ℝ (weights i) (x_embed ω) - biases i))) ^ 2 ∂P)
           ≤ 4 * C ^ 2 / k := by
-  have h_barron := BarronNorm.barronTheorem hf_cont hf_L1 hfhat_L1 hf.1
+  have h_barron := BarronNorm.barronTheorem hf_cont hf.1 hf.2.1
   rcases h_barron with ⟨net, h_mass, h_eval⟩
   have h_mu_non_zero : net.measure = 0 ∨ net.measure ≠ 0 := eq_or_ne net.measure 0
   rcases h_mu_non_zero with h_mu_zero | h_mu_ne_zero
@@ -1932,7 +1930,7 @@ theorem barronSamplingBound
         rw [h_tv, ENNReal.toReal_add]
         · exact measure_ne_top net.measure.toJordanDecomposition.posPart Set.univ
         · exact measure_ne_top net.measure.toJordanDecomposition.negPart Set.univ
-      have hb : BarronNorm.barronNorm f ≤ C := hf.2
+      have hb : BarronNorm.barronNorm f ≤ C := hf.2.2
       have hm : M ≤ 2 * C := by linarith
       have hp : 0 ≤ M := totalMass_nonneg net.measure
       have h_sq : M ^ 2 ≤ (2 * C) ^ 2 := by

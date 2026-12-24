@@ -54,14 +54,6 @@ noncomputable abbrev relu (x : ℝ) : ℝ := max x 0
 /-- The defining formula of `relu`, for rewriting. -/
 theorem relu_def (x : ℝ) : relu x = max x 0 := rfl
 
-/-- A scalar linear activation with slope `a`. -/
-def linear (a x : ℝ) : ℝ := a * x
-
-/-- The defining formula of `linear`, for rewriting. -/
-theorem linear_def (a x : ℝ) :
-    linear a x =
-      a * x := rfl
-
 /-- The softplus activation. -/
 def softplus (x : ℝ) : ℝ := Real.log (1 + Real.exp x)
 
@@ -169,12 +161,6 @@ lemma continuous_relu : Continuous relu := by
   fun_prop
 
 lemma measurable_relu : Measurable relu := continuous_relu.measurable
-
-lemma continuous_linear (a : ℝ) : Continuous (linear a) := by
-  simp only [funext (linear_def _)]
-  fun_prop
-
-lemma measurable_linear (a : ℝ) : Measurable (linear a) := (continuous_linear a).measurable
 
 lemma continuous_piecewiseLinear (aPos aNeg : ℝ) : Continuous (piecewiseLinear aPos aNeg) := by
   simp only [funext (piecewiseLinear_def _ _)]
@@ -410,10 +396,9 @@ theorem not_posHomogeneous_logistic : ¬ PosHomogeneous Real.sigmoid := by
   rw [Real.sigmoid_zero] at h0
   norm_num at h0
 
-lemma posHomogeneous_linear (a : ℝ) : PosHomogeneous (linear a) := by
-  intro c _ x
-  simp only [linear]
-  ring
+/-- The linear activation `x ↦ a * x` is positively homogeneous. -/
+lemma posHomogeneous_linear (a : ℝ) : PosHomogeneous fun x => a * x :=
+  fun c _ x => mul_left_comm a c x
 
 lemma posHomogeneous_relu : PosHomogeneous relu := by
   intro c hc x

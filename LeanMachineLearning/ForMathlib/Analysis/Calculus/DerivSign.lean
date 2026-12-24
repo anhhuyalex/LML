@@ -11,8 +11,6 @@ public import TauCeti.Analysis.Calculus.DerivativeTest
 /-!
 # Function values from the sign of a derivative
 
-* `apply_le_apply_of_forall_deriv_mul_sub_nonpos`: a function with `f' x * (x - x₀) ≤ 0` for all `x`
-  has its maximum at `x₀`.
 * `exists_gt_of_hasDerivAt_pos`: a positive derivative at `a` gives a point `x > a` with
   `f a < f x`.
 * `deriv_sub_deriv_gt_of_convex`: for a convex function vanishing at `0`, a lower bound on `ψ λ` or
@@ -24,21 +22,6 @@ public import TauCeti.Analysis.Calculus.DerivativeTest
 -/
 
 @[expose] public section
-
-/-- **The maximum from the sign of the derivative.** If `f' x * (x - x₀) ≤ 0` for all `x`, then `f`
-does not decrease before `x₀` and does not increase after `x₀`, so `f x ≤ f x₀`. -/
-lemma apply_le_apply_of_forall_deriv_mul_sub_nonpos {f f' : ℝ → ℝ} {x₀ : ℝ}
-    (hf : ∀ x, HasDerivAt f (f' x) x) (h : ∀ x, f' x * (x - x₀) ≤ 0) (x : ℝ) : f x ≤ f x₀ := by
-  have hc : Continuous f := continuous_iff_continuousAt.2 fun x => (hf x).continuousAt
-  rcases le_total x₀ x with hx | hx
-  · refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici x₀) hc.continuousOn
-      (fun y _ => (hf y).hasDerivWithinAt) (fun y hy => ?_) Set.self_mem_Ici hx hx
-    rw [interior_Ici] at hy
-    exact nonpos_of_mul_nonpos_left (h y) (sub_pos.2 hy)
-  · refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iic x₀) hc.continuousOn
-      (fun y _ => (hf y).hasDerivWithinAt) (fun y hy => ?_) hx Set.self_mem_Iic hx
-    rw [interior_Iic] at hy
-    exact nonneg_of_mul_nonpos_left (h y) (sub_neg.2 hy)
 
 /-- A positive derivative at `a` gives a point to the right of `a` where `f` is larger. -/
 lemma exists_gt_of_hasDerivAt_pos {f : ℝ → ℝ} {c a : ℝ} (hd : HasDerivAt f c a) (hc : 0 < c) :

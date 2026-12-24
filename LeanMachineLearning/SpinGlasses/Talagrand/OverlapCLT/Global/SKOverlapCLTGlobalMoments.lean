@@ -52,7 +52,7 @@ theorem sk_T_single_square_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : 
       C / ((N : ℝ) + 1) ^ (((j + 3 : ℕ) : ℝ) / 2) := by
   classical
   obtain ⟨C, hC0, hC⟩ := sk_T_single_gaussian_moment_uniform hΘ (R := R) (J := Fin 2 ⊕ Fin j)
-    Sum.isLeft (fun _ => false) (fun _ => rfl) (fun _ => x) (fun _ => x) Finset.univ
+    Sum.isLeft (fun _ => false) (fun _ => x) (fun _ => x) Finset.univ (fun _ _ => rfl)
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   obtain ⟨-, -, hX, -⟩ := sk_single_variance_coefficient_bounds (one_pos.trans_le hA₀)
@@ -93,7 +93,7 @@ theorem sk_T_pair_square_moment_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
   · simpa only [mul_comm (((_ : ℤˣ) : ℝ) - _) (((_ : ℤˣ) : ℝ) - _)] using
       this hxy.symm (lt_of_le_of_ne (not_lt.1 hlt) hxy.symm)
   obtain ⟨C, hC0, hC⟩ := sk_T_pair_gaussian_moment_uniform hΘ (R := R) (J := Fin 2 ⊕ Fin j)
-    Sum.isLeft Sum.isLeft (fun _ => x) (fun _ => y) (fun _ _ _ => hlt) Finset.univ
+    Sum.isLeft Sum.isLeft (fun _ => x) (fun _ => y) Finset.univ (fun _ _ _ _ => hlt)
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
   have hX := div_nonneg (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint
     (hΘ.fixedPoint hx)).1 (hΘ.one_sub_sq_mul_pos hx).le
@@ -141,7 +141,7 @@ theorem sk_T_pair_two_singles_moment_uniform
     simp only [mul_comm ((ρ x _ : ℝ) - _) ((ρ y _ : ℝ) - _)]
   obtain ⟨C, hC0, hC⟩ := sk_T_pair_odd_class_moment_uniform hΘ (R := R) (J := Fin 3 ⊕ Fin j)
     Sum.isLeft (Sum.elim ![true, false, false] fun _ => false) (Sum.elim ![x, x, y] fun _ => x)
-    (fun _ => y) (by rintro (i | i) <;> [fin_cases i; skip] <;> simp [hlt]) Finset.univ (x, y)
+    (fun _ => y) Finset.univ (by rintro (i | i) - <;> [fin_cases i; skip] <;> simp [hlt]) (x, y)
     (by
       simp only [Finset.card_filter, Fintype.sum_sum_type, Fin.sum_univ_three, Sum.isLeft_inl,
         Sum.isLeft_inr, Sum.elim_inl, Sum.elim_inr, Matrix.cons_val]

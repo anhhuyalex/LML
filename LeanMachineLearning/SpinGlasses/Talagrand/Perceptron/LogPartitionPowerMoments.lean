@@ -20,10 +20,10 @@ Hamiltonian with `N + 1` spins and `M` constraints.
 
 * `memLp_interp_log_partition_and_deriv`: `A(s, ω) - a` and the bound of its derivative in `s` have
   moments of all orders in the disorder;
+* `integrable_mul_interp_log_partition_pow`: `X(ω) (A(s, ω) - a)^m` is integrable in the disorder
+  when `X` is square integrable;
 * `hasDerivAt_interpolating_fixed_center_pow_raw`: the derivative of `s ↦ 𝔼 (A(s, ω) - a)^m` for a
-  fixed center `a`, before integration by parts;
-* `memLp_two_interp_field_deriv_gibbs`: the Gibbs average of the derivative of one constraint field
-  is square integrable in the disorder.
+  fixed center `a`, before integration by parts.
 -/
 
 @[expose] public section
@@ -35,135 +35,17 @@ namespace SpinGlasses
 
 /-! ### Shifted powers of the free energy -/
 
-/-- For `A₀, a : ℝ`, `L > 0`, and `m : ℕ`, the shifted power `t ↦ (A₀ + L⁻¹ * t - a) ^ m` is
-differentiable with derivative `m * L⁻¹ * (A₀ + L⁻¹ * t - a) ^ (m - 1)` and satisfies uniform bounds
-on every symmetric interval `[-B, B]` (`B ≥ 0`). -/
-theorem differentiable_and_abs_le_shift_pow_on_Icc
-    (A₀ a L : ℝ) (hL : 0 < L) (m : ℕ) :
-    let G (t : ℝ) : ℝ := (A₀ + L⁻¹ * t - a) ^ m
-    Differentiable ℝ G ∧
-      (∀ t, HasDerivAt G ((m : ℝ) * L⁻¹ * (A₀ + L⁻¹ * t - a) ^ (m - 1)) t) ∧
-      (∀ {B : ℝ}, 0 ≤ B → ∀ t ∈ Icc (-B) B, |G t| ≤ (|A₀ - a| + L⁻¹ * B) ^ m) ∧
-      (∀ {B : ℝ}, 0 ≤ B → ∀ t ∈ Icc (-B) B,
-        |deriv G t| ≤ (m : ℝ) * L⁻¹ * (|A₀ - a| + L⁻¹ * B) ^ (m - 1)) := by
-  intro G
-  have hhd : ∀ t : ℝ, HasDerivAt G ((m : ℝ) * L⁻¹ * (A₀ + L⁻¹ * t - a) ^ (m - 1)) t := by
-    intro t
-    have hlin : HasDerivAt (fun x : ℝ => A₀ + L⁻¹ * x - a) L⁻¹ t := by
-      simpa using (((hasDerivAt_id t).const_mul L⁻¹).const_add A₀).sub_const a
-    exact ((hasDerivAt_pow m (A₀ + L⁻¹ * t - a)).comp t hlin).congr_deriv (by ring)
-  have htri : ∀ {B t : ℝ}, t ∈ Icc (-B) B → |A₀ + L⁻¹ * t - a| ≤ |A₀ - a| + L⁻¹ * B := by
-    intro B t ht
-    have heq : A₀ + L⁻¹ * t - a = (A₀ - a) + L⁻¹ * t := by ring
-    rw [heq]
-    refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
-    rw [abs_mul, abs_of_pos (inv_pos.2 hL)]
-    exact mul_le_mul_of_nonneg_left (abs_le.2 ht) (inv_nonneg.2 hL.le)
-  refine ⟨fun t => (hhd t).differentiableAt, hhd, ?_, ?_⟩
-  · intro B _ t ht
-    dsimp only [G]
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) (htri ht) m
-  · intro B _ t ht
-    rw [(hhd t).deriv, abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg m),
-      abs_of_pos (inv_pos.2 hL), abs_pow]
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) (htri ht) (m - 1))
-      (by positivity)
-
-/-- The shifted power `t ↦ (A₀ + L⁻¹ * t - a) ^ m` is differentiable, and it and its derivative are
-at most a constant times `exp |t|` on the whole line. -/
-theorem differentiable_and_exp_le_shift_pow
-    (A₀ a L : ℝ) (hL : 0 < L) (m : ℕ) :
-    let G (t : ℝ) : ℝ := (A₀ + L⁻¹ * t - a) ^ m
-    Differentiable ℝ G ∧
-      (∀ t, HasDerivAt G ((m : ℝ) * L⁻¹ * (A₀ + L⁻¹ * t - a) ^ (m - 1)) t) ∧
-      (∀ t, |G t| ≤ (2 ^ m * (|A₀ - a| ^ m + (L⁻¹) ^ m * (Nat.factorial m : ℝ))) *
-        Real.exp |t|) ∧
-      (∀ t, |deriv G t| ≤ ((m : ℝ) * L⁻¹ *
-          (2 ^ (m - 1) * (|A₀ - a| ^ (m - 1) + (L⁻¹) ^ (m - 1) * (Nat.factorial (m - 1) : ℝ)))) *
-        Real.exp |t|) := by
-  intro G
-  have hhd : ∀ t : ℝ, HasDerivAt G ((m : ℝ) * L⁻¹ * (A₀ + L⁻¹ * t - a) ^ (m - 1)) t := by
-    intro t
-    have hlin : HasDerivAt (fun x : ℝ => A₀ + L⁻¹ * x - a) L⁻¹ t := by
-      simpa using (((hasDerivAt_id t).const_mul L⁻¹).const_add A₀).sub_const a
-    exact ((hasDerivAt_pow m (A₀ + L⁻¹ * t - a)).comp t hlin).congr_deriv (by ring)
-  have hpow_exp : ∀ (p : ℕ) (t : ℝ), |A₀ + L⁻¹ * t - a| ^ p ≤
-      (2 ^ p * (|A₀ - a| ^ p + (L⁻¹) ^ p * (Nat.factorial p : ℝ))) * Real.exp |t| := by
-    intro p t
-    have htri : |A₀ + L⁻¹ * t - a| ≤ |A₀ - a| + L⁻¹ * |t| := by
-      rw [show A₀ + L⁻¹ * t - a = (A₀ - a) + L⁻¹ * t by ring]
-      exact (abs_add_le _ _).trans (add_le_add le_rfl (by rw [abs_mul, abs_of_pos (inv_pos.2 hL)]))
-    have h1 : |A₀ + L⁻¹ * t - a| ^ p ≤ 2 ^ p * (|A₀ - a| ^ p + (L⁻¹) ^ p * |t| ^ p) := by
-      calc |A₀ + L⁻¹ * t - a| ^ p
-          ≤ (|A₀ - a| + L⁻¹ * |t|) ^ p := pow_le_pow_left₀ (abs_nonneg _) htri p
-        _ ≤ 2 ^ (p - 1) * (|A₀ - a| ^ p + (L⁻¹ * |t|) ^ p) :=
-            add_pow_le (abs_nonneg _) (by positivity) p
-        _ ≤ 2 ^ p * (|A₀ - a| ^ p + (L⁻¹ * |t|) ^ p) :=
-            mul_le_mul_of_nonneg_right
-              (pow_le_pow_right₀ one_le_two (Nat.sub_le p 1)) (by positivity)
-        _ = 2 ^ p * (|A₀ - a| ^ p + (L⁻¹) ^ p * |t| ^ p) := by rw [mul_pow]
-    calc |A₀ + L⁻¹ * t - a| ^ p
-        ≤ 2 ^ p * (|A₀ - a| ^ p * 1 + (L⁻¹) ^ p * |t| ^ p) := by linarith
-      _ ≤ 2 ^ p * (|A₀ - a| ^ p * Real.exp |t| +
-            (L⁻¹) ^ p * ((Nat.factorial p : ℝ) * Real.exp |t|)) :=
-          mul_le_mul_of_nonneg_left (add_le_add
-            (mul_le_mul_of_nonneg_left (Real.one_le_exp (abs_nonneg t)) (by positivity))
-            (mul_le_mul_of_nonneg_left (Real.pow_le_factorial_mul_exp (abs_nonneg t) p)
-              (by positivity))) (by positivity)
-      _ = (2 ^ p * (|A₀ - a| ^ p + (L⁻¹) ^ p * (Nat.factorial p : ℝ))) * Real.exp |t| := by ring
-  refine ⟨fun t => (hhd t).differentiableAt, hhd,
-    fun t => by dsimp only [G]; rw [abs_pow]; exact hpow_exp m t, fun t => ?_⟩
-  rw [(hhd t).deriv, abs_mul, abs_mul, abs_of_nonneg (Nat.cast_nonneg m),
-    abs_of_pos (inv_pos.2 hL), abs_pow]
-  exact (mul_le_mul_of_nonneg_left (hpow_exp (m - 1) t) (by positivity)).trans_eq (by ring)
+/-- The derivative of the shifted power `t ↦ (L⁻¹ * t - a) ^ m`. -/
+theorem hasDerivAt_inv_mul_sub_pow (L a : ℝ) (m : ℕ) (t : ℝ) :
+    HasDerivAt (fun t : ℝ => (L⁻¹ * t - a) ^ m) (m * L⁻¹ * (L⁻¹ * t - a) ^ (m - 1)) t :=
+  ((((hasDerivAt_id t).const_mul L⁻¹).sub_const a).pow m).congr_deriv (by simp; ring)
 
 /-! ### Moments and the derivative of the centered power -/
 
 /-- The absolute value of one external Gaussian of the disorder has moments of all orders. -/
 theorem memLp_abs_snd_interpDisorder (N M : ℕ) (i : Fin (N + 1)) (p : ℝ≥0) :
-    MemLp (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) => |ω.2 i|) p
-      (((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) :=
-  (memLp_coord_pi_gaussianReal i p).norm.comp_measurePreserving
-    (measurePreserving_snd
-      (μ := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-      (ν := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-
-private lemma memLp_abs_fst_snd_interpDisorder (N M : ℕ) (k : Fin M) (p : ℝ≥0) :
-    MemLp (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) => |ω.1.2 k|) p
-      (((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) :=
-  ((memLp_coord_pi_gaussianReal k p).norm.comp_measurePreserving
-    (measurePreserving_snd
-      (μ := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-      (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1))).comp_measurePreserving
-    (measurePreserving_fst
-      (μ := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-      (ν := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
-
-private lemma memLp_abs_fst_fst_interpDisorder (N M : ℕ) (k : Fin M) (i : Fin (N + 1)) (p : ℝ≥0) :
-    MemLp (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) => |ω.1.1 k i|) p
-      (((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) := by
-  have hg0 : MemLp (fun g : Fin M → Fin (N + 1) → ℝ => |g k i|) p
-      (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) :=
-    (memLp_coord_pi_gaussianReal i p).norm.comp_measurePreserving
-      (measurePreserving_eval
-        (fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) k)
-  exact (hg0.comp_measurePreserving
-    (measurePreserving_fst
-      (μ := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-      (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1))).comp_measurePreserving
-    (measurePreserving_fst
-      (μ := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-      (ν := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))
+    MemLp (fun ω : InterpDisorder N M => |ω.2 i|) p (interpDisorderLaw N M) :=
+  ((memLp_coord_pi_gaussianReal i p).comp_snd _).norm
 
 /-- The centered free energy per spin has moments of all orders, and so do its upper bound (the same
 for all `s`) and the upper bound of its derivative in `s` on `[δ, 1 - δ]`. -/
@@ -202,8 +84,8 @@ theorem memLp_interp_log_partition_and_deriv
           Real.sqrt q * |ω.1.2 k|)) p P :=
       memLp_finsetSum Finset.univ fun k _ =>
         ((memLp_finsetSum Finset.univ fun i _ =>
-          memLp_abs_fst_fst_interpDisorder N M k i p).const_mul _).add
-        ((memLp_abs_fst_snd_interpDisorder N M k p).const_mul _)
+          (memLp_interpQuenchedCoord N M k (.inl i) p).norm).const_mul _).add
+        ((memLp_interpQuenchedCoord N M k (.inr ()) p).norm.const_mul _)
     exact (h1.const_mul _).add (hsum_z'.const_mul _)
   have hdomA_mem : MemLp dom_A p P :=
     (((memLp_const (((N : ℝ) + 1) * Real.log 2 + M * B)).add hsum_z').const_mul _).add
@@ -219,6 +101,18 @@ theorem memLp_interp_log_partition_and_deriv
     rw [abs_mul, abs_of_pos (inv_pos.2 (by positivity : (0 : ℝ) < (N : ℝ) + 1))]
     exact mul_le_mul_of_nonneg_left (hbd_log ω) (by positivity)
   exact ⟨hbω_mem, hdomA_mem, hA_mem⟩
+
+/-- The product of a square integrable function of the disorder and a power of the centered free
+energy per spin is integrable. -/
+theorem integrable_mul_interp_log_partition_pow {N M : ℕ} {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ}
+    (hB : ∀ x, |u x| ≤ B) (q r a : ℝ) {s : ℝ} (hs0 : 0 ≤ s) {X : InterpDisorder N M → ℝ}
+    (hX : MemLp X 2 (interpDisorderLaw N M)) (m : ℕ) :
+    Integrable (fun ω => X ω * (((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp
+        (interpEnergy N M (fun S => ∑ k, u (S k)) q r s ω x) ∂interpBase N M) - a) ^ m)
+      (interpDisorderLaw N M) :=
+  hX.integrable_mul_pow m
+    (memLp_interp_log_partition_and_deriv (N := N) (M := M) hu hB (D₁ := 0) q r a 1 hs0
+      ((2 * m : ℕ) : ℝ≥0)).2.2
 
 /-- Raw differentiation of `s' ↦ 𝔼[(A(s') - a)^m]` on `s ∈ (0, 1)` for a fixed center `a`. -/
 theorem hasDerivAt_interpolating_fixed_center_pow_raw
@@ -341,146 +235,5 @@ theorem hasDerivAt_interpolating_fixed_center_pow_raw
   dsimp only [F'_fn]
   simp only [Nat.add_sub_cancel]
   rw [integral_const_mul]
-
-/-! ### The derivative of one constraint field -/
-
-/-- The derivative in `s` of one field of the interpolating Hamiltonian, multiplied by a number
-`d` with `|d| ≤ D`, is at most an affine function of `|ξ|`, where `ξ` is the auxiliary variable of
-the field. -/
-private lemma abs_interp_field_deriv_mul_le {n : ℕ} (g : Fin n → ℝ) (σ : Fin n → ℤˣ)
-    (q s z ξ : ℝ) {d D : ℝ} (hd : |d| ≤ D) :
-    |((1 / (2 * Real.sqrt s)) * ((Real.sqrt n)⁻¹ * ∑ i, g i * ((σ i : ℤ) : ℝ)) -
-        (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) * d| ≤
-      D * ((1 / (2 * Real.sqrt s)) * ((Real.sqrt n)⁻¹ * ∑ i, |g i|) +
-          (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * |z|)) +
-        D * ((1 / (2 * Real.sqrt (1 - s))) * Real.sqrt (1 - q)) * |ξ| := by
-  have hspin : |∑ i, g i * ((σ i : ℤ) : ℝ)| ≤ ∑ i, |g i| :=
-    (Finset.abs_sum_le_sum_abs _ _).trans_eq (Finset.sum_congr rfl fun i _ => by
-      rw [abs_mul, abs_unit_intCast, mul_one])
-  have hfield : |Real.sqrt q * z + Real.sqrt (1 - q) * ξ| ≤
-      Real.sqrt q * |z| + Real.sqrt (1 - q) * |ξ| :=
-    (abs_add_le _ _).trans_eq (by
-      rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _)])
-  rw [abs_mul, mul_comm]
-  calc |d| * _ ≤ D * ((1 / (2 * Real.sqrt s)) * ((Real.sqrt n)⁻¹ * ∑ i, |g i|) +
-        (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * |z| + Real.sqrt (1 - q) * |ξ|)) := by
-        refine mul_le_mul hd ((abs_sub _ _).trans (add_le_add ?_ ?_)) (abs_nonneg _)
-          ((abs_nonneg d).trans hd)
-        · rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
-          gcongr
-        · rw [abs_mul, abs_of_nonneg (by positivity)]
-          gcongr
-    _ = _ := by ring
-
-/-- The derivative of one field, multiplied by `u'` at the field, is integrable under the
-interpolating Gibbs measure, for every value of the disorder. -/
-theorem integrable_interp_field_deriv_gibbs
-    {N M : ℕ} {u : ℝ → ℝ} {B D₁ D₂ : ℝ} (hu : SmartPathPotential₂ u B D₁ D₂)
-    (q r s : ℝ) (k : Fin M)
-    (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
-    let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    let S_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k' : Fin M) : ℝ :=
-      Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k' i * ((x.1 i : ℤ) : ℝ)) +
-        Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k' + Real.sqrt (1 - q) * x.2 k')
-    let S'_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k' : Fin M) : ℝ :=
-      (1 / (2 * Real.sqrt s)) *
-          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k' i * ((x.1 i : ℤ) : ℝ)) -
-        (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * ω.1.2 k' + Real.sqrt (1 - q) * x.2 k')
-    let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-      (∑ k' : Fin M, u (S_fn ω x k')) +
-        ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-    Integrable (fun x => S'_fn ω x k * deriv u (S_fn ω x k)) (μ_s.tilted (E_s ω)) := by
-  intro μ_s S_fn S'_fn E_s
-  have hEm := measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
-  have hm := (measurable_interpFieldDeriv_joint (L := N + 1) (M := M) s q k).mul
-    ((measurable_deriv u).comp (measurable_interpField_joint (L := N + 1) (M := M) s q k))
-  exact integrable_tilted_of_abs_le_envelope (Measurable.of_uncurry_left hEm).aemeasurable
-    (hm.comp (measurable_prodMk_left (x := ω))).aestronglyMeasurable
-    ((integrable_const _).add
-      (((integrable_abs_eval_pi_gaussianReal 0 1 k).comp_snd _).const_mul _))
-    (ae_of_all _ (interpEnergy_le (fun x => hu.le x) s q r ω))
-    (ae_of_all _ fun x => abs_interp_field_deriv_mul_le (n := N + 1) (ω.1.1 k) x.1 q s
-      (ω.1.2 k) (x.2 k) (hu.abs_deriv_le_abs _))
-
-/-- The Gibbs average of the derivative of one field, multiplied by `u'` at the field, is square
-integrable in the disorder. The energy differs by at most `M |B|` from the energy of the spins
-alone, so the auxiliary variable `ξ_k` keeps a bounded first moment
-(`integral_tilted_prod_comp_snd_le`). -/
-theorem memLp_two_interp_field_deriv_gibbs
-    {N M : ℕ} {u : ℝ → ℝ} {B D₁ D₂ : ℝ} (hu : SmartPathPotential₂ u B D₁ D₂)
-    (q r s : ℝ) (k : Fin M) :
-    let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-    let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-    let P := (P_g.prod P_z).prod P_z'
-    let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    let S_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k' : Fin M) : ℝ :=
-      Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k' i * ((x.1 i : ℤ) : ℝ)) +
-        Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k' + Real.sqrt (1 - q) * x.2 k')
-    let S'_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k' : Fin M) : ℝ :=
-      (1 / (2 * Real.sqrt s)) *
-          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k' i * ((x.1 i : ℤ) : ℝ)) -
-        (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * ω.1.2 k' + Real.sqrt (1 - q) * x.2 k')
-    let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-      (∑ k' : Fin M, u (S_fn ω x k')) +
-        ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-    MemLp (fun ω => ∫ x, S'_fn ω x k * deriv u (S_fn ω x k) ∂(μ_s.tilted (E_s ω))) 2 P := by
-  intro P_g P_z P_z' P μ_s S_fn S'_fn E_s
-  have hEm_joint := measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
-  set c1 : ℝ := |D₁| * ((1 / (2 * Real.sqrt (1 - s))) * Real.sqrt (1 - q)) with hc1
-  set c0 : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) → ℝ := fun ω =>
-    |D₁| * ((1 / (2 * Real.sqrt s)) *
-        ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i : Fin (N + 1), |ω.1.1 k i|) +
-      (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * |ω.1.2 k|)) with hc0
-  have hdom_L2 : MemLp (fun ω => c0 ω + c1 * (Real.exp (2 * (M * |B|)) *
-      ∫ ξ : Fin M → ℝ, |ξ k| ∂(Measure.pi fun _ => gaussianReal 0 1))) 2 P := by
-    refine MemLp.add (MemLp.const_mul ?_ |D₁|) (memLp_const _)
-    exact ((memLp_finsetSum Finset.univ fun i _ =>
-      memLp_abs_fst_fst_interpDisorder N M k i 2).const_mul _
-      |>.const_mul _).add
-      (((memLp_abs_fst_snd_interpDisorder N M k 2).const_mul _).const_mul _)
-  have hm_k : Measurable fun ω =>
-      ∫ x, S'_fn ω x k * deriv u (S_fn ω x k) ∂(μ_s.tilted (E_s ω)) :=
-    measurable_integral_tilted_dep hEm_joint
-      ((measurable_interpFieldDeriv_joint (L := N + 1) (M := M) s q k).mul
-        ((measurable_deriv u).comp
-          (measurable_interpField_joint (L := N + 1) (M := M) s q k)))
-  refine hdom_L2.mono' hm_k.aestronglyMeasurable (ae_of_all _ fun ω => ?_)
-  have hprob_ω : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
-    isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu.measurable (fun x => hu.le x) s q r ω
-  have hEm : Measurable (E_s ω) := Measurable.of_uncurry_left hEm_joint
-  have hξ : Integrable (fun ξ : Fin M → ℝ => |ξ k|) (Measure.pi fun _ => gaussianReal 0 1) :=
-    integrable_abs_eval_pi_gaussianReal 0 1 k
-  have hξ_t : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => c1 * |x.2 k|)
-      (μ_s.tilted (E_s ω)) :=
-    (integrable_tilted_of_ae_le hEm.aemeasurable
-      (ae_of_all _ (interpEnergy_le (fun x => hu.le x) s q r ω)) (hξ.comp_snd _)).const_mul c1
-  have hspin := integral_tilted_prod_comp_snd_le (μ := (Measure.count : Measure (Fin (N + 1) → ℤˣ)))
-    (E₀ := fun τ => ∑ i, ((τ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r)
-    (measurable_of_finite _) Integrable.of_finite hEm (C := M * |B|) (fun x => by
-      rw [add_sub_cancel_right]
-      exact (Finset.abs_sum_le_card_mul_of_abs_le _ fun _ =>
-        (hu.abs_le _).trans (le_abs_self B)).trans_eq (by simp)) (fun _ => abs_nonneg _) hξ
-  rw [Real.norm_eq_abs]
-  calc |∫ x, S'_fn ω x k * deriv u (S_fn ω x k) ∂(μ_s.tilted (E_s ω))|
-      ≤ ∫ x, |S'_fn ω x k * deriv u (S_fn ω x k)| ∂(μ_s.tilted (E_s ω)) :=
-        abs_integral_le_integral_abs
-    _ ≤ ∫ x, (c0 ω + c1 * |x.2 k|) ∂(μ_s.tilted (E_s ω)) :=
-        integral_mono (integrable_interp_field_deriv_gibbs hu q r s k ω).abs
-          ((integrable_const _).add hξ_t) fun x =>
-          abs_interp_field_deriv_mul_le (n := N + 1) (ω.1.1 k) x.1 q s (ω.1.2 k) (x.2 k)
-            (hu.abs_deriv_le_abs _)
-    _ = c0 ω + c1 * ∫ x, |x.2 k| ∂(μ_s.tilted (E_s ω)) := by
-        rw [integral_add (integrable_const _) hξ_t, integral_const, probReal_univ, one_smul,
-          integral_const_mul]
-    _ ≤ _ := by gcongr
 
 end SpinGlasses

@@ -1366,7 +1366,7 @@ Equation~\texttt{eq:exponential-Taylor-expansion}.
 \begin{definition}[Standard activations]
 \label{def:renorm:activations}
 \lean{NeuralNetwork.threshold, Real.sigmoid, NeuralNetwork.relu,
-NeuralNetwork.linear, NeuralNetwork.piecewiseLinear, NeuralNetwork.softplus,
+NeuralNetwork.piecewiseLinear, NeuralNetwork.softplus,
 NeuralNetwork.swish, NeuralNetwork.gelu, TauCeti.Real.erf,
 NeuralNetwork.ite_nonneg_one_neg_one_eq_sign}
 \litsource{Roberts--Yaida, (2.9)--(2.12) and (2.14)--(2.18); the alternative with values $\pm1$ is in a footnote of Section~2.2}
@@ -1402,7 +1402,7 @@ displays immediately follow \texttt{eq:softplus}.
 \begin{lemma}[Measurability and continuity of activations]
 \label{lem:renorm:activationRegularity}
 \uses{def:renorm:activations}
-\lean{NeuralNetwork.measurable_threshold, continuous_sigmoid, NeuralNetwork.continuous_relu, NeuralNetwork.measurable_relu, NeuralNetwork.continuous_linear, NeuralNetwork.measurable_linear, NeuralNetwork.continuous_piecewiseLinear, NeuralNetwork.measurable_piecewiseLinear, NeuralNetwork.continuous_softplus, NeuralNetwork.measurable_softplus, NeuralNetwork.continuous_swish, NeuralNetwork.measurable_swish, NeuralNetwork.measurable_gelu, Real.continuous_tanh, Continuous.measurable, Real.continuous_sin, NeuralNetwork.continuous_gelu, contDiff_sigmoid, Real.contDiff_tanh, Real.contDiff_sin, NeuralNetwork.contDiff_softplus, NeuralNetwork.contDiff_swish, Real.analyticOnNhd_erf, ProbabilityTheory.analyticOnNhd_cdf_gaussianReal, NeuralNetwork.contDiff_gelu, NeuralNetwork.not_continuousAt_threshold_zero}
+\lean{NeuralNetwork.measurable_threshold, continuous_sigmoid, NeuralNetwork.continuous_relu, NeuralNetwork.measurable_relu, NeuralNetwork.continuous_piecewiseLinear, NeuralNetwork.measurable_piecewiseLinear, NeuralNetwork.continuous_softplus, NeuralNetwork.measurable_softplus, NeuralNetwork.continuous_swish, NeuralNetwork.measurable_swish, NeuralNetwork.measurable_gelu, Real.continuous_tanh, Continuous.measurable, Real.continuous_sin, NeuralNetwork.continuous_gelu, contDiff_sigmoid, Real.contDiff_tanh, Real.contDiff_sin, NeuralNetwork.contDiff_softplus, NeuralNetwork.contDiff_swish, Real.analyticOnNhd_erf, ProbabilityTheory.analyticOnNhd_cdf_gaussianReal, NeuralNetwork.contDiff_gelu, NeuralNetwork.not_continuousAt_threshold_zero}
 \litsource{Compare Roberts--Yaida, Section~2.2, where smoothness is mentioned in the text; auxiliary for the measurability in Definition~\ref{def:renorm:outputLaw}}
 Threshold is Borel measurable and discontinuous at zero.  Logistic, ReLU, leaky ReLU, softplus,
 SWISH, and GELU are continuous.  Logistic, tanh, sine, softplus, SWISH, the error function, the
@@ -1689,13 +1689,13 @@ arbitrary width profiles, for which the exact adjacent-width products are the co
 \begin{definition}[Evaluation on a finite dataset]
 \label{def:renorm:evalBatch}
 \uses{def:renorm:mlp, def:renorm:paramModel}
-\lean{NeuralNetwork.ParamModel.evalBatch}
 \litsource{Roberts--Yaida, (2.2) for the data and (2.23) for the outputs}
 For a finite sample type $A$ and data $D:A\to(I\to\mathbb R)$, define
 \[
   \operatorname{evalBatch}(N,D)(a)=\operatorname{eval}(N,D(a)).
 \]
-In Lean this is defined for every parameterized model, an MLP of a fixed shape being the case
+Lean has no separate definition for it: the function $a\mapsto\operatorname{eval}(N,D(a))$ is written
+out, for every parameterized model, an MLP of a fixed shape being the case
 \texttt{MLPShape.paramModel}.
 Keep sample indices and neural indices in separate arguments.  This makes the intended output type
 $A\to(J\to\mathbb R)$ explicit and prevents accidental transposition of the two indices.
@@ -1802,8 +1802,7 @@ needed to turn that source notation into a measure pushforward.
 \begin{definition}[Induced output law]
 \label{def:renorm:outputLaw}
 \uses{def:renorm:paramModel}
-\lean{NeuralNetwork.ParamModel.evalBatch,
-NeuralNetwork.ParamModel.measurable_eval_fixed,
+\lean{NeuralNetwork.ParamModel.measurable_eval_fixed,
 NeuralNetwork.ParamModel.measurable_evalBatch,
 NeuralNetwork.ParamModel.outputLaw,
 NeuralNetwork.ParamModel.instIsProbabilityMeasureOutputLaw,
@@ -1974,8 +1973,7 @@ defining layer-dependent initialization hyperparameters.
 \begin{definition}[Gaussian layer-parameter law]
 \label{def:renorm:layerGaussianInit}
 \uses{def:renorm:denseLayer, def:renorm:initHyperparams}
-\lean{NeuralNetwork.gaussianWeightLaw, NeuralNetwork.gaussianBiasLaw,
-NeuralNetwork.layerGaussianInit}
+\lean{NeuralNetwork.layerGaussianInit}
 \litsource{Roberts--Yaida, (2.21) and (2.22), with independence from (2.19) and (2.20)}
 For finite $I,J$, define the bias law by
 \[
@@ -1985,7 +1983,7 @@ and the weight law by
 \[
   \bigotimes_{j:J}\bigotimes_{i:I}\mathcal N(0,C_W/|I|).
 \]
-Take their product as \texttt{LayerParams}, the canonical raw measurable parameter representation;
+Take their product as a law on \texttt{LayerParams}, the canonical raw measurable parameter representation;
 \texttt{DenseLayer.ofParams} is the deterministic conversion used by evaluation.  The construction
 uses finite \texttt{Measure.pi}; no \texttt{Fintype} instance is requested for an infinite index
 type, and no blanket \texttt{IsGaussian (Measure.pi ...)} instance is assumed.
@@ -2176,12 +2174,12 @@ This keeps \texttt{ring} on exposed scalar sums and avoids mixing raw functions 
 lem:renorm:layerCovariancePSD, lem:renorm:initCoordinates}
 \lean{NeuralNetwork.batchPreactivation,
 NeuralNetwork.measurable_batchPreactivation,
-NeuralNetwork.batchToEuclidean,
 NeuralNetwork.map_evalBatch_layerGaussianInit}
 \litsource{Roberts--Yaida, (2.33) with (4.13), (4.14) and (4.23)}
-Push forward the Gaussian layer-parameter law through batched preactivation on $s$.  After the
-single named equivalence from raw batches to
-$J\to\texttt{EuclideanSpace }\mathbb R\ A$, the result is
+Push forward the Gaussian layer-parameter law through batched preactivation on $s$, and
+regard the outputs of each neuron on the batch as a vector of
+$\texttt{EuclideanSpace }\mathbb R\ A$.  The result, a law on
+$J\to\texttt{EuclideanSpace }\mathbb R\ A$, is
 \[
   \bigotimes_{j:J}\operatorname{multivariateGaussian}(0,K_s).
 \]
@@ -2229,13 +2227,10 @@ measure-theoretic replacement for that equation's parameter integrals and produc
 \begin{theorem}[Deep ensemble law by kernel composition]
 \label{thm:renorm:deepKernelLaw}
 \uses{def:renorm:randomLayerKernel, thm:renorm:gaussianLayerLaw}
-\lean{NeuralNetwork.MLPEnsemble.outputKernel,
-NeuralNetwork.MLPEnsemble, NeuralNetwork.MLPEnsemble.shape,
-NeuralNetwork.MLPEnsemble.hyperparams, NeuralNetwork.MLPEnsemble.depth,
-NeuralNetwork.MLPEnsemble.widths,
-NeuralNetwork.MLPEnsemble.outputKernel_output,
-NeuralNetwork.MLPEnsemble.outputKernel_hidden,
-NeuralNetwork.MLPEnsemble.outputKernel_apply_eq_outputLaw}
+\lean{NeuralNetwork.MLPShape.outputKernel,
+NeuralNetwork.MLPShape.outputKernel_output,
+NeuralNetwork.MLPShape.outputKernel_hidden,
+NeuralNetwork.MLPShape.outputKernel_apply_eq_outputLaw}
 \litsource{Compare Roberts--Yaida, (2.33)--(2.35), and (4.67) and (4.68) for the composition of two layers}
 For independently initialized layers, the conditional law of the next preactivation given the
 current activity is \texttt{randomLayerKernel}.  Composing these kernels, with pointwise activation
@@ -2637,7 +2632,7 @@ does not rely on a nonexistent standalone audit file.
   \item \texttt{integral-form-delta-function}: the regularized identity and non-integrability.
   \item \texttt{first/deeper-layer-formal-expression}: the map law and randomized-layer kernel.
   \item \texttt{gigantic-beast-with-Dirac}: deterministic-kernel composition and
-    \texttt{MLPEnsemble.outputKernel\_apply\_eq\_outputLaw}.
+    \texttt{MLPShape.outputKernel\_apply\_eq\_outputLaw}.
 \end{itemize}
 
 \subsubsection*{Complete source-concept coverage ledger}
@@ -3199,7 +3194,7 @@ definition for it.
 \begin{lemma}[Compatibility with existing kernel semantics]
 \label{lem:dln:kernelCompatibility}
 \uses{def:dln:ensemble}
-\lean{NeuralNetwork.MLPEnsemble.outputKernel_apply_eq_outputLaw}
+\lean{NeuralNetwork.MLPShape.outputKernel_apply_eq_outputLaw}
 \litsource{No source found for this form; it is the case of the identity activation of Theorem~\ref{thm:renorm:deepKernelLaw}}
 The recursively composed layer kernel of the deep linear ensemble equals the push-forward of the law of
 the parameters.  The Lean statement is the general one for a measurable activation.
@@ -4207,7 +4202,7 @@ same discipline as \texttt{DeepLinear.lean}. File responsibilities:
     files without motivating new reusable API on its own.
   \item[\texttt{RGFlow/Flow.lean}] the vocabulary layer: the definitions \texttt{RelevantCoupling}/
     \texttt{IrrelevantCoupling} for how $V^{(\ell)}$ behaves as $\ell$ grows, and the observation
-    that \texttt{NeuralNetwork.MLPEnsemble.outputKernel}
+    that \texttt{NeuralNetwork.MLPShape.outputKernel}
     (Theorem~\ref{thm:renorm:deepKernelLaw}) already \emph{is} the sequential-marginalization
     kernel composition that the source calls representation group flow, so no new pushforward
     machinery is introduced here.
@@ -4707,7 +4702,7 @@ introducing ``marginal.''
 The source's Equations \texttt{eq:full-distribution-factorization} and
 \texttt{eq:full-action-decomposition} describe the joint law of all layers as a Markov chain and
 its marginals as sequential integration. This is, verbatim, what
-\texttt{NeuralNetwork.MLPEnsemble.outputKernel} (Theorem~\ref{thm:renorm:deepKernelLaw}) already
+\texttt{NeuralNetwork.MLPShape.outputKernel} (Theorem~\ref{thm:renorm:deepKernelLaw}) already
 computes by \texttt{Kernel} composition. Nothing new needs to be proved to formalize the ``RG
 flow'' slogan itself; the mathematical content of this chapter is entirely in
 \S\S\ref{sec:ngp:metric}--\ref{sec:ngp:subleading}, which describe \emph{how} the composed kernel's

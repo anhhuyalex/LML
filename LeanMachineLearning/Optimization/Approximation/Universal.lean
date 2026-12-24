@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.Approximation.Basic
+import LeanMachineLearning.Optimization.Approximation.Sigmoidal
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Algebra.Polynomial.Basic
@@ -32,6 +33,8 @@ The key steps are:
   separates points is a universal approximator (the Stone-Weierstrass argument)
 * `cos_isUniversal` : F_{cos,d} is a universal approximator
 * `exp_isUniversal` : F_{exp,d} is a universal approximator
+* `isUniversal_of_forall_neuron` : universality passes from one activation to another if the
+  neurons of the first are uniform limits of networks of the second
 * `sigmoidal_isUniversal` : F_{σ,d} is universal for any sigmoidal σ
 * `relu_isUniversal` : F_{ReLU,d} is a universal approximator
 
@@ -393,28 +396,92 @@ theorem exp_isUniversal : IsUniversal (OneHiddenLayer.UnboundedClass Real.exp d)
     (fun _ _ hf₁ hf₂ => exp_mul_mem _ _ hf₁ hf₂)
     exp_one_mem (fun x y hxy => exp_separates_points x y hxy)
 
-/-- Theorem 2.3: for any sigmoidal σ, F_{σ,d} is a universal approximator. -/
+/-- If every neuron with the activation `τ` is a uniform limit on compact sets of networks with the
+activation `σ`, and the networks with the activation `τ` are universal, then so are those with the
+activation `σ`. -/
+theorem isUniversal_of_forall_neuron {σ τ : ℝ → ℝ}
+    (hτ : IsUniversal (OneHiddenLayer.UnboundedClass τ d))
+    (h : ∀ S : Set (EuclideanSpace ℝ (Fin d)), IsCompact S → ∀ w b, ∀ ε > 0,
+      ∃ f ∈ OneHiddenLayer.UnboundedClass σ d,
+        ∀ x ∈ S, |f x - τ (OneHiddenLayer.affineMap w b x)| ≤ ε) :
+    IsUniversal (OneHiddenLayer.UnboundedClass σ d) := by
+  intro S hS g hg ε hε
+  obtain ⟨f, hf, hfg⟩ := hτ S hS g hg (ε / 2) (half_pos hε)
+  obtain ⟨m, net, rfl⟩ := OneHiddenLayer.mem_UnboundedClass_iff.1 hf
+  obtain ⟨C, hC⟩ : ∃ C, C = ∑ i, |net.coeffs i| := ⟨_, rfl⟩
+  have hC0 : 0 ≤ C := hC ▸ Finset.sum_nonneg fun i _ => abs_nonneg _
+  choose F hF hFe using fun i => h S hS (net.weights i) (net.biases i) (ε / 2 / (C + 1))
+    (by positivity)
+  refine ⟨_, OneHiddenLayer.UnboundedClass.sum_mem Finset.univ fun i _ =>
+    OneHiddenLayer.UnboundedClass.smul_mem (net.coeffs i) (hF i), fun x hx => ?_⟩
+  have h1 : |∑ i, net.coeffs i * F i x - net.eval τ x| ≤ ε / 2 := by
+    rw [OneHiddenLayer.Network.eval_def, ← Finset.sum_sub_distrib]
+    calc _ ≤ ∑ i, |net.coeffs i| * (ε / 2 / (C + 1)) := (Finset.abs_sum_le_sum_abs _ _).trans
+          (Finset.sum_le_sum fun i _ => by
+            rw [← mul_sub, abs_mul]
+            exact mul_le_mul_of_nonneg_left (hFe i x hx) (abs_nonneg _))
+      _ = C / (C + 1) * (ε / 2) := by rw [← Finset.sum_mul, ← hC]; ring
+      _ ≤ ε / 2 := mul_le_of_le_one_left (by positivity) ((div_le_one (by positivity)).2 (by simp))
+  exact (abs_sub_le _ _ _).trans (by linarith [hfg x hx])
+
+/-- Theorem 2.3: for any sigmoidal σ, F_{σ,d} is a universal approximator. The cosine networks are
+universal, and on a compact interval the cosine is a uniform limit of combinations of rescaled and
+translated copies of σ. -/
 theorem sigmoidal_isUniversal (σ : ℝ → ℝ) (hσ : Sigmoidal σ) :
     IsUniversal (OneHiddenLayer.UnboundedClass σ d) := by
-  sorry
+  refine isUniversal_of_forall_neuron cos_isUniversal fun S hS w b ε hε => ?_
+  obtain ⟨R, hR⟩ := hS.exists_bound_of_continuousOn
+    (OneHiddenLayer.continuous_affineMap w b).continuousOn
+  obtain ⟨n, c, t, c₀, K, h⟩ := hσ.exists_sum_sub_le (a := -(|R| + 1)) (b := |R| + 1)
+    (by linarith [abs_nonneg R]) Real.continuous_cos.continuousOn hε
+  refine ⟨_, OneHiddenLayer.UnboundedClass.add_mem
+    (OneHiddenLayer.UnboundedClass.smul_mem c₀ (OneHiddenLayer.UnboundedClass.neuron_mem σ 0 K))
+    (OneHiddenLayer.UnboundedClass.sum_mem (Finset.range n) fun i _ =>
+      OneHiddenLayer.UnboundedClass.smul_mem (c i)
+        (OneHiddenLayer.UnboundedClass.neuron_mem σ (K • w) (K * (b - t i)))),
+    fun x hx => ?_⟩
+  have hx1 := abs_le.1 ((hR x hx).trans (le_abs_self R))
+  have h2 := h (OneHiddenLayer.affineMap w b x) ⟨by linarith [hx1.1], by linarith [hx1.2]⟩
+  have e (i : ℕ) : OneHiddenLayer.affineMap (K • w) (K * (b - t i)) x =
+      K * (OneHiddenLayer.affineMap w b x - t i) := by
+    simp only [OneHiddenLayer.affineMap_def, real_inner_smul_left]
+    ring
+  have e0 : OneHiddenLayer.affineMap (0 : EuclideanSpace ℝ (Fin d)) K x = K := by
+    simp [OneHiddenLayer.affineMap_def]
+  simpa only [e, e0] using h2
 
-/-- Corollary: F_{ReLU,d} is a universal approximator.
-    Uses the fact that z ↦ σ_ReLU(z) - σ_ReLU(z-1) exhibits sigmoidal-type behavior. -/
+/-- The function `z ↦ relu z - relu (z - 1)` is sigmoidal. -/
+theorem sigmoidal_relu_sub_relu :
+    Sigmoidal fun z => NeuralNetwork.relu z - NeuralNetwork.relu (z - 1) where
+  continuous := by
+    simp only [NeuralNetwork.relu]
+    fun_prop
+  tendsto_atBot := tendsto_const_nhds.congr' <| by
+    filter_upwards [eventually_le_atBot 0] with z hz
+    simp [NeuralNetwork.relu, hz, show z ≤ 1 by linarith]
+  tendsto_atTop := tendsto_const_nhds.congr' <| by
+    filter_upwards [eventually_ge_atTop 1] with z hz
+    simp [NeuralNetwork.relu, hz, show 0 ≤ z by linarith]
+
+/-- F_{ReLU,d} is a universal approximator (Remark 2.6 of the notes), since
+`z ↦ relu z - relu (z - 1)` is sigmoidal. -/
 theorem relu_isUniversal : IsUniversal (OneHiddenLayer.UnboundedClass NeuralNetwork.relu d) := by
-  sorry
+  refine isUniversal_of_forall_neuron (sigmoidal_isUniversal _ sigmoidal_relu_sub_relu)
+    fun S _ w b ε hε => ⟨_, OneHiddenLayer.UnboundedClass.add_mem
+      (OneHiddenLayer.UnboundedClass.neuron_mem _ w b) (OneHiddenLayer.UnboundedClass.neg_mem
+        (OneHiddenLayer.UnboundedClass.neuron_mem _ w (b - 1))), fun x _ => ?_⟩
+  have e : OneHiddenLayer.affineMap w (b - 1) x = OneHiddenLayer.affineMap w b x - 1 := by
+    simp only [OneHiddenLayer.affineMap_def]
+    ring
+  rw [e, ← sub_eq_add_neg, sub_self, abs_zero]
+  exact hε.le
 
 /-! ### Alternative Universal Approximation Conditions -/
 
-/-- Cybenko (1989) approach via duality: if ℱ_σ is not dense in C(S, ℝ),
-then by duality there exists a signed measure μ such that ∫ σ(wᵀx - b) dμ(x) = 0
-for all w, b. One can then show this implies μ = 0, a contradiction. -/
-theorem cybenko_duality (σ : ℝ → ℝ) (hσ : Sigmoidal σ) :
-    IsUniversal (OneHiddenLayer.UnboundedClass σ d) := by
-  sorry
-
-/-- Leshno et al (1993): A continuous activation function σ is a universal approximator
-if and only if it is not a polynomial. -/
-theorem leshno_isUniversal_iff_not_polynomial (σ : ℝ → ℝ) (h_cont : Continuous σ) :
+/-- Leshno et al (1993), as quoted in Remark 2.6 of the notes: for `d ≥ 1` the networks with a
+continuous activation `σ` are universal if and only if `σ` is not a polynomial. For `d = 0` the
+constant activation `σ = 1` is universal. -/
+theorem leshno_isUniversal_iff_not_polynomial (hd : 0 < d) (σ : ℝ → ℝ) (h_cont : Continuous σ) :
     IsUniversal (OneHiddenLayer.UnboundedClass σ d) ↔
     ¬ ∃ (p : Polynomial ℝ), ∀ x, σ x = Polynomial.eval x p := by
   sorry

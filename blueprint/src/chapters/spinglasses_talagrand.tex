@@ -8469,7 +8469,7 @@ The five errors are added explicitly; the recurrence is not an assumed input.
 
 \begin{theorem}[Uniform induction for a two-factor moment recurrence]
 \label{thm:sg-tal:finite-moment-induction}
-\lean{ProbabilityTheory.exists_finset_moment_error_of_two_factor_recurrence_normalized_smul, ProbabilityTheory.exists_finset_moment_error_of_two_factor_recurrence}
+\lean{ProbabilityTheory.exists_finset_moment_error_of_two_factor_recurrence_normalized_smul}
 \leanok
 \talsource{The induction scheme of Propositions~1.10.4--1.10.5 and Theorem~1.10.1}
 Let $P$ be a property on a type $J$, and let $F_\theta(N,s),G_\theta(N,s)$
@@ -8491,6 +8491,8 @@ Then for every finite $s$ there is $K_s>0$, chosen before $\theta,N$, with
 \]
 This is an abstract induction theorem. The Gaussian reference identity and the SK
 specializations required for Propositions~1.10.4--1.10.5 are not asserted here.
+The hypotheses are only needed for the sets in a class that contains $D(s,p)$ whenever it contains $s$
+and $w(s,p)\ne0$, for instance the subsets of one given set.
 The same holds with $N+1$ replaced throughout by any normalization $\nu_\theta(N)>0$, with error
 $K_s/\nu_\theta(N)^{(|s|+1)/2}$; the Gaussian class reference below has the corresponding form with variance $c_\theta/\nu_\theta(N)$.
 \end{theorem}
@@ -8507,7 +8509,7 @@ $K_{s,p}+|w(s,p)|\,|B|K_{D(s,p)}+1$, before $\theta,N$.
 
 \begin{theorem}[Gaussian class-product reference for a two-factor recurrence]
 \label{thm:sg-tal:gaussian-class-reference}
-\lean{ProbabilityTheory.exists_gaussian_class_moment_error_smul, ProbabilityTheory.exists_gaussian_class_moment_error_of_abs_smul, ProbabilityTheory.exists_finset_gaussian_class_moment_error_normalized_smul, ProbabilityTheory.exists_finset_gaussian_class_moment_error, ProbabilityTheory.integral_pow_sqrt_mul_gaussianReal, ProbabilityTheory.exists_gaussian_moment_error_smul_of_recurrence}
+\lean{ProbabilityTheory.exists_gaussian_class_moment_error_smul, ProbabilityTheory.exists_gaussian_class_moment_error_of_abs_smul, ProbabilityTheory.exists_finset_gaussian_class_moment_error_normalized_smul, ProbabilityTheory.integral_pow_sqrt_mul_gaussianReal, ProbabilityTheory.exists_gaussian_moment_error_smul_of_recurrence}
 \leanok
 \talsource{The reference identity in the induction of Propositions~1.10.4--1.10.5}
 Let $P$ select factors of a type $J$, let $\mathrm{label}:J\to\iota$ be a class label with $\iota$ finite,
@@ -8520,7 +8522,7 @@ $K\ge0$, chosen before $\theta,N$, with
  \le\frac{K}{(N+1)^{(|s|+1)/2}},
 \]
 where $m$ is the number of selected factors of $s$ with the label of $p$. Then for every finite $s$
-there is $K_s>0$, chosen before $\theta,N$, with
+(the hypothesis is only used for the subsets of $s$) there is $K_s>0$, chosen before $\theta,N$, with
 \[
  \Big|F_\theta(N,s)-\prod_{k\in\iota}\mathbb E\big(\sqrt{c_\theta/(N+1)}\,g\big)^{m_k(s)}
  \cdot F_\theta\big(N,\{j\in s:\neg P(j)\}\big)\Big|\le\frac{K_s}{(N+1)^{(|s|+1)/2}},
@@ -8737,7 +8739,8 @@ Let $K$ be a finite set of factors, $M$ a finite set of term indices, and $T(l,s
 $T$-basis variable with flags $l,s\in\{0,1\}$ and live replica labels $x,y$ (pair if both flags
 are set, single if one, global if none). For coefficients $\gamma_{k,m}$ the exact identity
 $\nu(\prod_k\sum_m\gamma_{k,m}T_{k,m})=\sum_{f:K\to M}\prod_k\gamma_{k,f(k)}\,\nu(\prod_kT_{k,f(k)})$
-holds, and each monomial is within $C(N+1)^{-(|K|+1)/2}$ of its Gaussian reference
+holds, and $|\prod_k\sum_m\gamma_{k,m}T_{k,m}|\le\prod_k\sum_m|\gamma_{k,m}|(4+|q|)$ at every disorder and for
+all replicas. Each monomial is within $C(N+1)^{-(|K|+1)/2}$ of its Gaussian reference
 (Proposition~1.10.4), with $C$ chosen before $\beta,h,q,N$. Consequently,
 if the pair labels of different factors are pairwise distinct, all pair terms may be
 dropped at the cost of $O(k+1)$.
@@ -8864,7 +8867,7 @@ Theorem~\ref{thm:sg-tal:gaussian-class-reference} gives the Gaussian reference.
 
 \begin{theorem}[Exact integration of replicas not shared with the other factors]
 \label{thm:sg-tal:replica-integrate-out}
-\lean{MeasureTheory.integral_pi_integrate_out_coordinate, MeasureTheory.lintegral_pi_integrate_out_coordinate, MeasureTheory.integral_pi_overlap_pendant_inner, MeasureTheory.integral_pi_overlap_block_inner, MeasureTheory.integral_pi_prod_overlap_blocks_inner, MeasureTheory.integral_pi_prod_overlap_blocks, MeasureTheory.integral_pi_centered_replica_inner, MeasureTheory.integral_pi_blocks_untouched_inner, MeasureTheory.integral_pi_blocks_one_touched_inner, MeasureTheory.integral_pi_blocks_same_inner, MeasureTheory.integral_pi_blocks_two_touched_inner, MeasureTheory.integral_pi_overlap_blocks_inner, MeasureTheory.integral_pi_two_replica_orthogonality_inner, MeasureTheory.integral_pi_two_replica_overlap_moments_inner}
+\lean{MeasureTheory.integral_pi_integrate_out_coordinate, MeasureTheory.lintegral_pi_integrate_out_coordinate, MeasureTheory.integral_prod_overlap_update, MeasureTheory.integral_pi_mul_prod_overlap_eq, MeasureTheory.integral_pi_prod_overlap_blocks_inner, MeasureTheory.integral_pi_prod_overlap_blocks, MeasureTheory.integral_pi_centered_replica_inner, MeasureTheory.integral_pi_mul_centered_overlap_inner, MeasureTheory.integral_pi_overlap_mul_two_replica_inner, MeasureTheory.integral_pi_overlap_blocks_inner}
 \leanok
 \talsource{Section~1.10, the computation after Eq.~(1.328)}
 (Integrating out a coordinate.) Let $\rho=(\rho_r)_{r\in R}$ have independent coordinates, $\rho_r\sim\mu_r$
@@ -8874,16 +8877,23 @@ $\mathbb E\,\Phi(\rho,\rho_d)=\mathbb E\int\Phi(\rho,t)\,d\mu_d(t)$. The same ho
 
 (Overlaps.) Now let all $\mu_r=\mu$, let $H$ be a real Hilbert space, $v:\alpha\to H$ measurable and bounded
 $\mu$-a.e., $b=\int v\,d\mu$, $c,q\in\mathbb R$, $R_{xy}=c\,\langle v(\rho_x),v(\rho_y)\rangle$ and
-$T=c\|b\|^2-q$. Let $Z$ be integrable and $x\ne d$. If $Z$ does not depend on $\rho_d$ then
-$\mathbb E[Z(R_{xd}-q)]=\mathbb E[Z\,(c\langle v(\rho_x),b\rangle-q)]$; if $Z$ depends on neither $\rho_x$ nor
-$\rho_d$ then $\mathbb E[Z(R_{xd}-q)]=\mathbb E[Z]\,T$; a factor $Z\,c\langle w(\rho),v(\rho_d)-b\rangle$ with
-$Z$, $w$ independent of $\rho_d$ and $w$ bounded has mean zero; and for pairwise disjoint blocks $\{c_u,d_u\}$,
-$u\in W$, absent from $Z$,
-$\mathbb E[Z\prod_{u\in W}(R_{c_ud_u}-q)]=\mathbb E[Z]\,T^{|W|}$.
-The identities used for two further distinguished replicas (blocks untouched, one touched, equal to a block, or in
-two different blocks, and the orthogonality and second and third moments of
-$A_x=c\langle v(\rho_x)-b,b\rangle$, $P_{xy}=c\langle v(\rho_x)-b,v(\rho_y)-b\rangle$) hold in the same
-generality. They combine into one formula: for $x\ne y$ and disjoint blocks $\{c_u,d_u\}$, $u\in U$, $m=|U|$, with
+$T=c\|b\|^2-q$. Let $\{c_u,d_u\}$, $u\in W$, be pairwise disjoint blocks and let $z_r=v(\rho_r)$. If $Z$ is integrable and does
+not depend on the replicas in a set $S\subseteq R$, then these replicas can be replaced by their mean:
+\[
+ \mathbb E\Big[Z\prod_{u\in W}(c\langle z_{c_u},z_{d_u}\rangle-q)\Big]
+ =\mathbb E\Big[Z\prod_{u\in W}(c\langle z'_{c_u},z'_{d_u}\rangle-q)\Big],\qquad z'_r=b\ (r\in S),\quad z'_r=z_r\ (r\notin S).
+\]
+In particular, for blocks absent from $Z$, $\mathbb E[Z\prod_{u\in W}(R_{c_ud_u}-q)]=\mathbb E[Z]\,T^{|W|}$. A factor
+$Z\,c\langle w(\rho),v(\rho_d)-b\rangle$ with $Z$, $w$ independent of $\rho_d$ and $w$ bounded has mean zero.
+
+(Two distinguished replicas.) Let $x\ne y$, $A_x=c\langle v(\rho_x)-b,b\rangle$,
+$P_{xy}=c\langle v(\rho_x)-b,v(\rho_y)-b\rangle$. If $Z$ does not depend on $\rho_y$ then $\mathbb E[ZA_y]=0$ and
+$\mathbb E[ZP_{xy}]=0$. Hence for real $k,a_1,a_2,p,a_3$
+\[
+ \mathbb E\big[(R_{xy}-q)(k+a_1A_x+a_2A_y+pP_{xy}+a_3A_xA_y)\big]
+ =Tk+a_1\mathbb EA_x^2+a_2\mathbb EA_y^2+p\,\mathbb EP_{xy}^2+a_3\,\mathbb E[P_{xy}A_xA_y].
+\]
+These identities combine into one formula: for $x\ne y$ and disjoint blocks $\{c_u,d_u\}$, $u\in U$, $m=|U|$, with
 $t_z=1$ if $z$ lies in a block and $0$ otherwise, and $e=1$ if $\{x,y\}$ is a block and $0$ otherwise,
 \[
  \mathbb E\Big[(R_{xy}-q)\prod_{u\in U}(R_{c_ud_u}-q)\Big]=T^{m+1}+T^{m-1}\big(t_x\mathbb E A_x^2+t_y\mathbb E A_y^2
@@ -8896,8 +8906,12 @@ where a term with coefficient $0$ is left out. The case of a finite space $\alph
 The first statement is Fubini after splitting off the coordinate $d$: resampling $\rho_d$ does not change the law of
 $\rho$. For the overlaps, apply it with $\Phi(\rho,t)=Z(\rho)(c\langle v(\rho_x),v(t)\rangle-q)$, integrable because
 $Z$ is integrable and the overlap is bounded, and use $\int\langle a,v(t)\rangle\,d\mu(t)=\langle a,b\rangle$.
-The block formula applies the pendant identity twice and is a finite induction over $W$, the product of the other
-blocks being bounded.
+Since the blocks are disjoint, $\rho_r$ occurs in at most one factor of the product, which is affine in $v(\rho_r)$; so averaging over
+$\rho_r$ replaces $v(\rho_r)$ by $b$, and a finite induction over $S$ gives the replacement rule.
+For the last formula, replace all replicas other than $x$ and $y$ by their mean. The product over the blocks
+becomes one of the polynomials $k+a_1A_x+a_2A_y+pP_{xy}+a_3A_xA_y$, according to the positions of $x$ and $y$
+in the blocks, and $R_{xy}-q=T+A_x+A_y+P_{xy}$. The products without one of the two
+centred replicas have mean zero, which leaves the stated moments.
 \end{proof}
 
 \begin{theorem}[The moments $\mathbb E\,T_x^2T^j$, $\mathbb E\,T_{xy}^2T^j$ and $\mathbb E\,T_{xy}T_xT_yT^j$]
@@ -9021,7 +9035,7 @@ would give $E_0\ge -K/\sqrt{N+1}$ for all $N$.
 
 \begin{theorem}[Theorem 1.10.1, enumerated form]
 \label{thm:sg-tal:thm-1101}
-\lean{SpinGlasses.sk_T_mixed_gaussian_moment_uniform, SpinGlasses.sk_T_single_gaussian_moment_on}
+\lean{SpinGlasses.sk_T_mixed_gaussian_moment_uniform, ProbabilityTheory.abs_prod_integral_pow_scaled_le_prod}
 \leanok
 \uses{thm:sg-tal:prop-1104, thm:sg-tal:prop-1105, thm:sg-tal:global-gaussian}
 \talsource{Theorem~1.10.1, Eq.~(1.290)}
@@ -9160,85 +9174,65 @@ $\operatorname{Var}(V)\le\mathbb E(V-g)^2$.
 \end{proof}
 
 
-\begin{lemma}[Integrability of conditional Gibbs mixed moments]
-\label{lem:sg-tal:gibbs-moment-integrability}
-\lean{SpinGlasses.sk_T_multiindex_memLp}
-\leanok
-\uses{thm:sg-tal:live-T-expansion, lem:sg-tal:finite-tilted-calculus}
-\litsource{Integrability, implicit in Talagrand, Volume~I, (1.292)--(1.294); auxiliary for
-Theorem~\ref{thm:sg-tal:gibbs-moment-fluctuations}}
-For any system size $m=N+1$, parameters $\beta,h\in\mathbb R$, finite replica set $R$
-(which may be empty), and exponents $k_P:R\times R\to\mathbb N$, $k_S:R\to\mathbb N$,
-let
-\[
- H_g(\rho)=\prod_{p\in R\times R}T_p(g,\rho)^{k_P(p)}
-                  \prod_{r\in R}T_r(g,\rho)^{k_S(r)}.
-\]
-The spins and their Gibbs means are those of the SK Hamiltonian written above.
-For every finite measure $\xi$ on the coupling vectors and every
-$p\in[0,\infty]$, the function
-$g\mapsto\langle H_g\rangle$ belongs to $L^p(\xi)$.
-There is no Gaussian-law, high-temperature, fixed-point or ordered-pair assumption
-in this integrability assertion.
-\end{lemma}
-\begin{proof}
-\leanok
-Enumerate repeated factors by a finite sigma type and use the existing measurable,
-bounded live-replica product theorem with one summand per factor. Gibbs averaging
-preserves the uniform bound. Apply Lemma~\ref{lem:sg-tal:finite-tilted-calculus}. A single factor
-can use its own replica as its unused second label, so no nonempty-replica hypothesis
-is needed.
-\end{proof}
-
-\begin{theorem}[Disorder fluctuations of conditional Gibbs moments]
+\begin{theorem}[Conditional moments of products of finite linear combinations]
 \label{thm:sg-tal:gibbs-moment-fluctuations}
-\lean{SpinGlasses.sk_T_gibbs_moment_first_two_uniform,
-SpinGlasses.sk_T_gibbs_moment_variance_uniform,
-        ProbabilityTheory.abs_prod_integral_pow_scaled_le_prod}
+\lean{SpinGlasses.sk_T_normalized_gaussian_moment_uniform,
+SpinGlasses.sk_T_lincomb_normalized_gaussian_moment_uniform,
+SpinGlasses.sk_T_lincomb_gibbs_second_moment_uniform,
+SpinGlasses.sk_T_lincomb_gibbs_moments_uniform,
+MeasureTheory.integral_prod_pi}
 \leanok
-\uses{thm:sg-tal:multiindex-normalized, lem:sg-tal:gibbs-moment-integrability,
+\uses{thm:sg-tal:thm-1101, thm:sg-tal:live-T-expansion, lem:sg-tal:finite-tilted-calculus,
 lem:sg-tal:disjoint-block-variance-preparation}
-\talsource{Eqs.~(1.292)--(1.294)}
-Let $R$ be a nonempty finite ordered replica set, with pair and single exponents
-$k_P,k_S$, where $k_P(x,y)=0$ unless $x<y$. Put $k=\sum_p k_P(p)+\sum_r k_S(r)$.
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}),
-let $(\beta,h,q)\in\Theta$, and let $z$ be standard Gaussian.
-For $m=N+1$ set
+\talsource{Eqs.~(1.292)--(1.294), and the expansion of (1.292) used after Eq.~(1.295)}
+Let $R$ be a finite ordered replica set and let $K,M$ be finite sets.
+Fix coefficients $\gamma_{jm}\in\mathbb R$, flags $S_{jm}$ and labels $x_{jm},y_{jm}\in R$,
+with $x_{jm}<y_{jm}$ whenever $S_{jm}$ selects a pair factor. Put
 \[
- V_N(g)=m^{k/2}\left\langle\prod_pT_p^{k_P(p)}\prod_rT_r^{k_S(r)}\right\rangle_g,
- \qquad
- G_* = \prod_p\mathbb E(\sqrt a\,z)^{k_P(p)}
-             \prod_r\mathbb E(\sqrt b\,z)^{k_S(r)},
+ F_j=\sum_{m\in M}\gamma_{jm}
+ \begin{cases}T_{x_{jm},y_{jm}}&S_{jm}\text{ selects a pair},\\
+ T_{x_{jm}}&\text{otherwise}.
+ \end{cases}
 \]
-where $a,b$ are the size-independent pair/single variance coefficients in
-Lemma~\ref{lem:sg-tal:variance-identification}. Expectations below are over the
-Gaussian couplings. There are $K_1,K_2,K>0$, chosen before $\beta,h,q,N$, such that
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and
+$(\beta,h,q)\in\Theta$. Write $m_0=N+1$, and let $(U_{xy})_{x<y},(U_x)_x$ be independent centered
+Gaussians of variances $a,b$, the size-independent pair and single variances of
+Lemma~\ref{lem:sg-tal:variance-identification}.
+Replace the $T$-factors in $F_j$ by these $U$-factors to obtain $H_j$. Set
 \[
- |\mathbb E V_N-G_*|\le\frac{K_1}{\sqrt m},\qquad
- |\mathbb E V_N^2-G_*^2|\le\frac{K_2}{\sqrt m},
+ V_N=m_0^{|K|/2}\left\langle\prod_jF_j\right\rangle,\qquad
+ G_* =\mathbb E\prod_jH_j.
 \]
+There is $C>0$, chosen after the finite data and $\Theta$ but before $\beta,h,q,N$, such that $V_N\in L^2$ and
 \[
- \mathbb E(V_N-G_*)^2\le\frac K{\sqrt m},\qquad
- |\mathbb E V_N^2-(\mathbb E V_N)^2|\le\frac K{\sqrt m},\qquad
- \mathbb E(V_N-\mathbb E V_N)^2\le\frac K{\sqrt m}.
+ |\mathbb EV_N-G_*|\le\frac C{\sqrt{m_0}},\qquad |\mathbb EV_N^2-G_*^2|\le\frac C{\sqrt{m_0}},\qquad
+ \mathbb E(V_N-G_*)^2\le\frac C{\sqrt{m_0}},\qquad
+ \mathbb E(V_N-\mathbb EV_N)^2\le\frac C{\sqrt{m_0}}.
 \]
-These are disorder fluctuations of a conditional moment. The global $T$ factor
-is absent, as in (1.292). The centered-overlap polynomial consequences are proved
-in Theorem~\ref{thm:sg-tal:centered-overlap-polynomial}; no separate weak-convergence
-theorem is asserted.
+Repeated factors, signed coefficients and empty products or summand sets are allowed.
+For $|M|=1$ and coefficients $1$, with $k_P(p)$ factors $T_p$ and $k_S(r)$ factors $T_r$, this is the source's statement for
+$\prod_pT_p^{k_P(p)}\prod_rT_r^{k_S(r)}$; then
+$G_*=\prod_p\mathbb E(\sqrt a\,z)^{k_P(p)}\prod_r\mathbb E(\sqrt b\,z)^{k_S(r)}$ with $z$ standard Gaussian, because the mean of a
+product of functions of independent coordinates is the product over the coordinates.
+The global $T$ factor is absent, as in (1.292).
+These are disorder fluctuations of a conditional moment; no weak-convergence theorem is asserted here.
+The Gaussian reference is an explicit integral over independent coordinates indexed by $(R\times R)\sqcup R$;
+only the coordinates with $x<y$ are used for pair factors.
 \end{theorem}
 \begin{proof}
 \leanok
-Apply the normalized mixed-moment theorem once on $R$, and once on the disjoint sum
-$R\sqcup R$ with its lexicographic block order. Copy the exponents inside each block
-and give cross-block pairs exponent zero. The second Gaussian reference is the
-square of the first one. The independent-block integration lemma identifies the
-conditional Gibbs average on the doubled family with the square of the original
-average. The integrability lemma gives $V_N\in L^2$.
-The existing factorial Gaussian-moment bound (\texttt{ProbabilityTheory.abs\_prod\_integral\_pow\_scaled\_le\_prod}: if
-$|\int x^{n_k}d\mu_k|\le n_k!$ then $|\prod_k\int(\sigma_kx)^{n_k}d\mu_k|\le\prod_kn_k!\,\sigma_k^{n_k}$) and the uniform coefficient bounds give
-$|G_*|\le M$ independently of $\beta,h,q,N$. Apply the shared mean-square and variance
-error estimates with constant $K_2+2M K_1$. No new cavity induction is needed.
+For a product of single terms, the first estimate is Theorem~\ref{thm:sg-tal:thm-1101} without global factors: the
+product of the Gaussian moments of the classes is the mean of the product of the coordinates, and each of the $|K|$ factors contributes $m_0^{-1/2}$.
+In general expand both products of sums over the maps $K\to M$ and add the errors.
+
+Apply this first estimate also to the doubled family, indexed by $K\sqcup K$, on the replicas $R\sqcup R$ with
+the block order in which every element of the first copy precedes every element of the second. The two copies of the replicas are
+independent given the disorder, so the conditional moment of the doubled family is $V_N^2$, up to the common normalization. The Gaussian
+coordinates of the two copies are independent as well, so its reference is $G_*^2$. This is the second estimate.
+
+The factors $T$ are at most $4$ in absolute value, so $V_N\in L^2$ and $|V_0|\le B:=\prod_j\sum_m4|\gamma_{jm}|$. The first estimate at
+$N=0$ gives $|G_*|\le B+C_1$, uniformly in $\beta,h,q$. The last two estimates follow with the constant $C_2+2(B+C_1)C_1$ from
+Lemma~\ref{lem:sg-tal:disjoint-block-variance-preparation}. No new cavity induction is needed.
 \end{proof}
 
 \begin{lemma}[Centering by the Gibbs mean overlap]
@@ -9269,72 +9263,6 @@ separately in Theorem~\ref{thm:sg-tal:gibbs-moment-fluctuations}.
 The two distinct reference replicas are independent, so their mean overlap is
 $c\|b\|^2$. Subtract that quantity in the expansion of
 $\langle v(\rho^x),v(\rho^y)\rangle$ about $b$.
-\end{proof}
-
-\begin{lemma}[A square-integral bound for a finite sum]
-\label{lem:sg-tal:finite-sum-square}
-\lean{ProbabilityTheory.integral_sq_fintype_sum_le}
-\leanok
-\litsource{Elementary (Cauchy--Schwarz inequality); used in Talagrand, Volume~I, after (1.295), where $W$ is
-expanded as a sum of terms (1.292)}
-For any measure $\mu$, finite index set $I$, and $X_i\in L^2(\mu)$,
-\[
- \int\left(\sum_{i\in I}X_i\right)^2d\mu
- \le |I|\sum_{i\in I}\int X_i^2d\mu.
-\]
-No independence, positivity or probability normalization is required.
-\end{lemma}
-\begin{proof}
-\leanok
-Apply finite Cauchy--Schwarz with one coefficient vector equal to $1$, then integrate.
-Square integrability justifies linearity and monotonicity of the integrals.
-\end{proof}
-
-\begin{theorem}[Conditional moments of products of finite linear combinations]
-\label{thm:sg-tal:gibbs-polynomial-moments}
-\lean{SpinGlasses.sk_T_enumerated_gibbs_moments_uniform,
-SpinGlasses.sk_T_lincomb_gibbs_moments_uniform}
-\leanok
-\uses{thm:sg-tal:gibbs-moment-fluctuations, lem:sg-tal:finite-sum-square}
-\talsource{the expansion of (1.292) used after Eq.~(1.295)}
-Let $R$ be a nonempty finite ordered replica set and let $K,M$ be finite sets.
-Fix coefficients $\gamma_{jm}\in\mathbb R$, flags $S_{jm}$ and labels $x_{jm},y_{jm}\in R$,
-with $x_{jm}<y_{jm}$ whenever $S_{jm}$ selects a pair factor. Put
-\[
- F_j=\sum_{m\in M}\gamma_{jm}
- \begin{cases}T_{x_{jm},y_{jm}}&S_{jm}\text{ selects a pair},\\
- T_{x_{jm}}&\text{otherwise}.
- \end{cases}
-\]
-Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}) and
-$(\beta,h,q)\in\Theta$. Write $m_0=N+1$, and let $(U_{xy})_{x<y},(U_x)_x$ be independent centered
-Gaussians of variances $a,b$ from Lemma~\ref{lem:sg-tal:variance-identification}.
-Replace the $T$-factors in $F_j$ by these $U$-factors to obtain $H_j$. Set
-\[
- V_N=m_0^{|K|/2}\left\langle\prod_jF_j\right\rangle,\qquad
- G_* =\mathbb E\prod_jH_j.
-\]
-There is $C>0$, chosen after the finite data and $\Theta$ but before $\beta,h,q,N$, with
-\[
- V_N\in L^2,\qquad |\mathbb EV_N-G_*|\le C/\sqrt{m_0},\qquad
- \mathbb E(V_N-G_*)^2\le C/\sqrt{m_0}.
-\]
-Repeated labels, signed coefficients and empty products or summand sets are allowed.
-The enumerated-monomial interface is also exported. The Gaussian reference is an
-explicit integral over independent coordinates indexed by $(R\times R)\sqcup R$;
-only the coordinates with $x<y$ are used for pair factors.
-\end{theorem}
-\begin{proof}
-\leanok
-Group repeated factors by their pair or single label, using the finite fiberwise product
-identity. The preceding monomial theorem and product-Gaussian integration give the
-error estimate for every assignment $f:K\to M$.
-Expand each product of sums using the same finite algebra identity on the Gibbs and
-Gaussian sides. Integrability of Gaussian monomials follows by regrouping repeated
-coordinates into powers and applying product integrability. Sum the first-moment
-errors by the triangle inequality; apply Lemma~\ref{lem:sg-tal:finite-sum-square} to
-the weighted mean-square errors. The constants may depend on the fixed coefficients;
-there is no bound uniform over unbounded or size-dependent coefficients.
 \end{proof}
 
 \begin{theorem}[The centered Gaussian overlap reference and its covariance]
@@ -9376,7 +9304,7 @@ prove nonnegativity of the SK coefficients, so no new variance-sign argument is 
 \label{thm:sg-tal:centered-overlap-polynomial}
 \lean{SpinGlasses.sk_centered_overlap_gibbs_moments_uniform}
 \leanok
-\uses{lem:sg-tal:gibbs-centered-overlap, thm:sg-tal:gibbs-polynomial-moments,
+\uses{lem:sg-tal:gibbs-centered-overlap, thm:sg-tal:gibbs-moment-fluctuations,
 thm:sg-tal:centered-overlap-gaussian}
 \talsource{the two displayed estimates for $W$ after Eq.~(1.295)}
 Let $R$ be a finite ordered replica set with distinct reference labels $r,s$, and let
@@ -9451,11 +9379,8 @@ $\mathbb E(V_N-G_*)^2$ by $K/\sqrt m$, where $G_*$ is deterministic.
 This is a strengthening obtained from the same first two moment estimates,
 using the generic probability-space inequality
 $\mathbb E(V-g)^2\le e_2+2|g|e_1$; it is not an additional cavity estimate.
-The auxiliary $L^p$ theorem is stronger in scope than the application: it works for
-any finite coupling measure, including empty replica types, without a fixed point
-or temperature restriction. It does not assert the Gaussian approximation under
-such a general coupling law. The conditional moment contains no global $T$ factor,
-as in (1.292).
+The conditional moment contains no global $T$ factor, as in (1.292). The factors may be linear combinations of
+pair and single terms, which contains the powers in (1.292) as a special case.
 \item \emph{Exact centering and the source consequence.}
 Equation~(1.295) is proved for any finite probability space, vector observable and
 real scale, with any two distinct reference replicas $r,s$, rather than only for
@@ -10515,7 +10440,7 @@ so these terms are $O((N+2)^{-(s+1)/2})$. The uniform $(s+1)$-st derivative esti
 \end{proof}
 
 \begin{lemma}[Indexed blocks and ordered pair partitions]\label{lem:sg-tal:hanen-pairing-bridge}
-\lean{Finpartition.Pairing.equivOrderedBlocks, Finpartition.Pairing.equivOrderedBlocks_apply, Finpartition.existsUnique_pairing_ordering, Finpartition.existsUnique_pairing_ordering_of_equiv}
+\lean{Finpartition.image_equiv_parts, Finpartition.exists_equiv_parts_of_pairwise_disjoint, Finpartition.Pairing.equivOrderedBlocks, Finpartition.Pairing.equivOrderedBlocks_apply, Finpartition.existsUnique_pairing_ordering, Finpartition.existsUnique_pairing_ordering_of_equiv}
 \leanok
 \talsource{Theorem~1.11.9, the pair partitions in Eqs.~(1.337)--(1.340)}
 Let $s$ be a finite subset of a type with decidable equality, and let $I$ be any

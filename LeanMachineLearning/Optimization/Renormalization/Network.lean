@@ -72,22 +72,15 @@ def activate [Fintype ι] (σ : ℝ → ℝ) (L : DenseLayer ι κ) (x : ι → 
 @[simp] theorem activate_apply [Fintype ι] (σ : ℝ → ℝ) (L : DenseLayer ι κ)
     (x : ι → ℝ) (j : κ) : L.activate σ x j = σ (L.preactivation x j) := rfl
 
-/-- Joint affine evaluation in product-form parameters and inputs. -/
-def preactivationFromParams [Fintype ι] (p : LayerParams ι κ × (ι → ℝ)) : κ → ℝ :=
-  (ofParams p.1).preactivation p.2
-
-/-- The defining formula of `preactivationFromParams`, for rewriting. -/
-theorem preactivationFromParams_def [Fintype ι] (p : LayerParams ι κ × (ι → ℝ)) :
-    preactivationFromParams p =
-      (ofParams p.1).preactivation p.2 := rfl
-
+/-- The affine preactivation is jointly continuous in the parameters and the input. -/
 theorem continuous_preactivation [Fintype ι] :
-    Continuous (preactivationFromParams : LayerParams ι κ × (ι → ℝ) → κ → ℝ) := by
-  simp only [funext preactivationFromParams_def, funext (preactivation_def _), ofParams_def]
+    Continuous fun p : LayerParams ι κ × (ι → ℝ) => (ofParams p.1).preactivation p.2 := by
+  simp only [preactivation_def, ofParams_def]
   fun_prop
 
+/-- The affine preactivation is jointly measurable in the parameters and the input. -/
 theorem measurable_preactivation [Fintype ι] [Finite κ] :
-    Measurable (preactivationFromParams : LayerParams ι κ × (ι → ℝ) → κ → ℝ) :=
+    Measurable fun p : LayerParams ι κ × (ι → ℝ) => (ofParams p.1).preactivation p.2 :=
   let _ := Fintype.ofFinite κ
   continuous_preactivation.measurable
 
@@ -264,6 +257,31 @@ def widths {σ : ℝ → ℝ} {m n : ℕ} : MLP σ m n → List ℕ
   induction N with
   | output L => simp [widths, depth]
   | hidden L N ih => simp [widths, depth, ih, Nat.add_comm]
+
+/-- The widths `m₁, …, m_L` of the hidden layers, from the input to the output. -/
+def hiddenWidths {σ : ℝ → ℝ} {m n : ℕ} : MLP σ m n → List ℕ
+  | .output _ => []
+  | .hidden (k := k) _ N => k :: N.hiddenWidths
+
+@[simp] theorem hiddenWidths_output {σ : ℝ → ℝ} {m n : ℕ} (L : DenseLayer (Fin m) (Fin n)) :
+    (MLP.output L : MLP σ m n).hiddenWidths = [] := rfl
+
+@[simp] theorem hiddenWidths_hidden {σ : ℝ → ℝ} {m n k : ℕ} (L : DenseLayer (Fin m) (Fin k))
+    (N : MLP σ k n) : (MLP.hidden L N).hiddenWidths = k :: N.hiddenWidths := rfl
+
+/-- The widths of a network are the input width, the hidden widths and the output width. -/
+theorem widths_eq_cons_hiddenWidths_append {σ : ℝ → ℝ} {m n : ℕ} (N : MLP σ m n) :
+    N.widths = m :: (N.hiddenWidths ++ [n]) := by
+  induction N with
+  | output L => rfl
+  | hidden L N ih => simp [widths, ih]
+
+/-- The depth of a network counts the hidden layers and the affine output layer. -/
+theorem depth_eq_length_hiddenWidths_add_one {σ : ℝ → ℝ} {m n : ℕ} (N : MLP σ m n) :
+    N.depth = N.hiddenWidths.length + 1 := by
+  induction N with
+  | output L => rfl
+  | hidden L N ih => simp [depth, ih]
 
 /-- The source's convention that depth is one less than the number of listed widths. -/
 theorem depth_eq_widths_length_sub_one {σ : ℝ → ℝ} {m n : ℕ} (N : MLP σ m n) :

@@ -13,6 +13,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import TauCeti.Probability.Distributions.Gaussian.MixedMoments
+public import TauCeti.Probability.Distributions.Gaussian.MomentRecursion
 public import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -68,48 +69,12 @@ namespace IsGaussian
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Gaussian integration by parts for a product of centered continuous linear observables:
-`∫ (L₀ - 𝔼 L₀) ∏ (Lᵢ - 𝔼 Lᵢ) = ∑ⱼ cov(L₀, Lⱼ) ∫ ∏_{i ≠ j} (Lᵢ - 𝔼 Lᵢ)`.
-
-The centered observables form a Gaussian vector, so this is
-`ProbabilityTheory.integral_mul_prod_eq_sum_integral_prod_erase`.  Tau Ceti has the same statement
-for real and complex observables as
-`ProbabilityTheory.IsGaussian.integral_sub_clm_mul_prod_sub_clm`. -/
-theorem integral_mul_prod_centered_dual_eq_sum (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
-    (L₀ : StrongDual ℝ E) (s : Finset ι) (L : ι → StrongDual ℝ E) :
-    ∫ x, (L₀ x - μ[L₀]) * ∏ i ∈ s, (L i x - μ[L i]) ∂μ =
-      ∑ j ∈ s, cov[L₀, L j; μ] * ∫ x, ∏ i ∈ s.erase j, (L i x - μ[L i]) ∂μ := by
-  let Λ : E →L[ℝ] (Unit ⊕ s → ℝ) :=
-    ContinuousLinearMap.pi (Sum.elim (fun _ ↦ L₀) fun i : s ↦ L i)
-  have hG : HasGaussianLaw (fun x t ↦ Sum.elim (fun (_ : Unit) x ↦ L₀ x - μ[L₀])
-      (fun (i : s) x ↦ L i x - μ[L i]) t x) μ := by
-    have hvec : (fun x t ↦ Sum.elim (fun (_ : Unit) x ↦ L₀ x - μ[L₀])
-        (fun (i : s) x ↦ L i x - μ[L i]) t x) = (· - fun t ↦ ∫ y, Λ y t ∂μ) ∘ Λ := by
-      ext x (t | t) <;> simp [Λ]
-    have hgauss : IsGaussian (μ.map ((· - fun t ↦ ∫ y, Λ y t ∂μ) ∘ Λ)) := by
-      rw [← Measure.map_map (by fun_prop) Λ.measurable]
-      infer_instance
-    rw [hvec]
-    exact hgauss.hasGaussianLaw (by fun_prop)
-  have hint (A : StrongDual ℝ E) : ∫ x, (A x - μ[A]) ∂μ = 0 := by
-    simpa only [average_eq_integral] using integral_sub_average μ A
-  have herase (j : s) (x : E) : ∏ i ∈ Finset.univ.erase j, (L i x - μ[L i]) =
-      ∏ i ∈ s.erase j, (L i x - μ[L i]) := by
-    refine (Finset.prod_map (Finset.univ.erase j) (Function.Embedding.subtype (· ∈ s))
-      fun i ↦ L i x - μ[L i]).symm.trans (Finset.prod_congr ?_ fun _ _ ↦ rfl)
-    ext i
-    simp [and_comm]
-  have h := integral_mul_prod_eq_sum_integral_prod_erase hG (hint L₀)
-  simp only [herase, fun x ↦ Finset.prod_coe_sort s fun i ↦ L i x - μ[L i]] at h
-  exact h.trans (Finset.sum_coe_sort s fun j ↦ cov[L₀, L j; μ] *
-    ∫ x, ∏ i ∈ s.erase j, (L i x - μ[L i]) ∂μ)
-
 /-- Coordinate-free Wick theorem on a finite set of positions: the block moments of centered
 continuous linear observables of a Gaussian measure are the Wick sums of their covariances.
 
 Informal proof: induction on the set.  Remove one position `a`.  The Gaussian integration by parts
-formula `integral_mul_prod_centered_dual_eq_sum` pairs `a` with each remaining position `b`, and
-`wick_erase` is the same recurrence for the Wick sum. -/
+formula `ProbabilityTheory.IsGaussian.integral_sub_clm_mul_prod_sub_clm` of Tau Ceti pairs `a` with
+each remaining position `b`, and `wick_erase` is the same recurrence for the Wick sum. -/
 theorem blockMoment_centered_dual_eq_wick (μ : Measure E) [ProbabilityTheory.IsGaussian μ]
     (L : ι → StrongDual ℝ E) :
     blockMoment μ (fun i x ↦ L i x - μ[L i]) = wick fun i j ↦ cov[L i, L j; μ] := by
@@ -120,7 +85,7 @@ theorem blockMoment_centered_dual_eq_wick (μ : Measure E) [ProbabilityTheory.Is
     · rw [blockMoment_empty, wick_empty]
     · rw [wick_erase _ (fun i j ↦ covariance_comm _ _) s ha, blockMoment_def]
       simp only [← Finset.mul_prod_erase s _ ha]
-      rw [integral_mul_prod_centered_dual_eq_sum μ (L a) (s.erase a) L]
+      rw [ProbabilityTheory.IsGaussian.integral_sub_clm_mul_prod_sub_clm μ (s.erase a) (L a) L]
       refine Finset.sum_congr rfl fun b hb ↦ ?_
       rw [← ih _ ((Finset.erase_ssubset hb).trans (Finset.erase_ssubset ha))]
       rfl
@@ -515,18 +480,6 @@ theorem integral_prod_multivariateGaussian_centered_eq_wick
   simp_rw [IsGaussian.integral_dual, integral_id_multivariateGaussian] at h
   simpa only [EuclideanSpace.coe_proj, covariance_eval_multivariateGaussian hS] using h
 
-/-- Gaussian integration by parts for coordinates of a centered multivariate Gaussian:
-`𝔼[zᵢ ∏_{r ∈ s} z_{a r}] = ∑_{r ∈ s} K i (a r) 𝔼[∏_{t ∈ s, t ≠ r} z_{a t}]`. -/
-theorem integral_coord_mul_prod_multivariateGaussian {ι α : Type*} [Fintype ι] [DecidableEq ι]
-    [DecidableEq α] {K : Matrix ι ι ℝ} (hK : K.PosSemidef) (i : ι) (s : Finset α) (a : α → ι) :
-    ∫ z, z i * ∏ r ∈ s, z (a r) ∂multivariateGaussian 0 K =
-      ∑ r ∈ s, K i (a r) * ∫ z, ∏ t ∈ s.erase r, z (a t) ∂multivariateGaussian 0 K := by
-  have h := IsGaussian.integral_mul_prod_centered_dual_eq_sum (multivariateGaussian 0 K)
-    (EuclideanSpace.proj i : StrongDual ℝ (EuclideanSpace ℝ ι)) s
-    fun r ↦ (EuclideanSpace.proj (a r) : StrongDual ℝ (EuclideanSpace ℝ ι))
-  simp_rw [IsGaussian.integral_dual, integral_id_multivariateGaussian, map_zero, sub_zero] at h
-  simpa only [EuclideanSpace.coe_proj, covariance_eval_multivariateGaussian hK] using h
-
 /-- `M[K, S, T, a, q]` is the moment of the coordinates `a s`, for `s ∈ S`, and `q r`, for `r ∈ T`,
 under the centered Gaussian law with covariance `K`. -/
 local notation "M[" K ", " S ", " T ", " a ", " q "]" =>
@@ -547,7 +500,8 @@ theorem sum_mul_integral_insert_multivariateGaussian {ι α κ : Type*} [Fintype
   have hstep (q : κ → ι) : M[K, insert s₀ S, T, a, q] =
       ∑ s ∈ S, K (a s₀) (a s) * M[K, S.erase s, T, a, q] +
         ∑ r ∈ T, K (a s₀) (q r) * M[K, S, T.erase r, a, q] := by
-    have h := integral_coord_mul_prod_multivariateGaussian hK (a s₀) (S.disjSum T) (Sum.elim a q)
+    have h := TauCeti.Probability.integral_eval_mul_prod_multivariateGaussian hK (S.disjSum T)
+      (Sum.elim a q) (a s₀)
     have hl (s) : (S.disjSum T).erase (Sum.inl s) = (S.erase s).disjSum T := by ext (x | x) <;> simp
     have hr (r) : (S.disjSum T).erase (Sum.inr r) = S.disjSum (T.erase r) := by ext (x | x) <;> simp
     simpa only [Finset.prod_insert hs₀, mul_assoc, Finset.sum_disjSum, Finset.prod_disjSum, hl, hr,

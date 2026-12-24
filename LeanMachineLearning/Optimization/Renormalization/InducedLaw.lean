@@ -55,30 +55,27 @@ namespace ParamModel
 variable {Θ : Type uΘ} {X : Type uX} {Y : Type uY}
   [MeasurableSpace Θ] [MeasurableSpace X] [MeasurableSpace Y]
 
-/-- Evaluate one parameter value on every entry of a dataset. -/
-def evalBatch (F : ParamModel Θ X Y) (D : A → X) (θ : Θ) : A → Y :=
-  fun a => F.eval θ (D a)
-
 theorem measurable_eval_fixed (F : ParamModel Θ X Y) (x : X) :
     Measurable fun θ => F.eval θ x := by
   exact F.measurable_eval.comp (measurable_id.prodMk measurable_const)
 
+/-- The outputs on a dataset are measurable in the parameters. -/
 theorem measurable_evalBatch (F : ParamModel Θ X Y) (D : A → X) :
-    Measurable (F.evalBatch D) := by
+    Measurable fun θ a => F.eval θ (D a) := by
   exact Measurable.of_eval fun a => F.measurable_eval_fixed (D a)
 
 /-- Distribution of the finite-dataset outputs induced by a parameter law. -/
 def outputLaw (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) : Measure (A → Y) :=
-  μ.map (F.evalBatch D)
+  μ.map fun θ a => F.eval θ (D a)
 
 /-- The defining formula of `outputLaw`, for rewriting. -/
 theorem outputLaw_def (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) :
     outputLaw F D μ =
-      μ.map (F.evalBatch D) := rfl
+      μ.map fun θ a => F.eval θ (D a) := rfl
 
 /-- A measurable pushforward of a probability measure is a probability measure.
 
-Informal proof: evaluate `μ.map (F.evalBatch D)` on the whole space; measurability of the batched
+Informal proof: evaluate the pushforward on the whole space; measurability of the batched
 evaluator turns the preimage of `univ` into `univ`, whose mass is one. See
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/Measure/Map.html>. -/
 instance instIsProbabilityMeasureOutputLaw (F : ParamModel Θ X Y) (D : A → X)
@@ -95,15 +92,15 @@ See <https://leanprover-community.github.io/mathlib4_docs/Mathlib/MeasureTheory/
 theorem integral_outputLaw [NormedAddCommGroup E] [NormedSpace ℝ E]
     (F : ParamModel Θ X Y) (D : A → X) (μ : Measure Θ) (G : (A → Y) → E)
     (hG : AEStronglyMeasurable G (F.outputLaw D μ)) :
-    ∫ y, G y ∂F.outputLaw D μ = ∫ θ, G (F.evalBatch D θ) ∂μ := by
+    ∫ y, G y ∂F.outputLaw D μ = ∫ θ, G (fun a => F.eval θ (D a)) ∂μ := by
   simp only [outputLaw_def] at hG ⊢
   exact integral_map (F.measurable_evalBatch D).aemeasurable hG
 
 /-- For fixed parameters the outputs on a dataset are measurable in the dataset.  So
-`Kernel.deterministic (fun D => F.evalBatch D θ) (F.measurable_evalBatch_dataset θ)` is the
+`Kernel.deterministic (fun D a => F.eval θ (D a)) (F.measurable_evalBatch_dataset θ)` is the
 conditional law of the outputs given the dataset. -/
 theorem measurable_evalBatch_dataset (F : ParamModel Θ X Y) (θ : Θ) :
-    Measurable fun D : A → X => F.evalBatch D θ :=
+    Measurable fun (D : A → X) a => F.eval θ (D a) :=
   Measurable.of_eval fun a =>
     F.measurable_eval.comp (measurable_const.prodMk (measurable_pi_apply a))
 
@@ -111,7 +108,8 @@ theorem measurable_evalBatch_dataset (F : ParamModel Θ X Y) (θ : Θ) :
 gives the output law. -/
 theorem deterministic_evalBatch_comp_eq_outputLaw (F : ParamModel Θ X Y) (D : A → X)
     (μ : Measure Θ) :
-    Kernel.deterministic (F.evalBatch D) (F.measurable_evalBatch D) ∘ₘ μ = F.outputLaw D μ :=
+    Kernel.deterministic (fun θ a => F.eval θ (D a)) (F.measurable_evalBatch D) ∘ₘ μ =
+      F.outputLaw D μ :=
   Measure.deterministic_comp_eq_map (F.measurable_evalBatch D)
 
 end ParamModel
@@ -291,10 +289,6 @@ theorem layerCovariance_posSemidef [Fintype ι]
     (Matrix.PosSemidef.smul hG
       (show 0 ≤ (scaledWeightVariance p ι : ℝ) from (scaledWeightVariance p ι : ℝ≥0).val_nonneg))
 
-/-- Convert one neuron's raw sample vector to Mathlib's Euclidean representation. -/
-def batchToEuclidean (z : A → κ → ℝ) (j : κ) : EuclideanSpace ℝ A :=
-  (EuclideanSpace.equiv A ℝ).symm fun a => z a j
-
 /-- The quadratic form of the layer covariance is a sum of squares. -/
 private lemma dotProduct_layerCovariance_mulVec [Fintype ι] [Fintype A] (p : InitHyperparams)
     (s : A → ι → ℝ) (t : A → ℝ) :
@@ -348,15 +342,15 @@ private theorem map_row_preactivation [Fintype ι] [Fintype A] [DecidableEq A]
     (p : InitHyperparams) (s : A → ι → ℝ) :
     ((Measure.pi (fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι))).prod
         (gaussianReal 0 p.biasVariance)).map
-      (fun q : (ι → ℝ) × ℝ => (EuclideanSpace.equiv A ℝ).symm (fun a => q.2 + ∑ i, q.1 i * s a i)) =
+      (fun q : (ι → ℝ) × ℝ => WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i) =
       multivariateGaussian 0 (layerCovariance p s) := by
   have hmeas : Measurable fun q : (ι → ℝ) × ℝ =>
-      (EuclideanSpace.equiv A ℝ).symm (fun a => q.2 + ∑ i, q.1 i * s a i) := by fun_prop
+      WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i := by fun_prop
   refine Measure.ext_of_charFun (funext fun t => ?_)
   have hinner (q : (ι → ℝ) × ℝ) :
-      inner ℝ ((EuclideanSpace.equiv A ℝ).symm (fun a => q.2 + ∑ i, q.1 i * s a i)) t =
+      inner ℝ (WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i) t =
         q.2 * ∑ a, t a + ∑ i, q.1 i * ∑ a, t a * s a i := by
-    simp only [PiLp.inner_apply, PiLp.continuousLinearEquiv_symm_apply, RCLike.inner_apply,
+    simp only [PiLp.inner_apply, RCLike.inner_apply,
       conj_trivial, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
     rw [Finset.sum_comm (s := (Finset.univ : Finset ι))]
     congr 1
@@ -380,14 +374,13 @@ product of the per-neuron row laws; `map_row_preactivation` identifies each row 
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Distributions/Gaussian/Multivariate.html>. -/
 theorem map_evalBatch_layerGaussianInit [Fintype ι] [Fintype κ] [Fintype A] [DecidableEq A]
     (p : InitHyperparams) (s : A → ι → ℝ) :
-    Measure.map (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q s) j)
-        (layerGaussianInit p ι κ) =
+    (layerGaussianInit p ι κ).map (fun q j => WithLp.toLp 2 fun a => batchPreactivation q s a j) =
       Measure.pi (fun _ : κ => multivariateGaussian 0 (layerCovariance p s)) := by
   let rowLaw : Measure ((ι → ℝ) × ℝ) :=
     (Measure.pi fun _ : ι => gaussianReal 0 (scaledWeightVariance p ι)).prod
       (gaussianReal 0 p.biasVariance)
   let T : (ι → ℝ) × ℝ → EuclideanSpace ℝ A := fun q =>
-    (EuclideanSpace.equiv A ℝ).symm (fun a => q.2 + ∑ i, q.1 i * s a i)
+    WithLp.toLp 2 fun a => q.2 + ∑ i, q.1 i * s a i
   let e : (κ → ι → ℝ) × (κ → ℝ) ≃ᵐ (κ → (ι → ℝ) × ℝ) :=
     (MeasurableEquiv.arrowProdEquivProdArrow (ι → ℝ) ℝ κ).symm
   have hT : Measurable T := by fun_prop
@@ -397,11 +390,11 @@ theorem map_evalBatch_layerGaussianInit [Fintype ι] [Fintype κ] [Fintype A] [D
       (fun _ => gaussianReal 0 p.biasVariance)).symm.map_eq
   have hrow : rowLaw.map T = multivariateGaussian 0 (layerCovariance p s) :=
     map_row_preactivation p s
-  have hF : (fun q : LayerParams ι κ => fun j => batchToEuclidean (batchPreactivation q s) j) =
+  have hF : (fun (q : LayerParams ι κ) j => WithLp.toLp 2 fun a => batchPreactivation q s a j) =
       (fun r : κ → (ι → ℝ) × ℝ => fun j => T (r j)) ∘ e := by
     funext q j
-    change batchToEuclidean (batchPreactivation q s) j = T (q.1 j, q.2 j)
-    simp [T, batchToEuclidean, batchPreactivation, DenseLayer.ofParams]
+    change (WithLp.toLp 2 fun a => batchPreactivation q s a j) = T (q.1 j, q.2 j)
+    simp [T, batchPreactivation, DenseLayer.ofParams]
   have hTpi : Measurable fun (r : κ → (ι → ℝ) × ℝ) j => T (r j) :=
     Measurable.of_eval fun j => hT.comp (measurable_pi_apply j)
   have : IsProbabilityMeasure (rowLaw.map T) := by rw [hrow]; infer_instance
@@ -423,30 +416,7 @@ theorem randomLayerKernel_apply [Fintype ι] [Fintype κ] (p : InitHyperparams)
         (layerGaussianInit p ι κ) :=
   Kernel.map_id_prod_const_apply _ _ (measurable_batchPreactivation.comp measurable_swap) s
 
-/-- A shape-safe list of independently initialized layer laws. -/
-inductive MLPEnsemble (σ : ℝ → ℝ) : ℕ → ℕ → Type where
-  | output {m n : ℕ} : InitHyperparams → MLPEnsemble σ m n
-  | hidden {m n k : ℕ} : InitHyperparams → MLPEnsemble σ k n → MLPEnsemble σ m n
-
-namespace MLPEnsemble
-
-/-- The fixed parameterized shape underlying an ensemble architecture. -/
-def shape {σ : ℝ → ℝ} {m n : ℕ} : MLPEnsemble σ m n → MLPShape m n
-  | .output _ => .output
-  | .hidden _ N => .hidden N.shape
-
-/-- The layerwise initialization hyperparameters, viewed as data for `shape.gaussianInit`. -/
-def hyperparams {σ : ℝ → ℝ} {m n : ℕ} : (N : MLPEnsemble σ m n) → N.shape.Hyperparams
-  | .output p => p
-  | .hidden p N => (p, N.hyperparams)
-
-/-- Depth of an ensemble architecture. -/
-def depth {σ : ℝ → ℝ} {m n : ℕ} (N : MLPEnsemble σ m n) : ℕ :=
-  N.shape.depth
-
-/-- Input width followed by all layer widths of an ensemble architecture. -/
-def widths {σ : ℝ → ℝ} {m n : ℕ} (N : MLPEnsemble σ m n) : List ℕ :=
-  N.shape.widths
+namespace MLPShape
 
 /-- Kernel semantics of an independently initialized MLP on a shared finite batch.
 
@@ -455,68 +425,62 @@ random affine kernel, the deterministic coordinatewise activation kernel, and th
 constructed tail.  Kernel composition integrates over the fresh parameter law at each layer,
 which is exactly independent initialization.  See
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Kernel/Composition/Comp.html>. -/
-def outputKernel {σ : ℝ → ℝ} (hσ : Measurable σ) {m n : ℕ} (N : MLPEnsemble σ m n)
-    (A : Type uA) : Kernel (A → Fin m → ℝ) (A → Fin n → ℝ) :=
-  match N with
-  | .output p => randomLayerKernel p
-  | .hidden p N =>
-      N.outputKernel hσ A ∘ₖ Kernel.deterministic _ (measurable_comp_batch hσ) ∘ₖ
-        randomLayerKernel p
+def outputKernel {σ : ℝ → ℝ} (hσ : Measurable σ) (A : Type uA) {m n : ℕ} :
+    (S : MLPShape m n) → S.Hyperparams → Kernel (A → Fin m → ℝ) (A → Fin n → ℝ)
+  | .output, p => randomLayerKernel p
+  | .hidden tail, p =>
+      tail.outputKernel hσ A p.2 ∘ₖ Kernel.deterministic _ (measurable_comp_batch hσ) ∘ₖ
+        randomLayerKernel p.1
 
-@[simp] theorem outputKernel_output {σ : ℝ → ℝ} (hσ : Measurable σ) {m n : ℕ}
-    (p : InitHyperparams) (A : Type uA) :
-    (MLPEnsemble.output p : MLPEnsemble σ m n).outputKernel hσ A = randomLayerKernel p := rfl
+@[simp] theorem outputKernel_output {σ : ℝ → ℝ} (hσ : Measurable σ) (A : Type uA) {m n : ℕ}
+    (p : InitHyperparams) :
+    (MLPShape.output : MLPShape m n).outputKernel hσ A p = randomLayerKernel p := rfl
 
-@[simp] theorem outputKernel_hidden {σ : ℝ → ℝ} (hσ : Measurable σ) {m n k : ℕ}
-    (p : InitHyperparams) (N : MLPEnsemble σ k n) (A : Type uA) :
-    (@MLPEnsemble.hidden σ m n k p N).outputKernel hσ A =
-      N.outputKernel hσ A ∘ₖ Kernel.deterministic _ (measurable_comp_batch hσ) ∘ₖ
+@[simp] theorem outputKernel_hidden {σ : ℝ → ℝ} (hσ : Measurable σ) (A : Type uA) {m n k : ℕ}
+    (p : InitHyperparams) (tail : MLPShape k n) (p' : tail.Hyperparams) :
+    (MLPShape.hidden (m := m) tail).outputKernel hσ A (p, p') =
+      tail.outputKernel hσ A p' ∘ₖ Kernel.deterministic _ (measurable_comp_batch hσ) ∘ₖ
         (randomLayerKernel (A := A) (ι := Fin m) (κ := Fin k) p) := rfl
 
 /-- Recursive integration of fresh layer parameters agrees with one global pushforward of the
 joint independent parameter law.
 
-Informal proof: induct on `N`. The output case is `randomLayerKernel_apply`. In the hidden case,
-expand kernel composition, use Tonelli/Fubini for the product probability measure, and apply the
-induction hypothesis. The evaluator recursion `MLPShape.eval_hidden` identifies the composed
+Informal proof: induct on the shape. The output case is `randomLayerKernel_apply`. In the hidden
+case, expand kernel composition, use Tonelli/Fubini for the product probability measure, and apply
+the induction hypothesis. The evaluator recursion `MLPShape.eval_hidden` identifies the composed
 integrand with full MLP evaluation. See Mathlib's kernel-composition API:
 <https://leanprover-community.github.io/mathlib4_docs/Mathlib/Probability/Kernel/Composition/Comp.html>. -/
-theorem outputKernel_apply_eq_outputLaw {σ : ℝ → ℝ} (hσ : Measurable σ)
-    {m n : ℕ} (N : MLPEnsemble σ m n) (A : Type uA) (D : A → Fin m → ℝ) :
-    N.outputKernel hσ A D =
-      (N.shape.paramModel σ hσ).outputLaw D (N.shape.gaussianInit N.hyperparams) := by
-  induction N with
-  | output p =>
-      simp only [ParamModel.outputLaw, outputKernel_output, MLPShape.paramModel]
-      rw [randomLayerKernel_apply]
-      rfl
-  | hidden p N' ih =>
+theorem outputKernel_apply_eq_outputLaw {σ : ℝ → ℝ} (hσ : Measurable σ) (A : Type uA)
+    {m n : ℕ} (S : MLPShape m n) (p : S.Hyperparams) (D : A → Fin m → ℝ) :
+    S.outputKernel hσ A p D = (S.paramModel σ hσ).outputLaw D (S.gaussianInit p) := by
+  induction S with
+  | output => exact randomLayerKernel_apply p D
+  | hidden tail ih =>
       rename_i m n k
       let f : LayerParams (Fin m) (Fin k) → A → Fin k → ℝ := fun q => batchPreactivation q D
       let act : (A → Fin k → ℝ) → A → Fin k → ℝ := fun z a i => σ (z a i)
-      have hf : Measurable f := Measurable.of_eval fun a =>
-        DenseLayer.measurable_preactivation.comp (measurable_id.prodMk measurable_const)
+      have hf : Measurable f := measurable_batchPreactivation.comp measurable_prodMk_right
       have hact : Measurable act := measurable_comp_batch hσ
-      let G : (LayerParams (Fin m) (Fin k) × N'.shape.Params) → A → Fin n → ℝ :=
-        fun p a => N'.shape.eval σ p.2 (act (f p.1) a)
+      let G : (LayerParams (Fin m) (Fin k) × tail.Params) → A → Fin n → ℝ :=
+        fun q a => tail.eval σ q.2 (act (f q.1) a)
       have hG : Measurable G := Measurable.of_eval fun a =>
-        (N'.shape.measurable_eval hσ).comp (measurable_snd.prodMk
+        (tail.measurable_eval hσ).comp (measurable_snd.prodMk
           (((measurable_pi_apply a).comp hact).comp (hf.comp measurable_fst)))
-      have hcomp : ⇑(N'.outputKernel hσ A ∘ₖ Kernel.deterministic act hact) =
-          fun z => N'.outputKernel hσ A (act z) := by
+      have hcomp : ⇑(tail.outputKernel hσ A p.2 ∘ₖ Kernel.deterministic act hact) =
+          fun z => tail.outputKernel hσ A p.2 (act z) := by
         funext z
         rw [Kernel.comp_deterministic_eq_comap, Kernel.comap_apply]
-      rw [outputKernel_hidden, Kernel.comp_apply, randomLayerKernel_apply, hcomp]
+      rw [outputKernel, Kernel.comp_apply, randomLayerKernel_apply, hcomp]
       refine (Measure.bind_map hf.aemeasurable
-        ((N'.outputKernel hσ A).measurable.comp hact).aemeasurable).trans ?_
+        ((tail.outputKernel hσ A p.2).measurable.comp hact).aemeasurable).trans ?_
       -- After the first layer is drawn, the induction hypothesis gives the law of the rest.
-      have hbind : (fun q => N'.outputKernel hσ A (act (f q))) = fun q =>
-          (N'.shape.gaussianInit N'.hyperparams).map fun θ' => G (q, θ') :=
-        funext fun q => ih (act (f q))
-      exact (congrArg (Measure.bind (layerGaussianInit p (Fin m) (Fin k))) hbind).trans
+      have hbind : (fun q => tail.outputKernel hσ A p.2 (act (f q))) = fun q =>
+          (tail.gaussianInit p.2).map fun θ' => G (q, θ') :=
+        funext fun q => ih p.2 (act (f q))
+      exact (congrArg (Measure.bind (layerGaussianInit p.1 (Fin m) (Fin k))) hbind).trans
         (Measure.map_prod_eq_bind_map _ _ hG).symm
 
-end MLPEnsemble
+end MLPShape
 
 end NeuralNetwork
 

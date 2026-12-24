@@ -1056,7 +1056,8 @@ $F$, and take logarithms.
 \end{proof}
 
 \begin{lemma}[Variance around the mode]\label{lem:sg-tal:st-mode-variance}
-  \lean{MeasureTheory.mul_integral_sub_sq_mul_exp_le,
+  \lean{MeasureTheory.le_sub_mul_sq_of_forall_mul_sq_le_neg_deriv_mul,
+        MeasureTheory.mul_integral_sub_sq_mul_exp_le,
         MeasureTheory.exists_integral_sub_sq_mul_exp_concave_sub_mul_sq_le,
         ProbabilityTheory.exists_integral_sub_sq_mul_exp_le_gaussianReal,
         ProbabilityTheory.variance_id_tilted_gaussianReal_le_one,
@@ -1077,8 +1078,8 @@ $2\kappa\int(x-x_0)^2e^{w}\le\int e^{w}$.
 \end{lemma}
 \begin{proof}
   \leanok
-\emph{Step 1 (decay).} The function $w(x)+\frac c2(x-x_0)^2$ has its maximum at $x_0$, so $e^w$ has Gaussian
-decay and both integrals are finite.
+\emph{Step 1 (decay).} The function $w(x)+\frac c2(x-x_0)^2$ has its maximum at $x_0$, that is,
+$w(x)\le w(x_0)-\frac c2(x-x_0)^2$. So $e^w$ has Gaussian decay and both integrals are finite.
 
 \emph{Step 2 (monotone primitive).} Put $f=e^w-c(x-x_0)^2e^w$ and
 $\Phi(x)=\int_{x_0}^xf-(x-x_0)e^{w(x)}$. Then

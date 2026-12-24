@@ -360,6 +360,24 @@ lemma deltaTentIter_of_notMem_Icc {L : ℕ} (hL : L ≠ 0) {x : ℝ} (hx : x ∉
     rw [deltaTentIter_succ, ih L.succ_ne_zero]
     simp [deltaTent, NeuralNetwork.relu]
 
+/-- `Δ^L` maps `[0, 1]` to `[0, 1]`. -/
+lemma deltaTentIter_mem_Icc (L : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    deltaTentIter L x ∈ Set.Icc (0 : ℝ) 1 := by
+  induction L with
+  | zero => exact hx
+  | succ L ih =>
+    rw [deltaTentIter_succ, deltaTent_of_Icc _ ih]
+    split_ifs <;> constructor <;> linarith [ih.1, ih.2]
+
+lemma continuous_deltaTent : Continuous deltaTent := by
+  change Continuous fun x : ℝ => 2 * max x 0 - 4 * max (x - 1 / 2) 0 + 2 * max (x - 1) 0
+  fun_prop
+
+lemma continuous_deltaTentIter (L : ℕ) : Continuous (deltaTentIter L) := by
+  induction L with
+  | zero => exact continuous_id
+  | succ L ih => exact continuous_deltaTent.comp ih
+
 /-! ### ReLU networks
 
 A ReLU network is a `NeuralNetwork.MLP NeuralNetwork.relu m n`. Its layers, in the sense of the
@@ -393,36 +411,5 @@ noncomputable def ReLUNetwork.totalNodes {L : ℕ} (net : ReLUNetwork L) : ℕ :
   ∑ i, net.widths i
 
 end Depth
-
-namespace NeuralNetwork.MLP
-
-variable {σ : ℝ → ℝ}
-
-/-- The widths `m₁, …, m_L` of the hidden layers, from the input to the output. -/
-def hiddenWidths {m n : ℕ} : MLP σ m n → List ℕ
-  | .output _ => []
-  | .hidden (k := k) _ N => k :: N.hiddenWidths
-
-@[simp] theorem hiddenWidths_output {m n : ℕ} (A : DenseLayer (Fin m) (Fin n)) :
-    (MLP.output A : MLP σ m n).hiddenWidths = [] := rfl
-
-@[simp] theorem hiddenWidths_hidden {m n k : ℕ} (A : DenseLayer (Fin m) (Fin k)) (N : MLP σ k n) :
-    (MLP.hidden A N).hiddenWidths = k :: N.hiddenWidths := rfl
-
-/-- The hidden widths are the widths without the input and the output. -/
-theorem widths_eq_cons_hiddenWidths_append {m n : ℕ} (N : MLP σ m n) :
-    N.widths = m :: (N.hiddenWidths ++ [n]) := by
-  induction N with
-  | output A => rfl
-  | hidden A N ih => simp [widths, ih]
-
-/-- The depth of a network counts the hidden layers and the affine output layer. -/
-theorem depth_eq_length_hiddenWidths_add_one {m n : ℕ} (N : MLP σ m n) :
-    N.depth = N.hiddenWidths.length + 1 := by
-  induction N with
-  | output A => rfl
-  | hidden A N ih => simp [depth, ih]
-
-end NeuralNetwork.MLP
 
 end

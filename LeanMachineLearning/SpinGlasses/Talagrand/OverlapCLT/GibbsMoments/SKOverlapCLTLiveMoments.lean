@@ -93,8 +93,9 @@ theorem sk_live_T_family_meas_bound (N : ℕ) (β h q : ℝ)
         (if s then (ρ y i : ℝ) - bmean g i else bmean g i)) - (if l || s then 0 else q)
     (∀ ρ : R → Fin (N + 1) → ℤˣ, Measurable fun g : FinPairs (N + 1) → ℝ =>
       ∏ k, ∑ m, γ k m * Tp (l k m) (s k m) (x k m) (y k m) g ρ) ∧
-    ∃ Mb : ℝ, ∀ g (ρ : R → Fin (N + 1) → ℤˣ),
-      |∏ k, ∑ m, γ k m * Tp (l k m) (s k m) (x k m) (y k m) g ρ| ≤ Mb := by
+    ∀ g (ρ : R → Fin (N + 1) → ℤˣ),
+      |∏ k, ∑ m, γ k m * Tp (l k m) (s k m) (x k m) (y k m) g ρ| ≤
+        ∏ k, ∑ m, |γ k m| * (4 + |q|) := by
   intro E bmean Tp
   have hmeasE : ∀ σ, Measurable fun g : FinPairs (N + 1) → ℝ => E g σ := fun σ => by
     dsimp only [E]
@@ -112,16 +113,17 @@ theorem sk_live_T_family_meas_bound (N : ℕ) (β h q : ℝ)
     · exact hb1.trans one_le_two
     · exact (abs_sub _ _).trans ((add_le_add (Int.abs_units_cast_le_one _) hb1).trans_eq
         one_add_one_eq_two)
-  have hTp_bound : ∀ l s x y g (ρ : R → Fin (N + 1) → ℤˣ), |Tp l s x y g ρ| ≤ 2 * 2 + |q| :=
+  have hTp_bound : ∀ l s x y g (ρ : R → Fin (N + 1) → ℤˣ), |Tp l s x y g ρ| ≤ 4 + |q| :=
     fun l s x y g ρ => by
-    refine (abs_sub _ _).trans (add_le_add ?_ (by split_ifs <;> simp))
+    refine (abs_sub _ _).trans (add_le_add (LE.le.trans_eq ?_ (by norm_num : (2 * 2 : ℝ) = 4))
+      (by split_ifs <;> simp))
     rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (N + 1 : ℝ)⁻¹)]
     refine (mul_le_mul_of_nonneg_left (abs_sum_le_sum_abs _ _) (by positivity)).trans ?_
     simpa using inv_card_mul_sum_le (ι := Fin (N + 1)) (R := ℝ) (by norm_num) fun i =>
       abs_mul_le_mul_of_abs_le (hside l x g ρ i) (hside s y g ρ i)
   refine ⟨fun ρ => Finset.measurable_prod _ fun k _ => Finset.measurable_sum _ fun m _ =>
     measurable_const.mul (hTp_meas _ _ _ _ ρ),
-    ∏ k, ∑ m, |γ k m| * (2 * 2 + |q|), fun g ρ => abs_prod_le_prod _ fun k _ => ?_⟩
+    fun g ρ => abs_prod_le_prod _ fun k _ => ?_⟩
   exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun m _ => by
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left (hTp_bound _ _ _ _ g ρ) (abs_nonneg _))
@@ -200,9 +202,9 @@ theorem sk_live_T_expansion_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUnif
       else x k (f k))
     (fun k => if l k (f k) = true ∧ s k (f k) = true then max (x k (f k)) (y k (f k))
       else y k (f k))
-    (fun k hl hs => by
+    Finset.univ (fun k _ hl hs => by
       simp only [hl, hs, and_self, ite_true]
-      exact min_lt_max.mpr (hxy k (f k) hl hs)) Finset.univ
+      exact min_lt_max.mpr (hxy k (f k) hl hs))
   have hw : 0 ≤ ∑ f : K → M, |∏ k, γ k (f k)| * C f :=
     sum_nonneg fun f _ => mul_nonneg (abs_nonneg _) (hC0 f).le
   refine ⟨∑ f : K → M, |∏ k, γ k (f k)| * C f + 1, by linarith, ?_⟩

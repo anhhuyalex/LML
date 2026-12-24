@@ -9,6 +9,9 @@ public import LeanMachineLearning.Optimization.Depth.Basic
 public import LeanMachineLearning.Optimization.Depth.AffinePieces
 public import LeanMachineLearning.Optimization.Depth.SquareApprox
 public import LeanMachineLearning.Optimization.Depth.Products
+public import LeanMachineLearning.Optimization.Depth.ReLUCalculus
+public import LeanMachineLearning.Optimization.Depth.Separation
+public import LeanMachineLearning.Optimization.Depth.Sobolev
 
 /-!
 # Benefits of depth for ReLU network approximation (Chapter 5)
@@ -35,8 +38,11 @@ of itself on [0,1], achievable with O(L) nodes and O(L) layers.
 
 ### Depth separation (`Depth.Separation`)
 * **Theorem 5.1 (Telgarsky 2015, 2016):** f = Δ^{L²+2} is realized by a 3L²+6-node
-  network, but any ReLU network with ≤ 2^L nodes and ≤ L layers has
-  ∫_{[0,1]} |f − g| ≥ 1/32.
+  network, but any ReLU network with ≤ 2^L nodes and ≤ L hidden layers has
+  ∫_{[0,1]} |f − g| ≥ 1/8 (1/32 in the notes).
+
+### Networks from smaller networks (`Depth.ReLUCalculus`)
+Composition of ReLU networks and networks side by side, with exact widths.
 
 ### Approximating x² (`Depth.SquareApprox`)
 * **Theorem 5.2 (Yarotsky 2016):** x² can be approximated on [0,1] to error ε
@@ -45,8 +51,8 @@ of itself on [0,1], achievable with O(L) nodes and O(L) layers.
 * From x², we get multiplication, monomials, polynomials, and Taylor expansions.
 
 ### Approximate multiplication (`Depth.Products`)
-* **Lemma 5.3:** there exists a ReLU network prod_{k,l} with O(kl) layers and
-  O(kl + l²) nodes such that |prod_{k,l}(x) − ∏ xⱼ| ≤ l · 4^{−k} for x ∈ [0,1]ˡ.
+* **Lemma 5.3:** there exists a ReLU network prod_{k,l} with (k+1)(l−1) hidden
+  layers and (k+1)(l−1)(l+16)/2 nodes such that |prod_{k,l}(x) − ∏ xⱼ| ≤ l · 4^{−k} for x ∈ [0,1]ˡ.
   Uses polarization: xy = ½((x+y)² − x² − y²).
 
 ### Sobolev ball approximation (`Depth.Sobolev`)
@@ -65,7 +71,7 @@ of itself on [0,1], achievable with O(L) nodes and O(L) layers.
 | `Depth.deltaTentIter_eq` | Δ^L(x) = Δ(⟨2^{L−1}x⟩) (Proposition 5.1) |
 | `Depth.numAffinePieces_comp_le` | N_A(f ∘ g) ≤ N_A(f) · N_A(g) (Lemma 5.2) |
 | `Depth.numAffinePieces_network_le` | N_A(f) ≤ (2m/L)^L (Lemma 5.1) |
-| `Depth.depthSeparation` | ∫|Δ^{L²+2} − g| ≥ 1/32 (Theorem 5.1) |
+| `Depth.depthSeparation` | ∫|Δ^{L²+2} − g| ≥ 1/8 (Theorem 5.1) |
 | `Depth.squareInterp_error` | \|hᵢ(x) − x²\| ≤ 4^{−i−1} (Theorem 5.2) |
 | `Depth.approxProdL_eval` | \|prod_{k,l}(x) − ∏xⱼ\| ≤ l·4^{−k} (Lemma 5.3) |
 | `Depth.sobolevBallApprox` | Sobolev ball approximation (Theorem 5.4) |

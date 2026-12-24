@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.Data.ENat.BigOperators
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Basic.Real.ENatENNReal
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import LeanMachineLearning.ForMathlib.Analysis.MeanInequalities
 
 /-!
@@ -116,7 +117,6 @@ the labels `0, …, n - 1` such that the function is affine on the set of each l
 theorem numAffinePieces_le_iff {f : ℝ → ℝ} {n : ℕ} :
     N_A(f) ≤ n ↔ ∃ c : ℝ → ℕ, Monotone c ∧ (∀ x, c x < n) ∧
       ∀ x, IsAffinePieceOn f (c ⁻¹' {c x}) := by
-  classical
   constructor
   · intro h
     have h' : N_A(f) < (n + 1 : ℕ) := h.trans_lt (by exact_mod_cast n.lt_succ_self)
@@ -150,24 +150,26 @@ theorem one_le_numAffinePieces (f : ℝ → ℝ) : 1 ≤ N_A(f) := by
   obtain ⟨c, -, hc, -⟩ := numAffinePieces_le_iff (n := 0).1 (by simpa using Order.lt_one_iff.1 h)
   exact absurd (hc 0) (Nat.not_lt_zero _)
 
-/-- A labelling function takes different values at points between which `f` is not affine. This
-gives a lower bound: if `f` is not affine on any interval between consecutive points
-`t 0 ≤ ⋯ ≤ t n`, then `f` has at least `n + 1` affine pieces. -/
-theorem le_numAffinePieces {f : ℝ → ℝ} {n : ℕ} {t : ℕ → ℝ} (ht : Monotone t)
-    (h : ∀ i < n, ¬ IsAffinePieceOn f (Set.Icc (t i) (t (i + 1)))) : (n + 1 : ℕ) ≤ N_A(f) := by
+/-- If `f` is not affine on `[t i, t (i + 1)]` for the indices `i` of a finite set `s`, where `t` is
+monotone, then `f` has more than `#s` affine pieces. The reason is that a labelling takes different
+values at the end points of such an interval. -/
+theorem card_add_one_le_numAffinePieces {f : ℝ → ℝ} {t : ℕ → ℝ} (ht : Monotone t) {s : Finset ℕ}
+    (h : ∀ i ∈ s, ¬ IsAffinePieceOn f (Set.Icc (t i) (t (i + 1)))) : (#s + 1 : ℕ) ≤ N_A(f) := by
   by_contra! hlt
   obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1 hlt.ne_top
   rw [← hm, Nat.cast_lt] at hlt
   obtain ⟨c, hc, hcm, haff⟩ := numAffinePieces_le_iff.1 hm.ge
-  have key (i : ℕ) (hi : i ≤ n) : i ≤ c (t i) := by
-    induction i with
-    | zero => exact Nat.zero_le _
-    | succ i ih =>
-      refine (Nat.succ_le_succ (ih (by omega))).trans (Nat.succ_le_of_lt
-        ((hc (ht i.le_succ)).lt_of_ne fun he => h i hi ((haff (t i)).mono fun x hx => ?_)))
-      exact le_antisymm ((hc hx.2).trans_eq he.symm) (hc hx.1)
-  have := hcm (t n)
-  have := key n le_rfl
+  have hlab : ∀ i ∈ s, 1 ≤ c (t (i + 1)) - c (t i) := fun i hi => by
+    refine Nat.le_sub_of_add_le' (Nat.succ_le_of_lt
+      ((hc (ht i.le_succ)).lt_of_ne fun he => h i hi ((haff (t i)).mono fun x hx => ?_)))
+    exact le_antisymm ((hc hx.2).trans_eq he.symm) (hc hx.1)
+  obtain ⟨M, hM⟩ := s.exists_nat_subset_range
+  have h1 : #s ≤ c (t M) - c (t 0) := by
+    calc #s = ∑ _i ∈ s, 1 := by simp
+      _ ≤ ∑ i ∈ range M, (c (t (i + 1)) - c (t i)) :=
+        (Finset.sum_le_sum hlab).trans (Finset.sum_le_sum_of_subset hM)
+      _ = c (t M) - c (t 0) := Finset.sum_range_tsub (hc.comp ht) M
+  have := hcm (t M)
   omega
 
 /-! ### Combination rules (Lemma 5.2) -/
@@ -301,7 +303,8 @@ theorem numAffinePieces_affine (a b : ℝ) : N_A(fun x => a * x + b) = 1 :=
 theorem numAffinePieces_relu : N_A(relu) = 2 := by
   refine le_antisymm (numAffinePieces_le_iff (n := 2).2
     ⟨fun x => if 0 ≤ x then 1 else 0, fun x y h => ?_, fun x => ?_, fun x => ?_⟩)
-    (le_numAffinePieces (n := 1) (t := fun i => 2 * i - 1) (fun i j h => ?_) fun i hi h => ?_)
+    (card_add_one_le_numAffinePieces (s := {0}) (t := fun i => 2 * i - 1) (fun i j h => ?_)
+      fun i hi h => ?_)
   · dsimp only
     split_ifs <;> first | omega | linarith
   · dsimp only
@@ -316,7 +319,7 @@ theorem numAffinePieces_relu : N_A(relu) = 2 := by
   · have : (i : ℝ) ≤ j := by exact_mod_cast h
     dsimp only
     linarith
-  · obtain rfl : i = 0 := by omega
+  · obtain rfl := Finset.mem_singleton.1 hi
     have := h.apply_midpoint (x := -1) (y := 1) (by norm_num) (by norm_num) (by norm_num)
     norm_num [relu] at this
 
@@ -422,7 +425,9 @@ private lemma le_numAffinePieces_deltaTentIter {L : ℕ} (hL : L ≠ 0) :
   have ht : Monotone fun i : ℕ => ((2 * i - 1) / (2 * 2 ^ L) : ℝ) := fun i j h => by
     dsimp only
     gcongr
-  refine le_numAffinePieces (n := 2 ^ L + 1) ht fun i hi h => ?_
+  refine (card_add_one_le_numAffinePieces (s := range (2 ^ L + 1)) ht fun i hi h => ?_).trans' (by
+    simp [add_assoc, one_add_one_eq_two])
+  rw [Finset.mem_range] at hi
   have e : ((2 * i - 1) / (2 * 2 ^ L) + (2 * (i + 1 : ℕ) - 1) / (2 * 2 ^ L)) / 2 =
       (i : ℝ) / 2 ^ L := by
     push_cast
@@ -498,6 +503,29 @@ theorem numAffinePieces_network_le_prod {n : ℕ} (N : MLP relu 1 n) (hN : 0 ∉
   have h : N_A(fun x => x) = 1 := by simpa using numAffinePieces_affine 1 0
   simp [h]
 
+/-- A network with an empty hidden layer computes a constant, which has one affine piece. -/
+theorem numAffinePieces_eq_one_of_zero_mem {m n : ℕ} (N : MLP relu m n) (hN : 0 ∈ N.hiddenWidths)
+    (g : ℝ → Fin m → ℝ) (j : Fin n) : N_A(fun x => N.eval (g x) j) = 1 := by
+  have h : ∀ x y, N.eval x = N.eval y := by
+    induction N with
+    | output A => simp at hN
+    | @hidden m n k A N ih =>
+      intro x y
+      rcases List.mem_cons.1 hN with rfl | hN
+      · simp only [MLP.eval_hidden]
+        exact congrArg _ (Subsingleton.elim _ _)
+      · exact ih hN (fun _ => 0) j _ _
+  simpa [h _ (g 0)] using numAffinePieces_affine 0 (N.eval (g 0) j)
+
+/-- The inequality between the two forms of Lemma 5.1(2). -/
+theorem two_pow_mul_prod_hiddenWidths_le {m n : ℕ} (N : MLP relu m n) :
+    ((2 ^ N.hiddenWidths.length * N.hiddenWidths.prod : ℕ) : ℝ) ≤
+      (2 * N.hiddenWidths.sum / N.hiddenWidths.length) ^ N.hiddenWidths.length := by
+  have h := List.prod_le_sum_div_length_pow (l := N.hiddenWidths.map ((↑) : ℕ → ℝ)) (by simp)
+  rw [List.length_map, ← Nat.cast_list_prod, ← Nat.cast_list_sum] at h
+  rw [mul_div_assoc, mul_pow, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+  gcongr
+
 /-- **Lemma 5.1(2).** A ReLU network with one input, `L` hidden layers of positive widths and `m`
 nodes has at most `(2 m / L) ^ L` affine pieces. -/
 theorem numAffinePieces_network_le {n : ℕ} (N : MLP relu 1 n) (hN : 0 ∉ N.hiddenWidths)
@@ -507,12 +535,47 @@ theorem numAffinePieces_network_le {n : ℕ} (N : MLP relu 1 n) (hN : 0 ∉ N.hi
         ((2 * N.hiddenWidths.sum / N.hiddenWidths.length) ^ N.hiddenWidths.length) := by
   refine (ENat.toENNReal_le.2 (numAffinePieces_network_le_prod N hN j)).trans ?_
   rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [mul_div_assoc, mul_pow]
-  rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  gcongr
-  have h := List.prod_le_sum_div_length_pow (l := N.hiddenWidths.map ((↑) : ℕ → ℝ)) (by simp)
-  rwa [List.length_map, ← Nat.cast_list_prod, ← Nat.cast_list_sum] at h
+  exact ENNReal.ofReal_le_ofReal (two_pow_mul_prod_hiddenWidths_le N)
+
+/-! ### Lower bounds for integrals -/
+
+/-- The counting argument in the proofs of Theorems 5.1 and 5.2(4). Divide `[0, 1]` into `m` equal
+intervals. If `f` has at most `n` affine pieces, then `f` is affine on all but `n - 1` of them. If a
+nonnegative function `h` has at least the integral `δ` on each interval on which `f` is affine, then
+its integral over `[0, 1]` is at least `(m - n + 1) δ`. -/
+theorem le_integral_of_isAffinePieceOn {f h : ℝ → ℝ} {m n : ℕ} (hn : N_A(f) ≤ n) (hm : m ≠ 0)
+    {δ : ℝ} (hδ : 0 ≤ δ) (hint : ∀ a b : ℝ, IntervalIntegrable h MeasureTheory.volume a b)
+    (h0 : ∀ x, 0 ≤ h x) (hδh : ∀ i < m, IsAffinePieceOn f (Set.Icc (i / m) ((i + 1 : ℕ) / m)) →
+      δ ≤ ∫ x in (i / m : ℝ)..((i + 1 : ℕ) / m), h x) :
+    (m - n + 1) * δ ≤ ∫ x in (0 : ℝ)..1, h x := by
+  classical
+  have ht : Monotone fun i : ℕ => (i / m : ℝ) := fun i j hij => by dsimp only; gcongr
+  obtain ⟨G, hG⟩ : ∃ G : Finset ℕ, G = (range m).filter fun i : ℕ =>
+    IsAffinePieceOn f (Set.Icc (i / m) ((i + 1 : ℕ) / m)) := ⟨_, rfl⟩
+  have hGm : G ⊆ range m := hG ▸ Finset.filter_subset _ _
+  have hbad := card_add_one_le_numAffinePieces (f := f) ht (s := range m \ G) fun i hi hf => by
+    rw [Finset.mem_sdiff, hG, Finset.mem_filter] at hi
+    exact hi.2 ⟨hi.1, hf⟩
+  have hgood : (m - n + 1 : ℝ) ≤ #G := by
+    have h1 := Nat.cast_le.1 (hbad.trans hn)
+    rw [Finset.card_sdiff_of_subset hGm, card_range] at h1
+    have h2 : m + 1 ≤ #G + n := by omega
+    have h3 : ((m + 1 : ℕ) : ℝ) ≤ (#G + n : ℕ) := Nat.cast_le.2 h2
+    push_cast at h3
+    linarith
+  have hsum := intervalIntegral.sum_integral_adjacent_intervals (f := h) (n := m)
+    (a := fun i : ℕ => (i / m : ℝ)) fun i _ => hint _ _
+  rw [Nat.cast_zero, zero_div, div_self (Nat.cast_ne_zero.2 hm)] at hsum
+  rw [← hsum]
+  calc (m - n + 1) * δ ≤ ∑ _i ∈ G, δ := by
+        rw [sum_const, nsmul_eq_mul]
+        gcongr
+    _ ≤ ∑ i ∈ G, ∫ x in (i / m : ℝ)..((i + 1 : ℕ) / m), h x := Finset.sum_le_sum fun i hi => by
+        rw [hG, Finset.mem_filter, Finset.mem_range] at hi
+        exact hδh i hi.1 hi.2
+    _ ≤ ∑ i ∈ range m, ∫ x in (i / m : ℝ)..((i + 1 : ℕ) / m), h x :=
+        Finset.sum_le_sum_of_subset_of_nonneg hGm fun i _ _ =>
+          intervalIntegral.integral_nonneg (ht i.le_succ) fun x _ => h0 x
 
 end Depth
 

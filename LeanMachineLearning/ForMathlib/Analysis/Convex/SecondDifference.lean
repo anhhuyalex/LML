@@ -41,6 +41,30 @@ theorem ConvexOn.two_mul_le_add_sub {V : Type*} [AddCommGroup V] [Module ℝ V] 
   norm_num at h
   linarith
 
+/-- For a convex function the sum of the values at two inner points is at most the sum at the outer
+points with the same mean. -/
+theorem ConvexOn.add_le_add_of_add_eq {s : Set ℝ} {f : ℝ → ℝ} (hf : ConvexOn ℝ s f)
+    {x y z w : ℝ} (hx : x ∈ s) (hw : w ∈ s) (hxy : x ≤ y) (hyw : y ≤ w) (h : y + z = x + w) :
+    f y + f z ≤ f x + f w := by
+  rcases (hxy.trans hyw).eq_or_lt with rfl | hxw
+  · obtain rfl : y = x := le_antisymm hyw hxy
+    obtain rfl : z = y := by linarith
+    rfl
+  have h0 : 0 < w - x := sub_pos.2 hxw
+  have ha : 0 ≤ (w - y) / (w - x) := div_nonneg (by linarith) h0.le
+  have hb : 0 ≤ (y - x) / (w - x) := div_nonneg (by linarith) h0.le
+  have hab : (w - y) / (w - x) + (y - x) / (w - x) = 1 := by field_simp; ring
+  have h1 := hf.2 hx hw ha hb hab
+  have h2 := hf.2 hx hw hb ha (by rw [add_comm, hab])
+  have e1 : (w - y) / (w - x) * x + (y - x) / (w - x) * w = y := by field_simp; ring
+  have e2 : (y - x) / (w - x) * x + (w - y) / (w - x) * w = z := by
+    rw [show z = x + w - y by linarith]
+    field_simp
+    ring
+  simp only [smul_eq_mul, e1, e2] at h1 h2
+  calc f y + f z ≤ ((w - y) / (w - x) + (y - x) / (w - x)) * (f x + f w) := by linarith
+    _ = f x + f w := by rw [hab, one_mul]
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {f : E → ℝ} {x : E}
 
 omit [NormedSpace ℝ E] in

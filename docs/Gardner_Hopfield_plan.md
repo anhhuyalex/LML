@@ -319,10 +319,18 @@ independent of the patterns; signs chosen by an adversary are not covered.
 
 ## Duplicate search of 24 December 2026
 
-Two lemmas behind the concavity of Gaussian marginals should be simplified.
+Two lemmas behind the concavity of Gaussian marginals were simplified (audit round 21).
 
-- `apply_le_apply_of_forall_deriv_mul_sub_nonpos` (`ForMathlib/Analysis/Calculus/DerivSign.lean`) says that a function whose derivative changes sign from plus to minus at `x₀` is largest at `x₀`. Mathlib has `isMaxOn_univ_of_deriv`. Use it and delete ours, if its hypotheses are no stronger where we need it.
-- `integrable_sub_pow_mul_exp_of_le_sub_mul_sq` (`ForMathlib/Analysis/SpecialFunctions/ShiftedGaussian.lean`) is stated on the real line. State it on finite-dimensional normed spaces and derive it from `integrable_one_add_norm_pow_mul_exp` (`QuadraticTilt.lean`).
+- The lemma on a function whose derivative changes sign from plus to minus is gone. Mathlib's `isMaxOn_univ_of_deriv` has weaker hypotheses.
+- The moment bound for a shifted Gaussian is now `integrable_norm_sub_pow_mul_exp_of_le_sub_mul_sq` (`QuadraticTilt.lean`), on finite-dimensional normed spaces with an additive Haar measure.
+
+A second search looked at the general lemmas added in audit rounds 20 and 21. Three simplifications are open.
+
+- `abs_log_clamp_le` and `abs_log_clamp_sub_le` (`LogAverageTruncation.lean`) should be derived from `Real.abs_log_le_of_exp_neg_le_of_le_exp` and `Real.abs_log_sub_log_le_exp_mul` (`LogRatio.lean`).
+- `List.prod_le_sum_div_length_pow` (`ForMathlib/Analysis/MeanInequalities.lean`) should be derived from Tau Ceti's `Real.prod_le_sum_div_card_pow`, which states the inequality for finite sets.
+- The lower bounds from Jensen's inequality (`exp_neg_integral_le_integral_exp`, `integral_le_log_integral_exp`, `mul_integral_le_cgf`, `neg_mul_le_log_integral_exp_comp_add_mul`) should be compared, and derived from one another where possible.
+
+No counterpart was found in Mathlib for `TendstoInDistribution.prodMap`, `variance_sum_le_mul_sq_sum` and `ConvexOn.add_le_add_of_add_eq`. They stay.
 
 ## Risks
 

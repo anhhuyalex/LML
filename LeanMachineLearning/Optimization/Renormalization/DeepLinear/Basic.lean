@@ -121,6 +121,13 @@ theorem depth_eq_length_hiddenWidths_add_one {m n : ℕ} (S : MLPShape m n) :
   | output => rfl
   | hidden tail ih => simp [depth, ih]
 
+/-- A network of the shape `S` has the hidden widths of `S`. -/
+@[simp] theorem hiddenWidths_instantiate {σ : ℝ → ℝ} {m n : ℕ} (S : MLPShape m n) (θ : S.Params) :
+    (S.instantiate θ : MLP σ m n).hiddenWidths = S.hiddenWidths := by
+  induction S with
+  | output => rfl
+  | hidden tail ih => exact congrArg (_ :: ·) (ih θ.2)
+
 /-- A shape with `h` hidden layers of equal width. -/
 def constantHiddenShape (m n width : ℕ) : (h : ℕ) → MLPShape m n
   | 0 => .output

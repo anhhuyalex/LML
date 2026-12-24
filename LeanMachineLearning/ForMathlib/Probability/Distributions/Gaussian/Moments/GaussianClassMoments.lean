@@ -57,7 +57,8 @@ theorem prod_gaussian_class_moments_erase_pair
 
 /-- A uniform two-factor recurrence with an arbitrary positive normalization `ν θ N` gives the
 Gaussian class product, of variance `c θ / ν θ N`, times the actual unselected moment, with error
-`C / ν ^ ((card + 1) / 2)`. The moments take values in any real normed space. -/
+`C / ν ^ ((card + 1) / 2)`. The moments take values in any real normed space. The recurrence is only
+needed on the subsets of the given family. -/
 theorem exists_finset_gaussian_class_moment_error_normalized_smul
     {J K Θ E : Type*} [DecidableEq J] [Fintype K] [DecidableEq K] [NormedAddCommGroup E]
     [NormedSpace ℝ E]
@@ -66,15 +67,16 @@ theorem exists_finset_gaussian_class_moment_error_normalized_smul
     (c : Θ → ℝ) (B : ℝ) (hc : ∀ θ, valid θ → |c θ| ≤ B)
     (ν : Θ → ℕ → ℝ) (hν : ∀ θ, valid θ → ∀ N, 0 < ν θ N)
     (partner : Finset J → J → J)
-    (hpartner : ∀ s p, p ∈ s → P p →
-      ((s.filter fun j => P j ∧ label j = label p).erase p).Nonempty →
-        partner s p ∈ (s.filter fun j => P j ∧ label j = label p).erase p)
-    (hF : ∀ s p, p ∈ s → P p → ∃ C : ℝ, 0 ≤ C ∧ ∀ θ, valid θ → ∀ N,
-      ‖F θ N s -
-        ((((s.filter fun j => P j ∧ label j = label p).card - 1 : ℕ) : ℝ) *
-          c θ / ν θ N) • F θ N ((s.erase p).erase (partner s p))‖ ≤
-        C / ν θ N ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :
-    ∀ s, ∃ C : ℝ, 0 < C ∧ ∀ θ, valid θ → ∀ N,
+    (s : Finset J)
+    (hpartner : ∀ s' ⊆ s, ∀ p ∈ s', P p →
+      ((s'.filter fun j => P j ∧ label j = label p).erase p).Nonempty →
+        partner s' p ∈ (s'.filter fun j => P j ∧ label j = label p).erase p)
+    (hF : ∀ s' ⊆ s, ∀ p ∈ s', P p → ∃ C : ℝ, 0 ≤ C ∧ ∀ θ, valid θ → ∀ N,
+      ‖F θ N s' -
+        ((((s'.filter fun j => P j ∧ label j = label p).card - 1 : ℕ) : ℝ) *
+          c θ / ν θ N) • F θ N ((s'.erase p).erase (partner s' p))‖ ≤
+        C / ν θ N ^ (((s'.card + 1 : ℕ) : ℝ) / 2)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ θ, valid θ → ∀ N,
       ‖F θ N s -
         (∏ k : K, (∫ x : ℝ, x ^ ((s.filter fun j => P j ∧ label j = k).card)
           ∂gaussianReal 0 1) *
@@ -89,18 +91,18 @@ theorem exists_finset_gaussian_class_moment_error_normalized_smul
       ∂gaussianReal 0 1) *
         (c θ / ν θ N) ^ ((s.filter fun j => P j ∧ label j = k).card / 2)) •
           F θ N (s.filter fun j => ¬P j)
-  have hdata : ∀ s p, p ∈ s → P p → w s p = 0 ∨
-      ((D s p).card + 2 = s.card ∧
-        s.filter (fun j => ¬P j) = (D s p).filter (fun j => ¬P j)) := by
-    intro s p hp hP
+  have hdata : ∀ s' p, s' ⊆ s → p ∈ s' → P p → w s' p = 0 ∨
+      ((D s' p ⊆ s ∧ (D s' p).card + 2 = s'.card) ∧
+        s'.filter (fun j => ¬P j) = (D s' p).filter (fun j => ¬P j)) := by
+    intro s p hs hp hP
     let cls := s.filter fun j => P j ∧ label j = label p
     have hpc : p ∈ cls := Finset.mem_filter.mpr ⟨hp, hP, rfl⟩
     by_cases hne : (cls.erase p).Nonempty
-    · have hu := hpartner s p hp hP hne
+    · have hu := hpartner s hs p hp hP hne
       have hus := (Finset.mem_filter.mp (Finset.mem_erase.mp hu).2).1
       have hPu := (Finset.mem_filter.mp (Finset.mem_erase.mp hu).2).2.1
       have hup := (Finset.mem_erase.mp hu).1
-      refine Or.inr ⟨?_, ?_⟩
+      refine Or.inr ⟨⟨(Finset.erase_subset _ _).trans ((Finset.erase_subset _ _).trans hs), ?_⟩, ?_⟩
       · change ((s.erase p).erase (partner s p)).card + 2 = s.card
         have h₁ := Finset.card_erase_add_one hp
         have h₂ := Finset.card_erase_add_one (Finset.mem_erase.mpr ⟨hup, hus⟩)
@@ -116,10 +118,10 @@ theorem exists_finset_gaussian_class_moment_error_normalized_smul
       rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty] at h
       have he : cls.card - 1 = 0 := by omega
       rw [he, Nat.cast_zero]
-  apply exists_finset_moment_error_of_two_factor_recurrence_normalized_smul P valid F G c B hc D w
-    ν hν
-    (fun s p hp hP => (hdata s p hp hP).imp_right And.left) ?_ ?_ hF
-  · intro s hnone θ _ N
+  refine exists_finset_moment_error_of_two_factor_recurrence_normalized_smul P valid F G c B hc D w
+    ν hν (· ⊆ s) (fun s p hs hp hP => (hdata s p hs hp hP).imp_right And.left) ?_ ?_
+    (fun s p hs hp hP => hF s hs p hp hP) s subset_rfl
+  · intro s _ hnone θ _ N
     have hcounts : ∀ k : K, (s.filter fun j => P j ∧ label j = k).card = 0 := by
       intro k
       apply Finset.card_eq_zero.mpr
@@ -128,13 +130,13 @@ theorem exists_finset_gaussian_class_moment_error_normalized_smul
       Finset.filter_eq_self.mpr fun j hj => hnone j hj
     dsimp only [G]
     simp [hcounts, hs]
-  · intro s p hp hP θ _ N
+  · intro s p hs hp hP θ _ N
     have he := prod_gaussian_class_moments_erase_pair s Finset.univ P label
-      (fun _ => c θ / ν θ N) hp hP (Finset.mem_univ _) (hpartner s p hp hP)
+      (fun _ => c θ / ν θ N) hp hP (Finset.mem_univ _) (hpartner s hs p hp hP)
     change _ = (w s p * c θ / ν θ N) • _
     dsimp only [G]
     rw [he, smul_smul]
-    rcases hdata s p hp hP with hw | ⟨_, hr⟩
+    rcases hdata s p hs hp hP with hw | ⟨_, hr⟩
     · change (w s p * _ * _) • _ = _
       rw [hw]
       simp
@@ -143,62 +145,5 @@ theorem exists_finset_gaussian_class_moment_error_normalized_smul
       dsimp only [D]
       congr 1
       ring
-
-/-- A uniform two-factor recurrence, for moments valued in any real normed space, gives the
-Gaussian class product times the actual unselected moment, with normalization `N + 1`
-(`exists_finset_gaussian_class_moment_error_normalized_smul`). -/
-theorem exists_finset_gaussian_class_moment_error_smul
-    {J K Θ E : Type*} [DecidableEq J] [Fintype K] [DecidableEq K] [NormedAddCommGroup E]
-    [NormedSpace ℝ E]
-    (P : J → Prop) [DecidablePred P] (label : J → K)
-    (valid : Θ → Prop) (F : Θ → ℕ → Finset J → E)
-    (c : Θ → ℝ) (B : ℝ) (hc : ∀ θ, valid θ → |c θ| ≤ B)
-    (partner : Finset J → J → J)
-    (hpartner : ∀ s p, p ∈ s → P p →
-      ((s.filter fun j => P j ∧ label j = label p).erase p).Nonempty →
-        partner s p ∈ (s.filter fun j => P j ∧ label j = label p).erase p)
-    (hF : ∀ s p, p ∈ s → P p → ∃ C : ℝ, 0 ≤ C ∧ ∀ θ, valid θ → ∀ N,
-      ‖F θ N s -
-        ((((s.filter fun j => P j ∧ label j = label p).card - 1 : ℕ) : ℝ) *
-          c θ / (N + 1 : ℝ)) • F θ N ((s.erase p).erase (partner s p))‖ ≤
-        C / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :
-    ∀ s, ∃ C : ℝ, 0 < C ∧ ∀ θ, valid θ → ∀ N,
-      ‖F θ N s -
-        (∏ k : K, (∫ x : ℝ, x ^ ((s.filter fun j => P j ∧ label j = k).card)
-          ∂gaussianReal 0 1) *
-            (c θ / (N + 1 : ℝ)) ^ ((s.filter fun j => P j ∧ label j = k).card / 2)) •
-              F θ N (s.filter fun j => ¬P j)‖ ≤
-        C / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2) :=
-  exists_finset_gaussian_class_moment_error_normalized_smul P label valid F c B hc
-    (fun _ N => N + 1) (fun _ _ N => by positivity) partner hpartner hF
-
-/-- A uniform two-factor recurrence gives the Gaussian class product times the actual
-unselected moment, with the correct degree-dependent error. The reference is explicit:
-no Gaussian assumption is imposed on the unselected factors. A matching partner is needed
-only when another selected position has the same label. All constants precede parameters
-and system sizes. -/
-theorem exists_finset_gaussian_class_moment_error
-    {J K Θ : Type*} [DecidableEq J] [Fintype K] [DecidableEq K]
-    (P : J → Prop) [DecidablePred P] (label : J → K)
-    (valid : Θ → Prop) (F : Θ → ℕ → Finset J → ℝ)
-    (c : Θ → ℝ) (B : ℝ) (hc : ∀ θ, valid θ → |c θ| ≤ B)
-    (partner : Finset J → J → J)
-    (hpartner : ∀ s p, p ∈ s → P p →
-      ((s.filter fun j => P j ∧ label j = label p).erase p).Nonempty →
-        partner s p ∈ (s.filter fun j => P j ∧ label j = label p).erase p)
-    (hF : ∀ s p, p ∈ s → P p → ∃ C : ℝ, 0 ≤ C ∧ ∀ θ, valid θ → ∀ N,
-      |F θ N s -
-        ((((s.filter fun j => P j ∧ label j = label p).card - 1 : ℕ) : ℝ) *
-          c θ / (N + 1 : ℝ)) * F θ N ((s.erase p).erase (partner s p))| ≤
-        C / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2)) :
-    ∀ s, ∃ C : ℝ, 0 < C ∧ ∀ θ, valid θ → ∀ N,
-      |F θ N s -
-        (∏ k : K, (∫ x : ℝ, x ^ ((s.filter fun j => P j ∧ label j = k).card)
-          ∂gaussianReal 0 1) *
-            (c θ / (N + 1 : ℝ)) ^ ((s.filter fun j => P j ∧ label j = k).card / 2)) *
-              F θ N (s.filter fun j => ¬P j)| ≤
-        C / (N + 1 : ℝ) ^ (((s.card + 1 : ℕ) : ℝ) / 2) :=
-  exists_finset_gaussian_class_moment_error_normalized_smul P label valid F c B hc
-    (fun _ N => N + 1) (fun _ _ N => by positivity) partner hpartner hF
 
 end ProbabilityTheory
