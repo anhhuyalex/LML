@@ -59,7 +59,14 @@ and the generic density of a Gaussian scale mixture.
 
 **Open in P1:** the density for more than one hidden layer is a Meijer `G`-function (2.14), which
 neither Mathlib nor Tau Ceti has; the scale mixture states the same law without it. The large-width
-correction (2.21) is still to do.
+correction (2.21) is done for the characteristic function, with an `O((Σ 1/n)²)` error uniform in
+depth (`exists_norm_charFun_map_eval_sub_le`). Open: the corresponding expansion of the density.
+
+Generalisation notes for (2.21):
+* `abs_prod_one_add_sub_le` (private) bounds `∏ (1 + u)` uniformly in the number of factors; LML
+  `Asymptotics.isBigO_finset_prod_sub_one_add` is asymptotic with a fixed index set, so both stay.
+* The blocks share one law `ν`; block-dependent laws (mixed activations) would replace `τ s` by
+  `Σ τ_ℓ / n_ℓ`. No caller yet.
 
 **Kept specific:** the mixture is for ReLU. A leaky ReLU does not switch units off, so its layer is
 a sum of two differently scaled chi-squared variables and the components are not linear networks.

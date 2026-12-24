@@ -252,6 +252,62 @@ Condition on the hidden Gaussians in Theorem~\ref{thm:zv:scaleMixture}; the last
 moment generating function of a chi-squared variable.
 \end{proof}
 
+\paragraph{The leading finite-width correction (2.21).}
+The thesis writes a formal Edgeworth series for the density, without an error term. The following
+statement is about the characteristic function, and it has an error bound. To our knowledge no
+source states it in this form.
+
+\begin{lemma}[Second-order expansion for products of sample means]
+\label{lem:zv:prodSampleMeanExpansion}
+\lean{ProbabilityTheory.exists_abs_integral_exp_neg_mul_prod_sampleMean_sub_le,
+ProbabilityTheory.integral_sum_pow_two_three_four_pi}
+\leanok
+Let $f\ge0$ have $\mathbb E f=1$ and a finite fourth moment, and let $M_1,\dots,M_d$ be sample
+means of $f$ over independent blocks of sizes $n_\ell$, with $s=\sum_\ell 1/n_\ell\le1$. For every
+$A$ there is $C$, depending only on $A$ and the law of $f$, such that for all $a\in[0,A]$
+\[
+ \Big|\mathbb E\,e^{-a\prod_\ell M_\ell}
+   -e^{-a}\Big(1+\frac{a^2}{2}\,s\,\mathrm{Var}(f)\Big)\Big|\le C s^2 .
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+Taylor expand $u\mapsto e^{-au}$ to third order around $u=1$ with a fourth-order remainder, and
+use $u=\prod_\ell M_\ell\ge0$. The central moments of the product are computed from the exact
+second, third and fourth moments of a sum of independent centred variables; the odd terms are of
+order $s^2$.
+\end{proof}
+
+\begin{theorem}[Finite-width correction to the prior, (2.21)]
+\label{thm:zv:largeWidth}
+\uses{lem:zv:prodSampleMeanExpansion, thm:zv:charFun}
+\lean{NeuralNetwork.DeepLinear.exists_norm_charFun_map_eval_sub_le,
+NeuralNetwork.DeepLinear.integral_sq_linear_sq_sub_one,
+NeuralNetwork.DeepLinear.integral_sq_relu_sq_sub_one}
+\leanok
+\litsource{after Zavatone-Veth, (2.21)}
+Let $\sigma$ be positively homogeneous with $\mu=\mathbb E\,\sigma(z)^2\ne0$ for $z\sim N(0,1)$,
+let $\tau=\mathrm{Var}(\sigma(z)^2/\mu)$, and set
+$a=C_W^d\mu^{d-1}\|x\|^2\|t\|^2/(2n_0)$ and $s=\sum_{\ell=1}^{d-1}1/n_\ell$. For every $A$ there
+is $C$, depending only on $\sigma$ and $A$, such that whenever $a\le A$ and $s\le1$
+\[
+ \Big|\mathbb E\,e^{i\langle t,y\rangle}-e^{-a}\Big(1+\frac{\tau a^2 s}{2}\Big)\Big|\le C s^2 .
+\]
+The constant does not depend on the depth, the widths or the dimensions. One has $\tau=2$ for
+linear networks and $\tau=5$ for ReLU networks.
+\end{theorem}
+\begin{proof}
+\leanok
+The characteristic function is $\mathbb E\,e^{-a\prod_\ell M_\ell}$ with $M_\ell$ the sample means
+of $\sigma^2/\mu$ over the hidden layers (Theorem~\ref{thm:zv:charFun}); apply
+Lemma~\ref{lem:zv:prodSampleMeanExpansion}.
+\end{proof}
+
+The Gaussian term $e^{-a}$ is the infinite-width prior. The correction $\tau a^2s/2$ is the Fourier
+transform of the thesis's polynomial correction: $\tau/4$ gives the factor $1/4$ for linear
+networks and $5/4$ for ReLU networks.
+
+
 \begin{lemma}[Positive parts of symmetric variables]
 \label{lem:zv:posPart}
 \lean{MeasureTheory.lintegral_comp_posPart_sq_pi}

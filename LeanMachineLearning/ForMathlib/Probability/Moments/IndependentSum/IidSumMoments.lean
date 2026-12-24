@@ -30,6 +30,8 @@ This is the one-step recurrence used for the quantitative central limit theorem 
 
 * `ProbabilityTheory.integrable_pow_sum_pi`: powers of `S_n` are integrable.
 * `ProbabilityTheory.integral_pow_sum_pi_succ`: the recurrence.
+* `ProbabilityTheory.integral_sum_pow_two_three_four_pi`: the exact second, third and fourth
+  moments of a sum of centered i.i.d. variables.
 
 ## References
 
@@ -129,5 +131,37 @@ theorem integral_pow_sum_pi_succ {k : ℕ} (hint : ∀ j ≤ k, Integrable (fun 
   rw [integral_fun_fst (fun x => f x ^ j),
     integral_fun_snd (fun y : Fin n → Ω => (∑ i, f (y i)) ^ (k - j)), probReal_univ, probReal_univ,
     one_smul, one_smul]
+
+/-- **Exact low moments of a centered i.i.d. sum.** With `μ_j = ∫ f^j dν` and `μ_1 = 0`:
+`𝔼 S_n² = n μ_2`, `𝔼 S_n³ = n μ_3` and `𝔼 S_n⁴ = n μ_4 + 3 n (n - 1) μ_2²`. -/
+theorem integral_sum_pow_two_three_four_pi (hint : ∀ j ≤ 4, Integrable (fun x => f x ^ j) ν)
+    (h0 : ∫ x, f x ∂ν = 0) (n : ℕ) :
+    ∫ y : Fin n → Ω, (∑ i, f (y i)) ^ 2 ∂(Measure.pi fun _ : Fin n => ν) =
+        n * ∫ x, f x ^ 2 ∂ν ∧
+      ∫ y : Fin n → Ω, (∑ i, f (y i)) ^ 3 ∂(Measure.pi fun _ : Fin n => ν) =
+        n * ∫ x, f x ^ 3 ∂ν ∧
+      ∫ y : Fin n → Ω, (∑ i, f (y i)) ^ 4 ∂(Measure.pi fun _ : Fin n => ν) =
+        n * ∫ x, f x ^ 4 ∂ν + 3 * n * (n - 1) * (∫ x, f x ^ 2 ∂ν) ^ 2 := by
+  have h1 : ∀ m : ℕ, ∫ y : Fin m → Ω, (∑ i, f (y i)) ^ 1
+      ∂(Measure.pi fun _ : Fin m => ν) = 0 := fun m => by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [integral_pow_sum_pi_succ (fun j hj => hint j (hj.trans (by norm_num)))]
+      simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.sub_zero, pow_zero, pow_one,
+        h0] at ih ⊢
+      simp [ih]
+  simp only [pow_one] at h1
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨h2, h3, h4⟩ := ih
+    refine ⟨?_, ?_, ?_⟩ <;>
+      rw [integral_pow_sum_pi_succ (fun j hj => hint j (hj.trans (by norm_num)))] <;>
+      simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.sub_zero, Nat.sub_self,
+        pow_zero, pow_one, h0, h1, h2, h3, h4, Nat.reduceSub, Nat.choose, Nat.cast_add,
+        Nat.cast_one, integral_const, probReal_univ, one_smul,
+        mul_zero, zero_mul, add_zero, zero_add, mul_one, one_mul] <;>
+      ring
 
 end ProbabilityTheory

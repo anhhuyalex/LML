@@ -1309,6 +1309,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PositiveMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMean
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ProdSampleMeanExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PseudoLipschitzAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
@@ -1603,6 +1604,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Basic
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.BesselDensity
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctuations
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LargeWidth
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Limits
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ReLUMixture
