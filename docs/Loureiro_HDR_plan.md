@@ -100,21 +100,21 @@ Lemmas 3.4.1, 3.4.2, 4.1.1; Proposition 4.3.1; Conjectures 2.7.1, 3.3.1, 4.2.1.
 - To check for reuse: `SeparableMMSE.lean` and `IMMSE.lean` differentiate free entropies in the
   signal-to-noise ratio; `LowSNR` could give their second derivative at zero.
 
-## To do: one Gaussian path derivative (Price and Talagrand Lemma 1.3.1)
+## One Gaussian path derivative (Price and Talagrand Lemma 1.3.1): done
 
-`hasDerivAt_integral_comp_mulVec_pi_gaussianReal` (Price, `IntegrationByParts/GaussianPrice.lean`) and
-`hasDerivAt_integral_comp_trig` (`Interpolation/Covariance.lean`, via `Interpolation/Parameter.lean`)
-are two separate integration-by-parts proofs of one formula,
-`d/ds E F(Z_s) = (1/2) Σ (d/ds E Z_s(l) Z_s(k)) E ∂_k ∂_l F(Z_s)`.
-Price with the block matrix `A s = [cos s • A_X | sin s • A_Y]` gives the trigonometric path, and
-`[√t • A_u | √(1-t) • A_v]` gives Talagrand (1.40) on `0 < t < 1`. Not yet checked in Lean.
-Needed: write a centered Gaussian vector as `A *ᵥ ξ` in law (square root of the covariance), and
-a version of Price with `F` depending on `s`, which the parameter lemma provides and Price lacks.
-Then the trigonometric lemmas become corollaries. Lemma 1.4.2
-(`hasDerivAt_integral_replica_trig`, `Gibbs/Gaussian/InterpolationReplica.lean`) does not currently go
-through either one: it differentiates the Gibbs average at fixed disorder and then integrates by
-parts. It could be derived from the unified lemma with `F` a Gibbs average, at the cost of computing
-the Hessian of that `F`; keep the existing proof unless that computation turns out shorter.
+`hasDerivAt_integral_comp_prodMk_mulVec_pi_gaussianReal` (`IntegrationByParts/GaussianPrice.lean`) is
+Price's theorem with a parameter `τ(s)` in a normed space. Price's theorem is the constant-parameter
+case, and `hasDerivAt_integral_comp_trig_param` follows with `A s = [cos s I | sin s I] B`, where `B`
+comes from `exists_matrix_map_eq_pi_gaussianReal`. `hasDerivAt_integral_comp_trig` and its callers are
+unchanged. `fderiv_section_apply` is now stated for arbitrary normed spaces.
+
+Kept:
+- Lemma 1.4.2 (`hasDerivAt_integral_replica_trig`) still has its own integration by parts; deriving it
+  would need the Hessian of a Gibbs average.
+- The one-dimensional path lemmas of `Smoothing/GaussianSmoothingPath.lean` and
+  `Smoothing/GaussianAffineDerivative.lean` allow polynomial growth and vector values, which Price's
+  theorem here does not, so they are not corollaries of it.
+- The label path `[√t A_u | √(1-t) A_v]` of (1.38) has no caller.
 
 ## Route through the whole source
 
