@@ -28,6 +28,7 @@ At overlap `M`, with `V = 1 - M`, the Bayes-optimal denoiser observes `o = A z +
 
 ## Main results
 
+* `MultiIndex.stateEvolution_zero_mulVec_eq_zero_iff`: the trivial subspace (Theorem 4.2.1).
 * `MultiIndex.hasFDerivWithinAt_stateEvolution`: the derivative of `F` at zero is
   `M ↦ α 𝔼 [G M G]`, where `G y = Cov (z | y) - 1`.
 * `MultiIndex.mapsTo_stateEvolution`: `F` preserves the overlaps `0 ≤ M < 1`.
@@ -655,6 +656,74 @@ theorem mapsTo_stateEvolution {α : ℝ} (hα : 0 ≤ α) :
     rw [hV] at h
     exact h.smul hα
   exact posSemidef_inv_one_add_mul hX
+
+omit [DecidableEq ι] in
+/-- The quadratic form of `𝔼 m mᵀ`, for the means `m` of the preactivations given the label. -/
+private lemma dotProduct_secondMoment_mean (v : ι → ℝ) :
+    let Q := Matrix.of fun i j => ∫ y, (∫ z, z i ∂ν y) * (∫ z, z j ∂ν y) ∂lam
+    𝒬[lam, ν, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)] = Q ∧ Q.PosSemidef ∧
+      Integrable (fun y => (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) ^ 2) lam ∧
+      v ⬝ᵥ Q.mulVec v = ∫ y, (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) ^ 2 ∂lam := by
+  intro Q
+  have hm (y : Y) (o : EuclideanSpace ℝ ι) (i : ι) :
+      𝒩[ν y, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι), o, i] = ∫ z, z i ∂ν y := by simp
+  have hD (y : Y) (o : EuclideanSpace ℝ ι) :
+      𝒟[ν y, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι), o] = 1 := by simp
+  have h0 (i j : ι) : Integrable (fun y => (∫ z, z i ∂ν y) * ∫ z, z j ∂ν y) lam :=
+    (integrable_posteriorMoment_entry lam ν hjoint 0 i j).2.congr
+      (ae_of_all _ fun y => by simp only [hm, hD, div_one, integral_const, probReal_univ, one_smul])
+  have hQ : 𝒬[lam, ν, (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)] = Q := by
+    ext i j
+    simp only [Matrix.of_apply, hm, hD, div_one, integral_const, probReal_univ, one_smul, Q]
+  have hsq (v : ι → ℝ) (y : Y) : (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) ^ 2 =
+      ∑ i, ∑ j, v i * v j * ((∫ z, z i ∂ν y) * ∫ z, z j ∂ν y) := by
+    rw [sq, dotProduct, Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  have hint (v : ι → ℝ) : Integrable (fun y => (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) ^ 2) lam := by
+    simp only [hsq]
+    exact integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
+      (h0 i j).const_mul _
+  have hform (v : ι → ℝ) :
+      v ⬝ᵥ Q.mulVec v = ∫ y, (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) ^ 2 ∂lam := by
+    simp only [hsq]
+    rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => (h0 i j).const_mul _]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [integral_finsetSum _ fun j _ => (h0 i j).const_mul _, Matrix.mulVec, dotProduct,
+      Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [integral_const_mul]
+    simp only [Q, Matrix.of_apply]
+    ring
+  refine ⟨hQ, Matrix.PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x => ?_, hint v, hform v⟩
+  · ext i j
+    simp [Q, mul_comm]
+  · rw [star_trivial, hform]
+    exact integral_nonneg fun y => sq_nonneg _
+
+/-- **The trivial subspace** (Theorem 4.2.1, at the level of state evolution): after one step
+from the uninformed overlap, the directions without overlap are exactly those which are
+uncorrelated with the preactivations given the label, at every sample ratio `α > 0`. -/
+theorem stateEvolution_zero_mulVec_eq_zero_iff {α : ℝ} (hα : 0 < α) (v : ι → ℝ) :
+    (ℱ[lam, ν, α, (0 : Matrix ι ι ℝ)]).mulVec v = 0 ↔
+      ∀ᵐ y ∂lam, (v ⬝ᵥ fun i => ∫ z, z i ∂ν y) = 0 := by
+  obtain ⟨hQ, hpsd, hint, hform⟩ := dotProduct_secondMoment_mean lam ν hjoint v
+  have hA : 𝒜[(0 : Matrix ι ι ℝ)] = 0 := by simp
+  set Q := Matrix.of fun i j => ∫ y, (∫ z, z i ∂ν y) * (∫ z, z j ∂ν y) ∂lam with hQdef
+  have hX : 𝒳[lam, ν, α, (0 : Matrix ι ι ℝ)] = α • Q := by
+    rw [hA, hQ]
+    simp
+  have hXpsd : (α • Q).PosSemidef := hpsd.smul hα.le
+  have hu : IsUnit (1 + α • Q).det := (Matrix.isUnit_iff_isUnit_det _).1
+    (Matrix.PosDef.one.add_posSemidef hXpsd).isUnit
+  have h1 : ((1 + α • Q)⁻¹ * (α • Q)).mulVec v = 0 ↔ (α • Q).mulVec v = 0 := by
+    refine ⟨fun h => ?_, fun h => by rw [← Matrix.mulVec_mulVec, h, Matrix.mulVec_zero]⟩
+    have h' := congrArg (1 + α • Q).mulVec h
+    rwa [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv_cancel_left _ _ hu,
+      Matrix.mulVec_zero] at h'
+  rw [hX, h1, ← hXpsd.dotProduct_mulVec_zero_iff, star_trivial, Matrix.smul_mulVec,
+    dotProduct_smul, smul_eq_mul, mul_eq_zero, or_iff_right hα.ne', hform,
+    integral_eq_zero_iff_of_nonneg (fun y => sq_nonneg _) hint]
+  exact Filter.eventually_congr (ae_of_all _ fun y => by simp)
 
 end Map
 

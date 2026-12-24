@@ -528,10 +528,27 @@ arbitrary, since only the conditional law of $z$ given $y$ enters. The trivial a
 by statements which are not formalized.
 \end{remark}
 
+\begin{theorem}[Theorem 4.2.1: the trivial subspace]\label{thm:hdr:trivial-subspace}
+\lean{MultiIndex.stateEvolution_zero_mulVec_eq_zero_iff}
+\leanok
+\uses{thm:hdr:threshold}
+\hdrsource{Theorem 4.2.1 and Definition 4.2.1, at the level of state evolution}
+For every $\alpha>0$, the first iterate $M_1=F(0)$ of state evolution satisfies $M_1v=0$ if and only if
+$\langle v,\mathbb E[z\mid y]\rangle=0$ almost surely. So $M_1$ has range exactly the trivial subspace.
+\end{theorem}
+
+\begin{proof}
+\leanok
+At $M=0$ the signal vanishes, so $X=\alpha Q$ with $Q=\mathbb E\,mm^\top$, $m(y)=\mathbb E[z\mid y]$, and
+$M_1=(I+X)^{-1}X$. Hence $M_1v=0$ if and only if $v^\top Qv=\mathbb E\langle v,m\rangle^2=0$.
+\end{proof}
+
 \begin{remark}[The remaining statements]\label{rem:hdr:remaining}
 \hdrsource{Theorems 4.2.1, 4.2.2, 4.4.1, Conjecture 4.2.1, Definition 4.3.1, Proposition 4.3.1,
 Remarks 4.2.2, 4.4.1}
-\emph{Not formalized.} Theorems 4.2.1 and 4.2.2 are consequences of state evolution for the multi-index model
-(see Remark~\ref{rem:hdr:state-evolution}) together with the linearisation (4.17). Theorem 4.4.1 (the spectral
+\emph{Not formalized.} The statements of Theorems 4.2.1 and 4.2.2 about the iterates of the algorithm are
+consequences of state evolution for the multi-index model (see Remark~\ref{rem:hdr:state-evolution}); only the
+statements about the state evolution map are formalized (Theorem~\ref{thm:hdr:trivial-subspace} and
+Theorem~\ref{thm:hdr:threshold}). Theorem 4.4.1 (the spectral
 transition), Proposition 4.3.1 and Conjecture 4.2.1 are research results and a conjecture quoted without proof.
 \end{remark}
