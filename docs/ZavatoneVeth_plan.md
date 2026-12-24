@@ -208,6 +208,8 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * G.5, F.6: asymptotic expansions of replica formulas.
 * H.2: the exact spike acceptance ratio and continuous time limit; H.3-H.4: the circuit encoding of
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
+* H.2.5 (first spike as `ρ ↑ 1`) is `EquicorrelationLimit.lean`; the later time steps are
+  heuristic in the thesis. Kept: `Ψ` with unit variance and a `ρ` independent `Γ`.
 * I.4-I.5: modelling variants of the circuit.
 * J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
   (J.97) is the existing `hasDerivAt_integral_comp_affine_gaussianReal_of_bounded`.

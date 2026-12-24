@@ -1121,6 +1121,29 @@ identification of $\mathbb E[\bar Bh(\bar A)]/\mathbb E[h(\bar A)]$ with the pos
 (integration over the output weights) is not formalized, nor is (J.175), which replaces
 $\mathbb E\sqrt{\det g}$ by $\sqrt{\det\mathbb E g}$.
 
+\begin{theorem}[The first spike for strongly correlated targets; (H.38)--(H.50)]
+\label{thm:zv:equicorrelationLimit}
+\lean{Matrix.tendsto_one_sub_mul_equicorrelation_gap,
+  Matrix.tendsto_equicorrelation_gap_atBot_atTop}
+\leanok
+Let $\Psi=(1-\rho)I+\rho\,11^\top$ on $\mathbb R^N$ and, for $g,\theta\in\mathbb R^N$,
+$V(\rho)=g^\top\Psi^{-1}\theta-\tfrac12g^\top\Psi^{-1}g$. Then as $\rho\uparrow1$
+\[
+  (1-\rho)V(\rho)\to L=g^\top\theta-\frac{(1^\top g)(1^\top\theta)}N
+  -\frac12\Bigl(\lVert g\rVert^2-\frac{(1^\top g)^2}N\Bigr),
+\]
+so that $V\to-\infty$ if $L<0$ and $V\to+\infty$ if $L>0$. With $g=\Gamma e_j$: for $\theta$
+proportional to $1$ and $g$ not, the neuron does not spike in the limit; for $\theta=g$ it spikes.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Sherman--Morrison, then continuity of the resulting rational function at $\rho=1$.
+\end{proof}
+
+\textbf{Comparison.} The thesis states these as expansions up to $\mathcal O(1)$. Its argument
+that the rates then vanish at all later times is called heuristic there and is not formalized.
+
 \section{Curvature of shallow network metrics (Appendix J)}
 \label{sec:zv:curvature}
 
