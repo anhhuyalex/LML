@@ -2,6 +2,7 @@
 import unittest
 
 from sample_files import MINI_TEX, read_sample
+from tex2typ.citations import bibliography
 from tex2typ.errors import ConversionError
 from tex2typ.model import (Center, DisplayMath, Environment, Heading, ListBlock, Math, Meta, Paragraph,
                            Proof, Ref, RunInHead, Styled, Table, Text)
@@ -42,6 +43,22 @@ class InlineChecks(unittest.TestCase):
         self.assertEqual([type(n).__name__ for n in inlines], ["Text", "Math", "Text"])
         self.assertEqual(inlines[1].src, r"\tanh")
 
+    def test_citations_give_the_authors_and_the_year(self):
+        source = r"see \cite{bolthausen2014iterative,bayati2011dynamics} and \cite[Theorem~1]{javanmard2013state}."
+        self.assertEqual(text_of(self.inline(source)),
+                         "see Bolthausen (2014); Bayati and Montanari (2011) and "
+                         "Javanmard and Montanari (2013, Theorem\u00a01).")
+
+    def test_every_entry_of_the_bibliography_can_be_cited(self):
+        for key, (authors, year) in bibliography().items():
+            with self.subTest(key=key):
+                self.assertTrue(authors and year)
+                self.assertIn(year, text_of(self.inline(rf"\cite{{{key}}}")))
+
+    def test_an_unknown_citation_is_an_error(self):
+        with self.assertRaises(ConversionError):
+            blocks(r"\cite{no-such-entry}")
+
     def test_math_is_kept_verbatim(self):
         (node,) = [n for n in self.inline(r"see $a_{ij}\le \frac12$ here") if isinstance(n, Math)]
         self.assertEqual(node.src, r"a_{ij}\le \frac12")
@@ -62,8 +79,8 @@ class InlineChecks(unittest.TestCase):
         self.assertIn("\\%", strip_comments(source))
 
     def test_unsupported_command_reports_its_line(self):
-        with self.assertRaisesRegex(ConversionError, r"<tex>:3: unsupported command \\cite"):
-            blocks("one\n\ntwo \\cite{x}")
+        with self.assertRaisesRegex(ConversionError, r"<tex>:3: unsupported command \\footnote"):
+            blocks("one\n\ntwo \\footnote{x}")
 
 
 class BlockChecks(unittest.TestCase):
