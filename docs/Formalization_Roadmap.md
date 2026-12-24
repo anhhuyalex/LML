@@ -76,7 +76,7 @@ Adaptive interpolation is done in a general form, and the spiked Wishart model i
 - [ ] **12. Montanari’s algorithm (M18, L–XL).** LML has the unique Parisi measure, its first-order condition, and AMP for Lipschitz denoisers with memory. Left: the zero-temperature functional, and regularity of the Parisi PDE.
 - [ ] **13. Full replica symmetry breaking (M16, L–XL).** After step 9. It shares the Parisi PDE with step 12.
 - [ ] **14. The larger Hopfield region (L).** Step 12c of the Volume II plan. Only large β is new.
-- [ ] **15. The deep-linear depth theorem, or Paquette et al. (M9, L).** The `DeepLinear/` files are free of sorries since 24 December, so the first can start.
+- [ ] **15. The deep-linear depth theorem, or Paquette et al. (M9, L).** The `DeepLinear/` files are free of sorries since 24 December, so the first can start. The plan for the deep linear networks, with what is known and what may be new, is in `Deep_linear_networks_plan.md`.
 - [ ] **16. Rigorous DMFT for SGD (M11, XL).**
 - [ ] **17. The exact half-space capacity (XL, uncertain).** The numerical test passed on 23 December, so this route is still open. The constant path beats every path with two values that the test covers, for margins −0.5, 0, 0.5 and 1 up to the predicted capacity. A proof still needs an argument for concave activations, which nobody has.
 
@@ -446,7 +446,7 @@ Most of this literature is Tier C, so the plan is to formalize the rigorous anch
 **Rigorous anchors (Tier A)**
 
 1. **Compute-optimal phase diagram for power-law random features** (Paquette, Paquette, Xiao & Pennington, NeurIPS 2024). The scaling exponents come with mathematical proof. Builds on ch. 19 (random-feature regression). Effort L.
-2. **Depth and training-time scaling in deep linear networks** (Watanabe, Karakida & Teramae, 2026 preprint). It argues that a 2025 Bordelon–Pehlevan prediction extended a two-layer result to all depths without proof. Builds on the deep-linear modules in ch. 20, which are free of sorries since 24 December. Effort M–L. A Lean proof would settle which claim holds.
+2. **Depth and training-time scaling in deep linear networks** (Watanabe, Karakida & Teramae, 2026 preprint). It argues that a 2025 Bordelon–Pehlevan prediction extended a two-layer result to all depths without proof. Builds on the deep-linear modules in ch. 20, which are free of sorries since 24 December. Effort M for the balanced flow, L for random initialization. A Lean proof would settle the new theorem in its own setting. It would not refute the earlier paper, because the authors themselves call the two settings not directly comparable. See `Deep_linear_networks_plan.md`, direction 5.
 3. **Effective dynamics of SGD in high dimension** (Ben Arous, Gheissari & Jagannath, NeurIPS 2022). Rigorous limit theorems for summary statistics; stochastic-approximation tools. Effort L.
 4. **Mean-field limit of two-layer networks** (Mei, Montanari & Nguyen, PNAS 2018). Extends ch. 18. Effort L; needs Wasserstein-space PDE (shared with Phase 3a).
 5. **In-context learning by linear attention** (Lu, Letey, Zavatone-Veth, Maiti & Pehlevan, PNAS 2025). Sharp asymptotics; check which statements are proved before starting. Its 2026 extensions to nonlinear teachers and to classification are listed below the Misiakiewicz items. Effort L; needs random-matrix tools.
