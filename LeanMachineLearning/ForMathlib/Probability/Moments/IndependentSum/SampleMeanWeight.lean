@@ -529,4 +529,138 @@ theorem tendsto_mul_integral_mean_mul_zeroTemperature_sub {A B : Ω → ℝ} (hA
   rw [← hadef, hL, covariance_const_mul_left] at key
   rwa [mul_assoc, mul_div_cancel_left₀ _ h0] at key
 
+private lemma abs_sqrt_sub_taylor_le {a t : ℝ} (ha : 0 < a) (ht : 0 ≤ t) :
+    |√t - √a - (t - a) / (2 * √a) + (t - a) ^ 2 / (8 * a * √a)|
+      ≤ 3 / (8 * √a ^ 5) * (|t - a| * (t - a) ^ 2) := by
+  obtain ⟨r, hr, rfl⟩ : ∃ r, 0 < r ∧ a = r ^ 2 :=
+    ⟨√a, Real.sqrt_pos.2 ha, (Real.sq_sqrt ha.le).symm⟩
+  obtain ⟨u, hu, rfl⟩ : ∃ u, 0 ≤ u ∧ t = u ^ 2 :=
+    ⟨√t, Real.sqrt_nonneg _, (Real.sq_sqrt ht).symm⟩
+  rw [Real.sqrt_sq hr.le, Real.sqrt_sq hu]
+  have hur : 0 < u + r := by positivity
+  have key : u - r - (u ^ 2 - r ^ 2) / (2 * r) + (u ^ 2 - r ^ 2) ^ 2 / (8 * r ^ 2 * r)
+      = (u ^ 2 - r ^ 2) ^ 3 * ((u + 3 * r) / (8 * r ^ 3 * (u + r) ^ 3)) := by
+    field_simp
+    ring
+  have hfac : (u + 3 * r) / (8 * r ^ 3 * (u + r) ^ 3) ≤ 3 / (8 * r ^ 5) := by
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    have h1 : u + 3 * r ≤ 3 * (u + r) := by linarith
+    have h2 : r ^ 2 ≤ (u + r) ^ 2 := by gcongr; linarith
+    calc (u + 3 * r) * (8 * r ^ 5) ≤ 3 * (u + r) * (8 * r ^ 3 * (u + r) ^ 2) := by
+          rw [show 8 * r ^ 5 = 8 * r ^ 3 * r ^ 2 by ring]; gcongr
+      _ = 3 * (8 * r ^ 3 * (u + r) ^ 3) := by ring
+  rw [key, abs_mul, abs_pow, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (u + 3 * r) / _),
+    ← sq_abs (u ^ 2 - r ^ 2), ← pow_succ', mul_comm (|u ^ 2 - r ^ 2| ^ 3)]
+  exact mul_le_mul_of_nonneg_right hfac (by positivity)
+
+private lemma moments_mean_sub_pi {A : Ω → ℝ} (hA : MemLp A 4 ν) {n : ℕ} (hn : 0 < n) :
+    let d := fun y : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i, A (y i) - ∫ x, A x ∂ν
+    let μ := Measure.pi fun _ : Fin n => ν
+    MemLp d 4 μ ∧ ∫ y, d y ∂μ = 0 ∧ ∫ y, d y ^ 2 ∂μ = Var[A; ν] / n ∧
+      ∫ y, d y ^ 4 ∂μ ≤ 64 * (∫ x, ‖A x - ∫ x, A x ∂ν‖ ^ 4 ∂ν) / (n : ℝ) ^ 2 := by
+  intro d μ
+  set a := ∫ x, A x ∂ν with hadef
+  have hd4 : MemLp d 4 μ := (memLp_mean_pi hA n).sub (memLp_const a)
+  have hdi : Integrable d μ := hd4.integrable (by norm_num)
+  refine ⟨hd4, ?_, ?_, ?_⟩
+  · have hm := integral_mean_pi (ν := ν) (f := A) (hA.integrable (by norm_num)) hn
+    simp only [smul_eq_mul] at hm
+    have hi : Integrable (fun y : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i, A (y i)) μ :=
+      (hdi.add (integrable_const a)).congr (.of_forall fun y => by
+        simp only [Pi.add_apply, d, ← hadef, sub_add_cancel])
+    simp only [d]
+    rw [integral_sub hi (integrable_const _), hm, ← hadef]
+    simp
+  · have hA2 : MemLp A 2 ν := hA.mono_exponent (by norm_num)
+    simp only [sq, d, μ]
+    rw [integral_mean_sub_mul_mean_sub hA2 hA2 hn, covariance_self hA2.aemeasurable]
+  · have h := integral_norm_mean_sub_pow_le (ν := ν) (f := A) (k := 2) two_ne_zero
+      (by norm_num; exact hA) hn
+    norm_num [Real.norm_eq_abs, Even.pow_abs (show Even 4 by decide), ← hadef] at h
+    simpa [Real.norm_eq_abs, Even.pow_abs (show Even 4 by decide), d, μ] using h
+
+private lemma integrable_and_abs_integral_le_of_abs_le_cube {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsFiniteMeasure μ] {d R : α → ℝ} (hd : MemLp d 4 μ)
+    (hR : AEStronglyMeasurable R μ) {c : ℝ} (hc : 0 ≤ c)
+    (hle : ∀ᵐ y ∂μ, |R y| ≤ c * (|d y| * d y ^ 2)) :
+    Integrable R μ ∧ |∫ y, R y ∂μ| ≤ c * (√(∫ y, d y ^ 2 ∂μ) * √(∫ y, d y ^ 4 ∂μ)) := by
+  have hd2 : MemLp d 2 μ := hd.mono_exponent (by norm_num)
+  have hd2sq : MemLp (fun y => d y ^ 2) 2 μ := by
+    refine (memLp_two_iff_integrable_sq (hd2.aestronglyMeasurable.pow 2)).2 ?_
+    exact (hd.integrable_norm_pow (p := 4) (by norm_num)).congr (.of_forall fun y => by
+      simp only [Real.norm_eq_abs, Pi.pow_apply]
+      rw [Even.pow_abs ⟨2, rfl⟩, ← pow_mul])
+  have hcube : Integrable (fun y => |d y| * d y ^ 2) μ := hd2.abs.integrable_mul hd2sq
+  have hRi : Integrable R μ := (hcube.const_mul c).mono' hR hle
+  refine ⟨hRi, abs_integral_le_integral_abs.trans
+    ((integral_mono_ae hRi.abs (hcube.const_mul _) hle).trans ?_)⟩
+  rw [integral_const_mul]
+  refine mul_le_mul_of_nonneg_left ?_ hc
+  have h := abs_integral_mul_le_of_abs_le_sq (μ := μ) (U := d) (V := fun y => |d y|)
+    (R := fun y => d y ^ 2) hd2.abs hd hd2sq zero_le_one
+    (.of_forall fun y => by rw [one_mul, abs_of_nonneg (sq_nonneg _)])
+  rw [one_mul] at h
+  simp only [sq_abs] at h
+  exact (le_abs_self _).trans h
+
+/-- **The mean of the square root of a sample mean** has a first order correction
+`-Var A / (8 a^(3/2) n)`. With `A = g` a one dimensional metric this shows that `E √g` and
+`√(E g)` differ at order `1 / n`, contrary to (J.175) of the thesis. -/
+theorem tendsto_mul_integral_sqrt_mean_sub {A : Ω → ℝ} (hA : MemLp A 4 ν)
+    (hA0 : ∀ᵐ x ∂ν, 0 ≤ A x) (ha : 0 < ∫ x, A x ∂ν) :
+    Tendsto (fun n : ℕ => (n : ℝ) *
+        ((∫ y : Fin n → Ω, √((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
+          - √(∫ x, A x ∂ν))) atTop
+      (𝓝 (-(Var[A; ν]) / (8 * (∫ x, A x ∂ν) * √(∫ x, A x ∂ν)))) := by
+  set a := ∫ x, A x ∂ν with hadef
+  set K := 64 * ∫ x, ‖A x - a‖ ^ 4 ∂ν with hK
+  set C := 3 / (8 * √a ^ 5) * √(Var[A; ν] * K) with hC
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
+    (g := fun n : ℕ => C / √n) ?_
+    (tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)))
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  set μ := Measure.pi fun _ : Fin n => ν with hμ
+  set d := fun y : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i, A (y i) - a with hd
+  obtain ⟨hd4, hmean0, hsq, h4'⟩ := moments_mean_sub_pi (ν := ν) hA hn
+  have hd2 : MemLp d 2 μ := hd4.mono_exponent (by norm_num)
+  have hdi : Integrable d μ := hd2.integrable (by norm_num)
+  set R := fun y : Fin n → Ω =>
+    √((n : ℝ)⁻¹ * ∑ i, A (y i)) - √a - d y / (2 * √a) + d y ^ 2 / (8 * a * √a) with hR
+  have hRle : ∀ᵐ y ∂μ, |R y| ≤ 3 / (8 * √a ^ 5) * (|d y| * d y ^ 2) :=
+    (ae_mean_pi_mem (f := A) (convex_Ici 0) hA0 hn).mono fun _ => abs_sqrt_sub_taylor_le ha
+  have hRm : AEStronglyMeasurable R μ := by
+    have hF : Continuous fun u => √(u + a) - √a - u / (2 * √a) + u ^ 2 / (8 * a * √a) := by
+      fun_prop
+    refine (hF.comp_aestronglyMeasurable hd2.aestronglyMeasurable).congr (.of_forall fun y => ?_)
+    simp only [hR, hd, sub_add_cancel]
+  obtain ⟨hRi, hbound'⟩ := integrable_and_abs_integral_le_of_abs_le_cube hd4 hRm
+    (show (0 : ℝ) ≤ 3 / (8 * √a ^ 5) by positivity) hRle
+  rw [hsq] at hbound'
+  have hbound : |∫ y, R y ∂μ| ≤ 3 / (8 * √a ^ 5) * (√(Var[A; ν] / n) * √(K / n ^ 2)) :=
+    hbound'.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+      (Real.sqrt_le_sqrt (hK ▸ h4')) (Real.sqrt_nonneg _)) (by positivity))
+  have hroot : ∫ y, √((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂μ
+      = √a - Var[A; ν] / n / (8 * a * √a) + ∫ y, R y ∂μ := by
+    have heq : (fun y => √((n : ℝ)⁻¹ * ∑ i, A (y i)))
+        = fun y => √a + d y / (2 * √a) - d y ^ 2 / (8 * a * √a) + R y := funext fun y => by
+      simp only [hR]; ring
+    have h1 : Integrable (fun y => √a + d y / (2 * √a)) μ :=
+      (integrable_const _).add (hdi.div_const _)
+    rw [heq, integral_add (h1.sub' (hd2.integrable_sq.div_const _)) hRi, integral_sub h1
+        (hd2.integrable_sq.div_const _),
+      integral_add (integrable_const _) (hdi.div_const _), integral_div, integral_div,
+      hmean0, hsq]
+    simp
+  have hfinal : (n : ℝ) * (√(Var[A; ν] / n) * √(K / n ^ 2)) = √(Var[A; ν] * K) / √n := by
+    rw [← Real.sqrt_mul (div_nonneg (variance_nonneg _ _) hn0.le),
+      show Var[A; ν] / n * (K / n ^ 2) = Var[A; ν] * K / n / n ^ 2 by ring,
+      Real.sqrt_div' _ (by positivity), Real.sqrt_div' _ hn0.le, Real.sqrt_sq hn0.le]
+    field_simp
+  rw [hroot, Real.norm_eq_abs, show (n : ℝ) * (√a - Var[A; ν] / n / (8 * a * √a)
+      + ∫ y, R y ∂μ - √a) - -Var[A; ν] / (8 * a * √a) = n * ∫ y, R y ∂μ by
+    field_simp; ring, abs_mul, abs_of_pos hn0]
+  refine (mul_le_mul_of_nonneg_left hbound hn0.le).trans_eq ?_
+  rw [hC, mul_left_comm, hfinal, mul_div_assoc]
+
 end ProbabilityTheory

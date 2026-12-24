@@ -1241,10 +1241,28 @@ Jacobi's formula (in Tau Ceti) gives the derivative of $\sqrt{\det}$.
 
 \textbf{Comparison.} The thesis takes (J.172) from a formal perturbative expansion with error
 $O(n^{-2})$. The statements above give the limit of $n$ times the correction, at positive noise
-variance $c=\beta^{-1}$, so they do not cover the zero temperature formula (J.174). The
-identification of $\mathbb E[\bar Bh(\bar A)]/\mathbb E[h(\bar A)]$ with the posterior mean
-(integration over the output weights) is not formalized, nor is (J.175), which replaces
-$\mathbb E\sqrt{\det g}$ by $\sqrt{\det\mathbb E g}$.
+variance $c=\beta^{-1}$; the zero temperature formula is Theorem~\ref{thm:zv:zeroTemperatureWeight}.
+The ratio $\mathbb E[\bar Bh(\bar A)]/\mathbb E[h(\bar A)]$ is the posterior mean after integrating
+out the output weights (Theorem~\ref{thm:zv:readoutPosterior}).
+
+\begin{theorem}[(J.175) does not hold to the stated order]
+\label{thm:zv:sqrtMean}
+\lean{ProbabilityTheory.tendsto_mul_integral_sqrt_mean_sub}
+\leanok
+Let $A\ge0$ have a finite fourth moment and $a=\mathbb EA>0$. For the i.i.d.\ sample mean,
+\[n\bigl(\mathbb E\sqrt{\bar A}-\sqrt a\bigr)\to-\frac{\operatorname{Var}A}{8a^{3/2}}.\]
+\end{theorem}
+\begin{proof}
+\leanok
+$\sqrt t-\sqrt a-\frac{t-a}{2\sqrt a}+\frac{(t-a)^2}{8a^{3/2}}=O(|t-a|^3)$ uniformly on
+$t\ge0$, and $\mathbb E|\bar A-a|^3=O(n^{-3/2})$.
+\end{proof}
+
+(J.175) asserts $\langle\sqrt{\det g}\rangle=\sqrt{\det\langle g\rangle}+O(n^{-2})$. Take one input
+dimension and a dataset with $\Psi=0$, so the posterior is the prior to this order; then $g$ is a
+sample mean and, by the theorem, the two sides differ at order $n^{-1}$ unless $g$ is constant. The
+right-hand side of (J.176) is the expansion of $\sqrt{\det\langle g\rangle}$, not of
+$\langle\sqrt{\det g}\rangle$: the latter has an extra fluctuation term of the same order.
 
 \begin{theorem}[The first spike for strongly correlated targets; (H.38)--(H.50)]
 \label{thm:zv:equicorrelationLimit}

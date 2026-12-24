@@ -292,8 +292,9 @@ the weight is bounded, so the general expansion applies through
 * (J.161)-(J.162) are Tau Ceti's Jacobi formula; (J.176)-(J.177) are `SampleMeanVolume.lean`.
 * Kept: an inner product on `F` (the moment bound is `integral_norm_average_pow_le`); `B` real,
   apply entrywise; `c > 0`, since the bounds grow like powers of `1 / c`.
-* To do: the Gaussian integration over the output weights that turns the posterior mean into this
-  ratio; (J.174) at `β = ∞` (needs negative moments of `Ā`); (J.175) (concentration of `√det g`).
+* The output weights are integrated out in `Renormalization/LinearReadoutPosterior`.
+* **Thesis error, (J.175):** `⟨√det g⟩` and `√det ⟨g⟩` differ at order `1/n`, not `1/n²`
+  (`tendsto_mul_integral_sqrt_mean_sub`, one dimension, prior). (J.176) expands the latter.
 
 ## Appendix J.5.2: monomial magnification factor (done)
 
