@@ -23,6 +23,19 @@ A function `ψ (t, v)` is called pseudo-Lipschitz of order `2` in `t`, uniformly
 
 * `MeasureTheory.tendsto_measureReal_average_of_pseudoLipschitz`: bounded Lipschitz averages and
   second moments converge, hence pseudo-Lipschitz averages converge.
+* `MeasureTheory.abs_average_sub_le_of_pseudoLipschitz`: pseudo-Lipschitz averages of families
+  which are close in mean square are close.
+* `MeasureTheory.abs_average_sub_le_of_norm_sub_le`: the same for coordinates of close vectors.
+* `MeasureTheory.abs_sum_sq_add_sub_le`: the sum of squares plus a pseudo-Lipschitz function.
+* `MeasureTheory.pseudoLipschitz_sum_sq`: a sum of squares of Lipschitz functions of linear growth
+  is pseudo-Lipschitz of quadratic growth.
+
+## References
+
+The class of pseudo-Lipschitz functions is the one used for state evolution:
+
+* M. Bayati and A. Montanari, *The dynamics of message passing on dense graphs*, IEEE Trans.
+  Inform. Theory 57 (2011).
 -/
 
 @[expose] public section
@@ -287,5 +300,176 @@ theorem tendsto_measureReal_average_of_pseudoLipschitz {Ω : ℕ → Type*}
     (abs_mean_sub_mean_le (inv_nonneg.2 (Nat.cast_nonneg _)) fun i => hrem _ _)
     (abs_integral_sub_integral_le hψi hφi hVi hWi fun q => hrem _ _) c1 c3 c2
     (integral_sub hVi hWi ▸ hk))
+
+/-- **Pseudo-Lipschitz averages of families close in mean square are close.** -/
+theorem abs_average_sub_le_of_pseudoLipschitz {ι A S : Type*} [Fintype ι] [Fintype A]
+    {ψ : (A → ℝ) × S → ℝ} {L : ℝ≥0}
+    (hψ : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ L * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖)
+    {x y : ι → A → ℝ} (s : ι → S) {B δ : ℝ} (hB : 0 ≤ B) (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
+    (hy : (Fintype.card ι : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2 ≤ B)
+    (hxy : (Fintype.card ι : ℝ)⁻¹ * ∑ i, ‖x i - y i‖ ^ 2 ≤ δ ^ 2) :
+    |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ψ (x i, s i) - (Fintype.card ι : ℝ)⁻¹ * ∑ i, ψ (y i, s i)| ≤
+      L * √(3 * (2 + 4 * B)) * δ := by
+  set c := (Fintype.card ι : ℝ)⁻¹ with hc
+  have hc0 : 0 ≤ c := by positivity
+  have hc1 : c * ∑ _i : ι, (1 : ℝ) ≤ 1 := by
+    rw [sum_const, card_univ, nsmul_one]
+    exact inv_mul_le_one_of_le₀ le_rfl (Nat.cast_nonneg _)
+  set w := fun i => 1 + ‖x i‖ + ‖y i‖ with hw
+  set d := fun i => ‖x i - y i‖ with hd
+  have hw2 : c * ∑ i, w i ^ 2 ≤ 3 * (2 + 4 * B) := by
+    have h1 (i : ι) : w i ^ 2 ≤ 3 * (1 + 4 * ‖y i‖ ^ 2 + d i ^ 2) := by
+      have h2 : ‖x i‖ ≤ ‖y i‖ + d i := by
+        simpa only [add_comm] using norm_le_norm_sub_add (x i) (y i)
+      have h3 : w i ≤ 1 + 2 * ‖y i‖ + d i := by
+        simp only [hw]
+        linarith
+      refine (pow_le_pow_left₀ (by positivity) h3 2).trans ?_
+      nlinarith [sq_nonneg (1 - 2 * ‖y i‖), sq_nonneg (1 - d i), sq_nonneg (2 * ‖y i‖ - d i)]
+    refine (mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => h1 i) hc0).trans ?_
+    have h4 : c * ∑ i, 3 * (1 + 4 * ‖y i‖ ^ 2 + d i ^ 2) = 3 * (c * ∑ _i : ι, (1 : ℝ) +
+        4 * (c * ∑ i, ‖y i‖ ^ 2) + c * ∑ i, d i ^ 2) := by
+      rw [← mul_sum, sum_add_distrib, sum_add_distrib, ← mul_sum univ _ (4 : ℝ)]
+      ring
+    have h5 : δ ^ 2 ≤ 1 := pow_le_one₀ hδ hδ1
+    rw [h4]
+    linarith
+  have h1 : |c * ∑ i, ψ (x i, s i) - c * ∑ i, ψ (y i, s i)| ≤ L * (c * ∑ i, w i * d i) := by
+    rw [← mul_sub, ← sum_sub_distrib, abs_mul, abs_of_nonneg hc0, mul_left_comm (L : ℝ),
+      mul_sum univ _ (L : ℝ)]
+    refine mul_le_mul_of_nonneg_left ((abs_sum_le_sum_abs _ _).trans
+      (sum_le_sum fun i _ => ?_)) hc0
+    exact (hψ _ _ _).trans_eq (mul_assoc _ _ _)
+  have h2 : c * ∑ i, w i * d i ≤ √(3 * (2 + 4 * B)) * δ := by
+    have h3 : (c * ∑ i, w i * d i) ^ 2 ≤ (3 * (2 + 4 * B)) * δ ^ 2 := by
+      rw [mul_pow]
+      refine (mul_le_mul_of_nonneg_left (sum_mul_sq_le_sq_mul_sq univ w d)
+        (sq_nonneg _)).trans ?_
+      refine le_trans (le_of_eq ?_) (mul_le_mul hw2 hxy (mul_nonneg hc0
+        (sum_nonneg fun _ _ => sq_nonneg _)) (by positivity))
+      ring
+    refine (le_abs_self _).trans (abs_le_of_sq_le_sq ?_ (by positivity))
+    rw [mul_pow (√(3 * (2 + 4 * B))) δ, Real.sq_sqrt (by positivity)]
+    exact h3
+  refine h1.trans ((mul_le_mul_of_nonneg_left h2 L.coe_nonneg).trans_eq ?_)
+  ring
+
+/-- The square of the supremum norm of a finite family of reals is at most the sum of the
+squares. -/
+theorem sq_norm_pi_le_sum_sq {A : Type*} [Fintype A] (x : A → ℝ) : ‖x‖ ^ 2 ≤ ∑ a, x a ^ 2 := by
+  have h : ‖x‖ ≤ √(∑ a, x a ^ 2) := (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 fun a =>
+    Real.le_sqrt_of_sq_le (by
+      rw [Real.norm_eq_abs, sq_abs]
+      exact single_le_sum (f := fun a => x a ^ 2) (fun _ _ => sq_nonneg _) (mem_univ a))
+  exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans_eq
+    (Real.sq_sqrt (sum_nonneg fun _ _ => sq_nonneg _))
+
+/-- **Sums of squares** of functions which are Lipschitz and of linear growth in `x` have
+quadratic growth and are pseudo-Lipschitz, with constants depending only on those bounds. -/
+theorem pseudoLipschitz_sum_sq {κ A S : Type*} [Fintype κ] [Fintype A]
+    {u : κ → (A → ℝ) × S → ℝ} {α β : κ → ℝ≥0}
+    (hg : ∀ j x v, |u j (x, v)| ≤ α j + β j * ‖x‖)
+    (hl : ∀ j x x' v, |u j (x, v) - u j (x', v)| ≤ β j * ‖x - x'‖) :
+    (∀ x v, |∑ j, u j (x, v) ^ 2| ≤
+        (∑ j, (2 * (α j : ℝ) ^ 2 + 2 * (β j : ℝ) ^ 2)) * (1 + ∑ a, x a ^ 2)) ∧
+      ∀ x x' v, |∑ j, u j (x, v) ^ 2 - ∑ j, u j (x', v) ^ 2| ≤
+        ((∑ j, β j * (2 * α j + β j) : ℝ≥0) : ℝ) * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖ := by
+  refine ⟨fun x v => ?_, fun x x' v => ?_⟩
+  · rw [abs_of_nonneg (sum_nonneg fun _ _ => sq_nonneg _), sum_mul]
+    refine sum_le_sum fun j _ => ?_
+    have h1 := pow_le_pow_left₀ (abs_nonneg _) (hg j x v) 2
+    rw [sq_abs] at h1
+    refine h1.trans ?_
+    have h2 := mul_le_mul_of_nonneg_left (sq_norm_pi_le_sum_sq x) (sq_nonneg (β j : ℝ))
+    have h3 : 0 ≤ (α j : ℝ) ^ 2 * ∑ a, x a ^ 2 :=
+      mul_nonneg (sq_nonneg _) (sum_nonneg fun _ _ => sq_nonneg _)
+    nlinarith [sq_nonneg ((α j : ℝ) - β j * ‖x‖), sq_nonneg (β j : ℝ)]
+  · rw [← sum_sub_distrib, NNReal.coe_sum, sum_mul, sum_mul]
+    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => ?_)
+    rw [sq_sub_sq, abs_mul, mul_comm]
+    have h1 : |u j (x, v) + u j (x', v)| ≤ (2 * α j + β j) * (1 + ‖x‖ + ‖x'‖) := by
+      refine (abs_add_le _ _).trans ((add_le_add (hg j x v) (hg j x' v)).trans ?_)
+      have h2 : 0 ≤ (α j : ℝ) * (‖x‖ + ‖x'‖) := by positivity
+      have h3 : (0 : ℝ) ≤ β j := (β j).coe_nonneg
+      nlinarith
+    refine (mul_le_mul (hl j x x' v) h1 (abs_nonneg _) (by positivity)).trans_eq ?_
+    push_cast
+    ring
+
+/-- **Pseudo-Lipschitz averages over vectors which are close**: if the vectors `x a` and `y a` are
+within `d √N` of each other and the `y a` have bounded mean square, then the averages over the
+`N` coordinates of a pseudo-Lipschitz function of `(x a i)_a` and `(y a i)_a` are close. -/
+theorem abs_average_sub_le_of_norm_sub_le {ι A S : Type*} [Fintype ι] [Fintype A]
+    {ψ : (A → ℝ) × S → ℝ} {L : ℝ≥0}
+    (hψ : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ L * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖)
+    (x y : A → EuclideanSpace ℝ ι) (s : ι → S) {B d : ℝ} (hB : 0 ≤ B) (hd : 0 ≤ d)
+    (hsmall : √(Fintype.card A) * d ≤ 1)
+    (hy : (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∑ a, y a i ^ 2 ≤ B)
+    (hxy : ∀ a, ‖x a - y a‖ ≤ d * √(Fintype.card ι)) :
+    |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ψ (fun a => x a i, s i) -
+        (Fintype.card ι : ℝ)⁻¹ * ∑ i, ψ (fun a => y a i, s i)| ≤
+      L * √(3 * (2 + 4 * B)) * (√(Fintype.card A) * d) := by
+  have hmono {u w : ι → ℝ} (huw : ∀ i, u i ≤ w i) {a : ℝ}
+      (hw : (Fintype.card ι : ℝ)⁻¹ * ∑ i, w i ≤ a) : (Fintype.card ι : ℝ)⁻¹ * ∑ i, u i ≤ a :=
+    (mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => huw i) (by positivity)).trans hw
+  refine abs_average_sub_le_of_pseudoLipschitz hψ s hB (by positivity) hsmall
+    (hmono (fun i => sq_norm_pi_le_sum_sq _) hy)
+    (hmono (fun i => sq_norm_pi_le_sum_sq _) ?_)
+  have h1 (a : A) := pow_le_pow_left₀ (norm_nonneg _) (hxy a) 2
+  simp only [EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply, mul_pow,
+    Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) _)] at h1
+  simp only [Pi.sub_apply]
+  rw [sum_comm, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
+  rcases isEmpty_or_nonempty ι with _ | _
+  · simp only [univ_eq_empty, sum_empty, sum_const_zero, mul_zero]
+    positivity
+  rw [inv_mul_le_iff₀ (Nat.cast_pos.2 Fintype.card_pos)]
+  refine (sum_le_sum fun a _ => h1 a).trans_eq ?_
+  rw [sum_const, card_univ, nsmul_eq_mul]
+  ring
+
+/-- A pseudo-Lipschitz function is continuous in its first argument. -/
+theorem tendsto_apply_of_pseudoLipschitz {A S : Type*} [Fintype A] {ψ : (A → ℝ) × S → ℝ} {L : ℝ≥0}
+    (hψ : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ L * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖) (s : S)
+    {x : ℕ → A → ℝ} {x₀ : A → ℝ} (hx : Tendsto x atTop (𝓝 x₀)) :
+    Tendsto (fun t => ψ (x t, s)) atTop (𝓝 (ψ (x₀, s))) := by
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _)
+    (fun t => hψ (x t) x₀ s) ?_)
+  have h1 := ((hx.norm.const_add 1).add_const ‖x₀‖).const_mul (L : ℝ)
+  have h2 := h1.mul (tendsto_iff_norm_sub_tendsto_zero.1 hx)
+  rwa [mul_zero] at h2
+
+/-- The sum of the squares of the coordinates is pseudo-Lipschitz. -/
+theorem abs_sum_sq_sub_sum_sq_le {A : Type*} [Fintype A] (x x' : A → ℝ) :
+    |∑ a, x a ^ 2 - ∑ a, x' a ^ 2| ≤
+      Fintype.card A * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖ := by
+  rw [← sum_sub_distrib]
+  refine (abs_sum_le_sum_abs _ _).trans ?_
+  rw [mul_assoc, ← nsmul_eq_mul, ← card_univ, ← sum_const]
+  refine sum_le_sum fun a _ => ?_
+  rw [sq_sub_sq, abs_mul]
+  refine mul_le_mul ((abs_add_le _ _).trans ?_) (norm_le_pi_norm (x - x') a) (abs_nonneg _)
+    (by positivity)
+  have h1 := norm_le_pi_norm x a
+  have h2 := norm_le_pi_norm x' a
+  rw [Real.norm_eq_abs] at h1 h2
+  linarith
+
+/-- Growth of the sum of the squares plus a function of quadratic growth. -/
+theorem abs_sum_sq_add_le {A : Type*} [Fintype A] {x : A → ℝ} {u C : ℝ}
+    (hu : |u| ≤ C * (1 + ∑ a, x a ^ 2)) :
+    |∑ a, x a ^ 2 + u| ≤ (1 + C) * (1 + ∑ a, x a ^ 2) := by
+  have h : 0 ≤ ∑ a, x a ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_of_nonneg h]
+  linarith
+
+/-- The sum of the squares plus a pseudo-Lipschitz function is pseudo-Lipschitz. -/
+theorem abs_sum_sq_add_sub_le {A : Type*} [Fintype A] {x x' : A → ℝ} {u u' : ℝ} {L : ℝ≥0}
+    (hu : |u - u'| ≤ L * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖) :
+    |(∑ a, x a ^ 2 + u) - (∑ a, x' a ^ 2 + u')| ≤
+      ((Fintype.card A + L : ℝ≥0) : ℝ) * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖ := by
+  rw [add_sub_add_comm, NNReal.coe_add, NNReal.coe_natCast, add_mul, add_mul]
+  exact (abs_add_le _ _).trans (add_le_add (abs_sum_sq_sub_sum_sq_le x x') hu)
 
 end MeasureTheory

@@ -144,7 +144,7 @@ theorem measureReal_l2_opNorm_gaussian_gt_le {t : ℝ} (ht : 0 ≤ t) :
 `L > 0`, depending only on `a`, such that a standard Gaussian matrix with `|κ| ≤ a |ι|` satisfies
 `ℙ (L √|ι| < ‖G‖) ≤ L exp (-|ι|)`. -/
 theorem exists_measureReal_l2_opNorm_gaussian_gt_le_exp (a : ℝ) :
-    ∃ L : ℝ, 0 < L ∧ ∀ (ι κ : Type) [Fintype ι] [DecidableEq ι] [Fintype κ],
+    ∃ L : ℝ, 0 < L ∧ ∀ (ι κ : Type*) [Fintype ι] [DecidableEq ι] [Fintype κ],
       (Fintype.card κ : ℝ) ≤ a * Fintype.card ι →
       (Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1).real
           {g | L * Real.sqrt (Fintype.card ι) < ‖Matrix.of g‖} ≤

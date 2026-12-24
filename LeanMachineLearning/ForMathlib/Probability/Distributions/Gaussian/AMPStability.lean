@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPIteration
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import Mathlib.Algebra.Order.Chebyshev
 
 /-!
@@ -19,6 +20,11 @@ for any noise map which is Lipschitz in the latest denoised iterate.
 ## Main results
 
 * `ProbabilityTheory.norm_ampMemField_sub_le`: the distance of the two iterations.
+
+## References
+
+This deterministic estimate is an auxiliary result of the formalization; it is not a statement of
+the state evolution papers.
 -/
 
 @[expose] public section
@@ -31,26 +37,6 @@ open scoped RealInnerProductSpace
 namespace ProbabilityTheory
 
 variable {ι : Type*} [Fintype ι]
-
-/-- A vector dominated entrywise by a sum of vectors has at most the sum of their norms. -/
-private theorem norm_toLp_le_mul_sum_norm {κ : Type*} [Fintype κ] {u : ι → ℝ}
-    {w : κ → EuclideanSpace ℝ ι} {L : ℝ} (hL : 0 ≤ L) (h : ∀ i, |u i| ≤ L * ∑ a, |w a i|) :
-    ‖WithLp.toLp 2 u‖ ≤ L * ∑ a, ‖w a‖ := by
-  set z : κ → EuclideanSpace ℝ ι := fun a => WithLp.toLp 2 fun i => |w a i| with hz
-  have hnz (a : κ) : ‖z a‖ = ‖w a‖ := by
-    simp [hz, EuclideanSpace.norm_eq]
-  have h1 : ‖WithLp.toLp 2 u‖ ≤ ‖L • ∑ a, z a‖ := by
-    rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
-    refine Real.sqrt_le_sqrt (sum_le_sum fun i _ => pow_le_pow_left₀ (norm_nonneg _) ?_ 2)
-    have h2 : (L • ∑ a, z a) i = L * ∑ a, |w a i| := by
-      simp [hz, WithLp.ofLp_sum]
-    rw [h2, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_nonneg (mul_nonneg hL (sum_nonneg fun _ _ => abs_nonneg _))]
-    exact h i
-  refine h1.trans ?_
-  rw [norm_smul, Real.norm_of_nonneg hL]
-  exact mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans_eq
-    (sum_congr rfl fun a _ => hnz a)) hL
 
 /-- The average of a function dominated by a sum of absolute entries. -/
 private theorem average_le_mul_sum_norm {κ : Type*} [Fintype κ] {u : ι → ℝ}
@@ -138,7 +124,7 @@ private theorem norm_ampMemDrive_sub_le {K j : ℕ} (hj : j < K) (hΛ : 0 ≤ Λ
   have h1 : ‖ampMemDrive f (h[f, f']) j - ampMemDrive f (h[g, g']) j‖ ≤
       Λ * ∑ a : Fin j, ‖h[f, f'] (a + 1) - h[g, g'] (a + 1)‖ := by
     rw [← WithLp.toLp_sub]
-    refine norm_toLp_le_mul_sum_norm hΛ fun i => (hf i _ _).trans
+    refine PiLp.norm_le_mul_sum_norm hΛ fun i => (hf i _ _).trans
       (mul_le_mul_of_nonneg_left ?_ hΛ)
     exact pi_norm_sub_le_sum _ _
   have h2 : ∑ a : Fin j, ‖h[f, f'] (a + 1) - h[g, g'] (a + 1)‖ ≤
@@ -243,9 +229,8 @@ private theorem norm_ampMemField_succ_sub_le (k : ℕ) (hΛ : 0 ≤ Λ) (hlam : 
     · rw [norm_smul, Real.norm_eq_abs, mul_comm Λ δ, mul_assoc]
       exact mul_le_mul (hbg j) (hm' j j.isLt) (norm_nonneg _) hδ
   rw [e1]
-  refine (norm_sub_le _ _).trans ((add_le_add ((norm_add_le _ _).trans (add_le_add h1 h2))
-    h7).trans_eq ?_)
-  ring
+  exact (norm_sub_le _ _).trans ((add_le_add ((norm_add_le _ _).trans (add_le_add h1 h2))
+    h7).trans_eq (by ring))
 
 /-- **Stability of approximate message passing in the denoisers**: if `f` and its partial
 derivatives are bounded and Lipschitz by `Λ`, and `g`, `g'` are within `e` of `f`, `f'` in

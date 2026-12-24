@@ -24,6 +24,15 @@ function of order `2`.
   the iterates converge in probability to their state evolution values.
 * `ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz`: state
   evolution for pseudo-Lipschitz test functions of order `2`.
+
+## References
+
+Pseudo-Lipschitz test functions are those of Theorem 1 of each of:
+
+* M. Bayati and A. Montanari, *The dynamics of message passing on dense graphs*, IEEE Trans.
+  Inform. Theory 57 (2011).
+* A. Javanmard and A. Montanari, *State evolution for general approximate message passing
+  algorithms, with applications to spatial coupling*, Information and Inference 2 (2013).
 -/
 
 @[expose] public section

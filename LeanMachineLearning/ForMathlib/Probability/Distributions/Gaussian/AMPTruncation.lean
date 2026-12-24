@@ -7,9 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPParameters
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRecursion
-public import Mathlib.Analysis.Matrix.Order
-public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanTruncation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianContinuity
 
 /-!
 # Truncating Lipschitz denoisers of approximate message passing
@@ -27,6 +26,16 @@ state evolution parameters of the truncated denoisers converge to those of `f` a
   parameters of the truncated denoisers converge.
 * `ProbabilityTheory.IsAmpLipschitzDenoisers.posSemidef_ampMemCov`: the state evolution
   covariances of Lipschitz denoisers are positive semidefinite.
+
+## References
+
+The sources below treat Lipschitz denoisers directly. The reduction to bounded denoisers by
+truncation is not taken from them.
+
+* M. Bayati and A. Montanari, *The dynamics of message passing on dense graphs*, IEEE Trans.
+  Inform. Theory 57 (2011).
+* A. Javanmard and A. Montanari, *State evolution for general approximate message passing
+  algorithms, with applications to spatial coupling*, Information and Inference 2 (2013).
 -/
 
 @[expose] public section
@@ -37,87 +46,6 @@ open MeasureTheory ProbabilityTheory Finset Filter Topology
 open scoped NNReal Matrix Matrix.Norms.L2Operator MatrixOrder
 
 namespace ProbabilityTheory
-
-/-! ### The truncation `u ↦ T arctan (u / T)` -/
-
-section Arctan
-
-/-- The truncation at level `T`. -/
-local notation "τ[" T "]" u:max => T * Real.arctan (u / T)
-
-theorem abs_mul_arctan_div_le {T : ℝ} (hT : 0 < T) (u : ℝ) : |τ[T] u| ≤ T * (Real.pi / 2) := by
-  rw [abs_mul, abs_of_pos hT]
-  exact mul_le_mul_of_nonneg_left (abs_le.2 ⟨(Real.neg_pi_div_two_lt_arctan _).le,
-    (Real.arctan_lt_pi_div_two _).le⟩) hT.le
-
-theorem hasDerivAt_mul_arctan_div {T : ℝ} (hT : 0 < T) (u : ℝ) :
-    HasDerivAt (fun u => τ[T] u) (1 + (u / T) ^ 2)⁻¹ u := by
-  refine ((Real.hasDerivAt_arctan' _).comp u ((hasDerivAt_id u).div_const T)).const_mul T
-    |>.congr_deriv ?_
-  simp only [id_eq]
-  field_simp
-
-private theorem lipschitzWith_mul_arctan_div {T : ℝ} (hT : 0 < T) :
-    LipschitzWith 1 fun u => τ[T] u := by
-  refine lipschitzWith_of_nnNorm_deriv_le
-    (fun u => (hasDerivAt_mul_arctan_div hT u).differentiableAt) fun u => ?_
-  rw [(hasDerivAt_mul_arctan_div hT u).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs,
-    abs_of_nonneg (by positivity)]
-  exact inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))
-
-theorem abs_mul_arctan_div_sub_le {T : ℝ} (hT : 0 < T) (u v : ℝ) :
-    |τ[T] u - τ[T] v| ≤ |u - v| := by
-  have h := (lipschitzWith_mul_arctan_div hT).dist_le_mul u v
-  rwa [Real.dist_eq, Real.dist_eq, NNReal.coe_one, one_mul] at h
-
-theorem abs_mul_arctan_div_le_abs {T : ℝ} (hT : 0 < T) (u : ℝ) : |τ[T] u| ≤ |u| := by
-  simpa using abs_mul_arctan_div_sub_le hT u 0
-
-/-- What the truncation removes is `1`-Lipschitz. -/
-theorem abs_sub_mul_arctan_div_sub_le {T : ℝ} (hT : 0 < T) (u v : ℝ) :
-    |(u - τ[T] u) - (v - τ[T] v)| ≤ |u - v| := by
-  have hd (x : ℝ) : HasDerivAt (fun u => u - τ[T] u) (1 - (1 + (x / T) ^ 2)⁻¹) x :=
-    (hasDerivAt_id x).sub (hasDerivAt_mul_arctan_div hT x)
-  have h : LipschitzWith 1 fun u => u - τ[T] u := by
-    refine lipschitzWith_of_nnNorm_deriv_le (fun x => (hd x).differentiableAt) fun x => ?_
-    rw [(hd x).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
-    have h1 : (1 + (x / T) ^ 2)⁻¹ ≤ 1 :=
-      inv_le_one_of_one_le₀ (le_add_of_nonneg_right (sq_nonneg _))
-    have h2 : (0 : ℝ) ≤ (1 + (x / T) ^ 2)⁻¹ := by positivity
-    exact abs_le.2 ⟨by rw [NNReal.coe_one]; linarith, by rw [NNReal.coe_one]; linarith⟩
-  have h' := h.dist_le_mul u v
-  rwa [Real.dist_eq, Real.dist_eq, NNReal.coe_one, one_mul] at h'
-
-theorem abs_sub_mul_arctan_div_le_abs {T : ℝ} (hT : 0 < T) (u : ℝ) : |u - τ[T] u| ≤ |u| := by
-  simpa using abs_sub_mul_arctan_div_sub_le hT u 0
-
-/-- The truncations converge to the identity, along convergent arguments. -/
-theorem tendsto_mul_arctan_div {u : ℕ → ℝ} {v : ℝ} (hu : Tendsto u atTop (𝓝 v)) :
-    Tendsto (fun n : ℕ => τ[(n : ℝ) + 1] (u n)) atTop (𝓝 v) := by
-  have hT : Tendsto (fun n : ℕ => (n : ℝ) + 1) atTop atTop :=
-    tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds
-  have h1 : Tendsto (fun n : ℕ => τ[(n : ℝ) + 1] v) atTop (𝓝 v) := by
-    rcases eq_or_ne v 0 with rfl | hv
-    · simp
-    have h := (hasDerivAt_iff_tendsto_slope_zero.1 (Real.hasDerivAt_arctan' 0))
-    have h0 : Tendsto (fun n : ℕ => v / ((n : ℝ) + 1)) atTop (𝓝[≠] 0) :=
-      tendsto_nhdsWithin_iff.2 ⟨tendsto_const_nhds.div_atTop hT,
-        .of_forall fun n => div_ne_zero hv (by positivity)⟩
-    have h2 := (h.comp h0).const_mul v
-    rw [show v * (1 + (0 : ℝ) ^ 2)⁻¹ = v by norm_num] at h2
-    refine h2.congr fun n => ?_
-    simp only [Function.comp_apply, zero_add, Real.arctan_zero, sub_zero, smul_eq_mul]
-    field_simp
-  have h3 : Tendsto (fun n : ℕ => τ[(n : ℝ) + 1] (u n) - τ[(n : ℝ) + 1] v) atTop (𝓝 0) := by
-    have h4 : Tendsto (fun n => |u n - v|) atTop (𝓝 0) := by
-      have h5 := (hu.sub_const v).abs
-      rwa [sub_self, abs_zero] at h5
-    refine squeeze_zero_norm (fun n => ?_) h4
-    rw [Real.norm_eq_abs]
-    exact abs_mul_arctan_div_sub_le (by positivity) _ _
-  simpa using h3.add h1
-
-end Arctan
 
 /-! ### Lipschitz denoisers -/
 
@@ -229,10 +157,10 @@ theorem isAmpMemParameters_truncation (h : IsAmpLipschitzDenoisers f f' C L M) {
     .of_forall fun _ _ => by simpa using hε
   measurable _ k := ((Real.continuous_arctan.measurable.comp
     ((h.measurable k).div_const T))).const_mul T
-  abs_le _ k s x := (abs_mul_arctan_div_le hT _).trans (Real.le_coe_toNNReal _)
+  abs_le _ k s x := (Real.abs_mul_arctan_div_le hT _).trans (Real.le_coe_toNNReal _)
   hasFDerivAt _ k s x := by
-    refine ((hasDerivAt_mul_arctan_div hT _).comp_hasFDerivAt x (h.hasFDerivAt k s x)).congr_fderiv
-      ?_
+    refine ((Real.hasDerivAt_mul_arctan_div hT _).comp_hasFDerivAt x
+      (h.hasFDerivAt k s x)).congr_fderiv ?_
     rw [smul_sum]
     exact sum_congr rfl fun a _ => smul_smul _ _ _
   abs_deriv_le _ k s x a := by
@@ -245,64 +173,6 @@ theorem isAmpMemParameters_truncation (h : IsAmpLipschitzDenoisers f f' C L M) {
 end IsAmpLipschitzDenoisers
 
 /-! ### Convergence of the state evolution parameters -/
-
-/-- A Gaussian integral written with the square root of the covariance. -/
-theorem integral_prod_multivariateGaussian_eq_sqrt {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (ν : Measure S) [SFinite ν] (Q : Matrix κ κ ℝ) {F : S × EuclideanSpace ℝ κ → ℝ}
-    (hF : Measurable F) :
-    ∫ p, F p ∂ν.prod (multivariateGaussian 0 Q) =
-      ∫ p, F (p.1, Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt Q) p.2)
-        ∂ν.prod (stdGaussian (EuclideanSpace ℝ κ)) := by
-  have hA : Measurable fun x : EuclideanSpace ℝ κ => Matrix.toEuclideanCLM (𝕜 := ℝ)
-      (CFC.sqrt Q) x := (Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt Q)).continuous.measurable
-  have h : ν.prod (multivariateGaussian 0 Q) = (ν.prod (stdGaussian (EuclideanSpace ℝ κ))).map
-      (Prod.map id fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt Q) x) := by
-    rw [← Measure.map_prod_map _ _ measurable_id hA, Measure.map_id, multivariateGaussian]
-    simp only [zero_add]
-  rw [h, integral_map (measurable_id.prodMap hA).aemeasurable hF.aestronglyMeasurable]
-  rfl
-
-/-- **Convergence of Gaussian integrals in the covariance**: if the covariances converge to a
-positive semidefinite matrix and the integrands, of at most quadratic growth, converge along
-convergent arguments, then the integrals converge. -/
-theorem tendsto_integral_prod_multivariateGaussian {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {ν : Measure S} [IsFiniteMeasure ν] {Q : ℕ → Matrix κ κ ℝ} {Q₀ : Matrix κ κ ℝ}
-    (hQ : ∀ n, (Q n).PosSemidef) (hQ₀ : Q₀.PosSemidef) (hlim : Tendsto Q atTop (𝓝 Q₀))
-    {F : ℕ → S × EuclideanSpace ℝ κ → ℝ} {F₀ : S × EuclideanSpace ℝ κ → ℝ}
-    (hFm : ∀ n, Measurable (F n)) (hF₀ : Measurable F₀) {D : ℝ}
-    (hFD : ∀ᵐ s ∂ν, ∀ n z, |F n (s, z)| ≤ D * (1 + ‖z‖ ^ 2))
-    (hF : ∀ (s : S) (z : ℕ → EuclideanSpace ℝ κ) z₀, Tendsto z atTop (𝓝 z₀) →
-      Tendsto (fun n => F n (s, z n)) atTop (𝓝 (F₀ (s, z₀)))) :
-    Tendsto (fun n => ∫ p, F n p ∂ν.prod (multivariateGaussian 0 (Q n))) atTop
-      (𝓝 (∫ p, F₀ p ∂ν.prod (multivariateGaussian 0 Q₀))) := by
-  set A := fun Q : Matrix κ κ ℝ => Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt Q) with hA
-  have hsqrt : Tendsto (fun n => A (Q n)) atTop (𝓝 (A Q₀)) := by
-    have h : ContinuousOn (fun S : Matrix κ κ ℝ => CFC.sqrt S) {S | S.PosSemidef} :=
-      CFC.continuousOn_sqrt.mono fun S hS => Matrix.nonneg_iff_posSemidef.2 hS
-    have h1 := (h Q₀ hQ₀).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall hQ⟩)
-    exact ((Matrix.toEuclideanCLM (n := κ) (𝕜 := ℝ)).toAlgEquiv.toLinearEquiv.toLinearMap
-      |>.continuous_of_finiteDimensional.tendsto _).comp h1
-  obtain ⟨c, hc⟩ := hsqrt.norm.bddAbove_range
-  have hc' (n) : ‖A (Q n)‖ ≤ c := hc ⟨n, rfl⟩
-  have hc0 : 0 ≤ c := (norm_nonneg _).trans (hc' 0)
-  simp only [integral_prod_multivariateGaussian_eq_sqrt ν _ (hFm _),
-    integral_prod_multivariateGaussian_eq_sqrt ν _ hF₀]
-  have hint : Integrable (fun p : S × EuclideanSpace ℝ κ => |D| * (1 + c ^ 2 * ‖p.2‖ ^ 2))
-      (ν.prod (stdGaussian (EuclideanSpace ℝ κ))) :=
-    (((integrable_const 1).add ((IsGaussian.memLp_two_id.integrable_norm_pow
-      two_ne_zero).const_mul (c ^ 2))).const_mul |D|).comp_snd ν
-  refine tendsto_integral_of_dominated_convergence _ (fun n => ?_) hint (fun n => ?_)
-    (ae_of_all _ fun p => hF _ _ _ ?_)
-  · exact ((hFm n).comp (measurable_fst.prodMk ((A (Q n)).continuous.measurable.comp
-      measurable_snd))).aestronglyMeasurable
-  · filter_upwards [Measure.quasiMeasurePreserving_fst.ae hFD] with p hp
-    rw [Real.norm_eq_abs]
-    refine (hp n _).trans ((mul_le_mul_of_nonneg_right (le_abs_self D) (by positivity)).trans
-      (mul_le_mul_of_nonneg_left (add_le_add le_rfl ?_) (abs_nonneg D)))
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) (((A (Q n)).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right (hc' n) (norm_nonneg _))) 2
-  · exact ((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ κ) p.2).continuous.tendsto _).comp hsqrt
 
 namespace IsAmpLipschitzDenoisers
 
@@ -323,7 +193,7 @@ private theorem exists_abs_truncation_channel_le (h : IsAmpLipschitzDenoisers f 
   set P := C k + k * L k * (|m| * |R|) + k * L k with hP
   refine ⟨P, by positivity, ?_⟩
   filter_upwards [hR] with s hs n z
-  refine (abs_mul_arctan_div_le_abs (by positivity) _).trans ((h.abs_le k s _).trans ?_)
+  refine (Real.abs_mul_arctan_div_le_abs (by positivity) _).trans ((h.abs_le k s _).trans ?_)
   have h1 : ‖fun j => μ n j * σ s + z (Fin.castLE hk j)‖ ≤ |m| * |R| + ‖z‖ := by
     refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun j => (norm_add_le _ _).trans
       (add_le_add ?_ (PiLp.norm_apply_le z _))
@@ -343,7 +213,7 @@ private theorem tendsto_truncation_channel (h : IsAmpLipschitzDenoisers f f' C L
     (hz : Tendsto z atTop (𝓝 z₀)) :
     Tendsto (fun n => g[n] k s fun j => μ n j * σ s + z n (Fin.castLE hk j)) atTop
       (𝓝 (f k s fun j => μ₀ j * σ s + z₀ (Fin.castLE hk j))) := by
-  refine tendsto_mul_arctan_div (((h.lipschitzWith k s).continuous.tendsto _).comp ?_)
+  refine Real.tendsto_mul_arctan_div (((h.lipschitzWith k s).continuous.tendsto _).comp ?_)
   exact tendsto_pi_nhds.2 fun j => ((tendsto_pi_nhds.1 hμ j).mul_const _).add
     (((PiLp.continuous_apply 2 _ _).tendsto _).comp hz)
 
@@ -368,7 +238,7 @@ private theorem posSemidef_truncation (h : IsAmpLipschitzDenoisers f f' C L M)
     (fun k => (Real.continuous_arctan.measurable.comp
       ((h.measurable k).div_const _)).const_mul _)
     (B := fun _ => (((n : ℝ) + 1) * (Real.pi / 2)).toNNReal)
-    (fun _ _ _ => (abs_mul_arctan_div_le (by positivity) _).trans (Real.le_coe_toNNReal _)) K
+    (fun _ _ _ => (Real.abs_mul_arctan_div_le (by positivity) _).trans (Real.le_coe_toNNReal _)) K
 
 /-- Limits of the truncated covariances form positive semidefinite matrices. -/
 private theorem posSemidef_of_tendsto_truncation (h : IsAmpLipschitzDenoisers f f' C L M)
@@ -378,8 +248,8 @@ private theorem posSemidef_of_tendsto_truncation (h : IsAmpLipschitzDenoisers f 
   have hlim : Tendsto (fun n : ℕ => Matrix.of fun a b : Fin K => ampMemCov ν σ lam (g[n]) a b)
       atTop (𝓝 (Matrix.of fun a b : Fin K => ampMemCov ν σ lam f a b)) :=
     tendsto_pi_nhds.2 fun a => tendsto_pi_nhds.2 fun b => hC a a.isLt b b.isLt
-  exact Matrix.nonneg_iff_posSemidef.1 (ge_of_tendsto' hlim
-    fun n => Matrix.nonneg_iff_posSemidef.2 (h.posSemidef_truncation hσ n K))
+  exact isClosed_setOfPred_posSemidef.mem_of_tendsto hlim
+    (.of_forall fun n => h.posSemidef_truncation hσ n K)
 
 /-- The means of the truncated denoisers converge at the next time. -/
 private theorem tendsto_ampMemMean_truncation_step (h : IsAmpLipschitzDenoisers f f' C L M)
@@ -399,13 +269,14 @@ private theorem tendsto_ampMemMean_truncation_step (h : IsAmpLipschitzDenoisers 
   refine (tendsto_integral_prod_multivariateGaussian
     (fun n => h.posSemidef_truncation hσ n k) (h.posSemidef_of_tendsto_truncation hσ hC)
     (tendsto_pi_nhds.2 fun a => tendsto_pi_nhds.2 fun b => hC a a.isLt b b.isLt)
-    (fun n => (hσ.comp measurable_fst).mul
-      (h.measurable_truncation_channel hσ n (le_refl k) _))
-    ((hσ.comp measurable_fst).mul (h.measurable_channel hσ (le_refl k) _))
-    (D := |R| * P * 2) ?_ fun s z z₀ hz => (h.tendsto_truncation_channel _ hμv s hz).const_mul _
+    (fun n => ((hσ.comp measurable_fst).mul
+      (h.measurable_truncation_channel hσ n (le_refl k) _)).stronglyMeasurable)
+    ((hσ.comp measurable_fst).mul (h.measurable_channel hσ (le_refl k) _)).stronglyMeasurable
+    (D := |R| * P * 2) (p := 2) ?_ fun s z z₀ hz =>
+      (h.tendsto_truncation_channel _ hμv s hz).const_mul _
     ).const_mul _
   filter_upwards [hR, hP] with s hs hs' n z
-  rw [Pi.mul_apply, abs_mul]
+  rw [Real.norm_eq_abs, Pi.mul_apply, abs_mul]
   refine (mul_le_mul (hs.trans (le_abs_self R)) (hs' n z) (abs_nonneg _) (abs_nonneg _)).trans ?_
   have h1 : 1 + ‖z‖ ≤ 2 * (1 + ‖z‖ ^ 2) := by nlinarith [sq_nonneg (‖z‖ - 1)]
   exact (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left h1 hP0) (abs_nonneg R)).trans_eq
@@ -437,15 +308,15 @@ private theorem tendsto_ampMemCov_truncation_step (h : IsAmpLipschitzDenoisers f
   refine tendsto_integral_prod_multivariateGaussian
     (fun n => h.posSemidef_truncation hσ n _) (h.posSemidef_of_tendsto_truncation hσ hC)
     (tendsto_pi_nhds.2 fun x => tendsto_pi_nhds.2 fun y => hC x x.isLt y y.isLt)
-    (fun n => (h.measurable_truncation_channel hσ n (le_max_left a b) _).mul
-      (h.measurable_truncation_channel hσ n (le_max_right a b) _))
+    (fun n => ((h.measurable_truncation_channel hσ n (le_max_left a b) _).mul
+      (h.measurable_truncation_channel hσ n (le_max_right a b) _)).stronglyMeasurable)
     ((h.measurable_channel hσ (le_max_left a b) _).mul
-      (h.measurable_channel hσ (le_max_right a b) _))
-    (D := Pa * Pb * 2) ?_ fun s z z₀ hz =>
+      (h.measurable_channel hσ (le_max_right a b) _)).stronglyMeasurable
+    (D := Pa * Pb * 2) (p := 2) ?_ fun s z z₀ hz =>
       (h.tendsto_truncation_channel _ (hv a (le_max_left a b)) s hz).mul
         (h.tendsto_truncation_channel _ (hv b (le_max_right a b)) s hz)
   filter_upwards [hPa, hPb] with s ha hb n z
-  rw [abs_mul]
+  rw [Real.norm_eq_abs, abs_mul]
   refine (mul_le_mul (ha n z) (hb n z) (abs_nonneg _) (by positivity)).trans ?_
   have h1 : (1 + ‖z‖) * (1 + ‖z‖) ≤ 2 * (1 + ‖z‖ ^ 2) := by nlinarith [sq_nonneg (‖z‖ - 1)]
   exact (le_of_eq (by ring)).trans ((mul_le_mul_of_nonneg_left h1

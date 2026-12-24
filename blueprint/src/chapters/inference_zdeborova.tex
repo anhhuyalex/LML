@@ -7950,6 +7950,8 @@ $\langle q_l,g_j\rangle$.
   \leanok
 \uses{thm:inference-zk:amp-representation}
 \zksource{Chapter 9, Theorem 16}
+This is the conditioning method of \cite{bolthausen2014iterative,bayati2011dynamics}; the symmetric form is
+\cite[Theorem~1]{javanmard2013state}.
 In the iteration of Theorem~\ref{thm:inference-zk:amp-representation} let the entries of $v$ be independent with law
 $\mu$, $|v_i|\le R$, independent of $G$. Let $|f_k|\le B_k$, let $f'_k$ be the derivative of $f_k$, with $|f'_k|\le L_k$
 and $f'_k$ Lipschitz. Define $(\mu_0,\tau_0)=(1,0)$ and, with $V\sim\mu$ and $Z\sim N(0,1)$ independent,
@@ -8028,6 +8030,8 @@ Linear forms of standard Gaussians whose Gram matrices converge converge in law.
   \leanok
 \uses{thm:inference-zk:amp-joint-state-evolution}
 \zksource{Chapter 9, Theorem 16}
+Compare the graph-based iterations of \cite{gerbelot2023graph}, a general framework for message passing with coupled
+iterates.
 Let the denoiser at time $\tau$ read all the earlier iterates, $m^\tau=f_\tau(h^1,\dots,h^\tau)$ coordinatewise, with
 bounded $C^1$ denoisers whose derivatives are bounded and Lipschitz, and let the Onsager term be
 $\sum_{j<\tau}b_{\tau j}m^j$ with $b_{\tau j}$ the average derivative of $f_\tau$ in the argument $h^{j+1}$. Then
@@ -8051,6 +8055,7 @@ $\partial_j(g\circ Q)(x)=\sum_b\partial_bg(Qx)\,Q_{bj}$ and an exchange of the t
         ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction}
   \leanok
 \uses{thm:inference-zk:amp-linear}
+Vector valued iterates with block dependent denoisers are treated in \cite[Theorem~1]{javanmard2013state}.
 Let each coordinate carry a row of $q$ numbers and consider
 \[
 H^{k+1}=WX^k+\frac{\sqrt\lambda}{n}\,v\,(v^\top X^k)-X^{k-1}B_k^\top,\qquad X^k_{ia}=g_{k,a,i}(H^k_{i\cdot}),
@@ -8065,6 +8070,45 @@ Run the columns one after the other, the column $a$ of the block $k$ at time $qk
 before, so $f_\tau=g\circ Q_\tau$ with $Q_\tau$ the matrix selecting that block, and
 Theorem~\ref{thm:inference-zk:amp-linear} applies.
 \end{proof}
+
+\begin{theorem}[State evolution for Lipschitz denoisers]\label{thm:inference-zk:amp-lipschitz}
+  \lean{ProbabilityTheory.IsAmpLipschitzDenoisers,
+        ProbabilityTheory.IsAmpLipschitzDenoisers.isAmpMemParameters_truncation,
+        ProbabilityTheory.IsAmpLipschitzDenoisers.tendsto_ampMemCov_truncation,
+        ProbabilityTheory.IsAmpLipschitzDenoisers.posSemidef_ampMemCov,
+        ProbabilityTheory.norm_ampMemField_sub_le,
+        ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_pseudoLipschitz,
+        ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_lipschitz}
+  \leanok
+\uses{thm:inference-zk:amp-linear}
+For test functions of order $2$ this is the scalar case of \cite[Theorem~1]{javanmard2013state}; the rectangular
+counterpart is \cite[Theorem~1]{bayati2011dynamics}.
+Let the denoisers read the whole history and be Lipschitz, with $|f_k(0)|$ bounded and bounded Lipschitz partial
+derivatives, let the signal be bounded, and let $\psi$ be pseudo-Lipschitz of order $2$,
+\[
+|\psi(x,s)|\le C(1+|x|^2),\qquad |\psi(x,s)-\psi(x',s)|\le L(1+|x|+|x'|)\,|x-x'|.
+\]
+Then, in probability,
+\[
+\frac1N\sum_{i=1}^N\psi(h^1_i,\dots,h^K_i,s_i)\;\to\;\mathbb E\,\psi(\mu_1\sigma(S)+Z_1,\dots,\mu_K\sigma(S)+Z_K,S).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{thm:inference-zk:amp-linear}
+For bounded denoisers, the iterates are close in mean square to their Gaussian approximations, so their second moments
+converge, and truncating the test function extends state evolution to pseudo-Lipschitz $\psi$. A Lipschitz denoiser
+$f$ is replaced by $T\arctan(f/T)$. The state evolution parameters of the truncated denoisers converge as
+$T\to\infty$. On the event where the noise matrix has operator norm of order $\sqrt N$, a deterministic recursion
+bounds the distance of the two iterations by a constant times the truncation errors along the truncated iteration,
+and these are controlled by state evolution.
+\end{proof}
+
+\begin{remark}[Comparison with the sources]\label{rem:inference-zk:amp-lipschitz}
+The proof by truncation is not the one of the cited papers, which condition on the past for Lipschitz denoisers
+directly. The convergence is in probability and not almost sure, the test functions have order $2$, the matrix
+carries a rank one spike, and the side information is independent within a block with a bounded signal.
+\end{remark}
 
 \begin{theorem}[Chapter 9: state evolution of Bayes-optimal message passing]\label{thm:inference-zk:amp-bayes}
   \lean{ProbabilityTheory.ampBayesDenoiser,

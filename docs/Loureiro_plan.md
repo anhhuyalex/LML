@@ -31,7 +31,9 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
   chains.
   Status: matrix-valued AMP is done (`AMPMatrix.lean`, an instance of the denoisers of linear combinations of the
   past in `AMPLinear.lean`). The joint limit is done: both chains are read off one iteration whose denoisers read
-  the iterate one step back (`rectAmpDelay`), see `tendsto_measureReal_rectAmpField_{fst,snd}_joint`. Open: A1.
+  the iterate one step back (`rectAmpDelay`), see `tendsto_measureReal_rectAmpField_{fst,snd}_joint`.
+  A1 is done for symmetric matrices (`AMPLipschitz.lean`,
+  `tendsto_measureReal_ampMemField_goeAction_of_lipschitz`). Open: the rectangular form for Lipschitz denoisers.
 - **L1 (done, `RidgeSelfConsistent.lean`, for any finite measure on `[0, inf)`). Ridge self-consistent equation (7.14-7.27, C.9-C.11, E.22-E.37).** For a finite family of eigenvalues
   `s_i >= 0`: the degrees of freedom `sum (s_i/(s_i+nu))^a`, existence and uniqueness of `nu` with
   `alpha nu - lambda = nu/p * sum s_i/(s_i+nu)`, monotonicity, the ridgeless limit, the explicit isotropic solution.
@@ -127,6 +129,15 @@ To do:
 - G3 (closed). G1 did not need a selection matrix, so `sum_block_smul` has no second user.
 - G4. For each new Loureiro theorem (L1-L8): finite index types instead of `Fin p`, inner product spaces instead of
   `R^N` (L4), arbitrary finite measures for spectra instead of finite eigenvalue families (L1, if the proofs allow).
+- G11 (done). Searches made while proving A1 (Octo, `repo:anhhuyalex/LML` and Mathlib: norm monotonicity, limits of
+  positive semidefinite matrices, Gaussian square-root representation, operator norm of Gaussian matrices, smooth
+  truncation): the arctan truncation facts moved to `ForMathlib/Analysis/SpecialFunctions/ArctanTruncation.lean`;
+  the two Gaussian product lemmas moved to `ForMathlib/Probability/Moments/GaussianContinuity.lean`, now for vector
+  valued integrands of polynomial growth; the coordinatewise domination bound is `PiLp.norm_le_mul_sum_norm`;
+  positive semidefiniteness of limits uses Mathlib `isClosed_setOfPred_posSemidef`;
+  `exists_measureReal_l2_opNorm_gaussian_gt_le_exp` is universe polymorphic.
+- Kept in A1: pseudo-Lipschitz tests of order 2 only (the second-moment limit is what is available), real valued
+  iterates, denoised values with mean 0, bounded signal, denoisers Lipschitz with constants independent of the size.
 
 Checked and kept:
 - `ReplicaSymmetric.lean` and `inv_fromBlocks_replicate` (`BorderedInverse.lean`) both invert bordered matrices, but

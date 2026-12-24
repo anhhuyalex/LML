@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Lp.PiLp
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Coordinatewise Lipschitz maps between `ℓ^p` products
@@ -16,6 +16,10 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
   `K`-Lipschitz for the `ℓ^p` distance.
 * `PiLp.norm_le_norm_of_forall_norm_le`: the `ℓ^p` norm is monotone in the norms of the
   coordinates.
+* `PiLp.norm_le_mul_sum_norm`: a vector dominated coordinatewise by a multiple of a sum of vectors
+  has norm at most that multiple of the sum of their norms.
+* `EuclideanSpace.norm_toLp_le_of_average_sq_le`: a vector with mean square at most `B²` has norm
+  at most `B √N`.
 -/
 
 @[expose] public section
@@ -64,3 +68,35 @@ theorem PiLp.norm_le_norm_of_forall_norm_le {ι : Type*} [Fintype ι] {p : ℝ�
     exact Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ => Real.rpow_nonneg (norm_nonneg _) _)
       (Finset.sum_le_sum fun i _ => Real.rpow_le_rpow (norm_nonneg _) (h i) hp0.le)
       (by positivity)
+
+/-- A vector whose coordinate norms are at most `L` times the sum of those of the vectors `w a` has
+norm at most `L * ∑ a, ‖w a‖`. -/
+theorem PiLp.norm_le_mul_sum_norm {ι κ : Type*} [Fintype ι] [Fintype κ] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {β γ : ι → Type*} [∀ i, SeminormedAddCommGroup (β i)]
+    [∀ i, SeminormedAddCommGroup (γ i)] {x : PiLp p β} {w : κ → PiLp p γ} {L : ℝ} (hL : 0 ≤ L)
+    (h : ∀ i, ‖x i‖ ≤ L * ∑ a, ‖w a i‖) : ‖x‖ ≤ L * ∑ a, ‖w a‖ := by
+  set z : κ → PiLp p fun _ : ι => ℝ := fun a => WithLp.toLp p fun i => ‖w a i‖
+  have hz (a : κ) : ‖z a‖ ≤ ‖w a‖ :=
+    PiLp.norm_le_norm_of_forall_norm_le fun i => (norm_norm (w a i)).le
+  have h1 : ‖x‖ ≤ ‖L • ∑ a, z a‖ := by
+    refine PiLp.norm_le_norm_of_forall_norm_le fun i => (h i).trans ?_
+    have h2 : (L • ∑ a, z a) i = L * ∑ a, ‖w a i‖ := by simp [z, WithLp.ofLp_sum]
+    rw [h2]
+    exact le_abs_self _
+  rw [norm_smul, Real.norm_of_nonneg hL] at h1
+  exact h1.trans (mul_le_mul_of_nonneg_left
+    ((norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ => hz a)) hL)
+
+/-- A vector with entries of mean square at most `B²` has norm at most `B √N`. -/
+theorem EuclideanSpace.norm_toLp_le_of_average_sq_le {ι : Type*} [Fintype ι] {u : ι → ℝ} {B : ℝ}
+    (hB : 0 ≤ B) (h : (Fintype.card ι : ℝ)⁻¹ * ∑ i, u i ^ 2 ≤ B ^ 2) :
+    ‖WithLp.toLp 2 u‖ ≤ B * Real.sqrt (Fintype.card ι) := by
+  have h1 : ∑ i, u i ^ 2 ≤ B ^ 2 * Fintype.card ι := by
+    rcases isEmpty_or_nonempty ι with _ | _
+    · simp
+    rw [mul_comm]
+    exact (inv_mul_le_iff₀ (Nat.cast_pos.2 Fintype.card_pos)).1 h
+  rw [EuclideanSpace.norm_eq]
+  refine (Real.sqrt_le_sqrt (y := B ^ 2 * Fintype.card ι) ?_).trans_eq ?_
+  · simpa [Real.norm_eq_abs, sq_abs] using h1
+  · rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hB]

@@ -169,6 +169,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanBounds
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ArctanTruncation
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
@@ -669,6 +670,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPInduction
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPIteration
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPLinear
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPLipschitz
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPMatrix
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPParameters
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AMPRectangular

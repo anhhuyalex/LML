@@ -6,6 +6,10 @@ with Chapter~\ref{chap:inference-zdeborova} is linked and not proved again: the 
 notes) is Section~\ref{sec:inference-zk:curie-weiss} and Theorem~\ref{thm:inference-zk:cw-ldp}, and the state
 evolution of approximate message passing (Section~5) is Section~\ref{sec:inference-zk:amp}.
 
+The notes present results of many authors and credit them in their bibliographical notes. The statements below
+repeat those credits: a tag names the passage of the notes, not the first proof. Where a statement of this chapter is
+in no work credited by the notes, it is an auxiliary result of the formalization.
+
 \section{Items of the notes formalized elsewhere in the library}\label{sec:inference-lo:existing}
 
 \begin{remark}[The Curie--Weiss model]\label{rem:inference-lo:curie-weiss}
@@ -41,15 +45,21 @@ $\exp(-\beta\,\mathrm{loss})$ and $\exp(-\beta\,\mathrm{penalty})$.
         ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction,
         ProbabilityTheory.rectAmpStateEvolution,
         ProbabilityTheory.tendsto_measureReal_rectAmpField_fst_joint,
-        ProbabilityTheory.lipschitzWith_denoiser_right}
+        ProbabilityTheory.lipschitzWith_denoiser_right,
+        ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_lipschitz}
   \leanok
-  \uses{thm:inference-zk:amp-state-evolution, thm:inference-zk:amp-linear, thm:inference-zk:amp-matrix, thm:inference-zk:amp-rectangular, thm:inference-zk:amp-denoiser}
+  \uses{thm:inference-zk:amp-state-evolution, thm:inference-zk:amp-linear, thm:inference-zk:amp-matrix, thm:inference-zk:amp-rectangular, thm:inference-zk:amp-denoiser, thm:inference-zk:amp-lipschitz}
 \losource{Section~5}
+State evolution goes back to \cite{bolthausen2014iterative} for the TAP iteration; it was proved for rectangular
+matrices by \cite{bayati2011dynamics}, for generalized linear models by \cite{rangan2011generalized}, for block
+dependent side information by \cite{javanmard2013state}, and for non-separable denoisers by
+\cite{berthier2020state,gerbelot2023graph}.
 State evolution is proved for symmetric matrices (Theorem~\ref{thm:inference-zk:amp-state-evolution}), with memory
 (Theorem~\ref{thm:inference-zk:amp-linear}), for matrix-valued iterates (Theorem~\ref{thm:inference-zk:amp-matrix}) and
 for rectangular matrices (Theorem~\ref{thm:inference-zk:amp-rectangular}); the scalar denoiser and its derivative are in
-Theorem~\ref{thm:inference-zk:amp-denoiser}. All of these take bounded denoisers. \emph{Open:} denoisers of linear
-growth with pseudo-Lipschitz test functions, which ridge regression needs.
+Theorem~\ref{thm:inference-zk:amp-denoiser}. These take bounded denoisers. For symmetric matrices, denoisers of linear growth with pseudo-Lipschitz test
+functions of order $2$, which ridge regression needs, are Theorem~\ref{thm:inference-zk:amp-lipschitz}.
+\emph{Not formalized:} the rectangular form of this last theorem.
 \end{remark}
 
 \begin{remark}[Bias and variance of a linear estimator]\label{rem:inference-lo:bias-variance}
@@ -180,6 +190,8 @@ quadratic equation. Differentiating it in $\lambda$, with $\nu'(\lambda)=(\alpha
   \leanok
   \uses{thm:inference-lo:ridge-mp-integrals, rem:inference-lo:marchenko-pastur}
 \losource{equations (7.15)--(7.16) for $\Omega=I$}
+The isotropic case was treated rigorously by \cite{dicker2016ridge}, and anisotropic covariances by
+\cite{dobriban2018high,hastie2022surprises}.
 Let $A_k$ be $n_k\times d_k$ random matrices whose entries are $d_k^{-1/2}$ times independent standardised
 variables with uniformly bounded fourth moment, where $d_k/n_k\to1/\alpha$ and $\sum_ke^{-an_k}<\infty$ for
 every $a>0$. Let $R_k=(A_k^\top A_k+\lambda I)^{-1}$. Then, almost surely, with $q=(1+\nu)^{-2}$,
@@ -256,6 +268,8 @@ $f(x)=-2x$ has $f'(0)<1$ and an unstable fixed point.
 \begin{remark}[Weak recovery for a general likelihood]\label{rem:inference-lo:weak-recovery}
   \uses{thm:inference-lo:stability, rem:inference-lo:amp}
 \losource{equations (6.14)--(6.15), (6.20)--(6.25)}
+The weak recovery threshold of generalized linear estimation with a Gaussian design is due to
+\cite{mondelli2018fundamental}.
 \emph{Not formalized:} the derivative $\Lambda_y'(0)$ and the threshold $\alpha_c$. The notes assume no regularity of
 the likelihood (for phase retrieval it is a Dirac mass), and the differentiation under the two integrals needs such
 assumptions. Two formulas need a correction. In (6.20) the integrand is $Z_\star f_\star^2$, not $Z_\star f_\star$,
@@ -302,6 +316,7 @@ needs regularity of $P_\star$ and $\psi$ that the notes do not state.
 
 \begin{remark}[Exercise~3: the replica potentials]\label{rem:inference-lo:exercise-three}
 \losource{Exercise~3, equations (4.42)--(4.46)}
+The replica computation for the Gaussian covariate model is that of \cite{loureiro2021learning}.
 \emph{Not formalized.} These are the $s\to0$ limits of the replica computation, which continues the number of replicas
 to non-integer values; see Remark~\ref{rem:inference-lo:heuristics}.
 \end{remark}
@@ -342,6 +357,8 @@ regularisation solves
         MeasureTheory.ridge_selfConsistent_le}
   \leanok
 \losource{equation (7.17) and the discussion after (7.19)}
+For ridge regression in the proportional regime see \cite{dicker2016ridge,dobriban2018high,hastie2022surprises};
+the notes compare their equations with \cite{hastie2022surprises,bach2024highdim}.
 For $\alpha,\lambda>0$ the equation has exactly one solution $\nu>0$. It increases with $\lambda$, decreases with
 $\alpha$, satisfies $\nu\ge\lambda/\alpha$, and if $\mu$ has a finite mean, $\nu\le(\lambda+\int s\,d\mu)/\alpha$.
 \end{theorem}
