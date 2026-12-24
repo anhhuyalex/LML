@@ -215,8 +215,8 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * `integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt` is Stein's lemma to second
   order, on any finite dimensional inner product space; (J.96) is the case `h = φ'²`. It sits next
   to the derivative free form of the same second moment used for (16.13).
-* Kept: bounded derivatives (Tau Ceti's integration by parts needs only integrability, but no
-  caller needs growth); the bias is a constant, to be integrated by the caller.
+* Derivatives of exponential growth (covers monomial activations); the bias is a constant, to be
+  integrated by the caller.
 
 ## Appendix J.4: the tangent kernel metric (J.143)-(J.152) (done)
 
@@ -228,7 +228,8 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   features but not `c = φ'`). Bounded `U` is needed because the features contain `c x • x`.
 * Thesis typo: the last term of (J.150) has `x_μ` for `x_ν`.
 * (J.153)-(J.157) are `integral_tangentKernelMetric_stdGaussian` (bias fixed, derivatives up to
-  order four bounded); the thesis formula checks.
+  order four of exponential growth); the thesis formula checks. (J.158) still assumes bounds
+  (its Price lemma takes polynomial growth).
 * (J.158) is `hasDerivAt_tangentKernelMetric_isotropic`, from Price's theorem in variance form;
   (J.159)-(J.160) restate (J.157) with it. Needs `σ ≠ 0` and `s > 0` (square root).
 * Burges' formula (J.93), used by the thesis to define every metric and proved in no section of it,
@@ -283,9 +284,8 @@ Second pass, over the kernel metric, Stein and monomial curvature files.
 * To do: a product rule for the mixed derivative of `K₁ x y * K₂ x y`. It would contain
   `fderiv_fderiv_conformal_kernel` and the factor `1 + ⟪x, y⟫` of the tangent kernel, and it is the
   step of the deep tangent kernel recursion. No second caller yet.
-* To do: `integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt` and the Gaussian
-  tangent kernel metric assume bounded derivatives; polynomial growth would cover monomial
-  activations. Tau Ceti's integration by parts only needs integrability.
+* Done: Stein's lemma to first and second order along linear forms and the Gaussian tangent kernel
+  metric allow exponential growth (`HasGaussianLaw.memLp_comp_of_abs_le_exp`).
 * Kept: `norm_toLp_two_le` (Mathlib gives the norm as a square root, not this bound);
   `integral_add_const_mul_sum_four` (private bookkeeping); the Gram kernel theorem and the neuron
   theorem of `FeatureKernelDeriv` (the latter needs one derivative of `φ`, the tangent kernel two).
@@ -341,8 +341,7 @@ Pass over the files of Chapters 9, 14, 16, Appendix C.6 and I.3:
 
 * Done: `tr M(M+ν)⁻¹ = d - ν tr (M+ν)⁻¹` is stated over a commutative ring
   (`Matrix.trace_mul_inv_add_smul_one_eq_card_sub`).
-* `IsHermitian.trace_mul_inv_add_smul_one` (`RidgeEffectiveRegularization`) and
-  `PosSemidef.trace_mul_inv_add_smul_one` (`RidgeResolvent`) overlap; not yet merged.
+* Done: `PosSemidef.trace_mul_inv_add_smul_one` is derived from the Hermitian version.
 * `integral_id_smul_gaussianReal_eq` needs a derivative everywhere; it could be derived from the
   locally Lipschitz argument when the function is real and `C¹`, but it is vector valued: kept.
 * `GaussianProduct` uses Gaussian entries only through the operator norm bound; sub-Gaussian

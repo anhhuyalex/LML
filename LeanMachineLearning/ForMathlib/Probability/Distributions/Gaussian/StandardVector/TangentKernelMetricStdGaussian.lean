@@ -32,34 +32,47 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 local notation "⟪" x ", " y "⟫" => inner ℝ x y
 
-/-- A bounded measurable function of one linear form, times two linear forms, is integrable. -/
-private lemma integrable_bounded_mul_inner_mul_inner {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ}
-    (hC : ∀ t, |f t| ≤ C) (a u v : E) :
+/-- A function of exponential growth of one linear form is square integrable. -/
+private lemma memLp_two_comp_inner {f : ℝ → ℝ} (hf : Measurable f) {C c : ℝ}
+    (hC : ∀ t, |f t| ≤ C * Real.exp (c * |t|)) (a : E) :
+    MemLp (fun g => f ⟪a, g⟫) 2 (stdGaussian E) :=
+  ((IsGaussian.hasGaussianLaw_id (μ := stdGaussian E)).map_fun
+    (innerSL ℝ a)).memLp_comp_of_abs_le_exp hf hC (by simp)
+
+/-- A function of exponential growth of one linear form, times two linear forms, is integrable. -/
+private lemma integrable_growth_mul_inner_mul_inner {f : ℝ → ℝ} (hf : Measurable f) {C c : ℝ}
+    (hC : ∀ t, |f t| ≤ C * Real.exp (c * |t|)) (a u v : E) :
     Integrable (fun g => f ⟪a, g⟫ * (⟪u, g⟫ * ⟪v, g⟫)) (stdGaussian E) := by
-  have hL : ∀ w : E, MemLp (fun g => ⟪w, g⟫) 2 (stdGaussian E) := fun w =>
-    IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ w) 2 (by simp)
-  have hm : Measurable fun g : E => ⟪a, g⟫ := by fun_prop
-  exact ((hL u).integrable_mul (hL v)).bdd_mul (c := C) (hf.comp hm).aestronglyMeasurable
-    (ae_of_all _ fun g => hC _)
+  have hL : ∀ w : E, MemLp (fun g => ⟪w, g⟫) 4 (stdGaussian E) := fun w =>
+    IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ w) 4 (by simp)
+  have : ENNReal.HolderTriple 4 4 2 := ⟨by
+    rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp)
+      (by simp)]
+    norm_num⟩
+  exact (memLp_two_comp_inner hf hC a).integrable_mul ((hL u).mul (hL v) (r := 2))
 
 /-- The cross term of the tangent kernel metric: one Gaussian integration by parts. -/
 private lemma integral_inner_mul_deriv_mul_deriv (w a : E) (b : ℝ) {φ₁ φ₂ φ₃ : ℝ → ℝ}
-    (h1 : ∀ t, HasDerivAt φ₁ (φ₂ t) t) (h2 : ∀ t, HasDerivAt φ₂ (φ₃ t) t) {C₁ C₂ C₃ : ℝ}
-    (b1 : ∀ t, |φ₁ t| ≤ C₁) (b2 : ∀ t, |φ₂ t| ≤ C₂) (b3 : ∀ t, |φ₃ t| ≤ C₃) :
+    (h1 : ∀ t, HasDerivAt φ₁ (φ₂ t) t) (h2 : ∀ t, HasDerivAt φ₂ (φ₃ t) t) {C c : ℝ}
+    (hc : 0 ≤ c) (b1 : ∀ t, |φ₁ t| ≤ C * Real.exp (c * |t|))
+    (b2 : ∀ t, |φ₂ t| ≤ C * Real.exp (c * |t|)) (b3 : ∀ t, |φ₃ t| ≤ C * Real.exp (c * |t|)) :
     ∫ g, ⟪w, g⟫ * (φ₁ (⟪a, g⟫ + b) * φ₂ (⟪a, g⟫ + b)) ∂stdGaussian E
       = ⟪w, a⟫ * ∫ g, (φ₂ (⟪a, g⟫ + b) ^ 2 + φ₁ (⟪a, g⟫ + b) * φ₃ (⟪a, g⟫ + b))
           ∂stdGaussian E := by
-  have hC1 : 0 ≤ C₁ := (abs_nonneg _).trans (b1 0)
+  set K := C * Real.exp (c * |b|)
+  have s1 := abs_comp_add_le_exp hc b1 b
+  have s2 := abs_comp_add_le_exp hc b2 b
+  have s3 := abs_comp_add_le_exp hc b3 b
   exact integral_inner_mul_comp_inner_stdGaussian w a
     (F := fun t => φ₁ (t + b) * φ₂ (t + b))
     (F' := fun t => φ₂ (t + b) ^ 2 + φ₁ (t + b) * φ₃ (t + b))
     (fun t => (((h1 _).comp_add_const t b).mul ((h2 _).comp_add_const t b)).congr_deriv
       (by ring))
-    (C := C₁ * C₂) (D := C₂ ^ 2 + C₁ * C₃)
-    (fun t => by rw [abs_mul]; exact mul_le_mul (b1 _) (b2 _) (abs_nonneg _) hC1) fun t => by
-      refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-      · rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (b2 _) 2
-      · rw [abs_mul]; exact mul_le_mul (b1 _) (b3 _) (abs_nonneg _) hC1
+    (C := K ^ 2) (c := 2 * c) (D := 2 * K ^ 2) (d := 2 * c)
+    (fun t => abs_mul_le_exp (s1 t) (s2 t)) fun t => by
+      rw [mul_assoc, two_mul (_ * _), sq (φ₂ _)]
+      exact (abs_add_le _ _).trans
+        (add_le_add (abs_mul_le_exp (s2 t) (s2 t)) (abs_mul_le_exp (s1 t) (s3 t)))
 
 private lemma integral_add_const_mul_sum_four {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {f₀ f₁ f₂ f₃ f₄ : Ω → ℝ} (i0 : Integrable f₀ μ) (i1 : Integrable f₁ μ)
@@ -75,13 +88,15 @@ private lemma integral_add_const_mul_sum_four {Ω : Type*} [MeasurableSpace Ω] 
   rw [integral_add i0 (j.const_mul k), integral_const_mul, integral_add j123 j4,
     integral_add j12 i3, integral_add j1 i2, integral_mul_const, integral_mul_const]
 
-/-- **The Gaussian tangent kernel metric**, Eq. (J.157), for an activation with bounded derivatives
+/-- **The Gaussian tangent kernel metric**, Eq. (J.157), for an activation whose derivatives have
+    exponential growth
 `φ₁, …, φ₄`, weights `σ g` and a fixed bias `b`. -/
 theorem integral_tangentKernelMetric_stdGaussian (u v x : E) (σ ξ b : ℝ)
     {φ₁ φ₂ φ₃ φ₄ : ℝ → ℝ} (h1 : ∀ t, HasDerivAt φ₁ (φ₂ t) t)
     (h2 : ∀ t, HasDerivAt φ₂ (φ₃ t) t) (h3 : ∀ t, HasDerivAt φ₃ (φ₄ t) t)
-    {C₁ C₂ C₃ C₄ : ℝ} (b1 : ∀ t, |φ₁ t| ≤ C₁) (b2 : ∀ t, |φ₂ t| ≤ C₂)
-    (b3 : ∀ t, |φ₃ t| ≤ C₃) (b4 : ∀ t, |φ₄ t| ≤ C₄) :
+    {C c : ℝ} (hc : 0 ≤ c) (b1 : ∀ t, |φ₁ t| ≤ C * Real.exp (c * |t|))
+    (b2 : ∀ t, |φ₂ t| ≤ C * Real.exp (c * |t|)) (b3 : ∀ t, |φ₃ t| ≤ C * Real.exp (c * |t|))
+    (b4 : ∀ t, |φ₄ t| ≤ C * Real.exp (c * |t|)) :
     let z : E → ℝ := fun g => ⟪σ • g, x⟫ + b
     let A := ∫ g, φ₁ (z g) ^ 2 ∂stdGaussian E
     let B := ∫ g, φ₂ (z g) ^ 2 ∂stdGaussian E
@@ -96,7 +111,6 @@ theorem integral_tangentKernelMetric_stdGaussian (u v x : E) (σ ξ b : ℝ)
         + 2 * σ ^ 2 * ((σ ^ 2 + ξ ^ 2) * C + σ ^ 2 * ξ ^ 2 * D * (1 + ‖x‖ ^ 2))
           * (⟪x, u⟫ * ⟪x, v⟫) := by
   intro z A B C D
-  have hC1 : 0 ≤ C₁ := (abs_nonneg _).trans (b1 0)
   have hz' : ∀ g : E, ⟪σ • g, x⟫ = ⟪σ • x, g⟫ := fun g => by
     rw [real_inner_smul_left, real_inner_smul_left, real_inner_comm]
   have hz : ∀ g : E, z g = ⟪σ • x, g⟫ + b := fun g => by simp only [z, hz']
@@ -106,24 +120,22 @@ theorem integral_tangentKernelMetric_stdGaussian (u v x : E) (σ ξ b : ℝ)
     (Differentiable.continuous fun t => (hf t).differentiableAt).measurable
   have m1 := hm _ _ h1; have m2 := hm _ _ h2
   have mz : Measurable fun g : E => ⟪σ • x, g⟫ + b := by fun_prop
-  have hcross : ∀ t, |φ₁ t * φ₂ t| ≤ C₁ * C₂ := fun t => by
-    rw [abs_mul]; exact mul_le_mul (b1 t) (b2 t) (abs_nonneg _) hC1
-  have hsq : ∀ (f : ℝ → ℝ) (c : ℝ), (∀ t, |f t| ≤ c) → ∀ t, |f t ^ 2| ≤ c ^ 2 :=
-    fun f c h t => by rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (h t) 2
-  have i1 := integrable_bounded_mul_inner_mul_inner (E := E)
-    (f := fun t => φ₁ (t + b) ^ 2) (by fun_prop) (fun t => hsq _ _ b1 _) (σ • x) u v
-  have i2 := integrable_bounded_mul_inner_mul_inner (E := E)
-    (f := fun t => φ₂ (t + b) ^ 2) (by fun_prop) (fun t => hsq _ _ b2 _) (σ • x) u v
+  set K := C * Real.exp (c * |b|)
+  have t1 := abs_comp_add_le_exp hc b1 b
+  have t2 := abs_comp_add_le_exp hc b2 b
+  have i1 := integrable_growth_mul_inner_mul_inner (E := E) (f := fun t => φ₁ (t + b) ^ 2)
+    (by fun_prop) (fun t => by rw [sq]; exact abs_mul_le_exp (t1 t) (t1 t)) (σ • x) u v
+  have i2 := integrable_growth_mul_inner_mul_inner (E := E) (f := fun t => φ₂ (t + b) ^ 2)
+    (by fun_prop) (fun t => by rw [sq]; exact abs_mul_le_exp (t2 t) (t2 t)) (σ • x) u v
   have i3 : ∀ w : E, Integrable
       (fun g => ⟪w, g⟫ * (φ₁ (⟪σ • x, g⟫ + b) * φ₂ (⟪σ • x, g⟫ + b))) (stdGaussian E) :=
-    fun w => ((IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ w) 2 (by simp)).integrable
-      one_le_two).mul_bdd (c := C₁ * C₂) ((m1.comp mz).mul (m2.comp mz)).aestronglyMeasurable
-        (ae_of_all _ fun g => hcross _)
+    fun w => (IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ w) 2 (by simp)).integrable_mul
+      (memLp_two_comp_inner (f := fun t => φ₁ (t + b) * φ₂ (t + b)) (by fun_prop)
+        (fun t => abs_mul_le_exp (t1 t) (t2 t)) (σ • x))
   have i4 : Integrable (fun g => φ₁ (⟪σ • x, g⟫ + b) ^ 2) (stdGaussian E) :=
-    Integrable.of_bound ((m1.comp mz).pow_const 2).aestronglyMeasurable (C₁ ^ 2)
-      (ae_of_all _ fun g => hsq _ _ b1 _)
-  have s1 := integral_sq_deriv_mul_inner_mul_inner_stdGaussian u v x σ b h1 h2 b1 b2 b3
-  have s2 := integral_sq_deriv_mul_inner_mul_inner_stdGaussian u v x σ b h2 h3 b2 b3 b4
+    (memLp_two_comp_inner (f := fun t => φ₁ (t + b)) (by fun_prop) t1 (σ • x)).integrable_sq
+  have s1 := integral_sq_deriv_mul_inner_mul_inner_stdGaussian u v x σ b h1 h2 hc b1 b2 b3
+  have s2 := integral_sq_deriv_mul_inner_mul_inner_stdGaussian u v x σ b h2 h3 hc b2 b3 b4
   simp only [hz', hg _ u, hg _ v] at s1 s2
   simp only [hz, hg _ u, hg _ v]
   have j1 : Integrable (fun g => φ₁ (⟪σ • x, g⟫ + b) ^ 2 * (σ * ⟪u, g⟫ * (σ * ⟪v, g⟫)))
@@ -138,7 +150,7 @@ theorem integral_tangentKernelMetric_stdGaussian (u v x : E) (σ ξ b : ℝ)
     rw [integral_congr_ae (g := fun g => σ * ⟪x, w'⟫
       * (⟪w, g⟫ * (φ₁ (⟪σ • x, g⟫ + b) * φ₂ (⟪σ • x, g⟫ + b))))
       (ae_of_all _ fun g => by ring), integral_const_mul,
-      integral_inner_mul_deriv_mul_deriv w (σ • x) b h1 h2 b1 b2 b3, real_inner_smul_right,
+      integral_inner_mul_deriv_mul_deriv w (σ • x) b h1 h2 hc b1 b2 b3, real_inner_smul_right,
       real_inner_comm w]
     simp only [C, hz]
     ring

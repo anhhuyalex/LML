@@ -1247,7 +1247,8 @@ Differentiate under the integral twice, with dominating functions given by H\"ol
 \lean{ProbabilityTheory.integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt,
   ProbabilityTheory.integral_sq_deriv_mul_inner_mul_inner_stdGaussian}
 \leanok
-For a standard Gaussian vector $g$ and $h$ twice differentiable with bounded $h,h',h''$,
+For a standard Gaussian vector $g$ and $h$ twice differentiable with $h,h',h''$ of exponential
+growth ($O(e^{c\lvert t\rvert})$, which covers polynomials),
 \[
   \mathbb E\bigl[\langle u,g\rangle\langle v,g\rangle h(\langle a,g\rangle)\bigr]
    =\langle u,v\rangle\,\mathbb E\,h(\langle a,g\rangle)
@@ -1259,7 +1260,8 @@ Hence for $w=\sigma g$ and $z=w\cdot x+b$ with $b$ fixed,
    =\sigma^2\,\mathbb E[\varphi'(z)^2]\,\langle u,v\rangle
     +2\sigma^4\,\mathbb E[\varphi''(z)^2+\varphi'(z)\varphi'''(z)]\,\langle x,u\rangle\langle x,v\rangle,
 \]
-when $\varphi',\varphi'',\varphi'''$ are bounded. A random bias is obtained by integrating over $b$.
+when $\varphi',\varphi'',\varphi'''$ have exponential growth. A random bias is obtained by
+integrating over $b$.
 \end{theorem}
 
 \begin{proof}
@@ -1302,7 +1304,7 @@ $r=w^2$.
 \leanok
 \uses{thm:zv:steinSecond, thm:zv:tangentKernelMetric}
 Let $w=\sigma g$ with $g$ standard Gaussian, $z=w\cdot x+b$ with $b$ fixed, and let $\varphi$ have
-bounded derivatives up to order four. Put $A=\mathbb E\varphi'^2$, $B=\mathbb E\varphi''^2$,
+derivatives of exponential growth up to order four. Put $A=\mathbb E\varphi'^2$, $B=\mathbb E\varphi''^2$,
 $C=\mathbb E[\varphi''^2+\varphi'\varphi''']$,
 $D=\mathbb E[\varphi'''^2+\varphi''\varphi'''']$, all at $z$. Then the expectation in (J.152) is
 \[

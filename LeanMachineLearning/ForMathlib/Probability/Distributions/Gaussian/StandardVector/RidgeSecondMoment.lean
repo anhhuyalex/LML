@@ -154,8 +154,8 @@ theorem integral_inner_mul_inner_mul_comp_inner_stdGaussian (a c : E) (hf : Meas
 theorem integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt (u v a : E) {h h' h'' :
   ℝ → ℝ}
     (hh : ∀ t, HasDerivAt h (h' t) t) (hh' : ∀ t, HasDerivAt h' (h'' t) t)
-    {C₀ C₁ C₂ : ℝ} (h0 : ∀ t, |h t| ≤ C₀) (h1 : ∀ t, |h' t| ≤ C₁)
-    (h2 : ∀ t, |h'' t| ≤ C₂) :
+    {C c : ℝ} (h0 : ∀ t, |h t| ≤ C * Real.exp (c * |t|))
+    (h1 : ∀ t, |h' t| ≤ C * Real.exp (c * |t|)) (h2 : ∀ t, |h'' t| ≤ C * Real.exp (c * |t|)) :
     ∫ g, ⟪u, g⟫ * (⟪v, g⟫ * h ⟪a, g⟫) ∂stdGaussian E
       = ⟪u, v⟫ * ∫ g, h ⟪a, g⟫ ∂stdGaussian E
         + ⟪u, a⟫ * ⟪v, a⟫ * ∫ g, h'' ⟪a, g⟫ ∂stdGaussian E := by
@@ -163,9 +163,11 @@ theorem integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt (u v a
     IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ w) 2 (by simp)
   have hhc : Continuous h := continuous_iff_continuousAt.2 fun t => (hh t).continuousAt
   have hh'c : Continuous h' := continuous_iff_continuousAt.2 fun t => (hh' t).continuousAt
-  have hb : ∀ (f : ℝ → ℝ) (C : ℝ), Continuous f → (∀ t, |f t| ≤ C) →
-      MemLp (fun g : E => f ⟪a, g⟫) 2 (stdGaussian E) := fun f C hf hC =>
-    MemLp.of_bound (by fun_prop) C (ae_of_all _ fun g => hC _)
+  have hX : HasGaussianLaw (fun g : E => ⟪a, g⟫) (stdGaussian E) :=
+    (IsGaussian.hasGaussianLaw_id (μ := stdGaussian E)).map_fun (innerSL ℝ a)
+  have hb : ∀ f : ℝ → ℝ, Continuous f → (∀ t, |f t| ≤ C * Real.exp (c * |t|)) →
+      MemLp (fun g : E => f ⟪a, g⟫) 2 (stdGaussian E) := fun f hf hC =>
+    hX.memLp_comp_of_abs_le_exp hf.measurable hC (by simp)
   have hF : ∀ g : E, HasFDerivAt (fun g => ⟪v, g⟫ * h ⟪a, g⟫)
       (⟪v, g⟫ • h' ⟪a, g⟫ • innerSL ℝ a + h ⟪a, g⟫ • innerSL ℝ v) g := fun g =>
     (innerSL ℝ v).hasFDerivAt.mul ((hh _).comp_hasFDerivAt g (innerSL ℝ a).hasFDerivAt)
@@ -175,13 +177,18 @@ theorem integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt (u v a
     simp only [add_apply, smul_apply, innerSL_apply_apply, smul_eq_mul]
     ring
   have hi1 : Integrable (fun g : E => ⟪v, g⟫ * h' ⟪a, g⟫) (stdGaussian E) :=
-    (hL v).integrable_mul (hb h' C₁ hh'c h1)
+    (hL v).integrable_mul (hb h' hh'c h1)
   have hi0 : Integrable (fun g : E => h ⟪a, g⟫) (stdGaussian E) :=
-    (hb h C₀ hhc h0).integrable one_le_two
+    (hb h hhc h0).integrable one_le_two
   have hi2 : Integrable (fun g : E => ⟪u, g⟫ * (⟪v, g⟫ * h ⟪a, g⟫)) (stdGaussian E) := by
-    have := ((hL u).integrable_mul (hL v)).bdd_mul (c := C₀)
-      (f := fun g => h ⟪a, g⟫) (by fun_prop) (ae_of_all _ fun g => h0 _)
-    exact this.congr (ae_of_all _ fun g => by simp only [Pi.mul_apply]; ring)
+    have hL4 : ∀ w : E, MemLp (fun g => ⟪w, g⟫) 4 (stdGaussian E) := fun w =>
+      IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ w) 4 (by simp)
+    have : ENNReal.HolderTriple 4 4 2 := ⟨by
+      rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp)
+        (by simp)]
+      norm_num⟩
+    exact (((hL4 v).mul (hL4 u) (r := 2)).integrable_mul (hb h hhc h0)).congr
+      (ae_of_all _ fun g => by simp only [Pi.mul_apply]; ring)
   have key := TauCeti.Probability.integral_inner_smul_stdGaussian u
     (F := fun g => ⟪v, g⟫ * h ⟪a, g⟫) (fun g => (hF g).differentiableAt)
     (by simpa only [smul_eq_mul] using hi2)
@@ -196,15 +203,17 @@ theorem integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt (u v a
 `h = φ'²`, `h'' = 2 (φ''² + φ' φ''')`. -/
 theorem integral_sq_deriv_mul_inner_mul_inner_stdGaussian (u v x : E) (σ b : ℝ)
     {φ₁ φ₂ φ₃ : ℝ → ℝ} (h1 : ∀ t, HasDerivAt φ₁ (φ₂ t) t) (h2 : ∀ t, HasDerivAt φ₂ (φ₃ t) t)
-    {C₁ C₂ C₃ : ℝ} (b1 : ∀ t, |φ₁ t| ≤ C₁) (b2 : ∀ t, |φ₂ t| ≤ C₂)
-    (b3 : ∀ t, |φ₃ t| ≤ C₃) :
+    {C c : ℝ} (hc : 0 ≤ c) (b1 : ∀ t, |φ₁ t| ≤ C * Real.exp (c * |t|))
+    (b2 : ∀ t, |φ₂ t| ≤ C * Real.exp (c * |t|)) (b3 : ∀ t, |φ₃ t| ≤ C * Real.exp (c * |t|)) :
     ∫ g, φ₁ (⟪σ • g, x⟫ + b) ^ 2 * (⟪σ • g, u⟫ * ⟪σ • g, v⟫) ∂stdGaussian E
       = σ ^ 2 * (∫ g, φ₁ (⟪σ • g, x⟫ + b) ^ 2 ∂stdGaussian E) * ⟪u, v⟫
         + 2 * σ ^ 4 * (∫ g, (φ₂ (⟪σ • g, x⟫ + b) ^ 2
           + φ₁ (⟪σ • g, x⟫ + b) * φ₃ (⟪σ • g, x⟫ + b)) ∂stdGaussian E)
           * (⟪x, u⟫ * ⟪x, v⟫) := by
-  have hC1 : 0 ≤ C₁ := (abs_nonneg _).trans (b1 0)
-  have hC2 : 0 ≤ C₂ := (abs_nonneg _).trans (b2 0)
+  set K := C * Real.exp (c * |b|)
+  have t1 := abs_comp_add_le_exp hc b1 b
+  have t2 := abs_comp_add_le_exp hc b2 b
+  have t3 := abs_comp_add_le_exp hc b3 b
   have hz : ∀ g : E, ⟪σ • g, x⟫ = ⟪σ • x, g⟫ := fun g => by
     rw [real_inner_smul_left, real_inner_smul_left, real_inner_comm]
   have hg : ∀ g w : E, ⟪σ • g, w⟫ = σ * ⟪w, g⟫ := fun g w => by
@@ -215,16 +224,24 @@ theorem integral_sq_deriv_mul_inner_mul_inner_stdGaussian (u v x : E) (σ b : �
     (fun t => (((h1 _).comp_add_const t b).fun_pow 2).congr_deriv (by ring))
     (fun t => ((((h1 _).comp_add_const t b).mul ((h2 _).comp_add_const t b)).const_mul
       2).congr_deriv (by ring))
-    (C₀ := C₁ ^ 2) (C₁ := 2 * (C₁ * C₂)) (C₂ := 2 * (C₂ ^ 2 + C₁ * C₃))
-    (fun t => by rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (b1 _) 2)
+    (C := 4 * K ^ 2) (c := 2 * c)
     (fun t => by
-      rw [abs_mul, abs_two, abs_mul]
-      exact mul_le_mul_of_nonneg_left (mul_le_mul (b1 _) (b2 _) (abs_nonneg _) hC1) zero_le_two)
+      rw [sq]
+      refine (abs_mul_le_exp (t1 t) (t1 t)).trans ?_
+      gcongr
+      linarith [sq_nonneg K])
+    (fun t => by
+      rw [abs_mul, abs_two, show 4 * K ^ 2 * Real.exp (2 * c * |t|)
+        = 2 * (2 * (K ^ 2 * Real.exp (2 * c * |t|))) by ring]
+      refine mul_le_mul_of_nonneg_left ((abs_mul_le_exp (t1 t) (t2 t)).trans ?_)
+        zero_le_two
+      linarith [show 0 ≤ K ^ 2 * Real.exp (2 * c * |t|) by positivity])
     fun t => by
-      rw [abs_mul, abs_two]
+      rw [abs_mul, abs_two, show 4 * K ^ 2 * Real.exp (2 * c * |t|)
+        = 2 * (K ^ 2 * Real.exp (2 * c * |t|) + K ^ 2 * Real.exp (2 * c * |t|)) by ring]
       refine mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (add_le_add ?_ ?_)) zero_le_two
-      · rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (b2 _) 2
-      · rw [abs_mul]; exact mul_le_mul (b1 _) (b3 _) (abs_nonneg _) hC1
+      · rw [sq]; exact abs_mul_le_exp (t2 t) (t2 t)
+      · exact abs_mul_le_exp (t1 t) (t3 t)
   have hl : (∫ g, φ₁ (⟪σ • g, x⟫ + b) ^ 2 * (⟪σ • g, u⟫ * ⟪σ • g, v⟫) ∂stdGaussian E)
       = σ ^ 2 * ∫ g, ⟪u, g⟫ * (⟪v, g⟫ * φ₁ (⟪σ • x, g⟫ + b) ^ 2) ∂stdGaussian E := by
     rw [← integral_const_mul]
