@@ -183,6 +183,52 @@ Flipping signs preserves the joint law. Averaging over the $2^n$ sign patterns, 
 coordinates that stay positive runs over all subsets exactly once when no $g_i$ vanishes.
 \end{proof}
 
+\begin{lemma}[The law of a rectified layer]
+\label{lem:zv:rectifiedLayer}
+\uses{lem:zv:posPart}
+\lean{MeasureTheory.map_sum_posPart_sq_pi}
+\leanok
+\litsource{Implicit in Zavatone-Veth, (2.16)}
+Let $g_1,\dots,g_n$ be i.i.d.\ with a symmetric law without atom at zero. Then
+\[
+ \operatorname{Law}\Big(\sum_{i\le n}(g_i^+)^2\Big)
+ =\sum_{k=0}^n 2^{-n}\binom nk\operatorname{Law}\Big(\sum_{i\le k}g_i^2\Big).
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+By Lemma~\ref{lem:zv:posPart} the law is the average over subsets $s$ of the law of
+$\sum_{i\in s}g_i^2$, which only depends on $\#s$.
+\end{proof}
+
+\begin{theorem}[The ReLU prior is a mixture of linear priors, (2.16)]
+\label{thm:zv:reluMixture}
+\uses{thm:zv:homogeneous, lem:zv:rectifiedLayer}
+\lean{NeuralNetwork.DeepLinear.map_eval_relu_gaussianInit_eq_sum}
+\leanok
+\litsource{Zavatone-Veth, (2.16), stated there for densities}
+Let $y$ be the output of the ReLU network of depth $d$ and set
+$a=C_W^{d}\|x\|^2/(n_0n_1\cdots n_{d-1})$. Then
+\[
+ \operatorname{Law}(y)=\sum_{k_1=0}^{n_1}\cdots\sum_{k_{d-1}=0}^{n_{d-1}}
+ \Big(\prod_{\ell=1}^{d-1}2^{-n_\ell}\binom{n_\ell}{k_\ell}\Big)
+ \operatorname{Law}\Big(\sqrt{a\prod_\ell\|g_\ell\|^2}\;g\Big),
+\]
+with independent standard Gaussians $g_\ell\in\mathbb R^{k_\ell}$ and $g\in\mathbb R^{n_d}$.
+\end{theorem}
+\begin{proof}
+\leanok
+By Theorem~\ref{thm:zv:homogeneous} the output is
+$\sqrt{a\prod_\ell\|g_\ell^+\|^2}\,g$ with $g_\ell\in\mathbb R^{n_\ell}$. The layers are
+independent, so apply Lemma~\ref{lem:zv:rectifiedLayer} to each and expand the product.
+\end{proof}
+
+The component indexed by $(k_1,\dots,k_{d-1})$ is the scale mixture of the linear network with
+those widths at the same output scale $a$. It is the Dirac mass at the origin when some $k_\ell=0$,
+which gives the atom in (2.16). The statement is between measures: no density is used, so the atom
+needs no separate treatment. The thesis proves (2.16) by induction on the depth through
+characteristic functions.
+
 \paragraph{Comparison with the thesis.}
 The thesis assumes a fixed depth and widths that grow together, with the variances normalized so
 that the limit is independent of the widths. Here the depth may grow, provided it grows more slowly

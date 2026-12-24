@@ -47,8 +47,13 @@ Done: the Gaussian limit for every positively homogeneous `σ`
 (`tendsto_map_eval_gaussianInit_of_tendsto_sum_inv_hiddenWidths`), from the model-independent
 `ForMathlib/Probability/Moments/ProdSampleMean`.
 
-**Open in P1:** the Bessel-`K` density (2.11), the measure-level ReLU mixture (2.16), the tail
-parameter (2.19).
+Done: the measure-level ReLU mixture (2.16)
+(`DeepLinear/ReLUMixture.map_eval_relu_gaussianInit_eq_sum`).
+
+**Open in P1:** the Bessel-`K` density (2.11), the tail parameter (2.19).
+
+**Kept specific:** the mixture is for ReLU. A leaky ReLU does not switch units off, so its layer is
+a sum of two differently scaled chi-squared variables and the components are not linear networks.
 
 **Generalizations not yet done:**
 
