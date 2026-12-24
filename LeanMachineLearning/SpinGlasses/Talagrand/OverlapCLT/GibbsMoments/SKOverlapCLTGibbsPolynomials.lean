@@ -207,7 +207,8 @@ theorem sk_T_lincomb_gibbs_second_moment_uniform
     (fun ρ => ∏ j, ∑ m, γ j m * T j m g ρ) fun ρ => ∏ j, ∑ m, γ j m * T j m g ρ
   have hk : (((N : ℝ) + 1) ^ ((Fintype.card K : ℝ) / 2)) ^ 2 =
       ((N : ℝ) + 1) ^ ((Fintype.card (K ⊕ K) : ℝ) / 2) := by
-    rw [Fintype.card_sum, Nat.cast_add, add_div, Real.rpow_add (by positivity), sq]
+    simp only [Fintype.card_sum, Nat.cast_add, add_div, sq,
+      Real.rpow_add (Nat.cast_add_one_pos N : (0 : ℝ) < N + 1)]
   simp only [smul_eq_mul, hΦ, ι, Sum.elim_inl, Sum.elim_inr, Sum.map_inl, Sum.map_inr,
     Prod.map_apply, ← sq] at hG hI
   simp_rw [← hG, mul_pow, integral_const_mul, hk, ← hI, hT]
@@ -262,8 +263,8 @@ theorem sk_T_lincomb_gibbs_moments_uniform
   -- the reference is bounded, by the estimate of the mean for one spin
   have hB₀ (x : ℝ) (h : |((0 : ℕ) + 1 : ℝ) ^ ((Fintype.card K : ℝ) / 2) * x - G| ≤
       C₁ / √((0 : ℕ) + 1 : ℝ)) (hx : ‖x‖ ≤ B) : |G| ≤ B + C₁ := by
-    rw [Nat.cast_zero, zero_add, Real.one_rpow, one_mul, Real.sqrt_one, div_one, abs_sub_comm] at h
-    linarith [abs_sub_abs_le_abs_sub G x, Real.norm_eq_abs x]
+    simp only [Nat.cast_zero, zero_add, Real.one_rpow, one_mul, Real.sqrt_one, div_one] at h
+    linarith [abs_sub_abs_le_abs_sub G x, abs_sub_comm G x, Real.norm_eq_abs x]
   have hX (n : ℕ) (E₀ : (FinPairs (n + 1) → ℝ) → (Fin (n + 1) → ℤˣ) → ℝ)
       (hE₀ : E₀ = (skEnergy% n β h)) := norm_integral_le_of_norm_le_const
     (μ := Measure.pi fun _ : FinPairs (n + 1) => gaussianReal 0 1) (C := B) (ae_of_all _ fun g =>

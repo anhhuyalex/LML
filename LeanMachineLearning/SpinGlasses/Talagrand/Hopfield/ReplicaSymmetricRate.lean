@@ -58,7 +58,7 @@ private theorem offPivotProj_patternScaling {κ : Type*} [Fintype κ] [Decidable
     offPivotProj k₀ (patternScaling[k₀, s] z) = s • offPivotProj k₀ z := by
   ext k
   rw [offPivotProj_apply, PiLp.smul_apply, offPivotProj_apply,
-    smul_id_add_smul_starProjection_single_apply]
+    Submodule.orthogonalScaling_single_apply]
   split_ifs <;> simp
 
 /-- **The equations for the mean magnetization and for the mean spin overlap, uniformly in a scaling
@@ -117,11 +117,11 @@ theorem exists_const_abs_scaled_mean_sub_integral_tanh_le :
       hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k).1
   have hs2 : 0 ≤ s ^ 2 := sq_nonneg s
   have H₁ := H₁ ι κ k₀ hN hl1
-    (opNorm_smul_id_add_smul_starProjection_le_one _ (abs_le.2 ⟨by linarith, hs1⟩))
-    (smul_id_add_smul_starProjection_of_mem s (Submodule.mem_span_singleton_self _)) μ
+    (Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩))
+    (Submodule.orthogonalScaling_of_mem s (Submodule.mem_span_singleton_self _)) μ
     (s ^ 2 * (s ^ 2 * r)) (by positivity)
-  simp only [adjoint_smul_id_add_smul_starProjection, conj_trivial, offPivotProj_patternScaling,
-    smul_id_add_smul_starProjection_single_apply, ite_true] at H₁
+  simp only [Submodule.adjoint_orthogonalScaling, conj_trivial, offPivotProj_patternScaling,
+    Submodule.orthogonalScaling_single_apply, ite_true] at H₁
   have hv : β ^ 2 * (s ^ 2 * (s ^ 2 * r)) = b ^ 2 * r := by rw [hb]; ring
   rw [hv] at H₁
   have H₁ := H₁ a1 ?_ fun k hk => ?_
@@ -166,7 +166,7 @@ theorem exists_const_abs_mean_sub_integral_tanh_le :
   refine ⟨K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
   have h1 := H k₀ hpiv hind hlaw hN hM zero_le_one le_rfl (b := β) (by ring) rfl rfl rfl
-  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h1
+  simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   simpa only [tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] using h1
 
 end SpinGlasses

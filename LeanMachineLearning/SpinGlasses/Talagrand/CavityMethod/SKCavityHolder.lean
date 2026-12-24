@@ -176,42 +176,39 @@ theorem sk_replica_holder_dev_dev (N n : ℕ) (β h q : ℝ) {R : Type*} [Fintyp
         integral_mono Integrable.of_finite Integrable.of_finite fun τ => by
           simpa using Real.mul_rpow_half_le (abs_nonneg _) (abs_nonneg _) (2 * r)
     _ = _ := by
-        rw [integral_div, integral_add Integrable.of_finite Integrable.of_finite, e2 g a b hab,
-          e2 g c d hcd, add_self_div_two]
+        simp only [integral_div, integral_add Integrable.of_finite Integrable.of_finite,
+          e2 g a b hab, e2 g c d hcd, add_self_div_two]
 
-/-- **The three replica families of Eq. (1.152).**  If the averages of `|f| |R_{ab} - q|` are at
-most `C` for all pairs of distinct replicas, then the average of the sum with the weights `1`, `n`
-and `n (n + 1) / 2` is at most `2 n² C`. -/
-theorem sk_nested_replica_pair_sum_le (N n : ℕ) (β h q : ℝ) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
-    {C : ℝ} :
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
-      |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (y i : ℝ)) - q|
-    (∀ a b : Option (Option (Fin n)), a ≠ b →
+/-- **The three replica families of Eq. (1.152).**  Let `E` be a random energy and
+`D` a function of two configurations.  If the averages of `|f| D(τ_a, τ_b)` are at most `C` for all
+pairs of distinct replicas, then the average of the sum with the weights `1`, `n` and
+`n (n + 1) / 2` is at most `2 n² C`. -/
+theorem sk_nested_replica_pair_sum_le (N n : ℕ)
+    {E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ} (hE : ∀ c, Measurable fun g => E g c)
+    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ)
+    (D : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) {C : ℝ}
+    (hC : ∀ a b : Option (Option (Fin n)), a ≠ b →
       ∫ g, ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          |f (fun s => τ (some (some s)))| * dev (τ a) (τ b)
+          |f (fun s => τ (some (some s)))| * D (τ a) (τ b)
           ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ C) →
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ C) :
     ∫ g, ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
         |f (fun s => τ (some (some s)))| *
-          ((∑ s : Fin n × Fin n with s.1 < s.2,
-              dev (τ (some (some s.1))) (τ (some (some s.2)))) +
-            (n : ℝ) * ∑ s : Fin n, dev (τ (some (some s))) (τ (some none)) +
-            (n : ℝ) * ((n : ℝ) + 1) / 2 * dev (τ (some none)) (τ none))
+          ((∑ s : Fin n × Fin n with s.1 < s.2, D (τ (some (some s.1))) (τ (some (some s.2)))) +
+            (n : ℝ) * ∑ s : Fin n, D (τ (some (some s))) (τ (some none)) +
+            (n : ℝ) * ((n : ℝ) + 1) / 2 * D (τ (some none)) (τ none))
         ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ 2 * (n : ℝ) ^ 2 * C := by
-  intro E dev hC
   obtain ⟨ι, _, pr, cw, hpairs, hc, hcw, hsum⟩ := exists_replica_pair_weights n
-  simp_rw [hsum dev, Finset.mul_sum, mul_left_comm |f _|]
+  simp_rw [hsum D, Finset.mul_sum, mul_left_comm |f _|]
   rw [← hcw]
   exact integral_integral_finset_sum_le
     (Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     (fun g => Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted (E g))
-    Finset.univ cw (fun j τ => |f (fun s => τ (some (some s)))| * dev (τ (pr j).1) (τ (pr j).2)) C
+    Finset.univ cw (fun j τ => |f (fun s => τ (some (some s)))| * D (τ (pr j).1) (τ (pr j).2)) C
     (fun _ _ => Integrable.of_finite)
     (fun j => integrable_integral_pi_count_tilted_det (g := fun a g => E g a)
-      (fun a => (measurable_sk_energy_disorder N β h a).aemeasurable) _)
+      (fun a => (hE a).aemeasurable) _)
     (fun j _ => hc j) fun j _ => hC _ _ (hpairs j)
 
 end SpinGlasses

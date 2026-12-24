@@ -1506,19 +1506,19 @@ The book proves (4.59) by averaging over the rotation group, a Gaussian-ball low
 \end{remark}
 
 \begin{lemma}[Rows scaled off the pivot axis]\label{lem:sg-tal:hop-scaled-rows}
-  \lean{inner_smul_id_add_smul_starProjection_left,
-        smul_id_add_smul_starProjection_of_mem,
-        inner_smul_id_add_smul_starProjection_of_mem,
-        norm_sq_smul_id_add_smul_starProjection,
-        norm_smul_id_add_smul_starProjection_le,
-        opNorm_smul_id_add_smul_starProjection_le_one,
+  \lean{Submodule.orthogonalScaling, Submodule.inner_orthogonalScaling_left,
+        Submodule.orthogonalScaling_of_mem,
+        Submodule.inner_orthogonalScaling_of_mem,
+        Submodule.norm_sq_orthogonalScaling,
+        Submodule.norm_orthogonalScaling_le,
+        Submodule.opNorm_orthogonalScaling_le_one,
         norm_sq_sub_sub_norm_sq_starProjection_sub,
-        le_dist_smul_id_add_smul_starProjection_or,
-        norm_sq_smul_id_add_smul_starProjection_singleton,
+        Submodule.le_dist_orthogonalScaling_or,
+        Submodule.norm_sq_orthogonalScaling_singleton,
         norm_sq_sub_smul_sub_sq_inner,
         setIntegral_le_mul_rpow_of_le_mul_exp_neg_mul_sq_norm_linearMap_sub,
         mul_sq_norm_transvection_sub_le,
-        setIntegral_le_of_le_mul_exp_smul_id_add_smul_starProjection,
+        setIntegral_le_of_le_mul_exp_orthogonalScaling,
         SpinGlasses.sum_log_cosh_scaledRows_sub_eq,
         SpinGlasses.sqrt_sq_add_div_le,
         SpinGlasses.setIntegral_exp_scaledRows_le,
@@ -3686,7 +3686,7 @@ the centred noise is added.
 \end{proof}
 
 \begin{theorem}[The moments for a weaker coupling of the other patterns]\label{thm:sg-tal:hop-moments-coupling}
-  \lean{SpinGlasses.tilted_neg_hopfieldHamiltonian_eq_rowGibbs, sum_filter_ne_smul_id_add_smul_starProjection_single_mul, ContinuousLinearMap.adjoint_apply_eq_self_of_opNorm_le_one, SpinGlasses.exists_const_scaledHopfieldGibbs_overlap_fluctuation_le, SpinGlasses.exists_const_scaledHopfieldGibbs_magnetization_pow_four_le}
+  \lean{SpinGlasses.tilted_neg_hopfieldHamiltonian_eq_rowGibbs, Submodule.sum_filter_ne_orthogonalScaling_single_mul, ContinuousLinearMap.adjoint_apply_eq_self_of_opNorm_le_one, SpinGlasses.exists_const_scaledHopfieldGibbs_overlap_fluctuation_le, SpinGlasses.exists_const_scaledHopfieldGibbs_magnetization_pow_four_le}
   \leanok
   \uses{thm:sg-tal:hop-second-moments, thm:sg-tal:hop-fourth-moments, lem:sg-tal:hop-scaled-rows, thm:sg-tal:hop-smoothed-transfer, thm:sg-tal:hop-smoothed-transfer-two, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-magnetization-overlap, thm:sg-tal:hop-spin-overlap, lem:sg-tal:hop-column-symmetry}
 \talsource{compare Volume~II, Theorems~10.4.1 and~10.7.1, and for the coupling Proposition~10.8.5 and (10.180)}

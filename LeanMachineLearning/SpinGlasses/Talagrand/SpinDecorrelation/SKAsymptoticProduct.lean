@@ -187,8 +187,9 @@ theorem integral_sq_sum_abs_le (hN : 0 < N) (hξ : ∀ j a, ξ j a = 1 ∨ ξ j 
         gcongr with I _
         exact hle I
     _ = _ := by
-        rw [Finset.sum_const, nsmul_eq_mul, Finset.card_powerset, Finset.card_univ,
-          Fintype.card_fin, show (4 : ℝ) = 2 * 2 by norm_num, mul_pow]
+        have h4 : (4 : ℝ) ^ n = 2 ^ n * 2 ^ n := by rw [← mul_pow]; norm_num
+        simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_powerset, Finset.card_univ,
+          Fintype.card_fin, h4]
         push_cast
         ring
 

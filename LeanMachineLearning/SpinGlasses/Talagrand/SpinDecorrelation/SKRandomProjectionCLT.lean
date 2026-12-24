@@ -82,7 +82,7 @@ theorem abs_integral_block_sub_le {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) 
   have e4 : ∀ x y : Fin N → ℝ, ∀ x' y' : Fin 2 → ℝ,
       Sum.elim x x' ⬝ᵥ Sum.elim y y' = x ⬝ᵥ y + x' ⬝ᵥ y' := fun x y x' y' => by
     simp [dotProduct, Fintype.sum_sum_type]
-  rw [e1, e2, e3, e4, e4, e4] at hcomp
+  simp only [e1, e2, e3, e4] at hcomp
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hbridge
   rw [hbridge, abs_sub_comm]
   refine hcomp.trans (le_of_eq ?_)
@@ -184,7 +184,7 @@ theorem integral_sq_sub_le {α : Type*} [Fintype α] (x : α → Fin N → ℝ) 
   have hM : 0 ≤ M0 * M2 := mul_nonneg ((abs_nonneg _).trans (h0 0)) ((abs_nonneg _).trans (h2 0))
   have hR (y z : Fin N → ℝ) :
       (√(N : ℝ))⁻¹ • y ⬝ᵥ (√(N : ℝ))⁻¹ • z = (N : ℝ)⁻¹ * (y ⬝ᵥ z) := by
-    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc,
+    simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul, ← mul_assoc,
       Real.inv_sqrt_mul_self (Nat.cast_nonneg N)]
   obtain ⟨b, hb⟩ : ∃ b, b = ∑ a, w a • x a := ⟨_, rfl⟩
   have h := integral_sq_sum_smoothing_le (N := N) (P := Option α) (v := fun p => p.elim (-1) w)

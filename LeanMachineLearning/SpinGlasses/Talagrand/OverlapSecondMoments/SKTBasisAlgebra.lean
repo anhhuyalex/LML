@@ -116,10 +116,10 @@ theorem sk_cavity_replica_pair_sum_sub_third {n : ℕ} (b : ℕ → ℝ) {i₁ i
         J (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2)
   · rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← mul_sub, ← sub_mul, skCavityReplicaPairCoincidences_def,
-      skCavityReplicaPairCoincidences_def, sk_cavity_coincidences_sub_eq b (by simpa using h12)
-        (by simpa using h1k) (by simpa using h2k) (skCavityReplicaPair_ne j)]
-  · rw [h i₁ h1k, h i₂ h2k, hs i₁, hs i₂, hJ (some (some i₂)) (some (some i₁)),
+    simp only [skCavityReplicaPairCoincidences_def]
+    rw [← mul_sub, ← sub_mul, sk_cavity_coincidences_sub_eq b (by simpa using h12)
+      (by simpa using h1k) (by simpa using h2k) (skCavityReplicaPair_ne j)]
+  · simp only [h i₁ h1k, h i₂ h2k, hs i₁, hs i₂, hJ (some (some i₂)) (some (some i₁)),
       Finset.sum_sub_distrib]
     ring
 

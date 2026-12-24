@@ -82,7 +82,7 @@ theorem sk_cavity_fresh_single_feedback_uniform
         ∏ j ∈ univ.erase p, V j ρ := by
     refine prod_congr rfl fun j hj => ?_
     have hj' : j ≠ p := ne_of_mem_erase hj
-    simp [V, Function.update_apply, hj']
+    simp [V, hj']
   have ht := hC β h q hx N _ _ (fun k i => flagged_pair_ne (a k) (b k) k.val (L k) (S k) (hab k) i)
     (fun ρ => ∏ j ∈ univ.erase p, V j ρ)
     (prod_fresh_overlap_eq_prod_sum L S a b (univ.erase p) N q) hind

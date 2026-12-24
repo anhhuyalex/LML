@@ -66,7 +66,7 @@ theorem scaledHopfield_energy_eq (k₀ : κ) (η : ι → κ → ℤˣ) (β h s 
       hopfieldMagnetization η σ k ^ 2 + hopfieldMagnetization η σ k₀ ^ 2 := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ≠ k₀)]
     simp [Finset.filter_eq']
-  rw [← map_hopfieldMagnetization, norm_sq_smul_id_add_smul_starProjection_single,
+  rw [← map_hopfieldMagnetization, Submodule.norm_sq_orthogonalScaling_single,
     EuclideanSpace.real_norm_sq_eq, h1]
   ring
 
@@ -287,7 +287,7 @@ theorem exists_const_abs_hopfield_freeEnergy_sub_le :
   refine ⟨K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ _ k₀ ζ hpiv hind hlaw hN hload μ q r hS
   have h1 := H k₀ hpiv hind hlaw hN hload zero_le_one le_rfl (b := β) (by ring) hS
-  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h1
+  simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   simpa only [neg_hopfieldHamiltonian_eq_magnetization _ _ _ _ hN] using h1
 
 end SpinGlasses

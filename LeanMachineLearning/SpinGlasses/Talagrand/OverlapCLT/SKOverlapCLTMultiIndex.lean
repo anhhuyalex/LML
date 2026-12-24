@@ -73,9 +73,8 @@ theorem sk_T_multiindex_gaussian_moment_uniform
     all_goals simp [S]
   have hcount (κ : K) (P : J → Prop) [DecidablePred P] (hP : ∀ j, P j ↔ j.1 = κ) :
       (univ.filter P).card = m κ := by
-    rw [filter_congr fun j _ => hP j, ← univ_sigma_univ, filter_sigma, card_sigma,
-      sum_eq_single κ (fun κ' _ h => by simp [h]) (by simp)]
-    simp
+    rw [filter_congr fun j _ => hP j, ← univ_sigma_univ, filter_sigma, card_sigma]
+    exact (sum_eq_single κ (fun κ' _ h => by simp [h]) (by simp)).trans (by simp)
   have hcP (p : R × R) := hcount (.inl p)
     (fun j => (L j = true ∧ S j = true) ∧ (a j, b j) = p)
     (by rintro ⟨_ | _ | _, _⟩ <;> simp [K, L, S, a, b])
@@ -174,10 +173,8 @@ theorem sk_T_multiindex_gaussian_moment_normalized_uniform
       (∏ r, ∫ x : ℝ, (Real.sqrt (B2 / (N + 1 : ℝ)) * x) ^ kS r ∂gaussianReal 0 1) *
       (∫ x : ℝ, (Real.sqrt (C2 / (N + 1 : ℝ)) * x) ^ kG ∂gaussianReal 0 1) =
         G / ((N : ℝ) + 1) ^ ((((∑ p, kP p) + (∑ r, kS r) + kG : ℕ) : ℝ) / 2) := by
-    simp_rw [hmoment]
-    rw [Finset.prod_div_distrib, Finset.prod_div_distrib,
-      Finset.prod_pow_eq_pow_sum, Finset.prod_pow_eq_pow_sum,
-      div_mul_div_comm, div_mul_div_comm, ← pow_add, ← pow_add]
+    simp only [hmoment, Finset.prod_div_distrib, Finset.prod_pow_eq_pow_sum, div_mul_div_comm,
+      ← pow_add]
     rw [Real.rpow_div_two_eq_sqrt _ hm.le, Real.rpow_natCast]
   rw [href] at h0
   apply (abs_normalized_moment_sub_le_iff hm).2

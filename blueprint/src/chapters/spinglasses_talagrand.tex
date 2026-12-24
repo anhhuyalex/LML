@@ -3103,6 +3103,8 @@ For conjugate exponents $p,r$, nonnegative $A,B$ and a random finite probability
 $\int\!\int AB\,d\kappa_g\,d\mu\le(\int\!\int A^p)^{1/p}(\int\!\int B^r)^{1/r}$. For the SK average of
 $n+2$ replicas, $\nu(|f|\,|R_{ab}-q|)\le\nu(|f|^p)^{1/p}\nu(|R_{1,2}-q|^r)^{1/r}$ for every pair $a\ne b$. If
 $\nu(|f|\,|R_{ab}-q|)\le C$ for every pair $a\ne b$, then the weighted sum of the $2n^2$ terms of Eq.~(1.152) is at most $2n^2C$.
+The last statement holds for every function $D(\tau^a,\tau^b)$ of two configurations in place of $|R_{ab}-q|$ and for the Gibbs measure
+of every random energy.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -3173,7 +3175,10 @@ powers; the exponents of $V$ add up to $1/p+1/r=1$.
         Int.units_cast_mul_eq_one_or,
         Int.abs_units_cast_mul_sub_le_two,
         SpinGlasses.sk_overlap_mul_eq_last_site_of_perm,
+        SpinGlasses.sign_sub_mul_comp_add_mul,
+        SpinGlasses.sk_cavity_decoupled_mul_last_pair,
         SpinGlasses.sk_cavity_decoupled_odd_part,
+        SpinGlasses.sk_overlap_pow_succ_eq_last_site,
         Int.units_cast_eq_one_or}
   \leanok
 \talsource{Eqs.~(1.157) and (1.158), for an arbitrary function $\varphi$ of $R_{1,2}-q$}
@@ -3194,7 +3199,8 @@ terms cancel and the $T$ terms add up to $(1-q^2)\nu_0(T)$.
 
 \begin{theorem}[Contraction of the overlap variance (Proposition 1.6.6)]
 \label{thm:sg-tal:overlap-contraction}
-  \lean{SpinGlasses.sk_overlap_pow_le_two_nu_zero,
+  \lean{SpinGlasses.sk_last_site_overlap_pow_nu_sub_nu_zero_le,
+        SpinGlasses.sk_overlap_pow_le_two_nu_zero,
         SpinGlasses.sk_overlap_pow_le_two_odd_part,
         SpinGlasses.sk_overlap_sq_le_two_div}
   \leanok
@@ -8288,6 +8294,7 @@ coincide. Distinguish the cases of the flags and of the equalities $x=a$, $x=b$,
 \begin{theorem}[Quantitative contraction of two flagged factors]
 \label{thm:sg-tal:term-I-pairing-sum}
 \lean{SpinGlasses.sk_cavity_prod_contraction_compare,
+SpinGlasses.ite_skCavityBUnscaled_difference,
 SpinGlasses.sk_cavity_flagged_contraction_uniform}
 \leanok
 \uses{lem:sg-tal:cavity-uniform-finite, lem:sg-tal:rectangular-linear-contraction, lem:sg-tal:fresh-factor-contraction}

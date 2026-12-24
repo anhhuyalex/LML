@@ -96,8 +96,11 @@ theorem abs_inv_succ_mul_sum_erase_sub_class_card_mul_le {J : Type*} [Fintype J]
       (∑ u, C u) / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
   have hsum : ∑ u ∈ univ.erase p, (if P u then a₂ else 0) * Y u =
       a₂ * ((((univ.filter P).card - 1 : ℕ) : ℝ) * Y u₀) := by
-    rw [← card_erase_of_mem (mem_filter.2 ⟨mem_univ p, hp⟩), ← filter_erase, ← nsmul_eq_mul,
-      ← sum_const, mul_sum, sum_filter]
+    have hcard : (univ.filter P).card - 1 = ((univ.erase p).filter P).card := by
+      rw [filter_erase, card_erase_of_mem (mem_filter.2 ⟨mem_univ p, hp⟩)]
+    have hconst : (((univ.erase p).filter P).card : ℝ) * Y u₀ =
+        ∑ _u ∈ (univ.erase p).filter P, Y u₀ := by rw [sum_const, nsmul_eq_mul]
+    rw [hcard, hconst, mul_sum, sum_filter]
     refine sum_congr rfl fun u hu => ?_
     split_ifs with hPu
     · have hup := ne_of_mem_erase hu
@@ -114,6 +117,18 @@ theorem abs_inv_succ_mul_sum_erase_sub_class_card_mul_le {J : Type*} [Fintype J]
     (Real.rpow_le_rpow_of_exponent_le (by linarith only [Nat.cast_nonneg (α := ℝ) N])
       (div_le_div_of_nonneg_right ?_ zero_le_two))))
   exact_mod_cast (show Fintype.card J + 1 ≤ Fintype.card J - 2 + 3 by omega)
+
+/-- The differences of the covariances `b(0) = q̂ - q²`, `b(1) = q - q²` and `b(2) = 1 - q²` that a
+pair and a single factor produce: `b(2) - 2 b(1) + b(0) = 1 - 2q + q̂` for a pair and
+`b(1) - b(0) = q - q̂` for a single factor. -/
+theorem ite_skCavityBUnscaled_difference (T : Bool) (q qh : ℝ) :
+    (if T then skCavityBUnscaled q qh 2 - 2 * skCavityBUnscaled q qh 1 + skCavityBUnscaled q qh 0
+      else skCavityBUnscaled q qh 1 - skCavityBUnscaled q qh 0) =
+      if T then qh - 2 * q + 1 else q - qh := by
+  split_ifs
+  · norm_num [skCavityBUnscaled_def]
+    ring
+  · simp [skCavityBUnscaled_def]
 
 /-- **The contraction of two flagged factors, Eqs. (1.312) and (1.316).** Let `p` be a pair or a
 single factor and `u ≠ p` any factor. The average of the last-site parts of `p` and `u` times the
@@ -175,13 +190,9 @@ theorem sk_cavity_flagged_contraction_uniform {Θ : Set (ℝ × ℝ × ℝ)}
     fun ρ => ∏ j ∈ (univ.erase p).erase u, V j ρ
   have hsum := flagged_coincidence_sum (skCavityBUnscaled q qh) hup.symm (S p) (L u) (S u)
     (hab p hLp) (hab u) hswap hLS
-  have hb : (if S p then skCavityBUnscaled q qh 2 - 2 * skCavityBUnscaled q qh 1 +
-      skCavityBUnscaled q qh 0 else skCavityBUnscaled q qh 1 - skCavityBUnscaled q qh 0) =
-      if S p then qh - 2 * q + 1 else q - qh := by
-    split_ifs <;> simp [skCavityBUnscaled_def] <;> ring
   simp only [sub_zero] at hu
   simp only [c, hp, hu] at hexact
-  simp only [hLp, Bool.true_and, ite_true, hsum, hb] at hexact
+  simp only [hLp, Bool.true_and, ite_true, hsum, ite_skCavityBUnscaled_difference] at hexact
   have ha₁ := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   have ha₂ := abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix
   have ht := hC β h q hx N _ _ (fun j _ i => hne j i) (fun ε => e p ε * e u ε)
@@ -204,7 +215,7 @@ the average of the product with `p` and one more member `u₀` of the class remo
 only member then the coefficient is zero and `u₀` is arbitrary. The constant precedes the model
 parameters, the site count and the labels. -/
 theorem sk_cavity_term_I_multiplicity {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J : Type*} [Fintype R] [Fintype J] [DecidableEq R] [DecidableEq J] (L S : J → Bool) (p : J)
+    {R J : Type*} [Fintype R] [Fintype J] [DecidableEq J] (L S : J → Bool) (p : J)
     (hLp : L p = true) (hLS : S p = false → ∀ u, S u = true → L u = true) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ (N : ℕ) (a b : J → R),
       (∀ j, L j = true → S j = true → a j ≠ b j) →
@@ -229,6 +240,7 @@ theorem sk_cavity_term_I_multiplicity {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUn
       a₂ / (N + 1 : ℝ) * ((cls.card - 1 : ℕ) : ℝ) *
         ν (fun σ => ∏ j ∈ (univ.erase p).erase u₀, V j (fun r v => σ r v.castSucc))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
+  classical
   choose C hC0 hC using fun u : {u // u ≠ p} =>
     sk_cavity_flagged_contraction_uniform hΘ (R := R) L S p u u.property hLp fun h => hLS h u
   refine ⟨∑ u, C u + 1, add_pos_of_nonneg_of_pos (sum_nonneg fun u _ => (hC0 u).le) one_pos, ?_⟩

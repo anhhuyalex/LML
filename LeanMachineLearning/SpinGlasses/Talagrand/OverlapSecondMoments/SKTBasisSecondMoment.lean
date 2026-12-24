@@ -156,8 +156,13 @@ theorem sk_rect_second_moment {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyR
     _ (fun _ => rfl) ((N + 1 : ℝ)⁻¹)
   simp only [dotProduct]
   simp_rw [hrect]
-  rw [integral_const_mul, mul_div_assoc, ← mul_sub, abs_mul, abs_of_pos four_pos, mul_div_assoc]
-  refine mul_le_mul_of_nonneg_left (Eq.trans_le ?_ h1) zero_le_four
+  have h4 {a b c r : ℝ} (hab : |a - b / c| ≤ K / r) : |4 * a - 4 * b / c| ≤ 4 * K / r :=
+    calc |4 * a - 4 * b / c| = 4 * |a - b / c| := by
+          rw [mul_div_assoc, ← mul_sub, abs_mul, abs_of_pos four_pos]
+      _ ≤ 4 * (K / r) := by gcongr
+      _ = 4 * K / r := (mul_div_assoc _ _ _).symm
+  rw [integral_const_mul]
+  refine h4 (Eq.trans_le ?_ h1)
   ring_nf
 
 end SpinGlasses

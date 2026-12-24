@@ -218,9 +218,10 @@ theorem sum_mul_mul_pow_le {β : Type*} [Fintype β] {W C R : β → ℝ} (hW : 
           refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg k)
           linarith [two_mul_le_add_mul_sq (a := |R b - q|) (b := |C b|)
             (by norm_num : (0 : ℝ) < 4), sq_abs (R b - q), sq_abs (C b)]
-  calc _ = ∑ b, W b * (C b * (R b ^ k - q ^ k)) := by
-        rw [← sub_zero (∑ b, W b * (C b * R b ^ k)), ← zero_mul (q ^ k), ← hC, Finset.sum_mul,
-          ← Finset.sum_sub_distrib]
+  have h0 : ∑ b, W b * C b * q ^ k = 0 := by rw [← Finset.sum_mul, hC, zero_mul]
+  calc _ = ∑ b, W b * (C b * R b ^ k) - ∑ b, W b * C b * q ^ k := by rw [h0, sub_zero]
+    _ = ∑ b, W b * (C b * (R b ^ k - q ^ k)) := by
+        rw [← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun b _ => by ring
     _ ≤ ∑ b, W b * (k * (2 * (R b - q) ^ 2 + C b ^ 2 / 8)) :=
         Finset.sum_le_sum fun b _ => mul_le_mul_of_nonneg_left (hbd b) (hW b)

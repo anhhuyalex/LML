@@ -70,9 +70,8 @@ theorem Real.pow_mul_rpow_sub_div_le_add {x y : ℝ} {m n : ℕ}
 /-- Square roots commute with natural powers on the nonnegative reals. -/
 theorem Real.sqrt_pow_nat {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
     Real.sqrt (x ^ n) = Real.sqrt x ^ n := by
-  apply (sq_eq_sq₀ (Real.sqrt_nonneg _) (pow_nonneg (Real.sqrt_nonneg _) n)).mp
-  rw [Real.sq_sqrt (pow_nonneg hx n), ← pow_mul, Nat.mul_comm n 2, pow_mul,
-    Real.sq_sqrt hx]
+  have h : x ^ n = (Real.sqrt x ^ n) ^ 2 := by rw [pow_right_comm, Real.sq_sqrt hx]
+  exact (congrArg Real.sqrt h).trans (Real.sqrt_sq (by positivity))
 
 /-- A uniform variance bound controls all powers of its square root at any positive scale. -/
 theorem Real.sqrt_div_pow_le {x v B : ℝ} (hx : 0 < x) (hv : 0 ≤ v) (hB : v ≤ B)
@@ -353,8 +352,11 @@ theorem Real.mul_rpow_half_le {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) (p : ℝ
 /-- `|a b ^ m| ^ p ≤ c ^ p b ^ n` if `|a| ≤ c` and `m p = n` with `n` even. -/
 theorem Real.abs_mul_pow_rpow_le {a b c p : ℝ} (hac : |a| ≤ c) (hp : 0 ≤ p) {m n : ℕ}
     (hmn : (m : ℝ) * p = n) (hn : Even n) : |a * b ^ m| ^ p ≤ c ^ p * b ^ n := by
-  rw [abs_mul, abs_pow, Real.mul_rpow (abs_nonneg _) (by positivity), ← Real.rpow_natCast |b|,
-    ← Real.rpow_mul (abs_nonneg _), hmn, Real.rpow_natCast, hn.pow_abs]
+  have hb : (|b| ^ m) ^ p = b ^ n := calc
+    (|b| ^ m) ^ p = |b| ^ ((m : ℝ) * p) := (Real.rpow_natCast_mul (abs_nonneg _) _ _).symm
+    _ = |b| ^ n := by rw [hmn, Real.rpow_natCast]
+    _ = b ^ n := hn.pow_abs b
+  rw [abs_mul, abs_pow, Real.mul_rpow (abs_nonneg _) (by positivity), hb]
   exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (abs_nonneg _) hac hp) (hn.pow_nonneg _)
 
 /-- `|x|^{(3 : ℝ)} = |x|^3`. -/

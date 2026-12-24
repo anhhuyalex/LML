@@ -37,7 +37,9 @@ theorem abs_single_recurrence_sub_le {A F D' Dm II κ a₁ d w m c₂ C₁ C₂ 
   have e₃ : |κ * d * m * c₂| * |Dm - D'| ≤ A ^ 2 * m * C₃ / r := by
     obtain rfl | hm0 := eq_or_ne m 0
     · simp
-    · rw [hrr hm0, abs_mul, abs_mul, abs_of_nonneg hm, abs_of_nonneg hc.1, abs_sub_comm]
+    · have habs : |κ * d * m * c₂| = |κ * d| * m * c₂ := by
+        rw [abs_mul, abs_mul, abs_of_nonneg hm, abs_of_nonneg hc.1]
+      rw [hrr hm0, habs, abs_sub_comm]
       calc |κ * d| * m * c₂ * |D' - Dm| ≤ A * m * (A / n) * (C₃ / r') := by
             have := hc.1
             gcongr

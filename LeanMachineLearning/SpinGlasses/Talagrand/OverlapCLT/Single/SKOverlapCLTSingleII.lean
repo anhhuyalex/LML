@@ -72,8 +72,7 @@ theorem abs_sum_sub_card_mul_le_of_fiberwise {ι κ : Type*} [DecidableEq ι] {L
     |∑ ℓ ∈ L, Y ℓ - M.card * (c * D')| ≤ L.card * e + M.card * (|c| * δ) := by
   have h1 : ∑ ℓ ∈ L, Y ℓ - M.card * (c * D') =
       ∑ ℓ ∈ L, (Y ℓ - c * ∑ u ∈ M with f u = ℓ, D u) + ∑ u ∈ M, c * (D u - D') := by
-    rw [sum_sub_distrib, ← mul_sum, sum_fiberwise_of_maps_to hf, ← mul_sum, sum_sub_distrib,
-      sum_const, nsmul_eq_mul]
+    simp only [sum_sub_distrib, ← mul_sum, sum_fiberwise_of_maps_to hf, sum_const, nsmul_eq_mul]
     ring
   rw [h1, ← nsmul_eq_mul, ← nsmul_eq_mul]
   refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
@@ -127,10 +126,10 @@ theorem sk_single_inc_mul_prod_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsU
     (fun t => e (if t then some (.inl (a p)) else some (.inr (.inl p))))
     (fun t => e (if t then some ℓ else none))
     (fun k i => he.ne ((Option.some_injective _).ne
-      (flagged_pair_ne (a k) (b k) k.1 (L k) (S k) (fun _ hs => by simp [hnp] at hs) i)))
+      (flagged_pair_ne (a k) (b k) k.val (L k) (S k) (fun _ hs => by simp [hnp] at hs) i)))
     (fun i₁ i₂ => he.ne (by cases i₁ <;> cases i₂ <;> simp [hℓ1.symm, hℓ2.symm]))
-    (fun k => if (L k = true ∧ a k = a p) ∧ .inr (.inr k.1) = ℓ then 1 else 0) (fun k => by
-      have hk := ne_of_mem_erase k.2
+    (fun k => if (L k = true ∧ a k = a p) ∧ .inr (.inr k.val) = ℓ then 1 else 0) (fun k => by
+      have hk := ne_of_mem_erase k.property
       cases hL : L k <;> simp [he.eq_iff, Fintype.sum_prod_type, A, B, c, hnp, hL, hk,
         eq_comm (b := ℓ), and_comm])
   refine ⟨C, hC0, fun β h q hx N E α U hE hα hU => ?_⟩
@@ -184,11 +183,10 @@ theorem sk_double_difference_eq_replica_average (N : ℕ) (β h : ℝ) {P : Type
       (measurable_of_finite _).aestronglyMeasurable).trans (integral_pi_comp_equiv e _)
   obtain ⟨hadd, hsmul, -, -⟩ := sk_replica_avg_calculus N n β h ν fun _ => rfl
   let Λ : ((Fin n → Fin (N + 1) → ℤˣ) → ℝ) →ₗ[ℝ] ℝ := ⟨⟨ν, hadd⟩, hsmul⟩
-  rw [hJ', hJ', hJ', hJ']
-  change Λ _ - Λ _ - (Λ _ - Λ _) = Λ _
-  rw [← map_sub, ← map_sub, ← map_sub]
-  congr 1
-  funext σ
+  have hcomb (A B C D) : ν A - ν B - (ν C - ν D) = ν (A - B - (C - D)) :=
+    (by simp only [map_sub] : Λ A - Λ B - (Λ C - Λ D) = Λ (A - B - (C - D)))
+  simp only [hJ', hcomb]
+  refine congrArg ν (funext fun σ => ?_)
   simp only [Pi.sub_apply, Fintype.sum_prod_type, Fintype.sum_bool, ite_true, Bool.false_eq_true,
     ite_false]
   ring
@@ -255,7 +253,7 @@ theorem sk_single_Y_conv_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniform
   have h1 := hC β h q hx N n (fun k i => e (some (A k i))) (fun k i => e (some (B k i)))
     (fun t => e (X t)) (fun t => e (Y t))
     (fun k i => e.injective.ne ((Option.some_injective _).ne
-      (flagged_pair_ne (a k) (b k) k.1 (L k) (S k) (fun _ hs => by simp [hnp] at hs) i)))
+      (flagged_pair_ne (a k) (b k) k.val (L k) (S k) (fun _ hs => by simp [hnp] at hs) i)))
     (fun i₁ i₂ => e.injective.ne (by
       cases i₁ <;> cases i₂ <;> simp [X, Y, hℓ1.symm, hℓ2.symm])) _ fun _ => rfl
   have hcard : Fintype.card ↥(univ.erase p) + 2 = Fintype.card J + 1 := by
@@ -408,7 +406,7 @@ theorem sk_cavity_single_II_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : I
     simp only [M, hnp, true_and, filter_erase]
   obtain ⟨Ea, hEa0, hEa⟩ := sk_single_Y_conv_all_uniform hΘ L S hnp p a b _ e
   choose Eb hEb0 hEb using fun l : {l : Q // l ≠ .inl (a p) ∧ l ≠ .inr (.inl p)} =>
-    sk_single_inc_mul_prod_uniform hΘ L S hnp p a b e.injective l.1 l.2.1 l.2.2
+    sk_single_inc_mul_prod_uniform hΘ L S hnp p a b e.injective l.val l.property.1 l.property.2
   obtain ⟨C1, hC10, hC1⟩ := sk_fresh_prod_full_trunc_uniform hΘ L S a b
     (fun j _ hs => by simp [hnp j] at hs) ((univ.erase p).erase u₀)
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
@@ -433,10 +431,10 @@ theorem sk_cavity_single_II_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : I
         ((?_ : _ ≤ _).trans (div_le_div_of_nonneg_right (single_le_sum (fun l _ => (hEb0 l).le)
           (mem_univ ⟨l, h1, h2⟩)) (by positivity)))).trans_eq (add_div _ _ _).symm)
       convert hEb ⟨l, h1, h2⟩ β h q hx N Esk α U rfl rfl rfl using 5
-      rw [filter_filter]
-      refine integral_congr_ae (ae_of_all _ fun g => ?_)
-      exact (integral_pi_comp_injective _ (e.injective.comp (Option.some_injective _)) _
-        (measurable_of_finite _).aestronglyMeasurable).symm)
+      · rw [filter_filter]
+      · exact integral_congr_ae (ae_of_all _ fun g =>
+          (integral_pi_comp_injective _ (e.injective.comp (Option.some_injective _)) _
+            (measurable_of_finite _).aestronglyMeasurable).symm))
     (fun u hu => by
       have hu₀ := hmem u₀ (hM ▸ href ⟨u, hM ▸ hu⟩)
       obtain ⟨hup, hLu, hau⟩ := hmem u hu

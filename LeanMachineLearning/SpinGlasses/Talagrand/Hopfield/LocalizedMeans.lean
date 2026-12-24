@@ -236,7 +236,7 @@ private theorem exists_const_smoothedGibbs_prod_le_localizedGibbs_prod_add_div :
   refine ⟨D ^ 2 * 10753 ^ 2, by positivity, ?_⟩
   intro ι κ _ _ _ k₀ hN hM hMN s hs0 hs1 f hfc hf0 hf
   have hA : ‖patternScaling[k₀, s]‖ ≤ 1 :=
-    opNorm_smul_id_add_smul_starProjection_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
+    Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
   obtain ⟨ζ, hpiv, hind, hlaw⟩ := exists_pivot_array (ι := ι) k₀
   obtain ⟨h1, h2⟩ := integral_integral_sq_le_of_growth k₀ hN hMN hA hβ h
     (fun e => hfc fun i => patternScaling[k₀, s] (pivotRow k₀ (e i))) fun e p => hf _ p
@@ -287,7 +287,7 @@ theorem exists_const_abs_smoothedGibbs_prod_sub_localizedGibbs_prod_le :
   refine ⟨K, hK, ?_⟩
   intro ι κ _ _ _ k₀ hN hM hMN s hs0 hs1 f hfc hf
   have hA : ‖patternScaling[k₀, s]‖ ≤ 1 :=
-    opNorm_smul_id_add_smul_starProjection_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
+    Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
   have hm1 : m ≤ 1 := hroot ▸ (Real.tanh_lt_one _).le
   -- the bound from above
   have main (f : (ι → EuclideanSpace ℝ κ) → EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ)
@@ -498,7 +498,7 @@ private theorem abs_mean_noiseOverlap_sub_localizedGibbs_le :
     (fun _ => h) (fun i k => ζ (i, k) _)
     (g := fun p => ∑ k ∈ Finset.univ.filter (· ≠ k₀), p.1 k * p.2 k)
     (Continuous.stronglyMeasurable (by fun_prop)),
-    sum_filter_ne_smul_id_add_smul_starProjection_single_mul, integral_const_mul] using h1
+    Submodule.sum_filter_ne_orthogonalScaling_single_mul, integral_const_mul] using h1
 
 /-- The mean spin. -/
 private theorem abs_mean_spin_sub_localizedGibbs_le :
@@ -649,7 +649,7 @@ theorem exists_const_abs_scaled_overlap_means_sub_localizedGibbs_le :
   · have h1 := abs_mean_coord_sub_localizedGibbs_le hpiv hind hlaw hβ0 hN hB hB0 H k₀
     simpa only [integral_hopfieldMagnetizationGibbs_map_eq_spin patternScaling[k₀, s] β
       (fun _ => h) (fun i k => ζ (i, k) _) (g := fun z => z k₀)
-      (Continuous.stronglyMeasurable (by fun_prop)), smul_id_add_smul_starProjection_single_apply,
+      (Continuous.stronglyMeasurable (by fun_prop)), Submodule.orthogonalScaling_single_apply,
       ite_true] using h1
   · have h1 := abs_mean_coord_sub_localizedGibbs_le hpiv hind hlaw hβ0 hN hB hB0 H k
     rwa [integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw s β _ hk, zero_sub,

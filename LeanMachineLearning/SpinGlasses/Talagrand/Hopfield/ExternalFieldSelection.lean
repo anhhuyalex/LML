@@ -295,7 +295,7 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
       ρ₀ ≤ dist z (m • EuclideanSpace.single k₀ (1 : ℝ))} :=
     (isClosed_le continuous_const (continuous_id.dist continuous_const)).measurableSet
   have h1 := hK k₀ hpiv hind hlaw hN hload zero_le_one le_rfl
-  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h1
+  simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   refine le_of_eq_of_le ?_ h1
   congr 1
   funext ω

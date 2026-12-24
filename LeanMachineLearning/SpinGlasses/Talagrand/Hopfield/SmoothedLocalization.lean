@@ -58,7 +58,7 @@ theorem measureReal_smoothedGibbs_dist_map_ge_le {ι E F : Type*} [Fintype ι]
     ρ₀).trans (add_le_add le_rfl (measureReal_scaled_stdGaussian_norm_ge_le_exp hβN hρ₀ hd))
 
 /-- **Points far from `t e` under the smoothed Gibbs measure, fixed rows.** Let
-`S = orthogonalScaling[ℝ ∙ e, s]` with `0 ≤ s ≤ 1`. The points `z` at distance at least `2 ρ₀` from
+`S = (ℝ ∙ e).orthogonalScaling s` with `0 ≤ s ≤ 1`. The points `z` at distance at least `2 ρ₀` from
 `t e` have an image `S z` at distance at least `ρ₀` from `t e`, or `s² ≤ 1 / 2` and `z` is at
 distance at least `ρ₀` from the axis. The first set is bounded by
 `measureReal_smoothedGibbs_dist_map_ge_le`. -/
@@ -69,17 +69,17 @@ theorem measureReal_smoothedGibbs_dist_axis_ge_le {ι E : Type*} [Fintype ι]
     (hd : (finrank ℝ E : ℝ) ≤ β * Fintype.card ι * (ρ₀ / 2) ^ 2 / 4) :
     (hopfieldSmoothedGibbs β h x).real {z | 2 * ρ₀ ≤ dist z (t • e)} ≤
       (hopfieldMagnetizationGibbs β h x).real
-          {z | ρ₀ / 2 ≤ dist (orthogonalScaling[ℝ ∙ e, s] z) (t • e)} +
+          {z | ρ₀ / 2 ≤ dist ((ℝ ∙ e).orthogonalScaling s z) (t • e)} +
         Real.exp (-(β * Fintype.card ι * (ρ₀ / 2) ^ 2 / 8)) +
         (hopfieldSmoothedGibbs β h x).real {z | s ^ 2 ≤ 1 / 2 ∧
-          dist (orthogonalScaling[ℝ ∙ e, s] z) (t • e) ≤ ρ₀ ∧ ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2} := by
+          dist ((ℝ ∙ e).orthogonalScaling s z) (t • e) ≤ ρ₀ ∧ ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2} := by
   have h1 := measureReal_smoothedGibbs_dist_map_ge_le hβN (by positivity) h x
-    orthogonalScaling[ℝ ∙ e, s]
-    (norm_smul_id_add_smul_starProjection_le _ (abs_le.2 ⟨by linarith, hs1⟩)) (t • e) hd
+    ((ℝ ∙ e).orthogonalScaling s)
+    (Submodule.norm_orthogonalScaling_le _ (abs_le.2 ⟨by linarith, hs1⟩)) (t • e) hd
   rw [mul_div_cancel₀ ρ₀ two_ne_zero] at h1
   refine (measureReal_mono fun z hz => ?_).trans
     ((measureReal_union_le _ _).trans (add_le_add h1 le_rfl))
-  have h2 := le_dist_smul_id_add_smul_starProjection_or (s := s) hρ₀
+  have h2 := Submodule.le_dist_orthogonalScaling_or (s := s) hρ₀
     (Submodule.smul_mem _ t (Submodule.mem_span_singleton_self e)) hz
   rwa [norm_sq_starProjection_unit_singleton he, Real.norm_eq_abs, sq_abs] at h2
 

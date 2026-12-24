@@ -167,6 +167,8 @@ Searched on 24 December 2026: web search on depth and training-time exponents, o
 | 5 | Theorem D: bounds for unbalanced weights (their Lemma A.3 and Proposition A.4), the energy inequality with error | L | the decisive statement |
 | 6 | Finite dimension with Gaussian initial weights: Corollary F.2 of the second paper, from stage 5 with explicit constants, the norm bounds and the law of the initial predictor | L | the published theorem for `p < 1` |
 
+Stage 1 is written: `Optimization/Renormalization/DeepLinear/BalancedFlow.lean` and `ForMathlib/Analysis/InnerProductSpace/NormPowSMul.lean`. The derivation of the balanced flow from the matrices, and the existence of a solution, belong to stage 4.
+
 Not planned now: `p >= 1`, small initialization with the time `t_e`, stochastic gradients, the infinite-width limit itself.
 
 After stage 3 one can say: the argument of the first paper fails for `L >= 3`. After stage 5 one can say: its conclusion fails in the infinite-width limit as described by Chizat and coauthors.
@@ -179,5 +181,8 @@ After stage 3 one can say: the argument of the first paper fails for `L >= 3`. A
 | arXiv 2502.02531v3 | main text except parts of Section 3, Appendix E in full; the derivation of the mean-field equations in Appendices A to D not read | CC BY 4.0: `docs/literature/Neural_networks/` |
 | arXiv 2211.16980v1 | introduction, Section 2, start of Section 6; proofs not read | arXiv non-exclusive licence: no copy |
 | arXiv 2102.09769v1 | Section 5, Proposition 1 with proof | arXiv non-exclusive licence: no copy |
+
+A simulation of the case in between, random weights of order one, width 600 and an isometric first matrix, was started with `p = 0.4`. For two matrices the local exponent rises from 0.44 to 0.56 up to `t = 3000`, towards the common value 0.571.
+The runs with three and four matrices, which would separate the two laws, did not finish within the time limit of 25 minutes. So there is no numerical evidence yet for random weights of order one.
 
 The published versions were not compared with the arXiv versions.

@@ -57,28 +57,29 @@ theorem sk_fresh_prod_full_trunc_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : I
     (s : Finset J) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
-    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
-    |(∫ g, ∫ σ : (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ, ∏ j ∈ s, U j σ
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
+    |(∫ g, ∫ σ : (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ,
+        ∏ j ∈ s, (skReplicaOverlapStat% (N + 1) N q L S a b) j σ
+        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      ∫ g, ∫ σ : (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ, ∏ j ∈ s, V j (fun r v => σ r v.castSucc)
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
+      ∫ g, ∫ σ : (R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ,
+        ∏ j ∈ s, (skReplicaOverlapStat% N N q L S a b) j (fun r v => σ r v.castSucc)
+        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨C, hC0, hC⟩ := sk_overlap_prod_full_sub_truncated_uniform hΘ
     fun (j : s) (i : Bool × Bool) => (if L j then if i.1 then 1 else -1 else if i.1 then 1 else 0) *
     (if S j then if i.2 then 1 else -1 else if i.2 then 1 else 0)
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
-  intro Esk U V
+  let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
+  let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
+  let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
   have h1 := hC β h q hx N (R ⊕ (J ⊕ J)) _ _
-    (fun j i => flagged_pair_ne (a j) (b j) j.1 (L j) (S j) (hab j) i) Esk rfl
+    (fun j i => flagged_pair_ne (a j) (b j) j.val (L j) (S j) (hab j) i) Esk rfl
     (fun j => U j) (fun j σ => V j fun r v => σ r v.castSucc)
     (fun j σ => (sum_centered_pairs_eq_fresh_overlap (fun (s : Fin (N + 1) → ℤˣ) v => (s v : ℝ))
-      σ (a j) (b j) j.1 (L j) (S j) (N + 1 : ℝ)⁻¹ q).symm)
+      σ (a j) (b j) j.val (L j) (S j) (N + 1 : ℝ)⁻¹ q).symm)
     (fun j σ => (sum_centered_pairs_eq_fresh_overlap (fun (s : Fin N → ℤˣ) v => (s v : ℝ))
-      (fun r v => σ r v.castSucc) (a j) (b j) j.1 (L j) (S j) (N + 1 : ℝ)⁻¹ q).symm)
+      (fun r v => σ r v.castSucc) (a j) (b j) j.val (L j) (S j) (N + 1 : ℝ)⁻¹ q).symm)
   simpa only [fun σ => prod_coe_sort s fun j => U j σ,
     fun σ : R ⊕ (J ⊕ J) → Fin (N + 1) → ℤˣ =>
       prod_coe_sort s fun j => V j fun r v => σ r v.castSucc,
@@ -128,12 +129,12 @@ theorem sk_fresh_prod_step_expansion_uniform {Θ : Set (ℝ × ℝ × ℝ)}
   have hξ (ε : Q → ℤˣ) : |ep p ε| ≤ 4 := (congrArg abs (hep p ε)).trans_le
     (abs_flagged_factor_le _ _ _ _ _ _)
   have h1 := hC β h q hx N _ _ _
-    (fun k i => e.injective.ne (flagged_pair_ne (a k) (b k) k.1 (L k) (S k) (hab k) i))
+    (fun k i => e.injective.ne (flagged_pair_ne (a k) (b k) k.val (L k) (S k) (hab k) i))
     νf (fun _ => rfl) _ _ (fun k σ => ep k fun r => σ (e r) (Fin.last N))
     (fun k σ => (sum_centered_pairs_eq_fresh_overlap (fun (s : Fin (N + 1) → ℤˣ) v => (s v : ℝ))
-      (fun r => σ (e r)) (a k) (b k) k.1 (L k) (S k) (N + 1 : ℝ)⁻¹ q).symm)
+      (fun r => σ (e r)) (a k) (b k) k.val (L k) (S k) (N + 1 : ℝ)⁻¹ q).symm)
     (fun k σ => (sum_centered_pairs_eq_fresh_overlap (fun (s : Fin N → ℤˣ) v => (s v : ℝ))
-      (fun r v => σ (e r) v.castSucc) (a k) (b k) k.1 (L k) (S k) (N + 1 : ℝ)⁻¹ q).symm)
+      (fun r v => σ (e r) v.castSucc) (a k) (b k) k.val (L k) (S k) (N + 1 : ℝ)⁻¹ q).symm)
     (fun k σ => by
       rw [hep]
       cases L k <;> cases S k <;> simp [Fintype.sum_prod_type] <;> ring)
@@ -214,7 +215,7 @@ theorem sk_cavity_fresh_recurrence_of_leading_of_term_I
     rw [abs_mul, abs_of_nonneg (sq_nonneg β), mul_comm 3]
     exact mul_le_mul (hbd hx).1 ha₁ (abs_nonneg _) hA₀0.le) hc (abs_nonneg _) (by positivity)
   have hw : |a₂ / (N + 1 : ℝ) * m| ≤ m / (N + 1 : ℝ) := by
-    rw [abs_mul, abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ N + 1), Nat.abs_cast,
+    simp only [abs_mul, abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ N + 1), Nat.abs_cast,
       div_mul_eq_mul_div]
     exact div_le_div_of_nonneg_right (mul_le_of_le_one_left (Nat.cast_nonneg _) ha₂)
       (by positivity)

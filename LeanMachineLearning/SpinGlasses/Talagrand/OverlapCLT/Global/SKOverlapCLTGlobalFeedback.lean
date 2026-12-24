@@ -153,11 +153,9 @@ theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
     | _, _ => 0
   have hj j := hC j β h q hx N t s (fun u => by simp [t, u.property])
     (fun z hz => by
-      rcases z with _ | _ | r
-      · rfl
-      · rfl
-      · have hr := (exists_block_iff e p r).not.1 (by simpa [not_or] using hz)
-        simp only [t, ite_eq_left (not_not.1 hr), sub_self])
+      rcases z with _ | _ | r <;> try rfl
+      have hr := (exists_block_iff e p r).not.1 (by simpa [not_or] using hz)
+      simp only [t, ite_eq_left (not_not.1 hr), sub_self])
     (fun u => by simp [s, u.property, blockPartner])
     (fun z z' hz => by
       rcases z with _ | _ | r <;> rcases z' with _ | _ | r' <;> try rfl
@@ -166,8 +164,9 @@ theorem sk_global_feedback_eval_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : Is
     _ rfl bmean (fun _ _ => rfl) ν (fun _ => rfl) qh α A2 B2 rfl rfl rfl rfl
   have hV : 0 < Fintype.card V := Fintype.card_pos_iff.2 ⟨p⟩
   have hcard : Fintype.card {u : V // u ≠ p} = Fintype.card V - 1 := Set.card_ne_eq p
-  rw [hcard, Nat.sub_add_cancel hV, Nat.sub_sub, one_add_one_eq_two,
-    show Fintype.card V - 1 + 2 = Fintype.card V + 1 by omega] at hj
+  rw [show Fintype.card {u : V // u ≠ p} + 1 = Fintype.card V by omega,
+    show Fintype.card {u : V // u ≠ p} - 1 = Fintype.card V - 2 by omega,
+    show Fintype.card {u : V // u ≠ p} + 2 = Fintype.card V + 1 by omega] at hj
   have hcount := sk_count_feedback (by simpa [two_mul] using (Fintype.card_congr e).symm) hV
     (e.injective.ne Sum.inl_ne_inr) β q qh _ (blockPartner_spec e p) t (fun _ => rfl) rfl rfl s
     (fun _ _ => rfl) (fun _ => rfl) rfl (ν (Fintype.card V)) (ν (Fintype.card V - 2)) A2 B2

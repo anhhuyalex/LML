@@ -130,9 +130,10 @@ theorem sk_cavity_prod_sq_shift_le
   rw [integral_gibbs_finset_sum _ _ fun a => Measurable.aemeasurable (by fun_prop)]
   refine (sum_le_sum fun j _ => mul_le_mul_of_nonneg_left
     (hC β h q q' hx N (x j) (y j) (hxy j) hshift) (sq_nonneg M)).trans ?_
-  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_div_assoc, ← mul_div_assoc,
-    ← mul_assoc, mul_comm (k : ℝ)]
-  exact div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity)
+  refine Eq.trans_le (b := M ^ 2 * k * C / ((N : ℝ) + 1) ^ k) ?_
+    (div_le_div_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (by positivity))
+  simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  ring
 
 /-- **Eq. (1.297), squared form.** A bounded factor times a product of `k` truncated
 centered overlaps has second moment at most `K / (N+1)^k`. Replica pairs may repeat and
@@ -167,7 +168,9 @@ theorem mul_sqrt_mul_sqrt_le_div_rpow {c c' x y H A m : ℝ} (hc : 0 ≤ c) (hcc
     rw [Real.sqrt_div ha, Real.sqrt_pow_nat hm.le]
   refine (mul_le_mul hcc (mul_le_mul (Real.sqrt_le_sqrt hx) (Real.sqrt_le_sqrt hy)
     (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) (by positivity) hc).trans_eq ?_
-  rw [hs hH, hs hA, Real.rpow_div_two_eq_sqrt _ hm.le, Real.rpow_natCast, pow_add]
+  have hr : m ^ (((k + j : ℕ) : ℝ) / 2) = √m ^ k * √m ^ j := by
+    rw [Real.rpow_div_two_eq_sqrt _ hm.le, Real.rpow_natCast, pow_add]
+  rw [hs hH, hs hA, hr]
   ring
 
 /-- **Uniform Eqs. (1.298)--(1.299) from an observable's second-moment bound.**

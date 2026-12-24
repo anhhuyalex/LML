@@ -20,7 +20,7 @@ and `u = N ρ² m²`.
   N ρ m / L²` and the penalty bound `∑ min 1 ((⟪η i, z⟫² - m²)²) ≥ u / L` on `A` give
   `Ḡ A ≤ exp (-u / (4096 L))`. All numerical bookkeeping of (4.110)--(4.115) is in this lemma.
 
-The rows are `S (η i)`, where `S = orthogonalScaling[ℝ ∙ e, s]` fixes the pivot direction `e` and
+The rows are `S (η i)`, where `S = (ℝ ∙ e).orthogonalScaling s` fixes the pivot direction `e` and
 multiplies its orthogonal complement by `s ∈ [0, 1]`; the conditions are on `S z` for `z ∈ A`. The
 bounds have the additional factor `√(s² + (1 - s²) / a)`, `a = 1 - β (1 - m²)`, which is `1` for
 `s = 1`.
@@ -82,7 +82,7 @@ that the following holds. Let `η` be rows of constant squared norm `dim E` in a
 inner product space `E`, with a unit vector `e` with `⟪η i, e⟫ = 1`, let `β ≥ 1`, `h ≥ 0` and
 `m = tanh (β m + h) > 0`. Let `c` be a center with `‖c‖ + ρ ≤ 2 m` and `∑ i, ⟪η i, c⟫² ≤ N ‖c‖²`
 (for `c = t eₖ` with sign rows this is an equality). Let `0 ≤ s ≤ 1`,
-`S = orthogonalScaling[ℝ ∙ e, s]`, and let `A` be a measurable set with `S z ∈ closedBall c ρ` for
+`S = (ℝ ∙ e).orthogonalScaling s`, and let `A` be a measurable set with `S z ∈ closedBall c ρ` for
 `z ∈ A`. If `dim E ≤ N ρ² m² / L²`, the operator norm of `∑ i, (η i ⊗ η i - id)` is at most
 `N ρ m / L²`, and the truncated penalty at `S z` is at least `N ρ² m² / L` for `z ∈ A`, then the
 smoothed Gibbs measure for the rows `S (η i)` satisfies
@@ -94,14 +94,14 @@ theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
       ∀ {h m : ℝ}, 0 ≤ h → 0 < m → ∀ {e : E}, ‖e‖ = 1 → (∀ i, ⟪η i, e⟫ = 1) →
       Real.tanh (β * m + h) = m → (∀ i, ‖η i‖ ^ 2 = finrank ℝ E) →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {c : E} {ρ : ℝ} {A : Set E}, MeasurableSet A →
-      (∀ z ∈ A, orthogonalScaling[ℝ ∙ e, s] z ∈ Metric.closedBall c ρ) → 0 < ρ →
+      (∀ z ∈ A, (ℝ ∙ e).orthogonalScaling s z ∈ Metric.closedBall c ρ) → 0 < ρ →
       ‖c‖ + ρ ≤ 2 * m → ∑ i, ⟪η i, c⟫ ^ 2 ≤ Fintype.card ι * ‖c‖ ^ 2 →
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * ρ ^ 2 * m ^ 2 / L ^ 2 →
       ‖∑ i, ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ E)‖ ≤
         Fintype.card ι * ρ * m / L ^ 2 →
       (∀ z ∈ A, Fintype.card ι * ρ ^ 2 * m ^ 2 / L ≤
-        ∑ i, min 1 ((⟪η i, orthogonalScaling[ℝ ∙ e, s] z⟫ ^ 2 - m ^ 2) ^ 2)) →
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => orthogonalScaling[ℝ ∙ e, s] (η i)).real A ≤
+        ∑ i, min 1 ((⟪η i, (ℝ ∙ e).orthogonalScaling s z⟫ ^ 2 - m ^ 2) ^ 2)) →
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => (ℝ ∙ e).orthogonalScaling s (η i)).real A ≤
         √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) * Real.exp (-(Fintype.card ι * ρ ^ 2 * m ^ 2
             / (4096 * L))) := by
   obtain ⟨Lg, hLg0, hLg⟩ := exists_const_measureReal_scaledRows_le_of_opNorm_le.{u, v}

@@ -13,7 +13,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.GaussianConvolu
 
 Fix finite sets of sites `ι` and patterns `κ`, a sign array `η : ι → κ → ℤˣ` and a pivot pattern
 `k₀` with `η i k₀ = 1` for all `i`. Write `m σ = N⁻¹ ∑ i, σ i • η i ∈ ℝ^κ` for the magnetization
-vector (`hopfieldMagnetization`). For `0 ≤ s ≤ 1` let `S_k = orthogonalScaling[ℝ ∙ e_k, s]` be the
+vector (`hopfieldMagnetization`). For `0 ≤ s ≤ 1` let `S_k = (ℝ ∙ e_k).orthogonalScaling s` be the
 linear map that fixes `e_k` and multiplies the other coordinates by `s`. With the rows
 `S_{k₀} (η i)` the pattern `k₀` has the coupling `β` and every other pattern has the coupling
 `β s²`. The book has `s = 1`.
@@ -103,10 +103,10 @@ theorem coord_of_norm_patternScaling_sub_le [DecidableEq κ] {m s : ℝ} (hm : 0
     3 * m / 4 ≤ ((τ : ℤ) : ℝ) * v k ∧ v k₀ ≤ m / 4 ∧
       ‖patternScaling[k₀, s] v‖ ^ 2 ≤
         ‖patternScaling[k, s] v‖ ^ 2 := by
-  rw [smul_id_add_smul_starProjection_comp] at hv
+  rw [Submodule.orthogonalScaling_comp_apply] at hv
   have h1 := abs_le.1 ((abs_coord_sub_le_norm _ (((τ : ℤ) : ℝ) * m) k k).trans hv)
   have h2 := abs_le.1 ((abs_coord_sub_le_norm _ (((τ : ℤ) : ℝ) * m) k k₀).trans hv)
-  simp only [smul_id_add_smul_starProjection_single_apply, ite_true] at h1 h2
+  simp only [Submodule.orthogonalScaling_single_apply, ite_true] at h1 h2
   by_cases hk : k = k₀
   · subst hk
     have hτ : τ = -1 := (Int.units_eq_one_or τ).resolve_left fun h => hne (by rw [h])
@@ -123,7 +123,7 @@ theorem coord_of_norm_patternScaling_sub_le [DecidableEq κ] {m s : ℝ} (hm : 0
         linarith [mul_nonpos_of_nonneg_of_nonpos (mul_nonneg hs0 hs0) (not_le.1 h).le]
       exact h4.trans (mul_le_of_le_one_left h5 hs2)
     refine ⟨h3, h2.2, ?_⟩
-    simp only [norm_sq_smul_id_add_smul_starProjection_single]
+    simp only [Submodule.norm_sq_orthogonalScaling_single]
     have h6 : v k₀ ^ 2 ≤ v k ^ 2 := by
       have h7 : v k ^ 2 = (((τ : ℤ) : ℝ) * v k) ^ 2 := by
         rw [mul_pow, sq ((τ : ℤ) : ℝ), Int.cast_units_mul_self, one_mul]

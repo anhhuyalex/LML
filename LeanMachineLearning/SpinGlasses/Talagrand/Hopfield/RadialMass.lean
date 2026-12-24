@@ -25,7 +25,7 @@ Talagrand, Section 4.3, Proposition 4.3.6. With
   Gibbs measure of the Hopfield model with independent sign patterns: the mass of `{‖z‖ ≥ 2 m}`
   exceeds `exp (-N m⁴ / 24)` with probability at most `4 exp (-6 N (m² / 15360)²)`.
 
-All statements are for the rows `S (η i)`, where `S = orthogonalScaling[ℝ ∙ e, s]` fixes the pivot
+All statements are for the rows `S (η i)`, where `S = (ℝ ∙ e).orthogonalScaling s` fixes the pivot
 direction `e` and multiplies its orthogonal complement by `s ∈ [0, 1]`, and for the set
 `{‖S z‖ ≥ 2 m}`. The bounds have the additional factor `√(s² + (1 - s²) / a)`, which is `1` for
 `s = 1`.
@@ -56,7 +56,7 @@ private theorem neg_mul_add_le_neg_div {N m β a d L ℓ : ℝ} (hN : 0 ≤ N) (
 universal `L ≥ 1` such that for `β ≥ 1`, `h ≥ 0`, a root `m = tanh (β m + h) > 0`, rows with a
 common unit direction `e` (`⟪η i, e⟫ = 1`), `N d ≤ ∑ ‖η i‖²`, `∑ ‖η i‖⁴ ≤ N d²`, the small load
 `d ≤ N m⁴ / L`, and the Gram bound (4.76) `∑ i, ⟪η i, z⟫² ≤ (1 + a / 8) N ‖z‖²` for all `z`, where
-`a = 1 - β (1 - m²)`, the following holds. For `0 ≤ s ≤ 1` and `S = orthogonalScaling[ℝ ∙ e, s]`,
+`a = 1 - β (1 - m²)`, the following holds. For `0 ≤ s ≤ 1` and `S = (ℝ ∙ e).orthogonalScaling s`,
 the smoothed Gibbs measure for the rows `S (η i)` gives to `{z | 2 m ≤ ‖S z‖}` at most the mass
 `√(s² + (1 - s²) / a) exp (-N m⁴ / 24)`. The book has `s = 1`, where the square root is `1`. -/
 theorem exists_const_measureReal_scaledRows_far_le :
@@ -71,8 +71,8 @@ theorem exists_const_measureReal_scaledRows_far_le :
       (∀ z : E, ∑ i, ⟪η i, z⟫ ^ 2 ≤
         (1 + (1 - β * (1 - m ^ 2)) / 8) * Fintype.card ι * ‖z‖ ^ 2) →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => orthogonalScaling[ℝ ∙ e, s] (η i)).real
-          {z | 2 * m ≤ ‖orthogonalScaling[ℝ ∙ e, s] z‖} ≤
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => (ℝ ∙ e).orthogonalScaling s (η i)).real
+          {z | 2 * m ≤ ‖(ℝ ∙ e).orthogonalScaling s z‖} ≤
         √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) *
           Real.exp (-(Fintype.card ι * m ^ 4 / 24)) := by
   obtain ⟨L₀, hL₀, hL₀h⟩ := exists_const_measureReal_scaledRows_smoothedGibbs_le
@@ -87,12 +87,12 @@ theorem exists_const_measureReal_scaledRows_far_le :
   have hL1 : 1 ≤ max 1 (12 * ℓ) := le_max_left _ _
   have hα' : (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4 :=
     hα.trans (div_le_self (by positivity) hL1)
-  have hmeas : MeasurableSet {z : E | 2 * m ≤ ‖orthogonalScaling[ℝ ∙ e, s] z‖} :=
+  have hmeas : MeasurableSet {z : E | 2 * m ≤ ‖(ℝ ∙ e).orthogonalScaling s z‖} :=
     (isClosed_le continuous_const (by fun_prop)).measurableSet
   have hmain := hL₀h η hβ0 hN hh hm he hηe hroot hrow2 hrow4 hα' hs0 hs1 (c := 0) (D := 32)
     (X := Fintype.card ι * β * (1 - β * (1 - m ^ 2)) * m ^ 2 / 8) hmeas (by norm_num) fun z hz => by
       have hp := sum_log_cosh_sub_le_of_root_of_two_mul_le_norm η hβ0 hh hm hroot hN hz (hgram _)
-      have h4m : (2 * m) ^ 2 ≤ ‖orthogonalScaling[ℝ ∙ e, s] z‖ ^ 2 :=
+      have h4m : (2 * m) ^ 2 ≤ ‖(ℝ ∙ e).orthogonalScaling s z‖ ^ 2 :=
         pow_le_pow_left₀ (by positivity) hz 2
       have hc : 0 ≤ Fintype.card ι * β * (1 - β * (1 - m ^ 2)) :=
         mul_nonneg (by positivity) ((by positivity : 0 ≤ 2 / 3 * m ^ 2).trans ha23)

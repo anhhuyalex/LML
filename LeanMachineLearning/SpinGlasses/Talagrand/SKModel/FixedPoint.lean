@@ -161,8 +161,10 @@ theorem one_sub_sq_mul_abs_fixedPoint_sub_le {β β' h q q' : ℝ}
   have h0 := fixedPoint_mem_Icc hq
   have h0' := fixedPoint_mem_Icc hq'
   have h1 := abs_fixedPointMap_sub_le h (β * √q) (β' * √q')
-  rw [hq, hq', mul_pow, mul_pow, Real.sq_sqrt h0.1, Real.sq_sqrt h0'.1,
-    show β ^ 2 * q - β' ^ 2 * q' = β ^ 2 * (q - q') + (β ^ 2 - β' ^ 2) * q' by ring] at h1
+  have hd : (β * √q) ^ 2 - (β' * √q') ^ 2 = β ^ 2 * (q - q') + (β ^ 2 - β' ^ 2) * q' := by
+    rw [mul_pow, mul_pow, Real.sq_sqrt h0.1, Real.sq_sqrt h0'.1]
+    ring
+  rw [hq, hq', hd] at h1
   have h2 := h1.trans (abs_add_le _ _)
   rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg β), abs_of_nonneg h0'.1] at h2
   linarith only [h2, mul_le_of_le_one_right (abs_nonneg (β ^ 2 - β' ^ 2)) h0'.2]
@@ -177,8 +179,10 @@ theorem sk_fixed_point_shift_le {N : ℕ} (hN : 0 < N) {β h q q_minus : ℝ} (h
     |q - q_minus| ≤ 1 / (N : ℝ) := by
   have hN1 : (N : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by exact_mod_cast hN)
   have h1 := one_sub_sq_mul_abs_fixedPoint_sub_le hfix hfix_minus
-  rw [mul_pow, Real.sq_sqrt (sub_nonneg.2 hN1), mul_one_sub, sub_sub_cancel,
-    abs_of_nonneg (mul_nonneg (sq_nonneg β) (by positivity : (0 : ℝ) ≤ (N : ℝ)⁻¹))] at h1
+  have hd : β ^ 2 - (β * √(1 - (N : ℝ)⁻¹)) ^ 2 = β ^ 2 * (N : ℝ)⁻¹ := by
+    rw [mul_pow, Real.sq_sqrt (sub_nonneg.2 hN1)]
+    ring
+  rw [hd, abs_of_nonneg (by positivity : 0 ≤ β ^ 2 * (N : ℝ)⁻¹)] at h1
   rw [one_div]
   have h2 : (1 - β ^ 2) * |q - q_minus| ≤ (1 - β ^ 2) * (N : ℝ)⁻¹ :=
     h1.trans (mul_le_mul_of_nonneg_right (by linarith only [hβ]) (by positivity))
@@ -295,8 +299,8 @@ theorem one_sub_integral_tanh_sq_le (w h : ℝ) :
       rw [mul_assoc, ← Real.exp_add]
       ring_nf
   rw [integral_one_sub_tanh_sq_mul_add_gaussianReal, integral_const_mul,
-    integral_exp_mul_gaussianReal_zero_one, mul_assoc, ← Real.exp_add] at h1
-  exact h1.trans_eq (by ring_nf)
+    integral_exp_mul_gaussianReal_zero_one] at h1
+  exact h1.trans_eq (by rw [mul_assoc, ← Real.exp_add]; ring_nf)
 
 /-- The overlap `𝔼 tanh² (w Z + h)` is a `C¹` function of `(w, h)`. -/
 theorem contDiff_one_integral_tanh_sq :

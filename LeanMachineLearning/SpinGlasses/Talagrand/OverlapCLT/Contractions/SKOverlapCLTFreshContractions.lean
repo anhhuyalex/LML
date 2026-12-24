@@ -120,14 +120,12 @@ theorem sk_cavity_decoupled_endpoint_pair_cov_lincomb (N : ℕ) (β q h : ℝ)
     {R ι κ : Type*} [Fintype R] [DecidableEq R] [Fintype ι] [Fintype κ] (w : ι → ℝ) {x y : ι → R}
     (hxy : ∀ m, x m ≠ y m) (c : κ → ℝ) {a b : κ → R} (hab : ∀ i, a i ≠ b i)
     (F : (R → Fin N → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
     (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ,
         F (fun r i => σ r i.castSucc) *
           ((∑ m, w m * ((σ (x m) (Fin.last N) : ℝ) * (σ (y m) (Fin.last N) : ℝ) - q)) *
             ∑ i, c i * ((σ (a i) (Fin.last N) : ℝ) * (σ (b i) (Fin.last N) : ℝ)))
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : R =>
+          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
     (∑ m, ∑ i, w m * c i *
@@ -139,7 +137,9 @@ theorem sk_cavity_decoupled_endpoint_pair_cov_lincomb (N : ℕ) (β q h : ℝ)
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
             h * ∑ i : Fin N, (r i : ℝ)))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-  intro B E
+  let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
+  let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
+      (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
   have hEm (s : Fin (N + 1) → ℤˣ) :
       Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 s) := by
     dsimp [E, B]

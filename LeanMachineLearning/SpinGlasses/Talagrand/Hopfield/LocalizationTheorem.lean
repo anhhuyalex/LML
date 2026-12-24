@@ -348,7 +348,7 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
     exact two_mul_sqrt_le hNr hβ (le_trans (le_refl _) hL1) hρ₀ hm hm1.le hload
   have hpt := fun ω => measureReal_hopfieldMagnetizationGibbs_away_le
     scaledPatternRows[k₀, s; ζ, ω] hβ0 hN (fun _ => h)
-    (opNorm_smul_id_add_smul_starProjection_le_one (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ))
+    (Submodule.opNorm_orthogonalScaling_le_one (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ))
       (abs_le.2 ⟨by linarith, hs1⟩))
     (fun q : κ × ℤˣ => (((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ)) hr
   -- from here on the set of the smoothed Gibbs measure is a variable
@@ -408,7 +408,7 @@ theorem exists_const_integral_measureReal_spin_away_le :
     exact (isOpen_iInter_of_finite fun q =>
       isOpen_lt continuous_const (continuous_id.dist continuous_const)).measurableSet
   have h1 := hK k₀ hpiv hind hlaw hβ hh hroot hN hload zero_le_one le_rfl
-  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h1
+  simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   refine le_of_eq_of_le ?_ h1
   congr 1
   funext ω

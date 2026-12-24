@@ -408,8 +408,9 @@ theorem integral_log_partition_sk_cavity_split (N : ℕ) (β h : ℝ) :
   have hF' := hF.comp_fst (Measure.pi fun _ : Fin N => gaussianReal 0 1)
   have key := integral_add ((integrable_const (Real.log 2)).add hF') hH
   simp only [Pi.add_apply] at key
-  rw [integral_add (integrable_const _) hF', integral_const, probReal_univ, one_smul,
-    integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun g : FinPairs N → ℝ =>
+  have hc := integral_add (integrable_const (Real.log 2)) hF'
+  simp only [integral_const, probReal_univ, one_smul] at hc
+  rw [hc, integral_prod_fun_fst_of_isProbabilityMeasure _ _ fun g : FinPairs N → ℝ =>
       Real.log (∑ ρ : Fin N → ℤˣ, Real.exp ((Real.sqrt (N : ℝ))⁻¹ * β *
         (∑ p : FinPairs N, g p * (ρ p.val.1 : ℝ) * (ρ p.val.2 : ℝ)) + h * ∑ i, (ρ i : ℝ)))] at key
   rw [← key, ← integral_comp_sk_cavity_disorder N]

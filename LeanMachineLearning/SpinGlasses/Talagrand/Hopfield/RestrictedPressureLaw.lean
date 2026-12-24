@@ -43,7 +43,7 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 /-- **The restricted pressure** `N⁻¹ log ∑_{σ ∈ C_{k,τ}} exp (β N ‖S_k (m σ)‖² / 2)` of the Hopfield
 model without field, over the spins whose signed `k`-th magnetization is at least `t` (Talagrand
-(4.120)). The linear map `S_k = orthogonalScaling[ℝ ∙ e_k, s]` fixes `e_k` and multiplies the other
+(4.120)). The linear map `S_k = (ℝ ∙ e_k).orthogonalScaling s` fixes `e_k` and multiplies the other
 coordinates by `s`, so the pattern `k` has the coupling `β` and every other pattern has the coupling
 `β s²`. The book has `s = 1`, where the exponent is `-H⁰ σ` (`neg_hopfieldHamiltonian_zero_eq`). -/
 noncomputable def hopfieldRestrictedPressure [DecidableEq κ] (β s t : ℝ) (η : ι → κ → ℤˣ) (k : κ)
@@ -143,7 +143,7 @@ theorem hopfieldRestrictedPressure_columnMap [DecidableEq κ] (β s' t : ℝ) (e
     exact Equiv.sum_comp e fun k => hopfieldMagnetization η σ k ^ 2
   rw [hopfieldRestrictedPressure_def, hopfieldRestrictedPressure_def,
     hopfieldCoordinateSet_columnMap]
-  simp only [norm_sq_smul_id_add_smul_starProjection_single, hnorm, hopfieldMagnetization_columnMap,
+  simp only [Submodule.norm_sq_orthogonalScaling_single, hnorm, hopfieldMagnetization_columnMap,
     mul_pow, hs, one_mul]
 
 /-- **The column bijection of sign arrays:** permute the columns by `e` and multiply the column
@@ -390,7 +390,7 @@ theorem exists_const_measureReal_abs_hopfieldRestrictedPressure_sub_ge_le {β : 
   obtain ⟨K, hK, H⟩ := exists_const_measureReal_abs_pressure_sub_ge_le_of_load hβ le_rfl
   refine ⟨K, hK, fun {Ω _ P _ ι κ _ _ _} k₀ {ζ} hpiv hind hlaw hload hι {s} hs0 hs1 t => ?_⟩
   obtain ⟨m, hm⟩ := H k₀ hpiv hind hlaw (by simpa using (Nat.cast_le (α := ℝ)).2 hload) hι
-    (norm_smul_id_add_smul_starProjection_le (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ))
+    (Submodule.norm_orthogonalScaling_le (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ))
       (abs_le.2 ⟨by linarith, hs1⟩)) (hopfieldCoordinateSet (fun _ _ => 1) t k₀ 1)
   refine ⟨m, fun k τ u hu hu1 => ?_⟩
   have h1 := measureReal_hopfieldRestrictedPressure_mem_eq k₀ hpiv hind hlaw β s t k τ

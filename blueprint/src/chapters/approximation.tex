@@ -497,13 +497,18 @@ Any sufficiently smooth univariate function can be represented as an infinite-wi
 Maurey's empirical method shows that elements of the convex hull of a symmetric set can be efficiently approximated by finite sums.
 
 \begin{lemma}[Barycenter properties]\label{lem:barycenterProps}
-  \lean{Approximation.Sampling.sum_weight_inner_barycenter_sub_eq_zero, Approximation.Sampling.sum_weight_norm_sub_barycenter_sq}
+  \lean{TauCeti.sum_mul_norm_add_sub_sq}
 \litsource{Telgarsky, Lemma~3.1, the variance identity in the proof}
-For a convex combination $X = \sum \alpha_i z_i$, the expected error of a single random sample matches the variance, leading to the fundamental identity bounding the squared norm of the difference.
+Let $X = \sum_i \alpha_i z_i$ with $\sum_i\alpha_i=1$ in a real inner product space. Then for every vector $u$
+\[
+  \sum_i \alpha_i \|u + (X - z_i)\|^2 = \|u\|^2 + \Bigl(\sum_i \alpha_i \|z_i\|^2 - \|X\|^2\Bigr)
+  \: .
+\]
+For $u=0$ this is the variance identity. The absence of a term that is linear in $u$ means that $\sum_i\alpha_i\langle u, X-z_i\rangle=0$.
 \end{lemma}
 
 \begin{theorem}[Maurey sampling bounds]\label{thm:maureySampling}
-  \lean{Approximation.Sampling.maureySampling, Approximation.Sampling.maureySamplingExistence}
+  \lean{Approximation.Sampling.maureySampling, TauCeti.maurey_convexHull}
 \litsource{Telgarsky, Lemma~3.1, with the term $-\|X\|^2$ of its proof; attributed there to Maurey (Pisier 1980)}
 If a function $f$ lies in the convex hull of a symmetric dictionary $\mathcal{D}$ bounded by $C$, then for any $m \ge 1$, there exists a sparse approximation $f_m = \frac{1}{m} \sum_{i=1}^m g_i$ with $g_i \in \mathcal{D}$ such that
 \[

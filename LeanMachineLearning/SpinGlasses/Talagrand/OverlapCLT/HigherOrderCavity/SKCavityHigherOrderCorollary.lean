@@ -338,9 +338,9 @@ theorem sk_cavity_sub_third_lincomb_expansion_uniform
   · rw [hR]
     refine Eq.trans ?_ (congrArg (fun z => β ^ 2 * ((1 - 2 * q + qh) * z +
       (q - qh) * ∑ m : Bool, (if m then 1 else -1) * (row (if m then i₁ else i₂) + row r))) hJ.symm)
-    simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, row]
-    rw [h₁, h₂, ← card_filter_ne_three h12 h1r h2r, hsym (some (some i₂)) (some (some i₁)),
-      sum_sub_distrib, sum_const, sum_sub_distrib, hswap i₁ h1r, hswap i₂ h2r]
+    simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, row, h₁, h₂,
+      sum_sub_distrib, sum_const, hsym (some (some i₂)) (some (some i₁)), hswap i₁ h1r,
+      hswap i₂ h2r, ← card_filter_ne_three h12 h1r h2r]
     push_cast
     ring
 

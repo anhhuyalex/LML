@@ -401,8 +401,8 @@ theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [F
     funext i
     apply WithLp.ofLp_injective
     funext l
-    rw [hR, smul_id_add_smul_starProjection_single_apply,
-      smul_id_add_smul_starProjection_single_apply]
+    rw [hR, Submodule.orthogonalScaling_single_apply,
+      Submodule.orthogonalScaling_single_apply]
     by_cases hl : l = j
     · simp [ε, arrayColumnEquiv_apply, hl, hj]
     · simp [ε, arrayColumnEquiv_apply, hl]
@@ -445,7 +445,7 @@ theorem exists_const_integral_magnetizationGibbs_coord_pow_le :
   have h2 := h1.2.1 j
   have h3 := integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw 1 β
     (fun _ => h) hj
-  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h3
+  simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h3
   simpa only [h3, sub_zero] using h2
 
 end SpinGlasses

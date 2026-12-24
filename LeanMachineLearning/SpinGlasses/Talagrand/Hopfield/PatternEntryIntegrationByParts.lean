@@ -167,11 +167,16 @@ theorem exists_hopfieldRowGibbs_update_eq_tilted [DecidableEq ι] [DecidableEq �
         hopfieldMagnetization (fun i j => a (i, j)) σ j ^ 2) +
       (1 - s ^ 2) * hopfieldMagnetization (fun i j => a (i, j)) σ k₀ ^ 2) +
     ∑ i, h i * ((σ i : ℤ) : ℝ), fun u => congrArg _ (funext fun σ => ?_)⟩
+  have hsum : ‖hopfieldMagnetization (fun i l => update a (i₀, k) u (i, l)) σ‖ ^ 2 =
+      hopfieldMagnetization (fun i l => update a (i₀, k) u (i, l)) σ k ^ 2 +
+        ∑ j ∈ Finset.univ.erase k, hopfieldMagnetization (fun i l => a (i, l)) σ j ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, ← Finset.add_sum_erase _ _ (Finset.mem_univ k)]
+    refine congrArg _ (Finset.sum_congr rfl fun j hj => ?_)
+    rw [hopfieldMagnetization_update_of_ne a i₀ (Finset.ne_of_mem_erase hj)]
+  rw [hopfieldMagnetization_update_sq] at hsum
   rw [← map_hopfieldMagnetization patternScaling[k₀, s] (fun i l => update a (i₀, k) u (i, l)) σ,
-    norm_sq_smul_id_add_smul_starProjection_single, hopfieldMagnetization_update_of_ne a i₀ hk.symm,
-    EuclideanSpace.real_norm_sq_eq, ← Finset.add_sum_erase _ _ (Finset.mem_univ k),
-    hopfieldMagnetization_update_sq, Finset.sum_congr rfl fun j hj => by
-      rw [hopfieldMagnetization_update_of_ne a i₀ (Finset.ne_of_mem_erase hj)]]
+    Submodule.norm_sq_orthogonalScaling_single, hopfieldMagnetization_update_of_ne a i₀ hk.symm,
+    hsum]
   field_simp
   ring
 

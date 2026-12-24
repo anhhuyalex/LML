@@ -149,7 +149,7 @@ theorem sk_global_termI_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniforml
       Nat.cast_zero, zero_mul, zero_div, sub_zero, abs_zero]
     positivity
   have hsum := abs_inv_succ_mul_sum_sub_le _ _ C (Fintype.card V - 2) N ht
-  rw [sum_const, card_univ, hcard, nsmul_eq_mul,
+  simp only [sum_const, card_univ, hcard, nsmul_eq_mul,
     show Fintype.card V - 2 + 3 = Fintype.card V + 1 by omega] at hsum
   refine (le_of_eq ?_).trans (hsum.trans (div_le_div_of_nonneg_right (by linarith) (by positivity)))
   congr 2

@@ -116,8 +116,10 @@ theorem exists_cubic_lower_bounds {β a K V : ℝ} (ha : 0 < a) (hβa : 1 < β ^
   have hM : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   -- the remainder `K M^{-3/2}` is at most `c / (2 M)`
   have hx : K * (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3 ≤ c / 2 / ((N : ℝ) + 1) := by
-    rw [pow_succ', ← mul_assoc, inv_pow, Real.sq_sqrt hM.le, ← div_eq_mul_inv]
-    exact div_le_div_of_nonneg_right (hN₀ N hN) hM.le
+    calc _ = K * (Real.sqrt ((N : ℝ) + 1))⁻¹ / Real.sqrt ((N : ℝ) + 1) ^ 2 := by ring
+      _ ≤ _ := by
+        rw [Real.sq_sqrt hM.le]
+        exact div_le_div_of_nonneg_right (hN₀ N hN) hM.le
   -- so the negative leading term of `T N ≥ 0` gives `c / (2 M) ≤ K S₃`
   have h1 : c / 2 / ((N : ℝ) + 1) ≤ K * S₃ N := by
     have h2 : 4 / ((N : ℝ) + 1) * (a / (1 - β ^ 2 * a)) = -(2 * (c / 2 / ((N : ℝ) + 1))) := by

@@ -365,8 +365,7 @@ the normalizer is positive.
 \end{proof}
 
 \begin{lemma}[Second derivative and moment bounds of replica differences]\label{lem:sg-tal:st-replica-second}
-  \lean{MeasureTheory.memLp_mul_of_forall_memLp,
-        MeasureTheory.replicaDiffWith_replicaDiff_eq_of_integrable,
+  \lean{MeasureTheory.replicaDiffWith_replicaDiff_eq_of_integrable,
         MeasureTheory.exists_integral_one_add_norm_pow_tilted_le,
         abs_comp_some_le_prod,
         MeasureTheory.integrable_replicaDiff_term_of_confining,
@@ -388,8 +387,8 @@ Let $E$, $\lambda$, $R$ and $\kappa>0$ be as in Lemma~\ref{lem:sg-tal:st-confine
 \item Let $F$ be an observable of the replicas and $X$ a one-replica observable such that $F\,X(\sigma^i)X(\sigma^j)$ is
 integrable for any two distinct replicas $i\ne j$, two fresh ones included. Then the replica difference of the replica
 differences of $F$ against $cX$ is $2c$ times the two-fresh-replica average of $X\otimes X$ plus $c$ times the replica
-difference of $X^2$. Functions with finite moments of every order are stable under products, so this applies when $F$
-and $X$ have finite moments of every order.
+difference of $X^2$. By H\"older's inequality this applies in particular when $F$ and $X$ have finite moments of every
+order; for a confined energy the products are integrable because $F$ and $X$ grow polynomially.
 \item For every $k$ there is $K\ge0$ such that if $e(x)\le B\|x\|-\kappa\|x\|^2$ everywhere and $e(x)\ge-c$ on the
 unit ball ($B,c\ge0$), then $\int(1+\|x\|)^k\,d(\lambda.\mathrm{tilted}\,e)\le K(1+B+c)^k$.
 \item For a confined energy $e$, $\mathrm{replicaDiff}$ is additive in polynomially growing one-replica observables,
@@ -407,8 +406,10 @@ $t$, and $|F(\sigma)|\le C\prod_\ell(1+\|\sigma^\ell\|)^m$, then
 \begin{proof}
   \leanok
   \uses{lem:sg-tal:gibbs-replica-product, lem:sg-tal:st-confined}
-(1) H\"older's inequality with exponents $2p$ and $2p$ gives stability under products, which discharges all
-integrability premises in the bounded two-replica identity. (2) Bound the normalizer below on the unit ball by
+(1) The replicas are independent, so every term of the double replica difference is an integral
+$T_{ij}=\int F\,X(\sigma^i)X(\sigma^j)$ over the replicas and two fresh ones. As the products with $i\ne j$ are
+integrable, the two-fresh-replica average of $X\otimes X$ is a linear combination of the $T_{ij}$ with $i\ne j$. The
+terms with $i=j$ form the replica difference of $X^2$, and $T_{ij}=T_{ji}$ gives the factor $2$. (2) Bound the normalizer below on the unit ball by
 $\lambda(B_1)e^{-c}$, split $(1+\|x\|)^ke^{e(x)}$ at radius $T=2+2B/\kappa+c/\kappa$, and bound the tail by
 $e^{-c}\int(1+\|x\|)^ke^{-\kappa\|x\|^2/4}\,d\lambda$. (3) Factor the replica product of $(1+\|\sigma^\ell\|)^N$.
 (4) Differentiate each of the $|R|+1$ terms of $\mathrm{replicaDiff}$ via Lemma~\ref{lem:sg-tal:st-confined} and

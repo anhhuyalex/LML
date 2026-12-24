@@ -93,6 +93,9 @@ theorem integral_abs_lifted_mul_dev_le (N n : ℕ) (β q h : ℝ)
     (fun jj _ => mul_nonneg (by positivity) (mul_nonneg (hc _) (hc' _)))
     (fun jj _ => sk_replica_holder_dev_dev N n β h q hρ f hpr
       (fun h => hpairs jj.1 (hκ h)) (hpairs' jj.2))
+  have hprod (u : ι → ℝ) (v : ι' → ℝ) :
+      (∑ j, u j) * ∑ j', v j' = ∑ jj : ι × ι', u jj.1 * v jj.2 := by
+    rw [Finset.sum_mul_sum, ← Fintype.sum_prod_type']
   refine ((integral_mono (hdet _) (hdet _) fun g => integral_mono Integrable.of_finite
     Integrable.of_finite fun τ => ?_).trans key).trans_eq ?_
   · have hU := (abs_sk_cavity_angle_combination_le N n β q (fun o => τ (κ o))).trans_eq
@@ -102,11 +105,9 @@ theorem integral_abs_lifted_mul_dev_le (N n : ℕ) (β q h : ℝ)
     refine (mul_le_mul_of_nonneg_right ((abs_mul _ _).trans_le
       (mul_le_mul_of_nonneg_left hU (abs_nonneg _)))
       (Finset.sum_nonneg fun j' _ => mul_nonneg (hc' j') (abs_nonneg _))).trans_eq ?_
-    rw [← mul_assoc, mul_assoc _ (∑ j, _), Finset.sum_mul_sum, ← Fintype.sum_prod_type',
-      Finset.mul_sum]
+    rw [← mul_assoc, mul_assoc _ (∑ j, _), hprod, Finset.mul_sum]
     exact Finset.sum_congr rfl fun jj _ => by ring
-  · rw [← Finset.mul_sum, Fintype.sum_prod_type' (fun j j' => cw j * cw' j'),
-      ← Finset.sum_mul_sum, hcw, hcw']
+  · rw [← Finset.mul_sum, ← hprod cw cw', hcw, hcw']
     push_cast
     ring
 
@@ -355,8 +356,8 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le (N n : ℕ) (β q h : �
     have h1 := (hmono _ _ hT).trans_eq (hsmul _ _)
     refine (Real.rpow_le_rpow (integral_nonneg fun _ => integral_nonneg fun _ => by positivity)
       h1 (by positivity)).trans_eq ?_
-    rw [div_mul_eq_mul_div, mul_div_assoc, Real.mul_rpow (by positivity) (div_nonneg
-      (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _) (by norm_num)), one_div,
-      Real.rpow_rpow_inv (by norm_num) hr.ne']
+    rw [div_mul_eq_mul_div, mul_div_assoc, one_div, Real.mul_rpow (by positivity) (div_nonneg
+      (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _) (by norm_num))]
+    exact congrArg (· * _) (Real.rpow_rpow_inv (by norm_num) hr.ne')
 
 end SpinGlasses

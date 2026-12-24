@@ -265,7 +265,7 @@ theorem exists_const_abs_noise_equations_le :
   refine ⟨K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
   have h1 := H k₀ hpiv hind hlaw hN hM zero_le_one le_rfl (b := β) (by ring) rfl rfl rfl
-  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h1
+  simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   simpa only [tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] using h1
 
 end SpinGlasses

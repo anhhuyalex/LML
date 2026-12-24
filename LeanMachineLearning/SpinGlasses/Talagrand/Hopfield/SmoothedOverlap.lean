@@ -158,7 +158,7 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
   obtain ⟨hl₂, hl₂'⟩ := hopfield_load_of_sq hL₀ le_rfl hL₂ (le_max_right _ _) (one_pos.trans hβ)
     (Nat.cast_nonneg _) hload
   have htr₂ := htr₂ k₀ hpiv hind hlaw hN hl₂' zero_le_one le_rfl
-  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply,
+  simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply,
     localizedGibbs_def] at htr₁ htr₂
   -- the bound `1 + ‖z‖²` is at most `5` on the balls of (4.125)
   have hB (L : ℝ) (hL : 1 ≤ L) (g : EuclideanSpace ℝ κ → ℝ) (hg : ∀ z, |g z| ≤ 1 * (1 + ‖z‖ ^ 2)) :

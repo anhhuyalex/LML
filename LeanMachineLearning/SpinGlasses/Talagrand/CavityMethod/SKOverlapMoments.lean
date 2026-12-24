@@ -76,7 +76,7 @@ theorem abs_sk_overlap_first_sites_sub_le (N : ℕ) (q : ℝ) (σ τ : Fin (N + 
         fun i : Fin (N + 1) => (τ i : ℝ)) - q| + (N + 1 : ℝ)⁻¹ := by
   have hx : 0 < (N + 1 : ℝ)⁻¹ := by positivity
   have he : |(N + 1 : ℝ)⁻¹ * (σ (Fin.last N) : ℝ) * (τ (Fin.last N) : ℝ)| = (N + 1 : ℝ)⁻¹ := by
-    rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one, abs_of_pos hx]
+    simp only [abs_mul, abs_unit_intCast, mul_one, abs_of_pos hx]
   rw [sk_overlap_succ_eq_cavity N σ τ]
   refine le_trans (le_of_eq (congrArg abs ?_)) ((abs_sub _ _).trans_eq (congrArg _ he))
   ring
@@ -86,20 +86,16 @@ the decoupled endpoint is at most twice its SK average (Lemma 1.6.4 for two repl
 theorem sk_cavity_decoupled_le_two_mul (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (hsmall : 16 * β ^ 2 * Real.exp (64 * β ^ 2) ≤ 1 / 2)
     (G : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) (hG : ∀ σ, 0 ≤ G σ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, G σ
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Fin 2 =>
+          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
     2 * ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, G σ
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  intro B E Esk
   have h1 := sk_cavity_path_square_le_exp_mul N 2 β q h hq G hG 0 ⟨le_rfl, zero_le_one⟩
-  dsimp only at h1
+  dsimp only at h1 ⊢
   rw [Real.sqrt_zero, Real.arccos_zero] at h1
   refine h1.trans (mul_le_mul_of_nonneg_right ?_
     (integral_nonneg fun _ => integral_nonneg hG))

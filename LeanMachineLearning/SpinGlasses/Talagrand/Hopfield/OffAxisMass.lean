@@ -66,20 +66,20 @@ private theorem sum_log_cosh_scaledRows_le_of_offAxis {ι E : Type*} [Fintype ι
     (hh : 0 ≤ h) (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) {e : E} (he : ‖e‖ = 1)
     (hηe : ∀ i, ⟪η i, e⟫ = 1) (hρ₀ : 0 < ρ₀) (hρm : ρ₀ ≤ m) (hs : s ^ 2 ≤ 1 / 2)
     (hop : ‖∑ i, ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ E)‖ ≤
-      Fintype.card ι * ρ₀ / 40) {z : E} (hz1 : dist (orthogonalScaling[ℝ ∙ e, s] z) (m • e) ≤ ρ₀)
+      Fintype.card ι * ρ₀ / 40) {z : E} (hz1 : dist ((ℝ ∙ e).orthogonalScaling s z) (m • e) ≤ ρ₀)
     (hz2 : ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) :
-    ∑ i, Real.log (Real.cosh (β * ⟪η i, orthogonalScaling[ℝ ∙ e, s] z⟫ + h)) -
-        β * Fintype.card ι / 2 * ‖orthogonalScaling[ℝ ∙ e, s] z‖ ^ 2 ≤
+    ∑ i, Real.log (Real.cosh (β * ⟪η i, (ℝ ∙ e).orthogonalScaling s z⟫ + h)) -
+        β * Fintype.card ι / 2 * ‖(ℝ ∙ e).orthogonalScaling s z‖ ^ 2 ≤
       Fintype.card ι * (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) -
         β * (Fintype.card ι * ρ₀ ^ 2) / 16 -
         β * Fintype.card ι * (1 - β * (1 - m ^ 2)) / 16 *
-          ‖orthogonalScaling[ℝ ∙ e, s] z - m • e‖ ^ 2 +
+          ‖(ℝ ∙ e).orthogonalScaling s z - m • e‖ ^ 2 +
         β * Fintype.card ι * (1 / 2 - 1 / 16) * (1 - s ^ 2) * (‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) := by
   have hβ0 : 0 < β := by linarith
   have hm1 : m ≤ 1 := (hroot ▸ Real.tanh_lt_one _).le
   have ha1 : 1 - β * (1 - m ^ 2) ≤ 1 :=
     sub_le_self _ (mul_nonneg hβ0.le (sub_nonneg.2 (pow_le_one₀ hm.le hm1)))
-  set w : E := orthogonalScaling[ℝ ∙ e, s] z with hw
+  set w : E := (ℝ ∙ e).orthogonalScaling s z with hw
   obtain ⟨R, hR⟩ : ∃ R, R = √(‖z‖ ^ 2 - ⟪e, z⟫ ^ 2) := ⟨_, rfl⟩
   have hR2 : R ^ 2 = ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2 := hR ▸ Real.sq_sqrt ((sq_nonneg ρ₀).trans hz2)
   have hR0 : 0 ≤ R := hR ▸ Real.sqrt_nonneg _
@@ -94,8 +94,8 @@ private theorem sum_log_cosh_scaledRows_le_of_offAxis {ι E : Type*} [Fintype ι
     rw [abs_le] at h1 ⊢
     constructor <;> linarith
   have hQ' := sum_sq_inner_sub_le_of_near_axis η he hηe hρ₀ (hρm.trans hm1) hρR hop hp (by
-    rw [hw, inner_smul_id_add_smul_starProjection_of_mem _ (Submodule.mem_span_singleton_self e),
-      norm_sq_smul_id_add_smul_starProjection_singleton he]
+    rw [hw, Submodule.inner_orthogonalScaling_of_mem _ (Submodule.mem_span_singleton_self e),
+      Submodule.norm_sq_orthogonalScaling_singleton he]
     nlinarith [sq_nonneg R])
   have h1 := sum_log_cosh_sub_le_of_root η hβ hh hm hroot w
   have hpen : 0 ≤ β / 512 * ∑ i, min 1 ((⟪η i, w⟫ ^ 2 - m ^ 2) ^ 2) :=
@@ -121,10 +121,10 @@ private theorem sum_log_cosh_scaledRows_le_of_offAxis {ι E : Type*} [Fintype ι
 /-- **Points far from the axis with image near `m e`, fixed rows.** There is a universal `L ≥ 1`
 such that the following holds. Let `η` be rows with a unit vector `e` with `⟪η i, e⟫ = 1`, with the
 row-norm conditions of (4.71) and with `‖∑ i, (η i ⊗ η i - id)‖ ≤ N ρ₀ / 40`. Let `β ≥ 1`, `h ≥ 0`,
-`m = tanh (β m + h) > 0`, `0 < ρ₀ ≤ m`, `dim E ≤ N m⁴` and `dim E ≤ N ρ₀² / L`. If `0 ≤ s` and `s² ≤
-1 / 2`, the smoothed Gibbs measure for the rows `S (η i)`, `S = orthogonalScaling[ℝ ∙ e,
-s]`, gives to the points `z` with `S z` at distance at most `ρ₀` from `m
-e` and `z` at distance at least `ρ₀` from the axis a mass at most `(2 / m) exp (-N ρ₀² / 32)`. -/
+`m = tanh (β m + h) > 0`, `0 < ρ₀ ≤ m`, `dim E ≤ N m⁴` and `dim E ≤ N ρ₀² / L`. Let `0 ≤ s`,
+`s² ≤ 1 / 2` and `S = (ℝ ∙ e).orthogonalScaling s`. Then the smoothed Gibbs measure for the rows
+`S (η i)` gives to the points `z` with `S z` at distance at most `ρ₀` from `m e` and `z` at distance
+at least `ρ₀` from the axis a mass at most `(2 / m) exp (-N ρ₀² / 32)`. -/
 theorem exists_const_measureReal_scaledRows_offAxis_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {ι : Type u} {E : Type v} [Fintype ι]
       [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -137,8 +137,8 @@ theorem exists_const_measureReal_scaledRows_offAxis_le :
         Fintype.card ι * ρ₀ / 40 →
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4 →
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 / L → ∀ {s : ℝ}, 0 ≤ s → s ^ 2 ≤ 1 / 2 →
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => orthogonalScaling[ℝ ∙ e, s] (η i)).real
-          {z | dist (orthogonalScaling[ℝ ∙ e, s] z) (m • e) ≤ ρ₀ ∧ ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2} ≤
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => (ℝ ∙ e).orthogonalScaling s (η i)).real
+          {z | dist ((ℝ ∙ e).orthogonalScaling s z) (m • e) ≤ ρ₀ ∧ ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2} ≤
         2 / m * Real.exp (-(Fintype.card ι * ρ₀ ^ 2 / 32)) := by
   obtain ⟨L, hL0, hL⟩ := exists_const_measureReal_scaledRows_smoothedGibbs_le.{u, v}
   refine ⟨max 1 (256 * L), le_max_left _ _, ?_⟩
@@ -148,8 +148,8 @@ theorem exists_const_measureReal_scaledRows_offAxis_le :
   have hm1 : m ≤ 1 := (hroot ▸ Real.tanh_lt_one _).le
   have hs1 : s ≤ 1 := by nlinarith
   have hmeas : MeasurableSet
-      {z : E | dist (orthogonalScaling[ℝ ∙ e, s] z) (m • e) ≤ ρ₀ ∧ ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2} :=
-    ((isClosed_le (f := fun z : E => dist (orthogonalScaling[ℝ ∙ e, s] z) (m • e)) (by fun_prop)
+      {z : E | dist ((ℝ ∙ e).orthogonalScaling s z) (m • e) ≤ ρ₀ ∧ ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2} :=
+    ((isClosed_le (f := fun z : E => dist ((ℝ ∙ e).orthogonalScaling s z) (m • e)) (by fun_prop)
       continuous_const).inter (isClosed_le (g := fun z : E => ‖z‖ ^ 2 - ⟪e, z⟫ ^ 2)
         continuous_const (by fun_prop))).measurableSet
   have hmain := hL η hβ0 hN hh hm he hηe hroot hrow2 hrow4 hα hs0 hs1 (c := m • e) (D := 16)

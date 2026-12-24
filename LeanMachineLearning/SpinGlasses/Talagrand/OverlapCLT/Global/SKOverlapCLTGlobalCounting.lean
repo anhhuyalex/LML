@@ -138,8 +138,8 @@ theorem sk_count_feedback {n k : ℕ} (hn : n = 2 * k) (hk : 0 < k) {x y : Fin n
       exact sum_congr rfl fun j _ => by ring
     _ = _ := by
       rw [sk_count_plain hxy, sk_count_touched hxy b t ht ht1 ht0,
-        sk_count_blocks hxy b pt hpt s hs hs1 hs0, hn, Nat.cast_sub hk]
-      simp only [b, skCavityBCoef_def, skCavityBUnscaled_def]
+        sk_count_blocks hxy b pt hpt s hs hs1 hs0]
+      simp only [hn, Nat.cast_sub hk, b, skCavityBCoef_def, skCavityBUnscaled_def]
       norm_num
       ring
 

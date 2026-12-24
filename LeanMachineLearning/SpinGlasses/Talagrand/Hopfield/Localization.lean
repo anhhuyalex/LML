@@ -299,7 +299,7 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
 the following holds. Let the rows `η` satisfy the hypotheses of
 `exists_const_measureReal_smoothedGibbs_le_of_penalty`, let `c` be a centre with
 `∑ i, ⟪η i, c⟫² ≤ N ‖c‖²` (for `c = τ m eₖ` this is an equality, since every `⟪η i, eₖ⟫² = 1`), and
-suppose `‖∑ i, (η i ⊗ η i - id)‖ ≤ θ`. Let `0 ≤ s ≤ 1`, `S = orthogonalScaling[ℝ ∙ e, s]`, and let
+suppose `‖∑ i, (η i ⊗ η i - id)‖ ≤ θ`. Let `0 ≤ s ≤ 1`, `S = (ℝ ∙ e).orthogonalScaling s`, and let
 `A` be a measurable set such that every `w = S z`, `z ∈ A`, is in `closedBall c ρ` and has
 `∑ i, min 1 ((⟪η i, w⟫² - m²)²) ≥ T > 0`. If `θ (2 ‖c‖ ρ + ρ²) ≤ T / 512` and `T ≤ 1024 a N ρ²`,
 with `a = 1 - β (1 - m²)`, then the smoothed Gibbs measure for the rows `S (η i)` satisfies
@@ -315,12 +315,12 @@ theorem exists_const_measureReal_scaledRows_le_of_opNorm_le :
       (finrank ℝ E : ℝ) ≤ Fintype.card ι * m ^ 4 → ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       ∀ {c : E} {ρ θ T : ℝ} {A : Set E}, MeasurableSet A →
       T ≤ 1024 * (1 - β * (1 - m ^ 2)) * Fintype.card ι * ρ ^ 2 →
-      (∀ z ∈ A, orthogonalScaling[ℝ ∙ e, s] z ∈ Metric.closedBall c ρ) → 0 < ρ →
+      (∀ z ∈ A, (ℝ ∙ e).orthogonalScaling s z ∈ Metric.closedBall c ρ) → 0 < ρ →
       0 < T → ∑ i, ⟪η i, c⟫ ^ 2 ≤ Fintype.card ι * ‖c‖ ^ 2 →
       ‖∑ i, ((innerSL ℝ (η i)).smulRight (η i) - ContinuousLinearMap.id ℝ E)‖ ≤ θ →
       θ * (2 * ‖c‖ * ρ + ρ ^ 2) ≤ T / 512 →
-      (∀ z ∈ A, T ≤ ∑ i, min 1 ((⟪η i, orthogonalScaling[ℝ ∙ e, s] z⟫ ^ 2 - m ^ 2) ^ 2)) →
-      (hopfieldSmoothedGibbs β (fun _ => h) fun i => orthogonalScaling[ℝ ∙ e, s] (η i)).real A ≤
+      (∀ z ∈ A, T ≤ ∑ i, min 1 ((⟪η i, (ℝ ∙ e).orthogonalScaling s z⟫ ^ 2 - m ^ 2) ^ 2)) →
+      (hopfieldSmoothedGibbs β (fun _ => h) fun i => (ℝ ∙ e).orthogonalScaling s (η i)).real A ≤
         √(s ^ 2 + (1 - s ^ 2) / (1 - β * (1 - m ^ 2))) *
           (L * (1 - β * (1 - m ^ 2)) * Fintype.card ι * ρ ^ 2 / T) ^
             ((finrank ℝ E : ℝ) / 2) * Real.exp (-(β * T / 2048)) := by
@@ -341,7 +341,7 @@ theorem exists_const_measureReal_scaledRows_le_of_opNorm_le :
     exact hmain.trans_eq (by ring_nf)
   rw [← ha] at ha0 hTa ⊢
   -- the pointwise bound (4.80), with the quadratic form bounded on the ball
-  set w : E := orthogonalScaling[ℝ ∙ e, s] z with hw
+  set w : E := (ℝ ∙ e).orthogonalScaling s z with hw
   have hv : ‖w - c‖ ≤ ρ := mem_closedBall_iff_norm.1 (hAB z hz)
   have h1 := sum_log_cosh_sub_le_of_root η hβ hh hm hroot w
   have hQ := sum_sq_inner_sub_le_of_opNorm_le η hop hc hv

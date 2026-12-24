@@ -319,7 +319,7 @@ $\mathbb{E}[\|V - X\|^2] \le \mathbb{E}[\|V\|^2]$.
 \end{proof}
 
 \begin{lemma}[Existence of deterministic sample]\label{lem:maureySamplingExistence}
-  \lean{Approximation.Sampling.maureySamplingExistence}
+  \lean{Approximation.Sampling.maureySamplingExistence_of_iid, Approximation.Sampling.maureySamplingExistence_iSup}
   \uses{lem:maureySampling}
 \litsource{Telgarsky, Lemma~3.1, second display}
 Under the same hypotheses, there exist deterministic $u_1, \ldots, u_k \in S$ with
@@ -327,6 +327,10 @@ Under the same hypotheses, there exist deterministic $u_1, \ldots, u_k \in S$ wi
   \Bigl\|X - \tfrac{1}{k}\sum_{i=1}^k u_i\Bigr\|^2
   \;\le\; \frac{\sup_{U \in S} \|U\|^2}{k}.
 \]
+In Lean there are two versions. For the mean $X=\mathbb{E}[V]$ of a random variable in $S$ the bound is
+$\mathbb{E}[\|V\|^2]/k$. For a point $X$ of the convex hull of $S$ the bound is the supremum over $S$,
+divided by $k$, if the norms on $S$ are bounded; it follows from the version with the constant
+$b^2-\|X\|^2$ of Theorem~\ref{thm:maureySampling}, where $b$ bounds the norms on $S$.
 \end{lemma}
 
 \begin{proof}

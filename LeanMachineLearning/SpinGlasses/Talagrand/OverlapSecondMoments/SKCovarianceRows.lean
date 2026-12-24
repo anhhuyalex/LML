@@ -266,8 +266,7 @@ theorem sk_row_conv (m : ℕ)
   refine (abs_sk_avg_sub_avg_le N m β h ν hν fun σ => by
     simpa only [sub_sub_cancel] using
       abs_mul_sub_sub_le (X p₁ p₂ σ) (X r₁ r₂ σ) _ _ _ (hd p₁ p₂ σ) (hd r₁ r₂ σ)).trans_eq ?_
-  rw [hadd (fun σ => _ * |X p₁ p₂ σ| + _ * |X r₁ r₂ σ|), hadd (fun σ => _ * |X p₁ p₂ σ|), hsmul,
-    hsmul, hconst, hX hp, hX hr]
+  simp only [hadd, hsmul, hconst, hX hp, hX hr]
   field_simp
   ring
 
@@ -453,8 +452,9 @@ theorem sk_row_equation (N n : ℕ) (β q h : ℝ)
       funext σ
       rw [sk_overlap_succ_eq_cavity]
       ring
-    rw [h2, add_sub_cancel_left, ← mul_sub, abs_mul, abs_of_pos (by positivity)]
+    rw [h2, add_sub_cancel_left, ← mul_sub, abs_mul]
     gcongr
+    exact (abs_of_pos (by positivity)).le
   · rw [← hDabs]
     exact sk_row_conv N β h q (n + 2) νm hνm ν₂ hν₂ (e.injective.ne (by simpa using hab))
       (e.injective.ne (skCavityReplicaPair_ne j))
@@ -592,9 +592,8 @@ theorem sk_avg_abs_cavity_overlap_mul_rpow_le (hν : skReplicaAverage% N β h ν
     ((Real.mul_rpow_half_le (abs_nonneg ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ a i.castSucc : ℝ)) ⬝ᵥ
       fun i : Fin N => (σ b i.castSucc : ℝ)) - q)) (abs_nonneg ((N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (σ c i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (σ d i.castSucc : ℝ)) - q))
-          p).trans_eq (by rw [Real.rpow_natCast, Real.rpow_natCast, add_div, div_eq_inv_mul,
-            div_eq_inv_mul]))
-  rw [hadd, hsmul, hsmul] at h1
+          p).trans_eq (by simp only [Real.rpow_natCast, div_eq_inv_mul]; rfl))
+  rw [hsmul, hadd] at h1
   linarith [sk_avg_abs_cavity_overlap_sub_pow_le (q := q) hν hν₂ hab p,
     sk_avg_abs_cavity_overlap_sub_pow_le (q := q) hν hν₂ hcd p]
 

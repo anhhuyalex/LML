@@ -3112,6 +3112,7 @@ The directory \texttt{Optimization/Renormalization/DeepLinear} contains:
   \item[\texttt{LogNormalLimit.lean}] The weak limit when the depth grows together with the widths.
   \item[\texttt{LargeDepth.lean}] The almost sure behaviour for bounded widths and growing depth.
   \item[\texttt{WeightLaw.lean}] An example with weights that are not Gaussian.
+  \item[\texttt{BalancedFlow.lean}] Training of a network with balanced weights by gradient flow.
 \end{description}
 
 Conventions of the Lean statements:
@@ -3987,6 +3988,92 @@ of the outputs.  The third part combines the second one with Theorem~\ref{thm:dl
 The condition $C_W=1$ keeps the covariance constant.  By Theorem~\ref{thm:dln:threshold} the typical size of the
 output is constant on the exponential scale only for $C_W=e^{-\lambda_n}>1$.  The two values approach each other
 when $n$ grows, since $\lambda_n=-\frac1n+O(n^{-2})$; this expansion is not used and not formalized.
+
+\section{Training: the balanced flow}
+
+This section concerns training, not initialization.  A deep linear network with $L$ weight matrices and one
+output computes $x\mapsto\langle\theta,x\rangle$ with $\theta^\top=W_L\cdots W_1$.  Let $f$ be a differentiable
+loss, a function of $\theta$ in a real Hilbert space $E$.  If the matrices are balanced, that is
+$W_kW_k^\top=W_{k+1}^\top W_{k+1}$ for all $k$, gradient flow on all matrices is described by one vector $z$ with
+\[
+\theta=\|z\|^{L-1}z,\qquad \dot z=-\|z\|^{L-1}\,\nabla f(\theta).
+\]
+We call this equation the \emph{balanced flow}.  For the squared loss it is equation (7) of
+Watanabe--Karakida--Teramae \cite{watanabe2026depth} without its error term.  The derivation from the matrices is
+not formalized yet.  The theorems below assume that $z$ is continuous on $[0,\infty)$ and solves the equation for
+$t>0$; they do not assert that a solution exists.  In Lean $L=n+1$.  Put $s(T)=\int_0^T\|z(t)\|^{L-1}\,dt$.
+
+\begin{lemma}[Decrease of the loss]\label{lem:dln:balancedDecrease}
+\lean{NeuralNetwork.hasDerivAt_comp_balancedFlow, NeuralNetwork.antitoneOn_comp_balancedFlow,
+hasFDerivAt_norm_pow_smul_self, HasDerivAt.norm_pow_smul_self}
+\litsource{Compare Watanabe--Karakida--Teramae, (18)--(20), for the squared loss}
+Along the balanced flow, with $g=\nabla f(\theta)$,
+\[
+\frac{d}{dt}f(\theta)=-\Big(\|z\|^{2(L-1)}\|g\|^2+(L-1)\|z\|^{2(L-2)}\langle z,g\rangle^2\Big)\le0 .
+\]
+For $L=1$ the second term is absent.  No convexity is needed.
+
+\begin{proof}
+The derivative of $\theta=\|z\|^{L-1}z$ is
+$\|z\|^{L-1}\dot z+(L-1)\|z\|^{L-3}\langle z,\dot z\rangle z$, where the second term is $0$ at $z=0$.  Insert the
+equation for $\dot z$ and take the inner product with $g$.
+\end{proof}
+\end{lemma}
+
+\begin{theorem}[Energy inequality for the balanced flow]\label{thm:dln:balancedEnergy}
+\lean{NeuralNetwork.balancedFlow_energy_le, NeuralNetwork.balancedFlow_convergence,
+NeuralNetwork.inner_le_norm_pow_add_norm_rpow, NeuralNetwork.hasDerivAt_integral_norm_pow,
+HasDerivAt.norm_pow_add_two_div}
+\uses{lem:dln:balancedDecrease}
+\litsource{No source found for this form; for $L=2$ the potential $\|\theta\|^{3/2}$ is in Azulay et al.\ \cite{azulay2021implicit}, Proposition~1;
+the case $L=1$ is the bound for gradient flow in Telgarsky, Theorem~7.4}
+Let $f$ be convex and differentiable, and let $z$ solve the balanced flow.  For all $u\in E$ and $T\ge0$,
+\[
+s(T)\big(f(\theta(T))-f(u)\big)+\frac{\|z(T)\|^{L+1}}{L+1}-\langle z(T),u\rangle
+\le\frac{\|z(0)\|^{L+1}}{L+1}-\langle z(0),u\rangle .
+\]
+Consequently
+\[
+s(T)\big(f(\theta(T))-f(u)\big)\le
+\frac{\|z(0)\|^{L+1}}{L+1}+\frac{L}{L+1}\|u\|^{(L+1)/L}-\langle z(0),u\rangle .
+\]
+
+\begin{proof}
+The derivative of the left side of the first inequality in $T$ is
+\[
+\|z\|^{L-1}\big(f(\theta)-f(u)\big)+s\,\frac{d}{dT}f(\theta)+\|z\|^{L-1}\langle z,\dot z\rangle-\langle\dot z,u\rangle
+=\|z\|^{L-1}\big(f(\theta)-f(u)-\langle\nabla f(\theta),\theta-u\rangle\big)+s\,\frac{d}{dT}f(\theta).
+\]
+The first term is at most $0$ because $f$ is convex, the second one by Lemma~\ref{lem:dln:balancedDecrease}.  The
+second inequality follows from Young's inequality
+$\langle z,u\rangle\le\frac{\|z\|^{L+1}}{L+1}+\frac{L}{L+1}\|u\|^{(L+1)/L}$.
+\end{proof}
+\end{theorem}
+
+In the time $s$ the balanced flow is the mirror flow with the potential $\frac{L}{L+1}\|\theta\|^{(L+1)/L}$, and the
+theorem is the usual energy estimate for a mirror flow.
+
+\begin{proposition}[The loss need not tend to its infimum]\label{prop:dln:balancedStuck}
+\lean{NeuralNetwork.exists_balancedFlow_loss_not_tendsto_zero}
+\litsource{No source found}
+Let $L=2$, $E=\mathbb R$, and $f(x)=2-x$ for $x\le1$, $f(x)=1/x$ for $x\ge1$.  Then $f$ is convex and differentiable, and
+its infimum over the ball of radius $R$ is $1/R$ for every $R\ge1$.  The curve $z(t)=-e^{-t}$ is a solution of the
+balanced flow, and $f(\theta(t))>2$ for all $t$.
+
+\begin{proof}
+Here $\theta(t)=-e^{-2t}\le1$ and $\nabla f(\theta)=-1$, so $-|z|\,\nabla f(\theta)=e^{-t}=\dot z$ and
+$f(\theta(t))=2+e^{-2t}$.
+\end{proof}
+\end{proposition}
+
+\begin{remark}[Which starts are bad]\label{rem:dln:balancedStart}
+\uses{thm:dln:balancedEnergy, prop:dln:balancedStuck}
+\litsource{No source found}
+In the time $s$ the flow can reach $z=0$, but for $L\ge2$ the time $t$ is then infinite: the integral of
+$\|z\|^{-(L-1)}\,ds$ diverges.  So $s(T)$ stays bounded, and Theorem~\ref{thm:dln:balancedEnergy} gives no decay.  A rate for the
+loss therefore needs a condition on the start, for example that the loss at some time is smaller than $f(0)$, the loss of the
+zero predictor.  Then the decreasing loss keeps $\theta$ away from $0$, and $s(T)$ grows at least linearly.  This remark is not formalized.
+\end{remark}
 
 \section{Dependence on the law of the weights}
 

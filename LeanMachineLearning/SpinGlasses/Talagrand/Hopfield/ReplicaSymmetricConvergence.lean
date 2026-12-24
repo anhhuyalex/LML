@@ -118,7 +118,7 @@ private theorem magnetization_bounds {ι : Type u} {κ : Type v} [Fintype ι] [F
   have hv (k : κ) : (patternScaling[k₀, s] (patternScaling[k₀, s]
       (hopfieldMagnetization η σ)) : EuclideanSpace ℝ κ) k =
       if k = k₀ then hopfieldMagnetization η σ k else s ^ 2 * hopfieldMagnetization η σ k := by
-    simp only [smul_id_add_smul_starProjection_single_apply]
+    simp only [Submodule.orthogonalScaling_single_apply]
     split_ifs
     · rfl
     · ring
@@ -509,7 +509,7 @@ theorem exists_const_abs_overlap_sub_replicaSymmetric_le :
   refine ⟨fun α hα hα' => hex α hα hα' β ⟨by linarith, le_rfl⟩, K, hK, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload μ q r hS
   have h1 := H k₀ hpiv hind hlaw hN hload zero_le_one le_rfl (b := β) (by ring) hS
-  simp only [one_smul_id_add_smul_starProjection, ContinuousLinearMap.id_apply] at h1
+  simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   simpa only [tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] using h1
 
 /-- If the pairs `(μ, β √r)` of solutions converge, then so do the solutions. -/
