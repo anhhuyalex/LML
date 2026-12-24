@@ -41,7 +41,7 @@ theorem hasDerivAt_mul_integral_div_add (hμ : ∀ᵐ s ∂μ, 0 ≤ s) (hν : 0
   have h := (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := μ) (bound := fun _ => (1 : ℝ))
     (F := fun t s => t * (s / (s + t))) (F' := fun t s => (s / (s + t)) ^ 2) (x₀ := ν)
     (Ioi_mem_nhds hν) (.of_forall hmeas)
-    ((integrable_div_add hμ hν.le).const_mul ν)
+    ((integrable_div_add hμ (integrable_div_add_one hμ) hν).const_mul ν)
     (by fun_prop : Measurable fun s : ℝ => (s / (s + ν)) ^ 2).aestronglyMeasurable
     (hμ.mono fun s hs t (ht : 0 < t) => ?_) (integrable_const _)
     (hμ.mono fun s hs t (ht : 0 < t) => ?_)).2
@@ -62,7 +62,8 @@ theorem ridge_selfConsistent_le_of_le_penalty (hμ : ∀ᵐ s ∂μ, 0 ≤ s) {�
     {l l' : ℝ} (hl : 0 < l) (hll : l ≤ l') : ν l ≤ ν l' := by
   rcases hll.eq_or_lt with rfl | h
   · exact le_rfl
-  exact (ridge_selfConsistent_lt_of_lt_penalty hμ hl h (hν _ hl) (hν _ (hl.trans h))
+  exact (ridge_selfConsistent_lt_of_lt_penalty hμ (integrable_div_add_one hμ) hl h (hν _ hl)
+    (hν _ (hl.trans h))
     (he _ hl) (he _ (hl.trans h))).le
 
 /-- The effective regularisation depends continuously on the penalty. -/
@@ -90,9 +91,9 @@ theorem continuousAt_of_ridge_selfConsistent (hμ : ∀ᵐ s ∂μ, 0 ≤ s) {ν
       fun t ht => hd t (Ioo_subset_Icc_self ht)
     have hc0 : 0 < c := (hν _ hl0).trans hc.1
     have hbound : lam / 2 / M ≤ α - ∫ s, (s / (s + c)) ^ 2 ∂μ := by
-      have h1 := integral_div_add_sq_le hμ hc0.le
+      have h1 := integral_div_add_sq_le hμ (integrable_div_add_one hμ) hc0
       have h2 : ∫ s, s / (s + c) ∂μ ≤ ∫ s, s / (s + ν l) ∂μ :=
-        antitoneOn_integral_div_add hμ (hν _ hl0) hc0 hc.1.le
+        antitoneOn_integral_div_add hμ (integrable_div_add_one hμ) (hν _ hl0) hc0 hc.1.le
       have h3 : lam / 2 / M ≤ α - ∫ s, s / (s + ν l) ∂μ := by
         have e : α - ∫ s, s / (s + ν l) ∂μ = l / ν l := by
           rw [eq_div_iff (hν _ hl0).ne']
@@ -135,7 +136,7 @@ theorem hasDerivAt_of_ridge_selfConsistent (hμ : ∀ᵐ s ∂μ, 0 ≤ s) {ν :
     simp only [hΛ]
     linarith
   have hpos := (div_pos hlam (hν _ hlam)).trans_le
-    (div_le_sub_integral_div_add_sq hμ (hν _ hlam) (he _ hlam))
+    (div_le_sub_integral_div_add_sq hμ (integrable_div_add_one hμ) (hν _ hlam) (he _ hlam))
   refine (hΛd _ (hν _ hlam)).of_local_left_inverse (continuousAt_of_ridge_selfConsistent hμ
     hν he hlam) hpos.ne' ?_
   filter_upwards [Ioi_mem_nhds hlam] with l hl using hΛν l hl

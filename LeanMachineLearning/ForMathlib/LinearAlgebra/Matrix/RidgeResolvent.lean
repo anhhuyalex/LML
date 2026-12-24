@@ -252,7 +252,8 @@ theorem existsUnique_ridge_selfConsistent (hM : M.PosSemidef) {n : ℝ} (hn : 0 
     rw [hμdef, integral_finsetSum_measure fun i _ => integrable_dirac (by simp)]
     simp
   refine (existsUnique_congr fun ν => and_congr_right fun hν => ?_).1
-    (MeasureTheory.existsUnique_ridge_selfConsistent hμ hn (mul_pos hn hlam))
+    (MeasureTheory.existsUnique_ridge_selfConsistent hμ (MeasureTheory.integrable_div_add_one hμ)
+      hn (mul_pos hn hlam))
   rw [hint, hM.trace_mul_inv_add_smul_one hν, eq_div_iff hn.ne', sub_mul, mul_comm ν n,
     mul_comm lam n]
 

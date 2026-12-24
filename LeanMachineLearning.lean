@@ -503,6 +503,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RemovedTermM
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaExpMomentTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RidgeRandomFeatures
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RidgeSelfConsistent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RidgeSelfConsistentDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumMonotone

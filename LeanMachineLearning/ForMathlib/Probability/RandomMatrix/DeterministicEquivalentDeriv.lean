@@ -135,7 +135,7 @@ private theorem hasDerivAt_effective_regularisation {S : Matrix d d ℝ} (hS : S
     filter_upwards [Ioi_mem_nhds (hν l hl)] with t ht
     rw [hint ht]
   refine ⟨hD ▸ hasDerivAt_of_ridge_selfConsistent hμ hν he' hl, ?_⟩
-  exact hD ▸ div_le_sub_integral_div_add_sq hμ (hν l hl) (he' l hl)
+  exact hD ▸ div_le_sub_integral_div_add_sq hμ (integrable_div_add_one hμ) (hν l hl) (he' l hl)
 
 /-- `tr A - tr (A S (S + t)⁻¹) = t tr (A (S + t)⁻¹)`. -/
 private theorem trace_sub_trace_mul_resolvent {S : Matrix d d ℝ} (hS : S.PosSemidef) {t : ℝ}

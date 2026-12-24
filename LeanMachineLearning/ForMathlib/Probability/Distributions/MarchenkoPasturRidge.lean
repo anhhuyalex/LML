@@ -189,7 +189,8 @@ theorem integral_mul_div_sq_mul_add_marchenkoPastur_inv (hα : 0 < α) (hlam : 0
       ((1 + ν lam) ^ 2)⁻¹ / (α - ((1 + ν lam) ^ 2)⁻¹) := by
   have h1 : 1 + ν lam ≠ 0 := (add_pos one_pos (hν lam hlam)).ne'
   have hpos : ∀ᵐ s ∂marchenkoPastur α.toNNReal⁻¹, lam ≤ α * s + lam :=
-    (ae_mem_Icc_zero_marchenkoPastur _).mono fun s hs => le_add_of_nonneg_left (mul_nonneg hα.le hs.1)
+    (ae_mem_Icc_zero_marchenkoPastur _).mono fun s hs => le_add_of_nonneg_left (mul_nonneg hα.le
+      hs.1)
   have hi1 : Integrable (fun s => (α * s + lam)⁻¹) (marchenkoPastur α.toNNReal⁻¹) := by
     refine .of_bound (by fun_prop : Measurable fun s : ℝ => (α * s + lam)⁻¹).aestronglyMeasurable
       lam⁻¹ ?_
