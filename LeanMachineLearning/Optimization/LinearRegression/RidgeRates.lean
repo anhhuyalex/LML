@@ -25,8 +25,10 @@ coefficients `θ_k² = (k + 1) ^ (-(1 + 2 α r))`.
   order `d₁ / n`.
 * `Real.randomFeatures_factors_mem_Icc`: away from the interpolation peak, `1 / (1 - Υ)`,
   `Υ / (1 - Υ)` and `χ` are of the orders `1`, `d₁ / n` and `d₁ / (ν p)`.
-* `Real.randomFeatures_regularization_mem_Icc`: `ν` is of the order
-  `max (λ / n) (min n p) ^ (-α)`.
+* `Real.regularization_mem_Icc`: `ν` is of the order `max (λ / n) (m ^ (-α))`, where `m = n` for
+  kernel and `m = min n p` for random features ridge regression.
+* `Real.sqrt_div_two_sub_one_le_of_interpolation`: at `p = n` the variance diverges as the ridge
+  vanishes.
 * `Real.exists_degreesOfFreedom_rpow_mem_Icc`: `d₁` is of the order `ν ^ (-1 / α)`, and `d₂` is a
   proportion of `d₁` bounded away from `0` and `1`.
 * `Real.exists_sq_mul_tsum_signal_mem_Icc_of_lt_one`, `..._one`, `..._of_one_lt`: the target sum
@@ -137,49 +139,89 @@ theorem randomFeatures_factors_mem_Icc {ν Υ : ℝ} (hn : 0 < n) (hc : 0 < c) (
             (by positivity) hcp
       _ = c⁻¹ * (d₁ / (ν * p)) := by field_simp
 
-/-- **The order of the effective regularisation of random features ridge regression.** If
-`λ = ν (n - d₁) (1 - d₁ / p)` with `d₁ < min n p` and `a ν ^ (-1 / α) ≤ d₁ ≤ b ν ^ (-1 / α)`,
-then `ν` is of the order `max (λ / n) (min n p ^ (-α))`. -/
-theorem randomFeatures_regularization_mem_Icc {α a b lam ν : ℝ} (hα : 0 < α) (ha : 0 < a)
-    (hn : 0 < n) (hν : 0 < ν) (h₁ : 0 ≤ d₁) (hm : d₁ < min n p)
-    (hl : a * ν ^ (-α⁻¹) ≤ d₁) (hu : d₁ ≤ b * ν ^ (-α⁻¹))
-    (he : lam = ν * (n - d₁) * (1 - d₁ / p)) :
-    ν ∈ Icc (max (lam / n) (a ^ α * min n p ^ (-α)))
-      (max (4 * lam / n) ((2 * b) ^ α * min n p ^ (-α))) := by
-  have hn₁ : d₁ < n := hm.trans_le (min_le_left _ _)
-  have hp : d₁ < p := hm.trans_le (min_le_right _ _)
-  have hp0 : 0 < p := h₁.trans_lt hp
-  have hm0 : 0 < min n p := lt_min hn hp0
-  have hx : d₁ / p < 1 := (div_lt_one hp0).2 hp
-  have hx0 : 0 ≤ d₁ / p := by positivity
+/-- **The order of the effective regularisation.** If `a ν ^ (-1 / α) ≤ d₁ ≤ b ν ^ (-1 / α)` with
+`d₁ < m`, `λ ≤ ν n`, and `ν n ≤ 4 λ` as soon as `2 d₁ ≤ m`, then `ν` is of the order
+`max (λ / n) (m ^ (-α))`. Here `m = n` for kernel ridge regression and `m = min n p` for random
+features ridge regression. -/
+theorem regularization_mem_Icc {α a b lam ν m : ℝ} (hα : 0 < α) (ha : 0 < a) (hn : 0 < n)
+    (hν : 0 < ν) (h₁ : 0 ≤ d₁) (hm : d₁ < m) (hl : a * ν ^ (-α⁻¹) ≤ d₁)
+    (hu : d₁ ≤ b * ν ^ (-α⁻¹)) (hle : lam ≤ ν * n) (hge : 2 * d₁ ≤ m → ν * n ≤ 4 * lam) :
+    ν ∈ Icc (max (lam / n) (a ^ α * m ^ (-α)))
+      (max (4 * lam / n) ((2 * b) ^ α * m ^ (-α))) := by
+  have hm0 : 0 < m := h₁.trans_lt hm
   have hb : 0 < b := pos_of_mul_pos_left ((mul_pos ha (rpow_pos_of_pos hν _)).trans_le
     (hl.trans hu)) (rpow_nonneg hν.le _)
   have hpow : ∀ k : ℝ, 0 < k → (k * ν ^ (-α⁻¹)) ^ α = k ^ α / ν := fun k hk => by
     rw [mul_rpow hk.le (rpow_nonneg hν.le _), ← rpow_mul hν.le, neg_mul,
       inv_mul_cancel₀ hα.ne', rpow_neg_one, div_eq_mul_inv]
-  refine ⟨max_le ?_ ?_, ?_⟩
-  · rw [div_le_iff₀ hn, he, mul_assoc]
-    exact mul_le_mul_of_nonneg_left
-      ((mul_le_of_le_one_right (by linarith) (by linarith)).trans (by linarith)) hν.le
+  refine ⟨max_le ((div_le_iff₀ hn).2 hle) ?_, ?_⟩
   · have h := rpow_le_rpow (by positivity) (hl.trans hm.le) hα.le
     rw [hpow a ha, div_le_iff₀ hν] at h
     rw [rpow_neg hm0.le, ← div_eq_mul_inv, div_le_iff₀ (rpow_pos_of_pos hm0 _), mul_comm]
     exact h
-  · rcases le_or_gt (2 * d₁) (min n p) with h2 | h2
-    · refine le_max_of_le_left ?_
-      have h2n : 2 * d₁ ≤ n := h2.trans (min_le_left _ _)
-      have h2p : d₁ / p ≤ 1 / 2 := by
-        rw [div_le_iff₀ hp0]; linarith [h2.trans (min_le_right n p)]
-      have : n / 2 * (1 / 2) ≤ (n - d₁) * (1 - d₁ / p) :=
-        mul_le_mul (by linarith) (by linarith) (by norm_num) (by linarith)
-      rw [le_div_iff₀ hn, he]
-      nlinarith [mul_le_mul_of_nonneg_left this hν.le]
+  · rcases le_or_gt (2 * d₁) m with h2 | h2
+    · exact le_max_of_le_left ((le_div_iff₀ hn).2 (hge h2))
     · refine le_max_of_le_right ?_
-      have h : min n p ≤ 2 * b * ν ^ (-α⁻¹) := by linarith
+      have h : m ≤ 2 * b * ν ^ (-α⁻¹) := by linarith
       have h' := rpow_le_rpow hm0.le h hα.le
       rw [hpow _ (by positivity), le_div_iff₀ hν] at h'
       rw [rpow_neg hm0.le, ← div_eq_mul_inv, le_div_iff₀ (rpow_pos_of_pos hm0 _), mul_comm]
       exact h'
+
+/-- **The random features equation has the two properties used by `regularization_mem_Icc`.** If
+`λ = ν (n - d₁) (1 - d₁ / p)` with `d₁ < min n p`, then `λ ≤ ν n`, and `ν n ≤ 4 λ` if
+`2 d₁ ≤ min n p`. -/
+theorem randomFeatures_equation_bounds {lam ν : ℝ} (hν : 0 ≤ ν) (h₁ : 0 ≤ d₁)
+    (hm : d₁ < min n p) (he : lam = ν * (n - d₁) * (1 - d₁ / p)) :
+    lam ≤ ν * n ∧ (2 * d₁ ≤ min n p → ν * n ≤ 4 * lam) := by
+  have hn₁ : d₁ < n := hm.trans_le (min_le_left _ _)
+  have hp : d₁ < p := hm.trans_le (min_le_right _ _)
+  have hp0 : 0 < p := h₁.trans_lt hp
+  have hx : d₁ / p < 1 := (div_lt_one hp0).2 hp
+  have hx0 : 0 ≤ d₁ / p := by positivity
+  refine ⟨?_, fun h2 => ?_⟩
+  · rw [he, mul_assoc]
+    exact mul_le_mul_of_nonneg_left
+      ((mul_le_of_le_one_right (by linarith) (by linarith)).trans (by linarith)) hν
+  · have h2n : 2 * d₁ ≤ n := h2.trans (min_le_left _ _)
+    have h2p : d₁ / p ≤ 1 / 2 := by
+      rw [div_le_iff₀ hp0]; linarith [h2.trans (min_le_right n p)]
+    have : n / 2 * (1 / 2) ≤ (n - d₁) * (1 - d₁ / p) :=
+      mul_le_mul (by linarith) (by linarith) (by norm_num) (by linarith)
+    rw [he]
+    nlinarith [mul_le_mul_of_nonneg_left this hν]
+
+/-- **The variance diverges at the interpolation peak.** If `p = n` and
+`λ = ν n (1 - d₁ / n)²`, then `Υ / (1 - Υ) ≥ √(ν n / λ) / 2 - 1`, so the variance is large when the
+ridge `λ` is small compared with `ν n`. -/
+theorem sqrt_div_two_sub_one_le_of_interpolation {lam ν c Υ : ℝ} (hn : 0 < n) (hc : 0 ≤ c)
+    (hc1 : c ≤ 1) (h₁ : 0 ≤ d₁) (hd : d₁ < n) (hl : c * d₁ ≤ d₂) (hu : d₂ ≤ (1 - c) * d₁)
+    (hν : 0 < ν) (he : lam = ν * (n - d₁) * (1 - d₁ / n))
+    (hΥ : Υ = n / n * ((d₁ / n) ^ 2 + (1 - d₁ / n) ^ 2 * (d₂ / (n - d₂)))) :
+    √(ν * n / lam) / 2 - 1 ≤ Υ / (1 - Υ) := by
+  have h := upsilon_mem_Icc hn hc hc1 h₁ hd hl hu
+  rw [← hΥ] at h
+  set x := d₁ / n with hx
+  have hx0 : 0 ≤ x := div_nonneg h₁ hn.le
+  have hx1 : x < 1 := (div_lt_one hn).2 hd
+  have hΥx : Υ ≤ x := h.2.trans (mul_le_of_le_one_right hx0 (by nlinarith))
+  have h₂ : 0 ≤ d₂ := (mul_nonneg hc h₁).trans hl
+  have hsq : x ^ 2 ≤ Υ := by
+    have : d₂ < n := lt_of_le_of_lt (hu.trans (mul_le_of_le_one_left h₁ (by linarith))) hd
+    rw [hΥ, div_self hn.ne', one_mul]
+    exact le_add_of_nonneg_right (mul_nonneg (sq_nonneg _) (div_nonneg h₂ (by linarith)))
+  have hroot : √(ν * n / lam) = (1 - x)⁻¹ := by
+    have e : lam = ν * n * (1 - x) ^ 2 := by
+      rw [he, hx]; field_simp
+    have h1x : (1 - x) ≠ 0 := by linarith
+    rw [e, show ν * n / (ν * n * (1 - x) ^ 2) = ((1 - x)⁻¹) ^ 2 by field_simp,
+      sqrt_sq (inv_nonneg.2 (by linarith))]
+  have h1 : 0 < 1 - Υ := by linarith
+  rw [hroot, show Υ / (1 - Υ) = (1 - Υ)⁻¹ - 1 by field_simp; ring]
+  have : (1 - x)⁻¹ / 2 ≤ (1 - Υ)⁻¹ := by
+    rw [div_eq_mul_inv, ← mul_inv]
+    exact inv_anti₀ h1 (by nlinarith)
+  linarith
 
 end DegreesOfFreedom
 

@@ -15,9 +15,10 @@ Formalized: the order of $S(\kappa)$, with two-sided bounds, for all real expone
 series converges (Section~\ref{sec:ridge:powerlaw}), and the theory of the effective regularization,
 that is, of the solution of the fixed-point equation for the ridge parameter
 (Section~\ref{sec:ridge:effective}). Every numbered statement below with a Lean name is proved in
-Lean. Not formalized: the deterministic equivalents of the resolvent, the test-error formulas, the
-consequence for the published rate theorem in Remark~\ref{rmk:ridge:rate-theorem}; for the last one a
-proof on paper is given. Differences from the sources are collected in
+Lean. Not formalized: the deterministic equivalents of the resolvent and the test-error formulas. The
+orders of the test-error formulas for power-law spectra, and the logarithm of
+Remark~\ref{rmk:ridge:rate-theorem}, are Lemma~\ref{lem:hdr:power-law} and Theorems~\ref{thm:hdr:krr-rates}
+and~\ref{thm:hdr:rf-rates}. Differences from the sources are collected in
 Section~\ref{sec:ridge:errata}. The numbers of equations and theorems refer to the arXiv versions
 2210.08571v3, 2403.08938v1 and 2405.15699v3.
 
@@ -227,7 +228,7 @@ points: the series also needs $s+\delta\alpha>1$, which excludes $\delta=0$, and
 split at $\nu^{-1/\alpha}$, not at $\nu^{1/\alpha}$.
 \end{remark}
 
-\begin{remark}[Consequence for the rate theorem; proof on paper only]\label{rmk:ridge:rate-theorem}
+\begin{remark}[Consequence for the rate theorem]\label{rmk:ridge:rate-theorem}
 \uses{thm:ridge:regimes}
 The critical case occurs in the application. With $\beta_{*,k}=k^{-(1+2\alpha r)/2}$ the bias in
 \cite{defilippis2024dimension} is
@@ -511,8 +512,8 @@ $1+\log(1/\nu)$ is missing. The counterexample is Proposition~\ref{prop:ridge:cr
 Remark~\ref{rmk:ridge:source-T}, which also lists two smaller corrections.
 \item \cite{defilippis2024dimension}, Theorem 4.1: for $r=1$ and zero noise the
 stated order of the bias is wrong by a factor of at least order $\log n$ in the range of
-Remark~\ref{rmk:ridge:rate-theorem}. The exponent is correct. This is proved on paper only, and the
-case $r=\frac12$ is open.
+Remark~\ref{rmk:ridge:rate-theorem}. The exponent is correct. The logarithm of the bias sum is formalized
+(Lemma~\ref{lem:hdr:power-law}).
 \item \cite{misiakiewicz2024nonasymptotic}, Assumptions 1 and 8, Eq.\ (a1): a square root is missing. The
 counterexample is Proposition~\ref{prop:ridge:a1-false}; see Remark~\ref{rmk:ridge:a1-square}.
 \item \cite{misiakiewicz2024nonasymptotic}, Definition 1: the equation is said to have a unique

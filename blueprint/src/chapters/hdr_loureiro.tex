@@ -143,14 +143,130 @@ $r=1$. The penalty scaling of Section 2.3 must be $\lambda=\Theta(n^{-(\ell-1)})
 $\Theta(n^{-\ell-1})$.
 \end{theorem}
 
-\begin{remark}[Theorems 2.3.1, 2.3.2 and Remarks 2.3.1, 2.3.2: the rates]\label{rem:hdr:rates}
-\hdrsource{Theorems 2.3.1, 2.3.2}
-\uses{thm:hdr:optimal-exponent, rmk:ridge:rate-theorem}
-\emph{Not formalized:} the orders (2.45)--(2.47), (2.50) of the excess risk. They need the orders of
-$\mathrm{df}_1,\mathrm{df}_2$ and of the bias sums for power law spectra, uniformly along the solutions of the
-random features equation. Chapter~\ref{chap:ridge} has the power law sums;
-Remark~\ref{rmk:ridge:rate-theorem} records that the assembly has been checked on paper only. The optimisation of
-the exponents is Theorem~\ref{thm:hdr:optimal-exponent}.
+The rates of Theorems 2.3.1 and 2.3.2 are proved for the spectrum $s_k=k^{-\alpha}$, $\alpha>1$, and the
+target coefficients $\theta_k^2=k^{-(1+2\alpha r)}$, $k\ge1$. Write
+\[d_1=\sum_k\frac{s_k}{s_k+\nu},\qquad d_2=\sum_k\Big(\frac{s_k}{s_k+\nu}\Big)^2,\qquad
+  S_r(\nu)=\nu^2\sum_k\frac{\theta_k^2}{(s_k+\nu)^2},\]
+\[\Upsilon=\frac pn\Big(\Big(\frac{d_1}p\Big)^2+\Big(1-\frac{d_1}p\Big)^2\frac{d_2}{p-d_2}\Big),\qquad
+  \chi=\frac{(d_1-d_2)/\nu}{p-d_2}.\]
+The bias (2.18) is then $\big(S_r(\nu)+\chi\,S_{r+1/2}(\nu)\big)/(1-\Upsilon)$, because
+$s_k\theta_k^2=k^{-(1+2\alpha(r+1/2))}$.
+
+\begin{lemma}[Orders of growth]\label{lem:hdr:orders}
+\lean{Asymptotics.isTheta_of_eventually_le_mul, Asymptotics.IsTheta.exists_eventually_le_mul,
+      Asymptotics.IsTheta.add_of_nonneg, Asymptotics.IsTheta.min_of_nonneg,
+      Asymptotics.isTheta_natCast_rpow_add, Asymptotics.IsTheta.natCast_rpow,
+      Asymptotics.IsTheta.natCast_rpow_mul}
+\leanok
+For nonnegative functions, $f=\Theta(g)$ follows from $c\,g\le f\le C\,g$ with $c>0$, implies such bounds, and
+is preserved by sums and minima. Orders $n^a$ are closed under products and real powers, and
+$n^a+n^b=\Theta(n^{\max(a,b)})$.
+\end{lemma}
+\begin{proof}\leanok
+Direct from the definition of $\Theta$.
+\end{proof}
+
+\begin{lemma}[Degrees of freedom and target sums]\label{lem:hdr:power-law}
+\lean{Real.exists_degreesOfFreedom_rpow_mem_Icc, Real.exists_sq_mul_tsum_signal_mem_Icc_of_lt_one,
+      Real.exists_sq_mul_tsum_signal_mem_Icc_one, Real.exists_sq_mul_tsum_signal_mem_Icc_of_one_lt}
+\leanok
+\uses{thm:ridge:regimes, lem:ridge:spectrum}
+There are $c\in(0,1]$ and $C>0$ with $c\,\nu^{-1/\alpha}\le d_1\le C\nu^{-1/\alpha}$ and
+$c\,d_1\le d_2\le(1-c)\,d_1$ for $0<\nu\le1$. For $r>0$ the sum $S_r(\nu)$ is of the order $\nu^{2r}$ if
+$r<1$, of the order $\nu^2(1+\log\nu^{-1})$ if $r=1$, and of the order $\nu^2$ if $r>1$.
+\end{lemma}
+\begin{proof}\leanok
+Each of $d_1$, $d_2$, $d_1-d_2$ and $S_r$ is a power-law sum of Theorem~\ref{thm:ridge:regimes}.
+\end{proof}
+
+\begin{lemma}[The factors of the deterministic equivalent]\label{lem:hdr:factors}
+\lean{Real.upsilon_mem_Icc, Real.randomFeatures_factors_mem_Icc}
+\leanok
+\uses{thm:hdr:rf-equation}
+Let $0\le d_1<\min(n,p)$ and $c\,d_1\le d_2\le(1-c)\,d_1$. Then
+$\frac{3c}4\frac{d_1}n\le\Upsilon\le\frac{d_1}n\big(1-c(1-\frac{d_1}p)\big)$. If moreover
+$2d_1\le\max(n,p)$, then $1\le(1-\Upsilon)^{-1}\le2/c$, the quotient $\Upsilon/(1-\Upsilon)$ is of the order
+$d_1/n$, and $\chi$ is of the order $d_1/(\nu p)$.
+\end{lemma}
+\begin{proof}\leanok
+With $x=d_1/p$ one has $cx\le d_2/(p-d_2)$ and $(1-x)\,d_2/(p-d_2)\le(1-c)\,x$, so that
+\begin{align*}
+\Upsilon&\ge\tfrac pn\big(x^2+(1-x)^2cx\big)\ge\tfrac{3c}4\tfrac{d_1}n&&\text{since }x+c(1-x)^2\ge c\,(x+(1-x)^2)\ge\tfrac{3c}4,\\
+\Upsilon&\le\tfrac pn\big(x^2+(1-x)(1-c)x\big)=\tfrac{d_1}n\big(1-c(1-x)\big).
+\end{align*}
+If $2d_1\le n$ then $\Upsilon\le\frac12$; if $2d_1\le p$ then $\Upsilon\le1-\frac c2$.
+\end{proof}
+
+\begin{lemma}[The effective regularisation]\label{lem:hdr:regularisation}
+\lean{Real.regularization_mem_Icc, Real.randomFeatures_equation_bounds, Real.isTheta_rpow_of_regularization,
+      Real.isTheta_kernelRidge_regularization, Real.isTheta_randomFeatures_regularization}
+\leanok
+\uses{lem:hdr:power-law, lem:hdr:orders}
+Let $m=n$ for the kernel equation $\lambda=\nu(n-d_1)$ and $m=\min(n,p)$ for the random features equation
+$\lambda=\nu(n-d_1)(1-d_1/p)$, with $d_1<m$. Then $\nu$ is of the order $\max(\lambda/n,\,m^{-\alpha})$. In
+particular, if $\lambda=\Theta(n^{1-\ell})$ with $\ell>0$ and $m=\Theta(n^e)$ with $e>0$, then
+$\nu=\Theta(n^{-\min(\ell,\alpha e)})$.
+\end{lemma}
+\begin{proof}\leanok
+Both equations give $\lambda\le\nu n$, and $\nu n\le4\lambda$ if $2d_1\le m$. If $2d_1>m$ then
+$m<2C\nu^{-1/\alpha}$. In both cases $d_1<m$ gives $c\,\nu^{-1/\alpha}<m$.
+\end{proof}
+
+\begin{theorem}[Theorem 2.3.1: kernel ridge regression rates]\label{thm:hdr:krr-rates}
+\lean{Real.isTheta_kernelRidge_risk}
+\leanok
+\uses{lem:hdr:regularisation, lem:hdr:power-law}
+\hdrsource{Theorem 2.3.1, after Cui, Loureiro, Krzakala and Zdeborov\'a}
+Let $\ell>0$, $r>0$, $r\ne1$, $\lambda=\Theta(n^{1-\ell})$, let $\nu$ solve $\lambda=\nu(n-d_1)$ and set
+$t=\min(\ell/\alpha,1)$. Then $\nu=\Theta(n^{-\alpha t})$, the variance $d_2/(n-d_2)$ is
+$\Theta(n^{-(1-t)})$, and the bias $S_r(\nu)/(1-d_2/n)$ is $\Theta(n^{-2\alpha t\min(r,1)})$.
+\end{theorem}
+\begin{proof}\leanok
+Insert $\nu=\Theta(n^{-\alpha t})$ into Lemma~\ref{lem:hdr:power-law}.
+\end{proof}
+
+\begin{theorem}[Theorem 2.3.2: random features rates]\label{thm:hdr:rf-rates}
+\lean{Real.isTheta_randomFeatures_risk}
+\leanok
+\uses{lem:hdr:regularisation, lem:hdr:power-law, lem:hdr:factors}
+\hdrsource{Theorem 2.3.2, equations (2.50)--(2.52), after Defilippis, Loureiro and Misiakiewicz}
+Let $\ell,q,r>0$, $r\notin\{\frac12,1\}$, $\lambda=\Theta(n^{1-\ell})$, $p=\Theta(n^q)$, let $\nu$ solve the
+random features equation with $d_1<\min(n,p)$ and $2d_1\le\max(n,p)$, and set $t=\min(\ell/\alpha,q,1)$. Then
+the variance $\Upsilon/(1-\Upsilon)$ is $\Theta(n^{-\gamma_V})$ with $\gamma_V=1-t$, and the bias is
+$\Theta(n^{-\gamma_B})$ with
+\[\gamma_B=\min\Big(2\alpha t\min(r,1),\ \big(2\alpha\min(r,\tfrac12)-1\big)t+q\Big).\]
+\emph{Comparison with the thesis.} The condition $2d_1\le\max(n,p)$ is not in the thesis; it holds for large
+$n$ if $q\ne1$, and Theorem~\ref{thm:hdr:peak} shows that something of this kind is needed. The excluded
+values of $r$ are those at which the bias has a logarithm.
+\end{theorem}
+\begin{proof}\leanok
+$\chi=\Theta(\nu^{-1-1/\alpha}/p)=\Theta(n^{t(1+\alpha)-q})$, and the bias is
+$\Theta\big(n^{-2\alpha t\min(r,1)}+n^{t(1+\alpha)-q}n^{-2\alpha t\min(r+1/2,1)}\big)$.
+\end{proof}
+
+\begin{theorem}[Theorem 2.3.2 fails at the interpolation peak]\label{thm:hdr:peak}
+\lean{Real.sqrt_div_two_sub_one_le_of_interpolation,
+      Real.tendsto_randomFeatures_variance_atTop_of_interpolation}
+\leanok
+\uses{lem:hdr:factors, lem:hdr:regularisation}
+Let $p=n$. Then $\Upsilon/(1-\Upsilon)\ge\frac12\sqrt{\nu n/\lambda}-1$. Consequently, if
+$\lambda=\Theta(n^{1-\ell})$ with $\ell>\alpha$, the variance tends to infinity.
+
+\emph{Erratum.} The thesis states that for $\ell\ge\alpha$ and $q\ge1$ the excess risk converges to a
+constant. At $p=n$ and $\ell>\alpha$ it does not.
+\end{theorem}
+\begin{proof}\leanok
+Let $x=d_1/n$. The equation reads $\lambda=\nu n(1-x)^2$, and $x^2\le\Upsilon\le x<1$, so
+$1-\Upsilon\le2(1-x)$. For the limit, $\nu=\Theta(n^{-\alpha})$, hence $\nu n/\lambda=\Theta(n^{\ell-\alpha})$.
+\end{proof}
+
+\begin{remark}[Remarks 2.3.1, 2.3.2 and the logarithms]\label{rem:hdr:rates}
+\hdrsource{Theorems 2.3.1, 2.3.2, Remarks 2.3.1, 2.3.2}
+\uses{thm:hdr:krr-rates, thm:hdr:rf-rates, thm:hdr:optimal-exponent}
+The two remarks compare with the literature. At $r=1$, and for random features also at $r=\frac12$, the bias
+has an additional factor $\log n$ when $\nu\to0$ polynomially (Lemma~\ref{lem:hdr:power-law}), so the orders
+(2.45) and (2.50) hold there only up to a logarithm. The optimisation of the exponents is
+Theorem~\ref{thm:hdr:optimal-exponent}.
 \end{remark}
 
 \begin{remark}[Section 2.4--2.5: Gaussian equivalence and convex estimation]\label{rem:hdr:equivalence}
