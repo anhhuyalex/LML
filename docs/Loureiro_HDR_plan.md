@@ -92,6 +92,11 @@ Lemmas 3.4.1, 3.4.2, 4.1.1; Proposition 4.3.1; Conjectures 2.7.1, 3.3.1, 4.2.1.
   tensorisation of relative entropy are Tau Ceti's) and `Optimization/Approximation/LipschitzMinimax.lean`
   (the cube, explicit constant). Kept: Gaussian noise in the second file (the caller), deterministic
   estimators (the thesis's class).
+- **S7 (done).** The first gradient step (Section 3.2.1): `Optimization/MultiIndex/OneStep.lean` (population
+  gradient, concentration) and `abs_integral_mul_inner_stdGaussian_le_of_forall_lt` (order of the signal).
+  Erratum: (3.7) omits the term `ρ E[g s']`. Reused: Tau Ceti's Stein identity and sample-mean variance, LML's
+  Mehler expansion. Open: Theorem 3.2.1 itself (normalised overlap of the updated weights, lower bound).
+  Kept: noiseless targets and bounded label weight in the concentration bound (no caller needs more).
 - To check for reuse: `SeparableMMSE.lean` and `IMMSE.lean` differentiate free entropies in the
   signal-to-noise ratio; `LowSNR` could give their second derivative at zero.
 

@@ -1499,6 +1499,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.RidgeProportiona
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeRates
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeRatesAsymptotic
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeStateEvolution
+public import LeanMachineLearning.Optimization.MultiIndex.OneStep
 public import LeanMachineLearning.Optimization.MultiIndex.Stability
 public import LeanMachineLearning.Optimization.NTK
 public import LeanMachineLearning.Optimization.NTK.Basic
