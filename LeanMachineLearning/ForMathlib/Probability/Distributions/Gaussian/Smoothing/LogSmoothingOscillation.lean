@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
@@ -15,8 +16,8 @@ public import Mathlib.Probability.Moments.MGFAnalytic
 
 Let `f` be a measurable function with `|f x - f y| ≤ C (1 + |x - y|)`. This holds for bounded
 functions and for Lipschitz functions, and `f` may be discontinuous. Then the function
-`v x = log 𝔼 exp f(x + s ξ)`, with a standard Gaussian `ξ` and `s ≠ 0`, has two continuous
-derivatives, and both of them are bounded.
+`v x = log 𝔼 exp f(x + s ξ)`, with a standard Gaussian `ξ` and `s ≠ 0`, is smooth, and all its
+derivatives of positive order are bounded.
 
 ## Main declarations
 
@@ -24,7 +25,10 @@ derivatives, and both of them are bounded.
 * `abs_sub_le_mul_one_add_abs_sub_of_forall_abs_le`: bounded functions have bounded oscillation.
 * `ProbabilityTheory.log_integral_exp_comp_add_gaussianReal_eq_cgf`: the function `v` is the sum of
   a cumulant generating function and a quadratic polynomial.
-* `ProbabilityTheory.exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal`: the regularity.
+* `ProbabilityTheory.contDiff_log_integral_exp_comp_add_gaussianReal`: `v` is smooth.
+* `ProbabilityTheory.exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le`: its
+  derivatives of every order `n ≠ 0` are bounded, uniformly in `f`.
+* `ProbabilityTheory.exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal`: the first two.
 * `ProbabilityTheory.differentiable_and_bounds_log_integral_exp_comp_add_gaussianReal`: the same
   statement in terms of `deriv`.
 -/
@@ -32,7 +36,7 @@ derivatives, and both of them are bounded.
 @[expose] public section
 
 open MeasureTheory Set
-open scoped NNReal
+open scoped NNReal ContDiff
 
 /-- A Lipschitz map has bounded oscillation, in the sense of this file. -/
 theorem LipschitzWith.dist_le_mul_one_add_dist {X Y : Type*} [PseudoMetricSpace X]
@@ -121,82 +125,103 @@ private theorem abs_integral_tilted_le_of_oscillation (hf : Measurable f)
   exact h.trans (div_le_div_of_nonneg_right (integral_mono hgb hi hB)
     (integral_nonneg fun _ => (Real.exp_pos _).le))
 
-/-- The first two derivatives at `0` of the cumulant generating function of the Gaussian law with a
-weight of bounded oscillation. -/
-private theorem exists_bounds_cgf_of_oscillation (C s : ℝ) :
+/-- The derivative of order `n ≠ 0` at `0` of the cumulant generating function of the Gaussian law
+with a weight of bounded oscillation has a bound that depends only on the oscillation. -/
+private theorem exists_bounds_iteratedDeriv_cgf_of_oscillation (C s : ℝ) {n : ℕ} (hn : n ≠ 0) :
     ∃ A : ℝ, ∀ f : ℝ → ℝ, Measurable f → (∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) →
-      ContDiff ℝ 2 (cgf id ((gaussianReal 0 1).tilted fun u => f (s * u))) ∧
-      |deriv (cgf id ((gaussianReal 0 1).tilted fun u => f (s * u))) 0| ≤ A ∧
-      |deriv (deriv (cgf id ((gaussianReal 0 1).tilted fun u => f (s * u)))) 0| ≤ A + A ^ 2 := by
-  refine ⟨(∫ u, 2 * Real.exp C * Real.exp ((1 + C * |s|) * |u|) ∂gaussianReal 0 1) /
-    ∫ u, Real.exp (-(C * (1 + |s| * |u|))) ∂gaussianReal 0 1, fun f hf hC => ?_⟩
+      ContDiff ℝ ∞ (cgf id ((gaussianReal 0 1).tilted fun u => f (s * u))) ∧
+      |iteratedDeriv n (cgf id ((gaussianReal 0 1).tilted fun u => f (s * u))) 0| ≤ A := by
+  set A₀ := (∫ u, 2 * Real.exp C * Real.exp ((1 + C * |s|) * |u|) ∂gaussianReal 0 1) /
+    ∫ u, Real.exp (-(C * (1 + |s| * |u|))) ∂gaussianReal 0 1
+  obtain ⟨B, hB⟩ := exists_abs_iteratedDeriv_log_le hn fun j => j.factorial * A₀
+  refine ⟨B, fun f hf hC => ?_⟩
   set ν := (gaussianReal 0 1).tilted fun u => f (s * u) with hν
   have h0 := integrable_exp_mul_tilted_of_oscillation hf hC s 0
   simp only [zero_mul, Real.exp_zero, one_mul] at h0
   have : IsProbabilityMeasure ν := isProbabilityMeasure_tilted h0
-  have hset : integrableExpSet id ν = univ := eq_univ_of_forall fun t => by
+  have hint (t : ℝ) : Integrable (fun u => Real.exp (t * id u)) ν := by
     refine (integrable_tilted_iff h0 _).2 ?_
     simpa only [smul_eq_mul, mul_comm (Real.exp (f _)), id] using
       integrable_exp_mul_tilted_of_oscillation hf hC s t
-  have hmem : ∀ t, t ∈ interior (integrableExpSet id ν) := fun t => by simp [hset]
-  have hquad : ∀ u : ℝ, 1 + |u| + |u| ^ 2 / 2 ≤ Real.exp |u| := fun u =>
-    Real.quadratic_le_exp_of_nonneg (abs_nonneg u)
-  have h1 := abs_integral_tilted_le_of_oscillation hf hC s measurable_id fun u => by
-    have := hquad u
-    have := sq_nonneg |u|
-    simp only [id]
-    linarith [abs_nonneg u]
-  have h2 := abs_integral_tilted_le_of_oscillation hf hC s (measurable_id.pow_const 2) fun u => by
-    simp only [id, abs_pow]
-    linarith [hquad u, abs_nonneg u]
-  have e1 : deriv (cgf id ν) 0 = ∫ u, id u ∂ν := by rw [deriv_cgf_zero (hmem 0)]; simp
-  have e2 : deriv (deriv (cgf id ν)) 0 = ∫ u, id u ^ 2 ∂ν - deriv (cgf id ν) 0 ^ 2 := by
-    have h := iteratedDeriv_two_cgf (hmem 0)
-    rw [iteratedDeriv_succ, iteratedDeriv_one] at h
-    simp [h]
-  have h3 := e1 ▸ h1
-  refine ⟨?_, h3, ?_⟩
-  · have := analyticOnNhd_cgf (X := id) (μ := ν)
+  have hset : integrableExpSet id ν = univ := eq_univ_of_forall hint
+  have hmgf : ContDiff ℝ ∞ (mgf id ν) := by
+    have := analyticOnNhd_mgf (X := id) (μ := ν)
     rw [hset, interior_univ] at this
     exact this.contDiff
-  · rw [e2]
-    refine (abs_sub _ _).trans (add_le_add h2 ?_)
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) h3 2
+  have hcgf : ContDiff ℝ ∞ (cgf id ν) := by
+    have := analyticOnNhd_cgf (X := id) (μ := ν)
+    rw [hset, interior_univ] at this
+    exact this.contDiff
+  refine ⟨hcgf, hB (mgf id ν) hmgf (fun t => (mgf_pos (hint t)).ne') 0 fun j => ?_⟩
+  have hj : (0 : ℝ) < j.factorial := by positivity
+  have h1 := abs_integral_tilted_le_of_oscillation hf hC s
+    (W := fun u => u ^ j / j.factorial) (by fun_prop) fun u => by
+      rw [abs_div, abs_pow, Nat.abs_cast]
+      exact (Real.pow_div_factorial_le_exp _ (abs_nonneg u) j).trans
+        (le_mul_of_one_le_left (Real.exp_pos _).le one_le_two)
+  rw [← hν, integral_div, abs_div, Nat.abs_cast, div_le_iff₀' hj] at h1
+  rw [mgf_zero, div_one, iteratedDeriv_mgf_zero (by simp [hset])]
+  exact h1
 
-/-- The regularity, with bounds of the derivatives at `0` that depend only on the oscillation. -/
-private theorem contDiff_and_bounds_at_zero_of_oscillation (C : ℝ) (hs : s ≠ 0) :
-    ∃ D D₂ : ℝ, ∀ f : ℝ → ℝ, Measurable f → (∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) →
-      ContDiff ℝ 2 (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) ∧
-      |deriv (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) 0| ≤ D ∧
-      |deriv (deriv fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) 0| ≤
-        D₂ := by
-  obtain ⟨A, hA⟩ := exists_bounds_cgf_of_oscillation C s
-  refine ⟨A / |s|, (A + A ^ 2 + 1) / s ^ 2, fun f hf hC => ?_⟩
-  obtain ⟨hK, h3, h4⟩ := hA f hf hC
-  rw [funext fun x => log_integral_exp_comp_add_gaussianReal_eq_cgf hf hC hs x]
+/-- A smoothed exponential weight of bounded oscillation is smooth, with derivatives at `0` bounded
+in terms of the oscillation only. -/
+private theorem contDiff_and_bounds_at_zero_of_oscillation (C : ℝ) (hs : s ≠ 0) {n : ℕ}
+    (hn : n ≠ 0) :
+    ∃ D : ℝ, ∀ f : ℝ → ℝ, Measurable f → (∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) →
+      ContDiff ℝ ∞ (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) ∧
+      |iteratedDeriv n (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) 0| ≤
+        D := by
+  obtain ⟨A, hA⟩ := exists_bounds_iteratedDeriv_cgf_of_oscillation C s hn
+  refine ⟨|s⁻¹| ^ n * (A + 1), fun f hf hC => ?_⟩
+  obtain ⟨hK, h1⟩ := hA f hf hC
   set k := cgf id ((gaussianReal 0 1).tilted fun u => f (s * u))
   set c := Real.log (∫ u, Real.exp (f (s * u)) ∂gaussianReal 0 1)
-  have hK' : Differentiable ℝ (deriv k) :=
-    (contDiff_succ_iff_deriv (n := 1).1 hK).2.2.differentiable one_ne_zero
-  have hd : ∀ x, HasDerivAt (fun x => x / s) (1 / s) x := fun x => (hasDerivAt_id x).div_const s
-  have h1 : deriv (fun x => k (x / s) - (x / s) ^ 2 / 2 + c) =
-      fun x => (deriv k (x / s) - x / s) / s := funext fun x => by
-    refine ((((hK.differentiable two_ne_zero _).hasDerivAt.comp x (hd x)).sub
-      (((hd x).pow 2).div_const 2)).add_const _).deriv.trans ?_
-    simp; ring
-  have h2 : deriv (fun x => (deriv k (x / s) - x / s) / s) 0 =
-      (deriv (deriv k) (0 / s) * (1 / s) - 1 / s) / s :=
-    ((((hK' _).hasDerivAt.comp 0 (hd 0)).sub (hd 0)).div_const s).deriv
-  refine ⟨((hK.comp (contDiff_id.div_const s)).sub
-    (((contDiff_id.div_const s).pow 2).div_const 2)).add contDiff_const, ?_, ?_⟩
-  · simp only [h1, zero_div, sub_zero, abs_div]
-    exact div_le_div_of_nonneg_right h3 (abs_nonneg s)
-  · rw [h1, h2, zero_div, show (deriv (deriv k) 0 * (1 / s) - 1 / s) / s =
-      (deriv (deriv k) 0 - 1) / s ^ 2 by field_simp, abs_div, abs_of_nonneg (sq_nonneg s)]
-    refine div_le_div_of_nonneg_right ((abs_sub _ _).trans ?_) (sq_nonneg s)
-    rw [abs_one]
-    exact add_le_add h4 le_rfl
+  set g := fun t : ℝ => k t - t ^ 2 / 2 + c with hg
+  have hgc : ContDiff ℝ ∞ g :=
+    (hK.sub ((contDiff_id.pow 2).div_const 2)).add contDiff_const
+  have e : (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) =
+      fun x => g (s⁻¹ * x) := funext fun x => by
+    rw [log_integral_exp_comp_add_gaussianReal_eq_cgf hf hC hs x, inv_mul_eq_div]
+  rw [e]
+  refine ⟨hgc.comp (contDiff_const.mul contDiff_id), ?_⟩
+  have hq : |iteratedDeriv n (fun t : ℝ => t ^ 2 / 2) 0| ≤ 1 := by
+    rw [iteratedDeriv_div_const, iteratedDeriv_fun_pow_zero]
+    split_ifs <;> simp
+  have h2 : iteratedDeriv n g 0 =
+      iteratedDeriv n k 0 - iteratedDeriv n (fun t : ℝ => t ^ 2 / 2) 0 := by
+    have hn' : (n : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
+    have hk : ContDiffAt ℝ n k 0 := (hK.of_le hn').contDiffAt
+    have hp : ContDiffAt ℝ n (fun t : ℝ => t ^ 2 / 2) 0 :=
+      (((contDiff_id.pow 2).div_const 2).of_le hn').contDiffAt
+    rw [hg, iteratedDeriv_fun_add (ContDiffAt.sub hk hp) contDiffAt_const, iteratedDeriv_const,
+      ite_eq_right hn, add_zero, iteratedDeriv_fun_sub hk hp]
+  rw [congrFun (iteratedDeriv_comp_const_mul (hgc.of_le (by exact_mod_cast le_top)) s⁻¹) 0,
+    mul_zero, abs_mul, abs_pow, h2]
+  exact mul_le_mul_of_nonneg_left ((abs_sub _ _).trans (add_le_add h1 hq)) (by positivity)
+
+/-- A smoothed exponential weight of bounded oscillation is infinitely differentiable. -/
+theorem contDiff_log_integral_exp_comp_add_gaussianReal (hf : Measurable f)
+    (hC : ∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) (hs : s ≠ 0) :
+    ContDiff ℝ ∞ fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) :=
+  let ⟨_, h⟩ := contDiff_and_bounds_at_zero_of_oscillation C hs one_ne_zero
+  (h f hf hC).1
+
+/-- **All derivatives of a smoothed exponential weight of bounded oscillation are bounded**, by a
+constant which depends only on the oscillation constant, the scale and the order. -/
+theorem exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le (C : ℝ) (hs : s ≠ 0)
+    {n : ℕ} (hn : n ≠ 0) :
+    ∃ D : ℝ, ∀ f : ℝ → ℝ, Measurable f → (∀ x y, |f x - f y| ≤ C * (1 + |x - y|)) → ∀ x,
+      |iteratedDeriv n (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x| ≤
+        D := by
+  obtain ⟨D, h⟩ := contDiff_and_bounds_at_zero_of_oscillation C hs hn
+  refine ⟨D, fun f hf hC x => ?_⟩
+  have h1 := (h (fun y => f (y + x)) (by fun_prop) fun y z => by
+    simpa only [add_sub_add_right_eq_sub] using hC (y + x) (z + x)).2
+  set v := fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1) with hv
+  have e : (fun y => Real.log (∫ ξ, Real.exp (f (y + s * ξ + x)) ∂gaussianReal 0 1)) =
+      fun y => v (y + x) := funext fun y => by simp only [hv, add_right_comm y _ x]
+  rw [e, congrFun (iteratedDeriv_comp_add_const n v x) 0, zero_add] at h1
+  exact h1
 
 /-- **Regularity of a smoothed exponential weight with bounded oscillation.** Let `f` be measurable
 with `|f x - f y| ≤ C (1 + |x - y|)`, and let `s ≠ 0`. Then `x ↦ log 𝔼 exp f(x + s ξ)` is twice
@@ -209,18 +234,14 @@ theorem exists_bounds_deriv_log_integral_exp_comp_add_gaussianReal (hf : Measura
         |deriv (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x| ≤ D ∧
         |deriv (deriv fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x| ≤
           D₂ := by
-  obtain ⟨D, D₂, h⟩ := contDiff_and_bounds_at_zero_of_oscillation C hs
-  refine ⟨(h f hf hC).1, D, D₂, fun x => ?_⟩
-  obtain ⟨-, h1, h2⟩ := h (fun y => f (y + x)) (by fun_prop) fun y z => by
-    simpa only [add_sub_add_right_eq_sub] using hC (y + x) (z + x)
-  have e : (fun y => Real.log (∫ ξ, Real.exp (f (y + s * ξ + x)) ∂gaussianReal 0 1)) = fun y =>
-      (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) (y + x) :=
-    funext fun y => by simp only [add_right_comm y _ x]
-  have e' := funext fun y =>
-    deriv_comp_add_const (fun x => Real.log (∫ ξ, Real.exp (f (x + s * ξ)) ∂gaussianReal 0 1)) x y
-  rw [e, e'] at h1 h2
-  rw [deriv_comp_add_const] at h2
-  simpa only [zero_add] using And.intro h1 h2
+  obtain ⟨D, h1⟩ := exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le C hs
+    one_ne_zero
+  obtain ⟨D₂, h2⟩ := exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le C hs
+    two_ne_zero
+  refine ⟨(contDiff_log_integral_exp_comp_add_gaussianReal hf hC hs).of_le
+    (WithTop.coe_le_coe.2 le_top), D, D₂, fun x => ⟨?_, ?_⟩⟩
+  · simpa only [iteratedDeriv_one] using h1 f hf hC x
+  · simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using h2 f hf hC x
 
 /-- **The smoothing of a function of bounded oscillation,** in terms of `deriv`: both derivatives
 exist and are bounded, and the second derivative is continuous. -/

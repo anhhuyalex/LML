@@ -780,6 +780,34 @@ Since $h(y)$ is a conditional expectation, $\mathbb E\langle h,u\rangle\langle z
 to these numbers, and the limiting quadratic form is positive definite on $T$.
 \end{proof}
 
+\begin{theorem}[Regularity of the output denoiser]\label{thm:hdr:output-regularity}
+\lean{exists_mvPolynomial_iteratedDeriv_log,
+      exists_abs_iteratedDeriv_log_le,
+      ProbabilityTheory.contDiff_log_integral_exp_comp_add_gaussianReal,
+      ProbabilityTheory.exists_abs_iteratedDeriv_log_integral_exp_comp_add_gaussianReal_le}
+\leanok
+\hdrsource{the denoiser $g_{\mathrm{out}}$ of (4.6); the statement is not in the thesis}
+Let $u:\mathbb R\to\mathbb R$ be measurable with $|u(x)-u(y)|\le C(1+|x-y|)$, let $\xi$ be a standard
+Gaussian, let $s\ne0$, and let $v(\omega)=\log\mathbb E\,e^{u(\omega+s\xi)}$. Then $v$ is smooth, and for
+every $n\ge1$ the derivative $v^{(n)}$ is bounded by a constant which depends only on $C$, $s$ and $n$.
+In particular $g=v'$ is bounded and has bounded, Lipschitz derivative.
+\end{theorem}
+\begin{proof}
+\leanok
+Up to a quadratic polynomial, $v(\omega)$ is the cumulant generating function, at $\omega/s$, of the Gaussian
+law weighted by $e^{u(s\,\cdot)}$. The bound on the oscillation of $u$ bounds every moment of this law.
+Every derivative of the logarithm of the moment generating function $M$ is a polynomial in the quotients
+$Q_j=M^{(j)}/M$, because $Q_j'=Q_{j+1}-Q_jQ_1$. A translation of $u$ moves the bound at $\omega=0$ to
+every $\omega$.
+\end{proof}
+
+With $u=\log\mathsf P(y\mid\cdot)$ and $s^2=V>0$, the function $g$ is the output denoiser of a scalar
+channel, $g_{\mathrm{out}}(y,\omega,V)=\partial_\omega\log\mathbb E_{z\sim\mathcal N(\omega,V)}\mathsf P(y\mid z)$.
+(The display (4.6) prints the average over $z\sim\mathcal N(0,I)$ without the normalisation.) The hypothesis
+on $u$ holds uniformly in $y$ when, for instance, $\mathsf P(y\mid z)$ is bounded above and below by positive
+constants, so the bounds are uniform in the label. Joint Lipschitz dependence on $V$, and vector valued
+$\omega$, are not covered.
+
 \begin{remark}[The remaining statements]\label{rem:hdr:remaining}
 \hdrsource{Theorems 4.2.1, 4.2.2, 4.4.1, Conjecture 4.2.1, Definition 4.3.1, Proposition 4.3.1,
 Remarks 4.2.2, 4.4.1}
