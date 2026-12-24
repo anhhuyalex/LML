@@ -1638,6 +1638,7 @@ public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Fluctu
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.KernelMoments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LargeWidth
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Limits
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.Moments
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.ReLUMixture

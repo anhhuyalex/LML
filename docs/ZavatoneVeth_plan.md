@@ -198,6 +198,25 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   Lipschitz bound and derivatives at the two points.
 * Ricci curvature (16.10), (16.15): no curvature of a pulled back metric is set up.
 
+## Duplicate and generalization pass after Appendix J.5.1 and D.3
+
+Done: the likelihood bounds now reuse `norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs`,
+`PosSemidef.l2_opNorm_inv_add_smul_one_le` and Tau Ceti's `PosSemidef.det_le_det_add`; the private
+one layer mean in `DeepLinear/Moments.lean` is `integral_normalizedGram_layer`.
+
+To do:
+* Three `C^{1,1}` Taylor bounds coexist: `NTK.norm_sub_sub_fderiv_le_of_lipschitz_fderiv`, Tau Ceti
+  `LipschitzOnWith.norm_sub_sub_fderiv_le`, and the one dimensional one in `QuadraticTaylor.lean`.
+  The NTK one (not ours) should follow from Tau Ceti's.
+* The private sample mean facts under `Measure.pi` in `SampleMeanWeight.lean` (integrability, mean,
+  covariance `/ n`, membership in a convex set) are model independent; publish them in `ForMathlib`
+  when a second file needs them.
+* `DeepLinear/Moments.lean` is over 1000 lines; its two coordinate integrability lemmas are special
+  cases of the `L⁴` marginals used in `KernelMoments.lean`.
+* Generalizations: `B` vector valued in the finite width expansion; general even moments of the
+  layer kernel (Wishart); a non Gaussian `Q`-free likelihood with any uniformly `C^{1,1}` weight is
+  already `tendsto_mul_integral_mean_mul_comp_mean_div_sub`.
+
 ## Appendices not covered
 
 * A, E, G.1, G.3: derivations behind the chapter results listed above; not separate targets.

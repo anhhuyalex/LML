@@ -5,13 +5,12 @@ Authors: Anh Nguyen
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.RidgeResolvent
 public import TauCeti.Analysis.Calculus.Deriv.Matrix
-public import Mathlib.Analysis.Calculus.MeanValue
+public import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 public import Mathlib.Analysis.Matrix.Normed
-public import Mathlib.Analysis.Matrix.PosDef
-public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-public import Mathlib.Algebra.Order.Star.Real
 
 /-!
 # The Taylor remainder of the Gaussian likelihood in the covariance
@@ -24,36 +23,29 @@ derivative.
 
 ## Main results
 
-* `abs_sub_sub_mul_le_of_lipschitz_deriv`
 * `Matrix.exists_abs_gaussianLikelihood_sub_le`
 -/
 
 public section
 
-open scoped Topology Matrix.Norms.Elementwise
-
-/-- A function whose derivative is `L`-Lipschitz on a convex set has a Taylor remainder of at
-most `L (t - a)²`. -/
-lemma abs_sub_sub_mul_le_of_lipschitz_deriv {h h' : ℝ → ℝ} {s : Set ℝ} (hs : Convex ℝ s)
-    (hd : ∀ x ∈ s, HasDerivAt h (h' x) x) {L : ℝ} (hL : 0 ≤ L)
-    (hLip : ∀ x ∈ s, ∀ y ∈ s, |h' y - h' x| ≤ L * |y - x|) {a t : ℝ} (ha : a ∈ s) (ht : t ∈ s) :
-    |h t - h a - h' a * (t - a)| ≤ L * (t - a) ^ 2 := by
-  have hu : Set.uIcc a t ⊆ s := hs.ordConnected.uIcc_subset ha ht
-  have h1 := (convex_uIcc a t).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun x => h x - h' a * x) (f' := fun x => h' x - h' a) (C := L * |t - a|)
-    (fun x hx => ((hd x (hu hx)).sub (by simpa using (hasDerivAt_id x).const_mul (h' a))
-      ).hasDerivWithinAt)
-    (fun x hx => (hLip a ha x (hu hx)).trans
-      (mul_le_mul_of_nonneg_left (Set.abs_sub_left_of_mem_uIcc hx) hL))
-    Set.left_mem_uIcc Set.right_mem_uIcc
-  rw [Real.norm_eq_abs, Real.norm_eq_abs] at h1
-  rw [mul_assoc, abs_mul_abs_self, ← sq] at h1
-  convert h1 using 2
-  ring
+open scoped Topology
 
 namespace Matrix
 
 variable {d : Type*} [Fintype d] [DecidableEq d]
+
+section
+
+open scoped Matrix.Norms.L2Operator
+
+/-- The entries of `(P + c)⁻¹` are at most `1 / c` when `P` is positive semidefinite. -/
+private lemma abs_inv_add_smul_one_apply_le {P : Matrix d d ℝ} (hP : P.PosSemidef) {c : ℝ}
+    (hc : 0 < c) (i j : d) : |(P + c • 1)⁻¹ i j| ≤ c⁻¹ :=
+  (norm_apply_le_l2_opNorm _ i j).trans (hP.l2_opNorm_inv_add_smul_one_le hc)
+
+end
+
+open scoped Matrix.Norms.Elementwise
 
 omit [DecidableEq d] in
 private lemma norm_mul_le_card {X Y : Matrix d d ℝ} {x y : ℝ} (hx : ‖X‖ ≤ x) (hy : ‖Y‖ ≤ y) :
@@ -76,54 +68,10 @@ private lemma abs_trace_le_card {X : Matrix d d ℝ} {x : ℝ} (hx : ‖X‖ ≤
     (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]))
   exact (norm_apply_le_norm X).trans hx
 
-/-- The entries of `(P + c)⁻¹` are at most `1 / c` when `P` is positive semidefinite. -/
-private lemma norm_inv_add_smul_one_le {P : Matrix d d ℝ} (hP : P.PosSemidef) {c : ℝ}
-    (hc : 0 < c) : ‖(P + c • 1)⁻¹‖ ≤ c⁻¹ := by
-  refine (norm_le_iff (inv_nonneg.2 hc.le)).2 fun i j => ?_
-  set M := P + c • (1 : Matrix d d ℝ) with hM
-  have hMd : M.PosDef := PosDef.posSemidef_add hP (PosDef.one.smul hc)
-  set y : d → ℝ := M⁻¹ *ᵥ Pi.single j 1 with hy
-  have hMy : M *ᵥ y = Pi.single j 1 := by
-    rw [hy, mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hMd.isUnit), one_mulVec]
-  have h1 : c * (y ⬝ᵥ y) ≤ y j := by
-    have h2 : y ⬝ᵥ (M *ᵥ y) = y ⬝ᵥ (P *ᵥ y) + c * (y ⬝ᵥ y) := by
-      rw [hM, add_mulVec, dotProduct_add, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul]
-    rw [hMy, dotProduct_single, mul_one] at h2
-    have h3 := hP.dotProduct_mulVec_nonneg y
-    rw [star_trivial] at h3
-    linarith
-  have hsq : ∀ k, y k ^ 2 ≤ y ⬝ᵥ y := fun k => by
-    rw [sq]
-    exact Finset.single_le_sum (f := fun k => y k * y k) (fun _ _ => mul_self_nonneg _)
-      (Finset.mem_univ k)
-  have hyj : y j ≤ c⁻¹ := by
-    rw [← one_div, le_div_iff₀ hc]
-    nlinarith [mul_le_mul_of_nonneg_left (hsq j) hc.le]
-  have hij : (M⁻¹) i j = y i := by rw [hy, mulVec_single_one, col_apply]
-  rw [hij, Real.norm_eq_abs]
-  refine abs_le_of_sq_le_sq ((hsq i).trans ?_) (inv_nonneg.2 hc.le)
-  rw [sq, ← one_div, div_mul_div_comm, one_mul, le_div_iff₀ (mul_pos hc hc)]
-  have h4 := mul_le_mul_of_nonneg_left hyj hc.le
-  rw [mul_inv_cancel₀ hc.ne'] at h4
-  nlinarith [mul_le_mul_of_nonneg_left h1 hc.le]
-
 private lemma pow_card_le_det_add_smul_one {P : Matrix d d ℝ} (hP : P.PosSemidef) {c : ℝ}
     (hc : 0 ≤ c) : c ^ Fintype.card d ≤ (P + c • 1).det := by
-  have hH : (P + c • (1 : Matrix d d ℝ)).IsHermitian :=
-    hP.isHermitian.add (PosSemidef.one.smul hc).isHermitian
-  rw [hH.det_eq_prod_eigenvalues, Fintype.card, ← Finset.prod_const]
-  refine Finset.prod_le_prod₀ (fun _ _ => hc) fun i _ => ?_
-  set v : d → ℝ := ⇑(hH.eigenvectorBasis i) with hv
-  have h1 : v ⬝ᵥ v = 1 := by
-    have h := EuclideanSpace.inner_eq_star_dotProduct (hH.eigenvectorBasis i)
-      (hH.eigenvectorBasis i)
-    rwa [inner_self_eq_norm_sq_to_K, hH.eigenvectorBasis.orthonormal.1 i, star_trivial,
-      RCLike.ofReal_real_eq_id, id, one_pow, eq_comm] at h
-  have h2 := hP.dotProduct_mulVec_nonneg v
-  rw [star_trivial] at h2
-  rw [RCLike.ofReal_real_eq_id, id, hH.eigenvalues_eq i, ← hv, RCLike.re_to_real, star_trivial,
-    add_mulVec, dotProduct_add, smul_mulVec, one_mulVec, dotProduct_smul, h1, smul_eq_mul, mul_one]
-  exact le_add_of_nonneg_left h2
+  have h := (PosSemidef.one.smul hc : (c • (1 : Matrix d d ℝ)).PosSemidef).det_le_det_add hP
+  rwa [det_smul, det_one, mul_one, add_comm] at h
 
 /-- The first two derivatives of the likelihood along a line of covariances. -/
 private lemma hasDerivAt_gaussianLikelihood_line (m : ℕ) (a H Q : Matrix d d ℝ) (c : ℝ) {t : ℝ}
@@ -227,7 +175,8 @@ private lemma exists_lipschitz_gaussianLikelihood_line (m : ℕ) (Q : Matrix d d
   have hdet : ∀ t ∈ Set.Icc (0 : ℝ) 1, (M t).det ≠ 0 := fun t ht =>
     ((pow_pos hc _).trans_le (pow_card_le_det_add_smul_one (hpsd t ht) hc.le)).ne'
   have hW : ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖(M t)⁻¹‖ ≤ c⁻¹ := fun t ht =>
-    norm_inv_add_smul_one_le (hpsd t ht) hc
+    (norm_le_iff (inv_nonneg.2 hc.le)).2 fun i j =>
+      abs_inv_add_smul_one_apply_le (hpsd t ht) hc i j
   have hf : ∀ t ∈ Set.Icc (0 : ℝ) 1, |f t| ≤ B := fun t ht => by
     rw [Real.abs_exp, hB, hD]
     refine Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (add_le_add (neg_le_neg ?_) ?_) hm)
@@ -280,16 +229,21 @@ theorem exists_abs_gaussianLikelihood_sub_le (m : ℕ) (Q : Matrix d d ℝ) {c :
     exact (ha.smul (sub_nonneg.2 ht.2)).add (hK.smul ht.1)
   have hdet : ∀ t ∈ Set.Icc (0 : ℝ) 1, (a + t • H + c • 1).det ≠ 0 := fun t ht =>
     ((pow_pos hc _).trans_le (pow_card_le_det_add_smul_one (hpsd t ht) hc.le)).ne'
-  have key := abs_sub_sub_mul_le_of_lipschitz_deriv (convex_Icc (0 : ℝ) 1)
-    (fun t ht => (hasDerivAt_gaussianLikelihood_line m a H Q c (hdet t ht)).1)
-    (mul_nonneg hC0 (sq_nonneg _))
-    (hC a H hpsd) (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one)
-  have h1 : a + (1 : ℝ) • H = K := by rw [hHdef]; module
+  have hI : Set.uIcc (0 : ℝ) 1 = Set.Icc 0 1 := Set.uIcc_of_le zero_le_one
+  have h0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := Set.left_mem_Icc.2 zero_le_one
+  have key := norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (x := 1)
+    (L := C * ‖H‖ ^ 2) (fun t ht =>
+      (hasDerivAt_gaussianLikelihood_line m a H Q c (hdet t (hI ▸ ht))).1.hasDerivWithinAt)
+    (fun t ht => hC a H hpsd 0 h0 t (hI ▸ ht))
+  replace key := key.trans (show C * ‖H‖ ^ 2 / 2 * |(1 : ℝ) - 0| ^ 2 ≤ C * ‖H‖ ^ 2 by
+    rw [sub_zero, abs_one, one_pow, mul_one]
+    exact half_le_self (mul_nonneg hC0 (sq_nonneg _)))
+  have h1 : a + H = K := by rw [hHdef]; abel
   have htr : (((a + c • 1)⁻¹ * Q * (a + c • 1)⁻¹ - (a + c • 1)⁻¹) * H).trace
       = ((a + c • 1)⁻¹ * H * ((a + c • 1)⁻¹ * Q)).trace - ((a + c • 1)⁻¹ * H).trace := by
     rw [Matrix.sub_mul, trace_sub, trace_mul_comm ((a + c • 1)⁻¹ * H)]
     simp only [Matrix.mul_assoc]
   rw [htr]
-  simpa only [zero_smul, add_zero, h1, sub_zero, mul_one, one_pow, h] using key
+  simpa only [zero_smul, add_zero, one_smul, h1, sub_zero, Real.norm_eq_abs, h] using key
 
 end Matrix

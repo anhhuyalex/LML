@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.GaussianLayer
+public import LeanMachineLearning.Optimization.Renormalization.DeepLinear.LayerKernelMoments
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 
@@ -2189,44 +2190,7 @@ private lemma integral_normalizedGram_oneLayerBatchLaw {A : Type uA}
     ∫ y : A → Fin k → ℝ, NeuralNetwork.normalizedGram y a b
         ∂oneLayerBatchLaw (ι := Fin dIn) (κ := Fin k) Cw D =
       (Cw : ℝ) * NeuralNetwork.normalizedGram D a b := by
-  calc
-    ∫ y : A → Fin k → ℝ, NeuralNetwork.normalizedGram y a b
-        ∂oneLayerBatchLaw (ι := Fin dIn) (κ := Fin k) Cw D
-        = (Fintype.card (Fin k) : ℝ)⁻¹ * ∑ p : Fin k,
-            ∫ y, y a p * y b p ∂oneLayerBatchLaw (ι := Fin dIn) (κ := Fin k) Cw D := by
-          simp only [NeuralNetwork.normalizedGram_def]
-          rw [MeasureTheory.integral_const_mul]
-          congr 1
-          rw [MeasureTheory.integral_finsetSum Finset.univ
-            (f := fun (p : Fin k) (y : A → Fin k → ℝ) => y a p * y b p)
-            (fun p _ => integrable_coord_mul_oneLayerBatchLaw Cw D a b p p)]
-    _ = (Fintype.card (Fin k) : ℝ)⁻¹ * ∑ p : Fin k,
-          (if p = p then (Cw : ℝ) * NeuralNetwork.normalizedGram D a b else 0) := by
-          congr 1
-          apply Finset.sum_congr rfl
-          intro p _
-          rw [integral_mul_oneLayerBatchLaw (ι := Fin dIn) (κ := Fin k) Cw D a b p p]
-    _ = (Fintype.card (Fin k) : ℝ)⁻¹ * (Fintype.card (Fin k) : ℝ) *
-          ((Cw : ℝ) * NeuralNetwork.normalizedGram D a b) := by
-          have hsum :
-              (∑ p : Fin k, (if p = p then (Cw : ℝ) * NeuralNetwork.normalizedGram D a b else 0)) =
-                (Fintype.card (Fin k) : ℝ) * ((Cw : ℝ) * NeuralNetwork.normalizedGram D a b) := by
-            calc
-              (∑ p : Fin k, (if p = p then (Cw : ℝ) * NeuralNetwork.normalizedGram D a b else 0))
-                  = ∑ p : Fin k, (Cw : ℝ) * NeuralNetwork.normalizedGram D a b := by
-                    apply Finset.sum_congr rfl
-                    intro p _
-                    simp
-              _ = (Fintype.card (Fin k) : ℝ) * ((Cw : ℝ) * NeuralNetwork.normalizedGram D a b) := by
-                    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-          rw [hsum]
-          ring
-    _ = (Cw : ℝ) * NeuralNetwork.normalizedGram D a b := by
-          have hkR : (Fintype.card (Fin k) : ℝ) ≠ 0 := by
-            rw [Fintype.card_fin]
-            exact_mod_cast (ne_of_gt hk)
-          rw [← mul_assoc, inv_mul_cancel₀ hkR, one_mul]
-
+  exact (integral_normalizedGram_layer Cw D hk a b a b).1
 
 /-- Uncentered second moment of two batch-output coordinates.
 
