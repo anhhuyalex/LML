@@ -1373,6 +1373,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralCo
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SymmetrizedGaussianMatrix
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.TwoResolventEquivalent
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.WishartLogDet
+public import LeanMachineLearning.ForMathlib.Probability.RegressionLowerBound
 public import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
 public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
@@ -1444,6 +1445,7 @@ public import LeanMachineLearning.Optimization.Approximation
 public import LeanMachineLearning.Optimization.Approximation.BarronNorm
 public import LeanMachineLearning.Optimization.Approximation.Basic
 public import LeanMachineLearning.Optimization.Approximation.InfiniteWidth
+public import LeanMachineLearning.Optimization.Approximation.LipschitzMinimax
 public import LeanMachineLearning.Optimization.Approximation.Multivariate
 public import LeanMachineLearning.Optimization.Approximation.Sampling
 public import LeanMachineLearning.Optimization.Approximation.Univariate

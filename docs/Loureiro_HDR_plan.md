@@ -56,6 +56,7 @@ proof is within reach; otherwise the entry says why not and links what the libra
 
 ## Errata found so far
 
+- Theorem 1.2.1: zero mean and finite variance of the noise are not enough (noiseless rate `n^{-2/d}`).
 - §2.2: in the underparametrised regime `Υ = p/n`, not `n/p`.
 - (2.25): the bias has `⟨θ, (Σ+ν)⁻² θ⟩` as in (2.23), not `⟨θ, Σ (Σ+ν)⁻² θ⟩`.
 - (2.87): `v = Tr{Ω (λ + v̂ Ω)⁻¹}`, not the square.
@@ -67,7 +68,7 @@ proof is within reach; otherwise the entry says why not and links what the libra
 
 ## Not planned (research-level results quoted without proof)
 
-Theorems 1.2.1, 2.1.1, 2.4.1, 2.5.1, 2.5.2, 2.7.1, 3.2.1, 3.2.2, 3.3.1, 3.4.1, 3.4.2, 4.2.2, 4.4.1;
+Theorems 2.1.1, 2.4.1, 2.5.1, 2.5.2, 2.7.1, 3.2.1, 3.2.2, 3.3.1, 3.4.1, 3.4.2, 4.2.2, 4.4.1;
 Lemmas 3.4.1, 3.4.2, 4.1.1; Proposition 4.3.1; Conjectures 2.7.1, 3.3.1, 4.2.1.
 
 ## Second pass: fewer unformalized results (papers in `docs/literature/Loureiro_HDR`)
@@ -86,6 +87,11 @@ Lemmas 3.4.1, 3.4.2, 4.1.1; Proposition 4.3.1; Conjectures 2.7.1, 3.3.1, 4.2.1.
   `TwoResolventEquivalent.lean` (general regulariser, two resolvents) and `RidgeAnisotropic.lean` (bias and
   variance). Differences from the thesis: convergence in `L¹`, not almost sure; the bias is averaged over the
   signal (a fixed signal needs an isotropic local law); entries of the samples need not be independent.
+- **S6 (done).** Theorem 1.2.1: `ForMathlib/Probability/RegressionLowerBound.lean` (any design law, any
+  noise whose shifts have quadratic relative entropy, any bumps with disjoint supports; Assouad's lemma and the
+  tensorisation of relative entropy are Tau Ceti's) and `Optimization/Approximation/LipschitzMinimax.lean`
+  (the cube, explicit constant). Kept: Gaussian noise in the second file (the caller), deterministic
+  estimators (the thesis's class).
 - To check for reuse: `SeparableMMSE.lean` and `IMMSE.lean` differentiate free entropies in the
   signal-to-noise ratio; `LowSNR` could give their second derivative at zero.
 

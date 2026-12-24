@@ -18,10 +18,35 @@ names; the theorems about them quantify over $g$ and $W$ directly. Definition 1.
 by statements which are not formalized.
 \end{remark}
 
-\begin{remark}[Theorem 1.2.1: the minimax lower bound]\label{rem:hdr:minimax}
+\begin{theorem}[Theorem 1.2.1: the minimax lower bound]\label{thm:hdr:minimax}
+\lean{ProbabilityTheory.exists_le_lintegral_sq_sub_of_disjoint_bumps,
+      LipschitzRegression.exists_lipschitzWith_le_lintegral_sq_sub}
+\leanok
 \hdrsource{Theorem 1.2.1, after Tsybakov}
-\emph{Not formalized.} The statement is informal (the function class and the constants are not given), and it
-is quoted for motivation only.
+Let $x$ be uniform on $[0,1]^d$ and $y=f(x)+\varepsilon$ with $\varepsilon\sim\mathcal N(0,v)$, and let
+$v\le nL^2$. For every measurable estimator $\hat f$ from $n$ samples there is an $L$-Lipschitz $f$ with
+\[
+  \mathbb E\int_{[0,1]^d}(\hat f-f)^2\ge 2^{-(d+10)}\,L^2\Big(\frac{v}{nL^2}\Big)^{2/(d+2)} .
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+General step: let $\varphi_k$, $k\in K$, have disjoint supports with $b\le\int\varphi_k^2\le B$, and let shifts of
+the noise law by $a$ and $a'$ have relative entropy at most $\kappa(a-a')^2$. For $f_\omega=\sum_k\omega_k\varphi_k$,
+$\omega\in\{0,1\}^K$, an estimator determines a vertex $\hat\omega$ with
+$\int(\hat f-f_\omega)^2\ge\frac b4\,|\{k:\hat\omega_k\ne\omega_k\}|$, and neighbouring vertices give samples at
+relative entropy at most $n\kappa B$. Assouad's lemma gives the bound
+$\frac b4\cdot\frac{|K|}2\big(1-\sqrt{n\kappa B/2}\big)$ for some $\omega$. Now take $m^d$ cubes of side $1/m$,
+the bumps $L\max(1/(2m)-\|x-c_k\|_\infty,0)$ and $m=\lceil(nL^2/v)^{1/(d+2)}\rceil$.
+\end{proof}
+
+\begin{remark}[Comparison with Theorem 1.2.1]\label{rem:hdr:minimax-comparison}
+The thesis assumes only $\mathbb E\,\varepsilon=0$ and $\mathbb E\,\varepsilon^2<\infty$. That is not enough: with
+$\varepsilon=0$ one estimates a Lipschitz function at the faster rate $n^{-2/d}$. Here the noise is Gaussian and
+the class, the constant and the range of $n$ are explicit. The text after the theorem says that
+$n\gtrsim\epsilon^{-(2+d)/2}$ samples are needed for precision $\epsilon$ in squared error; the exponent of
+(1.3) indeed gives this.
 \end{remark}
 
 \begin{theorem}[Theorem 1.2.2: symmetrization]\label{thm:hdr:symmetrization}
