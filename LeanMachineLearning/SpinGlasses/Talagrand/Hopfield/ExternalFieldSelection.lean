@@ -36,6 +36,7 @@ are for the rows `S (η i)`, where `S` fixes `e_{k₀}` and multiplies the other
 @[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
+open Submodule (orthogonalScaling)
 
 namespace SpinGlasses
 
@@ -55,25 +56,29 @@ theorem measureReal_magnetizationGibbs_notNear_le_of_selection [DecidableEq κ] 
     (η : ι → κ → ℤˣ) (k₀ : κ) (hη : ∀ i, η i k₀ = 1) (hN : 0 < Fintype.card ι)
     (hS : ∀ q : κ × ℤˣ, ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) q.1 q.2,
         Real.exp (β * Fintype.card ι / 2 *
-          ‖patternScaling[q.1, s] (hopfieldMagnetization η σ)‖ ^ 2) ≤
+          ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single q.1 (1 : ℝ)) s
+              (hopfieldMagnetization η σ)‖ ^ 2) ≤
       Real.exp (1 / 4 * (Fintype.card ι * h * m)) *
         ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) k₀ 1, Real.exp (β * Fintype.card ι / 2 *
-          ‖patternScaling[k₀, s] (hopfieldMagnetization η σ)‖ ^ 2)) :
+          ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+              (hopfieldMagnetization η σ)‖ ^ 2)) :
     (hopfieldMagnetizationGibbs β (fun _ => h) fun i =>
-        patternScaling[k₀, s]
+        orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
           (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).real
-        {x | ρ₀ ≤ dist (patternScaling[k₀, s] x) (m • EuclideanSpace.single k₀ (1 : ℝ))} ≤
+        {x | ρ₀ ≤ dist (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s x)
+            (m • EuclideanSpace.single k₀ (1 : ℝ))} ≤
       (hopfieldMagnetizationGibbs β (fun _ => h) fun i =>
-        patternScaling[k₀, s]
+        orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
           (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).real
-        {x | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (patternScaling[k₀, s] x)
+        {x | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist
+            (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s x)
           ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} +
       2 * Fintype.card κ * Real.exp (-(1 / 4 * (Fintype.card ι * h * m))) := by
   set G := hopfieldMagnetizationGibbs β (fun _ => h) fun i =>
-    patternScaling[k₀, s]
+    orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
       (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ) with hG
   set Q : Finset (κ × ℤˣ) := Finset.univ.filter fun q => q ≠ (k₀, 1) with hQ
-  have hball : ∀ q ∈ Q, G.real {x | ‖patternScaling[k₀, s] x -
+  have hball : ∀ q ∈ Q, G.real {x | ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s x -
       (((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ)‖ ≤ m / 4} ≤
       Real.exp (-(1 / 4 * (Fintype.card ι * h * m))) := fun q hq =>
     measureReal_magnetizationGibbs_ball_le_exp_neg hβ hh (hρ₀.trans_le hρm) hs0 hs1 η k₀ hη hN
@@ -81,7 +86,8 @@ theorem measureReal_magnetizationGibbs_notNear_le_of_selection [DecidableEq κ] 
   refine (measureReal_mono (fun x hx => ?_) (measure_ne_top _ _)).trans
     ((measureReal_union_le _ (⋃ q ∈ Q, _)).trans (add_le_add le_rfl
       ((measureReal_biUnion_finset_le _ _).trans ((Finset.sum_le_sum hball).trans ?_))))
-  · by_cases hU : ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (patternScaling[k₀, s] x)
+  · by_cases hU : ∀ q : κ × ℤˣ, ρ₀ / 4 < dist
+        (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s x)
         ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))
     · exact Or.inl hU
     · right
@@ -90,7 +96,7 @@ theorem measureReal_magnetizationGibbs_notNear_le_of_selection [DecidableEq κ] 
       have hqne : q ≠ (k₀, 1) := by
         rintro rfl
         simp only [Units.val_one, Int.cast_one, one_mul] at hq
-        linarith [show ρ₀ ≤ dist (patternScaling[k₀, s] x)
+        linarith [show ρ₀ ≤ dist (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s x)
           (m • EuclideanSpace.single k₀ (1 : ℝ)) from hx]
       simp only [Set.mem_iUnion]
       refine ⟨q, Finset.mem_filter.2 ⟨Finset.mem_univ _, hqne⟩, ?_⟩
@@ -131,15 +137,18 @@ theorem sum_coordinateSet_le_of_abs_pressure_sub_lt [DecidableEq κ] (β s h m u
     (hp : ∀ q : κ × ℤˣ, |hopfieldRestrictedPressure β s (3 * m / 4) η q.1 q.2 - a| < u) :
     ∀ q : κ × ℤˣ, ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) q.1 q.2,
         Real.exp (β * Fintype.card ι / 2 *
-          ‖patternScaling[q.1, s] (hopfieldMagnetization η σ)‖ ^ 2) ≤
+          ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single q.1 (1 : ℝ)) s
+              (hopfieldMagnetization η σ)‖ ^ 2) ≤
       Real.exp (1 / 4 * (Fintype.card ι * h * m)) *
         ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) k₀ 1, Real.exp (β * Fintype.card ι / 2 *
-          ‖patternScaling[k₀, s] (hopfieldMagnetization η σ)‖ ^ 2) := by
+          ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+              (hopfieldMagnetization η σ)‖ ^ 2) := by
   intro q
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hpos : 0 < ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) k₀ 1,
       Real.exp (β * Fintype.card ι / 2 *
-        ‖patternScaling[k₀, s] (hopfieldMagnetization η σ)‖ ^ 2) :=
+        ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+            (hopfieldMagnetization η σ)‖ ^ 2) :=
     Finset.sum_pos (fun _ _ => Real.exp_pos _)
       (hopfieldCoordinateSet_nonempty η hN k₀ 1 (by linarith))
   refine (Real.le_exp_mul_of_abs_inv_mul_log_sub_le hNr hpos (hp q).le (hp (k₀, 1)).le).trans
@@ -156,23 +165,23 @@ theorem exists_const_measureReal_not_selection_le {β : ℝ} (hβ : 0 < β) {h m
     ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
       (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       Fintype.card κ ≤ Fintype.card ι → 0 < Fintype.card ι → ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       P.real {ω | ¬ ∀ q : κ × ℤˣ,
         ∑ σ ∈ hopfieldCoordinateSet (fun i k => ζ (i, k) ω) (3 * m / 4) q.1 q.2,
-          Real.exp (β * Fintype.card ι / 2 * ‖patternScaling[q.1, s]
+          Real.exp (β * Fintype.card ι / 2 *
+            ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single q.1 (1 : ℝ)) s
             (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)‖ ^ 2) ≤
         Real.exp (1 / 4 * (Fintype.card ι * h * m)) *
           ∑ σ ∈ hopfieldCoordinateSet (fun i k => ζ (i, k) ω) (3 * m / 4) k₀ 1,
-            Real.exp (β * Fintype.card ι / 2 * ‖patternScaling[k₀, s]
+            Real.exp (β * Fintype.card ι / 2 *
+              ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
               (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)‖ ^ 2)} ≤
         2 * Fintype.card ι * K *
           Real.exp (-(Fintype.card ι * (min 1 (h * m / 8)) ^ 2 / K)) := by
   obtain ⟨K, hK, H⟩ := exists_const_measureReal_abs_hopfieldRestrictedPressure_sub_ge_le hβ
-  refine ⟨K, hK, fun {Ω _ P _ ι κ _ _ _} k₀ {ζ} hpiv hind hlaw hload hι {s} hs0 hs1 => ?_⟩
-  obtain ⟨a, ha⟩ := H k₀ hpiv hind hlaw hload hι hs0 hs1 (3 * m / 4)
+  refine ⟨K, hK, fun {Ω _ P _ ι κ _ _ _} k₀ {ζ} hζ hload hι {s} hs0 hs1 => ?_⟩
+  obtain ⟨a, ha⟩ := H k₀ hζ hload hι hs0 hs1 (3 * m / 4)
   set u : ℝ := min 1 (h * m / 8) with hu
   have hu0 : 0 ≤ u := le_min zero_le_one (by positivity)
   have hu1 : u ≤ 1 := min_le_left _ _
@@ -181,11 +190,13 @@ theorem exists_const_measureReal_not_selection_le {β : ℝ} (hβ : 0 < β) {h m
     |hopfieldRestrictedPressure β s (3 * m / 4) (fun i j => ζ (i, j) ω) q.1 q.2 - a|} with hD
   have hsub : {ω | ¬ ∀ q : κ × ℤˣ,
         ∑ σ ∈ hopfieldCoordinateSet (fun i k => ζ (i, k) ω) (3 * m / 4) q.1 q.2,
-          Real.exp (β * Fintype.card ι / 2 * ‖patternScaling[q.1, s]
+          Real.exp (β * Fintype.card ι / 2 *
+            ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single q.1 (1 : ℝ)) s
             (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)‖ ^ 2) ≤
         Real.exp (1 / 4 * (Fintype.card ι * h * m)) *
           ∑ σ ∈ hopfieldCoordinateSet (fun i k => ζ (i, k) ω) (3 * m / 4) k₀ 1,
-            Real.exp (β * Fintype.card ι / 2 * ‖patternScaling[k₀, s]
+            Real.exp (β * Fintype.card ι / 2 *
+              ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
               (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ)‖ ^ 2)} ⊆
       ⋃ q, D q := by
     intro ω hω
@@ -220,13 +231,13 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_notNear_le :
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
-      ∫ ω, (hopfieldMagnetizationGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          {x | ρ₀ ≤ dist (patternScaling[k₀, s] x) (m • EuclideanSpace.single k₀ (1 : ℝ))} ∂P ≤
+      ∫ ω, (hopfieldMagnetizationGibbs β (fun _ => h) mappedPatternRows[
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]).real
+          {x | ρ₀ ≤ dist (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s x)
+              (m • EuclideanSpace.single k₀ (1 : ℝ))} ∂P ≤
         K * Real.exp (-(Fintype.card ι / K)) := by
   obtain ⟨L₀, hL₀1, hL₀⟩ := exists_const_integral_measureReal_magnetizationGibbs_away_le.{u, v, w}
   refine ⟨16 * L₀, by linarith, ?_⟩
@@ -243,20 +254,21 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_notNear_le :
     (Real.exists_add_mul_mul_exp_neg_le (by positivity : 0 < u ^ 2 / K₂) le_rfl
       (by positivity : 0 ≤ 2 * K₂))
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload s hs0 hs1
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hN hload s hs0 hs1
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hload' : (Fintype.card κ : ℝ) ≤ Fintype.card ι * (ρ₀ / 4) ^ 2 * m ^ 2 / L₀ :=
     hload.trans_eq (by field_simp; ring)
   have hMN : Fintype.card κ ≤ Fintype.card ι := by
     exact_mod_cast le_of_le_mul_div hNr.le (by linarith) (pow_le_one₀ hρ₀.le (hρm.trans hm1))
       (sq_nonneg m) (pow_le_one₀ hm.le hm1) hload
-  have hfar := hK₁ k₀ hpiv hind hlaw hβ hh.le hroot hN hload' hs0 hs1
-  have hsel := hK₂ k₀ hpiv hind hlaw hMN hN hs0 hs1
-  have hint_far := integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
+  have hfar := hK₁ k₀ hζ hβ hh.le hroot hN hload' hs0 hs1
+  have hsel := hK₂ k₀ hζ hMN hN hs0 hs1
+  have hint_far := integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
     (fun a : ι × κ → ℤˣ => (hopfieldMagnetizationGibbs β (fun _ => h) fun i =>
-        patternScaling[k₀, s]
+        orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
           (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).real
-          {x | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist (patternScaling[k₀, s] x)
+          {x | ∀ q : κ × ℤˣ, ρ₀ / 4 < dist
+            (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s x)
             ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))})
   have hMNr : 2 * (Fintype.card κ : ℝ) ≤ 2 * Fintype.card ι := by
     linarith [(Nat.cast_le (α := ℝ)).2 hMN]
@@ -265,7 +277,7 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_notNear_le :
       ?_).trans (hK (Fintype.card ι) (Nat.cast_nonneg _)))
   · exact integral_le_integral_add_mul_measureReal hint_far (fun ω => measureReal_nonneg)
       (fun ω hω => measureReal_magnetizationGibbs_notNear_le_of_selection hβ0.le hh.le hρ₀ hρm
-        hs0 hs1 (fun i k => ζ (i, k) ω) k₀ (fun i => hpiv i ω) hN (not_not.1 hω))
+        hs0 hs1 (fun i k => ζ (i, k) ω) k₀ (hζ.apply_pivot · ω) hN (not_not.1 hω))
       (fun ω _ => measureReal_le_one) (fun ω _ => add_nonneg measureReal_nonneg (by positivity))
   · ring_nf
 
@@ -276,9 +288,7 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
           -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
@@ -290,11 +300,11 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
   refine ⟨L, hL1, fun {m ρ₀} hm hρ₀ hρm {β h} hβ hh hroot => ?_⟩
   obtain ⟨K, hK0, hK⟩ := hL hm hρ₀ hρm hβ hh hroot
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hN hload
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ |
       ρ₀ ≤ dist z (m • EuclideanSpace.single k₀ (1 : ℝ))} :=
     (isClosed_le continuous_const (continuous_id.dist continuous_const)).measurableSet
-  have h1 := hK k₀ hpiv hind hlaw hN hload zero_le_one le_rfl
+  have h1 := hK k₀ hζ hN hload zero_le_one le_rfl
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   refine le_of_eq_of_le ?_ h1
   congr 1
@@ -310,9 +320,7 @@ theorem exists_const_integral_measureReal_spin_notNear_quarter_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / L →
       ∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
           -hopfieldHamiltonian β (fun _ => h) (fun i k => ζ (i, k) ω) σ).real
@@ -323,8 +331,8 @@ theorem exists_const_integral_measureReal_spin_notNear_quarter_le :
   refine ⟨16 * L, by linarith, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK0, hK⟩ := hL hm (by linarith : 0 < m / 4) (by linarith) hβ hh hroot
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload
-  refine hK k₀ hpiv hind hlaw hN (hload.trans (le_of_eq ?_))
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ hN hload
+  refine hK k₀ hζ hN (hload.trans (le_of_eq ?_))
   have : (0 : ℝ) < L := by linarith
   field_simp
   ring

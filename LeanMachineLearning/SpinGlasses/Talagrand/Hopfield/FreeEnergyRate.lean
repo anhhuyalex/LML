@@ -45,6 +45,7 @@ time, with a coupling on the new pattern (Propositions 10.8.4, 10.8.5 and 10.8.7
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
+open Submodule (orthogonalScaling)
 
 namespace SpinGlasses
 
@@ -57,7 +58,8 @@ variable {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω] {P : Mea
 with the slope `(β N / 2) ∑_{k ≠ k₀} m_k²`. -/
 theorem scaledHopfield_energy_eq (k₀ : κ) (η : ι → κ → ℤˣ) (β h s : ℝ) (σ : ι → ℤˣ) :
     β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-        patternScaling[k₀, s] (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))‖ ^ 2 +
+        orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+            (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))‖ ^ 2 +
         ∑ i, h * ((σ i : ℤ) : ℝ) =
       β * Fintype.card ι / 2 * hopfieldMagnetization η σ k₀ ^ 2 + ∑ i, h * ((σ i : ℤ) : ℝ) +
         s ^ 2 * (β * Fintype.card ι / 2 * ∑ k ∈ Finset.univ.filter (· ≠ k₀),
@@ -76,11 +78,13 @@ theorem hasDerivAt_log_sum_exp_scaledHopfield [DecidableEq ι] (k₀ : κ) (η :
     (hN : 0 < Fintype.card ι) (β h s : ℝ) :
     HasDerivAt (fun s => (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ : ι → ℤˣ, Real.exp
         (β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-          patternScaling[k₀, s] (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))‖ ^ 2 +
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+              (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))‖ ^ 2 +
           ∑ i, h * ((σ i : ℤ) : ℝ))))
       (β * s * ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀), hopfieldMagnetization η σ k ^ 2
         ∂hopfieldRowGibbs[ι, β, fun _ : ι => h, fun i =>
-          patternScaling[k₀, s] (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))]) s := by
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+              (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))]) s := by
   have hNr : (Fintype.card ι : ℝ) ≠ 0 := (Nat.cast_pos.2 hN).ne'
   simp only [scaledHopfield_energy_eq, integral_count_tilted_smul]
   refine (((hasDerivAt_log_sum_exp_add_mul (α := ι → ℤˣ) _ _ (s ^ 2)).comp s
@@ -100,7 +104,9 @@ theorem hasDerivAt_scaledHopfield_freeEnergy [DecidableEq ι] (k₀ : κ) {ζ : 
     (hN : 0 < Fintype.card ι) (β h s : ℝ) :
     HasDerivAt (fun s => (Fintype.card ι : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp
         (β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-          scaledPatternRows[k₀, s; ζ, ω] i‖ ^ 2 + ∑ i, h * ((σ i : ℤ) : ℝ))) ∂P)
+          mappedPatternRows[
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω] i‖ ^ 2 +
+            ∑ i, h * ((σ i : ℤ) : ℝ))) ∂P)
       (β * s * ∫ ω, ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
           hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k ^ 2
         ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P) s := by
@@ -108,12 +114,14 @@ theorem hasDerivAt_scaledHopfield_freeEnergy [DecidableEq ι] (k₀ : κ) {ζ : 
   exact hasDerivAt_integral_comp_of_finite (aemeasurable_pivot_array k₀ hpiv hm)
     (F := fun s (a : ι × κ → ℤˣ) => (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ : ι → ℤˣ, Real.exp
       (β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-        patternScaling[k₀, s] (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ))‖ ^ 2 +
+        orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+            (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ))‖ ^ 2 +
         ∑ i, h * ((σ i : ℤ) : ℝ))))
     (F' := fun a => β * s * ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
         hopfieldMagnetization (fun i k => a (i, k)) σ k ^ 2
       ∂hopfieldRowGibbs[ι, β, fun _ : ι => h, fun i =>
-        patternScaling[k₀, s] (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ))])
+        orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+            (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ))])
     (ae_of_all _ fun ω => hasDerivAt_log_sum_exp_scaledHopfield k₀ _ hN β h s)
 
 /-- For `s = 0` only the pattern `k₀ = 1` remains, and the energy is the one of the Curie--Weiss
@@ -121,7 +129,8 @@ model. -/
 theorem scaledHopfield_energy_zero_eq (k₀ : κ) (η : ι → κ → ℤˣ) (hη : ∀ i, η i k₀ = 1)
     (hN : 0 < Fintype.card ι) (β h : ℝ) (σ : ι → ℤˣ) :
     β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-        patternScaling[k₀, (0 : ℝ)] (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))‖ ^ 2 +
+        orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) (0 : ℝ)
+            (WithLp.toLp 2 fun k => ((η i k : ℤ) : ℝ))‖ ^ 2 +
         ∑ i, h * ((σ i : ℤ) : ℝ) =
       β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ) := by
   have hNr : (Fintype.card ι : ℝ) ≠ 0 := (Nat.cast_pos.2 hN).ne'
@@ -154,7 +163,9 @@ private theorem abs_scaledHopfield_freeEnergy_zero_sub_le [DecidableEq ι] (k₀
     (hf : f = F) :
     |(Fintype.card ι : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp
       (β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-        scaledPatternRows[k₀, (0 : ℝ); ζ, ω] i‖ ^ 2 + ∑ i, h * ((σ i : ℤ) : ℝ))) ∂P - f| ≤
+        mappedPatternRows[
+            orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) (0 : ℝ); ζ, ω] i‖ ^ 2 +
+            ∑ i, h * ((σ i : ℤ) : ℝ))) ∂P - f| ≤
       |K₀| / Fintype.card ι := by
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have h1 (ω : Ω) (σ : ι → ℤˣ) := scaledHopfield_energy_zero_eq k₀ (fun i k => ζ (i, k) ω)
@@ -200,15 +211,15 @@ theorem exists_const_abs_scaledHopfield_freeEnergy_sub_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {b μ q r : ℝ}, b = β * s ^ 2 →
       IsHopfieldRSSolution (Fintype.card κ / Fintype.card ι) β b h m μ q r →
       |(Fintype.card ι : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp
         (β * Fintype.card ι / 2 * ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
-          scaledPatternRows[k₀, s; ζ, ω] i‖ ^ 2 + ∑ i, h * ((σ i : ℤ) : ℝ))) ∂P -
+          mappedPatternRows[
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω] i‖ ^ 2 +
+            ∑ i, h * ((σ i : ℤ) : ℝ))) ∂P -
         hopfieldRSFreeEnergy (Fintype.card κ / Fintype.card ι) β b h μ q r| ≤
         K / Fintype.card ι := by
   obtain ⟨L, hL, H⟩ := exists_const_abs_scaled_overlap_sub_replicaSymmetric_le.{u, v, w}
@@ -220,7 +231,7 @@ theorem exists_const_abs_scaledHopfield_freeEnergy_sub_le :
   obtain ⟨-, -, hC⟩ := H₃ β h m hβ hh.le hm hroot
   obtain ⟨K₀, hK₀⟩ := abs_log_sum_exp_sq_add_sub_le.{u} hβ0 hh.le hm hroot
   refine ⟨β * K + |K₀|, by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ _ k₀ ζ hpiv hind hlaw hN hload s hs0 hs1 b μ q r hb hS
+  intro Ω ι κ _ P _ _ _ _ _ k₀ ζ hζ hN hload s hs0 hs1 b μ q r hb hS
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have hloadL := hopfield_load_mono (by linarith) (by linarith : L ≤ L + Λ) hβ0 hNr.le hload
   set α : ℝ := Fintype.card κ / Fintype.card ι with hαdef
@@ -247,13 +258,12 @@ theorem exists_const_abs_scaledHopfield_freeEnergy_sub_le :
     (fun _ _ => hm) (fun t ht => hC α hα hreg _ (hbmem ht)) hx ht continuousWithinAt_const
     continuousWithinAt_const (hasDerivWithinAt_const t _ h)
     ((hasDerivAt_pow 2 t).const_mul β).hasDerivWithinAt
-  have hp (t : ℝ) := hasDerivAt_scaledHopfield_freeEnergy k₀ hpiv
-    (fun q => (hlaw q).aemeasurable) hN β h t
+  have hp (t : ℝ) := hasDerivAt_scaledHopfield_freeEnergy k₀ hζ.apply_pivot hζ.aemeasurable hN β h t
   have key := norm_image_sub_le_of_norm_deriv_le_segment' (C := β * (K / Fintype.card ι))
     (fun t ht => (hp t).hasDerivWithinAt.fun_sub (hf t ht)) (fun t ht => by
-      obtain ⟨-, -, h1, -⟩ := H k₀ hpiv hind hlaw hN hloadL ht.1 ht.2.le rfl (hx t ⟨ht.1, ht.2.le⟩)
+      obtain ⟨-, -, h1, -⟩ := H k₀ hζ hN hloadL ht.1 ht.2.le rfl (hx t ⟨ht.1, ht.2.le⟩)
       exact norm_mul_sub_le_of_abs_sub_le hβ0.le ht.1 ht.2.le h1) s ⟨hs0, hs1⟩
-  have h0 := abs_scaledHopfield_freeEnergy_zero_sub_le (P := P) k₀ hpiv hN
+  have h0 := abs_scaledHopfield_freeEnergy_zero_sub_le (P := P) k₀ hζ.apply_pivot hN
     (hK₀ ι hN) (f := hopfieldRSFreeEnergy α β (β * 0 ^ 2) h (x 0).1 (x 0).2.1 (x 0).2.2) (by
       have h1 := hx 0 ⟨le_rfl, zero_le_one⟩
       rw [show β * 0 ^ 2 = (0 : ℝ) by ring] at h1 ⊢
@@ -272,9 +282,7 @@ theorem exists_const_abs_hopfield_freeEnergy_sub_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ {μ q r : ℝ}, IsHopfieldRSSolution (Fintype.card κ / Fintype.card ι) β β h m μ q r →
       |(Fintype.card ι : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ : ι → ℤˣ, Real.exp
@@ -285,8 +293,8 @@ theorem exists_const_abs_hopfield_freeEnergy_sub_le :
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ _ k₀ ζ hpiv hind hlaw hN hload μ q r hS
-  have h1 := H k₀ hpiv hind hlaw hN hload zero_le_one le_rfl (b := β) (by ring) hS
+  intro Ω ι κ _ P _ _ _ _ _ k₀ ζ hζ hN hload μ q r hS
+  have h1 := H k₀ hζ hN hload zero_le_one le_rfl (b := β) (by ring) hS
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   simpa only [neg_hopfieldHamiltonian_eq_magnetization _ _ _ _ hN] using h1
 

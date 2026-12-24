@@ -36,6 +36,7 @@ has the same law for every column `k` and sign `τ`, so that one pivot computati
 @[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
+open Submodule (orthogonalScaling)
 
 namespace SpinGlasses
 
@@ -50,14 +51,15 @@ noncomputable def hopfieldRestrictedPressure [DecidableEq κ] (β s t : ℝ) (η
     (τ : ℤˣ) : ℝ :=
   (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ ∈ hopfieldCoordinateSet η t k τ,
     Real.exp (β * Fintype.card ι / 2 *
-      ‖patternScaling[k, s] (hopfieldMagnetization η σ)‖ ^ 2))
+      ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k (1 : ℝ)) s (hopfieldMagnetization η σ)‖ ^ 2))
 
 /-- The defining formula of `hopfieldRestrictedPressure`, for rewriting. -/
 theorem hopfieldRestrictedPressure_def [DecidableEq κ] (β s t : ℝ) (η : ι → κ → ℤˣ) (k : κ)
     (τ : ℤˣ) :
     hopfieldRestrictedPressure β s t η k τ = (Fintype.card ι : ℝ)⁻¹ *
       Real.log (∑ σ ∈ hopfieldCoordinateSet η t k τ, Real.exp (β * Fintype.card ι / 2 *
-        ‖patternScaling[k, s] (hopfieldMagnetization η σ)‖ ^ 2)) := rfl
+        ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k (1 : ℝ)) s
+          (hopfieldMagnetization η σ)‖ ^ 2)) := rfl
 
 /-! ### Symmetries of the restricted pressure -/
 
@@ -176,9 +178,7 @@ omit [Fintype ι] [Fintype κ] [IsProbabilityMeasure P] in
 independent uniform signs elsewhere, and let `E` be a set of arrays invariant under multiplying
 rows by signs. Permuting and sign-changing the columns of `ζ` does not change `ℙ(ζ ∈ E)`. -/
 theorem measureReal_pivot_mem_eq_of_columnEquiv [Finite ι] [Finite κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (e : κ ≃ κ) (s : κ → ℤˣ) (E : Set (ι × κ → ℤˣ))
     (hE : ∀ (a : ι × κ → ℤˣ) (r : ι → ℤˣ), (fun p => r p.1 * a p) ∈ E ↔ a ∈ E) :
     P.real {ω | (fun p => ζ p ω) ∈ E} =
@@ -186,8 +186,8 @@ theorem measureReal_pivot_mem_eq_of_columnEquiv [Finite ι] [Finite κ] (k₀ : 
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
   set P₀ : Measure (ι × κ → ℤˣ) := Measure.pi fun _ => uniformOn (Set.univ : Set ℤˣ) with hP₀
-  have h1 := measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw E
-  have h2 := measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw (arrayColumnEquiv e s ⁻¹' E)
+  have h1 := measureReal_array_mem_eq_of_pivot k₀ hζ E
+  have h2 := measureReal_array_mem_eq_of_pivot k₀ hζ (arrayColumnEquiv e s ⁻¹' E)
   have hflip : {a : ι × κ → ℤˣ | (fun p => a (p.1, k₀) * a p) ∈ E} = E :=
     Set.ext fun a => hE a fun i => a (i, k₀)
   have hflip' : {a : ι × κ → ℤˣ | (fun p => a (p.1, k₀) * a p) ∈ arrayColumnEquiv e s ⁻¹' E} =
@@ -211,17 +211,15 @@ the law of `ζ`:
 `ℙ(T ζ ∈ E) = ℙ(ζ ∈ E)` for every set `E`. Column maps fixing the pivot column and row
 permutations are such bijections. -/
 theorem measureReal_pivot_mem_eq_of_equiv [Finite ι] [Finite κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (T : (ι × κ → ℤˣ) ≃ (ι × κ → ℤˣ))
     (hcomm : ∀ a, T (fun p => a (p.1, k₀) * a p) = fun p => T a (p.1, k₀) * T a p)
     (E : Set (ι × κ → ℤˣ)) :
     P.real {ω | T (fun p => ζ p ω) ∈ E} = P.real {ω | (fun p => ζ p ω) ∈ E} := by
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
-  have h1 := measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw (T ⁻¹' E)
-  have h2 := measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw E
+  have h1 := measureReal_array_mem_eq_of_pivot k₀ hζ (T ⁻¹' E)
+  have h2 := measureReal_array_mem_eq_of_pivot k₀ hζ E
   have hc : {a : ι × κ → ℤˣ | (fun p => a (p.1, k₀) * a p) ∈ T ⁻¹' E} =
       T ⁻¹' {a | (fun p => a (p.1, k₀) * a p) ∈ E} := by
     ext a
@@ -237,20 +235,18 @@ omit [Fintype ι] [Fintype κ] in
 `measureReal_pivot_mem_eq_of_equiv`, `E Φ(T ζ) = E Φ(ζ)` for every function
 `Φ` of the array. -/
 theorem integral_comp_equiv_eq_of_pivot [Finite ι] [Finite κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (T : (ι × κ → ℤˣ) ≃ (ι × κ → ℤˣ))
     (hcomm : ∀ a, T (fun p => a (p.1, k₀) * a p) = fun p => T a (p.1, k₀) * T a p)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (Φ : (ι × κ → ℤˣ) → E) :
     ∫ ω, Φ (T (fun p => ζ p ω)) ∂P = ∫ ω, Φ (fun p => ζ p ω) ∂P := by
-  have hA := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  have hA := aemeasurable_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
   have hcA : AEMeasurable (fun ω => T (fun p => ζ p ω)) P :=
     Measurable.of_discrete.comp_aemeasurable hA
   have hmap : P.map (fun ω => T (fun p => ζ p ω)) = P.map fun ω p => ζ p ω := by
     ext S hS
     rw [Measure.map_apply_of_aemeasurable hcA hS, Measure.map_apply_of_aemeasurable hA hS]
-    have h := measureReal_pivot_mem_eq_of_equiv k₀ hpiv hind hlaw T hcomm S
+    have h := measureReal_pivot_mem_eq_of_equiv k₀ hζ T hcomm S
     exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1 h
   rw [← integral_map hcA AEStronglyMeasurable.of_discrete,
     ← integral_map hA AEStronglyMeasurable.of_discrete, hmap]
@@ -272,15 +268,13 @@ column `k₀` equal to `1` and independent uniform signs elsewhere. If the colum
 column (`e k₀ = k₀`, `s k₀ = 1`), then `arrayColumnEquiv e s ζ` has the law of `ζ`:
 `ℙ(arrayColumnEquiv e s ζ ∈ E) = ℙ(ζ ∈ E)` for every set `E`, with no invariance of `E` needed. -/
 theorem measureReal_pivot_mem_eq_of_columnEquiv_of_fix [Finite ι] [Finite κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (e : κ ≃ κ) (s : κ → ℤˣ) (he : e k₀ = k₀) (hs : s k₀ = 1) (E : Set (ι × κ → ℤˣ)) :
     P.real {ω | arrayColumnEquiv e s (fun p => ζ p ω) ∈ E} =
       P.real {ω | (fun p => ζ p ω) ∈ E} := by
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
-  exact measureReal_pivot_mem_eq_of_equiv k₀ hpiv hind hlaw (arrayColumnEquiv e s)
+  exact measureReal_pivot_mem_eq_of_equiv k₀ hζ (arrayColumnEquiv e s)
     (arrayColumnEquiv_pivotFlip k₀ e s he hs) E
 
 omit [Fintype ι] [Fintype κ] in
@@ -288,15 +282,13 @@ omit [Fintype ι] [Fintype κ] in
 `measureReal_pivot_mem_eq_of_columnEquiv_of_fix` (a column map fixing the pivot column),
 `E Φ(arrayColumnEquiv e s ζ) = E Φ(ζ)` for every function `Φ` of the array. -/
 theorem integral_comp_arrayColumnEquiv_eq_of_pivot [Finite ι] [Finite κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (e : κ ≃ κ) (s : κ → ℤˣ) (he : e k₀ = k₀) (hs : s k₀ = 1) {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (Φ : (ι × κ → ℤˣ) → E) :
     ∫ ω, Φ (arrayColumnEquiv e s (fun p => ζ p ω)) ∂P = ∫ ω, Φ (fun p => ζ p ω) ∂P := by
   have := Fintype.ofFinite ι
   have := Fintype.ofFinite κ
-  exact integral_comp_equiv_eq_of_pivot k₀ hpiv hind hlaw (arrayColumnEquiv e s)
+  exact integral_comp_equiv_eq_of_pivot k₀ hζ (arrayColumnEquiv e s)
     (arrayColumnEquiv_pivotFlip k₀ e s he hs) Φ
 
 omit [Fintype ι] [Fintype κ] in
@@ -304,9 +296,7 @@ omit [Fintype ι] [Fintype κ] in
 rows, `E Φ(ζ (π ·, ·)) = E Φ(ζ)` for every function `Φ` of the array: the pivot column is constant
 and the other entries are independent and identically distributed. -/
 theorem integral_comp_rowPerm_eq_of_pivot [Finite ι] [Finite κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (π : Equiv.Perm ι) {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (Φ : (ι × κ → ℤˣ) → E) :
     ∫ ω, Φ (fun p => ζ (π p.1, p.2) ω) ∂P = ∫ ω, Φ (fun p => ζ p ω) ∂P := by
@@ -315,7 +305,7 @@ theorem integral_comp_rowPerm_eq_of_pivot [Finite ι] [Finite κ] (k₀ : κ)
   let T : (ι × κ → ℤˣ) ≃ (ι × κ → ℤˣ) :=
     (Equiv.prodCongr π (Equiv.refl κ)).symm.arrowCongr (Equiv.refl ℤˣ)
   have hT : ∀ a p, T a p = a (π p.1, p.2) := fun a p => rfl
-  exact integral_comp_equiv_eq_of_pivot k₀ hpiv hind hlaw T
+  exact integral_comp_equiv_eq_of_pivot k₀ hζ T
     (fun a => funext fun p => by simp only [hT]) Φ
 
 omit [IsProbabilityMeasure P] in
@@ -324,13 +314,11 @@ the pattern matrix with the pivot column `k₀` equal to `1` and independent uni
 For every `(k, τ)` and every set `F` of reals,
 `ℙ(S(k, τ) ∈ F) = ℙ(S(k₀, 1) ∈ F)`. -/
 theorem measureReal_hopfieldRestrictedPressure_mem_eq [DecidableEq κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (β s t : ℝ) (k : κ) (τ : ℤˣ) (F : Set ℝ) :
     P.real {ω | hopfieldRestrictedPressure β s t (fun i j => ζ (i, j) ω) k τ ∈ F} =
       P.real {ω | hopfieldRestrictedPressure β s t (fun i j => ζ (i, j) ω) k₀ 1 ∈ F} := by
-  have h := measureReal_pivot_mem_eq_of_columnEquiv k₀ hpiv hind hlaw (Equiv.swap k₀ k)
+  have h := measureReal_pivot_mem_eq_of_columnEquiv k₀ hζ (Equiv.swap k₀ k)
     (fun j => if j = k₀ then τ else 1)
     {a | hopfieldRestrictedPressure β s t (fun i j => a (i, j)) k₀ 1 ∈ F} (fun a r => by
       simp only [Set.mem_ofPred_eq]
@@ -379,27 +367,25 @@ constant `K`, depending on `β` only, such that for all `s ∈ [0, 1]` and `t` t
 theorem exists_const_measureReal_abs_hopfieldRestrictedPressure_sub_ge_le {β : ℝ} (hβ : 0 < β) :
     ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
-      (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       Fintype.card κ ≤ Fintype.card ι → 0 < Fintype.card ι → ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       ∀ t : ℝ,
       ∃ m : ℝ, ∀ (k : κ) (τ : ℤˣ) (u : ℝ), 0 ≤ u → u ≤ 1 →
         P.real {ω | u ≤ |hopfieldRestrictedPressure β s t (fun i j => ζ (i, j) ω) k τ - m|} ≤
           K * Real.exp (-(Fintype.card ι * u ^ 2 / K)) := by
   obtain ⟨K, hK, H⟩ := exists_const_measureReal_abs_pressure_sub_ge_le_of_load hβ le_rfl
-  refine ⟨K, hK, fun {Ω _ P _ ι κ _ _ _} k₀ {ζ} hpiv hind hlaw hload hι {s} hs0 hs1 t => ?_⟩
-  obtain ⟨m, hm⟩ := H k₀ hpiv hind hlaw (by simpa using (Nat.cast_le (α := ℝ)).2 hload) hι
+  refine ⟨K, hK, fun {Ω _ P _ ι κ _ _ _} k₀ {ζ} hζ hload hι {s} hs0 hs1 t => ?_⟩
+  obtain ⟨m, hm⟩ := H k₀ hζ (by simpa using (Nat.cast_le (α := ℝ)).2 hload) hι
     (Submodule.norm_orthogonalScaling_le (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ))
       (abs_le.2 ⟨by linarith, hs1⟩)) (hopfieldCoordinateSet (fun _ _ => 1) t k₀ 1)
   refine ⟨m, fun k τ u hu hu1 => ?_⟩
-  have h1 := measureReal_hopfieldRestrictedPressure_mem_eq k₀ hpiv hind hlaw β s t k τ
+  have h1 := measureReal_hopfieldRestrictedPressure_mem_eq k₀ hζ β s t k τ
     {x | u ≤ |x - m|}
   refine h1.trans_le ((le_of_eq ?_).trans (hm u hu hu1))
   congr 1
   ext ω
   simp only [Set.mem_ofPred_eq]
-  rw [hopfieldRestrictedPressure_def, hopfieldCoordinateSet_pivot _ k₀ (fun i => hpiv i ω) t]
+  rw [hopfieldRestrictedPressure_def, hopfieldCoordinateSet_pivot _ k₀ (hζ.apply_pivot · ω) t]
   simp only [hopfieldMagnetization_def]
 
 end Pivot

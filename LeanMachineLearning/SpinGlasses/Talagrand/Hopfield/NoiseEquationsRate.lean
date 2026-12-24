@@ -42,6 +42,7 @@ The variances of the two noise overlaps are at most `K / (s⁴ N)`, and the four
 public section
 
 open MeasureTheory ProbabilityTheory Function
+open Submodule (orthogonalScaling)
 
 namespace SpinGlasses
 
@@ -60,9 +61,7 @@ variance of `R_{1,2}` and for `b²` times the variances of the two noise overlap
 `R_{1,2}` satisfy `ρ = M / N + b (ρ - q r)` and `r = (M / N) q + b (r + q ρ - 2 q r)` up to
 `K / N`. The case `s = 1` is the Hopfield model. -/
 theorem abs_noise_overlap_sub_le [DecidableEq κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (β h s : ℝ) (hN : 0 < Fintype.card ι) (hMN : Fintype.card κ ≤ Fintype.card ι)
     {b D q ρ r : ℝ} (hb : b = β * s ^ 2)
     (hq : ∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
@@ -96,24 +95,27 @@ theorem abs_noise_overlap_sub_le [DecidableEq κ] (k₀ : κ) {ζ : ι × κ →
         2 * (7 * (3 ^ 7 + 4 ^ 7) * b ^ 2 * Real.exp (4 * |b|) + 26) * (8 * D + 9 * b ^ 2) +
           1 + 3 * D) / Fintype.card ι := by
   classical
-  have hA := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  have hA := aemeasurable_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
   have hprobQ : IsProbabilityMeasure (P.map fun ω p => ζ p ω) :=
     (Measure.isProbabilityMeasure_map_iff hA).2 inferInstance
   have hprob (a : ι × κ → ℤˣ) : IsProbabilityMeasure
-      hopfieldRowGibbs[ι, β, fun _ : ι => h, fun i => patternScaling[k₀, s]
+      hopfieldRowGibbs[ι, β, fun _ : ι => h, fun i =>
+        orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
         (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)] :=
     isProbabilityMeasure_tilted .of_finite
   have hGk (i₀ : ι) (k) (hk : k ≠ k₀) (a) :=
     exists_hopfieldRowGibbs_update_eq_tilted β (fun _ => h) s hk i₀ a
   rw [← hb] at hGk
   have key := abs_randomMeasure_noise_overlap_sub_le (Q := P.map fun ω p => ζ p ω)
-    (G := fun a => hopfieldRowGibbs[ι, β, fun _ : ι => h, fun i => patternScaling[k₀, s]
+    (G := fun a => hopfieldRowGibbs[ι, β, fun _ : ι => h, fun i =>
+      orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
       (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)]) k₀
-    (measurePreserving_rowPerm_map_pivot_array k₀ hpiv hind hlaw)
+    (measurePreserving_rowPerm_map_pivot_array k₀ hζ)
     (fun i₀ k hk F => by
       rw [integral_map hA .of_discrete, integral_map hA .of_discrete]
-      exact integral_integral_update_comp_pivot_array hpiv hind hlaw F i₀ hk)
-    (fun π a => hopfieldRowGibbs_rowPerm β (fun _ => h) (fun i => patternScaling[k₀, s]
+      exact integral_integral_update_comp_pivot_array hζ F i₀ hk)
+    (fun π a => hopfieldRowGibbs_rowPerm β (fun _ => h) (fun i =>
+      orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
       (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) π) hGk hN hMN (D := D)
     ((integral_map hA .of_discrete).trans hq) ((integral_map hA .of_discrete).trans hρ)
     ((integral_map hA .of_discrete).trans hr)
@@ -161,9 +163,7 @@ theorem exists_const_abs_scaled_noise_equations_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {b q ρ r : ℝ}, b = β * s ^ 2 →
       ∫ ω, ∫ x, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)
@@ -194,13 +194,13 @@ theorem exists_const_abs_scaled_noise_equations_le :
     2 * (7 * (3 ^ 7 + 4 ^ 7) * β ^ 2 * Real.exp (4 * β) + 26) * (8 * D + 9 * β ^ 2) + 1 + 3 * D
   have hE : 0 < E := by positivity
   refine ⟨2 * ((1 + 4 * β) * E), by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM s hs0 hs1 b q ρ r hb hq hρ hr
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM s hs0 hs1 b q ρ r hb hq hρ hr
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have hM1 := hopfield_load_mono (by linarith) (le_max_left L₁ L₂) hβ0 hNr.le hM
   have hMN : Fintype.card κ ≤ Fintype.card ι := by
     exact_mod_cast le_of_hopfield_load hL₁ hβ.le hm.le (hroot ▸ Real.tanh_lt_one _).le hNr.le hM1
-  obtain ⟨-, hF, hT, hR⟩ := H₁ k₀ hpiv hind hlaw hN hM1 hs0 hs1
-  obtain ⟨-, h4⟩ := H₂ k₀ hpiv hind hlaw hN
+  obtain ⟨-, hF, hT, hR⟩ := H₁ k₀ hζ hN hM1 hs0 hs1
+  obtain ⟨-, h4⟩ := H₂ k₀ hζ hN
     (hopfield_load_mono (by linarith) (le_max_right L₁ L₂) hβ0 hNr.le hM) hs0 hs1
   rw [hq] at hR
   rw [hρ] at hF
@@ -213,7 +213,7 @@ theorem exists_const_abs_scaled_noise_equations_le :
       _ ≤ β ^ 2 * (K / c) := by gcongr
       _ = β ^ 2 * K / c := (mul_div_assoc _ _ _).symm
       _ ≤ D / c := by gcongr
-  obtain ⟨e1, e2⟩ := abs_noise_overlap_sub_le k₀ hpiv hind hlaw β h s hN hMN hb hq hρ hr
+  obtain ⟨e1, e2⟩ := abs_noise_overlap_sub_le k₀ hζ β h s hN hMN hb hq hρ hr
     (hR.trans (by gcongr; exact (le_mul_of_one_le_left hK₁.le (one_le_pow₀ hβ.le)).trans hD₁))
     (hscale hNr.le hD₁ hF) (hscale hNr.le hD₁ hT)
     fun k hk => hscale (by positivity) hD₂ (h4 k hk)
@@ -244,9 +244,7 @@ theorem exists_const_abs_noise_equations_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       |(hopfieldMeanNoiseSq[P, β, fun _ => h, ζ; k₀] -
             hopfieldMeanNoiseOverlap[P, β, fun _ => h, ζ; k₀]) *
@@ -263,8 +261,8 @@ theorem exists_const_abs_noise_equations_le :
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
-  have h1 := H k₀ hpiv hind hlaw hN hM zero_le_one le_rfl (b := β) (by ring) rfl rfl rfl
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM
+  have h1 := H k₀ hζ hN hM zero_le_one le_rfl (b := β) (by ring) rfl rfl rfl
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   simpa only [tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] using h1
 

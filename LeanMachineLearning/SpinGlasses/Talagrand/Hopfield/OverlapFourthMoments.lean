@@ -34,6 +34,7 @@ Let `N` be the number of sites and `M ≤ m⁴ N / (L β)` the number of pattern
 public section
 
 open MeasureTheory ProbabilityTheory Metric
+open Submodule (orthogonalScaling)
 open scoped RealInnerProductSpace
 
 namespace SpinGlasses
@@ -153,9 +154,7 @@ variable {Ω ι κ : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace Ω] {P : 
 eighth moment, then the fourth moment of `z_j - 𝔼 ⟨z_j⟩` for the magnetization `z = A (m(σ))` of the
 rows `A (η i)` is at most `16 S + O(1 / N²)`. -/
 private theorem integral_integral_pow_four_magnetization_sub_mean_le (k₀ j : κ)
-    (hN : 2 ≤ Fintype.card ι) (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hN : 2 ≤ Fintype.card ι) (hζ : IsPivotSignArray k₀ ζ P)
     (hM : Fintype.card κ ≤ Fintype.card ι) {A : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}
     (hA : ‖A‖ ≤ 1) {β : ℝ} (hβ : 1 ≤ β) (h : ι → ℝ) {S D c : ℝ}
     (hD : 0 < D)
@@ -180,13 +179,13 @@ private theorem integral_integral_pow_four_magnetization_sub_mean_le (k₀ j : �
     (c := (√(β * Fintype.card ι))⁻¹) j
   have hint := fun ω =>
     integrable_sub_pow_hopfieldSmoothedGibbs mappedPatternRows[A; ζ, ω] hβ0 hN0 h hgm hg
-  have hω := integrable_comp_pivot_array (F := ℝ) k₀ hpiv fun q => (hlaw q).aemeasurable
+  have hω := integrable_comp_pivot_array (F := ℝ) k₀ hζ.apply_pivot hζ.aemeasurable
   have hsq : ∀ z : EuclideanSpace ℝ κ, ((z j - c) ^ 4) ^ 2 = (z j - c) ^ (4 * 2) := fun z => by ring
   rw [integral_integral_sub_pow_eq_of_forall_integral_eq _ (fun ω g hg =>
     integral_hopfieldMagnetizationGibbs_map_eq_spin A β h (fun i k => ζ (i, k) ω) (g := g)
       hg.stronglyMeasurable) hgm 4]
-  refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN0 hpiv hlaw A hβ0 h hgm hg
-    (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).1)
+  refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN0 hζ.apply_pivot hζ.hasLaw A
+    hβ0 h hgm hg (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).1)
     (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).2) 2).trans ?_
   refine (integral_integral_sub_mean_pow_le_four_pow_mul c two_ne_zero
     (fun ω => hgm.aestronglyMeasurable) (fun ω => hint ω c (2 * 2))
@@ -202,7 +201,7 @@ private theorem integral_integral_pow_four_magnetization_sub_mean_le (k₀ j : �
     refine add_le_add_right ?_ _
     simpa using Real.mul_exp_mul_sqrt_le_div_pow 2 hD (Nat.cast_pos.2 hN0)
       (by positivity : 0 ≤ (1536 * (1 + |c|)) ^ 4)
-      ((integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN0 hpiv hind hlaw hM hA hβ h hgm hg c
+      ((integral_integral_sub_pow_hopfieldSmoothedGibbs_le k₀ hN0 hζ hM hA hβ h hgm hg c
         (j := 2) hN).2.trans_eq (by ring))
 
 /-- The fourth central moment of a function bounded by one is at most `16`. -/
@@ -225,8 +224,10 @@ private theorem integral_integral_pow_four_sub_mean_le_const {X : Type*} [Measur
 private theorem integral_integral_pow_four_scaled_sub_mean_le_const {ι κ : Type*} [Fintype ι]
     [Fintype κ] [DecidableEq κ] (k₀ j : κ) (ζ : ι × κ → Ω → ℤˣ) (β h : ℝ) {s : ℝ} (hs0 : 0 ≤ s)
     (hs1 : s ≤ 1) :
-    ∫ ω, ∫ σ, (patternScaling[k₀, s] (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j -
-        ∫ ω, ∫ σ, patternScaling[k₀, s] (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j
+    ∫ ω, ∫ σ, (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+        (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j -
+        ∫ ω, ∫ σ, orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+            (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j
           ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P) ^ 4
       ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P ≤ 16 := by
   have hprob (x : ι → EuclideanSpace ℝ κ) :
@@ -250,13 +251,13 @@ private theorem exists_const_scaledHopfieldGibbs_coord_pow_four_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ j,
-      ∫ ω, ∫ σ, (patternScaling[k₀, s] (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j -
-            ∫ ω, ∫ σ, patternScaling[k₀, s] (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j
+      ∫ ω, ∫ σ, (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+          (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j -
+            ∫ ω, ∫ σ, orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+                (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ) j
               ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P) ^ 4
           ∂scaledHopfieldGibbs[ι, β, h, k₀, s; ζ, ω] ∂P ≤ K / Fintype.card ι ^ 2 := by
   obtain ⟨L₀, hL₀, ht⟩ := exists_const_smoothedGibbs_le_localizedGibbs.{u, v, w}
@@ -266,13 +267,13 @@ private theorem exists_const_scaledHopfieldGibbs_coord_pow_four_le :
   obtain ⟨D, hD, ht⟩ := ht hL₁ hβ.le hh hm hroot
   obtain ⟨K, hK, hH⟩ := hH L₁ le_rfl β hβ h m hh.le hm hroot
   refine ⟨16 + 16 * (K * 25 + 2 * D ^ 3 * (1536 * 3) ^ 4), by positivity, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM s hs0 hs1 j
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM s hs0 hs1 j
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hNr : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   obtain ⟨hl1, hl2⟩ := hopfield_load_of_sq hL₀ le_rfl hL₁ le_rfl (one_pos.trans hβ) hNr.le hM
   have hl4 := le_of_hopfield_load hL₁ hβ.le hm.le hm1.le hNr.le hl1
   have hD0 : 0 < D := one_pos.trans_le hD
-  have hA : ‖patternScaling[k₀, s]‖ ≤ 1 :=
+  have hA : ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s‖ ≤ 1 :=
     Submodule.opNorm_orthogonalScaling_le_one _ (abs_le.2 ⟨by linarith, hs1⟩)
   rcases (Nat.succ_le_iff.2 hN).eq_or_lt with h1 | h2
   · refine (integral_integral_pow_four_scaled_sub_mean_le_const k₀ j ζ β h hs0 hs1).trans ?_
@@ -287,14 +288,16 @@ private theorem exists_const_scaledHopfieldGibbs_coord_pow_four_le :
     (fun y _ z _ => by simpa using PiLp.norm_apply_le (y - z) j)
     fun z hz => (PiLp.norm_apply_le z j).trans (hB2 z hz)
   obtain ⟨c, hc⟩ : ∃ c, c = ∫ e, ∫ z, z j ∂hopfieldLocalizedGibbs[ι, β, h,
-    hopfieldBall[L₁, β, m; k₀], k₀, patternScaling[k₀, s]; e] ∂signMatrixLaw[ι, κ] := ⟨_, rfl⟩
+    hopfieldBall[L₁, β, m; k₀], k₀,
+      orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; e]
+        ∂signMatrixLaw[ι, κ] := ⟨_, rfl⟩
   have hc2 : |c| ≤ 2 := hc ▸ (Real.norm_eq_abs _).symm.trans_le
     (norm_integral_integral_localizedGibbs_le (T := fun z => z j) (isCompact_closedBall _ _)
       (Metric.measure_closedBall_pos _ _ (by positivity)).ne'
       (fun z hz => (PiLp.norm_apply_le z j).trans (hB2 z hz)) _ _)
   rw [← hc] at h3
-  refine (integral_integral_pow_four_magnetization_sub_mean_le k₀ j h2 hpiv hind hlaw
-    (by exact_mod_cast hl4) hA hβ.le _ hD0 fun hmem => (ht k₀ hpiv hind hlaw hN hl2 hs0 hs1
+  refine (integral_integral_pow_four_magnetization_sub_mean_le k₀ j h2 hζ
+    (by exact_mod_cast hl4) hA hβ.le _ hD0 fun hmem => (ht k₀ hζ hN hl2 hs0 hs1
       (fun _ z => (z j - c) ^ 4) (fun _ _ => by positivity) hmem).trans
         (add_le_add_left h3 _)).trans ?_
   rw [← add_div, mul_div_assoc']
@@ -315,9 +318,7 @@ theorem exists_const_scaledHopfieldGibbs_magnetization_pow_four_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
       ∫ ω, ∫ σ, (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ k₀ -
@@ -330,13 +331,14 @@ theorem exists_const_scaledHopfieldGibbs_magnetization_pow_four_le :
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM s hs0 hs1
-  have H := H k₀ hpiv hind hlaw hN hM hs0 hs1
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM s hs0 hs1
+  have H := H k₀ hζ hN hM hs0 hs1
   refine ⟨by simpa only [Submodule.orthogonalScaling_single_apply, ite_true] using H k₀,
     fun j hj => ?_⟩
-  have h1 := integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw s β
+  have h1 := integral_integral_coord_magnetizationGibbs_eq_zero k₀ hζ s β
     (fun _ => h) hj
-  have h2 (ω : Ω) := integral_hopfieldMagnetizationGibbs_map_eq_spin patternScaling[k₀, s] β
+  have h2 (ω : Ω) := integral_hopfieldMagnetizationGibbs_map_eq_spin
+    (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s) β
     (fun _ => h) (fun i k => ζ (i, k) ω) (g := fun z => z j)
     (Continuous.stronglyMeasurable (by fun_prop))
   simp only [h2] at h1
@@ -356,9 +358,7 @@ theorem exists_const_hopfieldGibbs_magnetization_pow_four_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       (∀ j, ∫ ω, ∫ σ, (hopfieldMagnetization (fun i k => ζ (i, k) ω) σ j -
             hopfieldMeanMagnetization[P, β, fun _ => h, ζ; j]) ^ 4
@@ -369,14 +369,14 @@ theorem exists_const_hopfieldGibbs_magnetization_pow_four_le :
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, H⟩ := H hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hM
-  have h1 := H k₀ hpiv hind hlaw hN hM zero_le_one le_rfl
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hM
+  have h1 := H k₀ hζ hN hM zero_le_one le_rfl
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply, one_pow, one_mul,
     ← tilted_neg_hopfieldHamiltonian_eq_rowGibbs _ _ _ hN] at h1
   refine ⟨fun j => ?_, h1.2⟩
   rcases eq_or_ne j k₀ with rfl | hj
   · exact h1.1
-  · have h2 := hopfieldMeanMagnetization_eq_zero k₀ hN hpiv hind hlaw β (fun _ => h) hj
+  · have h2 := hopfieldMeanMagnetization_eq_zero k₀ hN hζ β (fun _ => h) hj
     simpa only [h2, sub_zero] using h1.2 j hj
 
 end SpinGlasses

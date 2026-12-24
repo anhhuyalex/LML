@@ -111,14 +111,12 @@ theorem integral_comp_uniform_array_eq_integral_pi [Fintype ι] [Fintype κ]
 does not change when the rows are multiplied by signs. Then its mean for the array with pivot column
 `1` is its mean for the array of independent uniform signs. -/
 theorem integral_comp_pivot_array_eq_integral_pi [Fintype ι] [Fintype κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {f : (κ → ι → ℤˣ) → E} (hf : ∀ c (r : ι → ℤˣ), f (fun k i => r i * c k i) = f c) :
     ∫ ω, f (fun k i => ζ (i, k) ω) ∂P =
       ∫ c, f c ∂(Measure.pi fun _ : κ => Measure.pi fun _ : ι =>
         uniformOn (Set.univ : Set ℤˣ)) := by
-  have hA := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  have hA := aemeasurable_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
   have hF : Measurable fun (a : ι × κ → ℤˣ) (p : ι × κ) => a (p.1, k₀) * a p := .of_discrete
   have hmap : P.map (fun ω p => ζ p ω) =
       (Measure.pi fun _ : ι × κ => uniformOn (Set.univ : Set ℤˣ)).map
@@ -126,7 +124,7 @@ theorem integral_comp_pivot_array_eq_integral_pi [Fintype ι] [Fintype κ] (k₀
     ext S hS
     rw [Measure.map_apply_of_aemeasurable hA hS, Measure.map_apply hF hS]
     exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
-      (measureReal_array_mem_eq_of_pivot k₀ hpiv hind hlaw S)
+      (measureReal_array_mem_eq_of_pivot k₀ hζ S)
   rw [← integral_pi_prod_eq_integral_pi_columns,
     ← integral_map (f := fun a : ι × κ → ℤˣ => f fun k i => a (i, k)) hA .of_discrete, hmap,
     integral_map hF.aemeasurable .of_discrete]
@@ -165,7 +163,7 @@ theorem exists_const_measureReal_abs_log_sum_patternEnergy_sub_ge_le {β B : ℝ
   obtain ⟨hind, hlaw⟩ := iIndepFun_hasLaw_uniform_mul_column_of_ne
     (fun p (a : ι × κ → ℤˣ) => a p) k₀ hη hηlaw
   obtain ⟨m, hm⟩ := H k₀ (ζ := fun p (a : ι × κ → ℤˣ) => a (p.1, k₀) * a p)
-    (fun i a => Int.units_mul_self _) hind hlaw hload hN
+    ⟨fun i a => Int.units_mul_self _, hind, hlaw⟩ hload hN
     (T := ContinuousLinearMap.id ℝ _) (fun _ => le_rfl) Finset.univ
   refine ⟨m, fun u hu0 hu1 => le_trans (le_of_eq ?_) ((hm u hu0 hu1).trans
     (mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_left

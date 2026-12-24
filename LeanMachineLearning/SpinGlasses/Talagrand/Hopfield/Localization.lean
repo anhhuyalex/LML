@@ -124,9 +124,7 @@ distance at least `ξ m` from every `± m eₖ`. Then, with probability at most
 `∑ i, min 1 ((⟪η i, z⟫² - m²)²) < N ξ² m⁴ / 3317760 - M log (1 + 3317760 ρ / (ξ m))`. -/
 theorem measureReal_gram_and_exists_penalty_lt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {m ξ ρ : ℝ} (hm : 0 < m) (hm1 : m ≤ 1) (hξ0 : 0 < ξ) (hξ1 : ξ ≤ 1) (hρ : 0 ≤ ρ)
     (z₀ : EuclideanSpace ℝ κ) (hr : ∀ z ∈ Metric.closedBall z₀ ρ, ‖z‖ ≤ 2 * m)
     {A : Set (EuclideanSpace ℝ κ)} (hAB : A ⊆ Metric.closedBall z₀ ρ)
@@ -151,7 +149,7 @@ theorem measureReal_gram_and_exists_penalty_lt_le {Ω ι κ : Type*} {mΩ : Meas
   have hε0 : 0 < ε := by positivity
   set U : ℝ := N * (ξ ^ 2 * m ^ 4) with hU
   have hU0 : 0 ≤ U := by positivity
-  have hB := measureReal_exists_ball_sum_min_sq_lt_le_exp_of_pivot k₀ hpiv hind hlaw
+  have hB := measureReal_exists_ball_sum_min_sq_lt_le_exp_of_pivot k₀ hζ
     (d := ξ ^ 2 * m ^ 4) (Λ := 2 * N) (r := 2 * m) (ρ := ρ) (ε := ε) (c := m ^ 2)
     (t := U / 82944) z₀ hd0 hd1 (by positivity) hρ hε0 hr
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
@@ -185,9 +183,7 @@ is below the threshold of that theorem at some point of `A`. Then
 `ℙ S ≤ 4 exp (-6 N a²) + exp (-N ξ² m⁴ / 3317760)`. -/
 theorem measureReal_le_of_forall_exists_penalty_lt {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {m ξ ρ : ℝ} (hm : 0 < m) (hm1 : m ≤ 1) (hξ0 : 0 < ξ) (hξ1 : ξ ≤ 1) (hρ : 0 ≤ ρ)
     (z₀ : EuclideanSpace ℝ κ) (hr : ∀ z ∈ Metric.closedBall z₀ ρ, ‖z‖ ≤ 2 * m)
     {A : Set (EuclideanSpace ℝ κ)} (hAB : A ⊆ Metric.closedBall z₀ ρ)
@@ -203,8 +199,8 @@ theorem measureReal_le_of_forall_exists_penalty_lt {Ω ι κ : Type*} {mΩ : Mea
     P.real S ≤ 4 * Real.exp (-(6 * (Fintype.card ι * a ^ 2))) +
       Real.exp (-(Fintype.card ι * (ξ ^ 2 * m ^ 4) / 3317760)) := by
   refine le_trans (measureReal_mono fun ω hω => ?_) ((measureReal_union_le _ _).trans (add_le_add
-    (measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hpiv hind hlaw ha0 (by linarith) hload)
-    (measureReal_gram_and_exists_penalty_lt_le k₀ hpiv hind hlaw hm hm1 hξ0 hξ1 hρ z₀ hr hAB hAz)))
+    (measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hζ ha0 (by linarith) hload)
+    (measureReal_gram_and_exists_penalty_lt_le k₀ hζ hm hm1 hξ0 hξ1 hρ z₀ hr hAB hAz)))
   refine or_iff_not_imp_left.2 fun (hop : ¬_ < _) => ?_
   rw [not_lt] at hop
   refine ⟨sum_sq_inner_le_two_mul_card_of_norm_sum_rankOne_sub_id_le _ (hop.trans ?_), hS ω hω hop⟩
@@ -222,9 +218,7 @@ distance at least `ξ m` from every `± m eₖ`. Then, outside an event of proba
 theorem exists_const_measureReal_smoothedGibbs_gt_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       ∀ {β h m : ℝ}, 1 ≤ β → 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / L →
       ∀ {ξ ρ : ℝ} (z₀ : EuclideanSpace ℝ κ), 0 < ξ → ξ ≤ 1 → 0 ≤ ρ →
@@ -246,7 +240,7 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
           Real.exp (-(Fintype.card ι * (ξ ^ 2 * m ^ 4) / L)) := by
   obtain ⟨L₁, hL₁0, hL₁⟩ := exists_const_measureReal_smoothedGibbs_le_of_penalty.{u, v}
   refine ⟨max L₁ 3317760, le_trans (by norm_num) (le_max_right _ _), ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m hβ hh hm hroot hN hload ξ ρ z₀ hξ0 hξ1 hρ hr A
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ β h m hβ hh hm hroot hN hload ξ ρ z₀ hξ0 hξ1 hρ hr A
     hA hAB hAz
   classical
   have hβ0 : 0 < β := by linarith
@@ -267,7 +261,7 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
     nlinarith [mul_le_mul_of_nonneg_left (pow_le_one₀ hm.le hm1.le : m ^ 4 ≤ 1) hNr.le]
   set U : ℝ := N * (ξ ^ 2 * m ^ 4) with hU
   have hU0 : 0 ≤ U := by positivity
-  refine (measureReal_le_of_forall_exists_penalty_lt k₀ hpiv hind hlaw hm hm1.le hξ0 hξ1 hρ z₀ hr
+  refine (measureReal_le_of_forall_exists_penalty_lt k₀ hζ hm hm1.le hξ0 hξ1 hρ z₀ hr
     hAB hAz (a := 1 / 1280) (by norm_num) le_rfl hload2 fun ω hω _ => ?_).trans (add_le_add_right
       (Real.exp_le_exp.2 (neg_le_neg (div_le_div_of_nonneg_left hU0 (by norm_num) hL1))) _)
   by_contra! hlow
@@ -278,7 +272,7 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
     sub_le_sub (div_le_div_of_nonneg_left hU0 (by norm_num) hL1)
       (mul_le_mul_of_nonneg_left (Real.log_le_log (by positivity) (by gcongr)) hM0)
   -- the rows satisfy the hypotheses of (4.71)
-  obtain ⟨-, hrow2, hrow4, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)
+  obtain ⟨-, hrow2, hrow4, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (hζ.apply_pivot · ω)
     rows fun i => rfl
   have hint : IntegrableOn (fun z : EuclideanSpace ℝ κ =>
       Real.exp (β / 2 * (∑ i, ⟪rows i, z⟫ ^ 2 - N * ‖z‖ ^ 2))) A :=

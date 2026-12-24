@@ -41,12 +41,12 @@ Notations, activated by `open scoped SpinGlasses` and inside the namespace `Spin
   `EuclideanSpace ℝ κ`;
 * `mappedPatternRows[A; ζ, ω]`: the images of these rows under a linear map `A`;
 * `hopfieldRowGibbs[ι, β, h, x]`: the Gibbs measure of the spins with the energy
-  `β N ‖N⁻¹ ∑ σ i • x i‖² / 2 + ∑ h i σ i` for vectors `x i`;
-* `patternScaling[k₀, s]`: the linear map that fixes `e_{k₀}` and multiplies the other coordinates
-  by `s`;
-* `scaledPatternRows[k₀, s; ζ, ω]`: the same rows after multiplying every coordinate except `k₀`
-  by `s`. With these rows the coupling of the pattern `k₀` is `β` and the coupling of every other
-  pattern is `β s²`.
+  `β N ‖N⁻¹ ∑ σ i • x i‖² / 2 + ∑ h i σ i` for vectors `x i`.
+
+The linear map that fixes `e_{k₀}` and multiplies the other coordinates by `s` is
+`(ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)).orthogonalScaling s` (`Submodule.orthogonalScaling`). For
+the images of the rows under this map the coupling of the pattern `k₀` is `β` and the coupling of
+every other pattern is `β s²`.
 -/
 
 @[expose] public section
@@ -63,15 +63,6 @@ scoped notation "patternRows[" ζ ", " ω "]" => fun i =>
 /-- The images of the rows of the pattern matrix of the disorder `ω` under the linear map `A`. -/
 scoped notation "mappedPatternRows[" A "; " ζ ", " ω "]" => fun i =>
   A (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
-
-/-- The linear map that fixes `e_{k₀}` and multiplies the other coordinates by `s`. -/
-scoped notation "patternScaling[" k₀ ", " s "]" =>
-  Submodule.orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
-
-/-- The rows of the pattern matrix of the disorder `ω`, with every coordinate except `k₀`
-multiplied by `s`. -/
-scoped notation "scaledPatternRows[" k₀ ", " s "; " ζ ", " ω "]" => fun i =>
-  patternScaling[k₀, s] (WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ _)
 
 /-- **The Gibbs measure of the spins for vectors `x i` in place of the rows of the pattern matrix**:
 the density is proportional to `exp (β N ‖N⁻¹ ∑ σ i • x i‖² / 2 + ∑ h i σ i)`. -/

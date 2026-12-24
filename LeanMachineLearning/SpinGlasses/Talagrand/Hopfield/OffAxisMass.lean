@@ -29,6 +29,7 @@ model of the book.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module
+open Submodule (orthogonalScaling)
 open scoped InnerProductSpace RealInnerProductSpace
 
 universe u v w
@@ -181,21 +182,21 @@ expected mass at most `4 exp (-6 N (ρ₀ / 51200)²) + (2 / m) exp (-N ρ₀² 
 theorem exists_const_integral_measureReal_smoothedGibbs_offAxis_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       ∀ {β h m ρ₀ : ℝ}, 1 ≤ β → 0 ≤ h → 0 < m → 0 < ρ₀ → ρ₀ ≤ m →
       Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∀ {s : ℝ}, 0 ≤ s → s ^ 2 ≤ 1 / 2 →
-      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          {z | dist (patternScaling[k₀, s] z) (m • EuclideanSpace.single k₀ (1 : ℝ)) ≤ ρ₀ ∧
+      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]).real
+          {z | dist (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s z)
+              (m • EuclideanSpace.single k₀ (1 : ℝ)) ≤ ρ₀ ∧
             ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪EuclideanSpace.single k₀ (1 : ℝ), z⟫ ^ 2} ∂P ≤
         4 * Real.exp (-(6 * (Fintype.card ι * (ρ₀ / 51200) ^ 2))) +
           2 / m * Real.exp (-(Fintype.card ι * ρ₀ ^ 2 / 32)) := by
   obtain ⟨L, hL1, hL⟩ := exists_const_measureReal_scaledRows_offAxis_le.{u, v}
   refine ⟨max L (51200 ^ 2), hL1.trans (le_max_left _ _), ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m ρ₀ hβ hh hm hρ₀ hρm hroot hN hload s hs0 hs
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ β h m ρ₀ hβ hh hm hρ₀ hρm hroot hN hload s hs0 hs
   have hm1 : m ≤ 1 := (hroot ▸ Real.tanh_lt_one _).le
   have hL0 : 0 < L := by linarith
   have hNρ : 0 ≤ Fintype.card ι * ρ₀ ^ 2 := by positivity
@@ -210,27 +211,27 @@ theorem exists_const_integral_measureReal_smoothedGibbs_offAxis_le :
     refine (hload.trans (div_le_self (by positivity) (hL1.trans (le_max_left _ _)))).trans ?_
     rw [mul_assoc, show m ^ 4 = m ^ 2 * m ^ 2 by ring]
     gcongr
-  have hop := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hpiv hind hlaw
+  have hop := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load k₀ hζ
     (a := ρ₀ / 51200) (by positivity) (by linarith) hload2
   have hmeas : MeasurableSet {z : EuclideanSpace ℝ κ |
-      dist (patternScaling[k₀, s] z)
+      dist (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s z)
         (m • EuclideanSpace.single k₀ (1 : ℝ)) ≤ ρ₀ ∧
       ρ₀ ^ 2 ≤ ‖z‖ ^ 2 - ⟪EuclideanSpace.single k₀ (1 : ℝ), z⟫ ^ 2} :=
     ((isClosed_le (f := fun z : EuclideanSpace ℝ κ =>
-      dist (patternScaling[k₀, s] z)
+      dist (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s z)
         (m • EuclideanSpace.single k₀ (1 : ℝ))) (by fun_prop) continuous_const).inter
       (isClosed_le (g := fun z : EuclideanSpace ℝ κ =>
         ‖z‖ ^ 2 - ⟪EuclideanSpace.single k₀ (1 : ℝ), z⟫ ^ 2) continuous_const
         (by fun_prop))).measurableSet
   have h1 := integral_measureReal_hopfieldSmoothedGibbs_le_measureReal_lt_add (P := P)
-    (aemeasurable_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)) (by linarith : 0 < β) hN
-    (fun _ => h) (fun a i => patternScaling[k₀, s]
+    (aemeasurable_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable) (by linarith : 0 < β) hN
+    (fun _ => h) (fun a i => orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
       (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)) hmeas
     (δ := 2 / m * Real.exp (-(Fintype.card ι * ρ₀ ^ 2 / 32))) (by positivity)
   refine h1.trans (add_le_add ((measureReal_mono fun ω hω => ?_).trans hop) le_rfl)
   by_contra hnot
   rw [Set.mem_ofPred_eq, not_lt] at hnot
-  obtain ⟨-, hrow2, hrow4, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (fun i => hpiv i ω)
+  obtain ⟨-, hrow2, hrow4, hηe⟩ := sign_rows_conditions (fun i k => ζ (i, k) ω) (hζ.apply_pivot · ω)
     patternRows[ζ, ω] fun i => rfl
   exact absurd hω (not_lt.2 (hL patternRows[ζ, ω] hβ hN hh hm hρ₀ hρm (by simp) hηe hroot hrow2
     hrow4 (hnot.trans_eq (by ring)) (by rwa [finrank_euclideanSpace])

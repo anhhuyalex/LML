@@ -69,9 +69,7 @@ theorem integral_cgf_restricted_sub_pow_le {Ω ι κ ρ E : Type*} [MeasurableSp
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [Fintype ρ] [Nonempty ρ]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] {μ₀ : Measure E} [IsFiniteMeasureOnCompacts μ₀] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (hN : 0 < Fintype.card ι) (π : ρ → E →L[ℝ] EuclideanSpace ℝ κ) (hπ : ∀ r z, ‖π r z‖ ≤ ‖z‖)
     {β R : ℝ} (hβ : 0 < β) (hR : 0 < R) (h : ℝ) {B : Set E} (hB : IsCompact B) (hB0 : μ₀ B ≠ 0)
     (hBR : B ⊆ closedBall 0 R) {X : E → ℝ} (hX : Continuous X) {k : ℕ} (hk : 1 ≤ k) (t : ℝ) :
@@ -84,7 +82,7 @@ theorem integral_cgf_restricted_sub_pow_le {Ω ι κ ρ E : Type*} [MeasurableSp
   let F : ℝ → (ι × κ → ℤˣ) → ℝ := fun t a => (Fintype.card ι : ℝ)⁻¹ * Real.log (∫ z in B, Real.exp
     (∑ i, ∑ r, Real.log (Real.cosh (β * ⟪(WithLp.toLp 2 fun j => ((a (i, j) : ℤ) : ℝ) :
       EuclideanSpace ℝ κ), π r z⟫ + h)) + (-(β * Fintype.card ι / 2 * ‖z‖ ^ 2) + t * X z)) ∂μ₀)
-  have hF := fun t => integral_restrictedPressure_sub_integral_pow_le k₀ hpiv hind hlaw hN π hπ
+  have hF := fun t => integral_restrictedPressure_sub_integral_pow_le k₀ hζ hN π hπ
     hβ hR (fun _ => h) hB.isClosed.measurableSet hB0 hBR
     (V₀ := fun z => -(β * Fintype.card ι / 2 * ‖z‖ ^ 2) + t * X z) (by fun_prop) k
     (F := fun ω => F t fun p => ζ p ω) rfl
@@ -97,7 +95,7 @@ theorem integral_cgf_restricted_sub_pow_le {Ω ι κ ρ E : Type*} [MeasurableSp
     rw [cgf_tilted (by simpa using hint ω 0) X t (hint ω t), mul_sub]
     simp only [F, zero_mul, add_zero, ← sub_eq_add_neg, ← add_assoc]
   have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ fun p => ζ p ω) P :=
-    integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+    integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
   simp only [hφ]
   refine (integral_sub_sub_integral_pow_two_mul_le (hfin (F t)) (hfin (F 0)) (by omega) (hF t).1
     (hF 0).1 (hF t).2 (hF 0).2).trans_eq ?_
@@ -124,9 +122,7 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
       (E : Type x) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
       [MeasurableSpace E] [BorelSpace E] (μ₀ : Measure E) [IsFiniteMeasureOnCompacts μ₀]
       (π : ρ → E →L[ℝ] EuclideanSpace ℝ κ) (B : Set E) (g : E → ℝ) (S : Set Ω),
-      0 < Fintype.card ι → (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → IsPivotSignArray k₀ ζ P →
       (∀ r z, ‖π r z‖ ≤ ‖z‖) → IsCompact B → μ₀ B ≠ 0 → B ⊆ closedBall 0 R → Continuous g →
       (∀ z ∈ B, |g z| ≤ M) →
       P.real S ≤ K₀ * Real.exp (-(Fintype.card ι / K₀)) →
@@ -155,8 +151,8 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
   have hK₁0 : 0 < K₁ := by positivity
   obtain ⟨K₂, hK₂⟩ : ∃ K₂, K₂ = 2 * (4 * c₀ * (2 * M) ^ 2 + (2 * M) ^ 4 * max 1 K₀ ^ 3) +
     4 * c₀ * (2 * M) ^ 2 := ⟨_, rfl⟩
-  refine ⟨16 * max K₁ K₂, by positivity, fun Ω _ P _ ι κ _ _ k₀ ζ E _ _ _ _ _ μ₀ _ π B g S hN hpiv
-    hind hlaw hπ hBc hB0 hBR hgc hgM hS hgood k hk => ?_⟩
+  refine ⟨16 * max K₁ K₂, by positivity, fun Ω _ P _ ι κ _ _ k₀ ζ E _ _ _ _ _ μ₀ _ π B g S hN hζ
+     hπ hBc hB0 hBR hgc hgM hS hgood k hk => ?_⟩
   have hNpos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hN
   have : NeZero (μ₀.restrict B) := ⟨by rwa [Ne, Measure.restrict_eq_zero]⟩
   -- the energy of an array, and the restricted laws
@@ -171,7 +167,7 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
     ((ae_restrict_iff' hBc.isClosed.measurableSet).2 (ae_of_all _ hgM))
   let A : Ω → (ι × κ → ℤˣ) := fun ω p => ζ p ω
   have hfin : ∀ Φ : (ι × κ → ℤˣ) → ℝ, Integrable (fun ω => Φ (A ω)) P :=
-    integrable_comp_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+    integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
   -- (4.129) for the tilts of `ν (A ω)`
   have hgood' : ∀ ω ∉ S, ∀ t ∈ Icc 0 lam₀, ∀ k' : ℕ,
       ∫ z, (g z - ∫ y, g y ∂(ν (A ω)).tilted fun z => t * (Fintype.card ι * g z)) ^ (2 * k')
@@ -181,7 +177,7 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
       fun z => ψ (A ω) z + t * Fintype.card ι * g z by
         simp only [mul_assoc]; exact tilted_tilted (hint0 (A ω)) _]
     exact hgood ω hω t ht k'
-  have hpress := fun x => integral_cgf_restricted_sub_pow_le k₀ hpiv hind hlaw hN π hπ hβ0 hRpos h
+  have hpress := fun x => integral_cgf_restricted_sub_pow_le k₀ hζ hN π hπ hβ0 hRpos h
     hBc hB0 hBR (hgc.const_mul (Fintype.card ι : ℝ)) hk x
   have part1 := integral_mean_sub_pow_le_sqrt_pow (P := P) (ν := fun ω => ν (A ω)) hNpos hc₀ hlam
     hK₀ hgc.measurable (fun ω => hgB (A ω))
@@ -211,9 +207,7 @@ theorem exists_const_integral_tiltedMean_offPivotSq_sub_pow_le :
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω]
       (P : Measure Ω) [IsProbabilityMeasure P] (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ]
       [DecidableEq κ] (k₀ : κ) (ζ : ι × κ → Ω → ℤˣ),
-      0 < Fintype.card ι → (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → IsPivotSignArray k₀ ζ P →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k →
       ∫ ω, (∫ z, ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2
@@ -238,7 +232,7 @@ theorem exists_const_integral_tiltedMean_offPivotSq_sub_pow_le :
     exists_const_integral_tiltedMean_sub_pow_le_of_maurey.{u, v, w, w} (ρ := Unit) (h := h)
     hβ0 (show 0 < R by positivity) (show 0 < 64 * R ^ 2 / κ' by positivity)
     (show 0 < κ' / 2 by positivity) hK₀
-  refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hpiv hind hlaw hload k hk => ?_⟩
+  refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hζ hload k hk => ?_⟩
   have hBR : closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r ⊆ closedBall 0 R := by
     simpa [abs_of_pos hm] using closedBall_smul_single_subset_closedBall_zero k₀ m r
   have hlip : ∀ x ∈ closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r,
@@ -253,9 +247,9 @@ theorem exists_const_integral_tiltedMean_offPivotSq_sub_pow_le :
       (pow_le_pow_left₀ (norm_nonneg _) (mem_closedBall_zero_iff.1 (hBR hz)) 2)
   obtain ⟨h1, h2⟩ := hgen Ω P ι κ k₀ ζ (EuclideanSpace ℝ κ) volume
     (fun _ => ContinuousLinearMap.id ℝ _) (closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r)
-    (fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2) _ hN hpiv hind hlaw
+    (fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2) _ hN hζ
     (fun _ _ => le_rfl) (isCompact_closedBall _ _) (measure_closedBall_pos volume _ hrpos).ne' hBR
-    (by fun_prop) hbd (hprob Ω P ι κ k₀ ζ hN hpiv hind hlaw hload) (fun ω hω t ht k' => by
+    (by fun_prop) hbd (hprob Ω P ι κ k₀ ζ hN hζ hload) (fun ω hω t ht k' => by
       simp only [Fintype.sum_unique, ContinuousLinearMap.id_apply]
       simp only [Set.mem_ofPred_eq, not_not] at hω
       have h1 := (hω t ht.1 ht.2 0 _ (2 * R) (by positivity) hlip k' _ rfl).2
@@ -274,9 +268,7 @@ theorem exists_const_integral_tiltedMean_coord_sub_pow_le :
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω]
       (P : Measure Ω) [IsProbabilityMeasure P] (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ]
       [DecidableEq κ] (k₀ : κ) (ζ : ι × κ → Ω → ℤˣ),
-      0 < Fintype.card ι → (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → IsPivotSignArray k₀ ζ P →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ (j : κ) (k : ℕ), 1 ≤ k →
       ∫ ω, (∫ z, z j
@@ -301,17 +293,17 @@ theorem exists_const_integral_tiltedMean_coord_sub_pow_le :
     exists_const_integral_tiltedMean_sub_pow_le_of_maurey.{u, v, w, w} (ρ := Unit) (h := h)
     hβ0 (show 0 < R by positivity) (show 0 < 16 / κ' by positivity)
     (show 0 < κ' / 2 by positivity) hK₀
-  refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hpiv hind hlaw hload j k hk => ?_⟩
+  refine ⟨K, hK, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hζ hload j k hk => ?_⟩
   have hBR : closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r ⊆ closedBall 0 R := by
     simpa [abs_of_pos hm] using closedBall_smul_single_subset_closedBall_zero k₀ m r
   have hcoord : ∀ x : EuclideanSpace ℝ κ, |x j| ≤ ‖x‖ := fun x => by
     simpa [Real.norm_eq_abs] using PiLp.norm_apply_le x j
   obtain ⟨h1, h2⟩ := hgen Ω P ι κ k₀ ζ (EuclideanSpace ℝ κ) volume
     (fun _ => ContinuousLinearMap.id ℝ _) (closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r)
-    (fun z => z j) _ hN hpiv hind hlaw (fun _ _ => le_rfl) (isCompact_closedBall _ _)
+    (fun z => z j) _ hN hζ (fun _ _ => le_rfl) (isCompact_closedBall _ _)
     (measure_closedBall_pos volume _ hrpos).ne' hBR (by fun_prop)
     (fun z hz => (hcoord z).trans (mem_closedBall_zero_iff.1 (hBR hz)))
-    (hprob Ω P ι κ k₀ ζ hN hpiv hind hlaw hload) (fun ω hω t _ k' => by
+    (hprob Ω P ι κ k₀ ζ hN hζ hload) (fun ω hω t _ k' => by
       simp only [Fintype.sum_unique, ContinuousLinearMap.id_apply]
       simp only [Set.mem_ofPred_eq, not_not] at hω
       have h1 := (hω 0 le_rfl (by positivity) ((t * Fintype.card ι) • EuclideanSpace.single j 1)

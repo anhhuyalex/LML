@@ -213,9 +213,7 @@ theorem exists_const_not_concaveOn_closedBall_sqrt_le : ∃ L : ℝ, 1 ≤ L ∧
     ∃ κ' : ℝ, 0 < κ' ∧ ∀ h m : ℝ, 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
     ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
       (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      (ζ : ι × κ → Ω → ℤˣ), (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      (ζ : ι × κ → Ω → ℤˣ), IsPivotSignArray k₀ ζ P →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       P.real {ω | ¬ ConcaveOn ℝ
           (Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * Real.sqrt β)))
@@ -228,7 +226,7 @@ theorem exists_const_not_concaveOn_closedBall_sqrt_le : ∃ L : ℝ, 1 ≤ L ∧
   obtain ⟨κ', hκ', hrest⟩ := hThm β hβ
   refine ⟨κ', hκ', fun h m hh hm hroot => ?_⟩
   obtain ⟨K, hK0, hprob⟩ := hrest h m hh hm hroot
-  refine ⟨K, hK0, fun Ω _ P _ ι κ _ _ _ k₀ ζ hpiv hind hlaw hload => ?_⟩
+  refine ⟨K, hK0, fun Ω _ P _ ι κ _ _ _ k₀ ζ hζ hload => ?_⟩
   set L' : ℝ := max 2 (2 * L) with hL'def
   have h2L : 2 * L ≤ L' := le_max_right _ _
   have hLL' : L ≤ L' := by linarith
@@ -245,7 +243,7 @@ theorem exists_const_not_concaveOn_closedBall_sqrt_le : ∃ L : ℝ, 1 ≤ L ∧
     gcongr
   exact (measureReal_not_concaveOn_mono (convex_closedBall _ _)
     (Metric.closedBall_subset_closedBall hr) _).trans
-    (hprob Ω P ι κ k₀ ζ hpiv hind hlaw hload')
+    (hprob Ω P ι κ k₀ ζ hζ hload')
 
 /-- Projection of `EuclideanSpace ℝ κ` onto the coordinates `k ≠ k₀`, whose squared norm is
 `U_{1,1}(z) = ∑ k ≠ k₀, z k ^ 2`. -/
@@ -312,9 +310,7 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
       Real.tanh (β * m + h) = m → ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω]
       (P : Measure Ω) [IsProbabilityMeasure P] (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ]
       [DecidableEq κ] (k₀ : κ) (ζ : ι × κ → Ω → ℤˣ),
-      0 < Fintype.card ι → (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      0 < Fintype.card ι → IsPivotSignArray k₀ ζ P →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       P.real {ω | ¬ ∀ (t : ℝ), 0 ≤ t → t ≤ κ' / 2 →
         ∀ (u : EuclideanSpace ℝ κ) (f : EuclideanSpace ℝ κ → ℝ) (A : ℝ), 0 ≤ A →
@@ -334,9 +330,9 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
   obtain ⟨κ', hκ', hrest⟩ := hThm β hβ
   refine ⟨κ', hκ', fun h m hh hm hroot => ?_⟩
   obtain ⟨K, hK0, hprob⟩ := hrest h m hh hm hroot
-  refine ⟨K, hK0, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hpiv hind hlaw hload => ?_⟩
+  refine ⟨K, hK0, fun Ω _ P _ ι κ _ _ _ k₀ ζ hN hζ hload => ?_⟩
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
-    (hprob Ω P ι κ k₀ ζ hpiv hind hlaw hload)
+    (hprob Ω P ι κ k₀ ζ hζ hload)
   intro ω hω
   by_contra hgood
   rw [Set.mem_ofPred_eq, not_not] at hgood
@@ -441,9 +437,7 @@ satisfies Maurey's `(4.129)` `2 k`-moment bound on the whole space `EuclideanSpa
 `hopfield_gibbs_map_conv_gaussian_eq_withDensity`. -/
 theorem measureReal_not_maurey_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (hN : 0 < Fintype.card ι) (h : ι → ℝ) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     (hload : (Fintype.card κ : ℝ) ≤ (1 - β) ^ 2 / 819200 * Fintype.card ι) :
     P.real {ω | ¬ ∀ (t : ℝ), 0 ≤ t → t ≤ β * (1 - β) ^ 2 / 4 →
@@ -460,7 +454,7 @@ theorem measureReal_not_maurey_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ : 
           4 * (8 * k * A ^ 2 / (β * (1 - β) ^ 2 / 4 * Fintype.card ι)) ^ k} ≤
       204800 / (1 - β) ^ 2 * Real.exp (-((Fintype.card ι : ℝ) * (1 - β) ^ 2 / 204800)) := by
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
-    (measureReal_not_concaveOn_univ_le_of_beta_lt_one k₀ hpiv hind hlaw h hβ0 hβ1 hload)
+    (measureReal_not_concaveOn_univ_le_of_beta_lt_one k₀ hζ h hβ0 hβ1 hload)
   intro ω hω
   by_contra hgood
   rw [Set.mem_ofPred_eq, not_not] at hgood

@@ -72,10 +72,7 @@ theorem eventually_abs_hopfield_freeEnergy_sub_le_atTop {I : Type*} {l : Filter 
     {Ω : I → Type w} {ι : I → Type u} {κ : I → Type v} [∀ i, MeasurableSpace (Ω i)]
     {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)] [∀ i, Fintype (ι i)]
     [∀ i, DecidableEq (ι i)] [∀ i, Fintype (κ i)] (k₀ : ∀ i, κ i)
-    {ζ : ∀ i, ι i × κ i → Ω i → ℤˣ} (hpiv : ∀ i j ω, ζ i (j, k₀ i) ω = 1)
-    (hind : ∀ i, iIndepFun (fun (q : {p : ι i × κ i // p.2 ≠ k₀ i}) => ζ i q.val) (P i))
-    (hlaw : ∀ i, ∀ q : {p : ι i × κ i // p.2 ≠ k₀ i},
-      HasLaw (ζ i q.val) (uniformOn (Set.univ : Set ℤˣ)) (P i))
+    {ζ : ∀ i, ι i × κ i → Ω i → ℤˣ} (hζ : ∀ i, IsPivotSignArray (k₀ i) (ζ i) (P i))
     (hN : Tendsto (fun i => (Fintype.card (ι i) : ℝ)) l atTop) {α : ℝ} (hα : α < 1)
     (hload : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 α))
     {β : ℝ} (hβ : 0 ≤ β) {ε : ℝ} (hε : 0 < ε) :
@@ -108,8 +105,8 @@ theorem eventually_abs_hopfield_freeEnergy_sub_le_atTop {I : Type*} {l : Filter 
     hup.eventually (gt_mem_nhds hlt), hload1,
     hN.eventually_gt_atTop 0] with i h1 h2 h3 h4
   have h4' : 0 < Fintype.card (ι i) := by exact_mod_cast h4
-  have e1 := le_hopfield_freeEnergy (k₀ i) (hpiv i) (hind i) (hlaw i) h4' β h
-  have e2 := hopfield_freeEnergy_le (k₀ i) (hpiv i) (hind i) (hlaw i) h4' h3 hβ hδ hh0
+  have e1 := le_hopfield_freeEnergy (k₀ i) (hζ i) h4' β h
+  have e2 := hopfield_freeEnergy_le (k₀ i) (hζ i) h4' h3 hβ hδ hh0
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- **The limit of the free energy of the Hopfield model.** There is a constant `L` such that the
@@ -125,10 +122,7 @@ theorem exists_const_tendsto_hopfield_freeEnergy :
       {κ : I → Type v} [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)}
       [∀ i, IsProbabilityMeasure (P i)] [∀ i, Fintype (ι i)] [∀ i, DecidableEq (ι i)]
       [∀ i, Fintype (κ i)] (k₀ : ∀ i, κ i) {ζ : ∀ i, ι i × κ i → Ω i → ℤˣ},
-      (∀ i j ω, ζ i (j, k₀ i) ω = 1) →
-      (∀ i, iIndepFun (fun (q : {p : ι i × κ i // p.2 ≠ k₀ i}) => ζ i q.val) (P i)) →
-      (∀ i, ∀ q : {p : ι i × κ i // p.2 ≠ k₀ i},
-        HasLaw (ζ i q.val) (uniformOn (Set.univ : Set ℤˣ)) (P i)) →
+      (∀ i, IsPivotSignArray (k₀ i) (ζ i) (P i)) →
       Tendsto (fun i => (Fintype.card (ι i) : ℝ)) l atTop →
       Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 α) →
       Tendsto (fun i => (Fintype.card (ι i) : ℝ)⁻¹ * ∫ ω, Real.log
@@ -139,7 +133,7 @@ theorem exists_const_tendsto_hopfield_freeEnergy :
   obtain ⟨L₁, hL₁, H₁⟩ := exists_const_tendsto_overlap_replicaSymmetric.{u, v, w}
   obtain ⟨L₂, hL₂, H₂⟩ := exists_const_hopfieldRS_field_curve
   refine ⟨L₁ + L₂, by linarith, fun {β h m} hβ hh hm hroot {α} hα hαle {μ q r} hS => ?_⟩
-  intro I l₀ Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN₀ hload₀
+  intro I l₀ Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN₀ hload₀
   -- it suffices to consider the countably generated filters
   refine (hN₀.prodMk hload₀).of_forall_isCountablyGenerated fun l _ hl => ?_
   obtain ⟨hN, hload⟩ := tendsto_prod_iff'.1 hl
@@ -163,20 +157,20 @@ theorem exists_const_tendsto_hopfield_freeEnergy :
     (f := fun h => hopfieldRSFreeEnergy α β β h (x h).1 (x h).2.1 (x h).2.2)
     (C := 1) (Eventually.of_forall fun i t _ => ?_) hder hcont
     (Eventually.of_forall fun i t _ => ?_) (fun t ht => ?_) fun ε hε => ?_
-  · exact hasDerivAt_hopfield_freeEnergy (k₀ i) (hpiv i)
-      (fun q => (hlaw i q).aemeasurable) β t
+  · exact hasDerivAt_hopfield_freeEnergy (k₀ i) (hζ i).apply_pivot
+      (hζ i).aemeasurable β t
   · refine (norm_integral_le_of_norm_le_const (C := 1) (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
     exact abs_integral_hopfieldMagnetization_le_one (k₀ i) (fun j k => ζ i (j, k) ω) _
-      fun j => hpiv i j ω
+      fun j => (hζ i).apply_pivot j ω
   · obtain ⟨-, h2, h3, -⟩ := hx t (Ioi_subset_Ici_self ht)
     -- the root increases strictly, so the load is strictly inside the region at `t`
     have hlt : m < m' t := Real.root_lt_root_of_field_lt hh ht hroot
       (hm.trans_le (hx t (Ioi_subset_Ici_self ht)).1) h2
-    refine (H₁ hβ (hh.trans_lt ht) (hm.trans hlt) h2 hα (hαle.trans_lt ?_) h3 k₀ hpiv hind hlaw hN
+    refine (H₁ hβ (hh.trans_lt ht) (hm.trans hlt) h2 hα (hαle.trans_lt ?_) h3 k₀ hζ hN
       hload).1
     gcongr
     linarith
-  · have e1 := eventually_abs_hopfield_freeEnergy_sub_le_atTop k₀ hpiv hind hlaw
+  · have e1 := eventually_abs_hopfield_freeEnergy_sub_le_atTop k₀ hζ
       hN hαlt hload hβ0.le (half_pos hε)
     have e2 := Metric.tendsto_nhds.1 hlim (ε / 2) (half_pos hε)
     filter_upwards [e1, e2] with t h1 h2

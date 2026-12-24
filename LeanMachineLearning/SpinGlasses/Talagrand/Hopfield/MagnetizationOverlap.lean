@@ -39,6 +39,7 @@ under `G'` are at most those under `Ḡ` (Proposition 4.5.10).
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Metric Set
+open Submodule (orthogonalScaling)
 open scoped RealInnerProductSpace
 
 namespace SpinGlasses
@@ -287,9 +288,7 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card ι →
       ∫ ω, ∫ z, (∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2 -
@@ -315,7 +314,7 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   obtain ⟨K₁, hK₁, h1'⟩ := h1 hβ hh hm hroot
   obtain ⟨K₂, hK₂, h2'⟩ := h2 hβ hh hm hroot
   refine ⟨max K₁ K₂, lt_max_of_lt_left hK₁, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload k hk hkN
   have : Nonempty κ := ⟨k₀⟩
   have hβ0 : 0 < β := zero_lt_one.trans hβ
   have hLβ (L' : ℝ) (h1L : 1 ≤ L') (h2L : L' ≤ max L₁ L₂) :
@@ -324,14 +323,14 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
   have hK : ∀ K', K' ≤ max K₁ K₂ → 0 < K' →
       √(K' * k / Fintype.card ι) ^ k ≤ √(max K₁ K₂ * k / Fintype.card ι) ^ k := fun K' hle hK' => by
     gcongr
-  have hT := h2' k₀ hpiv hind hlaw hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN
-  obtain ⟨hU, hZ⟩ := h1' k₀ hpiv hind hlaw hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
+  have hT := h2' k₀ hζ hN (hLβ L₂ hL₂ (le_max_right _ _)) k hk hkN
+  obtain ⟨hU, hZ⟩ := h1' k₀ hζ hN (hLβ L₁ hL₁ (le_max_left _ _)) k hk hkN
   set c : ℝ := (Real.sqrt (β * Fintype.card ι))⁻¹
   have hγ := integrable_and_integral_coord_map_smul_stdGaussian (κ := κ) c
   refine ⟨?_, fun j => ?_, ?_⟩
   · -- (4.157)
-    refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw (.id ℝ _) hβ0
-      (fun _ => h) (c₀ := 1)
+    refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hζ.apply_pivot hζ.hasLaw
+      (.id ℝ _) hβ0 (fun _ => h) (c₀ := 1)
       (g := fun z => ∑ j ∈ Finset.univ.filter (· ≠ k₀), z j ^ 2)
       (Continuous.measurable (by fun_prop))
       (fun z => (abs_sum_filter_ne_sq_le_norm_sq k₀ z).trans (by linarith))
@@ -339,16 +338,16 @@ theorem exists_const_integral_magnetizationGibbs_overlap_sub_pow_le :
       (fun x => (integrable_and_integral_offPivotSq_add_of_centered hγ k₀ x).2) k).trans
       (hU.trans (hK K₁ (le_max_left _ _) hK₁))
   · -- (4.158)
-    refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hpiv hlaw (.id ℝ _) hβ0
-      (fun _ => h) (c₀ := 1)
+    refine (integral_integral_magnetizationGibbs_sub_pow_le k₀ hN hζ.apply_pivot hζ.hasLaw
+      (.id ℝ _) hβ0 (fun _ => h) (c₀ := 1)
       (g := fun z => z j) (Continuous.measurable (by fun_prop))
       (fun z => (abs_apply_le_one_add_norm_sq j z).trans_eq (one_mul _).symm)
       (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).1)
       (fun x => (integrable_and_integral_coord_add_of_centered hγ j x).2) k).trans
       ((hZ j).trans (hK K₁ (le_max_left _ _) hK₁))
   · -- (4.159)
-    refine (integral_integral_magnetizationGibbs_prod_sub_pow_le k₀ hN hpiv hlaw (.id ℝ _) hβ0
-      (fun _ => h) (c₀ := 1)
+    refine (integral_integral_magnetizationGibbs_prod_sub_pow_le k₀ hN hζ.apply_pivot hζ.hasLaw
+      (.id ℝ _) hβ0 (fun _ => h) (c₀ := 1)
       (g := fun p => ∑ j ∈ Finset.univ.filter (· ≠ k₀), p.1 j * p.2 j)
       (Continuous.measurable (by fun_prop))
       (fun p => ?_)
@@ -381,12 +380,11 @@ rows with all coordinates except `k₀` multiplied by `s`, any `β` and field `h
 coordinate `z_j`, so `E ⟨z_j⟩' = 0`. -/
 theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [Fintype ι]
     [Fintype κ] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     [DecidableEq κ] (s : ℝ) (β : ℝ) (h : ι → ℝ) {j : κ} (hj : j ≠ k₀) :
     ∫ ω, ∫ z, z j ∂hopfieldMagnetizationGibbs β h
-      scaledPatternRows[k₀, s; ζ, ω] ∂P = 0 := by
+      mappedPatternRows[
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω] ∂P = 0 := by
   classical
   let ε : κ → ℤˣ := fun l => if l = j then -1 else 1
   have hε : ε k₀ = 1 := by simp [ε, Ne.symm hj]
@@ -394,9 +392,10 @@ theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [F
     fun l => if l = j then LinearIsometryEquiv.neg ℝ else LinearIsometryEquiv.refl ℝ ℝ
   have hR : ∀ (z : EuclideanSpace ℝ κ) (l : κ), R z l = if l = j then -z l else z l := fun z l => by
     by_cases hl : l = j <;> simp [R, LinearIsometryEquiv.piLpCongrRight_apply, hl]
-  have hrows : ∀ a : ι × κ → ℤˣ, (fun i => patternScaling[k₀, s]
+  have hrows : ∀ a : ι × κ → ℤˣ, (fun i =>
+      orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
       (WithLp.toLp 2 fun l => ((arrayColumnEquiv (Equiv.refl κ) ε a (i, l) : ℤ) : ℝ))) =
-      fun i => R (patternScaling[k₀, s]
+      fun i => R (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
         (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ))) := fun a => by
     funext i
     apply WithLp.ofLp_injective
@@ -407,13 +406,14 @@ theorem integral_integral_coord_magnetizationGibbs_eq_zero {Ω ι κ : Type*} [F
     · simp [ε, arrayColumnEquiv_apply, hl, hj]
     · simp [ε, arrayColumnEquiv_apply, hl]
   let Φ : (ι × κ → ℤˣ) → ℝ := fun a => ∫ z, z j ∂hopfieldMagnetizationGibbs β h
-    (fun i => patternScaling[k₀, s] (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ)))
+    (fun i => orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+        (WithLp.toLp 2 fun l => ((a (i, l) : ℤ) : ℝ)))
   have hflip : ∀ a, Φ (arrayColumnEquiv (Equiv.refl κ) ε a) = -Φ a := fun a => by
     simp only [Φ]
     rw [hrows, hopfieldMagnetizationGibbs_map_linearIsometryEquiv,
       integral_map R.continuous.measurable.aemeasurable (by fun_prop)]
     simp only [hR, ite_true, integral_neg]
-  have key := integral_comp_arrayColumnEquiv_eq_of_pivot k₀ hpiv hind hlaw (Equiv.refl κ) ε
+  have key := integral_comp_arrayColumnEquiv_eq_of_pivot k₀ hζ (Equiv.refl κ) ε
     rfl hε Φ
   simp only [hflip, integral_neg] at key
   change ∫ ω, Φ (fun p => ζ p ω) ∂P = 0
@@ -428,9 +428,7 @@ theorem exists_const_integral_magnetizationGibbs_coord_pow_le :
       ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       0 < Fintype.card ι → (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       ∀ k : ℕ, 1 ≤ k → k ≤ Fintype.card ι → ∀ j : κ, j ≠ k₀ →
       ∫ ω, ∫ z, z j ^ (2 * k) ∂hopfieldMagnetizationGibbs β (fun _ => h)
@@ -440,10 +438,10 @@ theorem exists_const_integral_magnetizationGibbs_coord_pow_le :
   refine ⟨L, hL, fun {β h m} hβ hh hm hroot => ?_⟩
   obtain ⟨K, hK, hK'⟩ := hprop hβ hh hm hroot
   refine ⟨K, hK, ?_⟩
-  intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN j hj
-  have h1 := hK' k₀ hpiv hind hlaw hN hload k hk hkN
+  intro Ω ι κ _ P _ _ _ _ k₀ ζ hζ hN hload k hk hkN j hj
+  have h1 := hK' k₀ hζ hN hload k hk hkN
   have h2 := h1.2.1 j
-  have h3 := integral_integral_coord_magnetizationGibbs_eq_zero k₀ hpiv hind hlaw 1 β
+  have h3 := integral_integral_coord_magnetizationGibbs_eq_zero k₀ hζ 1 β
     (fun _ => h) hj
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h3
   simpa only [h3, sub_zero] using h2

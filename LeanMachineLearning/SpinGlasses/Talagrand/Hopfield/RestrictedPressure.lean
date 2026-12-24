@@ -234,9 +234,7 @@ private theorem exp_neg_six_mul_le_one_seventh {N : ℝ} (hN : 1 ≤ N) :
 /-- The off-pivot arrays for which the magnetizations of all configurations in `A` have norm at most
 `√(1281 B)` have uniform probability at least `1 - 4 e^{-6N}`, when `M ≤ B N` and `B ≥ 1`. -/
 private theorem measureReal_forall_norm_pivotMagnetization_le_ge
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {B : ℝ} (hB : 1 ≤ B) (hload : (Fintype.card κ : ℝ) ≤ B * Fintype.card ι)
     (A : Finset (ι → ℤˣ)) :
     1 - 4 * Real.exp (-(6 * Fintype.card ι)) ≤
@@ -248,7 +246,7 @@ private theorem measureReal_forall_norm_pivotMagnetization_le_ge
       4 * Real.exp (-(6 * Fintype.card ι)) := by
     linarith [Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left
       (le_mul_of_one_le_left (Nat.cast_nonneg (Fintype.card ι)) hB) (by norm_num : (0 : ℝ) ≤ 6)))]
-  have hbad := (measureReal_exists_norm_sq_magnetization_gt_le_of_load k₀ hpiv hind hlaw hB
+  have hbad := (measureReal_exists_norm_sq_magnetization_gt_le_of_load k₀ hζ hB
     hload).trans hexp
   set S : Set Ω := {ω | ∀ σ ∈ A, ‖pivotMagnetization k₀ σ
     (WithLp.toLp 2 fun q : {p : ι × κ // p.2 ≠ k₀} => ((ζ q.val ω : ℤ) : ℝ))‖ ≤ √(1281 * B)}
@@ -258,7 +256,7 @@ private theorem measureReal_forall_norm_pivotMagnetization_le_ge
     simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, hS, not_forall, not_le] at hω
     obtain ⟨σ, -, hσ⟩ := hω
     refine ⟨σ, ?_⟩
-    rw [pivotMagnetization_offPivot k₀ (fun p => ζ p ω) (fun i => hpiv i ω) σ] at hσ
+    rw [pivotMagnetization_offPivot k₀ (fun p => ζ p ω) (hζ.apply_pivot · ω) σ] at hσ
     have := pow_lt_pow_left₀ hσ (Real.sqrt_nonneg _) two_ne_zero
     rwa [Real.sq_sqrt (by positivity)] at this
   have hone := measureReal_union_le (μ := P) S Sᶜ
@@ -273,9 +271,7 @@ configurations and `β > 0` there is a center `m` such that the restricted press
 `N⁻¹ log ∑ σ ∈ A, exp (β N ‖T (m_ζ σ)‖² / 2)` satisfies, for all `u ≥ 0`,
 `ℙ (u ≤ |pressure - m|) ≤ 4 e^{-6N} + 4 / (1 - 4 e^{-6N}) · exp (-N u² / (16 · 1281 B β²))`. -/
 theorem exists_median_measureReal_abs_pressure_sub_ge_le_of_load
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {B : ℝ} (hB : 1 ≤ B)
     (hload : (Fintype.card κ : ℝ) ≤ B * Fintype.card ι) (hι : 0 < Fintype.card ι)
     {T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ} (hT : ∀ x, ‖T x‖ ≤ ‖x‖)
@@ -300,11 +296,11 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le_of_load
       (WithLp.toLp 2 fun q : {p : ι × κ // p.2 ≠ k₀} => ((ζ q.val ω : ℤ) : ℝ)) =
       N⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
         (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) := fun ω σ =>
-    pivotMagnetization_offPivot k₀ (fun p => ζ p ω) (fun i => hpiv i ω) σ
+    pivotMagnetization_offPivot k₀ (fun p => ζ p ω) (hζ.apply_pivot · ω) σ
   have hB0 : 0 < B := by linarith
   have hc : 1 - 4 * Real.exp (-(6 * N)) ≤
       P.real {ω | WithLp.toLp 2 (fun q : {p : ι × κ // p.2 ≠ k₀} => ((ζ q.val ω : ℤ) : ℝ)) ∈ Ct} :=
-    measureReal_forall_norm_pivotMagnetization_le_ge k₀ hpiv hind hlaw hB hload A
+    measureReal_forall_norm_pivotMagnetization_le_ge k₀ hζ hB hload A
   set L : ℝ≥0 := ⟨β * R * (Real.sqrt N)⁻¹, by positivity⟩
   have hGq : QuasiconvexOn ℝ Ct G := fun a =>
     (convex_setOf_norm_pivotMagnetization_le k₀ A R).inter
@@ -312,8 +308,8 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le_of_load
   have hlip : LipschitzOnWith L G Ct := .of_le_add_mul L fun X hX Y hY => by
     rw [dist_eq_norm]
     exact sub_le_iff_le_add'.1 (pressure_sub_le k₀ hT A hA hβ.le hι hX hY)
-  obtain ⟨m, hm⟩ := hind.exists_median_measureReal_abs_sub_ge_le_of_units
-    (fun q => (hlaw q).aemeasurable) hGq hlip
+  obtain ⟨m, hm⟩ := hζ.iIndepFun.exists_median_measureReal_abs_sub_ge_le_of_units
+    hζ.aemeasurable hGq hlip
   refine ⟨m, fun u hu => ?_⟩
   simp only [← hmag]
   refine (hm u hu).trans ?_
@@ -342,9 +338,7 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le_of_load {β B : ℝ} (h�
     (hB : 1 ≤ B) :
     ∃ K : ℝ, 0 < K ∧ ∀ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
       [IsProbabilityMeasure P] {ι κ : Type*} [Fintype ι] [Fintype κ]
-      (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       (Fintype.card κ : ℝ) ≤ B * Fintype.card ι → 0 < Fintype.card ι →
       ∀ {T : EuclideanSpace ℝ κ →L[ℝ] EuclideanSpace ℝ κ}, (∀ x, ‖T x‖ ≤ ‖x‖) →
       ∀ A : Finset (ι → ℤˣ), ∃ m : ℝ, ∀ u : ℝ, 0 ≤ u → u ≤ 1 →
@@ -355,7 +349,7 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le_of_load {β B : ℝ} (h�
   set C₀ : ℝ := 16 * (1281 * B) * β ^ 2 with hC₀
   have hC₀pos : 0 < C₀ := by positivity
   refine ⟨max 16 C₀, lt_max_of_lt_left (by norm_num), ?_⟩
-  intro Ω _ P _ ι κ _ _ k₀ ζ hpiv hind hlaw hload hι T hT A
+  intro Ω _ P _ ι κ _ _ k₀ ζ hζ hload hι T hT A
   rcases A.eq_empty_or_nonempty with rfl | hA
   · -- an empty spin set has pressure `0` identically
     refine ⟨0, fun u hu _ => ?_⟩
@@ -367,7 +361,7 @@ theorem exists_const_measureReal_abs_pressure_sub_ge_le_of_load {β B : ℝ} (h�
       have hK : (0 : ℝ) < max 16 C₀ := lt_max_of_lt_left (by norm_num)
       positivity
   obtain ⟨m, hm⟩ :=
-    exists_median_measureReal_abs_pressure_sub_ge_le_of_load k₀ hpiv hind hlaw hB hload hι hT hβ A
+    exists_median_measureReal_abs_pressure_sub_ge_le_of_load k₀ hζ hB hload hι hT hβ A
         hA
   refine ⟨m, fun u hu hu1 => (hm u hu).trans ?_⟩
   set N : ℝ := (Fintype.card ι : ℝ) with hN

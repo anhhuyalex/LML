@@ -34,6 +34,7 @@ The constant `K` does not depend on `s`; the book has `s = 1`.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Module Set
+open Submodule (orthogonalScaling)
 open scoped RealInnerProductSpace
 
 universe u v w
@@ -164,28 +165,28 @@ the annuli (4.112) are `t = τ m`, `ρ = m / 2 ^ j`, `a = m / 2 ^ (j + 1)`. -/
 private theorem exists_const_integral_measureReal_closedBall_inter_far_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       ∀ {β h m : ℝ}, 1 ≤ β → 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 → ∀ {ρ₀ θ : ℝ}, 0 < ρ₀ → θ ≤ ρ₀ ^ 2 * m ^ 2 / L →
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∀ {a ρ t : ℝ} (k : κ), |t| + ρ ≤ 2 * m → ρ₀ ≤ ρ → a ≤ m → ρ ≤ 4 * a →
-      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          (patternScaling[k₀, s] ⁻¹' (Metric.closedBall (t • EuclideanSpace.single k (1 : ℝ)) ρ ∩
-            {z | ∀ q : κ × ℤˣ, a ≤ dist z
+      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]).real
+          (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹'
+            (Metric.closedBall (t • EuclideanSpace.single k (1 : ℝ)) ρ ∩
+              {z | ∀ q : κ × ℤˣ, a ≤ dist z
               ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))})) ∂P ≤
         (5 + 2 / m) * Real.exp (-(θ * Fintype.card ι)) := by
   obtain ⟨L, hL1, hL⟩ := exists_const_integral_measureReal_smoothedGibbs_region_le.{u, v, w}
   refine ⟨L, hL1, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h m hβ hh hm hroot hN s hs0 hs1 ρ₀ θ hρ₀ hθ hload
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ β h m hβ hh hm hroot hN s hs0 hs1 ρ₀ θ hρ₀ hθ hload
     a ρ t k htρ hρ ham hρa
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hL0 : 0 < L := by linarith
   have ha : a / m * m = a := div_mul_cancel₀ a hm.ne'
   have hle : (Fintype.card ι : ℝ) * ρ₀ ^ 2 * m ^ 2 / L ≤ Fintype.card ι * ρ ^ 2 * m ^ 2 / L := by
     gcongr
-  refine (hL k₀ hpiv hind hlaw hβ hh hm hroot hN (ξ := a / m) k htρ (by linarith)
+  refine (hL k₀ hζ hβ hh hm hroot hN (ξ := a / m) k htρ (by linarith)
     (div_pos (by linarith) hm) ((div_le_one hm).2 ham) (by rwa [mul_assoc, ha]) (hload.trans hle)
     (Metric.isClosed_closedBall_inter_far _ _ ρ a).measurableSet Set.inter_subset_left
     (fun z hz k' => by rw [ha]; exact away_of_dist hz.2 k') hs0 hs1).trans ?_
@@ -205,21 +206,20 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       ∀ {β h : ℝ}, 1 ≤ β → 0 ≤ h → Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
-      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          {z | ∀ q : κ × ℤˣ, ρ₀ < dist (patternScaling[k₀, s] z)
+      ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]).real
+          {z | ∀ q : κ × ℤˣ, ρ₀ < dist
+              (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s z)
             ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} ∂P ≤
         K * Real.exp (-(Fintype.card ι / K)) := by
   obtain ⟨Lr, hLr1, hLr⟩ :=
     exists_const_integral_measureReal_closedBall_inter_far_le.{u, v, w}
   obtain ⟨Lf, hLf1, hLf⟩ := exists_const_integral_measureReal_far_mass_le.{u, v, w}
-  refine ⟨max Lr Lf, le_trans hLr1 (le_max_left _ _), ?_⟩
-  intro m ρ₀ hm hρ₀ hρm
+  refine ⟨max Lr Lf, hLr1.trans (le_max_left _ _), fun {m ρ₀} hm hρ₀ hρm => ?_⟩
   have hLrL : Lr ≤ max Lr Lf := le_max_left _ _
   have hLfL : Lf ≤ max Lr Lf := le_max_right _ _
   set L := max Lr Lf
@@ -229,7 +229,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
   obtain ⟨K, hK0, hK⟩ := Real.exists_add_mul_mul_exp_neg_le hθ0 (A := 2 * (5 + 2 / m))
     (B := 2 * (5 + 2 / m) * l) (by positivity) (by positivity)
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h hβ hh hroot hN hload s hs0 hs1
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ β h hβ hh hroot hN hload s hs0 hs1
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hloadr := hload.trans (div_le_div_of_nonneg_left (by positivity) (by linarith) hLrL)
   have hloadf : (Fintype.card κ : ℝ) ≤ Fintype.card ι * m ^ 4 / Lf := by
@@ -238,16 +238,17 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
   have hMN : (Fintype.card κ : ℝ) ≤ Fintype.card ι :=
     hloadf.trans ((div_le_self (by positivity) hLf1).trans
       (mul_le_of_le_one_right (Nat.cast_nonneg _) (pow_le_one₀ hm.le hm1.le)))
-  have hreg := fun a ρ t => hLr k₀ hpiv hind hlaw hβ hh hm hroot hN hs0 hs1 hρ₀ (hθ.trans_le
+  have hreg := fun a ρ t => hLr k₀ hζ hβ hh hm hroot hN hs0 hs1 hρ₀ (hθ.trans_le
     ((min_le_right _ _).trans (div_le_div_of_nonneg_left (by positivity) (by linarith) hLrL)))
     hloadr (a := a) (ρ := ρ) (t := t)
   -- the covering by the far region, the big ball and the annuli
   refine (integral_measureReal_preimage_away_le (B := (5 + 2 / m) * Real.exp (-(θ *
-    Fintype.card ι))) _ _ (fun A => integrable_comp_pivot_array k₀ hpiv
-      (fun q => (hlaw q).aemeasurable) fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β (fun _ => h)
-        fun i => patternScaling[k₀, s] (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) :
-          EuclideanSpace ℝ κ)).real (patternScaling[k₀, s] ⁻¹' A)) hm hl2 ?_ ?_ ?_).trans ?_
-  · exact (hLf k₀ hpiv hind hlaw hβ hh hm hroot hN hloadf hs0 hs1).trans (far_terms_le
+    Fintype.card ι))) _ _ (fun A => integrable_comp_pivot_array k₀ hζ.apply_pivot
+      hζ.aemeasurable fun a : ι × κ → ℤˣ => (hopfieldSmoothedGibbs β (fun _ => h)
+        fun i => orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+          (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ))).real
+    (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s ⁻¹' A)) hm hl2 ?_ ?_ ?_).trans ?_
+  · exact (hLf k₀ hζ hβ hh hm hroot hN hloadf hs0 hs1).trans (far_terms_le
       (Nat.cast_nonneg _) (Real.sqrt_nonneg _) (add_le_add_right (sqrt_sq_add_div_le hs0 hs1 hm
         hm1.le (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root (by linarith) hh hm
           hroot)) 5) (hθ.trans_le (min_le_left _ _)))
@@ -305,6 +306,13 @@ theorem measureReal_hopfieldMagnetizationGibbs_away_le {ι E : Type*} {J : Sort*
     exact A.le_of_opNorm_le_of_le hA le_rfl |>.trans_eq (one_mul _)
   linarith [hz q]
 
+/-- A factor `c ≥ 1` is absorbed in the constant `K` of `K exp (-x / K)`. -/
+private theorem mul_mul_exp_neg_div_le {c K x : ℝ} (hc : 1 ≤ c) (hK : 0 < K) (hx : 0 ≤ x) :
+    c * (K * Real.exp (-(x / K))) ≤ c * K * Real.exp (-(x / (c * K))) := by
+  rw [← mul_assoc]
+  gcongr
+  exact le_mul_of_one_le_left hK.le hc
+
 /-- **Theorem 4.3.2 for the magnetization Gibbs measure `G'`.** There is a universal `L ≥ 1` such
 that for `0 < ρ₀ ≤ m` there is `K > 0` with the following property. With random sign rows,
 `β ≥ 1`, `h ≥ 0`, `m = tanh (β m + h)`, the load `M ≤ N ρ₀² m² / L`, and `S` for `s ∈ [0, 1]` as in
@@ -314,22 +322,21 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       ∀ {β h : ℝ}, 1 ≤ β → 0 ≤ h → Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∀ {s : ℝ}, 0 ≤ s → s ≤ 1 →
-      ∫ ω, (hopfieldMagnetizationGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real
-          {z | ∀ q : κ × ℤˣ, ρ₀ < dist (patternScaling[k₀, s] z)
+      ∫ ω, (hopfieldMagnetizationGibbs β (fun _ => h) mappedPatternRows[
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]).real
+          {z | ∀ q : κ × ℤˣ, ρ₀ < dist
+              (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s z)
             ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} ∂P ≤
         K * Real.exp (-(Fintype.card ι / K)) := by
   obtain ⟨L, hL1, hL⟩ := exists_const_integral_measureReal_smoothedGibbs_away_le.{u, v, w}
-  refine ⟨16 * L, by linarith, ?_⟩
-  intro m ρ₀ hm hρ₀ hρm
+  refine ⟨16 * L, by linarith, fun {m ρ₀} hm hρ₀ hρm => ?_⟩
   obtain ⟨K, hK0, hK⟩ := hL hm (half_pos hρ₀) (by linarith)
   refine ⟨5 / 2 * K, by positivity, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h hβ hh hroot hN hload s hs0 hs1
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ β h hβ hh hroot hN hload s hs0 hs1
   have hβ0 : 0 < β := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
@@ -342,38 +349,39 @@ theorem exists_const_integral_measureReal_magnetizationGibbs_away_le :
         (Fintype.card ι : ℝ) * ρ₀ ^ 2 * m ^ 2 / 4 := by ring
     rw [div_le_div_iff₀ (by positivity) hL0, e]
     nlinarith [mul_nonneg hX hL0.le]
-  have hS := hK k₀ hpiv hind hlaw hβ hh hroot hN hload' hs0 hs1
+  have hS := hK k₀ hζ hβ hh hroot hN hload' hs0 hs1
   have hr : 2 * Real.sqrt (finrank ℝ (EuclideanSpace ℝ κ) / (β * Fintype.card ι)) ≤ ρ₀ / 2 := by
     rw [finrank_euclideanSpace]
     exact two_mul_sqrt_le hNr hβ (le_trans (le_refl _) hL1) hρ₀ hm hm1.le hload
-  have hpt := fun ω => measureReal_hopfieldMagnetizationGibbs_away_le
-    scaledPatternRows[k₀, s; ζ, ω] hβ0 hN (fun _ => h)
+  have hpt := fun ω => measureReal_hopfieldMagnetizationGibbs_away_le mappedPatternRows[
+      orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω] hβ0 hN (fun _ => h)
     (Submodule.opNorm_orthogonalScaling_le_one (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ))
       (abs_le.2 ⟨by linarith, hs1⟩))
     (fun q : κ × ℤˣ => (((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ)) hr
   -- from here on the set of the smoothed Gibbs measure is a variable
-  obtain ⟨C, hC⟩ : ∃ C, C = {z | ∀ q : κ × ℤˣ, ρ₀ / 2 < dist (patternScaling[k₀, s] z)
+  obtain ⟨C, hC⟩ : ∃ C, C = {z | ∀ q : κ × ℤˣ, ρ₀ / 2 < dist
+    (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s z)
     ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} := ⟨_, rfl⟩
   rw [← hC] at hS
   simp only [← hC] at hpt
   have hint : Integrable (fun ω =>
-      (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real C) P :=
-    integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable)
-      fun a => (hopfieldSmoothedGibbs β (fun _ => h) fun i => patternScaling[k₀, s]
+      (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[
+          orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]).real C) P :=
+    integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
+      fun a => (hopfieldSmoothedGibbs β (fun _ => h) fun i =>
+        orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
         (WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).real C
   calc _ ≤ ∫ ω, 5 / 2 *
-          (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real C ∂P :=
+          (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]).real C ∂P :=
         integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω => measureReal_nonneg)
           (hint.const_mul _) (Filter.Eventually.of_forall hpt)
     _ = 5 / 2 *
-          ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) scaledPatternRows[k₀, s; ζ, ω]).real C ∂P :=
+          ∫ ω, (hopfieldSmoothedGibbs β (fun _ => h) mappedPatternRows[
+              orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s; ζ, ω]).real C ∂P :=
         integral_const_mul _ _
     _ ≤ 5 / 2 * (K * Real.exp (-(Fintype.card ι / K))) := by gcongr
-    _ ≤ 5 / 2 * (K * Real.exp (-(Fintype.card ι / (5 / 2 * K)))) := by
-        have : (Fintype.card ι : ℝ) / (5 / 2 * K) ≤ Fintype.card ι / K := by
-          gcongr; linarith
-        gcongr
-    _ = 5 / 2 * K * Real.exp (-(Fintype.card ι / (5 / 2 * K))) := by ring
+    _ ≤ _ := mul_mul_exp_neg_div_le (by norm_num) hK0 hNr.le
 
 /-- **Theorem 4.3.2 (Talagrand), spin-event form.** There is a universal `L ≥ 1` such that for
 `0 < ρ₀ ≤ m` there is `K > 0` with the following property. For the Hopfield Hamiltonian with
@@ -385,9 +393,7 @@ theorem exists_const_integral_measureReal_spin_away_le :
     ∃ L : ℝ, 1 ≤ L ∧ ∀ {m ρ₀ : ℝ}, 0 < m → 0 < ρ₀ → ρ₀ ≤ m → ∃ K : ℝ, 0 < K ∧
       ∀ {Ω : Type w} {ι : Type u} {κ : Type v} [MeasurableSpace Ω]
       {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      {ζ : ι × κ → Ω → ℤˣ}, (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      {ζ : ι × κ → Ω → ℤˣ}, IsPivotSignArray k₀ ζ P →
       ∀ {β h : ℝ}, 1 ≤ β → 0 ≤ h → Real.tanh (β * m + h) = m → 0 < Fintype.card ι →
       (Fintype.card κ : ℝ) ≤ Fintype.card ι * ρ₀ ^ 2 * m ^ 2 / L →
       ∫ ω, (Measure.count.tilted fun σ : ι → ℤˣ =>
@@ -400,14 +406,14 @@ theorem exists_const_integral_measureReal_spin_away_le :
   refine ⟨L, hL1, fun {m ρ₀} hm hρ₀ hρm => ?_⟩
   obtain ⟨K, hK0, hK⟩ := hL hm hρ₀ hρm
   refine ⟨K, hK0, ?_⟩
-  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h hβ hh hroot hN hload
+  intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hζ β h hβ hh hroot hN hload
   classical
   have hopen : MeasurableSet {z : EuclideanSpace ℝ κ | ∀ q : κ × ℤˣ, ρ₀ < dist z
       ((((q.2 : ℤ) : ℝ) * m) • EuclideanSpace.single q.1 (1 : ℝ))} := by
     simp only [Set.ofPred_forall]
     exact (isOpen_iInter_of_finite fun q =>
       isOpen_lt continuous_const (continuous_id.dist continuous_const)).measurableSet
-  have h1 := hK k₀ hpiv hind hlaw hβ hh hroot hN hload zero_le_one le_rfl
+  have h1 := hK k₀ hζ hβ hh hroot hN hload zero_le_one le_rfl
   simp only [Submodule.orthogonalScaling_one, ContinuousLinearMap.id_apply] at h1
   refine le_of_eq_of_le ?_ h1
   congr 1

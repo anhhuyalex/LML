@@ -22,7 +22,7 @@ linear map that fixes `e_k` and multiplies the other coordinates by `s`. With th
 * `SpinGlasses.sum_const_field_eq`: for the pivot pattern, the field term is `N h m_{k₀} σ`.
 * `SpinGlasses.hopfieldMagnetizationGibbs_comp_clm`: the magnetization law of the rows `T (η i)`,
   for a linear map `T`.
-* `SpinGlasses.coord_of_norm_patternScaling_sub_le`: if `S_{k₀} (S_{k₀} v)` is within `m / 4` of
+* `SpinGlasses.coord_of_norm_orthogonalScaling_sub_le`: if `S_{k₀} (S_{k₀} v)` is within `m / 4` of
   `τ m e_k` and `(k, τ) ≠ (k₀, 1)`, then `τ v_k ≥ 3 m / 4`, `v_{k₀} ≤ m / 4` and
   `‖S_{k₀} v‖ ≤ ‖S_k v‖`.
 * `SpinGlasses.measureReal_magnetizationGibbs_ball_le_exp_neg`: (4.123), (4.124) and the selection
@@ -34,6 +34,7 @@ linear map that fixes `e_k` and multiplies the other coordinates by `s`. With th
 @[expose] public section
 
 open MeasureTheory Finset
+open Submodule (orthogonalScaling)
 open scoped RealInnerProductSpace
 
 namespace SpinGlasses
@@ -96,13 +97,14 @@ theorem abs_coord_sub_le_norm [DecidableEq κ] (v : EuclideanSpace ℝ κ) (c : 
 and let `S_k` fix `e_k` and multiply the other coordinates by `s`. If `S_{k₀} (S_{k₀} v)` is within
 `m / 4` of `τ m e_k`, with `(k, τ) ≠ (k₀, 1)`, then `τ v_k ≥ 3 m / 4` and `v_{k₀} ≤ m / 4`, and
 `‖S_{k₀} v‖ ≤ ‖S_k v‖`, since `|v_{k₀}| ≤ |v_k|`. -/
-theorem coord_of_norm_patternScaling_sub_le [DecidableEq κ] {m s : ℝ} (hm : 0 < m) (hs0 : 0 ≤ s)
+theorem coord_of_norm_orthogonalScaling_sub_le [DecidableEq κ] {m s : ℝ} (hm : 0 < m) (hs0 : 0 ≤ s)
     (hs1 : s ≤ 1) {k₀ k : κ} {τ : ℤˣ} (hne : (k, τ) ≠ (k₀, 1)) {v : EuclideanSpace ℝ κ}
-    (hv : ‖patternScaling[k₀, s] (patternScaling[k₀, s] v) -
+    (hv : ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+        (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s v) -
       (((τ : ℤ) : ℝ) * m) • EuclideanSpace.single k (1 : ℝ)‖ ≤ m / 4) :
     3 * m / 4 ≤ ((τ : ℤ) : ℝ) * v k ∧ v k₀ ≤ m / 4 ∧
-      ‖patternScaling[k₀, s] v‖ ^ 2 ≤
-        ‖patternScaling[k, s] v‖ ^ 2 := by
+      ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s v‖ ^ 2 ≤
+        ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k (1 : ℝ)) s v‖ ^ 2 := by
   rw [Submodule.orthogonalScaling_comp_apply] at hv
   have h1 := abs_le.1 ((abs_coord_sub_le_norm _ (((τ : ℤ) : ℝ) * m) k k).trans hv)
   have h2 := abs_le.1 ((abs_coord_sub_le_norm _ (((τ : ℤ) : ℝ) * m) k k₀).trans hv)
@@ -168,35 +170,40 @@ theorem measureReal_magnetizationGibbs_ball_le_exp_neg [DecidableEq κ] {β h m 
     (hh : 0 ≤ h) (hm : 0 < m) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (η : ι → κ → ℤˣ) (k₀ : κ)
     (hη : ∀ i, η i k₀ = 1) (hN : 0 < Fintype.card ι) (k : κ) (τ : ℤˣ) (hne : (k, τ) ≠ (k₀, 1))
     (hS : ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) k τ, Real.exp (β * Fintype.card ι / 2 *
-          ‖patternScaling[k, s] (hopfieldMagnetization η σ)‖ ^ 2) ≤
+          ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k (1 : ℝ)) s
+            (hopfieldMagnetization η σ)‖ ^ 2) ≤
       Real.exp (1 / 4 * (Fintype.card ι * h * m)) *
         ∑ σ ∈ hopfieldCoordinateSet η (3 * m / 4) k₀ 1, Real.exp (β * Fintype.card ι / 2 *
-          ‖patternScaling[k₀, s] (hopfieldMagnetization η σ)‖ ^ 2)) :
+          ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+            (hopfieldMagnetization η σ)‖ ^ 2)) :
     (hopfieldMagnetizationGibbs β (fun _ => h) fun i =>
-        patternScaling[k₀, s]
+        orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
           (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ)).real
-        {x | ‖patternScaling[k₀, s] x -
+        {x | ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s x -
           (((τ : ℤ) : ℝ) * m) • EuclideanSpace.single k (1 : ℝ)‖ ≤ m / 4} ≤
       Real.exp (-(1 / 4 * (Fintype.card ι * h * m))) := by
   classical
   have hNh : 0 ≤ (Fintype.card ι : ℝ) * h := by positivity
   have hmeas : MeasurableSet {x : EuclideanSpace ℝ κ |
-      ‖patternScaling[k₀, s] x - (((τ : ℤ) : ℝ) * m) • EuclideanSpace.single k (1 : ℝ)‖ ≤ m / 4} :=
+      ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s x -
+        (((τ : ℤ) : ℝ) * m) • EuclideanSpace.single k (1 : ℝ)‖ ≤ m / 4} :=
     (isClosed_le (by fun_prop) continuous_const).measurableSet
   rw [hopfieldMagnetizationGibbs_comp_clm, map_measureReal_apply (measurable_of_finite _) hmeas]
   simp only [← hopfieldMagnetization_def, sum_const_field_eq h η k₀ hη hN]
-  rw [show ((fun σ => patternScaling[k₀, s] (hopfieldMagnetization η σ))
-      ⁻¹' _ : Set (ι → ℤˣ)) = (Finset.univ.filter fun σ =>
-        ‖patternScaling[k₀, s] (patternScaling[k₀, s] (hopfieldMagnetization η σ)) -
+  rw [show ((fun σ => orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+        (hopfieldMagnetization η σ)) ⁻¹' _ : Set (ι → ℤˣ)) = (Finset.univ.filter fun σ =>
+        ‖orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+            (orthogonalScaling (ℝ ∙ EuclideanSpace.single k₀ (1 : ℝ)) s
+                (hopfieldMagnetization η σ)) -
           (((τ : ℤ) : ℝ) * m) • EuclideanSpace.single k (1 : ℝ)‖ ≤ m / 4 : Finset (ι → ℤˣ)) by
     ext σ
     simp]
   refine real_count_tilted_le_exp_neg_of_sum_le _ _ _ (fun σ hσ => ?_) (fun σ hσ => ?_)
     (fun σ hσ => ?_) hS
   · exact (mem_hopfieldCoordinateSet _ _ _ _ _).2
-      (coord_of_norm_patternScaling_sub_le hm hs0 hs1 hne (Finset.mem_filter.1 hσ).2).1
+      (coord_of_norm_orthogonalScaling_sub_le hm hs0 hs1 hne (Finset.mem_filter.1 hσ).2).1
   · obtain ⟨-, h1, h2⟩ :=
-      coord_of_norm_patternScaling_sub_le hm hs0 hs1 hne (Finset.mem_filter.1 hσ).2
+      coord_of_norm_orthogonalScaling_sub_le hm hs0 hs1 hne (Finset.mem_filter.1 hσ).2
     linarith [mul_le_mul_of_nonneg_left h1 hNh,
       mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ β * Fintype.card ι / 2)]
   · have h1 := (mem_hopfieldCoordinateSet _ _ _ _ _).1 hσ

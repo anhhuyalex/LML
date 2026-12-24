@@ -543,6 +543,16 @@ $u^{\otimes J}$: they are independent with law $u$, the pivots $\xi_j$ with $c(j
 restrict to the indices with $k\ne k_0$ (the retained column is the pivot); the pivot column of $\eta'$ is the constant one.
 \end{proof}
 
+\begin{definition}[Pattern matrix with one pattern identically one]\label{def:sg-tal:hop-pivot-sign-array}
+  \lean{SpinGlasses.IsPivotSignArray, SpinGlasses.isPivotSignArray_def, SpinGlasses.IsPivotSignArray.aemeasurable}
+  \leanok
+\talsource{Section~4.1, (4.20)}
+Let $\mathbb P$ be a measure on $\Omega$ and fix $k_0\in\kappa$. A family $\zeta=(\zeta_{ik})_{i\in\iota,k\in\kappa}$ of functions
+$\Omega\to\{\pm1\}$ is a \emph{pivot sign array} for $k_0$ if $\zeta_{ik_0}=1$ for all $i$ and the entries
+$(\zeta_{ik})_{i\in\iota,\,k\ne k_0}$ are independent uniform signs. By Lemma~\ref{lem:sg-tal:hop-first-pattern-law} the array
+$\eta'$ is one. The statements below on random patterns whose first pattern is identically one are about such arrays.
+\end{definition}
+
 \begin{remark}[Statements of the book that are not proved here]\label{rem:sg-tal:hop-field-caveat}
 \talsource{Section~4.1, (4.17)--(4.25)}
 Lemma~\ref{lem:sg-tal:hop-pattern-flip} is a deterministic statement for any fixed array; Lemma~\ref{lem:sg-tal:hop-first-pattern-law} is the
@@ -1039,7 +1049,7 @@ A uniform sign has mean zero and square one, so Lemma~\ref{lem:sg-tal:hop-bounde
         SpinGlasses.measureReal_exists_card_opNorm_sum_rankOne_sub_id_gt_le_of_pivot,
         ProbabilityTheory.iIndepFun_hasLaw_eval_pi}
   \leanok
-  \uses{thm:sg-tal:hop-sign-gram}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-sign-gram}
 \talsource{Section~4.1, (4.20), and Appendix~A.9, (A.60)}
 Let $\zeta_{i,k}$ be signs such that the column $k_0$ is identically $1$ and the entries with $k\ne k_0$ are independent and uniform. Then the bounds of Theorem~\ref{thm:sg-tal:hop-sign-gram} hold for the rows $R_i=(\zeta_{i,k})_k$ (in particular, with $\binom{|I|}j$ and the exponent for $|J|=j$), although $\langle R_i,x\rangle$ is not centered. More generally, for every set $E$ of arrays, $\mathbb P(\zeta\in E)=\mathbb P(a\mapsto(a_{i,k_0}a_{i,k})_{i,k}\in E)$ for a fully independent uniform array $a$ (\texttt{measureReal\_array\_mem\_eq\_of\_pivot}); multiplying a row by its pivot sign $\pm1$ does not change its squared projections.
 \end{theorem}
@@ -1054,7 +1064,7 @@ the factor laws: \texttt{ProbabilityTheory.iIndepFun\_hasLaw\_eval\_pi}). The ro
         SpinGlasses.measureReal_not_concaveOn_univ_le_of_beta_lt_one,
         inner_apply_sum_rankOne_sub}
   \leanok
-  \uses{thm:sg-tal:hop-sign-gram-pivot, thm:sg-tal:hop-curvature}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-sign-gram-pivot, thm:sg-tal:hop-curvature}
 \talsource{Section~4.2, Theorem~4.2.4}
 Let $\psi(z)=\sum_{i\le N}\log\cosh(\beta\langle\eta_i,z\rangle+h_i)-\frac{\beta N}2\|z\|^2$.
 \emph{Deterministic part.} If $\sum_i\langle\eta_i,v\rangle^2\le N(1+\rho)\|v\|^2$ for all $v$ and $2\kappa\le\beta(1-\beta(1+\rho))$, then $\psi+\kappa N\|\cdot\|^2$ is concave.
@@ -1117,7 +1127,7 @@ If $|J(w)|\ge j$ pick $J\subseteq J(w)$ with $|J|=j$. Then $jb^2\|w\|^2\le\sum_{
 \begin{lemma}[Quadratic forms of all row subsets of one size]\label{lem:sg-tal:hop-subset-quadratic}
   \lean{SpinGlasses.measureReal_exists_card_eq_sum_sq_inner_gt_le}
   \leanok
-  \uses{thm:sg-tal:hop-sign-gram-pivot, lem:sg-tal:hop-selection, lem:sg-tal:hop-selection-estimates}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-sign-gram-pivot, lem:sg-tal:hop-selection, lem:sg-tal:hop-selection-estimates}
 \talsource{Appendix~A.9, Proposition~A.9.5, (A.60)}
 Let the first pattern be identically $1$ and the other entries independent uniform signs. Let $j\in\mathbb N$ and $A,s\in\mathbb R$ satisfy $\binom Nj\le e^A$, $M\le A$ and $6A\le\min(s^2/(1600j),s/16)$. Then outside probability at most $4e^{-A}$, for every $J$ with $|J|=j$ and every $v\in\mathbb R^M$, $\sum_{i\in J}\langle\eta_i,v\rangle^2\le(j+8s)\|v\|^2$.
 \end{lemma}
@@ -1129,7 +1139,7 @@ By the last claim of Lemma~\ref{lem:sg-tal:hop-selection} the bound holds for $J
 \begin{theorem}[Rows selected by a large projection]\label{thm:sg-tal:hop-selection}
   \lean{SpinGlasses.measureReal_exists_sum_sq_inner_filter_gt_le}
   \leanok
-  \uses{lem:sg-tal:hop-subset-quadratic, lem:sg-tal:hop-selection, lem:sg-tal:hop-selection-estimates}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-subset-quadratic, lem:sg-tal:hop-selection, lem:sg-tal:hop-selection-estimates}
 \talsource{Section~4.2, Proposition~4.2.6}
 Let the first pattern be identically $1$ and the other entries independent uniform signs, $0<a<1$, $b\ge100\sqrt{\log(2/a)}$ and $M\le Na^2$. Then with probability at least $1-4\exp(-Na^2)$, for all $w\ne0$ and all $v$,
 \[
@@ -1186,7 +1196,7 @@ Let $z$ be in the ball, $w=z-me$, so $\|w\|\le r$ and $\langle\eta_i,z\rangle=m+
   \lean{SpinGlasses.measureReal_exists_sum_sq_inner_gt_le,
         SpinGlasses.measureReal_not_concaveOn_closedBall_le}
   \leanok
-  \uses{thm:sg-tal:hop-local-concave-det, thm:sg-tal:hop-selection, thm:sg-tal:hop-sign-gram-pivot}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-local-concave-det, thm:sg-tal:hop-selection, thm:sg-tal:hop-sign-gram-pivot}
 \talsource{Section~4.2, proof of Theorem~4.2.2}
 Let the first pattern be identically $1$ and the other entries independent uniform signs. For $0<\rho\le1$ and $M\le\rho^2N/819200$, the event $\{\exists v:\sum_i\langle\eta_i,v\rangle^2>N(1+\rho)\|v\|^2\}$ has probability at most $\frac{204800}{\rho^2}e^{-N\rho^2/204800}$. If the hypotheses of Theorem~\ref{thm:sg-tal:hop-local-concave-det} on $d,e',s,b,r,\kappa$ hold with $A=801Na^2$, where $0<a<1$, $b\ge100\sqrt{\log(2/a)}$, $M\le\rho^2N/819200$ and $M\le Na^2$, then $\psi+\kappa N\|\cdot\|^2$ fails to be concave on the closed ball of radius $r$ around $m e_{k_0}$ with probability at most $\frac{204800}{\rho^2}e^{-N\rho^2/204800}+4e^{-Na^2}$.
 \end{theorem}
@@ -1198,7 +1208,7 @@ The first claim is Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} with $J$ all row
 \begin{theorem}[Theorem~4.2.2 for large $\beta$]\label{thm:sg-tal:hop-local-concave-large}
   \lean{SpinGlasses.measureReal_not_concaveOn_closedBall_le_of_large_beta}
   \leanok
-  \uses{thm:sg-tal:hop-local-concave-prob, lem:sg-tal:hop-window-bounds, lem:sg-tal:hop-root-bounds}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-local-concave-prob, lem:sg-tal:hop-window-bounds, lem:sg-tal:hop-root-bounds}
 \talsource{Section~4.2, Theorem~4.2.2, (4.40)--(4.45)}
 Let $m_2>0$ solve $m_2=\tanh(2m_2)$, $\beta\ge64/m_2^2$, $h\ge0$, $m>0$ with $m=\tanh(\beta m+h)$ and $M\le N/(819200\beta)$. Then $\psi+\frac\beta4N\|\cdot\|^2$ fails to be concave on the closed ball of any radius $r\le m/(2000(1+\log\beta))$ around $me_{k_0}$ with probability at most $204800e^{-N/204800}+4e^{-N/(3204\beta)}$.
 \end{theorem}
@@ -1211,7 +1221,7 @@ Since $m_2<1$, $\beta\ge64$ and $m\ge m_2$ by Lemma~\ref{lem:sg-tal:hop-root-bou
   \lean{SpinGlasses.sq_mul_add_le_of_moderate_beta,
         SpinGlasses.measureReal_not_concaveOn_closedBall_le_of_moderate_beta}
   \leanok
-  \uses{thm:sg-tal:hop-local-concave-prob, lem:sg-tal:hop-window-bounds, lem:sg-tal:hop-root-bounds}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-local-concave-prob, lem:sg-tal:hop-window-bounds, lem:sg-tal:hop-root-bounds}
 \talsource{Section~4.2, Theorem~4.2.2, (4.46)--(4.48)}
 Let $0<\beta\le\beta_0$, $\beta_0\ge1$, $h\ge0$, $m>0$ with $m=\tanh(\beta m+h)$, $m_0>0$ with $m_0=\tanh(\beta m_0)$, $a^2=1/(9612\beta_0)$, $b\ge100\sqrt{\log(2/a)}$, $br\le m/(24\beta_0^2)$ and $M\le m^4N/(144\cdot819200\,\beta_0^2)$. With $\rho=m^2/(12\beta_0)$, the function $\psi+\frac{5\beta m_0^2}{24}N\|\cdot\|^2$ fails to be concave on the closed ball of radius $r$ around $me_{k_0}$ with probability at most $\frac{204800}{\rho^2}e^{-N\rho^2/204800}+4e^{-Na^2}$.
 \end{theorem}
@@ -1228,7 +1238,7 @@ Adding, $\beta^2(d(1+\rho)+m^2\cdot801a^2)\le\beta(1-\frac5{12}m^2)\le\beta-2\ka
   \lean{SpinGlasses.exists_const_not_concaveOn_closedBall_le,
         SpinGlasses.measureReal_not_concaveOn_mono}
   \leanok
-  \uses{thm:sg-tal:hop-local-concave-large, thm:sg-tal:hop-local-concave-moderate}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-local-concave-large, thm:sg-tal:hop-local-concave-moderate}
 \talsource{Section~4.2, Theorem~4.2.2}
 There is $L>0$ such that for every $\beta>1$ there is $\kappa>0$ (independent of $h$) such that for every $h\ge0$ and every root $m>0$ of $m=\tanh(\beta m+h)$ there is $K>0$ with the following property. If the first pattern is identically $1$, the other entries are independent uniform signs and $M\le m^4N/(L\beta)$, then $\psi+\kappa N\|\cdot\|^2$ is concave on the closed ball of radius $m/(L(1+\log\beta))$ around $me_{k_0}$ with probability at least $1-K\exp(-N/K)$. Here $\psi(z)=\sum_{i\le N}\log\cosh(\beta\langle\eta_i,z\rangle+h)-\frac{\beta N}2\|z\|^2$.
 \end{theorem}
@@ -1259,7 +1269,7 @@ Let $m_2>0$ solve $m_2=\tanh(2m_2)$ and $\beta_0=\max(2,64/m_2^2)$. Take $a^2=1/
         SpinGlasses.abs_sum_filter_ne_sq_sub_le_of_norm_le,
         SpinGlasses.measureReal_not_maurey_univ_le_of_beta_lt_one}
   \leanok
-  \uses{thm:sg-tal:hop-local-concave, thm:sg-tal:hop-concave-beta-lt-one, lem:sg-tal:hop-scaled-rows}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-local-concave, thm:sg-tal:hop-concave-beta-lt-one, lem:sg-tal:hop-scaled-rows}
 \talsource{Section~4.5, (4.125), (4.128)--(4.129), and Exercise~4.1.3}
 In any real inner product space $E$, if $z\mapsto g(z)+\kappa\|z\|^2$ is concave on a convex set $C$, then $-g$ satisfies the midpoint gap $\kappa\|(x-y)/2\|^2\le(-g(x)-g(y))/2+g((x+y)/2)$ and the measure $(\mu_0|_C).\mathrm{tilted}(g)$ satisfies Maurey's $2k$-moment bound for Lipschitz observables. Adding $t\|Tz\|^2+\langle u,z\rangle$ for a linear contraction $T$ and $0\le t\le\delta$ preserves concavity with margin $\kappa-\delta$ (in Lean, for the deterministic step, any $t\le\delta$ with $\delta\ge0$, so $t$ may be negative). If $g-t\|\cdot\|^2$ is concave on $C$ with $t\ge0$, and the linear contraction $T$ maps the convex set $D$ into $C$, then $z\mapsto g(Tz)-t\|z\|^2$ is concave on $D$. In particular, let $A$ be a linear contraction whose adjoint $A^*$ maps the convex set $D$ into $C$. If $\psi+\kappa\|\cdot\|^2$ is concave on $C$ and $\kappa\le\beta N/2$, then the log-weight of the rows $A\eta_i$, plus $\kappa\|\cdot\|^2$, is concave on $D$. If $Ae=e$ for a unit vector $e$, then $A^*e=e$, so one can take for $C=D$ a ball with centre on the axis of $e$. This includes the rows $S_s\eta_i$ of Lemma~\ref{lem:sg-tal:hop-scaled-rows}, for every $s\in[0,1]$. Consequently:
 \begin{enumerate}
@@ -1556,7 +1566,7 @@ The book treats only the case $s=1$. The Hamiltonian for the rows $S_s\eta_i$ ha
 \begin{theorem}[Whole-load operator bound for sign rows, (A.55)--(A.56) at $M\le Na^2$]\label{thm:sg-tal:hop-sign-gram-load}
   \lean{SpinGlasses.measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load}
   \leanok
-  \uses{thm:sg-tal:hop-sign-gram-pivot}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-sign-gram-pivot}
 \talsource{Appendix~A.9, Corollary~A.9.4, (A.55)--(A.56)}
 Let the first pattern be identically $1$ and the other sign entries independent and uniform, with $M$ patterns and $N$ sites. For $0<a\le1$ and $M\le Na^2$, $\|\sum_{i\le N}(\eta_i\otimes\eta_i-\mathrm{id})\|\le1280\,Na$ fails with probability at most $4\exp(-6Na^2)$.
 \end{theorem}
@@ -1568,7 +1578,7 @@ Apply the pivot-one bound of Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} with $
 \begin{theorem}[Cardinality-bounded row-subset bound, Proposition~A.9.5 and (A.60)]\label{thm:sg-tal:hop-sign-gram-card-le}
   \lean{SpinGlasses.measureReal_exists_card_le_sum_sq_inner_gt_le_of_load}
   \leanok
-  \uses{lem:sg-tal:hop-subset-quadratic, lem:sg-tal:hop-selection-estimates}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-subset-quadratic, lem:sg-tal:hop-selection-estimates}
 \talsource{Appendix~A.9, Proposition~A.9.5, (A.60)}
 Let the first pattern be identically $1$ and the other entries independent uniform signs. Suppose $a\ge0$, $N_0\le N$, $N_0\log(eN/N_0)\le Na^2$ (when $N_0>0$), and $M\le Na^2$. Then outside probability at most $4\exp(-Na^2)$, for every subset $J\subseteq\iota$ with $|J|\le N_0$ and every $v\in\mathbb R^M$,
 \[
@@ -1585,7 +1595,7 @@ For $N_0=0$ the only subset is $J=\emptyset$ and the failure event is empty. For
         SpinGlasses.measureReal_exists_norm_sq_magnetization_gt_le,
         SpinGlasses.measureReal_exists_norm_sq_magnetization_gt_le_of_load}
   \leanok
-  \uses{thm:sg-tal:hop-sign-gram-load}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-sign-gram-load}
 \talsource{Section~4.5, proof of Proposition~4.5.12}
 If $\sum_i c_i^2\le B$ and $\sum_i\langle X_i,x\rangle^2\le A\|x\|^2$ for all $x$ ($A\ge0$) in a real inner product space, then $\|\sum_ic_iX_i\|^2\le BA$. Consequently, in the first-pattern model with $M\le N$, outside probability at most $4\exp(-6N)$, every spin configuration $\sigma\in\Sigma_N$ satisfies $\|m(\sigma)\|^2=\sum_km_k(\sigma)^2\le1281$. More generally, if $M\le BN$ with $B\ge1$, then $\|m(\sigma)\|^2\le1281B$ for all $\sigma$, outside probability at most $4\exp(-6BN)$.
 \end{theorem}
@@ -1642,7 +1652,7 @@ The book writes the Gram bound (4.76) as an event for all $z$; Lean needs it onl
         SpinGlasses.exists_const_measureReal_far_mass_gt_le,
         SpinGlasses.exists_const_integral_measureReal_far_mass_le}
   \leanok
-  \uses{lem:sg-tal:hop-scaled-rows, lem:sg-tal:hop-log-weight-far, thm:sg-tal:hop-partition-average, thm:sg-tal:hop-sign-gram-load,
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-scaled-rows, lem:sg-tal:hop-log-weight-far, thm:sg-tal:hop-partition-average, thm:sg-tal:hop-sign-gram-load,
         thm:sg-tal:hop-hs-density-prob}
 \talsource{Section~4.3, Proposition~4.3.6, (4.79)}
 There is a universal $L\ge1$ such that the following hold; $b$, $a$, $\psi$ as in Lemma~\ref{lem:sg-tal:hop-log-weight-far}, $d=\dim E$, $0\le s\le1$, $S_s$ and $\bar G_s$ as in Lemma~\ref{lem:sg-tal:hop-scaled-rows}, $A=\{z:\|S_sz\|\ge2m\}$. In the book $s=1$, and then the factor $\sqrt{s^2+(1-s^2)/a}$ is $1$.
@@ -1717,7 +1727,7 @@ The book assumes $d\le1$ (not needed here) and bounds the left side of (4.87) by
   \lean{ProbabilityTheory.measureReal_exists_ball_sum_min_sq_lt_le_exp,
         SpinGlasses.measureReal_exists_ball_sum_min_sq_lt_le_exp_of_pivot}
   \leanok
-  \uses{lem:sg-tal:hop-truncated-lower-tail, lem:sg-tal:hop-truncated-variation,
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-truncated-lower-tail, lem:sg-tal:hop-truncated-variation,
         lem:sg-tal:st-gaussian-norm, thm:sg-tal:hop-sign-gram-pivot}
 \talsource{Section~4.3, Proposition~4.3.8}
 Let $\eta_1,\dots,\eta_N$ be independent random vectors in a finite-dimensional real inner product space $E$ with $\mathbb E\langle\eta_i,w\rangle^2\le q\|w\|^2$, let $0\le d\le1$, $c\in\mathbb R$, $\varepsilon>0$, and let $B=\bar B(z_0,\rho)$ be a ball whose points have norm at most $r$. Let $G$ be an event on which $\sum_i\langle\eta_i,w\rangle^2\le\Lambda\|w\|^2$ for all $w$. Then for every $t$, with probability at least $1-e^{-t}$ the following holds on $G$: for all $z\in B$,
@@ -1837,7 +1847,7 @@ The book proves $R_d(z)\ge\xi^2m^{*4}/L$ for $0\le\xi\le1$ and $d=\xi^2m^{*4}$ w
   \lean{SpinGlasses.exists_const_measureReal_smoothedGibbs_le_of_penalty,
         SpinGlasses.exists_const_measureReal_smoothedGibbs_gt_le}
   \leanok
-  \uses{thm:sg-tal:hop-log-weight-upper, thm:sg-tal:hop-hs-density-prob, thm:sg-tal:hop-partition-average,
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-log-weight-upper, thm:sg-tal:hop-hs-density-prob, thm:sg-tal:hop-partition-average,
         thm:sg-tal:hop-truncated-ball, thm:sg-tal:hop-truncated-away-from-axes,
         thm:sg-tal:hop-sign-gram-load}
 \talsource{Section~4.3, Proposition~4.3.13, (4.108)}
@@ -1895,7 +1905,7 @@ Let $u=N\rho^2m^2$, $T=u/L$, $\theta=N\rho m/L^2$ and let $L=2^{34}(1+L_g)$, whe
         SpinGlasses.measureReal_le_of_forall_exists_penalty_lt,
         MeasureTheory.integral_comp_le_measureReal_lt_add}
   \leanok
-  \uses{thm:sg-tal:hop-region-deterministic, thm:sg-tal:hop-integral-estimate, thm:sg-tal:hop-truncated-away-from-axes,
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-region-deterministic, thm:sg-tal:hop-integral-estimate, thm:sg-tal:hop-truncated-away-from-axes,
         thm:sg-tal:hop-sign-gram-load}
 \talsource{Section~4.3, proof of Theorem~4.3.2, (4.109)--(4.115)}
 There is a universal $L\ge1$ such that the following holds. Let $\zeta:\iota\times\kappa\to\Omega\to\{\pm1\}$ have the first pattern $k_0$ identically $1$ and the other entries independent and uniform; rows $\eta_i=(\zeta_{ik})_k\in\mathbb R^\kappa$, $N=|\iota|$, $M=|\kappa|$. Let $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)>0$, $c=te_k$ with $|t|+\rho\le2m$, $0<\xi\le1$, $0<\rho\le4\xi m$, and $A\subset\bar B(c,\rho)$ measurable such that $\|z\mp me_{k'}\|\ge\xi m$ for all $z\in A$ and all $k'$. Let $0\le s\le1$ and let $S_s$ fix $e_{k_0}$. If $M\le N\rho^2m^2/L$, then $\mathbb E\,\bar G_s\{z:S_sz\in A\}\le\bigl(5+\sqrt{s^2+(1-s^2)/a}\bigr)\exp(-N\rho^2m^2/L)$. For $s=1$ the constant is $6$. The big ball (4.109) is $t=0$, $\rho=2m$, $\xi=\frac12$; the annulus (4.112) about $\pm me_k$ is $t=\pm m$, $\rho=2^{-l}m$, $\xi m=\rho/2$.
@@ -1942,7 +1952,7 @@ Let $g$ be a centered Gaussian of variance $1/(\beta N)$ in dimension $d$, so $\
         SpinGlasses.exists_const_integral_measureReal_magnetizationGibbs_away_le,
         SpinGlasses.exists_const_integral_measureReal_spin_away_le}
   \leanok
-  \uses{thm:sg-tal:hop-region-expected, thm:sg-tal:hop-far-mass, lem:sg-tal:hop-transfer, lem:sg-tal:hop-dyadic-cover,
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-region-expected, thm:sg-tal:hop-far-mass, lem:sg-tal:hop-transfer, lem:sg-tal:hop-dyadic-cover,
         lem:sg-tal:hop-scaled-rows}
 \talsource{Section~4.3, Theorem~4.3.2}
 There is a universal $L\ge1$ such that for $0<\rho_0\le m$ there is $K>0$ with the following property. Let $\zeta_{ik}$ be signs with the first pattern identically $1$ and the others independent and uniform, $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)$, $N=|\iota|\ge1$, $M=|\kappa|\le N\rho_0^2m^2/L$. Then, with $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i$,
@@ -2065,7 +2075,7 @@ Tau Ceti states the median inequality for a function that is quasiconvex and $L$
   \lean{SpinGlasses.hopfieldCoordinateSet,
         SpinGlasses.sum_const_field_eq,
         SpinGlasses.hopfieldMagnetizationGibbs_comp_clm,
-        SpinGlasses.coord_of_norm_patternScaling_sub_le,
+        SpinGlasses.coord_of_norm_orthogonalScaling_sub_le,
         MeasureTheory.real_count_tilted_le_exp_neg_of_sum_le,
         SpinGlasses.measureReal_magnetizationGibbs_ball_le_exp_neg}
   \leanok
@@ -2093,7 +2103,7 @@ Let $\sigma$ be such that $x=S^{(k_0)}\mathbf m(\sigma)$ is in the set of the st
         convex_setOf_log_sum_exp_norm_sq_le,
         abs_log_sum_exp_norm_sq_sub_le}
   \leanok
-  \uses{thm:sg-tal:hop-median-tail, lem:sg-tal:hop-restricted-partition, thm:sg-tal:hop-sign-gram-pivot, lem:sg-tal:hop-log-integral-exp}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-median-tail, lem:sg-tal:hop-restricted-partition, thm:sg-tal:hop-sign-gram-pivot, lem:sg-tal:hop-log-integral-exp}
 \talsource{Section~4.4, Lemma~4.4.5, (4.121)--(4.122)}
 For $\beta>0$ there is $K$ depending only on $\beta$ such that the following holds for the pattern matrix $\zeta$ with the first column identically $1$, the other entries independent uniform signs, $M\le N$ and every $t$. There is a number $a$ with $\mathbb P(|N^{-1}\log S_t(k,\tau)-a|\ge u)\le K\exp(-Nu^2/K)$ for every column $k$, every sign $\tau$ and $0\le u\le1$, where $S_t(k,\tau)=\sum_{\sigma:\tau m_k(\sigma)\ge t}\exp(\frac{\beta N}2\|S^{(k)}\mathbf m(\sigma)\|^2)$, with $S^{(k)}$ as in Lemma~\ref{lem:sg-tal:hop-restricted-partition} for a number $s\in[0,1]$. The constant $K$ does not depend on $s$. For $s=1$ the exponent is $-H^0(\sigma)$, as in the book. For a fixed set $A$ of configurations and the sum $\sum_{\sigma\in A}\exp(\frac{\beta N}2\|T\mathbf m(\sigma)\|^2)$, with any linear contraction $T$, the same holds for $M\le BN$, with $K$ depending only on $\beta$ and $B\ge1$.
 \end{lemma}
@@ -2112,7 +2122,7 @@ For a fixed set $A$ of spin configurations, $\mathbf m(\sigma)$, and so $T\mathb
         Real.le_exp_mul_of_abs_inv_mul_log_sub_le,
         MeasureTheory.integral_le_integral_add_mul_measureReal}
   \leanok
-  \uses{lem:sg-tal:hop-restricted-pressure, lem:sg-tal:hop-restricted-partition, thm:sg-tal:hop-localization}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-restricted-pressure, lem:sg-tal:hop-restricted-partition, thm:sg-tal:hop-localization}
 \talsource{Section~4.4, Theorems~4.4.3 and 4.4.4}
 There is a universal $L\ge1$ such that for $\beta\ge1$, $h>0$, the positive root $m=\tanh(\beta m+h)$ and $0<\rho_0\le m$ there is $K>0$ with the following property. With the first pattern identically $1$, the others independent uniform signs, $N\ge1$ and $M\le N\rho_0^2m^2/L$,
 \[
@@ -2155,7 +2165,7 @@ The book proves Theorem~4.4.4 for $\beta>1$, $\rho_0\le m/2$ and $\alpha\le m^2\
   \lean{SpinGlasses.exists_const_measureReal_scaledRows_offAxis_le,
         SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_offAxis_le}
   \leanok
-  \uses{lem:sg-tal:hop-scaled-rows, thm:sg-tal:hop-region-estimate, thm:sg-tal:hop-log-weight-upper,
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-scaled-rows, thm:sg-tal:hop-region-estimate, thm:sg-tal:hop-log-weight-upper,
         thm:sg-tal:hop-sign-gram-load}
 \litsource{No source found for this form; auxiliary for Talagrand, Volume~I, (4.125), with scaled rows; compare (4.110)--(4.115)}
 There is a universal $L\ge1$ such that the following holds. Let the first pattern be $1$ and the other entries independent uniform signs, $N\ge1$, $\beta\ge1$, $h\ge0$, $m=\tanh(\beta m+h)>0$, $0<\rho_0\le m$ and $M\le N\rho_0^2m^2/L$. Let $s\ge0$ with $s^2\le\frac12$ and let $r^2(z)=\sum_{k\ne k_0}z_k^2$. Then
@@ -2188,7 +2198,7 @@ since $1-s^2\ge\frac12$. So the mass is at most $\frac2m(16L_0)^{M/2}e^{-N\rho_0
         SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_notNear_le,
         SpinGlasses.exists_const_integral_measureReal_smoothedGibbs_notNear_div_sqrt_le}
   \leanok
-  \uses{thm:sg-tal:hop-pattern-selection, thm:sg-tal:hop-gaussian-radius, lem:sg-tal:hop-off-axis,
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-pattern-selection, thm:sg-tal:hop-gaussian-radius, lem:sg-tal:hop-off-axis,
         lem:sg-tal:hop-scaled-rows}
 \talsource{Section~4.5, opening paragraph and (4.125)}
 Let $h>0$, $\beta\ge1$ and $m=\tanh(\beta m+h)$ the positive root, freeze the first pattern to $1$ and let the other entries be independent uniform signs, $N\ge1$.
@@ -2296,7 +2306,7 @@ Let $\nu$ be a nonzero measure. (1) H\"older: for $a,b>0$ with $a+b=1$, $\int e^
         SpinGlasses.pivotRow_offPivot,
         SpinGlasses.integral_restrictedPressure_sub_integral_pow_le}
   \leanok
-  \uses{lem:sg-tal:hop-quasiconvex-moments, lem:sg-tal:hop-log-integral-exp}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-quasiconvex-moments, lem:sg-tal:hop-log-integral-exp}
 \talsource{Section~4.5, Lemma~4.5.1, (4.134)}
 Let the pivot column $k_0$ of the sign array $\eta$ be identically $1$ and the other entries independent uniform signs, $N\ge1$, $\beta>0$, $R>0$, and numbers $h_i$. Let $E$ be a finite-dimensional real inner product space with a measure $\mu_0$ that is finite on compact sets, $\pi_r:E\to\mathbb R^M$ ($r$ in a finite nonempty set $\rho$) linear maps with $\|\pi_rz\|\le\|z\|$, $B$ a measurable set with $\mu_0(B)>0$ inside the closed ball of radius $R$, and $V_0$ a continuous function on $E$. Put
 \[
@@ -2412,7 +2422,7 @@ The book assumes convexity of $\varphi$ and $\bar\varphi''\le C_1$, $\varphi''\l
         ProbabilityTheory.integral_add_pow_two_mul_le_four_pow_mul,
         MeasureTheory.integral_le_integral_add_mul_measureReal_of_integrable}
   \leanok
-  \uses{lem:sg-tal:hop-derivative-fluctuation, lem:sg-tal:hop-pressure-derivative-data, lem:sg-tal:hop-pressure-fluctuation, thm:sg-tal:hop-curvature-concentration}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-derivative-fluctuation, lem:sg-tal:hop-pressure-derivative-data, lem:sg-tal:hop-pressure-fluctuation, thm:sg-tal:hop-curvature-concentration}
 \talsource{Section~4.5, (4.130)--(4.133), Corollary~4.5.3, (4.141), and Propositions~4.5.4--4.5.5, (4.142)--(4.143)}
 (1) For $B>0$ and $k\in\mathbb N$, $e^{-B}\le\sqrt{k/B}^{\,k}$.
 (2) In the setting of Lemma~\ref{lem:sg-tal:hop-derivative-fluctuation} with $C_1>0$, suppose that $\mathbb E(\varphi(x)-\bar\varphi(x))^{2k}\le(ck/N)^k$ for $x\in[0,\lambda_0]$ and that the bad event has probability at most $De^{-N/D}$ with $D\ge1$. Then $\mathbb E(\varphi'(0)-\bar\varphi'(0))^{2k}\le\sqrt{Kk/N}^{\,k}$ for every $k\ge1$, where $K$ depends only on $c,C_0,C_1,\lambda_0,D$.
@@ -2485,7 +2495,7 @@ Expand by bilinearity and use $a+b=1$. For $a,b\ge0$ the last term $-ab\,B(x-y,x
         SpinGlasses.exists_const_measureReal_not_maurey_twoReplica_le,
         SpinGlasses.exists_const_integral_twoReplica_overlap_sub_pow_le}
   \leanok
-  \uses{thm:sg-tal:hop-overlap-mean-fluctuation, thm:sg-tal:hop-curvature-concentration, lem:sg-tal:hop-quadratic-concave}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-overlap-mean-fluctuation, thm:sg-tal:hop-curvature-concentration, lem:sg-tal:hop-quadratic-concave}
 \talsource{Section~4.5, Proposition~4.5.6, (4.144)--(4.145)}
 Write a pair of configurations as $z=(z^1,z^2)\in\mathbb R^{2\times M}$, with $\pi_r z=z^r$ and $\|z\|^2=\|z^1\|^2+\|z^2\|^2$, and let $U_{1,2}(z)=\sum_{k\ne k_0}z^1_kz^2_k$.
 (1) $|\sum_{k\ne k_0}x_ky_k|\le\|x\|\|y\|$, and $|\sum_{k\ne k_0}x^1_kx^2_k-\sum_{k\ne k_0}y^1_ky^2_k|\le\|x^1\|\|x^2-y^2\|+\|x^1-y^1\|\|y^2\|$.
@@ -2541,7 +2551,7 @@ Induction on $S$. For $S\cup\{a\}$ with $a\notin S$, the blocks $(X_i)_{b(i)=a}$
         SpinGlasses.integral_iSup_norm_sq_hopfieldMagnetization_pow_le,
         SpinGlasses.integral_iSup_norm_sq_hopfieldMagnetization_pow_le_of_card_le}
   \leanok
-  \uses{lem:sg-tal:hop-indep-block-product, lem:sg-tal:st-exp-moment, lem:sg-tal:hop-sq-exp-moment}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-indep-block-product, lem:sg-tal:st-exp-moment, lem:sg-tal:hop-sq-exp-moment}
 \talsource{Section~4.5, Lemma~4.5.7, (4.147)--(4.150)}
 Freeze the first pattern to $1$ and let the other entries $\eta_{i,k}$ be independent uniform signs, with $N\ge1$. For $\sigma\in\{-1,1\}^N$ let $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i\in\mathbb R^M$, and let $T=\max_\sigma\|m(\sigma)\|^2=\max_\sigma\sum_{j\le M}m_j(\sigma)^2$ (4.147).
 (1) For independent uniform signs $\varepsilon_1,\dots,\varepsilon_N$ and any $\sigma$, $\mathbb E\exp\bigl((\sum_i\varepsilon_i\sigma_i)^2/(4N)\bigr)\le\sqrt2$.
@@ -2591,7 +2601,7 @@ Lemma~\ref{lem:sg-tal:hop-indep-block-product} and (1),
   \lean{SpinGlasses.norm_sq_hopfieldMagnetization_le,
         SpinGlasses.integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le_of_card_le}
   \leanok
-  \uses{lem:sg-tal:hop-max-magnetization-moments}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-max-magnetization-moments}
 \talsource{Section~4.5, Corollary~4.5.8}
 (1) For every configuration $\sigma$, $\|m(\sigma)\|^2\le M$.
 (2) With the pivot pattern array and $T$ as in Lemma~\ref{lem:sg-tal:hop-max-magnetization-moments}, if $N\ge1$, $M\le N$ and $C\ge0$, then
@@ -2654,7 +2664,7 @@ $\int f\,d\nu\le\int f\,d\nu[\,\cdot\mid B]+\nu(B^c)^{1/2}\bigl(\int f^2d\nu\big
   \lean{SpinGlasses.hopfieldSmoothedGibbs_cond_eq_tilted,
         SpinGlasses.exists_const_integral_smoothedGibbs_le_integral_restricted_add}
   \leanok
-  \uses{lem:sg-tal:hop-cond-transfer, thm:sg-tal:hop-smoothed-localization}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-cond-transfer, thm:sg-tal:hop-smoothed-localization}
 \talsource{Section~4.5, (4.146)}
 (1) For $\beta>0$ and $N\ge1$, the smoothed Gibbs measure $\bar G$ conditioned on a measurable set $B$ is the tilted restriction with density proportional to $e^{\psi}$, $\psi(z)=\sum_i\log\cosh(\beta\langle\eta_i,z\rangle+h_i)-\beta N\|z\|^2/2$: the restricted law $G^*$ of this section.
 (2) With $L_0$ from Theorem~\ref{thm:sg-tal:hop-smoothed-localization}, for every $L\ge1$, $\beta\ge1$, $h>0$ and the positive root $m=\tanh(\beta m+h)$ there is $K$ with the following property. For the pivot pattern array with $N\ge1$ and $M\le Nm^4/(L_0L^2\beta)$, let $B$ be the ball of radius $m/(L\sqrt\beta)$ about $me_{k_0}$. For every $f\ge0$ with $f\in L^2(\bar G)$ for every disorder,
@@ -2702,7 +2712,7 @@ $\int f\,d\nu\le\int f\,d\nu[\,\cdot\mid B]+\nu(B^c)^{1/2}\bigl(\int f^2d\nu\big
         SpinGlasses.integrable_sub_pow_prod_hopfieldSmoothedGibbs,
         SpinGlasses.integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le}
   \leanok
-  \uses{lem:sg-tal:hop-conv-gaussian-moments, lem:sg-tal:hop-max-magnetization-moments}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-conv-gaussian-moments, lem:sg-tal:hop-max-magnetization-moments}
 \talsource{Section~4.5, Lemma~4.5.9, (4.151)--(4.153)}
 Let $\bar G=G'*\gamma$ be the smoothed Gibbs measure, where $G'$ is the image of the Gibbs measure under the magnetization $\sigma\mapsto m(\sigma)$ and $\gamma$ is the centered Gaussian of covariance $(\beta N)^{-1}\mathrm{Id}$, and let $T=\max_\sigma\|m(\sigma)\|^2$.
 (1) (4.152)--(4.153) For any rows $\eta_i$ in a Euclidean space of dimension $d\ge1$, $\beta>0$, $N\ge1$ and every $k$, $\|z\|^{2k}$ is $\bar G$-integrable and
@@ -2753,7 +2763,7 @@ Let $\delta=\mathbb E\int g\,d\nu-a=\mathbb E\int(g-a)\,d\nu$. By Jensen's inequ
         SpinGlasses.integral_integral_pivot_array_sub_pow_le_of_transfer,
         SpinGlasses.exists_const_integral_smoothedGibbs_overlap_sub_pow_le}
   \leanok
-  \uses{lem:sg-tal:hop-transfer-moments, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-smoothed-transfer}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-transfer-moments, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-smoothed-transfer}
 \talsource{Section~4.5, Proposition~4.5.10, (4.154)--(4.155)}
 (1) If $|g|\le C$ on a measurable set $B$, then $|\int g\,d(\mu|_B)^\psi|\le C$ for every tilt $\psi$ (in Lean, for $g$ with values in any normed space).
 (2) (The scheme of the proof.) For each sign array $b$ let $\nu_b$ be a probability measure on a measurable space, and write $\langle\cdot\rangle^-$ for the average under $\nu_\zeta$, where $\zeta$ is the pivot pattern array. Let $G_\omega$ be random measures, $g$ measurable, $|a|\le A$, $c_0\ge0$ and $D\ge1$. Suppose that the transfer (4.146) from $G$ to $\nu_\zeta$ holds with constant $D$, that $\mathbb E\langle(g-a)^{2j}\rangle_G\le(Kj/N)^{j/2}$ for all $j\ge1$, and that $\mathbb E\langle(g-a)^{4j}\rangle^-\le(1536(c_0+|a|))^{4j}$ for $j\le N$. Then for $1\le k\le N$
@@ -2811,7 +2821,7 @@ with its own constant $L$. Theorem~\ref{thm:sg-tal:hop-smoothed-two-replica} giv
 \begin{theorem}[(4.146) for two replicas]\label{thm:sg-tal:hop-smoothed-transfer-two}
   \lean{SpinGlasses.exists_const_integral_smoothedGibbs_prod_le_integral_restricted_prod_add, MeasureTheory.measureReal_prod_compl_le}
   \leanok
-  \uses{thm:sg-tal:hop-smoothed-transfer, lem:sg-tal:hop-tilted-prod, lem:sg-tal:hop-cond-transfer}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-smoothed-transfer, lem:sg-tal:hop-tilted-prod, lem:sg-tal:hop-cond-transfer}
 \talsource{Section~4.5, proof of Proposition~4.5.10 (``a small adaptation of (4.146) to the case of 2 replicas'')}
 With $L_0$ from (4.125): for every $L\ge1$, $\beta\ge1$, $h>0$ and the positive root $m=\tanh(\beta m+h)$ there is $K\ge1$ with the following property. For the pivot pattern array, $N\ge1$ and $M\le Nm^4/(L_0L^2\beta)$, let $B$ be the ball of radius $m/(L\sqrt\beta)$ about $me_{k_0}$ and $G^*=(\mathrm{Leb}|_B)^\psi$. For every $f\ge0$ on pairs with $f\in L^2(\bar G\otimes\bar G)$ for every disorder,
 \[
@@ -2828,7 +2838,7 @@ Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(4) to $\nu_\omega=\bar G\otimes\b
 \begin{theorem}[Proposition~4.5.10 (4.156): two-replica overlap moments under $\bar G$]\label{thm:sg-tal:hop-smoothed-two-replica}
   \lean{SpinGlasses.exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le}
   \leanok
-  \uses{lem:sg-tal:hop-transfer-moments, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-smoothed-transfer-two, thm:sg-tal:hop-two-replica-overlap, lem:sg-tal:hop-tilted-prod, thm:sg-tal:hop-smoothed-overlap}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-transfer-moments, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-smoothed-transfer-two, thm:sg-tal:hop-two-replica-overlap, lem:sg-tal:hop-tilted-prod, thm:sg-tal:hop-smoothed-overlap}
 \talsource{Section~4.5, Proposition~4.5.10, (4.156)}
 (1) (The scheme of the proof.) For the pivot pattern array with $M\le N$, $\beta\ge1$, random measures $G_\omega$ on pairs, a measurable $g$ on pairs with $|g(p)|\le c_0(1+\|p\|^2)$ (sup norm) and $|a|\le A$: if the two-replica transfer from $G$ to $\bar G\otimes\bar G$ holds with constant $D\ge1$ and $\mathbb E\langle(g-a)^{2j}\rangle_G\le(Kj/N)^{j/2}$ for all $j\ge1$, then for $1\le k\le N$, $\mathbb E\langle(g-\mathbb E\langle g\rangle^-)^{2k}\rangle^-\le(64(K+(1536(c_0+A))^4D^3)k/N)^{k/2}$, with $\langle\cdot\rangle^-$ the average for $\bar G\otimes\bar G$.
 (2) There is $L\ge1$ such that for $\beta>1$, $h>0$ and the positive root $m=\tanh(\beta m+h)$ there is $K$ with the following property. For the pivot pattern array with $N\ge1$ and $M\le m^4N/(L\beta)$, and $1\le k\le N$,
@@ -2886,7 +2896,7 @@ $\mathbb E\int(g-\mathbb E\int g\,d\mu)^{2k}d\mu\le\mathbb E\int(g-\mathbb E\int
         SpinGlasses.integral_integral_magnetizationGibbs_prod_sub_pow_le,
         SpinGlasses.exists_const_integral_magnetizationGibbs_overlap_sub_pow_le}
   \leanok
-  \uses{lem:sg-tal:hop-conv-jensen, thm:sg-tal:hop-smoothed-overlap, thm:sg-tal:hop-smoothed-two-replica, lem:sg-tal:hop-norm-moments}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-conv-jensen, thm:sg-tal:hop-smoothed-overlap, thm:sg-tal:hop-smoothed-two-replica, lem:sg-tal:hop-norm-moments}
 \talsource{Section~4.5, Proposition~4.5.11, (4.157)--(4.159)}
 (1) For the pivot pattern array, $\beta>0$, a measurable $g$ with $|g(z)|\le c_0(1+\|z\|^2)$ whose mean the noise moves by a constant ($\int g(x+y)\,d\gamma(y)=g(x)+C$), and every $k$, $\mathbb E\langle(g-\mathbb E\langle g\rangle')^{2k}\rangle'\le\mathbb E\langle(g-\mathbb E\langle g\rangle^-)^{2k}\rangle^-$; and the same for two replicas, with $G'\otimes G'$, $\bar G\otimes\bar G$, $\gamma\otimes\gamma$ and $g$ on pairs. This holds also for the images $A\eta_i$ of the rows under any linear map $A$.
 (2) There is $L\ge1$ such that for $\beta>1$, $h>0$ and the positive root $m=\tanh(\beta m+h)$ there is $K$ with the following property. For the pivot pattern array with $N\ge1$ and $M\le m^4N/(L\beta)$, and $1\le k\le N$,
@@ -2928,6 +2938,7 @@ Lean takes
         SpinGlasses.integral_integral_coord_magnetizationGibbs_eq_zero,
         ProbabilityTheory.measurePreserving_uniformOn_univ_equiv}
   \leanok
+  \uses{def:sg-tal:hop-pivot-sign-array}
 \talsource{Section~4.1, (4.20), and the symmetry used in the proof of Proposition~4.5.12}
 Let $\zeta$ be the pivot pattern array (column $k_0$ equal to $1$, other entries independent uniform signs).
 (1) Permuting the columns of a sign array by $e$ and multiplying column $j$ by a sign $s_j$ is a bijection, so it preserves the uniform law on arrays (every bijection between finite sets preserves the uniform law,
@@ -2945,7 +2956,7 @@ Let $\zeta$ be the pivot pattern array (column $k_0$ equal to $1$, other entries
 \begin{theorem}[Proposition~4.5.12]\label{thm:sg-tal:hop-magnetization-coord}
   \lean{SpinGlasses.exists_const_integral_magnetizationGibbs_coord_pow_le}
   \leanok
-  \uses{thm:sg-tal:hop-magnetization-overlap, lem:sg-tal:hop-column-symmetry}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-magnetization-overlap, lem:sg-tal:hop-column-symmetry}
 \talsource{Section~4.5, Proposition~4.5.12, (4.162)}
 With $L$ and $K$ from Proposition~4.5.11: for $\beta>1$, $h>0$, the positive root $m=\tanh(\beta m+h)$, the pivot pattern array, $N\ge1$, $M\le m^4N/(L\beta)$, $1\le k\le N$ and every column $j\ne k_0$,
 \[
@@ -2982,7 +2993,7 @@ The main result of the section is that the quantities (4.163)--(4.166) satisfy t
         SpinGlasses.exists_const_integral_spinGibbs_overlap_sub_pow_le,
         MeasureTheory.integral_integral_sub_pow_eq_of_forall_integral_eq}
   \leanok
-  \uses{thm:sg-tal:hop-magnetization-overlap, thm:sg-tal:hop-magnetization-coord}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-magnetization-overlap, thm:sg-tal:hop-magnetization-coord}
 \talsource{Section~4.6, Proposition~4.6.1, (4.169)--(4.171)}
 (1) For sign patterns and $N\ge1$, $G'$ is the image of the Gibbs measure on $\{-1,1\}^N$ under $\sigma\mapsto m(\sigma)$; hence $\int g\,dG'=\langle g(m(\sigma))\rangle$ for measurable $g$, and similarly for two replicas. For a linear map $A$ and the rows $A\eta_i$, $G'$ is the image of the measure on $\{-1,1\}^N$ with density proportional to $\exp(\beta N\|Am(\sigma)\|^2/2+\sum_ih_i\sigma_i)$ under $\sigma\mapsto Am(\sigma)$.
 
@@ -3096,7 +3107,7 @@ Differentiating a replica average along a path of energies produces the covarian
         SpinGlasses.integral_integral_sum_site_eq,
         SpinGlasses.integral_integral_prod_sum_site_eq}
   \leanok
-  \uses{lem:sg-tal:hop-column-symmetry}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-column-symmetry}
 \talsource{Section~4.6, ``symmetry among sites'' in the proof of Lemma~4.6.2, (4.174)--(4.177)}
 (1) If a bijection $T$ of sign arrays preserves the uniform law and commutes with multiplying each row by its pivot entry, then $T\zeta$ has the law of the pivot array $\zeta$. Column maps fixing the pivot column and permutations of the rows are such bijections.
 
@@ -3123,7 +3134,7 @@ Differentiating a replica average along a path of energies produces the covarian
         SpinGlasses.integral_integral_hopfieldGibbs_offPivotSq_eq,
         SpinGlasses.integral_integral_hopfieldGibbs_offPivotOverlap_eq}
   \leanok
-  \uses{lem:sg-tal:hop-site-symmetry}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-site-symmetry}
 \talsource{Section~4.6, Lemma~4.6.2, (4.172)--(4.177)}
 For the pivot pattern array, a constant field $h$, any $\beta$ and any site $i_0$ (the book's site $N$), let $n_k(\sigma)=N^{-1}\sum_{i\ne i_0}\eta_{i,k}\sigma_i$ (4.172), so that $m_k(\sigma)=n_k(\sigma)+\eta_{i_0,k}\sigma_{i_0}/N$ (4.173). Then
 \begin{align*}
@@ -3423,7 +3434,7 @@ Apply Lemma~\ref{lem:sg-tal:hop-rs-algebra} with the common bound $E$.
 \begin{theorem}[The replica-symmetric equations]\label{thm:sg-tal:hop-rs-equations}
   \lean{SpinGlasses.exists_const_abs_mean_sub_integral_tanh_le, SpinGlasses.exists_const_abs_noise_equations_le}
   \leanok
-  \uses{thm:sg-tal:hop-rate-spins, thm:sg-tal:hop-rate-noise}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-rate-spins, thm:sg-tal:hop-rate-noise}
 \talsource{Section~4.6, (4.163)--(4.168), with the error $K/N$ instead of $KN^{-1/4}$}
 There is $L\ge1$ such that for $\beta>1$, $h>0$ and $m>0$ with $m=\tanh(\beta m+h)$ there is $K$ with the following property. Consider $N\ge1$ sites, the pivot pattern array with $M\le m^4N/(L\beta)$, the Gibbs measure of (4.25) with constant field $h$, and $\mu$, $\rho$, $r$, $q$ as in (4.163)--(4.166). With $\alpha=M/N$ and $Y=\beta z\sqrt r+\beta\mu+h$,
 \[
@@ -3621,7 +3632,7 @@ $\beta\Lambda^{1/2}$-Lipschitz off $\mathcal B'$, since $\tanh$ is $1$-Lipschitz
 \begin{theorem}[Fluctuations of the overlaps]\label{thm:sg-tal:hop-second-moments}
   \lean{SpinGlasses.integral_integral_sq_sub_mean_localizedGibbs_le, SpinGlasses.integral_integral_sq_inner_sub_mean_localizedGibbs_le, SpinGlasses.integral_integral_sq_sum_tanh_sub_mean_localizedGibbs_le, SpinGlasses.exists_const_measureReal_pivotRow_not_concaveOn_or_gt_le, SpinGlasses.exists_const_localizedGibbs_overlap_fluctuation_le, SpinGlasses.integral_prod_spins_eq_integral_smoothedGibbs, SpinGlasses.integral_prod_overlap_eq_integral_smoothedGibbs, SpinGlasses.integral_sq_overlap_sub_le_integral_smoothedGibbs, SpinGlasses.exists_const_smoothedGibbs_le_localizedGibbs, SpinGlasses.exists_const_smoothedGibbs_prod_le_localizedGibbs_prod, SpinGlasses.exists_const_hopfieldGibbs_overlap_fluctuation_le}
   \leanok
-  \uses{lem:sg-tal:hop-one-row, thm:sg-tal:hop-curvature-concentration, thm:sg-tal:hop-smoothed-transfer-two, thm:sg-tal:hop-sign-gram-pivot}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-one-row, thm:sg-tal:hop-curvature-concentration, thm:sg-tal:hop-smoothed-transfer-two, thm:sg-tal:hop-sign-gram-pivot}
 \talsource{compare Volume~II, Theorem~10.7.1, (10.129)--(10.132), and Volume~I, Proposition~4.6.1, (4.169)--(4.170)}
 There is a universal $L\ge1$ such that for $\beta>1$, $h>0$ and $m=\tanh(\beta m+h)>0$ there is $K$ with the
 following property. For $N\ge1$ and $M\le m^4N/(L\beta)$, each of the quantities
@@ -3663,7 +3674,7 @@ $1/N$. Finally $\nu((X-\nu(X))^2)\le\nu((X-c)^2)$ for every constant $c$.
 \begin{theorem}[Fourth moments of the magnetizations]\label{thm:sg-tal:hop-fourth-moments}
   \lean{MeasureTheory.integral_sq_sq_sub_sq_le_of_update, MeasureTheory.integral_pow_four_le_of_update_eq, SpinGlasses.integral_pow_four_integral_localizedGibbs_le, SpinGlasses.integral_integral_pow_four_sub_mean_localizedGibbs_le, SpinGlasses.exists_const_localizedGibbs_pow_four_sub_mean_le, SpinGlasses.exists_const_hopfieldGibbs_magnetization_pow_four_le}
   \leanok
-  \uses{lem:sg-tal:hop-one-row, thm:sg-tal:hop-second-moments}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-one-row, thm:sg-tal:hop-second-moments}
 \talsource{compare Volume~II, Theorem~10.4.1, (10.46), and Section~10.9, (10.193)}
 In the situation of Theorem~\ref{thm:sg-tal:hop-second-moments}, $\nu((m_k-\nu(m_k))^4)\le K/N^2$ for every pattern $k$. For
 $k\ne k_0$ we have $\nu(m_k)=0$, hence $\nu(m_k^4)\le K/N^2$.
@@ -3688,7 +3699,7 @@ the centred noise is added.
 \begin{theorem}[The moments for a weaker coupling of the other patterns]\label{thm:sg-tal:hop-moments-coupling}
   \lean{SpinGlasses.tilted_neg_hopfieldHamiltonian_eq_rowGibbs, Submodule.sum_filter_ne_orthogonalScaling_single_mul, ContinuousLinearMap.adjoint_apply_eq_self_of_opNorm_le_one, SpinGlasses.exists_const_scaledHopfieldGibbs_overlap_fluctuation_le, SpinGlasses.exists_const_scaledHopfieldGibbs_magnetization_pow_four_le}
   \leanok
-  \uses{thm:sg-tal:hop-second-moments, thm:sg-tal:hop-fourth-moments, lem:sg-tal:hop-scaled-rows, thm:sg-tal:hop-smoothed-transfer, thm:sg-tal:hop-smoothed-transfer-two, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-magnetization-overlap, thm:sg-tal:hop-spin-overlap, lem:sg-tal:hop-column-symmetry}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-second-moments, thm:sg-tal:hop-fourth-moments, lem:sg-tal:hop-scaled-rows, thm:sg-tal:hop-smoothed-transfer, thm:sg-tal:hop-smoothed-transfer-two, lem:sg-tal:hop-norm-moments, thm:sg-tal:hop-magnetization-overlap, thm:sg-tal:hop-spin-overlap, lem:sg-tal:hop-column-symmetry}
 \talsource{compare Volume~II, Theorems~10.4.1 and~10.7.1, and for the coupling Proposition~10.8.5 and (10.180)}
 Let $L$, $\beta>1$, $h>0$, $m=\tanh(\beta m+h)>0$, $N\ge1$ and $M\le m^4N/(L\beta)$ be as in
 Theorem~\ref{thm:sg-tal:hop-second-moments}. For $s\in[0,1]$ let $\nu_s$ be the mean over the patterns and over the Gibbs measure
@@ -3827,7 +3838,7 @@ first-order terms are at most $KE_2$, and by Jensen's inequality the terms of or
 \begin{theorem}[The equations for $\mu$ and $q$ with error $K/N$]\label{thm:sg-tal:hop-rate-spins}
   \lean{SpinGlasses.integral_localizedGibbs_tanh_eq_div, SpinGlasses.integral_prod_localizedGibbs_erase_le, SpinGlasses.abs_integral_localizedGibbs_tanh_pow_sub_le_of_forall, SpinGlasses.exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le, SpinGlasses.exists_const_abs_localizedGibbs_erase_mean_sub_le, SpinGlasses.exists_const_abs_integral_localizedGibbs_tanh_pow_sub_le_div, SpinGlasses.integral_clm_smoothedGibbs_eq, SpinGlasses.integral_prod_inner_clm_smoothedGibbs_eq, SpinGlasses.average_spin_means_eq_smoothedGibbs, SpinGlasses.exists_const_abs_scaled_overlap_means_sub_localizedGibbs_le, SpinGlasses.exists_const_abs_scaled_mean_sub_integral_tanh_le, SpinGlasses.exists_const_abs_mean_sub_integral_tanh_le}
   \leanok
-  \uses{thm:sg-tal:hop-moments-coupling, lem:sg-tal:hop-spin-random-measure, lem:sg-tal:hop-one-row, thm:sg-tal:hop-smoothed-transfer-two, lem:sg-tal:hop-column-symmetry}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-moments-coupling, lem:sg-tal:hop-spin-random-measure, lem:sg-tal:hop-one-row, thm:sg-tal:hop-smoothed-transfer-two, lem:sg-tal:hop-column-symmetry}
 \talsource{Volume~II, (10.3) and (10.4); compare Theorem~10.10.1, (10.226)--(10.228)}
 In the situation of Theorem~\ref{thm:sg-tal:hop-moments-coupling} let $s\in[0,1]$ and $b=\beta s^2$. Let $\mu_N=\nu_s(m_{k_0})$,
 $q_N=\nu_s(R_{1,2})$ and $r_N=\nu_s(\sum_{k\ne k_0}m_k(\sigma^1)m_k(\sigma^2))$. Then $r_N\ge0$, and with a standard Gaussian variable $g$
@@ -3881,6 +3892,7 @@ energy with error $K/N$.
 \begin{lemma}[Integration by parts in one entry of the patterns]\label{lem:sg-tal:hop-entry-ibp}
   \lean{MeasureTheory.abs_integral_pi_mul_sum_sub_le, MeasureTheory.abs_integral_units_mul_integral_pi_count_tilted_sub_le, SpinGlasses.integral_integral_update_comp_pivot_array, SpinGlasses.hopfieldMagnetization_sub_entry_eq, SpinGlasses.hopfieldMagnetization_update_sq, SpinGlasses.hopfieldMagnetization_update_of_ne, SpinGlasses.exists_hopfieldRowGibbs_update_eq_tilted, SpinGlasses.abs_integral_entry_mul_integral_pi_sub_le, SpinGlasses.abs_integral_entry_mul_spin_mul_magnetization_sub_le, SpinGlasses.abs_integral_entry_mul_spin_mul_integral_magnetization_sub_le}
   \leanok
+  \uses{def:sg-tal:hop-pivot-sign-array}
 \talsource{compare Volume~I, (4.198)--(4.203), and Volume~II, (10.83)--(10.85)}
 Let $\eta$ be a random matrix of signs and let $\langle\cdot\rangle$ be the average for a random probability measure $G_\eta$ on
 $\{-1,1\}^N$. Fix a site $i_0$ and a pattern $k$, and let $n_k(\sigma)=m_k(\sigma)-\frac1N\eta_{i_0k}\sigma_{i_0}$. Suppose that the law of
@@ -3976,7 +3988,7 @@ over one of the replicas.
 \begin{theorem}[The equations for the noise overlaps with error $K/N$]\label{thm:sg-tal:hop-rate-noise}
   \lean{SpinGlasses.abs_noise_overlap_sub_le, SpinGlasses.exists_const_abs_scaled_noise_equations_le, SpinGlasses.exists_const_abs_noise_equations_le}
   \leanok
-  \uses{thm:sg-tal:hop-moments-coupling, thm:sg-tal:hop-noise-random-measure, lem:sg-tal:hop-entry-ibp, lem:sg-tal:hop-rs-algebra, lem:sg-tal:hop-site-symmetry}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-moments-coupling, thm:sg-tal:hop-noise-random-measure, lem:sg-tal:hop-entry-ibp, lem:sg-tal:hop-rs-algebra, lem:sg-tal:hop-site-symmetry}
 \talsource{Volume~II, (10.5) and (10.98); compare Theorem~10.6.1, (10.110)--(10.113)}
 In the situation of Theorem~\ref{thm:sg-tal:hop-moments-coupling} let $s\in[0,1]$, $b=\beta s^2$, $\alpha=M/N$ and
 \[
@@ -4261,7 +4273,7 @@ $\frac4{m^2}d(p^*,T_{\alpha_i}p^*)$, which tends to $0$ since $\alpha\mapsto T_\
 \begin{lemma}[First localization of the averages]\label{lem:sg-tal:hop-first-localization}
   \lean{SpinGlasses.exists_const_abs_scaled_magnetization_sub_le_and_noise_le}
   \leanok
-  \uses{thm:sg-tal:hop-pattern-selection}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-pattern-selection}
 \talsource{Section~4.4, Theorem~4.4.4, which is the case $s=1$}
 There is a universal $L\ge1$ such that for $\beta\ge1$, $h>0$, $m=\tanh(\beta m+h)>0$ and
 $0<\rho_0\le m$ there is $K$ with the following property. Let the first pattern be identically one and the
@@ -4284,7 +4296,7 @@ $Ne^{-N/K'}\le2K'^2/N$.
 \begin{theorem}[The overlaps for scaled patterns]\label{thm:sg-tal:hop-overlap-scaled}
   \lean{SpinGlasses.exists_const_abs_scaled_overlap_sub_replicaSymmetric_le}
   \leanok
-  \uses{thm:sg-tal:hop-rate-spins, thm:sg-tal:hop-rate-noise, thm:sg-tal:hop-rs-solution, lem:sg-tal:hop-rs-stability, lem:sg-tal:hop-first-localization, lem:sg-tal:hop-parameter-signs}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-rate-spins, thm:sg-tal:hop-rate-noise, thm:sg-tal:hop-rs-solution, lem:sg-tal:hop-rs-stability, lem:sg-tal:hop-first-localization, lem:sg-tal:hop-parameter-signs}
 \litsource{No source found for this form; compare Talagrand, Volume~II, (10.180)--(10.186), where one pattern has a coupling $u\le\beta$}
 There is a universal $L\ge1$ such that for $\beta>1$, $h>0$ and $m=\tanh(\beta m+h)>0$ there is $K$ with
 the following property. Let $M\le m^4N/(L\beta)$, $N\ge1$, $s\in[0,1]$ and $b=\beta s^2$. Let $(\mu,q,r)$ be
@@ -4318,7 +4330,7 @@ $2N+D_1^{-2}\le(2+D_1^{-2})N^2/N\le(2+D_1^{-2})(K_2/\delta)^2/N$.
 \begin{theorem}[The overlaps converge to the replica-symmetric solution]\label{thm:sg-tal:hop-overlap-limit}
   \lean{SpinGlasses.exists_const_abs_overlap_sub_replicaSymmetric_le, SpinGlasses.exists_const_tendsto_overlap_replicaSymmetric}
   \leanok
-  \uses{thm:sg-tal:hop-overlap-scaled, lem:sg-tal:hop-rs-stability}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-overlap-scaled, lem:sg-tal:hop-rs-stability}
 \talsource{Volume~I, (4.163)--(4.168), and Volume~II, Theorem~10.2.1; compare Theorem~10.10.1, (10.226)--(10.228)}
 There is a universal $L\ge1$ such that for $\beta>1$, $h>0$ and $m=\tanh(\beta m+h)>0$ there is $K$ with
 the following property. For $M\le m^4N/(L\beta)$ and $N\ge1$, let $\mu_N=\nu(m_1)$,
@@ -4347,7 +4359,7 @@ Theorem~10.7.1.
 \begin{theorem}[Theorem~10.7.1 in the region $M\le m^4N/(L\beta)$]\label{thm:sg-tal:hop-rs-second-moments}
   \lean{SpinGlasses.exists_const_overlap_sub_replicaSymmetric_sq_le}
   \leanok
-  \uses{thm:sg-tal:hop-second-moments, thm:sg-tal:hop-overlap-limit}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-second-moments, thm:sg-tal:hop-overlap-limit}
 \talsource{Volume II, Theorem~10.7.1 and (10.98)}
 In the situation of Theorem~\ref{thm:sg-tal:hop-overlap-limit}
 \begin{align*}
@@ -4484,6 +4496,7 @@ to $-\frac{\beta(1+\alpha)}2$. So the integral converges and equals $-\frac{\bet
 \begin{lemma}[The free energy at finite $N$]\label{lem:sg-tal:hop-free-energy-field}
   \lean{SpinGlasses.hasDerivAt_log_sum_exp_neg_hopfieldHamiltonian, SpinGlasses.hasDerivAt_hopfield_freeEnergy, SpinGlasses.abs_integral_hopfieldMagnetization_le_one, SpinGlasses.norm_sq_hopfieldMagnetization_le_add, SpinGlasses.inv_mul_log_sum_exp_neg_hopfieldHamiltonian_le, SpinGlasses.le_inv_mul_log_sum_exp_neg_hopfieldHamiltonian, SpinGlasses.inv_mul_log_sum_exp_neg_hopfieldHamiltonian_le_card, SpinGlasses.inv_mul_log_sum_exp_neg_hopfieldHamiltonian_le_add_indicator, SpinGlasses.integral_norm_sq_hopfieldMagnetization_one, SpinGlasses.le_hopfield_freeEnergy, SpinGlasses.hopfield_freeEnergy_le, SpinGlasses.eventually_abs_hopfield_freeEnergy_sub_le_atTop}
   \leanok
+  \uses{def:sg-tal:hop-pivot-sign-array}
 \litsource{No source found for this form; $p_{N,M}$ and $F$ are those of Talagrand, Volume~II, Section~10.8, (10.174); the book uses the increment in $M$, (10.176)--(10.182), and not the derivative in the field}
 \begin{enumerate}
 \item $p_N'(h)=\nu_h(m_1)\in[-1,1]$.
@@ -4534,7 +4547,7 @@ $e^{-2(h-c_{\varepsilon'})}<\frac\varepsilon2$, and let $N\to\infty$ in (2). The
 \begin{theorem}[The limit of the free energy at small load]\label{thm:sg-tal:hop-free-energy-limit}
   \lean{SpinGlasses.exists_const_tendsto_hopfield_freeEnergy, tendsto_of_tendsto_hasDerivAt_of_eventually_atTop}
   \leanok
-  \uses{def:sg-tal:hop-rs-free-energy, lem:sg-tal:hop-rs-free-energy-deriv, lem:sg-tal:hop-free-energy-field, thm:sg-tal:hop-overlap-limit}
+  \uses{def:sg-tal:hop-pivot-sign-array, def:sg-tal:hop-rs-free-energy, lem:sg-tal:hop-rs-free-energy-deriv, lem:sg-tal:hop-free-energy-field, thm:sg-tal:hop-overlap-limit}
 \talsource{compare Volume~II, Theorem~10.8.1, (10.175)}
 There is a universal $L\ge1$ with the following property. Let $\beta>1$, $h\ge0$, let $m$ be the
 positive root of $m=\tanh(\beta m+h)$, let $0\le\alpha\le m^4/(L\beta)$ and let $(\mu,q,r)$ be the solution
@@ -4585,7 +4598,7 @@ terms with $\alpha$ and with $r$ vanish.
 \begin{theorem}[The free energy with error $K/N$]\label{thm:sg-tal:hop-free-energy-rate}
   \lean{SpinGlasses.exists_const_abs_scaledHopfield_freeEnergy_sub_le, SpinGlasses.exists_const_abs_hopfield_freeEnergy_sub_le}
   \leanok
-  \uses{thm:sg-tal:hop-lemma-412, thm:sg-tal:hop-overlap-scaled, lem:sg-tal:hop-free-energy-scale, lem:sg-tal:hop-rs-free-energy-curve}
+  \uses{def:sg-tal:hop-pivot-sign-array, thm:sg-tal:hop-lemma-412, thm:sg-tal:hop-overlap-scaled, lem:sg-tal:hop-free-energy-scale, lem:sg-tal:hop-rs-free-energy-curve}
 \talsource{Volume~II, Theorem~10.8.1, (10.175), in the smaller region $M\le m^4N/(L\beta)$}
 There is a universal $L\ge1$ such that for $\beta>1$, $h>0$ and $m=\tanh(\beta m+h)>0$ there is $K$ with the following property. Let
 $N\ge1$ and $M\le m^4N/(L\beta)$, and let $(\mu,q,r)$ be the solution of \eqref{eq:sg-tal:hop-rs} near $(m^2,m)$ at $\alpha=M/N$ and $b=\beta$. Then
@@ -4646,7 +4659,7 @@ $\beta(1+\sqrt\alpha)<1$ is equivalent to $\beta<1$ and $\alpha y^2<1$.
 \begin{lemma}[The zero-field law for uniform patterns]\label{lem:sg-tal:hop-uniform-array}
   \lean{SpinGlasses.patternEnergy, SpinGlasses.patternEnergy_def, SpinGlasses.neg_hopfieldHamiltonian_zero_eq_patternEnergy, SpinGlasses.sum_exp_patternEnergy_rowFlip, SpinGlasses.integral_comp_pivot_array_eq_integral_pi, SpinGlasses.integral_comp_uniform_array_eq_integral_pi, SpinGlasses.exists_const_measureReal_abs_log_sum_patternEnergy_sub_ge_le}
   \leanok
-  \uses{lem:sg-tal:hop-restricted-pressure}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-restricted-pressure}
 \litsource{No source found for this form; it combines Talagrand, Volume~I, (4.17) and (4.20), with Lemma~4.4.5, (4.121)--(4.122)}
 Let $f$ be a function of the pattern matrix which does not change when the rows are multiplied by
 signs. Then $\mathbb Ef$ is the same when the first pattern is identically one and when all entries are
@@ -4729,7 +4742,7 @@ $2^{-N}\sum_\sigma e^{My^2r^2/2}\le(1-\frac MNy^2)^{-1/2}$.
 \begin{theorem}[The free energy at high temperature and zero field]\label{thm:sg-tal:hop-high-temperature}
   \lean{SpinGlasses.integral_log_sum_patternEnergy_le, SpinGlasses.measureReal_log_sum_patternEnergy_ge, ProbabilityTheory.le_integral_of_measureReal_abs_sub_center_ge_lt, SpinGlasses.lt_one_and_mul_sq_div_lt_one_of_mul_one_add_sqrt_lt_one, SpinGlasses.tendsto_integral_log_sum_patternEnergy, SpinGlasses.tendsto_hopfield_freeEnergy_zero_field, SpinGlasses.tendsto_hopfield_freeEnergy_zero_field_of_uniform}
   \leanok
-  \uses{lem:sg-tal:hop-uniform-array, lem:sg-tal:hop-pattern-weight, lem:sg-tal:hop-truncated-moments}
+  \uses{def:sg-tal:hop-pivot-sign-array, lem:sg-tal:hop-uniform-array, lem:sg-tal:hop-pattern-weight, lem:sg-tal:hop-truncated-moments}
 \talsource{Volume~I, Section~4.1, (4.21), stated there without proof with a reference to Talagrand, \emph{Rigorous results for the Hopfield model with many patterns}, Probab. Theory Relat. Fields 110 (1998), Section~2; that paper was not available for a comparison}
 Let $\beta\ge0$, $h=0$, $N\to\infty$, $M/N\to\alpha$ and $\beta(1+\sqrt\alpha)<1$. Then
 \[

@@ -61,9 +61,7 @@ private theorem hundred_mul_sqrt_log_two_div_le {a β : ℝ} (hβ : 1 ≤ β)
 `204800 exp (-N / 204800) + 4 exp (-N / (3204 β))`. -/
 theorem measureReal_not_concaveOn_closedBall_le_of_large_beta {Ω ι κ : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
-    [DecidableEq κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    [DecidableEq κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {β h m m₂ r : ℝ} (hm₂ : 0 < m₂) (hroot₂ : Real.tanh (2 * m₂ + 0) = m₂)
     (hβ : 64 / m₂ ^ 2 ≤ β) (hh : 0 ≤ h) (hm : 0 < m)
     (hroot : Real.tanh (β * m + h) = m)
@@ -96,7 +94,7 @@ theorem measureReal_not_concaveOn_closedBall_le_of_large_beta {Ω ι κ : Type*}
     rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
     linarith [mul_le_mul_of_nonneg_right
       (hundred_mul_sqrt_log_two_div_le (by linarith) ha2) hm.le]
-  have hbridge := measureReal_not_concaveOn_closedBall_le k₀ hpiv hind hlaw (β := β) (h := h)
+  have hbridge := measureReal_not_concaveOn_closedBall_le k₀ hζ (β := β) (h := h)
     (m := m) (d := 4 * Real.exp (-(β * m₂))) (e' := 1) (s := m / 2)
     (b := 100 * Real.sqrt (Real.log (2 / a))) (ρ := 1) (a := a) (κ' := β / 4) (r := r)
     (by positivity) hbr (fun x hx => ?_) (fun x => ?_) (by positivity) zero_le_one one_pos le_rfl
@@ -184,9 +182,7 @@ closed ball of radius `r` around `m e_{k₀}` with probability at most
 `(204800 / ρ²) exp (-N ρ² / 204800) + 4 exp (-N a²)`, where `ρ = m² / (12 β₀)`. -/
 theorem measureReal_not_concaveOn_closedBall_le_of_moderate_beta {Ω ι κ : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
-    [DecidableEq κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    [DecidableEq κ] (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {β β₀ h m m₀ a b r : ℝ} (hβ : 0 < β) (hββ₀ : β ≤ β₀) (hβ₀ : 1 ≤ β₀) (hh : 0 ≤ h)
     (hm : 0 < m) (hroot : Real.tanh (β * m + h) = m) (hm₀ : 0 < m₀)
     (hroot₀ : Real.tanh (β * m₀ + 0) = m₀) (ha0 : 0 < a) (ha2 : a ^ 2 = 1 / (9612 * β₀))
@@ -218,7 +214,7 @@ theorem measureReal_not_concaveOn_closedBall_le_of_moderate_beta {Ω ι κ : Typ
     have : a ^ 2 < 1 := by
       rw [ha2, div_lt_one (by positivity)]; linarith
     exact (pow_lt_one_iff_of_nonneg ha0.le two_ne_zero).1 this
-  refine measureReal_not_concaveOn_closedBall_le k₀ hpiv hind hlaw (β := β) (h := h) (m := m)
+  refine measureReal_not_concaveOn_closedBall_le k₀ hζ (β := β) (h := h) (m := m)
     (d := 1 - m ^ 2 + 2 * β * (1 / (24 * β₀ ^ 2)) * m ^ 2) (e' := m ^ 2)
     (s := 1 / (24 * β₀ ^ 2) * m) (b := b) (ρ := m ^ 2 / (12 * β₀)) (a := a)
     (κ' := 5 * β * m₀ ^ 2 / 24) (r := r) (by positivity) (hbr.trans_eq (by ring))
@@ -271,9 +267,7 @@ theorem exists_const_not_concaveOn_closedBall_le : ∃ L : ℝ, 0 < L ∧ ∀ β
     ∃ κ' : ℝ, 0 < κ' ∧ ∀ h m : ℝ, 0 ≤ h → 0 < m → Real.tanh (β * m + h) = m →
     ∃ K : ℝ, 0 < K ∧ ∀ (Ω : Type u) [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
       (ι : Type v) (κ : Type w) [Fintype ι] [Fintype κ] [DecidableEq κ] (k₀ : κ)
-      (ζ : ι × κ → Ω → ℤˣ), (∀ i ω, ζ (i, k₀) ω = 1) →
-      iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P →
-      (∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P) →
+      (ζ : ι × κ → Ω → ℤˣ), IsPivotSignArray k₀ ζ P →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L * β) * Fintype.card ι →
       P.real {ω | ¬ ConcaveOn ℝ
           (Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) (m / (L * (1 + Real.log β))))
@@ -301,8 +295,8 @@ theorem exists_const_not_concaveOn_closedBall_le : ∃ L : ℝ, 0 < L ∧ ∀ β
     obtain ⟨K, hK0, hK⟩ := Real.exists_mul_exp_neg_div_ge_add (C₁ := 204800) (C₂ := 4)
       (θ₁ := 1 / 204800) (θ₂ := 1 / (3204 * β)) (by norm_num) (by norm_num) (by norm_num)
       (by positivity)
-    refine ⟨K, hK0, fun Ω _ P _ ι κ _ _ _ k₀ ζ hpiv hind hlaw hload => ?_⟩
-    refine (measureReal_not_concaveOn_closedBall_le_of_large_beta k₀ hpiv hind hlaw hm₂ hroot₂
+    refine ⟨K, hK0, fun Ω _ P _ ι κ _ _ _ k₀ ζ hζ hload => ?_⟩
+    refine (measureReal_not_concaveOn_closedBall_le_of_large_beta k₀ hζ hm₂ hroot₂
       ((le_max_right _ _).trans hlarge) hh hm hroot ?_ ?_).trans ?_
     · refine hload.trans ?_
       rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
@@ -320,9 +314,9 @@ theorem exists_const_not_concaveOn_closedBall_le : ∃ L : ℝ, 0 < L ∧ ∀ β
     obtain ⟨K, hK0, hK⟩ := Real.exists_mul_exp_neg_div_ge_add
       (C₁ := 204800 / (m ^ 2 / (12 * β₀)) ^ 2) (C₂ := 4) (θ₁ := (m ^ 2 / (12 * β₀)) ^ 2 / 204800)
       (θ₂ := a ^ 2) (by positivity) (by norm_num) (by positivity) (by positivity)
-    refine ⟨K, hK0, fun Ω _ P _ ι κ _ _ _ k₀ ζ hpiv hind hlaw hload => ?_⟩
+    refine ⟨K, hK0, fun Ω _ P _ ι κ _ _ _ k₀ ζ hζ hload => ?_⟩
     have hLβ : 144 * 819200 * β₀ ^ 2 ≤ L * β := by nlinarith
-    refine (measureReal_not_concaveOn_closedBall_le_of_moderate_beta k₀ hpiv hind hlaw hβ0
+    refine (measureReal_not_concaveOn_closedBall_le_of_moderate_beta k₀ hζ hβ0
       hlarge.le (by linarith) hh hm hroot hm₀ hroot₀ ha0 ha2 (b := b)
       (r := m / (L * (1 + Real.log β))) le_rfl ?_ ?_).trans ?_
     · rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]

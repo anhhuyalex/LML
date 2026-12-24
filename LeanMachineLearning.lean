@@ -2310,6 +2310,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternConcentr
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternEntryIntegrationByParts
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PatternNoiseEquations
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotRow
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PivotSignArray
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.PressureFluctuation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RadialMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.RandomMeasureNoiseEquations

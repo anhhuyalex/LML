@@ -386,10 +386,7 @@ identically one and independent uniform signs as the other entries. Then the mea
 site converges to `log 2 - (α / 2) log (1 - β)`. -/
 theorem tendsto_hopfield_freeEnergy_zero_field {Ω : I → Type*} [∀ i, MeasurableSpace (Ω i)]
     {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)] (k₀ : ∀ i, κ i)
-    {ζ : ∀ i, ι i × κ i → Ω i → ℤˣ} (hpiv : ∀ i j ω, ζ i (j, k₀ i) ω = 1)
-    (hind : ∀ i, iIndepFun (fun (q : {p : ι i × κ i // p.2 ≠ k₀ i}) => ζ i q.val) (P i))
-    (hlaw : ∀ i, ∀ q : {p : ι i × κ i // p.2 ≠ k₀ i},
-      HasLaw (ζ i q.val) (uniformOn (Set.univ : Set ℤˣ)) (P i))
+    {ζ : ∀ i, ι i × κ i → Ω i → ℤˣ} (hζ : ∀ i, IsPivotSignArray (k₀ i) (ζ i) (P i))
     (hβ : 0 ≤ β) (hαβ : β * (1 + √α) < 1)
     (hN : Tendsto (fun i => (Fintype.card (ι i) : ℝ)) l atTop)
     (hload : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / Fintype.card (ι i)) l (𝓝 α)) :
@@ -402,7 +399,7 @@ theorem tendsto_hopfield_freeEnergy_zero_field {Ω : I → Type*} [∀ i, Measur
   obtain ⟨hβ1, hy⟩ := lt_one_and_mul_sq_div_lt_one_of_mul_one_add_sqrt_lt_one hβ hα hαβ
   refine (tendsto_integral_log_sum_patternEnergy hβ hβ1 hy hN hload).congr fun i => ?_
   simp only [neg_hopfieldHamiltonian_zero_eq_patternEnergy]
-  rw [integral_comp_pivot_array_eq_integral_pi (k₀ i) (hpiv i) (hind i) (hlaw i)
+  rw [integral_comp_pivot_array_eq_integral_pi (k₀ i) (hζ i)
     (f := fun c => Real.log (∑ σ, Real.exp (β / 2 * patternEnergy c σ)))
     fun c r => by rw [sum_exp_patternEnergy_rowFlip]]
 

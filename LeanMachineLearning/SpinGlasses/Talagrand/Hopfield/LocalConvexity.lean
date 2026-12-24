@@ -94,9 +94,7 @@ rows `η i ω = (ζ (i, k))ₖ`. For `0 < a ≤ 1` and `M ≤ N a²`,
 `‖∑ i, (η i ⊗ η i - id)‖ ≤ 1280 N a` fails with probability at most `4 exp (-6 N a²)`. -/
 theorem measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load {Ω ι κ : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {a : ℝ} (ha0 : 0 < a) (ha1 : a ≤ 1)
     (hload : (Fintype.card κ : ℝ) ≤ Fintype.card ι * a ^ 2) :
     P.real {ω | 1280 * (Fintype.card ι * a) < ‖∑ i,
@@ -104,7 +102,7 @@ theorem measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load {Ω ι κ : Type*}
           (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) -
           ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖} ≤
       4 * Real.exp (-(6 * (Fintype.card ι * a ^ 2))) := by
-  have h := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
+  have h := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hζ
     Finset.univ (160 * (Fintype.card ι * a))
   rw [Finset.card_univ, show (8 : ℝ) * (160 * ((Fintype.card ι : ℝ) * a)) =
     1280 * ((Fintype.card ι : ℝ) * a) by ring] at h
@@ -133,16 +131,14 @@ patterns of `measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load`,
 `‖∑ i, (η i ⊗ η i - id)‖ ≤ 1280 B N` fails with probability at most `4 exp (-6 B N)`. -/
 theorem measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load_of_one_le {Ω ι κ : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {B : ℝ} (hB : 1 ≤ B) (hload : (Fintype.card κ : ℝ) ≤ B * Fintype.card ι) :
     P.real {ω | 1280 * (B * Fintype.card ι) < ‖∑ i,
         ((innerSL ℝ (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)).smulRight
           (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) -
           ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖} ≤
       4 * Real.exp (-(6 * (B * Fintype.card ι))) := by
-  have h := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
+  have h := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hζ
     Finset.univ (160 * (B * Fintype.card ι))
   rw [Finset.card_univ, ← mul_assoc, show (8 : ℝ) * 160 = 1280 by norm_num] at h
   refine h.trans ?_
@@ -173,15 +169,13 @@ If `0 < ρ ≤ 1` and `M ≤ ρ ^ 2 N / 819200` (`N = |ι|`, `M = |κ|`), then
 `K exp (-N / K)`, `K = 204800 / ρ ^ 2`. -/
 theorem measureReal_exists_sum_sq_inner_gt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1)
     (hload : (Fintype.card κ : ℝ) ≤ ρ ^ 2 / 819200 * Fintype.card ι) :
     P.real {ω | ∃ v : EuclideanSpace ℝ κ, Fintype.card ι * (1 + ρ) * ‖v‖ ^ 2 <
         ∑ i, ⟪(WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), v⟫ ^ 2} ≤
       204800 / ρ ^ 2 * Real.exp (-((Fintype.card ι : ℝ) * ρ ^ 2 / 204800)) := by
-  have hpiv_bound := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hpiv hind hlaw
+  have hpiv_bound := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_pivot k₀ hζ
     Finset.univ ((Fintype.card ι : ℝ) * ρ / 8)
   rw [Finset.card_univ] at hpiv_bound
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
@@ -200,16 +194,13 @@ theorem measureReal_exists_sum_sq_inner_gt_le {Ω ι κ : Type*} {mΩ : Measurab
 probability at most `4 exp (-6 B N)`. -/
 theorem measureReal_exists_norm_sq_magnetization_gt_le_of_load {Ω ι κ : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ]
-    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     {B : ℝ} (hB : 1 ≤ B) (hload : (Fintype.card κ : ℝ) ≤ B * Fintype.card ι) :
     P.real {ω | ∃ σ : ι → ℤˣ, 1281 * B <
         ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
           (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2} ≤
       4 * Real.exp (-(6 * (B * Fintype.card ι))) := by
-  have hbound := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load_of_one_le k₀ hpiv hind hlaw
-    hB hload
+  have hbound := measureReal_opNorm_sum_rankOne_sub_id_gt_le_of_load_of_one_le k₀ hζ hB hload
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _)) hbound
   intro ω ⟨σ, hσ⟩
   by_contra hnot
@@ -254,15 +245,13 @@ theorem measureReal_exists_norm_sq_magnetization_gt_le_of_load {Ω ι κ : Type*
 probability at most `4 exp (-6 N)`. -/
 theorem measureReal_exists_norm_sq_magnetization_gt_le {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (hload : Fintype.card κ ≤ Fintype.card ι) :
     P.real {ω | ∃ σ : ι → ℤˣ, 1281 <
         ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) •
           (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2} ≤
       4 * Real.exp (-(6 * Fintype.card ι)) := by
-  simpa using measureReal_exists_norm_sq_magnetization_gt_le_of_load k₀ hpiv hind hlaw le_rfl
+  simpa using measureReal_exists_norm_sq_magnetization_gt_le_of_load k₀ hζ le_rfl
     (by simpa using (Nat.cast_le (α := ℝ)).2 hload)
 
 /-- **Theorem 4.2.4 (probability).** Let `ζ : ι × κ → Ω → ℤˣ` have the first pattern `k₀`
@@ -272,9 +261,7 @@ then `z ↦ ψ z + (β (1 - β) ^ 2 / 2) N ‖z‖ ^ 2` fails to be concave on `
 probability at most `K exp (-N / K)`, where `K = 204800 / (1 - β) ^ 2` depends only on `β`. -/
 theorem measureReal_not_concaveOn_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [Fintype ι] [Fintype κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (h : ι → ℝ) {β : ℝ} (hβ0 : 0 < β) (hβ1 : β < 1)
     (hload : (Fintype.card κ : ℝ) ≤ (1 - β) ^ 2 / 819200 * Fintype.card ι) :
     P.real {ω | ¬ ConcaveOn ℝ univ fun z : EuclideanSpace ℝ κ =>
@@ -283,7 +270,7 @@ theorem measureReal_not_concaveOn_univ_le_of_beta_lt_one {Ω ι κ : Type*} {mΩ
           β * (1 - β) ^ 2 / 2 * Fintype.card ι * ‖z‖ ^ 2} ≤
       204800 / (1 - β) ^ 2 * Real.exp (-((Fintype.card ι : ℝ) * (1 - β) ^ 2 / 204800)) := by
   refine le_trans (measureReal_mono ?_ (measure_ne_top _ _))
-    (measureReal_exists_sum_sq_inner_gt_le k₀ hpiv hind hlaw (ρ := 1 - β) (by linarith)
+    (measureReal_exists_sum_sq_inner_gt_le k₀ hζ (ρ := 1 - β) (by linarith)
       (by linarith) hload)
   intro ω hω
   by_contra hnot

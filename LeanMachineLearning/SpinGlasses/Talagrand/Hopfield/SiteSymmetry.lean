@@ -86,19 +86,17 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbability
 omit [Fintype ι] [Fintype κ] in
 /-- The law of the pivot array is invariant under a permutation of the sites. -/
 theorem measurePreserving_rowPerm_map_pivot_array [Finite ι] [Finite κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (π : Equiv.Perm ι) :
     MeasurePreserving (fun (a : ι × κ → ℤˣ) p => a (π p.1, p.2)) (P.map fun ω p => ζ p ω)
       (P.map fun ω p => ζ p ω) := by
-  have hA := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  have hA := aemeasurable_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
   have hS : Measurable fun (a : ι × κ → ℤˣ) (p : ι × κ) => a (π p.1, p.2) := .of_discrete
   have := Measure.isFiniteMeasure_map (P.map fun ω p => ζ p ω)
     fun (a : ι × κ → ℤˣ) (p : ι × κ) => a (π p.1, p.2)
   refine ⟨hS, ext_iff_measureReal_singleton.2 fun x => ?_⟩
   set g : (ι × κ → ℤˣ) → ℝ := Set.indicator {x} 1
-  have h := integral_comp_rowPerm_eq_of_pivot k₀ hpiv hind hlaw π g
+  have h := integral_comp_rowPerm_eq_of_pivot k₀ hζ π g
   rw [← integral_map (f := fun a : ι × κ → ℤˣ => g fun p => a (π p.1, p.2)) hA .of_discrete,
     ← integral_map (f := g) hA .of_discrete,
     ← integral_map (f := g) (φ := fun (a : ι × κ → ℤˣ) p => a (π p.1, p.2)) hS.aemeasurable
@@ -157,9 +155,7 @@ end RandomMeasure
 `Θ i η σ` that is equivariant under permutations of the sites (`Θ i (η (π ·)) (σ ∘ π) =
 Θ (π i) η σ`) and any site `i₀`, `ν(N⁻¹ ∑ i, Θ i) = ν(Θ i₀)`. -/
 theorem integral_integral_hopfieldGibbs_sum_site_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (β h : ℝ) (Θ : ι → (ι → κ → ℤˣ) → (ι → ℤˣ) → ℝ)
     (hΘ : ∀ (π : Equiv.Perm ι) i η σ,
       Θ i (fun j k => η (π j) k) (fun j => σ (π j)) = Θ (π i) η σ) (i₀ : ι) :
@@ -168,11 +164,11 @@ theorem integral_integral_hopfieldGibbs_sum_site_eq (k₀ : κ) {ζ : ι × κ �
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ) ∂P =
     ∫ ω, ∫ σ, Θ i₀ (fun l k => ζ (l, k) ω) σ ∂(Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ) ∂P := by
-  have hA := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  have hA := aemeasurable_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
   have key := integral_integral_sum_site_eq (Q := P.map fun ω p => ζ p ω)
     (ν := fun a => Measure.count.tilted fun σ : ι → ℤˣ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => a (l, k)) σ)
-    (measurePreserving_rowPerm_map_pivot_array k₀ hpiv hind hlaw)
+    (measurePreserving_rowPerm_map_pivot_array k₀ hζ)
     (fun π a => hopfieldGibbs_rowPerm β (fun _ => h) (fun l k => a (l, k)) π)
     (fun i a => Θ i fun l k => a (l, k)) (fun π i a σ => hΘ π i (fun l k => a (l, k)) σ) i₀
   rwa [integral_map hA .of_discrete, integral_map hA .of_discrete] at key
@@ -180,9 +176,7 @@ theorem integral_integral_hopfieldGibbs_sum_site_eq (k₀ : κ) {ζ : ι × κ �
 /-- **Site averages, two replicas.** As `integral_integral_hopfieldGibbs_sum_site_eq` under the
 product Gibbs measure. -/
 theorem integral_integral_hopfieldGibbs_prod_sum_site_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (β h : ℝ) (Θ : ι → (ι → κ → ℤˣ) → (ι → ℤˣ) × (ι → ℤˣ) → ℝ)
     (hΘ : ∀ (π : Equiv.Perm ι) i η s,
       Θ i (fun j k => η (π j) k) (fun j => s.1 (π j), fun j => s.2 (π j)) = Θ (π i) η s)
@@ -196,11 +190,11 @@ theorem integral_integral_hopfieldGibbs_prod_sum_site_eq (k₀ : κ) {ζ : ι ×
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ).prod
       (Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ)) ∂P := by
-  have hA := aemeasurable_pivot_array k₀ hpiv fun q => (hlaw q).aemeasurable
+  have hA := aemeasurable_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable
   have key := integral_integral_prod_sum_site_eq (Q := P.map fun ω p => ζ p ω)
     (G := fun a => Measure.count.tilted fun σ : ι → ℤˣ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => a (l, k)) σ)
-    (measurePreserving_rowPerm_map_pivot_array k₀ hpiv hind hlaw)
+    (measurePreserving_rowPerm_map_pivot_array k₀ hζ)
     (fun π a => hopfieldGibbs_rowPerm β (fun _ => h) (fun l k => a (l, k)) π)
     (fun i a => Θ i fun l k => a (l, k)) (fun π i a s => hΘ π i (fun l k => a (l, k)) s) i₀
   rwa [integral_map hA .of_discrete, integral_map hA .of_discrete] at key
@@ -209,9 +203,7 @@ theorem integral_integral_hopfieldGibbs_prod_sum_site_eq (k₀ : κ) {ζ : ι ×
 `integral_integral_hopfieldGibbs_sum_site_eq`, the disorder average of its Gibbs average does not
 depend on the site `i`. -/
 theorem integral_integral_hopfieldGibbs_site_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (β h : ℝ) (Θ : ι → (ι → κ → ℤˣ) → (ι → ℤˣ) → ℝ)
     (hΘ : ∀ (π : Equiv.Perm ι) i η σ,
       Θ i (fun j k => η (π j) k) (fun j => σ (π j)) = Θ (π i) η σ) (i j : ι) :
@@ -219,15 +211,13 @@ theorem integral_integral_hopfieldGibbs_site_eq (k₀ : κ) {ζ : ι × κ → �
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ) ∂P =
     ∫ ω, ∫ σ, Θ j (fun l k => ζ (l, k) ω) σ ∂(Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ) ∂P :=
-  (integral_integral_hopfieldGibbs_sum_site_eq k₀ hpiv hind hlaw β h Θ hΘ i).symm.trans
-    (integral_integral_hopfieldGibbs_sum_site_eq k₀ hpiv hind hlaw β h Θ hΘ j)
+  (integral_integral_hopfieldGibbs_sum_site_eq k₀ hζ β h Θ hΘ i).symm.trans
+    (integral_integral_hopfieldGibbs_sum_site_eq k₀ hζ β h Θ hΘ j)
 
 /-- **Symmetry among sites, two replicas.** As `integral_integral_hopfieldGibbs_site_eq`, for an
 equivariant observable of two replicas averaged under the product Gibbs measure. -/
 theorem integral_integral_hopfieldGibbs_prod_site_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (β h : ℝ) (Θ : ι → (ι → κ → ℤˣ) → (ι → ℤˣ) × (ι → ℤˣ) → ℝ)
     (hΘ : ∀ (π : Equiv.Perm ι) i η s,
       Θ i (fun j k => η (π j) k) (fun j => s.1 (π j), fun j => s.2 (π j)) = Θ (π i) η s)
@@ -240,8 +230,8 @@ theorem integral_integral_hopfieldGibbs_prod_site_eq (k₀ : κ) {ζ : ι × κ 
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ).prod
       (Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ)) ∂P :=
-  (integral_integral_hopfieldGibbs_prod_sum_site_eq k₀ hpiv hind hlaw β h Θ hΘ i).symm.trans
-    (integral_integral_hopfieldGibbs_prod_sum_site_eq k₀ hpiv hind hlaw β h Θ hΘ j)
+  (integral_integral_hopfieldGibbs_prod_sum_site_eq k₀ hζ β h Θ hΘ i).symm.trans
+    (integral_integral_hopfieldGibbs_prod_sum_site_eq k₀ hζ β h Θ hΘ j)
 
 omit [Fintype κ] in
 /-- The magnetization is invariant under permuting the sites of the patterns and the spins. -/
@@ -277,26 +267,22 @@ theorem hopfieldMagnetization_mul_eq_sum_site (η : ι → κ → ℤˣ) (σ τ 
 /-- **Talagrand (4.174).** For the pivot pattern array, a constant field and
 any site `i₀`, `μ = ν(m_{k₀}(σ)) = ν(σ_{i₀})`. -/
 theorem integral_integral_hopfieldGibbs_pivot_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (β h : ℝ) (i₀ : ι) :
     ∫ ω, ∫ σ, hopfieldMagnetization (fun l k => ζ (l, k) ω) σ k₀ ∂(Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ) ∂P =
     ∫ ω, ∫ σ, ((σ i₀ : ℤ) : ℝ) ∂(Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ) ∂P := by
-  have key := integral_integral_hopfieldGibbs_sum_site_eq k₀ hpiv hind hlaw β h
+  have key := integral_integral_hopfieldGibbs_sum_site_eq k₀ hζ β h
     (fun i _ σ => ((σ i : ℤ) : ℝ)) (fun _ _ _ _ => rfl) i₀
   refine Eq.trans ?_ key
   refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun σ => ?_))
-  simp only [hopfieldMagnetization_apply, hpiv, Units.val_one, Int.cast_one, one_mul]
+  simp only [hopfieldMagnetization_apply, hζ.apply_pivot, Units.val_one, Int.cast_one, one_mul]
 
 /-- **Talagrand (4.175).** Under the hypotheses of `integral_integral_hopfieldGibbs_pivot_eq`,
 `q = ν(R_{1,2}) = ν(σ¹_{i₀} σ²_{i₀})`, with `R_{1,2} = N⁻¹ ∑ i, σ¹_i σ²_i`. -/
 theorem integral_integral_hopfieldGibbs_overlap_eq (k₀ : κ) {ζ : ι × κ → Ω → ℤˣ}
-    (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    (hζ : IsPivotSignArray k₀ ζ P)
     (β h : ℝ) (i₀ : ι) :
     ∫ ω, ∫ s, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ((s.1 i : ℤ) : ℝ) * ((s.2 i : ℤ) : ℝ)
       ∂((Measure.count.tilted fun σ =>
@@ -307,7 +293,7 @@ theorem integral_integral_hopfieldGibbs_overlap_eq (k₀ : κ) {ζ : ι × κ �
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ).prod
       (Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ)) ∂P :=
-  integral_integral_hopfieldGibbs_prod_sum_site_eq k₀ hpiv hind hlaw β h
+  integral_integral_hopfieldGibbs_prod_sum_site_eq k₀ hζ β h
     (fun i _ s => ((s.1 i : ℤ) : ℝ) * ((s.2 i : ℤ) : ℝ)) (fun _ _ _ _ => rfl) i₀
 
 omit [Fintype ι] in
@@ -351,9 +337,7 @@ private theorem spin_mul_sum_magnetization_eq [DecidableEq ι] [DecidableEq κ] 
 `ρ = ν(∑_{k ≠ k₀} m_k²) = (M - 1) / N + ν(σ_{i₀} ∑_{k ≠ k₀} η_{i₀,k} n_k(σ))`, with
 `n_k(σ) = N⁻¹ ∑_{i ≠ i₀} η_{i,k} σ_i`. -/
 theorem integral_integral_hopfieldGibbs_offPivotSq_eq [DecidableEq ι] [DecidableEq κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (β h : ℝ) (i₀ : ι) :
     ∫ ω, ∫ σ, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
       hopfieldMagnetization (fun l k => ζ (l, k) ω) σ k ^ 2 ∂(Measure.count.tilted fun σ =>
@@ -364,11 +348,11 @@ theorem integral_integral_hopfieldGibbs_offPivotSq_eq [DecidableEq ι] [Decidabl
         ∑ i ∈ Finset.univ.filter (· ≠ i₀), ((ζ (i, k) ω : ℤ) : ℝ) * ((σ i : ℤ) : ℝ))
       ∂(Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ) ∂P := by
-  have key := integral_integral_hopfieldGibbs_sum_site_eq k₀ hpiv hind hlaw β h
+  have key := integral_integral_hopfieldGibbs_sum_site_eq k₀ hζ β h
     (fun i η σ => ((σ i : ℤ) : ℝ) * ∑ k ∈ Finset.univ.filter (· ≠ k₀),
       (((η i k : ℤˣ) : ℤ) : ℝ) * hopfieldMagnetization η σ k)
     (fun π i η σ => by simp only [hopfieldMagnetization_rowPerm]) i₀
-  have hint := integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable) (P := P)
+  have hint := integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable (P := P)
     fun a => ∫ σ, ((σ i₀ : ℤ) : ℝ) * ∑ k ∈ Finset.univ.filter (· ≠ k₀), ((a (i₀, k) : ℤ) : ℝ) *
         ((Fintype.card ι : ℝ)⁻¹ * ∑ i ∈ Finset.univ.filter (· ≠ i₀),
           ((a (i, k) : ℤ) : ℝ) * ((σ i : ℤ) : ℝ))
@@ -385,9 +369,7 @@ theorem integral_integral_hopfieldGibbs_offPivotSq_eq [DecidableEq ι] [Decidabl
 `r = ν(∑_{k ≠ k₀} m_k(σ¹) m_k(σ²)) = (M - 1) / N · ν(σ¹_{i₀} σ²_{i₀}) +
 ν(σ¹_{i₀} ∑_{k ≠ k₀} η_{i₀,k} n_k(σ²))`. -/
 theorem integral_integral_hopfieldGibbs_offPivotOverlap_eq [DecidableEq ι] [DecidableEq κ] (k₀ : κ)
-    {ζ : ι × κ → Ω → ℤˣ} (hpiv : ∀ i ω, ζ (i, k₀) ω = 1)
-    (hind : iIndepFun (fun (q : {p : ι × κ // p.2 ≠ k₀}) => ζ q.val) P)
-    (hlaw : ∀ q : {p : ι × κ // p.2 ≠ k₀}, HasLaw (ζ q.val) (uniformOn (Set.univ : Set ℤˣ)) P)
+    {ζ : ι × κ → Ω → ℤˣ} (hζ : IsPivotSignArray k₀ ζ P)
     (β h : ℝ) (i₀ : ι) :
     ∫ ω, ∫ s, ∑ k ∈ Finset.univ.filter (· ≠ k₀),
       hopfieldMagnetization (fun l k => ζ (l, k) ω) s.1 k *
@@ -407,12 +389,12 @@ theorem integral_integral_hopfieldGibbs_offPivotOverlap_eq [DecidableEq ι] [Dec
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ).prod
       (Measure.count.tilted fun σ =>
       -hopfieldHamiltonian β (fun _ => h) (fun l k => ζ (l, k) ω) σ)) ∂P := by
-  have key := integral_integral_hopfieldGibbs_prod_sum_site_eq k₀ hpiv hind hlaw β h
+  have key := integral_integral_hopfieldGibbs_prod_sum_site_eq k₀ hζ β h
     (fun i η s => ((s.1 i : ℤ) : ℝ) * ∑ k ∈ Finset.univ.filter (· ≠ k₀),
       (((η i k : ℤˣ) : ℤ) : ℝ) * hopfieldMagnetization η s.2 k)
     (fun π i η s => by simp only [hopfieldMagnetization_rowPerm]) i₀
   have hint (Φ : (ι × κ → ℤˣ) → (ι → ℤˣ) × (ι → ℤˣ) → ℝ) :=
-    integrable_comp_pivot_array k₀ hpiv (fun q => (hlaw q).aemeasurable) (P := P) fun a =>
+    integrable_comp_pivot_array k₀ hζ.apply_pivot hζ.aemeasurable (P := P) fun a =>
       ∫ s, Φ a s ∂((Measure.count.tilted fun σ =>
         -hopfieldHamiltonian β (fun _ => h) (fun l k => a (l, k)) σ).prod
         (Measure.count.tilted fun σ =>
