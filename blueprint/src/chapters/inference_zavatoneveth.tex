@@ -983,7 +983,7 @@ are not formalized.
 
 \begin{theorem}[Damped second order systems]
 \label{thm:zv:dampedStability}
-\lean{Matrix.isHurwitz_fromBlocks_of_posDef}
+\lean{Matrix.PosDef.re_neg_of_quadratic_pencil, Matrix.isHurwitz_fromBlocks_of_posDef}
 \leanok
 If $K$, $P$ and $P^{-1}R$ are positive definite, every eigenvalue of
 $\begin{pmatrix}0&K\\-P&-R\end{pmatrix}$ has negative real part.

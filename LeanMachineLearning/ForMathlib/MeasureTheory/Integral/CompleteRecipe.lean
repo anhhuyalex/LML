@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.BoundedVariation.Weighted.Basic
+public import TauCeti.Analysis.InnerProductSpace.Trace.Free
 
 /-!
 # The "complete recipe" for diffusions with a given invariant measure
@@ -42,23 +43,17 @@ variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finite
   [Fintype ι]
 
 omit [FiniteDimensional ℝ E] in
-/-- The trace of a skew adjoint operator times a symmetric one vanishes. -/
+/-- The contraction of a skew adjoint operator with a symmetric one vanishes, in a basis. -/
 private lemma sum_inner_apply_skew_symm_eq_zero (b : OrthonormalBasis ι ℝ E) {S H : E →L[ℝ] E}
     (hS : ∀ v w, ⟪S v, w⟫ = -⟪v, S w⟫) (hH : ∀ v w, ⟪H v, w⟫ = ⟪v, H w⟫) :
     ∑ i, ⟪H (b i), S (b i)⟫ = 0 := by
-  have h1 : LinearMap.trace ℝ E ((S : E →ₗ[ℝ] E) * (H : E →ₗ[ℝ] E))
-      = -∑ i, ⟪H (b i), S (b i)⟫ := by
-    rw [LinearMap.trace_eq_sum_inner _ b, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    change ⟪b i, S (H (b i))⟫ = _
-    rw [real_inner_comm]
-    exact hS (H (b i)) (b i)
-  have h2 : LinearMap.trace ℝ E ((H : E →ₗ[ℝ] E) * (S : E →ₗ[ℝ] E))
-      = ∑ i, ⟪H (b i), S (b i)⟫ := by
-    rw [LinearMap.trace_eq_sum_inner _ b]
-    exact Finset.sum_congr rfl fun i _ => (hH (b i) (S (b i))).symm
-  rw [LinearMap.trace_mul_comm, h2] at h1
-  linarith
+  have h := LinearMap.trace_comp_eq_zero_of_inner_left_eq_neg (A := (S : E →ₗ[ℝ] E))
+    (H := (H : E →ₗ[ℝ] E)) hS hH
+  rw [LinearMap.trace_eq_sum_inner _ b, ← neg_eq_zero, ← Finset.sum_neg_distrib] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  change _ = -⟪b i, S (H (b i))⟫
+  rw [real_inner_comm (S (H (b i))), hS, neg_neg]
 
 /-- The gradient in an orthonormal basis. -/
 private lemma gradient_eq_sum_fderiv_smul (b : OrthonormalBasis ι ℝ E) (φ : E → ℝ) :

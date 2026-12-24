@@ -206,8 +206,9 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
 * I.4-I.5: modelling variants of the circuit.
 * J.1-J.6: Riemann and Ricci curvature of shallow network metrics, and conformal kernel updates.
-  No curvature of a pulled back metric is set up in LML, Mathlib or Tau Ceti; this is the largest
-  self contained target left. J.5.2, the monomial magnification factor, is a smaller one: the
+  Mathlib has the Levi-Civita connection and Tau Ceti the Riemann and scalar curvature, with a
+  coordinate formula from the metric's two-jet (`riemannOfJet`, `scalarCurvatureOfJet`); apply it
+  to the metrics of the thesis (an earlier version of this plan wrongly said no curvature existed). J.5.2, the monomial magnification factor, is a smaller one: the
   blueprint records a sign error in (J.195) and a hand proof of positivity and monotonicity, which
   needs Chu-Vandermonde to formalize.
 
@@ -226,6 +227,23 @@ Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
   Gaussian measure in place of the standard one.
 * `wassersteinEDist_two_multivariateGaussian_rpow_two_of_commute` is for centred laws; with means
   one adds `‖m₁ - m₂‖²` (no caller).
+
+Pass over the files of Chapters 9, 14, 16, Appendix C.6 and I.3:
+
+* Done: three private helpers duplicated Tau Ceti and are replaced by
+  `Matrix.PosDef.map_ofReal`, `LinearMap.trace_comp_eq_zero_of_inner_left_eq_neg` and
+  `TauCeti.measurable_real_sign`.
+* Done: the quadratic pencil statement is public (`Matrix.PosDef.re_neg_of_quadratic_pencil`); an
+  `RCLike` or operator version on an inner product space has no caller.
+* `ParticipationRatio`: `⟪e, K⟫` could be any continuous linear functional on a normed space, but
+  `‖K‖²` needs the inner product in the expansion: kept.
+* `VarianceDerivative` is one dimensional. The multivariate statement in the covariance is Tau
+  Ceti's `hasDerivAt_integral_multivariateGaussian_interpolate`, which assumes `f ∈ C²`; the
+  version without regularity is open.
+* `SignCorrelation`: `E [erf (a X + b) erf (c Y + d)]` with offsets has no closed arcsine form;
+  scalings are covered since `X`, `Y` are arbitrary: kept.
+* `CompleteRecipe` is on a vector space; the manifold version would use Tau Ceti's divergence
+  theorem (no caller).
 
 * Done: `map_dotProduct_eq_of_gram_eq` allows different numbers of Gaussians on the two sides.
 

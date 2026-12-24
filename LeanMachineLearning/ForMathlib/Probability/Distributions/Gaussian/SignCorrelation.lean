@@ -11,6 +11,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Bivariate.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Cdf
 public import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
+public import TauCeti.MeasureTheory.Function.Sign
 
 /-!
 # Correlations of signs and error functions of jointly Gaussian variables
@@ -41,13 +42,6 @@ open scoped NNReal
 namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : Ω → ℝ}
-
-private lemma measurable_realSign : Measurable Real.sign := by
-  have h : Real.sign = fun x : ℝ => if x < 0 then -1 else if 0 < x then 1 else 0 := by
-    ext x; rfl
-  rw [h]
-  exact Measurable.ite measurableSet_Iio measurable_const
-    (Measurable.ite measurableSet_Ioi measurable_const measurable_const)
 
 private lemma abs_realSign_le (x : ℝ) : |Real.sign x| ≤ 1 := by
   obtain h | h | h := Real.sign_apply_eq x <;> simp [h]
@@ -306,8 +300,8 @@ theorem integral_erf_mul_erf_of_hasGaussianLaw (h : HasGaussianLaw (fun ω => (X
   rw [← hkey]
   have hint : Integrable (fun p : Ω × ℝ × ℝ =>
       Real.sign (√2 * X p.1 - p.2.1) * Real.sign (√2 * Y p.1 - p.2.2)) (P.prod γ₂) := by
-    refine Integrable.of_bound ((measurable_realSign.comp_aemeasurable
-      hUV.fst.aemeasurable).mul (measurable_realSign.comp_aemeasurable
+    refine Integrable.of_bound ((TauCeti.measurable_real_sign.comp_aemeasurable
+      hUV.fst.aemeasurable).mul (TauCeti.measurable_real_sign.comp_aemeasurable
       hUV.snd.aemeasurable)).aestronglyMeasurable 1 (ae_of_all _ fun p => ?_)
     rw [Real.norm_eq_abs, abs_mul]
     exact (mul_le_mul (abs_realSign_le _) (abs_realSign_le _) (abs_nonneg _) zero_le_one).trans
