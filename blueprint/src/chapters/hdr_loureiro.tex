@@ -445,6 +445,35 @@ Expand $\|P_Uv_i\|^2$ in an orthonormal basis of $U$, exchange the sums and appl
 each basis vector. Then use $\|v_i-g_i\|^2\ge 1-\|P_Uv_i\|^2$.
 \end{proof}
 
+\begin{theorem}[The convex Gaussian minimax theorem]\label{thm:hdr:cgmt}
+\lean{ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_forall_inner_le_le,
+      ProbabilityTheory.IsStandardGaussianOperator.measureReal_exists_forall_le_inner_le,
+      ProbabilityTheory.IsStandardGaussianOperator.measureReal_forall_exists_le_inner_le}
+\leanok
+\hdrsource{the tool behind Theorems 2.5.1 and 2.5.2; due to Gordon, 1988, and Thrampoulidis, Oymak and Hassibi,
+2015; not stated in the thesis}
+Let $A:E\to F$ be a standard Gaussian operator between Euclidean spaces, let $g\in E$, $h\in F$ be
+independent standard Gaussian vectors, and let $\psi$ be continuous. Write
+$X_{uv}=\langle u,Av\rangle$ and $Y_{uv}=\|u\|\langle v,g\rangle+\|v\|\langle u,h\rangle$. For $S$ compact,
+\[
+  \mathbb P\bigl(\exists u\in S\ \forall v\in T:\ X_{uv}\le\psi(u,v)\bigr)
+  \le 2\,\mathbb P\bigl(\exists u\in S\ \forall v\in T:\ Y_{uv}\le\psi(u,v)\bigr),
+\]
+and for $T$ compact the same holds with $\exists v\in T\ \forall u\in S$ and $\psi\le X$, $\psi\le Y$. If moreover
+$S$ and $T$ are compact and convex, $T\ne\emptyset$, and $\psi$ is concave in $u$ and convex in $v$, then
+\[
+  \mathbb P\bigl(\forall u\in S\ \exists v\in T:\ \psi(u,v)\le X_{uv}\bigr)
+  \le 2\,\mathbb P\bigl(\exists v\in T\ \forall u\in S:\ \psi(u,v)\le Y_{uv}\bigr).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+The first inequality is Gordon's comparison for the process $X_{uv}+\|u\|\|v\|z$ with an independent standard
+Gaussian $z$, which is nonpositive with probability $1/2$. The second is the first applied to $-A^\top$, with
+the two vectors $g$, $h$ negated, which does not change their law. For the third, Sion's minimax theorem
+applied to $\langle u,Av\rangle-\psi(u,v)$ turns $\forall u\,\exists v$ into $\exists v\,\forall u$.
+\end{proof}
+
 \begin{remark}[Section 2.4--2.5: Gaussian equivalence and convex estimation]\label{rem:hdr:equivalence}
 \hdrsource{Theorems 2.4.1, 2.5.1, 2.5.2, Corollary 2.6.1, Remarks 2.4.1, 2.5.2}
 \emph{Not formalized.} Theorems 2.4.1, 2.5.1 and 2.5.2 are research results (Gaussian equivalence, and an
@@ -956,11 +985,11 @@ point, the variance and the label: done for one index. (c) Bounded second and th
 $(\omega,z)\mapsto g_{\mathrm{out}}$ when the label is a smooth function of the teacher field $z$: open.
 (d) Assembly of (4.4)--(4.7) and the overlaps (4.8). (e) Theorem 4.2.2 from (d) and
 Theorem~\ref{thm:hdr:threshold}. (f) Several indices.
-\item \emph{Theorems 2.5.1, 2.5.2 (Gaussian equivalence).} (a) Gordon's comparison inequality: in the Tau
-Ceti library. (b) The convex Gaussian minimax theorem of Thrampoulidis, Oymak and Hassibi: the Gaussian
-comparison of the primary and auxiliary problems on finite sets, then compact sets, then the minimax
-exchange under convexity. (c) The order parameters of Theorem 2.5.2 for a convex loss. (d) Universality
-from the random features to the Gaussian features.
+\item \emph{Theorems 2.5.1, 2.5.2 (Gaussian equivalence).} (a) The convex Gaussian minimax theorem:
+done (Theorem~\ref{thm:hdr:cgmt}). (b) Rewrite the risk minimization with a convex loss as a min-max over
+compact convex sets, by convex duality, and show that the minimizers stay in a compact set. (c) Analyse the
+auxiliary problem: reduce it to the scalar order parameters of Theorem 2.5.2 and show their concentration.
+(d) Universality from the random features to the Gaussian features.
 \item \emph{Theorem 2.4.1.} (a) The dimension count: done
 (Theorem~\ref{thm:hdr:dimension-lower-bound}). (b) Spherical harmonics of degree $k$ and their number.
 (c) The upper bound, from concentration of the kernel matrix.
