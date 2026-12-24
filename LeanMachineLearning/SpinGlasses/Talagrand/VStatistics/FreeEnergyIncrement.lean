@@ -37,6 +37,67 @@ theorem pairFieldEnergy_eq_init_add {M : ℕ} (c : ℝ) {u : ℝ → ℝ → ℝ
     sum_erase_eq_sub (mem_univ i)]
   rfl
 
+/-- The condition `4 e⁴ x ≤ 1` of Lemma 5.4.2 implies `x ≤ 1` for `x ≥ 0`. -/
+theorem le_one_of_four_mul_exp_four_mul_le_one {x : ℝ} (hx : 0 ≤ x)
+    (h : 4 * Real.exp 4 * x ≤ 1) : x ≤ 1 :=
+  (le_mul_of_one_le_left hx (by linarith [Real.add_one_le_exp (4 : ℝ)])).trans h
+
+/-- The energy of the fields `a z_k + b ξ_k` is jointly measurable in `(z, ξ)`. -/
+theorem measurable_pairFieldEnergy_mul_add_mul {M : ℕ} {u : ℝ → ℝ → ℝ}
+    (hu : Measurable (Function.uncurry u)) (c a b : ℝ) :
+    Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
+      pairFieldEnergy c u fun k => a * p.1 k + b * p.2 k :=
+  (measurable_pairFieldEnergy hu c).comp (measurable_pi_iff.2 fun k => by fun_prop)
+
+/-- The interaction `c ∑_k u(a z_k + b ξ_k, a z' + b ξ')` of a fresh constraint `(z', ξ')` with
+the constraints `(z_k, ξ_k)` is jointly measurable. -/
+theorem measurable_freshPairField {M : ℕ} {u : ℝ → ℝ → ℝ} (hu : Measurable (Function.uncurry u))
+    (c a b : ℝ) :
+    Measurable fun p : ((Fin M → ℝ) × ℝ) × ((Fin M → ℝ) × ℝ) =>
+      c * ∑ k, u (a * p.1.1 k + b * p.2.1 k) (a * p.1.2 + b * p.2.2) :=
+  (Finset.measurable_sum univ fun k _ => hu.comp
+    (Measurable.prodMk (by fun_prop) (by fun_prop))).const_mul c
+
+/-- **Splitting off the last constraint.** In the coordinates of `MeasurableEquiv.finSuccProd`,
+the energy of `M + 1` constraints is the energy of the first `M` plus their interaction with the
+last one. -/
+theorem pairFieldEnergy_mul_add_mul_eq_finSuccProd {M : ℕ} (c a b : ℝ) {u : ℝ → ℝ → ℝ}
+    (hu : ∀ x y, u x y = u y x) (z ξ : Fin (M + 1) → ℝ) :
+    pairFieldEnergy c u (fun k => a * z k + b * ξ k) =
+      pairFieldEnergy c u (fun k => a * (MeasurableEquiv.finSuccProd ℝ M z).1 k +
+        b * (MeasurableEquiv.finSuccProd ℝ M ξ).1 k) +
+      c * ∑ k, u (a * (MeasurableEquiv.finSuccProd ℝ M z).1 k +
+          b * (MeasurableEquiv.finSuccProd ℝ M ξ).1 k)
+          (a * (MeasurableEquiv.finSuccProd ℝ M z).2 +
+            b * (MeasurableEquiv.finSuccProd ℝ M ξ).2) := by
+  rw [pairFieldEnergy_eq_init_add c hu]
+  simp [Fin.init_def]
+
+/-- **Quenched average with the last constraint split off.** The average of
+`h (z, ξ)`, written in the coordinates of `MeasurableEquiv.finSuccProd`, for the Gibbs law of
+`M + 1` constraints is an average over the first `M` constraints and one fresh constraint. -/
+theorem integral_integral_tilted_pairFieldEnergy_succ_eq {M : ℕ} (c a b : ℝ) {u : ℝ → ℝ → ℝ}
+    (hum : Measurable (Function.uncurry u)) (hu : ∀ x y, u x y = u y x) {μ ν : Measure ℝ}
+    [SigmaFinite μ] [SigmaFinite ν] {h : (Fin M → ℝ) × ℝ → (Fin M → ℝ) × ℝ → ℝ}
+    (hh : Measurable (Function.uncurry h)) :
+    ∫ z, ∫ ξ, h (MeasurableEquiv.finSuccProd ℝ M z) (MeasurableEquiv.finSuccProd ℝ M ξ)
+        ∂((Measure.pi fun _ : Fin (M + 1) => ν).tilted
+          fun ξ => pairFieldEnergy c u fun k => a * z k + b * ξ k)
+        ∂(Measure.pi fun _ : Fin (M + 1) => μ) =
+      ∫ p, ∫ t, h p t ∂(((Measure.pi fun _ : Fin M => ν).prod ν).tilted
+          fun t => pairFieldEnergy c u (fun k => a * p.1 k + b * t.1 k) +
+            c * ∑ k, u (a * p.1 k + b * t.1 k) (a * p.2 + b * t.2))
+        ∂((Measure.pi fun _ : Fin M => μ).prod μ) := by
+  simp_rw [pairFieldEnergy_mul_add_mul_eq_finSuccProd c a b hu]
+  have hμ := measurePreserving_finSuccProd μ M
+  have hν := measurePreserving_finSuccProd ν M
+  exact integral_integral_tilted_comp_of_map_eq hμ.measurable hν.measurable hμ.map_eq hν.map_eq
+    (γ := fun p t => pairFieldEnergy c u (fun k => a * p.1 k + b * t.1 k) +
+      c * ∑ k, u (a * p.1 k + b * t.1 k) (a * p.2 + b * t.2)) hh
+    (((measurable_pairFieldEnergy_mul_add_mul hum c a b).comp
+      (f := fun p : ((Fin M → ℝ) × ℝ) × ((Fin M → ℝ) × ℝ) => (p.1.1, p.2.1))
+      (by fun_prop)).add (measurable_freshPairField hum c a b))
+
 /-- **Talagrand (5.95).** Adding one Gaussian constraint to `pStar` gives a log average of
 its interactions with the old fields. Symmetry of `u` is the book's standing assumption (5.2).
 Measurability and a uniform bound ensure integrability of the exponential weights and the

@@ -26,6 +26,13 @@ namespace MeasureTheory.Measure
 
 variable {M T : Type*} [Fintype M] [MeasurableSpace T]
 
+/-- **A sum over the first `n I` entries of the rows is measurable** in the counts `n` and the array
+`τ` jointly. -/
+theorem measurable_sum_sum_range {E : Type*} [AddCommMonoid E] [MeasurableSpace E]
+    [MeasurableAdd₂ E] {g : M → T → E} (hg : ∀ I, Measurable (g I)) :
+    Measurable fun z : (M → ℕ) × (M × ℕ → T) => ∑ I, ∑ a ∈ range (z.1 I), g I (z.2 (I, a)) :=
+  measurable_from_prod_countable_right fun _ => by dsimp only; fun_prop
+
 /-- **Expected sum over the entries `(I, a)`, `s I`, `a < n I`, of an i.i.d. array.** -/
 theorem lintegral_sum_sum_range_ite_infinitePi (ν : Measure T) [IsProbabilityMeasure ν]
     {g : T → ℝ≥0∞} (hg : Measurable g) (n : M → ℕ) (s : M → Prop) [DecidablePred s] :

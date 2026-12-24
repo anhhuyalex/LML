@@ -33,6 +33,8 @@ depends on `x` only. The environment is `(ω, z) ∈ Ω × Z`. Two perturbations
   `E + W`, from `abs_integral_integral_tilted_add_sub_le_weighted`;
 * `abs_integral_integral_tilted_prod_mul_le_of_le_one`: its case `l = 1 / p`, if the four functions
   are bounded by multiples of one number `p ≤ 1`;
+* `integral_integral_tilted_prod_eq_integral_tilted_prod_tilted`: the tilt by `E + W` in two
+  stages, first by `E`, then by `W`;
 * `integral_integral_tilted_sq_le_of_centered_prod`: second-moment bound after comparing
   the full and deleted laws and absorbing the supremum over the observable family.
 -/
@@ -204,6 +206,33 @@ theorem integral_integral_tilted_prod_mul_eq_zero
   rw [integral_prod_mul (μ := P) (ν := ρ) (fun ω => ∫ x, f ω x ∂μ.tilted (E ω))
     (fun z => ∫ ξ, h z ξ ∂ν.tilted (γ z)), hfix, mul_zero]
 
+
+/-- **Two-stage form of a product tilt.** The Gibbs law of `E ω x + W (ω, z) (x, ξ)` for the
+base `μ ⊗ ν` is the Gibbs law of the field `W` for the base `(μ tilted by E ω) ⊗ ν`; the quenched
+average over `(ω, z)` is an iterated integral. -/
+theorem integral_integral_tilted_prod_eq_integral_tilted_prod_tilted {μ : Measure X}
+    [IsProbabilityMeasure μ] {ν : Measure Ξ} [IsProbabilityMeasure ν] {P : Measure Ω}
+    [IsFiniteMeasure P] {ρ : Measure Z} [IsFiniteMeasure ρ] {E : Ω → X → ℝ}
+    {W g : Ω × Z → X × Ξ → ℝ} (hE : Measurable fun p : Ω × X => E p.1 p.2)
+    (hW : Measurable fun p : (Ω × Z) × (X × Ξ) => W p.1 p.2)
+    (hg : Measurable fun p : (Ω × Z) × (X × Ξ) => g p.1 p.2) {S T C : ℝ}
+    (hES : ∀ ω x, E ω x ≤ S) (hWT : ∀ p a, W p a ≤ T) (hgC : ∀ p a, |g p a| ≤ C) :
+    ∫ p, ∫ a, g p a ∂((μ.prod ν).tilted fun a => E p.1 a.1 + W p a) ∂(P.prod ρ) =
+      ∫ ω, ∫ z, ∫ a, g (ω, z) a ∂(((μ.tilted (E ω)).prod ν).tilted (W (ω, z))) ∂ρ ∂P := by
+  have hEW : Measurable fun p : (Ω × Z) × (X × Ξ) => E p.1.1 p.2.1 + W p.1 p.2 :=
+    (hE.comp (f := fun p : (Ω × Z) × (X × Ξ) => (p.1.1, p.2.1)) (by fun_prop)).add hW
+  have hprob (p : Ω × Z) : IsProbabilityMeasure
+      ((μ.prod ν).tilted fun a => E p.1 a.1 + W p a) :=
+    isProbabilityMeasure_tilted_of_ae_le (hEW.comp measurable_prodMk_left).aemeasurable
+      (ae_of_all _ fun a => add_le_add (hES _ _) (hWT _ _))
+  rw [integral_prod _ (Integrable.of_bound (measurable_integral_tilted_dep hEW
+    hg).aestronglyMeasurable C (ae_of_all _ fun p => abs_integral_le_of_forall_abs_le _ (hgC p)))]
+  refine integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun z => ?_))
+  dsimp only
+  rw [← tilted_prod_comp_fst μ ν (E ω), tilted_tilted (f := fun a : X × Ξ => E ω a.1)
+    (integrable_exp_of_ae_le ((hE.comp measurable_prodMk_left).comp measurable_fst).aemeasurable
+    (ae_of_all _ fun a => hES ω a.1))]
+  rfl
 
 /-- **The linear tilt of (5.59)--(5.62), model free.** Let `|f| ≤ F`, `|h| ≤ H`, `|γ|, |W| ≤ w`,
 assume the fixed-point equation `∫ z, ∫ ξ, h z ξ ∂ν.tilted (γ z) ∂ρ = 0` and

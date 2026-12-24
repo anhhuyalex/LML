@@ -142,6 +142,36 @@ theorem abs_exp_sub_exp_le_of_abs_le {u v M : ℝ} (hu : |u| ≤ M) (hv : |v| �
     have := key h (le_trans (le_abs_self v) hv)
     linarith
 
+/-- **Exponentials of two sums that differ in few terms.** Let `e` and `e'` agree with `e₀`
+outside a set `P` of at most `n` indices, let `|e|, |e'|, |e₀| ≤ s` on `P`, and `|e l - e' l| ≤ δ`
+on `P`. Then `|exp (∑ e) - exp (∑ e')| ≤ n δ e^{2 n s} exp (∑ e₀)`. -/
+theorem abs_exp_sum_sub_exp_sum_le_of_forall_notMem {κ : Type*} [Fintype κ] {e e' e₀ : κ → ℝ}
+    {P : Finset κ} {n : ℕ} (hP : P.card ≤ n) {s δ : ℝ} (hs : 0 ≤ s) (hδ : 0 ≤ δ)
+    (h : ∀ l ∉ P, e l = e₀ l)
+    (h' : ∀ l ∉ P, e' l = e₀ l) (he : ∀ l ∈ P, |e l| ≤ s) (he' : ∀ l ∈ P, |e' l| ≤ s)
+    (he₀ : ∀ l ∈ P, |e₀ l| ≤ s) (hd : ∀ l ∈ P, |e l - e' l| ≤ δ) :
+    |Real.exp (∑ l, e l) - Real.exp (∑ l, e' l)| ≤
+      n * δ * Real.exp (2 * n * s) * Real.exp (∑ l, e₀ l) := by
+  have key {g : κ → ℝ} {M : ℝ} (hM : 0 ≤ M) (h0 : ∀ l ∉ P, g l = 0) (hb : ∀ l ∈ P, |g l| ≤ M) :
+      |∑ l, g l| ≤ n * M := by
+    rw [← Finset.sum_subset P.subset_univ fun l _ hl => h0 l hl]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_card_nsmul _ _ _ hb).trans ?_)
+    rw [nsmul_eq_mul]
+    gcongr
+  have hu {f : κ → ℝ} (hf : ∀ l ∉ P, f l = e₀ l) (hfs : ∀ l ∈ P, |f l| ≤ s) :
+      |∑ l, f l - ∑ l, e₀ l| ≤ 2 * n * s := by
+    rw [← Finset.sum_sub_distrib]
+    refine (key (M := 2 * s) (by positivity) (fun l hl => sub_eq_zero.2 (hf l hl)) fun l hl =>
+      (abs_sub _ _).trans (by linarith [hfs l hl, he₀ l hl])).trans_eq (by ring)
+  have hd' : |∑ l, e l - ∑ l, e' l| ≤ n * δ := by
+    rw [← Finset.sum_sub_distrib]
+    exact key hδ (fun l hl => sub_eq_zero.2 ((h l hl).trans (h' l hl).symm)) hd
+  have hexp := abs_exp_sub_exp_le_of_abs_le (hu h he) (hu h' he')
+  rw [sub_sub_sub_cancel_right, Real.exp_sub, Real.exp_sub, ← sub_div, abs_div,
+    abs_of_pos (Real.exp_pos _), div_le_iff₀ (Real.exp_pos _)] at hexp
+  refine hexp.trans ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hd' (Real.exp_pos _).le)
+    (Real.exp_pos _).le).trans_eq (by ring))
+
 /-- **Multiplicative Lipschitz bound for `exp`.** If `|u - v| ≤ c`, then
 `|exp u - exp v| ≤ (exp c - 1) * exp v`: the relative change of `exp` is at most `exp c - 1`. -/
 theorem abs_exp_sub_exp_le_mul_exp_of_abs_sub_le {u v c : ℝ} (h : |u - v| ≤ c) :

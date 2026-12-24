@@ -28,6 +28,9 @@ Talagrand's Chapter 6 (the diluted SK model): `E r = λ`, `E r (r - 1) = λ²`, 
 * `ProbabilityTheory.integral_descFactorial_two_poissonMeasure`, `integral_sq_poissonMeasure`,
   `integral_cube_poissonMeasure`, `integral_pow_poissonMeasure`,
   `integral_mul_pow_sub_one_poissonMeasure`, `poissonMeasure_ne_zero_le`: the moments above.
+* `ProbabilityTheory.norm_integral_poissonMeasure_le_of_norm_le`,
+  `norm_integral_poissonMeasure_le_of_norm_le_add_cube`: the mean of a sequence with a linear, or
+  linear plus cubic, bound.
 
 The mean, the variance and the size-biased Poisson law are in Tau Ceti:
 `TauCeti.Probability.integral_natCast_poissonMeasure`,
@@ -169,6 +172,17 @@ theorem integral_cube_poissonMeasure (r : ℝ≥0) :
     integral_const_mul, integral_sq_poissonMeasure,
       TauCeti.Probability.integral_natCast_poissonMeasure]
   simp; ring
+
+/-- **The Poisson mean of a sequence with a linear plus cubic bound:** if `‖g n‖ ≤ B n + C n³` for
+every `n`, then `‖∫ g dPo(r)‖ ≤ B r + C (r + 3 r² + r³)`. -/
+theorem norm_integral_poissonMeasure_le_of_norm_le_add_cube {g : ℕ → E} {B C : ℝ}
+    (hg : ∀ n : ℕ, ‖g n‖ ≤ B * n + C * (n : ℝ) ^ 3) (r : ℝ≥0) :
+    ‖∫ n, g n ∂poissonMeasure r‖ ≤ B * r + C * (r + 3 * (r : ℝ) ^ 2 + (r : ℝ) ^ 3) := by
+  have h1 := (integrable_natCast_poissonMeasure r).const_mul B
+  have h3 := (integrable_pow_natCast_poissonMeasure r 3).const_mul C
+  refine (norm_integral_le_of_norm_le (h1.add h3) (ae_of_all _ hg)).trans_eq ?_
+  rw [Pi.add_def, integral_add h1 h3, integral_const_mul, integral_const_mul,
+    TauCeti.Probability.integral_natCast_poissonMeasure, integral_cube_poissonMeasure]
 
 theorem integrable_pow_poissonMeasure (r : ℝ≥0) (x : ℝ) :
     Integrable (fun n : ℕ => x ^ n) (poissonMeasure r) := by

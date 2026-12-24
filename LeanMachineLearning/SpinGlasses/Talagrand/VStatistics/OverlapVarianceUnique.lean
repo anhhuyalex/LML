@@ -25,7 +25,8 @@ centres `q, q'` at distance `(q - q')² ≤ 2 ν((R₁₂ - q)²) + 2 ν((R₁�
   from site symmetry (5.84), Lemma 5.2.1 at `t = 0`, the fundamental theorem of calculus along the
   smart path and Corollary 5.5.3 (5.80);
 * `SpinGlasses.exists_overlap_variance_le_smartPath_of_three_le`: **(5.83)** at the end of the smart
-  path for `M ≥ 3`, using `exists_fixedPoint_near` and the quadratic step `quad_le_of_sqrt_error`;
+  path for `M ≥ 3`, using `exists_fixedPoint_near_three_removed` and the quadratic step
+  `le_div_of_overlap_inequality`;
 * `SpinGlasses.exists_overlap_variance_le_smartPath`: **(5.83)** at the end of the smart path for
   every `M`: the previous theorem for `M ≥ 3` and `exists_overlap_variance_le_smartPath_of_le_two`
   (`OverlapVarianceSmallCount`) for `M ≤ 2`;
@@ -96,10 +97,10 @@ active ones; this window contains the book's density `α = M/(N+1)`),
 cavity branch of `exists_overlap_variance_le_smartPath`, which has no restriction on `M`.
 Here `ν` is the end `t = 1` of the smart path with last-field variance `r` (the law at `t = 1`
 does not depend on `r`).  Proof: `γ_K` the fixed point at `α_K = |K|/(N+1)` given by
-`exists_fixedPoint_near` (so `|r - α_K r*(γ_K)| ≤ Cρ/(N+1)`), then
-`exists_overlap_inequality` and the quadratic step `quad_le_of_sqrt_error`
-(the smallness condition `L a² D ≤ 1/2` follows from `c₀ a D ≤ 1`, `a ≤ 2`, `c₀ ≥ 4 L`; `a ≤ 2`
-is derived from the book's `D ≥ 1` of (5.5), `c₀ ≥ 4` and `c₀ a D ≤ 1`). -/
+`exists_fixedPoint_near_three_removed` (so `|r - α_K r*(γ_K)| ≤ Cρ/(N+1)`), then
+`exists_overlap_inequality` and the quadratic step `le_div_of_overlap_inequality`
+(the smallness condition `L a² D ≤ 1/2` follows from the book's `D ≥ 1` of (5.5) and `c₀ a D ≤ 1`
+with `c₀ ≥ 4 L + 4`). -/
 theorem exists_overlap_variance_le_smartPath_of_three_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
@@ -114,106 +115,35 @@ theorem exists_overlap_variance_le_smartPath_of_three_le :
           smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
             gaussianReal 0 1) r.toNNReal] ≤ Kc / ((N : ℝ) + 1) := by
   obtain ⟨c1, L1, hc1, hL1, HV⟩ := exists_overlap_inequality
-  obtain ⟨c2, hc2, Hp⟩ := exists_fixedPoint_near
-  refine ⟨max (max (max c1 c2) 4) (4 * L1 + 4), lt_of_lt_of_le
-    (show (0 : ℝ) < 4 by norm_num)
-    ((le_max_right (max c1 c2) 4).trans (le_max_left _ _)), ?_⟩
+  obtain ⟨c2, hc2, Hp⟩ := exists_fixedPoint_near_three_removed
+  refine ⟨max c1 (max c2 (4 * L1 + 4)), hc1.trans_le (le_max_left _ _), ?_⟩
   intro u w w₁ w₂ w₁₁ w₁₂ w₂₂ D hu hsymm
-  have hP := hu.toPairPotential
-  have hD : 0 ≤ D := hP.D_nonneg
-  obtain ⟨Cρ, hCρ, Hp'⟩ := Hp hP
+  have hD : 0 ≤ D := hu.toPairPotential.D_nonneg
+  obtain ⟨Cρ, hCρ, Hp'⟩ := Hp hu.toPairPotential
   obtain ⟨C0, Kc, hC0, hKc, HV'⟩ := HV hu hsymm (3 * Cρ) (by positivity)
   refine ⟨4 * (C0 + Kc ^ 2), by positivity, ?_⟩
   intro N M α q r hM3 hα0 hαK hc hD1 γ hγ hr hq
   obtain ⟨M', rfl⟩ : ∃ M', M = M' + 3 := ⟨M - 3, by omega⟩
-  have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  obtain ⟨k0, hk0⟩ : ∃ k : Fin (M' + 3), k.val = 0 := ⟨⟨0, by omega⟩, rfl⟩
-  obtain ⟨k1, hk1⟩ : ∃ k : Fin (M' + 3), k.val = 1 := ⟨⟨1, by omega⟩, rfl⟩
-  obtain ⟨k2, hk2⟩ : ∃ k : Fin (M' + 3), k.val = 2 := ⟨⟨2, by omega⟩, rfl⟩
-  have h01 : k0 ≠ k1 := Fin.ne_of_val_ne (by omega)
-  have h02 : k0 ≠ k2 := Fin.ne_of_val_ne (by omega)
-  have h12 : k1 ≠ k2 := Fin.ne_of_val_ne (by omega)
-  have hJ3 : ({k0, k1, k2} : Finset (Fin (M' + 3))).card = 3 :=
-    Finset.card_eq_three.2 ⟨k0, k1, k2, h01, h02, h12, rfl⟩
-  have hKcard : (((({k0, k1, k2} : Finset (Fin (M' + 3)))ᶜ).card : ℕ) : ℝ) = M' := by
-    rw [Finset.card_compl, Fintype.card_fin, hJ3]; simp
   have hcast : ((M' + 3 : ℕ) : ℝ) - 3 = M' := by push_cast; ring
   rw [hcast] at hαK
-  have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hα0 (rStar_nonneg _ _)
-  have hqI : q ∈ Set.Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
-  obtain ⟨c0, hc0def⟩ : ∃ c0 : ℝ, c0 = max (max (max c1 c2) 4) (4 * L1 + 4) := ⟨_, rfl⟩
-  rw [← hc0def] at hc
-  have hc1c : c1 ≤ c0 := by
-    rw [hc0def]; exact (le_max_left _ _).trans ((le_max_left _ _).trans (le_max_left _ _))
-  have hc2c : c2 ≤ c0 := by
-    rw [hc0def]; exact (le_max_right _ _).trans ((le_max_left _ _).trans (le_max_left _ _))
-  have hc4c : 4 ≤ c0 := by rw [hc0def]; exact (le_max_right _ _).trans (le_max_left _ _)
-  have hcL : 4 * L1 + 4 ≤ c0 := by rw [hc0def]; exact le_max_right _ _
-  have hM : ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) ≤ 2 := by
-    have h0 : 0 ≤ ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) := by positivity
-    have h1 : ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) ≤ ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D :=
-      le_mul_of_one_le_right h0 hD1
-    have h2 := mul_le_mul_of_nonneg_right hc4c (mul_nonneg h0 hD)
-    linarith
-  obtain ⟨aM, haM⟩ : ∃ aM : ℝ, aM = ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) := ⟨_, rfl⟩
-  have hc' := hc
-  have hM' := hM
-  rw [← haM] at hc' hM'
-  have haM0 : 0 ≤ aM := by rw [haM]; positivity
-  have hαa : α ≤ aM := by
-    have h1 := (abs_le.1 hαK).2
-    have h2 : α ≤ ((M' : ℝ) + 3) / ((N : ℝ) + 1) := by rw [add_div]; linarith
-    rw [haM]
-    push_cast
-    exact h2
-  have hαKa : (M' : ℝ) / ((N : ℝ) + 1) ≤ aM := by
-    rw [haM]; exact div_le_div_of_nonneg_right (by push_cast; linarith) hm0.le
-  have hαK0 : 0 ≤ (M' : ℝ) / ((N : ℝ) + 1) := by positivity
-  have hc0pos : 0 < c0 := by linarith
-  have hcα : c2 * (α * D) ≤ 1 :=
-    (mul_le_mul hc2c (mul_le_mul_of_nonneg_right hαa hD) (mul_nonneg hα0 hD) hc0pos.le).trans hc'
-  have hcβ : c2 * ((M' : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
-    (mul_le_mul hc2c (mul_le_mul_of_nonneg_right hαKa hD) (mul_nonneg hαK0 hD)
-      hc0pos.le).trans hc'
-  have hc1' : c1 * (((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
-    (mul_le_mul_of_nonneg_right hc1c (mul_nonneg (by rw [← haM]; exact haM0) hD)).trans hc
-  obtain ⟨γ', hγ', hdiff⟩ := Hp' (β := (M' : ℝ) / ((N : ℝ) + 1)) hα0 hαK0 hcα hcβ hγ
-  have hv : ((r.toNNReal : ℝ≥0) : ℝ) = r := Real.coe_toNNReal r hr0
-  have hαD : α * D ≤ 1 / 4 := by
-    have h1 : aM * D ≤ 1 / 4 := by
-      have h0 : 0 ≤ aM * D := mul_nonneg haM0 hD
-      nlinarith
-    exact (mul_le_mul_of_nonneg_right hαa hD).trans h1
-  have hv1 : r ≤ 1 := by
-    have hp0 : 0 ≤ α * D := mul_nonneg hα0 hD
-    calc r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hα0 hγ
-      _ = α * (α * D) ^ 2 := by ring
-      _ ≤ 2 * (1 / 4) ^ 2 := mul_le_mul (hαa.trans hM') (pow_le_pow_left₀ hp0 hαD 2)
-          (sq_nonneg _) (by norm_num)
-      _ ≤ 1 := by norm_num
-  have hρ : |((r.toNNReal : ℝ≥0) : ℝ) - ((M' : ℝ) / ((N : ℝ) + 1)) * rStar[q, γ']| ≤
-      3 * Cρ / ((N : ℝ) + 1) := by
-    rw [hv, hr]
-    calc _ ≤ Cρ * |α - (M' : ℝ) / ((N : ℝ) + 1)| := hdiff
-      _ ≤ Cρ * (3 / ((N : ℝ) + 1)) := mul_le_mul_of_nonneg_left hαK hCρ
-      _ = _ := by ring
-  have hineq := HV' (k₀ := k0) (k₁ := k1) (k₂ := k2) (J := {k0, k1, k2})
-    (K := ({k0, k1, k2} : Finset (Fin (M' + 3)))ᶜ) rfl rfl h01 h02 h12 r.toNNReal
-    (α := (M' : ℝ) / ((N : ℝ) + 1)) (by rw [hKcard]) hc1' hD1 (by rw [hv]; exact hv1) hqI hγ'
-    (by rw [hv]; exact hq) hρ
-  rw [← haM] at hineq
-  have hx0 : 0 ≤ 𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, 1,
-      smartPathDisorder (Measure.pi fun _ : Fin (M' + 3) => Measure.pi fun _ : Fin N =>
-        gaussianReal 0 1) r.toNNReal] :=
-    integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  have ha : L1 * aM ^ 2 * D ≤ 1 / 2 := by
-    have h0 : 0 ≤ aM * D := mul_nonneg haM0 hD
-    have h1 : (4 * L1 + 4) * (aM * D) ≤ 1 :=
-      (mul_le_mul_of_nonneg_right hcL h0).trans hc'
-    have h3 : L1 * aM * (aM * D) ≤ L1 * 2 * (aM * D) :=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hM' hL1) h0
-    linarith [mul_nonneg hL1 h0]
-  exact quad_le_of_sqrt_error hx0 hm0 ha hineq
+  obtain ⟨k0, k1, k2, h01, h02, h12⟩ := Fintype.two_lt_card_iff.1
+    (by simp : 2 < Fintype.card (Fin (M' + 3)))
+  have hKcard : ({k0, k1, k2} : Finset (Fin (M' + 3)))ᶜ.card = M' := by
+    rw [Finset.card_compl, Fintype.card_fin,
+      Finset.card_eq_three.2 ⟨k0, k1, k2, h01, h02, h12, rfl⟩, Nat.add_sub_cancel]
+  have hle {c : ℝ} (h : c ≤ max c1 (max c2 (4 * L1 + 4))) :
+      c * (((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
+    (mul_le_mul_of_nonneg_right h (by positivity)).trans hc
+  obtain ⟨hr01, γ', hγ', hρ⟩ := Hp' hα0 hαK
+    (hle ((le_max_left _ _).trans (le_max_right _ _))) hD1 hγ
+  rw [← hr] at hr01 hρ
+  have hv : ((r.toNNReal : ℝ≥0) : ℝ) = r := Real.coe_toNNReal r hr01.1
+  exact le_div_of_overlap_inequality
+    (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _) (by positivity) hL1
+    (by positivity) hD1 (hle ((le_max_right _ _).trans (le_max_right _ _)))
+    (HV' rfl rfl h01 h02 h12 r.toNNReal (by rw [hKcard]) (hle (le_max_left _ _)) hD1
+      (by rw [hv]; exact hr01.2) (hq ▸ integral_tanh_sq_sqrt_mem_Icc r) hγ' (by rw [hv]; exact hq)
+      (by rw [hv]; exact hρ.trans_eq (by ring)))
 
 /-- **(5.83) for the smart path (Theorem 5.5.4), every number `M` of constraints.**  The book has
 no restriction on `M`.  For `M ≥ 3` this is

@@ -19,6 +19,7 @@ public import TauCeti.MeasureTheory.Measure.Prod
 * `measurePreserving_of_forall_measure_singleton_eq`: on countable discrete spaces, a bijection
   that matches point masses is measure preserving
   (`Equiv.measurePreserving_count` in Tau Ceti is the case of counting measures).
+* `isProbabilityMeasure_pi_map_eval`: the product of the marginals of a probability measure is one.
 * `measurePreserving_pi_comp_injective`: the marginal of a finite product of identical
   probability measures along an injection of the index sets (the i.i.d. case of Statlib's
   `Measure.pi_map_comp_of_injective`, re-exported here).
@@ -49,6 +50,15 @@ theorem measurePreserving_of_forall_measure_singleton_eq {α β : Type*} [Measur
     ext x
     simp [Equiv.eq_symm_apply]
   rw [this, ← h (e.symm b), Equiv.apply_symm_apply]
+
+/-- The product of the one-coordinate marginals of a probability measure on a finite product is a
+probability measure. -/
+theorem isProbabilityMeasure_pi_map_eval {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : Measure (∀ i, X i)) [IsProbabilityMeasure μ] :
+    IsProbabilityMeasure (Measure.pi fun i => μ.map fun x => x i) := by
+  have (i : ι) : IsProbabilityMeasure (μ.map fun x => x i) :=
+    (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply i).aemeasurable).2 inferInstance
+  infer_instance
 
 /-- A finite product of counting measures is the counting measure on the product space. -/
 theorem Measure.pi_count {ι : Type*} [Fintype ι] {X : ι → Type*}

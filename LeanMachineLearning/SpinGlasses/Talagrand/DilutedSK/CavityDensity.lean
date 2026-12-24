@@ -268,6 +268,17 @@ theorem integral_mul_exp_div_eq_integral_mul_cavityDensity (hθm : ∀ t, Measur
 
 end Normalization
 
+/-- The Gibbs measure of the system on the sites outside `A` is a probability measure. -/
+theorem isProbabilityMeasure_tilted_dilutedEnergy_restrictClause {p : ℕ}
+    {θ : T → (Fin p → X) → ℝ} {Sθ : T → ℝ}
+    (hθm : ∀ t, Measurable (θ t)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (η : Measure X)
+    [IsProbabilityMeasure η] (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
+    IsProbabilityMeasure ((Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ
+      (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2))) :=
+  isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable
+    (C := ∑ I, ∑ k ∈ range (ω (restrictClause A I)).1, Sθ ((ω (restrictClause A I)).2 k))
+    (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le p θ _ _ hθ univ σ))
+
 section Measurability
 
 variable {p : ℕ} {θ : T → (Fin p → X) → ℝ} {Sθ : T → ℝ}
@@ -465,22 +476,10 @@ theorem integrable_integral_abs_cavityDensity_sub (hθm : Measurable (Function.u
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   refine Integrable.of_bound (measurable_integral_abs_cavityDensity_sub hθm hθ A η
     ).aestronglyMeasurable 2 (ae_of_all _ fun ω => ?_)
-  have hGp : IsProbabilityMeasure ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-      (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-        (fun I => (ω (restrictClause A I)).2))) :=
-    isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm' _ _).aemeasurable
-      (C := ∑ I, ∑ k ∈ range (ω (restrictClause A I)).1, Sθ ((ω (restrictClause A I)).2 k))
-      (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le p θ _ _ hθ univ σ))
-  have hPp : IsProbabilityMeasure (Measure.pi fun k : {j // j ∉ A} =>
-      ((Measure.pi fun _ : {j // j ∉ A} => η).tilted (dilutedEnergy p θ
-        (fun I => (ω (restrictClause A I)).1) (fun I => (ω (restrictClause A I)).2))).map
-          (fun σ => σ k)) := by
-    have : ∀ k, IsProbabilityMeasure (((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-        (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-          (fun I => (ω (restrictClause A I)).2))).map (fun σ : {j // j ∉ A} → X => σ k)) :=
-      fun k => (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply k).aemeasurable).2
-        inferInstance
-    infer_instance
+  have hGp := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ A η ω
+  have hPp := isProbabilityMeasure_pi_map_eval ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
+    (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
+      (fun I => (ω (restrictClause A I)).2)))
   rw [Real.norm_of_nonneg (integral_nonneg fun _ => abs_nonneg _)]
   exact integral_abs_cavityDensity_sub_le_two hθm' hθ A η _ _ _ _
 

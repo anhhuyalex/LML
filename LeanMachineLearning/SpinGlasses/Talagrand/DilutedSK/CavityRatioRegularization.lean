@@ -23,6 +23,7 @@ Lemma 6.7.3.
 ## Main declaration
 
 * `SpinGlasses.exists_integral_abs_div_sub_div_add_le`: Lemma 6.7.10.
+* `SpinGlasses.exists_integral_one_sub_abs_div_add_abs_le`: the case of the denominator itself.
 
 ## References
 
@@ -124,6 +125,48 @@ theorem exists_integral_abs_div_sub_div_add_le {w : ℝ≥0} (hw : w ≠ 0) (L :
     exact abs_integral_mul_exp_le (measurable_dilutedEnergy p hθmeas _ _)
       (dilutedEnergy_nonpos hθ0 _ _) hC
   · exact integral_nonneg fun _ => (exp_pos _).le
+
+/-- **The defect of the regularized cavity denominator.** Under the hypotheses of
+`exists_integral_abs_div_sub_div_add_le`, the mean over the disorder of
+`1 - ⟨Av ℰ⟩ / (δ + ⟨Av ℰ⟩)` is at most `√δ + K / log (1 / √δ)` for `0 < δ < 1`, with `K` independent
+of the number of sites: the case `f = 1` of Lemma 6.7.10. -/
+theorem exists_integral_one_sub_abs_div_add_abs_le {w : ℝ≥0} (hw : w ≠ 0) (L : ℝ≥0) (γ₀ : ℝ)
+    (k p : ℕ) {T : Type v} [MeasurableSpace T] {θ : T → (Fin p → ℝ) → ℝ}
+    (hθm : Measurable (Function.uncurry θ))
+    (hL : ∀ t (s s' : Fin p → ℝ), |θ t s - θ t s'| ≤ L * ∑ j, dist (s j) (s' j))
+    (hθ0 : ∀ t s, θ t s ≤ 0) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hM : Integrable (fun t => θ t 0 ^ 2) ν) :
+    ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
+      (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
+      ∀ {δ : ℝ}, 0 < δ → δ < 1 →
+      ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) ×
+          ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)),
+        1 - |∫ σ, exp (dilutedEnergy p θ
+            (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
+            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
+            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)| /
+          (δ + |∫ σ, exp (dilutedEnergy p θ
+            (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
+            (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
+            ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)|)
+        ∂(Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
+        (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) ≤
+      √δ + K / Real.log (1 / √δ) := by
+  obtain ⟨K, hK⟩ := exists_exp_neg_le_integral_exp_cavityLaw.{u, v} hw L γ₀ k p hθm hL hθ0 ν hM
+  refine ⟨K, fun ι _ _ lam hlam A hA δ hδ0 hδ1 => ?_⟩
+  obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA
+  have hX z := (exp_pos _).trans_le (hXY z)
+  refine le_trans (integral_congr_ae (ae_of_all _ fun z => ?_)).le ((integral_abs_div_sub_div_add_le
+    zero_le_one (fun z => (abs_of_pos (hX z)).le.trans (one_mul _).ge) (fun z => (hX z).le) hY0 hXY
+    hYi hYle hδ0 hδ1).trans_eq (one_mul _))
+  have h := one_sub_abs_div_add_abs_mem_Icc hδ0 (∫ σ, exp (dilutedEnergy p θ
+    (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
+    (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
+    ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2))
+  rw [abs_of_pos (hX z)] at h
+  rw [abs_of_pos (hX z), div_self (hX z).ne', abs_of_nonneg h.1]
 
 /-- **Lemma 6.7.10 for a product of cavity ratios (6.217).** Under the hypotheses of
 `exists_integral_abs_div_sub_div_add_le`, for `n` functions `f_j` bounded by `1` the mean of

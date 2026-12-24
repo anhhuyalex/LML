@@ -27,7 +27,9 @@ which Lemma 6.7.10 bounds uniformly in `N`.
 ## Main declarations
 
 * `SpinGlasses.measurable_decoupledAt_integrand`
-* `SpinGlasses.abs_decoupledAt_prod_div_add_sub_le`: the decoupled regularization, one cloud.
+* `SpinGlasses.abs_decoupledAt_prod_div_add_sub_le`,
+  `SpinGlasses.abs_integral_decoupledAt_prod_div_add_sub_le`: the decoupled regularization, for one
+  cloud and for a mixture of clouds.
 * `SpinGlasses.MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_decoupledAt_cloud`.
 
 ## References
@@ -134,6 +136,42 @@ theorem abs_decoupledAt_prod_div_add_sub_le (hθm : Measurable (uncurry θ))
     (fun ω => (integral_pi_dilutedGibbs_pos_and_abs_le hθm hθ0 w hU hpos hle hC i ω).1)
     (fun j ω => (integral_pi_dilutedGibbs_pos_and_abs_le hθm hθ0 w hU hpos hle hC i ω).2 j) hδ
 
+/-- **The regularization of the decoupled cloud ratios, over a mixture of clouds.** Let the cloud
+weights `U_r l` depend on a number `r` with law `P` and on marks `l` with law `ρ_r`, with
+`0 < U_∅` and `|U_s| ≤ U_∅ ≤ C`. The bound of `abs_decoupledAt_prod_div_add_sub_le` holds for the
+means over `r` and `l`. -/
+theorem abs_integral_decoupledAt_prod_div_add_sub_le (hθm : Measurable (uncurry θ))
+    (hθ0 : ∀ t s, θ t s ≤ 0) {ν : Measure T} [IsProbabilityMeasure ν] (lam w : ℝ≥0) [Fintype J]
+    {S : ℕ → Type*} [∀ r, Fintype (S r)] {Λ : ℕ → Type*} [∀ r, MeasurableSpace (Λ r)]
+    (P : Measure ℕ) [IsFiniteMeasure P] (ρ : ∀ r, Measure (Λ r)) [∀ r, IsProbabilityMeasure (ρ r)]
+    {U : ∀ r, Λ r → Option J → (S r → ℝ) → ℝ}
+    (hU : ∀ r j, Measurable fun z : Λ r × (S r → ℝ) => U r z.1 j z.2)
+    (hpos : ∀ r l y, 0 < U r l none y) (hle : ∀ r l j y, |U r l (some j) y| ≤ U r l none y)
+    {C : ℝ} (hC : ∀ r l y, U r l none y ≤ C) {δ : ℝ} (hδ : 0 < δ) (i : ∀ r, S r → κ) :
+    |∫ r, ∫ l, decoupledAt p θ w (dilutedDisorder κ p ν lam) (U r l)
+        (fun y => ∏ j, y (some j) / (δ + |y none|)) (i r) ∂ρ r ∂P -
+      ∫ r, ∫ l, decoupledAt p θ w (dilutedDisorder κ p ν lam) (U r l)
+        (fun y => ∏ j, y (some j) / y none) (i r) ∂ρ r ∂P| ≤
+      Fintype.card J * ∫ r, ∫ l, decoupledAt p θ w (dilutedDisorder κ p ν lam) (U r l)
+        (fun y => 1 - |y none| / (δ + |y none|)) (i r) ∂ρ r ∂P := by
+  have hUl (r l j) : Measurable (U r l j) := (hU r j).comp measurable_prodMk_left
+  have hm {V : (Option J → ℝ) → ℝ} (hV : Measurable V) (r) : AEStronglyMeasurable
+      (fun l => decoupledAt p θ w (dilutedDisorder κ p ν lam) (U r l) V (i r)) (ρ r) :=
+    (measurable_decoupledAt_param hθm hθ0 w _ (hU r) hV (i r)).aestronglyMeasurable
+  have hb {V : (Option J → ℝ) → ℝ}
+      (hV : ∀ y : Option J → ℝ, 0 < y none → (∀ j, |y (some j)| ≤ y none) → |V y| ≤ 1) (r l) :
+      |decoupledAt p θ w (dilutedDisorder κ p ν lam) (U r l) V (i r)| ≤ 1 :=
+    abs_decoupledAt_le_of_ratio hθm hθ0 lam w (hUl r l) (hpos r l) (hle r l) (hC r l) zero_le_one
+      hV (i r)
+  refine abs_integral_integral_sub_nat_le P ρ (hm (by fun_prop)) (hm (by fun_prop))
+    (hm (by fun_prop)) (hb fun y hy hle => abs_prod_div_le_one (by positivity) fun j => ?_)
+    (hb fun y => abs_prod_div_le_one) (hb fun y _ _ => ?_) fun r l =>
+      abs_decoupledAt_prod_div_add_sub_le hθm hθ0 lam w (hUl r l) (hpos r l) (hle r l) (hC r l)
+        hδ (i r)
+  · exact (hle j).trans ((le_abs_self _).trans (le_add_of_nonneg_left hδ.le))
+  · have h := one_sub_abs_div_add_abs_mem_Icc hδ (y none)
+    exact abs_le.2 ⟨by linarith [h.1], h.2⟩
+
 end Decoupled
 
 section Weights
@@ -152,16 +190,12 @@ theorem integral_mul_exp_cloud_pos_and_abs_le (hθm : Measurable (uncurry θ))
         (Fin.snoc (α := fun _ => ℝ) (fun l => y (some (k, l))) ε)) ∂η| ≤
         ∫ ε, φ none (y none) ε * exp (∑ k, θ (u k)
           (Fin.snoc (α := fun _ => ℝ) (fun l => y (some (k, l))) ε)) ∂η := by
+  have hθm' (t : T) : Measurable (θ t) := hθm.comp measurable_prodMk_left
   refine integral_pos_and_abs_integral_le (F := fun j ε => φ j (y none) ε * exp (∑ k, θ (u k)
     (Fin.snoc (α := fun _ => ℝ) (fun l => y (some (k, l))) ε))) (fun j => ?_) (fun ε => ?_)
     (fun j ε => ?_) (C := 1) fun ε => ?_
-  · refine ((hφ j).comp (f := fun ε : ℝ => (y none, ε)) (measurable_const.prodMk measurable_id)
-      |>.mul (measurable_exp.comp (Finset.measurable_sum _ fun k _ => ?_))).aestronglyMeasurable
-    exact hθm.comp (f := fun ε : ℝ => (u k, (Fin.snoc (α := fun _ => ℝ)
-      (fun l => y (some (k, l))) ε : Fin (q + 1) → ℝ))) (measurable_const.prodMk
-        ((measurable_fin_snoc_pair (α := fun _ => _)).comp (f := fun ε : ℝ =>
-          ((fun l => y (some (k, l)), ε) : (Fin q → ℝ) × ℝ))
-          (measurable_const.prodMk measurable_id)))
+  · have := hφ j
+    exact Measurable.aestronglyMeasurable (by fun_prop)
   · rw [hφ1, one_mul]; exact exp_pos _
   · rw [abs_mul, abs_of_pos (exp_pos _), hφ1, one_mul]
     exact mul_le_of_le_one_left (exp_pos _).le (hφb _ _ _)
@@ -227,63 +261,28 @@ theorem decoupledAt_cloud_eq_integral_prod {κ : Type*} [Fintype κ] [LinearOrde
   have hWC : ∀ y : Option (Fin r × Fin q) → ℝ, ∫ ε, φ none (y none) ε * exp (∑ k, θ (u k)
       (Fin.snoc (α := fun _ => ℝ) (fun l => y (some (k, l))) ε)) ∂gaussianReal 0 w ≤ 1 :=
     fun y => (le_abs_self _).trans (abs_integral_mul_exp_cloud_le _ hθ0 (hφb none) u y)
-  -- the part of the cloud weight that does not depend on the slot `∅`
+  have hprob (ω₀) : IsProbabilityMeasure (dilutedGibbs (ι := κ) (q + 1) θ w ω₀) :=
+    isProbabilityMeasure_dilutedGibbs hθm hθ0 _
+  -- the part `G` of the cloud weight does not depend on the slot `∅`
   set G : (Fin r × Fin q → κ → ℝ) → ℝ := fun τ => ∫ ε, exp (∑ k, θ (u k)
-    (Fin.snoc (α := fun _ => ℝ) (fun l => τ (k, l) b) ε)) ∂gaussianReal 0 w with hG
-  have hfac : ∀ (ω : Option (Fin r × Fin q) → {I : Finset κ // I.card = q + 1} → ℕ × (ℕ → T))
-      (g : (κ → ℝ) → ℝ), (∫ τ : Option (Fin r × Fin q) → κ → ℝ,
-        G (fun k => τ (some k)) * g (τ none)
-        ∂Measure.pi fun c => dilutedGibbs (q + 1) θ w (ω c)) =
+    (Fin.snoc (α := fun _ => ℝ) (fun l => τ (k, l) b) ε)) ∂gaussianReal 0 w
+  have hfac (ω : Option (Fin r × Fin q) → {I : Finset κ // I.card = q + 1} → ℕ × (ℕ → T))
+      (g : ℝ → ℝ) : (∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, g (τ none b) *
+        exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε))
+        ∂gaussianReal 0 w) ∂Measure.pi fun c => dilutedGibbs (q + 1) θ w (ω c)) =
       (∫ τ, G τ ∂Measure.pi fun k => dilutedGibbs (q + 1) θ w (ω (some k))) *
-        ∫ x, g x ∂dilutedGibbs (q + 1) θ w (ω none) := fun ω g => by
-    have : ∀ c, IsProbabilityMeasure (dilutedGibbs (q + 1) θ w (ω c)) := fun c =>
-      isProbabilityMeasure_dilutedGibbs hθm hθ0 _
-    exact integral_pi_option_mul (fun c => dilutedGibbs (q + 1) θ w (ω c)) G g
-  rw [decoupledAt]
-  have h1 : ∀ ω : Option (Fin r × Fin q) → {I : Finset κ // I.card = q + 1} → ℕ × (ℕ → T),
-      ∏ s, (∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, Option.elim (some s) 1
-          (fun s => f s (τ none b)) * exp (∑ k, θ (u k)
-          (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε)) ∂gaussianReal 0 w)
-          ∂Measure.pi fun c => dilutedGibbs (q + 1) θ w (ω c)) /
-        ∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, Option.elim none 1
-          (fun s => f s (τ none b)) * exp (∑ k, θ (u k)
-          (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε)) ∂gaussianReal 0 w)
-          ∂Measure.pi (fun c => dilutedGibbs (q + 1) θ w (ω c)) =
-      1 * ∏ s, ∫ σ, f s (σ b) ∂dilutedGibbs (q + 1) θ w (ω none) := fun ω => by
-    have hpos := (integral_pi_dilutedGibbs_pos_and_abs_le hθm hθ0 w hU (fun y => (hWf y).1)
-      (fun j y => (hWf y).2 j) hWC (fun _ => b) ω).1
-    have hs : ∀ s, (∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, Option.elim (some s) 1
-          (fun s => f s (τ none b)) * exp (∑ k, θ (u k)
-          (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε)) ∂gaussianReal 0 w)
-          ∂Measure.pi fun c => dilutedGibbs (q + 1) θ w (ω c)) =
-        ∫ τ : Option (Fin r × Fin q) → κ → ℝ, G (fun k => τ (some k)) * f s (τ none b)
-          ∂Measure.pi fun c => dilutedGibbs (q + 1) θ w (ω c) := fun s => by
-      refine integral_congr_ae (ae_of_all _ fun τ => ?_)
-      simp only [Option.elim, hG, integral_const_mul]
-      ring
-    have hn : (∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, Option.elim none 1
-          (fun s => f s (τ none b)) * exp (∑ k, θ (u k)
-          (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε)) ∂gaussianReal 0 w)
-          ∂Measure.pi fun c => dilutedGibbs (q + 1) θ w (ω c)) =
-        ∫ τ : Option (Fin r × Fin q) → κ → ℝ, G (fun k => τ (some k)) * (fun _ => 1) (τ none)
-          ∂Measure.pi fun c => dilutedGibbs (q + 1) θ w (ω c) := by
-      refine integral_congr_ae (ae_of_all _ fun τ => ?_)
-      simp only [Option.elim, hG, one_mul, mul_one]
-    change 0 < ∫ τ : Option (Fin r × Fin q) → κ → ℝ, (∫ ε, Option.elim none 1
-          (fun s => f s (τ none b)) * exp (∑ k, θ (u k)
-          (Fin.snoc (α := fun _ => ℝ) (fun l => τ (some (k, l)) b) ε)) ∂gaussianReal 0 w)
-          ∂Measure.pi fun c => dilutedGibbs (q + 1) θ w (ω c) at hpos
-    have : IsProbabilityMeasure (dilutedGibbs (q + 1) θ w (ω none)) :=
-      isProbabilityMeasure_dilutedGibbs hθm hθ0 _
-    rw [hn, hfac ω (fun _ => 1)] at hpos ⊢
-    simp only [integral_const, probReal_univ, smul_eq_mul, mul_one] at hpos ⊢
-    rw [one_mul]
-    refine Finset.prod_congr rfl fun s _ => ?_
-    rw [hs s, hfac ω (fun x => f s (x b))]
-    exact mul_div_cancel_left₀ _ hpos.ne'
-  simp_rw [h1]
-  exact integral_pi_option_mul (fun _ => dilutedDisorder κ (q + 1) ν lam) (fun _ => 1)
-    (fun ω₀ => ∏ s, ∫ σ, f s (σ b) ∂dilutedGibbs (q + 1) θ w ω₀) |>.trans (by simp)
+        ∫ x, g (x b) ∂dilutedGibbs (q + 1) θ w (ω none) := by
+    simp_rw [integral_const_mul, mul_comm (g _)]
+    exact integral_pi_option_mul (fun c => dilutedGibbs (q + 1) θ w (ω c)) G fun x => g (x b)
+  refine (integral_congr_ae (ae_of_all _ fun ω => ?_)).trans
+    ((integral_pi_option_mul (fun _ => dilutedDisorder κ (q + 1) ν lam) (fun _ => 1)
+      fun ω₀ => ∏ s, ∫ σ, f s (σ b) ∂dilutedGibbs (q + 1) θ w ω₀).trans (by simp))
+  have hpos := (integral_pi_dilutedGibbs_pos_and_abs_le hθm hθ0 w hU (fun y => (hWf y).1)
+    (fun j y => (hWf y).2 j) hWC (fun _ => b) ω).1.trans_eq (hfac ω fun _ => 1)
+  refine (Finset.prod_congr rfl fun s _ => ?_).trans (one_mul _).symm
+  refine (congrArg₂ (· / ·) (hfac ω (f s)) (hfac ω fun _ => 1)).trans ?_
+  simp only [integral_const, probReal_univ, smul_eq_mul, mul_one] at hpos ⊢
+  exact mul_div_cancel_left₀ _ hpos.ne'
 
 end Weights
 
@@ -336,65 +335,11 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_decoupledAt_cloud
         ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
           ¬ Disjoint I.val {a N}} * lam N)) atTop (𝓝 0) := by
   have hθjoint := measurable_uncurry_of_abs_sub_le hθm hA
-  have hθmeas : ∀ t, Measurable (θ t) := fun t => hθjoint.comp measurable_prodMk_left
-  obtain ⟨K, hK⟩ := exists_integral_abs_div_sub_div_add_le.{u1} hw A (γ₀ : ℝ) 1 (q + 1)
+  have hθmeas t : Measurable (θ t) := hθjoint.comp measurable_prodMk_left
+  obtain ⟨K, hK⟩ := exists_integral_one_sub_abs_div_add_abs_le.{u1} hw A (γ₀ : ℝ) 1 (q + 1)
     hθjoint hA hθ0 ν hM
-  -- the cloud weights
-  set W : ∀ r, (Fin r → T) → Option R → (Option (Fin r × Fin q) → ℝ) → ℝ := fun r u j y =>
-    ∫ ε, φ j (y none) ε * exp (∑ k, θ (u k)
-      (Fin.snoc (α := fun _ => ℝ) (fun l => y (some (k, l))) ε)) ∂gaussianReal 0 w with hW
-  have hWm : ∀ r j, Measurable fun z : (Fin r → T) × (Option (Fin r × Fin q) → ℝ) =>
-      W r z.1 j z.2 := fun r j => measurable_integral_mul_exp_cloud _ hθjoint (hφ j).measurable
-  have hWu : ∀ r u j, Measurable (W r u j) := fun r u j =>
-    (hWm r j).comp (measurable_const.prodMk measurable_id)
   have hWf := fun r u y => integral_mul_exp_cloud_pos_and_abs_le hθjoint hθ0 (gaussianReal 0 w)
     (fun j => (hφ j).measurable) hφ1 hφb (r := r) u y
-  have hWC : ∀ r u y, W r u none y ≤ 1 := fun r u y =>
-    (le_abs_self _).trans (abs_integral_mul_exp_cloud_le _ hθ0 (hφb none) u y)
-  -- the decoupled means are integrable
-  have hdec : ∀ N {V : (Option R → ℝ) → ℝ}, Measurable V →
-      (∀ y : Option R → ℝ, 0 < y none → (∀ j, |y (some j)| ≤ y none) → |V y| ≤ 1) →
-      Integrable (fun r => ∫ u : Fin r → T, decoupledAt (q + 1) θ w
-          (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
-          (fun _ => ⟨b N, hb N⟩) ∂Measure.pi (fun _ : Fin r => ν))
-        (poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
-          ¬ Disjoint I.val {a N}} * lam N)) ∧
-      ∀ r, Integrable (fun u : Fin r → T => decoupledAt (q + 1) θ w
-          (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
-          (fun _ => ⟨b N, hb N⟩)) (Measure.pi (fun _ : Fin r => ν)) := fun N V hV hVb => by
-    have hb1 : ∀ r u, ‖decoupledAt (q + 1) θ w
-        (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
-        (fun _ => ⟨b N, hb N⟩)‖ ≤ 1 := fun r u => by
-      rw [Real.norm_eq_abs]
-      exact abs_decoupledAt_le_of_ratio hθjoint hθ0 (lam N) w (hWu r u) (fun y => (hWf r u y).1)
-        (fun j y => (hWf r u y).2 j) (hWC r u) zero_le_one hVb _
-    refine ⟨Integrable.of_bound (measurable_of_countable _).aestronglyMeasurable 1
-      (ae_of_all _ fun r => abs_integral_le_of_forall_abs_le _ (hb1 r)),
-      fun r => Integrable.of_bound ?_ 1 (ae_of_all _ (hb1 r))⟩
-    exact (measurable_decoupledAt_param hθjoint hθ0 w
-      (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (hWm r) hV
-      (fun _ => ⟨b N, hb N⟩)).aestronglyMeasurable
-  have hVδ : ∀ δ > 0, (Measurable fun y : Option R → ℝ => ∏ s, y (some s) / (δ + |y none|)) ∧
-      ∀ y : Option R → ℝ, 0 < y none → (∀ j, |y (some j)| ≤ y none) →
-        |∏ s, y (some s) / (δ + |y none|)| ≤ 1 := fun δ hδ => by
-    refine ⟨Finset.measurable_prod _ fun s _ => (measurable_pi_apply _).div
-      (measurable_const.add (continuous_abs.measurable.comp (measurable_pi_apply none))),
-      fun y hy hle => abs_prod_div_le_one (by positivity) fun j => ?_⟩
-    rw [abs_of_pos hy]; linarith [hle j]
-  have habs : Measurable fun y : Option R → ℝ => |y none| :=
-    continuous_abs.measurable.comp (measurable_pi_apply none)
-  have hV' : ∀ δ > 0, (Measurable fun y : Option R → ℝ => 1 - |y none| / (δ + |y none|)) ∧
-      ∀ y : Option R → ℝ, 0 < y none → (∀ j, |y (some j)| ≤ y none) →
-        |1 - |y none| / (δ + |y none|)| ≤ 1 := fun δ hδ => by
-    refine ⟨measurable_const.sub (habs.div (measurable_const.add habs)), fun y hy hle => ?_⟩
-    have hd : 0 < δ + |y none| := by positivity
-    rw [abs_le]
-    constructor <;> nlinarith [div_nonneg (abs_nonneg (y none)) hd.le,
-      (div_le_one hd).2 (by linarith : |y none| ≤ δ + |y none|)]
-  have hV0m : Measurable fun y : Option R → ℝ => ∏ s, y (some s) / y none :=
-    Finset.measurable_prod _ fun s _ => (measurable_pi_apply _).div (measurable_pi_apply none)
-  have hV0 : ∀ y : Option R → ℝ, 0 < y none → (∀ j, |y (some j)| ≤ y none) →
-      |∏ s, y (some s) / y none| ≤ 1 := fun y hy hle => abs_prod_div_le_one hy hle
   refine tendsto_prod_div_sub_of_regularization
     (C := fun N V => ∫ z : ({I : {I : Finset (ι N) // I.card = q + 1} //
           ¬ Disjoint I.val {a N}} → ℕ × (ℕ → T)) ×
@@ -412,52 +357,32 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_decoupledAt_cloud
             (poissonMeasure (lam N)).prod (Measure.infinitePi fun _ : ℕ => ν))))
     (D := fun N V => ∫ r, ∫ u : Fin r → T,
           decoupledAt (q + 1) θ w
-            (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
-            (fun _ => ⟨b N, hb N⟩)
+            (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N))
+            (fun j y => ∫ ε, φ j (y none) ε * exp (∑ k, θ (u k)
+              (Fin.snoc (α := fun _ => ℝ) (fun l => y (some (k, l))) ε)) ∂gaussianReal 0 w)
+            V (fun _ => ⟨b N, hb N⟩)
           ∂Measure.pi (fun _ : Fin r => ν)
         ∂poissonMeasure (Fintype.card {I : {I : Finset (ι N) // I.card = q + 1} //
           ¬ Disjoint I.val {a N}} * lam N))
     (tendsto_sqrt_add_div_log_nhdsGT_zero K) (fun δ hδ N => ?_) (fun δ hδ N => ?_) ?_
     (fun V hV => hsym.tendsto_integral_cavity_sub_integral_decoupledAt_cloud hq hθm hθc hA hθ0 ν
       hM hw hφ hφb hV a b ha hb hcard lam hlam)
-  · -- the cavity side
-    beta_reduce
-    exact abs_integral_prod_div_add_abs_sub_integral_prod_div_le
+  · exact abs_integral_prod_div_add_abs_sub_integral_prod_div_le
       (fun j => measurable_integral_mul_exp_cavityLaw_glue hθjoint hθ0 w (a N) (b N)
         (hφ j).measurable (hφb j))
       (fun z => (integral_mul_exp_cavityLaw_pos_and_abs_le hθmeas hθ0 _ _ _ _ _ _ _ _
         (fun j => (hφ j).measurable) hφ1 hφb).1)
       (fun j z => (integral_mul_exp_cavityLaw_pos_and_abs_le hθmeas hθ0 _ _ _ _ _ _ _ _
         (fun j => (hφ j).measurable) hφ1 hφb).2 j) hδ
-  · -- the decoupled side
-    obtain ⟨hi1, hu1⟩ := hdec N (hVδ δ hδ).1 (hVδ δ hδ).2
-    obtain ⟨hi2, hu2⟩ := hdec N hV0m hV0
-    obtain ⟨hi3, hu3⟩ := hdec N (hV' δ hδ).1 (hV' δ hδ).2
-    rw [← integral_sub hi1 hi2, ← integral_const_mul]
-    refine abs_integral_le_integral_abs.trans (integral_mono (hi1.sub hi2).abs (hi3.const_mul _)
-      fun r => ?_)
-    dsimp only
-    rw [← integral_sub (hu1 r) (hu2 r), ← integral_const_mul]
-    exact abs_integral_le_integral_abs.trans (integral_mono ((hu1 r).sub (hu2 r)).abs
-      ((hu3 r).const_mul _) fun u => abs_decoupledAt_prod_div_add_sub_le hθjoint hθ0 (lam N) w
-        (hWu r u) (fun y => (hWf r u y).1) (fun j y => (hWf r u y).2 j) (hWC r u) hδ _)
+  · exact abs_integral_decoupledAt_prod_div_add_sub_le hθjoint hθ0 (lam N) w _
+      (fun r => Measure.pi fun _ : Fin r => ν)
+      (fun r j => measurable_integral_mul_exp_cloud _ hθjoint (hφ j).measurable)
+      (fun r u y => (hWf r u y).1) (fun r u j y => (hWf r u y).2 j) (fun r u y =>
+        (le_abs_self _).trans (abs_integral_mul_exp_cloud_le _ hθ0 (hφb none) u y)) hδ _
   · -- Lemma 6.7.10 on the cavity side
     filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 from one_pos)] with δ hδ N
-    have hlamR : (lam N : ℝ) * ((Fintype.card (ι N) - 1).choose (q + 1 - 1) : ℝ) ≤ γ₀ := by
-      rw [Nat.add_sub_cancel]; exact_mod_cast hlam N
-    have h := hK (ι N) (lam N) hlamR {a N} (by simp) (fun _ => 1) zero_le_one (fun _ => by simp)
-      hδ.1 hδ.2
-    simp only [one_mul] at h
-    refine le_trans (le_of_eq (integral_congr_ae (ae_of_all _ fun z => ?_))) h
-    have hY := (integral_mul_exp_cavityLaw_pos_and_abs_le hθmeas hθ0 (gaussianReal 0 w) {a N}
-      (fun J => (z.2 J).1) (fun J => (z.2 J).2)
-      (fun I => if Disjoint I.val {a N} then 0 else (glueDisorder (q + 1) {a N} z.2 z.1 I).1)
-      (fun I => (glueDisorder (q + 1) {a N} z.2 z.1 I).2) (a N) (b N)
-      (fun j => (hφ j).measurable) hφ1 hφb).1
-    simp only [hφ1, one_mul] at hY ⊢
-    rw [div_self hY.ne', abs_of_pos hY]
-    have hd := add_pos hδ.1 hY
-    rw [abs_of_nonneg (sub_nonneg.2 ((div_le_one hd).2 (by linarith [hδ.1])))]
+    simpa only [hφ1, one_mul] using hK (ι N) (lam N)
+      (by rw [Nat.add_sub_cancel]; exact_mod_cast hlam N) {a N} (by simp) hδ.1 hδ.2
 
 /-- **Lemma 6.7.11.** Under the hypotheses of Theorem 6.7.8 and `p ≥ 2`, let the systems `ι N`
 grow, with largest site `a N` (the cavity spin `ε = σ_{a N}`), another site `b N`, and

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqrtCauchySchwarz
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeFTC
+public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpBridgeInputs
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpDerivativeFixedSpinLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpOverlapInequality
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.OverlapVarianceDerivativeTerm
@@ -186,6 +187,54 @@ theorem interpAvg_eq_integral_fiber {R : Type*} [Fintype R]
       (((measurable_pi_apply i).comp measurable_snd).const_mul _).mul_const _
   exact integral_prod_symm _ (integrable_integral_integral_pi_interpEffective hz hb hV s q t v g)
 
+/-- **Cauchy-Schwarz over the external field.** If a function `G` of the external field `z'` is
+bounded pointwise by `A √(a z') √(b z') + B √(a z')`, where `a`, `b` are the quenched averages of
+nonnegative spin observables `g₁`, `g₂` at the external spin law `extSpin[N, b(z')]`, then `|∫ G|`
+has the same bound with the quenched interpolating averages `𝔼ₑ` of `g₁` and `g₂`. -/
+theorem abs_integral_le_sqrt_interpAvg_of_forall_extSpin {R₁ R₂ : Type*} [Fintype R₁] [Fintype R₂]
+    {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
+    (hV : SmartPathFieldPotential V V' V'' B D D₂) {s : ℝ} (hs : s ≤ 1) (q r t : ℝ) (v : ℝ≥0)
+    {g₁ : (R₁ → PerceptronSpin N) → ℝ} {g₂ : (R₂ → PerceptronSpin N) → ℝ} (h₁ : ∀ σ, 0 ≤ g₁ σ)
+    (h₂ : ∀ σ, 0 ≤ g₂ σ) {A A' : ℝ} (hA : 0 ≤ A) (hA' : 0 ≤ A') {G : (Fin (N + 1) → ℝ) → ℝ}
+    (hG : ∀ z', |G z'| ≤
+      A * √(𝔼ρ⟨g₁ (fun r => (σ r).1)⟩[p, σ; extSpin[N,
+        fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], R₁, fun z => interpEff[M, V, q, s, z], t,
+        (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+          gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) *
+        √(𝔼ρ⟨g₂ (fun r => (σ r).1)⟩[p, σ; extSpin[N,
+        fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], R₂, fun z => interpEff[M, V, q, s, z], t,
+        (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+          gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) +
+      A' * √(𝔼ρ⟨g₁ (fun r => (σ r).1)⟩[p, σ; extSpin[N,
+        fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], R₁, fun z => interpEff[M, V, q, s, z], t,
+        (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+          gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)])) :
+    |∫ z', G z' ∂(Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)| ≤
+      A * √(𝔼ₑ⟨g₁ (fun i => (τ i).1)⟩[τ; N, M, R₁, V, q, r, s, v, t]) *
+        √(𝔼ₑ⟨g₂ (fun i => (τ i).1)⟩[τ; N, M, R₂, V, q, r, s, v, t]) +
+      A' * √(𝔼ₑ⟨g₁ (fun i => (τ i).1)⟩[τ; N, M, R₁, V, q, r, s, v, t]) := by
+  obtain ⟨C₁, hC₁⟩ := exists_abs_le_of_finite g₁
+  obtain ⟨C₂, hC₂⟩ := exists_abs_le_of_finite g₂
+  have hle₁ (z' : Fin (N + 1) → ℝ) := integral_interpEff_prod_le hV hs
+    (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) q t
+    (P := (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+          gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) g₁ h₁
+    fun σ => ((le_abs_self _).trans (hC₁ σ)).trans (le_max_left _ C₂)
+  have hle₂ (z' : Fin (N + 1) → ℝ) := integral_interpEff_prod_le hV hs
+    (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) q t
+    (P := (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+          gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) g₂ h₂
+    fun σ => ((le_abs_self _).trans (hC₂ σ)).trans (le_max_right C₁ _)
+  simp only [integral_interpEff_prod_eq_integral_integral hV.measurable] at hG hle₁ hle₂
+  rw [interpAvg_eq_integral_fiber hV.measurable s q r t v g₁,
+    interpAvg_eq_integral_fiber hV.measurable s q r t v g₂]
+  exact abs_integral_le_of_abs_le_sqrt_mul_sqrt hA hA'
+    (measurable_integral_integral_pi_interpEffective_fiber hV.measurable s q r t v g₁)
+    (measurable_integral_integral_pi_interpEffective_fiber hV.measurable s q r t v g₂)
+    (fun z' => integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ => h₁ _)
+    (fun z' => integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ => h₂ _)
+    hle₁ hle₂ hG
+
 /-- **Corollary 5.5.3 (5.80) for the interpolating system: the input `h_deriv`.** For a symmetric
 two-body potential, three removed constraints `J = {k₀, k₁, k₂}`, `K = Jᶜ`, `α = |K|/(N+1)`,
 `c₀ (M/(N+1)) D ≤ 1`, `D ≥ 1`, `s ∈ [0, 1]`, `r ∈ [0, 1]` and a solution `γ` of (5.46)
@@ -196,8 +245,8 @@ at `α` with `|r - α r*| ≤ ρ`, every spin observable `f` of two replicas sat
 variance `s r`. The derivative is the average over `z'` (`deriv_interpAvg_eq_integral_integral`) of
 the `z`-averaged derivative at the external spin law `extSpin[N, b(z')]`, bounded by
 `exists_abs_interpZAverage_le`; Cauchy-Schwarz over `z'`
-(`abs_integral_le_of_abs_le_sqrt_mul_sqrt`), the Grönwall bound (5.19) from time `t` to time `1`
-(`integral_integral_integral_pi_interp_pairFieldEnergy_le_exp_mul`, factor `e^{16}`) and the
+(`abs_integral_le_sqrt_interpAvg_of_forall_extSpin`), the Grönwall bound (5.19) from time `t` to
+time `1` (`sqrt_extAvg_pairFieldEnergy_le_exp_eight_mul`, factor `e^8` for the square roots) and the
 arithmetic `le_of_le_eight_mul_of_le_exp_eight_mul`. The constants do not depend on `s`. -/
 theorem exists_abs_deriv_interpAvg_le : ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L ∧
   ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
@@ -231,192 +280,39 @@ theorem exists_abs_deriv_interpAvg_le : ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L �
   intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 α r ρ' hα hr0 hr1 hρ' hc hD1 s hs t q ht hq γ hγ hr f
   have hD : 0 ≤ D := hP.D_nonneg
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
-  have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have haM0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) := by positivity
-  have hc2 : (2 : ℝ) ≤ max c1 2 := le_max_right _ _
-  have haD2 : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 / 2 := by
-    have h0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := mul_nonneg haM0 hD
-    nlinarith
-  have hM : (M : ℝ) / ((N : ℝ) + 1) ≤ 2 :=
-    ((le_mul_of_one_le_right haM0 hD1).trans haD2).trans (by norm_num)
-  have hc1' : c1 * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
-    (mul_le_mul_of_nonneg_right (le_max_left _ _) (mul_nonneg haM0 hD)).trans hc
+  have haD0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := mul_nonneg haM0 hD
+  have haD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 / 2 := by
+    nlinarith [le_max_right c1 (2 : ℝ)]
+  have hM : (M : ℝ) / ((N : ℝ) + 1) ≤ 1 / 2 := (le_mul_of_one_le_right haM0 hD1).trans haD
   have h519 : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 ≤ 1 := by
-    have e : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 =
-        ((M : ℝ) / ((N : ℝ) + 1) * D) ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) := by ring
-    rw [e]
-    have h0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := mul_nonneg haM0 hD
-    nlinarith
-  have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 := by
-    refine Real.sqrt_le_iff.2 ⟨hm0.le, ?_⟩
-    nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
-  have hDa : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 := by linarith
+    rw [show D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 =
+      ((M : ℝ) / ((N : ℝ) + 1) * D) ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) by ring]
+    exact (mul_le_of_le_one_left haM0 (pow_le_one₀ haD0 (by linarith))).trans (by linarith)
+  have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 :=
+    Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left (Nat.cast_nonneg N)))
   obtain ⟨φ, -, hcφ, hsφ⟩ := exists_cos_sin_eq_sqrt hs.1 hs.2
   have hv : ((Real.toNNReal (s * r) : ℝ≥0) : ℝ) = s * r :=
     Real.coe_toNNReal _ (mul_nonneg hs.1 hr0)
-  have hv1 : ((Real.toNNReal (s * r) : ℝ≥0) : ℝ) ≤ 1 := by
-    rw [hv]
-    exact (mul_le_mul hs.2 hr1 hr0 zero_le_one).trans_eq (one_mul 1)
-  have htI : t ∈ Set.Icc (0 : ℝ) 1 := ⟨ht.1.le, ht.2.le⟩
-  have hcard : (Fintype.card (Fin 2) : ℝ) = 2 := by simp
-  obtain ⟨fib, hfib⟩ : ∃ fib : ((Fin 2 → PerceptronSpin N) → ℝ) → (Fin (N + 1) → ℝ) → ℝ,
-      ∀ g z', fib g z' = ∫ z : Fin M → ℝ, ∫ ω, ∫ x : Fin 2 → SmartPathState N M,
-        g (fun i => (x i).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartBase[extSpin[N,
-            fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], M]).tilted
-            (smartPathFieldEnergy interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z] t
-              ω))
-          ∂(smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-            gaussianReal 0 1) (Real.toNNReal (s * r))) ∂(Measure.pi fun _ : Fin M =>
-              gaussianReal 0 1) := ⟨_, fun _ _ => rfl⟩
-  have hpoint : ∀ z' : Fin (N + 1) → ℝ,
-      |∫ z : Fin M → ℝ, (1 / ((N : ℝ) + 1) * ∑ k : Fin M, ∫ ω, replicaPairAverage
-            ((smartBase[extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], M]).tilted
-              (smartPathFieldEnergy interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z]
-                t ω))
-            (fun σ : Fin 2 → SmartPathState N M => f (fun i => (σ i).1))
-            (smartPathFieldKernel interpEffPartial[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u,
-              pairFieldPartial (1 / ((N : ℝ) + 1)) w, q, s, z] t ω k)
-            ∂(smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-              gaussianReal 0 1) (Real.toNNReal (s * r))) -
-          ((Real.toNNReal (s * r) : ℝ≥0) : ℝ) * ∫ ω, replicaPairAverage
-            ((smartBase[extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], M]).tilted
-              (smartPathFieldEnergy interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z]
-                t ω))
-            (fun σ : Fin 2 → SmartPathState N M => f (fun i => (σ i).1)) lastSpinKernel
-            ∂(smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-              gaussianReal 0 1) (Real.toNNReal (s * r)))) ∂(Measure.pi fun _ : Fin M =>
-                gaussianReal 0 1)| ≤
-        8 * L1 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 * D * √(fib (fun σ => f σ ^ 2) z') *
-            √(fib (fun σ => Rov[N, σ, q] ^ 2) z') +
-          (8 * (Kc1 / √((N : ℝ) + 1) + L1 * ρ') +
-            8 * 4 * D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 / ((N : ℝ) + 1)) *
-            √(fib (fun σ => f σ ^ 2) z') := by
-    intro z'
-    have hfz := Hn hJ hK h01 h02 h12 (Real.toNNReal (s * r)) hα hρ' hc1' hD1
-      (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) (φ := φ) hs hcφ hsφ hv
-      htI hq hγ hr f
-    have e1 : 𝔼ρ⟨f (fun r => (σ r).1) ^ 2⟩[p, σ; extSpin[N,
-        fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], Fin 2,
-        fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
-        (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-          gaussianReal 0 1) (Real.toNNReal (s * r))).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
-        fib (fun σ => f σ ^ 2) z' :=
-      (integral_interpEff_prod_eq_integral_integral (R := Fin 2) hV.measurable
-        (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) (s := s) q t
-        (Real.toNNReal (s * r))
-        (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-        (fun σ => f σ ^ 2)).trans (hfib (fun σ => f σ ^ 2) z').symm
-    have e2 : 𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; extSpin[N,
-        fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], Fin 2,
-        fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
-        (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-          gaussianReal 0 1) (Real.toNNReal (s * r))).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
-        fib (fun σ => Rov[N, σ, q] ^ 2) z' :=
-      (integral_interpEff_prod_eq_integral_integral (R := Fin 2) hV.measurable
-        (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) (s := s) q t
-        (Real.toNNReal (s * r))
-        (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-        (fun σ => Rov[N, σ, q] ^ 2)).trans (hfib (fun σ => Rov[N, σ, q] ^ 2) z').symm
-    rw [e1, e2] at hfz
-    refine hfz.trans_eq ?_
-    ring
-  have hfibm : ∀ g, Measurable (fib g) := fun g => by
-    have h := measurable_integral_integral_pi_interpEffective_fiber (R := Fin 2) hV.measurable s q
-      r t (Real.toNNReal (s * r))
-      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) g
-    have e : fib g = fun z' => ∫ z : Fin M → ℝ, ∫ ω, ∫ x : Fin 2 → SmartPathState N M,
-        g (fun i => (x i).1)
-          ∂(Measure.pi fun _ : Fin 2 => (smartBase[extSpin[N,
-            fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], M]).tilted
-            (smartPathFieldEnergy interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z] t
-              ω))
-          ∂(smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-            gaussianReal 0 1) (Real.toNNReal (s * r))) ∂(Measure.pi fun _ : Fin M =>
-              gaussianReal 0 1) := funext (hfib g)
-    rw [e]
-    exact h
-  have hfib0 : ∀ g : (Fin 2 → PerceptronSpin N) → ℝ, (∀ σ, 0 ≤ g σ) → ∀ z', 0 ≤ fib g z' :=
-    fun g hg z' => by
-      rw [hfib]
-      exact integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ => hg _
-  have hfibC : ∀ (g : (Fin 2 → PerceptronSpin N) → ℝ) (C : ℝ), (∀ σ, 0 ≤ g σ) → (∀ σ, g σ ≤ C) →
-      ∀ z', fib g z' ≤ C := fun g C hg0 hgC z' => by
-    have h := integral_interpEff_prod_le (R := Fin 2) hV hs.2
-      (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) q t
-      (P := (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-        gaussianReal 0 1) (Real.toNNReal (s * r))).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)) g hg0 hgC
-    rw [integral_interpEff_prod_eq_integral_integral (R := Fin 2) hV.measurable
-      (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) (s := s) q t
-      (Real.toNNReal (s * r))
-      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) g] at h
-    rw [hfib]
-    exact h
-  obtain ⟨C1, hC1⟩ := exists_abs_le_of_finite (fun σ : Fin 2 → PerceptronSpin N => f σ ^ 2)
-  obtain ⟨C2, hC2⟩ := exists_abs_le_of_finite (fun σ : Fin 2 → PerceptronSpin N =>
-    Rov[N, σ, q] ^ 2)
-  have hg1 : ∀ σ : Fin 2 → PerceptronSpin N, 0 ≤ f σ ^ 2 := fun σ => sq_nonneg _
-  have hg2 : ∀ σ : Fin 2 → PerceptronSpin N, 0 ≤ Rov[N, σ, q] ^ 2 := fun σ => sq_nonneg _
-  have hz : Measurable (Prod.fst : (Fin M → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ) := measurable_fst
-  have hb : Measurable fun (p : (Fin M → ℝ) × (Fin (N + 1) → ℝ)) (i : Fin (N + 1)) =>
-      Real.sqrt (1 - s) * p.2 i * Real.sqrt r :=
-    measurable_pi_iff.2 fun i =>
-      (((measurable_pi_apply i).comp measurable_snd).const_mul _).mul_const _
-  have hEa : ∫ z', fib (fun σ => f σ ^ 2) z' ∂(Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) =
-      𝔼ₑ⟨f (fun l => (τ l).1) ^ 2⟩[τ; N, M, Fin 2, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q,
-        r, s, Real.toNNReal (s * r), t] := by
-    simp only [hfib]
-    exact (interpAvg_eq_integral_fiber (R := Fin 2) hV.measurable s q r t (Real.toNNReal (s * r))
-      (fun σ => f σ ^ 2)).symm
-  have hEb : ∫ z', fib (fun σ => Rov[N, σ, q] ^ 2) z'
-      ∂(Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) =
-      𝔼ₑ⟨R₁₂[N, τ, q] ^ 2⟩[τ; N, M, Fin 2, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s,
-        Real.toNNReal (s * r), t] := by
-    simp only [hfib]
-    exact (interpAvg_eq_integral_fiber (R := Fin 2) hV.measurable s q r t (Real.toNNReal (s * r))
-      (fun σ => Rov[N, σ, q] ^ 2)).symm
-  have hf2 : 𝔼ₑ⟨f (fun l => (τ l).1) ^ 2⟩[τ; N, M, Fin 2, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q,
-        r, s, Real.toNNReal (s * r), t] ≤
-      Real.exp 16 * 𝔼ₑ⟨f (fun l => (τ l).1) ^ 2⟩[τ; N, M, Fin 2,
-        pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s, Real.toNNReal (s * r), 1] := by
-    have h := integral_integral_integral_pi_interp_pairFieldEnergy_le_exp_mul
-      (P := (Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) hz hb hP h519 hs.2 q hv1
-      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-      (R := Fin 2) (fun σ => f σ ^ 2) hg1 htI
-    rw [hcard, show (4 : ℝ) * 2 ^ 2 = 16 by norm_num] at h
-    exact h
-  have hR2 : 𝔼ₑ⟨R₁₂[N, τ, q] ^ 2⟩[τ; N, M, Fin 2, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s,
-        Real.toNNReal (s * r), t] ≤
-      Real.exp 16 * 𝔼ₑ⟨R₁₂[N, τ, q] ^ 2⟩[τ; N, M, Fin 2,
-        pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s, Real.toNNReal (s * r), 1] := by
-    have h := integral_integral_integral_pi_interp_pairFieldEnergy_le_exp_mul
-      (P := (Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) hz hb hP h519 hs.2 q hv1
-      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-      (R := Fin 2) (fun σ => Rov[N, σ, q] ^ 2) hg2 htI
-    rw [hcard, show (4 : ℝ) * 2 ^ 2 = 16 by norm_num] at h
-    exact h
+  have hv1 : ((Real.toNNReal (s * r) : ℝ≥0) : ℝ) ≤ 1 :=
+    hv.trans_le ((mul_le_of_le_one_left hr0 hs.2).trans hr1)
+  have hexp {g : (Fin 2 → PerceptronSpin N) → ℝ} (hg : ∀ σ, 0 ≤ g σ) :=
+    sqrt_extAvg_pairFieldEnergy_le_exp_eight_mul hP h519 hs.2 q r hv1 g hg ⟨ht.1.le, ht.2.le⟩
   rw [deriv_interpAvg_eq_integral_integral hV hs.2 q r (Real.toNNReal (s * r)) f ht]
-  have habs := abs_integral_le_of_abs_le_sqrt_mul_sqrt
-    (μ := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
-    (a := fib (fun σ => f σ ^ 2)) (b := fib (fun σ => Rov[N, σ, q] ^ 2))
-    (A := 8 * L1 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 * D)
-    (B := 8 * (Kc1 / √((N : ℝ) + 1) + L1 * ρ') +
-      8 * 4 * D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 / ((N : ℝ) + 1)) (C := max C1 C2)
-    (by positivity) (by positivity) (hfibm _) (hfibm _) (hfib0 _ hg1) (hfib0 _ hg2)
-    (hfibC _ _ hg1 fun σ => ((le_abs_self _).trans (hC1 σ)).trans (le_max_left _ _))
-    (hfibC _ _ hg2 fun σ => ((le_abs_self _).trans (hC2 σ)).trans (le_max_right _ _)) hpoint
-  rw [hEa, hEb] at habs
-  refine le_of_le_of_eq (le_of_le_eight_mul_of_le_exp_eight_mul (L := L1) (Kc := Kc1)
-    (a := (M : ℝ) / ((N : ℝ) + 1)) (D := D) (ρ := ρ') (s := √((N : ℝ) + 1)) (m := (N : ℝ) + 1)
-    hL1 hKc1 haM0 hD hρ' (Real.sqrt_pos.2 hm0) hsm hDa (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-    (sqrt_le_exp_eight_mul hf2) (sqrt_le_exp_eight_mul hR2) (Real.sqrt_nonneg _) ?_) (by ring)
-  refine habs.trans_eq ?_
-  ring
+  refine le_of_le_eight_mul_of_le_exp_eight_mul (s := √((N : ℝ) + 1)) (m := (N : ℝ) + 1) hL1 hKc1
+    haM0 hD hρ' (Real.sqrt_pos.2 (by positivity)) hsm (haD.trans (by norm_num))
+    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (hexp (g := fun σ => f σ ^ 2) fun _ => sq_nonneg _)
+    (hexp (g := fun σ => Rov[N, σ, q] ^ 2) fun _ => sq_nonneg _) (Real.sqrt_nonneg _) ?_
+  refine (abs_integral_le_sqrt_interpAvg_of_forall_extSpin (hV := hV) hs.2 q r t
+    (Real.toNNReal (s * r)) (g₁ := fun σ : Fin 2 → PerceptronSpin N => f σ ^ 2)
+    (g₂ := fun σ : Fin 2 → PerceptronSpin N => Rov[N, σ, q] ^ 2) (fun _ => sq_nonneg _)
+    (fun _ => sq_nonneg _) (A := 8 * (L1 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 * D))
+    (A' := 8 * (Kc1 / √((N : ℝ) + 1) + L1 * ρ') +
+      8 * 4 * D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 / ((N : ℝ) + 1)) (by positivity)
+    (by positivity) fun z' => (Hn hJ hK h01 h02 h12 (Real.toNNReal (s * r)) hα hρ'
+      ((mul_le_mul_of_nonneg_right (le_max_left _ _) haD0).trans hc) hD1
+      (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) (φ := φ) hs hcφ hsφ hv
+      ⟨ht.1.le, ht.2.le⟩ hq hγ hr f).trans_eq (by ring)).trans_eq (by ring)
 
 /-- **(5.83) for the interpolating system (Statement B), three or more constraints.** For every
 solution `(q, r, γ)` of (5.46), (5.81), (5.82) with `α = M/(N+1)`, `c₀ α D ≤ 1`, `D ≥ 1`,

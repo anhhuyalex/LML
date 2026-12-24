@@ -226,16 +226,9 @@ theorem exists_integral_integral_abs_marginal_sub_le (p : ℕ) (hp : 2 ≤ p)
     abs_nonneg _) (integrable_integral_abs_cavityDensity_sub hθm hθ A η _)
     (ae_of_all _ fun ω => ?_)) h65
   have hGp := isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm' hθ A η ω
-  have hPp : IsProbabilityMeasure (Measure.pi fun k : {j // j ∉ A} =>
-      ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-                (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-                  (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k)) := by
-    have : ∀ k, IsProbabilityMeasure (((Measure.pi fun _ : {j // j ∉ A} => η).tilted
-        (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-          (fun I => (ω (restrictClause A I)).2))).map (fun σ : {j // j ∉ A} → X => σ k)) :=
-      fun k => (Measure.isProbabilityMeasure_map_iff (measurable_pi_apply k).aemeasurable).2
-        inferInstance
-    infer_instance
+  have hPp := isProbabilityMeasure_pi_map_eval ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
+    (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
+      (fun I => (ω (restrictClause A I)).2)))
   exact integral_abs_integral_update_sub_le (fun _ : {j // ¬ j ∉ A} => η) ℓ
     (integrable_cavityDensity hθm' hθ A η _ _ _) (integrable_cavityDensity hθm' hθ A η _ _ _)
 

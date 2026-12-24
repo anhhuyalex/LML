@@ -75,6 +75,17 @@ theorem abs_pairFieldSum_le {c D : ℝ} {u : ℝ → ℝ → ℝ} (hu : ∀ x y,
       ≤ |c| / 2 * (K.card ^ 2 * D) := mul_le_mul_of_nonneg_left hsum (by positivity)
     _ = _ := by ring
 
+/-- The V-statistics field energy of a jointly measurable `u` is measurable. -/
+theorem measurable_pairFieldEnergy {M : ℕ} {u : ℝ → ℝ → ℝ} (hu : Measurable (uncurry u))
+    (c : ℝ) : Measurable (pairFieldEnergy (M := M) c u) :=
+  measurable_pairFieldSum hu c Finset.univ measurable_pi_apply
+
+/-- The V-statistics field energy of `M` constraints is at most `|c| M² D / 2`. -/
+theorem abs_pairFieldEnergy_le {M : ℕ} {c D : ℝ} {u : ℝ → ℝ → ℝ} (hu : ∀ x y, |u x y| ≤ D)
+    (S : Fin M → ℝ) : |pairFieldEnergy c u S| ≤ |c| / 2 * (M : ℝ) ^ 2 * D := by
+  simpa only [pairFieldEnergy_def, card_univ, Fintype.card_fin] using
+    abs_pairFieldSum_le (c := c) hu univ S
+
 /-- Comparing two-body field sums for `K₀ ⊆ K₁`. Terms inside `K₀` cancel identically, leaving at
 most `2 |K₁ \ K₀| |K₁|` ordered pairs and the sharp bound `|c| * (K₁ \ K₀).card * K₁.card * D`
 (with `c = 1/N`, `|K₁ \ K₀| = 3`: `3 α D`). -/

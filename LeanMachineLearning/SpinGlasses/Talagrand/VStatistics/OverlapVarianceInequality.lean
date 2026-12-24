@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.AbsSqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.BoundedTilted
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.FieldFixedPointContinuity
@@ -20,6 +21,9 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5, proof of (5.83) (Theorem 5.5.4).
   `μ`, `ν` and tilting map `θ` ((5.47) and (5.68));
 * `SpinGlasses.exists_fixedPoint_near`: its Gaussian form, with `r*` the number `rStar[q, γ]` of
   (5.67): a fixed point at `β` with `|α r*(γ) - β r*(γ')| ≤ Cρ |α - β|`;
+* `SpinGlasses.exists_fixedPoint_near_three_removed`, `SpinGlasses.le_div_of_overlap_inequality`:
+  the first and the last step of the proof of (5.83), shared by the smart path and the
+  interpolating system;
 * `SpinGlasses.overlap_sq_le_linear_sqrt_of_cavity_bounds`: the real arithmetic of (5.84)-(5.85);
 * `SpinGlasses.overlap_sq_le_of_average_inputs`: the deduction of the overlap inequality from the
   five inputs (site symmetry (5.84), endpoint identity, fundamental theorem of calculus,
@@ -101,6 +105,68 @@ private theorem abs_integral_deriv_sub_le [IsProbabilityMeasure μ] [IsProbabili
   have t2 : β * |A - A'| ≤ β * (D * (8 * (ε * D))) := mul_le_mul_of_nonneg_left hAA hβ
   nlinarith [mul_nonneg hε0 hD, mul_nonneg (mul_nonneg hε0 hD) (sub_nonneg.2 hβD)]
 
+/-- **Stability of the tilted average of the derivative in `α`.** For two fixed points `γ`, `γ'` of
+`U` at the parameters `α`, `β` with `α D, β D ≤ 1/20` and `|γ - γ'| ≤ 2 |α - β| D`, the averages
+`E_ξ γ'(θ) e^{γ(θ)} / E_ξ e^{γ(θ)}` of (5.67) differ by at most `3 |α - β| D` at every `z`: the
+derivatives differ by `2 |α - β| D`, and the change of the tilt costs `8 |α - β| D · β D`. -/
+theorem abs_integral_tilted_deriv_sub_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hu : PairPotential u w w₁ D) (hθ : Measurable θ) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β)
+    (hαD : α * D ≤ 1 / 20) (hβD : β * D ≤ 1 / 20) {γ γ' : ℝ → ℝ} (hγ'1 : ∀ y, |γ' y| ≤ 1)
+    (hγ : ∀ y, γ y = tiltedFieldOperator μ ν θ α u γ y)
+    (hγ' : ∀ y, γ' y = tiltedFieldOperator μ ν θ β u γ' y)
+    (hdiff : ∀ y, |γ y - γ' y| ≤ 2 * (|α - β| * D)) (z : Z) :
+    |(∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) -
+      ∫ ξ, deriv γ' (θ (z, ξ)) ∂(ν.tilted fun ξ => γ' (θ (z, ξ)))| ≤ 3 * (|α - β| * D) := by
+  have hD : 0 ≤ D := hu.D_nonneg
+  have hder := abs_integral_deriv_sub_le hu hθ hα hβ hαD hβD hγ'1 hγ hγ' hdiff
+  have hεD := abs_sub_mul_le_of_mul_le hα hβ hD hαD hβD
+  have hε0 : 0 ≤ |α - β| * D := by positivity
+  have hθz : Measurable fun ξ => θ (z, ξ) := hθ.comp measurable_prodMk_left
+  have hγm := (measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ).comp hθz
+  have hγ'm := (measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ').comp hθz
+  have hb {ψ : ℝ → ℝ} {a : ℝ} (hfix : ∀ y, ψ y = tiltedFieldOperator μ ν θ a u ψ y) (y : ℝ) :
+      |deriv ψ y| ≤ |a| * D :=
+    abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hfix y
+  have hint {ψ : ℝ → ℝ} {a : ℝ} (hfix : ∀ y, ψ y = tiltedFieldOperator μ ν θ a u ψ y) :
+      Integrable (fun ξ => deriv ψ (θ (z, ξ))) (ν.tilted fun ξ => γ (θ (z, ξ))) :=
+    Integrable.of_bound ((measurable_deriv ψ).comp hθz).aestronglyMeasurable (|a| * D)
+      (ae_of_all _ fun ξ => hb hfix _)
+  have t1 : |(∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) -
+      ∫ ξ, deriv γ' (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))| ≤ 2 * (|α - β| * D) := by
+    rw [← integral_sub (hint hγ) (hint hγ')]
+    exact norm_integral_le_of_forall_norm_le (ρ := ν.tilted fun ξ => γ (θ (z, ξ)))
+      (Y := fun ξ => deriv γ (θ (z, ξ)) - deriv γ' (θ (z, ξ))) (by positivity) fun ξ => hder _
+  have t2 := abs_integral_tilted_sub_integral_tilted_le (ν := ν) hγm hγ'm
+    (integrable_exp_of_ae_le hγ'm.aemeasurable (ae_of_all _ fun ξ => le_of_abs_le (hγ'1 _)))
+    ((measurable_deriv γ').comp hθz).aestronglyMeasurable (Y := fun ξ => deriv γ' (θ (z, ξ)))
+    (fun ξ => hdiff _) (fun ξ => hb hγ' _)
+  have hδ : |2 * (2 * (|α - β| * D))| ≤ 1 := by
+    rw [abs_of_nonneg (by positivity)]; linarith
+  have hexp := (le_abs_self _).trans (Real.abs_exp_sub_one_le hδ)
+  rw [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * (2 * (|α - β| * D)))] at hexp
+  rw [abs_of_nonneg hβ] at t2
+  refine (abs_sub_le _ _ _).trans ((add_le_add t1 t2).trans ?_)
+  nlinarith [mul_nonneg hβ hD]
+
+/-- The arithmetic of (5.68): if `α D, β D ≤ 1/20`, `0 ≤ r ≤ (α D)²` and
+`|r - r'| ≤ 3 |α - β| D (α D + β D)`, then `|α r - β r'| ≤ |α - β|`. -/
+theorem abs_mul_sub_mul_le_abs_sub {α β D r r' : ℝ} (hβ : 0 ≤ β) (hD : 0 ≤ D)
+    (hαD : α * D ≤ 1 / 20) (hβD : β * D ≤ 1 / 20) (hr0 : 0 ≤ r) (hr : r ≤ (α * D) ^ 2)
+    (hα0 : 0 ≤ α * D) (h : |r - r'| ≤ 3 * (|α - β| * D) * (α * D + β * D)) :
+    |α * r - β * r'| ≤ |α - β| := by
+  have hβ0 := mul_nonneg hβ hD
+  calc |α * r - β * r'| = |(α - β) * r + β * (r - r')| := by congr 1; ring
+    _ ≤ |α - β| * |r| + β * |r - r'| := by
+        refine (abs_add_le _ _).trans_eq ?_
+        rw [abs_mul, abs_mul, abs_of_nonneg hβ]
+    _ ≤ |α - β| * (1 / 20) ^ 2 + β * (3 * (|α - β| * D) * (1 / 20 + 1 / 20)) := by
+        gcongr
+        · rw [abs_of_nonneg hr0]
+          exact hr.trans (pow_le_pow_left₀ hα0 hαD 2)
+        · exact h.trans (by gcongr)
+    _ = |α - β| * ((1 / 20) ^ 2 + 3 / 10 * (β * D)) := by ring
+    _ ≤ |α - β| := mul_le_of_le_one_right (abs_nonneg _) (by linarith)
+
 /-- **Stability of `α r*` in `α` (from (5.47) and (5.68)), for general laws.**  Let `γ` be a
 fixed point of `U` at the parameter `α` for a two-body potential `u`, and let
 `β ≥ 0` with `4 e⁴ α D ≤ 1`, `4 e⁴ β D ≤ 1`.  Then there is a fixed point `γ'` at `β`
@@ -139,87 +205,24 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
     have := abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density (μ := μ) (ν := ν)
       (θ := θ) hθ hu.abs_le hu.measurable_fst hα (by linarith) hγm hγ'm hγ1 hγ'1 hγ hgfix y
     rwa [abs_sub_comm β α] at this
-  have hder := abs_integral_deriv_sub_le hu hθ hα hβ hαD' hβD' hγ'1 hγ hgfix hdiff
-  have hεD := abs_sub_mul_le_of_mul_le hα hβ hD hαD' hβD'
-  obtain ⟨ε, hε⟩ : ∃ ε, ε = |α - β| := ⟨_, rfl⟩
-  rw [← hε] at hdiff hder hεD ⊢
-  have hε0 : 0 ≤ ε := hε ▸ abs_nonneg _
-  have hθz : ∀ z, Measurable fun ξ => θ (z, ξ) := fun z => hθ.comp measurable_prodMk_left
-  have hdm : ∀ {ψ : ℝ → ℝ}, Measurable ψ → Measurable fun z =>
-      ∫ ξ, deriv ψ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) := fun {ψ} hψ =>
-    measurable_integral_tilted_dep (e := fun z ξ => ψ (θ (z, ξ)))
-      (Y := fun z ξ => deriv ψ (θ (z, ξ))) (hψ.comp hθ) ((measurable_deriv ψ).comp hθ)
-  have hbd : ∀ {ψ : ℝ → ℝ} {a : ℝ}, 0 ≤ a →
-      (∀ y, ψ y = tiltedFieldOperator μ ν θ a u ψ y) → ∀ z,
-      |∫ ξ, deriv ψ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))| ≤ a * D :=
-    fun {ψ a} ha hfix z =>
-    (Real.norm_eq_abs _).symm.trans_le (norm_integral_tilted_le_of_forall_norm_le
-      (mul_nonneg ha hD) fun ξ => (Real.norm_eq_abs _).trans_le
-        ((abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hfix _).trans_eq
-          (by rw [abs_of_nonneg ha])))
-  have hΛ : ∀ z, |(∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) -
-      ∫ ξ, deriv g (θ (z, ξ)) ∂(ν.tilted fun ξ => g (θ (z, ξ)))| ≤ 3 * (ε * D) := fun z => by
-    have hint : ∀ {ψ : ℝ → ℝ} {a : ℝ},
-        (∀ y, ψ y = tiltedFieldOperator μ ν θ a u ψ y) → 0 ≤ a →
-        Integrable (fun ξ => deriv ψ (θ (z, ξ))) (ν.tilted fun ξ => γ (θ (z, ξ))) :=
-      fun {ψ a} hfix ha => Integrable.of_bound
-        ((measurable_deriv ψ).comp (hθz z)).aestronglyMeasurable (a * D) (ae_of_all _ fun ξ => by
-          rw [Real.norm_eq_abs]
-          exact (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hfix
-            _).trans_eq (by rw [abs_of_nonneg ha]))
-    have t1 : |(∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) -
-        ∫ ξ, deriv g (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))| ≤ 2 * (ε * D) := by
-      rw [← integral_sub (hint hγ hα) (hint hgfix hβ)]
-      exact (Real.norm_eq_abs _).symm.trans_le (norm_integral_le_of_forall_norm_le
-        (ρ := ν.tilted fun ξ => γ (θ (z, ξ)))
-        (Y := fun ξ => deriv γ (θ (z, ξ)) - deriv g (θ (z, ξ))) (by positivity)
-        fun ξ => (Real.norm_eq_abs _).trans_le (hder _))
-    have t2 : |(∫ ξ, deriv g (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) -
-        ∫ ξ, deriv g (θ (z, ξ)) ∂(ν.tilted fun ξ => g (θ (z, ξ)))| ≤ 8 * (ε * D) * (β * D) := by
-      have h := abs_integral_tilted_sub_integral_tilted_le (ν := ν)
-        (hγm.comp (hθz z)) (hγ'm.comp (hθz z))
-        (integrable_exp_of_ae_le (hγ'm.comp (hθz z)).aemeasurable
-          (ae_of_all _ fun ξ => le_of_abs_le (hγ'1 _)))
-        ((measurable_deriv _).comp (hθz z)).aestronglyMeasurable
-        (δ := 2 * (ε * D)) (D := β * D) (Y := fun ξ => deriv g (θ (z, ξ)))
-        (fun ξ => hdiff _) (fun ξ => (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential
-          hu hθ hgfix _).trans_eq (by rw [abs_of_nonneg hβ]))
-      refine h.trans ?_
-      have hδ : |2 * (2 * (ε * D))| ≤ 1 := by
-        rw [abs_of_nonneg (by positivity)]; linarith
-      have hexp := (le_abs_self _).trans (Real.abs_exp_sub_one_le hδ)
-      rw [abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * (2 * (ε * D)))] at hexp
-      nlinarith [mul_nonneg hβ hD]
-    have := abs_add_le _ _ |>.trans (add_le_add t1 t2)
-    rw [sub_add_sub_cancel] at this
-    refine this.trans ?_
-    nlinarith [mul_nonneg hε0 hD, mul_nonneg (mul_nonneg hε0 hD) (sub_nonneg.2 hβD')]
-  have hsq := abs_integral_sq_sub_integral_sq_le (μ := μ) (hdm hγm).aestronglyMeasurable
-    (hdm hγ'm).aestronglyMeasurable (ae_of_all _ (hbd hα hγ))
-    (ae_of_all _ (hbd hβ hgfix)) (ae_of_all _ hΛ)
+  have hdm {ψ : ℝ → ℝ} (hψ : Measurable ψ) : AEStronglyMeasurable (fun z =>
+      ∫ ξ, deriv ψ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))) μ :=
+    (measurable_integral_tilted_dep (e := fun z ξ => ψ (θ (z, ξ)))
+      (Y := fun z ξ => deriv ψ (θ (z, ξ))) (hψ.comp hθ)
+        ((measurable_deriv ψ).comp hθ)).aestronglyMeasurable
+  have hbd {ψ : ℝ → ℝ} {a : ℝ} (ha : 0 ≤ a) (hfix : ∀ y, ψ y = tiltedFieldOperator μ ν θ a u ψ y)
+      (z : Z) : |∫ ξ, deriv ψ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))| ≤ a * D :=
+    abs_integral_tilted_le_of_forall_abs_le (mul_nonneg ha hD) fun ξ =>
+      (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hfix _).trans_eq
+        (by rw [abs_of_nonneg ha])
+  have hsq := abs_integral_sq_sub_integral_sq_le (hdm hγm) (hdm hγ'm) (ae_of_all _ (hbd hα hγ))
+    (ae_of_all _ (hbd hβ hgfix)) (ae_of_all _
+      (abs_integral_tilted_deriv_sub_le hu hθ hα hβ hαD' hβD' hγ'1 hγ hgfix hdiff))
   rw [probReal_univ, mul_one] at hsq
-  have hr := integral_sq_integral_tilted_le (μ := μ) (ν := ν) (θ := θ) (M := α * D)
-    (g := deriv γ) (fun t =>
-      (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ t).trans_eq
-        (by rw [abs_of_nonneg hα])) γ
-  generalize (∫ z, (∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) ^ 2 ∂μ) = r
-    at hsq hr ⊢
-  generalize (∫ z, (∫ ξ, deriv g (θ (z, ξ)) ∂(ν.tilted fun ξ => g (θ (z, ξ)))) ^ 2 ∂μ) = r'
-    at hsq ⊢
-  have e : α * r - β * r' = (α - β) * r + β * (r - r') := by ring
-  rw [e]
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_mul, abs_mul, abs_of_nonneg hβ, ← hε]
-  have h1 : ε * |r| ≤ ε * (1 / 400) := by
-    refine mul_le_mul_of_nonneg_left ?_ hε0
-    rw [abs_of_nonneg hr.1]
-    nlinarith [mul_nonneg hα hD]
-  have h2 : β * |r - r'| ≤ β * (3 * (ε * D) * (α * D + β * D)) :=
-    mul_le_mul_of_nonneg_left hsq hβ
-  have h3 : β * (3 * (ε * D) * (α * D + β * D)) ≤ β * (3 * (ε * D) * (1 / 10)) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (by linarith) (by positivity)) hβ
-  nlinarith [mul_nonneg hε0 hD, mul_nonneg (mul_nonneg hε0 hD) (sub_nonneg.2 hβD'),
-    mul_nonneg hβ hD]
+  have hr := integral_sq_integral_tilted_le (μ := μ) (ν := ν) (θ := θ) (M := |α| * D)
+    (g := deriv γ) (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ) γ
+  rw [abs_of_nonneg hα] at hr
+  exact abs_mul_sub_mul_le_abs_sub hβ hD hαD' hβD' hr.1 hr.2 (mul_nonneg hα hD) hsq
 
 end FixedPointNear
 
@@ -247,6 +250,62 @@ theorem exists_fixedPoint_near :
     hα hβ hcα hcβ hγ
   exact ⟨γ', hf, by rw [one_mul]; exact h⟩
 
+/-- **The fixed point of the system with three constraints removed.** Let `γ` solve (5.46) at a
+density `α` within `3/(N+1)` of `M'/(N+1)` (for instance `α = M/(N+1)`, `M = M' + 3`), with
+`c₀ (M/(N+1)) D ≤ 1` and `D ≥ 1`. Then `0 ≤ α r* ≤ 1`, and there is a solution `γ'` at the density
+`M'/(N+1)` left after the removal of three constraints with
+`|α r*(γ) - (M'/(N+1)) r*(γ')| ≤ Cρ · 3/(N+1)`. This is the first step of the proof of (5.83), for
+the smart path as for the interpolating system (5.87). -/
+theorem exists_fixedPoint_near_three_removed :
+    ∃ c₀ : ℝ, 4 ≤ c₀ ∧ ∀ {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}, PairPotential u w w₁ D →
+      ∃ Cρ : ℝ, 0 ≤ Cρ ∧ ∀ {N M' : ℕ} {α q : ℝ}, 0 ≤ α →
+      |α - (M' : ℝ) / ((N : ℝ) + 1)| ≤ 3 / ((N : ℝ) + 1) →
+      c₀ * (((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ},
+      (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+        (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
+      α * rStar[q, γ] ∈ Set.Icc (0 : ℝ) 1 ∧ ∃ γ' : ℝ → ℝ,
+        (∀ y, γ' y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+          (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) ((M' : ℝ) / ((N : ℝ) + 1)) u γ' y) ∧
+        |α * rStar[q, γ] - (M' : ℝ) / ((N : ℝ) + 1) * rStar[q, γ']| ≤
+          Cρ * (3 / ((N : ℝ) + 1)) := by
+  obtain ⟨c, hc0, H⟩ := exists_fixedPoint_near
+  refine ⟨max c 4, le_max_right _ _, fun {u w w₁ D} hu => ?_⟩
+  obtain ⟨Cρ, hCρ, H'⟩ := H hu
+  refine ⟨Cρ, hCρ, fun {N M' α q} hα hαM hc hD1 γ hγ => ?_⟩
+  have hD : 0 ≤ D := hu.D_nonneg
+  have ha : ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) = (M' : ℝ) / ((N : ℝ) + 1) + 3 / ((N : ℝ) + 1) := by
+    push_cast; ring
+  have h3 : 0 ≤ 3 / ((N : ℝ) + 1) := by positivity
+  rw [ha] at hc
+  have hle {b : ℝ} (hb0 : 0 ≤ b) (hb : b ≤ (M' : ℝ) / ((N : ℝ) + 1) + 3 / ((N : ℝ) + 1)) {c' : ℝ}
+      (hc' : c' ≤ max c 4) : c' * (b * D) ≤ 1 :=
+    (mul_le_mul_of_nonneg_right hc' (mul_nonneg hb0 hD)).trans ((mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_right hb hD) (hc0.le.trans (le_max_left _ _))).trans hc)
+  have hαa : α ≤ (M' : ℝ) / ((N : ℝ) + 1) + 3 / ((N : ℝ) + 1) := by
+    linarith [(abs_le.1 hαM).2]
+  have hαD : α * D ≤ 1 := by linarith [hle hα hαa (le_max_right c 4), mul_nonneg hα hD]
+  obtain ⟨γ', hγ', hdiff⟩ := H' (β := (M' : ℝ) / ((N : ℝ) + 1)) hα (by positivity)
+    (hle hα hαa (le_max_left _ _)) (hle (by positivity) (le_add_of_nonneg_right h3)
+      (le_max_left _ _)) hγ
+  refine ⟨⟨mul_nonneg hα (rStar_nonneg _ _), ?_⟩, γ', hγ',
+    hdiff.trans (mul_le_mul_of_nonneg_left hαM hCρ)⟩
+  exact (mul_le_of_le_one_left (rStar_nonneg _ _) ((le_mul_of_one_le_right hα hD1).trans hαD)).trans
+    ((rStar_le hu hα hγ).trans (pow_le_one₀ (mul_nonneg hα hD) hαD))
+
+/-- **The last step of the proof of (5.83).** If `x ≤ C₀/m + (K/√m) √x + L a² D x` with
+`(4 L + 4) a D ≤ 1` and `D ≥ 1`, then `x ≤ 4 (C₀ + K²)/m`: the coefficient `L a² D` is at most
+`1/2`, and the quadratic inequality in `√x` is solved by `quad_le_of_sqrt_error`. -/
+theorem le_div_of_overlap_inequality {x C₀ K L a D m : ℝ} (hx : 0 ≤ x) (hm : 0 < m) (hL : 0 ≤ L)
+    (ha : 0 ≤ a) (hD : 1 ≤ D) (hc : (4 * L + 4) * (a * D) ≤ 1)
+    (h : x ≤ C₀ / m + K / √m * √x + L * a ^ 2 * D * x) : x ≤ 4 * (C₀ + K ^ 2) / m := by
+  have haD : 0 ≤ a * D := mul_nonneg ha (zero_le_one.trans hD)
+  have hLD : 0 ≤ L * (a * D) := mul_nonneg hL haD
+  have ha1 : a ≤ 1 := (le_mul_of_one_le_right ha hD).trans (by linarith)
+  refine quad_le_of_sqrt_error hx hm ?_ h
+  calc L * a ^ 2 * D = a * (L * (a * D)) := by ring
+    _ ≤ L * (a * D) := mul_le_of_le_one_left hLD ha1
+    _ ≤ 1 / 2 := by linarith
+
 /-- **The real arithmetic of (5.84)–(5.85).**  With `x = ν((R₁₂ - q)²)`, `S = ν(g²)^{1/2}`,
 `g₁ = ν(g)`, `m = N + 1`, `a = M/m`:  from `x ≤ 2/m + g₁` (5.84), the bound
 `g₁ ≤ (L a² D √x + Kc/√m + L ρ) S` with `ρ = Cρ/m` (Corollary 5.5.3 integrated along the smart
@@ -271,7 +330,6 @@ theorem overlap_sq_le_linear_sqrt_of_cavity_bounds {x S g₁ m a D L Kc Cρ : �
   have hι0 : 0 < ι := by rw [hι]; positivity
   have hι1 : ι ≤ 1 := by rw [hι]; exact (div_le_one (by linarith)).2 hr1
   have hm' : 1 / m = ι ^ 2 := by rw [hrm, hι]; ring
-  have hKr : Kc / √m = Kc * ι := by rw [← hr, hι]; ring
   have hb0 : 0 ≤ a ^ 2 * D := by positivity
   have hb2 : a ^ 2 * D ≤ 2 := by
     nlinarith
@@ -279,12 +337,10 @@ theorem overlap_sq_le_linear_sqrt_of_cavity_bounds {x S g₁ m a D L Kc Cρ : �
   rw [← hb] at hb0 hb2
   have e1 : L * a ^ 2 * D = L * b := by rw [hb]; ring
   have e2 : 2 * L * a ^ 2 * D = 2 * L * b := by rw [hb]; ring
-  have e3 : 2 / m = 2 * ι ^ 2 := by rw [div_eq_mul_one_div, hm']
-  have e4 : Cρ / m = Cρ * ι ^ 2 := by rw [div_eq_mul_one_div, hm']
   have e5 : ∀ c : ℝ, c / m = c * ι ^ 2 := fun c => by rw [div_eq_mul_one_div, hm']
   have e6 : ∀ c : ℝ, c / √m = c * ι := fun c => by rw [← hr, hι]; ring
-  rw [e1, hKr, e4, ← hs] at h₉
-  rw [e3] at h₇
+  rw [e1, e6, e5, ← hs] at h₉
+  rw [e5] at h₇
   rw [← hs, hm'] at h₁₀
   rw [e2, e5, e6, ← hs, hxs]
   rw [hxs] at h₇

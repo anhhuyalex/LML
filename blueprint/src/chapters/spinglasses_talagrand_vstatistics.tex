@@ -1466,6 +1466,8 @@ Multiplying the upper bound for $r^*$ by $\alpha$ proves the bound for $r$.
 
 \begin{lemma}[(5.37) integrated over the angle]\label{lem:sg-tal:vstat-cavity-triple-integrated}
 \lean{SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_abs_le_sqrt,
+      SpinGlasses.exp_two_mul_mul_le_exp_twelve_mul,
+      SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergy_le_exp_twelve_mul,
       SpinGlasses.abs_sub_cavity_pairTripleWeight_le_card,
       SpinGlasses.nat_mul_two_mul_add_one_le_four_pow,
       SpinGlasses.pairTripleConst_le_pow,
@@ -1492,6 +1494,7 @@ $\nu_{t,s}(|g|)\le\nu_{t,s}(g^2)^{1/2}$ and $\int_0^{\pi/2}|\sin s\cos s|\,ds=\t
       SpinGlasses.six_mul_sq_mul_exp_le_pow,
       SpinGlasses.add_div_two_le_exp_pow_mul_add_div,
       SpinGlasses.integral_integral_pi_smartPathFieldEnergy_abs_le_sqrt,
+      SpinGlasses.abs_deriv_cavity_spin_le,
       SpinGlasses.exists_abs_sub_cavity_spin_le}
 \leanok
 \uses{lem:sg-tal:vstat-cavity-derivative-bound,lem:sg-tal:vstat-cavity-comparison,lem:sg-tal:vstat-overlap-base}
@@ -1619,23 +1622,30 @@ and $\nu_0(g)=\bigl(\mathbb E\tanh^2Y-q\bigr)\nu_0(R^-_{1,2}-q)=0$ with $Y\sim\m
 \end{proof}
 
 \begin{lemma}[Stability of $\alpha r^*$ in $\alpha$]\label{lem:sg-tal:vstat-fixed-point-near}
-\lean{SpinGlasses.exists_abs_sub_mul_integral_sq_le,
-      SpinGlasses.exists_fixedPoint_near}
+\lean{SpinGlasses.abs_integral_tilted_deriv_sub_le,
+      SpinGlasses.abs_mul_sub_mul_le_abs_sub,
+      SpinGlasses.exists_abs_sub_mul_integral_sq_le,
+      SpinGlasses.exists_fixedPoint_near,
+      SpinGlasses.exists_fixedPoint_near_three_removed}
 \leanok
 \uses{lem:sg-tal:vstat-field-fixed-point,lem:sg-tal:vstat-field-density,lem:sg-tal:vstat-field-derivative}
 \talsource{(5.47), (5.68), (5.83)}
 There is $c_1>0$ such that, for a two-body potential bounded by $D$ and $\alpha,\beta\ge0$ with $c_1\alpha D\le1$, $c_1\beta D\le1$, and every fixed point $\gamma$ of (5.46) at $\alpha$ (for an arbitrary overlap $q$),
 there is a fixed point $\gamma'$ at $\beta$ with $|\alpha r^*(\gamma)-\beta r^*(\gamma')|\le|\alpha-\beta|$. The constant $1$ does not depend on the potential since $\alpha r^*$ is invariant under $(\alpha,D)\mapsto(\alpha/s,sD)$.
+In particular (three constraints removed) there are $c_0\ge4$ and, for every two-body potential, $C_\rho\ge0$ such that for $a=(M'+3)/(N+1)$, $c_0aD\le1$, $D\ge1$ (5.5), $\alpha\ge0$ with $|\alpha-M'/(N+1)|\le3/(N+1)$ and a fixed point $\gamma$ at $\alpha$:
+$0\le\alpha r^*(\gamma)\le1$, and there is a fixed point $\gamma'$ at $M'/(N+1)$ with $|\alpha r^*(\gamma)-\frac{M'}{N+1}r^*(\gamma')|\le3C_\rho/(N+1)$.
 \end{lemma}
 \begin{proof}
 \leanok
 Fixed points at the two parameters exist and satisfy $|\gamma-\gamma'|\le2|\alpha-\beta|D$ by (5.47) (Lemma~\ref{lem:sg-tal:vstat-field-density}). By (5.68) the derivative $\gamma'$ is an average of a $D$-Lipschitz function of the tilting function,
 so the difference of the derivatives is $O(|\alpha-\beta|D)$ and $|r^*(\gamma)-r^*(\gamma')|=O(\alpha D\cdot|\alpha-\beta|D)$; then
 $|\alpha r^*-\beta r^*{}'|\le|\alpha-\beta|r^*+\beta|r^*-r^*{}'|$. Collecting the explicit constants (see the Lean proof) gives the bound $|\alpha-\beta|$ for $c_1=4e^4$.
+For the last statement take $\beta=M'/(N+1)$; both densities are at most $a$, and $\alpha\le\alpha D\le1$ with $r^*\le(\alpha D)^2\le1$ gives $\alpha r^*\le1$.
 \end{proof}
 
 \begin{lemma}[The inequality behind (5.83), (5.84)--(5.85)]\label{lem:sg-tal:vstat-overlap-inequality}
 \lean{SpinGlasses.overlap_sq_le_linear_sqrt_of_cavity_bounds,
+      SpinGlasses.le_div_of_overlap_inequality,
       SpinGlasses.exists_overlap_inequality_of_inputs,
       SpinGlasses.exists_overlap_inequality,
       quad_le_of_sqrt_error}
@@ -1647,13 +1657,13 @@ and $|v-\alpha r^*|\le C_\rho/(N+1)$, then $x=\nu((R_{1,2}-q)^2)$ at the end of 
 \[
 x\le\frac{C_0}{N+1}+\frac{K_c}{\sqrt{N+1}}\sqrt x+L\Bigl(\frac{M}{N+1}\Bigr)^2D\,x.
 \]
-Moreover, the elementary quadratic step: if $x\ge0$, $m>0$, $a\le\frac12$ and $x\le c_0/m+K/\sqrt m\,\sqrt x+a\,x$ then $x\le4(c_0+K^2)/m$.
+Moreover, the elementary quadratic step: if $x\ge0$, $m>0$, $a\le\frac12$ and $x\le c_0/m+K/\sqrt m\,\sqrt x+a\,x$ then $x\le4(c_0+K^2)/m$. The hypothesis holds for the coefficient $La^2D$ of the inequality above when $a\ge0$, $D\ge1$ and $(4L+4)aD\le1$.
 \end{lemma}
 \begin{proof}
 \leanok
 Let $g=(\varepsilon_1\varepsilon_2-q)(R^-_{1,2}-q)$, $m=N+1$. By (5.84) (Lemma~\ref{lem:sg-tal:vstat-site-symmetry}) $x\le2/m+\nu(g)$. By Lemma~\ref{lem:sg-tal:vstat-overlap-endpoints} (ii) $\nu_0(g)=0$, so $\nu(g)=\nu_1(g)-\nu_0(g)$ is bounded, by (i)
 and Corollary~\ref{cor:sg-tal:vstat-derivative-bound} (applied to $g$ and $\rho=C_\rho/m$, valid for every $t\in(0,1)$), by $(La^2D\sqrt x+K'/\sqrt m+L\rho)\,\nu(g^2)^{1/2}$, and $\nu(g^2)^{1/2}\le2(\sqrt x+1/m)$ by (iii). Expanding and using $1/m\le1/\sqrt m$, $a^2D\le2$
-gives the inequality with $L$ replaced by $2L$ (\texttt{overlap\_inequality\_arith}); the constants are $c_0=\max(c_0',1)$, $C_0=2+2K'+2L'C_\rho$, $K_c=4L'+2K'+2L'C_\rho$. For the quadratic step, $K/\sqrt m\,\sqrt x\le x/4+K^2/m$ by $(\sqrt x/2-K/\sqrt m)^2\ge0$, so $x/4\le(c_0+K^2)/m$ when $a\le\frac12$.
+gives the inequality with $L$ replaced by $2L$ (\texttt{overlap\_inequality\_arith}); the constants are $c_0=\max(c_0',1)$, $C_0=2+2K'+2L'C_\rho$, $K_c=4L'+2K'+2L'C_\rho$. For the quadratic step, $K/\sqrt m\,\sqrt x\le x/4+K^2/m$ by $(\sqrt x/2-K/\sqrt m)^2\ge0$, so $x/4\le(c_0+K^2)/m$ when $a\le\frac12$. If $(4L+4)aD\le1$ and $D\ge1$, then $a\le aD\le1$, so $La^2D\le LaD\le\frac14$.
 \end{proof}
 
 \begin{theorem}[Theorem~5.5.4, (5.83), three or more constraints]\label{thm:sg-tal:vstat-overlap-variance-three}
@@ -1671,7 +1681,7 @@ The original Gibbs measure with an $M\times(N+1)$ Gaussian matrix has the same o
 \begin{proof}
 \leanok
 Write $M=M'+3$ and $K=\{k_0,k_1,k_2\}^c$, $|K|=M'$, $\alpha_K=M'/(N+1)$. By Lemma~\ref{lem:sg-tal:vstat-fixed-point-near} there is a fixed point $\gamma'$ at $\alpha_K$ with $|r-\alpha_Kr^*(\gamma')|\le C_\rho|\alpha-\alpha_K|\le3C_\rho/(N+1)$, so Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} is applied with $3C_\rho$.
-All smallness conditions hold since $c_0\ge\max(c_1,4,4L+4)$. Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} gives $x\le C_0/m+K_c/\sqrt m\sqrt x+La^2Dx$ with $La^2D\le\frac12$ because $(4L+4)aD\le1$ and $a\le2$ ($a\le aD$ since $D\ge1$), and the quadratic step gives $x\le4(C_0+K_c^2)/m$.
+All smallness conditions hold since $c_0\ge\max(c_1,4,4L+4)$. Lemma~\ref{lem:sg-tal:vstat-overlap-inequality} gives $x\le C_0/m+K_c/\sqrt m\sqrt x+La^2Dx$ with $La^2D\le\frac12$ because $(4L+4)aD\le1$ and $a\le1$ ($a\le aD$ since $D\ge1$), and the quadratic step gives $x\le4(C_0+K_c^2)/m$.
 \end{proof}
 
 
@@ -1900,7 +1910,8 @@ $\nu^{(0)}(G^2)$ with $S_b=L_1(\alpha D)^2Q+K_1/(N+1)$, $Q=\nu((R_{1,2}-q)^2)$, 
       SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergyBg_abs_le_sqrt,
       SpinGlasses.integral_integral_pi_tilted_cavityFieldEnergyBg_pairFieldEnergy_le_exp_mul,
       SpinGlasses.mul_natCast_mul_two_mul_add_one_mul_exp_le_pow,
-      SpinGlasses.abs_sub_le_pi_mul_of_cavityBg_bounds,
+      SpinGlasses.sqrt_integral_cavityFieldEnergyBg_le_exp_six_mul,
+      SpinGlasses.abs_deriv_cavityBg_replicaFieldObservable_le,
       SpinGlasses.abs_sub_cavityBg_replicaFieldObservable_le,
       SpinGlasses.exists_abs_sub_cavityBg_spin_le,
       SpinGlasses.exists_abs_sub_cavityBg_pairTripleWeight_le}
@@ -1926,13 +1937,16 @@ The fields and the energy are $2\pi$-periodic in the angle (\texttt{cavityFieldV
 The derivative in the angle $\psi$ of a field observable $\Phi$ is bounded by (5.37) for observables of the fields (Lemma~\ref{lem:sg-tal:vstat-cavity-derivative-field-bound}, with $p_1=p_2=2$) by $2n(2n+1)\cdot12A|\sin\psi\cos\psi|\bigl(\nu_\psi(g^2)^{1/2}\nu_\psi((R_{1,2}-q)^2)^{1/2}+\tfrac1{N+1}\nu_\psi(|g|)\bigr)$
 (\texttt{abs\_sub\_cavityBg\_replicaFieldObservable\_le}). The moments $\nu_\psi(\cdot)$ are compared with those of $\nu$ by Lemma~5.3.3 for the extended cavity, with the factors $e^{12n}$ and $e^{24}$ (\texttt{integral\_integral\_pi\_tilted\_cavityFieldEnergyBg\_pairFieldEnergy\_le\_exp\_mul} and the marginalization
 \texttt{integral\_integral\_pi\_tilted\_cavityFieldEnergyBg\_self\_marginal\_spin}), and $\nu_\psi(|g|)\le\nu_\psi(g^2)^{1/2}$ (\texttt{integral\_integral\_pi\_tilted\_cavityFieldEnergyBg\_abs\_le\_sqrt}). The angle integration (the mean value theorem for a $2\pi$-periodic function with derivative bounded by $B|\sin\psi\cos\psi|$,
-Lemma~\ref{lem:sg-tal:vstat-formathlib-angle}) costs a factor $\pi$ for every starting angle (\texttt{abs\_sub\_le\_pi\_mul\_of\_cavityBg\_bounds}). For (a) the observable is $g$ itself, with $A=1$; for (b) it is $B_\psi\,\lambda g$ with $A=16D^2$. The factors $n(2n+1)$ and $e^{6n}$ are absorbed into $L^n$ by
+Lemma~\ref{lem:sg-tal:vstat-formathlib-angle}) costs a factor $\pi$ for every starting angle. The derivative bound with the moments already compared is \texttt{abs\_deriv\_cavityBg\_replicaFieldObservable\_le}; Lemma~\ref{lem:sg-tal:vstat-cavity-triple-integrated} is its case $\varphi=0$, $\rho=\mathrm{count}$, integrated over $[0,\pi/2]$. For (a) the observable is $g$ itself, with $A=1$; for (b) it is $B_\psi\,\lambda g$ with $A=16D^2$. The factors $n(2n+1)$ and $e^{6n}$ are absorbed into $L^n$ by
 \texttt{mul\_natCast\_mul\_two\_mul\_add\_one\_mul\_exp\_le\_pow}.
 \end{proof}
 
 \begin{theorem}[Proposition~5.5.2 for the extended cavity, (5.77)]\label{thm:sg-tal:vstat-prop-552-bg}
 \lean{SpinGlasses.integral_integral_pi_tilted_bgEff_deleted_le_exp_mul,
       SpinGlasses.sqrt_integral_bgEff_deleted_le,
+      SpinGlasses.sqrt_integral_bgEff_deleted_le_exp_six_mul,
+      SpinGlasses.exists_abs_cavityBg_sub_deleted_le,
+      SpinGlasses.exists_abs_sub_pairTripleWeightBg_le,
       SpinGlasses.exists_abs_sub_pairTripleKernelBg_le}
 \leanok
 \uses{thm:sg-tal:vstat-prop-551-bg,lem:sg-tal:vstat-cavity-integrated-bg,lem:sg-tal:vstat-interp-zero-bg,thm:sg-tal:vstat-prop-552}
@@ -2152,6 +2166,9 @@ the ordered pair sum. The comparison with the deleted Gibbs law is a separate st
 
 \begin{lemma}[Second moment of the auxiliary field]\label{lem:sg-tal:vstat-aux-field-moment}
 \lean{MeasureTheory.integral_integral_tilted_sq_le_of_centered_prod,
+      SpinGlasses.integral_integral_tilted_pairFieldEnergy_succ_eq,
+      SpinGlasses.sq_empiricalField_succ_le_cavity_prod,
+      SpinGlasses.integral_integral_sq_empiricalField_succ_le,
       SpinGlasses.integral_integral_sq_empiricalField_le,
       SpinGlasses.integral_integral_sq_empiricalField_sub_fieldFixedPoint_le}
 \leanok
@@ -2343,6 +2360,11 @@ Differentiate $\mathbb E\log\mathbb E_\xi e^{V(\sqrt q z+\sqrt{1-q}\xi)}$ under 
       SpinGlasses.abs_integral_decoupledPairProduct_sub_le,
       SpinGlasses.abs_integral_decoupledPairProduct_sub_le_of_lt_three, Finset.abs_sum_sum_erase_sum_erase_le,
       SpinGlasses.abs_integral_pairTriple_sub_le_of_ne,
+      MeasureTheory.integral_integral_tilted_le_card_mul_add,
+      SpinGlasses.abs_fieldFixedPoint_sub_le_six_mul,
+      SpinGlasses.sq_pairDelta_le,
+      SpinGlasses.integral_integral_pairDelta_sq_le,
+      SpinGlasses.abs_integral_three_sites_sub_decoupled_le,
       SpinGlasses.abs_integral_pairTriple_sub_le,
       SpinGlasses.abs_integral_pairTriple_le,
       SpinGlasses.abs_cube_mul_sum_sum_erase_sum_erase_sub_le,
@@ -3159,6 +3181,7 @@ where the pair averages are taken in the Gibbs law $\nu^{\mathrm{ext}}$ for the 
 \lean{SpinGlasses.measurable_smartPathFieldEnergy_interpEff_prod,
       SpinGlasses.isProbabilityMeasure_tilted_smartPathFieldEnergy_interpEff,
       SpinGlasses.abs_cavityBg_tripleTerm_le, SpinGlasses.abs_interpEff_lastSpin_le,
+      SpinGlasses.integral_integral_pi_tilted_interpEff_comp_injective,
       SpinGlasses.exists_abs_interpPairTerm_le}
 \leanok
 \uses{thm:sg-tal:vstat-prop-552-bg, thm:sg-tal:vstat-interp-kernel-extended,
@@ -3222,7 +3245,8 @@ where the integrand is the expression for $\frac d{dt}$ of the $z$-fiber of $\nu
       SpinGlasses.integral_interpEff_prod_eq_integral_integral,
       SpinGlasses.integral_interpEff_prod_le,
       SpinGlasses.measurable_integral_integral_pi_interpEffective_fiber,
-      SpinGlasses.interpAvg_eq_integral_fiber, SpinGlasses.exists_abs_deriv_interpAvg_le}
+      SpinGlasses.interpAvg_eq_integral_fiber, SpinGlasses.abs_integral_le_sqrt_interpAvg_of_forall_extSpin,
+      SpinGlasses.exists_abs_deriv_interpAvg_le}
 \leanok
 \uses{thm:sg-tal:vstat-interp-z-average, thm:sg-tal:vstat-interp-time-derivative,
       thm:sg-tal:vstat-interp-gronwall, thm:sg-tal:vstat-interp-overlap-inputs,
@@ -3532,6 +3556,9 @@ Put $\Psi(\beta)=G_\beta(\gamma_\beta)$. By (5.47) (Lemma~\ref{lem:sg-tal:vstat-
 
 \begin{lemma}[Second-order comparison of the functional for two maps (Lemma~Q)]\label{lem:sg-tal:vstat-ex557-map-comparison}
 \lean{SpinGlasses.fieldFreeEnergyFunctional_sub_sub_eq,
+      SpinGlasses.abs_fieldFreeEnergyFunctional_sub_le_of_abs_sub_le,
+      SpinGlasses.abs_tiltedFieldOperator_sub_le_integral_dist,
+      SpinGlasses.dist_tiltedFieldOperator_sub_le_integral_dist,
       SpinGlasses.abs_fieldFreeEnergyFunctional_sub_sub_le}
 \leanok
 \uses{lem:sg-tal:vstat-ex557-stationarity,lem:sg-tal:vstat-ex557-coupling,
@@ -3660,6 +3687,8 @@ The transposition of $k_0$ and $k$ gives $\mathbb E\langle F_{k}\rangle=\mathbb 
       SpinGlasses.measurable_integral_pi_tilted_empiricalField,
       SpinGlasses.measurable_meanField_and_abs_le,
       SpinGlasses.integral_integral_sq_sub_meanField_le,
+      SpinGlasses.meanField_succ_eq_mul_integral_last,
+      SpinGlasses.integral_integral_last_eq_integral_tilted_prod,
       SpinGlasses.abs_meanField_succ_sub_tiltedFieldOperator_le,
       SpinGlasses.abs_meanField_sub_fieldFixedPoint_le}
 \leanok
@@ -3761,7 +3790,13 @@ Choose $\varphi$ with $\cos\varphi=\sqrt s$ and $\sin\varphi=\sqrt{1-s}$, and ap
 \begin{theorem}[(5.105) at rate $K/N$]\label{thm:sg-tal:vstat-5-105-sharp}
 \lean{SpinGlasses.exists_abs_integral_interp_overlap_mul_pairProduct_sub_le,
       SpinGlasses.integral_interp_overlap_mul_pairProduct_eq,
-      SpinGlasses.abs_overlap_pairProduct_le_div_of_bounds}
+      SpinGlasses.abs_overlap_pairProduct_le_div_of_bounds,
+      SpinGlasses.abs_one_div_cube_mul_sub_cube_le,
+      SpinGlasses.integral_interp_overlap_mul_pairProduct_eq_sum,
+      SpinGlasses.integral_interp_overlap_mul_pairProduct_sub_eq,
+      SpinGlasses.abs_integral_interp_overlap_mul_pairProduct_sub_le_of_le_two,
+      SpinGlasses.exists_abs_interp_overlap_mul_triple_sub_le,
+      SpinGlasses.abs_sum_sum_erase_interp_overlap_mul_le}
 \leanok
 \uses{thm:sg-tal:vstat-interp-triple-kernel,lem:sg-tal:vstat-interp-constraint-symmetry,thm:sg-tal:vstat-interp-overlap-unconditional,lem:sg-tal:vstat-fixed-point-near,thm:sg-tal:vstat-rs-theorem}
 \talsource{Exercise~5.5.9; proof of Theorem~5.5.8, (5.105)}

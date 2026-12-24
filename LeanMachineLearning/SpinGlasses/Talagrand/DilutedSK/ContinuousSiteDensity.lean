@@ -183,9 +183,7 @@ theorem gibbsSiteDensity_eq_marginalDensity_cavityDensity (hθm : ∀ t, Measura
         (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A)))) ℓ := by
   have hG : IsProbabilityMeasure ((Measure.pi fun _ : {j // j ∉ A} => η).tilted
       (dilutedEnergy p θ (r ∘ restrictClause A) (t ∘ restrictClause A))) :=
-    isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm _ _).aemeasurable
-      (C := ∑ I, ∑ k ∈ range ((r ∘ restrictClause A) I), Sθ ((t ∘ restrictClause A) I k))
-      (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le p θ _ _ hθ univ σ))
+    isProbabilityMeasure_tilted_dilutedEnergy_restrictClause hθm hθ A η fun I => (r I, t I)
   refine marginalDensity_eq_of_forall_integral_eq
     (integrable_gibbsDensity η r t hθm (fun t x => le_of_abs_le (hθ t x)))
     (integrable_cavityDensity hθm hθ A η r t _) fun s hs => ?_

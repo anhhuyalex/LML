@@ -27,7 +27,7 @@ Lemma 6.7.11.
 
 ## Main declarations
 
-* `abs_prod_div_add_abs_sub_prod_div_le`
+* `one_sub_abs_div_add_abs_mem_Icc`, `abs_prod_div_add_abs_sub_prod_div_le`
 * `MeasureTheory.abs_integral_prod_div_add_abs_sub_integral_prod_div_le`: the integrated form.
 * `MeasureTheory.integral_pos_and_abs_integral_le`: the hypotheses survive integration.
 * `tendsto_prod_div_sub_of_regularization`: removing the regularization in a limit.
@@ -46,6 +46,14 @@ theorem abs_prod_div_le_one {K S : Type*} [Field K] [LinearOrder K] [IsStrictOrd
   rw [Finset.abs_prod]
   exact Finset.prod_le_one₀ (fun s _ => abs_nonneg _) fun s _ => by
     rw [abs_div, abs_of_pos hx]; exact (div_le_one hx).2 (hy s)
+
+/-- The defect `1 - |x| / (δ + |x|)` of a regularized ratio lies in `[0, 1]`. -/
+theorem one_sub_abs_div_add_abs_mem_Icc {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {δ : K} (hδ : 0 < δ) (x : K) :
+    1 - |x| / (δ + |x|) ∈ Set.Icc (0 : K) 1 := by
+  have hd : 0 < δ + |x| := add_pos_of_pos_of_nonneg hδ (abs_nonneg x)
+  exact ⟨sub_nonneg.2 ((div_le_one hd).2 (le_add_of_nonneg_left hδ.le)),
+    sub_le_self _ (div_nonneg (abs_nonneg x) hd.le)⟩
 
 /-- **Product of regularized ratios.** If `0 ≤ x`, `0 < δ` and `|y_s| ≤ x` for all `s`, then
 `|∏_s y_s / (δ + |x|) - ∏_s y_s / x| ≤ n (1 - |x| / (δ + |x|))`, `n` the number of factors,
@@ -106,10 +114,7 @@ theorem abs_integral_prod_div_add_abs_sub_integral_prod_div_le {Ω J : Type*} [M
     |∫ ω, ∏ j, y (some j) ω / (δ + |y none ω|) ∂P - ∫ ω, ∏ j, y (some j) ω / y none ω ∂P| ≤
       Fintype.card J * ∫ ω, 1 - |y none ω| / (δ + |y none ω|) ∂P := by
   have hd : ∀ ω, 0 < δ + |y none ω| := fun ω => by positivity
-  have hR : ∀ ω, 0 ≤ 1 - |y none ω| / (δ + |y none ω|) ∧
-      1 - |y none ω| / (δ + |y none ω|) ≤ 1 := fun ω =>
-    ⟨sub_nonneg.2 ((div_le_one (hd ω)).2 (by linarith)),
-      by linarith [div_nonneg (abs_nonneg (y none ω)) (hd ω).le]⟩
+  have hR := fun ω => one_sub_abs_div_add_abs_mem_Icc hδ (y none ω)
   have habs : Measurable fun ω => |y none ω| := continuous_abs.measurable.comp (hy none)
   have h1 : ∀ ω, |∏ j, y (some j) ω / y none ω| ≤ 1 := fun ω =>
     abs_prod_div_le_one (hpos ω) (hle · ω)

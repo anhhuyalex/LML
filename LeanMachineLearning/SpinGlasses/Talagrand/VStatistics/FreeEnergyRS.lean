@@ -72,6 +72,19 @@ theorem abs_interpPairProduct_le {w : ℝ → ℝ → ℝ} {D : ℝ} (hw : ∀ x
         (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (sq_nonneg D))) hc
     _ = _ := by push_cast; ring
 
+/-- The overlap `R₁₂ - q` of two replicas is jointly measurable in the disorder and the replicas. -/
+theorem measurable_interp_overlap_sub (N M : ℕ) (q : ℝ) :
+    Measurable fun p : InterpDisorder N M × (Fin 2 → InterpState N M) =>
+      (∑ i, (((p.2 0).1 i : ℤ) : ℝ) * (((p.2 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q := by
+  fun_prop
+
+/-- The overlap `R₁₂` of two replicas of `N + 1` spins satisfies `|R₁₂ - q| ≤ 1 + |q|`. -/
+theorem abs_interp_overlap_sub_le {N M : ℕ} (q : ℝ) (τ : Fin 2 → InterpState N M) :
+    |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q| ≤ 1 + |q| :=
+  (abs_sub _ _).trans (add_le_add
+    (by simpa [dotProduct, div_eq_inv_mul] using
+      abs_inv_mul_units_dotProduct_le_one (by simp) (τ 0).1 (τ 1).1) le_rfl)
+
 /-- **Cauchy-Schwarz step of (5.105).**  If `|f| ≤ C` and the overlap variance satisfies
 `ν_s((R₁₂ - q)²) ≤ m`, then `|ν_s((R₁₂ - q) f)| ≤ C √m`.  This is the book's "Cauchy-Schwarz": the
 second factor is only bounded, so only the second moment of `R₁₂ - q` enters, and the error has
@@ -84,21 +97,13 @@ theorem abs_integral_interp_overlap_mul_le {N M : ℕ} {V : (Fin M → ℝ) → 
       ω, τ; V, q, r, s] ≤ m) :
     |𝔼ᵢ⟨((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) * f ω τ⟩[N, M,
       ω, τ; V, q, r, s]| ≤ C * √m := by
-  have hRb (τ : Fin 2 → InterpState N M) :
-      |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 := by
-    simpa [dotProduct, div_eq_inv_mul] using abs_card_inv_mul_dotProduct_le_one
-      (fun i => (((τ 0).1 i : ℤ) : ℝ)) (fun i => (((τ 1).1 i : ℤ) : ℝ))
-      (fun i => Int.abs_units_cast_le_one _) (fun i => Int.abs_units_cast_le_one _)
-  have hΦm : Measurable fun p : InterpDisorder N M × (Fin 2 → InterpState N M) =>
-      (∑ i, (((p.2 0).1 i : ℤ) : ℝ) * (((p.2 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q := by
-    fun_prop
   have h := abs_integral_integral_pi_tilted_le_mul_sqrt (μ := interpBase N M) (ι := Fin 2)
     (E := fun ω x => interpEnergy N M V q r s ω x) (measurable_interpEnergy_uncurry N M hV q r s)
     (P := interpDisorderLaw N M)
     (G := fun ω τ => ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
       f ω τ)
     (Φ := fun ω τ => (∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q)
-    hΦm (C := 1 + |q|) (fun ω τ => (abs_sub _ _).trans (add_le_add (hRb τ) le_rfl)) hC
+    (measurable_interp_overlap_sub N M q) (fun _ τ => abs_interp_overlap_sub_le q τ) hC
     fun ω τ => by
       rw [abs_mul, mul_comm]
       exact mul_le_mul_of_nonneg_right (hf ω τ) (abs_nonneg _)

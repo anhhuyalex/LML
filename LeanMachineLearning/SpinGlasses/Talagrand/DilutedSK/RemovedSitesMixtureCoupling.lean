@@ -120,6 +120,39 @@ section Coupling
 
 variable [MeasurableSpace T]
 
+/-- **The mean weight of a site off the rare event.** Let the counts `n` of the clauses meeting `A`
+be outside the rare event. For a nonnegative function `g` of a mark, the mean over i.i.d. marks of
+the sum of `g` over the terms whose block contains the site `i` is at most the mean of `g`: at most
+one term contributes. -/
+theorem lintegral_ofReal_sum_sum_ite_mem_blocks_le (p : ℕ) (A : Finset ι) (d : ℕ × (ℕ → T))
+    (ν : Measure T) [IsProbabilityMeasure ν] {g : T → ℝ} (hg : Measurable g) (hg0 : ∀ t, 0 ≤ g t)
+    (n : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ)
+    (hn : glueDisorder p A (fun _ => d) (fun I => (n I, d.2)) ∉ removedSitesBad p A)
+    (i : {j // j ∉ A}) :
+    ∫⁻ τ, ENNReal.ofReal (∑ I, ∑ a ∈ range (n I),
+        if i ∈ I.val.val.subtype (· ∉ A) then g (τ (I, a)) else 0)
+        ∂Measure.infinitePi (fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} × ℕ =>
+          ν) ≤ ∫⁻ t, ENNReal.ofReal (g t) ∂ν := by
+  have h0 (I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}) (t : T) :
+      0 ≤ if i ∈ I.val.val.subtype (· ∉ A) then g t else 0 := by split_ifs <;> simp [hg0]
+  simp only [ENNReal.ofReal_sum_of_nonneg fun I _ => Finset.sum_nonneg fun a _ => h0 I _,
+    ENNReal.ofReal_sum_of_nonneg fun a _ => h0 _ _, apply_ite ENNReal.ofReal, ENNReal.ofReal_zero]
+  rw [Measure.lintegral_sum_sum_range_ite_infinitePi ν hg.ennreal_ofReal n]
+  exact mul_le_of_le_one_left' (by exact_mod_cast sum_ite_mem_blocks_le_one p A d _ hn i)
+
+/-- The sum of a measurable function of the marks over the terms whose block contains the site `i`
+is measurable in the counts and the marks. -/
+theorem measurable_sum_sum_ite_mem_blocks (p : ℕ) (A : Finset ι) {g : T → ℝ} (hg : Measurable g)
+    (i : {j // j ∉ A}) :
+    Measurable fun z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ) ×
+        ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} × ℕ → T) =>
+      ∑ I, ∑ a ∈ range (z.1 I), if i ∈ I.val.val.subtype (· ∉ A) then g (z.2 (I, a)) else 0 := by
+  have h := Measure.measurable_sum_sum_range
+    (g := fun (I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}) t =>
+      if i ∈ I.val.val.subtype (· ∉ A) then g t else 0)
+    fun I => Measurable.ite (.const _) hg measurable_const
+  exact h
+
 /-- **The mixture coupling for the removed sites, for a general spin space.** Let `F ω₁ x` be a
 function of the clause data `ω₁ ~ ⊗_{I meeting A} (Po(lam) ⊗ ν^ℕ)` of the clauses meeting `A` and
 of the variables `x` of the sites outside `A`, with values in a metric space `X`. Two values of `F`
@@ -162,146 +195,52 @@ theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Mea
           {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
       2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι p ν lam (removedSitesBad p A) := by
-  let Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}
-  set P₁ : Measure (Mm → ℕ) := Measure.pi fun _ : Mm => poissonMeasure lam with hP₁
-  set P₂ : Measure (Mm × ℕ → T) := Measure.infinitePi fun _ : Mm × ℕ => ν with hP₂
-  set Pp : Measure (Mm → ℕ × (ℕ → T)) := Measure.pi fun _ : Mm =>
-    (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) with hPp
-  set reg : (Mm → ℕ) × (Mm × ℕ → T) → Mm → ℕ × (ℕ → T) := fun z I => (z.1 I, fun j => z.2 (I, j))
-    with hreg
-  have hmap : MeasurePreserving reg (P₁.prod P₂) Pp :=
+  set P₁ : Measure ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ) :=
+    Measure.pi fun _ => poissonMeasure lam
+  set P₂ : Measure ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} × ℕ → T) :=
+    Measure.infinitePi fun _ => ν
+  set Pp : Measure ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) :=
+    Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) with hPp
+  -- the counts and the marks are independent
+  have hmap : MeasurePreserving (fun z I => (z.1 I, fun j => z.2 (I, j))) (P₁.prod P₂) Pp :=
     Measure.measurePreserving_pi_prod_infinitePi_curry (K := ℕ) (poissonMeasure lam) ν
-  have hregm : Measurable reg := hmap.measurable
-  have hFm' : Measurable (Function.uncurry fun (z : (Mm → ℕ) × (Mm × ℕ → T))
-      (x : {j // j ∉ A} → X) => F (reg z) x) :=
-    hFm.comp ((hregm.comp measurable_fst).prodMk measurable_snd)
+  have hcnt : MeasurePreserving (fun ω₁ I => (ω₁ I).1) Pp P₁ :=
+    measurePreserving_pi _ _ fun _ => measurePreserving_fst
   have hrelaw (R : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure R] :
-      ((P₁.prod P₂).prod R).map (Function.uncurry fun z x => F (reg z) x) =
-        (Pp.prod R).map (Function.uncurry F) := by
+      (Pp.prod R).map (Function.uncurry F) = ((P₁.prod P₂).prod R).map
+        (Function.uncurry fun z x => F (fun I => (z.1 I, fun j => z.2 (I, j))) x) := by
     have h1 := hmap.prod (MeasurePreserving.id R)
     rw [← h1.map_eq, Measure.map_map hFm h1.measurable]
     rfl
-  rw [← hrelaw νY, ← hrelaw (Measure.pi fun _ : {j // j ∉ A} => μ')]
-  set badSet : Set (Mm → ℕ × (ℕ → T)) := glueDisorder p A (fun _ => d) ⁻¹' removedSitesBad p A
-    with hbadSet
-  have hbadm : MeasurableSet badSet :=
-    measurable_glueDisorder_const p A d (measurableSet_removedSitesBad p A)
-  set cc : T → ℝ := fun t => 2 * Sθ t * exp (2 * Sθ t) with hcc
-  have hcc0 : ∀ t, 0 ≤ cc t := fun t =>
-    mul_nonneg (mul_nonneg zero_le_two (hS0 t)) (exp_pos _).le
-  have hccm : Measurable cc := (measurable_const.mul hSm).mul
-    (Real.measurable_exp.comp (measurable_const.mul hSm))
-  set wR : (Mm → ℕ × (ℕ → T)) → {j // j ∉ A} → ℝ := fun ω₁ i => ∑ I, ∑ a ∈ range (ω₁ I).1,
-    if i ∈ I.val.val.subtype (· ∉ A) then cc ((ω₁ I).2 a) else 0 with hwR
-  set w : (Mm → ℕ) → (Mm × ℕ → T) → {j // j ∉ A} → ℝ≥0∞ := fun n τ i =>
-    (reg ⁻¹' badSetᶜ).indicator (fun z => ENNReal.ofReal (wR (reg z) i)) (n, τ) with hw
-  set B : (Mm → ℕ) × (Mm × ℕ → T) → ℝ≥0∞ := fun z =>
-    (reg ⁻¹' badSet).indicator (fun _ => 2 * (Fintype.card {j // ¬ j ∉ A} : ℝ≥0∞)) z with hB
-  set J : (Mm → ℕ) → Finset {j // j ∉ A} := fun n =>
-    removedSitesBlocks p A (fun I => (n I, d.2)) with hJ
-  set W : ℝ≥0∞ := ∫⁻ t, ENNReal.ofReal (cc t) ∂ν with hW
-  have hWtop : W ≠ ⊤ := by
-    have := (hint.const_mul 2).lintegral_lt_top
-    refine this.ne_top |> fun h => ?_
-    simpa [hW, hcc, mul_assoc] using h
-  have hJm : Measurable J := measurable_of_countable J
-  have hcm : Measurable fun z : ({j // ¬ j ∉ A} → X) × ({j // ¬ j ∉ A} → X) =>
-      ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ) :=
-    Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
-      (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
-        ((measurable_pi_apply ℓ).comp measurable_snd))
-  have hwRm : ∀ i, Measurable fun z : (Mm → ℕ) × (Mm × ℕ → T) => wR (reg z) i := by
-    intro i
-    refine measurable_from_prod_countable_right fun n => ?_
-    change Measurable fun τ : Mm × ℕ → T => ∑ I, ∑ a ∈ range (n I),
-      if i ∈ I.val.val.subtype (· ∉ A) then cc (τ (I, a)) else 0
-    refine Finset.measurable_sum _ fun I _ => Finset.measurable_sum _ fun a _ => ?_
-    by_cases h : i ∈ I.val.val.subtype (· ∉ A)
-    · simp only [h, ↓reduceIte]
-      exact hccm.comp ((measurable_pi_apply (I, a)).comp measurable_id)
-    · simp [h]
-  have hwm : ∀ i, Measurable fun z : (Mm → ℕ) × (Mm × ℕ → T) => w z.1 z.2 i := fun i =>
-    (ENNReal.measurable_ofReal.comp (hwRm i)).indicator (hregm hbadm.compl)
-  have hBm : Measurable B := measurable_const.indicator (hregm hbadm)
-  have hFG : ∀ (z : (Mm → ℕ) × (Mm × ℕ → T)), ∀ x ∈ {x | ∀ i, x i ∈ C}, ∀ y ∈ {x | ∀ i, x i ∈ C},
-      ∑ ℓ, edist (F (reg z) x ℓ) (F (reg z) y ℓ) ≤
-        ∑ i ∈ J z.1, w z.1 z.2 i * edist (x i) (y i) + B z := by
-    intro z x hx y hy
-    by_cases hz : reg z ∈ badSet
-    · have hB' : B z = 2 * (Fintype.card {j // ¬ j ∉ A} : ℝ≥0∞) := by
-        simp only [hB]
-        exact Set.indicator_of_mem (by exact hz) _
-      have hw0 : ∀ i, w z.1 z.2 i = 0 := fun i => by
-        simp only [hw]
-        exact Set.indicator_of_notMem (by simpa using hz) _
-      simp only [hw0, zero_mul, Finset.sum_const_zero, zero_add, hB']
-      exact htwo (reg z) x y
-    · have hB' : B z = 0 := by
-        simp only [hB]
-        exact Set.indicator_of_notMem (by exact hz) _
-      have hw' : ∀ i, w z.1 z.2 i = ENNReal.ofReal (wR (reg z) i) := fun i => by
-        simp only [hw]
-        exact Set.indicator_of_mem (by exact hz) _
-      simp only [hw', hB', add_zero]
-      exact hlip (reg z) hz x y hx hy
-  have hwJ : ∀ n, ∀ i ∈ J n, ∫⁻ τ, w n τ i ∂P₂ ≤ W := by
-    intro n i _
-    set ω₀ : Mm → ℕ × (ℕ → T) := fun I => (n I, d.2) with hω₀
-    have hiff : ∀ τ, reg (n, τ) ∈ badSet ↔ ω₀ ∈ badSet := fun τ =>
-      mem_removedSitesBad_iff_of_fst_eq p A (fst_glueDisorder_congr p A d (fun I => rfl))
-    by_cases hn : ω₀ ∈ badSet
-    · have : ∀ τ, w n τ i = 0 := fun τ => by
-        simp only [hw]
-        exact Set.indicator_of_notMem (by simpa using (hiff τ).2 hn) _
-      simp [this]
-    · have hne : ∀ τ, w n τ i = ∑ I, ∑ a ∈ range (n I),
-          if i ∈ I.val.val.subtype (· ∉ A) then ENNReal.ofReal (cc (τ (I, a))) else 0 := by
-        intro τ
-        have hmem : (n, τ) ∈ reg ⁻¹' badSetᶜ := by simpa using fun h => hn ((hiff τ).1 h)
-        simp only [hw]
-        rw [Set.indicator_of_mem hmem]
-        simp only [hwR, reg]
-        rw [ENNReal.ofReal_sum_of_nonneg fun I _ => Finset.sum_nonneg fun a _ => by
-          split_ifs
-          · exact hcc0 _
-          · exact le_rfl]
-        refine Finset.sum_congr rfl fun I _ => ?_
-        rw [ENNReal.ofReal_sum_of_nonneg fun a _ => by
-          split_ifs
-          · exact hcc0 _
-          · exact le_rfl]
-        refine Finset.sum_congr rfl fun a _ => ?_
-        split_ifs <;> simp
-      simp only [hne]
-      rw [Measure.lintegral_sum_sum_range_ite_infinitePi ν (hccm.ennreal_ofReal) n]
-      have hcount := sum_ite_mem_blocks_le_one p A d ω₀ hn i
-      calc _ ≤ (1 : ℝ≥0∞) * ∫⁻ t, ENNReal.ofReal (cc t) ∂ν := by
-            gcongr
-            exact_mod_cast hcount
-        _ = W := one_mul _
-  have hμC : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ A} => μ'), ∀ i, y i ∈ C :=
-    Measure.ae_forall_pi_of_ae μ' hμ'
-  have key := transportCost_map_prod_le_of_prod_weights_of_ae_mem P₁ P₂ hJm hFm' hcm hwm hBm hWtop
-    hFG hwJ νY (Measure.pi fun _ : {j // j ∉ A} => μ') hνY hμC hD
-  refine key.trans ?_
-  have hWeq : W = ENNReal.ofReal (2 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) :=
-    lintegral_ofReal_two_mul_exp_eq hS0 ν hint
-  have hDm : Measurable fun n => D (J n) := (measurable_of_finite D).comp hJm
-  have hcnt : Measurable fun ω₁ : Mm → ℕ × (ℕ → T) => fun I => (ω₁ I).1 :=
-    measurable_pi_iff.2 fun I => measurable_fst.comp (measurable_pi_apply I)
-  have hDI : ∫⁻ n, D (J n) ∂P₁ = ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂Pp := by
-    have hf : Measurable fun ω₁ : Mm → ℕ × (ℕ → T) => D (removedSitesBlocks p A ω₁) :=
-      hDm.comp hcnt
-    rw [← hmap.map_eq, lintegral_map hf hregm]
-    exact ((measurePreserving_fst (μ := P₁) (ν := P₂)).lintegral_comp hDm).symm
-  have hBI : ∫⁻ z, B z ∂P₁.prod P₂ = 2 * Fintype.card {j // ¬ j ∉ A} *
-      dilutedDisorder ι p ν lam (removedSitesBad p A) := by
-    rw [dilutedDisorder, ← measure_glueDisorder_const_mem_removedSitesBad p A _ d]
-    simp only [hB]
-    rw [lintegral_indicator_const (hregm hbadm)]
-    congr 1
-    rw [← Measure.map_apply hregm hbadm, hmap.map_eq]
-  rw [hBI, hDI, hWeq]
+  -- the rare event depends only on the counts
+  set S : Set ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ) :=
+    {n | glueDisorder p A (fun _ => d) (fun I => (n I, d.2)) ∈ removedSitesBad p A}
+  have hS (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) :
+      glueDisorder p A (fun _ => d) ω₁ ∈ removedSitesBad p A ↔ (fun I => (ω₁ I).1) ∈ S :=
+    mem_removedSitesBad_iff_of_fst_eq p A (fst_glueDisorder_congr p A d fun _ => rfl)
+  have hSm' : MeasurableSet S := .of_discrete
+  have hg : Measurable fun t => 2 * Sθ t * exp (2 * Sθ t) := by fun_prop
+  have hW := lintegral_ofReal_two_mul_exp_eq hS0 ν hint
+  rw [hrelaw νY, hrelaw]
+  refine (transportCost_map_prod_le_of_prod_weights_off_set
+    (F := fun z x => F (fun I => (z.1 I, fun j => z.2 (I, j))) x)
+    (J := fun n => removedSitesBlocks p A fun I => (n I, d.2))
+    (c := fun z => ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ)) (C := {x | ∀ i, x i ∈ C}) P₁ P₂
+    (measurable_of_countable _)
+    (hFm.comp ((hmap.measurable.comp measurable_fst).prodMk measurable_snd)) (by fun_prop)
+    (w := fun n τ i => ENNReal.ofReal (∑ I, ∑ a ∈ range (n I),
+      if i ∈ I.val.val.subtype (· ∉ A) then 2 * Sθ (τ (I, a)) * exp (2 * Sθ (τ (I, a))) else 0))
+    (fun i => (measurable_sum_sum_ite_mem_blocks p A hg i).ennreal_ofReal) hSm'
+    ENNReal.ofReal_ne_top (fun z _ x _ y _ => htwo _ x y)
+    (fun z hz x hx y hy => hlip _ (by rwa [hS]) x y hx hy)
+    (fun n hn i _ => (lintegral_ofReal_sum_sum_ite_mem_blocks_le p A d ν hg
+      (fun t => mul_nonneg (mul_nonneg zero_le_two (hS0 t)) (exp_pos _).le) n hn i).trans_eq hW)
+    νY _ hνY (Measure.ae_forall_pi_of_ae μ' hμ') hD).trans_eq ?_
+  rw [← hcnt.lintegral_comp (measurable_of_countable _), ← hcnt.measure_preimage
+    hSm'.nullMeasurableSet, dilutedDisorder,
+    ← measure_glueDisorder_const_mem_removedSitesBad p A _ d]
+  congr 3
+  exact Set.ext fun ω₁ => (hS ω₁).symm
 
 end Coupling
 

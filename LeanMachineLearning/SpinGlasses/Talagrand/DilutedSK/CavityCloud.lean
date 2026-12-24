@@ -210,33 +210,13 @@ theorem integral_mul_exp_cavityLaw_eq_of_cloud [Fintype ι] {X T : Type*} [Measu
         ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => η).tilted
           (dilutedEnergy (q + 1) θ r₀ t₀) := by
   have haA : a ∈ ({a} : Finset ι) := Finset.mem_singleton_self a
-  have hsnoc : ∀ j : Fin r, Measurable fun σ : ι → X =>
-      (Fin.snoc (α := fun _ => X) (fun l => σ (β (j, l))) (σ a) : Fin (q + 1) → X) :=
-    fun j => by
-      have h : Measurable fun σ : ι → X => ((fun l => σ (β (j, l)).val, σ a) : (Fin q → X) × X) :=
-        (measurable_pi_iff.2 fun l => measurable_pi_apply (β (j, l)).val).prodMk
-          (measurable_pi_apply a)
-      exact (measurable_fin_snoc_pair (α := fun _ => _)).comp h
-  have hEm : Measurable E := by
-    rw [show E = fun σ => ∑ j, θ (u j) (Fin.snoc (α := fun _ => X)
-      (fun l => σ (β (j, l))) (σ a)) from funext hE]
-    exact Finset.measurable_sum _ fun j _ => (hθm _).comp (hsnoc j)
-  have hF : Measurable fun σ : ι → X => φ (σ b) (σ a) * exp (E σ) :=
-    (show Measurable fun σ : ι → X => φ (σ b) (σ a) from
-      hφ.comp (f := fun σ : ι → X => (σ b, σ a))
-        ((measurable_pi_apply b).prodMk (measurable_pi_apply a))).mul
-      (show Measurable fun σ => exp (E σ) from measurable_exp.comp hEm)
-  have := isProbabilityMeasure_cavityLaw hθm hθ0 η {a} r₀ t₀
   have hint : Integrable (fun σ : ι → X => φ (σ b) (σ a) * exp (E σ))
       (cavityLaw (q + 1) θ η {a} r₀ t₀) := by
-    refine Integrable.of_bound hF.aestronglyMeasurable C (ae_of_all _ fun σ => ?_)
-    rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
-    have h0 : E σ ≤ 0 := by
-      rw [hE]; exact Finset.sum_nonpos fun j _ => hθ0 _ _
-    calc |φ (σ b) (σ a)| * exp (E σ) ≤ C * 1 :=
-          mul_le_mul (hC _ _) (exp_le_one_iff.2 h0) (exp_pos _).le
-            ((abs_nonneg _).trans (hC (σ b) (σ a)))
-      _ = C := mul_one C
+    have := isProbabilityMeasure_cavityLaw hθm hθ0 η {a} r₀ t₀
+    simp only [hE]
+    refine Integrable.of_bound (Measurable.aestronglyMeasurable (by fun_prop)) C
+      (ae_of_all _ fun σ => ?_)
+    exact (abs_mul_exp_le (hC _ _) (Finset.sum_nonpos fun j _ => hθ0 _ _)).trans_eq (by simp)
   rw [integral_cavityLaw η {a} _ _ hint]
   refine integral_congr_ae (ae_of_all _ fun ρ => ?_)
   have hgx : ∀ (τ : {j // ¬ j ∉ ({a} : Finset ι)} → X) (x : {j // j ∉ ({a} : Finset ι)}),
@@ -254,14 +234,7 @@ theorem integral_mul_exp_cavityLaw_eq_of_cloud [Fintype ι] {X T : Type*} [Measu
   refine integral_comp_eval (μ := fun _ : {j // ¬ j ∉ ({a} : Finset ι)} => η)
     (i := ⟨a, not_not.2 haA⟩) (f := fun ε => φ (ρ ⟨b, hb⟩) ε *
       exp (∑ j, θ (u j) (Fin.snoc (α := fun _ => X) (fun l => ρ (β (j, l))) ε))) ?_
-  refine Measurable.aestronglyMeasurable ?_
-  refine (show Measurable fun ε => φ (ρ ⟨b, hb⟩) ε from
-    hφ.comp (f := fun ε : X => (ρ ⟨b, hb⟩, ε)) (measurable_const.prodMk measurable_id)).mul
-      (measurable_exp.comp ?_)
-  refine Finset.measurable_sum _ fun j _ => (hθm _).comp ?_
-  have h : Measurable fun ε : X => ((fun l => ρ (β (j, l)), ε) : (Fin q → X) × X) :=
-    measurable_const.prodMk measurable_id
-  exact (measurable_fin_snoc_pair (α := fun _ => _)).comp h
+  exact Measurable.aestronglyMeasurable (by fun_prop)
 
 section Weight
 
@@ -277,9 +250,7 @@ theorem abs_integral_mul_exp_cloud_le [IsProbabilityMeasure η] (hθ0 : ∀ t x,
     |∫ ε, φ (y none) ε * exp (∑ j, θ (u j)
       (Fin.snoc (α := fun _ => X) (fun l => y (some (j, l))) ε)) ∂η| ≤ C := by
   refine abs_integral_le_of_forall_abs_le η fun ε => ?_
-  rw [abs_mul, abs_of_pos (exp_pos _)]
-  exact (mul_le_mul (hC _ _) (exp_le_one_iff.2 (Finset.sum_nonpos fun j _ => hθ0 _ _))
-    (exp_pos _).le ((abs_nonneg _).trans (hC (y none) ε))).trans_eq (mul_one C)
+  exact (abs_mul_exp_le (hC _ _) (Finset.sum_nonpos fun j _ => hθ0 _ _)).trans_eq (by simp)
 
 /-- **The cloud weight is jointly measurable** in the marks `u` and the spins `y`. -/
 theorem measurable_integral_mul_exp_cloud [SFinite η] (hθm : Measurable (uncurry θ))
@@ -290,19 +261,7 @@ theorem measurable_integral_mul_exp_cloud [SFinite η] (hθm : Measurable (uncur
   have hint : Measurable fun z : ((Fin r → T) × (Option (Fin r × Fin q) → X)) × X =>
       φ (z.1.2 none) z.2 * exp (∑ j, θ (z.1.1 j)
         (Fin.snoc (α := fun _ => X) (fun l => z.1.2 (some (j, l))) z.2)) := by
-    refine (show Measurable fun z : ((Fin r → T) × (Option (Fin r × Fin q) → X)) × X =>
-      φ (z.1.2 none) z.2 from hφ.comp (f := fun z : ((Fin r → T) ×
-        (Option (Fin r × Fin q) → X)) × X => (z.1.2 none, z.2))
-        (((measurable_pi_apply none).comp (measurable_snd.comp measurable_fst)).prodMk
-          measurable_snd)).mul (measurable_exp.comp (Finset.measurable_sum _ fun j _ => ?_))
-    have hs : Measurable fun z : ((Fin r → T) × (Option (Fin r × Fin q) → X)) × X =>
-        ((fun l => z.1.2 (some (j, l)), z.2) : (Fin q → X) × X) :=
-      (measurable_pi_iff.2 fun l => (measurable_pi_apply (some (j, l))).comp
-        (measurable_snd.comp measurable_fst)).prodMk measurable_snd
-    exact hθm.comp (f := fun z : ((Fin r → T) × (Option (Fin r × Fin q) → X)) × X =>
-      (z.1.1 j, (Fin.snoc (α := fun _ => X) (fun l => z.1.2 (some (j, l))) z.2 :
-        Fin (q + 1) → X))) (((measurable_pi_apply j).comp (measurable_fst.comp measurable_fst)
-          ).prodMk ((measurable_fin_snoc_pair (α := fun _ => _)).comp hs))
+    fun_prop
   exact (hint.stronglyMeasurable.integral_prod_right' (ν := η)).measurable
 
 omit [MeasurableSpace T] in
@@ -317,25 +276,13 @@ theorem continuous_integral_mul_exp_cloud [TopologicalSpace X] [OpensMeasurableS
   have hcont : ∀ ε : X, Continuous fun y : Option (Fin r × Fin q) → X =>
       φ (y none) ε * exp (∑ j, θ (u j)
         (Fin.snoc (α := fun _ => X) (fun l => y (some (j, l))) ε)) := fun ε => by
-    refine (hφ.comp (f := fun y : Option (Fin r × Fin q) → X => (y none, ε))
-      ((continuous_apply none).prodMk continuous_const)).mul
-      (continuous_exp.comp (continuous_finsetSum _ fun j _ => (hθc _).comp ?_))
-    refine continuous_pi fun k => Fin.lastCases ?_ (fun l => ?_) k
-    · simp only [Fin.snoc_last]; exact continuous_const
-    · simp only [Fin.snoc_castSucc]; exact continuous_apply _
+    fun_prop
   refine continuous_of_dominated (bound := fun _ => C) (fun y => ?_) (fun y => ae_of_all _
     fun ε => ?_) (integrable_const C) (ae_of_all _ hcont)
-  · refine Measurable.aestronglyMeasurable ?_
-    refine (hφ.measurable.comp (f := fun ε : X => (y none, ε))
-      (measurable_const.prodMk measurable_id)).mul (measurable_exp.comp
-        (Finset.measurable_sum _ fun j _ => (hθc _).measurable.comp ?_))
-    exact (measurable_fin_snoc_pair (α := fun _ => _)).comp (f := fun ε : X =>
-      ((fun l => y (some (j, l)), ε) : (Fin q → X) × X)) (measurable_const.prodMk measurable_id)
-  · rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
-    calc |φ (y none) ε| * exp _ ≤ C * 1 :=
-          mul_le_mul (hC _ _) (exp_le_one_iff.2 (Finset.sum_nonpos fun j _ => hθ0 _ _))
-            (exp_pos _).le ((abs_nonneg _).trans (hC (y none) ε))
-      _ = C := mul_one C
+  · have hφm := hφ.measurable
+    have hθm (t : T) := (hθc t).measurable
+    exact Measurable.aestronglyMeasurable (by fun_prop)
+  · exact (abs_mul_exp_le (hC _ _) (Finset.sum_nonpos fun j _ => hθ0 _ _)).trans_eq (by simp)
 
 end Weight
 
@@ -423,11 +370,8 @@ theorem measure_cloud_bad_le (ν : Measure T) [IsProbabilityMeasure ν] (q : ℕ
         (q ^ 2 : ℕ) * (lam * (Fintype.card ι - 1).choose q) ^ 2 := by
   set P₁ := Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} =>
     (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) with hP₁
-  obtain ⟨d⟩ : Nonempty (ℕ × (ℕ → T)) := by
-    by_contra h
-    have : IsEmpty (ℕ × (ℕ → T)) := not_nonempty_iff.1 h
-    have h1 := measure_univ (μ := (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
-    simp [Set.univ_eq_empty_iff.2 this] at h1
+  obtain ⟨d⟩ := nonempty_of_isProbabilityMeasure
+    ((poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
   have hsub : {ω₁ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val {a}} →
       ℕ × (ℕ → T) | ¬ ((∀ I, (ω₁ I).1 ≤ 1) ∧ (∀ I I', I ≠ I' → (ω₁ I).1 ≠ 0 → (ω₁ I').1 ≠ 0 →
         Disjoint (I.val.val \ {a}) (I'.val.val \ {a})) ∧ ∀ I, (ω₁ I).1 ≠ 0 → b ∉ I.val.val)} ⊆
@@ -440,8 +384,7 @@ theorem measure_cloud_bad_le (ν : Measure T) [IsProbabilityMeasure ν] (q : ℕ
       rw [glueDisorder_of_not_disjoint (q + 1) {a} _ ω₁ I.val I.property]
       exact hI
     · refine Or.inl (Or.inr (Or.inr ⟨I.val, I'.val, fun h => hII (Subtype.ext h), ?_, ?_,
-        I.property, I'.property,
-        h3⟩))
+        I.property, I'.property, h3⟩))
       · rw [glueDisorder_of_not_disjoint (q + 1) {a} _ ω₁ I.val I.property]; exact h1
       · rw [glueDisorder_of_not_disjoint (q + 1) {a} _ ω₁ I'.val I'.property]; exact h2
     · refine Or.inr ⟨I, hI, ?_⟩

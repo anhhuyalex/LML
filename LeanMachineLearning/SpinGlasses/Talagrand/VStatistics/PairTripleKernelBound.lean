@@ -25,10 +25,10 @@ fixed point `γ` of (5.46) for `α = |K|/(N+1)`, the quantity `α³ C_{a,b}` of 
 * `SpinGlasses.two_mul_pow_add_two_mul_exp_sq_mul_pow_le_pow`,
   `SpinGlasses.mul_sq_mul_mul_le_of_le`: constants;
 * `SpinGlasses.exists_abs_sub_pairTripleKernelBg_le`: **(5.77)** for the interpolating system
-  with a background angle `φ` and a spin law `ρ`, assembled from
-  `exists_abs_integral_cavityBg_interp_sub_le` ((5.69), (5.70), via Theorem 5.4.3 for the extended
-  deleted system), `exists_abs_sub_cavityBg_pairTripleWeight_le` (5.37 integrated) and
-  `exists_abs_sub_cavityBg_spin_le` (5.35 integrated);
+  with a background angle `φ` and a spin law `ρ`, assembled in
+  `exists_abs_sub_pairTripleWeightBg_le` from `exists_abs_cavityBg_sub_deleted_le` ((5.69), (5.70),
+  via Theorem 5.4.3 for the extended deleted system), `exists_abs_sub_cavityBg_pairTripleWeight_le`
+  (5.37 integrated) and `exists_abs_sub_cavityBg_spin_le` (5.35 integrated);
 * `SpinGlasses.exists_abs_sub_pairTripleKernel_le`: **(5.77)** for the smart path, the case
   `φ = 0`, `ρ` the counting measure.
 
@@ -41,6 +41,11 @@ open MeasureTheory ProbabilityTheory Function Finset
 open scoped NNReal SpinGlasses.FieldEnergyNotation
 
 namespace SpinGlasses
+
+/-- The law of the disorder `(ω, z)` for standard Gaussian rows. -/
+local notation "Gω[" N ", " M ", " v "]" =>
+  Measure.prod (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+    gaussianReal 0 1) v) (Measure.pi fun _ : Fin M => gaussianReal 0 1)
 
 /-- **Lemma 5.3.3 (5.38), second part, for the effective energies of the interpolating system.**
 The quenched second moment of a spin observable in the smart-path Gibbs law of the effective
@@ -100,98 +105,43 @@ theorem abs_mul_sub_mul_mul_le_of_approx_chain
     |α * C - α * rs * E| ≤
       (2 * L2 + 2 * e ^ 2 * L1) * α ^ 2 * D * (A * B) + (10 * K2 + 4 * K1 * e) * s * A := by
   have hrs1 : rs ≤ 1 := hrs.trans (pow_le_one₀ (by positivity) hαD)
-  -- the bound `T1` on the `(5.69)`/`(5.70)` errors in terms of the full-system moments
-  have hT1 : L1 * (α * D) * Ad * Bd + K1 * s * Ad ≤
-      (e ^ 2 * L1) * (α * D) * (A * B) + (K1 * e) * s * A := by
-    have h1 : Ad * Bd ≤ (e * A) * (e * B) := mul_le_mul hAd hBd hBd0 (by positivity)
-    have h2 : L1 * (α * D) * Ad * Bd = L1 * (α * D) * (Ad * Bd) := by ring
-    have hs0 : 0 ≤ s := hs2.trans hs
-    calc L1 * (α * D) * Ad * Bd + K1 * s * Ad
-        ≤ L1 * (α * D) * ((e * A) * (e * B)) + K1 * s * (e * A) := by
-          rw [h2]
-          gcongr
-      _ = _ := by ring
-  have hid : α * C - α * rs * E = α * ((C - X0) + (X0 - rs * Yd) +
-      rs * (Yd - Y0) + rs * (Y0 - E)) := by ring
-  set T1 := (e ^ 2 * L1) * (α * D) * (A * B) + (K1 * e) * s * A with hT1def
-  have h37' : |C - X0| ≤ α ^ 2 * (L2 * D ^ 2 * A * B + K2 * s2 * A) := by
-    rwa [abs_sub_comm]
-  have h69' : |Yd - Y0| ≤ T1 := by rw [abs_sub_comm]; exact h69.trans hT1
-  have hp3 : |rs * (Yd - Y0)| ≤ rs * T1 := by
-    rw [abs_mul, abs_of_nonneg hrs0]
-    exact mul_le_mul_of_nonneg_left h69' hrs0
-  have hp4 : |rs * (Y0 - E)| ≤ rs * (L2 * (a * D) ^ 2 * A * B + K2 * s2 * A) := by
-    rw [abs_mul, abs_of_nonneg hrs0]
-    exact mul_le_mul_of_nonneg_left h35 hrs0
-  have hsum : |α * C - α * rs * E| ≤
-      α * (α ^ 2 * (L2 * D ^ 2 * A * B + K2 * s2 * A) + T1 + rs * T1 +
-        rs * (L2 * (a * D) ^ 2 * A * B + K2 * s2 * A)) := by
-    rw [hid, abs_mul, abs_of_nonneg hα0]
-    refine mul_le_mul_of_nonneg_left ?_ hα0
-    have e1 := abs_add_le (C - X0) (X0 - rs * Yd)
-    have e2 := abs_add_le (C - X0 + (X0 - rs * Yd)) (rs * (Yd - Y0))
-    have e3 := abs_add_le (C - X0 + (X0 - rs * Yd) + rs * (Yd - Y0)) (rs * (Y0 - E))
-    linarith
-  refine hsum.trans ?_
-  -- final polynomial bookkeeping
   have hs0 : 0 ≤ s := hs2.trans hs
-  have hα2' : α ^ 2 ≤ 4 := by nlinarith
-  have hAs : s2 * A ≤ s * A := mul_le_mul_of_nonneg_right hs hA
-  have hkey1 : α * (α ^ 2 * (L2 * D ^ 2 * A * B)) ≤ L2 * α ^ 2 * D * (A * B) := by
-    have : α * (α ^ 2 * (L2 * D ^ 2 * A * B)) = (L2 * α ^ 2 * D * (A * B)) * (α * D) := by ring
-    rw [this]
-    exact mul_le_of_le_one_right (by positivity) hαD
-  have hkey2 : α * (rs * (L2 * (a * D) ^ 2 * A * B)) ≤ L2 * α ^ 2 * D * (A * B) := by
-    have h1 : α * (rs * (L2 * (a * D) ^ 2 * A * B)) ≤
-        α * ((α * D) ^ 2 * (L2 * (a * D) ^ 2 * A * B)) := by
-      gcongr
-    have h2 : α * ((α * D) ^ 2 * (L2 * (a * D) ^ 2 * A * B)) =
-        (L2 * α ^ 2 * D * (A * B)) * ((α * D) * (a * D) ^ 2) := by ring
-    rw [h2] at h1
-    refine h1.trans (mul_le_of_le_one_right (by positivity) ?_)
-    calc (α * D) * (a * D) ^ 2 ≤ 1 * 1 :=
-          mul_le_mul hαD (pow_le_one₀ (by positivity) haD) (by positivity) zero_le_one
-      _ = 1 := one_mul 1
-  have hkey3 : α * ((1 + rs) * ((e ^ 2 * L1) * (α * D) * (A * B))) ≤
-      2 * (e ^ 2 * L1) * α ^ 2 * D * (A * B) := by
-    have : α * ((1 + rs) * ((e ^ 2 * L1) * (α * D) * (A * B))) =
-        (1 + rs) * ((e ^ 2 * L1) * α ^ 2 * D * (A * B)) := by ring
-    rw [this]
-    have h12 : (1 + rs) ≤ 2 := by linarith
-    have hX : 0 ≤ (e ^ 2 * L1) * α ^ 2 * D * (A * B) := by positivity
-    calc (1 + rs) * ((e ^ 2 * L1) * α ^ 2 * D * (A * B))
-        ≤ 2 * ((e ^ 2 * L1) * α ^ 2 * D * (A * B)) := mul_le_mul_of_nonneg_right h12 hX
+  -- the `(5.69)`/`(5.70)` errors in terms of the full-system moments
+  have hT : L1 * (α * D) * Ad * Bd + K1 * s * Ad ≤
+      e ^ 2 * L1 * (α * D) * (A * B) + K1 * e * s * A := by
+    calc _ = L1 * (α * D) * (Ad * Bd) + K1 * s * Ad := by ring
+      _ ≤ L1 * (α * D) * ((e * A) * (e * B)) + K1 * s * (e * A) := by gcongr
       _ = _ := by ring
-  have hkey4 : α * (α ^ 2 * (K2 * s2 * A) + (1 + rs) * ((K1 * e) * s * A) +
-      rs * (K2 * s2 * A)) ≤ (10 * K2 + 4 * K1 * e) * s * A := by
-    have hW : 0 ≤ (K1 * e) * s * A := by positivity
-    have hx0 : 0 ≤ K2 * s2 * A := by positivity
-    have hxZ : K2 * s2 * A ≤ K2 * s * A := by
-      have := mul_le_mul_of_nonneg_left hAs hK2
-      calc K2 * s2 * A = K2 * (s2 * A) := by ring
-        _ ≤ K2 * (s * A) := this
-        _ = K2 * s * A := by ring
-    have h1 : α ^ 2 * (K2 * s2 * A) ≤ 4 * (K2 * s * A) :=
-      mul_le_mul hα2' hxZ hx0 (by norm_num)
-    have h2 : (1 + rs) * ((K1 * e) * s * A) ≤ 2 * ((K1 * e) * s * A) :=
-      mul_le_mul_of_nonneg_right (by linarith) hW
-    have h3 : rs * (K2 * s2 * A) ≤ K2 * s * A :=
-      (mul_le_of_le_one_left hx0 hrs1).trans hxZ
-    have hsum' : α ^ 2 * (K2 * s2 * A) + (1 + rs) * ((K1 * e) * s * A) + rs * (K2 * s2 * A) ≤
-        5 * (K2 * s * A) + 2 * ((K1 * e) * s * A) := by linarith
-    calc α * (α ^ 2 * (K2 * s2 * A) + (1 + rs) * ((K1 * e) * s * A) + rs * (K2 * s2 * A))
-        ≤ 2 * (5 * (K2 * s * A) + 2 * ((K1 * e) * s * A)) :=
-          mul_le_mul hα2 hsum' (by positivity) (by norm_num)
+  -- the errors of (5.37) and (5.35), multiplied by `α` and by `α rs`
+  have h1 : α * (α ^ 2 * (L2 * D ^ 2 * A * B + K2 * s2 * A)) ≤
+      L2 * α ^ 2 * D * (A * B) + 8 * K2 * s * A := by
+    calc _ = α * D * (L2 * α ^ 2 * D * (A * B)) + α ^ 3 * (K2 * (s2 * A)) := by ring
+      _ ≤ 1 * (L2 * α ^ 2 * D * (A * B)) + 2 ^ 3 * (K2 * (s * A)) := by gcongr
       _ = _ := by ring
-  have hexp : α * (α ^ 2 * (L2 * D ^ 2 * A * B + K2 * s2 * A) + T1 + rs * T1 +
-        rs * (L2 * (a * D) ^ 2 * A * B + K2 * s2 * A)) =
-      α * (α ^ 2 * (L2 * D ^ 2 * A * B)) + α * (rs * (L2 * (a * D) ^ 2 * A * B)) +
-      α * ((1 + rs) * ((e ^ 2 * L1) * (α * D) * (A * B))) +
-      α * (α ^ 2 * (K2 * s2 * A) + (1 + rs) * ((K1 * e) * s * A) + rs * (K2 * s2 * A)) := by
-    rw [hT1def]; ring
-  rw [hexp]
-  linarith [hkey1, hkey2, hkey3, hkey4]
-
+  have h2 : α * (rs * (L2 * (a * D) ^ 2 * A * B + K2 * s2 * A)) ≤
+      L2 * α ^ 2 * D * (A * B) + 2 * K2 * s * A := by
+    calc _ = α * (rs * (L2 * (a * D) ^ 2 * (A * B))) + α * (rs * (K2 * (s2 * A))) := by ring
+      _ ≤ α * ((α * D) ^ 2 * (L2 * 1 ^ 2 * (A * B))) + 2 * (1 * (K2 * (s * A))) := by gcongr
+      _ = α * D * (L2 * α ^ 2 * D * (A * B)) + 2 * K2 * s * A := by ring
+      _ ≤ 1 * (L2 * α ^ 2 * D * (A * B)) + 2 * K2 * s * A := by gcongr
+      _ = _ := by ring
+  have h3 : α * (K1 * e * s * A) ≤ 2 * (K1 * e * s * A) := by gcongr
+  have hrsT : rs * |Y0 - Yd| ≤ e ^ 2 * L1 * (α * D) * (A * B) + K1 * e * s * A :=
+    (mul_le_of_le_one_left (abs_nonneg _) hrs1).trans (h69.trans hT)
+  have hsum : |C - rs * E| ≤ α ^ 2 * (L2 * D ^ 2 * A * B + K2 * s2 * A) +
+      2 * (e ^ 2 * L1 * (α * D) * (A * B) + K1 * e * s * A) +
+      rs * (L2 * (a * D) ^ 2 * A * B + K2 * s2 * A) := by
+    calc |C - rs * E| = |-(X0 - C) + (X0 - rs * Yd) + -(rs * (Y0 - Yd)) + rs * (Y0 - E)| := by
+          congr 1; ring
+      _ ≤ |X0 - C| + |X0 - rs * Yd| + rs * |Y0 - Yd| + rs * |Y0 - E| := by
+          refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add
+            ((abs_add_le _ _).trans (add_le_add (abs_neg _).le le_rfl)) ?_)) ?_)
+          · rw [abs_neg, abs_mul, abs_of_nonneg hrs0]
+          · rw [abs_mul, abs_of_nonneg hrs0]
+      _ ≤ _ := by linarith [h70.trans hT, mul_le_mul_of_nonneg_left h35 hrs0]
+  rw [mul_assoc α rs, ← mul_sub, abs_mul, abs_of_nonneg hα0]
+  refine (mul_le_mul_of_nonneg_left hsum hα0).trans ?_
+  linarith
 
 /-- **Chaining four approximations, size-dependent form.** As
 `abs_mul_sub_mul_mul_le_of_approx_chain`, with the errors written as `K / √(N+1)` and
@@ -275,6 +225,195 @@ theorem sqrt_integral_bgEff_deleted_le {N M : ℕ} {R : Type*} [Fintype R]
   rw [h3] at h2
   exact h2
 
+/-- **The deleted system against the full system, square roots.** If at most three constraints `J`
+are removed and `(M/(N+1)) D ≤ 1`, then the square root of the quenched average of `f ≥ 0` over at
+most `n` replicas of the deleted system is at most `e^{6n}` times the one for the full system. -/
+theorem sqrt_integral_bgEff_deleted_le_exp_six_mul {N M : ℕ} {R : Type*} [Fintype R] {n : ℕ}
+    (hn : Fintype.card R ≤ n) {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D)
+    {J : Finset (Fin M)} (hJ : J.card ≤ 3) (haD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1) (t q φ : ℝ)
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ]
+    {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))} [IsProbabilityMeasure P]
+    (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) :
+    √(𝔼ρ⟨f (fun r => (σ r).1)⟩[p, σ; ρ, R,
+        fun z => bgEff[M, VK[1 / ((N : ℝ) + 1), u, Jᶜ], q, φ, z], t, P]) ≤
+      Real.exp (6 * n) * √(𝔼ρ⟨f (fun r => (σ r).1)⟩[p, σ; ρ, R,
+        fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t, P]) := by
+  have hD : 0 ≤ D := hu.D_nonneg
+  refine (sqrt_integral_bgEff_deleted_le hu (1 / ((N : ℝ) + 1)) Jᶜ t q φ f hf0).trans
+    (mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_) (Real.sqrt_nonneg _))
+  rw [show Finset.univ \ Jᶜ = J by simp, abs_of_pos (by positivity)]
+  have hn' : (Fintype.card R : ℝ) ≤ n := by exact_mod_cast hn
+  have hJ' : (J.card : ℝ) ≤ 3 := by exact_mod_cast hJ
+  calc _ = (Fintype.card R : ℝ) * (J.card * ((M : ℝ) / ((N : ℝ) + 1) * D)) := by ring
+    _ ≤ n * (3 * 1) := by gcongr
+    _ ≤ 6 * n := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+
+/-- **(5.69) and (5.70) with their endpoints.** At the angle `π / 2` on `J = {k₀, k₁, k₂}`, the
+quenched averages of `α² w(Y^a_{k₀}, Y^a_{k₁}) w(Y^b_{k₀}, Y^b_{k₂}) g` and of `g` for the pair
+energy are `r* 𝔼ρ⟨g⟩` and `𝔼ρ⟨g⟩` for the deleted system, up to
+`Lⁿ α D 𝔼ρ⟨g²⟩^{1/2} 𝔼ρ⟨(R₁₂ - q)²⟩^{1/2} + Kc/√(N+1) 𝔼ρ⟨g²⟩^{1/2}` (moments of the deleted system).
+This is `exists_abs_integral_cavityBg_interp_sub_le` with the endpoints
+`integral_integral_pi_tilted_interp_zero_pairTripleBg` and `…_spinBg`. -/
+theorem exists_abs_cavityBg_sub_deleted_le :
+    ∃ c₀ L : ℝ, 1 ≤ c₀ ∧ 0 ≤ L ∧ ∀ {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}, PairPotential u w w₁ D →
+      (∀ x y, u x y = u y x) → ∀ n : ℕ, ∃ Kc : ℝ, 0 ≤ Kc ∧
+      ∀ {ι : Type*} [Fintype ι], Fintype.card ι = n →
+      ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M} {a b : ι} {J : Finset (Fin M)}, J = {k₀, k₁, k₂} →
+      k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → a ≠ b → ∀ (v : ℝ≥0) {α : ℝ},
+      α = (Jᶜ).card / ((N : ℝ) + 1) → α * D ≤ 1 → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
+      ∀ {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {t q φ : ℝ},
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
+      (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+        (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
+      ∀ g : (ι → PerceptronSpin N) → ℝ,
+      |𝔼νBg⟨α ^ 2 * (w (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ a) k₀)
+              (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ a) k₁) *
+            w (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ b) k₀)
+              (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ b) k₂)) * g (fun r => (σ r).1.1)⟩[
+            p, σ; ρ, ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q, φ, Real.pi / 2,
+            Gω[N, M, v]] -
+        rStar[q, γ] * 𝔼ρ⟨g (fun r => (σ r).1)⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, VK[1 / ((N : ℝ) + 1), u, Jᶜ], q, φ, z], t, Gω[N, M, v]]| ≤
+        L ^ n * (α * D) *
+          √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, VK[1 / ((N : ℝ) + 1), u, Jᶜ], q, φ, z], t, Gω[N, M, v]]) *
+          √(𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
+              fun z => bgEff[M, VK[1 / ((N : ℝ) + 1), u, Jᶜ], q, φ, z], t, Gω[N, M, v]]) +
+        Kc / √((N : ℝ) + 1) *
+          √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, VK[1 / ((N : ℝ) + 1), u, Jᶜ], q, φ, z], t, Gω[N, M, v]]) ∧
+      |𝔼νBg⟨g (fun r => (σ r).1.1)⟩[
+            p, σ; ρ, ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q, φ, Real.pi / 2,
+            Gω[N, M, v]] -
+        𝔼ρ⟨g (fun r => (σ r).1)⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, VK[1 / ((N : ℝ) + 1), u, Jᶜ], q, φ, z], t, Gω[N, M, v]]| ≤
+        L ^ n * (α * D) *
+          √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, VK[1 / ((N : ℝ) + 1), u, Jᶜ], q, φ, z], t, Gω[N, M, v]]) *
+          √(𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
+              fun z => bgEff[M, VK[1 / ((N : ℝ) + 1), u, Jᶜ], q, φ, z], t, Gω[N, M, v]]) +
+        Kc / √((N : ℝ) + 1) *
+          √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, VK[1 / ((N : ℝ) + 1), u, Jᶜ], q, φ, z], t,
+              Gω[N, M, v]]) := by
+  obtain ⟨c₀, L, hc₀, hL, H⟩ := exists_abs_integral_cavityBg_interp_sub_le
+  refine ⟨c₀, L, hc₀, hL, fun {u w w₁ D} hu hsymm n => ?_⟩
+  obtain ⟨Kc, hKc, Hn⟩ := H hu hsymm n
+  refine ⟨Kc, hKc, ?_⟩
+  intro ι _ hcard N M k₀ k₁ k₂ a b J hJ h01 h02 h12 hab v α hα hαD hc ρ _ _ t q φ ht hq γ hγ g
+  have hα0 : 0 ≤ α := by rw [hα]; positivity
+  have hγm : Measurable γ :=
+    measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγ
+  have H' {Φ : (ι → PerceptronSpin N) → (ι → Fin M → ℝ) → ℝ} (hΦ : Measurable (uncurry Φ))
+      (hΦg : ∀ σ Y, |Φ σ Y| ≤ |g σ|) := Hn hcard rfl (by rw [hJ]; exact Finset.card_le_three)
+    (fun π _ => gaussianRows_map_perm π) (fun k _ i => isStdGaussianCoord_gaussianRows k i)
+    (fun k i => integrable_gaussianRows_entry k i) v hα hc (ρ := ρ) (φ := φ) ht hq hγ hΦ hΦg
+  simp only [interpFieldEnergy_one] at H'
+  constructor
+  · have hm := hu.measurable_partial
+    have hY (r : ι) (k : Fin M) : Measurable fun p : (ι → PerceptronSpin N) ×
+        (ι → Fin M → ℝ) => p.2 r k := by fun_prop
+    have hΦ : Measurable fun p : (ι → PerceptronSpin N) × (ι → Fin M → ℝ) =>
+        α ^ 2 * (w (p.2 a k₀) (p.2 a k₁) * w (p.2 b k₀) (p.2 b k₂)) * g p.1 :=
+      (measurable_const.mul ((hm.comp ((hY a k₀).prodMk (hY a k₁))).mul
+        (hm.comp ((hY b k₀).prodMk (hY b k₂))))).mul ((measurable_of_finite g).comp measurable_fst)
+    have h := H' (Φ := fun σ Y => α ^ 2 * (w (Y a k₀) (Y a k₁) * w (Y b k₀) (Y b k₂)) * g σ) hΦ
+      fun σ Y => (abs_mul _ _).trans_le (mul_le_of_le_one_left (abs_nonneg _)
+        (abs_sq_mul_mul_le hu.abs_partial_le hαD hα0 _ _ _ _))
+    rwa [integral_integral_pi_tilted_interp_zero_pairTripleBg hu hγ (by rw [hJ]; simp)
+      (by rw [hJ]; simp) (by rw [hJ]; simp) h01 h02 h12 hab t φ g] at h
+  · have h := H' (Φ := fun σ _ => g σ) (by fun_prop) fun σ Y => le_rfl
+    rwa [integral_integral_pi_tilted_interp_zero_spinBg hu.measurable_uncurry hu.abs_le hγm
+      (fun y => (hγ y ▸ abs_tiltedFieldOperator_le hα0 hu.abs_le _ y : |γ y| ≤ α * D)) J t q φ
+      g] at h
+
+/-- **Proposition 5.5.2 (5.77) with a background angle, for a spin observable `g`.** The statement
+of `exists_abs_sub_pairTripleKernelBg_le` with `g` in place of `ε_a ε_b F`.
+
+Proof: `α³ C - α r* E = α [(C' - X₀) + (X₀ - r* Y_d) + r*(Y_d - Y₀) + r*(Y₀ - E)]`, with the four
+brackets (5.37), (5.70), (5.69), (5.35) in their background-angle forms
+(`exists_abs_sub_cavityBg_pairTripleWeight_le`, `exists_abs_cavityBg_sub_deleted_le`,
+`exists_abs_sub_cavityBg_spin_le`), the deleted moments compared by
+`sqrt_integral_bgEff_deleted_le_exp_six_mul` and the arithmetic of
+`abs_mul_sub_mul_mul_le_of_approx_chain_div`. -/
+theorem exists_abs_sub_pairTripleWeightBg_le :
+    ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
+      PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) → ∀ n : ℕ,
+      ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {ι : Type*} [Fintype ι], Fintype.card ι = n →
+      ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M} {a b : ι} {J : Finset (Fin M)}, J = {k₀, k₁, k₂} →
+      k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → a ≠ b → ∀ (v : ℝ≥0) {α : ℝ},
+      α = (Jᶜ).card / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → 1 ≤ D →
+      ∀ {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {t q φ : ℝ},
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
+      (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+        (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
+      ∀ g : (ι → PerceptronSpin N) → ℝ,
+      |α ^ 3 * 𝔼νBg⟨(w (cavityFieldVecBg J t q φ φ p.1 p.2 (σ a) k₀)
+              (cavityFieldVecBg J t q φ φ p.1 p.2 (σ a) k₁) *
+            w (cavityFieldVecBg J t q φ φ p.1 p.2 (σ b) k₀)
+              (cavityFieldVecBg J t q φ φ p.1 p.2 (σ b) k₂)) * g (fun r => (σ r).1.1)⟩[
+            p, σ; ρ, ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q, φ, φ, Gω[N, M, v]] -
+        α * rStar[q, γ] * 𝔼ρ⟨g (fun r => (σ r).1)⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t, Gω[N, M, v]]| ≤
+        L ^ n * α ^ 2 * D *
+          √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t, Gω[N, M, v]]) *
+          √(𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
+              fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t, Gω[N, M, v]]) +
+        Kc / √((N : ℝ) + 1) *
+          √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
+              Gω[N, M, v]]) := by
+  obtain ⟨c0, L0, hc0, hL0, H76⟩ := exists_abs_cavityBg_sub_deleted_le
+  obtain ⟨L3, hL3, H37⟩ := exists_abs_sub_cavityBg_pairTripleWeight_le
+  obtain ⟨L4, hL4, H35⟩ := exists_abs_sub_cavityBg_spin_le
+  refine ⟨c0, 2 * max L3 L4 + 2 * Real.exp 12 * L0, zero_lt_one.trans_le hc0, by positivity, ?_⟩
+  intro u w w₁ w₂ w₁₁ w₁₂ w₂₂ D hu hsymm n
+  have hP := hu.toPairPotential
+  obtain ⟨K1, hK1, H76n⟩ := H76 hP hsymm n
+  obtain ⟨K3, hK3, H37n⟩ := H37 hu n
+  obtain ⟨K4, hK4, H35n⟩ := H35 hP n
+  obtain ⟨Km, hKm, hK1m, hK3m, hK4m⟩ : ∃ Km : ℝ, 0 ≤ Km ∧ K1 ≤ Km ∧ K3 ≤ Km ∧ K4 ≤ Km :=
+    ⟨max K1 (max K3 K4), by positivity, by simp, by simp, by simp⟩
+  refine ⟨10 * Km + 4 * Km * Real.exp (6 * n), by positivity, ?_⟩
+  intro ι _ hcard N M k₀ k₁ k₂ a b J hJ h01 h02 h12 hab v α hα hc hD1 ρ _ _ t q φ ht hq γ hγ g
+  have hD : 0 ≤ D := hP.D_nonneg
+  have hn2 : 2 ≤ n := hcard ▸ Fintype.one_lt_card_iff.2 ⟨a, b, hab⟩
+  have hJ3 : J.card ≤ 3 := by rw [hJ]; exact Finset.card_le_three
+  have haD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 := (le_mul_of_one_le_left (by positivity) hc0).trans hc
+  have hα0 : 0 ≤ α := by rw [hα]; positivity
+  have hαD : α * D ≤ 1 := (mul_le_mul_of_nonneg_right (hα.trans_le (div_le_div_of_nonneg_right
+    (by exact_mod_cast (Finset.card_le_univ Jᶜ).trans_eq (by simp)) (by positivity))) hD).trans haD
+  obtain ⟨h70, h69⟩ := H76n hcard hJ h01 h02 h12 hab v hα hαD hc (ρ := ρ) (φ := φ) ht hq hγ g
+  have h37 := H37n (k₀ := k₀) (k₁ := k₁) (k₂ := k₂) (a := a) (b := b) hcard hJ3
+    (fun k _ i => isStdGaussianCoord_gaussianRows (N := N) k i)
+    (fun k _ i => integrable_gaussianRows_entry k i) v (ρ := ρ) (φ := φ) ht hq haD (lam := α ^ 2)
+    (by positivity) g
+  have h35 := H35n hcard hJ3 (fun k _ i => isStdGaussianCoord_gaussianRows (N := N) k i)
+    (fun k _ i => integrable_gaussianRows_entry k i) v (ρ := ρ) (φ := φ) ht hq haD g
+  have hV := hP.toField (M := M) (1 / ((N : ℝ) + 1))
+  rw [integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin hV.measurable hV.le J t q
+    φ _ g] at h35
+  simp only [mul_assoc (α ^ 2), integral_const_mul (α ^ 2)] at h37 h70
+  rw [pow_succ', mul_assoc α]
+  exact (abs_mul_sub_mul_mul_le_of_approx_chain_div (a := 1 / D) (L1 := L0 ^ n) (K1 := Km)
+    (L2 := max L3 L4 ^ n) (K2 := Km) hα0 ((le_mul_of_one_le_right hα0 hD1).trans
+      (hαD.trans one_le_two)) hD hαD (div_mul_cancel₀ _ (by positivity)).le (by positivity)
+    (rStar_nonneg _ _) (rStar_le hP hα0 hγ) (Real.sqrt_pos.2 (by positivity))
+    (Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left (Nat.cast_nonneg N))))
+    (Real.exp_pos _).le (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+    (Real.sqrt_nonneg _) (sqrt_integral_bgEff_deleted_le_exp_six_mul hcard.le hP hJ3 haD t q φ
+      (fun s => g s ^ 2) fun _ => sq_nonneg _)
+    (sqrt_integral_bgEff_deleted_le_exp_six_mul (by simpa using hn2) hP hJ3 haD t q φ
+      (fun s : Fin 2 → PerceptronSpin N => Rov[N, s, q] ^ 2) fun _ => sq_nonneg _)
+    (pow_nonneg hL0 _) hKm (by positivity) hKm le_rfl hK1m le_rfl hK1m
+    (pow_le_pow_left₀ hL3 (le_max_left _ _) n) hK3m (pow_le_pow_left₀ hL4 (le_max_right _ _) n)
+    hK4m h70 h69 h37
+    (by simpa only [one_div, inv_mul_cancel₀ (by positivity : D ≠ 0), one_pow, mul_one] using
+      h35)).trans (add_le_add (mul_sq_mul_mul_le_of_le
+        (two_mul_pow_add_two_mul_exp_sq_mul_pow_le_pow hL0 (by positivity) (by omega)) hD
+        (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) le_rfl)
+
 /-- **Proposition 5.5.2 (5.77) for the interpolating system, with a background angle `φ` and a
 spin law `ρ`, given Theorem 5.4.3 for the extended deleted system.**  The statement is the one of
 `exists_abs_sub_pairTripleKernel_le` (its case `φ = 0`) with the cavity at the background angle
@@ -293,13 +432,7 @@ that the Gibbs law exists).  `φ` is arbitrary real.  Theorem 5.4.3 for the exte
 `exists_integral_integral_sq_empiricalFieldBg_le`, used through
 `exists_abs_integral_cavityBg_interp_sub_le`; there is no further hypothesis.
 
-Proof: `α³ C - α r* E = α [(C' - X₀) + (X₀ - r* Y_d) + r*(Y_d - Y₀) + r*(Y₀ - E)]`, with the
-four brackets
-(5.37), (5.70), (5.69), (5.35) in their background-angle forms
-(`exists_abs_sub_cavityBg_pairTripleWeight_le`, `exists_abs_integral_cavityBg_interp_sub_le`
-with the endpoints `integral_integral_pi_tilted_interp_zero_pairTripleBg`,
-`…_spinBg`, and `exists_abs_sub_cavityBg_spin_le`), the deleted moments compared by
-`sqrt_integral_bgEff_deleted_le` and the same real bookkeeping. -/
+Proof: `exists_abs_sub_pairTripleWeightBg_le` for `g = ε_a ε_b F`, whose square is `F²`. -/
 theorem exists_abs_sub_pairTripleKernelBg_le :
     ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) → ∀ n : ℕ,
@@ -340,191 +473,19 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
               fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
               (smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
                 gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) := by
-  obtain ⟨c0, L0, hc0, hL0, H76⟩ :=
-    exists_abs_integral_cavityBg_interp_sub_le
-  obtain ⟨L3, hL3, H37⟩ := exists_abs_sub_cavityBg_pairTripleWeight_le
-  obtain ⟨L4, hL4, H35⟩ := exists_abs_sub_cavityBg_spin_le
-  obtain ⟨Lm2, hLm2, hL3m, hL4m⟩ : ∃ Lm : ℝ, 0 ≤ Lm ∧ L3 ≤ Lm ∧ L4 ≤ Lm :=
-    ⟨max L3 L4, hL3.trans (le_max_left _ _), le_max_left _ _, le_max_right _ _⟩
-  refine ⟨c0, 2 * Lm2 + 2 * Real.exp 12 * L0, lt_of_lt_of_le one_pos hc0,
-    add_nonneg (mul_nonneg two_pos.le hLm2)
-      (mul_nonneg (mul_nonneg two_pos.le (Real.exp_pos _).le) hL0), ?_⟩
-  intro u w w₁ w₂ w₁₁ w₁₂ w₂₂ D hu hsymm n
-  have hP := hu.toPairPotential
-  obtain ⟨K1, hK1, H76n⟩ := H76 hP hsymm n
-  obtain ⟨K3, hK3, H37n⟩ := H37 hu n
-  obtain ⟨K4, hK4, H35n⟩ := H35 hP n
-  obtain ⟨Km, hKm, hK1m, hK3m, hK4m⟩ : ∃ Km : ℝ, 0 ≤ Km ∧ K1 ≤ Km ∧ K3 ≤ Km ∧ K4 ≤ Km :=
-    ⟨max K1 (max K3 K4), hK1.trans (le_max_left _ _),
-      le_max_left _ _, (le_max_left _ _).trans (le_max_right _ _),
-      (le_max_right _ _).trans (le_max_right _ _)⟩
-  refine ⟨(10 * Km + 4 * Km * Real.exp (6 * n)), by positivity, ?_⟩
+  obtain ⟨c₀, L, hc₀, hL, H⟩ := exists_abs_sub_pairTripleWeightBg_le
+  refine ⟨c₀, L, hc₀, hL, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm n => ?_⟩
+  obtain ⟨Kc, hKc, Hn⟩ := H hu hsymm n
+  refine ⟨Kc, hKc, ?_⟩
   intro ι _ hcard N M k₀ k₁ k₂ a b J K hJ hK h01 h02 h12 hab v α hα hc hD1 ρ _ _ t q φ ht hq
     γ hγ F
-  subst hK
-  have hγm : Measurable γ :=
-    measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hP (by fun_prop) hγ
-  have hD : 0 ≤ D := hP.D_nonneg
-  have hn2 : 2 ≤ n := by
-    rw [← hcard]
-    exact Fintype.one_lt_card_iff.2 ⟨a, b, hab⟩
-  have hJcard : J.card = 3 := by
-    rw [hJ]; exact Finset.card_eq_three.2 ⟨k₀, k₁, k₂, h01, h02, h12, rfl⟩
-  have huK : Finset.univ \ Jᶜ = J := by simp
-  have hKM : ((Jᶜ).card : ℝ) ≤ M := by
-    exact_mod_cast (Finset.card_le_univ (Jᶜ)).trans_eq (by simp)
-  have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  obtain ⟨aM, haMdef⟩ : ∃ aM : ℝ, aM = (M : ℝ) / ((N : ℝ) + 1) := ⟨_, rfl⟩
-  rw [← haMdef] at hc
-  have haM0 : 0 ≤ aM := by rw [haMdef]; positivity
-  have haD : aM * D ≤ 1 := (le_mul_of_one_le_left (mul_nonneg haM0 hD) hc0).trans hc
-  have hα0 : 0 ≤ α := by rw [hα]; exact div_nonneg (Nat.cast_nonneg _) hm0.le
-  have hαa : α ≤ aM := by
-    rw [hα, haMdef]; exact div_le_div_of_nonneg_right hKM hm0.le
-  have hαD : α * D ≤ 1 := (mul_le_mul_of_nonneg_right hαa hD).trans haD
-  have hα2 : α ≤ 2 := by
-    have : α ≤ α * D := le_mul_of_one_le_right hα0 hD1
-    linarith
-  obtain ⟨Pold, hPold⟩ : ∃ Pold : Measure (Fin M → Fin N → ℝ),
-      Pold = Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1 := ⟨_, rfl⟩
-  rw [← hPold]
-  have : IsProbabilityMeasure Pold := by rw [hPold]; infer_instance
-  have hperm : ∀ π : Equiv.Perm (Fin M), (∀ k ∈ Jᶜ, π k ∈ Jᶜ) →
-      Pold.map (fun g l => g (π l)) = Pold := fun π _ => by
-    rw [hPold]; exact gaussianRows_map_perm π
-  have hcoordK : ∀ k ∈ Jᶜ, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
-      (fun g τ => update g k (update (g k) i τ)) := fun k _ i => by
-    rw [hPold]; exact isStdGaussianCoord_gaussianRows k i
-  have hcoordJ : ∀ k ∈ J, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
-      (fun g τ => update g k (update (g k) i τ)) := fun k _ i => by
-    rw [hPold]; exact isStdGaussianCoord_gaussianRows k i
-  have hint : ∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold := fun k i => by
-    rw [hPold]; exact integrable_gaussianRows_entry k i
-  obtain ⟨g, hg⟩ : ∃ g : (ι → PerceptronSpin N) → ℝ,
-      ∀ s, g s = (((s a).2 : ℤ) : ℝ) * (((s b).2 : ℤ) : ℝ) * F s := ⟨_, fun _ => rfl⟩
-  have hsq : ∀ s, g s ^ 2 = F s ^ 2 := fun s => by
-    rw [hg]
-    calc _ = ((((s a).2 : ℤ) : ℝ)) ^ 2 * ((((s b).2 : ℤ) : ℝ)) ^ 2 * F s ^ 2 := by ring
-      _ = _ := by rw [Int.units_cast_sq, Int.units_cast_sq]; ring
-  have haD' : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 := by rw [← haMdef]; exact haD
-  have hc' : c0 * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 := by rw [← haMdef]; exact hc
-  have hum : Measurable (uncurry u) := hP.measurable_uncurry
-  have hγb : ∀ y, |γ y| ≤ α * D := fun y => by
-    rw [hγ y]
-    exact abs_tiltedFieldOperator_le hα0 hP.abs_le _ y
-  -- the four brackets
-  have h69 := H76n hcard rfl (by rw [hJcard]) hperm hcoordK hint v hα hc' (ρ := ρ) (φ := φ) ht hq
-    hγ (Φ := fun σ _ => g σ) (f := g) (by fun_prop) (fun σ Y => le_rfl)
-  have h70 := H76n hcard rfl (by rw [hJcard]) hperm hcoordK hint v hα hc' (ρ := ρ) (φ := φ) ht hq
-    hγ (Φ := fun σ Y => α ^ 2 * (w (Y a k₀) (Y a k₁) * w (Y b k₀) (Y b k₂)) * g σ) (f := g)
-    (by
-      have hm := hP.measurable_partial
-      have hY (r : ι) (k : Fin M) : Measurable fun p : (ι → PerceptronSpin N) ×
-          (ι → Fin M → ℝ) => p.2 r k := by fun_prop
-      exact ((measurable_const.mul (((hm.comp ((hY a k₀).prodMk (hY a k₁))).mul
-        (hm.comp ((hY b k₀).prodMk (hY b k₂)))))).mul
-          ((measurable_of_finite g).comp measurable_fst)))
-    (fun σ Y => by
-      rw [abs_mul]
-      exact mul_le_of_le_one_left (abs_nonneg _)
-        (abs_sq_mul_mul_le hP.abs_partial_le hαD hα0 _ _ _ _))
-  rw [interpFieldEnergy_one] at h69 h70
-  have h7 := integral_integral_pi_tilted_interp_zero_spinBg (R := ι) (u := u)
-    (c := 1 / ((N : ℝ) + 1)) hum hP.abs_le hγm hγb (ρ := ρ) J t q φ
-    (P := smartPathDisorder Pold v) g
-  have h3 := integral_integral_pi_tilted_interp_zero_pairTripleBg (c := 1 / ((N : ℝ) + 1))
-    hP hγ (J := J) (k₀ := k₀) (k₁ := k₁) (k₂ := k₂) (by rw [hJ]; simp) (by rw [hJ]; simp)
-    (by rw [hJ]; simp) h01 h02 h12 hab t φ (ρ := ρ) (P := smartPathDisorder Pold v) g
-  rw [h7] at h69
-  rw [h3] at h70
-  have h37 := H37n (k₀ := k₀) (k₁ := k₁) (k₂ := k₂) (a := a) (b := b) hcard
-    (by rw [hJ]; exact Finset.card_le_three) (fun k hk i => hcoordJ k hk i) (fun k _ i => hint k i)
-    v (ρ := ρ) (φ := φ) ht hq haD' (lam := α ^ 2) (by positivity) g
-  have h35 := H35n hcard (J := J) (by rw [hJcard]) hcoordJ (fun k _ i => hint k i) v (ρ := ρ)
-    (φ := φ) ht hq haD' g
-  have hpairm := hP.toField (M := M) (1 / ((N : ℝ) + 1))
-  have hz0 := integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin (R := ι) (ρ := ρ)
-    hpairm.measurable (fun S => hpairm.le S) J t q φ
-    ((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) g
-  have hCn : 𝔼νBg⟨α ^ 2 * (w (cavityFieldVecBg J t q φ φ p.1 p.2 (σ a) k₀)
-              (cavityFieldVecBg J t q φ φ p.1 p.2 (σ a) k₁) *
-            w (cavityFieldVecBg J t q φ φ p.1 p.2 (σ b) k₀)
-              (cavityFieldVecBg J t q φ φ p.1 p.2 (σ b) k₂)) *
-          g (fun r => (σ r).1.1)⟩[p, σ; ρ, ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J,
-          t, q, φ, φ,
-          (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
-      α ^ 2 * 𝔼νBg⟨F (fun r => (σ r).1.1) * ((((σ a).1.1.2 : ℤˣ) : ℝ) * (((σ b).1.1.2 : ℤˣ) : ℝ) *
-            (w (cavityFieldVecBg J t q φ φ p.1 p.2 (σ a) k₀)
-                (cavityFieldVecBg J t q φ φ p.1 p.2 (σ a) k₁) *
-              w (cavityFieldVecBg J t q φ φ p.1 p.2 (σ b) k₀)
-                (cavityFieldVecBg J t q φ φ p.1 p.2 (σ b) k₂)))⟩[
-            p, σ; ρ, ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q, φ, φ,
-            (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
-    rw [← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun p => ?_)
-    dsimp only
-    rw [← integral_const_mul]
-    refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-    simp only [hg]
-    ring
-  rw [hCn] at h37
-  rw [hz0] at h35
-  simp only [hsq] at h37 h35 h69 h70
-  have hθ : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
-  have hrs := integral_sq_integral_tilted_le (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
-    (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (M := |α| * D) (g := deriv γ)
-    (fun x => abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hP hθ hγ x) γ
-  rw [abs_of_nonneg hα0] at hrs
-  have hexp : ∀ r : ℕ, r ≤ n → Real.exp (r * (|1 / ((N : ℝ) + 1)| *
-      ((Finset.univ \ Jᶜ).card : ℝ) * M * D)) ≤ Real.exp (6 * n) := by
-    intro r hr
-    rw [huK, hJcard]
-    refine Real.exp_le_exp.2 ?_
-    rw [abs_of_pos (by positivity)]
-    have e : 1 / ((N : ℝ) + 1) * ((3 : ℕ) : ℝ) * M * D = 3 * (aM * D) := by
-      rw [haMdef]; push_cast; ring
-    rw [e]
-    have hr' : (r : ℝ) ≤ n := by exact_mod_cast hr
-    calc (r : ℝ) * (3 * (aM * D)) ≤ r * (3 * 1) := by gcongr
-      _ ≤ 6 * n := by linarith
-  have hdA := sqrt_integral_bgEff_deleted_le (R := ι) hP (1 / ((N : ℝ) + 1)) (Jᶜ) t q φ (ρ := ρ)
-    (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (fun s => F s ^ 2) (fun s => sq_nonneg _)
-  have hdB := sqrt_integral_bgEff_deleted_le (R := Fin 2) hP (1 / ((N : ℝ) + 1)) (Jᶜ) t q φ
-    (ρ := ρ) (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (fun s => (((∑ i, (((s 0).1 i : ℤ) : ℝ) * (((s 1).1 i : ℤ) : ℝ)) +
-      (((s 0).2 : ℤ) : ℝ) * (((s 1).2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2)
-    (fun s => sq_nonneg _)
-  beta_reduce at hdA hdB
-  have hAd := hdA.trans (mul_le_mul_of_nonneg_right (hexp (Fintype.card ι) hcard.le)
-    (Real.sqrt_nonneg _))
-  have hBd := hdB.trans (mul_le_mul_of_nonneg_right
-    (hexp (Fintype.card (Fin 2)) (by simpa using hn2)) (Real.sqrt_nonneg _))
-  have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 :=
-    Real.sqrt_le_self_iff.2 (Or.inr (le_add_of_nonneg_left (Nat.cast_nonneg N)))
-  have haD1 : 1 / D * D = 1 := by field_simp
-  have key := abs_mul_sub_mul_mul_le_of_approx_chain_div (α := α) (D := D) (a := 1 / D)
-    (sr := √((N : ℝ) + 1)) (m := (N : ℝ) + 1) (e := Real.exp (6 * n)) (L1 := L0 ^ n)
-    (K1 := Km) (L2 := Lm2 ^ n) (K2 := Km) hα0 hα2 hD hαD (by rw [haD1]) (by positivity) hrs.1
-    (by simpa using hrs.2) (Real.sqrt_pos.2 hm0) hsm (Real.exp_pos _).le (Real.sqrt_nonneg _)
-    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) hAd hBd (pow_nonneg hL0 _) hKm
-    (pow_nonneg hLm2 _) hKm le_rfl hK1m le_rfl hK1m (pow_le_pow_left₀ hL3 hL3m n) hK3m
-    (pow_le_pow_left₀ hL4 hL4m n) hK4m h70 h69 h37
-    (by simp only [haD1, one_pow, mul_one]; exact h35)
-  have hE : 𝔼ρ⟨((((σ a).1.2 : ℤ) : ℝ) * (((σ b).1.2 : ℤ) : ℝ)) * F (fun r => (σ r).1)⟩[p, σ; ρ, ι,
-      fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
-      (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
-      𝔼ρ⟨g (fun r => (σ r).1)⟩[p, σ; ρ, ι,
-        fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
-    simp only [hg]
-  rw [hE]
-  have hrw : ∀ C0 rs E0 : ℝ, α ^ 3 * C0 - α * rs * E0 = α * (α ^ 2 * C0) - α * rs * E0 :=
-    fun _ _ _ => by ring
-  rw [hrw]
-  refine key.trans (add_le_add ?_ le_rfl)
-  exact mul_sq_mul_mul_le_of_le (two_mul_pow_add_two_mul_exp_sq_mul_pow_le_pow hL0 hLm2 (by omega))
-    hD (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+  have h := Hn hcard hJ h01 h02 h12 hab v (hK ▸ hα) hc hD1 (ρ := ρ) (φ := φ) ht hq hγ
+    fun s => (((s a).2 : ℤ) : ℝ) * (((s b).2 : ℤ) : ℝ) * F s
+  have hsq (x y : ℤˣ) (z : ℝ) : (((x : ℤ) : ℝ) * ((y : ℤ) : ℝ) * z) ^ 2 = z ^ 2 := by
+    rw [mul_pow, mul_pow, Int.units_cast_sq, Int.units_cast_sq, one_mul, one_mul]
+  have hC (x y W : ℝ) (s : ι → PerceptronSpin N) : W * (x * y * F s) = F s * (x * y * W) := by ring
+  simp only [hsq, hC] at h
+  exact h
 
 /-- **Proposition 5.5.2 (5.77), in the form needed for Corollary 5.5.3.**  For `n` replicas
 (`ι` of cardinality `n`), two distinct replicas `a ≠ b`, three distinct constraints `k₀, k₁, k₂`

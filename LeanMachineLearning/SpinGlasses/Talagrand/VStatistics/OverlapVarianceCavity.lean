@@ -29,7 +29,8 @@ Proposition 5.5.2.
   `Lⁿ ν(g²)^{1/2} ν((R₁₂ - q)²)^{1/2} + K/(N+1) ν(g²)^{1/2}`; it replaces the old statement in the
   chain and does not use `exists_abs_sub_cavity_spin_le`;
   `SpinGlasses.abs_sub_cavityBg_replicaFieldObservable_le` is its version for a general field
-  observable (reused for (5.37)), `abs_sub_le_pi_mul_of_cavityBg_bounds` the angle integration;
+  observable (reused for (5.37)), `SpinGlasses.abs_deriv_cavityBg_replicaFieldObservable_le` the
+  derivative bound behind it;
 * `SpinGlasses.integral_integral_pi_smartPathFieldEnergy_abs_le_sqrt`: `E⟨|f|⟩ ≤ E⟨f²⟩^{1/2}` for
   the smart-path Gibbs measures;
 * `SpinGlasses.cavity_spin_deriv_bound_le`, `SpinGlasses.six_mul_sq_mul_exp_le_pow`,
@@ -173,12 +174,86 @@ theorem integral_integral_pi_smartPathFieldEnergy_abs_le_sqrt {N M : ℕ} {R : T
   rw [integral_div, integral_add (hi.const_mul θ) (integrable_const _), integral_const_mul] at h
   simpa using h
 
+/-- The exponent of Lemma 5.3.3 for at most three removed constraints: if `|J| ≤ 3` and
+`|c| M D ≤ 1`, then `exp (2 n (2 |c| |J| M D)) ≤ e^{12 n}`. -/
+theorem exp_two_mul_mul_le_exp_twelve_mul {n cJ c M D : ℝ} (hn : 0 ≤ n)
+    (hJ : cJ ≤ 3) (h0 : 0 ≤ |c| * M * D) (h1 : |c| * M * D ≤ 1) :
+    Real.exp (2 * n * (2 * |c| * cJ * M * D)) ≤ Real.exp (12 * n) := by
+  refine Real.exp_le_exp.2 ?_
+  calc 2 * n * (2 * |c| * cJ * M * D) = 4 * n * (cJ * (|c| * M * D)) := by ring
+    _ ≤ 4 * n * (3 * 1) := by gcongr
+    _ = 12 * n := by ring
+
+/-- **Lemma 5.3.3 for at most three removed constraints.** If `|J| ≤ 3` and `(M/(N+1)) D ≤ 1`, then
+the cavity average at any angle `s` of a nonnegative spin observable of `n` replicas is at most
+`e^{12 n}` times its smart-path average. -/
+theorem integral_integral_pi_tilted_cavityFieldEnergy_le_exp_twelve_mul {N M : ℕ} {R : Type*}
+    [Fintype R] {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) {J : Finset (Fin M)}
+    (hJ : J.card ≤ 3) (hMD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1) (t q s : ℝ) (v : ℝ≥0)
+    {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
+    (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) :
+    𝔼ν⟨f (fun r => (σ r).1.1)⟩[p, σ; R, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q, s,
+        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] ≤
+      Real.exp (12 * Fintype.card R) * 𝔼ᴿ⟨f (fun r => (σ r).1)⟩[ω, σ; R,
+        pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t, smartPathDisorder Pold v] := by
+  have hD : 0 ≤ D := hu.D_nonneg
+  refine (integral_integral_pi_tilted_cavity_pairFieldEnergy_le_exp_mul hu (1 / ((N : ℝ) + 1)) J
+    t q s v f hf0).trans (mul_le_mul_of_nonneg_right (exp_two_mul_mul_le_exp_twelve_mul
+      (Nat.cast_nonneg _) (by exact_mod_cast hJ) (by positivity) ?_)
+      (integral_nonneg fun _ => integral_nonneg fun _ => hf0 _))
+  rwa [abs_of_pos (by positivity), one_div_mul_eq_div]
+
+/-- **(5.35) with the smart-path moments.** With `J` of at most three constraints and `α = M/(N+1)`,
+`α D ≤ 1`, the derivative in the angle `s` of the cavity average of a spin observable `g` is at most
+`(12 n² e^{6n+12} (αD)² ν_t(g²)^{1/2} ν_t((R₁₂ - q)²)^{1/2} + 12 n² e^{12n}/(N+1) ν_t(g²)^{1/2})
+|sin s cos s|`. -/
+theorem abs_deriv_cavity_spin_le {N M : ℕ} {ι : Type*} [Fintype ι] {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
+    (hu : PairPotential u w w₁ D) {J : Finset (Fin M)} (hJ : J.card ≤ 3)
+    {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
+    (hPold : ∀ k ∈ J, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
+      (fun g τ => update g k (update (g k) i τ)))
+    (hint : ∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) (v : ℝ≥0) {t q : ℝ}
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
+    (hMD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1) (g : (ι → PerceptronSpin N) → ℝ) (s : ℝ) :
+    |deriv (fun s => 𝔼ν⟨g (fun r => (σ r).1.1)⟩[p, σ; ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J,
+        t, q, s, (smartPathDisorder Pold v).prod
+          (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) s| ≤
+      (12 * (Fintype.card ι : ℝ) ^ 2 * Real.exp (6 * Fintype.card ι + 12) *
+          ((M : ℝ) / ((N : ℝ) + 1) * D) ^ 2 *
+          √(𝔼ᴿ⟨g (fun r => (σ r).1) ^ 2⟩[ω, σ; ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t,
+              smartPathDisorder Pold v]) *
+          √(𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t,
+              smartPathDisorder Pold v]) +
+        12 * (Fintype.card ι : ℝ) ^ 2 * Real.exp (12 * Fintype.card ι) * (1 / ((N : ℝ) + 1)) *
+          √(𝔼ᴿ⟨g (fun r => (σ r).1) ^ 2⟩[ω, σ; ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, t,
+              smartPathDisorder Pold v])) *
+        |Real.sin s * Real.cos s| := by
+  let _ : LinearOrder ι :=
+    LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
+  have hD : 0 ≤ D := hu.D_nonneg
+  have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
+  have ha : |1 / ((N : ℝ) + 1)| * M * D = (M : ℝ) / ((N : ℝ) + 1) * D := by
+    rw [abs_of_pos (by positivity), one_div_mul_eq_div]
+  have h := abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le hV J ht hq v hPold hint g
+    Real.HolderConjugate.two_two s
+  simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow, ha] at h
+  have hX₂ := integral_integral_pi_tilted_cavityFieldEnergy_le_exp_twelve_mul (R := Fin 2) hu hJ
+    hMD t q s v (Pold := Pold) (fun τ => Rov[N, τ, q] ^ 2) fun _ => sq_nonneg _
+  rw [Fintype.card_fin, show 12 * ((2 : ℕ) : ℝ) = 24 by norm_num] at hX₂
+  refine h.trans ((cavity_spin_deriv_bound_le (n := Fintype.card ι) (Nat.cast_nonneg _)
+    (by exact_mod_cast hJ) (by positivity) hMD (by positivity) (abs_nonneg _)
+    (integral_integral_pi_tilted_cavityFieldEnergy_le_exp_twelve_mul hu hJ hMD t q s v
+      (fun σ => g σ ^ 2) fun _ => sq_nonneg _) hX₂
+    ((integral_integral_pi_tilted_cavityFieldEnergy_le_exp_twelve_mul hu hJ hMD t q s v
+      (fun σ => |g σ|) fun _ => abs_nonneg _).trans (mul_le_mul_of_nonneg_left
+        (integral_integral_pi_smartPathFieldEnergy_abs_le_sqrt hV.measurable hV.le t
+          (smartPathDisorder Pold v) g) (Real.exp_pos _).le))).trans_eq (mul_comm _ _))
+
 /-- **Lemma 5.3.2, (5.35), integrated over the angle, for a spin observable `g`.** With `J` of
 at most three constraints, the cavity average of `g` at `s = π/2` differs from its value at `s = 0`
 (which is `ν_t(g)`, (5.34)) by at most
 `Lⁿ (αD)² ν_t(g²)^{1/2} ν_t((R₁₂ - q)²)^{1/2} + K/(N+1) ν_t(g²)^{1/2}`, `α = M/(N+1)`.
-Proof: `abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le` (`p₁ = p₂ = 2`),
-`∫₀^{π/2} sin s cos s ds = 1/2` and the comparison of `ν_{t,s}` with `ν_t` of Lemma 5.3.3. -/
+Proof: `abs_deriv_cavity_spin_le` and `∫₀^{π/2} sin s cos s ds = 1/2`. -/
 theorem exists_abs_sub_cavity_spin_le :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}, PairPotential u w w₁ D → ∀ n : ℕ,
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {ι : Type*} [Fintype ι], Fintype.card ι = n →
@@ -208,106 +283,17 @@ theorem exists_abs_sub_cavity_spin_le :
   subst hn
   let _ : LinearOrder ι :=
     LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
-  have hD : 0 ≤ D := hu.D_nonneg
-  have hc0 : 0 < 1 / ((N : ℝ) + 1) := by positivity
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
-  have ha : |1 / ((N : ℝ) + 1)| * M * D = (M : ℝ) / ((N : ℝ) + 1) * D := by
-    rw [abs_of_pos hc0]; ring
-  have ha0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := by positivity
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : ℝ → ℝ, ψ = fun s => ∫ p, ∫ σ, g (fun r => (σ r).1.1)
-      ∂(Measure.pi fun _ : ι => ((smartPathBase N M).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-          (cavityFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) J t q s p.1 p.2))
-      ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    ⟨_, rfl⟩
-  have hder : ∀ s, HasDerivAt ψ (deriv ψ s) s := fun s => by
-    rw [hψ]
-    exact (hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq hV J ht hq v hPold hint
-      g s).differentiableAt.hasDerivAt
-  have hb := fun s => abs_deriv_integral_integral_pi_tilted_cavityFieldEnergy_le hV J ht hq v
-    hPold hint g Real.HolderConjugate.two_two s
-  rw [← hψ] at hb
-  simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow, ha] at hb
-  have hcJ0 : (0 : ℝ) ≤ #J := Nat.cast_nonneg _
-  have hcJ : (#J : ℝ) ≤ 3 := by exact_mod_cast hJ
-  have hexpo : ∀ m : ℝ, 0 ≤ m → 2 * m * (2 * |1 / ((N : ℝ) + 1)| * #J * M * D) ≤ 4 * m * 3 := by
-    intro m hm
-    have : 2 * m * (2 * |1 / ((N : ℝ) + 1)| * #J * M * D) =
-        4 * m * (#J * (|1 / ((N : ℝ) + 1)| * M * D)) := by ring
-    rw [this, ha]
-    have : (#J : ℝ) * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 3 * 1 :=
-      mul_le_mul hcJ hMD ha0 (by norm_num)
-    nlinarith
-  obtain ⟨A₁, hA₁⟩ : ∃ A₁ : ℝ, A₁ = ∫ ω, ∫ σ : ι → SmartPathState N M,
-      g (fun r => (σ r).1) ^ 2 ∂(Measure.pi fun _ : ι => (smartPathBase N M).tilted
-        (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-      ∂smartPathDisorder Pold v := ⟨_, rfl⟩
-  obtain ⟨A₂, hA₂⟩ : ∃ A₂ : ℝ, A₂ = ∫ ω, ∫ τ : Fin 2 → SmartPathState N M,
-      ((∑ i, (((τ 0).1.1 i : ℤ) : ℝ) * (((τ 1).1.1 i : ℤ) : ℝ) +
-        (((τ 0).1.2 : ℤ) : ℝ) * (((τ 1).1.2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2
-      ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted
-        (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-      ∂smartPathDisorder Pold v := ⟨_, rfl⟩
-  have hE1 : Real.exp (2 * (Fintype.card ι : ℝ) * (2 * |1 / ((N : ℝ) + 1)| * #J * M * D)) ≤
-      Real.exp (12 * (Fintype.card ι : ℝ)) :=
-    Real.exp_le_exp.2 (by linarith [hexpo (Fintype.card ι) (Nat.cast_nonneg _)])
-  have hE2 : Real.exp (2 * (Fintype.card (Fin 2) : ℝ) * (2 * |1 / ((N : ℝ) + 1)| * #J * M * D)) ≤
-      Real.exp 24 :=
-    Real.exp_le_exp.2 (by
-      have := hexpo (Fintype.card (Fin 2)) (Nat.cast_nonneg _)
-      simp only [Fintype.card_fin, Nat.cast_ofNat] at this ⊢
-      linarith)
-  have hX₁ := fun s => (integral_integral_pi_tilted_cavity_pairFieldEnergy_le_exp_mul (R := ι) hu
-    (1 / ((N : ℝ) + 1)) J t q s v (Pold := Pold) (fun σ => g σ ^ 2) (fun σ => sq_nonneg _)).trans
-    (mul_le_mul_of_nonneg_right hE1 (integral_nonneg fun _ => integral_nonneg fun _ =>
-      sq_nonneg _))
-  have hX₂ := fun s => (integral_integral_pi_tilted_cavity_pairFieldEnergy_le_exp_mul (R := Fin 2)
-    hu (1 / ((N : ℝ) + 1)) J t q s v (Pold := Pold) (fun τ : Fin 2 → PerceptronSpin N =>
-      (((∑ i, (((τ 0).1 i : ℤˣ) : ℤ) * (((τ 1).1 i : ℤˣ) : ℤ) : ℝ) +
-        (((τ 0).2 : ℤ) : ℝ) * (((τ 1).2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2)
-      (fun σ => sq_nonneg _)).trans
-    (mul_le_mul_of_nonneg_right hE2 (integral_nonneg fun _ => integral_nonneg fun _ =>
-      sq_nonneg _))
-  have hX₃ := fun s => (integral_integral_pi_tilted_cavity_pairFieldEnergy_le_exp_mul (R := ι) hu
-    (1 / ((N : ℝ) + 1)) J t q s v (Pold := Pold) (fun σ => |g σ|) (fun σ => abs_nonneg _)).trans
-    (mul_le_mul_of_nonneg_right hE1 (integral_nonneg fun _ => integral_nonneg fun _ =>
-      abs_nonneg _))
-  have hcs := integral_integral_pi_smartPathFieldEnergy_abs_le_sqrt (R := ι) hV.measurable
-    hV.le t (smartPathDisorder Pold v) g
-  have hX₃' := fun s => (hX₃ s).trans (mul_le_mul_of_nonneg_left hcs (Real.exp_pos _).le)
-  have hbd : ∀ s ∈ Set.Icc 0 (Real.pi / 2), |deriv ψ s| ≤
-      (12 * (Fintype.card ι : ℝ) ^ 2 * Real.exp (6 * (Fintype.card ι : ℝ) + 12) *
-          ((M : ℝ) / ((N : ℝ) + 1) * D) ^ 2 * √(∫ ω, ∫ σ : ι → SmartPathState N M,
-            g (fun r => (σ r).1) ^ 2 ∂(Measure.pi fun _ : ι => (smartPathBase N M).tilted
-              (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-            ∂smartPathDisorder Pold v) *
-          √(∫ ω, ∫ τ : Fin 2 → SmartPathState N M,
-            ((∑ i, (((τ 0).1.1 i : ℤ) : ℝ) * (((τ 1).1.1 i : ℤ) : ℝ) +
-              (((τ 0).1.2 : ℤ) : ℝ) * (((τ 1).1.2 : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) ^ 2
-            ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted
-              (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-            ∂smartPathDisorder Pold v) +
-        12 * (Fintype.card ι : ℝ) ^ 2 * Real.exp (12 * (Fintype.card ι : ℝ)) *
-          (1 / ((N : ℝ) + 1)) * √(∫ ω, ∫ σ : ι → SmartPathState N M,
-            g (fun r => (σ r).1) ^ 2 ∂(Measure.pi fun _ : ι => (smartPathBase N M).tilted
-              (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
-            ∂smartPathDisorder Pold v)) * (Real.sin s * Real.cos s) := by
-    intro s hs
-    have hsin := Real.sin_nonneg_of_nonneg_of_le_pi hs.1
-      (hs.2.trans (by linarith [Real.pi_pos]))
-    have hcos := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos], hs.2⟩
-    have hsc : 0 ≤ Real.sin s * Real.cos s := mul_nonneg hsin hcos
-    have h := (hb s).trans (cavity_spin_deriv_bound_le (n := Fintype.card ι) (cJ := #J)
-      (a := (M : ℝ) / ((N : ℝ) + 1) * D) (ε := 1 / ((N : ℝ) + 1)) (sc := |Real.sin s *
-        Real.cos s|) hcJ0 hcJ ha0 hMD hc0.le (abs_nonneg _) (hX₁ s) (hX₂ s) (hX₃' s))
-    rw [abs_of_nonneg hsc] at h
-    linarith
-  have key := Real.abs_sub_le_half_of_abs_deriv_le hder hbd
-  simp only [hψ] at key
-  refine key.trans ?_
-  exact add_div_two_le_exp_pow_mul_add_div (Fintype.card ι) (m := (N : ℝ) + 1) (Real.sqrt_nonneg _)
-    (Real.sqrt_nonneg _)
-
+  refine (Real.abs_sub_le_half_of_abs_deriv_le (φ := fun s => 𝔼ν⟨g (fun r => (σ r).1.1)⟩[p, σ; ι,
+      pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q, s,
+      (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)])
+    (fun s => (hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq hV J ht hq v hPold hint
+      g s).differentiableAt.hasDerivAt) fun s hs => ?_).trans
+    (add_div_two_le_exp_pow_mul_add_div (Fintype.card ι) (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
+  refine (abs_deriv_cavity_spin_le hu hJ hPold hint v ht hq hMD g s).trans_eq ?_
+  rw [abs_of_nonneg (mul_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi hs.1
+    (hs.2.trans (by linarith [Real.pi_pos])))
+    (Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos], hs.2⟩))]
 
 section CavityBgIncrement
 
@@ -379,6 +365,32 @@ theorem integral_integral_pi_tilted_cavityFieldEnergyBg_pairFieldEnergy_le_exp_m
   exact h
 
 
+/-- **Lemma 5.3.3 for at most three removed constraints, square roots.** If `|J| ≤ 3` and
+`(M/(N+1)) D ≤ 1`, then for a nonnegative spin observable `f` of `n` replicas the square root of its
+average under the interpolating cavity at any angle `ψ` is at most `e^{6 n}` times the one under the
+spin marginal of the interpolating system. -/
+theorem sqrt_integral_cavityFieldEnergyBg_le_exp_six_mul {R : Type*} [Fintype R]
+    {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) {J : Finset (Fin M)}
+    (hJ : J.card ≤ 3) (hMD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1) (t q φ ψ : ℝ)
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ]
+    {P : Measure (SmartPathDisorder N M × (Fin M → ℝ))} [IsProbabilityMeasure P]
+    (f : (R → PerceptronSpin N) → ℝ) (hf0 : ∀ σ, 0 ≤ f σ) :
+    √(𝔼νBg⟨f (fun r => (σ r).1.1)⟩[p, σ; ρ, R, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q, φ,
+        ψ, P]) ≤
+      Real.exp (6 * Fintype.card R) * √(𝔼ρ⟨f (fun r => (σ r).1)⟩[p, σ; ρ, R,
+        fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t, P]) := by
+  have hD : 0 ≤ D := hu.D_nonneg
+  have h := (integral_integral_pi_tilted_cavityFieldEnergyBg_pairFieldEnergy_le_exp_mul hu
+    (1 / ((N : ℝ) + 1)) J t q φ ψ (ρ := ρ) (P := P) f hf0).trans (mul_le_mul_of_nonneg_right
+      (exp_two_mul_mul_le_exp_twelve_mul (Nat.cast_nonneg _)
+        (by exact_mod_cast hJ) (by positivity)
+        (by rwa [abs_of_pos (by positivity), one_div_mul_eq_div]))
+      (integral_nonneg fun _ => integral_nonneg fun _ => hf0 _))
+  refine (Real.sqrt_le_sqrt h).trans_eq ?_
+  rw [Real.sqrt_mul (Real.exp_pos _).le, ← Real.exp_half]
+  congr 2
+  ring
+
 /-- `n (2 n + 1) ≤ 4 ^ n`: the polynomial factor `2 n (2 n + 1)` of (5.35) and (5.37) is absorbed
 in the `n`-th power `Lⁿ`. -/
 theorem nat_mul_two_mul_add_one_le_four_pow (n : ℕ) : n * (2 * n + 1) ≤ 4 ^ n := by
@@ -407,42 +419,78 @@ theorem mul_natCast_mul_two_mul_add_one_mul_exp_le_pow {K : ℝ} (hK : 1 ≤ K) 
       _ = _ := by ring
 
 
-/-- **The angle-integration step of (5.35) and (5.37).** Let `Φ` be differentiable and
-`2π`-periodic with `|Φ'(ψ)| ≤ 2n(2n+1) F |sin ψ cos ψ| (ν_ψ(f²)^{1/2} ν_ψ(g²)^{1/2} + c ν_ψ(|f|))`,
-where the second moments `ν_ψ(f²)`, `ν_ψ(g²)` are comparable to the constants `A₁`, `A₂` up to
-`e^{12 n}`, `e^{24}` (Lemma 5.3.3) and `ν_ψ(|f|) ≤ ν_ψ(f²)^{1/2}`.  Then the increment of `Φ` from
-any angle `a` to `π / 2` is at most `π` times the bound at the constant angle-free level. -/
-theorem abs_sub_le_pi_mul_of_cavityBg_bounds {Φ X₁ X₂ X₃ : ℝ → ℝ} {n c F A₁ A₂ : ℝ}
-    (hn : 0 ≤ n) (hc : 0 ≤ c) (hF : 0 ≤ F)
-    (hder : ∀ ψ, HasDerivAt Φ (deriv Φ ψ) ψ) (hper : ∀ ψ, Φ (ψ + 2 * Real.pi) = Φ ψ)
-    (hb : ∀ ψ, |deriv Φ ψ| ≤ 2 * n * (2 * n + 1) * (F * |Real.sin ψ * Real.cos ψ|) *
-      (√(X₁ ψ) * √(X₂ ψ) + c * X₃ ψ))
-    (hX₁b : ∀ ψ, X₁ ψ ≤ Real.exp (12 * n) * A₁) (hX₂b : ∀ ψ, X₂ ψ ≤ Real.exp 24 * A₂)
-    (hX₃b : ∀ ψ, X₃ ψ ≤ √(X₁ ψ)) (a : ℝ) :
-    |Φ (Real.pi / 2) - Φ a| ≤ Real.pi * (2 * n * (2 * n + 1) * F *
-      (Real.exp (6 * n) * √A₁ * (Real.exp 12 * √A₂) + c * (Real.exp (6 * n) * √A₁))) := by
-  have e1 : √(Real.exp (12 * n)) = Real.exp (6 * n) := by
-    rw [← Real.exp_half]; congr 1; ring
-  have e2 : √(Real.exp 24) = Real.exp 12 := by
-    rw [← Real.exp_half]; congr 1; ring
-  have hs1 : ∀ ψ, √(X₁ ψ) ≤ Real.exp (6 * n) * √A₁ := fun ψ => by
-    refine (Real.sqrt_le_sqrt (hX₁b ψ)).trans_eq ?_
-    rw [Real.sqrt_mul (Real.exp_pos _).le, e1]
-  have hs2 : ∀ ψ, √(X₂ ψ) ≤ Real.exp 12 * √A₂ := fun ψ => by
-    refine (Real.sqrt_le_sqrt (hX₂b ψ)).trans_eq ?_
-    rw [Real.sqrt_mul (Real.exp_pos _).le, e2]
-  have hbr : ∀ ψ, √(X₁ ψ) * √(X₂ ψ) + c * X₃ ψ ≤
-      Real.exp (6 * n) * √A₁ * (Real.exp 12 * √A₂) + c * (Real.exp (6 * n) * √A₁) := fun ψ =>
-    add_le_add (mul_le_mul (hs1 ψ) (hs2 ψ) (Real.sqrt_nonneg _) (by positivity))
-      (mul_le_mul_of_nonneg_left ((hX₃b ψ).trans (hs1 ψ)) hc)
-  have hbd : ∀ ψ, |deriv Φ ψ| ≤ (2 * n * (2 * n + 1) * F *
-      (Real.exp (6 * n) * √A₁ * (Real.exp 12 * √A₂) + c * (Real.exp (6 * n) * √A₁))) *
-        |Real.sin ψ * Real.cos ψ| := fun ψ => by
-    refine (hb ψ).trans ?_
-    have := mul_le_mul_of_nonneg_left (hbr ψ) (show 0 ≤ 2 * n * (2 * n + 1) *
-      (F * |Real.sin ψ * Real.cos ψ|) by positivity)
-    exact this.trans_eq (by ring)
-  exact Real.norm_sub_le_pi_mul_of_norm_deriv_le_mul_abs_sin_mul_cos hder hper hbd a
+/-- **(5.35) and (5.37) with a background angle, for a general observable.** Let `Φ(σ⃗, S̃⃗)` be a
+field observable (`ReplicaFieldObservable`) dominated, together with its field partials in the rows
+`k ∈ J`, by `A |g(σ⃗)|` for a spin observable `g`. For at most three removed constraints `J`, any
+finite nonzero spin law `ρ` and any background angle `φ`, the derivative in the angle `ψ` of the
+quenched cavity average of `Φ` is at most
+`2n(2n+1) · 12 A (e^{6n} ν(g²)^{1/2} e^{12} ν((R₁₂ - q)²)^{1/2} + e^{6n} ν(g²)^{1/2}/(N+1))
+|sin ψ cos ψ|`, where `ν` is the spin marginal of the interpolating system. Proof: the derivative
+bound `abs_deriv_integral_integral_pi_tilted_cavityFieldEnergyBg_field_le` (`p₁ = p₂ = 2`) and
+Lemma 5.3.3 (`sqrt_integral_cavityFieldEnergyBg_le_exp_six_mul`). -/
+theorem abs_deriv_cavityBg_replicaFieldObservable_le {ι : Type*} [Fintype ι]
+    {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) {N M : ℕ} {J : Finset (Fin M)}
+    (hJ : J.card ≤ 3) {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
+    (hstd : ∀ k ∈ J, ∀ i, IsStdGaussianCoord Pold (fun g => g k i)
+      (fun g τ => update g k (update (g k) i τ)))
+    (hint : ∀ k ∈ J, ∀ i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) (v : ℝ≥0)
+    {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {t q φ : ℝ}
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
+    (hMD : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1) (g : (ι → PerceptronSpin N) → ℝ)
+    {Φ : (ι → PerceptronSpin N) → (ι → Fin M → ℝ) → ℝ}
+    {Φ' : Fin M → ι → (ι → PerceptronSpin N) → (ι → Fin M → ℝ) → ℝ}
+    {Φ'' : Fin M → ι → ι → (ι → PerceptronSpin N) → (ι → Fin M → ℝ) → ℝ} {C C' C'' : ℝ}
+    (hΦ : ReplicaFieldObservable Φ Φ' Φ'' C C' C'') {A : ℝ} (hA : 0 ≤ A)
+    (hΦf : ∀ x Y, |Φ x Y| ≤ A * |g x|) (hΦ'f : ∀ k ∈ J, ∀ r x Y, |Φ' k r x Y| ≤ A * |g x|)
+    (hΦ''f : ∀ k ∈ J, ∀ r r' x Y, |Φ'' k r r' x Y| ≤ A * |g x|) (ψ : ℝ) :
+    |deriv (fun ψ => 𝔼νBg⟨Φ (fun r => (σ r).1.1)
+          (fun r => cavityFieldVecBg J t q φ ψ p.1 p.2 (σ r))⟩[
+        p, σ; ρ, ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q, φ, ψ,
+        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) ψ| ≤
+      2 * (Fintype.card ι : ℝ) * (2 * (Fintype.card ι : ℝ) + 1) * (12 * A) *
+        (Real.exp (6 * Fintype.card ι) *
+            √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
+              (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]) *
+          (Real.exp 12 * √(𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
+              fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
+              (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)])) +
+        1 / ((N : ℝ) + 1) * (Real.exp (6 * Fintype.card ι) *
+            √(𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
+              fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
+              (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]))) *
+        |Real.sin ψ * Real.cos ψ| := by
+  have hD : 0 ≤ D := hu.D_nonneg
+  have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
+  have ha : |1 / ((N : ℝ) + 1)| * M * D ≤ 1 := by
+    rwa [abs_of_pos (by positivity), one_div_mul_eq_div]
+  obtain ⟨Cg, hCg⟩ := exists_abs_le_of_finite g
+  have h := abs_deriv_integral_integral_pi_tilted_cavityFieldEnergyBg_field_le
+    (R := ι) (ρ := ρ) hV J ht hq φ v hstd hint (f := fun x _ => g x)
+    ((measurable_of_finite g).comp measurable_fst) (C₀ := Cg) (fun x _ => hCg x) hΦ hA hΦf hΦ'f
+    hΦ''f Real.HolderConjugate.two_two ψ
+  simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow] at h
+  have hX₁ := sqrt_integral_cavityFieldEnergyBg_le_exp_six_mul hu hJ hMD t q φ ψ (ρ := ρ)
+    (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (fun σ => g σ ^ 2) fun _ => sq_nonneg _
+  have hX₂ := sqrt_integral_cavityFieldEnergyBg_le_exp_six_mul (R := Fin 2) hu hJ hMD t q φ ψ
+    (ρ := ρ) (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (fun τ => Rov[N, τ, q] ^ 2) fun _ => sq_nonneg _
+  rw [Fintype.card_fin, show 6 * ((2 : ℕ) : ℝ) = 12 by norm_num] at hX₂
+  have hX₃ := (integral_integral_pi_tilted_cavityFieldEnergyBg_abs_le_sqrt hV.measurable J t q φ ψ
+    (ρ := ρ) (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    g).trans hX₁
+  have hfac : (#J : ℝ) * (A * (1 + |1 / ((N : ℝ) + 1)| * M * D) ^ 2 *
+      |Real.sin ψ * Real.cos ψ|) ≤ 12 * A * |Real.sin ψ * Real.cos ψ| := by
+    calc _ ≤ (3 : ℝ) * (A * (1 + 1) ^ 2 * |Real.sin ψ * Real.cos ψ|) := by
+          gcongr
+          exact_mod_cast hJ
+      _ = _ := by ring
+  refine (h.trans (mul_le_mul (mul_le_mul_of_nonneg_left hfac (by positivity)) (add_le_add
+    (mul_le_mul hX₁ hX₂ (Real.sqrt_nonneg _) (by positivity))
+    (mul_le_mul_of_nonneg_left hX₃ (by positivity))) (add_nonneg (by positivity)
+      (mul_nonneg (by positivity) (integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _)))
+    (by positivity))).trans_eq (by ring)
 
 /-- **The cavity increment of (5.35) and (5.37), with a background angle, for a general
 observable.** Let `Φ(σ⃗, S̃⃗)` be a field observable (`ReplicaFieldObservable`) dominated, together
@@ -451,9 +499,8 @@ three removed constraints `J`, any finite nonzero spin law `ρ` and any backgrou
 quenched cavity averages of `Φ` at the angles `ψ = π / 2` and `ψ = φ` on `J` differ by at most
 `π · 2n(2n+1) · 12 A (e^{6n} ν(g²)^{1/2} e^{12} ν((R₁₂ - q)²)^{1/2} + e^{6n} ν(g²)^{1/2}/(N+1))`,
 where `ν` is the spin marginal of the interpolating system.  Proof: the derivative bound
-`abs_deriv_integral_integral_pi_tilted_cavityFieldEnergyBg_field_le` (`p₁ = p₂ = 2`), Lemma 5.3.3
-(Bg) for the comparison of `ν_{t,ψ}` with `ν` and
-`abs_sub_le_pi_mul_of_cavityBg_bounds` for the angle integration (the angle `φ` is arbitrary). -/
+`abs_deriv_cavityBg_replicaFieldObservable_le`, integrated over at most half a period
+(`Real.norm_sub_le_pi_mul_of_norm_deriv_le_mul_abs_sin_mul_cos`; the angle `φ` is arbitrary). -/
 theorem abs_sub_cavityBg_replicaFieldObservable_le {ι : Type*} [Fintype ι]
     {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) {N M : ℕ} {J : Finset (Fin M)}
     (hJ : J.card ≤ 3) {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold]
@@ -494,134 +541,16 @@ theorem abs_sub_cavityBg_replicaFieldObservable_le {ι : Type*} [Fintype ι]
               (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)]))))
       := by
   classical
-  have hD : 0 ≤ D := hu.D_nonneg
-  have hc0 : 0 < 1 / ((N : ℝ) + 1) := by positivity
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
-  have ha : |1 / ((N : ℝ) + 1)| * M * D = (M : ℝ) / ((N : ℝ) + 1) * D := by
-    rw [abs_of_pos hc0]; ring
-  have ha0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := by positivity
-  obtain ⟨Cg, hCg⟩ := exists_abs_le_of_finite g
-  obtain ⟨Ψ, hΨ⟩ : ∃ Ψ : ℝ → ℝ, Ψ = fun ψ => ∫ p, ∫ σ : ι → SmartPathState N M × (Fin M → ℝ),
-      Φ (fun r => (σ r).1.1) (fun r => cavityFieldVecBg J t q φ ψ p.1 p.2 (σ r))
-        ∂(Measure.pi fun _ : ι => ((smartBase[ρ, M]).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-          (cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) J t q φ ψ p.1 p.2))
-      ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    ⟨_, rfl⟩
-  have hder : ∀ ψ, HasDerivAt Ψ (deriv Ψ ψ) ψ := fun ψ => by
-    rw [hΨ]
-    exact (hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field_eq (R := ι) (ρ := ρ)
-      hV J ht hq φ v hstd hint hΦ ψ).differentiableAt.hasDerivAt
-  have hper : ∀ ψ, Ψ (ψ + 2 * Real.pi) = Ψ ψ := fun ψ => by
-    simp only [hΨ, cavityFieldVecBg_add_two_pi, cavityFieldEnergyBg_add_two_pi]
-  have hb := fun ψ => abs_deriv_integral_integral_pi_tilted_cavityFieldEnergyBg_field_le
-    (R := ι) (ρ := ρ) hV J ht hq φ v hstd hint (f := fun x _ => g x)
-    ((measurable_of_finite g).comp measurable_fst) (C₀ := Cg) (fun x _ => hCg x) hΦ hA hΦf hΦ'f
-    hΦ''f Real.HolderConjugate.two_two ψ
-  rw [← hΨ] at hb
-  simp only [Real.rpow_two, sq_abs, ← Real.sqrt_eq_rpow] at hb
-  obtain ⟨X₁, hX₁⟩ : ∃ X₁ : ℝ → ℝ, X₁ = fun ψ => ∫ p, ∫ σ : ι → SmartPathState N M × (Fin M → ℝ),
-      g (fun r => (σ r).1.1) ^ 2 ∂(Measure.pi fun _ : ι => ((smartBase[ρ, M]).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-          (cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) J t q φ ψ p.1 p.2))
-      ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    ⟨_, rfl⟩
-  obtain ⟨X₂, hX₂⟩ : ∃ X₂ : ℝ → ℝ, X₂ = fun ψ => ∫ p, ∫ τ : Fin 2 → SmartPathState N M ×
-      (Fin M → ℝ), (((∑ i, (((τ 0).1.1.1 i : ℤ) : ℝ) * (((τ 1).1.1.1 i : ℤ) : ℝ)) +
-        (((τ 0).1.1.2 : ℤ) : ℝ) * (((τ 1).1.1.2 : ℤ) : ℝ)) / (N + 1) - q) ^ 2
-      ∂(Measure.pi fun _ : Fin 2 => ((smartBase[ρ, M]).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-          (cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) J t q φ ψ p.1 p.2))
-      ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    ⟨_, rfl⟩
-  obtain ⟨X₃, hX₃⟩ : ∃ X₃ : ℝ → ℝ, X₃ = fun ψ => ∫ p, ∫ σ : ι → SmartPathState N M × (Fin M → ℝ),
-      |g (fun r => (σ r).1.1)| ∂(Measure.pi fun _ : ι => ((smartBase[ρ, M]).prod
-        (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-          (cavityFieldEnergyBg (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) J t q φ ψ p.1 p.2))
-      ∂((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    ⟨_, rfl⟩
-  have hb' : ∀ ψ, |deriv Ψ ψ| ≤ 2 * (Fintype.card ι : ℝ) * (2 * (Fintype.card ι : ℝ) + 1) *
-      (#J * (A * (1 + |1 / ((N : ℝ) + 1)| * M * D) ^ 2 * |Real.sin ψ * Real.cos ψ|)) *
-      (√(X₁ ψ) * √(X₂ ψ) + 1 / ((N : ℝ) + 1) * X₃ ψ) := fun ψ => by
-    rw [hX₁, hX₂, hX₃]
-    exact hb ψ
-  obtain ⟨A₁, hA₁⟩ : ∃ A₁ : ℝ, A₁ = 𝔼ρ⟨g (fun r => (σ r).1) ^ 2⟩[p, σ; ρ, ι,
-      fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
-      (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := ⟨_, rfl⟩
-  obtain ⟨A₂, hA₂⟩ : ∃ A₂ : ℝ, A₂ = 𝔼ρ⟨Rov[N, (fun r => (σ r).1), q] ^ 2⟩[p, σ; ρ, Fin 2,
-      fun z => bgEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, φ, z], t,
-      (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := ⟨_, rfl⟩
-  rw [← hA₁, ← hA₂]
-  have hA₁0 : 0 ≤ A₁ := by
-    rw [hA₁]; exact integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  have hA₂0 : 0 ≤ A₂ := by
-    rw [hA₂]; exact integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  have hcJ : (#J : ℝ) ≤ 3 := by exact_mod_cast hJ
-  have hn0 : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
-  have hJa : (#J : ℝ) * (|1 / ((N : ℝ) + 1)| * M * D) ≤ 3 := by
-    rw [ha]
-    calc (#J : ℝ) * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 3 * 1 := mul_le_mul hcJ hMD ha0 (by norm_num)
-      _ = 3 := by norm_num
-  have hE1 : Real.exp (2 * (Fintype.card ι : ℝ) * (2 * |1 / ((N : ℝ) + 1)| * #J * M * D)) ≤
-      Real.exp (12 * (Fintype.card ι : ℝ)) := by
-    refine Real.exp_le_exp.2 ?_
-    have : 2 * (Fintype.card ι : ℝ) * (2 * |1 / ((N : ℝ) + 1)| * #J * M * D) =
-        4 * Fintype.card ι * ((#J : ℝ) * (|1 / ((N : ℝ) + 1)| * M * D)) := by ring
-    rw [this]
-    nlinarith [mul_le_mul_of_nonneg_left hJa (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4) hn0)]
-  have hE2 : Real.exp (2 * (Fintype.card (Fin 2) : ℝ) *
-      (2 * |1 / ((N : ℝ) + 1)| * #J * M * D)) ≤ Real.exp 24 := by
-    refine Real.exp_le_exp.2 ?_
-    have : 2 * (Fintype.card (Fin 2) : ℝ) * (2 * |1 / ((N : ℝ) + 1)| * #J * M * D) =
-        8 * ((#J : ℝ) * (|1 / ((N : ℝ) + 1)| * M * D)) := by
-      rw [Fintype.card_fin]; push_cast; ring
-    rw [this]
-    linarith
-  have hX₁b : ∀ ψ, X₁ ψ ≤ Real.exp (12 * Fintype.card ι) * A₁ := fun ψ => by
-    have h := integral_integral_pi_tilted_cavityFieldEnergyBg_pairFieldEnergy_le_exp_mul
-      (R := ι) (ρ := ρ) hu (1 / ((N : ℝ) + 1)) J t q φ ψ
-      (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-      (fun σ => g σ ^ 2) (fun σ => sq_nonneg _)
-    rw [hX₁, hA₁]
-    exact h.trans (mul_le_mul_of_nonneg_right hE1 (by rw [← hA₁]; exact hA₁0))
-  have hX₂b : ∀ ψ, X₂ ψ ≤ Real.exp 24 * A₂ := fun ψ => by
-    have h := integral_integral_pi_tilted_cavityFieldEnergyBg_pairFieldEnergy_le_exp_mul
-      (R := Fin 2) (ρ := ρ) hu (1 / ((N : ℝ) + 1)) J t q φ ψ
-      (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-      (fun τ : Fin 2 → PerceptronSpin N => Rov[N, τ, q] ^ 2) (fun σ => sq_nonneg _)
-    rw [hX₂, hA₂]
-    exact h.trans (mul_le_mul_of_nonneg_right hE2 (by rw [← hA₂]; exact hA₂0))
-  have hX₃b : ∀ ψ, X₃ ψ ≤ √(X₁ ψ) := fun ψ => by
-    rw [hX₁, hX₃]
-    exact integral_integral_pi_tilted_cavityFieldEnergyBg_abs_le_sqrt hV.measurable J t q φ ψ
-      (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) g
-  obtain ⟨n, hn⟩ : ∃ n : ℝ, n = Fintype.card ι := ⟨_, rfl⟩
-  rw [← hn] at hb' hX₁b
-  have hn0' : 0 ≤ n := by rw [hn]; exact Nat.cast_nonneg _
-  have hX₃0 : ∀ ψ, 0 ≤ X₃ ψ := fun ψ => by
-    rw [hX₃]; exact integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
-  have hfac : (#J : ℝ) * (A * (1 + |1 / ((N : ℝ) + 1)| * M * D) ^ 2) ≤ 12 * A := by
-    have h4 : (1 + |1 / ((N : ℝ) + 1)| * M * D) ^ 2 ≤ 4 := by nlinarith
-    calc (#J : ℝ) * (A * (1 + |1 / ((N : ℝ) + 1)| * M * D) ^ 2) ≤ 3 * (A * 4) :=
-        mul_le_mul hcJ (mul_le_mul_of_nonneg_left h4 hA) (by positivity) (by norm_num)
-      _ = 12 * A := by ring
-  have hb'' : ∀ ψ, |deriv Ψ ψ| ≤ 2 * n * (2 * n + 1) * ((12 * A) * |Real.sin ψ * Real.cos ψ|) *
-      (√(X₁ ψ) * √(X₂ ψ) + 1 / ((N : ℝ) + 1) * X₃ ψ) := fun ψ => by
-    refine (hb' ψ).trans ?_
-    have hbr0 : 0 ≤ √(X₁ ψ) * √(X₂ ψ) + 1 / ((N : ℝ) + 1) * X₃ ψ := by
-      have := hX₃0 ψ
-      positivity
-    refine mul_le_mul_of_nonneg_right ?_ hbr0
-    have : #J * (A * (1 + |1 / ((N : ℝ) + 1)| * M * D) ^ 2 * |Real.sin ψ * Real.cos ψ|) =
-        (#J * (A * (1 + |1 / ((N : ℝ) + 1)| * M * D) ^ 2)) * |Real.sin ψ * Real.cos ψ| := by ring
-    rw [this]
-    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hfac (abs_nonneg _))
-      (by positivity)
-  have hmain := abs_sub_le_pi_mul_of_cavityBg_bounds hn0' hc0.le (by positivity) hder
-    hper hb'' hX₁b hX₂b hX₃b φ
-  simp only [hΨ] at hmain
-  rw [hn] at hmain
-  exact hmain
+  exact Real.norm_sub_le_pi_mul_of_norm_deriv_le_mul_abs_sin_mul_cos
+    (Φ := fun ψ => 𝔼νBg⟨Φ (fun r => (σ r).1.1) (fun r => cavityFieldVecBg J t q φ ψ p.1 p.2 (σ r))⟩[
+        p, σ; ρ, ι, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, J, t, q, φ, ψ,
+        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)])
+    (fun ψ => (hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field_eq (R := ι) (ρ := ρ)
+      hV J ht hq φ v hstd hint hΦ ψ).differentiableAt.hasDerivAt)
+    (fun ψ => by simp only [cavityFieldVecBg_add_two_pi, cavityFieldEnergyBg_add_two_pi])
+    (fun ψ => abs_deriv_cavityBg_replicaFieldObservable_le hu hJ hstd hint v ht hq hMD g hΦ hA hΦf
+      hΦ'f hΦ''f ψ) φ
 
 /-- **Lemma 5.3.2, (5.35), with a background angle and a spin law, for a spin observable `g`.**
 Let `J` be at most three removed constraints, `ρ` any finite nonzero spin law and `φ` any real

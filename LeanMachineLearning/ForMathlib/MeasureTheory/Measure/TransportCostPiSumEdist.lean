@@ -14,12 +14,14 @@ For a finite index type `L` and a pseudo-extended-metric space `E`, the product 
 on `L → E` concentrated on a set of diameter at most `c` has cost at most `c |L|`, for the cost
 `∑ ℓ, edist (x ℓ) (y ℓ)` (`MeasureTheory.exists_coupling_pi_sum_edist_le_mul`). The diagonal
 coupling, of cost zero, is the case of a general cost:
-`MeasureTheory.lintegral_diagonalCoupling_eq_zero`.
+`MeasureTheory.lintegral_diagonalCoupling_eq_zero`. For two random vectors `U`, `V` on the same
+space with `E ‖U ℓ - V ℓ‖ ≤ B` for every `ℓ` the cost is at most `|L| B`
+(`MeasureTheory.transportCost_map_sum_edist_le_of_integral_norm_sub_le`).
 -/
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory TauCeti
 open scoped ENNReal
 
 namespace MeasureTheory
@@ -46,5 +48,24 @@ theorem exists_coupling_pi_sum_edist_le_mul (m₁ m₂ : Measure (L → E)) [IsP
               Finset.sum_le_sum fun ℓ _ => hC _ (hp1 ℓ) _ (hp2 ℓ)
           _ = c * Fintype.card L := by simp [mul_comm]
     _ = c * Fintype.card L := by simp
+
+/-- **The `ℓ¹` transport cost of two families of random vectors on the same space.** If each
+coordinate satisfies `E ‖U ℓ - V ℓ‖ ≤ B`, then the laws of `U` and `V` are at transport cost at most
+`|L| B` for the cost `∑ ℓ, ‖x ℓ - y ℓ‖`: use the joint law of `U` and `V` as coupling. -/
+theorem transportCost_map_sum_edist_le_of_integral_norm_sub_le {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+    {P : Measure Ω} {U V : Ω → L → E} (hU : Measurable U) (hV : Measurable V)
+    (hint : ∀ ℓ, Integrable (fun ω => U ω ℓ - V ω ℓ) P) {B : ℝ}
+    (hB : ∀ ℓ, ∫ ω, ‖U ω ℓ - V ω ℓ‖ ∂P ≤ B) :
+    transportCost (fun z : (L → E) × (L → E) => ∑ ℓ, edist (z.1 ℓ) (z.2 ℓ)) (P.map U) (P.map V) ≤
+      ENNReal.ofReal (Fintype.card L * B) := by
+  refine (transportCost_le_lintegral_of_hasLaw_of_hasLaw ⟨hU.aemeasurable, rfl⟩
+    ⟨hV.aemeasurable, rfl⟩ (by fun_prop)).trans ?_
+  rw [lintegral_finsetSum _ fun ℓ _ => by fun_prop, ENNReal.ofReal_mul (Nat.cast_nonneg _),
+    ENNReal.ofReal_natCast, ← nsmul_eq_mul]
+  refine Finset.sum_le_card_nsmul _ _ _ fun ℓ _ => ?_
+  simp only [eDist_eq_eNorm_sub]
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (hint ℓ)]
+  exact ENNReal.ofReal_le_ofReal (hB ℓ)
 
 end MeasureTheory

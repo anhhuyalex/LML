@@ -17,7 +17,7 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 * `MeasurableSpace.iSup_comap_restrictFin`: the σ-algebras of the projections of `ℕ → E` on the
   first `n` coordinates generate the product σ-algebra.
 * `measurable_fin_cons_pair`, `measurable_fin_snoc_pair`: prepending and appending a coordinate to a
-  tuple are measurable.
+  tuple are measurable; `Measurable.finSnoc` is the form for compositions, used by `fun_prop`.
 * `Measurable.apply_countable_index`: a countable family of measurable functions, evaluated at a
   measurable index, is measurable.
 -/
@@ -77,6 +77,15 @@ theorem measurable_fin_snoc_pair {l : ℕ} {α : Fin (l + 1) → Type*}
   cases i using Fin.lastCases with
   | last => simp only [Fin.snoc_last]; exact measurable_snd
   | cast j => simp only [Fin.snoc_castSucc]; exact (measurable_pi_apply j).comp measurable_fst
+
+/-- Appending a measurable function to a measurable tuple of functions gives a measurable tuple (the
+form of `measurable_fin_snoc_pair` for compositions; compare Mathlib's `Continuous.finSnoc`). -/
+@[fun_prop]
+theorem Measurable.finSnoc {Ω : Type*} [MeasurableSpace Ω] {l : ℕ} {α : Fin (l + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] {f : Ω → ∀ j : Fin l, α j.castSucc} {g : Ω → α (Fin.last l)}
+    (hf : Measurable f) (hg : Measurable g) :
+    Measurable fun ω => (Fin.snoc (f ω) (g ω) : ∀ i, α i) :=
+  measurable_fin_snoc_pair.comp (hf.prodMk hg)
 
 /-- If `f i` is measurable for every `i` in a countable type, and the index `n x` depends on `x` in
 a measurable way, then `x ↦ f (n x) x` is measurable. -/
