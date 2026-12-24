@@ -1160,6 +1160,27 @@ The kernel is the Gram kernel of the features $(f(x),c(x),c(x)x)$; apply
 Theorem~\ref{thm:zv:kernelDeriv}.
 \end{proof}
 
+\begin{theorem}[Burges' formula and feature bilinear kernels; (J.93) and (J.233)]
+\label{thm:zv:burges}
+\lean{half_fderiv_fderiv_diag_sub_eq_mixed, fderiv_fderiv_bilin_features}
+\leanok
+For a symmetric $k\in C^2$,
+\[
+  \tfrac12\partial^2\bigl[k(x,x)\bigr][u,v]-\partial_y^2k(x,y)\big|_{y=x}[u,v]
+   =\partial_x\partial_yk(x,y)\big|_{y=x}[u,v],
+\]
+so the metric of (J.93), (J.151) and (J.232) is the mixed derivative used throughout this section.
+For $k(x,y)=B(F(x),G(y))$ with $B$ continuous bilinear and $F,G$ differentiable,
+$\partial_x\partial_yk[u,v]=B(DF_xu,DG_yv)$; with $B=Q$ and $F=G=(K_{x\mathcal X},K_{x\mathcal X'})$
+this is (J.233), for any matrix $Q$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Both sides are second derivatives of $k$ on $E\times E$, and symmetry of $k$ identifies the two pure
+second derivatives at a diagonal point.
+\end{proof}
+
 \begin{theorem}[Kernel learning metrics; (J.204) and (J.217)]
 \label{thm:zv:kernelTransforms}
 \lean{fderiv_fderiv_conformal_kernel, fderiv_fderiv_bilin_radial_kernel}
