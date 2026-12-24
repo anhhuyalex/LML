@@ -101,6 +101,15 @@ theorem continuous_inv_add_smul_one {X : Type*} [TopologicalSpace X] {M : X → 
   rw [Ring.inverse_eq_inv']
   exact continuousAt_inv₀ hdet
 
+/-- `tr (M (M + ν)⁻¹) = dim - ν tr ((M + ν)⁻¹)` when `M + ν` is invertible. -/
+theorem trace_mul_inv_add_smul_one_eq_card_sub {R : Type*} [CommRing R] {M : Matrix d d R} {ν : R}
+    (h : IsUnit (M + ν • 1).det) :
+    (M * (M + ν • 1)⁻¹).trace = Fintype.card d - ν * ((M + ν • 1)⁻¹).trace := by
+  have h' := congrArg trace (mul_nonsing_inv _ h)
+  rw [Matrix.add_mul, trace_add, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul,
+    trace_one] at h'
+  exact eq_sub_of_add_eq h'
+
 namespace PosSemidef
 
 variable {M : Matrix d d ℝ} {lam : ℝ}
@@ -254,16 +263,6 @@ theorem trace_mul_inv_add_smul_one_div_card_mem_Icc (hM : M.PosSemidef) {ν : �
   refine ⟨div_nonneg (Finset.sum_nonneg fun i _ => (h i).1) (Nat.cast_nonneg _),
     div_le_one_of_le₀ ?_ (Nat.cast_nonneg _)⟩
   exact (Finset.sum_le_sum fun i _ => (h i).2).trans (by simp)
-
-/-- `tr (M (M + ν)⁻¹) = dim - ν tr ((M + ν)⁻¹)`. -/
-theorem trace_mul_inv_add_smul_one_eq_card_sub (hM : M.PosSemidef) {ν : ℝ} (hν : 0 < ν) :
-    (M * (M + ν • 1)⁻¹).trace = Fintype.card d - ν * ((M + ν • 1)⁻¹).trace := by
-  have h : (M + ν • 1) * (M + ν • 1)⁻¹ = 1 :=
-    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 (hM.isUnit_add_smul_one hν))
-  have h' := congrArg trace h
-  rw [Matrix.add_mul, trace_add, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul,
-    trace_one] at h'
-  linarith
 
 /-- **The self-consistent equation of the deterministic equivalent** has exactly one positive
 solution. -/
