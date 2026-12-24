@@ -217,6 +217,35 @@ theorem ampMemHistory_congr {n : ℕ}
     exact ampMemDrive_congr fun l hl => h l (hl.trans hj)
   · simp only [ite_eq_right hj]
 
+/-- The iterates up to time `n` only depend on the denoisers before `n`. -/
+theorem ampMemField_congr_denoiser {g : ∀ k, ι → (Fin k → ℝ) → ℝ}
+    {g' : ∀ k, ι → (Fin k → ℝ) → Fin k → ℝ} {n : ℕ} (hf : ∀ k < n, f k = g k)
+    (hf' : ∀ k < n, f' k = g' k) :
+    ∀ k ≤ n, ampMemField lam f f' A v k = ampMemField lam g g' A v k := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    intro hk
+    cases k with
+    | zero => rw [ampMemField_zero, ampMemField_zero]
+    | succ k =>
+      have h (j : ℕ) (hj : j ≤ k) := ih j (Nat.lt_succ_of_le hj) (by omega)
+      have hd (j : ℕ) (hj : j ≤ k) : ampMemDrive f (ampMemField lam f f' A v) j =
+          ampMemDrive g (ampMemField lam g g' A v) j := by
+        rw [hf j (by omega)]
+        exact ampMemDrive_congr fun l hl => h l (hl.trans hj)
+      have hhist : ampMemHistory lam f f' A v k = ampMemHistory lam g g' A v k := by
+        funext j
+        by_cases hj : j ≤ k
+        · simp only [ite_eq_left hj, hd j hj]
+        · simp only [ite_eq_right hj]
+      have hx (i : ι) : (fun a : Fin k => ampMemField lam f f' A v (a + 1) i) =
+          fun a : Fin k => ampMemField lam g g' A v (a + 1) i :=
+        funext fun a => by rw [h _ a.isLt]
+      rw [ampMemField_succ, ampMemField_succ, hhist, hd k le_rfl]
+      simp only [hx, hf' k (Nat.lt_of_succ_le hk)]
+      exact congrArg _ (sum_congr rfl fun j _ => by rw [hd j j.isLt.le])
+
 /-! ### Denoisers of one earlier iterate -/
 
 omit [Fintype ι] in

@@ -115,8 +115,9 @@ Existing: `tendsto_measureReal_ampMemField_matrix_goeAction` (symmetric, `q` col
    denoisers depending on the realisation which converge in probability.
    Matrix-valued and block iterations with Lipschitz (unbounded) random denoisers:
    `tendsto_measureReal_ampMemField_goeAction_of_random_mulVec` (AMPLipschitzLinear.lean), for any linear readings
-   of the past. To do: show that `V_t`, `A_t` of the algorithm converge in probability (an induction using the
-   theorem at earlier times); an indexed corollary for test functions of the `(k, a)` columns if a caller needs it.
+   of the past. Self-tuned parameters converge (AMPAdaptive.lean, `tendstoInProbability_ampAdaptiveParameter`). To do:
+   instantiate it with the `V_t`, `A_t` of the algorithm; kept: one parameter space `κ → ℝ` for all times, the
+   dependence on the parameters is globally Lipschitz (an inverse `V^{-1}` needs clipping); an indexed corollary for test functions of the `(k, a)` columns if a caller needs it.
 2. **Teacher as a column (no new theory).** Take `q = 2 r`. The first `r` columns of the `d`-side have the
    constant denoiser `w⋆` (side information). Their derivative is zero, so no Onsager term is subtracted and the
    `n`-side columns equal `A w⋆ = z` exactly at every step. Then `g_out (g z, ω)` is a function of one row.

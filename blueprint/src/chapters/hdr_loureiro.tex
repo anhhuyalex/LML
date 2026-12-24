@@ -583,6 +583,33 @@ Composing with $Q_\tau$ preserves the hypotheses on the denoisers, with constant
 denoisers and on $Q_\tau$, and multiplies the errors by a constant.
 \end{proof}
 
+\begin{theorem}[State evolution with self tuned parameters]\label{thm:hdr:adaptive}
+\lean{ProbabilityTheory.ampMemField_congr_denoiser,
+      ProbabilityTheory.tendstoInProbability_ampAdaptiveParameter,
+      ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_adaptive}
+\leanok
+\uses{thm:hdr:random-denoisers}
+\hdrsource{the parameters $V^t$, $A^t$ of the algorithm (4.4)--(4.7)}
+Let the denoiser at time $k$ be $f_k(\hat\theta_k,s,x)$, Lipschitz in the parameter in the sense of
+Theorem~\ref{thm:hdr:random-denoisers}, where
+\[
+  \hat\theta_{k}=\frac1N\sum_{i\le N}\varphi_k\big(\hat\theta_{<k},x^1_i,\dots,x^k_i,s_i\big)
+\]
+is computed from the run itself. Assume that $\varphi_k$ at the limiting parameters is pseudo Lipschitz of order 2,
+and that it depends Lipschitz continuously on the earlier parameters, up to the factor $1+\sum_{a\le k}(x^a)^2$.
+Let $\theta_k$ solve $\theta_k=\mathbb E\,\varphi_k(\theta_{<k},X^1,\dots,X^k,s)$ under state evolution. Then
+$\hat\theta_k\to\theta_k$ in probability, and the iteration satisfies the state evolution of the denoisers
+$f_k(\theta_k,\cdot)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Induct on $k$. If the parameters before $k$ converge, replace them from time $k$ on by their limits. The iterates up
+to time $k$ do not change, since they only depend on the earlier denoisers, and
+Theorem~\ref{thm:hdr:random-denoisers} applies. So the average of $\varphi_k$ at the limiting parameters converges
+to $\theta_k$, and the error from the earlier parameters is their distance to the limit times a bounded average.
+\end{proof}
+
 \begin{remark}[Lemma 4.1.1 and Remark 4.1.1: state evolution]\label{rem:hdr:state-evolution}
 \lean{ProbabilityTheory.rectAmpStateEvolution,
       ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction,
@@ -594,8 +621,8 @@ The library proves state evolution for rectangular approximate message passing w
 for symmetric approximate message passing with matrix valued iterates
 (Remark~\ref{rem:inference-lo:amp}), and for block denoisers with matrix valued iterates, which contains the
 rectangular case (Theorem~\ref{thm:hdr:block-amp-limit}). \emph{Not formalized:} the application to the
-multi-index model, which needs the labels as a column of the iterates, the overlaps (4.8), convergence of the
-empirical parameters $V^t$, $A^t$ and, for the thesis's general statement, non separable denoisers. Remark 4.1.1, that the state evolution map
+multi-index model, which needs the labels as a column of the iterates, the overlaps (4.8), writing $V^t$, $A^t$
+in the form of Theorem~\ref{thm:hdr:adaptive} and, for the thesis's general statement, non separable denoisers. Remark 4.1.1, that the state evolution map
 preserves positive semidefiniteness, is the positivity of an integral of positive semidefinite matrices.
 \end{remark}
 
