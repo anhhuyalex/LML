@@ -196,7 +196,8 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   differentiable at the preactivations; the ReLU case is
   `fderiv_fderiv_integral_comp_mul_comp_of_absolutelyContinuous`. The general theorem needs only a
   Lipschitz bound and derivatives at the two points.
-* Ricci curvature (16.10), (16.15): no curvature of a pulled back metric is set up.
+* Ricci scalar (16.15): done by the Appendix J.3 radial curvature (below). The finite width
+  closed formula (16.10) is not written out.
 
 ## Duplicate and generalization pass after Appendix J.5.1 and D.3
 
