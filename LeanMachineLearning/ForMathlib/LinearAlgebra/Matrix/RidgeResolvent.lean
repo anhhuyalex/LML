@@ -231,6 +231,40 @@ theorem antitoneOn_trace_mul_inv_add_smul_one (hM : M.PosSemidef) :
   have h := hM.eigenvalues_nonneg i
   exact div_le_div_of_nonneg_left h (add_pos_of_nonneg_of_pos h ha) (by gcongr)
 
+/-- `ν tr (M (M + ν)⁻¹)` increases with `ν > 0`. -/
+theorem monotoneOn_mul_trace_mul_inv_add_smul_one (hM : M.PosSemidef) :
+    MonotoneOn (fun ν : ℝ => ν * (M * (M + ν • 1)⁻¹).trace) (Set.Ioi 0) := by
+  intro a (ha : 0 < a) b (hb : 0 < b) hab
+  simp only [hM.trace_mul_inv_add_smul_one ha, hM.trace_mul_inv_add_smul_one hb, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ => ?_
+  have h := hM.eigenvalues_nonneg i
+  rw [mul_div_assoc', mul_div_assoc', div_le_div_iff₀ (add_pos_of_nonneg_of_pos h ha)
+    (add_pos_of_nonneg_of_pos h hb)]
+  nlinarith [mul_le_mul_of_nonneg_left hab (mul_nonneg h h)]
+
+/-- The normalised trace of `M (M + ν)⁻¹` lies in `[0, 1]`. -/
+theorem trace_mul_inv_add_smul_one_div_card_mem_Icc (hM : M.PosSemidef) {ν : ℝ} (hν : 0 < ν) :
+    (M * (M + ν • 1)⁻¹).trace / Fintype.card d ∈ Set.Icc (0 : ℝ) 1 := by
+  have h (i : d) : 0 ≤ hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + ν) ∧
+      hM.isHermitian.eigenvalues i / (hM.isHermitian.eigenvalues i + ν) ≤ 1 :=
+    ⟨div_nonneg (hM.eigenvalues_nonneg i) (add_nonneg (hM.eigenvalues_nonneg i) hν.le),
+      div_le_one_of_le₀ (le_add_of_nonneg_right hν.le)
+        (add_nonneg (hM.eigenvalues_nonneg i) hν.le)⟩
+  rw [hM.trace_mul_inv_add_smul_one hν]
+  refine ⟨div_nonneg (Finset.sum_nonneg fun i _ => (h i).1) (Nat.cast_nonneg _),
+    div_le_one_of_le₀ ?_ (Nat.cast_nonneg _)⟩
+  exact (Finset.sum_le_sum fun i _ => (h i).2).trans (by simp)
+
+/-- `tr (M (M + ν)⁻¹) = dim - ν tr ((M + ν)⁻¹)`. -/
+theorem trace_mul_inv_add_smul_one_eq_card_sub (hM : M.PosSemidef) {ν : ℝ} (hν : 0 < ν) :
+    (M * (M + ν • 1)⁻¹).trace = Fintype.card d - ν * ((M + ν • 1)⁻¹).trace := by
+  have h : (M + ν • 1) * (M + ν • 1)⁻¹ = 1 :=
+    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 (hM.isUnit_add_smul_one hν))
+  have h' := congrArg trace h
+  rw [Matrix.add_mul, trace_add, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul,
+    trace_one] at h'
+  linarith
+
 /-- **The self-consistent equation of the deterministic equivalent** has exactly one positive
 solution. -/
 theorem existsUnique_ridge_selfConsistent (hM : M.PosSemidef) {n : ℝ} (hn : 0 < n)

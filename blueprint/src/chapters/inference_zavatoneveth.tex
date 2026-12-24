@@ -375,3 +375,66 @@ characteristic functions.
 The thesis assumes a fixed depth and widths that grow together, with the variances normalized so
 that the limit is independent of the widths. Here the depth may grow, provided it grows more slowly
 than the widths in the sense $\sum_\ell 1/n_\ell\to0$.
+
+\section{Spectra of Wishart product matrices (Chapter 3)}
+
+The thesis obtains the spectrum of a product of Gaussian matrices with the replica method. Here the
+equation (3.10) is proved, at negative spectral arguments $z=-\lambda$, by adding one layer at a
+time to the deterministic equivalent of a sample covariance resolvent. No replica computation,
+free probability or analytic continuation is needed.
+
+For a matrix $M\succeq0$ of size $d$ write $g_M(\nu)=\frac1d\mathrm{tr}\,M(M+\nu)^{-1}$. It takes
+values in $[0,1]$, is antitone in $\nu$, and $\nu\,g_M(\nu)$ is monotone.
+
+\begin{theorem}[Sample covariance with a random population]
+\label{thm:zv:randomPopulation}
+\lean{ProbabilityTheory.tendsto_integral_abs_trace_resolvent_sub_of_random_population,
+Matrix.PosSemidef.monotoneOn_mul_trace_mul_inv_add_smul_one,
+Matrix.PosSemidef.trace_mul_inv_add_smul_one_div_card_mem_Icc,
+Matrix.PosSemidef.trace_mul_inv_add_smul_one_eq_card_sub}
+\leanok
+\litsource{Silverstein and Bai (1995) for a deterministic population}
+Let $K=n^{-1}\sum_{i\le n}(Bz_i)(Bz_i)^\top$, where the $z_i$ have independent entries of mean $0$,
+variance $1$ and uniformly bounded fourth moment and are independent of the random $d$-row matrix
+$B$. Assume that $g_{BB^\top}(\nu)\to m_0(\nu)$ in mean for every $\nu>0$, that
+$\|BB^\top\|\le s$ with probability tending to one, and that $d/n\to c>0$. If $\lambda>0$,
+$c\,m<1$ and $m=m_0\big(\lambda/(1-cm)\big)$, then $g_K(\lambda)\to m$ in mean.
+\end{theorem}
+\begin{proof}
+\leanok
+Given $B$ with $\|BB^\top\|\le s$, the deterministic equivalent gives
+$g_K(\lambda)\approx g_{BB^\top}(\hat\nu)$ with $\hat\nu(1-\frac dn g_{BB^\top}(\hat\nu))=\lambda$.
+Monotonicity traps $\hat\nu$ between two deterministic points around $\lambda/(1-cm)$ as soon as
+$g_{BB^\top}$ is close to $m_0$ at these two points.
+\end{proof}
+
+The conclusion has the same form as the hypothesis, so it can be iterated.
+
+\begin{theorem}[Product of Gaussian matrices, (3.10)--(3.11)]
+\label{thm:zv:wishartProduct}
+\uses{thm:zv:randomPopulation}
+\lean{ProbabilityTheory.existsUnique_productEquation,
+ProbabilityTheory.matrixProduct,
+ProbabilityTheory.tendsto_integral_abs_trace_resolvent_sub_gaussianProduct}
+\leanok
+\litsource{R. M\"uller (2002); Zavatone-Veth, (3.10)}
+Let $Y=(X_L/\sqrt{n_L})\cdots(X_1/\sqrt{n_1})$ with independent standard Gaussian matrices
+$X_\ell\in\mathbb R^{n_\ell\times n_{\ell-1}}$ and $K=Y^\top Y$. Let $n_0\to\infty$ with
+$n_0/n_\ell\to c_\ell>0$, and let $\lambda>0$. There is exactly one $m\ge0$ with $c_\ell m<1$ and
+\[
+ \lambda m=(1-m)\prod_{\ell=1}^L(1-c_\ell m),
+\]
+and $g_K(\lambda)\to m$ in mean.
+\end{theorem}
+\begin{proof}
+\leanok
+Induction on $L$. For $L=0$, $K=I$. Adding a layer is
+Theorem~\ref{thm:zv:randomPopulation} with $B^\top$ the product of the previous layers, whose norm
+is bounded with high probability. If $m=m_{L-1}(\nu)$ with $\nu=\lambda/(1-c_Lm)$, then
+$\nu m=(1-m)\prod_{\ell<L}(1-c_\ell m)$, which is the equation at depth $L$.
+\end{proof}
+
+\paragraph{Comparison with the thesis.}
+With $z=-\lambda$, $G(z)=(1-m)/\lambda$, $M(z)=-m$ and $\alpha_\ell=1/c_\ell$, the equation is
+(3.11). The thesis also uses it at complex $z$ to get the density of eigenvalues (3.5); that
+extension, and the structured factors of \S3.2.3, are not proved here.

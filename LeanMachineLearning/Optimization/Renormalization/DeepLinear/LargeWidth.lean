@@ -120,21 +120,17 @@ theorem exists_norm_charFun_map_eval_sub_le {σ : ℝ → ℝ} (hσ : PosHomogen
 lemma integral_sq_linear_sq_sub_one :
     ∫ t, linear 1 t ^ 2 ∂gaussianReal 0 1 = 1 ∧
       ∫ t, (linear 1 t ^ 2 / 1 - 1) ^ 2 ∂gaussianReal 0 1 = 2 := by
-  have h2 : ∫ t : ℝ, t ^ 2 ∂gaussianReal 0 1 = 1 := by
-    have h := variance_of_integral_eq_zero (μ := gaussianReal 0 1) (X := id) aemeasurable_id
-      integral_id_gaussianReal
-    simpa [variance_id_gaussianReal] using h.symm
   have hi : ∀ k : ℕ, Integrable (fun t : ℝ => t ^ k) (gaussianReal 0 1) := fun k =>
     ((memLp_id_gaussianReal k).integrable_norm_pow').mono' (by fun_prop)
       (ae_of_all _ fun t => (norm_pow _ _).le)
   have hl : ∀ t : ℝ, linear 1 t = t := fun t => by simp [linear]
   simp only [hl, div_one]
-  refine ⟨h2, ?_⟩
+  refine ⟨integral_sq_gaussianReal_zero_one, ?_⟩
   have e : ∀ t : ℝ, (t ^ 2 - 1) ^ 2 = t ^ 4 - 2 * t ^ 2 + 1 := fun t => by ring
   simp_rw [e]
   rw [integral_add ((hi 4).sub' ((hi 2).const_mul 2)) (integrable_const _),
     integral_sub (hi 4) ((hi 2).const_mul 2), integral_const_mul,
-    integral_pow_four_gaussianReal_zero_one, h2]
+    integral_pow_four_gaussianReal_zero_one, integral_sq_gaussianReal_zero_one]
   norm_num
 
 /-- For ReLU networks `μ = 1/2` and the variance of the normalized squared activation is `5`. -/
@@ -170,13 +166,9 @@ lemma integral_sq_relu_sq_sub_one :
     have h := integral_add (hir (2 * m)) hin
     simp only [hadd, hneg] at h
     linarith
-  have h2 : ∫ t : ℝ, t ^ 2 ∂gaussianReal 0 1 = 1 := by
-    have h := variance_of_integral_eq_zero (μ := gaussianReal 0 1) (X := id) aemeasurable_id
-      integral_id_gaussianReal
-    simpa [variance_id_gaussianReal] using h.symm
   have hr2 : ∫ t, relu t ^ 2 ∂gaussianReal 0 1 = 1 / 2 := by
     have h := hhalf 1 one_ne_zero
-    rwa [mul_one, h2] at h
+    rwa [mul_one, integral_sq_gaussianReal_zero_one] at h
   have hr4 : ∫ t, relu t ^ 4 ∂gaussianReal 0 1 = 3 / 2 := by
     have h := hhalf 2 two_ne_zero
     rwa [show 2 * 2 = 4 from rfl, integral_pow_four_gaussianReal_zero_one] at h

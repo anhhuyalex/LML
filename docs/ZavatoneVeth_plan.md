@@ -77,6 +77,21 @@ a sum of two differently scaled chi-squared variables and the components are not
   conditionally a matrix Gaussian with a random Gram covariance (Ch. 1, Ch. 3).
 * Non-zero bias variance breaks the homogeneity and is not covered.
 
+## Chapter 3 (spectra of Wishart products)
+
+**Done:** (3.10)/(3.11) at real negative spectral argument, by iterating a sample covariance with a
+random population (`RandomMatrix/RandomPopulation`, `RandomMatrix/GaussianProduct`). No replicas.
+
+**Open:**
+* Complex spectral argument and the density (3.5): needs the deterministic equivalent off the
+  negative axis, or a moment/Vitali argument from the real axis.
+* Structured factors (§3.2.3): the step theorem takes any population, so row and column
+  correlations need only a product with deterministic square roots between the layers.
+* Extreme eigenvalues (§3.3): the thesis uses a spherical spin glass with replicas; not started.
+* Non-Gaussian layers: the step theorem only needs four moments for the new layer, but the norm
+  bound of the previous product is proved for Gaussian entries.
+* The widths hypothesis `n₀ → ∞`, `n₀/n_ℓ → c_ℓ` matches the thesis.
+
 ## Duplicates and generalizations (to do)
 
 Found with Octo (`repo:anhhuyalex/LML`, `mathlib`):
