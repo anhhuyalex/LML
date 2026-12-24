@@ -24,6 +24,7 @@ The column `a` of the iterate `H (k+1)` is the iterate at time `q k + a + 1`.
 
 ## Main results
 
+* `ProbabilityTheory.ampMemDrive_matrix`: the denoised iterates, column by column.
 * `ProbabilityTheory.ampMemField_matrix_succ`: the iteration with memory with these denoisers is
   the matrix-valued iteration.
 * `ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction`: state evolution for
@@ -87,6 +88,22 @@ private theorem block_mulVec_history {q : ℕ} (x : ℕ → ℝ) (k : ℕ) (a : 
     rw [Nat.mul_add_div a.pos, Nat.div_eq_of_lt a.isLt, add_zero]
   rw [ite_eq_left hle, ite_eq_right hk, hd]
 
+/-- The denoised iterate at time `q n + b` is the column `b` of the denoiser applied to the rows of
+the block `n`. -/
+theorem ampMemDrive_matrix {q : ℕ} [NeZero q] {ι : Type*}
+    (g : ℕ → Fin q → ι → (Fin q → ℝ) → ℝ) (h : ℕ → EuclideanSpace ℝ ι) (n : ℕ) (b : Fin q) :
+    let f := fun τ i (x : Fin τ → ℝ) => g (τ / q) (Fin.ofNat q τ) i (𝐐[q, τ] *ᵥ x)
+    ampMemDrive f h (q * n + (b : ℕ)) =
+      WithLp.toLp 2 fun i => g n b i fun c => ite (n = 0) 0 (h (q * (n - 1) + (c : ℕ) + 1) i) := by
+  intro f
+  refine congrArg (WithLp.toLp 2) (funext fun i => ?_)
+  have h1 : (q * n + (b : ℕ)) / q = n := by
+    rw [Nat.mul_add_div b.pos, Nat.div_eq_of_lt b.isLt, add_zero]
+  have h2 : Fin.ofNat q (q * n + (b : ℕ)) = b := Fin.ext (by simp [Nat.mod_eq_of_lt b.isLt])
+  change g ((q * n + (b : ℕ)) / q) (Fin.ofNat q (q * n + (b : ℕ))) i
+    (𝐐[q, q * n + (b : ℕ)] *ᵥ fun j : Fin (q * n + (b : ℕ)) => h ((j : ℕ) + 1) i) = _
+  rw [block_mulVec_history (fun j => h j i) n b, h1, h2]
+
 /-- **Matrix-valued approximate message passing is message passing with memory**: with the columns
 run one after the other, `H (k+1) = A X k + √lam/N ⟨v, X k⟩ v - X (k-1) B kᵀ`, column by
 column, where `B k a b = N⁻¹ ∑ i, g' k a i (H k i) b`. -/
@@ -115,11 +132,8 @@ theorem ampMemField_matrix_succ {q : ℕ} [NeZero q] {ι : Type*} [Fintype ι] {
       𝐐[q, q * n + (b : ℕ)] *ᵥ (fun j : Fin (q * n + (b : ℕ)) => h ((j : ℕ) + 1) i) =
         fun c : Fin q => ite (n = 0) 0 (h (q * (n - 1) + (c : ℕ) + 1) i) :=
     block_mulVec_history (fun j => h j i) n b
-  have hX (n : ℕ) (b : Fin q) : ampMemDrive f h (q * n + (b : ℕ)) = X n b := by
-    refine congrArg (WithLp.toLp 2) (funext fun i => ?_)
-    change g ((q * n + (b : ℕ)) / q) (Fin.ofNat q (q * n + (b : ℕ))) i
-      (𝐐[q, q * n + (b : ℕ)] *ᵥ fun j : Fin (q * n + (b : ℕ)) => h ((j : ℕ) + 1) i) = _
-    rw [hH, (hdm n b).1, (hdm n b).2]
+  have hX (n : ℕ) (b : Fin q) : ampMemDrive f h (q * n + (b : ℕ)) = X n b :=
+    ampMemDrive_matrix g h n b
   have hB (b : Fin q) : (Fintype.card ι : ℝ)⁻¹ *
         ∑ i, g' ((q * k + (a : ℕ)) / q) (Fin.ofNat q (q * k + (a : ℕ))) i
           (𝐐[q, q * k + (a : ℕ)] *ᵥ fun j : Fin (q * k + (a : ℕ)) => h ((j : ℕ) + 1) i) b =
