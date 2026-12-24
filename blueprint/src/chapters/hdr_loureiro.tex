@@ -543,6 +543,28 @@ Give each coordinate its block as additional side information, apply state evolu
 passing with side information, and note that $r_nf$ tends to $\rho f$ uniformly since $f$ is bounded.
 \end{proof}
 
+\begin{theorem}[State evolution with random denoisers]\label{thm:hdr:random-denoisers}
+\lean{ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_tendsto_random_lipschitz}
+\leanok
+\uses{rem:inference-lo:amp}
+\hdrsource{the empirical parameters $V^t$, $A^t$ of the algorithm (4.4)--(4.7)}
+Let $f_k$ be Lipschitz denoisers for which state evolution holds, with a signal of bounded entries. Let the
+denoisers $g^N_k$ depend on the side information and on the noise, with bounded values at zero and bounded and
+Lipschitz derivatives, uniformly in $N$ and in the realisation. Let
+\[
+  |g^N_k(s,x)-f_k(s,x)|\le E^N_k\,(1+\|x\|),\qquad \|\nabla g^N_k(s,x)-\nabla f_k(s,x)\|_\infty\le E^N_k,
+\]
+where $E^N_k\to0$ in probability. Then the iteration with the denoisers $g^N_k$ satisfies the state evolution of
+$f_k$. No measurability of $g^N_k$ in the realisation is needed.
+\end{theorem}
+
+\begin{proof}
+\leanok
+On the event that the noise has bounded operator norm and the history of the iteration of $f$ has bounded second
+moment, the two iterations differ by a constant times $\sum_{k<K}E^N_k$. That event has probability tending to one,
+and so has the event that the sum is small.
+\end{proof}
+
 \begin{remark}[Lemma 4.1.1 and Remark 4.1.1: state evolution]\label{rem:hdr:state-evolution}
 \lean{ProbabilityTheory.rectAmpStateEvolution,
       ProbabilityTheory.tendsto_measureReal_ampMemField_matrix_goeAction,
@@ -554,8 +576,9 @@ The library proves state evolution for rectangular approximate message passing w
 for symmetric approximate message passing with matrix valued iterates
 (Remark~\ref{rem:inference-lo:amp}), and for block denoisers with matrix valued iterates, which contains the
 rectangular case (Theorem~\ref{thm:hdr:block-amp-limit}). \emph{Not formalized:} the application to the
-multi-index model, which needs the labels as a column of the iterates, the overlaps (4.8), unbounded denoisers
-and, for the thesis's general statement, non separable ones. Remark 4.1.1, that the state evolution map
+multi-index model, which needs the labels as a column of the iterates, the overlaps (4.8), the combination of
+Theorem~\ref{thm:hdr:block-amp-limit} with Theorem~\ref{thm:hdr:random-denoisers}, unbounded denoisers and, for
+the thesis's general statement, non separable ones. Remark 4.1.1, that the state evolution map
 preserves positive semidefiniteness, is the positivity of an integral of positive semidefinite matrices.
 \end{remark}
 

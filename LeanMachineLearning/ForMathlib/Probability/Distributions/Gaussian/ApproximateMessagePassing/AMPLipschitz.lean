@@ -412,7 +412,7 @@ private theorem abs_average_ampMemField_sub_lt (h : IsAmpLipschitzDenoisers f f'
 end Compare
 
 /-- A small positive number which is small against two constants. -/
-private theorem exists_pos_mul_le_mul_le (a b : ℝ) {c d : ℝ} (hc : 0 < c)
+theorem exists_pos_mul_le_mul_le (a b : ℝ) {c d : ℝ} (hc : 0 < c)
     (hd : 0 < d) : ∃ e : ℝ, 0 < e ∧ a * e ≤ c ∧ b * e ≤ d := by
   have h : ∀ᶠ e in 𝓝[>] (0 : ℝ), a * e ≤ c ∧ b * e ≤ d := by
     refine nhdsWithin_le_nhds (Filter.Eventually.and ?_ ?_)
