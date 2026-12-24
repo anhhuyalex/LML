@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -23,6 +24,10 @@ defined.
   expands the kernel by at most `q < c`. Then every orbit in `s` which starts near the fixed point,
   with its component in the range of `π` dominating the other one, leaves a neighbourhood.
   With `π = 1` this is instability when the derivative expands all vectors.
+* `HasFDerivWithinAt.exists_nhds_forall_exists_iterate_notMem_of_isSymmetric`: in finite
+  dimension, if the derivative is symmetric with norm larger than one, every orbit in `s` which
+  starts near the fixed point along a direction on which the derivative attains its norm leaves a
+  neighbourhood.
 -/
 
 public section
@@ -154,5 +159,97 @@ theorem exists_nhds_forall_exists_iterate_notMem (hf : HasFDerivWithinAt f f' s 
   have hle := (π.le_opNorm (f^[n] y - x)).trans
     (mul_le_mul_of_nonneg_left (mem_ball_iff_norm.1 (hstay n)).le (norm_nonneg π))
   linarith [(hiter n).2.2]
+
+end HasFDerivWithinAt
+
+namespace HasFDerivWithinAt
+
+open ContinuousLinearMap RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : E → E} {T : E →L[ℝ] E} {s : Set E} {x : E}
+
+omit [FiniteDimensional ℝ E] in
+/-- A vector on which a symmetric operator attains its norm is an eigenvector of its square. -/
+private lemma apply_apply_eq_of_norm_apply_eq (hT : (T : E →ₗ[ℝ] E).IsSymmetric) {v : E}
+    (hv : ‖T v‖ = ‖T‖ * ‖v‖) : T (T v) = ‖T‖ ^ 2 • v := by
+  have hin : ⟪T (T v), v⟫ = ‖T v‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq]; exact hT (T v) v
+  have hle : ‖T (T v)‖ ^ 2 ≤ (‖T‖ * ‖T v‖) ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm _) 2
+  have h0 : ‖T (T v) - ‖T‖ ^ 2 • v‖ ^ 2 ≤ 0 := by
+    rw [norm_sub_sq_real, real_inner_smul_right, hin, norm_smul, mul_pow, Real.norm_eq_abs,
+      sq_abs]
+    rw [hv] at hle ⊢
+    nlinarith
+  exact sub_eq_zero.1 (norm_eq_zero.1 (sq_eq_zero_iff.1 (le_antisymm h0 (sq_nonneg _))))
+
+/-- Off the top eigenspace of its square, a symmetric operator has a strictly smaller norm. -/
+private lemma exists_lt_norm_forall_norm_apply_le (hT : (T : E →ₗ[ℝ] E).IsSymmetric)
+    (h0 : 0 < ‖T‖) (W : Submodule ℝ E) (hW : ∀ v, T (T v) = ‖T‖ ^ 2 • v → v ∈ W) :
+    ∃ q, 0 ≤ q ∧ q < ‖T‖ ∧ ∀ v ∈ Wᗮ, ‖T v‖ ≤ q * ‖v‖ := by
+  set S : Set E := Metric.sphere 0 1 ∩ Wᗮ with hS
+  have hScpt : IsCompact S :=
+    (isCompact_sphere _ _).inter_right W.isClosed_orthogonal
+  have hnormalize (v : E) (hv : v ∈ Wᗮ) (hv0 : v ≠ 0) : ‖v‖⁻¹ • v ∈ S :=
+    ⟨by simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.2 hv0)], Wᗮ.smul_mem _ hv⟩
+  have hbound (q : ℝ) (h : ∀ w ∈ S, ‖T w‖ ≤ q) : ∀ v ∈ Wᗮ, ‖T v‖ ≤ q * ‖v‖ := by
+    intro v hv
+    rcases eq_or_ne v 0 with rfl | hv0
+    · simp
+    have h1 := h _ (hnormalize v hv hv0)
+    rw [map_smul, norm_smul, norm_inv, norm_norm, inv_mul_le_iff₀ (norm_pos_iff.2 hv0)] at h1
+    linarith
+  rcases S.eq_empty_or_nonempty with hempty | hne
+  · exact ⟨0, le_rfl, h0, hbound 0 (by simp [hempty])⟩
+  obtain ⟨w, hw, hmax⟩ := hScpt.exists_isMaxOn hne (T.continuous.norm.continuousOn)
+  have hw1 : ‖w‖ = 1 := mem_sphere_zero_iff_norm.1 hw.1
+  refine ⟨‖T w‖, norm_nonneg _, ?_, hbound _ fun z hz => hmax hz⟩
+  refine ((T.le_opNorm w).trans_eq (by rw [hw1, mul_one])).lt_of_ne fun heq => ?_
+  have hwW : w ∈ W := hW w (apply_apply_eq_of_norm_apply_eq hT (by rw [heq, hw1, mul_one]))
+  have : w = 0 := inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal hwW hw.2)
+  rw [this, norm_zero] at hw1
+  exact zero_ne_one hw1
+
+/-- **Linear instability for a symmetric derivative.** -/
+theorem exists_nhds_forall_exists_iterate_notMem_of_isSymmetric
+    (hf : HasFDerivWithinAt f T s x) (hs : Set.MapsTo f s s) (hx : f x = x)
+    (hT : (T : E →ₗ[ℝ] E).IsSymmetric) (h1 : 1 < ‖T‖) :
+    ∃ U ∈ 𝓝 x, ∀ y ∈ s ∩ U, y ≠ x → ‖T (y - x)‖ = ‖T‖ * ‖y - x‖ → ∃ n, f^[n] y ∉ U := by
+  have h0 : 0 < ‖T‖ := zero_lt_one.trans h1
+  set W : Submodule ℝ E :=
+    LinearMap.ker ((T ∘L T - ‖T‖ ^ 2 • ContinuousLinearMap.id ℝ E : E →L[ℝ] E) : E →ₗ[ℝ] E)
+    with hWdef
+  have hW (v : E) : v ∈ W ↔ T (T v) = ‖T‖ ^ 2 • v := by
+    simp [hWdef, sub_eq_zero]
+  have hTW (v : E) (hv : v ∈ W) : T v ∈ W := by
+    rw [hW] at hv ⊢; rw [hv, map_smul]
+  have hTWo (v : E) (hv : v ∈ Wᗮ) : T v ∈ Wᗮ := fun w hw => by
+    rw [← coe_coe T, ← hT w v]
+    exact hv _ (hTW w hw)
+  set π : E →L[ℝ] E := W.starProjection
+  have hcomm (v : E) : π (T v) = T (π v) := by
+    have hmem : v - π v ∈ Wᗮ := W.sub_starProjection_mem_orthogonal v
+    have h2 : π (T (v - π v)) = 0 :=
+      (W.starProjection_apply_eq_zero_iff).2 (hTWo _ hmem)
+    have h3 : π (T (π v)) = T (π v) :=
+      W.starProjection_eq_self_iff.2 (hTW _ (W.starProjection_apply_mem v))
+    rw [map_sub, map_sub, h3, sub_eq_zero] at h2
+    exact h2
+  have hπc (v : E) : ‖T‖ * ‖π v‖ ≤ ‖T (π v)‖ := by
+    have h2 : ⟪T (T (π v)), π v⟫ = ‖T (π v)‖ ^ 2 := by
+      rw [← real_inner_self_eq_norm_sq]; exact hT (T (π v)) (π v)
+    rw [(hW _).1 (W.starProjection_apply_mem v), real_inner_smul_left,
+      real_inner_self_eq_norm_sq, ← mul_pow] at h2
+    exact ((sq_eq_sq₀ (mul_nonneg h0.le (norm_nonneg _)) (norm_nonneg _)).1 h2).le
+  obtain ⟨q, hq0, hqc, hq⟩ := exists_lt_norm_forall_norm_apply_le hT h0 W fun v hv => (hW v).2 hv
+  obtain ⟨U, hU, h⟩ := exists_nhds_forall_exists_iterate_notMem hf hs hx (π := π) hcomm
+    (fun v => W.starProjection_eq_self_iff.2 (W.starProjection_apply_mem v)) h1 hq0 hqc hπc
+    (fun v hv => hq v ((W.starProjection_apply_eq_zero_iff).1 hv))
+  refine ⟨U, hU, fun y hy hne hev => h y hy hne ?_⟩
+  have : π (y - x) = y - x :=
+    W.starProjection_eq_self_iff.2 ((hW _).2 (apply_apply_eq_of_norm_apply_eq hT hev))
+  rw [this, sub_self, norm_zero]
+  exact norm_nonneg _
 
 end HasFDerivWithinAt

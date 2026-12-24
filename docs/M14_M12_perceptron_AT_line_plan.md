@@ -6,7 +6,7 @@ Dec 23, 2026 · @Alex Nguyen
 
 ## Summary
 
-Both main theorems were proved in LML on 22 December 2026: the Parisi formula for the Ising perceptron (M14) and the replica-symmetric formula for the SK model up to the AT line (M12, Route A). The O(1/N) rate of M12 and the overlap CLT followed on 23 December, so Route A of M12 is finished. The priority now is the extensions of M14, in the order of the to-do list. From “What LML already has” on, this document is the original plan, kept as the design record.
+Both main theorems were proved in LML on 22 December 2026: the Parisi formula for the Ising perceptron (M14) and the replica-symmetric formula for the SK model up to the AT line (M12, Route A). The O(1/N) rate of M12 and the overlap CLT followed on 23 December, so Route A of M12 is finished. Toninelli’s converse and the second reading followed the same evening. What is left is in section 4 of the to-do list: the write-up, a few extensions, and the half-space, whose numerical test has passed. From “What LML already has” on, this document is the original plan, kept as the design record.
 
 - **M14 (size XL): theorem proved.** The proof follows OpenAI’s *The free energy of the Ising random perceptron* (24 Sep 2026), with a simpler lower bound. The Lean theorem covers more than the paper’s Theorem 2.3: every measurable f of linear growth, not only bounded ones. Theorems 8.3 (integrable f) and 8.5 (random-sign patterns) are in too.
 - **M12 (size M–L): the limit is proved by Route A.** It holds for all real β and h with α ≤ 1, so Lopatto’s hypothesis h > 0 is gone. The proof follows Kusuoka–Nakajima with a shorter, explicit coercivity argument. Their O(1/N) rate is proved on compact sets with h ≠ 0 and α < 1, and their overlap CLT for h ≠ 0 and α < 1. Route B, Lopatto’s own proof through the Parisi measure, stays deferred to full RSB (Phase 3b).
@@ -145,15 +145,18 @@ Found by the agents while they worked. This list has priority over new theorems.
   - A one-variable criterion says when a point mass minimizes the mean Parisi functional (`forall_integral_parisiFunctionalOfLaw_dirac_le_iff`).
   - At h = 0, δ₀ is a Parisi measure exactly when β² ≤ 1. That was the missing piece of M15.
 - [x] **B. Second reading and axiom check of the new theorems (S).** Done 23 December for the statements of steps 1, 3–6 and 8–10, by an agent that had not written them. There was no false statement. The counterexample in step 9 proved less than its text said; it is now proved for the best constant path. Random activations (step 7) still need a reader who did not write them.
-- [ ] **C. Write-up (M).** See “What would be worth publishing”. The results are ready once B is done.
+- [x] **A2. Random fields.** Done 23 December (`tendsto_sk_free_energy_random_field_iff`). The equivalence in A holds for independent fields of any law with a finite mean. [Chen](https://arxiv.org/abs/2103.04802) proved it for centred Gaussian fields. Below the line the overlap concentrates exponentially, for every field law except the point mass at 0 (`RandomFieldOverlapConcentration.lean`).
+- [ ] **B2. What the second reading has not covered (S).** Random activations (step 7) and the random-field theorem (A2). The latter is not in `scripts/headline_theorems.txt` yet.
+- [ ] **C. Write-up (M).** See “What would be worth publishing”. Nothing blocks it any more.
 - [ ] **D. Shared clean-up list.** Section 3 above.
 - [ ] **E. The exact half-space capacity (XL, uncertain).** The variational formula now covers hard constraints, so the capacity is where its value reaches −log 2. The upper bound 0.8331 is within 3·10⁻⁵ of the Krauth–Mézard value. The lower bound needs replica symmetry for a concave activation up to that density.
-  - First step (S): evaluate the one-variable test for the half-space numerically up to α = 0.833. It is a necessary condition there, so a failure would end this route.
+  - [x] First step (S): the one-variable test for the half-space passed on 23 December, in floating point. For the constraint x ≥ κ at margins −0.5, 0, 0.5 and 1, up to the predicted capacity of each (0.8331 at margin 0), the constant path was never beaten. The same code finds the exact threshold αβ⁴ = 1 for log cosh(βx). The test is only a necessary condition here, so the route is open but not proved.
   - Do not start the proof until someone has an argument for concave f.
+- [ ] **G. Is AT(α) ≤ 1 at every solution enough? (S–M)** The counterexample in step 9 covers the best constant path, not every solution. Numerically the answer is no.
 
 ## Progress, 23 December
 
-At LML commit `d69cc7c7`, the perceptron chapter has 232 statements and the AT-line chapter 27, all formalized. We read the main statements in Lean and found no `sorry`, `axiom` or `native_decide` in the text of `SpinGlasses/` or `ForMathlib/`. We did not compile them. The axiom check covers 16 main theorems and the CLT, not yet the extensions.
+At LML commit `d69cc7c7`, the perceptron chapter had 232 statements and the AT-line chapter 27; at `f328888e` the same evening they have 258 and 48. All are formalized. We read the main statements in Lean and found no `sorry`, `axiom` or `native_decide` in the text of `SpinGlasses/` or `ForMathlib/`. We did not compile them. CI now checks the axioms of the main theorems and of most extensions.
 
 ### What is now proved
 
