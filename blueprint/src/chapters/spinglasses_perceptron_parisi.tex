@@ -4003,6 +4003,52 @@ and both bounds are integrable.
 This is Theorem~\ref{thm:pp:random-limit} for the function $u_\theta=f$, which does not depend on $\theta$.
 \end{proof}
 
+\begin{theorem}[The minimal training loss with random labels]\label{thm:pp:min-loss}
+  \lean{SpinGlasses.tendsto_integral_abs_min_loss_sub,
+        SpinGlasses.tendsto_measureReal_min_loss_sub,
+        SpinGlasses.neg_inv_mul_randomPerceptronParisiValue_sub_iInf_mem_Icc,
+        SpinGlasses.min_loss_eq_neg_max,
+        SpinGlasses.isingPatternFreeEnergy_neg_mul_loss,
+        SpinGlasses.IsIntegrableActivation.integrable_log_sum_exp_neg_loss,
+        SpinGlasses.IsIntegrableActivation.tendsto_integral_abs_log_sum_exp_neg_loss_sub,
+        SpinGlasses.inv_mul_log_card_configurations_le,
+        SpinGlasses.neg_inv_mul_randomPerceptronParisiValue_sub_neg_iInf_mem_Icc,
+        SpinGlasses.IsIntegrableActivation.neg_mul_of_le}
+  \leanok
+  \uses{def:pp:random-value, def:pp:random-integrable, thm:pp:random-limit, thm:sg:zerotemp-l1}
+\litsource{No source found for this statement; it combines Theorems~\ref{thm:pp:random-limit}
+and~\ref{thm:sg:zerotemp-l1}}
+Let $\ell:\Theta\times\mathbb R\to\mathbb R$, $(\theta,y)\mapsto\ell_\theta(y)$ be a loss, not necessarily convex, such that for every $\beta>0$ the functions $u=-\beta\ell$ satisfy~(\ref{eq:pp:random-conditions}). Let $\alpha\ge0$ and $M_N/N\to\alpha$. Put
+\[
+ L_N=\frac1N\min_{\sigma\in\{-1,1\}^N}\sum_{a\le M_N}\ell_{\theta_a}\big(N^{-1/2}\sigma\cdot x_a\big),
+ \qquad
+ L=\inf_{\beta>0}\Big(-\frac1\beta\,\mathscr P_{\nu,-\beta\ell}(\alpha)\Big).
+\]
+Then $\mathbb E|L_N-L|\to0$, so $L_N\to L$ in probability. For every $\beta>0$,
+\[
+ 0\le-\frac1\beta\,\mathscr P_{\nu,-\beta\ell}(\alpha)-L\le\frac{\log2}\beta .
+\]
+The condition on $\ell$ holds if $\ell$ is jointly measurable, $\mathbb E|\ell_\theta(G)|<\infty$, and $\ell_\theta(y)\ge k(\theta)$ with $k$ integrable for $\nu$; in particular for every jointly measurable nonnegative loss with $\mathbb E\,\ell_\theta(G)<\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Put $H_N(\sigma)=-\sum_{a\le M_N}\ell_{\theta_a}(N^{-1/2}\sigma\cdot x_a)$, so that $L_N=-N^{-1}\max_\sigma H_N(\sigma)$. By definition,
+\[
+ \frac1N\log\sum_\sigma e^{\beta H_N(\sigma)}=p_N(-\beta\ell)+\log2 ,
+\]
+and this converges in $L^1$ to $F(\beta)=\mathscr P_{\nu,-\beta\ell}(\alpha)+\log2$ by Theorem~\ref{thm:pp:random-limit}. Theorem~\ref{thm:sg:zerotemp-l1} with $c_N=1/N$ and $C=\log2$ shows that $L_N\to-E_0$ in $L^1$, and $0\le F(\beta)/\beta-E_0\le(\log2)/\beta$. The last bounds are the same as
+\[
+ 0\le-\frac1\beta\,\mathscr P_{\nu,-\beta\ell}(\alpha)+E_0\le\frac{\log2}\beta .
+\]
+Let $\beta\to\infty$ to see that $-E_0=L$.
+
+For the last claim, $e^{-\beta\ell_\theta}\le e^{-\beta k(\theta)}$, so by Jensen's inequality $-\beta\,\mathbb E_G\,\ell_\theta(G)\le\log\mathbb E_G\,e^{-\beta\ell_\theta(G)}\le-\beta k(\theta)$ for almost every $\theta$, and both bounds are integrable.
+\end{proof}
+
+\begin{remark}[Labels given by a teacher]\label{rem:pp:teacher-labels}
+In Theorem~\ref{thm:pp:min-loss} the type $\theta$ contains the label, and it is independent of the vector $x$. If the label is a function of $N^{-1/2}\tau\cdot x$ for a hidden vector $\tau$, then the theorem does not apply: the loss then depends on two fields, whose covariance is the overlap of $\sigma$ and $\tau$. This case is not formalized.
+\end{remark}
+
 \section{Constant paths for small \texorpdfstring{$\alpha$}{alpha}}\label{sec:pp:small-load}
 
 \begin{theorem}[The replica-symmetric upper bound]\label{thm:pp:rs-upper}

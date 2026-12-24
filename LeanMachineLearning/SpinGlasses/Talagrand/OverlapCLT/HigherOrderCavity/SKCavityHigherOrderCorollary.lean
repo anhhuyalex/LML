@@ -30,7 +30,7 @@ namespace SpinGlasses
 theorem sk_cavity_rect_lincomb_expansion_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
     (n k : ℕ)
-    {i₁ i₂ j₁ j₂ : Fin n} (h12 : i₁ ≠ i₂)
+    {i₁ i₂ j₁ j₂ : Fin n}
     (h13 : i₁ ≠ j₁) (h14 : i₁ ≠ j₂) (h23 : i₂ ≠ j₁) (h24 : i₂ ≠ j₂)
     {ι : Fin k → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q qhat : ℝ),
@@ -117,7 +117,7 @@ theorem sk_cavity_rect_lincomb_expansion_uniform
         (J (some (some i₁)) (some (some j₁)) - J (some (some i₂)) (some (some j₁)) -
           (J (some (some i₁)) (some (some j₂)) - J (some (some i₂)) (some (some j₂)))) := by
     have ht := sk_cavity_replica_pair_sum_rect (skCavityBCoef β q qhat)
-      h12 h13 h14 h23 h24 J hJsym
+      h13 h14 h23 h24 J hJsym
     rw [sk_at_eigenvalue_one_eq] at ht
     refine Eq.trans ?_ ht
     dsimp only [B]

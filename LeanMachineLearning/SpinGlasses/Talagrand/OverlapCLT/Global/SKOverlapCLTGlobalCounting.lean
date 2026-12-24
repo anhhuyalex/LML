@@ -8,14 +8,14 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityReplicaPairs
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityDecoupledMonomials
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityCovariance
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
 
 /-!
 # The coefficient count behind Eq. (1.328)
 
 The signed three-family sum of Eq. (1.152) weighs the pairs of replicas `ℓ < ℓ'`, `(ℓ, n+1)` and
 `(n+1, n+2)` by `1`, `-n` and `n(n+1)/2`. For a leading pair `{x, y}` the coefficient of a pair is
-`b(c)`, where `c` is the number of coincidences with `{x, y}`. This file evaluates three such sums:
+`b(c)`, where `c` is the number of coincidences with `{x, y}`. This file evaluates three such sums
+with `sk_cavity_coincidence_sum`:
 
 * the plain sum is `b(2) - 4 b(1) + 3 b(0)`;
 * the sum weighted by the number of replicas of the pair lying outside `{x, y}` is
@@ -34,42 +34,6 @@ open scoped BigOperators
 
 namespace SpinGlasses
 
-/-- The coincidence count of a pair of replicas with the leading pair `{x, y}` equals the number of
-its members in `{x, y}` when `x ≠ y` and the two replicas are distinct. -/
-theorem coincidences_eq_ind {n : ℕ} {x y r s : Fin n} (hxy : x ≠ y) (hrs : r ≠ s) :
-    skCavityCoincidences (some (some x)) (some (some y)) (some (some r)) (some (some s)) =
-      (if r = x ∨ r = y then 1 else 0) + (if s = x ∨ s = y then 1 else 0) := by
-  simp only [skCavityCoincidences_def]
-  simp only [Option.some.injEq, @eq_comm _ x r, @eq_comm _ x s, @eq_comm _ y r, @eq_comm _ y s]
-  by_cases h1 : r = x <;> by_cases h2 : s = x <;> by_cases h3 : r = y <;> by_cases h4 : s = y <;>
-    simp_all
-
-/-- The coincidence count with an extra replica is the indicator of membership in `{x, y}`. -/
-theorem skCavityCoincidences_some_none {n : ℕ} {x y r : Fin n} (hxy : x ≠ y) :
-    skCavityCoincidences (some (some x)) (some (some y)) (some (some r)) (some none) =
-      if r = x ∨ r = y then 1 else 0 := by
-  simp only [skCavityCoincidences_def]
-  simp only [Option.some.injEq, reduceCtorEq, ite_false, add_zero, @eq_comm _ x r,
-    @eq_comm _ y r]
-  by_cases h1 : r = x <;> by_cases h3 : r = y <;> simp_all
-
-/-- The two extra replicas have no coincidence with `{x, y}`. -/
-theorem skCavityCoincidences_some_none_none {n : ℕ} (x y : Fin n) :
-    skCavityCoincidences (some (some x)) (some (some y)) (some none) none = 0 := by
-  simp [skCavityCoincidences]
-
-/-- **The coincidence coefficient is a polynomial in the indicators.** For distinct `r, s` and a
-leading pair `x ≠ y`, `b(c(r,s)) = b₀ + (b₁ - b₀)(u_r + u_s) + (b₂ - 2 b₁ + b₀) u_r u_s`
-where `u` is the indicator of `{x, y}`. -/
-theorem coef_poly {n : ℕ} {x y r s : Fin n} (hxy : x ≠ y) (hrs : r ≠ s) (b : ℕ → ℝ) :
-    b (skCavityCoincidences (some (some x)) (some (some y)) (some (some r)) (some (some s))) =
-      b 0 + (b 1 - b 0) * ((if r = x ∨ r = y then 1 else 0) + (if s = x ∨ s = y then 1 else 0)) +
-        (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
-          (if s = x ∨ s = y then 1 else 0)) := by
-  rw [coincidences_eq_ind hxy hrs]
-  by_cases h1 : r = x ∨ r = y <;> by_cases h2 : s = x ∨ s = y <;> simp [h1, h2]
-  ring
-
 /-- The indicator of `{x, y}` sums to `2`. -/
 theorem sum_indicator_pair {ι : Type*} [Fintype ι] [DecidableEq ι] {x y : ι} (hxy : x ≠ y) :
     ∑ r : ι, (if r = x ∨ r = y then (1 : ℝ) else 0) = 2 := by
@@ -79,94 +43,14 @@ theorem sum_indicator_pair {ι : Type*} [Fintype ι] [DecidableEq ι] {x y : ι}
   rw [Finset.sum_boole, this, Finset.card_pair hxy]
   norm_num
 
-/-- The coincidence count is symmetric in the second pair. -/
-theorem coincidences_comm {n : ℕ} (x y a b : Option (Option (Fin n))) :
-    skCavityCoincidences x y a b = skCavityCoincidences x y b a := by
-  simp only [skCavityCoincidences_def]
-  ring
-
-/-- **Expansion of the signed three-family sum** (Eq. (1.152)) for a coefficient `b(c)` times a
-kernel `G`: the ordered old pairs, the old-extra pairs and the extra-extra pair. -/
-theorem signed_sum_expand {n : ℕ} (x y : Fin n) (b : ℕ → ℝ)
-    (G : Option (Option (Fin n)) → Option (Option (Fin n)) → ℝ) :
-    ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
-      (b (skCavityReplicaPairCoincidences x y j) *
-        G (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2) =
-    (∑ p : Fin n × Fin n with p.1 < p.2,
-      b (skCavityCoincidences (some (some x)) (some (some y)) (some (some p.1))
-        (some (some p.2))) * G (some (some p.1)) (some (some p.2))) -
-    (n : ℝ) * ∑ r : Fin n, b (skCavityCoincidences (some (some x)) (some (some y))
-        (some (some r)) (some none)) * G (some (some r)) (some none) +
-    (n : ℝ) * ((n : ℝ) + 1) / 2 * (b 0 * G (some none) none) := by
-  have := sk_cavity_signed_pair_sum (n := n)
-    (fun α β : Option (Option (Fin n)) =>
-      b (skCavityCoincidences (some (some x)) (some (some y)) α β) * G α β) id
-  rw [MeasureTheory.replicaPairCombination_fin] at this
-  simp only [id] at this
-  rw [skCavityCoincidences_some_none_none] at this
-  simp only [skCavityReplicaPairCoincidences_def]
-  exact this.symm
-
-/-- **The ordered old pairs as a polynomial double sum.** For a symmetric kernel `G₀`, twice the sum
-of `b(c) G₀` over the pairs `r < s` is the off-diagonal double sum of the polynomial form of
-`b(c)`. -/
-theorem two_sum_lt_poly {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → ℝ)
-    (G₀ : Fin n → Fin n → ℝ) (hG : ∀ r s, G₀ r s = G₀ s r) :
-    2 * ∑ p : Fin n × Fin n with p.1 < p.2,
-      b (skCavityCoincidences (some (some x)) (some (some y)) (some (some p.1))
-        (some (some p.2))) * G₀ p.1 p.2 =
-    ∑ r, ∑ s, (b 0 + (b 1 - b 0) * ((if r = x ∨ r = y then 1 else 0) +
-        (if s = x ∨ s = y then 1 else 0)) +
-        (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
-          (if s = x ∨ s = y then 1 else 0))) * G₀ r s -
-    ∑ r, (b 0 + (b 1 - b 0) * (2 * (if r = x ∨ r = y then 1 else 0)) +
-        (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
-          (if r = x ∨ r = y then 1 else 0))) * G₀ r r := by
-  rw [← sum_sum_offDiag_eq_two_sum_lt (fun r s => b (skCavityCoincidences (some (some x))
-    (some (some y)) (some (some r)) (some (some s))) * G₀ r s) (fun r s => by
-      simp only [coincidences_comm (some (some x)) (some (some y)) (some (some r)), hG r s])]
-  have hdiag : ∀ r s : Fin n, (if r = s then (0 : ℝ) else
-      b (skCavityCoincidences (some (some x)) (some (some y)) (some (some r)) (some (some s))) *
-        G₀ r s) =
-      (b 0 + (b 1 - b 0) * ((if r = x ∨ r = y then 1 else 0) +
-        (if s = x ∨ s = y then 1 else 0)) +
-        (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
-          (if s = x ∨ s = y then 1 else 0))) * G₀ r s -
-      (if r = s then (b 0 + (b 1 - b 0) * ((if r = x ∨ r = y then 1 else 0) +
-        (if s = x ∨ s = y then 1 else 0)) +
-        (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
-          (if s = x ∨ s = y then 1 else 0))) * G₀ r s else 0) := fun r s => by
-    by_cases h : r = s
-    · simp [h]
-    · simp [h, coef_poly hxy h b]
-  simp_rw [hdiag, Finset.sum_sub_distrib]
-  congr 1
-  refine Finset.sum_congr rfl fun r _ => ?_
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  ring_nf
-
-/-- The indicator of `{x, y}` is idempotent. -/
-theorem indicator_mul_self (P : Prop) [Decidable P] :
-    (if P then (1 : ℝ) else 0) * (if P then 1 else 0) = if P then 1 else 0 := by
-  split_ifs <;> simp
-
 /-- **The plain coefficient (Eq. (1.328), coefficient of `ν(T^k)`).** -/
 theorem sk_count_plain {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → ℝ) :
     ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
       (b (skCavityReplicaPairCoincidences x y j) * 1) = b 2 - 4 * b 1 + 3 * b 0 := by
-  have h := signed_sum_expand x y b (fun _ _ => 1)
-  rw [h]
-  have hX := two_sum_lt_poly hxy b (fun _ _ => 1) (fun _ _ => rfl)
-  have hS := sum_indicator_pair hxy
-  have hext : ∀ r : Fin n, b (skCavityCoincidences (some (some x)) (some (some y))
-      (some (some r)) (some none)) = b 0 + (b 1 - b 0) * (if r = x ∨ r = y then 1 else 0) :=
-    fun r => by
-    rw [skCavityCoincidences_some_none hxy]
-    by_cases hr : r = x ∨ r = y <;> simp [hr]
-  simp only [mul_one, hext, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hS,
-    indicator_mul_self] at hX ⊢
-  nlinarith [hX]
+  rw [sk_cavity_coincidence_sum b hxy (fun _ _ => 1) fun _ _ => rfl,
+    sk_cavity_replica_pair_sum_eq (fun _ _ => 1) fun _ _ => rfl]
+  simp
+  ring
 
 /-- **The coefficient weighted by the number of replicas outside `{x, y}`** (Eq. (1.328), the
 coefficient of the single squares `ν(T_x² T^{k-2})`). -/
@@ -178,47 +62,15 @@ theorem sk_count_touched {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → �
       (b (skCavityReplicaPairCoincidences x y j) *
         (tch (skCavityReplicaPairMap j).1 + tch (skCavityReplicaPairMap j).2)) =
       ((n : ℝ) - 2) * (2 * b 1 - 3 * b 0) := by
-  have h := signed_sum_expand x y b (fun α β => tch α + tch β)
-  rw [h]
-  have hX := two_sum_lt_poly hxy b (fun r s => tch (some (some r)) + tch (some (some s)))
-    (fun r s => add_comm _ _)
-  have hS := sum_indicator_pair hxy
-  have hext : ∀ r : Fin n, b (skCavityCoincidences (some (some x)) (some (some y))
-      (some (some r)) (some none)) = b 0 + (b 1 - b 0) * (if r = x ∨ r = y then 1 else 0) :=
-    fun r => by
-    rw [skCavityCoincidences_some_none hxy]
-    by_cases hr : r = x ∨ r = y <;> simp [hr]
-  have hpt : ∀ r s : Fin n, (b 0 + (b 1 - b 0) * ((if r = x ∨ r = y then (1 : ℝ) else 0) +
-        (if s = x ∨ s = y then 1 else 0)) +
-        (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
-          (if s = x ∨ s = y then 1 else 0))) *
-        (tch (some (some r)) + tch (some (some s))) =
-      2 * b 0 + (b 1 - 2 * b 0) * ((if r = x ∨ r = y then 1 else 0) +
-        (if s = x ∨ s = y then 1 else 0)) - 2 * (b 1 - b 0) * ((if r = x ∨ r = y then 1 else 0) *
-          (if s = x ∨ s = y then 1 else 0)) := fun r s => by
-    rw [htch, htch]
-    by_cases h1 : r = x ∨ r = y <;> by_cases h2 : s = x ∨ s = y <;> simp [h1, h2] <;> ring
-  have hdg : ∀ r : Fin n, (b 0 + (b 1 - b 0) * (2 * (if r = x ∨ r = y then (1 : ℝ) else 0)) +
-        (b 2 - 2 * b 1 + b 0) * ((if r = x ∨ r = y then 1 else 0) *
-          (if r = x ∨ r = y then 1 else 0))) *
-        (tch (some (some r)) + tch (some (some r))) =
-      2 * b 0 - 2 * b 0 * (if r = x ∨ r = y then 1 else 0) := fun r => by
-    rw [htch]
-    by_cases h1 : r = x ∨ r = y
-    · simp [h1]
-    · simp [h1]
-      ring
-  have hex : ∀ r : Fin n, b (skCavityCoincidences (some (some x)) (some (some y))
-      (some (some r)) (some none)) * (tch (some (some r)) + tch (some none)) =
-      b 0 - b 0 * (if r = x ∨ r = y then 1 else 0) := fun r => by
-    rw [hext, htch, htch1]
-    by_cases h1 : r = x ∨ r = y <;> simp [h1]
-  simp only [hpt, hdg] at hX
-  simp only [hex]
-  simp only [htch1, htch0, add_zero, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-    ← Finset.mul_sum, ← Finset.sum_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, hS] at hX ⊢
-  nlinarith [hX]
+  have hs : ∑ r : Fin n, tch (some (some r)) = n - 2 := by
+    simp only [htch, Finset.sum_sub_distrib, sum_indicator_pair hxy]
+    simp
+  have hx : tch (some (some x)) = 0 := by simp [htch]
+  have hy : tch (some (some y)) = 0 := by simp [htch]
+  rw [sk_cavity_coincidence_sum b hxy (fun α β => tch α + tch β) fun _ _ => add_comm _ _,
+    sk_cavity_replica_pair_sum_eq (fun α β => tch α + tch β) fun _ _ => add_comm _ _]
+  simp [Finset.sum_add_distrib, ← Finset.mul_sum, hs, hx, hy, htch1, htch0]
+  ring
 
 /-- **The coefficient of the pairs `{r, pt r}`** (Eq. (1.328), the coefficient of the squared pair
 `ν(T_{xy}² T^{k-2})`): an involution `pt` on the replicas outside `{x, y}` pairs them into
@@ -233,33 +85,23 @@ theorem sk_count_blocks {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → ℝ
       (b (skCavityReplicaPairCoincidences x y j) *
         blk (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2) =
       ((n : ℝ) - 2) / 2 * b 0 := by
-  let u : Fin n → Fin n → ℝ := fun r s => if r ≠ x ∧ r ≠ y ∧ s = pt r then 1 else 0
-  have hoff r s : b (skCavityCoincidences (some (some x)) (some (some y)) (some (some r))
-      (some (some s))) * blk (some (some r)) (some (some s)) = b 0 * u r s := by
-    rw [hblk]
-    by_cases h : r ≠ x ∧ r ≠ y ∧ s = pt r
-    · obtain ⟨hr1, hr2, rfl⟩ := h
-      obtain ⟨h1, h2, h3, -⟩ := hpt r hr1 hr2
-      simp [u, coincidences_eq_ind hxy h1.symm, hr1, hr2, h2, h3]
-    · simp [u, h]
-  have hsymm r s : u r s = u s r := by
-    have h r s : (r ≠ x ∧ r ≠ y ∧ s = pt r) → s ≠ x ∧ s ≠ y ∧ r = pt s := by
+  have hsymm (r s : Fin n) : blk (some (some r)) (some (some s)) =
+      blk (some (some s)) (some (some r)) := by
+    have h (r s : Fin n) : (r ≠ x ∧ r ≠ y ∧ s = pt r) → s ≠ x ∧ s ≠ y ∧ r = pt s := by
       rintro ⟨hr1, hr2, rfl⟩
       obtain ⟨-, h2, h3, h4⟩ := hpt r hr1 hr2
       exact ⟨h2, h3, h4.symm⟩
-    simp only [u, propext ⟨h r s, h s r⟩]
-  have hrow r : (∑ s, if r = s then 0 else u r s) = 1 - if r = x ∨ r = y then 1 else 0 := by
-    by_cases hr : r = x ∨ r = y
-    · rcases hr with rfl | rfl <;> simp [u]
-    · obtain ⟨hr1, hr2⟩ := not_or.1 hr
-      rw [sum_eq_single (pt r) (fun s _ hs => by simp [u, hs]) (by simp)]
-      simp [u, hr1, hr2, (hpt r hr1 hr2).1.symm]
-  have hsum := sum_sum_offDiag_eq_two_sum_lt u hsymm
-  simp only [hrow, sum_sub_distrib, sum_indicator_pair hxy, sum_const, card_univ, Fintype.card_fin,
-    nsmul_eq_mul, mul_one] at hsum
-  rw [signed_sum_expand x y b blk]
-  simp only [hoff, hblk1, hblk0, mul_zero, sum_const_zero, sub_zero, add_zero, ← mul_sum]
-  linear_combination (-b 0 / 2) * hsum
+    simp only [hblk, propext ⟨h r s, h s r⟩]
+  have hdiag (r : Fin n) : blk (some (some r)) (some (some r)) = 0 := by
+    rw [hblk, ite_eq_right fun h => (hpt r h.1 h.2.1).1 h.2.2.symm]
+  have hrow (r : Fin n) : ∑ s, blk (some (some r)) (some (some s)) =
+      1 - if r = x ∨ r = y then 1 else 0 := by
+    by_cases hr1 : r = x <;> by_cases hr2 : r = y <;> simp [hblk, hr1, hr2]
+  have hxy' : blk (some (some x)) (some (some y)) = 0 := by simp [hblk]
+  rw [sk_cavity_coincidence_sum b hxy blk hsymm, sk_cavity_replica_pair_sum_eq blk hsymm]
+  simp only [hrow, hdiag, hxy', hblk1, hblk0, sum_sub_distrib, sum_indicator_pair hxy]
+  simp
+  ring
 
 /-- **The feedback coefficients of Eq. (1.328).** Let `n = 2 k` replicas consist of the leading pair
 `{x, y}` and `k - 1` pairs `{r, pt r}`. Let `t` be the indicator of the replicas outside `{x, y}`

@@ -12,8 +12,8 @@ public import Mathlib.Probability.Moments.Variance
 
 * `MeasureTheory.integral_one_add_norm_sq_le`: `E (1 + ‖X‖)² ≤ 2 (1 + E ‖X‖²)`;
 * `ProbabilityTheory.integral_norm_weighted_sum_sq_le` and its real forms
-  (`integral_sq_weighted_sum_le`, `integral_sq_finset_sum_le`, `integral_sq_fintype_sum_le`): the
-  square of a weighted finite sum, by Cauchy–Schwarz on the weights;
+  (`integral_sq_weighted_sum_le`, `integral_sq_finset_sum_le`): the square of a weighted finite
+  sum, by Cauchy–Schwarz on the weights;
 * `ProbabilityTheory.integral_norm_add_pow_le`: `E ‖X + Y‖^p ≤ 2^{p-1} (E ‖X‖^p + E ‖Y‖^p)` in
   any normed group;
 * `ProbabilityTheory.integral_add_pow_two_mul_le`: even moments of a sum
@@ -102,14 +102,6 @@ theorem integral_sq_finset_sum_le {Ω I : Type*} [MeasurableSpace Ω] {μ : Meas
     (∫ ω, (∑ i ∈ s, X i ω) ^ 2 ∂μ) ≤
       (s.card : ℝ) * ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ := by
   simpa using integral_sq_weighted_sum_le s (fun _ => 1) X hX
-
-/-- The square integral of a finite sum is bounded by the number of terms times
-the sum of their square integrals. No probability or independence assumption is needed. -/
-theorem integral_sq_fintype_sum_le {Ω I : Type*} [MeasurableSpace Ω] [Fintype I]
-    {μ : Measure Ω} {X : I → Ω → ℝ} (hX : ∀ i, MemLp (X i) 2 μ) :
-    (∫ ω, (∑ i, X i ω) ^ 2 ∂μ) ≤
-      (Fintype.card I : ℝ) * ∑ i, ∫ ω, X i ω ^ 2 ∂μ := by
-  simpa using integral_sq_finset_sum_le Finset.univ X (fun i _ => hX i)
 
 /-- **Moments of the norm of a sum:** `∫ ‖X + Y‖^p ≤ 2^{p-1} (∫ ‖X‖^p + ∫ ‖Y‖^p)` for `X, Y`
 valued in any normed group, on an arbitrary measure space, with integrability of the left-hand

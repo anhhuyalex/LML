@@ -54,6 +54,7 @@ $\varepsilon\sqrt{1-t}\,y+\log\int\exp V\big(S^\circ_{\cdot,t}(\sigma)+\sqrt{(1-
 where $S^\circ$ is the field without auxiliary spins.
 \end{lemma}
 \begin{proof}
+  \leanok
 The base measure is a product of the counting measure on spins and $\gamma^{\otimes M}$, and the energy is a
 function of the spins plus a function of the spins and the auxiliary coordinates. Integrate the auxiliary
 coordinates out (Lemma~\ref{lem:sg-tal:perceptron-auxiliary-marginal}, the general form
@@ -71,6 +72,7 @@ $I\subset\{1,\dots,n\}$,
 $\nu_0(F\prod_{\ell\in I}\varepsilon_\ell)=\mathrm E(\operatorname{th}Y)^{|I|}\,\nu_0(F)=\nu_0(\prod_{\ell\in I}\varepsilon_\ell)\,\nu_0(F)$.
 \end{lemma}
 \begin{proof}
+  \leanok
 At $t=0$ the field $S_{k,0}$ does not involve the cavity spin, so after integrating the auxiliary spins
 (Lemma~\ref{lem:sg-tal:vstat-auxiliary}) the energy is a function of the old spins plus $\varepsilon y$.
 Lemma~\ref{lem:sg-tal:perceptron-decoupled-disorder} then factors the average.
@@ -150,6 +152,7 @@ $\varepsilon_x\varepsilon_y\,c^2\sum_{k_2\ne k}\sum_{k_3\ne k}w(S_k(x),S_{k_2}(x
 If $u$ is symmetric, $V(S)=c\sum_{k_1<k_2}u(S_{k_1},S_{k_2})$.
 \end{lemma}
 \begin{proof}
+  \leanok
 The derivative of $S\mapsto u(S_{k_1},S_{k_2})$ is $w(S_{k_1},S_{k_2})\,dS_{k_1}+w(S_{k_2},S_{k_1})\,dS_{k_2}$
 (chain rule). Summing over ordered pairs $k_1\ne k_2$ and exchanging the names of $k_1$ and $k_2$ in the
 second half, every pair contributes $w(S_k,S_{k'})$ twice to the coefficient of $dS_k$, which the factor
@@ -617,7 +620,9 @@ $\mathrm{Cross}(\Gamma)$.
         SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_field_eq,
         SpinGlasses.integral_fieldFirstDeriv_cavityBg_eq,
         SpinGlasses.hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field,
+        ProbabilityTheory.integral_fieldFirstDeriv_comp_field_eq_integral_fieldCrossTerm,
         SpinGlasses.ReplicaFieldObservable, SpinGlasses.ReplicaFieldObservable.hasDerivAt_line,
+        SpinGlasses.replicaFieldObservable_of_coords,
         hasDerivAt_comp_pi_update_const_add_mul, SpinGlasses.abs_cavityFieldDeriv_le,
         SpinGlasses.integrable_exp_mul_cavityEnvelope}
   \leanok
@@ -778,6 +783,7 @@ $Y$ under $\nu$ tilted by $\psi$, i.e.\ $\int Ye^{\psi}\,d\nu/\int e^{\psi}\,d\n
 $|\langle Y\rangle_{\psi_1}-\langle Y\rangle_{\psi_2}|\le D(e^{2\delta}-1)$.
 \end{lemma}
 \begin{proof}
+  \leanok
 Tilting by $\psi_1$ is tilting by $\psi_2$ and then by $W=\psi_1-\psi_2$, so it suffices to treat
 $\psi_2=0$ and $|W|\le\delta$. With $Z=\int e^{W}\,d\nu$,
 $\langle Y\rangle_W-\int Y\,d\nu=Z^{-1}\int Y\,(e^{W}-Z)\,d\nu$. Since $e^{W}/Z\in[e^{-2\delta},e^{2\delta}]$,
@@ -812,6 +818,7 @@ The continuity statement holds with any finite outer measure $\mu$ and any inner
 measure $\nu$.
 \end{lemma}
 \begin{proof}
+  \leanok
 The first bound holds because averages of $u$ are bounded by $D$. For the second, apply
 Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation} for each $z$ and integrate in $z$. For the third, replace
 $\delta$ by $\min(\delta,2)$, which is allowed since $|\psi_1-\psi_2|\le2$. Then use
@@ -841,6 +848,7 @@ $|\gamma-\gamma_*|\le2\varepsilon$ everywhere (5.47). The equation $\gamma=U(\ga
 among all functions $\gamma:T\to\mathbb R$: every solution is measurable and has values in $[-1,1]$.
 \end{lemma}
 \begin{proof}
+  \leanok
 The closed unit ball of the bounded continuous functions $T\to\mathbb R$ is complete, and $U$ maps it into
 itself because $\alpha D\le1$. By Lemma~\ref{lem:sg-tal:vstat-field-contraction}, $U$ is a contraction with
 constant $1/2$ there. Banach's fixed point theorem gives $\gamma$. For (5.47), let
@@ -1365,8 +1373,7 @@ Cauchy--Schwarz; compare $\nu_s$ with $\nu_0$ by Lemma~5.3.3 and apply the mean 
 
 \begin{lemma}[Second moment of the speed, (5.75)]\label{lem:sg-tal:vstat-speed}
 \lean{SpinGlasses.integral_integral_pi_tilted_interp_zero_speed_sq_le,
-      SpinGlasses.sq_sum_interpFieldEnergy_sub_le, SpinGlasses.aemp_cavityFieldVec_pi_div_two,
-      SpinGlasses.integrable_and_integral_integral_tilted_interp_zero_le,
+      SpinGlasses.sq_sum_interpFieldEnergy_sub_le, SpinGlasses.integral_integral_smartPath_eq_cavityBg,
       MeasureTheory.integral_pi_tilted_comp_eval_le_exp_mul,
       MeasureTheory.integral_integral_integral_prod_pi_tilted_comp_le,
       MeasureTheory.integral_integral_pi_le_mul_sum_add}
@@ -1809,9 +1816,10 @@ is the smart path of the effective energy (Lemma~\ref{lem:sg-tal:vstat-interp-ca
 
 \begin{lemma}[The endpoint $s=0$ and the speed of the interpolation with a background angle, (5.73)--(5.75)]\label{lem:sg-tal:vstat-interp-zero-bg}
 \lean{SpinGlasses.cavityFieldEnergyBg_interpFieldEnergy_zero_glue,
+      SpinGlasses.integral_integral_pi_tilted_interp_zero_mulBg,
       SpinGlasses.integral_integral_pi_tilted_interp_zero_spinBg,
       SpinGlasses.integral_integral_pi_tilted_interp_zero_pairTripleBg,
-      SpinGlasses.aemp_cavityFieldVecBg_glue,
+      SpinGlasses.aemp_cavityFieldVecBg_glue, SpinGlasses.sq_sum_interpFieldEnergy_sub_glue_le,
       SpinGlasses.exists_sq_aempBg_observable,
       SpinGlasses.isProbabilityMeasure_tilted_cavityFieldEnergyBg_add_tilt,
       SpinGlasses.integrable_and_integral_integral_tilted_interp_zero_leBg,
@@ -1824,7 +1832,7 @@ Let $E_s$ be the interpolating energy of Lemma~\ref{lem:sg-tal:vstat-interp-ener
 the extended cavity of $E_s$ at the angle $\psi=\pi/2$ on $J$ and the background angle $\varphi$ elsewhere, with a finite nonzero spin law $\rho$. Glue two independent copies of $(z,\hat\xi)$, the first off $J$ and the second on $J$.
 (a) Under the gluing the energy at $s=0$ is the energy of the deleted system $V_{J^c}$ in the fields of the first copy (background angle $\varphi$, no removed constraint) plus $\sum_{j\in J}\gamma(\theta''_j)$, $\theta''_j=\sqrt q\,z''_j+\sqrt{1-q}\,\hat\xi''_j$.
 (b) (5.73): if $u$ is measurable with $|u|\le D$, $\gamma$ is measurable with $|\gamma|\le B$, $\rho$ is finite and the disorder law $P$ is s-finite, then for every spin observable $f$ of $n$ replicas the average of $f$ at $s=0$ equals the quenched smart-path average
-of $f$ in the Gibbs law of $z\mapsto\mathrm{bgEff}[M,V_{J^c},q,\varphi,z]$ with spin law $\rho$. (c) (5.74): if moreover $u$ satisfies \texttt{PairPotential} (constant $D$), $\gamma$ is a fixed point of (5.46) at density $\alpha$ (for any $c$), $k_0,k_1,k_2\in J$ are distinct and $r_1\ne r_2$,
+of $f$ in the Gibbs law of $z\mapsto\mathrm{bgEff}[M,V_{J^c},q,\varphi,z]$ with spin law $\rho$. More generally, for a measurable $H$ of the variables $(z_j,\hat\xi_j)_{j\in J}$ of the replicas, the average of $f\,H$ at $s=0$ is the product of that average and of the average of $H$ over the laws of $\hat\xi$ tilted by $\sum_{j\in J}\gamma(\sqrt q\,z_j+\sqrt{1-q}\,\hat\xi_j)$. (c) (5.74): if moreover $u$ satisfies \texttt{PairPotential} (constant $D$), $\gamma$ is a fixed point of (5.46) at density $\alpha$ (for any $c$), $k_0,k_1,k_2\in J$ are distinct and $r_1\ne r_2$,
 then the average at $s=0$ of $\alpha^2B_0f$, $B_0=w(\theta^{r_1}_{k_0},\theta^{r_1}_{k_1})w(\theta^{r_2}_{k_0},\theta^{r_2}_{k_2})$ (5.36), equals $r^*$ times the average in (b), with $r^*$ of (5.67).
 (d) (5.75): let $u$ satisfy \texttt{PairPotential} and be symmetric, $K=J^c$, $c\ge0$, $\alpha=c|K|$, $\gamma$ measurable with $|\gamma|\le\alpha D$, $\rho$ finite nonzero, $P$ a probability measure, and suppose $\mathbb E\langle A(y)^2\rangle\le S_b$ for all $y$ in the extended deleted system on $K$ (background angle $\varphi$, no removed constraint).
 Then the second moment of the energy speed $G=\sum_{\ell}(E_1-E_0)(Y^\ell)$ over $n$ replicas at $s=0$ satisfies $\nu^{(0)}_{t,\pi/2}(G^2)\le2(n|J|)^2e^{2\alpha D}S_b+2\bigl(n\tfrac c2|J|^2D\bigr)^2$.

@@ -82,6 +82,7 @@ Equivalently, with $k=2j-N$ and $t=k/N$, $\dfrac{2^N}{L\sqrt N}e^{-N\mathcal I(t
 even and $|k|\le N$ (this restatement uses $\log2-\mathcal I(t)=\operatorname{binEntropy}(p)$, which is the definition of $\mathcal I$).
 \end{lemma}
 \begin{proof}
+  \leanok
 Step 1 (upper bound). For $0<p<1$, $e^{N\operatorname{binEntropy}(p)}=\bigl(p^j(1-p)^{N-j}\bigr)^{-1}$, because $Np=j$. The term of index $j$
 in the binomial expansion of $(p+(1-p))^N=1$ is $\binom Nj p^j(1-p)^{N-j}\le1$. For $j=0,N$ both sides equal $1$.
 Step 2 (lower bound). Write $N!=s_N\sqrt{2N}(N/e)^N$ with Mathlib's Stirling sequence $s_n$, which satisfies
@@ -133,6 +134,7 @@ Z_N(\beta,h)\ge\frac{2^N}{L\sqrt N}\exp\bigl(NF_{\beta,h}(t_j)\bigr)\ \text{ for
 \]
 \end{proposition}
 \begin{proof}
+  \leanok
 The first identity is Lemma~\ref{lem:sg-tal:hop-spin-counts} with $\varphi(k)=\exp(ck^2+hk)$. By
 Lemma~\ref{lem:sg-tal:hop-binomial-entropy}, $\binom Nj\exp(ck_j^2+hk_j)\le e^{E_j}$, so the sum of $N+1$ terms is at most
 $(N+1)e^b$; this implies the printed factor $2N+1$ of (4.5). For the lower bound keep the single term of index $j$, which is at least
@@ -158,6 +160,7 @@ Let $\beta>0$, $h\ge0$ and $g(t)=\tanh(\beta t+h)-t$. Then $g$ is strictly conca
 $g(m)=0$, then $g>0$ on $(0,m)$, $g<0$ on $(m,\infty)$ and $g'(m)<0$. In particular $m$ is the only positive root.
 \end{lemma}
 \begin{proof}
+  \leanok
 Step 1. $\tanh'=1-\tanh^2$ is strictly decreasing on $[0,\infty)$, because $\tanh$ is strictly increasing and
 nonnegative there; so $\tanh$ is strictly concave on $[0,\infty)$. Since $\beta t+h\ge0$ for $t\ge0$, $g$ is strictly
 concave on $[0,\infty)$, and $g(0)=\tanh h\ge0$.
@@ -187,6 +190,7 @@ Let $\beta,h\ge0$.
 \end{enumerate}
 \end{proposition}
 \begin{proof}
+  \leanok
 Uniqueness of a positive root is Lemma~\ref{lem:sg-tal:hop-residual-concave}. Existence in~(1)
 follows from $g(0)=\tanh h>0$ and $g(1)=\tanh(\beta+h)-1<0$. In~(2), $g(0)=0$ and
 $g'(0)=\beta-1>0$, so $g(\varepsilon)>0$ for small $\varepsilon>0$ and $g(1)<0$.
@@ -224,6 +228,7 @@ b^*=\log\cosh(\beta m+h)-\frac\beta2m^2=\frac\beta2m^2+hm-\mathcal I(m).
 \]
 \end{lemma}
 \begin{proof}
+  \leanok
 Step 1 (inequality). Write $p=(1+t)/2\in[0,1]$, $q=e^\lambda/(2\cosh\lambda)$, so $1-q=e^{-\lambda}/(2\cosh\lambda)$. From
 $\log u\le u-1$ one gets $p\log q-p\log p\le q-p$ and $(1-p)\log(1-q)-(1-p)\log(1-p)\le(1-q)-(1-p)$ (trivially when
 $p\in\{0,1\}$). Adding these and using $\log q=\lambda-\log(2\cosh\lambda)$, $\log(1-q)=-\lambda-\log(2\cosh\lambda)$,
@@ -268,6 +273,7 @@ If $h=0$, $\beta>1$ and $m>0$ is a root, the maximizers are exactly $m$ and $-m$
 \end{enumerate}
 \end{proposition}
 \begin{proof}
+  \leanok
 Step 1 (the upper bound). Apply Lemma~\ref{lem:sg-tal:hop-legendre} with $\lambda=\beta s+h$:
 $\operatorname{binEntropy}(\frac{1+t}2)\le\log2+\log\cosh\lambda-\lambda t$. Substituting into $\varphi(t)$ and using
 $\beta t^2/2-\beta st=\beta(t-s)^2/2-\beta s^2/2$ gives (1); at $t=\tanh\lambda$ the Legendre inequality is an equality.
@@ -370,6 +376,7 @@ For every real $\beta,h$, $\dfrac1N\log Z_N(\beta,h)\to\log2+\max_{t\in[-1,1]}F_
 the supremum over $[-1,1]$ of $\varphi(t)=\beta t^2/2+ht+\operatorname{binEntropy}\bigl(\frac{1+t}2\bigr)=\log2+F_{\beta,h}(t)$.
 \end{theorem}
 \begin{proof}
+  \leanok
 Write $t_0$ for a maximizer of $\varphi$ on $[-1,1]$ and let $t_j=(2j-N)/N$.
 
 \emph{Step 1 (bound the partition sum by grid values).}
@@ -406,6 +413,7 @@ $\log2+b^*$ with $b^*=\log\cosh(\beta t_0+h)-\frac\beta2t_0^2$. In particular, f
 For $h=0$ and $0\le\beta\le1$, including the critical value $\beta=1$, the limit is $\log2$.
 \end{proposition}
 \begin{proof}
+  \leanok
 By Proposition~\ref{prop:sg-tal:hop-maximizers}(2), $\max\varphi=\log2+\log\cosh(\beta t_0+h)-\frac\beta2t_0^2$, and Theorem~\ref{thm:sg-tal:hop-pressure}
 gives the limit $\max\varphi$. For a positive root $m$ with $h>0$ it is the maximizer by Proposition~\ref{prop:sg-tal:hop-maximizers}(3); for $h=0$ a positive
 root forces $\beta>1$ (Proposition~\ref{prop:sg-tal:hop-positive-root}), and again $m$ is a maximizer; for $h=0$, $\beta\le1$ the maximizer is $0$ and $b^*=0$. This route does not use Lemma~4.1.2; that lemma
@@ -444,6 +452,7 @@ and each tends to $1/2$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
+  \leanok
 Step 1 (the bound). Group the numerator by $j$ with the magnetization $2j-N$ in the event (Lemma~\ref{lem:sg-tal:hop-spin-counts} applied to the function
 $k\mapsto\mathbf 1_{k/N\in S}\,e^{ck^2+hk}$ of the magnetization), and bound each of the at most $N+1$ terms by
 $e^{N\varphi(t_j)}\le e^{Nb}$ using Lemma~\ref{lem:sg-tal:hop-binomial-entropy}. This is valid for an empty event; no maximizer and no supremum is needed.
@@ -499,6 +508,7 @@ $\sum_\sigma e^{-H(\eta',\sigma)}=\sum_\sigma e^{-H_{(h_ia_i)}(\eta,\sigma)}$. F
 $h\sum_i\eta_{ik_0}\sigma_i$ along $k_0$ becomes the uniform field $h\sum_i\sigma'_i=Nh\,m_{k_0}(\sigma)$ of (4.25).
 \end{lemma}
 \begin{proof}
+  \leanok
 Since $a_i^2=1$, $\eta'_{ik}\sigma'_i=a_i^2\eta_{ik}\sigma_i=\eta_{ik}\sigma_i$, so the pattern term of the energy is unchanged and the field term
 $\sum_ih_i\sigma'_i=\sum_ih_ia_i\sigma_i$ changes as stated. The map $\sigma\mapsto(a_i\sigma_i)_i$ is a bijection of $\Sigma_N$ (it is its own inverse),
 which gives the equality of the partition sums.
@@ -523,6 +533,7 @@ Let $\eta=(\eta_{ik})_{i\in\iota,k\in\kappa}$ be independent uniform signs and f
 $\eta'_{ik}=\eta_{ik_0}\eta_{ik}$ has $\eta'_{ik_0}=1$, and the entries $(\eta'_{ik})_{i\in\iota,\,k\ne k_0}$ are independent uniform signs.
 \end{lemma}
 \begin{proof}
+  \leanok
 More generally, let $G$ be a group and $u$ a probability measure on $G$ giving the same mass to every point, let $J$ be a finite index
 set and $c:J\to J$ with $c\circ c=c$ (here $J=\iota\times\kappa$ and $c(i,k)=(i,k_0)$). The map
 $x\mapsto\bigl(x_j\ \text{if}\ c(j)=j,\ x_{c(j)}^{-1}x_j\ \text{otherwise}\bigr)$ is a bijection of $G^J$ whose inverse multiplies by
@@ -568,6 +579,7 @@ Z_N=2^N\sqrt{\frac{N\beta}{2\pi}}\int_{\mathbb R}\exp\bigl(N\Phi(z)\bigr)\,dz ,
 and for $\beta=0$, $\log Z_N=N(\log2+\log\cosh h)$.
 \end{lemma}
 \begin{proof}
+  \leanok
 Step 1 (linearization). For a standard Gaussian $g$ and real $a$, $\mathbb E\,e^{ag}=e^{a^2/2}$; with
 $a=\sqrt c\,k$ this gives $e^{ck^2/2}=\mathbb E\exp(\sqrt c\,gk)$. Each integrand is a constant times $e^{ag}$, hence integrable
 .
@@ -599,6 +611,7 @@ For $h>0$ this is (4.30). For $h=0$ the function $\Phi$ is even, $-m$ is a secon
 $\psi(z)\le-(z-m)^2/K$ fails at $z=-m$, where $\psi=0$; the nearer of the two translates must be used.
 \end{lemma}
 \begin{proof}
+  \leanok
 Step 1 (derivatives). $\Phi'(z)=\beta g(z)$ with $g(z)=\tanh(\beta z+h)-z$, and $\Phi''(z)=\beta g'(z)$.
 Step 2 (strict gap). By Lemma~\ref{lem:sg-tal:hop-residual-concave} $g>0$ on $(0,m)$ and $g<0$ on $(m,\infty)$, so $\Phi$
 increases strictly on $[0,m]$ and decreases strictly on $[m,\infty)$; hence $\psi<0$ on $[0,\infty)$ except at the point $m$. For $h=0$, $\Phi$ is even, so $\psi<0$ off $\{\pm m\}$.
@@ -649,6 +662,7 @@ Let $\beta>0$ and let $m$ be any root of $m=\tanh(\beta m+h)$. Then for all $z$
 The second bound is informative for $\beta<1$ (subcritical inverse temperature), where it needs neither a positive root nor $h\ge0$.
 \end{lemma}
 \begin{proof}
+  \leanok
 Lower bound. $\log\cosh$ is convex with derivative $\tanh$, so $\log\cosh(\beta z+h)\ge\log\cosh(\beta m+h)+\tanh(\beta m+h)\beta(z-m)$. With
 $\tanh(\beta m+h)=m$ and $-\beta z^2/2=-\beta m^2/2-\beta m(z-m)-\beta(z-m)^2/2$ the linear terms cancel.
 Upper bound. Here $\Phi'(z)=\beta(\tanh(\beta z+h)-z)$. Since $\tanh$ is $1$-Lipschitz, $|\tanh(\beta z+h)-m|\le\beta|z-m|$, and therefore
@@ -675,6 +689,7 @@ $b^*=\log\cosh(\beta m+h)-\beta m^2/2$. There is $K=K(\beta,h)$ such that for ev
 The same holds for $0<\beta<1$, any real $h$ and any root $m$ of $m=\tanh(\beta m+h)$ (for $h\ge0$ this includes $m=0$ when $h=0$), and for $\beta=0$ with $K=0$ and $m=\tanh h$.
 \end{theorem}
 \begin{proof}
+  \leanok
 For $\beta=0$ Lemma~\ref{lem:sg-tal:hop-gaussian-identity} gives the exact log
 partition sum $N(\log2+\log\cosh h)$. For $\beta>0$ write
 $Z_N=2^Ne^{N\Phi(m)}A_N$, where
@@ -2454,6 +2469,7 @@ Let $B$ be a real bilinear form on a real vector space. For $a+b=1$,
 $B(ax+by,ax+by)=aB(x,x)+bB(y,y)-ab\,B(x-y,x-y)$. Consequently, if $B(v,v)\le0$ for every $v$, then $z\mapsto B(z,z)$ is concave.
 \end{lemma}
 \begin{proof}
+  \leanok
 Expand by bilinearity and use $a+b=1$. For $a,b\ge0$ the last term $-ab\,B(x-y,x-y)$ is nonnegative.
 \end{proof}
 
@@ -2484,6 +2500,7 @@ Write a pair of configurations as $z=(z^1,z^2)\in\mathbb R^{2\times M}$, with $\
 \]
 \end{theorem}
 \begin{proof}
+  \leanok
 (1) The first is Cauchy--Schwarz on the coordinates $k\ne k_0$, whose squares sum to at most $\|x\|^2$. For the second, write $x^1x^2-y^1y^2=x^1(x^2-y^2)+(x^1-y^1)y^2$ coordinatewise and apply the first to each part.
 
 (2) The function is $Q(z,z)$ for the bilinear form $Q(x,y)=t\sum_{k\ne k_0}x^1_ky^2_k-c\langle x,y\rangle$. By (1) and $2ab\le a^2+b^2$, $Q(v,v)\le\frac t2(\|v^1\|^2+\|v^2\|^2)-c\|v\|^2=(\frac t2-c)\|v\|^2\le0$, so Lemma~\ref{lem:sg-tal:hop-quadratic-concave} applies.
@@ -2511,6 +2528,7 @@ Let $(X_i)_{i\in I}$ be mutually independent random variables ($I$ countable), $
 \]
 \end{lemma}
 \begin{proof}
+  \leanok
 Induction on $S$. For $S\cup\{a\}$ with $a\notin S$, the blocks $(X_i)_{b(i)=a}$ and $(X_i)_{b(i)\in S}$ are independent (disjoint index sets), so the factor for $a$ and the product over $S$ are independent, and the expectation of their product is the product of the expectations (no integrability is needed for real random variables).
 \end{proof}
 
@@ -2532,6 +2550,7 @@ Freeze the first pattern to $1$ and let the other entries $\eta_{i,k}$ be indepe
 (4) (4.148)--(4.149) for $M\le N$: $\mathbb ET^k\le24^k\bigl(1+(k/N)^k\bigr)$ for every $k$, and $\mathbb ET^k\le32^k$ for $k\le N$.
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) Apply Hoeffding's lemma to each centered sign in $[-1,1]$. The weighted sum
 $X=\sum_i\sigma_i\varepsilon_i$ then has variance proxy $\sum_i\sigma_i^2=N$ by independence.
 The TauCeti estimate from Lemma~\ref{lem:sg-tal:hop-sq-exp-moment} at $s=1/(4N)$
@@ -2581,6 +2600,7 @@ Lemma~\ref{lem:sg-tal:hop-indep-block-product} and (1),
 \]
 \end{corollary}
 \begin{proof}
+  \leanok
 (1) Each row $\eta_i$ has norm $\sqrt M$, so $\|m(\sigma)\|\le N^{-1}\sum_i\|\eta_i\|=\sqrt M$.
 
 (2) If $4C\le N$, put $p=4C/N\in[0,1]$. Then $e^{CT}=(e^{NT/4})^p$, and Jensen's inequality for the concave function $y\mapsto y^p$ together with (4.150) gives $\mathbb Ee^{CT}\le(\mathbb Ee^{NT/4})^p\le2^{(N+M)p}\le e^{3Np}=e^{12C}$, using $\log2<1$ and $M\le N$. If $N<4C$, then $T\le M\le N<4C$ by (1), so $e^{CT}\le e^{4C^2}$. Both bounds are at most $e^{4C(3+C)}$.
@@ -2626,6 +2646,7 @@ $\int f\,d\nu\le\int f\,d\nu[\,\cdot\mid B]+\nu(B^c)^{1/2}\bigl(\int f^2d\nu\big
 \]
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) Both sides have density proportional to $e^f\mathbf 1_B$; the normalizations agree, and both measures vanish when $\int_Be^f\,d\mu=0$. (2) $\int f\,d\nu=\int_Bf\,d\nu+\int_{B^c}f\,d\nu$; the first term is $\nu(B)\int f\,d\nu[\,\cdot\mid B]\le\int f\,d\nu[\,\cdot\mid B]$ since $f\ge0$, and the second is at most $\nu(B^c)^{1/2}(\int f^2)^{1/2}$ by Cauchy--Schwarz. (3) Integrate (2) in $\omega$ and apply Cauchy--Schwarz in $\omega$ to the product of the square roots. (4) Use (3) and $\sqrt{Ce^{-N/C}}=\sqrt C\,e^{-N/(2C)}\le De^{-N/D}$, since $\sqrt C\le D$ and $2C\le D$.
 \end{proof}
 
@@ -2643,6 +2664,7 @@ $\int f\,d\nu\le\int f\,d\nu[\,\cdot\mid B]+\nu(B^c)^{1/2}\bigl(\int f^2d\nu\big
 (3) The statement (2) holds, with the same $L_0$ and $K$, for the rows $S_s\eta_i$ of Lemma~\ref{lem:sg-tal:hop-scaled-rows} in the place of $\eta_i$, for every $s\in[0,1]$. Here $\bar G$ and $G^*$ are the measures of the rows $S_s\eta_i$, and $f$ may depend on these rows.
 \end{theorem}
 \begin{proof}
+  \leanok
 (1) $\bar G$ has density $e^\psi/\int e^\psi$ (Theorem~\ref{thm:sg-tal:hop-smoothed-localization} uses the same representation (4.58)), and $e^\psi$ is integrable; apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(1). (2) Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(4) with $\nu_\omega=\bar G$ and (1). Every function of the disorder is a function of the finite sign array, hence integrable. The complement of $B$ lies in $\{z:\mathrm{dist}(z,me_{k_0})\ge m/(L\sqrt\beta)\}$, whose expected $\bar G$-mass is at most $K_0e^{-N/K_0}$ by (4.125), so the constant is $K=2K_0+1$. (3) Theorem~\ref{thm:sg-tal:hop-smoothed-localization} holds for the rows $S_s\eta_i$ with a constant $K_0$ that does not depend on $s$, and the rest of the proof does not change.
 \end{proof}
 
@@ -2663,6 +2685,7 @@ $\int f\,d\nu\le\int f\,d\nu[\,\cdot\mid B]+\nu(B^c)^{1/2}\bigl(\int f^2d\nu\big
 (3) Let $\mu,\nu$ be probability measures on normed spaces with $\|x\|^n$ $\mu$-integrable and $\|y\|^n$ $\nu$-integrable. For the sup norm $\|(x,y)\|=\max(\|x\|,\|y\|)$ on the product, $\|p\|^n$ is $\mu\otimes\nu$-integrable and $\int\|p\|^n\,d(\mu\otimes\nu)\le\int\|x\|^n\,d\mu+\int\|y\|^n\,d\nu$.
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) $\int\|z\|^n\,d(\mu*\nu)=\iint\|x+y\|^n\,d\mu(x)\,d\nu(y)$, and $\|x+y\|^n\le(\|x\|+\|y\|)^n\le2^{n-1}(\|x\|^n+\|y\|^n)\le2^{n-1}(R^n+\|y\|^n)$ by convexity of $t\mapsto t^n$. Integrability follows from the same bound. (2) $\|g\|^2$ is a $\chi^2_d$ variable, so $\mathbb E\|g\|^{2k}=\prod_{i<k}(d+2i)\le(d+2k)^k$. (3) $\max(\|x\|,\|y\|)^n\le\|x\|^n+\|y\|^n$, and each term integrates against the product to its one-factor integral.
 \end{proof}
 
@@ -2691,6 +2714,7 @@ Let $\bar G=G'*\gamma$ be the smoothed Gibbs measure, where $G'$ is the image of
 (4) (Two replicas.) Give $E\times E$ the sup norm. In the setting of (1), $\langle\|p\|^{2k}\rangle_{\bar G\otimes\bar G}\le2\langle\|z\|^{2k}\rangle^-$; every measurable $g$ on $E\times E$ with $|g(p)|\le c_0(1+\|p\|^2)$ has all powers of $g-a$ integrable under $\bar G\otimes\bar G$; and in the setting of (2), for $j\le N$, $\mathbb E\langle(g-a)^{4j}\rangle_{\bar G\otimes\bar G}\le(1536(c_0+|a|))^{4j}$.
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) $G'$ is carried by the finitely many points $m(\sigma)$, all with $\|m(\sigma)\|\le\sqrt T$ (4.153). Apply Lemma~\ref{lem:sg-tal:hop-conv-gaussian-moments}(1) with $R=\sqrt T$ and $n=2k$, then (2) with $c=(\beta N)^{-1/2}$.
 (2) For $k=0$ the bounds hold since the left side is $1$. Let $k\ge1$. The magnetization of the rows $A\eta_i$ is $Am(\sigma)$, so its norm is at most $\|m(\sigma)\|$ and we can use the maximum $T$ of the rows $\eta_i$. By (1), $\mathbb E\langle\|z\|^{2k}\rangle^-\le2^{2k-1}(\mathbb ET^k+c^k)$ with $c=(M+2k)/(\beta N)\le1+2k/N$. Then $c^k\le2^{k-1}(1+(2k/N)^k)\le4^k(1+(k/N)^k)$, and Lemma~\ref{lem:sg-tal:hop-max-magnetization-moments}(4) gives $\mathbb ET^k\le24^k(1+(k/N)^k)$; hence the bound $2^{2k-1}\cdot2\cdot24^k(1+(k/N)^k)=96^k(1+(k/N)^k)$. For $k\le N$, $c\le3N/N=3$ and $\mathbb ET^k\le32^k$ give $2^{2k-1}\cdot2\cdot32^k=128^k$. The function of the disorder is a function of the finite sign array, hence integrable.
 (3) The first claim is domination by the integrable $C(1+\|z\|^{2n})$ from (1). To obtain integrability of $(g-a)^n$, the Lean proof first obtains the integrable $n$-th power of $1+\|z\|^2$ by changing the center of the integrable norm moment. It then applies the bound for a norm dominated by a function with an integrable power, valid for any finite measure. For the quantitative statement, $|g(z)-a|\le(c_0+|a|)(1+\|z\|^2)$ and $(1+x)^n\le2^n(1+x^n)$ give the following estimate. With $n=4j$, $\int(g-a)^n\,d\nu\le(2(c_0+|a|))^n(1+\int\|z\|^{2n}d\nu)$ pointwise in $\omega$, so $\mathbb E\int(g-a)^n\,d\nu\le(2(c_0+|a|))^n(1+2\cdot96^n(1+4^n))\le(2(c_0+|a|))^n\,2^n\,384^n$, using $1\le384^n$, $96^n\le384^n$ and $5\le2^n$. For $\bar G$ and $n=4j\le4N$, (2) gives $\mathbb E\langle\|z\|^{8j}\rangle^-\le96^n(1+4^n)$, which is below the required bound.
@@ -2719,6 +2743,7 @@ together with the integrability of $(g-a)^{2j}$ under each $\nu_\omega$ and of t
 \]
 \end{lemma}
 \begin{proof}
+  \leanok
 For $1\le j\le k$, (ii), (i) and (iii) give $\mathbb E\int(g-a)^{2j}d\nu\le(Kj/N)^{j/2}+b^{2j}De^{-N/D}$, and $b^{2j}De^{-N/D}\le(b^4D^3j/N)^{j/2}$, from $e^{-x}\le(j/x)^{j/2}$ with $x=N/D$ and $D\le D^j$. Both terms are at most $s^j$ with $s=((K+b^4D^3)j/N)^{1/2}$, so the sum is at most $2s^j\le(2s)^j=(4(K+b^4D^3)j/N)^{j/2}=:(K_1j/N)^{j/2}$.
 Let $\delta=\mathbb E\int g\,d\nu-a=\mathbb E\int(g-a)\,d\nu$. By Jensen's inequality twice and the case $j=1$, $\delta^2\le\mathbb E\int(g-a)^2d\nu\le(K_1/N)^{1/2}$, so $\delta^{2k}\le(K_1k/N)^{k/2}$. Finally $(g-a-\delta)^{2k}\le2^{2k-1}((g-a)^{2k}+\delta^{2k})$ gives $\mathbb E\int(g-a-\delta)^{2k}d\nu\le2^{2k-1}\cdot2(K_1k/N)^{k/2}=(16K_1k/N)^{k/2}$.
 \end{proof}
@@ -2741,6 +2766,7 @@ $\mathbb E\langle(g-\mathbb E\langle g\rangle^-)^{2k}\rangle^-\le(64(K+(1536(c_0
 for every $j$, where $U_{1,1}(z)=\sum_{j\ne k_0}z_j^2$.
 \end{theorem}
 \begin{proof}
+  \leanok
 (1) The tilted measure is absolutely continuous with respect to $\mu|_B$, so $|g|\le C$ almost everywhere, and it has mass $0$ or $1$.
 (2) Apply Lemma~\ref{lem:sg-tal:hop-transfer-moments} with $\nu=\bar G$, $\nu'=G$ and $b=1536(c_0+A)$. Hypothesis (ii) is the transfer for $f=(g-a)^{2j}\ge0$, which is in $L^2(\bar G)$ by Lemma~\ref{lem:sg-tal:hop-norm-moments}(3); hypothesis (iii) is Lemma~\ref{lem:sg-tal:hop-norm-moments}(3) for $j\le k\le N$; the integrability in $\omega$ holds because every function of the disorder is a function of the finite sign array.
 (3) Take $L=L_0\max(L_1,L_2)^3$, with $L_0$ from (4.146) and $L_1,L_2$ from Propositions~4.5.4 and 4.5.5. Then the load $M\le m^4N/(L\beta)$ implies the loads of Propositions~4.5.4--4.5.5 and of (4.146) for the radius $m/(L_i\sqrt\beta)$, and $M\le N$ since $m<1$. The ball $B$ of radius $m/(L_i\sqrt\beta)$ about $me_{k_0}$ lies in the ball of radius $2$, so the centers $\mathbb E\langle U_{1,1}\rangle^*$ and $\mathbb E\langle z_j\rangle^*$ are at most $5$ in absolute value by (1). Apply (2) with $c_0=1$ ($U_{1,1}\le\|z\|^2$, $|z_j|\le\|z\|\le1+\|z\|^2$), $A=5$, the moments of Propositions~4.5.4--4.5.5 and the transfer (4.146).
@@ -2778,6 +2804,7 @@ with its own constant $L$. Theorem~\ref{thm:sg-tal:hop-smoothed-two-replica} giv
 (5) Consequently, for a measurable set $B\subseteq\mathbb R^M$ and a measurable $\psi$, the tilted measure on $\{z:z^1,z^2\in B\}$ with exponent $\psi(z^1)+\psi(z^2)$ (the law of Proposition~4.5.6) has the integrals of $G^*\otimes G^*$, where $G^*=(\mathrm{Leb}|_B)^\psi$.
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) The density of $\mu^f\otimes\nu^g$ with respect to $\mu\otimes\nu$ is $e^{f(x)}e^{g(y)}/(\int e^fd\mu\int e^gd\nu)$, and the normalizing constant of $(x,y)\mapsto e^{f(x)+g(y)}$ is the same product, by Tonelli's theorem; the degenerate cases (zero measure, non-integrable density) agree on both sides. (2) $(\mu\otimes\nu)(s\times t)=\mu(s)\nu(t)$ and the restriction of a product to a rectangle is the product of restrictions. (3) Change of variables along $e$, for the density and for its normalizing constant. (4) The map is a composition of a reindexing of coordinates and the splitting of a function on $\{1,2\}\times M$ into two functions on $M$, each of which preserves the product Lebesgue measure. (5) By (4) the restriction of Lebesgue measure to the replica set is carried to $\mathrm{Leb}|_B\otimes\mathrm{Leb}|_B$; apply (3) and then (1).
 \end{proof}
 
@@ -2793,6 +2820,7 @@ With $L_0$ from (4.125): for every $L\ge1$, $\beta\ge1$, $h>0$ and the positive 
 The same holds, with the same constants, for the rows $S_s\eta_i$ of Lemma~\ref{lem:sg-tal:hop-scaled-rows} for every $s\in[0,1]$, as in Theorem~\ref{thm:sg-tal:hop-smoothed-transfer}(3).
 \end{theorem}
 \begin{proof}
+  \leanok
 Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(4) to $\nu_\omega=\bar G\otimes\bar G$ and the set $B\times B$. By Lemma~\ref{lem:sg-tal:hop-tilted-prod}(2) and Theorem~\ref{thm:sg-tal:hop-smoothed-transfer}(1), $(\bar G\otimes\bar G)[\,\cdot\,|\,B\times B]=G^*\otimes G^*$. Since $(B\times B)^c\subseteq(B^c\times E)\cup(E\times B^c)$, $(\bar G\otimes\bar G)((B\times B)^c)\le2\bar G(B^c)$ (the union bound for the complement of a rectangle,
 \texttt{MeasureTheory.measureReal\_prod\_compl\_le}), and (4.125) gives $\mathbb E(\bar G\otimes\bar G)((B\times B)^c)\le2K_0e^{-N/K_0}$. Then $(2K_0e^{-N/K_0})^{1/2}=\sqrt{2K_0}\,e^{-N/(2K_0)}\le(2K_0+2)e^{-N/(2K_0+2)}$.
 \end{proof}
@@ -2810,6 +2838,7 @@ Apply Lemma~\ref{lem:sg-tal:hop-cond-transfer}(4) to $\nu_\omega=\bar G\otimes\b
 where $U_{1,2}(z^1,z^2)=\sum_{j\ne k_0}z^1_jz^2_j$ and $\langle\cdot\rangle^-$ is the average for two independent replicas, $\bar G\otimes\bar G$.
 \end{theorem}
 \begin{proof}
+  \leanok
 (1) This is Theorem~\ref{thm:sg-tal:hop-smoothed-overlap}(2) with $\nu=\bar G\otimes\bar G$; the hypothesis on the moments $4j$ is Lemma~\ref{lem:sg-tal:hop-norm-moments}(4).
 (2) Take $L=L_0L_6^3$, with $L_0$ from Theorem~\ref{thm:sg-tal:hop-smoothed-transfer-two} and $L_6$ from Proposition~4.5.6. The load $M\le m^4N/(L\beta)$ implies the loads of both, and $M\le N$. By Lemma~\ref{lem:sg-tal:hop-tilted-prod}(5), the two-replica law $G^*_2$ of Proposition~4.5.6, whose density is $\exp\sum_i\sum_r\log\cosh(\beta\langle\eta_i,z^r\rangle+h)-\beta N\|z\|^2/2=\exp(\psi(z^1)+\psi(z^2))$, has the integrals of $G^*\otimes G^*$; so Proposition~4.5.6 gives $\mathbb E\langle(U_{1,2}-a)^{2j}\rangle_{G^*\otimes G^*}\le(K_6j/N)^{j/2}$ with $a=\mathbb E\langle U_{1,2}\rangle_{G^*_2}$. On the replica set both replicas lie in the ball of radius $2$, so $|U_{1,2}|\le\|z^1\|\|z^2\|\le4$ there and $|a|\le4$ by Theorem~\ref{thm:sg-tal:hop-smoothed-overlap}(1). Finally $|U_{1,2}(p)|\le\|p^1\|\|p^2\|\le\|p\|^2\le1+\|p\|^2$. Apply (1) with $c_0=1$, $A=4$ and the transfer of Theorem~\ref{thm:sg-tal:hop-smoothed-transfer-two}.
 \end{proof}
@@ -2843,6 +2872,7 @@ $\mathbb E\int(g-\mathbb E\int g\,d\mu)^{2k}d\mu\le\mathbb E\int(g-\mathbb E\int
 (5) For the scaled standard Gaussian $\gamma$ on $\mathbb R^M$, every continuous linear functional is integrable with mean $0$. Consequently $\int(x+y)_j\,d\gamma(y)=x_j$, $\int U_{1,1}(x+y)\,d\gamma(y)=U_{1,1}(x)+\sum_{j\ne k_0}\int y_j^2\,d\gamma$, and $\int U_{1,2}(x+y)\,d(\gamma\otimes\gamma)(y)=U_{1,2}(x)$.
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) By Fubini, $\int\varphi\circ g\,d(\mu*\gamma)=\iint\varphi(g(x+y))\,d\gamma(y)\,d\mu(x)$, and Jensen's inequality in $\gamma$ gives $\varphi(g(x)+C)=\varphi(\int g(x+y)\,d\gamma(y))\le\int\varphi(g(x+y))\,d\gamma(y)$. The left side need not be known to be integrable, since $\varphi\ge0$.
 (2) $|g(x)+C|\le\int|g(x+y)|\,d\gamma(y)$, which is $\mu$-integrable; then Fubini.
 (3) By (2), $\mathbb E\int g\,d(\mu*\gamma)=\mathbb E\int g\,d\mu+C$. Apply (1) for each $\omega$ to $g-c$ with $c=\mathbb E\int g\,d(\mu*\gamma)$ and $\varphi(t)=t^{2k}$: $g(x)-c+C=g(x)-\mathbb E\int g\,d\mu$. Integrate in $\omega$.
@@ -2871,6 +2901,7 @@ $\mathbb E\int(g-\mathbb E\int g\,d\mu)^{2k}d\mu\le\mathbb E\int(g-\mathbb E\int
 for every $j$, the last average being over $G'\otimes G'$.
 \end{theorem}
 \begin{proof}
+  \leanok
 (1) $\bar G=G'*\gamma$ by definition and $\bar G\otimes\bar G=(G'\otimes G')*(\gamma\otimes\gamma)$ by Lemma~\ref{lem:sg-tal:hop-conv-jensen}(4). Apply Lemma~\ref{lem:sg-tal:hop-conv-jensen}(3); the integrability under $\bar G$ is Lemma~\ref{lem:sg-tal:hop-norm-moments}(3)--(4), and in $\omega$ it holds because every function of the disorder is a function of the finite sign array.
 (2) Take $L=\max(L_1,L_2)$ and $K=\max(K_1,K_2)$ from (4.154)--(4.155) and (4.156). By Lemma~\ref{lem:sg-tal:hop-conv-jensen}(5) the noise moves $U_{1,1}$ by a constant and does not move $z_j$ or $U_{1,2}$, and these functions have quadratic growth. So (1) bounds each left side by the corresponding moment under $\bar G$ or $\bar G\otimes\bar G$, which Theorems~\ref{thm:sg-tal:hop-smoothed-overlap} and \ref{thm:sg-tal:hop-smoothed-two-replica} bound.
 \end{proof}
@@ -2905,6 +2936,7 @@ Let $\zeta$ be the pivot pattern array (column $k_0$ equal to $1$, other entries
 (3) For any $\beta$, field $h$ and column $j\ne k_0$, $\mathbb E\langle z_j\rangle'=0$, also for the rows $S_s\eta_i$ of Lemma~\ref{lem:sg-tal:hop-scaled-rows} for every real $s$.
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) The bijection permutes the uniform atoms. For the pivot array, $\mathbb P(\zeta\in E)=\mathbb P(\tilde a\in E)$, where $a$ is a fully uniform array and $\tilde a$ is $a$ with each row multiplied by its entry in column $k_0$. A column map fixing the pivot column commutes with $a\mapsto\tilde a$, and preserves the law of $a$.
 (2) The magnetization of the rows $L\eta_i$ is $L\,m(\sigma)$, and the Gibbs weight depends on $\|m(\sigma)\|=\|L\,m(\sigma)\|$.
 (3) Flip the signs of column $j$. By (1) this preserves the law of $\zeta$, and by (2), with $L$ the reflection $z_j\mapsto-z_j$, it maps $\langle z_j\rangle'$ to $-\langle z_j\rangle'$. Hence $\mathbb E\langle z_j\rangle'=-\mathbb E\langle z_j\rangle'$. The reflection commutes with $S_s$, so the rows $S_s\eta_i$ need no change.
@@ -2921,6 +2953,7 @@ With $L$ and $K$ from Proposition~4.5.11: for $\beta>1$, $h>0$, the positive roo
 \]
 \end{theorem}
 \begin{proof}
+  \leanok
 By Lemma~\ref{lem:sg-tal:hop-column-symmetry}(3), $\mathbb E\langle z_j\rangle'=0$, so (4.162) is (4.158).
 \end{proof}
 
@@ -2962,6 +2995,7 @@ The main result of the section is that the quantities (4.163)--(4.166) satisfy t
 \end{align*}
 \end{theorem}
 \begin{proof}
+  \leanok
 (1) By (4.31), $-H(\sigma)=\beta N\|m(\sigma)\|^2/2+h\sum_i\sigma_i$, which is the exponent defining $G'$; then change variables. For $A$ use that the magnetization of the rows $A\eta_i$ is $Am(\sigma)$. (2) Rewrite (4.157)--(4.159) and (4.162) by (1): the iterated centered moments transfer along an identity
 $\int g\,dG'_\omega=\int g(f_\omega x)\,dG_\omega(x)$ valid for every measurable $g$ and every $\omega$
 (\texttt{MeasureTheory.integral\_integral\_sub\_pow\_eq\_of\_forall\_integral\_eq}).
@@ -2983,6 +3017,7 @@ $\int g\,dG'_\omega=\int g(f_\omega x)\,dG_\omega(x)$ valid for every measurable
 Let $\Omega$ be a finite set and $f:\Omega\to E$ a function with values in a real Banach space. Under the uniform law on $\Omega$, $\mathbb Ef=|\Omega|^{-1}\sum_{x\in\Omega}f(x)$. The same holds for a product of uniform laws, which is the uniform law on the product set. In particular, for a uniform random sign $\eta$, $\mathbb Ef(\eta)=\frac12(f(1)+f(-1))$.
 \end{lemma}
 \begin{proof}
+  \leanok
 Every point has mass $|\Omega|^{-1}$; the product of uniform laws is uniform on the product (Mathlib's \texttt{uniformOn\_pi}).
 \end{proof}
 
@@ -2998,6 +3033,7 @@ Let $E$ be a real normed space, $a\ge0$, and let $v,v',v'':\mathbb R\to E$ have 
 If $E$ is complete and $a=1$, then for a uniform random sign $\eta$, $\|\mathbb E\,\eta v(\eta)-\mathbb Ev'(\eta)\|\le C/3$.
 \end{lemma}
 \begin{proof}
+  \leanok
 Let $\varphi(x)=v(x)-v(-x)-x(v'(x)+v'(-x))$ for $x\in[0,a]$. Then $\varphi(0)=0$ and $\varphi'(x)=-x(v''(x)-v''(-x))$. By the mean value inequality $\|v''(x)-v''(-x)\|\le2Cx$, so $\|\varphi'(x)\|\le2Cx^2$, which is the derivative of $B(x)=2Cx^3/3$. Since $\|\varphi(0)\|\le B(0)$, the fencing lemma for norms (Mathlib's \texttt{image\_norm\_le\_of\_norm\_deriv\_right\_le\_deriv\_boundary}) gives $\|\varphi(a)\|\le B(a)$. For the second claim, $\mathbb E\,\eta v(\eta)=\frac12(v(1)-v(-1))$ and $\mathbb Ev'(\eta)=\frac12(v'(1)+v'(-1))$ by Lemma~\ref{lem:sg-tal:uniform-average}.
 \end{proof}
 
@@ -3026,6 +3062,7 @@ Q'''=\langle\Psi_x(V_x^3-3|R|c_2V_x-|R|c_3)+3\Psi_1(V_x^2-|R|c_2)\rangle_x .
 For a standard Gaussian $z$, $\mathbb E\,zQ(z)=\mathbb E\,Q'(z)$ (Gaussian integration by parts; $Q$ grows linearly and $Q'$ linearly). For a uniform sign $\eta$, $|\mathbb E\,\eta Q(\eta)-\mathbb E\,Q'(\eta)|\le C/3$ as soon as $\langle|\Psi_x|(|V_x|^3+3|R|c_2|V_x|+|R||c_3|)+3|\Psi_1|(V_x^2+|R|c_2)\rangle_x\le C$ for $|x|\le1$.
 \end{lemma}
 \begin{proof}
+  \leanok
 Differentiating a replica average along a path of energies produces the covariance with $\sum_rU(\sigma^r)$, i.e.\ $\langle\Phi V_x\rangle$, plus the average of the derivative of the observable. Moreover $m'=c_2$ and $c_2'=c_3-2c_2c_1=c_3$. Apply this three times and collect terms; the last statement is Lemma~\ref{lem:sg-tal:hop-approx-ibp}.
 \end{proof}
 
@@ -3068,6 +3105,7 @@ Differentiating a replica average along a path of energies produces the covarian
 (4) The last statement of (3) holds for every random measure $G_a$ on the configurations and every law of the sign matrix $a$, if the law of $a$ is invariant under permutations of the sites and if $G_{a_{\pi(\cdot)}}$ is the image of $G_a$ under $\sigma\mapsto\sigma\circ\pi$. The Gibbs measure for the rows $A\eta_i$, with a linear map $A$, has this property.
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) As in Lemma~\ref{lem:sg-tal:hop-column-symmetry}(1): $\mathbb P(\zeta\in E)$ is the uniform probability that the array with rows multiplied by their pivot entries lies in $E$, and $T$ commutes with this map and preserves the uniform law. For expectations, push $\mathbb P$ forward along $\omega\mapsto\zeta(\omega)$. This map is almost-everywhere measurable without any extra hypothesis, since the pivot column is constant and every other entry has a law.
 (2) $\sum_i\eta_{\pi(i),k}\sigma_i=\sum_j\eta_{j,k}\sigma_{\pi^{-1}(j)}$, so the Hamiltonian of the permuted data at $\sigma$ is the original one at $\sigma\circ\pi^{-1}$.
 (3) With $\pi$ the transposition of $i$ and $j$, (1) gives $\nu(\Theta_i)=\mathbb E\langle\Theta_i(\zeta_{\pi(\cdot)},\cdot)\rangle_{\zeta_{\pi(\cdot)}}$, and (2) together with equivariance turns this into $\nu(\Theta_j)$. Sum over $i$.
@@ -3094,6 +3132,7 @@ r=\nu\Bigl(\sum_{k\ne k_0}m_k(\sigma^1)m_k(\sigma^2)\Bigr)&=\frac{M-1}Nq+\nu\Big
 \end{align*}
 \end{lemma}
 \begin{proof}
+  \leanok
 Since $\eta_{i,k_0}=1$, $m_{k_0}=N^{-1}\sum_i\sigma_i$ and $R_{1,2}=N^{-1}\sum_i\sigma^1_i\sigma^2_i$ are site averages of equivariant observables, so Lemma~\ref{lem:sg-tal:hop-site-symmetry}(3) gives (4.174)--(4.175). Next $m_k(\sigma^1)m_k(\sigma^2)=N^{-1}\sum_i\sigma^1_i\eta_{i,k}m_k(\sigma^2)$, and the magnetization is invariant under permuting sites, so $\nu(\sum_{k\ne k_0}m_k(\sigma^1)m_k(\sigma^2))=\nu(\sigma^1_{i_0}\sum_{k\ne k_0}\eta_{i_0,k}m_k(\sigma^2))$. Insert (4.173) and use $\eta_{i_0,k}^2=1$; for one replica also $\sigma_{i_0}^2=1$. There are $M-1$ indices $k\ne k_0$.
 \end{proof}
 
@@ -3120,6 +3159,7 @@ $r=\nu(\sum_{k\in S}m_k(\sigma^1)m_k(\sigma^2))$, $\rho=\nu(\sum_{k\in S}m_k(\si
 every random probability measure on the spin configurations that is a function of the pattern array.
 \end{lemma}
 \begin{proof}
+  \leanok
 At fixed disorder the two replicas are independent, so the two-replica average is $\sum_k\langle m_k\rangle^2\ge0$, and $\langle m_k^2\rangle-\langle m_k\rangle^2\ge0$ by Jensen. Average over the disorder; the Gibbs averages are bounded functions of the finitely many pattern entries, hence integrable. Finally $|R_{1,2}|\le1$ pointwise.
 \end{proof}
 
@@ -3152,6 +3192,7 @@ Let $z,\xi$ be independent standard Gaussians, $u,v,c\in\mathbb R$, $Y=\beta uz+
 \end{align*}
 \end{lemma}
 \begin{proof}
+  \leanok
 The shifts follow from $\mathbb Ee^{a\xi}=e^{a^2/2}$. Integration by parts gives $\mathbb E\,\xi\sinh(a\xi+y)=ae^{a^2/2}\cosh y$ and $\mathbb E\,\xi\cosh(a\xi+y)=ae^{a^2/2}\sinh y$, so for fixed $z$ the ratio in (4.186) is $uz\tanh Y+\beta v^2$ and the one in (4.187) is $uz\tanh Y+\beta v^2\tanh^2Y$. Finally $\mathbb E\,z\tanh(\beta uz+c)=\beta u\,\mathbb E(1-\tanh^2Y)$ by Stein's lemma, since $\tanh'=1-\tanh^2$ is bounded.
 \end{proof}
 
@@ -3176,6 +3217,7 @@ Let $A,Y$ be functions on a finite set and let $\langle\cdot\rangle_-$ be the pr
 Consequently, for $f\ge0$, $\langle f\rangle\le\bigl\langle\sum_\varepsilon f(\rho,\varepsilon)\prod_r e^{|Y(\rho^r)|}/2\bigr\rangle_-$, and for $F\ge0$ depending on $\rho$ only, $\langle F\rangle_-\le\langle\operatorname{ch}Y\rangle_-^{\,n}\langle F\rangle$.
 \end{lemma}
 \begin{proof}
+  \leanok
 The partition function on pairs is $2\langle\operatorname{ch}Y\rangle_-$ times that of $A$; split each replica into $(\rho^r,\varepsilon_r)$ and divide. The upper bound uses $e^{\varepsilon Y}\le e^{|Y|}$ and $\langle\operatorname{ch}Y\rangle_-\ge1$. The lower bound takes $f(\rho,\varepsilon)=F(\rho)$, for which $\sum_\varepsilon\prod_re^{\varepsilon_rY(\rho^r)}/2=\prod_r\operatorname{ch}Y(\rho^r)\ge1$.
 \end{proof}
 
@@ -3187,6 +3229,7 @@ The partition function on pairs is $2\langle\operatorname{ch}Y\rangle_-$ times t
 For real $y_r$, $\prod_r e^{|y_r|}\le\sum_{\sigma\in\{-1,1\}^R}\exp\sum_r\sigma_ry_r$. If $\eta_k$ are independent uniform signs except for $k$ in a finite set $J$, where $\eta_k=x_k$ with $|x_k|\le1$, then $\mathbb E\exp\sum_k\eta_kb_k\le\exp\bigl(\sum_{k\in J}|b_k|+\sum_kb_k^2/2\bigr)$.
 \end{lemma}
 \begin{proof}
+  \leanok
 The first inequality keeps, for each $r$, only the sign $\sigma_r$ of $y_r$ in the expanded product $\prod_r(e^{y_r}+e^{-y_r})$. For the second, the expectation factorizes; a frozen coordinate contributes $e^{x_kb_k}\le e^{|b_k|}$ and a free one $\operatorname{ch}b_k\le e^{b_k^2/2}$.
 \end{proof}
 
@@ -3198,6 +3241,7 @@ Let $F,X\ge0$ with $\mathbb EF^2<\infty$ and $\mathbb EX^4<\infty$ under a finit
 \[\mathbb E[FX]\le K_0\,\mathbb EF+(\mathbb E\chi)^{1/4}(\mathbb EX^4)^{1/4}(\mathbb EF^2)^{1/2}.\]
 \end{lemma}
 \begin{proof}
+  \leanok
 Write $\mathbb E$ for integration against $\mu$.
 
 \emph{Step 1 (split the integrand).} If $\chi<1$ use $X\le K_0$; otherwise $\chi=1$.
@@ -3244,6 +3288,7 @@ $y\mapsto\langle\Psi_y\rangle_y$ and $y\mapsto y\langle\Psi_y\rangle_y$ are inte
 \end{enumerate}
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) Sum out $\varepsilon$ in the numerator and in the normalization. (2) The replica $*$ is independent of the others, so it can be integrated out. The
 last formula expands the double difference and uses the exchangeability of the replicas. (3) A replica average on a finite set is a finite sum of continuous
 functions divided by a positive continuous one. In the affine case it grows at most linearly in $y$.
@@ -3269,6 +3314,7 @@ If $\mathbb Ef^2<\infty$, then $\mathbb E(1+|f|)^2\le2(1+\mathbb Ef^2)$. For ind
 space, $\mathbb E\|\sum_{k\in s}u_kv_k\|^2=\sum_{k\in s}\|v_k\|^2$. For $z\sim N(m,v)$, $\mathbb E(b+cz)^2=(b+cm)^2+c^2v$.
 \end{lemma}
 \begin{proof}
+  \leanok
 The first bound is Jensen's inequality for $x\mapsto x^{q/p}$; take $q=4$ for the second. The variance is at most $\mathbb Ef^2$, and
 $|a-b|^3\le4(|a|^3+|b|^3)$ gives the third central moment. Next, $(1+x)^2\le2(1+x^2)$. For the signs, expand the square and use $\mathbb Eu_ku_l=0$ for
 $k\ne l$. The last identity is the sum of the squared mean and the variance.
@@ -3301,6 +3347,7 @@ each other, then $|\int f-\int g|\le\int C$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) Expand $x_kx'_k-y_ky'_k$ in the differences and use $2ab\le\epsilon a^2+b^2/\epsilon$. For the fourth powers use $2\epsilon x^4\le\epsilon^2x^2+x^6$ and
 bound $x^2$ and $x^6$ by the powers of $y$ and $d$. (2) Use $2\epsilon|g|\le\epsilon^2+g^2$. (3) Integrate the fixed coordinate first. (4) A function on a
 finite set is bounded. (5) $m_k$ is an average of $N$ signs.
@@ -3317,6 +3364,7 @@ Let $\beta\ge0$, $|q|\le1$, and suppose $|\rho-(\alpha+\beta r(1-q)+\beta(\rho-r
 \]
 \end{lemma}
 \begin{proof}
+  \leanok
 Write $D=1-\beta(1-q)$. Write $\Delta_\rho,\Delta_r$ for the signed residuals
 of (4.189) and (4.190).
 
@@ -3351,6 +3399,7 @@ rD^2-\alpha q&=\beta q e_1+D e_2,\\
 Let $\beta\ge0$, $|q|\le1$, $0\le r\le\rho\le K$ and $|\delta|\le d$. Suppose $\rho=\alpha-\delta+X_1$, $r=(\alpha-\delta)q+X_2$, $|X_1-\beta r(1-I)-\beta(\rho-r)|\le\varepsilon$, $|X_2-\beta r(1-I)-\beta(\rho-r)I|\le(1+|\beta(\rho-r)|)\varepsilon$ and $|q-I|\le\varepsilon$. Then (4.191) holds with error $2E$ and (4.192) with error $(1+4\beta)E$, where $E=d+(1+3\beta K)\varepsilon$.
 \end{lemma}
 \begin{proof}
+  \leanok
 Write $e_i$ for the signed error of the relation for $X_i$.
 
 \emph{Step 1 (replace the Gaussian moment and the cavity load).}
@@ -3381,6 +3430,7 @@ There is $L\ge1$ such that for $\beta>1$, $h>0$ and $m>0$ with $m=\tanh(\beta m+
 are all at most $K/N$. In particular they are at most $KN^{-1/4}$, which is the claim of the book.
 \end{theorem}
 \begin{proof}
+  \leanok
 The first two bounds are Theorem~\ref{thm:sg-tal:hop-rate-spins}, and the last two are part of Theorem~\ref{thm:sg-tal:hop-rate-noise}. Take the larger of the two
 constants $L$ and the larger of the two constants $K$. For $N\ge1$, $1/N\le N^{-1/4}$.
 \end{proof}
@@ -3491,6 +3541,7 @@ $\mathbb E_x\Delta_x^2\le8c^2A^2R^2Q/a^2+2c^2A^4S/a^4$.
 No constant depends on the dimension.
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) Put $g(x)=\operatorname{cov}_\mu(F,w_x)$, $s=\mathbb E_xg(x)^2$ and $G=\mathbb E_x[g(x)w_x]$. By linearity
 $s=\operatorname{cov}_\mu(F,G)\le(\operatorname{Var}_\mu F)^{1/2}(\operatorname{Var}_\mu G)^{1/2}$. By the Cauchy--Schwarz inequality
 $|\langle\nabla G,v\rangle|=|\mathbb E_x[g(x)\langle d_x,v\rangle]|\le(sQ)^{1/2}\|v\|$ on $B$. So $G$ is $(sQ)^{1/2}$-Lipschitz on the
@@ -3549,6 +3600,7 @@ $\beta,h,R,\Lambda/\kappa$ and $N/\kappa$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
+  \leanok
 On $\mathcal A_i$ the measure $\langle\cdot\rangle_{-i}$ is strongly log-concave on $B$, so by
 Theorem~\ref{thm:sg-tal:hop-curvature-concentration} an $A$-Lipschitz function has variance at most $32A^2/\kappa$. The
 row $i$ is independent of $\langle\cdot\rangle_{-i}$. The weight $w_i$ is at least $1$ and has gradient
@@ -3578,6 +3630,7 @@ R_{1,2}=\frac1N\sum_i\sigma^1_i\sigma^2_i
 satisfies $\nu\bigl((X-\nu(X))^2\bigr)\le\frac KN$.
 \end{theorem}
 \begin{proof}
+  \leanok
 \emph{Step 1 (the localized measure).} Let $B=\bar B(me_{k_0},m/(L\sqrt\beta))$. By
 Theorem~\ref{thm:sg-tal:hop-curvature-concentration} and Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} there is $\kappa'>0$ such that,
 outside an event of probability at most $Ke^{-N/K}$, the function $\psi+\kappa'N\|\cdot\|^2$ is concave on $B$ and
@@ -3614,6 +3667,7 @@ In the situation of Theorem~\ref{thm:sg-tal:hop-second-moments}, $\nu((m_k-\nu(m
 $k\ne k_0$ we have $\nu(m_k)=0$, hence $\nu(m_k^4)\le K/N^2$.
 \end{theorem}
 \begin{proof}
+  \leanok
 For $k\ne k_0$ the change of sign of the pattern $k$ keeps the law of the patterns and the energy, so $\nu(m_k)=0$.
 Let $F(z)=z_k$ and let $X=\langle F\rangle-\mathbb E\langle F\rangle$ for the localized measure on $B$. By
 Theorem~\ref{thm:sg-tal:hop-curvature-concentration}, $\langle(F-\langle F\rangle)^4\rangle\le K/N^2$ outside the exceptional event.
@@ -3702,6 +3756,7 @@ Then for $j\in\{1,2\}$ and all real numbers $\mu,\rho,r$, with a standard Gaussi
 The number $K$ does not depend on $n$.
 \end{lemma}
 \begin{proof}
+  \leanok
 Let $A=W-\gamma(W)$, $b=\gamma(Z)$, $V=Z-b$, $c=\gamma(\|V\|^2)$ and $Y=\gamma(W)+x\cdot b$. Let
 $p=\gamma(e^{A+x\cdot V-c/2})$, $q=\gamma(e^{-A-x\cdot V-c/2})$ and $t=\tanh Y$.
 
@@ -3839,6 +3894,7 @@ The Gibbs measure $\nu_s$ of Theorem~\ref{thm:sg-tal:hop-moments-coupling} has t
 with $b=\beta s^2$.
 \end{lemma}
 \begin{proof}
+  \leanok
 \emph{Step 1 (a general formula).} Let $\langle\cdot\rangle_u$ be the average of $n$ replicas on a finite set for the energy
 $f_0+uU$, let $u$ be a uniform sign, and let $|\Psi|\le\sum_\ell g(\sigma^\ell)$, $|U|\le bg$ and $|U|\le B$. The second derivative of
 $u\mapsto\langle\Psi\rangle_u$ in $u\in[-1,1]$ is a sum of cumulants of $\Psi$ and two copies of $U$, and the same holds for the third
@@ -3891,6 +3947,7 @@ Then, with $\alpha=M/N$ and a number $K$ that depends only on $D$ and $|b|$ and 
 \]
 \end{theorem}
 \begin{proof}
+  \leanok
 \emph{Step 1 (one pattern).} Let $k\ne k_0$ and let $i_0$ be a site. By Lemma~\ref{lem:sg-tal:hop-site-symmetry}(4),
 $\nu(m_k^2)=\mathbb E\,\eta_{i_0k}\langle\sigma_{i_0}m_k\rangle$ and
 $\mathbb E\langle m_k\rangle^2=\mathbb E\,\eta_{i_0k}\langle\sigma_{i_0}\rangle\langle m_k\rangle$. Apply Lemma~\ref{lem:sg-tal:hop-entry-ibp}. As
@@ -3937,6 +3994,7 @@ For $s=1$ these are the equations of the Hopfield model, with $b=\beta$ and the 
 Theorem~\ref{thm:sg-tal:hop-rate-spins}.
 \end{theorem}
 \begin{proof}
+  \leanok
 The law of the patterns is invariant under permutations of the sites and under resampling an entry $\eta_{ik}$ with $k\ne k_0$. The
 other hypotheses (1) and (2) of Theorem~\ref{thm:sg-tal:hop-noise-random-measure} hold by Lemma~\ref{lem:sg-tal:hop-site-symmetry}(4) and
 Lemma~\ref{lem:sg-tal:hop-entry-ibp}. By Theorem~\ref{thm:sg-tal:hop-moments-coupling} the variances of the two noise overlaps are at most
@@ -4003,6 +4061,7 @@ Let $a,a'\in[l,u]$ and $t,t'\in[0,\tau]$, and suppose that for all $(b,s)\in[l,u
 \end{enumerate}
 \end{lemma}
 \begin{proof}
+  \leanok
 Let $f$ have bounded first and second derivatives, and move along the segment from $(a,t)$ to
 $(a',t')$. By Gaussian integration by parts,
 \[
@@ -4380,6 +4439,7 @@ it. Let $J(h)=F(\alpha,\beta,h,\mu(h),q(h),r(h))$. Then $J$ is continuous at $h_
 $J'(h)=\mu(h)$ for $h>h_1$, and $J(h)-h\to\frac{\beta(1+\alpha)}2$ as $h\to\infty$.
 \end{lemma}
 \begin{proof}
+  \leanok
 If $h<h'$ have roots $m,m'$ and $m>m'$, then $x\mapsto\tanh(\beta x+h')-x$ is negative at $m$, since
 $m'$ is its only positive root and it is negative beyond it. But
 $\tanh(\beta m+h')\ge\tanh(\beta m+h)=m$. So $m\le m'$, and $m=m'$ is impossible because $\tanh$ is
@@ -4414,6 +4474,7 @@ F(\alpha,\beta,h_1,\mu(h_1),q(h_1),r(h_1))=h_1+\frac{\beta(1+\alpha)}2+\int_{h_1
 \]
 \end{theorem}
 \begin{proof}
+  \leanok
 The function $g(h)=h-J(h)$ is continuous at $h_1$, has derivative $1-\mu(h)\ge0$ for $h>h_1$, and tends
 to $-\frac{\beta(1+\alpha)}2$. So the integral converges and equals $-\frac{\beta(1+\alpha)}2-h_1+J(h_1)$.
 \end{proof}
@@ -4435,6 +4496,7 @@ $|p_N(h)-h-\frac{\beta(1+\alpha)}2|\le\varepsilon$ for all large $N$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) The derivative of $\frac1N\log Z$ in $h$ is $\langle\frac1N\sum_i\sigma_i\rangle=\langle m_1\rangle$,
 since the first pattern is identically one. The derivative is bounded by one, so it may be taken
 under the expectation.
@@ -4480,6 +4542,7 @@ p_N(h)\longrightarrow F(\alpha,\beta,h,\mu,q,r).
 \]
 \end{theorem}
 \begin{proof}
+  \leanok
 Let $h'>h$. The root $m(h')$ is strictly larger than $m$, so $\alpha<m(h')^4/(L\beta)$, and
 Theorem~\ref{thm:sg-tal:hop-overlap-limit} gives $p_N'(h')=\nu_{h'}(m_1)\to\mu(h')=J'(h')$. By dominated
 convergence $p_N(H)-p_N(h')\to J(H)-J(h')$ for $h<h'\le H$. By
@@ -4590,6 +4653,7 @@ is $K$ such that for $M\le BN$ and $N\ge1$ there is a number $a$ with
 $\mathbb P(|\frac1N\log Z-a|\ge u)\le Ke^{-Nu^2/K}$ for $0\le u\le1$, for uniform patterns.
 \end{lemma}
 \begin{proof}
+  \leanok
 Multiply each row of a uniform matrix by its first entry. The result has the law of the matrix with
 first pattern one, and $f$ does not change. For $Z$, replacing $\eta_{ik}$ by $r_i\eta_{ik}$ is the same as
 replacing $\sigma_i$ by $r_i\sigma_i$, which permutes the terms of the sum. The concentration is
@@ -4610,6 +4674,7 @@ $\mathbb Ee^{b(Q(\sigma)+Q(\tau))/2}\le\bigl((1-b)^2-b^2r^2\bigr)^{-M/2}$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) The patterns are independent. For one pattern, $S=\sum_i\eta_i\sigma_i$ is a sum of $N$ independent uniform
 signs. By $e^{x^2/2}=\mathbb E_ze^{xz}$ we get $\mathbb Ee^{bS^2/(2N)}=\mathbb E_z\cosh(\sqrt{b/N}z)^N$. The bounds
 $1\le\cosh x\le e^{x^2/2}$ give $1\le u_N(b)\le\mathbb Ee^{bz^2/2}=(1-b)^{-1/2}$. The limit is dominated convergence.
@@ -4638,6 +4703,7 @@ $\mathbb EZ'\ge2^N\bigl(u_N(\beta)^M-e^{-\lambda t/2}(1-\beta-\lambda)^{-M/2}\bi
 \end{enumerate}
 \end{lemma}
 \begin{proof}
+  \leanok
 (1) On $\{Q>t\}$ we have $e^{\beta Q/2}\le e^{-\lambda t/2}e^{(\beta+\lambda)Q/2}$. Use
 Lemma~\ref{lem:sg-tal:hop-pattern-weight}(1).
 
@@ -4671,6 +4737,7 @@ both when the first pattern is identically one and the other entries are indepen
 when all entries are independent uniform signs.
 \end{theorem}
 \begin{proof}
+  \leanok
 By Lemma~\ref{lem:sg-tal:hop-uniform-array} the patterns may be taken uniform. For $\beta=0$ the free energy is
 $\log2$. Let $\beta>0$.
 
@@ -4731,6 +4798,7 @@ Let $X_1,\dots,X_n$ be independent and let every $X_i$ have the law of $-X_i$. F
 \]
 \end{lemma}
 \begin{proof}
+  \leanok
 Outside the event that some $|X_i|>B$, the sum is $\sum_iX_i\mathbf 1_{|X_i|\le B}$. These variables are independent, they are bounded by
 $B$, and they have mean zero by symmetry. Bernstein's inequality gives the second term.
 \end{proof}
@@ -4749,6 +4817,7 @@ error in $A$ is at most
 \]
 \end{theorem}
 \begin{proof}
+  \leanok
 Fix $(\nu,i)\in A$, the signs $d$ and the pattern $\xi^\nu$, and let $\sigma_j=d^\nu_j\xi^\nu_j$. Since
 $F(h+a)-F(h-a)=aG(h)$ for a sign $a$, the term $\mu=\nu$ of $\xi^\nu_i\phi_i(\sigma)$ is $G(\sum_{j\ne i}d^\nu_j)\ge s$. An error needs
 $-\xi^\nu_i\sum_{\mu\ne\nu}\xi^\mu_iG(\sum_{j\ne i}\xi^\mu_j\sigma_j)\ge s$. The terms are independent. Each one is odd in $\xi^\mu_i$, so it is
@@ -4773,6 +4842,7 @@ one.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
+  \leanok
 (1) Here $G(x)=ce^{\lambda x}$ with $c=2\sinh\lambda$. Take $x<m$ such that both inequalities hold with $x$ in the place of $m$, and
 $B=ce^{\lambda xN}$. Then $|G(S_i)|>B$ means $S_i>xN$, and $\tau=e^{-N(\theta_1x-\log\cosh\theta_1)}$ by Chernoff's bound. On $S_i\le xN$ we have
 $e^{2\lambda(S_i-xN)}\le e^{\theta_2(S_i-xN)}$, because $\theta_2\le2\lambda$. So $v=B^2e^{-N(\theta_2x-\log\cosh\theta_2)}$. The signal is at least
@@ -4813,6 +4883,7 @@ patterns in $A$. If
 then the probability of an error in $A$ tends to zero as $N\to\infty$.
 \end{theorem}
 \begin{proof}
+  \leanok
 Let $u=N^{-1/4}$, so $u^4N=1$, and $B=K(uN+1)^k$. If $|G(S_i)|>B$, then $|S_i|>uN$, and $\tau=2e^{-Nu^2/2}=2e^{-\sqrt N/2}$. Either $|S_i|\ge1/u$, and
 then $|S_i|+1\le(1+u)|S_i|$, or $|S_i|+1\le1+1/u$. With Khintchine's inequality $\mathbb E S_i^{2k}\le(2k-1)!!N^k$ this gives
 \[
@@ -4854,6 +4925,7 @@ differentiable on $D$. Then $h(\theta)=\frac\lambda\theta(\alpha+\Lambda(\theta)
 in probability.
 \end{theorem}
 \begin{proof}
+  \leanok
 \emph{The minimum.} $\Lambda(0)=0$, and $\Lambda$ is continuous. So $h$ is continuous on $(0,\lambda]$ and tends to $\infty$ at zero.
 
 \emph{Upper bound.} For $\theta\in(0,\lambda]$ we have $(\sum_ie^{a_n\lambda x_i})^{\theta/\lambda}\le\sum_ie^{a_n\theta x_i}$. By Markov's inequality the
@@ -4896,6 +4968,7 @@ limit $\Lambda$ at the point $\theta$ only.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
+  \leanok
 The condition $\alpha<\theta m-\Lambda(\theta)$ is $h(\theta)<\lambda m$. Let $Z=\sum_ie^{a_n\lambda x_i}$. (1) If $w_n\le1-e^{-ca_n}$, then
 $Z\ge e^{a_n\lambda s_n-ca_n}$, and the free entropy is at least $\lambda s_n-c$. The limit $\lambda m-c$ is larger than $h(\theta)$, and the upper bound of
 Theorem~\ref{thm:sg-tal:dam-rem} applies. (2) The minimum of $h$ is larger than $\lambda m$. If $w_n\ge e^{-ca_n}$, then $Z\le e^{a_n\lambda s_n+ca_n}$, and the free
@@ -4924,6 +4997,7 @@ $x$ and $s$, $\varrho$ is the law of the pair $(x_1,\sigma_1)$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
+  \leanok
 (1) For a fixed query the overlaps $\frac1N\langle\xi^\mu,\sigma\rangle$ are independent with the same law, and
 $\frac1N\log\mathbb Ee^{\theta\langle\xi^\mu,\sigma\rangle}=\frac1N\sum_j\log\int e^{\theta y\sigma_j}\,d\eta(y)$. Theorem~\ref{thm:sg-tal:dam-rem-weight} with $a_N=N$ applies.
 (2) $\log\cosh(\theta\sigma_j)=\log\cosh\theta$.
@@ -5090,6 +5164,7 @@ $p_\nu(x^\nu)\le1-\delta$ for some $\nu\in A$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
+  \leanok
 (1) is the derivative of the logarithm of the sum. (2) By Jensen's inequality
 \[
 \log\frac{\sum_\mu e^{\lambda\langle\xi^\mu,y\rangle}}{\sum_\mu e^{\lambda\langle\xi^\mu,x\rangle}}=\log\sum_\mu p_\mu(x)e^{\lambda\langle\xi^\mu,y-x\rangle}

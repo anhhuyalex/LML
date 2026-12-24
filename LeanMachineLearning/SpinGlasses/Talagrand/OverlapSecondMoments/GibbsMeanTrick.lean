@@ -86,6 +86,31 @@ theorem integral_dev_pair_sq (i j : ι) :
   ring
 
 include hb in
+/-- **The second moment of `T_{12}`:** with `C_ij = ⟨φ_iφ_j⟩ - b_i b_j`, the average of
+`(c ∑_i (φ_i(σ¹) - b_i)(φ_i(σ²) - b_i))²` over two replicas is `c² ∑_{ij} C_ij²`. -/
+theorem integral_dev_dot_dev_sq_eq [Fintype ι] (c : ℝ) :
+    ∫ τ : Fin 2 → Ω, (c * ∑ i, (φ i (τ 0) - b i) * (φ i (τ 1) - b i)) ^ 2
+        ∂(Measure.pi fun _ : Fin 2 => μ) =
+      c ^ 2 * ∑ i, ∑ j, ((∫ x, φ i x * φ j x ∂μ) - b i * b j) ^ 2 := by
+  simp_rw [mul_pow, sq (∑ i, _), Finset.sum_mul_sum]
+  rw [integral_const_mul, integral_finsetSum _ fun i _ => Integrable.of_finite]
+  simp_rw [integral_finsetSum _ fun _ _ => Integrable.of_finite, integral_dev_pair_sq μ φ b hb]
+
+include hb in
+/-- **The second moment of `T_1`:** with `C_ij = ⟨φ_iφ_j⟩ - b_i b_j`, the average of
+`(c ∑_i (φ_i(σ¹) - b_i) b_i)²` is `c² ∑_{ij} C_ij b_i b_j`. -/
+theorem integral_dev_dot_mean_sq_eq [Fintype ι] {R : Type*} [Fintype R] (r : R) (c : ℝ) :
+    ∫ τ : R → Ω, (c * ∑ i, (φ i (τ r) - b i) * b i) ^ 2 ∂(Measure.pi fun _ : R => μ) =
+      c ^ 2 * ∑ i, ∑ j, ((∫ x, φ i x * φ j x ∂μ) - b i * b j) * (b i * b j) := by
+  refine (integral_comp_eval (μ := fun _ : R => μ) (i := r)
+    (f := fun x : Ω => (c * ∑ i, (φ i x - b i) * b i) ^ 2)
+    Integrable.of_finite.aestronglyMeasurable).trans ?_
+  simp_rw [mul_pow, sq (∑ i, _), Finset.sum_mul_sum, mul_mul_mul_comm _ (b _)]
+  rw [integral_const_mul, integral_finsetSum _ fun i _ => Integrable.of_finite]
+  simp_rw [integral_finsetSum _ fun _ _ => Integrable.of_finite, integral_mul_const,
+    integral_dev_mul_dev μ φ b hb .of_discrete .of_discrete]
+
+include hb in
 /-- **Three replicas and a covariance:**
 `⟨(φ_i(σ¹) - φ_i(σ²))(φ_j(σ¹) - φ_j(σ³))⟩ = ⟨φ_iφ_j⟩ - b_i b_j`. -/
 theorem integral_three_replicas_cov (i j : ι) :
@@ -136,26 +161,15 @@ theorem integral_dev_dot_sq_eq_six_replicas [Fintype ι] (c : ℝ) :
       ∫ τ : Fin 6 → Ω, (c * ∑ i, (φ i (τ 0) - φ i (τ 1)) * (φ i (τ 3) - φ i (τ 4))) *
           (c * ∑ j, (φ j (τ 0) - φ j (τ 2)) * (φ j (τ 3) - φ j (τ 5)))
         ∂(Measure.pi fun _ : Fin 6 => μ) := by
-  have hL : ∀ τ : Fin 2 → Ω, (c * ∑ i, (φ i (τ 0) - b i) * (φ i (τ 1) - b i)) ^ 2 =
-      c ^ 2 * ∑ i, ∑ j, ((φ i (τ 0) - b i) * (φ i (τ 1) - b i)) *
-        ((φ j (τ 0) - b j) * (φ j (τ 1) - b j)) := fun τ => by
-    rw [mul_pow, sq (∑ i, _), Finset.sum_mul_sum]
-  have hR : ∀ τ : Fin 6 → Ω, (c * ∑ i, (φ i (τ 0) - φ i (τ 1)) * (φ i (τ 3) - φ i (τ 4))) *
+  have hR (τ : Fin 6 → Ω) : (c * ∑ i, (φ i (τ 0) - φ i (τ 1)) * (φ i (τ 3) - φ i (τ 4))) *
       (c * ∑ j, (φ j (τ 0) - φ j (τ 2)) * (φ j (τ 3) - φ j (τ 5))) =
       c ^ 2 * ∑ i, ∑ j, ((φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 2))) *
-        ((φ i (τ 3) - φ i (τ 4)) * (φ j (τ 3) - φ j (τ 5))) := fun τ => by
-    rw [mul_mul_mul_comm, ← sq, Finset.sum_mul_sum]
-    congr 1
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  simp_rw [hL, hR]
-  rw [integral_const_mul, integral_const_mul, integral_finsetSum _ fun i _ => Integrable.of_finite,
-    integral_finsetSum _ fun i _ => Integrable.of_finite]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [integral_finsetSum _ fun j _ => Integrable.of_finite,
-    integral_finsetSum _ fun j _ => Integrable.of_finite]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [integral_dev_pair_sq μ φ b hb i j, integral_six_replicas_cov_sq μ φ b hb i j]
+        ((φ i (τ 3) - φ i (τ 4)) * (φ j (τ 3) - φ j (τ 5))) := by
+    simp_rw [mul_mul_mul_comm c, ← sq, Finset.sum_mul_sum, mul_mul_mul_comm (φ _ (τ 0) - _)]
+  simp_rw [integral_dev_dot_dev_sq_eq μ φ b hb, hR]
+  rw [integral_const_mul, integral_finsetSum _ fun i _ => Integrable.of_finite]
+  simp_rw [integral_finsetSum _ fun _ _ => Integrable.of_finite,
+    integral_six_replicas_cov_sq μ φ b hb]
 
 omit [Finite Ω] [MeasurableSingletonClass Ω] [IsProbabilityMeasure μ] in
 /-- **The Gibbs-mean trick, averaged over a disorder.**  For a family of probability measures
@@ -184,25 +198,14 @@ theorem integral_rect_sq_eq_four_mul_dev_dot_sq [Fintype ι] (c : ℝ) :
         ∂(Measure.pi fun _ : Fin 4 => μ) =
       4 * ∫ τ : Fin 2 → Ω, (c * ∑ i, (φ i (τ 0) - b i) * (φ i (τ 1) - b i)) ^ 2
         ∂(Measure.pi fun _ : Fin 2 => μ) := by
-  have hL : ∀ τ : Fin 4 → Ω, (c * ∑ i, (φ i (τ 0) - φ i (τ 1)) * (φ i (τ 2) - φ i (τ 3))) ^ 2 =
+  have hL (τ : Fin 4 → Ω) : (c * ∑ i, (φ i (τ 0) - φ i (τ 1)) * (φ i (τ 2) - φ i (τ 3))) ^ 2 =
       c ^ 2 * ∑ i, ∑ j, ((φ i (τ 0) - φ i (τ 1)) * (φ j (τ 0) - φ j (τ 1))) *
-        ((φ i (τ 2) - φ i (τ 3)) * (φ j (τ 2) - φ j (τ 3))) := fun τ => by
-    rw [mul_pow, sq (∑ i, _), Finset.sum_mul_sum]
-    congr 1
-    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  have hR : ∀ τ : Fin 2 → Ω, (c * ∑ i, (φ i (τ 0) - b i) * (φ i (τ 1) - b i)) ^ 2 =
-      c ^ 2 * ∑ i, ∑ j, ((φ i (τ 0) - b i) * (φ i (τ 1) - b i)) *
-        ((φ j (τ 0) - b j) * (φ j (τ 1) - b j)) := fun τ => by
-    rw [mul_pow, sq (∑ i, _), Finset.sum_mul_sum]
-  simp_rw [hL, hR]
-  rw [integral_const_mul, integral_const_mul, integral_finsetSum _ fun i _ => Integrable.of_finite,
-    integral_finsetSum _ fun i _ => Integrable.of_finite, mul_left_comm]
-  congr 2
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [integral_finsetSum _ fun j _ => Integrable.of_finite,
-    integral_finsetSum _ fun j _ => Integrable.of_finite, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [integral_four_replicas_cov_sq μ φ i j, integral_dev_pair_sq μ φ b hb i j, hb i, hb j]
+        ((φ i (τ 2) - φ i (τ 3)) * (φ j (τ 2) - φ j (τ 3))) := by
+    simp_rw [mul_pow, sq (∑ i, _), Finset.sum_mul_sum, mul_mul_mul_comm (φ _ (τ 0) - _)]
+  simp_rw [integral_dev_dot_dev_sq_eq μ φ b hb, hL]
+  rw [integral_const_mul, integral_finsetSum _ fun i _ => Integrable.of_finite]
+  simp_rw [integral_finsetSum _ fun _ _ => Integrable.of_finite, integral_four_replicas_cov_sq,
+    ← hb, ← Finset.mul_sum]
+  ring
 
 end SpinGlasses

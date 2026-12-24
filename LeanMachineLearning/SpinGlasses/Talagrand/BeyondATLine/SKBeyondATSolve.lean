@@ -10,8 +10,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATR
 /-!
 # Solving the covariance system beyond the Almeida--Thouless line
 
-`sk_at_scalar_solution` divides by `D₁ = 1 - β² (1 - 2q + q̂)` and `D₂ = 1 - β² (1 - 4q + 3q̂)`
-using `4β² < 1`, which gives `D_i ≥ 3/4`.  Beyond the AT line `D₁ < 0`, and `D₂ > 0` only by
+The solution `sk_at_exact_errors` of the system divides by `D₁ = 1 - β² (1 - 2q + q̂)` and
+`D₂ = 1 - β² (1 - 4q + 3q̂)`.  Beyond the AT line `D₁ < 0`, and `D₂ > 0` only by
 Lemma 1.9.3, so here the denominators are only assumed to satisfy `δ ≤ |D_i|` and the constants
 depend on `δ` and `β` (Talagrand, proof of Lemma 1.9.4: "we are permitted to divide by
 `1 - β²(1 - 2q + q̂)` and `1 - β²(1 - 4q + 3q̂)`").
@@ -99,9 +99,9 @@ theorem abs_le_of_atMatrix_rows {b₂ b₁ b₀ U V W E δ B G : ℝ} (hδ : 0 <
     _ ≤ 4 * E / δ + 2 * (6 * E / δ) + (4 * B / δ + 6 * G / δ + 1) * E / δ := by gcongr
     _ = _ := by ring
 
-/-- **Solving the covariance system beyond the AT line (the algebra of Lemma 1.9.4).**  With the
-hypotheses of `sk_at_scalar_solution`, except that `4 β² < 1` is replaced by `δ ≤ |D₁|`,
-`δ ≤ |D₂|`, one has
+/-- **Solving the covariance system beyond the AT line (the algebra of Lemma 1.9.4).**  If
+`U, V, W` solve the three covariance equations up to errors of size `E`, and `δ ≤ |D₁|`,
+`δ ≤ |D₂|`, then
 `|(U - 2V + W) - A²| ≤ 4E/δ` and `|U - (A² + 2B² + C²)| ≤ K(β, δ) E`. -/
 theorem sk_at_scalar_solution_of_abs {β q qhat M U V W R₀ R₁ R₂ E δ : ℝ} (hM : 0 < M)
     (hδ : 0 < δ) (hD₁ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|)

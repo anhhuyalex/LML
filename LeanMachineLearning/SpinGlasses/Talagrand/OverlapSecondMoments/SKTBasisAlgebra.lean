@@ -106,88 +106,28 @@ theorem sk_cavity_replica_pair_sum_sub_third {n : ℕ} (b : ℕ → ℝ) {i₁ i
           (∑ l ∈ Finset.univ.filter (fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ k),
               (J (some (some i₁)) (some (some l)) - J (some (some i₂)) (some (some l))) -
             (n : ℝ) * (J (some (some i₁)) (some none) - J (some (some i₂)) (some none))) := by
-  set D : Option (Option (Fin n)) → Option (Option (Fin n)) → ℝ := fun x y =>
-    ((((if some (some i₁) = x then (1 : ℝ) else 0) + (if some (some i₁) = y then 1 else 0)) -
-      ((if some (some i₂) = x then (1 : ℝ) else 0) + (if some (some i₂) = y then 1 else 0))) *
-      (if some (some k) = x ∨ some (some k) = y then b 2 - b 1 else b 1 - b 0) * J x y) with hD
-  set ϑ : Fin n → ℝ := fun a => (if i₁ = a then 1 else 0) - (if i₂ = a then 1 else 0) with hϑ
-  set cc : Fin n → Fin n → ℝ := fun a c => if k = a ∨ k = c then b 2 - b 1 else b 1 - b 0
-    with hcc
-  set X : Fin n → Fin n → ℝ := fun a c => ϑ a * (cc a c * J (some (some a)) (some (some c)))
-    with hXdef
-  have hsum := sk_cavity_signed_pair_sum D id
-  rw [MeasureTheory.replicaPairCombination_fin] at hsum
-  have hX : ∀ a c : Fin n, D (some (some a)) (some (some c)) = X a c + X c a := fun a c => by
-    simp only [hD, hXdef, hϑ, hcc, Option.some.injEq, hJ (some (some c)) (some (some a)),
-      or_comm (a := k = c) (b := k = a)]
+  have h (x : Fin n) (hx : x ≠ k) := sk_cavity_coincidence_sum b hx J fun r s => hJ _ _
+  have hs (x : Fin n) := sum_eq_three_add_sum_filter h12 h1k h2k
+    fun l => J (some (some x)) (some (some l))
+  trans (∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
+      (b (skCavityReplicaPairCoincidences i₁ k j) *
+        J (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2)) -
+    ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
+      (b (skCavityReplicaPairCoincidences i₂ k j) *
+        J (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2)
+  · rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [← mul_sub, ← sub_mul, skCavityReplicaPairCoincidences_def,
+      skCavityReplicaPairCoincidences_def, sk_cavity_coincidences_sub_eq b (by simpa using h12)
+        (by simpa using h1k) (by simpa using h2k) (skCavityReplicaPair_ne j)]
+  · rw [h i₁ h1k, h i₂ h2k, hs i₁, hs i₂, hJ (some (some i₂)) (some (some i₁)),
+      Finset.sum_sub_distrib]
     ring
-  have hϑsum : ∀ g : Fin n → ℝ, ∑ r, ϑ r * g r = g i₁ - g i₂ := fun g => by
-    simp [hϑ, sub_mul, Finset.sum_sub_distrib]
-  have hG : ∀ i : Fin n, i ≠ k → ∑ c, cc i c * J (some (some i)) (some (some c)) =
-      (b 1 - b 0) * ∑ c, J (some (some i)) (some (some c)) +
-        (b 2 - 2 * b 1 + b 0) * J (some (some i)) (some (some k)) := fun i hik => by
-    have : ∀ c, cc i c * J (some (some i)) (some (some c)) =
-        (b 1 - b 0) * J (some (some i)) (some (some c)) +
-          (b 2 - 2 * b 1 + b 0) * (if c = k then J (some (some i)) (some (some c)) else 0) :=
-      fun c => by
-        by_cases hc : c = k
-        · subst hc; simp [hcc]; ring
-        · simp [hcc, hik.symm, Ne.symm hc, hc]
-    rw [Finset.sum_congr rfl fun c _ => this c, Finset.sum_add_distrib, ← Finset.mul_sum,
-      ← Finset.mul_sum, Finset.sum_ite_eq']
-    simp
-  have hA : ∑ p : Fin n × Fin n with p.1 < p.2,
-      D (id (some (some p.1))) (id (some (some p.2))) = (∑ a, ∑ c, X a c) - ∑ a, X a a := by
-    rw [← sum_filter_lt_add_swap X]
-    exact Finset.sum_congr rfl fun p _ => hX p.1 p.2
-  have hAA : (∑ a, ∑ c, X a c) - ∑ a, X a a =
-      (b 2 - b 1) * (J (some (some i₁)) (some (some k)) - J (some (some i₂)) (some (some k))) +
-        (b 1 - b 0) * ∑ l ∈ Finset.univ.filter (fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ k),
-          (J (some (some i₁)) (some (some l)) - J (some (some i₂)) (some (some l))) := by
-    have e1 : ∑ a, ∑ c, X a c = ∑ a, ϑ a * ∑ c, cc a c * J (some (some a)) (some (some c)) :=
-      Finset.sum_congr rfl fun a _ => by simp only [hXdef, Finset.mul_sum]
-    have e2 : ∑ a, X a a = (b 1 - b 0) * (J (some (some i₁)) (some (some i₁)) -
-        J (some (some i₂)) (some (some i₂))) := by
-      have : ∀ a, X a a = ϑ a * ((b 1 - b 0) * J (some (some a)) (some (some a))) := fun a => by
-        by_cases ha : ϑ a = 0
-        · simp [hXdef, ha]
-        · have : a = i₁ ∨ a = i₂ := by
-            by_contra hh
-            push Not at hh
-            exact ha (by simp [hϑ, Ne.symm hh.1, Ne.symm hh.2])
-          rcases this with rfl | rfl
-          · simp [hXdef, hcc, Ne.symm h1k]
-          · simp [hXdef, hcc, Ne.symm h2k]
-      rw [Finset.sum_congr rfl fun a _ => this a, hϑsum (fun a =>
-        (b 1 - b 0) * J (some (some a)) (some (some a)))]
-      ring
-    rw [e1, hϑsum (fun a => ∑ c, cc a c * J (some (some a)) (some (some c))), e2,
-      hG i₁ h1k, hG i₂ h2k, sum_eq_three_add_sum_filter h12 h1k h2k (fun c => J _ (some (some c))),
-      sum_eq_three_add_sum_filter h12 h1k h2k (fun c => J (some (some i₂)) (some (some c))),
-      hJ (some (some i₂)) (some (some i₁))]
-    simp only [Finset.sum_sub_distrib]
-    ring
-  have hB : ∑ r, D (id (some (some r))) (id (some none)) =
-      (b 1 - b 0) * (J (some (some i₁)) (some none) - J (some (some i₂)) (some none)) := by
-    have : ∀ r, D (id (some (some r))) (id (some none)) = ϑ r *
-        ((if k = r then b 2 - b 1 else b 1 - b 0) * J (some (some r)) (some none)) := fun r => by
-      simp [hD, hϑ, mul_assoc]
-    rw [Finset.sum_congr rfl fun r _ => this r, hϑsum (fun r =>
-      (if k = r then b 2 - b 1 else b 1 - b 0) * J (some (some r)) (some none))]
-    simp [Ne.symm h1k, Ne.symm h2k]
-    ring
-  have hC : D (id (some none)) (id none) = 0 := by simp [hD]
-  calc _ = ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
-        D (id (skCavityReplicaPairMap j).1) (id (skCavityReplicaPairMap j).2) := rfl
-    _ = _ := by
-      rw [← hsum, hA, hAA, hB, hC]
-      ring
-
 
 /-- The rectangular signed pair coefficients collapse against every symmetric kernel.
 This is the algebra shared by Eqs. (1.237) and (1.301), independent of the Gibbs measure. -/
 theorem sk_cavity_replica_pair_sum_rect {n : ℕ} (b : ℕ → ℝ)
-    {i₁ i₂ j₁ j₂ : Fin n} (h12 : i₁ ≠ i₂)
+    {i₁ i₂ j₁ j₂ : Fin n}
     (h13 : i₁ ≠ j₁) (h14 : i₁ ≠ j₂) (h23 : i₂ ≠ j₁) (h24 : i₂ ≠ j₂)
     (J : Option (Option (Fin n)) → Option (Option (Fin n)) → ℝ)
     (hJ : ∀ x y, J x y = J y x) :
@@ -200,34 +140,9 @@ theorem sk_cavity_replica_pair_sum_rect {n : ℕ} (b : ℕ → ℝ)
       (b 2 - 2 * b 1 + b 0) *
         (J (some (some i₁)) (some (some j₁)) - J (some (some i₂)) (some (some j₁)) -
           (J (some (some i₁)) (some (some j₂)) - J (some (some i₂)) (some (some j₂)))) := by
-  let D : Fin n → ℝ := fun l =>
-    J (some (some i₁)) (some (some l)) - J (some (some i₂)) (some (some l))
-  have hs (k : Fin n) (h1k : i₁ ≠ k) (h2k : i₂ ≠ k) :
-      (∑ p : SKCavityReplicaPair n, skCavityReplicaPairWeight n p *
-        ((b (skCavityReplicaPairCoincidences i₁ k p) -
-          b (skCavityReplicaPairCoincidences i₂ k p)) *
-          J (skCavityReplicaPairMap p).1 (skCavityReplicaPairMap p).2)) =
-      (b 2 - b 1) * D k + (b 1 - b 0) *
-        ((∑ l ∈ Finset.univ.filter (fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ k), D l) -
-          (n : ℝ) * (J (some (some i₁)) (some none) - J (some (some i₂)) (some none))) := by
-    refine Eq.trans ?_ (sk_cavity_replica_pair_sum_sub_third b h12 h1k h2k J hJ)
-    refine Finset.sum_congr rfl fun p _ => ?_
-    simp only [skCavityReplicaPairCoincidences]
-    rw [sk_cavity_coincidences_sub_eq b
-      (i₁ := some (some i₁)) (i₂ := some (some i₂)) (k := some (some k))
-      (by simpa only [ne_eq, Option.some.injEq] using h12)
-      (by simpa only [ne_eq, Option.some.injEq] using h1k)
-      (by simpa only [ne_eq, Option.some.injEq] using h2k)
-      (skCavityReplicaPair_ne p)]
-  have he : (∑ l ∈ Finset.univ.filter (fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ j₁), D l) -
-      (∑ l ∈ Finset.univ.filter (fun l => l ≠ i₁ ∧ l ≠ i₂ ∧ l ≠ j₂), D l) = D j₂ - D j₁ := by
-    linarith [sum_eq_three_add_sum_filter h12 h13 h23 D,
-      sum_eq_three_add_sum_filter h12 h14 h24 D]
-  simp only [sub_mul, mul_sub, Finset.sum_sub_distrib] at hs ⊢
-  have h1 := hs j₁ h13 h23
-  have h2 := hs j₂ h14 h24
-  dsimp only [D] at h1 h2 he
-  linear_combination h1 - h2 + (b 1 - b 0) * he
+  have h {x y : Fin n} (hxy : x ≠ y) := sk_cavity_coincidence_sum b hxy J fun r s => hJ _ _
+  simp only [sub_mul, mul_sub, Finset.sum_sub_distrib, h h13, h h14, h h23, h h24]
+  ring
 
 /-- **From Eq. (1.253) to Eq. (1.254).**  If the observable does not depend on the third replica,
 the term of replica `3` equals the term of replica `n + 1`, and the book's coefficients

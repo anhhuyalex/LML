@@ -1142,6 +1142,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldPairBridge
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinFirstMoment
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinOfField
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGaussianSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaGibbsRatio
@@ -1865,6 +1866,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LastSpinE
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LimitingOverlapMinimizer
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.LowerBoundFromTangents
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MassTransfer
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MinimalTrainingLoss
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathWeights
@@ -2376,7 +2378,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKP
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKRectangularDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisAlgebra
-public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisAsymptotics
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisCoefficients
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKTBasisSecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.AuxiliaryMarginal

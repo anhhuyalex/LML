@@ -389,6 +389,20 @@ theorem integral_nested_gibbs_finset_sum {Ω₀ Ω : Type*} [MeasurableSpace Ω�
   exact integral_gibbs_finset_sum (P₀.prod P) (fun x => E x.1 x.2)
     (fun a => (hE a).aemeasurable) s c G
 
+/-- Two nested Gibbs averages with a relative factor: `⟨F - c G⟩ = ⟨F⟩ - c ⟨G⟩`. -/
+theorem integral_nested_gibbs_sub_mul {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
+    (P₀ : Measure Ω₀) [IsFiniteMeasure P₀] (P : Measure Ω) [IsFiniteMeasure P]
+    {R α : Type*} [Fintype R] [Finite α] [MeasurableSpace α] [MeasurableSingletonClass α]
+    (E : Ω₀ → Ω → α → ℝ) (hE : ∀ a, Measurable (fun x : Ω₀ × Ω => E x.1 x.2 a)) (c : ℝ)
+    (F G : (R → α) → ℝ) :
+    ∫ η, ∫ ω, ∫ τ, (F τ - c * G τ) ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω))
+        ∂P ∂P₀ =
+      ∫ η, ∫ ω, ∫ τ, F τ ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀ -
+        c * ∫ η, ∫ ω, ∫ τ, G τ
+          ∂(Measure.pi fun _ : R => Measure.count.tilted (E η ω)) ∂P ∂P₀ := by
+  simpa [← sub_eq_add_neg] using integral_nested_gibbs_finset_sum P₀ P E hE Finset.univ
+    (fun u : Bool => if u then 1 else -c) fun u => if u then F else G
+
 /-- **Monotonicity of a nested replica average.** -/
 theorem integral_nested_gibbs_mono {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
     (P₀ : Measure Ω₀) [IsFiniteMeasure P₀] (P : Measure Ω) [IsFiniteMeasure P]

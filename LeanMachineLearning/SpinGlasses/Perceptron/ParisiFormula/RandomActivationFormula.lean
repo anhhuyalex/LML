@@ -46,7 +46,7 @@ case of a constant `L`. The formula for one activation function is the case of a
 
 * OpenAI, *The free energy of the Ising random perceptron*, 2026, Theorems 2.3 and 8.3 for one
   activation function.
-* S. Fu, Y. Sohn, *Parisi formula for Ising and spherical perceptrons*, 2026, Theorem 1.1, for
+* D. Fu, Y. Sohn, *Parisi formula for Ising and spherical perceptrons*, 2026, Theorem 1.1, for
   random Lipschitz functions.
 -/
 
@@ -367,14 +367,10 @@ theorem tendsto_integral_isingPatternFreeEnergy (hf : IsIntegrableActivation ν 
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ x, isingPatternFreeEnergy typedEnergy[N, f] x
       ∂(Measure.pi fun _ : Fin (M N) => typedPatternLaw[ν, N])) atTop
         (𝓝 (randomPerceptronParisiValue ν f α)) := by
-  rw [tendsto_iff_dist_tendsto_zero]
-  refine squeeze_zero' (.of_forall fun _ => dist_nonneg)
-    ((eventually_ne_atTop 0).mono fun N hN => ?_)
+  simpa only [integral_const_mul] using tendsto_integral_of_tendsto_integral_norm_sub
+    ((eventually_ne_atTop 0).mono fun N hN =>
+      (hf.integrable_isingPatternFreeEnergy hN (M N)).const_mul _)
     (hf.tendsto_integral_abs_isingPatternFreeEnergy_sub hα hM)
-  have hF := hf.integrable_isingPatternFreeEnergy hN (M N)
-  refine le_trans (le_of_eq ?_) abs_integral_le_integral_abs
-  rw [integral_sub (hF.const_mul _) (integrable_const _), integral_const_mul, Real.dist_eq]
-  simp
 
 /-- **The free energy per spin converges in probability** to the variational value under the
 integrability conditions. -/

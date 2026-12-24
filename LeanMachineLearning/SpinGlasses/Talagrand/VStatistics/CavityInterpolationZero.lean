@@ -23,6 +23,9 @@ system plus the decoupled tilt `∑_{j ∈ J} γ(θ_j)`, `θ_j = √q z_j + √(
 
 * `SpinGlasses.integral_integral_pi_tilted_interp_zero_spin`: for an observable of the spins only,
   `ψ(0) = E⟨f⟩_{t,~}`, the easy half of (5.73);
+* `SpinGlasses.integral_integral_pi_tilted_interp_zero_mulBg`: the endpoint factorizes for a product
+  `f(spins) · G(z, ξ̂)`, with a background angle off `J` and any finite spin law; the statements
+  `…_spinBg` (`G = 1`) and `…_pairTripleBg` (`G = α² B₀`) are its cases;
 * `SpinGlasses.integral_integral_pi_tilted_interp_zero_pairTriple`: for the observable
   `α² B₀ f` of (5.36), `ψ(0) = r* E⟨f⟩_{t,~}` with `r*` of (5.67); the `(z, ξ̂)` average is computed
   by `MeasureTheory.integral_integral_pi_tilted_pi_two_cavity` and the derivative
@@ -135,120 +138,6 @@ theorem integral_integral_pi_tilted_pairTriple_eq {R : Type*} [Fintype R] {u w w
     (ν := gaussianReal 0 1) (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hu
     hθ hγfix _).deriv]
 
-/-- **`ψ(0) = r* E⟨f⟩_{t,~}`, (5.73)--(5.74).** For a fixed point `γ` of Lemma 5.4.2 at density `α`
-and `r* = E (E_ξ γ'(θ) e^{γ(θ)} / E_ξ e^{γ(θ)})²` of (5.67), the `ν_{t,0}`-average at `s = 0` of
-`α² B₀ f` is `r* E⟨f⟩_{t,~}`, for any finite family `R` of replicas with `r₁ ≠ r₂`.
-Proof: the energy splits into a spin part and a `(z, ξ̂)` part
-(`integral_integral_pi_tilted_prod_add_mul_comp_snd`); the `(z, ξ̂)` factor is the two-cavity
-computation `integral_integral_pi_tilted_pi_two_cavity` and `α g = γ'` is (5.68). -/
-theorem integral_integral_pi_tilted_interp_zero_pairTriple {R : Type*} [Fintype R]
-    {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
-    (hu : PairPotential u w w₁ D) {c α : ℝ} {γ : ℝ → ℝ} {q : ℝ}
-    (hγfix : ∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
-      (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y)
-    {J : Finset (Fin M)} {k₀ k₁ k₂ : Fin M} (hk₀ : k₀ ∈ J) (hk₁ : k₁ ∈ J)
-    (hk₂ : k₂ ∈ J) (h01 : k₀ ≠ k₁) (h02 : k₀ ≠ k₂) (h12 : k₁ ≠ k₂) {r₁ r₂ : R} (hr : r₁ ≠ r₂)
-    (t : ℝ) (v : ℝ≥0) {Pold : Measure (Fin M → Fin N → ℝ)} [SFinite Pold]
-    (f : (R → PerceptronSpin N) → ℝ) :
-    𝔼ν⟨α ^ 2 * pairTripleWeight w J t q (Real.pi / 2) k₀ k₁ k₂ r₁ r₂ p σ *
-          f (fun r => (σ r).1.1)⟩[p, σ; R, interpFieldEnergy c u γ J 0, J, t, q, Real.pi / 2,
-        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
-      (∫ z, (∫ ξ, deriv γ (√q * z + √(1 - q) * ξ)
-          ∂((gaussianReal 0 1).tilted fun ξ => γ (√q * z + √(1 - q) * ξ))) ^ 2
-        ∂(gaussianReal 0 1)) *
-      𝔼ᴿ⟨f (fun r => (σ r).1)⟩[ω, σ; R, VK[c, u, Jᶜ], t, smartPathDisorder Pold v] := by
-  have : SFinite (smartPathDisorder Pold v) := by
-    rw [smartPathDisorder_eq]; infer_instance
-  have hγm : Measurable γ :=
-    measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγfix
-  have hum : Measurable (uncurry u) := hu.measurable_uncurry
-  have hwm : Measurable (uncurry w) := hu.measurable_partial
-  -- the weight in terms of the removed fields
-  have hθk : ∀ k ∈ J, ∀ (p : SmartPathDisorder N M × (Fin M → ℝ))
-      (x : SmartPathState N M × (Fin M → ℝ)),
-      cavityFieldVec J t q (Real.pi / 2) p.1 p.2 x k = √q * p.2 k + √(1 - q) * x.2 k :=
-    fun k hk p x => by simp [cavityFieldVec_def, hk]
-  obtain ⟨G, hG⟩ : ∃ G : (Fin M → ℝ) → (R → Fin M → ℝ) → ℝ, ∀ z b, G z b =
-      α ^ 2 * (w (√q * z k₀ + √(1 - q) * b r₁ k₀) (√q * z k₁ + √(1 - q) * b r₁ k₁) *
-        w (√q * z k₀ + √(1 - q) * b r₂ k₀) (√q * z k₂ + √(1 - q) * b r₂ k₂)) :=
-    ⟨_, fun _ _ => rfl⟩
-  have hB : ∀ (p : SmartPathDisorder N M × (Fin M → ℝ))
-      (σ : R → SmartPathState N M × (Fin M → ℝ)),
-      α ^ 2 * pairTripleWeight w J t q (Real.pi / 2) k₀ k₁ k₂ r₁ r₂ p σ *
-        f (fun r => (σ r).1.1) =
-      f (fun r => (σ r).1.1) * G p.2 (fun r => (σ r).2) := fun p σ => by
-    rw [hG, pairTripleWeight, hθk k₀ hk₀, hθk k₁ hk₁, hθk k₀ hk₀, hθk k₂ hk₂]
-    ring
-  have hE : ∀ p : SmartPathDisorder N M × (Fin M → ℝ),
-      cavityFieldEnergy (interpFieldEnergy c u γ J 0) J t q (Real.pi / 2) p.1 p.2 =
-        fun x => smartPathFieldEnergy (VK[c, u, Jᶜ]) t p.1 x.1 +
-          ∑ j ∈ J, γ (√q * p.2 j + √(1 - q) * x.2 j) := fun p =>
-    funext fun x => cavityFieldEnergy_interpFieldEnergy_zero t q p.1 p.2 x
-  -- measurability of the two averages
-  have hVm : Measurable (VK[c, u, Jᶜ] : (Fin M → ℝ) → ℝ) :=
-    measurable_pairFieldSum hum c Jᶜ measurable_pi_apply
-  have hEm := measurable_smartPathFieldEnergy (N := N) hVm t
-  have hF : AEStronglyMeasurable (fun ω => ∫ a : R → SmartPathState N M,
-      f (fun r => (a r).1) ∂(Measure.pi fun _ : R => (smartPathBase N M).tilted
-        (smartPathFieldEnergy (VK[c, u, Jᶜ]) t ω))) (smartPathDisorder Pold v) :=
-    (measurable_integral_pi_tilted (μ := smartPathBase N M)
-      (E := fun ω a => smartPathFieldEnergy (VK[c, u, Jᶜ]) t ω a) hEm
-      (G := fun ω σ => f (fun r => (σ r).1))
-      ((measurable_of_finite f).comp (by fun_prop))).stronglyMeasurable.aestronglyMeasurable
-  have hE₂m : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
-      ∑ j ∈ J, γ (√q * p.1 j + √(1 - q) * p.2 j) :=
-    Finset.measurable_sum _ fun j _ => hγm.comp (by fun_prop)
-  have hGm : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) => G p.1 p.2 := by
-    simp only [hG]
-    refine Measurable.const_mul (Measurable.mul ?_ ?_) _
-    · exact hwm.comp ((by fun_prop : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) =>
-        √q * p.1 k₀ + √(1 - q) * p.2 r₁ k₀).prodMk
-          (by fun_prop : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) =>
-        √q * p.1 k₁ + √(1 - q) * p.2 r₁ k₁))
-    · exact hwm.comp ((by fun_prop : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) =>
-        √q * p.1 k₀ + √(1 - q) * p.2 r₂ k₀).prodMk
-          (by fun_prop : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) =>
-        √q * p.1 k₂ + √(1 - q) * p.2 r₂ k₂))
-  have hGint : AEStronglyMeasurable (fun z => ∫ b, G z b ∂(Measure.pi fun _ : R =>
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted fun b : Fin M → ℝ =>
-        ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j)))
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1) := by
-    have h := measurable_integral_pi_tilted (μ := Measure.pi fun _ : Fin M => gaussianReal 0 1)
-      (ι := R) (E := fun z b => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j)) hE₂m (G := G) hGm
-    exact h.stronglyMeasurable.aestronglyMeasurable
-  have hLHS : ∀ p : SmartPathDisorder N M × (Fin M → ℝ),
-      (∫ σ : R → SmartPathState N M × (Fin M → ℝ),
-        α ^ 2 * pairTripleWeight w J t q (Real.pi / 2) k₀ k₁ k₂ r₁ r₂ p σ *
-          f (fun r => (σ r).1.1) ∂(Measure.pi fun _ : R => ((smartPathBase N M).prod
-            (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-              (cavityFieldEnergy (interpFieldEnergy c u γ J 0) J t q (Real.pi / 2) p.1 p.2))) =
-      ∫ σ : R → SmartPathState N M × (Fin M → ℝ),
-        f (fun r => (σ r).1.1) * G p.2 (fun r => (σ r).2)
-          ∂(Measure.pi fun _ : R => ((smartPathBase N M).prod
-            (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-              fun x => smartPathFieldEnergy (VK[c, u, Jᶜ]) t p.1 x.1 +
-                ∑ j ∈ J, γ (√q * p.2 j + √(1 - q) * x.2 j)) := fun p => by
-    rw [hE p]
-    exact integral_congr_ae (ae_of_all _ fun σ => hB p σ)
-  have hmain := integral_integral_pi_tilted_prod_add_mul_comp_snd (Φ := id)
-    (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (η₁ := smartPathDisorder Pold v) (η₂ := Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (MeasurePreserving.id _) (μ := smartPathBase N M)
-    (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1) (I := R)
-    (fun z a => smartPathFieldEnergy (VK[c, u, Jᶜ]) t z a)
-    (fun z b => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j))
-    (fun a => f (fun r => (a r).1)) G hF hGint
-  have hsecond : (∫ z, ∫ b, G z b ∂(Measure.pi fun _ : R =>
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted fun b : Fin M → ℝ =>
-        ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j)) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)) =
-      ∫ z, (∫ ξ, deriv γ (√q * z + √(1 - q) * ξ)
-          ∂((gaussianReal 0 1).tilted fun ξ => γ (√q * z + √(1 - q) * ξ))) ^ 2
-        ∂(gaussianReal 0 1) := by
-    simp_rw [hG]
-    exact integral_integral_pi_tilted_pairTriple_eq hu hγfix hk₀ hk₁ hk₂ h01 h02 h12 hr
-  refine (integral_congr_ae (ae_of_all _ hLHS)).trans (hmain.trans ?_)
-  rw [hsecond, mul_comm]
-
 /-- **Gluing the removed block (fields off `J`).** Off `J` the field vector of the angle `π / 2`
 on glued copies of `(z, ξ̂)` is the field vector at the background angle on the first copy. -/
 theorem cavityFieldVecBg_glue_of_notMem {J : Finset (Fin M)} {k : Fin M} (hk : k ∉ J)
@@ -292,13 +181,77 @@ theorem cavityFieldEnergyBg_interpFieldEnergy_zero_glue {c : ℝ} {u : ℝ → �
       fun k₂ hk₂ => by rw [hK k₁ hk₁, hK k₂ (Finset.mem_of_mem_erase hk₂)])
   · exact Finset.sum_congr rfl fun j hj => by rw [hJ j hj]
 
+/-- **The endpoint at `s = 0` factorizes, with background angle and spin law (5.73).** At `ψ = π/2`,
+`s = 0`, the average of the product of an observable `f` of the spins and an observable `G(z, ξ̂)`
+of the auxiliary Gaussians of the removed block `J` is the product of two averages: that of `f` over
+the smart path of the effective energy `bgEff[M, VK, q, φ, z]` of the deleted system at the
+background angle `φ`, and that of `G` over the tilt `∑_{j ∈ J} γ(θ_j)`,
+`θ_j = √q z_j + √(1 - q) ξ̂_j`. The energy splits along two glued copies of `(z, ξ̂)`
+(`cavityFieldEnergyBg_interpFieldEnergy_zero_glue`), and the `Jᶜ`-block is the marginalization
+`integral_pi_tilted_cavityFieldEnergyBg_marginal`. -/
+theorem integral_integral_pi_tilted_interp_zero_mulBg {R : Type*} [Fintype R] {u : ℝ → ℝ → ℝ}
+    {c D : ℝ} (hum : Measurable (uncurry u)) (hub : ∀ x y, |u x y| ≤ D) {γ : ℝ → ℝ}
+    (hγ : Measurable γ) {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] {J : Finset (Fin M)}
+    (t q φ : ℝ) {P : Measure (SmartPathDisorder N M)} [SFinite P] (f : (R → PerceptronSpin N) → ℝ)
+    {G : (Fin M → ℝ) → (R → Fin M → ℝ) → ℝ} (hG : Measurable (uncurry G))
+    (hGJ : ∀ z z' b b', (∀ j ∈ J, z j = z' j) → (∀ r, ∀ j ∈ J, b r j = b' r j) →
+      G z b = G z' b') :
+    𝔼νBg⟨f (fun r => (σ r).1.1) * G p.2 (fun r => (σ r).2)⟩[p, σ; ρ, R,
+        interpFieldEnergy c u γ J 0, J, t, q, φ, Real.pi / 2,
+        P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
+      𝔼ρ⟨f (fun r => (σ r).1)⟩[p, σ; ρ, R, fun z => bgEff[M, VK[c, u, Jᶜ], q, φ, z], t,
+        P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] *
+      ∫ z, ∫ b, G z b ∂(Measure.pi fun _ : R => (Measure.pi fun _ : Fin M =>
+          gaussianReal 0 1).tilted fun b => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j))
+        ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1) := by
+  have hVm : Measurable (VK[c, u, Jᶜ] : (Fin M → ℝ) → ℝ) :=
+    measurable_pairFieldSum hum c Jᶜ measurable_pi_apply
+  have hVb : ∀ S : Fin M → ℝ, VK[c, u, Jᶜ] S ≤ |c| / 2 * (Jᶜ.card : ℝ) ^ 2 * D := fun S =>
+    (le_abs_self _).trans (abs_pairFieldSum_le hub Jᶜ S)
+  have hfm : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+      (R → SmartPathState N M × (Fin M → ℝ)) => f fun i => (r.2 i).1.1 :=
+    (measurable_of_finite f).comp (by fun_prop)
+  have hF := measurable_integral_pi_tilted (ι := R)
+    (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (E := fun p x => cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ p.1 p.2 x)
+    (measurable_cavityFieldEnergyBg (N := N) hVm ∅ t q φ φ) (G := fun _ σ => f fun r => (σ r).1.1)
+    hfm
+  have hGi := measurable_integral_pi_tilted (ι := R)
+    (μ := Measure.pi fun _ : Fin M => gaussianReal 0 1)
+    (E := fun z b => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j))
+    (Finset.measurable_sum _ fun j _ => hγ.comp (by fun_prop)) (G := G) hG
+  have hglue := integral_integral_pi_tilted_comp_glue (R := R) J (P₀ := P) (μα := smartBase[ρ, M])
+    (ν := gaussianReal 0 1)
+    (E := fun p x => cavityFieldEnergyBg (interpFieldEnergy c u γ J 0) J t q φ (Real.pi / 2)
+      p.1 p.2 x)
+    (E₁ := fun p x => cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ p.1 p.2 x)
+    (E₂ := fun z'' ξ'' => ∑ j ∈ J, γ (√q * z'' j + √(1 - q) * ξ'' j))
+    (fun ω z z'' a ξ ξ'' => cavityFieldEnergyBg_interpFieldEnergy_zero_glue t q φ ω z z'' a ξ ξ'')
+    (measurable_cavityFieldEnergyBg (measurable_interpFieldEnergy hum hγ 0) J t q φ (Real.pi / 2))
+    (H := fun p σ => f (fun r => (σ r).1.1) * G p.2 fun r => (σ r).2)
+    (hfm.mul (hG.comp (by fun_prop : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
+      (R → SmartPathState N M × (Fin M → ℝ)) => (r.1.2, fun i => (r.2 i).2))))
+  have hsplit := integral_integral_pi_tilted_prod_add_mul_comp_snd (Φ := id)
+    (MeasurePreserving.id ((P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
+      (Measure.pi fun _ : Fin M => gaussianReal 0 1))) (I := R)
+    (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
+    (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1)
+    (fun z a => cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ z.1 z.2 a)
+    (fun z b => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j))
+    (fun a => f fun r => (a r).1.1) G hF.stronglyMeasurable.aestronglyMeasurable
+    hGi.stronglyMeasurable.aestronglyMeasurable
+  rw [← integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin hVm hVb ∅ t q φ _ f,
+    ← hsplit]
+  refine hglue.trans (integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _
+    fun σ => congrArg (f (fun r => (σ r).1.1.1) * ·) (hGJ _ _ _ _ (fun j hj => ite_eq_left hj)
+      fun r j hj => ite_eq_left hj))))
+
 /-- **`ψ(0)` for an observable of the spins only, with background angle and spin law (5.73).** The
 `ν_{t,0}`-average at `ψ = π/2`, `s = 0` of an observable of the spins equals the quenched
 smart-path average, with the spin law `ρ`, of the effective energy `bgEff[M, VK, q, φ, z]` of the
-deleted system at the background angle `φ`.  The energy splits along two glued copies of
-`(z, ξ̂)` (`cavityFieldEnergyBg_interpFieldEnergy_zero_glue`); the `J`-block is a probability
-tilt and integrates out, and the `Jᶜ`-block is the marginalization
-`integral_pi_tilted_cavityFieldEnergyBg_marginal`. -/
+deleted system at the background angle `φ`.  This is
+`integral_integral_pi_tilted_interp_zero_mulBg` with `G = 1`: the tilt of the removed block is a
+probability measure. -/
 theorem integral_integral_pi_tilted_interp_zero_spinBg {R : Type*} [Fintype R] {u : ℝ → ℝ → ℝ}
     {c D : ℝ} (hum : Measurable (uncurry u)) (hub : ∀ x y, |u x y| ≤ D) {γ : ℝ → ℝ}
     (hγ : Measurable γ) {B : ℝ} (hγb : ∀ y, |γ y| ≤ B) {ρ : Measure (PerceptronSpin N)}
@@ -308,82 +261,24 @@ theorem integral_integral_pi_tilted_interp_zero_spinBg {R : Type*} [Fintype R] {
         Real.pi / 2, P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
       𝔼ρ⟨f (fun r => (σ r).1)⟩[p, σ; ρ, R, fun z => bgEff[M, VK[c, u, Jᶜ], q, φ, z], t,
         P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
-  have hVm : Measurable (VK[c, u, Jᶜ] : (Fin M → ℝ) → ℝ) :=
-    measurable_pairFieldSum hum c Jᶜ measurable_pi_apply
-  have hVb : ∀ S : Fin M → ℝ, VK[c, u, Jᶜ] S ≤ |c| / 2 * (Jᶜ.card : ℝ) ^ 2 * D := fun S =>
-    (le_abs_self _).trans (abs_pairFieldSum_le hub Jᶜ S)
-  have hint : Measurable (interpFieldEnergy c u γ J 0) := measurable_interpFieldEnergy hum hγ 0
-  have hE₂m : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
-      ∑ j ∈ J, γ (√q * p.1 j + √(1 - q) * p.2 j) :=
-    Finset.measurable_sum _ fun j _ => hγ.comp (by fun_prop)
-  have hprob : ∀ z : Fin M → ℝ, IsProbabilityMeasure ((Measure.pi fun _ : Fin M =>
+  have hprob (z : Fin M → ℝ) : IsProbabilityMeasure ((Measure.pi fun _ : Fin M =>
       gaussianReal 0 1).tilted fun b : Fin M → ℝ => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j)) :=
-    fun z => isProbabilityMeasure_tilted_of_ae_le (C := J.card * B)
+    isProbabilityMeasure_tilted_of_ae_le (C := J.card * B)
       (Finset.measurable_sum _ fun j _ => hγ.comp (by fun_prop)).aemeasurable
       (ae_of_all _ fun b => (Finset.sum_le_card_nsmul _ _ B fun j _ =>
         (le_abs_self _).trans (hγb _)).trans (by simp))
-  have hEm := measurable_cavityFieldEnergyBg (N := N) hint J t q φ (Real.pi / 2)
-  have hH : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (R → SmartPathState N M × (Fin M → ℝ)) => f (fun i => (r.2 i).1.1) :=
-    (measurable_of_finite f).comp (by fun_prop)
-  refine (integral_integral_pi_tilted_comp_glue J (E₁ := fun p x =>
-    cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ p.1 p.2 x)
-    (E₂ := fun z'' ξ'' => ∑ j ∈ J, γ (√q * z'' j + √(1 - q) * ξ'' j))
-    (fun ω z z'' a ξ ξ'' => cavityFieldEnergyBg_interpFieldEnergy_zero_glue t q φ ω z z'' a ξ ξ'')
-    hEm (H := fun _ σ => f (fun r => (σ r).1.1)) hH).trans ?_
-  have hE₁m : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (SmartPathState N M × (Fin M → ℝ)) =>
-      cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ r.1.1 r.1.2 r.2 :=
-    measurable_cavityFieldEnergyBg (N := N) hVm ∅ t q φ φ
-  have hF : AEStronglyMeasurable (fun z : SmartPathDisorder N M × (Fin M → ℝ) =>
-      ∫ a : R → SmartPathState N M × (Fin M → ℝ), f (fun r => (a r).1.1)
-        ∂(Measure.pi fun _ : R => ((smartBase[ρ, M]).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-            (cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ z.1 z.2)))
-      (P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    (measurable_integral_pi_tilted (Ω := SmartPathDisorder N M × (Fin M → ℝ))
-      (α := SmartPathState N M × (Fin M → ℝ)) (ι := R)
-      (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-      (E := fun (z : SmartPathDisorder N M × (Fin M → ℝ))
-          (a : SmartPathState N M × (Fin M → ℝ)) =>
-        cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ z.1 z.2 a) hE₁m
-      (G := fun _ σ => f (fun r => (σ r).1.1)) hH).stronglyMeasurable.aestronglyMeasurable
-  have hG : AEStronglyMeasurable (fun z : Fin M → ℝ => ∫ b : R → Fin M → ℝ, (1 : ℝ)
-      ∂(Measure.pi fun _ : R => (Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted
-        fun b : Fin M → ℝ => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j)))
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1) :=
-    (measurable_integral_pi_tilted (Ω := Fin M → ℝ) (α := Fin M → ℝ)
-      (μ := Measure.pi fun _ : Fin M => gaussianReal 0 1) (ι := R)
-      (E := fun z b => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j)) hE₂m
-      (G := fun _ _ => 1) measurable_const).stronglyMeasurable.aestronglyMeasurable
-  have hmain := integral_integral_pi_tilted_prod_add_mul_comp_snd (Φ := id)
-    (P := (P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (η₁ := P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (η₂ := Measure.pi fun _ : Fin M => gaussianReal 0 1) (Z₁ := SmartPathDisorder N M × (Fin M → ℝ))
-    (Z₂ := Fin M → ℝ) (MeasurePreserving.id _)
-    (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1) (I := R)
-    (fun z a => cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ z.1 z.2 a)
-    (fun z b => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j))
-    (fun a => f (fun r => (a r).1.1)) (fun _ _ => 1) hF hG
-  have h1 : ∀ z : Fin M → ℝ, (∫ b : R → Fin M → ℝ, (1 : ℝ)
-      ∂(Measure.pi fun _ : R => (Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted
-        fun b : Fin M → ℝ => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j))) = 1 := fun z => by
-    have := hprob z
-    simp
-  simp only [mul_one, h1, integral_const, probReal_univ, one_smul] at hmain
-  refine hmain.trans ?_
-  exact integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin hVm hVb ∅ t q φ _ f
+  simpa only [mul_one, integral_const, probReal_univ, one_smul] using
+    integral_integral_pi_tilted_interp_zero_mulBg (c := c) (ρ := ρ) hum hub hγ (J := J) t q φ
+      (P := P) f (G := fun _ _ => 1) measurable_const fun _ _ _ _ _ _ => rfl
 
 /-- **`ψ(0) = r* · 𝔼ρ⟨f⟩`, (5.73)--(5.74), with background angle and spin law.** For a fixed point
 `γ` of Lemma 5.4.2 at density `α` and `r* = E (E_ξ γ'(θ) e^{γ(θ)} / E_ξ e^{γ(θ)})²` of (5.67), the
 `ν_{t,0}`-average at `ψ = π/2`, `s = 0` of `α² B₀ f` (with `B₀ = w(θ^{r₁}_{k₀}, θ^{r₁}_{k₁})
 w(θ^{r₂}_{k₀}, θ^{r₂}_{k₂})` of (5.36), here `θ = cavityFieldVecBg J t q φ (π/2)` on `J`) is `r*`
 times the smart-path average of `f` for the effective energy of the deleted system at the
-background angle `φ`.  The same proof as `integral_integral_pi_tilted_interp_zero_pairTriple`
-after the gluing of `cavityFieldEnergyBg_interpFieldEnergy_zero_glue`; the `J`-block is the
-two-cavity computation `integral_integral_pi_tilted_pi_two_cavity`, and `α g = γ'` is (5.68). -/
+background angle `φ`.  It is
+`integral_integral_pi_tilted_interp_zero_mulBg` with `G = α² B₀`; the average of `G` is the
+two-cavity computation `integral_integral_pi_tilted_pairTriple_eq`, with `α g = γ'` from (5.68). -/
 theorem integral_integral_pi_tilted_interp_zero_pairTripleBg {R : Type*} [Fintype R]
     {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) {c α : ℝ} {γ : ℝ → ℝ}
     {q : ℝ}
@@ -404,146 +299,56 @@ theorem integral_integral_pi_tilted_interp_zero_pairTripleBg {R : Type*} [Fintyp
         ∂(gaussianReal 0 1)) *
       𝔼ρ⟨f (fun r => (σ r).1)⟩[p, σ; ρ, R, fun z => bgEff[M, VK[c, u, Jᶜ], q, φ, z], t,
         P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
-  have hγm : Measurable γ :=
-    measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγfix
-  have hum : Measurable (uncurry u) := hu.measurable_uncurry
-  have hwm : Measurable (uncurry w) := hu.measurable_partial
-  have hVm : Measurable (VK[c, u, Jᶜ] : (Fin M → ℝ) → ℝ) :=
-    measurable_pairFieldSum hum c Jᶜ measurable_pi_apply
-  have hVb : ∀ S : Fin M → ℝ, VK[c, u, Jᶜ] S ≤ |c| / 2 * (Jᶜ.card : ℝ) ^ 2 * D := fun S =>
-    (le_abs_self _).trans (abs_pairFieldSum_le hu.abs_le Jᶜ S)
-  have hint : Measurable (interpFieldEnergy c u γ J 0) := measurable_interpFieldEnergy hum hγm 0
-  have hE₂m : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
-      ∑ j ∈ J, γ (√q * p.1 j + √(1 - q) * p.2 j) :=
-    Finset.measurable_sum _ fun j _ => hγm.comp (by fun_prop)
-  have hEm := measurable_cavityFieldEnergyBg (N := N) hint J t q φ (Real.pi / 2)
-  have hE₁m : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (SmartPathState N M × (Fin M → ℝ)) =>
-      cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ r.1.1 r.1.2 r.2 :=
-    measurable_cavityFieldEnergyBg (N := N) hVm ∅ t q φ φ
-  -- the weight in terms of the removed fields
-  have hθk : ∀ k ∈ J, ∀ (ω : SmartPathDisorder N M) (z : Fin M → ℝ)
-      (x : SmartPathState N M × (Fin M → ℝ)),
-      cavityFieldVecBg J t q φ (Real.pi / 2) ω z x k = √q * z k + √(1 - q) * x.2 k :=
-    fun k hk ω z x => cavityFieldVecBg_pi_div_two hk t q φ ω z x
-  obtain ⟨G, hG⟩ : ∃ G : (Fin M → ℝ) → (R → Fin M → ℝ) → ℝ, ∀ z b, G z b =
+  have hw {a b : R × Fin M} : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) =>
+      w (√q * p.1 a.2 + √(1 - q) * p.2 a.1 a.2) (√q * p.1 b.2 + √(1 - q) * p.2 b.1 b.2) :=
+    hu.measurable_partial.comp (by fun_prop : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) =>
+      (√q * p.1 a.2 + √(1 - q) * p.2 a.1 a.2, √q * p.1 b.2 + √(1 - q) * p.2 b.1 b.2))
+  have h := integral_integral_pi_tilted_interp_zero_mulBg (c := c) (ρ := ρ) hu.measurable_uncurry
+    hu.abs_le (measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγfix)
+    (J := J) t q φ (P := P) f (G := fun z b =>
       α ^ 2 * (w (√q * z k₀ + √(1 - q) * b r₁ k₀) (√q * z k₁ + √(1 - q) * b r₁ k₁) *
-        w (√q * z k₀ + √(1 - q) * b r₂ k₀) (√q * z k₂ + √(1 - q) * b r₂ k₂)) :=
-    ⟨_, fun _ _ => rfl⟩
-  have hGm : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) => G p.1 p.2 := by
-    simp only [hG]
-    refine Measurable.const_mul (Measurable.mul ?_ ?_) _
-    · exact hwm.comp ((by fun_prop : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) =>
-        √q * p.1 k₀ + √(1 - q) * p.2 r₁ k₀).prodMk
-          (by fun_prop : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) =>
-        √q * p.1 k₁ + √(1 - q) * p.2 r₁ k₁))
-    · exact hwm.comp ((by fun_prop : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) =>
-        √q * p.1 k₀ + √(1 - q) * p.2 r₂ k₀).prodMk
-          (by fun_prop : Measurable fun p : (Fin M → ℝ) × (R → Fin M → ℝ) =>
-        √q * p.1 k₂ + √(1 - q) * p.2 r₂ k₂))
-  have hYm : ∀ r : R, Measurable fun x : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (R → SmartPathState N M × (Fin M → ℝ)) =>
-      cavityFieldVecBg J t q φ (Real.pi / 2) x.1.1 x.1.2 (x.2 r) :=
-    fun r => measurable_cavityFieldVecBg_comp J t q φ (Real.pi / 2)
-      (by fun_prop) (by fun_prop) (by fun_prop)
-  have hH : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
-      (R → SmartPathState N M × (Fin M → ℝ)) =>
-      α ^ 2 * (w (cavityFieldVecBg J t q φ (Real.pi / 2) r.1.1 r.1.2 (r.2 r₁) k₀)
-              (cavityFieldVecBg J t q φ (Real.pi / 2) r.1.1 r.1.2 (r.2 r₁) k₁) *
-            w (cavityFieldVecBg J t q φ (Real.pi / 2) r.1.1 r.1.2 (r.2 r₂) k₀)
-              (cavityFieldVecBg J t q φ (Real.pi / 2) r.1.1 r.1.2 (r.2 r₂) k₂)) *
-          f (fun i => (r.2 i).1.1) := by
-    refine Measurable.mul (Measurable.const_mul (Measurable.mul ?_ ?_) _)
-      ((measurable_of_finite f).comp (by fun_prop))
-    · exact hwm.comp (((measurable_pi_apply k₀).comp (hYm r₁)).prodMk
-        ((measurable_pi_apply k₁).comp (hYm r₁)))
-    · exact hwm.comp (((measurable_pi_apply k₀).comp (hYm r₂)).prodMk
-        ((measurable_pi_apply k₂).comp (hYm r₂)))
-  refine (integral_integral_pi_tilted_comp_glue J (E₁ := fun p x =>
-    cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ p.1 p.2 x)
-    (E₂ := fun z'' ξ'' => ∑ j ∈ J, γ (√q * z'' j + √(1 - q) * ξ'' j))
-    (fun ω z z'' a ξ ξ'' => cavityFieldEnergyBg_interpFieldEnergy_zero_glue t q φ ω z z'' a ξ ξ'')
-    hEm (H := fun p σ => α ^ 2 * (w (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ r₁) k₀)
-              (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ r₁) k₁) *
-            w (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ r₂) k₀)
-              (cavityFieldVecBg J t q φ (Real.pi / 2) p.1 p.2 (σ r₂) k₂)) *
-          f (fun i => (σ i).1.1)) hH).trans ?_
-  have hLHS : ∀ p : (SmartPathDisorder N M × (Fin M → ℝ)) × (Fin M → ℝ),
-      (∫ σ : R → (SmartPathState N M × (Fin M → ℝ)) × (Fin M → ℝ),
-        α ^ 2 * (w (cavityFieldVecBg J t q φ (Real.pi / 2) p.1.1
-              (fun i => if i ∈ J then p.2 i else p.1.2 i)
-              ((σ r₁).1.1, fun i => if i ∈ J then (σ r₁).2 i else (σ r₁).1.2 i) k₀)
-            (cavityFieldVecBg J t q φ (Real.pi / 2) p.1.1
-              (fun i => if i ∈ J then p.2 i else p.1.2 i)
-              ((σ r₁).1.1, fun i => if i ∈ J then (σ r₁).2 i else (σ r₁).1.2 i) k₁) *
-          w (cavityFieldVecBg J t q φ (Real.pi / 2) p.1.1
-              (fun i => if i ∈ J then p.2 i else p.1.2 i)
-              ((σ r₂).1.1, fun i => if i ∈ J then (σ r₂).2 i else (σ r₂).1.2 i) k₀)
-            (cavityFieldVecBg J t q φ (Real.pi / 2) p.1.1
-              (fun i => if i ∈ J then p.2 i else p.1.2 i)
-              ((σ r₂).1.1, fun i => if i ∈ J then (σ r₂).2 i else (σ r₂).1.2 i) k₂)) *
-          f (fun i => (σ i).1.1.1)
-        ∂(Measure.pi fun _ : R => (((smartBase[ρ, M]).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-            fun x => cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ p.1.1 p.1.2 x.1 +
-              ∑ j ∈ J, γ (√q * p.2 j + √(1 - q) * x.2 j))) =
-      ∫ σ : R → (SmartPathState N M × (Fin M → ℝ)) × (Fin M → ℝ),
-        f (fun i => (σ i).1.1.1) * G p.2 (fun r => (σ r).2)
-        ∂(Measure.pi fun _ : R => (((smartBase[ρ, M]).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-            fun x => cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ p.1.1 p.1.2 x.1 +
-              ∑ j ∈ J, γ (√q * p.2 j + √(1 - q) * x.2 j)) := fun p =>
-    integral_congr_ae (ae_of_all _ fun σ => by
-      simp only [hθk k₀ hk₀, hθk k₁ hk₁, hθk k₂ hk₂, hG]
-      simp [hk₀, hk₁, hk₂]
-      ring)
-  have hF : AEStronglyMeasurable (fun z : SmartPathDisorder N M × (Fin M → ℝ) =>
-      ∫ a : R → SmartPathState N M × (Fin M → ℝ), f (fun r => (a r).1.1)
-        ∂(Measure.pi fun _ : R => ((smartBase[ρ, M]).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-            (cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ z.1 z.2)))
-      (P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) :=
-    (measurable_integral_pi_tilted (Ω := SmartPathDisorder N M × (Fin M → ℝ))
-      (α := SmartPathState N M × (Fin M → ℝ)) (ι := R)
-      (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-      (E := fun (z : SmartPathDisorder N M × (Fin M → ℝ))
-          (a : SmartPathState N M × (Fin M → ℝ)) =>
-        cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ z.1 z.2 a) hE₁m
-      (G := fun _ σ => f (fun r => (σ r).1.1))
-      ((measurable_of_finite f).comp (by fun_prop))).stronglyMeasurable.aestronglyMeasurable
-  have hGint : AEStronglyMeasurable (fun z => ∫ b, G z b ∂(Measure.pi fun _ : R =>
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted fun b : Fin M → ℝ =>
-        ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j)))
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1) :=
-    (measurable_integral_pi_tilted (Ω := Fin M → ℝ) (α := Fin M → ℝ)
-      (μ := Measure.pi fun _ : Fin M => gaussianReal 0 1) (ι := R)
-      (E := fun z b => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j)) hE₂m
-      (G := G) hGm).stronglyMeasurable.aestronglyMeasurable
-  have hmain := integral_integral_pi_tilted_prod_add_mul_comp_snd (Φ := id)
-    (P := (P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (η₁ := P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (η₂ := Measure.pi fun _ : Fin M => gaussianReal 0 1)
-    (Z₁ := SmartPathDisorder N M × (Fin M → ℝ)) (Z₂ := Fin M → ℝ) (MeasurePreserving.id _)
-    (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1) (I := R)
-    (fun z a => cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ z.1 z.2 a)
-    (fun z b => ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j))
-    (fun a => f (fun r => (a r).1.1)) G hF hGint
-  have hsecond : (∫ z, ∫ b, G z b ∂(Measure.pi fun _ : R =>
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1).tilted fun b : Fin M → ℝ =>
-        ∑ j ∈ J, γ (√q * z j + √(1 - q) * b j)) ∂(Measure.pi fun _ : Fin M => gaussianReal 0 1)) =
-      ∫ z, (∫ ξ, deriv γ (√q * z + √(1 - q) * ξ)
+        w (√q * z k₀ + √(1 - q) * b r₂ k₀) (√q * z k₂ + √(1 - q) * b r₂ k₂)))
+    (((hw (a := (r₁, k₀)) (b := (r₁, k₁))).mul (hw (a := (r₂, k₀)) (b := (r₂, k₂)))).const_mul _)
+    fun z z' b b' hz hb => by
+      simp only [hz k₀ hk₀, hz k₁ hk₁, hz k₂ hk₂, hb _ k₀ hk₀, hb _ k₁ hk₁, hb _ k₂ hk₂]
+  rw [integral_integral_pi_tilted_pairTriple_eq hu hγfix hk₀ hk₁ hk₂ h01 h02 h12 hr] at h
+  rw [mul_comm, ← h]
+  simp only [cavityFieldVecBg_pi_div_two hk₀, cavityFieldVecBg_pi_div_two hk₁,
+    cavityFieldVecBg_pi_div_two hk₂, mul_comm (f _)]
+
+/-- **`ψ(0) = r* E⟨f⟩_{t,~}`, (5.73)--(5.74).** For a fixed point `γ` of Lemma 5.4.2 at density `α`
+and `r* = E (E_ξ γ'(θ) e^{γ(θ)} / E_ξ e^{γ(θ)})²` of (5.67), the `ν_{t,0}`-average at `s = 0` of
+`α² B₀ f` is `r* E⟨f⟩_{t,~}`, for any finite family `R` of replicas with `r₁ ≠ r₂`.
+This is the case `φ = 0`, `ρ = count` of
+`integral_integral_pi_tilted_interp_zero_pairTripleBg`. -/
+theorem integral_integral_pi_tilted_interp_zero_pairTriple {R : Type*} [Fintype R]
+    {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
+    (hu : PairPotential u w w₁ D) {c α : ℝ} {γ : ℝ → ℝ} {q : ℝ}
+    (hγfix : ∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+      (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y)
+    {J : Finset (Fin M)} {k₀ k₁ k₂ : Fin M} (hk₀ : k₀ ∈ J) (hk₁ : k₁ ∈ J)
+    (hk₂ : k₂ ∈ J) (h01 : k₀ ≠ k₁) (h02 : k₀ ≠ k₂) (h12 : k₁ ≠ k₂) {r₁ r₂ : R} (hr : r₁ ≠ r₂)
+    (t : ℝ) (v : ℝ≥0) {Pold : Measure (Fin M → Fin N → ℝ)} [SFinite Pold]
+    (f : (R → PerceptronSpin N) → ℝ) :
+    𝔼ν⟨α ^ 2 * pairTripleWeight w J t q (Real.pi / 2) k₀ k₁ k₂ r₁ r₂ p σ *
+          f (fun r => (σ r).1.1)⟩[p, σ; R, interpFieldEnergy c u γ J 0, J, t, q, Real.pi / 2,
+        (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] =
+      (∫ z, (∫ ξ, deriv γ (√q * z + √(1 - q) * ξ)
           ∂((gaussianReal 0 1).tilted fun ξ => γ (√q * z + √(1 - q) * ξ))) ^ 2
-        ∂(gaussianReal 0 1) := by
-    simp_rw [hG]
-    exact integral_integral_pi_tilted_pairTriple_eq hu hγfix hk₀ hk₁ hk₂ h01 h02 h12 hr
-  refine (integral_congr_ae (ae_of_all _ hLHS)).trans (hmain.trans ?_)
-  rw [hsecond, mul_comm]
-  congr 1
-  exact integral_integral_pi_tilted_cavityFieldEnergyBg_self_marginal_spin hVm hVb ∅ t q φ _ f
+        ∂(gaussianReal 0 1)) *
+      𝔼ᴿ⟨f (fun r => (σ r).1)⟩[ω, σ; R, VK[c, u, Jᶜ], t, smartPathDisorder Pold v] := by
+  have : SFinite (smartPathDisorder Pold v) := by
+    rw [smartPathDisorder_eq]; infer_instance
+  have h := integral_integral_pi_tilted_interp_zero_pairTripleBg (c := c) (ρ := Measure.count) hu
+    hγfix hk₀ hk₁ hk₂ h01 h02 h12 hr t 0 (P := smartPathDisorder Pold v) f
+  have hE (p : SmartPathDisorder N M × (Fin M → ℝ)) :
+      cavityFieldEnergy (interpFieldEnergy c u γ J 0) J t q (Real.pi / 2) p.1 p.2 =
+        cavityFieldEnergyBg (interpFieldEnergy c u γ J 0) J t q 0 (Real.pi / 2) p.1 p.2 :=
+    funext (cavityFieldEnergy_eq_bg _ J t q _ p.1 p.2)
+  rw [integral_integral_pi_tilted_smartPathFieldEnergy_zero_angle (VK[c, u, Jᶜ]) q t
+    (fun _ σ => f fun r => (σ r).1)] at h
+  simp only [pairTripleWeight, cavityFieldVec_eq_bg, hE]
+  exact h
 
 end Endpoint
 

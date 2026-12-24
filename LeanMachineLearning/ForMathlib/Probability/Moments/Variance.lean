@@ -41,9 +41,8 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
   translation;
 * `ProbabilityTheory.variance_le_integral_sub_const_sq`: the variance is the least mean square
   deviation from a constant;
-* `ProbabilityTheory.variance_le_of_moment_errors`,
-  `ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors`: control of the variance and of
-  the mean square deviation from two moment errors;
+* `ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors`: control of the mean square
+  deviation from two moment errors;
 * `ProbabilityTheory.ae_eq_const_of_integral_sq_eq_sq`: with no moment error the variable is
   almost surely constant;
 * `ProbabilityTheory.integral_prod_inner_sub_mean_pow_le`,
@@ -442,15 +441,6 @@ theorem integral_integral_sub_mean_sq_le_sub_const_sq {Ω α : Type*} [Measurabl
   rw [integral_congr_ae hm, integral_sub h1 (integrable_const c), integral_const, probReal_univ,
     one_smul] at h
   simpa only [Real.norm_eq_abs, sq_abs, sub_sub_sub_cancel_right] using h
-
-/-- The variance bound follows from the stronger mean-square approximation to a constant. -/
-theorem variance_le_of_moment_errors {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ)
-    {G ε₁ ε₂ : ℝ} (h₁ : |(∫ ω, X ω ∂μ) - G| ≤ ε₁)
-    (h₂ : |(∫ ω, X ω ^ 2 ∂μ) - G ^ 2| ≤ ε₂) :
-    variance X μ ≤ ε₂ + 2 * |G| * ε₁ :=
-  (variance_le_integral_sub_const_sq hX.aestronglyMeasurable G).trans
-    (integral_sub_const_sq_le_of_moment_errors hX h₁ h₂)
 
 /-- **A random variable with the moments of a constant is that constant.** If `𝔼B = m` and
 `𝔼B² = m²` for a square integrable `B` on a probability space, then `B = m` almost surely: its

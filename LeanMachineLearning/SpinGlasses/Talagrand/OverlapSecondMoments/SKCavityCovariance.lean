@@ -25,7 +25,11 @@ This module formalizes:
       (n(n+1)/2) b(0) ν₀(f⁻ (R⁻_{n+1, n+2} - q))`
    where `b(c) = β² b_unscaled(c)` with `b_unscaled(2) = 1 - q²`, `b_unscaled(1) = q - q²`,
    and `b_unscaled(0) = q̂ - q²`.
-2. **The AT Matrix (Eq. 1.234) & Universal Eigenvectors (Eqs. 1.235–1.236)**:
+2. **The signed sums of the coefficients `b`** (`sk_cavity_coincidence_sum`): the value of the
+   right-hand side of Eq. (1.230) for an arbitrary symmetric kernel in place of
+   `ν₀(f⁻ (R⁻_{ℓ, ℓ'} - q))`. The rows of the matrix (1.234), Lemmas 1.8.4 and 1.8.9 and the
+   coefficients of Eq. (1.328) are special cases.
+3. **The AT Matrix (Eq. 1.234) & Universal Eigenvectors (Eqs. 1.235–1.236)**:
    The `3 × 3` matrix has eigenvectors `(1, -2, 1)` and `(1, -4, 3)` with eigenvalues
    `λ₁ = β² (1 - 2q + q̂)` and `λ₂ = β² (1 - 4q + 3q̂)`.
 
@@ -54,6 +58,76 @@ theorem skCavityReplicaPairCoincidences_def {n : ℕ} (x y : Fin n) (j : SKCavit
     skCavityReplicaPairCoincidences x y j =
       skCavityCoincidences (some (some x)) (some (some y))
       (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 := rfl
+
+/-- **The signed three-family sum of Eq. (1.152) as a full double sum.** If the kernel `G` is
+symmetric on the old replicas, the sum over the pairs `r < s` is half the double sum without its
+diagonal. -/
+theorem sk_cavity_replica_pair_sum_eq {n : ℕ} (G : Option (Option (Fin n)) →
+      Option (Option (Fin n)) → ℝ)
+    (hG : ∀ r s : Fin n, G (some (some r)) (some (some s)) = G (some (some s)) (some (some r))) :
+    ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
+        G (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 =
+      (∑ r, ∑ s, G (some (some r)) (some (some s)) - ∑ r, G (some (some r)) (some (some r))) / 2 -
+        n * ∑ r, G (some (some r)) (some none) + n * (n + 1) / 2 * G (some none) none := by
+  have h := sk_cavity_signed_pair_sum G (id : Option (Option (Fin n)) → _)
+  rw [MeasureTheory.replicaPairCombination_fin] at h
+  have h2 := sum_filter_lt_add_swap fun r s : Fin n => G (some (some r)) (some (some s))
+  simp only [← hG, ← two_mul, ← Finset.mul_sum] at h2
+  simp only [id] at h
+  rw [← h]
+  linear_combination h2 / 2
+
+/-- **The signed sum of the coincidence coefficients against a symmetric kernel.** For replicas
+`x ≠ y` among `n` and coefficients `b(c)`, where `c` is the number of coincidences with `{x, y}`,
+the signed sum of `b(c) G` over the three families of Eq. (1.152) is
+`(b(2) - 2 b(1) + b(0)) G(x, y) + (b(1) - b(0)) (R_x + R_y) + b(0) S`, where
+`R_i = ∑_{l ≠ i} G(i, l) - n G(i, n+1)` and `S` is the signed sum of `G` alone: for a pair of
+distinct replicas `b(c)` is a polynomial of degree two in the indicators of `x` and `y`. -/
+theorem sk_cavity_coincidence_sum {n : ℕ} (b : ℕ → ℝ) {x y : Fin n} (hxy : x ≠ y)
+    (G : Option (Option (Fin n)) → Option (Option (Fin n)) → ℝ)
+    (hG : ∀ r s : Fin n, G (some (some r)) (some (some s)) = G (some (some s)) (some (some r))) :
+    ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
+        (b (skCavityReplicaPairCoincidences x y j) *
+          G (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2) =
+      (b 2 - 2 * b 1 + b 0) * G (some (some x)) (some (some y)) + (b 1 - b 0) *
+        ((∑ l, G (some (some x)) (some (some l)) - G (some (some x)) (some (some x)) -
+            n * G (some (some x)) (some none)) +
+          (∑ l, G (some (some y)) (some (some l)) - G (some (some y)) (some (some y)) -
+            n * G (some (some y)) (some none))) +
+        b 0 * ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
+          G (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 := by
+  let u (i : Fin n) (a c : Option (Option (Fin n))) : ℝ :=
+    (if some (some i) = a then 1 else 0) + if some (some i) = c then 1 else 0
+  let v (a c : Option (Option (Fin n))) : ℝ :=
+    (if some (some x) = a then 1 else 0) * (if some (some y) = c then 1 else 0) +
+      (if some (some x) = c then 1 else 0) * if some (some y) = a then 1 else 0
+  have hb (j : SKCavityReplicaPair n) : b (skCavityReplicaPairCoincidences x y j) =
+      (b 2 - 2 * b 1 + b 0) * v (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 +
+        (b 1 - b 0) * u x (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 +
+        (b 1 - b 0) * u y (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 + b 0 := by
+    have hj := skCavityReplicaPair_ne j
+    have hxy' : some (some x) ≠ some (some y) := by simpa using hxy
+    simp only [skCavityReplicaPairCoincidences_def, skCavityCoincidences_def, u, v]
+    generalize (skCavityReplicaPairMap j).1 = a, (skCavityReplicaPairMap j).2 = c at hj ⊢
+    generalize some (some x) = x', some (some y) = y' at hxy' ⊢
+    by_cases h1 : x' = a <;> by_cases h2 : x' = c <;> by_cases h3 : y' = a <;>
+      by_cases h4 : y' = c <;> simp_all <;> ring
+  have hs (i : Fin n) : ∑ r, G (some (some r)) (some (some i)) =
+      ∑ r, G (some (some i)) (some (some r)) := Finset.sum_congr rfl fun r _ => hG r i
+  have hz (r : Fin n) : (if y = r then if x = r then G (some (some r)) (some (some r)) else 0
+      else 0) = 0 := by
+    split_ifs with h1 h2 <;> simp_all
+  have hu (i : Fin n) := (sk_cavity_replica_pair_sum_eq (fun a c => u i a c * G a c)
+    fun r s => by simp only [u, hG r s, add_comm]).trans (b := _)
+    (c := ∑ l, G (some (some i)) (some (some l)) - G (some (some i)) (some (some i)) -
+      n * G (some (some i)) (some none)) (by simp [u, add_mul, Finset.sum_add_distrib, hs]; ring)
+  have hv := (sk_cavity_replica_pair_sum_eq (fun a c => v a c * G a c)
+    fun r s => by simp only [v, hG r s, add_comm]).trans (b := _)
+    (c := G (some (some x)) (some (some y)))
+    (by simp [v, add_mul, Finset.sum_add_distrib, hG y x, hz])
+  rw [← hu, ← hu, ← hv]
+  simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun j _ => by rw [hb]; ring
 
 /-- **Decoupled average of a combination of pair covariance monomials.**  The linear combination
 `∑_m c_m (ε_{x m} ε_{y m} - q)` of pair covariances against `ε_a ε_b` and a function `F` of the
@@ -165,110 +239,33 @@ theorem sk_cavity_deriv_zero_pair_combo (N n : ℕ) (β q h : ℝ)
       Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E (π / 2) x.1 x.2 a) := by
     dsimp [E, B]
     fun_prop
-  let Gab : Option (Option (Fin n)) → Option (Option (Fin n)) →
-      (Option (Option (Fin n)) → Fin N → ℤˣ) → ℝ := fun a b ρ =>
-    F (fun r => ρ (so r)) * (β ^ 2 * ((N + 1 : ℝ)⁻¹ *
-      ((fun i : Fin N => (ρ a i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ b i : ℝ)) - q))
-  have hT : ∀ a b : Option (Option (Fin n)), a ≠ b →
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f τ * K (τ a) (τ b)
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
-      (∑ m, c m * skCavityBUnscaled q qhat
-          (skCavityCoincidences (so (x m)) (so (y m)) a b)) *
-        ∫ g', ∫ ρ : Option (Option (Fin n)) → Fin N → ℤˣ, Gab a b ρ
-          ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-            (fun r : Fin N → ℤˣ =>
-              (Real.sqrt (N + 1))⁻¹ * β *
-                (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-              h * ∑ i : Fin N, (r i : ℝ)))
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := fun a b hab => by
-    have hpt : ∀ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-        f τ * K (τ a) (τ b) =
-          Gab a b (fun r i => τ r i.castSucc) *
-            ((∑ m, c m * (((τ (so (x m)) (Fin.last N) : ℤˣ) : ℝ) *
-                ((τ (so (y m)) (Fin.last N) : ℤˣ) : ℝ) - q)) *
-              (((τ a (Fin.last N) : ℤˣ) : ℝ) * ((τ b (Fin.last N) : ℤˣ) : ℝ))) := fun τ => by
-      simp only [f, K, Gab]
-      ring
-    simp_rw [hpt]
-    have hso : ∀ m, so (x m) ≠ so (y m) := fun m h =>
-      hxy m (Option.some.inj (Option.some.inj h))
-    exact sk_cavity_decoupled_endpoint_pair_cov_combo N β q h hfix qhat hqhat c
-      (x := fun m => so (x m)) (y := fun m => so (y m)) hso hab (Gab a b)
-  let Gj : SKCavityReplicaPair n → (Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) → ℝ := fun j τ =>
-    f τ * K (τ (skCavityReplicaPairMap j).1) (τ (skCavityReplicaPairMap j).2)
-  have hS : ∀ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-      f τ *
-          ((∑ p : Fin n × Fin n with p.1 < p.2,
-              K (τ (so p.1)) (τ (so p.2))) -
-            (n : ℝ) * ∑ r : Fin n, K (τ (so r)) (τ (some none)) +
-            (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none)) =
-        ∑ j, skCavityReplicaPairWeight n j * Gj j τ := fun τ => by
-    rw [← MeasureTheory.replicaPairCombination_fin n K τ]
-    exact sk_cavity_signed_pair_mul_sum K τ (f τ)
-  simp_rw [hS]
-  rw [integral_nested_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-    ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) (E (π / 2)) hEm
-    Finset.univ (skCavityReplicaPairWeight n) Gj]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  have hne := skCavityReplicaPair_ne j
-  have hj := hT (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2 hne
-  dsimp [Gj]
-  rw [hj]
-  have hsum : (∑ m, c m * skCavityBCoef β q qhat
-      (skCavityReplicaPairCoincidences (x m) (y m) j)) =
-      β ^ 2 * ∑ m, c m * skCavityBUnscaled q qhat
-        (skCavityCoincidences (so (x m)) (so (y m))
-          (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    simp only [skCavityBCoef, skCavityReplicaPairCoincidences, so]
+  -- the kernel `K(a, b)` is `β² ε_a ε_b` times the centred overlap of the old coordinates
+  let G : SKCavityReplicaPair n → (Option (Option (Fin n)) → Fin N → ℤˣ) → ℝ := fun j ρ =>
+    F (fun r => ρ (so r)) * ((N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
+        fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q)
+  have hpt (τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ) :
+      f τ * ((∑ p : Fin n × Fin n with p.1 < p.2, K (τ (so p.1)) (τ (so p.2))) -
+          (n : ℝ) * ∑ r : Fin n, K (τ (so r)) (τ (some none)) +
+          (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none)) =
+        ∑ j, skCavityReplicaPairWeight n j * β ^ 2 * (G j (fun r i => τ r i.castSucc) *
+          ((∑ m, c m * (((τ (so (x m)) (Fin.last N) : ℤˣ) : ℝ) *
+              ((τ (so (y m)) (Fin.last N) : ℤˣ) : ℝ) - q)) *
+            (((τ (skCavityReplicaPairMap j).1 (Fin.last N) : ℤˣ) : ℝ) *
+              ((τ (skCavityReplicaPairMap j).2 (Fin.last N) : ℤˣ) : ℝ)))) := by
+    rw [← MeasureTheory.replicaPairCombination_fin n K τ, sk_cavity_signed_pair_mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [f, K, G]
     ring
-  rw [hsum]
-  simp only [Gab]
-  have hint : (∫ g', ∫ ρ : Option (Option (Fin n)) → Fin N → ℤˣ,
-        F (fun r => ρ (so r)) *
-          (β ^ 2 *
-            (((N + 1 : ℝ)⁻¹ *
-                ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
-                  fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q)))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (fun r : Fin N → ℤˣ =>
-            (Real.sqrt (N + 1))⁻¹ * β *
-              (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-            h * ∑ i : Fin N, (r i : ℝ)))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
-      β ^ 2 *
-        ∫ g', ∫ ρ : Option (Option (Fin n)) → Fin N → ℤˣ,
-          F (fun r => ρ (so r)) *
-            (((N + 1 : ℝ)⁻¹ *
-                ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
-                  fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q))
-          ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-            (fun r : Fin N → ℤˣ =>
-              (Real.sqrt (N + 1))⁻¹ * β *
-                (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-              h * ∑ i : Fin N, (r i : ℝ)))
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
-    have hpt : ∀ ρ : Option (Option (Fin n)) → Fin N → ℤˣ,
-        F (fun r => ρ (so r)) *
-          (β ^ 2 *
-            (((N + 1 : ℝ)⁻¹ *
-                ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
-                  fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q))) =
-        β ^ 2 *
-          (F (fun r => ρ (so r)) *
-            (((N + 1 : ℝ)⁻¹ *
-                ((fun i : Fin N => (ρ (skCavityReplicaPairMap j).1 i : ℝ)) ⬝ᵥ
-                  fun i : Fin N => (ρ (skCavityReplicaPairMap j).2 i : ℝ)) - q))) :=
-          fun ρ => by ring
-    simp_rw [hpt]
-    simp_rw [integral_const_mul]
-  rw [hint]
+  simp only [hpt]
+  rw [integral_nested_gibbs_finset_sum (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
+    ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) (E (π / 2)) hEm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [sk_cavity_decoupled_endpoint_pair_cov_combo N β q h hfix qhat hqhat c
+    (x := fun m => so (x m)) (y := fun m => so (y m)) (fun m => by simpa [so] using hxy m)
+    (skCavityReplicaPair_ne j) (G j)]
+  simp only [skCavityBCoef_def, mul_left_comm (c _), ← Finset.mul_sum,
+    skCavityReplicaPairCoincidences_def]
   ring
 
 /-- **Talagrand, Lemma 1.8.2, Eq. (1.230): cavity derivative of a pair covariance.**

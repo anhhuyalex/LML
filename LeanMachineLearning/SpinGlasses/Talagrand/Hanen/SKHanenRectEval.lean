@@ -214,7 +214,6 @@ theorem sk_hanen_full_pairings_gaussian {Θ : Set (ℝ × ℝ × ℝ)}
                     (if e.2 then (pairMap b).2 else (pairMap b).1)))))
             ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1)| ≤
         K / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
-  classical
   let Q : Finpartition.Pairing (univ : Finset (Fin (2 * m))) ×
       Finpartition.Pairing (univ : Finset (Fin (2 * m))) × (Fin (2 * m) → Fin n × Fin n) →
       ℝ → Prop := fun x C =>

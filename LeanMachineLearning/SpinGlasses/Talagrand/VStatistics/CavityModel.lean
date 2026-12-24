@@ -34,7 +34,7 @@ machinery (`SmartPathDerivative`, `CavityPath`, `CavityDerivativeBound`) and the
   `K = univ \ J` system with `ν_t`, and
   `integral_integral_pi_tilted_pairFieldEnergy_le_exp_mul_deleted` gives the reverse bound.
 * **Specialization of `(5.37)` to `B_v f` from `(5.36)`:** via `ReplicaFieldObservable` combinators
-  (`ReplicaFieldObservable.of_twoCoords`, `ReplicaFieldObservable.mul`,
+  (`replicaFieldObservable_of_coords`, `ReplicaFieldObservable.mul`,
   `ReplicaFieldObservable.mul_spin`) and `PairPotentialTwo`, giving
   `exists_replicaFieldObservable_pairTriple` (the observable `B_v f` with its dominations).
 -/
@@ -593,187 +593,82 @@ theorem ReplicaFieldObservable.mul_spin {X R ι : Type*} [MeasurableSpace X] [Fi
     rw [Finset.sum_mul]
     exact Finset.sum_congr rfl fun r _ => by ring
 
-/-- Two-coordinate smooth observable `Y ↦ g (Y r₀ a) (Y r₀ b)` on replica `r₀` and field
-coordinates `a, b`, for any `C²`-bounded `g : ℝ → ℝ → ℝ`. -/
-theorem replicaFieldObservable_of_twoCoords {X R ι : Type*} [MeasurableSpace X] [Fintype R]
-    [Fintype ι] [DecidableEq ι] [DecidableEq R] (r₀ : R) (a b : ι)
-    {g g₁ g₂ g₁₁ g₁₂ g₂₂ : ℝ → ℝ → ℝ} {D : ℝ} (hD : 0 ≤ D)
-    (hg : ∀ x y, HasFDerivAt (uncurry g)
-      (g₁ x y • ContinuousLinearMap.fst ℝ ℝ ℝ + g₂ x y • ContinuousLinearMap.snd ℝ ℝ ℝ) (x, y))
-    (hg₁ : ∀ x y, HasFDerivAt (uncurry g₁)
-      (g₁₁ x y • ContinuousLinearMap.fst ℝ ℝ ℝ + g₁₂ x y • ContinuousLinearMap.snd ℝ ℝ ℝ) (x, y))
-    (hg₂ : ∀ x y, HasFDerivAt (uncurry g₂)
-      (g₁₂ x y • ContinuousLinearMap.fst ℝ ℝ ℝ + g₂₂ x y • ContinuousLinearMap.snd ℝ ℝ ℝ) (x, y))
-    (hgb : ∀ x y, |g x y| ≤ D) (hg₁b : ∀ x y, |g₁ x y| ≤ D) (hg₂b : ∀ x y, |g₂ x y| ≤ D)
-    (hg₁₁b : ∀ x y, |g₁₁ x y| ≤ D) (hg₁₂b : ∀ x y, |g₁₂ x y| ≤ D)
-    (hg₂₂b : ∀ x y, |g₂₂ x y| ≤ D) :
-    let Φ : X → (R → ι → ℝ) → ℝ := fun _ Y => g (Y r₀ a) (Y r₀ b)
-    let Φ' : ι → R → X → (R → ι → ℝ) → ℝ := fun k r _ Y =>
-      if r = r₀ then (if k = a then g₁ (Y r₀ a) (Y r₀ b) else 0) +
-        (if k = b then g₂ (Y r₀ a) (Y r₀ b) else 0) else 0
-    let Φ'' : ι → R → R → X → (R → ι → ℝ) → ℝ := fun k s₁ s₂ _ Y =>
-      if s₁ = r₀ ∧ s₂ = r₀ then
-        (if k = a then (if k = a then g₁₁ (Y r₀ a) (Y r₀ b) else 0) +
-          (if k = b then g₁₂ (Y r₀ a) (Y r₀ b) else 0) else 0) +
-        (if k = b then (if k = a then g₁₂ (Y r₀ a) (Y r₀ b) else 0) +
-          (if k = b then g₂₂ (Y r₀ a) (Y r₀ b) else 0) else 0)
-      else 0
-    ReplicaFieldObservable Φ Φ' Φ'' D (2 * D) (4 * D) := by
-  intro Φ Φ' Φ''
-  have hgm : Measurable (uncurry g) :=
-    (continuous_iff_continuousAt.2 fun p => (hg p.1 p.2).continuousAt).measurable
-  obtain ⟨hg₁m, hg₂m⟩ := measurable_of_hasFDerivAt_fst_snd hg
-  obtain ⟨hg₁₁m, hg₁₂m⟩ := measurable_of_hasFDerivAt_fst_snd hg₁
-  obtain ⟨-, hg₂₂m⟩ := measurable_of_hasFDerivAt_fst_snd hg₂
-  have hcomp_meas (h : ℝ → ℝ → ℝ) (hm : Measurable (uncurry h)) :
-      Measurable fun p : X × (R → ι → ℝ) => h (p.2 r₀ a) (p.2 r₀ b) := by
-    have hcoord (j : ι) : Measurable fun p : X × (R → ι → ℝ) => p.2 r₀ j :=
-      (measurable_pi_apply j).comp ((measurable_pi_apply r₀).comp measurable_snd)
-    exact hm.comp ((hcoord a).prodMk (hcoord b))
-  refine
-    { measurable := hcomp_meas g hgm
-      measurable_partial := fun k r => by
-        dsimp only [Φ', uncurry]
-        split_ifs <;> try simp only [add_zero, zero_add]
-        all_goals first
-          | exact (hcomp_meas g₁ hg₁m).add (hcomp_meas g₂ hg₂m)
-          | exact hcomp_meas g₁ hg₁m
-          | exact hcomp_meas g₂ hg₂m
-          | exact measurable_const
-      measurable_partial₂ := fun k s₁ s₂ => by
-        dsimp only [Φ'', uncurry]
-        split_ifs <;> try simp only [add_zero, zero_add]
-        all_goals first
-          | exact ((hcomp_meas g₁₁ hg₁₁m).add (hcomp_meas g₁₂ hg₁₂m)).add
-              ((hcomp_meas g₁₂ hg₁₂m).add (hcomp_meas g₂₂ hg₂₂m))
-          | exact hcomp_meas g₁₁ hg₁₁m
-          | exact hcomp_meas g₂₂ hg₂₂m
-          | exact measurable_const
-      abs_le := fun _ Y => hgb _ _
-      abs_partial_le := fun k r _ Y => by
-        dsimp only [Φ']
-        split_ifs <;> try simp only [add_zero, zero_add, abs_zero]
-        · exact (abs_add_le _ _).trans ((add_le_add (hg₁b _ _) (hg₂b _ _)).trans_eq (by ring))
-        · exact (hg₁b _ _).trans (by linarith)
-        · exact (hg₂b _ _).trans (by linarith)
-        all_goals linarith
-      abs_partial₂_le := fun k s₁ s₂ _ Y => by
-        dsimp only [Φ'']
-        split_ifs <;> try simp only [add_zero, zero_add, abs_zero]
-        · exact (abs_add_le _ _).trans ((add_le_add
-            ((abs_add_le _ _).trans (add_le_add (hg₁₁b _ _) (hg₁₂b _ _)))
-            ((abs_add_le _ _).trans (add_le_add (hg₁₂b _ _) (hg₂₂b _ _)))).trans_eq (by ring))
-        all_goals first
-          | exact (hg₁₁b _ _).trans (by linarith)
-          | exact (hg₂₂b _ _).trans (by linarith)
-          | linarith
-      hasFDerivAt := fun x Y => by
-        let La : (R → ι → ℝ) →L[ℝ] ℝ :=
-          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) a).comp
-            (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : R => ι → ℝ) r₀)
-        let Lb : (R → ι → ℝ) →L[ℝ] ℝ :=
-          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) b).comp
-            (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : R => ι → ℝ) r₀)
-        have hcomp := (hg (Y r₀ a) (Y r₀ b)).comp Y (La.prod Lb).hasFDerivAt
-        refine hcomp.congr_fderiv ?_
-        ext v
-        have hL : ((g₁ (Y r₀ a) (Y r₀ b) • ContinuousLinearMap.fst ℝ ℝ ℝ +
-            g₂ (Y r₀ a) (Y r₀ b) • ContinuousLinearMap.snd ℝ ℝ ℝ).comp (La.prod Lb)) v =
-            g₁ (Y r₀ a) (Y r₀ b) * v r₀ a + g₂ (Y r₀ a) (Y r₀ b) * v r₀ b := rfl
-        have hR : (∑ r : R, ∑ k : ι, Φ' k r x Y •
-            (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) k).comp
-              (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : R => ι → ℝ) r)) v =
-            g₁ (Y r₀ a) (Y r₀ b) * v r₀ a + g₂ (Y r₀ a) (Y r₀ b) * v r₀ b := by
-          simp only [FunLike.coe_sum, Finset.sum_apply, ContinuousLinearMap.coe_comp, comp_apply,
-            FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, Φ',
-            ite_mul, zero_mul, add_mul]
-          rw [Finset.sum_eq_single r₀ (fun r _ hr => by simp [hr])
-            (fun h => absurd (Finset.mem_univ r₀) h)]
-          simp only [↓reduceIte]
-          rw [Finset.sum_add_distrib,
-            Finset.sum_eq_single a (fun k _ hk => by simp [hk])
-              (fun h => absurd (Finset.mem_univ a) h),
-            Finset.sum_eq_single b (fun k _ hk => by simp [hk])
-              (fun h => absurd (Finset.mem_univ b) h)]
-          simp only [↓reduceIte]
-        exact hL.trans hR.symm
-      hasDerivAt_partial := fun k s₁ _ Y c => by
-        dsimp only [Φ', Φ'']
-        by_cases hs : s₁ = r₀
-        · simp only [hs, ↓reduceIte, true_and]
-          have hp (hfn : ℝ × ℝ → ℝ) (hf1 hf2 : ℝ → ℝ → ℝ)
-              (hf : ∀ x y, HasFDerivAt hfn
-                (hf1 x y • ContinuousLinearMap.fst ℝ ℝ ℝ +
-                  hf2 x y • ContinuousLinearMap.snd ℝ ℝ ℝ) (x, y)) :
-              HasDerivAt (fun τ => hfn (if k = a then Y r₀ a + c r₀ * τ else Y r₀ a,
-                  if k = b then Y r₀ b + c r₀ * τ else Y r₀ b))
-                (c r₀ * ((if k = a then hf1 (Y r₀ a) (Y r₀ b) else 0) +
-                  (if k = b then hf2 (Y r₀ a) (Y r₀ b) else 0))) 0 := by
-            have h1 : HasDerivAt (fun τ : ℝ => if k = a then Y r₀ a + c r₀ * τ else Y r₀ a)
-                (if k = a then c r₀ else 0) 0 := by
-              split_ifs
-              · simpa using ((hasDerivAt_id (0 : ℝ)).const_mul (c r₀)).const_add (Y r₀ a)
-              · exact hasDerivAt_const 0 (Y r₀ a)
-            have h2 : HasDerivAt (fun τ : ℝ => if k = b then Y r₀ b + c r₀ * τ else Y r₀ b)
-                (if k = b then c r₀ else 0) 0 := by
-              split_ifs
-              · simpa using ((hasDerivAt_id (0 : ℝ)).const_mul (c r₀)).const_add (Y r₀ b)
-              · exact hasDerivAt_const 0 (Y r₀ b)
-            have hpair := h1.prodMk h2
-            have heval0 : ((if k = a then Y r₀ a + c r₀ * 0 else Y r₀ a),
-                (if k = b then Y r₀ b + c r₀ * 0 else Y r₀ b)) = (Y r₀ a, Y r₀ b) := by
-              simp
-            refine ((hf (Y r₀ a) (Y r₀ b)).comp_hasDerivAt_of_eq 0 hpair heval0.symm).congr_deriv ?_
-            have hval :
-                (hf1 (Y r₀ a) (Y r₀ b) • ContinuousLinearMap.fst ℝ ℝ ℝ +
-                  hf2 (Y r₀ a) (Y r₀ b) • ContinuousLinearMap.snd ℝ ℝ ℝ)
-                  ((if k = a then c r₀ else 0), (if k = b then c r₀ else 0)) =
-                hf1 (Y r₀ a) (Y r₀ b) * (if k = a then c r₀ else 0) +
-                  hf2 (Y r₀ a) (Y r₀ b) * (if k = b then c r₀ else 0) := rfl
-            rw [hval]
-            split_ifs <;> ring
-          have hd1 := hp (uncurry g₁) g₁₁ g₁₂ hg₁
-          have hd2 := hp (uncurry g₂) g₁₂ g₂₂ hg₂
-          have hup (τ : ℝ) (j : ι) : update (Y r₀) k (Y r₀ k + c r₀ * τ) j =
-              if k = j then Y r₀ j + c r₀ * τ else Y r₀ j := by
-            by_cases hkj : k = j
-            · subst hkj; simp
-            · simp [Function.update_of_ne (Ne.symm hkj), hkj]
-          have hgoal : (fun τ =>
-              (if k = a then g₁ (update (Y r₀) k (Y r₀ k + c r₀ * τ) a)
-                  (update (Y r₀) k (Y r₀ k + c r₀ * τ) b) else 0) +
-                (if k = b then g₂ (update (Y r₀) k (Y r₀ k + c r₀ * τ) a)
-                  (update (Y r₀) k (Y r₀ k + c r₀ * τ) b) else 0)) =
-              fun τ =>
-                (if k = a then uncurry g₁ (if k = a then Y r₀ a + c r₀ * τ else Y r₀ a,
-                  if k = b then Y r₀ b + c r₀ * τ else Y r₀ b) else 0) +
-                (if k = b then uncurry g₂ (if k = a then Y r₀ a + c r₀ * τ else Y r₀ a,
-                  if k = b then Y r₀ b + c r₀ * τ else Y r₀ b) else 0) := by
-            funext τ; simp only [hup, uncurry]
-          rw [hgoal]
-          have ht1 : HasDerivAt (fun τ =>
-              if k = a then uncurry g₁ (if k = a then Y r₀ a + c r₀ * τ else Y r₀ a,
-                if k = b then Y r₀ b + c r₀ * τ else Y r₀ b) else 0)
-              (if k = a then c r₀ * ((if k = a then g₁₁ (Y r₀ a) (Y r₀ b) else 0) +
-                (if k = b then g₁₂ (Y r₀ a) (Y r₀ b) else 0)) else 0) 0 := by
-            by_cases hka : k = a
-            · simpa only [hka, ↓reduceIte] using hd1
-            · simpa only [hka, ↓reduceIte] using hasDerivAt_const (0 : ℝ) (0 : ℝ)
-          have ht2 : HasDerivAt (fun τ =>
-              if k = b then uncurry g₂ (if k = a then Y r₀ a + c r₀ * τ else Y r₀ a,
-                if k = b then Y r₀ b + c r₀ * τ else Y r₀ b) else 0)
-              (if k = b then c r₀ * ((if k = a then g₁₂ (Y r₀ a) (Y r₀ b) else 0) +
-                (if k = b then g₂₂ (Y r₀ a) (Y r₀ b) else 0)) else 0) 0 := by
-            by_cases hkb : k = b
-            · simpa only [hkb, ↓reduceIte] using hd2
-            · simpa only [hkb, ↓reduceIte] using hasDerivAt_const (0 : ℝ) (0 : ℝ)
-          refine (ht1.fun_add ht2).congr_deriv ?_
-          rw [Finset.sum_eq_single r₀ (fun r _ hr => by simp [hr])
-            (fun h => absurd (Finset.mem_univ r₀) h)]
-          simp only [↓reduceIte]
-          split_ifs <;> ring
-        · simp only [hs, ↓reduceIte, false_and, mul_zero, Finset.sum_const_zero]
-          exact hasDerivAt_const 0 (0 : ℝ) }
+/-- **The chain rule along a line that moves one field coordinate of all replicas.** If `g` is a
+function of the field coordinates `e i = (r, k')`, `i ∈ κ`, and every field `Y r` moves in the
+coordinate `k` with speed `c r`, only the indices `i` with `(e i).2 = k` contribute. -/
+theorem hasDerivAt_comp_coords_update {R ι κ : Type*} [Fintype R] [Fintype ι] [DecidableEq ι]
+    [DecidableEq R] [Fintype κ] (e : κ → R × ι) {g : (κ → ℝ) → ℝ} {g' : κ → ℝ} (Y : R → ι → ℝ)
+    (hg : HasFDerivAt g (∑ i, g' i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) i)
+      fun i => Y (e i).1 (e i).2) (k : ι) (c : R → ℝ) :
+    HasDerivAt (fun τ => g fun i => update (Y (e i).1) k (Y (e i).1 k + c (e i).1 * τ) (e i).2)
+      (∑ r, c r * ∑ i, if (r, k) = e i then g' i else 0) 0 := by
+  have hline (i : κ) := hasDerivAt_pi.1 (hasDerivAt_pi.1 (hasDerivAt_update_add_mul Y k c)
+    (e i).1) (e i).2
+  refine (hg.comp_hasDerivAt_of_eq 0 (hasDerivAt_pi.2 hline) (by simp)).congr_deriv ?_
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.proj_apply, smul_eq_mul, Finset.mul_sum, Pi.single_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  by_cases hj : k = (e j).2 <;> simp [Prod.ext_iff, hj, Ne.symm, eq_comm, mul_comm]
+
+/-- **A smooth function of finitely many field coordinates of the replicas.** For a family of
+coordinates `(e i).2` of the replicas `(e i).1`, `i ∈ κ`, and a function `g` of `κ` variables with
+bounded partial derivatives of first and second order, `Y ↦ g (i ↦ Y (e i).1 (e i).2)` is a
+`ReplicaFieldObservable`. The partial in the coordinate `k` of the replica `r` collects the indices
+`i` with `e i = (r, k)`. -/
+theorem replicaFieldObservable_of_coords {X R ι κ : Type*} [MeasurableSpace X] [Fintype R]
+    [Fintype ι] [DecidableEq ι] [DecidableEq R] [Fintype κ] (e : κ → R × ι) {g : (κ → ℝ) → ℝ}
+    {g' : κ → (κ → ℝ) → ℝ} {g'' : κ → κ → (κ → ℝ) → ℝ} {D : ℝ}
+    (hg : ∀ x, HasFDerivAt g
+      (∑ i, g' i x • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) i) x)
+    (hg' : ∀ i x, HasFDerivAt (g' i)
+      (∑ j, g'' i j x • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) j) x)
+    (hg''m : ∀ i j, Measurable (g'' i j)) (hgb : ∀ x, |g x| ≤ D) (hg'b : ∀ i x, |g' i x| ≤ D)
+    (hg''b : ∀ i j x, |g'' i j x| ≤ D) :
+    ReplicaFieldObservable (fun (_ : X) Y => g fun i => Y (e i).1 (e i).2)
+      (fun k r _ Y => ∑ i, if (r, k) = e i then g' i fun i => Y (e i).1 (e i).2 else 0)
+      (fun k r r' _ Y => ∑ i, if (r, k) = e i then
+        ∑ j, if (r', k) = e j then g'' i j fun i => Y (e i).1 (e i).2 else 0 else 0)
+      D (Fintype.card κ * D) (Fintype.card κ * (Fintype.card κ * D)) := by
+  have hD : 0 ≤ D := (abs_nonneg _).trans (hgb 0)
+  have hsum {f : κ → ℝ} {p : κ → Prop} [DecidablePred p] {K : ℝ} (hK : 0 ≤ K)
+      (hf : ∀ i, |f i| ≤ K) : |∑ i, if p i then f i else 0| ≤ Fintype.card κ * K :=
+    abs_sum_le_card_mul_of_abs_le _ fun i => by split_ifs; exacts [hf i, by rwa [abs_zero]]
+  have hm {h : (κ → ℝ) → ℝ} (hh : Measurable h) :
+      Measurable fun p : X × (R → ι → ℝ) => h fun i => p.2 (e i).1 (e i).2 :=
+    hh.comp (by fun_prop)
+  have hgm : Measurable g :=
+    (continuous_iff_continuousAt.2 fun x => (hg x).continuousAt).measurable
+  have hg'm (i : κ) : Measurable (g' i) :=
+    (continuous_iff_continuousAt.2 fun x => (hg' i x).continuousAt).measurable
+  have hite {p : Prop} [Decidable p] {h : X × (R → ι → ℝ) → ℝ} (hh : Measurable h) :
+      Measurable fun x => if p then h x else 0 := by
+    split_ifs; exacts [hh, measurable_const]
+  refine ⟨hm hgm, fun k r => Finset.measurable_sum _ fun i _ => hite (hm (hg'm i)),
+    fun k r r' => Finset.measurable_sum _ fun i _ => hite (Finset.measurable_sum _ fun j _ =>
+      hite (hm (hg''m i j))), fun _ _ => hgb _, fun k r _ _ => hsum hD fun i => hg'b i _,
+    fun k r r' _ _ => hsum (by positivity) fun i => hsum hD fun j => hg''b i j _,
+    fun x Y => ?_, fun k r₀ x Y c => ?_⟩
+  · refine ((hg _).comp Y (hasFDerivAt_pi.2 fun i => (((ContinuousLinearMap.proj (R := ℝ)
+      (φ := fun _ : ι => ℝ) (e i).2).comp (ContinuousLinearMap.proj (R := ℝ)
+        (φ := fun _ : R => ι → ℝ) (e i).1)).hasFDerivAt))).congr_fderiv ?_
+    ext v
+    simp only [FunLike.coe_sum, Finset.sum_apply, ContinuousLinearMap.coe_comp, comp_apply,
+      FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
+      ContinuousLinearMap.pi_apply, Finset.sum_mul, ite_mul, zero_mul]
+    rw [← Fintype.sum_prod_type' (f := fun r k => ∑ i, if (r, k) = e i then
+      g' i (fun i => Y (e i).1 (e i).2) * v r k else 0), Finset.sum_comm]
+    simp only [Prod.mk.eta, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  · have hi (i : κ) : HasDerivAt (fun τ => if (r₀, k) = e i then g' i fun i =>
+          update (Y (e i).1) k (Y (e i).1 k + c (e i).1 * τ) (e i).2 else 0)
+        (∑ r, c r * if (r₀, k) = e i then ∑ j, if (r, k) = e j then
+          g'' i j fun i => Y (e i).1 (e i).2 else 0 else 0) 0 := by
+      split_ifs
+      · exact hasDerivAt_comp_coords_update e Y (hg' i _) k c
+      · simpa using hasDerivAt_const (0 : ℝ) (0 : ℝ)
+    refine (HasDerivAt.fun_sum fun i _ => hi i).congr_deriv ?_
+    simp only [Finset.mul_sum]
+    exact Finset.sum_comm
 
 /-- Constant `ReplicaFieldObservable`: the case `f = const` of `replicaFieldObservable_of_spin`. -/
 theorem replicaFieldObservable_const {X R ι : Type*} [MeasurableSpace X] [Fintype R]
@@ -862,97 +757,6 @@ theorem ReplicaFieldObservable.sum {X R ι α : Type*} [MeasurableSpace X] [Fint
     have hs' := ih fun j' hj'' => h j' (Finset.mem_insert_of_mem hj'')
     simpa only [Finset.sum_insert hj] using hj'.add hs'
 
-/-- One-coordinate smooth observable `Y ↦ g (Y r₀ a)` on replica `r₀` and field coordinate `a`,
-for any `C²`-bounded `g : ℝ → ℝ`. -/
-theorem replicaFieldObservable_of_oneCoord {X R ι : Type*} [MeasurableSpace X] [Fintype R]
-    [Fintype ι] [DecidableEq ι] [DecidableEq R] (r₀ : R) (a : ι) {g g₁ g₁₁ : ℝ → ℝ} {D : ℝ}
-    (hg : ∀ x, HasDerivAt g (g₁ x) x) (hg₁ : ∀ x, HasDerivAt g₁ (g₁₁ x) x)
-    (hgb : ∀ x, |g x| ≤ D) (hg₁b : ∀ x, |g₁ x| ≤ D) (hg₁₁b : ∀ x, |g₁₁ x| ≤ D)
-    (hgm : Measurable g) (hg₁m : Measurable g₁) (hg₁₁m : Measurable g₁₁) :
-    let Φ : X → (R → ι → ℝ) → ℝ := fun _ Y => g (Y r₀ a)
-    let Φ' : ι → R → X → (R → ι → ℝ) → ℝ :=
-      fun k r _ Y => if r = r₀ ∧ k = a then g₁ (Y r₀ a) else 0
-    let Φ'' : ι → R → R → X → (R → ι → ℝ) → ℝ :=
-      fun k s₁ s₂ _ Y => if s₁ = r₀ ∧ s₂ = r₀ ∧ k = a then g₁₁ (Y r₀ a) else 0
-    ReplicaFieldObservable Φ Φ' Φ'' D D D := by
-  intro Φ Φ' Φ''
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hgb 0)
-  have hcoord : Measurable fun p : X × (R → ι → ℝ) => p.2 r₀ a :=
-    (measurable_pi_apply a).comp ((measurable_pi_apply r₀).comp measurable_snd)
-  exact
-    { measurable := hgm.comp hcoord
-      measurable_partial := fun k r => by
-        dsimp only [Φ', uncurry]
-        split_ifs
-        · exact hg₁m.comp hcoord
-        · exact measurable_const
-      measurable_partial₂ := fun k s₁ s₂ => by
-        dsimp only [Φ'', uncurry]
-        split_ifs
-        · exact hg₁₁m.comp hcoord
-        · exact measurable_const
-      abs_le := fun _ Y => hgb _
-      abs_partial_le := fun k r _ Y => by
-        dsimp only [Φ']
-        split_ifs
-        · exact hg₁b _
-        · simpa
-      abs_partial₂_le := fun k s₁ s₂ _ Y => by
-        dsimp only [Φ'']
-        split_ifs
-        · exact hg₁₁b _
-        · simpa
-      hasFDerivAt := fun x Y => by
-        let La : (R → ι → ℝ) →L[ℝ] ℝ :=
-          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) a).comp
-            (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : R => ι → ℝ) r₀)
-        refine ((hg (Y r₀ a)).comp_hasFDerivAt Y La.hasFDerivAt).congr_fderiv ?_
-        ext v
-        have hL : (g₁ (Y r₀ a) • La) v = g₁ (Y r₀ a) * v r₀ a := rfl
-        have hR : (∑ r : R, ∑ k : ι, Φ' k r x Y •
-            (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) k).comp
-              (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : R => ι → ℝ) r)) v =
-            g₁ (Y r₀ a) * v r₀ a := by
-          simp only [_root_.sum_apply, ContinuousLinearMap.coe_comp, comp_apply, _root_.smul_apply,
-            ContinuousLinearMap.proj_apply, smul_eq_mul, Φ', ite_mul, zero_mul]
-          rw [Finset.sum_eq_single r₀ (fun r _ hr => by simp [hr])
-            (fun h => absurd (Finset.mem_univ r₀) h)]
-          simp only [true_and]
-          rw [Finset.sum_eq_single a (fun k _ hk => by simp [hk])
-            (fun h => absurd (Finset.mem_univ a) h)]
-          simp
-        exact hL.trans hR.symm
-      hasDerivAt_partial := fun k s₁ _ Y c => by
-        dsimp only [Φ', Φ'']
-        by_cases hcond : s₁ = r₀ ∧ k = a
-        · obtain ⟨hs, hk⟩ := hcond
-          rw [hs, hk]
-          simp only [and_self, ↓reduceIte]
-          have hd_arg : HasDerivAt (fun τ : ℝ => Y r₀ a + c r₀ * τ) (1 * c r₀) 0 := by
-            simpa using ((hasDerivAt_id (0 : ℝ)).const_mul (c r₀)).const_add (Y r₀ a)
-          have hd := (by simpa using hg₁ (Y r₀ a + c r₀ * 0) :
-            HasDerivAt g₁ (g₁₁ (Y r₀ a)) (Y r₀ a + c r₀ * 0)).comp (0 : ℝ) hd_arg
-          have heq : (fun τ => g₁ (update (Y r₀) a (Y r₀ a + c r₀ * τ) a)) =
-              fun τ => g₁ (Y r₀ a + c r₀ * τ) := by
-            funext τ; simp
-          rw [heq]
-          refine hd.congr_deriv ?_
-          rw [Finset.sum_eq_single r₀ (fun r _ hr => by simp [hr])
-            (fun h => absurd (Finset.mem_univ r₀) h)]
-          simp [mul_comm]
-        · have heq : (fun τ => if s₁ = r₀ ∧ k = a then
-              g₁ (update (Y r₀) k (Y r₀ k + c r₀ * τ) a) else 0) = fun _ => 0 := by
-            funext τ; simp [hcond]
-          rw [heq]
-          have hsum : (∑ r : R, c r * if s₁ = r₀ ∧ r = r₀ ∧ k = a then
-              g₁₁ (Y r₀ a) else 0) = 0 :=
-            Finset.sum_eq_zero fun r _ => by
-              split_ifs with h
-              · exact absurd ⟨h.1, h.2.2⟩ hcond
-              · ring
-          rw [hsum]
-          exact hasDerivAt_const 0 (0 : ℝ) }
-
 end PairObservableComb
 
 section PairTripleCavityBound
@@ -980,15 +784,36 @@ theorem exists_replicaFieldObservable_pairTriple {R : Type*} [Fintype R]
   classical
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
   obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
-  have hobs₁ := replicaFieldObservable_of_twoCoords (X := R → PerceptronSpin N)
-    r₁ k₀ k₁ hD hu.hasFDerivAt_w hu.hasFDerivAt_w₁ hu.hasFDerivAt_w₂
-    hu.abs_partial_le hu.abs_partial₂_le hu.abs_w₂_le
-    hu.abs_w₁₁_le hu.abs_w₁₂_le hu.abs_w₂₂_le
-  have hobs₂ := replicaFieldObservable_of_twoCoords (X := R → PerceptronSpin N)
-    r₂ k₀ k₂ hD hu.hasFDerivAt_w hu.hasFDerivAt_w₁ hu.hasFDerivAt_w₂
-    hu.abs_partial_le hu.abs_partial₂_le hu.abs_w₂_le
-    hu.abs_w₁₁_le hu.abs_w₁₂_le hu.abs_w₂₂_le
-  have hobs12 := hobs₁.mul hobs₂
+  have hc {g g₁ g₂ : ℝ → ℝ → ℝ} (h : ∀ x y, HasFDerivAt (uncurry g)
+      (g₁ x y • ContinuousLinearMap.fst ℝ ℝ ℝ + g₂ x y • ContinuousLinearMap.snd ℝ ℝ ℝ) (x, y))
+      (x : Fin 2 → ℝ) : HasFDerivAt (fun x : Fin 2 → ℝ => g (x 0) (x 1))
+        (∑ i, ![g₁ (x 0) (x 1), g₂ (x 0) (x 1)] i •
+          ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 => ℝ) i) x := by
+    refine ((h _ _).comp x ((hasFDerivAt_apply 0 x).prodMk (hasFDerivAt_apply 1 x))).congr_fderiv ?_
+    ext v
+    simp [Fin.sum_univ_two]
+  obtain ⟨hm₁₁, hm₁₂⟩ := measurable_of_hasFDerivAt_fst_snd hu.hasFDerivAt_w₁
+  obtain ⟨-, hm₂₂⟩ := measurable_of_hasFDerivAt_fst_snd hu.hasFDerivAt_w₂
+  have hcm {g : ℝ → ℝ → ℝ} (hg : Measurable (uncurry g)) :
+      Measurable fun x : Fin 2 → ℝ => g (x 0) (x 1) :=
+    hg.comp (by fun_prop : Measurable fun x : Fin 2 → ℝ => (x 0, x 1))
+  have hobs (r : R) (k k' : Fin M) := replicaFieldObservable_of_coords (X := R → PerceptronSpin N)
+    ![(r, k), (r, k')] (g := fun x => w (x 0) (x 1))
+    (g' := ![fun x => w₁ (x 0) (x 1), fun x => w₂ (x 0) (x 1)])
+    (g'' := ![![fun x => w₁₁ (x 0) (x 1), fun x => w₁₂ (x 0) (x 1)],
+      ![fun x => w₁₂ (x 0) (x 1), fun x => w₂₂ (x 0) (x 1)]]) (D := D)
+    (fun x => by simpa [Fin.sum_univ_two] using hc hu.hasFDerivAt_w x)
+    (Fin.forall_fin_two.2 ⟨fun x => by simpa [Fin.sum_univ_two] using hc hu.hasFDerivAt_w₁ x,
+      fun x => by simpa [Fin.sum_univ_two] using hc hu.hasFDerivAt_w₂ x⟩)
+    (by simpa [Fin.forall_fin_two] using ⟨⟨hcm hm₁₁, hcm hm₁₂⟩, hcm hm₁₂, hcm hm₂₂⟩)
+    (fun x => hu.abs_partial_le _ _)
+    (by simpa [Fin.forall_fin_two] using
+      ⟨fun x => hu.abs_partial₂_le (x 0) (x 1), fun x => hu.abs_w₂_le (x 0) (x 1)⟩)
+    (by simpa [Fin.forall_fin_two] using
+      ⟨⟨fun x => hu.abs_w₁₁_le (x 0) (x 1), fun x => hu.abs_w₁₂_le (x 0) (x 1)⟩,
+        fun x => hu.abs_w₁₂_le (x 0) (x 1), fun x => hu.abs_w₂₂_le (x 0) (x 1)⟩)
+  simp only [Fintype.card_fin] at hobs
+  have hobs12 := (hobs r₁ k₀ k₁).mul (hobs r₂ k₀ k₂)
   have hobs := hobs12.mul_spin (measurable_of_finite f) hCf
   have hdom : ∀ {g : ℝ} (hg : |g| ≤ D * D) {x}, |g * f x| ≤ 16 * D ^ 2 * |f x| := by
     intro g hg x
@@ -998,7 +823,7 @@ theorem exists_replicaFieldObservable_pairTriple {R : Type*} [Fintype R]
     intro g hg x
     exact abs_mul_le_mul_of_abs_le (hg.trans (by nlinarith [sq_nonneg D])) le_rfl
   have hdom'' : ∀ {g : ℝ}
-      (hg : |g| ≤ 4 * D * D + 2 * D * (2 * D) + 2 * D * (2 * D) + D * (4 * D)) {x},
+      (hg : |g| ≤ 2 * (2 * D) * D + 2 * D * (2 * D) + 2 * D * (2 * D) + D * (2 * (2 * D))) {x},
       |g * f x| ≤ 16 * D ^ 2 * |f x| := by
     intro g hg x
     exact abs_mul_le_mul_of_abs_le (hg.trans (by nlinarith [sq_nonneg D])) le_rfl

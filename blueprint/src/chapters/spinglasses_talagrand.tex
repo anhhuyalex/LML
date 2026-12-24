@@ -6025,12 +6025,13 @@ Parts E and F below add the combinations of pair covariances, Lemma~1.8.9, the c
 \begin{remark}[Differences from the book in Section~1.8]
 \label{rem:sg-tal:dev-18}
 \begin{itemize}
+\item \emph{Order of the proofs.}  Propositions~1.8.5, 1.8.7, 1.8.10, 1.8.11, Corollary~1.8.6 and Theorem~1.8.12 are proved as the case of degree two of Theorem~1.10.1 (Theorem~\ref{thm:sg-tal:prop-187}), not by the book's separate cavity expansions.  The proof of Theorem~1.10.1 does not use any of them.
 \item \emph{Indexing.}  The system has $N+1$ spins, the singled-out spin is the last one, and $M=N+1$ replaces the book's $N$.  The truncated overlap is $R^-_{\ell\ell'}=M^{-1}\sum_{i<N}\sigma^\ell_i\sigma^{\ell'}_i$, so that $R=R^-+\varepsilon\varepsilon'/M$ exactly (the book normalizes $R^-$ by $N-1$ and absorbs the difference into $\mathcal R$).
 \item \emph{Hoelder pairs.}  In Eq.~(1.215) all pairs $(\tau_1,\tau_2)$ with $\tau_1<\infty$ are proved, and $(\infty,1)$ separately; in Eq.~(1.216) all conjugate pairs $(p,r)$ are proved with $\nu(|R_{1,2}-q|^{2r})$ on the right, and only $(2,2)$ is used.  The deviations in the Hoelder products are $R-q$ with the full overlap, not $R^--q$; the passage $R^-\to R$ costs $1/M$ and is absorbed in the explicit constants.
-\item \emph{No $\mathcal R$ notation.}  The error terms of the book's $\mathcal R$ and $O(3)$ are explicit: for $|\beta|\le\beta_0$ with $4\beta_0^2<1$ they are bounded by $K/M^{3/2}$ with $K$ depending only on $\beta_0$ and $h$.
+\item \emph{No $\mathcal R$ notation.}  The error terms of the book's $\mathcal R$ and $O(3)$ are bounded by $K/M^{3/2}$, with $K$ uniform on a uniformly replica symmetric set of parameters $(\beta,h,q)$ (Definition~\ref{def:sg-tal:uniformly-rs}).  This contains the book's case $|\beta|\le\beta_0<1/2$, uniformly in $h$.
 \item \emph{Second-order expansion.}  Instead of the integral Taylor formula in $t=\cos^2s$ the formalization uses the angle $s$ and the fencing lemma \texttt{abs\_sub\_sub\_half\_le\_of\_second\_order}, which needs no continuity of $\nu_t'$ at the endpoints.  The constant in Eq.~(1.216) is $4n^2(n+2)^2\beta^4e^{4(n+4)^2\beta^2}$.
 \item \emph{Fixed point.}  $q$ is a hypothesis $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ (any fixed point), as in the rest of the chapter.
-\item \emph{The AT quantity.}  It is written $1-2q+\hat q=\mathbb E\tanh^4Y-2q+1$; that this equals $\mathbb E\,\mathrm{ch}^{-4}Y$ is not stated in Lean, only $0\le1-2q+\hat q\le1$ (Lemma~\ref{lem:sg-tal:rect-algebra}(c)), which gives $\lambda\le\beta^2<1/4$.
+\item \emph{The AT quantity.}  It is written $1-2q+\hat q=\mathbb E\tanh^4Y-2q+1$; that this equals $\mathbb E\,\mathrm{ch}^{-4}Y$ is not stated in Lean, only $0\le1-2q+\hat q\le1$ (Lemma~\ref{lem:sg-tal:rect-algebra}(c)), so that $\lambda\le\beta^2$.
 \item \emph{Corollary~1.8.6} is stated for two distinct sites $i\ne j$ of the $(N+1)$-spin system; the book's $\sigma_1,\sigma_2$ are two sites, and by symmetry the value does not depend on the pair.
 \end{itemize}
 \end{remark}
@@ -6164,17 +6165,17 @@ so Lemma~\ref{lem:sg-tal:replica-holder}(c), summed over the $2n^2\cdot2(n+2)^2$
         sum_filter_lt_add_swap}
   \leanok
 \talsource{Section~1.8, Lemma~1.8.4: the coefficient $b(2)-2b(1)+b(0)$, and the remark $1-2q+\hat q=\mathbb E\,\mathrm{ch}^{-4}Y$}
-(a) Let $m_0,m_2,m_4$ be reals, $x_1,x_2,y_1,y_2$ replicas and $a\ne b$.  With $\delta_u=1_{u=a}+1_{u=b}\in\{0,1\}$ one has
-$\sum_{u,v}\pm m_{4-2(\delta_{x_u}+\delta_{y_v})}=(m_0-2m_2+m_4)(\delta_{x_1}-\delta_{x_2})(\delta_{y_1}-\delta_{y_2})$ (signs $+,-,-,+$).  (b) For every $X:\iota\times\iota\to\mathbb R$ on a finite linear order, $\sum_{a<b}(X_{ab}+X_{ba})=\sum_{a,b}X_{ab}-\sum_aX_{aa}$.  (c) For $w,h\in\mathbb R$: $\mathbb E\tanh^4(wz+h)-2\mathbb E\tanh^2(wz+h)+1=\mathbb E(1-\tanh^2(wz+h))^2\in[0,1]$.
+(a) Let $b:\mathbb N\to\mathbb R$, let $x_1,x_2,y_1,y_2$ be replicas and $r\ne s$.  With $\delta_u=1_{u=r}+1_{u=s}\in\{0,1\}$ one has
+$\sum_{u,v}\pm b(\delta_{x_u}+\delta_{y_v})=(b(2)-2b(1)+b(0))(\delta_{x_1}-\delta_{x_2})(\delta_{y_1}-\delta_{y_2})$ (signs $+,-,-,+$).  (b) For every $X:\iota\times\iota\to\mathbb R$ on a finite linear order, $\sum_{a<b}(X_{ab}+X_{ba})=\sum_{a,b}X_{ab}-\sum_aX_{aa}$.  (c) For $w,h\in\mathbb R$: $\mathbb E\tanh^4(wz+h)-2\mathbb E\tanh^2(wz+h)+1=\mathbb E(1-\tanh^2(wz+h))^2\in[0,1]$.
 \end{lemma}
 \begin{proof}
   \leanok
-(a) $m_{4-2k}$ with $k=\delta+\delta'\in\{0,1,2\}$ equals $m_4-(\delta+\delta')(m_4-m_2)+\delta\delta'(m_4-2m_2+m_0)$ for $\delta,\delta'\in\{0,1\}$ (check the three values); since $\sum_u\pm1=0$ only the last term survives.  (b) The off-diagonal symmetric sum is twice the ordered half.  (c) Expand the square and use $0\le1-\tanh^2\le1$.
+(a) $b(\delta+\delta')$ equals $b(0)+(\delta+\delta')(b(1)-b(0))+\delta\delta'(b(2)-2b(1)+b(0))$ for $\delta,\delta'\in\{0,1\}$ (check the three values); since $\sum_u\pm1=0$ only the last term survives.  (b) The off-diagonal symmetric sum is twice the ordered half.  (c) Expand the square and use $0\le1-\tanh^2\le1$.
 \end{proof}
 
 \begin{theorem}[Lemma~1.8.4, Eq.~(1.237): the rectangular combination]
 \label{thm:sg-tal:lemma-184}
-  \uses{lem:sg-tal:decoupled-monomials, lem:sg-tal:rect-algebra, thm:sg-tal:prop-181-second}
+  \uses{lem:sg-tal:decoupled-monomials, lem:sg-tal:rect-algebra, thm:sg-tal:prop-181-second, thm:sg-tal:lemma-182-combo, lem:sg-tal:coincidence-sum}
   \lean{SpinGlasses.sk_cavity_decoupled_rect_monomial,
         SpinGlasses.sk_cavity_deriv_zero_rect}
   \leanok
@@ -6187,99 +6188,80 @@ with $\nu_0'$ as in Theorem~\ref{thm:sg-tal:prop-181-second}.
 \end{theorem}
 \begin{proof}
   \leanok
-Expand $\nu_0'(f)$ over the pairs $(a,b)$ of the $n+2$ replicas and over the four monomials $\pm\varepsilon_x\varepsilon_y$.  By Lemma~\ref{lem:sg-tal:decoupled-monomials}(b), $\nu_0(f^-\varepsilon_x\varepsilon_y\,\varepsilon_a\varepsilon_b(R^-_{ab}-q))=m_{|I|}\nu_0^-(f^-(R^-_{ab}-q))$, and by Lemma~\ref{lem:sg-tal:rect-algebra}(a) the sum over $(x,y)$ has coefficient $(1-2q+\hat q)(\vartheta_i(a)+\vartheta_i(b))(\vartheta_j(a)+\vartheta_j(b))$ with $\vartheta_i(r)=1_{r=i_1}-1_{r=i_2}$.  Since $\vartheta_i\vartheta_j=0$ and $\vartheta$ vanishes on the two extra replicas, only $\vartheta_i(a)\vartheta_j(b)+\vartheta_i(b)\vartheta_j(a)$ with $a,b\le n$ survives; the sum over $a<b$ is then $\sum_{a,b}\vartheta_i(a)\vartheta_j(b)(\cdot)$ (Lemma~\ref{lem:sg-tal:rect-algebra}(b)), which is the four-term combination.  The constants $-q$ cancel since $1-1-1+1=0$.
+The product $(\varepsilon_{i_1}-\varepsilon_{i_2})(\varepsilon_{j_1}-\varepsilon_{j_2})$ is the signed sum of the four pair covariances $\varepsilon_x\varepsilon_y-q$, since the signs add to $0$.  By Theorem~\ref{thm:sg-tal:lemma-182-combo}, $\nu_0'(f)$ is the sum over the pairs $j$ of the $n+2$ replicas of $w_j$ times the signed sum of the four coefficients $b(c_j)$ times $J(j)=\nu_0^-(f^-(R^-_j-q))$.  Lemma~\ref{lem:sg-tal:coincidence-sum}(c) evaluates this sum as $b(2)-2b(1)+b(0)=\beta^2(1-2q+\hat q)$ times the four-term combination of $J$, in which the constants $-q$ cancel.
 \end{proof}
 
-\begin{lemma}[Decoupled values for the rectangle]
+\begin{lemma}[Decoupled value for the rectangle]
 \label{lem:sg-tal:rect-decoupled}
   \uses{lem:sg-tal:decoupled-monomials}
-  \lean{SpinGlasses.sk_cavity_decoupled_rect_zero,
-        SpinGlasses.sk_cavity_decoupled_rect_sq}
+  \lean{SpinGlasses.sk_cavity_decoupled_rect_sq}
   \leanok
-\talsource{Section~1.8, proof of Proposition~1.8.5: $\nu_0(f^*)=0$ and Eq.~(1.242)}
-With four replicas: (a) $\nu_0(f^-(\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4))=0$ for every observable $f^-$ of the old spins; (b) $\nu_0(((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4))^2)=4(1-2q+\hat q)$.
+\talsource{Section~1.8, proof of Proposition~1.8.5, Eq.~(1.242)}
+With four replicas, $\nu_0(((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4))^2)=4(1-2q+\hat q)$.
 \end{lemma}
 \begin{proof}
   \leanok
-(a) The four monomials $\varepsilon_x\varepsilon_y$ each have decoupled average $q\,\nu_0^-(f^-)$ and the signs sum to $0$.  (b) $((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4))^2=4(1-\varepsilon_1\varepsilon_2)(1-\varepsilon_3\varepsilon_4)$ has decoupled average $4(1-q-q+\hat q)$.
+$((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4))^2=4(1-\varepsilon_1\varepsilon_2)(1-\varepsilon_3\varepsilon_4)$ has decoupled average $4(1-q-q+\hat q)$.
 \end{proof}
 
 \subsection{Part C: Proposition~1.8.5 and Corollary~1.8.6}
 
-\begin{lemma}[Bookkeeping for $\nu(\mathrm{rect}^2)$]
+\begin{lemma}[Averages over the replicas and the moments of the overlap]
 \label{lem:sg-tal:rect-structure}
   \uses{lem:sg-tal:replica-marginals}
-  \lean{SpinGlasses.sk_rect_sq_eq_last_site,
-        SpinGlasses.sk_replica_avg_calculus,
-        SpinGlasses.sk_rect_nu_structure,
-        SpinGlasses.rect_sq_le,
-        SpinGlasses.rect_pow_four_le,
-        SpinGlasses.sk_rect_moment_le,
+  \lean{SpinGlasses.sk_replica_avg_calculus,
         SpinGlasses.sq_sign_rect_le,
-        SpinGlasses.sk_rect_nu_bounds,
         SpinGlasses.sk_dev_moment_le,
         SpinGlasses.sk_abs_dev_le}
   \leanok
-\talsource{Section~1.8, proof of Proposition~1.8.5, Eqs.~(1.239)--(1.242) and the estimates $\nu(|R^--q|^k)=O(k)$}
-Let $a_i=(\sigma^1_i-\sigma^2_i)(\sigma^3_i-\sigma^4_i)$, $\mathrm{rect}=R_{13}-R_{14}-R_{23}+R_{24}=M^{-1}\sum_ia_i$ and $\mathrm{rect}^-=\mathrm{rect}-a_N/M$.  Then (a) $\nu(\mathrm{rect}^2)=\nu(a_N\,\mathrm{rect})$ (site symmetry); (b) $\nu(a_N\mathrm{rect})=\nu(f^*)+\nu(a_N^2)/M$ with $f^*=a_N\mathrm{rect}^-$, and $\nu((\mathrm{rect}^-)^2)=\nu(\mathrm{rect}^2)(1-2/M)+\nu(a_N^2)/M^2$; (c) $0\le\nu(a_N^2)\le16$.  If $\nu((R_{1,2}-q)^2)\le K_1/M$ and $\nu((R_{1,2}-q)^4)\le K_2/M^2$ then (d) $\nu(\mathrm{rect}^2)\le16K_1/M$, $\nu((\mathrm{rect}^-)^2)\le(16K_1+16)/M$, $\nu(f^{*2})\le(512K_1+512)/M$ and $\nu((\mathrm{rect}^-)^4)\le(2048K_2+2048)/M^2$; and $\nu(|R_{1,2}-q|)\le(K_1+1)/(2\sqrt M)$.  (e) Both hypotheses of (d) hold with $K_1,K_2$ depending only on $\beta_0$, uniformly in $|\beta|\le\beta_0<1/2$ (Eq.~(1.88)).
+\talsource{Section~1.8, proof of Proposition~1.8.5, the estimates $\nu(|R^--q|^k)=O(k)$}
+(a) The average $\nu$ over the replicas and the disorder is additive, homogeneous and monotone.
+(b) $((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4))^2\le16$ for four signs.
+(c) If $4\beta_0^2<1$ and $r\in\mathbb N$, there is $K$ with $\nu((R_{1,2}-q)^{2r})\le K/M^r$ for all $h$, all $\beta^2\le\beta_0^2$, every fixed point $q$ and every number $M\ge1$ of spins (Eq.~(1.88)).
+(d) If $\nu((R_{1,2}-q)^2)\le K_1/M$ then $\nu(|R_{1,2}-q|)\le(K_1+1)/(2\sqrt M)$.
 \end{lemma}
 \begin{proof}
   \leanok
-(a) Swapping sites $i$ and $N$ preserves $\mathrm{rect}$ and exchanges $a_i$ and $a_N$ (\texttt{sk\_replica\_site\_perm}); average over $i$.  (b) $\mathrm{rect}=\mathrm{rect}^-+a_N/M$ pointwise; expand.  (c) $|a_N|\le4$.  (d) $\mathrm{rect}=\sum\pm(R_{ab}-q)$ over four pairs of replicas, $(u_1-u_2-u_3+u_4)^m\le4^{m-1}\sum u_k^m$ for $m=2,4$ and each pair has the same average (Lemma~\ref{lem:sg-tal:replica-marginals}(a)); then $(x-y)^4\le8(x^4+y^4)$ and $|a_N|\le4$.  For the last claim $|x|\le\frac{\sqrt M}2x^2+\frac1{2\sqrt M}$.  (e) Eq.~(1.88) as in Theorem~\ref{thm:sg-tal:overlap-moments-all}.
+(a) All functions of the spins are bounded, so all integrals converge.  (b) Each factor is at most $2$ in absolute value.  (c) Eq.~(1.88) as in Theorem~\ref{thm:sg-tal:overlap-moments-all}.  (d) $|x|\le\frac{\sqrt M}2x^2+\frac1{2\sqrt M}$.
 \end{proof}
 
-\begin{lemma}[The decoupled comparisons for the rectangle]
+\begin{lemma}[The last site of the rectangle]
 \label{lem:sg-tal:rect-comparisons}
-  \uses{thm:sg-tal:prop-181-first, thm:sg-tal:prop-181-second, thm:sg-tal:lemma-184, lem:sg-tal:rect-decoupled, lem:sg-tal:rect-structure}
-  \lean{SpinGlasses.sk_rect_nu_decoupled}
+  \uses{thm:sg-tal:prop-181-first, lem:sg-tal:rect-decoupled, lem:sg-tal:rect-structure}
+  \lean{SpinGlasses.abs_sk_rect_last_site_sq_sub_le}
   \leanok
-\talsource{Section~1.8, proof of Proposition~1.8.5: the applications of (1.216), (1.237) and (1.215)}
-Let $c_2=1-2q+\hat q$, $\mathrm{rect}^-$ and $f^*$ as above.  There is a decoupled average $\nu_0$ such that
-(a) $|\nu(f^*)-\beta^2c_2\,\nu_0((\mathrm{rect}^-)^2)|\le2304\beta^4e^{256\beta^2}\nu(f^{*2})^{1/2}\nu((R_{1,2}-q)^4)^{1/2}$,
-(b) $|\nu((\mathrm{rect}^-)^2)-\nu_0((\mathrm{rect}^-)^2)|\le32\beta^2e^{144\beta^2}\nu((\mathrm{rect}^-)^4)^{1/2}\nu((R_{1,2}-q)^2)^{1/2}$,
-(c) $|\nu(a_N^2)-4c_2|\le512\beta^2e^{144\beta^2}\nu(|R_{1,2}-q|)$.
+\talsource{Section~1.8, proof of Proposition~1.8.5: the application of (1.215) to the last site, with (1.242)}
+Let $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, $c_2=1-2q+\hat q$ and $a_N=(\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4)$.  Then
+\[
+|\nu(a_N^2)-4c_2|\le512\beta^2e^{144\beta^2}\nu(|R_{1,2}-q|).
+\]
 \end{lemma}
 \begin{proof}
   \leanok
-(a) Eq.~(1.216) with $n=4$, $p=r=2$ and $f=f^*=\mathrm{rect}^-\cdot(\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4)$; $\nu_0(f^*)=0$ by Lemma~\ref{lem:sg-tal:rect-decoupled}(a) and $\nu_0'(f^*)=\beta^2c_2\nu_0((\mathrm{rect}^-)^2)$ by Lemma~1.8.4 (Theorem~\ref{thm:sg-tal:lemma-184}) since $\mathrm{rect}^-=R^-_{13}-R^-_{14}-R^-_{23}+R^-_{24}$.  (b) Eq.~(1.215) with $\tau_1=\tau_2=2$ for $(\mathrm{rect}^-)^2$.  (c) Eq.~(1.215) with $\tau_1=\infty$, $|a_N^2|\le16$, and Lemma~\ref{lem:sg-tal:rect-decoupled}(b).
+Eq.~(1.215) with $\tau_1=\infty$ and $a_N^2\le16$, and Lemma~\ref{lem:sg-tal:rect-decoupled} for the value at the decoupled endpoint.
 \end{proof}
 
 \begin{theorem}[Proposition~1.8.5, Eq.~(1.238)]
 \label{thm:sg-tal:prop-185}
-  \uses{lem:sg-tal:rect-structure, lem:sg-tal:rect-comparisons}
-  \lean{SpinGlasses.second_moment_assembly,
-        SpinGlasses.rect_error_le_div_pow_three,
-        SpinGlasses.sk_rect_second_moment_of_overlap_moment_bounds,
+  \uses{thm:sg-tal:prop-187, lem:sg-tal:uniformly-rs}
+  \lean{SpinGlasses.integral_rect_sq_eq_four_mul_dev_dot_sq,
+        MeasureTheory.integral_two_replicas_coord_cov,
         SpinGlasses.sk_rect_second_moment}
   \leanok
 \talsource{Proposition~1.8.5, Eq.~(1.238)}
-Let $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ such that for $|\beta|\le\beta_0$, every fixed point $q$ and every $N$, in the $(N+1)$-spin system with $M=N+1$, $c_2=\mathbb E\tanh^4(\beta\sqrt q\,z+h)-2q+1$,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), for example the solutions of the fixed point equation with $\beta^2\le\beta_0^2<\frac14$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).  There is $K>0$ such that for $(\beta,h,q)\in\Theta$ and every $N$, in the $(N+1)$-spin system with $M=N+1$, $c_2=\mathbb E\tanh^4(\beta\sqrt q\,z+h)-2q+1$,
 \[
 \Bigl|\nu\Bigl(\Bigl(\tfrac{(\boldsymbol\sigma^1-\boldsymbol\sigma^2)\cdot(\boldsymbol\sigma^3-\boldsymbol\sigma^4)}{M}\Bigr)^2\Bigr)-\frac{4c_2}{M(1-\beta^2c_2)}\Bigr|\le\frac K{M^{3/2}}.
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-Put $X=\nu(\mathrm{rect}^2)$, $P_f=\nu(f^*)$, $P_a=\nu(a_N^2)$, $Z_0=\nu_0((\mathrm{rect}^-)^2)$, $Z_1=\nu((\mathrm{rect}^-)^2)$ and $\lambda=\beta^2c_2\in[0,\frac14]$ (Lemma~\ref{lem:sg-tal:rect-algebra}(c)).
-\emph{Step 1 (structure).} Lemma~\ref{lem:sg-tal:rect-structure}(a)--(b):
-\[
-X=P_f+\frac{P_a}M,\qquad Z_1=X-\frac{2X}M+\frac{P_a}{M^2}.
-\]
-\emph{Step 2 (comparisons).} Lemma~\ref{lem:sg-tal:rect-comparisons}: $P_f\approx\lambda Z_0$ (error $e_1$), $Z_0\approx Z_1$ (error $e_2$), $P_a\approx4c_2$ (error $e_4$), and $|X|\le e_3$ by Lemma~\ref{lem:sg-tal:rect-structure}(d).
-\emph{Step 3 (solve).} Eliminating $Z_1$ from Step~1,
-\[
-(1-\lambda)X=(P_f-\lambda Z_0)+\lambda(Z_0-Z_1)-\frac{2\lambda X}M+\frac{\lambda P_a}{M^2}+\frac{P_a}M .
-\]
-Since $1-\lambda\ge\frac34$,
-\[
-\Big|X-\frac{4c_2}{M(1-\lambda)}\Big|\le\frac43\Big(e_1+\frac{e_2}4+\frac{e_3}{2M}+\frac4{M^2}+\frac{e_4}M\Big).
-\]
-\emph{Step 4 (size).} With $\sqrt M=s$ the bounds of Lemma~\ref{lem:sg-tal:rect-structure}(d),(e) make every term at most a constant times $s^{-3}$ (e.g.\ $e_1\le c\sqrt{(512K_1+512)/M}\sqrt{K_2/M^2}$), which is the claim.
+For every Gibbs measure, $\langle((\boldsymbol\sigma^1-\boldsymbol\sigma^2)\cdot(\boldsymbol\sigma^3-\boldsymbol\sigma^4)/M)^2\rangle=4\langle T_{1,2}^2\rangle$ exactly.  Both sides equal $4M^{-2}\sum_{i,j}C_{ij}^2$ with $C_{ij}=\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle$, because the rectangle is $T_{13}-T_{14}-T_{23}+T_{24}$, the cross terms vanish and the four squares agree.  Average over the disorder and multiply the estimate for $T_{1,2}$ in Theorem~\ref{thm:sg-tal:prop-187} by $4$.
 \end{proof}
 
 \begin{theorem}[Corollary~1.8.6, Eq.~(1.244)]
 \label{cor:sg-tal:corollary-186}
-  \uses{thm:sg-tal:prop-185, lem:sg-tal:rect-comparisons, lem:sg-tal:replica-marginals}
+  \uses{thm:sg-tal:prop-185, lem:sg-tal:rect-comparisons, lem:sg-tal:rect-structure, lem:sg-tal:replica-marginals, lem:sg-tal:uniformly-rs}
   \lean{SpinGlasses.sk_replica_avg_finset_sum,
         SpinGlasses.sk_rect_sq_eq_diag_add_offdiag,
         SpinGlasses.sk_nu_a_prod_eq_cov_sq,
@@ -6287,14 +6269,14 @@ Since $1-\lambda\ge\frac34$,
         SpinGlasses.sk_truncated_pair_variance}
   \leanok
 \talsource{Corollary~1.8.6, Eq.~(1.244)}
-Let $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ such that for $|\beta|\le\beta_0$, every fixed point $q$, every $N$ and any two distinct sites $i\ne j$ of the $(N+1)$-spin system, with $M=N+1$ and $c_2$ as above,
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), for example the solutions of the fixed point equation with $\beta^2\le\beta_0^2<\frac14$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).  There is $K>0$ such that for $(\beta,h,q)\in\Theta$, every $N$ and any two distinct sites $i\ne j$ of the $(N+1)$-spin system, with $M=N+1$ and $c_2$ as above,
 \[
 \Bigl|\mathbb E\bigl(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle\bigr)^2-\frac{\beta^2c_2^2}{M(1-\beta^2c_2)}\Bigr|\le\frac K{M^{3/2}}.
 \]
 \end{theorem}
 \begin{proof}
   \leanok
-By site symmetry (swaps of sites, \texttt{sk\_replica\_site\_perm}) $\nu(a_ka_l)$ depends only on whether $k=l$, so $\nu(\mathrm{rect}^2)=M^{-2}\sum_{k,l}\nu(a_ka_l)=\nu(a_N^2)/M+\frac{M-1}M\nu(a_ia_j)$.  By Lemma~\ref{lem:sg-tal:replica-marginals}(c), $\nu(a_ia_j)=4V$ with $V=\mathbb E(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle)^2$.  Solving, $V=(M\nu(\mathrm{rect}^2)-\nu(a_N^2))/(4(M-1))$.  Insert $\nu(\mathrm{rect}^2)=\frac{4c_2}{M(1-\lambda)}+O(M^{-3/2})$ (Theorem~\ref{thm:sg-tal:prop-185}) and $\nu(a_N^2)=4c_2+O(M^{-1/2})$ (Lemma~\ref{lem:sg-tal:rect-comparisons}(c) with Lemma~\ref{lem:sg-tal:rect-structure}(d)): the main term is $\frac{c_2\lambda}{(1-\lambda)M}$ and the elementary estimate \texttt{abs\_variance\_sub\_div\_le\_of\_rect\_approx} bounds the remainder by $\frac2{3M^2}+\frac E2+\frac e{2M}$.
+By site symmetry (swaps of sites, \texttt{sk\_replica\_site\_perm}) $\nu(a_ka_l)$ depends only on whether $k=l$, so $\nu(\mathrm{rect}^2)=M^{-2}\sum_{k,l}\nu(a_ka_l)=\nu(a_N^2)/M+\frac{M-1}M\nu(a_ia_j)$.  By Lemma~\ref{lem:sg-tal:replica-marginals}(c), $\nu(a_ia_j)=4V$ with $V=\mathbb E(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle)^2$.  Solving, $V=(M\nu(\mathrm{rect}^2)-\nu(a_N^2))/(4(M-1))$.  Insert $\nu(\mathrm{rect}^2)=\frac{4c_2}{M(1-\lambda)}+O(M^{-3/2})$ (Theorem~\ref{thm:sg-tal:prop-185}) and $\nu(a_N^2)=4c_2+O(M^{-1/2})$ (Lemma~\ref{lem:sg-tal:rect-comparisons} with Lemma~\ref{lem:sg-tal:rect-structure}(d)): the main term is $\frac{c_2\lambda}{(1-\lambda)M}$ and the elementary estimate \texttt{abs\_variance\_sub\_div\_le\_of\_rect\_approx} bounds the remainder by $\frac{2A}{M^2}+\frac E2+\frac e{2M}$, where $1-\lambda\ge1/A$ (Lemma~\ref{lem:sg-tal:uniformly-rs}) and $E$, $e$ bound the two errors.
 \end{proof}
 
 \subsection{Part D: General Lemma~1.8.2 and the AT Matrix System}
@@ -6409,8 +6391,9 @@ Follows by algebraic projection using the universal eigenvectors $\mathbf{v}_1$ 
 Lemma~1.8.2, the sum form of Lemma~1.8.9 (Eq.~(1.253)), and the pure algebra needed for
 Propositions~1.8.7--1.8.12 (coefficients of Eq.~(1.264), $\hat q\le q$, the decomposition (1.246)).
 The Gibbs-mean trick for $T_{1,2}^2$ is also proved (Theorem~\ref{thm:sg-tal:gibbs-mean-trick}).
-Proposition~1.8.7 (Theorem~\ref{thm:sg-tal:prop-187}) and the exact $T$-basis form of the overlap covariances (Theorem~\ref{thm:sg-tal:overlap-covariances-T}) and the separate zero identities of Proposition~1.8.8 and Eq.~(1.257) (Theorem~\ref{thm:sg-tal:T-orthogonality}) are proved.
-Propositions~1.8.10, 1.8.11 and Theorem~1.8.12 are proved in Part~F by deriving and solving the covariance system.
+The exact $T$-basis form of the overlap covariances (Theorem~\ref{thm:sg-tal:overlap-covariances-T}) and the separate zero identities of Proposition~1.8.8 and Eq.~(1.257) (Theorem~\ref{thm:sg-tal:T-orthogonality}) are proved.
+Lemma~\ref{lem:sg-tal:coincidence-sum} evaluates all sums of the coefficients $b(\ell,\ell';x,y)$ of the section at once.
+Propositions~1.8.7, 1.8.10, 1.8.11 and Theorem~1.8.12 are in Part~F.
 
 \begin{theorem}[Lemma~1.8.2 for a linear combination of pair covariances]
 \label{thm:sg-tal:lemma-182-combo}
@@ -6451,6 +6434,28 @@ $B(\mathrm{coinc}(i_1,k;a,b))-B(\mathrm{coinc}(i_2,k;a,b))=(\vartheta(a)+\varthe
 Finite case distinction on the equalities among $i_1,i_2,k,a,b$.
 \end{proof}
 
+\begin{lemma}[The signed sum of the coincidence coefficients]
+\label{lem:sg-tal:coincidence-sum}
+  \uses{lem:sg-tal:rect-algebra}
+  \lean{SpinGlasses.sk_cavity_replica_pair_sum_eq,
+        SpinGlasses.sk_cavity_coincidence_sum,
+        SpinGlasses.sk_cavity_replica_pair_sum_rect}
+  \leanok
+\talsource{Section~1.8, Eq.~(1.230); the sums of $b(\ell,\ell';x,y)$ in (1.231)--(1.234), in the proofs of Lemmas~1.8.4 and~1.8.9, and at the end of the proof of Theorem~1.10.1.  The book computes each of them separately}
+Let $G$ be a kernel on the $n+2$ replicas, symmetric on the first $n$.  For the three families $j$ of pairs of Eq.~(1.152) with the weights $w_j=1$, $-n$, $n(n+1)/2$, put $S=\sum_jw_jG(j)$.
+(a) $S=\frac12\bigl(\sum_{r,s\le n}G(r,s)-\sum_{r\le n}G(r,r)\bigr)-n\sum_{r\le n}G(r,n+1)+\frac{n(n+1)}2G(n+1,n+2)$.
+(b) Let $x\ne y$ be among the first $n$ replicas, $b:\mathbb N\to\mathbb R$ and $c_j$ the number of coincidences of the pair $j$ with $\{x,y\}$.  Then
+\[
+\sum_jw_j\,b(c_j)\,G(j)=(b(2)-2b(1)+b(0))\,G(x,y)+(b(1)-b(0))(R_x+R_y)+b(0)\,S,\qquad
+R_i=\sum_{l\le n,\,l\ne i}G(i,l)-n\,G(i,n+1).
+\]
+(c) If $G$ is symmetric and each of $i_1,i_2$ differs from each of $j_1,j_2$, the signed sum of (b) over the four pairs $(i_u,j_v)$ (signs $+,-,-,+$) equals $b(2)-2b(1)+b(0)$ times the signed sum of the $G(i_u,j_v)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) By symmetry the sum over $r<s$ is half the sum over $r\ne s$.  (b) For a pair $\{r,s\}$ of distinct replicas, $b(c)=b(0)+(b(1)-b(0))(1_{x\in\{r,s\}}+1_{y\in\{r,s\}})+(b(2)-2b(1)+b(0))1_{\{r,s\}=\{x,y\}}$.  Apply (a) to $G$ multiplied by each of the three indicators.  (c) In the signed sum of (b) the terms $R_i$ and $S$ cancel.
+\end{proof}
+
 \begin{theorem}[Lemma~1.8.9, Eq.~(1.253), as a sum over the replica families]
 \label{thm:sg-tal:lemma-189}
   \uses{thm:sg-tal:lemma-182-combo, lem:sg-tal:coincidences-sub}
@@ -6471,6 +6476,7 @@ coefficients $1,-1$ (the constants $-q$ cancel), then Lemma~\ref{lem:sg-tal:coin
 
 \begin{lemma}[Regrouping the replica families of Lemma~1.8.9, and moving one replica]
 \label{lem:sg-tal:regroup-189}
+  \uses{lem:sg-tal:coincidences-sub, lem:sg-tal:coincidence-sum}
   \lean{SpinGlasses.sum_eq_three_add_sum_filter,
         SpinGlasses.card_filter_ne_three,
         SpinGlasses.sk_cavity_replica_pair_sum_sub_third,
@@ -6489,11 +6495,9 @@ $F\cdot K(\sigma_i,\sigma_{x_0})$ (the replica $k$ may be moved to a fresh repli
 \end{lemma}
 \begin{proof}
   \leanok
-(a) Write the family sum as the ordered-pair sum, the sum over $r$ of the pairs $(r,n+1)$ and the
-pair $(n+1,n+2)$ (Eq.~(1.152) reindexing).  The last term vanishes since $\vartheta(n+1)=\vartheta(n+2)=0$;
-the old--extra sum evaluates $\sum_r\vartheta(r)(\cdots)$ at $r=i_1,i_2$; for the old--old pairs
-use that $J$ is symmetric to write the ordered half as the full double sum minus its diagonal, and
-evaluate $\sum_a\vartheta(a)\sum_c d(a,c)J(a,c)$ at $a=i_1,i_2$ after splitting $c\in\{i_1,i_2,k\}\cup s$.
+(a) By Lemma~\ref{lem:sg-tal:coincidences-sub} the sum is the difference of the sums $\sum_jw_jb(c_j)J(j)$ for the pairs $(i_1,k)$ and $(i_2,k)$.
+Apply Lemma~\ref{lem:sg-tal:coincidence-sum}(b) to both.  The terms $S$ and $R_k$ cancel, and the difference $R_{i_1}-R_{i_2}$ gives the sum over $l$; split off
+$l\in\{i_1,i_2,k\}$ and use $J(i_1,i_2)=J(i_2,i_1)$.
 (b) Both averages equal the average over the $n$ replicas of $F\cdot K(\sigma_i,\sigma_k)$, by the marginal
 along the injections $e$ and $e$ with the value at $k$ replaced by $x_0$.
 \end{proof}
@@ -6560,7 +6564,9 @@ monotonicity of the integral.
         SpinGlasses.integral_three_replicas_cov,
         SpinGlasses.integral_six_replicas_cov_sq,
         SpinGlasses.integral_dev_dot_sq_eq_six_replicas,
-        SpinGlasses.integral_disorder_dev_dot_sq_eq_six_replicas}
+        SpinGlasses.integral_disorder_dev_dot_sq_eq_six_replicas,
+        SpinGlasses.integral_dev_dot_dev_sq_eq,
+        SpinGlasses.integral_dev_dot_mean_sq_eq}
   \leanok
 \talsource{Section~1.8, proof of Proposition~1.8.7 (the technique ``replace each occurrence of $\mathbf b$ by a replica never used before'')}
 Let $\mu$ be a Gibbs measure on $\{\pm1\}^M$ (the tilt of the counting measure by any energy $A$), $b_i=\langle\sigma_i\rangle$ and $C_{ij}=\langle\sigma_i\sigma_j\rangle-b_ib_j$.  Then
@@ -6570,7 +6576,7 @@ Let $\mu$ be a Gibbs measure on $\{\pm1\}^M$ (the tilt of the counting measure b
 &=\Bigl\langle\tfrac1M(\boldsymbol\sigma^1-\boldsymbol\sigma^2)\cdot(\boldsymbol\sigma^4-\boldsymbol\sigma^5)\;
 \tfrac1M(\boldsymbol\sigma^1-\boldsymbol\sigma^3)\cdot(\boldsymbol\sigma^4-\boldsymbol\sigma^6)\Bigr\rangle,
 \end{align*}
-the left side over two independent replicas and the right side over six.  The left side is the Gibbs average of $T_{1,2}^2$ of Eq.~(1.245).  The same identity holds after averaging over any disorder $\eta$ with energies $E_\eta$ and means $b_\eta$.  The right side has the shape of Proposition~1.8.5 (with $f=R_{1,4}-R_{1,6}-R_{3,4}+R_{3,6}$ after relabelling), which is what the remaining proof of Proposition~1.8.7 will use.
+the left side over two independent replicas and the right side over six.  The left side is the Gibbs average of $T_{1,2}^2$ of Eq.~(1.245).  The same identity holds after averaging over any disorder $\eta$ with energies $E_\eta$ and means $b_\eta$.  The right side has the shape of Proposition~1.8.5 (with $f=R_{1,4}-R_{1,6}-R_{3,4}+R_{3,6}$ after relabelling), which is how the book uses it.  Moreover $\langle T_1^2\rangle=M^{-2}\sum_{i,j}C_{ij}b_ib_j$ for $T_1=M^{-1}(\boldsymbol\sigma^1-\mathbf b)\cdot\mathbf b$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -6580,24 +6586,6 @@ Both sides reduce, after expanding the squares of the sums over sites, to $M^{-2
 \begin{remark}[Generality of the Lean statements]
 The Lean statements do not use the spins or the Gibbs form of $\mu$: $\mu$ is any probability measure on a finite set $\Omega$, $\sigma_i$ is replaced by real coordinates $\varphi_i:\Omega\to\mathbb R$ indexed by any finite set, and $M^{-1}$ by an arbitrary scale $c$.  The disorder version allows any family of probability measures $\mu_\eta$.  The first identity, $\langle(\varphi_i-b_i)(\varphi_j-b_j)\rangle=C_{ij}$, is Mathlib's \texttt{covariance\_eq\_sub} and is stated for any probability measure and square-integrable $\varphi_i,\varphi_j$.  Finiteness of $\Omega$ is kept elsewhere because it makes every integral a finite sum; the identities hold for any probability measure with fourth moments, but all users are Gibbs measures on $\{\pm1\}^M$.  The book's case is $\Omega=\{\pm1\}^M$, $\varphi_i(\sigma)=\sigma_i$, $c=M^{-1}$.
 \end{remark}
-
-\begin{theorem}[Proposition~1.8.7: the second moment of $T_{1,2}$]
-\label{thm:sg-tal:prop-187}
-  \uses{thm:sg-tal:prop-185, thm:sg-tal:gibbs-mean-trick}
-  \lean{SpinGlasses.integral_rect_sq_eq_four_mul_dev_dot_sq,
-        MeasureTheory.integral_two_replicas_coord_cov,
-        SpinGlasses.sk_dev_pair_second_moment}
-  \leanok
-\talsource{Section~1.8, Proposition~1.8.7, Eqs.~(1.247)--(1.248)}
-Let $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ such that for $|\beta|\le\beta_0$, every fixed point $q$ of Eq.~(1.74) and every $N$, with $M=N+1$, $\mathbf b=\langle\boldsymbol\sigma\rangle$ the Gibbs mean of the $(N+1)$-spin SK system and $T_{1,2}=(\boldsymbol\sigma^1-\mathbf b)\cdot(\boldsymbol\sigma^2-\mathbf b)/M$,
-\[
-\Bigl|\nu(T_{1,2}^2)-\frac{1-2q+\hat q}{M\,(1-\beta^2(1-2q+\hat q))}\Bigr|\le \frac{K}{M^{3/2}}.
-\]
-\end{theorem}
-\begin{proof}
-  \leanok
-The book repeats the proof of Proposition~1.8.5 with six replicas.  Here it is a corollary of Proposition~1.8.5: for every Gibbs measure, $\langle((\boldsymbol\sigma^1-\boldsymbol\sigma^2)\cdot(\boldsymbol\sigma^3-\boldsymbol\sigma^4)/M)^2\rangle=4\langle T_{1,2}^2\rangle$ exactly, because both sides equal $4M^{-2}\sum_{i,j}C_{ij}^2$ (the cross terms of $\mathrm{rect}=T_{13}-T_{14}-T_{23}+T_{24}$ vanish and the four squares agree).  Average over the disorder and divide Proposition~1.8.5 by $4$.
-\end{proof}
 
 \begin{theorem}[The overlap covariances in the $T$-basis, exact form]
 \label{thm:sg-tal:overlap-covariances-T}
@@ -6661,11 +6649,11 @@ In each product some replica occurs in one factor only (replica $t$ in the first
 
 \emph{Status.}  Proved (all \texttt{sorry}-free).  The book reaches Theorem~1.8.12 through the
 orthogonal basis $T_{\ell\ell'},T_\ell,T$ and four cavity expansions (Propositions~1.8.7, 1.8.10,
-1.8.11).  Here the three covariances $U,V,W$ are obtained from one cavity expansion of
-$\nu\bigl((R_{12}-q)(R_{ab}-q)\bigr)$ for the three pairs $(a,b)\in\{(1,2),(1,3),(3,4)\}$, i.e.\ the
-system (1.231)--(1.233) is derived with explicit errors and solved with the algebra of Part~D and
-Part~E; the values of $\nu(T_{1,2}^2)$, $\nu(T_1^2)$, $\nu(T^2)$ are then read off from the exact
-$T$-basis identities of Theorem~\ref{thm:sg-tal:overlap-covariances-T}.
+1.8.11).  Here the second moments of the $T$-basis are the case of degree two of Theorem~1.10.1
+(Section~\ref{sec:sg-tal:overlap-clt}), whose proof does not use them, and Theorem~1.8.12 follows from the exact
+identities of Theorem~\ref{thm:sg-tal:overlap-covariances-T}.  So these results hold on every uniformly replica
+symmetric set, not only for $\beta<1/2$.  The covariance system (1.231)--(1.233) is also derived, with an explicit error
+and for every $\beta$, because Section~1.9 needs it.
 
 \begin{theorem}[One row of the cavity expansion: Taylor step, comparison and last-site term]
 \label{thm:sg-tal:row-expansion}
@@ -6697,7 +6685,7 @@ last spin and $R^-_{ab}=M^{-1}\sum_{i\le N}\sigma^a_i\sigma^b_i$.  Then:
 
 \begin{theorem}[The covariance system (1.231)--(1.233) with explicit errors]
 \label{thm:sg-tal:cov-system}
-  \uses{thm:sg-tal:row-expansion, thm:sg-tal:at-covariance-equations}
+  \uses{thm:sg-tal:row-expansion, thm:sg-tal:at-covariance-equations, lem:sg-tal:coincidence-sum}
   \lean{SpinGlasses.abs_sk_weighted_row_sub_le,
         SpinGlasses.sk_row_equation,
         SpinGlasses.sum_abs_skCavityReplicaPairWeight_four,
@@ -6705,76 +6693,92 @@ last spin and $R^-_{ab}=M^{-1}\sum_{i\le N}\sigma^a_i\sigma^b_i$.  Then:
         SpinGlasses.sk_nu_overlap_class,
         SpinGlasses.sk_row_sum_zero_j,
         SpinGlasses.sk_row_sum_one_j,
-        SpinGlasses.sk_row_sum_two_j,
-        SpinGlasses.sk_cov_row_bound,
-        SpinGlasses.sk_cov_system}
+        SpinGlasses.sk_row_sum_two_j}
   \leanok
 \talsource{Section~1.8, Eqs.~(1.231)--(1.236)}
-Let $4\beta^2<1$, $q$ the fixed point, $\mathbb E\langle(R_{12}-q)^2\rangle\le K_1/M$ and $\mathbb E\langle(R_{12}-q)^4\rangle\le K_2/M^2$.  Let $U,V,W$ be $\nu((R_{12}-q)^2)$, $\nu((R_{12}-q)(R_{13}-q))$, $\nu((R_{12}-q)(R_{34}-q))$.  Then there is a remainder $\mathbf R\in\mathbb R^3$ with $|R_i|\le E=O(M^{-3/2})$ (explicit in $\beta,K_1,K_2,M$) such that $(U,V,W)^T=\mathbf S+\mathcal M\,(U,V,W)^T+\mathbf R$, where $\mathbf S=M^{-1}(1-q^2,q-q^2,\hat q-q^2)^T$ and $\mathcal M$ is the matrix of Eq.~(1.234).
+Let $\varphi:\mathbb R\to\mathbb R$ and let $U,V,W$ be $\nu(\varphi(R_{12})(R_{12}-q))$, $\nu(\varphi(R_{12})(R_{13}-q))$, $\nu(\varphi(R_{12})(R_{34}-q))$.  Suppose that for each of the pairs $(a,b)=(1,2),(1,3),(3,4)$, with $c=2,1,0$ coincidences with $(1,2)$, the row
+\[
+\nu\bigl((R_{12}-q)\varphi(R_{ab})\bigr)=s_c+\sum_jw_jb(c_j)\,\nu_{6}\bigl(\varphi(R_{ab})(R_j-q)\bigr)
+\]
+of the cavity expansion holds up to an error $E$.  Then $(U,V,W)^T=(s_2,s_1,s_0)^T+\mathcal M\,(U,V,W)^T+\mathbf R$ with $|R_i|\le E$, where $\mathcal M$ is the matrix of Eq.~(1.234).
+For $\varphi(x)=x-q$ and $q$ a fixed point the rows hold for every $\beta$ with the source $\mathbf S=M^{-1}(1-q^2,q-q^2,\hat q-q^2)^T$ and an explicit error, the sum of the errors of Theorem~\ref{thm:sg-tal:row-expansion}(b)--(e).  This gives the system (1.231)--(1.233).
 \end{theorem}
 \begin{proof}
   \leanok
-Apply Theorem~\ref{thm:sg-tal:row-expansion} with $(x,y)=(1,2)$ and $(a,b)=(1,2),(1,3),(3,4)$.  Every term $\nu_{n+2}((R_{ab}-q)(R_j-q))$ of the sum over the replica families $j$ equals $U$, $V$ or $W$ according to whether the pairs $\{a,b\}$, $\{a_j,b_j\}$ coincide, share one replica or are disjoint (marginal of an i.i.d.\ replica vector along an injection).  Summing the signed weights over the $11$ families for $n=4$ gives the three rows of $\mathcal M$ (a finite computation, checked by \texttt{simp}).
+Apply Theorem~\ref{thm:sg-tal:row-expansion} with $(x,y)=(1,2)$ and $(a,b)=(1,2),(1,3),(3,4)$.  Every term $\nu_{n+2}((R_{ab}-q)(R_j-q))$ of the sum over the replica families $j$ equals $U$, $V$ or $W$ according to whether the pairs $\{a,b\}$, $\{a_j,b_j\}$ coincide, share one replica or are disjoint (marginal of an i.i.d.\ replica vector along an injection).  The signed sums for $n=4$ are the three rows of $\mathcal M$ by Lemma~\ref{lem:sg-tal:coincidence-sum}.
 
-\emph{Remark (the weighted system).} The Lean proof works for a general weight $\varphi:\mathbb R\to\mathbb R$ in place of $R_{ab}-q$: the averages $\nu(\varphi(R_{12})(R_{12}-q))$, $\nu(\varphi(R_{12})(R_{13}-q))$, $\nu(\varphi(R_{12})(R_{34}-q))$ satisfy the same system, with the same matrix $\mathcal M$.  Only the source $\mathbf S$ and the error depend on $\varphi$.  The weight $\varphi(x)=x-q$ gives this theorem.  The weight $\varphi(x)=(x-q)^{2k+1}$ gives the higher moments of the overlap (Theorem~\ref{thm:at:even-moments}).
+\emph{Remark (the uses of the system).} The size of the error is estimated where the system is used: by $K(M^{-3/2}+\nu(|R_{1,2}-q|^3))$ for every $\beta$ in Theorem~\ref{thm:sg-tal:lemma-194}, and with the weight $\varphi(x)=(x-q)^{2k+1}$, which gives the higher moments of the overlap, in Theorem~\ref{thm:at:even-moments}.  The exact solution of the system is Theorem~\ref{thm:sg-tal:cov-system-solution}.
 \end{proof}
 
-\begin{theorem}[Theorem~1.8.12, Eq.~(1.265)]
-\label{thm:sg-tal:thm-1812}
-  \uses{thm:sg-tal:cov-system}
-  \lean{SpinGlasses.sk_at_scalar_solution,
-        SpinGlasses.sk_at_exact_errors,
-        Matrix.dotProduct_system_of_transpose_eigenvector,
-        SpinGlasses.covariance_error_le_div_pow_three,
-        SpinGlasses.sk_overlap_covariances_nu,
-        SpinGlasses.sk_overlap_covariances}
+\begin{theorem}[The exact solution of the covariance system]
+\label{thm:sg-tal:cov-system-solution}
+  \uses{thm:sg-tal:at-covariance-equations}
+  \lean{SpinGlasses.sk_at_exact_errors,
+        Matrix.dotProduct_system_of_transpose_eigenvector}
   \leanok
-\talsource{Section~1.8, Theorem~1.8.12, Eqs.~(1.248), (1.256), (1.262), (1.265)}
-Let $4\beta_0^2<1$.  There is $K$ such that for $|\beta|\le\beta_0$, $q$ the fixed point, $\hat q=\mathbb E\tanh^4(\beta\sqrt q z+h)$ and all $N$, with $M=N+1$, $c=1-2q+\hat q$, $d=1-4q+3\hat q$, $D_1=1-\beta^2c$, $D_2=1-\beta^2d$,
-\begin{align*}
-A^2&=\frac{c}{MD_1},\qquad B^2=\frac{q-\hat q}{MD_1D_2},\qquad
-C^2=\frac1{D_2}\Bigl(\frac{\hat q-q^2}{M}+\beta^2(\hat q-q^2)A^2+2\beta^2(2q+q^2-3\hat q)B^2\Bigr),\\
-&\bigl|\nu((R_{12}-q)^2)-(A^2+2B^2+C^2)\bigr|,\ \bigl|\nu((R_{12}-q)(R_{13}-q))-(B^2+C^2)\bigr|,\ \bigl|\nu((R_{12}-q)(R_{34}-q))-C^2\bigr|\ \le\ \frac K{M^{3/2}}.
+\talsource{Section~1.8, Eqs.~(1.231)--(1.236), solved for the quantities of Eqs.~(1.248), (1.256), (1.262)}
+Let $U,V,W$ solve the three equations of Theorem~\ref{thm:sg-tal:at-covariance-equations} with the errors $\mathcal R_0,\mathcal R_1,\mathcal R_2$, and let $D_1=1-\beta^2(1-2q+\hat q)$ and $D_2=1-\beta^2(1-4q+3\hat q)$ be nonzero.  With $A^2,B^2,C^2$ as in Theorem~\ref{thm:sg-tal:prop-187}, \begin{align*}
+(U-2V+W)-A^2&=\frac{\mathcal R_0-2\mathcal R_1+\mathcal R_2}{D_1},\\
+(V-W)-B^2&=\frac12\Bigl(\frac{\mathcal R_0-2\mathcal R_1+\mathcal R_2}{D_1}-\frac{\mathcal R_0-4\mathcal R_1+3\mathcal R_2}{D_2}\Bigr),\\
+W-C^2&=\frac{\beta^2(\hat q-q^2)\bigl((U-2V+W)-A^2\bigr)+2\beta^2(2q+q^2-3\hat q)\bigl((V-W)-B^2\bigr)+\mathcal R_2}{D_2}.
 \end{align*}
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 (the covariance system).} Theorem~\ref{thm:sg-tal:cov-system} gives the system for $U=\nu((R_{12}-q)^2)$, $V=\nu((R_{12}-q)(R_{13}-q))$, $W=\nu((R_{12}-q)(R_{34}-q))$ with errors $|R_i|\le E$.
-\emph{Step 2 (decouple).} Projecting on $(1,-2,1)$ and $(1,-4,3)$ (Eqs.~(1.235), (1.236)) decouples $\alpha=U-2V+W$ and $U-4V+3W$. With $B=V-W$ the unknowns are recovered by
+Projecting on $(1,-2,1)$ and $(1,-4,3)$ (Eqs.~(1.235), (1.236)) decouples $\alpha=U-2V+W$ and $U-4V+3W$.  With $\gamma=V-W$ the unknowns are $U=\alpha+2\gamma+W$ and $V=\gamma+W$.  The third equation then reads
 \[
-U=\alpha+2B+W,\qquad V=B+W .
+(1-\beta^2d)\,W=\frac{\hat q-q^2}M+\beta^2(\hat q-q^2)\,\alpha+2\beta^2(2q+q^2-3\hat q)\,\gamma+\mathcal R_2 ,\qquad d=1-4q+3\hat q.
 \]
-The third equation then reads
-\[
-(1-\beta^2d)\,W=\frac{\hat q-q^2}M+\beta^2(\hat q-q^2)\,\alpha+2\beta^2(2q+q^2-3\hat q)\,B+R_2 ,
-\]
-and dividing by $D_2=1-\beta^2d$ gives $W=C^2+O(E)$, while $\alpha=A^2+O(E)$ and $B=B^2+O(E)$ come from the first two projected equations (divided by $D_1$, $D_1D_2$).
-\emph{Step 3 (size).} All denominators are $\ge\frac34$ because $4\beta^2<1$ and $\hat q\le q$, and the errors are bounded by $44E$, so each of the three quantities in the statement is $O(M^{-3/2})$ away from its limit.
-The exact part of this algebra (the three displayed fractions for the deviations of $\alpha$, $B$ and $W$ from $A^2$, $B^2$, $C^2$, valid whenever $D_1,D_2\ne0$) is the lemma \texttt{sk\_at\_exact\_errors}, which is shared with the solver beyond the AT line (Theorem~\ref{thm:sg-tal:lemma-194}); the projection on a left eigenvector is the ring-generic \texttt{Matrix.dotProduct\_system\_of\_transpose\_eigenvector}.  Only the size estimates differ between the two solvers.
+Divide by $D_2$.
 \end{proof}
 
-\begin{theorem}[Propositions~1.8.10 and 1.8.11: second moments of $T_1$ and $T$]
-\label{thm:sg-tal:prop-18-10-11}
-  \uses{thm:sg-tal:thm-1812, thm:sg-tal:overlap-covariances-T}
-  \lean{SpinGlasses.integral_T1_sq,
-        SpinGlasses.overlap_eq_sum,
-        SpinGlasses.sk_T_basis_second_moments}
+\begin{theorem}[Propositions~1.8.7, 1.8.10 and 1.8.11: the second moments of $T_{1,2}$, $T_1$ and $T$]
+\label{thm:sg-tal:prop-187}
+  \uses{thm:sg-tal:multiindex-normalized, lem:sg-tal:variance-identification, lem:sg-tal:uniformly-rs}
+  \lean{SpinGlasses.sk_T_basis_second_moments}
   \leanok
-\talsource{Section~1.8, Propositions~1.8.10 and 1.8.11, Eqs.~(1.255)--(1.256), (1.261)--(1.262)}
-With $T_1=(\boldsymbol\sigma^1-\mathbf b)\cdot\mathbf b/M$ and $T=\mathbf b\cdot\mathbf b/M-q$ ($\mathbf b=\langle\boldsymbol\sigma\rangle$) and the notation of Theorem~\ref{thm:sg-tal:thm-1812}, $|\nu(T_1^2)-B^2|\le 2K/M^{3/2}$ and $|\nu(T^2)-C^2|\le 2K/M^{3/2}$.
+\talsource{Section~1.8, Propositions~1.8.7, 1.8.10 and 1.8.11, Eqs.~(1.247)--(1.248), (1.255)--(1.256), (1.261)--(1.262)}
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), for example the solutions of the fixed point equation with $\beta^2\le\beta_0^2<\frac14$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).  There is $K>0$ such that the following holds for $(\beta,h,q)\in\Theta$ and every $N$.  Let $M=N+1$, let $\mathbf b=\langle\boldsymbol\sigma\rangle$ be the Gibbs mean of the $(N+1)$-spin SK system, $T_{1,2}=(\boldsymbol\sigma^1-\mathbf b)\cdot(\boldsymbol\sigma^2-\mathbf b)/M$, $T_1=(\boldsymbol\sigma^1-\mathbf b)\cdot\mathbf b/M$ and $T=\mathbf b\cdot\mathbf b/M-q$.  With $\hat q=\mathbb E\tanh^4(\beta\sqrt q\,z+h)$, $c=1-2q+\hat q$, $d=1-4q+3\hat q$, $D_1=1-\beta^2c$, $D_2=1-\beta^2d$ and
+\[
+A^2=\frac{c}{MD_1},\qquad B^2=\frac{q-\hat q}{MD_1D_2},\qquad
+C^2=\frac1{D_2}\Bigl(\frac{\hat q-q^2}{M}+\beta^2(\hat q-q^2)A^2+2\beta^2(2q+q^2-3\hat q)B^2\Bigr)
+\]
+one has $|\nu(T_{1,2}^2)-A^2|\le K/M^{3/2}$, $|\nu(T_1^2)-B^2|\le K/M^{3/2}$ and $|\nu(T^2)-C^2|\le K/M^{3/2}$.
 \end{theorem}
 \begin{proof}
   \leanok
-For every Gibbs measure $\langle T_1^2\rangle=V_G-W_G$ and $T^2=W_G$ (Theorem~\ref{thm:sg-tal:overlap-covariances-T} and $\langle T_1^2\rangle=M^{-2}\sum_{ij}C_{ij}b_ib_j$).  Average over the disorder and apply Theorem~\ref{thm:sg-tal:thm-1812}.
+This is the case of degree two of Theorem~1.10.1.  Take two replicas in Theorem~\ref{thm:sg-tal:multiindex-normalized}, with exactly one exponent equal to $2$, for the pair $(1,2)$, for the replica $1$, and for $T$.  The Gaussian moment is then the variance, which is $A^2$, $B^2$ or $C^2$ by Lemma~\ref{lem:sg-tal:variance-identification}, and the error is $K/M^{(2+1)/2}$.
+
+\emph{Comparison with the book.} The book proves the three propositions one after the other, by separate cavity expansions with six and more replicas and for $\beta<1/2$, and obtains Theorem~1.10.1 later by induction on the degree.  In the formalization the proof of Theorem~1.10.1 does not use them, so they are corollaries, and they hold on every uniformly replica symmetric set.
+\end{proof}
+
+\begin{theorem}[Theorem~1.8.12, Eq.~(1.265)]
+\label{thm:sg-tal:thm-1812}
+  \uses{thm:sg-tal:prop-187, thm:sg-tal:overlap-covariances-T, thm:sg-tal:gibbs-mean-trick}
+  \lean{SpinGlasses.integral_add_two_mul_add_of_integrable,
+        SpinGlasses.sk_overlap_covariances}
+  \leanok
+\talsource{Section~1.8, Theorem~1.8.12, Eqs.~(1.248), (1.256), (1.262), (1.265)}
+Let $\Theta$ be a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}), for example the solutions of the fixed point equation with $\beta^2\le\beta_0^2<\frac14$ (Lemma~\ref{lem:sg-tal:uniformly-rs}).  There is $K$ such that for $(\beta,h,q)\in\Theta$ and all $N$, with $M=N+1$ and $A^2,B^2,C^2$ as in Theorem~\ref{thm:sg-tal:prop-187},
+\[
+\bigl|\nu((R_{12}-q)^2)-(A^2+2B^2+C^2)\bigr|,\quad \bigl|\nu((R_{12}-q)(R_{13}-q))-(B^2+C^2)\bigr|,\quad \bigl|\nu((R_{12}-q)(R_{34}-q))-C^2\bigr|\ \le\ \frac K{M^{3/2}}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+For every Gibbs measure, Theorem~\ref{thm:sg-tal:overlap-covariances-T} gives
+$\langle(R_{12}-q)^2\rangle=\langle T_{1,2}^2\rangle+2\langle T_1^2\rangle+T^2$,
+$\langle(R_{12}-q)(R_{13}-q)\rangle=\langle T_1^2\rangle+T^2$ and $\langle(R_{12}-q)(R_{34}-q)\rangle=T^2$.
+Average over the disorder and insert Theorem~\ref{thm:sg-tal:prop-187}.  The three errors are at most $4K$, $2K$ and $K$ times $M^{-3/2}$.
 \end{proof}
 
 \begin{remark}[What remains of Section~1.8]
 \label{rem:sg-tal:remaining-18}
 Proved here: Proposition~1.8.1 (Eqs.~(1.215), (1.216)), Lemma~1.8.4 (Theorem~\ref{thm:sg-tal:lemma-184}), Proposition~1.8.5 (Theorem~\ref{thm:sg-tal:prop-185}), Corollary~1.8.6 (Theorem~\ref{cor:sg-tal:corollary-186}), General Lemma~1.8.2 (Eq.~(1.230), Theorem~\ref{thm:sg-tal:lemma-182}), the $3\times3$ AT matrix system (Eqs.~(1.231)--(1.236), Theorem~\ref{thm:sg-tal:at-matrix}), and the decoupled covariance equations (Theorem~\ref{thm:sg-tal:at-covariance-equations}).
 Part~E adds the combination form of Lemma~1.8.2, the sum form of Lemma~1.8.9 and the algebra of the $T$-basis.
-Part~F adds the derivation of the covariance system (1.231)--(1.233) with explicit errors, Theorem~1.8.12 and Propositions~1.8.10, 1.8.11.
-Lemma~1.8.9 is also proved in the book's displayed form (1.253)--(1.254) (Theorem~\ref{thm:sg-tal:lemma-189-displayed}), although the covariance system is used instead of the six-replica proofs of Propositions~1.8.8 and 1.8.10 (their conclusions are proved in exact form).
-Not formalized: the book's $O(3)$ remainder is an explicit $K/M^{3/2}$ only under $4\beta^2<1$; the version with the remainder $K(M^{-3/2}+\nu(|R_{1,2}-q|^3))$ needed beyond the AT line is a separate development, valid for every $\beta$ (Section~\ref{sec:sg-tal:beyond-at}, Theorem~\ref{thm:sg-tal:lemma-194}).
+Part~F adds the derivation of the covariance system (1.231)--(1.233) with explicit errors, Propositions~1.8.7, 1.8.10, 1.8.11 and Theorem~1.8.12.
+Lemma~1.8.9 is also proved in the book's displayed form (1.253)--(1.254) (Theorem~\ref{thm:sg-tal:lemma-189-displayed}), and Proposition~1.8.8 in exact form (Theorem~\ref{thm:sg-tal:T-orthogonality}).
+The book's $O(3)$ remainder is $K/M^{3/2}$ on uniformly replica symmetric sets; the version with the remainder $K(M^{-3/2}+\nu(|R_{1,2}-q|^3))$ needed beyond the AT line is a separate development, valid for every $\beta$ (Section~\ref{sec:sg-tal:beyond-at}, Theorem~\ref{thm:sg-tal:lemma-194}).
 \end{remark}
 
 \section{Beyond the Almeida--Thouless line (Talagrand Section~1.9)}
@@ -7511,7 +7515,7 @@ Theorem~\ref{thm:sg-tal:convex-kink} with $c=\delta'/2$.
 \begin{itemize}
 \item \emph{Indexing.} $M$ is the number of spins of the system, as in Section~1.8.  The book's $N$-dependence $K/N$ is $K/M$.
 \item \emph{Averages.} The conclusions of the deduction are stated for sequences of real numbers, and the indicator bound for an abstract average.  No measure of the form $\nu$ is constructed.
-\item \emph{History: what Lemma~1.9.4 required.} Theorems~\ref{thm:sg-tal:cov-system} and~\ref{thm:sg-tal:thm-1812} carry the hypotheses $4\beta^2<1$ and the moment bounds $K_1/M$, $K_2/M^2$ (they enter through $\exp(c\beta^2)$ Hoelder factors and the Cauchy--Schwarz errors $\sqrt{K_1/M}\sqrt{K_2/M^2}$).  Beyond the AT line these moment bounds are false in general, so those errors are re-bounded by $\nu(|R_{1,2}-q|^3)$ using the Hoelder pairs $(3,3/2)$ and $(3/2,3)$ of the book (Theorem~\ref{thm:sg-tal:holder-three}).  The high-temperature theorems are unchanged; the cubic versions share their row equation (\texttt{sk\_row\_equation\_of\_bounds}) and covariance system (\texttt{sk\_cov\_system\_of\_row}).
+\item \emph{History: what Lemma~1.9.4 required.} Theorem~\ref{thm:sg-tal:thm-1812} needs the moment bounds $K_r/M^r$ of a uniformly replica symmetric set.  Beyond the AT line these bounds are false in general, so the errors of the covariance system (Theorem~\ref{thm:sg-tal:cov-system}) are bounded by $\nu(|R_{1,2}-q|^3)$ using the Hoelder pairs $(3,3/2)$ and $(3/2,3)$ of the book (Theorem~\ref{thm:sg-tal:holder-three}).  The row equation is \texttt{sk\_row\_equation} and the system is \texttt{abs\_sk\_weighted\_system\_sub\_le}.
 \item \emph{Lemma~1.9.3} is proved for a fixed point $q>0$.  The hypothesis $q>0$ is automatic for $h\ne0$ (as $\mathbb E\tanh^2>0$) but is a genuine selection of the fixed point for $h=0$, where $q=0$ always solves the equation and the strict inequality fails for $\beta\ge1$.  The derivative $\Phi'$ is not formed: the inequality $x\Phi'(x)-\Phi(x)<0$ of Proposition~A.14.1 is proved directly at $x=\beta^2q$, Proposition~A.14.1 for general $\varphi$, including the vanishing at infinity, is Theorem~\ref{thm:sg-tal:latala-guerra}, under the explicit regularity hypotheses stated there.
 \item \emph{Coupled free energy.} $\psi_M$, $Z_{M,\lambda}$ and $m_M$ are defined for the explicit SK energy with the coupling written as
 $\lambda\sum_i\sigma_i\tau_i=\lambda MR_{1,2}$, so no normalisation by $M$ appears in $Z_{M,\lambda}$.  The concentration constant is $K=8\beta^2$
@@ -7559,7 +7563,7 @@ Talagrand states that (1.268) can be deduced from (1.267), with considerable wor
 
 \section{Central Limit Theorem for the Overlaps (Talagrand Section~1.10)}\label{sec:sg-tal:overlap-clt}
 
-Section~1.10 of Talagrand studies the fluctuations $X_{\ell,\ell\prime}=\sqrt N(R_{\ell,\ell\prime}-q)$. The results below prove quantitative Gaussian mixed-moment estimates and the central limit theorem for a deterministic field. Talagrand assumes $\beta<1/2$. Here the parameters belong to a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). This includes Talagrand's range and, by Theorem~\ref{thm:at:uniformly-rs}, every compact set of parameters with $h\ne0$ strictly below the de Almeida--Thouless line. The covariance formula is determined by the $T$-basis limits $(A^2,B^2,C^2)$ computed in Section~1.8 (Theorem~\ref{thm:sg-tal:thm-1812}):
+Section~1.10 of Talagrand studies the fluctuations $X_{\ell,\ell\prime}=\sqrt N(R_{\ell,\ell\prime}-q)$. The results below prove quantitative Gaussian mixed-moment estimates and the central limit theorem for a deterministic field. Talagrand assumes $\beta<1/2$. Here the parameters belong to a uniformly replica symmetric set (Definition~\ref{def:sg-tal:uniformly-rs}). This includes Talagrand's range and, by Theorem~\ref{thm:at:uniformly-rs}, every compact set of parameters with $h\ne0$ strictly below the de Almeida--Thouless line. The covariance formula is determined by the $T$-basis limits $(A^2,B^2,C^2)$ of Section~1.8, Eqs.~(1.248), (1.256) and (1.262) (Theorem~\ref{thm:sg-tal:prop-187}):
 $$\Sigma(\{\ell_1, \ell_2\}, \{\ell_3, \ell_4\}) = A^2 \mathbf{1}_{\{\ell_1, \ell_2\} = \{\ell_3, \ell_4\}} + B^2 |\{\ell_1, \ell_2\} \cap \{\ell_3, \ell_4\}| + C^2.$$
 
 This is the covariance of the Gaussian vector $Az_{\ell\ell'}+Bz_\ell+Bz_{\ell'}+Cz$ with independent standard Gaussian $z_{\ell\ell'},z_\ell,z$, which is the limit in Theorem~\ref{thm:sg-tal:overlap-weak-limit}.
@@ -8969,6 +8973,7 @@ the $m+1$ factors changes by at most $1/(N+1)$.
 
 \begin{theorem}[The coefficients of Eq.~(1.328)]
 \label{thm:sg-tal:global-counting}
+\uses{lem:sg-tal:coincidence-sum}
 \lean{SpinGlasses.sk_count_plain, SpinGlasses.sk_count_touched, SpinGlasses.sk_count_blocks, SpinGlasses.sk_count_feedback,
 SpinGlasses.blockPartner_involutive, SpinGlasses.blockPartner_ne_self}
 \leanok
@@ -8987,9 +8992,9 @@ $b(2)=\beta^2(1-q^2)$, $b(1)=\beta^2(q-q^2)$, $b(0)=\beta^2(\hat q-q^2)$, then f
 \end{theorem}
 \begin{proof}
 \leanok
-Write $b(c)=b_0+(b_1-b_0)(u_r+u_s)+(b_2-2b_1+b_0)u_ru_s$ with $u$ the indicator of $\{x,y\}$ for a
-pair of distinct replicas, sum the off-diagonal double sum, and use $\sum u=2$, $u^2=u$. The last
-formula is the linear combination of the three sums.
+Apply Lemma~\ref{lem:sg-tal:coincidence-sum} to the three kernels.  For the constant kernel $1$ one has $S=0$ and $R_x=R_y=-1$.
+For the number of members outside $\{x,y\}$, $S=-(n-2)$ and $R_x=R_y=n-2$.  For the indicator of $\{r,\mathrm{pt}\,r\}$, $S=\frac{n-2}2$ and
+$R_x=R_y=0$.  The last formula is the linear combination of the three sums.
 \end{proof}
 
 \begin{theorem}[The recurrence for $\mathbb E\,T^k$, Eqs.~(1.325)--(1.328)]
@@ -9059,7 +9064,7 @@ remaining factors, and use Theorem~\ref{thm:sg-tal:global-gaussian} for the glob
 errors are combined with $|\prod_k\mathbb E(\sigma g)^{n_k}|\le\prod_k n_k!\;\sigma^{\sum n_k}$ and
 $\sigma^n\le(\sqrt{12})^n(N+1)^{-n/2}$ for $\sigma^2=c_0/(N+1)$, $0\le c_0\le12$; the exponents add up
 to $(|s|+1)/2$ because $|s|=m_{\rm pair}+m_{\rm single}+m_*$. The normalization-aware identification with the covariance constants of
-Theorem~\ref{thm:sg-tal:thm-1812} is proved in Lemma~\ref{lem:sg-tal:variance-identification}.
+Theorem~\ref{thm:sg-tal:prop-187} is proved in Lemma~\ref{lem:sg-tal:variance-identification}.
 \end{proof}
 
 
@@ -9069,7 +9074,7 @@ Theorem~\ref{thm:sg-tal:thm-1812} is proved in Lemma~\ref{lem:sg-tal:variance-id
 SpinGlasses.sk_T_global_variance_eq,
 SpinGlasses.sk_T_mixed_gaussian_moment_covariance_uniform}
 \leanok
-\uses{thm:sg-tal:thm-1812, thm:sg-tal:thm-1101}
+\uses{thm:sg-tal:thm-1101, lem:sg-tal:uniformly-rs}
 \talsource{Eqs.~(1.248), (1.256), (1.262), and Theorem~1.10.1}
 Write $m=N+1$, $\alpha=1-2q+\hat q$, $D_1=1-\beta^2\alpha$,
 $D_2=1-\beta^2(1-4q+3\hat q)$ and suppose $D_1\ne0$.
@@ -9145,7 +9150,7 @@ The generic rescaling lemma allows any positive real scale and any real degree p
 
 \begin{lemma}[Shared preparation for conditional Gibbs moment variances]
 \label{lem:sg-tal:disjoint-block-variance-preparation}
-\lean{MeasureTheory.integral_pi_sum_smul, ProbabilityTheory.variance_le_of_moment_errors, ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors, ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors_of_measureReal_le_one, MeasureTheory.integral_pi_fin_add_mul}
+\lean{MeasureTheory.integral_pi_sum_smul, ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors, ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors_of_measureReal_le_one, MeasureTheory.integral_pi_fin_add_mul}
 \leanok
 \talsource{The independent-block step preceding Eq.~(1.293)}
 For finite disjoint replica types $R,S$ and a sigma-finite measure $\mu$, let
@@ -9157,13 +9162,11 @@ $F:X^R\to\mathbb K$ and $G:X^S\to V$ be arbitrary, $V$ a normed space over $\mat
 Neither measurability nor integrability is required for this
 identity of totalized Bochner integrals. The older $\operatorname{Fin}(r+s)$ interface
 specializes this identity and now needs only a finite measure.
-On any probability space, if $V\in L^2$ and a deterministic $g\in\mathbb R$ satisfies
-$|\mathbb E V-g|\le e_1$ and $|\mathbb E V^2-g^2|\le e_2$, then
+For a finite measure of total mass at most $1$, in particular on any probability space, if $V\in L^2$ and a
+deterministic $g\in\mathbb R$ satisfies $|\mathbb E V-g|\le e_1$ and $|\mathbb E V^2-g^2|\le e_2$, then
 \[
- \operatorname{Var}(V)\le e_2+2|g|e_1.
+ \mathbb E(V-g)^2\le e_2+2|g|e_1.
 \]
-The stronger estimate $\mathbb E(V-g)^2\le e_2+2|g|e_1$ is also proved, more generally for a finite measure of total
-mass at most $1$.
 The concrete SK two-block moment specialization is given in
 Theorem~\ref{thm:sg-tal:gibbs-moment-fluctuations}.
 \end{lemma}
@@ -9171,8 +9174,7 @@ Theorem~\ref{thm:sg-tal:gibbs-moment-fluctuations}.
 \leanok
 Transport the product measure through the sum/product equivalence and use Mathlib's
 product-integral factorization. Expand the mean-square error with the shared
-squared-difference integral identity, bound the two moment errors, and use
-$\operatorname{Var}(V)\le\mathbb E(V-g)^2$.
+squared-difference integral identity and bound the two moment errors.
 \end{proof}
 
 
@@ -9417,7 +9419,7 @@ and $b_i=\langle\sigma_i\rangle$ the Gibbs mean, set
 T_{\ell,\ell'}=\tfrac1m\sum_i(\sigma^\ell_i-b_i)(\sigma^{\ell'}_i-b_i),\quad
 T_\ell=\tfrac1m\sum_i(\sigma^\ell_i-b_i)b_i,\quad T=\tfrac1m\sum_ib_i^2-q,
 \]
-and let $A^2,B^2,C^2$ be the quantities of Theorem~\ref{thm:sg-tal:thm-1812}.
+and let $A^2,B^2,C^2$ be the quantities of Theorem~\ref{thm:sg-tal:prop-187}.
 With $a(j)=\mathbb E g^j$ ($g$ standard Gaussian), $s_x=A,B,C$ for $x$ of kind pair, single, global:
 \begin{itemize}
 \item \emph{Proposition 1.10.4 (1.303).} Splitting $V=V_1\sqcup V_2$ into the pair-type factors and the rest,
@@ -11965,6 +11967,7 @@ Tilting the product law by $E$ gives counting measure tilted by $\sum_i f(\sigma
 When $A$ is nonempty the logarithm subtracts $|I|\log c$. Empty site sets are allowed.
 \end{lemma}
 \begin{proof}
+  \leanok
 A finite product of counting measures is counting measure, as checked on singletons.
 The product-tilt identity combines the one-site energies; the exponential-tilt integral
 formula gives the quotient. The denominator factors over sites. No spin or Gaussian
@@ -11995,7 +11998,9 @@ derivative its value is the right-hand side of Eq.~(1.151)
 (\texttt{ising\_cavity\_path\_deriv\_eq\_scalar}). Eq.~(1.151) itself is proved separately for the
 scalar model and is used here.
 \end{theorem}
-\begin{proof}\uses{lem:sg-tal:vector-product-normalization}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:vector-product-normalization}
 \emph{Step 1 (partition function).} Add the sum of the one-site field energies to the existing one-component interaction identity; the resulting energy is exactly \texttt{skGibbsEnergy}. With the product-law normalization and $\sum_{\varepsilon=\pm1}e^{h\varepsilon}=2\cosh h$,
 \[
 Z_N^{\rm vector}(g)=\sum_{\sigma\in\{\pm1\}^N}\prod_i\frac{e^{h\sigma_i}}{2\cosh h}\;e^{-H^{\rm int}_N(\sigma,g)}=\frac{Z_N^{\rm Ising}(\beta,h,g)}{(2\cosh h)^N},
@@ -12031,7 +12036,9 @@ For $N>0$,
 \]
 where $\psi_N$ is the existing coupled free energy of Section~1.9. Both copies share $g$.
 \end{theorem}
-\begin{proof}\uses{lem:sg-tal:vector-product-normalization}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:vector-product-normalization}
 The finite equivalence between site pairs and pairs of configurations transports the
 energy, counting sum and arbitrary Gibbs observable. At $\lambda=0$ the coupled counting
 partition is the square of the scalar partition. Integrate the logarithmic identity,
@@ -12052,7 +12059,9 @@ For $N>0$, $p_N^{\rm vector}=d(p_N^{\rm Ising}(\beta,0)-\log2)$.
 Consequently if $\beta^2<1/4$, then
 $\lim_N p_N^{\rm vector}=d\beta^2/4$ for every $d$, without requiring $\beta d$ small.
 \end{theorem}
-\begin{proof}\uses{lem:sg-tal:vector-product-normalization}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:vector-product-normalization}
 Transpose the site and component indices. The energy becomes the sum of scalar
 zero-field energies, and the finite sum of products factors. The same equivalence
 transports arbitrary Gibbs observables. For the limit, reuse the scalar
@@ -12071,7 +12080,9 @@ $\pm r e_{u_0}$. Then the Gibbs law is scalar zero-field SK at parameter $\beta 
 \]
 Taking $r=\sqrt d$ gives the book's parameter $\beta d$. A chosen component requires $d>0$.
 \end{theorem}
-\begin{proof}\uses{lem:sg-tal:vector-product-normalization}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:vector-product-normalization}
 Only the coordinate $u_0$ survives in each dot product. It contributes the factor $r^2$.
 Apply the uniform-sign normalization. The finite-size identities require no restriction on $\beta$.
 \end{proof}
@@ -12085,7 +12096,9 @@ $\{x\in\mathbb R^d:\sum_u x_u^2\le d\}$ with the coordinate inclusion, with its 
 dimension-only constant. If all coordinates vanish, then at every temperature
 $T(q,\rho)=(0,0)$, its unique fixed point is $(0,0)$, and $p_N=0$ for every $N$.
 \end{theorem}
-\begin{proof}\uses{thm:sg-tal:vector-high-temperature}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:vector-high-temperature}
 The ball's coordinates are measurable and their bound is part of membership in the
 subtype. For zero coordinates every field moment and interaction vanishes directly.
 \end{proof}
@@ -12104,7 +12117,9 @@ For $\beta\ne0$ the exponent is $-Ny^2/(32\beta^2)$. At $\beta=0$ the Lean denom
 uses totalized division; the bound is still true. The earlier log-partition identity
 identifies $D_N$ with $N^{-1}\log\langle e^{\lambda NR_{12}}\rangle$.
 \end{theorem}
-\begin{proof}\uses{thm:sg-tal:vector-coupled}
+\begin{proof}
+  \leanok
+  \uses{thm:sg-tal:vector-coupled}
 Apply the existing Gaussian concentration estimate to $\log Z_{N,\lambda}$ and
 $\log Z_{N,0}$ at threshold $Ny/2$. The triangle inequality and a union bound suffice;
 independence between these two random variables is not required.

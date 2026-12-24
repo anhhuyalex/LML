@@ -90,7 +90,7 @@ theorem sk_cavity_fresh_pair_feedback_uniform
     (Fintype.card Q) (Finset.univ.erase p).card
     (i₁ := e (.inl (a p))) (i₂ := e (.inr (.inl p)))
     (j₁ := e (.inl (b p))) (j₂ := e (.inr (.inr p)))
-    (e.injective.ne (by simp)) h13 (e.injective.ne (by simp))
+    h13 (e.injective.ne (by simp))
     (e.injective.ne (by simp))
     (e.injective.ne (by intro h; cases h))
     c

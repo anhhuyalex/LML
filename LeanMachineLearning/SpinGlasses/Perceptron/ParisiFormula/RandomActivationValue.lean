@@ -47,7 +47,7 @@ finite. No exponential moment over `θ` is needed.
 ## References
 
 * OpenAI, *The free energy of the Ising random perceptron*, 2026, Section 2.
-* S. Fu, Y. Sohn, *Parisi formula for Ising and spherical perceptrons*, 2026, Theorem 1.1: patterns
+* D. Fu, Y. Sohn, *Parisi formula for Ising and spherical perceptrons*, 2026, Theorem 1.1: patterns
   with independent random Lipschitz activation functions.
 -/
 

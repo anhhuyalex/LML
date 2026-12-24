@@ -446,6 +446,32 @@ Steps~2 and~3 are the interchange of two limits, of which one is uniform, in a c
 integrable by Theorem~\ref{thm:sg:sksmooth}(a).
 \end{proof}
 
+\begin{theorem}[The zero-temperature limit in $L^1$]\label{thm:sg:zerotemp-l1}
+  \lean{MeasureTheory.tendsto_integral_abs_mul_max_sub_iInf, MeasureTheory.inv_mul_sub_iInf_mem_Icc,
+        MeasureTheory.iInf_Ioi_eq_of_sub_mem_Icc, MeasureTheory.integrable_max_of_integrable_log_sum_exp,
+        MeasureTheory.tendsto_integral_of_tendsto_integral_norm_sub}
+  \leanok
+  \uses{thm:sg:smooth}
+\litsource{No source found for this form; for the means see Panchenko 2013, (1.10)}
+For each index $k$ let $H_k$ be a random energy on a finite nonempty set $\alpha_k$, defined on a probability space that may depend on $k$. Let $c_k\ge0$ with $c_k\log|\alpha_k|\le C$, and put $Z_k(\beta)=\sum_{a\in\alpha_k}e^{\beta H_k(a)}$. Suppose that for every $\beta>0$ the variable $\log Z_k(\beta)$ is integrable for all large $k$.
+
+(1) If $c_k\,\mathbb E\log Z_k(\beta)\to F(\beta)$ for every $\beta>0$, and $E_0=\inf_{\gamma>0}F(\gamma)/\gamma$, then $0\le F(\beta)/\beta-E_0\le C/\beta$ for every $\beta>0$.
+
+(2) If $\mathbb E|c_k\log Z_k(\beta)-F(\beta)|\to0$ for every $\beta>0$, then $\mathbb E|c_k\max_aH_k(a)-E_0|\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For every sample, $\max_a H_k(a)\le\beta^{-1}\log Z_k(\beta)\le\max_aH_k(a)+\beta^{-1}\log|\alpha_k|$.
+
+(1) Use the upper bound at $\beta$ and the lower bound at $\gamma$. This gives $\beta^{-1}\log Z_k(\beta)\le\gamma^{-1}\log Z_k(\gamma)+\beta^{-1}\log|\alpha_k|$. Multiply by $c_k$, take the mean, and let $k$ tend to its limit: $F(\beta)/\beta\le F(\gamma)/\gamma+C/\beta$. Take the infimum over $\gamma$.
+
+(2) Convergence in $L^1$ to a constant implies convergence of the means, so (1) applies. Hence
+\[
+ \big|c_k\max_aH_k(a)-E_0\big|\le\frac1\beta\big|c_k\log Z_k(\beta)-F(\beta)\big|+\frac{2C}\beta .
+\]
+The mean of the first term tends to $0$ for fixed $\beta$, and $\beta$ is arbitrary.
+\end{proof}
+
 \begin{remark}[Comparison with the book, (1.10)]\label{rem:sg:zerotemp-comparison}
 \pansource{(1.10)}
 \emph{What the book states.} For the SK model the limit $F(\beta)$ exists (proved in Section~1.2 of the
