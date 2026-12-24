@@ -117,16 +117,16 @@ private lemma integral_condition {g : EuclideanSpace ℝ ι → ℝ} (hgm : Meas
     (hg : Integrable g (stdGaussian (EuclideanSpace ℝ ι))) :
     (∀ᵐ y ∂lam, Integrable g (ν y)) ∧ Integrable (fun y => ∫ z, g z ∂ν y) lam ∧
       ∫ y, ∫ z, g z ∂ν y ∂lam = ∫ z, g z ∂(stdGaussian (EuclideanSpace ℝ ι)) := by
-  have hsnd : Measure.map Prod.snd (lam ⊗ₘ ν) = stdGaussian (EuclideanSpace ℝ ι) := hjoint
-  have hg' : Integrable g (Measure.map Prod.snd (lam ⊗ₘ ν)) := hsnd.symm ▸ hg
-  have hm := hg'.aestronglyMeasurable
-  have h : Integrable (fun p : Y × (EuclideanSpace ℝ ι) => g p.2) (lam ⊗ₘ ν) :=
-    (integrable_map_measure hm measurable_snd.aemeasurable).1 hg'
-  have h' := (Measure.integrable_compProd_iff h.aestronglyMeasurable).1 h
-  refine ⟨h'.1, h'.2.mono' (StronglyMeasurable.integral_kernel
-    hgm.stronglyMeasurable).aestronglyMeasurable
+  have hc : ν ∘ₘ lam = stdGaussian (EuclideanSpace ℝ ι) := by rw [← Measure.snd_compProd, hjoint]
+  rw [← hc] at hg
+  have h1 := Measure.ae_integrable_of_integrable_comp hg
+  refine ⟨h1, (Measure.integrable_integral_norm_of_integrable_comp hg).mono'
+    (StronglyMeasurable.integral_kernel hgm.stronglyMeasurable).aestronglyMeasurable
     (ae_of_all _ fun y => norm_integral_le_integral_norm _), ?_⟩
-  rw [← Measure.integral_compProd h, ← integral_map measurable_snd.aemeasurable hm, hsnd]
+  rw [← Measure.integral_compProd ((Measure.integrable_compProd_snd_iff hg.1).2 hg), ← hc,
+    ← Measure.snd_compProd, Measure.snd, integral_map measurable_snd.aemeasurable]
+  rw [← Measure.snd, Measure.snd_compProd]
+  exact hg.1
 
 omit [DecidableEq ι] in
 /-- A square-exponential moment of the preactivations, label by label. -/

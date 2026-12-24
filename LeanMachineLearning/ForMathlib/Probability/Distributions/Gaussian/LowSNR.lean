@@ -189,31 +189,18 @@ section Prior
 
 variable {μ : Measure E} [IsProbabilityMeasure μ] {c K : ℝ} {A : E →L[ℝ] F} {u : E}
 
-omit [IsProbabilityMeasure μ] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] in
+omit [IsProbabilityMeasure μ] [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [MeasurableSpace F]
+  [BorelSpace F] in
 /-- The likelihood ratio times a function with slower square-exponential growth is integrable. -/
 private lemma integrable_likelihood_mul (hc : 0 < c)
     (hint : Integrable (fun z => exp (c * ‖z‖ ^ 2)) μ) {g : E → ℝ} (hg : Measurable g)
     (hgK : ∀ z, |g z| ≤ K * exp (c / 2 * ‖z‖ ^ 2)) (A : E →L[ℝ] F) (o : F) :
     Integrable (fun z => ℒ[A, o, z] * g z) μ := by
+  refine integrable_exp_inner_clm_sub_mul μ A o ((hint.const_mul K).mono' (by fun_prop)
+    (ae_of_all _ fun z => (hgK z).trans ?_))
   have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hgK 0)) (exp_pos _)
-  refine (hint.const_mul (K * exp ((‖A‖ * ‖o‖) ^ 2 / (2 * c)))).mono'
-    (by fun_prop) (ae_of_all _ fun z => ?_)
-  have h1 : ⟪o, A z⟫ - ‖A z‖ ^ 2 / 2 ≤ (‖A‖ * ‖o‖) ^ 2 / (2 * c) + c / 2 * ‖z‖ ^ 2 := by
-    have h2 : ⟪o, A z⟫ ≤ ‖A‖ * ‖o‖ * ‖z‖ :=
-      (real_inner_le_norm _ _).trans
-        ((mul_le_mul_of_nonneg_left (A.le_opNorm z) (norm_nonneg o)).trans_eq (by ring))
-    have h3 : ‖A‖ * ‖o‖ * ‖z‖ ≤ (‖A‖ * ‖o‖) ^ 2 / (2 * c) + c / 2 * ‖z‖ ^ 2 := by
-      have h := two_mul_le_add_sq (‖A‖ * ‖o‖) (c * ‖z‖)
-      have he : (‖A‖ * ‖o‖) ^ 2 / (2 * c) + c / 2 * ‖z‖ ^ 2
-          = ((‖A‖ * ‖o‖) ^ 2 + (c * ‖z‖) ^ 2) / (2 * c) := by field_simp
-      rw [he, le_div_iff₀ (by positivity)]
-      linarith
-    nlinarith [sq_nonneg ‖A z‖]
-  rw [norm_mul, norm_of_nonneg (exp_pos _).le, Real.norm_eq_abs]
-  refine (mul_le_mul (exp_le_exp.2 h1) (hgK z) (abs_nonneg _) (exp_pos _).le).trans_eq ?_
-  have h4 : exp (c / 2 * ‖z‖ ^ 2) * exp (c / 2 * ‖z‖ ^ 2) = exp (c * ‖z‖ ^ 2) := by
-    rw [← exp_add]; congr 1; ring
-  rw [exp_add, ← h4]; ring
+  exact mul_le_mul_of_nonneg_left
+    (exp_le_exp.2 (mul_le_mul_of_nonneg_right (half_le_self hc.le) (sq_nonneg _))) hK
 
 /- `K` is a constant supplied by `exists_weight_le`. -/
 variable (hw : ∀ r : ℝ, 0 ≤ r →

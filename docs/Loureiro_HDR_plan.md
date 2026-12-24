@@ -93,13 +93,10 @@ Done:
 - The measurability of second moments of posterior means moved from `LowSNR` (private) to `LinearEstimator`
   and now takes arbitrary measurable functions of the signal.
 - The channel inequality allows different signal and observation spaces and any `L²` function of the signal.
+- `LowSNR`'s private integrability lemma now follows from the channel lemma.
+- `integral_condition` in `MultiIndex/Stability.lean` now uses Mathlib's `Measure.comp` integrability lemmas.
 
 To do:
-- `LowSNR` has a private `integrable_likelihood_mul` (square-exponential growth) next to the public
-  `integrable_exp_inner_clm_sub_mul` (integrable functions, any fixed observation). The second implies the
-  first; replace it.
-- `integral_condition` in `MultiIndex/Stability.lean` is a general disintegration statement (integrals against
-  `(lam ⊗ₘ ν).snd`) and belongs in `ForMathlib`.
 - The Frobenius inner product on real matrices is a local instance there. Mathlib's matrix inner product is
   built on a different norm instance. A reusable ForMathlib instance would remove the local one.
 - Instance search does not find the operator norm on `Matrix →L Matrix` with the Frobenius norm (product
