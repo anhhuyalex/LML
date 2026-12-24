@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPLipschitz
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 
 /-!
 # Stability of state evolution in the denoisers
@@ -16,8 +17,12 @@ satisfies the state evolution of the limit.
 
 ## Main results
 
-* `ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_tendsto_lipschitz`: state
-  evolution for Lipschitz denoisers which depend on the size of the matrix and converge.
+* `ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_tendsto_random_lipschitz`: state
+  evolution for Lipschitz denoisers which depend on the size of the matrix, on the side information
+  and on the noise, and converge in probability; for instance on empirical averages of the
+  iterates.
+* `ProbabilityTheory.tendsto_measureReal_ampMemField_goeAction_of_tendsto_lipschitz`: the case of
+  deterministic denoisers.
 * `ProbabilityTheory.tendsto_measureReal_ampDelayField_goeAction_joint_of_lipschitz`: joint state
   evolution for Lipschitz denoisers of one earlier iterate, multiplied by factors `r n → 1`.
 
@@ -209,18 +214,33 @@ private theorem norm_toLp_signal_le {S ι : Type*} [Fintype ι] {s : ι → S} {
   rw [abs_abs]
   exact (hs i).trans (le_abs_self R)
 
-/-- Eventually the signal-to-noise ratios are bounded and the errors are small. -/
-private theorem eventually_small {lamSeq d : ℕ → ℝ} {lam Λ η : ℝ}
-    (hlam : Tendsto lamSeq atTop (𝓝 lam)) (hd : Tendsto d atTop (𝓝 0)) (c : ℝ) (hη : 0 < η)
-    (hΛ : √|lam| + 1 ≤ Λ) :
-    ∀ᶠ n in atTop, √(lamSeq n) ≤ Λ ∧ d n ≤ 1 ∧ c * d n < η := by
+/-- Eventually the signal-to-noise ratios are bounded. -/
+private theorem eventually_sqrt_le {lamSeq : ℕ → ℝ} {lam Λ : ℝ}
+    (hlam : Tendsto lamSeq atTop (𝓝 lam)) (hΛ : √|lam| + 1 ≤ Λ) :
+    ∀ᶠ n in atTop, √(lamSeq n) ≤ Λ := by
   have h1 : √lam < √|lam| + 1 :=
     (Real.sqrt_le_sqrt (le_abs_self lam)).trans_lt (lt_add_one _)
-  refine (((Real.continuous_sqrt.tendsto lam |>.comp hlam).eventually_le_const h1).mono
-    fun n hn => hn.trans hΛ).and ((hd.eventually_le_const one_pos).and ?_)
-  have h2 := hd.const_mul c
-  rw [mul_zero] at h2
-  exact h2.eventually_lt_const hη
+  exact ((Real.continuous_sqrt.tendsto lam |>.comp hlam).eventually_le_const h1).mono
+    fun n hn => hn.trans hΛ
+
+/-- The first `K` errors have a small total with high probability if each of them vanishes in
+probability. -/
+private theorem tendsto_measureReal_sum_abs_gt {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)]
+    (μ : ∀ n, Measure (Ω n)) [∀ n, IsFiniteMeasure (μ n)] (E : ∀ n, Ω n → ℕ → ℝ)
+    (hE : ∀ k, TauCeti.TendstoInProbability μ (fun n p => E n p k) atTop 0) (K : ℕ)
+    {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun n => (μ n).real {p | δ < ∑ k ∈ range K, |E n p k|}) atTop (𝓝 0) := by
+  have h := (TauCeti.tendstoInProbability_pi_iff (c := 0).2 fun k : Fin K => hE k).continuousAt_comp
+    (g := fun v : Fin K → ℝ => ∑ k, |v k|)
+    (continuous_finsetSum _ fun k _ => (continuous_apply k).abs).continuousAt
+  refine squeeze_zero (fun _ => measureReal_nonneg) (fun n => ?_)
+    ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+      (TauCeti.tendstoInProbability_iff_dist.1 h δ hδ))
+  refine measureReal_mono (fun p (hp : δ < _) => ?_) (measure_ne_top _ _)
+  change δ ≤ dist (∑ k : Fin K, |E n p k|) (∑ k : Fin K, |(0 : ℝ)|)
+  rw [Fin.sum_univ_eq_sum_range fun k => |E n p k|, abs_zero, sum_const_zero,
+    Real.dist_0_eq_abs, abs_of_nonneg (sum_nonneg fun _ _ => abs_nonneg _)]
+  exact hp.le
 
 /-- Reading selected entries of a history which starts with a bounded signal preserves the
 quadratic growth and the pseudo-Lipschitz bound of a test function. -/
@@ -328,6 +348,86 @@ private theorem exists_tendsto_measureReal_history_gt [Finite J] (hσ : Measurab
   refine squeeze_zero (fun _ => measureReal_nonneg) (fun n => measureReal_mono fun p hp => ?_) hW
   exact (lt_sub_iff_add_lt'.2 hp).le.trans (le_abs_self _)
 
+/-- **State evolution is stable in random denoisers**: the denoisers `g n p` may depend on the
+side information and the noise `p`. If they and their derivatives are within
+`E n p (1 + ‖x‖)` and `E n p` of `f` and `f'`, with `E n p → 0` in probability, then the iteration
+of `g n p` satisfies the state evolution of `f`. No measurability in `p` is needed. -/
+theorem tendsto_measureReal_ampMemField_goeAction_of_tendsto_random_lipschitz (hσ : Measurable σ)
+    (hR : ∀ j, ∀ᵐ s ∂ν j, |σ s| ≤ R)
+    (hcard : ∀ j, Tendsto (fun n => Fintype.card {i // b n i = j}) atTop atTop)
+    (hc : ∀ j, Tendsto (fun n => (Fintype.card {i // b n i = j} : ℝ) / Fintype.card (ι n))
+      atTop (𝓝 (c j)))
+    (h : IsAmpLipschitzDenoisers f f' C L M) (hlam : Tendsto lamSeq atTop (𝓝 lam))
+    {g : ∀ n, (ι n → S) × EuclideanSpace ℝ (ι n × ι n) → ∀ k, S → (Fin k → ℝ) → ℝ}
+    {g' : ∀ n, (ι n → S) × EuclideanSpace ℝ (ι n × ι n) → ∀ k, S → (Fin k → ℝ) → Fin k → ℝ}
+    {C' L' M' : ℕ → ℝ≥0} (hg : ∀ n p, IsAmpLipschitzDenoisers (g n p) (g' n p) C' L' M')
+    {E : ∀ n, (ι n → S) × EuclideanSpace ℝ (ι n × ι n) → ℕ → ℝ}
+    (hE : ∀ k, TauCeti.TendstoInProbability (fun n => (Measure.pi fun i => ν (b n i)).prod
+      (stdGaussian (EuclideanSpace ℝ (ι n × ι n)))) (fun n p => E n p k) atTop 0)
+    (hfg : ∀ n p k s x, |g n p k s x - f k s x| ≤ E n p k * (1 + ‖x‖))
+    (hfg' : ∀ n p k s x a, |g' n p k s x a - f' k s x a| ≤ E n p k) {K : ℕ}
+    {ψ : (Fin K → ℝ) × S → ℝ} (hψm : Measurable ψ) {Cψ : ℝ} (hC : 0 ≤ Cψ)
+    (hψC : ∀ x v, |ψ (x, v)| ≤ Cψ * (1 + ∑ a, x a ^ 2)) {Lψ : ℝ≥0}
+    (hψL : ∀ x x' v, |ψ (x, v) - ψ (x', v)| ≤ Lψ * (1 + ‖x‖ + ‖x'‖) * ‖x - x'‖) {ε : ℝ}
+    (hε : 0 < ε) :
+    Tendsto (fun n : ℕ => ((Measure.pi fun i => ν (b n i)).prod
+        (stdGaussian (EuclideanSpace ℝ (ι n × ι n)))).real
+          {p | ε ≤ |(Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, ψ (fun a =>
+              ampMemField (lamSeq n) (fun k i => g n p k (p.1 i)) (fun k i => g' n p k (p.1 i))
+                (goeAction p.2) (WithLp.toLp 2 fun i => σ (p.1 i)) (a + 1) i, p.1 i) -
+            ∫ q, ψ (fun a => ampMemMean (ν̄) σ lam f a * σ q.1 + q.2 a, q.1)
+              ∂(ν̄).prod (multivariateGaussian 0
+                (Matrix.of fun a a' : Fin K => ampMemCov (ν̄) σ lam f a a'))|}) atTop (𝓝 0) := by
+  classical
+  obtain ⟨j₀⟩ := ‹Nonempty J›
+  obtain ⟨Lop, hLop, hop⟩ := exists_tendsto_measureReal_opNorm_gt (ι := ι)
+    (tendsto_atTop_mono (fun n => Fintype.card_subtype_le _) (hcard j₀))
+  obtain ⟨B, hB, hW⟩ := exists_tendsto_measureReal_history_gt (ν := ν) (b := b) (c := c) hσ hR
+    hcard hc h hlam K
+  have hψ := tendsto_measureReal_ampMemField_goeAction_of_lipschitz (ν := ν) (b := b) (c := c)
+    hσ hR hcard hc h hlam (K := K) hψm hC hψC hψL (half_pos hε)
+  set F := ∑ k ∈ range K, ((k : ℝ) * L' k + L' k + M' k) with hF
+  have hF0 : 0 ≤ F := sum_nonneg fun _ _ => by positivity
+  set Λ := √2 * Lop + (√|lam| + 1) + |R| + F + √B with hΛd
+  have h0 : 0 ≤ √2 * Lop ∧ 0 ≤ √|lam| ∧ 0 ≤ |R| ∧ 0 ≤ √B :=
+    ⟨by positivity, Real.sqrt_nonneg _, abs_nonneg _, Real.sqrt_nonneg _⟩
+  have hΛ : 0 ≤ Λ := by positivity
+  set cst := (2 + 2 * ((Λ + Λ ^ 3 + 2 * K * Λ) * (Λ * K + 1))) ^ K with hcst
+  have hcst0 : 0 ≤ cst := by positivity
+  set A := √K * cst * (√(2 + 2 * B) + 1) with hAd
+  have hA : 0 ≤ A := by positivity
+  obtain ⟨δ, hδ, hA1, hA2⟩ := exists_pos_mul_le_mul_le A (Lψ * √(3 * (2 + 4 * B)) * A) one_pos
+    (half_pos (half_pos hε))
+  have hsq := ((hop.add hW).add hψ).add (tendsto_measureReal_sum_abs_gt _ E hE K hδ)
+  simp only [add_zero] at hsq
+  refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_ hsq
+  filter_upwards [eventually_sqrt_le (Λ := Λ) hlam (by linarith)] with n hn
+  refine measureReal_prod_le_of_subset_union₄
+    (w := {p | δ < ∑ k ∈ range K, |E n p k|}) (fun p hp => ?_)
+    (ae_forall_abs_signal_le (ν := ν) (b := b n) hR)
+  intro hop' hW' hψ' he' hσ'
+  simp only [Set.mem_ofPred_eq, not_le, not_lt] at hp hop' hW' hψ' he'
+  refine absurd hp (not_le.2 ?_)
+  set e := ∑ k ∈ range K, |E n p k|
+  have he : 0 ≤ e := sum_nonneg fun _ _ => abs_nonneg _
+  have hsmall : √K * (cst * (e * (√(2 + 2 * B) + 1))) = A * e := by rw [hAd]; ring
+  have hv := norm_toLp_signal_le (s := p.1) hσ' (show |R| ≤ Λ by linarith)
+  have h1 := abs_average_ampMemField_perturb_sub_le (K := K) (hg n p) (B := B) (Λ := Λ)
+    (e := e) (E := E n p) (lam := lamSeq n) (A := goeAction p.2) (s := p.1)
+    (fun j hj => single_le_sum (f := fun k => |E n p k|) (fun _ _ => abs_nonneg _)
+      (mem_range.2 hj)) he hΛ hB (by linarith) hn (by linarith) (hfg n p) (hfg' n p) hv
+    (fun m m' k => (norm_goeAction_sub_le hLop.le hop' m m' k).trans
+      (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)))
+    (fun _ _ => rfl) hW' hψL (hsmall.trans_le ((mul_le_mul_of_nonneg_left he' hA).trans hA1))
+  have h2 : Lψ * √(3 * (2 + 4 * B)) * (A * e) ≤ ε / 2 / 2 := by
+    rw [← mul_assoc]
+    exact (mul_le_mul_of_nonneg_left he' (by positivity)).trans hA2
+  rw [hsmall] at h1
+  refine (abs_sub_le _ ((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, ψ (fun a => ampMemField (lamSeq n)
+    (fun k i => f k (p.1 i)) (fun k i => f' k (p.1 i)) (goeAction p.2)
+    (WithLp.toLp 2 fun i => σ (p.1 i)) (a + 1) i, p.1 i)) _).trans_lt ?_
+  linarith [h1.trans h2]
+
 /-- **State evolution is stable in the denoisers**: if the Lipschitz denoisers `g n` and their
 derivatives are within `E n (1 + ‖x‖)` and `E n` of `f` and `f'`, with `E n → 0`, then the
 iteration of `g n` satisfies the state evolution of `f`. -/
@@ -354,55 +454,14 @@ theorem tendsto_measureReal_ampMemField_goeAction_of_tendsto_lipschitz (hσ : Me
             ∫ q, ψ (fun a => ampMemMean (ν̄) σ lam f a * σ q.1 + q.2 a, q.1)
               ∂(ν̄).prod (multivariateGaussian 0
                 (Matrix.of fun a a' : Fin K => ampMemCov (ν̄) σ lam f a a'))|}) atTop (𝓝 0) := by
-  classical
-  obtain ⟨j₀⟩ := ‹Nonempty J›
-  obtain ⟨Lop, hLop, hop⟩ := exists_tendsto_measureReal_opNorm_gt (ι := ι)
-    (tendsto_atTop_mono (fun n => Fintype.card_subtype_le _) (hcard j₀))
-  obtain ⟨B, hB, hW⟩ := exists_tendsto_measureReal_history_gt (ν := ν) (b := b) (c := c) hσ hR
-    hcard hc h hlam K
-  have hψ := tendsto_measureReal_ampMemField_goeAction_of_lipschitz (ν := ν) (b := b) (c := c)
-    hσ hR hcard hc h hlam (K := K) hψm hC hψC hψL (half_pos hε)
-  set F := ∑ k ∈ range K, ((k : ℝ) * L' k + L' k + M' k) with hF
-  have hF0 : 0 ≤ F := sum_nonneg fun _ _ => by positivity
-  set Λ := √2 * Lop + (√|lam| + 1) + |R| + F + √B with hΛd
-  have h0 : 0 ≤ √2 * Lop ∧ 0 ≤ √|lam| ∧ 0 ≤ |R| ∧ 0 ≤ √B :=
-    ⟨by positivity, Real.sqrt_nonneg _, abs_nonneg _, Real.sqrt_nonneg _⟩
-  have hΛ : 0 ≤ Λ := by positivity
-  set cst := (2 + 2 * ((Λ + Λ ^ 3 + 2 * K * Λ) * (Λ * K + 1))) ^ K with hcst
-  have hcst0 : 0 ≤ cst := by positivity
-  set e := fun n => ∑ k ∈ range K, |E n k|
-  have he (n) : 0 ≤ e n := sum_nonneg fun _ _ => abs_nonneg _
-  set d := fun n => cst * (e n * (√(2 + 2 * B) + 1))
-  have hd : Tendsto (fun n => √K * d n) atTop (𝓝 0) := by
-    have h1 : Tendsto e atTop (𝓝 0) := by
-      simpa using tendsto_finsetSum (range K) fun k _ => (hE k).abs
-    simpa [d] using ((h1.mul_const (√(2 + 2 * B) + 1)).const_mul cst).const_mul √K
-  have hsmall := eventually_small (Λ := Λ) hlam hd (Lψ * √(3 * (2 + 4 * B))) (half_pos hε)
-    (by linarith)
-  have hsq := (hop.add hW).add hψ
-  rw [add_zero, add_zero] at hsq
-  refine squeeze_zero' (.of_forall fun _ => measureReal_nonneg) ?_ hsq
-  filter_upwards [hsmall] with n hn
-  rw [← add_zero ((_ : ℝ) + _ + _), ← measureReal_empty
-    (μ := (Measure.pi fun i => ν (b n i)).prod (stdGaussian (EuclideanSpace ℝ (ι n × ι n))))]
-  refine measureReal_prod_le_of_subset_union₄ (w := ∅) (fun p hp => ?_)
-    (ae_forall_abs_signal_le (ν := ν) (b := b n) hR)
-  intro hop' hW' hψ' _ hσ'
-  simp only [Set.mem_ofPred_eq, not_le, not_lt] at hp hop' hW' hψ'
-  refine absurd hp (not_le.2 ?_)
-  have hv := norm_toLp_signal_le (s := p.1) hσ' (show |R| ≤ Λ by linarith)
-  have h1 := abs_average_ampMemField_perturb_sub_le (K := K) (hg n) (B := B) (Λ := Λ)
-    (e := e n) (E := E n) (lam := lamSeq n) (A := goeAction p.2) (s := p.1)
-    (fun j hj => single_le_sum (f := fun k => |E n k|) (fun _ _ => abs_nonneg _)
-      (mem_range.2 hj)) (he n) hΛ hB (by linarith) hn.1 (by linarith) (hfg n) (hfg' n) hv
-    (fun m m' k => (norm_goeAction_sub_le hLop.le hop' m m' k).trans
-      (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)))
-    (fun _ _ => rfl) hW' hψL hn.2.1
-  refine (abs_sub_le _ ((Fintype.card (ι n) : ℝ)⁻¹ * ∑ i, ψ (fun a => ampMemField (lamSeq n)
-    (fun k i => f k (p.1 i)) (fun k i => f' k (p.1 i)) (goeAction p.2)
-    (WithLp.toLp 2 fun i => σ (p.1 i)) (a + 1) i, p.1 i)) _).trans_lt ?_
-  linarith [h1.trans_lt hn.2.2]
-
+  refine tendsto_measureReal_ampMemField_goeAction_of_tendsto_random_lipschitz (ν := ν) (b := b)
+    (c := c) hσ hR hcard hc h hlam (g := fun n _ => g n) (g' := fun n _ => g' n)
+    (fun n _ => hg n) (E := fun n _ => E n)
+    (fun k => TauCeti.tendstoInProbability_iff_dist.2 fun η hη =>
+      TauCeti.tendsto_measure_dist_ge_of_tendsto (hE k) hη ?_) (fun n _ => hfg n)
+    (fun n _ => hfg' n) hψm hC hψC hψL hε
+  simp only [dist_self, not_le.2 (half_pos hη), Set.ofPred_false, measure_empty,
+    tendsto_const_nhds]
 
 /-- State evolution for Lipschitz denoisers of the history multiplied by factors `r n → 1`. -/
 private theorem tendsto_measureReal_ampMemField_goeAction_of_scaled (hσ : Measurable σ)
