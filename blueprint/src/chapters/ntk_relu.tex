@@ -310,12 +310,12 @@ Recall (Definition~\ref{def:ntk:shallowLimitingNTK}) that the limiting NTK for t
 $k(x,x')=(x\cdot x')\,\mathbb E_{w\sim\mathcal N(0,I_d)}[\sigma'(w\cdot x)\sigma'(w\cdot x')]$.
 
 \begin{lemma}[Gaussian pushforward along a matrix]\label{lem:ntkr:matrixPush}
-  \uses{def:ntkf:matrixCLM}
-  \lean{NTK.map_matrixCLM_stdGaussian}
+  \lean{ProbabilityTheory.map_mulVec_multivariateGaussian}
   \leanok
 \litsource{Li, Proposition~2.8, with $\mu=0$, $\Sigma=I$}
 For $A\in\mathbb R^{k\times d}$, the image of the standard Gaussian on $\mathbb R^d$ under
-$v\mapsto Av$ is the centred Gaussian on $\mathbb R^k$ with covariance $AA^\top$.
+$v\mapsto Av$ is the centred Gaussian on $\mathbb R^k$ with covariance $AA^\top$. The Lean statement is the general one: the image of $\mathcal N(\mu,S)$ is
+$\mathcal N(A\mu,ASA^\top)$; here $\mu=0$ and $S=I_d$.
 \end{lemma}
 
 \begin{proof}
@@ -338,7 +338,7 @@ If $x\cdot x=x'\cdot x'=1$ then $x\cdot x'\in[-1,1]$ (Cauchy--Schwarz) and
 \end{lemma}
 
 \begin{proof}
-  \uses{lem:ntkr:matrixPush, prop:ntkr:standardized}
+  \uses{def:ntkf:matrixCLM, lem:ntkr:matrixPush, prop:ntkr:standardized}
   \leanok
 Apply Lemma~\ref{lem:ntkr:matrixPush} to the $2\times d$ matrix $A$ with rows $x,x'$: the pair
 $(w\cdot x,w\cdot x')$ is a centred Gaussian with covariance $AA^\top=R_\rho$, $\rho=x\cdot x'$. The two-dimensional
