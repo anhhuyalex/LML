@@ -245,13 +245,17 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 * `ForMathlib/Analysis/Calculus/KernelMetric.lean`: (J.204) and (J.217), uses Tau Ceti's
   `HasFDerivAt.smul_of_eq_zero_right`.
 
-## Appendix J.5.1: finite width correction (one datapoint, done)
+## Appendix J.5.1: finite width correction
 
 * The thesis expansion (J.172) is formal. Rigorous form: `SampleMeanWeight.lean`,
-  `n (E[B̄ h(Ā)] / E h(Ā) - E B) → h'(a)/h(a) Cov(A, B)`, with the Gaussian likelihood giving
-  `m Ψ / 2`. No networks in the statement.
-* To do: several datapoints (`Ā` vector valued, `h` of a Gram matrix); the Gaussian integration
-  over the output weights that turns the posterior mean into this ratio; (J.174) at `β = ∞`
+  `n (E[B̄ h(Ā)] / E h(Ā) - E B) → Cov(L A, B) / h(a)` with `Ā` in a separable Hilbert space and
+  `L` the derivative of `h` at `a`, so several datapoints are covered for any such `h`. For one
+  datapoint the Gaussian likelihood gives `m Ψ / 2`. No networks in the statement.
+* Kept: an inner product on `F`, since the moment bound is `integral_norm_average_pow_le`; a finite
+  dimensional normed space can be given one. `B` real: apply the theorem entrywise.
+* To do: the quadratic Taylor bound for the matrix Gaussian likelihood
+  `det(K + c)^(-m/2) exp(-m tr((K + c)⁻¹ Q)/2)` on positive semidefinite `K`; the Gaussian
+  integration over the output weights that turns the posterior mean into this ratio; (J.174) at `β = ∞`
   (needs negative moments of `Ā`); (J.175) (concentration of `√det g`).
 * (J.161)-(J.162) are Tau Ceti's Jacobi formula; (J.176)-(J.177) are `SampleMeanVolume.lean`.
 

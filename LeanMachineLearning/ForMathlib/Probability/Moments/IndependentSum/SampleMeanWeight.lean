@@ -5,18 +5,19 @@ Authors: Anh Nguyen
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentSum.IidSumExpansion
+public import LeanMachineLearning.ForMathlib.Probability.Moments.IndependentAverageFourthMoment
+public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianStein
 
 /-!
 # First order expansion of a reweighted sample mean
 
-For i.i.d. pairs `(Aᵢ, Bᵢ)` and a weight `h` of the sample mean `Ā`,
-`n (E[B̄ h(Ā)] / E[h(Ā)] - E B) → (h'(a) / h(a)) Cov(A, B)`, where `a = E A`.
+For i.i.d. pairs `(Aᵢ, Bᵢ)`, with `Aᵢ` in a Hilbert space, and a weight `h` of the sample mean `Ā`,
+`n (E[B̄ h(Ā)] / E[h(Ā)] - E B) → Cov(h'(a) A, B) / h(a)`, where `a = E A`. A matrix valued `A`
+covers several datapoints.
 With `h` the likelihood of one observation this is the leading finite width correction to a
 posterior mean in a wide Bayesian network, Eq. (J.172) of J. Zavatone-Veth, *Statistical mechanics
 of Bayesian inference and learning in neural networks* (2024), after Zavatone-Veth, Canatar, Ruben
@@ -36,20 +37,23 @@ open scoped Topology
 
 namespace ProbabilityTheory
 
-variable {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω} [IsProbabilityMeasure ν]
+variable {Ω F : Type*} [MeasurableSpace Ω] {ν : Measure Ω} [IsProbabilityMeasure ν]
+  [NormedAddCommGroup F]
 
-private lemma memLp_mean_pi {f : Ω → ℝ} {p : ENNReal} (hf : MemLp f p ν) (n : ℕ) :
-    MemLp (fun y : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i, f (y i)) p (Measure.pi fun _ => ν) :=
+private lemma memLp_mean_pi [NormedSpace ℝ F] {f : Ω → F} {p : ENNReal} (hf : MemLp f p ν)
+    (n : ℕ) :
+    MemLp (fun y : Fin n → Ω => (n : ℝ)⁻¹ • ∑ i, f (y i)) p (Measure.pi fun _ => ν) :=
   (memLp_finsetSum _ fun i _ =>
-    hf.comp_measurePreserving (measurePreserving_eval (fun _ => ν) i)).const_mul _
+    hf.comp_measurePreserving (measurePreserving_eval (fun _ => ν) i)).const_smul _
 
-private lemma integral_mean_pi {f : Ω → ℝ} (hf : Integrable f ν) {n : ℕ} (hn : 0 < n) :
-    ∫ y : Fin n → Ω, (n : ℝ)⁻¹ * ∑ i, f (y i) ∂Measure.pi (fun _ => ν) = ∫ x, f x ∂ν := by
+private lemma integral_mean_pi [NormedSpace ℝ F] [CompleteSpace F] {f : Ω → F}
+    (hf : Integrable f ν) {n : ℕ} (hn : 0 < n) :
+    ∫ y : Fin n → Ω, (n : ℝ)⁻¹ • ∑ i, f (y i) ∂Measure.pi (fun _ => ν) = ∫ x, f x ∂ν := by
   have h : ∀ i : Fin n, Integrable (fun y : Fin n → Ω => f (y i)) (Measure.pi fun _ => ν) :=
     fun i => integrable_comp_eval hf
-  rw [integral_const_mul, integral_finsetSum _ fun i _ => h i]
+  rw [integral_smul, integral_finsetSum _ fun i _ => h i]
   simp only [integral_comp_eval (μ := fun _ : Fin n => ν) hf.aestronglyMeasurable]
-  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, inv_mul_cancel_left₀]
+  rw [sum_const, card_univ, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀]
   positivity
 
 private lemma covariance_mean_pi {f g : Ω → ℝ} (hf : MemLp f 2 ν) (hg : MemLp g 2 ν) {n : ℕ}
@@ -84,52 +88,63 @@ private lemma covariance_mean_pi {f g : Ω → ℝ} (hf : MemLp f 2 ν) (hg : Me
   have : (n : ℝ) ≠ 0 := by positivity
   field_simp
 
-private lemma ae_mean_pi_mem {f : Ω → ℝ} {s : Set ℝ} (hs : Convex ℝ s) (hf : ∀ᵐ x ∂ν, f x ∈ s)
+private lemma integral_mean_sub_mul_mean_sub {f g : Ω → ℝ} (hf : MemLp f 2 ν) (hg : MemLp g 2 ν)
     {n : ℕ} (hn : 0 < n) :
-    ∀ᵐ y ∂Measure.pi (fun _ : Fin n => ν), (n : ℝ)⁻¹ * ∑ i, f (y i) ∈ s := by
+    ∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, f (y i) - ∫ x, f x ∂ν)
+        * ((n : ℝ)⁻¹ * ∑ i, g (y i) - ∫ x, g x ∂ν) ∂Measure.pi (fun _ => ν)
+      = cov[f, g; ν] / n := by
+  have h : ∀ {k : Ω → ℝ}, MemLp k 2 ν →
+      ∫ y : Fin n → Ω, (n : ℝ)⁻¹ * ∑ i, k (y i) ∂Measure.pi (fun _ => ν) = ∫ x, k x ∂ν :=
+    fun hk => integral_mean_pi (hk.integrable (by norm_num)) hn
+  rw [← covariance_mean_pi hf hg hn, covariance]
+  simp only [h hf, h hg]
+
+private lemma ae_mean_pi_mem [NormedSpace ℝ F] {f : Ω → F} {s : Set F} (hs : Convex ℝ s)
+    (hf : ∀ᵐ x ∂ν, f x ∈ s) {n : ℕ} (hn : 0 < n) :
+    ∀ᵐ y ∂Measure.pi (fun _ : Fin n => ν), (n : ℝ)⁻¹ • ∑ i, f (y i) ∈ s := by
   have h : ∀ᵐ y ∂Measure.pi (fun _ : Fin n => ν), ∀ i, f (y i) ∈ s :=
     ae_all_iff.2 fun i =>
       (measurePreserving_eval (fun _ : Fin n => ν) i).quasiMeasurePreserving.ae hf
   filter_upwards [h] with y hy
-  rw [mul_sum]
+  rw [smul_sum]
   refine hs.sum_mem (fun _ _ => by positivity) ?_ fun i _ => hy i
   rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_inv_cancel₀]
   positivity
 
-/-- The fourth central moment of a sample mean is of order `n⁻²`. -/
-private lemma exists_integral_mean_sub_pow_four_le {f : Ω → ℝ} (hf : MemLp f 4 ν) :
-    ∃ K, 0 ≤ K ∧ ∀ n : ℕ, 0 < n →
-      ∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, f (y i) - ∫ x, f x ∂ν) ^ 4 ∂Measure.pi (fun _ => ν)
-        ≤ K * (√n)⁻¹ ^ 4 := by
+/-- The `2k`th central moment of a sample mean in a Hilbert space is of order `n⁻ᵏ`. -/
+private lemma integral_norm_mean_sub_pow_le [InnerProductSpace ℝ F] [CompleteSpace F]
+    [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F] {f : Ω → F}
+    {k : ℕ} (hk : k ≠ 0) (hf : MemLp f (2 * k) ν) {n : ℕ} (hn : 0 < n) :
+    ∫ y : Fin n → Ω, ‖(n : ℝ)⁻¹ • ∑ i, f (y i) - ∫ x, f x ∂ν‖ ^ (2 * k) ∂Measure.pi (fun _ => ν)
+      ≤ (4 * k) ^ k * (∫ x, ‖f x - ∫ x, f x ∂ν‖ ^ (2 * k) ∂ν) / (n : ℝ) ^ k := by
   set a := ∫ x, f x ∂ν with ha
-  have hg : MemLp (fun x => f x - a) 4 ν := hf.sub (memLp_const a)
-  have hint : ∀ j ≤ 4, Integrable (fun x => (f x - a) ^ j) ν := fun j hj => by
-    refine (integrable_norm_iff (hg.aestronglyMeasurable.pow j)).1 ?_
-    exact (hg.mono_exponent (p := (j : ENNReal))
-      (by exact_mod_cast hj)).integrable_norm_pow'.congr (.of_forall fun x => (norm_pow _ _).symm)
-  have h0 : ∫ x, (f x - a) ∂ν = 0 := by
-    rw [integral_sub (hf.integrable (by norm_num)) (integrable_const a)]
-    simp [ha]
-  obtain ⟨C, hC0, hC⟩ := abs_integral_pow_avg_sub_le (m := 4) hint h0
-    (a := fun k => ∫ z, z ^ k ∂gaussianReal 0 1) (by simp) (by simp)
-    fun k => integral_pow_add_two_gaussianReal k
-  set m := (∫ z, z ^ 4 ∂gaussianReal 0 1) * (∫ x, (f x - a) ^ 2 ∂ν) ^ (4 / 2) with hm
-  refine ⟨|m| + C, by positivity, fun n hn => ?_⟩
-  have h1 : (√n)⁻¹ ≤ 1 :=
-    inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by exact_mod_cast hn))
-  have hU : ∀ y : Fin n → Ω, (n : ℝ)⁻¹ * ∑ i, f (y i) - a
-      = (n : ℝ)⁻¹ * ∑ i, (f (y i) - a) := fun y => by
+  have hg : MemLp (fun x => f x - a) (2 * k) ν := hf.sub (memLp_const a)
+  have h1 : (1 : ENNReal) ≤ 2 * k := by exact_mod_cast (show 1 ≤ 2 * k by omega)
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  have hp : ∀ i : Fin n, MeasurePreserving (fun y : Fin n → Ω => y i) (Measure.pi fun _ => ν) ν :=
+    fun i => measurePreserving_eval (fun _ => ν) i
+  have hind : iIndepFun (fun (i : Fin n) (y : Fin n → Ω) => f (y i) - a)
+      (Measure.pi fun _ => ν) :=
+    iIndepFun_pi (X := fun _ x => f x - a) fun _ => hg.aestronglyMeasurable.aemeasurable
+  have h0 : ∀ i : Fin n, ∫ y : Fin n → Ω, (f (y i) - a) ∂Measure.pi (fun _ => ν) = 0 :=
+    fun i => by
+      rw [integral_comp_eval (μ := fun _ : Fin n => ν) (f := fun x => f x - a)
+        hg.aestronglyMeasurable, integral_sub (hf.integrable h1) (integrable_const a)]
+      simp [ha]
+  have hM : ∀ i : Fin n, ∫ y : Fin n → Ω, ‖f (y i) - a‖ ^ (2 * k) ∂Measure.pi (fun _ => ν)
+      ≤ ∫ x, ‖f x - a‖ ^ (2 * k) ∂ν := fun i => le_of_eq <|
+    integral_comp_eval (μ := fun _ : Fin n => ν) (f := fun x => ‖f x - a‖ ^ (2 * k))
+      (hg.aestronglyMeasurable.norm.pow _)
+  have h := (integral_norm_average_pow_le hk hind h0
+    (fun i => by exact_mod_cast hg.comp_measurePreserving (hp i)) hM).2
+  have hU : ∀ y : Fin n → Ω, (n : ℝ)⁻¹ • ∑ i, f (y i) - a
+      = (n : ℝ)⁻¹ • ∑ i, (f (y i) - a) := fun y => by
     have : (n : ℝ) ≠ 0 := by positivity
-    rw [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-    field_simp
+    rw [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, smul_sub,
+      ← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀ this]
   simp only [hU]
-  have h2 := (abs_le.1 (hC n hn)).2
-  rw [mul_assoc, ← hm] at h2
-  have h3 : (√n)⁻¹ ^ 4 * m ≤ (√n)⁻¹ ^ 4 * |m| :=
-    mul_le_mul_of_nonneg_left (le_abs_self m) (by positivity)
-  have h4 : C * (√n)⁻¹ ^ (4 + 1) ≤ C * (√n)⁻¹ ^ 4 :=
-    mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (by positivity) h1 (by omega)) hC0
-  linarith
+  rw [Fintype.card_fin] at h
+  exact h
 
 /-- Cauchy--Schwarz for a remainder dominated by a square. -/
 private lemma abs_integral_mul_le_of_abs_le_sq {α : Type*} [MeasurableSpace α] {μ : Measure α}
@@ -156,152 +171,230 @@ private lemma abs_integral_mul_le_of_abs_le_sq {α : Type*} [MeasurableSpace α]
     exact mul_le_mul_of_nonneg_left h hM
 
 /-- The quadratic remainder of the weight at a sample mean is square integrable. -/
-private lemma memLp_remainder_mean_pi {A : Ω → ℝ} (hA : MemLp A 4 ν) {h : ℝ → ℝ}
-    (hh : Measurable h) {s : Set ℝ} (hs : Convex ℝ s) (hAs : ∀ᵐ x ∂ν, A x ∈ s) {a c h' M : ℝ}
-    (hT : ∀ t ∈ s, |h t - c - h' * (t - a)| ≤ M * (t - a) ^ 2) {n : ℕ} (hn : 0 < n) :
-    MemLp (fun y : Fin n → Ω =>
-        h ((n : ℝ)⁻¹ * ∑ i, A (y i)) - c - h' * ((n : ℝ)⁻¹ * ∑ i, A (y i) - a)) 2
-        (Measure.pi fun _ => ν) ∧
+private lemma memLp_remainder_mean_pi [NormedSpace ℝ F] {A : Ω → F} (hA : MemLp A 4 ν)
+    {h : F → ℝ} [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F]
+    (hh : Measurable h) {s : Set F} (hs : Convex ℝ s) (hAs : ∀ᵐ x ∂ν, A x ∈ s) {a : F} {c M : ℝ}
+    {L : F →L[ℝ] ℝ} (hT : ∀ t ∈ s, |h t - c - L (t - a)| ≤ M * ‖t - a‖ ^ 2) {n : ℕ}
+    (hn : 0 < n) :
+    MemLp (fun y : Fin n → Ω => h ((n : ℝ)⁻¹ • ∑ i, A (y i)) - c
+        - L ((n : ℝ)⁻¹ • ∑ i, A (y i) - a)) 2 (Measure.pi fun _ => ν) ∧
       ∀ᵐ y ∂Measure.pi (fun _ : Fin n => ν),
-        |h ((n : ℝ)⁻¹ * ∑ i, A (y i)) - c - h' * ((n : ℝ)⁻¹ * ∑ i, A (y i) - a)|
-          ≤ |M| * ((n : ℝ)⁻¹ * ∑ i, A (y i) - a) ^ 2 := by
+        |h ((n : ℝ)⁻¹ • ∑ i, A (y i)) - c - L ((n : ℝ)⁻¹ • ∑ i, A (y i) - a)|
+          ≤ |M| * ‖(n : ℝ)⁻¹ • ∑ i, A (y i) - a‖ ^ 2 := by
   have hm := memLp_mean_pi hA n
-  have hU : MemLp (fun y : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i, A (y i) - a) 4
+  have hU : MemLp (fun y : Fin n → Ω => (n : ℝ)⁻¹ • ∑ i, A (y i) - a) 4
       (Measure.pi fun _ => ν) := hm.sub (memLp_const a)
-  have hUsq : MemLp (fun y : Fin n → Ω => ((n : ℝ)⁻¹ * ∑ i, A (y i) - a) ^ 2) 2
+  have hUsq : MemLp (fun y : Fin n → Ω => ‖(n : ℝ)⁻¹ • ∑ i, A (y i) - a‖ ^ 2) 2
       (Measure.pi fun _ => ν) := by
-    refine (memLp_two_iff_integrable_sq (hU.aestronglyMeasurable.pow 2)).2 ?_
+    refine (memLp_two_iff_integrable_sq (hU.aestronglyMeasurable.norm.pow 2)).2 ?_
     exact (hU.integrable_norm_pow (p := 4) (by norm_num)).congr (.of_forall fun y => by
-      simp only [Real.norm_eq_abs, Pi.pow_apply]
-      rw [Even.pow_abs ⟨2, rfl⟩, ← pow_mul])
+      simp only [Pi.pow_apply]; rw [← pow_mul])
   have hle : ∀ᵐ y ∂Measure.pi (fun _ : Fin n => ν),
-      |h ((n : ℝ)⁻¹ * ∑ i, A (y i)) - c - h' * ((n : ℝ)⁻¹ * ∑ i, A (y i) - a)|
-        ≤ |M| * ((n : ℝ)⁻¹ * ∑ i, A (y i) - a) ^ 2 := by
+      |h ((n : ℝ)⁻¹ • ∑ i, A (y i)) - c - L ((n : ℝ)⁻¹ • ∑ i, A (y i) - a)|
+        ≤ |M| * ‖(n : ℝ)⁻¹ • ∑ i, A (y i) - a‖ ^ 2 := by
     filter_upwards [ae_mean_pi_mem hs hAs hn] with y hy
     exact (hT _ hy).trans (mul_le_mul_of_nonneg_right (le_abs_self M) (sq_nonneg _))
   refine ⟨(hUsq.const_mul |M|).mono' ?_ hle, hle⟩
   exact ((hh.comp_aemeasurable hm.aestronglyMeasurable.aemeasurable).aestronglyMeasurable.sub
-    aestronglyMeasurable_const).sub (hU.aestronglyMeasurable.const_mul h')
+    aestronglyMeasurable_const).sub (L.continuous.comp_aestronglyMeasurable
+      hU.aestronglyMeasurable)
 
 /-- Splitting a centred variable against an affine function plus a remainder. -/
 private lemma integral_add_mul_affine_sub {α : Type*} [MeasurableSpace α] {μ : Measure α}
     [IsProbabilityMeasure μ] {U V R : α → ℝ} (hU : MemLp U 2 μ) (hV : MemLp V 2 μ)
-    (hR : MemLp R 2 μ) (hV0 : ∫ y, V y ∂μ = 0) (b c h' : ℝ) :
-    (∫ y, (V y + b) * (c + h' * U y + R y) ∂μ) - b * ∫ y, (c + h' * U y + R y) ∂μ
-      = h' * (∫ y, V y * U y ∂μ) + ∫ y, V y * R y ∂μ := by
+    (hR : MemLp R 2 μ) (hV0 : ∫ y, V y ∂μ = 0) (b c : ℝ) :
+    (∫ y, (V y + b) * (c + U y + R y) ∂μ) - b * ∫ y, (c + U y + R y) ∂μ
+      = (∫ y, V y * U y ∂μ) + ∫ y, V y * R y ∂μ := by
   have hVU : Integrable (fun y => V y * U y) μ := hV.integrable_mul hU
   have hVR : Integrable (fun y => V y * R y) μ := hV.integrable_mul hR
-  have hg : Integrable (fun y => c + h' * U y + R y) μ :=
-    ((integrable_const c).add ((hU.integrable (by norm_num)).const_mul h')).add
-      (hR.integrable (by norm_num))
-  have i1 : Integrable (fun y => c * V y + h' * (V y * U y)) μ :=
-    ((hV.integrable (by norm_num)).const_mul c).add (hVU.const_mul h')
-  have i2 : Integrable (fun y => c * V y + h' * (V y * U y) + V y * R y) μ := i1.add hVR
-  have h1 : ∀ y, (V y + b) * (c + h' * U y + R y)
-      = b * (c + h' * U y + R y) + (c * V y + h' * (V y * U y) + V y * R y) := fun y => by ring
+  have hg : Integrable (fun y => c + U y + R y) μ :=
+    ((integrable_const c).add (hU.integrable (by norm_num))).add (hR.integrable (by norm_num))
+  have i1 : Integrable (fun y => c * V y + V y * U y) μ :=
+    ((hV.integrable (by norm_num)).const_mul c).add hVU
+  have i2 : Integrable (fun y => c * V y + V y * U y + V y * R y) μ := i1.add hVR
+  have h1 : ∀ y, (V y + b) * (c + U y + R y)
+      = b * (c + U y + R y) + (c * V y + V y * U y + V y * R y) := fun y => by ring
   simp only [h1]
   rw [integral_add (hg.const_mul b) i2, integral_add i1 hVR,
-    integral_add ((hV.integrable (by norm_num)).const_mul c) (hVU.const_mul h')]
+    integral_add ((hV.integrable (by norm_num)).const_mul c) hVU]
   simp only [integral_const_mul, hV0]
   ring
 
-/-- **First order expansion of a weighted sample mean.** For i.i.d. pairs `(Aᵢ, Bᵢ)` with means
-`(a, b)` and a weight `h` with a quadratic Taylor remainder at `a`,
-`E[B̄ h(Ā)] - b E[h(Ā)] = h'(a) Cov(A, B) / n + O(n^{-3/2})`. -/
-theorem exists_abs_integral_mean_mul_comp_mean_sub_le {A B : Ω → ℝ} (hA : MemLp A 4 ν)
-    (hB : MemLp B 2 ν) {h : ℝ → ℝ} (hh : Measurable h) {s : Set ℝ} (hs : Convex ℝ s)
-    (hAs : ∀ᵐ x ∂ν, A x ∈ s) {h' M : ℝ}
-    (hT : ∀ t ∈ s, |h t - h (∫ x, A x ∂ν) - h' * (t - ∫ x, A x ∂ν)|
-      ≤ M * (t - ∫ x, A x ∂ν) ^ 2) :
+section Hilbert
+
+variable [InnerProductSpace ℝ F] [CompleteSpace F] [MeasurableSpace F] [BorelSpace F]
+  [SecondCountableTopology F]
+
+/-- **First order expansion of a weighted sample mean.** For i.i.d. pairs `(Aᵢ, Bᵢ)`, with `Aᵢ` in
+a Hilbert space, means `(a, b)` and a weight `h` with derivative `L` and a quadratic Taylor
+remainder at `a`, `E[B̄ h(Ā)] - b E[h(Ā)] = Cov(L A, B) / n + O(n^{-3/2})`. -/
+theorem exists_abs_integral_mean_mul_comp_mean_sub_le {A : Ω → F} {B : Ω → ℝ} (hA : MemLp A 4 ν)
+    (hB : MemLp B 2 ν) {h : F → ℝ} (hh : Measurable h) {s : Set F} (hs : Convex ℝ s)
+    (hAs : ∀ᵐ x ∂ν, A x ∈ s) {L : F →L[ℝ] ℝ} {M : ℝ}
+    (hT : ∀ t ∈ s, |h t - h (∫ x, A x ∂ν) - L (t - ∫ x, A x ∂ν)|
+      ≤ M * ‖t - ∫ x, A x ∂ν‖ ^ 2) :
     ∃ C, ∀ n : ℕ, 0 < n →
-      |(∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, B (y i)) * h ((n : ℝ)⁻¹ * ∑ i, A (y i))
+      |(∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, B (y i)) * h ((n : ℝ)⁻¹ • ∑ i, A (y i))
             ∂Measure.pi fun _ => ν)
-          - (∫ x, B x ∂ν) * (∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ * ∑ i, A (y i))
+          - (∫ x, B x ∂ν) * (∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ • ∑ i, A (y i))
             ∂Measure.pi fun _ => ν)
-          - h' * cov[A, B; ν] / n| ≤ C * (√n)⁻¹ ^ 3 := by
+          - cov[fun x => L (A x), B; ν] / n| ≤ C * (√n)⁻¹ ^ 3 := by
   set a := ∫ x, A x ∂ν with ha
   set b := ∫ x, B x ∂ν with hb
-  have hA2 : MemLp A 2 ν := hA.mono_exponent (by norm_num)
-  obtain ⟨K, hK0, hK⟩ := exists_integral_mean_sub_pow_four_le hA
+  have hLA : MemLp (fun x => L (A x)) 2 ν := L.comp_memLp' (hA.mono_exponent (by norm_num))
+  set K := 64 * ∫ x, ‖A x - a‖ ^ 4 ∂ν with hK
+  have hK0 : 0 ≤ K := mul_nonneg (by norm_num) (integral_nonneg fun _ => by positivity)
   refine ⟨|M| * (√(cov[B, B; ν]) * √K), fun n hn => ?_⟩
   set μ := Measure.pi fun _ : Fin n => ν with hμ
-  set U : (Fin n → Ω) → ℝ := fun y => (n : ℝ)⁻¹ * ∑ i, A (y i) - a with hU
+  set W : (Fin n → Ω) → F := fun y => (n : ℝ)⁻¹ • ∑ i, A (y i) - a with hW
+  set U : (Fin n → Ω) → ℝ := fun y => L (W y) with hU
   set V : (Fin n → Ω) → ℝ := fun y => (n : ℝ)⁻¹ * ∑ i, B (y i) - b with hV
-  set R : (Fin n → Ω) → ℝ := fun y => h ((n : ℝ)⁻¹ * ∑ i, A (y i)) - h a - h' * U y with hR
+  set R : (Fin n → Ω) → ℝ := fun y => h ((n : ℝ)⁻¹ • ∑ i, A (y i)) - h a - L (W y) with hR
   obtain ⟨hR2, hRle⟩ := memLp_remainder_mean_pi hA hh hs hAs hT hn
-  have hU4 : MemLp U 4 μ := (memLp_mean_pi hA n).sub (memLp_const a)
-  have hU2 : MemLp U 2 μ := hU4.mono_exponent (by norm_num)
-  have hV2 : MemLp V 2 μ := (memLp_mean_pi hB n).sub (memLp_const b)
+  have hW4 : MemLp W 4 μ := (memLp_mean_pi hA n).sub (memLp_const a)
+  have hU2 : MemLp U 2 μ := L.comp_memLp' (hW4.mono_exponent (by norm_num))
+  have hBm : MemLp (fun y : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i, B (y i)) 2 μ := memLp_mean_pi hB n
+  have hV2 : MemLp V 2 μ := hBm.sub (memLp_const b)
   have hV0 : ∫ y, V y ∂μ = 0 := by
-    have hi : Integrable (fun y : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i, B (y i)) μ :=
-      (memLp_mean_pi hB n).integrable (by norm_num)
-    rw [integral_sub hi (integrable_const b),
-      integral_mean_pi (hB.integrable (by norm_num)) hn]
-    simp [hb]
-  have hcov : ∫ y, V y * U y ∂μ = cov[A, B; ν] / n := by
-    rw [covariance_comm A B, ← covariance_mean_pi hB hA2 hn, covariance,
-      integral_mean_pi (hB.integrable (by norm_num)) hn,
-      integral_mean_pi (hA.integrable (by norm_num)) hn]
-  have key := integral_add_mul_affine_sub hU2 hV2 hR2 hV0 b (h a) h'
-  have h1 : ∀ y, h a + h' * U y + (h ((n : ℝ)⁻¹ * ∑ i, A (y i)) - h a
-      - h' * ((n : ℝ)⁻¹ * ∑ i, A (y i) - a)) = h ((n : ℝ)⁻¹ * ∑ i, A (y i)) := fun y => by
-    simp only [hU]; ring
+    simp only [hV]
+    rw [integral_sub (hBm.integrable (by norm_num)) (integrable_const b),
+      show ∫ y, (n : ℝ)⁻¹ * ∑ i, B (y i) ∂μ = b from
+        integral_mean_pi (hB.integrable (by norm_num)) hn]; simp
+  have hUm : ∀ y, U y = (n : ℝ)⁻¹ * ∑ i, L (A (y i)) - L a := fun y => by
+    simp only [hU, hW, map_sub, map_smul, map_sum, smul_eq_mul]
+  have hcov : ∫ y, V y * U y ∂μ = cov[fun x => L (A x), B; ν] / n := by
+    rw [covariance_comm, ← integral_mean_sub_mul_mean_sub hB hLA hn,
+      L.integral_comp_comm (hA.integrable (by norm_num))]
+    simp only [hV, hUm, ← ha, ← hb, ← hμ]
+  have key := integral_add_mul_affine_sub hU2 hV2 hR2 hV0 b (h a)
+  have h1 : ∀ y, h a + U y + (h ((n : ℝ)⁻¹ • ∑ i, A (y i)) - h a
+      - L ((n : ℝ)⁻¹ • ∑ i, A (y i) - a)) = h ((n : ℝ)⁻¹ • ∑ i, A (y i)) := fun y => by
+    simp only [hU, hW]; ring
   have h2 : ∀ y, V y + b = (n : ℝ)⁻¹ * ∑ i, B (y i) := fun y => by simp only [hV]; ring
-  change _ = h' * _ + ∫ y, V y * R y ∂μ at key
-  simp only [h1, h2, hcov, ← mul_div_assoc] at key
+  change _ = _ + ∫ y, V y * R y ∂μ at key
+  simp only [h1, h2, hcov] at key
   rw [key, add_sub_cancel_left]
   have hV22 : ∫ y, V y ^ 2 ∂μ = cov[B, B; ν] / n := by
-    rw [← covariance_mean_pi hB hB hn, covariance,
-      integral_mean_pi (hB.integrable (by norm_num)) hn]
-    simp only [sq, hV, hμ, hb]
-  refine (abs_integral_mul_le_of_abs_le_sq hV2 hU4 hR2 (abs_nonneg M) hRle).trans ?_
-  have h4 : √(∫ y, U y ^ 4 ∂μ) ≤ √K * (√n)⁻¹ ^ 2 := by
-    refine (Real.sqrt_le_sqrt (hK n hn)).trans_eq ?_
-    rw [Real.sqrt_mul hK0, show (√(n : ℝ))⁻¹ ^ 4 = ((√(n : ℝ))⁻¹ ^ 2) ^ 2 by ring,
-      Real.sqrt_sq (by positivity)]
+    rw [← integral_mean_sub_mul_mean_sub hB hB hn]
+    simp only [sq, hV, ← hb, ← hμ]
+  refine (abs_integral_mul_le_of_abs_le_sq (U := fun y => ‖W y‖) hV2 hW4.norm hR2
+    (abs_nonneg M) hRle).trans ?_
+  have h4 : √(∫ y, ‖W y‖ ^ 4 ∂μ) ≤ √K * (√n)⁻¹ ^ 2 := by
+    have h := integral_norm_mean_sub_pow_le two_ne_zero (by exact_mod_cast hA) hn
+    norm_num only [← ha, ← hK] at h
+    refine (Real.sqrt_le_sqrt h).trans_eq ?_
+    rw [Real.sqrt_div hK0, Real.sqrt_sq (Nat.cast_nonneg n), div_eq_mul_inv, inv_pow,
+      Real.sq_sqrt (Nat.cast_nonneg n)]
   have h5 : √(∫ y, V y ^ 2 ∂μ) = √(cov[B, B; ν]) * (√n)⁻¹ := by
     rw [hV22, Real.sqrt_div' _ (Nat.cast_nonneg n), div_eq_mul_inv]
   rw [h5]
-  refine (mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_left h4 (by positivity)) (abs_nonneg M)).trans_eq (by ring)
+  exact (by gcongr : _ ≤ |M| * (√(cov[B, B; ν]) * (√n)⁻¹ * (√K * (√n)⁻¹ ^ 2))).trans_eq (by ring)
 
 /-- The expected weight at a sample mean is `h(a) + O(1/n)`. -/
-private lemma abs_integral_comp_mean_sub_le {A : Ω → ℝ} (hA : MemLp A 4 ν) {h : ℝ → ℝ}
-    (hh : Measurable h) {s : Set ℝ} (hs : Convex ℝ s) (hAs : ∀ᵐ x ∂ν, A x ∈ s) {h' M : ℝ}
-    (hT : ∀ t ∈ s, |h t - h (∫ x, A x ∂ν) - h' * (t - ∫ x, A x ∂ν)|
-      ≤ M * (t - ∫ x, A x ∂ν) ^ 2) {n : ℕ} (hn : 0 < n) :
-    |(∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
-      - h (∫ x, A x ∂ν)| ≤ |M| * cov[A, A; ν] / n := by
+private lemma exists_abs_integral_comp_mean_sub_le {A : Ω → F} (hA : MemLp A 4 ν) {h : F → ℝ}
+    (hh : Measurable h) {s : Set F} (hs : Convex ℝ s) (hAs : ∀ᵐ x ∂ν, A x ∈ s) {L : F →L[ℝ] ℝ}
+    {M : ℝ} (hT : ∀ t ∈ s, |h t - h (∫ x, A x ∂ν) - L (t - ∫ x, A x ∂ν)|
+      ≤ M * ‖t - ∫ x, A x ∂ν‖ ^ 2) :
+    ∃ C, ∀ n : ℕ, 0 < n →
+      |(∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ • ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
+        - h (∫ x, A x ∂ν)| ≤ C / √n := by
   set a := ∫ x, A x ∂ν with ha
-  have hA2 : MemLp A 2 ν := hA.mono_exponent (by norm_num)
+  set K := 4 * ∫ x, ‖A x - a‖ ^ 2 ∂ν with hK
+  have hK0 : 0 ≤ K := mul_nonneg (by norm_num) (integral_nonneg fun _ => by positivity)
+  refine ⟨‖L‖ * √K + |M| * K, fun n hn => ?_⟩
   set μ := Measure.pi fun _ : Fin n => ν with hμ
+  set W : (Fin n → Ω) → F := fun y => (n : ℝ)⁻¹ • ∑ i, A (y i) - a with hW
   obtain ⟨hR2, hRle⟩ := memLp_remainder_mean_pi hA hh hs hAs hT hn
-  have hU2 : MemLp (fun y : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i, A (y i) - a) 2 μ :=
-    (memLp_mean_pi hA2 n).sub (memLp_const a)
-  have hU0 : ∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, A (y i) - a) ∂μ = 0 := by
-    have hi : Integrable (fun y : Fin n → Ω => (n : ℝ)⁻¹ * ∑ i, A (y i)) μ :=
-      (memLp_mean_pi hA2 n).integrable (by norm_num)
-    rw [integral_sub hi (integrable_const a),
-      integral_mean_pi (hA.integrable (by norm_num)) hn]
-    simp [ha]
-  have hUU : ∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, A (y i) - a) ^ 2 ∂μ = cov[A, A; ν] / n := by
-    rw [← covariance_mean_pi hA2 hA2 hn, covariance,
-      integral_mean_pi (hA.integrable (by norm_num)) hn]
-    simp only [sq, hμ, ha]
-  have hRi := hR2.integrable (by norm_num)
-  have hi : Integrable (fun y : Fin n → Ω => h a + h' * ((n : ℝ)⁻¹ * ∑ i, A (y i) - a)) μ :=
-    (integrable_const _).add ((hU2.integrable (by norm_num)).const_mul _)
-  have hsplit : (∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂μ) - h a
-      = ∫ y : Fin n → Ω, (h ((n : ℝ)⁻¹ * ∑ i, A (y i)) - h a
-          - h' * ((n : ℝ)⁻¹ * ∑ i, A (y i) - a)) ∂μ := by
-    have := integral_add hi hRi
-    simp only [sub_sub, add_sub_cancel] at this ⊢
-    rw [this, integral_add (integrable_const _) ((hU2.integrable (by norm_num)).const_mul _),
-      integral_const_mul, hU0]
-    simp
-  rw [hsplit, mul_div_assoc, ← hUU, ← integral_const_mul]
-  exact abs_integral_le_integral_abs.trans
-    (integral_mono_ae hRi.abs (hU2.integrable_sq.const_mul _) hRle)
+  have hW4 : MemLp W 4 μ := (memLp_mean_pi hA n).sub (memLp_const a)
+  have hW2 : MemLp (fun y => ‖W y‖) 2 μ := hW4.norm.mono_exponent (by norm_num)
+  have hW1 : Integrable (fun y => ‖W y‖) μ := hW2.integrable (by norm_num)
+  have hsq : ∫ y, ‖W y‖ ^ 2 ∂μ ≤ K / n := by
+    have h := integral_norm_mean_sub_pow_le (f := A) one_ne_zero
+      (by exact_mod_cast hA.mono_exponent (p := 2) (by norm_num)) hn
+    norm_num only [← ha, ← hK, pow_one] at h
+    exact h
+  have hle : ∀ᵐ y ∂μ, |h ((n : ℝ)⁻¹ • ∑ i, A (y i)) - h a| ≤ ‖L‖ * ‖W y‖ + |M| * ‖W y‖ ^ 2 := by
+    filter_upwards [hRle] with y hy
+    have h1 := L.le_opNorm (W y)
+    rw [Real.norm_eq_abs] at h1
+    have h2 := abs_add_le (L (W y)) (h ((n : ℝ)⁻¹ • ∑ i, A (y i)) - h a - L (W y))
+    rw [add_sub_cancel] at h2
+    exact h2.trans (add_le_add h1 hy)
+  have hsqi : Integrable (fun y => ‖W y‖ ^ 2) μ := hW2.integrable_sq
+  have hbi : Integrable (fun y => ‖L‖ * ‖W y‖ + |M| * ‖W y‖ ^ 2) μ :=
+    (hW1.const_mul _).add (hsqi.const_mul _)
+  have hhi : Integrable (fun y : Fin n → Ω => h ((n : ℝ)⁻¹ • ∑ i, A (y i)) - h a) μ :=
+    hbi.mono' ((hh.comp_aemeasurable (memLp_mean_pi hA n).aestronglyMeasurable.aemeasurable
+      ).aestronglyMeasurable.sub aestronglyMeasurable_const) hle
+  have h1W : ∫ y, ‖W y‖ ∂μ ≤ √(∫ y, ‖W y‖ ^ 2 ∂μ) := by
+    have h := integral_mul_norm_le_Lp_mul_Lq (μ := μ) (f := fun _ => (1 : ℝ))
+      (g := fun y => ‖W y‖) Real.HolderConjugate.two_two (memLp_const 1) (by simpa using hW2)
+    simpa [Real.sqrt_eq_rpow] using h
+  have h3 : (∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ • ∑ i, A (y i)) ∂μ) - h a
+      = ∫ y : Fin n → Ω, (h ((n : ℝ)⁻¹ • ∑ i, A (y i)) - h a) ∂μ := by
+    have hi : Integrable (fun y : Fin n → Ω => h ((n : ℝ)⁻¹ • ∑ i, A (y i))) μ :=
+      (hhi.add (integrable_const (h a))).congr (.of_forall fun y => by simp)
+    rw [integral_sub hi (integrable_const _)]; simp
+  have h4 : ∫ y, ‖W y‖ ∂μ ≤ √K / √n := by
+    rw [← Real.sqrt_div hK0]
+    exact h1W.trans (Real.sqrt_le_sqrt hsq)
+  have h5 : K / n ≤ K / √n := by
+    have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+    exact div_le_div_of_nonneg_left hK0 (by positivity)
+      (Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩)
+  rw [h3]
+  refine abs_integral_le_integral_abs.trans ((integral_mono_ae hhi.abs hbi hle).trans ?_)
+  rw [integral_add (hW1.const_mul _) (hsqi.const_mul _), integral_const_mul,
+    integral_const_mul, add_div, mul_div_assoc, mul_div_assoc]
+  exact add_le_add (mul_le_mul_of_nonneg_left h4 (norm_nonneg _))
+    (mul_le_mul_of_nonneg_left (hsq.trans h5) (abs_nonneg _))
+
+/-- **The width expansion of a reweighted mean**:
+`n (E[B̄ h(Ā)] / E[h(Ā)] - E B) → Cov(L A, B) / h(a)`. -/
+theorem tendsto_mul_integral_mean_mul_comp_mean_div_sub {A : Ω → F} {B : Ω → ℝ}
+    (hA : MemLp A 4 ν) (hB : MemLp B 2 ν) {h : F → ℝ} (hh : Measurable h) {s : Set F}
+    (hs : Convex ℝ s) (hAs : ∀ᵐ x ∂ν, A x ∈ s) {L : F →L[ℝ] ℝ} {M : ℝ}
+    (hT : ∀ t ∈ s, |h t - h (∫ x, A x ∂ν) - L (t - ∫ x, A x ∂ν)|
+      ≤ M * ‖t - ∫ x, A x ∂ν‖ ^ 2) (h0 : h (∫ x, A x ∂ν) ≠ 0) :
+    Tendsto (fun n : ℕ => (n : ℝ) *
+        ((∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, B (y i)) * h ((n : ℝ)⁻¹ • ∑ i, A (y i))
+              ∂Measure.pi fun _ => ν)
+            / (∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ • ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
+          - ∫ x, B x ∂ν)) atTop
+      (𝓝 (cov[fun x => L (A x), B; ν] / h (∫ x, A x ∂ν))) := by
+  set N : ℕ → ℝ := fun n => ∫ y : Fin n → Ω,
+    ((n : ℝ)⁻¹ * ∑ i, B (y i)) * h ((n : ℝ)⁻¹ • ∑ i, A (y i)) ∂Measure.pi fun _ => ν with hN
+  set Z : ℕ → ℝ := fun n => ∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ • ∑ i, A (y i))
+    ∂Measure.pi fun _ => ν with hZ
+  have hsqrt : ∀ C : ℝ, Tendsto (fun n : ℕ => C / √n) atTop (𝓝 0) := fun C =>
+    tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
+  have hZlim : Tendsto Z atTop (𝓝 (h (∫ x, A x ∂ν))) := by
+    obtain ⟨C, hC⟩ := exists_abs_integral_comp_mean_sub_le hA hh hs hAs hT
+    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
+      ?_ (hsqrt C))
+    filter_upwards [eventually_gt_atTop 0] with n hn using hC n hn
+  obtain ⟨C, hC⟩ := exists_abs_integral_mean_mul_comp_mean_sub_le hA hB hh hs hAs hT
+  have hnum : Tendsto (fun n : ℕ => (n : ℝ) * (N n - (∫ x, B x ∂ν) * Z n)) atTop
+      (𝓝 (cov[fun x => L (A x), B; ν])) := by
+    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
+      ?_ (hsqrt C))
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+    have hsq : (n : ℝ) * (√n)⁻¹ ^ 3 = (√n)⁻¹ := by
+      have h1 : √(n : ℝ) ≠ 0 := (Real.sqrt_pos.2 hn0).ne'
+      field_simp
+      exact (Real.sq_sqrt hn0.le).symm
+    rw [Real.norm_eq_abs, show (n : ℝ) * (N n - (∫ x, B x ∂ν) * Z n)
+          - cov[fun x => L (A x), B; ν]
+        = n * (N n - (∫ x, B x ∂ν) * Z n - cov[fun x => L (A x), B; ν] / n) by field_simp,
+      abs_mul, Nat.abs_cast, div_eq_mul_inv C, ← hsq, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left (hC n hn) hn0.le
+  refine (hnum.div hZlim h0).congr' ?_
+  filter_upwards [hZlim.eventually_ne h0] with n hn
+  change (n : ℝ) * (N n - (∫ x, B x ∂ν) * Z n) / Z n = n * (N n / Z n - ∫ x, B x ∂ν)
+  field_simp
+
+end Hilbert
 
 /-- A function whose derivative is `L`-Lipschitz on a convex set has a Taylor remainder of at
 most `L (t - a)²` there. -/
@@ -379,50 +472,6 @@ private lemma exists_abs_gaussianLikelihood_sub_le (m : ℕ) {q c : ℝ} (hq : 0
   refine ⟨H * G * G + H * G', fun a ha t ht => ?_⟩
   exact abs_sub_sub_mul_le_of_lipschitz_deriv (convex_Ici 0) hd (by positivity) hLip ha ht
 
-/-- **The width expansion of a reweighted mean**:
-`n (E[B̄ h(Ā)] / E[h(Ā)] - E B) → (h'(a) / h(a)) Cov(A, B)`. -/
-theorem tendsto_mul_integral_mean_mul_comp_mean_div_sub {A B : Ω → ℝ} (hA : MemLp A 4 ν)
-    (hB : MemLp B 2 ν) {h : ℝ → ℝ} (hh : Measurable h) {s : Set ℝ} (hs : Convex ℝ s)
-    (hAs : ∀ᵐ x ∂ν, A x ∈ s) {h' M : ℝ}
-    (hT : ∀ t ∈ s, |h t - h (∫ x, A x ∂ν) - h' * (t - ∫ x, A x ∂ν)|
-      ≤ M * (t - ∫ x, A x ∂ν) ^ 2) (h0 : h (∫ x, A x ∂ν) ≠ 0) :
-    Tendsto (fun n : ℕ => (n : ℝ) *
-        ((∫ y : Fin n → Ω, ((n : ℝ)⁻¹ * ∑ i, B (y i)) * h ((n : ℝ)⁻¹ * ∑ i, A (y i))
-              ∂Measure.pi fun _ => ν)
-            / (∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂Measure.pi fun _ => ν)
-          - ∫ x, B x ∂ν)) atTop (𝓝 (h' * cov[A, B; ν] / h (∫ x, A x ∂ν))) := by
-  set N : ℕ → ℝ := fun n => ∫ y : Fin n → Ω,
-    ((n : ℝ)⁻¹ * ∑ i, B (y i)) * h ((n : ℝ)⁻¹ * ∑ i, A (y i)) ∂Measure.pi fun _ => ν with hN
-  set Z : ℕ → ℝ := fun n => ∫ y : Fin n → Ω, h ((n : ℝ)⁻¹ * ∑ i, A (y i))
-    ∂Measure.pi fun _ => ν with hZ
-  have hZlim : Tendsto Z atTop (𝓝 (h (∫ x, A x ∂ν))) := by
-    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
-      ?_ (tendsto_const_div_atTop_nhds_zero_nat (|M| * cov[A, A; ν])))
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    exact abs_integral_comp_mean_sub_le hA hh hs hAs hT hn
-  obtain ⟨C, hC⟩ := exists_abs_integral_mean_mul_comp_mean_sub_le hA hB hh hs hAs hT
-  have hnum : Tendsto (fun n : ℕ => (n : ℝ) * (N n - (∫ x, B x ∂ν) * Z n)) atTop
-      (𝓝 (h' * cov[A, B; ν])) := by
-    have hr : Tendsto (fun n : ℕ => C * (√n)⁻¹) atTop (𝓝 0) := by
-      simpa using ((tendsto_inv_atTop_zero.comp
-        (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)).const_mul C)
-    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _)
-      ?_ hr)
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-    have hsq : (n : ℝ) * (√n)⁻¹ ^ 3 = (√n)⁻¹ := by
-      have h1 : √(n : ℝ) ≠ 0 := (Real.sqrt_pos.2 hn0).ne'
-      field_simp
-      exact (Real.sq_sqrt hn0.le).symm
-    rw [Real.norm_eq_abs, show (n : ℝ) * (N n - (∫ x, B x ∂ν) * Z n) - h' * cov[A, B; ν]
-        = n * (N n - (∫ x, B x ∂ν) * Z n - h' * cov[A, B; ν] / n) by field_simp,
-      abs_mul, Nat.abs_cast, ← hsq, mul_left_comm]
-    exact mul_le_mul_of_nonneg_left (hC n hn) hn0.le
-  refine (hnum.div hZlim h0).congr' ?_
-  filter_upwards [hZlim.eventually_ne h0] with n hn
-  change (n : ℝ) * (N n - (∫ x, B x ∂ν) * Z n) / Z n = n * (N n / Z n - ∫ x, B x ∂ν)
-  field_simp
-
 /-- **The leading finite width correction with a Gaussian likelihood**, Eq. (J.172) for one
 datapoint. The weight is `(K + c)^{-m/2} exp(-m q / (2 (K + c)))`: the likelihood of an
 `m`-dimensional observation with `q = ‖y‖² / m`, noise variance `c` and prior output variance `K`.
@@ -441,10 +490,15 @@ theorem tendsto_mul_integral_mean_mul_gaussianLikelihood_div_sub {A B : Ω → �
   set a := ∫ x, A x ∂ν with ha
   have ha0 : 0 ≤ a := integral_nonneg_of_ae hA0
   obtain ⟨M, hM⟩ := exists_abs_gaussianLikelihood_sub_le m hq hc
+  set g : ℝ := m / 2 * (q / (a + c) ^ 2 - 1 / (a + c))
   have key := tendsto_mul_integral_mean_mul_comp_mean_div_sub hA hB (h := h) (by fun_prop)
-    (convex_Ici 0) hA0 (h' := h a * (m / 2 * (q / (a + c) ^ 2 - 1 / (a + c))))
-    (M := M) (fun t ht => hM a ha0 t ht) (Real.exp_pos _).ne'
+    (convex_Ici 0) hA0 (L := (h a * g) • ContinuousLinearMap.id ℝ ℝ) (M := M)
+    (fun t ht => by
+      simpa only [← ha, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
+        Real.norm_eq_abs, sq_abs] using hM a ha0 t ht) (Real.exp_pos _).ne'
+  simp only [smul_eq_mul, smul_apply, ContinuousLinearMap.id_apply] at key
   refine key.trans_eq (congrArg 𝓝 ?_)
-  rw [← ha, mul_assoc, mul_div_cancel_left₀ _ (show h a ≠ 0 from (Real.exp_pos _).ne')]
+  rw [covariance_const_mul_left, ← ha, mul_assoc, mul_div_cancel_left₀ _
+    (show h a ≠ 0 from (Real.exp_pos _).ne')]
 
 end ProbabilityTheory

@@ -1064,16 +1064,18 @@ degree $2j$ is the $j$-th term of the hypergeometric polynomial.
   ProbabilityTheory.tendsto_mul_integral_mean_mul_comp_mean_div_sub,
   ProbabilityTheory.tendsto_mul_integral_mean_mul_gaussianLikelihood_div_sub}
 \leanok
-Let $(A_i,B_i)$ be i.i.d.\ with $A\in L^4$, $B\in L^2$, means $(a,b)$, and write $\bar A,\bar B$ for
-the averages over $n$ of them. Let $A$ take values in a convex set on which
-$|h(t)-h(a)-h'(a)(t-a)|\le M(t-a)^2$. Then
+Let $(A_i,B_i)$ be i.i.d.\ with $A\in L^4$ valued in a separable Hilbert space $F$ and $B\in L^2$
+real, with means $(a,b)$, and write $\bar A,\bar B$ for the averages over $n$ of them. Let $A$ take
+values in a convex set on which $|h(t)-h(a)-L(t-a)|\le M\|t-a\|^2$ for a continuous linear
+functional $L$. Then
 \[
-  \mathbb E[\bar B\,h(\bar A)]-b\,\mathbb E[h(\bar A)]=\frac{h'(a)}{n}\operatorname{Cov}(A,B)
+  \mathbb E[\bar B\,h(\bar A)]-b\,\mathbb E[h(\bar A)]=\frac{1}{n}\operatorname{Cov}(LA,B)
   +O(n^{-3/2}),
 \]
 and, if $h(a)\ne0$,
 $n\bigl(\mathbb E[\bar Bh(\bar A)]/\mathbb E[h(\bar A)]-b\bigr)\to
-\frac{h'(a)}{h(a)}\operatorname{Cov}(A,B)$. For $A\ge0$ and the Gaussian likelihood
+\operatorname{Cov}(LA,B)/h(a)$. Taking $F$ a space of matrices covers several datapoints, $\bar A$
+being the empirical Gram matrix. For scalar $A\ge0$ and the Gaussian likelihood
 $h(k)=(k+c)^{-m/2}e^{-mq/(2(k+c))}$ with $c>0$, $q\ge0$, the limit is
 \[
   \frac m2\Bigl(\frac{q}{(a+c)^2}-\frac1{a+c}\Bigr)\operatorname{Cov}(A,B),
