@@ -28,6 +28,51 @@ Induction on the depth. Given the first hidden layer $y$, the remaining network 
 $d-1$ with input $y$, and $y$ has the law of $\sqrt{C_W\|x\|^2/n_0}\,g_1$.
 \end{proof}
 
+\begin{theorem}[Positively homogeneous activations]
+\label{thm:zv:homogeneous}
+\uses{thm:zv:scaleMixture}
+\lean{NeuralNetwork.DeepLinear.map_eval_gaussianInit_eq_map_scaleMixture,
+NeuralNetwork.DeepLinear.map_eval_gaussianInit_hidden_eq_bind,
+NeuralNetwork.DeepLinear.charFun_map_eval_gaussianInit_eq_integral,
+NeuralNetwork.DeepLinear.integral_sumSq_rpow_map_eval_gaussianInit}
+\leanok
+\litsource{No source found for this form; Zavatone-Veth, Chapter~2, treats the linear and ReLU
+activations separately}
+Let $\sigma$ be measurable with $\sigma(ct)=c\,\sigma(t)$ for $c>0$. The output of the network with
+activation $\sigma$ has the law of $\sqrt V\,g$, where
+$V=C_W^{d}\,(\|x\|^2/n_0)\prod_\ell\|\sigma(g_\ell)\|^2/n_\ell$. Consequently
+$\mathbb Ee^{i\langle t,y\rangle}=\mathbb Ee^{-V\|t\|^2/2}$, and for $a>-n_d$,
+\[
+ \mathbb E\|y\|^a=\Big(\frac{C_W^d\|x\|^2}{n_0}\Big)^{a/2}
+ \prod_{\ell=1}^{d-1}\mathbb E\Big(\frac{\|\sigma(g_\ell)\|^2}{n_\ell}\Big)^{a/2}
+ \frac{2^{a/2}\Gamma((n_d+a)/2)}{\Gamma(n_d/2)} .
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Induction on the depth, conditioning on the first hidden layer and pulling the positive factor
+$\sqrt{C_W\|x\|^2/n_0}$ through $\sigma$.
+\end{proof}
+
+\begin{lemma}[The ReLU layer factor, (2.18)]
+\label{lem:zv:reluFactor}
+\uses{lem:zv:posPart}
+\lean{NeuralNetwork.DeepLinear.integral_normalizedEnergy_relu_rpow,
+ProbabilityTheory.integral_sum_finset_sq_rpow_pi_gaussianReal}
+\leanok
+\litsource{Zavatone-Veth, (2.18), which states integer orders}
+For $a>0$ and a standard Gaussian vector $g\in\mathbb R^n$,
+\[
+ \mathbb E\Big(\frac{\|g_+\|^2}{n}\Big)^{a/2}
+ =n^{-a/2}\,2^{-n}\sum_{k=0}^{n}\binom nk\,\frac{2^{a/2}\Gamma((k+a)/2)}{\Gamma(k/2)},
+\]
+where the term $k=0$ vanishes.
+\end{lemma}
+\begin{proof}
+\leanok
+Lemma~\ref{lem:zv:posPart} and the radial moments of the kept coordinates.
+\end{proof}
+
 \begin{theorem}[Gaussian limit with growing depth]
 \label{thm:zv:gaussianLimit}
 \uses{thm:zv:scaleMixture}

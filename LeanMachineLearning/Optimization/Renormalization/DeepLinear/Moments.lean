@@ -523,13 +523,6 @@ private lemma integrable_monomial_outputLaw_even {dIn dOut : ℕ}
     · intro z
       exact hbound z
 
-/-- The linear activation is the identity, so activating equals preactivating. -/
-private lemma activate_linear_eq_preactivation {ι κ : Type*} [Fintype ι]
-    (q : LayerParams ι κ) (x : ι → ℝ) :
-    (DenseLayer.ofParams q).activate (linear 1) x = (DenseLayer.ofParams q).preactivation x := by
-  funext j
-  simp [DenseLayer.activate, linear]
-
 /-- A single weight coordinate of a freshly initialized bias-free layer is in every `L^p`. -/
 private lemma integrable_pow_weight_coord {ι κ : Type*} [Fintype ι] [Fintype κ]
     (Cw : ℝ≥0) (p : ℕ) (j : κ) (i : ι) :
@@ -669,85 +662,83 @@ private lemma integrable_pow_preactivation {ι κ : Type*} [Fintype ι] [Fintype
             exact mul_le_mul_of_nonneg_left (by nlinarith [hsumle])
               (pow_nonneg (by positivity : 0 ≤ (Fintype.card ι + 1 : ℝ)) _)
 
-/-- The tail output law varies measurably in the deterministic input.
+/-- The linear activation is the identity, so activating equals preactivating. -/
+private lemma activate_linear_eq_preactivation {ι κ : Type*} [Fintype ι]
+    (q : LayerParams ι κ) (x : ι → ℝ) :
+    (DenseLayer.ofParams q).activate (linear 1) x = (DenseLayer.ofParams q).preactivation x := by
+  funext j
+  simp [DenseLayer.activate, linear]
 
-Informal proof: unfold `deepLinearOutputLaw` and use `Measure.measurable_map` on the jointly
-measurable map `(θ, y) ↦ tail.eval (linear 1) θ y`: the parameter pushforward is measurable in
-the input (`Measurable.map_prodMk_right`) and `Measure.map` is measurable in the measure
-argument (`Measure.measurable_map`). -/
-lemma measurable_deepLinearOutputLaw_kernel {k dOut : ℕ} (tail : MLPShape k dOut)
-    (Cw : ℝ≥0) :
-    Measurable fun y : Fin k → ℝ => tail.deepLinearOutputLaw Cw y := by
+/-- The output law of a bias-free network with any measurable activation varies measurably in the
+deterministic input: `Measure.map` is measurable in the measure argument. -/
+lemma measurable_map_eval_gaussianInit {k dOut : ℕ} (tail : MLPShape k dOut) (Cw : ℝ≥0)
+    {σ : ℝ → ℝ} (hσ : Measurable σ) :
+    Measurable fun y : Fin k → ℝ =>
+      (tail.gaussianInit (tail.deepLinearHyperparams Cw)).map fun θ => tail.eval σ θ y := by
   let μ₀ : Measure tail.Params := tail.gaussianInit (tail.deepLinearHyperparams Cw)
-  change Measurable fun y : Fin k → ℝ =>
-    μ₀.map (fun θ : tail.Params => tail.eval (linear 1) θ y)
-  let G : tail.Params × (Fin k → ℝ) → Fin dOut → ℝ :=
-    fun p => tail.eval (linear 1) p.1 p.2
-  have hG_meas : Measurable G := by
-    dsimp [G]
-    exact (tail.measurable_eval (measurable_linear 1)).comp (measurable_fst.prodMk measurable_snd)
-  have hEq : (fun y : Fin k → ℝ =>
-        μ₀.map (fun θ : tail.Params => tail.eval (linear 1) θ y)) =
+  let G : tail.Params × (Fin k → ℝ) → Fin dOut → ℝ := fun p => tail.eval σ p.1 p.2
+  have hG_meas : Measurable G := tail.measurable_eval hσ
+  have hEq : (fun y : Fin k → ℝ => μ₀.map (fun θ : tail.Params => tail.eval σ θ y)) =
       fun y : Fin k → ℝ => (μ₀.map (fun θ : tail.Params => (θ, y))).map G := by
     funext y
     rw [Measure.map_map hG_meas measurable_prodMk_right]
     rfl
+  change Measurable fun y : Fin k → ℝ => μ₀.map (fun θ : tail.Params => tail.eval σ θ y)
   rw [hEq]
   exact (Measure.measurable_map G hG_meas).comp (Measurable.map_prodMk_right (μ := μ₀))
 
-/-- Measure-level tower decomposition for a deep-linear network with one hidden layer exposed.
-
-Informal proof: specialize `MLPEnsemble.outputKernel_apply_eq_outputLaw` (or equivalently repeat
-its hidden-case `hprod` calculation) to a singleton batch and to the linear activation.  The
-initialization law of `MLPShape.hidden tail` is the product of the first-layer Gaussian law and the
-independent tail-parameter law.  Mapping this product through `MLPShape.eval_hidden` and using
-`activate_linear_eq_preactivation` identifies the first marginal pushforward with
-`oneLayerOutputLaw Cw x`, leaving the conditional tail law `tail.deepLinearOutputLaw Cw y`.
--/
-lemma deepLinearOutputLaw_hidden_eq_bind {dIn k dOut : ℕ}
-    (tail : MLPShape k dOut) (Cw : ℝ≥0) (x : Fin dIn → ℝ) :
-    (MLPShape.hidden tail : MLPShape dIn dOut).deepLinearOutputLaw Cw x =
-      (oneLayerOutputLaw (ι := Fin dIn) (κ := Fin k) Cw x).bind
-        (fun y => tail.deepLinearOutputLaw Cw y) := by
+/-- **Conditioning on the first hidden layer**, for any measurable activation `σ`: integrate the
+first-layer preactivations `z`, then run the remaining network on `σ ∘ z`. -/
+lemma map_eval_gaussianInit_hidden_eq_bind {dIn k dOut : ℕ} (tail : MLPShape k dOut) (Cw : ℝ≥0)
+    {σ : ℝ → ℝ} (hσ : Measurable σ) (x : Fin dIn → ℝ) :
+    ((MLPShape.hidden tail : MLPShape dIn dOut).gaussianInit
+        ((MLPShape.hidden tail : MLPShape dIn dOut).deepLinearHyperparams Cw)).map
+          (fun θ => (MLPShape.hidden tail : MLPShape dIn dOut).eval σ θ x) =
+      (oneLayerOutputLaw (ι := Fin dIn) (κ := Fin k) Cw x).bind fun z =>
+        (tail.gaussianInit (tail.deepLinearHyperparams Cw)).map fun θ =>
+          tail.eval σ θ (σ ∘ z) := by
   let μ : Measure (LayerParams (Fin dIn) (Fin k)) :=
     layerGaussianInit (hyperparams Cw) (Fin dIn) (Fin k)
   let ν : Measure tail.Params := tail.gaussianInit (tail.deepLinearHyperparams Cw)
   let f : LayerParams (Fin dIn) (Fin k) → Fin k → ℝ :=
     fun q => (DenseLayer.ofParams q).preactivation x
   let G : LayerParams (Fin dIn) (Fin k) × tail.Params → Fin dOut → ℝ :=
-    fun p => tail.eval (linear 1) p.2 (f p.1)
-  have hf_meas : Measurable f := by
-    dsimp [f]
-    exact DenseLayer.measurable_preactivation.comp
-      (measurable_id.prodMk measurable_const)
-  have hG_meas : Measurable G := by
-    dsimp [G, f]
-    exact (tail.measurable_eval (measurable_linear 1)).comp
-      (measurable_snd.prodMk
-        (DenseLayer.measurable_preactivation.comp
-          (measurable_fst.prodMk measurable_const)))
-  have htailLaw_meas : Measurable fun y : Fin k → ℝ => tail.deepLinearOutputLaw Cw y :=
-    measurable_deepLinearOutputLaw_kernel tail Cw
-  have hprod : (μ.prod ν).map G = μ.bind (fun q => ν.map (fun θ' => G (q, θ'))) := by
-    exact Measure.map_prod_eq_bind_map μ ν hG_meas
-  have hpull : (μ.map f).bind (fun y : Fin k → ℝ => tail.deepLinearOutputLaw Cw y) =
-      μ.bind (fun q => tail.deepLinearOutputLaw Cw (f q)) := by
-    exact Measure.bind_map hf_meas.aemeasurable htailLaw_meas.aemeasurable
+    fun p => tail.eval σ p.2 (σ ∘ f p.1)
+  have hσcomp : Measurable fun z : Fin k → ℝ => σ ∘ z := by
+    exact Measurable.of_eval fun i => hσ.comp (measurable_pi_apply i)
+  have hf_meas : Measurable f :=
+    DenseLayer.measurable_preactivation.comp (measurable_id.prodMk measurable_const)
+  have hG_meas : Measurable G :=
+    (tail.measurable_eval hσ).comp
+      (measurable_snd.prodMk (hσcomp.comp (hf_meas.comp measurable_fst)))
+  have htail : Measurable fun z : Fin k → ℝ => ν.map fun θ => tail.eval σ θ (σ ∘ z) :=
+    (measurable_map_eval_gaussianInit tail Cw hσ).comp hσcomp
   calc
-    (MLPShape.hidden tail : MLPShape dIn dOut).deepLinearOutputLaw Cw x
-        = (μ.prod ν).map G := by
-          dsimp [MLPShape.deepLinearOutputLaw, MLPShape.gaussianInit,
-            MLPShape.deepLinearHyperparams, μ, ν, G, f]
-          congr
-          funext θ
-          rw [activate_linear_eq_preactivation]
-    _ = μ.bind (fun q => ν.map (fun θ' => G (q, θ'))) := hprod
-    _ = μ.bind (fun q => tail.deepLinearOutputLaw Cw (f q)) := by
-          congr
-    _ = (μ.map f).bind (fun y : Fin k → ℝ => tail.deepLinearOutputLaw Cw y) := hpull.symm
-    _ = (oneLayerOutputLaw (ι := Fin dIn) (κ := Fin k) Cw x).bind
-          (fun y => tail.deepLinearOutputLaw Cw y) := by
-          dsimp [oneLayerOutputLaw, μ, f]
+    _ = (μ.prod ν).map G := by
+          dsimp [MLPShape.gaussianInit, MLPShape.deepLinearHyperparams, μ, ν, G, f]
+          rfl
+    _ = μ.bind (fun q => ν.map (fun θ => G (q, θ))) := Measure.map_prod_eq_bind_map μ ν hG_meas
+    _ = (μ.map f).bind (fun z => ν.map fun θ => tail.eval σ θ (σ ∘ z)) :=
+          (Measure.bind_map hf_meas.aemeasurable htail.aemeasurable).symm
+    _ = _ := by dsimp [oneLayerOutputLaw, μ, f, ν]
+
+/-- The tail output law varies measurably in the deterministic input. -/
+lemma measurable_deepLinearOutputLaw_kernel {k dOut : ℕ} (tail : MLPShape k dOut)
+    (Cw : ℝ≥0) :
+    Measurable fun y : Fin k → ℝ => tail.deepLinearOutputLaw Cw y :=
+  measurable_map_eval_gaussianInit tail Cw (measurable_linear 1)
+
+/-- Measure-level tower decomposition for a deep-linear network with one hidden layer exposed:
+`map_eval_gaussianInit_hidden_eq_bind` for the linear activation. -/
+lemma deepLinearOutputLaw_hidden_eq_bind {dIn k dOut : ℕ}
+    (tail : MLPShape k dOut) (Cw : ℝ≥0) (x : Fin dIn → ℝ) :
+    (MLPShape.hidden tail : MLPShape dIn dOut).deepLinearOutputLaw Cw x =
+      (oneLayerOutputLaw (ι := Fin dIn) (κ := Fin k) Cw x).bind
+        (fun y => tail.deepLinearOutputLaw Cw y) := by
+  have h : ∀ z : Fin k → ℝ, linear 1 ∘ z = z := fun z => funext fun i => by simp [linear]
+  refine (map_eval_gaussianInit_hidden_eq_bind tail Cw (measurable_linear 1) x).trans ?_
+  simp only [h]
+  rfl
 
 /-- Bochner integral form of the tower property for the monomial output observable.
 

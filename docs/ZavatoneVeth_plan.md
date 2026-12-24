@@ -40,11 +40,19 @@ Also done: the characteristic function at any depth and (2.10).
 Also done: the positive-part mixture (`MeasureTheory.lintegral_comp_posPart_sq_pi`), the tool for
 (2.16).
 
-**Open in P1:** the Bessel-`K` density (2.11), ReLU prior (2.16), (2.18), tail parameter (2.19).
+Done: the scale mixture, moments and characteristic function for every positively homogeneous
+activation, and the ReLU layer factor (2.18).
 
-**Next generalization:** state the scale mixture for every positively homogeneous activation `σ`
-(`σ (c t) = c σ t` for `c ≥ 0`), with variance `∏ ‖σ g_ℓ‖² / n_ℓ`; linear, ReLU and leaky ReLU
-are then instances. This needs the first-layer conditioning lemma for a general activation.
+**Open in P1:** the Bessel-`K` density (2.11), the measure-level ReLU mixture (2.16), the tail
+parameter (2.19).
+
+**Generalizations not yet done:**
+
+* Gaussian limit for every positively homogeneous `σ` (the random factor `‖σ g‖²/n` concentrates
+  at `∫ σ² dγ`); only the linear case is proved.
+* Batches of inputs: the scalar mixture holds for one input only; for several inputs the output is
+  conditionally a matrix Gaussian with a random Gram covariance (Ch. 1, Ch. 3).
+* Non-zero bias variance breaks the homogeneity and is not covered.
 
 ## Duplicates and generalizations (to do)
 
