@@ -268,7 +268,10 @@ To do (no caller yet):
   replica formulas: global optimal widths, optimal depth, the two layer NN model, the bottleneck
   regime. Two errors found (blueprint `rem:zv:errorRfNnGap`, `rem:zv:errorBottleneckMonotone`).
   Kept: two layers in the NN comparisons (the thesis does the same).
-* G.5: asymptotic expansions of replica formulas.
+* G.5: done (`ForMathlib/Probability/RandomMatrix/Ridge/RidgeSelfConsistentLargeLoad.lean`):
+  the first terms of the large width expansion of the self consistent equation, with only a
+  finite second moment (blueprint `rem:zv:errorWidthFactor` for a typo in (G.176)). (G.180) and
+  (G.181) substitute these into replica formulas. Not done: remainder rates (third moment).
 * H.2 and H.3.1: done (`Optimization/SpikingNetwork.lean`): spike increment and Metropolis
   acceptance (over Tau Ceti), membrane dynamics, decay limit and variance limits. H.3.2, H.3.4 and
   (H.74) are substitutions into the membrane dynamics plus the modelling step `θ ← Γr`. Not
