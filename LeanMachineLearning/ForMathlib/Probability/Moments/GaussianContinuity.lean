@@ -90,7 +90,7 @@ section Product
 variable {S : Type*} [MeasurableSpace S]
 
 /-- A Gaussian integral written with the square root of the covariance. -/
-theorem integral_prod_multivariateGaussian_eq_sqrt (ν : Measure S) [SFinite ν] (Q : Matrix κ κ ℝ)
+theorem integral_prod_multivariateGaussian_eq_sqrt (ν : Measure S) (Q : Matrix κ κ ℝ)
     {F : S × EuclideanSpace ℝ κ → E} (hF : StronglyMeasurable F) :
     ∫ p, F p ∂ν.prod (multivariateGaussian 0 Q) =
       ∫ p, F (p.1, Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt Q) p.2)

@@ -533,7 +533,7 @@ local notation "ν̄" => ∑ j, c j • ν j
 omit [Fintype J] [DecidableEq J] [Nonempty J] in
 /-- The signals of all coordinates are bounded, almost surely. -/
 private theorem ae_forall_abs_signal_le {ι : Type*} [Fintype ι] {b : ι → J} {Ω : Type*}
-    [MeasurableSpace Ω] {γ : Measure Ω} [SFinite γ] (hR : ∀ j, ∀ᵐ s ∂ν j, |σ s| ≤ R) :
+    [MeasurableSpace Ω] {γ : Measure Ω} (hR : ∀ j, ∀ᵐ s ∂ν j, |σ s| ≤ R) :
     ∀ᵐ p ∂(Measure.pi fun i => ν (b i)).prod γ, ∀ i, |σ (p.1 i)| ≤ R :=
   Measure.quasiMeasurePreserving_fst.ae (eventually_all.2 fun i =>
     (Measure.quasiMeasurePreserving_eval _ i).ae (hR (b i)))

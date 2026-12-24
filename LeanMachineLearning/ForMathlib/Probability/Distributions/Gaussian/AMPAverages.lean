@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Probability.UniformStrongLaw
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
@@ -270,13 +271,6 @@ theorem tendsto_integral_prod_pi_gaussianReal_comp_sum_mul {ι γ : Type*} [Fint
     (Measure.quasiMeasurePreserving_fst.ae (hC.mono fun v hv t => hv t) |>.mono fun _ h => h _)
 
 end Average
-
-/-- The root mean square of the coordinates is the norm divided by the square root of the
-dimension. -/
-theorem sqrt_inv_mul_sum_sq_eq_norm_div {ι : Type*} [Fintype ι] (y : EuclideanSpace ℝ ι) :
-    √((Fintype.card ι : ℝ)⁻¹ * ∑ i, y i ^ 2) = ‖y‖ / √(Fintype.card ι) := by
-  rw [Real.sqrt_mul (by positivity), Real.sqrt_inv, ← EuclideanSpace.real_norm_sq_eq,
-    Real.sqrt_sq (norm_nonneg _), inv_mul_eq_div]
 
 /-- Summable fourth moments give almost sure convergence to zero. -/
 theorem ae_tendsto_zero_of_lintegral_pow_four_le {Ω : Type*} [MeasurableSpace Ω]

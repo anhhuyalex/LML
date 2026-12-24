@@ -285,7 +285,7 @@ private theorem norm_signal_div_le {R : ℝ} {n : ℕ} (hx : ∀ i, |P.σ (P.x n
     (hn : 0 < Fintype.card (ι n)) : ‖𝐯[n]‖ / √(Fintype.card (ι n)) ≤ R := by
   have : Nonempty (ι n) := Fintype.card_pos_iff.1 hn
   have hR : 0 ≤ R := (abs_nonneg _).trans (hx (Classical.arbitrary _))
-  rw [← sqrt_inv_mul_sum_sq_eq_norm_div, Real.sqrt_le_left hR]
+  rw [← EuclideanSpace.sqrt_inv_mul_sum_sq_eq_norm_div, Real.sqrt_le_left hR]
   exact inv_card_mul_sum_le (sq_nonneg R) fun i =>
     sq_le_sq' (abs_le.1 (hx i)).1 (abs_le.1 (hx i)).2
 
@@ -333,7 +333,7 @@ private theorem sqrt_mean_sq_field_succ_le {n k : ℕ} {R B : ℝ} (hk : k < K)
       (a * P.σ (P.x n i).1 + ∑ j, θ[n, k] j * (P.x n i).2 j)) ^ 2 =
       ∑ i, (𝐡[n] (k + 1) - (a • 𝐯[n] + T)) i ^ 2 :=
     sum_congr rfl fun i _ => by rw [hTi]; rfl
-  rw [heq, sqrt_inv_mul_sum_sq_eq_norm_div, hc']
+  rw [heq, EuclideanSpace.sqrt_inv_mul_sum_sq_eq_norm_div, hc']
   have htri : ‖𝐡[n] (k + 1) - (a • 𝐯[n] + T)‖ ≤
       ‖𝐡[n] (k + 1) - (c • 𝐯[n] + T)‖ + |c - a| * ‖𝐯[n]‖ := by
     rw [← Real.norm_eq_abs, ← norm_smul]

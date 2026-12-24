@@ -18,6 +18,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
   coordinates.
 * `PiLp.norm_le_mul_sum_norm`: a vector dominated coordinatewise by a multiple of a sum of vectors
   has norm at most that multiple of the sum of their norms.
+* `EuclideanSpace.sqrt_inv_mul_sum_sq_eq_norm_div`: the root mean square of the coordinates
+  is the norm divided by `√N`.
 * `EuclideanSpace.norm_toLp_le_of_average_sq_le`: a vector with mean square at most `B²` has norm
   at most `B √N`.
 -/
@@ -87,16 +89,20 @@ theorem PiLp.norm_le_mul_sum_norm {ι κ : Type*} [Fintype ι] [Fintype κ] {p :
   exact h1.trans (mul_le_mul_of_nonneg_left
     ((norm_sum_le _ _).trans (Finset.sum_le_sum fun a _ => hz a)) hL)
 
+/-- The root mean square of the coordinates is the norm divided by the square root of the
+dimension. -/
+theorem EuclideanSpace.sqrt_inv_mul_sum_sq_eq_norm_div {ι : Type*} [Fintype ι]
+    (y : EuclideanSpace ℝ ι) :
+    √((Fintype.card ι : ℝ)⁻¹ * ∑ i, y i ^ 2) = ‖y‖ / √(Fintype.card ι) := by
+  rw [Real.sqrt_mul (by positivity), Real.sqrt_inv, ← EuclideanSpace.real_norm_sq_eq,
+    Real.sqrt_sq (norm_nonneg _), inv_mul_eq_div]
+
 /-- A vector with entries of mean square at most `B²` has norm at most `B √N`. -/
 theorem EuclideanSpace.norm_toLp_le_of_average_sq_le {ι : Type*} [Fintype ι] {u : ι → ℝ} {B : ℝ}
     (hB : 0 ≤ B) (h : (Fintype.card ι : ℝ)⁻¹ * ∑ i, u i ^ 2 ≤ B ^ 2) :
-    ‖WithLp.toLp 2 u‖ ≤ B * Real.sqrt (Fintype.card ι) := by
-  have h1 : ∑ i, u i ^ 2 ≤ B ^ 2 * Fintype.card ι := by
-    rcases isEmpty_or_nonempty ι with _ | _
-    · simp
-    rw [mul_comm]
-    exact (inv_mul_le_iff₀ (Nat.cast_pos.2 Fintype.card_pos)).1 h
-  rw [EuclideanSpace.norm_eq]
-  refine (Real.sqrt_le_sqrt (y := B ^ 2 * Fintype.card ι) ?_).trans_eq ?_
-  · simpa [Real.norm_eq_abs, sq_abs] using h1
-  · rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hB]
+    ‖WithLp.toLp 2 u‖ ≤ B * √(Fintype.card ι) := by
+  rcases isEmpty_or_nonempty ι with _ | _
+  · simp [Subsingleton.elim u 0]
+  rw [← div_le_iff₀ (by simp [Fintype.card_pos]),
+    ← EuclideanSpace.sqrt_inv_mul_sum_sq_eq_norm_div]
+  exact (Real.sqrt_le_left hB).2 h

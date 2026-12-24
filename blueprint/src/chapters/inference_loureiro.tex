@@ -109,7 +109,7 @@ The proximal map, its subgradient characterisation and its nonexpansiveness are 
 
 \begin{remark}[The Marchenko--Pastur law]\label{rem:inference-lo:marchenko-pastur}
   \lean{ProbabilityTheory.resolventTransform_marchenkoPastur,
-        ProbabilityTheory.ae_tendsto_trace_wishart_resolvent}
+        ProbabilityTheory.ae_tendsto_empiricalFiniteMeasure_marchenkoPastur}
   \leanok
   \uses{thm:inference-zk:mp-stieltjes, thm:inference-zk:mp-almost-sure}
 \losource{Corollary~2 and Appendix~C}
@@ -321,13 +321,81 @@ The replica computation for the Gaussian covariate model is that of \cite{lourei
 to non-integer values; see Remark~\ref{rem:inference-lo:heuristics}.
 \end{remark}
 
-\begin{remark}[Anisotropic deterministic equivalent and random features]\label{rem:inference-lo:random-features}
-\losource{Theorem~2, Corollary~1, Result~1}
-Not formalized. The notes cite these results without proof; Corollary~1, equations (C.22)--(C.24), is obtained there
-by differentiating Theorem~2. The exact identities around them are
-Theorems~\ref{thm:inference-lo:co-resolvent} and~\ref{thm:inference-lo:hermite-correlation}. For the isotropic
-covariance the corresponding limits are Theorems~\ref{thm:inference-lo:ridge-mp-integrals}
-and~\ref{thm:inference-lo:proportional}.
+\begin{theorem}[Theorem~2: the anisotropic deterministic equivalent]\label{thm:inference-lo:deterministic-equivalent}
+  \lean{ProbabilityTheory.integral_sq_trace_resolvent_sub_le,
+        ProbabilityTheory.tendsto_integral_sq_trace_resolvent_sub,
+        Matrix.PosSemidef.existsUnique_ridge_selfConsistent}
+  \leanok
+  \uses{thm:inference-lo:ridge-fixed-point}
+\losource{Theorem~2, equations (C.14), (C.16), (C.19)--(C.21)}
+Let $x_1,\dots,x_n\in\mathbb R^d$ be independent, not necessarily identically distributed, and suppose that there are a
+matrix $\Sigma$ with $\|\Sigma\|\le s$ and a number $v$ such that for every matrix $C$ and every $i$
+\[
+\mathbb E\,x_i^\top Cx_i=\operatorname{tr}(C\Sigma),\qquad \operatorname{Var}\big(x_i^\top Cx_i\big)\le v\|C\|^2,
+\]
+with $x_i^\top x_i$ square integrable. Let $\lambda>0$ and $G=\big(\frac1n\sum_ix_ix_i^\top+\lambda\big)^{-1}$. There
+is exactly one $\nu>0$ with $\nu-\lambda=\nu\operatorname{tr}\big(\Sigma(\Sigma+\nu)^{-1}\big)/n$. For every matrix
+$A$ with $\|A\|\le a$,
+\[
+\mathbb E\Big[\Big(\tfrac1d\operatorname{tr}(AG)-\tfrac{\nu}{\lambda d}\operatorname{tr}\big(A(\Sigma+\nu)^{-1}\big)\Big)^2\Big]
+\le\frac{na^2}{\lambda^2d^2}
++\Big(\frac{a}{\lambda^2}\Big(1+\frac dn\frac{s^2}{\lambda^2}\Big)\eta\Big)^2,
+\]
+where $\eta=\sqrt{(s^2+v/d^2)V}+s/d$ and $V=\frac{3}{\lambda^2}\big(\frac{v+s^2}{n^2}+\frac{s^2}{n}\big)$. Hence
+the left side tends to $0$ when $n\to\infty$, $d/n\to c>0$ and $v/d^2\to0$, with $s$, $a$ and $\lambda$ fixed.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $q_i=x_i^\top G_{-i}x_i/n$, where $G_{-i}$ is the resolvent without the sample $i$. By the Sherman--Morrison
+formula $Gx_i=G_{-i}x_i/(1+q_i)$, and one sample moves $\operatorname{tr}(CG)$ by at most $\|C\|/\lambda$.
+The Efron--Stein inequality then bounds the variance of $\operatorname{tr}(CG)$ by $n\|C\|^2/\lambda^2$.
+Put $\delta=\mathbb E\operatorname{tr}(\Sigma G)/n$ and $T=(\Sigma/(1+\delta)+\lambda)^{-1}$. The difference
+$\operatorname{tr}(A(T-G))$ is the average over $i$ of
+$x_i^\top TAG_{-i}x_i/(1+q_i)-\operatorname{tr}(\Sigma TAG)/(1+\delta)$, whose mean is small because $x_i$ is
+independent of $G_{-i}$ and $q_i$ is close to $\delta$ (variance of a quadratic form). Taking $A=\Sigma$ shows that
+$\delta$ solves the self-consistent equation approximately, and the equation is stable.
+\end{proof}
+
+\begin{theorem}[Theorem~2 for samples with independent latent entries]\label{thm:inference-lo:deterministic-equivalent-entries}
+  \lean{ProbabilityTheory.integral_sq_trace_resolvent_sub_le_of_independent_entries,
+        ProbabilityTheory.tendsto_integral_sq_trace_resolvent_sub_of_independent_entries}
+  \leanok
+  \uses{thm:inference-lo:deterministic-equivalent}
+\losource{Theorem~2, equations (C.14), (C.16)}
+Let $x_i=Bz_i$, where the vectors $z_i$ are independent and have independent entries with mean $0$, variance $1$ and
+fourth moment at most $3+\kappa$, and let $\Sigma=BB^\top$. Then the bound of
+Theorem~\ref{thm:inference-lo:deterministic-equivalent} holds with $v=(2+\kappa)ds^2$. Hence its left side tends to
+$0$ when $n\to\infty$ and $d/n\to c>0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The second moment matrix of $Bz_i$ is $\Sigma$, and $\operatorname{Var}(z^\top B^\top CBz)\le(2+\kappa)
+\|B^\top CB\|_F^2\le(2+\kappa)ds^2\|C\|^2$. The joint law of $(Bz_i)_i$ is the image of the joint law of $(z_i)_i$.
+\end{proof}
+\begin{remark}[Comparison with the notes]\label{rem:inference-lo:deterministic-equivalent}
+The theorem is Silverstein and Bai (1995) \cite{silverstein1995empirical}. The notes state it for
+$z\in\mathbb C\setminus\mathbb R_+$, for i.i.d.\ sub-Gaussian entries and without proof. Here $z=-\lambda$ is real and
+negative, the samples are any independent vectors whose quadratic forms concentrate (the notes' samples are the case
+$B=\Sigma^{1/2}$ of Theorem~\ref{thm:inference-lo:deterministic-equivalent-entries}), the convergence is in mean
+square, and the bound holds at every size. With $\tilde s=1/\nu$ the
+equivalent $\frac{\nu}{\lambda}(\Sigma+\nu)^{-1}$ is (C.14), the equation for $\nu$ is (C.16) and (C.21) at
+$z=-\lambda$, and $\nu$ is the $\kappa(\lambda)$ of (C.20). Since
+$\operatorname{tr}\hat\Sigma(\hat\Sigma+\lambda)^{-1}=d-\lambda\operatorname{tr}G$ and
+$\operatorname{tr}\Sigma(\Sigma+\nu)^{-1}=d-\nu\operatorname{tr}(\Sigma+\nu)^{-1}$, the case $A=I$ gives (C.19).
+The proof is the leave-one-out method and is not taken from the source.
+\emph{Not formalized:} complex $z$; the isotropic form $u^\top(M-\bar M)v\to0$ of Definition~8; almost sure
+convergence; the equivalent (C.15) for matrices $A$ other than the identity.
+\end{remark}
+
+\begin{remark}[Corollary~1 and Result~1]\label{rem:inference-lo:random-features}
+\losource{Corollary~1, Result~1}
+Not formalized. Corollary~1, equations (C.22)--(C.24), is obtained in the notes by differentiating Theorem~2. To
+make this rigorous from Theorem~\ref{thm:inference-lo:deterministic-equivalent} one needs a bound on the second
+derivative in $\lambda$ of the deterministic equivalent which is uniform in the size; this has not been carried out.
+Result~1 builds on Corollary~1 and on the Gaussian equivalence principle, which the notes state as a principle. The
+exact identities around them are Theorems~\ref{thm:inference-lo:co-resolvent}
+and~\ref{thm:inference-lo:hermite-correlation}. For the isotropic covariance the corresponding limits are
+Theorems~\ref{thm:inference-lo:ridge-mp-integrals} and~\ref{thm:inference-lo:proportional}.
 \end{remark}
 
 \begin{remark}[Heuristic derivations and simulations]\label{rem:inference-lo:heuristics}

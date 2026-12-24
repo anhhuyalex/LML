@@ -56,8 +56,12 @@ a remark saying why it is not formalized (heuristic derivation, simulation, or c
 - **Exercises 3 and 4** (missed in the first version of this plan). Exercise 4: its Gaussian differentiation is
   `GaussianPrice.lean`; the formulas with the integral over `y` are not formalized (regularity not stated).
   Exercise 3 is part of the replica computation.
-- **L9. Anisotropic deterministic equivalent (Theorem 2) and random-features risk (Result 1).** Largest package; the
-  notes only cite both results. Decide after L1-L8 whether the Gaussian case is proved here or recorded.
+- **L9 (Theorem 2 done, `DeterministicEquivalent.lean`, `RidgeResolvent.lean`).** Silverstein-Bai at `z = -lambda`:
+  finite-size mean square bound against any bounded matrix, any `B` with `Sigma = B B^T`, independent entries with
+  fourth moments. Not done: complex `z`, the isotropic form of Definition 8, almost sure convergence, (C.15) for
+  general `A`.
+- **L9b (open). Corollary 1 (C.22-C.24) and Result 1.** Route: `f_k - g_k -> 0` pointwise in `lambda` with uniformly
+  bounded second derivatives gives `f_k' - g_k' -> 0`; needs the derivative in `lambda` of the deterministic `nu`.
 - **L10. Blueprint chapter, errata remarks, full checks, report.** Nodes are added with each package, not at the end.
 
 ## Recorded as not formalized (with the reason)
@@ -136,6 +140,26 @@ To do:
   valued integrands of polynomial growth; the coordinatewise domination bound is `PiLp.norm_le_mul_sum_norm`;
   positive semidefiniteness of limits uses Mathlib `isClosed_setOfPred_posSemidef`;
   `exists_measureReal_l2_opNorm_gaussian_gt_le_exp` is universe polymorphic.
+- G13 (done). `ForMathlib/LinearAlgebra/Matrix/TraceCfc.lean` was an exact copy of Tau Ceti's
+  `Matrix.IsHermitian.trace_cfc`; deleted.
+- G14. `ResolventTraceConcentration.lean` (complex `z`, McDiarmid, exponential tails, independent columns) and the
+  private variance bound of `DeterministicEquivalent.lean` (real `lambda`, Efron-Stein) prove concentration of the same
+  trace by two routes; one statement for complex `z` with test matrices would serve both, if complex `z` is added.
+- G12 (done). Octo searches on the A1 helpers: `sqrt_inv_mul_sum_sq_eq_norm_div` moved from `AMPAverages.lean` to
+  `PiLpLipschitz.lean` (namespace `EuclideanSpace`), and `norm_toLp_le_of_average_sq_le` is now derived from it.
+  Kept: the private set-covering bounds of `AMPLipschitz.lean` and `PseudoLipschitzAverage.lean` (different shapes,
+  one caller each); `NTK.integral_quadForm_sq_stdGaussian` is a Gaussian case of `QuadraticFormVariance.lean`
+  with its own exact formula, left in place.
+- G13 (done). `ForMathlib/LinearAlgebra/Matrix/TraceCfc.lean` was an exact copy of Tau Ceti's
+  `Matrix.IsHermitian.trace_cfc`; deleted.
+- G14. `ResolventTraceConcentration.lean` (complex `z`, McDiarmid, exponential tails, independent columns) and the
+  private variance bound of `DeterministicEquivalent.lean` (real `lambda`, Efron-Stein) prove concentration of the same
+  trace by two routes; one statement for complex `z` with test matrices would serve both, if complex `z` is added.
+- G12 (done). Octo searches on the A1 helpers: `sqrt_inv_mul_sum_sq_eq_norm_div` moved from `AMPAverages.lean` to
+  `PiLpLipschitz.lean` (namespace `EuclideanSpace`), and `norm_toLp_le_of_average_sq_le` is now derived from it.
+  Kept: the private set-covering bounds of `AMPLipschitz.lean` and `PseudoLipschitzAverage.lean` (different shapes,
+  one caller each); `NTK.integral_quadForm_sq_stdGaussian` is a Gaussian case of `QuadraticFormVariance.lean`
+  with its own exact formula, left in place.
 - Kept in A1: pseudo-Lipschitz tests of order 2 only (the second-moment limit is what is available), real valued
   iterates, denoised values with mean 0, bounded signal, denoisers Lipschitz with constants independent of the size.
 
@@ -164,3 +188,10 @@ Curie-Weiss; phase retrieval state evolution; random features; deterministic equ
 expansion. No existing ridge self-consistent equation, Moreau envelope gradient, or Hermite correlation expansion was
 found.
 `cast_choose_le_exp_mul_binEntropy` restated `TauCeti.choose_le_exp_mul_binEntropy`; it has been deleted.
+
+- G15 (done): the deterministic equivalent is stated for independent samples `x_i : ℝ^d` with a common second moment
+  matrix `S`, `E x_i^T C x_i = tr(C S)` and `Var(x_i^T C x_i) <= v ||C||^2` (no identical distribution, no linear
+  model). `x_i = B z_i` with independent entries is a corollary (`v = (2+kappa) d s^2`). Arbitrary sample spaces
+  need no extra statement: push the law forward to `ℝ^d`. Kept: `ℝ` rather than `RCLike` and a real negative
+  spectral argument (positivity of `M + lambda` gives the resolvent bound and `q_i >= 0`; no caller needs complex
+  `z`); finite dimension (the bound divides by `d`).

@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.TraceCfc
+public import TauCeti.Analysis.Matrix.FunctionalCalculus
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TendstoIntegralUniform
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPasturRidge
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.MarchenkoPasturAlmostSure
@@ -155,6 +155,7 @@ variable {d n : ℕ → Type*} [∀ k, Fintype (d k)] [∀ k, DecidableEq (d k)]
   {Y : (k : ℕ) → Ω → d k × n k → ℝ} {ρ : (k : ℕ) → d k × n k → Measure ℝ}
   [∀ k q, IsProbabilityMeasure (ρ k q)]
 
+omit [IsProbabilityMeasure P] in
 /-- **Isotropic ridge regression in the proportional regime** (equations (7.15)–(7.16) of the
 Loureiro notes). `Y k` holds the standardised entries of the transposed design, `G` is the Gram
 matrix `Aᵀ A` of the design, and `ν l` solves `α ν - l = ν / (1 + ν)`. -/
