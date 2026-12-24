@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import Mathlib.Probability.Independence.Integration
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.InnerPowMoments
+public import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Second moments of a standard Gaussian vector weighted by a ridge function
@@ -20,7 +22,11 @@ with activation `φ` (Zavatone-Veth thesis, (16.13)).
 
 ## Main results
 
-* `ProbabilityTheory.integral_inner_mul_inner_mul_comp_inner_stdGaussian`
+* `ProbabilityTheory.integral_inner_mul_inner_mul_comp_inner_stdGaussian`: measurable `f`.
+* `ProbabilityTheory.integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt`: Stein's
+  lemma applied twice, `⟪u, v⟫ E h + ⟪u, a⟫ ⟪v, a⟫ E h''`.
+* `ProbabilityTheory.integral_sq_deriv_mul_inner_mul_inner_stdGaussian`: the Gaussian process metric
+  of a shallow network, thesis (J.96).
 -/
 
 public section
@@ -141,6 +147,93 @@ theorem integral_inner_mul_inner_mul_comp_inner_stdGaussian (a c : E) (hf : Meas
   simp only [hpol]
   rw [integral_const_mul, integral_sub hp.1 hm.1, hp.2, hm.2, norm_add_sq_real,
     norm_sub_sq_real, inner_add_left, inner_sub_left]
+  ring
+
+/-- **Stein's lemma to second order**: the form of
+`integral_inner_mul_inner_mul_comp_inner_stdGaussian` for a twice differentiable `h`. -/
+theorem integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt (u v a : E) {h h' h'' :
+  ℝ → ℝ}
+    (hh : ∀ t, HasDerivAt h (h' t) t) (hh' : ∀ t, HasDerivAt h' (h'' t) t)
+    {C₀ C₁ C₂ : ℝ} (h0 : ∀ t, |h t| ≤ C₀) (h1 : ∀ t, |h' t| ≤ C₁)
+    (h2 : ∀ t, |h'' t| ≤ C₂) :
+    ∫ g, ⟪u, g⟫ * (⟪v, g⟫ * h ⟪a, g⟫) ∂stdGaussian E
+      = ⟪u, v⟫ * ∫ g, h ⟪a, g⟫ ∂stdGaussian E
+        + ⟪u, a⟫ * ⟪v, a⟫ * ∫ g, h'' ⟪a, g⟫ ∂stdGaussian E := by
+  have hL : ∀ w : E, MemLp (fun g => ⟪w, g⟫) 2 (stdGaussian E) := fun w =>
+    IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ w) 2 (by simp)
+  have hhc : Continuous h := continuous_iff_continuousAt.2 fun t => (hh t).continuousAt
+  have hh'c : Continuous h' := continuous_iff_continuousAt.2 fun t => (hh' t).continuousAt
+  have hb : ∀ (f : ℝ → ℝ) (C : ℝ), Continuous f → (∀ t, |f t| ≤ C) →
+      MemLp (fun g : E => f ⟪a, g⟫) 2 (stdGaussian E) := fun f C hf hC =>
+    MemLp.of_bound (by fun_prop) C (ae_of_all _ fun g => hC _)
+  have hF : ∀ g : E, HasFDerivAt (fun g => ⟪v, g⟫ * h ⟪a, g⟫)
+      (⟪v, g⟫ • h' ⟪a, g⟫ • innerSL ℝ a + h ⟪a, g⟫ • innerSL ℝ v) g := fun g =>
+    (innerSL ℝ v).hasFDerivAt.mul ((hh _).comp_hasFDerivAt g (innerSL ℝ a).hasFDerivAt)
+  have hfd : (fun g => fderiv ℝ (fun g => ⟪v, g⟫ * h ⟪a, g⟫) g u)
+      = fun g => ⟪a, u⟫ * (⟪v, g⟫ * h' ⟪a, g⟫) + ⟪v, u⟫ * h ⟪a, g⟫ := funext fun g => by
+    rw [(hF g).fderiv]
+    simp only [add_apply, smul_apply, innerSL_apply_apply, smul_eq_mul]
+    ring
+  have hi1 : Integrable (fun g : E => ⟪v, g⟫ * h' ⟪a, g⟫) (stdGaussian E) :=
+    (hL v).integrable_mul (hb h' C₁ hh'c h1)
+  have hi0 : Integrable (fun g : E => h ⟪a, g⟫) (stdGaussian E) :=
+    (hb h C₀ hhc h0).integrable one_le_two
+  have hi2 : Integrable (fun g : E => ⟪u, g⟫ * (⟪v, g⟫ * h ⟪a, g⟫)) (stdGaussian E) := by
+    have := ((hL u).integrable_mul (hL v)).bdd_mul (c := C₀)
+      (f := fun g => h ⟪a, g⟫) (by fun_prop) (ae_of_all _ fun g => h0 _)
+    exact this.congr (ae_of_all _ fun g => by simp only [Pi.mul_apply]; ring)
+  have key := TauCeti.Probability.integral_inner_smul_stdGaussian u
+    (F := fun g => ⟪v, g⟫ * h ⟪a, g⟫) (fun g => (hF g).differentiableAt)
+    (by simpa only [smul_eq_mul] using hi2)
+    (by rw [hfd]; exact (hi1.const_mul _).add (hi0.const_mul _))
+  simp only [smul_eq_mul] at key
+  rw [key, hfd, integral_add (hi1.const_mul _) (hi0.const_mul _), integral_const_mul,
+    integral_const_mul, integral_inner_mul_comp_inner_stdGaussian v a hh' h1 h2,
+    real_inner_comm u a, real_inner_comm u v]
+  ring
+
+/-- **The Gaussian process metric of a shallow network**, Eq. (J.96): for weights `w = σ g` and
+`h = φ'²`, `h'' = 2 (φ''² + φ' φ''')`. -/
+theorem integral_sq_deriv_mul_inner_mul_inner_stdGaussian (u v x : E) (σ b : ℝ)
+    {φ₁ φ₂ φ₃ : ℝ → ℝ} (h1 : ∀ t, HasDerivAt φ₁ (φ₂ t) t) (h2 : ∀ t, HasDerivAt φ₂ (φ₃ t) t)
+    {C₁ C₂ C₃ : ℝ} (b1 : ∀ t, |φ₁ t| ≤ C₁) (b2 : ∀ t, |φ₂ t| ≤ C₂)
+    (b3 : ∀ t, |φ₃ t| ≤ C₃) :
+    ∫ g, φ₁ (⟪σ • g, x⟫ + b) ^ 2 * (⟪σ • g, u⟫ * ⟪σ • g, v⟫) ∂stdGaussian E
+      = σ ^ 2 * (∫ g, φ₁ (⟪σ • g, x⟫ + b) ^ 2 ∂stdGaussian E) * ⟪u, v⟫
+        + 2 * σ ^ 4 * (∫ g, (φ₂ (⟪σ • g, x⟫ + b) ^ 2
+          + φ₁ (⟪σ • g, x⟫ + b) * φ₃ (⟪σ • g, x⟫ + b)) ∂stdGaussian E)
+          * (⟪x, u⟫ * ⟪x, v⟫) := by
+  have hC1 : 0 ≤ C₁ := (abs_nonneg _).trans (b1 0)
+  have hC2 : 0 ≤ C₂ := (abs_nonneg _).trans (b2 0)
+  have hz : ∀ g : E, ⟪σ • g, x⟫ = ⟪σ • x, g⟫ := fun g => by
+    rw [real_inner_smul_left, real_inner_smul_left, real_inner_comm]
+  have hg : ∀ g w : E, ⟪σ • g, w⟫ = σ * ⟪w, g⟫ := fun g w => by
+    rw [real_inner_smul_left, real_inner_comm]
+  have key := integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt u v (σ • x)
+    (h := fun t => φ₁ (t + b) ^ 2) (h' := fun t => 2 * (φ₁ (t + b) * φ₂ (t + b)))
+    (h'' := fun t => 2 * (φ₂ (t + b) ^ 2 + φ₁ (t + b) * φ₃ (t + b)))
+    (fun t => (((h1 _).comp_add_const t b).fun_pow 2).congr_deriv (by ring))
+    (fun t => ((((h1 _).comp_add_const t b).mul ((h2 _).comp_add_const t b)).const_mul
+      2).congr_deriv (by ring))
+    (C₀ := C₁ ^ 2) (C₁ := 2 * (C₁ * C₂)) (C₂ := 2 * (C₂ ^ 2 + C₁ * C₃))
+    (fun t => by rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (b1 _) 2)
+    (fun t => by
+      rw [abs_mul, abs_two, abs_mul]
+      exact mul_le_mul_of_nonneg_left (mul_le_mul (b1 _) (b2 _) (abs_nonneg _) hC1) zero_le_two)
+    fun t => by
+      rw [abs_mul, abs_two]
+      refine mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (add_le_add ?_ ?_)) zero_le_two
+      · rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (b2 _) 2
+      · rw [abs_mul]; exact mul_le_mul (b1 _) (b3 _) (abs_nonneg _) hC1
+  have hl : (∫ g, φ₁ (⟪σ • g, x⟫ + b) ^ 2 * (⟪σ • g, u⟫ * ⟪σ • g, v⟫) ∂stdGaussian E)
+      = σ ^ 2 * ∫ g, ⟪u, g⟫ * (⟪v, g⟫ * φ₁ (⟪σ • x, g⟫ + b) ^ 2) ∂stdGaussian E := by
+    rw [← integral_const_mul]
+    exact integral_congr_ae (ae_of_all _ fun g => by
+      beta_reduce
+      rw [hz, hg g u, hg g v]
+      ring)
+  rw [hl, key]
+  simp only [hz, real_inner_smul_right, integral_const_mul, real_inner_comm x]
   ring
 
 end ProbabilityTheory

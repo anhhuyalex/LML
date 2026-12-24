@@ -208,7 +208,15 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
 * I.4-I.5: modelling variants of the circuit.
 * J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
-  J.4: the Gaussian evaluation (J.153) onwards of the NTK metric.
+  J.4: the Gaussian evaluation (J.153)-(J.160) of the NTK metric and Price's formula (J.97).
+
+## Appendix J.3: the Gaussian evaluation (J.94)-(J.96) (done)
+
+* `integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt` is Stein's lemma to second
+  order, on any finite dimensional inner product space; (J.96) is the case `h = φ'²`. It sits next
+  to the derivative free form of the same second moment used for (16.13).
+* Kept: bounded derivatives (Tau Ceti's integration by parts needs only integrability, but no
+  caller needs growth); the bias is a constant, to be integrated by the caller.
 
 ## Appendix J.4: the tangent kernel metric (J.143)-(J.152) (done)
 

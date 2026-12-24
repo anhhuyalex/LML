@@ -1137,6 +1137,31 @@ This does not cover the ReLU, which is not differentiable at $0$.
 Differentiate under the integral twice, with dominating functions given by H\"older.
 \end{proof}
 
+\begin{theorem}[Second order Stein lemma and the Gaussian process metric; (J.94)--(J.96)]
+\label{thm:zv:steinSecond}
+\lean{ProbabilityTheory.integral_inner_mul_inner_mul_comp_inner_stdGaussian_of_hasDerivAt,
+  ProbabilityTheory.integral_sq_deriv_mul_inner_mul_inner_stdGaussian}
+\leanok
+For a standard Gaussian vector $g$ and $h$ twice differentiable with bounded $h,h',h''$,
+\[
+  \mathbb E\bigl[\langle u,g\rangle\langle v,g\rangle h(\langle a,g\rangle)\bigr]
+   =\langle u,v\rangle\,\mathbb E\,h(\langle a,g\rangle)
+    +\langle u,a\rangle\langle v,a\rangle\,\mathbb E\,h''(\langle a,g\rangle).
+\]
+Hence for $w=\sigma g$ and $z=w\cdot x+b$ with $b$ fixed,
+\[
+  \mathbb E\bigl[\varphi'(z)^2(w\cdot u)(w\cdot v)\bigr]
+   =\sigma^2\,\mathbb E[\varphi'(z)^2]\,\langle u,v\rangle
+    +2\sigma^4\,\mathbb E[\varphi''(z)^2+\varphi'(z)\varphi'''(z)]\,\langle x,u\rangle\langle x,v\rangle,
+\]
+when $\varphi',\varphi'',\varphi'''$ are bounded. A random bias is obtained by integrating over $b$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Integrate by parts along $u$, then along $v$.
+\end{proof}
+
 \begin{theorem}[The metric of the neural tangent kernel; (J.143)--(J.152)]
 \label{thm:zv:tangentKernelMetric}
 \lean{MeasureTheory.fderiv_fderiv_integral_mul_add_mul_one_add_inner,
