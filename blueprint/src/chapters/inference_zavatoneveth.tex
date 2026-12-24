@@ -782,16 +782,68 @@ $\bigl(\lambda(CC^\top)^{-1}+M^\top M\bigr)^{-1}M^\top
 Factor $C^{-\top}$ on the left and $C^{-1}$ on the right.
 \end{proof}
 
-\paragraph{Lemma 12.2.1 of the thesis.}
-Write $X=Z_0\Sigma_0^{1/2}$ and $U_l=\Gamma_l^{1/2}Z_l\Sigma_l^{1/2}$, and put
-$C=\Gamma_{L+1}^{1/2}$ in Lemma~\ref{lem:zv:anisotropicRidge}. The ridge estimator and its error then
-depend on the Gaussians only through the products $Z_lA_l$, with
-$A_l=\Sigma_l^{1/2}\Gamma_{l+1}^{1/2}$, and
-$A_l^\top A_l=\Gamma_{l+1}^{1/2}\Sigma_l\Gamma_{l+1}^{1/2}=\tilde\Sigma_l$. The teacher enters
-through $\tilde w_*=\Gamma_1^{-1/2}w_*$. Lemma~\ref{lem:zv:gaussianMatrixGram} with
-$B_l=\tilde\Sigma_l^{1/2}$ gives the equality in distribution, at finite size and for every
-$\lambda>0$. The two lemmas are formalized; this assembly, over a chain of layers of varying widths,
-is not. Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized.
+\begin{lemma}[Regrouping a chain of products]
+\label{lem:zv:chainRegroup}
+\lean{Matrix.mul_eq_mul_of_chain}
+\leanok
+Let $P_0=Q_0=1$, $P_{l+1}=P_l\,(D_lM_lT_l)$ and $Q_{l+1}=Q_l\,\bigl(M_l(T_lD_{l+1})\bigr)$, with
+rectangular $M_l$ of varying sizes. Then $P_lD_l=D_0Q_l$ for every $l$.
+\end{lemma}
+\begin{proof}
+\leanok
+Induction on $l$.
+\end{proof}
+
+\begin{lemma}[Whitening identity for the ridge error]
+\label{lem:zv:whitenedRidgeError}
+\lean{LinearRegression.dotProduct_ridgeError_eq_whitened}
+\leanok
+\uses{lem:zv:anisotropicRidge}
+Let $D$ and $C$ be invertible, $X=ZS$, $F=DGC^{-1}$, $H=XF$,
+$\hat v=(\lambda(CC^\top)^{-1}+H^\top H)^{-1}H^\top(Xw+\xi)$, and put $M=Z(SD)$ and
+\[u=G\bigl(\lambda+(MG)^\top MG\bigr)^{-1}(MG)^\top(MD^{-1}w+\xi)-D^{-1}w.\]
+Then $\|S(F\hat v-w)\|^2=u^\top(SD)^\top(SD)\,u$.
+\end{lemma}
+\begin{proof}
+\leanok
+\uses{lem:zv:anisotropicRidge}
+\begin{align*}
+HC&=ZSDG=MG, \qquad Xw=MD^{-1}w,\\
+\hat v&=C\bigl(\lambda+(MG)^\top MG\bigr)^{-1}(MG)^\top(Xw+\xi)
+ &&\text{(Lemma~\ref{lem:zv:anisotropicRidge})},\\
+S(F\hat v-w)&=SD\,u &&\text{($C^{-1}C=1$ and $w=DD^{-1}w$)}.
+\end{align*}
+\end{proof}
+
+\begin{theorem}[Zavatone-Veth, Lemma 12.2.1]
+\label{thm:zv:inputCovarianceReduction}
+\lean{LinearRegression.map_randomFeatureRidgeError_eq}
+\leanok
+\uses{lem:zv:whitenedRidgeError, lem:zv:gaussianMatrixGram}
+Let $Z_0$ and $(Z_l)_l$ be independent standard Gaussian matrices, $\xi$ independent noise with any
+law, $A_l^\top A_l=B_l^\top B_l$, $S'^\top S'=(SD)^\top(SD)$, $D$ and $C$ invertible, and $\Psi$ a
+measurable matrix-valued function. The error of Lemma~\ref{lem:zv:whitenedRidgeError} with
+$G=\Psi\bigl((Z_lA_l)_l\bigr)$ has the same law as the error of the model with data covariance square
+root $S'$, features $G=\Psi\bigl((Z_lB_l)_l\bigr)$, $D=C=1$ and teacher $D^{-1}w$. No sign condition
+on $\lambda$ is needed.
+\end{theorem}
+\begin{proof}
+\leanok
+\uses{lem:zv:whitenedRidgeError, lem:zv:gaussianMatrixGram}
+By Lemma~\ref{lem:zv:whitenedRidgeError}, both errors are the same function of
+$(Z_0T,(Z_lE_l)_l,\xi)$, with $(T,E)=(SD,A)$ and $(S',B)$. The law of $Z E$ depends only on $E^\top E$
+(Lemma~\ref{lem:zv:gaussianMatrixGram}).
+\end{proof}
+
+\paragraph{How Theorem~\ref{thm:zv:inputCovarianceReduction} gives the lemma of the thesis.}
+Take $S=\Sigma_0^{1/2}$, $D=\Gamma_1^{1/2}$, $C=\Gamma_{L+1}^{1/2}$ and
+$A_l=\Sigma_l^{1/2}\Gamma_{l+1}^{1/2}$, so that
+$A_l^\top A_l=\Gamma_{l+1}^{1/2}\Sigma_l\Gamma_{l+1}^{1/2}=\tilde\Sigma_l$ and
+$S'^\top S'=\tilde\Sigma_0$. With $U_l=\Gamma_l^{1/2}Z_l\Sigma_l^{1/2}$,
+Lemma~\ref{lem:zv:chainRegroup} gives
+\[U_1\cdots U_L=\Gamma_1^{1/2}(Z_1A_1)\cdots(Z_LA_L)\,\Gamma_{L+1}^{-1/2},\]
+so $\Psi$ is the normalized product of the layers, over widths that may vary.
+Propositions 12.3.1 and 12.3.2 are replica computations and are not formalized.
 
 \begin{lemma}[Spectrum inequalities behind Lemmas 12.4.1 and 12.4.2]
 \label{lem:zv:spectrumInequalities}

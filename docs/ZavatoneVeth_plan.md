@@ -156,9 +156,14 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 
 **Done:** the two facts behind Lemma 12.2.1: the law of `Z A` depends only on `AᵀA`
 (`GaussianCholesky`), and anisotropic ridge is isotropic ridge after whitening (`RidgeResolvent`).
+Lemma 12.2.1 itself (`RandomFeatureWhitening`, `Matrix.mul_eq_mul_of_chain`): the features are
+`D G C⁻¹` with `G` any measurable function of the layer products, so widths may vary and no sign
+condition on the ridge parameter is needed. Kept: real entries and Gaussian data (the reduction is
+Gaussian rotation invariance).
+To do: move the model-independent measurability lemmas of `NTK/Foundations/MatrixMeasurability` to
+`ForMathlib` and compare them with `TauCeti.measurable_matrix_mul` (many callers).
 
 **Open:**
-* The assembly of Lemma 12.2.1 over a chain of layers of varying widths.
 * Propositions 12.3.1, 12.3.2, 12.6.1, 13.1.1 are replica predictions. Rigorous routes to look at:
   `L = 0` from the ridge regression results in `Optimization/LinearRegression`; `L ≥ 1` from free
   probability for products of Wishart matrices (see the Chapter 3 section above).
