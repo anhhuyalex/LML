@@ -82,7 +82,10 @@ Lemmas 3.4.1, 3.4.2, 4.1.1; Proposition 4.3.1; Conjectures 2.7.1, 3.3.1, 4.2.1.
 - **S4 (done).** `Optimization/MultiIndex/Stability.lean`: the map preserves overlaps, its derivative at zero
   is `M ↦ α E[G M G]` (equation (4.17)), and the threshold `α_c = 1/‖T‖` (Lemma 4.2.2). The output channel is
   arbitrary. The model-independent channel inequality is in `ForMathlib/.../Gaussian/LinearEstimator.lean`.
-- **S5.** Proposition 2.1.1 for a general covariance, from the anisotropic deterministic equivalent.
+- **S5 (done).** Proposition 2.1.1 for a general covariance, from the anisotropic deterministic equivalent:
+  `TwoResolventEquivalent.lean` (general regulariser, two resolvents) and `RidgeAnisotropic.lean` (bias and
+  variance). Differences from the thesis: convergence in `L¹`, not almost sure; the bias is averaged over the
+  signal (a fixed signal needs an isotropic local law); entries of the samples need not be independent.
 - To check for reuse: `SeparableMMSE.lean` and `IMMSE.lean` differentiate free entropies in the
   signal-to-noise ratio; `LowSNR` could give their second derivative at zero.
 
@@ -102,7 +105,15 @@ To do:
 - Instance search does not find the operator norm on `Matrix →L Matrix` with the Frobenius norm (product
   topology against norm topology, definitionally equal). `Stability.lean` names the instance explicitly.
 
+Found while doing S5:
+- Done: the parallel sum lemma `Matrix.PosSemidef.sub_mul_inv_add_mul` is in ForMathlib; the resolvent identity
+  uses Mathlib's `Matrix.inv_sub_inv`; the finite-size bound of the deterministic equivalent was extracted as
+  `tendsto_resolvent_trace_bound`; Cauchy–Schwarz reuses `integrable_and_integral_abs_le_sqrt`.
+- Done: the bound `|tr (A X) / d| ≤ ‖A‖ ‖X‖` is `Matrix.abs_trace_mul_div_card_le` in ForMathlib.
+
 Kept as it is:
+- Two resolvents and ridge are stated for real matrices with the sample covariance: the deterministic
+  equivalent they rest on is stated so. The common second moment matrix is needed for one `κ`.
 - The multi-index map is stated for matrices, not operators on a general inner product space: the second
   moments are entrywise integrals and `TwoPositiveNorm` is matrix based.
 - `E[z | y] = 0` is needed for the fixed point to exist, and `α ≥ 0` for the map to preserve overlaps.

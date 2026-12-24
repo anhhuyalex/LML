@@ -184,7 +184,7 @@ private theorem memLp_sample (h4 : ∀ i, MemLp (fun w => w ⬝ᵥ w) 2 (ρ i)) 
 
 omit [DecidableEq d] in
 /-- A common second moment matrix is positive semidefinite. -/
-private theorem posSemidef_of_integral_quadForm {P : Measure (d → ℝ)}
+theorem posSemidef_of_integral_quadForm {P : Measure (d → ℝ)}
     (hmean : ∀ C : Matrix d d ℝ, ∫ w, w ⬝ᵥ (C *ᵥ w) ∂P = (C * S).trace) : S.PosSemidef := by
   classical
   have htr (x y : d → ℝ) : (vecMulVec x y * S).trace = y ⬝ᵥ (S *ᵥ x) := by
@@ -685,6 +685,51 @@ theorem integral_sq_trace_resolvent_sub_le [Nonempty ι] [Nonempty d]
 
 end Samples
 
+/-- The finite-size bound of `integral_sq_trace_resolvent_sub_le` vanishes as `n → ∞` with
+`d / n` convergent and `v / d² → 0`. -/
+theorem tendsto_resolvent_trace_bound {d ι : ℕ → Type*} [∀ k, Fintype (d k)] [∀ k, Fintype (ι k)]
+    {s lam a α : ℝ} {v : ℕ → ℝ} (hα : 0 < α)
+    (hn : Tendsto (fun k => Fintype.card (ι k)) atTop atTop)
+    (hratio : Tendsto (fun k => (Fintype.card (d k) : ℝ) / Fintype.card (ι k)) atTop (𝓝 α))
+    (hvd : Tendsto (fun k => v k / (Fintype.card (d k) : ℝ) ^ 2) atTop (𝓝 0)) :
+    Tendsto (fun k => (Fintype.card (ι k) : ℝ) * a ^ 2 / (lam ^ 2 * Fintype.card (d k) ^ 2) +
+      (a / lam ^ 2 * (1 + Fintype.card (d k) / Fintype.card (ι k) * (s ^ 2 / lam ^ 2)) *
+        𝛈[v k, s, lam, Fintype.card (d k), Fintype.card (ι k)]) ^ 2) atTop (𝓝 0) := by
+  set g := fun q : ℝ × ℝ × ℝ × ℝ => a ^ 2 / lam ^ 2 * (q.2.1⁻¹ * q.2.2.1) +
+    (a / lam ^ 2 * (1 + q.2.1 * (s ^ 2 / lam ^ 2)) * (√((s ^ 2 + q.2.2.2) *
+      (3 / lam ^ 2 * (q.2.2.2 * q.2.1 ^ 2 + s ^ 2 * q.1 ^ 2 + s ^ 2 * q.1))) +
+        s * q.2.2.1)) ^ 2 with hg
+  have hg0 : g (0, α, 0, 0) = 0 := by simp [hg]
+  have hgc : ContinuousAt g (0, α, 0, 0) := by
+    have : ContinuousAt (fun q : ℝ × ℝ × ℝ × ℝ => q.2.1⁻¹) (0, α, 0, 0) :=
+      (continuousAt_fst.comp continuousAt_snd).inv₀ hα.ne'
+    fun_prop
+  have hninv : Tendsto (fun k => (Fintype.card (ι k) : ℝ)⁻¹) atTop (𝓝 0) :=
+    (tendsto_natCast_atTop_atTop.comp hn).inv_tendsto_atTop
+  have hdinv : Tendsto (fun k => (Fintype.card (d k) : ℝ)⁻¹) atTop (𝓝 0) := by
+    have h := (hratio.inv₀ hα.ne').mul hninv
+    rw [mul_zero] at h
+    refine h.congr' ?_
+    filter_upwards [hn.eventually_gt_atTop 0] with k hk
+    have : (Fintype.card (ι k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
+    field_simp
+  have hlim := hg0 ▸ hgc.tendsto.comp
+    (hninv.prodMk_nhds (hratio.prodMk_nhds (hdinv.prodMk_nhds hvd)))
+  refine hlim.congr' ?_
+  filter_upwards [hn.eventually_gt_atTop 0, hratio.eventually (lt_mem_nhds hα)] with k hk hr
+  have hd : Nonempty (d k) := by
+    refine Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => ?_)
+    simp [h] at hr
+  have hn0 : (Fintype.card (ι k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
+  have hd0 : (Fintype.card (d k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have e : (v k + s ^ 2) / (Fintype.card (ι k) : ℝ) ^ 2 + s ^ 2 / Fintype.card (ι k) =
+      v k / (Fintype.card (d k) : ℝ) ^ 2 * (Fintype.card (d k) / Fintype.card (ι k)) ^ 2 +
+        s ^ 2 * ((Fintype.card (ι k) : ℝ)⁻¹) ^ 2 + s ^ 2 * (Fintype.card (ι k) : ℝ)⁻¹ := by
+    field_simp
+  have e' : s / (Fintype.card (d k) : ℝ) = s * (Fintype.card (d k) : ℝ)⁻¹ := div_eq_mul_inv _ _
+  simp only [hg, Function.comp_apply, e, e']
+  field_simp
+
 /-- **The deterministic equivalent in the proportional limit.** If `n → ∞`, `d / n → α > 0` and
 `v / d² → 0`, with bounded second moment matrices and test matrices, then the normalised trace of
 the resolvent against the test matrix converges in mean square to that of the deterministic
@@ -707,43 +752,15 @@ theorem tendsto_integral_sq_trace_resolvent_sub {d ι : ℕ → Type*} [∀ k, F
             ∑ i, vecMulVec (z i) (z i)) + lam • 1)⁻¹).trace / Fintype.card (d k) -
         ν k / lam * (A k * (S k + ν k • 1)⁻¹).trace / Fintype.card (d k)) ^ 2
           ∂Measure.pi (ρ k)) atTop (𝓝 0) := by
-  set g := fun q : ℝ × ℝ × ℝ × ℝ => a ^ 2 / lam ^ 2 * (q.2.1⁻¹ * q.2.2.1) +
-    (a / lam ^ 2 * (1 + q.2.1 * (s ^ 2 / lam ^ 2)) * (√((s ^ 2 + q.2.2.2) *
-      (3 / lam ^ 2 * (q.2.2.2 * q.2.1 ^ 2 + s ^ 2 * q.1 ^ 2 + s ^ 2 * q.1))) +
-        s * q.2.2.1)) ^ 2 with hg
-  have hg0 : g (0, α, 0, 0) = 0 := by simp [hg]
-  have hgc : ContinuousAt g (0, α, 0, 0) := by
-    have : ContinuousAt (fun q : ℝ × ℝ × ℝ × ℝ => q.2.1⁻¹) (0, α, 0, 0) :=
-      (continuousAt_fst.comp continuousAt_snd).inv₀ hα.ne'
-    fun_prop
-  have hninv : Tendsto (fun k => (Fintype.card (ι k) : ℝ)⁻¹) atTop (𝓝 0) :=
-    (tendsto_natCast_atTop_atTop.comp hn).inv_tendsto_atTop
-  have hdinv : Tendsto (fun k => (Fintype.card (d k) : ℝ)⁻¹) atTop (𝓝 0) := by
-    have h := (hratio.inv₀ hα.ne').mul hninv
-    rw [mul_zero] at h
-    refine h.congr' ?_
-    filter_upwards [hn.eventually_gt_atTop 0] with k hk
-    have : (Fintype.card (ι k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
-    field_simp
-  have hlim := hg0 ▸ hgc.tendsto.comp
-    (hninv.prodMk_nhds (hratio.prodMk_nhds (hdinv.prodMk_nhds hvd)))
-  refine squeeze_zero' (.of_forall fun k => integral_nonneg fun z => sq_nonneg _) ?_ hlim
+  refine squeeze_zero' (.of_forall fun k => integral_nonneg fun z => sq_nonneg _) ?_
+    (tendsto_resolvent_trace_bound (s := s) (lam := lam) (a := a) hα hn hratio hvd)
   filter_upwards [hn.eventually_gt_atTop 0, hratio.eventually (lt_mem_nhds hα)] with k hk hr
   have hι : Nonempty (ι k) := Fintype.card_pos_iff.1 hk
   have hd : Nonempty (d k) := by
     refine Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => ?_)
     simp [h] at hr
-  refine (integral_sq_trace_resolvent_sub_le (ρ := ρ k) (h4 k) (hmean k) (hvar k) (hv k)
-    (hs k) hlam (hν k) (hνeq k) (A k) (ha k)).trans_eq ?_
-  have hn0 : (Fintype.card (ι k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
-  have hd0 : (Fintype.card (d k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have e : (v k + s ^ 2) / (Fintype.card (ι k) : ℝ) ^ 2 + s ^ 2 / Fintype.card (ι k) =
-      v k / (Fintype.card (d k) : ℝ) ^ 2 * (Fintype.card (d k) / Fintype.card (ι k)) ^ 2 +
-        s ^ 2 * ((Fintype.card (ι k) : ℝ)⁻¹) ^ 2 + s ^ 2 * (Fintype.card (ι k) : ℝ)⁻¹ := by
-    field_simp
-  have e' : s / (Fintype.card (d k) : ℝ) = s * (Fintype.card (d k) : ℝ)⁻¹ := div_eq_mul_inv _ _
-  simp only [hg, Function.comp_apply, e, e']
-  field_simp
+  exact integral_sq_trace_resolvent_sub_le (ρ := ρ k) (h4 k) (hmean k) (hvar k) (hv k)
+    (hs k) hlam (hν k) (hνeq k) (A k) (ha k)
 
 section Latent
 

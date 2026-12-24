@@ -1371,6 +1371,7 @@ public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.RidgeQuadr
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SemicircleConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SymmetrizedGaussianMatrix
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.TwoResolventEquivalent
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.WishartLogDet
 public import LeanMachineLearning.ForMathlib.Probability.ReplicaArrayLimit
 public import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
@@ -1488,6 +1489,7 @@ public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.Sa
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckFixedDesign
 public import LeanMachineLearning.Optimization.LinearRegression.DoubleDescent.SampleBottleneckLimits
 public import LeanMachineLearning.Optimization.LinearRegression.HMRT
+public import LeanMachineLearning.Optimization.LinearRegression.RidgeAnisotropic
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeClassicalLimit
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeProportional
 public import LeanMachineLearning.Optimization.LinearRegression.RidgeRates

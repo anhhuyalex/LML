@@ -74,6 +74,16 @@ theorem abs_trace_mul_le (C D : Matrix d d ℝ) :
     |(C * D).trace| ≤ Fintype.card d * (‖C‖ * ‖D‖) :=
   (abs_trace_le _).trans (mul_le_mul_of_nonneg_left (norm_mul_le _ _) (Nat.cast_nonneg _))
 
+/-- A trace divided by the dimension is bounded by the operator norms. -/
+theorem abs_trace_mul_div_card_le {A X : Matrix d d ℝ} {a x : ℝ} (ha : ‖A‖ ≤ a) (hX : ‖X‖ ≤ x) :
+    |(A * X).trace / Fintype.card d| ≤ a * x := by
+  have h0 : 0 ≤ a * x := mul_nonneg ((norm_nonneg _).trans ha) ((norm_nonneg _).trans hX)
+  rw [abs_div, Nat.abs_cast]
+  refine div_le_of_le_mul₀ (Nat.cast_nonneg _) h0 ?_
+  rw [mul_comm (a * x)]
+  exact (abs_trace_mul_le A X).trans (mul_le_mul_of_nonneg_left
+    (mul_le_mul ha hX (norm_nonneg _) ((norm_nonneg _).trans ha)) (Nat.cast_nonneg _))
+
 /-- A nonnegative multiple of a sum of outer products `xᵢ xᵢᵀ` is positive semidefinite. -/
 theorem posSemidef_smul_sum_vecMulVec {d ι : Type*} [Fintype ι] {c : ℝ} (hc : 0 ≤ c)
     (x : ι → d → ℝ) : (c • ∑ i, vecMulVec (x i) (x i)).PosSemidef := by

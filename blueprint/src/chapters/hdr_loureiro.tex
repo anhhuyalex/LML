@@ -125,7 +125,67 @@ Equation (2.39) has a unique solution
 (Theorem~\ref{thm:inference-lo:ridge-fixed-point}). The deterministic equivalent of the resolvent for an
 anisotropic covariance is Theorem~\ref{thm:inference-lo:deterministic-equivalent}, and the almost sure limit of
 the risk for an isotropic covariance is Theorem~\ref{thm:inference-lo:proportional}.
-\emph{Not formalized:} the almost sure limit (2.36)--(2.38) for a general covariance.
+The limit of the risk for a general covariance is Theorem~\ref{thm:hdr:anisotropic-ridge}.
+\end{remark}
+
+\begin{theorem}[Two resolvents]\label{thm:hdr:two-resolvents}
+\lean{ProbabilityTheory.integral_sq_trace_resolvent_add_sub_le,
+      ProbabilityTheory.integral_abs_trace_two_resolvents_sub_le,
+      ProbabilityTheory.tendsto_integral_abs_trace_two_resolvents_sub,
+      Matrix.PosSemidef.le_one_sub_sq_mul_trace_resolvent,
+      Matrix.PosSemidef.sub_mul_inv_add_mul}
+\leanok
+\uses{thm:inference-lo:deterministic-equivalent}
+\hdrsource{Proposition 2.1.1, after Bach, Proposition 1}
+Let $z_1,\dots,z_n\in\mathbb{R}^d$ be independent with common second moment matrix $S$, let
+$\hat C=\frac1n\sum_iz_iz_i^\top$, $\lambda>0$, $R=(\hat C+\lambda)^{-1}$, $T=(\kappa S+\lambda)^{-1}$ with
+$\kappa(1+\operatorname{tr}(ST)/n)=1$, and let $B\succeq0$. Then $\operatorname{tr}(ARBR)/d$ is close to
+$\operatorname{tr}\big(AT(\kappa'S+B)T\big)/d$ in $L^1$, where
+\[
+  \kappa'=\frac{\kappa^2\operatorname{tr}(STBT)/n}{1-\kappa^2\operatorname{tr}(STST)/n},
+  \qquad 1-\kappa^2\operatorname{tr}(STST)/n\ge\kappa .
+\]
+The bound is explicit at every size, and the error vanishes when $d/n\to\alpha>0$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The resolvent with regulariser $P+\lambda$, $P\succeq0$, has an equivalent by rescaling the samples so that
+$P+\lambda$ becomes a multiple of the identity. Apply it with $P=0$ and with $P=hB$. The difference quotient of
+$\operatorname{tr}(AR)/d$ in $h$ is $\operatorname{tr}(ARBR)/d$ up to $O(h)$, and the difference quotient of the equivalents is the
+claimed expression up to $O(h)$. With $\varepsilon$ the mean square error of the equivalent, the total error is
+$O(\sqrt\varepsilon/h+h)$.
+\end{proof}
+
+\begin{theorem}[Ridge regression with a general covariance]\label{thm:hdr:anisotropic-ridge}
+\lean{LinearRegression.tendsto_integral_abs_ridge_bias_sub,
+      LinearRegression.tendsto_integral_abs_ridge_variance_sub}
+\leanok
+\uses{thm:hdr:two-resolvents}
+\hdrsource{Proposition 2.1.1, after Bach, Proposition 3}
+In the setting of Theorem~\ref{thm:hdr:two-resolvents}, let $d/n\to\alpha>0$, let $\nu$ solve
+$\lambda=\nu\big(1-\operatorname{tr}(S(S+\nu)^{-1})/n\big)$, and let $G=(S+\nu)^{-1}$, $\Upsilon=\operatorname{tr}(SGSG)/n$.
+In $L^1$,
+\[
+  \lambda^2\frac{\operatorname{tr}(ARSR)}d\approx\frac{\nu^2\operatorname{tr}(AGSG)/d}{1-\Upsilon},\qquad
+  \sigma^2\frac{\operatorname{tr}(SR\hat CR)}n\approx\frac{\sigma^2\,\Upsilon}{1-\Upsilon}.
+\]
+The left sides are the bias, for a random signal with $d\,\mathbb{E}\,\theta\theta^\top=A$, and the variance of the
+ridge estimator.
+\end{theorem}
+
+\begin{proof}
+\leanok
+With $\kappa=\lambda/\nu$ one has $T=G/\kappa$. For the bias take $B=S$ in
+Theorem~\ref{thm:hdr:two-resolvents}. For the variance use $R\hat CR=R-\lambda R^2$, the equivalent of one
+resolvent and Theorem~\ref{thm:hdr:two-resolvents} with $B=I$.
+\end{proof}
+
+\begin{remark}[Comparison with Proposition 2.1.1]\label{rem:hdr:anisotropic-comparison}
+The thesis states almost sure limits. Here the convergence is in $L^1$, hence in probability. The signal is
+averaged over a random signal with bounded $\|A\|$; a fixed signal would need an equivalent for a single
+entry of the resolvent. In return the entries of the samples need not be independent or identically
+distributed: only the second moment matrix and the variance of quadratic forms are used.
 \end{remark}
 
 \begin{theorem}[Corollaries 2.3.1 and 2.3.2: the optimal exponent]\label{thm:hdr:optimal-exponent}
