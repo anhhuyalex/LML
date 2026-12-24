@@ -280,10 +280,38 @@ with $\psi$ the square of a Lipschitz function.
   \uses{thm:mei:cs-amp-joint}
 \leanok
 The source states two times and almost sure convergence, and allows soft thresholding. Here the
-times are any finite family, the convergence is in probability, the denoisers have bounded
-Lipschitz derivatives, and the signal and the noise are bounded. The source's $R_{s,t}$ is
+times are any finite family, the convergence is in probability, and the signal and the noise are
+bounded. Soft thresholding is treated in Theorem~\ref{thm:mei:cs-amp-joint-soft}. The source's $R_{s,t}$ is
 $R_{s+1,t+1}$ above, so that the index $0$ is the starting point $x^0=0$.
 \end{remark}
+
+\begin{theorem}[Several times for soft thresholding]\label{thm:mei:cs-amp-joint-soft}
+  \lean{ProbabilityTheory.posSemidef_of_csStateCovariance,
+        ProbabilityTheory.csStateCovariance_comm,
+        ProbabilityTheory.csStateCovariance_self_of_approximation,
+        ProbabilityTheory.tendsto_measureReal_csAmp_joint_of_approximation,
+        ProbabilityTheory.tendsto_measureReal_csAmp_joint_softThreshold,
+        ProbabilityTheory.tendsto_measureReal_csAmp_increment_softThreshold,
+        ProbabilityTheory.measurable_csAmpError,
+        ProbabilityTheory.integral_prod_multivariateGaussian_eval,
+        ProbabilityTheory.csStateCovariance_zero_left,
+        ProbabilityTheory.csStateCovariance_zero_right,
+        MeasureTheory.exists_pseudoLipschitz_sq_sub_apply}
+  \uses{thm:mei:cs-amp-joint}
+  \leanok
+\textbf{[Bayati--Montanari (LASSO risk), Theorem 4.2].} The limits of
+Theorem~\ref{thm:mei:cs-amp-joint} hold for soft thresholding, and more generally for Lipschitz
+denoisers which are limits of denoisers with Lipschitz derivative, provided the variances
+$\tau_s^2$ are positive before the times observed.
+\end{theorem}
+\begin{proof}\leanok
+\uses{thm:mei:cs-amp-joint, lem:mei:cs-amp-stability}
+For smooth denoisers the array $R_{s,t}$ over any family of times is positive semidefinite: by
+induction on the largest time, $R_{s+1,t+1}=v+\alpha\,\mathbb E\,e_se_t$ is a Gram matrix once
+$(R_{s,t})_{s,t\le T}$ is the covariance of a Gaussian vector. The arrays of the smoothed denoisers
+converge, by induction and the continuity of Gaussian integrals in the covariance. The iterations
+stay close at each of the finitely many times, hence so do the averages.
+\end{proof}
 
 \begin{lemma}[Stability of the iteration]\label{lem:mei:cs-amp-stability}
   \lean{ProbabilityTheory.exists_forall_norm_csAmp_le,

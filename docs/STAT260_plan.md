@@ -96,10 +96,17 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
     saturated coordinates and Stechkin's bound: group and nuclear norm versions would share it.
 27. [ ] `SoftThresholdCalibration.lean` repeats dominated convergence with a locally bounded
     dominating function; a parameter continuity lemma with `∀ᶠ` bounds would shorten it.
-28. [ ] `tendsto_measureReal_csAmp_joint` keeps bounded signal and noise (the change of variables
-    uses a common bound for the side information of `rectAmpField`) and smooth denoisers. Extend it
-    to Lipschitz denoisers by the approximation used for one time
-    (`tendsto_measureReal_csAmp_of_approximation`).
+28. [x] Several times for Lipschitz denoisers (`tendsto_measureReal_csAmp_joint_of_approximation`).
+    Bounded signal and noise remain: the change of variables uses a common bound for the side
+    information of `rectAmpField`.
+30. [x] Duplicate search: a reindexing lemma for `multivariateGaussian` and negation invariance
+    are Tau Ceti's `map_comp_multivariateGaussian` and `IsGaussian.map_neg_eq_self`; the copies
+    were deleted.
+31. [ ] `Renormalization.instIsNegInvariantMultivariateGaussianZero` and `stdGaussian_map_neg`
+    repeat `IsGaussian.map_neg_eq_self`. Replace them in their callers.
+32. [ ] `tendsto_csStateCovariance_approx` and the private `tendsto_integral_field` of
+    `AMPCompressedSensingLipschitz.lean` both pass to the limit in a Gaussian integral. Derive the
+    second from `tendsto_integral_prod_multivariateGaussian`.
 29. [ ] The local notations `𝐜`, `𝐟`, `𝐟'`, `𝐠` of `AMPCompressedSensingChain.lean` are written out
     in `AMPCompressedSensing.lean`. State the chain lemmas through hypotheses on the denoisers so
     that neither form is needed.
@@ -132,7 +139,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
   latter the deterministic contraction is done (`softThreshold_stateEvolution_increment_contraction`);
   the state evolution of the iterates at several times is done for smooth denoisers
   (`tendsto_measureReal_csAmp_joint`, `tendsto_measureReal_csAmp_increment`; Bayati–Montanari
-  Theorem 4.2), but not for the soft threshold, and the non-stationary variances are not. Possible
+  Theorem 4.2) and for the soft threshold (`tendsto_measureReal_csAmp_joint_softThreshold`,
+  `tendsto_measureReal_csAmp_increment_softThreshold`). The analysis of the non-stationary
+  variances is not done. Possible
   next project; the alternative route is the
   CGMT argument of Lecture 15, using `StandardGaussianOperator.lean`. The calibration of the
   threshold `α` to the penalty `λ` (second equation of Lecture 12) is done

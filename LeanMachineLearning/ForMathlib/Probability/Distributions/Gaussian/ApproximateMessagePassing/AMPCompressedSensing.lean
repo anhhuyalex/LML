@@ -6,6 +6,10 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ApproximateMessagePassing.AMPCompressedSensingChain
+public import TauCeti.MeasureTheory.Integral.PosSemidef
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IntegrationByParts.GaussianVector
+public import TauCeti.Probability.Distributions.Gaussian.Affine
+public import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # State evolution for approximate message passing in compressed sensing
@@ -60,6 +64,14 @@ def csAmpError (η : ℕ → ℝ → ℝ) : ℕ → ℝ → ℝ → ℝ
   | 0, x, _ => -x
   | t + 1, x, z => η t (x + z) - x
 
+/-- The errors of the estimates are measurable in the signal and the noise. -/
+theorem measurable_csAmpError {η : ℕ → ℝ → ℝ} (hη : ∀ t, Measurable (η t)) (t : ℕ) {Ω : Type*}
+    [MeasurableSpace Ω] {x z : Ω → ℝ} (hx : Measurable x) (hz : Measurable z) :
+    Measurable fun ω => csAmpError η t (x ω) (z ω) := by
+  cases t with
+  | zero => exact hx.neg
+  | succ t => exact ((hη t).comp (hx.add hz)).sub hx
+
 /-- The covariances of the noises in the estimates at two times (Bayati and Montanari, lasso risk,
 equations (4.13) and (4.14): their `R s t` is `csStateCovariance` at `(s + 1, t + 1)`). The pair of
 noises at the previous times is centered Gaussian with the variances of `csStateEvolution` and the
@@ -91,6 +103,64 @@ theorem csStateCovariance_succ_succ (μx : Measure ℝ) (v α : ℝ) (η : ℕ �
             csStateCovariance μx v α η s t, Nat.casesOn t 0 (csStateEvolution μx v α η)]) := by
   rw [csStateCovariance]
 
+/-- Reading a centered Gaussian vector along a map of index types preserves the Gaussian laws. -/
+private theorem measurePreserving_reindex_multivariateGaussian {A B : Type*} [Fintype A]
+    [DecidableEq A] [Fintype B] [DecidableEq B] {S : Matrix A A ℝ} (hS : S.PosSemidef)
+    (f : B → A) :
+    MeasurePreserving (fun z : EuclideanSpace ℝ A => WithLp.toLp 2 fun i => z (f i))
+      (multivariateGaussian 0 S) (multivariateGaussian 0 (S.submatrix f f)) :=
+  ⟨(PiLp.continuous_toLp 2 _).measurable.comp
+    (Measurable.of_eval fun _ => (PiLp.continuous_apply 2 _ _).measurable),
+    TauCeti.Probability.map_comp_multivariateGaussian 0 hS f⟩
+
+/-- The covariances of state evolution are symmetric. -/
+theorem csStateCovariance_comm (μx : Measure ℝ) [SFinite μx] (v α : ℝ) (η : ℕ → ℝ → ℝ) (s t : ℕ) :
+    csStateCovariance μx v α η s t = csStateCovariance μx v α η t s := by
+  induction s generalizing t with
+  | zero => simp
+  | succ s ih =>
+    cases t with
+    | zero => simp
+    | succ t =>
+      rw [csStateCovariance_succ_succ, csStateCovariance_succ_succ, ← ih t]
+      set c := csStateCovariance μx v α η s t
+      set a := Nat.casesOn (motive := fun _ => ℝ) s 0 (csStateEvolution μx v α η)
+      set b := Nat.casesOn (motive := fun _ => ℝ) t 0 (csStateEvolution μx v α η)
+      have hsw : (!![a, c; c, b]).submatrix ![1, 0] ![1, 0] = !![b, c; c, a] := by
+        ext i j
+        fin_cases i <;> fin_cases j <;> rfl
+      have hmap : MeasurePreserving
+          (fun z : EuclideanSpace ℝ (Fin 2) => WithLp.toLp 2 fun i => z (![1, 0] i))
+          (multivariateGaussian 0 !![a, c; c, b]) (multivariateGaussian 0 !![b, c; c, a]) := by
+        by_cases hS : (!![a, c; c, b]).PosSemidef
+        · exact hsw ▸ measurePreserving_reindex_multivariateGaussian hS ![1, 0]
+        have hS' : ¬ (!![b, c; c, a]).PosSemidef := fun h => hS <| by
+          have h' := h.submatrix ![1, 0]
+          have e : (!![b, c; c, a]).submatrix ![1, 0] ![1, 0] = !![a, c; c, b] := by
+            ext i j
+            fin_cases i <;> fin_cases j <;> rfl
+          rwa [e] at h'
+        refine ⟨(PiLp.continuous_toLp 2 _).measurable.comp
+          (Measurable.of_eval fun i => (PiLp.continuous_apply 2 _ _).measurable), ?_⟩
+        rw [multivariateGaussian_of_not_posSemidef _ hS,
+          multivariateGaussian_of_not_posSemidef _ hS', Measure.map_dirac']
+        · exact congrArg _ (PiLp.ext fun i => rfl)
+        exact (PiLp.continuous_toLp 2 _).measurable.comp
+          (Measurable.of_eval fun i => (PiLp.continuous_apply 2 _ _).measurable)
+      have h := (MeasurePreserving.id μx).prod hmap
+      have he : MeasurableEmbedding
+          (fun z : EuclideanSpace ℝ (Fin 2) => WithLp.toLp 2 fun i => z (![1, 0] i)) := by
+        refine Measurable.measurableEmbedding ((PiLp.continuous_toLp 2 _).measurable.comp
+          (Measurable.of_eval fun i => (PiLp.continuous_apply 2 _ _).measurable)) fun x y hxy => ?_
+        ext i
+        have h0 := congrArg (fun z : EuclideanSpace ℝ (Fin 2) => z 0) hxy
+        have h1 := congrArg (fun z : EuclideanSpace ℝ (Fin 2) => z 1) hxy
+        fin_cases i
+        exacts [h1, h0]
+      refine congrArg (fun I => v + α * I) (Eq.trans ?_
+        (h.integral_comp (MeasurableEmbedding.id.prodMap he) _))
+      exact integral_congr_ae (ae_of_all _ fun q => mul_comm _ _)
+
 section Limit
 
 variable {μx μw : Measure ℝ} [IsProbabilityMeasure μx] [IsProbabilityMeasure μw] {α R : ℝ}
@@ -98,28 +168,9 @@ variable {μx μw : Measure ℝ} [IsProbabilityMeasure μx] [IsProbabilityMeasur
 
 /-! ### State evolution at several times -/
 
-open scoped MatrixOrder in
-/-- A centered multivariate Gaussian is invariant under negation. -/
-private theorem measurePreserving_neg_multivariateGaussian_zero {A : Type*} [Fintype A]
-    [DecidableEq A] (S : Matrix A A ℝ) :
-    MeasurePreserving (fun x : EuclideanSpace ℝ A => -x) (multivariateGaussian 0 S)
-      (multivariateGaussian 0 S) := by
-  refine ⟨measurable_neg, ?_⟩
-  have hneg : (stdGaussian (EuclideanSpace ℝ A)).map (fun x => -x) =
-      stdGaussian (EuclideanSpace ℝ A) := by
-    exact stdGaussian_map (LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ A))
-  set T := Matrix.toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt S)
-  have h : multivariateGaussian 0 S = (stdGaussian (EuclideanSpace ℝ A)).map T := by
-    simp only [multivariateGaussian, zero_add, T]
-  rw [h, Measure.map_map measurable_neg T.measurable]
-  conv_rhs => rw [← hneg, Measure.map_map T.measurable measurable_neg]
-  congr 1
-  funext x
-  exact (map_neg T x).symm
-
 /-- A function of the signal and one coordinate of a centered Gaussian pair integrates as a
 function of the signal and a single Gaussian of the corresponding variance. -/
-private theorem integral_prod_multivariateGaussian_eval {A : Type*} [Fintype A] [DecidableEq A]
+theorem integral_prod_multivariateGaussian_eval {A : Type*} [Fintype A] [DecidableEq A]
     {S : Matrix A A ℝ} (hS : S.PosSemidef) (i : A) {F : ℝ × ℝ → ℝ} (hF : Measurable F) :
     ∫ q, F (q.1, q.2 i) ∂μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S) =
       ∫ q, F (q.1, √(S i i) * q.2) ∂μx.prod (gaussianReal 0 1) := by
@@ -173,15 +224,15 @@ private theorem posSemidef_add_mul_integral_mul {Ω : Type*} [MeasurableSpace Ω
   nlinarith [mul_nonneg hv (sq_nonneg (x 0 + x 1)), mul_nonneg hα h]
 
 /-- The errors of the estimates are square integrable under a signal and a Gaussian noise. -/
-private theorem memLp_csAmpError (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hη : IsAmpDenoiser η η' L M) (s : ℕ)
-    (S : Matrix (Fin 2) (Fin 2) ℝ) (i : Fin 2) :
-    MemLp (fun q : ℝ × EuclideanSpace ℝ (Fin 2) => csAmpError η s q.1 (q.2 i)) 2
-      (μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) S)) := by
-  have hx : MemLp (fun q : ℝ × EuclideanSpace ℝ (Fin 2) => q.1) 2
-      (μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) S)) :=
+private theorem memLp_csAmpError {A : Type*} [Fintype A] [DecidableEq A]
+    (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hη : IsAmpDenoiser η η' L M) (s : ℕ) (S : Matrix A A ℝ) (i : A) :
+    MemLp (fun q : ℝ × EuclideanSpace ℝ A => csAmpError η s q.1 (q.2 i)) 2
+      (μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S)) := by
+  have hx : MemLp (fun q : ℝ × EuclideanSpace ℝ A => q.1) 2
+      (μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S)) :=
     (MemLp.of_bound measurable_id.aestronglyMeasurable R hμx).comp_fst _
-  have hz : MemLp (fun q : ℝ × EuclideanSpace ℝ (Fin 2) => q.2 i) 2
-      (μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) S)) :=
+  have hz : MemLp (fun q : ℝ × EuclideanSpace ℝ A => q.2 i) 2
+      (μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S)) :=
     (((EuclideanSpace.proj (𝕜 := ℝ) i).comp_memLp'
       (IsGaussian.memLp_two_id (μ := multivariateGaussian 0 S))).comp_snd μx)
   cases s with
@@ -205,13 +256,8 @@ private theorem csStateEvolution_eq_integral_csAmpError
     v + α * ∫ q, csAmpError η s q.1 (q.2 i) * csAmpError η s q.1 (q.2 i)
         ∂μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2)) S) =
       csStateEvolution μx v α η s := by
-  have hm : Measurable fun p : ℝ × ℝ => csAmpError η s p.1 p.2 * csAmpError η s p.1 p.2 := by
-    have h : Measurable fun p : ℝ × ℝ => csAmpError η s p.1 p.2 := by
-      cases s with
-      | zero => exact measurable_fst.neg
-      | succ s =>
-        exact ((hη.measurable s).comp (measurable_fst.add measurable_snd)).sub measurable_fst
-    exact h.mul h
+  have h := measurable_csAmpError hη.measurable s (measurable_fst (α := ℝ) (β := ℝ)) measurable_snd
+  have hm : Measurable fun p : ℝ × ℝ => csAmpError η s p.1 p.2 * csAmpError η s p.1 p.2 := h.mul h
   rw [integral_prod_multivariateGaussian_eval hS i hm, hSi]
   cases s with
   | zero =>
@@ -299,6 +345,93 @@ theorem csStateCovariance_self (hμx : ∀ᵐ x ∂μx, |x| ≤ R) (hη : IsAmpD
       (ae_eq_of_multivariateGaussian_const hS)).mono fun q hq => ?_)
     simp only [hq]
 
+/-- The recursion for `csStateCovariance`, read on a Gaussian vector carrying the noises at all
+the times before `T`. -/
+private theorem csStateCovariance_succ_succ_eq_integral_fin (hη : IsAmpDenoiser η η' L M)
+    {v α : ℝ} {T : ℕ}
+    (hT : (Matrix.of fun i j : Fin T => csStateCovariance μx v α η i j).PosSemidef)
+    (hdiag : ∀ s : Fin T, csStateCovariance μx v α η s s =
+      Nat.casesOn (s : ℕ) 0 (csStateEvolution μx v α η)) (s t : Fin T) :
+    csStateCovariance μx v α η (s + 1) (t + 1) =
+      v + α * ∫ q, csAmpError η s q.1 (q.2 s) * csAmpError η t q.1 (q.2 t) ∂μx.prod
+        (multivariateGaussian (0 : EuclideanSpace ℝ (Fin T))
+          (Matrix.of fun i j : Fin T => csStateCovariance μx v α η i j)) := by
+  set Γ := Matrix.of fun i j : Fin T => csStateCovariance μx v α η i j with hΓ
+  have h := (MeasurePreserving.id μx).prod
+    (measurePreserving_reindex_multivariateGaussian hT ![s, t])
+  have hmat : Γ.submatrix ![s, t] ![s, t] =
+      !![Nat.casesOn (s : ℕ) 0 (csStateEvolution μx v α η), csStateCovariance μx v α η s t;
+        csStateCovariance μx v α η s t,
+        Nat.casesOn (t : ℕ) 0 (csStateEvolution μx v α η)] := by
+    ext i j
+    fin_cases i <;> fin_cases j
+    exacts [hdiag s, rfl, csStateCovariance_comm .., hdiag t]
+  have h0 (n : ℕ) (i : Fin 2) := measurable_csAmpError hη.measurable n
+    (measurable_fst (α := ℝ) (β := EuclideanSpace ℝ (Fin 2)))
+    (z := fun q => q.2 i) (by fun_prop)
+  have hF : Measurable fun q : ℝ × EuclideanSpace ℝ (Fin 2) =>
+      csAmpError η s q.1 (q.2 0) * csAmpError η t q.1 (q.2 1) := (h0 s 0).mul (h0 t 1)
+  rw [csStateCovariance_succ_succ, ← hmat, ← h.map_eq,
+    integral_map h.measurable.aemeasurable hF.aestronglyMeasurable]
+  rfl
+
+/-- One step of the induction for the positive semidefiniteness of `csStateCovariance`: the
+covariances up to time `T + 1` form a Gram matrix if those up to time `T` form a covariance
+matrix. -/
+private theorem posSemidef_csStateCovariance_fin_succ (hμx : ∀ᵐ x ∂μx, |x| ≤ R)
+    (hη : IsAmpDenoiser η η' L M) {v α : ℝ} (hv : 0 ≤ v) (hα : 0 ≤ α) (T : ℕ)
+    (hT : (Matrix.of fun i j : Fin T => csStateCovariance μx v α η i j).PosSemidef) :
+    (Matrix.of fun i j : Fin (T + 1) => csStateCovariance μx v α η i j).PosSemidef := by
+  set Γ := Matrix.of fun i j : Fin T => csStateCovariance μx v α η i j with hΓ
+  set m := μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ (Fin T)) Γ) with hm
+  set f : Fin (T + 1) → ℝ × EuclideanSpace ℝ (Fin T) → ℝ :=
+    Fin.cases (fun _ => 0) fun s q => csAmpError η s q.1 (q.2 s) with hf
+  set u : Fin (T + 1) → ℝ := Fin.cases 0 fun _ => 1 with hu
+  have hfL (i : Fin (T + 1)) : MemLp (f i) 2 m := by
+    induction i using Fin.cases with
+    | zero => exact MemLp.zero
+    | succ s =>
+      exact (memLp_csAmpError hμx hη (s : ℕ) Γ s).ae_eq (ae_of_all _ fun q => rfl)
+  have hdiag (s : Fin T) : csStateCovariance μx v α η s s =
+      Nat.casesOn (s : ℕ) 0 (csStateEvolution μx v α η) := by
+    cases (s : ℕ) with
+    | zero => exact csStateCovariance_zero_left ..
+    | succ n => exact csStateCovariance_self hμx hη hv hα n
+  have hpair (s t : Fin T) : csStateCovariance μx v α η (s + 1) (t + 1) =
+      v + α * ∫ q, f s.succ q * f t.succ q ∂m :=
+    csStateCovariance_succ_succ_eq_integral_fin hη hT hdiag s t
+  have hsum : (Matrix.of fun i j : Fin (T + 1) => csStateCovariance μx v α η i j) =
+      v • vecMulVec u (star u) + α • Matrix.of fun i j => ∫ q, f i q * f j q ∂m := by
+    ext i j
+    induction i using Fin.cases with
+    | zero => simp [hu, hf, vecMulVec_apply]
+    | succ s =>
+      induction j using Fin.cases with
+      | zero => simp [hu, hf, vecMulVec_apply]
+      | succ t => simp [hpair s t, hu, vecMulVec_apply]
+  have hG : (Matrix.of fun i j => ∫ q, f i q * f j q ∂m).PosSemidef := by
+    refine TauCeti.posSemidef_integral (μ := m)
+      (M := fun q => Matrix.of fun i j => f i q * f j q)
+      (ae_of_all _ fun q => ?_) fun i j => (hfL i).integrable_mul (hfL j)
+    exact posSemidef_vecMulVec_self_star fun i => f i q
+  rw [hsum]
+  exact ((posSemidef_vecMulVec_self_star u).smul hv).add (hG.smul hα)
+
+/-- **The covariances of state evolution over any family of times are positive semidefinite**, so
+that they are the covariances of a Gaussian vector. -/
+theorem posSemidef_of_csStateCovariance {A : Type*} [Finite A] (hμx : ∀ᵐ x ∂μx, |x| ≤ R)
+    (hη : IsAmpDenoiser η η' L M) {v α : ℝ} (hv : 0 ≤ v) (hα : 0 ≤ α) (k : A → ℕ) :
+    (Matrix.of fun a a' => csStateCovariance μx v α η (k a) (k a')).PosSemidef := by
+  have h (T : ℕ) : (Matrix.of fun i j : Fin T => csStateCovariance μx v α η i j).PosSemidef := by
+    induction T with
+    | zero =>
+      rw [Subsingleton.elim (Matrix.of fun i j : Fin 0 => csStateCovariance μx v α η i j) 0]
+      exact PosSemidef.zero
+    | succ T ih => exact posSemidef_csStateCovariance_fin_succ hμx hη hv hα T ih
+  have _ := Fintype.ofFinite A
+  have hk (a : A) : k a < univ.sup k + 1 := Nat.lt_succ_of_le (le_sup (mem_univ a))
+  exact (h (univ.sup k + 1)).submatrix fun a => ⟨k a, hk a⟩
+
 /-- The second moment of a centered Gaussian pair recentred by an independent variable. -/
 private theorem integral_sub_mul_sub_prod_multivariateGaussian {μ : Measure ℝ}
     [IsProbabilityMeasure μ] (hμ : MemLp (fun x : ℝ => x) 2 μ) {S : Matrix (Fin 2) (Fin 2) ℝ}
@@ -379,9 +512,14 @@ private theorem rectAmpCovariance_cs_odd (hα : 0 ≤ α) (hμx : ∀ᵐ x ∂μ
   dsimp only
   rw [hab, hSv, hSv]
   congr 1
-  have hneg := (MeasurePreserving.id μx).prod (measurePreserving_neg_multivariateGaussian_zero
+  have hneg := (MeasurePreserving.id μx).prod (show MeasurePreserving (-·)
+    (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 2))
     !![Nat.casesOn a 0 (csStateEvolution μx v α η), csStateCovariance μx v α η a b;
       csStateCovariance μx v α η a b, Nat.casesOn b 0 (csStateEvolution μx v α η)])
+      (multivariateGaussian 0
+    !![Nat.casesOn a 0 (csStateEvolution μx v α η), csStateCovariance μx v α η a b;
+      csStateCovariance μx v α η a b, Nat.casesOn b 0 (csStateEvolution μx v α η)]) from
+      ⟨measurable_neg, IsGaussian.map_neg_eq_self _ integral_id_multivariateGaussian⟩)
   refine Eq.trans ?_ (hneg.integral_comp ((MeasurableEquiv.refl ℝ).prodCongr
     (MeasurableEquiv.neg (EuclideanSpace ℝ (Fin 2)))).measurableEmbedding
       fun q => csAmpError η a q.1 (q.2 0) * csAmpError η b q.1 (q.2 1))
@@ -509,8 +647,9 @@ private theorem integral_chain_cs {A : Type*} [Fintype A] [DecidableEq A]
         ∂μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S) =
       ∫ q, ψ (fun a => q.1 + q.2 a, q.1) ∂μx.prod (multivariateGaussian (0 : EuclideanSpace ℝ A) S)
     := by
-  have hneg := (MeasurePreserving.id μx).prod
-    (measurePreserving_neg_multivariateGaussian_zero S)
+  have hneg := (MeasurePreserving.id μx).prod (show MeasurePreserving (-·)
+    (multivariateGaussian 0 S) (multivariateGaussian 0 S) from
+      ⟨measurable_neg, IsGaussian.map_neg_eq_self _ integral_id_multivariateGaussian⟩)
   refine Eq.trans ?_ (hneg.integral_comp ((MeasurableEquiv.refl ℝ).prodCongr
     (MeasurableEquiv.neg (EuclideanSpace ℝ A))).measurableEmbedding
       fun q => ψ (fun a => q.1 + q.2 a, q.1))
@@ -660,34 +799,12 @@ theorem tendsto_measureReal_csAmp_increment (hα : 0 < α)
             (csAmp (W N p.2) (W N p.2 *ᵥ p.1.2 + p.1.1) η η' (t + 1)).1 j) ^ 2 -
         ∫ q, (η s (q.1 + q.2 0) - η t (q.1 + q.2 1)) ^ 2
           ∂μx.prod (multivariateGaussian 0 Γ)|}) atTop (𝓝 0) := by
-  have hL := hη.lipschitzWith
-  have hg (x : Fin 2 → ℝ) : |η s (x 0) - η t (x 1)| ≤
-      (‖η s 0‖₊ + ‖η t 0‖₊ : ℝ≥0) + (L s + L t : ℝ≥0) * ‖x‖ := by
-    have h (u : ℕ) (a : Fin 2) : |η u (x a)| ≤ |η u 0| + L u * ‖x‖ := by
-      have h1 := (hL u).dist_le_mul (x a) 0
-      rw [Real.dist_eq, Real.dist_eq, sub_zero] at h1
-      have h2 := abs_sub_abs_le_abs_sub (η u (x a)) (η u 0)
-      have h3 := mul_le_mul_of_nonneg_left (norm_le_pi_norm x a) (L u).coe_nonneg
-      rw [Real.norm_eq_abs] at h3
-      linarith
-    push_cast [Real.norm_eq_abs]
-    linarith [abs_sub (η s (x 0)) (η t (x 1)), h s 0, h t 1]
-  have hl (x x' : Fin 2 → ℝ) : |(η s (x 0) - η t (x 1)) - (η s (x' 0) - η t (x' 1))| ≤
-      (L s + L t : ℝ≥0) * ‖x - x'‖ := by
-    have h (u : ℕ) (a : Fin 2) : |η u (x a) - η u (x' a)| ≤ L u * ‖x - x'‖ :=
-      ((hL u).dist_le_mul (x a) (x' a)).trans
-        (mul_le_mul_of_nonneg_left (norm_le_pi_norm (x - x') a) (L u).coe_nonneg)
-    rw [sub_sub_sub_comm]
-    push_cast
-    linarith [abs_sub (η s (x 0) - η s (x' 0)) (η t (x 1) - η t (x' 1)), h s 0, h t 1]
-  have hψ := pseudoLipschitz_sum_sq (κ := Unit) (S := ℝ)
-    (u := fun _ q => η s (q.1 0) - η t (q.1 1)) (fun _ x _ => hg x) fun _ x x' _ => hl x x'
-  simp only [univ_unique, sum_singleton] at hψ
+  obtain ⟨C, hC, K, hg, hl⟩ := exists_pseudoLipschitz_sq_sub_apply (S := ℝ)
+    (hη.lipschitzWith s) (hη.lipschitzWith t) (0 : Fin 2) 1
   have hm := hη.measurable
   have h := tendsto_measureReal_csAmp_joint hα hn hmn hμx hμw hη ![s, t]
     (ψ := fun q => (η s (q.1 0) - η t (q.1 1)) ^ 2)
-    ((((hm s).comp (by fun_prop)).sub ((hm t).comp (by fun_prop))).pow_const 2)
-    (by positivity) hψ.1 hψ.2 hε
+    ((((hm s).comp (by fun_prop)).sub ((hm t).comp (by fun_prop))).pow_const 2) hC hg hl hε
   simpa only [csAmp_succ_fst, cons_val_zero, cons_val_one, cons_val_fin_one] using h
 
 end Limit
