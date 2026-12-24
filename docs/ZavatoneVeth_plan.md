@@ -178,6 +178,10 @@ Gaussian mean to second order and the CLT with slightly shifted arguments
 * Chapter 15: the sampler for Poisson compressed sensing. The statements are modelling choices;
   concavity of the log posterior and monotonicity of the preconditioned flow are not formalized.
 
+**Appendix I.3 (MAP circuit stability), done:** linear stability of the `(q, p)` circuit for all time
+constants (`Matrix/DampedStability`), which the thesis leaves open. Open: the non-negativity
+constraints and nonlinear stability.
+
 ## Chapter 16 (representational geometry)
 
 **Done:** the second moment identity behind the infinite width metric (16.13), for any measurable
@@ -189,6 +193,21 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
 **Open:**
 * The differentiation of the kernel under the expectation that gives `g = E[φ'² w wᵀ]`.
 * Ricci curvature (16.10), (16.15): no curvature of a pulled back metric is set up.
+
+## Appendices not covered
+
+* A, E, G.1, G.3: derivations behind the chapter results listed above; not separate targets.
+* B, C.2-C.5, C.7, F, G.1: replica computations; C.8, H.5, I.6-I.8, J.7: numerics and data.
+* C.1, D.1: Hermite polynomials, Isserlis, matrix series; in Mathlib, Tau Ceti or LML.
+* D.3-D.9: perturbative covariance and kernel computations for deep linear, convolutional and skip
+  networks. Only the depth independent mechanism of Chapter 8 is formalized.
+* G.5, F.6: asymptotic expansions of replica formulas.
+* H.2: the exact spike acceptance ratio and continuous time limit; H.3-H.4: the circuit encoding of
+  a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
+* I.4-I.5: modelling variants of the circuit.
+* J.1-J.6: Riemann and Ricci curvature of shallow network metrics, and conformal kernel updates.
+  No curvature of a pulled back metric is set up in LML, Mathlib or Tau Ceti; this is the largest
+  self contained target left (J.5.2, the monomial magnification factor, is a smaller one).
 
 ## Duplicates and generalizations (to do)
 

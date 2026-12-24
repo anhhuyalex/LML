@@ -979,3 +979,31 @@ $-\{(D+S)\nabla U+\Phi\}$ with $\Phi=\operatorname{div}(D+S)$. With constant $D$
 (14.13), $\Phi=0$ and the two agree. Existence of the diffusion and invariance under its semigroup
 are not formalized.
 
+\section{Stability of the MAP circuit (Appendix I.3)}
+
+\begin{theorem}[Damped second order systems]
+\label{thm:zv:dampedStability}
+\lean{Matrix.isHurwitz_fromBlocks_of_posDef}
+\leanok
+If $K$, $P$ and $P^{-1}R$ are positive definite, every eigenvalue of
+$\begin{pmatrix}0&K\\-P&-R\end{pmatrix}$ has negative real part.
+\end{theorem}
+\begin{proof}
+\leanok
+For an eigenvector $(x,y)$ with eigenvalue $\mu$, eliminating $x$ gives
+$(\mu^2P^{-1}+\mu P^{-1}R+K)y=0$ with $y\ne0$. Pairing with $y$ gives $a\mu^2+b\mu+c=0$ with
+$a,b,c>0$.
+\end{proof}
+
+\paragraph{The full circuit, I.3.2 of the thesis.}
+In the variables $q=A\Gamma g$, the circuit is $\tau_g\dot q=K(p-1)-A\Gamma\Gamma^\top\lambda$,
+$\tau_p\dot p=s-p\odot(r_0+q)$ with $K=A\Gamma\Gamma^\top A^\top$, positive definite when $A\Gamma$
+has full row rank. At a fixed point with $p_*>0$ and $r_0+q_*>0$ the Jacobian is the matrix of
+Theorem~\ref{thm:zv:dampedStability} with $K/\tau_g$, $P=\operatorname{diag}(p_*)/\tau_p$ and
+$R=\operatorname{diag}(r_0+q_*)/\tau_p$, and $P^{-1}R$ is a positive diagonal matrix. So the fixed
+point of the $(q,p)$ system is linearly stable for \emph{all} time constants and prior strengths.
+The thesis derives stability under the conditions (I.83)--(I.84) on a possibly complex parameter
+and leaves a rigorous analysis open; no such condition is needed. The two cell circuit of I.3.1 is
+the scalar case. Not covered: the non-negativity constraints, the components of $g$ invisible to
+$q$, and the passage from linear to nonlinear stability.
+
