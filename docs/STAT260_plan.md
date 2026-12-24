@@ -21,7 +21,7 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 | 13 | Sudakov–Fernique, `E‖A‖ ≤ √m + √n` | covered by Tau Ceti |
 | 13 | Kahane's lemma | covered; new unbounded-Hessian form |
 | 14 | Gordon inequality, CGMT | covered |
-| 14 | `E σ_min ≥ √m − √n` | **gap** |
+| 14 | `E σ_min ≥ √m − √n` | new: `LeastSingularValueExpectation.lean` |
 | 15, 16 | CGMT analysis of the LASSO, double descent | ridge and ridgeless limits covered |
 | 17 | Stieltjes transform, semicircle, Hanson–Wright | covered |
 | 18 | Lindeberg principle, universality of the SK free energy | covered |
@@ -37,8 +37,9 @@ Blueprint chapter: `blueprint/src/chapters/inference_mei.tex`.
 1. [x] Slepian's lemma (`integral_comp_le_of_covariance_le`) assumed equal variances. It is now a
    corollary of `integral_comp_le_of_sum_covariance_mul_nonneg` (Kahane).
 2. [x] Ground state universality, stated for an arbitrary finite configuration space rather than SK.
-3. [ ] `E σ_min(G) ≥ √m − √n` from `TauCeti.Probability.gordon_integral`. Check first whether the
-   argument of `integral_l2_opNorm_toMatrix_le` can be shared.
+3. [x] `E σ_min(G) ≥ √m − √n` from `TauCeti.Probability.gordon_integral`, over Tau Ceti's sphere
+   nets and its monotonicity of `√k − E‖g_k‖`. The operator norm proof could not be shared: it
+   uses Sudakov–Fernique and `private` lemmas.
 4. [ ] When Tau Ceti is bumped: cite `ConvexOn.fista_rate` and the proximal gradient rates for
    Lecture 19. Do not reprove them in LML.
 5. [ ] Upstream to Tau Ceti: the Kahane form in (1) contains

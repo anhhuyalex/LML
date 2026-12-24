@@ -83,6 +83,25 @@ $\mathbb E\|A\|_{\mathrm{op}}\le\sqrt m+\sqrt n$ are in Tau Ceti
 \texttt{TauCeti.Probability.integral\_l2\_opNorm\_toMatrix\_le}).
 \end{remark}
 
+\begin{theorem}[Expected smallest singular value]\label{thm:mei:least-singular-value}
+  \lean{TauCeti.Probability.integral_norm_sub_integral_norm_le_integral_minimalStretch,
+        TauCeti.Probability.sqrt_card_sub_sqrt_card_le_integral_minimalStretch}
+  \leanok
+  \uses{rem:mei:gordon}
+\textbf{[Mei, Lecture 14]} (Davidson and Szarek). Let $G$ be an $m\times n$ matrix with
+independent standard Gaussian entries, $1\le n\le m$, and let $h\in\mathbb R^m$, $g\in\mathbb R^n$
+be standard Gaussian vectors. Then
+\[
+\sqrt m-\sqrt n\;\le\;\mathbb E\|h\|-\mathbb E\|g\|\;\le\;\mathbb E\,\sigma_{\min}(G).
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+Apply Gordon's inequality to the processes $\langle u,g\rangle+\langle v,h\rangle$ and
+$\langle v,Gu\rangle+\gamma$, with $\gamma$ a further standard Gaussian, over finite nets of the two
+unit spheres, and let the mesh tend to zero. The first inequality is in Tau Ceti.
+\end{proof}
+
 \begin{remark}[Ridge regression and double descent]\label{rem:mei:ridge}
   \lean{LinearRegression.ae_tendsto_ridge_isotropic,
         MeasureTheory.existsUnique_ridgeless,
