@@ -113,6 +113,6 @@ The results of the book that do not mention a spin-glass model are in `ForMathli
   auxiliary coordinates. `ConstraintCavityInterpolationBound.lean` converts these to Talagrand's
   `v = cos² s` coordinate to prove Lemma 2.3.2 (Eq. (2.40)). `ConstraintCavityTimeCovariance.lean`
   proves the full Gaussian time covariances (2.60) and Exercise 2.3.3 (one-step Stein formula and
-  recovery of term I of (2.23)). `ConstraintCavityComparison.lean` proves Lemma 2.3.4 (Eq. (2.61))
+  recovery of term I of (2.23)) for a general field energy. `ConstraintCavityComparison.lean` proves Lemma 2.3.4 (Eq. (2.61))
   and Proposition 2.3.5 (Eq. (2.62)), and `SmartPathCavityBound.lean` proves Proposition 2.3.6
   (Eq. (2.66)) and Lemma 2.3.7 (Eq. (2.67)).

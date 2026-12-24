@@ -5,16 +5,16 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityField
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 
 /-!
 # The average `⟨Av ℰ⟩_X` for an arbitrary finite set of terms
 
 For terms indexed by a finite type `F`, with clause parameters `Θ j : (Fin (q + 1) → ℤˣ) → ℝ` and
 cavity means `X (j, k)`, the quantity `⟨Av ℰ⟩_X = Av_ε ⟨exp ∑_j Θ_j(σ_j, ε)⟩_X` of Talagrand's
-(6.105) is the denominator of the field `termsCavityField` of (6.51) divided by `2`. Its logarithm
-is bounded by the sum of the bounds of the parameters, and it does not depend on the enumeration
-of the terms.
+(6.105) is the denominator of the field (6.51) divided by `2`. Its logarithm is bounded by the sum
+of the bounds of the parameters, and it does not depend on the enumeration of the terms.
 
 ## Main declarations
 

@@ -417,7 +417,9 @@ gives the same limit together with the bound $|\log Z_N-N(\log2+b^*)|\le K$, whi
         Real.tendsto_natCast_add_one_pow_mul_exp_neg,
         SpinGlasses.two_mul_sub_div_mem_Icc,
         Finset.sum_ite_div_add_sum_ite_not_div,
+        SpinGlasses.eventually_gibbs_mass_le_exp,
         SpinGlasses.tendsto_gibbs_mass_of_lt,
+        SpinGlasses.tendsto_gibbs_mass_of_isClosed,
         SpinGlasses.tendsto_gibbs_mass_of_dist_ge,
         SpinGlasses.tendsto_gibbs_mass_ball_of_unique_maximizer,
         SpinGlasses.gibbs_mass_le_of_le,
@@ -432,8 +434,8 @@ Let $G_N$ be the Gibbs measure of $-H_N$ and $m_N(\sigma)=N^{-1}\sum_i\sigma_i$,
 configurations with $m_N\in S$ divided by $Z_N$. Write $\varphi$ for the objective of Proposition~\ref{prop:sg-tal:hop-maximizers}.
 \begin{enumerate}
 \item For every $S\subseteq\mathbb R$ and $b\in\mathbb R$ with $\varphi\le b$ on $S\cap[-1,1]$, the unnormalized mass of $\{m_N\in S\}$ is at most
-$(N+1)e^{Nb}$. Dividing by $Z_N$ and using Proposition~\ref{prop:sg-tal:hop-partition-grouping} at any grid index $0\le j\le N$ gives the finite estimate (4.14) for every $N\ge1$: $G_N\{m_N\in S\}\le L(N+1)^2\exp\bigl(N(b-\varphi(t_j))\bigr)$, $L=e^2/(2\sqrt{2\pi})$, $t_j=(2j-N)/N$. The Lean statement takes the spins indexed by any finite set of $N$ elements, so the large deviation bounds of the inference chapter use the same estimate. If moreover $b<\varphi(t_0)$ for some $t_0\in[-1,1]$, then $G_N\{m_N\in S\}\to0$.
-\item (All real $\beta,h$.) If $\varepsilon>0$ and every point of $S\cap[-1,1]$ is at distance at least $\varepsilon$ from every maximizer of $\varphi$ on $[-1,1]$,
+$(N+1)e^{Nb}$. Dividing by $Z_N$ and using Proposition~\ref{prop:sg-tal:hop-partition-grouping} at any grid index $0\le j\le N$ gives the finite estimate (4.14) for every $N\ge1$: $G_N\{m_N\in S\}\le L(N+1)^2\exp\bigl(N(b-\varphi(t_j))\bigr)$, $L=e^2/(2\sqrt{2\pi})$, $t_j=(2j-N)/N$. The Lean statement takes the spins indexed by any finite set of $N$ elements, so the large deviation bounds of the inference chapter use the same estimate. If moreover $b<\varphi(t_0)$ for some $t_0\in[-1,1]$, then for every $d<\varphi(t_0)-b$ one has $G_N\{m_N\in S\}\le e^{-Nd}$ for all large $N$, and hence $G_N\{m_N\in S\}\to0$.
+\item (All real $\beta,h$.) If $S\cap[-1,1]$ is contained in a closed set $K$ and $K\cap[-1,1]$ contains no maximizer of $\varphi$ on $[-1,1]$, then $G_N\{m_N\in S\}\to0$. In particular, if $\varepsilon>0$ and every point of $S\cap[-1,1]$ is at distance at least $\varepsilon$ from every maximizer of $\varphi$ on $[-1,1]$,
 then $G_N\{m_N\in S\}\to0$.
 \item If $m$ is the only maximizer, then $G_N\{|m_N-m|<\varepsilon\}\to1$ for every $\varepsilon>0$. This holds for $h>0$ (with $m$ the positive root),
 and for $h=0$, $\beta\le1$ (with $m=0$).
@@ -446,11 +448,11 @@ Step 1 (the bound). Group the numerator by $j$ with the magnetization $2j-N$ in 
 $k\mapsto\mathbf 1_{k/N\in S}\,e^{ck^2+hk}$ of the magnetization), and bound each of the at most $N+1$ terms by
 $e^{N\varphi(t_j)}\le e^{Nb}$ using Lemma~\ref{lem:sg-tal:hop-binomial-entropy}. This is valid for an empty event; no maximizer and no supremum is needed.
 Step 2 (the denominator). By Proposition~\ref{prop:sg-tal:hop-partition-grouping}, $Z_N\ge e^{N\varphi(t_{j_N})}/(L\sqrt N)$ for the grid points $t_{j_N}\to t_0$
-of Theorem~\ref{thm:sg-tal:hop-pressure}. Put $\delta=(\varphi(t_0)-b)/2$; eventually $\varphi(t_{j_N})\ge b+\delta$, hence
-$G_N\{m_N\in S\}\le L\sqrt N(N+1)e^{-N\delta}\le L(N+1)^2e^{-\delta N}\to0$, which proves (1).
-Step 3 (the gap). For (2) let $K=[-1,1]\cap\bigcap_{t_1}\{t:|t-t_1|\ge\varepsilon\}$, the intersection over the maximizers $t_1$. It is compact and contains
-$S\cap[-1,1]$. If $K$ is empty take $b=\max\varphi-1$. Otherwise $\varphi$ attains its maximum on $K$ at a point $t_*$, and $\varphi(t_*)<\max\varphi$, since a
-point of $K$ with $\varphi=\max\varphi$ would be a maximizer at distance $0<\varepsilon$ from itself. Apply (1) with $b=\varphi(t_*)$.
+of Theorem~\ref{thm:sg-tal:hop-pressure}. Let $d<\varphi(t_0)-b$ and choose $\delta>0$ with $b+d+\delta<\varphi(t_0)$. Eventually $\varphi(t_{j_N})\ge b+d+\delta$, hence
+$G_N\{m_N\in S\}\le L(N+1)^2e^{-\delta N}\,e^{-dN}\le e^{-dN}$ as soon as $L(N+1)^2e^{-\delta N}\le1$. Any $d\in(0,\varphi(t_0)-b)$ gives the limit $0$, which proves (1).
+Step 3 (the gap). For (2) let $t_0$ be a maximizer. The continuous function $\varphi(t_0)-\varphi$ is positive on the compact set $K\cap[-1,1]$, so it is at least some
+$c>0$ there (this includes the case of an empty set). Apply (1) with $b=\varphi(t_0)-c$. For the second statement take $K=\bigcap_{t_1}\{t:|t-t_1|\ge\varepsilon\}$, the
+intersection over the maximizers $t_1$: a maximizer in $K$ would be at distance at least $\varepsilon$ from itself.
 Step 4 (neighbourhoods). For (3) take $S=\{t:|t-m|\ge\varepsilon\}$; the masses of $\{|m_N-m|<\varepsilon\}$ and $S$ add up to $Z_N$. The maximizers are identified in
 Proposition~\ref{prop:sg-tal:hop-maximizers}(3). For (4), $S=\{|t-m|\ge\varepsilon\}\cap\{|t+m|\ge\varepsilon\}$; the two neighbourhoods are disjoint since
 $\varepsilon\le m$, so the three masses add up to $Z_N$. The sign flip $\sigma\mapsto-\sigma$ preserves the weights when $h=0$ and exchanges $m_N$ with $-m_N$,
@@ -461,9 +463,9 @@ so the masses of the two neighbourhoods agree; each is $(1-\text{mass}(S)/Z_N)/2
 \talsource{Section~4.1, (4.13), (4.14)}
 Eq.~(4.13) is the pressure limit (Theorem~\ref{thm:sg-tal:hop-pressure}) and (4.14) is a finite estimate of $G_N(S)$; the book deduces concentration on a
 neighbourhood of the maximizers from them. Lean proves the numerator bound $(N+1)e^{Nb}$ (the factor $N+1$ in place of the printed $2N+1$), divides it by the positive $Z_N$ as in
-Step~2 into a standalone finite inequality valid for every $N\ge1$ and every grid index $j$ (\texttt{gibbs\_mass\_le\_of\_le}), and under the gap hypothesis $b<\varphi(t_0)$ obtains an eventual bound $L(N+1)^2e^{-\delta N}$ and hence the limit $0$. There is no $N^{-1}\log$ statement. Part (1) takes any $S\subseteq\mathbb R$, all real $\beta,h$, and no maximizer or supremum of $\varphi$ over $S$. The Markov-type tail estimate (A.29) of
+Step~2 into a standalone finite inequality valid for every $N\ge1$ and every grid index $j$ (\texttt{gibbs\_mass\_le\_of\_le}), and under the gap hypothesis $b<\varphi(t_0)$ obtains the bound $e^{-dN}$ for every $d<\varphi(t_0)-b$ and all large $N$ (\texttt{eventually\_gibbs\_mass\_le\_exp}), and hence the limit $0$. The large deviation principle of the inference chapter is deduced from the same bound. Part (1) takes any $S\subseteq\mathbb R$, all real $\beta,h$, and no maximizer or supremum of $\varphi$ over $S$. The Markov-type tail estimate (A.29) of
 the book is not used: the direct count of Lemma~\ref{lem:sg-tal:hop-spin-counts} replaces it. The equality of the masses of the two neighbourhoods in (4) holds for every radius
-$\varepsilon$ by the sign flip; the restriction $\varepsilon\le m$ is used only for their disjointness, hence for the limit $1/2$. Not proved: a rate of convergence, and statements for $\varepsilon$
+$\varepsilon$ by the sign flip; the restriction $\varepsilon\le m$ is used only for their disjointness, hence for the limit $1/2$. Not proved: an explicit $N$ from which the exponential bound holds, and statements for $\varepsilon$
 larger than the distance between the wells at $h=0$.
 \end{remark}
 
@@ -1097,10 +1099,22 @@ Moreover $\|\sum_{i\in J}(r_i\otimes r_i-\mathrm{id})\|\le t$ implies $\sum_{i\i
 If $|J(w)|\ge j$ pick $J\subseteq J(w)$ with $|J|=j$. Then $jb^2\|w\|^2\le\sum_{i\in J}\langle r_i,w\rangle^2\le(j+t)\|w\|^2$, so $t\ge j(b^2-1)$, a contradiction. Hence $|J(w)|<j$; extend $J(w)$ to a set $J$ of size $j$ and use that all terms are nonnegative. For the last claim, $\langle v,(\sum_i r_i\otimes r_i-\mathrm{id})v\rangle=\sum_i\langle r_i,v\rangle^2-|J|\|v\|^2\le\|\cdot\|\,\|v\|^2$.
 \end{proof}
 
+\begin{lemma}[Quadratic forms of all row subsets of one size]\label{lem:sg-tal:hop-subset-quadratic}
+  \lean{SpinGlasses.measureReal_exists_card_eq_sum_sq_inner_gt_le}
+  \leanok
+  \uses{thm:sg-tal:hop-sign-gram-pivot, lem:sg-tal:hop-selection, lem:sg-tal:hop-selection-estimates}
+\talsource{Appendix~A.9, Proposition~A.9.5, (A.60)}
+Let the first pattern be identically $1$ and the other entries independent uniform signs. Let $j\in\mathbb N$ and $A,s\in\mathbb R$ satisfy $\binom Nj\le e^A$, $M\le A$ and $6A\le\min(s^2/(1600j),s/16)$. Then outside probability at most $4e^{-A}$, for every $J$ with $|J|=j$ and every $v\in\mathbb R^M$, $\sum_{i\in J}\langle\eta_i,v\rangle^2\le(j+8s)\|v\|^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By the last claim of Lemma~\ref{lem:sg-tal:hop-selection} the bound holds for $J$ if $\|\sum_{i\in J}(\eta_i\otimes\eta_i-\mathrm{id})\|\le8s$. By Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} this fails for some $J$ with $|J|=j$ with probability at most $\binom Nj\,4\cdot25^Me^{-\min(s^2/1600j,\,s/16)}\le4e^{A+4A-6A}$, since $25^M\le e^{4M}\le e^{4A}$.
+\end{proof}
+
 \begin{theorem}[Rows selected by a large projection]\label{thm:sg-tal:hop-selection}
   \lean{SpinGlasses.measureReal_exists_sum_sq_inner_filter_gt_le}
   \leanok
-  \uses{thm:sg-tal:hop-sign-gram-pivot, lem:sg-tal:hop-selection, lem:sg-tal:hop-selection-estimates}
+  \uses{lem:sg-tal:hop-subset-quadratic, lem:sg-tal:hop-selection, lem:sg-tal:hop-selection-estimates}
 \talsource{Section~4.2, Proposition~4.2.6}
 Let the first pattern be identically $1$ and the other entries independent uniform signs, $0<a<1$, $b\ge100\sqrt{\log(2/a)}$ and $M\le Na^2$. Then with probability at least $1-4\exp(-Na^2)$, for all $w\ne0$ and all $v$,
 \[
@@ -1109,7 +1123,7 @@ Let the first pattern be identically $1$ and the other entries independent unifo
 \end{theorem}
 \begin{proof}
   \leanok
-Put $A=Na^2$, $\lambda=4(1+\log\frac1a)$. If $A<2\lambda$, then $M\le A<b^2$ and every row has $|\langle\eta_i,w\rangle|\le\sqrt M\|w\|<b\|w\|$, so $J(w)=\emptyset$. Otherwise let $j=\lfloor A/\lambda\rfloor$; then $A/2\lambda\le j\le A$ and $\binom Nj\le e^{A}$. By Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} with $s=100A$, the probability that some $j$-subset has $\|\sum_{i\in J}(\eta_i\otimes\eta_i-\mathrm{id})\|>800A$ is at most $\binom Nj\,4\cdot25^Me^{-\min(s^2/1600j,\,s/16)}\le4e^{-A}$, using $\min\ge\frac{25}4A$, $25^M\le e^{4A}$. On the complement Lemma~\ref{lem:sg-tal:hop-selection} with $t=800A$ applies, since $j(b^2-1)\ge\frac A{2\lambda}\cdot1600\lambda>800A$ by $b^2\ge10^4(\log2+\log\frac1a)$; finally $j+800A\le801A$.
+Put $A=Na^2$, $\lambda=4(1+\log\frac1a)$. If $A<2\lambda$, then $M\le A<b^2$ and every row has $|\langle\eta_i,w\rangle|\le\sqrt M\|w\|<b\|w\|$, so $J(w)=\emptyset$. Otherwise let $j=\lfloor A/\lambda\rfloor$; then $A/2\lambda\le j\le A$ and $\binom Nj\le e^{A}$. Apply Lemma~\ref{lem:sg-tal:hop-subset-quadratic} with $s=100A$; since $j\le A$, $\min(s^2/1600j,\,s/16)\ge\frac{25}4A\ge6A$. So outside probability at most $4e^{-A}$, $\sum_{i\in J}\langle\eta_i,v\rangle^2\le(j+800A)\|v\|^2$ for all $J$ with $|J|=j$ and all $v$. Then Lemma~\ref{lem:sg-tal:hop-selection} with $t=800A$ applies, since $j(b^2-1)\ge\frac A{2\lambda}\cdot1600\lambda>800A$ by $b^2\ge10^4(\log2+\log\frac1a)$; finally $j+800A\le801A$.
 \end{proof}
 \begin{remark}[Comparison with the book, Proposition~4.2.6]\label{rem:sg-tal:hop-selection}
 The book states the result for ``numbers $L$ and $L_1$'', $\alpha\le a^2$ and the failure probability $L\exp(-Na^2)$; Lean gives $L_1=100$, constant $801$ in (4.40) and $L=4$. The book takes $j$ maximal with $j\log(eN/j)\le A$ and argues by maximality; the Lean proof uses the explicit $j=\lfloor A/\lambda\rfloor$ instead, which avoids the maximality argument and replaces the book's branch $j=0$ by the branch $A<2\lambda$ (rows too short to be selected). The statement is for $w\ne0$ only (for $w=0$ the set $J(0)$ is everything). The book's hypothesis $\alpha\le a^2$ is the hypothesis $M\le Na^2$; the first pattern is deterministic, so the law is transported from the fully independent array (Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot}).
@@ -1171,11 +1185,11 @@ The first claim is Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} with $J$ all row
   \leanok
   \uses{thm:sg-tal:hop-local-concave-prob, lem:sg-tal:hop-window-bounds, lem:sg-tal:hop-root-bounds}
 \talsource{Section~4.2, Theorem~4.2.2, (4.40)--(4.45)}
-Let $m_2>0$ solve $m_2=\tanh(2m_2)$, $\beta\ge64/m_2^2$, $h\ge0$, $m>0$ with $m=\tanh(\beta m+h)$ and $M\le N/(819200\beta)$. Then $\psi+\frac\beta4N\|\cdot\|^2$ fails to be concave on the closed ball of radius $m/(2000(1+\log\beta))$ around $me_{k_0}$ with probability at most $204800e^{-N/204800}+4e^{-N/(3204\beta)}$.
+Let $m_2>0$ solve $m_2=\tanh(2m_2)$, $\beta\ge64/m_2^2$, $h\ge0$, $m>0$ with $m=\tanh(\beta m+h)$ and $M\le N/(819200\beta)$. Then $\psi+\frac\beta4N\|\cdot\|^2$ fails to be concave on the closed ball of any radius $r\le m/(2000(1+\log\beta))$ around $me_{k_0}$ with probability at most $204800e^{-N/204800}+4e^{-N/(3204\beta)}$.
 \end{theorem}
 \begin{proof}
   \leanok
-Since $m_2<1$, $\beta\ge64$ and $m\ge m_2$ by Lemma~\ref{lem:sg-tal:hop-root-bounds}(1). Apply Theorem~\ref{thm:sg-tal:hop-local-concave-prob} with $s=m/2$, $\rho=1$, $e'=1$, $d=4e^{-\beta m_2}$, $\kappa=\beta/4$, $a^2=1/(3204\beta)$, $b=100\sqrt{\log(2/a)}\le1000(1+\log\beta)$ and $r=m/(2000(1+\log\beta))$, so $br\le m/2$. For $|x|<m/2$ we have $\beta(m+x)+h\ge\beta m/2\ge\beta m_2/2$ and $1-\tanh^2(y)\le4e^{-2y}\le4e^{-\beta m_2}$; for all $x$, $1-\tanh^2\le1\le d+e'$. The numerical condition reads $\beta^2(8e^{-\beta m_2}N+801Na^2)\le N(\beta-\beta/2)$; it holds because $8\beta^2e^{-\beta m_2}\le\beta/4$ by Lemma~\ref{lem:sg-tal:hop-window-bounds}(2) with $c=m_2$ and $801\beta^2a^2=\beta/4$. The loads follow from $M\le N/(819200\beta)$ since $a^2\ge1/(819200\beta)$.
+Since $m_2<1$, $\beta\ge64$ and $m\ge m_2$ by Lemma~\ref{lem:sg-tal:hop-root-bounds}(1). Apply Theorem~\ref{thm:sg-tal:hop-local-concave-prob} with $s=m/2$, $\rho=1$, $e'=1$, $d=4e^{-\beta m_2}$, $\kappa=\beta/4$, $a^2=1/(3204\beta)$, $b=100\sqrt{\log(2/a)}$ and the given $r$. Here $2\log(2/a)=\log(12816\beta)\le14+\log\beta$ and $\sqrt y\le(1+y)/2$, so $b\le1000(1+\log\beta)$ and $br\le m/2$. For $|x|<m/2$ we have $\beta(m+x)+h\ge\beta m/2\ge\beta m_2/2$ and $1-\tanh^2(y)\le4e^{-2y}\le4e^{-\beta m_2}$; for all $x$, $1-\tanh^2\le1\le d+e'$. The numerical condition reads $\beta^2(8e^{-\beta m_2}N+801Na^2)\le N(\beta-\beta/2)$; it holds because $8\beta^2e^{-\beta m_2}\le\beta/4$ by Lemma~\ref{lem:sg-tal:hop-window-bounds}(2) with $c=m_2$ and $801\beta^2a^2=\beta/4$. The loads follow from $M\le N/(819200\beta)$ since $a^2\ge1/(819200\beta)$.
 \end{proof}
 
 \begin{theorem}[Theorem~4.2.2 for moderate $\beta$]\label{thm:sg-tal:hop-local-concave-moderate}
@@ -1205,10 +1219,10 @@ There is $L>0$ such that for every $\beta>1$ there is $\kappa>0$ (independent of
 \end{theorem}
 \begin{proof}
   \leanok
-Let $m_2>0$ solve $m_2=\tanh(2m_2)$ and $\beta_0=\max(2,64/m_2^2)$. Take $a^2=1/(9612\beta_0)$, $b=100\sqrt{\log(2/a)}$ and $L=144\cdot819200\,\beta_0^2+24\beta_0^2b$. If $\beta\ge\beta_0$ use Theorem~\ref{thm:sg-tal:hop-local-concave-large} with $\kappa=\beta/4$: since $m^4\le1$, $L\ge819200$ and $L\ge2000$, the hypotheses on the load and the radius are implied (a smaller ball is handled by shrinking the set on which concavity fails to be proved, see the remark). If $1<\beta<\beta_0$ let $m_0>0$ solve $m_0=\tanh(\beta m_0)$ (it exists since $\beta>1$), take $\kappa=5\beta m_0^2/24$ and apply Theorem~\ref{thm:sg-tal:hop-local-concave-moderate} with $r=m/(L(1+\log\beta))$: $br\le m/(24\beta_0^2)$ because $L\ge24\beta_0^2b$, and the load is implied by $L\beta\ge144\cdot819200\,\beta_0^2$. In both cases the failure probability is a sum of two terms $C_ie^{-N\theta_i}$, bounded by $Ke^{-N/K}$ with $K$ from Lemma~\ref{lem:sg-tal:hop-window-bounds}(3); $K$ depends on $\beta$ and $m$ only.
+Let $m_2>0$ solve $m_2=\tanh(2m_2)$ and $\beta_0=\max(2,64/m_2^2)$. Take $a^2=1/(9612\beta_0)$, $b=100\sqrt{\log(2/a)}$ and $L=\max(144\cdot819200\,\beta_0^2,\,24\beta_0^2b)$. If $\beta\ge\beta_0$ use Theorem~\ref{thm:sg-tal:hop-local-concave-large} with $\kappa=\beta/4$: since $m^4\le1$, $L\ge819200$ and $L\ge2000$, the hypotheses on the load and the radius are implied. If $1<\beta<\beta_0$ let $m_0>0$ solve $m_0=\tanh(\beta m_0)$ (it exists since $\beta>1$), take $\kappa=5\beta m_0^2/24$ and apply Theorem~\ref{thm:sg-tal:hop-local-concave-moderate} with $r=m/(L(1+\log\beta))$: $br\le m/(24\beta_0^2)$ because $L\ge24\beta_0^2b$, and the load is implied by $L\beta\ge144\cdot819200\,\beta_0^2$. In both cases the failure probability is a sum of two terms $C_ie^{-N\theta_i}$, bounded by $Ke^{-N/K}$ with $K$ from Lemma~\ref{lem:sg-tal:hop-window-bounds}(3); $K$ depends on $\beta$ and $m$ only.
 \end{proof}
 \begin{remark}[Comparison with the book, Theorem~4.2.2]\label{rem:sg-tal:hop-local-concave}
-\emph{Book hypotheses.} The book assumes $\beta>1$, $h\ge0$, a root $m>0$, the first pattern equal to $1$, $M\le\alpha N$ with $\alpha$ small, and obtains concavity on the ball of radius $m/(L(1+\log\beta))$ around $m e_1$ for $\psi+\kappa N\|\cdot\|^2$, with probability $1-K\exp(-N/K)$. \emph{Lean.} The statement above has the same shape, with $\alpha=m^4/(L\beta)$ explicit, $L$ universal, $\kappa$ depending on $\beta$ alone (through $m_0$, the root at $h=0$, which is $\le m$ for every $h\ge0$ by monotonicity) and $K$ depending on $\beta$ and $m$ (hence on $h$). The first pattern being deterministic is a hypothesis of the transport lemma (the book obtains it from the sign-change symmetry, Lemma~\ref{lem:sg-tal:hop-first-pattern-law}). \emph{Choices.} The book's two regimes are the two cases $\beta\ge\beta_0=\max(2,64/m_2^2)$ and $\beta<\beta_0$; all constants ($800\,A$ in Proposition~4.2.6, $819200$, $9612$, $3204$) are explicit and are not optimized. The radius is the minimum of the two regime radii, using that concavity on a ball implies concavity on any smaller ball (Lean: \texttt{measureReal\_not\_concaveOn\_mono} for any convex subset of any real vector space). The deterministic Lean statements hold in any real inner product space with finitely many rows; only the probabilistic part uses sign entries and $\mathbb R^M=\mathrm{EuclideanSpace}\ \mathbb R\ \kappa$. The $m^4$ in the load is where the book writes $\alpha$ small depending on $m$; $h\ge0$ is needed for the root bounds. Large $\beta$: no hypothesis $\beta\ge2$ is assumed; it follows from $\beta\ge64/m_2^2$ and $m_2<1$.
+\emph{Book hypotheses.} The book assumes $\beta>1$, $h\ge0$, a root $m>0$, the first pattern equal to $1$, $M\le\alpha N$ with $\alpha$ small, and obtains concavity on the ball of radius $m/(L(1+\log\beta))$ around $m e_1$ for $\psi+\kappa N\|\cdot\|^2$, with probability $1-K\exp(-N/K)$. \emph{Lean.} The statement above has the same shape, with $\alpha=m^4/(L\beta)$ explicit, $L$ universal, $\kappa$ depending on $\beta$ alone (through $m_0$, the root at $h=0$, which is $\le m$ for every $h\ge0$ by monotonicity) and $K$ depending on $\beta$ and $m$ (hence on $h$). The first pattern being deterministic is a hypothesis of the transport lemma (the book obtains it from the sign-change symmetry, Lemma~\ref{lem:sg-tal:hop-first-pattern-law}). \emph{Choices.} The book's two regimes are the two cases $\beta\ge\beta_0=\max(2,64/m_2^2)$ and $\beta<\beta_0$; all constants ($800\,A$ in Proposition~4.2.6, $819200$, $9612$, $3204$) are explicit and are not optimized. Both regime theorems hold for every radius up to their bound, and $L$ is chosen so that $m/(L(1+\log\beta))$ is below both bounds. More generally, concavity on a set implies concavity on every convex subset (Lean: \texttt{measureReal\_not\_concaveOn\_mono} for any convex subset of any real vector space). The deterministic Lean statements hold in any real inner product space with finitely many rows; only the probabilistic part uses sign entries and $\mathbb R^M=\mathrm{EuclideanSpace}\ \mathbb R\ \kappa$. The $m^4$ in the load is where the book writes $\alpha$ small depending on $m$; $h\ge0$ is needed for the root bounds. Large $\beta$: no hypothesis $\beta\ge2$ is assumed; it follows from $\beta\ge64/m_2^2$ and $m_2<1$.
 \end{remark}
 
 \begin{theorem}[Tilted curvature and Maurey overlap moments for Theorems~4.2.2 and~4.2.4]\label{thm:sg-tal:hop-curvature-concentration}
@@ -1539,7 +1553,7 @@ Apply the pivot-one bound of Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} with $
 \begin{theorem}[Cardinality-bounded row-subset bound, Proposition~A.9.5 and (A.60)]\label{thm:sg-tal:hop-sign-gram-card-le}
   \lean{SpinGlasses.measureReal_exists_card_le_sum_sq_inner_gt_le_of_load}
   \leanok
-  \uses{thm:sg-tal:hop-sign-gram-pivot, lem:sg-tal:hop-selection-estimates}
+  \uses{lem:sg-tal:hop-subset-quadratic, lem:sg-tal:hop-selection-estimates}
 \talsource{Appendix~A.9, Proposition~A.9.5, (A.60)}
 Let the first pattern be identically $1$ and the other entries independent uniform signs. Suppose $a\ge0$, $N_0\le N$, $N_0\log(eN/N_0)\le Na^2$ (when $N_0>0$), and $M\le Na^2$. Then outside probability at most $4\exp(-Na^2)$, for every subset $J\subseteq\iota$ with $|J|\le N_0$ and every $v\in\mathbb R^M$,
 \[
@@ -1548,7 +1562,7 @@ Let the first pattern be identically $1$ and the other entries independent unifo
 \end{theorem}
 \begin{proof}
   \leanok
-The cases $a=0$ (forcing $M=0$) and $N_0=0$ (forcing $J=\emptyset$) give empty failure events. For $a>0$ and $N_0>0$, set $A=Na^2$, $B=\sqrt{NN_0}\,a$, and $s=160\max(A,B)$. Then $\binom{N}{N_0}\le(eN/N_0)^{N_0}\le e^A$, $25^M\le e^{4A}$, and $\min(s^2/(1600N_0),s/16)\ge10A$, so Theorem~\ref{thm:sg-tal:hop-sign-gram-pivot} at size $N_0$ bounds the failure probability by $4\exp(A+4A-10A)\le4\exp(-A)$. Extending any $J$ with $|J|\le N_0$ to a subset $J'$ of size $N_0$ and using nonnegativity of $\langle\eta_i,v\rangle^2$ gives the stated quadratic bound.
+For $N_0=0$ the only subset is $J=\emptyset$ and the failure event is empty. For $N_0>0$, set $A=Na^2$, $B=\sqrt{NN_0}\,a$, and $s=160\max(A,B)$. Then $\binom{N}{N_0}\le(eN/N_0)^{N_0}\le e^A$ and, because $B^2=AN_0$, $\min(s^2/(1600N_0),s/16)\ge10A\ge6A$. So Lemma~\ref{lem:sg-tal:hop-subset-quadratic} with $j=N_0$ gives $\sum_{i\in J'}\langle\eta_i,v\rangle^2\le(N_0+8s)\|v\|^2$ for all $J'$ of size $N_0$, outside probability at most $4\exp(-A)$. Extending any $J$ with $|J|\le N_0$ to a subset $J'$ of size $N_0$ and using nonnegativity of $\langle\eta_i,v\rangle^2$ gives the stated quadratic bound.
 \end{proof}
 
 \begin{theorem}[Uniform bound on the magnetization norm at load $M\le N$]\label{thm:sg-tal:hop-magnetization-norm}
@@ -2503,6 +2517,8 @@ Induction on $S$. For $S\cup\{a\}$ with $a\notin S$, the blocks $(X_i)_{b(i)=a}$
 \begin{lemma}[Lemma~4.5.7: moments of the largest squared magnetization]\label{lem:sg-tal:hop-max-magnetization-moments}
   \lean{SpinGlasses.integral_exp_sq_sum_sign_mul_div_le,
         ProbabilityTheory.integrable_exp_sq_sum_mul_div_and_integral_le,
+        SpinGlasses.sum_exp_sq_sum_spin_div_le,
+        SpinGlasses.integral_exp_mul_norm_sq_hopfieldMagnetization_le,
         SpinGlasses.integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le,
         SpinGlasses.integral_iSup_norm_sq_hopfieldMagnetization_pow_le,
         SpinGlasses.integral_iSup_norm_sq_hopfieldMagnetization_pow_le_of_card_le}
@@ -2511,7 +2527,7 @@ Induction on $S$. For $S\cup\{a\}$ with $a\notin S$, the blocks $(X_i)_{b(i)=a}$
 \talsource{Section~4.5, Lemma~4.5.7, (4.147)--(4.150)}
 Freeze the first pattern to $1$ and let the other entries $\eta_{i,k}$ be independent uniform signs, with $N\ge1$. For $\sigma\in\{-1,1\}^N$ let $m(\sigma)=N^{-1}\sum_i\sigma_i\eta_i\in\mathbb R^M$, and let $T=\max_\sigma\|m(\sigma)\|^2=\max_\sigma\sum_{j\le M}m_j(\sigma)^2$ (4.147).
 (1) For independent uniform signs $\varepsilon_1,\dots,\varepsilon_N$ and any $\sigma$, $\mathbb E\exp\bigl((\sum_i\varepsilon_i\sigma_i)^2/(4N)\bigr)\le\sqrt2$.
-(2) (4.150) $\mathbb E\exp(NT/4)\le2^{N+M}$.
+(2) (4.150) $\mathbb E\exp(NT/4)\le2^{N+M}$. This follows from two bounds: $\sum_\sigma\exp((\sum_i\sigma_i)^2/(4N))\le2^N\sqrt2$, and $\mathbb E\exp(N\|m(\sigma)\|^2/4)\le\exp((\sum_i\sigma_i)^2/(4N))\,(\sqrt2)^{M-1}$ for each $\sigma$. (Lean does not assume $N\ge1$ here.)
 (3) (4.148), any $M$: $\mathbb ET^k\le8^k\bigl((k/N)^k+((2N+M)/N)^k\bigr)$ for every $k$.
 (4) (4.148)--(4.149) for $M\le N$: $\mathbb ET^k\le24^k\bigl(1+(k/N)^k\bigr)$ for every $k$, and $\mathbb ET^k\le32^k$ for $k\le N$.
 \end{lemma}

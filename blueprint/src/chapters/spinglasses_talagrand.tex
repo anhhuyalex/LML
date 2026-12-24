@@ -1779,6 +1779,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKOverlapConcen
 
 \begin{theorem}[Centered moments along the smart path with the moving center $\mathrm{SK}(s)$ (Eqs.~(1.124)--(1.126))]\label{thm:sg-tal:centered-profile}
   \lean{SpinGlasses.exists_sk_smart_path_profile_centered,
+        MeasureTheory.hasDerivAt_integral_sub_pow,
         Finset.sum_choose_mul_deriv_pow_zero,
         MeasureTheory.integrable_sub_pow_of_integrable_abs_pow,
         SpinGlasses.integrable_smart_path_free_energy_sub_pow,
@@ -1792,6 +1793,7 @@ its value at $s=0$ is the $k$-th moment of $A_N-\mathrm{RS}(q)$ in the SK model 
 \begin{proof}
   \leanok
 Fix $t$, put $a_0=\mathrm{SK}(t)$, $z(s)=a_0-\mathrm{SK}(s)$ (so $z(t)=0$), and $\varphi(s,a)=\mathbb E(A_s-a)^k$.
+Steps~1 and~2 are the general formula for the derivative of a moment about a moving center (\texttt{hasDerivAt\_integral\_sub\_pow}).
 \emph{Step 1 (binomial expansion around the frozen center).} Since $A_s-\mathrm{SK}(s)=(A_s-a_0)+z(s)$,
 \[
 \mathbb EV_s^k=\sum_{i=0}^k\binom ki\,z(s)^i\;\mathbb E(A_s-a_0)^{k-i}.

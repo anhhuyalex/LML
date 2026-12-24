@@ -32,7 +32,7 @@ statement fails, as the removed site occupies an arbitrary slot of the sorted cl
 @[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal SpinDensity
 
 namespace SpinGlasses
 

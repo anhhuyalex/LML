@@ -6,7 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesIndependentMeans
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 
 /-!
 # The magnetizations `w_ℓ` of the removed sites as a function of the cavity means
@@ -20,15 +21,11 @@ function defined, and 1-Lipschitz coordinatewise, for all real `x`).
 
 * `SpinGlasses.removedSitesField`: `w_ℓ`.
 * `SpinGlasses.exists_label_of_not_mem_removedSitesBad`: off `Ω` every term reads one removed site.
-* `SpinGlasses.sum_abs_removedSitesField_sub_le`: off `Ω`,
-  `∑_ℓ |w_ℓ(x) - w_ℓ(y)| ≤ ∑_j 2 S_j e^{2 S_j} ∑_{i ∈ I_j ∖ A} |x_i - y_i|` (the estimate before
-  (6.91)).
 * `SpinGlasses.measurable_removedSitesField`: measurability in the clause data and the means.
 
 ## References
 
-* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Lemma 6.4.5 and the proof of
-  Proposition 6.4.4, (6.82)–(6.91).
+* [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Proposition 6.4.4, (6.82).
 -/
 
 @[expose] public section
@@ -37,11 +34,6 @@ open Finset MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal
 
 namespace SpinGlasses
-
-/-- Clamping to `[-1, 1]` does not increase distances. -/
-theorem abs_max_neg_one_min_one_sub_le (a b : ℝ) :
-    |max (-1) (min 1 a) - max (-1) (min 1 b)| ≤ |a - b| := by
-  simpa only [max_comm (-1 : ℝ), min_comm (1 : ℝ)] using abs_max_min_sub_max_min_le 1 (-1) a b
 
 variable {ι T : Type*} [Fintype ι] [LinearOrder ι]
 
@@ -88,51 +80,6 @@ theorem exists_label_of_not_mem_removedSitesBad (p : ℕ) (A : Finset ι)
     exact this
   choose lab hlab using hex
   exact ⟨lab, hlab⟩
-
-/-- `|w_ℓ| ≤ 1`. -/
-theorem abs_removedSitesField_le_one (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) (A : Finset ι)
-    (d : ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
-    (x : {j // j ∉ A} → ℝ) (ℓ : {j // ¬ j ∉ A}) : |removedSitesField p θ A d ω₁ x ℓ| ≤ 1 := by
-  have := fun k => isProbabilityMeasure_spinLaw (abs_max_neg_min_left_le zero_le_one (x k))
-  exact abs_cavityRatio_le_one p θ A (not_not.1 ℓ.property) _ _ _
-
-/-- **The estimate before (6.91).** Off the rare event, `∑_ℓ |w_ℓ(x) - w_ℓ(y)|` is at most
-`∑_j 2 S_j e^{2 S_j} ∑_{i ∈ I_j ∖ A} |x_i - y_i|` over the terms `j = (I, a)`, `a < r_I`. -/
-theorem sum_abs_removedSitesField_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) {Sθ : T → ℝ}
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (d : ℕ × (ℕ → T))
-    (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T))
-    (hω : glueDisorder p A (fun _ => d) ω₁ ∉ removedSitesBad p A)
-    (x y : {j // j ∉ A} → ℝ) :
-    ∑ ℓ, |removedSitesField p θ A d ω₁ x ℓ - removedSitesField p θ A d ω₁ y ℓ| ≤
-      ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, ∑ a ∈ range (ω₁ I).1,
-        2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a)) *
-          ∑ i ∈ I.val.val.subtype (· ∉ A), |x i - y i| := by
-  set ωx := glueDisorder p A (fun _ => d) ω₁ with hωx
-  have hωx' : ∀ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, ωx I.val = ω₁ I :=
-    fun I => glueDisorder_of_not_disjoint p A _ ω₁ I.val I.property
-  obtain ⟨hdisj, -⟩ := removedSitesBad_blocks p A hω
-  obtain ⟨lab, hlab⟩ := exists_label_of_not_mem_removedSitesBad p A hω
-  have hx' : ∀ i, |max (-1) (min 1 (x i))| ≤ 1 := fun i => abs_max_neg_min_left_le zero_le_one _
-  have hy' : ∀ i, |max (-1) (min 1 (y i))| ≤ 1 := fun i => abs_max_neg_min_left_le zero_le_one _
-  have key := sum_abs_cavityRatio_pi_spinLaw_sub_le p θ hθ A (fun I => (ωx I).1)
-    (fun I => (ωx I).2) lab hlab hdisj (x := fun i => max (-1) (min 1 (x i)))
-    (y := fun i => max (-1) (min 1 (y i))) hx' hy'
-  simp only [removedSitesField]
-  refine key.trans ?_
-  have hS0 : ∀ I a, 0 ≤ Sθ ((ωx I).2 a) := fun I a => (abs_nonneg _).trans (hθ _ fun _ => 1)
-  refine (Finset.sum_le_sum (g := fun j : (Σ I :
-      {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A}, Fin (ωx I.val).1) =>
-      2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) *
-        ∑ i ∈ j.1.val.val.subtype (· ∉ A), |x i - y i|) fun j _ => ?_).trans_eq ?_
-  · have hc : 0 ≤ 2 * Sθ ((ωx j.1.val).2 j.2) * exp (2 * Sθ ((ωx j.1.val).2 j.2)) :=
-      mul_nonneg (mul_nonneg zero_le_two (hS0 j.1.val j.2)) (exp_pos _).le
-    refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => ?_) hc
-    exact abs_max_neg_one_min_one_sub_le (x i) (y i)
-  · rw [Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun I _ => ?_
-    rw [Fin.sum_univ_eq_sum_range (fun a => 2 * Sθ ((ωx I.val).2 a) *
-      exp (2 * Sθ ((ωx I.val).2 a)) * ∑ i ∈ I.val.val.subtype (· ∉ A), |x i - y i|), hωx' I]
 
 section Measurability
 

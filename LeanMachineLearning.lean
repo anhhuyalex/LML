@@ -81,6 +81,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBoun
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LinearODEScalar
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedSecondDifference
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MultivariateTaylor
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.PointwiseLipschitz
@@ -466,6 +467,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.Momen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.MulExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.NestedSqAdd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ParameterSelection
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.RemovedTermMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
@@ -2073,7 +2075,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressur
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureOrderIso
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.DilutedPressureUnary
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FieldOperatorPrefixLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FieldOperatorRateComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FranzLeoneCavityPressure
@@ -2088,6 +2089,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsOverlapFl
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteDensityLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.GibbsSiteExponentialMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.IsingRemovedSites
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.IsingSpinDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.MarkLawCanonical
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Model
@@ -2106,10 +2108,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesCo
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesField
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFullDisorderBound
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesIndependentMeans
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationLaw
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationTransport
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesTermsDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesTermsField
@@ -2138,8 +2138,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependen
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceSymmetric
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceTheorem
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityAverage
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityField
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityFieldLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsDensityField
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UnaryClauses
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.UniformClauseModel

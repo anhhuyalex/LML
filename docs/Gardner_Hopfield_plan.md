@@ -324,11 +324,11 @@ Two lemmas behind the concavity of Gaussian marginals were simplified (audit rou
 - The lemma on a function whose derivative changes sign from plus to minus is gone. Mathlib's `isMaxOn_univ_of_deriv` has weaker hypotheses.
 - The moment bound for a shifted Gaussian is now `integrable_norm_sub_pow_mul_exp_of_le_sub_mul_sq` (`QuadraticTilt.lean`), on finite-dimensional normed spaces with an additive Haar measure.
 
-A second search looked at the general lemmas added in audit rounds 20 and 21. Three simplifications are open.
+A second search looked at the general lemmas added in audit rounds 20 and 21. Its findings are carried out in round 22.
 
-- `abs_log_clamp_le` and `abs_log_clamp_sub_le` (`LogAverageTruncation.lean`) should be derived from `Real.abs_log_le_of_exp_neg_le_of_le_exp` and `Real.abs_log_sub_log_le_exp_mul` (`LogRatio.lean`).
-- `List.prod_le_sum_div_length_pow` (`ForMathlib/Analysis/MeanInequalities.lean`) should be derived from Tau Ceti's `Real.prod_le_sum_div_card_pow`, which states the inequality for finite sets.
-- The lower bounds from Jensen's inequality (`exp_neg_integral_le_integral_exp`, `integral_le_log_integral_exp`, `mul_integral_le_cgf`, `neg_mul_le_log_integral_exp_comp_add_mul`) should be compared, and derived from one another where possible.
+- `abs_log_clamp_le` and `abs_log_clamp_sub_le` (`LogAverageTruncation.lean`) follow from the bounds in `LogRatio.lean`.
+- `List.prod_le_sum_div_length_pow` follows from Tau Ceti's `Real.prod_le_sum_div_card_pow`, which states the inequality for finite sets.
+- Of the four lower bounds from Jensen's inequality, none is a special case that can be deleted. `exp_neg_integral_le_integral_exp` is now derived from `integral_le_log_integral_exp`.
 
 No counterpart was found in Mathlib for `TendstoInDistribution.prodMap`, `variance_sum_le_mul_sq_sum` and `ConvexOn.add_le_add_of_add_eq`. They stay.
 

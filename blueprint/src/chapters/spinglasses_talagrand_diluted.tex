@@ -3723,7 +3723,7 @@ Couple $r\sim\mathrm{Po}(\gamma)$ with $r+r''$, $r''\sim\mathrm{Po}(\delta)$, wh
     MeasureTheory.transportCost_map_prod_le_of_prod_weights_of_ae_mem}
   \leanok
   \uses{def:sg-tal:continuous-site-density, thm:sg-tal:continuous-prop-6-6-7, lem:sg-tal:cavity-density-product}
-\talsource{Section~6.4, Proposition~6.4.4 and (6.82)--(6.91), transposed to Section~6.6 by ``copy the proof of Theorem~6.4.1''}
+\talsource{Section~6.4, Proposition~6.4.4 and (6.82)--(6.91), including Lemma~6.4.5, (6.84)--(6.87) (Ising spins); Section~6.6, ``copy the proof of Theorem~6.4.1'' (continuous spins)}
 Let $w_\ell(\omega_1,x)$ be the density of the removed spin $\ell$ under the product of the cavity densities $x_i$ (the marginal at $\ell$ of the density (6.154)); it is a probability density, measurable in $(\omega_1,x)$,
 and it equals the normalized average of the weight of the removed site (Lemma~6.6.2 applies). Off the rare event $\Omega$, $w_\ell=\langle\mathcal E_\ell\rangle_x/\langle\mathrm{Av}\,\mathcal E_\ell\rangle_x$ and
 \[
@@ -3832,7 +3832,7 @@ Lean assumes: joint measurability of $\theta$, a measurable bound $S_\theta$ wit
     MeasureTheory.normalizedProductAverage_comp_injective}
   \leanok
   \uses{def:sg-tal:continuous-site-density, lem:sg-tal:continuous-fixed-points}
-\talsource{Section~6.6, (6.137) and the proof of Proposition~6.4.6 (6.92)--(6.95)}
+\talsource{Section~6.3, (6.49)--(6.51) (Ising spins); Section~6.6, (6.137) (continuous spins); Section~6.4, the proof of Proposition~6.4.6 (6.92)--(6.95)}
 For a finite family $F$ of terms with parameters $t_j$ and cavity densities $X_{j,k}\in L^1(\eta)$, $j\in F$, $k<q$, let $\Phi_F(t,X)\in L^1(\eta)$ be the normalized average of $\exp\sum_{j\in F}\theta_{t_j}(\sigma_{j,0},\dots,\sigma_{j,q-1},\varepsilon)$ over the product of the densities $\mathrm{clip}(X_{j,k})$ (clipping retracts $L^1$ onto the set $\mathcal D$ of probability densities). Then $\Phi_F$ is jointly measurable; it does not depend on the enumeration of $F$; it only sees an injective selection of the coordinates (the unselected densities integrate out); and for independent groups of terms (disjoint blocks of coordinates) the fields are independent with the law of $\Phi$ of one term. The field $\mathrm{fieldAt}$ of $T_\gamma$ with $r$ terms is $\Phi_{\{0,\dots,r-1\}}$ up to clipping, so the law of $T_\gamma\mu$ is the law of $\Phi$ for a Poisson number of i.i.d. terms.
 \end{lemma}
 
@@ -3865,8 +3865,8 @@ Off $\Omega$ the clauses meeting $A$ meet it once, so each term $j$ has exactly 
     MeasureTheory.lintegral_diagonalCoupling_eq_zero,
     MeasureTheory.exists_coupling_pi_sum_edist_le_mul}
   \leanok
-  \uses{lem:sg-tal:continuous-removed-sites-terms-density, lem:sg-tal:replica-symmetric-counts, lem:sg-tal:diluted-poisson-coupling, lem:sg-tal:replica-symmetric-triangle, lem:sg-tal:replica-symmetric-mixture-fibres, prop:sg-tal:replica-symmetric-prop-646}
-\talsource{Section~6.4, Proposition~6.4.6, (6.92)--(6.95), transposed to Section~6.6}
+  \uses{lem:sg-tal:continuous-removed-sites-terms-density, lem:sg-tal:replica-symmetric-counts, lem:sg-tal:diluted-poisson-coupling, lem:sg-tal:replica-symmetric-triangle, lem:sg-tal:replica-symmetric-mixture-fibres}
+\talsource{Section~6.4, Proposition~6.4.6, (6.92)--(6.95) (Ising spins); Section~6.6, proof of Theorem~6.6.8 (``copy the proof of Theorem~6.4.1'') (continuous spins)}
 Let $\theta$ be jointly measurable with $|\theta_t|\le S_\theta(t)$, $\nu$ a probability measure on the parameter space such that every slot permutation $\psi$ of the $p=q+1$ slots is realised by a measurable $\nu$-preserving map $e_\psi$ with $\theta_{e_\psi t}(s)=\theta_t(s\circ\psi)$ (hypothesis \texttt{hperm}, used only here), $\eta$ a probability measure on a countably generated space with $L^1(\eta)$ and the $L^1(\eta^{\otimes L})$ separable, $\mu$ a probability measure concentrated on $\mathcal D$. For $N$ sites with clauses of data $\mathrm{Po}(\lambda)\otimes\nu^{\mathbb N}$, $\gamma=\lambda\binom{N-1}q$, $k=|A|<N$, $p<N$, let $w=(w_\ell)_{\ell\in A}$ be the densities of the removed sites with independent cavity densities $X_i\sim\mu$ of the other sites. Then, for the $\ell^1(L^1(\eta))$ transport cost,
 \[
 d\bigl(\mathcal L(w),T_\gamma(\mu)^{\otimes k}\bigr)\le\frac{4k^2q\gamma}{N}+2k\,\mathrm P(\Omega).
@@ -3875,7 +3875,7 @@ Moreover the first estimate holds: $d(\mathcal L(w),T_{\gamma'}(\mu)^{\otimes k}
 \end{proposition}
 
 \begin{proof}
-Identical to the proof of Proposition~\ref{prop:sg-tal:replica-symmetric-prop-646}, with $[-1,1]$ replaced by $\mathcal D$ (diameter $2$ for the $L^1$ distance, \texttt{exists\_coupling\_sum\_edist\_le\_two\_of\_densities}) and the magnetization by the density. First estimate: write both laws as mixtures over the counts $n$ (\texttt{map\_pi\_clauses\_prod\_eq\_map\_counts\_density}, \texttt{pi\_continuousSpinOperator\_eq\_map\_counts}); on the fibres with a bad count the product coupling of two laws on $\mathcal D^A$ costs at most $2k$ (\texttt{exists\_coupling\_fibre\_removedSitesDensity\_bad}); on the good fibres Lemma~\ref{lem:sg-tal:continuous-removed-sites-terms-density} gives the same law on both sides and the diagonal coupling costs $0$ (\texttt{exists\_coupling\_fibre\_removedSitesDensity\_good}, \texttt{exists\_coupling\_pi\_sum\_edist\_eq\_zero}); sum with the fibre lemma for transport costs. Then, for $k\ge1$ and $\gamma'=\lambda\binom{N-k}q$, the triangle inequality with the first estimate, tensorization, and the Poisson mean coupling (6.61) between $T_{\gamma'}$ and $T_\gamma$ (\texttt{transportCost\_continuousSpinOperator\_poisson\_le}) bound the total by $2k\mathrm P(\Omega)+2k(\gamma-\gamma')$, and $\gamma-\gamma'\le2kq\gamma/N$ (\texttt{mul\_choose\_pred\_sub\_choose\_le}).
+The set $\mathcal D$ has diameter $2$ for the $L^1$ distance, so any two laws on $\mathcal D^A$ have a coupling of cost at most $2k$ (\texttt{exists\_coupling\_sum\_edist\_le\_two\_of\_densities}). First estimate: write both laws as mixtures over the counts $n$ (\texttt{map\_pi\_clauses\_prod\_eq\_map\_counts\_density}, \texttt{pi\_continuousSpinOperator\_eq\_map\_counts}); on the fibres with a bad count the product coupling of two laws on $\mathcal D^A$ costs at most $2k$ (\texttt{exists\_coupling\_fibre\_removedSitesDensity\_bad}); on the good fibres Lemma~\ref{lem:sg-tal:continuous-removed-sites-terms-density} gives the same law on both sides and the diagonal coupling costs $0$ (\texttt{exists\_coupling\_fibre\_removedSitesDensity\_good}, \texttt{exists\_coupling\_pi\_sum\_edist\_eq\_zero}); sum with the fibre lemma for transport costs. Then, for $k\ge1$ and $\gamma'=\lambda\binom{N-k}q$, the triangle inequality with the first estimate, tensorization, and the Poisson mean coupling (6.61) between $T_{\gamma'}$ and $T_\gamma$ (\texttt{transportCost\_continuousSpinOperator\_poisson\_le}) bound the total by $2k\mathrm P(\Omega)+2k(\gamma-\gamma')$, and $\gamma-\gamma'\le2kq\gamma/N$ (\texttt{mul\_choose\_pred\_sub\_choose\_le}).
 \end{proof}
 
 \begin{theorem}[One-site transport and coupling estimates under slot symmetry]\label{thm:sg-tal:continuous-solution}
@@ -4143,10 +4143,29 @@ Let $\eta$ be the uniform law on $\{-1,1\}$. A mean $m\in[-1,1]$ corresponds to 
 $\|\Phi(x)-\Phi(y)\|_1=\frac12(|x-y|+|x-y|)$. A function of integral one on $\{-1,1\}$ is determined by its mean, so for (1) it is enough to compare means: the measure of density $\Phi(X_i)$ is the law with mean $X_i$, and the factor $\frac12$ of the uniform law cancels in the ratio. (2) is the defining property of $Y_i$ for the test function $s\mapsto s$. For (3), let $\mu$ be a fixed point on $[-1,1]$. By (1) $\Phi_*\mu$ is a fixed point on $\mathcal D$, and by (2) the coordinatewise mean maps the law of the Gibbs densities to the law of the magnetizations and $(\Phi_*\mu)^{\otimes\iota}$ to $\mu^{\otimes\iota}$. The mean is $1$-Lipschitz, so the image of a coupling costs at most as much as the coupling.
 \end{proof}
 
+\begin{lemma}[The removed sites for Ising spins and for a general spin law]\label{lem:sg-tal:ising-removed-sites}
+  \lean{SpinGlasses.integral_units_mul_marginalDensity_cavityDensity,
+    SpinGlasses.spinDensity_clamp_mem, SpinGlasses.lipschitzWith_spinDensity_clamp,
+    SpinGlasses.removedSitesField_eq_integral_removedSitesDensity,
+    SpinGlasses.map_removedSitesField_eq_map_removedSitesDensity,
+    SpinGlasses.map_pi_spinDensity_clamp, SpinGlasses.map_removedSitesDensity_comp_marks}
+  \leanok
+  \uses{lem:sg-tal:ising-spin-density, def:sg-tal:cavity-density, prop:sg-tal:continuous-prop-644}
+\talsource{Section~6.4, (6.77), (6.82); Section~6.6, (6.154)}
+Let $\eta$ be the uniform law on $\{-1,1\}$ and $A$ a set of removed sites.
+(1) For every law $\lambda$ of the spins outside $A$, the mean of the density of the removed spin $\ell\in A$ (the marginal at $\ell$ of (6.154)) is the ratio (6.77) under $\lambda$.
+(2) For $x\in\mathbb R$ let $\bar x$ be its clamp to $[-1,1]$ and $\Psi(x)$ the density $s\mapsto1+\bar xs$. The map $\Psi$ is $1$-Lipschitz from $\mathbb R$ to $L^1(\eta)$, and the magnetization $w_\ell$ of (6.82) for the means $x_i$ is the mean of the density $w_\ell$ of the removed spin for the cavity densities $\Psi(x_i)$. The same relation holds between the laws of the two vectors.
+(3) For every spin law, the law of the densities $(w_\ell)_{\ell\in A}$ depends on the law $\nu$ of the marks only through the law of the functions $\theta_t$.
+\end{lemma}
+
+\begin{proof}
+(1) The mean of the marginal at $\ell$ is the integral of $\varepsilon_\ell$ against the density (6.154), which is the ratio (6.77) (Definition~\ref{def:sg-tal:cavity-density}). (2) The clamp is $1$-Lipschitz and $m\mapsto1+ms$ is an isometry (Lemma~\ref{lem:sg-tal:ising-spin-density}). The measure with density $\Psi(x_i)$ is the law on $\{-1,1\}$ with mean $\bar x_i$, so (1) for the product of these laws gives the claim, and the statement on laws follows by taking images. (3) Apply the map to every mark of the clauses meeting $A$; the image of the i.i.d.\ disorder is the i.i.d.\ disorder of the image law, and the density $w_\ell$ reads a mark $t$ only through $\theta_t$.
+\end{proof}
+
 \begin{remark}[Comparison with the book: the general spin law first]\label{rem:sg-tal:ising-from-general}
 \talsource{Section~6.4, proof of Theorem~6.4.1, (6.97); Section~6.6, proof of Theorem~6.6.8, (6.166)}
-\uses{lem:sg-tal:ising-spin-density, lem:sg-tal:continuous-chain, thm:sg-tal:continuous-recursion, thm:sg-tal:continuous-thm-6-6-4}
-The book proves the estimates of Section~6.4 for Ising spins and says in Section~6.6 that for continuous spins one copies the proof of Theorem~6.4.1. Lean goes in the other direction. The chain (6.97) is Lemma~\ref{lem:sg-tal:continuous-chain}, the recursion is Theorem~\ref{thm:sg-tal:continuous-recursion} and the bound (6.65) given Proposition~6.4.6 is Theorem~\ref{thm:sg-tal:continuous-thm-6-6-4}, each stated once for a general spin law. The Ising case follows because a mean $m\in[-1,1]$ corresponds to the density $1+ms$ and this map is an isometry into $L^1$ (Lemma~\ref{lem:sg-tal:ising-spin-density}). Theorem~6.4.1 and Lemma~6.4.7 for Ising spins keep their hypotheses and constants. The general theorem has five hypotheses that Theorem~6.4.1 does not have, and all hold for the uniform law on $\{-1,1\}$: the spin space is second countable and metrizable with measurable open sets, its $\sigma$-algebra is countably generated, the a priori law is a probability measure, $L^1(\eta)$ carries its Borel sets, and the functions $\theta_t$ are continuous in the spins (the space is discrete). Lemma~6.4.3, Proposition~6.4.4 and Proposition~6.4.6 for Ising spins keep their own statements and proofs.
+\uses{lem:sg-tal:ising-spin-density, lem:sg-tal:continuous-chain, thm:sg-tal:continuous-recursion, thm:sg-tal:continuous-thm-6-6-4, lem:sg-tal:ising-removed-sites, prop:sg-tal:continuous-prop-644, prop:sg-tal:continuous-prop-646}
+The book proves the estimates of Section~6.4 for Ising spins and says in Section~6.6 that for continuous spins one copies the proof of Theorem~6.4.1. Lean goes in the other direction. The chain (6.97) is Lemma~\ref{lem:sg-tal:continuous-chain}, the recursion is Theorem~\ref{thm:sg-tal:continuous-recursion} and the bound (6.65) given Proposition~6.4.6 is Theorem~\ref{thm:sg-tal:continuous-thm-6-6-4}, each stated once for a general spin law. The Ising case follows because a mean $m\in[-1,1]$ corresponds to the density $1+ms$ and this map is an isometry into $L^1$ (Lemma~\ref{lem:sg-tal:ising-spin-density}). Theorem~6.4.1 and Lemma~6.4.7 for Ising spins keep their hypotheses and constants. The general theorem has five hypotheses that Theorem~6.4.1 does not have, and all hold for the uniform law on $\{-1,1\}$: the spin space is second countable and metrizable with measurable open sets, its $\sigma$-algebra is countably generated, the a priori law is a probability measure, $L^1(\eta)$ carries its Borel sets, and the functions $\theta_t$ are continuous in the spins (the space is discrete). Lemma~6.4.3 as a transport cost (Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-643-transport}), Proposition~6.4.4 (Theorem~\ref{thm:sg-tal:replica-symmetric-prop-644-model}) and Proposition~6.4.6 (Proposition~\ref{prop:sg-tal:replica-symmetric-prop-646}) for Ising spins follow in the same way, with the same hypotheses and constants, from Lemma~\ref{lem:sg-tal:continuous-chain}, Proposition~\ref{prop:sg-tal:continuous-prop-644} and Proposition~\ref{prop:sg-tal:continuous-prop-646}, by Lemma~\ref{lem:sg-tal:ising-removed-sites}. Two hypotheses need an argument. In Proposition~6.4.4 the law $\mu'$ need not be concentrated on $[-1,1]$; the clamp takes care of this. In Proposition~6.4.6 for Ising spins the symmetry is assumed for the law of the functions $\theta_t$, while the general statement asks for measure-preserving maps of the parameter space; for a finite spin space the first gives the second on the space of functions on $\{-1,1\}^p$. The intermediate steps (6.84)--(6.87) and (6.93)--(6.95) are stated for a general spin law in Proposition~\ref{prop:sg-tal:continuous-prop-644}, Lemma~\ref{lem:sg-tal:continuous-terms-density-field}, Lemma~\ref{lem:sg-tal:continuous-removed-sites-terms-density} and Proposition~\ref{prop:sg-tal:continuous-prop-646}.
 \end{remark}
 
 \begin{lemma}[Lemma 6.4.7]\label{lem:sg-tal:replica-symmetric-lemma-647}
@@ -4396,7 +4415,7 @@ $J_j$ because the sites of $I_j$ in $A$ read $\varepsilon$; all functions are on
     SpinGlasses.glueDisorder_restrictClause,
     SpinGlasses.glueDisorder_of_not_disjoint, SpinGlasses.removedSitesBad,
     SpinGlasses.mem_removedSitesBad_congr, SpinGlasses.removedSitesBad_blocks,
-    SpinGlasses.measurable_cavityRatio, SpinGlasses.abs_cavityRatio_le_one,
+    SpinGlasses.measurable_cavityRatio,
     SpinGlasses.measurableSet_removedSitesBad, SpinGlasses.measurable_glueDisorder_const,
     SpinGlasses.glueDisorder_mem_removedSitesBad_iff,
     SpinGlasses.measure_glueDisorder_const_mem_removedSitesBad,
@@ -4443,8 +4462,7 @@ and $\mathrm P(\Omega)\le4k^2(\gamma p+\gamma^2p^2)/N$ (6.79).
 \end{proof}
 
 \begin{lemma}[Lemma 6.4.5 for terms grouped by their removed site]\label{lem:sg-tal:replica-symmetric-grouped-blocks}
-  \lean{MeasureTheory.integral_integral_mul_exp_sum_div_eq, SpinGlasses.cavityRatio_pi_eq_one_site,
-    SpinGlasses.glue_comp_orderEmbOfFin_congr}
+  \lean{MeasureTheory.integral_integral_mul_exp_sum_div_eq}
   \leanok
   \uses{lem:sg-tal:replica-symmetric-blocks, lem:sg-tal:replica-symmetric-cavity-ratio}
 \talsource{Section~6.4, Lemma~6.4.5, (6.84)--(6.85)}
@@ -4455,9 +4473,9 @@ blocks. For $\rho\sim\bigotimes_i\mu_i$ (probability measures) and $\varepsilon\
   \frac{\langle s(\varepsilon_{l_0})\exp\sum_jW_j(\rho,\varepsilon_{\mathrm{lab}(j)})\rangle}{\langle\exp\sum_jW_j(\rho,\varepsilon_{\mathrm{lab}(j)})\rangle}
   =\frac{\langle s(y)\exp\sum_{j:\mathrm{lab}(j)=l_0}W_j(\rho,y)\rangle}{\langle\exp\sum_{j:\mathrm{lab}(j)=l_0}W_j(\rho,y)\rangle}.
 \]
-In the diluted model with $k$ removed sites $A$, a term is a pair $j=(I,a)$ of a clause $I$ meeting $A$ with $a<r_I$, its block is $I\setminus A$ (of size $p-1$ off
-the rare event $\Omega$), and $\mathrm{lab}(j)$ is the unique site of $I\cap A$. Under the product measure $\bigotimes_{i\notin A}\mu_i$ on the other sites the cavity ratio
-of the removed site $\ell$ is then the one-site ratio of the terms at $\ell$ alone (the ratio (6.85), with $\mathcal E_\ell$ of (6.84)); this is \texttt{SpinGlasses.cavityRatio\_{}pi\_{}eq\_{}one\_{}site}.
+In the diluted model with $k$ removed sites $A$ a term is a pair $j=(I,a)$ of a clause $I$ meeting $A$ with $a<r_I$, its block is $I\setminus A$ (of size $p-1$ off
+the rare event $\Omega$), and $\mathrm{lab}(j)$ is the unique site of $I\cap A$. The variable of the removed site $\ell$ then depends only on the terms at $\ell$ (the ratio (6.85), with $\mathcal E_\ell$ of (6.84)).
+In Lean this is stated for the densities of a general spin law (Proposition~\ref{prop:sg-tal:continuous-prop-644}).
 \end{lemma}
 
 \begin{proof}
@@ -4467,9 +4485,7 @@ $\prod_lF_l(\rho,\varepsilon_l)=\exp\sum_jW_j(\rho,\varepsilon_{\mathrm{lab}(j)}
 \emph{Step 2 (hypotheses of Lemma~\ref{lem:sg-tal:replica-symmetric-blocks}).} $F_l$ depends on $\rho$ only through the union $J_l$ of the blocks of the terms at $l$; the sets $J_l$ are pairwise
 disjoint because blocks of terms with different labels are; $\exp(-\sum_j S_j)\le F_l\le\exp(\sum_jS_j)$ where $|W_j|\le S_j$.
 
-\emph{Step 3.} Apply Lemma~\ref{lem:sg-tal:replica-symmetric-blocks}. For the model, a term $j=(I,a)$ reads the glued configuration $(\rho,\varepsilon)$ along $I$, and on $I$ the only coordinate of
-$A$ is $\mathrm{lab}(j)$, so $W_j(\rho,y)=\theta_{t_{I,a}}\bigl((\rho,\varepsilon_{\mathrm{lab}(j)}\equiv y)\circ\iota_I\bigr)$ reproduces the energy; the dependence on $\rho$ through $I\setminus A$ is
-\texttt{SpinGlasses.glue\_{}comp\_{}orderEmbOfFin\_{}congr}.
+\emph{Step 3.} Apply Lemma~\ref{lem:sg-tal:replica-symmetric-blocks}.
 \end{proof}
 
 \begin{lemma}[The Ising law with a prescribed mean]\label{lem:sg-tal:replica-symmetric-spin-law}
@@ -4486,31 +4502,6 @@ which Lemma 6.3.3 is stated.
 \begin{proof}
 A measure on the two-point space is determined by the weight of the point $1$, and the mean is twice that weight minus one; the product formula is the integral over a finite space with the weights
 $\prod_i\lambda_{x_i}(\{\sigma_i\})$ (\texttt{Measure.pi\_{}singleton}).
-\end{proof}
-
-\begin{lemma}[The magnetizations $w_\ell$ are Lipschitz in the means, Lemma 6.3.3 for the terms at $\ell$]\label{lem:sg-tal:replica-symmetric-one-site-lipschitz}
-  \lean{SpinGlasses.cavityRatio_pi_spinLaw_eq, SpinGlasses.abs_cavityRatio_pi_spinLaw_sub_le,
-    SpinGlasses.sum_abs_cavityRatio_pi_spinLaw_sub_le}
-  \leanok
-  \uses{lem:sg-tal:replica-symmetric-grouped-blocks, lem:sg-tal:replica-symmetric-spin-law, lem:sg-tal:diluted-exp-ratio-lipschitz}
-\talsource{Section~6.4, Lemma~6.4.5, (6.87), and the displayed estimate for $|w_\ell-v_\ell|$ after (6.90)}
-Let the terms $j=(I,a)$ of the clauses meeting the removed set $A$ have pairwise disjoint blocks $I_j=I\setminus A$ and let $\mathrm{lab}(j)$ be the removed site read by $j$ (as in Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}),
-with $|\theta_{t_j}|\le S_j$. For means $x,y\in[-1,1]^{\iota\setminus A}$ let $R_\ell(x)$ be the cavity ratio of $\ell\in A$ under $\bigotimes_i\lambda_{x_i}$ (this is $w_\ell$ of (6.82)). Then
-\[
-  |R_\ell(x)-R_\ell(y)|\le\sum_{j:\mathrm{lab}(j)=\ell}2S_je^{2S_j}\sum_{i\in I_j}|x_i-y_i|,\qquad
-  \sum_{\ell\in A}|R_\ell(x)-R_\ell(y)|\le\sum_{j}2S_je^{2S_j}\sum_{i\in I_j}|x_i-y_i|.
-\]
-\end{lemma}
-
-\begin{proof}
-\emph{Step 1.} By Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks} and Lemma~\ref{lem:sg-tal:replica-symmetric-spin-law} (and the uniform average over the spin $y$ of $\ell$),
-$R_\ell(x)=\sum_\sigma\prod_i\frac{1+x_i\sigma_i}{2}\sum_yy\,e^{E(\sigma,y)}\big/\sum_\sigma\prod_i\frac{1+x_i\sigma_i}{2}\sum_ye^{E(\sigma,y)}$ with $E$ the sum over the terms at $\ell$.
-
-\emph{Step 2.} Changing one coordinate $\sigma_i$ changes the term $j$ only if $i\in I_j$, and then by at most $2S_j$; so $E$ has oscillation at most $o_i=\sum_{j:\,i\in I_j}2S_j$ in the coordinate $i$.
-Lemma~\ref{lem:sg-tal:diluted-exp-ratio-lipschitz} (Lemma 6.3.3) gives $|R_\ell(x)-R_\ell(y)|\le\sum_io_ie^{o_i}|x_i-y_i|$.
-
-\emph{Step 3.} The blocks are pairwise disjoint, so at most one $j$ has $i\in I_j$ and $o_ie^{o_i}=2S_je^{2S_j}$ for it, which gives the first bound. Summing over $\ell$ and
-regrouping by label (each term has exactly one label) gives the second.
 \end{proof}
 
 \begin{theorem}[The mixture coupling; the transport cost of a parameter-dependent image]\label{thm:sg-tal:replica-symmetric-mixture-coupling}
@@ -4563,7 +4554,7 @@ twice with the cost that is $0$ on the graph of the restriction and $\infty$ els
     SpinGlasses.abs_integral_units_le_one, SpinGlasses.abs_integral_tilted_dilutedEnergy_le_one,
     SpinGlasses.map_pi_clauses_cavityRatio_eq}
   \leanok
-  \uses{lem:sg-tal:replica-symmetric-spin-law, lem:sg-tal:replica-symmetric-cavity-ratio, lem:sg-tal:replica-symmetric-one-site-lipschitz}
+  \uses{lem:sg-tal:replica-symmetric-spin-law, lem:sg-tal:replica-symmetric-cavity-ratio}
 \talsource{Section~6.4, Lemma~6.4.3 and Proposition~6.4.4, (6.72), (6.77), (6.82)}
 Let the clauses be i.i.d.\ with law $\mu$ (counts and marks). The disorder $\omega$ of all clauses is the independent pair $(\omega_1,\omega_0)$ of the clause data $\omega_1$ of the clauses meeting the removed set $A$
 and of the clauses avoiding $A$ (relabelled as the clauses of the smaller system). Each marginal of the Gibbs measure of the smaller system is the law $\lambda_{Y_i}$ with its own mean $Y_i=\langle\sigma_i\rangle_-$, so the vector
@@ -4581,17 +4572,16 @@ agrees with the one built from $\omega_1$ glued to a default.
 \end{proof}
 
 \begin{theorem}[Proposition 6.4.4 in the diluted model]\label{thm:sg-tal:replica-symmetric-prop-644-model}
-  \lean{SpinGlasses.abs_max_neg_one_min_one_sub_le, abs_max_neg_min_left_le,
+  \lean{abs_max_neg_min_left_le,
     SpinGlasses.removedSitesField, SpinGlasses.exists_label_of_not_mem_removedSitesBad,
-    SpinGlasses.sum_abs_removedSitesField_sub_le, SpinGlasses.measurable_removedSitesField,
-    SpinGlasses.removedSitesBlocks, SpinGlasses.edist_removedSitesField_le_two,
-    SpinGlasses.sum_edist_removedSitesField_le, SpinGlasses.mem_removedSitesBad_iff_of_fst_eq,
+    SpinGlasses.measurable_removedSitesField,
+    SpinGlasses.removedSitesBlocks, SpinGlasses.mem_removedSitesBad_iff_of_fst_eq,
     SpinGlasses.sum_ite_mem_blocks_le_one, SpinGlasses.fst_glueDisorder_congr,
     SpinGlasses.transportCost_removedSitesField_le, SpinGlasses.transportCost_cavityRatio_le,
     MeasureTheory.Measure.lintegral_sum_sum_range_ite_infinitePi}
   \leanok
-  \uses{lem:sg-tal:replica-symmetric-law-v, lem:sg-tal:replica-symmetric-one-site-lipschitz,
-    thm:sg-tal:replica-symmetric-mixture-coupling, lem:sg-tal:replica-symmetric-rare-event}
+  \uses{lem:sg-tal:replica-symmetric-law-v, prop:sg-tal:continuous-prop-644, lem:sg-tal:ising-removed-sites,
+    lem:sg-tal:replica-symmetric-rare-event}
 \talsource{Section 6.4, Proposition 6.4.4, (6.82)--(6.91)}
 Let $\theta$ be jointly measurable with $|\theta_t|\le S(t)$, $S$ measurable with $Se^{2S}$ integrable for the law $\nu$ of the marks, $A$ a set of removed sites and $\mu'$ a probability measure on $\mathbb R$ (the law $\mu_-$).
 The clauses are i.i.d.\ with counts $\mathrm{Po}(\lambda)$ and marks $\nu^{\mathbb N}$. Let $v$ be the vector of Lemma 6.4.3 and $w$ the vector (6.82) under independent means $X_i\sim\mu'$ (clamped to $[-1,1]$). Let $D(s)$ bound,
@@ -4606,15 +4596,9 @@ for the $\ell^1$ transport cost on $\mathbb R^A$, $k=|A|$ and $\Omega$ the rare 
 \begin{proof}
 \emph{Step 1 (the law of $v$).} By Lemma~\ref{lem:sg-tal:replica-symmetric-law-v} the law of $v$ is the image of $\mathcal L(\omega_1)\otimes\mathcal L(Y)$ under $w$, and the law of $w$ the image of $\mathcal L(\omega_1)\otimes\mu'^{\otimes}$; the clause data $\omega_1$ are i.i.d.\ over the clauses meeting $A$.
 
-\emph{Step 2 (counts and marks).} The pair (counts, marks array) of the clauses meeting $A$ is the independent pair $\bigotimes\mathrm{Po}(\lambda)\otimes\nu^{\otimes(M\times\mathbb N)}$ (\texttt{Measure.map\_{}pi\_{}prod\_{}infinitePi\_{}curry}). The set $J$ and the rare event depend on the counts only.
+\emph{Step 2 (means and densities).} Let $\Psi(x)$ be the density $s\mapsto1+\bar xs$, $\bar x$ the clamp of $x\in\mathbb R$ to $[-1,1]$. By Lemma~\ref{lem:sg-tal:ising-removed-sites}(2) both laws are the laws of the means of the densities $w$ of the removed spins, for the cavity densities $\Psi(Y_i)$ and $\Psi(X_i)$. The map $\Psi$ is $1$-Lipschitz, so $D(s)$ also bounds the cost between the laws of $(\Psi(Y_i))_i$ and $(\Psi(X_i))_i$. No concentration of $\mu'$ on $[-1,1]$ is needed, because $\Psi(x)$ is a density for every real $x$.
 
-\emph{Step 3 (pointwise bound).} Off $\Omega$ every term reads exactly one removed site (\texttt{exists\_{}label\_{}of\_{}not\_{}mem\_{}removedSitesBad}), so Lemma~\ref{lem:sg-tal:replica-symmetric-one-site-lipschitz}
-gives $\sum_\ell|w_\ell(x)-w_\ell(y)|\le\sum_{i\in J}\bigl(\sum_{j:\,i\in I_j}2S_je^{2S_j}\bigr)|x_i-y_i|$ (the clamp does not increase distances); on $\Omega$ use $|w_\ell|\le1$, which gives the bound $2k$.
-
-\emph{Step 4 (weights).} Off $\Omega$ a site $i$ lies in the block of at most one term (disjointness of the blocks and at most one term per clause meeting $A$), so given the counts the weight of $i$ is $2S(\text{mark})e^{2S(\text{mark})}$ for one entry of the i.i.d.\ array of marks,
-whose expectation is $2\mathrm E[Se^{2S}]$ (\texttt{lintegral\_{}sum\_{}sum\_{}range\_{}ite\_{}infinitePi}).
-
-\emph{Step 5.} Apply Theorem~\ref{thm:sg-tal:replica-symmetric-mixture-coupling} (with $B=2k\mathbf 1_\Omega$) and transport the integrals back to the disorder of the clauses meeting $A$.
+\emph{Step 3.} Proposition~\ref{prop:sg-tal:continuous-prop-644} for the uniform law on $\{-1,1\}$ bounds the cost between the laws of the densities by $2\,\mathrm E[Se^{2S}]\,\mathrm ED(J)+2k\,\mathrm P(\Omega)$, and taking means does not increase the cost (Lemma~\ref{lem:sg-tal:ising-spin-density}).
 \end{proof}
 
 \begin{proposition}[Proposition 6.4.4 with Lemma 6.4.5]\label{prop:sg-tal:replica-symmetric-prop-644}
@@ -4629,9 +4613,9 @@ measure with means $X$,
 \end{proposition}
 
 \begin{proof}
-Steps 1--5 of the proof of Theorem~\ref{thm:sg-tal:replica-symmetric-prop-644-model} are formalized and give $d(\mathcal L(v),\mathcal L(w))\le 2\,\mathrm ESe^{2S}\,\mathrm ED(J)+2k\,\mathrm P(\Omega)$.
+Theorem~\ref{thm:sg-tal:replica-symmetric-prop-644-model} is formalized and gives $d(\mathcal L(v),\mathcal L(w))\le 2\,\mathrm ESe^{2S}\,\mathrm ED(J)+2k\,\mathrm P(\Omega)$.
 
-\emph{Step 6 (open).} Bound $\mathrm P(\Omega)\le4k^2(\gamma p+\gamma^2p^2)/N$ by Lemma~\ref{lem:sg-tal:replica-symmetric-rare-event}, and $|J|\le(p-1)r$ with $r$ the total number of terms, a Poisson variable of mean at most $2k\gamma$ (a sum of independent Poisson counts),
+\emph{Remaining step (open).} Bound $\mathrm P(\Omega)\le4k^2(\gamma p+\gamma^2p^2)/N$ by Lemma~\ref{lem:sg-tal:replica-symmetric-rare-event}, and $|J|\le(p-1)r$ with $r$ the total number of terms, a Poisson variable of mean at most $2k\gamma$ (a sum of independent Poisson counts),
 together with the monotonicity of $D(N',m)$ in $m$ (which holds when $D$ is defined as a supremum over all sets of at most $m$ sites, so that the site-exchangeability of the law of $Y$ is not needed here).
 \end{proof}
 
@@ -4657,72 +4641,37 @@ Theorem~6.4.1 is for every set of $k$ sites, which is stronger than the book's f
 (e) \emph{Finding: misprint in the definition of $\Omega_1$ (source line 14007).} The book prints $\Omega_1=\{\exists j\le r,\,i(j,p-2)\ge N-k+1\}$. The purpose is that $I_j=\{i(j,1),\dots,i(j,p-1)\}\subseteq\{1,\dots,N-k\}$ (6.78), that is $i(j,p-1)\le N-k$, so the condition must read
 $i(j,p-1)\ge N-k+1$; the printed index $p-2$ is meaningless for $p=2$ and misses clauses with two sites among the removed ones. Lean's rare event (\texttt{SpinGlasses.removedSitesBad}, three disjuncts, first: a clause with two sites in $A$ carries a term) is the corrected one.
 (f) \emph{Finding: Lemma 6.4.5 needs one more condition.} The proof says that $\sigma_{N-k+\ell}\mathcal E_\ell$ and $\mathcal E'_\ell$ ``depend on disjoint sets of coordinates'' off $\Omega$. This uses, besides the disjointness of the blocks $I_j$, that every term reads \emph{exactly one} removed site
-(otherwise $\mathcal E'_\ell$ could contain the spin $\varepsilon_\ell$); that is the first disjunct of $\Omega$, and in Lean it is the hypothesis \texttt{hlab} of Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}. (g) The derivative bound (6.87) with $4S_j$ is a bound for a derivative in a coordinate of $[-1,1]$ of length $2$ so the Lipschitz
-constant is $2S_je^{2S_j}$ (Lemma~\ref{lem:sg-tal:replica-symmetric-one-site-lipschitz}); the book's (6.90)--(6.91) use the latter.
+(otherwise $\mathcal E'_\ell$ could contain the spin $\varepsilon_\ell$); that is the first disjunct of $\Omega$, and in Lean it is the hypothesis \texttt{hlab} of \texttt{removedSitesDensity\_eq\_labelled} (Proposition~\ref{prop:sg-tal:continuous-prop-644}). (g) The derivative bound (6.87) with $4S_j$ is a bound for a derivative in a coordinate of $[-1,1]$ of length $2$ so the Lipschitz
+constant is $2S_je^{2S_j}$ (Proposition~\ref{prop:sg-tal:continuous-prop-644}); the book's (6.90)--(6.91) use the latter.
 
 \emph{(4) Differences recorded.} Constant $2$ against $4$ (a); extension by conditional independence replaced by a general lemma (b); finite mixtures (c); site symmetry as an explicit input (d); corrected $\Omega_1$ (e); the exactly-one-removed-site condition (f). The final assembly in the diluted model is Theorem~\ref{thm:sg-tal:replica-symmetric-theorem-641}.
 \end{remark}
 
-\begin{definition}[The field (6.51) for an arbitrary finite set of terms]\label{def:sg-tal:replica-symmetric-terms-field}
-  \lean{SpinGlasses.termsCavityField, SpinGlasses.dilutedCavityField_eq_termsCavityField,
-    SpinGlasses.termsCavityField_comp_equiv, SpinGlasses.measurable_termsCavityField,
-    SpinGlasses.abs_termsCavityField_le_one, SpinGlasses.measurable_termsCavityField_data}
-  \leanok
-  \uses{lem:sg-tal:diluted-poisson-coupling}
-\talsource{Section~6.3, (6.49)--(6.51)}
-For a finite type $F$ of terms, parameters $\Theta_j:\{\pm1\}^p\to\mathbb R$ ($j\in F$) and cavity means $X(j,k)\in\mathbb R$ ($k<q$, $q=p-1$), $\mathrm{termsField}(\Theta,X)=\langle\mathrm{Av}_\varepsilon\varepsilon\,\mathcal E\rangle_X/\langle\mathrm{Av}_\varepsilon\mathcal E\rangle_X$, where $\langle\cdot\rangle_X$ averages over $\sigma\in\{\pm1\}^{F\times q}$ with the weights $\prod(1+X_i\sigma_i)/2$ and $\mathcal E(\sigma,\varepsilon)=\exp\sum_{j\in F}\Theta_j(\sigma(j,0),\dots,\sigma(j,q-1),\varepsilon)$ (the sums over $\sigma$ and $\varepsilon$ are written out, so no
-average is a one-line definition). For $F=\{0,\dots,r-1\}$ and $\Theta_j=\theta(t_j)$ this is $\mathrm{diluted\_cavity\_field}$, the random variable of (6.51).
-\end{definition}
-
-\begin{lemma}[Properties of the field of a finite set of terms]\label{lem:sg-tal:replica-symmetric-terms-field-props}
-  \lean{SpinGlasses.termsCavityField_comp_equiv, SpinGlasses.measurable_termsCavityField,
-    SpinGlasses.abs_termsCavityField_le_one}
-  \leanok
-  \uses{def:sg-tal:replica-symmetric-terms-field}
-\talsource{Section~6.4, proof of Proposition~6.4.6}
-(i) The field does not depend on the enumeration of the terms: for a bijection $e:F\to F'$, $\mathrm{termsField}(\Theta',X')=\mathrm{termsField}(\Theta'\circ e,\,X'(e\cdot,\cdot))$. (ii) It is measurable in $(\Theta,X)$ and (iii) $|\mathrm{termsField}|\le1$ for $|X_i|\le1$.
-\end{lemma}
-
-\begin{proof}
-(i) Apply \texttt{sum\_prod\_one\_add\_mul\_div\_two\_comp\_injective} to the bijection $e\times\mathrm{id}$, in the numerator and in the denominator. This identity says that a function of the spins $\sigma\circ\beta$, $\beta$ injective, is averaged with the weights of the sites in the image of $\beta$ only. It holds for arbitrary real numbers $X_i$, because $(1+X_i)/2+(1-X_i)/2=1$. (ii) A ratio of finite sums of products of measurable functions. (iii) This is the bound of the ratio of two averages with a sign weight (\texttt{abs\_div\_sum\_prod\_sum\_mul\_exp\_le\_one}).
-\end{proof}
-
-\begin{lemma}[The magnetization of a removed site is the field of its terms]\label{lem:sg-tal:replica-symmetric-w-terms}
+\begin{lemma}[The blocks and the slots of the terms]\label{lem:sg-tal:replica-symmetric-w-terms}
   \lean{Fin.exists_perm_succAbove_eq_castSucc, Fin.eq_snoc_comp_perm, SpinGlasses.exists_term_blocks,
-    SpinGlasses.cavityRatio_pi_spinLaw_eq_termsCavityField,
-    SpinGlasses.exists_removedSitesField_eq_termsCavityField,
     MeasureTheory.sum_prod_one_add_mul_div_two_comp_injective}
   \leanok
-  \uses{lem:sg-tal:replica-symmetric-grouped-blocks, def:sg-tal:replica-symmetric-terms-field}
 \talsource{Section~6.4, Proposition~6.4.6, (6.84)--(6.85), (6.93)--(6.94)}
-Let $n$ be counts of the clauses meeting $A$ with $\mathrm{glue}(n)\notin\Omega$, and let $j=(I,a)$, $a<n_I$, be the terms. There are an injection $\beta$ of $\{\text{terms}\}\times q$ into the sites outside $A$ (the block of $j$ is $I\setminus A$) and permutations $\sigma_j$ of the $p$ slots such that for all marks $\tau$ and all means $Y$,
-\[
-w_\ell(\tau,Y)=\mathrm{termsField}\Bigl((s\mapsto\theta_{\tau_j}(s\circ\sigma_j))_{j\in F_\ell},\;(\bar Y_{\beta(j,k)})\Bigr),\qquad F_\ell=\{j:\ell\in I_j\},
-\]
-with $\bar Y$ the clamp of $Y$ to $[-1,1]$, and $|F_\ell|=\sum_{I\cap A=\{\ell\}}n_I$.
+Let $n$ be counts of the clauses meeting $A$ with $\mathrm{glue}(n)\notin\Omega$, and let $j=(I,a)$, $a<n_I$, be the terms. There are an injection $\beta$ of $\{\text{terms}\}\times q$ into the sites outside $A$ (the block of $j$ is $I\setminus A$) and permutations $\sigma_j$ of the $p$ slots such that the configuration $\rho$ outside $A$, with the spin $y$ at the removed site of $j$, reads along the clause of $j$ as the tuple $(\rho_{\beta(j,0)},\dots,\rho_{\beta(j,q-1)},y)\circ\sigma_j$. Moreover a function of the spins $\sigma\circ\beta$, $\beta$ injective, is averaged with the weights $\prod_i(1+X_i\sigma_i)/2$ of the sites in the image of $\beta$ only.
 \end{lemma}
 
 \begin{proof}
-1. Off $\Omega$ every term reads exactly one removed site and the blocks are pairwise disjoint (Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}); the removed site of the clause of $j$ sits at some slot $u_j$ of the sorted clause and $\mathrm{lab}(j)$ is that site. 2. The block coordinate $k<q$ of $j$ is the site at slot $u_j.\mathrm{succAbove}(k)$ of the clause; it is outside $A$ (only $\mathrm{lab}(j)$ is in $A$) and the map $(j,k)\mapsto$ site is injective because the blocks of distinct terms are disjoint and $\mathrm{orderEmbOfFin}$ and $\mathrm{succAbove}$ are injective. 3. The permutation $\sigma_j$ of slots sends $u_j$ to the last slot and $u_j.\mathrm{succAbove}(k)$ to $k$ (\texttt{Fin.exists\_perm\_succAbove\_eq\_castSucc}, from \texttt{finSuccEquiv'}); a tuple $c$ is then $\mathrm{snoc}((c\circ u_j.\mathrm{succAbove}),c(u_j))\circ\sigma_j$ (\texttt{Fin.eq\_snoc\_comp\_perm}), and the glued configuration has $c(u_j)=y$ and $c(u_j.\mathrm{succAbove}(k))=\rho(\beta(j,k))$. 4. By (6.85) (Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}) $w_\ell$ is the ratio of the sums over $\rho\in\{\pm1\}^{\text{sites outside }A}$ with only the terms at $\ell$; these depend on $\rho$ only through $\rho\circ\beta$, so the weights of the other sites sum to one (\texttt{sum\_prod\_one\_add\_mul\_div\_two\_comp\_injective}, the case $(1+x_is)/2$ of \texttt{Fintype.sum\_pi\_prod\_mul\_comp\_injective}) and the ratio is the field of the finite set of terms. 5. For $\ell\in A$ one has $\mathrm{lab}(j)=\ell$ iff $\ell$ lies in the clause of $j$, and off $\Omega$ the clauses carrying terms and containing $\ell$ meet $A$ exactly in $\{\ell\}$, which gives the number of terms at $\ell$.
+1. Off $\Omega$ every term reads exactly one removed site and the blocks are pairwise disjoint; the removed site of the clause of $j$ sits at some slot $u_j$ of the sorted clause and $\mathrm{lab}(j)$ is that site. 2. The block coordinate $k<q$ of $j$ is the site at slot $u_j.\mathrm{succAbove}(k)$ of the clause; it is outside $A$ (only $\mathrm{lab}(j)$ is in $A$) and the map $(j,k)\mapsto$ site is injective because the blocks of distinct terms are disjoint and $\mathrm{orderEmbOfFin}$ and $\mathrm{succAbove}$ are injective. 3. The permutation $\sigma_j$ of slots sends $u_j$ to the last slot and $u_j.\mathrm{succAbove}(k)$ to $k$ (\texttt{Fin.exists\_perm\_succAbove\_eq\_castSucc}, from \texttt{finSuccEquiv'}); a tuple $c$ is then $\mathrm{snoc}((c\circ u_j.\mathrm{succAbove}),c(u_j))\circ\sigma_j$ (\texttt{Fin.eq\_snoc\_comp\_perm}). 4. The weights of the sites outside the image of $\beta$ sum to one, because $(1+X_i)/2+(1-X_i)/2=1$ for every real $X_i$ (\texttt{sum\_prod\_one\_add\_mul\_div\_two\_comp\_injective}).
 \end{proof}
 
-\begin{lemma}[Given the counts, the magnetizations are independent fields]\label{lem:sg-tal:replica-symmetric-fibre-law}
+\begin{lemma}[Given the counts, the marks and the means of the terms are independent]\label{lem:sg-tal:replica-symmetric-fibre-law}
   \lean{MeasureTheory.Measure.pi_map_comp_of_injective, MeasureTheory.Measure.map_pi_group,
-    MeasureTheory.Measure.map_pi_group_map, SpinGlasses.map_pi_termsCavityField_equiv,
-    SpinGlasses.map_pi_termsCavityField_group, SpinGlasses.measurable_termsCavityField_group_data,
-    SpinGlasses.map_dilutedCavityField_eq_map_pi_termsCavityField,
+    MeasureTheory.Measure.map_pi_group_map,
     MeasureTheory.Measure.map_prodMk_comp_injective_eq_pi, SpinGlasses.map_marks_means_eq_pi,
-    SpinGlasses.map_removedSitesField_eq_pi_map_termsCavityField,
-    SpinGlasses.sum_ite_mem_clause_eq_sum_filter, SpinGlasses.map_removedSitesField_fibre_eq,
-    SpinGlasses.ae_pi_prod_infinitePi_mem_Icc}
+    SpinGlasses.sum_ite_mem_clause_eq_sum_filter}
   \leanok
-  \uses{lem:sg-tal:replica-symmetric-w-terms, lem:sg-tal:replica-symmetric-terms-field-props}
+  \uses{lem:sg-tal:replica-symmetric-w-terms}
 \talsource{Section~6.4, proof of Proposition~6.4.6, (6.94)--(6.95)}
-Let $\nu$ have $\nu\circ\theta^{-1}$ invariant under permutations of the slots (hypothesis \texttt{hperm}), let $\mu$ be a probability measure concentrated on $[-1,1]$, and let $n$ be counts with $\mathrm{glue}(n)\notin\Omega$. If the marks $\tau\sim\nu^{\otimes}$ and the means $Y\sim\mu^{\otimes}$ are independent, then $(w_\ell(n,\tau,Y))_\ell$ has the law of the independent fields $(\mathrm{diluted\_cavity\_field}(\theta,r_\ell,t_\ell,X_\ell))_\ell$ with $r_\ell=\sum_{I\cap A=\{\ell\}}n_I$ and $(t_\ell,X_\ell)\sim\nu^{\mathbb N}\otimes\mu^{\mathbb N\times\mathbb N}$ independent.
+Let $\nu$ have $\nu\circ\theta^{-1}$ invariant under permutations of the slots, let $\mu$ be a probability measure concentrated on $[-1,1]$, and let $n$ be counts with $\mathrm{glue}(n)\notin\Omega$. If the marks $\tau\sim\nu^{\otimes}$ and the means $Y\sim\mu^{\otimes}$ are independent, then the pairs (function $s\mapsto\theta_{\tau_j}(s\circ\sigma_j)$, means of the block of $j$) of the terms $j$ are i.i.d.\ with the law $(\nu\circ\theta^{-1})\otimes\mu^{\otimes q}$, and the number of terms at a removed site $\ell$ is $r_\ell=\sum_{I\cap A=\{\ell\}}n_I$. That the variables of the removed sites are then independent fields with $r_\ell$ terms is stated for a general spin law in Lemma~\ref{lem:sg-tal:continuous-removed-sites-terms-density}.
 \end{lemma}
 
 \begin{proof}
-1. The marks of the terms $\tau_j=\tau(I,a)$ are selected from the i.i.d. array along the injection $j\mapsto(I,a)$ and the means $\bar Y_{\beta(j,k)}$ along the injection $\beta$: the marginal of an independent family along an injection is the independent family of the selected coordinates (\texttt{map\_infinitePi\_infinitePi\_of\_inj} in Mathlib, \texttt{map\_pi\_comp\_injective}). The clamp does not change a product of laws concentrated on $[-1,1]$ (\texttt{map\_pi\_clamp\_eq}). 2. Regrouping the pair (mark, row of means) of each term turns the two independent families into one i.i.d. family of pairs (\texttt{map\_pi\_prod\_infinitePi\_curry\_general}). 3. The slot permutation $\sigma_j$ acts on each coordinate as a measurable map of the parameter; by \texttt{hperm} it does not change the law $\nu\circ\theta^{-1}$ of the parameter, so the family $(s\mapsto\theta_{\tau_j}(s\circ\sigma_j))_j$ has the same law as $(\theta_{\tau_j})_j$ (coordinatewise images of a product measure, \texttt{Measure.pi\_map\_pi}); this is the only use of the symmetry of $\theta$. 4. Grouping the terms by the removed site $\ell$: functions of disjoint groups of the coordinates of a finite product measure are independent with their individual laws (\texttt{map\_pi\_group\_map}, from \texttt{infinitePi\_map\_piCurry}), and the law of the field of a group does not depend on the enumeration of the terms (Lemma~\ref{lem:sg-tal:replica-symmetric-terms-field-props}(i)), so it is that of $|F_\ell|$ terms. 5. For fixed $r$, the field $\mathrm{diluted\_cavity\_field}(\theta,r,t,X)$ with $t\sim\nu^{\mathbb N}$ and $X\sim\mu^{\mathbb N\times\mathbb N}$ only reads the first $r$ marks and rows, which by the same injective marginals form a finite i.i.d. family (\texttt{map\_dilutedCavityField\_eq\_map\_pi\_termsCavityField}). Comparing 4 and 5 gives the claim, with $|F_\ell|=r_\ell$ by Lemma~\ref{lem:sg-tal:replica-symmetric-w-terms}.
+1. The marks of the terms $\tau_j=\tau(I,a)$ are selected from the i.i.d.\ array along the injection $j\mapsto(I,a)$ and the means along the injection $\beta$ of Lemma~\ref{lem:sg-tal:replica-symmetric-w-terms}: the marginal of an independent family along an injection is the independent family of the selected coordinates. The clamp does not change a product of laws concentrated on $[-1,1]$. 2. Regrouping the pair (mark, row of means) of each term turns the two independent families into one i.i.d.\ family of pairs. 3. The slot permutation $\sigma_j$ acts on each coordinate as a measurable map of the parameter; by the invariance it does not change the law $\nu\circ\theta^{-1}$. 4. Off $\Omega$ the clauses carrying terms and containing $\ell$ meet $A$ exactly in $\{\ell\}$, which gives the number of terms at $\ell$.
 \end{proof}
 
 \begin{lemma}[Mixtures over a countable index and their transport cost]\label{lem:sg-tal:replica-symmetric-mixture-fibres}
@@ -4746,9 +4695,7 @@ The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (d
     ProbabilityTheory.pi_map_poissonMeasure_prod_eq_map_sum_groups,
     MeasureTheory.Measure.map_pi_prod_infinitePi_prod_eq,
     SpinGlasses.pi_map_poissonMeasure_prod_eq_map_removedSites,
-    SpinGlasses.measurable_removedSitesField_counts,
-    SpinGlasses.map_pi_clauses_prod_eq_map_counts, SpinGlasses.measure_removedSitesBad_eq_counts,
-    SpinGlasses.pi_dilutedFieldOperator_eq_map_counts,
+    SpinGlasses.measure_removedSitesBad_eq_counts,
     SpinGlasses.card_filter_inter_eq_singleton, SpinGlasses.mul_choose_pred_sub_choose_le}
   \leanok
   \uses{lem:sg-tal:replica-symmetric-choose, lem:sg-tal:replica-symmetric-rare-event}
@@ -4760,22 +4707,10 @@ The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (d
 (i) The map $I\mapsto I\setminus A$ is a bijection onto the $q$-subsets of the complement, with inverse $J\mapsto J\cup\{\ell\}$ (\texttt{card\_filter\_inter\_eq\_singleton}). (ii) The independent Poisson counts of pairwise disjoint groups of clauses have sums that are independent with the summed rates: group the coordinates of the product measure by the group of the clause (\texttt{map\_pi\_group\_map}) and use that the sum of independent Poisson variables is Poisson (\texttt{hasLaw\_sum\_pi\_poissonMeasure}); this gives \texttt{map\_pi\_poissonMeasure\_sum\_groups}. Let $Q$ be a probability measure and $H$ a measurable function. Independent variables $H(r_\ell,y_\ell)$ with $r_\ell\sim\mathrm{Po}(\gamma')$ and $y_\ell\sim Q$ therefore have the joint law of the variables $H(r^\circ_\ell(n),y_\ell)$ (\texttt{pi\_map\_poissonMeasure\_prod\_eq\_map\_sum\_groups}). The operator $T_{\gamma'}\mu$ is the law of one such variable, where $y_\ell$ is the pair of the two arrays; the operator for continuous spins has the same form. (iii) The clause data are regrouped as the counts and an array of marks. This is a general fact on i.i.d.\ pairs whose second entry is an i.i.d.\ family, and it does not use the form of $w$ (\texttt{map\_pi\_prod\_infinitePi\_prod\_eq}). The event $\Omega$ is defined by the counts (\texttt{measure\_removedSitesBad\_eq\_counts}). (iv) With $m=N-1$, $\binom mq\le\binom{m-(k-1)}q+(k-1)\binom{m-1}{q-1}$ (\texttt{Nat.choose\_le\_choose\_sub\_add\_mul\_choose}) and $(N-1)\binom{N-2}{q-1}=q\binom{N-1}q$; then $N\le2(N-1)$.
 \end{proof}
 
-\begin{lemma}[The law of $w$ against the product of the operators with the rate of the clauses meeting a removed site once]\label{lem:sg-tal:replica-symmetric-first-estimate}
-  \lean{SpinGlasses.transportCost_removedSitesField_le_pi_operator}
-  \leanok
-  \uses{lem:sg-tal:replica-symmetric-fibre-law, lem:sg-tal:replica-symmetric-mixture-fibres, lem:sg-tal:replica-symmetric-counts, lem:sg-tal:replica-symmetric-rare-event}
-\talsource{Section~6.4, proof of Proposition~6.4.6, (6.95)}
-Let $\theta$ be jointly measurable and bounded by $S_\theta$, $\nu\circ\theta^{-1}$ invariant under permutations of the slots, $\mu$ a probability measure concentrated on $[-1,1]$, and $\gamma'\ge0$ with $\sum_{I\cap A=\{\ell\}}\lambda=\gamma'$ for every $\ell\in A$. Then the $\ell^1$ transport cost between the law of $w$ (clause data $\sim(\mathrm{Po}(\lambda)\otimes\nu^{\mathbb N})^{\otimes}$ of the clauses meeting $A$, independent means $Y\sim\mu^{\otimes}$) and $T_{\gamma'}\mu^{\otimes k}$ is at most $2k\,\mathrm P(\Omega)$.
-\end{lemma}
-
-\begin{proof}
-1. Write both laws as mixtures over the counts $n$ of the clauses meeting $A$ with the same weights $\mathrm{Po}(\lambda)^{\otimes}$ (Lemma~\ref{lem:sg-tal:replica-symmetric-counts}(ii),(iii)). 2. For $n$ with $\mathrm{glue}(n)\notin\Omega$ the two fibre laws are equal (Lemma~\ref{lem:sg-tal:replica-symmetric-fibre-law}), so the diagonal coupling costs $0$. 3. For the other $n$ both fibre laws are concentrated on $[-1,1]^k$ (the magnetization is a ratio with sign weights; the fibre law of the operator is concentrated on $[-1,1]^k$ because the means are), so the product coupling costs at most $2k$. 4. Apply Lemma~\ref{lem:sg-tal:replica-symmetric-mixture-fibres}: the cost is at most $2k\,\mathrm{Po}(\lambda)^{\otimes}\{n:\mathrm{glue}(n)\in\Omega\}=2k\,\mathrm P(\Omega)$ (Lemma~\ref{lem:sg-tal:replica-symmetric-counts}(iii)).
-\end{proof}
-
 \begin{proposition}[Proposition 6.4.6]\label{prop:sg-tal:replica-symmetric-prop-646}
   \lean{SpinGlasses.transportCost_removedSitesField_le_cavityOperator}
   \leanok
-  \uses{lem:sg-tal:replica-symmetric-first-estimate, lem:sg-tal:replica-symmetric-counts, lem:sg-tal:diluted-poisson-coupling, lem:sg-tal:replica-symmetric-triangle}
+  \uses{prop:sg-tal:continuous-prop-646, lem:sg-tal:ising-spin-density, lem:sg-tal:ising-removed-sites}
 \talsource{Section~6.4, Proposition~6.4.6, (6.92)--(6.95)}
 Let $q+1=p$, $\theta$ jointly measurable with $|\theta_t|\le S_\theta(t)$, and $\nu\circ(t\mapsto\theta_t(\cdot\circ\psi))^{-1}=\nu\circ\theta^{-1}$ for every permutation $\psi$ of the $p$ slots (hypothesis \texttt{hperm}, used only here). Let $N$ sites carry the clauses $I$ ($|I|=p$) with independent data $\mathrm{Po}(\lambda)\otimes\nu^{\mathbb N}$, $\gamma=\lambda\binom{N-1}{q}$, $k=|A|<N$, $p<N$, $\mu$ a probability measure concentrated on $[-1,1]$, and let $w$ be the magnetizations of the removed sites $A$ with the independent means $X_i\sim\mu$ of the other sites (6.82). Then
 \[
@@ -4785,20 +4720,20 @@ for the $\ell^1$ transport cost $d$ (6.68), with no further assumption on $\gamm
 \end{proposition}
 
 \begin{proof}
-1. If $k=0$ both laws are on a one-point space and the first estimate (Lemma~\ref{lem:sg-tal:replica-symmetric-first-estimate}, with any $\gamma'$) gives $0$. 2. Let $k\ge1$ and $\gamma'=\lambda\binom{N-k}{q}\le\gamma$, $\delta=\gamma-\gamma'$. By Lemma~\ref{lem:sg-tal:replica-symmetric-counts}(i) the clauses meeting $A$ in exactly one site $\ell$ have total rate $\gamma'$, so Lemma~\ref{lem:sg-tal:replica-symmetric-first-estimate} gives $d(\mathcal L(w),T_{\gamma'}\mu^{\otimes k})\le2k\,\mathrm P(\Omega)$. 3. Tensorization of the transport cost (Lemma~\ref{lem:sg-tal:replica-symmetric-triangle}, (6.68)) and (6.61) (Lemma~\ref{lem:sg-tal:diluted-poisson-coupling}: the same arrays coupling of $r\sim\mathrm{Po}(\gamma')$ with $r+r''$, $r''\sim\mathrm{Po}(\delta)$) give $d(T_{\gamma'}\mu^{\otimes k},T_\gamma\mu^{\otimes k})\le k\cdot2\delta$. 4. By the triangle inequality the total is at most $2k\,\mathrm P(\Omega)+2k\delta$, and $\delta\le2kq\gamma/N$ by Lemma~\ref{lem:sg-tal:replica-symmetric-counts}(iv) (multiply by $\lambda$).
+\emph{Step 1 (canonical marks).} The laws of both sides depend on $\nu$ only through $\nu'=\nu\circ\theta^{-1}$, a law on the finite-dimensional space $\mathbb R^{\{-1,1\}^p}$ (Lemma~\ref{lem:sg-tal:ising-removed-sites}(3)). On this space the parameter is the function itself, $f\mapsto f(\cdot\circ\psi)$ is measurable and preserves $\nu'$ by \texttt{hperm}, and $\sum_x|f(x)|$ is a bound for $f$. \emph{Step 2.} Proposition~\ref{prop:sg-tal:continuous-prop-646} therefore applies to $\nu'$, the uniform law on $\{-1,1\}$ and the law of the densities $1+X_is$, $X_i\sim\mu$. \emph{Step 3.} The operator of Section~6.6 for these densities is that of Section~6.3 for the means (Lemma~\ref{lem:sg-tal:ising-spin-density}(1)), the magnetizations $w_\ell$ are the means of the densities of the removed spins (Lemma~\ref{lem:sg-tal:ising-removed-sites}(2)), and taking means does not increase the cost.
 \end{proof}
 
 \begin{remark}[Comparison with the book: Proposition 6.4.6]\label{rem:sg-tal:replica-symmetric-prop-646}
 \talsource{Section~6.4, Proposition~6.4.6, source lines 14160--14222}
-\uses{prop:sg-tal:replica-symmetric-prop-646, lem:sg-tal:replica-symmetric-first-estimate, rem:sg-tal:replica-errata-exchangeability, rem:sg-tal:replica-symmetric-prop-644}
+\uses{prop:sg-tal:replica-symmetric-prop-646, prop:sg-tal:continuous-prop-646, rem:sg-tal:replica-errata-exchangeability, rem:sg-tal:replica-symmetric-prop-644}
 \emph{(1) Hypotheses of the book and what Lean assumes.} The book assumes the setting of Section 6.4 (i.i.d. clauses with exchangeable $\theta$, $\mu_-$ the law of the cavity means, (6.62), Property $C$ through Lemma 6.4.3/6.4.4). The Lean statement assumes: joint measurability and a bound for $\theta$ (for the finite sums), $\nu\circ\theta^{-1}$ invariant under slot permutations, a probability measure $\mu$ concentrated on $[-1,1]$, $\gamma=\lambda\binom{N-1}q$ and $k<N$, $p<N$. Neither (6.62) nor Property $C$ is used here (they enter through $\mu_-$ in Lemma 6.4.3/6.4.4); nothing assumed by the book is dropped except the exchangeability of the clauses \emph{as a whole}, and nothing it derives is assumed.
 
 \emph{(2) Which hypotheses are needed.} All are used. Concentration of $\mu$ on $[-1,1]$ is needed for the clamp to be the identity and for the crude bound $2k$ off the good counts. The slot-permutation invariance is needed exactly because the set $A$ of removed sites is arbitrary (Lean's cost $c$ is a supremum over all sets): see (3)(a).
 
 \emph{(3) Shorter, stronger or supplied arguments.} (a) \emph{Finding: ``using symmetry'' is a hypothesis for arbitrary removed sets.} The book takes the removed sites to be the \emph{last} $k$ sites, so in each clause (read in increasing order) the removed site occupies the last slot and (6.94) is literally (6.84); the symmetry of $\theta$ is then used only for the laws of random sets elsewhere. For an arbitrary set $A$ the removed site sits at an arbitrary slot $u$ of the sorted clause and one must move it to the last slot; this is a permutation of the arguments of $\theta$ and it is absorbed only if the law of $\theta$ is invariant under it. Without it the statement is false (counterexample $\theta(s_1,s_2)=hs_1$, Remark~\ref{rem:sg-tal:replica-errata-exchangeability}); in Lean it is the named hypothesis \texttt{hperm}.
 (b) \emph{Finding: sharper constant.} The book bounds $\mathrm P(s(\ell)\ne r(\ell))\le\gamma-\gamma'$ and $\gamma-\gamma'\le2\gamma kp/N$ (6.75), giving $4\gamma k^2p/N$; Lean uses $\binom{N-1}q-\binom{N-k}q\le(k-1)\binom{N-2}{q-1}$ (removing $k-1$ elements, since the removed site itself belongs to the clause), hence $2kq\gamma/N$, $q=p-1$ in place of $p$, and the cost $2\delta$ per site from (6.61) in place of $2\mathrm P(r''\ne0)\le2\delta$.
-(c) \emph{Finding: the coupling $w'=w$ is replaced by a mixture over the counts.} The book couples $w$ and $w'$ through the same $r$ and clause indices $i(j,\cdot)$ and states that the sequence $(w'_\ell)$ is i.i.d.; as defined by cases ($w'=w$ on $\Omega$) it is not, and only the i.i.d. sequence $(w''_\ell)$ is needed. Lean avoids the issue: it conditions on the counts $n$ of the clauses meeting $A$ only (the marks and the means being independent of $n$), shows that the fibre laws agree off $\Omega$, and bounds the fibres on $\Omega$ by $2k$ through the mixture of Lemma~\ref{lem:sg-tal:replica-symmetric-mixture-fibres}.
-(d) \emph{Finding: the independence of $(r(\ell))$ and the mean $\gamma'$.} The book asserts that $(r(\ell))_\ell$ is i.i.d. Poisson; in the per-clause representation it is exact: the sums of the counts over the disjoint groups of clauses meeting $A$ exactly once are independent Poisson variables of rate $\lambda\binom{N-k}q$, which is the book's $\gamma'=\frac{N\gamma}p\binom{N-k}{p-1}/\binom Np$. (e) \emph{Finding: conditioning on the clause indices is replaced by an injective selection.} The book's ``same law given $r$ and $i(j,\cdot)$'' uses that the means of different terms are independent when the blocks are disjoint; in Lean the means of the blocks are the coordinates of $Y$ selected along an injection (Lemma~\ref{lem:sg-tal:replica-symmetric-fibre-law}).
+(c) \emph{Finding: the coupling $w'=w$ is replaced by a mixture over the counts.} The book couples $w$ and $w'$ through the same $r$ and clause indices $i(j,\cdot)$ and states that the sequence $(w'_\ell)$ is i.i.d.; as defined by cases ($w'=w$ on $\Omega$) it is not, and only the i.i.d. sequence $(w''_\ell)$ is needed. Lean avoids the issue: it conditions on the counts $n$ of the clauses meeting $A$ only (the marks and the means being independent of $n$), shows that the fibre laws agree off $\Omega$ (Proposition~\ref{prop:sg-tal:continuous-prop-646}), and bounds the fibres on $\Omega$ by $2k$ through the mixture of Lemma~\ref{lem:sg-tal:replica-symmetric-mixture-fibres}.
+(d) \emph{Finding: the independence of $(r(\ell))$ and the mean $\gamma'$.} The book asserts that $(r(\ell))_\ell$ is i.i.d. Poisson; in the per-clause representation it is exact: the sums of the counts over the disjoint groups of clauses meeting $A$ exactly once are independent Poisson variables of rate $\lambda\binom{N-k}q$, which is the book's $\gamma'=\frac{N\gamma}p\binom{N-k}{p-1}/\binom Np$. (e) \emph{Finding: conditioning on the clause indices is replaced by an injective selection.} The book's ``same law given $r$ and $i(j,\cdot)$'' uses that the means of different terms are independent when the blocks are disjoint; in Lean the means of the blocks are the coordinates of $Y$ selected along an injection (Lemma~\ref{lem:sg-tal:continuous-removed-sites-terms-density}).
 
 \emph{(4) Differences recorded.} The slot invariance as a hypothesis (a); $4k^2q\gamma/N$ against $4\gamma k^2p/N$ (b); mixture over counts instead of coupling (c), (d); injective selections (e); the right-hand side keeps $2k\,\mathrm P(\Omega)$ (bounded by (6.79) in Lemma~\ref{lem:sg-tal:replica-symmetric-rare-event}) instead of absorbing it into $k^2K/N$.
 \end{remark}
@@ -4819,17 +4754,16 @@ and every such cost is at most $c$. This is the book's $D(N,k,\gamma_0)$ of (6.6
 
 \begin{lemma}[Lemma 6.4.3 as a transport cost, (6.80)]\label{lem:sg-tal:replica-symmetric-lemma-643-transport}
   \lean{SpinGlasses.exists_transportCost_magnetizations_le,
-    SpinGlasses.measurable_cavityRatio_marginals,
-    SpinGlasses.cavityRatio_marginals_eq_removedSitesField, SpinGlasses.abs_removedSitesField_le_one}
+    SpinGlasses.cavityRatio_marginals_eq_removedSitesField}
   \leanok
-  \uses{lem:sg-tal:replica-symmetric-lemma-643-full, lem:sg-tal:replica-symmetric-law-v}
+  \uses{lem:sg-tal:replica-symmetric-lemma-643-full, lem:sg-tal:replica-symmetric-law-v, lem:sg-tal:continuous-chain, lem:sg-tal:ising-spin-density, lem:sg-tal:ising-removed-sites}
 \talsource{Section~6.4, Lemma~6.4.3, (6.80)}
 Under the hypotheses of Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-643-full} ($2\le p<N$, $|A|=k<N$, (6.10), rate $\le\gamma_0$) the $\ell^1$ transport cost between the laws of $u=(\langle\sigma_\ell\rangle)_{\ell\in A}$ and $v$ is at most $k$ times
 the per-site bound of that lemma.
 \end{lemma}
 
 \begin{proof}
-Couple $u$ and $v$ through the same disorder: the cost of the coupling is $\sum_{\ell\in A}\mathrm E|u_\ell-v_\ell|$, bounded by Lemma~\ref{lem:sg-tal:replica-symmetric-lemma-643-full} for each $\ell$ (the integrands are measurable and bounded by $2$, so the expectation of $\mathrm{edist}$ is the integral of the absolute value).
+The magnetization $\langle\sigma_\ell\rangle$ is the mean of the Gibbs density $Y_\ell$ (Lemma~\ref{lem:sg-tal:ising-spin-density}(2)), and $v_\ell$ is the mean of the density of the removed spin $\ell$ under the product of the marginals (Lemma~\ref{lem:sg-tal:ising-removed-sites}(1)). The form of the estimate for a general spin law (\texttt{exists\_transportCost\_gibbsSiteDensities\_le}, in Lemma~\ref{lem:sg-tal:continuous-chain}) bounds the cost between the laws of these densities, with the same constant, and taking means does not increase the cost.
 \end{proof}
 
 \begin{remark}[Comparison with the book: the recursion (6.97) and the conditional form of Theorem 6.4.1]\label{rem:sg-tal:replica-symmetric-conditional}

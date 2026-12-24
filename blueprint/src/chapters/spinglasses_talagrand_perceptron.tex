@@ -3125,67 +3125,74 @@ integrates directly along $s\in[0,\pi/2]$ using the smooth $\sin s\cos s$ angle 
 \end{remark}
 
 \begin{lemma}[Exercise 2.3.3: one-step Gaussian integration by parts and recovery of term I]\label{lem:sg-tal:perceptron-exercise-233}
-  \lean{SpinGlasses.smartPath_last_replica_split_eq,
-        SpinGlasses.integral_pi_last_split_eq_smartPath,
-        SpinGlasses.stein_cavity_last_constraint_split,
+  \lean{SpinGlasses.integrable_and_integral_smartPathFieldDeriv_mul_partial,
+        SpinGlasses.integral_replicaDiff_smartPathFieldDeriv_mul_partial,
+        SpinGlasses.sum_integral_smartPathFieldDeriv_sub_eq_replicaPairAverage,
         SpinGlasses.integral_smartPathFieldDeriv_mul_deriv_last,
         SpinGlasses.integral_smartPathFieldDeriv_mul_deriv_constraint,
-        SpinGlasses.smartPath_one_step_recovery_last}
+        SpinGlasses.smartPath_one_step_recovery,
+        ProbabilityTheory.IsStdGaussianCoord.integrable_and_integral_pi_tilted_coord_sub_coord,
+        SpinGlasses.smartPath_last_replica_split_eq,
+        SpinGlasses.integral_pi_last_split_eq_smartPath}
   \leanok
-  \uses{lem:sg-tal:perceptron-time-covariance, thm:sg-tal:perceptron-tilted-stein, prop:sg-tal:perceptron-smart-path-derivative}
+  \uses{lem:sg-tal:perceptron-time-covariance, prop:sg-tal:perceptron-smart-path-derivative}
 \talsource{Exercise~2.3.3, after Eq.~(2.60)}
-Let $t\in(0,1)$, $v\ge0$, and assume $u$ is twice differentiable with $|u|\le B$, $|u'|\le D$, $|u''|\le D_2$. Write $\nu_t$ for the
-quenched smart-path average with $M+1$ i.i.d.\ Gaussian constraints and last-field variance $v$, and
-$S^{\ell\prime}_{k,t}=(2\sqrt{N+1})^{-1}(a_k\varepsilon_\ell/\sqrt t-\xi^\ell_k/\sqrt{1-t})$.
+Let $t\in(0,1)$ and $v\ge0$. Let the energy of the smart path be $\varepsilon\sqrt{1-t}\,y+V(S_t)$, where $V:\mathbb R^M\to\mathbb R$ is
+differentiable with $|V|\le B$, has partial derivatives $|\partial_kV|\le D$, and $\partial_kV$ is differentiable in the coordinate $k$ with
+$|\partial_k\partial_kV|\le D_2$. The perceptron is the case $V(S)=\sum_{k<M}u(S_k)$ with $u$ twice differentiable and $|u|\le B'$, $|u'|\le D$,
+$|u''|\le D_2$. Write $\nu_t$ for the quenched smart-path average with $M$ constraints and last-field variance $v$, and
+$S^{\ell\prime}_{k,t}=(2\sqrt{N+1})^{-1}(a_k\varepsilon_\ell/\sqrt t-\xi^\ell_k/\sqrt{1-t})$. The old rows of the disorder can have any finite law,
+independent of $a$, and the spins any finite nonzero a priori law.
 \begin{enumerate}
-\item For the last constraint $k=\texttt{Fin.last M}$, any finite replica type $J$, $\ell\in J$, and any bounded jointly measurable
-observable $f(\omega_0,a)$ of the old disorder and old replica states,
+\item Let $k<M$, let $J$ be a finite set of replicas, and let $\ell\in J$. Let $f$ be a bounded measurable function of the disorder and of the
+replicas in $J$ that depends neither on $a_k$ nor on $\xi^\ell_k$. Then
 \[
- \nu_t\bigl(f\,S^{\ell\prime}_{M,t}\,u'(S^\ell_{M,t})\bigr)
- =\frac{1}{2(N+1)}\Biggl(\sum_{j\in J\setminus\{\ell\}}\nu_t\bigl(f\,\varepsilon_\ell\varepsilon_j\,u'(S^\ell_{M,t})\,u'(S^j_{M,t})\bigr)
- -|J|\,\nu_t\bigl(f\,\varepsilon_\ell\varepsilon_*\,u'(S^\ell_{M,t})\,u'(S^*_{M,t})\bigr)\Biggr),
+ \nu_t\bigl(f\,S^{\ell\prime}_{k,t}\,\partial_kV(S^\ell_t)\bigr)
+ =\frac{1}{2(N+1)}\Biggl(\sum_{j\in J\setminus\{\ell\}}\nu_t\bigl(f\,\varepsilon_\ell\varepsilon_j\,\partial_kV(S^\ell_t)\,\partial_kV(S^j_t)\bigr)
+ -|J|\,\nu_t\bigl(f\,\varepsilon_\ell\varepsilon_*\,\partial_kV(S^\ell_t)\,\partial_kV(S^*_t)\bigr)\Biggr),
 \]
-where $*$ is a fresh replica in $\mathrm{Option}\,J$.
-\item For any constraint $k\in\mathrm{Fin}(M+1)$ and any spin-only observable $f$ on $J$ replicas, the same identity holds with $k$ in place of $M$.
-\item Summing part~1 over $\ell\in R$ ($J=R$) and subtracting $|R|$ times part~1 at $\ell=\mathrm{none}\in\mathrm{Option}\,R$ recovers
-term~$\mathrm{I}$ of Proposition~\ref{prop:sg-tal:perceptron-smart-path-derivative} in one step:
+where $*$ is a new replica.
+\item For the perceptron, part~1 holds in particular for the last of $M+1$ constraints and any bounded measurable $f$ of the old disorder and the
+old replica states, and for every constraint and any function $f$ of the spins, with $\partial_kV(S_t)=u'(S_{k,t})$.
+\item Let $f$ be a bounded measurable function of the replicas in $R$ that does not depend on the variables $\xi_k$. The sum of part~1 over
+$\ell\in R$, minus $|R|$ times the formula for a new replica $*$, recovers term~$\mathrm{I}$ of
+Proposition~\ref{prop:sg-tal:perceptron-smart-path-derivative} in one step:
 \[
- \sum_{\ell\in R}\nu_t\bigl(f\,S^{\ell\prime}_{M,t}\,u'(S^\ell_{M,t})\bigr)
- -|R|\,\nu_t\bigl(f\,S^{*\prime}_{M,t}\,u'(S^*_{M,t})\bigr)
- =\frac{1}{N+1}\int\operatorname{replicaPairAverage}\bigl(\mu_\omega,f,U_M(\omega)\bigr)\,dP(\omega).
+ \sum_{\ell\in R}\nu_t\bigl(f\,S^{\ell\prime}_{k,t}\,\partial_kV(S^\ell_t)\bigr)
+ -|R|\,\nu_t\bigl(f\,S^{*\prime}_{k,t}\,\partial_kV(S^*_t)\bigr)
+ =\frac{1}{N+1}\int\operatorname{replicaPairAverage}\bigl(\mu_\omega,f,U_k(\omega)\bigr)\,dP(\omega),
 \]
+where $U_k=\varepsilon\varepsilon'\,\partial_kV(S_t)\,\partial_kV(S'_t)$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-\emph{Step 1 (state and disorder split at the last row).} Split each $(M+1)$-constraint state into its old state and $\xi_M\in\mathbb R^{\mathrm{Unit}}$,
-and split the disorder into $\omega_0$ and $w=(g_M,a_M)$ (\texttt{smartPath\_last\_replica\_split\_eq},
-\texttt{integral\_pi\_last\_split\_eq\_smartPath}).
+\emph{Step 1 (integration by parts in $\xi^\ell_k$).} The variable $\xi^\ell_k$ is a standard Gaussian coordinate of the base law of the replica
+$\ell$, and $S^\ell_{k,t}$ is affine in it with slope $\sqrt{(1-t)/(N+1)}$. Since $f$ does not depend on $\xi^\ell_k$, the term with
+$\xi^\ell_k$ is $-\frac1{2(N+1)}\nu_t\bigl(f\,(\partial_k\partial_kV+(\partial_kV)^2)(S^\ell_t)\bigr)$.
 
-\emph{Step 2 (model-free Stein with one marked factor).} At fixed $\omega_0$, apply Theorem~\ref{thm:sg-tal:perceptron-tilted-stein}
-(\texttt{stein\_tilted\_replica\_ratio}) with $\psi_\ell=u'$ and $\psi_r=1$ ($r\ne\ell$). By Lemma~\ref{lem:sg-tal:perceptron-time-covariance},
-the diagonal covariance $j=\ell$ is $\mathbb E[S^{\ell\prime}_{M,t}S^\ell_{M,t}]=0$, killing the $u''+(u')^2$ diagonal term without separate
-integrations by parts in $a_M$ and $\xi_M$; for $j\ne\ell$ and for the fresh replica $*$ from the denominator, the covariance is
-$\varepsilon_\ell\varepsilon_j/(2(N+1))$ (\texttt{stein\_cavity\_last\_constraint\_split}). Integrating over $\omega_0$ via Fubini (dominated using
-Gaussian first moments of $|a_M|$ and $|\xi_M^\ell|$) yields~(1) (\texttt{integral\_smartPathFieldDeriv\_mul\_deriv\_last}).
+\emph{Step 2 (integration by parts in $a_k$).} The variable $a_k$ is a standard Gaussian coordinate of the disorder, and $S^j_{k,t}$ is affine in it
+with slope $\sqrt{t/(N+1)}\,\varepsilon_j$, for every replica $j$. The derivative of the replica average with respect to $a_k$ contains the
+same diagonal term $\frac1{2(N+1)}\nu_t\bigl(f\,(\partial_k\partial_kV+(\partial_kV)^2)(S^\ell_t)\bigr)$ with a plus sign, because
+$\varepsilon_\ell^2=1$; one term for each replica $j\ne\ell$; and the term of a new replica from the normalization. The two diagonal terms cancel.
+This is the relation $\mathbb E[S^{\ell\prime}_{k,t}S^\ell_{k,t}]=0$ of Lemma~\ref{lem:sg-tal:perceptron-time-covariance}. All the averages are
+integrable because $f$, $\partial_kV$ and $\partial_k\partial_kV$ are bounded and $a_k$, $\xi^\ell_k$ are integrable. This gives~(1)
+(\texttt{integrable\_and\_integral\_pi\_tilted\_coord\_sub\_coord} for a general Gibbs measure), and~(2) is a special case.
 
-\emph{Step 3 (arbitrary row $k$ and recovery of term I).} For spin-only $f$ ($|f|\le C_f$ automatic by finiteness), swapping row $k$ with
-\texttt{Fin.last M} (the permutation actions \texttt{smartPathDisorderPerm} and \texttt{smartPathStatePerm} at
-\texttt{Equiv.swap k (Fin.last M)}) preserves the Gaussian product law and transports~(1) to row $k$
-(\texttt{integral\_integral\_pi\_tilted\_smartPathPerm}) (\texttt{integral\_smartPathFieldDeriv\_mul\_deriv\_constraint}). Finally, substituting~(1) for $J=R$ and for $(J,\ell)=(\mathrm{Option}\,R,\mathrm{none})$,
-lifting all terms to $\mathrm{Option}(\mathrm{Option}\,R)$ by \texttt{integral\_pi\_comp\_injective}, and rewriting the off-diagonal sum over ordered
-pairs $p_1<p_2$ by symmetry of $U_M$ (\texttt{sum\_sum\_offDiag\_eq\_two\_sum\_lt}) gives~(3) (\texttt{smartPath\_one\_step\_recovery\_last});
-multiplying by $M+1$ produces $\alpha=(M+1)/(N+1)$ times the expected pair average, i.e.\ term~$\mathrm{I}$ of (2.23)--(2.24).
+\emph{Step 3 (recovery of term I).} The left-hand side of~(3) is the expectation of the replica difference of $S'_{k,t}\,\partial_kV(S_t)$. The same
+two integrations by parts, for the replica difference, give~(3) (\texttt{integral\_replicaDiff\_smartPathFieldDeriv\_mul\_partial}). The sum over the
+$M$ constraints produces $\alpha=M/(N+1)$ times the average over $k$ of the expected pair averages, that is, term~$\mathrm{I}$ of (2.23)--(2.24).
+
+The proof does not split off the last constraint. The split of a replica average over $M+1$ constraints into the average over $M$ constraints and the
+variables of the last one is also available (\texttt{smartPath\_last\_replica\_split\_eq}, \texttt{integral\_pi\_last\_split\_eq\_smartPath}).
 Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/ConstraintCavityTimeCovariance.lean}.
 \emph{Formalization note (hypothesis audit; the exercise is an exercise).} The book only asks the reader to ``get convinced''
 that the stated formula holds (when $\ell\le n+1$, with $n+2$ the extra replica) and that term~I of (2.23) can be
 obtained in one step. The Lean statement proves both: the replica type $J$ is arbitrary (the book's $\{1,\dots,n+1\}$ with
-the fresh replica $n+2$ is $\mathrm{Option}\,J$), part~(1) is for the last constraint of $M+1$ and part~(2) for every
-constraint with a spin-only $f$ (no measurability or boundedness hypothesis on $f$ is needed). Hypotheses on $u$:
-twice differentiable with $|u|\le B$, $|u'|\le D$, $|u''|\le D_2$ (\texttt{SmartPathPotential}$_2$), weaker than~(2.7),
-since the bounds are only used to make each Gaussian integration by parts legitimate; the last-field variance $v\ge0$
-and $t\in(0,1)$ are arbitrary. Index shift: Lean's $M+1$ constraints are the book's $M$ constraints (the old system has
-$M$ constraints and the new last constraint has index $M$), and Lean's $N+1$ spins are the book's $N$.
+the fresh replica $n+2$ is $\mathrm{Option}\,J$). For a function $f$ of the spins no measurability or boundedness hypothesis is needed.
+The hypotheses on $u$ (\texttt{SmartPathPotential}$_2$) are weaker than~(2.7), since the bounds are only used to make each Gaussian
+integration by parts legitimate; the last-field variance $v\ge0$ and $t\in(0,1)$ are arbitrary. Index shift: in the case of the last
+constraint, Lean's $M+1$ constraints are the book's $M$ constraints, and Lean's $N+1$ spins are the book's $N$.
 \end{proof}
 
 \begin{proposition}[Proposition 2.3.5: decoupling of the last-constraint potential derivatives, (2.62)]\label{prop:sg-tal:perceptron-cavity-prop-235}
@@ -4593,9 +4600,9 @@ and set $V(s)=A(s)-\mathrm{RS}(s)$ and $\psi_k(s)=\mathbb E[V(s)^k]$.
 
 \begin{lemma}[Centered-moment ODE along $s$, (2.107)--(2.108)]\label{lem:sg-tal:perceptron-centered-moment-ode}
   \lean{ProbabilityTheory.stein_tilted_replica_ratio_mul_comp_log,
-        SpinGlasses.stein_tilted_unit_replica_deriv_mul_comp_log,
         SpinGlasses.hasDerivAt_interpolating_centered_moment_pow,
-        Finset.sum_choose_mul_deriv_pow_zero}
+        MeasureTheory.hasDerivAt_integral_pow_of_dominated,
+        MeasureTheory.hasDerivAt_integral_sub_pow}
   \leanok
   \uses{thm:sg-tal:perceptron-tilted-stein, lem:sg-tal:perceptron-interpolating-overlap,
         thm:sg-tal:vstat-interp-derivative-regrouped, def:sg-tal:perceptron-rs-functional}
@@ -4614,7 +4621,7 @@ $\mathrm{VII}+\mathrm{VIII}+\mathrm{IX}$, where
 Write $L=N+1$, $a_0=\mathrm{RS}(s)$, and $\varphi_m(s')=\mathbb E[(A(s')-a_0)^m]$.
 
 \emph{Step 1 (differentiating $\varphi_m$ at fixed center $a_0$).} Dominated differentiation along
-$s'\in(0,1)$ gives
+$s'\in(0,1)$ (\texttt{hasDerivAt\_integral\_pow\_of\_dominated}) gives
 \[
  \varphi_m'(s)=\frac{m}{L}\,\mathbb E\!\left[\Bigl\langle\sum_{j<M}S'_{j,s}u'(S_{j,s})
    -\frac{1}{2\sqrt{1-s}}\sum_{i<L}\sigma_i z'_i\sqrt r\Bigr\rangle_s\bigl(A(s)-a_0\bigr)^{m-1}\right].
@@ -4634,7 +4641,7 @@ $K_s=\bigl\langle(R_{1,2}-q)\bigl(\frac1L\sum_{j<M}u'(S^1_{j,s})u'(S^2_{j,s})-r\
 $\varphi_k'(s)=\mathrm{VII}+\mathrm{VIII}+\mathrm{IX}-\frac12kr(1-q)\varphi_{k-1}(s)$.
 Expanding $V(s')^k=\sum_{i=0}^k\binom{k}{i}(a_0-\mathrm{RS}(s'))^i(A(s')-a_0)^{k-i}$ and differentiating at
 $s'=s$, where $a_0-\mathrm{RS}(s)=0$ and $(a_0-\mathrm{RS})'(s)=\frac12r(1-q)$, adds $+\frac12kr(1-q)\varphi_{k-1}(s)$
-via the binomial-derivative lemma in \texttt{Binomial.lean}, cancelling term IV and leaving
+(\texttt{hasDerivAt\_integral\_sub\_pow}), cancelling term IV and leaving
 $\mathrm{VII}+\mathrm{VIII}+\mathrm{IX}$.
 
 \emph{Formalization note (hypothesis audit).}

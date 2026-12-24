@@ -19,7 +19,7 @@ Krzakala--Zdeborová, Chapter 1, Section 1.4: add one spin to a system of `N` sp
 As elsewhere in this folder, the weight of `σ` is
 `exp (β / (2 N) (∑ σ i) ^ 2 + h ∑ σ i)`, so the field `h` here is the product `β h` of the
 notes. Every identity is exact at finite `N`, and every limit is proved: the concentration of the
-magnetization, which the notes assume at this point, is `tendsto_gibbs_mass_of_lt`.
+magnetization, which the notes assume at this point, is `tendsto_gibbs_mass_of_isClosed`.
 
 ## Main results
 
@@ -164,9 +164,6 @@ theorem tendsto_integral_comp_magnetization {β h c : ℝ} {G : ℝ → ℝ} {Gn
       ∂(Measure.count.tilted fun ρ =>
         β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((ρ i : ℤ) : ℝ))) atTop (𝓝 c) := by
   classical
-  set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) with hφ
-  have hcont : Continuous φ := Real.continuous_sq_add_binEntropy β h
-  obtain ⟨t₀, ht₀, hmax⟩ := Real.exists_isMaxOn_sq_add_binEntropy β h
   set μ : ∀ N : ℕ, Measure (Fin N → ℤˣ) := fun N => Measure.count.tilted fun ρ =>
     β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((ρ i : ℤ) : ℝ) with hμ
   have : ∀ N, IsProbabilityMeasure (μ N) := fun N => isProbabilityMeasure_tilted .of_finite
@@ -187,23 +184,17 @@ theorem tendsto_integral_comp_magnetization {β h c : ℝ} {G : ℝ → ℝ} {Gn
     linarith
   -- the bad set of magnetizations, where `G` is far from `c`
   set S : Set ℝ := {t | t ∈ Icc (-1 : ℝ) 1 ∧ ε / 2 ≤ |G t - c|} with hS
-  have hScl : IsCompact S :=
-    isCompact_Icc.of_isClosed_subset
-      ((hG.sub continuousOn_const).abs.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici)
-      fun t ht => ht.1
+  have hScl : IsClosed S :=
+    (hG.sub continuousOn_const).abs.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici
+  have hSmax : ∀ t ∈ S ∩ Icc (-1 : ℝ) 1, ¬ IsMaxOn
+      (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) (Icc (-1 : ℝ) 1) t :=
+    fun t ht hmax => by
+      have h2 := ht.1.2
+      rw [hc t ht.2 hmax, sub_self, abs_zero] at h2
+      linarith
   have hmass : Tendsto (fun N : ℕ => (μ N).real {ρ | (∑ i, ((ρ i : ℤ) : ℝ)) / N ∈ S})
       atTop (𝓝 0) := by
-    obtain ⟨b, hb, hbS⟩ : ∃ b < φ t₀, ∀ t ∈ S ∩ Icc (-1 : ℝ) 1, φ t ≤ b := by
-      rcases S.eq_empty_or_nonempty with hne | hne
-      · exact ⟨φ t₀ - 1, by linarith, fun t ht => by simp [hne] at ht⟩
-      obtain ⟨t₁, ht₁, hmax₁⟩ := hScl.exists_isMaxOn hne hcont.continuousOn
-      refine ⟨φ t₁, lt_of_le_of_ne (hmax ht₁.1) fun heq => ?_, fun t ht => hmax₁ ht.1⟩
-      have h1 : IsMaxOn φ (Icc (-1 : ℝ) 1) t₁ := isMaxOn_iff.2 fun t ht =>
-        (isMaxOn_iff.1 hmax t ht).trans_eq heq.symm
-      have h2 := ht₁.2
-      rw [hc t₁ ht₁.1 h1, sub_self, abs_zero] at h2
-      linarith
-    refine (tendsto_gibbs_mass_of_lt ht₀ hbS hb).congr fun N => ?_
+    refine (tendsto_gibbs_mass_of_isClosed hScl inter_subset_left hSmax).congr fun N => ?_
     have hset : {ρ : Fin N → ℤˣ | (∑ i, ((ρ i : ℤ) : ℝ)) / N ∈ S} =
         ((univ.filter fun ρ : Fin N → ℤˣ => (∑ i, ((ρ i : ℤ) : ℝ)) / N ∈ S : Finset _) :
           Set (Fin N → ℤˣ)) := by

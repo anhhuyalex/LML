@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Binomial
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVarianceHighMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.LogPartitionPowerMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapHighMoments
@@ -197,63 +196,18 @@ theorem hasDerivAt_interpolating_centered_moment_pow
         (-(r * q / (2 * ((N : ℝ) + 1))) * (k : ℝ) * ((k : ℝ) - 1) *
           ∫ ω, V s ω ^ (k - 2) ∂P)) s := by
   intro P_g P_z P_z' P μ_s S_fn E_s A RS V
-  let a0 := RS s
-  let φ (m : ℕ) (s' : ℝ) : ℝ := ∫ ω, (A s' ω - a0) ^ m ∂P
-  let z (s' : ℝ) : ℝ := a0 - RS s'
-  let D_m (m : ℕ) : ℝ :=
-    -((m : ℝ) / 2) * ∫ ω,
-        (∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-          ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-            ((((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-              deriv u (S_fn s ω (σ 0) j) * deriv u (S_fn s ω (σ 1) j)) - r)
-          ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s s ω))) *
-        (A s ω - a0) ^ (m - 1) ∂P +
-      ((m : ℝ) * ((m : ℝ) - 1) / (2 * ((N : ℝ) + 1))) * ∫ ω,
-        (∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-          ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-            ((((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-              deriv u (S_fn s ω (σ 0) j) * deriv u (S_fn s ω (σ 1) j)) - r)
-          ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s s ω))) *
-        (A s ω - a0) ^ (m - 2) ∂P -
-      ((m : ℝ) * r * (1 - q) / 2) * ∫ ω, (A s ω - a0) ^ (m - 1) ∂P -
-      (r * q / (2 * ((N : ℝ) + 1)) * (m : ℝ) * ((m : ℝ) - 1)) *
-        ∫ ω, (A s ω - a0) ^ (m - 2) ∂P
-  have hD (m : ℕ) : HasDerivAt (φ m) (D_m m) s :=
-    hasDerivAt_interpolating_fixed_center_pow_regrouped (N := N) (M := M) hu hq hr0 a0 hs m
-  have hz' : HasDerivAt z (r * (1 - q) / 2) s := by
-    have hRS : HasDerivAt RS (-(r * (1 - q) / 2)) s := by
-      have h1 : HasDerivAt (fun s' : ℝ => 1 - s') (-1) s := (hasDerivAt_id s).const_sub 1
-      exact ((((h1.div_const 2).mul_const r).mul_const (1 - q)).const_add _).congr_deriv (by ring)
-    exact (hRS.const_sub a0).congr_deriv (by ring)
-  have hzs : z s = 0 := sub_self _
-  have hint {s' : ℝ} (hs'0 : 0 ≤ s') (m : ℕ) : Integrable (fun ω => (A s' ω - a0) ^ m) P :=
-    MemLp.integrable_pow (m := m)
-      (memLp_interp_log_partition_and_deriv (N := N) (M := M) hu.measurable hu.abs_le (D₁ := D₁)
-        q r a0 1 hs'0 ((m : ℕ) : ℝ≥0)).2.2
-  have hsum_eq :
-      (fun s' => ∫ ω, V s' ω ^ k ∂P) =ᶠ[𝓝 s]
-      (fun s' => ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (z s' ^ i * φ (k - i) s')) := by
-    filter_upwards [Ioo_mem_nhds hs.1 hs.2] with s' hs'
-    have e (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
-        V s' ω ^ k =
-          ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (z s' ^ i * (A s' ω - a0) ^ (k - i)) := by
-      have hV : V s' ω = z s' + (A s' ω - a0) := by dsimp only [V, z]; ring
-      rw [hV, add_pow]
-      exact Finset.sum_congr rfl fun _ _ => by ring
-    simp_rw [e]
-    rw [integral_finsetSum _ fun i _ =>
-      ((hint hs'.1.le (k - i)).const_mul (z s' ^ i)).const_mul _]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [integral_const_mul, integral_const_mul]
-  have hder : HasDerivAt
-      (fun s' => ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * (z s' ^ i * φ (k - i) s'))
-      (∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) *
-        (((i : ℝ) * z s ^ (i - 1) * (r * (1 - q) / 2)) * φ (k - i) s + z s ^ i * D_m (k - i))) s :=
-    HasDerivAt.fun_sum fun i _ => ((hz'.pow i).mul (hD (k - i))).const_mul _
-  refine (hder.congr_of_eventuallyEq hsum_eq).congr_deriv ?_
-  simp only [hzs]
-  rw [Finset.sum_choose_mul_deriv_pow_zero k (r * (1 - q) / 2) (fun m => φ m s) D_m]
-  dsimp only [D_m, φ, a0, V]
+  have hRS : HasDerivAt RS (-(r * (1 - q) / 2)) s :=
+    (((((hasDerivAt_id s).const_sub 1).div_const 2).mul_const r).mul_const (1 - q)).const_add _
+      |>.congr_deriv (by ring)
+  have h := hasDerivAt_integral_sub_pow (P := P) (f := A) hRS (k := k)
+    (by
+      filter_upwards [Ioo_mem_nhds hs.1 hs.2] with t ht m _
+      exact MemLp.integrable_pow (m := m) (memLp_interp_log_partition_and_deriv (N := N) (M := M)
+        hu.measurable hu.abs_le (D₁ := D₁) q r (RS s) 1 ht.1.le ((m : ℕ) : ℝ≥0)).2.2)
+    fun m _ => hasDerivAt_interpolating_fixed_center_pow_regrouped (N := N) (M := M) hu hq hr0
+      (RS s) hs m
+  refine h.congr_deriv ?_
+  dsimp only [V]
   ring
 
 /-! ### Bounds of the two overlap terms, Eq. (2.109) -/
@@ -429,13 +383,10 @@ private theorem abs_integral_interpolating_overlap_product_mul_pow_le (D : ℝ) 
   have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
-  have hα1 : α ≤ 1 := by
-    have h1 : α * 1 ≤ α * K := mul_le_mul_of_nonneg_left (le_max_right _ 1) hα0
-    linarith [hα]
-  have hα_ov : α * K_ov ≤ 1 :=
-    (mul_le_mul_of_nonneg_left ((le_max_left _ _).trans (le_max_left _ _)) hα0).trans hα
-  have hα_emp : α * K_emp ≤ 1 :=
-    (mul_le_mul_of_nonneg_left ((le_max_right _ _).trans (le_max_left _ _)) hα0).trans hα
+  have hle {x : ℝ} (hx : x ≤ K) : α * x ≤ 1 := (mul_le_mul_of_nonneg_left hx hα0).trans hα
+  have hα1 : α ≤ 1 := by simpa using hle (le_max_right _ _)
+  have hα_ov : α * K_ov ≤ 1 := hle ((le_max_left _ _).trans (le_max_left _ _))
+  have hα_emp : α * K_emp ≤ 1 := hle ((le_max_right _ _).trans (le_max_left _ _))
   have hq_mem : q ∈ Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
   have hprob_ω (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
       IsProbabilityMeasure (Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) := by
@@ -451,43 +402,23 @@ private theorem abs_integral_interpolating_overlap_product_mul_pow_le (D : ℝ) 
     simpa only [Real.norm_eq_abs] using MemLp.integrable_norm_pow' (p := k)
       (memLp_interp_log_partition_and_deriv (N := N) (M := M) hu.measurable hu.abs_le (D₁ := D)
         q r RS 1 hs.1 ((k : ℕ) : ℝ≥0)).2.2
-  let MA : ℝ := 2
-  let MB : ℝ := α * |D| ^ 2 + |r|
-  have hQ_bd (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
-      |∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-        ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-          ((((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-            deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j)) - r)
-        ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))| ≤ MA * MB :=
-    abs_integral_le_of_forall_abs_le _ fun σ =>
-      abs_mul_le_mul_of_abs_le (abs_spin_overlap_sub_le_two hq_mem (σ 0).1 (σ 1).1)
-        (abs_empVar_obs_le (N := N) hu.abs_deriv_le r (S_fn ω (σ 0)) (S_fn ω (σ 1)))
-  have hstep2 := abs_integral_mul_pow_le_rpow_inv_mul_rpow_div hQ_m.aestronglyMeasurable
-    hVm.aestronglyMeasurable hm
-    (Integrable.of_bound (hQ_m.aestronglyMeasurable.norm.pow k) ((MA * MB) ^ k)
-      (ae_of_all _ fun ω => by
-        rw [Real.norm_of_nonneg (by positivity)]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hQ_bd ω) k)) hVk_int
-  have hstep1 := rpow_inv_integral_abs_integral_mul_pow_le (P := P)
+  have hbound := abs_integral_integral_mul_mul_pow_le (P := P)
     (ν := fun ω => Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))
     (A := fun _ σ => (((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q)
     (B := fun ω σ => (((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-      deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j)) - r) hk_pos
-    (fun _ => MemLp.of_bound hAm_obs.aestronglyMeasurable _ (ae_of_all _ fun σ => by
-      rw [Real.norm_eq_abs]; exact abs_spin_overlap_sub_le_two hq_mem (σ 0).1 (σ 1).1))
-    (fun ω => MemLp.of_bound (hBm_obs ω).aestronglyMeasurable _ (ae_of_all _ fun σ => by
-      rw [Real.norm_eq_abs]
-      exact abs_empVar_obs_le (N := N) hu.abs_deriv_le_abs r (S_fn ω (σ 0)) (S_fn ω (σ 1))))
-    hQ_m.aestronglyMeasurable hA2k_P hB2k_P
+      deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j)) - r) hm
+    (fun _ => hAm_obs.aestronglyMeasurable) (fun ω => (hBm_obs ω).aestronglyMeasurable)
+    (fun _ σ => abs_spin_overlap_sub_le_two hq_mem (σ 0).1 (σ 1).1)
+    (fun ω σ => abs_empVar_obs_le (N := N) hu.abs_deriv_le r (S_fn ω (σ 0)) (S_fn ω (σ 1)))
+    hQ_m.aestronglyMeasurable hA2k_P hB2k_P hVm.aestronglyMeasurable hVk_int
   have h_ov_k := h_ov N M hs hd hb hα_ov hq hr k
   have h_emp_k := h_emp N M hs hd hb hα_emp hq hr k
   dsimp only at h_ov_k h_emp_k
   have hprod := rpow_inv_two_mul_product_le hk_pos (by positivity : (0 : ℝ) < (N : ℝ) + 1)
     hLemp0 hα0 hα1
-    (integral_nonneg fun _ => integral_nonneg fun _ => Even.pow_nonneg ⟨k, by ring⟩ _)
-    (integral_nonneg fun _ => integral_nonneg fun _ => Even.pow_nonneg ⟨k, by ring⟩ _)
-    h_ov_k h_emp_k
-  exact hstep2.trans (mul_le_mul_of_nonneg_right (hstep1.trans hprod)
+    (integral_nonneg fun _ => integral_nonneg fun _ => (even_two_mul k).pow_nonneg _)
+    (integral_nonneg fun _ => integral_nonneg fun _ => (even_two_mul k).pow_nonneg _) h_ov_k h_emp_k
+  exact hbound.trans (mul_le_mul_of_nonneg_right hprod
     (Real.rpow_nonneg (integral_nonneg fun _ => by positivity) _))
 
 /-- **Talagrand Section 2.5, Eq. (2.109), first inequality (`|VII|` bound):**

@@ -56,10 +56,10 @@ Composition of ReLU networks and networks side by side, with exact widths.
   Uses polarization: xy = ½((x+y)² − x² − y²).
 
 ### Sobolev ball approximation (`Depth.Sobolev`)
-* **Lemma 5.4:** approximate monomials of degree ≤ r in d variables: O(kr) layers,
-  O(d^r(kr + r²)) nodes.
-* **Lemma 5.5:** approximate partition of unity on a grid: O(kd) layers,
-  O((kd + d²) s^d) nodes.
+* **Lemma 5.4:** approximate monomials of degree ≤ r in d variables: (k+1)(r−1) layers,
+  C(d+r, r)(k+1)(r−1)(r+16)/2 nodes.
+* **Lemma 5.5:** approximate partition of unity on a grid: (k+1)(d−1)+1 layers,
+  (s+1)^d (3d + (k+1)(d−1)(d+16)/2) nodes.
 * **Theorem 5.4 (Yarotsky 2016):** functions with bounded partial derivatives of
   order ≤ r can be approximated to error ε with O(log(1/ε)) layers and
   O(ε^{−d/r} log(1/ε)) nodes.

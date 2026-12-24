@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Binomial
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.PowDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.SqSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKFreeEnergyMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKSmartPathProfileComp
@@ -16,13 +16,11 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.Fre
 Put `V(s) = A_N(s) - SK(s)`, where `A_N(s) = N⁻¹ log Z_N(s)` is the free energy along the smart
 path and `SK(s) = skPathRS β μ q s` the replica-symmetric value along it.  Eq. (1.125)
 differentiates `𝔼 (A_N(s) - a)^k` for a *fixed* center `a`; the book then writes
-`(d/dt) φ(t, SK(t)) = ∂_t φ(t, SK(t)) + SK'(t) ∂_a φ(t, SK(t))`.  Here the chain rule is proved by
-expanding `(A - SK(s))^k` in powers of `SK(t) - SK(s)`: only the terms of order `0` and `1`
-survive in the derivative at `s = t`.
+`(d/dt) φ(t, SK(t)) = ∂_t φ(t, SK(t)) + SK'(t) ∂_a φ(t, SK(t))`.  Here the chain rule is
+`MeasureTheory.hasDerivAt_integral_sub_pow`.
 
 ## Main declarations
 
-* `Finset.sum_choose_mul_deriv_pow_zero`: the evaluation of the resulting binomial sum.
 * `SpinGlasses.exists_sk_smart_path_profile_centered`: the derivative of
   `s ↦ 𝔼 V(s)^k` along the path, with both endpoints.
 
@@ -151,41 +149,9 @@ theorem exists_sk_smart_path_profile_centered {N : ℕ} (hN : 0 < N) (β q : ℝ
   have : IsProbabilityMeasure P := by rw [hP]; infer_instance
   have hint : ∀ s (a : ℝ) (m : ℕ), Integrable (fun ω => (A s ω - a) ^ m) P := fun s a m =>
     integrable_smart_path_free_energy_sub_pow hN β q hq hq1 μ hF hG hA s a m
-  set a0 := skPathRS β μ q t with ha0
-  set φ : ℕ → ℝ → ℝ := fun m s => ∫ ω, (A s ω - a0) ^ m ∂P with hφ
-  set z : ℝ → ℝ := fun s => a0 - skPathRS β μ q s with hz
-  set D : ℕ → ℝ := fun m => β ^ 2 / 2 * Real.sin t * Real.cos t *
-    ∫ ω, (((m : ℝ) * (A t ω - a0) ^ (m - 1)) * (Q t ω - (1 - q) ^ 2) -
-      (N : ℝ)⁻¹ * ((m : ℝ) * ((m - 1 : ℕ) : ℝ) * (A t ω - a0) ^ (m - 1 - 1)) *
-        (Q t ω - q ^ 2 - (N : ℝ)⁻¹)) ∂P with hD_def
-  have hD : ∀ m, HasDerivAt (φ m) (D m) t := fun m => (hpow a0 m).2.2 t
-  have hz' : HasDerivAt z (β ^ 2 / 2 * (1 - q) ^ 2 * Real.sin t * Real.cos t) t := by
-    refine ((hasDerivAt_skPathRS β μ q t).const_sub a0).congr_deriv ?_
-    ring
-  have hzt : z t = 0 := by simp [hz, ha0]
-  have hsum : ∀ s, ∫ ω, (A s ω - skPathRS β μ q s) ^ k ∂P =
-      ∑ i ∈ range (k + 1), (k.choose i : ℝ) * (z s ^ i * φ (k - i) s) := fun s => by
-    have e : ∀ ω, (A s ω - skPathRS β μ q s) ^ k =
-        ∑ i ∈ range (k + 1), (k.choose i : ℝ) * (z s ^ i * (A s ω - a0) ^ (k - i)) := fun ω => by
-      have : A s ω - skPathRS β μ q s = z s + (A s ω - a0) := by simp only [hz]; ring
-      rw [this, add_pow]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    simp_rw [e]
-    rw [integral_finsetSum _ fun i _ => ((hint s a0 (k - i)).const_mul (z s ^ i)).const_mul _]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [integral_const_mul, integral_const_mul]
-  have hder : HasDerivAt (fun s => ∑ i ∈ range (k + 1), (k.choose i : ℝ) * (z s ^ i * φ (k - i) s))
-      (∑ i ∈ range (k + 1), (k.choose i : ℝ) * (((i : ℝ) * z t ^ (i - 1) *
-        (β ^ 2 / 2 * (1 - q) ^ 2 * Real.sin t * Real.cos t)) * φ (k - i) t +
-          z t ^ i * D (k - i))) t :=
-    HasDerivAt.fun_sum fun i _ => ((hz'.pow i).mul (hD (k - i))).const_mul _
-  rw [show (fun s => ∫ ω, (A s ω - skPathRS β μ q s) ^ k ∂P) = fun s => ∑ i ∈ range (k + 1),
-    (k.choose i : ℝ) * (z s ^ i * φ (k - i) s) from funext hsum]
-  refine hder.congr_deriv ?_
-  simp only [hzt]
-  rw [sum_choose_mul_deriv_pow_zero k (β ^ 2 / 2 * (1 - q) ^ 2 * Real.sin t * Real.cos t)
-    (fun m => φ m t) D]
-  simp only [hD_def, hφ]
+  refine (hasDerivAt_integral_sub_pow (hasDerivAt_skPathRS β μ q t)
+    (Filter.Eventually.of_forall fun s m _ => hint s _ m)
+    fun m _ => (hpow (skPathRS β μ q t) m).2.2 t).congr_deriv ?_
   ring
 
 end SpinGlasses

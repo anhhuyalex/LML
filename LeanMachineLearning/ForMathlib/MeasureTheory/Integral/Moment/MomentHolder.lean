@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Iterated.IteratedHolder
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
@@ -12,7 +13,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
 /-!
 # Hölder bounds for products with powers
 
-Integrability of `Y ^ m` and `X * Y ^ m` from `L^p` membership, and two Hölder-type moment bounds:
+Integrability of `Y ^ m` and `X * Y ^ m` from `L^p` membership, and Hölder-type moment bounds:
 
 * `MeasureTheory.MemLp.integrable_pow`: `Y ∈ L^m` gives `Y ^ m ∈ L¹` on a finite measure.
 * `MeasureTheory.MemLp.integrable_mul_pow`: `X ∈ L²`, `Y ∈ L^{2m}` give `X * Y ^ m ∈ L¹`.
@@ -20,9 +21,12 @@ Integrability of `Y ^ m` and `X * Y ^ m` from `L^p` membership, and two Hölder-
   `|𝔼 Q V^m| ≤ (𝔼 |Q|^k)^{1/k} (𝔼 |V|^k)^{m/k}`.
 * `MeasureTheory.rpow_inv_integral_abs_integral_mul_pow_le`: for random probability measures
   `ν ω`, `(𝔼 |∫ A B dν|^k)^{1/k} ≤ (𝔼 ∫ A^{2k} dν)^{1/(2k)} (𝔼 ∫ B^{2k} dν)^{1/(2k)}`.
+* `MeasureTheory.abs_integral_integral_mul_mul_pow_le`: the two bounds together, for bounded `A`
+  and `B`.
 
 These are the Hölder steps of Talagrand, *Spin Glasses* Vol. I, proof of Theorem 2.5.3,
-Eq. (2.109).  They need only the moments that appear on the right-hand sides, not boundedness.
+Eq. (2.109).  The first two bounds need only the moments that appear on the right-hand sides, not
+boundedness.
 -/
 
 @[expose] public section
@@ -238,6 +242,34 @@ theorem rpow_inv_integral_abs_integral_mul_pow_le {Z : Type*} [MeasurableSpace Z
         rw [Real.mul_rpow (Real.rpow_nonneg hIA0 _) (Real.rpow_nonneg hIB0 _),
           ← Real.rpow_mul hIA0, ← Real.rpow_mul hIB0]
         congr 2 <;> field_simp
+
+/-- **A random average of a product against a power.** For random probability measures `ν ω`,
+bounded `A` and `B`, and `m < k`,
+`|𝔼 (∫ A B dν) V^m| ≤ (𝔼 ∫ A^{2k} dν)^{1/(2k)} (𝔼 ∫ B^{2k} dν)^{1/(2k)} (𝔼 |V|^k)^{m/k}`. -/
+theorem abs_integral_integral_mul_mul_pow_le [IsProbabilityMeasure P] {Z : Type*}
+    [MeasurableSpace Z] {ν : Ω → Measure Z} [∀ ω, IsProbabilityMeasure (ν ω)] {A B : Ω → Z → ℝ}
+    {V : Ω → ℝ} {a b : ℝ} {k m : ℕ} (hmk : m < k) (hA : ∀ ω, AEStronglyMeasurable (A ω) (ν ω))
+    (hB : ∀ ω, AEStronglyMeasurable (B ω) (ν ω)) (hAb : ∀ ω z, |A ω z| ≤ a)
+    (hBb : ∀ ω z, |B ω z| ≤ b)
+    (hQ_m : AEStronglyMeasurable (fun ω => ∫ z, A ω z * B ω z ∂ν ω) P)
+    (hA2k_P : Integrable (fun ω => ∫ z, A ω z ^ (2 * k) ∂ν ω) P)
+    (hB2k_P : Integrable (fun ω => ∫ z, B ω z ^ (2 * k) ∂ν ω) P)
+    (hV_m : AEStronglyMeasurable V P) (hVk : Integrable (fun ω => |V ω| ^ k) P) :
+    |∫ ω, (∫ z, A ω z * B ω z ∂ν ω) * V ω ^ m ∂P| ≤
+      (∫ ω, ∫ z, A ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 * (k : ℝ))) *
+        (∫ ω, ∫ z, B ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 * (k : ℝ))) *
+          (∫ ω, |V ω| ^ k ∂P) ^ ((m : ℝ) / (k : ℝ)) := by
+  have hQ ω : |∫ z, A ω z * B ω z ∂ν ω| ≤ a * b := by
+    simpa using norm_integral_le_of_norm_le_const (μ := ν ω) (f := fun z => A ω z * B ω z)
+      (ae_of_all _ fun z => abs_mul_le_mul_of_abs_le (hAb ω z) (hBb ω z))
+  refine (abs_integral_mul_pow_le_rpow_inv_mul_rpow_div hQ_m hV_m hmk
+    (Integrable.of_bound (hQ_m.norm.pow k) ((a * b) ^ k) (ae_of_all _ fun ω => ?_)) hVk).trans
+    (mul_le_mul_of_nonneg_right (rpow_inv_integral_abs_integral_mul_pow_le (by omega)
+      (fun ω => .of_bound (hA ω) a (ae_of_all _ (hAb ω)))
+      (fun ω => .of_bound (hB ω) b (ae_of_all _ (hBb ω))) hQ_m hA2k_P hB2k_P)
+      (Real.rpow_nonneg (integral_nonneg fun _ => by positivity) _))
+  rw [Real.norm_of_nonneg (by positivity)]
+  exact pow_le_pow_left₀ (abs_nonneg _) (hQ ω) k
 
 /-- **A product against the average of the powers.**  For `n = |ι| ≥ 1` real functions whose
 `n`-th powers are integrable, `|∫ ∏ i, F i| ≤ (∑ i, ∫ |F i|^n) / n` (the arithmetic-geometric

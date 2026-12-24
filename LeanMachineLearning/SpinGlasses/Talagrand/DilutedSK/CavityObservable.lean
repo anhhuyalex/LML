@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PressureCavityIdentity
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesIndependentMeans
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetization
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.CavityTerms
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
 
@@ -114,8 +114,8 @@ theorem cavityObservable_congr (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) 
   refine congrArg (2⁻¹ * ·) (sum_congr rfl fun ε _ => ?_)
   rw [dilutedEnergy_cavity_eq_sum_terms, dilutedEnergy_cavity_eq_sum_terms]
   refine congrArg exp (sum_congr rfl fun j _ => ?_)
-  rw [glue_comp_orderEmbOfFin_congr {a} j.1.val.val j.1.val.property ε fun i hi =>
-    h i (mem_biUnion.2 ⟨j, mem_univ _, hi⟩)]
+  rw [piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr {a} j.1.val.val j.1.val.property ε
+    fun i hi => h i (mem_biUnion.2 ⟨j, mem_univ _, hi⟩)]
 
 /-- **The blocks have at most `(p - 1) R` sites.** -/
 theorem card_cavityBlocks_le (p : ℕ) (a : ι) (r : {I : Finset ι // I.card = p} → ℕ) :

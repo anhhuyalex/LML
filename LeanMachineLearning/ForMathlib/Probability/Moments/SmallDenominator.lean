@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Field.ProdDivRegularization
+import LeanMachineLearning.ForMathlib.Probability.Moments.LogMeanExp.CGFConvex
 
 /-!
 # Regularizing a small denominator
@@ -175,17 +176,12 @@ energy `g = -H` and `B = |H|` this is `⟨Av ℰ⟩ ≥ exp (-⟨Av |H|⟩)` (Ta
 theorem exp_neg_integral_le_integral_exp {B g : Ω → ℝ} (hB : Integrable B P)
     (hg : Integrable (fun ω => exp (g ω)) P) (hBg : ∀ ω, -B ω ≤ g ω) :
     exp (-∫ ω, B ω ∂P) ≤ ∫ ω, exp (g ω) ∂P := by
-  have hBm : AEStronglyMeasurable (fun ω => exp (-B ω)) P :=
-    (Real.continuous_exp.comp_aestronglyMeasurable hB.neg.1)
   have hle : ∀ ω, exp (-B ω) ≤ exp (g ω) := fun ω => Real.exp_le_exp.2 (hBg ω)
   have hi : Integrable (fun ω => exp (-B ω)) P :=
-    hg.mono' hBm (ae_of_all _ fun ω => by
+    hg.mono' (Real.continuous_exp.comp_aestronglyMeasurable hB.neg.1) (ae_of_all _ fun ω => by
       rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]; exact hle ω)
-  have hJ := ConvexOn.map_integral_le convexOn_exp Real.continuous_exp.continuousOn isClosed_univ
-    (μ := P) (f := fun ω => -B ω) (ae_of_all _ fun _ => Set.mem_univ _) hB.neg
-    (by simpa [Function.comp_def] using hi)
-  rw [integral_neg] at hJ
-  exact (by simpa [Function.comp_def] using hJ : exp (-∫ ω, B ω ∂P) ≤ ∫ ω, exp (-B ω) ∂P).trans
-    (integral_mono hi hg hle)
+  rw [← integral_neg]
+  exact ((Real.le_log_iff_exp_le (integral_exp_pos hi)).1
+    (integral_le_log_integral_exp hB.neg hi)).trans (integral_mono hi hg hle)
 
 end MeasureTheory

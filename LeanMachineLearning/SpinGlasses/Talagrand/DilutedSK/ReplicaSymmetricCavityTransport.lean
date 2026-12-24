@@ -9,20 +9,16 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesCo
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesClauseCount
 
 /-!
-# Proposition 6.4.6
+# The change of the rate in Proposition 6.4.6
 
-The magnetizations `w` of the removed sites, with independent means `X_i ~ μ` of the other sites,
-have a law that is within `4 k² q γ / N + 2 k P(Ω)` of `T_γ μ ⊗ ⋯ ⊗ T_γ μ` for the `ℓ¹` transport
-cost: the law of `w` is within `2 k P(Ω)` of the product of `T_{γ'}μ` (the removed sites are read
-by independent Poisson counts of terms of rate `γ' = lam C(N - k, q)`,
-`RemovedSitesCountsMixture`), and `T_{γ'}μ` is within `2 (γ - γ')` of `T_γ μ` by (6.61), with
-`γ - γ' ≤ 2 k q γ / N`.
+The law of the variables `w` of the removed sites is within `2 k P(Ω)` of the product of the laws
+`T_{γ'}μ`, `γ' = lam C(N - k, q)`, and `T_{γ'}μ` is within `2 (γ - γ')` of `T_γ μ` by (6.61). With
+`γ - γ' ≤ 2 k q γ / N` this gives the bound `4 k² q γ / N + 2 k P(Ω)` of Proposition 6.4.6.
 
 ## Main declarations
 
 * `SpinGlasses.transportCost_le_pi_of_rate_removed_sites`: the change of the rate from `γ'` to `γ`,
   for a general spin space.
-* `SpinGlasses.transportCost_removedSitesField_le_cavityOperator`: Proposition 6.4.6.
 
 ## References
 
@@ -137,32 +133,5 @@ theorem transportCost_le_pi_of_rate_removed_sites (q : ℕ) {X : Type*} [Measura
     nlinarith [mul_le_mul_of_nonneg_left hrate hk0]
   rw [add_comm]
   exact add_le_add (h2.trans hreal) h1
-
-/-- **Proposition 6.4.6.** -/
-theorem transportCost_removedSitesField_le_cavityOperator (q : ℕ)
-    {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ}
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
-    (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ν.map (fun t s => θ t (s ∘ ψ)) = ν.map θ)
-    (A : Finset ι) (lam γ : ℝ≥0) (hγ : (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose q = γ)
-    (hA : A.card < Fintype.card ι) (hq : q + 1 < Fintype.card ι) (d : ℕ × (ℕ → T))
-    (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
-    transportCost (fun z : ({j // ¬ j ∉ A} → ℝ) × ({j // ¬ j ∉ A} → ℝ) => ∑ ℓ,
-        edist (z.1 ℓ) (z.2 ℓ))
-      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.val A} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-          (Measure.pi fun _ : {j // j ∉ A} => μ)).map
-        fun z ℓ => removedSitesField (q + 1) θ A d z.1 z.2 ℓ)
-      (Measure.pi fun _ : {j // ¬ j ∉ A} => dilutedFieldOperator θ ν γ μ) ≤
-      ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) +
-        2 * A.card * dilutedDisorder ι (q + 1) ν lam
-          (removedSitesBad (q + 1) A) := by
-  have hcardL : Fintype.card {j // ¬ j ∉ A} = A.card := by
-    simp [Fintype.card_subtype]
-  exact transportCost_le_pi_of_rate_removed_sites q A lam γ hγ hA hq
-    (Op := fun γ => dilutedFieldOperator θ ν γ μ)
-    (fun γ' hγ' => by
-      simpa only [hcardL] using transportCost_removedSitesField_le_pi_operator q hθm hθ ν hperm
-        lam γ' A d hγ' μ hμ)
-    fun γ' δ => transportCost_dilutedFieldOperator_poisson_le hθm ν γ' δ μ hμ
 
 end SpinGlasses

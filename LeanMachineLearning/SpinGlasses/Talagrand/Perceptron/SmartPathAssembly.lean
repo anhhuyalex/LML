@@ -16,8 +16,10 @@ of (2.28) at fixed disorder. This module averages over the quenched disorder
 `V : ℝ^M → ℝ` with partials `V' k = ∂_k V` and `V'' k = ∂_k ∂_k V`
 (`SmartPathFieldPotential`).
 
+* `isStdGaussianCoord_smartPathDisorder_coupling`, `isStdGaussianCoord_smartPathBase_auxiliary`:
+  the quenched coupling `a_k` and the auxiliary variable `ξ_k` are standard Gaussian coordinates;
 * `integral_coupling_mul_smartPathDisorder`: Stein in one quenched coupling `a_k`, for the disorder
-  law (any finite `Pold`, any variance `v`), by Fubini and the coordinatewise Stein identity;
+  law (any finite `Pold`, any variance `v`);
 * `replicaDiff_smartPathFieldEnergyDerivA`: linearity of the `E'_a` term over the constraints;
 * `hasDerivAt_integral_integral_pi_smartPathFieldEnergy_ibp`: the derivative of the quenched
   replica average, `(1/(N+1)) ∑_k 𝔼⟨f pd(U_k)⟩ − v 𝔼⟨f pd(ε ε')⟩` with
@@ -106,37 +108,46 @@ theorem integrable_coupling_smartPathDisorder {N M : ℕ} {Pold : Measure (Fin M
       IsGaussian.integrable_id
   exact (hak.comp_snd Pold).comp_fst _
 
+/-- The quenched coupling `a_k` is a standard Gaussian coordinate of the disorder. -/
+theorem isStdGaussianCoord_smartPathDisorder_coupling {N M : ℕ} {Pold : Measure (Fin M → Fin N → ℝ)}
+    [SFinite Pold] (v : ℝ≥0) (k : Fin M) :
+    IsStdGaussianCoord (smartPathDisorder Pold v) (fun ω => ω.1.2 k)
+      fun ω τ => smartPathDisorderUpdate ω k τ := by
+  rw [smartPathDisorder_eq]
+  exact (((IsStdGaussianCoord.pi (μ := fun _ : Fin M => gaussianReal 0 1) (j := k)
+    isStdGaussianCoord_gaussianReal).prod_right (P := Pold)).prod_left (Q := gaussianReal 0 v) :)
+
+/-- The auxiliary variable `ξ_k` is a standard Gaussian coordinate of the base law. -/
+theorem isStdGaussianCoord_smartPathBase_auxiliary {N M : ℕ} {ρ : Measure (PerceptronSpin N)}
+    (k : Fin M) : IsStdGaussianCoord (smartBase[ρ, M]) (fun x => x.2 k)
+      fun x τ => (x.1, update x.2 k τ) :=
+  ((IsStdGaussianCoord.pi (μ := fun _ : Fin M => gaussianReal 0 1) (j := k)
+    isStdGaussianCoord_gaussianReal).prod_right (P := ρ) :)
+
+/-- The auxiliary variable `ξ_k` is integrable under the base law. -/
+theorem integrable_auxiliary_smartPathBase {N M : ℕ} {ρ : Measure (PerceptronSpin N)}
+    [IsFiniteMeasure ρ] (k : Fin M) :
+    Integrable (fun x : SmartPathState N M => x.2 k) (smartBase[ρ, M]) :=
+  (integrable_eval (μ := fun _ : Fin M => gaussianReal 0 1) (i := k)
+    IsGaussian.integrable_id).comp_snd ρ
+
 /-- **Stein in one quenched coupling, averaged over the disorder.** For `Φ` and `Φ'` with
 `ω ↦ a_k Φ(ω)` and `Φ'` integrable, where `Φ'` is the partial derivative of `Φ` in the coordinate
 `a_k` (pointwise, along `update`), `𝔼[a_k Φ(ω)] = 𝔼[Φ'(ω)]` for `ω ∼ smartPathDisorder Pold v`
-(any finite `Pold`, any variance `v` of the last field). The one-dimensional Stein identity is
-applied on the slices of the product, which are integrable by Fubini. -/
+(any finite `Pold`, any variance `v` of the last field). -/
 theorem integral_coupling_mul_smartPathDisorder {N M : ℕ} {Pold : Measure (Fin M → Fin N → ℝ)}
     [IsFiniteMeasure Pold] (v : ℝ≥0) (k : Fin M) {Φ Φ' : SmartPathDisorder N M → ℝ}
     (hI1 : Integrable (fun ω : SmartPathDisorder N M => ω.1.2 k * Φ ω) (smartPathDisorder Pold v))
     (hI2 : Integrable Φ' (smartPathDisorder Pold v))
     (hder : ∀ (g : Fin M → Fin N → ℝ) (a : Fin M → ℝ) (y : ℝ),
       HasDerivAt (fun τ => Φ ((g, update a k τ), y)) (Φ' ((g, a), y)) (a k)) :
-    ∫ ω, ω.1.2 k * Φ ω ∂(smartPathDisorder Pold v) = ∫ ω, Φ' ω ∂(smartPathDisorder Pold v) := by
-  rw [smartPathDisorder_eq] at hI1 hI2 ⊢
-  rw [integral_prod_symm _ hI1, integral_prod_symm _ hI2]
-  refine integral_congr_ae ?_
-  filter_upwards [hI1.prod_left_ae, hI2.prod_left_ae] with y hq1 hq2
-  change ∫ q, q.2 k * Φ (q, y) ∂(Pold.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) =
-    ∫ q, Φ' (q, y) ∂(Pold.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-  rw [integral_prod _ hq1, integral_prod _ hq2]
-  refine integral_congr_ae ?_
-  filter_upwards [hq1.prod_right_ae, hq2.prod_right_ae] with g ha1 ha2
-  have := integral_eval_smul_pi_gaussianReal_eq_of_coord (fun _ : Fin M => (1 : ℝ≥0)) k
-    (G := fun a => Φ ((g, a), y)) (G' := fun a => Φ' ((g, a), y)) (fun a => hder g a y)
-    ha1 ha2
-  simpa using this
+    ∫ ω, ω.1.2 k * Φ ω ∂(smartPathDisorder Pold v) = ∫ ω, Φ' ω ∂(smartPathDisorder Pold v) :=
+  isStdGaussianCoord_smartPathDisorder_coupling v k Φ Φ' hI1 hI2 fun ω => hder ω.1.1 ω.1.2 ω.2
 
 /-- Updating the `k`-th coupling by its own value does nothing. -/
 theorem smartPathDisorderUpdate_self {N M : ℕ} (ω : SmartPathDisorder N M) (k : Fin M) :
     smartPathDisorderUpdate ω k (ω.1.2 k) = ω := by
   simp [smartPathDisorderUpdate]
-
 
 /-- **The `k`-th constraint term of Proposition 2.2.3 at fixed disorder:** the replica difference
 of the diagonal `∂_k∂_kV + (∂_kV)^2` at the field vector `S`, plus twice the pair average of the

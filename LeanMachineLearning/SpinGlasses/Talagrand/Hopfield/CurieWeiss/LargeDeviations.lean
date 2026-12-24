@@ -155,63 +155,15 @@ theorem curieWeiss_ldp_upper
           (β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2))) := by
   intro F hF b hb
   classical
-  set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2)
-  set Φ : ℝ := sSup (φ '' Icc (-1 : ℝ) 1)
-  have hφ_cont : Continuous φ := Real.continuous_sq_add_binEntropy β h₀
   obtain ⟨t₀, ht₀, hmax⟩ := Real.exists_isMaxOn_sq_add_binEntropy β h₀
-  have hΦ_eq : Φ = φ t₀ := (hmax.isGreatest_image ht₀).csSup_eq
-  have hKF : IsCompact (F ∩ Icc (-1 : ℝ) 1) := isCompact_Icc.inter_left hF
-  obtain ⟨c, hbc, hc_bound⟩ : ∃ c > b, ∀ t ∈ F ∩ Icc (-1 : ℝ) 1, φ t ≤ Φ - c := by
-    by_cases hne : (F ∩ Icc (-1 : ℝ) 1).Nonempty
-    · obtain ⟨t₁, ht₁, ht₁_max⟩ := hKF.exists_isMaxOn hne hφ_cont.continuousOn
-      have hlt : b < Φ - φ t₁ := hb t₁ ht₁
-      refine ⟨(b + (Φ - φ t₁)) / 2, by linarith, fun t ht => ?_⟩
-      have hle : φ t ≤ φ t₁ := ht₁_max ht
-      linarith
-    · refine ⟨b + 1, by linarith, fun t ht => (hne ⟨t, ht⟩).elim⟩
-  set δ : ℝ := (c - b) / 2
-  have hδ : 0 < δ := by dsimp [δ]; linarith
-  obtain ⟨j, hj, hjt⟩ := exists_tendsto_grid_point ht₀
-  have hφ_grid : Tendsto (fun n => φ ((2 * ((j (Fintype.card (ι n)) : ℕ) : ℝ) -
-      Fintype.card (ι n)) / Fintype.card (ι n))) l (𝓝 (φ t₀)) :=
-    (hφ_cont.continuousWithinAt.tendsto.comp hjt).comp hcard
-  have hpoly : Tendsto (fun N : ℕ =>
-      (Real.exp 2 / (2 * √(2 * Real.pi))) * ((N : ℝ) + 1) ^ 2 * Real.exp (-(δ * N)))
-      atTop (𝓝 0) := by
-    have h := (Real.tendsto_natCast_add_one_pow_mul_exp_neg 2 hδ).const_mul
-      (Real.exp 2 / (2 * √(2 * Real.pi)))
-    simpa [mul_assoc] using h
-  have hpoly_ev : ∀ᶠ n in l,
-      (Real.exp 2 / (2 * √(2 * Real.pi))) * ((Fintype.card (ι n) : ℝ) + 1) ^ 2 *
-        Real.exp (-(δ * Fintype.card (ι n))) ≤ 1 :=
-    (hpoly.comp hcard).eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 1))
-  have hgrid_ev : ∀ᶠ n in l,
-      Φ - δ ≤ φ ((2 * ((j (Fintype.card (ι n)) : ℕ) : ℝ) - Fintype.card (ι n)) /
-        Fintype.card (ι n)) :=
-    hφ_grid.eventually (by rw [← hΦ_eq]; exact le_mem_nhds (by linarith : Φ - δ < Φ))
-  filter_upwards [hcard.eventually (eventually_gt_atTop 0), hpoly_ev, hgrid_ev] with
-    n hN hpoly_n hgrid_n
+  rw [(hmax.isGreatest_image ht₀).csSup_eq] at hb
+  -- by compactness the rate function has a lower bound `c > b` on `F ∩ [-1, 1]`
+  obtain ⟨c, hbc, hc⟩ := (isCompact_Icc.inter_left hF).exists_forall_le'
+    (continuous_const.sub (Real.continuous_sq_add_binEntropy β h₀)).continuousOn hb
+  filter_upwards [eventually_gibbs_mass_le_exp hcard ht₀ (fun t ht => le_sub_comm.1 (hc t ht))
+    (hbc.trans_eq (sub_sub_cancel _ c).symm)] with n hn
   rw [cwMagLaw_apply β h₀ hF.measurableSet]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have hgb := gibbs_mass_le_of_le (ι := ι n) (β := β) (h := h₀) (b := Φ - c) (S := F)
-    (j := j (Fintype.card (ι n))) hN (hj _) hc_bound
-  refine hgb.trans ?_
-  set N : ℕ := Fintype.card (ι n)
-  set φj : ℝ := φ ((2 * ((j N : ℕ) : ℝ) - N) / N)
-  have hexp_split : Real.exp (N * (Φ - c) - N * φj) ≤
-      Real.exp (-(δ * N)) * Real.exp (-((N : ℝ) * b)) := by
-    rw [← Real.exp_add]
-    refine Real.exp_le_exp.2 ?_
-    have hc_eq : c = b + 2 * δ := by dsimp [δ]; ring
-    rw [hc_eq]
-    nlinarith [show (0 : ℝ) ≤ N from Nat.cast_nonneg N, hgrid_n]
-  calc Real.exp 2 / (2 * √(2 * Real.pi)) * ((N : ℝ) + 1) ^ 2 * Real.exp (N * (Φ - c) - N * φj)
-      ≤ Real.exp 2 / (2 * √(2 * Real.pi)) * ((N : ℝ) + 1) ^ 2 *
-          (Real.exp (-(δ * N)) * Real.exp (-((N : ℝ) * b))) := by gcongr
-    _ = (Real.exp 2 / (2 * √(2 * Real.pi)) * ((N : ℝ) + 1) ^ 2 * Real.exp (-(δ * N))) *
-          Real.exp (-((N : ℝ) * b)) := by ring
-    _ ≤ 1 * Real.exp (-((N : ℝ) * b)) := by gcongr
-    _ = Real.exp (-((N : ℝ) * b)) := one_mul _
+  exact ENNReal.ofReal_le_ofReal hn
 
 /-- **Curie--Weiss LDP lower bound:** for any open set `G : Set ℝ`, any `m ∈ G ∩ [-1, 1]`, and
 any `ε > 0`, eventually the law of the magnetization charges `G` by at least
@@ -225,65 +177,29 @@ theorem curieWeiss_ldp_lower
           (β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2))) := by
   intro G hG m hm ε hε
   classical
-  set φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h₀ * t + Real.binEntropy ((1 + t) / 2)
-  set Φ : ℝ := sSup (φ '' Icc (-1 : ℝ) 1)
   obtain ⟨j, hj, hjt⟩ := exists_tendsto_grid_point hm.2
   have hjn : Tendsto (fun n => (2 * ((j (Fintype.card (ι n)) : ℕ) : ℝ) - Fintype.card (ι n)) /
       Fintype.card (ι n)) l (𝓝 m) :=
     (tendsto_nhdsWithin_iff.1 hjt).1.comp hcard
-  have hG_ev : ∀ᶠ n in l, (2 * ((j (Fintype.card (ι n)) : ℕ) : ℝ) - Fintype.card (ι n)) /
-      Fintype.card (ι n) ∈ G := hjn.eventually (hG.mem_nhds hm.1)
-  have hfibre : Tendsto (fun n => (Fintype.card (ι n) : ℝ)⁻¹ * Real.log
-      ((∑ σ : ι n → ℤˣ,
-        if ∑ i, ((σ i : ℤ)) = 2 * (j (Fintype.card (ι n)) : ℤ) - Fintype.card (ι n) then
-          Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-            h₀ * ∑ i, ((σ i : ℤ) : ℝ)) else 0) /
-      ∑ σ : ι n → ℤˣ, Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-        h₀ * ∑ i, ((σ i : ℤ) : ℝ)))) l (𝓝 (φ m - Φ)) :=
-    tendsto_inv_card_mul_log_sum_ite_eq_div (l := l) (ι := ι) hcard β h₀
-      (fun n => hj (Fintype.card (ι n))) hjn
-  have hrate_ev : ∀ᶠ n in l, -(Φ - φ m + ε) < (Fintype.card (ι n) : ℝ)⁻¹ * Real.log
-      ((∑ σ : ι n → ℤˣ,
-        if ∑ i, ((σ i : ℤ)) = 2 * (j (Fintype.card (ι n)) : ℤ) - Fintype.card (ι n) then
-          Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-            h₀ * ∑ i, ((σ i : ℤ) : ℝ)) else 0) /
-      ∑ σ : ι n → ℤˣ, Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-        h₀ * ∑ i, ((σ i : ℤ) : ℝ))) :=
-    hfibre.eventually (Ioi_mem_nhds (by dsimp only [Φ, φ]; linarith))
-  filter_upwards [hcard.eventually (eventually_gt_atTop 0), hG_ev, hrate_ev] with n hN hGn hrate
-  have hNpos : (0 : ℝ) < Fintype.card (ι n) := Nat.cast_pos.2 hN
-  rw [cwMagLaw_apply β h₀ hG.measurableSet]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have hW_pos : 0 < ∑ σ : ι n → ℤˣ,
-      (if ∑ i, ((σ i : ℤ)) = 2 * (j (Fintype.card (ι n)) : ℤ) - Fintype.card (ι n) then
-        Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-          h₀ * ∑ i, ((σ i : ℤ) : ℝ)) else 0) := by
-    rw [sum_ite_eq_exp_sq_add_eq_choose_mul _ _ (hj _)]
-    exact mul_pos (Nat.cast_pos.2 (Nat.choose_pos (hj _))) (Real.exp_pos _)
-  have hZ_pos : 0 < ∑ σ : ι n → ℤˣ, Real.exp (β / (2 * Fintype.card (ι n)) *
+  have hrate := (tendsto_inv_card_mul_log_sum_ite_eq_div hcard β h₀ (fun n => hj _)
+    hjn).eventually_const_lt
+    ((neg_lt_neg (lt_add_of_pos_right _ hε)).trans_eq (neg_sub _ _))
+  filter_upwards [hcard.eventually (eventually_gt_atTop 0), hjn.eventually (hG.mem_nhds hm.1),
+    hrate] with n hN hGn hrate
+  have hZ : 0 < ∑ σ : ι n → ℤˣ, Real.exp (β / (2 * Fintype.card (ι n)) *
       (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ)) :=
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hfibre_le : Real.exp (-((Fintype.card (ι n) : ℝ) * (Φ - φ m + ε))) ≤
-      (∑ σ : ι n → ℤˣ,
-        if ∑ i, ((σ i : ℤ)) = 2 * (j (Fintype.card (ι n)) : ℤ) - Fintype.card (ι n) then
-          Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-            h₀ * ∑ i, ((σ i : ℤ) : ℝ)) else 0) /
-      ∑ σ : ι n → ℤˣ, Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-        h₀ * ∑ i, ((σ i : ℤ) : ℝ)) := by
-    rw [← Real.exp_log (div_pos hW_pos hZ_pos)]
-    refine Real.exp_le_exp.2 ?_
-    rw [lt_inv_mul_iff₀ hNpos] at hrate
-    linarith
-  refine hfibre_le.trans (div_le_div_of_nonneg_right (Finset.sum_le_sum fun σ _ => ?_) hZ_pos.le)
+  rw [lt_inv_mul_iff₀ (Nat.cast_pos.2 hN),
+    Real.lt_log_iff_exp_lt (div_pos (sum_ite_eq_exp_sq_add_pos _ _ (hj _)) hZ), mul_neg] at hrate
+  rw [cwMagLaw_apply β h₀ hG.measurableSet]
+  -- the fibre of `2 j - N` is contained in the event
+  refine ENNReal.ofReal_le_ofReal (hrate.le.trans (div_le_div_of_nonneg_right
+    (Finset.sum_le_sum fun σ _ => ?_) hZ.le))
   split_ifs with h1 h2
   · exact le_rfl
-  · exfalso
-    apply h2
-    have h1' : (∑ i, ((σ i : ℤ) : ℝ)) = 2 * ((j (Fintype.card (ι n)) : ℕ) : ℝ) -
-        Fintype.card (ι n) := by
-      exact_mod_cast h1
-    rw [h1']
-    exact hGn
+  · have h1' : (∑ i, ((σ i : ℤ) : ℝ)) = 2 * ((j (Fintype.card (ι n)) : ℕ) : ℝ) -
+        Fintype.card (ι n) := by exact_mod_cast h1
+    exact absurd (h1' ▸ hGn) h2
   · exact (Real.exp_pos _).le
   · exact le_rfl
 

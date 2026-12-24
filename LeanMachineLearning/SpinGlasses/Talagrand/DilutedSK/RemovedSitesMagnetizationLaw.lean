@@ -158,29 +158,6 @@ theorem cavityRatio_marginals_eq_removedSitesField (p : ℕ) {θ : T → (Fin p 
   · simp [glueDisorder_of_not_disjoint p A _ _ I hI]
   · simp [glueDisorder_of_not_disjoint p A _ _ I hI]
 
-/-- The vector `v` of Lemma 6.4.3 is measurable in the disorder of all clauses. -/
-theorem measurable_cavityRatio_marginals (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
-    (hθm : Measurable (Function.uncurry θ)) (A : Finset ι) (d : ℕ × (ℕ → T)) :
-    Measurable fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-      fun ℓ : {j // ¬ j ∉ A} => cavityRatio p θ A (not_not.1 ℓ.property) (fun I => (ω I).1)
-        (fun I => (ω I).2) (Measure.pi fun k : {j // j ∉ A} =>
-          ((Measure.pi fun _ : {j // j ∉ A} => uniformOn (Set.univ : Set ℤˣ)).tilted
-            (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-              (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k)) := by
-  rw [funext fun ω => cavityRatio_marginals_eq_removedSitesField (θ := θ) p A d ω]
-  refine measurable_pi_iff.2 fun ℓ => ?_
-  refine measurable_removedSitesField p hθm A d
-    (ω₁ := fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) => fun I => ω I.val)
-    (fun I => measurable_pi_apply _)
-    (X := fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) => fun k : {j // j ∉ A} =>
-      ∫ σ, ((σ k : ℤ) : ℝ) ∂(Measure.pi fun _ : {j // j ∉ A} =>
-        uniformOn (Set.univ : Set ℤˣ)).tilted
-          (dilutedEnergy p θ (fun I => (ω (restrictClause A I)).1)
-            (fun I => (ω (restrictClause A I)).2))) (fun k => ?_) ℓ
-  exact (measurable_integral_tilted_dilutedEnergy (ι := {j // j ∉ A}) p hθm
-    (f := fun σ => ((σ k : ℤ) : ℝ)) (measurable_of_finite _) _).comp
-      (measurable_pi_iff.2 fun J => measurable_pi_apply _)
-
 /-- **The law of the magnetizations `v` of the removed sites (6.77)–(6.82).** Under the i.i.d.
 disorder of all clauses, the vector `ℓ ↦ ⟨Av ε_ℓ ℰ⟩_Y / ⟨Av ℰ⟩_Y` (the ratio under the product of
 the marginals of the Gibbs measure of the smaller system) has the law of `w(ω₁, Y)`, with `ω₁` the

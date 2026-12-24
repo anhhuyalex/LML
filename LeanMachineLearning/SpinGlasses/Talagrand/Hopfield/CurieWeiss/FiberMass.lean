@@ -20,7 +20,7 @@ fibre form of the pressure limit (Talagrand, Section 4.1, (4.7)).
 ## Main declarations
 
 * `SpinGlasses.sum_ite_eq_exp_sq_add_eq_choose_mul`: the weight of a fibre is
-  `C(N, j) exp (c k² + h k)`.
+  `C(N, j) exp (c k² + h k)`; it is positive by `SpinGlasses.sum_ite_eq_exp_sq_add_pos`.
 * `SpinGlasses.tendsto_inv_card_mul_log_sum_ite_eq`: the fibre weight has rate `φ m`.
 * `SpinGlasses.tendsto_inv_card_mul_log_sum_ite_eq_div`: the fibre probability has rate
   `φ m - sup_{[-1, 1]} φ`.
@@ -54,6 +54,14 @@ theorem sum_ite_eq_exp_sq_add_eq_choose_mul {ι : Type*} [Fintype ι] [Decidable
     simp [this]
   · intro hj'
     exact absurd (mem_range.2 (Nat.lt_succ_of_le hj)) hj'
+
+/-- The weight of a fibre of the magnetization is positive. -/
+theorem sum_ite_eq_exp_sq_add_pos {ι : Type*} [Fintype ι] [DecidableEq ι] (c h : ℝ) {j : ℕ}
+    (hj : j ≤ Fintype.card ι) :
+    0 < ∑ σ : ι → ℤˣ, (if ∑ i, ((σ i : ℤ)) = 2 * (j : ℤ) - Fintype.card ι then
+      Real.exp (c * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ)) else 0) := by
+  rw [sum_ite_eq_exp_sq_add_eq_choose_mul _ _ hj]
+  exact mul_pos (Nat.cast_pos.2 (Nat.choose_pos hj)) (Real.exp_pos _)
 
 variable {κ : Type*} {l : Filter κ} {ι : κ → Type*} [∀ n, Fintype (ι n)] [∀ n, DecidableEq (ι n)]
 
@@ -108,14 +116,9 @@ theorem tendsto_inv_card_mul_log_sum_ite_eq_div
   have h1 := tendsto_inv_card_mul_log_sum_ite_eq hcard β h hj hm
   have h2 := tendsto_inv_card_mul_log_sum_exp_sq_add hcard β h
   refine (h1.sub h2).congr fun n => ?_
-  have hW : 0 < ∑ σ : ι n → ℤˣ, (if ∑ i, ((σ i : ℤ)) = 2 * (j n : ℤ) - Fintype.card (ι n) then
-      Real.exp (β / (2 * Fintype.card (ι n)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
-        h * ∑ i, ((σ i : ℤ) : ℝ)) else 0) := by
-    rw [sum_ite_eq_exp_sq_add_eq_choose_mul _ _ (hj n)]
-    exact mul_pos (Nat.cast_pos.2 (Nat.choose_pos (hj n))) (Real.exp_pos _)
   have hZ : 0 < ∑ σ : ι n → ℤˣ, Real.exp (β / (2 * Fintype.card (ι n)) *
       (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ)) :=
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  rw [Real.log_div hW.ne' hZ.ne', mul_sub]
+  rw [Real.log_div (sum_ite_eq_exp_sq_add_pos _ _ (hj n)).ne' hZ.ne', mul_sub]
 
 end SpinGlasses

@@ -50,6 +50,9 @@ weight vectors, and obtains:
   mean* `X = 𝔼 V` of an `S`-valued random variable (the form actually needed by Barron's theorem,
   where the representing measure is continuous and `X` need not lie in `convexHull ℝ S`).
 * `maureySamplingSignedMeasure` : Lemma 3.2 — Maurey's inequality for signed measures.
+* `exists_signs_integral_sq_le` : the same for the difference of two finite measures, with signs
+  `±1` and a prescribed upper bound for the total mass.
+* `univariateSamplingBound` : Example 3.1, item 1, for threshold networks in one variable.
 * `barronSamplingBound` : combining Theorem 3.1 + Lemma 3.2 to get Barron's full result:
   a function with barronNorm ≤ C can be approximated to L₂(P) error ε by a threshold
   network with ≤ ⌈4C²/ε²⌉ nodes.
@@ -1643,6 +1646,117 @@ end SignedMaurey
 
 /-! ### Barron's full sampling bound -/
 
+/-- The integral against the measure with density `max f 0`. -/
+private theorem integral_withDensity_ofReal {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f : X → ℝ} (hf : Integrable f μ) (h : X → ℝ) :
+    ∫ x, h x ∂μ.withDensity (fun x => ENNReal.ofReal (f x)) = ∫ x, max (f x) 0 * h x ∂μ := by
+  rw [integral_withDensity_eq_integral_toReal_smul₀ hf.aemeasurable.ennreal_ofReal
+    (.of_forall fun _ => ENNReal.ofReal_lt_top)]
+  simp only [ENNReal.toReal_ofReal', smul_eq_mul]
+
+/-- The masses of the positive and the negative part of `f dμ` add up to `∫ |f| dμ`. -/
+theorem measureReal_withDensity_ofReal_add_neg {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f : X → ℝ} (hf : Integrable f μ) :
+    (μ.withDensity fun x => ENNReal.ofReal (f x)).real Set.univ +
+      (μ.withDensity fun x => ENNReal.ofReal (-f x)).real Set.univ = ∫ x, |f x| ∂μ := by
+  have hr (ν : Measure X) : ν.real Set.univ = ∫ _x, (1 : ℝ) ∂ν := by simp
+  have hfn : Integrable (fun x => -f x) μ := hf.neg
+  rw [hr, hr, integral_withDensity_ofReal hf, integral_withDensity_ofReal hfn,
+    ← integral_add (by simpa using hf.pos_part) (by simpa using hfn.pos_part)]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  rcases le_total (f x) 0 with h | h <;> simp [h, abs_of_nonneg, abs_of_nonpos]
+
+/-- The integral of a bounded function against the signed measure `f dμ`, written with the
+positive and the negative part of `f`. -/
+theorem integral_withDensity_ofReal_sub_neg {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f h : X → ℝ} (hf : Integrable f μ) (hh : AEStronglyMeasurable h μ) {c : ℝ}
+    (hc : ∀ᵐ x ∂μ, ‖h x‖ ≤ c) :
+    ∫ x, h x ∂μ.withDensity (fun x => ENNReal.ofReal (f x)) -
+      ∫ x, h x ∂μ.withDensity (fun x => ENNReal.ofReal (-f x)) = ∫ x, f x * h x ∂μ := by
+  have hfn : Integrable (fun x => -f x) μ := hf.neg
+  rw [integral_withDensity_ofReal hf, integral_withDensity_ofReal hfn,
+    ← integral_sub (hf.pos_part.mul_bdd hh hc) (hfn.pos_part.mul_bdd hh hc)]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  rcases le_total (f x) 0 with h | h <;> simp [h]
+
+/-- The case of `exists_signs_integral_sq_le` in which the two masses add up to exactly `A`. -/
+private theorem exists_signs_integral_sq_le_of_eq {W : Type*} [MeasurableSpace W]
+    {Ω_x : Type*} {mΩ_x : MeasurableSpace Ω_x}
+    (P : Measure Ω_x) [IsFiniteMeasure P] (α β : Measure W) [IsFiniteMeasure α] [IsFiniteMeasure β]
+    {A : ℝ} (hA : 0 < A) (hαβ : α.real Set.univ + β.real Set.univ = A) (g : W → Ω_x → ℝ)
+    (hg_meas : Measurable (Function.uncurry g)) (hg_L2 : ∀ w, MemLp (g w) 2 P)
+    (hα : ∀ x, Integrable (fun w => g w x) α) (hβ : ∀ x, Integrable (fun w => g w x) β)
+    {B : ℝ} (hB : ∀ w, ∫ x, g w x ^ 2 ∂P ≤ B) {k : ℕ} (hk : 0 < k) :
+    ∃ (w : Fin k → W) (s : Fin k → ℝ), (∀ i, s i = 1 ∨ s i = -1) ∧
+      ∫ x, (∫ w, g w x ∂α - ∫ w, g w x ∂β - A / k * ∑ i, s i * g (w i) x) ^ 2 ∂P ≤
+        A ^ 2 * B / k := by
+  obtain ⟨ν, hν⟩ : ∃ ν : Measure (W × Bool), ν = (ENNReal.ofReal A)⁻¹ •
+    (α.map (·, true) + β.map (·, false)) := ⟨_, rfl⟩
+  have hνp : IsProbabilityMeasure ν := ⟨by
+    rw [hν, smul_apply, add_apply, Measure.map_apply (by fun_prop) .univ,
+      Measure.map_apply (by fun_prop) .univ, smul_eq_mul, Set.preimage_univ, Set.preimage_univ,
+      ← ofReal_measureReal (measure_ne_top α _), ← ofReal_measureReal (measure_ne_top β _),
+      ← ENNReal.ofReal_add measureReal_nonneg measureReal_nonneg, hαβ,
+      ENNReal.inv_mul_cancel (by simpa using hA) ENNReal.ofReal_ne_top]⟩
+  have hmean (x : Ω_x) : ∫ z, signWeight z.2 * A * g z.1 x ∂ν =
+      ∫ w, g w x ∂α - ∫ w, g w x ∂β := by
+    have ht := measurableEmbedding_prod_mk_right (β := W) true
+    have hf := measurableEmbedding_prod_mk_right (β := W) false
+    rw [hν, integral_smul_measure, integral_add_measure
+      (ht.integrable_map_iff.2 (by simpa [Function.comp_def] using (hα x).const_mul (1 * A)))
+      (hf.integrable_map_iff.2 (by simpa [Function.comp_def] using (hβ x).const_mul (-1 * A))),
+      ht.integral_map, hf.integral_map]
+    simp only [signWeight_true, signWeight_false, integral_const_mul]
+    rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal hA.le, smul_eq_mul]
+    field_simp
+    ring
+  have hF : Measurable (Function.uncurry fun (z : W × Bool) x => signWeight z.2 * A * g z.1 x) :=
+    ((measurable_signWeight.comp (measurable_snd.comp measurable_fst)).mul_const A).mul
+      (hg_meas.comp ((measurable_fst.comp measurable_fst).prodMk measurable_snd))
+  obtain ⟨z, -, hz⟩ := exists_le_integral_sq_of_mean ν P (fun z x => signWeight z.2 * A * g z.1 x)
+    _ hF (fun z => (hg_L2 z.1).const_mul _) hmean (C := A ^ 2 * B) (.of_forall fun z => by
+      simp only [mul_pow, signWeight_sq, one_mul, integral_const_mul]
+      exact mul_le_mul_of_nonneg_left (hB _) (sq_nonneg A)) (measure_empty (μ := ν)) hk
+  refine ⟨fun i => (z i).1, fun i => signWeight (z i).2, fun i => ?_, le_of_eq_of_le ?_ hz⟩
+  · rcases h : (z i).2 <;> simp [h]
+  · refine integral_congr_ae (.of_forall fun x => ?_)
+    simp only [Finset.mul_sum]
+    congr 2
+    refine Finset.sum_congr rfl fun i _ => ?_
+    ring
+
+/-- **Maurey sampling with signs `±1` and a prescribed total mass.** Let `g x = ∫ g(x; w) dα(w) -
+∫ g(x; w) dβ(w)` for finite measures `α`, `β` whose masses add up to at most `A`. Then there are
+parameters `w i` and signs `s i` with
+`‖g - (A / k) ∑ i, s i * g(·; w i)‖² ≤ A² B / k` in `L²(P)`, where `B` bounds `‖g(·; w)‖²`. The
+missing mass is given to one parameter with both signs in equal parts, which does not change the
+mean. -/
+theorem exists_signs_integral_sq_le {W : Type*} [MeasurableSpace W] [Nonempty W]
+    {Ω_x : Type*} {mΩ_x : MeasurableSpace Ω_x}
+    (P : Measure Ω_x) [IsFiniteMeasure P] (α β : Measure W) [IsFiniteMeasure α] [IsFiniteMeasure β]
+    {A : ℝ} (hA : 0 < A) (hαβ : α.real Set.univ + β.real Set.univ ≤ A) (g : W → Ω_x → ℝ)
+    (hg_meas : Measurable (Function.uncurry g)) (hg_L2 : ∀ w, MemLp (g w) 2 P)
+    (hα : ∀ x, Integrable (fun w => g w x) α) (hβ : ∀ x, Integrable (fun w => g w x) β)
+    {B : ℝ} (hB : ∀ w, ∫ x, g w x ^ 2 ∂P ≤ B) {k : ℕ} (hk : 0 < k) :
+    ∃ (w : Fin k → W) (s : Fin k → ℝ), (∀ i, s i = 1 ∨ s i = -1) ∧
+      ∫ x, (∫ w, g w x ∂α - ∫ w, g w x ∂β - A / k * ∑ i, s i * g (w i) x) ^ 2 ∂P ≤
+        A ^ 2 * B / k := by
+  obtain ⟨w₀⟩ := ‹Nonempty W›
+  obtain ⟨r, hr⟩ : ∃ r, r = (A - (α.real Set.univ + β.real Set.univ)) / 2 := ⟨_, rfl⟩
+  have hr0 : 0 ≤ r := by linarith
+  obtain ⟨δ, hδ⟩ : ∃ δ : Measure W, δ = ENNReal.ofReal r • Measure.dirac w₀ := ⟨_, rfl⟩
+  have hδf : IsFiniteMeasure δ := hδ ▸ Measure.smul_finite _ ENNReal.ofReal_ne_top
+  have hδr : δ.real Set.univ = r := by simp [hδ, Measure.real, hr0]
+  have hδi (x : Ω_x) : Integrable (fun w => g w x) δ :=
+    hδ ▸ (integrable_dirac' (hg_meas.comp measurable_prodMk_right).stronglyMeasurable
+      (by simp)).smul_measure ENNReal.ofReal_ne_top
+  obtain ⟨w, s, hs, h⟩ := exists_signs_integral_sq_le_of_eq P (α + δ) (β + δ) hA
+    (by rw [measureReal_add_apply, measureReal_add_apply, hδr]; linarith) g hg_meas hg_L2
+    (fun x => (hα x).add_measure (hδi x)) (fun x => (hβ x).add_measure (hδi x)) hB hk
+  refine ⟨w, s, hs, le_of_eq_of_le (integral_congr_ae (.of_forall fun x => ?_)) h⟩
+  simp only [integral_add_measure (hα x) (hδi x), integral_add_measure (hβ x) (hδi x),
+    add_sub_add_right_eq_sub]
+
 open Approximation.InfiniteWidth
 
 lemma thresholdActivation_meas : Measurable NeuralNetwork.threshold := by
@@ -1796,7 +1910,8 @@ lemma barronSamplingBound_hB
 
 /-- **Barron's sampling bound** (combining Theorem 3.1 + Lemma 3.2).
 If f has barronNorm f ≤ C and P is a probability measure supported on ‖x‖ ≤ 1, then
-for any k ≥ 1 there exist (w₁, b₁, s₁), …, (wₖ, bₖ, sₖ) such that the threshold net
+for any k ≥ 1 there exist (w₁, b₁, s₁), …, (wₖ, bₖ, sₖ) with signs sᵢ = ±1 such that the threshold
+net
 
   f̂(x) := f(0) + (2C/k) ∑ᵢ sᵢ · 1[wᵢᵀx ≥ bᵢ]
 
@@ -1816,158 +1931,94 @@ theorem barronSamplingBound
     (x_embed : Ω_x → EuclideanSpace ℝ (Fin d))
     (hx_meas : Measurable x_embed) (hx_unit : ∀ ω, ‖x_embed ω‖ ≤ 1)
     {k : ℕ} (hk : 0 < k) :
-    ∃ (weights : Fin k → EuclideanSpace ℝ (Fin d))
-      (biases : Fin k → ℝ)
-      (signs : Fin k → ℝ),
+    ∃ (weights : Fin k → EuclideanSpace ℝ (Fin d)) (biases signs : Fin k → ℝ),
+      (∀ i, signs i = 1 ∨ signs i = -1) ∧
       (∫ ω, (f (x_embed ω) - (f 0 + (2 * C / k) * ∑ i, signs i *
         NeuralNetwork.threshold (inner ℝ (weights i) (x_embed ω) - biases i))) ^ 2 ∂P)
           ≤ 4 * C ^ 2 / k := by
-  have h_barron := BarronNorm.barronTheorem hf_cont hf.1 hf.2.1
-  rcases h_barron with ⟨net, h_mass, h_eval⟩
-  have h_mu_non_zero : net.measure = 0 ∨ net.measure ≠ 0 := eq_or_ne net.measure 0
-  rcases h_mu_non_zero with h_mu_zero | h_mu_ne_zero
-  · use fun _ => 0, fun _ => 0, fun _ => 0
-    simp only [inner_zero_left, sub_self, zero_mul, Finset.sum_const_zero, mul_zero, add_zero]
-    have h_f_eq : ∀ ω, f (x_embed ω) = f 0 := by
-      intro ω
-      have hx := hx_unit ω
-      have heq := h_eval (x_embed ω) hx
-      have heval0 : InfiniteWidthNetwork.eval NeuralNetwork.threshold net
-          (fun (wb : Fin (d + 1) → ℝ) ↦
-            NeuralNetwork.threshold
-              (inner ℝ
-                ((EuclideanSpace.equiv (Fin d) ℝ).symm (fun j ↦ wb j.castSucc))
-                (x_embed ω) - wb (Fin.last d))) =
-          0 := by
-        dsimp [InfiniteWidthNetwork.eval, signedIntegral]
-        rw [h_mu_zero, MeasureTheory.SignedMeasure.toJordanDecomposition_zero]
-        simp
-      rw [heval0] at heq
-      linarith
-    have h_int_zero : (∫ (ω : Ω_x), (f (x_embed ω) - f 0) ^ 2 ∂P) = 0 := by
-      have : (fun ω => (f (x_embed ω) - f 0) ^ 2) = (fun ω => 0) := by
-        ext ω
-        rw [h_f_eq ω, sub_self, sq, zero_mul]
-      rw [this, integral_zero]
-    rw [h_int_zero]
-    positivity
-  · let g : (Fin (d + 1) → ℝ) → Ω_x → ℝ := fun wb ω ↦
-      NeuralNetwork.threshold (inner ℝ (extractWeights wb) (x_embed ω) - extractBias wb)
-    have hg_meas : Measurable (Function.uncurry g) :=
-      barronSamplingBound_measurability x_embed hx_meas
-    have hg_L2 : ∀ w, MemLp (g w) 2 P := barronSamplingBound_L2 x_embed hx_meas P
-    have hg_int_pos : ∀ x,
-        Integrable (fun (w : Fin (d + 1) → ℝ) => g w x)
-          net.measure.toJordanDecomposition.posPart := fun x =>
-      barronSamplingBound_integrability_pos x_embed x _
-    have hg_int_neg : ∀ x,
-        Integrable (fun (w : Fin (d + 1) → ℝ) => g w x)
-          net.measure.toJordanDecomposition.negPart := fun x =>
-      barronSamplingBound_integrability_pos x_embed x _
-    have hB : ∀ w ∈ (Set.univ : Set (Fin (d + 1) → ℝ)),
-        ∫ (x : Ω_x), g w x ^ 2 ∂P ≤ 1 := fun (w : Fin (d + 1) → ℝ) _ =>
-      barronSamplingBound_hB x_embed hx_meas P w
-    have h_maurey :=
-      maureySamplingSignedMeasure P h_mu_ne_zero MeasurableSet.univ (by simp)
-        g hg_meas hg_L2 hg_int_pos hg_int_neg hB hk
-    rcases h_maurey with ⟨ws, hws_univ, hws_bound⟩
-    let M := totalMass net.measure
-    let weights : Fin k → EuclideanSpace ℝ (Fin d) := fun i ↦ extractWeights (ws i).1
-    let biases : Fin k → ℝ := fun i ↦ extractBias (ws i).1
-    let signs : Fin k → ℝ := fun i ↦ signWeight (ws i).2 * M / (2 * C)
-    use weights, biases, signs
-    have h_integrand_eq : ∀ ω,
-        (f (x_embed ω) - (f 0 + (2 * C / k) * ∑ i, signs i *
-          NeuralNetwork.threshold (inner ℝ (weights i) (x_embed ω) - biases i))) =
-        signedIntegral net.measure (fun w => g w ω) -
-          (1 / k : ℝ) * ∑ i, rescaled net.measure (fun w => g w ω) (ws i) := by
-      intro ω
-      have heq := h_eval (x_embed ω) (hx_unit ω)
-      have h_eval_eq :
-          signedIntegral net.measure (fun w => g w ω) = f (x_embed ω) - f 0 := by
-        dsimp [g, extractWeights, extractBias]
-        exact heq.symm
-      rw [h_eval_eq]
-      have h_sum_eq :
-          (2 * C / (k : ℝ)) * ∑ i,
-              signs i * NeuralNetwork.threshold (inner ℝ (weights i) (x_embed ω) - biases i) =
-          (1 / (k : ℝ)) * ∑ i, rescaled net.measure (fun w => g w ω) (ws i) := by
-        rw [Finset.mul_sum, Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro i _
-        dsimp [rescaled, signs, g, weights, biases, M]
-        have hC2 : 2 * C ≠ 0 := by linarith
-        have eq1 :
-            (2 * C / ↑k) *
-              (signWeight (ws i).2 * totalMass net.measure / (2 * C) *
-                NeuralNetwork.threshold
-                  (inner ℝ (extractWeights (ws i).1) (x_embed ω) - extractBias (ws i).1)) =
-            ((2 * C) * (2 * C)⁻¹) *
-              ((signWeight (ws i).2 * totalMass net.measure) *
-                NeuralNetwork.threshold
-                  (inner ℝ (extractWeights (ws i).1) (x_embed ω) -
-                    extractBias (ws i).1) /
-                ↑k) := by ring
-        rw [eq1, mul_inv_cancel₀ hC2, one_mul]
-        ring
-      rw [h_sum_eq]
-      linarith
-    have h_int_eq :
-        (∫ ω, (f (x_embed ω) - (f 0 + (2 * C / k) * ∑ i, signs i *
-          NeuralNetwork.threshold (inner ℝ (weights i) (x_embed ω) - biases i))) ^ 2 ∂P) =
-        ∫ ω, (signedIntegral net.measure (fun w => g w ω) -
-          (1 / k : ℝ) * ∑ i, rescaled net.measure (fun w => g w ω) (ws i)) ^ 2 ∂P := by
-      apply integral_congr_ae
-      filter_upwards [] with ω
-      rw [h_integrand_eq ω]
-    rw [h_int_eq]
-    have h_bound1 : M ^ 2 * 1 / k ≤ 4 * C ^ 2 / k := by
-      have hm_eq : M = InfiniteWidthNetwork.mass NeuralNetwork.threshold net := by
-        dsimp [M, totalMass, InfiniteWidthNetwork.mass]
-        have h_tv : net.measure.totalVariation Set.univ =
-            net.measure.toJordanDecomposition.posPart Set.univ +
-              net.measure.toJordanDecomposition.negPart Set.univ := rfl
-        rw [h_tv, ENNReal.toReal_add]
-        · exact measure_ne_top net.measure.toJordanDecomposition.posPart Set.univ
-        · exact measure_ne_top net.measure.toJordanDecomposition.negPart Set.univ
-      have hb : BarronNorm.barronNorm f ≤ C := hf.2.2
-      have hm : M ≤ 2 * C := by linarith
-      have hp : 0 ≤ M := totalMass_nonneg net.measure
-      have h_sq : M ^ 2 ≤ (2 * C) ^ 2 := by
-        apply sq_le_sq.mpr
-        rw [abs_of_nonneg hp, abs_of_pos]
-        · exact hm
-        · linarith
-      have : (2 * C) ^ 2 = 4 * C ^ 2 := by ring
-      rw [this] at h_sq
-      have h_div : M ^ 2 / (k : ℝ) ≤ 4 * C ^ 2 / (k : ℝ) := by
-        apply div_le_div_of_nonneg_right h_sq
-        positivity
-      have : M ^ 2 * 1 / (k : ℝ) = M ^ 2 / (k : ℝ) := by ring
-      rw [this]
-      exact h_div
-    linarith
+  obtain ⟨net, h_mass, h_eval⟩ := BarronNorm.barronTheorem hf_cont hf.1 hf.2.1
+  have hmass : net.measure.toJordanDecomposition.posPart.real Set.univ +
+      net.measure.toJordanDecomposition.negPart.real Set.univ ≤ 2 * C := by
+    have h := h_mass.trans (mul_le_mul_of_nonneg_left hf.2.2 zero_le_two)
+    rw [InfiniteWidthNetwork.mass] at h
+    exact h
+  obtain ⟨w, s, hs, h⟩ := exists_signs_integral_sq_le P _ _ (by positivity) hmass
+    (fun wb ω => NeuralNetwork.threshold (inner ℝ (extractWeights wb) (x_embed ω) - extractBias wb))
+    (barronSamplingBound_measurability x_embed hx_meas) (barronSamplingBound_L2 x_embed hx_meas P)
+    (fun x => barronSamplingBound_integrability_pos x_embed x _)
+    (fun x => barronSamplingBound_integrability_pos x_embed x _)
+    (barronSamplingBound_hB x_embed hx_meas P) hk
+  refine ⟨fun i => extractWeights (w i), fun i => extractBias (w i), s, hs,
+    (le_of_eq ?_).trans (h.trans_eq (by ring))⟩
+  refine integral_congr_ae (.of_forall fun ω => ?_)
+  have e := h_eval (x_embed ω) (hx_unit ω)
+  rw [InfiniteWidthNetwork.eval] at e
+  simp only [← sub_sub, e]
+  rfl
 
-/-- **Univariate sampling bound** (Example 3.1.1).
-If g is differentiable on [0, 1] with g(0) = 0, then a threshold network
-with k nodes sampled from its integral representation achieves an L₂(P) error
-bounded by (1/k) * (∫₀¹ |g'(x)| dx)². -/
-theorem univariateSamplingBound
-    {g : ℝ → ℝ}
-    (hg_diff : ∀ x ∈ Set.Icc (0 : ℝ) 1, HasDerivAt g (deriv g x) x)
-    (hg0 : g 0 = 0)
-    (hg'_int : IntervalIntegrable (deriv g) MeasureTheory.volume 0 1)
-    {Ω_x : Type*} {mΩ_x : MeasurableSpace Ω_x}
-    (P : Measure Ω_x) [IsProbabilityMeasure P]
-    (x_embed : Ω_x → ℝ) (hx_unit : ∀ ω, x_embed ω ∈ Set.Icc (0 : ℝ) 1)
-    {k : ℕ} (hk : 0 < k) :
-    ∃ (biases : Fin k → ℝ)
-      (signs : Fin k → ℝ),
-      (∫ ω, (g (x_embed ω) -
-        (Approximation.InfiniteWidth.totalVariationCost (deriv g) / k) *
+/-- **Univariate sampling bound** (Example 3.1, item 1). Let `g` be continuous on `[0, 1]` with
+derivative `g'` on `(0, 1)`, `g 0 = 0`, and let `V = ∫₀¹ |g'|`. For a probability measure on
+`[0, 1]` there are `k` threshold nodes with signs `±1` such that the network
+`(V / k) ∑ᵢ sᵢ 1[x ≥ bᵢ]` has the squared `L²` error at most `V² / k`. -/
+theorem univariateSamplingBound {g g' : ℝ → ℝ} (hg_cont : ContinuousOn g (Set.Icc (0 : ℝ) 1))
+    (hg_deriv : ∀ x ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt g (g' x) x) (hg0 : g 0 = 0)
+    (hg'_int : IntervalIntegrable g' MeasureTheory.volume 0 1)
+    {Ω_x : Type*} {mΩ_x : MeasurableSpace Ω_x} (P : Measure Ω_x) [IsProbabilityMeasure P]
+    {x_embed : Ω_x → ℝ} (hx_meas : Measurable x_embed)
+    (hx_unit : ∀ ω, x_embed ω ∈ Set.Icc (0 : ℝ) 1) {k : ℕ} (hk : 0 < k) :
+    ∃ biases signs : Fin k → ℝ, (∀ i, signs i = 1 ∨ signs i = -1) ∧
+      (∫ ω, (g (x_embed ω) - (totalVariationCost g' / k) *
           ∑ i, signs i * NeuralNetwork.threshold (x_embed ω - biases i)) ^ 2 ∂P)
-        ≤ (Approximation.InfiniteWidth.totalVariationCost (deriv g)) ^ 2 / k := by
-  sorry
+        ≤ totalVariationCost g' ^ 2 / k := by
+  have hi : Integrable g' (volume.restrict (Set.Icc (0 : ℝ) 1)) :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).1 hg'_int
+  have hα := isFiniteMeasure_withDensity_ofReal hi.2
+  have hβ := isFiniteMeasure_withDensity_ofReal hi.neg.2
+  have hth (b x : ℝ) : |NeuralNetwork.threshold (x - b)| ≤ 1 := by
+    have h := thresholdActivation_bound (x - b)
+    exact abs_le.2 ⟨by linarith, h.2⟩
+  have hm : Measurable
+      (Function.uncurry fun (b : ℝ) ω => NeuralNetwork.threshold (x_embed ω - b)) :=
+    thresholdActivation_meas.comp ((hx_meas.comp measurable_snd).sub measurable_fst)
+  have hmb (x : ℝ) : Measurable fun b => NeuralNetwork.threshold (x - b) :=
+    thresholdActivation_meas.comp (by fun_prop)
+  have hmω (b : ℝ) : Measurable fun ω => NeuralNetwork.threshold (x_embed ω - b) :=
+    thresholdActivation_meas.comp (hx_meas.sub_const b)
+  have hrep (ω : Ω_x) : g (x_embed ω) =
+      ∫ b in Set.Icc (0 : ℝ) 1, g' b * NeuralNetwork.threshold (x_embed ω - b) := by
+    rw [univariateIntegralRep hg_cont hg_deriv hg0 hg'_int (hx_unit ω), univariateThresholdRep]
+    refine integral_congr_ae (.of_forall fun b => ?_)
+    simp [thresholdUnit, NeuralNetwork.threshold_def]
+  have hV0 : 0 ≤ totalVariationCost g' := integral_nonneg fun _ => abs_nonneg _
+  obtain hV | hV := hV0.eq_or_lt
+  · refine ⟨0, 1, fun i => .inl rfl, ?_⟩
+    have h0 : g' =ᵐ[volume.restrict (Set.Icc (0 : ℝ) 1)] 0 := by
+      filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ => abs_nonneg _) hi.abs).1 hV.symm]
+        with b hb using abs_eq_zero.1 hb
+    have hg (ω : Ω_x) : g (x_embed ω) = 0 := by
+      rw [hrep, integral_eq_zero_of_ae]
+      filter_upwards [h0] with b hb
+      simp [hb]
+    simp [hg, ← hV]
+  have hmass : ((volume.restrict (Set.Icc (0 : ℝ) 1)).withDensity
+        fun b => ENNReal.ofReal (g' b)).real Set.univ +
+      ((volume.restrict (Set.Icc (0 : ℝ) 1)).withDensity
+        fun b => ENNReal.ofReal (-g' b)).real Set.univ ≤ totalVariationCost g' :=
+    (measureReal_withDensity_ofReal_add_neg hi).le
+  have hB (b : ℝ) : ∫ ω, NeuralNetwork.threshold (x_embed ω - b) ^ 2 ∂P ≤ 1 := by
+    refine (integral_mono_of_nonneg (.of_forall fun _ => sq_nonneg _) (integrable_const 1)
+      (.of_forall fun ω => (sq_le_one_iff_abs_le_one _).2 (hth b _))).trans_eq ?_
+    simp
+  obtain ⟨b, s, hs, h⟩ := exists_signs_integral_sq_le P
+    ((volume.restrict (Set.Icc (0 : ℝ) 1)).withDensity fun b => ENNReal.ofReal (g' b))
+    ((volume.restrict (Set.Icc (0 : ℝ) 1)).withDensity fun b => ENNReal.ofReal (-g' b)) hV
+    hmass (fun b ω => NeuralNetwork.threshold (x_embed ω - b)) hm
+    (fun b => .of_bound (hmω b).aestronglyMeasurable 1 (.of_forall fun ω => hth b _))
+    (fun ω => .of_bound (hmb _).aestronglyMeasurable 1 (.of_forall fun b => hth b _))
+    (fun ω => .of_bound (hmb _).aestronglyMeasurable 1 (.of_forall fun b => hth b _)) hB hk
+  refine ⟨b, s, hs, (integral_congr_ae (.of_forall fun ω => ?_)).trans_le (h.trans_eq (by ring))⟩
+  rw [integral_withDensity_ofReal_sub_neg hi (hmb _).aestronglyMeasurable
+    (.of_forall fun b => hth b _), hrep]
 
 end Approximation.Sampling
 

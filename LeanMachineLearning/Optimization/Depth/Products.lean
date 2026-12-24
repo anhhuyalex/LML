@@ -40,6 +40,8 @@ prod_{k,l}(x₁,…,xₗ) := prod_{k,2}(prod_{k,l-1}(x₁,…,xₗ₋₁), xₗ)
 * `approxProdL_zero_of_zero` : prod_{k,l}(x) = 0 if x ∈ [0,1]ˡ and some xⱼ = 0
 * `approxProdL_network_size` : prod_{k,l} is a ReLU network with (k+1)(l−1) hidden layers and
   (k+1)(l−1)(l+16)/2 nodes
+* `exists_mlp_prod` : another network with the same three properties, with (k+2)⌈log₂ l⌉ hidden
+  layers and at most 18(k+2)(l−1) nodes
 
 -/
 
@@ -274,49 +276,74 @@ theorem exists_isReLUNetwork_approxProd2 (k : ℕ) : ∃ F : (Fin 2 → ℝ) →
     ← hF (x 0 / 2) ⟨by linarith, by linarith⟩, ← hF (x 1 / 2) ⟨by linarith, by linarith⟩]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, one_div, inv_mul_eq_div]
 
-/-- The network of `prod_{k,l}`: the last input is passed on along the network of
-`prod_{k,l-1}`. -/
-theorem exists_isReLUNetwork_approxProdL (k l : ℕ) : ∃ (ws : List ℕ) (F : (Fin l → ℝ) → Fin 1 → ℝ),
-    IsReLUNetwork ws F ∧ ws.length = (k + 1) * (l - 1) ∧
-      2 * ws.sum = (k + 1) * (l - 1) * (l + 16) ∧
-      ∀ x, (∀ j, x j ∈ Set.Icc (0 : ℝ) 1) → F x 0 = approxProdL k l x := by
-  induction l with
-  | zero => exact ⟨[], fun _ _ => 1, fun _ => .const 1, by simp, by simp, fun _ _ => rfl⟩
-  | succ l ih =>
-    cases l with
-    | zero => exact ⟨[], fun x _ => x 0, fun _ => .apply 0, by simp, by simp, fun _ _ => rfl⟩
-    | succ l =>
-      obtain ⟨ws, F, hF, hlen, hsum, h⟩ := ih
-      obtain ⟨I, hI, hId⟩ := IsReLUNetwork.exists_eq_self_of_nonneg (ι := Fin 1) ws.length
-      obtain ⟨P, hP, h2⟩ := exists_isReLUNetwork_approxProd2 k
-      have hs := hF.sumMap hI (by simp)
-      have hA (p : Fin (l + 1) ⊕ Fin 1) : IsAffineFunctional fun x : Fin (l + 1 + 1) → ℝ =>
-          Sum.elim (fun i : Fin (l + 1) => x i.castSucc) (fun _ => x (Fin.last (l + 1))) p := by
-        rcases p with p | p <;> exact .apply _
-      have hB (j : Fin 2) : IsAffineFunctional fun y : Fin 1 ⊕ Fin 1 → ℝ =>
-          ![y (.inl 0), y (.inr 0)] j := by
-        fin_cases j <;> exact .apply _
-      refine ⟨_, _, hP.comp ((hs.comp_affine hA).affine_comp hB), ?_, ?_, fun x hx => ?_⟩
-      · simp [hlen]
-        ring
-      · have e : (List.zipWith (· + ·) ws (List.replicate ws.length 1)).sum =
-            ws.sum + ws.length := by
-          clear * -
-          induction ws with
-          | nil => rfl
-          | cons w ws ih => simp [List.replicate_succ, ih]; omega
-        rw [Fintype.card_fin, List.sum_append, e, List.sum_replicate, smul_eq_mul, mul_add, mul_add,
-          hsum, hlen]
-        simp only [Nat.add_sub_cancel]
-        ring
-      · have e : F (fun i => x i.castSucc) 0 = approxProdL k (l + 1) fun i => x i.castSucc :=
-          h _ fun j => hx _
-        rw [h2]
-        · simp [e, hId _ fun _ => (hx _).1, approxProdL]
-        · intro j
-          fin_cases j
-          · simpa [e] using approxProdL_range k _ _ fun j => hx _
-          · simpa [hId _ fun _ => (hx _).1] using hx _
+/-- The step from `prod_{k,l}` to `prod_{k,l+1}`: the last input is passed on along the network of
+`prod_{k,l}`, and then multiplied. -/
+private lemma exists_isReLUNetwork_approxProdL_succ (k : ℕ) {l : ℕ} {ws : List ℕ}
+    {F : (Fin (l + 1) → ℝ) → Fin 1 → ℝ} (hF : IsReLUNetwork ws F)
+    (h : ∀ x, (∀ j, x j ∈ Set.Icc (0 : ℝ) 1) → F x 0 = approxProdL k (l + 1) x) :
+    ∃ G : (Fin (l + 2) → ℝ) → Fin 1 → ℝ,
+      IsReLUNetwork (ws.map (· + 1) ++ List.replicate (k + 1) 9) G ∧
+        ∀ x, (∀ j, x j ∈ Set.Icc (0 : ℝ) 1) → G x 0 = approxProdL k (l + 2) x := by
+  obtain ⟨I, hI, hId⟩ := IsReLUNetwork.exists_eq_self_of_nonneg (ι := Fin 1) ws.length
+  obtain ⟨P, hP, h2⟩ := exists_isReLUNetwork_approxProd2 k
+  have hs := hF.sumMap hI (by simp)
+  have hw : List.zipWith (· + ·) ws (List.replicate ws.length (Fintype.card (Fin 1))) =
+      ws.map (· + 1) := List.ext_getElem (by simp) (by simp)
+  rw [hw] at hs
+  have hA (p : Fin (l + 1) ⊕ Fin 1) : IsAffineFunctional fun x : Fin (l + 1 + 1) → ℝ =>
+      Sum.elim (fun i : Fin (l + 1) => x i.castSucc) (fun _ => x (Fin.last (l + 1))) p := by
+    rcases p with p | p <;> exact .apply _
+  have hB (j : Fin 2) : IsAffineFunctional fun y : Fin 1 ⊕ Fin 1 → ℝ =>
+      ![y (.inl 0), y (.inr 0)] j := by
+    fin_cases j <;> exact .apply _
+  refine ⟨_, hP.comp ((hs.comp_affine hA).affine_comp hB), fun x hx => ?_⟩
+  have e : F (fun i => x i.castSucc) 0 = approxProdL k (l + 1) fun i => x i.castSucc :=
+    h _ fun j => hx _
+  rw [h2]
+  · simp [e, hId _ fun _ => (hx _).1, approxProdL]
+  · intro j
+    fin_cases j
+    · simpa [e] using approxProdL_range k _ _ fun j => hx _
+    · simpa [hId _ fun _ => (hx _).1] using hx _
+
+/-- One choice of hidden widths for the networks of all products `prod_{k,l}` with `l ≤ r`. For
+`l = r` the last input is passed on along the network of `prod_{k,r-1}`. For `l < r` the network is
+filled up with layers that pass its value on. -/
+theorem exists_isReLUNetwork_approxProdL (k r : ℕ) : ∃ ws : List ℕ,
+    ws.length = (k + 1) * (r - 1) ∧ 2 * ws.sum = (k + 1) * (r - 1) * (r + 16) ∧
+      ∀ l ≤ r, ∃ F : (Fin l → ℝ) → Fin 1 → ℝ, IsReLUNetwork ws F ∧
+        ∀ x, (∀ j, x j ∈ Set.Icc (0 : ℝ) 1) → F x 0 = approxProdL k l x := by
+  induction r with
+  | zero =>
+    refine ⟨[], by simp, by simp, fun l hl => ?_⟩
+    obtain rfl : l = 0 := by omega
+    exact ⟨fun _ _ => 1, fun _ => .const 1, fun _ _ => rfl⟩
+  | succ r ih =>
+    obtain _ | r := r
+    · refine ⟨[], by simp, by simp, fun l hl => ?_⟩
+      obtain rfl | rfl : l = 0 ∨ l = 1 := by omega
+      exacts [⟨fun _ _ => 1, fun _ => .const 1, fun _ _ => rfl⟩,
+        ⟨fun x _ => x 0, fun _ => .apply 0, fun _ _ => rfl⟩]
+    obtain ⟨ws, hlen, hsum, h⟩ := ih
+    refine ⟨ws.map (· + 1) ++ List.replicate (k + 1) 9, ?_, ?_, fun l hl => ?_⟩
+    · simp [hlen]
+      ring
+    · have e : (ws.map (· + 1)).sum = ws.sum + ws.length := by simp [List.sum_map_add]
+      rw [List.sum_append, e, List.sum_replicate, smul_eq_mul, mul_add, mul_add, hsum, hlen]
+      simp only [Nat.add_sub_cancel]
+      ring
+    obtain hl | rfl := hl.lt_or_eq
+    · obtain ⟨F, hF, hFx⟩ := h l (by omega)
+      obtain ⟨I, hI, hId⟩ := IsReLUNetwork.exists_eq_self_of_nonneg (ι := Fin 1) (k + 1)
+      refine ⟨_, (hI.of_forall₂_le (vs := List.replicate (k + 1) 9) ?_).comp
+        (hF.of_forall₂_le (vs := ws.map (· + 1)) ?_), fun x hx => ?_⟩
+      · exact List.forall₂_iff_get.2 ⟨by simp, by simp⟩
+      · exact List.forall₂_iff_get.2 ⟨by simp, by simp⟩
+      · rw [hId _ fun j => ?_, hFx x hx]
+        rw [Fin.fin_one_eq_zero j, hFx x hx]
+        exact (approxProdL_range k l x hx).1
+    · obtain ⟨F, hF, hFx⟩ := h (r + 1) le_rfl
+      exact exists_isReLUNetwork_approxProdL_succ k hF hFx
 
 /-- **Lemma 5.3**, the size. On `[0, 1]ˡ` the function `prod_{k,l}` is computed by a ReLU network
 with `(k + 1) (l - 1)` hidden layers and `(k + 1) (l - 1) (l + 16) / 2` nodes. The notes have
@@ -325,9 +352,136 @@ theorem approxProdL_network_size (k l : ℕ) :
     ∃ N : MLP relu l 1, N.hiddenWidths.length = (k + 1) * (l - 1) ∧
       2 * N.hiddenWidths.sum = (k + 1) * (l - 1) * (l + 16) ∧
       ∀ x : Fin l → ℝ, (∀ j, x j ∈ Set.Icc (0 : ℝ) 1) → N.eval x 0 = approxProdL k l x := by
-  obtain ⟨ws, F, hF, hlen, hsum, h⟩ := exists_isReLUNetwork_approxProdL k l
+  obtain ⟨ws, hlen, hsum, h⟩ := exists_isReLUNetwork_approxProdL k l
+  obtain ⟨F, hF, h⟩ := h l le_rfl
   obtain ⟨N, rfl, rfl⟩ := isReLUNetwork_iff.1 hF
   exact ⟨N, hlen, hsum, h⟩
+
+/-- Several products of at most `r` of the inputs, side by side. The product with the index `t` has
+the factors `y (w t i)`, `i < q t`. -/
+theorem exists_isReLUNetwork_approxProdL_comp {α τ : Type} [Fintype α] [Fintype τ] (k r : ℕ)
+    {q : τ → ℕ} (hq : ∀ t, q t ≤ r) (w : ∀ t, Fin (q t) → α) :
+    ∃ (ws : List ℕ) (F : (α → ℝ) → τ → ℝ), IsReLUNetwork ws F ∧
+      ws.length = (k + 1) * (r - 1) ∧
+      2 * ws.sum = Fintype.card τ * ((k + 1) * (r - 1) * (r + 16)) ∧
+      ∀ y, (∀ a, y a ∈ Set.Icc (0 : ℝ) 1) →
+        ∀ t, F y t = approxProdL k (q t) fun i => y (w t i) := by
+  obtain ⟨ws, hlen, hsum, h⟩ := exists_isReLUNetwork_approxProdL k r
+  choose F hF hFx using fun t => h (q t) (hq t)
+  have key := IsReLUNetwork.pi fun t =>
+    (hF t).comp_affine (A := fun (y : α → ℝ) i => y (w t i)) fun i => .apply _
+  refine ⟨_, _, key.affine_comp (A := fun z t => z (t, 0)) fun t => .apply _, by simp [hlen], ?_,
+    fun y hy t => hFx t _ fun i => hy _⟩
+  rw [List.sum_map_mul_left, List.map_id'' fun _ => rfl, ← hsum]
+  ring
+
+/-! ### A balanced tree of products -/
+
+/-- The products of `2 ^ m` consecutive terms of a sequence of affine functions, computed by a
+balanced binary tree of the networks for `prod_{k,2}`. -/
+private lemma exists_isReLUNetwork_tree {ι : Type} [Fintype ι] (k : ℕ) {y : ℕ → (ι → ℝ) → ℝ}
+    (hy : ∀ n, IsAffineFunctional (y n)) (m : ℕ) : ∃ ws : List ℕ, ws.length = (k + 1) * m ∧
+      ws.sum = 9 * (k + 1) * (2 ^ m - 1) ∧ ∀ a, ∃ F : (ι → ℝ) → Fin 1 → ℝ, IsReLUNetwork ws F ∧
+        ∀ x, (∀ n, y n x ∈ Set.Icc (0 : ℝ) 1) → F x 0 ∈ Set.Icc (0 : ℝ) 1 ∧
+          |F x 0 - ∏ i ∈ range (2 ^ m), y (a + i) x| ≤ (2 ^ m - 1) * 4 ^ (-(k : ℤ)) ∧
+          ∀ i < 2 ^ m, y (a + i) x = 0 → F x 0 = 0 := by
+  induction m with
+  | zero =>
+    refine ⟨[], by simp, by simp, fun a => ⟨fun x _ => y a x, fun _ => hy a, fun x hx => ?_⟩⟩
+    refine ⟨hx a, by simp, fun i hi h => ?_⟩
+    obtain rfl : i = 0 := by simpa using hi
+    exact h
+  | succ m ih =>
+    obtain ⟨ws, hlen, hsum, h⟩ := ih
+    obtain ⟨P, hP, hPx⟩ := exists_isReLUNetwork_approxProd2 k
+    refine ⟨ws.map (Fintype.card (Fin 2) * ·) ++ List.replicate (k + 1) 9, ?_, ?_, fun a => ?_⟩
+    · simp [hlen]
+      ring
+    · have := Nat.one_le_two_pow (n := m)
+      rw [List.sum_append, List.sum_map_mul_left, List.map_id'' fun _ => rfl, hsum,
+        List.sum_replicate, smul_eq_mul, Fintype.card_fin,
+        show 2 ^ (m + 1) - 1 = 2 * (2 ^ m - 1) + 1 by omega]
+      ring
+    choose F hF hFx using h
+    refine ⟨_, hP.comp ((IsReLUNetwork.pi fun t : Fin 2 => hF (a + 2 ^ m * t)).affine_comp
+      (A := fun z t => z (t, 0)) fun t => .apply _), fun x hx => ?_⟩
+    obtain ⟨h1, h2, h3⟩ := hFx a x hx
+    obtain ⟨g1, g2, g3⟩ := hFx (a + 2 ^ m) x hx
+    rw [hPx _ (by simpa [Fin.forall_fin_two] using ⟨h1, g1⟩)]
+    simp only [Fin.val_zero, Fin.val_one, mul_zero, mul_one, add_zero]
+    refine ⟨approxProd2_range k _ _ h1 g1, ?_, fun i hi hi0 => ?_⟩
+    · have hQ : (∏ i ∈ range (2 ^ m), y (a + 2 ^ m + i) x) ∈ Set.Icc (0 : ℝ) 1 :=
+        ⟨prod_nonneg fun i _ => (hx _).1, prod_le_one₀ (fun i _ => (hx _).1) fun i _ => (hx _).2⟩
+      have h4 := abs_le.1 (approxProd2_eval k _ _ h1 g1)
+      rw [pow_succ, mul_two, prod_range_add]
+      simp only [← add_assoc]
+      generalize ∏ i ∈ range (2 ^ m), y (a + i) x = p at h2 ⊢
+      generalize ∏ i ∈ range (2 ^ m), y (a + 2 ^ m + i) x = q at g2 hQ ⊢
+      have h5 : |F a x 0 * F (a + 2 ^ m) x 0 - p * q| ≤
+          |F a x 0 - p| + |F (a + 2 ^ m) x 0 - q| := by
+        rw [show F a x 0 * F (a + 2 ^ m) x 0 - p * q =
+          (F a x 0 - p) * q + F a x 0 * (F (a + 2 ^ m) x 0 - q) by ring]
+        refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+        · rw [abs_mul, abs_of_nonneg hQ.1]
+          exact mul_le_of_le_one_right (abs_nonneg _) hQ.2
+        · rw [abs_mul, abs_of_nonneg h1.1]
+          exact mul_le_of_le_one_left (abs_nonneg _) h1.2
+      have h6 := abs_le.1 (h5.trans (add_le_add h2 g2))
+      have h7 : (2 ^ (m + 1) - 1) * (4 : ℝ) ^ (-(k : ℤ)) =
+        2 * ((2 ^ m - 1) * 4 ^ (-(k : ℤ))) + 4 ^ (-(k : ℤ)) := by ring
+      rw [h7]
+      exact abs_le.2 ⟨by linarith [h4.1, h6.1], by linarith [h4.2, h6.2]⟩
+    · obtain hi' | hi' := lt_or_ge i (2 ^ m)
+      · rw [h3 i hi' hi0, approxProd2_zero_left _ _ g1]
+      · rw [g3 (i - 2 ^ m) (by rw [pow_succ] at hi; omega)
+          (by rwa [add_assoc, Nat.add_sub_cancel' hi']), approxProd2_zero_right _ _ h1]
+
+/-- **The size claimed in Lemma 5.3**, for another network than that of the notes. There is a ReLU
+network with `(k + 2) ⌈log₂ l⌉` hidden layers and at most `18 (k + 2) (l - 1)` nodes that has the
+three properties of `prod_{k,l}`: its error on `[0, 1]ˡ` is at most `l 4 ^ (-k)`, its values are in
+`[0, 1]`, and it is zero if a factor is zero. The factors are filled up with ones to a power of two
+and multiplied along a balanced binary tree. -/
+theorem exists_mlp_prod (k l : ℕ) : ∃ N : MLP relu l 1,
+    N.hiddenWidths.length = (k + 2) * Nat.clog 2 l ∧
+    N.hiddenWidths.sum ≤ 18 * (k + 2) * (l - 1) ∧
+    ∀ x : Fin l → ℝ, (∀ j, x j ∈ Set.Icc (0 : ℝ) 1) → N.eval x 0 ∈ Set.Icc (0 : ℝ) 1 ∧
+      |N.eval x 0 - ∏ j, x j| ≤ l * 4 ^ (-(k : ℤ)) ∧ ∀ j, x j = 0 → N.eval x 0 = 0 := by
+  have hy (n : ℕ) : IsAffineFunctional fun x : Fin l → ℝ => if h : n < l then x ⟨n, h⟩ else 1 := by
+    by_cases h : n < l
+    · simpa only [h, dite_true] using IsAffineFunctional.apply _
+    · simpa only [h, dite_false] using IsAffineFunctional.const 1
+  obtain ⟨ws, hlen, hsum, h⟩ := exists_isReLUNetwork_tree (k + 1) hy (Nat.clog 2 l)
+  obtain ⟨F, hF, hFx⟩ := h 0
+  obtain ⟨N, rfl, rfl⟩ := isReLUNetwork_iff.1 hF
+  have hl : l ≤ 2 ^ Nat.clog 2 l := Nat.le_pow_clog one_lt_two l
+  have h2 : 2 ^ Nat.clog 2 l - 1 ≤ 2 * (l - 1) := by
+    obtain hl1 | hl1 := le_or_gt l 1
+    · simp [Nat.clog_of_right_le_one hl1]
+    · have h3 := Nat.pow_pred_clog_lt_self 2 hl1
+      have h4 : 2 ^ Nat.clog 2 l = 2 * 2 ^ (Nat.clog 2 l).pred := by
+        rw [← pow_succ', Nat.pred_eq_sub_one, Nat.sub_add_cancel (Nat.clog_pos one_lt_two hl1)]
+      omega
+  refine ⟨N, hlen, ?_, fun x hx => ?_⟩
+  · rw [hsum]
+    nlinarith [Nat.mul_le_mul_left (9 * (k + 2)) h2]
+  obtain ⟨h3, h4, h5⟩ := hFx x fun n => by split_ifs <;> simp [hx _]
+  refine ⟨h3, ?_, fun j hj => h5 j (j.isLt.trans_le hl) (by simp [hj])⟩
+  have e : ∏ i ∈ range (2 ^ Nat.clog 2 l), (if h : 0 + i < l then x ⟨0 + i, h⟩ else 1) =
+      ∏ j, x j := by
+    simp only [zero_add]
+    rw [← prod_subset (range_subset_range.2 hl) fun i _ hi => dite_eq_right (by simpa using hi),
+      ← Fin.prod_univ_eq_prod_range (fun i => if h : i < l then x ⟨i, h⟩ else 1) l]
+    simp
+  rw [e] at h4
+  refine h4.trans ?_
+  have h6 : (2 ^ Nat.clog 2 l - 1 : ℝ) ≤ 2 * l := by
+    have : 2 ^ Nat.clog 2 l ≤ 2 * l + 1 := by omega
+    have : (2 ^ Nat.clog 2 l : ℝ) ≤ 2 * l + 1 := by exact_mod_cast this
+    linarith
+  rw [Nat.cast_succ, neg_add, zpow_add₀ four_ne_zero, zpow_neg_one]
+  have h7 : (0 : ℝ) < 4 ^ (-(k : ℤ)) := by positivity
+  have h8 : (0 : ℝ) ≤ l * 4 ^ (-(k : ℤ)) := by positivity
+  nlinarith [mul_le_mul_of_nonneg_right h6 h7.le]
 
 end Depth
 

@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.Bound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.StdGaussianRadial
+import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianJensen
 
 /-!
 # Densities with a quadratic confinement
@@ -444,50 +445,23 @@ theorem inv_integral_exp_add_neg_mul_sq_norm_add_inner_le (hU : Measurable U)
     (∫ v : E, Real.exp (U v - κ * ‖v‖ ^ 2 + ⟪a, v⟫))⁻¹ ≤
       (κ / π) ^ ((finrank ℝ E : ℝ) / 2) *
         Real.exp (-(∫ z : E, U ((Real.sqrt (2 * κ))⁻¹ • z) ∂stdGaussian E)) := by
-  set c : ℝ := (Real.sqrt (2 * κ))⁻¹
-  set Y : E → ℝ := fun z => U (c • z) + ⟪a, c • z⟫
-  have hZ : ∫ v : E, Real.exp (U v - κ * ‖v‖ ^ 2 + ⟪a, v⟫) =
-      (π / κ) ^ ((finrank ℝ E : ℝ) / 2) * ∫ z : E, Real.exp (Y z) ∂stdGaussian E := by
-    have e : ∀ v : E, Real.exp (U v - κ * ‖v‖ ^ 2 + ⟪a, v⟫) =
-        Real.exp (U v + ⟪a, v⟫) * Real.exp (-κ * ‖v‖ ^ 2) := fun v => by
-      rw [← Real.exp_add]; congr 1; ring
-    simp_rw [e]
-    exact integral_mul_exp_neg_mul_sq_norm hκ (fun v : E => Real.exp (U v + ⟪a, v⟫))
-  have hai : Integrable (fun z : E => ⟪a, c • z⟫) (stdGaussian E) := by
-    simp_rw [real_inner_smul_right]
-    exact ((IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ a) 1
-      (by norm_num)).integrable le_rfl).const_mul c
-  have ha0 : ∫ z : E, ⟪a, c • z⟫ ∂stdGaussian E = 0 := by
-    have h0 : ∫ z : E, ⟪a, z⟫ ∂stdGaussian E = 0 := integral_strongDual_stdGaussian (innerSL ℝ a)
-    simp_rw [real_inner_smul_right]
-    rw [integral_const_mul, h0, mul_zero]
-  have hYi : Integrable Y (stdGaussian E) := hUi.add hai
-  have hexpi : Integrable (fun z : E => Real.exp (Y z)) (stdGaussian E) := by
-    have hYm : Measurable Y := (hU.comp (measurable_id.const_smul c)).add
-      (by fun_prop : Measurable fun z : E => ⟪a, c • z⟫)
-    refine (integrable_exp_inner_stdGaussian (c • a)).mono' hYm.exp.aestronglyMeasurable
-      (ae_of_all _ fun z => ?_)
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp, real_inner_smul_left,
-      ← real_inner_smul_right]
-    exact add_le_of_nonpos_left (hU0 _)
-  have hJ : Real.exp (∫ z : E, U (c • z) ∂stdGaussian E) ≤
-      ∫ z : E, Real.exp (Y z) ∂stdGaussian E := by
-    have h1 := ConvexOn.map_integral_le convexOn_exp Real.continuous_exp.continuousOn isClosed_univ
-      (ae_of_all _ fun _ => Set.mem_univ _) hYi hexpi
-    have h2 : ∫ z : E, Y z ∂stdGaussian E = ∫ z : E, U (c • z) ∂stdGaussian E := by
-      dsimp only [Y]
-      rw [integral_add hUi hai, ha0, add_zero]
-    rwa [h2] at h1
-  have hZlow : (π / κ) ^ ((finrank ℝ E : ℝ) / 2) *
-      Real.exp (∫ z : E, U (c • z) ∂stdGaussian E) ≤
-        ∫ v : E, Real.exp (U v - κ * ‖v‖ ^ 2 + ⟪a, v⟫) := by
-    rw [hZ]
-    exact mul_le_mul_of_nonneg_left hJ (Real.rpow_nonneg (by positivity) _)
-  have hpos : 0 < (π / κ) ^ ((finrank ℝ E : ℝ) / 2) *
-      Real.exp (∫ z : E, U (c • z) ∂stdGaussian E) :=
-    mul_pos (Real.rpow_pos_of_pos (by positivity) _) (Real.exp_pos _)
-  refine (inv_anti₀ hpos hZlow).trans_eq ?_
-  rw [mul_inv, ← Real.exp_neg, ← Real.inv_rpow (by positivity), inv_div]
+  have hm : AEMeasurable (fun z : E => (√(2 * κ))⁻¹ • z) (stdGaussian E) := by fun_prop
+  have hUν : Integrable U ((stdGaussian E).map fun z => (√(2 * κ))⁻¹ • z) :=
+    (integrable_map_measure hU.aestronglyMeasurable hm).2 hUi
+  have ha : Integrable (fun v => ⟪a, v⟫) ((stdGaussian E).map fun z => (√(2 * κ))⁻¹ • z) := by
+    simpa using integrable_inner_pow_map_inv_sqrt_smul_stdGaussian (2 * κ) a 1
+  have ha0 : ∫ v, ⟪a, v⟫ ∂(stdGaussian E).map (fun z => (√(2 * κ))⁻¹ • z) = 0 := by
+    simpa using integral_inner_pow_map_inv_sqrt_smul_stdGaussian (2 * κ) a 1
+  have hψ := integrable_exp_add_neg_mul_sq_norm_add_inner hU hU0 hκ a
+  have hJ := exp_integral_le_mul_integral_exp_of_le_add_sq_norm (by positivity : 0 < 2 * κ) 0 hψ
+    (hUν.add ha) fun v => by
+      simp only [zero_add, Pi.add_apply]
+      linarith
+  simp only [Pi.add_apply] at hJ
+  rw [integral_add hUν ha, ha0, add_zero, integral_map hm hU.aestronglyMeasurable,
+    mul_div_mul_left _ _ two_ne_zero] at hJ
+  rwa [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _),
+    inv_mul_le_iff₀ (integral_exp_pos hψ), mul_comm (∫ v, _)]
 
 /-- **Exponential moment of a quadratically confined Gibbs measure** (combining Lemma 3.1.5 and
 the Jensen normalizer bound): if `U ≤ 0` is measurable, `κ > 0`, and `z ↦ U (z / √(2 κ))` is

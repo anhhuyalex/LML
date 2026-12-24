@@ -36,10 +36,19 @@ namespace MeasureTheory
 
 local notation "η₀" => (uniformOn (Set.univ : Set ℤˣ))
 
-/-- The Borel sets of the `L¹` space of the uniform law on the signs. -/
-noncomputable instance measurableSpaceLpUnits : MeasurableSpace (Lp ℝ 1 η₀) := borel _
+/-- The Borel sets of the `L¹` space of the uniform law on the signs. This is an instance only in
+the scope `SpinDensity`, so that it does not compete with a general instance on `L¹` spaces. -/
+@[implicit_reducible]
+noncomputable def measurableSpaceLpUnits : MeasurableSpace (Lp ℝ 1 η₀) := borel _
 
-instance borelSpaceLpUnits : BorelSpace (Lp ℝ 1 η₀) := ⟨rfl⟩
+scoped[SpinDensity] attribute [instance] MeasureTheory.measurableSpaceLpUnits
+
+open scoped SpinDensity
+
+/-- The measurable sets of `measurableSpaceLpUnits` are the Borel sets. -/
+theorem borelSpaceLpUnits : BorelSpace (Lp ℝ 1 η₀) := ⟨rfl⟩
+
+scoped[SpinDensity] attribute [instance] MeasureTheory.borelSpaceLpUnits
 
 /-- Every sign has positive mass, so a property holds almost everywhere iff it holds
 everywhere. -/

@@ -24,8 +24,10 @@ smaller ones. This file contains the rules for such constructions, with exact wi
 
 * `isReLUNetwork_iff` : for coordinates in `Fin m` and `Fin n` this means that `F` is the evaluation
   of a `NeuralNetwork.MLP` with the hidden widths `ws`.
-* `IsReLUNetwork.comp`, `IsReLUNetwork.sumMap`, `IsReLUNetwork.prodMap` : composition, two networks
-  side by side, and copies of one shape of network side by side.
+* `IsReLUNetwork.comp`, `IsReLUNetwork.sumMap`, `IsReLUNetwork.prodMap`, `IsReLUNetwork.pi` :
+  composition, two networks side by side, and networks of one shape side by side, with separate
+  inputs or with a common input.
+* `IsReLUNetwork.of_forall₂_le` : the hidden layers can be made wider.
 -/
 
 @[expose] public section
@@ -209,6 +211,25 @@ theorem prodMap {τ : Type} [Fintype τ] {F : τ → (ι → ℝ) → κ → ℝ
     · exact (ih hG).comp_affine (A := fun y p => y (e p)) fun p => .apply _
     · ext p
       simp [hAG]
+
+/-- Networks with the same hidden widths and the same input, side by side. -/
+theorem pi {τ : Type} [Fintype τ] {F : τ → (ι → ℝ) → κ → ℝ} (hF : ∀ t, IsReLUNetwork ws (F t)) :
+    IsReLUNetwork (ws.map (Fintype.card τ * ·)) fun (x : ι → ℝ) (p : τ × κ) => F p.1 x p.2 :=
+  (prodMap hF).comp_affine (A := fun x p => x p.2) fun p => .apply p.2
+
+/-- The hidden layers of a network can be made wider. -/
+theorem of_forall₂_le (h : List.Forall₂ (· ≤ ·) ws vs) {F : (ι → ℝ) → κ → ℝ}
+    (hF : IsReLUNetwork ws F) : IsReLUNetwork vs F := by
+  induction h generalizing ι with
+  | nil => exact hF
+  | @cons a b ws vs hab _ ih =>
+    obtain ⟨A, G, hA, hG, hFG⟩ := hF
+    refine ⟨fun x l => if hl : l.val < a then A x ⟨l, hl⟩ else 0,
+      fun y => G fun l => y (Fin.castLE hab l), fun l => ?_,
+      (ih hG).comp_affine fun l => .apply _, fun x => by simp [hFG]⟩
+    by_cases hl : l.val < a
+    · simpa only [hl, dite_true] using hA ⟨l, hl⟩
+    · simpa only [hl, dite_false] using IsAffineFunctional.const 0
 
 /-- A network of width `card ι` in each of `n` layers passes nonnegative inputs on. -/
 theorem exists_eq_self_of_nonneg (n : ℕ) : ∃ F : (ι → ℝ) → ι → ℝ,

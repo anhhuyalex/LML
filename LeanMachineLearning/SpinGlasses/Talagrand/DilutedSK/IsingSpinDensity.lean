@@ -36,7 +36,7 @@ Hence the estimates of Section 6.4 for the magnetizations are cases of those of 
 open TauCeti
 
 open Finset MeasureTheory ProbabilityTheory
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal SpinDensity
 
 namespace SpinGlasses
 

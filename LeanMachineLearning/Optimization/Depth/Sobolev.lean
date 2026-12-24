@@ -5,14 +5,14 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.Optimization.Approximation.Basic
 public import LeanMachineLearning.Optimization.Depth.Basic
 public import LeanMachineLearning.Optimization.Depth.Products
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import LeanMachineLearning.ForMathlib.Analysis.Calculus.MultivariateTaylor
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Data.Sym.Card
-public import Mathlib.Topology.Algebra.MvPolynomial
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Data.Sym.Card
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
@@ -21,54 +21,34 @@ import Mathlib.Analysis.Real.Pi.Bounds
 This file formalizes Lemmas 5.4 and 5.5 and Theorem 5.4 from the deep learning theory
 notes (Telgarsky 2021), following Yarotsky (2016) and Schmidt-Hieber (2017).
 
-## Structure
-
-### Approximate monomials (Lemma 5.4)
-Using prod_{k,l}, we build a network that simultaneously evaluates all monomials of
-degree ≤ r in d variables. Given a multi-index α ∈ ℕᵈ with |α| ≤ r, let N be the
-number of such multi-indices. The network mono_{k,r} : ℝᵈ → ℝᴺ satisfies:
-```
-|mono_{k,r}(x)_α − x^α| ≤ r · 4^{−k}   for all x ∈ [0,1]ᵈ
-```
-and has O(kr) layers and O(d^r(kr + r²)) nodes. The notes use N ≤ d^r for this, which is false:
-N = C(d + r, r) by `numMultiIndices_eq_choose`, and N ≤ (d + 1)^r.
-
-### Partition of unity (Lemma 5.5)
-For the grid S = {0, 1/s, …, s/s}^d, we construct a network part_{k,s} : ℝᵈ → ℝ^{(s+1)^d}
-where coordinate v is a bump function supported on [vⱼ − 1/s, vⱼ + 1/s]^d, satisfying:
-1. **Local support:** part_{k,s}(x)_v = 0 for x ∉ ∏ⱼ [vⱼ − 1/s, vⱼ + 1/s]
-2. **Approximate partition:** |∑_v part_{k,s}(x)_v − 1| ≤ d · 2^d · 4^{−k}
-3. **Size:** O(kd) layers, O((kd + d²) · s^d) nodes.
-
-### Sobolev ball approximation (Theorem 5.4)
-For g : ℝᵈ → ℝ with all partial derivatives of order ≤ r bounded by M, there exists
-a ReLU network f with O(k(r+d)) layers and O((kd + d² + r²d^r + krd^r) · s^d) nodes s.t.
-```
-|f(x) − g(x)| ≤ M r d^r (s^{−r} + 4d · 2^d · 4^{−k}) + 3d · 2^d · 4^{−k}
-```
-for all x ∈ [0,1]^d.
-
 ## Main definitions
 
 * `MultiIndex d r` : multi-indices α ∈ ℕᵈ with |α| ≤ r
-* `monoApprox k r d` : the approximate monomial network mono_{k,r}
+* `monoApprox k d r` : the approximate monomials mono_{k,r}
 * `univariateBump s` : the piecewise-linear bump h(a) = (1+sa)₊ − 2(sa)₊ + (sa−1)₊
-* `partitionOfUnity k s d` : the approximate partition of unity part_{k,s}
-* `SobolevBall d r` : the class of functions with all partial derivatives of order ≤ r
-  bounded by M in sup-norm
+* `partitionOfUnity k d s` : the approximate partition of unity part_{k,s}
+* `SobolevBall d r M` : the functions of class C^r whose partial derivatives of order ≤ r are
+  bounded by M
+
+## Main results
+
+* `numMultiIndices_eq_choose` : there are C(d + r, r) monomials of degree at most r. The bound
+  d^r in the notes is false.
+* `monoApprox_eval`, `monoApprox_network_size` : Lemma 5.4.
+* `partitionOfUnity_support`, `partitionOfUnity_approx`, `partitionOfUnity_network_size` :
+  Lemma 5.5.
+* `taylorPolynomial_error` : the Taylor bound in the proof of Theorem 5.4, for the degree r - 1. The
+  notes have the degree r, see `taylor_degree_source_counterexample`.
+* `sobolevBallApprox` : Theorem 5.4 with explicit constants, which differ from those of the notes.
+* `sobolevBallApprox_optimalSize` : error ε with O(log(1/ε)) layers and O(ε^{−d/r} log(1/ε)) nodes.
 
 -/
 
 @[expose] public section
 
-open Real Finset Approximation
+open Real Finset
 
 namespace Depth
-
-
-
-
-
 
 /-! ### Multi-indices -/
 
@@ -139,26 +119,50 @@ noncomputable def evalMonomial {d r : ℕ} (α : MultiIndex d r) (x : Fin d → 
 
 /-! ### Approximate monomials (Lemma 5.4) -/
 
-/-- The approximate monomial network mono_{k,r}(x)_α ≈ x^α.
-  For each multi-index α of degree q = |α|, mono_{k,r}(x)_α := prod_{k,q}(x_{v₁},…,x_{vq})
-  where v is the repetition vector corresponding to α. -/
+/-- The approximate monomial `mono_{k,r}(x)_α = prod_{k,q}(x_{v₁}, …, x_{v_q})` for a multi-index
+`α` of degree `q`. The word `v` contains the letter `i` exactly `α i` times. -/
 noncomputable def monoApprox (k d r : ℕ) (x : Fin d → ℝ) (α : MultiIndex d r) : ℝ :=
-  let deg := ∑ i, α.exponents i
-  let repVec : Fin deg → ℝ := sorry
-  approxProdL k deg repVec
+  approxProdL k (∑ i, α.exponents i) fun l => x (finSigmaFinEquiv.symm l).1
 
 /-- Lemma 5.4: |mono_{k,r}(x)_α − x^α| ≤ r · 4^{−k} for x ∈ [0,1]ᵈ. -/
 theorem monoApprox_eval (k d r : ℕ) (α : MultiIndex d r) (x : Fin d → ℝ)
     (hx : ∀ i, x i ∈ Set.Icc (0 : ℝ) 1) :
     |monoApprox k d r x α - evalMonomial α x| ≤ r * 4^(-(k : ℤ)) := by
-  sorry
+  have h : ∏ l, x ((finSigmaFinEquiv (n := α.exponents)).symm l).1 = evalMonomial α x := by
+    rw [Equiv.prod_comp finSigmaFinEquiv.symm fun p : (i : Fin d) × Fin (α.exponents i) => x p.1,
+      Fintype.prod_sigma, evalMonomial]
+    simp
+  rw [← h]
+  refine (approxProdL_eval k _ _ fun l => hx _).trans ?_
+  gcongr
+  exact α.degree_le
 
-/-- Network size for monoApprox: O(kr) layers and O(d^r (kr + r²)) nodes. -/
-theorem monoApprox_network_size (k d r : ℕ) (hk : 0 < k) (hd : 0 < d) (hr : 0 < r) :
-    ∃ L : ℕ, ∃ net : ReLUNetwork L,
-      L ≤ 6 * k * r ∧
-      net.totalNodes ≤ d^r * (2 * (k * r + r^2)) := by
-  sorry
+/-- The multi-indices as elements of a finite set. -/
+def multiIndexEquiv (d r : ℕ) : MultiIndex d r ≃ {α // α ∈ (Finset.filter
+    (fun α : Fin d → ℕ => ∑ i, α i ≤ r) (Fintype.piFinset fun _ => range (r + 1)))} where
+  toFun α := ⟨α.exponents, by
+    have h (i : Fin d) := (Finset.single_le_sum (fun _ _ => Nat.zero_le _)
+      (Finset.mem_univ i)).trans α.degree_le
+    simpa [Nat.lt_succ_iff, α.degree_le] using h⟩
+  invFun α := ⟨α.val, (Finset.mem_filter.1 α.property).2⟩
+
+noncomputable instance (d r : ℕ) : Fintype (MultiIndex d r) := .ofEquiv _ (multiIndexEquiv d r).symm
+
+theorem card_multiIndex (d r : ℕ) : Fintype.card (MultiIndex d r) = (d + r).choose r := by
+  rw [← numMultiIndices_eq_choose, Fintype.card_congr (multiIndexEquiv d r), Fintype.card_coe,
+    numMultiIndices]
+
+/-- **Lemma 5.4**, the size. On `[0, 1]ᵈ` the approximate monomials of degree at most `r` are
+computed by one ReLU network with `(k + 1) (r - 1)` hidden layers and
+`C(d + r, r) (k + 1) (r - 1) (r + 16) / 2` nodes. -/
+theorem monoApprox_network_size (k d r : ℕ) :
+    ∃ (ws : List ℕ) (F : (Fin d → ℝ) → MultiIndex d r → ℝ), IsReLUNetwork ws F ∧
+      ws.length = (k + 1) * (r - 1) ∧
+      2 * ws.sum = (d + r).choose r * ((k + 1) * (r - 1) * (r + 16)) ∧
+      ∀ x, (∀ i, x i ∈ Set.Icc (0 : ℝ) 1) → ∀ α, F x α = monoApprox k d r x α := by
+  rw [← card_multiIndex]
+  exact exists_isReLUNetwork_approxProdL_comp k r (fun α : MultiIndex d r => α.degree_le)
+    fun α l => (finSigmaFinEquiv.symm l).1
 
 /-! ### Partition of unity (Lemma 5.5) -/
 
@@ -271,33 +275,37 @@ lemma sum_univariateBump {s : ℕ} (hs : 0 < s) {x : ℝ} (hx : x ∈ Set.Icc (0
       linarith⟩
   rwa [sub_sub, ← add_div, ← Nat.cast_add_one] at h
 
+/-- The products of the bumps are a partition of unity on `[0, 1]ᵈ`, and at most `2 ^ d` of them do
+not vanish at a given point. -/
+lemma sum_prod_univariateBump {d s : ℕ} (hs : 0 < s) {x : Fin d → ℝ}
+    (hx : ∀ j, x j ∈ Set.Icc (0 : ℝ) 1) :
+    ∑ v ∈ uniformGrid d s, ∏ j, univariateBump s (x j - v j) = 1 ∧
+      ∃ U ⊆ uniformGrid d s, #U ≤ 2 ^ d ∧
+        ∀ v ∈ uniformGrid d s, v ∉ U → ∃ j, univariateBump s (x j - v j) = 0 := by
+  have hs' : (s : ℝ) ≠ 0 := by exact_mod_cast hs.ne'
+  have hinj : Function.Injective fun k : ℕ => (k : ℝ) / s := fun a b h => by
+    exact_mod_cast (div_left_inj₀ hs').1 h
+  choose h1 T hT hcard hzero using fun j => sum_univariateBump hs (hx j)
+  refine ⟨?_, Fintype.piFinset fun j => (T j).image fun k : ℕ => (k : ℝ) / s,
+    Fintype.piFinset_subset _ _ fun j => image_subset_image (hT j), ?_, fun v hv hvU => ?_⟩
+  · rw [uniformGrid, Finset.sum_prod_piFinset _ fun j a => univariateBump s (x j - a)]
+    refine Finset.prod_eq_one fun j _ => ?_
+    rw [Finset.sum_image hinj.injOn]
+    exact h1 j
+  · rw [Fintype.card_piFinset]
+    simpa using Finset.prod_le_prod (s := univ) (g := fun _ : Fin d => 2) fun j _ =>
+      card_image_le.trans (hcard j)
+  · simp only [Fintype.mem_piFinset, not_forall] at hvU
+    obtain ⟨j, hj⟩ := hvU
+    obtain ⟨k, hk, hkv⟩ := Finset.mem_image.1 (Fintype.mem_piFinset.1 hv j)
+    exact ⟨j, hkv ▸ hzero j k hk fun hkT => hj (hkv ▸ Finset.mem_image_of_mem _ hkT)⟩
+
 /-- Lemma 5.5(2): Approximate partition — |∑_v part_{k,s}(x)_v − 1| ≤ d · 2^d · 4^{−k} for
 x ∈ [0, 1]ᵈ. -/
 theorem partitionOfUnity_approx (k d s : ℕ) (hs : 0 < s) (x : Fin d → ℝ)
     (hx : ∀ j, x j ∈ Set.Icc (0 : ℝ) 1) :
     |∑ v ∈ uniformGrid d s, partitionOfUnity k d s x v - 1| ≤ d * 2^d * 4^(-(k : ℤ)) := by
-  have hs' : (s : ℝ) ≠ 0 := by exact_mod_cast hs.ne'
-  have hinj : Function.Injective fun k : ℕ => (k : ℝ) / s := fun a b h => by
-    exact_mod_cast (div_left_inj₀ hs').1 h
-  choose h1 T hT hcard hzero using fun j => sum_univariateBump hs (hx j)
-  let U : Finset (Fin d → ℝ) := Fintype.piFinset fun j => (T j).image fun k : ℕ => (k : ℝ) / s
-  have hU : U ⊆ uniformGrid d s := Fintype.piFinset_subset _ _ fun j => image_subset_image (hT j)
-  have hout : ∀ v ∈ uniformGrid d s, v ∉ U → ∃ j, univariateBump s (x j - v j) = 0 := by
-    intro v hv hvU
-    simp only [U, Fintype.mem_piFinset, not_forall] at hvU
-    obtain ⟨j, hj⟩ := hvU
-    obtain ⟨k, hk, hkv⟩ := Finset.mem_image.1 (Fintype.mem_piFinset.1 hv j)
-    refine ⟨j, hkv ▸ hzero j k hk fun hkT => hj (hkv ▸ Finset.mem_image_of_mem _ hkT)⟩
-  have hone : ∑ v ∈ uniformGrid d s, ∏ j, univariateBump s (x j - v j) = 1 := by
-    rw [uniformGrid, Finset.sum_prod_piFinset _ fun j a => univariateBump s (x j - a)]
-    refine Finset.prod_eq_one fun j _ => ?_
-    rw [Finset.sum_image hinj.injOn]
-    exact h1 j
-  have hcardU : (#U : ℝ) ≤ 2 ^ d := by
-    have : #U ≤ ∏ _j : Fin d, 2 := by
-      rw [Fintype.card_piFinset]
-      exact Finset.prod_le_prod fun j _ => card_image_le.trans (hcard j)
-    simpa using Nat.cast_le (α := ℝ).2 this
+  obtain ⟨hone, U, hU, hcardU, hout⟩ := sum_prod_univariateBump hs hx
   rw [← hone, ← Finset.sum_sub_distrib, ← Finset.sum_subset hU fun v hv hvU => by
     obtain ⟨j, hj⟩ := hout v hv hvU
     rw [Finset.prod_eq_zero (Finset.mem_univ j) hj, sub_zero]
@@ -306,37 +314,66 @@ theorem partitionOfUnity_approx (k d s : ℕ) (hs : 0 < s) (x : Fin d → ℝ)
       ≤ ∑ _v ∈ U, d * (4 : ℝ) ^ (-(k : ℤ)) := (Finset.abs_sum_le_sum_abs _ _).trans
         (Finset.sum_le_sum fun v _ => approxProdL_eval k d _ fun i => univariateBump_mem_Icc s _)
     _ = #U * (d * (4 : ℝ) ^ (-(k : ℤ))) := by rw [sum_const, nsmul_eq_mul]
-    _ ≤ 2 ^ d * (d * 4 ^ (-(k : ℤ))) := by gcongr
+    _ ≤ 2 ^ d * (d * 4 ^ (-(k : ℤ))) := by gcongr; exact_mod_cast hcardU
     _ = d * 2 ^ d * 4 ^ (-(k : ℤ)) := by ring
 
-/-- Lemma 5.5(3): Network size — O(kd) layers, O((kd + d²) · s^d) nodes. -/
-theorem partitionOfUnity_network_size (k d s : ℕ) (hk : 0 < k) (hd : 0 < d) (hs : 0 < s) :
-    ∃ L : ℕ, ∃ net : ReLUNetwork L,
-      L ≤ 3 * k * d ∧
-      net.totalNodes ≤ 2 * (k * d + d^2) * s^d := by
-  sorry
+theorem card_uniformGrid {d s : ℕ} (hs : 0 < s) : #(uniformGrid d s) = (s + 1) ^ d := by
+  have hs' : (s : ℝ) ≠ 0 := by exact_mod_cast hs.ne'
+  rw [uniformGrid, Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+    Finset.card_image_of_injective _ fun a b h => by exact_mod_cast (div_left_inj₀ hs').1 h,
+    card_range]
+
+/-- **Lemma 5.5(3)**, the size. The approximate partition of unity is computed by a ReLU network
+with `(k + 1) (d - 1) + 1` hidden layers and `(s + 1) ^ d (3 d + (k + 1) (d - 1) (d + 16) / 2)`
+nodes. -/
+theorem partitionOfUnity_network_size (k d s : ℕ) (hs : 0 < s) :
+    ∃ (ws : List ℕ) (F : (Fin d → ℝ) → uniformGrid d s → ℝ), IsReLUNetwork ws F ∧
+      ws.length = (k + 1) * (d - 1) + 1 ∧
+      2 * ws.sum = (s + 1) ^ d * (6 * d + (k + 1) * (d - 1) * (d + 16)) ∧
+      ∀ x v, F x v = partitionOfUnity k d s x v := by
+  obtain ⟨ws, hlen, hsum, h⟩ := exists_isReLUNetwork_approxProdL k d
+  obtain ⟨P, hP, hPx⟩ := h d le_rfl
+  have hA (v : Fin d → ℝ) (p : Fin d × Fin 3) : IsAffineFunctional fun x : Fin d → ℝ =>
+      s * (x p.1 - v p.1) + ![1, 0, -1] p.2 :=
+    (((IsAffineFunctional.apply _).sub (.const _)).const_mul _).add (.const _)
+  have hB (j : Fin d) : IsAffineFunctional fun y : Fin d × Fin 3 → ℝ =>
+      y (j, 0) - 2 * y (j, 1) + y (j, 2) :=
+    ((IsAffineFunctional.apply _).sub ((IsAffineFunctional.apply _).const_mul _)).add (.apply _)
+  have key := IsReLUNetwork.pi fun v : uniformGrid d s =>
+    hP.comp (IsReLUNetwork.of_layer (hA v) hB)
+  refine ⟨_, _, key.affine_comp (A := fun z v => z (v, 0)) fun v => .apply _, by simp [hlen],
+    ?_, fun x v => ?_⟩
+  · rw [List.sum_map_mul_left, List.map_id'' fun _ => rfl, Fintype.card_coe, card_uniformGrid hs,
+      ← hsum]
+    simp
+    ring
+  · have e (j : Fin d) : NeuralNetwork.relu (s * (x j - v.val j) + ![1, 0, -1] (0 : Fin 3)) -
+        2 * NeuralNetwork.relu (s * (x j - v.val j) + ![1, 0, -1] (1 : Fin 3)) +
+          NeuralNetwork.relu (s * (x j - v.val j) + ![1, 0, -1] (2 : Fin 3)) =
+            univariateBump s (x j - v.val j) := by
+      simp [univariateBump, sub_eq_add_neg]
+    simp only [e]
+    exact hPx _ fun j => univariateBump_mem_Icc s _
 
 /-! ### Sobolev ball (Theorem 5.4) -/
 
-/-- The Sobolev ball: functions g : ℝᵈ → ℝ with g(x) ∈ [0,1] and all partial derivatives
-  of order ≤ r bounded by M. -/
-def SobolevBall (d r : ℕ) : Set ((Fin d → ℝ) → ℝ) :=
-  { g | (∀ x, g x ∈ Set.Icc (0 : ℝ) 1) ∧
-        ∀ (α : Fin d → ℕ), ∑ i, α i ≤ r →
-          True } -- placeholder for iterated partial derivative bound
+/-- The Sobolev ball: the functions `g : ℝᵈ → ℝ` of class `C^r` whose partial derivatives of all
+orders `n ≤ r`, including `g` itself, are bounded by `M`. A word `j` of length `n` stands for the
+partial derivative with respect to `x_{j 0}, …, x_{j (n - 1)}`. The notes assume in addition that
+`g` has values in `[0, 1]`, which is not used here. -/
+def SobolevBall (d r : ℕ) (M : ℝ) : Set ((Fin d → ℝ) → ℝ) :=
+  {g | ContDiff ℝ r g ∧ ∀ n ≤ r, ∀ (j : Fin n → Fin d) x,
+    |iteratedFDeriv ℝ n g x fun i => Pi.single (j i) 1| ≤ M}
 
-/-- Taylor expansion of g at v of degree r. -/
-noncomputable def taylorExpansion (d r : ℕ) (g : (Fin d → ℝ) → ℝ) (v : Fin d → ℝ)
-    (x : Fin d → ℝ) : ℝ :=
-  sorry
-
-/-- Taylor error bound: |Taylor_r(g, v)(x) − g(x)| ≤ M · d^r / (r! · s^r)
-  for x in [v − 1/s, v + 1/s]^d. -/
-theorem taylorExpansion_error (d r : ℕ) (M : ℝ) (hM : 0 ≤ M) (g : (Fin d → ℝ) → ℝ)
-    (hg : g ∈ SobolevBall d r) (s : ℕ) (hs : 0 < s) (v x : Fin d → ℝ)
-    (hx : ∀ j, |x j - v j| ≤ 1 / s) :
-    |taylorExpansion d r g v x - g x| ≤ M * d^r / (Nat.factorial r * s^r) := by
-  sorry
+/-- **The Taylor bound in the proof of Theorem 5.4**, for the polynomial of degree `r - 1`: its
+error is at most `M d ^ r / (r! s ^ r)` on the cube with centre `v` and side `2 / s`. -/
+theorem taylorPolynomial_error {d r s : ℕ} {M : ℝ} {g : (Fin d → ℝ) → ℝ}
+    (hg : g ∈ SobolevBall d r M) (v x : Fin d → ℝ) (hx : ∀ j, |x j - v j| ≤ 1 / s) :
+    |∑ n ∈ range r, (n.factorial : ℝ)⁻¹ * iteratedFDeriv ℝ n g v (fun _ => x - v) - g x| ≤
+      M * d ^ r / (r.factorial * s ^ r) := by
+  have h := hg.1.abs_sum_iteratedFDeriv_sub_le (hg.2 r le_rfl) v (y := x - v) hx
+  rw [add_sub_cancel, Fintype.card_fin, mul_one_div, div_pow] at h
+  exact h.trans_eq (by rw [← mul_div_assoc, div_div, mul_comm (_ ^ r : ℝ)])
 
 /-- In the proof of Theorem 5.4 the notes bound the error of the Taylor polynomial of degree `r` by
 `M d ^ r / (r! s ^ r)`, with a bound `M` for the derivatives up to the order `r`. This is false for
@@ -367,29 +404,341 @@ theorem taylor_degree_source_counterexample : ∃ (g : ℝ → ℝ) (M : ℝ), C
     rw [abs_of_pos (by linarith)]
     linarith
 
-/-- Theorem 5.4 (Yarotsky 2016): For g ∈ SobolevBall d r, there exists a ReLU network f
-  with O(k(r+d)) layers and O((kd + d² + r²d^r + krd^r) · s^d) nodes such that for all
-  x ∈ [0,1]^d,
-  |f(x) − g(x)| ≤ M · r · d^r · (s^{−r} + 4d · 2^d · 4^{−k}) + 3d · 2^d · 4^{−k}. -/
-theorem sobolevBallApprox (d r : ℕ) (M : ℝ) (hM : 0 ≤ M) (k s : ℕ)
-    (hk : 0 < k) (hs : 0 < s) (g : (Fin d → ℝ) → ℝ) (hg : g ∈ SobolevBall d r) :
-    ∃ (L : ℕ) (net : ReLUNetwork L) (f : (Fin d → ℝ) → ℝ),
-      L ≤ 6 * k * (r + d) ∧
-      net.totalNodes ≤ 2 * (k*d + d^2 + r^2 * d^r + k*r*d^r) * s^d ∧
-      ∀ x : Fin d → ℝ, x ∈ Set.pi Set.univ (fun _ => Set.Icc (0 : ℝ) 1) →
-        |f x - g x| ≤ M * r * d^r * ((1 : ℝ)/s^r + 4*d*2^d * 4^(-(k : ℤ))) +
-                       3 * d * 2^d * 4^(-(k : ℤ)) := by
-  sorry
+/-! ### The network of Theorem 5.4
 
-/-- Corollary: to achieve error ε, choose s = ⌈ε^{−1/r}⌉ and k = O(log(1/ε)).
-  The network has O(ln(1/ε)) layers and O(ε^{−d/r} · ln(1/ε)) nodes. -/
-theorem sobolevBallApprox_optimalSize (d r : ℕ) (hd : 0 < d) (hr : 0 < r) (M ε : ℝ)
-    (hM : 0 ≤ M) (hε : 0 < ε) (g : (Fin d → ℝ) → ℝ) (hg : g ∈ SobolevBall d r) :
-    ∃ (L : ℕ) (net : ReLUNetwork L) (f : (Fin d → ℝ) → ℝ),
-      (net.totalNodes : ℝ) ≤ (1/ε)^((d : ℝ)/r) * Real.log (1/ε) ∧
-      ∀ x : Fin d → ℝ, x ∈ Set.pi Set.univ (fun _ => Set.Icc (0 : ℝ) 1) →
-        |f x - g x| ≤ ε := by
-  sorry
+For a grid point `v` let `b = v - (1 / s, …, 1 / s)` be the lower corner of the support of the bump
+at `v`. On this support the numbers `s (x j - b j) / 2` are in `[0, 1]`. The network approximates
+`∑ v, ∏ j, h (x j - v j) * p_b (x)`, where `p_b` is the Taylor polynomial of degree `r - 1` at `b`:
+each product of a monomial of `p_b` and the bumps is one approximate product. -/
+
+/-- The inputs of the products that belong to the grid point `v`: the values of the bumps, and the
+numbers `(s (x j - v j) + 1) / 2`, clipped to `[0, 1]`. -/
+noncomputable def cellInput (s : ℕ) {d : ℕ} (v x : Fin d → ℝ) : Fin d ⊕ Fin d → ℝ :=
+  Sum.elim (fun j => univariateBump s (x j - v j)) fun j =>
+    NeuralNetwork.relu ((s * (x j - v j) + 1) / 2) -
+      NeuralNetwork.relu ((s * (x j - v j) + 1) / 2 - 1)
+
+lemma cellInput_mem_Icc (s : ℕ) {d : ℕ} (v x : Fin d → ℝ) (p : Fin d ⊕ Fin d) :
+    cellInput s v x p ∈ Set.Icc (0 : ℝ) 1 := by
+  rcases p with j | j
+  · exact univariateBump_mem_Icc s _
+  · simp only [cellInput, Sum.elim_inr, NeuralNetwork.relu]
+    generalize (s * (x j - v j) + 1) / 2 = t
+    rcases le_total 0 t with h | h <;> rcases le_total 0 (t - 1) with h' | h' <;>
+      simp only [max_eq_left, max_eq_right, h, h', Set.mem_Icc] <;> constructor <;> linarith
+
+lemma cellInput_inr {s d : ℕ} (hs : 0 < s) {v x : Fin d → ℝ} {j : Fin d}
+    (h : univariateBump s (x j - v j) ≠ 0) :
+    x j - (v j - 1 / s) = 2 / s * cellInput s v x (.inr j) ∧ |x j - (v j - 1 / s)| ≤ 2 / s := by
+  have hs' : (0 : ℝ) < s := by exact_mod_cast hs
+  have h1 := abs_le.1 (not_lt.1 (mt (univariateBump_support s hs _) h))
+  have e : (1 : ℝ) / s * s = 1 := one_div_mul_cancel hs'.ne'
+  have h2 : -1 ≤ s * (x j - v j) := by nlinarith [h1.1]
+  have h3 : s * (x j - v j) ≤ 1 := by nlinarith [h1.2]
+  constructor
+  · simp only [cellInput, Sum.elim_inr, NeuralNetwork.relu]
+    rw [max_eq_left (by linarith), max_eq_right (by linarith)]
+    field_simp
+    ring
+  · rw [abs_le]
+    have : (2 : ℝ) / s = 1 / s + 1 / s := by ring
+    constructor <;> linarith [h1.1, h1.2, one_div_pos.2 hs']
+
+/-- The factors of the product for the word `j`: the `d` bumps, and the clipped coordinates with the
+indices `j i`. -/
+def cellWord {d n : ℕ} (j : Fin n → Fin d) : Fin (d + n) → Fin d ⊕ Fin d :=
+  Fin.append Sum.inl fun i => Sum.inr (j i)
+
+lemma prod_cellInput_cellWord (s : ℕ) {d n : ℕ} (v x : Fin d → ℝ) (j : Fin n → Fin d) :
+    ∏ i, cellInput s v x (cellWord j i) =
+      (∏ i, univariateBump s (x i - v i)) * ∏ i, cellInput s v x (.inr (j i)) := by
+  simp [Fin.prod_univ_add, cellWord, cellInput]
+
+/-- The coefficient of the word `j` in the Taylor polynomial at the lower corner, in terms of the
+clipped coordinates. -/
+noncomputable def cellCoeff (s : ℕ) {d n : ℕ} (g : (Fin d → ℝ) → ℝ) (v : Fin d → ℝ)
+    (j : Fin n → Fin d) : ℝ :=
+  (n.factorial : ℝ)⁻¹ * (2 / s) ^ n *
+    iteratedFDeriv ℝ n g (fun i => v i - 1 / s) fun i => Pi.single (j i) 1
+
+lemma sum_abs_cellCoeff_le {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (Fin d → ℝ) → ℝ}
+    (hg : g ∈ SobolevBall d r M) (v : Fin d → ℝ) :
+    ∑ n ∈ range r, ∑ j : Fin n → Fin d, |cellCoeff s g v j| ≤ M * (2 * d + 1) ^ r := by
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hg.2 0 (Nat.zero_le _) Fin.elim0 0)
+  have h2 : (2 : ℝ) / s ≤ 2 := div_le_self zero_le_two (by exact_mod_cast hs)
+  calc _ ≤ ∑ n ∈ range r, ∑ _j : Fin n → Fin d, 2 ^ n * M := by
+        refine Finset.sum_le_sum fun n hn => Finset.sum_le_sum fun j _ => ?_
+        rw [cellCoeff, abs_mul, abs_of_nonneg (by positivity)]
+        refine mul_le_mul ?_ (hg.2 n (Finset.mem_range.1 hn).le j _) (abs_nonneg _) (by positivity)
+        refine (mul_le_of_le_one_left (by positivity) (inv_le_one_of_one_le₀ ?_)).trans
+          (pow_le_pow_left₀ (by positivity) h2 n)
+        exact_mod_cast n.factorial_pos
+    _ = M * ∑ n ∈ range r, (2 * d : ℝ) ^ n := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun n _ => ?_
+        simp [mul_pow]
+        ring
+    _ ≤ M * ∑ n ∈ range (r + 1), (2 * d : ℝ) ^ n * 1 ^ (r - n) * r.choose n := by
+        refine mul_le_mul_of_nonneg_left ?_ hM
+        rw [Finset.sum_range_succ]
+        refine le_add_of_le_of_nonneg (Finset.sum_le_sum fun n hn => ?_) (by positivity)
+        rw [one_pow, mul_one]
+        refine le_mul_of_one_le_right (by positivity) ?_
+        exact_mod_cast Nat.choose_pos (Finset.mem_range.1 hn).le
+    _ = M * (2 * d + 1) ^ r := by rw [← add_pow]
+
+/-- The error of the part of the network that belongs to the grid point `v`. -/
+lemma abs_sum_cellCoeff_mul_sub_le (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (Fin d → ℝ) → ℝ}
+    (hg : g ∈ SobolevBall d r M) (v x : Fin d → ℝ) :
+    |∑ n ∈ range r, ∑ j : Fin n → Fin d, cellCoeff s g v j *
+        approxProdL k (d + n) (fun i => cellInput s v x (cellWord j i)) -
+      (∏ i, univariateBump s (x i - v i)) * g x| ≤
+        M * (2 * d + 1) ^ r * ((d + r) * 4 ^ (-(k : ℤ))) +
+          (∏ i, univariateBump s (x i - v i)) * (M * (2 * d) ^ r / (r.factorial * s ^ r)) := by
+  obtain ⟨H, hH⟩ : ∃ H, H = ∏ i, univariateBump s (x i - v i) := ⟨_, rfl⟩
+  have hH0 : 0 ≤ H := hH ▸ Finset.prod_nonneg fun i _ => (univariateBump_mem_Icc s _).1
+  have h1 : |∑ n ∈ range r, ∑ j : Fin n → Fin d, cellCoeff s g v j *
+      (approxProdL k (d + n) (fun i => cellInput s v x (cellWord j i)) -
+        ∏ i, cellInput s v x (cellWord j i))| ≤
+          M * (2 * d + 1) ^ r * ((d + r) * 4 ^ (-(k : ℤ))) := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right (sum_abs_cellCoeff_le hs hg v)
+      (by positivity : (0 : ℝ) ≤ (d + r) * 4 ^ (-(k : ℤ))))
+    simp only [Finset.sum_mul]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun n hn =>
+      (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_))
+    rw [abs_mul]
+    refine mul_le_mul_of_nonneg_left ((approxProdL_eval k _ _ fun i =>
+      cellInput_mem_Icc s v x _).trans ?_) (abs_nonneg _)
+    have : (n : ℝ) ≤ r := by exact_mod_cast (Finset.mem_range.1 hn).le
+    push_cast
+    gcongr
+  have h2 : |H * (∑ n ∈ range r, ∑ j : Fin n → Fin d, cellCoeff s g v j *
+      ∏ i, cellInput s v x (.inr (j i)) - g x)| ≤
+        H * (M * (2 * d) ^ r / (r.factorial * s ^ r)) := by
+    rw [abs_mul, abs_of_nonneg hH0]
+    rcases hH0.eq_or_lt with h | h
+    · rw [← h, zero_mul, zero_mul]
+    refine mul_le_mul_of_nonneg_left ?_ hH0
+    have hne (j : Fin d) : univariateBump s (x j - v j) ≠ 0 :=
+      Finset.prod_ne_zero_iff.1 (hH ▸ h.ne') j (Finset.mem_univ j)
+    have ht := hg.1.abs_sum_iteratedFDeriv_sub_le (hg.2 r le_rfl) (fun i => v i - 1 / s)
+      (y := fun i => x i - (v i - 1 / s)) fun j => (cellInput_inr hs (hne j)).2
+    have e : (fun i => v i - 1 / (s : ℝ)) + (fun i => x i - (v i - 1 / s)) = x := by ext; simp
+    rw [e, Fintype.card_fin, mul_div_assoc', div_pow, ← mul_div_assoc, div_div,
+      mul_comm (_ ^ r : ℝ), mul_comm (d : ℝ)] at ht
+    convert ht using 4 with n _
+    rw [ContinuousMultilinearMap.apply_const_eq_sum_pi_single, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [fun i => (cellInput_inr hs (hne (j i))).1, Finset.prod_mul_distrib, smul_eq_mul,
+      cellCoeff, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    ring
+  refine le_trans (le_of_eq_of_le (congrArg abs ?_) (abs_add_le _ _)) (add_le_add h1 (hH ▸ h2))
+  simp only [prod_cellInput_cellWord, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum, ← hH]
+  have (n : ℕ) (j : Fin n → Fin d) (p : ℝ) : cellCoeff s g v j * (H * p) =
+    H * (cellCoeff s g v j * p) := by ring
+  simp only [this]
+  ring
+
+/-- The part of the network that belongs to a grid point. The hidden widths do not depend on the
+grid point and on the function `g`. -/
+lemma exists_isReLUNetwork_cell (k d r s : ℕ) : ∃ ws : List ℕ,
+    ws.length = (k + 1) * (d + r - 2) + 1 ∧
+      2 * ws.sum = 10 * d + (∑ n ∈ range r, d ^ n) * ((k + 1) * (d + r - 2) * (d + r + 15)) ∧
+      ∀ (g : (Fin d → ℝ) → ℝ) (v : Fin d → ℝ), ∃ F : (Fin d → ℝ) → Fin 1 → ℝ, IsReLUNetwork ws F ∧
+        ∀ x, F x 0 = ∑ n ∈ range r, ∑ j : Fin n → Fin d, cellCoeff s g v j *
+          approxProdL k (d + n) fun i => cellInput s v x (cellWord j i) := by
+  obtain ⟨ws, G, hG, hlen, hsum, h⟩ := exists_isReLUNetwork_approxProdL_comp k (d + r - 1)
+    (τ := (n : Fin r) × (Fin n → Fin d)) (q := fun t => d + t.1) (fun t => by omega)
+    fun t => cellWord t.2
+  refine ⟨Fintype.card (Fin d × Fin 5) :: ws, by simp [hlen, Nat.sub_sub], ?_, fun g v => ?_⟩
+  · have hc : Fintype.card ((n : Fin r) × (Fin n → Fin d)) = ∑ n ∈ range r, d ^ n := by
+      simp [Fintype.card_sigma, Fin.sum_univ_eq_sum_range fun n => d ^ n]
+    rw [List.sum_cons, mul_add, hsum, hc]
+    obtain h0 | h0 := Nat.eq_zero_or_pos (d + r)
+    · obtain ⟨rfl, rfl⟩ : d = 0 ∧ r = 0 := by omega
+      simp
+    · rw [show d + r - 1 - 1 = d + r - 2 by omega, show d + r - 1 + 16 = d + r + 15 by omega]
+      simp
+      ring
+  have hA (p : Fin d × Fin 5) : IsAffineFunctional fun x : Fin d → ℝ =>
+      ![1, 1, 1, 1 / 2, 1 / 2] p.2 * (s * (x p.1 - v p.1)) + ![1, 0, -1, 1 / 2, -1 / 2] p.2 :=
+    ((((IsAffineFunctional.apply _).sub (.const _)).const_mul _).const_mul _).add (.const _)
+  have hB (p : Fin d ⊕ Fin d) : IsAffineFunctional fun y : Fin d × Fin 5 → ℝ =>
+      Sum.elim (fun j => y (j, 0) - 2 * y (j, 1) + y (j, 2)) (fun j => y (j, 3) - y (j, 4)) p := by
+    rcases p with j | j
+    · exact ((IsAffineFunctional.apply _).sub ((IsAffineFunctional.apply _).const_mul _)).add
+        (.apply _)
+    · exact (IsAffineFunctional.apply _).sub (.apply _)
+  have key := (hG.comp (IsReLUNetwork.of_layer hA hB)).affine_comp
+    (A := fun (z : (n : Fin r) × (Fin n → Fin d) → ℝ) (_ : Fin 1) =>
+      ∑ t, cellCoeff s g v t.2 * z t) fun _ =>
+    .sum fun t _ => (IsAffineFunctional.apply t).const_mul _
+  refine ⟨_, key, fun x => ?_⟩
+  have e : (fun p => Sum.elim (fun j => NeuralNetwork.relu (![1, 1, 1, 1 / 2, 1 / 2] (0 : Fin 5) *
+      (s * (x j - v j)) + ![1, 0, -1, 1 / 2, -1 / 2] (0 : Fin 5)) - 2 * NeuralNetwork.relu
+      (![1, 1, 1, 1 / 2, 1 / 2] (1 : Fin 5) * (s * (x j - v j)) + ![1, 0, -1, 1 / 2, -1 / 2]
+      (1 : Fin 5)) + NeuralNetwork.relu (![1, 1, 1, 1 / 2, 1 / 2] (2 : Fin 5) * (s * (x j - v j)) +
+      ![1, 0, -1, 1 / 2, -1 / 2] (2 : Fin 5))) (fun j => NeuralNetwork.relu
+      (![1, 1, 1, 1 / 2, 1 / 2] (3 : Fin 5) * (s * (x j - v j)) + ![1, 0, -1, 1 / 2, -1 / 2]
+      (3 : Fin 5)) - NeuralNetwork.relu (![1, 1, 1, 1 / 2, 1 / 2] (4 : Fin 5) * (s * (x j - v j)) +
+      ![1, 0, -1, 1 / 2, -1 / 2] (4 : Fin 5))) p) = cellInput s v x := by
+    ext p
+    rcases p with j | j
+    · simp [cellInput, univariateBump, sub_eq_add_neg]
+    · simp only [Sum.elim_inr, cellInput]
+      congr 2 <;> simp <;> ring
+  simp only [e, h _ (cellInput_mem_Icc s v x)]
+  rw [Fintype.sum_sigma, Fin.sum_univ_eq_sum_range fun n => ∑ j : Fin n → Fin d, cellCoeff s g v j *
+    approxProdL k (d + n) fun i => cellInput s v x (cellWord j i)]
+
+/-- **Theorem 5.4** (Yarotsky 2016), with explicit constants. For `g` in the Sobolev ball there is a
+ReLU network with `(k + 1) (d + r - 2) + 1` hidden layers and
+`(s + 1) ^ d (5 d + (1 + d + ⋯ + d ^ (r - 1)) (k + 1) (d + r - 2) (d + r + 15) / 2)` nodes whose
+error on `[0, 1]ᵈ` is at most
+`M (2 d) ^ r / (r! s ^ r) + 2 ^ d M (2 d + 1) ^ r (d + r) 4 ^ (-k)`. -/
+theorem sobolevBallApprox (k : ℕ) {d r s : ℕ} (hs : 0 < s) {M : ℝ} {g : (Fin d → ℝ) → ℝ}
+    (hg : g ∈ SobolevBall d r M) :
+    ∃ N : NeuralNetwork.MLP NeuralNetwork.relu d 1,
+      N.hiddenWidths.length = (k + 1) * (d + r - 2) + 1 ∧
+      2 * N.hiddenWidths.sum = (s + 1) ^ d *
+        (10 * d + (∑ n ∈ range r, d ^ n) * ((k + 1) * (d + r - 2) * (d + r + 15))) ∧
+      ∀ x : Fin d → ℝ, (∀ j, x j ∈ Set.Icc (0 : ℝ) 1) →
+        |N.eval x 0 - g x| ≤ M * (2 * d) ^ r / (r.factorial * s ^ r) +
+          2 ^ d * (M * (2 * d + 1) ^ r * ((d + r) * 4 ^ (-(k : ℤ)))) := by
+  obtain ⟨ws, hlen, hsum, h⟩ := exists_isReLUNetwork_cell k d r s
+  choose F hF hFx using h g
+  have key := (IsReLUNetwork.pi fun v : uniformGrid d s => hF v).affine_comp
+    (A := fun z (_ : Fin 1) => ∑ v, z (v, 0)) fun _ => .sum fun v _ => .apply _
+  obtain ⟨N, hN, hNe⟩ := isReLUNetwork_iff.1 key
+  refine ⟨N, by simp [hN, hlen], ?_, fun x hx => ?_⟩
+  · rw [hN, List.sum_map_mul_left, List.map_id'' fun _ => rfl, Fintype.card_coe,
+      card_uniformGrid hs, ← hsum]
+    ring
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hg.2 0 (Nat.zero_le _) Fin.elim0 0)
+  obtain ⟨hone, U, hU, hcardU, hout⟩ := sum_prod_univariateBump hs hx
+  have hsumU : ∑ v ∈ U, ∏ j, univariateBump s (x j - v j) = 1 := by
+    rw [← hone]
+    refine Finset.sum_subset hU fun v hv hvU => ?_
+    obtain ⟨j, hj⟩ := hout v hv hvU
+    exact Finset.prod_eq_zero (Finset.mem_univ j) hj
+  have hNx : N.eval x 0 = ∑ v ∈ U, F v x 0 := by
+    rw [hNe]
+    refine (Finset.sum_coe_sort (uniformGrid d s) fun v => F v x 0).trans ?_
+    refine (Finset.sum_subset hU fun v hv hvU => ?_).symm
+    obtain ⟨j, hj⟩ := hout v hv hvU
+    rw [hFx]
+    refine Finset.sum_eq_zero fun n _ => Finset.sum_eq_zero fun w _ => ?_
+    rw [approxProdL_zero_of_zero k _ _ (fun i => cellInput_mem_Icc s v x _) (Fin.castAdd n j)
+      (by simpa [cellWord, cellInput] using hj), mul_zero]
+  have hg1 : g x = ∑ v ∈ U, (∏ j, univariateBump s (x j - v j)) * g x := by
+    rw [← Finset.sum_mul, hsumU, one_mul]
+  rw [hNx, hg1, ← Finset.sum_sub_distrib]
+  simp only [hFx]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun v _ =>
+    abs_sum_cellCoeff_mul_sub_le k hs hg v x).trans ?_)
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul U fun v => ∏ j, univariateBump s (x j - v j), hsumU,
+    one_mul, add_comm, Finset.sum_const, nsmul_eq_mul]
+  gcongr
+  exact_mod_cast hcardU
+
+/-- The choice of the parameters in `sobolevBallApprox_optimalSize`: for given constants `A` and `B`
+there are `s` of order `ε ^ (-1 / r)` and `k` of order `log (1 / ε)` with
+`A / s ^ r + B 4 ^ (-k) ≤ ε`. -/
+private lemma exists_grid_and_depth {r : ℕ} (hr : 0 < r) {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) :
+    ∃ C, 0 ≤ C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∃ s k : ℕ, 0 < s ∧
+      (s + 1 : ℝ) ≤ C * (1 / ε) ^ (1 / (r : ℝ)) ∧ (k + 1 : ℝ) ≤ C * Real.log (1 / ε) ∧
+        A / s ^ r + B * 4 ^ (-(k : ℤ)) ≤ ε := by
+  obtain ⟨b, hb⟩ : ∃ b, b = Real.log (2 * (1 + B)) := ⟨_, rfl⟩
+  have hb0 : 0 ≤ b := hb ▸ Real.log_nonneg (by linarith)
+  refine ⟨3 + 2 * A + 2 * (b + 2), by positivity, fun ε hε hε2 => ?_⟩
+  have h2 : 2 ≤ 1 / ε := (le_div_iff₀ hε).2 (by linarith)
+  have hL : 1 / 2 ≤ Real.log (1 / ε) :=
+    (by linarith [Real.log_two_gt_d9] : 1 / 2 ≤ Real.log 2).trans (Real.log_le_log two_pos h2)
+  obtain ⟨t, ht⟩ : ∃ t, t = (1 / ε) ^ (1 / (r : ℝ)) := ⟨_, rfl⟩
+  have ht1 : 1 ≤ t := ht ▸ Real.one_le_rpow (by linarith) (by positivity)
+  have htr : t ^ r = 1 / ε := by
+    rw [ht, one_div (r : ℝ), Real.rpow_inv_natCast_pow (by positivity) hr.ne']
+  have hs := Nat.le_ceil ((1 + 2 * A) * t)
+  have hs' := Nat.ceil_lt_add_one (by positivity : 0 ≤ (1 + 2 * A) * t)
+  have hk := Nat.le_ceil (b + Real.log (1 / ε))
+  have hk' := Nat.ceil_lt_add_one (by linarith : 0 ≤ b + Real.log (1 / ε))
+  have hs0 : (0 : ℝ) < ⌈(1 + 2 * A) * t⌉₊ := lt_of_lt_of_le (by positivity) hs
+  refine ⟨⌈(1 + 2 * A) * t⌉₊, ⌈b + Real.log (1 / ε)⌉₊, by exact_mod_cast hs0, ?_, by nlinarith, ?_⟩
+  · rw [← ht]
+    nlinarith
+  have h1 : A / (⌈(1 + 2 * A) * t⌉₊ : ℝ) ^ r ≤ ε / 2 := by
+    have h3 : 2 * A / ε ≤ (⌈(1 + 2 * A) * t⌉₊ : ℝ) ^ r := by
+      calc 2 * A / ε ≤ (1 + 2 * A) ^ r * t ^ r := by
+            rw [htr, div_eq_mul_one_div]
+            gcongr
+            exact (by linarith : 2 * A ≤ 1 + 2 * A).trans (le_self_pow₀ (by linarith) hr.ne')
+        _ ≤ _ := by rw [← mul_pow]; gcongr
+    rw [div_le_iff₀ (by positivity)]
+    calc A = ε / 2 * (2 * A / ε) := by field_simp
+      _ ≤ _ := by gcongr
+  have h4 : 2 * (1 + B) / ε ≤ 4 ^ ⌈b + Real.log (1 / ε)⌉₊ := by
+    calc 2 * (1 + B) / ε = Real.exp (b + Real.log (1 / ε)) := by
+          rw [Real.exp_add, hb, Real.exp_log (by positivity), Real.exp_log (by positivity)]
+          ring
+      _ ≤ Real.exp 1 ^ ⌈b + Real.log (1 / ε)⌉₊ := by
+          rw [← Real.exp_natCast_mul, mul_one]
+          exact Real.exp_le_exp.2 hk
+      _ ≤ _ := pow_le_pow_left₀ (Real.exp_pos 1).le (by linarith [Real.exp_one_lt_d9]) _
+  have h5 : B * 4 ^ (-(⌈b + Real.log (1 / ε)⌉₊ : ℤ)) ≤ ε / 2 := by
+    rw [zpow_neg, zpow_natCast, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+    calc B ≤ ε / 2 * (2 * (1 + B) / ε) := by field_simp; linarith
+      _ ≤ _ := by gcongr
+  linarith
+
+/-- **The size for a given accuracy** (compare Theorem 5.3 of the notes, due to Yarotsky 2016).
+There is a constant `C`, depending on `d`, `r` and `M`, such that each function of the Sobolev
+ball is approximated on `[0, 1]ᵈ` with the error `ε ≤ 1 / 2` by a ReLU network with at most
+`C log (1 / ε)` hidden layers and at most `C ε ^ (-d / r) log (1 / ε)` nodes. -/
+theorem sobolevBallApprox_optimalSize (d : ℕ) {r : ℕ} (hr : 0 < r) (M : ℝ) :
+    ∃ C : ℝ, ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 → ∀ g ∈ SobolevBall d r M,
+      ∃ N : NeuralNetwork.MLP NeuralNetwork.relu d 1,
+        (N.hiddenWidths.length : ℝ) ≤ C * Real.log (1 / ε) ∧
+        (N.hiddenWidths.sum : ℝ) ≤ C * (1 / ε) ^ ((d : ℝ) / r) * Real.log (1 / ε) ∧
+        ∀ x : Fin d → ℝ, (∀ j, x j ∈ Set.Icc (0 : ℝ) 1) → |N.eval x 0 - g x| ≤ ε := by
+  obtain ⟨C, hC, h⟩ := exists_grid_and_depth hr
+    (A := |M| * (2 * d) ^ r / r.factorial) (B := 2 ^ d * (|M| * (2 * d + 1) ^ r * (d + r)))
+    (by positivity) (by positivity)
+  obtain ⟨Q, hQ⟩ : ∃ Q : ℕ, Q = (∑ n ∈ range r, d ^ n) * ((d + r - 2) * (d + r + 15)) := ⟨_, rfl⟩
+  refine ⟨C * (d + r - 2 : ℕ) + 2 + C ^ d * (10 * d + Q * C), fun ε hε hε2 g hg => ?_⟩
+  obtain ⟨s, k, hs, hsC, hkC, hsk⟩ := h ε hε hε2
+  obtain ⟨N, hlen, hsum, hN⟩ := sobolevBallApprox k hs hg
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hg.2 0 (Nat.zero_le _) Fin.elim0 0)
+  have h2 : 2 ≤ 1 / ε := (le_div_iff₀ hε).2 (by linarith)
+  have hL : 1 / 2 ≤ Real.log (1 / ε) :=
+    (by linarith [Real.log_two_gt_d9] : 1 / 2 ≤ Real.log 2).trans (Real.log_le_log two_pos h2)
+  refine ⟨N, ?_, ?_, fun x hx => (hN x hx).trans (le_of_eq_of_le ?_ hsk)⟩
+  · rw [hlen]
+    push_cast
+    have h3 : (k + 1 : ℝ) * (d + r - 2 : ℕ) ≤ C * Real.log (1 / ε) * (d + r - 2 : ℕ) := by gcongr
+    have h4 : 0 ≤ C ^ d * (10 * d + Q * C) * Real.log (1 / ε) := by positivity
+    linarith
+  · have h3 : (s + 1 : ℝ) ^ d ≤ C ^ d * (1 / ε) ^ ((d : ℝ) / r) := by
+      calc (s + 1 : ℝ) ^ d ≤ (C * (1 / ε) ^ (1 / (r : ℝ))) ^ d := by gcongr
+        _ = _ := by rw [mul_pow, ← Real.rpow_mul_natCast (by positivity), one_div_mul_eq_div]
+    have hsum' : (N.hiddenWidths.sum : ℝ) = (s + 1) ^ d * (5 * d + Q * (k + 1) / 2) := by
+      have := congrArg (Nat.cast (R := ℝ)) hsum
+      rw [hQ]
+      push_cast at this ⊢
+      linarith
+    calc (N.hiddenWidths.sum : ℝ) ≤ C ^ d * (1 / ε) ^ ((d : ℝ) / r) *
+          (10 * d * Real.log (1 / ε) + Q * (C * Real.log (1 / ε))) := by
+          rw [hsum']
+          refine mul_le_mul h3 (add_le_add ?_ ?_) (by positivity) (by positivity)
+          · nlinarith [(Nat.cast_nonneg d : (0 : ℝ) ≤ d)]
+          · rw [mul_div_assoc]
+            exact mul_le_mul_of_nonneg_left (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
+              Q.cast_nonneg
+      _ = C ^ d * (10 * d + Q * C) * (1 / ε) ^ ((d : ℝ) / r) * Real.log (1 / ε) := by ring
+      _ ≤ _ := by
+          gcongr
+          exact le_add_of_nonneg_left (by positivity)
+  · rw [abs_of_nonneg hM]
+    field_simp
 
 end Depth
 

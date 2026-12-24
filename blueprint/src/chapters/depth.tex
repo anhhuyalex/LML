@@ -264,19 +264,20 @@ Let $I$ and $J$ be finite sets. A map $F:\mathbb R^I\to\mathbb R^J$ is a \emph{R
 
 \begin{lemma}[Rules for ReLU networks]\label{lem:depth:calculus}
   \uses{def:depth:isReLUNetwork, def:renorm:mlp}
-  \lean{Depth.isReLUNetwork_iff, Depth.IsReLUNetwork.comp, Depth.IsReLUNetwork.comp_affine, Depth.IsReLUNetwork.affine_comp, Depth.IsReLUNetwork.of_layer, Depth.IsReLUNetwork.sumMap, Depth.IsReLUNetwork.prodMap, Depth.IsReLUNetwork.exists_eq_self_of_nonneg}
+  \lean{Depth.isReLUNetwork_iff, Depth.IsReLUNetwork.comp, Depth.IsReLUNetwork.comp_affine, Depth.IsReLUNetwork.affine_comp, Depth.IsReLUNetwork.of_layer, Depth.IsReLUNetwork.sumMap, Depth.IsReLUNetwork.prodMap, Depth.IsReLUNetwork.pi, Depth.IsReLUNetwork.of_forall₂_le, Depth.IsReLUNetwork.exists_eq_self_of_nonneg}
 \litsource{Used without a statement in the proofs of Telgarsky, Theorem~5.2 and Lemmas~5.3 to~5.5}
 \begin{enumerate}
   \item For $I=\{1,\dots,m\}$ and $J=\{1,\dots,n\}$ the maps of Definition~\ref{def:depth:isReLUNetwork} are exactly the functions computed by the networks of Definition~\ref{def:renorm:mlp} with the activation $\sigma_r$ and the same hidden widths.
   \item The composition of a network with hidden widths $v$ after a network with hidden widths $w$ has the hidden widths $(w,v)$. An affine map before or after a network does not change the hidden widths.
-  \item Two networks with hidden widths $w$ and $v$ and the same number of layers, side by side, form a network with the hidden widths $w_i+v_i$. A finite number $n$ of networks with the same hidden widths $w$, side by side, form a network with the hidden widths $nw_i$.
+  \item Two networks with hidden widths $w$ and $v$ and the same number of layers, side by side, form a network with the hidden widths $w_i+v_i$. A finite number $n$ of networks with the same hidden widths $w$, side by side, form a network with the hidden widths $nw_i$. This holds for separate inputs and for a common input.
   \item For all $n$ there is a network with $n$ hidden layers of width $|I|$ that is the identity on $[0,\infty)^I$.
+  \item A ReLU network with hidden widths $(w_1,\dots,w_L)$ is also a ReLU network with hidden widths $(v_1,\dots,v_L)$ if $w_i\le v_i$ for all $i$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
   \uses{def:depth:isReLUNetwork}
-  All parts are inductions on the number of hidden layers. Part~4 uses $\sigma_r(y)=y$ for $y\ge0$.
+  All parts are inductions on the number of hidden layers. Part~4 uses $\sigma_r(y)=y$ for $y\ge0$. For part~5 the additional nodes are not used by the next layer.
 \end{proof}
 
 \section{Depth separation theorem}\label{sec:separation}
@@ -490,7 +491,7 @@ For any $k, l \in \mathbb{N}$, $\mathrm{prod}_{k,l}$ satisfies:
   \item $|\mathrm{prod}_{k,l}(x) - \prod_{j=1}^l x_j| \leq l \cdot 4^{-k}$ for all $x \in [0,1]^l$.
   \item $\mathrm{prod}_{k,l}(x) \in [0,1]$ for all $x \in [0,1]^l$.
   \item $\mathrm{prod}_{k,l}(x) = 0$ for all $x\in[0,1]^l$ with some $x_j = 0$.
-  \item There is a ReLU network with $(k+1)(l-1)$ hidden layers and $\frac12(k+1)(l-1)(l+16)$ nodes that is equal to $\mathrm{prod}_{k,l}$ on $[0,1]^l$, for $l\ge1$. The notes claim $\mathcal O(kl)$ layers and $\mathcal O(kl+l^2)$ nodes; see Remark~\ref{rem:depth:prod-size}.
+  \item There is a ReLU network with $(k+1)(l-1)$ hidden layers and $\frac12(k+1)(l-1)(l+16)$ nodes that is equal to $\mathrm{prod}_{k,l}$ on $[0,1]^l$, for $l\ge1$. The notes claim $\mathcal O(kl)$ layers and $\mathcal O(kl+l^2)$ nodes; see Remark~\ref{rem:depth:prod-size} and Lemma~\ref{lem:depth:balanced-product}.
 \end{enumerate}
 \end{lemma}
 
@@ -521,10 +522,34 @@ For any $k, l \in \mathbb{N}$, $\mathrm{prod}_{k,l}$ satisfies:
   \textbf{Size.} Three networks for $h_{k+1}$ side by side compute $\mathrm{prod}_{k,2}$ with $k+1$ hidden layers of width~$9$. The network of $\mathrm{prod}_{k,l}$ consists of the network of $\mathrm{prod}_{k,l-1}$ beside one node per layer that passes $x_l\ge0$ on, followed by the network of $\mathrm{prod}_{k,2}$. So it has $(k+1)(l-1)$ hidden layers, and the numbers $n_l$ of nodes satisfy $n_1=0$ and $n_l=n_{l-1}+(k+1)(l-2)+9(k+1)$. The solution is $n_l=\frac12(k+1)(l-1)(l+16)$.
 \end{proof}
 
-\begin{remark}[The number of nodes in Lemma~5.3 of the notes]\label{rem:depth:prod-size}
-  The proof in the notes does not give the claimed number $\mathcal O(kl+l^2)$ of nodes for networks without connections that skip layers. It adds $\mathcal O(k+l)$ nodes for each of the $l-1$ factors. But the factor $x_l$ must be passed on through all layers of $\mathrm{prod}_{k,l-1}$, and there are about $k(l-2)$ of them, so this step needs about $kl$ additional nodes. The construction of the notes has therefore of the order $kl^2$ nodes, as in part~4 of Lemma~\ref{lem:approxProdL}. For $k=l$ this is $l^3$ and not $\mathcal O(l^2)$.
+\begin{lemma}[A network with the size claimed in Lemma 5.3]\label{lem:depth:balanced-product}
+  \uses{def:approxProd2, def:renorm:mlp}
+  \lean{Depth.exists_mlp_prod}
+\litsource{The statement of Telgarsky, Lemma~5.3, with explicit constants; the network and the proof are not in the notes, see Remark~\ref{rem:depth:prod-size}}
+For all $k,l\in\mathbb N$ with $l\ge1$ there is a ReLU network $f:\mathbb R^l\to\mathbb R$ with $(k+2)\lceil\log_2l\rceil$ hidden layers and at most $18(k+2)(l-1)$ nodes such that for all $x\in[0,1]^l$
+\[
+  \Bigl|f(x)-\prod_{j=1}^lx_j\Bigr|\le l\cdot4^{-k},\qquad f(x)\in[0,1],
+\]
+and $f(x)=0$ if some $x_j=0$.
+\end{lemma}
 
-  This is a gap in the proof. The claim itself is not refuted: with a balanced binary tree of multiplications only $\mathcal O(l2^{-j})$ numbers are present after $j$ rounds, so all rounds together have $\mathcal O(kl)$ nodes and $\mathcal O(k\log l)$ layers. That network computes another function than $\mathrm{prod}_{k,l}$, with the same kind of error bound. It is not formalized.
+\begin{proof}
+  \uses{lem:approxProdL, lem:depth:calculus}
+  Let $m=\lceil\log_2l\rceil$, so that $l\le2^m$ and $2^m-1\le2(l-1)$. Put $x_j=1$ for $l<j\le2^m$. This is an affine map of the input and does not change the product.
+
+  Multiply the $2^m$ numbers along a balanced binary tree. Each round replaces the numbers $p_1,\dots,p_{2n}$ by $\mathrm{prod}_{k+1,2}(p_{2i-1},p_{2i})$, $i=1,\dots,n$. By the proof of Lemma~\ref{lem:approxProdL} the network of $\mathrm{prod}_{k+1,2}$ has $k+2$ hidden layers of width~$9$, and by Lemma~\ref{lem:depth:calculus}(3) the $n$ networks of a round have $9(k+2)n$ nodes. The $m$ rounds have $n=2^{m-1},\dots,2,1$, so there are $(k+2)m$ hidden layers and $9(k+2)(2^m-1)\le18(k+2)(l-1)$ nodes. No number has to be passed on.
+
+  By Lemma~\ref{lem:approxProdL}(2),(3) all intermediate values are in $[0,1]$, and a factor $0$ gives the value $0$ in each later round. Let $e_i$ be a bound for the error after $i$ rounds, so $e_0=0$. For $p,q,P,Q\in[0,1]$ we have $|pq-PQ|\le|p-P|+|q-Q|$, so
+  \[
+    |\mathrm{prod}_{k+1,2}(p,q)-PQ|\le4^{-k-1}+|p-P|+|q-Q| .
+  \]
+  This gives $e_{i+1}=2e_i+4^{-k-1}$ and $e_m=(2^m-1)4^{-k-1}\le2l\,4^{-k-1}\le l\,4^{-k}$.
+\end{proof}
+
+\begin{remark}[The number of nodes in Lemma~5.3 of the notes]\label{rem:depth:prod-size}
+  Lemma~5.3 of the notes claims a network with $\mathcal O(kl)$ layers and $\mathcal O(kl+l^2)$ nodes. This is true by Lemma~\ref{lem:depth:balanced-product}, but the proof in the notes does not give it for networks without connections that skip layers. It adds $\mathcal O(k+l)$ nodes for each of the $l-1$ factors. But the factor $x_l$ must be passed on through all layers of $\mathrm{prod}_{k,l-1}$, and there are about $k(l-2)$ of them, so this step needs about $kl$ additional nodes. The construction of the notes has therefore of the order $kl^2$ nodes, as in part~4 of Lemma~\ref{lem:approxProdL}. For $k=l$ this is $l^3$ and not $\mathcal O(l^2)$.
+
+  The sizes in Lemmas~\ref{lem:monoApprox} and~\ref{lem:partitionOfUnity} and in Theorem~\ref{thm:sobolevBallApprox} are those of the construction of the notes. They differ from the sizes in the notes for the same reason.
 \end{remark}
 
 \section{Sobolev ball approximation}\label{sec:sobolev}
@@ -551,16 +576,22 @@ for multi-index $\alpha$ of degree $q = |\alpha|$, write $\alpha$ as a repetitio
 \end{definition}
 
 \begin{lemma}[Approximate monomials (Lemma 5.4)]\label{lem:monoApprox}
-  \uses{def:monoApprox, lem:approxProdL}
-  \lean{Depth.monoApprox_eval, Depth.monoApprox_network_size}
-\litsource{Telgarsky, Lemma~5.4}
-For all $k, d, r$ and all $x \in [0,1]^d$:
+  \uses{def:monoApprox, lem:approxProdL, def:depth:isReLUNetwork}
+  \lean{Depth.monoApprox_eval, Depth.monoApprox_network_size, Depth.exists_isReLUNetwork_approxProdL_comp, Depth.card_multiIndex}
+\litsource{Telgarsky, Lemma~5.4; the number of nodes in part~2 is larger, see Remarks~\ref{rem:depth:prod-size} and~\ref{rem:depth:monomial-count}}
+Let $k,d,r\in\mathbb N$.
 \begin{enumerate}
-  \item $|\mathrm{mono}_{k,r}(x)_\alpha - x^\alpha| \leq r \cdot 4^{-k}$ for every multi-index $\alpha$ of degree $\leq r$.
-  \item $\mathrm{mono}_{k,r}$ is realized by a ReLU network with $\mathcal{O}(kr)$ layers
-    and $\mathcal{O}(d^r(kr + r^2))$ nodes.
+  \item $|\mathrm{mono}_{k,r}(x)_\alpha - x^\alpha| \leq r \cdot 4^{-k}$ for all $x\in[0,1]^d$ and every multi-index $\alpha$ of degree $\leq r$.
+  \item If $r\ge1$, there is a ReLU network with $(k+1)(r-1)$ hidden layers and $\frac12\binom{d+r}r(k+1)(r-1)(r+16)$ nodes that is equal to $\mathrm{mono}_{k,r}$ on $[0,1]^d$. The notes claim $\mathcal{O}(kr)$ layers and $\mathcal{O}(d^r(kr + r^2))$ nodes.
 \end{enumerate}
 \end{lemma}
+
+\begin{proof}
+  \uses{lem:approxProdL, lem:depth:calculus, lem:depth:monomial-count}
+  Part~1 is Lemma~\ref{lem:approxProdL}(1) for the $q\le r$ factors $x_{v_1},\dots,x_{v_q}$, whose product is $x^\alpha$.
+
+  For part~2 let $w=(w_1,\dots,w_L)$ be the hidden widths of the network of $\mathrm{prod}_{k,r}$ in Lemma~\ref{lem:approxProdL}(4). For all $q\le r$ there is a network for $\mathrm{prod}_{k,q}$ with the same hidden widths $w$: the network of $\mathrm{prod}_{k,q}$ is followed by layers that pass its value on, which is in $[0,1]$, and all layers are made wider (Lemma~\ref{lem:depth:calculus}(4),(5)). These networks for the $\binom{d+r}r$ multi-indices (Lemma~\ref{lem:depth:monomial-count}) are placed side by side.
+\end{proof}
 
 \begin{lemma}[The number of monomials]\label{lem:depth:monomial-count}
   \uses{def:multiIndex}
@@ -579,10 +610,6 @@ The number of multi-indices of degree at most $r$ in $d$ variables is $\binom{d+
   The proof of Lemma~5.4 in the notes uses that there are at most $d^r$ monomials of degree at most $r$. For $d=r=2$ there are six, namely $1,x,y,x^2,xy,y^2$, and $d^r=4$. This example is proved in Lean. The same estimate is used in the proof of Theorem~5.4. With $(d+1)^r$ in place of $d^r$ both proofs are correct at this point. Since $(d+1)^r\le2^rd^r$ for $d\ge1$, the difference is a factor that depends only on $r$.
 \end{remark}
 
-\begin{remark}[Placeholders in the Lean statements on monomials]\label{rem:depth:mono-lean}
-  The Lean definition \texttt{Depth.monoApprox} contains \texttt{sorry} in place of the repetition vector, so \texttt{monoApprox\_eval} cannot be checked. In \texttt{monoApprox\_network\_size} the network is not related to the monomials: a network of width zero satisfies the statement. Both proofs are \texttt{sorry}.
-\end{remark}
-
 \begin{definition}[Univariate bump function]\label{def:univariateBump}
   \lean{Depth.univariateBump}
 \litsource{Telgarsky, proof of Lemma~5.5, the bump $h$}
@@ -599,10 +626,20 @@ For $s \in \mathbb{N}$, define the \emph{univariate bump} $h_s : \mathbb{R} \to 
 
 \begin{lemma}[Partition identity]\label{lem:bump_partition}
   \uses{def:univariateBump}
-  \lean{Depth.univariateBump_eq, Depth.univariateBump_support, Depth.univariateBump_partition, Depth.sum_univariateBump}
+  \lean{Depth.univariateBump_eq, Depth.univariateBump_support, Depth.univariateBump_partition, Depth.sum_univariateBump, Depth.sum_prod_univariateBump}
 \litsource{Telgarsky, proof of Lemma~5.5, last display, with a corrected sign; see Remark~\ref{rem:depth:bump-sign}}
 Let $s\ge1$. For all $z \in [0, 1/s]$: $h_s(z) + h_s(z - 1/s) = 1$. Consequently $\sum_{k=0}^sh_s(x-k/s)=1$ for $x\in[0,1]$, and at most two terms of the sum are not zero.
+For $x\in[0,1]^d$ and the grid $S=\{0,1/s,\dots,1\}^d$ it follows that
+\[
+  \sum_{v\in S}\prod_{j=1}^dh_s(x_j-v_j)=1,
+\]
+and at most $2^d$ terms of this sum are not zero.
 \end{lemma}
+
+\begin{proof}
+  \uses{def:univariateBump}
+  The first identity is $(1-sz)+(1+s(z-1/s))=1$. For $x\in[0,1]$ let $z=x-i/s\in[0,1/s]$ with a grid point $i/s$. Only the terms $h_s(z)$ and $h_s(z-1/s)$ of the sum can be different from zero. The last identity is the product over $j$ of the identities for $x_j$.
+\end{proof}
 
 \begin{remark}[A sign error in the source]\label{rem:depth:bump-sign}
   \lean{Depth.univariateBump_one_add_two}
@@ -628,20 +665,20 @@ The \emph{approximate partition of unity} is $\mathrm{part}_{k,s}(x)_v := f_v(x)
 \begin{lemma}[Partition of unity (Lemma 5.5)]\label{lem:partitionOfUnity}
   \uses{def:partitionOfUnity, lem:approxProdL, lem:bump_partition}
   \lean{Depth.partitionOfUnity_support, Depth.partitionOfUnity_approx,
-        Depth.partitionOfUnity_network_size}
-\litsource{Telgarsky, Lemma~5.5}
+        Depth.partitionOfUnity_network_size, Depth.card_uniformGrid}
+\litsource{Telgarsky, Lemma~5.5; the number of nodes in part~3 is larger, see Remark~\ref{rem:depth:prod-size}}
 For any $k, d, s \in \mathbb{N}$ with $s \geq 1$:
 \begin{enumerate}
   \item \emph{(Local support)} $\mathrm{part}_{k,s}(x)_v = 0$ for $x \notin \prod_j [v_j - 1/s, v_j + 1/s]$.
   \item \emph{(Approximate partition)} For all $x \in [0,1]^d$:
     $\left|\sum_{v \in S} \mathrm{part}_{k,s}(x)_v - 1\right| \leq d \cdot 2^d \cdot 4^{-k}$.
-  \item \emph{(Network size)} $\mathrm{part}_{k,s}$ is realized by a ReLU network with
-    $\mathcal{O}(kd)$ layers and $\mathcal{O}((kd + d^2) s^d)$ nodes.
+  \item \emph{(Network size)} If $d\ge1$, there is a ReLU network with $(k+1)(d-1)+1$ hidden layers and
+    $(s+1)^d\bigl(3d+\frac12(k+1)(d-1)(d+16)\bigr)$ nodes that is equal to $\mathrm{part}_{k,s}$ on $\mathbb R^d$. The notes claim $\mathcal{O}(kd)$ layers and $\mathcal{O}((kd + d^2) s^d)$ nodes.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-  \uses{lem:approxProdL, lem:bump_partition}
+  \uses{lem:approxProdL, lem:bump_partition, lem:depth:calculus}
   Property (1) follows since $h_s(x_j - v_j) = 0$ when $|x_j - v_j| > 1/s$,
   and $\mathrm{prod}_{k,d}(y) = 0$ when any $y_j = 0$ (by Lemma~\ref{lem:approxProdL}(3)).
 
@@ -653,100 +690,114 @@ For any $k, d, s \in \mathbb{N}$ with $s \geq 1$:
       + \left|\sum_{v \in U} \prod_j h_s(x_j - v_j) - 1\right| \\
     &\leq 2^d \cdot d \cdot 4^{-k} + 0,
   \end{align*}
-  where the second term vanishes by the partition identity (Lemma~\ref{lem:bump_partition}):
-  letting $u$ be the ``bottom-left corner'' of $U$,
-  $\sum_{w \in \{0,1/s\}^d} \prod_j h_s(x_j - u_j - w_j) = \prod_j (h_s(x_j - u_j) + h_s(x_j - u_j - 1/s)) = 1$.
+  where the second term vanishes by the partition identity (Lemma~\ref{lem:bump_partition}).
 
-  Property (3) follows from the size estimates of $\mathrm{prod}_{k,d}$ and the fact that
-  $|S| = (s+1)^d$ bump functions run in parallel.
+  For (3), one hidden layer with $3d$ nodes computes the numbers $h_s(x_j-v_j)\in[0,1]$, and the network of Lemma~\ref{lem:approxProdL}(4) follows. The $|S|=(s+1)^d$ networks for the grid points have the same hidden widths and are placed side by side.
 \end{proof}
-
-\begin{remark}[The Lean statement on the size of the partition of unity]\label{rem:depth:partition-lean}
-  Parts~1 and~2 of Lemma~\ref{lem:partitionOfUnity} are proved in Lean. In \texttt{partitionOfUnity\_network\_size}, for part~3, the network is not related to the partition of unity, so the statement has no content. Its proof is \texttt{sorry}.
-\end{remark}
 
 \begin{definition}[Sobolev ball]\label{def:sobolevBall}
   \lean{Depth.SobolevBall}
-\litsource{Telgarsky, Theorem~5.4, the hypotheses on $g$}
-The \emph{Sobolev ball} $\mathcal{W}^r_\infty(M)$ is the class of functions $g : \mathbb{R}^d \to \mathbb{R}$
-with $g(x) \in [0,1]$ for all $x$, and all partial derivatives of all orders $\leq r$ bounded in
-sup-norm by $M > 0$.
+\litsource{Telgarsky, Theorem~5.4, the hypotheses on $g$ without $g(x)\in[0,1]$}
+Let $d,r\in\mathbb N$ and $M\in\mathbb R$. The \emph{Sobolev ball} $\mathcal{W}^r_\infty(M)$ is the class of functions $g : \mathbb{R}^d \to \mathbb{R}$ of class $C^r$ such that $g$ and all its partial derivatives of all orders $\leq r$ are bounded by $M$ in absolute value. The notes also assume $g(x)\in[0,1]$, which is not needed below.
 \end{definition}
 
 \begin{theorem}[Taylor approximation error]\label{thm:taylorError}
   \uses{def:sobolevBall}
-  \lean{Depth.taylorExpansion_error}
-\litsource{Telgarsky, proof of Theorem~5.4, the Taylor error}
-Let $g \in \mathcal{W}^r_\infty(M)$ and let $p_v$ denote the degree-$r$ Taylor expansion of $g$ at $v$.
-For $x \in [0,1]^d$ with $\|x - v\|_\infty \leq 1/s$,
+  \lean{Depth.taylorPolynomial_error, ContDiff.abs_sum_iteratedFDeriv_sub_le, ContDiff.exists_sub_sum_iteratedFDeriv_eq}
+\litsource{Telgarsky, proof of Theorem~5.4, the Taylor error, with the degree $r-1$ in place of $r$; see Remark~\ref{rem:depth:taylor-degree}}
+Let $g \in \mathcal{W}^r_\infty(M)$ and $s\ge1$. Let $p_v$ be the Taylor polynomial of $g$ at $v\in\mathbb R^d$ with the terms of all orders $n<r$.
+For $x \in \mathbb R^d$ with $\|x - v\|_\infty \leq 1/s$,
 \[
   |p_v(x) - g(x)| \leq \frac{M d^r}{r! \cdot s^r}.
 \]
-\end{theorem}
-
-\begin{remark}[The degree of the Taylor polynomial in the notes]\label{rem:depth:taylor-degree}
-  \lean{Depth.taylor_degree_source_counterexample}
-  Theorem~\ref{thm:taylorError} is the statement of the notes, and it is false if $M$ bounds only the derivatives of order at most $r$. Let $d=r=s=1$, $v=0$, $x=1$, $a=\frac{3\pi}2$ and
-  \[
-    g(x)=\tfrac12(1+\sin(ax)),\qquad M=\tfrac a2 .
-  \]
-  Then $0\le g\le1\le M$ and $|g'|\le M$. The Taylor polynomial of degree~$1$ at $0$ is $\frac12+\frac a2x$, and $g(1)=0$. So the error is $\frac12+\frac a2>M=Md^r/(r!\,s^r)$. This example is proved in Lean. The bound holds for the polynomial of degree $r-1$, whose remainder has the derivatives of order $r$; this is not formalized.
-\end{remark}
-
-\begin{remark}[Placeholders in the Lean statement of the Taylor bound]\label{rem:depth:taylor-lean}
-  In the Lean definition \texttt{Depth.SobolevBall} the condition on the derivatives is \texttt{True}, so the class contains every function with values in $[0,1]$, and the number $M$ does not occur in it. The definition \texttt{Depth.taylorExpansion} is \texttt{sorry}.
-  So \texttt{taylorExpansion\_error} is not Theorem~\ref{thm:taylorError}. If \texttt{taylorExpansion} is replaced by the Taylor polynomial, the statement is false: for $d=1$, $r=0$, $M=0$, $s=1$, $g(x)=(1+\sin x)/2$, $v=0$ and $x=1$ the left side is $\tfrac12\sin1>0$ and the right side is $0$. The corrected statement needs the bound $M$ on the derivatives in the definition of the class.
-\end{remark}
-
-\begin{theorem}[Sobolev ball approximation (Theorem 5.4)]\label{thm:sobolevBallApprox}
-  \uses{def:sobolevBall, def:monoApprox, def:partitionOfUnity, lem:monoApprox,
-        lem:partitionOfUnity, lem:approxProdL, thm:taylorError}
-  \lean{Depth.sobolevBallApprox}
-\litsource{Telgarsky, Theorem~5.4; see Remark~\ref{rem:depth:sobolev-source}}
-Let $g \in \mathcal{W}^r_\infty(M)$, $k, s \geq 1$.
-Then there exists a ReLU network $f$ with $\mathcal{O}(k(r+d))$ layers and
-$\mathcal{O}((kd + d^2 + r^2 d^r + krd^r) s^d)$ nodes such that
-\[
-  |f(x) - g(x)| \leq M r d^r \!\left(s^{-r} + 4d \cdot 2^d \cdot 4^{-k}\right) + 3d \cdot 2^d \cdot 4^{-k}
-  \qquad \forall x \in [0,1]^d.
-\]
+More generally, if $\|x-v\|_\infty\le\delta$, the error is at most $M(d\delta)^r/r!$.
 \end{theorem}
 
 \begin{proof}
-  \uses{lem:monoApprox, lem:partitionOfUnity, thm:taylorError, lem:approxProdL}
-  This is the proof of the notes. It uses the Taylor bound of Theorem~\ref{thm:taylorError}, which needs the correction of Remark~\ref{rem:depth:taylor-degree}. The network $f$ is constructed as
+  \uses{def:sobolevBall}
+  Let $y=x-v$ and $\varphi(t)=g(v+ty)$. The derivatives of $\varphi$ are
   \[
-    f(x) := \sum_{v \in S} \mathrm{prod}_{k,2}(f_v(x),\, \mathrm{part}_{k,s}(x)_v),
+    \varphi^{(n)}(t)=\sum_{j\in\{1,\dots,d\}^n}y_{j_1}\cdots y_{j_n}\,\partial_{j_1}\cdots\partial_{j_n}g(v+ty).
   \]
-  where $f_v(x) := w_v^\top \mathrm{mono}_{k,r}(x - v)$ approximates the Taylor expansion $p_v(x)$.
-
-  The error decomposes into four terms via the triangle inequality:
-  \begin{align*}
-    |f(x) - g(x)|
-    &\leq \underbrace{\left|\sum_v \mathrm{prod}_{k,2}(f_v(x), \mathrm{part}_{k,s}(x)_v)
-        - \sum_v f_v(x) \mathrm{part}_{k,s}(x)_v\right|}_{(I): \text{prod error}} \\
-    &+ \underbrace{\left|\sum_v f_v(x) \mathrm{part}_{k,s}(x)_v
-        - \sum_v p_v(x) \mathrm{part}_{k,s}(x)_v\right|}_{(II): \text{mono error}} \\
-    &+ \underbrace{\left|\sum_v p_v(x) \mathrm{part}_{k,s}(x)_v
-        - \sum_v g(x) \mathrm{part}_{k,s}(x)_v\right|}_{(III): \text{Taylor error}} \\
-    &+ \underbrace{\left|\sum_v g(x) \mathrm{part}_{k,s}(x)_v - g(x)\right|}_{(IV): \text{partition error}}.
-  \end{align*}
-  Using Lemmas~\ref{lem:approxProdL}, \ref{lem:monoApprox}, \ref{lem:partitionOfUnity}
-  and Theorem~\ref{thm:taylorError}:
-  \begin{align*}
-    (I) &\leq 2 \cdot 2^d \cdot 4^{-k}, \\
-    (II) &\leq Mrd^r \cdot 4^{-k} \cdot (1 + d \cdot 2^d \cdot 4^{-k}), \\
-    (III) &\leq \frac{Md^r}{s^r} \cdot (1 + d \cdot 2^d \cdot 4^{-k}), \\
-    (IV) &\leq |g(x)| \cdot d \cdot 2^d \cdot 4^{-k} \leq d \cdot 2^d \cdot 4^{-k}.
-  \end{align*}
-  Combining gives the claimed bound.
+  So $\sum_{n<r}\varphi^{(n)}(0)/n!=p_v(x)$. By Taylor's theorem in one variable with the Lagrange form of the remainder there is a $\tau\in[0,1]$ with $g(x)-p_v(x)=\varphi^{(r)}(\tau)/r!$. The sum for $\varphi^{(r)}(\tau)$ has $d^r$ terms, and each is at most $\delta^rM$.
 \end{proof}
 
+\begin{remark}[The degree of the Taylor polynomial in the notes]\label{rem:depth:taylor-degree}
+  \lean{Depth.taylor_degree_source_counterexample}
+  The notes state the bound of Theorem~\ref{thm:taylorError} for the Taylor polynomial of degree $r$. This is false if $M$ bounds only the derivatives of order at most $r$. Let $d=r=s=1$, $v=0$, $x=1$, $a=\frac{3\pi}2$ and
+  \[
+    g(x)=\tfrac12(1+\sin(ax)),\qquad M=\tfrac a2 .
+  \]
+  Then $0\le g\le1\le M$ and $|g'|\le M$. The Taylor polynomial of degree~$1$ at $0$ is $\frac12+\frac a2x$, and $g(1)=0$. So the error is $\frac12+\frac a2>M=Md^r/(r!\,s^r)$. This example is proved in Lean. The bound holds for the polynomial of degree $r-1$, whose remainder has the derivatives of order $r$.
+\end{remark}
+
+\begin{theorem}[Sobolev ball approximation (Theorem 5.4)]\label{thm:sobolevBallApprox}
+  \uses{def:sobolevBall, def:renorm:mlp}
+  \lean{Depth.sobolevBallApprox, Depth.exists_isReLUNetwork_cell, Depth.abs_sum_cellCoeff_mul_sub_le, Depth.sum_abs_cellCoeff_le}
+\litsource{Telgarsky, Theorem~5.4, with other constants and another network; see Remark~\ref{rem:depth:sobolev-source}}
+Let $g \in \mathcal{W}^r_\infty(M)$, $k\ge0$, $s \geq 1$ and $d+r\ge2$.
+Then there is a ReLU network $f:\mathbb R^d\to\mathbb R$ with $(k+1)(d+r-2)+1$ hidden layers and
+\[
+  (s+1)^d\Bigl(5d+\tfrac12(1+d+\dots+d^{r-1})(k+1)(d+r-2)(d+r+15)\Bigr)
+\]
+nodes such that for all $x\in[0,1]^d$
+\[
+  |f(x) - g(x)| \leq \frac{M(2d)^r}{r!\,s^r}+2^d\,M(2d+1)^r(d+r)\,4^{-k}.
+\]
+For $d+r\le1$ the theorem holds with $0$ in place of $d+r-2$.
+\end{theorem}
+
+\begin{proof}
+  \uses{lem:approxProdL, lem:bump_partition, thm:taylorError, lem:depth:calculus, lem:partitionOfUnity}
+  Let $S=\{0,1/s,\dots,1\}^d$ and $H_v(x)=\prod_{j}h_s(x_j-v_j)$ for $v\in S$. If $H_v(x)\ne0$, then $|x_j-v_j|\le1/s$ for all $j$. Let $b=b(v)$ be the lower corner $b_j=v_j-1/s$ of this cube. For all $x$ let
+  \[
+    t_j(x)=\sigma_r\bigl(\tfrac12(s(x_j-v_j)+1)\bigr)-\sigma_r\bigl(\tfrac12(s(x_j-v_j)+1)-1\bigr)\in[0,1].
+  \]
+  If $H_v(x)\ne0$, then $x_j-b_j=\frac2s\,t_j(x)\in[0,\frac2s]$. The Taylor polynomial of $g$ at $b$ with the terms of the orders $n<r$ is then
+  \[
+    p_v(x)=\sum_{n<r}\sum_{j\in\{1,\dots,d\}^n}c_{v,j}\,t_{j_1}(x)\cdots t_{j_n}(x),\qquad
+    c_{v,j}=\frac1{n!}\Bigl(\frac2s\Bigr)^n\partial_{j_1}\cdots\partial_{j_n}g(b).
+  \]
+
+  \textbf{The network.} The product of $H_v(x)$ and a monomial of $p_v$ has $d+n$ factors in $[0,1]$. Let
+  \[
+    f(x)=\sum_{v\in S}\sum_{n<r}\sum_{j\in\{1,\dots,d\}^n}c_{v,j}\,
+      \mathrm{prod}_{k,d+n}\bigl(h_s(x_1-v_1),\dots,h_s(x_d-v_d),t_{j_1}(x),\dots,t_{j_n}(x)\bigr).
+  \]
+  For each $v$ one hidden layer with $5d$ nodes computes all factors. The products have at most $d+r-1$ factors, and as in the proof of Lemma~\ref{lem:monoApprox} there are networks with the same hidden widths for all of them, with $(k+1)(d+r-2)$ hidden layers and $\frac12(k+1)(d+r-2)(d+r+15)$ nodes each. There are $1+d+\dots+d^{r-1}$ words $j$ and $(s+1)^d$ grid points.
+
+  \textbf{The error.} Let $x\in[0,1]^d$, and let $U\subseteq S$ be the set of grid points with $H_v(x)\ne0$. It has at most $2^d$ elements, and $\sum_{v\in U}H_v(x)=1$ by Lemma~\ref{lem:bump_partition}. If $v\notin U$, then a factor $h_s(x_j-v_j)$ is zero, and all products for $v$ are zero by Lemma~\ref{lem:approxProdL}(3). So
+  \[
+    f(x)-g(x)=\sum_{v\in U}\Bigl(\sum_{n,j}c_{v,j}\bigl(\mathrm{prod}_{k,d+n}(\dots)-H_v(x)t_{j_1}(x)\cdots t_{j_n}(x)\bigr)+H_v(x)\bigl(p_v(x)-g(x)\bigr)\Bigr).
+  \]
+  By Lemma~\ref{lem:approxProdL}(1) each difference of products is at most $(d+r)4^{-k}$. Since $\frac2s\le2$, we have
+  \[
+    \sum_{n<r}\sum_j|c_{v,j}|\le M\sum_{n<r}(2d)^n\le M(2d+1)^r .
+  \]
+  So the first terms add up to at most $2^dM(2d+1)^r(d+r)4^{-k}$. By Theorem~\ref{thm:taylorError} with $\delta=2/s$ we have $|p_v(x)-g(x)|\le M(2d)^r/(r!\,s^r)$ for $v\in U$, and the weights $H_v(x)$ add up to $1$.
+\end{proof}
+
+\begin{remark}[Differences from the proof in the notes]\label{rem:depth:sobolev-inputs}
+  The notes define
+  \[
+    f(x)=\sum_{v\in S}\mathrm{prod}_{k,2}\bigl(f_v(x),\mathrm{part}_{k,s}(x)_v\bigr),
+  \]
+  where $f_v(x)=w_v^\top\mathrm{mono}_{k,r}(x-v)$ approximates the Taylor polynomial at $v$. Two margin notes of the author name open points of this proof.
+  \begin{itemize}
+    \item The numbers $x_j-v_j$ can be negative, and Lemma~5.4 of the notes is for inputs in $[0,1]$. The proof above takes the Taylor polynomial at the lower corner of the cube, so that the coordinates are not negative. This gives the additional factor $2^r$ in the first term of the error bound.
+    \item The first input of $\mathrm{prod}_{k,2}$ can be larger than $1$, and it can also be negative, but Lemma~5.3 is for inputs in $[0,1]$. The proof above has no product with the input $f_v(x)$: each monomial is multiplied by the bumps, and the coefficients are in the output layer.
+  \end{itemize}
+\end{remark}
+
 \begin{remark}[Status of the source]\label{rem:depth:sobolev-source}
-  Remark~5.15 of the notes marks this theorem as ``not quite right'': the width obtained is worse than the
-  width $c(d,r)\ln(1/\epsilon)\,\epsilon^{-d/r}$ that the notes quote from Yarotsky (2016), and the
-  discrepancy is not resolved there. The size bounds in Corollary~\ref{cor:sobolevOptimal} hide logarithmic
-  factors in $\tilde{\mathcal O}$, as Theorem~5.3 of the notes does.
+  Theorem~\ref{thm:sobolevBallApprox} is not the statement of the notes. There the numbers of layers and nodes are $\mathcal{O}(k(r+d))$ and $\mathcal{O}((kd + d^2 + r^2 d^r + krd^r) s^d)$, and the error bound is
+  \[
+    M r d^r \!\left(s^{-r} + 4d \cdot 2^d \cdot 4^{-k}\right) + 3d \cdot 2^d \cdot 4^{-k}.
+  \]
+  The dependence on $s$ and $k$ is the same in both statements, except that the notes have terms without the factor $k$ in the number of nodes. The constants depend on $d$ and $r$ in different ways. The statement of the notes with its constants was neither proved nor refuted here for $r\ge1$.
+
+  Remark~5.15 of the notes marks the theorem as ``not quite right'', because the author expected the
+  width $c(d,r)\ln(1/\epsilon)\,\epsilon^{-d/r}$ that the notes quote from Yarotsky (2016). Corollary~\ref{cor:sobolevOptimal} has this number of nodes, with a constant that also depends on $M$.
 \end{remark}
 
 \begin{remark}[Theorem~5.4 of the notes for $r=0$]\label{rem:depth:sobolev-zero}
@@ -758,27 +809,27 @@ $\mathcal{O}((kd + d^2 + r^2 d^r + krd^r) s^d)$ nodes such that
   for large $n$. The theorem needs $r\ge1$. This example is not formalized as a statement on networks; the two lemmas are.
 \end{remark}
 
-\begin{corollary}[Optimal size for Sobolev approximation]\label{cor:sobolevOptimal}
-  \uses{thm:sobolevBallApprox}
+\begin{corollary}[Size for a given accuracy]\label{cor:sobolevOptimal}
+  \uses{def:sobolevBall, def:renorm:mlp}
   \lean{Depth.sobolevBallApprox_optimalSize}
-\litsource{Compare Telgarsky, Theorem~5.3 (due to Yarotsky, 2016; the original was not checked); the choice of $s$ and $k$ is a consequence of Theorem~\ref{thm:sobolevBallApprox}}
-For any $\epsilon > 0$, setting $s = \lceil \epsilon^{-1/r} \rceil$ and $k = \lceil \log_4(d \cdot 2^d / \epsilon) \rceil$,
-there exists a ReLU network $f$ approximating $g \in \mathcal{W}^r_\infty(M)$ to error $\epsilon$ with
+\litsource{Compare Telgarsky, Theorem~5.3 (due to Yarotsky, 2016; the original was not checked); here it is a consequence of Theorem~\ref{thm:sobolevBallApprox}}
+Let $d\in\mathbb N$, $r\ge1$ and $M\in\mathbb R$. There is a constant $C=C(d,r,M)$ such that for all $0<\epsilon\le\frac12$ and all $g\in\mathcal{W}^r_\infty(M)$ there is a ReLU network $f$ with
 \[
-  \text{nodes} = \tilde{\mathcal{O}}\!\left(\epsilon^{-d/r} \cdot \log(1/\epsilon)\right),
-  \qquad
-  \text{layers} = \mathcal{O}(\log(1/\epsilon)).
+  \text{at most }C\log(1/\epsilon)\text{ hidden layers}\qquad\text{and at most}\qquad
+  C\,\epsilon^{-d/r}\log(1/\epsilon)\text{ nodes}
 \]
+and $|f(x)-g(x)|\le\epsilon$ for all $x\in[0,1]^d$.
 \end{corollary}
 
-\begin{remark}[The Lean statements on Sobolev balls]\label{rem:depth:sobolev-lean}
-  In \texttt{Depth.sobolevBallApprox} and \texttt{Depth.sobolevBallApprox\_optimalSize} the function $f$ is not related to the network. If $f=g$ is chosen, the inequality for $|f-g|$ is trivial, and only the bounds on the size of an arbitrary network remain. These statements do not express Theorem~\ref{thm:sobolevBallApprox} or Corollary~\ref{cor:sobolevOptimal}. Both Lean proofs are \texttt{sorry}.
-  \begin{itemize}
-    \item For $d=r=0$ the first statement is false: it asks for at most $6k(r+d)=0$ layers, and a Lean network has at least one.
-    \item The second statement is false for $\epsilon>1$. Let $\epsilon=2$, $d=r=1$, $M=0$ and $g=0$. The bound for the number of nodes is $\tfrac12\ln\tfrac12<0$.
-  \end{itemize}
-  A corrected version needs an evaluation function for the networks, the real definition of the Sobolev ball (Remark~\ref{rem:depth:taylor-lean}), the hypothesis $\epsilon<1$, and a constant that depends on $d$, $r$ and $M$ in the number of nodes.
-\end{remark}
+\begin{proof}
+  \uses{thm:sobolevBallApprox}
+  Write the error bound of Theorem~\ref{thm:sobolevBallApprox} as $As^{-r}+B4^{-k}$ with $A,B\ge0$ that depend only on $d$, $r$ and $M$. Let
+  \[
+    s=\bigl\lceil(1+2A)\,\epsilon^{-1/r}\bigr\rceil,\qquad
+    k=\bigl\lceil\log(2(1+B))+\log(1/\epsilon)\bigr\rceil .
+  \]
+  Then $s^r\ge2A/\epsilon$ and $4^k\ge e^k\ge2(1+B)/\epsilon$, so both terms are at most $\epsilon/2$. Since $\epsilon\le\frac12$, we have $\epsilon^{-1/r}\ge1$ and $\log(1/\epsilon)\ge\frac12$. So $s+1\le C'\epsilon^{-1/r}$ and $k+1\le C'\log(1/\epsilon)$ with a constant $C'$, and the claim follows from the formulas for the size.
+\end{proof}
 
 \begin{remark}[Curse of dimension]\label{rem:curse_dimension}
   The node count $\tilde{\mathcal{O}}(\epsilon^{-d/r})$ reflects the curse of dimension:
@@ -797,9 +848,10 @@ The following errors were found in Chapter~5 of the notes.
   \item Lemma~5.1(2) needs positive widths, and parts~2 and~4 of Lemma~5.2 need at least one function; see Remark~\ref{rem:depth:pieces-hypotheses}.
   \item Theorem~5.2(4) is false for networks with at most $L$ layers and at most $N$ nodes. It holds for exactly $L$ hidden layers of positive widths and $N$ nodes; see Remark~\ref{rem:depth:lower-bound-layers}.
   \item Lemma~5.3: with the definition of $\mathrm{prod}_{k,2}$ in the notes, the value at $(\frac12,0)$ is not $0$ for $k=1$. The first term needs $h_{k+1}$ in place of $h_k$; see Remark~\ref{rem:depth:prod-index}.
-  \item Lemma~5.3: the proof does not give $\mathcal O(kl+l^2)$ nodes, because it does not count the nodes that pass the factors on through all layers; see Remark~\ref{rem:depth:prod-size}.
+  \item Lemma~5.3: the proof does not give $\mathcal O(kl+l^2)$ nodes, because it does not count the nodes that pass the factors on through all layers; see Remark~\ref{rem:depth:prod-size}. The claim is true for another network (Lemma~\ref{lem:depth:balanced-product}). The numbers of nodes in Lemmas~5.4 and~5.5 and in Theorem~5.4 have the same gap.
   \item Lemma~5.4: the proof uses that there are at most $d^r$ monomials of degree at most $r$. The number is $\binom{d+r}r$; see Remark~\ref{rem:depth:monomial-count}.
   \item Lemma~5.5: the identity $h(z)+h(z+1/s)=1$ at the end of the proof has a wrong sign; see Remark~\ref{rem:depth:bump-sign}.
   \item Theorem~5.4: the Taylor polynomial in the proof must have the degree $r-1$, not $r$; see Remark~\ref{rem:depth:taylor-degree}.
+  \item Theorem~5.4: the proof uses the lemmas on monomials and products for inputs outside $[0,1]$, as the notes say themselves; see Remark~\ref{rem:depth:sobolev-inputs}.
   \item Theorem~5.4 is false for $r=0$; see Remark~\ref{rem:depth:sobolev-zero}.
 \end{itemize}
