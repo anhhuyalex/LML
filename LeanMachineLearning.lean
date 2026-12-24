@@ -532,6 +532,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.Repl
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Replica.TwoReplicaOverlap
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RiemannSumMonotone
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignValued
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TangentKernelMetric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.AffineTiltedBounds

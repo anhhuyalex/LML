@@ -208,8 +208,17 @@ variance (`Gaussian/VarianceDerivative`), with no regularity of the function.
   a linear system (H.3.3 and the `W₂` formulas of H.4 are done).
 * I.4-I.5: modelling variants of the circuit.
 * J.2.3-J.2.4: the closed finite width Ricci formulas (the general Hessian formula covers them),
-  J.4: the NTK metric (the features of the gradient term involve `v` and `(x, 1)`; an instance of
-  `fderiv_fderiv_integral_mul` that needs `φ'` differentiable), J.6.3: spectral construction.
+  J.4: the Gaussian evaluation (J.153) onwards of the NTK metric, J.6.3: spectral construction.
+
+## Appendix J.4: the tangent kernel metric (J.143)-(J.152) (done)
+
+* `fderiv_fderiv_integral_inner` (features in any real inner product space; replaces the scalar
+  version) applied to `(f, c, c • x)` in `fderiv_fderiv_integral_mul_add_mul_one_add_inner`; the
+  shallow network is `f = φ(z)`, `c = ξφ'(z)`. The second layer weight enters only through `ξ² =
+  E v²`, so it is not integrated over.
+* Kept: `φ''` bounded (the thesis says "suitably regular"; weak derivatives would cover ReLU
+  features but not `c = φ'`). Bounded `U` is needed because the features contain `c x • x`.
+* Thesis typo: the last term of (J.150) has `x_μ` for `x_ν`.
 
 ## Appendix J.2.2, J.6.1, J.6.2: finite width volume and kernel metrics (done)
 

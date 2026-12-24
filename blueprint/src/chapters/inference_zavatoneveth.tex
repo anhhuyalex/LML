@@ -1118,13 +1118,14 @@ Substitute in Theorem~\ref{thm:zv:radialCurvature}.
 
 \begin{theorem}[Differentiating a feature kernel under the integral; (J.90)--(J.94), Burges 1999]
 \label{thm:zv:kernelDeriv}
-\lean{MeasureTheory.fderiv_fderiv_integral_mul,
+\lean{MeasureTheory.fderiv_fderiv_integral_inner,
   MeasureTheory.fderiv_fderiv_integral_comp_mul_comp}
 \leanok
-If on an open convex set the features $\Phi_\omega$ are square integrable with derivatives bounded
-by a square integrable function, then for $k(x,y)=\int\Phi_\omega(x)\Phi_\omega(y)\,d\mu$,
+If on an open convex set the features $\Phi_\omega$, with values in a real inner product space, are
+square integrable with derivatives bounded by a square integrable function, then for
+$k(x,y)=\int\langle\Phi_\omega(x),\Phi_\omega(y)\rangle\,d\mu$,
 \[
-  \partial_x\partial_yk(x,y)[u,v]=\int D\Phi_\omega(x)u\;D\Phi_\omega(y)v\,d\mu .
+  \partial_x\partial_yk(x,y)[u,v]=\int\langle D\Phi_\omega(x)u,D\Phi_\omega(y)v\rangle\,d\mu .
 \]
 For shallow network features $\varphi(w\cdot x+b)$, with $w,b$ square integrable and $\varphi'$
 bounded, this gives $g=\mathbb E[\varphi'^2ww^\top]$ for \emph{any} law of weights and biases.
@@ -1134,6 +1135,29 @@ This does not cover the ReLU, which is not differentiable at $0$.
 \begin{proof}
 \leanok
 Differentiate under the integral twice, with dominating functions given by H\"older.
+\end{proof}
+
+\begin{theorem}[The metric of the neural tangent kernel; (J.143)--(J.152)]
+\label{thm:zv:tangentKernelMetric}
+\lean{MeasureTheory.fderiv_fderiv_integral_mul_add_mul_one_add_inner,
+  MeasureTheory.fderiv_fderiv_integral_tangentKernel}
+\leanok
+\uses{thm:zv:kernelDeriv}
+For random functions $f,c$ with square integrable derivative bounds on a bounded open convex set,
+the kernel $k(x,y)=\int f(x)f(y)+c(x)c(y)(1+\langle x,y\rangle)\,d\mu$ has
+\[
+  \partial_x\partial_yk[u,v]=\int Df_xu\,Df_yv+Dc_xu\,Dc_yv\,(1+\langle x,y\rangle)
+   +Dc_xu\,c(y)\langle x,v\rangle+c(x)\,Dc_yv\langle u,y\rangle+c(x)c(y)\langle u,v\rangle\,d\mu .
+\]
+With $f=\varphi(w\cdot x+b)$, $c=\xi\varphi'(w\cdot x+b)$, where $w,b$ are square integrable and
+$\varphi',\varphi''$ are bounded, $k$ is the infinite width tangent kernel (J.143) and at $y=x$ this is
+the metric (J.152), for any law of $(w,b)$. The last term of (J.150) should read $x_\nu$, not $x_\mu$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+The kernel is the Gram kernel of the features $(f(x),c(x),c(x)x)$; apply
+Theorem~\ref{thm:zv:kernelDeriv}.
 \end{proof}
 
 \begin{theorem}[Kernel learning metrics; (J.204) and (J.217)]
