@@ -8,8 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Matrix.TwoPositiveNorm
 public import LeanMachineLearning.ForMathlib.Dynamics.FixedPointStability
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LinearEstimator
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.LowSNR
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ScaledStdGaussianShift
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Channel.LowSNR
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.StandardVector.ScaledStdGaussianShift
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Covariance
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
