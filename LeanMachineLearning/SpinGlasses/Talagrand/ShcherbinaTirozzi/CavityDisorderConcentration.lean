@@ -150,95 +150,53 @@ private theorem inner_toLp_eq_cfield {N M : ℕ} (t : ℝ) (g : Fin M → Fin (N
     ite_false, one_mul, mul_assoc]
 
 /-- **Differentiation of a cavity Gibbs average along a line in the disorder `(y, g, g₀)`:**
-for an observable `F` of polynomial growth and direction `(Δy, Δg, Δg₀)` with fixed
-`t ∈ [0, 1]`, `s ↦ ⟨F⟩_{y + s Δy, g + s Δg, g₀ + s Δg₀}` has derivative
+for an observable `F` of polynomial growth, a direction `(Δy, Δg, Δg₀)` and fixed `t ≤ 1`,
+`s ↦ ⟨F⟩_{y + s Δy, g + s Δg, g₀ + s Δg₀}` has derivative
 `⟨F X⟩ - ⟨F⟩ ⟨X⟩` at `0`, where
 `X σ = ∑_k u'(S_{k,t}(σ)) S_{k,t}^{Δg}(σ) + h ∑_i Δg₀_i σ_i + √(1 - t) Δy σ_N`. -/
 private theorem hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line {N M : ℕ}
-    {κ h r rBar t : ℝ} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
+    {κ h r rBar t : ℝ} (hκ : 0 < κ) (hrr : rBar ≤ r) (ht1 : t ≤ 1)
     {u : ℝ → ℝ} (hu : Differentiable ℝ u) (hu0 : ∀ x, u x ≤ 0) {D : ℝ}
     (hD : ∀ x, |deriv u x| ≤ D) (y Δy : ℝ) (g Δg : Fin M → Fin (N + 1) → ℝ)
     (g₀ Δg₀ : Fin (N + 1) → ℝ) {F : ℝ^(N + 1) → ℝ} (hF : Measurable F) {c : ℝ} {m : ℕ}
     (hFb : ∀ σ, |F σ| ≤ c * (1 + ‖σ‖) ^ m) :
-    let G (s : ℝ) := (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t (y + s * Δy) (fun _ => u)
-        (fun k i => g k i + s * Δg k i) (fun i => g₀ i + s * Δg₀ i) σ
-    let X : ℝ^(N + 1) → ℝ := fun σ =>
-      (∑ k : Fin M, deriv u cfield[N, t, g, k, σ] * cfield[N, t, Δg, k, σ]) +
-        h * (∑ i, Δg₀ i * σ i) + Real.sqrt (1 - t) * Δy * σ (Fin.last N)
-    HasDerivAt (fun s => ∫ σ, F σ ∂(G s))
-      ((∫ σ, F σ * X σ ∂(G 0)) - (∫ σ, F σ ∂(G 0)) * ∫ σ, X σ ∂(G 0)) 0 := by
-  intro G X
-  have hum : Measurable u := hu.continuous.measurable
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  let Xs (s : ℝ) (σ : ℝ^(N + 1)) : ℝ :=
-    (∑ k : Fin M, deriv u cfield[N, t, (fun k i => g k i + s * Δg k i), k, σ] *
-      cfield[N, t, Δg, k, σ]) + h * (∑ i, Δg₀ i * σ i) + √(1 - t) * Δy * σ (Fin.last N)
-  -- the derivative `Xs s` grows linearly, uniformly in `s`
-  let v (k : Fin M) : ℝ^(N + 1) :=
-    WithLp.toLp 2 fun i => (√(N + 1))⁻¹ * ((if i = Fin.last N then √t else 1) * Δg k i)
-  have hXb (s : ℝ) (σ : ℝ^(N + 1)) : |Xs s σ| ≤
-      (D * (∑ k, ‖v k‖) + |h| * (∑ i, |Δg₀ i|) + √(1 - t) * |Δy|) * (1 + ‖σ‖) ^ 1 := by
-    have hσ (i : Fin (N + 1)) : |σ i| ≤ ‖σ‖ := PiLp.norm_apply_le σ i
-    have h1 : |∑ k : Fin M, deriv u cfield[N, t, (fun k i => g k i + s * Δg k i), k, σ] *
-        cfield[N, t, Δg, k, σ]| ≤ D * (∑ k, ‖v k‖) * ‖σ‖ := by
-      rw [mul_assoc, Finset.sum_mul, Finset.mul_sum]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
-      rw [abs_mul, ← inner_toLp_eq_cfield t Δg k σ]
-      exact mul_le_mul (hD _) (abs_real_inner_le_norm _ _) (abs_nonneg _) hD0
-    have h2 : |h * ∑ i, Δg₀ i * σ i| ≤ |h| * (∑ i, |Δg₀ i|) * ‖σ‖ := by
-      rw [abs_mul, mul_assoc, Finset.sum_mul]
-      refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-        (Finset.sum_le_sum fun i _ => ?_)) (abs_nonneg h)
-      rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left (hσ i) (abs_nonneg _)
-    have h3 : |√(1 - t) * Δy * σ (Fin.last N)| ≤ √(1 - t) * |Δy| * ‖σ‖ := by
-      rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      exact mul_le_mul_of_nonneg_left (hσ _) (by positivity)
-    rw [pow_one]
-    refine ((abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add h1 h2))
-      h3)).trans ?_
-    rw [← add_mul, ← add_mul]
-    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left zero_le_one) (by positivity)
-  have hd (σ : ℝ^(N + 1)) (s : ℝ) : HasDerivAt
-      (fun s => -shcherbinaTirozziCavityHamiltonian κ h r rBar t (y + s * Δy) (fun _ => u)
-        (fun k i => g k i + s * Δg k i) (fun i => g₀ i + s * Δg₀ i) σ) (Xs s σ) s := by
-    have haff (a b : ℝ) : HasDerivAt (fun q => a + q * b) b s :=
-      (hasDerivAt_mul_const b).const_add a
-    have hfield (k : Fin M) : HasDerivAt
-        (fun q => cfield[N, t, (fun k i => g k i + q * Δg k i), k, σ]) cfield[N, t, Δg, k, σ] s :=
-      (haff cfield[N, t, g, k, σ] _).congr_of_eventuallyEq (.of_forall fun q => by
-        simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
-        ring)
-    refine (((HasDerivAt.fun_sum fun k _ => (hu _).hasDerivAt.comp s (hfield k)).add
-      (haff (h * ∑ i, g₀ i * σ i) (h * ∑ i, Δg₀ i * σ i))).add
-        (haff (√(1 - t) * y * σ (Fin.last N) - κ * ‖σ‖ ^ 2 -
-          (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2)
-          (√(1 - t) * Δy * σ (Fin.last N)))).congr_of_eventuallyEq (.of_forall fun q => ?_)
-    simp only [shcherbinaTirozziCavityHamiltonian_def, Pi.add_apply, Function.comp_apply, add_mul,
-      Finset.sum_add_distrib, mul_assoc q, ← Finset.mul_sum]
+    ∀ X : ℝ^(N + 1) → ℝ,
+      (∀ σ, X σ = (∑ k : Fin M, deriv u cfield[N, t, g, k, σ] * cfield[N, t, Δg, k, σ]) +
+        h * (∑ i, Δg₀ i * σ i) + √(1 - t) * Δy * σ (Fin.last N)) →
+      HasDerivAt (fun s => ∫ σ, F σ ∂(volume.tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r rBar t (y + s * Δy) (fun _ => u)
+            (fun k i => g k i + s * Δg k i) (fun i => g₀ i + s * Δg₀ i) σ))
+        ((∫ σ, F σ * X σ ∂(volume.tilted fun σ =>
+            -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ)) -
+          (∫ σ, F σ ∂(volume.tilted fun σ =>
+              -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ)) *
+            ∫ σ, X σ ∂(volume.tilted fun σ =>
+              -shcherbinaTirozziCavityHamiltonian κ h r rBar t y (fun _ => u) g g₀ σ)) 0 := by
+  intro X hX
+  have hq : 0 ≤ (1 - t) * (r - rBar) / 2 :=
+    div_nonneg (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) two_pos.le
+  -- the model is a ridge potential whose vectors are linear in the disorder
+  let v (g : Fin M → Fin (N + 1) → ℝ) (k : Fin M) : ℝ^(N + 1) :=
+    WithLp.toLp 2 fun i => (√(N + 1))⁻¹ * ((if i = Fin.last N then √t else 1) * g k i)
+  let a (y : ℝ) (g₀ : Fin (N + 1) → ℝ) : ℝ^(N + 1) :=
+    WithLp.toLp 2 fun i => h * g₀ i + if i = Fin.last N then √(1 - t) * y else 0
+  have hv (s : ℝ) (k : Fin M) : v (fun k i => g k i + s * Δg k i) k = v g k + s • v Δg k := by
+    ext i
+    simp only [v, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
     ring
-  -- the energies are confined, uniformly for `|s| ≤ 1`
-  have hconf (s : ℝ) (hs : s ∈ Metric.ball (0 : ℝ) 1) (σ : ℝ^(N + 1)) :
-      -shcherbinaTirozziCavityHamiltonian κ h r rBar t (y + s * Δy) (fun _ => u)
-        (fun k i => g k i + s * Δg k i) (fun i => g₀ i + s * Δg₀ i) σ ≤
-      0 + (|h| * (∑ i, (|g₀ i| + |Δg₀ i|)) + (|y| + |Δy|)) * ‖σ‖ - κ * ‖σ‖ ^ 2 := by
-    have hs1 : |s| ≤ 1 := by simpa using (Metric.mem_ball.1 hs).le
-    have hle (a b : ℝ) : |a + s * b| ≤ |a| + |b| := (abs_add_le _ _).trans (add_le_add le_rfl
-      ((abs_mul _ _).trans_le (mul_le_of_le_one_left (abs_nonneg _) hs1)))
-    rw [zero_add]
-    exact (neg_shcherbinaTirozziCavityHamiltonian_le κ h (y + s * Δy) hrr ht0 ht1 (fun _ => hu0)
-      _ _ σ).trans (sub_le_sub_right (mul_le_mul_of_nonneg_right (add_le_add
-        (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => hle _ _) (abs_nonneg h))
-        (hle _ _)) (norm_nonneg σ)) _)
-  have hX0 : Xs 0 = X := by
-    funext σ
-    simp only [Xs, X, zero_mul, add_zero]
-  have hmain := hasDerivAt_integral_tilted_of_confining (μ := volume) hκ
-    (Metric.ball_mem_nhds (0 : ℝ) one_pos) (e' := Xs)
-    (fun s _ => (measurable_shcherbinaTirozziCavityHamiltonian_apply κ h r rBar t _ (fun _ => hum)
-      _ _).neg) (by fun_prop) hconf (fun s _ => hXb s) (fun σ s _ => hd σ s) hF hFb
-  rwa [hX0] at hmain
+  have ha (s : ℝ) : a (y + s * Δy) (fun i => g₀ i + s * Δg₀ i) = a y g₀ + s • a Δy Δg₀ := by
+    ext i
+    simp only [a, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
+    split <;> ring
+  have key := hasDerivAt_integral_tilted_sum_comp_inner_line hκ (fun _ : Fin M => hu)
+    (fun _ => hu0) (fun _ => hD) (V := fun σ => (1 - t) * (r - rBar) / 2 *
+      ⟪EuclideanSpace.single (Fin.last N) (1 : ℝ), σ⟫ ^ 2) (by fun_prop)
+    (fun σ => mul_nonneg hq (sq_nonneg _)) (v g) (v Δg) (a y g₀) (a Δy Δg₀) hF hFb 0
+  have hXe (σ : ℝ^(N + 1)) : (∑ k, deriv u ⟪v g k, σ⟫ * ⟪v Δg k, σ⟫) + ⟪a Δy Δg₀, σ⟫ = X σ := by
+    simp only [v, a, inner_toLp_eq_cfield, EuclideanSpace.inner_toLp_mul_add_ite, hX, add_assoc,
+      mul_comm (σ (Fin.last N))]
+  simp only [zero_smul, add_zero, hXe, ← hv, ← ha] at key
+  simpa only [v, a, ← neg_shcherbinaTirozziCavityHamiltonian_eq_ridge] using key
 
 /-- The norm of the direction in which the external field and the last coordinate move. -/
 private theorem norm_cavity_field_direction_le {N : ℕ} (h y : ℝ) {t A : ℝ} (hA : 0 ≤ A)
@@ -443,16 +401,16 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
     memLp_id_shcherbinaTirozziCavityGibbs hκ0 hrr ht0 ht1 hum hu0 _ _
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
-  have hB0 : 0 ≤ B := add_nonneg (add_nonneg (by positivity)
-    (Finset.sum_nonneg fun _ _ => sq_nonneg _)) (sq_nonneg y)
+  have hB0 : 0 ≤ B := by rw [hB]; positivity
   set F : ℝ^(N + 1) → ℝ := fun σ => ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 with hF
   have hFm : Measurable F := by fun_prop
   set X : ℝ^(N + 1) → ℝ := fun σ =>
     (∑ k : Fin M, deriv u cfield[N, t, g, k, σ] * cfield[N, t, Δg, k, σ]) +
       h * (∑ i, Δg₀ i * σ i) + Real.sqrt (1 - t) * Δy * σ (Fin.last N) with hX
-  have hder := hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line (h := h) hκ0 hrr ht0 ht1 hud
+  have hder := hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line (h := h) hκ0 hrr ht1 hud
     hu0 hD1 y Δy g Δg g₀ Δg₀ hFm (abs_inv_mul_norm_sq_le hN1)
-  simp only [zero_mul, add_zero, ← hG] at hder
+    X fun _ => rfl
+  simp only [← hG] at hder
   refine ⟨_, hder, ?_⟩
   have hFL : MemLp F 2 G := memLp_const_mul_norm_sq hid.aestronglyMeasurable
     (h319 N M 2 κ h r rBar t y u g g₀ hκ hh ht0 ht1 hrr hrr_diff hM (by omega) hum hu0 hD).1 _
@@ -515,8 +473,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
   have hid := hidt 0
   set B : ℝ := ((N : ℝ) + 1) + Real.sqrt (∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2) +
     (∑ i : Fin (N + 1), g₀ i ^ 2) + y ^ 2 with hB
-  have hB0 : 0 ≤ B := add_nonneg (add_nonneg (by positivity)
-    (Finset.sum_nonneg fun _ _ => sq_nonneg _)) (sq_nonneg y)
+  have hB0 : 0 ≤ B := by rw [hB]; positivity
   set b : ℝ^(N + 1) := ∫ σ, σ ∂(G 0) with hb
   set X : ℝ^(N + 1) → ℝ := fun σ =>
     (∑ k : Fin M, deriv u cfield[N, t, g, k, σ] * cfield[N, t, Δg, k, σ]) +
@@ -526,9 +483,10 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
       ((∫ σ, σ i * X σ ∂(G 0)) - (∫ σ, σ i ∂(G 0)) * ∫ σ, X σ ∂(G 0)) 0 := by
     have hbound (σ : ℝ^(N + 1)) : |σ i| ≤ 1 * (1 + ‖σ‖) ^ 1 := by
       simpa using (PiLp.norm_apply_le σ i).trans (le_add_of_nonneg_left zero_le_one)
-    have h := hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line (h := h) hκ0 hrr ht0 ht1 hud
-      hu0 hD1 y Δy g Δg g₀ Δg₀ (F := fun σ => σ i) (by fun_prop) hbound
-    simpa only [← hGs] using h
+    have h := hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line (h := h) hκ0 hrr ht1 hud
+      hu0 hD1 y Δy g Δg g₀ Δg₀ (F := fun σ => σ i) (by fun_prop) hbound X
+      fun _ => rfl
+    simpa only [← hGs, ← hG] using h
   refine ⟨_, hasDerivAt_integral_inner_prod_self_of_coord (fun s => (hidt s).integrable one_le_two)
     (hXL.integrable one_le_two) (memLp_one_iff_integrable.1 (hXL.smul hid)) hcoord _, ?_⟩
   have hbary : ‖b‖ ^ 2 ≤ K₉ * B := by

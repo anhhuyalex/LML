@@ -14,7 +14,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
 
 /-!
-# The third moment of one Gaussian coordinate under a concave energy
+# The mean and the third moment of one coordinate under a concave energy
 
 Let `s` be Gaussian with the mean `m` and the variance `v`, let `y` be independent of `s` with a law
 `ν` that has the Prékopa-Leindler property, and let the energy `V s y` be jointly concave. Under the
@@ -27,8 +27,13 @@ dimension.
 By the Prékopa-Leindler inequality the law of `s` has the density `exp f` with a concave `f`, with
 respect to its Gaussian law, and `f' 0 = c`. So the statement is one-dimensional.
 
+The same argument with Lebesgue measure as the law of the coordinate and a quadratic energy bounds
+the mean of the coordinate.
+
 ## Main results
 
+* `MeasureTheory.abs_integral_fst_tilted_prod_le_of_concaveOn`: the mean of one coordinate, the
+  general form of Talagrand's Eq. (3.86).
 * `ProbabilityTheory.hasPrekopaLeindler_gaussianReal`: the Prékopa-Leindler inequality for a
   Gaussian measure on `ℝ`.
 * `MeasureTheory.concaveOn_log_integral_exp_prod_right`: the logarithm of a marginal of a
@@ -82,6 +87,69 @@ theorem MeasurePreserving.map_tilted_comp {α β : Type*} [MeasurableSpace α] [
   rw [Measure.map_apply hT.measurable hs, tilted_apply' _ _ (hT.measurable hs),
     tilted_apply' _ _ hs, hZ]
   exact hT.setLIntegral_comp_preimage hs (hf.exp.div_const _).ennreal_ofReal
+
+/-- **The mean of one coordinate under a log-concave Gibbs measure.** The energy of the pair
+`(x, ρ)` is `∑ k, u k (a k ρ + c k x) + V ρ - κ x² + d x`, with concave functions `u k ≤ 0` that
+have bounded derivatives, linear forms `a k` and a concave function `V`. The mean of `x` is at most
+`(2 κ)^{-1/2} + |f' + d| / (2 κ)`. Here `f' = ∑ k, c k ⟨u k' (a k ρ)⟩`, with the average for the
+Gibbs measure of the variable `ρ` alone, so `f'` is linear in the numbers `c k`. This is the general
+form of Talagrand's Eq. (3.86). -/
+theorem abs_integral_fst_tilted_prod_le_of_concaveOn {ι A : Type*} [Fintype ι] [AddCommGroup A]
+    [Module ℝ A] [TopologicalSpace A] [IsTopologicalAddGroup A] [ContinuousSMul ℝ A] [T2Space A]
+    [FiniteDimensional ℝ A] [MeasurableSpace A] [BorelSpace A] {μ : Measure A}
+    [μ.IsAddHaarMeasure] [SFinite μ] {u : ι → ℝ → ℝ} (hu : ∀ k, ConcaveOn ℝ univ (u k))
+    (hu0 : ∀ k x, u k x ≤ 0) (hud : ∀ k, Differentiable ℝ (u k)) {D : ℝ}
+    (hD : ∀ k x, |deriv (u k) x| ≤ D) (a : ι → A →ₗ[ℝ] ℝ) (c : ι → ℝ) {V : A → ℝ}
+    (hV : ConcaveOn ℝ univ V) (hVi : Integrable (fun ρ => Real.exp (V ρ)) μ) {κ : ℝ} (hκ : 0 < κ)
+    (d : ℝ) :
+    |∫ p, p.1 ∂((volume : Measure ℝ).prod μ).tilted fun p =>
+        (∑ k, u k (a k p.2 + c k * p.1)) + V p.2 + (d * p.1 - κ * p.1 ^ 2)| ≤
+      √(2 * κ)⁻¹ + |(∑ k, c k * ∫ ρ, deriv (u k) (a k ρ)
+        ∂(μ.tilted fun ρ => (∑ k, u k (a k ρ)) + V ρ)) + d| / (2 * κ) := by
+  have ham (k : ι) : Measurable (a k) := (a k).continuous_of_finiteDimensional.measurable
+  have hum (k : ι) : Measurable (u k) := (hud k).continuous.measurable
+  have hUm : Measurable fun p : ℝ × A => Real.exp (∑ k, u k (a k p.2 + c k * p.1)) :=
+    (Finset.measurable_sum _ fun k _ => (hum k).comp (by fun_prop)).exp
+  have hslice (x : ℝ) : Integrable (fun ρ => Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ)) μ := by
+    simp only [Real.exp_add]
+    exact hVi.bdd_mul (c := 1)
+      (hUm.comp measurable_prodMk_left).aestronglyMeasurable (ae_of_all _ fun ρ => by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
+      exact Finset.sum_nonpos fun k _ => hu0 k _)
+  have hquad : Integrable fun x : ℝ => Real.exp (d * x - κ * x ^ 2) := by
+    refine (integrable_exp_neg_mul_sq_norm_add_inner hκ d).congr (ae_of_all _ fun x => ?_)
+    simp only [Real.norm_eq_abs, sq_abs, RCLike.inner_apply, conj_trivial]
+    ring_nf
+  have hE : Integrable (fun p : ℝ × A => Real.exp ((∑ k, u k (a k p.2 + c k * p.1)) + V p.2 +
+      (d * p.1 - κ * p.1 ^ 2))) (volume.prod μ) := by
+    refine ((hquad.mul_prod hVi).bdd_mul (c := 1)
+      (f := fun p : ℝ × A => Real.exp (∑ k, u k (a k p.2 + c k * p.1))) hUm.aestronglyMeasurable
+      (ae_of_all _ fun p => ?_)).congr (ae_of_all _ fun p => ?_)
+    · rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
+      exact Finset.sum_nonpos fun k _ => hu0 k _
+    · simp only [Real.exp_add]
+      ring
+  -- the logarithm of the partition function of `ρ` is a concave function of `x`
+  have hf : ConcaveOn ℝ univ fun x =>
+      Real.log (∫ ρ, Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ) ∂μ) := by
+    refine concaveOn_log_integral_exp μ
+      (F := fun p : A × ℝ => (∑ k, u k (a k p.1 + c k * p.2)) + V p.1) ?_ hslice
+    refine ((ConcaveOn.sum convex_univ Finset.univ fun k _ =>
+      (hu k).comp_linearMap ((a k).coprod (c k • LinearMap.id))).add
+        (hV.comp_linearMap (LinearMap.fst ℝ A ℝ))).congr fun p _ => ?_
+    simp
+  have h := abs_integral_volume_tilted_concave_sub_mul_sq_le hf
+    (hasDerivAt_log_integral_exp_sum_comp_add_mul_indexed hud hu0 hD ham c hVi) hκ d
+  -- and it is the density of the law of `x`
+  have hmarg (x : ℝ) : Real.log (∫ ρ, Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ +
+      (d * x - κ * x ^ 2)) ∂μ) =
+      Real.log (∫ ρ, Real.exp ((∑ k, u k (a k ρ + c k * x)) + V ρ) ∂μ) - κ * x ^ 2 + d * x := by
+    simp only [Real.exp_add _ (d * x - κ * x ^ 2)]
+    rw [integral_mul_const, Real.log_mul (integral_exp_pos (hslice x)).ne' (Real.exp_pos _).ne',
+      Real.log_exp]
+    ring
+  simp only [← hmarg, mul_zero, add_zero] at h
+  rwa [← map_fst_tilted_prod hE, integral_map measurable_fst.aemeasurable (by fun_prop)] at h
 
 end MeasureTheory
 

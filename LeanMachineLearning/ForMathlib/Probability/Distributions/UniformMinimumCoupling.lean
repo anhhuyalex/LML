@@ -216,7 +216,7 @@ theorem map_exp_neg_min_coupling_and_integral_abs_sub_le {R : ℕ} (hR : 0 < R) 
     exact ⟨sub_nonneg.2 (pow_le_one₀ h1 h2), by linarith [pow_nonneg h1 R]⟩
   -- Pointwise bounds on `[0, 1]^R`
   have hY_bd : ∀ᵐ x ∂P, Y x ∈ Icc (0 : ℝ) 1 := hV_box.mono fun x hx =>
-    ⟨(exp_pos _).le, exp_le_one_iff.2 (by nlinarith [hx.1])⟩
+    ⟨(exp_pos _).le, exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hγ.le hx.1))⟩
   have hY'_bd : ∀ᵐ x ∂P, Y' x ∈ Icc (0 : ℝ) R := hbox.mono fun x hx => by
     refine ⟨sum_nonneg fun l _ => (exp_pos _).le, ?_⟩
     calc ∑ l : Fin R, exp (-(γ * R * x l)) ≤ ∑ _l : Fin R, (1 : ℝ) :=
@@ -241,7 +241,7 @@ theorem map_exp_neg_min_coupling_and_integral_abs_sub_le {R : ℕ} (hR : 0 < R) 
     Integrable.of_bound (hbstar_meas.pow_const 2).aestronglyMeasurable 1
       (hbstar_bd.mono fun x hx => by
         rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-        nlinarith [hx.1, hx.2])
+        exact pow_le_one₀ hx.1 hx.2)
   have habs_int : Integrable (fun x => |Y x - Y' x|) P := (hY_int.sub hY'_int).abs
   have hsq_int : Integrable (fun x => (Y x - Y' x) ^ 2) P :=
     Integrable.of_bound ((hY_meas.sub hY'_meas).pow_const 2).aestronglyMeasurable ((1 + R : ℝ) ^ 2)
@@ -298,8 +298,7 @@ theorem map_exp_neg_min_coupling_and_integral_abs_sub_le {R : ℕ} (hR : 0 < R) 
       rw [← hY_law]
       exact (integral_map hY_meas.aemeasurable (f := fun a : ℝ => a)
         measurable_id.aestronglyMeasurable).symm
-    rw [this]
-    exact integral_map_exp_neg_mul_le hγ
+    exact this.trans_le (integral_map_exp_neg_mul_le hγ)
   have hEY' : ∫ x, Y' x ∂P ≤ 1 / γ := by
     have hR0 : (0 : ℝ) < R := Nat.cast_pos.2 hR
     have h1 : ∀ l : Fin R, ∫ x, exp (-(γ * R * x l)) ∂P = ∫ a, a ∂weightLaw[γ * R] := fun l => by
@@ -401,10 +400,11 @@ theorem map_exp_neg_min_coupling_and_integral_abs_sub_le {R : ℕ} (hR : 0 < R) 
   have hL2 : ∫ x, (Y x - Y' x) ^ 2 ∂P ≤ 9 / (4 * γ ^ 2) := by
     have hpt_sq : ∀ᵐ x ∂P, (Y x - Y' x) ^ 2 ≤ (Y x - bstar x) + (Y' x ^ 2 - bstar x ^ 2) := by
       filter_upwards [hY_bd, hbstar_bd, hkey_pt] with x hY hB ⟨h1, h2, _, _⟩
-      have hsub1 : (Y x - bstar x) ^ 2 ≤ Y x - bstar x := by nlinarith [hY.2, hB.1, h1]
-      have hsub2 : (Y' x - bstar x) ^ 2 ≤ Y' x ^ 2 - bstar x ^ 2 := by nlinarith [hB.1, h2]
-      have hcross : 0 ≤ (Y x - bstar x) * (Y' x - bstar x) :=
-        mul_nonneg (by linarith) (by linarith)
+      have hsub1 : (Y x - bstar x) ^ 2 ≤ Y x - bstar x :=
+        pow_le_of_le_one (sub_nonneg.2 h1) (by linarith [hY.2, hB.1]) two_ne_zero
+      have hsub2 : (Y' x - bstar x) ^ 2 ≤ Y' x ^ 2 - bstar x ^ 2 := by
+        linarith [mul_nonneg hB.1 (sub_nonneg.2 h2)]
+      have hcross := mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)
       linarith
     have hcalc1 : 1 / γ - 1 / (γ + 1) ≤ 1 / γ ^ 2 := by
       rw [show 1 / γ - 1 / (γ + 1) = 1 / (γ * (γ + 1)) by field_simp; ring]

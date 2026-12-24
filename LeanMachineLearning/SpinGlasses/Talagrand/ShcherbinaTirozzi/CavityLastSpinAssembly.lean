@@ -360,9 +360,10 @@ private theorem hasDerivAt_shcherbinaTirozziCavity_last_constraint {R : Type*} [
           r * ∫ d, replicaPairAverage cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d] f
             (fun a b => a (Fin.last N) * b (Fin.last N)) ∂cavLaw[N, M + 1, r])) t := by
   let G (d : CavDis[N, M + 1]) := cavGibbs[N, M + 1, κ, h, r, rBar, t, u, d]
-  obtain ⟨hIV, hIU, hIPε, hIDε, hderiv⟩ :=
+  obtain ⟨-, -, -, -, hderiv⟩ :=
     hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity (N := N) (M := M + 1) (R := R)
-      (h := h) hκ r hrr hu0 hu1 hu2 hD1 hD2 ht0 ht1 hf hfb
+      (h := h) hκ r hrr hu0 hu1 hu2 hD1 hD2 ht0 ht1 hf hfb (fun _ _ => rfl) (fun _ _ _ => rfl)
+      (fun _ _ _ => rfl)
   let I₁ (k : Fin (M + 1)) := ∫ d, replicaDiff (G d) f (fun σ =>
     (deriv (deriv u) cfield[N, t, d.2.1, k, σ] + deriv u cfield[N, t, d.2.1, k, σ] ^ 2) *
       σ (Fin.last N) ^ 2) ∂cavLaw[N, M + 1, r]
@@ -388,11 +389,7 @@ private theorem hasDerivAt_shcherbinaTirozziCavity_last_constraint {R : Type*} [
         (deriv u cfield[N, t, (fun _ : Fin 1 => row), 0, a] * a (Fin.last N)) *
           (deriv u cfield[N, t, (fun _ : Fin 1 => row), 0, b] * b (Fin.last N))) τ
   refine hderiv.congr_deriv ?_
-  have hsum (k : Fin (M + 1)) := (integral_add ((hIV k).div_const 2) (hIU k)).trans
-    (congrArg₂ (· + ·) ((integral_div 2 _).trans (congrArg (· / 2) (hV k))) (hU k))
-  have hε := integral_add (hIPε.const_mul (r : ℝ)) ((hIDε.const_mul rBar).div_const 2)
-  rw [integral_div, integral_const_mul, integral_const_mul] at hε
-  rw [Finset.sum_congr rfl fun k _ => hsum k, hε]
+  rw [Finset.sum_congr rfl fun k _ => congrArg₂ (fun x y => x / 2 + y) (hV k) (hU k)]
   simp only [Fin.sum_const, nsmul_eq_mul, Nat.cast_add, Nat.cast_one,
     div_eq_mul_inv ((M : ℝ) + 1), I₁, I₂, G]
   ring

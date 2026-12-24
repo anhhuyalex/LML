@@ -341,6 +341,37 @@ theorem exists_quenched_exp_half_sq_norm_shcherbinaTirozziAuxCavity_le_exp
       (∑ i, w.1.2.2 i ^ 2) + w.1.1 ^ 2) + 12 * w.2 ^ 2 + |Q| * ((N : ℝ) + 1) + N) := by positivity
   linarith only [h1, hpos]
 
+/-- The exponential moment of the radius of the auxiliary disorder `((y, g, g₀), z)`, for
+`a r ≤ 1 / 4`: the mean of `exp (a y² + (N + 1 + √(∑_{k,i} g_{k,i}²) + ∑_i g₀_i² + z²) / 4)` is at
+most `exp (6 (N + 1))`. -/
+private theorem integral_exp_aux_disorder_radius_le {N M : ℕ} {a : ℝ} {r : ℝ≥0}
+    (ha : a * r ≤ 1 / 4) (hM : M ≤ 10 * (N + 1)) :
+    Integrable (fun w : AuxDis[N, M] => Real.exp (a * w.1.1 ^ 2 + (((N + 1 : ℕ) : ℝ) +
+        √(∑ k, ∑ i, w.1.2.1 k i ^ 2) + ∑ i, w.1.2.2 i ^ 2) / 4 + 1 / 4 * w.2 ^ 2))
+        auxLaw[N, M, r] ∧
+      ∫ w : AuxDis[N, M], Real.exp (a * w.1.1 ^ 2 + (((N + 1 : ℕ) : ℝ) +
+        √(∑ k, ∑ i, w.1.2.1 k i ^ 2) + ∑ i, w.1.2.2 i ^ 2) / 4 + 1 / 4 * w.2 ^ 2)
+        ∂auxLaw[N, M, r] ≤ Real.exp (6 * (N + 1)) := by
+  have hy := integral_exp_mul_sq_gaussianReal_le_two (v := r) ha
+  have hz := integral_exp_mul_sq_gaussianReal_le_two (v := 1) (l := 1 / 4) (by norm_num)
+  have hrad := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N + 1) (M := M + 1)
+    (by omega)
+  simp only [Real.exp_add]
+  refine ⟨(hy.1.mul_prod hrad.1).mul_prod hz.1, ?_⟩
+  rw [integral_prod_mul (fun d : CavDis[N, M + 1] => Real.exp (a * d.1 ^ 2) *
+      Real.exp ((((N + 1 : ℕ) : ℝ) + √(∑ k, ∑ i, d.2.1 k i ^ 2) + ∑ i, d.2.2 i ^ 2) / 4))
+      (fun z : ℝ => Real.exp (1 / 4 * z ^ 2)),
+    integral_prod_mul (fun y : ℝ => Real.exp (a * y ^ 2)) (fun d : Dis[N + 1, M + 1] =>
+      Real.exp ((((N + 1 : ℕ) : ℝ) + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / 4))]
+  refine (mul_le_mul (mul_le_mul hy.2 hrad.2 (integral_nonneg fun _ => (Real.exp_pos _).le)
+    two_pos.le) hz.2 (integral_nonneg fun _ => (Real.exp_pos _).le) (by positivity)).trans ?_
+  have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith only [Real.add_one_le_exp (1 : ℝ)]
+  refine (mul_le_mul (mul_le_mul_of_nonneg_right h2e (Real.exp_pos _).le) h2e two_pos.le
+    (by positivity)).trans ?_
+  rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
+  push_cast
+  linarith only [Nat.cast_nonneg (α := ℝ) N]
+
 /-- **Eq. (3.102):** along `ν_{t,v}`, `ν_{t,v}(exp (‖σ‖² / K₁)) ≤ exp (L (N + 1))` uniformly in
 `N, M, t, v` and in `0 ≤ q ≤ ρ ≤ Q`, `rBar ≤ r ≤ R`, `r - rBar ≤ R_diff`, with positive constants
 `K₁, L` depending only on `κ₀, h₀, D, Q, R, R_diff`. -/
@@ -380,62 +411,33 @@ theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
   have hs1 : s ≤ 1 := (div_le_one (by positivity)).2 (by linarith only [hκK, hone])
   have hsK : s * K₀ ≤ (4 * (|R| + 1))⁻¹ := by
     have h1 : 2 * K₀ * (4 * (|R| + 1)) ≤ κ * K₁ := by linarith only [hκK, abs_nonneg R]
-    rw [hs, div_mul_eq_mul_div, div_le_iff₀ (by positivity), inv_mul_eq_div]
-    exact (le_div_iff₀ (by positivity)).2 h1
-  have hs4 : (4 * (|R| + 1))⁻¹ ≤ (1 / 4 : ℝ) := by
-    rw [one_div]
-    exact inv_anti₀ four_pos (by linarith only [abs_nonneg R])
+    rwa [hs, div_mul_eq_mul_div, div_le_iff₀ (by positivity), inv_mul_eq_div,
+      le_div_iff₀ (by positivity)]
+  have hs4 : (4 * (|R| + 1))⁻¹ ≤ 1 / 4 :=
+    (inv_anti₀ four_pos (by linarith only [abs_nonneg R])).trans_eq (one_div 4).symm
   have hpt (w : AuxDis[N, M]) : ∫ p, Real.exp (‖p.1‖ ^ 2 / K₁) ∂(G w) ≤
-      (Real.exp ((4 * (|R| + 1))⁻¹ * w.1.1 ^ 2) *
-        Real.exp ((((N + 1 : ℕ) : ℝ) + Real.sqrt (∑ k, ∑ i, w.1.2.1 k i ^ 2) +
-          ∑ i, w.1.2.2 i ^ 2) / 4)) * Real.exp (1 / 4 * w.2 ^ 2) := by
+      Real.exp ((4 * (|R| + 1))⁻¹ * w.1.1 ^ 2 + (((N + 1 : ℕ) : ℝ) +
+        √(∑ k, ∑ i, w.1.2.1 k i ^ 2) + ∑ i, w.1.2.2 i ^ 2) / 4 + 1 / 4 * w.2 ^ 2) := by
     obtain ⟨hi, hle⟩ := hK₀ N M κ h t v q ρ rBar r u D₂ w hκ hh ht0 ht1 hv0 hv1 hq0 hqρ hρQ hrr hR
       hM huc hu0 hu1 hu2 hD hD₂ huD
-    have hj := (integral_rpow_le_rpow_integral (μ := G w) (by positivity) hs1
-      (ae_of_all _ fun _ => (Real.exp_pos _).le) hi).2
-    have hpow (p : ℝ^(N + 1) × ℝ) :
-        Real.exp (κ / 2 * ‖p.1‖ ^ 2) ^ s = Real.exp (‖p.1‖ ^ 2 / K₁) := by
-      rw [← Real.exp_mul, hs]
-      congr 1
-      field_simp
-    simp only [hpow] at hj
-    refine (hj.trans (Real.rpow_le_rpow (integral_nonneg fun _ => (Real.exp_pos _).le) hle
-      (by positivity))).trans ?_
-    simp only [← Real.exp_mul, ← Real.exp_add, Real.exp_le_exp, Nat.cast_add, Nat.cast_one]
-    have hT : 0 ≤ ∑ i, w.1.2.2 i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have hj := (integral_exp_mul_le_exp_mul_of_integral_exp_le (by positivity) hs1 hi hle).2
+    have e (x : ℝ) : s * (κ / 2 * x) = x / K₁ := by rw [hs]; field_simp
+    simp only [e] at hj
+    refine hj.trans (Real.exp_le_exp.2 ?_)
     have h1 := mul_le_mul_of_nonneg_right (hsK.trans hs4) (by positivity :
-      0 ≤ ((N : ℝ) + 1) + Real.sqrt (∑ k, ∑ i, w.1.2.1 k i ^ 2) + ∑ i, w.1.2.2 i ^ 2)
+      0 ≤ ((N : ℝ) + 1) + √(∑ k, ∑ i, w.1.2.1 k i ^ 2) + ∑ i, w.1.2.2 i ^ 2)
+    push_cast
     linarith only [h1, mul_le_mul_of_nonneg_right hsK (sq_nonneg w.1.1),
       mul_le_mul_of_nonneg_right (hsK.trans hs4) (sq_nonneg w.2)]
-  -- The three disorder factors.
-  have hy := integral_exp_mul_sq_gaussianReal_le_two (v := r) (l := (4 * (|R| + 1))⁻¹) (by
-    rw [inv_mul_le_iff₀ (by positivity)]
-    linarith only [hrR, le_abs_self R])
-  have hz := integral_exp_mul_sq_gaussianReal_le_two (v := 1) (l := 1 / 4) (by norm_num)
-  have hrad := integral_exp_shcherbinaTirozzi_radius_div_four_le (N := N + 1) (M := M + 1)
-    (by omega)
-  have hMaj := (hy.1.mul_prod hrad.1).mul_prod hz.1
+  have hRr : (4 * (|R| + 1))⁻¹ * r ≤ 1 / 4 :=
+    (inv_mul_le_iff₀ (by positivity)).2 (by linarith only [hrR, le_abs_self R])
+  obtain ⟨hMi, hMle⟩ := integral_exp_aux_disorder_radius_le (N := N) hRr hM
   have hFi : Integrable (fun w => ∫ p, Real.exp (‖p.1‖ ^ 2 / K₁) ∂(G w)) auxLaw[N, M, r] :=
-    hMaj.mono' (measurable_integral_tilted (measurable_auxCavity_exponent κ h r rBar t v q ρ hum)
+    hMi.mono' (measurable_integral_tilted (measurable_auxCavity_exponent κ h r rBar t v q ρ hum)
       (by fun_prop : Measurable fun p : ℝ^(N + 1) × ℝ =>
-        Real.exp (‖p.1‖ ^ 2 / K₁))).aestronglyMeasurable (ae_of_all _ fun w => by
-      rw [Real.norm_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)]
-      exact hpt w)
-  refine ⟨hFi, (integral_mono hFi hMaj hpt).trans ?_⟩
-  rw [integral_prod_mul (fun d : CavDis[N, M + 1] => Real.exp ((4 * (|R| + 1))⁻¹ * d.1 ^ 2) *
-      Real.exp ((((N + 1 : ℕ) : ℝ) + Real.sqrt (∑ k, ∑ i, d.2.1 k i ^ 2) +
-        ∑ i, d.2.2 i ^ 2) / 4)) (fun z : ℝ => Real.exp (1 / 4 * z ^ 2)),
-    integral_prod_mul (fun y : ℝ => Real.exp ((4 * (|R| + 1))⁻¹ * y ^ 2))
-      (fun d : Dis[N + 1, M + 1] => Real.exp ((((N + 1 : ℕ) : ℝ) +
-        Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / 4))]
-  refine (mul_le_mul (mul_le_mul hy.2 hrad.2 (integral_nonneg fun _ => (Real.exp_pos _).le)
-    two_pos.le) hz.2 (integral_nonneg fun _ => (Real.exp_pos _).le) (by positivity)).trans ?_
-  have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith only [Real.add_one_le_exp (1 : ℝ)]
-  refine (mul_le_mul (mul_le_mul_of_nonneg_right h2e (Real.exp_pos _).le) h2e two_pos.le
-    (by positivity)).trans ?_
-  rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
-  push_cast
-  linarith only [Nat.cast_nonneg (α := ℝ) N]
+        Real.exp (‖p.1‖ ^ 2 / K₁))).aestronglyMeasurable (ae_of_all _ fun w =>
+          (Real.norm_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)).trans_le (hpt w))
+  exact ⟨hFi, (integral_mono hFi hMi hpt).trans hMle⟩
 
 /-- The deviation of the overlap of the images of the spins `a, b` under `T` from `ρ` or `q`. -/
 local notation "overlapDev[" N ", " T ", " q ", " ρ ", " a ", " b ", " σ "]" =>

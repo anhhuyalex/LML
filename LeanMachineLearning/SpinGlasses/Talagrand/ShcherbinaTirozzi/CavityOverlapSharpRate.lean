@@ -96,9 +96,7 @@ theorem exists_integral_shcherbinaTirozziAuxCavity_overlap_sub_one_pow_four_le
     simpa only [Nat.cast_ofNat, smul_apply, smul_eq_mul, innerSL_apply_apply ℝ]
       using h
   have hm := (hmom i j N (M + 1) 2 κ h t rBar r u hκ hh ht hrr hrR hdiff hM hN
-    hu hu0 huD hu1 hu2 hD hD₂).2
-  dsimp only at hm
-  rw [hmean] at hm
+    hu hu0 huD hu1 hu2 hD hD₂ (fun _ _ => rfl) hmean).2
   obtain ⟨hFi, hFb⟩ := htransport N M κ h t v q ρ rBar r u i j c hκ hh ht.1 ht.2 hv
     hq0 hqρ hρQ hrr hrR hdiff (Nat.le_succ M |>.trans hM) hu hu0 hu1 hu2 hD hD₂ huD hc
   have hFour :

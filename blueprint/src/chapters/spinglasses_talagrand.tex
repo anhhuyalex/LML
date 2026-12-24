@@ -6144,8 +6144,7 @@ Integrate the bound of Lemma~\ref{lem:sg-tal:replica-holder}(d) along $[0,\pi/2]
 \label{thm:sg-tal:prop-181-second}
   \uses{lem:sg-tal:second-order-calculus, lem:sg-tal:replica-holder, thm:sg-tal:prop-181-first}
   \lean{SpinGlasses.integral_abs_lifted_mul_dev_le,
-        SpinGlasses.sk_cavity_nu_sub_nu_zero_sub_deriv_le,
-        SpinGlasses.sk_cavity_nu_sub_nu_zero_sub_deriv_le_two}
+        SpinGlasses.sk_cavity_nu_sub_nu_zero_sub_deriv_le}
   \leanok
 \talsource{Proposition~1.8.1, Eq.~(1.216)}
 With the notation of Theorem~\ref{thm:sg-tal:prop-181-first} let $\nu_0'(f)=\nu_0\bigl(f\cdot(\sum_{\ell<\ell'}K_{\ell\ell'}-n\sum_\ell K_{\ell,n+1}+\frac{n(n+1)}2K_{n+1,n+2})\bigr)$ with $K_{\ell\ell'}=\beta^2\varepsilon_\ell\varepsilon_{\ell'}(R^-_{\ell\ell'}-q)$ (Eq.~(1.151) at the decoupled endpoint).  For conjugate $p,r$,
@@ -6245,7 +6244,6 @@ $((\varepsilon_1-\varepsilon_2)(\varepsilon_3-\varepsilon_4))^2=4(1-\varepsilon_
 \label{lem:sg-tal:rect-structure}
   \uses{lem:sg-tal:replica-marginals}
   \lean{SpinGlasses.sk_replica_avg_calculus,
-        SpinGlasses.sq_sign_rect_le,
         SpinGlasses.sk_dev_moment_le,
         SpinGlasses.sk_abs_dev_le}
   \leanok
@@ -8425,7 +8423,7 @@ pairing sum; weakening the denominator exponent gives the stated uniform bound.
 \begin{theorem}[The pair-factor feedback and recurrence]
 \label{thm:sg-tal:pair-factor-recurrence}
 \lean{SpinGlasses.flagged_pair_ne, SpinGlasses.sk_cavity_fresh_pair_feedback_uniform,
-SpinGlasses.sk_cavity_fresh_pair_recurrence_uniform, SpinGlasses.sk_T_pair_recurrence_uniform}
+SpinGlasses.sk_cavity_fresh_pair_recurrence_uniform, SpinGlasses.sk_T_pair_recurrence_finset_uniform}
 \leanok
 \uses{lem:sg-tal:flagged-fresh-subsets, thm:sg-tal:term-I-multiplicity, thm:sg-tal:last-site-step,
 cor:sg-tal:cavity-higher-rect-third, lem:sg-tal:product-truncation-comparison}
@@ -8760,7 +8758,7 @@ factor, and Theorem~\ref{thm:sg-tal:pair-contraction} gives the formula. In (i) 
 
 \begin{theorem}[The hard step (1.319): evaluation of the term II]
 \label{thm:sg-tal:single-II}
-\lean{SpinGlasses.sk_cavity_single_II_eval_uniform, SpinGlasses.sk_single_Y_conv_all_uniform, SpinGlasses.sk_double_difference_eq_replica_average, SpinGlasses.sk_single_inc_mul_prod_uniform, SpinGlasses.sk_inc_prod_full_trunc_uniform, SpinGlasses.sk_fresh_prod_full_trunc_uniform, SpinGlasses.sk_fresh_prod_erase_symm}
+\lean{SpinGlasses.sk_cavity_single_II_eval_uniform, SpinGlasses.sk_single_Y_conv_uniform, SpinGlasses.sk_double_difference_eq_replica_average, SpinGlasses.sk_single_inc_mul_prod_uniform, SpinGlasses.sk_inc_prod_full_trunc_uniform, SpinGlasses.sk_fresh_prod_full_trunc_uniform}
 \leanok
 \uses{thm:sg-tal:increment-products, thm:sg-tal:single-feedback, thm:sg-tal:single-recurrence}
 \talsource{Proposition~1.10.5, Eq.~(1.319)}
@@ -8785,7 +8783,7 @@ by replica symmetry, and are compared with the truncated product once more.
 
 \begin{theorem}[Proposition 1.10.5, enumerated form]
 \label{thm:sg-tal:prop-1105}
-\lean{SpinGlasses.sk_T_single_gaussian_moment_uniform, SpinGlasses.sk_T_single_recurrence_uniform, SpinGlasses.sk_T_single_recurrence_finset_uniform, SpinGlasses.sk_cavity_fresh_single_recurrence_final_uniform, SpinGlasses.sk_single_variance_coefficient_bounds}
+\lean{SpinGlasses.sk_T_single_gaussian_moment_uniform, SpinGlasses.sk_T_single_recurrence_finset_uniform, SpinGlasses.sk_cavity_fresh_single_recurrence_final_uniform, SpinGlasses.sk_single_variance_coefficient_bounds}
 \leanok
 \uses{thm:sg-tal:single-II, thm:sg-tal:single-recurrence, thm:sg-tal:gaussian-class-reference}
 \talsource{Proposition~1.10.5, Eqs.~(1.314), (1.320)}
@@ -8936,7 +8934,7 @@ $R_x=R_y=0$.  The last formula is the linear combination of the three sums.
 
 \begin{theorem}[The recurrence for $\mathbb E\,T^k$, Eqs.~(1.325)--(1.328)]
 \label{thm:sg-tal:global-recurrence}
-\lean{SpinGlasses.sk_T_global_recurrence_uniform, SpinGlasses.sk_T_global_recurrence_clean, SpinGlasses.sk_global_step_uniform, SpinGlasses.sk_global_feedback_uniform, SpinGlasses.sk_global_trunc_to_full_uniform, SpinGlasses.sk_global_feedback_eval_uniform, SpinGlasses.sk_global_termI_uniform, SpinGlasses.sk_global_termI_term_uniform, SpinGlasses.sk_global_blocks_moment}
+\lean{SpinGlasses.sk_T_global_recurrence_uniform, SpinGlasses.sk_global_step_uniform, SpinGlasses.sk_global_feedback_eval_uniform, SpinGlasses.sk_global_termI_uniform, SpinGlasses.sk_global_termI_term_uniform, SpinGlasses.sk_global_blocks_moment}
 \leanok
 \uses{thm:sg-tal:last-site-step, thm:sg-tal:blocks-classification, thm:sg-tal:global-counting}
 \talsource{Theorem~1.10.1, Eqs.~(1.325)--(1.328)}
@@ -11527,7 +11525,7 @@ Let $\Phi=-\frac{\beta^2}4\sum_{u,v}(\rho_{uv}^2-q_{uv}^2)+\mathbb E\log\int\mat
 \end{proof}
 
 \begin{theorem}[Frobenius bounds for the fixed point, Eq.~(1.382)]\label{thm:sg-tal:vector-fixed-point-bounds}
-\lean{MeasureTheory.sum_sq_integral_le, MeasureTheory.sum_sq_integral_le_of_forall_sum_sq_le, SpinGlasses.sum_sq_skVectorFixedPoint_le, SpinGlasses.skVectorFieldExponent, SpinGlasses.integrable_exp_skVectorFieldExponent, SpinGlasses.sum_sq_skVectorFixedPoint_field_le}
+\lean{MeasureTheory.sum_sq_norm_integral_le, MeasureTheory.sum_sq_integral_le_of_forall_sum_sq_le, SpinGlasses.sum_sq_skVectorFixedPoint_le, SpinGlasses.skVectorFieldExponent, SpinGlasses.integrable_exp_skVectorFieldExponent, SpinGlasses.sum_sq_skVectorFixedPoint_field_le}
 \leanok
 \uses{thm:sg-tal:vector-cavity-bounds}
 \talsource{End of the proof of Corollary~1.12.5, Eq.~(1.382)}

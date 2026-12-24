@@ -263,24 +263,23 @@ theorem sk_cavity_sub_third_lincomb_expansion_uniform
     {Q κ : Type*} [Fintype Q] [DecidableEq Q] [Fintype κ]
     {i₁ i₂ r : Q} (h12 : i₁ ≠ i₂) (h1r : i₁ ≠ r) (h2r : i₂ ≠ r)
     {ι : κ → Type*} [∀ j, Fintype (ι j)] (c : ∀ j, ι j → ℝ) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ →
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh →
       ∀ (N : ℕ) (a b : ∀ j, ι j → Q), (∀ j i, a j i ≠ b j i) →
       ∀ F : (Q → Fin N → ℤˣ) → ℝ, (∀ ρ, F ρ = ∏ j : κ, ∑ i : ι j,
         c j i * ((N + 1 : ℝ)⁻¹ * ((fun v : Fin N => (ρ (a j i) v : ℝ)) ⬝ᵥ
           fun v : Fin N => (ρ (b j i) v : ℝ)) - q)) →
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : Q => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let J : Option (Option Q) → Option (Option Q) → ℝ := fun u v =>
-      ∫ g, ∫ σ : Option (Option Q) → Fin (N + 1) → ℤˣ,
+      (∀ ρ z, F (Function.update ρ r z) = F ρ) →
+      ∀ ν : ((Q → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, (∀ f, ν f = ∫ g, ∫ σ, f σ
+        ∂(Measure.pi fun _ : Q => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+      ∀ J : Option (Option Q) → Option (Option Q) → ℝ, (∀ u v, J u v =
+        ∫ g, ∫ σ : Option (Option Q) → Fin (N + 1) → ℤˣ,
         F (fun r i => σ (some (some r)) i.castSucc) *
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ u i.castSucc : ℝ)) ⬝ᵥ
             fun i : Fin N => (σ v i.castSucc : ℝ)) - q)
-        ∂(Measure.pi fun _ : Option (Option Q) => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    (∀ ρ z, F (Function.update ρ r z) = F ρ) →
+        ∂(Measure.pi fun _ : Option (Option Q) => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
     |ν (fun σ => F (fun l i => σ l i.castSucc) *
         (((σ i₁ (Fin.last N) : ℝ) - (σ i₂ (Fin.last N) : ℝ)) * (σ r (Fin.last N) : ℝ))) -
       (β ^ 2 * (1 - 4 * q + 3 * qh) * ν (fun σ => F (fun l i => σ l i.castSucc) *
@@ -294,32 +293,35 @@ theorem sk_cavity_sub_third_lincomb_expansion_uniform
   obtain ⟨C, hC0, hC⟩ := sk_cavity_contrast_expansion_uniform hΘ (M := Bool)
     (w := fun m => if m then 1 else -1) (by simp) (x := fun m => if m then i₁ else i₂)
     (y := fun _ => r) (fun m => by split_ifs <;> assumption) c
-  refine ⟨C, hC0, fun β h q hx N a b hab F hFe => ?_⟩
-  intro E ν J qh hF
-  have hsym (u v : Option (Option Q)) : J u v = J v u := by simp only [J, dotProduct_comm]
+  refine ⟨C, hC0, fun β h q qh hx hqh N a b hab F hFe hF ν hν J hJ => ?_⟩
+  have hsym (u v : Option (Option Q)) : J u v = J v u := by simp only [hJ, dotProduct_comm]
   have hFu (σ : Q → Fin (N + 1) → ℤˣ) (z : Fin (N + 1) → ℤˣ) :
       F (fun l i => Function.update σ r z l i.castSucc) = F (fun l i => σ l i.castSucc) :=
     (congrArg F (Function.comp_update (fun s : Fin (N + 1) → ℤˣ => fun i : Fin N => s i.castSucc)
       σ r z)).trans (hF _ _)
   have hswap (i : Q) (hir : i ≠ r) :
       J (some (some i)) (some (some r)) = J (some (some i)) (some none) :=
-    integral_congr_ae (ae_of_all _ fun g => integral_pi_replace_replica _
+    (hJ _ _).trans <| (integral_congr_ae <| ae_of_all _ fun g =>
+      integral_pi_replace_replica _
       (e := fun l : Q => some (some l)) (fun l l' h => Option.some.inj (Option.some.inj h))
       (x₀ := some none) (fun l => by simp) hir
       (fun σ : Q → Fin (N + 1) → ℤˣ => F (fun l i => σ l i.castSucc)) hFu
       (fun x y => (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (x i.castSucc : ℝ)) ⬝ᵥ
-        fun i : Fin N => (y i.castSucc : ℝ)) - q) (measurable_of_finite _).aestronglyMeasurable)
-  have hJ : ν (fun σ => F (fun l i => σ l i.castSucc) * _) =
+        fun i : Fin N => (y i.castSucc : ℝ)) - q)
+      (measurable_of_finite _).aestronglyMeasurable).trans (hJ _ _).symm
+  have hE := fun s => (measurable_sk_energy_disorder N β h s).aemeasurable
+    (μ := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+  have hJr : ν (fun σ => F (fun l i => σ l i.castSucc) * _) =
       ∑ m : Bool, (if m then 1 else -1) * J (some (some (if m then i₁ else i₂))) (some (some r)) :=
-    integral_gibbs_mul_contrast_eq_extra _ E
-      (fun _ => Measurable.aemeasurable (by dsimp [E]; fun_prop))
+    (hν _).trans <| (integral_gibbs_mul_contrast_eq_extra _ _ hE
       (w := fun m : Bool => if m then 1 else -1) (by simp) (fun m => if m then i₁ else i₂)
       (fun _ => r) (fun σ => F fun r i => σ r i.castSucc) (fun s s' => (N + 1 : ℝ)⁻¹ *
-        ((fun i : Fin N => (s i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (s' i.castSucc : ℝ))) q
+        ((fun i : Fin N => (s i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (s' i.castSucc : ℝ))) q).trans
+      (sum_congr rfl fun _ _ => congrArg _ (hJ _ _).symm)
   have hR : ν (fun σ => F (fun l i => σ l i.castSucc) * ((N + 1 : ℝ)⁻¹ * ∑ i : Fin N,
       ((σ i₁ i.castSucc : ℝ) - (σ i₂ i.castSucc : ℝ)) * (σ r i.castSucc : ℝ))) =
       J (some (some i₁)) (some (some r)) - J (some (some i₂)) (some (some r)) := by
-    refine (congrArg ν (funext fun σ => congrArg₂ (· * ·) rfl ?_)).trans (hJ.trans ?_)
+    refine (congrArg ν (funext fun σ => congrArg₂ (· * ·) rfl ?_)).trans (hJr.trans ?_)
     · simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, dotProduct, sub_mul,
         sum_sub_distrib]
       ring
@@ -328,11 +330,11 @@ theorem sk_cavity_sub_third_lincomb_expansion_uniform
   have h₁ := sum_eq_three_add_sum_filter h12 h1r h2r fun l => J (some (some i₁)) (some (some l))
   have h₂ := sum_eq_three_add_sum_filter h12 h1r h2r fun l => J (some (some i₂)) (some (some l))
   refine (congrArg abs (congrArg₂ _ (congrArg ν (funext fun σ => ?_)) ?_)).trans_le
-    (hC β h q qh hx rfl N a b hab F hFe ν (fun _ => rfl) J fun _ _ => rfl)
+    (hC β h q qh hx hqh N a b hab F hFe ν hν J hJ)
   · simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false]
     ring
   · rw [hR]
-    refine Eq.trans ?_ (congrArg (fun z => β ^ 2 * ((1 - 2 * q + qh) * z + _)) hJ.symm)
+    refine Eq.trans ?_ (congrArg (fun z => β ^ 2 * ((1 - 2 * q + qh) * z + _)) hJr.symm)
     simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false, sum_add_distrib, h₁, h₂,
       sum_sub_distrib, sum_const, hsym (some (some i₂)) (some (some i₁)), hswap i₁ h1r,
       hswap i₂ h2r, ← card_filter_ne_three h12 h1r h2r]

@@ -311,7 +311,8 @@ theorem exists_hasDerivAt_smartPath_abs_le_holder
     (continuous_abs.measurable.comp hg_m).pow_const p₁
   have hgp (ω : SmartPathDisorder N M) :
       Integrable (fun a => |g_ij ω a| ^ p₁) (Measure.pi fun _ => ν[N, M, u, t, ω]) :=
-    integrable_of_measurable_bound (hg_pm.comp (measurable_prodMk_left (x := ω))) (hg_pb ω)
+    integrable_of_measurable_bound (hg_pm.comp (f := fun a => (ω, a)) measurable_prodMk_left)
+      (hg_pb ω)
   have hgp₁ := integrable_integral_pi_tilted (P := ℙ₀[N, M, u, q]) (μ := smartPathBase N M)
     (measurable_smartPathEnergy hu.measurable t) (G := fun ω a => |g_ij ω a| ^ p₁) hg_pm hg_pb
   have hb262 := hK₂ N M hij ⟨ht.1.le, ht.2.le⟩ hq v[N, M, u, q] hd hb hg_m hp (ae_of_all _ hgp) hgp₁

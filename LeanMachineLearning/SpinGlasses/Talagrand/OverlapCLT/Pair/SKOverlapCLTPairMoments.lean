@@ -24,58 +24,6 @@ open scoped BigOperators Real
 
 namespace SpinGlasses
 
-/-- **Eq. (1.313) for the mixed T-moments themselves.** The mean in each T-factor
-is the actual Gibbs mean at the sampled disorder. The error constant is chosen before
-the model parameters of `Θ` and before the site count. -/
-theorem sk_T_pair_recurrence_uniform {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {R J : Type*} [Fintype R] [LinearOrder R] [Fintype J] [DecidableEq J]
-    (L S : J → Bool) (p : J) (hLp : L p = true) (hSp : S p = true)
-    (a b : J → R) (hord : ∀ j, L j = true → S j = true → a j < b j)
-    (u₀ : J)
-    (href : ((Finset.univ.filter fun u =>
-        L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p).erase p).Nonempty →
-      u₀ ∈ (Finset.univ.filter fun u =>
-        L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p).erase p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let T : J → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
-      fun j g ρ => ((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-        (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-          (if L j || S j then 0 else q)
-    let νT : Finset J → ℝ := fun s => ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ s, T j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
-      ∂gaussianReal 0 1) - 2 * q + 1
-    let cls : Finset J := Finset.univ.filter fun u =>
-      L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p
-    |(1 - β ^ 2 * α) * νT Finset.univ -
-      (α / (N + 1 : ℝ)) * ((cls.card - 1 : ℕ) : ℝ) *
-        νT ((Finset.univ.erase p).erase u₀)| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ :=
-    sk_cavity_fresh_pair_recurrence_uniform hΘ L S p hLp hSp a b hord u₀ href
-  refine ⟨C, hC0, ?_⟩
-  intro β h q hx N E bmean T νT α cls
-  let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := fun j σ =>
-    ((N + 1 : ℝ)⁻¹ * ∑ i,
-      (if L j then (σ (.inl (a j)) i : ℝ) - (σ (.inr (.inl j)) i : ℝ)
-        else (σ (.inr (.inl j)) i : ℝ)) *
-      (if S j then (σ (.inl (b j)) i : ℝ) - (σ (.inr (.inr j)) i : ℝ)
-        else (σ (.inr (.inr j)) i : ℝ))) - (if L j || S j then 0 else q)
-  let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun F =>
-    ∫ g, ∫ σ, F σ
-      ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (E g))
-      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have havg (s : Finset J) : νT s = ν (fun σ => ∏ j ∈ s, U j σ) :=
-    sk_flagged_T_moment_eq_fresh N β h q a b L S s
-  rw [havg Finset.univ, havg ((Finset.univ.erase p).erase u₀)]
-  exact hC β h q hx N
-
 /-- The uniform pair recurrence on an arbitrary finite factor set. The proof applies
 the full-family theorem to the factor subtype; erased products and class multiplicities
 are transported by the standard finite-set map API. The ambient factor type may be infinite. -/
@@ -89,63 +37,45 @@ theorem sk_T_pair_recurrence_finset_uniform
         L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p).erase p).Nonempty →
       u₀ ∈ (s.filter fun u =>
         L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p).erase p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let T : J → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
-      fun j g ρ => ((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-        (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-          (if L j || S j then 0 else q)
-    let νT : Finset J → ℝ := fun s => ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ s, T j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let α : ℝ := (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4
-      ∂gaussianReal 0 1) - 2 * q + 1
-    let cls : Finset J := s.filter fun u =>
-      L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p
-    |(1 - β ^ 2 * α) * νT s -
-      (α / (N + 1 : ℝ)) * ((cls.card - 1 : ℕ) : ℝ) *
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
+      ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
+      (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ)
+        ∂(Measure.count.tilted ((skEnergy% N β h) g))) →
+      ∀ νT : Finset J → ℝ, (∀ t, νT t = ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
+        ∏ j ∈ t, (((N + 1 : ℝ)⁻¹ * ∑ i,
+          (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
+          (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
+            (if L j || S j then 0 else q))
+        ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+      ∀ α : ℝ,
+        α = (∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1 →
+    |(1 - β ^ 2 * α) * νT s - (α / (N + 1 : ℝ)) *
+        (((s.filter fun u => L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p).card - 1 : ℕ) : ℝ) *
         νT ((s.erase p).erase u₀)| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
   let p' : s := ⟨p, hp⟩
   let u' : s := ⟨u₀, hu₀⟩
-  let P : J → Prop := fun u =>
-    L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p
-  let cls' : Finset s := Finset.univ.filter fun u => P u.val
-  have hcard : cls'.card = (s.filter P).card := Finset.card_univ_filter_coe s P
-  have href' : (cls'.erase p').Nonempty → u' ∈ cls'.erase p' := by
+  have href' : (((univ : Finset s).filter fun u =>
+      L u.val = true ∧ S u.val = true ∧ a u.val = a p ∧ b u.val = b p).erase p').Nonempty →
+      u' ∈ ((univ : Finset s).filter fun u =>
+        L u.val = true ∧ S u.val = true ∧ a u.val = a p ∧ b u.val = b p).erase p' := by
     rintro ⟨v, hv⟩
-    simp only [cls', Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq,
-      Subtype.ext_iff] at hv ⊢
-    have hu := href ⟨v, Finset.mem_erase.2 ⟨hv.1, Finset.mem_filter.2 ⟨v.property, hv.2⟩⟩⟩
-    exact ⟨Finset.ne_of_mem_erase hu, (Finset.mem_filter.1 (Finset.mem_of_mem_erase hu)).2⟩
-  obtain ⟨C, hC0, hC⟩ := sk_T_pair_recurrence_uniform hΘ
+    simp only [mem_erase, mem_filter, mem_univ, true_and, ne_eq, Subtype.ext_iff] at hv ⊢
+    have hu := href ⟨v, mem_erase.2 ⟨hv.1, mem_filter.2 ⟨v.property, hv.2⟩⟩⟩
+    exact ⟨ne_of_mem_erase hu, (mem_filter.1 (mem_of_mem_erase hu)).2⟩
+  obtain ⟨C, hC0, hC⟩ := sk_cavity_fresh_pair_recurrence_uniform hΘ
     (fun j : s => L j.val) (fun j : s => S j.val) p' hLp hSp
-    (fun j : s => a j.val) (fun j : s => b j.val)
-    (fun j => hord j.val j.property) u' href'
-  refine ⟨C, hC0, ?_⟩
-  intro β h q hx N E bmean T νT α cls
-  have hprod (g : FinPairs (N + 1) → ℝ) (ρ : R → Fin (N + 1) → ℤˣ) :
-      (∏ j : s, T j.val g ρ) = ∏ j ∈ s, T j g ρ :=
-    Finset.prod_coe_sort s (fun j => T j g ρ)
-  have hprod' (g : FinPairs (N + 1) → ℝ) (ρ : R → Fin (N + 1) → ℤˣ) :
-      (∏ j ∈ (Finset.univ.erase p').erase u', T j.val g ρ) =
-        ∏ j ∈ (s.erase p).erase u₀, T j g ρ :=
-    Finset.prod_univ_erase_erase_coe s p' u' fun j => T j g ρ
-  have h := hC β h q hx N
-  change |(1 - β ^ 2 * α) *
-      (∫ g, ∫ ρ, (∏ j : s, T j.val g ρ)
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (α / (N + 1 : ℝ)) * ((cls'.card - 1 : ℕ) : ℝ) *
-        (∫ g, ∫ ρ, (∏ j ∈ (Finset.univ.erase p').erase u', T j.val g ρ)
-          ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card s + 1 : ℕ) : ℝ) / 2) at h
-  simp_rw [hprod, hprod', hcard, Fintype.card_coe] at h
-  exact h
+    (fun j : s => a j.val) (fun j : s => b j.val) (fun j => hord j.val j.property) u' href'
+  refine ⟨C, hC0, fun β h q hx N bmean hb νT hνT α hα => ?_⟩
+  have h1 := hC β h q hx N _ rfl _ (fun _ => rfl) α hα
+  have havg (t : Finset s) (t' : Finset J) (ht : ∀ f : J → ℝ, ∏ j ∈ t, f j = ∏ j ∈ t', f j) :=
+    (hνT t').trans (Eq.trans (by simp only [← ht, hb]) (sk_flagged_T_moment_eq_fresh N β h q
+      (fun j : s => a j.val) (fun j => b j.val) (fun j => L j.val) (fun j => S j.val) t))
+  have hcard := card_univ_filter_coe s fun u =>
+    L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p
+  rw [havg univ s (prod_coe_sort s), havg _ _ (prod_univ_erase_erase_coe s p' u'), ← hcard,
+    ← Fintype.card_coe s]
+  exact h1
 
 end SpinGlasses

@@ -78,7 +78,7 @@ theorem sk_pair_taylor (N n : ℕ) (β q h : ℝ)
     rw [integral_tanh_pow_mul_z_sqrt_eq, hfix]
   have T := sk_cavity_nu_sub_nu_zero_sub_deriv_le N n β q h (fixedPoint_mem_Icc hfix)
     (fun σ => F (fun r i => σ r i.castSucc) *
-      (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)) hpr
+      (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)) hpr _ rfl
   have L := sk_cavity_deriv_zero_pair N n β q h hfix qhat hqhat hxy F
   have Z := sk_cavity_decoupled_pair_zero N β q h hfixz hxy F
   simp only [] at T L Z

@@ -60,11 +60,8 @@ theorem abs_flagged_factor_le (L S : Bool) (x y z w : ℤˣ) :
     |(if L then (x : ℝ) - (y : ℝ) else (y : ℝ)) *
       (if S then (z : ℝ) - (w : ℝ) else (w : ℝ))| ≤ 4 := by
   have h (c : Bool) (x y : ℤˣ) : |if c then (x : ℝ) - (y : ℝ) else (y : ℝ)| ≤ 2 := by
-    have hx := Int.abs_units_cast_le_one (R := ℝ) x
-    have hy := Int.abs_units_cast_le_one (R := ℝ) y
     split_ifs
-    · exact (abs_sub _ _).trans (by linarith)
-    · linarith
+    exacts [Int.abs_units_cast_sub_le_two x y, (Int.abs_units_cast_le_one y).trans one_le_two]
   exact (abs_mul_le_mul_of_abs_le (h L x y) (h S z w)).trans_eq (by norm_num)
 
 /-- **A product of truncated flagged factors as a product of combinations of centered overlaps.**
@@ -103,11 +100,48 @@ theorem flagged_coincidence_sum {R J : Type*} [DecidableEq R] [DecidableEq J] (f
       if L = true ∧ S = T ∧ a = x ∧ (T = true → b = y) then
         if T then f 2 - 2 * f 1 + f 0 else f 1 - f 0
       else 0 := by
+  have hadd (P Q : Prop) [Decidable P] [Decidable Q] (h : ¬(P ∧ Q)) :
+      f ((if P then 1 else 0) + if Q then 1 else 0) =
+        f (if P then 1 else 0) + f (if Q then 1 else 0) - f 0 := by
+    by_cases hP : P
+    · simp [hP, show ¬Q from fun hQ => h ⟨hP, hQ⟩]
+    · simp [hP]
   simp only [Fintype.sum_prod_type, Fintype.sum_bool, skCavityCoincidences_def, eq_comm (a := a),
     eq_comm (a := b)]
   cases T <;> cases L <;> cases S <;>
-    by_cases h1 : x = a <;> by_cases h2 : x = b <;> by_cases h3 : y = a <;> by_cases h4 : y = b <;>
-    simp_all <;> ring
+    simp only [↓reduceIte, Bool.false_eq_true, mul_one, Bool.and_true, reduceCtorEq, add_zero,
+      Sum.inr.injEq, hpu, one_mul, mul_zero, Bool.and_self, zero_mul, Sum.inl.injEq, neg_mul,
+      add_neg_cancel, IsEmpty.forall_iff, and_true, true_and, false_and, mul_neg, Bool.and_false,
+      neg_zero, neg_neg, neg_add_cancel, zero_add, Bool.true_eq_false, and_false, forall_const,
+      and_self]
+  · exact absurd (hLS rfl rfl) Bool.false_ne_true
+  · split_ifs <;> ring
+  · rw [hadd _ _ fun h => hab rfl rfl (h.1.symm.trans h.2)]
+    ring
+  · rw [hadd _ _ fun h => hxy rfl (h.1.trans h.2.symm)]
+    ring
+  · rw [hadd _ _ fun h => hxy rfl (h.1.trans h.2.symm)]
+    ring
+  · by_cases h1 : x = a
+    · have h2 : x ≠ b := fun h => hab rfl rfl (h1.symm.trans h)
+      have h3 : y ≠ a := fun h => hxy rfl (h1.trans h.symm)
+      by_cases h4 : y = b
+      · simp only [ite_eq_left (And.intro h1 h4), ite_eq_left h1, ite_eq_right h2, ite_eq_right h3,
+          ite_eq_left h4, zero_add, add_zero, one_add_one_eq_two]
+        ring
+      · simp only [ite_eq_right fun h : x = a ∧ y = b => h4 h.2, ite_eq_left h1, ite_eq_right h2,
+          ite_eq_right h3, ite_eq_right h4, add_zero]
+        ring
+    · rw [ite_eq_right fun h : x = a ∧ y = b => h1 h.1]
+      by_cases h2 : x = b
+      · have h3 : y ≠ a := fun h => hswap rfl rfl rfl ⟨h2, h⟩
+        have h4 : y ≠ b := fun h => hxy rfl (h2.trans h.symm)
+        simp only [ite_eq_right h1, ite_eq_left h2, ite_eq_right h3, ite_eq_right h4, zero_add,
+          add_zero]
+        ring
+      · simp only [ite_eq_right h1, ite_eq_right h2, zero_add]
+        rw [hadd _ _ fun h => hab rfl rfl (h.1.symm.trans h.2)]
+        ring
 
 /-- **Decoupled average of a product of two combinations of spin pairs.** The combination
 `∑_m w_m (ε_{x m} ε_{y m} - q)` times `∑_i c_i ε_{a i} ε_{b i}` and a function `F` of the old

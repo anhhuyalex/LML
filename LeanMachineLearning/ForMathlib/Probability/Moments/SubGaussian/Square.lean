@@ -56,7 +56,7 @@ private theorem exp_mul_sq_sub_le_and_le {x m c t : ℝ} (hc : 0 < c) (hm0 : 0 �
   have he8 : Real.exp (1 / 8) ≤ 8 / 7 := by
     have h1 := Real.add_one_le_exp (-(1 / 8 : ℝ))
     have h2 : Real.exp (1 / 8) * Real.exp (-(1 / 8)) = 1 := by rw [← Real.exp_add]; simp
-    nlinarith [Real.exp_pos (1 / 8)]
+    linarith [mul_le_mul_of_nonneg_left h1 (Real.exp_pos (1 / 8)).le]
   have hu2 : u ^ 2 ≤ 2 * Real.exp u := by
     linarith [Real.quadratic_le_exp_of_nonneg hu0]
   have hone : 1 ≤ Real.exp u := Real.one_le_exp hu0
@@ -65,8 +65,12 @@ private theorem exp_mul_sq_sub_le_and_le {x m c t : ℝ} (hc : 0 < c) (hm0 : 0 �
   have hY2 : (x ^ 2 - m) ^ 2 ≤ 258 * c ^ 2 * Real.exp u := by
     have h1 : (x ^ 2 - m) ^ 2 ≤ 2 * (x ^ 2) ^ 2 + 2 * m ^ 2 := by linarith [sq_nonneg (x ^ 2 + m)]
     have h2 : (x ^ 2) ^ 2 = 64 * c ^ 2 * u ^ 2 := by rw [hx2]; ring
-    have h3 : m ^ 2 ≤ c ^ 2 := by nlinarith
-    nlinarith [sq_nonneg c, mul_le_mul_of_nonneg_left hu2 (sq_nonneg c)]
+    have h3 : m ^ 2 ≤ c ^ 2 := pow_le_pow_left₀ hm0 hmc 2
+    calc (x ^ 2 - m) ^ 2 ≤ 2 * (64 * c ^ 2 * u ^ 2) + 2 * c ^ 2 := by linarith
+      _ ≤ 2 * (64 * c ^ 2 * (2 * Real.exp u)) + 2 * (c ^ 2 * Real.exp u) := by
+          gcongr
+          exact le_mul_of_one_le_right (sq_nonneg c) hone
+      _ = 258 * c ^ 2 * Real.exp u := by ring
   constructor
   · have hb := Real.exp_le_one_add_add_sq_div_two_mul_exp_abs (t * (x ^ 2 - m))
     refine hb.trans ?_
@@ -83,7 +87,7 @@ private theorem exp_mul_sq_sub_le_and_le {x m c t : ℝ} (hc : 0 < c) (hm0 : 0 �
   · refine (Real.exp_le_exp.2 (le_abs_self _)).trans ?_
     refine hexpa.trans ?_
     rw [hexp2]
-    nlinarith [Real.exp_pos u]
+    linarith [mul_le_mul_of_nonneg_left hone (Real.exp_pos u).le, Real.exp_pos u]
 
 namespace ProbabilityTheory
 

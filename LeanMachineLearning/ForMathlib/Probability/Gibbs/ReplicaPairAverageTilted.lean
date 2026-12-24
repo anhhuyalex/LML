@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEstimates
 
 /-!
 # The pair average of Gibbs measures as a combination of pair terms
@@ -17,6 +17,8 @@ conditions.  For Gibbs measures `μ.tilted (E ω)` with a bounded measurable obs
 bounded jointly measurable kernel these conditions hold automatically.
 
 * `integral_replicaPairAverage_tilted_eq_combination`: the expansion for tilted measures.
+* `integral_replicaPairAverage_tilted_finset_sum`: the expected pair average is additive over a
+  finite family of kernels.
 * `mul_integral_replicaPairAverage_tilted_sub_mul_eq_combination`: the expansion of a difference
   of pair averages of two systems.
 * `abs_integral_replicaPairAverage_tilted_sub_const_mul_le`: a bound of the pair terms of `U - c V`
@@ -31,6 +33,22 @@ namespace MeasureTheory
 
 variable {Ω α R : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Fintype R] [LinearOrder R]
   {μ : Measure α}
+
+/-- **Expected pair averages of a finite sum of kernels.** For Gibbs measures `μ.tilted (E ω)`, a
+bounded measurable observable and uniformly bounded, jointly measurable kernels, the expected pair
+average of the sum of the kernels is the sum of the expected pair averages. -/
+theorem integral_replicaPairAverage_tilted_finset_sum [IsFiniteMeasure μ] {ι : Type*}
+    {E : Ω → α → ℝ} (hE : Measurable fun p : Ω × α => E p.1 p.2) {P : Measure Ω} [IsFiniteMeasure P]
+    {F : (R → α) → ℝ} (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) (s : Finset ι)
+    {U : ι → Ω → α → α → ℝ}
+    (hU : ∀ k ∈ s, Measurable fun p : Ω × (α × α) => U k p.1 p.2.1 p.2.2) {K : ℝ}
+    (hUb : ∀ k ∈ s, ∀ ω a b, |U k ω a b| ≤ K) :
+    ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (fun a b => ∑ k ∈ s, U k ω a b) ∂P =
+      ∑ k ∈ s, ∫ ω, replicaPairAverage (μ.tilted (E ω)) F (U k ω) ∂P := by
+  rw [← integral_finsetSum _ fun k hk =>
+    integrable_replicaPairAverage_tilted_of_bound hE (hU k hk) (hUb k hk) hF hFb]
+  exact integral_congr_ae (ae_of_all _ fun ω => replicaPairAverage_finset_sum _ hF hFb s
+    (fun k hk => (hU k hk).comp measurable_prodMk_left) fun k hk => hUb k hk ω)
 
 /-- **Pair average of Gibbs measures, expanded.** For jointly measurable energy `E`
 (the Gibbs laws `μ.tilted (E ω)` are zero or probability measures), a measurable bounded

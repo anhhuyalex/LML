@@ -59,33 +59,40 @@ theorem sk_T_multiindex_gaussian_moment_uniform
       (∫ x : ℝ, (Real.sqrt C2 * x) ^ kG ∂gaussianReal 0 1)| ≤
         C / ((N : ℝ) + 1) ^ ((((∑ p, kP p) + (∑ r, kS r) + kG + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨r₀⟩ := ‹Nonempty R›
-  let K := (R × R) ⊕ (R ⊕ Unit)
-  let m : K → ℕ := Sum.elim kP (Sum.elim kS (fun _ => kG))
-  let J := Σ κ : K, Fin (m κ)
-  let L : J → Bool := fun j => Sum.elim (fun _ => true)
-    (Sum.elim (fun _ => true) (fun _ => false)) j.1
-  let S : J → Bool := fun j => Sum.elim (fun _ => true) (fun _ => false) j.1
-  let a : J → R := fun j => Sum.elim Prod.fst (Sum.elim id (fun _ => r₀)) j.1
-  let b : J → R := fun j => Sum.elim Prod.snd (fun _ => r₀) j.1
+  obtain ⟨m, hmP, hmS, hmG⟩ : ∃ m : (R × R) ⊕ (R ⊕ Unit) → ℕ, (∀ p, m (.inl p) = kP p) ∧
+      (∀ r, m (.inr (.inl r)) = kS r) ∧ ∀ u, m (.inr (.inr u)) = kG :=
+    ⟨Sum.elim kP (Sum.elim kS fun _ => kG), fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
+  obtain ⟨L, S, a, b, hP, hS, hG⟩ : ∃ (L S : (Σ κ, Fin (m κ)) → Bool)
+      (a b : (Σ κ, Fin (m κ)) → R),
+      (∀ p n, L ⟨.inl p, n⟩ = true ∧ S ⟨.inl p, n⟩ = true ∧ a ⟨.inl p, n⟩ = p.1 ∧
+        b ⟨.inl p, n⟩ = p.2) ∧
+      (∀ r n, L ⟨.inr (.inl r), n⟩ = true ∧ S ⟨.inr (.inl r), n⟩ = false ∧
+        a ⟨.inr (.inl r), n⟩ = r) ∧
+      ∀ u n, L ⟨.inr (.inr u), n⟩ = false ∧ S ⟨.inr (.inr u), n⟩ = false :=
+    ⟨fun j => Sum.elim (fun _ => true) (Sum.elim (fun _ => true) fun _ => false) j.1,
+      fun j => Sum.elim (fun _ => true) (fun _ => false) j.1,
+      fun j => Sum.elim Prod.fst (Sum.elim id fun _ => r₀) j.1,
+      fun j => Sum.elim Prod.snd (fun _ => r₀) j.1,
+      fun _ _ => ⟨rfl, rfl, rfl, rfl⟩, fun _ _ => ⟨rfl, rfl, rfl⟩, fun _ _ => ⟨rfl, rfl⟩⟩
   have ho : ∀ j, L j = true → S j = true → a j < b j := by
     rintro ⟨p | r | u, n⟩
-    · exact fun _ _ => hord p (Nat.zero_lt_of_lt n.isLt)
-    all_goals simp [S]
-  have hcount (κ : K) (P : J → Prop) [DecidablePred P] (hP : ∀ j, P j ↔ j.1 = κ) :
-      (univ.filter P).card = m κ := by
-    rw [filter_congr fun j _ => hP j, ← univ_sigma_univ, filter_sigma, card_sigma]
+    · rw [(hP p n).2.2.1, (hP p n).2.2.2]
+      exact fun _ _ => hord p ((Nat.zero_lt_of_lt n.isLt).trans_eq (hmP p))
+    all_goals simp [hS, hG]
+  have hcount (κ) (Q : (Σ κ, Fin (m κ)) → Prop) [DecidablePred Q] (hQ : ∀ j, Q j ↔ j.1 = κ) :
+      (univ.filter Q).card = m κ := by
+    rw [filter_congr fun j _ => hQ j, ← univ_sigma_univ, filter_sigma, card_sigma]
     exact (sum_eq_single κ (fun κ' _ h => by simp [h]) (by simp)).trans (by simp)
-  have hcP (p : R × R) := hcount (.inl p)
-    (fun j => (L j = true ∧ S j = true) ∧ (a j, b j) = p)
-    (by rintro ⟨_ | _ | _, _⟩ <;> simp [K, L, S, a, b])
-  have hcS (r : R) := hcount (.inr (.inl r))
-    (fun j => (L j = true ∧ S j = false) ∧ a j = r) (by rintro ⟨_ | _ | _, _⟩ <;> simp [K, L, S, a])
-  have hcG := hcount (.inr (.inr ()))
-    (fun j => L j = false ∧ S j = false) (by rintro ⟨_ | _ | _, _⟩ <;> simp [K, L, S])
-  have hcard : (univ : Finset J).card = (∑ p, kP p) + (∑ r, kS r) + kG := by
-    simp [J, K, m, Fintype.card_sigma, Fintype.sum_sum_type, add_assoc]
+  have hcP (p : R × R) := (hcount (.inl p) (fun j => (L j = true ∧ S j = true) ∧ (a j, b j) = p)
+    (by rintro ⟨_ | _ | _, _⟩ <;> simp [hP, hS, hG])).trans (hmP p)
+  have hcS (r : R) := (hcount (.inr (.inl r)) (fun j => (L j = true ∧ S j = false) ∧ a j = r)
+    (by rintro ⟨_ | _ | _, _⟩ <;> simp [hP, hS, hG])).trans (hmS r)
+  have hcG := (hcount (.inr (.inr ())) (fun j => L j = false ∧ S j = false)
+    (by rintro ⟨_ | _ | _, _⟩ <;> simp [hP, hS, hG])).trans (hmG ())
+  have hcard : (univ : Finset (Σ κ, Fin (m κ))).card = (∑ p, kP p) + (∑ r, kS r) + kG := by
+    simp [Fintype.card_sigma, Fintype.sum_sum_type, add_assoc, hmP, hmS, hmG]
   obtain ⟨C, hC0, hC⟩ := sk_T_mixed_gaussian_moment_covariance_uniform hΘ L S a b univ
-    (by rintro ⟨_ | _ | _, _⟩ <;> simp [L, S]) fun j _ => ho j
+    (by rintro ⟨_ | _ | _, _⟩ <;> simp [hP, hS, hG]) fun j _ => ho j
   refine ⟨C, hC0, fun β h q hx N => ?_⟩
   intro E bmean TP TS TG νT qh α D A2 B2 C2
   have h := hC β h q hx N
@@ -93,14 +100,10 @@ theorem sk_T_multiindex_gaussian_moment_uniform
   rw [hcard] at h
   refine (congrArg (|· - _|) (integral_congr_ae (ae_of_all _ fun g =>
     integral_congr_ae (ae_of_all _ fun ρ => ?_)))).trans_le h
-  let F : K → ℝ := Sum.elim (fun p => TP p g ρ) (Sum.elim (fun r => TS r g ρ) fun _ => TG g)
-  have hF : (∏ j : J, F j.1) = (∏ p, TP p g ρ ^ kP p) * (∏ r, TS r g ρ ^ kS r) * TG g ^ kG := by
-    rw [Fintype.prod_sigma]
-    simp only [prod_const, card_univ, Fintype.card_fin]
-    rw [Fintype.prod_sum_type, Fintype.prod_sum_type]
-    simp [F, m, mul_assoc]
-  refine hF.symm.trans (prod_congr rfl fun j _ => ?_)
-  rcases j with ⟨p | r | u, n⟩ <;> simp [F, L, S, a, b, TP, TS, TG, bmean, E]
+  simp only [Fintype.prod_sigma, Fintype.prod_sum_type, hP, hS, hG, prod_const, card_univ,
+    Fintype.card_fin, hmP, hmS, hmG, ite_true, Bool.false_eq_true, ite_false, Bool.true_or,
+    Bool.or_false, sub_zero, Fintype.card_unit, pow_one]
+  exact mul_assoc (∏ p, TP p g ρ ^ kP p) (∏ r, TS r g ρ ^ kS r) (TG g ^ kG)
 
 /-- **Talagrand (1.291).** Normalized mixed moments have error at most `C / sqrt (N+1)`;
 the Gaussian reference variances here are independent of system size. -/

@@ -66,7 +66,7 @@ theorem sk_T_normalized_gaussian_moment_uniform
   rintro β h q hx N E rfl bmean hb qh α A2 B2 rfl rfl rfl rfl
   obtain rfl : bmean = _ := funext fun g => funext fun i => hb g i
   have hm : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have h := hC β h q hx N
+  have h := hC β h q _ hx rfl N _ (fun _ _ => rfl) _ _ _ _ rfl rfl rfl rfl
   set A2 : ℝ := _ / (1 - β ^ 2 * _)
   set B2 : ℝ := (q - _) * (1 + β ^ 2 * A2) / _
   let d : K → (R × R) ⊕ R := fun j => if S j then .inl (a j, b j) else .inr (a j)
@@ -139,7 +139,10 @@ theorem sk_T_lincomb_normalized_gaussian_moment_uniform
     · simpa only [mul_pow] using (TauCeti.integrable_pow_gaussianReal 0 1 _).const_mul _
     · cases S j (f j) <;> simp [σ]
   refine (congrArg (fun x => |_ * x - _|) hmom).trans_le ?_
-  rw [integral_prod_sum _ γ _ fun f => (hint f).const_mul _, mul_sum, ← sum_sub_distrib]
+  have hsum := integral_prod_sum _ γ (fun j m (z : (R × R) ⊕ R → ℝ) =>
+    if S j m then √A2 * z (.inl (a j m, b j m)) else √B2 * z (.inr (a j m)))
+    fun f => (hint f).const_mul _
+  rw [hsum, mul_sum, ← sum_sub_distrib]
   refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun f _ => ?_).trans
     ((sum_div _ _ _).symm.le.trans (by gcongr; exact le_add_of_nonneg_right zero_le_one)))
   rw [mul_left_comm, ← mul_sub, abs_mul, mul_div_assoc]

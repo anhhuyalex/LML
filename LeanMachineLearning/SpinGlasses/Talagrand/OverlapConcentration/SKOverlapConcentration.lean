@@ -272,7 +272,7 @@ depends on `β₀` and `r` only. -/
 theorem sk_overlap_moment_le_of_exp_unif_random_field (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (r : ℕ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β q : ℝ) (μ : Measure ℝ) [IsProbabilityMeasure μ],
       (∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (_ : 0 < N),
+      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ, 0 < N →
       ∫ ω : (Fin N → ℝ) × (FinPairs N → ℝ), ∫ σ : Fin 2 → (Fin N → ℤˣ),
           (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ (2 * r)
             ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
@@ -309,7 +309,7 @@ where `K = r! ((1 - 4β₀²)/4)^{-r} ((1 - 4β₀²)/2)^{-1/2}` depends on `β�
 theorem sk_overlap_moment_le_of_exp_unif (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (r : ℕ) :
     ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
       (∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) →
-      β ^ 2 ≤ β₀ ^ 2 → ∀ (N : ℕ) (_ : 0 < N),
+      β ^ 2 ≤ β₀ ^ 2 → ∀ N : ℕ, 0 < N →
       ∫ g : FinPairs N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
           (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ (2 * r)
             ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
@@ -331,7 +331,7 @@ theorem sk_overlap_moment_le_of_exp_random_field (β q : ℝ) (μ : Measure ℝ)
     [IsProbabilityMeasure μ]
     (hfix : ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) = q)
     (hβ : 4 * β ^ 2 < 1) (r : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (_ : 0 < N),
+    ∃ K : ℝ, 0 < K ∧ ∀ N : ℕ, 0 < N →
       ∫ ω : (Fin N → ℝ) × (FinPairs N → ℝ), ∫ σ : Fin 2 → (Fin N → ℤˣ),
           (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ (2 * r)
             ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
@@ -351,7 +351,7 @@ independent of `N` (the case `β₀ = |β|` of `sk_overlap_moment_le_of_exp_unif
 theorem sk_overlap_moment_le_of_exp (β h q : ℝ)
     (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hβ : 4 * β ^ 2 < 1) (r : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (_ : 0 < N),
+    ∃ K : ℝ, 0 < K ∧ ∀ N : ℕ, 0 < N →
       ∫ g : FinPairs N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
           (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ (2 * r)
             ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>

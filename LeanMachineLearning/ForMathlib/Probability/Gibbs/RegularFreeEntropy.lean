@@ -122,7 +122,7 @@ theorem abs_log_sum_exp_isingEnergy_const_sub_le [DecidableEq V] [DecidableRel G
       split_ifs <;> omega
     refine le_trans (le_of_eq (by rw [sum_const, card_univ, smul_eq_mul]))
       ((sum_le_sum fun v _ => h v).trans_eq ?_)
-    rw [sum_add_distrib, ← sum_filter, sum_const, smul_eq_mul, mul_comm d]
+    simp only [sum_add_distrib, ← sum_filter, sum_const, smul_eq_mul, mul_comm d]
   have h1' : (2 : ℝ) * #G.edgeFinset ≤ Fintype.card V * d := by exact_mod_cast h1
   have h2' : (Fintype.card V : ℝ) * d ≤ 2 * #G.edgeFinset + d * #{v | G.degree v < d} := by
     exact_mod_cast h2
@@ -192,7 +192,6 @@ theorem tendsto_sum_integral_tilted_graph_div (vert : ∀ i, H i → V i) {d : �
     refine ⟨k, fun i G _ v _ htree hdeg => ?_⟩
     have hmem := G.integral_tilted_isingEnergy_mem_Icc_of_isRegular hB.le hJ.le k v htree hdeg
     rw [hcast] at hmem
-    change _ ∈ Set.Icc (tanh (B + d * T^[k] 0)) (tanh (B + d * T^[k] J)) at hmem
     have hfixk : T^[k] u = u := Function.iterate_fixed hfix k
     have h3 := htm ((hTmono.iterate k huJ.1).trans_eq hfixk)
     have h4 := htm (hfixk.symm.le.trans (hTmono.iterate k huJ.2))
@@ -227,8 +226,7 @@ private theorem eventually_abs_sum_log_partition_div_sub_le (vert : ∀ i, H i �
     (graph (vert i) P).abs_log_sum_exp_isingEnergy_const_sub_le (B := b) hJ
       (fun v => (degree_graph_le (vert i) P v).trans_eq (hd i v))
   have hsum := (abs_sum_le_sum_abs _ _).trans (sum_le_sum (s := S i) fun P _ => hP P)
-  rw [sum_sub_distrib, sum_const, nsmul_eq_mul, sum_add_distrib, sum_const, nsmul_eq_mul,
-    ← mul_sum] at hsum
+  simp only [sum_sub_distrib, sum_const, nsmul_eq_mul, sum_add_distrib, ← mul_sum] at hsum
   set N : ℝ := (#(S i) : ℝ)
   set n : ℝ := (Fintype.card (V i) : ℝ)
   set Z : ℝ := ∑ P ∈ S i,

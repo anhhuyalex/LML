@@ -190,7 +190,7 @@ theorem exists_shcherbinaTirozziCavity_error_le (κ₀ h₀ D R R_diff : ℝ) (h
     isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs
       (fun _ => hu1.continuous.measurable) (fun _ => hu0) d.2.1 d.2.2
   have key (i j : Fin 2) := (hmom i j N M 1 κ h t rBar r u hκ hh ht hrr hrR hdiff hM
-    (by omega) huc hu0 (by simpa using hgrow 0) hu1 hu2 hD1 hD2).2
+    (by omega) huc hu0 (by simpa using hgrow 0) hu1 hu2 hD1 hD2 (fun _ _ => rfl) rfl).2
   have h1 := key 0 1
   have h2 := key 0 0
   simp only [hq, mul_one, Nat.cast_one, pow_one] at h1
@@ -311,10 +311,10 @@ theorem exists_abs_shcherbinaTirozziCavity_overlaps_sub_le_of_rsParameters
   have hsq : 0 ≤ Real.sqrt ((N : ℝ) + 1) := Real.sqrt_nonneg _
   refine ⟨(h1 N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 (by rw [hcoe]; exact hrr)
       (by rw [hcoe]; exact hrR) (by rw [hcoe]; exact hdiff) hM huc hu0 hgrow hu1 hu2 hD1
-      hD2).trans (div_le_div_of_nonneg_right (by linarith) hsq),
+      hD2 fun _ _ => rfl).trans (div_le_div_of_nonneg_right (by linarith) hsq),
     (h2 N M κ h t rBar r.toNNReal u hκ hh ht0 ht1 (by rw [hcoe]; exact hrr)
       (by rw [hcoe]; exact hrR) (by rw [hcoe]; exact hdiff) hM huc hu0 hgrow hu1 hu2 hD1
-      hD2).trans (div_le_div_of_nonneg_right (by linarith) hsq)⟩
+      hD2 fun _ _ => rfl).trans (div_le_div_of_nonneg_right (by linarith) hsq)⟩
 
 /-- Without constraints and with vanishing replica-symmetric parameters the cavity path is
 constant: any function of the Gibbs measure has the same mean at all times. -/

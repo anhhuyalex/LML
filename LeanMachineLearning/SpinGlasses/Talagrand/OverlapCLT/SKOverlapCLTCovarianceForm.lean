@@ -80,6 +80,6 @@ theorem sk_T_mixed_gaussian_moment_covariance_uniform
           (N + 1 : ℝ) := by
     simpa only [hαeq] using sk_T_global_variance_eq β q qh (N + 1 : ℝ) hD1
   rw [hA, hB, hG]
-  exact hC β h q hx N
+  exact hC β h q qh hx rfl N _ (fun _ _ => rfl) _ _ _ _ rfl rfl rfl rfl
 
 end SpinGlasses

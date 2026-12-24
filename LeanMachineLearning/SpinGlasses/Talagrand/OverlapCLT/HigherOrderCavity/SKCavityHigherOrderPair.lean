@@ -74,7 +74,7 @@ theorem sk_cavity_pair_lincomb_expansion_uniform
     ((σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ) - q)) (by
       simpa only [hF, card_univ, mul_comm (_ - q) (∏ _, _)] using
         hH β h q hx N n a b (fun j _ => hab j) _
-          fun σ => Int.abs_units_cast_mul_sub_le_two _ _ hq)).2
+          fun σ => Int.abs_units_cast_mul_sub_le_two _ _ hq) _ rfl _ _ rfl rfl).2
   have hz := sk_cavity_decoupled_pair_zero N β q h
     ((integral_tanh_pow_mul_z_sqrt_eq β q h 2).trans hfix) hxy F
   have hl := sk_cavity_deriv_zero_pair N n β q h hfix qhat

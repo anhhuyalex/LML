@@ -293,8 +293,8 @@ use $U\le0$ and then (1) with $b=\kappa/2$.
   \uses{lem:sg-tal:st-quadratic}
 \talsource{the derivatives in the proof of Proposition~3.1.16}
 Let $E$ be a finite-dimensional real inner product space, $\kappa>0$, $u$ differentiable, bounded above, with
-$|u'|\le D$, and let $\mu_r$ have density proportional to
-$\exp\bigl(\sum_ku\langle v_k+rw_k,\sigma\rangle-\kappa\|\sigma\|^2+\langle a+rc,\sigma\rangle\bigr)$. If $F$ is
+$|u'|\le D$, let $V\ge0$ be a measurable function on $E$, and let $\mu_r$ have density proportional to
+$\exp\bigl(\sum_ku\langle v_k+rw_k,\sigma\rangle-V(\sigma)-\kappa\|\sigma\|^2+\langle a+rc,\sigma\rangle\bigr)$. If $F$ is
 measurable with $|F(\sigma)|\le C(1+\|\sigma\|)^m$, then $r\mapsto\int F\,d\mu_r$ is differentiable at every
 $t$ with derivative $\int FX\,d\mu_t-\int F\,d\mu_t\int X\,d\mu_t$, where
 $X(\sigma)=\sum_ku'\langle v_k+tw_k,\sigma\rangle\langle w_k,\sigma\rangle+\langle c,\sigma\rangle$.
@@ -492,6 +492,7 @@ $Z$ are proved from $u\le0$ and $\kappa>0$.
         SpinGlasses.integral_exp_shcherbinaTirozzi_radius_div_four_le,
         SpinGlasses.integral_shcherbinaTirozzi_radius_pow_le_of_load_le,
         SpinGlasses.integral_shcherbinaTirozzi_radius_pow_le,
+        SpinGlasses.integral_le_of_le_shcherbinaTirozzi_radius_pow,
         SpinGlasses.exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le}
   \leanok
   \uses{lem:sg-tal:st-partition, lem:sg-tal:st-exp-moment}
@@ -675,6 +676,7 @@ $2y^k\le(2y)^k$ and $x^k+y^k\le(x+y)^k$ for $k\ge1$, the sum is at most $\bigl((
   \lean{Convex.norm_sub_le_of_forall_hasDerivAt_line,
         SpinGlasses.measurePreserving_stdGaussian_shcherbinaTirozziDisorder,
         SpinGlasses.exists_integral_sub_integral_pow_le_of_disorder_gradient,
+        SpinGlasses.exists_integral_integral_sub_pow_le_of_disorder_gradient,
         SpinGlasses.exists_integral_shcherbinaTirozzi_selfOverlap_sub_pow_le,
         SpinGlasses.exists_integral_shcherbinaTirozzi_overlap_sub_pow_le}
   \leanok
@@ -1260,7 +1262,8 @@ Gaussian vector is centred Gaussian with variance the squared norm of its coeffi
 \label{lem:sg-tal:st-mean-mode}
   \lean{MeasureTheory.abs_integral_volume_tilted_sub_le_of_mul_integral_sq_le,
         MeasureTheory.abs_integral_volume_tilted_concave_sub_mul_sq_le,
-        MeasureTheory.hasDerivAt_log_integral_exp_sum_comp_add_mul}
+        MeasureTheory.hasDerivAt_log_integral_exp_sum_comp_add_mul,
+        MeasureTheory.abs_integral_fst_tilted_prod_le_of_concaveOn}
   \leanok
   \uses{lem:sg-tal:st-mode-variance}
 \talsource{Eq.~(3.86)}
@@ -1276,15 +1279,24 @@ nonzero integral. Then
 \frac d{dx}\log\int e^{\sum_ku(a_k(\rho)+c_kx)+V(\rho)}d\mu(\rho)=\sum_kc_k\,\bigl\langle u'(a_k+c_kx)\bigr\rangle_x,
 \]
 where $\langle\cdot\rangle_x$ is the average for the normalized weight.
+\item Let the $u_k\le0$ be concave and differentiable with $|u_k'|\le D$, let the $a_k$ be linear forms on a
+finite-dimensional space $A$ with Haar measure $\mu$, and let $V$ be concave with $e^V$ integrable. Let $(x,\rho)$
+have the density proportional to $\exp(\sum_ku_k(a_k(\rho)+c_kx)+V(\rho)+dx-\kappa x^2)$ on $\mathbb R\times A$, with $\kappa>0$. Then
+\[
+|\langle x\rangle|\le(2\kappa)^{-1/2}+\frac{\bigl|\sum_kc_k\langle u_k'(a_k)\rangle_0+d\bigr|}{2\kappa}.
+\]
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-  \uses{lem:sg-tal:st-mode-variance}
+  \uses{lem:sg-tal:st-mode-variance, lem:sg-tal:st-marginal}
 (1) In general, if $c\int(x-x_0)^2e^{w}\le\int e^{w}$ with $c>0$, the mean for the density $\propto e^{w}$ is
 within $c^{-1/2}$ of $x_0$. By Lemma~\ref{lem:sg-tal:st-mode-variance}(3) there is $x_0$ with $|x_0|\le|f'(0)+d|/(2\kappa)$ and
 $\langle(x-x_0)^2\rangle\le(2\kappa)^{-1}$, hence $|m-x_0|\le(2\kappa)^{-1/2}$.
 (2) Differentiate under the integral, dominated by a constant multiple of $e^V$.
+(3) The law of $x$ has density proportional to $\exp(f(x)-\kappa x^2+dx)$ with
+$f(x)=\log\int e^{\sum_ku_k(a_k(\rho)+c_kx)+V(\rho)}d\mu(\rho)$. By Lemma~\ref{lem:sg-tal:st-marginal} $f$ is
+concave, and the computation in (2) gives $f'(0)$. Apply (1).
 \end{proof}
 
 \begin{lemma}[The cavity Gibbs measure]\label{lem:sg-tal:st-cavity-regular}
@@ -1338,7 +1350,7 @@ The first bound is Maurey's inequality (Theorem~\ref{thm:sg-tal:st-maurey}) appl
 $\varepsilon$. For the second, the law of $\varepsilon$ has density proportional to
 $\exp(f(x)-\kappa_tx^2+dx)$ with $f(x)=\log\int e^{\ldots}d\rho$,
 $\kappa_t=\kappa+(1-t)(r-\bar r)/2$ and $d=hg_{N+1}+\sqrt{1-t}\,y$; $f$ is concave by
-Lemma~\ref{lem:sg-tal:st-marginal}. Apply Lemma~\ref{lem:sg-tal:st-mean-mode}.
+Lemma~\ref{lem:sg-tal:st-marginal}. Apply Lemma~\ref{lem:sg-tal:st-mean-mode}(3).
 \end{proof}
 
 \begin{theorem}[Exponential tail of the last spin]\label{thm:sg-tal:st-last-spin-tail}
@@ -1506,8 +1518,8 @@ and $D(h)=\mathrm{replicaDiff}(G_t,f,h)$, $\mathcal P(K)=\mathrm{replicaPairAver
 expectation on the right is $P$-integrable and
 \[
 \frac d{dt}\,\mathbb E\int f\,dG_t^{\otimes R}
-=\frac1{N+1}\sum_{k<M}\mathbb E\Bigl[\frac{D(V_k)}2+\mathcal P(U_k\otimes U_k)\Bigr]
--\mathbb E\Bigl[r\,\mathcal P(\varepsilon\otimes\varepsilon)+\bar r\,\frac{D(\varepsilon^2)}2\Bigr].
+=\frac1{N+1}\sum_{k<M}\Bigl(\frac{\mathbb E\,D(V_k)}2+\mathbb E\,\mathcal P(U_k\otimes U_k)\Bigr)
+-\Bigl(r\,\mathbb E\,\mathcal P(\varepsilon\otimes\varepsilon)+\bar r\,\frac{\mathbb E\,D(\varepsilon^2)}2\Bigr).
 \]
 \end{theorem}
 \begin{proof}
@@ -1563,8 +1575,8 @@ $\alpha$ the ratio of constraints to spins and $U,V$ taken for the \emph{last} c
 \end{align*}
 \emph{The formal statement} (Theorem~\ref{thm:sg-tal:st-cavity-derivative}) is
 \[
-\nu_t'(f)=\frac1{N+1}\sum_{k<M}\mathbb E\Bigl[\frac{D(V_k)}2+\mathcal P(U_k\otimes U_k)\Bigr]
--\mathbb E\Bigl[r\,\mathcal P(\varepsilon\otimes\varepsilon)+\bar r\,\frac{D(\varepsilon^2)}2\Bigr].
+\nu_t'(f)=\frac1{N+1}\sum_{k<M}\Bigl(\frac{\mathbb E\,D(V_k)}2+\mathbb E\,\mathcal P(U_k\otimes U_k)\Bigr)
+-\Bigl(r\,\mathbb E\,\mathcal P(\varepsilon\otimes\varepsilon)+\bar r\,\frac{\mathbb E\,D(\varepsilon^2)}2\Bigr).
 \]
 \emph{Differences and reasons.}
 (i) \emph{The sum over all constraints is kept.} Since $f$ depends only on the spins, exchanging two rows of

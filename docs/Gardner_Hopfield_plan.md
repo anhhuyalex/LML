@@ -373,12 +373,12 @@ A third search looked at the general lemmas of audit rounds 22 to 24.
 
 - Done in round 44 (`variance_log_sum_exp_add_sum_le_sum_sq`): `variance_log_sum_exp_add_sum_le_of_abs_le` (`Gibbs/IndependentEnergyTerms.lean`) has one bound `C` for all energy terms. State it with a bound `C a` for each term and the result `∑ a, C a ^ 2`, like `hasSubgaussianMGF_log_sum_exp_add_sum_sub_integral`, and derive it from that theorem if possible.
 - First part done in round 44: `SimpleGraph.abs_integral_integral_sub_le` (`BinomialRandomGraph.lean`) is a case of `norm_integral_integral_sub_le_mul_of_forall_norm_sub_le`. Delete it. The private lemma of the same name in `Hopfield/ReplicaSymmetricConvergence.lean` should follow from `norm_integral_sub_le_of_norm_sub_le`.
-- To do: `sum_sq_integral_le` (bounded real functions) is a case of `sum_sq_norm_integral_le`. Use the general theorem and delete the special case.
+- Done in round 45: `sum_sq_integral_le` (bounded real functions) is a case of `sum_sq_norm_integral_le`. Use the general theorem and delete the special case.
 - Checked, no duplicate found: `isLittleO_rpow_rpow_atTop` (Mathlib has the statement for natural exponents only), `IsSeqCompact.eventually_forall_mem_of_forall_tendsto`, `tendsto_integral_norm_comp_sub_of_tendsto_ae`. `integral_log_sum_exp_sum_le_of_forall_integral` is already derived from the theorem for classes of configurations.
 
 **Ninth search (rounds 42 and 43).** Four queries with octo-search, and a text search in Mathlib, Tau Ceti and this repository.
 
-- To do: `sq_sign_rect_le` (`OverlapSecondMoments/SKSecondMoment.lean`) and `abs_flagged_factor_le` (`SKOverlapCLTFreshContractions.lean`) bound products of two differences of signs. Derive them from the lemmas on units in `ForMathlib/Data/Int/Order/Units.lean`, or use these lemmas directly.
+- Done in round 45: `sq_sign_rect_le` (`OverlapSecondMoments/SKSecondMoment.lean`) and `abs_flagged_factor_le` (`SKOverlapCLTFreshContractions.lean`) bound products of two differences of signs. Derive them from the lemmas on units in `ForMathlib/Data/Int/Order/Units.lean`, or use these lemmas directly.
 - To do: `eq_of_hasDerivAt_zero_of_continuousOn` is stated on `[0, ∞)`. State it on `[a, ∞)`. Mathlib's `constant_of_has_deriv_right_zero` also needs the derivative at the left end point, so the lemma is not a duplicate.
 - Optional: `HasDerivAt.adjoint` is stated for real spaces. For complex spaces it holds for a real parameter. There is no caller for this at present.
 - Checked, keep: `hasDerivAt_integral_integral_pi_tilted_of_confining` (Haar measure, confining energy) is not a case of `hasDerivAt_integral_integral_pi_tilted_of_integrable_envelope` (finite measure). No version in Mathlib or Tau Ceti was found of `HasDerivAt.adjoint`.

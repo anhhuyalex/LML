@@ -140,9 +140,9 @@ theorem isingEnergy_sup_edge {a b : V} (hab : a ≠ b) (hne : ¬G.Adj a b) (h : 
       G.isingEnergy h J x + J s(a, b) * ((x a : ℝ) * (x b : ℝ)) := by
   classical
   have hE : (G ⊔ fromEdgeSet {s(a, b)}).edgeFinset = insert s(a, b) G.edgeFinset := by
-    rw [← coe_inj, coe_edgeFinset, coe_insert, coe_edgeFinset, edgeSet_sup, edgeSet_fromEdgeSet,
-      Set.union_comm, Set.insert_eq]
-    congr 1
+    rw [← coe_inj, coe_edgeFinset, coe_insert, coe_edgeFinset]
+    refine (edgeSet_sup _ _).trans ((Set.union_comm _ _).trans
+      (congrArg (· ∪ G.edgeSet) (?_ : _ = {s(a, b)})))
     simpa using hab
   simp only [isingEnergy_apply, hE, sum_insert (show s(a, b) ∉ G.edgeFinset by simpa using hne),
     Sym2.map_mk, Sym2.mul_mk]
@@ -353,8 +353,8 @@ theorem integral_tilted_isingEnergy_mul_le [DecidableEq V] [DecidableRel G.Adj] 
       have hout : ∀ i ∉ S, S.piecewise x z i = z i := fun i hi => S.piecewise_eq_of_notMem _ _ hi
       have hins : ∀ i ∈ S, S.piecewise x z i = x i := fun i hi => S.piecewise_eq_of_mem _ _ hi
       simp only [hF]
-      rw [hψ fun i hi => hins i hi, hφ fun i hi => hout i (by simpa using hi), hE,
-        hhz' _ _ hout, hRdep _ _ hout, hin z _ _ hins, exp_add]
+      rw [hψ fun i hi => hins i hi, hφ fun i hi => hout i (by simpa using hi), hE]
+      simp only [hhz' _ _ hout, hRdep _ _ hout, hin z _ _ hins, exp_add]
       ring
     refine sum_nonpos_of_forall_sum_piecewise_nonpos S F fun z => ?_
     simp only [h2 _ z, ← mul_sum]

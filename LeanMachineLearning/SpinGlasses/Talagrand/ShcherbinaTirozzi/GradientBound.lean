@@ -211,7 +211,8 @@ theorem hasDerivAt_integral_shcherbinaTirozziGibbs_line {κ h : ℝ} (hκ : 0 < 
     simp only [hline, h1, h2]
   simp only [hH]
   rw [hXe]
-  exact hasDerivAt_integral_tilted_sum_comp_inner_line hκ hu hu0 hD v w a c' hF hFb t
+  simpa only [sub_zero] using hasDerivAt_integral_tilted_sum_comp_inner_line hκ hu hu0 hD
+    (V := fun _ => 0) measurable_const (fun _ => le_rfl) v w a c' hF hFb t
 
 /-- **The covariance bound behind Proposition 3.1.16.** For a centered `f ∈ L²(G)` and the
 derivative `X` of `-H` in the disorder direction `(Δ, Δ₀)`,

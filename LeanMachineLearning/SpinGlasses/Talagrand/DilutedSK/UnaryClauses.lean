@@ -138,10 +138,10 @@ theorem integral_tilted_dilutedEnergy_unary (θ : T → (Fin 1 → ℤˣ) → �
       ∑ j ∈ range (ω (unaryClauseEquiv ι k)).1,
         θ ((ω (unaryClauseEquiv ι k)).2 j) fun _ => x) :=
     fun k => isProbabilityMeasure_tilted Integrable.of_finite
-  rw [← integral_map (φ := fun σ : ι → ℤˣ => σ i) (f := fun x : ℤˣ => ((x : ℤ) : ℝ))
-    (measurable_pi_apply i).aemeasurable (measurable_of_finite _).aestronglyMeasurable,
-    (measurePreserving_eval _ i).map_eq, integral_tilted_eq_div,
-    integral_units_uniformOn_eq, integral_units_uniformOn_eq]
+  refine ((measurePreserving_eval (α := fun _ : ι => ℤˣ) _
+    i).integral_comp_of_aestronglyMeasurable (g := fun x : ℤˣ => ((x : ℤ) : ℝ))
+      (measurable_of_finite _).aestronglyMeasurable).trans ?_
+  rw [integral_tilted_eq_div, integral_units_uniformOn_eq, integral_units_uniformOn_eq]
   simp only [smul_eq_mul, sum_units_int, Finset.sum_range]
   rw [mul_div_mul_left _ _ (inv_ne_zero two_ne_zero)]
 

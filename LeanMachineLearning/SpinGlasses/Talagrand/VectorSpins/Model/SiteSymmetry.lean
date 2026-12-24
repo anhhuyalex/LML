@@ -129,8 +129,8 @@ theorem integrable_integral_skVectorEnergy {N d : ℕ} {Ω R : Type*} [Measurabl
         (fun x => skVectorEnergy (N + 1) β (gt ω) (fun i => ξ (x i))))) P :=
   integrable_integral_pi_tilted (ι := R) (P := P) (μ := Measure.pi fun _ : Fin (N + 1) => μ)
     (E := fun ω x => skVectorEnergy (N + 1) β (gt ω) (fun i => ξ (x i)))
-    ((measurable_skVectorEnergy_joint ξ hξ β).comp (hgt.comp measurable_fst |>.prodMk
-      measurable_snd))
+    ((measurable_skVectorEnergy_joint ξ hξ β).comp
+      (f := fun p : Ω × (Fin (N + 1) → α) => (gt p.1, p.2)) (by fun_prop))
     (hG.comp measurable_snd) (fun _ => hGb.choose_spec)
 
 /-- **Symmetry between sites** (Eq. (1.383)): for two replicas, `ν((R - T) (R - T)) =

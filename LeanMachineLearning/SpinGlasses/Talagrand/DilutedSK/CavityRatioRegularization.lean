@@ -39,6 +39,11 @@ universe u v
 
 namespace SpinGlasses
 
+/-- The disorder of the clauses that meet the site set `A` and of the clauses outside `A`. -/
+local notation "𝒟[" p ", " A ", " T "]" =>
+  ({I : {I : Finset _ // Finset.card I = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) ×
+    ({J : Finset {j // j ∉ A} // Finset.card J = p} → ℕ × (ℕ → T))
+
 /-- **The denominator of the cavity ratio is bounded below by `exp (-Y)`.** Under (6.173),
 (6.178) and the Gaussian law of the spin, there is `K`, independent of the number of sites, such
 that for every set `A` of at most `k` sites the cavity denominator `⟨Av ℰ⟩` of the disorder pair
@@ -52,10 +57,9 @@ theorem exists_exp_neg_le_integral_exp_cavityLaw {w : ℝ≥0} (hw : w ≠ 0) (L
     (hM : Integrable (fun t => θ t 0 ^ 2) ν) :
     ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
-      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-        (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+      ∀ P : Measure 𝒟[p, A, T],
+      P = (Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
+        (Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) →
       ∃ Y, (∀ z, 0 ≤ Y z) ∧ Integrable Y P ∧ ∫ z, Y z ∂P ≤ K ∧
         ∀ z, exp (-Y z) ≤ ∫ σ, exp (dilutedEnergy p θ
             (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
@@ -70,6 +74,7 @@ theorem exists_exp_neg_le_integral_exp_cavityLaw {w : ℝ≥0} (hw : w ≠ 0) (L
   set K₆ : ℝ := max K₅ 0 with hK₆
   set M₀ : ℝ := ∫ t, |θ t 0| ∂ν with hM₀
   refine ⟨k * γ₀ * (M₀ + L * p * K₆), fun ι _ _ lam hlam A hA => ?_⟩
+  rintro _ rfl
   set m : ι → ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)) → ℝ := fun i ω₀ =>
     ∫ σ, |σ i| ∂cavityLaw p θ (gaussianReal 0 w) A (fun J => (ω₀ J).1) (fun J => (ω₀ J).2)
     with hm
@@ -101,22 +106,23 @@ theorem exists_integral_abs_div_sub_div_add_le {w : ℝ≥0} (hw : w ≠ 0) (L :
     ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
       ∀ (f : (ι → ℝ) → ℝ) {C : ℝ}, 0 ≤ C → (∀ σ, |f σ| ≤ C) → ∀ {δ : ℝ}, 0 < δ → δ < 1 →
-      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-        (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
-      ∫ z, (let Q := cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)
-        let ℰ := fun σ => exp (dilutedEnergy p θ
+      ∀ P : Measure 𝒟[p, A, T],
+      P = (Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
+        (Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) →
+      ∀ Q : 𝒟[p, A, T] → Measure (ι → ℝ), (∀ z, Q z =
+        cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) →
+      ∀ ℰ : 𝒟[p, A, T] → (ι → ℝ) → ℝ, (∀ z σ, ℰ z σ = exp (dilutedEnergy p θ
           (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
-          (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
-        |(∫ σ, f σ * ℰ σ ∂Q) / (∫ σ, ℰ σ ∂Q) - (∫ σ, f σ * ℰ σ ∂Q) / (δ + ∫ σ, ℰ σ ∂Q)|)
-        ∂P ≤
+          (fun I => (glueDisorder p A z.2 z.1 I).2) σ)) →
+      ∫ z, |(∫ σ, f σ * ℰ z σ ∂Q z) / (∫ σ, ℰ z σ ∂Q z) -
+        (∫ σ, f σ * ℰ z σ ∂Q z) / (δ + ∫ σ, ℰ z σ ∂Q z)| ∂P ≤
       C * (√δ + K / Real.log (1 / √δ)) := by
   obtain ⟨K, hK⟩ := exists_exp_neg_le_integral_exp_cavityLaw.{u, v} hw L γ₀ k p hθm hL hθ0 ν hM
   refine ⟨K, fun ι _ _ lam hlam A hA f C hC0 hC δ hδ0 hδ1 => ?_⟩
-  dsimp only
+  rintro _ rfl Q hQ ℰ hℰ
+  simp only [hQ, hℰ]
   have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA
+  obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA _ rfl
   refine integral_abs_div_sub_div_add_le hC0 (fun z => ?_) (fun z => ?_) hY0 hXY hYi hYle hδ0 hδ1
   · have := isProbabilityMeasure_cavityLaw hθmeas hθ0 (gaussianReal 0 w) A
       (fun J => (z.2 J).1) (fun J => (z.2 J).2)
@@ -137,8 +143,7 @@ theorem exists_integral_one_sub_abs_div_add_abs_le {w : ℝ≥0} (hw : w ≠ 0) 
     ∃ K : ℝ, ∀ (ι : Type u) [Fintype ι] [LinearOrder ι] (lam : ℝ≥0),
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
       ∀ {δ : ℝ}, 0 < δ → δ < 1 →
-      ∫ z : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} → ℕ × (ℕ → T)) ×
-          ({J : Finset {j // j ∉ A} // J.card = p} → ℕ × (ℕ → T)),
+      ∫ z : 𝒟[p, A, T],
         1 - |∫ σ, exp (dilutedEnergy p θ
             (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
             (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
@@ -154,7 +159,7 @@ theorem exists_integral_one_sub_abs_div_add_abs_le {w : ℝ≥0} (hw : w ≠ 0) 
       √δ + K / Real.log (1 / √δ) := by
   obtain ⟨K, hK⟩ := exists_exp_neg_le_integral_exp_cavityLaw.{u, v} hw L γ₀ k p hθm hL hθ0 ν hM
   refine ⟨K, fun ι _ _ lam hlam A hA δ hδ0 hδ1 => ?_⟩
-  obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA
+  obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA _ rfl
   have hX z := (exp_pos _).trans_le (hXY z)
   refine le_trans (integral_congr_ae (ae_of_all _ fun z => ?_)).le ((integral_abs_div_sub_div_add_le
     zero_le_one (fun z => (abs_of_pos (hX z)).le.trans (one_mul _).ge) (fun z => (hX z).le) hY0 hXY
@@ -180,23 +185,23 @@ theorem exists_integral_abs_prod_div_sub_prod_div_add_le {w : ℝ≥0} (hw : w �
       (lam : ℝ) * (Fintype.card ι - 1).choose (p - 1) ≤ γ₀ → ∀ A : Finset ι, A.card ≤ k →
       ∀ (J : Type) [Fintype J] (f : J → (ι → ℝ) → ℝ), (∀ j σ, |f j σ| ≤ 1) →
       ∀ {δ : ℝ}, 0 < δ → δ < 1 →
-      let P := (Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.val A} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-        (Measure.pi fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
-          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
-      ∫ z, (let Q := cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)
-        let ℰ := fun σ => exp (dilutedEnergy p θ
+      ∀ P : Measure 𝒟[p, A, T],
+      P = (Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
+        (Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) →
+      ∀ Q : 𝒟[p, A, T] → Measure (ι → ℝ), (∀ z, Q z =
+        cavityLaw p θ (gaussianReal 0 w) A (fun J => (z.2 J).1) (fun J => (z.2 J).2)) →
+      ∀ ℰ : 𝒟[p, A, T] → (ι → ℝ) → ℝ, (∀ z σ, ℰ z σ = exp (dilutedEnergy p θ
           (fun I => if Disjoint I.val A then 0 else (glueDisorder p A z.2 z.1 I).1)
-          (fun I => (glueDisorder p A z.2 z.1 I).2) σ)
-        |∏ j, (∫ σ, f j σ * ℰ σ ∂Q) / (∫ σ, ℰ σ ∂Q) -
-          ∏ j, (∫ σ, f j σ * ℰ σ ∂Q) / (δ + ∫ σ, ℰ σ ∂Q)|)
-        ∂P ≤
+          (fun I => (glueDisorder p A z.2 z.1 I).2) σ)) →
+      ∫ z, |∏ j, (∫ σ, f j σ * ℰ z σ ∂Q z) / (∫ σ, ℰ z σ ∂Q z) -
+        ∏ j, (∫ σ, f j σ * ℰ z σ ∂Q z) / (δ + ∫ σ, ℰ z σ ∂Q z)| ∂P ≤
       Fintype.card J * (√δ + K / Real.log (1 / √δ)) := by
   obtain ⟨K, hK⟩ := exists_exp_neg_le_integral_exp_cavityLaw.{u, v} hw L γ₀ k p hθm hL hθ0 ν hM
   refine ⟨K, fun ι _ _ lam hlam A hA J _ f hf δ hδ0 hδ1 => ?_⟩
-  dsimp only
+  rintro _ rfl Q hQ ℰ hℰ
+  simp only [hQ, hℰ]
   have hθmeas : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA
+  obtain ⟨Y, hY0, hYi, hYle, hXY⟩ := hK ι lam hlam A hA _ rfl
   refine integral_abs_prod_div_sub_prod_div_add_le (fun j z => ?_) (fun z => ?_) hY0 hXY hYi hYle
     hδ0 hδ1
   · have := isProbabilityMeasure_cavityLaw hθmeas hθ0 (gaussianReal 0 w) A

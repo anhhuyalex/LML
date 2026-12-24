@@ -212,8 +212,7 @@ theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 
   have hmag := tendsto_integral_magnetization_binomialRandom hf hf0 hJ hp h
     (e := fun n => ![i n, k n]) (m := 2) (by
       filter_upwards [hik] with n hn
-      intro a b hab
-      fin_cases a <;> fin_cases b <;> simp_all) hΦlip hΦb
+      exact List.nodup_ofFn.1 (by simpa using hn)) hΦlip hΦb
   have hcov := tendsto_integral_covariance_binomialRandom hf hf0 hJ hp h i k hik
   have hp0 : Tendsto (fun n => (p n : ℝ)) atTop (𝓝 0) := tendsto_zero_of_tendsto_natCast_mul hp
   -- the limit is the integral of `Φ`

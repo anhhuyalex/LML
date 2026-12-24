@@ -59,7 +59,8 @@ theorem memLp_two_exp_dotProduct_and_integral_sq_eq {ι : Type*} [Fintype ι] (u
       ∫ t, Real.exp (u ⬝ᵥ t) ^ 2 ∂(Measure.pi fun _ : ι => gaussianReal 0 1) =
         Real.exp (2 * (u ⬝ᵥ u)) := by
   have h (t : ι → ℝ) : Real.exp (u ⬝ᵥ t) ^ 2 = Real.exp (((2 : ℝ) • u) ⬝ᵥ t) := by
-    rw [← Real.exp_nsmul, smul_dotProduct, nsmul_eq_mul, smul_eq_mul, Nat.cast_ofNat]
+    rw [← Real.exp_nsmul, smul_dotProduct]
+    simp only [nsmul_eq_mul, smul_eq_mul, Nat.cast_ofNat]
   refine ⟨(memLp_two_iff_integrable_sq (by fun_prop)).2 ?_, ?_⟩
   · simpa only [h] using integrable_exp_dotProduct_gaussianReal ((2 : ℝ) • u)
   · simp only [h]

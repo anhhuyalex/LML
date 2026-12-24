@@ -170,28 +170,26 @@ theorem sk_cavity_fresh_recurrence_of_leading_of_term_I
     (L S : J → Bool) (p : J) (hp : (L p || S p) = true)
     (a b : J → R) (hab : ∀ j, L j = true → S j = true → a j ≠ b j)
     (u₀ : J) (m : ℕ) (hu₀ : m ≠ 0 → u₀ ≠ p) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ := skReplicaOverlapStat% (N + 1) N q L S a b
-    let V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ := skReplicaOverlapStat% N N q L S a b
-    let ep : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ := fun j ε =>
-      (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)
-        else (ε (.inr (.inl j)) : ℝ)) *
-      (if S j then (ε (.inl (b j)) : ℝ) - (ε (.inr (.inr j)) : ℝ)
-        else (ε (.inr (.inr j)) : ℝ))
-    let ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ
-        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ), (β, h, q) ∈ Θ → ∀ N : ℕ,
+      ∀ U : J → ((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ,
+        U = skReplicaOverlapStat% (N + 1) N q L S a b →
+      ∀ V : J → ((R ⊕ (J ⊕ J)) → Fin N → ℤˣ) → ℝ, V = skReplicaOverlapStat% N N q L S a b →
+      ∀ e : J → (R ⊕ (J ⊕ J) → ℤˣ) → ℝ,
+      (∀ j ε, e j ε = (if L j then (ε (.inl (a j)) : ℝ) - (ε (.inr (.inl j)) : ℝ)
+          else (ε (.inr (.inl j)) : ℝ)) *
+        (if S j then (ε (.inl (b j)) : ℝ) - (ε (.inr (.inr j)) : ℝ)
+          else (ε (.inr (.inr j)) : ℝ))) →
+      ∀ ν : (((R ⊕ (J ⊕ J)) → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, (∀ f, ν f = ∫ g, ∫ σ, f σ
+        ∂(Measure.pi fun _ : R ⊕ (J ⊕ J) => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
     ∀ {a₁ a₂ X C₁ C₂ : ℝ}, |a₁| ≤ 3 → |a₂| ≤ 1 →
     |ν (fun σ => (∏ j ∈ Finset.univ.erase p, V j (fun r v => σ r v.castSucc)) *
-        ep p (fun r => σ r (Fin.last N))) -
+        e p (fun r => σ r (Fin.last N))) -
       (β ^ 2 * a₁ * ν (fun σ => ∏ j, V j (fun r v => σ r v.castSucc)) + X)| ≤
       C₁ / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) →
     |(N + 1 : ℝ)⁻¹ * (∑ u ∈ Finset.univ.erase p,
         ν (fun σ => (∏ j ∈ (Finset.univ.erase p).erase u, V j (fun r v => σ r v.castSucc)) *
-          (ep p (fun r => σ r (Fin.last N)) * ep u (fun r => σ r (Fin.last N))))) -
+          (e p (fun r => σ r (Fin.last N)) * e u (fun r => σ r (Fin.last N))))) -
       (a₂ / (N + 1 : ℝ)) * (m : ℝ) *
         ν (fun σ => ∏ j ∈ (Finset.univ.erase p).erase u₀, V j (fun r v => σ r v.castSucc))| ≤
       C₂ / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) →
@@ -206,11 +204,12 @@ theorem sk_cavity_fresh_recurrence_of_leading_of_term_I
   obtain ⟨C₄, hC₄, hdel⟩ :=
     sk_fresh_prod_full_trunc_uniform hΘ L S a b hab ((univ.erase p).erase u₀)
   refine ⟨C₀ + 3 * A₀ * C₃ + (m : ℝ) * C₄, by positivity, ?_⟩
-  intro β h q hx N Esk U V ep ν a₁ a₂ X C₁ C₂ ha₁ ha₂ hLead hI
-  have hs := hstep β h q hx N U V ep ν rfl rfl (fun _ _ => rfl) (fun _ => rfl)
+  intro β h q hx N U hU V hV e he ν hν a₁ a₂ X C₁ C₂ ha₁ ha₂ hLead hI
+  have hs := hstep β h q hx N U V e ν hU hV he hν
   have hc := (abs_sub_comm _ _).trans_le (hfull β h q hx N)
   have hd := (abs_sub_comm _ _).trans_le (hdel β h q hx N)
-  rw [card_univ] at hc
+  rw [← hU, ← hV] at hc hd
+  simp only [← hν, card_univ] at hc hd
   have hcoef := mul_le_mul (a := |β ^ 2 * a₁|) (b := 3 * A₀) (by
     rw [abs_mul, abs_of_nonneg (sq_nonneg β), mul_comm 3]
     exact mul_le_mul (hbd hx).1 ha₁ (abs_nonneg _) hA₀0.le) hc (abs_nonneg _) (by positivity)

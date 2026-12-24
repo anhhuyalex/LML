@@ -68,40 +68,6 @@ theorem sk_global_variance_coefficient_bounds {β h q qh α D B2 A : ℝ} (hA : 
       _ ≤ 14 * A ^ 3 := by linarith only [p1, p2]
   exact ⟨hD', (abs_div_le_mul_of_inv_le hA0 hD' hE0).trans_eq (by ring)⟩
 
-/-- **The recurrence in the form used for the Gaussian moments**: the coefficient is
-`E0/(N+1)` with `E0` independent of `N`. -/
-theorem sk_T_global_recurrence_clean {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ)
-    {V : Type*} [Fintype V] (p : V) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (Esk g))
-    let Tg : (FinPairs (N + 1) → ℝ) → ℝ := fun g =>
-      ((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i) - q
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
-    let D : ℝ := 1 - β ^ 2 * (1 - 4 * q + 3 * qh)
-    let B2 : ℝ := (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / D
-    let E0 : ℝ := (qh - q ^ 2) + β ^ 2 * (qh - q ^ 2) * (α / (1 - β ^ 2 * α)) +
-      2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2
-    let ν : ℕ → ℝ := fun j =>
-      ∫ g, Tg g ^ j ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    |D * ν (Fintype.card V) - ((Fintype.card V - 1 : ℕ) : ℝ) * (E0 / (N + 1 : ℝ)) *
-        ν (Fintype.card V - 2)| ≤
-      C / ((N : ℝ) + 1) ^ (((Fintype.card V + 1 : ℕ) : ℝ) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := sk_T_global_recurrence_uniform hΘ p
-  refine ⟨C, hC0, fun β h q hx N => ?_⟩
-  intro Esk bmean Tg qh α D B2 E0 ν
-  have h1 := hC β h q hx N
-  have e : E0 / (N + 1 : ℝ) = (qh - q ^ 2) / (N + 1 : ℝ) +
-      β ^ 2 * (qh - q ^ 2) * (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) +
-      2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * (B2 / (N + 1 : ℝ)) := by
-    simp only [E0]
-    ring
-  rw [e]
-  exact h1
-
 /-- The global Gaussian variance is nonnegative, including degenerate parameter choices.
 The proof uses the degree-two recurrence and positivity of actual second moments. -/
 theorem sk_T_global_variance_nonneg {Θ : Set (ℝ × ℝ × ℝ)}
@@ -118,26 +84,21 @@ theorem sk_T_global_variance_nonneg {Θ : Set (ℝ × ℝ × ℝ)}
   set B2 : ℝ := (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / D
   set E0 : ℝ := (qh - q ^ 2) + β ^ 2 * (qh - q ^ 2) * (α / (1 - β ^ 2 * α)) +
     2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2
-  obtain ⟨C, -, hC⟩ := sk_T_global_recurrence_clean hΘ (V := Fin 2) (0 : Fin 2)
+  obtain ⟨C, -, hC⟩ := sk_T_global_recurrence_uniform hΘ (V := Fin 2) (0 : Fin 2)
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
   have hD : 0 < D := (inv_pos.2 (one_pos.trans_le hA₀)).trans_le
     (sk_global_variance_coefficient_bounds hA₀ (hbd hx).1 (hΘ.fixedPoint hx) rfl rfl rfl rfl
       (hbd hx).2).1
   have hbound : ∀ N : ℕ, -(C / Real.sqrt ((N : ℝ) + 1)) ≤ E0 := by
     intro N
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let b : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let T : (FinPairs (N + 1) → ℝ) → ℝ := fun g =>
-      (N + 1 : ℝ)⁻¹ * ∑ i, b g i * b g i - q
-    have ht := hC β h q hx N
-    change |D * (∫ g, T g ^ 2 ∂(Measure.pi fun _ : FinPairs (N + 1) =>
-      gaussianReal 0 1)) - ((2 - 1 : ℕ) : ℝ) * (E0 / (N + 1 : ℝ)) *
-        (∫ g, T g ^ (2 - 2) ∂(Measure.pi fun _ : FinPairs (N + 1) =>
-          gaussianReal 0 1))| ≤ C / ((N : ℝ) + 1) ^ (((2 + 1 : ℕ) : ℝ) / 2) at ht
-    norm_num only [pow_zero, integral_const, probReal_univ, one_smul, mul_one] at ht
-    have hpos : 0 ≤ D * (∫ g, T g ^ 2 ∂(Measure.pi fun _ : FinPairs (N + 1) =>
-        gaussianReal 0 1)) := mul_nonneg hD.le (integral_nonneg fun _ => sq_nonneg _)
+      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted ((skEnergy% N β h) g))
+    let ν : ℕ → ℝ := fun j => ∫ g, ((N + 1 : ℝ)⁻¹ * ∑ i, b g i * b g i - q) ^ j
+      ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+    have ht := hC β h q qh hx rfl N b (fun _ _ => rfl) ν (fun _ => rfl) α D B2 E0 rfl rfl rfl rfl
+    have h0 : ν 0 = 1 := by simp [ν]
+    have hpos : 0 ≤ D * ν 2 := mul_nonneg hD.le (integral_nonneg fun _ => sq_nonneg _)
+    norm_num only [Fintype.card_fin, h0, one_mul, mul_one] at ht
     have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
     have hrpow : ((N : ℝ) + 1) ^ (3 / 2 : ℝ) =
         ((N : ℝ) + 1) * Real.sqrt ((N : ℝ) + 1) := by
@@ -158,20 +119,17 @@ theorem sk_T_global_variance_nonneg {Θ : Set (ℝ × ℝ × ℝ)}
 /-- **`𝔼 T^k` is a Gaussian moment** (Theorem 1.10.1 for the factors `T` alone). -/
 theorem sk_T_global_gaussian_moment_uniform
     {Θ : Set (ℝ × ℝ × ℝ)} (hΘ : IsUniformlyReplicaSymmetric Θ) (k : ℕ) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (Esk g))
-    let Tg : (FinPairs (N + 1) → ℝ) → ℝ := fun g =>
-      ((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i) - q
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
-    let D : ℝ := 1 - β ^ 2 * (1 - 4 * q + 3 * qh)
-    let B2 : ℝ := (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / D
-    let E0 : ℝ := (qh - q ^ 2) + β ^ 2 * (qh - q ^ 2) * (α / (1 - β ^ 2 * α)) +
-      2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2
-    |(∫ g, Tg g ^ k ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
+    ∃ K : ℝ, 0 < K ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh → ∀ N : ℕ,
+      ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
+      (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ)
+        ∂(Measure.count.tilted ((skEnergy% N β h) g))) →
+      ∀ α D B2 E0 : ℝ, α = qh - 2 * q + 1 → D = 1 - β ^ 2 * (1 - 4 * q + 3 * qh) →
+      B2 = (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / D →
+      E0 = (qh - q ^ 2) + β ^ 2 * (qh - q ^ 2) * (α / (1 - β ^ 2 * α)) +
+        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2 →
+    |(∫ g, ((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i - q) ^ k
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       ∫ x : ℝ, (Real.sqrt (E0 / D / (N + 1 : ℝ)) * x) ^ k ∂gaussianReal 0 1| ≤
       K / ((N : ℝ) + 1) ^ (((k + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨A₀, hA₀, hbd⟩ := hΘ.exists_bound
@@ -196,16 +154,19 @@ theorem sk_T_global_gaussian_moment_uniform
     (fun θ => E0 θ / D θ) (14 * A₀ ^ 4)
     (fun θ hθ => sk_T_global_variance_nonneg hΘ hθ rfl rfl rfl rfl)
     (fun θ hθ => (hbounds θ hθ).2) (fun k hk => by
-      obtain ⟨C, hC0, hC⟩ := sk_T_global_recurrence_clean hΘ (V := Fin k) ⟨0, hk⟩
+      obtain ⟨C, hC0, hC⟩ := sk_T_global_recurrence_uniform hΘ (V := Fin k) ⟨0, hk⟩
       refine ⟨A₀ * C, by positivity, fun θ hθ N => ?_⟩
-      have h := hC θ.1 θ.2.1 θ.2.2 hθ N
+      have h := hC θ.1 θ.2.1 θ.2.2 (qh θ) hθ rfl N (b θ N) (fun _ _ => rfl) (ν θ N) (fun _ => rfl)
+        (α θ) (D θ) _ (E0 θ) rfl rfl rfl rfl
       rw [Fintype.card_fin] at h
       refine Eq.trans_le ?_ ((abs_sub_div_mul_le_of_inv_le (D := D θ) (ν θ N k) (ν θ N (k - 2))
         (((k - 1 : ℕ) : ℝ) * (E0 θ / (N + 1 : ℝ))) hA₀0
         (hbounds θ hθ).1 h).trans_eq (mul_div_assoc _ _ _).symm)
       rw [Real.norm_eq_abs, smul_eq_mul]
       ring_nf) k
-  refine ⟨K, hK0, fun β h q hx N => ?_⟩
+  refine ⟨K, hK0, fun β h q qh hx hqh N bmean hb α D B2 E0 hα hD hB hE => ?_⟩
+  subst hE hB hD hα hqh
+  obtain rfl : bmean = _ := funext₂ hb
   have h0 : ν (β, h, q) N 0 = 1 := by simp [ν]
   have h1 := hK (β, h, q) hx N
   rw [h0, smul_eq_mul, mul_one] at h1

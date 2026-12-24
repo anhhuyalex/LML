@@ -206,25 +206,17 @@ theorem sum_sq_norm_integral_le {Ω ι : Type*} [MeasurableSpace Ω] [NormedSpac
   rw [integral_finsetSum Finset.univ fun i _ => hint2 i]
   exact Finset.sum_le_sum fun i _ => sq_norm_integral_le_integral_sq_norm (hm i)
 
-/-- **Jensen for a vector of bounded functions**: `∑ᵢ (∫ hᵢ)² ≤ ∫ ∑ᵢ hᵢ²` for a probability
-measure. -/
-theorem sum_sq_integral_le {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] {P : Measure Ω}
-    [IsProbabilityMeasure P] (h : ι → Ω → ℝ) (hm : ∀ i, Measurable (h i)) {M : ℝ}
-    (hb : ∀ i ω, |h i ω| ≤ M) :
-    ∑ i, (∫ ω, h i ω ∂P) ^ 2 ≤ ∫ ω, ∑ i, h i ω ^ 2 ∂P := by
-  simpa only [Real.norm_eq_abs, sq_abs] using sum_sq_norm_integral_le (P := P) h fun i =>
-    MemLp.of_bound (hm i).aestronglyMeasurable M
-      (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hb i ω)
-
 /-- **Averages of random vectors in a ball**: if `∑ᵢ hᵢ(ω)² ≤ c` for all `ω`, then
 `∑ᵢ (∫ hᵢ)² ≤ c` for a probability measure. -/
 theorem sum_sq_integral_le_of_forall_sum_sq_le {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     {P : Measure Ω} [IsProbabilityMeasure P] {h : ι → Ω → ℝ} (hm : ∀ i, Measurable (h i)) {c : ℝ}
     (hc : ∀ ω, ∑ i, h i ω ^ 2 ≤ c) : ∑ i, (∫ ω, h i ω ∂P) ^ 2 ≤ c := by
-  have hb (i : ι) (ω : Ω) : |h i ω| ≤ √c := Real.abs_le_sqrt
-    ((Finset.single_le_sum (f := fun i => h i ω ^ 2) (fun _ _ => sq_nonneg _)
-      (Finset.mem_univ i)).trans (hc ω))
-  refine (sum_sq_integral_le h hm hb).trans ((integral_mono_of_nonneg (ae_of_all _ fun ω =>
+  have hL (i : ι) : MemLp (h i) 2 P := .of_bound (hm i).aestronglyMeasurable √c
+    (ae_of_all _ fun ω => Real.abs_le_sqrt ((Finset.single_le_sum (f := fun i => h i ω ^ 2)
+      (fun _ _ => sq_nonneg _) (Finset.mem_univ i)).trans (hc ω)))
+  have key := sum_sq_norm_integral_le h hL
+  simp only [Real.norm_eq_abs, sq_abs] at key
+  refine key.trans ((integral_mono_of_nonneg (ae_of_all _ fun ω =>
     Finset.sum_nonneg fun i _ => sq_nonneg _) (integrable_const c) (ae_of_all _ hc)).trans_eq ?_)
   rw [integral_const, probReal_univ, one_smul]
 

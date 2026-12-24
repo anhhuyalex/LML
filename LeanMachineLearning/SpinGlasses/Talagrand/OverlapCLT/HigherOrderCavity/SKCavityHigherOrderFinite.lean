@@ -62,7 +62,7 @@ theorem sk_cavity_lincomb_first_order_finset
     (fun j i => e (a j i)) (fun j i => e (b j i))
     (fun j hj i => e.injective.ne (hab j hj i))
     (fun σ => W (fun r => σ (e r))) (fun σ => hW _)
-  have ht := (hC β h q hx N f' (by simpa only [f', f] using hf)).1
+  have ht := (hC β h q hx N f' (by simpa only [f', f] using hf) _ rfl _ _ rfl rfl).1
   have hfull : (∫ g, ∫ σ : R → Fin (N + 1) → ℤˣ, f σ
       ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) =

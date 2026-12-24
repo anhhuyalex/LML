@@ -116,7 +116,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measurabl
 /-- The function `c (⟪b, σ⟫ - ⟪b, b⟫)` is square integrable if the norm is. -/
 theorem memLp_const_mul_inner_sub_self (hμ : MemLp (fun σ : E => σ) 2 μ) (b : E) (c : ℝ) :
     MemLp (fun σ => c * (⟪b, σ⟫ - ⟪b, b⟫)) 2 μ :=
-  ((hμ.const_inner b).sub (memLp_const _)).const_mul c
+  MemLp.const_mul (f := fun σ => ⟪b, σ⟫ - ⟪b, b⟫) ((hμ.const_inner b).sub (memLp_const _)) c
 
 /-- The function `c (⟪b, σ⟫ - ⟪b, b⟫)` is centred if `b` is the barycenter. -/
 theorem integral_const_mul_inner_sub_self [CompleteSpace E]

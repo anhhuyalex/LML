@@ -163,7 +163,8 @@ theorem sk_overlap_moment_step (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 :
     (integral_integral_sk_replica_mono N 2 β h hGA).trans_eq
       (integral_integral_sk_replica_affine N 2 β h _ _ _)
   have h5 : 0 ≤ ν G := integral_nonneg fun _ => integral_nonneg hG0
-  have hq2 : 0 ≤ 1 - q ^ 2 ∧ 1 - q ^ 2 ≤ 1 := by constructor <;> nlinarith [hq.1, hq.2]
+  have hq2 : 0 ≤ 1 - q ^ 2 ∧ 1 - q ^ 2 ≤ 1 :=
+    ⟨sub_nonneg.2 (pow_le_one₀ hq.1 hq.2), sub_le_self _ (sq_nonneg q)⟩
   have h6 := (mul_le_mul_of_nonneg_left h3 hq2.1).trans
     (mul_le_of_le_one_left (by positivity : 0 ≤ 2 * ν G) hq2.2)
   have h7 := mul_le_mul_of_nonneg_left hVk (by positivity : 0 ≤ 2 * (2 * (k : ℝ) + 1) * x)

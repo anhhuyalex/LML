@@ -165,9 +165,7 @@ theorem le_neg_shcherbinaTirozziCavityHamiltonian_of_norm_le_one (κ h y : ℝ) 
     exact mul_le_of_le_one_left (abs_nonneg y) (Real.sqrt_le_one.2 (by linarith))
   have hq : (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2 ≤ (r - rBar) / 2 := by
     refine div_le_div_of_nonneg_right ?_ zero_le_two
-    have h1 : σ (Fin.last N) ^ 2 ≤ 1 := by
-      rw [← sq_abs]
-      exact pow_le_one₀ (abs_nonneg _) (hcoord _)
+    have h1 : σ (Fin.last N) ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one _).2 (hcoord _)
     exact (mul_le_of_le_one_right (mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)) h1).trans
       (mul_le_of_le_one_left (sub_nonneg.2 hrr) (by linarith))
   rw [shcherbinaTirozziCavityHamiltonian]
@@ -607,12 +605,92 @@ private theorem hasDerivAt_integral_integral_pi_cavity_standardized [LinearOrder
     · exact hC₂ ((hD₂ _).trans hCD₂) (abs_last_spin_le x).2
     · exact abs_zero.trans_le (by positivity)
 
+/-- The product of a coefficient and its derivative is one half of the derivative of its square: the
+variance `t / (N + 1)` of the couplings, and the variance `(1 - t) r` of the field. -/
+private theorem cavityCoeff_deriv_mul_cavityCoeff (r : ℝ≥0) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1)
+    (j : Fin M ⊕ Unit) :
+    cavityCoeff N M (1 / (2 * √t)) (-(√r / (2 * √(1 - t)))) j *
+        cavityCoeff N M √t (√(1 - t) * √r) j =
+      Sum.elim (fun _ => ((N : ℝ) + 1)⁻¹ / 2) (fun _ => -((r : ℝ) / 2)) j := by
+  have h1 := (Real.sqrt_pos.2 ht0).ne'
+  have h2 := (Real.sqrt_pos.2 (sub_pos.2 ht1)).ne'
+  have h3 := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ N + 1)
+  have h4 := Real.sq_sqrt r.coe_nonneg
+  rcases j with k | ⟨⟩ <;> dsimp only [cavityCoeff, Sum.elim_inl, Sum.elim_inr] <;> field_simp
+  · linarith only [h3]
+  · linarith only [h4]
+
+/-- Proposition 3.2.1 with one term for each Gaussian coordinate: the couplings `g_{k,N}` and the
+field `y`, which is `√r` times a standard Gaussian variable. -/
+private theorem hasDerivAt_integral_integral_pi_cavity_coord [LinearOrder R] (hκ : 0 < κ)
+    (hrr : rBar ≤ r) (hu0 : ∀ x, u x ≤ 0) (hu1 : Differentiable ℝ u)
+    (hu2 : Differentiable ℝ (deriv u)) {D D₂ : ℝ} (hD : ∀ x, |deriv u x| ≤ D)
+    (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1)
+    {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) {C : ℝ} {m : ℕ}
+    (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m)
+    {G : ℝ → CavDis[N, M] → Measure (ℝ^(N + 1))} (hG : ∀ s p, G s p = gibbs⟨s, p⟩) :
+    (∀ j, Integrable (fun p => replicaDiff (G t p) f fun x =>
+        cavityEnergyDeriv₂ u t j p x + cavityEnergyDeriv u t j p x ^ 2) cavLaw[N, M, r]) ∧
+      (∀ j, Integrable (fun p => replicaPairAverage (G t p) f fun x y =>
+        cavityEnergyDeriv u t j p x * cavityEnergyDeriv u t j p y) cavLaw[N, M, r]) ∧
+      HasDerivAt (fun s => ∫ p, ∫ σ, f σ ∂(Measure.pi fun _ : R => G s p) ∂cavLaw[N, M, r])
+        ((((r : ℝ) - rBar) / 2 * ∫ p, replicaDiff (G t p) f (fun x => x (Fin.last N) ^ 2)
+            ∂cavLaw[N, M, r]) +
+          ∑ j : Fin M ⊕ Unit, Sum.elim (fun _ => ((N : ℝ) + 1)⁻¹ / 2) (fun _ => -((r : ℝ) / 2)) j *
+            ((∫ p, replicaDiff (G t p) f (fun x => cavityEnergyDeriv₂ u t j p x +
+                cavityEnergyDeriv u t j p x ^ 2) ∂cavLaw[N, M, r]) +
+              2 * ∫ p, replicaPairAverage (G t p) f (fun x y =>
+                cavityEnergyDeriv u t j p x * cavityEnergyDeriv u t j p y)
+                ∂cavLaw[N, M, r])) t := by
+  obtain rfl : G = fun s p => gibbs⟨s, p⟩ := funext₂ hG
+  obtain ⟨h₁, h₂, hder⟩ := hasDerivAt_integral_integral_pi_cavity_standardized (N := N) (M := M)
+    (h := h) hκ hrr hu0 hu1 hu2 hD hD₂ ht0 ht1 hf hfb rfl
+  have hTi {Ψ : CavDis[N, M] → ℝ} (hΨ : Measurable Ψ) :
+      (Integrable (fun w : CavDis[N, M] => Ψ (√r * w.1, w.2)) cavLaw[N, M, 1] ↔
+        Integrable Ψ cavLaw[N, M, r]) ∧
+      ∫ w : CavDis[N, M], Ψ (√r * w.1, w.2) ∂cavLaw[N, M, 1] = ∫ p, Ψ p ∂cavLaw[N, M, r] :=
+    have hT := measurePreserving_sqrt_mul_cavityDisorder N M r
+    ⟨hT.integrable_comp hΨ.aestronglyMeasurable,
+      hT.integral_comp_of_aestronglyMeasurable hΨ.aestronglyMeasurable⟩
+  -- the derivatives of the energy do not depend on the field
+  have e₁ (j) (w : CavDis[N, M]) :
+      cavityEnergyDeriv u t j (√r * w.1, w.2) = cavityEnergyDeriv u t j w := by
+    rcases j with k | ⟨⟩ <;> rfl
+  have e₂ (j) (w : CavDis[N, M]) :
+      cavityEnergyDeriv₂ u t j (√r * w.1, w.2) = cavityEnergyDeriv₂ u t j w := by
+    rcases j with k | ⟨⟩ <;> rfl
+  have hE (s) : Measurable (uncurry fun (p : CavDis[N, M]) (σ : ℝ^(N + 1)) =>
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 (fun _ => u) p.2.1 p.2.2 σ) :=
+    measurable_cavity_exponent (fun _ => hu1.continuous.measurable) s
+  have ha (j) := measurable_cavityEnergyDeriv (N := N) (M := M) u t j
+  have hDi {φ : CavDis[N, M] → ℝ^(N + 1) → ℝ} (hφ : Measurable (uncurry φ)) :=
+    hTi (Ψ := fun p => replicaDiff gibbs⟨t, p⟩ f (φ p))
+      (measurable_replicaDiff_tilted (hE t) hφ hf)
+  have hD₁ (j) := hDi
+    (φ := fun p x => cavityEnergyDeriv₂ u t j p x + cavityEnergyDeriv u t j p x ^ 2)
+    (by simpa only [uncurry_def] using (ha j).2.fun_add ((ha j).1.pow_const 2))
+  have hD₀ := (hDi (φ := fun _ x => x (Fin.last N) ^ 2)
+    (((measurable_cavity_coord _).comp measurable_snd).pow_const 2)).2
+  have hP (j) := hTi (Ψ := fun p => replicaPairAverage gibbs⟨t, p⟩ f fun x y =>
+    cavityEnergyDeriv u t j p x * cavityEnergyDeriv u t j p y)
+    (measurable_replicaPairAverage_tilted (hE t)
+      (((ha j).1.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd))).mul
+        ((ha j).1.comp (measurable_fst.prodMk (measurable_snd.comp measurable_snd)))) hf)
+  have hm (s) := (hTi (Ψ := fun p => ∫ σ, f σ ∂(Measure.pi fun _ : R => gibbs⟨s, p⟩))
+    (measurable_integral_pi_tilted (ι := R) (hE s)
+    (hf.comp measurable_snd))).2
+  simp only [e₁, e₂] at hD₁ hP
+  refine ⟨fun j => (hD₁ j).1.1 (h₁ j), fun j => (hP j).1.1 (h₂ j), (hder.congr_of_eventuallyEq
+    (.of_forall fun s => (hm s).symm)).congr_deriv ?_⟩
+  simp only [cavityCoeff_deriv_mul_cavityCoeff r ht0 ht1, replicaDiff_const_mul,
+    integral_const_mul, (hD₁ _).2, (hP _).2, hD₀]
+
 end Path
 
 /-- **Talagrand, Proposition 3.2.1** (Eqs. (3.62)--(3.66)): for `κ > 0`, `r̄ ≤ r`, `u ≤ 0` with `u`
 and `u'` differentiable and `u', u''` bounded, `t ∈ (0, 1)`, and a measurable observable `f` on
 `(ℝ^(N+1))^R` of polynomial growth, the derivative of `ν_t (f) = 𝔼 ⟨f⟩_t` along the cavity path is
-`(N + 1)⁻¹ ∑_k 𝔼 [D (V_k) / 2 + P (U_k ⊗ U_k)] - 𝔼 [r P (ε ⊗ ε) + r̄ D (ε²) / 2]`, where
+`(N + 1)⁻¹ ∑_k (𝔼 D (V_k) / 2 + 𝔼 P (U_k ⊗ U_k)) - (r 𝔼 P (ε ⊗ ε) + r̄ 𝔼 D (ε²) / 2)`, where
 `D = replicaDiff G_t f`, `P = replicaPairAverage G_t f`, `ε` is the last spin, `U_k = u' (S_k) ε`
 and `V_k = (u'' + u'²) (S_k) ε²`. In the book's notation, Term I is
 `(N + 1)⁻¹ ∑_k 𝔼 [D (V_k) / 2]`, Term II is `(N + 1)⁻¹ ∑_k 𝔼 [P (U_k ⊗ U_k)]`, Term III is
@@ -623,112 +701,63 @@ theorem hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity [LinearOrder R] 
     (hu1 : Differentiable ℝ u) (hu2 : Differentiable ℝ (deriv u)) {D D₂ : ℝ}
     (hD : ∀ x, |deriv u x| ≤ D) (hD₂ : ∀ x, |deriv (deriv u) x| ≤ D₂) {t : ℝ}
     (ht0 : 0 < t) (ht1 : t < 1) {f : (R → ℝ^(N + 1)) → ℝ} (hf : Measurable f) {C : ℝ} {m : ℕ}
-    (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) :
-    let P : Measure CavDis[N, M] := cavLaw[N, M, r]
-    let G : ℝ → CavDis[N, M] → Measure (ℝ^(N + 1)) := fun s p =>
-      (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
-        -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 (fun _ => u) p.2.1 p.2.2 σ
-    let U : Fin M → CavDis[N, M] → ℝ^(N + 1) → ℝ := fun k p σ =>
-      deriv u cfield[N, t, p.2.1, k, σ] * σ (Fin.last N)
-    let V : Fin M → CavDis[N, M] → ℝ^(N + 1) → ℝ := fun k p σ =>
-      (deriv (deriv u) cfield[N, t, p.2.1, k, σ] + deriv u cfield[N, t, p.2.1, k, σ] ^ 2) *
-        σ (Fin.last N) ^ 2
-    (∀ k, Integrable (fun p => replicaDiff (G t p) f (V k p)) P) ∧
-      (∀ k, Integrable (fun p => replicaPairAverage (G t p) f (fun a b => U k p a * U k p b)) P) ∧
+    (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m)
+    {G : ℝ → CavDis[N, M] → Measure (ℝ^(N + 1))}
+    (hG : ∀ s p, G s p = (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+      -shcherbinaTirozziCavityHamiltonian κ h r rBar s p.1 (fun _ => u) p.2.1 p.2.2 σ)
+    {U V : Fin M → CavDis[N, M] → ℝ^(N + 1) → ℝ}
+    (hU : ∀ k p σ, U k p σ = deriv u cfield[N, t, p.2.1, k, σ] * σ (Fin.last N))
+    (hV : ∀ k p σ, V k p σ = (deriv (deriv u) cfield[N, t, p.2.1, k, σ] +
+      deriv u cfield[N, t, p.2.1, k, σ] ^ 2) * σ (Fin.last N) ^ 2) :
+    (∀ k, Integrable (fun p => replicaDiff (G t p) f (V k p)) cavLaw[N, M, r]) ∧
+      (∀ k, Integrable (fun p => replicaPairAverage (G t p) f (fun a b => U k p a * U k p b))
+        cavLaw[N, M, r]) ∧
       Integrable (fun p => replicaPairAverage (G t p) f
-        (fun a b => a (Fin.last N) * b (Fin.last N))) P ∧
-      Integrable (fun p => replicaDiff (G t p) f (fun σ => σ (Fin.last N) ^ 2)) P ∧
-      HasDerivAt (fun s => ∫ p, ∫ σ, f σ ∂(Measure.pi fun _ : R => G s p) ∂P)
-        (((N : ℝ) + 1)⁻¹ * (∑ k : Fin M, ∫ p, (replicaDiff (G t p) f (V k p) / 2 +
-            replicaPairAverage (G t p) f (fun a b => U k p a * U k p b)) ∂P) -
-          ∫ p, ((r : ℝ) * replicaPairAverage (G t p) f
-              (fun a b => a (Fin.last N) * b (Fin.last N)) +
-            rBar * replicaDiff (G t p) f (fun σ => σ (Fin.last N) ^ 2) / 2) ∂P) t := by
-  intro P G U V
-  have hum : Measurable u := hu1.continuous.measurable
-  have hlast : Measurable fun q : CavDis[N, M] × ℝ^(N + 1) => q.2 (Fin.last N) :=
-    (measurable_cavity_coord _).comp measurable_snd
-  obtain ⟨h₁, h₂, hder⟩ := hasDerivAt_integral_integral_pi_cavity_standardized (N := N) (M := M)
-    (h := h) hκ hrr hu0 hu1 hu2 hD hD₂ ht0 ht1 hf hfb rfl
-  -- the field `y` is `√r` times a standard Gaussian variable
-  let T (w : CavDis[N, M]) : CavDis[N, M] := (Real.sqrt r * w.1, w.2)
-  have hT : MeasurePreserving T cavLaw[N, M, 1] P :=
-    measurePreserving_sqrt_mul_cavityDisorder N M r
-  have hTi {Ψ : CavDis[N, M] → ℝ} (hΨ : Measurable Ψ) :
-      (Integrable (fun w => Ψ (T w)) cavLaw[N, M, 1] ↔ Integrable Ψ P) ∧
-        ∫ w, Ψ (T w) ∂cavLaw[N, M, 1] = ∫ p, Ψ p ∂P :=
-    ⟨hT.integrable_comp hΨ.aestronglyMeasurable,
-      hT.integral_comp_of_aestronglyMeasurable hΨ.aestronglyMeasurable⟩
-  have hV (k) (w : CavDis[N, M]) : (fun x => cavityEnergyDeriv₂ u t (.inl k) w x +
-      cavityEnergyDeriv u t (.inl k) w x ^ 2) = V k (T w) := by
+        (fun a b => a (Fin.last N) * b (Fin.last N))) cavLaw[N, M, r] ∧
+      Integrable (fun p => replicaDiff (G t p) f (fun σ => σ (Fin.last N) ^ 2)) cavLaw[N, M, r] ∧
+      HasDerivAt (fun s => ∫ p, ∫ σ, f σ ∂(Measure.pi fun _ : R => G s p) ∂cavLaw[N, M, r])
+        (((N : ℝ) + 1)⁻¹ * (∑ k : Fin M,
+            ((∫ p, replicaDiff (G t p) f (V k p) ∂cavLaw[N, M, r]) / 2 +
+            ∫ p, replicaPairAverage (G t p) f (fun a b => U k p a * U k p b) ∂cavLaw[N, M, r])) -
+          (r * (∫ p, replicaPairAverage (G t p) f
+              (fun a b => a (Fin.last N) * b (Fin.last N)) ∂cavLaw[N, M, r]) +
+            rBar * (∫ p, replicaDiff (G t p) f (fun σ => σ (Fin.last N) ^ 2)
+              ∂cavLaw[N, M, r]) / 2)) t := by
+  obtain ⟨h₁, h₂, hder⟩ := hasDerivAt_integral_integral_pi_cavity_coord hκ hrr hu0 hu1 hu2 hD hD₂
+    ht0 ht1 hf hfb hG
+  have eU (k p) : cavityEnergyDeriv u t (.inl k) p = U k p := funext fun σ => (hU k p σ).symm
+  have eV (k) (p : CavDis[N, M]) : (fun x => cavityEnergyDeriv₂ u t (.inl k) p x +
+      cavityEnergyDeriv u t (.inl k) p x ^ 2) = V k p := by
     funext x
-    dsimp only [cavityEnergyDeriv, cavityEnergyDeriv₂, V, T]
+    rw [hV]
+    dsimp only [cavityEnergyDeriv, cavityEnergyDeriv₂]
     ring
-  have hε (w : CavDis[N, M]) : (fun x => cavityEnergyDeriv₂ u t (.inr ()) w x +
-      cavityEnergyDeriv u t (.inr ()) w x ^ 2) = fun x => x (Fin.last N) ^ 2 :=
+  have eε (p : CavDis[N, M]) : (fun x => cavityEnergyDeriv₂ u t (.inr ()) p x +
+      cavityEnergyDeriv u t (.inr ()) p x ^ 2) = fun x => x (Fin.last N) ^ 2 :=
     funext fun _ => zero_add _
-  have hGm := measurable_cavity_exponent (N := N) (κ := κ) (h := h) (r := r) (rBar := rBar)
-    (fun _ : Fin M => hum) t
-  have hDm {φ : CavDis[N, M] → ℝ^(N + 1) → ℝ} (hφ : Measurable (uncurry φ)) :
-      Measurable fun p => replicaDiff (G t p) f (φ p) := measurable_replicaDiff_tilted hGm hφ hf
-  have hPm {φ : CavDis[N, M] → ℝ^(N + 1) → ℝ} (hφ : Measurable (uncurry φ)) :
-      Measurable fun p => replicaPairAverage (G t p) f fun x y => φ p x * φ p y :=
-    measurable_replicaPairAverage_tilted hGm
-      ((hφ.comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd))).mul
-        (hφ.comp (measurable_fst.prodMk (measurable_snd.comp measurable_snd)))) hf
-  have hVm (k) : Measurable (uncurry (V k)) :=
-    (((measurable_deriv (deriv u)).comp (measurable_cavity_field t k)).add
-      (((measurable_deriv u).comp (measurable_cavity_field t k)).pow_const 2)).mul
-        (hlast.pow_const 2)
-  have hUm (k) : Measurable (uncurry (U k)) :=
-    ((measurable_deriv u).comp (measurable_cavity_field t k)).mul hlast
-  have hD₁ (k) := hTi (hDm (hVm k))
-  have hP₁ (k) := hTi (hPm (φ := U k) (hUm k))
-  have hD₀ := hTi (hDm (φ := fun _ x => x (Fin.last N) ^ 2) (hlast.pow_const 2))
-  have hP₀ := hTi (hPm (φ := fun _ x => x (Fin.last N)) hlast)
-  have i₁ (k) := (hD₁ k).1.1 (by simpa only [hV] using h₁ (.inl k))
-  have i₂ (k) := (hP₁ k).1.1 (h₂ (.inl k))
-  have i₃ := hP₀.1.1 (h₂ (.inr ()))
-  have i₄ := hD₀.1.1 (by simpa only [hε] using h₁ (.inr ()))
-  have hm (s) : Measurable fun p => ∫ σ, f σ ∂(Measure.pi fun _ : R => G s p) :=
-    measurable_integral_pi_tilted (measurable_cavity_exponent (fun _ => hum) s)
-      (hf.comp measurable_snd)
-  refine ⟨i₁, i₂, i₃, i₄, (hder.congr_of_eventuallyEq
-    (.of_forall fun s => (hTi (hm s)).2.symm)).congr_deriv ?_⟩
-  have hb₁ (k) : cavityCoeff N M (1 / (2 * Real.sqrt t)) (-(Real.sqrt r / (2 * Real.sqrt (1 - t))))
-      (.inl k) * cavityCoeff N M (Real.sqrt t) (Real.sqrt (1 - t) * Real.sqrt r) (.inl k) =
-        ((N : ℝ) + 1)⁻¹ / 2 := by
-    have h1 := (Real.sqrt_pos.2 ht0).ne'
-    dsimp only [cavityCoeff, Sum.elim_inl]
-    have h2 := Real.sq_sqrt (by positivity : (0 : ℝ) ≤ N + 1)
-    field_simp
-    linarith only [h2]
-  have hb₂ : cavityCoeff N M (1 / (2 * Real.sqrt t)) (-(Real.sqrt r / (2 * Real.sqrt (1 - t))))
-      (.inr ()) * cavityCoeff N M (Real.sqrt t) (Real.sqrt (1 - t) * Real.sqrt r) (.inr ()) =
-        -(r / 2) := by
-    have h1 := (Real.sqrt_pos.2 (sub_pos.2 ht1)).ne'
-    dsimp only [cavityCoeff, Sum.elim_inr]
-    have h2 := Real.sq_sqrt r.coe_nonneg
-    field_simp
-    linarith only [h2]
-  simp only [Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, hV,
-    replicaDiff_const_mul, integral_const_mul, hb₁]
-  have h₃₄ := integral_add (i₃.const_mul (r : ℝ)) ((i₄.const_mul rBar).div_const 2)
-  rw [integral_div, integral_const_mul, integral_const_mul] at h₃₄
-  rw [h₃₄, Finset.mul_sum]
-  have hk (k) : ((N : ℝ) + 1)⁻¹ * ∫ p, (replicaDiff (G t p) f (V k p) / 2 +
-      replicaPairAverage (G t p) f (fun a b => U k p a * U k p b)) ∂P =
-        ((N : ℝ) + 1)⁻¹ / 2 * ((∫ p, replicaDiff (G t p) f (V k p) ∂P) +
-          2 * ∫ p, replicaPairAverage (G t p) f (fun a b => U k p a * U k p b) ∂P) := by
-    rw [integral_add ((i₁ k).div_const 2) (i₂ k), integral_div]
-    ring
-  have hsum := Finset.sum_congr rfl fun k (_ : k ∈ Finset.univ) =>
-    congrArg₂ (fun x y => ((N : ℝ) + 1)⁻¹ / 2 * (x + 2 * y)) (hD₁ k).2 (hP₁ k).2
-  refine (congrArg₂ (fun x y => ((r : ℝ) - rBar) / 2 * x + y) hD₀.2 (congrArg₂ (· + ·) hsum
-    (congrArg₂ (fun x y => x * y) hb₂ (congrArg₂ (fun x y => x + 2 * y)
-      ((integral_congr_ae (ae_of_all _ fun w => congrArg _ (hε w))).trans hD₀.2) hP₀.2)))).trans ?_
-  rw [Finset.sum_congr rfl fun k _ => hk k]
-  ring
+  have i₁ (k) := h₁ (.inl k)
+  have i₂ (k) := h₂ (.inl k)
+  have i₄ := h₁ (.inr ())
+  have i₃ : Integrable (fun p => replicaPairAverage (G t p) f
+    (fun a b => a (Fin.last N) * b (Fin.last N))) cavLaw[N, M, r] := h₂ (.inr ())
+  simp only [eV] at i₁
+  simp only [eU] at i₂
+  simp only [eε] at i₄
+  refine ⟨i₁, i₂, i₃, i₄, hder.congr_deriv ?_⟩
+  have e₁ (k) := congrArg (fun φ => ∫ p, replicaDiff (G t p) f (φ p) ∂cavLaw[N, M, r])
+    (funext (eV k))
+  have e₂ (k) : ∫ p, replicaPairAverage (G t p) f (fun x y => cavityEnergyDeriv u t (.inl k) p x *
+      cavityEnergyDeriv u t (.inl k) p y) ∂cavLaw[N, M, r] =
+        ∫ p, replicaPairAverage (G t p) f (fun a b => U k p a * U k p b) ∂cavLaw[N, M, r] := by
+    simp only [eU]
+  have e₃ := congrArg (fun φ => ∫ p, replicaDiff (G t p) f (φ p) ∂cavLaw[N, M, r]) (funext eε)
+  have e₄ : ∫ p, replicaPairAverage (G t p) f (fun x y => cavityEnergyDeriv u t (.inr ()) p x *
+      cavityEnergyDeriv u t (.inr ()) p y) ∂cavLaw[N, M, r] = ∫ p, replicaPairAverage (G t p) f
+        (fun a b => a (Fin.last N) * b (Fin.last N)) ∂cavLaw[N, M, r] := rfl
+  simp only [Fintype.sum_sum_type, Finset.univ_unique, PUnit.default_eq_unit, Finset.sum_singleton,
+    Sum.elim_inl, Sum.elim_inr, e₁, e₂, e₃, e₄, Finset.mul_sum]
+  rw [← add_assoc, add_right_comm, add_comm, sub_eq_add_neg]
+  exact congrArg₂ (· + ·) (Finset.sum_congr rfl fun k _ => by ring) (by ring)
 
 /-- An integrable bound uniform over the cavity path for polynomially bounded observables. -/
 private theorem exists_integrable_bound_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (hκ : 0 < κ)

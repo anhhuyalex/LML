@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Moment.ExpMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Moments.ExpSq
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Tilted.QuadraticTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SquaredNormConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.Convexity
 
@@ -24,7 +25,9 @@ Throughout, `B^*` denotes the expression of Eq. (3.27),
   Corollary 3.1.7.
 * `SpinGlasses.exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le`: Corollary 3.1.9.
 * `SpinGlasses.integral_exp_shcherbinaTirozzi_radius_div_four_le`: Eq. (3.33).
-* `SpinGlasses.integral_shcherbinaTirozzi_radius_pow_le`: Lemma 3.1.10.
+* `SpinGlasses.integral_shcherbinaTirozzi_radius_pow_le`: Lemma 3.1.10, and
+  `SpinGlasses.integral_le_of_le_shcherbinaTirozzi_radius_pow` for a function of the disorder that
+  is at most a power of `B^*`.
 -/
 
 @[expose] public section
@@ -46,77 +49,51 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le_exp (κ₀ h�
         ∫ σ, Real.exp (κ / 2 * ‖σ‖ ^ 2)
             ∂(volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ) ≤
           Real.exp (K * (N + Real.sqrt (∑ k, ∑ i, g k i ^ 2) + ∑ i, g₀ i ^ 2)) := by
-  set K : ℝ := 1 + 10 * |D| + |D| * Real.sqrt (10 / κ₀) + h₀ ^ 2 / (2 * κ₀) with hK
-  have h10 : 0 ≤ h₀ ^ 2 / (2 * κ₀) := div_nonneg (sq_nonneg _) (by positivity)
-  have hDs : 0 ≤ |D| * Real.sqrt (10 / κ₀) := mul_nonneg (abs_nonneg _) (Real.sqrt_nonneg _)
-  refine ⟨K, by rw [hK]; linarith [abs_nonneg D],
+  refine ⟨1 + 10 * |D| + |D| * √(10 / κ₀) + h₀ ^ 2 / (2 * κ₀), by positivity,
     fun N M κ h u g g₀ hκ hh hM hu hu0 hD => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hD0 := abs_nonneg D
-  replace hD (k : Fin M) (x : ℝ) : -|D| * (1 + |x|) ≤ u k x :=
-    (mul_le_mul_of_nonneg_right (neg_le_neg (le_abs_self D)) (by positivity)).trans (hD k x)
-  clear_value K
-  generalize |D| = D at hK hDs hD0 hD
-  set S : ℝ := ∑ k, ∑ i, g k i ^ 2 with hS
-  set T : ℝ := ∑ i, g₀ i ^ 2 with hT
-  have hS0 : 0 ≤ S := Finset.sum_nonneg fun k _ => Finset.sum_nonneg fun i _ => sq_nonneg _
-  have hT0 : 0 ≤ T := Finset.sum_nonneg fun i _ => sq_nonneg _
-  have h35 := (integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le (h := h) hκ0 hu hu0 g g₀).2
-  have h36 := inv_integral_exp_neg_shcherbinaTirozziHamiltonian_le (h := h) hκ0 hu hu0 hD g g₀
-  rw [← hS] at h36
-  rw [← hT] at h35
-  have h2 : (κ / π) ^ ((N : ℝ) / 2) * (2 * π / κ) ^ ((N : ℝ) / 2) ≤ Real.exp N := by
-    rw [← Real.mul_rpow (by positivity) (by positivity),
-      show κ / π * (2 * π / κ) = 2 by field_simp]
-    have h2e : (2 : ℝ) ≤ Real.exp 1 := by
-      have := Real.add_one_le_exp (1 : ℝ)
-      linarith
-    refine (Real.rpow_le_rpow zero_le_two h2e (by positivity)).trans ?_
-    rw [Real.exp_one_rpow, Real.exp_le_exp]
-    linarith [Nat.cast_nonneg (α := ℝ) N]
   have hMN : (M : ℝ) ≤ 10 * N := by exact_mod_cast hM
-  have hsqrt : Real.sqrt (M / (κ * N) * S) ≤ Real.sqrt (10 / κ₀) * Real.sqrt S := by
-    rw [← Real.sqrt_mul (by positivity)]
-    refine Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right ?_ hS0)
-    rcases Nat.eq_zero_or_pos N with hN | hN
-    · rw [hN, Nat.cast_zero, mul_zero, div_zero]
-      positivity
-    rw [div_le_div_iff₀ (by positivity) hκ₀]
-    calc (M : ℝ) * κ₀ ≤ 10 * N * κ := mul_le_mul hMN hκ hκ₀.le (by positivity)
-      _ = 10 * (κ * N) := by ring
-  have hfield : h ^ 2 * T / (2 * κ) ≤ h₀ ^ 2 / (2 * κ₀) * T := by
+  let v (k : Fin M) : ℝ^N := WithLp.toLp 2 fun i => (√N)⁻¹ * g k i
+  let a : ℝ^N := WithLp.toLp 2 fun i => h * g₀ i
+  -- the opposite of the Hamiltonian is a ridge potential with directions `v k`
+  have hD' (k : Fin M) (x : ℝ) : -(|D| + |D| * |x|) ≤ u k x := by
+    have h0 := mul_le_mul_of_nonneg_right (le_abs_self D) (by positivity : 0 ≤ 1 + |x|)
+    linarith only [h0, hD k x]
+  have h1 := (integral_exp_half_sq_norm_tilted_ridge_le hκ0 hu hu0 (abs_nonneg D) hD' le_rfl
+    v 0 a).2
+  simp only [zero_mul, sub_zero, add_zero, finrank_euclideanSpace_fin, v, a,
+    EuclideanSpace.inner_toLp_const_mul_eq (√N)⁻¹, ← neg_shcherbinaTirozziHamiltonian_eq] at h1
+  refine h1.trans ((mul_le_mul_of_nonneg_right (?_ : _ ≤ Real.exp N) (Real.exp_pos _).le).trans ?_)
+  · rw [← Real.exp_one_rpow]
+    exact (Real.rpow_le_rpow_of_exponent_le one_le_two (half_le_self N.cast_nonneg)).trans
+      (Real.rpow_le_rpow two_pos.le (by linarith only [Real.add_one_le_exp (1 : ℝ)])
+        N.cast_nonneg)
+  rw [← Real.exp_add, Real.exp_le_exp, Fin.sum_const, nsmul_eq_mul]
+  set S : ℝ := ∑ k, ∑ i, g k i ^ 2
+  set T : ℝ := ∑ i, g₀ i ^ 2
+  have hT0 : 0 ≤ T := by positivity
+  have hrow : (√(2 * κ))⁻¹ * ∑ k, ‖v k‖ ≤ √(10 / κ₀) * √S := by
+    have hv (k : Fin M) : ‖v k‖ ^ 2 = (N : ℝ)⁻¹ * ∑ i, g k i ^ 2 := by
+      simp only [v, EuclideanSpace.real_norm_sq_eq, mul_pow, inv_pow, Real.sq_sqrt N.cast_nonneg,
+        Finset.mul_sum]
+    have hcs := sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := fun k => ‖v k‖)
+    simp only [Finset.card_univ, Fintype.card_fin, hv, ← Finset.mul_sum, ← mul_assoc] at hcs
+    rw [← Real.sqrt_mul (by positivity), div_eq_inv_mul, mul_assoc]
+    refine Real.le_sqrt_of_sq_le ?_
+    rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity)]
+    exact mul_le_mul (inv_anti₀ hκ₀ (by linarith only [hκ, hκ0])) (hcs.trans
+      (mul_le_mul_of_nonneg_right (mul_inv_le_of_le_mul₀ N.cast_nonneg (by norm_num) hMN)
+        (by positivity))) (sq_nonneg _) (by positivity)
+  have hfield : ‖a‖ ^ 2 / (2 * κ) ≤ h₀ ^ 2 / (2 * κ₀) * T := by
+    simp only [a, EuclideanSpace.real_norm_sq_eq, mul_pow, ← Finset.mul_sum]
     rw [div_mul_eq_mul_div]
-    exact div_le_div₀ (mul_nonneg (sq_nonneg _) hT0)
-      (mul_le_mul_of_nonneg_right (show h ^ 2 ≤ h₀ ^ 2 by
-        rw [← sq_abs h]
-        exact pow_le_pow_left₀ (abs_nonneg _) hh 2) hT0) (by positivity)
-      (by linarith)
-  have htotal : (N : ℝ) + D * (M + Real.sqrt (M / (κ * N) * S)) + h ^ 2 * T / (2 * κ) ≤
-      K * (N + Real.sqrt S + T) := by
-    have h1 : D * (M + Real.sqrt (M / (κ * N) * S)) ≤
-        10 * D * N + D * Real.sqrt (10 / κ₀) * Real.sqrt S := by
-      have := mul_le_mul_of_nonneg_left (add_le_add hMN hsqrt) hD0
-      linarith
-    have hKN : (1 + 10 * D) * N ≤ K * N :=
-      mul_le_mul_of_nonneg_right (by rw [hK]; linarith) (Nat.cast_nonneg N)
-    have hKS : D * Real.sqrt (10 / κ₀) * Real.sqrt S ≤ K * Real.sqrt S :=
-      mul_le_mul_of_nonneg_right (by rw [hK]; linarith) (Real.sqrt_nonneg _)
-    have hKT : h₀ ^ 2 / (2 * κ₀) * T ≤ K * T :=
-      mul_le_mul_of_nonneg_right (by rw [hK]; linarith) hT0
-    rw [mul_add, mul_add]
-    linarith
-  refine h35.trans ?_
-  refine (mul_le_mul_of_nonneg_right h36 (by positivity)).trans ?_
-  calc (κ / π) ^ ((N : ℝ) / 2) * Real.exp (D * (M + Real.sqrt (M / (κ * N) * S))) *
-        ((2 * π / κ) ^ ((N : ℝ) / 2) * Real.exp (h ^ 2 * T / (2 * κ)))
-      = ((κ / π) ^ ((N : ℝ) / 2) * (2 * π / κ) ^ ((N : ℝ) / 2)) *
-          (Real.exp (D * (M + Real.sqrt (M / (κ * N) * S))) *
-            Real.exp (h ^ 2 * T / (2 * κ))) := by ring
-    _ ≤ Real.exp N * (Real.exp (D * (M + Real.sqrt (M / (κ * N) * S))) *
-          Real.exp (h ^ 2 * T / (2 * κ))) := mul_le_mul_of_nonneg_right h2 (by positivity)
-    _ ≤ Real.exp (K * (N + Real.sqrt S + T)) := by
-        rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp, ← add_assoc]
-        exact htotal
+    exact div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_right
+      (sq_le_sq' (neg_le_of_abs_le hh) (le_of_abs_le hh)) hT0) (by positivity)
+      (by linarith only [hκ])
+  have hpos : 0 ≤ (1 + 10 * |D|) * (√S + T) + |D| * √(10 / κ₀) * (N + T) +
+    h₀ ^ 2 / (2 * κ₀) * (N + √S) := by positivity
+  linarith only [mul_le_mul_of_nonneg_left hrow (abs_nonneg D), hfield, hpos,
+    mul_le_mul_of_nonneg_right hMN (abs_nonneg D)]
 
 /-- **Corollary 3.1.9:** for `k ≤ 4 N`, `⟨‖σ‖^{2k}⟩ ≤ (K B^*)^k`. Integrability is part of the
 conclusion. -/
@@ -155,76 +132,45 @@ theorem integral_exp_shcherbinaTirozzi_radius_div_four_le (hM : M ≤ 11 * N) :
           Real.exp ((N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / 4)
           ∂((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
             (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ Real.exp (4 * N) := by
-  set P₁ := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1 with hP₁
-  set P₀ := Measure.pi fun _ : Fin N => gaussianReal 0 1 with hP₀
-  rcases Nat.eq_zero_or_pos N with hN | hN
-  · have hM0 : M = 0 := by omega
-    subst hN hM0
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · obtain rfl : M = 0 := by omega
     simp
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
   have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  set t : ℝ := 1 / (8 * N) with ht
-  have ht0 : 0 ≤ t := by positivity
-  have ht4 : t ≤ 1 / 4 := by
-    rw [ht, div_le_div_iff₀ (by positivity) (by norm_num)]
-    linarith
-  -- the matrix part
-  have hrow := integrable_exp_mul_sum_sq_pi_gaussianReal_and_le (ι := Fin N) ht0 ht4
-  have e1 : ∀ g : Fin M → Fin N → ℝ, Real.exp (t * ∑ k, ∑ i, g k i ^ 2) =
-      ∏ k, Real.exp (t * ∑ i, g k i ^ 2) := fun g => by rw [Finset.mul_sum, Real.exp_sum]
-  have hmat : Integrable (fun g : Fin M → Fin N → ℝ => Real.exp (t * ∑ k, ∑ i, g k i ^ 2)) P₁ := by
-    simp_rw [e1]
-    exact Integrable.fintype_prod (f := fun _ : Fin M => fun x : Fin N → ℝ =>
-      Real.exp (t * ∑ i, x i ^ 2)) fun _ => hrow.1
-  have hmatI : ∫ g, Real.exp (t * ∑ k, ∑ i, g k i ^ 2) ∂P₁ ≤ Real.exp (2 * t * N * M) := by
-    simp_rw [e1]
-    rw [hP₁, integral_fintype_prod_eq_prod (fun _ : Fin M => fun x : Fin N → ℝ =>
-      Real.exp (t * ∑ i, x i ^ 2)), Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    refine (pow_le_pow_left₀ (integral_nonneg fun _ => (Real.exp_pos _).le) hrow.2 M).trans_eq ?_
-    rw [← Real.exp_natCast_mul, Fintype.card_fin]
-    congr 1
-    ring
-  have hfld := integrable_exp_mul_sum_sq_pi_gaussianReal_and_le (ι := Fin N) (t := 1 / 4)
-    (by norm_num) le_rfl
-  have hpt : ∀ d : (Fin M → Fin N → ℝ) × (Fin N → ℝ),
-      Real.exp ((N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / 4) ≤
-        Real.exp (3 * N / 8) * (Real.exp (t * ∑ k, ∑ i, d.1 k i ^ 2) *
-          Real.exp (1 / 4 * ∑ i, d.2 i ^ 2)) := fun d => by
+  have hN0 : (0 : ℝ) < N := by positivity
+  have ht : 1 / (8 * N : ℝ) ≤ 1 / 4 :=
+    one_div_le_one_div_of_le (by norm_num) (by linarith only [hN1])
+  obtain ⟨hmat, hmatI⟩ := integrable_exp_mul_sum_sum_sq_pi_pi_gaussianReal_and_le (κ := Fin M)
+    (ι := Fin N) (by positivity) ht
+  obtain ⟨hfld, hfldI⟩ := integrable_exp_mul_sum_sq_pi_gaussianReal_and_le (ι := Fin N)
+    (t := 1 / 4) (by norm_num) le_rfl
+  have hpt (d : Dis[N, M]) : Real.exp ((N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / 4) ≤
+      Real.exp (3 * N / 8) * (Real.exp (1 / (8 * N) * ∑ k, ∑ i, d.1 k i ^ 2) *
+        Real.exp (1 / 4 * ∑ i, d.2 i ^ 2)) := by
     rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
-    set S : ℝ := ∑ k, ∑ i, d.1 k i ^ 2 with hS
-    have hS0 : 0 ≤ S := Finset.sum_nonneg fun k _ => Finset.sum_nonneg fun i _ => sq_nonneg _
-    have hsq : Real.sqrt S / 4 ≤ t * S + N / 8 := by
-      have h1 : 2 * Real.sqrt S * N ≤ S + N ^ 2 := by
-        nlinarith [sq_nonneg (Real.sqrt S - N), Real.sq_sqrt hS0]
-      have h2 : t * S + N / 8 = (S + N ^ 2) / (8 * N) := by
-        rw [ht]; field_simp
-      rw [h2, div_le_div_iff₀ (by norm_num) (by positivity)]
-      nlinarith
-    linarith
-  have hdom : Integrable (fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
-      Real.exp (3 * N / 8) * (Real.exp (t * ∑ k, ∑ i, d.1 k i ^ 2) *
-        Real.exp (1 / 4 * ∑ i, d.2 i ^ 2))) (P₁.prod P₀) :=
-    (hmat.mul_prod hfld.1).const_mul _
-  have hint : Integrable (fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
-      Real.exp ((N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / 4)) (P₁.prod P₀) :=
-    Integrable.mono' hdom (by fun_prop : Measurable fun d : (Fin M → Fin N → ℝ) × (Fin N → ℝ) =>
-      Real.exp ((N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / 4)).aestronglyMeasurable
-      (ae_of_all _ fun d => by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact hpt d)
+    set S : ℝ := ∑ k, ∑ i, d.1 k i ^ 2
+    have hS : √S ^ 2 = S := Real.sq_sqrt (by positivity)
+    have hsq : 0 ≤ (√S - N) ^ 2 / (8 * N) := by positivity
+    have he : (√S - N) ^ 2 / (8 * N) = 1 / (8 * N) * S - √S / 4 + N / 8 := by
+      rw [sub_sq, hS]
+      field_simp
+      ring
+    linarith only [hsq, he]
+  have hdom := (hmat.mul_prod hfld).const_mul (Real.exp (3 * N / 8))
+  have hint := hdom.mono' (by fun_prop : Measurable fun d : Dis[N, M] =>
+    Real.exp ((N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) / 4)).aestronglyMeasurable
+    (ae_of_all _ fun d => (Real.norm_of_nonneg (Real.exp_pos _).le).trans_le (hpt d))
   refine ⟨hint, (integral_mono hint hdom hpt).trans ?_⟩
   rw [integral_const_mul, integral_prod_mul
-    (fun g : Fin M → Fin N → ℝ => Real.exp (t * ∑ k, ∑ i, g k i ^ 2))
+    (fun g : Fin M → Fin N → ℝ => Real.exp (1 / (8 * N) * ∑ k, ∑ i, g k i ^ 2))
     (fun x : Fin N → ℝ => Real.exp (1 / 4 * ∑ i, x i ^ 2))]
-  refine (mul_le_mul_of_nonneg_left (mul_le_mul hmatI hfld.2
-    (integral_nonneg fun _ => (Real.exp_pos _).le) (Real.exp_pos _).le)
-    (Real.exp_pos _).le).trans ?_
-  rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp, Fintype.card_fin]
-  have h1 : 2 * t * N * M = M / 4 := by
-    rw [ht]; field_simp; ring
+  refine (mul_le_mul_of_nonneg_left (mul_le_mul hmatI hfldI (by positivity) (by positivity))
+    (by positivity)).trans ?_
+  simp only [← Real.exp_add, Real.exp_le_exp, Fintype.card_fin]
+  have h1 : 2 * (1 / (8 * (N : ℝ))) * (M * N) = M / 4 := by
+    field_simp
+    ring
   have hMN : (M : ℝ) ≤ 11 * N := by exact_mod_cast hM
-  rw [h1]
-  linarith
+  linarith only [h1, hMN]
 
 /-- The Gaussian disorder radius has moments of every order under the load cap.
 The bound keeps its dependence on the moment order, including when `N < k`. -/
@@ -262,6 +208,22 @@ theorem integral_shcherbinaTirozzi_radius_pow_le_of_load_le (hM : M ≤ 10 * N) 
         exact pow_add_pow_le (Nat.cast_nonneg _) (by positivity) hk0
     _ = (8 * (k + 4 * N)) ^ k := by rw [← mul_pow, ← mul_pow]; ring
 
+/-- A nonnegative function of the disorder that is at most `(A B^*) ^ k` has mean at most
+`(8 A (k + 4 N)) ^ k`. -/
+theorem integral_le_of_le_shcherbinaTirozzi_radius_pow (hM : M ≤ 10 * N) {k : ℕ} {A : ℝ}
+    (hA : 0 ≤ A) {Φ : Dis[N, M] → ℝ} (hΦ : AEStronglyMeasurable Φ law[N, M]) (hΦ0 : ∀ d, 0 ≤ Φ d)
+    (hle : ∀ d, Φ d ≤ (A * (N + √(∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2)) ^ k) :
+    Integrable Φ law[N, M] ∧ ∫ d, Φ d ∂law[N, M] ≤ (8 * A * (k + 4 * N)) ^ k := by
+  obtain ⟨hBi, hBle⟩ := integral_shcherbinaTirozzi_radius_pow_le_of_load_le hM k
+  simp only [mul_pow A] at hle
+  have hi : Integrable Φ law[N, M] := (hBi.const_mul _).mono' hΦ
+    (ae_of_all _ fun d => (Real.norm_of_nonneg (hΦ0 d)).trans_le (hle d))
+  refine ⟨hi, (integral_mono hi (hBi.const_mul _) hle).trans ?_⟩
+  rw [integral_const_mul]
+  refine (mul_le_mul_of_nonneg_left hBle (by positivity)).trans_eq ?_
+  rw [← mul_pow]
+  ring
+
 /-- **Lemma 3.1.10:** if `M ≤ 10 N` and `k ≤ N`, then `𝔼 (B^*)^k ≤ (40 N)^k` over the standard
 Gaussian disorder. -/
 theorem integral_shcherbinaTirozzi_radius_pow_le (hM : M ≤ 10 * N) {k : ℕ} (hk : k ≤ N) :
@@ -285,43 +247,22 @@ theorem exists_integral_integral_sq_norm_pow_shcherbinaTirozziGibbs_le
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (N M k : ℕ) (κ h : ℝ) (u : Fin M → ℝ → ℝ),
       κ₀ ≤ κ → |h| ≤ h₀ → M ≤ 10 * N → k ≤ 4 * N → (∀ k, Measurable (u k)) →
       (∀ k x, u k x ≤ 0) → (∀ k x, -D * (1 + |x|) ≤ u k x) →
-      let P := (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-      let G (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-        (volume : Measure (ℝ^N)).tilted (fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ)
-      Integrable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d)) P ∧
-        ∫ d, ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) ∂P ≤ (K * N) ^ k := by
+      ∀ G : Dis[N, M] → Measure (ℝ^N),
+        (∀ d, G d = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ) →
+      Integrable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d)) law[N, M] ∧
+        ∫ d, ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) ∂law[N, M] ≤ (K * N) ^ k := by
   obtain ⟨K, hK, hmoment⟩ := exists_integral_sq_norm_pow_shcherbinaTirozziGibbs_le κ₀ h₀ D hκ₀
   refine ⟨64 * K, by positivity,
-    fun N M k κ h u hκ hh hM hk hu hu0 huD => ?_⟩
-  intro P G
-  let B (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :=
-    (N : ℝ) + Real.sqrt (∑ j, ∑ i, d.1 j i ^ 2) + ∑ i, d.2 i ^ 2
-  have hB := integral_shcherbinaTirozzi_radius_pow_le_of_load_le (N := N) hM k
-  have hi : Integrable (fun d => (K * B d) ^ k) P := by
-    simp only [mul_pow]
-    exact hB.1.const_mul _
-  have hpt (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) :
-      ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d) ≤ (K * B d) ^ k :=
-    (hmoment N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 huD).2
-  have hm : Measurable (fun d => ∫ σ, ‖σ‖ ^ (2 * k) ∂(G d)) :=
-    measurable_integral_tilted
-      (measurable_shcherbinaTirozziHamiltonian κ h hu).neg (measurable_norm.pow_const _)
-  refine ⟨hi.mono' hm.aestronglyMeasurable (ae_of_all _ fun d => ?_), ?_⟩
-  · rw [Real.norm_of_nonneg (integral_nonneg fun _ => by positivity)]
-    exact hpt d
-  calc
-    _ ≤ ∫ d, (K * B d) ^ k ∂P :=
-      integral_mono_of_nonneg (ae_of_all _ fun _ => integral_nonneg fun _ => by positivity)
-        hi (ae_of_all _ hpt)
-    _ = K ^ k * ∫ d, B d ^ k ∂P := by simp only [mul_pow, integral_const_mul]
-    _ ≤ K ^ k * (8 * ((k : ℝ) + 4 * N)) ^ k := mul_le_mul_of_nonneg_left hB.2 (by positivity)
-    _ ≤ ((64 * K) * N) ^ k := by
-      have hk' : (k : ℝ) ≤ 4 * N := by exact_mod_cast hk
-      rw [← mul_pow]
-      refine pow_le_pow_left₀ (by positivity) ?_ _
-      have hb : 8 * ((k : ℝ) + 4 * N) ≤ 64 * N := by linarith
-      simpa only [mul_left_comm, mul_assoc] using mul_le_mul_of_nonneg_left hb hK
+    fun N M k κ h u hκ hh hM hk hu hu0 huD G hG => ?_⟩
+  simp only [hG]
+  refine (integral_le_of_le_shcherbinaTirozzi_radius_pow hM hK (measurable_integral_tilted
+    (measurable_shcherbinaTirozziHamiltonian κ h hu).neg
+      (measurable_norm.pow_const _)).aestronglyMeasurable (fun d => by positivity)
+    fun d => (hmoment N M k κ h u d.1 d.2 hκ hh hM hk hu hu0 huD).2).imp_right fun h1 =>
+      h1.trans (pow_le_pow_left₀ (by positivity) ?_ k)
+  have hk' : (k : ℝ) ≤ 4 * N := by exact_mod_cast hk
+  exact (mul_le_mul_of_nonneg_left (by linarith only [hk'] : (k : ℝ) + 4 * N ≤ 8 * N)
+    (by positivity)).trans_eq (by ring)
 
 /-- **The mean overlap is nonnegative and at most the mean self-overlap**, for a family of
 potentials `u k ≤ 0`, if the mean self-overlap at fixed disorder is integrable. -/

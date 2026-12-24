@@ -83,10 +83,8 @@ theorem franzLeone_free_energy_le (hp : 0 < p) (Qab : Measure (ℝ × ℝ)) [IsP
     (productSite f m j₀) hum hu (dilutedCloudTerm (productTheta f) (productSite f m j₀))
     (fun i x σ => rfl) (γ := γ) (Sum.elim (fun _ => l) (fun _ => -γ))
   rw [h0] at h1
-  have := mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 hN.le)
-  rw [mul_add, ← mul_assoc, inv_mul_cancel₀ hN.ne', one_mul, ← mul_assoc,
-    inv_mul_cancel₀ hN.ne', one_mul] at this
-  exact this
+  simpa only [mul_add, inv_mul_cancel_left₀ hN.ne'] using
+    mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 hN.le)
 
 end PoissonCloud
 
@@ -122,8 +120,8 @@ theorem map_cloud_clauses_eq (ν : Measure T) [IsProbabilityMeasure ν] (mean : 
       (fun (w : (C → ℕ) × (C × ℕ → T)) (I : C) => (w.1 I, fun j : ℕ => w.2 (I, j))) ∘
         Prod.map (fun (n : C ⊕ ι → ℕ) (I : C) => n (Sum.inl I))
           (fun (τ : (C ⊕ ι) × ℕ → T) (q : C × ℕ) => τ (Sum.inl q.1, q.2)) := rfl
-  rw [hfun, ← Measure.map_map (by fun_prop) (by fun_prop), ← Measure.map_prod_map _ _ (by fun_prop)
-    (by fun_prop), ha, hb]
+  rw [hfun, ← Measure.map_map (by fun_prop) (by fun_prop)]
+  rw [← Measure.map_prod_map _ _ (by fun_prop) (by fun_prop), ha, hb]
   exact Measure.map_pi_prod_infinitePi_curry (poissonMeasure l) ν
 
 

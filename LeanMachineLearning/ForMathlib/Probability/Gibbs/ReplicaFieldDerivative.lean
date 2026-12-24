@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Tilted.ExpectedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldPairBridge
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairAverageTilted
 
 /-!
 # The derivative of an expected Gibbs average along a path of fields
@@ -171,13 +172,8 @@ theorem sum_integral_fieldCrossTerm_zero_partials_eq [LinearOrder R] {μ : Measu
     exact congrArg (fun W => 2 * replicaPairAverage _ F W)
       (funext fun a => funext fun b => by ring)
   rw [sum_congr rfl fun k hk => (integral_congr_ae (ae_of_all _ (hone k hk))).trans
-    (integral_const_mul _ _), ← Finset.mul_sum, ← integral_finsetSum _ fun k hk =>
-      integrable_replicaPairAverage_tilted_of_bound hE (hWm k hk) (hWb k hk) hF hFb]
-  refine congrArg _ (integral_congr_ae (ae_of_all _ fun ω => ?_))
-  dsimp only
-  rw [← replicaPairAverage_finset_sum _ hF hFb J
-    (U := fun k a b => U a b * (v k ω a * v k ω b))
-    (fun k hk => (hWm k hk).comp (measurable_prodMk_left (x := ω))) fun k hk => hWb k hk ω]
+    (integral_const_mul _ _), ← Finset.mul_sum,
+    ← integral_replicaPairAverage_tilted_finset_sum hE hF hFb J hWm hWb]
   simp only [Finset.mul_sum]
 
 end MeasureTheory

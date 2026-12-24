@@ -134,9 +134,9 @@ theorem existsUnique_isFixedPt_gaussianCavity (v : ℝ≥0) {g w : ℝ → ℝ} 
     (F := fun h u => g (h + ∑ i, u i)) (K := Icc (-B) B) (q := fun _ => ENNReal.ofReal c) hF
     isCompact_Icc measurableSet_Icc ⟨0, by simpa using hB⟩
     (fun h u _ => abs_le.1 (hgB _)) (fun u u' _ _ => hlip u u') (by
-      rw [tsum_fintype, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
-        ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_lt_one]
-      exact hq)
+      simp only [tsum_fintype, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+      rwa [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
+        ENNReal.ofReal_lt_one])
   refine (existsUnique_congr fun μ => and_congr_right fun h => ?_).1 key
   have := h.1
   rw [Measure.infinitePi_eq_pi]
@@ -278,8 +278,7 @@ theorem existsUnique_isFixedPt_positiveTemperature (v : ℝ≥0) (J : ℝ) {n : 
     n (by simpa only [hwdef] using hq)
   · have hs : tanh y ^ 2 ≤ tanh z ^ 2 := sq_le_sq.2 (abs_tanh_le_abs_tanh.2 h)
     simp only [hwdef]
-    rw [inv_mul_le_iff₀ (hpos z), ← mul_assoc, mul_comm _ (_⁻¹), mul_assoc,
-      le_inv_mul_iff₀ (hpos y)]
+    rw [inv_mul_eq_div, inv_mul_eq_div, div_le_div_iff₀ (hpos z) (hpos y)]
     have hkey : 0 ≤ (tanh z ^ 2 - tanh y ^ 2) * (1 - tanh J ^ 2) * |tanh J| :=
       mul_nonneg (mul_nonneg (sub_nonneg.2 hs) (sub_nonneg.2 ht2)) (abs_nonneg _)
     simp only [mul_pow]

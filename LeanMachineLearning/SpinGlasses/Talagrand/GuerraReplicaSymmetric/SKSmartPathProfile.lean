@@ -362,12 +362,12 @@ theorem exists_sk_smart_path_profile_random_field {N : ℕ} (hN : 0 < N) (β q :
           (ae_of_all _ fun ω => hQle x _)).trans_eq (by simp)
       have hd : |∫ ω, Q x (η, ω) ∂(Pg.prod Pz) - (1 - q) ^ 2| ≤ (1 + |q|) ^ 2 + (1 - q) ^ 2 := by
         rw [abs_le]
-        constructor <;> nlinarith [sq_nonneg (1 - q)]
+        constructor <;> linarith [sq_nonneg (1 - q), sq_nonneg (1 + |q|)]
       have hsc := mul_le_mul (mul_le_mul (Real.abs_sin_le_one x) (Real.abs_cos_le_one x)
         (abs_nonneg _) zero_le_one) hd (abs_nonneg _) (by norm_num)
       rw [Real.norm_eq_abs, hM, abs_mul, abs_mul, abs_mul,
         abs_of_nonneg (by positivity : 0 ≤ β ^ 2 / 2)]
-      nlinarith [mul_le_mul_of_nonneg_left hsc (by positivity : 0 ≤ β ^ 2 / 2)]
+      linarith [mul_le_mul_of_nonneg_left hsc (by positivity : 0 ≤ β ^ 2 / 2)]
     · obtain ⟨φ', A', -, -, hd, -, hA', hφ'⟩ := hfib η
       have e1 : (fun s => (N : ℝ)⁻¹ *
           ∫ ω, Real.log (∑ σ, Real.exp (E s (η, ω) σ)) ∂(Pg.prod Pz)) = φ' := by

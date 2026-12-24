@@ -377,16 +377,19 @@ theorem integral_integral_tilted_sq_le_of_centered_prod
     (hcenter : ∀ x, ∫ z, ∫ ξ, G x z ξ ∂ν.tilted (B z) ∂ρ = 0)
     (field : Z → Ξ → T)
     (hfield : ∀ ω z a ξ, W (ω, z) (a, ξ) - B z ξ = F (field z ξ) ω a)
-    (y : T) :
-    let E (p : Ω × Z) (t : X × Ξ) := E₀ p.1 t.1 + W p t
-    let a (x : T) := ∫ p, ∫ t, (A x p t) ^ 2 ∂(μ.prod ν).tilted (E p) ∂P.prod ρ
-    (∀ x, a x ≤ (∫ p, ∫ t, G x p.2 t.2 * F x p.1 t.1
-      ∂(μ.prod ν).tilted (E p) ∂P.prod ρ) + 2 * w * d) →
-    a y ≤ 8 * d := by
-  intro E a hcav
+    (y : T)
+    (hcav : ∀ x, ∫ p, ∫ t, A x p t ^ 2 ∂(μ.prod ν).tilted (fun t => E₀ p.1 t.1 + W p t) ∂P.prod ρ ≤
+      (∫ p, ∫ t, G x p.2 t.2 * F x p.1 t.1
+        ∂(μ.prod ν).tilted (fun t => E₀ p.1 t.1 + W p t) ∂P.prod ρ) + 2 * w * d) :
+    ∫ p, ∫ t, A y p t ^ 2 ∂(μ.prod ν).tilted (fun t => E₀ p.1 t.1 + W p t) ∂P.prod ρ ≤ 8 * d := by
+  obtain ⟨a, ha⟩ : ∃ a : T → ℝ, ∀ x, a x =
+    ∫ p, ∫ t, A x p t ^ 2 ∂(μ.prod ν).tilted (fun t => E₀ p.1 t.1 + W p t) ∂P.prod ρ :=
+    ⟨_, fun _ => rfl⟩
+  simp only [← ha] at hcav ⊢
   have : Nonempty T := ⟨y⟩
-  have hbd (x : T) : 0 ≤ a x ∧ a x ≤ (2 * w) ^ 2 :=
-    integral_integral_sq_le_of_abs_le (P := P.prod ρ) (hAb x)
+  have hbd (x : T) : 0 ≤ a x ∧ a x ≤ (2 * w) ^ 2 := by
+    rw [ha]
+    exact integral_integral_sq_le_of_abs_le (P := P.prod ρ) (hAb x)
   have hbdd : BddAbove (Set.range a) := ⟨(2 * w) ^ 2, fun _ ⟨x, hx⟩ => hx ▸ (hbd x).2⟩
   have hS : 0 ≤ ⨆ x, a x := (hbd y).1.trans (le_ciSup hbdd y)
   have hprob₀ (ω : Ω) : IsProbabilityMeasure (μ.tilted (E₀ ω)) :=
@@ -396,7 +399,7 @@ theorem integral_integral_tilted_sq_le_of_centered_prod
       Real.exp (2 * w) * ((⨆ x, a x) + 4 * w * d) :=
     (integral_integral_tilted_sq_le_exp_mul_add (ρ := ρ) (ν := ν) he₀ hW (hFm x) (hAm x) hE₀b hWb
       (hFb x) (hAb x) (hdiff x)).trans (mul_le_mul_of_nonneg_left
-        (add_le_add_left (le_ciSup hbdd x) _) (Real.exp_nonneg _))
+        (add_le_add_left ((ha x).symm.trans_le (le_ciSup hbdd x)) _) (Real.exp_nonneg _))
   have hstep (x : T) : a x ≤ 1 / 2 * (⨆ x, a x) + 4 * d :=
     le_half_mul_add_of_abs_le hw hd hS hsmall (hcmp x)
       (abs_integral_integral_tilted_prod_mul_le (μ := μ) (ν := ν) (P := P) (ρ := ρ) (E := E₀)

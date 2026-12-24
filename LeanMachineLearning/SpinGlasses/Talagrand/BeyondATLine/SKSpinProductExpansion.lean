@@ -148,6 +148,7 @@ theorem abs_sk_avg_prod_last_spin_sub_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ 
     (fun σ => ∏ r, ((σ r (Fin.last N) : ℤˣ) : ℝ)) (A := 1) fun σ => by
       rw [Finset.abs_prod]
       exact Finset.prod_le_one₀ (fun _ _ => abs_nonneg _) fun _ _ => Int.abs_units_cast_le_one _
+  replace key := key _ rfl
   have Z := sk_cavity_decoupled_endpoint_replicas N β q h (Finset.univ : Finset (Fin n))
     fun _ => (1 : ℝ)
   simp only [one_mul, integral_const, probReal_univ, one_smul, mul_one, Finset.card_univ,

@@ -84,26 +84,22 @@ theorem sk_T_mixed_gaussian_moment_uniform
     (L S : J → Bool) (a b : J → R) (s : Finset J)
     (hnorm : ∀ j ∈ s, ¬(L j = true ∧ S j = true) → S j = false)
     (hord : ∀ j ∈ s, L j = true → S j = true → a j < b j) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
-      (β, h, q) ∈ Θ → ∀ N : ℕ,
-    let E : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ := fun g i =>
-      ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ) ∂(Measure.count.tilted (E g))
-    let T : J → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
-      fun j g ρ => ((N + 1 : ℝ)⁻¹ * ∑ i,
-        (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
-        (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
-          (if L j || S j then 0 else q)
-    let νT : Finset J → ℝ := fun s => ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ,
-      ∏ j ∈ s, T j g ρ ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-    let qh : ℝ := ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1
-    let α : ℝ := qh - 2 * q + 1
-    let D : ℝ := 1 - β ^ 2 * (1 - 4 * q + 3 * qh)
-    let B2 : ℝ := (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / D
-    let E0 : ℝ := (qh - q ^ 2) + β ^ 2 * (qh - q ^ 2) * (α / (1 - β ^ 2 * α)) +
-      2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2
-    |νT s - (∏ κ : R × R, ∫ x : ℝ,
+    ∃ C : ℝ, 0 < C ∧ ∀ (β h q qh : ℝ), (β, h, q) ∈ Θ →
+      ∫ t : ℝ, Real.tanh (β * t * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1 = qh → ∀ N : ℕ,
+      ∀ bmean : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → ℝ,
+      (∀ g i, bmean g i = ∫ σ : Fin (N + 1) → ℤˣ, (σ i : ℝ)
+        ∂(Measure.count.tilted ((skEnergy% N β h) g))) →
+      ∀ α D B2 E0 : ℝ, α = qh - 2 * q + 1 → D = 1 - β ^ 2 * (1 - 4 * q + 3 * qh) →
+      B2 = (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / D →
+      E0 = (qh - q ^ 2) + β ^ 2 * (qh - q ^ 2) * (α / (1 - β ^ 2 * α)) +
+        2 * β ^ 2 * (2 * q + q ^ 2 - 3 * qh) * B2 →
+    |(∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, ∏ j ∈ s, (((N + 1 : ℝ)⁻¹ * ∑ i,
+          (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
+          (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
+            (if L j || S j then 0 else q))
+          ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
+          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
+        (∏ κ : R × R, ∫ x : ℝ,
           (Real.sqrt (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) * x) ^
             (s.filter fun j => (L j = true ∧ S j = true) ∧ (a j, b j) = κ).card
             ∂gaussianReal 0 1) *
@@ -132,21 +128,30 @@ theorem sk_T_mixed_gaussian_moment_uniform
   have hsg : (sn.filter _) = sg := filter_not_filter_not_and_eq_filter L S s hnorm
   let MP : ℝ := (∏ κ, ((cP κ)! : ℝ)) * Real.sqrt (A₀ ^ 2) ^ (∑ κ, cP κ)
   let MS : ℝ := (∏ k, ((cS k)! : ℝ)) * Real.sqrt (A₀ ^ 2) ^ (∑ k, cS k)
-  refine ⟨C₁ + MP * C₂ + MP * MS * C₃, by positivity, fun β h q hx N => ?_⟩
+  refine ⟨C₁ + MP * C₂ + MP * MS * C₃, by positivity,
+    fun β h q qh hx hqh N bmean hb α D B2 E0 hα hD hB hE => ?_⟩
   have hfix := hΘ.fixedPoint hx
-  intro E bmean T νT qh α D B2 E0
-  obtain ⟨-, -, hB0, hB2⟩ := sk_single_variance_coefficient_bounds hA₀0 hfix rfl (hbd hx).2
-  obtain ⟨hA0, hA1⟩ := div_mem_Icc_of_inv_le hA₀0 (hbd hx).2
-    (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix)
-  have e₂ := hC₂ β h q hx N
-  simp only [hsg, hcS] at e₂
+  let νT : Finset J → ℝ := fun s => ∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, ∏ j ∈ s, (((N + 1 : ℝ)⁻¹ * ∑ i,
+            (if L j then (ρ (a j) i : ℝ) - bmean g i else bmean g i) *
+            (if S j then (ρ (b j) i : ℝ) - bmean g i else bmean g i)) -
+              (if L j || S j then 0 else q))
+    ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
+    ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
   have hZ : νT sg = ∫ g, (((N + 1 : ℝ)⁻¹ * ∑ i, bmean g i * bmean g i) - q) ^ sg.card
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) :=
     integral_congr_ae (ae_of_all _ fun g => integral_prod_eq_pow_card fun j hj ρ => by
-      simp [T, (mem_filter.1 hj).2])
+      simp [(mem_filter.1 hj).2])
+  subst hE hB hD hα hqh
+  obtain rfl : bmean = _ := funext₂ hb
+  obtain ⟨-, -, hB0, hB2⟩ := sk_single_variance_coefficient_bounds hA₀0 hfix rfl (hbd hx).2
+  obtain ⟨hA0, hA1⟩ := div_mem_Icc_of_inv_le hA₀0 (hbd hx).2
+    (tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix)
+  have e₂ := hC₂ β h q _ hx rfl N _ (fun _ _ => rfl) νT (fun _ => rfl) _ rfl
+  simp only [hsg, hcS] at e₂
   have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   exact Real.abs_sub_mul_mul_le_div_rpow hN hC₂0.le hC₃0.le (hC₁ β h q hx N) e₂
-    ((congrArg (|· - _|) hZ).trans_le (hC₃ β h q hx N))
+    ((congrArg (|· - _|) hZ).trans_le (hC₃ β h q _ hx rfl N _ (fun _ _ => rfl) _ _ _ _
+      rfl rfl rfl rfl))
     (abs_prod_integral_pow_scaled_gaussianReal_le_div_rpow cP hN hA0
       (hA1.trans (le_self_pow₀ hA₀ two_ne_zero)))
     (abs_prod_integral_pow_scaled_gaussianReal_le_div_rpow cS hN hB0 hB2)

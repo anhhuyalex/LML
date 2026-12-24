@@ -121,23 +121,6 @@ theorem div_one_sub_sq_mul_div_bounds {β α A : ℝ} {N : ℕ} (hA : 0 < A) (h�
   have h1 := div_mem_Icc_of_inv_le hA hden hα
   exact ⟨div_nonneg h1.1 (by positivity), div_le_div_of_nonneg_right h1.2 (by positivity)⟩
 
-/-- Generic four-variable rectangle bound: `((x₀ - x₁)(x₂ - x₃))² ≤ 16` for `|x_i| ≤ 1`. -/
-theorem sq_rect_le_of_abs_le_one {x₀ x₁ x₂ x₃ : ℝ}
-    (h0 : |x₀| ≤ 1) (h1 : |x₁| ≤ 1) (h2 : |x₂| ≤ 1) (h3 : |x₃| ≤ 1) :
-    ((x₀ - x₁) * (x₂ - x₃)) ^ 2 ≤ 16 := by
-  have hd1 : |x₀ - x₁| ≤ 2 := (abs_sub x₀ x₁).trans (by linarith)
-  have hd2 : |x₂ - x₃| ≤ 2 := (abs_sub x₂ x₃).trans (by linarith)
-  have hp : |(x₀ - x₁) * (x₂ - x₃)| ≤ 4 := by
-    rw [abs_mul]
-    nlinarith [abs_nonneg (x₀ - x₁), abs_nonneg (x₂ - x₃)]
-  nlinarith [sq_abs ((x₀ - x₁) * (x₂ - x₃)), abs_nonneg ((x₀ - x₁) * (x₂ - x₃))]
-
-/-- `((ε₁ - ε₂)(ε₃ - ε₄))² ≤ 16` for four signs. -/
-theorem sq_sign_rect_le (u₀ u₁ u₂ u₃ : ℤˣ) :
-    ((((u₀ : ℤ) : ℝ) - ((u₁ : ℤ) : ℝ)) * (((u₂ : ℤ) : ℝ) - ((u₃ : ℤ) : ℝ))) ^ 2 ≤ 16 :=
-  sq_rect_le_of_abs_le_one (Int.abs_units_cast_le_one u₀) (Int.abs_units_cast_le_one u₁)
-    (Int.abs_units_cast_le_one u₂) (Int.abs_units_cast_le_one u₃)
-
 /-- **The last site of the rectangular overlap** (Eq. (1.215) with `τ₁ = ∞`, and Eq. (1.242)): with
 `q̂ = 𝔼 tanh⁴ (β z √q + h)`,
 `|ν(((ε₁ - ε₂)(ε₃ - ε₄))²) - 4 (1 - 2q + q̂)| ≤ 512 β² e^{144 β²} 𝔼⟨|R_{1,2} - q|⟩`. -/
@@ -160,7 +143,9 @@ theorem abs_sk_rect_last_site_sq_sub_le (N : ℕ) (β h q : ℝ)
   have T := sk_cavity_nu_sub_nu_zero_le_of_abs_le N 4 β q h (fixedPoint_mem_Icc hfix) (M := 16)
     (fun σ => ((((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *
       (((σ 2 (Fin.last N) : ℤˣ) : ℝ) - ((σ 3 (Fin.last N) : ℤˣ) : ℝ))) ^ 2)
-    fun σ => (abs_of_nonneg (sq_nonneg _)).trans_le (sq_sign_rect_le _ _ _ _)
+    fun σ => (abs_pow _ 2).trans_le <| (pow_le_pow_left₀ (abs_nonneg _) (abs_mul_le_mul_of_abs_le
+      (Int.abs_units_cast_sub_le_two _ _) (Int.abs_units_cast_sub_le_two _ _)) 2).trans_eq
+        (by norm_num)
   have hdec := sk_cavity_decoupled_rect_sq N β q h
     ((integral_tanh_pow_mul_z_sqrt_eq β q h 2).trans hfix)
   dsimp only at T hdec

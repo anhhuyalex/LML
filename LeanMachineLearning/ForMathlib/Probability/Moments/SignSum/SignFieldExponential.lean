@@ -113,7 +113,7 @@ private theorem abs_exp_mul_sub_taylor_le {I P Φᵤ Φ Φ' K R a u q e₀ E S S
     gcongr
     exact (Real.abs_exp_sub_one_sub_le_sq_mul_exp_abs a).trans (by gcongr)
   have e6 : |a| * |u| ≤ a ^ 2 / 2 + u ^ 2 / 2 := by
-    nlinarith [sq_nonneg (|a| - |u|), sq_abs a, sq_abs u]
+    linarith [two_mul_le_add_sq |a| |u|, sq_abs a, sq_abs u]
   have e7 := mul_le_mul_of_nonneg_left e6 (mul_nonneg hK hE0.le)
   have e8 : Real.exp e₀ * I - ((1 + a) * Φ + u * Φ') = Real.exp e₀ * (I - P * Φᵤ) +
       Real.exp e₀ * (P - Real.exp (q / 2)) * Φᵤ + Real.exp a * (Φᵤ - Φ - u * Φ') +

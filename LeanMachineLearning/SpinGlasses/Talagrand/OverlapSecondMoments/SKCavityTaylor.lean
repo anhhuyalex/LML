@@ -40,37 +40,40 @@ namespace SpinGlasses
 `8 β² n² (n+2)²` times the Hölder product with the doubled exponent `2 r`. -/
 theorem integral_abs_lifted_mul_dev_le (N n : ℕ) (β q h : ℝ)
     (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {p r : ℝ} (hpr : p.HolderConjugate r)
-    (e : Option (Option (Fin n)) ≃ Fin (n + 2)) :
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
-      β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
-        (q - (N + 1 : ℝ)⁻¹ *
-          ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))
-    let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
-      |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (y i : ℝ)) - q|
-    let F₂ : (Fin (n + 2) → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
-      f (fun r => σ (e (some (some r)))) *
-        (2 * (∑ p : Fin n × Fin n with p.1 < p.2,
-            U (σ (e (some (some p.1)))) (σ (e (some (some p.2))))) -
-          2 * (n : ℝ) * ∑ r : Fin n, U (σ (e (some (some r)))) (σ (e (some none))) +
-          (n : ℝ) * ((n : ℝ) + 1) * U (σ (e (some none))) (σ (e none)))
+    (e : Option (Option (Fin n)) ≃ Fin (n + 2))
+    (U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hU : ∀ a b, U a b = β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
+      (q - (N + 1 : ℝ)⁻¹ *
+        ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ))))
+    (dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ)
+    (hdev : ∀ x y, dev x y = |(N + 1 : ℝ)⁻¹ *
+      ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (y i : ℝ)) - q|) :
     ∫ g, ∫ τ : Option (Option (Fin (n + 2))) → Fin (N + 1) → ℤˣ,
-        |F₂ (fun r => τ (some (some r)))| *
+        |f (fun r => τ (some (some (e (some (some r)))))) *
+          (2 * (∑ p : Fin n × Fin n with p.1 < p.2, U (τ (some (some (e (some (some p.1))))))
+              (τ (some (some (e (some (some p.2))))))) -
+            2 * (n : ℝ) * ∑ r : Fin n, U (τ (some (some (e (some (some r))))))
+              (τ (some (some (e (some none))))) +
+            (n : ℝ) * ((n : ℝ) + 1) *
+              U (τ (some (some (e (some none))))) (τ (some (some (e none)))))| *
           ((∑ p : Fin (n + 2) × Fin (n + 2) with p.1 < p.2,
               dev (τ (some (some p.1))) (τ (some (some p.2)))) +
             ((n + 2 : ℕ) : ℝ) * ∑ r : Fin (n + 2), dev (τ (some (some r))) (τ (some none)) +
             ((n + 2 : ℕ) : ℝ) * (((n + 2 : ℕ) : ℝ) + 1) / 2 * dev (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin (n + 2))) => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Option (Option (Fin (n + 2))) =>
+          Measure.count.tilted ((skEnergy% N β h) g))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤
     8 * β ^ 2 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 *
       ((∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / p) *
       (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ (2 * r)
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r)) := by
-  intro Esk U dev F₂
+  let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
+  have hdev0 (x y) : 0 ≤ dev x y := (abs_nonneg _).trans_eq (hdev x y).symm
+  have hcomb := abs_sk_cavity_angle_combination_le N n β q
+  simp only [← hU, ← hdev] at hcomb
   obtain ⟨ι, _, pr, cw, hpairs, hc, hcw, hW⟩ := exists_replicaPair_weights (Fin n)
   obtain ⟨ι', _, pr', cw', hpairs', hc', hcw', hW'⟩ := exists_replicaPair_weights (Fin (n + 2))
   simp only [Fintype.card_fin] at hcw hW hcw' hW'
@@ -95,20 +98,20 @@ theorem integral_abs_lifted_mul_dev_le (N n : ℕ) (β q h : ℝ)
     (fun jj _ => mul_nonneg (by positivity) (mul_nonneg (hc _) (hc' _)))
     (fun jj _ => integral_integral_abs_mul_pair_mul_pair_le_Lp_mul_Lq
       (fun a => (measurable_sk_energy_disorder N β h a).aemeasurable) hpr hρ f
-      (D := dev) (fun _ _ => abs_nonneg _)
+      (D := dev) hdev0
       (fun h => hpairs jj.1 (hκ h)) (hpairs' jj.2))
   have hprod (u : ι → ℝ) (v : ι' → ℝ) :
       (∑ j, u j) * ∑ j', v j' = ∑ jj : ι × ι', u jj.1 * v jj.2 := by
     rw [Finset.sum_mul_sum, ← Fintype.sum_prod_type']
   refine ((integral_mono (hdet _) (hdet _) fun g => integral_mono Integrable.of_finite
     Integrable.of_finite fun τ => ?_).trans key).trans_eq ?_
-  · have hU := (abs_sk_cavity_angle_combination_le N n β q (fun o => τ (κ o))).trans_eq
+  · have hU := (hcomb fun o => τ (κ o)).trans_eq
       (congrArg _ (hW dev fun o => τ (κ o)))
     beta_reduce
     rw [hW' dev τ]
     refine (mul_le_mul_of_nonneg_right ((abs_mul _ _).trans_le
       (mul_le_mul_of_nonneg_left hU (abs_nonneg _)))
-      (Finset.sum_nonneg fun j' _ => mul_nonneg (hc' j') (abs_nonneg _))).trans_eq ?_
+      (Finset.sum_nonneg fun j' _ => mul_nonneg (hc' j') (hdev0 _ _))).trans_eq ?_
     rw [← mul_assoc, mul_assoc _ (∑ j, _), hprod, Finset.mul_sum]
     exact Finset.sum_congr rfl fun jj _ => by ring
   · rw [← Finset.mul_sum, ← hprod cw cw', hcw, hcw']
@@ -160,7 +163,8 @@ theorem exists_hasDerivAt_sk_cavity_angle_deriv_le (N n : ℕ) (β q h : ℝ)
     ).congr_of_eventuallyEq (.of_forall fun s => integral_congr_ae (ae_of_all _ fun g' =>
       integral_congr_ae (ae_of_all _ fun ω => integral_pi_comp_equiv e _))), fun hs => ?_⟩
   refine (abs_sk_cavity_angle_derivative_le N (n + 2) β q h hq F₂ hs).trans
-    ((mul_le_mul_of_nonneg_left (integral_abs_lifted_mul_dev_le N n β q h f hpr e)
+    ((mul_le_mul_of_nonneg_left (integral_abs_lifted_mul_dev_le N n β q h f hpr e _
+      (fun _ _ => rfl) _ fun _ _ => rfl)
       (by positivity)).trans_eq ?_)
   rw [show ((n + 2 : ℕ) : ℝ) + 2 = (n : ℝ) + 4 by push_cast; ring]
   ring
@@ -173,20 +177,14 @@ decoupled endpoint (angle `π/2`) and `ν₀'(f)` the value there of the first d
 with the truncated overlap `R⁻`).  The constant is `4 n² (n+2)² β⁴ exp (4 (n+4)² β²)`. -/
 theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {p r : ℝ}
-    (hpr : p.HolderConjugate r) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
-    let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
-      |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
-        fun i : Fin (N + 1) => (y i : ℝ)) - q|
+    (hpr : p.HolderConjugate r)
+    (K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) (hK : K = skCavityKernel% N β q) :
     |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Fin n =>
+          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) -
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
@@ -196,18 +194,19 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
                 K (τ (some (some p.1))) (τ (some (some p.2)))) -
               (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
               (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
+          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
     4 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 * Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) *
       ((∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, |f σ| ^ p
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / p) *
-      (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ (2 * r)
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+      (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, |(N + 1 : ℝ)⁻¹ *
+            ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^
+              (2 * r)
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r)) := by
-  intro B E Esk K dev
   let P₀ : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1
   let P : Measure ((Fin N → ℝ) × ℝ) :=
     (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
@@ -215,7 +214,9 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
     β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
       (q - (N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))
-  have hKU (a b : Fin (N + 1) → ℤˣ) : K a b = -U a b := by simp only [U, K]; ring
+  have hKU (a b : Fin (N + 1) → ℤˣ) : K a b = -U a b := by
+    simp only [hK, U]
+    ring
   -- in the angle `s`, the first derivative of the cavity path is `sin s cos s · G s`
   have h2 := Real.abs_sub_sub_half_le_of_second_order
     (hasDerivAt_integral_sk_cavity_path_angle_offDiag N n β q h hq f)
@@ -238,70 +239,20 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
   · ring
   · ring
 
-/-- **Talagrand's Eq. (1.216) with `τ₁ = τ₂ = 2`.**  For an observable `f` of `n` replicas,
-`|ν(f) - ν₀(f) - ν₀'(f)| ≤ K(n, β) ν(f²)^{1/2} ν((R_{1,2} - q)⁴)^{1/2}`,
-where `ν` is the `(N+1)`-spin SK average (the coupled endpoint of the cavity path), `ν₀` the
-decoupled endpoint (angle `π/2`) and `ν₀'(f)` the value there of the first derivative (Eq. (1.151),
-with the truncated overlap `R⁻`).  The constant is `4 n² (n+2)² β⁴ exp (4 (n+4)² β²)`. -/
-theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le_two (N n : ℕ) (β q h : ℝ)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
-    |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) -
-      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
-        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f (fun r => τ (some (some r))) *
-            ((∑ p : Fin n × Fin n with p.1 < p.2,
-                K (τ (some (some p.1))) (τ (some (some p.2)))) -
-              (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω))
-        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
-        ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
-    4 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 * Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) *
-      (Real.sqrt (∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ ^ 2
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) *
-      Real.sqrt (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
-          ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
-            fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 4
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))) := by
-  intro B E Esk K
-  have := sk_cavity_nu_sub_nu_zero_sub_deriv_le N n β q h hq f Real.HolderConjugate.two_two
-  have e4 : ∀ x : ℝ, |x| ^ (2 * (2 : ℝ)) = x ^ 4 := fun x => by
-    rw [show (2 * (2 : ℝ)) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-    exact Even.pow_abs ⟨2, rfl⟩ x
-  simp only [Real.rpow_two, sq_abs, e4, ← Real.sqrt_eq_rpow] at this
-  exact this
-
 /-- **Proposition 1.8.1 for a bounded observable, with the second moment of the overlap.** For an
 observable `|f| ≤ A` of `n` replicas `|ν(f) - ν₀(f) - ν₀'(f)| ≤ K(n, β) A ν((R₁₂ - q)²)`. This is
 the case `τ₂ = 1` of Eq. (1.216), which follows from the case `τ₂ > 1` by a limit, because
 `|R₁₂ - q| ≤ 2`. -/
 theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le (N n : ℕ) (β q h : ℝ)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) {A : ℝ}
-    (hA : ∀ σ, |f σ| ≤ A) :
-    let B : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityKernel% N β q)
+    (hA : ∀ σ, |f σ| ≤ A)
+    (K : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ) (hK : K = skCavityKernel% N β q) :
     |(∫ g, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (Esk g))
+        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Fin n =>
+          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) -
       (∫ g', ∫ ω : (Fin N → ℝ) × ℝ,
@@ -311,20 +262,19 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le_of_abs_le (N n : ℕ) (β q h : �
                 K (τ (some (some p.1))) (τ (some (some p.2)))) -
               (n : ℝ) * ∑ r : Fin n, K (τ (some (some r))) (τ (some none)) +
               (n : ℝ) * ((n : ℝ) + 1) / 2 * K (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) => Measure.count.tilted
-          (E (π / 2) g' ω))
+        ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
+          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ≤
     4 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 * Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) * A *
       ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ,
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted ((skEnergy% N β h) g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := by
-  intro B E Esk K
   have hA0 : 0 ≤ A := (abs_nonneg _).trans (hA fun _ _ => 1)
   refine le_mul_of_forall_holderConjugate (m := 4) (by norm_num) fun p r hpr => ?_
-  refine (sk_cavity_nu_sub_nu_zero_sub_deriv_le N n β q h hq f hpr).trans ?_
+  refine (sk_cavity_nu_sub_nu_zero_sub_deriv_le N n β q h hq f hpr K hK).trans ?_
   rw [mul_assoc _ A]
   have hr := hpr.symm.pos
   have hT (σ : Fin 2 → Fin (N + 1) → ℤˣ) :

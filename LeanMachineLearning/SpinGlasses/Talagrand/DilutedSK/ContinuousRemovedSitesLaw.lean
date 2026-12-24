@@ -168,9 +168,11 @@ theorem map_pi_clauses_marginalDensity_cavityDensity_eq (hθm : Measurable (Func
               (fun I => (ω (restrictClause A I)).2))).map (fun σ => σ k))) ℓ) =
       fun ω ℓ => removedSitesDensity p θ η A d (g ω).1 (Yf (g ω).2) ℓ :=
     funext fun ω => funext fun ℓ => hpoint ω ℓ
-  rw [hlhs, h1, ← Measure.map_map hfm ((measurable_id.prodMap hYm).comp hgm),
-    ← Measure.map_map (measurable_id.prodMap hYm) hgm, hsplit,
-    ← Measure.map_prod_map _ _ measurable_id hYm, Measure.map_id]
+  have hprod : (Measure.pi fun _ : {I : Finset ι // I.card = p} => μ).map (Prod.map id Yf ∘ g) =
+      (Measure.pi fun _ : Mm => μ).prod ((Measure.pi fun _ : Sm => μ).map Yf) := by
+    rw [← Measure.map_map (measurable_id.prodMap hYm) hgm, hsplit,
+      ← Measure.map_prod_map _ _ measurable_id hYm, Measure.map_id]
+  rw [hlhs, h1, ← Measure.map_map hfm ((measurable_id.prodMap hYm).comp hgm), hprod]
 
 end Law
 

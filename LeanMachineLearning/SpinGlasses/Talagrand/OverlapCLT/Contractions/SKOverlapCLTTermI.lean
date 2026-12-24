@@ -39,41 +39,35 @@ theorem sk_cavity_prod_contraction_compare
     ∃ C : ℝ, 0 < C ∧ ∀ (β h q : ℝ),
       (β, h, q) ∈ Θ → ∀ (N : ℕ) (A B : ∀ j, ι j → R), (∀ j ∈ s, ∀ i, A j i ≠ B j i) →
       ∀ Wl : (R → ℤˣ) → ℝ, (∀ ε, |Wl ε| ≤ 16) → ∀ coef : ℝ, |coef| ≤ 2 →
-    let B₀ : (FinPairs N → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skCavityBase% N β h)
-    let E : ℝ → (FinPairs N → ℝ) → ((Fin N → ℝ) × ℝ) →
-        (Fin (N + 1) → ℤˣ) → ℝ := fun s g' ω a =>
-      Real.cos s * ((Real.sqrt (N + 1))⁻¹ * β *
-        (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
-      Real.sin s * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) + B₀ g' a
-    let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
-    let G : (R → Fin N → ℤˣ) → ℝ := fun ρ =>
-      ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
-        ((fun v : Fin N => (ρ (A j i) v : ℝ)) ⬝ᵥ
-          fun v : Fin N => (ρ (B j i) v : ℝ)) - q)
-    (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ,
-        G (fun r i => σ r i.castSucc) * Wl (fun r => σ r (Fin.last N))
-        ∂(Measure.pi fun _ : R => Measure.count.tilted (E (π / 2) g' ω))
+      ∀ G : (R → Fin N → ℤˣ) → ℝ, (∀ ρ, G ρ = ∏ j ∈ s, ∑ i : ι j, c j i * ((N + 1 : ℝ)⁻¹ *
+        ((fun v : Fin N => (ρ (A j i) v : ℝ)) ⬝ᵥ fun v : Fin N => (ρ (B j i) v : ℝ)) - q)) →
+      ∀ ν : ((R → Fin (N + 1) → ℤˣ) → ℝ) → ℝ, (∀ f, ν f = ∫ g, ∫ σ, f σ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted ((skEnergy% N β h) g))
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) →
+      (∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : R → Fin (N + 1) → ℤˣ,
+          G (fun r i => σ r i.castSucc) * Wl (fun r => σ r (Fin.last N))
+        ∂(Measure.pi fun _ : R =>
+          Measure.count.tilted ((skCavityEnergy% N β q (skCavityBase% N β h)) (π / 2) g' ω))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) =
-      coef * ∫ g', ∫ ρ : R → Fin N → ℤˣ, G ρ
-        ∂(Measure.pi fun _ : R => Measure.count.tilted
-          (fun r : Fin N → ℤˣ =>
+        coef * ∫ g', ∫ ρ : R → Fin N → ℤˣ, G ρ
+          ∂(Measure.pi fun _ : R => Measure.count.tilted fun r : Fin N → ℤˣ =>
             (Real.sqrt (N + 1))⁻¹ * β *
               (∑ p : FinPairs N, g' p * (r p.val.1 : ℝ) * (r p.val.2 : ℝ)) +
-            h * ∑ i : Fin N, (r i : ℝ))) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) →
-    let ν : ((R → Fin (N + 1) → ℤˣ) → ℝ) → ℝ := fun f =>
-      ∫ g, ∫ σ, f σ ∂(Measure.pi fun _ : R => Measure.count.tilted (Esk g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
+            h * ∑ i : Fin N, (r i : ℝ))
+          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) →
     |ν (fun σ => G (fun r v => σ r v.castSucc) * Wl (fun r => σ r (Fin.last N))) -
       coef * ν (fun σ => G (fun r v => σ r v.castSucc))| ≤
       C / ((N : ℝ) + 1) ^ (((s.card + 1 : ℕ) : ℝ) / 2) := by
   obtain ⟨C₀, hC₀0, hC₀⟩ := sk_cavity_lincomb_first_order_finset hΘ (R := R) s 16 c
   obtain ⟨C₁, hC₁0, hC₁⟩ := sk_cavity_lincomb_old_spin_compare_uniform hΘ (R := R) s c
   refine ⟨C₀ + 2 * C₁, by positivity, ?_⟩
-  intro β h q hx N A B hAB Wl hWl coef hcoef B₀ E Esk G hexact ν
+  intro β h q hx N A B hAB Wl hWl coef hcoef G hG ν hν hexact
+  obtain rfl : G = _ := funext hG
   have ht₀ := hC₀ β h q hx N A B hAB (fun σ => Wl fun r => σ r (Fin.last N)) fun _ => hWl _
   simp only [mul_comm (Wl _)] at ht₀
   rw [hexact] at ht₀
+  simp only [hν]
   refine (abs_sub_le _ _ _).trans ((add_le_add ht₀ ?_).trans_eq (add_div _ _ _).symm)
   rw [← mul_sub, abs_mul, mul_div_assoc]
   exact mul_le_mul hcoef ((abs_sub_comm _ _).trans_le (hC₁ β h q hx N A B hAB _ fun _ => rfl))
@@ -206,9 +200,8 @@ theorem sk_cavity_flagged_contraction_uniform {Θ : Set (ℝ × ℝ × ℝ)}
       split_ifs
       · exact abs_le.2 ⟨by linarith only [ha₁.1], by linarith only [ha₁.2]⟩
       · exact ha₂.trans one_le_two
-      · simp)
+      · simp) _ (fun _ => rfl) ν hν
   simp only [c, dotProduct, hV, hV', hcard] at ht
-  simp only [hν]
   exact ht hexact
 
 /-- **Term I with the actual multiplicity of the leading factor, Eqs. (1.312) and (1.316).** The

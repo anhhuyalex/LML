@@ -81,7 +81,7 @@ theorem interpPressure_zero {N M : ℕ} {V : (Fin M → ℝ) → ℝ} (hV : Meas
         funext k
         simp [interpField]
       rw [interpEnergy, hfield]
-      simp [H, F, mul_assoc, add_comm]
+      simp [H, F, mul_assoc, add_comm (V _)]
     have hX : Integrable (fun ξ => Real.exp (F ω.1.2 ξ)) P :=
       integrable_exp_of_ae_le (hFm.comp (measurable_const.prodMk measurable_id)).aemeasurable
         (ae_of_all _ fun ξ => (le_abs_self _).trans (hB _))

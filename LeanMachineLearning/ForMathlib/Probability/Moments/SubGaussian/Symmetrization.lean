@@ -34,6 +34,9 @@ median) to a bound around the mean.
   `𝔼 (f - 𝔼 f) ^ (2 k) ≤ 2 ^ (2 k) 𝔼 (f - m) ^ (2 k)`.
 * `integral_exp_mul_sq_sub_integral_le`:
   `𝔼 exp (c (f - 𝔼 f)² / 4) ≤ 𝔼 exp (c (f - m)²)`.
+
+* `integral_exp_sq_div_le_of_integral_exp_mul_sub_sq_le`: from a bound around `m` to a bound
+  around `0`, `𝔼 exp (f² / K) ≤ 𝔼 exp (b (f - m)²) exp (2 m² / K)` for `b K ≥ 2`.
 -/
 
 @[expose] public section
@@ -233,5 +236,23 @@ theorem integral_exp_mul_sq_sub_integral_le {f : Ω → ℝ} (hf : AEStronglyMea
   refine le_trans ?_ hJ2
   rw [sq (∫ ω, Real.exp (c / 2 * g ω ^ 2) ∂μ)]
   exact mul_le_mul_of_nonneg_right hJ (integral_nonneg fun _ => (Real.exp_pos _).le)
+
+/-- **Exponential moments of the square around `0`.** If `exp (b (f - m)²)` has mean at most `A` and
+`b K ≥ 2`, then `exp (f² / K)` has mean at most `A exp (2 m² / K)`. -/
+theorem integral_exp_sq_div_le_of_integral_exp_mul_sub_sq_le {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {f : Ω → ℝ} {m b K A : ℝ} (hK : 0 < K) (hbK : 2 ≤ b * K)
+    (hi : Integrable (fun ω => Real.exp (b * (f ω - m) ^ 2)) μ)
+    (hA : ∫ ω, Real.exp (b * (f ω - m) ^ 2) ∂μ ≤ A) :
+    ∫ ω, Real.exp (f ω ^ 2 / K) ∂μ ≤ A * Real.exp (2 * m ^ 2 / K) := by
+  have hpt (ω : Ω) : Real.exp (f ω ^ 2 / K) ≤
+      Real.exp (b * (f ω - m) ^ 2) * Real.exp (2 * m ^ 2 / K) := by
+    refine (Real.exp_le_exp.2 ?_).trans_eq (Real.exp_add _ _)
+    rw [← sub_le_iff_le_add, ← sub_div, div_le_iff₀ hK]
+    nlinarith only [mul_le_mul_of_nonneg_right hbK (sq_nonneg (f ω - m)),
+      sq_nonneg (f ω - 2 * m)]
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ => (Real.exp_pos _).le)
+    (hi.mul_const _) (ae_of_all _ hpt)).trans ?_
+  rw [integral_mul_const]
+  exact mul_le_mul_of_nonneg_right hA (Real.exp_pos _).le
 
 end ProbabilityTheory

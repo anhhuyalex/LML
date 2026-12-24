@@ -18,6 +18,8 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 * `sq_norm_integral_le_integral_sq_norm`: the case `p = 2`.
 * `MeasureTheory.pow_integral_le_integral_pow_of_even`: `(∫ f)ⁿ ≤ ∫ fⁿ` for an even `n`;
   `MeasureTheory.sq_integral_le_integral_sq` is the case `n = 2`. No measurability is needed.
+* `integral_exp_mul_le_exp_mul_of_integral_exp_le`: `∫ exp (s f) ≤ exp (s B)` for `0 ≤ s ≤ 1`
+  if `∫ exp f ≤ exp B`.
 * `integral_rpow_le_integral_rpow_rpow`: Lyapunov, `∫ f ^ p ≤ (∫ f ^ q) ^ (p / q)` for
   `0 ≤ p ≤ q`.
 * `MeasureTheory.one_le_integral_abs_pow_of_integral_sq_eq_one`: a variable with second moment one
@@ -71,6 +73,21 @@ lemma integral_rpow_le_rpow_integral
   refine ⟨hfp, ?_⟩
   exact ConcaveOn.le_map_integral (Real.concaveOn_rpow hp0 hp1)
     (Real.continuous_rpow_const hp0).continuousOn isClosed_Ici hf0 hf hfp
+
+/-- **Jensen's inequality for exponential moments:** if `∫ exp f ≤ exp B` and `0 ≤ s ≤ 1`, then
+`exp (s f)` is integrable and `∫ exp (s f) ≤ exp (s B)`. -/
+lemma integral_exp_mul_le_exp_mul_of_integral_exp_le
+    {α : Type*} {mα : MeasurableSpace α} {μ : Measure α} [IsProbabilityMeasure μ]
+    {f : α → ℝ} {s B : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
+    (hf : Integrable (fun x => Real.exp (f x)) μ) (hB : ∫ x, Real.exp (f x) ∂μ ≤ Real.exp B) :
+    Integrable (fun x => Real.exp (s * f x)) μ ∧
+      ∫ x, Real.exp (s * f x) ∂μ ≤ Real.exp (s * B) := by
+  have h := integral_rpow_le_rpow_integral hs0 hs1
+    (ae_of_all _ fun x => (Real.exp_pos (f x)).le) hf
+  simp only [← Real.exp_mul, mul_comm _ s] at h
+  refine ⟨h.1, h.2.trans ((Real.rpow_le_rpow (integral_nonneg fun _ => (Real.exp_pos _).le) hB
+    hs0).trans_eq ?_)⟩
+  rw [← Real.exp_mul, mul_comm]
 
 /-- **Monotonicity of `L^p` norms under a probability measure (Lyapunov's inequality):** for an
 a.e. nonnegative `f` with `f ^ q` integrable and `0 ≤ p ≤ q`, `f ^ p` is integrable and
